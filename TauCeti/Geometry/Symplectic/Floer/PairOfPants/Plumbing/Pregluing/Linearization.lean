@@ -241,9 +241,7 @@ private theorem eventually_exists_profiles {σ δ : ℝ} (hδ : 0 < δ) :
     exact hRδ
   · rintro χ (rfl | rfl)
     · refine ⟨contDiff_const.sub (contDiff_slowCutoff _), fun s ↦ ?_, fun s ↦ ?_⟩
-      · have := slowCutoff_apply (3 * R / 2) s ▸ neckCutoff_nonneg (2 / (3 * R / 2)) (s - 3 * R / 2)
-        have := (abs_le.1 (abs_slowCutoff_le_one (3 * R / 2) s)).2
-        exact abs_le.2 ⟨by linarith, by linarith⟩
+      · simpa only [slowCutoff_apply] using abs_one_sub_neckCutoff_le_one _ _
       · simp only [deriv_const_sub, abs_neg]
         refine (abs_deriv_slowCutoff_le (by positivity) hK s).trans ?_
         gcongr ?_ * K
@@ -293,11 +291,12 @@ private theorem eventually_exists_cutoffs (hq : q ≠ inf) (hrq : r ≠ q) (hr :
       ((eventually_ge_atTop _).mono h₂₁) hd₂ hD₁,
     fun z hz ↦ ⟨fun h ↦ (endHeightCutoff_of_ne hz).trans (h₁₁ _ h),
       fun h ↦ (endHeightCutoff_of_ne hz).trans (h₂₁ _ h),
-      fun h ↦ (tsupport_endHeightCutoff_zero_subset h₁₀ h).2,
+      fun h ↦ (ne_and_le_of_mem_tsupport_endHeightCutoff_zero h₁₀ h).2,
       fun h ↦ (eq_or_le_of_mem_tsupport_endHeightCutoff h₂₀ h).resolve_left hz, ?_⟩⟩
   have hle {χ : ℝ → ℝ} {c : ℝ} (hχ : ContDiff ℝ 2 χ) (hd : ∀ s, |deriv χ s| ≤ D) :=
     (norm_fderiv_endHeightCutoff_le_mul_sqrt_movingEndsWeight (c := c)
-      (hχ.differentiable two_ne_zero) hd (2 * R) r z hz).trans
+      (hχ.differentiable two_ne_zero) hd
+        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] 0 rfl hz).trans
         (mul_le_mul_of_nonneg_right hDδ (Real.sqrt_nonneg _))
   rintro β (rfl | rfl)
   · exact ⟨hle hχ₁ hd₁, fun h ↦ ⟨not_lt.1 fun h' ↦ h (fderiv_endHeightCutoff_eq_zero hz
@@ -346,6 +345,7 @@ private theorem plumbedJetCoeff_eq_comp_receiving (ω : SymplecticForm V) (hq : 
         ((homothetyScale (movingEndsWeight ![q.endCenter, q.plumbingMap L 1, r.endCenter])
           cylindricalWeight 1 0 z • fst ℝ V (V × V)).prod (snd ℝ V (V × V))) := by
   have h1 (w : ℝ × ℝ) : (1 : ℝ) • w + 0 = w := by rw [one_smul, add_zero]
+  rw [plumbedJetCoeff, pantsJetCoeff]
   refine ω.floerConformalJetCoeff_eq_comp_of_homothety ?_ ?_ ?_ ?_ ?_
   · rw [h1]
     exact isWeight_cylindricalWeight.pos z hz
@@ -388,6 +388,7 @@ private theorem plumbedJetCoeff_eq_comp_inserted (ω : SymplecticForm V) (hq : q
     rw [plumbedPerturbation_eq_comp hq hab h, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.mul_apply', hbf, ← Complex.real_smul, map_smul, ← hgc]
     rfl
+  rw [plumbedJetCoeff, pantsJetCoeff]
   refine ω.floerConformalJetCoeff_eq_comp_of_homothety (isWeight_cylindricalWeight.pos _ hz) ?_
     (hK 1) (hK Complex.I) hf
   have hJz := hJ (b • z + d) (by
@@ -401,7 +402,7 @@ heights between `3R/8` and `3R/2` of the end `q`, the coefficient field for the 
 the pre-glued composition is bounded by a constant `B` which does not depend on `R` or `ε`, and it
 is within `ε` of those along `u` and along `u'` composed with the inverse plumbing map. -/
 private theorem exists_forall_pos_eventually_plumbedJetCoeff_neck (ω : SymplecticForm V)
-    (hq : q ≠ inf) (r : Puncture) (hab : Hb q = Ha inf) (hHb : ∀ p, Periodic (Hb p) 1)
+    (hq : q ≠ inf) (r : Puncture) (hab : Hb q = Ha inf) (hHb : Periodic (Hb q) 1)
     (hHbs : ContDiff ℝ 2 (uncurry (Hb q))) {J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V}
     {Jb : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -575,6 +576,7 @@ private theorem aestronglyMeasurable_plumbedJetCoeff (ω : SymplecticForm V) (hq
   rw [← setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr, plumbedCenters_def] at hK
   have hn {z : ℝ × ℝ} (hz) (y : V) := prod_mem_nhds (hU.isOpen.mem_nhds (x := z) hz)
     (univ_mem (f := 𝓝 y))
+  rw [plumbedJetCoeff]
   exact ((ω.continuousOn_floerConformalJetCoeff hU (fun z hz ↦ hJ.contDiffAt (hn hz _))
     (fun z hz ↦ (hK 1).contDiffAt (hn hz _)) (fun z hz ↦ (hK Complex.I).contDiffAt (hn hz _))
       hw).aestronglyMeasurable hU.isOpen.measurableSet).mono_ac areaMeasure_absolutelyContinuous
@@ -582,9 +584,10 @@ private theorem aestronglyMeasurable_plumbedJetCoeff (ω : SymplecticForm V) (hq
 /-- **Uniformly bounded right inverses along the pre-glued compositions.** Let `q` and `r` be the
 two inputs of a pair of pants, and let `u` and `u'` be `C¹` maps on `S = ℂ ∖ {0, 1}` such that
 `u ∘ φ'_q` converges to an orbit `x` of `H_b(q) = H_a(∞)` in `C¹` as `s → ∞`, and `u' ∘ φ_∞` as
-`s → -∞`, uniformly for `t ∈ [0, 1]`. Let `J_R` be `C¹` structures on the plumbed sphere of neck
-length `2R` which are `J_b` on the receiving part and pull back to `J_a` on the inserted part, with
-`J_b` equal to structures `J_e(t)` far out on the end `q`.
+`s → -∞`, uniformly for `t ∈ [0, 1]`. Let all Hamiltonians `H_a(p)` and `H_b(p)` be of period one
+and class `C²`. Let `J_R` be `C¹` structures on the plumbed sphere of neck length `2R` which are
+`J_b` on the receiving part and pull back to `J_a` on the inserted part, with `J_b` equal to
+structures `J_e(t)`, of class `C¹` in `(t, y)`, far out on the end `q`.
 
 Suppose that the linearized operators `D_u` and `D_{u'} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the data
 `(H_b, J_b)` and `(H_a, J_a)`, with essentially bounded coefficients, have right inverses. Then
@@ -657,7 +660,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
           (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
             Complex.I)
           (preglueComposition q x u u' R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
-  obtain ⟨B, hB, hneck⟩ := ω.exists_forall_pos_eventually_plumbedJetCoeff_neck hq r hab hHb
+  obtain ⟨B, hB, hneck⟩ := ω.exists_forall_pos_eventually_plumbedJetCoeff_neck hq r hab (hHb q)
     (hHbs q) hJe hJb hJbe hx hxp hu hu' hux hdux hu'x hdu'x
   obtain ⟨ε, hε, δ, hδ, hsmall⟩ := exists_pos_splice_error_le hB
     (add_nonneg (norm_nonneg Qu) (norm_nonneg Qu'))
@@ -677,14 +680,17 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
   have hfst (z : ℝ × ℝ) : (positiveEndCoord q z).1 =
       (q.endCoord (Complex.equivRealProdCLM.symm z)).re := by
     rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
+  have hmeas := ω.aestronglyMeasurable_plumbedJetCoeff hq hrq hr hab hHa hHb hHas hHbs
+    (by linarith) hJR hwR
+  -- Read the operators and the comparisons of the coefficient fields in terms of the raw fields.
   rw [floerConformalW1pOperator_def] at hQu hQu' ⊢
+  simp only [plumbedJetCoeff, pantsJetCoeff] at hneckR hpieces hmeas
   exact exists_rightInverse_of_isCutHomothety h₁ h₂ zero_le_one hε.le hδ.le hB
     (S := {z | (positiveEndCoord q z).1 < 3 * R / 4})
     (measurableSet_lt (measurable_positiveEndCoord q).fst measurable_const)
     (fun z hz ↦ (hβ z (hzq hz.1)).1 ((hfst z).symm.trans_lt hz.2))
     (fun z hz ↦ (hβ z (hzq hz.1)).2.1 ((not_lt.1 hz.2).trans_eq (hfst z)))
-    (ω.aestronglyMeasurable_plumbedJetCoeff hq hrq hr hab hHa hHb hHas hHbs (by linarith) hJR hwR)
-    (hMu.mono_ac_top areaMeasure_absolutelyContinuous)
+    hmeas (hMu.mono_ac_top areaMeasure_absolutelyContinuous)
     (hMu'.mono_ac_top areaMeasure_absolutelyContinuous)
     (fun z hz ↦ (hpieces hz.1).1 ((hβ z (hzq hz.1)).2.2.1 hz.2))
     (fun z hz ↦ (hpieces hz.1).2 ((hβ z (hzq hz.1)).2.2.2.1 hz.2) ((h₂.mem_iff z hz.2).2 hz.1))

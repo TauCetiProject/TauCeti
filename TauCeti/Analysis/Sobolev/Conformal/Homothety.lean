@@ -8,11 +8,11 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.Cutoff
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Analysis.Sobolev.JetOperator
-import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Normed.Operator.Prod
-import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
+import TauCeti.MeasureTheory.Function.Lp.Operator.RightInverse
 import TauCeti.MeasureTheory.Function.Lp.Precomposition
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Gluing right inverses along cut-off homotheties
@@ -37,8 +37,9 @@ is the multiplication operator by `TauCeti.ConformalSobolev.homothetyCoeff`, com
 homothety (`TauCeti.ConformalSobolev.IsCutHomothety.pullbackW1p`). Conjugating the given right
 inverses by the transfer, after restricting the right-hand side to the two parts `S` and `U ∖ S` on
 which the cutoffs are `1`, gives an operator `Q` such that `D Q` differs from the identity by at
-most `1/2` (`TauCeti.ConformalSobolev.IsCutHomothety.exists_splice`), and a Neumann series corrects
-`Q`.
+most `1/2` (`TauCeti.ConformalSobolev.IsCutHomothety.`
+`exists_norm_jetOperator_sub_indicatorMultiplication_le`), and a Neumann series corrects `Q`
+(`MeasureTheory.Lp.exists_rightInverse_of_norm_sub_indicatorMultiplication_le`).
 
 ## Main definitions
 
@@ -53,9 +54,10 @@ In the namespace `TauCeti.ConformalSobolev`:
 
 ## Main results
 
+* `IsCutHomothety.pullbackW1p_toW1p`: on test sections, the transfer is `ξ ↦ (z ↦ β(z) ξ(b z + d))`.
 * `IsCutHomothety.norm_pullbackW1p_apply_le`: the transfer has norm at most `3 B Λ³`.
-* `IsCutHomothety.exists_splice`: a right inverse over `U'` gives an approximate right inverse over
-  the piece.
+* `IsCutHomothety.exists_norm_jetOperator_sub_indicatorMultiplication_le`: a right inverse over `U'`
+  gives an approximate right inverse over the piece.
 * `exists_rightInverse_of_isCutHomothety`: **the linear gluing theorem**.
 
 ## References
@@ -82,7 +84,7 @@ variable {U U' A : Set (ℝ × ℝ)} {ρ ρ' : ℝ × ℝ → ℝ} {b K : ℝ} {
 /-- **A homothety distorts the area measures by the ratio of the weights.** If on a measurable set
 `A` the homothety `z ↦ b z + d` maps into `U'` and `ρ(z) ≤ K b² ρ'(b z + d)`, then the image under
 it of the area measure of `ρ` on `U ∩ A` is at most `K` times the area measure of `ρ'` on `U'`. -/
-theorem map_restrict_areaMeasure_homothety_le (hρ : IsWeight U ρ) (hb : b ≠ 0)
+theorem map_restrict_areaMeasure_homothety_le (hU : MeasurableSet U) (hb : b ≠ 0)
     (hK : 0 ≤ K) (hA : MeasurableSet A)
     (h : ∀ z ∈ U ∩ A, b • z + d ∈ U' ∧ ρ z ≤ K * (b ^ 2 * ρ' (b • z + d))) :
     ((areaMeasure U ρ).restrict A).map (fun z ↦ b • z + d) ≤
@@ -91,47 +93,45 @@ theorem map_restrict_areaMeasure_homothety_le (hρ : IsWeight U ρ) (hb : b ≠ 
   refine Measure.le_iff.2 fun S hS ↦ ?_
   have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
     rw [Measure.volume_eq_prod]; infer_instance
-  have hU := hρ.isOpen.measurableSet
   set P := U ∩ (A ∩ (fun z ↦ b • z + d) ⁻¹' S)
   have hP : MeasurableSet P := hU.inter (hA.inter (hg hS))
-  have hinj : InjOn (fun z : ℝ × ℝ ↦ b • z + d) P := fun x _ y _ hxy ↦
-    smul_right_injective _ hb (add_right_cancel hxy)
-  have hf' : ∀ z ∈ P, HasFDerivWithinAt (fun z : ℝ × ℝ ↦ b • z + d)
-      (b • ContinuousLinearMap.id ℝ (ℝ × ℝ)) P z := fun z _ ↦
-    (((hasFDerivAt_id z).const_smul b).add_const d).hasFDerivWithinAt
-  have hdet : |(b • ContinuousLinearMap.id ℝ (ℝ × ℝ)).det| = b ^ 2 := by
-    simp [ContinuousLinearMap.det, LinearMap.det_smul]
-  have himg : (fun z : ℝ × ℝ ↦ b • z + d) '' P ⊆ S ∩ U' := by
-    rintro _ ⟨z, hz, rfl⟩
+  have hPS : P ⊆ (fun z ↦ d + b • z) ⁻¹' (S ∩ U') := fun z hz ↦ by
+    rw [mem_preimage, add_comm]
     exact ⟨hz.2.2, (h z ⟨hz.1, hz.2.1⟩).1⟩
+  have hb2 : ENNReal.ofReal (b ^ 2) * ENNReal.ofReal |(b ^ 2)⁻¹| = 1 := by
+    rw [← ENNReal.ofReal_mul (sq_nonneg b), abs_of_nonneg (by positivity),
+      mul_inv_cancel₀ (pow_ne_zero 2 hb), ENNReal.ofReal_one]
   calc ((areaMeasure U ρ).restrict A).map (fun z ↦ b • z + d) S
       = ∫⁻ z in P, ENNReal.ofReal (ρ z) := by
         rw [Measure.map_apply hg hS, Measure.restrict_apply (hg hS), areaMeasure_def,
           withDensity_apply _ ((hg hS).inter hA), Measure.restrict_restrict ((hg hS).inter hA),
           inter_comm _ A, inter_comm _ U]
     _ ≤ ∫⁻ z in P, ENNReal.ofReal K * (ENNReal.ofReal (b ^ 2) *
-          ENNReal.ofReal (ρ' (b • z + d))) := by
+          ENNReal.ofReal (ρ' (d + b • z))) := by
         refine setLIntegral_mono' hP fun z hz ↦ ?_
         have hz' := (h z ⟨hz.1, hz.2.1⟩).2
-        rw [← ENNReal.ofReal_mul (sq_nonneg b), ← ENNReal.ofReal_mul hK]
+        rw [← ENNReal.ofReal_mul (sq_nonneg b), ← ENNReal.ofReal_mul hK, add_comm d]
         exact ENNReal.ofReal_le_ofReal hz'
-    _ = ENNReal.ofReal K * ∫⁻ w in (fun z : ℝ × ℝ ↦ b • z + d) '' P, ENNReal.ofReal (ρ' w) := by
+    _ ≤ ∫⁻ z in (fun z ↦ d + b • z) ⁻¹' (S ∩ U'), ENNReal.ofReal K * (ENNReal.ofReal (b ^ 2) *
+          ENNReal.ofReal (ρ' (d + b • z))) := lintegral_mono_set hPS
+    _ = ENNReal.ofReal K * ∫⁻ w in S ∩ U', ENNReal.ofReal (ρ' w) := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-          lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hP hf' hinj]
-        simp only [hdet]
-    _ ≤ (ENNReal.ofReal K • areaMeasure U' ρ') S := by
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          Measure.setLIntegral_comp_add_smul volume (fun w ↦ ENNReal.ofReal (ρ' w)) d hb,
+          Module.finrank_prod, Module.finrank_self, ← mul_assoc (ENNReal.ofReal (b ^ 2)), hb2,
+          one_mul]
+    _ = (ENNReal.ofReal K • areaMeasure U' ρ') S := by
         rw [_root_.smul_apply, smul_eq_mul, areaMeasure_def, withDensity_apply _ hS,
           Measure.restrict_restrict hS]
-        gcongr
 
 /-- Almost-everywhere properties for the area measure of `ρ'` on `U'` pull back along a homothety,
 on the set where it distorts the area measures by a bounded factor. -/
-theorem ae_areaMeasure_homothety (hρ : IsWeight U ρ) (hb : b ≠ 0) (hK : 0 ≤ K)
+theorem ae_areaMeasure_homothety (hU : MeasurableSet U) (hb : b ≠ 0) (hK : 0 ≤ K)
     (hA : MeasurableSet A)
     (h : ∀ z ∈ U ∩ A, b • z + d ∈ U' ∧ ρ z ≤ K * (b ^ 2 * ρ' (b • z + d))) {P : ℝ × ℝ → Prop}
     (hP : ∀ᵐ w ∂areaMeasure U' ρ', P w) : ∀ᵐ z ∂areaMeasure U ρ, z ∈ A → P (b • z + d) := by
   have hac := (Measure.absolutelyContinuous_of_le
-    (map_restrict_areaMeasure_homothety_le hρ hb hK hA h)).trans
+    (map_restrict_areaMeasure_homothety_le hU hb hK hA h)).trans
       (Measure.smul_absolutelyContinuous (c := ENNReal.ofReal K))
   exact (ae_restrict_iff' hA).1 (ae_of_ae_map (by fun_prop) (hac.ae_le hP))
 
@@ -140,22 +140,22 @@ variable [Fact (1 ≤ p)]
 /-- **Functions read through a homothety, cut off to a set.** The operator `f ↦ 1_A(z) f(b z + d)`
 from `Lᵖ(U', ρ')` to `Lᵖ(U, ρ)`, for a measurable set `A` on which the homothety distorts the area
 measures by at most the factor `K`. -/
-def homothetyLp (hρ : IsWeight U ρ) (hb : b ≠ 0) (hK : 0 ≤ K) (hA : MeasurableSet A)
+def homothetyLp (hU : MeasurableSet U) (hb : b ≠ 0) (hK : 0 ≤ K) (hA : MeasurableSet A)
     (h : ∀ z ∈ U ∩ A, b • z + d ∈ U' ∧ ρ z ≤ K * (b ^ 2 * ρ' (b • z + d))) :
     Lp E p (areaMeasure U' ρ') →L[ℝ] Lp E p (areaMeasure U ρ) :=
   (extendByZeroRestrict ℝ (areaMeasure U ρ) hA.nullMeasurableSet).toContinuousLinearMap.comp
     (Lp.compOfMapLeSmul ℝ (f := fun z ↦ b • z + d) (by fun_prop) ENNReal.ofReal_ne_top
-      (map_restrict_areaMeasure_homothety_le hρ hb hK hA h))
+      (map_restrict_areaMeasure_homothety_le hU hb hK hA h))
 
 /-- The operator `homothetyLp` is composition with the homothety on `A`, and zero off `A`. -/
-theorem coeFn_homothetyLp (hρ : IsWeight U ρ) (hb : b ≠ 0) (hK : 0 ≤ K) (hA : MeasurableSet A)
+theorem coeFn_homothetyLp (hU : MeasurableSet U) (hb : b ≠ 0) (hK : 0 ≤ K) (hA : MeasurableSet A)
     (h : ∀ z ∈ U ∩ A, b • z + d ∈ U' ∧ ρ z ≤ K * (b ^ 2 * ρ' (b • z + d)))
     (f : Lp E p (areaMeasure U' ρ')) :
-    homothetyLp hρ hb hK hA h f =ᵐ[areaMeasure U ρ] A.indicator fun z ↦ f (b • z + d) := by
+    homothetyLp hU hb hK hA h f =ᵐ[areaMeasure U ρ] A.indicator fun z ↦ f (b • z + d) := by
   refine (coeFn_extendByZeroRestrict (𝕜 := ℝ) hA.nullMeasurableSet _).trans ?_
   filter_upwards [(ae_restrict_iff' hA).1 (Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ)
     (f := fun z ↦ b • z + d) (by fun_prop) ENNReal.ofReal_ne_top
-      (map_restrict_areaMeasure_homothety_le hρ hb hK hA h) f)] with z hz
+      (map_restrict_areaMeasure_homothety_le hU hb hK hA h) f)] with z hz
   by_cases hzA : z ∈ A
   · rw [indicator_of_mem hzA, indicator_of_mem hzA]
     exact hz hzA
@@ -163,14 +163,14 @@ theorem coeFn_homothetyLp (hρ : IsWeight U ρ) (hb : b ≠ 0) (hK : 0 ≤ K) (h
 
 /-- For a distortion `K ≥ 1`, the operator `homothetyLp` has norm at most `K`, for every exponent.
 -/
-theorem norm_homothetyLp_apply_le (hρ : IsWeight U ρ) (hb : b ≠ 0) (hK : 1 ≤ K)
+theorem norm_homothetyLp_apply_le (hU : MeasurableSet U) (hb : b ≠ 0) (hK : 1 ≤ K)
     (hA : MeasurableSet A)
     (h : ∀ z ∈ U ∩ A, b • z + d ∈ U' ∧ ρ z ≤ K * (b ^ 2 * ρ' (b • z + d)))
     (f : Lp E p (areaMeasure U' ρ')) :
-    ‖homothetyLp hρ hb (zero_le_one.trans hK) hA h f‖ ≤ K * ‖f‖ := by
+    ‖homothetyLp hU hb (zero_le_one.trans hK) hA h f‖ ≤ K * ‖f‖ := by
   have h₁ := Lp.norm_compOfMapLeSmul_le (𝕜 := ℝ) (f := fun z : ℝ × ℝ ↦ b • z + d) (by fun_prop)
     ENNReal.ofReal_ne_top
-    (map_restrict_areaMeasure_homothety_le hρ hb (zero_le_one.trans hK) hA h) f
+    (map_restrict_areaMeasure_homothety_le hU hb (zero_le_one.trans hK) hA h) f
   refine ((LinearIsometry.norm_map _ _).trans_le h₁).trans
     (mul_le_mul_of_nonneg_right ?_ (norm_nonneg f))
   have hp : (1 / p).toReal ≤ 1 := by
@@ -295,29 +295,38 @@ theorem mem_and_weight_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) :
     ∀ z ∈ U ∩ tsupport β, b • z + d ∈ U' ∧ ρ z ≤ Λ ^ 2 * (b ^ 2 * ρ' (b • z + d)) := fun z hz ↦
   ⟨(h.mem_iff z hz.2).2 hz.1, h.weight_le z hz⟩
 
-/-- On the support of the cutoff, the scale is nonzero and at most `Λ`, and so is its inverse. -/
-theorem abs_homothetyScale (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {z : ℝ × ℝ} (hz : z ∈ U)
-    (hzβ : z ∈ tsupport β) :
-    0 < |homothetyScale ρ ρ' b d z| ∧ |homothetyScale ρ ρ' b d z| ≤ Λ ∧
-      |homothetyScale ρ ρ' b d z|⁻¹ ≤ Λ := by
+/-- The absolute value of the scale of a homothety, as a quotient of square roots. -/
+private theorem abs_homothetyScale_eq (ρ ρ' : ℝ × ℝ → ℝ) (b : ℝ) (d z : ℝ × ℝ) :
+    |homothetyScale ρ ρ' b d z| = √(b ^ 2 * ρ' (b • z + d)) / √(ρ z) := by
+  rw [homothetyScale_def, abs_div, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
+    abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_mul (sq_nonneg b), Real.sqrt_sq_eq_abs]
+
+/-- On the support of the cutoff, the scale is nonzero. -/
+theorem abs_homothetyScale_pos (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {z : ℝ × ℝ} (hz : z ∈ U)
+    (hzβ : z ∈ tsupport β) : 0 < |homothetyScale ρ ρ' b d z| := by
   have hρ := h.isWeight.pos z hz
   have hρ' := h.isWeight'.pos _ ((h.mem_iff z hzβ).2 hz)
+  have hb := h.ne_zero
+  rw [abs_homothetyScale_eq]
+  positivity
+
+/-- On the support of the cutoff, the scale is at most `Λ`. -/
+theorem abs_homothetyScale_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {z : ℝ × ℝ} (hz : z ∈ U)
+    (hzβ : z ∈ tsupport β) : |homothetyScale ρ ρ' b d z| ≤ Λ := by
   have hΛ : 0 ≤ Λ := zero_le_one.trans h.one_le
-  have hb := abs_pos.2 h.ne_zero
-  have hs : |homothetyScale ρ ρ' b d z| = √(b ^ 2 * ρ' (b • z + d)) / √(ρ z) := by
-    rw [homothetyScale_def, abs_div, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
-      abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_mul (sq_nonneg b), Real.sqrt_sq_eq_abs]
-  have hsq (x : ℝ) : √(Λ ^ 2 * x) = Λ * √x := by
-    rw [Real.sqrt_mul (sq_nonneg Λ), Real.sqrt_sq hΛ]
-  have hpos : 0 < √(b ^ 2 * ρ' (b • z + d)) :=
-    Real.sqrt_pos.2 (mul_pos (pow_pos hb 2 |>.trans_eq (sq_abs b)) hρ')
-  have hpos' : 0 < √(ρ z) := Real.sqrt_pos.2 hρ
-  rw [hs]
-  refine ⟨div_pos hpos hpos', ?_, ?_⟩
-  · rw [div_le_iff₀ hpos', ← hsq]
-    exact Real.sqrt_le_sqrt (h.le_weight z ⟨hz, hzβ⟩)
-  · rw [inv_div, div_le_iff₀ hpos, ← hsq]
-    exact Real.sqrt_le_sqrt (h.weight_le z ⟨hz, hzβ⟩)
+  rw [abs_homothetyScale_eq, div_le_iff₀ (Real.sqrt_pos.2 (h.isWeight.pos z hz)),
+    ← Real.sqrt_sq hΛ, ← Real.sqrt_mul (sq_nonneg Λ)]
+  exact Real.sqrt_le_sqrt (h.le_weight z ⟨hz, hzβ⟩)
+
+/-- On the support of the cutoff, the inverse of the scale is at most `Λ`. -/
+theorem inv_abs_homothetyScale_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {z : ℝ × ℝ}
+    (hz : z ∈ U) (hzβ : z ∈ tsupport β) : |homothetyScale ρ ρ' b d z|⁻¹ ≤ Λ := by
+  have hΛ : 0 ≤ Λ := zero_le_one.trans h.one_le
+  have hb := h.ne_zero
+  have hρ' := h.isWeight'.pos _ ((h.mem_iff z hzβ).2 hz)
+  rw [abs_homothetyScale_eq, inv_div, div_le_iff₀ (Real.sqrt_pos.2 (by positivity)),
+    ← Real.sqrt_sq hΛ, ← Real.sqrt_mul (sq_nonneg Λ)]
+  exact Real.sqrt_le_sqrt (h.weight_le z ⟨hz, hzβ⟩)
 
 /-- The scale is continuous at the points of `U` in the support of the cutoff. -/
 theorem continuousAt_homothetyScale (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {z : ℝ × ℝ}
@@ -348,7 +357,7 @@ theorem norm_homothetyCoeff_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {z :
     refine max_le ?_ ?_
     · exact (norm_fst_le x).trans (le_mul_of_one_le_left (norm_nonneg _) h.one_le)
     · rw [FunLike.coe_smul, Pi.smul_apply, norm_smul, Real.norm_eq_abs]
-      exact mul_le_mul (h.abs_homothetyScale hz hzβ).2.1 (norm_snd_le x) (norm_nonneg _) hΛ
+      exact mul_le_mul (h.abs_homothetyScale_le hz hzβ) (norm_snd_le x) (norm_nonneg _) hΛ
   · rw [homothetyCoeff_of_notMem_tsupport hzβ, norm_zero]
     positivity
 
@@ -407,8 +416,8 @@ variable (E p) in
 `Lᵖ(U, ρ)` which composes with the homothety on the support of the cutoff and is zero off it. -/
 def pullbackLp (h : IsCutHomothety U ρ U' ρ' b d β B Λ) :
     Lp E p (areaMeasure U' ρ') →L[ℝ] Lp E p (areaMeasure U ρ) :=
-  homothetyLp h.isWeight h.ne_zero (sq_nonneg Λ) (isClosed_tsupport β).measurableSet
-    h.mem_and_weight_le
+  homothetyLp h.isWeight.isOpen.measurableSet h.ne_zero (sq_nonneg Λ)
+    (isClosed_tsupport β).measurableSet h.mem_and_weight_le
 
 /-- The operator `pullbackLp` composes with the homothety on the support of the cutoff. -/
 theorem coeFn_pullbackLp (h : IsCutHomothety U ρ U' ρ' b d β B Λ)
@@ -419,7 +428,32 @@ theorem coeFn_pullbackLp (h : IsCutHomothety U ρ U' ρ' b d β B Λ)
 /-- The operator `pullbackLp` has norm at most `Λ²`. -/
 theorem norm_pullbackLp_apply_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ)
     (f : Lp E p (areaMeasure U' ρ')) : ‖h.pullbackLp E p f‖ ≤ Λ ^ 2 * ‖f‖ :=
-  norm_homothetyLp_apply_le h.isWeight h.ne_zero (one_le_pow₀ h.one_le) _ _ f
+  norm_homothetyLp_apply_le h.isWeight.isOpen.measurableSet h.ne_zero (one_le_pow₀ h.one_le) _ _ f
+
+/-- **The transfer of the jet of a test section.** The transfer of jets carries the jet of a test
+section `ξ` on `U'` to the jet of the test section `z ↦ β(z) ξ(b z + d)` on `U`. -/
+private theorem jetOperator_homothetyCoeff_toW1p (h : IsCutHomothety U ρ U' ρ' b d β B Λ)
+    (ξ : testSection V U') : jetOperator p (areaMeasure U ρ) (homothetyCoeff V ρ ρ' b d β)
+      (h.pullbackLp (V × V × V) p (toW1p p h.isWeight' ξ)) =
+        jetLp p h.isWeight ⟨_, h.smul_comp_mem_testSection ξ.property⟩ := by
+  have hξ := mem_testSection_iff.1 ξ.property
+  refine Lp.ext ?_
+  filter_upwards [coeFn_jetOperator h.memLp_homothetyCoeff (h.pullbackLp (V × V × V) p
+    (toW1p p h.isWeight' ξ)), h.coeFn_pullbackLp (toW1p p h.isWeight' ξ :
+      Lp (V × V × V) p (areaMeasure U' ρ')),
+    coeFn_jetLp p h.isWeight ⟨_, h.smul_comp_mem_testSection ξ.property⟩,
+    ae_areaMeasure_mem h.isWeight.isOpen.measurableSet,
+    ae_areaMeasure_homothety h.isWeight.isOpen.measurableSet h.ne_zero (sq_nonneg Λ)
+      (isClosed_tsupport β).measurableSet h.mem_and_weight_le
+      (coeFn_jetLp p h.isWeight' ξ)] with z h₁ h₂ h₃ hz h₄
+  rw [h₁, h₂, h₃]
+  by_cases hzβ : z ∈ tsupport β
+  · rw [indicator_of_mem hzβ, coe_toW1p, h₄ hzβ, ← orthonormalJet_smul_comp_homothety
+      (h.contDiff.differentiable two_ne_zero z) (hξ.1.differentiable two_ne_zero _)
+      (h.isWeight'.pos _ ((h.mem_iff z hzβ).2 hz))]
+  · rw [homothetyCoeff_of_notMem_tsupport hzβ, orthonormalJet_eq_zero_of_notMem_tsupport
+      fun hz' ↦ hzβ (tsupport_smul_subset_left β _ hz')]
+    rfl
 
 /-- The transfer of jets carries `W^{1,p}_0(U', ρ')` into `W^{1,p}_0(U, ρ)`: it carries jets of test
 sections to jets of test sections. -/
@@ -434,27 +468,7 @@ theorem jetOperator_homothetyCoeff_mem_W1p (h : IsCutHomothety U ρ U' ρ' b d �
     exact hcl.preimage
       ((jetOperator p (areaMeasure U ρ) (homothetyCoeff V ρ ρ' b d β)).continuous.comp
         ((h.pullbackLp (V × V × V) p).continuous.comp continuous_subtypeVal))
-  · have hξ := mem_testSection_iff.1 ξ.property
-    have hη := h.smul_comp_mem_testSection ξ.property
-    have heq : jetOperator p (areaMeasure U ρ) (homothetyCoeff V ρ ρ' b d β)
-        (h.pullbackLp (V × V × V) p (toW1p p h.isWeight' ξ)) = jetLp p h.isWeight ⟨_, hη⟩ := by
-      refine Lp.ext ?_
-      filter_upwards [coeFn_jetOperator h.memLp_homothetyCoeff (h.pullbackLp (V × V × V) p
-        (toW1p p h.isWeight' ξ)), h.coeFn_pullbackLp (toW1p p h.isWeight' ξ :
-          Lp (V × V × V) p (areaMeasure U' ρ')), coeFn_jetLp p h.isWeight ⟨_, hη⟩,
-        ae_areaMeasure_mem h.isWeight.isOpen.measurableSet,
-        ae_areaMeasure_homothety h.isWeight h.ne_zero (sq_nonneg Λ)
-          (isClosed_tsupport β).measurableSet h.mem_and_weight_le
-          (coeFn_jetLp p h.isWeight' ξ)] with z h₁ h₂ h₃ hz h₄
-      rw [h₁, h₂, h₃]
-      by_cases hzβ : z ∈ tsupport β
-      · rw [indicator_of_mem hzβ, coe_toW1p, h₄ hzβ, ← orthonormalJet_smul_comp_homothety
-          (h.contDiff.differentiable two_ne_zero z) (hξ.1.differentiable two_ne_zero _)
-          (h.isWeight'.pos _ ((h.mem_iff z hzβ).2 hz))]
-      · rw [homothetyCoeff_of_notMem_tsupport hzβ, orthonormalJet_eq_zero_of_notMem_tsupport
-          fun hz' ↦ hzβ (tsupport_smul_subset_left β _ hz')]
-        rfl
-    rw [heq]
+  · rw [h.jetOperator_homothetyCoeff_toW1p]
     exact jetLp_mem_W1p p h.isWeight _
 
 variable (V p) in
@@ -467,11 +481,20 @@ def pullbackW1p (h : IsCutHomothety U ρ U' ρ' b d β B Λ) : W1p V U' ρ' p �
       h.jetOperator_homothetyCoeff_mem_W1p
 
 /-- The jets of the transferred sections. -/
+@[simp]
 theorem coe_pullbackW1p (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (x : W1p V U' ρ' p) :
     (h.pullbackW1p V p x : Lp (V × V × V) p (areaMeasure U ρ)) =
       jetOperator p (areaMeasure U ρ) (homothetyCoeff V ρ ρ' b d β)
         (h.pullbackLp (V × V × V) p x) :=
   (rfl)
+
+/-- On test sections, the transfer of sections is `ξ ↦ (z ↦ β(z) ξ(b z + d))`. -/
+@[simp]
+theorem pullbackW1p_toW1p (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (ξ : testSection V U') :
+    h.pullbackW1p V p (toW1p p h.isWeight' ξ) =
+      toW1p p h.isWeight ⟨_, h.smul_comp_mem_testSection ξ.property⟩ :=
+  Subtype.ext ((h.coe_pullbackW1p _).trans
+    ((h.jetOperator_homothetyCoeff_toW1p ξ).trans (coe_toW1p ..).symm))
 
 /-- **The transfer of sections has norm at most `3 B Λ³`.** -/
 theorem norm_pullbackW1p_apply_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (hB : 0 ≤ B)
@@ -505,7 +528,7 @@ private theorem exists_invScaleLp (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (
     · simp only [σ, indicator_of_mem hz]
       rw [norm_smul, norm_inv, Real.norm_eq_abs]
       exact (mul_le_of_le_one_right (by positivity) ContinuousLinearMap.norm_id_le).trans
-        (h.abs_homothetyScale hz.1 (hSβ z hz)).2.2
+        (h.inv_abs_homothetyScale_le hz.1 (hSβ z hz))
     · simpa only [σ, indicator_of_notMem hz, norm_zero] using hΛ
   have hσ : MemLp σ ∞ (areaMeasure U ρ) := by
     refine memLp_top_of_bound (AEStronglyMeasurable.mono_ac areaMeasure_absolutelyContinuous
@@ -513,7 +536,7 @@ private theorem exists_invScaleLp (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (
     refine ContinuousOn.aestronglyMeasurable (fun z hz ↦ ?_) (hU.inter hS) |>.mono_measure
       (Measure.restrict_mono_measure Measure.restrict_le_self _)
     have hs := h.continuousAt_homothetyScale hz.1 (hSβ z hz)
-    exact ((hs.inv₀ (abs_pos.1 (h.abs_homothetyScale hz.1 (hSβ z hz)).1)).smul
+    exact ((hs.inv₀ (abs_pos.1 (h.abs_homothetyScale_pos hz.1 (hSβ z hz)))).smul
       continuousAt_const).continuousWithinAt
   refine ⟨Lp.operatorMultiplication p (hσ.toLp σ), fun η ↦ Lp.norm_le_mul_norm_of_ae_le_mul ?_,
     fun η ↦ ?_⟩ <;>
@@ -535,6 +558,7 @@ theorem exists_pushforwardLp (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (hS : 
       (∀ η, ‖L η‖ ≤ Λ ^ 3 * ‖η‖) ∧ ∀ η, ∀ᵐ z ∂areaMeasure U ρ, z ∈ tsupport β →
         homothetyScale ρ ρ' b d z • L η (b • z + d) = S.indicator η z := by
   have hU := h.isWeight.isOpen.measurableSet
+  have hU' := h.isWeight'.isOpen.measurableSet
   have hgg (z : ℝ × ℝ) : b⁻¹ • (b • z + d) + -(b⁻¹ • d) = z := by
     rw [smul_add, inv_smul_smul₀ h.ne_zero, add_neg_cancel_right]
   have hgg' (w : ℝ × ℝ) : b • (b⁻¹ • w + -(b⁻¹ • d)) + d = w := by
@@ -553,21 +577,21 @@ theorem exists_pushforwardLp (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (hS : 
     rw [inv_pow, mul_left_comm, ← div_eq_inv_mul, le_div_iff₀ hb2]
     linarith
   obtain ⟨mul, hmuln, hmul⟩ := h.exists_invScaleLp (W := W) (p := p) hS hSβ
-  refine ⟨(homothetyLp h.isWeight' (inv_ne_zero h.ne_zero) (sq_nonneg Λ) hS' hback).comp mul,
+  refine ⟨(homothetyLp hU' (inv_ne_zero h.ne_zero) (sq_nonneg Λ) hS' hback).comp mul,
     fun η ↦ ?_, fun η ↦ ?_⟩
-  · refine (norm_homothetyLp_apply_le h.isWeight' (inv_ne_zero h.ne_zero)
+  · refine (norm_homothetyLp_apply_le hU' (inv_ne_zero h.ne_zero)
       (one_le_pow₀ h.one_le) hS' hback _).trans
         ((mul_le_mul_of_nonneg_left (hmuln η) (sq_nonneg Λ)).trans_eq (by ring))
-  · filter_upwards [ae_areaMeasure_homothety h.isWeight h.ne_zero (sq_nonneg Λ)
+  · filter_upwards [ae_areaMeasure_homothety h.isWeight.isOpen.measurableSet h.ne_zero (sq_nonneg Λ)
         (isClosed_tsupport β).measurableSet h.mem_and_weight_le
-        (coeFn_homothetyLp h.isWeight' (inv_ne_zero h.ne_zero) (sq_nonneg Λ) hS' hback (mul η)),
+        (coeFn_homothetyLp hU' (inv_ne_zero h.ne_zero) (sq_nonneg Λ) hS' hback (mul η)),
       hmul η, ae_areaMeasure_mem hU] with z h₁ h₂ hz hzβ
     rw [ContinuousLinearMap.comp_apply, h₁ hzβ]
     by_cases hzS : z ∈ S
     · have hz' : b • z + d ∈ S' := by
         rw [mem_preimage, hgg]; exact ⟨hz, hzS⟩
       rw [indicator_of_mem hz', hgg, h₂ hzS, indicator_of_mem hzS]
-      exact smul_inv_smul₀ (abs_pos.1 (h.abs_homothetyScale hz hzβ).1) _
+      exact smul_inv_smul₀ (abs_pos.1 (h.abs_homothetyScale_pos hz hzβ)) _
     · have hz' : b • z + d ∉ S' := by
         rw [mem_preimage, hgg]; exact fun hz' ↦ hzS hz'.2
       rw [indicator_of_notMem hz', indicator_of_notMem hzS, smul_zero]
@@ -576,7 +600,8 @@ omit [Fact (1 ≤ p)] in
 /-- **The error of the transfer at a point.** Let `N` be within `ε` of `N'` precomposed with the
 rescaling of the value of the jet by the scale `λ`. Then `N`, applied to the transfer of a jet `x`,
 is `β λ N' x` up to `B Λ ε ‖x‖` and the contribution `C δ ‖x‖` of the derivative of the cutoff,
-where `δ` bounds the latter in the metric `ρ`, and `C` bounds `N` where it does not vanish. -/
+where `δ` bounds the latter in the metric `ρ`, and `C` bounds `N` if the derivative of `β` does not
+vanish at `z`. -/
 theorem norm_comp_homothetyCoeff_sub_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ)
     {N N' : V × V × V →L[ℝ] W} {z : ℝ × ℝ} (hz : z ∈ U) (hzβ : z ∈ tsupport β) {ε δ C : ℝ}
     (hN : ‖N - N'.comp ((homothetyScale ρ ρ' b d z • ContinuousLinearMap.fst ℝ V (V × V)).prod
@@ -590,7 +615,7 @@ theorem norm_comp_homothetyCoeff_sub_le (h : IsCutHomothety U ρ U' ρ' b d β B
   have hB := h.nonneg hz
   have hΛ : 0 ≤ Λ := zero_le_one.trans h.one_le
   have hε : 0 ≤ ε := (norm_nonneg _).trans hN
-  have hs : |s| ≤ Λ := (h.abs_homothetyScale hz hzβ).2.1
+  have hs : |s| ≤ Λ := h.abs_homothetyScale_le hz hzβ
   have hδ₀ : 0 ≤ δ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hδ) hρ
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
   -- The cut-off jet is the rescaled jet plus a jet with vanishing value, which carries `dβ`.
@@ -637,11 +662,13 @@ theorem norm_comp_homothetyCoeff_sub_le (h : IsCutHomothety U ρ U' ρ' b d β B
 
 /-- **Splicing a right inverse along a cut-off homothety.** Let `M` be within `ε` of the pull-back
 of `M'` on the support of `β`, let `β = 1` on `U ∩ S`, let the derivative of `β` be at most `δ` in
-the metric `ρ`, and let `M` be bounded by `C` where it does not vanish. Then a right inverse `Q'`
-over `U'` of the operator of `M'` gives an operator `Q` over `U` such that the operator of `M`
-applied to `Q η` is the restriction of `η` to `S`, up to `(B Λ ε + C δ) Λ⁵ ‖Q'‖ ‖η‖`. -/
-theorem exists_splice (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (hB : 0 ≤ B)
-    (hS : MeasurableSet S) (hβS : ∀ z ∈ U ∩ S, β z = 1) {M M' : ℝ × ℝ → V × V × V →L[ℝ] W}
+the metric `ρ`, and let `M` be bounded by `C` at the points of `U` where the derivative of `β` does
+not vanish. Then a right inverse `Q'` over `U'` of the operator of `M'` gives an operator `Q` over
+`U` such that the operator of `M` applied to `Q η` is the restriction of `η` to `S`, up to
+`(B Λ ε + C δ) Λ⁵ ‖Q'‖ ‖η‖`. -/
+theorem exists_norm_jetOperator_sub_indicatorMultiplication_le
+    (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (hB : 0 ≤ B) (hS : MeasurableSet S)
+    (hβS : ∀ z ∈ U ∩ S, β z = 1) {M M' : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (areaMeasure U ρ)) (hM' : MemLp M' ∞ (areaMeasure U' ρ')) {ε δ C : ℝ}
     (hε : 0 ≤ ε) (hδ₀ : 0 ≤ δ) (hC₀ : 0 ≤ C) (hMM' : ∀ z ∈ U ∩ tsupport β,
       ‖M z - (M' (b • z + d)).comp ((homothetyScale ρ ρ' b d z •
@@ -677,7 +704,7 @@ theorem exists_splice (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (hB : 0 ≤ B
       coeFn_jetOperator hM (h.pullbackW1p V p x : Lp (V × V × V) p (areaMeasure U ρ)),
       coeFn_jetOperator h.memLp_homothetyCoeff (h.pullbackLp (V × V × V) p x),
       h.coeFn_pullbackLp (x : Lp (V × V × V) p (areaMeasure U' ρ')), hL η,
-      ae_areaMeasure_homothety h.isWeight h.ne_zero (sq_nonneg Λ)
+      ae_areaMeasure_homothety h.isWeight.isOpen.measurableSet h.ne_zero (sq_nonneg Λ)
         (isClosed_tsupport β).measurableSet h.mem_and_weight_le
         (coeFn_jetOperator hM' (x : Lp (V × V × V) p (areaMeasure U' ρ'))),
       ae_areaMeasure_mem h.isWeight.isOpen.measurableSet] with z h₁ h₂ h₃ h₄ h₅ h₆ h₇ hz
@@ -713,7 +740,7 @@ theorem ae_norm_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {M M' : ℝ × �
         ContinuousLinearMap.fst ℝ V (V × V)).prod (ContinuousLinearMap.snd ℝ V (V × V)))‖ ≤ ε) :
     ∀ᵐ z ∂areaMeasure U ρ, z ∈ tsupport β →
       ‖M z‖ ≤ (eLpNorm M' ∞ (areaMeasure U' ρ')).toReal * Λ + ε := by
-  filter_upwards [ae_areaMeasure_homothety h.isWeight h.ne_zero (sq_nonneg Λ)
+  filter_upwards [ae_areaMeasure_homothety h.isWeight.isOpen.measurableSet h.ne_zero (sq_nonneg Λ)
     (isClosed_tsupport β).measurableSet h.mem_and_weight_le (ae_le_lpNorm_exponent_top hM'),
     ae_areaMeasure_mem h.isWeight.isOpen.measurableSet] with z h₁ hz hzβ
   have hΛ : 0 ≤ Λ := zero_le_one.trans h.one_le
@@ -724,33 +751,9 @@ theorem ae_norm_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {M M' : ℝ × �
   refine norm_prod_le_iff.2 ⟨?_, (norm_snd_le x).trans (le_mul_of_one_le_left (norm_nonneg _)
     h.one_le)⟩
   rw [ContinuousLinearMap.prod_apply, FunLike.coe_smul, Pi.smul_apply, norm_smul, Real.norm_eq_abs]
-  exact mul_le_mul (h.abs_homothetyScale hz hzβ).2.1 (norm_fst_le x) (norm_nonneg _) hΛ
+  exact mul_le_mul (h.abs_homothetyScale_le hz hzβ) (norm_fst_le x) (norm_nonneg _) hΛ
 
 end IsCutHomothety
-
-/-- **From two spliced right inverses to a right inverse.** If `D Q₁` and `D Q₂` are the
-restrictions to a measurable set `S` and to its complement, up to a total error of at most `1 / 2`,
-then `D` has a right inverse of norm at most `2 (‖Q₁‖ + ‖Q₂‖)`. -/
-theorem exists_rightInverse_of_splice {μ : Measure (ℝ × ℝ)} {W X : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] [CompleteSpace W] [NormedAddCommGroup X] [NormedSpace ℝ X]
-    {S : Set (ℝ × ℝ)} (hS : MeasurableSet S) (D : X →L[ℝ] Lp W p μ) {Q₁ Q₂ : Lp W p μ →L[ℝ] X}
-    {δ₁ δ₂ : ℝ} (h₁ : ∀ η, ‖D (Q₁ η) - Lp.indicatorMultiplication ℝ p hS η‖ ≤ δ₁ * ‖η‖)
-    (h₂ : ∀ η, ‖D (Q₂ η) - Lp.indicatorMultiplication ℝ p hS.compl η‖ ≤ δ₂ * ‖η‖)
-    (hδ : δ₁ + δ₂ ≤ 1 / 2) :
-    ∃ Q : Lp W p μ →L[ℝ] X, D.comp Q = ContinuousLinearMap.id ℝ _ ∧
-      ‖Q‖ ≤ 2 * (‖Q₁‖ + ‖Q₂‖) := by
-  obtain ⟨Q, hQ, hQn⟩ := D.exists_rightInverse_of_norm_comp_sub_id_le_half (Q₁ + Q₂)
-    (ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun η ↦ by
-      have hη := Lp.indicatorMultiplication_add_compl (𝕜 := ℝ) hS η
-      have heq : (D.comp (Q₁ + Q₂) - ContinuousLinearMap.id ℝ (Lp W p μ)) η =
-          (D (Q₁ η) - Lp.indicatorMultiplication ℝ p hS η) +
-            (D (Q₂ η) - Lp.indicatorMultiplication ℝ p hS.compl η) := by
-        rw [sub_apply, ContinuousLinearMap.id_apply, ContinuousLinearMap.comp_apply, add_apply,
-          map_add, sub_add_sub_comm, hη]
-      rw [heq]
-      calc _ ≤ δ₁ * ‖η‖ + δ₂ * ‖η‖ := (norm_add_le _ _).trans (add_le_add (h₁ η) (h₂ η))
-        _ ≤ 1 / 2 * ‖η‖ := by rw [← add_mul]; gcongr)
-  exact ⟨Q, hQ, hQn.trans (by gcongr; exact norm_add_le _ _)⟩
 
 /-- **The linear gluing theorem along two cut-off homotheties.** Let two cut-off homotheties, with
 constants `B` and `Λ`, identify pieces of the domain `U` with pieces of `U₁` and `U₂`, with the
@@ -804,9 +807,11 @@ theorem exists_rightInverse_of_isCutHomothety {W : Type*} [NormedAddCommGroup W]
     by_cases hzS : z ∈ S
     · exact le_max_of_le_left (hz₁ (hsupp (hβ₁ z ⟨hz, hzS⟩)))
     · exact le_max_of_le_right (hz₂ (hsupp (hβ₂ z ⟨hz, hzS⟩)))
-  obtain ⟨P₁, hP₁, hPS⟩ := h₁.exists_splice hB hS hβ₁ hM hM₁ hε hδ₀ hC₀ hMM₁ hδ₁ hC₁ hQ₁
-  obtain ⟨P₂, hP₂, hPS'⟩ := h₂.exists_splice hB hS.compl hβ₂ hM hM₂ hε hδ₀ hC₀ hMM₂ hδ₂ hC₂ hQ₂
-  obtain ⟨Q, hQ, hQn⟩ := exists_rightInverse_of_splice hS
+  obtain ⟨P₁, hP₁, hPS⟩ := h₁.exists_norm_jetOperator_sub_indicatorMultiplication_le hB hS hβ₁ hM
+    hM₁ hε hδ₀ hC₀ hMM₁ hδ₁ hC₁ hQ₁
+  obtain ⟨P₂, hP₂, hPS'⟩ := h₂.exists_norm_jetOperator_sub_indicatorMultiplication_le hB hS.compl
+    hβ₂ hM hM₂ hε hδ₀ hC₀ hMM₂ hδ₂ hC₂ hQ₂
+  obtain ⟨Q, hQ, hQn⟩ := Lp.exists_rightInverse_of_norm_sub_indicatorMultiplication_le hS
     ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL) hPS hPS' (by linarith)
   exact ⟨Q, hQ, by linarith⟩
 

@@ -248,7 +248,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   · refine ⟨fun h ↦ absurd h (by linarith), fun _ ↦ ?_⟩
     rw [floerConformalJetCoeff_preglueEnd_comp_eq_of_add_one_lt ω
       (Hv := fun p ↦ positiveEndHamiltonian H inf p.2)
-      (fun f ζ hζ hf ↦ norm_floerConformalJetCoeff_comp_sub_le_of_end ω hH hHs' (hT₀.trans hζ)
+      (fun f ζ hζ hf ↦ norm_floerConformalJetCoeff_comp_sub_le_of_end ω (hH _) hHs' (hT₀.trans hζ)
         (Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos _ _))
         (hJeq ζ hζ) (hK ζ hζ).1 (hK ζ hζ).2 hf)
       hx1 hxp huq hv hvp hvF hR1 (by linarith) hζN, sub_self, norm_zero]
