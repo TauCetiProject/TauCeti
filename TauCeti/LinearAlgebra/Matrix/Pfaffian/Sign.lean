@@ -1,0 +1,110 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Basic.Sign.Basic
+public import Mathlib.LinearAlgebra.Vandermonde
+public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Basic
+import Mathlib.Algebra.Order.Ring.GeomSum
+import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
+import TauCeti.LinearAlgebra.Vandermonde
+
+/-!
+# The Pfaffian of a matrix of signs
+
+For an even number of points `x 0, …, x (n - 1)` of a linearly ordered commutative ring, the
+Pfaffian of the skew matrix `[sign (x j - x i)]` is the product `∏_{i < j} sign (x j - x i)`, that
+is, the sign of the Vandermonde determinant of `x`. Hence the absolute value of a Vandermonde
+determinant, the interaction of the orthogonal (`β = 1`) ensembles of random matrix theory, is the
+product of a determinant and a Pfaffian.
+
+## Main results
+
+* `Matrix.pfaffian_eq_one_of_forall_lt`: a matrix of even size with ones above the diagonal has
+  Pfaffian `1`.
+* `Matrix.pfaffian_of_sign_sub`: the Pfaffian of `[sign (x j - x i)]`.
+* `Matrix.det_vandermonde_mul_pfaffian_of_sign_sub`: its product with the Vandermonde determinant is
+  the absolute value of that determinant.
+
+## References
+
+* N. G. de Bruijn, *On some multiple integrals involving determinants*, J. Indian Math. Soc. 19
+  (1955), 133–151.
+-/
+
+public section
+
+open Finset
+
+namespace Matrix
+
+/-- If all the entries above the diagonal of a matrix of even size are `1`, its Pfaffian is `1`. -/
+theorem pfaffian_eq_one_of_forall_lt {R : Type*} [CommRing R] {n : ℕ} (hn : Even n)
+    (A : Matrix (Fin n) (Fin n) R) (hA : ∀ i j, i < j → A i j = 1) : A.pfaffian = 1 := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp
+  | one => simp at hn
+  | more n ih _ =>
+    have hn' : Even n := by simpa [Nat.even_add] using hn
+    have hminor (j : Fin (n + 1)) :
+        (A.submatrix (fun i ↦ (j.succAbove i).succ) fun i ↦ (j.succAbove i).succ).pfaffian = 1 :=
+      ih hn' _ fun i k hik ↦ hA _ _ (Fin.succ_lt_succ_iff.2 (j.strictMono_succAbove hik))
+    rw [pfaffian_succ_row]
+    simp_rw [hminor, hA 0 _ (Fin.succ_pos _), mul_one]
+    rw [Fin.sum_univ_eq_sum_range fun j ↦ (-1 : R) ^ j, neg_one_geom_sum]
+    simp [Nat.even_add_one, hn']
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {n : ℕ}
+
+/-- **The Pfaffian of the matrix of signs** `[sign (x j - x i)]` for an even number of points is the
+sign of their Vandermonde determinant, that is `∏_{i < j} sign (x j - x i)`. -/
+theorem pfaffian_of_sign_sub (hn : Even n) (x : Fin n → R) :
+    (of fun i j ↦ (SignType.sign (x j - x i) : R)).pfaffian =
+      SignType.sign (vandermonde x).det := by
+  have hskew (i j : Fin n) : (SignType.sign (x i - x j) : R) = -SignType.sign (x j - x i) := by
+    rw [← neg_sub, Left.sign_neg, SignType.coe_neg]
+  by_cases hx : Function.Injective x
+  · -- Sort the points: both sides change by the sign of the sorting permutation.
+    let σ := Tuple.sort x
+    have hmono : StrictMono (x ∘ σ) :=
+      (Tuple.monotone_sort x).strictMono_of_injective (hx.comp σ.injective)
+    have h1 : ((σ.sign : ℤ) : R) * (of fun i j ↦ (SignType.sign (x j - x i) : R)).pfaffian = 1 := by
+      rw [← pfaffian_submatrix_perm (of fun i j ↦ (SignType.sign (x j - x i) : R)) σ
+        fun i j _ ↦ hskew i j]
+      refine pfaffian_eq_one_of_forall_lt hn _ fun i j hij ↦ ?_
+      have h : SignType.sign (x (σ j) - x (σ i)) = 1 := sign_pos (sub_pos.2 (hmono hij))
+      simp [h]
+    have h2 : ((σ.sign : ℤ) : R) * SignType.sign (vandermonde x).det = 1 := by
+      have hpos : 0 < (vandermonde (x ∘ σ)).det := by
+        rw [det_vandermonde]
+        exact prod_pos fun i _ ↦ prod_pos fun j hj ↦ sub_pos.2 (hmono (mem_Ioi.1 hj))
+      have h := sign_pos hpos
+      rw [TauCeti.det_vandermonde_comp_perm] at h
+      rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with hs | hs
+      · simp only [hs, Units.val_one, Int.cast_one, one_mul] at h ⊢
+        rw [h, SignType.coe_one]
+      · simp only [hs, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_mul, one_mul,
+          Left.sign_neg] at h ⊢
+        rw [← SignType.coe_neg, h, SignType.coe_one]
+    have hu : IsUnit ((σ.sign : ℤ) : R) := IsUnit.of_mul_eq_one _ h1
+    exact hu.mul_left_cancel (h1.trans h2.symm)
+  · obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.1 hx
+    have hdet : (of fun i j ↦ (SignType.sign (x j - x i) : R)).det = 0 :=
+      det_zero_of_row_eq hne (by ext k; simp [hij])
+    have hV : (vandermonde x).det = 0 := det_zero_of_row_eq hne (by ext k; simp [hij])
+    rw [hV, sign_zero, SignType.coe_zero]
+    rw [← pfaffian_sq _ (by ext k l; simpa using hskew k l) (by simp)] at hdet
+    exact pow_eq_zero_iff two_ne_zero |>.1 hdet
+
+/-- For an even number of points, `|∏_{i < j} (x j - x i)|` is the product of the Vandermonde
+determinant and the Pfaffian of the matrix `[sign (x j - x i)]`. -/
+theorem det_vandermonde_mul_pfaffian_of_sign_sub (hn : Even n) (x : Fin n → R) :
+    (vandermonde x).det * (of fun i j ↦ (SignType.sign (x j - x i) : R)).pfaffian =
+      |(vandermonde x).det| := by
+  rw [pfaffian_of_sign_sub hn, self_mul_sign]
+
+end Matrix
