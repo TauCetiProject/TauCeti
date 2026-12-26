@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.LinearAlgebra.Basis.Prod
+public import TauCeti.Algebra.Polynomial.Basis
 public import TauCeti.RingTheory.Polynomial.Pinch
 
 /-!
@@ -97,12 +97,6 @@ private theorem pinchCoordinatesAux_bijective (hq : q.IsMonicOfDegree 2) :
     simp only [add_comp, C_comp, mul_comp, X_comp]
     ring
 
-/-- The coordinates of a polynomial in the monomial basis are its coefficients. -/
-private theorem basisMonomials_repr_apply (p : R[X]) (n : ℕ) :
-    (basisMonomials R).repr p n = p.coeff n :=
-  (basisMonomials R).repr_apply_eq (fun p ↦ p.coeff) (fun _ _ ↦ by ext; simp)
-    (fun _ _ ↦ by ext; simp) (fun _ ↦ by ext; simp [coeff_monomial, Finsupp.single_apply]) p n
-
 /-- **Coordinates on the pinch along a monic quadratic.** For `q` monic of degree two, the
 `R`-linear equivalence `(P, Q) ↦ P(q) + X q Q(q)` from `R[X] × R[X]` onto the pinch
 `R + q R[X]`. -/
@@ -175,14 +169,14 @@ of the first coordinate polynomial of `f`. -/
 @[simp]
 theorem pinchBasis_repr_inl (f : pinch q) (n : ℕ) :
     (pinchBasis hq).repr f (.inl n) = ((pinchCoordinates hq).symm f).1.coeff n := by
-  simp [pinchBasis, basisMonomials_repr_apply]
+  simp [pinchBasis]
 
 /-- The coordinate of index `Sum.inr n` of `f` in the basis of the pinch is the `n`-th coefficient
 of the second coordinate polynomial of `f`. -/
 @[simp]
 theorem pinchBasis_repr_inr (f : pinch q) (n : ℕ) :
     (pinchBasis hq).repr f (.inr n) = ((pinchCoordinates hq).symm f).2.coeff n := by
-  simp [pinchBasis, basisMonomials_repr_apply]
+  simp [pinchBasis]
 
 /-- The basis vector `q ^ n` of the pinch has degree `2 n`. -/
 theorem natDegree_coe_pinchBasis_inl (n : ℕ) :
