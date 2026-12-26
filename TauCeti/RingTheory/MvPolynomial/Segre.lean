@@ -36,6 +36,8 @@ The retraction kills the monomials whose degrees in `s` and `t` differ, and it s
 
 ## Main results
 
+* `MvPolynomial.mk_determinantalIdeal_X_mul_X`: the relation `X_ij X_kl = X_il X_kj` modulo the
+  `2 × 2` minors.
 * `MvPolynomial.ker_segreHom`: the kernel of the Segre homomorphism is
   `MvPolynomial.determinantalIdeal R m n (Fin 2)`.
 * `MvPolynomial.isPure_segreQuotientHom`: the induced homomorphism is pure.
@@ -76,7 +78,7 @@ theorem segreHom_mvPolynomialMinor (r : Fin 2 → m) (c : Fin 2 → n) :
 local notation "I₂" => determinantalIdeal R m n (Fin 2)
 
 /-- Modulo the `2 × 2` minors, the column indices of two variables can be exchanged. -/
-private theorem mk_X_mul_X (i i' : m) (j j' : n) :
+theorem mk_determinantalIdeal_X_mul_X (i i' : m) (j j' : n) :
     Ideal.Quotient.mk I₂ (X (i, j)) * Ideal.Quotient.mk I₂ (X (i', j')) =
       Ideal.Quotient.mk I₂ (X (i, j')) * Ideal.Quotient.mk I₂ (X (i', j)) := by
   rw [← map_mul, ← map_mul, Ideal.Quotient.eq]
@@ -104,7 +106,7 @@ private theorem zipProd_perm_right {l' l'' : List n} (h : l'.Perm l'') (l : List
     · simp at hl
     · simp at hl
     · simp only [zipProd, List.zipWith_cons_cons, List.prod_cons, ← mul_assoc]
-      rw [mk_X_mul_X]
+      rw [mk_determinantalIdeal_X_mul_X]
   | trans h _ ih ih' => rw [ih l hl, ih' l (hl.trans h.length_eq)]
 
 /-- Permuting the row indices does not change the class of the product. -/
@@ -122,7 +124,7 @@ private theorem zipProd_perm_left {l l₁ : List m} (h : l.Perm l₁) (l' : List
     · simp at hl
     · simp at hl
     · simp only [zipProd, List.zipWith_cons_cons, List.prod_cons, ← mul_assoc]
-      rw [mk_X_mul_X, mul_comm (Ideal.Quotient.mk I₂ (X (y, b)))]
+      rw [mk_determinantalIdeal_X_mul_X, mul_comm (Ideal.Quotient.mk I₂ (X (y, b)))]
   | trans h _ ih ih' => rw [ih l' hl, ih' l' (h.length_eq.symm.trans hl)]
 
 /-- The class of `X_{i_1 j_1} ⋯ X_{i_d j_d}` for multisets of row and column indices of the same
@@ -171,10 +173,11 @@ private theorem segreRetraction_X_mul_X_mul (i : m) (j : n) (x : MvPolynomial (m
     have hj : Finsupp.sumFinsuppAddEquivProdFinsupp (Finsupp.single (.inr j : m ⊕ n) 1) =
         (0, Finsupp.single j 1) := by
       classical ext <;> simp [Finsupp.single_apply]
-    rw [coe_basisMonomials, LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.comp_apply,
-      LinearMap.mulLeft_apply, segreRetraction_monomial, mk_X_mul_tableProd, X, X,
-      monomial_mul_monomial, monomial_mul_monomial, one_mul, one_mul, segreRetraction_monomial,
-      map_add, map_add, hi, hj]
+    have hX : X (.inl i) * (X (.inr j) * monomial d (1 : R)) =
+        monomial (.single (.inl i) 1 + (.single (.inr j) 1 + d)) 1 := by
+      simp only [X, monomial_mul_monomial, one_mul]
+    simp only [coe_basisMonomials, LinearMap.comp_apply, LinearMap.mulLeft_apply, mul_assoc, hX,
+      segreRetraction_monomial, mk_X_mul_tableProd, map_add, hi, hj]
     simp
   exact LinearMap.congr_fun h x
 
@@ -205,8 +208,8 @@ theorem ker_segreHom :
     RingHom.ker (segreHom R m n : MvPolynomial (m × n) R →+* MvPolynomial (m ⊕ n) R) = I₂ := by
   refine le_antisymm (fun p hp ↦ ?_)
     (determinantalIdeal_le_iff.2 fun r c ↦ RingHom.mem_ker.2 (segreHom_mvPolynomialMinor r c))
-  rw [← Ideal.Quotient.eq_zero_iff_mem, ← segreRetraction_segreHom,
-    show segreHom R m n p = 0 from hp, map_zero]
+  rw [RingHom.mem_ker, RingHom.coe_coe] at hp
+  rw [← Ideal.Quotient.eq_zero_iff_mem, ← segreRetraction_segreHom, hp, map_zero]
 
 variable (R m n) in
 /-- The homomorphism `R[X_ij] ⧸ (2 × 2 minors) → R[s_i, t_j]` induced by the Segre homomorphism. -/

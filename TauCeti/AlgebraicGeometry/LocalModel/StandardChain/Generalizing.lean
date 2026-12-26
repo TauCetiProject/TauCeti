@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Columns
-import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.CyclicMatrix
 import TauCeti.AlgebraicGeometry.Morphisms.LocalLift
 import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 import TauCeti.AlgebraicGeometry.SpecialFiber.Flat

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Cyclic.CoordinateRing.Basic
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
+import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 import TauCeti.RingTheory.MvPolynomial.Segre
 
 /-!
@@ -56,40 +58,6 @@ variable {R : Type u} [CommRing R] (c : R)
 
 /-! ### The ambient ring -/
 
-/-- If the exponent of some variable is larger in `d` than in `e`, then `X^d - X^e - c` is monic
-with leading monomial `X^d` for some monomial order. -/
-private theorem exists_monic_binomial_sub_C [Nontrivial R] {σ : Type} [Finite σ]
-    {d e : σ →₀ ℕ} {i : σ} (h : e i < d i) :
-    ∃ o : MonomialOrder.{0, 0} σ, o.Monic (monomial d 1 - monomial e 1 - C c) ∧
-      o.degree (monomial d 1 - monomial e 1 - C c) = d := by
-  obtain ⟨n, ⟨f⟩⟩ := Finite.exists_equiv_fin σ
-  have : NeZero n := ⟨by rintro rfl; exact (f i).elim0⟩
-  -- the lexicographic order for a linear order of the variables in which `i` comes first
-  let : LinearOrder σ := .lift' _ (f.trans (Equiv.swap (f i) 0)).injective
-  have hi (j : σ) : i ≤ j := by
-    -- the order is pulled back along this composite, by definition
-    change Equiv.swap (f i) 0 (f i) ≤ _
-    rw [Equiv.swap_apply_left]
-    exact Fin.zero_le _
-  have : WellFoundedGT σ := Finite.to_wellFoundedGT
-  let o : MonomialOrder σ := .lex
-  have hed : o.toSyn e < o.toSyn d :=
-    Finsupp.Lex.lt_iff.2 ⟨i, fun j hj ↦ absurd (hi j) hj.not_ge, h⟩
-  have hd : o.toSyn (o.degree (monomial e 1 + C c)) <
-      o.toSyn (o.degree (monomial d (1 : R))) := by
-    classical
-    rw [o.degree_monomial, ite_eq_right one_ne_zero]
-    refine (o.degree_add_le).trans_lt (max_lt ?_ ?_)
-    · rw [o.degree_monomial, ite_eq_right one_ne_zero]
-      exact hed
-    · rw [o.degree_C, map_zero, o.toSyn_lt_iff_ne_zero]
-      rintro rfl
-      exact Nat.not_lt_zero _ h
-  refine ⟨o, ?_, ?_⟩
-  · rw [MonomialOrder.Monic, sub_sub, o.leadingCoeff_sub_of_lt hd]
-    exact o.monic_monomial_one
-  · classical rw [sub_sub, o.degree_sub_of_lt hd, o.degree_monomial, ite_eq_right one_ne_zero]
-
 /-- The exponent of the monomial `s₀ t₀₀ s₁ t₁₁`. -/
 private noncomputable def diagExponent : Fin 2 ⊕ Fin 2 × Fin 2 →₀ ℕ :=
   .single (.inl 0) 1 + .single (.inr (0, 0)) 1 + (.single (.inl 1) 1 + .single (.inr (1, 1)) 1)
@@ -105,8 +73,8 @@ private noncomputable def ambientRel : MvPolynomial (Fin 2 ⊕ Fin 2 × Fin 2) R
 private theorem exists_monic_ambientRel [Nontrivial R] :
     ∃ o : MonomialOrder.{0, 0} (Fin 2 ⊕ Fin 2 × Fin 2),
       o.Monic (ambientRel c) ∧ ∀ i, o.degree (ambientRel c) i ≤ 1 := by
-  obtain ⟨o, ho, hdeg⟩ := exists_monic_binomial_sub_C c (d := diagExponent) (e := antidiagExponent)
-    (i := .inr (0, 0)) (by simp [diagExponent, antidiagExponent])
+  obtain ⟨o, ho, hdeg⟩ := MonomialOrder.exists_monic_monomial_sub_monomial_sub_C (d := diagExponent)
+    (e := antidiagExponent) (i := .inr (0, 0)) (by simp [diagExponent, antidiagExponent]) c
   refine ⟨o, ho, fun i ↦ ?_⟩
   rw [ambientRel, hdeg]
   revert i
@@ -180,33 +148,14 @@ private theorem isReduced_pureSubring [IsReduced R] : IsReduced (PureSubring c) 
 
 /-! ### The coordinate ring is a retract of the pure subring -/
 
-/-- If `M N = N M = c` for `2 × 2` matrices, then the entries of `M` and of `adj N` are the rows of
-a `2 × 4` matrix whose `2 × 2` minors vanish. -/
-private theorem mul_adjugate_apply_comm {A : Type*} [CommRing A] {M N : Matrix (Fin 2) (Fin 2) A}
-    {c : A} (h : M * N = c • 1) (h' : N * M = c • 1) (p p' : Fin 2 × Fin 2) :
-    M p.1 p.2 * adjugate N p'.1 p'.2 = M p'.1 p'.2 * adjugate N p.1 p.2 := by
-  have e (i j) := congr_fun₂ h i j
-  have e' (i j) := congr_fun₂ h' i j
-  simp only [Fin.forall_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.smul_apply,
-    Matrix.one_apply, smul_eq_mul, Fin.isValue, ite_true, zero_ne_one, one_ne_zero, ite_false,
-    mul_one, mul_zero] at e e'
-  obtain ⟨i, j⟩ := p
-  obtain ⟨k, l⟩ := p'
-  fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;>
-    simp only [Fin.zero_eta, Fin.mk_one, adjugate_fin_two, of_apply, cons_val', cons_val_zero,
-      cons_val_one, cons_val_fin_one] <;> grind
-
 /-- The class in the pure subring of an entry of the generic `2 × 4` matrix. -/
 private noncomputable def entry (i : Fin 2) (p : Fin 2 × Fin 2) : PureSubring c :=
   Ideal.Quotient.mk _ (Ideal.Quotient.mk _ (X (i, p)))
 
 private theorem entry_mul_comm (p p' : Fin 2 × Fin 2) :
     entry c 0 p * entry c 1 p' = entry c 0 p' * entry c 1 p := by
-  simp only [entry, ← map_mul]
-  refine congrArg _ (Ideal.Quotient.eq.2 ?_)
-  have := mvPolynomialMinor_mem_determinantalIdeal (R := R) ![(0 : Fin 2), 1] ![p, p']
-  rw [mvPolynomialMinor_eq_det_submatrix, det_fin_two] at this
-  simpa using this
+  simp only [entry, ← map_mul (Ideal.Quotient.mk (Ideal.span {rankOneRel c}))]
+  exact congrArg _ (mk_determinantalIdeal_X_mul_X 0 1 p p')
 
 private theorem entry_mul_sub : entry c 0 (0, 0) * entry c 1 (1, 1) -
     entry c 0 (0, 1) * entry c 1 (1, 0) = algebraMap R (PureSubring c) c := by
@@ -237,7 +186,9 @@ private theorem row_mul_comm (i i' : Fin 2) (p p' : Fin 2 × Fin 2) :
     row c (i, p) * row c (i', p') = row c (i, p') * row c (i', p) := by
   obtain ⟨h, h'⟩ := cyclicBlockMatrix_pow_two_eq_smul_one_iff.1
     (cyclicBlockMatrix_universal_pow R 2 (Fin 2) c)
-  have key := mul_adjugate_apply_comm h h'
+  have key (p p') := det_of_apply_adjugate_apply_eq_zero h h' p p'
+  simp only [det_fin_two, of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one,
+    sub_eq_zero] at key
   fin_cases i <;> fin_cases i'
   · exact mul_comm _ _
   · exact key p p'

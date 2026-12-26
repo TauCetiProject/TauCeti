@@ -181,12 +181,17 @@ of `R`. -/
 theorem quotientMap {f : R →+* S} (hf : f.IsPure) (I : Ideal R) :
     (Ideal.quotientMap (I.map f) f Ideal.le_comap_map).IsPure := by
   algebraize [f]
-  rw [← algebraMap_toAlgebra f] at hf
+  rw [← algebraMap_toAlgebra f] at hf ⊢
   let e := Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I
   have h : (algebraMap (R ⧸ I) (S ⧸ I.map (algebraMap R S))).IsPure := by
     rw [← (e.symm : (R ⧸ I) ⊗[R] S →ₐ[R ⧸ I] _).comp_algebraMap]
     exact (hf.algebraMap_tensorProduct (R ⧸ I)).comp (of_bijective e.symm.bijective)
-  exact h
+  have hmap : Ideal.quotientMap (I.map (algebraMap R S)) (algebraMap R S) Ideal.le_comap_map =
+      algebraMap (R ⧸ I) (S ⧸ I.map (algebraMap R S)) :=
+    Ideal.Quotient.ringHom_ext <| RingHom.ext fun x ↦ by
+      rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.quotientMap_mk,
+        Ideal.Quotient.algebraMap_quotient_map_quotient]
+  rwa [hmap]
 
 /-- Identities are pure. -/
 theorem containsIdentities : ContainsIdentities IsPure := RingHom.IsPure.id

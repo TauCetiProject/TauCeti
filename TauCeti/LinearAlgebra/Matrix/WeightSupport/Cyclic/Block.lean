@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
+import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Logic.Equiv.Fin.Rotate
@@ -128,7 +129,7 @@ theorem cyclicBlockMatrix_eq_of_mem_weightSubmodule [Semiring A]
 
 /-- Applying a map that preserves zero to the entries of the matrix with the blocks `C i` applies
 it to the blocks. -/
-theorem map_cyclicBlockMatrix [Zero A] {B : Type*} [Zero B] (C : Fin r → Matrix m m A) (f : A → B)
+theorem cyclicBlockMatrix_map [Zero A] {B : Type*} [Zero B] (C : Fin r → Matrix m m A) (f : A → B)
     (hf : f 0 = 0) : (cyclicBlockMatrix C).map f = cyclicBlockMatrix fun i ↦ (C i).map f := by
   ext p p'
   simp only [map_apply, cyclicBlockMatrix_apply, apply_ite f, hf]
@@ -171,7 +172,7 @@ ring homomorphism `f` to the blocks it is the scalar `f c`. -/
 theorem cyclicBlockMatrix_map_pow_eq_smul_one [Semiring A] [Fintype m] [DecidableEq m] {B : Type*}
     [Semiring B] {C : Fin r → Matrix m m A} {c : A} (h : cyclicBlockMatrix C ^ r = c • 1)
     (f : A →+* B) : (cyclicBlockMatrix fun i ↦ (C i).map f) ^ r = f c • 1 := by
-  rw [← map_cyclicBlockMatrix C f (map_zero f), ← RingHom.mapMatrix_apply, ← map_pow, h]
+  rw [← cyclicBlockMatrix_map C f (map_zero f), ← RingHom.mapMatrix_apply, ← map_pow, h]
   ext p p'
   simp [Matrix.one_apply, apply_ite f]
 
@@ -192,10 +193,8 @@ theorem cyclicBlockMatrix_pow_eq_smul_one_iff_prod_eq [NeZero r] [CommSemiring A
       default default = ∏ i, C i default default := by
     have h (l : List (Matrix m m A)) : l.prod default default =
         (l.map fun M ↦ M default default).prod := by
-      induction l with
-      | nil => simp
-      | cons M l ih => rw [List.prod_cons, Matrix.mul_apply, Fintype.sum_unique, ih, List.map_cons,
-          List.prod_cons]
+      obtain rfl : Unique.fintype = ‹Fintype m› := Subsingleton.elim _ _
+      rw [← uniqueRingEquiv_apply l.prod, map_list_prod, funext uniqueRingEquiv_apply]
     rw [h, List.map_map, ← Equiv.prod_comp (finCycle i), ← List.prod_ofFn, List.ofFn_eq_map,
       ← List.map_coe_finRange_eq_range, List.map_map]
     refine congrArg List.prod (List.map_congr_left fun k _ ↦ ?_)

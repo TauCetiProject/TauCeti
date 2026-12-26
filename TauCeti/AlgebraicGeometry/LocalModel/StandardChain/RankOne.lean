@@ -38,10 +38,10 @@ where `t` runs over the half-open cyclic interval from `i` to `s(k)`, and going 
 period gives `∏ c_i = π`. Conversely, any `c` with `∏ c_i = π` and any `y` give rows satisfying
 the equations.
 
-These are the columns and the cyclic families of matrices of
-`TauCeti.AlgebraicGeometry.LocalModel.StandardChain.CyclicMatrix` for matrices of size one, and
-flatness and reducedness follow from the results there, since `O[c]/(∏ c_i - π)` is flat, and
-reduced when `O` is. Normalizing the rows gives charts that are open subschemes; see
+These are the columns `TauCeti.AlgebraicGeometry.standardChainColumn` and the cyclic families of
+matrices of `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.CyclicMatrix` for matrices of size
+one, and flatness and reducedness follow from the results there, since `O[c]/(∏ c_i - π)` is flat,
+and reduced when `O` is. Normalizing the rows gives charts that are open subschemes; see
 `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.SemistableChart`.
 
 ## Main definitions

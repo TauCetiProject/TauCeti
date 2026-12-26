@@ -22,7 +22,7 @@ with the inclusions `Λ_{a 1} → Λ_{a 0} → π⁻¹ Λ_{a 1}`. For `h = 4` an
 this is the local model of `GL_4` for the parahoric subgroup stabilizing the two lattices and the
 minuscule cocharacter `(1, 1, 0, 0)`. This file proves that the scheme is flat over `O`, for every
 `h`, `O` and `π`, and that its base change to every reduced `O`-algebra is reduced. By duality the
-same holds in quotient rank `h - 2`.
+scheme is also flat with reduced geometric fibres in quotient rank `h - 2`.
 
 By `TauCeti.AlgebraicGeometry.flat_standardChainScheme_hom_of_flat` these statements follow from the
 corresponding ones for pairs `(A, B)` of `2 × 2` matrices with `A B = B A = π`, which are proved in
