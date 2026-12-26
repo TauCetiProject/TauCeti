@@ -13,10 +13,10 @@ public import TauCeti.LinearAlgebra.Quotient.Subquotient
 # Transversality of submodules and higher Hasse–Witt maps
 
 For two submodules `F, G : Submodule R M`, consider the canonical composite
-`F.mkQ.comp G.subtype : G →ₗ[R] M ⧸ F`. Its kernel identifies with `F ⊓ G`
-(`Submodule.ker_mkQ_comp_subtype`) and its image with `(F ⊔ G) / F`
-(`Submodule.range_mkQ_comp_subtype`), so it is bijective if and only if `IsCompl F G`
-(`Submodule.bijective_mkQ_comp_subtype_iff`).
+`F.mkQ.comp G.subtype : G →ₗ[R] M ⧸ F`. It is injective, surjective, or bijective if and only if
+`Disjoint F G`, `Codisjoint F G`, or `IsCompl F G`
+(`Submodule.injective_mkQ_comp_subtype_iff`, `Submodule.surjective_mkQ_comp_subtype_iff`,
+`Submodule.bijective_mkQ_comp_subtype_iff`).
 
 Moreover, given nested submodules `F' ≤ F` and `G ≤ G'` such that `IsCompl F G`, projecting
 `G'` onto `F` along `G` induces a canonical map of subquotients
@@ -35,8 +35,6 @@ operations on de Rham cohomology (Katz, Proposition 2.3.4.1.5 and Proposition 2.
 
 ## Main results
 
-* `Submodule.ker_mkQ_comp_subtype`, `Submodule.range_mkQ_comp_subtype`: kernel and range of
-  `G ↪ M ↠ M ⧸ F`.
 * `Submodule.injective_mkQ_comp_subtype_iff`, `Submodule.surjective_mkQ_comp_subtype_iff`,
   `Submodule.bijective_mkQ_comp_subtype_iff`: `G → M ⧸ F` is injective, surjective, or bijective
   iff `Disjoint F G`, `Codisjoint F G`, or `IsCompl F G`.
@@ -61,20 +59,6 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 section Basic
 
 variable (F G : Submodule R M)
-
-/-- The kernel of `G ↪ M ↠ M ⧸ F` is the preimage of `F` in `G`. -/
-@[simp]
-theorem ker_mkQ_comp_subtype : LinearMap.ker (F.mkQ.comp G.subtype) = F.comap G.subtype := by
-  rw [LinearMap.ker_comp, ker_mkQ]
-
-/-- The image of `ker (G ↪ M ↠ M ⧸ F)` in `M` is `F ⊓ G`. -/
-theorem map_subtype_ker_mkQ_comp_subtype :
-    (LinearMap.ker (F.mkQ.comp G.subtype)).map G.subtype = F ⊓ G := by
-  rw [ker_mkQ_comp_subtype, map_comap_subtype, inf_comm]
-
-/-- The range of `G ↪ M ↠ M ⧸ F` is `(F ⊔ G).map F.mkQ`. -/
-theorem range_mkQ_comp_subtype : LinearMap.range (F.mkQ.comp G.subtype) = (F ⊔ G).map F.mkQ := by
-  rw [LinearMap.range_comp, range_subtype, map_sup, mkQ_map_self, bot_sup_eq]
 
 /-- `G ↪ M ↠ M ⧸ F` is injective if and only if `F` and `G` are disjoint. -/
 theorem injective_mkQ_comp_subtype_iff :
