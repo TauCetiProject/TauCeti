@@ -8,11 +8,12 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.NumberTheory.NahmSeries.FormalSeries.ShiftRatio
 public import TauCeti.NumberTheory.NahmSeries.ResiduePotential
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.RingTheory.LaurentSeries.SimplePole
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Expand
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
 # The poles of the logarithm of the formal Nahm series at roots of unity
@@ -20,7 +21,9 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 Let `F_A(t, q)` be the formal Nahm series of a symmetric integral matrix `A`. Its coefficients are
 rational functions of `q` with poles at roots of unity, of an order that grows with the degree in
 `t`. The logarithm `log F_A` is much less singular: at every root of unity its coefficients have at
-most simple poles. For a primitive `m`-th root of unity `ζ`, in a field `K` of characteristic zero,
+most simple poles. Let `ζ` be a root of the cyclotomic polynomial `Φ_m` with `m > 0`, in a
+commutative `ℚ`-algebra `R`, for instance a primitive `m`-th root of unity in a field of
+characteristic zero. Then
 
 `log F_A(t, ζ + x) = ζ V_A(t ^ m) / (m ^ 2 x) + O(1)`,
 
@@ -28,8 +31,8 @@ where `V_A` is the residue potential `TauCeti.nahmResiduePotential` and `t ^ m` 
 variable by its `m`-th power. So one power series describes the poles at all roots of unity, and it
 is itself the coefficient of `(q - 1)⁻¹` in `log F_A`.
 
-Here `F_A(t, ζ + x)` is the formal Nahm series at the unit `q = ζ + x` of the field `K⸨X⸩` of
-Laurent series in `x`. It is defined there because `ζ + x` is not a root of unity.
+Here `F_A(t, ζ + x)` is the formal Nahm series at the unit `q = ζ + x` of the ring `R⸨X⸩` of
+Laurent series in `x`. It is defined there because every `(ζ + x) ^ n - 1` with `n > 0` is a unit.
 
 The proof takes logarithms in `R_j F_A = σ_j F_A`. The coefficients of the shift ratio `R_j` have no
 poles, and neither do those of `log R_j = σ_j log F_A - log F_A`. So the coefficient of `t ^ n` in
@@ -40,7 +43,7 @@ over `m` shifts is the deformed Nahm solution `z_j(t ^ m)`.
 ## Main results
 
 * `TauCeti.exists_logOf_formalNahmSeries_eq`: the expansion above.
-* `TauCeti.coeff_coeff_logOf_formalNahmSeries_of_lt`,
+* `TauCeti.coeff_coeff_logOf_formalNahmSeries_eq_zero_of_lt`,
   `TauCeti.coeff_neg_one_coeff_logOf_formalNahmSeries`: the same statement for coefficients.
 * `TauCeti.coeff_nahmResiduePotential_eq_coeff_neg_one`: the residue potential is the coefficient of
   `(q - 1)⁻¹` in `log F_A`.
@@ -59,37 +62,44 @@ open scoped LaurentSeries
 
 namespace TauCeti
 
-variable {ι K : Type*} [Fintype ι] [Field K] [Algebra ℚ K]
+variable {ι R : Type*} [Fintype ι] [CommRing R] [Algebra ℚ R]
 
 /-- The logarithm of `R_{e_j}(t, ζ)` in terms of the residue potential, at the exponents `n` for
 which `m` divides `n j`. -/
 private theorem coeff_logOf_nahmShiftRatio_eq [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.IsSymm)
-    {m : ℕ} (hm : m ≠ 0) {ζ : Kˣ} (hζ : IsPrimitiveRoot (ζ : K) m) {j : ι} {n : ι →₀ ℕ}
-    (hn : m ∣ n j) :
+    {m : ℕ} (hm : m ≠ 0) {ζ : Rˣ} (hζ : (Polynomial.cyclotomic m R).IsRoot (ζ : R)) {j : ι}
+    {n : ι →₀ ℕ} (hn : m ∣ n j) :
     coeff n (logOf (hA.nahmShiftRatio ζ (Pi.single j 1))) =
-      n j / m ^ 2 * coeff n (expand m hm (nahmResiduePotential K A)) := by
-  have : CharZero K := algebraRat.charZero K
-  have hm' : (m : K) ≠ 0 := Nat.cast_ne_zero.2 hm
+      ((m : ℚ) ^ 2)⁻¹ • (n j * coeff n (expand m hm (nahmResiduePotential R A))) := by
+  have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm
   -- `log (z j)` is the Euler derivative of the residue potential.
-  have h := congrArg (coeff n) (X_mul_pderiv_expand m hm j (nahmResiduePotential K A))
+  have h := congrArg (coeff n) (X_mul_pderiv_expand m hm j (nahmResiduePotential R A))
   rw [coeff_X_mul_pderiv, X_mul_pderiv_nahmResiduePotential hA, ← map_natCast C, coeff_C_mul] at h
-  rw [hA.coeff_logOf_nahmShiftRatio_of_dvd (hζ.isRoot_cyclotomic (Nat.pos_of_ne_zero hm)) hm hn,
-    Matrix.IsSymm.nahmShiftRatio_one_left_single K hA, Algebra.smul_def, map_inv₀, map_natCast,
-    div_mul_eq_mul_div, h]
+  rw [hA.coeff_logOf_nahmShiftRatio_of_dvd hζ hm hn,
+    Matrix.IsSymm.nahmShiftRatio_one_left_single R hA, h, ← nsmul_eq_mul,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul]
+  congr 1
   field_simp
 
 /-- The coefficients of `log F_A(t, ζ + x)` are `ζ [t ^ n] V_A(t ^ m) / (m ^ 2 x)` plus a power
 series in `x`. -/
 private theorem exists_coeff_logOf_formalNahmSeries_eq {A : Matrix ι ι ℤ} (hA : A.IsSymm)
-    {m : ℕ} (hm : m ≠ 0) {ζ : K} (hζ : IsPrimitiveRoot ζ m) {q : K⸨X⸩ˣ}
-    (hq : (q : K⸨X⸩) = HahnSeries.ofPowerSeries ℤ K (PowerSeries.C ζ + PowerSeries.X))
-    (n : ι →₀ ℕ) : ∃ g : PowerSeries K,
+    {m : ℕ} (hm : m ≠ 0) {ζ : R} (hζ : (Polynomial.cyclotomic m R).IsRoot ζ) {q : R⸨X⸩ˣ}
+    (hq : (q : R⸨X⸩) = HahnSeries.ofPowerSeries ℤ R (PowerSeries.C ζ + PowerSeries.X))
+    (n : ι →₀ ℕ) : ∃ g : PowerSeries R,
       coeff n (logOf (formalNahmSeries A q)) =
-        HahnSeries.single (-1) (ζ / m ^ 2 * coeff n (expand m hm (nahmResiduePotential K A))) +
-          HahnSeries.ofPowerSeries ℤ K g := by
+        HahnSeries.single (-1)
+            (((m : ℚ) ^ 2)⁻¹ • ζ * coeff n (expand m hm (nahmResiduePotential R A))) +
+          HahnSeries.ofPowerSeries ℤ R g := by
   classical
-  have : CharZero K := algebraRat.charZero K
-  have hζ0 : ζ ≠ 0 := hζ.ne_zero hm
+  have hζm := Polynomial.pow_eq_one_of_isRoot_cyclotomic hζ
+  have hpow {a : ℕ} (h : m ∣ a) : ζ ^ a = 1 :=
+    orderOf_dvd_iff_pow_eq_one.1 ((orderOf_dvd_of_pow_eq_one hζm).trans h)
+  -- For `m ∤ a` the constant term of the power series `(ζ + x) ^ a - 1` is a unit.
+  have hunit {a : ℕ} (h : ¬m ∣ a) :
+      IsUnit ((PowerSeries.C ζ + PowerSeries.X : PowerSeries R) ^ a - 1) :=
+    PowerSeries.isUnit_iff_constantCoeff.2 (by
+      simpa using Polynomial.isUnit_pow_sub_one_of_isRoot_cyclotomic hζ h)
   rcases eq_or_ne n 0 with rfl | hn
   · refine ⟨0, ?_⟩
     rw [coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply, constantCoeff_expand,
@@ -97,51 +107,53 @@ private theorem exists_coeff_logOf_formalNahmSeries_eq {A : Matrix ι ι ℤ} (h
     simp
   obtain ⟨j, hj⟩ := Finsupp.ne_iff.1 hn
   -- The unit `ζ + x` of the power series ring specializes to `q` and to `ζ`.
-  let p : (PowerSeries K)ˣ := (PowerSeries.isUnit_iff_constantCoeff.2
-    (by simp [hζ0]) : IsUnit (PowerSeries.C ζ + PowerSeries.X)).unit
-  have hpq : Units.map (HahnSeries.ofPowerSeries ℤ K : PowerSeries K →* K⸨X⸩) p = q :=
+  have hζu : IsUnit ζ := .of_pow_eq_one hζm hm
+  let p : (PowerSeries R)ˣ := (PowerSeries.isUnit_iff_constantCoeff.2
+    (by simpa using hζu) : IsUnit (PowerSeries.C ζ + PowerSeries.X)).unit
+  have hpq : Units.map (HahnSeries.ofPowerSeries ℤ R : PowerSeries R →* R⸨X⸩) p = q :=
     Units.ext (by simp [p, hq])
-  have hpζ : Units.map ((PowerSeries.constantCoeff : PowerSeries K →+* K) : PowerSeries K →* K) p =
-      Units.mk0 ζ hζ0 := Units.ext (by simp [p])
-  have hunit (n : ℕ) : IsUnit (1 - (q : K⸨X⸩) ^ (n + 1)) := by
-    -- `ζ + x` is a polynomial of degree one, so none of its positive powers is `1`.
-    refine (sub_ne_zero.2 fun h ↦ Polynomial.not_isUnit_X_add_C ζ
-      (.of_pow_eq_one (Polynomial.coe_injective K ?_) n.succ_ne_zero)).isUnit
-    refine HahnSeries.ofPowerSeries_injective (Γ := ℤ) ?_
-    rw [Polynomial.coe_pow, Polynomial.coe_add, Polynomial.coe_X, Polynomial.coe_C, add_comm,
-      map_pow, ← hq, ← h, Polynomial.coe_one, map_one]
-  have hj' : (n j : K) ≠ 0 := Nat.cast_ne_zero.2 hj
+  have hpζ : Units.map ((PowerSeries.constantCoeff : PowerSeries R →+* R) : PowerSeries R →* R) p =
+      hζu.unit := Units.ext (by simp [p])
+  have hq1 (k : ℕ) : IsUnit (1 - (q : R⸨X⸩) ^ (k + 1)) := by
+    rw [← neg_sub, IsUnit.neg_iff, hq, ← map_pow, ← map_one (HahnSeries.ofPowerSeries ℤ R),
+      ← map_sub]
+    by_cases h : m ∣ k + 1
+    · exact LaurentSeries.isUnit_ofPowerSeries_C_add_X_pow_sub_one
+        (isUnit_natCast_of_ne_zero ℚ k.succ_ne_zero) (hpow h)
+    · exact (hunit h).map _
   -- The coefficient of `log R_{e_j}` at `q = ζ + x` is a power series in `x`.
-  have h := (congrArg (coeff n) (hA.logOf_nahmShiftRatio hunit (Pi.single j 1))).symm
+  have h := (congrArg (coeff n) (hA.logOf_nahmShiftRatio hq1 (Pi.single j 1))).symm
   rw [map_sub, coeff_torusScale_single, ← sub_one_mul, ← hpq, ← hA.map_nahmShiftRatio,
     ← map_logOf _ (hA.constantCoeff_nahmShiftRatio p _), coeff_map, hpq, hq, ← map_pow,
-    ← map_one (HahnSeries.ofPowerSeries ℤ K), ← map_sub] at h
-  obtain ⟨g, hg⟩ := LaurentSeries.exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq hj' h
-  refine ⟨g, hg.trans (congrArg (HahnSeries.single (-1) · + HahnSeries.ofPowerSeries ℤ K g) ?_)⟩
-  -- Its constant coefficient is the coefficient of `log R_{e_j}` at `q = ζ`.
-  rw [← coeff_map, map_logOf _ (hA.constantCoeff_nahmShiftRatio p _), hA.map_nahmShiftRatio, hpζ]
-  simp only [hζ.pow_eq_one_iff_dvd]
-  split_ifs with hdvd
-  · rw [coeff_logOf_nahmShiftRatio_eq hA hm (by simpa using hζ) hdvd]
-    field_simp
-  · rw [coeff_expand_of_not_dvd m hm _ hdvd, mul_zero]
+    ← map_one (HahnSeries.ofPowerSeries ℤ R), ← map_sub] at h
+  by_cases hdvd : m ∣ n j
+  · refine LaurentSeries.exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq
+      (isUnit_natCast_of_ne_zero ℚ hj) (hpow hdvd) h ?_
+    -- Its constant coefficient is the coefficient of `log R_{e_j}` at `q = ζ`.
+    rw [← coeff_map, map_logOf _ (hA.constantCoeff_nahmShiftRatio p _), hA.map_nahmShiftRatio, hpζ,
+      coeff_logOf_nahmShiftRatio_eq hA hm hζ hdvd]
+    simp only [smul_mul_assoc, mul_smul_comm, mul_left_comm]
+  · refine LaurentSeries.exists_eq_single_add_of_X_mul_mul_eq (hunit hdvd)
+      (c := PowerSeries.X * coeff n (logOf (hA.nahmShiftRatio p (Pi.single j 1))))
+      (by rw [map_mul, map_mul, mul_assoc, h]) ?_
+    simp [coeff_expand_of_not_dvd m hm _ hdvd]
 
-/-- **The poles of `log F_A` at roots of unity.** For a symmetric integral matrix `A` and a
-primitive `m`-th root of unity `ζ` in a field of characteristic zero, `m > 0`,
-`log F_A(t, ζ + x) = ζ V_A(t ^ m) / (m ^ 2 x) + g(t, x)` with a power series `g` in `t` and `x`.
-Here `V_A` is the residue potential. -/
+/-- **The poles of `log F_A` at roots of unity.** For a symmetric integral matrix `A` and a root `ζ`
+of the cyclotomic polynomial `Φ_m` with `m > 0`, for instance a primitive `m`-th root of unity in a
+field of characteristic zero, `log F_A(t, ζ + x) = ζ V_A(t ^ m) / (m ^ 2 x) + g(t, x)` with a power
+series `g` in `t` and `x`. Here `V_A` is the residue potential. -/
 theorem exists_logOf_formalNahmSeries_eq {A : Matrix ι ι ℤ} (hA : A.IsSymm) {m : ℕ}
-    (hm : m ≠ 0) {ζ : K} (hζ : IsPrimitiveRoot ζ m) {q : K⸨X⸩ˣ}
-    (hq : (q : K⸨X⸩) = HahnSeries.ofPowerSeries ℤ K (PowerSeries.C ζ + PowerSeries.X)) :
-    ∃ g : MvPowerSeries ι (PowerSeries K),
+    (hm : m ≠ 0) {ζ : R} (hζ : (Polynomial.cyclotomic m R).IsRoot ζ) {q : R⸨X⸩ˣ}
+    (hq : (q : R⸨X⸩) = HahnSeries.ofPowerSeries ℤ R (PowerSeries.C ζ + PowerSeries.X)) :
+    ∃ g : MvPowerSeries ι (PowerSeries R),
       logOf (formalNahmSeries A q) =
-        C (HahnSeries.single (-1) (ζ / m ^ 2)) *
-            MvPowerSeries.map HahnSeries.C (expand m hm (nahmResiduePotential K A)) +
-          MvPowerSeries.map (HahnSeries.ofPowerSeries ℤ K) g := by
+        C (HahnSeries.single (-1) (((m : ℚ) ^ 2)⁻¹ • ζ)) *
+            MvPowerSeries.map HahnSeries.C (expand m hm (nahmResiduePotential R A)) +
+          MvPowerSeries.map (HahnSeries.ofPowerSeries ℤ R) g := by
   have h : logOf (formalNahmSeries A q) -
-      C (HahnSeries.single (-1) (ζ / m ^ 2)) *
-        MvPowerSeries.map HahnSeries.C (expand m hm (nahmResiduePotential K A)) ∈
-      (MvPowerSeries.map (HahnSeries.ofPowerSeries ℤ K)).range := by
+      C (HahnSeries.single (-1) (((m : ℚ) ^ 2)⁻¹ • ζ)) *
+        MvPowerSeries.map HahnSeries.C (expand m hm (nahmResiduePotential R A)) ∈
+      (MvPowerSeries.map (HahnSeries.ofPowerSeries ℤ R)).range := by
     refine mem_range_map_iff.2 fun n ↦ ?_
     obtain ⟨g, hg⟩ := exists_coeff_logOf_formalNahmSeries_eq hA hm hζ hq n
     refine ⟨g, ?_⟩
@@ -150,33 +162,34 @@ theorem exists_logOf_formalNahmSeries_eq {A : Matrix ι ι ℤ} (hA : A.IsSymm) 
   obtain ⟨g, hg⟩ := h
   exact ⟨g, by rw [hg, add_sub_cancel]⟩
 
-/-- The coefficients of `log F_A(t, q)` have at most a simple pole at a root of unity `q = ζ`. -/
-theorem coeff_coeff_logOf_formalNahmSeries_of_lt {A : Matrix ι ι ℤ} (hA : A.IsSymm) {m : ℕ}
-    (hm : m ≠ 0) {ζ : K} (hζ : IsPrimitiveRoot ζ m) {q : K⸨X⸩ˣ}
-    (hq : (q : K⸨X⸩) = HahnSeries.ofPowerSeries ℤ K (PowerSeries.C ζ + PowerSeries.X))
+/-- The coefficients of `log F_A(t, q)` have at most a simple pole at a root `q = ζ` of a cyclotomic
+polynomial. -/
+theorem coeff_coeff_logOf_formalNahmSeries_eq_zero_of_lt {A : Matrix ι ι ℤ} (hA : A.IsSymm) {m : ℕ}
+    (hm : m ≠ 0) {ζ : R} (hζ : (Polynomial.cyclotomic m R).IsRoot ζ) {q : R⸨X⸩ˣ}
+    (hq : (q : R⸨X⸩) = HahnSeries.ofPowerSeries ℤ R (PowerSeries.C ζ + PowerSeries.X))
     (n : ι →₀ ℕ) {k : ℤ} (hk : k < -1) :
     (coeff n (logOf (formalNahmSeries A q))).coeff k = 0 :=
   (LaurentSeries.exists_eq_single_add_ofPowerSeries_iff.1
     (exists_coeff_logOf_formalNahmSeries_eq hA hm hζ hq n)).1 k hk
 
 /-- **The residues of `log F_A` at roots of unity.** The coefficient of `x⁻¹` in `log F_A(t, ζ + x)`
-is `ζ V_A(t ^ m) / m ^ 2`, for a primitive `m`-th root of unity `ζ`. -/
+is `ζ V_A(t ^ m) / m ^ 2`, for a root `ζ` of the cyclotomic polynomial `Φ_m` with `m > 0`. -/
 theorem coeff_neg_one_coeff_logOf_formalNahmSeries {A : Matrix ι ι ℤ} (hA : A.IsSymm) {m : ℕ}
-    (hm : m ≠ 0) {ζ : K} (hζ : IsPrimitiveRoot ζ m) {q : K⸨X⸩ˣ}
-    (hq : (q : K⸨X⸩) = HahnSeries.ofPowerSeries ℤ K (PowerSeries.C ζ + PowerSeries.X))
+    (hm : m ≠ 0) {ζ : R} (hζ : (Polynomial.cyclotomic m R).IsRoot ζ) {q : R⸨X⸩ˣ}
+    (hq : (q : R⸨X⸩) = HahnSeries.ofPowerSeries ℤ R (PowerSeries.C ζ + PowerSeries.X))
     (n : ι →₀ ℕ) :
     (coeff n (logOf (formalNahmSeries A q))).coeff (-1) =
-      ζ / m ^ 2 * coeff n (expand m hm (nahmResiduePotential K A)) :=
+      ((m : ℚ) ^ 2)⁻¹ • ζ * coeff n (expand m hm (nahmResiduePotential R A)) :=
   (LaurentSeries.exists_eq_single_add_ofPowerSeries_iff.1
     (exists_coeff_logOf_formalNahmSeries_eq hA hm hζ hq n)).2
 
 /-- **The residue potential as a residue.** The coefficients of `V_A` are the residues at `q = 1` of
 the coefficients of `log F_A(t, q)`. -/
-theorem coeff_nahmResiduePotential_eq_coeff_neg_one {A : Matrix ι ι ℤ} (hA : A.IsSymm) {q : K⸨X⸩ˣ}
-    (hq : (q : K⸨X⸩) = HahnSeries.ofPowerSeries ℤ K (1 + PowerSeries.X)) (n : ι →₀ ℕ) :
-    coeff n (nahmResiduePotential K A) =
+theorem coeff_nahmResiduePotential_eq_coeff_neg_one {A : Matrix ι ι ℤ} (hA : A.IsSymm) {q : R⸨X⸩ˣ}
+    (hq : (q : R⸨X⸩) = HahnSeries.ofPowerSeries ℤ R (1 + PowerSeries.X)) (n : ι →₀ ℕ) :
+    coeff n (nahmResiduePotential R A) =
       (coeff n (logOf (formalNahmSeries A q))).coeff (-1) := by
-  rw [coeff_neg_one_coeff_logOf_formalNahmSeries hA one_ne_zero IsPrimitiveRoot.one
+  rw [coeff_neg_one_coeff_logOf_formalNahmSeries hA one_ne_zero (ζ := 1) (by simp)
     (by rw [hq, map_one])]
   simp
 

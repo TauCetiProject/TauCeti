@@ -25,8 +25,8 @@ Nahm series has the residue `-1/4` for `a = 3` and `1/4` for `a = 0`.
   `TauCeti.Examples.coeff_nahmResiduePotential_neg_one`: the first two coefficients for `a = 3` and
   `a = -1`.
 * `TauCeti.Examples.coeff_nahmResiduePotential_two_one_one_one`: the mixed coefficient.
-* `TauCeti.Examples.coeff_neg_one_log_formalNahmSeries_three`,
-  `TauCeti.Examples.coeff_neg_one_log_formalNahmSeries_zero`: the residues at `q = -1`.
+* `TauCeti.Examples.coeff_neg_one_coeff_logOf_formalNahmSeries_three`,
+  `TauCeti.Examples.coeff_neg_one_coeff_logOf_formalNahmSeries_zero`: the residues at `q = -1`.
 -/
 
 public section
@@ -70,25 +70,25 @@ theorem coeff_nahmResiduePotential_two_one_one_one :
   simp [nahmSign_apply]
 
 /-- For `a = 3` the coefficient of `t ^ 2` in `log F(t, -1 + x)` has the residue `-1/4`. -/
-theorem coeff_neg_one_log_formalNahmSeries_three {q : ℚ⸨X⸩ˣ}
+theorem coeff_neg_one_coeff_logOf_formalNahmSeries_three {q : ℚ⸨X⸩ˣ}
     (hq : (q : ℚ⸨X⸩) = HahnSeries.ofPowerSeries ℤ ℚ (PowerSeries.C (-1) + PowerSeries.X)) :
     (coeff (Finsupp.single () 2)
       (logOf (formalNahmSeries (of fun _ _ : Unit ↦ (3 : ℤ)) q))).coeff (-1) = -1 / 4 := by
   have hexp : (Finsupp.single () 2 : Unit →₀ ℕ) = 2 • Finsupp.single () 1 := by simp
   rw [coeff_neg_one_coeff_logOf_formalNahmSeries (isSymm_of_unit 3) two_ne_zero
-    (IsPrimitiveRoot.neg_one 0 (by norm_num)) hq, hexp, coeff_expand_smul,
-    coeff_nahmResiduePotential_three.1]
+    ((IsPrimitiveRoot.neg_one 0 (by norm_num)).isRoot_cyclotomic two_pos) hq, hexp,
+    coeff_expand_smul, coeff_nahmResiduePotential_three.1]
   norm_num
 
 /-- For `a = 0` the coefficient of `t ^ 2` in `log F(t, -1 + x)` has the residue `1/4`. -/
-theorem coeff_neg_one_log_formalNahmSeries_zero {q : ℚ⸨X⸩ˣ}
+theorem coeff_neg_one_coeff_logOf_formalNahmSeries_zero {q : ℚ⸨X⸩ˣ}
     (hq : (q : ℚ⸨X⸩) = HahnSeries.ofPowerSeries ℤ ℚ (PowerSeries.C (-1) + PowerSeries.X)) :
     (coeff (Finsupp.single () 2)
       (logOf (formalNahmSeries (0 : Matrix Unit Unit ℤ) q))).coeff (-1) = 1 / 4 := by
   have hexp : (Finsupp.single () 2 : Unit →₀ ℕ) = 2 • Finsupp.single () 1 := by simp
   rw [coeff_neg_one_coeff_logOf_formalNahmSeries isSymm_zero two_ne_zero
-    (IsPrimitiveRoot.neg_one 0 (by norm_num)) hq, hexp, coeff_expand_smul,
-    coeff_single_nahmResiduePotential, nahmSign_eq_one_of_even (by simp)]
+    ((IsPrimitiveRoot.neg_one 0 (by norm_num)).isRoot_cyclotomic two_pos) hq, hexp,
+    coeff_expand_smul, coeff_single_nahmResiduePotential, nahmSign_eq_one_of_even (by simp)]
   norm_num
 
 end TauCeti.Examples

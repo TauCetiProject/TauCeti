@@ -179,14 +179,13 @@ theorem subst_rationalPolylogSeries_one_one_sub {f : MvPowerSeries σ A}
     (hf : MvPowerSeries.constantCoeff f = 1) :
     (rationalPolylogSeries 1).subst (1 - f) = -MvPowerSeries.logOf f := by
   have h : PowerSeries.HasSubst (1 - f) := .of_constantCoeff_zero (by simp [hf])
-  have hX : (1 - X - 1 : A⟦X⟧).subst (1 - f) = f - 1 := by
-    rw [sub_sub_cancel_left, ← PowerSeries.coe_substAlgHom h, map_neg,
-      PowerSeries.substAlgHom_X, neg_sub]
+  have hX : (1 - X : A⟦X⟧).subst (1 - f) = f := by
+    rw [← PowerSeries.coe_substAlgHom h, map_sub, map_one, PowerSeries.substAlgHom_X,
+      sub_sub_cancel]
   rw [← PowerSeries.subst_map_algebraMap h, rationalPolylogSeries_one, map_neg,
-    map_logOf _ (by simp), map_sub, map_one, map_X, logOf_eq, ← PowerSeries.coe_substAlgHom h,
-    map_neg, PowerSeries.coe_substAlgHom h,
-    PowerSeries.subst_comp_subst_apply (.of_constantCoeff_zero' (by simp)) h, hX,
-    MvPowerSeries.logOf_def]
+    map_logOf _ (by simp), map_sub, map_one, map_X, ← PowerSeries.coe_substAlgHom h, map_neg,
+    PowerSeries.coe_substAlgHom h, logOf_eq_mvPowerSeries_logOf, PowerSeries.subst_def,
+    ← MvPowerSeries.logOf_subst h.const (by simp [← constantCoeff_eq]), ← PowerSeries.subst_def, hX]
 
 /-- **The partial derivatives of the dilogarithm `Li₂(1 - f)`**, for a power series `f` in several
 variables with constant coefficient `1`: `(1 - f) ∂ᵢ (Li₂(1 - f)) = log f ∂ᵢ f`. -/
@@ -263,9 +262,8 @@ theorem subst_rationalPolylogSeries_two_one_sub_val_inv {u : (MvPowerSeries σ A
       (.of_constantCoeff_zero' (by simp [hw])) hs]
   have hlog : Φ (MvPowerSeries.logOf (v : A⟦X⟧)) =
       MvPowerSeries.logOf (u : MvPowerSeries σ A) := by
-    rw [MvPowerSeries.logOf_def, MvPowerSeries.logOf_def, ← hΦv, ← map_one Φ, ← map_sub,
-      PowerSeries.coe_substAlgHom,
-      PowerSeries.subst_comp_subst_apply (.of_constantCoeff_zero' (by simp [hv1])) hs]
+    rw [← hΦv, PowerSeries.coe_substAlgHom, PowerSeries.subst_def, PowerSeries.subst_def,
+      MvPowerSeries.logOf_subst hs.const (by rwa [← constantCoeff_eq])]
   -- The identity for `v` is an instance of the one in several variables: `A⟦X⟧` and its constant
   -- coefficient are by definition those of `MvPowerSeries Unit A`.
   have h := congrArg Φ

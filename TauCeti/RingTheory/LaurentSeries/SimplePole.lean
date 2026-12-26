@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.LaurentSeries.Basic
 A Laurent series `f` has at most a simple pole if it is `r X⁻¹ + g` with a power series `g`; the
 constant `r` is its residue. This file characterizes these series by their coefficients, and
 computes the residue when `f` is the quotient of a power series by one with a simple zero, for
-instance by `(ζ + X) ^ a - 1` for a root of unity `ζ`.
+instance by `(ζ + X) ^ a - 1` for an `a`-th root of unity `ζ`.
 
 ## Main results
 
@@ -21,8 +21,9 @@ instance by `(ζ + X) ^ a - 1` for a root of unity `ζ`.
   coefficients.
 * `TauCeti.LaurentSeries.exists_eq_single_add_of_X_mul_mul_eq`: division by `X v` for a unit power
   series `v`.
-* `TauCeti.LaurentSeries.exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq`: division by
-  `(ζ + X) ^ a - 1`.
+* `TauCeti.LaurentSeries.isUnit_ofPowerSeries_C_add_X_pow_sub_one`,
+  `TauCeti.LaurentSeries.exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq`: if `ζ ^ a = 1` and `a`
+  is a unit, then `(ζ + X) ^ a - 1` is a unit of the ring of Laurent series, and division by it.
 -/
 
 public section
@@ -70,35 +71,44 @@ theorem exists_eq_single_add_of_X_mul_mul_eq {R : Type*} [Semiring R] {f : R⸨X
     single_mul_single, one_mul, add_zero, add_comm]
   simp
 
-/-- **Division by `(ζ + X) ^ a - 1`**, for a constant `ζ` of a field in which `a` is not zero. If
-`((ζ + X) ^ a - 1) f` is a power series `c`, then `f` has a pole only if `ζ ^ a = 1`. The pole is
-simple, with residue `ζ c(0) / a`. -/
-theorem exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq {K : Type*} [Field K] {ζ : K} {a : ℕ}
-    (ha : (a : K) ≠ 0) [Decidable (ζ ^ a = 1)] {f : K⸨X⸩} {c : K⟦X⟧}
-    (h : ofPowerSeries ℤ K ((PowerSeries.C ζ + X) ^ a - 1) * f = ofPowerSeries ℤ K c) :
-    ∃ g : K⟦X⟧, f = single (-1) (if ζ ^ a = 1 then ζ * constantCoeff c / a else 0) +
-      ofPowerSeries ℤ K g := by
-  set w := (PowerSeries.C ζ + X : K⟦X⟧) ^ a - 1 with hw
-  have hwc : constantCoeff w = ζ ^ a - 1 := by simp [hw]
-  split_ifs with hζ
-  · -- The factor `w` is `X` times a series with constant term `a ζ ^ (a - 1)`.
-    obtain ⟨v, hv⟩ := X_dvd_iff.2 (hwc.trans (by rw [hζ, sub_self]))
-    have hvc : constantCoeff v = a * ζ ^ (a - 1) := by
-      -- Both sides are the constant coefficient of the derivative of `w`.
-      have h₁ : constantCoeff (d⁄dX (X * v)) = constantCoeff v := by simp
-      have h₂ : constantCoeff (d⁄dX w) = a * ζ ^ (a - 1) := by simp [hw]
-      rw [← h₁, ← hv, h₂]
-    have hpow : ζ * ζ ^ (a - 1) = 1 := by
-      rw [← pow_succ', Nat.sub_add_cancel (Nat.pos_of_ne_zero (by rintro rfl; simp at ha)), hζ]
-    refine exists_eq_single_add_of_X_mul_mul_eq ?_ (hv ▸ h) ?_
-    · rw [isUnit_iff_constantCoeff, hvc]
-      exact (mul_ne_zero ha (right_ne_zero_of_mul_eq_one hpow)).isUnit
-    · rw [hvc]
-      field_simp
-      linear_combination -constantCoeff c * hpow
-  · -- The factor `w` is a unit.
-    have hw0 : constantCoeff w ≠ 0 := by rwa [hwc, sub_ne_zero]
-    refine ⟨w⁻¹ * c, ?_⟩
-    rw [single_eq_zero, zero_add, map_mul, ← h, ← mul_assoc, ← map_mul,
-      PowerSeries.inv_mul_cancel _ hw0, map_one, one_mul]
+/-- If `ζ ^ a = 1` and `a` is a unit, then `(ζ + X) ^ a - 1` is `X` times a unit power series with
+constant coefficient `a ζ ^ (a - 1)`. -/
+private theorem exists_C_add_X_pow_sub_one_eq {R : Type*} [CommRing R] {ζ : R} {a : ℕ}
+    (ha : IsUnit (a : R)) (hζ : ζ ^ a = 1) : ∃ v : R⟦X⟧,
+      IsUnit v ∧ constantCoeff v = a * ζ ^ (a - 1) ∧ (PowerSeries.C ζ + X) ^ a - 1 = X * v := by
+  obtain ⟨v, hv⟩ : X ∣ (PowerSeries.C ζ + X) ^ a - 1 := X_dvd_iff.2 (by simp [hζ])
+  have hvc : constantCoeff v = a * ζ ^ (a - 1) := by
+    -- Both sides are the constant coefficient of the derivative of `(ζ + X) ^ a - 1`.
+    simpa [eq_comm] using congrArg (fun f ↦ constantCoeff (d⁄dX f)) hv
+  refine ⟨v, isUnit_iff_constantCoeff.2 ?_, hvc, hv⟩
+  rcases eq_or_ne a 0 with rfl | ha0
+  · simpa [hvc] using ha
+  · exact hvc ▸ ha.mul ((IsUnit.of_pow_eq_one hζ ha0).pow _)
+
+/-- If `ζ ^ a = 1` and `a` is a unit, then `(ζ + X) ^ a - 1` is a unit of the ring of Laurent
+series. -/
+theorem isUnit_ofPowerSeries_C_add_X_pow_sub_one {R : Type*} [CommRing R] {ζ : R} {a : ℕ}
+    (ha : IsUnit (a : R)) (hζ : ζ ^ a = 1) :
+    IsUnit (ofPowerSeries ℤ R ((PowerSeries.C ζ + X) ^ a - 1)) := by
+  obtain ⟨v, hv, -, h⟩ := exists_C_add_X_pow_sub_one_eq ha hζ
+  rw [h, map_mul, ofPowerSeries_X, ← val_unitX]
+  exact (Units.isUnit _).mul (hv.map _)
+
+/-- **Division by `(ζ + X) ^ a - 1`** for `ζ ^ a = 1` and a unit `a`. If `((ζ + X) ^ a - 1) f` is a
+power series `c`, then `f` has at most a simple pole, with residue `ζ c(0) / a`. -/
+theorem exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq {R : Type*} [CommRing R] {ζ : R} {a : ℕ}
+    (ha : IsUnit (a : R)) (hζ : ζ ^ a = 1) {f : R⸨X⸩} {c : R⟦X⟧}
+    (h : ofPowerSeries ℤ R ((PowerSeries.C ζ + X) ^ a - 1) * f = ofPowerSeries ℤ R c) {r : R}
+    (hr : a * r = ζ * constantCoeff c) :
+    ∃ g : R⟦X⟧, f = single (-1) r + ofPowerSeries ℤ R g := by
+  obtain ⟨v, hv, hvc, hX⟩ := exists_C_add_X_pow_sub_one_eq ha hζ
+  refine exists_eq_single_add_of_X_mul_mul_eq hv (hX ▸ h) ?_
+  have hpow : ζ * ζ ^ (a - 1) = 1 := by
+    rcases eq_or_ne a 0 with rfl | ha0
+    · have := subsingleton_of_zero_eq_one (isUnit_zero_iff.1 (by simpa using ha))
+      exact Subsingleton.elim _ _
+    · rw [mul_pow_sub_one ha0, hζ]
+  rw [hvc]
+  linear_combination -constantCoeff c * hpow - ζ ^ (a - 1) * hr
+
 end TauCeti.LaurentSeries
