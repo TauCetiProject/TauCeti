@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.MellinTransform
+public import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -70,3 +73,68 @@ theorem MellinConvergent.exists_norm_mellin_le_on_strip {E : Type*} [NormedAddCo
     (integral_mono_ae (ha.of_re_mem_Icc hb hs).norm (ha.norm.add hb.norm) ?_)
   filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with u hu
   exact norm_mellinIntegrand_le_on_strip (f u) hu hs
+
+open Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- For `f ∈ X_σ ∩ X_{σ'}`, the Mellin transforms at `σ + iτ` and `σ' + iτ` differ by at most
+`∫₀^∞ |x^{σ-1} - x^{σ'-1}| ‖f(x)‖ dx`, uniformly in `τ`. -/
+theorem MellinConvergent.norm_mellin_sub_le {f : ℝ → E} {σ σ' : ℝ} (hσ : MellinConvergent f σ)
+    (hσ' : MellinConvergent f σ') (τ : ℝ) :
+    ‖mellin f (σ + τ * I) - mellin f (σ' + τ * I)‖ ≤
+      ∫ x in Ioi 0, |x ^ (σ - 1) - x ^ (σ' - 1)| * ‖f x‖ := by
+  rw [mellin, mellin, ← integral_sub (hσ.of_re_eq (by simp))
+    (hσ'.of_re_eq (by simp))]
+  refine (norm_integral_le_integral_norm _).trans_eq
+    (setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_)
+  simpa only [ofReal_sub, ofReal_one, add_sub_right_comm] using
+    norm_ofReal_cpow_smul_sub_cpow_smul (mem_Ioi.mp hx) (σ - 1) (σ' - 1) τ (f x)
+
+/-- If `f ∈ X_(a,b)` and `a < σ₀ < b`, then `𝓜f(σ + iτ)` is close to `𝓜f(σ₀ + iτ)` for `σ` near
+`σ₀`, uniformly in `τ`: the bound `∫₀^∞ |x^{σ-1} - x^{σ₀-1}| ‖f(x)‖ dx` is continuous in `σ` and
+vanishes at `σ₀`. -/
+theorem TauCeti.equicontinuousAt_mellin {f : ℝ → E} {a b σ₀ : ℝ}
+    (hf : ∀ σ ∈ Ioo a b, MellinConvergent f σ) (hσ₀ : σ₀ ∈ Ioo a b) :
+    EquicontinuousAt (fun (τ σ : ℝ) ↦ mellin f (σ + τ * I)) σ₀ := by
+  rw [Metric.equicontinuousAt_iff_right]
+  intro ε hε
+  obtain ⟨a', ha', ha'σ⟩ := exists_between hσ₀.1
+  obtain ⟨b', hσb', hb'⟩ := exists_between hσ₀.2
+  have hX (σ : ℝ) (hσ : σ ∈ Icc a' b') : MellinConvergent f σ :=
+    hf σ ⟨ha'.trans_le hσ.1, hσ.2.trans_lt hb'⟩
+  have hmeas := (hf σ₀ hσ₀).locallyIntegrableOn.aestronglyMeasurable
+  have hI (σ : ℝ) (hσ : σ ∈ Icc a' b') :
+      IntegrableOn (fun x : ℝ ↦ x ^ (σ - 1) * ‖f x‖) (Ioi 0) := by
+    have := (mellin_convergent_iff_norm subset_rfl measurableSet_Ioi hmeas).1 (hX σ hσ)
+    rwa [ofReal_re] at this
+  have hD : ContinuousAt (fun σ ↦ ∫ x in Ioi 0, |x ^ (σ - 1) - x ^ (σ₀ - 1)| * ‖f x‖) σ₀ := by
+    refine continuousAt_of_dominated (bound := fun x ↦ 2 * (x ^ (a' - 1) * ‖f x‖ +
+        x ^ (b' - 1) * ‖f x‖)) (Eventually.of_forall fun σ ↦ ?_) ?_
+      (((hI a' (left_mem_Icc.2 (ha'σ.trans hσb').le)).add
+        (hI b' (right_mem_Icc.2 (ha'σ.trans hσb').le))).const_mul 2) ?_
+    · exact (by fun_prop : Measurable fun x : ℝ ↦
+        |x ^ (σ - 1) - x ^ (σ₀ - 1)|).aestronglyMeasurable.mul hmeas.norm
+    · filter_upwards [Ioo_mem_nhds ha'σ hσb'] with σ hσ
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+      have hle (c : ℝ) (hc : c ∈ Ioo a' b') : x ^ (c - 1) ≤ x ^ (a' - 1) + x ^ (b' - 1) :=
+        Real.rpow_le_rpow_add_rpow_of_mem_Icc hx ⟨by linarith [hc.1], by linarith [hc.2]⟩
+      rw [Real.norm_of_nonneg (by positivity)]
+      calc |x ^ (σ - 1) - x ^ (σ₀ - 1)| * ‖f x‖
+          ≤ (x ^ (σ - 1) + x ^ (σ₀ - 1)) * ‖f x‖ := by
+            gcongr
+            exact (abs_sub _ _).trans_eq (by rw [abs_of_pos (Real.rpow_pos_of_pos hx _),
+              abs_of_pos (Real.rpow_pos_of_pos hx _)])
+        _ ≤ (2 * (x ^ (a' - 1) + x ^ (b' - 1))) * ‖f x‖ := by
+            gcongr
+            linarith [hle σ hσ, hle σ₀ ⟨ha'σ, hσb'⟩]
+        _ = _ := by ring
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+      exact (((Real.continuousAt_const_rpow hx.ne').comp
+        (continuousAt_id.sub continuousAt_const)).sub continuousAt_const).abs.mul
+          continuousAt_const
+  filter_upwards [hD.eventually (gt_mem_nhds (by simpa using hε)), Ioo_mem_nhds ha'σ hσb']
+    with σ hσ hσ' τ
+  rw [dist_comm, dist_eq_norm]
+  exact ((hX σ (Ioo_subset_Icc_self hσ')).norm_mellin_sub_le (hX σ₀ ⟨ha'σ.le, hσb'.le⟩)
+    τ).trans_lt hσ
