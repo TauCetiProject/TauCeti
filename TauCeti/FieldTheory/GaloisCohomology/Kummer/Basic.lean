@@ -484,8 +484,10 @@ theorem coe_toMul_kummerCoeffPow {m : ℕ} (h : m ∣ n) (x : KummerCoeff K n) :
 `n / m`-th powers agree in `μₙ`. -/
 theorem kummerCoeffPow_eq_kummerCoeffPow_iff {m : ℕ} (h : m ∣ n) {x y : KummerCoeff K n} :
     kummerCoeffPow K h x = kummerCoeffPow K h y ↔ (n / m) • x = (n / m) • y := by
-  simp only [← Additive.toMul.injective.eq_iff, Subtype.ext_iff, coe_toMul_kummerCoeffPow,
-    toMul_nsmul, SubmonoidClass.coe_pow]
+  rw [← Additive.toMul.injective.eq_iff, ← Additive.toMul.injective.eq_iff, toMul_nsmul,
+    toMul_nsmul]
+  -- `kummerCoeffPow` is by definition `rootsOfUnityPowOfDvd`, written additively
+  exact rootsOfUnityPowOfDvd_eq_iff h
 
 /-- The power map `μₙ → μₙ` is the identity, when `n ≠ 0`. -/
 @[simp]

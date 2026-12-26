@@ -77,12 +77,7 @@ theorem explicitCoeff1_relativeTrace_mem_range [CompactSpace G] [(V.subgroupOf U
   -- the trace is part of a map of short exact sequences that is zero on `M → N`
   rw [← (coindShortExact G V M).explicitDelta1_coeffMap (coindShortExact G U N) 0 t _
     (fun m => ?_) (fun f => ?_) x]
-  · induction (coindShortExact G V M).explicitDelta1 x using QuotientAddGroup.induction_on with
-    | H c =>
-      rw [explicitCoeff2_mk, H2pi_eq_zero_iff]
-      convert zero_mem (B2 G N)
-      ext ⟨g, h⟩
-      exact cocyclesMap2_apply _ _ _ _ _ _ _ _ c g h
+  · rw [explicitCoeff2_eq_zero G M 0 _ DistribMulActionHom.zero_apply, zero_apply]
   · rw [coindShortExact_incl, coindShortExact_incl, DistribMulActionHom.zero_apply, map_zero]
     -- the inclusion of the sequence is the additive homomorphism underlying the unit
     change t (unit G V M m) = 0
