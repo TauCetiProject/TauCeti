@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Torsor
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 
@@ -278,21 +277,6 @@ theorem isTorsor_cofree (R H S : Type*) [CommRing R] [CommRing H] [HopfAlgebra R
   rw [← baseChange_self_eq_cofree]
   exact (isTorsor_self R H).baseChange S
 
-/-- **A torsor under the trivial group is trivial**: if a comodule algebra `A` over the Hopf algebra
-`R` is a torsor over `B`, then the structure map `B → A` is bijective. -/
-theorem IsTorsor.bijective_algebraMap {R B A : Type*} [CommRing R] [CommRing B] [Algebra R B]
-    [CommRing A] [Algebra R A] [ComoduleAlgebra R R A] [Algebra B A] [IsScalarTower R B A]
-    (hA : IsTorsor R R B A) : Function.Bijective (algebraMap B A) := by
-  let := cofree R R B
-  let e := Algebra.TensorProduct.rid R B B
-  let f : B ⊗[R] R →ₐ[B] A := (Algebra.ofId B A).comp e.toAlgHom
-  have hf : Function.Bijective f :=
-    hA.bijective_of_coact_eq (galoisMap_cofree_bijective R R B) f fun x ↦ by
-      rw [Comodule.fixedSubcomodule_eq_top_iff.1 (Comodule.fixedSubcomodule_self_eq_top R _),
-        Comodule.fixedSubcomodule_eq_top_iff.1 (Comodule.fixedSubcomodule_self_eq_top R _)]
-      simp
-  exact (Function.Bijective.of_comp_iff _ e.bijective).1 hf
-
 end Torsor
 
 /-! ### Torsors with a section -/
@@ -313,16 +297,13 @@ noncomputable def equivCofree (hβ : Function.Bijective (galoisMap B hB)) (s : A
     let e := (TensorProduct.lid B A).symm ≪≫ₗ
       (isBaseChange_map_comp_coactAlgHomOver hβ s).equiv
     have he : ⇑e = (Algebra.TensorProduct.map s (AlgHom.id R H)).comp (coactAlgHomOver B hB) :=
-      funext fun a ↦ by
-        rw [LinearEquiv.trans_apply, TensorProduct.lid_symm_apply, IsBaseChange.equiv_tmul,
-          one_smul, AlgHom.toLinearMap_apply]
+      funext fun a ↦ by simp [e, IsBaseChange.equiv_tmul, -Algebra.TensorProduct.toLinearMap_map]
     exact he ▸ e.bijective
 
 @[simp]
 theorem equivCofree_apply (hβ : Function.Bijective (galoisMap B hB)) (s : A →ₐ[B] B) (a : A) :
     equivCofree hβ s a = cofreeLift (s.restrictScalars R) a := by
-  rw [equivCofree, AlgEquiv.ofBijective_apply, AlgHom.comp_apply, coactAlgHomOver_apply,
-    cofreeLift_apply, Algebra.TensorProduct.map_restrictScalars_left_apply]
+  simp [equivCofree, cofreeLift_apply, Algebra.TensorProduct.map_restrictScalars_left_apply]
 
 /-- As a map of algebras over `R`, the isomorphism given by a section `s` is `cofreeLift s`. -/
 theorem restrictScalars_equivCofree (hβ : Function.Bijective (galoisMap B hB)) (s : A →ₐ[B] B) :
@@ -397,9 +378,10 @@ private theorem lift_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →�
   refine Algebra.TensorProduct.ext (AlgHom.ext fun s ↦ by simp) (toConv_injective ?_)
   have h : (translate θ g).comp includeRight = g.ofConv.translatedAlgHom := AlgHom.ext fun h ↦ by
     simp [← Algebra.TensorProduct.one_def]
-  rw [AlgHom.restrictScalars_self, AlgHom.restrictScalars_self, AlgHom.comp_assoc, h,
-    Algebra.TensorProduct.lift_comp_includeRight', ← ofConv_toConv g.ofConv.translatedAlgHom,
-    ← AlgHom.mapValue_apply, AlgHom.toConv_translatedAlgHom, map_mul, toConv_ofConv]
+  simp only [AlgHom.restrictScalars_self, AlgHom.comp_assoc, h,
+    Algebra.TensorProduct.lift_comp_includeRight', toConv_ofConv]
+  rw [← ofConv_toConv g.ofConv.translatedAlgHom, ← AlgHom.mapValue_apply,
+    AlgHom.toConv_translatedAlgHom, map_mul]
   congr 1 <;> ext <;> simp
 
 /-- **The composite of two translations** is the translation by the product. -/

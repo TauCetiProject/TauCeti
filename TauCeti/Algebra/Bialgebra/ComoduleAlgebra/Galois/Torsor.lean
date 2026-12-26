@@ -38,6 +38,8 @@ map of `A'`. So the base change of `f` along the faithfully flat map `B → A'` 
   ring.
 * `TauCeti.ComoduleAlgebra.IsTorsor.bijective_of_coact_eq`: a map of torsors over the same base
   is bijective.
+* `TauCeti.ComoduleAlgebra.IsTorsor.bijective_algebraMap`: a torsor under the trivial group is
+  trivial.
 
 ## References
 
@@ -110,6 +112,18 @@ theorem bijective_of_coact_eq (hA' : IsTorsor R H B A')
     (Function.Bijective.of_comp_iff' hA'.bijective_galoisMap _).1 ?_
   have := e.bijective
   rwa [← LinearEquiv.coe_toLinearMap, he] at this
+
+/-- **A torsor under the trivial group is trivial**: if a comodule algebra `A` over the Hopf algebra
+`R` is a torsor over `B`, then the structure map `B → A` is bijective. -/
+theorem bijective_algebraMap {R B A : Type*} [CommRing R] [CommRing B] [Algebra R B]
+    [CommRing A] [Algebra R A] [ComoduleAlgebra R R A] [Algebra B A] [IsScalarTower R B A]
+    (hA : IsTorsor R R B A) : Function.Bijective (algebraMap B A) := by
+  have := hA.faithfullyFlat
+  refine ⟨FaithfulSMul.algebraMap_injective B A, fun a ↦ ?_⟩
+  -- Every element of `A` is invariant under the trivial group.
+  have ha : a ∈ coinvariants R R A := mem_coinvariants.2 <|
+    Comodule.fixedSubcomodule_eq_top_iff.1 (Comodule.fixedSubcomodule_self_eq_top R A) a
+  rwa [coinvariants_eq_range hA.algebraMap_mem hA.bijective_galoisMap.injective] at ha
 
 end IsTorsor
 

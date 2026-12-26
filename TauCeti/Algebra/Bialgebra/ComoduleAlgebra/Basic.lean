@@ -56,6 +56,8 @@ on the ambient group by right translation, the analogous constructions are the c
   coinvariants to coinvariants.
 * `TauCeti.ComoduleAlgebra.coact_apply_of_toLinearMap_eq`: an algebra map whose linear map is a
   morphism of comodules intertwines the coactions.
+* `TauCeti.ComoduleAlgebra.coact_comp_apply`: the composite of two algebra maps that intertwine the
+  coactions intertwines the coactions.
 * `TauCeti.ComoduleAlgebra.eqLocus_coactAlgHom`: the coinvariants are the equalizer of the
   projection and the action `Spec (A ⊗[R] H) ⇉ Spec A`.
 
@@ -353,6 +355,19 @@ theorem coact_apply_of_toLinearMap_eq {B : Type x} [Semiring B] [Algebra R B]
   have h := LinearMap.congr_fun f.map_coact a
   rw [hf] at h
   simpa [Algebra.TensorProduct.map_apply_eq_map] using h.symm
+
+/-- The composite of two algebra maps that intertwine the coactions intertwines the coactions. -/
+theorem coact_comp_apply {B C : Type*} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    [Semiring C] [Algebra R C] [ComoduleAlgebra R H C] {ψ : B →ₐ[R] C} {φ : A →ₐ[R] B}
+    (hψ : ∀ b : B, Comodule.coact (R := R) (C := H) (ψ b) =
+      Algebra.TensorProduct.map ψ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) b))
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a)) (a : A) :
+    Comodule.coact (R := R) (C := H) (ψ.comp φ a) =
+      Algebra.TensorProduct.map (ψ.comp φ) (AlgHom.id R H)
+        (Comodule.coact (R := R) (C := H) a) := by
+  rw [AlgHom.comp_apply, hψ, hφ, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp,
+    AlgHom.id_comp]
 
 variable (R H) in
 /-- The **regular comodule algebra**: a bialgebra is a comodule algebra over itself, with

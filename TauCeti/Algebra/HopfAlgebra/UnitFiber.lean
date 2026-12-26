@@ -7,11 +7,11 @@ module
 
 public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Cofree
 public import TauCeti.Algebra.Coalgebra.Convolution
 
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
-import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 
 /-!
@@ -25,7 +25,8 @@ is flat if `X` is flat over `R`. Its fiber over the unit is `X`, embedded by `x 
 
 On coordinate rings the order is reversed: the algebra map of the translated morphism is the second
 inclusion `H → B ⊗ H`, followed by the automorphism `AlgHom.translationAlgEquiv f` of `B ⊗ H`. This
-automorphism is the left translation of the base-changed Hopf algebra `B ⊗ H` by the `B`-point `f`.
+automorphism is the translation `TauCeti.ComoduleAlgebra.translate` of the trivial torsor by the
+`B`-point `f`, over the identity of `B`.
 
 For the identity morphism of `G`, the translated morphism is the multiplication `G × G → G`. Its
 unit fiber is the set of the pairs `(g, g⁻¹)`. If `G` is flat over `R`, then the multiplication is
@@ -53,6 +54,7 @@ public section
 
 open scoped TensorProduct
 open Algebra.TensorProduct WithConv
+open TauCeti.ComoduleAlgebra (translate translate_algebraMap translate_comp_translate)
 
 namespace AlgHom
 
@@ -63,36 +65,36 @@ section Translation
 variable {R H B : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommSemiring B]
   [Algebra R B]
 
-/-- The algebra map of the automorphism `(x, g) ↦ (x, f(x) * g)` of `X × G`. It is the left
-translation of the Hopf algebra `B ⊗ H` by the `B`-point `f`. -/
+/-- The algebra map of the automorphism `(x, g) ↦ (x, f(x) * g)` of `X × G`. It is the translation
+`TauCeti.ComoduleAlgebra.translate` by the `B`-point `f` over the identity of `B`, as an
+isomorphism of algebras over `B`. -/
 noncomputable def translationAlgEquiv (f : H →ₐ[R] B) : B ⊗[R] H ≃ₐ[B] B ⊗[R] H :=
-  TauCeti.HopfAlgebra.leftTranslationAlgEquiv (R := B) (H := B ⊗[R] H)
-    (TauCeti.AlgHom.baseChangePointsMulEquiv (K := B) (toConv f))
+  .ofCommutes (AlgEquiv.ofAlgHom (translate (.id R B) (toConv f))
+    (translate (.id R B) (toConv f)⁻¹) (by simp [translate_comp_translate])
+    (by simp [translate_comp_translate])).toRingEquiv (translate_algebraMap (.id R B) (toConv f))
+
+/-- The automorphism `translationAlgEquiv f` is the translation by `f`. -/
+theorem translationAlgEquiv_apply (f : H →ₐ[R] B) (x : B ⊗[R] H) :
+    f.translationAlgEquiv x = translate (.id R B) (toConv f) x :=
+  (rfl)
+
+/-- The inverse of `translationAlgEquiv f` is the translation by the inverse of `f`. -/
+private theorem translationAlgEquiv_symm_apply (f : H →ₐ[R] B) (x : B ⊗[R] H) :
+    f.translationAlgEquiv.symm x = translate (.id R B) (toConv f)⁻¹ x :=
+  (rfl)
 
 /-- The second inclusion, followed by the automorphism `translationAlgEquiv f`, is the algebra map
 of the translated morphism. -/
 @[simp]
 theorem translationAlgEquiv_one_tmul (f : H →ₐ[R] B) (h : H) :
     f.translationAlgEquiv (1 ⊗ₜ[R] h) = f.translatedAlgHom h := by
-  let e := TauCeti.AlgHom.baseChangePointsMulEquiv (k := R) (K := B) (A := H) (R := B ⊗[R] H)
-  let p := TauCeti.AlgHom.baseChangePointsMulEquiv (K := B) (toConv f)
-  have hp : e.symm (AlgHom.mapValue (Algebra.ofId B (B ⊗[R] H)) p) =
-      toConv ((includeLeft : B →ₐ[R] B ⊗[R] H).comp f) := by
-    ext a
-    simp [e, p]
-  have hid : e.symm (toConv (AlgHom.id B (B ⊗[R] H))) = toConv includeRight := by
-    ext a
-    simp [e]
-  have key := congrArg e.symm
-    (TauCeti.HopfAlgebra.toConv_leftTranslationAlgEquiv (R := B) (H := B ⊗[R] H) p)
-  rw [map_mul, hp, hid, ← toConv_translatedAlgHom] at key
-  simpa [e, p, translationAlgEquiv] using DFunLike.congr_fun (congrArg ofConv key) h
+  simp [translationAlgEquiv_apply, ← Algebra.TensorProduct.one_def]
 
 /-- The inverse of the translation by `f` is the translation by the inverse point `x ↦ f(x)⁻¹`. -/
 theorem translationAlgEquiv_symm (f : H →ₐ[R] B) :
-    f.translationAlgEquiv.symm = ((toConv f)⁻¹).ofConv.translationAlgEquiv := by
-  rw [translationAlgEquiv, translationAlgEquiv, toConv_ofConv, map_inv,
-    TauCeti.HopfAlgebra.leftTranslationAlgEquiv_inv, AlgEquiv.aut_inv]
+    f.translationAlgEquiv.symm = ((toConv f)⁻¹).ofConv.translationAlgEquiv :=
+  AlgEquiv.ext fun x ↦ by
+    rw [translationAlgEquiv_symm_apply, translationAlgEquiv_apply, toConv_ofConv]
 
 /-- The inverse of the translation by `f` carries the second inclusion to the algebra map of
 `(x, g) ↦ f(x)⁻¹ * g`. -/

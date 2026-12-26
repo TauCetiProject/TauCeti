@@ -343,12 +343,12 @@ theorem isBaseChange_map_comp_coactAlgHomOver {A' : Type z} [CommSemiring A'] [A
   have hA : IsScalarTower.toAlgHom R A A' = f.restrictScalars R := by
     ext
     simp [RingHom.algebraMap_toAlgebra]
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
-    TensorProduct.AlgebraTensorModule.congr_tmul, hβ', LinearEquiv.refl_apply,
-    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul,
-    AlgHom.rTensor_toLinearMap_apply, hA, Algebra.TensorProduct.map_restrictScalars_left_apply,
-    AlgHom.toLinearMap_apply, AlgHom.comp_apply, coactAlgHomOver_apply]
+  have hcancel (z : A ⊗[R] H) :
+      TensorProduct.AlgebraTensorModule.cancelBaseChange R A A' A' H (1 ⊗ₜ z) =
+        Algebra.TensorProduct.map f (AlgHom.id R H) z := by
+    rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul,
+      AlgHom.rTensor_toLinearMap_apply, hA, Algebra.TensorProduct.map_restrictScalars_left_apply]
+  simp [hβ', hcancel, -Algebra.TensorProduct.toLinearMap_map]
 
 variable {B'} in
 /-- If a homomorphism `φ : A → A'` of comodule algebras exhibits `A'` as the base change of `A`

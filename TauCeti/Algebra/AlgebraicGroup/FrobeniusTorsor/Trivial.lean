@@ -119,20 +119,8 @@ theorem coact_ofPointEquiv_symm (b : WithConv (H →ₐ[k] L)) (y : (ofPoint σ 
       ((ofPointEquiv σ b : L ⊗[k] H →ₐ[L] (ofPoint σ b).carrier).restrictScalars k) =
         AlgHom.id k _ :=
     AlgHom.ext fun x ↦ by simp
-  rw [coact_ofPointEquiv, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, h,
-    AlgHom.id_comp, Algebra.TensorProduct.map_id, AlgHom.id_apply, AlgEquiv.symm_apply_apply]
-
-/-- An algebra map to `L ⊗[k] H` that respects the coactions, regarded as a map to the coordinate
-ring of the torsor of `b`, respects the coactions. -/
-private theorem coact_ofPointEquiv_comp {A : Type*} [Semiring A] [Algebra k A]
-    [ComoduleAlgebra k H A] (b : WithConv (H →ₐ[k] L)) {φ : A →ₐ[k] L ⊗[k] H}
-    (hφ : ∀ a, Comodule.coact (R := k) (C := H) (φ a) =
-      Algebra.TensorProduct.map φ (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a)) (a : A) :
-    Comodule.coact (R := k) (C := H) (ofPointEquiv σ b (φ a)) =
-      Algebra.TensorProduct.map (((ofPointEquiv σ b : L ⊗[k] H →ₐ[L] _).restrictScalars k).comp φ)
-        (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a) := by
-  rw [coact_ofPointEquiv, hφ, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp,
-    AlgHom.id_comp]
+  rw [coact_ofPointEquiv, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, h]
+  simp
 
 /-- **The translation by `g`**, as a map over `θ` from the coordinate ring of the torsor of `b` to
 that of the torsor of `c`. It commutes with the Frobenii if `g * c * (σ' g)⁻¹` is the image `θ(b)`
@@ -145,15 +133,10 @@ noncomputable def ofPointHom (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp 
     (translate θ g).comp
       (((ofPointEquiv σ b).symm : (ofPoint σ b).carrier →ₐ[L] L ⊗[k] H).restrictScalars k)
   map_algebraMap l := by
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-      AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.coe_toAlgHom,
-      AlgEquiv.commutes, ComoduleAlgebra.translate_algebraMap, AlgEquiv.commutes]
-  coact_map := coact_ofPointEquiv_comp c (φ := (translate θ g).comp
-      (((ofPointEquiv σ b).symm : (ofPoint σ b).carrier →ₐ[L] L ⊗[k] H).restrictScalars k))
-      fun a ↦ by
-    rw [AlgHom.comp_apply, ComoduleAlgebra.coact_translate, AlgHom.restrictScalars_apply,
-      AlgEquiv.coe_toAlgHom, coact_ofPointEquiv_symm, ← AlgHom.comp_apply,
-      ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
+    simp [ComoduleAlgebra.translate_algebraMap, -Algebra.TensorProduct.algebraMap_apply]
+  coact_map := ComoduleAlgebra.coact_comp_apply (coact_ofPointEquiv c) <|
+    ComoduleAlgebra.coact_comp_apply (ComoduleAlgebra.coact_translate θ g)
+      (coact_ofPointEquiv_symm b)
   map_frob a := by
     obtain ⟨x, rfl⟩ := (ofPointEquiv σ b).surjective a
     simpa using DFunLike.congr_fun
@@ -191,19 +174,15 @@ theorem SemilinearHom.exists_eq_ofPointHom {θ : L →ₐ[k] L'} (hθ : σ'.comp
     {b : WithConv (H →ₐ[k] L)} {c : WithConv (H →ₐ[k] L')}
     (φ : SemilinearHom θ (ofPoint σ b) (ofPoint σ' c)) : ∃ g h, φ = ofPointHom θ hθ g h := by
   -- `ψ` is the map `φ` between the coordinate rings, read as a map between tensor products.
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : L ⊗[k] H →ₐ[k] L' ⊗[k] H,
-      ∀ x, ofPointEquiv σ' c (ψ x) = φ.toAlgHom (ofPointEquiv σ b x) :=
-    ⟨(((ofPointEquiv σ' c).symm : _ →ₐ[L'] L' ⊗[k] H).restrictScalars k).comp <|
-      φ.toAlgHom.comp ((ofPointEquiv σ b : L ⊗[k] H →ₐ[L] _).restrictScalars k), fun x ↦ by simp⟩
-  have hψ_comp : (((ofPointEquiv σ' c).symm : _ →ₐ[L'] L' ⊗[k] H).restrictScalars k).comp
-      (φ.toAlgHom.comp ((ofPointEquiv σ b : L ⊗[k] H →ₐ[L] _).restrictScalars k)) = ψ :=
-    AlgHom.ext fun x ↦ by simp [← hψ]
+  let ψ : L ⊗[k] H →ₐ[k] L' ⊗[k] H :=
+    (((ofPointEquiv σ' c).symm : _ →ₐ[L'] L' ⊗[k] H).restrictScalars k).comp <|
+      φ.toAlgHom.comp ((ofPointEquiv σ b : L ⊗[k] H →ₐ[L] _).restrictScalars k)
+  have hψ (x) : ofPointEquiv σ' c (ψ x) = φ.toAlgHom (ofPointEquiv σ b x) := by simp [ψ]
   have hψ_coact (x : L ⊗[k] H) : Comodule.coact (R := k) (C := H) (ψ x) =
-      Algebra.TensorProduct.map ψ (AlgHom.id k H) (Comodule.coact (R := k) (C := H) x) := by
-    rw [← (ofPointEquiv σ' c).symm_apply_apply (ψ x), coact_ofPointEquiv_symm, hψ,
-      φ.coact_map, coact_ofPointEquiv, ← AlgHom.comp_apply, ← AlgHom.comp_apply,
-      ← Algebra.TensorProduct.map_comp, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp,
-      AlgHom.id_comp, AlgHom.comp_assoc, hψ_comp]
+      Algebra.TensorProduct.map ψ (AlgHom.id k H) (Comodule.coact (R := k) (C := H) x) :=
+    ComoduleAlgebra.coact_comp_apply (coact_ofPointEquiv_symm c)
+      (ComoduleAlgebra.coact_comp_apply φ.coact_map (coact_ofPointEquiv b)) x
+  clear_value ψ
   obtain ⟨g, hg, -⟩ := ComoduleAlgebra.existsUnique_eq_translate (θ := θ) (φ := ψ)
     (fun l ↦ (ofPointEquiv σ' c).injective (by
       rw [hψ, AlgEquiv.commutes, φ.map_algebraMap, AlgEquiv.commutes]))
@@ -287,6 +266,22 @@ theorem ofPointMap_inj {b c g g' : WithConv (H →ₐ[k] L)}
     ofPointMap g h = ofPointMap g' h' ↔ g = g' := by
   rw [ofPointMap, ofPointMap, Hom.mk.injEq, ofPointHom_inj]
 
+/-- The left translation by the unit point is the identity. -/
+@[simp]
+theorem ofPointMap_one {b : WithConv (H →ₐ[k] L)}
+    (h : 1 * b * (AlgHom.mapValue σ 1)⁻¹ = b) : ofPointMap 1 h = 𝟙 (ofPoint σ b) :=
+  hom_ofPoint_ext fun x ↦ by simp
+
+/-- The composite of the left translations by `g` and by `g'` is the left translation by
+`g' * g`. -/
+@[reassoc (attr := simp)]
+theorem ofPointMap_comp {b c d g g' : WithConv (H →ₐ[k] L)}
+    (h : g * b * (AlgHom.mapValue σ g)⁻¹ = c) (h' : g' * c * (AlgHom.mapValue σ g')⁻¹ = d) :
+    ofPointMap g h ≫ ofPointMap g' h' =
+      ofPointMap (g' * g) (by rw [← h', ← h, map_mul, mul_inv_rev]; simp only [mul_assoc]) :=
+  hom_ofPoint_ext fun x ↦ by
+    simp [← AlgHom.comp_apply, ComoduleAlgebra.translate_comp_translate]
+
 /-- Equal points define equal morphisms, up to the identifications of the torsors of equal
 points. -/
 theorem ofPointMap_congr {b b' c c' g g' : WithConv (H →ₐ[k] L)} (hb : b = b') (hc : c = c')
@@ -305,31 +300,47 @@ theorem exists_eq_ofPointMap {b c : WithConv (H →ₐ[k] L)} (f : ofPoint σ b 
     ((AlgHom.comp_id σ).trans (AlgHom.id_comp σ).symm)
   exact ⟨g, by rwa [AlgHom.mapValue_id, MonoidHom.id_apply] at h, Hom.ext hg⟩
 
--- The body is exposed because the lemma of `@[simps]` on `map` does not typecheck otherwise.
 /-- **From points to torsors with a Frobenius.** The functor from the groupoid of `σ`-twisted
 conjugation on `G(L)` that sends `b` to the trivial torsor with Frobenius `b σ`, and the arrow
 `g : b ⟶ g * b * (σ g)⁻¹` to the left translation by `g`. -/
-@[simps, expose]
 noncomputable def ofPointFunctor (σ : L →ₐ[k] L) :
     σ.TwistedConjGroupoid H ⥤ FrobeniusTorsor H σ where
   obj b := ofPoint σ ((objEquiv _).symm b)
   map g := ofPointMap (conjugator g) (conjugator_mul_mul_inv g)
-  map_id b := hom_ofPoint_ext fun x ↦ by simp
-  map_comp f g := hom_ofPoint_ext fun x ↦ by
-    simp [← AlgHom.comp_apply, ComoduleAlgebra.translate_comp_translate]
+  map_id b := by simp
+  map_comp f g := by simp
+
+/-- The functor sends the object of `b` to the torsor of `b`. -/
+@[simp]
+theorem ofPointFunctor_obj (b : σ.TwistedConjGroupoid H) :
+    (ofPointFunctor σ).obj b = ofPoint σ ((objEquiv _).symm b) :=
+  (rfl)
+
+/-- The functor sends an arrow to the left translation by its conjugator. -/
+@[simp]
+theorem ofPointFunctor_map {b c : σ.TwistedConjGroupoid H} (g : b ⟶ c) :
+    (ofPointFunctor σ).map g = eqToHom (ofPointFunctor_obj b) ≫
+      ofPointMap (conjugator g) (conjugator_mul_mul_inv g) ≫
+      eqToHom (ofPointFunctor_obj c).symm :=
+  -- By definition the functor has the values `ofPoint` and `ofPointMap`.
+  ofPointMap_congr rfl rfl rfl (conjugator_mul_mul_inv g) _
 
 instance : (ofPointFunctor (H := H) σ).Faithful where
   map_injective {_ _ g g'} h := MonoidHom.TwistedConjGroupoid.hom_ext <|
-    ofPointMap_inj.1 <| by rwa [ofPointFunctor_map, ofPointFunctor_map] at h
+    ofPointMap_inj.1 <| by
+      rwa [ofPointFunctor_map, ofPointFunctor_map, cancel_epi, cancel_mono] at h
 
 instance : (ofPointFunctor (H := H) σ).Full where
   map_surjective {b c} f := by
-    obtain ⟨g, h, rfl⟩ := exists_eq_ofPointMap f
     obtain ⟨b, rfl⟩ := (objEquiv _).surjective b
     obtain ⟨c, rfl⟩ := (objEquiv _).surjective c
+    obtain ⟨g, h, hg⟩ := exists_eq_ofPointMap
+      (eqToHom (ofPointFunctor_obj _).symm ≫ f ≫ eqToHom (ofPointFunctor_obj _))
     let g' : objEquiv _ b ⟶ objEquiv _ c :=
       homMk g (by simpa only [Equiv.symm_apply_apply] using h)
-    exact ⟨g', (ofPointFunctor_map σ g').trans (ofPointMap_inj.2 (conjugator_homMk g _))⟩
+    refine ⟨g', ?_⟩
+    rw [ofPointFunctor_map, (ofPointMap_inj (h' := h)).2 (conjugator_homMk g _), ← hg]
+    simp
 
 /-- **The torsors of two points are isomorphic if and only if the points are `σ`-conjugate.** -/
 theorem nonempty_iso_ofPoint_iff {b c : WithConv (H →ₐ[k] L)} :
@@ -341,6 +352,25 @@ theorem nonempty_iso_ofPoint_iff {b c : WithConv (H →ₐ[k] L)} :
   rw [h b, h c]
   exact (Functor.FullyFaithful.ofFullyFaithful (ofPointFunctor σ)).isoEquiv.symm.nonempty_congr
 
+/-- The composite of `ofPointFunctor σ` with a pullback functor sends `b` to the pullback of the
+torsor of `b`. -/
+theorem ofPointFunctor_comp_pullbackFunctor_obj (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
+    (b : σ.TwistedConjGroupoid H) : (ofPointFunctor σ ⋙ pullbackFunctor θ hθ).obj b =
+      (ofPoint σ ((objEquiv _).symm b)).pullback θ hθ := by
+  simp
+
+/-- The composite of `ofPointFunctor σ` with a pullback functor sends an arrow to the pullback of
+the left translation by its conjugator. -/
+theorem ofPointFunctor_comp_pullbackFunctor_map (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
+    {b c : σ.TwistedConjGroupoid H} (g : b ⟶ c) :
+    (ofPointFunctor σ ⋙ pullbackFunctor θ hθ).map g =
+      eqToHom (ofPointFunctor_comp_pullbackFunctor_obj θ hθ b) ≫
+        pullbackMap (ofPointMap (conjugator g) (conjugator_mul_mul_inv g)) θ hθ ≫
+        eqToHom (ofPointFunctor_comp_pullbackFunctor_obj θ hθ c).symm := by
+  dsimp only [Functor.comp_map, pullbackFunctor_obj]
+  rw [ofPointFunctor_map, Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
+  dsimp only [pullbackFunctor]
+
 /-- **The torsors of points are compatible with pullback**: the pullback along `θ` of the torsor of
 `b` is the torsor of `θ(b)`, naturally in `b`. -/
 noncomputable def ofPointFunctorCompPullbackIso (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
@@ -349,18 +379,40 @@ noncomputable def ofPointFunctorCompPullbackIso (θ : L →ₐ[k] L') (hθ : σ'
     MonoidHom.TwistedConjGroupoid.map (AlgHom.mapValue θ) h ⋙ ofPointFunctor σ' ≅
       ofPointFunctor σ ⋙ pullbackFunctor θ hθ :=
   NatIso.ofComponents
-    (fun b ↦ pullbackOfPoint θ hθ (objEquiv_symm_map_obj (AlgHom.mapValue θ) h b).symm)
+    (fun b ↦ eqToIso (ofPointFunctor_obj _) ≪≫
+      pullbackOfPoint θ hθ (objEquiv_symm_map_obj (AlgHom.mapValue θ) h b).symm ≪≫
+      eqToIso (ofPointFunctor_comp_pullbackFunctor_obj θ hθ b).symm)
     fun {b c} g ↦ by
-      let g' := (MonoidHom.TwistedConjGroupoid.map (AlgHom.mapValue θ) h).map g
-      have hg' : conjugator g' = AlgHom.mapValue θ (conjugator g) := conjugator_map _ h g
-      have e : ofPointMap (conjugator g') (conjugator_mul_mul_inv g') =
-          ofPointMap (AlgHom.mapValue θ (conjugator g)) (hg' ▸ conjugator_mul_mul_inv g') :=
-        ofPointMap_inj.2 hg'
-      -- The composite functors have the values `ofPoint`, `ofPointMap` and their pullbacks by
-      -- definition (`ofPointFunctor_map`, `pullbackFunctor_map`). These lemmas cannot be used for
-      -- rewriting here, since they also change the types of the arrows.
-      exact (congrArg (· ≫ _) e).trans
-        (pullbackOfPoint_hom_naturality θ hθ _ _ (conjugator g) (conjugator_mul_mul_inv g) _)
+      have := pullbackOfPoint_hom_naturality θ hθ
+        (objEquiv_symm_map_obj (AlgHom.mapValue θ) h b).symm
+        (objEquiv_symm_map_obj (AlgHom.mapValue θ) h c).symm (conjugator g)
+        (conjugator_mul_mul_inv g) (by
+          rw [← conjugator_map _ h, conjugator_mul_mul_inv])
+      rw [Functor.comp_map, ofPointFunctor_map, ofPointFunctor_comp_pullbackFunctor_map]
+      simp only [conjugator_map, Iso.trans_hom, eqToIso.hom, Category.assoc, eqToHom_trans_assoc,
+        eqToHom_refl, Category.id_comp, reassoc_of% this]
+
+/-- The component at `b` of the isomorphism `ofPointFunctorCompPullbackIso` is `pullbackOfPoint`. -/
+@[simp]
+theorem ofPointFunctorCompPullbackIso_hom_app (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
+    (h : (AlgHom.mapValue (H := H) θ).comp (AlgHom.mapValue σ) =
+      (AlgHom.mapValue σ').comp (AlgHom.mapValue θ)) (b : σ.TwistedConjGroupoid H) :
+    (ofPointFunctorCompPullbackIso θ hθ h).hom.app b = eqToHom (ofPointFunctor_obj _) ≫
+      (pullbackOfPoint θ hθ (objEquiv_symm_map_obj (AlgHom.mapValue θ) h b).symm).hom ≫
+      eqToHom (ofPointFunctor_comp_pullbackFunctor_obj θ hθ b).symm := by
+  simp [ofPointFunctorCompPullbackIso]
+
+/-- The component at `b` of the inverse of `ofPointFunctorCompPullbackIso` is the inverse of
+`pullbackOfPoint`. -/
+@[simp]
+theorem ofPointFunctorCompPullbackIso_inv_app (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
+    (h : (AlgHom.mapValue (H := H) θ).comp (AlgHom.mapValue σ) =
+      (AlgHom.mapValue σ').comp (AlgHom.mapValue θ)) (b : σ.TwistedConjGroupoid H) :
+    (ofPointFunctorCompPullbackIso θ hθ h).inv.app b =
+      eqToHom (ofPointFunctor_comp_pullbackFunctor_obj θ hθ b) ≫
+      (pullbackOfPoint θ hθ (objEquiv_symm_map_obj (AlgHom.mapValue θ) h b).symm).inv ≫
+      eqToHom (ofPointFunctor_obj _).symm := by
+  simp [ofPointFunctorCompPullbackIso]
 
 /-! ### Torsors with a section -/
 
@@ -406,10 +458,10 @@ theorem exists_nonempty_iso_ofPoint_iff {P : FrobeniusTorsor H σ} :
       { toAlgHom := ((ofPointEquiv σ g⁻¹ : L ⊗[k] H →ₐ[L] _).restrictScalars k).comp
           (cofreeLift (s.restrictScalars k))
         map_algebraMap l := by
-          rw [AlgHom.comp_apply,
-            ← ComoduleAlgebra.equivCofree_apply P.isTorsor.bijective_galoisMap, AlgEquiv.commutes,
-            AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.commutes, AlgHom.id_apply]
-        coact_map := coact_ofPointEquiv_comp g⁻¹ (ComoduleAlgebra.coact_cofreeLift _)
+          simp [← ComoduleAlgebra.equivCofree_apply P.isTorsor.bijective_galoisMap,
+            -Algebra.TensorProduct.algebraMap_apply]
+        coact_map := ComoduleAlgebra.coact_comp_apply (coact_ofPointEquiv g⁻¹)
+          (ComoduleAlgebra.coact_cofreeLift _)
         map_frob a := by
           simpa using congrArg (ofPointEquiv σ g⁻¹) (DFunLike.congr_fun hg a) }
     exact ⟨g⁻¹, ⟨((Groupoid.isoEquivHom (ofPoint σ g⁻¹) P).symm (Hom.mk φ)).symm⟩⟩
@@ -418,7 +470,9 @@ theorem exists_nonempty_iso_ofPoint_iff {P : FrobeniusTorsor H σ} :
 theorem essImage_ofPointFunctor_iff {P : FrobeniusTorsor H σ} :
     (ofPointFunctor σ).essImage P ↔ Nonempty (P.carrier →ₐ[L] L) := by
   rw [← exists_nonempty_iso_ofPoint_iff, ← (objEquiv _).symm.exists_congr_right]
-  exact exists_congr fun b ↦ ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
+  exact exists_congr fun b ↦ by
+    rw [ofPointFunctor_obj]
+    exact ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
 
 end OfPoint
 

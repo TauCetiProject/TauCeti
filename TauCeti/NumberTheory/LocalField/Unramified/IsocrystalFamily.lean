@@ -279,6 +279,17 @@ theorem kottwitzFunctor_obj (b : KottwitzGroupoid E H) :
   rw [kottwitzFunctor, Functor.comp_obj, AlgHom.TwistedConjGroupoid.congrValue_functor,
     FrobeniusTorsor.ofPointFunctor_obj, MonoidHom.TwistedConjGroupoid.objEquiv_symm_map_obj]
 
+/-- An arrow `b ⟶ c` of the groupoid of `B(G)`, given by `g` with `g * b * (σ g)⁻¹ = c`, gives the
+same equation for the corresponding points with values in `L_R`. -/
+private theorem mapValue_conjugator_mul_mul_inv {b c : KottwitzGroupoid E H} (g : b ⟶ c) :
+    AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) (conjugator g) *
+        AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) ((objEquiv _).symm b) *
+        (AlgHom.mapValue ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom
+          (AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) (conjugator g)))⁻¹ =
+      AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) ((objEquiv _).symm c) := by
+  simpa using conjugator_mul_mul_inv ((AlgHom.TwistedConjGroupoid.congrValue
+    (coefficientEquiv π).symm (coefficientEquiv_symm_comp_frobenius π)).functor.map g)
+
 /-- The functor `kottwitzFunctor π` sends an arrow `b ⟶ c`, given by a point `g` with
 `g * b * (σ g)⁻¹ = c`, to the left translation by the point of `G` with values in `L_R` that
 corresponds to `g`. -/
@@ -286,15 +297,14 @@ corresponds to `g`. -/
 theorem kottwitzFunctor_map {b c : KottwitzGroupoid E H} (g : b ⟶ c) :
     (kottwitzFunctor π).map g = eqToHom (kottwitzFunctor_obj π b) ≫
       FrobeniusTorsor.ofPointMap
-        (AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) (conjugator g)) (by
-          have h := conjugator_mul_mul_inv ((AlgHom.TwistedConjGroupoid.congrValue
-            (coefficientEquiv π).symm (coefficientEquiv_symm_comp_frobenius π)).functor.map g)
-          simpa [AlgHom.TwistedConjGroupoid.conjugator_congrValue_functor_map] using h) ≫
+        (AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) (conjugator g))
+        (by exact mapValue_conjugator_mul_mul_inv π g) ≫
       eqToHom (kottwitzFunctor_obj π c).symm := by
   unfold kottwitzFunctor
-  rw [Functor.comp_map, FrobeniusTorsor.ofPointFunctor_map]
-  exact FrobeniusTorsor.ofPointMap_congr (by simp) (by simp)
-    (AlgHom.TwistedConjGroupoid.conjugator_congrValue_functor_map _ _ g) _ _
+  rw [Functor.comp_map, FrobeniusTorsor.ofPointFunctor_map, FrobeniusTorsor.ofPointMap_congr
+    (by simp) (by simp) (AlgHom.TwistedConjGroupoid.conjugator_congrValue_functor_map _ _ g) _
+    (mapValue_conjugator_mul_mul_inv π g)]
+  simp
 
 instance : (kottwitzFunctor (H := H) π).Full := by
   unfold kottwitzFunctor

@@ -151,9 +151,7 @@ def comp (ψ : SemilinearHom θ' Q S) (φ : SemilinearHom θ P Q) (h : θ'.comp 
     SemilinearHom θ'' P S where
   toAlgHom := ψ.toAlgHom.comp φ.toAlgHom
   map_algebraMap l := by simp [← h]
-  coact_map a := by
-    rw [AlgHom.comp_apply, ψ.coact_map, φ.coact_map, ← AlgHom.comp_apply,
-      ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
+  coact_map := ComoduleAlgebra.coact_comp_apply ψ.coact_map φ.coact_map
   map_frob a := by simp
 
 @[simp]
