@@ -19,20 +19,25 @@ joins objects of the same parity. `TauCeti.TLCat.parityTwist R δ` is the twist 
 `TLCat R δ` by the 3-cocycle `(-1) ^ (a * b * c)` of `ℤ/2`. For `δ + δ' = 0`, the sign functor
 `TLCat R δ ⥤ TLCat R δ'`, which multiplies each diagram by its sign, is a monoidal functor to the
 twisted category, with tensor comparison `(-1) ^ (n * k.choose 2)` on `of n ⊗ of k`
-(`TauCeti.TLCat.signTwistFunctor`). It is part of a monoidal equivalence
-`TauCeti.TLCat.signTwistEquivalence`, over every commutative ring.
+(`TauCeti.TLCat.signTwistFunctorOfAddEqZero`). It is part of a monoidal equivalence
+`TauCeti.TLCat.signTwistEquivalenceOfAddEqZero`, over every commutative ring.
 
-The parity `(-1) ^ n` of `of n` is a monoidal involution of the identity functor. When `2` is
-invertible, `parityTwist` is the twist `TauCeti.AssociatorTwist.ofInvolution` by this involution.
+The parity `TauCeti.TLCat.parity`, which is `(-1) ^ n` on `of n`, is a monoidal involution of the
+identity functor. When `2` is invertible, `parityTwist` is the twist
+`TauCeti.AssociatorTwist.ofInvolution` by this involution.
 
 ## Main declarations
 
 * `TauCeti.TLCat.parityTwist`: the twist of the associator by `(-1) ^ (a * b * c)`.
-* `TauCeti.TLCat.signTwistFunctor`: the sign functor with values in the twisted category, with its
-  monoidal and linear structure.
-* `TauCeti.TLCat.signTwistEquivalence`: the monoidal equivalence it gives.
-* `TauCeti.TLCat.parity`: the parity as a monoidal involution.
+* `TauCeti.TLCat.signTwistFunctorOfAddEqZero`: the sign functor with values in the twisted
+  category, with its monoidal and linear structure.
+* `TauCeti.TLCat.signTwistEquivalenceOfAddEqZero`: the monoidal equivalence it gives.
 * `TauCeti.TLCat.parityTwist_eq_ofInvolution`: the twist by the parity.
+
+## References
+
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], Example 2.3.8, for
+  the categories `Vec_G^ω` of graded vector spaces with associator given by a 3-cocycle `ω`.
 -/
 
 public section
@@ -54,7 +59,6 @@ private theorem parity_pow_eq {n n' m m' k k' : ℕ} (h₁ : Even (n + n')) (h�
 variable (R δ) in
 /-- The twist of the associator of the Temperley–Lieb category by the sign `(-1) ^ (a * b * c)` on
 `of a ⊗ of b ⊗ of c`. -/
-@[expose]
 noncomputable def parityTwist : AssociatorTwist (TLCat R δ) where
   app X Y Z := ((-1) ^ (X.as * Y.as * Z.as) : ℤˣ) • Iso.refl (X ⊗ Y ⊗ Z)
   naturality {X X' Y Y' Z Z'} f g h := by
@@ -88,20 +92,23 @@ theorem parityTwist_app_inv (X Y Z : TLCat R δ) :
 
 /-- Multiplication by the sign `TLDiagram.tensorSign n k = (-1) ^ (n * k.choose 2)` on
 `of n ⊗ of k`. -/
-@[expose]
-noncomputable def tensorSignIso (X Y : TLCat R δ) : X ⊗ Y ≅ X ⊗ Y :=
+private noncomputable def tensorSignIso (X Y : TLCat R δ) : X ⊗ Y ≅ X ⊗ Y :=
   TLDiagram.tensorSign X.as Y.as • Iso.refl (X ⊗ Y)
 
-@[simp]
-theorem tensorSignIso_hom (X Y : TLCat R δ) :
+private theorem tensorSignIso_hom (X Y : TLCat R δ) :
     (tensorSignIso X Y).hom = TLDiagram.tensorSign X.as Y.as • 𝟙 (X ⊗ Y) := (rfl)
 
-@[simp]
-theorem tensorSignIso_inv (X Y : TLCat R δ) :
+private theorem tensorSignIso_inv (X Y : TLCat R δ) :
     (tensorSignIso X Y).inv = TLDiagram.tensorSign X.as Y.as • 𝟙 (X ⊗ Y) := by
   rw [tensorSignIso, Preadditive.smul_iso_inv, Int.units_inv_eq_self, Iso.refl_inv]
 
 /-! ### The monoidal equivalence -/
+
+-- In the five coherence lemmas below, the objects on the two sides agree only by unfolding the sign
+-- functor, which keeps the number of points (`signFunctorOfAddEqZero_obj_as`), the unit
+-- (`signFunctorOfAddEqZero_obj_tensorUnit`) and tensor products
+-- (`signFunctorOfAddEqZero_obj_tensorObj`). `rw` and `simp` do not see through this in the types of
+-- the morphisms, so each proof ends with an `exact`, which removes the identities by unification.
 
 section CoreMonoidal
 
@@ -115,6 +122,7 @@ private theorem natural_left {X Y : TLCat R δ} (f : X ⟶ Y) (Z : TLCat R δ) :
       (tensorSignIso ((S h).obj X) ((S h).obj Z)).hom ≫ (S h).map (f ▷ Z) := by
   rw [tensorSignIso_hom, tensorSignIso_hom, Linear.comp_units_smul, Linear.units_smul_comp,
     Category.comp_id]
+  -- By unfolding the sign functor on tensor products, as explained above.
   exact (signFunctorOfAddEqZero_map_whiskerRight h f Z).trans
     (congrArg _ (Category.id_comp _).symm)
 
@@ -123,6 +131,7 @@ private theorem natural_right (Z : TLCat R δ) {X Y : TLCat R δ} (f : X ⟶ Y) 
       (tensorSignIso ((S h).obj Z) ((S h).obj X)).hom ≫ (S h).map (Z ◁ f) := by
   rw [tensorSignIso_hom, tensorSignIso_hom, Linear.comp_units_smul, Linear.units_smul_comp,
     Category.comp_id]
+  -- By unfolding the sign functor on tensor products, as explained above.
   exact (signFunctorOfAddEqZero_map_whiskerLeft h Z f).trans (congrArg _ (Category.id_comp _).symm)
 
 /-- The tensor signs turn the associator into its parity twist. -/
@@ -149,6 +158,7 @@ private theorem associativity (X Y Z : TLCat R δ) :
         (S h).obj X ◁ (tensorSignIso ((S h).obj Y) ((S h).obj Z)).hom ≫
           (tensorSignIso ((S h).obj X) ((S h).obj (Y ⊗ Z))).hom := by
   rw [signFunctorOfAddEqZero_map_associator_hom]
+  -- By unfolding the sign functor on tensor products, as explained above.
   exact tensorSignIso_associativity ((S h).obj X) ((S h).obj Y) ((S h).obj Z)
 
 private theorem left_unitality (X : TLCat R δ) :
@@ -156,6 +166,7 @@ private theorem left_unitality (X : TLCat R δ) :
       (tensorSignIso (𝟙_ (TLCat R δ')) ((S h).obj X)).hom ≫ (S h).map (λ_ X).hom := by
   rw [signFunctorOfAddEqZero_map_leftUnitor_hom, tensorSignIso_hom, tensorUnit_as,
     TLDiagram.tensorSign_zero_left, one_smul, id_whiskerRight]
+  -- By unfolding the sign functor on the unit and on tensor products, as explained above.
   exact ((Category.id_comp _).trans (Category.id_comp _)).symm
 
 private theorem right_unitality (X : TLCat R δ) :
@@ -163,6 +174,7 @@ private theorem right_unitality (X : TLCat R δ) :
       (tensorSignIso ((S h).obj X) (𝟙_ (TLCat R δ'))).hom ≫ (S h).map (ρ_ X).hom := by
   rw [signFunctorOfAddEqZero_map_rightUnitor_hom, tensorSignIso_hom, tensorUnit_as,
     TLDiagram.tensorSign_zero_right, one_smul, whiskerLeft_id]
+  -- By unfolding the sign functor on the unit and on tensor products, as explained above.
   exact ((Category.id_comp _).trans (Category.id_comp _)).symm
 
 end CoreMonoidal
@@ -176,20 +188,30 @@ objects and multiplies each diagram by its sign. It is monoidal.
 The definition is exposed because the statements about its structure morphisms use that it is the
 identity on objects. -/
 @[expose]
-noncomputable def signTwistFunctor : TLCat R δ ⥤ (parityTwist R δ').Twisted :=
+noncomputable def signTwistFunctorOfAddEqZero : TLCat R δ ⥤ (parityTwist R δ').Twisted :=
   signFunctorOfAddEqZero h ⋙ (parityTwist R δ').toTwisted
+
+/-- On objects the sign functor into the twist is the sign functor, so it sends `of n` to `of n`
+(`signFunctorOfAddEqZero_obj_of`). -/
+@[simp]
+theorem ofTwisted_obj_signTwistFunctorOfAddEqZero_obj (X : TLCat R δ) :
+    (parityTwist R δ').ofTwisted.obj ((signTwistFunctorOfAddEqZero h).obj X) =
+      (signFunctorOfAddEqZero h).obj X := (rfl)
 
 /-- The sign functor, seen in the untwisted category. In particular the cup goes to the cup and the
 cap to `-cap`: `signFunctorOfAddEqZero_map_cup`, `signFunctorOfAddEqZero_map_cap`. -/
 @[simp]
-theorem ofTwisted_map_signTwistFunctor_map {X Y : TLCat R δ} (f : X ⟶ Y) :
-    (parityTwist R δ').ofTwisted.map ((signTwistFunctor h).map f) =
+theorem ofTwisted_map_signTwistFunctorOfAddEqZero_map {X Y : TLCat R δ} (f : X ⟶ Y) :
+    (parityTwist R δ').ofTwisted.map ((signTwistFunctorOfAddEqZero h).map f) =
       (signFunctorOfAddEqZero h).map f := (rfl)
 
 /-- The tensor comparison of the sign functor is `(-1) ^ (n * k.choose 2)` on `of n ⊗ of k`, by
-`signTwistFunctor_μ`, and the unit comparison is the identity. -/
+`signTwistFunctorOfAddEqZero_μ`, and the unit comparison is the identity. -/
 @[no_expose]
-noncomputable instance : (signTwistFunctor h).Monoidal :=
+noncomputable instance : (signTwistFunctorOfAddEqZero h).Monoidal :=
+  -- The five equations are the lemmas above, read in the type synonym `Twisted`: its composition,
+  -- tensor products and unitors are those of `TLCat R δ'`, and its associator is the one of
+  -- `TLCat R δ'` followed by the twist (`AssociatorTwist.associator_hom`). `by exact` unfolds this.
   Functor.CoreMonoidal.toMonoidal
     { εIso := (parityTwist R δ').toTwisted.mapIso (Iso.refl (𝟙_ (TLCat R δ')))
       μIso := fun X Y => (parityTwist R δ').toTwisted.mapIso
@@ -200,96 +222,90 @@ noncomputable instance : (signTwistFunctor h).Monoidal :=
       left_unitality := fun X => by exact left_unitality h X
       right_unitality := fun X => by exact right_unitality h X }
 
-theorem signTwistFunctor_ε :
-    (parityTwist R δ').ofTwisted.map (Functor.LaxMonoidal.ε (signTwistFunctor h)) =
+@[simp]
+theorem signTwistFunctorOfAddEqZero_ε :
+    (parityTwist R δ').ofTwisted.map (Functor.LaxMonoidal.ε (signTwistFunctorOfAddEqZero h)) =
       𝟙 (𝟙_ (TLCat R δ')) := (rfl)
 
-theorem signTwistFunctor_η :
-    (parityTwist R δ').ofTwisted.map (Functor.OplaxMonoidal.η (signTwistFunctor h)) =
+@[simp]
+theorem signTwistFunctorOfAddEqZero_η :
+    (parityTwist R δ').ofTwisted.map (Functor.OplaxMonoidal.η (signTwistFunctorOfAddEqZero h)) =
       𝟙 (𝟙_ (TLCat R δ')) := (rfl)
 
-theorem signTwistFunctor_μ (X Y : TLCat R δ) :
-    (parityTwist R δ').ofTwisted.map (Functor.LaxMonoidal.μ (signTwistFunctor h) X Y) =
+@[simp]
+theorem signTwistFunctorOfAddEqZero_μ (X Y : TLCat R δ) :
+    (parityTwist R δ').ofTwisted.map (Functor.LaxMonoidal.μ (signTwistFunctorOfAddEqZero h) X Y) =
       TLDiagram.tensorSign X.as Y.as •
         𝟙 ((signFunctorOfAddEqZero h).obj X ⊗ (signFunctorOfAddEqZero h).obj Y) := (rfl)
 
-theorem signTwistFunctor_δ (X Y : TLCat R δ) :
-    (parityTwist R δ').ofTwisted.map (Functor.OplaxMonoidal.δ (signTwistFunctor h) X Y) =
+@[simp]
+theorem signTwistFunctorOfAddEqZero_δ (X Y : TLCat R δ) :
+    (parityTwist R δ').ofTwisted.map (Functor.OplaxMonoidal.δ (signTwistFunctorOfAddEqZero h) X Y) =
       TLDiagram.tensorSign X.as Y.as •
         𝟙 ((signFunctorOfAddEqZero h).obj X ⊗ (signFunctorOfAddEqZero h).obj Y) :=
-  -- The comparison is the inverse of the one in `signTwistFunctor_μ`.
+  -- The comparison is the inverse of the one in `signTwistFunctorOfAddEqZero_μ`.
   tensorSignIso_inv ((signFunctorOfAddEqZero h).obj X) ((signFunctorOfAddEqZero h).obj Y)
 
-instance : (signTwistFunctor h).Additive :=
+instance : (signTwistFunctorOfAddEqZero h).Additive :=
   inferInstanceAs (signFunctorOfAddEqZero h ⋙ (parityTwist R δ').toTwisted).Additive
 
-instance : (signTwistFunctor h).Linear R :=
+instance : (signTwistFunctorOfAddEqZero h).Linear R :=
   inferInstanceAs ((signFunctorOfAddEqZero h ⋙ (parityTwist R δ').toTwisted).Linear R)
 
 /-- **The Temperley–Lieb category at `δ` is equivalent to the parity twist of the one at `δ'`**, for
-`δ + δ' = 0`, by the monoidal functor `signTwistFunctor`. The inverse is the sign functor at `δ'`,
-and the equivalence is monoidal. -/
+`δ + δ' = 0`, by the monoidal functor `signTwistFunctorOfAddEqZero`. The inverse is the sign
+functor at `δ'`, and the equivalence is monoidal.
+
+The definition is exposed because the statements about its unit and counit use that both composites
+are the identity on objects. -/
 @[expose]
-noncomputable def signTwistEquivalence : TLCat R δ ≌ (parityTwist R δ').Twisted :=
-  (signEquivalenceOfAddEqZero h).trans (parityTwist R δ').equivalence
+noncomputable def signTwistEquivalenceOfAddEqZero : TLCat R δ ≌ (parityTwist R δ').Twisted where
+  functor := signTwistFunctorOfAddEqZero h
+  inverse := (parityTwist R δ').ofTwisted ⋙ signFunctorOfAddEqZero ((add_comm δ' δ).trans h)
+  -- `Twisted` is a type synonym, so the unit and the counit are those of the sign equivalence.
+  unitIso := (signEquivalenceOfAddEqZero h).unitIso
+  counitIso := (signEquivalenceOfAddEqZero h).counitIso
+  functor_unitIso_comp X := by exact (signEquivalenceOfAddEqZero h).functor_unitIso_comp X
 
 @[simp]
-theorem signTwistEquivalence_functor : (signTwistEquivalence h).functor = signTwistFunctor h :=
-  (rfl)
+theorem signTwistEquivalenceOfAddEqZero_functor :
+    (signTwistEquivalenceOfAddEqZero h).functor = signTwistFunctorOfAddEqZero h := (rfl)
 
 @[simp]
-theorem signTwistEquivalence_inverse :
-    (signTwistEquivalence h).inverse =
+theorem signTwistEquivalenceOfAddEqZero_inverse :
+    (signTwistEquivalenceOfAddEqZero h).inverse =
       (parityTwist R δ').ofTwisted ⋙ signFunctorOfAddEqZero ((add_comm δ' δ).trans h) := (rfl)
 
-instance : (signTwistFunctor h).IsEquivalence :=
-  (signTwistEquivalence h).isEquivalence_functor
-
-noncomputable instance : (signTwistEquivalence h).functor.Monoidal :=
-  inferInstanceAs (signTwistFunctor h).Monoidal
-
-noncomputable instance : (signTwistEquivalence h).inverse.Monoidal :=
-  (signTwistEquivalence h).inverseMonoidal
-
-instance : (signTwistEquivalence h).IsMonoidal :=
-  inferInstanceAs (letI := (signTwistEquivalence h).inverseMonoidal
-    (signTwistEquivalence h).IsMonoidal)
-
-/-! ### The parity as a monoidal involution -/
-
-variable (R δ) in
-/-- The **parity** of the Temperley–Lieb category: the endomorphism `(-1) ^ n` of `of n`, natural
-because nonzero morphisms join objects of the same parity. -/
-@[expose]
-noncomputable def parity : 𝟭 (TLCat R δ) ⟶ 𝟭 (TLCat R δ) where
-  app X := ((-1) ^ X.as : ℤˣ) • 𝟙 X
-  naturality X Y f := by
-    by_cases h : Even (X.as + Y.as)
-    · have h' : (-1 : ℤˣ) ^ X.as = (-1) ^ Y.as := neg_one_pow_congr (Nat.even_add.mp h)
-      simp [Units.smul_def, h']
-    · simp [hom_eq_zero_of_not_even h f]
+@[simp]
+theorem signTwistEquivalenceOfAddEqZero_unitIso_hom_app (X : TLCat R δ) :
+    (signTwistEquivalenceOfAddEqZero h).unitIso.hom.app X = 𝟙 X := (rfl)
 
 @[simp]
-theorem parity_app (X : TLCat R δ) : (parity R δ).app X = ((-1) ^ X.as : ℤˣ) • 𝟙 X := (rfl)
+theorem signTwistEquivalenceOfAddEqZero_unitIso_inv_app (X : TLCat R δ) :
+    (signTwistEquivalenceOfAddEqZero h).unitIso.inv.app X = 𝟙 X := (rfl)
 
 @[simp]
-theorem parity_comp_parity : parity R δ ≫ parity R δ = 𝟙 _ := by
-  ext X
-  simp only [NatTrans.comp_app, parity_app, Linear.comp_units_smul, Category.comp_id, smul_smul,
-    Int.units_mul_self, one_smul, NatTrans.id_app, Functor.id_obj]
+theorem signTwistEquivalenceOfAddEqZero_counitIso_hom_app (X : (parityTwist R δ').Twisted) :
+    (signTwistEquivalenceOfAddEqZero h).counitIso.hom.app X = 𝟙 X := (rfl)
 
-instance : NatTrans.IsMonoidal (parity R δ) where
-  unit := by simp
-  tensor X Y := by
-    simp [Units.smul_def, pow_add, tensorHom_def, smul_smul, mul_comm]
+@[simp]
+theorem signTwistEquivalenceOfAddEqZero_counitIso_inv_app (X : (parityTwist R δ').Twisted) :
+    (signTwistEquivalenceOfAddEqZero h).counitIso.inv.app X = 𝟙 X := (rfl)
 
-theorem parity_app_of_even {X : TLCat R δ} (h : Even X.as) :
-    (parity R δ).app X = 𝟙 X := by
-  rw [parity_app, h.neg_one_pow, one_smul]
+instance : (signTwistFunctorOfAddEqZero h).IsEquivalence :=
+  (signTwistEquivalenceOfAddEqZero h).isEquivalence_functor
 
-theorem parity_app_of_odd {X : TLCat R δ} (h : Odd X.as) :
-    (parity R δ).app X = -𝟙 X := by
-  rw [parity_app, h.neg_one_pow, Units.neg_smul, one_smul]
+noncomputable instance : (signTwistEquivalenceOfAddEqZero h).functor.Monoidal :=
+  inferInstanceAs (signTwistFunctorOfAddEqZero h).Monoidal
+
+noncomputable instance : (signTwistEquivalenceOfAddEqZero h).inverse.Monoidal :=
+  (signTwistEquivalenceOfAddEqZero h).inverseMonoidal
+
+instance : (signTwistEquivalenceOfAddEqZero h).IsMonoidal :=
+  inferInstanceAs (letI := (signTwistEquivalenceOfAddEqZero h).inverseMonoidal
+    (signTwistEquivalenceOfAddEqZero h).IsMonoidal)
+
+/-! ### Comparison with the twist by an involution -/
 
 variable (R δ) in
 /-- **When `2` is invertible, the parity twist is the twist by the involution `parity`.** -/
