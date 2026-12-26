@@ -21,10 +21,10 @@ import TauCeti.RingTheory.Noetherian.ULift
 # The Euler characteristic of a space of finite CW type
 
 The Euler characteristic of a finite CW complex is the alternating count of its cells
-(`TauCeti.cwEulerChar`).  By singular Euler--Poincaré it is the alternating sum of the dimensions
-of the singular homology over any division ring, and singular homology is a homotopy invariant, so
-it depends only on the homotopy type of the complex.  This file transports it to spaces of finite
-CW type.
+(`TauCeti.cwEulerChar`).  By singular Euler--Poincaré it is the alternating sum of the ranks
+of the singular homology over a ring with strong rank condition and rank–nullity. Since singular
+homology is a homotopy invariant, the count depends only on the homotopy type of the complex.
+This file transports it to spaces of finite CW type.
 
 * `TauCeti.finite_singularHomology_of_finiteCWType` and
   `TauCeti.eventually_isZero_singularHomology_of_finiteCWType`: the singular homology of a space of
@@ -38,7 +38,7 @@ CW type.
 * `TauCeti.eulerChar_eq_cwEulerChar`: **independence of the model**; every finite CW complex
   homotopy equivalent to `X` has alternating cell count `eulerChar X`.
 * `TauCeti.eulerChar_eq_finsum_finrank_singularHomology`: `eulerChar X` is the alternating sum of
-  the dimensions of the singular homology of `X` over any division ring.
+  the ranks of the singular homology of `X` over a ring with strong rank condition and rank–nullity.
 * `ContinuousMap.HomotopyEquiv.eulerChar_eq`: **homotopy invariance** of the Euler characteristic.
 * `TauCeti.eulerChar_ulift`: the Euler characteristic does not change under `ULift`, so it is the
   same for homeomorphic spaces in different universes.
@@ -67,10 +67,12 @@ section CWComplex
 variable {Y : Type w} [TopologicalSpace Y] [T2Space Y] (C : Set Y) [CWComplex C]
   [RelCWComplex.Finite C]
 
-/-- The alternating cell count of a finite CW complex is the alternating sum of the dimensions of
-the singular homology, over any division ring, of any space homotopy equivalent to the complex. -/
+/-- The alternating cell count of a finite CW complex is the alternating sum of the ranks of
+the singular homology, over a ring with strong rank condition and rank–nullity,
+of any space homotopy equivalent to the complex. -/
 theorem cwEulerChar_eq_finsum_finrank_singularHomology {X : Type w} [TopologicalSpace X]
-    (e : ContinuousMap.HomotopyEquiv X C) (k : Type w) [DivisionRing k] :
+    (e : ContinuousMap.HomotopyEquiv X C) (k : Type w)
+    [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k] :
     cwEulerChar C = ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k
       (((singularHomologyFunctor (ModuleCat.{w} k) i).obj (ModuleCat.of k k)).obj (TopCat.of X)) :=
   calc
@@ -178,8 +180,10 @@ variable {X : Type w} [TopologicalSpace X] [FiniteCWType X]
 
 variable (X) in
 /-- **Euler--Poincaré** for a space of finite CW type: its Euler characteristic is the alternating
-sum of the dimensions of its singular homology over any division ring. -/
-theorem eulerChar_eq_finsum_finrank_singularHomology (k : Type w) [DivisionRing k] :
+sum of the ranks of its singular homology over a ring with strong rank condition and rank–nullity.
+-/
+theorem eulerChar_eq_finsum_finrank_singularHomology (k : Type w)
+    [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k] :
     eulerChar X = ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k
       (((singularHomologyFunctor (ModuleCat.{w} k) i).obj (ModuleCat.of k k)).obj
         (TopCat.of X)) := by

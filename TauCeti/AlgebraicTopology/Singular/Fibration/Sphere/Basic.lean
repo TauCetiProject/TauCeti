@@ -36,8 +36,8 @@ the loop space of the sphere.
 
 These are the first-page computations of the skeletal filtration of a Serre fibration
 (`TauCeti.TopCat.preimageSkeletonPairSingularHomologyIsoSigma` and
-`TauCeti.TopCat.isZero_singularHomology_preimage_skeletonLT`), applied to the CW structure of the
-sphere, read on the sphere itself rather than on the ambient Euclidean space
+`TauCeti.TopCat.isZero_singularHomology_preimageSkeletonPair_of_lt`), applied to the CW structure
+of the sphere, read on the sphere itself rather than on the ambient Euclidean space
 (`TauCeti.toRelativeCWComplex` and its classical round trip).
 
 ## Main definitions
@@ -277,10 +277,8 @@ theorem isZero_singularHomology_sphereFibration_of_lt {m : ℕ} (hm : m < n) :
     IsZero ((TopPair.ofSubset (p ⁻¹' {spherePolePoint h})).singularHomology
       (ModuleCat.of R R) m) := by
   let _ := sphereRelCWComplex h
-  obtain ⟨i, rfl⟩ : ∃ i, n = i + 1 := ⟨n - 1, by omega⟩
-  refine (isZero_singularHomology_preimage_skeletonLT (C := univ) hp R
-    (k := ((i + 1 + 1 : ℕ) : ℕ∞)) (by norm_cast; omega) (by omega : m ≤ i)).of_iso ?_
-  -- `(i : ℕ∞) + 1` and `((i + 1 : ℕ) : ℕ∞)` are defeq, so the pair is `preimageSkeletonPair p _ n`.
+  refine (isZero_singularHomology_preimageSkeletonPair_of_lt (C := univ) hp
+    (ModuleCat.of R R) hm).of_iso ?_
   exact (TopPair.singularHomologyMapIso (ModuleCat.of R R)
     (spherePreimageSkeletonPairIso h (by omega)) m).symm
 
