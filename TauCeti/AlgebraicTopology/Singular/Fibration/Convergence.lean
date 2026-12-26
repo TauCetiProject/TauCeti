@@ -215,6 +215,14 @@ def serreSpectralSequencePageXIsoGraded (hpK : range p ⊆ K) (r : ℤ) (hr : 2 
   preimageSkeletonSpectralSequencePageXIsoGraded M p.hom.continuous hpK
     (fun i n hn ↦ isZero_singularHomology_preimageSkeleton_succ hp M i n hn) r hr pq hra hrb
 
+/-- The Serre comparison is the graded comparison for the skeletal filtration. -/
+lemma serreSpectralSequencePageXIsoGraded_def (hpK : range p ⊆ K) (r : ℤ) (hr : 2 ≤ r)
+    (pq : ℤ × ℤ) (hra : pq.2 + 3 ≤ r) (hrb : 2 - pq.1 - 2 * pq.2 ≤ r) :
+    serreSpectralSequencePageXIsoGraded hp M hpK r hr pq hra hrb =
+      preimageSkeletonSpectralSequencePageXIsoGraded M p.hom.continuous hpK
+        (fun i n hn ↦ isZero_singularHomology_preimageSkeleton_succ hp M i n hn) r hr pq hra hrb :=
+  (rfl)
+
 end Absolute
 
 end Convergence

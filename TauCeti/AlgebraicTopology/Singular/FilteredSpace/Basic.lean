@@ -931,6 +931,13 @@ def filteredSpaceCoefficientFiltrationMap :
   chainFiltrationMap ((singularChainComplexFunctor A).map φ) hX hX (𝟙 Y) fun q ↦ by
     simpa using Set.mapsTo_id (X q)
 
+/-- The coefficient map is the chain filtration map over the identity of the space. -/
+lemma filteredSpaceCoefficientFiltrationMap_def :
+    filteredSpaceCoefficientFiltrationMap hX φ =
+      chainFiltrationMap ((singularChainComplexFunctor A).map φ) hX hX (𝟙 Y) fun q ↦ by
+        simpa using Set.mapsTo_id (X q) :=
+  (rfl)
+
 /-- The components of `TauCeti.filteredSpaceCoefficientFiltrationMap` are the restrictions of the
 chain map induced by the morphism of coefficients. -/
 @[reassoc (attr := simp)]
@@ -982,25 +989,12 @@ lemma filteredSpaceSpectralSequenceCoefficientMap_def :
         (CochainComplex.spectralObjectMap (filteredSpaceCoefficientFiltrationMap hX φ)) :=
   (rfl)
 
-/-- The identity on coefficients induces the identity on the filtered spectral object.
-The filtration and spectral object identity rules already simplify this composite. -/
-lemma filteredSpaceSpectralObjectCoefficientMap_id :
-    CochainComplex.spectralObjectMap (filteredSpaceCoefficientFiltrationMap hX (𝟙 R)) = 𝟙 _ := by
-  simp
-
-/-- Coefficient maps act functorially on the spectral object of a filtered space. -/
-@[reassoc]
-lemma filteredSpaceSpectralObjectCoefficientMap_comp :
-    CochainComplex.spectralObjectMap (filteredSpaceCoefficientFiltrationMap hX (φ ≫ ψ)) =
-      CochainComplex.spectralObjectMap (filteredSpaceCoefficientFiltrationMap hX φ) ≫
-        CochainComplex.spectralObjectMap (filteredSpaceCoefficientFiltrationMap hX ψ) := by
-  rw [filteredSpaceCoefficientFiltrationMap_comp, CochainComplex.spectralObjectMap_comp]
-
 /-- The identity of the coefficients induces the identity of the spectral sequence. -/
 @[simp]
 lemma filteredSpaceSpectralSequenceCoefficientMap_id :
     filteredSpaceSpectralSequenceCoefficientMap hX (𝟙 R) = 𝟙 _ := by
-  rw [filteredSpaceSpectralSequenceCoefficientMap_def, filteredSpaceSpectralObjectCoefficientMap_id,
+  rw [filteredSpaceSpectralSequenceCoefficientMap_def, filteredSpaceCoefficientFiltrationMap_id,
+    CochainComplex.spectralObjectMap_id,
     Abelian.SpectralObject.spectralSequenceMap_id]
 
 /-- A composite of morphisms of coefficients induces the composite of the morphisms of spectral
@@ -1012,7 +1006,8 @@ lemma filteredSpaceSpectralSequenceCoefficientMap_comp :
         filteredSpaceSpectralSequenceCoefficientMap hX ψ := by
   rw [filteredSpaceSpectralSequenceCoefficientMap_def,
     filteredSpaceSpectralSequenceCoefficientMap_def,
-    filteredSpaceSpectralSequenceCoefficientMap_def, filteredSpaceSpectralObjectCoefficientMap_comp,
+    filteredSpaceSpectralSequenceCoefficientMap_def, filteredSpaceCoefficientFiltrationMap_comp,
+    CochainComplex.spectralObjectMap_comp,
     Abelian.SpectralObject.spectralSequenceMap_comp]
 
 /-- **The isomorphism of spectral sequences induced by an isomorphism of coefficients.** An

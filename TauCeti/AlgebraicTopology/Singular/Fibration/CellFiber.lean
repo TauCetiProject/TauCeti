@@ -386,6 +386,16 @@ def cellDiskPullbackPairSingularHomologyIso (n q : ℕ) (j : cell C n) :
     ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj M).mapIso
       (_root_.TopCat.isoOfHomeo (cellDiskPullbackFiberHomeomorph p C n j))
 
+/-- The cell comparison uses the disk comparison followed by the fibre homeomorphism. -/
+lemma cellDiskPullbackPairSingularHomologyIso_def (n q : ℕ) (j : cell C n) :
+    cellDiskPullbackPairSingularHomologyIso hp M n q j =
+      singularHomologyPreimageSphereIso M
+          (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) q (q + n) (by simp) ≪≫
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj M).mapIso
+          (_root_.TopCat.isoOfHomeo (Y := _root_.TopCat.of (p ⁻¹' {map n j 0} : Set E))
+            (cellDiskPullbackFiberHomeomorph p C n j)) :=
+  (rfl)
+
 /-- The relative homology of the pullback over an `m`-cell in degree `k ≥ m` is the homology of
 the fibre over the centre of the cell in degree `k - m`. -/
 def cellDiskPullbackPairSingularHomologyIsoSub {m k : ℕ} (j : cell C m) (hmk : m ≤ k) :
@@ -779,16 +789,15 @@ theorem preimageSkeletonPairSingularHomologyIsoSigma_hom_coefficient_naturality
         Limits.Sigma.map fun j ↦
           ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).map φ).app
             (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)) := by
-  rw [TopPair.singularHomologyCoefficientMap_def]
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
   refine Sigma.hom_ext _ _ fun j ↦ ?_
   -- On the summand of `j` this is the naturality of `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)` in the coefficients.
   have h := cellDiskPullbackPairSingularHomologyIso_hom_coefficient_naturality hp φ n q j
-  rw [TopPair.singularHomologyCoefficientMap_def] at h
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv] at h
   rw [ι_preimageSkeletonPairSingularHomologyIsoSigma_inv_assoc, Sigma.ι_map_assoc,
     ι_preimageSkeletonPairSingularHomologyIsoSigma_inv, ← reassoc_of% h]
-  exact congrArg (_ ≫ ·) (SSetPair.homologyMap_coefficient_naturality _ φ (q + n))
+  exact congrArg (_ ≫ ·) (TopPair.singularHomologyMap_singularHomologyCoefficientMap φ
+    (cellDiskPullbackPairMap p C n j) (q + n))
 
 end Homology
 
