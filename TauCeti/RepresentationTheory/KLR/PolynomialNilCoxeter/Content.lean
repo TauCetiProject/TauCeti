@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.RepresentationTheory.KLR.PolynomialNilCoxeter.Basic
+public import TauCeti.GroupTheory.Coxeter.NilCoxeter.ChangeCoefficients
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Content.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 
@@ -56,24 +57,11 @@ abbrev contentPolynomialNilCoxeterAlgebra :=
 
 section Restriction
 
-/-- Restrict the coefficients and embed them in the fixed-content model. -/
-private def restrictedNilCoxeterCoeff :
-    ((Fin ν.degree → I) → MvPolynomial (Fin ν.degree) k) →ₐ[k]
-      contentPolynomialNilCoxeterAlgebra ν k :=
-  ((permCoxeterSystem ν.degree).skewNilCoxeterCoeff (contentSequencePolynomialAction ν k)).comp
-    (AlgHom.pi fun i : Seq ν =>
-      Pi.evalAlgHom k (fun _ : Fin ν.degree → I => MvPolynomial (Fin ν.degree) k) i)
-
-private theorem restrictedNilCoxeterCoeff_action (w : Equiv.Perm (Fin ν.degree))
+private theorem restrictPolynomialFamily_action (w : Equiv.Perm (Fin ν.degree))
     (f : (Fin ν.degree → I) → MvPolynomial (Fin ν.degree) k) :
-    restrictedNilCoxeterCoeff ν k (sequencePolynomialAction k I ν.degree w f) =
-      (permCoxeterSystem ν.degree).skewNilCoxeterCoeff (contentSequencePolynomialAction ν k)
-        (contentSequencePolynomialAction ν k w (fun i : Seq ν => f i)) := by
-  unfold restrictedNilCoxeterCoeff
-  simp only [AlgHom.comp_apply]
-  congr 1
+    (fun i : Seq ν => sequencePolynomialAction k I ν.degree w f i) =
+      contentSequencePolynomialAction ν k w (fun i : Seq ν => f i) := by
   funext i
-  simp only [AlgHom.pi_apply, Pi.evalAlgHom_apply]
   rw [sequencePolynomialAction_apply, labelPolynomialAction_apply]
   apply congrArg (rename w)
   apply congrArg f
@@ -84,15 +72,10 @@ private theorem restrictedNilCoxeterCoeff_action (w : Equiv.Perm (Fin ν.degree)
 It restricts coefficient families and preserves the standard nilCoxeter elements. -/
 def restrictPolynomialNilCoxeter : polynomialNilCoxeterAlgebra k I ν.degree →ₐ[k]
     contentPolynomialNilCoxeterAlgebra ν k :=
-  (permCoxeterSystem ν.degree).skewNilCoxeterLift (sequencePolynomialAction k I ν.degree)
-    (restrictedNilCoxeterCoeff ν k)
-    ((permCoxeterSystem ν.degree).skewNilCoxeterT (contentSequencePolynomialAction ν k))
-    (CoxeterSystem.skewNilCoxeterT_one ..)
-    (fun u v => CoxeterSystem.skewNilCoxeterT_mul _ _ u v)
-    (fun w f => by
-      rw [restrictedNilCoxeterCoeff_action]
-      exact (permCoxeterSystem ν.degree).skewNilCoxeterT_mul_skewNilCoxeterCoeff
-        (contentSequencePolynomialAction ν k) w (fun i : Seq ν => f i))
+  (permCoxeterSystem ν.degree).skewNilCoxeterMap
+    (AlgHom.pi fun i : Seq ν =>
+      Pi.evalAlgHom k (fun _ : Fin ν.degree → I => MvPolynomial (Fin ν.degree) k) i)
+    (restrictPolynomialFamily_action ν k)
 
 /-- Restriction keeps a polynomial family's values at sequences of the prescribed content. -/
 @[simp]
@@ -103,7 +86,7 @@ theorem restrictPolynomialNilCoxeter_skewNilCoxeterCoeff
           (sequencePolynomialAction k I ν.degree) f) =
       (permCoxeterSystem ν.degree).skewNilCoxeterCoeff (contentSequencePolynomialAction ν k)
         (fun i : Seq ν => f i) :=
-  CoxeterSystem.skewNilCoxeterLift_skewNilCoxeterCoeff ..
+  CoxeterSystem.skewNilCoxeterMap_skewNilCoxeterCoeff ..
 
 /-- Restriction preserves a standard nilCoxeter element. -/
 @[simp]
@@ -111,7 +94,7 @@ theorem restrictPolynomialNilCoxeter_skewNilCoxeterT (w : Equiv.Perm (Fin ν.deg
     restrictPolynomialNilCoxeter ν k
         ((permCoxeterSystem ν.degree).skewNilCoxeterT (sequencePolynomialAction k I ν.degree) w) =
       (permCoxeterSystem ν.degree).skewNilCoxeterT (contentSequencePolynomialAction ν k) w :=
-  CoxeterSystem.skewNilCoxeterLift_skewNilCoxeterT ..
+  CoxeterSystem.skewNilCoxeterMap_skewNilCoxeterT ..
 
 /-- Restriction sends a term with a fixed-content label to the corresponding fixed-content term. -/
 @[simp]

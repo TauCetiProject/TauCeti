@@ -11,7 +11,8 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 /-!
 # Convolution powers of Bernoulli laws
 
-The convolution power of the natural-valued Bernoulli law is binomial. Transport along
+The convolution power of the natural-valued Bernoulli law is binomial, and so is every convolution
+power of a binomial law. Transport along
 `multiplesHom` gives the convolution powers of a law supported on zero and a fixed element
 of a measurable additive monoid, as needed for scaled binomial renewal arrival laws.
 -/
@@ -32,6 +33,15 @@ theorem bernoulliMeasure_convolutionPower (p : unitInterval) (n : ℕ) :
   | succ n ih =>
     rw [Measure.convolutionPower_succ, ih, ← binomial_one_eq_bernoulliMeasure,
       binomial_conv_binomial]
+
+/-- The `m`-th convolution power of `Bin(n, p)` is `Bin(m * n, p)`: a sum of `m` independent
+binomial variables with `n` trials each counts the successes among `m * n` trials. -/
+@[simp]
+theorem binomial_convolutionPower (n : ℕ) (p : unitInterval) (m : ℕ) :
+    (binomial n p).convolutionPower m = binomial (m * n) p := by
+  induction m with
+  | zero => simp [binomial_zero]
+  | succ m ih => rw [Measure.convolutionPower_succ, ih, binomial_conv_binomial, Nat.succ_mul]
 
 /-- Convolution powers of the law supported on `a` and zero are binomial laws transported
 along the map `j ↦ j • a`, including the empty sum at exponent zero. -/

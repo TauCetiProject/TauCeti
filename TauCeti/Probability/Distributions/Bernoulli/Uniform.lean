@@ -21,6 +21,8 @@ otherwise has law `Ber(a, b, p)`.
   under `x ↦ x < p` is `Ber(True, False, p)`.
 * `ProbabilityTheory.map_volume_ite_lt_eq_bernoulliMeasure` — its image under
   `x ↦ if p < x then b else a` is `Ber(a, b, p)`.
+* `ProbabilityTheory.map_volume_restrict_Icc_ite_lt_eq_bernoulliMeasure` — the same for the
+  uniform law on `[0, 1]` as a measure on `ℝ`, under `x ↦ if x < p then a else b`.
 -/
 
 public section
@@ -65,5 +67,23 @@ theorem map_volume_ite_lt_eq_bernoulliMeasure {α : Type*} [MeasurableSpace α] 
   rw [Measure.map_congr h, ← Measure.map_map .of_discrete hm, map_volume_lt_eq_bernoulliMeasure,
     map_bernoulliMeasure]
   simp [f]
+
+/-- For `U` real-valued and uniform on `[0, 1]`, the variable equal to `a` when `U < p` and to `b`
+otherwise has law `Ber(a, b, p)`. -/
+theorem map_volume_restrict_Icc_ite_lt_eq_bernoulliMeasure {α : Type*} [MeasurableSpace α]
+    (a b : α) (p : I) :
+    (volume.restrict (Set.Icc (0 : ℝ) 1)).map (fun x : ℝ => if x < p then a else b) =
+      Ber(a, b, p) := by
+  classical
+  have hm : Measurable fun x : ℝ => if x < p then a else b :=
+    Measurable.ite measurableSet_Iio measurable_const measurable_const
+  have hb : (fun x : ℝ => if x < p then a else b) ∘ Subtype.val =
+      (fun P : Prop => if P then a else b) ∘ fun x : I => x < p := by
+    ext x
+    simp [← Subtype.coe_lt_coe]
+  rw [← unitInterval.measurePreserving_subtypeVal.map_eq, map_map hm measurable_subtypeVal, hb,
+    ← map_map .of_discrete (measurableSet_setOfPred.1 measurableSet_Iio),
+    map_volume_lt_eq_bernoulliMeasure, map_bernoulliMeasure]
+  simp
 
 end ProbabilityTheory

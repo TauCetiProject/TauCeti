@@ -175,4 +175,12 @@ theorem hasFiniteType_finiteRationalPoints {K : Subgroup (finiteAdelicUnitaryGro
     HasFiniteType V.finiteRationalPoints K :=
   V.hasFiniteType_finiteRationalPoints hK.isOpen hK.isCompact
 
+/-- `TauCeti.IsUnitaryLevel.hasFiniteType_finiteRationalPoints`, with the group of finite rational
+points written as the range of the finite rational embedding. -/
+theorem hasFiniteType_range_finiteRationalEmbedding {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hK : IsUnitaryLevel K) (V : FramedHermitianSpace E (1 : ι → ℤˣ)) :
+    HasFiniteType V.finiteRationalEmbedding.range K := by
+  rw [← V.finiteRationalPoints_def]
+  exact hK.hasFiniteType_finiteRationalPoints V
+
 end TauCeti.IsUnitaryLevel

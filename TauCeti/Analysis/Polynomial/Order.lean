@@ -20,9 +20,11 @@ infinite order for the zero polynomial. This connects coefficient calculations f
 slices to the analytic order used in preparation theorems. At an arbitrary point, the analytic
 order of a nonzero polynomial function — including shifted evaluation `w ↦ p.eval (w - w₀)` and
 its product with a nonvanishing analytic factor — is the corresponding root multiplicity of the
-polynomial. As a natural number the analytic order is the root multiplicity even for the zero
-polynomial (`Polynomial.analyticOrderNatAt_eval`), and summed over a set these orders count the
-roots of the polynomial in that set (`Polynomial.finsum_mem_analyticOrderNatAt_eval`).
+polynomial. So a polynomial vanishing somewhere to an order exceeding its degree is zero
+(`Polynomial.eq_zero_of_natDegree_lt_analyticOrderAt_eval`). As a natural number the analytic
+order is the root multiplicity even for the zero polynomial (`Polynomial.analyticOrderNatAt_eval`),
+and summed over a set these orders count the roots of the polynomial in that set
+(`Polynomial.finsum_mem_analyticOrderNatAt_eval`).
 
 Dividing a power by the evaluation of the reversal of a nonzero polynomial gives a function
 analytic at zero, since the reversal takes the nonzero leading coefficient there. This is the
@@ -74,6 +76,14 @@ theorem analyticOrderAt_eval {p : Polynomial 𝕜} (hp : p ≠ 0) (a : 𝕜) :
       fun h ↦ hq (dvd_iff_isRoot.2 h), .of_forall fun t ↦ ?_⟩
   conv_lhs => rw [hpq]
   simp only [eval_mul, eval_pow, eval_sub, eval_X, eval_C, smul_eq_mul]
+
+/-- A polynomial whose evaluation vanishes at a point to an order exceeding its degree is zero. -/
+theorem eq_zero_of_natDegree_lt_analyticOrderAt_eval {p : Polynomial 𝕜} {a : 𝕜}
+    (h : (p.natDegree : ℕ∞) < analyticOrderAt (fun t ↦ p.eval t) a) : p = 0 := by
+  classical
+  by_contra hp
+  rw [analyticOrderAt_eval hp, Nat.cast_lt, ← count_roots] at h
+  exact h.not_ge ((Multiset.count_le_card a p.roots).trans (card_roots' p))
 
 /-- The analytic order of a polynomial function at a point, as a natural number, is the
 multiplicity of the point as a root. For the zero polynomial both sides are `0`. -/

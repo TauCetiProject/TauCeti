@@ -39,6 +39,8 @@ functionals of `Hom(V, T)`, which are unique up to a phase.
   rational maps `T → V^♭` onto that of rational maps `V → T`.
 * `TauCeti.WeilData.exists_norm_eq_one_apply_pairFlip_map`: `θ^♭(D f) = z θ(f)` for a `z` of
   modulus one.
+* `TauCeti.WeilData.exists_ne_zero_apply_pairFlip_map`: `θ^♭(D f) = d θ(f)` with `d ≠ 0`, for theta
+  functionals of any measures on the quotients.
 
 ## Attribution
 
@@ -193,6 +195,34 @@ theorem exists_norm_eq_one_apply_pairFlip_map
   obtain ⟨z, hz, hθz⟩ :=
     (hθ.isThetaFunctional_iff_exists_smul (W.isSelfDualLattice_rationalVectors _)).1 h
   exact ⟨z, hz, fun f ↦ by simpa using DFunLike.congr_fun hθz f⟩
+
+/-- **Theta functionals under the flip, for any measures**: for theta functionals `θ` of
+`Hom(V, T)` and `θ^♭` of `Hom(T, V^♭)`, for any measures on the quotients, there is `d ≠ 0` with
+`θ^♭(D f) = d θ(f)` for every datum `f` on `Hom(V, T)`. For right-invariant probability measures `d`
+has modulus one (`TauCeti.WeilData.exists_norm_eq_one_apply_pairFlip_map`). -/
+theorem exists_ne_zero_apply_pairFlip_map
+    {ν : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
+      (V.hom T).rationalVectors.range)}
+    {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
+    (hθ : IsThetaFunctional (V.hom T).rationalVectors ν θ)
+    {ν' : Measure (((n × n' → InfiniteAdeleRing E) × (n × n' → 𝔸ᶠ[E])) ⧸
+      (T.hom (W.pairFlipSpace hc V)).rationalVectors.range)}
+    {θ' : W.spaceOfData (pairSigns (-s) s') →L[ℂ] ℂ}
+    (hθ' : IsThetaFunctional (T.hom (W.pairFlipSpace hc V)).rationalVectors ν' θ') :
+    ∃ d : ℂ, d ≠ 0 ∧ ∀ f, θ' ((W.pairFlip hc s s').map f) = d * θ f := by
+  -- Compare both with theta functionals for probability measures.
+  obtain ⟨ν₀, θ₀, _, _, hθ₀⟩ := W.exists_isProbabilityMeasure_isThetaFunctional (V.hom T)
+  obtain ⟨ν₀', θ₀', _, _, hθ₀'⟩ :=
+    W.exists_isProbabilityMeasure_isThetaFunctional (T.hom (W.pairFlipSpace hc V))
+  obtain ⟨z, hz, h⟩ := W.exists_norm_eq_one_apply_pairFlip_map hc V T hθ₀ hθ₀'
+  obtain ⟨k, hk₀, rfl⟩ := hθ₀.exists_ne_zero_eq_smul (W.isSelfDualLattice_rationalVectors _)
+    hθ.isLatticeInvariant hθ.ne_zero
+  obtain ⟨k', hk₀', rfl⟩ := hθ₀'.exists_ne_zero_eq_smul (W.isSelfDualLattice_rationalVectors _)
+    hθ'.isLatticeInvariant hθ'.ne_zero
+  have hz₀ : z ≠ 0 := norm_ne_zero_iff.1 (hz ▸ one_ne_zero)
+  refine ⟨k' * z * k⁻¹, mul_ne_zero (mul_ne_zero hk₀' hz₀) (inv_ne_zero hk₀), fun f ↦ ?_⟩
+  rw [_root_.smul_apply, _root_.smul_apply, smul_eq_mul, smul_eq_mul, h]
+  field_simp
 
 end WeilData
 

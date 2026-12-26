@@ -47,6 +47,9 @@ ends at the corner `(n, m)`, where the cone is terminal.
 
 ## Main results
 
+* `SSet.slice.rlp_map_comp`, `SSet.slice.rlp_map_of_comp_left`,
+  `SSet.slice.rlp_map_of_comp_right`: two out of three for the maps of diagrams along which the
+  restriction of cones is a trivial fibration.
 * `SSet.slice.rlp_map_of_retraction_over`: the restriction of cones to a retract of `P` over the
   base of a trivial fibration is a trivial fibration.
 * `SSet.slice.rlp_map_ι_sup`: if the restrictions of cones to `V`, `W` and `V ⊓ W` are trivial
@@ -89,6 +92,45 @@ lemma rlp_map_of_retraction_over {U : SSet.{u}} {t : P ⟶ Q} (ht : (monomorphis
     (h : j ≫ p ≫ 𝟙 C = q) : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) h) :=
   (map_mem_iff _ _ h).2
     (rlp_map_of_leftAnodyneExtensions p (leftAnodyneExtensions_of_retraction_over ht hr hrt))
+
+omit [Quasicategory C] in
+/-- If the restrictions of cones along `j` and then along `i` are trivial fibrations, so is the
+restriction of cones along `i ≫ j`. -/
+lemma rlp_map_comp {K L M : SSet.{u}} {i : M ⟶ L} {j : L ⟶ K} {p : K ⟶ C} {q : L ⟶ C} {r : M ⟶ C}
+    (hj : j ≫ p ≫ 𝟙 C = q) (hi : i ≫ q ≫ 𝟙 C = r)
+    (h₁ : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) hj))
+    (h₂ : (monomorphisms SSet.{u}).rlp (map i (𝟙 C) hi)) :
+    (monomorphisms SSet.{u}).rlp (map (i ≫ j) (𝟙 C)
+      (by rw [Category.assoc, hj, ← hi, Category.comp_id]) : slice p ⟶ slice r) := by
+  have := (monomorphisms SSet.{u}).rlp.comp_mem _ _ h₁ h₂
+  simpa only [map_comp, Category.comp_id] using this
+
+omit [Quasicategory C] in
+/-- If the restrictions of cones along `j` and along `i ≫ j` are trivial fibrations, so is the
+restriction of cones along `i`. -/
+lemma rlp_map_of_comp_left {K L M : SSet.{u}} {i : M ⟶ L} {j : L ⟶ K} {p : K ⟶ C} {q : L ⟶ C}
+    {r : M ⟶ C}
+    (hj : j ≫ p ≫ 𝟙 C = q) (hi : i ≫ q ≫ 𝟙 C = r)
+    (h₁ : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) hj))
+    (h₂ : (monomorphisms SSet.{u}).rlp (map (i ≫ j) (𝟙 C)
+      (by rw [Category.assoc, hj, ← hi, Category.comp_id]) : slice p ⟶ slice r)) :
+    (monomorphisms SSet.{u}).rlp (map i (𝟙 C) hi) := by
+  have := isSplitEpi_of_rlp_monomorphisms h₁
+  refine (monomorphisms SSet.{u}).rlp_of_precomp_of_isSplitEpi (p := map j (𝟙 C) hj) ?_
+  simpa only [map_comp, Category.comp_id] using h₂
+
+/-- For a quasicategory `C` and a monomorphism `j`, if the restrictions of cones along `i` and along
+`i ≫ j` are trivial fibrations, so is the restriction of cones along `j`. -/
+lemma rlp_map_of_comp_right {K L M : SSet.{u}} {i : M ⟶ L} {j : L ⟶ K} [Mono j] {p : K ⟶ C}
+    {q : L ⟶ C} {r : M ⟶ C}
+    (hj : j ≫ p ≫ 𝟙 C = q) (hi : i ≫ q ≫ 𝟙 C = r)
+    (h₁ : (monomorphisms SSet.{u}).rlp (map i (𝟙 C) hi))
+    (h₂ : (monomorphisms SSet.{u}).rlp (map (i ≫ j) (𝟙 C)
+      (by rw [Category.assoc, hj, ← hi, Category.comp_id]) : slice p ⟶ slice r)) :
+    (monomorphisms SSet.{u}).rlp (map j (𝟙 C) hj) := by
+  obtain rfl : j ≫ p = q := by simpa using hj
+  refine RightFibration.rlp_monomorphisms_of_comp (map j (𝟙 C) hj) (map i (𝟙 C) hi) ?_ h₁
+  simpa only [map_comp, Category.comp_id] using h₂
 
 /-- If the restrictions of cones to the subcomplexes `V`, `W` and `V ⊓ W` are trivial fibrations,
 then so is the restriction of cones to `V ⊔ W`. -/

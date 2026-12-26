@@ -45,6 +45,7 @@ and `e_f` is defined. It is an instance of the abstract lattice vacuum
 ## Main results
 
 * `TauCeti.WeilData.finiteDatum_apply`: `β_f(x, y) = ψ₀(½ y* x)`.
+* `TauCeti.WeilData.finiteDatum_smul_smul`: `β_f(b x, b y) = ψ₀(b * star b · ½ y* x)`.
 * `TauCeti.WeilData.forall_finiteDatum_sq_eq_one_iff`: self-duality of `Ôⁿ` for `β_f²`.
 * `TauCeti.WeilData.isVacuum_finiteVacuum`: `e_f` is a vacuum for `β_f`.
 * `TauCeti.WeilData.finiteVacuum_sumElim_comp_symm`: `e_f` splits along a splitting
@@ -106,6 +107,15 @@ theorem finiteDatum_apply (x y : n → 𝔸ᶠ[E]) :
   congr 2
   rw [div_eq_mul_inv, map_mul]
   ring
+
+variable {n} in
+/-- Scaling both vectors by `b` scales the argument of `ψ₀` by `b * star b`:
+`β_f(b x, b y) = ψ₀(b * star b · ½ y* x)`. -/
+theorem finiteDatum_smul_smul (b : 𝔸ᶠ[E]) (x y : n → 𝔸ᶠ[E]) :
+    W.finiteDatum n (b • x) (b • y) =
+      W.selfDualAddChar (b * star b * (algebraMap E 𝔸ᶠ[E] 2⁻¹ * (star y ⬝ᵥ x))) := by
+  rw [finiteDatum_apply, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+  ring_nf
 
 variable {n} in
 /-- The finite Heisenberg datum `β_f(x, y) = ψ₀(½ y* x)` is jointly locally constant. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
@@ -36,6 +37,8 @@ and the Coulomb normalising constant by `C_ℓ(η) = 2^ℓ e^{−πη/2} |Γ(ℓ
 * `TauCeti.coulombPhase_succ`, `TauCeti.coulombPhase_neg`: `σ_{ℓ+1}(η) = σ_ℓ(η) + arctan(η/(ℓ + 1))`
   and `σ_ℓ(−η) = −σ_ℓ(η)`.
 * `TauCeti.coulombPhase_unique`: the normalized continuous Gamma phase is unique.
+* `TauCeti.isEquivalent_coulombPhase_zero_nhds_zero`: `σ_0(η) ∼ −γη` as `η → 0` (DLMF 33.5.7),
+  with the quantitative bound `TauCeti.abs_coulombPhase_zero_add_le`, `|σ_0(η) + γη| ≤ |η|³ ∑ n⁻³`.
 * `TauCeti.coulombC_sq`: `C_ℓ(η)² = 4^ℓ · 2πη/(e^{2πη} − 1) · ∏_{k=1}^{ℓ} (η² + k²) / ((2ℓ + 1)!)²`
   for `η ≠ 0` (DLMF 33.2.6).
 * `TauCeti.coulombC_succ`: `C_{ℓ+1}(η) = ((ℓ + 1)² + η²)^{1/2} / ((ℓ + 1)(2ℓ + 3)) · C_ℓ(η)`
@@ -62,7 +65,7 @@ public section
 
 noncomputable section
 
-open Complex Filter Topology
+open Asymptotics Complex Filter Topology
 open scoped Real Nat
 
 namespace TauCeti
@@ -203,6 +206,35 @@ theorem coulombPhase_unique (ℓ : ℕ) {σ : ℝ → ℝ} (hσ : Continuous σ)
       rw [mul_comm I]
       exact Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I ℓ p)
   rwa [hzero, coulombPhase_zero_right, sub_zero, sub_zero] at h
+
+/-! ### The phase shift near zero coupling -/
+
+/-- Near zero coupling the phase shift of order zero is linear up to a cubic error:
+`|σ_0(η) + γη| ≤ |η|³ ∑_{n≥1} n⁻³` for every real `η`. -/
+theorem abs_coulombPhase_zero_add_le (η : ℝ) :
+    |coulombPhase 0 η + Real.eulerMascheroniConstant * η| ≤
+      |η| ^ 3 * ∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ 3 := by
+  have hσ : coulombPhase 0 η + Real.eulerMascheroniConstant * η =
+      ∑' n : ℕ, (η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1))) := by
+    rw [coulombPhase_def, Finset.sum_range_zero]
+    ring
+  simp only [hσ, ← tsum_mul_left, mul_one_div, ← Real.norm_eq_abs]
+  exact tsum_of_norm_bounded (Real.summable_div_natCast_add_one_pow_three _).hasSum
+    (Real.norm_div_add_one_sub_arctan_le η)
+
+/-- **The phase shift for small coupling** (DLMF 33.5.7): `σ_0(η) ∼ −γη` as `η → 0`, with `γ`
+Euler's constant. -/
+theorem isEquivalent_coulombPhase_zero_nhds_zero :
+    coulombPhase 0 ~[𝓝 0] fun η => -Real.eulerMascheroniConstant * η := by
+  have hγ : -Real.eulerMascheroniConstant ≠ 0 :=
+    neg_ne_zero.2 (Real.one_half_lt_eulerMascheroniConstant.trans' (by norm_num)).ne'
+  have hO : (coulombPhase 0 - fun η => -Real.eulerMascheroniConstant * η) =O[𝓝 0]
+      fun η : ℝ => η ^ 3 :=
+    IsBigO.of_bound _ (Eventually.of_forall fun η => by
+      rw [Pi.sub_apply, neg_mul, sub_neg_eq_add, Real.norm_eq_abs, Real.norm_eq_abs, abs_pow]
+      exact (abs_coulombPhase_zero_add_le η).trans_eq (mul_comm _ _))
+  exact (hO.trans_isLittleO ((isLittleO_pow_id (by norm_num)).trans_isBigO
+    ((isBigO_refl _ _).const_mul_right hγ))).isEquivalent
 
 /-! ### The Coulomb normalising constant -/
 

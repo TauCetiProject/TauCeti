@@ -40,6 +40,8 @@ over a general nontrivially normed field, it is analyticity.
 * `hasFDerivAt_timeSlice_of_differentiableWithinAt`: on a product with open spatial factor, the
   spatial part of the within derivative differentiates the fixed-parameter slice.
 * `fderiv_timeSlice`: the derivative of a fixed-parameter slice is its spatial Jacobian.
+* `LipschitzWith.norm_spatialFDeriv_le`: a `q`-Lipschitz slice has spatial Jacobian of norm at
+  most `q`, also at points of non-differentiability.
 * `ContDiffOn.spatialFDeriv_of_isOpen`: the spatial derivative of a jointly `C^(n+1)` map is `C^n`.
 * `ContDiffOn.fderiv_timeSlice_of_uniqueDiffOn_prod_isOpen`: the derivative of the fixed-parameter
   slice is `C^m` when the joint map is `C^n` with `m + 1 ≤ n`, including parameter boundaries.
@@ -207,6 +209,15 @@ theorem fderiv_timeSlice {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
     (hF : DifferentiableAt 𝕜 F (t, x)) :
     fderiv 𝕜 (fun y => F (t, y)) x = spatialFDeriv (𝕜 := 𝕜) F x t :=
   TauCeti.fderiv_slice_right hF
+
+/-- The spatial derivative of a family with a `q`-Lipschitz slice `fun y ↦ F (t, y)` has norm at
+most `q` at every point. Where joint differentiability fails, the spatial derivative is zero. -/
+theorem LipschitzWith.norm_spatialFDeriv_le {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    {F : P × E → F'} {t : P} {q : NNReal} (hL : LipschitzWith q fun y ↦ F (t, y)) (x : E) :
+    ‖spatialFDeriv (𝕜 := 𝕜) F x t‖ ≤ q := by
+  by_cases hF : DifferentiableAt 𝕜 F (t, x)
+  · exact (hasFDerivAt_timeSlice hF).le_of_lipschitz hL
+  · simp [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hF]
 
 namespace TauCeti
 

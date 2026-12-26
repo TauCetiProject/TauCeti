@@ -32,6 +32,11 @@ explicit solution, given through the generalized least-squares estimate of `β`.
 * `TauCeti.transpose_mul_inv_mul_glsMatrix`, `TauCeti.transpose_mulVec_inv_mulVec_gls_residual`:
   the GLS matrix satisfies the normal equations, and its residual is orthogonal to the design
   matrix with respect to `𝐊⁻¹`.
+* `TauCeti.dotProduct_inv_mulVec_sub_mulVec_eq_add`: the generalized least-squares
+  decomposition `(y − 𝐗β)ᵀK⁻¹(y − 𝐗β) = (y − 𝐗β̂)ᵀK⁻¹(y − 𝐗β̂) + (𝐗(β̂ − β))ᵀK⁻¹(𝐗(β̂ − β))`.
+* `TauCeti.dotProduct_inv_mulVec_gls_residual_le`, `TauCeti.dotProduct_inv_mulVec_gls_residual_lt`:
+  for positive definite `K` and `𝐗` of full column rank, `β̂` is the unique minimizer of
+  `(y − 𝐗β)ᵀK⁻¹(y − 𝐗β)`.
 * `TauCeti.glsMatrix_mul_eq_one_of_posDef`: for positive definite `𝐊` and `𝐅` of full column
   rank, `glsMatrix K F * F = 1`.
 * `TauCeti.transpose_glsMatrix`: for symmetric `𝐊⁻¹`, `(glsMatrix K F)ᵀ = 𝐊⁻¹𝐅(𝐅ᵀ𝐊⁻¹𝐅)⁻¹`.
@@ -56,7 +61,9 @@ probability measure is the case of interest.
 
 The definition of `glsMatrix` and the statement and proof of the universal kriging theorem
 are adapted from `MSSS/Geostatistics/Kriging.lean` of B. Braams, `lean-MSSS`
-(<https://github.com/bjbraams/lean-MSSS>) (`glsMatrix`, `isBLUP_universalKriging`).
+(<https://github.com/bjbraams/lean-MSSS>) (`glsMatrix`, `isBLUP_universalKriging`); the
+decomposition `dotProduct_inv_mulVec_sub_mulVec_eq_add` of the generalized least-squares criterion
+is adapted from the same file (`gls_isMinOn_gaussianLikelihood`).
 
 ## References
 
@@ -109,6 +116,52 @@ theorem transpose_mulVec_inv_mulVec_gls_residual {K : Matrix ι ι R} {F : Matri
     Fᵀ *ᵥ (K⁻¹ *ᵥ (z - F *ᵥ (glsMatrix K F *ᵥ z))) = 0 := by
   simp only [mulVec_sub, mulVec_mulVec, ← Matrix.mul_assoc,
     transpose_mul_inv_mul_glsMatrix h, sub_self]
+
+/-- **The generalized least-squares decomposition.** If `𝐗ᵀK⁻¹𝐗` is invertible and `K⁻¹` is
+symmetric, then with `β̂ = glsMatrix K 𝐗 *ᵥ y`, for every `β`,
+`(y − 𝐗β)ᵀK⁻¹(y − 𝐗β) = (y − 𝐗β̂)ᵀK⁻¹(y − 𝐗β̂) + (𝐗(β̂ − β))ᵀK⁻¹(𝐗(β̂ − β))`. -/
+theorem dotProduct_inv_mulVec_sub_mulVec_eq_add {K : Matrix ι ι R}
+    {X : Matrix ι κ R} (h : IsUnit (Xᵀ * K⁻¹ * X).det) (hK : K⁻¹.IsSymm) (y : ι → R)
+    (β : κ → R) :
+    (y - X *ᵥ β) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ β)) =
+      (y - X *ᵥ (glsMatrix K X *ᵥ y)) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ (glsMatrix K X *ᵥ y))) +
+        (X *ᵥ (glsMatrix K X *ᵥ y - β)) ⬝ᵥ (K⁻¹ *ᵥ (X *ᵥ (glsMatrix K X *ᵥ y - β))) := by
+  set b := glsMatrix K X *ᵥ y with hb
+  set r := y - X *ᵥ b with hr
+  -- The residual `r` is `K⁻¹`-orthogonal to the column space of `𝐗`.
+  have hcross (δ : κ → R) : (X *ᵥ δ) ⬝ᵥ (K⁻¹ *ᵥ r) = 0 := by
+    rw [dotProduct_comm, ← dotProduct_transpose_mulVec, hr, hb,
+      transpose_mulVec_inv_mulVec_gls_residual h, dotProduct_zero]
+  have hsum : y - X *ᵥ β = r + X *ᵥ (b - β) := by
+    rw [hr, mulVec_sub, sub_add_sub_cancel]
+  rw [hsum, hK.add_dotProduct_mulVec_add, hK.dotProduct_mulVec_comm (x := r) (y := X *ᵥ (b - β)),
+    hcross, mul_zero, add_zero]
+
+/-- **Generalized least squares minimizes the `K⁻¹`-weighted residual sum of squares.** For a
+positive definite `K` and `𝐗` of full column rank, `β̂ = glsMatrix K 𝐗 *ᵥ y` satisfies
+`(y − 𝐗β̂)ᵀK⁻¹(y − 𝐗β̂) ≤ (y − 𝐗β)ᵀK⁻¹(y − 𝐗β)` for every `β`. -/
+theorem dotProduct_inv_mulVec_gls_residual_le {K : Matrix ι ι ℝ} (hK : K.PosDef)
+    {X : Matrix ι κ ℝ} (hX : Function.Injective X.mulVec) (y : ι → ℝ) (β : κ → ℝ) :
+    (y - X *ᵥ (glsMatrix K X *ᵥ y)) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ (glsMatrix K X *ᵥ y))) ≤
+      (y - X *ᵥ β) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ β)) := by
+  rw [dotProduct_inv_mulVec_sub_mulVec_eq_add (hK.isUnit_det_transpose_mul_inv_mul hX)
+    hK.inv.isHermitian.isSymm y β]
+  simpa only [star_trivial, le_add_iff_nonneg_right] using
+    hK.inv.posSemidef.dotProduct_mulVec_nonneg (X *ᵥ (glsMatrix K X *ᵥ y - β))
+
+/-- **Uniqueness of the generalized least-squares estimate.** For a positive definite `K` and `𝐗`
+of full column rank, every `β ≠ glsMatrix K 𝐗 *ᵥ y` has a strictly larger `K⁻¹`-weighted residual
+sum of squares. -/
+theorem dotProduct_inv_mulVec_gls_residual_lt {K : Matrix ι ι ℝ} (hK : K.PosDef)
+    {X : Matrix ι κ ℝ} (hX : Function.Injective X.mulVec) (y : ι → ℝ) {β : κ → ℝ}
+    (hβ : β ≠ glsMatrix K X *ᵥ y) :
+    (y - X *ᵥ (glsMatrix K X *ᵥ y)) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ (glsMatrix K X *ᵥ y))) <
+      (y - X *ᵥ β) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ β)) := by
+  have hd : X *ᵥ (glsMatrix K X *ᵥ y - β) ≠ 0 := fun h ↦
+    hβ (sub_eq_zero.1 (hX (h.trans (mulVec_zero X).symm))).symm
+  rw [dotProduct_inv_mulVec_sub_mulVec_eq_add (hK.isUnit_det_transpose_mul_inv_mul hX)
+    hK.inv.isHermitian.isSymm y β]
+  simpa only [star_trivial, lt_add_iff_pos_right] using hK.inv.dotProduct_mulVec_pos hd
 
 /-- For a symmetric `𝐊⁻¹`, the transpose of the generalized least-squares matrix is
 `𝐊⁻¹𝐅(𝐅ᵀ𝐊⁻¹𝐅)⁻¹`. -/

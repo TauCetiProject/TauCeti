@@ -25,7 +25,8 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
 * `SSet.le_fullEnhancedSubcategory_iff`: it is the largest subcomplex whose vertices satisfy `P`;
   `SSet.range_le_fullEnhancedSubcategory_iff` is the corresponding factorization criterion for
   maps into `X`, and `SSet.range_eq_fullEnhancedSubcategory_of_lift` a criterion for such a map
-  to have it as image.
+  to have it as image. `SSet.range_cylinder_le_fullEnhancedSubcategory_iff` checks the
+  factorization of a homotopy on its two ends.
 * `SSet.fullEnhancedSubcategory.map`: a map sending the vertices satisfying `P` to vertices
   satisfying `Q` restricts to a map of full enhanced subcategories.
 * `SSet.exists_lift_of_forall_boundary`: a map whose lifting problems against boundary inclusions,
@@ -55,7 +56,7 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
 
 public section
 
-open CategoryTheory Opposite Simplicial
+open CategoryTheory MonoidalCategory Opposite Simplicial
 
 universe u v
 
@@ -138,6 +139,23 @@ sends every vertex to a vertex satisfying `P`. -/
 lemma range_le_fullEnhancedSubcategory_iff {Y : SSet.{u}} (f : Y ⟶ X) :
     Subcomplex.range f ≤ X.fullEnhancedSubcategory P ↔ ∀ y : Y _⦋0⦌, P (f.app _ y) := by
   simp [le_fullEnhancedSubcategory_iff]
+
+/-- A map out of a cylinder `K ⊗ Δ[1]` factors through the full enhanced subcategory on `P` exactly
+when its restrictions to the two ends do: every vertex of the cylinder lies in one of its ends. -/
+lemma range_cylinder_le_fullEnhancedSubcategory_iff {K : SSet.{u}} (h : K ⊗ Δ[1] ⟶ X) :
+    Subcomplex.range h ≤ X.fullEnhancedSubcategory P ↔
+      Subcomplex.range (ι₀ ≫ h) ≤ X.fullEnhancedSubcategory P ∧
+        Subcomplex.range (ι₁ ≫ h) ≤ X.fullEnhancedSubcategory P := by
+  refine ⟨fun H ↦ ⟨(Subfunctor.range_comp_le _ _).trans H, (Subfunctor.range_comp_le _ _).trans H⟩,
+    fun ⟨h₀, h₁⟩ ↦ (range_le_fullEnhancedSubcategory_iff _ _).2 ?_⟩
+  rintro ⟨x, i⟩
+  obtain ⟨j, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective i
+  revert j
+  refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
+  · simpa only [NatTrans.comp_app_apply, ι₀, lift_id_const_app_zero] using
+      (range_le_fullEnhancedSubcategory_iff _ _).1 h₀ x
+  · simpa only [NatTrans.comp_app_apply, ι₁, lift_id_const_app_zero] using
+      (range_le_fullEnhancedSubcategory_iff _ _).1 h₁ x
 
 /-- A map of simplicial sets sending every vertex to a vertex satisfying `P` has image the full
 enhanced subcategory on `P` if the inclusion of that subcategory lifts through it. -/

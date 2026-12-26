@@ -9,9 +9,9 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Projective
 public import TauCeti.MeasureTheory.Group.ModularCharacter
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.MeasureTheory.Group.ModularCharacter.ProperMap
 import TauCeti.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # `U(p, q)` and `PU(p, q)` are unimodular
@@ -79,7 +79,6 @@ variable [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)]
 on it is right invariant. -/
 theorem isMulRightInvariant_of_isHaarMeasure (hA : A.IsHermitian) (hA' : IsUnit A)
     (ν : Measure (unitaryGroupOf A)) [ν.IsHaarMeasure] : ν.IsMulRightInvariant := by
-  have := (isClosedEmbedding_val hA').locallyCompactSpace
   let μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ)) := addHaar
   have := isHaarMeasure_cayleyMeasure μ hA hA'
   have := isMulRightInvariant_cayleyMeasure μ hA hA'
@@ -89,8 +88,8 @@ end Measure
 
 /-- **The unitary group of a nondegenerate Hermitian form is unimodular**: its Haar measures are
 invariant under translations on both sides. -/
-theorem modularCharacter_eq_one [LocallyCompactSpace (unitaryGroupOf A)] (hA : A.IsHermitian)
-    (hA' : IsUnit A) : (modularCharacter : unitaryGroupOf A →* ℝ≥0) = 1 := by
+theorem modularCharacter_eq_one (hA : A.IsHermitian) (hA' : IsUnit A) :
+    (modularCharacter : unitaryGroupOf A →* ℝ≥0) = 1 := by
   borelize ↥(unitaryGroupOf A)
   have := isMulRightInvariant_of_isHaarMeasure hA hA' (haar : Measure (unitaryGroupOf A))
   exact modularCharacter_eq_one_of_isMulRightInvariant haar

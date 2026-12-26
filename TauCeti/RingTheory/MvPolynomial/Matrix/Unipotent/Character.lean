@@ -36,12 +36,12 @@ open scoped Polynomial
 
 namespace TauCeti
 
-variable {K G ι : Type*} [Field K] [Group G] [Fintype ι] [DecidableEq ι]
-  {ρ : G →* Matrix.GeneralLinearGroup ι K}
+variable {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι]
 
-/-- Evaluation of a polynomial along the natural powers of a unipotent
-element is polynomial in the exponent. -/
-theorem exists_polynomial_eval_unipotent_pow [CharZero K] {u : G}
+/-- Over a field of characteristic zero, a polynomial in the matrix entries of the
+natural powers of a unipotent image is a polynomial in the exponent. -/
+theorem exists_polynomial_eval_unipotent_pow {M : Type*} [Monoid M] [CharZero K]
+    {ρ : M →* Matrix.GeneralLinearGroup ι K} {u : M}
     (hu : IsNilpotent ((ρ u).val - 1)) (p : MvPolynomial (ι × ι) K) :
     ∃ q : K[X], ∀ n : ℕ, q.eval (n : K) = eval (matrixCoordinates ρ (u ^ n)) p := by
   obtain ⟨d, hd⟩ := hu
@@ -54,6 +54,8 @@ theorem exists_polynomial_eval_unipotent_pow [CharZero K] {u : G}
     exact eval_newtonPolyPow_natCast hd (Matrix.entryAddMonoidHom K ij.1 ij.2) n
   rw [MvPolynomial.aeval_def, Polynomial.algebraMap_eq, MvPolynomial.polynomial_eval_eval₂, hC,
     MvPolynomial.eval₂_id, hF]
+
+variable {G : Type*} [Group G] {ρ : G →* Matrix.GeneralLinearGroup ι K}
 
 /-- A polynomial that is multiplicative on a unipotent subgroup and
 takes the value one at the identity is constant on the subgroup. -/

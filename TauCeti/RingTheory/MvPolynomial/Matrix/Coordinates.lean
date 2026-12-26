@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Dual.Lemmas
+
 /-!
 # Translations of algebraic sets in matrix coordinates
 
@@ -39,17 +40,21 @@ def matrixCoordinates [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
 theorem matrixCoordinates_def [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
     (g : G) : matrixCoordinates ρ g = Function.uncurry (ρ g).val := (rfl)
 
+/-- A matrix coordinate evaluates to the entry at the given row and column. -/
+@[simp] theorem matrixCoordinates_apply [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
+    (g : G) (i j : ι) : matrixCoordinates ρ g (i, j) = (ρ g).val i j := (rfl)
+
+/-- Each matrix coordinate of a product is a sum of products of entries. -/
+theorem matrixCoordinates_mul_apply [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
+    (g h : G) (i j : ι) :
+    matrixCoordinates ρ (g * h) (i, j) =
+      ∑ k, matrixCoordinates ρ g (i, k) * matrixCoordinates ρ h (k, j) := by
+  simp only [matrixCoordinates_apply, map_mul, Units.val_mul, Matrix.mul_apply]
+
 section
 
 variable {𝕜 : Type*} [CommSemiring 𝕜] {ρ : G →* Matrix.GeneralLinearGroup ι 𝕜}
   {d : ℕ} {f : G → 𝕜}
-
-/-- Each matrix coordinate of a product is a sum of products of entries. -/
-theorem matrixCoordinates_mul_apply (ρ : G →* Matrix.GeneralLinearGroup ι 𝕜) (g h : G) (i j : ι) :
-    matrixCoordinates ρ (g * h) (i, j) =
-      ∑ k, matrixCoordinates ρ g (i, k) * matrixCoordinates ρ h (k, j) := by
-  simp only [matrixCoordinates_def, Function.uncurry, map_mul, Units.val_mul,
-    Matrix.mul_apply]
 
 /-- Two-sided translation preserves the degree bound in matrix coordinates. -/
 theorem translate_mem_polynomialsDegLEVia
@@ -85,10 +90,6 @@ theorem rightTranslate_mem_polynomialsDegLEVia
   simpa only [one_mul] using translate_mem_polynomialsDegLEVia hf 1 b
 
 end
-
-/-- A matrix coordinate evaluates to the entry at the given row and column. -/
-@[simp] theorem matrixCoordinates_apply [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
-    (g : G) (i j : ι) : matrixCoordinates ρ g (i, j) = (ρ g).val i j := (rfl)
 
 /-- Two-sided translations preserve algebraicity in matrix coordinates. -/
 theorem hasAlgebraicTranslates_matrixCoordinates [CommSemiring R]

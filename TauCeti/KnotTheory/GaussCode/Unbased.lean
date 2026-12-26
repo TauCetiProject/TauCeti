@@ -228,6 +228,18 @@ theorem reverse_rotateBasepoint_symm (D : BasedOrientedGaussCode n) :
   rw [← reverse_rotateBasepoint]
   simp
 
+/-- Reversing the based Gauss code of the positive kink only moves its base point: the reversed
+traversal meets the under visit first. -/
+theorem reverse_positiveKink : positiveKink.reverse = rotateBasepoint 1 positiveKink := by
+  apply ext
+  · funext i
+    simp [visit_rotateBasepoint]
+  · funext i
+    simp only [over_reverse, over_rotateBasepoint, over_positiveKink]
+    revert i
+    decide
+  · simp [sign_rotateBasepoint]
+
 /-- Relabelling crossings commutes with moving the base point. -/
 @[simp]
 theorem relabel_rotateBasepoint (D : BasedOrientedGaussCode n) (e : Fin n ≃ Fin n) :

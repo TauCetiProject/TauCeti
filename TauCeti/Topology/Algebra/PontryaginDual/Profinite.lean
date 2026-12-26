@@ -63,12 +63,10 @@ theorem exists_apply_ne_one_of_discrete {D : Type*} [CommGroup D] [TopologicalSp
     [DiscreteTopology D] {x : D} (hx : x ≠ 1) : ∃ χ : PontryaginDual D, χ x ≠ 1 := by
   obtain ⟨c, hc⟩ := CharacterModule.exists_character_apply_ne_zero_of_ne_zero
     (mt (ofMul_eq_zero (x := x)).mp hx)
-  let e : D →* ℂ := (TauCeti.expCircle.compAddMonoidHom c).toMonoidHom
-  let χ : D →* Circle := e.codRestrict (Submonoid.unitSphere ℂ) fun y ↦
-    mem_sphere_zero_iff_norm.mpr (TauCeti.norm_expCircle (c (Additive.ofMul y)))
+  let χ : D →* Circle := (TauCeti.expCircleToCircle.compAddMonoidHom c).toMonoidHom
   let ψ : PontryaginDual D := ⟨χ, continuous_of_discreteTopology⟩
-  -- Coercing the restricted value back to ℂ recovers the original character.
-  have hcoe : (ψ x : ℂ) = TauCeti.expCircle (c (Additive.ofMul x)) := rfl
+  have hcoe : (ψ x : ℂ) = TauCeti.expCircle (c (Additive.ofMul x)) :=
+    TauCeti.coe_expCircleToCircle _
   refine ⟨ψ, fun h ↦ hc (TauCeti.expCircle_eq_one_iff.mp ?_)⟩
   exact hcoe.symm.trans (Circle.coe_eq_one.mpr h)
 

@@ -860,14 +860,9 @@ theorem convex_range (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I'
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
     Convex ℝ (range μ) := by
   have hc := h.convex_range_toContinuousLinearMap hσ hG
-  -- Transport back along the linear equivalence `𝔤^* ≃ 𝔤*` of algebraic and continuous duals,
-  -- stated for families of functionals on the model space `E` of `𝔤`.
-  have key : ∀ ν : M → Module.Dual ℝ E,
-      Convex ℝ (range fun x ↦ (LinearMap.toContinuousLinearMap (ν x) : StrongDual ℝ E)) →
-        Convex ℝ (range ν) := fun ν hν ↦ by
-    simpa [← range_comp, Function.comp_def] using hν.linear_image
-      (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).symm.toLinearMap
-  exact key μ hc
+  -- `GroupLieAlgebra I G` is the tangent space of `G` at `1`, which is the model space `E` by
+  -- definition, so the passage between the two duals is the one stated on `E`.
+  exact (LinearMap.convex_range_toContinuousLinearMap_iff (W := E)).1 hc
 
 /-- **Connectedness of the fibres of torus moment maps, in the continuous dual.** Let a compact
 commutative Lie group `G` act smoothly on a compact preconnected symplectic manifold `(M, σ)`
