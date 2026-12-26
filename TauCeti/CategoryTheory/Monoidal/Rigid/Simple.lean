@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 public import TauCeti.CategoryTheory.Linear.Endomorphism
@@ -28,6 +29,10 @@ hence a monomorphism out of the simple unit, and whiskering by `X` keeps it a mo
 `X ⊗ -` is right adjoint to `Xᘁ ⊗ -`. So `X ≅ X ⊗ 𝟙_ C` embeds into `(X ⊗ Y) ⊗ Yᘁ`. Without a
 simple unit this fails: in a multifusion category two distinct simple summands of the unit have
 zero tensor product.
+
+Dually, the evaluation `Mᘁ ⊗ M ⟶ 𝟙_ C` of a nonzero object is an epimorphism onto the simple unit.
+So if `F ⊣ G` with `G` faithful, every object is a quotient of some `F X ⊗ M`
+(`CategoryTheory.Adjunction.exists_epi_obj_tensorObj_of_faithful`).
 
 If a member of an exact pairing has scalar endomorphisms over a commutative semiring `R`
 (the structure map `algebraMap R (End _)` is surjective, as for a simple object with
@@ -102,6 +107,18 @@ theorem not_isZero_tensorObj [Preadditive C] [HasKernels C] [MonoidalPreadditive
   refine hX (IsZero.of_iso ?_ (ρ_ X).symm)
   rw [IsZero.iff_id_eq_zero, ← cancel_mono (X ◁ η_ Y Yᘁ)]
   exact h'.eq_of_tgt _ _
+
+/-- Let `F ⊣ G` with `G` faithful, and let `M` be a nonzero object of the rigid abelian category
+`D` with simple unit. Then every object of `D` is a quotient of some `F X ⊗ M`. -/
+theorem _root_.CategoryTheory.Adjunction.exists_epi_obj_tensorObj_of_faithful {B D : Type*}
+    [Category* B] [Category* D] [Abelian D] [MonoidalCategory D] [RigidCategory D]
+    [Simple (𝟙_ D)] {F : B ⥤ D} {G : D ⥤ B} (adj : F ⊣ G) [G.Faithful] {M : D}
+    (hM : ¬IsZero M) (Z : D) : ∃ (X : B) (p : F.obj X ⊗ M ⟶ Z), Epi p := by
+  have : Epi (ε_ M Mᘁ) := epi_of_ne_zero_to_simple (evaluation_ne_zero hM)
+  have : Epi (adj.counit.app (Z ⊗ Mᘁ) ▷ M) := (tensorRight M).map_epi _
+  have : Epi (Z ◁ ε_ M Mᘁ) := (tensorLeft Z).map_epi _
+  exact ⟨G.obj (Z ⊗ Mᘁ),
+    adj.counit.app (Z ⊗ Mᘁ) ▷ M ≫ (α_ _ _ _).hom ≫ Z ◁ ε_ M Mᘁ ≫ (ρ_ Z).hom, inferInstance⟩
 
 /-- If the right member `Y` of an exact pairing has scalar endomorphisms over `R`, every morphism
 from the paired tensor product to the unit is a scalar multiple of the evaluation. -/
