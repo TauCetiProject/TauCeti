@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Cyclic
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Hall
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.ReducedSchurMultiplier
 import TauCeti.GroupTheory.Index.Prime.Basic
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
@@ -16,20 +15,17 @@ import TauCeti.RepresentationTheory.Homological.GroupHomology.Finiteness
 # Integral homology at prime index
 
 By Cauchy's theorem and transfer to a cyclic subgroup, the order of a subgroup of
-prime index kills positive even integral homology. At index two,
-`Subgroup.odd_index_two_reduction` identifies the Schur multiplier with the
-conjugation coinvariants of the odd-order subgroup's multiplier and proves oddness.
-Thus reducing it by any set of involutions kills nothing.
-See Ellenberg–Venkatesh–Westerland,
-*Homological stability for Hurwitz spaces and the Cohen–Lenstra conjecture over function
-fields, II*, arXiv:1212.0923v1, Example 9.3.2, for the index-two application, and
-Löh, *Group Cohomology*, Corollary 1.6.13 and Theorem 1.7.15, for the cyclic computation
+prime index kills positive even integral homology.
+For a Hall subgroup of prime index, the index does not divide the order of this homology,
+and elements killed by the index impose no relations on the Schur multiplier.
+
+See Löh, *Group Cohomology*, Corollary 1.6.13 and Theorem 1.7.15, for the cyclic computation
 and transfer.
 -/
 
 public section
 
-open CategoryTheory groupHomology TauCeti.groupHomology
+open TauCeti.groupHomology
 
 namespace Subgroup
 
@@ -65,40 +61,5 @@ theorem commutatorSpan_eq_bot_of_index_prime (hp : H.index.Prime)
     commutatorSpan ℤ c = ⊥ := by
   exact commutatorSpan_eq_bot_of_coprime hc.symm h
     (H.natCard_nsmul_groupHomology_eq_zero_of_index_prime hp even_two)
-
-/-- For a normal subgroup of odd order and index two, the Schur multiplier has odd
-order and identifies with the coinvariants for any presentation of conjugation. -/
-theorem odd_index_two_reduction [H.Normal] (hodd : Odd (Nat.card H)) (hidx : H.index = 2)
-    (ρ : Representation ℤ G (groupHomology (Rep.res H.subtype (Rep.trivial ℤ G ℤ)) 2))
-    (hρ : ∀ g z, ρ g z = groupHomology.map
-      (A := Rep.trivial ℤ H ℤ) (B := Rep.trivial ℤ H ℤ)
-      (MulAut.conjNormal g).toMonoidHom (Rep.ofHom ⟨LinearMap.id, by intro h; rfl⟩) 2 z) :
-    (∃ e : groupHomology (Rep.trivial ℤ G ℤ) 2 ≃+ Representation.Coinvariants ρ,
-      ∀ z, e (groupHomology.map (B := Rep.trivial ℤ G ℤ) H.subtype
-        (𝟙 (Rep.res H.subtype (Rep.trivial ℤ G ℤ))) 2 z) =
-          Representation.Coinvariants.mk ρ z) ∧
-    Odd (Nat.card (groupHomology (Rep.trivial ℤ G ℤ) 2)) := by
-  have hp : H.index.Prime := hidx ▸ Nat.prime_two
-  have hc : Nat.Coprime (Nat.card H) H.index := hidx ▸ Nat.coprime_two_right.2 hodd
-  constructor
-  · have he : ρ = conjNormalRepresentation H (Rep.trivial ℤ G ℤ) 2 := by
-      ext g z
-      rw [conjNormalRepresentation_apply, conjNormalMap_trivial]
-      exact hρ g z
-    subst ρ
-    have kill : ∀ x : groupHomology (Rep.trivial ℤ G ℤ) (1 + 1),
-        ∃ j : ℕ, Nat.card H ^ j • x = 0 := fun x ↦
-      ⟨1, by
-        rw [pow_one]
-        exact H.natCard_nsmul_groupHomology_eq_zero_of_index_prime hp even_two x⟩
-    -- Use the quotient module carried by the Hall equivalence on coinvariants.
-    let := Representation.Coinvariants.instModule
-      (conjNormalRepresentation H (Rep.trivial ℤ G ℤ) (1 + 1))
-    exact ⟨(coresCoinvariantsEquiv H _ hc kill).symm.toAddEquiv,
-      coresCoinvariantsEquiv_symm_map H _ hc kill⟩
-  · have hd := H.not_dvd_natCard_groupHomology_of_index_prime hp hc even_two
-    rw [hidx] at hd
-    rw [← Nat.not_even_iff_odd, even_iff_two_dvd]
-    exact hd
 
 end Subgroup
