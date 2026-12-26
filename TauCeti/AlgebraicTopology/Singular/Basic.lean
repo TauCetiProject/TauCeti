@@ -11,7 +11,10 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.Geometry.Convex.ConvexSpace.Topology
+import TauCeti.Algebra.Homology.Linear
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 
 /-!
 # Singular chain complexes
@@ -26,7 +29,10 @@ simplicial sets, and the singular homology functor to the simplicial homology of
 simplicial set and the map it induces, also applied to a class
 (`TauCeti.singularHomologyFunctor_obj_map_hom_apply`), and likewise for a change of coefficients
 (`TauCeti.singularHomologyFunctor_map_app_hom_apply`). It also exposes additivity of the
-coefficient homology functor, inherited from the singular-chain and homology functors.
+coefficient homology functor, inherited from the singular-chain and homology functors, and its
+linearity over any semiring over which the coefficient category is linear. For coefficients in a
+module, `TauCeti.singularHomologyModule` abbreviates the singular homology of a type with a
+topology, as an object of `ModuleCat`.
 It records restriction along subspace inclusions (`TopCat.chainComplexMap_f_comp_subtypeVal`)
 without requiring the small-chain subdivision theory.
 It also records the degree-zero component of Mathlib's identification of the singular chains of
@@ -210,6 +216,13 @@ theorem nonempty_of_not_isZero_singularHomology [CategoryWithHomology C] {X : To
 
 section ModuleCat
 
+/-- The singular homology `Hₙ(X; A)` of a space `X` with coefficients in a `k`-module `A`, as a
+`k`-module: `AlgebraicTopology.singularHomologyFunctor` for unbundled `A` and `X`. -/
+abbrev singularHomologyModule (k : Type v) [Ring k] (A : Type w) [AddCommGroup A] [Module k A]
+    (X : Type w) [TopologicalSpace X] (n : ℕ) : ModuleCat.{w} k :=
+  ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k A)).obj
+    (TopCat.of X)
+
 /-- A coefficient morphism `φ : M ⟶ N` commutes with the map induced on homology by a continuous
 map: this is the naturality of `AlgebraicTopology.singularHomologyFunctor` in the coefficients, on
 elements. -/
@@ -299,5 +312,19 @@ instance singularHomologyFunctor_additive (n : ℕ) :
     (singularHomologyFunctor.{w} C n).Additive := by
   dsimp only [singularHomologyFunctor]
   infer_instance
+
+/-- Singular homology is linear in its coefficient object: a scalar multiple `r • φ` of a
+coefficient map induces `r` times the map induced by `φ`. -/
+instance singularHomologyFunctor_linear {R : Type*} [Semiring R] [Linear R C] (n : ℕ) :
+    (singularHomologyFunctor.{w} C n).Linear R where
+  map_smul φ r := by
+    ext X : 2
+    have h : ((SSet.chainComplexFunctor C).map (r • φ)).app (TopCat.toSSet.obj X) =
+        r • ((SSet.chainComplexFunctor C).map φ).app (TopCat.toSSet.obj X) := by
+      ext m x
+      simp [Linear.comp_smul, HomologicalComplex.smul_f_apply]
+    -- singular homology is by definition the homology of the simplicial chains of `toSSet.obj X`
+    exact (congrArg (HomologicalComplex.homologyMap · n) h).trans
+      (HomologicalComplex.homologyMap_smul _ _ _)
 
 end AlgebraicTopology
