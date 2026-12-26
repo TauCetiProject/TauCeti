@@ -42,6 +42,8 @@ once in both products, that is `N_{ba}^u = N_{ab}^u = 1`.
 * `TauCeti.FusionBasis.nonempty_exactPairing_iff`: the criterion for a split simple family.
 * `TauCeti.FSymbols.nonempty_exactPairing_simple_iff`: the criterion for the simple objects of the
   model of F-symbols.
+* `TauCeti.FSymbols.IsDuality.pairing_coevaluation_comp_evaluation`: the loop of the standard
+  pairings of `S a` and `S ā` has the value `(h.scalar a)⁻¹`.
 
 ## References
 
@@ -411,6 +413,17 @@ theorem IsDuality.pairing_coevaluation {a a' : ι} (ha : bar a = a') (k : Fin (N
   have := h.subsingleton_self_bar ha
   rw [Subsingleton.elim k ⟨0, h.N_self_bar_unit_pos ha⟩]
   exact φ.exactPairing_coevaluation ..
+
+/-- The loop formed by the coevaluation of the standard pairing of `S a` with `S (bar a)` and the
+evaluation of the one of `S (bar a)` with `S a` has the value `(h.scalar a)⁻¹`. -/
+theorem IsDuality.pairing_coevaluation_comp_evaluation {a a' : ι} (ha : bar a = a')
+    (ha' : bar a' = a) :
+    @ExactPairing.coevaluation _ _ _ (S a) (S a') (h.pairing φ hS hP ha) ≫
+      @ExactPairing.evaluation _ _ _ (S a') (S a) (h.pairing φ hS hP ha') =
+        (↑(h.scalar a)⁻¹ : R) • 𝟙 (𝟙_ C) := by
+  rw [h.pairing_coevaluation φ hS hP ha ⟨0, h.N_self_bar_unit_pos ha⟩,
+    h.pairing_evaluation φ hS hP ha' ⟨0, h.N_self_bar_unit_pos ha⟩, φ.evaluation_def,
+    Linear.smul_comp, φ.coevaluation_comp_basis_assoc, ite_eq_left rfl, one_smul, Iso.hom_inv_id]
 
 end Pairing
 
