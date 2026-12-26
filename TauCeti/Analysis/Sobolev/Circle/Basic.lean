@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.Fourier.AddCircle.Rescaling
 import TauCeti.Analysis.Fourier.AddCircle.VectorValued
 import TauCeti.Analysis.PSeries.Shifted
 
@@ -1059,16 +1060,7 @@ theorem toContinuousMap_equivAddCircle (T' : ℝ) [hT' : Fact (0 < T')] (hs : 1 
     toContinuousMap T' hs a
         (AddCircle.equivAddCircle T T' (Fact.out : 0 < T).ne' hT'.out.ne' x) =
       toContinuousMap T hs a x := by
-  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
-  have hT : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Fact.out : 0 < T).ne'
-  have hT'c : (T' : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hT'.out.ne'
-  rw [AddCircle.equivAddCircle_apply_mk, toContinuousMap_apply,
-    toContinuousMap_apply]
-  refine tsum_congr fun n ↦ ?_
-  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]
-  congr 2
-  push_cast
-  field_simp
+  simp only [toContinuousMap_apply, AddCircle.fourier_equivAddCircle]
 
 /-- For `s > 1/2` and an open set `U`, the elements of `H^s` whose continuous representatives take
 values in `U` form an open subset of `H^s`. -/
