@@ -17,15 +17,23 @@ product of topological monoids are built from the projections `MonoidHom.fst` an
 `MonoidHom.snd`, and its coproduct `ContinuousMonoidHom.coprod` builds a continuous homomorphism
 `A × B →ₜ* E` from a pair of continuous homomorphisms `A →ₜ* E` and `B →ₜ* E` into a commutative
 topological monoid. This file supplies the missing projection coercions and the universal property
-of `ContinuousMonoidHom.coprod`, mirroring `Mathlib.Algebra.Group.Prod`.
+of `ContinuousMonoidHom.coprod`, mirroring `Mathlib.Algebra.Group.Prod`. It also characterizes
+continuous homomorphisms trivial on the second factor for any target monoid with a topology,
+without assuming commutativity.
 
 ## Main definitions
+
+* `ContinuousMonoidHom.compFstEquiv` identifies continuous homomorphisms from `A` to `E` with
+  those from `A × B` to `E` that are trivial on `{1} × B`.
 
 * `ContinuousMonoidHom.coprodEquiv`: the multiplicative equivalence
   `(A →ₜ* E) × (B →ₜ* E) ≃* (A × B →ₜ* E)` sending `(f, g)` to `f.coprod g`, with inverse
   `h ↦ (h.comp (inl A B), h.comp (inr A B))`.
 
 ## Main statements
+
+* `ContinuousMonoidHom.comp_inl_comp_fst_eq_iff` says that restricting `f` to `A` and extending
+  along the first projection recovers `f` exactly when `f (1, b) = 1` for every `b`.
 
 * `ContinuousMonoidHom.coe_fst` and `ContinuousMonoidHom.coe_snd`: the underlying homomorphisms
   of the continuous projections.
