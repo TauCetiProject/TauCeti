@@ -50,6 +50,7 @@ along a surjective homomorphism.
 * `MonoidHom.TwistedConjClasses.map κ hκ`: the map on classes induced by a homomorphism `κ`
   with `κ.comp σ = τ.comp κ`.
 * `MonoidHom.TwistedConjClasses.congr e he`: the bijection induced by an isomorphism `e`.
+* `MonoidHom.TwistedConjClasses.prodEquiv σ τ`: the classes of `σ × τ` are pairs of classes.
 * `MonoidHom.TwistedConjClasses.mulRightEquiv σ b`: the twisting bijection.
 * `MonoidHom.TwistedConjClasses.idEquivConjClasses`: for the identity endomorphism the classes
   are the ordinary conjugacy classes.
@@ -226,6 +227,48 @@ theorem congr_symm_mk (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e
     MulEquiv.coe_toEquiv_symm]
 
 end Map
+
+section Prod
+
+variable (σ) (τ)
+
+/-- **Twisted conjugacy classes of a product.** The classes of the endomorphism `σ × τ` of `G × G'`
+are the pairs of a class of `σ` and a class of `τ`. -/
+noncomputable def prodEquiv :
+    (σ.prodMap τ).TwistedConjClasses ≃ σ.TwistedConjClasses × τ.TwistedConjClasses :=
+  Equiv.ofBijective (fun c ↦
+      (map (τ := σ) (fst G G') (ext fun _ ↦ rfl) c,
+        map (τ := τ) (snd G G') (ext fun _ ↦ rfl) c)) <| by
+    refine ⟨fun c d h ↦ ?_, fun ⟨c, d⟩ ↦ ?_⟩
+    · obtain ⟨a, rfl⟩ := mk_surjective _ c
+      obtain ⟨b, rfl⟩ := mk_surjective _ d
+      simp only [map_mk, Prod.mk.injEq, mk_eq_mk_iff] at h ⊢
+      obtain ⟨⟨x, hx⟩, y, hy⟩ := h
+      exact ⟨(x, y), Prod.ext hx hy⟩
+    · obtain ⟨a, rfl⟩ := mk_surjective _ c
+      obtain ⟨b, rfl⟩ := mk_surjective _ d
+      exact ⟨mk _ (a, b), by simp⟩
+
+/-- The components of the bijection are the maps on classes induced by the projections. -/
+theorem prodEquiv_apply (c : (σ.prodMap τ).TwistedConjClasses) :
+    prodEquiv σ τ c =
+      (map (τ := σ) (fst G G') (ext fun _ ↦ rfl) c,
+        map (τ := τ) (snd G G') (ext fun _ ↦ rfl) c) :=
+  (rfl)
+
+/-- The bijection sends the class of a pair to the pair of the classes. -/
+@[simp]
+theorem prodEquiv_mk (g : G × G') :
+    prodEquiv σ τ (mk (σ.prodMap τ) g) = (mk σ g.1, mk τ g.2) := by
+  simp [prodEquiv_apply]
+
+/-- A pair of classes corresponds to the class of the pair of representatives. -/
+@[simp]
+theorem prodEquiv_symm_mk (g : G) (g' : G') :
+    (prodEquiv σ τ).symm (mk σ g, mk τ g') = mk (σ.prodMap τ) (g, g') := by
+  rw [Equiv.symm_apply_eq, prodEquiv_mk]
+
+end Prod
 
 section Special
 

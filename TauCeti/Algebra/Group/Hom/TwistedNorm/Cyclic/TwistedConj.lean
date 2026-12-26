@@ -31,7 +31,8 @@ sends the factors to each other by `d` maps, which can be different, and their c
 cycle is the Frobenius of `E` on the factor `0`. After an identification of each factor with one
 group, this is the cyclic shift along a family `θ`. A single endomorphism `σ` with `θᵢ = σ` for all
 `i` need not exist, because the Frobenius of `E` need not be a `d`-th power. The decomposition of
-the points is not proved here.
+the points is not proved here; for the points of a Weil restriction see
+`TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj.WeilRestriction`.
 
 In the statements about classes and centralizers `d = n + 1`, and the composite is a homomorphism
 `τ` with `Fin.partialProd θ (Fin.last (n + 1)) = τ`, so that they apply to a given `τ`. For `d = 0`
