@@ -9,10 +9,13 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Grade
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.Group.Action.Defs
 import Mathlib.Data.SetLike.Fintype
+import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Enumerative.Inversion
 import TauCeti.Order.Grade
+import TauCeti.Order.Chain
 
 /-!
 # Flag f-vectors and flag h-vectors of graded posets
@@ -36,10 +39,16 @@ h-vector need not vanish at such `S`: each element of `S` larger than `n` contri
 
 * `TauCeti.flagF_eq_natCard_subtype`: the flag f-vector at `S` is the number of chains with grade
   set `S` in any subposet that contains every element with grade in `S`.
+* `TauCeti.flagF_singleton`, `TauCeti.flagF_pair`: at one grade the flag f-vector counts elements,
+  and at two grades it counts pairs `x < y`.
+* `TauCeti.flagH_singleton`, `TauCeti.flagH_pair`: the flag h-vector at one and at two grades, in
+  terms of the flag f-vector.
 * `TauCeti.flagH_eq_of_forall_flagF_eq_sum`: if `flagF P T = ∑_{U ⊆ T} γ U` for every `T ⊆ S`,
   then `flagH P S = γ S`. A count `flagF P T` of objects whose descent set lies in `T` thus
   makes `flagH P S` the count of those whose descent set is exactly `S`.
 * `TauCeti.sum_powerset_flagH`: `∑_{T ⊆ S} flagH P T = flagF P S`.
+* `TauCeti.flagF_insert_grade`: adding the grade of an element comparable to all others, for example
+  `⊥` or `⊤`, does not change the flag f-vector.
 
 ## References
 
@@ -48,6 +57,10 @@ h-vector need not vanish at such `S`: each element of `S` larger than `n` contri
   `EnumerativeCombinatorics/Poset/Eulerian/ABIndex.lean` of
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
   commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, by Colin Defant).
+* C. Defant, [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  `EnumerativeCombinatorics/Poset/Eulerian/PolygonFaces.lean`, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0). `flagF_singleton`, `flagF_pair`,
+  `flagH_singleton` and `flagH_pair` are adapted from there.
 -/
 
 public section
@@ -138,6 +151,42 @@ theorem flagH_eq_neg_one_pow_mul_flagH_filter [OrderTop P] (S : Finset ℕ) :
 theorem flagH_empty : flagH P ∅ = 1 := by
   simp [flagH_def]
 
+variable {P} in
+/-- **Adding the grade of a cone point does not change the flag f-vector.** If `x` is comparable to
+every element of `P`, then `flagF P (S ∪ {grade x}) = flagF P S`: when `grade x ∉ S`, adding `x`
+turns the chains with grade set `S` into the chains with grade set `S ∪ {grade x}`. -/
+theorem flagF_insert_grade {x : P} (hx : ∀ y : P, y ≤ x ∨ x ≤ y) (S : Finset ℕ) :
+    flagF P (insert (grade ℕ x) S) = flagF P S := by
+  classical
+  by_cases hS : grade ℕ x ∈ S
+  · rw [insert_eq_self.2 hS]
+  -- `x` is the only element of its grade.
+  have hu : ∀ y : P, grade ℕ y = grade ℕ x → y = x := fun y hy =>
+    (hx y).elim (fun h => h.eq_of_not_lt fun h' => (grade_strictMono h').ne hy)
+      fun h => (h.eq_of_not_lt fun h' => (grade_strictMono h').ne hy.symm).symm
+  have hmem : ∀ {C : Finset P}, grade ℕ x ∈ C.image (grade ℕ) → x ∈ C := fun h => by
+    obtain ⟨y, hy, hyx⟩ := mem_image.1 h
+    exact hu y hyx ▸ hy
+  rw [flagF_eq_natCard, flagF_eq_natCard]
+  refine Nat.card_congr
+    { toFun := fun ⟨C, hC, hCS⟩ => ⟨C.erase x, hC.mono (by simp), ?_⟩
+      invFun := fun ⟨C, hC, hCS⟩ => ⟨insert x C, ?_, by rw [image_insert, hCS]⟩
+      left_inv := fun ⟨C, _, hCS⟩ =>
+        Subtype.ext (insert_erase (hmem (hCS.symm ▸ mem_insert_self (grade ℕ x) S)))
+      right_inv := fun ⟨C, _, hCS⟩ =>
+        Subtype.ext (erase_insert fun h => hS (hCS ▸ mem_image_of_mem (grade ℕ) h)) }
+  · ext i
+    have hi : i ∈ C.image (grade ℕ) ↔ i = grade ℕ x ∨ i ∈ S := by rw [hCS, mem_insert]
+    simp only [mem_image, mem_erase] at hi ⊢
+    constructor
+    · rintro ⟨y, ⟨hyx, hy⟩, rfl⟩
+      exact (hi.1 ⟨y, hy, rfl⟩).resolve_left fun h => hyx (hu y h)
+    · intro hiS
+      obtain ⟨y, hy, rfl⟩ := hi.2 (Or.inr hiS)
+      exact ⟨y, ⟨fun h => hS (h ▸ hiS), hy⟩, rfl⟩
+  · rw [coe_insert]
+    exact hC.insert fun y _ _ => (hx y).symm
+
 /-- **The flag h-vector inverts the flag f-vector over subsets.** If `γ` is a function of finite
 sets of grades with `flagF P T = ∑_{U ⊆ T} γ U` for every `T ⊆ S`, then `flagH P S = γ S`. -/
 theorem flagH_eq_of_forall_flagF_eq_sum {S : Finset ℕ} (γ : Finset ℕ → ℤ)
@@ -150,6 +199,58 @@ theorem flagH_eq_of_forall_flagF_eq_sum {S : Finset ℕ} (γ : Finset ℕ → �
 theorem sum_powerset_flagH (S : Finset ℕ) : ∑ T ∈ S.powerset, flagH P T = flagF P S :=
   ((sum_subset_eq_iff (flagH P) fun T => (flagF P T : ℤ)).2
     (fun T => by simp only [flagH_def, smul_eq_mul]) S).symm
+
+/-- The flag f-vector at a single grade `k` is the number of elements of grade `k`. -/
+theorem flagF_singleton (k : ℕ) : flagF P {k} = Nat.card {x : P // grade ℕ x = k} := by
+  rw [flagF_eq_natCard]
+  refine (Nat.card_eq_of_bijective (fun x => ⟨{x.val}, by simp, by simp [x.property]⟩)
+    ⟨fun x y h => ?_, fun ⟨C, hC, hk⟩ => ?_⟩).symm
+  · simpa [Subtype.ext_iff] using h
+  · have hinj := hC.injOn_of_strictMonoOn (grade_strictMono (𝕆 := ℕ).strictMonoOn _)
+    obtain ⟨x, rfl⟩ := card_eq_one.1 (by rw [← card_image_of_injOn hinj, hk, card_singleton])
+    exact ⟨⟨x, by simpa using hk⟩, rfl⟩
+
+/-- The flag f-vector at two grades `k < l` is the number of pairs `x < y` with `x` of grade `k`
+and `y` of grade `l`. -/
+theorem flagF_pair {k l : ℕ} (hkl : k < l) :
+    flagF P {k, l} =
+      Nat.card {p : P × P // p.1 < p.2 ∧ grade ℕ p.1 = k ∧ grade ℕ p.2 = l} := by
+  classical
+  rw [flagF_eq_natCard]
+  refine (Nat.card_eq_of_bijective
+    (fun p : {p : P × P // p.1 < p.2 ∧ grade ℕ p.1 = k ∧ grade ℕ p.2 = l} => ⟨{p.val.1, p.val.2},
+      by simpa using IsChain.pair p.property.1.le, by simp [p.property.2]⟩)
+    ⟨?_, fun ⟨C, hC, hk⟩ => ?_⟩).symm
+  · rintro ⟨⟨a, b⟩, hab, ha, hb⟩ ⟨⟨c, d⟩, hcd, hc, hd⟩ h
+    have h' : ({a, b} : Finset P) = {c, d} := congrArg Subtype.val h
+    rw [← coe_inj, coe_pair, coe_pair, Set.pair_eq_pair_iff] at h'
+    grind
+  · obtain ⟨x, hx, hxk⟩ := mem_image.1 (hk ▸ mem_insert_self k {l})
+    obtain ⟨y, hy, hyl⟩ := mem_image.1 (hk ▸ mem_insert_of_mem (mem_singleton_self l))
+    have hmono := (grade_strictMono (𝕆 := ℕ) (α := P)).strictMonoOn C
+    have hxy : x < y := ((hC.le_iff_le_of_strictMonoOn hmono hx hy).2 (by omega)).lt_of_ne
+      fun e => by subst e; omega
+    refine ⟨⟨(x, y), hxy, hxk, hyl⟩, Subtype.ext ?_⟩
+    refine eq_of_subset_of_card_le (insert_subset hx (singleton_subset_iff.2 hy)) ?_
+    rw [← card_image_of_injOn (hC.injOn_of_strictMonoOn hmono), hk, card_pair hxy.ne,
+      card_pair hkl.ne]
+
+/-- The flag h-vector at a single grade, in terms of the flag f-vector. -/
+theorem flagH_singleton (k : ℕ) : flagH P {k} = flagF P {k} - 1 := by
+  rw [flagH_def, ← insert_empty_eq, sum_powerset_insert (notMem_empty k)]
+  simp
+  ring
+
+/-- The flag h-vector at two grades, in terms of the flag f-vector. -/
+theorem flagH_pair {k l : ℕ} (hkl : k ≠ l) :
+    flagH P {k, l} = flagF P {k, l} - flagF P {k} - flagF P {l} + 1 := by
+  have h₁ : ({l} : Finset ℕ) \ {k} = {l} := by grind
+  have h₂ : ({l} : Finset ℕ) \ {k, l} = ∅ := by grind
+  have h₃ : ({k, l} : Finset ℕ) \ {l} = {k} := by grind
+  rw [flagH_def, sum_powerset_insert (by simpa using hkl), ← insert_empty_eq l,
+    sum_powerset_insert (notMem_empty l), sum_powerset_insert (notMem_empty l)]
+  simp [h₁, h₂, h₃, hkl]
+  ring
 
 end FlagVectors
 

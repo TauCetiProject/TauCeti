@@ -38,6 +38,8 @@ its finite subgraphs are.
   not join.
 * `SimpleGraph.isAcyclic_fromEdgeSet_iff_forall_finite`: the graph with edge set `I` is acyclic
   exactly when the graph with edge set `J` is, for every finite `J ⊆ I`.
+* `SimpleGraph.isAcyclic_iff_induce_and_induce_compl`: a graph with no edge between `s` and its
+  complement is acyclic exactly when the graphs induced on `s` and on the complement are.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
 * `SimpleGraph.IsAcyclic.exists_degree_eq_one_of_ne_bot`: a locally finite forest with finitely
@@ -564,6 +566,24 @@ theorem isAcyclic_fromEdgeSet_iff_forall_finite {V : Type*} {I : Set (Sym2 V)} :
     (hc.transfer _)
   rw [edgeSet_fromEdgeSet]
   exact ⟨he, (edgeSet_fromEdgeSet I ▸ hsub e he).2⟩
+
+/-- A graph with no edge between `s` and its complement is acyclic exactly when the graphs induced
+on `s` and on the complement are. -/
+theorem isAcyclic_iff_induce_and_induce_compl {V : Type*} {G : SimpleGraph V} {s : Set V}
+    (h : ∀ v ∈ s, ∀ w ∉ s, ¬G.Adj v w) :
+    G.IsAcyclic ↔ (G.induce s).IsAcyclic ∧ (G.induce sᶜ).IsAcyclic := by
+  classical
+  -- A cycle that starts in a set `t` which no edge leaves is a cycle of the graph induced on `t`.
+  have key {t : Set V} (ht : ∀ v ∈ t, ∀ w ∉ t, ¬G.Adj v w) (hG : (G.induce t).IsAcyclic)
+      {v : V} (hv : v ∈ t) (c : G.Walk v v) : ¬c.IsCycle := by
+    have hc : ∀ x ∈ c.support, x ∈ t := fun x hx ↦
+      (c.takeUntil x hx).reachable.imp_of_adj (p := (· ∈ t))
+        (fun a b hab ha ↦ by_contra fun hb ↦ ht a ha b hb hab) hv
+    exact fun hcyc ↦ hG _ (Walk.isCycle_induce (hc := hc).mpr hcyc)
+  refine ⟨fun hG ↦ ⟨hG.induce s, hG.induce sᶜ⟩, fun hG v c ↦ ?_⟩
+  by_cases hv : v ∈ s
+  · exact key h hG.1 hv c
+  · exact key (fun x hx y hy hxy ↦ h y (Set.notMem_compl_iff.mp hy) x hx hxy.symm) hG.2 hv c
 
 /-! ### Deleting and adding a leaf -/
 
