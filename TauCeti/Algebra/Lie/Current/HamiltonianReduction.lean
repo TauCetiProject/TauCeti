@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Current.AffinePoisson
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 public import TauCeti.Algebra.Lie.Weights.Borel
 public import TauCeti.RingTheory.Poisson.Reduction
+import TauCeti.Algebra.Lie.Dual
 import TauCeti.Topology.Algebra.Algebra.Subalgebra
 import TauCeti.Topology.Algebra.Ring.Ideal
 
@@ -182,14 +183,15 @@ theorem mem_levelSet_iff_forall_coeff :
     rw [residueProductPairing_apply_eq_coeff_baseChange,
       LinearMap.mem_ker.1 (hle (LieSubalgebra.mem_baseChange_iff.1 hx)), HahnSeries.coeff_zero]
 
-/-- **The level set is an affine space.** If `L ⧸ 𝔫^⊥` is projective, for instance over a field,
-then `d + A dt` lies in the level set through `d + A₀ dt` exactly when `A - A₀` lies in
-`𝔫^⊥((t))`. -/
-theorem mem_levelSet_iff_sub_mem [Module.Projective k (L ⧸ κ.orthogonal 𝔫.toSubmodule)]
-    (hκs : κ.IsSymm) :
-    A ∈ levelSet κ 𝔫 A₀ ↔ A - A₀ ∈ (κ.orthogonal 𝔫.toSubmodule).baseChange k⸨X⸩ := by
+/-- **The level set is an affine space.** Let `𝔫^⊥` be the submodule of the `y` with `κ(y, x) = 0`
+for all `x ∈ 𝔫`. If `L ⧸ 𝔫^⊥` is projective, for instance over a field, then `d + A dt` lies in the
+level set through `d + A₀ dt` exactly when `A - A₀` lies in `𝔫^⊥((t))`. -/
+theorem mem_levelSet_iff_sub_mem
+    [Module.Projective k (L ⧸ LinearMap.BilinForm.orthogonal (LinearMap.flip κ) 𝔫.toSubmodule)] :
+    A ∈ levelSet κ 𝔫 A₀ ↔ A - A₀ ∈
+      (LinearMap.BilinForm.orthogonal (LinearMap.flip κ) 𝔫.toSubmodule).baseChange k⸨X⸩ := by
   simp only [mem_levelSet_iff_forall_coeff, mem_baseChange_iff_forall_coeff_mem,
-    LinearMap.BilinForm.mem_orthogonal_iff, LieSubalgebra.mem_toSubmodule, hκs.eq (coeff _ _ _ _)]
+    LinearMap.BilinForm.mem_orthogonal_iff, LieSubalgebra.mem_toSubmodule, LinearMap.flip_apply]
 
 end LevelSet
 
@@ -433,13 +435,15 @@ variable {K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K �
   [LieModule.IsTriangularizable K H 𝔤] (b : (rootSystem H).Base) {κ : LinearMap.BilinForm K 𝔤}
 
 /-- **The level set of the Drinfeld–Sokolov reduction.** For the positive nilradical `𝔫` and a
-nondegenerate invariant symmetric form, the level set through `d + A₀ dt` consists of the
-connections `d + A dt` with `A - A₀ ∈ 𝔟((t))`. -/
-theorem mem_levelSet_positiveNilradical_iff (hκ : κ.lieInvariant 𝔤) (hκs : κ.IsSymm)
-    (hκn : κ.Nondegenerate) {A₀ A : currentAlgebra K 𝔤} :
+nondegenerate invariant form, the level set through `d + A₀ dt` consists of the connections
+`d + A dt` with `A - A₀ ∈ 𝔟((t))`. -/
+theorem mem_levelSet_positiveNilradical_iff (hκ : κ.lieInvariant 𝔤) (hκn : κ.SeparatingLeft)
+    {A₀ A : currentAlgebra K 𝔤} :
     A ∈ levelSet κ (positiveNilradical H b) A₀ ↔
       A - A₀ ∈ (borelSubalgebra H b).toSubmodule.baseChange K⸨X⸩ := by
-  rw [mem_levelSet_iff_sub_mem hκs, hκ.orthogonal_positiveNilradical_eq_borelSubalgebra b hκn.2]
+  rw [mem_levelSet_iff_sub_mem,
+    (LinearMap.BilinForm.lieInvariant_flip hκ).orthogonal_positiveNilradical_eq_borelSubalgebra b
+      (LinearMap.flip_separatingRight.2 hκn)]
 
 variable (c : Basis ι K 𝔤) (hκ : κ.lieInvariant 𝔤) (hκs : κ.IsSymm) {f : 𝔤}
 
