@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import TauCeti.Order.Filter.Extr
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 
 /-!
 # Quasiconvex and quasiconcave functions

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import Mathlib.CategoryTheory.EqToHom
+import Mathlib.CategoryTheory.Elementwise
 
 /-!
 # Basic lemmas for concrete categories
@@ -21,6 +22,9 @@ Elementwise and pointwise properties of morphisms and functors in a concrete cat
 * `CategoryTheory.Functor.map_apply_heq`: a functor into a concrete category applies
   heterogeneously equal morphisms to heterogeneously equal elements with heterogeneously equal
   results, the elementwise form of `CategoryTheory.Functor.map_heq`.
+* `CategoryTheory.Functor.map_inv_apply_eq_iff`: for a functor into a concrete category, the image
+  of the inverse of an isomorphism sends `y` to `x` if and only if the image of the isomorphism
+  sends `x` to `y`.
 * `TauCeti.eqToHom_apply_heq`: applying the transport morphism `eqToHom h` along an equality
   `h : X = Y` of objects in a concrete category preserves elements up to heterogeneous equality.
 -/
@@ -55,6 +59,16 @@ theorem map_apply_heq {B : Type*} [Category* B] (F : B ⥤ C) {X Y X' Y' : B}
   cases hf
   cases hx
   rfl
+
+/-- For a functor `F` into a concrete category and an isomorphism `e`, the image of `e.inv` sends
+`y` to `x` if and only if the image of `e.hom` sends `x` to `y`. -/
+theorem map_inv_apply_eq_iff {B : Type*} [Category* B] (F : B ⥤ C) {X Y : B} (e : X ≅ Y)
+    {x : ToType (F.obj X)} {y : ToType (F.obj Y)} : F.map e.inv y = x ↔ F.map e.hom x = y := by
+  constructor
+  · rintro rfl
+    exact (F.mapIso e).inv_hom_id_apply y
+  · rintro rfl
+    exact (F.mapIso e).hom_inv_id_apply x
 
 end CategoryTheory.Functor
 

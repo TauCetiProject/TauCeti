@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.TwoAlphabetMap
 import Mathlib.RingTheory.PowerSeries.Expand
+import TauCeti.Data.Finsupp.Fin
+import TauCeti.Data.Finsupp.Sum
+import TauCeti.RingTheory.MvPolynomial.Symmetric.ProductAlphabet
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.HomogeneousComponentSeries
 import TauCeti.RingTheory.MvPowerSeries.InitialSegment
@@ -32,6 +35,12 @@ is stated in finite alphabets: setting to zero all variables but `x₀, …, x_(
 `y₀, …, y_(e-1)` turns `K` into the inverse of the polynomial `∏_(i<d, j<e) (1 - x_i y_j)`, and
 `K′` into the polynomial `∏_(i<d, j<e) (1 + x_i y_j)`. As every monomial involves finitely many
 variables, these identities determine the two kernels, already for `d = e`.
+
+A monomial in the products `x_i y_j` is a matrix of natural numbers, the exponent of `x_i y_j` being
+the entry at `(i, j)`, and it is the monomial `x^a y^b` for `a` the row sums and `b` the column sums
+of the matrix. So the coefficient of `x^a y^b` in `K` is the number, cast to `R`, of finitely
+supported matrices `A : ℕ × ℕ →₀ ℕ` with row sums `a` and column sums `b`, and in `K′` it is the
+number of those with all entries `0` or `1`.
 
 Every expression of the elements `Cₙ` as sums of pure tensors, for instance by dual bases of `Λ_R`
 for the Hall inner product, gives an expansion of `K`, and similarly for `C′ₙ` and `K′`. The
@@ -59,6 +68,10 @@ their coefficients.
 * `TauCeti.SymmetricFunction.coeff_sumElim_cauchyKernel`,
   `TauCeti.SymmetricFunction.coeff_sumElim_dualCauchyKernel`: the coefficient of `x^s y^t` in a
   kernel is its coefficient in the term of degree `n = |s|`.
+* `TauCeti.SymmetricFunction.coeff_cauchyKernel`,
+  `TauCeti.SymmetricFunction.coeff_dualCauchyKernel`: the coefficient of `x^a y^b` in a kernel is
+  the number of matrices, of natural numbers for `K` and of entries `0` and `1` for `K′`, with row
+  sums `a` and column sums `b`.
 * `TauCeti.SymmetricFunction.hasSum_twoAlphabetMap_stableCauchy`,
   `TauCeti.SymmetricFunction.hasSum_twoAlphabetMap_stableDualCauchy`: `K = ∑ₙ κ(Cₙ)` and
   `K′ = ∑ₙ κ(C′ₙ)`.
@@ -82,8 +95,8 @@ their coefficients.
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 4: the Cauchy identities (4.2) and (4.3) and their duals (4.2′) and (4.3′).
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, Cambridge University Press, 1999:
-  Propositions 7.4.3 and 7.5.3 for the expansions in the bases `m`, `e` and `h`, and Theorems 7.12.1
-  and 7.14.3 for those in the Schur functions.
+  Propositions 7.4.3 and 7.5.3 for the coefficients as numbers of matrices and for the expansions in
+  the bases `m`, `e` and `h`, and Theorems 7.12.1 and 7.14.3 for those in the Schur functions.
 * The formulation of the infinite sums as coefficientwise convergent sums in
   `MvPowerSeries (ℕ ⊕ ℕ) R`, for any topology on `R`, follows the Lean formalization of Stanley's
   book by C. Defant and AxiomProver, <https://github.com/AxiomMath/EnumerativeCombinatorics> at
@@ -95,6 +108,10 @@ their coefficients.
   `CauchyIdentity.lean`, and
   `EnumerativeCombinatorics.hasSum_schurFun_mul_schurFun_transpose_dualCauchyKernel` in
   `DualCauchyIdentity.lean`. The proofs here are different: they go through the Cauchy elements.
+  The statements of `TauCeti.SymmetricFunction.coeff_cauchyKernel` and
+  `TauCeti.SymmetricFunction.coeff_dualCauchyKernel` are the definitions
+  `EnumerativeCombinatorics.cauchyKernel` and `EnumerativeCombinatorics.dualCauchyKernel` of that
+  formalization, in `EnumerativeCombinatorics/Definitions.lean`; here they are theorems.
 -/
 
 public section
@@ -111,6 +128,46 @@ namespace SymmetricFunction
 section TwoAlphabetSum
 
 variable {R : Type*} [CommRing R]
+
+/-- Let `P` be a condition on natural numbers that `0` satisfies. Suppose that in all finite
+alphabets `x₀, …, x_(d-1)` and `y₀, …, y_(e-1)` the coefficient of `x^a y^b` in the image of `zₙ`,
+for `n = |a|`, is the number of `d × e` matrices with row sums `a`, column sums `b` and all entries
+satisfying `P`. Then the coefficient of `x^a y^b` in `∑ₙ κ(zₙ)` is the number of finitely supported
+matrices over `ℕ × ℕ` with these row and column sums and all entries satisfying `P`. -/
+private theorem coeff_twoAlphabetSum_eq_natCard
+    {z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n} (P : ℕ → Prop)
+    (hP : P 0)
+    (h : ∀ {d e : ℕ} (a : Fin d →₀ ℕ) (b : Fin e →₀ ℕ), (splitSpecialization R d e
+      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) a.degree)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) a.degree)
+        (z a.degree))).coeff (a.sumElim b) =
+      (Nat.card {A : Matrix (Fin d) (Fin e) ℕ // A.HasMarginals a b ∧ ∀ i j, P (A i j)} : R))
+    (v : ℕ ⊕ ℕ →₀ ℕ) :
+    MvPowerSeries.coeff v (twoAlphabetSum R z) =
+      (Nat.card {A : ℕ × ℕ →₀ ℕ //
+        (A.mapDomain Prod.fst = (Finsupp.sumFinsuppEquivProdFinsupp v).1 ∧
+          A.mapDomain Prod.snd = (Finsupp.sumFinsuppEquivProdFinsupp v).2) ∧
+            ∀ p, P (A p)} : R) := by
+  -- the exponents `s` and `t` of `v` involve finitely many variables
+  obtain ⟨⟨s, t⟩, rfl⟩ := Finsupp.sumFinsuppEquivProdFinsupp.symm.surjective v
+  obtain ⟨d, a, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
+  obtain ⟨e, b, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq t
+  -- restricting to these variables does not change the number of matrices
+  have hsupp {m : ℕ} (c : Fin m →₀ ℕ) :
+      ↑(c.embDomain Fin.valEmbedding).support ⊆ Set.range (Fin.valEmbedding (n := m)) :=
+    (Finsupp.mem_range_embDomain_iff _ _).mp (Set.mem_range_self c)
+  have hcomp {m : ℕ} (c : Fin m →₀ ℕ) : ⇑(c.embDomain Fin.valEmbedding) ∘ Fin.valEmbedding = c :=
+    funext (Finsupp.embDomain_apply_self _ c)
+  rw [Equiv.apply_symm_apply, Finsupp.sumFinsuppEquivProdFinsupp_symm_apply,
+    Finsupp.natCard_margins_and_forall _ _ _ _ (hsupp a) (hsupp b) P hP, hcomp, hcomp, ← h]
+  -- nor does it change the coefficient
+  have hab : (a.embDomain Fin.valEmbedding).sumElim (b.embDomain Fin.valEmbedding) =
+      (a.sumElim b).embDomain (Fin.valEmbedding.sumMap Fin.valEmbedding) := by
+    simp [Finsupp.embDomain_eq_mapDomain]
+  have hdeg : (a.embDomain Fin.valEmbedding).degree = a.degree := by
+    rw [Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain]
+  rw [coeff_sumElim_twoAlphabetSum, hdeg, hab, ← MvPowerSeries.coeff_killCompl,
+    killCompl_twoAlphabetMap, coeff_coe]
 
 /-- If each `zₙ` is a finite sum of tensors `w n i`, then `∑ₙ κ(zₙ)` is the sum of all the
 `κ(w n i)`. -/
@@ -230,6 +287,34 @@ theorem homogeneousComponent_dualCauchyKernel_of_odd {k : ℕ} (hk : Odd k) :
 theorem coeff_sumElim_dualCauchyKernel_of_degree_ne {s t : ℕ →₀ ℕ} (h : s.degree ≠ t.degree) :
     MvPowerSeries.coeff (s.sumElim t) (dualCauchyKernel R) = 0 :=
   coeff_sumElim_twoAlphabetSum_of_degree_ne _ h
+
+/-- **The coefficients of the Cauchy kernel count matrices**: let `a` and `b` be the exponents of
+the variables `x` and `y` in `v`. The coefficient of `x^a y^b` in `K` is the number, cast to `R`, of
+finitely supported matrices of natural numbers with row sums `a` and column sums `b`. -/
+theorem coeff_cauchyKernel (v : ℕ ⊕ ℕ →₀ ℕ) :
+    MvPowerSeries.coeff v (cauchyKernel R) =
+      (Nat.card {A : ℕ × ℕ →₀ ℕ //
+        A.mapDomain Prod.fst = (Finsupp.sumFinsuppEquivProdFinsupp v).1 ∧
+          A.mapDomain Prod.snd = (Finsupp.sumFinsuppEquivProdFinsupp v).2} : R) := by
+  rw [cauchyKernel, coeff_twoAlphabetSum_eq_natCard (fun _ => True) trivial]
+  · simp only [implies_true, and_true]
+  · intro d e a b
+    simp only [implies_true, and_true]
+    rw [splitSpecialization_map_lof_stableCauchy, coeff_sumElim_aeval_hsymm_prod, ite_eq_left rfl]
+
+/-- **The coefficients of the dual Cauchy kernel count `0`-`1` matrices**: let `a` and `b` be the
+exponents of the variables `x` and `y` in `v`. The coefficient of `x^a y^b` in `K′` is the number,
+cast to `R`, of finitely supported matrices with entries `0` and `1`, row sums `a` and column
+sums `b`. -/
+theorem coeff_dualCauchyKernel (v : ℕ ⊕ ℕ →₀ ℕ) :
+    MvPowerSeries.coeff v (dualCauchyKernel R) =
+      (Nat.card {A : ℕ × ℕ →₀ ℕ //
+        (A.mapDomain Prod.fst = (Finsupp.sumFinsuppEquivProdFinsupp v).1 ∧
+          A.mapDomain Prod.snd = (Finsupp.sumFinsuppEquivProdFinsupp v).2) ∧
+            ∀ p, A p ≤ 1} : R) := by
+  rw [dualCauchyKernel, coeff_twoAlphabetSum_eq_natCard (· ≤ 1) zero_le_one]
+  intro d e a b
+  rw [splitSpecialization_map_lof_stableDualCauchy, coeff_sumElim_aeval_esymm_prod, ite_eq_left rfl]
 
 /-! ### The product formulas -/
 

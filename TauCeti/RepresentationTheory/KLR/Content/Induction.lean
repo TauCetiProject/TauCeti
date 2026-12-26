@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Content.Concatenation
 public import TauCeti.RingTheory.Morita.Corner.Induction
+import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
+import TauCeti.RingTheory.Idempotents.Corner.TensorProduct
 
 /-!
 # Induction and restriction for fixed-content quiver Hecke algebras
@@ -17,14 +19,14 @@ For contents `β` of height `n` and `ν` of height `m`, the idempotent
 
 (`QuiverHeckeAlgebra.concatIdempotent`) is the image of `e(β) ⊗ e(ν)` under concatenation
 `Rₙ ⊗ Rₘ → Rₙ₊ₘ`. It lies in the fixed-content algebra `R(β + ν)`
-(`QuiverHeckeAlgebra.contentConcatIdempotent`), and concatenation restricts to a unital ring
-homomorphism
+(`QuiverHeckeAlgebra.contentConcatIdempotent`), and concatenation restricts to a
+`k`-algebra homomorphism
 
   `ι : R(β) ⊗ R(ν) → e(β, ν) R(β + ν) e(β, ν)`
 
 (`QuiverHeckeAlgebra.contentConcat`), a non-unital homomorphism `R(β) ⊗ R(ν) → R(β + ν)`.
-Its injectivity, which makes it the non-unital embedding of Khovanov–Lauda, needs the basis
-theorem and is not proved here. Along `ι`:
+The basis theorem gives `QuiverHeckeAlgebra.contentConcat_injective`, identifying `ι` with the
+non-unital embedding of Khovanov–Lauda after inclusion in `R(β + ν)`. Along `ι`:
 
 * **restriction** `Res_{β,ν} M = e(β, ν) M` is a functor from `R(β + ν)`-modules to
   `R(β) ⊗ R(ν)`-modules (`QuiverHeckeAlgebra.restrictionFunctor`);
@@ -165,13 +167,31 @@ private theorem concatVal_mul
 
 variable (P n m β ν)
 
-/-- **Concatenation of fixed-content quiver Hecke algebras**: the unital ring homomorphism
+variable {P n m β ν} in
+/-- The concatenation idempotent acts on the left as the identity on the concatenation corner. -/
+@[simp]
+theorem concatIdempotent_mul_corner_val
+    (z : (isIdempotentElem_contentConcatIdempotent P n m β ν).Corner) :
+    concatIdempotent P n m β ν * z.val.val = z.val.val := by
+  rw [← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
+    IsIdempotentElem.mul_corner_val]
+
+variable {P n m β ν} in
+/-- The concatenation idempotent acts on the right as the identity on the concatenation corner. -/
+@[simp]
+theorem corner_val_mul_concatIdempotent
+    (z : (isIdempotentElem_contentConcatIdempotent P n m β ν).Corner) :
+    z.val.val * concatIdempotent P n m β ν = z.val.val := by
+  rw [← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
+    IsIdempotentElem.corner_val_mul]
+
+/-- **Concatenation of fixed-content quiver Hecke algebras**: the `k`-algebra homomorphism
 `ι : R(β) ⊗ R(ν) → e(β, ν) R(β + ν) e(β, ν)`, `x ⊗ y ↦ concat (x ⊗ y)`. Composed with the
 inclusion of the corner it is a non-unital ring homomorphism `R(β) ⊗ R(ν) → R(β + ν)` with
 `ι(1 ⊗ 1) = e(β, ν)`. -/
 def contentConcat :
     (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
-      (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner →+*
+      (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner →ₐ[k]
         (isIdempotentElem_contentConcatIdempotent P n m β ν).Corner where
   toFun t := ⟨⟨concatVal t, concatVal_mem_corner t⟩,
     (Subsemigroup.mem_corner_iff (isIdempotentElem_contentConcatIdempotent P n m β ν)).2
@@ -182,6 +202,14 @@ def contentConcat :
   map_mul' s t := Subtype.ext (Subtype.ext (concatVal_mul s t))
   map_zero' := Subtype.ext (Subtype.ext (map_zero concatVal))
   map_add' s t := Subtype.ext (Subtype.ext (map_add concatVal s t))
+  commutes' a := by
+    refine Subtype.ext (Subtype.ext ?_)
+    -- Taking both subtype values of `toFun` leaves the underlying linear map `concatVal`.
+    change concatVal (algebraMap k _ a) = (algebraMap k _ a :
+      (isIdempotentElem_contentConcatIdempotent P n m β ν).Corner).val.val
+    simp only [Algebra.algebraMap_eq_smul_one, map_smul, IsIdempotentElem.Corner.val_smul,
+      IsIdempotentElem.Corner.val_one, val_contentConcatIdempotent,
+      Algebra.TensorProduct.one_def, concatVal_tmul, concatIdempotent_def]
 
 /-- `ι(x ⊗ y)`, read in `Rₙ₊ₘ`, is the concatenation of `x` and `y`. -/
 @[simp]
@@ -201,6 +229,14 @@ theorem val_val_contentConcat
   induction s using TensorProduct.inductionOn with
   | tmul x y => simp
   | add s t hs ht => simp only [map_add, IsIdempotentElem.Corner.val_add, hs, ht]
+
+/-- **Concatenation of fixed-content algebras is injective**, for all contents `β` and `ν`. -/
+theorem contentConcat_injective (P : Parameters A k) (n m : ℕ) (β ν : I →₀ ℕ) :
+    Function.Injective (contentConcat P n m β ν) := by
+  intro s t hst
+  have h := congrArg (fun x ↦ x.val.val) hst
+  simp only [val_val_contentConcat] at h
+  exact IsIdempotentElem.map_cornerValLinearMap_injective _ _ (concat_injective P n m h)
 
 /-! ### Induction, restriction and Frobenius reciprocity -/
 
@@ -324,7 +360,10 @@ theorem coe_inductionConcatEquiv_tmul {x : QuiverHeckeAlgebra P n} {y : QuiverHe
     (inductionConcatEquiv hx hy hxβ hyν (IsIdempotentElem.Induction.tmul _ _ a z) :
         (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner) =
       a * (contentConcat P n m β ν z.val).val := by
-  rw [inductionConcatEquiv, IsIdempotentElem.Induction.coe_spanSingletonEquivOfEq_tmul]
+  rw [inductionConcatEquiv]
+  -- The equivalence uses the ring homomorphism underlying `contentConcat`.
+  refine (IsIdempotentElem.Induction.coe_spanSingletonEquivOfEq_tmul _ _ _ _ a z).trans ?_
+  rw [AlgHom.coe_toRingHom]
 
 /-- Induction of `R(β)x ⊠ R(ν)y` sends `a ⊗ (x ⊗ y)` to `a` times the concatenation of `x` and
 `y`. Its priority is above that of `coe_inductionConcatEquiv_tmul`, so `simp` evaluates the
@@ -353,7 +392,10 @@ theorem inductionConcatEquiv_symm_apply {x : QuiverHeckeAlgebra P n}
       Ideal (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner)) :
     (inductionConcatEquiv hx hy hxβ hyν).symm z =
       IsIdempotentElem.Induction.tmul _ _ z.val (spanSingletonGenerator _) := by
-  rw [inductionConcatEquiv, IsIdempotentElem.Induction.spanSingletonEquivOfEq_symm_apply]
+  rw [inductionConcatEquiv]
+  -- `exact` unfolds the ring hom coercion in the type of the generator equality, which
+  -- is stated using the algebra hom `contentConcat`.
+  exact IsIdempotentElem.Induction.spanSingletonEquivOfEq_symm_apply _ _ _ _ z
 
 /-- **`P(i) ∘ P(j) ≅ P(ij)`.** For sequences `i` of content `β` and `j` of content `ν`, induction
 `Ind_{β,ν}` sends the left ideal of `R(β) ⊗ R(ν)` generated by `e(i) ⊗ e(j)`, which is the outer
@@ -392,7 +434,10 @@ theorem coe_inductionSequenceEquiv_tmul {i : Fin n → I} {j : Fin m → I}
     (inductionSequenceEquiv hi hj (IsIdempotentElem.Induction.tmul _ _ a x) :
         (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner) =
       a * (contentConcat P n m β ν x.val).val := by
-  rw [inductionSequenceEquiv, IsIdempotentElem.Induction.coe_spanSingletonEquivOfEq_tmul]
+  rw [inductionSequenceEquiv]
+  -- The equivalence uses the ring homomorphism underlying `contentConcat`.
+  refine (IsIdempotentElem.Induction.coe_spanSingletonEquivOfEq_tmul _ _ _ _ a x).trans ?_
+  rw [AlgHom.coe_toRingHom]
 
 /-- `P(i) ∘ P(j) ≅ P(ij)` sends `a ⊗ (e(i) ⊗ e(j))` to `a e(ij)`. Its priority is above that of
 `coe_inductionSequenceEquiv_tmul`, so `simp` evaluates the generator all the way to `a e(ij)`. -/
@@ -416,7 +461,10 @@ theorem inductionSequenceEquiv_symm_apply {i : Fin n → I} {j : Fin m → I}
       Ideal (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner)) :
     (inductionSequenceEquiv hi hj).symm y =
       IsIdempotentElem.Induction.tmul _ _ y.val (spanSingletonGenerator _) := by
-  rw [inductionSequenceEquiv, IsIdempotentElem.Induction.spanSingletonEquivOfEq_symm_apply]
+  rw [inductionSequenceEquiv]
+  -- `exact` unfolds the ring hom coercion in the type of the generator equality, which
+  -- is stated using the algebra hom `contentConcat`.
+  exact IsIdempotentElem.Induction.spanSingletonEquivOfEq_symm_apply _ _ _ _ y
 
 end Projectives
 

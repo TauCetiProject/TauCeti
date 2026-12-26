@@ -8,16 +8,17 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 
 /-!
 # Gluing morphisms that agree on a dense family of points
 
 Let `X` be a reduced scheme and `Y` a scheme separated over `Z`. Two morphisms to `Y`, defined
 on open subschemes `U` and `V` of `X` and agreeing over `Z` on `U ⊓ V`, agree on `U ⊓ V` as soon
-as they agree on a family of points `x j : T j ⟶ X` that lie in `U ⊓ V` and are dense in it. So
-morphisms `ψ a : U a ⟶ Y` over `Z` on the members of an open cover of `X`, any two of which agree
-on one family of points that lie in every member and are dense in `X`, glue to a morphism
-`X ⟶ Y` over `Z`.
+as they agree on a family of points `x j : T j ⟶ X` that lie in `U ⊓ V` and are dense in it.
+Morphisms `ψ a : U a ⟶ Y` over `Z` on the members of an open cover of `X`, all of which map the
+restrictions of a dense family of points `x j` of `X` to the same points `y j` of `Y`, glue to a
+morphism `X ⟶ Y` over `Z` that maps each `x j` to `y j`.
 
 This is how a morphism `ψ` known on an open subscheme `U` of a group scheme is extended to all
 of it: on the translate `U - q` of `U` by a point `q` there is the conjugate `p ↦ ψ (p + q) - q′`
@@ -32,8 +33,9 @@ conjugates agree on these points and glue.
   with `s` agree on `U ⊓ V` and which agree on a family of points of `U ⊓ V` that is dense in
   `U ⊓ V`, agree on `U ⊓ V`.
 * `AlgebraicGeometry.exists_hom_of_dense_iUnion_range_of_isSeparated`: morphisms over `Z` to a
-  scheme separated over `Z`, on the members of an open cover of a reduced scheme, that pairwise
-  agree on a dense family of points lying in every member, glue to a morphism over `Z`.
+  scheme separated over `Z`, on the members of an open cover of a reduced scheme, that map the
+  restrictions of a dense family of points `x j` to points `y j`, glue to a morphism over `Z` that
+  maps each `x j` to `y j`.
 * `AlgebraicGeometry.Scheme.Hom.exists_ι_comp_eq_of_iSup_preimage_eq_top`: a morphism `ψ` from
   an open `U` of a reduced scheme `X` to a separated scheme `Y` extends to `X` if it maps a dense
   family of points `x j` to `y j`, and endomorphisms `g i` of `X`, whose preimages of `U` cover
@@ -86,25 +88,38 @@ theorem homOfLE_comp_eq_of_dense_iUnion_range_of_isSeparated {U V : X.Opens}
       simp [← cancel_mono V.ι]
     rw [reassoc_of% h1, reassoc_of% h2, hfg]
 
-/-- **Gluing morphisms that agree on a dense family of points.** Let `X` be reduced, `s : Y ⟶ Z`
-separated, and `ψ a : U a ⟶ Y` morphisms over `Z` on the members of an open cover of `X`. If
-there is a family of points `x j : T j ⟶ X` that lie in every `U a`, whose images together are
-dense in `X`, and on which any two of the `ψ a` agree, then the `ψ a` are the restrictions of one
-morphism `φ : X ⟶ Y` over `Z`. -/
+/-- **Gluing morphisms with given values on a dense family of points.** Let `X` be reduced,
+`s : Y ⟶ Z` separated, and `ψ a : U a ⟶ Y` morphisms over `Z` on the members of an open cover of
+`X`. Let `x j : T j ⟶ X` be points whose images together are dense in `X`, and `y j : T j ⟶ Y`
+points such that every `ψ a` maps the restriction of `x j` to `U a` to `y j`. Then the `ψ a` are the
+restrictions of one morphism `φ : X ⟶ Y` over `Z`, and `x j ≫ φ = y j`. -/
 theorem exists_hom_of_dense_iUnion_range_of_isSeparated {ι : Type*} (U : ι → X.Opens)
     (hU : ⨆ a, U a = ⊤) (ψ : ∀ a, (U a).toScheme ⟶ Y) (hψ : ∀ a, ψ a ≫ s = (U a).ι ≫ t)
-    (hd : Dense (⋃ j, Set.range (x j))) (hxU : ∀ a j, Set.range (x j) ⊆ U a)
-    (hψx : ∀ a b j, IsOpenImmersion.lift (U a).ι (x j) (by simpa using hxU a j) ≫ ψ a =
-      IsOpenImmersion.lift (U b).ι (x j) (by simpa using hxU b j) ≫ ψ b) :
-    ∃ φ : X ⟶ Y, (∀ a, (U a).ι ≫ φ = ψ a) ∧ φ ≫ s = t := by
+    (hd : Dense (⋃ j, Set.range (x j))) (y : ∀ j, T j ⟶ Y)
+    (hψx : ∀ a j, pullback.snd (x j) (U a).ι ≫ ψ a = pullback.fst (x j) (U a).ι ≫ y j) :
+    ∃ φ : X ⟶ Y, (∀ a, (U a).ι ≫ φ = ψ a) ∧ φ ≫ s = t ∧ ∀ j, x j ≫ φ = y j := by
+  have hψx' (a : ι) {T' : Scheme.{u}} (z : T' ⟶ U a) (j : J) (w : T' ⟶ T j)
+      (hw : w ≫ x j = z ≫ (U a).ι) : z ≫ ψ a = w ≫ y j := by
+    rw [← pullback.lift_snd w z hw, Category.assoc, hψx a j, pullback.lift_fst_assoc]
+  -- the `ψ a` agree on overlaps, at the dense restricted points
+  have compat := Scheme.openCoverOfIsOpenCover_fst_comp_eq_snd_comp (.mk hU) ψ fun a b ↦ by
+    refine ext_of_dense_iUnion_range_of_isSeparated s ?_
+      (fun j ↦ pullback.snd (x j) (U a ⊓ U b).ι)
+      (Scheme.Hom.dense_iUnion_range_pullback_snd _ (Scheme.Hom.isOpenEmbedding _).isOpenMap x hd)
+      fun j ↦ ?_
+    · rw [Category.assoc, hψ, Category.assoc, hψ, Scheme.homOfLE_ι_assoc, Scheme.homOfLE_ι_assoc]
+    · rw [← Category.assoc, ← Category.assoc,
+        hψx' a _ j (pullback.fst (x j) _) (by simp [pullback.condition]),
+        hψx' b _ j (pullback.fst (x j) _) (by simp [pullback.condition])]
   let 𝒰 := X.openCoverOfIsOpenCover U hU
-  have compat := Scheme.openCoverOfIsOpenCover_fst_comp_eq_snd_comp (.mk hU) ψ fun a b ↦
-    homOfLE_comp_eq_of_dense_iUnion_range_of_isSeparated s x
-      (by rw [hψ a, hψ b, Scheme.homOfLE_ι_assoc, Scheme.homOfLE_ι_assoc]) (fun z _ ↦ hd z)
-      (hxU a) (hxU b) (hψx a b)
-  refine ⟨𝒰.glueMorphisms ψ compat, 𝒰.ι_glueMorphisms ψ compat, 𝒰.hom_ext _ _ fun a ↦ ?_⟩
-  rw [← Category.assoc, 𝒰.ι_glueMorphisms ψ compat a]
-  exact hψ a
+  have hφ (a : ι) : (U a).ι ≫ 𝒰.glueMorphisms ψ compat = ψ a := 𝒰.ι_glueMorphisms ψ compat a
+  refine ⟨𝒰.glueMorphisms ψ compat, hφ, 𝒰.hom_ext _ _ fun a ↦ ?_, fun j ↦
+    Scheme.Cover.hom_ext (𝒰.pullback₁ (x j)) _ _ fun a ↦ ?_⟩
+  -- the member of the cover `𝒰` at `a` is by definition the inclusion of `U a`
+  · change (U a).ι ≫ _ ≫ s = (U a).ι ≫ t
+    rw [reassoc_of% hφ a, hψ a]
+  · change pullback.fst (x j) (U a).ι ≫ x j ≫ _ = pullback.fst (x j) (U a).ι ≫ y j
+    rw [← hψx a j, ← hφ a, pullback.condition_assoc]
 
 /-- **Extending a morphism from an open subscheme by its conjugates.** Let `X` be reduced, `Y`
 separated, and `ψ : U ⟶ Y` a morphism on an open `U` of `X`. Let `g i` be endomorphisms of `X`
@@ -137,18 +152,13 @@ theorem Scheme.Hom.exists_ι_comp_eq_of_iSup_preimage_eq_top [Y.IsSeparated] {ι
         (g i).resLE U _ le_rfl = p := by
       simp [← cancel_mono U.ι, hj', hp]
     rw [reassoc_of% hlift, reassoc_of% hpy, hy']
-  obtain ⟨φ, hφ, -⟩ := exists_hom_of_dense_iUnion_range_of_isSeparated (terminal.from Y)
-    (terminal.from X) x (fun i ↦ g i ⁻¹ᵁ U) hU ψ' (fun _ ↦ terminal.hom_ext _ _) hd hxU
-    fun a b j ↦ (key a j).trans (key b j).symm
+  obtain ⟨φ, -, -, hφx⟩ := exists_hom_of_dense_iUnion_range_of_isSeparated (terminal.from Y)
+    (terminal.from X) x (fun i ↦ g i ⁻¹ᵁ U) hU ψ' (fun _ ↦ terminal.hom_ext _ _) hd y fun i j ↦ by
+      have hsnd : pullback.snd (x j) (g i ⁻¹ᵁ U).ι = pullback.fst (x j) (g i ⁻¹ᵁ U).ι ≫
+          IsOpenImmersion.lift (g i ⁻¹ᵁ U).ι (x j) (by simpa using hxU i j) := by
+        simp [← cancel_mono (g i ⁻¹ᵁ U).ι, pullback.condition]
+      rw [hsnd, Category.assoc, key i j]
   refine ⟨φ, ?_⟩
-  rcases isEmpty_or_nonempty X with _ | ⟨⟨q⟩⟩
-  · have : IsEmpty U.toScheme := ⟨fun p ↦ isEmptyElim (U.ι p)⟩
-    exact isInitialOfIsEmpty.hom_ext _ _
-  -- a point of `X` lies in some `g i₀ ⁻¹ U`, through which `φ` maps each `x j` to `y j`
-  obtain ⟨i₀, -⟩ := TopologicalSpace.Opens.mem_iSup.1 (hU.ge (Set.mem_univ q))
-  have hφx (j : J) : x j ≫ φ = y j := by
-    rw [← IsOpenImmersion.lift_fac (g i₀ ⁻¹ᵁ U).ι (x j) (by simpa using hxU i₀ j),
-      Category.assoc, hφ i₀, key i₀ j]
   -- so `U.ι ≫ φ` and `ψ` agree on the points of `U` that give the `x j`, which are dense in `U`
   have hxU' (j : J) : Set.range (x j) ⊆ Set.range U.ι := by
     obtain ⟨p, hp, -⟩ := hxy j

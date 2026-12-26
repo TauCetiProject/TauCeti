@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 import Mathlib.Algebra.Group.Submonoid.Units
 import TauCeti.Algebra.BigOperators.ZPow
@@ -39,7 +40,8 @@ and the coefficients of the `s_j`, and `F` is determined by the equations.
 
 ## Main results
 
-* `MvPowerSeries.coeff_torusScale`: the action on coefficients.
+* `MvPowerSeries.coeff_torusScale`, `MvPowerSeries.coeff_torusScale_eq_zpow_dotProduct`: the action
+  on coefficients.
 * `MvPowerSeries.torusScale_zero`, `MvPowerSeries.torusScale_torusScale`: the action of the
   additive group of integer vectors.
 * `MvPowerSeries.sub_torusScale_single_eq_iff`: a first order `q`-difference equation as a recursion
@@ -81,6 +83,13 @@ theorem coeff_torusScale (q : Rˣ) (a : σ → ℤ) (f : MvPowerSeries σ R) (n 
     simp only [Finsupp.sum, Finsupp.prod, ← Finset.prod_zpow_eq_zpow_sum, zpow_mul, zpow_natCast]
   rw [torusScale_def, coeff_rescale, h]
   simp [Finsupp.prod, Units.coe_prod]
+
+/-- In finitely many variables, the `q`-shift by `a` multiplies the coefficient of `X ^ n` by
+`q ^ (a ⬝ᵥ n)`. -/
+theorem coeff_torusScale_eq_zpow_dotProduct [Fintype σ] (q : Rˣ) (a : σ → ℤ)
+    (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
+    coeff n (torusScale q a f) = ((q ^ (a ⬝ᵥ fun i ↦ (n i : ℤ)) : Rˣ) : R) * coeff n f := by
+  rw [coeff_torusScale, Finsupp.sum_fintype _ _ (by simp), dotProduct]
 
 @[simp]
 theorem constantCoeff_torusScale (q : Rˣ) (a : σ → ℤ) (f : MvPowerSeries σ R) :

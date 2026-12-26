@@ -8,9 +8,6 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Norm
 
-import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
-import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
-
 /-!
 # Local labels for homomorphisms from a number field algebra
 
@@ -64,41 +61,11 @@ variable (j : ∀ v : {w : HeightOneSpectrum (𝓞 K) // w.asIdeal.LiesOver
     (v.val.adicCompletion K →ₐ[ℚ_[p]] Ω) → AlgebraicClosure (v.val.adicCompletion K) ≃+* Ω)
   (hj : ∀ v τ x, j v τ (algebraMap (v.val.adicCompletion K) _ x) = τ x)
 
--- A norm on Ω need not be given. All embeddings in the place decomposition land
--- in its algebraic part, which carries the extension of the p-adic norm.
-private theorem exists_localLabelEquiv :
-    ∃ a : (K →+* Ω) ≃ (Σ v : 𝒱, Hom v),
-      ∀ (σ : K →+* Ω) (x : K), (a σ).2 (algebraMap K (L (a σ).1) x) = σ x := by
-  let F := integralClosure ℚ_[p] Ω
-  let : Field F := (isField_of_isIntegral_of_isField' (R := ℚ_[p]) (Field.toIsField _)).toField
-  let : Algebra ℚ Ω := ((algebraMap ℚ_[p] Ω).comp (algebraMap ℚ ℚ_[p])).toAlgebra
-  let : NormedField F := spectralNorm.normedField ℚ_[p] F
-  let : NormedAlgebra ℚ_[p] F := spectralNorm.normedAlgebra ℚ_[p] F
-  have global_mem (σ : K →+* Ω) (x : K) : σ x ∈ F :=
-    ((IsAlgebraic.algHom σ.toRatAlgHom (Algebra.IsAlgebraic.isAlgebraic x)).tower_top
-      ℚ_[p]).isIntegral
-  let g : (K →+* Ω) ≃ (K →+* F) := {
-    toFun σ := σ.codRestrict F (global_mem σ)
-    invFun σ := F.val.toRingHom.comp σ
-    left_inv σ := RingHom.ext fun x ↦ RingHom.codRestrict_apply σ F (global_mem σ) x
-    right_inv σ := RingHom.ext fun x ↦ Subtype.ext (by simp) }
-  have local_mem (v : 𝒱) (τ : Hom v) (x : L v) : τ x ∈ F :=
-    (IsAlgebraic.algHom τ (Algebra.IsAlgebraic.isAlgebraic x)).isIntegral
-  let l (v : 𝒱) : (L v →ₐ[ℚ_[p]] F) ≃ Hom v := {
-    toFun τ := F.val.comp τ
-    invFun τ := τ.codRestrict F (local_mem v τ)
-    left_inv τ := AlgHom.ext fun x ↦ Subtype.ext
-      (AlgHom.coe_codRestrict (F.val.comp τ) F (local_mem v (F.val.comp τ)) x)
-    right_inv τ := AlgHom.ext fun x ↦ AlgHom.coe_codRestrict τ F (local_mem v τ) x }
-  obtain ⟨a, ha⟩ := exists_equiv_sigma_adicCompletion K p F
-  refine ⟨(g.trans a).trans (Equiv.sigmaCongrRight l), fun σ x ↦ ?_⟩
-  exact congrArg F.val ((ha (g σ)).2 x)
-
 include hj in
 private theorem exists_adicCompletionAbsoluteLabelEquiv :
     ∃ d : (Σ v : 𝒱, Hom v × Emb v) ≃ (E →+* C),
       ∀ (v : 𝒱) (τ : Hom v) (e : Emb v) x, ι (d ⟨v, τ, e⟩ x) = j v τ (e x) := by
-  obtain ⟨a, ha⟩ := exists_localLabelEquiv (K := K) (p := p) (Ω := Ω)
+  obtain ⟨a, ha⟩ := exists_equiv_sigma_adicCompletion_of_isDomain K p Ω
   let f : (Σ v : 𝒱, Hom v × Emb v) → (E →+* C) := fun z ↦
     ι.symm.toRingHom.comp ((j z.1 z.2.1).toRingHom.comp z.2.2.toRingHom)
   have hf (v : 𝒱) (τ : Hom v) (e : Emb v) (x : E) :

@@ -271,14 +271,14 @@ theorem transpose_siegelFactor_mul_siegelFiberMap {M : Matrix (Fin g ⊕ Fin g) 
     (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω)ᵀ * siegelFiberMap M Ω = 1 :=
   transpose_siegelFactor_mul_siegelFiberMap_of_isUnit (isUnit_det_siegelFactor_map_intCast hM hΩ)
 
-/-- For symplectic `M` and `Ω` in the Siegel space, the fibre map sends `(A Ω + B)ᵀ` to
+/-- For symplectic `M` and symmetric `Ω`, the fibre map sends `(A Ω + B)ᵀ` to
 `(M · Ω)ᵀ = M · Ω`. -/
 theorem siegelFiberMap_mul_transpose_siegelNumerator
     {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ} {Ω : Matrix (Fin g) (Fin g) ℂ}
-    (hM : M ∈ symplecticGroup (Fin g) ℤ) (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
+    (hM : M ∈ symplecticGroup (Fin g) ℤ) (hΩ : Ωᵀ = Ω) :
     siegelFiberMap M Ω * (siegelNumerator (M.map ((↑) : ℤ → ℝ)) Ω)ᵀ =
       siegelAction (M.map ((↑) : ℤ → ℝ)) Ω := by
-  rw [← transpose_siegelAction (transpose_map_intCast_mul_J_mul hM) one_ne_zero hΩ,
+  rw [← transpose_siegelAction (transpose_map_intCast_mul_J_mul hM) hΩ,
     siegelAction_def, transpose_mul, siegelFiberMap_def]
 
 /-- **The period matrix times `Mᵀ`.** For a symmetric `Ω` and a real block matrix
@@ -302,10 +302,10 @@ theorem siegelFiberMap_mul_siegelPeriodMatrix_mul_transpose
     ext i j
     simp
   -- `R_M(Ω) = j(M, Ω)⁻ᵀ` cancels `j(M, Ω)ᵀ`, and turns `(A Ω + B)ᵀ` into `(M · Ω)ᵀ = M · Ω`.
-  rw [Matrix.mul_assoc, ← hMC,
-    siegelPeriodMatrix_mul_transpose _ (SiegelUpperHalfSpace.transpose_eq hΩ), mul_fromCols,
+  have hΩt := SiegelUpperHalfSpace.transpose_eq hΩ
+  rw [Matrix.mul_assoc, ← hMC, siegelPeriodMatrix_mul_transpose _ hΩt, mul_fromCols,
     siegelFiberMap_mul_transpose_siegelFactor hM hΩ,
-    siegelFiberMap_mul_transpose_siegelNumerator hM hΩ, siegelPeriodMatrix_def]
+    siegelFiberMap_mul_transpose_siegelNumerator hM hΩt, siegelPeriodMatrix_def]
 
 /-- **Period equivariance**, matrix form: for symplectic `M` and `Ω` in the Siegel space,
 `R_M(Ω) Π_Ω = Π_{M · Ω} ρ(M)` with `ρ(M) = M⁻ᵀ`. -/

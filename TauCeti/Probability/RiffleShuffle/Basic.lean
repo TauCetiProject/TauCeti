@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.Distributions.Uniform
 public import TauCeti.Data.Fin.Tuple.Standardize
+public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Data.Fin.ProdLex
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
@@ -31,10 +32,14 @@ The permutations `Equiv.Perm (Fin n)` carry a measurable structure given by inst
   probability measure.
 * `TauCeti.Probability.riffleShuffle_apply₀` computes the mass of a null-measurable set by
   counting the words whose standardizations lie in it.
+* `TauCeti.Probability.sum_riffleShuffle_real_singleton_mul`: the average of a real function of
+  permutations over the `q`-shuffle is its average over the standardizations of all words.
 * `TauCeti.Probability.riffleShuffle_one_left`: the `1`-shuffle is the Dirac measure at the
   identity, the unit of the convolution.
 * `TauCeti.Probability.riffleShuffle_mconv`: the convolution of the `a`-shuffle and the
   `b`-shuffle is the `a * b`-shuffle, for all `a` and `b`.
+* `TauCeti.Probability.mconvolutionPower_riffleShuffle`: `k` successive `q`-shuffles are one
+  `q ^ k`-shuffle.
 
 ## References
 
@@ -117,6 +122,20 @@ theorem riffleShuffle_apply [MeasurableSpace (Equiv.Perm (Fin n))] (q : ℕ)
     riffleShuffle q n s = #{i : Fin n → Fin q | standardize i ∈ s} / (q : ENNReal) ^ n :=
   riffleShuffle_apply₀ q hs.nullMeasurableSet
 
+/-- Averaging a real function `f` of permutations over the `q`-shuffle is averaging `f` of the
+standardizations of the `qⁿ` words. -/
+theorem sum_riffleShuffle_real_singleton_mul [MeasurableSpace (Equiv.Perm (Fin n))]
+    [MeasurableSingletonClass (Equiv.Perm (Fin n))] (q : ℕ) (f : Equiv.Perm (Fin n) → ℝ) :
+    ∑ w, (riffleShuffle q n).real {w} * f w =
+      (∑ i : Fin n → Fin q, f (standardize i)) / (q : ℝ) ^ n := by
+  rw [← Finset.sum_fiberwise Finset.univ standardize (fun i ↦ f (standardize i)), Finset.sum_div]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [measureReal_def, riffleShuffle_apply q (measurableSet_singleton w), Finset.sum_congr rfl
+    fun i hi ↦ congrArg f (Finset.mem_filter.mp hi).2, Finset.sum_const, nsmul_eq_mul]
+  simp only [Set.mem_singleton_iff, ENNReal.toReal_div, ENNReal.toReal_pow,
+    ENNReal.toReal_natCast]
+  ring
+
 /-- The bijection between pairs of words on `Fin a` and `Fin b` and words on `Fin (a * b)` that
 sends `(i, j)` to the word `x ↦ (i (standardize j x), j x)`, read in `Fin (a * b)` through
 `finProdFinEquiv`. -/
@@ -152,5 +171,15 @@ theorem riffleShuffle_mconv (a b n : ℕ) [MeasurableSpace (Equiv.Perm (Fin n))]
     riffleShuffle_eq_map_uniformOn, Measure.mconv, Measure.map_prod_map _ _ .of_discrete
       .of_discrete, Measure.map_map measurable_mul .of_discrete, ← uniformOn_univ_prod, hcomp,
     ← Measure.map_map .of_discrete .of_discrete, Equiv.map_uniformOn_univ]
+
+/-- The `k`-th convolution power of the `q`-shuffle, the law of `k` successive `q`-shuffles, is the
+`q ^ k`-shuffle. -/
+@[simp]
+theorem mconvolutionPower_riffleShuffle (q n k : ℕ) [MeasurableSpace (Equiv.Perm (Fin n))]
+    [MeasurableMul₂ (Equiv.Perm (Fin n))] :
+    (riffleShuffle q n).mconvolutionPower k = riffleShuffle (q ^ k) n := by
+  induction k with
+  | zero => rw [Measure.mconvolutionPower_zero, pow_zero, riffleShuffle_one_left]
+  | succ k ih => rw [Measure.mconvolutionPower_succ, ih, riffleShuffle_mconv, pow_succ]
 
 end TauCeti.Probability
