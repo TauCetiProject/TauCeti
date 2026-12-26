@@ -34,8 +34,8 @@ open Ideal
 variable {R : Type*} [CommRing R]
 
 /-- **A prime is determined modulo a radical element.** Let `x` be an element of the Jacobson
-radical of `R` and `𝔮` a finitely generated prime ideal not containing `x`. If an ideal `I ⊆ 𝔮` satisfies
-`𝔮 ⊆ I + (x)`, then `I = 𝔮`. -/
+radical of `R` and `𝔮` a finitely generated prime ideal not containing `x`. If an ideal `I ⊆ 𝔮`
+satisfies `𝔮 ⊆ I + (x)`, then `I = 𝔮`. -/
 theorem Ideal.IsPrime.eq_of_le_sup_span_singleton {q : Ideal R} (hq : q.IsPrime) (hfg : q.FG)
     {x : R} (hx : x ∈ Ring.jacobson R) (hxq : x ∉ q) {I : Ideal R} (hI : I ≤ q)
     (hle : q ≤ I ⊔ span {x}) : I = q := by

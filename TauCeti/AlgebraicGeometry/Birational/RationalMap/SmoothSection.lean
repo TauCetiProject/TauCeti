@@ -65,21 +65,13 @@ private theorem Hom.exists_stalkMap_notMem_and_algebraMap_eq [IsIntegral Y] (s :
   have := isLocalization_stalkSpecializes hsyx
   obtain ⟨⟨a, t⟩, hat⟩ := IsLocalization.surj
     ((maximalIdeal _).comap (Y.presheaf.stalkSpecializes hsyx).hom).primeCompl g
-  refine ⟨a, t, fun ht ↦ t.property ?_, ?_⟩
-  · -- `s.stalkMap y` is a local homomorphism.
-    rw [Ideal.mem_comap] at ht
-    rw [SetLike.mem_coe, Ideal.mem_comap]
-    have hcomp : (X.presheaf.stalkSpecializes hyx).hom ((s.stalkMap x).hom t) =
-        (s.stalkMap y).hom ((Y.presheaf.stalkSpecializes hsyx).hom t) :=
-      (congr($(s.stalkSpecializes_stalkMap y x hyx) (t : Y.presheaf.stalk (s x)))).symm
-    rw [hcomp] at ht
-    exact (IsLocalRing.mem_maximalIdeal _).mpr fun hu ↦
-      (IsLocalRing.mem_maximalIdeal _).mp ht (hu.map _)
-  · have := congrArg (algebraMap (Y.presheaf.stalk (s y)) Y.functionField) hat
-    rw [map_mul] at this
-    rw [← algebraMap_stalkSpecializes hsyx, ← algebraMap_stalkSpecializes hsyx, mul_comm]
-    -- The algebra structure on `𝒪_{Y,s y}` is the specialization map.
-    exact this.symm
+  refine ⟨a, t, fun ht ↦ t.property
+    ((s.comap_stalkMap_comap_stalkSpecializes_maximalIdeal hyx).le ht), ?_⟩
+  have := congrArg (algebraMap (Y.presheaf.stalk (s y)) Y.functionField) hat
+  rw [map_mul] at this
+  rw [← algebraMap_stalkSpecializes hsyx, ← algebraMap_stalkSpecializes hsyx, mul_comm]
+  -- The algebra structure on `𝒪_{Y,s y}` is the specialization map.
+  exact this.symm
 
 /-- **Hartogs' principle along a section of a smooth morphism.** Let `p : Y ⟶ X` be a smooth
 morphism of integral schemes with a section `s` and `X` locally Noetherian, and `x` a point of `X`
