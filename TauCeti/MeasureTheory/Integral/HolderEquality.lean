@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -22,9 +23,13 @@ Minkowski's inequality `‖f + g‖_p ≤ ‖f‖_p + ‖g‖_p` exactly when `f
 everywhere. For real functions, Hölder's inequality `|∫ f g| ≤ ‖f‖_p ‖g‖_q` is an equality exactly
 when moreover `f g` has constant sign almost everywhere.
 
-The integrals have to be nonzero: if `∫ g ^ q = 0`, both sides of either inequality agree for every
-`f`, while `f` is a positive multiple of `g` only if it vanishes almost everywhere. For `p = 1`
-Minkowski's inequality is always an equality.
+Against the constant `1` on a finite measure space, Hölder's inequality reads
+`(∫ f) ^ p ≤ μ(univ) ^ (p - 1) ∫ f ^ p`. For `p > 1` and `∫ f ^ p` finite, equality holds exactly
+when `f` is almost everywhere constant; here `∫ f ^ p = 0` is allowed.
+
+In the first two statements the integrals have to be nonzero: if `∫ g ^ q = 0`, both sides of
+either inequality agree for every `f`, while `f` is a positive multiple of `g` only if it vanishes
+almost everywhere. For `p = 1` Minkowski's inequality is always an equality.
 
 The Hölder case restates Mathlib's `ENNReal.lintegral_mul_eq_Lp_mul_Lq_iff_of_ne_zero_of_ne_top`,
 where the two normalised functions agree. The Minkowski case follows from it as in the usual proof
@@ -35,6 +40,8 @@ values in a strictly convex space see `MeasureTheory.eLpNorm_add_eq_add_iff`.
 ## Main results
 
 * `TauCeti.lintegral_mul_eq_iff`: the equality case of Hölder's inequality in `ℝ≥0∞`.
+* `TauCeti.rpow_lintegral_eq_measure_univ_rpow_mul_iff`: the equality case of Hölder's inequality
+  against the constant `1`, `(∫ f) ^ p ≤ μ(univ) ^ (p - 1) ∫ f ^ p`, on a finite measure space.
 * `TauCeti.lintegral_Lp_add_eq_iff`: the equality case of Minkowski's inequality in `ℝ≥0∞`.
 * `TauCeti.eNorm_integral_mul_eq_iff`: the equality case of Hölder's inequality for real functions.
 
@@ -82,6 +89,41 @@ theorem lintegral_mul_eq_iff {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ) 
     simp only [Pi.smul_apply, Pi.pow_apply, smul_eq_mul, ha]
     rw [ENNReal.mul_inv (.inl hc0) (.inl ENNReal.coe_ne_top), mul_mul_mul_comm,
       ENNReal.inv_mul_cancel hc0 ENNReal.coe_ne_top, one_mul]
+
+/-- **Equality in Hölder's inequality against the constant `1`**: for a finite measure `μ`,
+`p > 1` and `∫ f ^ p < ∞`, the inequality `(∫ f) ^ p ≤ μ(univ) ^ (p - 1) ∫ f ^ p`
+(`TauCeti.rpow_lintegral_le_measure_univ_rpow_mul`) is an equality exactly when `f` is almost
+everywhere constant. -/
+theorem rpow_lintegral_eq_measure_univ_rpow_mul_iff [IsFiniteMeasure μ] {f : α → ℝ≥0∞}
+    (hf : AEMeasurable f μ) {p : ℝ} (hp : 1 < p) (hftop : ∫⁻ a, f a ^ p ∂μ ≠ ∞) :
+    (∫⁻ a, f a ∂μ) ^ p = μ Set.univ ^ (p - 1) * ∫⁻ a, f a ^ p ∂μ ↔
+      ∃ c : ℝ≥0∞, f =ᵐ[μ] fun _ ↦ c := by
+  have hp0 : 0 < p := zero_lt_one.trans hp
+  constructor
+  · intro h
+    rcases eq_or_ne (∫⁻ a, f a ^ p ∂μ) 0 with h0 | h0
+    · refine ⟨0, ((lintegral_eq_zero_iff' (hf.pow_const p)).1 h0).mono fun a ha ↦ ?_⟩
+      exact (ENNReal.rpow_eq_zero_iff_of_pos hp0).1 ha
+    have hμ : μ Set.univ ≠ 0 := fun hμ ↦ h0 (by simp [Measure.measure_univ_eq_zero.1 hμ])
+    have hpq : p.HolderConjugate (p / (p - 1)) := Real.HolderConjugate.conjExponent hp
+    have hexp : (p - 1) * (1 / p) = 1 / (p / (p - 1)) := by
+      rw [one_div_div, mul_one_div]
+    -- Taking `p`-th roots gives equality in Hölder's inequality for `f` and `1`.
+    have hroot : ∫⁻ a, f a * 1 ∂μ = (∫⁻ a, f a ^ p ∂μ) ^ (1 / p) *
+        (∫⁻ _, (1 : ℝ≥0∞) ^ (p / (p - 1)) ∂μ) ^ (1 / (p / (p - 1))) := by
+      simp only [mul_one, ENNReal.one_rpow, lintegral_const, one_mul]
+      rw [← hexp, ENNReal.rpow_mul, ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity), mul_comm,
+        ← h, one_div, ENNReal.rpow_rpow_inv hp0.ne']
+    obtain ⟨c, -, hc⟩ := (lintegral_mul_eq_iff hf aemeasurable_const hpq h0 hftop
+      (by simpa using hμ) (by simp)).1 hroot
+    refine ⟨(c : ℝ≥0∞) ^ p⁻¹, hc.mono fun a ha ↦ ?_⟩
+    simp only [ENNReal.one_rpow, mul_one] at ha
+    rw [← ha, ENNReal.rpow_rpow_inv hp0.ne']
+  · rintro ⟨c, hc⟩
+    rw [lintegral_congr_ae hc, lintegral_congr_ae (hc.mono fun a ha ↦ congrArg (· ^ p) ha),
+      lintegral_const, lintegral_const, ENNReal.mul_rpow_of_nonneg _ _ hp0.le,
+      ENNReal.rpow_eq_mul_rpow_sub_one (μ Set.univ) hp.le]
+    ring
 
 /-- If Minkowski's inequality is an equality for `f` and `g`, then `f ^ p` is a positive multiple of
 `(f + g) ^ p` almost everywhere. -/

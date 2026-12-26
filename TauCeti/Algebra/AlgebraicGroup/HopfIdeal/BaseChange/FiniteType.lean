@@ -24,7 +24,8 @@ known only up to an equality with the base change of the Hopf ideal over the gro
 * `TauCeti.FiniteTypeCommHopfAlgCat.quotientBaseChangeIsoOfEq`: if the base change of a Hopf
   ideal `I` of `H` equals a Hopf ideal `J` of `K ⊗[k] H`, then `K ⊗[k] (H ⧸ I) ≅ (K ⊗[k] H) ⧸ J`,
   compatibly with the quotient morphisms.
-* `TauCeti.FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal` and
+* `TauCeti.FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal`,
+  `TauCeti.FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv` and
   `TauCeti.FiniteTypeCommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso`:
   base change of Hopf ideals in stages, and transport along an equivalence of extension rings, as
   pullbacks along the finite-type tower comparison
@@ -109,6 +110,20 @@ theorem baseChangeHopfIdeal_baseChangeHopfIdeal (H : FiniteTypeCommHopfAlgCat.{u
         (ConcreteCategory.bijective_of_isIso (baseChangeTowerIso (E := E) k K H).hom).2 := by
   rw [CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal k K (E := E)]
   simp only [toBialgHom, baseChangeTowerIso_hom_hom]
+
+/-- The two-step base change of a Hopf ideal, pulled back along the inverse of the finite-type
+tower comparison, is its one-step base change. -/
+theorem comapOfSurjective_baseChangeTowerIso_inv (H : FiniteTypeCommHopfAlgCat.{u, v} k)
+    (J : HopfIdeal k H) :
+    (CommHopfAlgCat.baseChangeHopfIdeal (K := K)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := E) J)).comapOfSurjective
+        (toBialgHom (baseChangeTowerIso (E := E) k K H).inv)
+        (ConcreteCategory.bijective_of_isIso (baseChangeTowerIso (E := E) k K H).inv).2 =
+      CommHopfAlgCat.baseChangeHopfIdeal (K := K) J := by
+  simp only [CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal k K (E := E), toBialgHom,
+    baseChangeTowerIso_inv_hom]
+  exact CommHopfAlgCat.comapOfSurjective_inv_hom
+    (CommHopfAlgCat.baseChangeTowerIso (E := E) k K H.obj).symm _
 
 end Tower
 

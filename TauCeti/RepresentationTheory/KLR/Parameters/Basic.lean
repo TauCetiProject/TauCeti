@@ -259,6 +259,14 @@ theorem Q_map (f : k →+* k') (i j : I) : (P.map f).Q i j = MvPolynomial.map f 
   unfold Q
   split_ifs <;> simp
 
+/-- Equality of parameter polynomials along a colour map persists under coefficient change. -/
+theorem Q_comp_eq_of_map_eq {P : Parameters A k} {J : Type*} {B : SymmetrizableDatum J}
+    {P' : Parameters A k'} {Q : Parameters B k} {Q' : Parameters B k'}
+    (g : k →+* k') (hP : P.map g = P') (hQ : Q.map g = Q')
+    (f : J → I) (h : ∀ i j, P.Q (f i) (f j) = Q.Q i j) (i j : J) :
+    P'.Q (f i) (f j) = Q'.Q i j := by
+  rw [← hP, ← hQ, Q_map, Q_map, h]
+
 /-- Parameters with prescribed leading units and all lower coefficients zero. -/
 def ofUnits (t : ∀ i j : I, i ≠ j → kˣ)
     (ht : ∀ i j (h : i ≠ j), A.cartan i j = 0 → t i j h = t j i (Ne.symm h)) : Parameters A k where

@@ -42,6 +42,9 @@ reconstruction specialize `CommGroup.sum_inv_mul_monoidHom_apply_eq_ite` and
   `walsh S` for exactly one `S`.
 * `TauCeti.expect_walsh`, `TauCeti.expect_walsh_mul_walsh`: the average of `walsh S` is `1` or
   `0` according as `S` is empty or not, and the Walsh characters are orthonormal.
+* `TauCeti.walsh_signCubeEquiv`, `TauCeti.sum_prod_units_mul_prod_units`: on the sign vectors
+  `ι → ℤˣ` the Walsh characters are the products of signs over the finite sets of coordinates, and
+  their orthogonality as a sum over the sign vectors.
 * `TauCeti.sum_walsh_mul_walsh`: the character kernel is the cube cardinality on the
   diagonal and zero off it.
 * `TauCeti.sum_walsh_smul_walshCoeff`: the Walsh expansion
@@ -86,11 +89,30 @@ lemma walsh_singleton (i : ι) (x : ι → ZMod 2) : walsh {i} x = (-1) ^ (x i).
   simp [walsh_def]
 
 /-- A singleton Walsh character is the corresponding coordinate sign. -/
-@[simp] theorem walsh_singleton_signCubeEquiv (ε : ι → ℤˣ) (i : ι) :
+theorem walsh_singleton_signCubeEquiv (ε : ι → ℤˣ) (i : ι) :
     walsh {i} (signCubeEquiv ι ε) = ((ε i : ℤ) : ℝ) := by
   rw [walsh_singleton, signCubeEquiv_apply]
   rcases Int.units_eq_one_or (ε i) with h | h <;>
     simp [h, additiveIntUnitsAddEquiv_apply, ZMod.val_one]
+
+/-- On the sign vectors, a Walsh character is the product of the signs over its set of
+coordinates. -/
+@[simp] theorem walsh_signCubeEquiv (S : Finset ι) (ε : ι → ℤˣ) :
+    walsh S (signCubeEquiv ι ε) = ∏ i ∈ S, ((ε i : ℤ) : ℝ) := by
+  rw [walsh_def]
+  exact prod_congr rfl fun i _ ↦ by rw [← walsh_singleton, walsh_singleton_signCubeEquiv]
+
+/-- A singleton Walsh scalar action becomes the corresponding unit-sign action. -/
+theorem walsh_singleton_signCubeEquiv_smul {E : Type*}
+    [AddCommGroup E] [Module ℝ E] (ε : ι → ℤˣ) (i : ι) (v : E) :
+    walsh {i} (signCubeEquiv ι ε) • v = ε i • v := by
+  simp only [walsh_singleton_signCubeEquiv, Int.cast_smul_eq_zsmul, Units.smul_def]
+
+/-- A degree-one Walsh sum becomes a signed sum under the sign-cube equivalence. -/
+theorem sum_walsh_singleton_signCubeEquiv_smul [Fintype ι] {E : Type*}
+    [AddCommGroup E] [Module ℝ E] (ε : ι → ℤˣ) (v : ι → E) :
+    (∑ i, walsh {i} (signCubeEquiv ι ε) • v i) = ∑ i, ε i • v i := by
+  simp only [walsh_singleton_signCubeEquiv_smul]
 
 /-- A coordinate function takes the same value at two points exactly when the points agree at
 that coordinate. -/
@@ -218,6 +240,21 @@ theorem existsUnique_walsh_eq_addChar [Finite ι] (ψ : AddChar (ι → ZMod 2) 
       rcases hsign i with h | h <;> simp [S, h]
   exact ⟨S, hS, fun T hT ↦ walsh_injective (hT.symm.trans hS)⟩
 
+/-- Flipping one coordinate subtracts twice that coordinate's term from a degree-one
+Walsh sum. -/
+theorem sum_walsh_singleton_add_single_smul [Fintype ι] [DecidableEq ι] {E : Type*}
+    [AddCommGroup E] [Module ℝ E] (v : ι → E) (x : ι → ZMod 2) (i : ι) :
+    (∑ j, walsh {j} (x + Pi.single i 1) • v j) =
+      (∑ j, walsh {j} x • v j) - 2 • (walsh {i} x • v i) := by
+  have h (j : ι) : walsh {j} (x + Pi.single i 1) • v j =
+      walsh {j} x • v j - if j = i then 2 • (walsh {i} x • v i) else 0 := by
+    by_cases hj : j = i
+    · subst j
+      simp [walsh_add, walsh_single_one, two_smul, sub_eq_add_neg]
+    · simp [walsh_add, walsh_single_one, hj, Ne.symm hj]
+  simp_rw [h]
+  simp [sum_sub_distrib]
+
 /-! ### Averages of Walsh characters -/
 
 section Fintype
@@ -232,6 +269,16 @@ lemma expect_walsh (S : Finset ι) : 𝔼 x, walsh S x = if S = ∅ then 1 else 
 lemma expect_walsh_mul_walsh (S T : Finset ι) :
     𝔼 x, walsh S x * walsh T x = if S = T then 1 else 0 := by
   simp_rw [walsh_mul_walsh, expect_walsh, symmDiff_eq_empty]
+
+/-- **Orthogonality of products of signs.** The sum over all sign vectors `ε : ι → ℤˣ` of the
+product of `ε` over `S` and of `ε` over `T` is `2 ^ |ι|` if `S = T` and `0` otherwise. -/
+theorem sum_prod_units_mul_prod_units (S T : Finset ι) :
+    ∑ ε : ι → ℤˣ, (∏ i ∈ S, ((ε i : ℤ) : ℝ)) * ∏ i ∈ T, ((ε i : ℤ) : ℝ) =
+      if S = T then 2 ^ Fintype.card ι else 0 := by
+  have h := expect_walsh_mul_walsh S T
+  rw [Fintype.expect_eq_sum_div_card, div_eq_iff (by positivity),
+    ← (signCubeEquiv ι).sum_comp] at h
+  simpa using h
 
 omit [DecidableEq ι] in
 /-- The sum of all Walsh characters at `x` is `2 ^ n` at `x = 0` and vanishes elsewhere, where
@@ -351,6 +398,20 @@ lemma walshCoeff_add_right (f : (ι → ZMod 2) → E) (a : ι → ZMod 2) (S : 
   refine Fintype.expect_equiv (Equiv.addRight a) _ _ fun x ↦ ?_
   simp only [Equiv.coe_addRight, walsh_add, smul_smul, mul_left_comm (walsh S a),
     walsh_mul_self, mul_one]
+
+/-- An even cube function has vanishing Walsh coefficients at odd degrees. -/
+theorem walshCoeff_eq_zero_of_add_one_eq_of_odd {G : Type*}
+    [AddCommGroup G] [Module ℝ G] {f : (ι → ZMod 2) → G}
+    (hf : ∀ x, f (x + 1) = f x) {S : Finset ι} (hS : Odd S.card) :
+    walshCoeff f S = 0 := by
+  have hw : walsh S (1 : ι → ZMod 2) = -1 := by
+    simpa [walsh_def, ZMod.val_one_eq_one_mod] using hS.neg_one_pow (α := ℝ)
+  have he := walshCoeff_add_right f 1 S
+  simp only [hf, hw, neg_one_smul] at he
+  have hz : (2 : ℝ) • walshCoeff f S = 0 := by
+    rw [two_smul]
+    exact (congrArg (· + walshCoeff f S) he).trans (neg_add_cancel _)
+  exact (smul_eq_zero.mp hz).resolve_left (by norm_num)
 
 /-- The Walsh coefficient at `S` of the directional Laplacian
 `x ↦ (2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))` is `walshCoeff f S` if `i ∈ S` and

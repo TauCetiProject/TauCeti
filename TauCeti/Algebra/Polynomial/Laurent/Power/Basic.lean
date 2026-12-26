@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
-import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
@@ -18,6 +18,10 @@ For every positive natural number `n`, the substitution `T ↦ Tⁿ` is integral
 commutative coefficient ring. Together with injectivity of the exponent map, lying over
 therefore makes the corresponding morphism of spectra surjective. This applies even when
 `n` vanishes in the coefficient ring, as in inseparable power maps of the multiplicative group.
+
+The substitutions for all `n > 0` form an action of the multiplicative monoid of positive integers
+on the ring of Laurent polynomials (`LaurentPolynomial.expandMonoidHom`). Evaluation at a unit `u`
+after `T ↦ Tⁿ` is evaluation at `uⁿ` (`LaurentPolynomial.eval₂_expandMonoidHom`).
 
 The image of the substitution consists of the Laurent polynomials whose exponents are multiples of
 `n` (`LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff`).
@@ -38,6 +42,61 @@ public section
 namespace LaurentPolynomial
 
 open scoped LaurentPolynomial Polynomial
+
+/-- The substitutions `T ↦ Tⁿ` as an action of the multiplicative monoid of positive integers on
+`R[T;T⁻¹]` by ring endomorphisms. -/
+noncomputable def expandMonoidHom (R : Type*) [CommSemiring R] :
+    ℕ+ →* (R[T;T⁻¹] →+* R[T;T⁻¹]) where
+  toFun n := AddMonoidAlgebra.mapDomainAlgHom R R (AddMonoidHom.mulRight (n : ℤ))
+  map_one' := LaurentPolynomial.ringHom_ext'
+    (RingHom.ext fun a ↦ by
+      simp only [RingHom.comp_apply, RingHom.coe_coe, C_eq_algebraMap, AlgHom.commutes,
+        RingHom.one_def, RingHom.id_apply])
+    (by rw [RingHom.coe_coe, mapDomainAlgHom_mulRight_T, PNat.one_coe, Nat.cast_one, mul_one,
+      RingHom.one_def, RingHom.id_apply])
+  map_mul' m n := LaurentPolynomial.ringHom_ext'
+    (RingHom.ext fun a ↦ by
+      simp only [RingHom.comp_apply, RingHom.coe_coe, C_eq_algebraMap, AlgHom.commutes,
+        RingHom.mul_def])
+    (by simp only [RingHom.mul_def, RingHom.comp_apply, RingHom.coe_coe,
+      mapDomainAlgHom_mulRight_T, PNat.mul_coe, Nat.cast_mul, mul_assoc, mul_comm (n : ℤ)])
+
+section Expand
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S]
+
+theorem expandMonoidHom_apply (n : ℕ+) (p : R[T;T⁻¹]) :
+    expandMonoidHom R n p =
+      AddMonoidAlgebra.mapDomainAlgHom R R (AddMonoidHom.mulRight (n : ℤ)) p :=
+  (rfl)
+
+/-- The substitution `T ↦ Tⁿ` sends `Tᵐ` to `T^{mn}`. -/
+@[simp]
+theorem expandMonoidHom_T (n : ℕ+) (m : ℤ) :
+    expandMonoidHom R n (T m) = T (m * (n : ℕ)) := by
+  rw [expandMonoidHom_apply, mapDomainAlgHom_mulRight_T]
+
+/-- The substitution `T ↦ Tⁿ` fixes the constants. -/
+@[simp]
+theorem expandMonoidHom_C (n : ℕ+) (a : R) : expandMonoidHom R n (C a) = C a := by
+  rw [expandMonoidHom_apply, C_eq_algebraMap, AlgHom.commutes]
+
+/-- The substitution `T ↦ Tⁿ` sends the generic unit to its `n`-th power. -/
+theorem expandMonoidHom_genericUnit (n : ℕ+) :
+    expandMonoidHom R n (genericUnit R : R[T;T⁻¹]) = (genericUnit R : R[T;T⁻¹]) ^ (n : ℕ) := by
+  rw [genericUnit_val, expandMonoidHom_T, T_pow, mul_comm]
+
+/-- Evaluation at `u` after the substitution `T ↦ Tⁿ` is evaluation at `uⁿ`. -/
+@[simp]
+theorem eval₂_expandMonoidHom (f : R →+* S) (u : Sˣ) (n : ℕ+) (p : R[T;T⁻¹]) :
+    eval₂ f u (expandMonoidHom R n p) = eval₂ f (u ^ (n : ℕ)) p := by
+  let := f.toAlgebra
+  have h := DFunLike.congr_fun
+    (TauCeti.laurentEval_comp_mapDomainAlgHom_mulRight (R := R) u (n : ℤ)) p
+  rwa [AlgHom.comp_apply, ← expandMonoidHom_apply, TauCeti.laurentEval_eq_eval₂,
+    TauCeti.laurentEval_eq_eval₂, zpow_natCast, RingHom.algebraMap_toAlgebra] at h
+
+end Expand
 
 /-- Substituting `Tⁿ` for `T` is integral when `n > 0`, with no assumption on the
 characteristic or reducedness of the coefficient ring. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Related
 
@@ -22,7 +23,9 @@ compare the two fields in the infinitesimal adjoint calculation.
 
 * `mulRightInvariantVectorField`: the right-invariant field generated at the identity.
 * `mulRightInvariantVectorFieldEquiv`: right translation as a continuous linear equivalence
-  `v ↦ v^R g` from the Lie algebra to the tangent space at `g`.
+  `v ↦ v^R g` from the Lie algebra to the tangent space at `g`. Its inverse, translation back to the
+  identity, is invariant under right translations
+  (`TauCeti.mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul_right`).
 
 ## Main results
 
@@ -43,11 +46,16 @@ compare the two fields in the infinitesimal adjoint calculation.
 * `contMDiff_mulRightInvariantVectorField_modelSpace`: jointly `C^m` in the generator and group
   point when multiplication is `C^n` and `m + 1 ≤ n`.
 * `contMDiff_mulRightInvariantVectorField_infty`: a right-invariant field is smooth.
+* `TauCeti.contMDiff_mulRightInvariantVectorFieldEquiv_symm`: translation back to the identity is a
+  `C^m` function on the tangent bundle when the group is `C^n` and `m + 1 ≤ n`.
 * `contMDiff_mulRightInvariantVectorField_comp`: along a `C^m` curve `a` of generators, the
   time-dependent field `(t, g) ↦ (a t)^R g` is jointly `C^m`.
 * `contMDiff_mvfderiv_mulRightInvariantVectorField`: differentiating a smooth vector-valued
   function along a right-invariant field gives a smooth function.
 * `rightInvariantDerivative`: right-invariant differentiation bundled as a smooth scalar function.
+* `TauCeti.exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le`: a `C¹` function of
+  compact support on a group with `C¹` multiplication modelled on a proper space changes at rate
+  at most `C ‖v‖` along `v^R`, uniformly in `v` and the point.
 * `GroupLieAlgebra.mfderiv_inv_mulInvariantVectorField`: inversion carries the left-invariant
   field of `v` to minus its right-invariant field, `d(inv)_g (v^L g) = -v^R g⁻¹`.
 * `GroupLieAlgebra.contMDiffAt_mulRightInvariantVectorField`,
@@ -266,6 +274,21 @@ theorem mulRightInvariantVectorFieldEquiv_symm_apply (g : G) (w : TangentSpace I
     (mulRightInvariantVectorFieldEquiv I g).symm w = mfderiv I I (· * g⁻¹) g w :=
   (rfl)
 
+namespace TauCeti
+
+/-- Translation back to the identity is invariant under right translations: a tangent vector at `g`
+and its image at `g * h` under right translation by `h` have the same translate. Not `@[simp]`:
+`mulRightInvariantVectorFieldEquiv_symm_apply` rewrites the left-hand side. -/
+theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul_right (g h : G) (w : TangentSpace I g) :
+    (mulRightInvariantVectorFieldEquiv I (g * h)).symm (mfderiv I I (· * h) g w) =
+      (mulRightInvariantVectorFieldEquiv I g).symm w := by
+  obtain ⟨v, rfl⟩ := (mulRightInvariantVectorFieldEquiv I g).surjective w
+  rw [ContinuousLinearEquiv.symm_apply_apply, mulRightInvariantVectorFieldEquiv_apply,
+    mfderiv_mul_right_mulRightInvariantVectorField, ← mulRightInvariantVectorFieldEquiv_apply,
+    ContinuousLinearEquiv.symm_apply_apply]
+
+end TauCeti
+
 /-- At the identity, `mulRightInvariantVectorFieldEquiv` is the identity of the Lie algebra. -/
 @[simp]
 theorem mulRightInvariantVectorFieldEquiv_one :
@@ -309,6 +332,43 @@ theorem contMDiff_mulRightInvariantVectorField_infty
     (I := I) (G := G) (m := ∞) (n := ∞) (by simp)
   exact h.comp (contMDiff_const.prodMk contMDiff_id)
 
+namespace TauCeti
+
+/-- **Right translation to the identity is a `C^m` function on the tangent bundle** of a `C^n` Lie
+group, for `m + 1 ≤ n`: it sends a tangent vector `v` at `g` to its image in the Lie algebra under
+the derivative of right translation by `g⁻¹`. -/
+theorem contMDiff_mulRightInvariantVectorFieldEquiv_symm {m n : ℕ∞ω} [LieGroup I n G]
+    (hmn : m + 1 ≤ n) :
+    let _ : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := n) (le_add_self.trans hmn)
+    ContMDiff I.tangent 𝓘(𝕜, E) m
+      -- `GroupLieAlgebra I G` is the model space `E` by definition.
+      (fun v : TangentBundle I G ↦
+        show E from (mulRightInvariantVectorFieldEquiv I v.proj).symm v.snd) := by
+  intro _ v₀
+  -- The translate of `v` is the image of `(v, 0)`, at the point `(g, g⁻¹)`, under the derivative of
+  -- multiplication. This is a tangent vector at `g * g⁻¹ = 1`.
+  have hinv : ContMDiff I.tangent I.tangent m
+      (fun v : TangentBundle I G ↦ (⟨v.proj⁻¹, 0⟩ : TangentBundle I G)) :=
+    contMDiff_tangentBundle_mk_zero (((contMDiff_inv I n).of_le (le_self_add.trans hmn)).comp
+      (contMDiff_proj (TangentSpace I)))
+  have hF : ContMDiff I.tangent I.tangent m (fun v : TangentBundle I G ↦
+      (⟨1, (mulRightInvariantVectorFieldEquiv I v.proj).symm v.snd⟩ : TangentBundle I G)) := by
+    refine (contMDiff_tangentMap_mul_prod_comp hmn id
+      (fun v : TangentBundle I G ↦ ⟨v.proj⁻¹, 0⟩) contMDiff_id hinv).congr fun v ↦ ?_
+    rw [tangentMap_mul_prod_apply]
+    simp only [id_eq, map_zero, add_zero, mulRightInvariantVectorFieldEquiv_symm_apply]
+    rw [mul_inv_cancel]
+    -- Both sides are the same vector of the model space `E`, over the base point `1`.
+    rfl
+  refine (contMDiffAt_totalSpace_iff.1 (hF v₀)).2.congr_of_eventuallyEq (.of_forall fun v ↦ ?_)
+  -- In the trivialization at `1`, the fibre coordinate of a vector over `1` is the vector itself.
+  have h := Trivialization.continuousLinearMapAt_apply_of_mem 𝕜
+    (trivializationAt E (TangentSpace I) (1 : G)) (mem_baseSet_trivializationAt E _ (1 : G))
+    ((mulRightInvariantVectorFieldEquiv I v.proj).symm v.snd)
+  exact (Manifold.continuousLinearMapAt_trivializationAt_self (1 : G) _).symm.trans h
+
+end TauCeti
+
 /-- For a `C^m` curve `a` in the Lie algebra and multiplication of class `C^n`, `m + 1 ≤ n`, the
 time-dependent vector field `(t, g) ↦ (a t)^R g` is jointly `C^m`. -/
 theorem contMDiff_mulRightInvariantVectorField_comp {m n : ℕ∞ω} [ContMDiffMul I n G]
@@ -346,6 +406,43 @@ theorem rightInvariantDerivative_apply
     rightInvariantDerivative v f g =
       mvfderiv I f g (mulRightInvariantVectorField v g) :=
   by simp only [rightInvariantDerivative, ContMDiffMap.coeFn_mk]
+
+open scoped Topology in
+/-- **Bounded rate of change along right-invariant fields.** A `C¹` function `f` of compact
+support on a group `G` with `C¹` multiplication, modelled on a proper space, varies at most at the
+rate `C ‖v‖` in the direction of the right-invariant field `v^R`, with one constant `C` for all
+generators `v` and all points of `G`. -/
+theorem TauCeti.exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le
+    [NormedAlgebra ℝ 𝕜] [ProperSpace E] [ContMDiffMul I 1 G]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : G → F}
+    (hf : ContMDiff I 𝓘(𝕜, F) 1 f) (hfc : HasCompactSupport f) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (g : G) (v : E),
+      ‖mvfderiv I f g (mulRightInvariantVectorField (I := I) v g)‖ ≤ C * ‖v‖ := by
+  -- The derivative is jointly continuous in the direction and the point.
+  have hcont : Continuous fun p : E × G ↦
+      mvfderiv I f p.2 (mulRightInvariantVectorField (I := I) p.1 p.2) :=
+    ((hf.contMDiff_mvfderiv_apply (m := 0) (by simp)).comp
+      (contMDiff_mulRightInvariantVectorField_modelSpace (n := 1) (by simp))).continuous
+  obtain ⟨C, hC⟩ := ((isCompact_closedBall (0 : E) 1).prod hfc).exists_bound_of_continuousOn
+    hcont.continuousOn
+  refine ⟨max C 0, le_max_right _ _, fun g v ↦ ?_⟩
+  by_cases hg : g ∈ tsupport f
+  · -- Over the support, scale the bound for the unit vectors.
+    let L : E →L[𝕜] F := (mvfderiv I f g).comp
+      (mulRightInvariantVectorFieldEquiv I g : GroupLieAlgebra I G →L[𝕜] TangentSpace I g)
+    have hL (w : E) : L w = mvfderiv I f g (mulRightInvariantVectorField (I := I) w g) :=
+      congrArg (mvfderiv I f g) (mulRightInvariantVectorFieldEquiv_apply g w)
+    rw [← hL]
+    refine L.le_of_opNorm_le (ContinuousLinearMap.opNorm_le_of_unit_norm (le_max_right _ _)
+      fun w hw ↦ ?_) v
+    rw [hL]
+    exact (hC (w, g) ⟨by simp [hw], hg⟩).trans (le_max_left _ _)
+  · have h0 : mvfderiv I f g = 0 := by
+      have : f =ᶠ[𝓝 g] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 hg
+      rw [this.mvfderiv_eq]
+      exact mvfderiv_const (0 : F)
+    rw [h0]
+    simpa using by positivity
 
 section Inversion
 

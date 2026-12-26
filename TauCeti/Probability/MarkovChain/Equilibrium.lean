@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Coupling.Convergence
+public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Product.Basic
 public import TauCeti.Probability.MarkovChain.Transient.Occupation
 
@@ -26,6 +27,9 @@ is essential: an invariant probability alone does not prevent periodic oscillati
 
 The distance is Mathlib's `MeasureTheory.tvDist`, with values in `[0, 2]` for probability
 measures, rather than the normalization with values in `[0, 1]`.
+
+On a finite state space the convergence is uniform in the initial state, so the mixing time
+`t_mix(ε)` is finite for every `ε > 0` (`ProbabilityTheory.Kernel.Invariant.mixingTime_ne_top`).
 
 ## References
 
@@ -62,6 +66,21 @@ theorem Invariant.tendsto_tvDist_pow_comp (hπ : κ.Invariant π) (hκ : κ.IsAp
   have hlim := κ.tendsto_tvDist_pow_comp_of_parallelComp_isRecurrent hrec ν π
     (measure_univ.trans measure_univ.symm)
   simpa only [hπ.pow_comp] using hlim
+
+/-- An irreducible aperiodic chain on a finite state space has a finite mixing time `t_mix(ε)` at
+every level `ε > 0`. -/
+theorem Invariant.mixingTime_ne_top [Finite α] (hπ : κ.Invariant π) (hκ : κ.IsAperiodic) {ε : ℝ}
+    (hε : 0 < ε) : κ.mixingTime π ε ≠ ⊤ := by
+  have : Nonempty α := nonempty_of_isProbabilityMeasure π
+  have hev : ∀ᶠ t : ℕ in atTop, ∀ x, tvDist ((κ ^ t) x) π / 2 ≤ ε := by
+    refine eventually_all.2 fun x ↦ ?_
+    have h := hπ.tendsto_tvDist_pow_comp hκ (Measure.dirac x)
+    filter_upwards [h.eventually_le_const (mul_pos two_pos hε)] with t ht
+    rw [Measure.dirac_bind (Kernel.measurable _)] at ht
+    linarith
+  obtain ⟨t, ht⟩ := hev.exists
+  exact ((mixingTime_le_of_tvToStationary_le (tvToStationary_le_iff.2 ht)).trans_lt
+    (ENat.natCast_lt_top t)).ne
 
 end ProbabilityTheory.Kernel
 

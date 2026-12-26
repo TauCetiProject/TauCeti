@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.AlgebraicGeometry.Fibers
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 public import TauCeti.RingTheory.Grassmannian.Incidence
 
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
+import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
 import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
@@ -58,6 +61,8 @@ Grassmannians formalization.
   the ideal sheaf cut out by the transition conditions and its closed subscheme.
 * `TauCeti.AlgebraicGeometry.flagIncidence`, `TauCeti.AlgebraicGeometry.flagScheme`: the flag
   incidence ideal sheaf and the flag scheme.
+  `TauCeti.AlgebraicGeometry.flagSchemeIsoTransitionScheme` identifies it with the transition
+  scheme of the identity transitions.
 * `TauCeti.AlgebraicGeometry.GrassmannianFlag`: flags of Grassmannian points of an arbitrary
   module, that is, nested kernels whose finite projective quotients have prescribed ranks.
 * `TauCeti.AlgebraicGeometry.GrassmannianFlag.restrict`: select the steps indexed by a monotone
@@ -69,6 +74,8 @@ Grassmannians formalization.
   list, consecutive identity transitions define the same ideal sheaf as all pairs `i < j`.
 * `TauCeti.AlgebraicGeometry.transitionSchemeHomEquiv`: affine points of the transition scheme
   are families of Grassmannian points compatible with every transition.
+* `TauCeti.AlgebraicGeometry.ker_genericFiberι_comp_transitionSchemeι`: a flat transition scheme is
+  the schematic closure of its generic fibre in the product of the Grassmannians.
 * `TauCeti.AlgebraicGeometry.isIso_transitionSchemeι_left_of_eq_smul_one`: transitions that are
   scalar self-maps impose no condition.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv`: affine points of the flag scheme are nested
@@ -295,6 +302,17 @@ theorem ker_transitionSchemeι :
     (transitionSchemeι R M q s t α).left.ker = transitionIncidence R M q s t α :=
   Scheme.IdealSheafData.ker_subschemeι _
 
+/-- **A flat transition scheme is the schematic closure of its generic fibre.** Let `K` be an
+algebra that contains `R`, for instance the fraction field of a domain `R`. If the transition scheme
+is flat over `R`, then the ideal sheaf of the schematic image of its base change to `K` in the
+product of the Grassmannians over `R` is the transition incidence. -/
+theorem ker_genericFiberι_comp_transitionSchemeι (K : Type u) [CommRing K] [Algebra R K]
+    (hRK : Function.Injective (algebraMap R K)) [Flat (transitionScheme R M q s t α).hom] :
+    (genericFiberι R K (transitionScheme R M q s t α).hom ≫
+      (transitionSchemeι R M q s t α).left).ker = transitionIncidence R M q s t α := by
+  have := isSchemeTheoreticallyDominant_genericFiberι R K hRK (transitionScheme R M q s t α).hom
+  rw [Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant, ker_transitionSchemeι]
+
 instance : IsClosedImmersion (transitionSchemeι R M q s t α).left :=
   inferInstanceAs (IsClosedImmersion (transitionIncidence R M q s t α).subschemeι)
 
@@ -355,68 +373,40 @@ theorem transitionScheme_hom_ext {T : Scheme} {f g : T ⟶ (transitionScheme R M
     exact (Category.assoc _ _ _).trans ((hπ i).trans (Category.assoc _ _ _).symm)
   exact congrArg Over.Hom.left h
 
-variable (q s t α) in
-/-- The families of Grassmannian points of `A ⊗[R] M` of the ranks `q` that are compatible with
-the transitions `α`. -/
-private abbrev CompatibleFamily (A : Type u) [CommRing A] [Algebra R A] :=
-  {N : ∀ i, G(q i, A ⊗[R] M; A) //
-    ∀ a, (N (s a)).toSubmodule.map ((α a).baseChange A) ≤ (N (t a)).toSubmodule}
-
-private theorem transitionIncidence_le_ker_of_point (N : CompatibleFamily q s t α A) :
-    transitionIncidence R M q s t α ≤ (flagGrassmannianProductHomEquiv.symm N.val).left.ker := by
-  rw [transitionIncidence_le_ker_iff]
-  simpa only [Equiv.apply_symm_apply] using N.property
-
-private theorem transitionPoint_compatible
-    (g : affineOver (R := R) A ⟶ transitionScheme R M q s t α) (a : ι) :
-    (flagGrassmannianProductHomEquiv (g ≫ transitionSchemeι R M q s t α) (s a)).toSubmodule.map
-        ((α a).baseChange A) ≤
-      (flagGrassmannianProductHomEquiv (g ≫ transitionSchemeι R M q s t α) (t a)).toSubmodule := by
-  revert a
-  rw [← transitionIncidence_le_ker_iff, Over.comp_left, ← ker_transitionSchemeι]
-  exact Scheme.Hom.le_ker_comp _ _
-
-private noncomputable def transitionPointLift (N : CompatibleFamily q s t α A) :
-    affineOver (R := R) A ⟶ transitionScheme R M q s t α :=
-  Over.homMk (IsClosedImmersion.lift (transitionSchemeι R M q s t α).left
-    (flagGrassmannianProductHomEquiv.symm N.val).left
-    ((ker_transitionSchemeι R M q s t α).trans_le (transitionIncidence_le_ker_of_point N))) (by
-      rw [← Over.w (transitionSchemeι R M q s t α), IsClosedImmersion.lift_fac_assoc,
-        Over.w (flagGrassmannianProductHomEquiv.symm N.val)])
-
-private theorem transitionPointLift_comp (N : CompatibleFamily q s t α A) :
-    transitionPointLift N ≫ transitionSchemeι R M q s t α =
-      flagGrassmannianProductHomEquiv.symm N.val := by
-  apply Over.OverMorphism.ext
-  exact IsClosedImmersion.lift_fac (transitionSchemeι R M q s t α).left
-    (flagGrassmannianProductHomEquiv.symm N.val).left _
-
 /-- **The universal property.** Affine points of the transition scheme are the families of
 submodules of `A ⊗[R] M` with finite projective quotients of the specified ranks, compatible with
 the base change of every transition. -/
 noncomputable def transitionSchemeHomEquiv :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ transitionScheme R M q s t α) ≃
       {N : ∀ i, G(q i, A ⊗[R] M; A) //
-        ∀ a, (N (s a)).toSubmodule.map ((α a).baseChange A) ≤ (N (t a)).toSubmodule} where
-  toFun g := ⟨flagGrassmannianProductHomEquiv (g ≫ transitionSchemeι R M q s t α),
-    transitionPoint_compatible g⟩
-  invFun := transitionPointLift
-  left_inv g := by
-    apply Over.OverMorphism.ext
-    apply (cancel_mono (transitionSchemeι R M q s t α).left).1
-    rw [← Over.comp_left, ← Over.comp_left, transitionPointLift_comp, Equiv.symm_apply_apply]
-  right_inv N := by
-    apply Subtype.ext
-    simp only [transitionPointLift_comp, Equiv.apply_symm_apply]
+        ∀ a, (N (s a)).toSubmodule.map ((α a).baseChange A) ≤ (N (t a)).toSubmodule} :=
+  (Over.idealSheafOfAffinePointsSubschemeHomEquiv (flagGrassmannianProduct R M q)
+      (fun g ↦ transitionPointIdeal s t α g) (fun f _ _ h ↦ transitionPointIdeal_map f h)).trans <|
+    flagGrassmannianProductHomEquiv.subtypeEquiv transitionPointIdeal_eq_bot_iff
+
+/-- **Forgetting the transitions keeps the family of points.** The family classified by an affine
+point of the transition scheme, followed by `transitionSchemeι`, is the family classified by the
+point itself. -/
+@[simp]
+theorem flagGrassmannianProductHomEquiv_comp_transitionSchemeι
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ transitionScheme R M q s t α) :
+    flagGrassmannianProductHomEquiv (g ≫ transitionSchemeι R M q s t α) =
+      (transitionSchemeHomEquiv g).val :=
+  congrArg flagGrassmannianProductHomEquiv
+    (Over.coe_idealSheafOfAffinePointsSubschemeHomEquiv_apply
+      (flagGrassmannianProduct R M q) (fun g ↦ transitionPointIdeal s t α g)
+      (fun f _ _ h ↦ transitionPointIdeal_map f h) g).symm
 
 /-- The `i`th Grassmannian point of a compatible family is classified by its `i`th projection. -/
 @[simp]
 theorem toSchemeHom_transitionSchemeHomEquiv_apply
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ transitionScheme R M q s t α)
     (i : Fin n) :
-    toSchemeHom ((transitionSchemeHomEquiv g).val i) = g.left ≫ transitionSchemeπ R M q s t α i :=
-  (toSchemeHom_flagGrassmannianProductHomEquiv_apply (g ≫ transitionSchemeι R M q s t α) i).trans
-    (Category.assoc _ _ _)
+    toSchemeHom ((transitionSchemeHomEquiv g).val i) =
+      g.left ≫ transitionSchemeπ R M q s t α i := by
+  rw [← flagGrassmannianProductHomEquiv_comp_transitionSchemeι,
+    toSchemeHom_flagGrassmannianProductHomEquiv_apply, Over.comp_left, Category.assoc,
+    transitionSchemeι_comp_flagGrassmannianProductπ]
 
 /-- The morphism to the transition scheme associated to a compatible family classifies each of
 its Grassmannian points under the corresponding projection. -/
@@ -484,6 +474,13 @@ theorem flagScheme_def :
       (fun p ↦ p.val.2) (fun _ ↦ 1) := by
   rfl
 
+/-- The flag scheme over the base, identified with the transition scheme of the identity transitions
+from step `i` to step `j` for all `i < j`. -/
+noncomputable def flagSchemeIsoTransitionScheme :
+    flagScheme R M q ≅ transitionScheme R M q
+      (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2) (fun _ ↦ 1) :=
+  Iso.refl _
+
 /-- The closed immersion of the flag scheme into the product of its Grassmannians. -/
 noncomputable def flagSchemeι : flagScheme R M q ⟶ flagGrassmannianProduct R M q :=
   transitionSchemeι R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
@@ -507,6 +504,24 @@ noncomputable def flagSchemeπ (i : Fin n) :
 theorem flagSchemeι_comp_flagGrassmannianProductπ (i : Fin n) :
     (flagSchemeι R M q).left ≫ flagGrassmannianProductπ R M q i = flagSchemeπ R M q i :=
   (rfl)
+
+/-- The identification with a transition scheme respects the steps. -/
+@[reassoc (attr := simp)]
+theorem flagSchemeIsoTransitionScheme_hom_left_π (i : Fin n) :
+    (flagSchemeIsoTransitionScheme R M q).hom.left ≫ transitionSchemeπ R M q _ _ _ i =
+      flagSchemeπ R M q i :=
+  -- By definition, `flagScheme` is this transition scheme (`flagScheme_def`), `flagSchemeι` is its
+  -- closed immersion, and the identification is `Iso.refl`. So the two projections are the same
+  -- composite, and the equation is `𝟙 _ ≫ _ = _`.
+  Category.id_comp _
+
+/-- The inverse of the identification with a transition scheme respects the steps. -/
+@[reassoc (attr := simp)]
+theorem flagSchemeIsoTransitionScheme_inv_left_π (i : Fin n) :
+    (flagSchemeIsoTransitionScheme R M q).inv.left ≫ flagSchemeπ R M q i =
+      transitionSchemeπ R M q _ _ _ i := by
+  rw [← flagSchemeIsoTransitionScheme_hom_left_π, ← Over.comp_left_assoc, Iso.inv_hom_id,
+    Over.id_left, Category.id_comp]
 
 @[reassoc (attr := simp)]
 theorem flagSchemeπ_toSpec (i : Fin n) :

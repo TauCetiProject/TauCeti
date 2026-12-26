@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.CompleteReducibility
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Cotangent
 public import Mathlib.Algebra.Lie.CartanCriterion
 public import Mathlib.Algebra.Lie.Killing
 import TauCeti.Algebra.Lie.GeneralLinear.Radical
@@ -49,6 +49,12 @@ instance (n : ℕ) : LieAlgebra.IsKilling k
     (Derivation k (coordinateHopfAlgebra k n)
       (Bialgebra.CounitAlgebra k (coordinateHopfAlgebra k n) k)) :=
   LieEquiv.isKilling (tangentLieEquivSl (R := k) (B := k) n).symm
+
+/-- The Lie algebra of `SLₙ`, in its cotangent-dual model, has nondegenerate Killing form in
+characteristic zero. -/
+instance (n : ℕ) : LieAlgebra.IsKilling k
+    (Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra k n))) :=
+  LieEquiv.isKilling (cotangentDualLieEquivSl (R := k) n).symm
 
 /-- **`SLₙ` is linearly reductive in characteristic zero.** Every finite-dimensional comodule
 over its coordinate Hopf algebra is completely reducible. -/

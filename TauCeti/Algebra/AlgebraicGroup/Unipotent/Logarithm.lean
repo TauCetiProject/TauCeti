@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Commute
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.ValuePoint
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent
 
 /-!
@@ -82,6 +83,8 @@ bijection from `Lie(N)(A)`, inside the tangent vectors `Lie(G)(A)`, onto the sub
   algebra, in particular a commutative one, the exponential as an isomorphism of groups.
 * `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv`: the bijection
   `exp : Lie(G)(A) ≃ G(A)` for a commutative `k`-algebra `A`, with inverse the logarithm.
+* `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_eq_expValuePoint`: this is the
+  exponential of tangent vectors with locally nilpotent vector field of a general affine group.
 * `TauCeti.unipotentCommHopfAlgProperty.mapValue_expValuePointEquiv` and
   `TauCeti.unipotentCommHopfAlgProperty.mapValue_expValuePointEquiv_symm`: naturality of the
   exponential and of the logarithm in the value algebra.
@@ -310,14 +313,23 @@ theorem baseChangePointsMulEquiv_expValuePointEquiv
     Equiv.subtypeUnivEquiv_symm_apply, Equiv.subtypeUnivEquiv_apply,
     HopfAlgebra.coe_expPointEquiv_apply, MulEquiv.coe_toEquiv_symm, MulEquiv.apply_symm_apply]
 
+/-- The exponential bijection of a unipotent group is the exponential
+`TauCeti.Bialgebra.expValuePoint` of tangent vectors with locally nilpotent vector field, which is
+defined for every affine group. -/
+theorem expValuePointEquiv_eq_expValuePoint (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) :
+    expValuePointEquiv hH A d = Bialgebra.expValuePoint d
+      (exists_iterate_leftInvariantDerivation_baseChange_eq_zero hH A _) := by
+  apply (AlgHom.baseChangePointsMulEquiv (k := k) (K := A) (A := H) (R := A)).injective
+  rw [baseChangePointsMulEquiv_expValuePointEquiv, Bialgebra.baseChangePointsMulEquiv_expValuePoint]
+
 /-- The exponential of an `A`-valued tangent vector `d` takes at `h` the value at `1 ⊗ h` of the
 exponential of the extension of `d` to a tangent vector of the base change `G_A`. -/
 theorem expValuePointEquiv_apply (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) (h : H) :
     (expValuePointEquiv hH A d).ofConv h =
       Bialgebra.expPoint (tangentBaseChangeLieEquiv d)
         (exists_iterate_leftInvariantDerivation_baseChange_eq_zero hH A _) (1 ⊗ₜ[k] h) := by
-  rw [← AlgHom.baseChangePointsMulEquiv_symm_apply, ← baseChangePointsMulEquiv_expValuePointEquiv,
-    MulEquiv.symm_apply_apply]
+  rw [expValuePointEquiv_eq_expValuePoint]
+  exact Bialgebra.expValuePoint_apply _ h
 
 /-- The inverse of the exponential bijection sends an `A`-point to the restriction to `H` of the
 logarithm of the corresponding point of the base change `G_A`. -/
@@ -334,9 +346,7 @@ theorem expValuePointEquiv_symm_apply (g : WithConv (H →ₐ[k] A)) :
 /-- The exponential of the zero `A`-valued tangent vector is the identity point. -/
 @[simp]
 theorem expValuePointEquiv_zero : expValuePointEquiv hH A 0 = 1 := by
-  rw [← MulEquiv.map_eq_one_iff (AlgHom.baseChangePointsMulEquiv (k := k) (K := A) (A := H)
-    (R := A)), baseChangePointsMulEquiv_expValuePointEquiv]
-  simp only [map_zero, Bialgebra.expPoint_zero, Bialgebra.toConv_counitAlgHom]
+  rw [expValuePointEquiv_eq_expValuePoint, Bialgebra.expValuePoint_zero]
 
 /-- The logarithm of the identity `A`-point is the zero tangent vector. -/
 @[simp]
@@ -348,15 +358,8 @@ the product of their exponentials. -/
 theorem expValuePointEquiv_add_of_lie_eq_zero
     {d e : Derivation k H (Bialgebra.CounitAlgebra k H A)} (hde : ⁅d, e⁆ = 0) :
     expValuePointEquiv hH A (d + e) = expValuePointEquiv hH A d * expValuePointEquiv hH A e := by
-  have hc : ⁅tangentBaseChangeLieEquiv (R := k) (K := A) (H := H) d,
-      tangentBaseChangeLieEquiv (R := k) (K := A) (H := H) e⁆ = 0 := by
-    rw [← LieEquiv.map_lie, hde, map_zero]
-  apply (AlgHom.baseChangePointsMulEquiv (k := k) (K := A) (A := H) (R := A)).injective
-  rw [map_mul, baseChangePointsMulEquiv_expValuePointEquiv,
-    baseChangePointsMulEquiv_expValuePointEquiv, baseChangePointsMulEquiv_expValuePointEquiv]
-  simp only [map_add]
-  exact Bialgebra.toConv_expPoint_add_of_commute _ _
-    (Bialgebra.commute_leftInvariantDerivation_iff.mpr hc)
+  simp only [expValuePointEquiv_eq_expValuePoint]
+  exact Bialgebra.expValuePoint_add_of_lie_eq_zero _ _ hde _
 
 /-- **The logarithm of a product of `A`-points with commuting logarithms** is the sum of their
 logarithms. -/
@@ -371,9 +374,8 @@ theorem expValuePointEquiv_symm_mul_of_lie_eq_zero {g g' : WithConv (H →ₐ[k]
 @[simp]
 theorem expValuePointEquiv_neg (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) :
     expValuePointEquiv hH A (-d) = (expValuePointEquiv hH A d)⁻¹ := by
-  have hd : ⁅-d, d⁆ = 0 := by rw [neg_lie, lie_self, neg_zero]
-  rw [eq_inv_iff_mul_eq_one, ← expValuePointEquiv_add_of_lie_eq_zero hH hd, neg_add_cancel,
-    expValuePointEquiv_zero]
+  rw [expValuePointEquiv_eq_expValuePoint, expValuePointEquiv_eq_expValuePoint,
+    Bialgebra.expValuePoint_neg]
 
 /-- The logarithm of the inverse of an `A`-point is the opposite tangent vector. -/
 @[simp]
@@ -406,13 +408,8 @@ theorem mapValue_expValuePointEquiv {B : Type x} [CommRing B] [Algebra k B]
     [Algebra ℚ (B ⊗[k] H)] (φ : A →ₐ[k] B) (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) :
     AlgHom.mapValue φ (expValuePointEquiv hH A d) =
       expValuePointEquiv hH B (Derivation.mapValue φ d) := by
-  apply WithConv.ext
-  ext h
-  rw [expValuePointEquiv_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-    expValuePointEquiv_apply,
-    ← φ.expPoint_tangentBaseChangeLieEquiv_mapValue_map d
-      (exists_iterate_leftInvariantDerivation_baseChange_eq_zero hH A _),
-    Algebra.TensorProduct.map_tmul, map_one, AlgHom.coe_id, id_eq]
+  rw [expValuePointEquiv_eq_expValuePoint, expValuePointEquiv_eq_expValuePoint,
+    AlgHom.mapValue_expValuePoint]
 
 /-- **The logarithm is natural in the value algebra.** A homomorphism `φ : A →ₐ[k] B` of
 commutative `k`-algebras carries the logarithm of an `A`-point `g` to the logarithm of the
@@ -433,10 +430,8 @@ theorem baseChangePointsMulEquiv_mapDomain_expValuePointEquiv {K : Type x} [Comm
     AlgHom.baseChangePointsMulEquiv (BialgHom.mapDomain f (expValuePointEquiv hH A d)) =
       toConv (Bialgebra.expPoint (tangentBaseChangeLieEquiv (derivationComp f d))
         (exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hH f d)) := by
-  simp only [f.tangentBaseChangeLieEquiv_derivationComp]
-  rw [f.baseChangePointsMulEquiv_mapDomain, baseChangePointsMulEquiv_expValuePointEquiv,
-    BialgHom.mapDomain_apply, ofConv_toConv,
-    (Bialgebra.TensorProduct.map (BialgHom.id A A) f).expPoint_comp]
+  rw [expValuePointEquiv_eq_expValuePoint, f.mapDomain_expValuePoint,
+    Bialgebra.baseChangePointsMulEquiv_expValuePoint]
 
 variable {K : Type x} [CommRing K] [HopfAlgebra k K] [Algebra ℚ (A ⊗[k] K)]
   (hK : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k K)) (f : H →ₐc[k] K)

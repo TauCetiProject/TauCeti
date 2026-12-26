@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Coordinate
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 public import TauCeti.RingTheory.Valuation.UnitGroup
 import TauCeti.Algebra.Ring.Units
@@ -58,6 +59,8 @@ additive, and all statements below are about the order rather than about a chose
   (`Valuation.tameSymbol_coe_left_of_ord_eq_one`, `Valuation.tameSymbol_coe_right_of_ord_eq_one`).
 * `Valuation.tameSymbol_self`: `∂_v{f, f} = (-1) ^ ord_v f`, and `Valuation.tameSymbol_self_neg`:
   `∂_v{f, -f} = 1`.
+* `Valuation.tameSymbol_zpow_mul_zpow_mul`: the value on `{t ^ a u, t ^ b w}`, for `t` of order one
+  and units `u`, `w` of `𝒪_v`, is the tame coordinate `TauCeti.tameCoordinate` of the residues.
 * `Valuation.tameSymbol_eq_unitPart`: the expression through unit parts relative to any element of
   order one.
 * `Valuation.tameSymbol_map_algebraMap`: the ramification formula `∂_w{f, g} = ∂_v{f, g} ^ e`
@@ -75,6 +78,10 @@ public section
 
 open scoped WithZero
 
+open TauCeti (tameCoordinate tameCoordinate_def tameCoordinate_add_mul_left
+  tameCoordinate_add_mul_right tameCoordinate_swap tameCoordinate_self
+  tameCoordinate_zpow_mul_zpow_mul)
+
 namespace Valuation
 
 variable {F : Type*} [Field F] (v : Valuation F ℤᵐ⁰)
@@ -82,14 +89,20 @@ variable {F : Type*} [Field F] (v : Valuation F ℤᵐ⁰)
 section TameUnit
 
 /-- The **tame unit** `(-1) ^ (ord_v f · ord_v g) · f ^ ord_v g · g ^ (-ord_v f)` of two field
-units. It has order zero (`Valuation.ord_tameUnit`), and its residue is the tame symbol
+units: their tame coordinate `TauCeti.tameCoordinate` for the exponents `ord_v f` and `ord_v g`. It
+has order zero (`Valuation.ord_tameUnit`), and its residue is the tame symbol
 `Valuation.tameSymbol`. -/
 noncomputable def tameUnit (f g : Fˣ) : Fˣ :=
-  (-1) ^ (v.ord (f : F) * v.ord (g : F)) * f ^ v.ord (g : F) * g ^ (-v.ord (f : F))
+  tameCoordinate (v.ord (f : F)) (v.ord (g : F)) f g
+
+/-- The tame unit of `f` and `g` is their tame coordinate for the exponents `ord_v f`, `ord_v g`. -/
+theorem tameUnit_eq_tameCoordinate (f g : Fˣ) :
+    v.tameUnit f g = tameCoordinate (v.ord (f : F)) (v.ord (g : F)) f g :=
+  (rfl)
 
 theorem tameUnit_def (f g : Fˣ) : v.tameUnit f g =
     (-1) ^ (v.ord (f : F) * v.ord (g : F)) * f ^ v.ord (g : F) * g ^ (-v.ord (f : F)) :=
-  (rfl)
+  tameCoordinate_def _ _ _ _
 
 /-- The tame unit has order zero. -/
 @[simp]
@@ -106,20 +119,17 @@ theorem tameUnit_mem_unitGroup (f g : Fˣ) :
 /-- The tame unit is multiplicative in its first argument. -/
 theorem tameUnit_mul_left (f₁ f₂ g : Fˣ) :
     v.tameUnit (f₁ * f₂) g = v.tameUnit f₁ g * v.tameUnit f₂ g := by
-  simp only [tameUnit_def, Units.val_mul, ord_units_mul, add_mul, neg_add, zpow_add, mul_zpow]
-  simp only [mul_comm, mul_assoc, mul_left_comm]
+  simp only [tameUnit_eq_tameCoordinate, Units.val_mul, ord_units_mul, tameCoordinate_add_mul_left]
 
 /-- The tame unit is multiplicative in its second argument. -/
 theorem tameUnit_mul_right (f g₁ g₂ : Fˣ) :
     v.tameUnit f (g₁ * g₂) = v.tameUnit f g₁ * v.tameUnit f g₂ := by
-  simp only [tameUnit_def, Units.val_mul, ord_units_mul, mul_add, zpow_add, mul_zpow]
-  simp only [mul_comm, mul_assoc, mul_left_comm]
+  simp only [tameUnit_eq_tameCoordinate, Units.val_mul, ord_units_mul,
+    tameCoordinate_add_mul_right]
 
 /-- Swapping the arguments inverts the tame unit. -/
-theorem tameUnit_swap (f g : Fˣ) : v.tameUnit g f = (v.tameUnit f g)⁻¹ := by
-  simp only [tameUnit_def, mul_inv, ← zpow_neg, mul_comm (v.ord (g : F)), ← inv_zpow', inv_neg_one,
-    inv_inv]
-  simp only [mul_comm, mul_left_comm]
+theorem tameUnit_swap (f g : Fˣ) : v.tameUnit g f = (v.tameUnit f g)⁻¹ :=
+  tameCoordinate_swap _ _ _ _
 
 /-- The tame unit of a field unit and a unit of the valuation ring is a power of the latter. -/
 theorem tameUnit_coe_right (f : Fˣ) (u : v.valuationSubring.unitGroup) :
@@ -133,11 +143,18 @@ theorem tameUnit_coe_left (u : v.valuationSubring.unitGroup) (f : Fˣ) :
   rw [tameUnit_swap, tameUnit_coe_right, zpow_neg, inv_inv]
 
 /-- The tame unit of a field unit with itself is the sign `(-1) ^ ord_v f`. -/
-theorem tameUnit_self (f : Fˣ) : v.tameUnit f f = (-1) ^ v.ord (f : F) := by
-  rw [tameUnit_def, mul_assoc, ← zpow_add, add_neg_cancel, zpow_zero, mul_one]
-  rcases Int.even_or_odd (v.ord (f : F)) with h | h
-  · rw [h.neg_one_zpow, (h.mul_left _).neg_one_zpow]
-  · rw [h.neg_one_zpow, (h.mul h).neg_one_zpow]
+theorem tameUnit_self (f : Fˣ) : v.tameUnit f f = (-1) ^ v.ord (f : F) :=
+  tameCoordinate_self _ _
+
+/-- **The tame unit in coordinates.** If `t` has order one and `u`, `w` are units of the valuation
+ring, the tame unit of `t ^ a u` and `t ^ b w` is the tame coordinate of `u` and `w` for the
+exponents `a` and `b`. -/
+theorem tameUnit_zpow_mul_zpow_mul {t : Fˣ} (ht : v.ord (t : F) = 1) (a b : ℤ)
+    (u w : v.valuationSubring.unitGroup) :
+    v.tameUnit (t ^ a * u) (t ^ b * w) = tameCoordinate a b (u : Fˣ) w := by
+  have h (n : ℤ) (x : v.valuationSubring.unitGroup) : v.ord ((t ^ n * x : Fˣ) : F) = n := by
+    rw [Units.val_mul, v.ord_mul_coe_unitGroup, Units.val_zpow_eq_zpow_val, ord_zpow, ht, mul_one]
+  rw [tameUnit_eq_tameCoordinate, h, h, tameCoordinate_zpow_mul_zpow_mul]
 
 /-- The tame unit through unit parts: if `t` has order one, then
 `(-1) ^ (ord_v f · ord_v g) · f ^ ord_v g · g ^ (-ord_v f)` is
@@ -146,8 +163,8 @@ theorem tameUnit_self (f : Fˣ) : v.tameUnit f f = (-1) ^ v.ord (f : F) := by
 theorem tameUnit_eq_unitPart (t : Fˣ) (ht : v.ord (t : F) = 1) (f g : Fˣ) :
     v.tameUnit f g = (-1) ^ (v.ord (f : F) * v.ord (g : F)) *
       (v.unitPart t ht f : Fˣ) ^ v.ord (g : F) * (v.unitPart t ht g : Fˣ) ^ (-v.ord (f : F)) := by
-  simp only [tameUnit_def, coe_unitPart, mul_zpow, zpow_neg]
-  group
+  rw [← tameCoordinate_def, ← v.tameUnit_zpow_mul_zpow_mul ht, ← eq_zpow_mul_unitPart,
+    ← eq_zpow_mul_unitPart]
 
 end TameUnit
 
@@ -283,6 +300,18 @@ theorem tameSymbol_coe_right_of_ord_eq_one {t : Fˣ} (ht : v.ord (t : F) = 1)
     v.tameSymbol t u = (v.valuationSubring.unitGroupToResidueFieldUnits u)⁻¹ := by
   rw [tameSymbol_coe_right, ht, zpow_neg_one]
 
+/-- **The coordinate formula of the tame symbol.** If `t` has order one and `u`, `w` are units of
+the valuation ring, then `∂_v{t ^ a u, t ^ b w} = (-1) ^ (a b) · res u ^ b · res w ^ (-a)`. -/
+theorem tameSymbol_zpow_mul_zpow_mul {t : Fˣ} (ht : v.ord (t : F) = 1) (a b : ℤ)
+    (u w : v.valuationSubring.unitGroup) :
+    v.tameSymbol (t ^ a * u) (t ^ b * w) =
+      tameCoordinate a b (v.valuationSubring.unitGroupToResidueFieldUnits u)
+        (v.valuationSubring.unitGroupToResidueFieldUnits w) := by
+  rw [v.tameSymbol_eq_of_tameUnit_eq (⟨-1, v.valuationSubring.neg_one_mem_unitGroup⟩ ^ (a * b) *
+      u ^ b * w ^ (-a)) (by simp [v.tameUnit_zpow_mul_zpow_mul ht, tameCoordinate_def])]
+  simp only [tameCoordinate_def, map_mul, map_zpow,
+    ValuationSubring.unitGroupToResidueFieldUnits_neg_one]
+
 /-- **The tame symbol through unit parts.** Let `t` have order one, and write `f = t ^ a · u` and
 `g = t ^ b · w` with `u = v.unitPart t ht f` and `w = v.unitPart t ht g` units of the valuation
 ring. Then `∂_v{f, g} = (-1) ^ (a b) · res u ^ b · res w ^ (-a)`, where the residues
@@ -291,12 +320,8 @@ parts. As the left-hand side does not involve `t`, neither does the right-hand s
 theorem tameSymbol_eq_unitPart (t : Fˣ) (ht : v.ord (t : F) = 1) (f g : Fˣ) :
     v.tameSymbol f g = (-1) ^ (v.ord (f : F) * v.ord (g : F)) *
       v.unitPartResidue t ht f ^ v.ord (g : F) * v.unitPartResidue t ht g ^ (-v.ord (f : F)) := by
-  rw [v.tameSymbol_eq_of_tameUnit_eq (⟨-1, v.valuationSubring.neg_one_mem_unitGroup⟩ ^
-      (v.ord (f : F) * v.ord (g : F)) * v.unitPart t ht f ^ v.ord (g : F) *
-      v.unitPart t ht g ^ (-v.ord (f : F))) (v.tameUnit_eq_unitPart t ht f g),
-    map_mul, map_mul, map_zpow, map_zpow, map_zpow,
-    ValuationSubring.unitGroupToResidueFieldUnits_neg_one, unitPartResidue_apply,
-    unitPartResidue_apply]
+  rw [← tameCoordinate_def, unitPartResidue_apply, unitPartResidue_apply,
+    ← v.tameSymbol_zpow_mul_zpow_mul ht, ← eq_zpow_mul_unitPart, ← eq_zpow_mul_unitPart]
 
 /-- The Steinberg relation when the first entry has positive order. -/
 private theorem tameSymbol_of_add_eq_one_of_ord_pos {r s : Fˣ} (h : (r : F) + s = 1)

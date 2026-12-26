@@ -46,6 +46,8 @@ fundamental domain.
 * `TauCeti.PartiallyPeriodicSobolev.eNorm_sq_eq_sobolevNormSq`,
   `TauCeti.PartiallyPeriodicSobolev.inner_eq_sum_setIntegral`: the norm and the inner product, in
   terms of any families of weak derivatives and any fundamental domain.
+* `TauCeti.PartiallyPeriodicSobolev.inner_eq_setIntegral`: the inner product of `H⁰_Λ` is that of
+  `L²` over any fundamental domain.
 * `TauCeti.PartiallyPeriodicSobolev.instCompleteSpaceSobolevSpace`: `Hᵏ_Λ` is complete.
 
 The completeness proof uses that a compact set meets each orbit of `Λ` in boundedly many points, so
@@ -327,6 +329,15 @@ theorem inner_eq_sum_setIntegral (hF : IsAddFundamentalDomain Λ F volume) {x y 
   · exact fun a ↦ (Λ.forall_vadd_ae_eq_iff.2
       (fun _ hb ↦ hg.comp_add_right_ae_eq (ae_periodic x hb) hα) a).mul
       (Λ.forall_vadd_ae_eq_iff.2 (fun _ hb ↦ hh.comp_add_right_ae_eq (ae_periodic y hb) hα) a)
+
+/-- The inner product of `H⁰_Λ` is the `L²` inner product over any fundamental domain. -/
+theorem inner_eq_setIntegral (hF : IsAddFundamentalDomain Λ F volume) (x y : sobolevSpace Λ 0) :
+    ⟪x, y⟫_ℝ = ∫ z in F, (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z *
+      (y : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z := by
+  obtain ⟨g, hg⟩ := exists_isWeakDerivFamily x
+  obtain ⟨h, hh⟩ := exists_isWeakDerivFamily y
+  rw [inner_eq_sum_setIntegral hF hg hh]
+  simp [Finset.Nat.antidiagonalTuple_zero_right, hg.zero_eq, hh.zero_eq]
 
 /-- **The norm of `Hᵏ_Λ`** is the mixed Sobolev norm over any fundamental domain. -/
 theorem eNorm_sq_eq_sobolevNormSq (hF : IsAddFundamentalDomain Λ F volume) (x : sobolevSpace Λ k) :

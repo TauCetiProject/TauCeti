@@ -32,6 +32,18 @@ namespace PreAbstractSimplicialComplex
 
 variable {ι κ : Type*} {K : PreAbstractSimplicialComplex ι} {n : ℕ} {σ : Finset ι}
 
+/-- A link removes the vertices of its defining face from the ambient dimension bound. -/
+theorem dimension_link_le [DecidableEq ι] (hK : dimension K ≤ n) :
+    dimension (link K σ) ≤ ((n - σ.card : ℕ) : WithBot ℕ∞) := by
+  refine dimension_le_iff.mpr fun ρ hρ => ?_
+  obtain ⟨hρne, hdis, hρσ⟩ := mem_link_nonempty.mp hρ
+  have hcard := dimension_le_iff.mp hK (ρ ∪ σ) hρσ
+  rw [card_union_of_disjoint hdis] at hcard
+  have hcardNat : ρ.card + σ.card - 1 ≤ n := by
+    exact_mod_cast hcard
+  have hpos : 0 < ρ.card := card_pos.mpr hρne
+  exact_mod_cast (show ρ.card - 1 ≤ n - σ.card by omega)
+
 /-- A complex is pure of dimension `n` when every face extends to a face with `n + 1`
 vertices. The void complex satisfies this condition in every dimension. -/
 def IsPure (K : PreAbstractSimplicialComplex ι) (n : ℕ) : Prop :=

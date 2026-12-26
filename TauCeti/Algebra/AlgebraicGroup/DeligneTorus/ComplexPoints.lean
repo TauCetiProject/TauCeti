@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 import Mathlib.Algebra.Algebra.Hom.Rat
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 
 /-!
 # Density of the complex points of the Deligne torus
@@ -41,32 +41,22 @@ namespace DeligneTorus
 complex point is zero. -/
 theorem eq_zero_of_forall_complexPoint_eq_zero {x : S}
     (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = 0) : x = 0 := by
-  set f := splittingBialgEquiv ((1 : ℂ) ⊗ₜ[ℝ] x) with hf
-  -- the characters of `S(ℂ)` are linearly independent, and `f` gives the combination of them
-  -- whose value at `g` is `g x`
-  have hind : LinearIndependent ℂ fun pq : Multiplicative (ℤ × ℤ) ↦
-      (fun g : WithConv (S →ₐ[ℝ] ℂ) ↦ (characterGroup ℂ pq g : ℂ)) := by
-    refine (linearIndependent_monoidHom (WithConv (S →ₐ[ℝ] ℂ)) ℂ).comp
-      (fun pq ↦ (Units.coeHom ℂ).comp (characterGroup ℂ pq)) fun pq pq' heq ↦ ?_
-    exact characterGroup_injective (MonoidHom.ext fun g ↦ Units.ext (DFunLike.congr_fun heq g))
-  have hval (f : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) (g : WithConv (S →ₐ[ℝ] ℂ)) :
-      Finsupp.linearCombination ℂ (fun pq : Multiplicative (ℤ × ℤ) ↦
-        (fun g : WithConv (S →ₐ[ℝ] ℂ) ↦ (characterGroup ℂ pq g : ℂ))) f.coeff g =
-      AlgHom.liftEquiv ℝ ℂ S ℂ g.ofConv (splittingBialgEquiv.symm f) := by
-    induction f using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add f f' hf hf' => simp only [MonoidAlgebra.coeff_add, map_add, Pi.add_apply, hf, hf']
-    | single pq c =>
-      rw [← mul_one c, ← MonoidAlgebra.smul_single', map_smul, map_smul,
-        liftEquiv_splittingBialgEquiv_symm_single]
-      simp
-  have hf0 : f = 0 := by
-    rw [← MonoidAlgebra.coeff_eq_zero]
-    refine (linearIndependent_iff.mp hind) _ (funext fun g ↦ ?_)
-    rw [hval, hf, BialgEquiv.symm_apply_apply]
-    simpa using h g
+  -- The characters of `S(ℂ)` are pairwise distinct, and they evaluate `O(S_ℂ) = ℂ[ℤ × ℤ]`.
+  let P : Multiplicative (ℤ × ℤ) →* WithConv (S →ₐ[ℝ] ℂ) →* ℂ :=
+    (MonoidHom.compHom (Units.coeHom ℂ)).comp (characterGroup ℂ)
+  have hP : Function.Injective P := fun pq pq' heq ↦
+    characterGroup_injective (MonoidHom.ext fun g ↦ Units.ext (DFunLike.congr_fun heq g))
+  have hlift (g : WithConv (S →ₐ[ℝ] ℂ)) : MonoidAlgebra.lift ℂ ℂ _ (P.flip g) =
+      (AlgHom.liftEquiv ℝ ℂ S ℂ g.ofConv).comp splittingBialgEquiv.symm :=
+    MonoidAlgebra.algHom_ext (fun pq ↦ by
+      simpa [P, -splittingBialgEquiv_symm_single] using
+        (liftEquiv_splittingBialgEquiv_symm_single g pq).symm) (by ext)
   refine splittingPoint_injective ?_
-  rw [map_zero, ← splittingBialgEquiv_one_tmul, ← hf, hf0]
+  rw [map_zero, ← splittingBialgEquiv_one_tmul]
+  refine MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (r := 1) (fun _ ↦ one_ne_zero) hP.injOn
+    fun g ↦ ?_
+  rw [one_mul, hlift, map_zero]
+  simpa [-splittingBialgEquiv_one_tmul] using h g
 
 /-- Two elements of `O(S)` with the same value at every complex point are equal. -/
 theorem ext_complexPoint {x y : S} (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = g.ofConv y) :

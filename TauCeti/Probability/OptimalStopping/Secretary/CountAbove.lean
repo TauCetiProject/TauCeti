@@ -19,7 +19,8 @@ import Mathlib.Probability.HasLaw
 Candidates `0, 1, 2, …` arrive one at a time with qualities `X 0, X 1, …` in a linear order,
 larger being better. `TauCeti.countAbove X s i ω` is the number of `j ∈ s` whose quality `X j ω`
 exceeds `X i ω`. For `s = {0, …, i - 1}` it is the relative rank of candidate `i`, the number of
-earlier candidates better than it.
+earlier candidates better than it. For any sequence of qualities, the last candidate of
+relative rank zero among the first `n` is the last occurrence of the maximum when `n > 0`.
 
 If `X 0, …, X (n - 1)` are independent and identically distributed and their common law has no
 atoms, the relative ranks `countAbove X {0, …, i - 1} i`, `i < n`, are independent and the `i`-th
@@ -40,7 +41,13 @@ product of the uniform laws on `{0, …, i}`.
 
 ## Main results
 
+* `TauCeti.countAbove_range_eq_card` expresses a relative rank as a count over `Fin n`.
 * `TauCeti.measurable_countAbove`: `countAbove X s i` is measurable when the qualities are.
+* `TauCeti.countAbove_lt_countAbove_iff`: over a set containing `i`, fewer indices are above
+  `X i ω` than above `X j ω` exactly when `X j ω < X i ω`; `TauCeti.countAbove_le_countAbove_iff` is
+  the non-strict version, over a set containing `j`.
+* `TauCeti.secretaryReward_countAbove_eq_one_iff` characterizes the winner as the last
+  candidate of maximal quality, even in the presence of ties.
 * `TauCeti.measure_forall_countAbove_eq`: for i.i.d. qualities without atoms, the relative ranks
   of the first `n` candidates take each vector `r` with `r i ≤ i` with probability `(n!)⁻¹`.
 * `TauCeti.isRelativeRanks_countAbove`: the relative ranks are independent and the `i`-th is
@@ -94,16 +101,56 @@ theorem countAbove_eq_zero_iff {X : ℕ → Ω → α} {s : Finset ℕ} {i : ℕ
     countAbove X s i ω = 0 ↔ ∀ j ∈ s, X j ω ≤ X i ω := by
   simp [countAbove_def, filter_eq_empty_iff]
 
+/-- Comparing the counts of two indices over the same set `s ∋ i` compares their values: fewer
+indices of `s` are above `X i ω` than above `X j ω` exactly when `X j ω < X i ω`. -/
+theorem countAbove_lt_countAbove_iff {X : ℕ → Ω → α} {s : Finset ℕ} {i j : ℕ} {ω : Ω}
+    (hi : i ∈ s) : countAbove X s i ω < countAbove X s j ω ↔ X j ω < X i ω := by
+  simp only [countAbove_def]
+  refine ⟨fun h ↦ not_le.1 fun hij ↦ h.not_ge ?_, fun h ↦ card_lt_card ?_⟩
+  · exact card_le_card (monotone_filter_right _ fun k _ hk ↦ hij.trans_lt hk)
+  · rw [Finset.ssubset_iff_of_subset (monotone_filter_right _ fun k _ hk ↦ h.trans hk)]
+    exact ⟨i, by simp [hi, h], by simp⟩
+
+/-- Comparing the counts of two indices over the same set `s ∋ j` compares their values: at most as
+many indices of `s` are above `X i ω` as above `X j ω` exactly when `X j ω ≤ X i ω`. -/
+theorem countAbove_le_countAbove_iff {X : ℕ → Ω → α} {s : Finset ℕ} {i j : ℕ} {ω : Ω}
+    (hj : j ∈ s) : countAbove X s i ω ≤ countAbove X s j ω ↔ X j ω ≤ X i ω := by
+  rw [← not_lt, countAbove_lt_countAbove_iff hj, not_lt]
+
 /-- The relative rank of candidate `i` is at most `i`. -/
 theorem countAbove_range_le (X : ℕ → Ω → α) (i : ℕ) (ω : Ω) :
     countAbove X (range i) i ω ≤ i :=
   (card_filter_le _ _).trans (card_range i).le
 
 /-- The relative rank of candidate `i < n`, read off the tuple of the first `n` qualities. -/
-private theorem countAbove_range_eq_card (X : ℕ → Ω → α) {n : ℕ} (i : Fin n) (ω : Ω) :
+theorem countAbove_range_eq_card (X : ℕ → Ω → α) {n : ℕ} (i : Fin n) (ω : Ω) :
     countAbove X (range i) i ω = #{j ∈ Iio i | X i ω < X ((j : Fin n) : ℕ) ω} := by
   rw [countAbove_def, ← Nat.Iio_eq_range, ← Fin.map_valEmbedding_Iio, filter_map, card_map]
   simp only [Function.comp_def, Fin.valEmbedding_apply]
+
+/-- Stopping at `i` earns one exactly when it is the last occurrence of the maximum among
+the first `n` qualities. A tie with an earlier candidate is allowed, since only strictly
+better candidates contribute to the relative rank. -/
+theorem secretaryReward_countAbove_eq_one_iff (X : ℕ → Ω → α) {n i : ℕ} {ω : Ω} :
+    secretaryReward n (fun j ↦ countAbove X (range j) j) i ω = 1 ↔
+      i < n ∧ (∀ j < i, X j ω ≤ X i ω) ∧ ∀ j ∈ Ioo i n, X j ω < X i ω := by
+  rw [secretaryReward_def, lastSuccessReward_apply_eq_one_iff]
+  simp only [Set.mem_ofPred_eq, countAbove_eq_zero_iff, mem_range, mem_Ioo]
+  refine and_congr_right fun _ ↦ and_congr_right fun hi ↦ ?_
+  constructor
+  · intro h j hj
+    -- Each later candidate is beaten by an earlier one. Follow these comparisons back to
+    -- the first `i + 1` candidates, all of whom are at most as good as candidate `i`.
+    simp only [not_forall, not_le] at h
+    induction j using Nat.strong_induction_on with
+    | ind j ih =>
+      obtain ⟨k, hkj, hlt⟩ := h j hj
+      apply hlt.trans_le
+      rcases lt_trichotomy k i with hki | rfl | hik
+      · exact hi k hki
+      · exact le_rfl
+      · exact (ih k hkj ⟨hik, hkj.trans hj.2⟩).le
+  · exact fun h j hj hmax ↦ (h j hj).not_ge (hmax i hj.1)
 
 section Measurable
 
