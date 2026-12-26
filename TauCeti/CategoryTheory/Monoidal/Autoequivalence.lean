@@ -41,6 +41,10 @@ category up to natural isomorphism.
 * `TauCeti.MonoidalAutoequivalenceClass.mk_eq_mk_iff`: two functors have the same class exactly
   when there is a monoidal natural isomorphism between them.
 * `TauCeti.MonoidalAutoequivalenceClass.exists_mk_eq`: every element is the class of a functor.
+* `TauCeti.MonoidalEndofunctorClass.isUnit_mk_iff`: the class of a functor is a unit exactly when
+  the functor is an equivalence.
+* `TauCeti.MonoidalAutoequivalenceClass.inv_mk`: the inverse of a class is given by an inverse
+  functor.
 * `TauCeti.MonoidalAutoequivalenceClass.mk_mem_linearSubgroup_iff`: the class of a functor is in the
   linear subgroup exactly when the functor is additive and linear.
 * `TauCeti.MonoidalAutoequivalenceClass.mk_mem_linearSubgroup_iff_linear`: if `C` has binary
@@ -180,13 +184,16 @@ theorem mk_id : mk (𝟭 C) = 1 := Units.ext MonoidalEndofunctorClass.mk_id
 @[simp]
 theorem mk_comp : mk (F ⋙ G) = mk G * mk F := Units.ext (MonoidalEndofunctorClass.mk_comp F G)
 
-/-- The inverse of the class of `F` is the class of the inverse functor. -/
-theorem inv_mk : letI : F.asEquivalence.functor.Monoidal := inferInstanceAs F.Monoidal
-    letI := F.asEquivalence.inverseMonoidal
-    (mk F)⁻¹ = mk F.asEquivalence.inverse :=
-  Units.ext (by rfl)
-
 end
+
+/-- The inverse of the class of the functor of a monoidal equivalence is the class of its inverse
+functor. -/
+theorem inv_mk (e : C ≌ C) [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal] :
+    (mk e.functor)⁻¹ = mk e.inverse := by
+  have : NatTrans.IsMonoidal e.counitIso.hom := inferInstanceAs (NatTrans.IsMonoidal e.counit)
+  refine inv_eq_of_mul_eq_one_right ?_
+  rw [← mk_comp, ← mk_id, mk_eq_mk_iff]
+  exact ⟨e.counitIso, this⟩
 
 /-- Every element of the group is the class of a strong monoidal functor that is an
 equivalence. -/
@@ -202,6 +209,16 @@ theorem exists_mk_eq (x : MonoidalAutoequivalenceClass C) :
   obtain ⟨η, -⟩ := h₂
   have : F.IsEquivalence := (CategoryTheory.Equivalence.mk F G η.symm ε).isEquivalence_functor
   exact ⟨F, inferInstance, this, Units.ext hF⟩
+
+/-- The class of a strong monoidal endofunctor is a unit exactly when the functor is an
+equivalence. -/
+@[simp]
+theorem _root_.TauCeti.MonoidalEndofunctorClass.isUnit_mk_iff (F : C ⥤ C) [F.Monoidal] :
+    IsUnit (MonoidalEndofunctorClass.mk F) ↔ F.IsEquivalence := by
+  refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun _ ↦ ⟨mk F, val_mk F⟩⟩
+  obtain ⟨G, _, _, rfl⟩ := exists_mk_eq x
+  obtain ⟨τ, -⟩ := MonoidalEndofunctorClass.mk_eq_mk_iff.1 ((val_mk G).symm.trans hx)
+  exact Functor.isEquivalence_of_iso τ
 
 section Linear
 
@@ -222,8 +239,9 @@ def linearSubgroup : Subgroup (MonoidalAutoequivalenceClass C) where
     have : F.asEquivalence.functor.Additive := hF'
     have : F.asEquivalence.functor.Linear R := hF
     let : F.asEquivalence.functor.Monoidal := inferInstanceAs F.Monoidal
-    exact ⟨F.asEquivalence.inverse, F.asEquivalence.inverseMonoidal, inferInstance,
-      ⟨inferInstance, inferInstance⟩, (inv_mk F).symm⟩
+    let := F.asEquivalence.inverseMonoidal
+    exact ⟨F.asEquivalence.inverse, inferInstance, inferInstance,
+      ⟨inferInstance, inferInstance⟩, (inv_mk F.asEquivalence).symm⟩
 
 variable {C R}
 
