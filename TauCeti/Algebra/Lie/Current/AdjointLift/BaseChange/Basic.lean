@@ -256,4 +256,11 @@ theorem residueProductPairing_baseChangeLoopLogDeriv_mapValue {T : Type*} [CommR
 abbrev loopStabilizerFunctor (Φ : LinearMap.BilinForm R 𝔤) : CommAlgCat R ⥤ GrpCat :=
   CommAlgCat.laurentSeries R ⋙ Derivation.adjointFormStabilizerFunctor Φ
 
+/-- The group functor of the loops preserving `Φ` acts on arrows by change of coefficients. -/
+theorem loopStabilizerFunctor_map (Φ : LinearMap.BilinForm R 𝔤) {S T : CommAlgCat R} (f : S ⟶ T) :
+    (loopStabilizerFunctor Φ).map f =
+      GrpCat.ofHom (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom f.hom)) := by
+  rw [CategoryTheory.Functor.comp_map, Derivation.adjointFormStabilizerFunctor_map,
+    CommAlgCat.laurentSeries_map_hom]
+
 end TauCeti.CurrentAlgebra

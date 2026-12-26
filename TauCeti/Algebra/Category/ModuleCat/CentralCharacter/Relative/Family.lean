@@ -45,6 +45,10 @@ pseudofunctor on all of `TauCeti.RelativeParameters Γ H`, by
 * `TauCeti.prescribedActionCharacterFamilyIso`: the elements of `H R` act by the twists of
   `MonoidHom.relativeDiscreteCentralCharacterMonoidalLeftAction`, by `r ⊗ m ↦ r • m`.
 
+The equivariance of the base change functors for these actions is
+`TauCeti.prescribedActionBaseChangeIso`, given by `s ⊗ (r ⊗ m) ↦ f(r) s ⊗ (1 ⊗ m)`
+(`TauCeti.prescribedActionBaseChangeIso_prescribedCharacterFamily_hom_app_hom_hom_tmul`).
+
 ## References
 
 * Edward Frenkel and Dennis Gaitsgory, *Local geometric Langlands correspondence and affine
@@ -107,6 +111,12 @@ theorem relativeDiscreteCentralCharacterModules_twistedBaseChange {X Y : Relativ
         (twistedBaseChangePseudofunctor Γ a hR ha)) where
   prop X := relativeDiscreteCentralCharacterModules.{u} (χ X.as.obj.base X.as.obj.fiber.1)
 
+@[simp]
+lemma prescribedCharacterObjectProperty_prop (X : LocallyDiscrete (PrescribedParameters Γ H)) :
+    (prescribedCharacterObjectProperty χ a hR ha).prop X =
+      relativeDiscreteCentralCharacterModules.{u} (χ X.as.obj.base X.as.obj.fiber.1) :=
+  rfl
+
 include hc hz hχ in
 /-- Base changes and twists carry the character fibers of a compatible family of characters to each
 other. -/
@@ -155,6 +165,9 @@ section Values
 variable {X Y Z : LocallyDiscrete (PrescribedParameters Γ H)}
   {M N : (relativeDiscreteCentralCharacterModules.{u}
     (χ X.as.obj.base X.as.obj.fiber.1)).FullSubcategory}
+
+-- By definition, the functors and comparisons of `Pseudofunctor.ObjectProperty.fullsubcategory` are
+-- the restrictions of those of the ambient pseudofunctor.
 
 @[simp]
 lemma prescribedCharacterFamily_map_obj_obj (φ : X ⟶ Y) :
@@ -312,7 +325,7 @@ noncomputable def prescribedActionCharacterFamilyIso :
       (twistedBaseChangeIsoTwist a (X := ((monoidInclusion R p).obj (SingleObj.star _)).obj)
         ((monoidInclusion (H := H) R p).map (X := SingleObj.star _) (Y := SingleObj.star _) g).hom
         -- The component in `A` of the arrow given by `g` is `𝟙 R` by definition.
-        rfl g (monoidComponent_ι_map _)).symm)
+        rfl g (monoidComponent_monoidInclusion_map_hom R p _)).symm)
 
 variable (M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory) (r : F.obj R)
   (m : M.obj)
@@ -327,7 +340,7 @@ lemma prescribedActionCharacterFamilyIso_hom_app_hom_hom_twistElem :
   twistedBaseChangeIsoTwist_inv_app_hom_twistElem a
     (X := ((monoidInclusion R p).obj (SingleObj.star _)).obj)
     ((monoidInclusion (H := H) R p).map (X := SingleObj.star _) (Y := SingleObj.star _) g).hom
-    rfl g (monoidComponent_ι_map _) M.obj m
+    rfl g (monoidComponent_monoidInclusion_map_hom R p _) M.obj m
 
 /-- The inverse of the comparison sends `r ⊗ m` to `r • m`.
 
@@ -341,8 +354,117 @@ lemma prescribedActionCharacterFamilyIso_inv_app_hom_hom_tmul :
   twistedBaseChangeIsoTwist_hom_app_hom_tmul a
     (X := ((monoidInclusion R p).obj (SingleObj.star _)).obj)
     ((monoidInclusion (H := H) R p).map (X := SingleObj.star _) (Y := SingleObj.star _) g).hom
-    rfl g (monoidComponent_ι_map _) M.obj r m
+    rfl g (monoidComponent_monoidInclusion_map_hom R p _) M.obj r m
 
 end Action
+
+section Equivariance
+
+variable {R S : A} (f : R ⟶ S) {p : Γ.obj R} {q : Γ.obj S} (h : (Γ.map f).toFunctor.obj p = q)
+  (g : H.obj R) (M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory)
+
+/-- **Equivariance of base change in the family.** The isomorphism
+`TauCeti.prescribedActionBaseChangeIso` from the twist by `g` followed by base change along `f` to
+base change followed by the twist by `f g` is a composite of two composition isomorphisms of all
+modules.
+
+Not a simp lemma: `simp` first rewrites the left-hand side, by
+`TauCeti.prescribedActionBaseChangeIso_hom_app`. -/
+lemma prescribedActionBaseChangeIso_prescribedCharacterFamily_hom_app_hom :
+    ((prescribedActionBaseChangeIso (prescribedCharacterFamily χ a hR ha hc hz hχ) f h
+        g).hom.app M).hom =
+      (twistedBaseChangeComp a hR ha ((monoidInclusion R p).map (X := SingleObj.star _)
+          (Y := SingleObj.star _) g).hom (prescribedTransport f h).hom _ rfl).inv.app M.obj ≫
+        (twistedBaseChangeComp a hR ha (prescribedTransport f h).hom ((monoidInclusion S q).map
+          (X := SingleObj.star _) (Y := SingleObj.star _) ((H.map f).hom g)).hom _
+          (congrArg (·.hom) (monoidInclusion_map_comp_prescribedTransport f h g).symm)).hom.app
+            M.obj :=
+  -- Composition in the fiber is that of the underlying morphisms of modules, by definition.
+  (congrArg InducedCategory.Hom.hom (prescribedActionBaseChangeIso_hom_app
+    (prescribedCharacterFamily χ a hR ha hc hz hχ) f h g M)).trans (congrArg₂ (· ≫ ·)
+      (prescribedCharacterFamily_mapComp_inv_toNatTrans_app_hom ..)
+      (prescribedCharacterFamily_mapComp'_hom_toNatTrans_app_hom ..))
+
+/-- The inverse of the equivariance of base change in the family, as a composite of two composition
+isomorphisms of all modules.
+
+Not a simp lemma, for the same reason as
+`TauCeti.prescribedActionBaseChangeIso_prescribedCharacterFamily_hom_app_hom`. -/
+lemma prescribedActionBaseChangeIso_prescribedCharacterFamily_inv_app_hom :
+    ((prescribedActionBaseChangeIso (prescribedCharacterFamily χ a hR ha hc hz hχ) f h
+        g).inv.app M).hom =
+      (twistedBaseChangeComp a hR ha (prescribedTransport f h).hom ((monoidInclusion S q).map
+          (X := SingleObj.star _) (Y := SingleObj.star _) ((H.map f).hom g)).hom _
+          (congrArg (·.hom) (monoidInclusion_map_comp_prescribedTransport f h g).symm)).inv.app
+            M.obj ≫
+        (twistedBaseChangeComp a hR ha ((monoidInclusion R p).map (X := SingleObj.star _)
+          (Y := SingleObj.star _) g).hom (prescribedTransport f h).hom _ rfl).hom.app M.obj :=
+  -- As above.
+  (congrArg InducedCategory.Hom.hom (prescribedActionBaseChangeIso_inv_app
+    (prescribedCharacterFamily χ a hR ha hc hz hχ) f h g M)).trans (congrArg₂ (· ≫ ·)
+      (prescribedCharacterFamily_mapComp'_inv_toNatTrans_app_hom ..)
+      (prescribedCharacterFamily_mapComp_hom_toNatTrans_app_hom ..))
+
+variable (s : F.obj S) (m : M.obj)
+
+/-- The equivariance of base change in the family sends `s ⊗ (r ⊗ m)` to `f(r) s ⊗ (1 ⊗ m)`.
+
+Not a simp lemma, for the same reason as
+`TauCeti.prescribedActionBaseChangeIso_prescribedCharacterFamily_hom_app_hom`. -/
+lemma prescribedActionBaseChangeIso_prescribedCharacterFamily_hom_app_hom_hom_tmul (r : F.obj R) :
+    ((prescribedActionBaseChangeIso (prescribedCharacterFamily χ a hR ha hc hz hχ) f h
+        g).hom.app M).hom.hom
+      (twistedBaseChangeTmul a (prescribedTransport f h).hom s (twistedBaseChangeTmul a
+        ((monoidInclusion R p).map (X := SingleObj.star _) (Y := SingleObj.star _) g).hom r m)) =
+      twistedBaseChangeTmul a ((monoidInclusion S q).map (X := SingleObj.star _)
+        (Y := SingleObj.star _) ((H.map f).hom g)).hom ((F.map f).hom r * s)
+          (twistedBaseChangeTmul a (prescribedTransport f h).hom 1 m) := by
+  have hb : (F.map (prescribedTransport (H := H) f h).hom.base).hom r = (F.map f).hom r :=
+    congrArg (fun φ ↦ (F.map (Grothendieck.Hom.base φ)).hom r) (prescribedTransport_hom f h)
+  -- The objects are values of functors only up to unfolding, so the formulas on tensors are applied
+  -- as terms.
+  exact (congrArg (fun φ : (_ : ModuleCat.{u} (F.obj S ⊗[k] Λ)) ⟶ _ ↦ φ.hom _)
+    (prescribedActionBaseChangeIso_prescribedCharacterFamily_hom_app_hom
+      χ a hR ha hc hz hχ f h g M)).trans <|
+    (twistedBaseChangeComp_inv_app_comp_hom_app_hom_tmul a hR ha
+      ((monoidInclusion R p).map (X := SingleObj.star _) (Y := SingleObj.star _) g).hom
+      (prescribedTransport f h).hom _ rfl (prescribedTransport f h).hom
+      ((monoidInclusion S q).map (X := SingleObj.star _) (Y := SingleObj.star _)
+        ((H.map f).hom g)).hom _ M.obj s r m).trans
+      (congrArg (fun x : F.obj S ↦ twistedBaseChangeTmul a ((monoidInclusion S q).map
+        (X := SingleObj.star _) (Y := SingleObj.star _) ((H.map f).hom g)).hom (x * s)
+          (twistedBaseChangeTmul a (prescribedTransport f h).hom 1 m)) hb)
+
+/-- The inverse of the equivariance of base change in the family sends `s ⊗ (t ⊗ m)` to
+`t s ⊗ (1 ⊗ m)`.
+
+Not a simp lemma, for the same reason as
+`TauCeti.prescribedActionBaseChangeIso_prescribedCharacterFamily_hom_app_hom`. -/
+lemma prescribedActionBaseChangeIso_prescribedCharacterFamily_inv_app_hom_hom_tmul (t : F.obj S) :
+    ((prescribedActionBaseChangeIso (prescribedCharacterFamily χ a hR ha hc hz hχ) f h
+        g).inv.app M).hom.hom
+      (twistedBaseChangeTmul a ((monoidInclusion S q).map (X := SingleObj.star _)
+        (Y := SingleObj.star _) ((H.map f).hom g)).hom s
+          (twistedBaseChangeTmul a (prescribedTransport f h).hom t m)) =
+      twistedBaseChangeTmul a (prescribedTransport f h).hom (t * s) (twistedBaseChangeTmul a
+        ((monoidInclusion R p).map (X := SingleObj.star _) (Y := SingleObj.star _) g).hom 1 m) := by
+  -- The component in `A` of the arrow given by `f g` is `𝟙 S`, by definition.
+  have hb : (F.map ((monoidInclusion (H := H) S q).map (X := SingleObj.star _)
+      (Y := SingleObj.star _) ((H.map f).hom g)).hom.base).hom t = t :=
+    congrArg (fun φ ↦ φ.hom t) (F.map_id S)
+  -- As above, the formulas are applied as terms.
+  exact (congrArg (fun φ : (_ : ModuleCat.{u} (F.obj S ⊗[k] Λ)) ⟶ _ ↦ φ.hom _)
+    (prescribedActionBaseChangeIso_prescribedCharacterFamily_inv_app_hom
+      χ a hR ha hc hz hχ f h g M)).trans <|
+    (twistedBaseChangeComp_inv_app_comp_hom_app_hom_tmul a hR ha (prescribedTransport f h).hom
+      ((monoidInclusion S q).map (X := SingleObj.star _) (Y := SingleObj.star _)
+        ((H.map f).hom g)).hom _ _
+      ((monoidInclusion R p).map (X := SingleObj.star _) (Y := SingleObj.star _) g).hom
+      (prescribedTransport f h).hom rfl M.obj s t m).trans
+      (congrArg (fun x : F.obj S ↦ twistedBaseChangeTmul a (prescribedTransport f h).hom (x * s)
+        (twistedBaseChangeTmul a ((monoidInclusion R p).map (X := SingleObj.star _)
+          (Y := SingleObj.star _) g).hom 1 m)) hb)
+
+end Equivariance
 
 end TauCeti

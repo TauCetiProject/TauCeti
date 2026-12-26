@@ -82,19 +82,20 @@ applies. -/
 abbrev loopCharacterFamily
     (χ : ∀ R, Γ.obj R → (Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] F.obj R))
     (hz : ∀ R (g : Derivation.adjointFormStabilizer (F.obj R)⸨X⸩ Φ) (z : Subalgebra.center k Û),
-      baseChangeLoopRingAut (F.obj R) hΦ hΦs a g ((1 : F.obj R) ⊗ₜ[k] (z : Û)) = 1 ⊗ₜ[k] (z : Û))
+      baseChangeLoopCompletedEnvelopingRingAut (F.obj R) hΦ hΦs a g
+        ((1 : F.obj R) ⊗ₜ[k] (z : Û)) = 1 ⊗ₜ[k] (z : Û))
     (hχ : ∀ {R S : A} (f : R ⟶ S) (p : Γ.obj R),
       (F.map f).hom.comp (χ R p) = χ S ((Γ.map f).toFunctor.obj p)) :
     LocallyDiscrete
         (PrescribedParameters Γ (F ⋙ loopStabilizerFunctor Φ ⋙ forget₂ GrpCat MonCat)) ⥤ᵖ
       Cat.{u, max (u + 1) v w} :=
-  prescribedCharacterFamily χ (fun R ↦ baseChangeLoopRingAut (F.obj R) hΦ hΦs a)
-    (fun _ ↦ baseChangeLoopRingAut_algebraMap)
-    (fun f g x ↦ (map_baseChangeLoopRingAut (F.map f).hom g x).trans (by
-      -- `loopStabilizerFunctor Φ` acts by change of coefficients.
-      simp only [Functor.comp_map, Derivation.adjointFormStabilizerFunctor_map]
+  prescribedCharacterFamily χ (fun R ↦ baseChangeLoopCompletedEnvelopingRingAut (F.obj R) hΦ hΦs a)
+    (fun _ ↦ baseChangeLoopCompletedEnvelopingRingAut_algebraMap)
+    (fun f g x ↦ (map_baseChangeLoopCompletedEnvelopingRingAut (F.map f).hom g x).trans (by
+      rw [Functor.comp_map, Functor.comp_map, loopStabilizerFunctor_map]
+      -- The functor `forget₂ GrpCat MonCat` keeps the homomorphism, by definition.
       rfl))
-    (fun _ ↦ isCoefficientwiseContinuous_baseChangeLoopRingAut_symm)
+    (fun _ ↦ isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm)
     hz hχ
 
 end TauCeti.CurrentAlgebra

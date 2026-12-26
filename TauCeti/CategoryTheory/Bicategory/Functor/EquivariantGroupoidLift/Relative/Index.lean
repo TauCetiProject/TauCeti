@@ -138,7 +138,8 @@ theorem monoidComponent_mk {X Y : RelativeParameters Γ H} (u : X.base ⟶ Y.bas
   monoidComponent_def _
 
 /-- An equality of objects in a fibre has trivial component in the monoid. -/
-private theorem monoidProj_map_eqToHom {R : A} {x y : (equivariantParameters Γ H).obj R}
+@[simp]
+theorem monoidProj_map_eqToHom {R : A} {x y : (equivariantParameters Γ H).obj R}
     (h : x = y) : (monoidProj R).map (eqToHom h) = (1 : H.obj R) := by
   subst h
   rw [eqToHom_refl, CategoryTheory.Functor.map_id, SingleObj.id_as_one]
@@ -257,6 +258,15 @@ theorem monoidInclusion_map_hom (R : A) (p : Γ.obj R) {x y : SingleObj (H.obj R
       (Grothendieck.ι (equivariantParameters Γ H) R).map (𝟙 p ×ₘ a) :=
   rfl
 
+/-- The element `a : H R`, as an arrow of the index category, has component `a` in the monoid.
+
+Not a simp lemma: `simp` first rewrites the arrow, by `TauCeti.monoidInclusion_map_hom`. -/
+theorem monoidComponent_monoidInclusion_map_hom (R : A) (p : Γ.obj R) {x y : SingleObj (H.obj R)}
+    (a : x ⟶ y) : monoidComponent ((monoidInclusion (H := H) R p).map a).hom = a :=
+  -- The arrow `𝟙 p ×ₘ a` is an arrow of `equivariantParameters` only after unfolding, so the lemmas
+  -- are applied as terms.
+  (congrArg monoidComponent (monoidInclusion_map_hom R p a)).trans (monoidComponent_ι_map _)
+
 /-- In the total index category, `monoidInclusion R p` is the inclusion of `{p} × SingleObj (H R)`
 in the fibre over `R`. -/
 theorem monoidInclusion_comp_wideSubcategoryInclusion (R : A) (p : Γ.obj R) :
@@ -325,6 +335,15 @@ arrow over `u` is the transport arrow followed by `u a : H S`. -/
         (congrArg (Grothendieck.ι (equivariantParameters Γ H) S).map
           (Prod.hom_ext ((Γ.map u).toFunctor.map_id p) rfl))))
 
+/-- The naturality of the transport arrows for the monoids, at an element `a : H R`. -/
+theorem monoidInclusion_map_comp_prescribedTransport {R S : A} (u : R ⟶ S) {p : Γ.obj R}
+    {q : Γ.obj S} (h : (Γ.map u).toFunctor.obj p = q) (a : H.obj R) :
+    (monoidInclusion R p).map (X := SingleObj.star _) (Y := SingleObj.star _) a ≫
+        prescribedTransport u h =
+      prescribedTransport u h ≫ (monoidInclusion S q).map (X := SingleObj.star _)
+        (Y := SingleObj.star _) ((H.map u).hom a) :=
+  (monoidInclusionBaseChange u p q h).naturality a
+
 /-- The parameter category `Γ R`, included in the total index category by the arrows with
 trivial component in `H R`. -/
 -- The body is exposed so that the transport functors of the lift over `R` unfold to values of the
@@ -344,6 +363,15 @@ theorem parameterInclusion_map (R : A) {p q : Γ.obj R} (g : p ⟶ q) :
       (Grothendieck.ι (equivariantParameters Γ H) R).map
         (g ×ₘ 𝟙 (SingleObj.star (H.obj R))) :=
   rfl
+
+/-- Arrows of the parameter category `Γ R` have trivial component in the monoid.
+
+Not a simp lemma: `simp` first rewrites the arrow, by `TauCeti.parameterInclusion_map`. -/
+theorem monoidComponent_parameterInclusion_map (R : A) {p q : Γ.obj R} (g : p ⟶ q) :
+    monoidComponent ((parameterInclusion (H := H) R).map g) = 1 :=
+  -- As above, the lemmas are applied as terms.
+  (congrArg monoidComponent (parameterInclusion_map R g)).trans
+    ((monoidComponent_ι_map _).trans (SingleObj.id_as_one _ _))
 
 /-- The transport arrows are natural for the parameter categories: an arrow `g` of `Γ R` followed by
 the transport arrow over `u` is the transport arrow followed by `g'`, if `u g` agrees with `g'` up
@@ -383,6 +411,16 @@ theorem relativeParametersPre_obj (X : RelativeParameters (K ⋙ Γ) (K ⋙ H)) 
 @[simp]
 theorem relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ : X ⟶ Y) :
     (relativeParametersPre (Γ := Γ) (H := H) K).map φ = ⟨K.map φ.base, φ.fiber⟩ :=
+  rfl
+
+/-- The functor induced by `K` preserves the components in the monoids.
+
+Not a simp lemma: `simp` first rewrites the arrow, by `TauCeti.relativeParametersPre_map`. -/
+theorem monoidComponent_relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)}
+    (φ : X ⟶ Y) : monoidComponent ((relativeParametersPre K).map φ) = monoidComponent φ := by
+  rw [relativeParametersPre_map, monoidComponent_def, monoidComponent_def]
+  -- The fibre of `equivariantParameters (K ⋙ Γ) (K ⋙ H)` over `R` is that of
+  -- `equivariantParameters Γ H` over `K.obj R`, by definition.
   rfl
 
 /-- The functor induced by `K` preserves the arrows with trivial component in the parameter

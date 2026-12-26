@@ -36,7 +36,8 @@ A loop over `S` need not preserve `Û ⊆ S ⊗[R] Û`: on the generators it is 
 
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingAut`: the action of the loops with
   coefficients in `S` on `S ⊗[R] Û`.
-* `TauCeti.CurrentAlgebra.baseChangeLoopRingAut`: the same action, by ring automorphisms.
+* `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingRingAut`: the same action, by ring
+  automorphisms.
 
 ## Main results
 
@@ -244,13 +245,13 @@ theorem isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingAut
       baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g (1 ⊗ₜ x) := by
   refine .of_forall_dual fun f ↦ ?_
   -- The composite with a linear form is additive, so it is enough to prove continuity at `0`.
-  let F : Û →+ Û := (TensorProduct.lid R Û).toAddMonoidHom.comp
-    ((f.rTensor Û).toAddMonoidHom.comp
-      ((baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g).toRingEquiv.toRingHom.toAddMonoidHom.comp
-        (Algebra.TensorProduct.includeRight : Û →ₐ[R] S ⊗[R] Û).toRingHom.toAddMonoidHom))
-  refine continuous_of_continuousAt_zero F ?_
-  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_completedOrderLeftIdeal _ _ _ _).tendsto_iff
-    (hasBasis_nhds_zero_completedOrderLeftIdeal _ _ _ _)]
+  rw [← AddMonoidHom.mk'_apply (fun x : Û ↦ TensorProduct.lid R Û (f.rTensor Û
+    (baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g (1 ⊗ₜ x)))) fun x y ↦ by
+      simp only [TensorProduct.tmul_add, map_add]]
+  refine continuous_of_continuousAt_zero _ ?_
+  rw [ContinuousAt, map_zero, AddMonoidHom.mk'_apply,
+    (hasBasis_nhds_zero_completedOrderLeftIdeal _ _ _ _).tendsto_iff
+      (hasBasis_nhds_zero_completedOrderLeftIdeal _ _ _ _)]
   intro n _
   obtain ⟨m, hm⟩ := exists_forall_baseChangeLoopCompletedEnvelopingAut_mem g n
   exact ⟨m, trivial, fun x hx ↦ Submodule.lid_rTensor_mem_of_mem_baseChange _ f
@@ -353,41 +354,52 @@ theorem map_baseChangeLoopCompletedEnvelopingAut {T : Type*} [CommRing T] [Algeb
 
 variable (S hΦ hΦs a) in
 /-- The action of the loops with coefficients in `S` on `S ⊗[R] Û`, by ring automorphisms. -/
-def baseChangeLoopRingAut : Derivation.adjointFormStabilizer S⸨X⸩ Φ →* RingAut (S ⊗[R] Û) :=
+def baseChangeLoopCompletedEnvelopingRingAut :
+    Derivation.adjointFormStabilizer S⸨X⸩ Φ →* RingAut (S ⊗[R] Û) :=
   (MulSemiringAction.toRingAut (S ⊗[R] Û ≃ₐ[S] S ⊗[R] Û) _).comp
     (baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a)
 
 @[simp]
-theorem baseChangeLoopRingAut_apply (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (z : S ⊗[R] Û) :
-    baseChangeLoopRingAut S hΦ hΦs a g z = baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g z :=
+theorem baseChangeLoopCompletedEnvelopingRingAut_apply
+    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (z : S ⊗[R] Û) :
+    baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g z =
+      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g z :=
   (rfl)
 
+/-- The inverse of the automorphism given by a loop is the action of the inverse loop. -/
+@[simp]
+theorem baseChangeLoopCompletedEnvelopingRingAut_symm_apply
+    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (z : S ⊗[R] Û) :
+    (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g).symm z =
+      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g⁻¹ z := by
+  rw [← baseChangeLoopCompletedEnvelopingRingAut_apply, map_inv, RingAut.inv_apply]
+
 /-- Loops with coefficients in `S` fix the scalars in `S`. -/
-theorem baseChangeLoopRingAut_algebraMap (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (s : S) :
-    baseChangeLoopRingAut S hΦ hΦs a g (algebraMap S (S ⊗[R] Û) s) = algebraMap S (S ⊗[R] Û) s := by
-  rw [baseChangeLoopRingAut_apply, AlgEquiv.commutes]
+theorem baseChangeLoopCompletedEnvelopingRingAut_algebraMap
+    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (s : S) :
+    baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g (algebraMap S (S ⊗[R] Û) s) =
+      algebraMap S (S ⊗[R] Û) s := by
+  rw [baseChangeLoopCompletedEnvelopingRingAut_apply, AlgEquiv.commutes]
 
 /-- The inverse of the action of a loop on `S ⊗[R] Û` is coefficientwise continuous on `Û`. -/
-theorem isCoefficientwiseContinuous_baseChangeLoopRingAut_symm
+theorem isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
     (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
     IsCoefficientwiseContinuous fun x : Û ↦
-      (baseChangeLoopRingAut S hΦ hΦs a g).symm ((1 : S) ⊗ₜ[R] x) := by
-  have h (z : S ⊗[R] Û) : (baseChangeLoopRingAut S hΦ hΦs a g).symm z =
-      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g⁻¹ z := by
-    have h' := baseChangeLoopRingAut_apply (hΦ := hΦ) (hΦs := hΦs) (a := a) g⁻¹ z
-    rwa [map_inv, RingAut.inv_apply] at h'
-  simpa only [h] using isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingAut g⁻¹
+      (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g).symm ((1 : S) ⊗ₜ[R] x) := by
+  simpa only [baseChangeLoopCompletedEnvelopingRingAut_symm_apply] using
+    isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingAut g⁻¹
 
 /-- The action of the loops on `S ⊗[R] Û` by ring automorphisms is natural in `S`. -/
-theorem map_baseChangeLoopRingAut {T : Type*} [CommRing T] [Algebra R T] [Module.Finite R T]
-    [Module.Projective R T] (φ : S →ₐ[R] T) (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ)
-    (z : S ⊗[R] Û) :
-    Algebra.TensorProduct.map φ (.id R Û) (baseChangeLoopRingAut S hΦ hΦs a g z) =
-      baseChangeLoopRingAut T hΦ hΦs a
+theorem map_baseChangeLoopCompletedEnvelopingRingAut {T : Type*} [CommRing T] [Algebra R T]
+    [Module.Finite R T] [Module.Projective R T] (φ : S →ₐ[R] T)
+    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (z : S ⊗[R] Û) :
+    Algebra.TensorProduct.map φ (.id R Û)
+        (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g z) =
+      baseChangeLoopCompletedEnvelopingRingAut T hΦ hΦs a
         (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom φ) g)
         (Algebra.TensorProduct.map φ (.id R Û) z) := by
-  rw [baseChangeLoopRingAut_apply, baseChangeLoopRingAut_apply,
-    map_baseChangeLoopCompletedEnvelopingAut]
+  rw [baseChangeLoopCompletedEnvelopingRingAut_apply,
+    baseChangeLoopCompletedEnvelopingRingAut_apply, map_baseChangeLoopCompletedEnvelopingAut]
 
 end Projective
 

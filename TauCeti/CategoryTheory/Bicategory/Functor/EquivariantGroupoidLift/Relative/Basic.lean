@@ -53,6 +53,7 @@ The base change functors `B_u(p)` are not assumed to be equivalences.
 
 ## Main declarations
 
+* `TauCeti.prescribedActionBaseChangeIso`: the equivariance of the prescribed base change functors;
 * `TauCeti.RelativeEquivariantLift`: relative equivariant lifts of `P`;
 * `TauCeti.RelativeEquivariantLift.lift`: the equivariant lift over one coefficient object;
 * `TauCeti.RelativeEquivariantLift.total`: the total pseudofunctor with fibres those of `P`;
@@ -95,6 +96,54 @@ abbrev prescribedBaseChange (P : LocallyDiscrete (PrescribedParameters Γ H) ⥤
     EquivariantGroupoidLift.fiber (prescribedAction P R) p ⥤
       EquivariantGroupoidLift.fiber (prescribedAction P S) q :=
   (P.map (prescribedTransport u h).toLoc).toFunctor
+
+section ActionBaseChange
+
+variable (P : LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{v₂, w₂}) {R S : A} (u : R ⟶ S)
+  {p : Γ.obj R} {q : Γ.obj S} (h : (Γ.map u).toFunctor.obj p = q) (g : H.obj R)
+
+/-- **Equivariance of the prescribed base change**: for `u : R ⟶ S` with `u p = q` and `g : H R`,
+the action of `g` followed by base change is isomorphic to base change followed by the action of
+`u g`. This is the naturality isomorphism at `g` of the strong transformation
+`P.mapNatTrans (monoidInclusionBaseChange u p q h)`, whose laws are the unit and product diagrams
+of these isomorphisms. -/
+def prescribedActionBaseChangeIso :
+    ((prescribedAction P R p).map (X := ⟨SingleObj.star _⟩) (Y := ⟨SingleObj.star _⟩)
+        ⟨g⟩).toFunctor ⋙ prescribedBaseChange P u h ≅
+      prescribedBaseChange P u h ⋙ ((prescribedAction P S q).map (X := ⟨SingleObj.star _⟩)
+        (Y := ⟨SingleObj.star _⟩) ⟨(H.map u).hom g⟩).toFunctor :=
+  Cat.Hom.toNatIso ((P.mapNatTrans (monoidInclusionBaseChange u p q h)).naturality
+    (a := ⟨SingleObj.star _⟩) (b := ⟨SingleObj.star _⟩) ⟨g⟩)
+
+/-- The equivariance isomorphism is the composite of two composition isomorphisms of `P`, for the
+two paths of the square `TauCeti.monoidInclusion_map_comp_prescribedTransport`. -/
+@[simp]
+theorem prescribedActionBaseChangeIso_hom_app
+    (M : EquivariantGroupoidLift.fiber (prescribedAction P R) p) :
+    (prescribedActionBaseChangeIso P u h g).hom.app M =
+      (P.mapComp ((monoidInclusion R p).map (X := SingleObj.star _) (Y := SingleObj.star _)
+          g).toLoc (prescribedTransport u h).toLoc).inv.toNatTrans.app M ≫
+        (P.mapComp' (prescribedTransport u h).toLoc ((monoidInclusion S q).map
+          (X := SingleObj.star _) (Y := SingleObj.star _) ((H.map u).hom g)).toLoc _
+          (congrArg Quiver.Hom.toLoc
+            (monoidInclusion_map_comp_prescribedTransport u h g).symm)).hom.toNatTrans.app M :=
+  -- By `Pseudofunctor.mapNatTrans_naturality` and the definition of `Pseudofunctor.isoMapOfCommSq`.
+  (rfl)
+
+@[simp]
+theorem prescribedActionBaseChangeIso_inv_app
+    (M : EquivariantGroupoidLift.fiber (prescribedAction P R) p) :
+    (prescribedActionBaseChangeIso P u h g).inv.app M =
+      (P.mapComp' (prescribedTransport u h).toLoc ((monoidInclusion S q).map
+          (X := SingleObj.star _) (Y := SingleObj.star _) ((H.map u).hom g)).toLoc _
+          (congrArg Quiver.Hom.toLoc
+            (monoidInclusion_map_comp_prescribedTransport u h g).symm)).inv.toNatTrans.app M ≫
+        (P.mapComp ((monoidInclusion R p).map (X := SingleObj.star _) (Y := SingleObj.star _)
+          g).toLoc (prescribedTransport u h).toLoc).hom.toNatTrans.app M :=
+  -- As above.
+  (rfl)
+
+end ActionBaseChange
 
 /-- A **relative equivariant lift** of a family `P` of categories with actions of the monoids `H R`
 and base change along the arrows of `A`: a pseudofunctor on the total index category
