@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 
 /-!
@@ -109,5 +110,17 @@ class of `g`. -/]
 theorem quotientEquivQuotientMapOfLE_symm_mk {H N : Subgroup G} [N.Normal] (h : N ≤ H) (g : G) :
     (quotientEquivQuotientMapOfLE h).symm
         ((g : G ⧸ N) : (G ⧸ N) ⧸ H.map (QuotientGroup.mk' N)) = (g : G ⧸ H) := (rfl)
+
+/-- The coset equivalence for the third isomorphism theorem intertwines left translation
+with left translation by the image of the translating element. -/
+@[to_additive (attr := simp) /-- The coset equivalence intertwines translation with translation
+by the image of the translating element. -/]
+theorem quotientEquivQuotientMapOfLE_smul {H N : Subgroup G} [N.Normal] (h : N ≤ H) (g : G)
+    (x : G ⧸ H) :
+    quotientEquivQuotientMapOfLE h (g • x) =
+      mk' N g • quotientEquivQuotientMapOfLE h x := by
+  refine QuotientGroup.induction_on x fun y ↦ ?_
+  rw [MulAction.Quotient.smul_coe, smul_eq_mul, quotientEquivQuotientMapOfLE_mk,
+    quotientEquivQuotientMapOfLE_mk, mk'_apply, MulAction.Quotient.smul_coe, smul_eq_mul, mk_mul]
 
 end QuotientGroup

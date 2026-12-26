@@ -29,6 +29,6 @@ theorem almostConjugateOfFiniteIndex_iff_map_of_isOpen {H K N : Subgroup G} [N.N
       (H.map (QuotientGroup.mk' N)).AlmostConjugate (K.map (QuotientGroup.mk' N)) := by
   have : Finite (G ⧸ N) := N.quotient_finite_of_isOpen hN
   have : N.FiniteIndex := finiteIndex_of_finite_quotient
-  exact almostConjugateOfFiniteIndex_iff_map h
+  exact almostConjugateOfFiniteIndex_iff_almostConjugate_map h
 
 end Subgroup

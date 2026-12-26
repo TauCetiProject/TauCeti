@@ -33,8 +33,9 @@ theorem almostConjugate_evenIntegers_mod_four :
     intro x hx
     rw [mem_toSubgroup, Int.mem_zmultiples_iff] at hx ⊢
     exact dvd_trans (by decide : (2 : ℤ) ∣ 4) hx
-  have e := AlmostConjugate.refl (H.map (mk' N))
-  exact ⟨(almostConjugateOfFiniteIndex_iff_map (le_inf h h)).mpr e, e⟩
+  have : H.FiniteIndex := finiteIndex_of_le h
+  have e := AlmostConjugateOfFiniteIndex.refl H
+  exact ⟨e, (almostConjugateOfFiniteIndex_iff_almostConjugate_map (le_inf h h)).mp e⟩
 
 /-- Translation by `(1, 0)` fixes zero cosets of `2ℤ × ℤ` and both cosets of `ℤ × 2ℤ`.
 The two lattices fail the test both in the plane and modulo `2ℤ × 2ℤ`. -/
@@ -53,10 +54,14 @@ theorem not_almostConjugate_coordinate_parities :
   have : E.FiniteIndex := ⟨by rw [hi]; decide⟩
   have hH : g ∉ H := by
     intro hg
-    have hg₁ : ofAdd (1 : ℤ) ∈ E := hg.1
-    rw [mem_toSubgroup, Int.mem_zmultiples_iff] at hg₁
+    have hg₁ : ofAdd (1 : ℤ) ∈ E := (mem_prod.mp hg).1
+    rw [mem_toSubgroup, Int.mem_zmultiples_iff, toAdd_ofAdd] at hg₁
     exact (by decide : ¬ (2 : ℤ) ∣ 1) hg₁
-  have hK : g ∈ K := ⟨mem_top _, E.one_mem⟩
+  have hK : g ∈ K := by
+    refine mem_prod.mpr ⟨mem_top _, ?_⟩
+    change ofAdd (0 : ℤ) ∈ E
+    rw [ofAdd_zero]
+    exact E.one_mem
   have zero : Nat.card (fixedBy ((Multiplicative ℤ × Multiplicative ℤ) ⧸ H) g) = 0 := by
     have he : fixedBy ((Multiplicative ℤ × Multiplicative ℤ) ⧸ H) g = ∅ := by
       ext x
@@ -69,7 +74,7 @@ theorem not_almostConjugate_coordinate_parities :
   have ne : ¬ H.AlmostConjugateOfFiniteIndex K := fun h ↦
     absurd (zero.symm.trans ((h.natCard_fixedBy_eq g).trans two)) (by decide)
   have hN : N ≤ H ⊓ K := le_inf (prod_mono le_rfl le_top) (prod_mono le_top le_rfl)
-  exact ⟨zero, two, ne, mt (almostConjugateOfFiniteIndex_iff_map hN).mpr ne⟩
+  exact ⟨zero, two, ne, mt (almostConjugateOfFiniteIndex_iff_almostConjugate_map hN).mpr ne⟩
 
 /-- For a finite group, testing modulo the trivial subgroup gives precisely the original
 Gassmann relation. -/
@@ -77,7 +82,8 @@ theorem almostConjugate_map_bot_iff {G : Type*} [Group G] [Finite G] (H K : Subg
     let q := mk' (⊥ : Subgroup G)
     (H.AlmostConjugateOfFiniteIndex K ↔ (H.map q).AlmostConjugate (K.map q)) ∧
       ((H.map q).AlmostConjugate (K.map q) ↔ H.AlmostConjugate K) := by
-  have e := almostConjugateOfFiniteIndex_iff_map (bot_le : (⊥ : Subgroup G) ≤ H ⊓ K)
+  have e := almostConjugateOfFiniteIndex_iff_almostConjugate_map
+    (bot_le : (⊥ : Subgroup G) ≤ H ⊓ K)
   exact ⟨e, e.symm.trans almostConjugateOfFiniteIndex_iff_almostConjugate⟩
 
 end TauCeti.Examples
