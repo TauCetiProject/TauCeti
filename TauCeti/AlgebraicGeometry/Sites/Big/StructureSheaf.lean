@@ -231,6 +231,18 @@ lemma coe_gmObjSpecEquiv_symm_apply (R : CommRingCat.{u}) (h : Spec R ⟶ S) (u 
       Γ(Spec R, ⊤)) = (Scheme.ΓSpecIso R).inv (u.toMul : R) :=
   (rfl)
 
+/-- Under `gmObjSpecEquiv`, restricting `𝔾_m` along a morphism of affine `S`-schemes induced by
+`f : R ⟶ R'` is `f` on units. -/
+lemma coe_gmObjSpecEquiv_map_apply {R R' : CommRingCat.{u}} {h : Spec R ⟶ S} {h' : Spec R' ⟶ S}
+    (g : Over.mk h' ⟶ Over.mk h) (f : R ⟶ R') (hg : g.left = Spec.map f)
+    (u : Additive Γ(Spec R, ⊤)ˣ) :
+    ((gmObjSpecEquiv S R' h' ((Gm S).obj.map g.op u)).toMul : R') =
+      f ((gmObjSpecEquiv S R h u).toMul : R) := by
+  rw [Gm_map_apply, coe_gmObjSpecEquiv_apply, coe_gmObjSpecEquiv_apply, toMul_ofMul,
+    Units.coe_map]
+  exact (congr((ΓSpecIso R').hom ($(hg).appTop (u.toMul : Γ(Spec R, ⊤))))).trans
+    congr($(ΓSpecIso_naturality f) (u.toMul : Γ(Spec R, ⊤)))
+
 /-- The `n`-th power map `𝔾_m ⟶ 𝔾_m`, `t ↦ tⁿ`. In the additive notation of `Gm` it is
 multiplication by `n`. -/
 noncomputable def powHom (n : ℕ) : Gm S ⟶ Gm S where
