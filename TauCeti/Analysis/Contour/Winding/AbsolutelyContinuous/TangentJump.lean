@@ -17,8 +17,8 @@ import TauCeti.Order.Interval.Set.Injective
 /-!
 # Winding-number jump across a regular point of an absolutely continuous curve
 
-If an absolutely continuous curve `γ` on `[a, b]` (`a < b`) is differentiable at an interior
-parameter `t₀ ∈ (a, b)` with nonzero derivative `v ≠ 0` and visits `γ t₀` nowhere else on `[a, b]`,
+If an absolutely continuous curve `γ` on `[a, b]` is differentiable at an interior parameter
+`t₀ ∈ (a, b)` with nonzero derivative `v ≠ 0` and visits `γ t₀` nowhere else on `[a, b]`,
 then the difference of winding numbers across the normal line at `γ t₀`,
 `windingNumber γ a b (γ t₀ + h • (I * v)) - windingNumber γ a b (γ t₀ - h • (I * v))`,
 tends to `1` as `h → 0⁺`. When `γ` is closed (`γ a = γ b`), integer-valuedness of the off-trace
@@ -232,8 +232,8 @@ private theorem windingNumber_sub_eq_add_three_of_notMem {γ : ℝ → ℂ} {a b
       (windingNumber γ a b w₁ - windingNumber γ a b w₂) +
       (windingNumber γ b c w₁ - windingNumber γ b c w₂) +
       (windingNumber γ c d w₁ - windingNumber γ c d w₂) := by
-  have hsub : ∀ {x y}, a ≤ x → x ≤ y → y ≤ d → uIcc x y ⊆ uIcc a d := fun hx hxy hy ↦ by
-    rw [uIcc_of_le hxy, uIcc_of_le ((hab.trans hbc).trans hcd)]; exact Icc_subset_Icc hx hy
+  have hsub : ∀ {x y}, a ≤ x → x ≤ y → y ≤ d → uIcc x y ⊆ uIcc a d := fun hx hxy hy ↦
+    uIcc_subset_uIcc (mem_uIcc_of_le hx (hxy.trans hy)) (mem_uIcc_of_le (hx.trans hxy) hy)
   have h₁d := hsub le_rfl hab (hbc.trans hcd)
   have hbd := hsub hab (hbc.trans hcd) le_rfl
   have h₂d := hsub hab hbc hcd
@@ -333,15 +333,16 @@ private theorem tendsto_windingNumber_localTangentCurve_sub {γ : ℝ → ℂ} {
 /-- When `γ` lies in `slitCompl (γ t₀) v σ` (`0 < σ ^ 2`) on `[t₀ - δ, t₀ + δ]` and avoids `γ t₀`
 on the outer intervals, `γ t₀ + (σ * h) • (I * v)` eventually misses `γ '' uIcc a b`. -/
 private theorem eventually_notMem_trace_smul {γ : ℝ → ℂ} {a b t₀ δ σ : ℝ} {v : ℂ}
-    (hab : a < b) (hγ : ContinuousOn γ (uIcc a b)) (hv : v ≠ 0) (hσ : 0 < σ ^ 2)
+    (hγ : ContinuousOn γ (uIcc a b)) (hv : v ≠ 0) (hσ : 0 < σ ^ 2)
     (haδ : a < t₀ - δ) (hbδ : t₀ + δ < b) (hle_mid : t₀ - δ ≤ t₀ + δ)
     (hp₁ : γ t₀ ∉ γ '' uIcc a (t₀ - δ)) (hp₃ : γ t₀ ∉ γ '' uIcc (t₀ + δ) b)
     (hγ_slit : ∀ t ∈ uIcc (t₀ - δ) (t₀ + δ), γ t ∈ slitCompl (γ t₀) v σ) :
     ∀ᶠ h : ℝ in 𝓝[>] 0, γ t₀ + (σ * h) • (I * v) ∉ γ '' uIcc a b := by
-  have hsub₁ : uIcc a (t₀ - δ) ⊆ uIcc a b := by
-    rw [uIcc_of_le haδ.le, uIcc_of_le hab.le]; exact Icc_subset_Icc le_rfl (by linarith)
-  have hsub₃ : uIcc (t₀ + δ) b ⊆ uIcc a b := by
-    rw [uIcc_of_le hbδ.le, uIcc_of_le hab.le]; exact Icc_subset_Icc (by linarith) le_rfl
+  have hab : a ≤ b := haδ.le.trans (hle_mid.trans hbδ.le)
+  have hsub₁ : uIcc a (t₀ - δ) ⊆ uIcc a b :=
+    uIcc_subset_uIcc_left (mem_uIcc_of_le haδ.le (hle_mid.trans hbδ.le))
+  have hsub₃ : uIcc (t₀ + δ) b ⊆ uIcc a b :=
+    uIcc_subset_uIcc_right (mem_uIcc_of_le (haδ.le.trans hle_mid) hbδ.le)
   have hK : IsClosed (γ '' uIcc a (t₀ - δ) ∪ γ '' uIcc (t₀ + δ) b) :=
     ((isCompact_uIcc.image_of_continuousOn (hγ.mono hsub₁)).union
       (isCompact_uIcc.image_of_continuousOn (hγ.mono hsub₃))).isClosed
@@ -351,7 +352,7 @@ private theorem eventually_notMem_trace_smul {γ : ℝ → ℂ} {a b t₀ δ σ 
   filter_upwards [self_mem_nhdsWithin,
       htend.eventually (hK.isOpen_compl.mem_nhds fun h ↦ h.elim hp₁ hp₃)]
     with h hh hout ⟨t, ht, heq⟩
-  have ht' : t ∈ Icc a b := uIcc_of_le hab.le ▸ ht
+  have ht' : t ∈ Icc a b := uIcc_of_le hab ▸ ht
   rcases lt_or_ge t (t₀ - δ) with hlt | hge
   · exact hout (Or.inl ⟨t, uIcc_of_le haδ.le ▸ ⟨ht'.1, hlt.le⟩, heq⟩)
   · rcases le_or_gt t (t₀ + δ) with hle | hgt
@@ -359,15 +360,15 @@ private theorem eventually_notMem_trace_smul {γ : ℝ → ℂ} {a b t₀ δ σ 
     · exact hout (Or.inr ⟨t, uIcc_of_le hbδ.le ▸ ⟨hgt.le, ht'.2⟩, heq⟩)
 
 private theorem eventually_notMem_trace_add_sub_I_mul {γ : ℝ → ℂ} {a b t₀ δ : ℝ} {v : ℂ}
-    (hab : a < b) (hγ : ContinuousOn γ (uIcc a b)) (hv : v ≠ 0)
+    (hγ : ContinuousOn γ (uIcc a b)) (hv : v ≠ 0)
     (haδ : a < t₀ - δ) (hbδ : t₀ + δ < b) (hle_mid : t₀ - δ ≤ t₀ + δ)
     (hp₁ : γ t₀ ∉ γ '' uIcc a (t₀ - δ)) (hp₃ : γ t₀ ∉ γ '' uIcc (t₀ + δ) b)
     (hγ_slit : ∀ σ : ℝ, ∀ t ∈ uIcc (t₀ - δ) (t₀ + δ), γ t ∈ slitCompl (γ t₀) v σ) :
     ∀ᶠ h : ℝ in 𝓝[>] 0,
       γ t₀ + h • (I * v) ∉ γ '' uIcc a b ∧ γ t₀ - h • (I * v) ∉ γ '' uIcc a b := by
-  filter_upwards [eventually_notMem_trace_smul hab hγ hv (by norm_num : (0 : ℝ) < 1 ^ 2)
+  filter_upwards [eventually_notMem_trace_smul hγ hv (by norm_num : (0 : ℝ) < 1 ^ 2)
       haδ hbδ hle_mid hp₁ hp₃ (hγ_slit 1),
-    eventually_notMem_trace_smul hab hγ hv (by norm_num : (0 : ℝ) < (-1 : ℝ) ^ 2)
+    eventually_notMem_trace_smul hγ hv (by norm_num : (0 : ℝ) < (-1 : ℝ) ^ 2)
       haδ hbδ hle_mid hp₁ hp₃ (hγ_slit (-1))] with h hpos hneg
   exact ⟨by simpa using hpos, by simpa [sub_eq_add_neg, neg_smul] using hneg⟩
 
@@ -451,12 +452,12 @@ open TauCeti.Contour
 namespace AbsolutelyContinuousOnInterval
 
 /-- **Normal-crossing jump of the winding number at a regular interior point.** Let `γ` be an
-absolutely continuous curve on `[a, b]` (`a < b`) that is differentiable at `t₀ ∈ (a, b)` with
+absolutely continuous curve on `[a, b]` that is differentiable at `t₀ ∈ (a, b)` with
 nonzero derivative `v ≠ 0` and visits `γ t₀` nowhere else on `[a, b]`. Then the winding-number
 difference between `γ t₀ + h • (I * v)` (to the left of `v`) and `γ t₀ - h • (I * v)` (to the right
 of `v`) tends to `1` as `h → 0⁺`, and both normal test points eventually lie off the trace. -/
 theorem tendsto_windingNumber_add_I_mul_sub
-    {γ : ℝ → ℂ} {a b t₀ : ℝ} {v : ℂ} (hab : a < b)
+    {γ : ℝ → ℂ} {a b t₀ : ℝ} {v : ℂ}
     (hγ : AbsolutelyContinuousOnInterval γ a b) (ht₀ : t₀ ∈ Ioo a b)
     (hd : HasDerivAt γ v t₀) (hv : v ≠ 0)
     (huniq : ∀ t ∈ Icc a b, γ t = γ t₀ → t = t₀) :
@@ -469,11 +470,11 @@ theorem tendsto_windingNumber_add_I_mul_sub
     exists_window_slitCompl ht₀ hd hv huniq
   have hle_mid : t₀ - δ ≤ t₀ + δ := by linarith
   have hle_tail : t₀ - δ ≤ b := by linarith
-  have havoid := eventually_notMem_trace_add_sub_I_mul hab hγ.continuousOn hv haδ hbδ hle_mid
+  have havoid := eventually_notMem_trace_add_sub_I_mul hγ.continuousOn hv haδ hbδ hle_mid
     hp₁ hp₃ hγ_slit
   refine ⟨havoid, ?_⟩
-  have hsub : ∀ {x y}, a ≤ x → x ≤ y → y ≤ b → uIcc x y ⊆ uIcc a b := fun hx hxy hy ↦ by
-    rw [uIcc_of_le hxy, uIcc_of_le hab.le]; exact Icc_subset_Icc hx hy
+  have hsub : ∀ {x y}, a ≤ x → x ≤ y → y ≤ b → uIcc x y ⊆ uIcc a b := fun hx hxy hy ↦
+    uIcc_subset_uIcc (mem_uIcc_of_le hx (hxy.trans hy)) (mem_uIcc_of_le (hx.trans hxy) hy)
   have hγ₁ := hγ.mono (hsub le_rfl haδ.le hle_tail)
   have hγ₂ := hγ.mono (hsub haδ.le hle_mid hbδ.le)
   have hγ₃ := hγ.mono (hsub (by linarith) hbδ.le le_rfl)
@@ -509,11 +510,11 @@ theorem tendsto_windingNumber_add_I_mul_sub
     ((hγ₃.tendsto_windingNumber_add_smul_sub hp₃ (I * v)).mono_left nhdsWithin_le_nhds)
 
 /-- **Exact `+1` winding-number jump across a regular interior point of a closed AC curve.** If `γ`
-is closed on `[a, b]` (`a < b`), differentiable at `t₀ ∈ (a, b)` with `v ≠ 0`, and visits `γ t₀`
+is closed on `[a, b]`, differentiable at `t₀ ∈ (a, b)` with `v ≠ 0`, and visits `γ t₀`
 only at `t₀`, then for all sufficiently small `h > 0`, both `γ t₀ ± h • (I * v)` miss the trace and
 `windingNumber γ a b (γ t₀ + h • (I * v)) = windingNumber γ a b (γ t₀ - h • (I * v)) + 1`. -/
 theorem eventually_windingNumber_add_I_mul_eq_add_one_of_forall_eq
-    {γ : ℝ → ℂ} {a b t₀ : ℝ} {v : ℂ} (hab : a < b)
+    {γ : ℝ → ℂ} {a b t₀ : ℝ} {v : ℂ}
     (hγ : AbsolutelyContinuousOnInterval γ a b) (hclosed : γ a = γ b)
     (ht₀ : t₀ ∈ Ioo a b) (hd : HasDerivAt γ v t₀) (hv : v ≠ 0)
     (huniq : ∀ t ∈ Icc a b, γ t = γ t₀ → t = t₀) :
@@ -522,7 +523,7 @@ theorem eventually_windingNumber_add_I_mul_eq_add_one_of_forall_eq
       γ t₀ - h • (I * v) ∉ γ '' uIcc a b ∧
       windingNumber γ a b (γ t₀ + h • (I * v)) =
         windingNumber γ a b (γ t₀ - h • (I * v)) + 1 := by
-  obtain ⟨havoid, htend⟩ := hγ.tendsto_windingNumber_add_I_mul_sub hab ht₀ hd hv huniq
+  obtain ⟨havoid, htend⟩ := hγ.tendsto_windingNumber_add_I_mul_sub ht₀ hd hv huniq
   filter_upwards [havoid, htend (Metric.ball_mem_nhds (1 : ℂ) one_pos)]
     with h ⟨hpos, hneg⟩ hball
   exact ⟨hpos, hneg, by
@@ -534,7 +535,7 @@ For a simple closed absolutely continuous curve (`InjOn γ (Ico a b)` and `γ a 
 interior point `t₀ ∈ (a, b)` where `HasDerivAt γ v t₀` with `v ≠ 0`, the winding number at
 `γ t₀ + h • (I * v)` eventually equals that at `γ t₀ - h • (I * v)` plus `1`. -/
 theorem eventually_windingNumber_add_I_mul_eq_add_one
-    {γ : ℝ → ℂ} {a b t₀ : ℝ} {v : ℂ} (hab : a < b)
+    {γ : ℝ → ℂ} {a b t₀ : ℝ} {v : ℂ}
     (hγ : AbsolutelyContinuousOnInterval γ a b) (hclosed : γ a = γ b)
     (hinj : InjOn γ (Ico a b)) (ht₀ : t₀ ∈ Ioo a b) (hd : HasDerivAt γ v t₀) (hv : v ≠ 0) :
     ∀ᶠ h : ℝ in 𝓝[>] 0,
@@ -542,7 +543,7 @@ theorem eventually_windingNumber_add_I_mul_eq_add_one
       γ t₀ - h • (I * v) ∉ γ '' uIcc a b ∧
       windingNumber γ a b (γ t₀ + h • (I * v)) =
         windingNumber γ a b (γ t₀ - h • (I * v)) + 1 :=
-  hγ.eventually_windingNumber_add_I_mul_eq_add_one_of_forall_eq hab hclosed ht₀ hd hv
+  hγ.eventually_windingNumber_add_I_mul_eq_add_one_of_forall_eq hclosed ht₀ hd hv
     fun _ ht heq ↦ hinj.eq_of_mem_Ioo_of_mem_Icc hclosed ht₀ ht heq
 
 end AbsolutelyContinuousOnInterval
