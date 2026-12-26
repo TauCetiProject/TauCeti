@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.RealSolutions
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -104,9 +105,7 @@ private theorem isBigO_cpow_mul_cexp_neg_sq_sub_sum (a : ℂ) (N : ℕ) :
 private theorem cexp_mul_parabolicCylinderU_eq {a : ℂ} (ha : -1 / 2 < a.re) (z : ℂ) :
     cexp (z ^ 2 / 4) * parabolicCylinderU a z = (Complex.Gamma (1 / 2 + a))⁻¹ *
       ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) * ((t : ℂ) ^ (a - 1 / 2) * cexp (-(t : ℂ) ^ 2 / 2)) := by
-  have he : cexp (z ^ 2 / 4) * cexp (-z ^ 2 / 4) = 1 := by
-    rw [← Complex.exp_add, neg_div, add_neg_cancel, Complex.exp_zero]
-  rw [parabolicCylinderU_eq_integral ha, ← mul_assoc, ← mul_div_assoc, he, one_div]
+  rw [exp_sq_div_four_mul_parabolicCylinderU_eq_integral ha]
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
   rw [sub_eq_neg_add (-(t : ℂ) ^ 2 / 2), Complex.exp_add]
@@ -218,7 +217,7 @@ private theorem sqrt_mul_parabolicCylinderW_eq (a : ℝ) {x : ℝ} (hx : 0 < x) 
       √(k * x / 2) * parabolicCylinderW a (-x) = (s * cexp (ω * I)).im := by
   intro k ω z s
   have he : cexp (ω * I) * cexp (-(ω : ℂ) * I) = 1 := by
-    rw [← Complex.exp_add, neg_mul, add_neg_cancel, Complex.exp_zero]
+    rw [neg_mul, mul_comm, Complex.exp_neg_mul_exp]
   have hs : cexp (-(ω : ℂ) * I) * (√(x / (2 * k)) * parabolicCylinderW a x +
       I * √(k * x / 2) * parabolicCylinderW a (-x)) = s := exp_mul_parabolicCylinderW_add_eq a hx
   have h : ((√(x / (2 * k)) * parabolicCylinderW a x : ℝ) : ℂ) +

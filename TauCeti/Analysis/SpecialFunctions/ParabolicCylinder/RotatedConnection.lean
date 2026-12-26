@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.CriticalLine.Phase
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.RealSolutions
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Analysis.SpecialFunctions.Gamma.CriticalLine.Basic
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.RealIntegrals
@@ -81,8 +82,7 @@ private theorem weberK_sq (a : ℝ) : weberK a ^ 2 = 1 - 2 * rexp (π * a / 2) ^
     rw [← Real.exp_natCast_mul]
     ring_nf
   have hA : rexp (π * a / 2) ^ 2 = rexp (π * a) := by
-    rw [← Real.exp_natCast_mul]
-    ring_nf
+    rw [sq, Real.exp_half_mul_exp_half]
   rw [hA, weberK]
   linear_combination h + hE
 
@@ -219,9 +219,8 @@ private theorem exp_mul_parabolicCylinderU_zero_sq (a : ℝ) :
   have hW := congrArg (ofReal : ℝ → ℂ) (sqrt_mul_parabolicCylinderWZero_sq a)
   have hG : ‖Complex.Gamma (1 / 2 + a * I)‖ ^ 2 *
       (rexp (π * a / 2) ^ 2 + rexp (-(π * a / 2)) ^ 2) = √(2 * π) ^ 2 := by
-    rw [Real.sq_sqrt (by positivity), ← norm_Gamma_half_sq_mul a, ← Real.exp_natCast_mul,
-      ← Real.exp_natCast_mul]
-    ring_nf
+    rw [Real.sq_sqrt (by positivity), ← norm_Gamma_half_sq_mul a, sq (rexp _), sq (rexp _),
+      Real.exp_half_mul_exp_half, Real.exp_neg_half_mul_exp_neg_half]
   replace hG := congrArg (ofReal : ℝ → ℂ) hG
   have hg : (‖Complex.Gamma (1 / 2 + a * I)‖ : ℂ) ≠ 0 :=
     ofReal_ne_zero.2 (norm_Gamma_half_pos a).ne'
@@ -271,7 +270,7 @@ private theorem sqrt_two_mul_exp_sq (a : ℝ) :
 /-- The two values at `0` have the same square. -/
 private theorem rotatedU_sq (a : ℝ) : rotatedU a ^ 2 = rotatedW a ^ 2 := by
   have hAB : (rexp (π * a / 2) : ℂ) * rexp (-(π * a / 2)) = 1 := by
-    rw [← ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, ofReal_one]
+    rw [← ofReal_mul, Real.exp_half_mul_exp_neg_half, ofReal_one]
   rw [rotatedU, rotatedW, mul_pow, sqrt_two_mul_exp_sq, exp_mul_parabolicCylinderU_zero_sq,
     mul_pow, weberK_add_sq]
   linear_combination 2 * (parabolicCylinderWZero a : ℂ) ^ 2 * I * hAB
@@ -322,13 +321,12 @@ private theorem exp_mul_sqrt_div_norm_Gamma_half (a : ℝ) :
   have hg := norm_Gamma_half_pos a
   have hk := weberK_pos a
   refine (pow_left_inj₀ (by positivity) (by positivity) two_ne_zero).1 ?_
-  have hA : rexp (π * a) = rexp (π * a / 2) ^ 2 := by
-    rw [← Real.exp_natCast_mul]
-    ring_nf
+  have hA : rexp (π * a / 2) ^ 2 = rexp (π * a) := by
+    rw [sq, Real.exp_half_mul_exp_half]
   have hAB : rexp (π * a) * rexp (-(π * a)) = 1 := by
     rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
   rw [weberK_inv_add_sq, div_pow, mul_pow, Real.sq_sqrt (by positivity),
-    ← norm_Gamma_half_sq_mul a, ← hA, div_eq_iff (by positivity)]
+    ← norm_Gamma_half_sq_mul a, hA, div_eq_iff (by positivity)]
   linear_combination ‖Complex.Gamma (1 / 2 + a * I)‖ ^ 2 * hAB
 
 /-- **The derivatives at `0`**:
