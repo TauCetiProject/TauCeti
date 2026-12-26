@@ -59,7 +59,9 @@ field of definition and no boundedness of the image of `W` is imposed.
   exactly when `ψ(w)` is.
 * `TauCeti.Langlands.ArthurHom.map_langlandsHom_eq_map_weil`: in characteristic zero its value at
   `w` has the same image as `ψ(w)` in every finite quotient of `G(k)`. For an L-group this says
-  that both lie over the same element of the Galois group.
+  that both lie over the same element of the Galois group. In characteristic `p` this holds for
+  quotients of order prime to `p`
+  (`TauCeti.Langlands.ArthurHom.map_langlandsHom_eq_map_weil_of_card_units_cast_ne_zero`).
 
 ## References
 
@@ -214,6 +216,7 @@ theorem map_map (g : H'' ⟶ H') (f : H' ⟶ H) (ψ : ArthurHom W H) :
   · simp
 
 /-- Composition with `G → G'` intertwines conjugation along the map on points. -/
+@[simp]
 theorem map_smul (f : H' ⟶ H) (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) :
     (g • ψ).map f = BialgHom.mapDomain f.hom g • ψ.map f := by
   ext1
@@ -283,6 +286,7 @@ theorem comp_comp {W'' : Type*} [Monoid W''] (g : W'' →* W') :
   ArthurHom.ext (by simp [MonoidHom.comp_assoc]) (by simp)
 
 /-- Restriction along `W' → W` commutes with composition with a homomorphism of affine groups. -/
+@[simp]
 theorem map_comp (g : H' ⟶ H) : (ψ.comp f).map g = (ψ.map g).comp f :=
   ArthurHom.ext (by simp [MonoidHom.comp_assoc]) (by simp)
 
@@ -415,11 +419,9 @@ theorem cocharacter_def (ψ : ArthurHom W H) :
 theorem pointsHom_cocharacter (ψ : ArthurHom W H) (u : kˣ) :
     pointsHom k ψ.cocharacter u =
       ψ.sl2Points (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one u) := by
-  have h : SpecialLinear.pointsMulEquiv (R := k) (A := k) 2
-      (pointsHom k (SpecialLinear.simpleCorootCocharacter 1 k 0) u) =
-        Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one u :=
-    SpecialLinear.pointsMulEquiv_pointsHom_simpleCorootCocharacter 0 u
-  rw [sl2Points_apply, ← h, MulEquiv.symm_apply_apply]
+  rw [sl2Points_apply,
+    ← SpecialLinear.pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero (R := k),
+    MulEquiv.symm_apply_apply]
   simp [cocharacter_def, pointsHom_apply, AlgHom.comp_assoc]
 
 /-- The image of `W` commutes with the values of the cocharacter. -/
@@ -532,17 +534,27 @@ section Field
 
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
 
+/-- If the number of units of `Γ` is nonzero in `k`, then `ψ(w)` and the value of the Langlands
+homomorphism at `w` have the same image under every homomorphism from `G(k)` to `Γ`, since every
+homomorphism from `SL₂(k)` to `Γ` is trivial. -/
+theorem map_langlandsHom_eq_map_weil_of_card_units_cast_ne_zero {Γ : Type*} [Monoid Γ]
+    (hΓ : (Nat.card Γˣ : k) ≠ 0) (p : WithConv (H →ₐ[k] k) →* Γ) (ψ : ArthurHom W H)
+    (χ : W →* kˣ) (w : W) : p (ψ.langlandsHom χ w) = p (ψ.weil w) := by
+  have h := DFunLike.congr_fun
+    ((p.comp ψ.sl2Points).eq_one_of_specialLinearGroup_of_card_units_cast_ne_zero hΓ)
+    (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w))
+  rw [MonoidHom.comp_apply, one_apply] at h
+  rw [langlandsHom_apply, pointsHom_cocharacter, map_mul, h, mul_one]
+
 /-- In characteristic zero, `ψ(w)` and the value of the Langlands homomorphism at `w` have the same
 image under every homomorphism from `G(k)` to a finite group, since `SL₂(k)` has no nontrivial
 finite quotient. For an L-group with finite Galois group `Γ` this applies to the projection to
 `Γ`. -/
 theorem map_langlandsHom_eq_map_weil [CharZero k] {Γ : Type*} [Monoid Γ] [Finite Γˣ]
     (p : WithConv (H →ₐ[k] k) →* Γ) (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W) :
-    p (ψ.langlandsHom χ w) = p (ψ.weil w) := by
-  have h := DFunLike.congr_fun (p.comp ψ.sl2Points).eq_one_of_specialLinearGroup_of_finite
-    (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w))
-  rw [MonoidHom.comp_apply, one_apply] at h
-  rw [langlandsHom_apply, pointsHom_cocharacter, map_mul, h, mul_one]
+    p (ψ.langlandsHom χ w) = p (ψ.weil w) :=
+  map_langlandsHom_eq_map_weil_of_card_units_cast_ne_zero
+    (Nat.cast_ne_zero.mpr Nat.card_pos.ne') p ψ χ w
 
 /-- The value of the Langlands homomorphism at `w` is semisimple exactly when `ψ(w)` is. -/
 @[simp]

@@ -70,16 +70,16 @@ example : (Pi.single 0 1 : Fin 2 → k) ∈
       (toConv (SpecialLinear.simpleCorootCocharacter 1 k 0).toAlgHom) =
         Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (LaurentPolynomial.genericUnit k) := by
     rw [← BialgHom.genericPoint_self, genericPoint_eq_pointsHom]
-    exact SpecialLinear.pointsMulEquiv_pointsHom_simpleCorootCocharacter 0 _
+    exact SpecialLinear.pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero _
   have key (v : Fin 2 → k) := LinearMap.congr_fun (SpecialLinear.piScalarRight_comp_endOfPoint k 2
     (toConv (SpecialLinear.simpleCorootCocharacter 1 k 0).toAlgHom)) (1 ⊗ₜ[k] v)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at key
   rw [hl]
   constructor <;>
   · rw [BialgHom.mem_cocharacterWeightSpace_iff_endOfPoint]
     apply (TensorProduct.piScalarRight k (LaurentPolynomial k) (LaurentPolynomial k)
       (Fin 2)).injective
-    refine (key _).trans ?_
-    rw [hT]
+    rw [key, hT]
     ext i : 1
     fin_cases i <;> simp [Matrix.mulVec_diagonal]
 

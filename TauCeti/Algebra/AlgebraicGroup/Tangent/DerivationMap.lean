@@ -241,7 +241,9 @@ theorem derivationComp_derivationComp_eq_zero_of_comp_eq_counit_smul_one {A'' : 
     (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     derivationComp (B := B) χ (derivationComp (B := B) φ d) = 0 := by
   have h : φ.comp χ = (Bialgebra.unitBialgHom R A).comp (Bialgebra.counitBialgHom R A'') :=
-    BialgHom.ext fun a ↦ (hcomp a).trans (Algebra.algebraMap_eq_smul_one _).symm
+    BialgHom.ext fun a ↦ by
+      simpa only [BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply,
+        Algebra.algebraMap_eq_smul_one, BialgHom.coe_toAlgHom] using hcomp a
   rw [← LinearMap.comp_apply, ← derivationComp_comp, h,
     derivationComp_unitBialgHom_comp_counitBialgHom, LinearMap.zero_apply]
 

@@ -49,6 +49,8 @@ to `φ`.
   `SL₂`.
 * `TauCeti.Langlands.ArthurHom.ext_differential`: `ψ` is determined by its restriction to `W` and
   its differential.
+* `TauCeti.Langlands.ArthurHom.eq_ofSl2Triple_iff`: `ψ` is determined by its restriction to `W`,
+  its neutral element and `N_ψ`, if `G` is of finite type.
 * `TauCeti.Langlands.ArthurHom.cocharacterWeightSpace_cocharacter_eq_eigenspace`: the weight spaces
   of the cocharacter of `ψ` are the eigenspaces of the neutral element.
 
@@ -250,10 +252,10 @@ theorem derivationComp_cocharacter (ψ : ArthurHom W H)
     (d : Derivation k (LaurentPolynomial k) (Bialgebra.CounitAlgebra k (LaurentPolynomial k) k)) :
     derivationComp (B := k) ψ.cocharacter d =
       MultiplicativeGroup.tangentLinearEquiv d • ψ.neutral := by
-  rw [cocharacter_def, SpecialLinear.derivationComp_simpleCorootCocharacter_comp,
-    Fin.castSucc_zero, Fin.succ_zero_eq_one, ← differential_apply, neutral_def]
-  -- The two sides differ only in how `k` is seen to act on `Lie(G)`: as coefficients or as base.
-  rfl
+  rw [cocharacter_def, derivationComp_comp, LinearMap.comp_apply,
+    SpecialLinear.derivationComp_simpleCorootCocharacter, ← differential_apply,
+    Fin.castSucc_zero, Fin.succ_zero_eq_one, ← mul_one (MultiplicativeGroup.tangentLinearEquiv d),
+    ← smul_eq_mul, _root_.map_smul, _root_.map_smul, ← neutral_def, smul_eq_mul, mul_one]
 
 /-- The nilpotent element acts nilpotently on every representation on a finitely generated module,
 over any commutative ring. -/
@@ -313,6 +315,16 @@ theorem nilpotent_eq_zero_iff (ψ : ArthurHom W H) : ψ.nilpotent = 0 ↔ ψ = o
 
 variable [Algebra.FiniteType k H] {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)}
 
+/-- In characteristic zero, an Arthur homomorphism is determined by its restriction to `W`, its
+neutral element and its nilpotent element, if `G` is of finite type. -/
+theorem ext_neutral_nilpotent {ψ ψ' : ArthurHom W H} (hw : ψ.weil = ψ'.weil)
+    (hh : ψ.neutral = ψ'.neutral) (he : ψ.nilpotent = ψ'.nilpotent) : ψ = ψ' := by
+  refine ext_differential hw ?_
+  ext1
+  · rw [← nilpotent_def, ← nilpotent_def, he]
+  · exact IsSl2TripleOrZero.f_eq_of_isSl2TripleOrZero k ψ.isSl2TripleOrZero
+      (hh ▸ he ▸ ψ'.isSl2TripleOrZero)
+
 /-- The Arthur homomorphism that restricts to `φ : W → G(k)` and whose differential is given by an
 `sl₂`-triple `(h, e, f)` in `Lie(G)` with `h` and `e` fixed by the image of `φ`. Then `f` is fixed
 as well, because `h` and `e` determine it. -/
@@ -364,6 +376,13 @@ theorem nilpotent_ofSl2Triple : (ofSl2Triple φ t hh he).nilpotent = e := by
 @[simp]
 theorem neutral_ofSl2Triple : (ofSl2Triple φ t hh he).neutral = h := by
   rw [neutral_def, differential_ofSl2Triple, IsSl2TripleOrZero.toLieHom_singleSubSingle]
+
+/-- An Arthur homomorphism is that of `φ` and `(h, e, f)` exactly when it restricts to `φ` and has
+neutral element `h` and nilpotent element `e`. Every `ψ` with nonzero neutral element is of this
+form, by `isSl2TripleOrZero`. -/
+theorem eq_ofSl2Triple_iff {ψ : ArthurHom W H} :
+    ψ = ofSl2Triple φ t hh he ↔ ψ.weil = φ ∧ ψ.neutral = h ∧ ψ.nilpotent = e :=
+  ⟨by rintro rfl; simp, fun ⟨hw, h₁, h₂⟩ ↦ ext_neutral_nilpotent (by simpa) (by simpa) (by simpa)⟩
 
 /-- Restriction along `f : W' → W` of the Arthur homomorphism of a triple. -/
 @[simp]

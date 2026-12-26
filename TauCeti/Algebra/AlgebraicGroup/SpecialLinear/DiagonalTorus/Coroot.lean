@@ -22,8 +22,8 @@ O(SL_{r+1}) →ₐc[R] R[T;T⁻¹]` over any commutative ring `R`, sending `u : 
 `Matrix.SpecialLinearGroup.diag2nUnit _ u` (`pointsMulEquiv_pointsHom_simpleCorootCocharacter`) and
 sending a tangent vector `d` of `𝔾ₘ` to `singleSubSingle i.castSucc i.succ _`
 (`tangentMatrix_derivationComp_simpleCorootCocharacter`, `derivationComp_simpleCorootCocharacter`).
-The differential of its composite with a homomorphism out of `SL_{r+1}` is
-`derivationComp_simpleCorootCocharacter_comp`. Downstream,
+For `SL₂` the value at `u` is `diag(u, u⁻¹)`
+(`pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero`). Downstream,
 `TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Cocharacter.lean` specializes `r = 1, i = 0`
 to attach the neutral cocharacter `𝔾ₘ ⟶ G` to an integrated `sl₂` triple.
 
@@ -135,6 +135,15 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
   · have hno (x) : ¬(x = a ∧ x = b) := fun ⟨ha, hb⟩ ↦ hab (ha.symm.trans hb)
     simp only [hab, hno i.castSucc, hno i.succ, ↓reduceIte, sub_zero]
 
+/-- On `A`-points, the simple coroot of `SL₂` sends `u : Aˣ` to `diag(u, u⁻¹)`: the form of
+`pointsMulEquiv_pointsHom_simpleCorootCocharacter` with the indices `0` and `1` of `Fin 2`. -/
+theorem pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero {A : Type v} [CommRing A]
+    [Algebra R A] (u : Aˣ) : pointsMulEquiv (R := R) (A := A) 2
+      (Cocharacter.pointsHom A (simpleCorootCocharacter 1 R 0) u) =
+      Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one u := by
+  simpa only [Fin.castSucc_zero, Fin.succ_zero_eq_one] using
+    pointsMulEquiv_pointsHom_simpleCorootCocharacter (R := R) (0 : Fin 1) u
+
 /-- The differential of `simpleCorootCocharacter r R i` as a tangent vector of `SL_{r+1}`: the form
 of `tangentMatrix_derivationComp_simpleCorootCocharacter` for composing with a further
 differential. -/
@@ -146,20 +155,5 @@ theorem derivationComp_simpleCorootCocharacter {B : Type v} [CommRing B] [Algebr
           (MultiplicativeGroup.tangentLinearEquiv d)) := by
   rw [LieEquiv.eq_symm_apply, tangentLieEquivSl_apply,
     tangentMatrix_derivationComp_simpleCorootCocharacter]
-
-/-- The differential of the composite of a simple coroot with a homomorphism `SL_{r+1} → G`, given
-by `φ` on coordinates: a tangent vector of `𝔾ₘ` with parameter `c` goes to `c` times the image of
-the coroot matrix. -/
-theorem derivationComp_simpleCorootCocharacter_comp {B : Type v} [CommRing B] [Algebra R B]
-    {H : Type*} [CommRing H] [Bialgebra R H] (i : Fin r)
-    (φ : H →ₐc[R] coordinateHopfAlgebra R (r + 1))
-    (d : Derivation R (LaurentPolynomial R) (Bialgebra.CounitAlgebra R (LaurentPolynomial R) B)) :
-    derivationComp (B := B) ((simpleCorootCocharacter r R i).comp φ) d =
-      MultiplicativeGroup.tangentLinearEquiv d • derivationComp (B := B) φ
-        ((tangentLieEquivSl (R := R) (B := B) (r + 1)).symm
-          (LieAlgebra.SpecialLinear.singleSubSingle i.castSucc i.succ 1)) := by
-  rw [derivationComp_comp, LinearMap.comp_apply, derivationComp_simpleCorootCocharacter,
-    ← derivationCompLieHom_apply, ← derivationCompLieHom_apply, ← map_smul, ← map_smul, ← map_smul,
-    smul_eq_mul, mul_one]
 
 end TauCeti.SpecialLinear
