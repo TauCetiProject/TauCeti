@@ -163,11 +163,13 @@ private theorem coeff_divXPowOrder_inv (n : ℕ) :
   simp
 
 /-- **The constant term of `Δ⁻¹` at period `1` is `24`.** -/
+@[simp]
 theorem laurentQExpansion_one_inv_discriminant_coeff_zero :
     (laurentQExpansion 1 discriminant⁻¹).coeff 0 = 24 := by
   simpa using (coeff_divXPowOrder_inv 1).symm.trans coeff_one_divXPowOrder_inv
 
 /-- **The coefficient of `q` in `Δ⁻¹` at period `1` is `324`.** -/
+@[simp]
 theorem laurentQExpansion_one_inv_discriminant_coeff_one :
     (laurentQExpansion 1 discriminant⁻¹).coeff 1 = 324 := by
   simpa using (coeff_divXPowOrder_inv 2).symm.trans coeff_two_divXPowOrder_inv
@@ -178,6 +180,7 @@ private theorem laurentQExpansion_one_inv_discriminant_coeff_of_lt {n : ℤ} (hn
     (laurentQExpansion_inv_discriminant_mem_lattice (N := 1))) n (by simpa using hn)
 
 /-- **The inclusive principal part of `Δ⁻¹`** at period `1` is `q⁻¹ + 24`. -/
+@[simp]
 theorem principalPart_inv_discriminant :
     principalPart 1 discriminant⁻¹ = Finsupp.single 1 1 + Finsupp.single 0 24 := by
   ext n
@@ -189,6 +192,7 @@ theorem principalPart_inv_discriminant :
     simp
 
 /-- **The principal map on weight `-12` weak forms sends `Δ⁻¹` to `q⁻¹ + 24`.** -/
+@[simp]
 theorem weakFormPrincipalMap_inv_discriminant :
     weakFormPrincipalMap ⊤ (-12)
         ⟨discriminant⁻¹, (mem_weakFormCarrier_iff _ _ _).mpr isWeakForm_inv_discriminant⟩ =
