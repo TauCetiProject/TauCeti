@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.LinearAlgebra.Basis.RangeSpan
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The decent fibre of a semilinear map
@@ -36,6 +38,9 @@ element of `L` fixed by `σ ^ r` comes from `K`, then `e` is a `K`-basis of the 
 `L ⊗[K] Φ.decentFiber K π r → N` is an isomorphism. For `N = V ⊗ L` with Frobenius `ρ(b) σ`
 and `b` decent of period `r`, a basis of `V ⊗ ℚ_{p^r}` of eigenvectors of the Newton cocharacter
 is such a basis, and the result identifies the decent fibre with `V ⊗ ℚ_{p^r}`.
+
+For a pair of Frobenius-equivariant maps, `LinearMap.exact_decentFiberMap_iff` uses
+naturality of scalar extension and faithfully flat descent to test exactness on the fibres.
 
 ## Main definitions
 
@@ -183,6 +188,34 @@ theorem mapsTo_decentFiber (hσπ : σ π = π)
     obtain ⟨k', hk'⟩ := hσK k
     rw [← algebraMap_smul L k y, map_smulₛₗ, ← hk', algebraMap_smul]
     exact Submodule.smul_mem _ k' hy
+
+/-- The scalar extension maps of decent fibres are natural in Frobenius-equivariant maps,
+even at periods for which they are not isomorphisms. -/
+theorem comp_liftBaseChange_decentFiber_subtype (f : N →ₗ[L] N')
+    (hf : ∀ x, f (Φ x) = Φ' (f x)) :
+    f.comp ((Φ.decentFiber K π r).subtype.liftBaseChange L) =
+      ((Φ'.decentFiber K π r).subtype.liftBaseChange L).comp
+        ((decentFiberMap K π r f hf).baseChange L) :=
+  (liftBaseChange_comp_baseChange L (by ext; simp)).symm
+
+/-- **Exactness of the decent fibre.** Over a faithfully flat coefficient extension,
+if scalar extension recovers the three spaces, a pair of Frobenius-equivariant maps is
+exact on the fibres if and only if it is exact on the original spaces. -/
+theorem exact_decentFiberMap_iff {N'' : Type*} [AddCommGroup N''] [Module L N''] [Module K N'']
+    [IsScalarTower K L N''] {Φ'' : N'' →ₛₗ[σ] N''} [Module.FaithfullyFlat K L]
+    (hV : IsBaseChange L (Φ.decentFiber K π r).subtype)
+    (hW : IsBaseChange L (Φ'.decentFiber K π r).subtype)
+    (hU : IsBaseChange L (Φ''.decentFiber K π r).subtype)
+    (f : N →ₗ[L] N') (g : N' →ₗ[L] N'')
+    (hf : ∀ x, f (Φ x) = Φ' (f x)) (hg : ∀ x, g (Φ' x) = Φ'' (g x)) :
+    Function.Exact (decentFiberMap K π r f hf) (decentFiberMap K π r g hg) ↔
+      Function.Exact f g := by
+  rw [← Module.FaithfullyFlat.lTensor_exact_iff_exact K L,
+    ← baseChange_eq_lTensor, ← baseChange_eq_lTensor]
+  exact exact_iff_of_surjective_of_bijective_of_injective _ _ f g _ _ _
+    (comp_liftBaseChange_decentFiber_subtype f hf) (comp_liftBaseChange_decentFiber_subtype g hg)
+    hV.liftBaseChange_bijective.surjective hW.liftBaseChange_bijective
+    hU.liftBaseChange_bijective.injective
 
 section DecentBasis
 

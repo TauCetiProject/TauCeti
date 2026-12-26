@@ -1,0 +1,76 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.FiniteIsocrystal.DecentFiber
+public import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
+import TauCeti.FieldTheory.Galois.FixedField
+
+/-!
+# The decent fibre functor over a local field
+
+For a nonarchimedean local field `E`, Dieudonné–Manin gives a block decomposition for
+every finite isocrystal over `Breve E`. This lets us characterize the domain of Chen's
+decent fibre functor by scalar extension. Over the fixed field of the `r`-th power of
+arithmetic Frobenius the functor preserves and reflects exactness. For positive `r` this
+field is the degree-`r` unramified extension of `E` by `fixedFieldFrobeniusPowEquiv`.
+
+## References
+
+* M. Chen, *Composantes connexes géométriques de la tour des espaces de modules de groupes
+  p-divisibles*, Ann. Sci. Éc. Norm. Supér. 47 (2014), §3.1 and Définition 3.3.1.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory IntermediateField ValuativeRel
+
+universe u
+
+namespace TauCeti.MaxUnramifiedCompletion
+
+variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] {π : 𝒪[E]} {r : ℕ}
+
+open FiniteIsocrystal
+
+attribute [local instance] moduleRestrictScalars isScalarTower_restrictScalars
+
+/-- Suppose `K` contains the fixed field of the `r`-th power of Frobenius. An isocrystal is
+in the domain of the period-`r` fibre functor exactly when extending its decent fibre to
+`Breve E` recovers the underlying space. -/
+theorem slopeDenominatorsDvd_iff_isBaseChange (K : Type*) [Field K] [Algebra K (Breve E)]
+    (hπ : Irreducible π)
+    (hK : ∀ x, (frobenius E ^ r) x = x → x ∈ Set.range (algebraMap K (Breve E)))
+    (D : FiniteIsocrystal (frobenius E)) :
+    slopeDenominatorsDvd (frobenius E) (algebraMap E (Breve E) π) r D ↔ IsBaseChange (Breve E)
+      (D.frobenius.decentFiber K (algebraMap E (Breve E) π) r).subtype := by
+  obtain ⟨S, hS, -⟩ := existsUnique_hasBlockSlopes hπ D.frobenius_injective
+  have hσπ := (frobenius E).commutes (π : E)
+  have hv := discreteNormalization_frobenius E
+  have hvπ := discreteNormalization_algebraMap_ne_one_of_irreducible hπ
+  rw [slopeDenominatorsDvd_iff_of_hasBlockSlopes hσπ hv hπ.algebraMap_breve_ne_zero hvπ hS]
+  refine (hS.isBaseChange_decentFiber_subtype_iff hσπ hv hπ.algebraMap_breve_ne_zero hvπ ?_).symm
+  intro x hx
+  exact hK x (by simpa only [AlgEquiv.coe_pow, RingHom.coe_coe] using hx)
+
+/-- **Exactness over the fixed field of the Frobenius power.** A complex of isocrystals
+with slope denominators dividing `r` gives an exact complex of decent fibres precisely when
+it is exact in the ambient category of finite isocrystals. -/
+theorem exact_map_decentFiberFunctor_fixedField_iff (hπ : Irreducible π)
+    (S : ShortComplex (slopeDenominatorsDvd.{u} (frobenius E)
+      (algebraMap E (Breve E) π) r).FullSubcategory) :
+    (S.map (decentFiberFunctor (frobenius E) (algebraMap E (Breve E) π) r
+      (fixedField (Subgroup.zpowers (frobenius E ^ r))))).Exact ↔
+      (S.map (slopeDenominatorsDvd (frobenius E) (algebraMap E (Breve E) π) r).ι).Exact :=
+  exact_map_decentFiberFunctor_iff (fixedField (Subgroup.zpowers (frobenius E ^ r)))
+    ((frobenius E).commutes _) (discreteNormalization_frobenius E)
+    hπ.algebraMap_breve_ne_zero (discreteNormalization_algebraMap_ne_one_of_irreducible hπ)
+    (fun x hx => ⟨⟨x, (mem_fixedField_zpowers_iff _ _).2 hx⟩, rfl⟩) S
+
+end TauCeti.MaxUnramifiedCompletion
