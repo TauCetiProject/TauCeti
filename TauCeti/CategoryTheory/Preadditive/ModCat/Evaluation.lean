@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Presentable.Finite
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
 import Mathlib.Algebra.Category.Grp.FilteredColimits
+import Mathlib.Basic.Countable.Small
 import Mathlib.CategoryTheory.Limits.Preserves.Ulift
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 
@@ -19,7 +20,8 @@ import TauCeti.CategoryTheory.Limits.Shapes.Products
 Evaluation at an object followed by forgetting the abelian group structure preserves filtered
 colimits. The preadditive Yoneda lemma then makes representable modules finitely presentable.
 A map from a finitely generated module into a small coproduct factors through a finite
-subcoproduct.
+subcoproduct, and so a map from a countable coproduct of finitely generated modules factors through
+a countable subcoproduct.
 
 The lifted Yoneda evaluation isomorphism follows the construction in Tau Ceti PR
 [#47257](https://github.com/TauCetiProject/TauCeti/pull/47257).
@@ -133,5 +135,41 @@ theorem exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFu
   refine ⟨_, f ≫ retraction m, ObjectProperty.hom_ext _ ((cancel_epi q).mp
     (Sigma.hom_ext _ _ fun i ↦ ?_))⟩
   simpa [u] using congrArg (fun φ ↦ φ.hom) (hu i)
+
+/-- A map from a countable coproduct of finitely generated modules into a small coproduct factors
+through the subcoproduct indexed by an injection from a countable type. -/
+theorem exists_factorization_through_countableSubcoproduct_of_isFinitelyGeneratedFunctor
+    {ι : Type*} [Small.{v} ι] (F : ι → ModCat.{v} C) {κ : Type} [Countable κ]
+    {U : κ → ModCat.{v} C} (hU : ∀ k, IsFinitelyGeneratedFunctor (U k).obj) (f : ∐ U ⟶ ∐ F) :
+    ∃ (ι' : Type) (_ : Countable ι') (p : ι' → ι) (_ : Function.Injective p)
+      (g : ∐ U ⟶ ∐ fun i ↦ F (p i)), g ≫ Sigma.map' p (fun i ↦ 𝟙 (F (p i))) = f := by
+  choose S g hg using fun k ↦
+    exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFunctor F (hU k)
+      (Sigma.ι U k ≫ f)
+  -- The countably many finite sets `S k` lie in the range of an injection `p` from a type in
+  -- `Type`, so `f` factors through the countable subcoproduct indexed by `p`.
+  let T : Set ι := ⋃ k, (S k : Set ι)
+  have : Countable T := (Set.countable_iUnion fun k ↦ (S k).countable_toSet).to_subtype
+  let e := equivShrink.{0} T
+  have : Countable (Shrink.{0} T) := Countable.of_equiv _ e
+  let p (i : Shrink.{0} T) : ι := (e.symm i).val
+  have hp : Function.Injective p := Subtype.val_injective.comp e.symm.injective
+  have hpS (k : κ) (a : S k) : a.val ∈ Set.range p :=
+    ⟨e ⟨a.val, Set.mem_iUnion.2 ⟨k, a.property⟩⟩, by simp [p]⟩
+  let m := Sigma.map' p fun i ↦ 𝟙 (F (p i))
+  have : IsSplitMono m := isSplitMono_sigmaMap' F p hp
+  have hm (i : ι) (hi : i ∈ Set.range p) : Sigma.ι F i ≫ retraction m ≫ m = Sigma.ι F i := by
+    obtain ⟨i, rfl⟩ := hi
+    have hι : Sigma.ι F (p i) = Sigma.ι (fun i ↦ F (p i)) i ≫ m := by simp [m]
+    rw [hι, Category.assoc, IsSplitMono.id_assoc]
+  refine ⟨_, inferInstance, p, hp, f ≫ retraction m, Sigma.hom_ext _ _ fun k ↦ ?_⟩
+  have hS : Sigma.map' Subtype.val (fun a : S k ↦ 𝟙 (F a.val)) ≫ retraction m ≫ m =
+      Sigma.map' Subtype.val fun a : S k ↦ 𝟙 (F a.val) :=
+    Sigma.hom_ext _ _ fun a ↦ by
+      rw [Sigma.ι_comp_map'_assoc, Category.id_comp, hm _ (hpS k a), Sigma.ι_comp_map',
+        Category.id_comp]
+  calc Sigma.ι U k ≫ (f ≫ retraction m) ≫ m = (Sigma.ι U k ≫ f) ≫ retraction m ≫ m := by
+        simp only [Category.assoc]
+    _ = Sigma.ι U k ≫ f := by rw [← hg k, Category.assoc, hS]
 
 end TauCeti.ModCat

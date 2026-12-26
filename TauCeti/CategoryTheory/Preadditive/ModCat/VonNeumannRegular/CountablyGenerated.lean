@@ -51,49 +51,14 @@ namespace TauCeti.ModCat.Submodule
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- A morphism from a countable coproduct of representables into a coproduct of representables
-factors through the subcoproduct indexed by an injection from a countable type. -/
-private theorem exists_comp_sigmaMap'_eq {κ : Type} [Countable κ] {Y : κ → C} {J : Type v}
-    {Z : J → C} (f : (∐ fun k ↦ (yoneda C).obj (Y k)) ⟶ ∐ fun j ↦ (yoneda C).obj (Z j)) :
-    ∃ (ι : Type) (_ : Countable ι) (p : ι → J) (_ : Function.Injective p)
-      (h : (∐ fun k ↦ (yoneda C).obj (Y k)) ⟶ ∐ fun i ↦ (yoneda C).obj (Z (p i))),
-      h ≫ Sigma.map' p (fun i ↦ 𝟙 ((yoneda C).obj (Z (p i)))) = f := by
-  let B (j : J) := (yoneda C).obj (Z j)
-  choose U gU hgU using fun k ↦
-    exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFunctor B
-      (isFinitelyGeneratedFunctor_preadditiveYoneda_obj (Y k)) (Sigma.ι _ k ≫ f)
-  -- The countably many finite sets `U k` lie in the range of an injection `p` from a type in
-  -- `Type`, so `f` factors through the countable subcoproduct indexed by `p`.
-  let J' : Set J := ⋃ k, (U k : Set J)
-  have : Countable J' := (Set.countable_iUnion fun k ↦ (U k).countable_toSet).to_subtype
-  let e := equivShrink.{0} J'
-  have : Countable (Shrink.{0} J') := Countable.of_equiv _ e
-  let p (j : Shrink.{0} J') : J := (e.symm j).val
-  have hp : Function.Injective p := Subtype.val_injective.comp e.symm.injective
-  have hpU (k : κ) (u : U k) : u.val ∈ Set.range p :=
-    ⟨e ⟨u.val, Set.mem_iUnion.2 ⟨k, u.property⟩⟩, by simp [p]⟩
-  let m := Sigma.map' p fun j ↦ 𝟙 (B (p j))
-  have : IsSplitMono m := isSplitMono_sigmaMap' B p hp
-  have hm (j : J) (hj : j ∈ Set.range p) : Sigma.ι B j ≫ retraction m ≫ m = Sigma.ι B j := by
-    obtain ⟨j, rfl⟩ := hj
-    have hι : Sigma.ι B (p j) = Sigma.ι (fun j ↦ B (p j)) j ≫ m := by simp [m]
-    rw [hι, Category.assoc, IsSplitMono.id_assoc]
-  refine ⟨_, inferInstance, p, hp, f ≫ retraction m, Sigma.hom_ext _ _ fun k ↦ ?_⟩
-  have hU : Sigma.map' Subtype.val (fun a : U k ↦ 𝟙 (B a.val)) ≫ retraction m ≫ m =
-      Sigma.map' Subtype.val fun a : U k ↦ 𝟙 (B a.val) :=
-    Sigma.hom_ext _ _ fun u ↦ by
-      rw [Sigma.ι_comp_map'_assoc, Category.id_comp, hm _ (hpU k u), Sigma.ι_comp_map',
-        Category.id_comp]
-  calc Sigma.ι _ k ≫ (f ≫ retraction m) ≫ m = (Sigma.ι _ k ≫ f) ≫ retraction m ≫ m := by
-        simp only [Category.assoc]
-    _ = Sigma.ι _ k ≫ f := by rw [← hgU k, Category.assoc, hU]
-
 /-- Kaplansky's theorem for the image of a morphism from a countable coproduct of representables. -/
 private theorem projective_toModCat_range [EssentiallySmall.{v} C] [IsVonNeumannRegularCategory C]
     {κ : Type} [Countable κ] {Y : κ → C} {P : ModCat.{v} C} [Projective P]
     (g : (∐ fun k ↦ (yoneda C).obj (Y k)) ⟶ P) : Projective (range g).toModCat := by
   obtain ⟨J, Z, ⟨r⟩⟩ := exists_retract_coproduct_yoneda P
-  obtain ⟨ι, _, p, hp, h, hh⟩ := exists_comp_sigmaMap'_eq (g ≫ r.i)
+  obtain ⟨ι, _, p, hp, h, hh⟩ :=
+    exists_factorization_through_countableSubcoproduct_of_isFinitelyGeneratedFunctor _
+      (fun k ↦ isFinitelyGeneratedFunctor_preadditiveYoneda_obj (Y k)) (g ≫ r.i)
   let B (j : J) := (yoneda C).obj (Z j)
   let m := Sigma.map' p fun i ↦ 𝟙 (B (p i))
   have : IsSplitMono m := isSplitMono_sigmaMap' B p hp
