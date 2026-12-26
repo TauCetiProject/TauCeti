@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle.Forms
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle.Modulus
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.PointDatum
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.PointDatum.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.PrimeToP
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Reexpansion
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
 import TauCeti.RingTheory.AdjoinRoot.Basic
@@ -34,6 +35,9 @@ The endomorphism can be removed from the equations. Applying `φ ^ v_p(m)` to th
 family is glued along `φ` exactly when its twist is glued along the identity
 (`TauCeti.padicTwist_mem_padicHabiroRing_iff`). The exponent is `v_p(m)`, and not its negative,
 because `φ` is applied to the component of larger order.
+
+The families glued along the identity are the Taylor families of the elements of the completion of
+`B[q]` at all cyclotomic polynomials (`TauCeti.mem_padicHabiroRing_id_iff_exists_taylorAt`).
 
 ## Main definitions
 
@@ -175,6 +179,14 @@ theorem map_mem_padicHabiroRing {C : Type*} [CommRing C] [IsAdicComplete (span {
   intro m n h
   rw [TaylorProduct.map_map, hg, ← TaylorProduct.map_map, TaylorProduct.map_apply g _ n, ← hf h,
     map_cyclotomicReexpand, TaylorProduct.map_apply]
+
+/-- **Families glued along the identity.** They are the families of Taylor expansions at the roots
+`ζ_m` of the elements of the completion of `B[q]` at all cyclotomic polynomials. -/
+theorem mem_padicHabiroRing_id_iff_exists_taylorAt {f : TaylorProduct B} :
+    f ∈ padicHabiroRing p (RingHom.id B) ↔ ∃ x : CycloCompletion B {n | 0 < n},
+      ∀ m : ℕ+, CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic B B m) x = f m := by
+  rw [mem_padicHabiroRing_iff, TaylorProduct.map_id, RingHom.id_apply]
+  exact (CycloCompletion.exists_forall_taylorAt_eq_iff_cyclotomicReexpand p).symm
 
 section Twist
 

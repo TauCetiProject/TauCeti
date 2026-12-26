@@ -161,6 +161,8 @@ resolvent-type functions, which are `O(1 / y)` there.
   `t → 0+` hold with one constant on one interval `(0, b]`.
 * `Asymptotics.isBigO_const_div_pow_rpow_neg_atTop`: `(c / x) ^ n = O(x ^ (-β))` as `x → +∞` for
   `β ≤ n`.
+* `Asymptotics.IsBigO.const_div_ofReal_smul`: `f = O(x ^ e)` implies
+  `(c / x) • f x = O(x ^ (e - 1))` as `x → +∞`, for every complex `c`.
 * `Asymptotics.isBigO_pow_mul_inv_pow_atTop`: `sᵐ / sⁿ = O(s⁻¹)` as `s → +∞` for `m < n`.
 * `Asymptotics.IsBigO.comp_ofReal_of_norm_cexp_mul_rpow`: a bound `O(‖e^{s (z - a)}‖ ‖z‖ ^ p)`
   along a set containing all large positive reals, with `s` purely imaginary, restricts to
@@ -596,6 +598,20 @@ theorem isBigO_const_div_pow_rpow_neg_atTop (c : ℂ) {β : ℝ} {n : ℕ} (hβn
     ← Real.rpow_natCast x n, ← Real.rpow_neg hx0.le]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hx (neg_le_neg hβn))
     (by positivity)
+
+/-- **Multiplying a power bound by `c/x`.** If `f(x) = O(x^e)` as `x → ∞`, then
+`(c/x) f(x) = O(x^{e-1})` as `x → ∞`, for every complex `c`. -/
+theorem IsBigO.const_div_ofReal_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {e : ℝ} (hf : f =O[atTop] fun x ↦ x ^ e) (c : ℂ) :
+    (fun x : ℝ ↦ (c / x) • f x) =O[atTop] fun x ↦ x ^ (e - 1) := by
+  have hpos := eventually_gt_atTop (0 : ℝ)
+  have hc : (fun x : ℝ ↦ c / x) =O[atTop] fun x ↦ x ^ (-1 : ℝ) :=
+    IsBigO.of_bound ‖c‖ (hpos.mono fun x hx ↦ by
+      rw [norm_div, Real.rpow_neg_one, Complex.norm_real, Real.norm_of_nonneg hx.le,
+        Real.norm_of_nonneg (inv_nonneg.2 hx.le), div_eq_mul_inv])
+  refine (hc.smul hf).congr' .rfl (hpos.mono fun x hx ↦ ?_)
+  dsimp only
+  rw [smul_eq_mul, ← Real.rpow_add hx, neg_add_eq_sub]
 
 /-- Shifting the variable does not change the order of `s⁻ᵏ` at `+∞`:
 `(s - s₁)⁻ᵏ = Θ(s⁻ᵏ)` as `s → +∞`. -/

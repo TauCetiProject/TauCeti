@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import Mathlib.Analysis.Calculus.Deriv.Inverse
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Data.Set.InjOnUnion
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
@@ -80,6 +82,8 @@ source manifolds to apply the inverse function theorem at every point of `P × M
   form a jointly `C^n` family; `Diffeomorph.contDiff_symm_family` is the same for normed spaces.
 * `Diffeomorph.prodCongrRight`, `Diffeomorph.prodCongrLeft`: the diffeomorphisms
   `(p, x) ↦ (p, f p x)` and `(x, p) ↦ (f p x, p)` of a jointly `C^n` family `f`.
+* `TauCeti.exists_contMDiff_inverse_slices_of_deriv_pos`: the inverses of a jointly `C^n` family of
+  surjective functions of a real variable with positive derivatives form a jointly `C^n` family.
 
 ## References
 
@@ -483,3 +487,45 @@ theorem prodCongrLeft_symm :
 end Symm
 
 end Diffeomorph
+
+namespace TauCeti
+
+open Function
+
+/-- **Inverting a smooth family of increasing functions of a real variable.** Let `f (z, t)` be a
+`C^n` function on `P × ℝ`, `1 ≤ n`, for a boundaryless real manifold `P`, whose slices in `t` have
+positive derivative and are surjective. Then the inverses of the slices form a `C^n` function
+`g (z, t)` on `P × ℝ`. -/
+theorem exists_contMDiff_inverse_slices_of_deriv_pos {E H P : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [TopologicalSpace P] [ChartedSpace H P] {n : ℕ∞ω} [IsManifold I n P] [BoundarylessManifold I P]
+    {f : P × ℝ → ℝ} (hf : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) n f) (hn : 1 ≤ n)
+    (hd : ∀ z t, 0 < deriv (fun t ↦ f (z, t)) t) (hs : ∀ z, Surjective fun t ↦ f (z, t)) :
+    ∃ g : P × ℝ → ℝ, ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) n g ∧ (∀ z t, f (z, g (z, t)) = t) ∧
+      ∀ z t, g (z, f (z, t)) = t := by
+  have hmono (z : P) : StrictMono fun t ↦ f (z, t) := strictMono_of_deriv_pos (hd z)
+  -- The family is a diffeomorphism of `P × ℝ` over `P`, by the inverse function theorem.
+  have hloc := isLocalDiffeomorph_fst_prodMk hf hn fun q ↦ by
+    have h := (differentiableAt_of_deriv_ne_zero (hd q.1 q.2).ne').hasDerivAt
+    rw [mfderiv_eq_fderiv, (h.hasFDerivAt_equiv (hd q.1 q.2).ne').fderiv]
+    simp only [ContinuousLinearMap.isInvertible_equiv_comp,
+      ContinuousLinearMap.isInvertible_comp_equiv, ContinuousLinearMap.isInvertible_equiv]
+  have hbij : Bijective fun q : P × ℝ ↦ (q.1, f q) := by
+    refine ⟨fun q r h ↦ ?_, fun q ↦ ?_⟩
+    · obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
+      obtain ⟨z, t⟩ := q
+      obtain rfl : z = r.1 := h₁
+      exact Prod.ext rfl ((hmono _).injective h₂)
+    · obtain ⟨t, ht⟩ := hs q.1 q.2
+      exact ⟨(q.1, t), Prod.ext rfl ht⟩
+  let Ψ := hloc.diffeomorphOfBijective hbij
+  have hΨ (q) : (((Ψ.symm q).1, f (Ψ.symm q)) : P × ℝ) = q :=
+    (congrFun (hloc.coe_diffeomorphOfBijective hbij) _).symm.trans (Ψ.apply_symm_apply q)
+  have hfg (z : P) (t : ℝ) : f (z, (Ψ.symm (z, t)).2) = t := by
+    have h₁ : (Ψ.symm (z, t)).1 = z := congrArg Prod.fst (hΨ (z, t))
+    have h₂ : f (Ψ.symm (z, t)) = t := congrArg Prod.snd (hΨ (z, t))
+    rwa [← Prod.mk.eta (p := Ψ.symm (z, t)), h₁] at h₂
+  exact ⟨fun q ↦ (Ψ.symm q).2, contMDiff_snd.comp Ψ.symm.contMDiff, hfg,
+    fun z t ↦ (hmono z).injective (hfg z _)⟩
+
+end TauCeti

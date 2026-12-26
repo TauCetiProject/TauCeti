@@ -53,6 +53,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 * `Units.mul_zpow_mul_zpow`: multiplying two elements scaled on the right by integer powers of
   a unit `x` moves the first power past the middle factor by conjugation.
 * `IsUnit.mul_zpow_neg_natCast_succ_mul`: negative product powers give inverse monomials.
+* `TauCeti.funext_units`, `DFunLike.ext_units`: maps on a monoid agreeing at units and nonunits are
+  equal.
 -/
 
 public section
@@ -91,6 +93,11 @@ theorem map_pow_toNat_eq_val_zpow {M N F : Type*} [Monoid M] [Monoid N] [FunLike
     [MonoidHomClass F M N] (f : F) {r : M} {u : Nˣ} (h : f r = u) {k : ℤ} (hk : 0 ≤ k) :
     f (r ^ k.toNat) = ((u ^ k : Nˣ) : N) := by
   rw [map_pow, h, ← Units.val_pow_eq_pow_val, ← zpow_natCast, Int.toNat_of_nonneg hk]
+
+/-- Dependent functions on a monoid are equal if they agree at the units and at the nonunits. -/
+theorem funext_units {M : Type*} [Monoid M] {X : M → Sort*} {f g : ∀ x, X x}
+    (h : ∀ u : Mˣ, f u = g u) (h₀ : ∀ x, ¬IsUnit x → f x = g x) : f = g :=
+  funext fun x ↦ (em (IsUnit x)).elim (fun ⟨u, hu⟩ ↦ hu ▸ h u) (h₀ x)
 
 end TauCeti
 
@@ -225,3 +232,8 @@ theorem mul_zpow_neg_natCast_succ_mul {M : Type*} [DivisionCommMonoid M] {a : M}
   rw [← Int.negSucc_eq, zpow_negSucc, h, mul_inv, ha.inv_mul_cancel_right]
 
 end IsUnit
+
+/-- Bundled dependent maps on a monoid are equal if they agree at the units and at the nonunits. -/
+theorem DFunLike.ext_units {F M : Type*} {X : M → Sort*} [Monoid M] [DFunLike F M X] {f g : F}
+    (h : ∀ u : Mˣ, f u = g u) (h₀ : ∀ x, ¬IsUnit x → f x = g x) : f = g :=
+  DFunLike.ext' (TauCeti.funext_units h h₀)

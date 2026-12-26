@@ -71,8 +71,8 @@ theorem exists_geodesicCurveOnFrom [I.Boundaryless]
     (p : M) (v : TangentSpace I p) :
     ∃ s ∈ 𝓝 (0 : ℝ), ∃ γ : ℝ → M, IsGeodesicCurveOnFrom I γ s p v := by
   obtain ⟨ε, hε, γ, hγ, hv⟩ :=
-    (leviCivitaConnection I M).exists_isGeodesicOn_Ioo_of_contMDiff_geodesicSpray
-      contMDiff_one_geodesicSpray p v
+    (leviCivitaConnection I M).exists_isGeodesicOn_Ioo_of_continuous_geodesicSpray
+      contMDiff_one_geodesicSpray.continuous p v
   have h0 : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
   refine ⟨Ioo (-ε) ε, isOpen_Ioo.mem_nhds h0, γ, isGeodesicCurveOn_iff_isGeodesicOn.2 hγ, h0, ?_⟩
   rw [← curveVelocityLiftWithin_apply, curveVelocityLiftWithin_of_mem_nhds (isOpen_Ioo.mem_nhds h0),
