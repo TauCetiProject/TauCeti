@@ -16,7 +16,6 @@ import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.LevelCrossing
 import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.Progressive
-import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Locally square-integrable martingales
@@ -58,7 +57,7 @@ ordered; in the second one, `Function.leftLim f t = f t` if `t` is not approache
   linear maps.
 * `MeasureTheory.StronglyMeasurable.isLocallySquareIntegrable_const_fun`: for a finite measure,
   processes constant in time with an `ℱ ⊥`-measurable value.
-* `TauCeti.IsLocallySquareIntegrable.sub_initialValue`: subtraction of the initial value.
+* `TauCeti.IsLocallySquareIntegrable.sub_bot`: subtraction of the initial value.
 * `TauCeti.IsLocallySquareIntegrable.congr`: an adapted process with càdlàg paths indistinguishable
   from a locally square-integrable martingale is one.
 * `TauCeti.IsLocallySquareIntegrable.isLocalSubmartingale_sq_norm`: `‖X‖²` is a local
@@ -173,16 +172,21 @@ theorem isLocalSubmartingale_sq_norm (hX : IsLocallySquareIntegrable X ℱ μ) :
 
 /-- Subtracting the initial value of a locally square-integrable martingale gives a locally
 square-integrable martingale. The initial value need be neither integrable nor `ℱ ⊥`-measurable. -/
-theorem sub_initialValue [SigmaFiniteFiltration μ ℱ] (hX : IsLocallySquareIntegrable X ℱ μ) :
-    IsLocallySquareIntegrable (fun t ω ↦ X t ω - X ⊥ ω) ℱ μ := by
+theorem sub_bot (hX : IsLocallySquareIntegrable X ℱ μ) :
+    IsLocallySquareIntegrable (X - fun _ ↦ X ⊥) ℱ μ := by
   refine locally_iff_stopIndicator.2 ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
   have hZ : IsSquareIntegrable (stopIndicator (hX.localSeq n) X) ℱ μ := hX.stopIndicator_localSeq n
-  have hbot := (martingale_const_fun ℱ μ (hZ.martingale.stronglyMeasurable ⊥)
-    (hZ.martingale.integrable ⊥)).isSquareIntegrable_of_eLpNorm_le (fun _ ↦ .const)
-      (hZ.memLp_two ⊥).eLpNorm_ne_top fun _ ↦ le_rfl
-  have h := hZ.sub hbot
-  rw [stopIndicator_bot, ← stopIndicator_const, ← stopIndicator_sub] at h
-  exact h
+  rw [stopIndicator_sub, stopIndicator_const, ← stopIndicator_bot]
+  have hM : Martingale (stopIndicator (hX.localSeq n) X - fun _ ↦
+      stopIndicator (hX.localSeq n) X ⊥) ℱ μ :=
+    ⟨fun t ↦ (hZ.martingale.stronglyAdapted t).sub
+      ((hZ.martingale.stronglyAdapted ⊥).mono (ℱ.mono bot_le)),
+      fun hst ↦ hZ.martingale.condExp_sub_ae_eq bot_le hst⟩
+  have hC := hZ.iSup_eLpNorm_lt_top.ne
+  exact hM.isSquareIntegrable_of_eLpNorm_le (fun ω ↦ (hZ.isCadlag ω).sub .const)
+    (ENNReal.add_ne_top.2 ⟨hC, hC⟩) fun t ↦ (eLpNorm_sub_le one_le_two).trans <|
+      add_le_add (le_iSup (fun t ↦ eLpNorm (stopIndicator (hX.localSeq n) X t) 2 μ) t)
+        (le_iSup (fun t ↦ eLpNorm (stopIndicator (hX.localSeq n) X t) 2 μ) ⊥)
 
 end Algebra
 
