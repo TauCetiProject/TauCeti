@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Meromorphic.Germ
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Algebra.Polynomial.Inductions
 import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.Order.Filter.Germ.Polynomial
 
 /-!
 # Polynomials in a meromorphic function
@@ -124,24 +125,26 @@ theorem ofPolynomial_C (a : 𝕜) (c : k) :
 theorem ofPolynomial_X (a : 𝕜) : ofPolynomial k a X = mk id (.id a) := by
   simp [ofPolynomial]
 
-/-- The germ of a polynomial is represented by its evaluation function. -/
-theorem ofPolynomial_eq_mk (a : 𝕜) (P : k[X]) :
-    ofPolynomial k a P = mk (fun z ↦ aeval z P)
-      (by simpa using (MeromorphicAt.id a).polynomial_eval (P.map (algebraMap k 𝕜))) := by
-  induction P using Polynomial.induction_on' with
-  | add P Q hP hQ =>
-    rw [map_add, hP, hQ, ← mk_add, mk_eq_mk_iff]
-    exact .of_forall fun z ↦ by simp
-  | monomial n c =>
-    rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, ofPolynomial_C, ofPolynomial_X,
-      ← zpow_natCast, ← mk_zpow, ← mk_const, ← mk_mul, mk_eq_mk_iff]
-    exact .of_forall fun z ↦ by simp
-
 /-- The underlying punctured germ of a polynomial is that of its evaluation function. -/
 @[simp]
 theorem coe_ofPolynomial (a : 𝕜) (P : k[X]) :
     (ofPolynomial k a P : Filter.Germ (𝓝[≠] a) 𝕜) = (fun z ↦ aeval z P : 𝕜 → 𝕜) := by
-  rw [ofPolynomial_eq_mk, coe_mk]
+  -- `Germ.const c` is by definition the germ of the constant function, as in `mk_const`.
+  have hC : (meromorphicGerms 𝕜 a).subtype.comp ((algebraMap 𝕜 _).comp (algebraMap k 𝕜)) =
+      (Filter.Germ.coeRingHom (𝓝[≠] a)).comp ((Pi.constRingHom 𝕜 𝕜).comp (algebraMap k 𝕜)) :=
+    RingHom.ext fun c ↦ coe_algebraMap (algebraMap k 𝕜 c)
+  have heval (z : 𝕜) : (Pi.evalRingHom (fun _ : 𝕜 ↦ 𝕜) z).comp
+      ((Pi.constRingHom 𝕜 𝕜).comp (algebraMap k 𝕜)) = algebraMap k 𝕜 :=
+    RingHom.ext fun _ ↦ by simp
+  rw [ofPolynomial, coe_eval₂RingHom, ← Subring.subtype_apply, hom_eval₂, hC, Subring.subtype_apply,
+    coe_mk, Filter.Germ.eval₂_coeRingHom_comp_coe]
+  simp only [heval, eval_map_algebraMap, id_eq]
+
+/-- The germ of a polynomial is represented by its evaluation function. -/
+theorem ofPolynomial_eq_mk (a : 𝕜) (P : k[X]) :
+    ofPolynomial k a P = mk (fun z ↦ aeval z P)
+      (by simpa using (MeromorphicAt.id a).polynomial_eval (P.map (algebraMap k 𝕜))) :=
+  Subtype.ext (by rw [coe_ofPolynomial, coe_mk])
 
 /-- If the scalars embed in `𝕜`, then a polynomial is determined by its germ at any point. -/
 theorem ofPolynomial_injective [FaithfulSMul k 𝕜] (a : 𝕜) :

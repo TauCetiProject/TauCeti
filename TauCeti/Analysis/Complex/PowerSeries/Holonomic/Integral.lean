@@ -56,14 +56,12 @@ variable (U) in
 and `f` is holonomic on `U` over the field of algebraic numbers: it satisfies a linear differential
 equation with algebraic coefficients that has a full meromorphic solution basis at every point of
 `U`. -/
-noncomputable def integralHolonomicSeries (hχ : HasSubst χ) : Subring ℚ⟦X⟧ where
-  carrier := {f | IsHolonomicOn (algebraicClosure ℚ ℂ) U (map (algebraMap ℚ ℂ) f)} ∩
+noncomputable def integralHolonomicSeries (hχ : HasSubst χ) : Subring ℚ⟦X⟧ :=
+  -- `holonomicSubalgebra` uses this algebra structure. Instance search finds another one, through
+  -- the action of `ℂ`, that is not reducibly equal to it.
+  letI : Algebra (algebraicClosure ℚ ℂ) ℂ⟦X⟧ := MvPowerSeries.instAlgebra
+  (holonomicSubalgebra (algebraicClosure ℚ ℂ) ℂ U).toSubring.comap (map (algebraMap ℚ ℂ)) ⊓
     (scaledIntegralSeries ℤ 1).comap (substAlgHom hχ : ℚ⟦X⟧ →ₐ[ℚ] ℚ⟦X⟧).toRingHom
-  mul_mem' hf hg := ⟨by simpa using hf.1.mul hg.1, mul_mem hf.2 hg.2⟩
-  one_mem' := ⟨by simpa using isHolonomicOn_polynomial (1 : ℂ[X]), one_mem _⟩
-  add_mem' hf hg := ⟨by simpa using hf.1.add hg.1, add_mem hf.2 hg.2⟩
-  zero_mem' := ⟨by simpa using isHolonomicOn_polynomial (0 : ℂ[X]), zero_mem _⟩
-  neg_mem' hf := ⟨by simpa using hf.1.neg, neg_mem hf.2⟩
 
 /-- A series `f` belongs to `H(U, χ, ℤ)` exactly when it is holonomic on `U` over the algebraic
 numbers and `f ∘ χ` has integral coefficients. -/
@@ -71,9 +69,7 @@ numbers and `f ∘ χ` has integral coefficients. -/
 theorem mem_integralHolonomicSeries : f ∈ integralHolonomicSeries U hχ ↔
     IsHolonomicOn (algebraicClosure ℚ ℂ) U (map (algebraMap ℚ ℂ) f) ∧
       IntegralSeries ℤ (f.subst χ) := by
-  rw [← mem_scaledIntegralSeries_one, ← coe_substAlgHom hχ]
-  -- These are the two sets whose intersection is the carrier.
-  rfl
+  simp [integralHolonomicSeries, Subring.mem_inf, coe_substAlgHom hχ]
 
 /-- The ring `H(U, χ, ℤ)` shrinks as `U` grows. -/
 theorem integralHolonomicSeries_antitone (hχ : HasSubst χ) :
