@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
+public import Mathlib.CategoryTheory.Sites.Sheafification
 public import Mathlib.CategoryTheory.Sites.Subcanonical
 import Mathlib.CategoryTheory.Sites.EqualizerSheafCondition
 
 /-!
-# Kernel pairs of covering morphisms become coequalizers of sheaves
+# Kernel pairs and coequalizers of sheaves
+
+`CategoryTheory.IsKernelPair.comp_sheafificationIso_hom` transports a kernel pair of
+sheafified projections back to the original sheaves by naturality of sheafification.
 
 Let `J` be a subcanonical Grothendieck topology on a category `C`, and let `q : X ⟶ Y` be a
 morphism which generates a covering sieve of `Y`, with kernel pair `p₁ p₂ : R ⟶ X`. A `J`-sheaf of
@@ -45,6 +49,22 @@ universe v u
 open Opposite CategoryTheory Limits
 
 namespace CategoryTheory.IsKernelPair
+
+/-- If the sheafifications of the underlying maps of `p` and `q` form the kernel pair of `b`,
+then `p` and `q` form the kernel pair of `b` precomposed with the sheafification isomorphism. -/
+theorem comp_sheafificationIso_hom {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+    {D : Type*} [Category* D] [HasWeakSheafify J D] {R U G : Sheaf J D} {p q : R ⟶ U}
+    {b : (presheafToSheaf J D).obj U.obj ⟶ G}
+    (h : IsKernelPair b ((presheafToSheaf J D).map p.hom) ((presheafToSheaf J D).map q.hom)) :
+    IsKernelPair ((sheafificationIso U).hom ≫ b) p q := by
+  refine h.of_iso' (sheafificationIso R) (sheafificationIso U) (sheafificationIso U)
+    (Iso.refl G) ?_ ?_ ?_ ?_
+  -- `sheafificationNatIso` is built by `NatIso.ofComponents` from `sheafificationIso`;
+  -- `sheafToPresheaf.map` takes a sheaf morphism to its underlying map.
+  · exact ((sheafificationNatIso J D).hom.naturality p).symm
+  · exact ((sheafificationNatIso J D).hom.naturality q).symm
+  · rw [Iso.refl_hom, Category.comp_id]
+  · rw [Iso.refl_hom, Category.comp_id]
 
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) [J.Subcanonical]
   {R X Y : C} {p₁ p₂ : R ⟶ X} {q : X ⟶ Y}
