@@ -267,6 +267,14 @@ theorem equivLinearMapAsModule_apply
     equivLinearMapAsModule ρ σ f x = (f (x : V) : W) :=
   (rfl)
 
+/-- An intertwining map `f` from `ρ` to `σ` carries the operator `ρ g - 1` to `σ g - 1`. -/
+theorem toLinearMap_comp_sub_one {k G V W : Type*} [Semiring k] [Monoid G]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (f : IntertwiningMap ρ σ) (g : G) :
+    f.toLinearMap ∘ₗ (ρ g - 1) = (σ g - 1) ∘ₗ f.toLinearMap := by
+  ext v
+  simp [f.isIntertwining]
+
 section codRestrict
 
 variable {A G V W : Type*} [Semiring A] [Monoid G]
