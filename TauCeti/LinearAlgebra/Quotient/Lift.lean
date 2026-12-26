@@ -21,6 +21,10 @@ the quotients is induced by a single linear map `W → V` taking `B` into `A`
 (`Submodule.exists_restrict_eq_and_mapQ_eq`): extend the first map to `W`, lift the second
 through `V → V ⧸ A`, and add.
 
+If a linear map restricts to a bijection on a pair of submodules, each solution of an
+equation on their quotients lifts uniquely to a solution of the original equation
+(`LinearMap.bijOn_mkQ_fiber`).
+
 Over a ring, a linear map factors through a surjection if and only if it vanishes on the kernel of
 the surjection, and then the factorization is unique (`LinearMap.existsUnique_comp_eq_iff_ker_le`).
 
@@ -111,6 +115,31 @@ theorem Submodule.exists_restrict_eq_and_mapQ_eq {A : Submodule K V} {B : Submod
     simp [(Submodule.Quotient.mk_eq_zero A).2 (c w).prop]
 
 namespace LinearMap
+
+section
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [AddCommGroup N]
+  [Module R M] [Module R N] {S : Submodule R M} {P : Submodule R N}
+  {f : M →ₗ[R] N}
+
+/-- If the restriction to the two submodules is bijective, each solution of the
+quotient equation lifts uniquely to a solution with the prescribed right hand side. -/
+theorem bijOn_mkQ_fiber (h : Set.BijOn f S P) (y : N) :
+    Set.BijOn S.mkQ {x | f x = y} {x |
+      S.mapQ P f h.mapsTo x = P.mkQ y} := by
+  refine ⟨fun x hx ↦ congrArg P.mkQ hx, ?_, ?_⟩
+  · intro x hx z hz he
+    have hs : x - z ∈ S := (Submodule.Quotient.eq S).mp he
+    have H := h.injOn hs (S.zero_mem) (by rw [map_sub, map_zero, show f x = y from hx,
+      show f z = y from hz, sub_self])
+    exact sub_eq_zero.mp H
+  · intro z hz
+    obtain ⟨x, rfl⟩ := S.mkQ_surjective z
+    have hp : f x - y ∈ P := (Submodule.Quotient.eq P).mp hz
+    obtain ⟨d, hd, he⟩ := h.surjOn hp
+    exact ⟨x - d, show f (x - d) = y by rw [map_sub, he, sub_sub_cancel],
+      by rw [map_sub, show S.mkQ d = 0 from (Submodule.Quotient.mk_eq_zero S).mpr hd, sub_zero]⟩
+
+end
 
 variable {𝕜 E : Type*} [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E] {D Z : Submodule 𝕜 E}
 

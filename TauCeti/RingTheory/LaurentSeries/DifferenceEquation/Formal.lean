@@ -7,21 +7,35 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+public import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Quotient.Lift
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Matrix.Vec
 import TauCeti.Algebra.Module.LinearMap.End
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 import TauCeti.Topology.Algebra.Valued.Nonarchimedean
 
 /-!
-# Formal difference equations over the Laurent field
+# Formal difference equations on Laurent series and invariant lattices
 
-On a finite tuple of Laurent series, an additive operator that raises the lower bound on
+On a finite tuple of Laurent series over a field, an additive operator raising the lower bound on
 exponents has iterates tending to zero. The nonarchimedean Neumann series
 (`NonarchimedeanAddGroup.tsum_iterate_sub_apply_tsum_iterate`) then solves the inhomogeneous
 difference equation, with uniqueness from the Hausdorff topology.
 It suffices for one positive iterate to raise the bound, by the finite geometric-sum identity.
+
+Invariant lattices with separate lower bounds on the coordinates are preserved by the inverse.
+For the opposite slope one applies the same argument to the inverse shift. A diagonal iterate
+at slope zero leads instead to separate coefficient equations. The coefficient criterion
+works for any index type and any additive commutative group of coefficients. Its rescaling
+specialization also allows arbitrary index types and any commutative coefficient ring.
+Restricting to a lattice avoids imposing invertibility at excluded degrees, for instance
+at degree zero when correcting a frame without changing its constant term.
+For a diagonal iterate, projection to principal parts identifies the fibers of the full
+difference operator with the fibers on the quotient by any such nonresonant tail. This
+retains the resonant terms, including the constant terms for a trivial character.
 
 In particular, for a matrix `B` with entries of positive order and the dilation `σ`, the equation
 `σ(x) - Bx = y` has a unique formal Laurent solution. This is the formal calculation used for
@@ -113,6 +127,137 @@ theorem _root_.AddMonoidHom.sub_id_bijective_of_iterate_mem_lattice_succ
       AddMonoidHom.id_apply]
   rw [← hdiff]
   exact (Module.End.isUnit_iff _).mp hunit'
+
+/-- If some power of `T` raises every uniform lower bound by one, the difference operator
+is bijective on any closed invariant additive subgroup. -/
+theorem _root_.Module.End.bijOn_sub_one_of_pow_mem_lattice_succ
+    (T : Module.End ℤ (ι → K⸨X⸩))
+    {S : Submodule ℤ (ι → K⸨X⸩)} (hS : ∀ x ∈ S, T x ∈ S)
+    (hc : IsClosed (S : Set (ι → K⸨X⸩)))
+    (r : ℕ) (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
+      ∀ i, (T ^ r) x i ∈ lattice K K (a + 1)) :
+    Set.BijOn ⇑(T - 1) (S : Set (ι → K⸨X⸩)) S := by
+  obtain ⟨hi, hs⟩ := T.sub_one_bijective_of_pow_mem_lattice_succ r hT
+  refine ⟨fun x hx ↦ S.sub_mem (hS x hx) hx, hi.injOn, ?_⟩
+  intro y hy
+  obtain ⟨x, rfl⟩ := hs y
+  refine ⟨x, ?_, rfl⟩
+  have he (m : ℕ) : (T ^ m) x - x ∈ S := by
+    simpa only [one_mul] using Module.End.pow_mul_apply_sub_mem
+      (T := T) (p := S) (x := x) (k := 1) (fun _ hx ↦ hS _ hx)
+      (by rw [pow_one]; exact hy) m
+  have hlim := (tendsto_pow_zero_of_mem_lattice_succ (T ^ r) hT x).sub
+    (tendsto_const_nhds (x := x))
+  rw [zero_sub] at hlim
+  exact S.neg_mem_iff.mp (hc.mem_of_tendsto hlim
+    (Eventually.of_forall fun n ↦ by simpa only [pow_mul, SetLike.mem_coe] using he (r * n)))
+
+/-- For an expanding shift the difference maps a closed subgroup onto its image under
+the shift if the inverse preserves the subgroup and some inverse power raises every uniform
+lower bound by one. -/
+theorem _root_.LinearEquiv.bijOn_one_sub_of_symm_pow_mem_lattice_succ
+    (T : (ι → K⸨X⸩) ≃ₗ[ℤ] (ι → K⸨X⸩))
+    {S : Submodule ℤ (ι → K⸨X⸩)} (hS : ∀ x ∈ S, T.symm x ∈ S)
+    (hc : IsClosed (S : Set (ι → K⸨X⸩)))
+    (r : ℕ) (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
+      ∀ i, (T.symm.toLinearMap ^ r) x i ∈ lattice K K (a + 1)) :
+    Set.BijOn (fun x ↦ x - T x) S (T '' S) := by
+  have h := Module.End.bijOn_sub_one_of_pow_mem_lattice_succ T.symm.toLinearMap hS hc r hT
+  refine (T.injective.injOn.bijOn_image.comp h).congr ?_
+  intro x _
+  simp
+
+open HahnSeries
+section Coeff
+
+variable {ι V : Type*} [AddCommGroup V] (b : ι → ℤ)
+local notation "S" => Submodule.pi Set.univ (fun i ↦ lattice ℤ V (b i))
+
+/-- Suppose `T` preserves the product lattice and a power acts separately on each coefficient.
+Then the difference is bijective on it if each allowed coefficient difference is bijective.
+The lower bounds may depend on the component. -/
+theorem _root_.Module.End.bijOn_sub_one_of_pow_coeff
+    (T : Module.End ℤ (ι → HahnSeries ℤ V)) (hT : ∀ x ∈ S, T x ∈ S)
+    (r : ℕ) (f : ι → ℤ → V → V)
+    (hf : ∀ i k, b i ≤ k → Function.Bijective (fun z ↦ f i k z - z))
+    (hr : ∀ x ∈ S, ∀ i k, b i ≤ k → ((T ^ r) x i).coeff k = f i k ((x i).coeff k)) :
+    Set.BijOn ⇑(T - 1) (S : Set (ι → HahnSeries ℤ V)) S := by
+  apply T.bijOn_sub_one_of_pow_sub_one hT (r := r)
+  have hm : Set.MapsTo ⇑(T ^ r - 1) (S : Set (ι → HahnSeries ℤ V)) S :=
+    fun x hx ↦ (S).sub_mem (Module.End.pow_apply_mem_of_forall_mem r hT x hx) hx
+  have hc (x : ι → HahnSeries ℤ V) (hx : x ∈ S) (i : ι) (k : ℤ) (hk : b i ≤ k) :
+      ((T ^ r - 1) x i).coeff k = f i k ((x i).coeff k) - (x i).coeff k := by
+    rw [LinearMap.sub_apply, one_apply_eq_self, Pi.sub_apply, coeff_sub, hr x hx i k hk]
+  refine ⟨hm, ?_, ?_⟩
+  · intro x hx y hy he
+    funext i
+    refine eq_of_mem_lattice_of_coeff_eq (hx i trivial) (hy i trivial) ?_
+    intro k hk
+    exact (hf i k hk).1 (by dsimp only; rw [← hc x hx i k hk, he, hc y hy i k hk])
+  · intro y hy
+    choose z hz using fun i k (hk : b i ≤ k) ↦ (hf i k hk).2 ((y i).coeff k)
+    let c (i : ι) (k : ℤ) := if hk : b i ≤ k then z i k hk else 0
+    have hb (i : ι) : BddBelow (Function.support (c i)) := by
+      refine ⟨b i, fun k hk ↦ ?_⟩
+      by_contra hn
+      exact hk (by simp [c, hn])
+    let x (i : ι) := HahnSeries.ofSuppBddBelow (c i) (hb i)
+    have hx : x ∈ S := by
+      intro i _
+      exact mem_lattice_iff.mpr fun k hk ↦ by
+        simp only [x, coeff_ofSuppBddBelow, c, not_le.mpr hk, dite_false]
+    refine ⟨x, hx, ?_⟩
+    funext i
+    refine eq_of_mem_lattice_of_coeff_eq (hm hx i trivial) (hy i trivial) ?_
+    intro k hk
+    rw [hc _ hx i k hk, show (x i).coeff k = z i k hk from by
+      simp only [x, coeff_ofSuppBddBelow, c, hk, dite_true]]
+    exact hz i k hk
+
+end Coeff
+
+section Diag
+
+variable {ι R : Type*} [CommRing R] (b : ι → ℤ)
+local notation "U" => Submodule.pi Set.univ (fun i ↦ lattice ℤ R (b i))
+
+/-- If `T` preserves the product lattice with lower bounds `b i` and `T ^ r` acts on component
+`i` by `c i • rescale (q i)`, then `T - 1` is bijective on this lattice provided each
+`c i * q i ^ k - 1` with `k ≥ b i` is a unit. -/
+theorem _root_.Module.End.bijOn_sub_one_of_pow_rescale
+    (T : Module.End ℤ (ι → R⸨X⸩)) (hT : ∀ x ∈ U, T x ∈ U)
+    (r : ℕ) (q : ι → Rˣ) (c : ι → R)
+    (hr : ∀ x ∈ U, ∀ i, (T ^ r) x i = c i • rescale (q i) (x i))
+    (hc : ∀ i, ∀ k ≥ b i, IsUnit (c i * ↑(q i ^ k) - 1)) :
+    Set.BijOn ⇑(T - 1) (U : Set (ι → R⸨X⸩)) U := by
+  refine T.bijOn_sub_one_of_pow_coeff b hT r (fun i k z ↦ c i * ↑(q i ^ k) * z) ?_ ?_
+  · intro i k hk
+    simpa only [sub_mul, one_mul] using IsUnit.isUnit_iff_mulLeft_bijective.mp (hc i k hk)
+  · intro x hx i k _
+    rw [hr x hx, coeff_smul, coeff_rescale, smul_eq_mul, mul_assoc]
+
+/-- Reduction to principal parts for a difference operator with a diagonal iterate.
+The cutoffs can retain resonant degrees in the quotient. A solution of the quotient
+equation lifts uniquely for each prescribed Laurent right hand side. -/
+theorem _root_.Module.End.bijOn_mkQ_sub_one_of_pow_rescale
+    (T : Module.End ℤ (ι → R⸨X⸩)) (hT : ∀ x ∈ U, T x ∈ U)
+    (r : ℕ) (q : ι → Rˣ) (c : ι → R)
+    (hr : ∀ x ∈ U, ∀ i, (T ^ r) x i = c i • rescale (q i) (x i))
+    (hc : ∀ i, ∀ k ≥ b i, IsUnit (c i * ↑(q i ^ k) - 1)) (y : ι → R⸨X⸩) :
+    Set.BijOn (U).mkQ {x | (T - 1) x = y}
+      {x | ((U).mapQ (U) T (fun {_} hx ↦ hT _ hx) - 1) x = (U).mkQ y} := by
+  have h := T.bijOn_sub_one_of_pow_rescale b hT r q c hr hc
+  have he : (U).mapQ (U) T (fun {_} hx ↦ hT _ hx) - 1 =
+      (U).mapQ (U) (T - 1) h.mapsTo := by
+    apply LinearMap.ext
+    intro z
+    obtain ⟨x, rfl⟩ := (U).mkQ_surjective z
+    -- On representatives mapQ applies the operator before quotienting.
+    exact (map_sub (U).mkQ (T x) x).symm
+  rw [he]
+  exact LinearMap.bijOn_mkQ_fiber h y
+
+end Diag
 
 end TauCeti.LaurentSeries
 

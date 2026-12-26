@@ -88,6 +88,26 @@ theorem Module.End.sub_one_bijective_of_pow_sub_one_bijective
     rw [← mul_geom_sum T r, mul_apply_eq_comp] at hx
     exact ⟨(∑ i ∈ Finset.range r, T ^ i) x, hx⟩
 
+/-- If a power of an endomorphism minus the identity is bijective on an invariant
+submodule, then so is the endomorphism minus the identity. -/
+theorem Module.End.bijOn_sub_one_of_pow_sub_one
+    {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (T : Module.End R M)
+    {S : Submodule R M} (hS : ∀ x ∈ S, T x ∈ S) {r : ℕ}
+    (h : Set.BijOn ⇑(T ^ r - 1) (S : Set M) S) :
+    Set.BijOn ⇑(T - 1) (S : Set M) S := by
+  have he (U : Module.End R M) (hu : ∀ x ∈ S, U x ∈ S)
+      (hm : Set.MapsTo ⇑(U - 1) (S : Set M) S) :
+      hm.restrict _ _ _ = ⇑((U.restrict hu : Module.End R S) - 1) := by
+    exact congrArg DFunLike.coe (LinearMap.restrict_sub (f := U) (g := (1 : Module.End R M))
+      (p := S) (q := S) hu (fun _ hx ↦ hx) hm).symm
+  have hr : Function.Bijective ⇑((T.restrict hS : Module.End R S) ^ r - 1) := by
+    rw [Module.End.pow_restrict, ← he _ _ h.mapsTo]
+    exact h.bijective
+  have hm : Set.MapsTo ⇑(T - 1) (S : Set M) S := fun x hx ↦ S.sub_mem (hS x hx) hx
+  have hb := Module.End.sub_one_bijective_of_pow_sub_one_bijective (T.restrict hS) hr
+  rw [← he T hS hm] at hb
+  exact ⟨hm, hm.restrict_inj.mp hb.1, hm.restrict_surjective_iff.mp hb.2⟩
+
 namespace Module
 
 variable (R M : Type*) {S : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [Module R M]
