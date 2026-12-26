@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.Predictable.Announcing
-public import TauCeti.Probability.Process.SingleJump
+public import TauCeti.Probability.Process.SingleJump.Basic
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.SingleJump
@@ -338,7 +338,7 @@ theorem indicator_leftLim_ae_eq_condExp (hM : Martingale M 𝓕 μ) (hc : ∀ ω
       fun ω ↦ (hc ω).isRightContinuous)
     (.of_forall fun ω ↦ (hc ω).isRightContinuous)
     (.of_forall fun ω ↦ ⟨leftLim_eq_of_isBot isBot_bot, fun s ↦
-      (hc ω).tendsto_coe_Iio_atTop_leftLim (.of_dense s)⟩) hτ.isStoppingTime hσ hlt hcof t
+      (hc ω).tendsto_coe_Iio_atTop_leftLim s⟩) hτ.isStoppingTime hσ hlt hcof t
 
 /-- **A càdlàg martingale does not jump in conditional mean at an announced time**, for the time
 index `ℝ≥0`. -/
@@ -354,7 +354,7 @@ theorem condExp_indicator_sub_leftLim_ae_eq_zero (hM : Martingale M 𝓕 μ)
       fun ω ↦ (hc ω).isRightContinuous)
     (.of_forall fun ω ↦ (hc ω).isRightContinuous)
     (.of_forall fun ω ↦ ⟨leftLim_eq_of_isBot isBot_bot, fun s ↦
-      (hc ω).tendsto_coe_Iio_atTop_leftLim (.of_dense s)⟩) hτ.isStoppingTime hσ hlt hcof hint
+      (hc ω).tendsto_coe_Iio_atTop_leftLim s⟩) hτ.isStoppingTime hσ hlt hcof hint
 
 end NNReal
 

@@ -40,6 +40,8 @@ transition matrix between two such bases is block upper triangular
   `Fin.append s (f ∘ a)`.
 * `Module.Basis.exists_coe_eq_append_lift`: for surjective `g`, some lifts `s` of `c` give such a
   basis `Fin.append (f ∘ a) s`.
+* `Module.Basis.exists_coe_eq_cons_lift`: when the kernel of `g` is the line spanned by `v ≠ 0`,
+  the vector `v` followed by lifts `s` of `c` is a basis `Fin.cons v s`.
 * `Module.Basis.exists_coe_eq_append_sixTerm`: iterating this along a six-term exact sequence
   `0 → A₁ → ⋯ → A₆ → 0` gives bases of `A₂`, …, `A₅` adapted to the sequence.
 * `Module.Basis.ofExactLift_det_eq_mul`: the determinant with respect to such a basis of a family
@@ -183,6 +185,22 @@ theorem exists_coe_eq_append_lift (hg : Function.Surjective g) {m n : ℕ} (a : 
 end Semiring
 
 section Ring
+
+/-- Let the kernel of `g : B → C` be the line spanned by a nonzero vector `v`. Then `v`, followed by
+lifts `s` of a basis of `C`, is a basis of `B`. -/
+theorem exists_coe_eq_cons_lift {R B C : Type*} [Ring R] [IsDomain R] [AddCommGroup B] [Module R B]
+    [Module.IsTorsionFree R B] [AddCommGroup C] [Module R C] {g : B →ₗ[R] C} {v : B} (hv : v ≠ 0)
+    (hker : LinearMap.ker g = Submodule.span R {v}) {n : ℕ} (c : Basis (Fin n) R C) (s : Fin n → B)
+    (hs : ∀ j, g (s j) = c j) : ∃ b : Basis (Fin (n + 1)) R B, ⇑b = Fin.cons v s := by
+  have hf : Function.Injective (LinearMap.toSpanSingleton R B v) :=
+    smul_left_injective R hv
+  have hfg : Function.Exact (LinearMap.toSpanSingleton R B v) g :=
+    LinearMap.exact_iff.2 (hker.trans (LinearMap.range_toSpanSingleton v).symm)
+  refine ⟨((ofExactLift hf hfg (Basis.singleton (Fin 1) R) c s hs).reindex
+    finSumFinEquiv).reindex (finCongr (Nat.add_comm 1 n)), ?_⟩
+  rw [coe_reindex, coe_reindex_ofExactLift, Fin.append_left_eq_cons]
+  funext i
+  simp
 
 variable {R A₁ A₂ A₃ A₄ A₅ A₆ : Type*} [Ring R] [AddCommGroup A₁] [Module R A₁] [AddCommGroup A₂]
   [Module R A₂] [AddCommGroup A₃] [Module R A₃] [AddCommGroup A₄] [Module R A₄] [AddCommGroup A₅]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
-public import TauCeti.Geometry.Manifold.LipschitzCurve
+public import TauCeti.Geometry.Manifold.Lipschitz.Curve
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 
 /-!

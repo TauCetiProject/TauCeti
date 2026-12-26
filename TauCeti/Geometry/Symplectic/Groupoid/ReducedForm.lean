@@ -61,7 +61,9 @@ correspond under this identification
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsMultiplicativeAction.ker_bilinFormAt_mpullback_coe_fiber`: the kernel
-  of the restricted form is the orbit tangent space of the isotropy group.
+  of the restricted form is the orbit tangent space of the isotropy group; one inclusion,
+  `range_mfderiv_smul_le_ker_bilinFormAt_mpullback_coe_fiber` in the namespace
+  `TauCeti.SmoothTwoForm.IsMultiplicativeAction`, needs no nondegeneracy.
 * `TauCeti.SmoothTwoForm.IsMultiplicativeAction.isBasic_mpullback_coe_fiber`: the restricted form
   is basic for the projection onto the isotropy quotient.
 * `TauCeti.SmoothTwoForm.IsMultiplicativeAction.reducedForm`: the reduced form on the isotropy
@@ -144,6 +146,32 @@ private theorem eval₂_mfderiv_coe_mfderiv_smul_isotropy (h : σ.IsMultiplicati
   rw [IsLieGroupoidAction.mfderiv_coe_mfderiv_smul_isotropy I J x hξ u]
   refine (h.eval₂_infinitesimalAction x _ _).trans ?_
   rw [hw, map_zero, SmoothBundleForm.eval₂_zero_right]
+
+/-- **Orbit directions are in the kernel of the restricted form.** For a form `σ` multiplicative
+for the action, at every point `z` of the level `Z = μ⁻¹(ξ)` of a regular value `ξ`, the tangent
+space of the orbit `Γ_ξ · z` of the isotropy group is contained in the kernel of the restriction of
+`σ` to `Z`. When `σ` and `Ω` are nondegenerate and `Ω` is multiplicative it is the whole kernel
+(`TauCeti.SmoothTwoForm.IsMultiplicativeAction.ker_bilinFormAt_mpullback_coe_fiber`). -/
+theorem range_mfderiv_smul_le_ker_bilinFormAt_mpullback_coe_fiber
+    (h : σ.IsMultiplicativeAction Ω I μ) (hξ : IsRegularValue K I μ ξ) (z : {x : X // μ x = ξ}) :
+    letI := IsLieGroupoid.isotropyChartedSpace I J ξ
+    letI := IsLieGroupoidAction.fiberChartedSpace I J hξ
+    haveI := IsLieGroupoidAction.isManifold_fiber I J hξ
+    (LinearMap.range (mfderiv
+        𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+          IsLieGroupoid.anchorRank I J ξ) → ℝ)
+        𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)
+        (fun h : Isotropy C ξ ↦ h • z) 1).toLinearMap :
+        Submodule ℝ (TangentSpace 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) z)) ≤
+      LinearMap.ker ((SmoothForm.mpullback Subtype.val
+        (IsLieGroupoidAction.isSmoothEmbedding_coe_fiber I J hξ).contMDiff σ).bilinFormAt z) := by
+  let := IsLieGroupoid.isotropyChartedSpace I J ξ
+  let := IsLieGroupoidAction.fiberChartedSpace I J hξ
+  have := IsLieGroupoidAction.isManifold_fiber I J hξ
+  rintro _ ⟨u, rfl⟩
+  refine LinearMap.mem_ker.2 (LinearMap.ext fun w ↦ ?_)
+  exact (SmoothForm.bilinFormAt_apply _ _ _ _).trans ((SmoothForm.eval₂_mpullback _ _ _ _ _ _).trans
+    (eval₂_mfderiv_coe_mfderiv_smul_isotropy h hξ z u w))
 
 /-! ### The kernel of the restricted form -/
 
@@ -289,10 +317,7 @@ theorem isBasic_mpullback_coe_fiber (h : σ.IsMultiplicativeAction Ω I μ)
     (mpullback_smul_isotropy h hξ)
   -- The vertical vectors of `q` are the orbit directions, which are null.
   rw [IsLieGroupoidAction.ker_mfderiv_quotientMk_isotropy I J hξ z]
-  rintro _ ⟨u, rfl⟩
-  refine LinearMap.mem_ker.2 (LinearMap.ext fun w ↦ ?_)
-  exact (SmoothForm.bilinFormAt_apply _ _ _ _).trans ((SmoothForm.eval₂_mpullback _ _ _ _ _ _).trans
-    (eval₂_mfderiv_coe_mfderiv_smul_isotropy h hξ z u w))
+  exact h.range_mfderiv_smul_le_ker_bilinFormAt_mpullback_coe_fiber hξ z
 
 /-! ### The reduced form -/
 

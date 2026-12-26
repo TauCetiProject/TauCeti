@@ -25,7 +25,9 @@ iterated derivatives within it agree with those within the whole chart target
 (`iteratedFDerivWithin_extChartAt_target_inter_preimage`). For a map `u : M → N`, the part of the
 chart target at `x₀` that `u` sends into the chart source at `y₀`
 (`TauCeti.chartPreimageDomain`) is therefore open when `u` is continuous
-(`TauCeti.isOpen_chartPreimageDomain`). For any model, in a Hausdorff manifold
+(`TauCeti.isOpen_chartPreimageDomain`). For any model, the part of the chart target that the
+inverse chart maps into an open set is locally closed
+(`TauCeti.isLocallyClosed_extChartAt_target_inter_preimage`). For any model, in a Hausdorff manifold
 the image under the inverse chart of a compact subset of the chart target is closed
 (`IsCompact.isClosed_extChartAt_symm_image`), and so is the set of points of the chart source with
 coordinates in it (`IsCompact.isClosed_extChartAt_source_inter_preimage`). For any model, the
@@ -58,6 +60,15 @@ maps into an open set `U` is open. -/
 theorem isOpen_extChartAt_target_inter_preimage {U : Set M} (hU : IsOpen U) (x : M) :
     IsOpen ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U) :=
   (continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x) hU
+
+omit [I.Boundaryless] in
+/-- For any model, the part of the extended chart target at `x` that the inverse chart maps into an
+open set `U` is locally closed. -/
+theorem TauCeti.isLocallyClosed_extChartAt_target_inter_preimage {U : Set M} (hU : IsOpen U)
+    (x : M) : IsLocallyClosed ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U) := by
+  obtain ⟨O, hO, hOeq⟩ := continuousOn_iff'.1 (continuousOn_extChartAt_symm (I := I) x) U hU
+  rw [inter_comm, hOeq]
+  exact hO.isLocallyClosed.inter (isLocallyClosed_extChartAt_target x)
 
 /-- For a boundaryless model, at points of the extended chart target that the inverse chart maps
 into an open set `U`, iterated derivatives within the chart target agree with those within the

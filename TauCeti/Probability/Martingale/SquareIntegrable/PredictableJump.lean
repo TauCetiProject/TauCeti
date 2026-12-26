@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.Predictable.StrictPast
-public import TauCeti.Probability.Process.SingleJump
+public import TauCeti.Probability.Process.SingleJump.Basic
 import TauCeti.Probability.Martingale.PredictableTime
 import TauCeti.Probability.Process.Predictable.StoppedLeftLim
 import TauCeti.Probability.Process.Progressive

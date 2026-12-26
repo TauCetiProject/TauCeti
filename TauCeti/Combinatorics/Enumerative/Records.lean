@@ -17,7 +17,8 @@ than every earlier letter. The first position of a nonempty word is both.
 
 For an injective word, for instance a permutation of `Fin n` in one-line notation, the records are
 the positions at which the running maximum `partialSups w` is attained
-(`Function.Injective.mem_ltrMaxima_iff_partialSups_eq`).
+(`Function.Injective.mem_ltrMaxima_iff_partialSups_eq`). For every word, the running maximum is
+attained at a record (`TauCeti.exists_mem_ltrMaxima_eq_partialSups`).
 
 ## Main definitions
 
@@ -111,6 +112,20 @@ theorem _root_.StrictMono.ltrMinima_comp [Preorder β] [DecidableLT β] {f : α 
   ext i
   simp [hf.lt_iff_lt]
 
+/-- Relabelling the letters along a strictly antitone map turns left-to-right minima into
+left-to-right maxima. -/
+theorem _root_.StrictAnti.ltrMaxima_comp [Preorder β] [DecidableLT β] {f : α → β}
+    (hf : StrictAnti f) (w : Fin n → α) : ltrMaxima (f ∘ w) = ltrMinima w := by
+  ext i
+  simp [hf.lt_iff_gt]
+
+/-- Relabelling the letters along a strictly antitone map turns left-to-right maxima into
+left-to-right minima. -/
+theorem _root_.StrictAnti.ltrMinima_comp [Preorder β] [DecidableLT β] {f : α → β}
+    (hf : StrictAnti f) (w : Fin n → α) : ltrMinima (f ∘ w) = ltrMaxima w := by
+  ext i
+  simp [hf.lt_iff_gt]
+
 end LinearOrder
 
 /-- In an injective word, a position is a left-to-right maximum exactly when its letter is the
@@ -121,5 +136,16 @@ theorem _root_.Function.Injective.mem_ltrMaxima_iff_partialSups_eq {α : Type*} 
   rw [mem_ltrMaxima, ← (le_partialSups w i).ge_iff_eq', partialSups_le_iff]
   exact ⟨fun h j hj => hj.eq_or_lt.elim (fun e => e ▸ le_rfl) fun hj => (h j hj).le,
     fun h j hj => (h j hj.le).lt_of_ne (hw.ne hj.ne)⟩
+
+/-- The running maximum of a word is attained at a left-to-right maximum. -/
+theorem exists_mem_ltrMaxima_eq_partialSups {α : Type*} [LinearOrder α] (w : Fin n → α)
+    (j : Fin n) : ∃ i ∈ ltrMaxima w, i ≤ j ∧ w i = partialSups w j := by
+  -- Take the first position at which the running maximum is attained.
+  obtain ⟨i₀, hi₀, h₀⟩ := exists_partialSups_eq w j
+  obtain ⟨i, hi, hmin⟩ :=
+    exists_minimal_le_of_wellFoundedLT (fun i => w i = partialSups w j) i₀ h₀.symm
+  refine ⟨i, mem_ltrMaxima.2 fun k hk => ?_, hi.trans hi₀, hmin.prop⟩
+  exact (hmin.prop ▸ le_partialSups_of_le w (hk.le.trans (hi.trans hi₀))).lt_of_ne
+    fun h => hmin.not_prop_of_lt hk (h.trans hmin.prop)
 
 end TauCeti
