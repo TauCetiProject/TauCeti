@@ -358,6 +358,12 @@ theorem fourierAddChar_injective (hT : T ≠ 0) :
     Function.Injective (fourierAddChar (T := T)) := fun _ _ h =>
   fourier_injective hT (ContinuousMap.ext fun x => DFunLike.congr_fun h x)
 
+/-- The Fourier pairing separates the indices: distinct integers give distinct characters. -/
+theorem fourierPairing_injective (hT : T ≠ 0) :
+    Function.Injective (fourierPairing (T := T)) := fun n m h ↦
+  Multiplicative.toAdd.injective <| fourier_injective hT <| DFunLike.ext _ _ fun x ↦ by
+    simpa using DFunLike.congr_fun h (Multiplicative.ofAdd x)
+
 /-- **The Fourier monomials are linearly independent** as functions on `AddCircle T`. -/
 theorem linearIndependent_fourier (hT : T ≠ 0) :
     LinearIndependent ℂ fun n : ℤ => ⇑(AddCircle.fourier (T := T) n) := by

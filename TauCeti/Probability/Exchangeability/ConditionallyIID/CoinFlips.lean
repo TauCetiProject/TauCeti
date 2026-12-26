@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Distributions.Categorical.Basic
 public import TauCeti.Probability.Exchangeability.ConditionallyIID.Construct
 public import Mathlib.Probability.Distributions.Bernoulli
+import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.Probability.Distributions.Bernoulli.Measurability
 
 /-!
@@ -31,6 +33,8 @@ a disguised constant.
 
 * `coinKernel` — the two-point kernel `p ↦ Ber(true, false, p)`, with `measurable_coinKernel` and
   the bias readout `coinKernel_apply_true`.
+* `categoricalMeasure_eq_coinKernel_iff` — the categorical law on `Bool` with weight `t` at `true`
+  is `coinKernel t`.
 * `conditionallyIIDWith_coinFlips` — the coin-flip sequence is conditionally i.i.d. with directing
   measure `ω ↦ coinKernel ω.1`, hence `exchangeable_coinFlips` and `contractable_coinFlips`.
 * `not_iIndepFun_coinFlips` — for a bias that is genuinely random the flips are *not* independent.
@@ -44,7 +48,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory unitInterval
+open Convexity MeasureTheory ProbabilityTheory unitInterval
 
 open scoped ENNReal NNReal
 
@@ -77,6 +81,17 @@ theorem coinKernel_apply_true (p : I) :
     (coinKernel p : Measure Bool) {true} = (toNNReal p : ℝ≥0∞) := by
   rw [coinKernel_toMeasure]
   exact bernoulliMeasure_apply_of_mem_of_notMem p (measurableSet_singleton _) rfl (by simp)
+
+/-- The categorical law of a point `p` of the simplex on `Bool` is the law of a flip of a coin
+with bias `t` exactly when `p` gives `true` the weight `t`. -/
+theorem categoricalMeasure_eq_coinKernel_iff {p : StdSimplex ℝ≥0 Bool} {t : I} :
+    categoricalMeasure p = coinKernel t ↔ (p.weights true : ℝ) = t := by
+  have htrue : (categoricalMeasure p).real {true} = (coinKernel t : Measure Bool).real {true} ↔
+      (p.weights true : ℝ) = t := by
+    rw [categoricalMeasure_real_singleton, measureReal_def, coinKernel_apply_true,
+      ENNReal.coe_toReal, coe_toNNReal]
+  rw [ext_iff_measureReal_singleton, Bool.forall_bool, measureReal_singleton_false,
+    measureReal_singleton_false, probReal_univ, probReal_univ, sub_right_inj, and_self, htrue]
 
 /-- The two-point kernel is measurable in the bias, so it can direct a mixture. -/
 theorem measurable_coinKernel : Measurable coinKernel :=

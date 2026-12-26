@@ -117,13 +117,11 @@ private theorem laurentPolynomialToContRepRing_injective :
   have h := congrArg (fun y => repRingCharacter ℂ _ (contRepRingToRepRing ℂ _ y)) hp
   simp only [character_laurentPolynomialToContRepRing, map_zero] at h
   refine AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq (P := fourierPairing (T := T)) (r := 1)
-    (fun _ => one_ne_zero) (fun m _ n _ hmn => fourierAddChar_injective hT.out.ne' ?_) fun x => ?_
-  · refine DFunLike.ext _ _ fun x => ?_
-    simpa only [fourierPairing_apply, fourierAddChar_apply, toAdd_ofAdd] using
-      DFunLike.congr_fun hmn (Multiplicative.ofAdd x)
-  · have hx := congrFun h x
-    rw [Finsupp.sum_apply'] at hx
-    simpa [AddMonoidAlgebra.lift_apply, fourierPairing_apply] using hx
+    (fun _ => one_ne_zero)
+    ((fourierPairing_injective hT.out.ne').comp Multiplicative.ofAdd.injective).injOn fun x => ?_
+  have hx := congrFun h x
+  rw [Finsupp.sum_apply'] at hx
+  simpa [AddMonoidAlgebra.lift_apply, fourierPairing_apply] using hx
 
 private theorem laurentPolynomialToContRepRing_surjective :
     Function.Surjective (laurentPolynomialToContRepRing T) := by
