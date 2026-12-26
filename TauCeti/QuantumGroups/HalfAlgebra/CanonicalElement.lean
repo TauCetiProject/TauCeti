@@ -48,7 +48,11 @@ the parameter. The quantum Casimir is also built from the `Θ_ν`.
   The versions ending in `_eq_zero` treat the degrees in which `αᵢ` does not occur.
 * `TauCeti.lTensor_halfRemove_halfCanonicalElement` and
   `TauCeti.lTensor_halfRemoveRight_halfCanonicalElement`: the same with the two factors exchanged.
-* `TauCeti.rTensor_halfScale_halfCanonicalElement`: a diagonal scaling of the first factor.
+* `TauCeti.rTensor_halfScale_halfCanonicalElement` and
+  `TauCeti.lTensor_halfScale_halfCanonicalElement`: a diagonal scaling of one factor.
+* `TauCeti.rTensor_halfAugmentation_halfCanonicalElement_eq_zero` and
+  `TauCeti.lTensor_halfAugmentation_halfCanonicalElement_eq_zero`: the augmentation kills each
+  factor of `Θ_ν` for `ν ≠ 0`.
 * `TauCeti.eq_zero_of_forall_rTensor_halfRemove_eq_zero`: the skew derivatives and the augmentation
   of the first factor separate the elements of `f ⊗ M`.
 * `TauCeti.halfCanonicalElement_single`: `Θ_(αᵢ) = cᵢ⁻¹ θᵢ ⊗ θᵢ`.
@@ -178,9 +182,9 @@ theorem comm_halfCanonicalElement (ν : I →₀ ℕ) :
       r.casimir = ((B).restrict (V ν)).casimir := by subst hr; rfl
   rw [halfCanonicalElement, ← TensorProduct.map_comm, ← LinearMap.casimir_flip, h _ hflip]
 
-/-- An endomorphism of the second factor of `Θ_ν` is the interchange of the same endomorphism of
-the first. -/
-theorem lTensor_halfCanonicalElement (g : Module.End K (Half χ hχ)) (ν : I →₀ ℕ) :
+/-- A linear map on the second factor of `Θ_ν` is the interchange of the same map on the first. -/
+theorem lTensor_halfCanonicalElement {M : Type*} [AddCommMonoid M] [Module K M]
+    (g : Half χ hχ →ₗ[K] M) (ν : I →₀ ℕ) :
     g.lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
       TensorProduct.comm K _ _ (g.rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν)) := by
   conv_lhs => rw [← comm_halfCanonicalElement]
@@ -286,6 +290,7 @@ theorem lTensor_halfRemoveRight_halfCanonicalElement_eq_zero {ν : I →₀ ℕ}
     map_zero]
 
 /-- **A diagonal scaling of the first factor** multiplies `Θ_ν` by `∏ᵢ dᵢ^(νᵢ)`. -/
+@[simp]
 theorem rTensor_halfScale_halfCanonicalElement (d : I → K) (ν : I →₀ ℕ) :
     (halfScale χ hχ d).toLinearMap.rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
       (ν.prod fun i n => d i ^ n) • halfCanonicalElement χ hχ c hc ν := by
@@ -295,7 +300,16 @@ theorem rTensor_halfScale_halfCanonicalElement (d : I → K) (ν : I →₀ ℕ)
   rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
     halfScale_eq_smul_of_mem_halfGradedPiece χ hχ d (Subtype.property _), TensorProduct.smul_tmul']
 
+/-- A diagonal scaling of the second factor multiplies `Θ_ν` by `∏ᵢ dᵢ^(νᵢ)`. -/
+@[simp]
+theorem lTensor_halfScale_halfCanonicalElement (d : I → K) (ν : I →₀ ℕ) :
+    (halfScale χ hχ d).toLinearMap.lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
+      (ν.prod fun i n => d i ^ n) • halfCanonicalElement χ hχ c hc ν := by
+  rw [lTensor_halfCanonicalElement, rTensor_halfScale_halfCanonicalElement, map_smul,
+    comm_halfCanonicalElement]
+
 /-- The augmentation kills the first factor of `Θ_ν` for `ν ≠ 0`. -/
+@[simp]
 theorem rTensor_halfAugmentation_halfCanonicalElement_eq_zero {ν : I →₀ ℕ} (hν : ν ≠ 0) :
     (halfAugmentation χ hχ).toLinearMap.rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
       0 := by
@@ -303,6 +317,14 @@ theorem rTensor_halfAugmentation_halfCanonicalElement_eq_zero {ν : I →₀ ℕ
   rw [halfCanonicalElement_eq_sum hc (Module.finBasis K (V ν)), map_sum]
   exact Finset.sum_eq_zero fun j _ => by
     simp [halfAugmentation_eq_zero_of_mem _ _ hν (Subtype.property _)]
+
+/-- The augmentation kills the second factor of `Θ_ν` for `ν ≠ 0`. -/
+@[simp]
+theorem lTensor_halfAugmentation_halfCanonicalElement_eq_zero {ν : I →₀ ℕ} (hν : ν ≠ 0) :
+    (halfAugmentation χ hχ).toLinearMap.lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
+      0 := by
+  rw [lTensor_halfCanonicalElement, rTensor_halfAugmentation_halfCanonicalElement_eq_zero hc hν,
+    map_zero]
 
 /-! ### Skew derivatives on `f ⊗ M` -/
 

@@ -140,13 +140,13 @@ private theorem commute_map_halfCanonicalElement
     (hν : ν i = 0) : Commute (x ⊗ₜ[K] 1) (Algebra.TensorProduct.map a b (Θ₀ ν)) := by
   simpa [Commute, SemiconjBy, hν] using tmul_one_mul_map b h (Θ₀ ν)
 
-variable (a) in
 /-- The canonical element is symmetric, so exchanging the two maps exchanges the two factors. -/
-private theorem comm_map_halfCanonicalElement (ν : ι →₀ ℕ) :
-    Algebra.TensorProduct.comm K A A (Algebra.TensorProduct.map a b (Θ₀ ν)) =
-      Algebra.TensorProduct.map b a (Θ₀ ν) :=
-  (Algebra.TensorProduct.comm_comp_map_apply a b _).trans
-    (congrArg _ (comm_halfCanonicalElement hn ν))
+private theorem comm_map_halfCanonicalElement {A' : Type*} [Ring A'] [Algebra K A']
+    (a : Half χ hχ →ₐ[K] A) (b : Half χ hχ →ₐ[K] A') (ν : ι →₀ ℕ) :
+    Algebra.TensorProduct.comm K A A' (Algebra.TensorProduct.map a b (Θ₀ ν)) =
+      Algebra.TensorProduct.map b a (Θ₀ ν) := by
+  rw [Algebra.TensorProduct.comm_comp_map_apply, ← AlgEquiv.toLinearEquiv_apply,
+    Algebra.TensorProduct.comm_toLinearEquiv, comm_halfCanonicalElement]
 
 /-- `map_halfCanonicalElement_mul` for the second factor. -/
 private theorem map_halfCanonicalElement_mul_snd {b : Half χ hχ →ₐ[K] A}
@@ -573,9 +573,8 @@ theorem rTensor_comul_quasiRComponent (ν : ι →₀ ℕ) :
           (place (g.comp (negativeHalfInv D hq)) (Θ₀ μ))) =
       Algebra.TensorProduct.map g (.id K U) (quasiRComponent hq hq2 μ) := by
     rw [quasiRComponent, ← AlgHom.comp_apply, ← AlgHom.comp_apply,
-      ← Algebra.TensorProduct.map_comp, ← Algebra.TensorProduct.map_comp]
-    exact (Algebra.TensorProduct.comm_comp_map_apply _ _ _).trans
-      (congrArg _ (comm_halfCanonicalElement _ μ))
+      ← Algebra.TensorProduct.map_comp, ← Algebra.TensorProduct.map_comp,
+      comm_map_halfCanonicalElement, AlgHom.id_comp, AlgHom.id_comp, AlgHom.comp_id]
   simp only [map_sum, map_mul, key] at h'
   simpa using h'
 
