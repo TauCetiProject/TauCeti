@@ -33,7 +33,8 @@ representations. For `k = ℤ`, `r = ℓ` a prime and `G` a group acting on abel
 the sequence of `G`-modules behind the comparison of `V ⧸ ℓV` with `V[ℓ]` in
 Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, (7.3.3).
 
-Every operator `ρ g` also preserves the whole torsion submodule, so `ρ` descends to the quotient
+Every operator `ρ g` also preserves the whole torsion submodule, which is therefore a
+subrepresentation, `Representation.torsionSubrepresentation`, and `ρ` descends to the quotient
 of `V` by its torsion, `Representation.quotientTorsion`. For `k = ℤ` this is the action on a
 finitely generated abelian group modulo its torsion, a lattice.
 
@@ -45,6 +46,7 @@ local coefficient ring this gives the representation on the socle over the resid
 
 * `Representation.torsionBySubrepresentation`: the `r`-torsion `V[r]` as a subrepresentation.
 * `Representation.torsionBy`: the representation induced by `ρ` on the `r`-torsion `V[r]`.
+* `Representation.torsionSubrepresentation`: the torsion submodule as a subrepresentation.
 * `Representation.quotientTorsion`: the representation induced by `ρ` on `V` modulo its torsion.
 * `Representation.IntertwiningMap.torsionBy`: the restriction of an intertwining map to the
   `r`-torsion.
@@ -107,11 +109,29 @@ theorem coe_torsionBy_apply (ρ : Representation k G V) (r : k) (g : G)
     (x : Submodule.torsionBy k V r) : (ρ.torsionBy r g x : V) = ρ g x :=
   (rfl)
 
+/-- The torsion submodule `Submodule.torsion k V` as a subrepresentation of `ρ`: it is `G`-stable
+because every operator `ρ g` is `k`-linear. -/
+def torsionSubrepresentation (ρ : Representation k G V) : Subrepresentation ρ where
+  toSubmodule := Submodule.torsion k V
+  apply_mem_toSubmodule g _ hx := (ρ g).le_comap_torsion hx
+
+/-- The submodule underlying the torsion subrepresentation is `Submodule.torsion k V`. -/
+@[simp]
+theorem toSubmodule_torsionSubrepresentation (ρ : Representation k G V) :
+    ρ.torsionSubrepresentation.toSubmodule = Submodule.torsion k V :=
+  (rfl)
+
+/-- A vector lies in the torsion subrepresentation exactly when it is a torsion vector. -/
+@[simp]
+theorem mem_torsionSubrepresentation {ρ : Representation k G V} {x : V} :
+    x ∈ ρ.torsionSubrepresentation ↔ x ∈ Submodule.torsion k V :=
+  Iff.rfl
+
 /-- The representation induced by `ρ` on the quotient `V ⧸ Submodule.torsion k V` of `V` by its
-torsion, which every `k`-linear operator `ρ g` preserves. -/
+torsion: the quotient of `ρ` by `Representation.torsionSubrepresentation`. -/
 noncomputable def quotientTorsion (ρ : Representation k G V) :
     Representation k G (V ⧸ Submodule.torsion k V) :=
-  ρ.quotient _ fun g ↦ (ρ g).le_comap_torsion
+  ρ.torsionSubrepresentation.quotient
 
 /-- `ρ.quotientTorsion g` sends the class of `x` to the class of `ρ g x`. -/
 @[simp]

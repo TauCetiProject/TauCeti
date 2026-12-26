@@ -93,9 +93,7 @@ Boltzmann weight over the spin configurations. -/
 theorem toReal_partitionFunction_rademacherMeasure (J : Sym2 V → ℝ) :
     (partitionFunction J rademacherMeasure).toReal =
       (2 ^ Fintype.card V)⁻¹ * ∑ s : V → ℤˣ, Real.exp (-hamiltonian J fun x ↦ ((s x : ℤ) : ℝ)) := by
-  rw [toReal_partitionFunction, ← uniformOfFinset_univ_map_pi_val_eq_pi_rademacherMeasure,
-    ← uniformOn_coe_finset_eq_uniformOfFinset, integral_map_uniformOn_finset]
-  simp
+  rw [toReal_partitionFunction, integral_pi_rademacherMeasure, smul_eq_mul]
 
 /-- **Ising expectations.** The expectation of `F` under the Ising Gibbs measure is
 `(∑_s exp (-H_J(s)) F(s)) / ∑_s exp (-H_J(s))`. -/
