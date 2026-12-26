@@ -30,7 +30,7 @@ import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 Let `A` be a discrete valuation ring with fraction field `K` and uniformizer `π`, and let `L / K`
 be a finite separable extension. This file proves that adjoining an `n`-th root of `π`, where `n`
 is a multiple of every ramification index of `L` over `A`, eliminates tame ramification (Stacks,
-Lemma 15.116.4 (0BRM), finite separable case) and deduces the Kummer characterization of tame
+Lemma 15.117.4 (0BRM), finite separable case) and deduces the Kummer characterization of tame
 ramification (Stacks, Lemma 15.116.7 (0EXW)).
 
 The elimination step follows SGA 1, Exposé X, Lemme 3.6 via the local structure of the Abhyankar
@@ -66,7 +66,7 @@ this gives the three-way equivalence of Lemma 15.116.7 (`TauCeti.Algebra.isTamel
 ## References
 
 * A. Grothendieck, *Revêtements étales et groupe fondamental* (SGA 1), Exposé X, Lemme 3.6.
-* [Stacks Project, Lemma 15.116.4](https://stacks.math.columbia.edu/tag/0BRM).
+* [Stacks Project, Lemma 15.117.4](https://stacks.math.columbia.edu/tag/0BRM).
 * [Stacks Project, Lemma 15.116.7](https://stacks.math.columbia.edu/tag/0EXW).
 -/
 
@@ -188,7 +188,7 @@ respect to `integralClosure A K₁`.
 
 No invertibility assumption on `n` itself is needed: `n` may be a wild multiple of the tame
 ramification indices. This is the finite separable case of Abhyankar's lemma for discrete valuation
-rings (SGA 1, Exposé X, Lemme 3.6; Stacks, Lemma 15.116.4 (0BRM)). -/
+rings (SGA 1, Exposé X, Lemme 3.6; Stacks, Lemma 15.117.4 (0BRM)). -/
 @[stacks 0BRM "finite separable case, factor field of Kummer base change"]
 theorem IsTamelyRamifiedWRT.isUnramifiedWRT_of_surjective_of_pow_eq_of_irreducible
     (h : IsTamelyRamifiedWRT A L) {π : A} (hπ : Irreducible π) {n : ℕ}
