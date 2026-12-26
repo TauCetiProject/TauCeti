@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # Propagation of operators on `lp` sums
@@ -67,13 +68,9 @@ theorem edist_le_propagation {x y : X} {v : E x} (hv : T (lp.single p x v) y ≠
 
 open Classical in
 /-- Blocks at distances strictly greater than the propagation vanish. -/
-theorem apply_single_eq_zero_of_propagation_lt {x y : X} (v : E x)
+theorem apply_lp_single_eq_zero_of_propagation_lt {x y : X} (v : E x)
     (h : T.propagation < edist x y) : T (lp.single p x v) y = 0 :=
   propagation_le_iff.mp le_rfl x y v h
-
-omit [EDist X] in
-private theorem evalCLM_apply_lp (y : X) (f : lp E p) : lp.evalCLM 𝕜 E p y f = f y :=
-  rfl
 
 /-- At finite exponent a propagation bound is equivalent to the support condition that
 the output vanishes at each point where the input vanishes on the corresponding closed ball. -/
@@ -83,7 +80,7 @@ theorem propagation_le_iff_forall_eq_zero (hp : p ≠ ⊤) : T.propagation ≤ r
   constructor
   · intro h f y hf
     have hs := (lp.hasSum_single hp f).mapL ((lp.evalCLM 𝕜 E p y).comp T)
-    simp only [comp_apply, evalCLM_apply_lp] at hs
+    simp only [comp_apply, lp.evalCLM_apply] at hs
     refine hs.unique ?_
     convert! (hasSum_zero : HasSum (fun _ : X => (0 : E y)) 0) using 1
     funext x
@@ -101,15 +98,15 @@ theorem propagation_add_le (T S : lp E p →L[𝕜] lp E p) :
   classical
   refine propagation_le_iff.mpr fun x y v h => ?_
   obtain ⟨ht, hs⟩ := max_lt_iff.mp h
-  simp [T.apply_single_eq_zero_of_propagation_lt v ht,
-    S.apply_single_eq_zero_of_propagation_lt v hs]
+  simp [T.apply_lp_single_eq_zero_of_propagation_lt v ht,
+    S.apply_lp_single_eq_zero_of_propagation_lt v hs]
 
 /-- Scalar multiplication does not enlarge propagation. -/
 theorem propagation_smul_le (c : 𝕜) (T : lp E p →L[𝕜] lp E p) :
     (c • T).propagation ≤ T.propagation := by
   classical
   refine propagation_le_iff.mpr fun x y v h => ?_
-  simp [T.apply_single_eq_zero_of_propagation_lt v h]
+  simp [T.apply_lp_single_eq_zero_of_propagation_lt v h]
 
 /-- Nonzero scalar multiplication preserves propagation. -/
 theorem propagation_smul {c : 𝕜} (hc : c ≠ 0) (T : lp E p →L[𝕜] lp E p) :
@@ -140,8 +137,9 @@ theorem propagation_mul_le (hp : p ≠ ⊤) (T S : lp E p →L[𝕜] lp E p) :
     (T * S).propagation ≤ T.propagation + S.propagation := by
   classical
   refine propagation_le_iff.mpr fun x y v h => ?_
+  rw [mul_apply_eq_comp]
   refine (propagation_le_iff_forall_eq_zero hp).mp (le_refl T.propagation) _ y fun z hz => ?_
-  apply S.apply_single_eq_zero_of_propagation_lt
+  apply S.apply_lp_single_eq_zero_of_propagation_lt
   exact lt_of_not_ge fun hx => h.not_ge ((edist_triangle x z y).trans
     ((add_le_add hx hz).trans_eq (add_comm _ _)))
 
@@ -149,6 +147,7 @@ theorem propagation_mul_le (hp : p ≠ ⊤) (T S : lp E p →L[𝕜] lp E p) :
 theorem propagation_one : propagation (1 : lp E p →L[𝕜] lp E p) = 0 := by
   classical
   refine le_bot_iff.mp (propagation_le_iff.mpr fun x y v h => ?_)
+  rw [one_apply_eq_self]
   exact lp.single_apply_ne _ _ _ fun he => by simp [he] at h
 
 end Normed
@@ -166,7 +165,7 @@ private theorem propagation_adjoint_le (T : lp E 2 →L[𝕜] lp E 2) :
   intro w
   rw [← lp.inner_single_left (𝕜 := 𝕜) (G := E) y w,
     adjoint_inner_right, lp.inner_single_right (𝕜 := 𝕜),
-    T.apply_single_eq_zero_of_propagation_lt w (by rwa [edist_comm]),
+    T.apply_lp_single_eq_zero_of_propagation_lt w (by rwa [edist_comm]),
     inner_zero_right, inner_zero_left]
 
 /-- Taking the Hilbert space adjoint preserves propagation. -/
