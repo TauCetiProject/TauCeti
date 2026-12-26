@@ -34,7 +34,9 @@ Every state reachable from a recurrent state is recurrent and hits the original 
 almost surely. Consequently a recurrent communicating class is closed. In an irreducible
 chain with a recurrent state, every state is hit almost surely from every initial law, and almost
 every path visits every state infinitely often; countability of the state space follows from
-irreducibility with measurable singletons. These results
+irreducibility with measurable singletons. In an irreducible chain with a transient state, almost
+every path from every initial law is in each finite set only finitely often
+(`ProbabilityTheory.Kernel.IsTransient.ae_forall_finite_setOf_mem`). These results
 supply the state-classification input to coupling arguments.
 
 On a finite nonempty state space some state is recurrent: the chain spends its infinitely many
@@ -450,6 +452,15 @@ theorem IsRecurrent.ae_forall_infinite_setOf_eq [IsIrreducible Measure.count κ]
     Measure.ae_infinite_setOf_eq_of_hittingAfter_ne_top (Measure.dirac w) κ
       ((isRecurrent_iff_isRecurrent x y).mp hx)] with ω hH hω
   exact hω hH
+
+/-- In an irreducible chain with a transient state, from any initial measure, almost every path is
+in each finite set only finitely often. -/
+theorem IsTransient.ae_forall_finite_setOf_mem [IsIrreducible Measure.count κ]
+    (hx : κ.IsTransient x) (ν : Measure S) :
+    ∀ᵐ ω ∂markovChainLaw ν κ, ∀ F : Finset S, {n | ω n ∈ F}.Finite := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  exact ae_all_iff.2 fun F => Measure.ae_finite_setOf_mem_markovChainLaw ν κ F.finite_toSet
+    fun y _ => isTransient_iff_return_probability_lt_one.1 ((isTransient_iff_isTransient x y).1 hx)
 
 section Finite
 
