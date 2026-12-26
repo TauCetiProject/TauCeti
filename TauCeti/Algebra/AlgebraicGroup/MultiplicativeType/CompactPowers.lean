@@ -66,23 +66,19 @@ base change to `E`, agree in `Ω`: for `f ∈ H`, `f(δ)` taken in `K` is `ι` o
 at the `E`-point of the base change. -/
 private theorem algebraMap_ofConv_mapValue (ι : E →ₐ[k] Ω) (δ : WithConv (H →ₐ[k] k)) (f : H) :
     algebraMap K Ω ((AlgHom.mapValue (Algebra.ofId k K) δ).ofConv f) =
-      ι ((AlgHom.baseChangePointsMulEquiv (K := E)
-        (AlgHom.mapValue (Algebra.ofId k E) δ)).ofConv (1 ⊗ₜ[k] f)) := by
-  rw [AlgHom.baseChangePointsMulEquiv_apply_ofConv, AlgHom.liftEquiv_tmul, one_smul]
+      ι ((AlgHom.pointsBaseChange E δ).ofConv (1 ⊗ₜ[k] f)) := by
+  rw [AlgHom.pointsBaseChange_apply_tmul, one_mul, AlgHom.commutes]
   simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, Algebra.ofId_apply,
-    AlgHom.commutes, ← IsScalarTower.algebraMap_apply]
+    ← IsScalarTower.algebraMap_apply]
 
 /-- The values of the `n`-th power of a `k`-point `γ`, read in `K`, are `ι` of the values at the
 `n`-th power of the `E`-point of the base change. -/
 private theorem algebraMap_ofConv_zpow_mapValue (ι : E →ₐ[k] Ω) (γ : WithConv (H →ₐ[k] k))
     (n : ℤ) (f : H) :
     algebraMap K Ω ((AlgHom.mapValue (Algebra.ofId k K) γ ^ n).ofConv f) =
-      ι ((AlgHom.baseChangePointsMulEquiv (K := E)
-        (AlgHom.mapValue (Algebra.ofId k E) γ) ^ n).ofConv (1 ⊗ₜ[k] f)) := by
-  have hg : AlgHom.baseChangePointsMulEquiv (K := E) (AlgHom.mapValue (Algebra.ofId k E) γ) ^ n =
-      AlgHom.baseChangePointsMulEquiv (K := E) (AlgHom.mapValue (Algebra.ofId k E) (γ ^ n)) := by
-    rw [map_zpow, map_zpow]
-  rw [hg, ← algebraMap_ofConv_mapValue (K := K), map_zpow]
+      ι ((AlgHom.pointsBaseChange E γ ^ n).ofConv (1 ⊗ₜ[k] f)) := by
+  rw [← map_zpow, ← map_zpow (AlgHom.pointsBaseChange E) γ n,
+    algebraMap_ofConv_mapValue (K := K) ι]
 
 /-- At a character `χ`, the `n`-th power of an `E`-point `g` takes the value `χ(g) ^ n`. -/
 private theorem map_ofConv_zpow_groupLike (ι : E →ₐ[k] Ω) (g : WithConv (E ⊗[k] H →ₐ[E] E))
@@ -100,9 +96,8 @@ private theorem norm_characterValue_eq_one_of_forall_isBounded (ι : E →ₐ[k]
     (hb : ∀ h : H, IsBounded ((fun x : WithConv (H →ₐ[k] K) ↦ x.ofConv h) ''
       (Subgroup.zpowers (AlgHom.mapValue (Algebra.ofId k K) γ) : Set (WithConv (H →ₐ[k] K)))))
     (χ : GroupLike E (E ⊗[k] H)) :
-    ‖ι (χ.characterValue E (AlgHom.baseChangePointsMulEquiv
-      (AlgHom.mapValue (Algebra.ofId k E) γ)) : E)‖ = 1 := by
-  set g := AlgHom.baseChangePointsMulEquiv (K := E) (AlgHom.mapValue (Algebra.ofId k E) γ)
+    ‖ι (χ.characterValue E (AlgHom.pointsBaseChange E γ) : E)‖ = 1 := by
+  set g := AlgHom.pointsBaseChange E γ
   have hbound (x : E ⊗[k] H) : ∃ C : ℝ, ∀ n : ℤ, ‖ι ((g ^ n).ofConv x)‖ ≤ C := by
     induction x using TensorProduct.inductionOn with
     | tmul a h =>
@@ -132,8 +127,8 @@ private theorem norm_characterValue_eq_one_of_forall_isBounded (ι : E →ₐ[k]
 private theorem isBounded_of_forall_norm_characterValue_eq_one
     (hH : Subcoalgebra.groupLikeSetSpan (R := E) (C := E ⊗[k] H) Set.univ = ⊤)
     (ι : E →ₐ[k] Ω) (γ : WithConv (H →ₐ[k] k))
-    (hχ : ∀ χ : GroupLike E (E ⊗[k] H), ‖ι (χ.characterValue E (AlgHom.baseChangePointsMulEquiv
-      (AlgHom.mapValue (Algebra.ofId k E) γ)) : E)‖ = 1) (f : H) :
+    (hχ : ∀ χ : GroupLike E (E ⊗[k] H), ‖ι (χ.characterValue E (AlgHom.pointsBaseChange E γ) : E)‖ =
+      1) (f : H) :
     IsBounded ((fun x : WithConv (H →ₐ[k] K) ↦ x.ofConv f) ''
       (Subgroup.zpowers (AlgHom.mapValue (Algebra.ofId k K) γ) : Set (WithConv (H →ₐ[k] K)))) := by
   have hspan := (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top (R := E)
@@ -159,8 +154,8 @@ theorem isCompact_closure_zpowers_mapValue_iff_forall_norm_characterValue [Prope
     (ι : E →ₐ[k] Ω) (γ : WithConv (H →ₐ[k] k)) :
     IsCompact (closure (Subgroup.zpowers (AlgHom.mapValue (Algebra.ofId k K) γ) :
         Set (WithConv (H →ₐ[k] K)))) ↔
-      ∀ χ : GroupLike E (E ⊗[k] H), ‖ι (χ.characterValue E (AlgHom.baseChangePointsMulEquiv
-        (AlgHom.mapValue (Algebra.ofId k E) γ)) : E)‖ = 1 := by
+      ∀ χ : GroupLike E (E ⊗[k] H), ‖ι (χ.characterValue E (AlgHom.pointsBaseChange E γ) : E)‖ =
+        1 := by
   rw [isCompact_closure_withConv_iff_forall_isBounded]
   exact ⟨norm_characterValue_eq_one_of_forall_isBounded ι γ,
     isBounded_of_forall_norm_characterValue_eq_one hH ι γ⟩
