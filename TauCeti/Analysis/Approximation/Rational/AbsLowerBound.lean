@@ -122,16 +122,15 @@ theorem exp_neg_pi_sqrt_max_le_infDist_abs (m n : ℕ) :
   have hquot : x ^ 2 * S.eval (-x) / S.eval x =
       x ^ 2 * ((u - x) * (w - x)) / ((u + x) * (w + x)) := by
     rw [h, h', mul_left_comm, mul_div_mul_left _ _ hc]
-  have hbound : x ^ 2 * (|u - x| * |w - x|) ≤ δ ^ 2 * ((u + x) * (w + x)) :=
-    calc x ^ 2 * (|u - x| * |w - x|) ≤ x ^ 2 * (δ * δ) := by gcongr
-      _ = δ ^ 2 * (x * x) := by ring
-      _ ≤ δ ^ 2 * ((u + x) * (w + x)) := by
+  refine hxlt.not_ge ?_
+  rw [hquot, abs_div, abs_of_pos hpos, div_le_iff₀ hpos]
+  calc |x ^ 2 * ((u - x) * (w - x))| = x ^ 2 * (|u - x| * |w - x|) := by
+        rw [abs_mul, abs_mul, abs_of_pos (pow_pos hx0 2)]
+    _ ≤ x ^ 2 * (δ * δ) := by gcongr
+    _ = δ ^ 2 * (x * x) := by ring
+    _ ≤ δ ^ 2 * ((u + x) * (w + x)) := by
         gcongr
         exact hx0.le.trans hu'
-  refine hxlt.not_ge ?_
-  rw [hquot, abs_div, abs_of_pos hpos, div_le_iff₀ hpos, abs_mul, abs_mul,
-    abs_of_pos (pow_pos hx0 2)]
-  exact hbound
 
 /-- **A lower bound for the rational approximation of `|x|`**: the error of best approximation of
 `|x|` on `[-1, 1]` by rational functions of type `(n, n)` is at least `exp (-π √(n + 1))`. -/

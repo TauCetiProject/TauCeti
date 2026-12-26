@@ -46,7 +46,9 @@ namespace TauCeti
 /-- The integrand `log ((1 + t) / (1 - t)) / t` is even. -/
 private theorem log_one_add_div_one_sub_div_neg (t : ℝ) :
     log ((1 + -t) / (1 - -t)) / -t = log ((1 + t) / (1 - t)) / t := by
-  rw [← sub_eq_add_neg, sub_neg_eq_add, ← inv_div (1 + t), log_inv, neg_div_neg_eq]
+  have h : (1 + -t) / (1 - -t) = ((1 + t) / (1 - t))⁻¹ := by
+    rw [inv_div, sub_neg_eq_add, ← sub_eq_add_neg]
+  rw [h, log_inv, neg_div_neg_eq]
 
 /-- The integrand `log ((1 + t) / (1 - t)) / t` is nonnegative for every real `t`. -/
 theorem log_one_add_div_one_sub_div_nonneg (t : ℝ) : 0 ≤ log ((1 + t) / (1 - t)) / t := by
@@ -76,11 +78,10 @@ theorem integral_Ioo_log_one_add_div_one_sub_div :
     ∫ t in Ioo (0 : ℝ) 1, log ((1 + t) / (1 - t)) / t = π ^ 2 / 4 := by
   have hterm (k : ℕ) : ∫ t in Ioo (0 : ℝ) 1, 2 / (2 * (k : ℝ) + 1) * t ^ (2 * k) =
       2 * (1 / (2 * (k : ℝ) + 1) ^ 2) := by
+    have hpow : ∫ t in (0 : ℝ)..1, t ^ (2 * k) = 1 / (2 * (k : ℝ) + 1) := by simp
     rw [integral_const_mul, ← integral_Ioc_eq_integral_Ioo,
-      ← intervalIntegral.integral_of_le zero_le_one, integral_pow]
-    push_cast
+      ← intervalIntegral.integral_of_le zero_le_one, hpow]
     field_simp
-    simp
   have hsum := hasSum_one_div_two_mul_add_one_sq.mul_left 2
   have hint (k : ℕ) : IntegrableOn (fun t : ℝ ↦ 2 / (2 * (k : ℝ) + 1) * t ^ (2 * k)) (Ioo 0 1) :=
     (Continuous.integrableOn_Icc (by fun_prop)).mono_set Ioo_subset_Icc_self
@@ -199,8 +200,9 @@ private theorem integral_log_one_add_div_one_sub_div_lt {a b : ℝ} (ha : 0 < a)
 /-- The integrand for `u ≠ 0` is a rescaling of the one for `u = 1`. -/
 private theorem log_add_div_sub_div_eq {u : ℝ} (hu : u ≠ 0) (t : ℝ) :
     log ((t + u) / (t - u)) / t = u⁻¹ * (log ((1 + t / u) / (1 - t / u)) / (t / u)) := by
-  rw [one_add_div hu, one_sub_div hu, div_div_div_cancel_right₀ hu, add_comm u t,
-    ← neg_sub t u, div_neg, log_neg_eq_log]
+  have h₁ : 1 + t / u = (t + u) / u := by rw [one_add_div hu, add_comm]
+  have h₂ : 1 - t / u = -((t - u) / u) := by rw [one_sub_div hu, ← neg_sub t u, neg_div]
+  rw [h₁, h₂, div_neg, div_div_div_cancel_right₀ hu, log_neg_eq_log]
   field_simp
 
 /-- For every real `u`, the function `log |(t + u) / (t - u)| / t` is integrable on `ℝ`. -/

@@ -72,12 +72,10 @@ private theorem neg_log_le_log_norm_sub_log_norm {t : ℝ} (ht : 0 < t) {ξ : �
     rw [show ξ.re = t by linarith, abs_of_pos ht]
   have key : ‖(t : ℂ) - ξ‖ * |(t - |ξ.re|)| ≤ ‖(t : ℂ) + ξ‖ * (t + |ξ.re|) := by
     refine le_of_sq_le_sq ?_ (by positivity)
-    rw [mul_pow, mul_pow, sq_abs, Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply,
-      Complex.normSq_apply]
-    simp only [Complex.add_re, Complex.sub_re, Complex.add_im, Complex.sub_im, Complex.ofReal_re,
-      Complex.ofReal_im]
+    simp only [mul_pow, sq_abs, Complex.sq_norm, Complex.normSq_apply, Complex.add_re,
+      Complex.sub_re, Complex.add_im, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im]
     rcases abs_cases ξ.re with ⟨h, h'⟩ | ⟨h, h'⟩ <;> rw [h]
-    · nlinarith [mul_nonneg ht.le h', mul_nonneg (mul_nonneg ht.le h') (sq_nonneg ξ.im),
+    · nlinarith [mul_nonneg (mul_nonneg ht.le h') (sq_nonneg ξ.im),
         mul_nonneg (mul_nonneg ht.le h') (sq_nonneg t),
         mul_nonneg (mul_nonneg ht.le h') (sq_nonneg ξ.re)]
     · nlinarith [mul_nonneg (mul_nonneg ht.le (neg_pos.2 h').le) (sq_nonneg ξ.im)]
@@ -109,6 +107,7 @@ theorem intervalIntegrable_log_norm_eval_sub_div (ha : 0 < a) (hab : a ≤ b) (p
   have h3 : MeromorphicOn (fun t : ℝ ↦ p.eval (-t : ℂ)) (uIcc a b) := fun t _ ↦ by
     simpa only [coe_aeval_eq_eval, Pi.neg_apply] using
       ((h1 t).neg.aeval_polynomial p).meromorphicAt
+  simp only [div_eq_mul_inv]
   refine (h3.intervalIntegrable_log_norm.sub h2.intervalIntegrable_log_norm).mul_continuousOn
     (continuousOn_inv₀.mono fun t ht ↦ ?_)
   rw [uIcc_of_le hab] at ht
@@ -123,8 +122,9 @@ private theorem integral_log_norm_eval_mul (ha : 0 < a) (hab : a ≤ b) (hp : p 
   refine intervalIntegral.integral_congr_ae ?_
   filter_upwards [ae_eval_ne_zero_and_eval_neg_ne_zero hp,
     ae_eval_ne_zero_and_eval_neg_ne_zero hq] with t hpt hqt _
-  rw [eval_mul, eval_mul, norm_mul, norm_mul, log_mul (norm_ne_zero_iff.2 hpt.1)
-    (norm_ne_zero_iff.2 hqt.1), log_mul (norm_ne_zero_iff.2 hpt.2) (norm_ne_zero_iff.2 hqt.2)]
+  simp only [eval_mul, norm_mul]
+  rw [log_mul (norm_ne_zero_iff.2 hpt.1) (norm_ne_zero_iff.2 hqt.1),
+    log_mul (norm_ne_zero_iff.2 hpt.2) (norm_ne_zero_iff.2 hqt.2)]
   ring
 
 /-- One zero contributes more than `-π² / 2`. -/
@@ -141,7 +141,8 @@ private theorem neg_pi_sq_div_two_lt_integral_X_sub_C (ha : 0 < a) (hab : a ≤ 
   have ht0 : 0 < t := ha.trans_le ht.1
   have hneg : ‖(X - C ξ).eval (-t : ℂ)‖ = ‖(t : ℂ) + ξ‖ := by
     rw [eval_sub, eval_X, eval_C, ← norm_neg]
-    ring_nf
+    congr 1
+    ring
   rw [hneg, eval_sub, eval_X, eval_C, ← neg_div]
   exact div_le_div_of_nonneg_right (neg_log_le_log_norm_sub_log_norm ht0 hne) ht0.le
 
@@ -154,9 +155,9 @@ private theorem integral_log_norm_eval_multiset_prod (ha : 0 < a) (hab : a ≤ b
   induction s using Multiset.induction with
   | empty => simp
   | cons ξ s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, integral_log_norm_eval_mul ha hab (X_sub_C_ne_zero ξ)
-      (monic_multiset_prod_of_monic _ _ fun ξ _ ↦ monic_X_sub_C ξ).ne_zero, ih, Multiset.map_cons,
-      Multiset.sum_cons]
+    simp only [Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
+    rw [integral_log_norm_eval_mul ha hab (X_sub_C_ne_zero ξ)
+      (monic_multiset_prod_of_monic _ _ fun ξ _ ↦ monic_X_sub_C ξ).ne_zero, ih]
 
 /-- **The logarithmic mean of `p(-t) / p(t)`.** For a nonzero complex polynomial `p` of degree at
 most `n`, where `n ≥ 1`, the integral of `log ‖p(-t) / p(t)‖` against `dt / t` over an interval
@@ -201,31 +202,37 @@ private theorem integral_log_norm_eval_le_of_abs_le {k : ℕ} {L : ℝ} (hL : 0 
   have h0 : (0 : ℝ) ∉ uIcc (exp (-L)) 1 := by
     rw [uIcc_of_le hδ1]
     exact fun h ↦ hδ.not_ge h.1
+  have hne0 (t : ℝ) (ht : t ∈ uIcc (exp (-L)) 1) : t ≠ 0 := fun h ↦ h0 (h ▸ ht)
   have hint1 : IntervalIntegrable (fun t : ℝ ↦ -(k * L) * (1 / t)) volume (exp (-L)) 1 :=
-    (intervalIntegral.intervalIntegrable_one_div (fun t ht h ↦ h0 (h ▸ ht))
-      continuousOn_id).const_mul _
-  have hint2 : IntervalIntegrable (fun t : ℝ ↦ k * (log t ^ 1 / t)) volume (exp (-L)) 1 := by
-    refine (ContinuousOn.intervalIntegrable fun t ht ↦ ?_).const_mul _
-    have : t ≠ 0 := fun h ↦ h0 (h ▸ ht)
-    exact (((continuousAt_log this).pow 1).div continuousAt_id this).continuousWithinAt
-  calc _ ≤ ∫ t in exp (-L)..1, (-(k * L) * (1 / t) - k * (log t ^ 1 / t)) := by
+    (intervalIntegral.intervalIntegrable_one_div hne0 continuousOn_id).const_mul _
+  have hint2 : IntervalIntegrable (fun t : ℝ ↦ k * (log t / t)) volume (exp (-L)) 1 :=
+    (ContinuousOn.intervalIntegrable fun t ht ↦ ((continuousAt_log (hne0 t ht)).div
+      continuousAt_id (hne0 t ht)).continuousWithinAt).const_mul _
+  have hval1 : ∫ t in exp (-L)..1, 1 / t = L := by
+    rw [integral_one_div h0, one_div, log_inv, log_exp, neg_neg]
+  have hval2 : ∫ t in exp (-L)..1, log t / t = -(L ^ 2 / 2) := by
+    have h := integral_log_pow_div_self 1 h0
+    simp only [pow_one, log_one, log_exp] at h
+    rw [h]
+    push_cast
+    ring
+  calc _ ≤ ∫ t in exp (-L)..1, (-(k * L) * (1 / t) - k * (log t / t)) := by
         refine intervalIntegral.integral_mono_ae_restrict hδ1
           (intervalIntegrable_log_norm_eval_sub_div hδ hδ1 _) (hint1.sub hint2) ?_
         filter_upwards [ae_restrict_mem measurableSet_Icc, ae_restrict_of_ae hne,
           ae_restrict_of_ae hne'] with t ht hpt hpt'
         have ht0 : 0 < t := hδ.trans_le ht.1
         have hnum : t ^ k * p.eval (-t) ≠ 0 := mul_ne_zero (pow_ne_zero k ht0.ne') hpt'
-        have hlog := log_le_log (abs_pos.2 (div_ne_zero hnum hpt)) (h t ht hpt)
-        rw [log_abs, log_div hnum hpt, log_mul (pow_ne_zero k ht0.ne') hpt', log_pow, log_pow,
-          log_exp] at hlog
-        rw [← Complex.ofReal_neg, heval, heval, log_abs, log_abs, pow_one, mul_one_div,
-          mul_div_assoc', ← sub_div]
-        exact div_le_div_of_nonneg_right (by linarith) ht0.le
+        have hlog : k * log t + log (p.eval (-t)) - log (p.eval t) ≤ k * -L := by
+          simpa only [log_abs, log_div hnum hpt, log_mul (pow_ne_zero k ht0.ne') hpt', log_pow,
+            log_exp] using log_le_log (abs_pos.2 (div_ne_zero hnum hpt)) (h t ht hpt)
+        rw [← Complex.ofReal_neg, heval, heval, log_abs, log_abs]
+        calc (log (p.eval (-t)) - log (p.eval t)) / t ≤ (-(k * L) - k * log t) / t :=
+              div_le_div_of_nonneg_right (by linarith) ht0.le
+          _ = -(k * L) * (1 / t) - k * (log t / t) := by ring
     _ = -(k * L ^ 2 / 2) := by
         rw [intervalIntegral.integral_sub hint1 hint2, intervalIntegral.integral_const_mul,
-          intervalIntegral.integral_const_mul, integral_one_div h0, integral_log_pow_div_self 1 h0,
-          one_div, log_inv, log_exp, log_one]
-        push_cast
+          intervalIntegral.integral_const_mul, hval1, hval2]
         ring
 
 /-- For a nonzero real polynomial `p` of degree at most `n`, where `n ≥ 1`, and `k ≥ 1`, some

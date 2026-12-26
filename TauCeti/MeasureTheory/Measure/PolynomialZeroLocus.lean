@@ -32,7 +32,8 @@ namespace Polynomial
 measure has no atoms. -/
 theorem ae_eval_ne_zero {α R : Type*} [CommRing R] [IsDomain R] {_ : MeasurableSpace α}
     {μ : Measure α} [NullSingletonClass μ] {p : R[X]} (hp : p ≠ 0) {e : α → R}
-    (he : Function.Injective e) : ∀ᵐ t ∂μ, p.eval (e t) ≠ 0 :=
-  ((finite_setOfPred_isRoot hp).preimage he.injOn).countable.ae_notMem μ
+    (he : Function.Injective e) : ∀ᵐ t ∂μ, p.eval (e t) ≠ 0 := by
+  simpa [IsRoot.def] using
+    ((finite_setOfPred_isRoot hp).preimage he.injOn).countable.ae_notMem μ
 
 end Polynomial
