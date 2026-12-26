@@ -15,11 +15,12 @@ import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# Mixed-window Moyal identity and weak STFT reconstruction
+# Mixed-window Moyal identity and STFT reconstruction
 
 Plancherel applies to the windowed product for almost every position. Integrating over
 positions gives Moyal's identity, with conjugate-linearity in the window. The resulting
-bounded analysis map has a Hilbert adjoint implementing weak synthesis.
+bounded analysis map has a Hilbert adjoint implementing weak synthesis. For an integrable
+coefficient, the synthesis integral converges in L².
 See Gröchenig, *Foundations of Time-Frequency Analysis*, Theorem 3.2.1.
 
 Combined with the pointwise bound `|V_g f| ≤ ‖g‖₂ ‖f‖₂`, the energy form of Moyal's identity
@@ -206,6 +207,28 @@ theorem adjoint_analysis_analysis (g h f : H) :
   apply ext_inner_left ℂ
   intro k
   rw [ContinuousLinearMap.adjoint_inner_right, inner_analysis, inner_smul_right, mul_comm]
+
+/-- An integrable weight gives an absolutely convergent superposition of shifts. -/
+theorem integrable_smul_shift {a : E × E → ℂ} (ha : Integrable a) (g : H) :
+    Integrable fun z ↦ a z • shift z g :=
+  ha.smul_of_top_left (memLp_top_of_bound (continuous_shift g).aestronglyMeasurable ‖g‖
+    (ae_of_all _ fun z ↦ (shift z).norm_map g |>.le))
+
+/-- On L¹ ∩ L², integrating the shifted window agrees with the adjoint analysis map. -/
+theorem integral_smul_shift_eq_adjoint_analysis (g : H) {a : E × E → ℂ}
+    (ha : Integrable a)
+    {F : Lp ℂ 2 (volume : Measure (E × E))} (hF : ⇑F =ᵐ[volume] a) :
+    (∫ z, a z • shift z g) = (analysis g).adjoint F := by
+  refine ext_inner_left ℂ fun k ↦ ?_
+  rw [← integral_inner (integrable_smul_shift ha g), inner_adjoint_analysis]
+  refine integral_congr_ae ?_
+  filter_upwards [hF] with z hz
+  simp [hz, stft_apply, inner_smul_right, RCLike.inner_apply, inner_conj_symm]
+
+/-- Strong mixed-window reconstruction in L² for integrable coefficients. -/
+theorem integral_stft_smul_shift {g f : H} (hgf : Integrable (stft g f)) (h : H) :
+    (∫ z, stft g f z • shift z h) = ⟪g, h⟫_ℂ • f := by
+  rw [integral_smul_shift_eq_adjoint_analysis _ hgf (coeFn_analysis _ _), adjoint_analysis_analysis]
 
 /-- **The commutant of the shifts consists of scalars.** A bounded operator `T` on `L²(E)` with
 `T (shift z f) = shift z (T f)` for every `z` and `f` is the scalar `⟪g, T g⟫` for every unit

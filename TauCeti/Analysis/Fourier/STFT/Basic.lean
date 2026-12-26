@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Lp
 import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Continuous
 import TauCeti.Analysis.Fourier.FourierCharDeriv
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Time-frequency shifts and the short-time Fourier transform
@@ -218,5 +219,22 @@ theorem stft_eq_fourier (g f : H) (x ω : E) :
   rw [Real.fourier_eq, stft_apply, L2.inner_def]
   refine integral_congr_ae ((coeFn_shift (x, ω) g).mono fun t ht ↦ ?_)
   simp [ht, RCLike.inner_apply, AddChar.map_neg_eq_inv, Circle.smul_def, mul_comm, mul_assoc]
+
+@[simp] theorem integrable_stft_zero_left (f : H) : Integrable (stft 0 f) := by
+  rw [funext (stft_zero_left f)]
+  exact integrable_zero _ _ _
+
+@[simp] theorem integrable_stft_zero_right (g : H) : Integrable (stft g 0) := by
+  rw [funext (stft_zero_right g)]
+  exact integrable_zero _ _ _
+
+/-- Shifting a signal preserves integrability of its coefficient for any fixed window. -/
+@[simp] theorem integrable_stft_shift_iff (g f : H) (z : E × E) :
+    Integrable (stft g (shift z f)) ↔ Integrable (stft g f) := by
+  rw [← integrable_norm_iff (continuous_stft _ _).aestronglyMeasurable,
+    ← integrable_norm_iff (continuous_stft g f).aestronglyMeasurable]
+  simpa [Function.comp_def, stft_shift] using
+    (measurePreserving_sub_right volume z).integrable_comp
+      (continuous_stft g f).norm.aestronglyMeasurable
 
 end TauCeti.TimeFrequencyAnalysis
