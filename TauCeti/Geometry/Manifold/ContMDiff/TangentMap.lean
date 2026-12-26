@@ -66,9 +66,8 @@ theorem contMDiffAt_succ_of_contMDiffAt_tangentMap
   · rcases hn with rfl | rfl <;> exact hbase
   have hc := hf.self_of_nhds.continuousAt
   refine contMDiffAt_iff.2 ⟨hc, ?_⟩
-  have hsymm : Tendsto (extChartAt I x).symm (𝓝[range I] extChartAt I x x) (𝓝 x) := by
-    simpa only [ContinuousWithinAt, extChartAt_to_inv] using
-      (continuousAt_extChartAt_symm x).continuousWithinAt (s := range I)
+  have hsymm : Tendsto (extChartAt I x).symm (𝓝[range I] extChartAt I x x) (𝓝 x) :=
+    (map_extChartAt_symm_nhdsWithin_range x).le
   -- The differentials of `f` in tangent coordinates are `C^n` at `x` as operators.
   have hcoord : ContMDiffAt I 𝓘(𝕜, E →L[𝕜] E') n
       (inTangentCoordinates I J id f (fun y ↦ mfderiv I J f y) x) x :=

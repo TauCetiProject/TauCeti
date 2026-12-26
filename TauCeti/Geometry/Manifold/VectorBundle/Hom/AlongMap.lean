@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Families of linear maps along a map of the bases
@@ -60,11 +61,8 @@ theorem contMDiffAt_inCoordinates_of_forall_contMDiffAt [CompleteSpace 𝕜] [Fi
   let e₁ := trivializationAt F₁ E₁ x₀
   let e₂ := trivializationAt F₂ E₂ y₀
   -- The section `y ↦ e₁.symm y w` is `C^n` near `x`: read in `e₁`, it is constant.
-  have hs : ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁)) n (fun y ↦ TotalSpace.mk' F₁ y (e₁.symm y w)) x := by
-    rw [e₁.contMDiffAt_section_iff hx]
-    refine (contMDiffAt_const (c := w)).congr_of_eventuallyEq ?_
-    filter_upwards [e₁.open_baseSet.mem_nhds hx] with y hy
-    exact congr(Prod.snd $(e₁.apply_mk_symm hy w))
+  have hs : ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁)) n (fun y ↦ TotalSpace.mk' F₁ y (e₁.symm y w)) x :=
+    (Manifold.contMDiffOn_symm_baseSet (e := e₁) w).contMDiffAt (e₁.open_baseSet.mem_nhds hx)
   have hcomp : ContMDiffAt IB (IB'.prod 𝓘(𝕜, F₂)) n
       (fun y ↦ TotalSpace.mk' F₂ (f y) (ϕ y (e₁.symm y w))) x := (hϕ (e₁.symm x w)).comp x hs
   have hbase : ContMDiffAt IB IB' n f x := (contMDiff_proj E₂ _).comp x hcomp
