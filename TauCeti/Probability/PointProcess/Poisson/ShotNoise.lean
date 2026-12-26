@@ -114,8 +114,8 @@ private theorem integral_sq_sum_mul_reflected (hg : MemLp g 2 (volume.prod ν)) 
   have hmem (j : κ) : MemLp (fun p : ℝ × E ↦ g (t j - p.1, p.2)) 2 (volume.prod ν) :=
     hg.comp_measurePreserving (measurePreserving_sub_left_mark ν (t j))
   -- The square is the quadratic form of the matrix `u uᵀ`.
-  have key := integral_dotProduct_mulVec (Matrix.vecMulVec u u)
-    (F := fun p j ↦ g (t j - p.1, p.2)) (G := fun p j ↦ g (t j - p.1, p.2))
+  have key := integral_dotProduct_mulVec (μ := volume.prod ν) (Matrix.vecMulVec u u)
+    (F := fun (p : ℝ × E) j ↦ g (t j - p.1, p.2)) (G := fun (p : ℝ × E) j ↦ g (t j - p.1, p.2))
     fun j k ↦ (hmem j).integrable_mul (hmem k)
   simp only [Matrix.vecMulVec_mulVec, Matrix.vecMulVec_apply,
     integral_sub_left_mark_mul_sub_left_mark] at key
