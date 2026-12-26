@@ -8,14 +8,15 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
-public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Basic
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 /-!
 # Corner contractions of the Sierpiński gasket
 
 `corner` gives the three vertices of a unit equilateral triangle in `Plane`.
 The half-scale similitudes `cellMap` form the iterated function system `sierpinskiIFS` whose
-attractor is the Sierpiński gasket. This file records their exact distance scaling, Lipschitz
+attractor is the Sierpiński gasket. The similarity law `sierpinskiIFS_isSimilarity` yields
+exact distance scaling along arbitrary words (`dist_wordMap`). This file also records the Lipschitz
 bound, injectivity, fixed corners, and agreement at shared edge midpoints; the fixed corners lie
 in every attractor of the system (`corner_mem_of_isAttractor`).
 -/
@@ -114,6 +115,20 @@ theorem sierpinskiIFS_apply (i : Fin 3) : sierpinskiIFS i = cellMap i :=
 @[simp]
 theorem sierpinskiIFS_ratio (i : Fin 3) : sierpinskiIFS.ratio i = 1 / 2 :=
   (rfl)
+
+/-- The Sierpiński system is a similarity system with common ratio one half. -/
+theorem sierpinskiIFS_isSimilarity : sierpinskiIFS.IsSimilarity where
+  dist_image i x y := by
+    rw [sierpinskiIFS_apply, dist_cellMap, sierpinskiIFS_ratio]
+    simp [div_eq_mul_inv, mul_comm]
+
+/-- A word of length `m` scales distances by `1 / 2 ^ m`. -/
+theorem dist_wordMap (w : List (Fin 3)) (x y : Plane) :
+    dist (sierpinskiIFS.wordMap w x) (sierpinskiIFS.wordMap w y) = dist x y / 2 ^ w.length := by
+  have ratio : (sierpinskiIFS.wordRatio w : ℝ) = 1 / 2 ^ w.length := by
+    conv_lhs => rw [← List.ofFn_get w, IFS.wordRatio_ofFn]
+    simp [sierpinskiIFS_ratio]
+  rw [sierpinskiIFS_isSimilarity.dist_wordMap, ratio, one_div, inv_mul_eq_div]
 
 /-- The composite of the cell maps along every word is injective. -/
 theorem wordMap_injective (w : List (Fin 3)) : Function.Injective (sierpinskiIFS.wordMap w) :=
