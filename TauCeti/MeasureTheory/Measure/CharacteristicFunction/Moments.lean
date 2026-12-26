@@ -36,9 +36,8 @@ For a probability measure `μ` other than the point mass at `0`, it follows that
 cannot be of an order `|t| ^ α` with `α > 2`; it cannot be of an order with `α ≤ 0` either, by
 continuity at `0` (`TauCeti.mem_Ioc_of_tendsto_one_sub_charFun_div`).
 
-For a probability measure
-the modulus can replace the real part: `μ` has a second moment exactly when
-`1 - ‖charFun μ t‖ = O(t²)` (`TauCeti.memLp_two_iff_isBigO_one_sub_norm_charFun`), the converse
+For a finite measure the modulus can replace the real part: `μ` has a second moment exactly when
+`μ(ℝ) - ‖charFun μ t‖ = O(t²)` (`TauCeti.memLp_two_iff_isBigO_sub_norm_charFun`), the converse
 direction coming from the symmetrized law. If `∫ x² dμ` is finite, dominated convergence turns
 Fatou's bound into a limit: `2 ∫ (1 - cos (t x)) dμ / t² → ∫ x² dμ`, for any measure `μ`, finite
 or not (`MeasureTheory.Integrable.tendsto_two_mul_integral_one_sub_cos_mul_div_sq`).
@@ -64,8 +63,8 @@ induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
   difference is `O(|t| ^ α)` with `α > 2`.
 * `TauCeti.mem_Ioc_of_tendsto_one_sub_charFun_div`: if `μ` is a probability measure and
   `(1 - charFun μ t) / |t| ^ α` has a nonzero limit at `0`, then `0 < α ≤ 2`.
-* `TauCeti.memLp_two_iff_isBigO_one_sub_norm_charFun`: a probability measure `μ` has a second
-  moment if and only if `1 - ‖charFun μ t‖ = O(t²)` as `t → 0`.
+* `TauCeti.memLp_two_iff_isBigO_sub_norm_charFun`: a finite measure `μ` has a second
+  moment if and only if `μ(ℝ) - ‖charFun μ t‖ = O(t²)` as `t → 0`.
 * `ContDiffAt.memLp_id_of_charFun`: if `charFun μ` is `C^(2k)` at `0`, then `μ` has a
   moment of order `2k`.
 
@@ -84,13 +83,6 @@ open scoped ENNReal Topology Nat
 namespace TauCeti
 
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
-
-omit [IsFiniteMeasure μ] in
-/-- For `t ≠ 0`, `x² sinc (t x / 2)² = 2 (1 - cos (t x)) / t²`. -/
-private theorem sq_mul_sinc_sq_eq {t : ℝ} (ht : t ≠ 0) (x : ℝ) :
-    x ^ 2 * Real.sinc (t * x / 2) ^ 2 = 2 / t ^ 2 * (1 - Real.cos (t * x)) := by
-  rw [Real.one_sub_cos_eq_sq_div_two_mul_sinc_sq]
-  field_simp [ht]
 
 omit [IsFiniteMeasure μ] in
 /-- If `x ↦ x²` is integrable against a measure `μ` on `ℝ`, then
@@ -119,7 +111,7 @@ theorem lintegral_ofReal_sq_le_liminf_charFun :
   have hF : ∀ᶠ t in 𝓝[≠] 0, ∫⁻ x, F t x ∂μ =
       ENNReal.ofReal (2 * (μ.real univ - (charFun μ t).re) / t ^ 2) := by
     filter_upwards [self_mem_nhdsWithin] with t (ht : t ≠ 0)
-    simp_rw [F, sq_mul_sinc_sq_eq ht]
+    simp_rw [F, Real.sq_mul_sinc_sq_eq ht]
     rw [← ofReal_integral_eq_lintegral_ofReal ((integrable_one_sub_cos_mul _).const_mul _)
         (ae_of_all _ fun x ↦ mul_nonneg (by positivity) (sub_nonneg.2 (Real.cos_le_one _))),
       integral_const_mul, ← measureReal_univ_sub_re_charFun]
@@ -304,34 +296,33 @@ theorem _root_.MeasureTheory.Integrable.tendsto_two_mul_integral_one_sub_cos_mul
         fun_prop (disch := exact Real.continuous_sinc)
       simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
   refine hlim.congr' (eventually_nhdsWithin_of_forall fun t (ht : t ≠ 0) ↦ ?_)
-  simp_rw [sq_mul_sinc_sq_eq ht, integral_const_mul]
+  simp_rw [Real.sq_mul_sinc_sq_eq ht, integral_const_mul]
   ring
 
-omit [IsFiniteMeasure μ] in
-/-- A probability measure `μ` on `ℝ` has a second moment if and only if
-`1 - ‖charFun μ t‖ = O(t²)` as `t → 0`. -/
-theorem memLp_two_iff_isBigO_one_sub_norm_charFun [IsProbabilityMeasure μ] :
-    MemLp id 2 μ ↔ (fun t ↦ 1 - ‖charFun μ t‖) =O[𝓝 0] fun t ↦ t ^ 2 := by
+/-- A finite measure `μ` on `ℝ` has a second moment if and only if
+`μ(ℝ) - ‖charFun μ t‖ = O(t²)` as `t → 0`. -/
+theorem memLp_two_iff_isBigO_sub_norm_charFun :
+    MemLp id 2 μ ↔ (fun t ↦ μ.real univ - ‖charFun μ t‖) =O[𝓝 0] fun t ↦ t ^ 2 := by
   refine ⟨fun h ↦ (isBigO_of_le _ fun t ↦ ?_).trans (memLp_two_iff_isBigO_sub_re_charFun.1 h),
     fun h ↦ ?_⟩
-  · -- `0 ≤ 1 - ‖charFun μ t‖ ≤ 1 - Re (charFun μ t)`.
-    have h1 := norm_charFun_le_one (μ := μ) t
+  · have h1 := norm_charFun_le (μ := μ) t
     have h2 := re_le_norm (charFun μ t)
-    rw [probReal_univ, Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg (by linarith)]
+    rw [Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg (by linarith)]
     linarith
+  -- Apply the real-part criterion to the law of the difference.
+  let ν := (μ.prod μ).map fun p ↦ p.1 - p.2
+  have hre (t : ℝ) : (charFun ν t).re = ‖charFun μ t‖ ^ 2 := by
+    rw [← integral_cos_mul_eq_re_charFun, norm_charFun_sq_eq_integral_cos_mul]
+  have hmass : ν.real univ = μ.real univ ^ 2 := by
+    simpa [charFun_zero, Real.norm_of_nonneg (measureReal_nonneg (μ := μ) (s := univ))] using hre 0
   by_contra hμ
-  obtain ⟨c, hc⟩ := h.bound
-  obtain ⟨δ, hδ, hM⟩ := exists_mul_sq_le_one_sub_norm_charFun_sq hμ (2 * c + 1)
-  have hev : ∀ᶠ t in 𝓝[≠] (0 : ℝ), |1 - ‖charFun μ t‖| ≤ c * t ^ 2 ∧ t ≠ 0 ∧ |t| < δ := by
-    filter_upwards [eventually_nhdsWithin_of_eventually_nhds hc, self_mem_nhdsWithin,
-      eventually_nhdsWithin_of_eventually_nhds (Metric.ball_mem_nhds 0 hδ)] with t h1 h2 h3
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg t)] at h1
-    rw [Real.dist_0_eq_abs] at h3
-    exact ⟨h1, h2, h3⟩
-  obtain ⟨t, hct, ht0, htδ⟩ := hev.exists
-  have hM' := hM t htδ
-  have h1 := norm_charFun_le_one (μ := μ) t
-  have ht2 : 0 < t ^ 2 := by positivity
-  nlinarith [le_abs_self (1 - ‖charFun μ t‖)]
+  suffices hν : MemLp id 2 ν from
+    (aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.1 hν)
+      (lintegral_ofReal_sq_map_sub_prod_eq_top hμ)
+  refine memLp_two_iff_isBigO_sub_re_charFun.2 ((IsBigO.of_bound (2 * μ.real univ) ?_).trans h)
+  filter_upwards with t
+  rw [hmass, hre, sq_sub_sq, norm_mul, Real.norm_of_nonneg (by positivity : 0 ≤
+    μ.real univ + ‖charFun μ t‖)]
+  exact mul_le_mul_of_nonneg_right (by linarith [norm_charFun_le (μ := μ) t]) (norm_nonneg _)
 
 end TauCeti

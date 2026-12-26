@@ -245,6 +245,16 @@ theorem integrable_min_one_sq (T : LevyTriplet) :
     Integrable (fun x : ℝ ↦ min 1 (x ^ 2)) T.levyMeasure :=
   TauCeti.integrable_min_one_sq T.lintegral_min_lt_top
 
+/-- The small jumps of a Lévy measure have integrable square. -/
+theorem integrable_indicator_sq (T : LevyTriplet) :
+    Integrable ((Set.Icc (-1) 1).indicator fun x : ℝ ↦ x ^ 2) T.levyMeasure :=
+  T.integrable_min_one_sq.mono' ((by fun_prop : Measurable fun x : ℝ ↦ x ^ 2).indicator
+    measurableSet_Icc).aestronglyMeasurable (ae_of_all _ fun x ↦ by
+      by_cases hx : x ∈ Set.Icc (-1) 1
+      · have : x ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one x).2 (abs_le.2 hx)
+        simp [hx, this]
+      · simp [hx, sq_nonneg])
+
 /-- For a Lévy measure `ν`, `r² ν {x | r < |x|} → 0` as `r → 0+`. -/
 theorem tendsto_sq_mul_measureReal_abs_gt (T : LevyTriplet) :
     Tendsto (fun r ↦ r ^ 2 * T.levyMeasure.real {x | r < |x|}) (𝓝[>] 0) (𝓝 0) :=

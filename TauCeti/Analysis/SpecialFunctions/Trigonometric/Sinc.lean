@@ -244,6 +244,12 @@ theorem one_sub_cos_eq_sq_div_two_mul_sinc_sq (x : ℝ) :
   rw [← mul_sinc (x / 2)] at h₂
   linear_combination -h₁ - 2 * h₂
 
+/-- The scaled squared sinc as a cosine difference quotient. -/
+theorem sq_mul_sinc_sq_eq {t : ℝ} (ht : t ≠ 0) (x : ℝ) :
+    x ^ 2 * sinc (t * x / 2) ^ 2 = 2 / t ^ 2 * (1 - cos (t * x)) := by
+  rw [one_sub_cos_eq_sq_div_two_mul_sinc_sq]
+  field_simp [ht]
+
 /-- At the half-integer points, `|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹`. -/
 theorem abs_sinc_pi_mul_one_half_add_intCast (m : ℤ) :
     |sinc (π * (1 / 2 + m))| = 2 / π * |2 * (m : ℝ) + 1|⁻¹ := by

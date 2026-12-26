@@ -36,7 +36,7 @@ limit after division by `t²`.
 * `Real.tendsto_const_mul_exp_mul_atBot`: `c e^{κ s} → 0` as `s → -∞`, for `κ > 0`.
 * `Real.exists_mul_exp_neg_div_add_exp_neg_sqrt_le`: `C (e^{-c v / u} + e^{-c √v}) ≤ ε` once
   `L u ≤ v`, uniformly in `u ≥ δ > 0`.
-* `Complex.tendsto_two_mul_one_sub_re_exp_div_sq`: if `‖z t‖ ≤ C t²` and `-2 Re (z t) / t² → L`,
+* `Complex.tendsto_two_mul_one_sub_re_exp_div_sq`: if `z t = O(t²)` and `-2 Re (z t) / t² → L`,
   then `2 (1 - Re (exp (z t))) / t² → L` as `t → 0`, `t ≠ 0`.
 -/
 
@@ -133,13 +133,15 @@ end Real
 
 namespace Complex
 
-/-- If `‖z t‖ ≤ C t²` and `-2 Re (z t) / t² → L` as `t → 0` with `t ≠ 0`, then also
-`2 (1 - Re (exp (z t))) / t² → L`: the two differ by at most `2 C² t²` once `C t² ≤ 1`, since
+/-- If `z t = O(t²)` and `-2 Re (z t) / t² → L` as `t → 0` with `t ≠ 0`, then also
+`2 (1 - Re (exp (z t))) / t² → L`: the two differ by at most `2 C² t²` for small `t`,
+where `‖z t‖ ≤ C t² ≤ 1`, since
 `|Re (exp w - 1 - w)| ≤ ‖w‖²` for `‖w‖ ≤ 1`. -/
-theorem tendsto_two_mul_one_sub_re_exp_div_sq {z : ℝ → ℂ} {C L : ℝ}
-    (hz : ∀ t, ‖z t‖ ≤ C * t ^ 2)
+theorem tendsto_two_mul_one_sub_re_exp_div_sq {z : ℝ → ℂ} {L : ℝ}
+    (hz : z =O[𝓝[≠] 0] fun t ↦ t ^ 2)
     (hL : Tendsto (fun t ↦ 2 * -(z t).re / t ^ 2) (𝓝[≠] 0) (𝓝 L)) :
     Tendsto (fun t ↦ 2 * (1 - (cexp (z t)).re) / t ^ 2) (𝓝[≠] 0) (𝓝 L) := by
+  obtain ⟨C, hC⟩ := hz.bound
   have hAB : Tendsto (fun t ↦ 2 * (1 - (cexp (z t)).re) / t ^ 2 - 2 * -(z t).re / t ^ 2)
       (𝓝[≠] 0) (𝓝 0) := by
     have hsmall : ∀ᶠ t in 𝓝 (0 : ℝ), C * t ^ 2 ≤ 1 := by
@@ -148,9 +150,9 @@ theorem tendsto_two_mul_one_sub_re_exp_div_sq {z : ℝ → ℂ} {C L : ℝ}
       exact this.eventually (ge_mem_nhds one_pos)
     refine squeeze_zero_norm' ?_ (by simpa using
       (((continuous_pow 2).const_mul (2 * C ^ 2)).tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds)
-    filter_upwards [eventually_nhdsWithin_of_eventually_nhds hsmall, self_mem_nhdsWithin]
-      with t ht (ht0 : t ≠ 0)
-    have hzt := hz t
+    filter_upwards [eventually_nhdsWithin_of_eventually_nhds hsmall, hC, self_mem_nhdsWithin]
+      with t ht hzt (ht0 : t ≠ 0)
+    rw [Real.norm_of_nonneg (sq_nonneg t)] at hzt
     have he := norm_exp_sub_one_sub_id_le (hzt.trans ht)
     have hre := abs_re_le_norm (cexp (z t) - 1 - z t)
     simp only [sub_re, one_re] at hre
