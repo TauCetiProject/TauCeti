@@ -64,10 +64,9 @@ variable {Γ : Subgroup PSL(2, ℝ)} {g : Γ} {p : PSL(2, ℝ)} {L : ℝ}
 private theorem projectedAxis_periodic (h : (g : PSL(2, ℝ)) = p * ↑(dilation L) * p⁻¹) :
     Function.Periodic (fun t : ℝ ↦ (⟦geodesicLine p t⟧ : orbitRel.Quotient Γ ℍ)) L := by
   intro t
-  have hmul := eq_mul_inv_iff_mul_eq.mp h
   calc
     (⟦geodesicLine p (t + L)⟧ : orbitRel.Quotient Γ ℍ) = ⟦g • geodesicLine p t⟧ := by
-      rw [Subgroup.smul_def, smul_geodesicLine, hmul, geodesicLine_mul_dilation, add_comm t L]
+      rw [Subgroup.smul_def, h, conj_dilation_smul_geodesicLine, add_comm t L]
     _ = ⟦geodesicLine p t⟧ := orbitRel.Quotient.quotient_smul_eq
 
 /-- The projection of a framed axis to the orbit quotient, descending to `AddCircle L`
@@ -163,9 +162,8 @@ private theorem exists_lift_of_projectedAxis_homotopic
     · simp only [Function.comp_apply, hq.map_smul, hproj, K,
         ContinuousMap.Homotopy.compContinuousMap_apply, AddCircle.ofUnitInterval_one,
         AddCircle.ofUnitInterval_zero]
-    · have hmul := eq_mul_inv_iff_mul_eq.mp h
-      simp only [hbase, axisTraversal_apply, Icc.coe_one, Icc.coe_zero, one_mul, zero_mul,
-        Subgroup.smul_def, smul_geodesicLine, hmul, geodesicLine_mul_dilation, add_zero]
+    · simp only [hbase, axisTraversal_apply, Icc.coe_one, Icc.coe_zero, one_mul, zero_mul,
+        Subgroup.smul_def, h, conj_dilation_smul_geodesicLine, add_zero]
   let f := lift.comp ((ContinuousMap.const I 1).prodMk (ContinuousMap.id I))
   have hf (t : I) : f t = lift (1, t) := by
     simp only [f, ContinuousMap.comp_apply, ContinuousMap.prod_eval, ContinuousMap.const_apply,
