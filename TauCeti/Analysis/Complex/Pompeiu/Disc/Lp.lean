@@ -86,19 +86,43 @@ theorem memLp_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball_iff {r : ℝ} (hr 
       (neg_ne_zero.mpr (pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr hr.ne'))) c hr 2 hp0 hp_top]
   norm_num
 
-/-- The actual disc Cauchy integral is essentially bounded, including a degenerate disc. -/
-theorem memLp_top_pi_inv_mul_integral_sub_inv_ball {r : ℝ} (hr : 0 ≤ r) (c : ℂ) :
+/-- For `r ≤ 0` the ball is empty and the Cauchy integral is zero, hence belongs to every `Lp`,
+including exponents zero and infinity. -/
+theorem _root_.Complex.memLp_pi_inv_mul_integral_sub_inv_ball_of_nonpos {r : ℝ} (hr : r ≤ 0)
+    (c : ℂ) (p : ℝ≥0∞) :
+    MemLp (fun w => (π : ℂ)⁻¹ * ∫ z in ball c r, (w-z)⁻¹) p volume := by
+  simp [ball_eq_empty.2 hr]
+
+/-- For `r ≤ 0` the holomorphic derivative of the potential is zero, hence belongs to every
+`Lp`. -/
+theorem _root_.Complex.memLp_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball_of_nonpos
+    {r : ℝ} (hr : r ≤ 0) (c : ℂ) (p : ℝ≥0∞) :
+    MemLp (fun w => wirtingerDeriv
+      (fun v => (π : ℂ)⁻¹ * ∫ z in ball c r, (v-z)⁻¹) w 1) p volume := by
+  simp only [ball_eq_empty.2 hr, setIntegral_empty, mul_zero]
+  have heq : (fun w : ℂ => wirtingerDeriv (fun _ : ℂ => (0 : ℂ)) w 1) = 0 := by
+    funext w
+    simp
+  rw [heq]
+  exact MemLp.zero
+
+/-- The actual disc Cauchy integral is essentially bounded, for every real `r`. -/
+theorem memLp_top_pi_inv_mul_integral_sub_inv_ball (c : ℂ) (r : ℝ) :
     MemLp (fun w => (π : ℂ)⁻¹ * ∫ z in ball c r, (w-z)⁻¹) ∞ volume := by
+  obtain hr | hr := le_total r 0
+  · exact Complex.memLp_pi_inv_mul_integral_sub_inv_ball_of_nonpos hr c ∞
   have hm : AEStronglyMeasurable
       (fun w => (π : ℂ)⁻¹ * ∫ z in ball c r, (w-z)⁻¹) volume :=
     (lipschitzWith_pi_inv_mul_integral_sub_inv_ball hr c).continuous.aestronglyMeasurable
   exact memLp_top_of_bound hm r (Filter.Eventually.of_forall
     (norm_pi_inv_mul_integral_sub_inv_ball_le hr c))
 
-/-- The actual holomorphic derivative is essentially bounded by one. -/
-theorem memLp_top_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball {r : ℝ} (hr : 0 ≤ r) (c : ℂ) :
+/-- The actual holomorphic derivative is essentially bounded, for every real `r`. -/
+theorem memLp_top_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball (c : ℂ) (r : ℝ) :
     MemLp (fun w => wirtingerDeriv
       (fun v => (π : ℂ)⁻¹ * ∫ z in ball c r, (v-z)⁻¹) w 1) ∞ volume := by
+  obtain hr | hr := le_total r 0
+  · exact Complex.memLp_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball_of_nonpos hr c ∞
   rw [memLp_congr_ae (ae_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball hr c)]
   have hm : Measurable ((closedBall c r)ᶜ.indicator (fun w => -(r : ℂ)^2/(w-c)^2)) := by
     have hrat : Measurable (fun w : ℂ => -(r : ℂ)^2/(w-c)^2) := by fun_prop
@@ -115,24 +139,6 @@ theorem memLp_top_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball {r : ℝ} (hr 
     apply (div_le_iff₀ (sq_pos_of_pos hw0)).mpr
     nlinarith
   · simp [indicator_of_notMem hw]
-
-/-- A radius-zero disc gives the zero Cauchy integral, hence belongs to every `Lp`, including
-exponents zero and infinity. -/
-theorem _root_.Complex.memLp_pi_inv_mul_integral_sub_inv_ball_radius_zero (c : ℂ) (p : ℝ≥0∞) :
-    MemLp (fun w => (π : ℂ)⁻¹ * ∫ z in ball c 0, (w-z)⁻¹) p volume := by
-  simp
-
-/-- The holomorphic derivative of the radius-zero potential is zero at every exponent. -/
-theorem _root_.Complex.memLp_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball_radius_zero
-    (c : ℂ) (p : ℝ≥0∞) :
-    MemLp (fun w => wirtingerDeriv
-      (fun v => (π : ℂ)⁻¹ * ∫ z in ball c 0, (v-z)⁻¹) w 1) p volume := by
-  simp only [ball_zero, setIntegral_empty, mul_zero]
-  have heq : (fun w : ℂ => wirtingerDeriv (fun _ : ℂ => (0 : ℂ)) w 1) = 0 := by
-    funext w
-    simp
-  rw [heq]
-  exact MemLp.zero
 
 /-- No native `L¹` output can agree with the actual holomorphic derivative of a nonzero disc
 potential. Thus an `L¹` extension agreeing on this indicator input is impossible. -/
