@@ -213,18 +213,10 @@ theorem toRingHom_tateSeriesPairHom :
     (P.tateSeriesPairHom M).toRingHom = P.tateSeriesHom M :=
   (rfl)
 
-end TateSeriesHom
-
-section Composite
-
-variable {C : Type*} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
-  [IsTateRing C] [CompleteSpace C] [T2Space C] [Algebra A C] {Cplus : Pair C}
-
-omit [IsUniformAddGroup C] [CompleteSpace C] [T2Space C] in
 /-- The series over `C` with coefficients in `C⁺` are integral over the image of the series with
 coefficients in `A⁺`. -/
-theorem isIntegral_of_mem_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ Cplus) (M : ℕ)
-    {g : tateSeries M C} (hg : g ∈ tateSeriesPlus M C Cplus.plus) :
+theorem isIntegral_of_mem_tateSeriesPlus {g : tateSeries M C}
+    (hg : g ∈ tateSeriesPlus M C Cplus.plus) :
     IsIntegral ((tateSeriesPlus (P.N + M) A Aplus.plus).map (P.tateSeriesHom M)) g := by
   rw [P.map_tateSeriesHom_tateSeriesPlus M]
   set S := (tateSeriesPlus P.N A Aplus.plus).map (P.π : tateSeries P.N A →+* C)
@@ -233,9 +225,8 @@ theorem isIntegral_of_mem_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ
     isIntegral_algebraMap (R := tateSeriesPlus M C S) (x := ⟨x, hx⟩)
   -- `R` contains the open subring of the series with coefficients in `S`, so it is closed.
   have hR : IsClosed (R : Set (tateSeries M C)) :=
-    R.toAddSubgroup.isClosed_of_isOpen <| AddSubgroup.isOpen_mono
-      (H₁ := (tateSeriesPlus M C S).toAddSubgroup) hSR
-        (isOpen_weightedSubring _ P.isOpen_map_π_tateSeriesPlus)
+    R.toAddSubgroup.isClosed_of_isOpen (isOpen_integralClosure_toSubring
+      (isOpen_weightedSubring _ P.isOpen_map_π_tateSeriesPlus))
   -- `R` is the subring underlying the subalgebra `integralClosure`.
   have : IsIntegrallyClosedIn R (tateSeries M C) :=
     inferInstanceAs (IsIntegrallyClosedIn
@@ -254,14 +245,37 @@ theorem isIntegral_of_mem_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ
   rw [Pair.weighted_plus_one_weight]
   exact hg
 
-omit [IsUniformAddGroup C] [CompleteSpace C] [T2Space C] in
 /-- The induced morphism of Huber pairs is a quotient mapping. -/
-theorem isQuotientMapping_tateSeriesPairHom (P : StandardEtalePresentation Aplus ϖ Cplus)
-    (M : ℕ) : (P.tateSeriesPairHom M).IsQuotientMapping := by
+theorem isQuotientMapping_tateSeriesPairHom : (P.tateSeriesPairHom M).IsQuotientMapping := by
   refine (Pair.Hom.isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral _).mpr
     ⟨P.isOpenQuotientMap_tateSeriesHom M, fun g hg ↦ ?_⟩
   rw [Pair.weighted_plus_one_weight] at hg ⊢
   exact P.isIntegral_of_mem_tateSeriesPlus M hg
+
+/-- The Jacobian determinant of the equations of `P` and of lifts of multiples of series over `C`
+maps to the product of the Jacobian determinants, up to the multiples. -/
+private theorem tateSeriesHom_jacobian_append {M : ℕ} {m : Fin M → ℕ} {H : Fin M → tateSeries (P.N + M) A} (G : Fin M → tateSeries M C)
+    (hH : ∀ j, P.tateSeriesHom M (H j) = algebraMap A C ϖ ^ m j • G j) :
+    P.tateSeriesHom M (tateSeries.jacobian (Fin.append
+        (fun i ↦ tateSeries.renameAlgHom (Fin.castAddEmb M) (P.F i)) H)) =
+      algebraMap C (tateSeries M C) (P.π P.jacobian * algebraMap A C ϖ ^ ∑ j, m j) *
+        tateSeries.jacobian G := by
+  rw [tateSeries.jacobian_append_renameAlgHom, map_mul, tateSeriesHom_renameAlgHom_castAddEmb,
+    ← P.jacobian_def, RingHom.map_det, map_mul, mul_assoc, tateSeries.jacobian_def]
+  congr 1
+  rw [← Finset.prod_pow_eq_pow_sum, map_prod, ← Matrix.det_mul_column]
+  congr 1
+  ext1 i j
+  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
+    tateSeriesHom_pderiv_natAdd, hH, map_smul, tateSeries.jacobianMatrix_apply]
+  exact Algebra.smul_def _ _
+
+end TateSeriesHom
+
+section Composite
+
+variable {C : Type*} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
+  [IsTateRing C] [CompleteSpace C] [T2Space C] [Algebra A C] {Cplus : Pair C}
 
 variable {D : Type*} [CommRing D] [TopologicalSpace D] [IsTopologicalRing D] [IsHuberRing D]
   [Algebra A D] [Algebra C D] [IsScalarTower A C D] {Dplus : Pair D}
@@ -316,26 +330,6 @@ private theorem ker_comp_tateSeriesHom (P : StandardEtalePresentation Aplus ϖ C
     refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l
     · simp [hF, Φ]
     · simp [hF, hH, Algebra.smul_def]
-
-omit [IsUniformAddGroup C] [CompleteSpace C] [T2Space C] in
-/-- The Jacobian determinant of the equations of `P` and of lifts of multiples of series over `C`
-maps to the product of the Jacobian determinants, up to the multiples. -/
-private theorem tateSeriesHom_jacobian_append (P : StandardEtalePresentation Aplus ϖ Cplus)
-    {M : ℕ} {m : Fin M → ℕ} {H : Fin M → tateSeries (P.N + M) A} (G : Fin M → tateSeries M C)
-    (hH : ∀ j, P.tateSeriesHom M (H j) = algebraMap A C ϖ ^ m j • G j) :
-    P.tateSeriesHom M (tateSeries.jacobian (Fin.append
-        (fun i ↦ tateSeries.renameAlgHom (Fin.castAddEmb M) (P.F i)) H)) =
-      algebraMap C (tateSeries M C) (P.π P.jacobian * algebraMap A C ϖ ^ ∑ j, m j) *
-        tateSeries.jacobian G := by
-  rw [tateSeries.jacobian_append_renameAlgHom, map_mul, tateSeriesHom_renameAlgHom_castAddEmb,
-    ← P.jacobian_def, RingHom.map_det, map_mul, mul_assoc, tateSeries.jacobian_def]
-  congr 1
-  rw [← Finset.prod_pow_eq_pow_sum, map_prod, ← Matrix.det_mul_column]
-  congr 1
-  ext1 i j
-  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
-    tateSeriesHom_pderiv_natAdd, hH, map_smul, tateSeries.jacobianMatrix_apply]
-  exact Algebra.smul_def _ _
 
 /-- The Jacobian determinant of the equations of `P` and of lifts of multiples of the equations of
 `Q` maps to a unit of `D`, whose inverse has the bound that a presentation needs. -/
