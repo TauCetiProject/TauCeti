@@ -101,7 +101,7 @@ omit [LocallyCompactSpace X] [SecondCountableTopology X] in
 measure finite on compact sets. -/
 @[to_additive isFiniteMeasureOnCompacts_addOrbitUnfold /-- For a proper additive action, a measure
 on the orbit space that is finite on compact sets unfolds to a measure finite on compact sets. -/]
-theorem isFiniteMeasureOnCompacts_orbitUnfold [ProperSMul H X] [IsFiniteMeasureOnCompacts ν]
+instance isFiniteMeasureOnCompacts_orbitUnfold [ProperSMul H X] [IsFiniteMeasureOnCompacts ν]
     (ρ : Measure (orbitRel.Quotient H X)) [IsFiniteMeasureOnCompacts ρ] :
     IsFiniteMeasureOnCompacts (ν.orbitUnfold ρ) := by
   refine ⟨fun K hK ↦ ?_⟩
@@ -147,7 +147,6 @@ theorem eq_quotientMeasure_of_integral_eq [ProperSMul H X] [IsFiniteMeasureOnCom
     (hρ : ∀ f : X → ℝ, Continuous f → HasCompactSupport f →
       ∫ q, ∫ h, f (h • q.out) ∂ν ∂ρ = ∫ x, f x ∂μ) :
     ρ = ν.quotientMeasure μ := by
-  have := isFiniteMeasureOnCompacts_orbitUnfold (ν := ν) ρ
   suffices h : ν.orbitUnfold ρ = μ by rw [← h, quotientMeasure_orbitUnfold]
   refine ext_of_integral_eq_on_compactlySupported_nnreal fun f ↦ ?_
   have hf : Continuous fun x ↦ (f x : ℝ) := NNReal.continuous_coe.comp (map_continuous f)

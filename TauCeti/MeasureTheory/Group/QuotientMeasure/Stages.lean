@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.GroupTheory.Coset.SubgroupOf
-import TauCeti.MeasureTheory.Integral.Bind.Map
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!

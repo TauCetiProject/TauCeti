@@ -176,10 +176,9 @@ omit [LocallyCompactSpace G] [T2Space G] [IsClosed (H : Set G)] [LocallyCompactS
 /-- A right invariant measure on `H \ G` unfolds to a right invariant measure on `G`. -/
 @[to_additive isAddRightInvariant_addOrbitUnfold /-- A right invariant measure on `H \ G` unfolds to
 a right invariant measure on `G`. -/]
-theorem isMulRightInvariant_orbitUnfold [SFinite ν]
+instance isMulRightInvariant_orbitUnfold [SFinite ν]
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] :
     (ν.orbitUnfold ρ).IsMulRightInvariant := by
-  have : SMulInvariantMeasure Gᵐᵒᵖ G (ν.orbitUnfold ρ) := smulInvariantMeasure_orbitUnfold _
   refine ⟨fun g ↦ ?_⟩
   simpa only [op_smul_eq_mul] using
     (measurePreserving_smul (MulOpposite.op g) (ν.orbitUnfold ρ)).map_eq
@@ -199,8 +198,6 @@ theorem modularCharacter_coe_eq_of_smulInvariantMeasure [NeZero ρ]
   have : IsFiniteMeasureOnCompacts ν := inferInstance
   have : ν.IsOpenPosMeasure := inferInstance
   let m : Measure G := ν.orbitUnfold ρ
-  have : m.IsMulRightInvariant := H.isMulRightInvariant_orbitUnfold
-  have : IsFiniteMeasureOnCompacts m := isFiniteMeasureOnCompacts_orbitUnfold ρ
   have hm : m ≠ 0 := fun h0 ↦ NeZero.ne ρ <| by
     rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, show ν.orbitUnfold ρ = 0 from h0,
       quotientMeasure_zero]
@@ -224,8 +221,6 @@ theorem exists_eq_smul_quotientMeasure [μ.IsOpenPosMeasure]
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] :
     ∃ c : ℝ≥0, ρ = c • ν.quotientMeasure μ := by
   have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
-  have : (ν.orbitUnfold ρ).IsMulRightInvariant := H.isMulRightInvariant_orbitUnfold
-  have : IsFiniteMeasureOnCompacts (ν.orbitUnfold ρ) := isFiniteMeasureOnCompacts_orbitUnfold ρ
   obtain ⟨c, hc⟩ := exists_eq_nnreal_smul_of_isMulRightInvariant (ν.orbitUnfold ρ) μ
   exact ⟨c, by rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, hc, quotientMeasure_smul_right]⟩
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
-import TauCeti.MeasureTheory.Group.ModularCharacter.RightInvariant
 
 /-!
 # Unfolding an orbit cutoff along a measure scaled by the modular character
@@ -77,7 +76,7 @@ theorem IsOrbitCutoff.measurePreserving_smul_of_map_smul_eq (hβ : IsOrbitCutoff
     _ = ∫⁻ x, f x ∂μ := by
         refine lintegral_congr fun x ↦ ?_
         rw [lintegral_mul_const _ (by fun_prop),
-          lintegral_modularCharacter_inv_mul_inv (ν := ν) (fun h ↦ β (h • x)), hβ.lintegral_smul,
+          lintegral_modularCharacter_inv_mul_inv (μ := ν) (fun h ↦ β (h • x)), hβ.lintegral_smul,
           one_mul]
 
 end MeasureTheory

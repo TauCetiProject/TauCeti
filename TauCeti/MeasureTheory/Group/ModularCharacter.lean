@@ -22,7 +22,7 @@ The modular character is compatible with surjective proper homomorphisms `f : G 
 compact groups: `Δ_H (f g) = Δ_G g`. In particular topological group isomorphisms preserve the
 modular character. For a right invariant
 measure finite on compact sets, the character at the inverse element gives the
-factor for left translation.
+factor for left translation and the density in the inversion formula.
 
 The modular character of a locally compact group is continuous. Its real value can be
 computed as the ratio of the integrals of a compactly supported continuous test function
@@ -66,6 +66,8 @@ cover gives the right translation identity for every Haar measure on this group.
 * `ContinuousMulEquiv.modularCharacter_apply` gives invariance under isomorphisms.
 * `MeasureTheory.Measure.map_left_mul_eq_modularCharacter_inv_smul` describes left translation
   of a right invariant measure.
+* `MeasureTheory.Measure.lintegral_modularCharacter_inv_mul_inv`: the inversion formula
+  `∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ` for a right invariant measure `μ`.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
   the modular character is trivial on every compact subgroup and on the centre.
 * `TauCeti.modularCharacter_eq_one_of_discreteTopology`: discrete groups are unimodular.
@@ -111,6 +113,8 @@ cover gives the right translation identity for every Haar measure on this group.
 
 * Dana Williams, *Crossed Products of C*-Algebras*, Lemma 1.61, for the modular function and
   the inversion formula in the convention `Δ = c⁻¹`.
+* N. Bourbaki, *Intégration*, chapitre VII, Hermann, 1963, for the inversion formula for a right
+  invariant measure.
 
 ## Attribution
 
@@ -751,5 +755,19 @@ theorem Measure.map_left_mul_eq_modularCharacter_inv_smul [μ.IsMulRightInvarian
       simp only [Function.comp_def, mul_inv_rev, inv_inv]
     _ = _ := by rw [he, Measure.inv_def, Measure.map_smul _ measurable_inv.aemeasurable,
       ← Measure.inv_def, Measure.inv_inv]
+
+/-- **The inversion formula for a right invariant measure**:
+`∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ`, for every integrand. -/
+theorem Measure.lintegral_modularCharacter_inv_mul_inv [μ.IsMulRightInvariant]
+    [IsFiniteMeasureOnCompacts μ] (f : G → ℝ≥0∞) :
+    ∫⁻ h, Measure.modularCharacter h⁻¹ * f h⁻¹ ∂μ = ∫⁻ h, f h ∂μ := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp
+  have : NeZero μ.inv := ⟨(Measure.map_ne_zero_iff measurable_inv.aemeasurable).2 hμ⟩
+  have : μ.inv.IsHaarMeasure := {}
+  have h_inv (g : G → ℝ≥0∞) : ∫⁻ h, g h ∂μ.inv = ∫⁻ h, g h⁻¹ ∂μ :=
+    lintegral_map_equiv g (MeasurableEquiv.inv G)
+  have h := TauCeti.lintegral_inv_eq_lintegral_modularCharacter_mul_of_regular (μ := μ.inv) f
+  simpa only [h_inv, inv_inv] using h.symm
 
 end MeasureTheory

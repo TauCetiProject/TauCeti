@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Scaling
-import TauCeti.MeasureTheory.Integral.Bind.Map
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Quotient measures on orbit spaces
@@ -635,7 +635,7 @@ invariant under the induced action unfolds to an invariant measure on `X`. -/
 @[to_additive vaddInvariantMeasure_addOrbitUnfold /-- If an additive action on `X` commutes with the
 additive action of `H`, then a measure on the orbit space that is invariant under the induced
 additive action unfolds to an invariant measure on `X`. -/]
-theorem smulInvariantMeasure_orbitUnfold (L : Type*) [Monoid L] [MulAction L X]
+instance smulInvariantMeasure_orbitUnfold (L : Type*) [Monoid L] [MulAction L X]
     [SMulCommClass L H X] [MeasurableConstSMul L X]
     [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ] :
     SMulInvariantMeasure L X (ν.orbitUnfold ρ) := by
