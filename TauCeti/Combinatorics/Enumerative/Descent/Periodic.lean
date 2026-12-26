@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Data.Nat.Interval
 
@@ -72,18 +73,6 @@ private theorem mul_notMem_image_Ico (hk : k ≠ 0) (n : ℕ) :
     k * n ∉ (Ico 1 n).image (k * ·) := by
   simp [mul_right_inj' hk]
 
-/-- A sum over the subsets of `{k, 2k, …, mk}`, sorted by their largest element. -/
-private theorem sum_powerset_image_Ico {M : Type*} [AddCommMonoid M] (f : Finset ℕ → M)
-    (hk : k ≠ 0) (m : ℕ) :
-    ∑ U ∈ ((Ico 1 (m + 1)).image (k * ·)).powerset, f U =
-      f ∅ + ∑ n ∈ Ico 1 (m + 1), ∑ T ∈ ((Ico 1 n).image (k * ·)).powerset,
-        f (insert (k * n) T) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [image_Ico_succ_succ, sum_powerset_insert (mul_notMem_image_Ico hk _), ih,
-      sum_Ico_succ_top (show 1 ≤ m + 1 by omega), add_assoc]
-
 /-- **The recurrence for periodic descent classes**: for `k, N ≥ 1`,
 `∑_(n ≤ N) (-1)^n C(kN, kn) β_(kn)({k, 2k, …} ∩ {1, …, kn - 1}) = 0`. With the term `n = 0`, which
 is `1`, it determines all the numbers `β_(kn)({k, 2k, …} ∩ {1, …, kn - 1})`. -/
@@ -104,12 +93,21 @@ theorem sum_neg_one_pow_mul_choose_mul_betaDescent {N : ℕ} (hk : k ≠ 0) (hN 
         simp only [mem_Icc]; omega)]
     ring
   -- Sorting the subsets by their largest element `nk` gives the terms of the recurrence.
-  rw [sum_powerset_image_Ico f hk N] at hzero
+  rw [sum_powerset_eq_add_sum_insert_max, sum_image fun _ _ _ _ h ↦ mul_right_injective₀ hk h]
+    at hzero
   rw [sum_range_eq_add_Ico _ (Nat.succ_pos N), ← hzero]
   congr 1
   · simp [hf]
   refine sum_congr rfl fun n hn ↦ ?_
   obtain ⟨hn1, hnN⟩ := mem_Ico.1 hn
+  -- The multiples of `k` below `kn` among `k, 2k, …, Nk` are `k, 2k, …, (n - 1)k`.
+  have hlt : ((Ico 1 (N + 1)).image (k * ·)).filter (· < k * n) = (Ico 1 n).image (k * ·) := by
+    rw [filter_image]
+    congr 1
+    ext m
+    simp only [mem_filter, mem_Ico, Nat.mul_lt_mul_left (Nat.pos_of_ne_zero hk)]
+    omega
+  rw [hlt]
   have hle : k * n ≤ k * N := Nat.mul_le_mul_left k (by omega)
   rw [natCast_betaDescent_eq_sum_alphaDescent, mul_sum]
   refine sum_congr rfl fun T hT ↦ ?_
@@ -123,13 +121,10 @@ theorem sum_neg_one_pow_mul_choose_mul_betaDescent {N : ℕ} (hk : k ≠ 0) (hN 
   have hα : alphaDescent (k * N) (insert (k * n) T) =
       (k * N).choose (k * n) * alphaDescent (k * n) T := by
     simpa [Nat.add_sub_cancel' hle] using alphaDescent_add_insert (b := k * N - k * n) hTr
-  have hpow : (-1 : ℤ) ^ n = (-1) ^ (#((Ico 1 n).image (k * ·) \ T) + #T + 1) := by
-    congr 1
-    omega
+  have hpow : (-1 : ℤ) ^ n = (-1) ^ (#((Ico 1 n).image (k * ·) \ T) + #T + 1) :=
+    congrArg ((-1 : ℤ) ^ ·) (by omega)
   have hsq : ((-1 : ℤ) ^ #((Ico 1 n).image (k * ·) \ T)) *
-      (-1) ^ #((Ico 1 n).image (k * ·) \ T) = 1 := by
-    rw [← mul_pow]
-    simp
+      (-1) ^ #((Ico 1 n).image (k * ·) \ T) = 1 := by simp [← mul_pow]
   simp only [hf, card_insert_of_notMem hnot, hα, hpow]
   push_cast
   linear_combination (-(-1 : ℤ) ^ #T * (k * N).choose (k * n) * alphaDescent (k * n) T) * hsq

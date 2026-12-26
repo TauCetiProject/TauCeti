@@ -110,6 +110,7 @@ theorem alphaDescent_inter_Icc (n : ℕ) (S : Finset ℕ) :
 
 /-- A point outside `{1, …, n - 1}`, such as `0` or `n`, is never a descent of a permutation of
 `Fin n`, so adding it to `S` does not change `α_n(S)`. -/
+@[simp]
 theorem alphaDescent_insert_of_notMem_Icc {m : ℕ} (hm : m ∉ Icc 1 (n - 1)) (S : Finset ℕ) :
     alphaDescent n (insert m S) = alphaDescent n S := by
   rw [← alphaDescent_inter_Icc, ← alphaDescent_inter_Icc n S, insert_inter_of_notMem hm]
