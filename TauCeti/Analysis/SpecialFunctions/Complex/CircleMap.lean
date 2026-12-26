@@ -36,10 +36,10 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
   `z₀` lies in the closed annulus `a ≤ |z - z₀| ≤ b`.
 * `TauCeti.circleMap_mem_closedBall_diff_ball`: the same inclusion, with the annulus written as
   `closedBall z₀ b \ ball z₀ a`.
-* `TauCeti.mul_abs_sin_le_norm_circleMap_sub`: the point at angle `θ` of the circle of radius `r`
-  about `c` keeps distance at least `r |sin ((θ - arg (w - c)) / 2)|` from any point `w`.
 * `TauCeti.sub_norm_sub_le_norm_circleMap_sub`: the circle of radius `R` about `c` keeps distance at
   least `R - ‖w - c‖` from any point `w`.
+* `TauCeti.mul_abs_sin_le_norm_circleMap_sub`: the point at angle `θ` of the circle of radius `r`
+  about `c` keeps distance at least `r |sin ((θ - arg (w - c)) / 2)|` from any point `w`.
 * `TauCeti.norm_circleMap_sub_rpow_le`: hence, on circles of radius `s ≥ ρ > 0`, a nonpositive
   power of the distance to `w` is at most `ρ ^ q |sin ((θ - arg (w - c)) / 2)| ^ q`.
 * `TauCeti.circleMap_im`: the imaginary part of `circleMap c r θ` is `c.im + r sin θ`.
@@ -145,6 +145,14 @@ theorem circleMap_mem_closedBall_diff_ball {z₀ : ℂ} {a b r : ℝ} (ha : 0 �
   have h := circleMap_mem_setOf_le_norm_sub_le (z₀ := z₀) ha hr θ
   exact ⟨mem_closedBall_iff_norm.2 h.2, fun h' ↦ (mem_ball_iff_norm.1 h').not_ge h.1⟩
 
+/-- The circle of radius `R` about `c` keeps distance at least `R - ‖w - c‖` from any point `w`.
+-/
+theorem sub_norm_sub_le_norm_circleMap_sub (c w : ℂ) (R θ : ℝ) :
+    R - ‖w - c‖ ≤ ‖circleMap c R θ - w‖ := by
+  have h := norm_sub_norm_le (circleMap c R θ - c) (w - c)
+  rw [sub_sub_sub_cancel_right, circleMap_sub_center, norm_circleMap_zero] at h
+  linarith [le_abs_self R]
+
 /-- The point at angle `θ` of the circle of radius `r` about `c` keeps distance at least
 `r |sin ((θ - arg (w - c)) / 2)|` from any point `w`. This is Mathlib's
 `mul_abs_sin_le_norm_circleMap_zero_sub` moved to the centre `c`. -/
@@ -153,14 +161,6 @@ theorem mul_abs_sin_le_norm_circleMap_sub (c w : ℂ) (r θ : ℝ) :
   convert mul_abs_sin_le_norm_circleMap_zero_sub r θ (w - c) using 2
   simp only [circleMap]
   ring
-
-/-- The circle of radius `R` about `c` keeps distance at least `R - ‖w - c‖` from any point `w`.
--/
-theorem sub_norm_sub_le_norm_circleMap_sub (c w : ℂ) (R θ : ℝ) :
-    R - ‖w - c‖ ≤ ‖circleMap c R θ - w‖ := by
-  have h := norm_sub_norm_le (circleMap c R θ - c) (w - c)
-  rw [sub_sub_sub_cancel_right, circleMap_sub_center, norm_circleMap_zero] at h
-  linarith [le_abs_self R]
 
 /-- On a circle of radius `s ≥ ρ > 0` about `c`, a nonpositive power `q` of the distance to a
 point `w` is at most `ρ ^ q |sin ((θ - arg (w - c)) / 2)| ^ q`, uniformly in `s`, at every angle
