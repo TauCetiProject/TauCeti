@@ -134,9 +134,8 @@ theorem orbitHom_mk_eq_smul (g : G) :
 
 /-- Distinct covectors are distinct objects of the cotangent groupoid. -/
 theorem back_objOf_injective : Injective fun c : Module.Dual ℝ (GroupLieAlgebra I G) ↦
-    (objOf I G c).back := fun _ _ h ↦
-  (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).injective
-    (CoadjointModule.of.injective h)
+    (objOf I G c).back :=
+  ActionCategory.back_injective.comp objOf_injective
 
 /-- The orbit map is injective. -/
 theorem orbitHom_injective : Function.Injective (orbitHom ν) := by

@@ -136,6 +136,16 @@ theorem contMDiff_productLabel :
   (contMDiff_fst.comp (arrowDiffeomorph J I n G X).contMDiff).congr fun _ ↦ by
     simp [arrowDiffeomorph_apply]
 
+variable {G X} in
+/-- For a `C^n` map `p` into the objects, the arrow labelled `g` with source `p z` depends `C^n` on
+`(g, z)`. -/
+theorem contMDiff_arrowDiffeomorph_symm_prodMk_back {p : N → ActionCategory G X}
+    (hp : ContMDiff I' I n p) :
+    ContMDiff (J.prod I') (J.prod I) n fun q : G × N ↦
+      (arrowDiffeomorph J I n G X).symm (q.1, (p q.2).back) :=
+  (arrowDiffeomorph J I n G X).symm.contMDiff.comp
+    (contMDiff_fst.prodMk (((contMDiff_objects_iff I n).1 hp).comp contMDiff_snd))
+
 /-- The unit at an object has label `1` and source the underlying point. -/
 theorem arrowDiffeomorph_unit (x : ActionCategory G X) :
     arrowDiffeomorph J I n G X ⟨x, x, 𝟙 x⟩ = (1, x.back) := by

@@ -134,6 +134,11 @@ theorem totalEquiv_symm_apply_right (p : M × X) :
 theorem totalEquiv_symm_apply_hom_hom (p : M × X) :
     ((totalEquiv M X).symm p).hom.hom = p.1 := (rfl)
 
+/-- The arrow with label `m` and source point `y.back` starts at the object `y`. -/
+theorem totalEquiv_symm_apply_left_back (m : M) (y : ActionCategory M X) :
+    ((totalEquiv M X).symm (m, y.back)).left = y :=
+  (totalEquiv_symm_apply_left _).trans (back_coe y)
+
 /-- An identity arrow written as `eqToHom` is labelled by `1`. -/
 @[simp]
 theorem eqToHom_hom {a b : ActionCategory M X} (h : a = b) : (eqToHom h).hom = (1 : M) := by
