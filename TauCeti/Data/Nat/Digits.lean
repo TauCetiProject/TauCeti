@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Nat.Digits.Defs
+public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.Fintype.Fin
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.List.Prime
 import Mathlib.Data.Nat.Digits.Lemmas
@@ -17,12 +19,15 @@ import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Digits of `j + b * y`, factorials of digits, cyclic shifts of digits and redundant words
+# Digits of `j + b * y`, sum of digits, factorials of digits, cyclic shifts and redundant words
 
 For a digit `j < b`, the base-`b` digits of `j + b * y` are `j` followed by the digits of `y`.
-This gives the digit sum and the products over the digits of `j + b * y` in terms of those of
-`y`. The product of the factorials of the base-`p` digits of `n` is prime to `p`, since every
-digit is less than `p`. These facts index the digit induction in Stickelberger's congruence.
+This gives the digit sum `Nat.digitSum b n = (Nat.digits b n).sum` (`s_b(n)`), its recurrence,
+carry-free block additivity `s_b(m + b ^ j * n) = s_b(m) + s_b(n)` for `m < b ^ j`, congruence
+modulo `b - 1`, subadditivity `s_b(m + n) ≤ s_b(m) + s_b(n)`, and products over the digits of
+`j + b * y` in terms of those of `y`. The product of the factorials of the base-`p` digits of `n`
+is prime to `p`, since every digit is less than `p`. These facts index the digit induction in
+Stickelberger's congruence.
 
 For `0 ≤ a < b ^ f - 1`, multiplication by `b` modulo `b ^ f - 1` cyclically shifts the `f`
 base-`b` digits of `a`. Summing the `f` shifts `b ^ i * a % (b ^ f - 1)`, every digit of `a`
@@ -40,6 +45,10 @@ as in Krebs's proof of Cobham's theorem.
 The word with digits `d 0, …, d (n - 1)` has the value `∑_{k < n} d k * b ^ k`, and when every
 digit is less than `b` its digit `i` is read back as `(∑_{k < n} d k * b ^ k) / b ^ i % b`. This is
 how a table of `n` fields is packed in one natural number and read again.
+
+## Main definitions
+
+* `Nat.digitSum b n`: the sum of the base-`b` digits of `n`, defined as `(Nat.digits b n).sum`.
 
 ## Main results
 
@@ -61,6 +70,11 @@ how a table of `n` fields is packed in one natural number and read again.
   `j + b * y`.
 * `Nat.sum_digits_add_mul`: the digit sum of `j + b * y` is `j` plus the digit sum of `y`.
 * `Nat.sum_digits_of_lt`: a digit `j < b` is its own digit sum.
+* `Nat.digitSum_eq_mod_add_digitSum_div`: `s_b(n) = n % b + s_b(n / b)` for all `b` and `n`.
+* `Nat.digitSum_add_base_mul`, `Nat.digitSum_add_base_pow_mul`: carry-free additivity
+  `s_b(m + b ^ j * n) = s_b(m) + s_b(n)` whenever `m < b ^ j`.
+* `Nat.digitSum_modEq`: `s_b(n) ≡ n [MOD b - 1]` for all `b` and `n`.
+* `Nat.digitSum_add_le`: subadditivity `s_b(m + n) ≤ s_b(m) + s_b(n)`.
 * `Nat.length_digits_le_add_length_digits_div_pow`: dividing by `b ^ h` removes at most `h`
   base-`b` digits.
 * `Nat.prod_map_digits_add_mul`: `∏ g(dᵢ)` over the digits of `j + b * y` is `g j` times the
@@ -140,6 +154,129 @@ theorem sum_digits_add_mul {b j : ℕ} (hj : j < b) (y : ℕ) :
 /-- A digit `j < b` is its own base-`b` digit sum: the case `y = 0` of `Nat.sum_digits_add_mul`. -/
 theorem sum_digits_of_lt {b j : ℕ} (hj : j < b) : (digits b j).sum = j := by
   simpa using sum_digits_add_mul hj 0
+
+/-- The sum of the base-`b` digits of `n`: `s_b(n) = (Nat.digits b n).sum`. -/
+def digitSum (b n : ℕ) : ℕ :=
+  (digits b n).sum
+
+/-- The defining formula of `Nat.digitSum`. -/
+theorem digitSum_def (b n : ℕ) : digitSum b n = (digits b n).sum :=
+  (rfl)
+
+/-- The sum of digits of `0` is `0` in every base. -/
+@[simp]
+theorem digitSum_zero (b : ℕ) : digitSum b 0 = 0 := by
+  simp [digitSum_def]
+
+/-- In base `0`, `Nat.digitSum 0 n = n`. -/
+@[simp]
+theorem digitSum_base_zero (n : ℕ) : digitSum 0 n = n := by
+  cases n <;> simp [digitSum_def]
+
+/-- In base `1`, `Nat.digitSum 1 n = n`. -/
+@[simp]
+theorem digitSum_base_one (n : ℕ) : digitSum 1 n = n := by
+  simp [digitSum_def]
+
+/-- A single digit `n < b` has digit sum `n`. -/
+@[simp]
+theorem digitSum_of_lt {b n : ℕ} (hn : n < b) : digitSum b n = n := by
+  rw [digitSum_def]
+  exact sum_digits_of_lt hn
+
+/-- The sum of digits never exceeds the number itself. -/
+theorem digitSum_le (b n : ℕ) : digitSum b n ≤ n := by
+  rw [digitSum_def]
+  exact digit_sum_le b n
+
+/-- `s_b(n) = 0` if and only if `n = 0`, for every base `b`. -/
+@[simp]
+theorem digitSum_eq_zero_iff {b n : ℕ} : digitSum b n = 0 ↔ n = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  rw [digitSum_def] at h
+  by_contra hn0
+  exact getLast_digit_ne_zero b hn0 (List.sum_eq_zero_iff.1 h _ (List.getLast_mem _))
+
+/-- Splitting off the units digit: `s_b(m + b * n) = m + s_b(n)` whenever `m < b`. -/
+theorem digitSum_add_base_mul {b m n : ℕ} (hm : m < b) :
+    digitSum b (m + b * n) = m + digitSum b n := by
+  rw [digitSum_def, digitSum_def]
+  exact sum_digits_add_mul hm n
+
+/-- Recurrence for the sum of digits: `s_b(n) = n % b + s_b(n / b)` for all `b` and `n`. -/
+theorem digitSum_eq_mod_add_digitSum_div (b n : ℕ) :
+    digitSum b n = n % b + digitSum b (n / b) := by
+  rcases eq_zero_or_pos b with rfl | hb
+  · simp
+  · conv_lhs => rw [← mod_add_div n b]
+    exact digitSum_add_base_mul (mod_lt n hb)
+
+/-- Multiplying by a nonzero base preserves the sum of digits. -/
+@[simp]
+theorem digitSum_base_mul {b : ℕ} (hb : 0 < b) (n : ℕ) : digitSum b (b * n) = digitSum b n := by
+  simpa using digitSum_add_base_mul (b := b) (m := 0) (n := n) hb
+
+/-- Carry-free block additivity: `s_b(m + b ^ j * n) = s_b(m) + s_b(n)` whenever `m < b ^ j`. -/
+theorem digitSum_add_base_pow_mul {b j m n : ℕ} (hm : m < b ^ j) :
+    digitSum b (m + b ^ j * n) = digitSum b m + digitSum b n := by
+  induction j generalizing m with
+  | zero =>
+    obtain rfl : m = 0 := by simpa using hm
+    simp
+  | succ j ih =>
+    have hb : 0 < b := by
+      rcases eq_or_ne b 0 with rfl | h
+      · simp at hm
+      · exact Nat.pos_of_ne_zero h
+    have hdiv : m / b < b ^ j := (Nat.div_lt_iff_lt_mul hb).2 (by simpa [pow_succ] using hm)
+    have hsplit : m + b ^ (j + 1) * n = m % b + b * (m / b + b ^ j * n) := by
+      rw [mul_add, ← add_assoc, mod_add_div, ← mul_assoc, ← pow_succ']
+    rw [hsplit, digitSum_add_base_mul (mod_lt m hb), ih hdiv,
+      digitSum_eq_mod_add_digitSum_div b m, add_assoc]
+
+/-- Multiplying by a power of a nonzero base preserves the sum of digits. -/
+@[simp]
+theorem digitSum_base_pow_mul {b : ℕ} (hb : 0 < b) (j n : ℕ) :
+    digitSum b (b ^ j * n) = digitSum b n := by
+  simpa using digitSum_add_base_pow_mul (m := 0) (n := n) (pow_pos hb j)
+
+/-- Congruence modulo `b - 1`: `s_b(n) ≡ n [MOD b - 1]` for every base `b` and natural `n`. -/
+theorem digitSum_modEq (b n : ℕ) : digitSum b n ≡ n [MOD b - 1] := by
+  rcases b with _ | _ | _ | b
+  · simp [Nat.ModEq]
+  · simp [Nat.ModEq]
+  · simp [Nat.ModEq, Nat.mod_one]
+  · rw [digitSum_def]
+    exact (modEq_digits_sum (b + 2) (b + 3) (by
+      rw [show b + 3 = 1 + (b + 2) by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt (by omega)]) n).symm
+
+/-- Subadditivity of the sum of digits: `s_b(m + n) ≤ s_b(m) + s_b(n)` for all `b`, `m`, `n`. -/
+theorem digitSum_add_le (b m n : ℕ) : digitSum b (m + n) ≤ digitSum b m + digitSum b n := by
+  rcases lt_or_ge b 2 with hb | hb
+  · interval_cases b <;> simp
+  · induction h : m + n using Nat.strong_induction_on generalizing m n with
+    | ind s ih =>
+      rcases eq_or_ne s 0 with rfl | hs0
+      · obtain ⟨rfl, rfl⟩ : m = 0 ∧ n = 0 := Nat.add_eq_zero_iff.1 h
+        simp
+      · have hb0 : 0 < b := by omega
+        have hlt : (m + n) / b < s := by
+          rw [h]
+          exact Nat.div_lt_self (Nat.pos_of_ne_zero hs0) hb
+        rw [← h, digitSum_eq_mod_add_digitSum_div b (m + n), digitSum_eq_mod_add_digitSum_div b m,
+          digitSum_eq_mod_add_digitSum_div b n]
+        rcases le_or_gt b (m % b + n % b) with hcarry | hcarry
+        · have hdiv := add_div_eq_of_le_mod_add_mod hcarry hb0
+          have hmod := add_mod_add_of_le_add_mod hcarry
+          have h1 := ih ((m + n) / b) hlt (m / b + n / b) 1 hdiv.symm
+          have h2 := ih (m / b + n / b) (by omega) (m / b) (n / b) rfl
+          rw [digitSum_of_lt (by omega : 1 < b)] at h1
+          omega
+        · have hdiv := add_div_eq_of_add_mod_lt hcarry
+          have hmod := add_mod_of_add_mod_lt hcarry
+          have h1 := ih ((m + n) / b) hlt (m / b) (n / b) hdiv.symm
+          omega
 
 /-- Dividing by `b ^ h` removes at most `h` base-`b` digits:
 `(digits b n).length ≤ h + (digits b (n / b ^ h)).length`. -/
@@ -402,5 +539,9 @@ example : ¬ ∃ w : List (Fin 5), w.length = 0 ∧ ofDigits 2 (w.map Fin.val) =
 example {n : ℕ} (hn : 0 < n) :
     ∃ w : List (Fin 5), w.length = n ∧ ofDigits 2 (w.map Fin.val) = 0 :=
   exists_length_eq_ofDigits_eq_of_le_two_mul_pow (b := 2) hn (zero_le _)
+
+example : digitSum 10 1999 = 28 := by decide
+
+example : digitSum 10 1999 ≡ 1999 [MOD 9] := digitSum_modEq 10 1999
 
 end Nat
