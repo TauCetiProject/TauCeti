@@ -311,13 +311,8 @@ theorem congruenceSubgroupEquivCotangentHom_conjNormal (hI : I * I ≤ ⊥)
       toConv g.ofConv.toLinearMap * toConv x.val.ofConv.toLinearMap *
         toConv (g⁻¹).ofConv.toLinearMap := by
     simp only [MulAut.conjNormal_apply, AlgHom.toLinearMap_convMul]
-  have h2 : toConv g.ofConv.toLinearMap * toConv (g⁻¹).ofConv.toLinearMap =
-      (1 : WithConv (H →ₗ[k] R)) := by
-    rw [← AlgHom.toLinearMap_convMul, mul_inv_cancel]
-    ext h
-    simp [LinearMap.convOne_apply]
   simp only [toConv_eq_one_add_congruenceSubgroupEquivCotangentHom hI, mul_add, add_mul, mul_one,
-    h2] at h1
+    WithConv.algHom_toConv_mul_toConv_inv g] at h1
   exact congrArg ofConv (add_left_cancel h1)
 
 /-- If `I * I = ⊥`, then points of `G(R)` with the same reduction modulo `I` act in the same way on

@@ -35,13 +35,13 @@ on a CM field the place index may simply be dropped, and any statement about
 Suppose a field admits a complex embedding and one automorphism acts as conjugation at every
 complex embedding. The field is totally real exactly when this automorphism is the identity. For
 a field algebraic over ℚ and a rational automorphism, the field is CM exactly when the
-automorphism is nontrivial. A totally complex algebraic field is also CM if every element has a
-conjugate in all embeddings at once.
+automorphism is nontrivial.
 
 ## Main results
 
 * `TauCeti.NumberField.complexConjugationAt_eq_complexConj`: the conjugation at any place is
-  `IsCMField.complexConj`.
+  `IsCMField.complexConj`; `TauCeti.NumberField.complexConjugationAt_eq_restrictScalars_complexConj`
+  is the same over `ℚ`.
 * `TauCeti.NumberField.complexConjugationAt_eq_complexConjugationAt`: consequently it does not
   depend on the place.
 * `TauCeti.NumberField.isTotallyReal_iff_eq_one_of_forall_isConj` characterizes total reality
@@ -53,10 +53,10 @@ conjugate in all embeddings at once.
   `NumberField.IsCMField.of_forall_isConj` assumes that the field is Galois over `ℚ` and totally
   complex; this criterion assumes only that the field is algebraic over `ℚ` and has one
   automorphism, not the identity, conjugating every complex embedding.
-* `TauCeti.NumberField.isCMField_of_forall_exists_conj`: a totally complex field algebraic over
-  `ℚ` is CM if every element has, in the field, a conjugate in all complex embeddings at once.
 * `AlgEquiv.commute_complexConj`: on an algebraic CM field, complex conjugation commutes
   with every automorphism over `ℚ`, without a finiteness or Galois hypothesis.
+* `TauCeti.NumberField.exists_mem_center_isConj`: a totally real or CM field has a central
+  automorphism over `ℚ` that is complex conjugation under every complex embedding.
 * `RingHom.star_comp`: on a CM field, every ring endomorphism of `ℂ` commutes with complex
   conjugation on embeddings.
 
@@ -130,39 +130,6 @@ theorem isCMField_iff_ne_one_of_forall_isConj {σ : Gal(K/ℚ)}
   obtain ⟨φ⟩ : Nonempty (K →+* ℂ) := inferInstance
   exact (isConj_ne_one_iff (hσ φ)).mpr (IsTotallyComplex.complexEmbedding_not_isReal φ)
 
-/-- **A totally complex field with a conjugation of its elements is CM.** If `K` is algebraic over
-`ℚ` and totally complex, and every `x ∈ K` has some `y ∈ K` with `φ y = conj (φ x)` for every
-complex embedding `φ` of `K`, then `K` is a CM field. The map `x ↦ y` is an automorphism of `K`
-conjugating every embedding, which is not the identity because the embeddings are not real
-(`isCMField_of_forall_isConj`). This generalizes `New.isCMField_of_forall_exists_conj`
-from grh-lean (https://github.com/lsernau/grh-lean),
-`src/Lib/General/NumberTheory/CMFields.lean` (Apache 2.0, Copyright 2026 Anthropic, PBC),
-from number fields to algebraic fields. -/
-theorem isCMField_of_forall_exists_conj [IsTotallyComplex K]
-    (h : ∀ x : K, ∃ y : K, ∀ φ : K →+* ℂ, φ y = conj (φ x)) : IsCMField K := by
-  choose f hf using h
-  let φ₀ : K →+* ℂ := Classical.choice (inferInstance : Nonempty _)
-  have hf_inv : Function.Involutive f := fun x ↦ φ₀.injective (by
-    rw [hf, hf, Complex.conj_conj])
-  -- `f` is a ring endomorphism, as one embedding `φ₀` detects equalities.
-  let σ : K →+* K :=
-    { toFun := f
-      map_one' := φ₀.injective (by rw [hf, map_one, map_one])
-      map_mul' := fun x y ↦ φ₀.injective (by rw [hf, map_mul, map_mul, map_mul, hf, hf])
-      map_zero' := φ₀.injective (by rw [hf, map_zero, map_zero])
-      map_add' := fun x y ↦ φ₀.injective (by rw [hf, map_add, map_add, map_add, hf, hf]) }
-  have hσσ : σ.comp σ = RingHom.id K := RingHom.ext fun x ↦ hf_inv x
-  let τ : Gal(K/ℚ) := (RingEquiv.ofRingHom σ σ hσσ hσσ).toRatAlgEquiv
-  have hτ (φ : K →+* ℂ) : IsConj φ τ := by
-    ext x
-    have hτx : (τ : K →+* K) x = f x := by
-      simp only [τ, σ, RingHom.coe_coe, RingEquiv.coe_toRatAlgEquiv, RingEquiv.ofRingHom_apply,
-        RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
-    rw [ComplexEmbedding.conjugate_coe_eq, RingHom.comp_apply, hτx]
-    exact (hf x φ).symm
-  refine isCMField_of_forall_isConj ((isConj_ne_one_iff (hτ φ₀)).2 ?_) hτ
-  exact isComplex_mk_iff.mp (IsTotallyComplex.isComplex (InfinitePlace.mk φ₀))
-
 end General
 
 variable (K : Type*) [Field K] [CharZero K] [Algebra.IsIntegral ℚ K] [NumberField.IsCMField K]
@@ -176,6 +143,13 @@ it. -/
 theorem complexConjugationAt_eq_complexConj (w : InfinitePlace K) (hw : w.IsRamified K⁺) :
     complexConjugationAt K⁺ w hw = NumberField.IsCMField.complexConj K :=
   (eq_complexConjugationAt _ _ (NumberField.IsCMField.isConj_complexConj K w.embedding)).symm
+
+/-- Over `ℚ`, the conjugation at any place of a CM field is `IsCMField.complexConj` with its
+scalars restricted to `ℚ`. -/
+theorem complexConjugationAt_eq_restrictScalars_complexConj [IsGalois ℚ K] (w : InfinitePlace K)
+    (hw : w.IsRamified ℚ) :
+    complexConjugationAt ℚ w hw = (NumberField.IsCMField.complexConj K).restrictScalars ℚ :=
+  (eq_complexConjugationAt ℚ hw (NumberField.IsCMField.isConj_complexConj K w.embedding)).symm
 
 /-- **On a CM field the conjugation does not depend on the place.** In general two ramified
 places give conjugate elements, which need not be equal. -/
@@ -200,6 +174,24 @@ theorem commute_complexConj {K : Type*} [Field K] [CharZero K] [Algebra.IsIntegr
     (IsCMField.complexEmbedding_complexConj K φ (g x)).symm
 
 end AlgEquiv
+
+namespace TauCeti.NumberField
+
+open NumberField.ComplexEmbedding
+
+variable {K : Type*} [Field K] [CharZero K] [Algebra.IsIntegral ℚ K]
+
+/-- A totally real or CM field `K` has an automorphism over `ℚ` in the center of `Gal(K/ℚ)` that
+is complex conjugation under every complex embedding of `K`. -/
+theorem exists_mem_center_isConj (h : IsTotallyReal K ∨ IsCMField K) :
+    ∃ c ∈ Subgroup.center Gal(K/ℚ), ∀ φ : K →+* ℂ, IsConj φ c := by
+  rcases h with h | h
+  · exact ⟨1, one_mem _, fun φ ↦ isConj_one_iff.mpr (IsTotallyReal.complexEmbedding_isReal φ)⟩
+  · exact ⟨(IsCMField.complexConj K).restrictScalars ℚ,
+      Subgroup.mem_center_iff.mpr fun g ↦ (AlgEquiv.commute_complexConj g).eq,
+      fun φ ↦ IsCMField.isConj_complexConj K φ⟩
+
+end TauCeti.NumberField
 
 namespace RingHom
 

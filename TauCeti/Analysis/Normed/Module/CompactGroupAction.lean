@@ -21,7 +21,9 @@ the vectors that `K` fixes.
 
 * **An element fixing `k • e - e` fixes `e`.** If `k • (k • e - e) = k • e - e`, then `k • e = e`
   (`TauCeti.smul_eq_of_smul_sub_eq`): otherwise the translates `kⁿ • e = e + n • (k • e - e)`
-  would be unbounded.
+  would be unbounded. Only the boundedness of these translates is used
+  (`TauCeti.smul_eq_of_smul_sub_eq_of_isBounded`), so this holds for every element whose powers
+  have bounded orbits, such as a linear map whose powers lie in a compact group.
 * **A fixed hyperplane is flipped.** If the fixed vectors are exactly the kernel of a linear form
   `ℓ`, some element of `K` negates `ℓ` (`TauCeti.exists_forall_apply_smul_eq_neg`). The form is
   continuous, as its kernel, the set of fixed vectors, is closed. So `ℓ (k • v) = c k * ℓ v` for a
@@ -36,6 +38,8 @@ non-fixed vectors form two open half-spaces, which an element of the group excha
 
 ## Main results
 
+* `TauCeti.smul_eq_of_smul_sub_eq_of_isBounded`: an element with bounded translates `k ^ n • e`
+  fixing `k • e - e` fixes `e`.
 * `TauCeti.smul_eq_of_smul_sub_eq`: an element of a compact monoid fixing `k • e - e` fixes `e`.
 * `TauCeti.exists_forall_apply_smul_eq_neg`: if the fixed vectors of a compact group form the
   kernel of a linear form, some element of the group negates the form.
@@ -50,30 +54,37 @@ namespace TauCeti
 variable {K V : Type*} [TopologicalSpace K] [CompactSpace K] [NormedAddCommGroup V]
   [NormedSpace ℝ V]
 
+omit [TopologicalSpace K] [CompactSpace K] in
+/-- If an element `k` of a monoid acting by additive maps fixes `k • e - e` and the translates
+`k ^ n • e` are bounded, then `k` fixes `e`: otherwise the translates
+`k ^ n • e = e + n • (k • e - e)` would be unbounded. -/
+theorem smul_eq_of_smul_sub_eq_of_isBounded [Monoid K] [DistribMulAction K V] {k : K} {e : V}
+    (hb : Bornology.IsBounded (range fun n : ℕ ↦ k ^ n • e)) (hd : k • (k • e - e) = k • e - e) :
+    k • e = e := by
+  have hpow (n : ℕ) : k ^ n • e = e + n • (k • e - e) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_smul, ih, smul_add, smul_comm k n, hd, succ_nsmul]
+      abel
+  obtain ⟨B, hB⟩ := hb.exists_norm_le
+  by_contra hne
+  obtain ⟨n, hn⟩ := exists_nat_gt ((B + ‖e‖) / ‖k • e - e‖)
+  rw [div_lt_iff₀ (norm_pos_iff.2 (sub_ne_zero.2 hne))] at hn
+  have h₁ : ‖n • (k • e - e)‖ ≤ B + ‖e‖ := by
+    rw [← add_sub_cancel_left e (n • (k • e - e)), ← hpow]
+    exact (norm_sub_le _ _).trans (by gcongr; exact hB _ (mem_range_self n))
+  rw [← Nat.cast_smul_eq_nsmul ℝ, norm_smul, Real.norm_natCast] at h₁
+  exact h₁.not_gt hn
+
 /-- If an element `k` of a compact monoid acting continuously by additive maps fixes `k • e - e`,
 then it fixes `e`: otherwise the translates `k ^ n • e = e + n • (k • e - e)` would be
 unbounded. -/
 theorem smul_eq_of_smul_sub_eq [Monoid K] [DistribMulAction K V] [ContinuousSMul K V] {k : K}
-    {e : V} (hd : k • (k • e - e) = k • e - e) : k • e = e := by
-  have := ContinuousConstSMul.smulCommClass_real K V
-  have hcont : Continuous fun k : K ↦ k • e := continuous_id.smul continuous_const
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hcont.continuousOn
-  have hpow (n : ℕ) : k ^ n • e = e + (n : ℝ) • (k • e - e) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-        rw [pow_succ', mul_smul, ih, smul_add, smul_comm, hd, Nat.cast_succ, add_smul, one_smul]
-        abel
-  by_contra hne
-  have hpos : 0 < ‖k • e - e‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
-  obtain ⟨n, hn⟩ := exists_nat_gt ((C + ‖e‖) / ‖k • e - e‖)
-  have h₁ := hC (k ^ n) (mem_univ _)
-  rw [hpow] at h₁
-  have h₂ : ‖(n : ℝ) • (k • e - e)‖ ≤ ‖e + (n : ℝ) • (k • e - e)‖ + ‖e‖ := by
-    simpa using norm_sub_le (e + (n : ℝ) • (k • e - e)) e
-  rw [norm_smul, Real.norm_natCast] at h₂
-  rw [div_lt_iff₀ hpos] at hn
-  linarith
+    {e : V} (hd : k • (k • e - e) = k • e - e) : k • e = e :=
+  smul_eq_of_smul_sub_eq_of_isBounded ((isCompact_range (continuous_id.smul continuous_const :
+    Continuous fun k : K ↦ k • e)).isBounded.subset
+      (range_subset_iff.2 fun n ↦ mem_range_self (k ^ n))) hd
 
 /-- **A compact group flips a fixed hyperplane.** If the vectors fixed by a compact group `K`
 acting continuously by additive maps on `V` are the kernel of a linear form `ℓ`, some element of

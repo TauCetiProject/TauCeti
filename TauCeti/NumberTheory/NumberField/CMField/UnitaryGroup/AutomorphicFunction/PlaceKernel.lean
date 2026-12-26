@@ -39,8 +39,9 @@ hypotheses there and are not proved for the discrete series kernels.
 
 ## Main results
 
-* `TauCeti.infiniteAdelicUnitaryGroup.norm_placeKernel_mul_size_pow`: the size-weighted norm of a
-  place kernel is the product of those of its factors.
+* `TauCeti.infiniteAdelicUnitaryGroup.norm_prod_mul_size_pow`: the size-weighted norm of a
+  product `∏_w e_w(P(x)_w)` of kernels is the product of those of its factors, for components
+  `P(x)_w` with the operator norms of the components of `x`, such as those of the place kernel.
 * `TauCeti.infiniteAdelicUnitaryGroup.isIdempotentKernel_placeKernel_of_measurePreserving`: the
   place kernel of idempotent kernels is an idempotent kernel for a measure that `placeEquiv`
   carries to the product measure.
@@ -58,7 +59,7 @@ Anthropic, PBC). There `G_∞(s)` is by definition the product of the complex un
 its Haar measure and the factors are the discrete series kernels; here the factors are arbitrary
 idempotent kernels and the measure is the product measure transported along `placeEquiv`.
 
-`norm_placeKernel_mul_size_pow` is a step in the proof of `New.isCuspKernel_typeKernel` in
+`norm_prod_mul_size_pow` is a step in the proof of `New.isCuspKernel_typeKernel` in
 `src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of
 <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
 which descends from grh-lean, stated there for the discrete series kernels.
@@ -100,12 +101,17 @@ theorem continuous_placeKernel (he : ∀ w, Continuous (e w)) : Continuous (plac
   continuous_finsetProd _ fun w _ ↦ (he w).comp (continuous_proj w)
 
 open scoped Matrix.Norms.L2Operator in
-/-- The size-weighted norm of a place kernel is the product of those of its factors:
-`|e(x)| ‖x‖ ^ n = ∏_w |e_w(x_w)| ‖x_w‖ ^ n`. -/
-theorem norm_placeKernel_mul_size_pow (x : infiniteAdelicUnitaryGroup E s) (n : ℕ) :
-    ‖placeKernel s e x‖ * size x ^ n =
-      ∏ w, ‖e w (proj s w x)‖ * ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ n := by
-  rw [placeKernel_apply, size_def, norm_prod, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
+/-- The size-weighted norm of a product of kernels is the product of those of its factors: if the
+components `P(x)_w` have the operator norms of the components `x_w` of `x`, as the components
+`x_w` of the place kernel do, then `|∏_w e_w(P(x)_w)| ‖x‖ ^ n = ∏_w |e_w(P(x)_w)| ‖P(x)_w‖ ^ n`. -/
+theorem norm_prod_mul_size_pow
+    {P : infiniteAdelicUnitaryGroup E s → InfinitePlace E →
+      unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))}
+    (hP : ∀ x w, ‖((P x w : GL ι ℂ) : Matrix ι ι ℂ)‖ = ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖)
+    (x : infiniteAdelicUnitaryGroup E s) (n : ℕ) :
+    ‖∏ w, e w (P x w)‖ * size x ^ n =
+      ∏ w, ‖e w (P x w)‖ * ‖((P x w : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ n := by
+  simp only [size_def, ← hP, norm_prod, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
 
 variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [BorelSpace (infiniteAdelicUnitaryGroup E s)]

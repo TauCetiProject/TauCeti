@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.DiagonalCartan
 public import TauCeti.LinearAlgebra.Eigenspace.Diagonal
-import TauCeti.Algebra.Lie.GeneralLinear.RootSpace
+import TauCeti.Algebra.Lie.GeneralLinear.Root.Space
 
 /-!
 # Root spaces of the split even orthogonal Lie algebra

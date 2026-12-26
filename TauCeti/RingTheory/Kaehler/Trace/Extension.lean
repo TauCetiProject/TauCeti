@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Etale.Kaehler
 public import TauCeti.RingTheory.Kaehler.Trace.Basic
-import TauCeti.RingTheory.Derivation.Matrix
+import TauCeti.RingTheory.Derivation.Matrix.Basic
 
 /-!
 # The trace of differentials for an extended derivation and formally étale base change

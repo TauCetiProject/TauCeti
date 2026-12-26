@@ -15,7 +15,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
-# Chow groups of affine spaces in codimension one
+# Codimension-one Chow groups of factorial affine schemes and of the affine line
 
 Let `κ` be a field and `R` a finitely generated `κ`-algebra of Krull dimension `n` which is a
 unique factorization domain. Every Weil divisor on `Spec R` is principal
@@ -25,10 +25,10 @@ codimension-one cycles vanishes:
 
 * `Chow.subsingleton_chowGroup_of_uniqueFactorizationMonoid`: `CH_{n-1}(Spec R) = 0`.
 
-The polynomial rings `κ[X₁, …, Xₙ]` are such algebras, which gives the following computations on
-affine space `𝔸ⁿ_κ = Spec κ[X₁, …, Xₙ]` and the affine line `𝔸¹_κ = Spec κ[X]`.
+The polynomial ring `κ[X]` is such an algebra, which gives the following computations on the
+affine line `𝔸¹_κ = Spec κ[X]`. The vanishing of `CH_j(𝔸ⁿ_κ)` for all `j < n` is
+`Chow.subsingleton_chowGroup_affineSpace_of_lt`, deduced from these by flat pullback.
 
-* `Chow.subsingleton_chowGroup_affineSpace`: `CH_n(𝔸ⁿ⁺¹_κ) = 0`.
 * `Chow.div_X_affineLine`: the principal cycle of the coordinate `t` on `𝔸¹_κ` is the cycle of the
   origin, `[0] = div(t)`.
 * `Chow.subsingleton_chowGroup_zero_affineLine`: `CH_0(𝔸¹_κ) = 0`; every closed point `x` of `𝔸¹_κ`
@@ -66,16 +66,6 @@ theorem subsingleton_chowGroup_of_uniqueFactorizationMonoid {R : Type u} [CommRi
   have hdim : topologicalKrullDim (Spec (.of R)) = n :=
     (PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim (R := R)).trans hn
   exact (classGroupEquivChowGroup κ hdim).symm.subsingleton
-
-/-- The Chow group `CH_n(𝔸ⁿ⁺¹_κ)` of codimension-one cycles on affine space vanishes. -/
-theorem subsingleton_chowGroup_affineSpace (n : ℕ) :
-    Subsingleton (ChowGroup (Spec (.of (MvPolynomial (Fin (n + 1)) κ))) n) := by
-  have := subsingleton_chowGroup_of_uniqueFactorizationMonoid κ
-    (R := MvPolynomial (Fin (n + 1)) κ) (n := n + 1) (by
-      rw [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
-        Nat.card_eq_fintype_card, Fintype.card_fin]
-      simp)
-  simpa using this
 
 /-- On the affine line `𝔸¹_κ = Spec κ[X]`, the principal cycle of the coordinate `t`
 is the cycle of the origin `x = (t)`: `[0] = div(t)`. The coordinate is given as the image in the

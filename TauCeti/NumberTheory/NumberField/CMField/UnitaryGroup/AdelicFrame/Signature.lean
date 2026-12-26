@@ -10,9 +10,10 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Reduction
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
-# Signs of a framed hermitian space with an isotropic frame
+# Signs and isotropic vectors of a framed hermitian space
 
 Let `E` be a CM field and `V = (J, x)` a hermitian space with an adelic frame of signs `s`
 (`TauCeti.FramedHermitianSpace`). If a left-invertible `k ∈ M_{n×p}(E)` is isotropic,
@@ -24,9 +25,21 @@ At any infinite place `w`, the frame `x_w` carries `J` to `diag(s)`
 left-invertible complex matrix isotropic for `diag(s)`, and
 `TauCeti.card_le_card_preimage_of_leftInv_of_isotropic` applies.
 
-This is the sign count in the splitting of a space along an isotropic frame, and follows
+In particular, if all signs agree then `J` has no nonzero isotropic vector over `E`
+(`TauCeti.FramedHermitianSpace.eq_zero_of_forall_sign_eq_of_isotropic`). This is used to show that
+every Lagrangian of `V ⊕ V⁻` is then the graph of a rational isometry of `V`.
+
+## Attribution
+
+The sign count is the one in the splitting of a space along an isotropic frame, and follows
 `New.Space.card_le_card_preimage_of_isotropic` in `src/Lib/Adelic/Witt/IwasawaDecomposition.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+The anisotropy for equal signs is `New.Space.eq_zero_of_isotropic_of_definite` in
+`src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean`, used in the definite branch of
+`New.SiegelWeil.mul_eq_zero_of_zeroTerm_ne_zero` in `src/Lib/SiegelWeil/RallisInner/Doubling.lean`,
+of https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean). Here it is deduced from the sign count.
 -/
 
 public section
@@ -62,5 +75,23 @@ theorem card_le_card_preimage_of_isotropic {s : ι → ℤˣ} (V : FramedHermiti
     rw [conjTranspose_inv_mul_mul_mul_inv_mul hfr,
       conjTranspose_map_mul_mul (NumberField.IsCMField.complexEmbedding_complexConj E w.embedding),
       hiso, Matrix.map_zero _ (map_zero _)]
+
+/-- **The Gram form of a space whose signs all agree is anisotropic over `E`.** If all signs of
+`s` are equal, a vector `x ∈ E^n` with `x* J x = 0` is zero. -/
+theorem eq_zero_of_forall_sign_eq_of_isotropic {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    (hs : ∀ i j, s i = s j) {x : ι → E} (hx : star x ⬝ᵥ V.gram *ᵥ x = 0) : x = 0 := by
+  classical
+  by_contra h
+  -- The one-column frame `x` is isotropic, so both signs occur in `s`.
+  have hcard := V.card_le_card_preimage_of_isotropic (k := replicateCol Unit x)
+    (mem_unimodularFrames_iff.1 (mem_unimodularFrames_iff_injective_mulVecLin.2
+      (mulVec_replicateCol_injective_iff.2 h)))
+    (conjTranspose_replicateCol_mul_mul_replicateCol_eq_zero_iff.2 hx)
+  have hsign (ε : ℤˣ) : ∃ i, s i = ε := by
+    obtain ⟨i, hi⟩ := Fintype.card_pos_iff.1 (Fintype.card_pos.trans_le (hcard ε))
+    exact ⟨i, hi⟩
+  obtain ⟨i, hi⟩ := hsign 1
+  obtain ⟨j, hj⟩ := hsign (-1)
+  exact absurd (hi.symm.trans ((hs i j).trans hj)) (by decide)
 
 end TauCeti.FramedHermitianSpace

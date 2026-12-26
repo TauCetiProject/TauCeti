@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
+import Mathlib.RingTheory.Finiteness.Finsupp
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.Group.Hom.Lift.Cocycle
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.FinitelyGenerated
@@ -49,11 +50,6 @@ private noncomputable def coord (L : I →ₗ[k] k) (x : congruenceSubgroup k H 
     Derivation k H (Bialgebra.CounitAlgebra k H k) :=
   Derivation.cotangentLinearEquiv (L ∘ₗ (congruenceSubgroupEquivCotangentHom k H hI x).toAdd)
 
-private theorem algEquivSelf_coord_apply (L : I →ₗ[k] k) (x : congruenceSubgroup k H I) (h : H) :
-    Bialgebra.CounitAlgebra.algEquivSelf k H k (coord hI L x h) =
-      L ((congruenceSubgroupEquivCotangentHom k H hI x).toAdd (cotangentMap k H h)) :=
-  Derivation.algEquivSelf_cotangentLinearEquiv_apply (R := k) (A := H) (B := k) _ h
-
 private theorem coord_mul (L : I →ₗ[k] k) (x y : congruenceSubgroup k H I) :
     coord hI L (x * y) = coord hI L x + coord hI L y := by
   have h : (congruenceSubgroupEquivCotangentHom k H hI (x * y)).toAdd =
@@ -87,7 +83,8 @@ private theorem coord_conjNormal (L : I →ₗ[k] k) (p : WithConv (H →ₐ[k] 
     (Bialgebra.CounitAlgebra.algEquivSelf k H k).toAlgHom
   have hD (y : congruenceSubgroup k H I) : L' ∘ₗ D y =
       e.toLinearMap ∘ₗ (coord hI L y : H →ₗ[k] Bialgebra.CounitAlgebra k H k) := by
-    refine LinearMap.ext fun h => Eq.trans ?_ (algEquivSelf_coord_apply hI L y h).symm
+    refine LinearMap.ext fun h => Eq.trans ?_ (Derivation.algEquivSelf_cotangentLinearEquiv_apply
+      (R := k) (A := H) (B := k) _ h).symm
     exact LinearMap.congr_fun hL'
       ((congruenceSubgroupEquivCotangentHom k H hI y).toAdd (cotangentMap k H h))
   have hp (q : WithConv (H →ₐ[k] k)) :
@@ -130,14 +127,13 @@ private theorem finite_support_coord [Module.Finite k (CotangentSpace k H)] {ι 
     (Function.support fun i => coord hI (b.coord i) x).Finite := by
   classical
   let F : CotangentSpace k H →ₗ[k] I := (congruenceSubgroupEquivCotangentHom k H hI x).toAdd
-  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := k) (M := CotangentSpace k H)
-  refine (S.biUnion fun v => (b.repr (F v)).support).finite_toSet.subset fun i hi => ?_
-  by_contra h
+  obtain ⟨f, hf⟩ := (LinearMap.finsuppLinearMap_bijective_of_moduleFinite (R := k)
+    (M := CotangentSpace k H) (N := k) (ι := ι) (S := k)).surjective (b.repr.toLinearMap ∘ₗ F)
+  refine f.support.finite_toSet.subset fun i hi => Finsupp.mem_support_iff.2 fun h => hi ?_
   have h0 : b.coord i ∘ₗ F = 0 := by
-    refine LinearMap.ext_on hS fun v hv => ?_
-    by_contra h'
-    exact h (Finset.mem_biUnion.2 ⟨v, hv, Finsupp.mem_support_iff.2 h'⟩)
-  refine hi ?_
+    refine LinearMap.ext fun v => ?_
+    have := DFunLike.congr_fun (LinearMap.congr_fun hf v) i
+    simpa [h] using this.symm
   simp only [F] at h0
   simp only [coord, h0, map_zero]
 
@@ -146,16 +142,11 @@ private theorem exists_coord_eq {ι : Type*} (b : Module.Basis ι k I)
     (a : ι →₀ Derivation k H (Bialgebra.CounitAlgebra k H k)) :
     ∃ g : congruenceSubgroup k H I, ∀ i, coord hI (b.coord i) g = a i := by
   classical
-  let G₀ : CotangentSpace k H →ₗ[k] I :=
-    ∑ j ∈ a.support, (Derivation.cotangentLinearEquiv.symm (a j)).smulRight (b j)
+  let G₀ : CotangentSpace k H →ₗ[k] I := b.repr.symm.toLinearMap ∘ₗ
+    LinearMap.finsuppLinearMap k (a.mapRange Derivation.cotangentLinearEquiv.symm (map_zero _))
   have hG₀ (i) : b.coord i ∘ₗ G₀ = Derivation.cotangentLinearEquiv.symm (a i) := by
     refine LinearMap.ext fun v => ?_
-    have h : G₀ v = Finsupp.linearCombination k b
-        (Finsupp.onFinset a.support (fun j => Derivation.cotangentLinearEquiv.symm (a j) v)
-          fun j hj => Finsupp.mem_support_iff.2 fun h => hj (by simp [h])) := by
-      rw [Finsupp.linearCombination_apply, Finsupp.onFinset_sum _ (by simp)]
-      simp [G₀, LinearMap.sum_apply]
-    simp [h, Module.Basis.coord_apply]
+    simp [G₀, Module.Basis.coord_apply]
   refine ⟨(congruenceSubgroupEquivCotangentHom k H hI).symm (Multiplicative.ofAdd G₀), fun i => ?_⟩
   simp only [coord, MulEquiv.apply_symm_apply, toAdd_ofAdd, hG₀, LinearEquiv.apply_symm_apply]
 
@@ -203,10 +194,8 @@ theorem exists_conj_of_subsingleton_H1 [Group.FG Γ] [Module.Finite k (Cotangent
   have hσc (γ : Γ) : AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I) (σ γ) =
       AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)
         (AlgHom.mapValue (H := H) (Algebra.ofId k R) (ρ γ)) := by
-    have hk : (Ideal.Quotient.mkₐ k I).comp (Algebra.ofId k R) = Algebra.ofId k (R ⧸ I) :=
-      Subsingleton.elim _ _
-    refine (DFunLike.congr_fun hσ γ).trans ?_
-    simp only [MonoidHom.comp_apply, AlgHom.mapValue_apply, ← AlgHom.comp_assoc, hk]
+    rw [AlgHom.mapValue_mapValue_ofId]
+    exact DFunLike.congr_fun hσ γ
   -- `τ` is a crossed cocycle for conjugation through `σ`, with values in the congruence subgroup.
   have hK : congruenceSubgroup k H I = (AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)).ker :=
     Subgroup.ext fun _ => mem_congruenceSubgroup_iff_mapValue_eq_one

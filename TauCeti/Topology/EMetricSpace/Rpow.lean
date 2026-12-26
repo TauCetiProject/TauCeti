@@ -14,7 +14,8 @@ public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
 For nonnegative real exponents, the triangle inequality gives a split upper bound for a power
 of the extended distance in terms of powers of the distances from any fixed basepoint.
-Bi-Lipschitz charts control inverse powers of the distance for any real exponent.
+Lipschitz maps control inverse powers of the distance for nonnegative exponents, and bi-Lipschitz
+charts for any real exponent.
 -/
 
 public section
@@ -39,6 +40,20 @@ theorem edist_rpow_le_mul_edist_rpow_add_mul_edist_rpow {r : ℝ} (hr : 0 ≤ r)
 
 end TauCeti
 
+/-- A `K`-Lipschitz map distorts the inverse distance kernel of a nonnegative order `q` by at most
+`(max K 1) ^ q`, including on the diagonal. -/
+theorem LipschitzOnWith.inv_edist_rpow_le {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {f : X → Y} {K : ℝ≥0} {s : Set X} (hf : LipschitzOnWith K f s)
+    {q : ℝ} (hq : 0 ≤ q) {x y : X} (hx : x ∈ s) (hy : y ∈ s) :
+    (edist x y ^ q)⁻¹ ≤ (↑(max K 1) : ℝ≥0∞) ^ q * (edist (f x) (f y) ^ q)⁻¹ := by
+  have h := ENNReal.rpow_le_rpow ((hf.weaken (le_max_left K 1)) hx hy) hq
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hq] at h
+  have h₀ : 0 < (↑(max K 1) : ℝ≥0∞) ^ q := ENNReal.rpow_pos_of_nonneg (by positivity) hq
+  have ht : (↑(max K 1) : ℝ≥0∞) ^ q ≠ ∞ := by finiteness
+  have hiq := ENNReal.inv_le_inv.mpr h
+  rw [ENNReal.mul_inv (.inl h₀.ne') (.inl ht)] at hiq
+  exact (ENNReal.mul_inv_cancel_left h₀.ne' ht).symm.le.trans (mul_le_mul_right hiq _)
+
 /-- A bi-Lipschitz chart distorts the inverse distance kernel of order `q` by at most
 `(max K 1) ^ |q|`, including on the diagonal. -/
 theorem OpenPartialHomeomorph.inv_edist_rpow_le {X Y : Type*} [PseudoEMetricSpace X]
@@ -49,13 +64,7 @@ theorem OpenPartialHomeomorph.inv_edist_rpow_le {X Y : Type*} [PseudoEMetricSpac
   -- Positive kernel exponents use the forward bound, negative ones the inverse bound.
   rcases le_total 0 q with hq | hq
   · rw [abs_of_nonneg hq]
-    have h := ENNReal.rpow_le_rpow ((he.weaken (le_max_left K 1)) hx hy) hq
-    rw [ENNReal.mul_rpow_of_nonneg _ _ hq] at h
-    have h₀ : 0 < (↑(max K 1) : ℝ≥0∞) ^ q := ENNReal.rpow_pos_of_nonneg (by positivity) hq
-    have ht : (↑(max K 1) : ℝ≥0∞) ^ q ≠ ∞ := by finiteness
-    have hiq := ENNReal.inv_le_inv.mpr h
-    rw [ENNReal.mul_inv (.inl h₀.ne') (.inl ht)] at hiq
-    exact (ENNReal.mul_inv_cancel_left h₀.ne' ht).symm.le.trans (mul_le_mul_right hiq _)
+    exact he.inv_edist_rpow_le hq hx hy
   · have h := (hi.weaken (le_max_left K 1)) (e.map_source hx) (e.map_source hy)
     rw [e.left_inv hx, e.left_inv hy] at h
     rw [abs_of_nonpos hq, ← ENNReal.rpow_neg, ← ENNReal.rpow_neg,
