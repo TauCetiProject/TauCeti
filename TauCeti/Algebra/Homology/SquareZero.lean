@@ -17,9 +17,9 @@ public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.Quotient.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.DirectSum.Component
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
+import TauCeti.RingTheory.Idempotents.Module
 
 import TauCeti.LinearAlgebra.Prod
 
@@ -507,15 +507,14 @@ theorem sum_homologyMap_apply_of_sum_eq_id (s : Finset ι)
   exact congrArg _ (Subtype.ext (by simpa using congr($hsum z)))
 
 /-- **Orthogonal idempotent chain maps adding up to the identity split the homology.** If the
-chain maps `p i` are idempotent, `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s`
-add up to the identity, then the homology is the internal direct sum of the images of the maps
-induced by the `p i`. -/
+chain maps `p i` satisfy `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s` add up
+to the identity (so that each `p i` is idempotent), then the homology is the internal direct sum
+of the images of the maps induced by the `p i`. -/
 theorem isInternal_range_homologyMap [DecidableEq ι] (s : Finset ι)
-    (hpp : ∀ i, p i ∘ₗ p i = p i) (hpq : ∀ i j, i ≠ j → p i ∘ₗ p j = 0)
+    (hpq : ∀ i j, i ≠ j → p i ∘ₗ p j = 0)
     (hsum : ∑ i ∈ s, p i = LinearMap.id) :
     DirectSum.IsInternal fun i => range (homologyMap (p i) hd hd (hp i)) :=
-  TauCeti.DirectSum.isInternal_range_of_sum_eq s
-    (fun i => homologyMap_homologyMap_of_comp_eq (hpp i))
+  TauCeti.isInternal_range_of_sum_eq s
     (fun i j hij => homologyMap_homologyMap_of_comp_eq_zero (hpq i j hij))
     (sum_homologyMap_apply_of_sum_eq_id s hsum)
 

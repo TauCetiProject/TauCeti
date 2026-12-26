@@ -67,7 +67,10 @@ the difference of two inverses through the resolvent identity,
 `‖f⁻¹ - g⁻¹‖ ≤ ‖f⁻¹‖ ‖g - f‖ ‖g⁻¹‖`
 (`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`). Precomposition by an
 operator `T`, as a map between spaces of operators, has norm at most `‖T‖`
-(`ContinuousLinearMap.norm_precomp_le`). A finite combination `∑ i ∈ s, c i • L i` of operators
+(`ContinuousLinearMap.norm_precomp_le`), and any multiple of `‖(T - S) ∘ L‖` is small for `S` near
+`T` (`ContinuousLinearMap.eventually_mul_norm_sub_comp_lt`). Composing a `K`-Lipschitz family of
+operators `g` with an operator `T` of norm at most `β` gives `‖T ∘ (g x - g y)‖ ≤ β K dist x y`
+(`LipschitzOnWith.norm_clm_comp_sub_le`). A finite combination `∑ i ∈ s, c i • L i` of operators
 with `‖c i‖ ≤ M i` has norm at most `∑ i ∈ s, M i * ‖L i‖`
 (`ContinuousLinearMap.norm_sum_smul_le`).
 
@@ -138,7 +141,9 @@ of a normed `𝕜'`-space, the rank-one map `c.smulRight f : x ↦ c x • f` ha
 (`ContinuousLinearMap.norm_smulRight_le`). Mathlib's `ContinuousLinearMap.norm_smulRight_apply`
 is the equality for scalar-valued `c`; the inequality applies for instance to the real-linear maps
 `(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space, which have norm at most
-`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`).
+`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`). If the norms `‖c i‖` sum to one and `‖A i‖ ≤ C`,
+then `∑ i ∈ s, (c i • A i + (a i).smulRight (w i))` has norm at most `C + ∑ i ∈ s, ‖a i‖ * ‖w i‖`
+(`ContinuousLinearMap.norm_sum_smul_add_smulRight_le`).
 
 A **metric quotient map**, an operator `q` with `‖q‖ ≤ 1` lifting every vector of norm less than
 `r` to a vector of norm less than `r`, maps each open ball about `0` onto the open ball of the same
@@ -389,6 +394,21 @@ theorem tendsto_of_norm_sub_le {T₀ : E →SL[σ] F} {g : ι → ℝ} (hT : ∀
 
 end SemilinearFamily
 
+/-- Composing an operator-valued map `g`, `K`-Lipschitz on `s`, with a continuous semilinear map
+`T` of norm at most `β` gives `‖T ∘ (g x - g y)‖ ≤ β K dist x y` on `s`. -/
+theorem _root_.LipschitzOnWith.norm_clm_comp_sub_le {α 𝕜₁ 𝕜₂ 𝕜₃ E F G : Type*}
+    [PseudoMetricSpace α] [NontriviallyNormedField 𝕜₁] [NontriviallyNormedField 𝕜₂]
+    [NontriviallyNormedField 𝕜₃] [SeminormedAddCommGroup E] [NormedSpace 𝕜₁ E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] [SeminormedAddCommGroup G] [NormedSpace 𝕜₃ G]
+    {σ₁₂ : 𝕜₁ →+* 𝕜₂} {σ₂₃ : 𝕜₂ →+* 𝕜₃} {σ₁₃ : 𝕜₁ →+* 𝕜₃} [RingHomCompTriple σ₁₂ σ₂₃ σ₁₃]
+    [RingHomIsometric σ₁₂] [RingHomIsometric σ₂₃]
+    {g : α → E →SL[σ₁₂] F} {s : Set α} {K : NNReal} (hg : LipschitzOnWith K g s)
+    {T : F →SL[σ₂₃] G} {β : ℝ} (hT : ‖T‖ ≤ β) {x y : α} (hx : x ∈ s) (hy : y ∈ s) :
+    ‖T.comp (g x - g y)‖ ≤ β * K * dist x y := by
+  rw [mul_assoc]
+  refine (opNorm_comp_le _ _).trans (mul_le_mul hT ?_ (norm_nonneg _) ((norm_nonneg _).trans hT))
+  simpa only [dist_eq_norm] using hg.dist_le_mul x hx y hy
+
 variable {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜]
 variable [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
 variable [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
@@ -473,6 +493,14 @@ theorem norm_precomp_le {Z : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜
     (T : X →L[𝕜] Y) : ‖(precomp Z T : (Y →L[𝕜] Z) →L[𝕜] X →L[𝕜] Z)‖ ≤ ‖T‖ :=
   opNorm_le_bound _ (norm_nonneg T) fun f ↦ by
     simpa only [precomp_apply, mul_comm] using opNorm_comp_le f T
+
+/-- For a fixed bounded operator `L`, a multiple of the norm of `(T - S) ∘ L` is small for `S` near
+`T` in operator norm. -/
+theorem eventually_mul_norm_sub_comp_lt {Z : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+    (T : Y →L[𝕜] Z) (L : X →L[𝕜] Y) (c : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ S in 𝓝 T, c * ‖(T - S) ∘L L‖ < δ := by
+  have : Continuous fun S : Y →L[𝕜] Z ↦ c * ‖(T - S) ∘L L‖ := by fun_prop
+  exact this.continuousAt.eventually_lt_const (by simpa using hδ)
 
 /-- A combination `∑ i ∈ s, c i • L i` of operators with coefficients `‖c i‖ ≤ M i` has operator
 norm at most `∑ i ∈ s, M i * ‖L i‖`. -/
@@ -685,6 +713,18 @@ theorem norm_smulRight_le (c : E →L[𝕜] 𝕜') (f : F) : ‖c.smulRight f‖
 /-- The rank-one map `x ↦ x • f` on `𝕜'` has norm at most `‖f‖`. -/
 theorem norm_id_smulRight_le (f : F) : ‖(ContinuousLinearMap.id 𝕜 𝕜').smulRight f‖ ≤ ‖f‖ :=
   (norm_smulRight_le _ f).trans (mul_le_of_le_one_left (norm_nonneg f) norm_id_le)
+
+/-- A combination `∑ i ∈ s, c i • A i` of operators of norm at most `C`, with coefficients whose
+norms sum to one (for instance a convex combination), plus the rank-one maps `x ↦ a i x • w i`, has
+norm at most `C + ∑ i ∈ s, ‖a i‖ * ‖w i‖`. -/
+theorem norm_sum_smul_add_smulRight_le {ι : Type*} {s : Finset ι} {c : ι → 𝕜} {A : ι → E →L[𝕜] F}
+    {C : ℝ} (hc : ∑ i ∈ s, ‖c i‖ = 1) (hA : ∀ i ∈ s, ‖A i‖ ≤ C) (a : ι → E →L[𝕜] 𝕜') (w : ι → F) :
+    ‖∑ i ∈ s, (c i • A i + (a i).smulRight (w i))‖ ≤ C + ∑ i ∈ s, ‖a i‖ * ‖w i‖ := by
+  calc _ ≤ ∑ i ∈ s, (‖c i‖ * C + ‖a i‖ * ‖w i‖) := norm_sum_le_of_le _ fun i hi ↦
+        norm_add_le_of_le ((norm_smul_le _ _).trans
+          (mul_le_mul_of_nonneg_left (hA i hi) (norm_nonneg _))) (norm_smulRight_le _ _)
+    _ = C + ∑ i ∈ s, ‖a i‖ * ‖w i‖ := by
+        rw [Finset.sum_add_distrib, ← Finset.sum_mul, hc, one_mul]
 
 end SmulRight
 

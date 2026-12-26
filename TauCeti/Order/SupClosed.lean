@@ -22,6 +22,19 @@ and passes to joins of two disjoint elements and to joins of monotone families h
 every pairwise disjoint family on which it holds. Adjoining `⊥` to a family whose meets lie in
 it whenever they are not `⊥` gives an inf-closed family (`TauCeti.infClosed_insert_bot`). These
 are the lattice ingredients of Mayer–Vietoris induction on open sets.
+
+For two families of sets `p` and `q`, the products `A ×ˢ K` with `A ∈ p` and `K ∈ q` form a family
+closed under binary intersections if `p` and `q` are (`InfClosed.image2_prod`). If `p` is closed
+under binary unions, the finite unions of such products project onto sets of `insert ∅ p`
+(`SupClosed.fst_image_mem_insert_empty_of_mem_supClosure_image2_prod`).
+
+## Provenance
+
+The two lemmas on products are adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Choquet/CompactSystem.lean` by Rémy Degenne, where the second one is stated for a
+family `p` which contains `∅`.
 -/
 
 public section
@@ -92,7 +105,32 @@ theorem iSup_of_pairwise_disjoint {α ι : Type*} [Order.Frame α] (P : α → P
 
 end TauCeti
 
+namespace SupClosed
+
+/-- If the family `p` is closed under binary unions, the projection of a union of a nonempty finite
+family of products `A ×ˢ K` with `A ∈ p` is empty or belongs to `p`. -/
+theorem fst_image_mem_insert_empty_of_mem_supClosure_image2_prod {α β : Type*} {p : Set (Set α)}
+    {q : Set (Set β)} (hp : SupClosed p) {t : Set (α × β)}
+    (ht : t ∈ supClosure (Set.image2 (· ×ˢ ·) p q)) : Prod.fst '' t ∈ insert ∅ p := by
+  have hp_insert : SupClosed (insert ∅ p) := hp.insert_lowerBounds fun A _ ↦ Set.empty_subset A
+  refine supClosure_min (t := {t | Prod.fst '' t ∈ insert ∅ p}) ?_ (fun t ht t' ht' ↦ ?_) ht
+  · rintro _ ⟨A, hA, K, -, rfl⟩
+    rcases K.eq_empty_or_nonempty with rfl | hK
+    · simp
+    · exact Set.mem_insert_of_mem _ (by simpa [Set.fst_image_prod _ hK])
+  · rw [Set.mem_ofPred_eq, Set.image_union]
+    exact hp_insert ht ht'
+
+end SupClosed
+
 namespace InfClosed
+
+/-- The products `A ×ˢ K` with `A ∈ p` and `K ∈ q` form a family closed under binary intersections
+if `p` and `q` are. -/
+theorem image2_prod {α β : Type*} {p : Set (Set α)} {q : Set (Set β)} (hp : InfClosed p)
+    (hq : InfClosed q) : InfClosed (Set.image2 (· ×ˢ ·) p q) := by
+  rintro _ ⟨A, hA, K, hK, rfl⟩ _ ⟨A', hA', K', hK', rfl⟩
+  exact ⟨A ∩ A', hp hA hA', K ∩ K', hq hK hK', Set.prod_inter_prod.symm⟩
 
 /-- Finite joins of members of an inf-closed family are closed under infimum. -/
 theorem exists_finset_sup_inf {α : Type*} [DistribLattice α] [OrderBot α]

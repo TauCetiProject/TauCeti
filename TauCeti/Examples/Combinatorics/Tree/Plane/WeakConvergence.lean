@@ -89,23 +89,16 @@ example (g : LocallyFiniteTree →ᵇ ℝ) :
   refine tendsto_const_nhds.congr' ((eventually_ge_atTop h).mono fun n hn ↦ ?_)
   by_cases ht : (regular 1).truncate h = t <;> simp [ht, truncate_path hn]
 
-/-- The ray has at most one ray, since it has a single vertex in every generation. -/
-theorem subsingleton_isRay_regular_one : {r | (regular 1).IsRay r}.Subsingleton := by
-  intro r hr r' hr'
-  funext n
-  have hgen : {u | (regular 1).IsVertex u ∧ u.length = n}.encard ≤ 1 := by
-    rw [← natCast_generationSize, regular_eq, generationSize_prune_const]
-    simp
-  exact Set.encard_le_one_iff_subsingleton.1 hgen ⟨hr.isVertex n, hr.length_apply n⟩
-    ⟨hr'.isVertex n, hr'.length_apply n⟩
-
 -- The grafting criterion: by local convergence, the mass of a finite tree is eventually `0`, and if
 -- the ray lies in the open set `𝕋(t, x)`, then so do all long enough paths.
 example (g : LocallyFiniteTree →ᵇ ℝ) :
     Tendsto (fun n ↦ ∫ T, g T ∂(Measure.dirac (path n).toLocallyFinite)) atTop
       (𝓝 (∫ T, g T ∂(Measure.dirac (regular 1)))) := by
   refine tendsto_integral_of_le_liminf_graftSet _ _ ?_ (fun t ↦ ?_) (fun t x _ _ ↦ ?_) g
-  · simpa [ae_dirac_eq] using subsingleton_isRay_regular_one
+  · -- the ray has a single vertex in every generation
+    have hray : {r | (regular 1).IsRay r}.Subsingleton :=
+      subsingleton_setOf_isRay_of_generationSize_le_one (by simp [regular_eq])
+    simpa [ae_dirac_eq] using hray
   · have hray : regular 1 ≠ t.toLocallyFinite := fun h ↦ by
       have := h ▸ t.isFinite_toLocallyFinite
       simp [regular_eq] at this

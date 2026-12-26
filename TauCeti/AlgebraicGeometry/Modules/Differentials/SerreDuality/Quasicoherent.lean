@@ -52,7 +52,7 @@ theorem bijective_residueTraceDualityHom_of_isQuasicoherent (F : X.Modules)
     have := (isPseudoCoherent_of_isLocallyNoetherian (K.obj j)).isFinitePresentation
     exact bijective_residueTraceDualityHom_of_isFinitePresentation hk (K.obj j)
   have hc := bijective_cohomologyFunctionalHom_of_isColimit _
-    F.finiteTypeSubobjectIsColimit (fun j ↦ inferInstance) h
+    F.finiteTypeSubobjectIsColimit h
   rw [F.finiteTypeSubobjectCocone_pt] at hc
   exact hc
 

@@ -22,8 +22,9 @@ For a Levi-Civita connection the resulting two-tensor is symmetric for every ela
 
 For unit arguments, the absolute value of the part independent of elapsed time is bounded by
 the rough Laplacian bound, half the scalar Hessian bound and three times the squared dimension
-times the squared curvature norm. These estimates control the vector term in the Harnack
-quadratic lower bound.
+times the squared curvature norm. In an orthonormal frame and at nonnegative elapsed time,
+adding the Ricci contraction bound also controls the full two-tensor. These estimates
+control the vector term in the Harnack quadratic lower bound.
 
 ## References
 
@@ -180,6 +181,27 @@ theorem abs_harnackM_sub_ricciTensor_div_le_of_bound
     gcongr; exact cov.riemannCurvatureNorm_nonneg x
   have hdim : 0 ≤ 3 * (Fintype.card ι : ℝ) ^ 2 := by positivity
   linarith only [mul_le_mul_of_nonneg_left hsq hdim]
+
+/-- The full Harnack two-tensor in an orthonormal frame is bounded by the bound on its
+time-independent part plus the explicit reciprocal-time Ricci term. -/
+theorem abs_harnackM_le_of_bound
+    {τ : ℝ} (hτ : 0 ≤ τ) (x : M) {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (i j : ι) {K : ℝ}
+    (hK : cov.riemannCurvatureNorm x ≤ K)
+    (hL : |⟪(cov.hom cov).roughLaplacian ∇ A x (b i), b j⟫_ℝ| ≤ K)
+    (hH : |hessian I cov.scalarCurvature x (b i) (b j)| ≤ K) :
+    |cov.harnackM τ x (b i) (b j)| ≤ 3 * K / 2 + 3 * (Fintype.card ι : ℝ) ^ 2 * K ^ 2 +
+      (Fintype.card ι : ℝ) * K / (2 * τ) := by
+  have hm := cov.abs_harnackM_sub_ricciTensor_div_le_of_bound τ x b i j hK hL hH
+  have hn : Module.finrank ℝ E = Fintype.card ι :=
+    (TauCeti.finrank_tangentSpace x).symm.trans (Module.finrank_eq_card_basis b.toBasis)
+  have hr := cov.abs_ricciTensor_le_finrank_mul_riemannCurvatureNorm x (b i) (b j)
+  simp only [b.orthonormal.1, mul_one, hn] at hr
+  have hr' := hr.trans (mul_le_mul_of_nonneg_left hK (Nat.cast_nonneg _))
+  have hbound := abs_add_le (cov.harnackM τ x (b i) (b j) - cov.ricciTensor x (b i) (b j) / (2 * τ))
+    (cov.ricciTensor x (b i) (b j) / (2 * τ))
+  rw [sub_add_cancel, abs_div, abs_of_nonneg (show 0 ≤ 2 * τ by positivity)] at hbound
+  exact hbound.trans (add_le_add hm (div_le_div_of_nonneg_right hr' (by positivity)))
 
 /-- The Ricci square in Hamilton's two-tensor is the squared fibre norm of raised Ricci
 after tracing in an orthonormal basis. -/

@@ -91,6 +91,12 @@ while `1/2 + 1/2 = 1` has border rank `1`.
   the border rank.
 * `TauCeti.CoordTensor.card_le_borderRank_of_det_ne_zero`: over a commutative ring with at
   least one party, the size of any nonzero flattening minor bounds the border rank from below.
+* `TauCeti.CoordTensor.borderRank_unaryCast`, `TauCeti.CoordTensor.tensorRank_unaryCast`,
+  `TauCeti.CoordTensor.unaryCast_restrictLE_unaryCast_iff`: with at least two parties over a
+  nontrivial commutative semiring, `Nat.unaryCast n` has border rank and tensor rank `n`, since
+  its flattening at one party has the identity matrix of size `n` as a submatrix, and restriction
+  orders the unit tensors as `ℕ`. With one party this fails: the vector `(1, 1)` is the image of
+  `(1)` under a `2 × 1` matrix.
 
 ## References
 
@@ -461,6 +467,58 @@ theorem card_le_borderRank_of_det_ne_zero {R κ : Type*} [CommRing R] [Nonempty 
     Fintype.card κ ≤ t.borderRank := by
   rw [Matrix.det_eq_detp_sub_detp, sub_ne_zero] at hd
   exact t.card_le_borderRank_of_detp_ne s x hd
+
+/-- With at least two parties over a nontrivial commutative semiring, the unit tensor
+`Nat.unaryCast n` has border rank `n`. -/
+@[simp]
+theorem borderRank_unaryCast [Nontrivial F] [Nontrivial ι] (n : ℕ) :
+    (Nat.unaryCast n : CoordTensor F ι).borderRank = n := by
+  classical
+  refine le_antisymm (hasBorderDecomposition_zero_iff.2
+    (restrictLE_unaryCast_iff.1 (restrictLE_refl _))).borderRank_le ?_
+  -- For the lower bound, the flattening at one party has the identity matrix of size `n` as a
+  -- submatrix.
+  obtain ⟨p₀, p₁, hp⟩ := exists_pair_ne ι
+  let x (i : Fin n) (p : ι) : Fin ((Nat.unaryCast n : CoordTensor F ι).dim p) :=
+    Fin.cast (dim_unaryCast n p).symm i
+  have hM : (Matrix.of fun i j => (Nat.unaryCast n : CoordTensor F ι).coeff
+      fun p => if p = p₀ then x i p else x j p) = 1 := by
+    ext i j
+    have key (k : Fin n) :
+        (∀ p, (((if p = p₀ then x i p else x j p) : Fin _) : ℕ) = k) ↔ i = j ∧ k = i := by
+      refine ⟨fun h => ?_, fun ⟨hij, hki⟩ p => by split_ifs <;> simp [x, hij, hki]⟩
+      have h₀ := h p₀
+      have h₁ := h p₁
+      simp only [↓reduceIte, hp.symm, x, Fin.val_cast] at h₀ h₁
+      exact ⟨Fin.ext (h₀.trans h₁.symm), Fin.ext h₀.symm⟩
+    rw [Matrix.of_apply, coeff_unaryCast, Matrix.one_apply]
+    simp only [Fintype.prod_boole, key, ite_and]
+    split_ifs <;> simp
+  have := card_le_borderRank_of_detp_ne (Nat.unaryCast n : CoordTensor F ι) (· = p₀) x
+    (a := 1) (b := -1) (by rw [hM, detp_one_one, detp_neg_one_one]; exact one_ne_zero)
+  simpa using this
+
+/-- With at least two parties over a nontrivial commutative semiring, the unit tensor
+`Nat.unaryCast n` has tensor rank `n`. -/
+@[simp]
+theorem tensorRank_unaryCast [Nontrivial F] [Nontrivial ι] (n : ℕ) :
+    (Nat.unaryCast n : CoordTensor F ι).tensorRank = n := by
+  classical
+  refine le_antisymm ?_ ?_
+  · rw [tensorRank_def]
+    exact Nat.sInf_le (restrictLE_unaryCast_iff.1 (restrictLE_refl _))
+  · simpa only [borderRank_unaryCast] using
+      borderRank_le_tensorRank (Nat.unaryCast n : CoordTensor F ι)
+
+/-- With at least two parties over a nontrivial commutative semiring, restriction orders the unit
+tensors as `ℕ`: `Nat.unaryCast m` is a restriction of `Nat.unaryCast n` exactly when `m ≤ n`. -/
+@[simp]
+theorem unaryCast_restrictLE_unaryCast_iff [DecidableEq ι] [Nontrivial F] [Nontrivial ι]
+    {m n : ℕ} :
+    (Nat.unaryCast m : CoordTensor F ι).restrictLE (Nat.unaryCast n) ↔ m ≤ n := by
+  refine ⟨fun h => ?_, fun h => restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 ?_)⟩
+  · simpa only [tensorRank_unaryCast] using tensorRank_le_of_restrictLE h
+  · rwa [tensorRank_unaryCast]
 
 end CoordTensor
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.MvZpExtension
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.FieldTheory.Galois.Quotient
 
 /-!

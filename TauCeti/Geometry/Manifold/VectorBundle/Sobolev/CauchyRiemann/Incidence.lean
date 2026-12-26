@@ -93,7 +93,10 @@ theory of operators extended by finitely many constraints
   has the same incidence sign
   (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_sectionTransport`), since `Φ` carries
   the canonical orientations to each other and turns the evaluation at the points into the
-  evaluation followed by the complex-linear isomorphism `Π i, Φ (x i)` of the fibres. It only
+  evaluation followed by the complex-linear isomorphism `Π i, Φ (x i)` of the fibres. The same
+  argument applies to operators over two different surfaces, whose realizations are conjugate
+  through isomorphisms of Sobolev spaces compatible with the evaluations
+  (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_comp_eq`). It only
   sees `D` on `C¹` sections: operators agreeing there have the same incidence sign
   (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_congr`).
   When `D` commutes with multiplication by `i`, the incidence orientation map, built from the
@@ -953,6 +956,65 @@ theorem exists_pos_forall_incidenceSign_eq (hp : 1 < p) (hp_top : p ≠ ⊤)
   rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1]
   exact (mul_le_of_le_one_left (norm_nonneg _) ht.2).trans_lt hδ
 
+/-! ### Naturality -/
+
+section Naturality
+
+variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace ℂ M'] [IsManifold 𝓘(ℂ) ∞ M'] [T2Space M']
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G]
+  [IsScalarTower ℝ ℂ G] [FiniteDimensional ℝ G]
+  {W : M' → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+  [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  [∀ x, ContinuousSMul ℂ (W x)] [FiberBundle G W] [VectorBundle ℂ G W]
+
+local instance instVectorBundleRealCauchyRiemannIncidenceSignNaturality : VectorBundle ℝ G W :=
+  VectorBundle.restrictScalars ℝ ℂ G W
+
+variable [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)]
+  {D' : (Π x : M', W x) → Π x : M', TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] W x}
+
+/-- **Naturality of the incidence sign.** Let `D` and `D'` be smooth real Cauchy–Riemann operators
+on complex vector bundles `V` over `M` and `W` over `M'`, and let `e₁` and `e₂` be isomorphisms of
+the spaces of `W^{1,p}` sections and of `Lᵖ` `(0,1)`-forms, commuting with multiplication by `i`,
+which conjugate the realization of `D` to that of `D'` and the realization of the complex-linear
+part of `D` to that of `D'`. If `e₁` turns the values of a section at the points `x i` of `M` into
+the values of its image at the points `x' i` of `M'`, through complex linear isomorphisms `ψ i` of
+the fibres, then the incidence sign of `D'` at `x'` is that of `D` at `x`. -/
+theorem incidenceSign_eq_of_comp_eq
+    (hD' : IsRealCauchyRiemannOperator G (ofComplexManifold ℂ M') D')
+    (hD's : ContMDiffCovariantDerivativeOn G ∞ D' univ) (B : FiniteBundleAtlas ℂ M' G W)
+    (e₁ : SobolevSection A volume p 1 ≃L[ℝ] SobolevSection B volume p 1)
+    (e₂ : zeroOneSobolevSections A volume p 0 ≃L[ℝ] zeroOneSobolevSections B volume p 0)
+    (he₁ : ∀ w, e₁ (SobolevSection.almostComplexStructure A volume p 1 w) =
+      SobolevSection.almostComplexStructure B volume p 1 (e₁ w))
+    (he₂ : ∀ w, e₂ (zeroOneSobolevSections.almostComplexStructure A volume p 0 w) =
+      zeroOneSobolevSections.almostComplexStructure B volume p 0 (e₂ w))
+    (hDc : hD'.complexLinearPartSobolevL B hD's p ∘L (e₁ : SobolevSection A volume p 1 →L[ℝ] _) =
+      (e₂ : zeroOneSobolevSections A volume p 0 →L[ℝ] _) ∘L hD.complexLinearPartSobolevL A hDs p)
+    (hDe : hD'.sobolevL B hD's volume p ∘L (e₁ : SobolevSection A volume p 1 →L[ℝ] _) =
+      (e₂ : zeroOneSobolevSections A volume p 0 →L[ℝ] _) ∘L hD.sobolevL A hDs volume p)
+    (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
+    (hc' : SobolevSection.HasContinuousRepresentatives B volume p 1) {ι : Type*} [Finite ι]
+    {x : ι → M} {x' : ι → M'} (ψ : ∀ i, V (x i) ≃ₗ[ℂ] W (x' i))
+    (hψ : ∀ w i, SobolevSection.toSection (e₁ w) (x' i) =
+      ψ i (SobolevSection.toSection w (x i))) :
+    hD'.incidenceSign B hD's hp hp_top hc' x' = hD.incidenceSign A hDs hp hp_top hc x := by
+  have := VectorBundle.finiteDimensional_pi ℝ F V x
+  have := VectorBundle.finiteDimensional_pi ℝ G W x'
+  rw [incidenceSign_def, incidenceSign_def,
+    ← hD.map_detLineCongr_canonicalDetLineOrientation_of_comp_eq A hDs hD' hD's B e₁ e₂ he₁ he₂
+      hDc hDe hp hp_top]
+  -- `e₁` turns the evaluation at `x` into the evaluation at `x'` through the complex-linear
+  -- isomorphism `Π i, ψ i` of the fibres, which does not change the complex sign.
+  refine Module.Ray.complexAugmentationSign_map_detLineCongr_of_equiv _ _ _
+    (LinearEquiv.piCongrRight ψ) (fun w ↦ ?_) _
+  ext i
+  simp [hψ]
+
+end Naturality
+
 /-! ### Bundle isomorphisms -/
 
 section Transport
@@ -1004,16 +1066,11 @@ theorem incidenceSign_sectionTransport (B : FiniteBundleAtlas ℂ M G W) (hp : 1
   -- The isomorphisms induced by `Φ` carry the canonical orientation of `D` to that of its
   -- transport. They turn the evaluation at the points into the evaluation followed by the
   -- complex-linear isomorphism `Π i, Φ (x i)` of the fibres (`toSection_bundleMapL`), which
-  -- does not change the complex sign (`complexAugmentationSign_restrictScalars_comp`).
-  let ψ : (Π i, V (x i)) ≃ₗ[ℂ] Π i, W (x i) :=
-    LinearEquiv.piCongrRight fun i ↦ (Φ (x i)).toLinearEquiv
-  refine (Module.Ray.complexAugmentationSign_map_detLineCongr _ _ _
-    (g := (ψ.toLinearMap.restrictScalars ℝ) ∘ₗ
-      (ContinuousLinearMap.pi fun i ↦ SobolevSection.evalL hc₀ (x i) :
-        SobolevSection A₀ volume p 1 →ₗ[ℝ] Π i, V (x i))) (fun w ↦ ?_) _).trans
-    (Module.Ray.complexAugmentationSign_restrictScalars_comp ψ _)
+  -- does not change the complex sign.
+  refine Module.Ray.complexAugmentationSign_map_detLineCongr_of_equiv _ _ _
+    (LinearEquiv.piCongrRight fun i ↦ (Φ (x i)).toLinearEquiv) (fun w ↦ ?_) _
   ext i
-  simp [ψ, SobolevSection.toSection_bundleMapL _ hc₀]
+  simp [SobolevSection.toSection_bundleMapL _ hc₀]
 
 end Transport
 

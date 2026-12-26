@@ -36,7 +36,7 @@ vanishing statements come from the general criterion
 Taubes's canonical homology orientation is the complex orientation of `det δ_ω`, and it is read
 off through complex frames of `ker δ_ω` and of a complement of its range
 (`TauCeti.SeibergWitten.`
-`isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul`). When
+`isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem`). When
 `ker δ_ω` is two-dimensional, as when `b₁(Y_φ) = 1`, the frame `(ds, dt)` of `ker δ_ω`, with `ds`
 first, is complex positive. This is the `H¹` half of the comparison of the canonical homology
 orientation of `S¹ × Y_φ` with its product orientation; the `H⁰ ⊕ H⁺` half is the frame
@@ -201,8 +201,9 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsComp
     convert linearIndependent_mpullback_fst_timeForm_mpullback_snd_timeForm φ using 1
     funext k
     fin_cases k <;> rfl
-  have h := isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul
-      o _ hJo hC hCJ (n := 1) hker hCc hind hfC
+  have h := isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem o _ hJo
+      (SeibergWitten.isComplexLinearMap_complexDeformationOperator o _ hJo) hC hCJ (n := 1) hker hCc
+      hind hfC
       (by rwa [SmoothAlmostComplexStructure.kahlerTwoForm_eq_of_inner_eq hg]) hψ
   rw [hframe] at h
   exact h

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.LinearRecurrence.Basic
 public import TauCeti.Algebra.LinearRecurrence.ExponentialPolynomial
 import Mathlib.Data.Finsupp.Indicator
+import TauCeti.Algebra.LinearRecurrence.NatShift
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
@@ -79,17 +80,10 @@ variable {R : Type*} [CommRing R] (E : LinearRecurrence R)
 forward shift `u ↦ (n ↦ u (n + 1))`, annihilates it. -/
 theorem isSolution_iff_aeval_charPoly_apply {u : ℕ → R} :
     E.IsSolution u ↔ aeval (LinearMap.funLeft R R Nat.succ) E.charPoly u = 0 := by
-  have hpow (k n : ℕ) : ((LinearMap.funLeft R R Nat.succ) ^ k) u n = u (n + k) := by
-    induction k generalizing n with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', mul_apply_eq_comp, LinearMap.funLeft_apply, ih]
-      congr 1
-      omega
   have h (n : ℕ) : aeval (LinearMap.funLeft R R Nat.succ) E.charPoly u n =
       u (n + E.order) - ∑ i, E.coeffs i * u (n + i) := by
     simp [charPoly, ← C_mul_X_pow_eq_monomial, Finset.sum_apply, LinearMap.sum_apply,
-      Module.algebraMap_end_apply, hpow]
+      Module.algebraMap_end_apply]
   simp only [IsSolution, funext_iff, Pi.zero_apply, h, sub_eq_zero]
 
 /-- If `p.degree` is less than the multiplicity of `θ` as a root of the characteristic

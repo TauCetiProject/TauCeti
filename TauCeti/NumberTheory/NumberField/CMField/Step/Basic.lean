@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.LocalUnits
 
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Continuity
@@ -35,6 +35,9 @@ the principal ideles of `E'`.
 
 ## Main results
 
+* `TauCeti.NumberField.IsCMField.unitsOfAdicCompletion_mem_kerCompNorm`: a finite idele of `E'`
+  concentrated at one place lies in `kerCompNorm E E' μ` when `μ` is trivial on the local units at
+  the place below.
 * `TauCeti.NumberField.IsCMField.IsStep.prime_finrank`: the degree of a step is prime.
 * `TauCeti.NumberField.IsCMField.IsStep.isOpen_kerCompNorm`,
   `TauCeti.NumberField.IsCMField.IsStep.isClosed_kerCompNorm`: `kerCompNorm E E' μ` is open and
@@ -94,6 +97,16 @@ omit [IsCMField E] in
 theorem mem_kerCompNorm {y : (𝔸ᶠ[E'])ˣ} :
     y ∈ kerCompNorm E E' μ ↔ μ (Units.map (finiteAdeleNorm E E') y) = 1 :=
   Iff.rfl
+
+omit [IsCMField E] in
+/-- A finite idele of `E'` concentrated at the place `u` lies in `kerCompNorm E E' μ` when `μ` is
+trivial on the local units at the place below `u`. -/
+theorem unitsOfAdicCompletion_mem_kerCompNorm {u : HeightOneSpectrum (𝓞 E')}
+    (hμ : ∀ x, μ (FiniteAdeleRing.unitsOfAdicCompletion E (u.under (𝓞 E)) x) = 1)
+    (x : (u.adicCompletion E')ˣ) :
+    FiniteAdeleRing.unitsOfAdicCompletion E' u x ∈ kerCompNorm E E' μ := by
+  obtain ⟨y, hy⟩ := unitsMap_finiteAdeleNorm_unitsOfAdicCompletion_mem_range (K := E) u x
+  rw [mem_kerCompNorm, ← hy, hμ]
 
 namespace IsStep
 

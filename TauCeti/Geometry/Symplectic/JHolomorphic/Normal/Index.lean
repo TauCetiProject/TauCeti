@@ -22,9 +22,10 @@ Cauchy–Riemann operator `D_N` of `f` (`TauCeti.SmoothEmbedding.normalCauchyRie
 a smooth real Cauchy–Riemann operator on it, realized as `W^{1,p}(S, N) → Lᵖ(S, Λ^{0,1} ⊗ N)`,
 `1 < p < ∞`. By the Riemann–Roch formula this realization has index `χ(S) + 2 d`
 (`TauCeti.SmoothEmbedding.index_sobolevL_normalCauchyRiemannOperator_eq`).
-By the adjunction identity `⟨c₁(TX, J), f_*[S]⟩ = χ(S) + d`
-(`TauCeti.SmoothEmbedding.evalFundamentalClass_firstChernClass_eq_eulerChar_add_normal`), this is
-`C · C - κ · C` for the embedded curve `C`. On a torus the index is `2 d`.
+On a torus the index is `2 d`. For an embedded curve in the class `A` of a closed four-manifold `X`
+oriented by `J`, the index is `A · A - κ · A` for the canonical class `κ`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.index_sobolevL_normalCauchyRiemannOperator_eq_sub`, in
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Index`).
 
 The degree `d` is written, as in `TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber`, as
 the first Chern class of `(N, J_N)` evaluated on the fundamental class of `S` for its complex

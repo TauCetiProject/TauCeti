@@ -7,18 +7,19 @@ module
 
 public import Mathlib.Order.KrullDimension
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Order.Chain
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Finset.Sort
 
 /-!
 # Krull dimension of products, intervals, unions of upper sets, monotone maps and chains
 
-Six facts about Krull dimension that hold in every preorder, and one about linear orders. The
+Seven facts about Krull dimension that hold in every preorder, and one about linear orders. The
 height of a pair is at most the sum of the heights of its components, so the Krull dimension of a
 product is at most the sum of the Krull dimensions of the factors. In the other direction, for
 `a ≤ b ≤ c` a strict chain in `[a, b]` and one in `[b, c]` concatenate to a strict chain in
-`[a, c]`, so the Krull dimension of `[a, c]` is at least the sum of those of `[a, b]` and
-`[b, c]`. In a modular lattice the two combine into additivity of Krull dimension on intervals
+`[a, c]`, so the Krull dimension of `[a, c]` is at least the sum of those of `[a, b]` and `[b, c]`.
+In a modular lattice the two combine into additivity of Krull dimension on intervals
 (`Order.krullDim_Icc_eq_krullDim_Icc_add_krullDim_Icc`).
 
 Similarly, a strict chain ending at the first element of a strict chain `p` followed by `p` is a
@@ -41,11 +42,14 @@ which `f` stalls: along a strict chain of `α`, each step either raises the heig
 most `n` such steps, then `krullDim α ≤ krullDim β + n`. This bounds the height of a valuation
 subring by the height of its restriction to a subfield and the transcendence degree.
 
-Finally, a linear order has Krull dimension `n` exactly when it has `n + 1` elements: an infinite
+Next, a linear order has Krull dimension `n` exactly when it has `n + 1` elements: an infinite
 linear order contains strict chains of every length, and a finite one is a single strict chain.
 Such an order then has exactly one element of each coheight `i ≤ n`.
 This computes the height of a valuation ring, whose prime ideals form a chain, as the number of
 its nonzero prime ideals.
+
+Finally, a preorder has Krull dimension at least `n` exactly when it has a strict chain with `n + 1`
+elements. For a finite poset this says when the number of chains with `n + 1` elements is nonzero.
 
 ## Main results
 
@@ -68,6 +72,11 @@ its nonzero prime ideals.
   it has `n + 1` elements.
 * `Order.existsUnique_coheight_eq_of_krullDim_eq`: a linear order of Krull dimension `d` has
   exactly one element of each coheight `i ≤ d`.
+* `Order.le_krullDim_iff_exists_isChain`: a preorder has Krull dimension at least `n` exactly
+  when it has a strict chain with `n + 1` elements.
+* `TauCeti.chainCount_succ_ne_zero_iff`: a finite poset `P` has a chain with `k + 1` elements
+  exactly when `k ≤ Order.krullDim P`.
+* `Order.height_lt_card`: in a finite preorder, each height is less than the number of elements.
 
 ## Implementation notes
 
@@ -82,6 +91,11 @@ the height and the coheight of `b` in `[a, c]`, whose sum is at most the Krull d
 
 * R. P. Stanley, *Enumerative Combinatorics, Vol. 1*, 2nd ed., Cambridge University Press (2012),
   Chapter 3, for chains and products of partially ordered sets.
+* The statement of `TauCeti.chainCount_succ_ne_zero_iff` is adapted from
+  `chainCount_hat_ne_zero_iff` in
+  `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics) by
+  Colin Defant (Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
 -/
 
 public section
@@ -304,4 +318,36 @@ theorem existsUnique_coheight_eq_of_krullDim_eq {α : Type*} [LinearOrder α] {d
   have hai : coheight a = i := by rw [hcoe, ha]
   exact ⟨a, hai, fun b hb ↦ hinj (hb.trans hai.symm)⟩
 
+/-- A preorder has Krull dimension at least `n` exactly when it has a strict chain with `n + 1`
+elements. -/
+theorem le_krullDim_iff_exists_isChain {n : ℕ} :
+    n ≤ krullDim α ↔ ∃ C : Finset α, IsChain (· < ·) (C : Set α) ∧ C.card = n + 1 := by
+  classical
+  constructor
+  · intro h
+    obtain ⟨l, rfl⟩ := le_krullDim_iff.1 h
+    refine ⟨Finset.univ.map ⟨l, l.strictMono.injective⟩, ?_, by simp⟩
+    rw [Finset.coe_map, Finset.coe_univ]
+    exact (isChain_of_trichotomous _).image_of_map_rel _ _ _ fun _ _ h => l.strictMono h
+  · rintro ⟨C, hC, hcard⟩
+    -- The order induced from `α` on the chain is linear.
+    let := hC.linearOrder
+    have hn : krullDim (C : Set α) = n := krullDim_eq_natCast_iff_natCard_eq.2 (by simp [hcard])
+    exact hn ▸ krullDim_le_of_strictMono _ (Subtype.val_strictMono _)
+
+/-- In a finite preorder, every height is less than the number of elements. -/
+theorem height_lt_card [Fintype α] (x : α) : height x < Fintype.card α :=
+  (height_le fun p _ ↦ ENat.natCast_le_natCast.mpr (Nat.le_sub_one_of_lt p.length_lt_card)).trans_lt
+    (ENat.natCast_lt_natCast.mpr (Nat.sub_one_lt_of_lt (Fintype.card_pos_iff.mpr ⟨x⟩)))
+
 end Order
+
+/-- A finite poset has a chain with `k + 1` elements exactly when `Order.krullDim P`, the length of
+its longest chain, is at least `k`. -/
+theorem TauCeti.chainCount_succ_ne_zero_iff (P : Type*) [PartialOrder P] [Finite P] {k : ℕ} :
+    chainCount P (k + 1) ≠ 0 ↔ (k : WithBot ℕ∞) ≤ Order.krullDim P := by
+  have := Fintype.ofFinite P
+  have h (C : Finset P) : IsChain (· ≤ ·) (C : Set P) ↔ IsChain (· < ·) (C : Set P) :=
+    ⟨IsChain.lt_of_le, fun hC => hC.mono_rel fun _ _ => le_of_lt⟩
+  simp_rw [chainCount_def, Nat.card_ne_zero, Order.le_krullDim_iff_exists_isChain, h,
+    nonempty_subtype, and_iff_left Subtype.finite]

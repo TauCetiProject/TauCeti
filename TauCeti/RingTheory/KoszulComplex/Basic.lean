@@ -330,6 +330,16 @@ end
 
 namespace koszulComplex
 
+/-- The Koszul complex of a functional on `Rᵐ`, for instance that of `m` elements of `R`, vanishes
+above degree `m`. -/
+theorem isZero_X_of_lt {m n : ℕ} (φ : Module.Dual R (Fin m → R)) (hn : m < n) :
+    Limits.IsZero ((koszulComplex φ).X n) := by
+  have : Subsingleton (⋀[R]^n (Fin m → R)) :=
+    exteriorPower.subsingleton_of_span_eq_top_of_card_lt (Pi.basisFun R (Fin m))
+      (Pi.basisFun R (Fin m)).span_eq n (by simpa using hn)
+  rw [koszulComplex_X]
+  exact ModuleCat.isZero_of_subsingleton _
+
 variable (φ : Module.Dual R M)
 
 /-- The Koszul complex `K(φ)` is exact at `⋀ᵏ⁺¹ M`, i.e. `Hₖ₊₁(K(φ)) = 0`, exactly when the

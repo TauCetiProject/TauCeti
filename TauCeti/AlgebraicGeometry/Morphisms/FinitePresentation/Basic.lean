@@ -37,6 +37,9 @@ for flat morphisms.
 * `AlgebraicGeometry.locallyOfFinitePresentation_of_comp`: if `f ≫ g` is locally of finite
   presentation and `g` is locally of finite type, then `f` is locally of finite presentation.
 
+* `AlgebraicGeometry.locallyOfFinitePresentation_hasOfPostcompProperty`: the same cancellation as an
+  instance of `CategoryTheory.MorphismProperty.HasOfPostcompProperty`.
+
 * `AlgebraicGeometry.locallyOfFinitePresentation_diagonal`,
   `AlgebraicGeometry.locallyOfFinitePresentation_equalizer_ι`: the diagonal of a morphism locally
   of finite type, and the inclusion of an equalizer over one, are locally of finite presentation.
@@ -85,6 +88,13 @@ theorem locallyOfFinitePresentation_of_comp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (
     rw [Scheme.Hom.appLE_comp_appLE]
     exact HasRingHomProperty.appLE _ _ hfg ⟨W, hW⟩ ⟨V, hV⟩ _
   exact H.of_comp_finiteType _ (HasRingHomProperty.appLE _ g hg ⟨W, hW⟩ ⟨U, hU⟩ hUW)
+
+/-- A morphism `f` of schemes is locally of finite presentation if `f ≫ g` is and `g` is locally of
+finite type. -/
+instance locallyOfFinitePresentation_hasOfPostcompProperty :
+    MorphismProperty.HasOfPostcompProperty @LocallyOfFinitePresentation.{u} @LocallyOfFiniteType :=
+  ⟨fun f g (_ : LocallyOfFiniteType g) (_ : LocallyOfFinitePresentation (f ≫ g)) ↦
+    locallyOfFinitePresentation_of_comp f g⟩
 
 open Limits in
 /-- The diagonal `X ⟶ X ×_S X` of a morphism `f : X ⟶ S` locally of finite type is locally of

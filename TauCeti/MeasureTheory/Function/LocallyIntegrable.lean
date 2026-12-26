@@ -102,7 +102,9 @@ In particular, the squared norm of a continuous compactly supported function is 
 is the product of a continuous function whose compact support lies in a set `U` with a
 function continuous on `U`, as are the coordinatewise pairing `∑ₖ gₖ fₖ` and the weighted squared
 length `h ∑ₖ fₖ²` of a continuous family of coordinate vectors `f` compactly supported in `U`, for
-`g` and `h` continuous on `U`.
+`g` and `h` continuous on `U`. For continuous `K` on `Y × X` and `u` on `X`, one of them compactly
+supported, the pairing integrand `x ↦ K(y, x) u(x)` is integrable
+(`Continuous.integrable_kernel_mul`).
 
 For a locally finite measure, the indicator of a constant on a set that is null-measurable for
 the restriction of the measure to `s` is locally integrable on `s`.
@@ -134,6 +136,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   locally integrable operator-valued map on the normalized vectors are locally integrable.
 * `MeasureTheory.LocallyIntegrableOn.exists_integrable_eqOn_add_of_isCompact`: localization to
   a compact set and its small translates by a globally integrable function.
+* `MeasureTheory.locallyIntegrableOn_Ici_of_integrableOn_Icc` gives local integrability on
+  `[a, ∞)` from integrability on every `[a, b]` with `a ≤ b` when each point of the ray has
+  a relative neighbourhood bounded above.
 * `MeasureTheory.LocallyIntegrableOn.integrableOn_Icc_of_Ici`: local integrability on `[a, ∞)`
   gives integrability on every `[a, b]`, hence
   `MeasureTheory.LocallyIntegrableOn.integrableOn_Ioc_of_Ici` on every `(a, b]`, and
@@ -610,6 +615,22 @@ end CompactLocalization
 
 section OrderIntervals
 
+open Topology in
+/-- If each point of `[a, ∞)` has a neighborhood within the ray bounded above, a function
+integrable on every `[a, b]` with `a ≤ b` is locally integrable on the ray. -/
+theorem _root_.MeasureTheory.locallyIntegrableOn_Ici_of_integrableOn_Icc {X E : Type*} [Preorder X]
+    [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace E] [ContinuousENorm E] {f : X → E} {μ : Measure X} {a : X}
+    (hf : ∀ b, a ≤ b → IntegrableOn f (Icc a b) μ)
+    (h : ∀ x ∈ Ici a, (𝓝[Ici a] x).IsBounded (· ≤ ·) := by
+      exact fun x _ ↦ (isBounded_le_nhds x).mono nhdsWithin_le_nhds) :
+    LocallyIntegrableOn f (Ici a) μ := by
+  intro x hx
+  obtain ⟨b, hb⟩ := h x hx
+  refine ⟨Icc a b, ?_, hf b ((mem_Ici.mp hx).trans (hb.self_of_nhdsWithin hx))⟩
+  rw [← Ici_inter_Iic]
+  exact Filter.inter_mem self_mem_nhdsWithin hb
+
 variable {X ε : Type*} [MeasurableSpace X] [TopologicalSpace X] [Preorder X] [CompactIccSpace X]
   [TopologicalSpace ε] [ContinuousENorm ε] [PseudoMetrizableSpace ε] {μ : Measure X} {f : X → ε}
   {a : X}
@@ -927,6 +948,16 @@ theorem Continuous.integrable_mul_of_continuousOn {R : Type*} [NormedRing R] {f 
   rw [← integrableOn_iff_integrable_of_support_subset (s := tsupport f)
     ((Function.support_mul_subset_left f g).trans (subset_tsupport f))]
   exact hK.integrableOn_compact' hcf.isCompact (isClosed_tsupport f).measurableSet
+
+/-- **Pairing a kernel with a function.** For continuous functions `K` on `Y × X` and `u` on `X`,
+one of which has compact support, the function `x ↦ K(y, x) u(x)` is integrable for every `y`, for
+any measure finite on compact sets. -/
+theorem Continuous.integrable_kernel_mul {Y R : Type*} [TopologicalSpace Y] [NormedRing R]
+    {K : Y × X → R} (hK : Continuous K) {u : X → R} (hu : Continuous u)
+    (h : HasCompactSupport K ∨ HasCompactSupport u) (y : Y) :
+    Integrable (fun x ↦ K (y, x) * u x) μ :=
+  ((hK.comp (continuous_const.prodMk continuous_id)).mul hu).integrable_of_hasCompactSupport
+    (h.elim (fun hK ↦ (hK.comp_prodMk_right y).mul_right) (·.mul_left))
 
 /-- The scalar multiple of a continuous compactly supported function `b`, whose support lies in a
 set `U`, by a function `a` continuous on `U` is integrable, for any measure finite on compact

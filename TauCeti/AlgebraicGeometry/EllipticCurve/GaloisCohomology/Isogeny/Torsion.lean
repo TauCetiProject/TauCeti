@@ -31,8 +31,14 @@ of `φ`, of `[m]` and of `φ̂`, and so the Selmer groups `Sel_φ`, `Sel_m` and 
   Kummer map of `φ` on `E₂(K)[φ̂]`, since a preimage under `φ` of a point of `E₂(K)[φ̂]` is
   automatically `m`-torsion.
 
+More generally, every morphism `f : W₁ → W₂` restricts to a `G_K`-equivariant map
+`E₁(Kˢ)[n] → E₂(Kˢ)[n]` for each `n`, and for an isogeny of degree prime to `n` this map is
+injective, since its kernel is killed by both `n` and the degree.
+
 ## Main definitions
 
+* `TauCeti.Isogeny.Hom.torsionCoeffMap`: the map `E₁(Kˢ)[n] → E₂(Kˢ)[n]` induced by a morphism
+  `f`.
 * `TauCeti.Isogeny.kerCoeffToTorsionCoeff`: the inclusion `E₁(Kˢ)[φ] → E₁(Kˢ)[deg φ]`.
 * `TauCeti.Isogeny.torsionCoeffToDualKerCoeff`: the map `E₁(Kˢ)[deg φ] → E₂(Kˢ)[φ̂]` induced by
   `φ`.
@@ -42,6 +48,8 @@ of `φ`, of `[m]` and of `φ̂`, and so the Selmer groups `Sel_φ`, `Sel_m` and 
 
 ## Main results
 
+* `TauCeti.Isogeny.torsionCoeffMap_injective`: an isogeny of degree prime to `n` is injective on
+  `E₁(Kˢ)[n]`.
 * `TauCeti.Isogeny.degree_nsmul_kerCoeff_eq_zero`: `E₁(Kˢ)[φ]` is killed by `deg φ`.
 * `TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_dual_eq_zero`: `H¹(K, E₂[φ̂])` is killed by `deg φ`,
   and `TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero`: so is `H¹(L, E₂[φ̂])` for
@@ -89,6 +97,68 @@ theorem mem_torsionBy_of_pointCoeffMap_eq_zero {P : W₁.PointCoeff}
     (hP : (ofIsogeny φ).pointCoeffMap P = 0) :
     P ∈ AddSubgroup.torsionBy W₁.PointCoeff φ.degree := by
   rw [AddSubgroup.torsionBy.nsmul_iff, ← pointCoeffMap_dual_pointCoeffMap, hP, map_zero]
+
+/-! ### The map of a morphism on the `n`-torsion -/
+
+namespace Hom
+
+/-- **The map `E₁(Kˢ)[n] → E₂(Kˢ)[n]`** induced by a morphism `f : W₁ → W₂` over `K`: the
+restriction of `f` on the points over `Kˢ`. It is `G_K`-equivariant
+(`TauCeti.Isogeny.Hom.torsionCoeffMap_smul`). -/
+def torsionCoeffMap (f : Hom W₁.toAffine W₂.toAffine) (n : ℕ) :
+    W₁.TorsionCoeff n →+ W₂.TorsionCoeff n :=
+  (torsionByMap (n : ℤ)
+    (f.pointCoeffMap : W₁.PointCoeff →+ W₂.PointCoeff).toIntLinearMap).toAddMonoidHom
+
+variable {f : Hom W₁.toAffine W₂.toAffine} {n : ℕ}
+
+/-- The map `E₁(Kˢ)[n] → E₂(Kˢ)[n]` induced by `f` is `f` on the points over `Kˢ`. -/
+@[simp]
+theorem coe_torsionCoeffMap (P : W₁.TorsionCoeff n) :
+    (f.torsionCoeffMap n P : W₂.PointCoeff) = f.pointCoeffMap P :=
+  coe_torsionByMap_apply _ _ P
+
+/-- **The map `E₁(Kˢ)[n] → E₂(Kˢ)[n]` induced by `f` is `G_K`-equivariant.** -/
+@[simp]
+theorem torsionCoeffMap_smul (σ : AbsoluteGaloisGroup K) (P : W₁.TorsionCoeff n) :
+    f.torsionCoeffMap n (σ • P) = σ • f.torsionCoeffMap n P :=
+  Subtype.ext <| by
+    rw [coe_torsionCoeffMap, coe_smul_torsionCoeff, coe_smul_torsionCoeff, coe_torsionCoeffMap,
+      map_smul]
+
+/-- The identity morphism acts as the identity on `E₁(Kˢ)[n]`. -/
+@[simp]
+theorem torsionCoeffMap_id : (id W₁.toAffine).torsionCoeffMap n = AddMonoidHom.id _ :=
+  AddMonoidHom.ext fun P ↦ Subtype.ext <| by
+    rw [coe_torsionCoeffMap, pointCoeffMap_id, DistribMulActionHom.id_apply, AddMonoidHom.id_apply]
+
+/-- Composition of morphisms induces composition on `n`-torsion over `Kˢ`. -/
+@[simp]
+theorem torsionCoeffMap_comp {W₃ : WeierstrassCurve K} [W₃.IsElliptic]
+    (g : Hom W₂.toAffine W₃.toAffine) (f : Hom W₁.toAffine W₂.toAffine) :
+    (g.comp f).torsionCoeffMap n = (g.torsionCoeffMap n).comp (f.torsionCoeffMap n) :=
+  AddMonoidHom.ext fun P ↦ Subtype.ext <| by
+    rw [coe_torsionCoeffMap, pointCoeffMap_comp, DistribMulActionHom.comp_apply,
+      AddMonoidHom.comp_apply, coe_torsionCoeffMap, coe_torsionCoeffMap]
+
+/-- A point of `E₁(Kˢ)[n]` lies in the kernel of the map `E₁(Kˢ)[n] → E₂(Kˢ)[n]` induced by `f`
+exactly when `f` sends it to `O`. -/
+theorem mem_ker_torsionCoeffMap {P : W₁.TorsionCoeff n} :
+    P ∈ (f.torsionCoeffMap n).ker ↔ f.pointCoeffMap P = 0 := by
+  rw [AddMonoidHom.mem_ker, ← coe_torsionCoeffMap, ZeroMemClass.coe_eq_zero]
+
+end Hom
+
+/-- **An isogeny of degree prime to `n` is injective on `E₁(Kˢ)[n]`**: a point of `E₁(Kˢ)[n]`
+killed by `φ` is also killed by `deg φ`, so its order divides `gcd(deg φ, n) = 1`. -/
+theorem torsionCoeffMap_injective {n : ℕ} (hn : φ.degree.Coprime n) :
+    Function.Injective ((ofIsogeny φ).torsionCoeffMap n) := by
+  refine (injective_iff_map_eq_zero _).2 fun P hP ↦ Subtype.ext ?_
+  have h₁ := AddSubgroup.torsionBy.nsmul_iff.1 <|
+    φ.mem_torsionBy_of_pointCoeffMap_eq_zero (Hom.mem_ker_torsionCoeffMap.1 hP)
+  exact AddMonoid.addOrderOf_eq_one_iff.1 <| Nat.eq_one_of_dvd_coprimes hn
+    (addOrderOf_dvd_of_nsmul_eq_zero h₁)
+    (addOrderOf_dvd_of_nsmul_eq_zero (AddSubgroup.torsionBy.nsmul_iff.1 P.property))
 
 /-! ### The coefficient maps -/
 

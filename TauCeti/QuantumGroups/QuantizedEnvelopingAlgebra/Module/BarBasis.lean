@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
 import TauCeti.Algebra.Field.Basic
 import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
@@ -49,6 +49,8 @@ condition, nor integrability, nor condition (d) is part of the definition here.
   the divided powers, with no condition on `σ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.tower_top`: change of the semiring `A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.directSum`: direct sums.
+* `TauCeti.QuantizedEnvelopingAlgebra.isBarBasis_chevalleyTwist_iff`: a basis with a semilinear map
+  is a bar-invariant integral basis of `M` if and only if it is one of the Chevalley twist of `M`.
 
 ## References
 
@@ -360,5 +362,53 @@ theorem directSum (h : ∀ s, IsBarBasis D q A (φ s) (c s))
 end DirectSum
 
 end IsBarBasis
+
+section ChevalleyTwist
+
+variable {D : CartanDatum ι X Y} {q : K} [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] {A : Type*} [CommSemiring A] [Algebra A K]
+  [Module A M] [IsScalarTower A K M] [Module A (ChevalleyTwist D q M)]
+  [IsScalarTower A K (ChevalleyTwist D q M)] {σ : K →+* K} {ψ : M →ₛₗ[σ] M} {b : Basis I K M}
+
+local notation "ω" => chevalleyTwist D q M
+
+/-- **The Chevalley twist.** The basis `b` with the map `ψ` is a bar-invariant integral basis of the
+Chevalley twist of `M` if and only if it is one of `M`. Here `b` and `ψ` are transported along the
+identity map from `M` to its twist. -/
+@[simp]
+theorem isBarBasis_chevalleyTwist_iff :
+    IsBarBasis D q A ((ω).toLinearMap.comp (ψ.comp (ω).symm.toLinearMap)) (b.map ω) ↔
+      IsBarBasis D q A ψ b := by
+  have hmem {x : M} : ω x ∈ span A (Set.range (b.map ω)) ↔ x ∈ span A (Set.range b) := by
+    rw [b.coe_map, Set.range_comp]
+    -- The restriction of `ω` to `A` is the same function as `ω`.
+    exact apply_mem_span_image_iff_mem_span (f := ((ω).restrictScalars A).toLinearMap)
+      ((ω).restrictScalars A).injective
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have hψ (j : I) : ψ (b j) = b j := by simpa using h.map_basis j
+    refine .of_basis_of_map_k_smul (fun j => ?_) (fun i n j => ?_) (fun i n j => ?_)
+      (fun i j => ?_) (fun i j => ?_) fun y j => ?_
+    · obtain ⟨μ, hμ⟩ := h.exists_mem_weightSpace j
+      exact ⟨-μ, by simpa only [b.map_apply, chevalleyTwist_mem_weightSpace_iff] using hμ⟩
+    · simpa [hmem] using h.quantumDividedPower_f_smul_mem i n _ (hmem.mpr (subset_span ⟨j, rfl⟩))
+    · simpa [hmem] using h.quantumDividedPower_e_smul_mem i n _ (hmem.mpr (subset_span ⟨j, rfl⟩))
+    · simpa [hψ] using h.map_f_smul i (ω (b j))
+    · simpa [hψ] using h.map_e_smul i (ω (b j))
+    · simpa [hψ] using h.map_k_smul (-y) (ω (b j))
+  · refine .of_basis_of_map_k_smul (fun j => ?_) (fun i n j => ?_) (fun i n j => ?_)
+      (fun i j => ?_) (fun i j => ?_) fun y j => ?_
+    · obtain ⟨μ, hμ⟩ := h.exists_mem_weightSpace j
+      exact ⟨-μ, by rwa [b.map_apply, chevalleyTwist_mem_weightSpace_iff, neg_neg]⟩
+    · simpa [hmem] using h.quantumDividedPower_f_smul_mem i n _ (subset_span ⟨j, rfl⟩)
+    · simpa [hmem] using h.quantumDividedPower_e_smul_mem i n _ (subset_span ⟨j, rfl⟩)
+    · simp [h.map_f_smul, h.map_basis]
+    · simp [h.map_e_smul, h.map_basis]
+    · simp [h.map_k_smul, h.map_basis]
+
+/-- **The Chevalley twist** of a module with a bar-invariant integral basis has the same basis, with
+the same bar map. -/
+alias ⟨_, IsBarBasis.chevalleyTwist⟩ := isBarBasis_chevalleyTwist_iff
+
+end ChevalleyTwist
 
 end TauCeti.QuantizedEnvelopingAlgebra

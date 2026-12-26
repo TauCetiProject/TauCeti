@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Algebra.Module.Submodule.EqLocus
 import Mathlib.RingTheory.Noetherian.Basic
@@ -53,6 +54,8 @@ provided each element of its image lifts through `red`. The resulting representa
   (`Representation.weightSpace_comp_subtype_eq_weightSpace_comp_subgroupComap`).
 * `Representation.quotientToKerInvariants`: the quotient representation on kernel invariants induced
   by a surjective homomorphism from a subgroup.
+* `Representation.kerInvariantsInf`: the kernel invariants in a subrepresentation, as a
+  subrepresentation of `Representation.quotientToKerInvariants`.
 
 ## Main results
 
@@ -571,6 +574,34 @@ theorem quotientToKerInvariants_apply_red (ρ : Representation k G V) {H : Subgr
     (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :
     (ρ.quotientToKerInvariants red hred (red h) v : V) = ρ h v :=
   ρ.quotientToKerInvariants_apply red hred (red h) v rfl
+
+/-- The fixed vectors of the kernel of `red : H →* Q` that lie in a subrepresentation `W` of `ρ`,
+as a subrepresentation of `ρ.quotientToKerInvariants red hred`. -/
+noncomputable def kerInvariantsInf (ρ : Representation k G V) {H : Subgroup G} (red : H →* Q)
+    (hred : Function.Surjective red) (W : Subrepresentation ρ) :
+    Subrepresentation (ρ.quotientToKerInvariants red hred) where
+  toSubmodule := W.toSubmodule.submoduleOf (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1)
+  apply_mem_toSubmodule q x hx := by
+    obtain ⟨h, rfl⟩ := hred q
+    rw [Submodule.mem_submoduleOf, quotientToKerInvariants_apply_red]
+    exact W.apply_mem_toSubmodule _ (Submodule.mem_submoduleOf.1 hx)
+
+/-- The underlying submodule of `ρ.kerInvariantsInf red hred W`: the kernel-fixed vectors in `W`,
+inside all kernel-fixed vectors. -/
+@[simp]
+theorem kerInvariantsInf_toSubmodule (ρ : Representation k G V) {H : Subgroup G} (red : H →* Q)
+    (hred : Function.Surjective red) (W : Subrepresentation ρ) :
+    (ρ.kerInvariantsInf red hred W).toSubmodule =
+      W.toSubmodule.submoduleOf (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :=
+  (rfl)
+
+/-- A kernel-fixed vector lies in `ρ.kerInvariantsInf red hred W` exactly when it lies in `W`. -/
+@[simp]
+theorem mem_kerInvariantsInf_iff {ρ : Representation k G V} {H : Subgroup G} {red : H →* Q}
+    {hred : Function.Surjective red} {W : Subrepresentation ρ}
+    {x : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1} :
+    x ∈ ρ.kerInvariantsInf red hred W ↔ (x : V) ∈ W :=
+  Submodule.mem_submoduleOf
 
 end Quotient
 

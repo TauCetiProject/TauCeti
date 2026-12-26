@@ -13,6 +13,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Order.Group.Lattice
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -38,8 +39,9 @@ The proof uses a single level `s = √(log m) / 4`. Each `|g_j|` exceeds `s` wit
 least `p = φ(s + 1)`, where `φ` is the standard Gaussian density
 (`TauCeti.Probability.mul_gaussianPDFReal_add_le_measureReal_Ioi_gaussianReal`), and
 `m p ≥ 1 / 7` by the choice of `s`. By independence the maximum is at most `s` with probability
-`(1 - p) ^ m ≤ exp (-m p) ≤ 7 / 8` (`TauCeti.Probability.measureReal_setOf_max_le_iid`), so
-Markov's inequality gives `𝔼 max_j |g_j| ≥ s / 8`.
+`(1 - p) ^ m ≤ exp (-m p) ≤ 7 / 8`
+(`ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_iid_le_exp`), so Markov's inequality
+(`TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le`) gives `𝔼 max_j |g_j| ≥ s / 8`.
 
 For the coordinates of the standard Gaussian on `EuclideanSpace ℝ ι`, the file also bounds the
 expected maximum without absolute values: it is at least `1 / √π` for two or more coordinates
@@ -107,20 +109,17 @@ theorem measureReal_sup'_abs_le_sqrt_log_card_div_four_le (hindep : iIndepFun g 
   set p : ℝ := gaussianPDFReal 0 1 (s + 1)
   have hmp : 1 / 7 ≤ m * p :=
     one_div_seven_le_mul_gaussianPDFReal (by rw [hm]; exact_mod_cast Fintype.card_pos)
-  have hq : cdf ((gaussianReal 0 1).map fun x => |x|) s ≤ 1 - p := by
-    rw [cdf_eq_real, ← compl_Ioi, measureReal_compl measurableSet_Ioi, probReal_univ]
-    linarith [gaussianPDFReal_add_one_le_measureReal_map_abs_Ioi (s := s) (by positivity)]
+  have hp : p ≤ ((gaussianReal 0 1).map fun x => |x|).real (Ioi s) :=
+    gaussianPDFReal_add_one_le_measureReal_map_abs_Ioi (by positivity)
   have h7 : rexp (-(1 / 7)) ≤ 7 / 8 := by
     rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
     linarith [Real.add_one_le_exp (1 / 7 : ℝ)]
   -- The absolute values `|g i|` are independent with a common law, so the maximum is at most `s`
-  -- with probability `cdf ^ m ≤ (1 - p) ^ m ≤ exp (-m p)`.
-  calc _ = cdf ((gaussianReal 0 1).map fun x => |x|) s ^ Fintype.card ι :=
-        measureReal_setOf_max_le_iid (hindep.comp (fun _ => abs) fun _ => measurable_abs)
+  -- with probability at most `exp (-m p)`.
+  calc _ ≤ rexp (-(m * ((gaussianReal 0 1).map fun x => |x|).real (Ioi s))) :=
+        (hindep.comp (fun _ => abs) fun _ => measurable_abs).measureReal_setOf_max_le_iid_le_exp
           (fun i => (hasLaw_map measurable_abs.aemeasurable).comp (hlaw i)) s
-    _ ≤ rexp (-p) ^ Fintype.card ι :=
-        pow_le_pow_left₀ (cdf_nonneg _ s) (hq.trans (Real.one_sub_le_exp_neg p)) _
-    _ = rexp (-(m * p)) := by rw [← Real.exp_natCast_mul, hm, mul_neg]
+    _ ≤ rexp (-(m * p)) := by gcongr
     _ ≤ 7 / 8 := (Real.exp_le_exp.2 (neg_le_neg hmp)).trans h7
 
 /-- The expected maximum of the absolute values of `m` independent standard Gaussian random
@@ -134,18 +133,12 @@ theorem sqrt_log_card_div_le_integral_sup'_abs (hindep : iIndepFun g P)
   set M : Ω → ℝ := fun ω => Finset.univ.sup' Finset.univ_nonempty fun i => |g i ω|
   have hM0 : ∀ ω, 0 ≤ M ω := fun ω => (abs_nonneg _).trans
     (Finset.le_sup' (fun i => |g i ω|) (Finset.mem_univ (Classical.arbitrary ι)))
-  -- The maximum is at least `s` with probability at least `1 / 8`.
-  have hge : 1 / 8 ≤ P.real {ω | s ≤ M ω} := by
-    have h := measureReal_union_le (μ := P) {ω | M ω ≤ s} {ω | s ≤ M ω}
-    rw [show {ω | M ω ≤ s} ∪ {ω | s ≤ M ω} = univ from
-      eq_univ_of_forall fun ω => le_total (M ω) s, probReal_univ] at h
-    linarith [measureReal_sup'_abs_le_sqrt_log_card_div_four_le hindep hlaw]
   -- Markov's inequality for the integrable, nonnegative maximum.
   have hint : Integrable M P := integrable_finset_sup' _ fun i _ =>
     ((hlaw i).integrable IsGaussian.integrable_id).abs
-  calc √(Real.log (Fintype.card ι)) / 32 = s * (1 / 8) := by rw [hs]; ring
-    _ ≤ s * P.real {ω | s ≤ M ω} := by gcongr
-    _ ≤ ∫ ω, M ω ∂P := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ hM0) hint s
+  calc √(Real.log (Fintype.card ι)) / 32 = s * (1 - 7 / 8) := by rw [hs]; ring
+    _ ≤ ∫ ω, M ω ∂P := MeasureTheory.mul_one_sub_le_integral_of_measureReal_le (ae_of_all _ hM0)
+      hint (by positivity) (measureReal_sup'_abs_le_sqrt_log_card_div_four_le hindep hlaw)
 
 end TauCeti.Probability
 

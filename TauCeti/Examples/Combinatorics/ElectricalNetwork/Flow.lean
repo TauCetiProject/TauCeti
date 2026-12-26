@@ -173,7 +173,7 @@ theorem unitEdgeAndPoint_cond (i j : Fin 3) :
 effective resistances are the junk value `0`. -/
 theorem effResistance_unitEdgeAndPoint (a z : Fin 3) : unitEdgeAndPoint.effResistance a z = 0 := by
   refine unitEdgeAndPoint.effResistance_eq_zero_of_not_connected (fun h => ?_) a z
-  simpa [weight_def, Fin.sum_univ_three, unitEdgeAndPoint_cond] using
+  simpa [weight_eq_sum, Fin.sum_univ_three, unitEdgeAndPoint_cond] using
     weight_pos_of_preconnected unitEdgeAndPoint h.preconnected 2
 
 /-- **Dirichlet's principle needs connectivity**: on the unit edge `01` with an isolated vertex,

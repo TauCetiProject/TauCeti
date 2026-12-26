@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ramified.Frobenius
+public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 
@@ -33,6 +33,12 @@ is not injective.
 * `TauCeti.RamifiedWittVector.ghostComponent_teichmuller`: `w_n([a]) = a ^ (q ^ n)`.
 * `TauCeti.RamifiedWittVector.map_teichmuller`: `[a]` is natural in `A`.
 * `TauCeti.RamifiedWittVector.frobenius_teichmuller`: `F([a]) = [a ^ q]`.
+* `TauCeti.RamifiedWittVector.coeff_teichmuller_mul`: the coordinates of `[a] x` are
+  `a ^ (q ^ n) x_n`.
+* `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + V (x_1, x_2, …)`.
+* `TauCeti.RamifiedWittVector.add_coeff_one_of_coeff_zero_eq_zero` and
+  `TauCeti.RamifiedWittVector.mul_coeff_one`: the first coordinate of a sum with a vector whose
+  zeroth coordinate vanishes, and of a product.
 
 ## References
 
@@ -147,5 +153,65 @@ theorem frobenius_pow_teichmuller (n : ℕ) (a : A) :
   | zero => simp
   | succ n ih =>
     rw [pow_succ', AlgHom.mul_apply, ih, frobenius_teichmuller, ← pow_mul, ← pow_succ]
+
+/-- Multiplication by `[a]` multiplies the `n`-th coordinate by `a ^ (q ^ n)`. -/
+theorem coeff_teichmuller_mul (a : A) (x : W A) (n : ℕ) :
+    (teichmuller a * x).coeff n = a ^ q ^ n * x.coeff n := by
+  have hU : teichmuller (X none) * mk (fun k ↦ X (some k)) =
+      (mk fun k ↦ X none ^ q ^ k * X (some k) : W (MvPolynomial (Option ℕ) O)) := by
+    refine ghostMap_injective (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)
+      (funext fun n ↦ ?_)
+    rw [ghostMap_apply, ghostMap_apply, map_mul, ghostComponent_teichmuller, ghostComponent_apply,
+      ghostComponent_apply, ramifiedGhost_def, ramifiedGhost_def, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [coeff_mk, coeff_mk, mul_pow, ← pow_mul, ← pow_add,
+      Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)), mul_left_comm]
+  have h := congrArg (fun z ↦ (map (aeval fun k ↦ k.elim a x.coeff) z).coeff n) hU
+  have hx : map (aeval fun k ↦ k.elim a x.coeff) (mk (fun k ↦ X (some k)) : W _) = x := by
+    ext k; simp
+  simpa [hx] using h
+
+/-- A ramified Witt vector is the sum of `[x_0]` and `V (x_1, x_2, …) = (0, x_1, x_2, …)`. -/
+theorem teichmuller_coeff_zero_add (x : W A) :
+    teichmuller (x.coeff 0) + verschiebung (mk fun n ↦ x.coeff (n + 1)) = x := by
+  have hU : teichmuller (X 0) + verschiebung (mk fun n ↦ X (n + 1)) =
+      (mk X : W (MvPolynomial ℕ O)) := by
+    refine ghostMap_injective (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)
+      (funext fun n ↦ ?_)
+    rcases n with _ | n
+    · simp
+    · rw [ghostMap_apply, ghostMap_apply, map_add, ghostComponent_teichmuller,
+        ghostComponent_succ_verschiebung, ghostComponent_apply, ghostComponent_apply,
+        ramifiedGhost_def, ramifiedGhost_def, Finset.sum_range_succ' _ (n + 1), Finset.mul_sum]
+      simp [pow_succ', mul_assoc, add_comm]
+  have h := congrArg (map (aeval x.coeff)) hU
+  have hx : map (aeval x.coeff) (mk fun n ↦ X (n + 1) : W (MvPolynomial ℕ O)) =
+      mk fun n ↦ x.coeff (n + 1) := by ext n; simp
+  rwa [map_add, map_teichmuller, map_verschiebung, hx, map_aeval_coeff_mk_X, aeval_X] at h
+
+/-- The first coordinate is additive as soon as one of the summands has vanishing zeroth
+coordinate. In general `(x + y)_1` also involves `(x_0 ^ q + y_0 ^ q - (x_0 + y_0) ^ q) / π`. -/
+theorem add_coeff_one_of_coeff_zero_eq_zero (x : W A) {y : W A} (hy : y.coeff 0 = 0) :
+    (x + y).coeff 1 = x.coeff 1 + y.coeff 1 := by
+  -- Both sides are first coordinates of vectors `V z`, by `x = [x_0] + V (x_1, x_2, …)`.
+  have h := teichmuller_coeff_zero_add (x + y)
+  rw [add_coeff_zero, hy, add_zero] at h
+  have hV : verschiebung (mk fun n ↦ (x + y).coeff (n + 1) : W A) =
+      verschiebung ((mk fun n ↦ x.coeff (n + 1)) + mk fun n ↦ y.coeff (n + 1)) := by
+    rw [map_add]
+    linear_combination h - teichmuller_coeff_zero_add x - verschiebung_mk_coeff_succ hy
+  simpa [-map_add] using congrArg (coeff · 1) hV
+
+/-- The first coordinate of a product is `x_0 ^ q y_1 + x_1 y_0 ^ q + π x_1 y_1`. -/
+theorem mul_coeff_one (x y : W A) :
+    (x * y).coeff 1 = x.coeff 0 ^ q * y.coeff 1 + x.coeff 1 * y.coeff 0 ^ q +
+      algebraMap O A π * (x.coeff 1 * y.coeff 1) := by
+  -- `x y = [x_0] y + V (x' * F y)` for the shift `x'` of `x`.
+  have h : x * y = teichmuller (x.coeff 0) * y +
+      verschiebung ((mk fun n ↦ x.coeff (n + 1)) * frobenius y) := by
+    rw [verschiebung_mul_frobenius, ← add_mul, teichmuller_coeff_zero_add]
+  rw [h, add_coeff_one_of_coeff_zero_eq_zero _ (verschiebung_coeff_zero _), coeff_teichmuller_mul,
+    verschiebung_coeff_succ, mul_coeff_zero, coeff_zero_frobenius, coeff_mk]
+  ring
 
 end TauCeti.RamifiedWittVector

@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.TransferInstance
+public import TauCeti.Algebra.Lie.RestrictScalars
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # The cotangent-dual model of the tangent Lie algebra
@@ -23,8 +25,12 @@ packages the comparison as a Lie equivalence.
 
 * `Derivation.cotangentDualLieEquiv`: the cotangent dual is canonically the tangent Lie
   algebra of counit-valued derivations.
+* `LinearMap.toConvLieHom_cotangentLinearEquiv`: in the convolution algebra, the tangent vector
+  of a linear map `f` on the cotangent space is `a ↦ f (da)`.
 * `Derivation.tangentScalarExtensionLieEquiv`: scalar extension of the cotangent-dual
   Lie algebra agrees with coefficient-valued tangent derivations.
+* `Derivation.isNilpotent_ad_tangentScalarExtensionEquiv_iff`: this comparison preserves and
+  reflects `ad`-nilpotency over the base ring.
 
 ## References
 
@@ -99,6 +105,22 @@ theorem cotangentLinearEquiv_bracket
 
 end Base
 
+section ConvLieHom
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {B : Type*} [CommRing B] [Algebra R B]
+
+/-- The element of the convolution algebra attached to the tangent vector of a linear map `f` on
+the cotangent space is `a ↦ f (da)`, where `da` is the first-order displacement of `a` from the
+identity. -/
+theorem _root_.LinearMap.toConvLieHom_cotangentLinearEquiv
+    (f : Bialgebra.CotangentSpace R H →ₗ[R] B) :
+    toConvLieHom (cotangentLinearEquiv f) = toConv (f ∘ₗ Bialgebra.cotangentMap R H) :=
+  WithConv.ext <| LinearMap.ext fun a ↦ by simp
+
+end ConvLieHom
+
 section ScalarExtension
 
 variable {B : Type*} [CommRing B] [Algebra R B]
@@ -161,6 +183,16 @@ theorem tangentScalarExtensionLieEquiv_symm_apply
   apply (tangentScalarExtensionLieEquiv (R := R) (H := H) (B := B)).symm_apply_eq.mpr
   rw [tangentScalarExtensionLieEquiv_apply,
     (tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).apply_symm_apply]
+
+/-- An element of the scalar extension `B ⊗ 𝔤` is `ad`-nilpotent over the base ring exactly when the
+corresponding coefficient-valued tangent vector is. -/
+@[simp]
+theorem isNilpotent_ad_tangentScalarExtensionEquiv_iff
+    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    IsNilpotent (LieAlgebra.ad R _ (tangentScalarExtensionEquiv (R := R) (A := H) (B := B) x)) ↔
+      IsNilpotent (LieAlgebra.ad R _ x) := by
+  rw [← tangentScalarExtensionLieEquiv_apply, ← LieEquiv.restrictScalars_apply (R := R),
+    LieEquiv.isNilpotent_ad_apply_iff]
 
 end ScalarExtension
 

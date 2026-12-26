@@ -139,15 +139,14 @@ section Primitive
 
 variable [CompleteSpace F]
 
-/-- **The primitive is weakly differentiable.** If `u'` is locally integrable on `Ioo a b` and
-`t₀ ∈ Ioo a b`, then `u'` is the weak derivative of its primitive `t ↦ ∫ s in t₀..t, u' s` on
-`Ioo a b`. -/
+/-- **The primitive is weakly differentiable.** If the Banach-valued `u'` is locally integrable
+on `Ioo a b` and `t₀ ∈ Ioo a b`, then `u'` is the weak derivative of its primitive
+`t ↦ ∫ s in t₀..t, u' s` on `Ioo a b`. -/
 theorem hasWeakLineDerivOn_intervalIntegral (hu' : LocallyIntegrableOn u' (Ioo a b))
     (ht₀ : t₀ ∈ Ioo a b) :
     HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ ∫ s in t₀..t, u' s) u' 1 := by
   refine hasWeakLineDerivOn_iff_testFunction.2 ⟨‹_›,
-    (TauCeti.intervalIntegral.continuousOn_primitive_interval_of_locallyIntegrableOn hu'
-      ht₀).locallyIntegrableOn
+    (hu'.continuousOn_primitive_of_ordConnected ordConnected_Ioo t₀).locallyIntegrableOn
       measurableSet_Ioo, hu', fun φ ↦ ?_⟩
   -- Choose `[α, β] ⊆ Ioo a b` whose interior contains `t₀` and the support of `φ`.
   obtain ⟨α, β, hsub, hαβ⟩ := IsCompact.exists_Icc_between (φ.hasCompactSupport.insert t₀)
@@ -186,18 +185,12 @@ theorem hasWeakLineDerivOn_intervalIntegral (hu' : LocallyIntegrableOn u' (Ioo a
       integral_deriv_eq_sub (fun x _ ↦ (hφ.differentiable one_ne_zero) x)
         (hφd.intervalIntegrable _ _)]
     simp [hφ0 α (by simp), hφ0 β (by simp)]
-  calc ∫ t, lineDeriv ℝ (φ : ℝ → ℝ) t 1 • ∫ s in t₀..t, u' s
-      = ∫ t in α..β, deriv (φ : ℝ → ℝ) t • ∫ s in t₀..t, u' s := hL
-    _ = (∫ t in α..β, deriv (φ : ℝ → ℝ) t • ∫ s in α..t, u' s) -
-          ∫ t in α..β, deriv (φ : ℝ → ℝ) t • ∫ s in α..t₀, u' s := by
-        rw [integral_congr hsplit, intervalIntegral.integral_sub ?_ ?_]
-        · exact (hφd.continuousOn.smul (continuousOn_primitive_interval' hint
-            left_mem_uIcc)).intervalIntegrable
-        · exact (hφd.smul continuous_const).intervalIntegrable _ _
-    _ = (φ : ℝ → ℝ) β • (∫ s in α..β, u' s) - ∫ t in α..β, (φ : ℝ → ℝ) t • u' t := by
-        rw [hconst, sub_zero,
-          TauCeti.intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le hle hφ hint]
-    _ = -∫ t, (φ : ℝ → ℝ) t • u' t := by simp [hφ0 β (by simp), hR]
+  rw [hL, hR, integral_congr hsplit, intervalIntegral.integral_sub ?_ ?_]
+  · rw [hconst, sub_zero, TauCeti.intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le
+      hle hφ hint, hφ0 β (by simp), zero_smul, zero_sub]
+  · exact (hφd.continuousOn.smul
+      (continuousOn_primitive_interval' hint left_mem_uIcc)).intervalIntegrable
+  · exact (hφd.smul continuous_const).intervalIntegrable _ _
 
 /-- **The primitive from an endpoint is weakly differentiable.** If `u'` is integrable on
 `Ioo a b`, then `u'` is the weak derivative of its primitive `t ↦ ∫ s in a..t, u' s` on

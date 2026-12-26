@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Padics.Division
 public import TauCeti.NumberTheory.Padics.Measure.Moments
 public import TauCeti.NumberTheory.Padics.Measure.Multiples
 public import TauCeti.NumberTheory.Padics.Measure.Pushforward
+public import TauCeti.NumberTheory.Padics.Measure.Residue
 import TauCeti.NumberTheory.Padics.MahlerBasis.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.PowerSeries.Order
@@ -59,6 +60,8 @@ norm.
   projector `F ↦ F - (psiSeries p F).subst ((1 + X) ^ p - 1)`.
 * `AbstractMeasure.psiMeasure_phiMeasure`: `ψ (φ μ) = μ`.
 * `AbstractMeasure.phiMeasure_psiMeasure`: `φ (ψ μ)` is the restriction of `μ` to `pℤ_p`.
+* `AbstractMeasure.phiMeasure_pow_psiMeasure_pow`: `φⁿ (ψⁿ μ)` is the restriction of `μ` to
+  `pⁿℤ_p`.
 * `AbstractMeasure.unitRestriction_eq_id_sub_phiMeasure_comp_psiMeasure`: `1 - φ ψ` is the ambient
   unit-support projector on measures on `ℤ_p`.
 * `AbstractMeasure.existsUnique_psiMeasure`: `ψ` is the unique linear map with `φ ψ` the
@@ -203,17 +206,41 @@ theorem psiMeasure_phiMeasure (μ : D(ℤ_[p], R)) : psiMeasure (phiMeasure μ) 
   ext x
   simp [pMultiplesIndicator_eq_one (dvd_mul_right (p : ℤ_[p]) x)]
 
+/-- `φ` carries restriction to `pⁿℤ_p` after `ψ` to restriction to `p^(n + 1)ℤ_p`. -/
+private theorem phiMeasure_restrictResidue_zero_psiMeasure (n : ℕ) (μ : D(ℤ_[p], R)) :
+    phiMeasure (restrictResidue n 0 (psiMeasure μ)) = restrictResidue (n + 1) 0 μ := by
+  ext f
+  rw [phiMeasure_apply, restrictResidue_apply, psiMeasure_apply, restrictResidue_apply]
+  congr 1
+  ext x
+  simp only [_root_.mul_apply, comp_apply, fiberIndicator_apply, coe_mk,
+    ContinuousMap.coe_mulLeft]
+  by_cases hx : (p : ℤ_[p]) ∣ x
+  · obtain ⟨y, rfl⟩ := hx
+    have key : PadicInt.toZModPow n y = 0 ↔ PadicInt.toZModPow (n + 1) ((p : ℤ_[p]) * y) = 0 := by
+      rw [PadicInt.toZModPow_eq_zero_iff_dvd, PadicInt.toZModPow_eq_zero_iff_dvd, pow_succ',
+        mul_dvd_mul_iff_left (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)]
+    rw [pMultiplesIndicator_eq_one (dvd_mul_right _ _), PadicInt.divideByP_mul, one_mul]
+    simp only [key]
+  · have hx' : ¬(p : ℤ_[p]) ^ (n + 1) ∣ x := fun h ↦ hx ((dvd_pow_self _ n.succ_ne_zero).trans h)
+    rw [pMultiplesIndicator_eq_zero hx, zero_mul,
+      ite_eq_right ((PadicInt.toZModPow_eq_zero_iff_dvd _ _).not.mpr hx'), zero_mul]
+
+/-- **`φⁿ ψⁿ` is the restriction to `pⁿℤ_p`.** -/
+@[simp]
+theorem phiMeasure_pow_psiMeasure_pow (n : ℕ) (μ : D(ℤ_[p], R)) :
+    (phiMeasure ^ n) ((psiMeasure ^ n) μ) = restrictResidue n 0 μ := by
+  induction n generalizing μ with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ' phiMeasure, pow_succ psiMeasure, mul_apply_eq_comp, mul_apply_eq_comp, ih,
+      phiMeasure_restrictResidue_zero_psiMeasure]
+
 /-- `φ ψ` is the restriction to `pℤ_p`. -/
 @[simp]
 theorem phiMeasure_psiMeasure (μ : D(ℤ_[p], R)) :
     phiMeasure (psiMeasure μ) = restrictMultiples μ := by
-  ext f
-  rw [phiMeasure_apply, psiMeasure_apply, restrictMultiples_apply]
-  congr 1
-  ext x
-  by_cases hx : (p : ℤ_[p]) ∣ x
-  · simp [hx, PadicInt.mul_divideByP p hx]
-  · simp [hx]
+  rw [← restrictResidue_one_zero, ← phiMeasure_pow_psiMeasure_pow, pow_one, pow_one]
 
 /-- `ψ ∘ φ` is the identity. -/
 theorem psiMeasure_comp_phiMeasure :

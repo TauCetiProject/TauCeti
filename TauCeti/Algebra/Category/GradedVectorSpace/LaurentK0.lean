@@ -47,6 +47,8 @@ Consequently the specialization of `K₀^gr` at any `q = ε` is still free of ra
 * `TauCeti.GradedVectorSpace.unitFinite`: the one-dimensional space `M = k` in degree `0`.
 * `TauCeti.GradedVectorSpace.laurentK0Equiv`: the graded dimension
   `K₀^gr ≃ ℤ[q,q⁻¹]` of finite graded vector spaces.
+* `TauCeti.GradedVectorSpace.exactK0Basis`: the basis `[k{n}]`, `n ∈ ℤ`, of the underlying abelian
+  group.
 * `TauCeti.GradedVectorSpace.laurentSpecializationBasis`: the basis `[M]` of `K₀^gr` specialized
   at `q = ε`.
 
@@ -398,6 +400,48 @@ theorem laurentK0Equiv_of (V : (finite k).FullSubcategory) :
 theorem laurentK0Equiv_symm_apply (p : LaurentPolynomial ℤ) :
     (laurentK0Equiv k).symm p = p • LaurentK0.of.{u} (finiteExactStructure k) (unitFinite k) := by
   simp [laurentK0Equiv]
+
+/-! ### The underlying abelian group -/
+
+/-- **As an abelian group, the graded Grothendieck group of finite graded vector spaces is free on
+the classes `[k{n}]`**, `n ∈ ℤ`, of the field placed in degree `n`. -/
+noncomputable def exactK0Basis :
+    Module.Basis ℤ ℤ (ExactK0.{u} (finiteExactStructure k).toExactStructure) :=
+  (LaurentK0.exactK0Basis ((Module.Basis.singleton Unit (LaurentPolynomial ℤ)).map
+    (laurentK0Equiv k).symm)).reindex (Equiv.prodPUnit ℤ)
+
+/-- The coordinate of a class at `n` is the coefficient of `qⁿ` in its graded dimension. -/
+theorem exactK0Basis_repr_apply
+    (x : ExactK0.{u} (finiteExactStructure k).toExactStructure) (n : ℤ) :
+    (exactK0Basis k).repr x n = (laurentK0Equiv k (LaurentK0.ofExactK0 _ x)).coeff n := by
+  simp [exactK0Basis]
+
+/-- The coordinate of `[V]` at `n` is the dimension of the degree-`n` piece of `V`. -/
+@[simp]
+theorem exactK0Basis_repr_of (V : (finite k).FullSubcategory) (n : ℤ) :
+    (exactK0Basis k).repr (ExactK0.of.{u} V) n = Module.finrank k (V.obj n) := by
+  simp [exactK0Basis_repr_apply]
+
+/-- The basis vector at `n` is the `n`-fold shift of the class of `M = k` in degree `0`. -/
+theorem exactK0Basis_apply_eq_shiftZPow (n : ℤ) :
+    exactK0Basis k n =
+      GradedExactStructure.shiftZPow.{u} (finiteExactStructure k) n
+        (ExactK0.of (unitFinite k)) := by
+  simp [exactK0Basis, ← LaurentK0.ofExactK0_exactK0_of]
+
+/-- The basis vector at `n` is the class of the field `k` placed in degree `n`. -/
+theorem exactK0Basis_apply (n : ℤ) :
+    exactK0Basis k n =
+      ExactK0.of.{u} (⟨(GradedObject.single n).obj (ModuleCat.of k k), finite_single k n _⟩ :
+        (finite k).FullSubcategory) := by
+  refine (exactK0Basis k).ext_elem fun j ↦ ?_
+  rw [Module.Basis.repr_self, exactK0Basis_repr_of]
+  obtain rfl | hj := eq_or_ne j n
+  · have h := (GradedObject.singleObjApplyIso j (ModuleCat.of k k)).toLinearEquiv.finrank_eq
+    simp [h]
+  · have := ModuleCat.subsingleton_of_isZero
+      (GradedObject.isInitialSingleObjApply n (ModuleCat.of k k) j hj).isZero
+    rw [Finsupp.single_eq_of_ne hj, Module.finrank_zero_of_subsingleton, Nat.cast_zero]
 
 /-! ### Specializations of the graded Grothendieck group -/
 

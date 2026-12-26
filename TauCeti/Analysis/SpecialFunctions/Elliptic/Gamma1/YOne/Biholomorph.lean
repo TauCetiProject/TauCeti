@@ -75,7 +75,7 @@ identification of the two orbit spaces of `ℍ`. -/
 private def gamma1MapQuotientHomeomorphYOnePoints (hN : 4 ≤ N) :
     orbitRel.Quotient ((Gamma1 N).map sl2zToPSL2R) ℍ ≃ₜ
       Points (R := ℂ) (yOneι.{0} N ≫ Spec.algebraMap ℤ (ULift.{0} Ring)) :=
-  ((Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul).symm.trans
+  ((Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul rfl).symm.trans
     (gamma1QuotientHomeomorphYOnePoints N hN)
 
 private theorem gamma1MapQuotientHomeomorphYOnePoints_mk (hN : 4 ≤ N) (z : ℍ) :
@@ -145,7 +145,7 @@ homeomorphism `TauCeti.gamma1QuotientHomeomorphYOnePoints`, read on the coarse q
 image of `Γ₁(N)` in `PSL(2, ℝ)`. -/
 theorem toHomeomorph_gamma1QuotientBiholomorphYOnePoints (hN : 4 ≤ N) :
     (gamma1QuotientBiholomorphYOnePoints N hN).toHomeomorph =
-      ((Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul).symm.trans
+      ((Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul rfl).symm.trans
         (gamma1QuotientHomeomorphYOnePoints N hN) :=
   (rfl)
 
@@ -156,7 +156,7 @@ theorem toHomeomorph_gamma1QuotientBiholomorphYOnePoints (hN : 4 ≤ N) :
 theorem gamma1QuotientBiholomorphYOnePoints_symm_apply (hN : 4 ≤ N)
     (x : Points (R := ℂ) (yOneι.{0} N ≫ Spec.algebraMap ℤ (ULift.{0} Ring))) :
     (gamma1QuotientBiholomorphYOnePoints N hN).symm x =
-      (Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul
+      (Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul rfl
         ((gamma1QuotientHomeomorphYOnePoints N hN).symm x) :=
   (rfl)
 

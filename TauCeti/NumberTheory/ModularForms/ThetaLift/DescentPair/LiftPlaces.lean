@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
-import TauCeti.NumberTheory.NumberField.CMField.SplitPlaceAvoidance
+import TauCeti.NumberTheory.NumberField.CMField.Split.PlaceAvoidance
 
 /-!
 # Infinitely many places off the level of a descent pair

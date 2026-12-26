@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Span.ScalarTower
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -194,9 +195,7 @@ equals the `B`-span of the image of `s`. -/
 theorem span_rTensor_image_span (f : A →ₐ[R] B) (s : Set (A ⊗[R] M)) :
     span B (f.toLinearMap.rTensor M '' (span A s : Set (A ⊗[R] M))) =
       span B (f.toLinearMap.rTensor M '' s) := by
-  rw [← LinearMap.coe_baseChangeₛₗ_id]
-  exact le_antisymm (span_le.mpr (image_span_subset_span _ s))
-    (span_mono (Set.image_mono subset_span))
+  rw [← LinearMap.coe_baseChangeₛₗ_id, span_image_span]
 
 end ScalarMap
 
@@ -327,8 +326,9 @@ variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCom
   [Module R M]
 
 /-- Extension of scalars commutes with multiplication by an ideal: the base change of `I • p` is
-`I A • p A`, where `I A` is the extension of `I` to `A`. -/
-theorem baseChange_smul (I : Ideal R) (p : Submodule R M) :
+`I A • p A`, where `I A` is the extension of `I` to `A`. The algebra `A` need not be commutative;
+then `I A` is a left ideal. -/
+theorem baseChange_smul {A : Type*} [Semiring A] [Algebra R A] (I : Ideal R) (p : Submodule R M) :
     (I • p).baseChange A = I.map (algebraMap R A) • p.baseChange A := by
   -- A scalar `a` of `R` acts on `1 ⊗ x` as its image in `A`.
   have h (a : R) (x : M) : (1 : A) ⊗ₜ[R] (a • x) = algebraMap R A a • ((1 : A) ⊗ₜ[R] x) := by
@@ -341,11 +341,12 @@ theorem baseChange_smul (I : Ideal R) (p : Submodule R M) :
   refine (Ideal.map_le_iff_le_comap.2 fun a ha ↦ ?_) hr
   rw [Ideal.mem_comap, mem_colon]
   intro y hy
-  have hle : p.baseChange A ≤ ((I • p).baseChange A).comap (algebraMap R A a • LinearMap.id) := by
+  have hle : p.baseChange A ≤ ((I • p).baseChange A).comap (a • LinearMap.id) := by
     refine baseChange_le_iff_le_comap.2 fun n hn ↦ ?_
     rw [mem_comap, restrictScalars_mem, mem_comap, TensorProduct.mk_apply, LinearMap.smul_apply,
-      LinearMap.id_apply, ← h]
+      LinearMap.id_apply, ← TensorProduct.tmul_smul]
     exact tmul_mem_baseChange_of_mem 1 (smul_mem_smul ha hn)
+  rw [algebraMap_smul]
   exact hle hy
 
 /-- The base change of `I ^ i • M` is `(I A) ^ i • (A ⊗[R] M)`, where `I A` is the extension of

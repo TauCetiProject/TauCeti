@@ -23,7 +23,7 @@ import TauCeti.AlgebraicGeometry.Scheme.Stalk.MinimalPrimes
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.MinimalPrimes
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.Sober
 

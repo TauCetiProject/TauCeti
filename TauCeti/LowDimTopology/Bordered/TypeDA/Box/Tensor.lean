@@ -388,7 +388,7 @@ theorem boxTensorTypeDA_identity_right_coeff {idemA : Y → T}
   have hp : idemA p.val.1 = p.val.2 := p.property.trans (identity_idem hdA hι hιι hsum _)
   have hq : idemA q.val.1 = q.val.2 := q.property.trans (identity_idem hdA hι hιι hsum _)
   rw [boxTensorTypeDA_coeff, P.boxTypeDACoeff_identity_right hdA hι hιι hsum hdB hK, ← hp, ← hq]
-  exact hb.sum_coeff_idem_mul_mul_idem hP hιι hsum hιo n c p.val.1 q.val.1
+  exact hb.sum_coeff_idem_mul_mul_idem hP hιι hsum n c p.val.1 q.val.1
 
 end Identity
 

@@ -1,0 +1,133 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.LinearAlgebra.Matrix.Block.StrictlyTriangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.ModulusChar
+import TauCeti.RepresentationTheory.Charpoly
+import TauCeti.RepresentationTheory.OfGL
+
+/-!
+# The adjoint action of a parabolic subgroup of `GL_n` on the Lie algebra of its unipotent radical
+
+Let `b : m → α` rank the indices of the matrices over a commutative ring `R` in blocks. The
+standard parabolic subgroup `P` of the block upper triangular matrices in `GL m R` has as unipotent
+radical `N` the block upper unitriangular matrices. The Lie algebra `𝔫` of `N` consists of the
+strictly block upper triangular matrices, and `P` acts on it by `X ↦ p X p⁻¹`. The determinant of
+this action is a character of `P`, trivial on `N`. If `P` has the diagonal blocks `p_a`, of size
+`n_a`, then
+
+`det(Ad(p) | 𝔫) = ∏_{a < a'} det(p_a) ^ n_{a'} * det(p_{a'}) ^ (-n_a)`.
+
+For the upper triangular subgroup this is `∏_{i < j} p_i / p_j`, the character
+`TauCeti.borelModulusChar` for the identity of `Rˣ`. Over a nonarchimedean local field the absolute
+value of this determinant is the modulus character of `P`. The module `𝔫` is
+`TauCeti.strictBlockTriangularSubmodule R b`, and the determinant is computed from that of
+`X ↦ g X h` (`Matrix.BlockTriangular.det_strictMulLeftRight`).
+
+## Main definitions
+
+* `TauCeti.blockRadicalAd R b`: the representation `Ad(p) X = p X p⁻¹` of the block triangular group
+  on `𝔫`.
+* `TauCeti.blockRadicalAdDet R b`: its determinant, with values in `Rˣ`.
+
+## Main results
+
+* `TauCeti.blockRadicalAdDet_eq_prod`: the formula above.
+* `TauCeti.blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup`: the determinant is trivial on
+  `N`.
+* `TauCeti.blockRadicalAdDet_id`: the case of the upper triangular subgroup.
+-/
+
+public section
+
+open Matrix
+
+namespace TauCeti
+
+section Radical
+
+variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (R : Type*) [CommRing R]
+  (b : m → α)
+
+/-- **The adjoint action of a parabolic subgroup of `GL_n` on the Lie algebra of its unipotent
+radical**: a block upper triangular `p` sends a strictly block upper triangular `X` to
+`p X p⁻¹`. -/
+noncomputable def blockRadicalAd :
+    Representation R (blockTriangularGroup R b) (strictBlockTriangularSubmodule R b) :=
+  (adRepresentation (blockTriangularGroup R b).subtype).subrepresentation _ fun p X hX ↦ by
+    simpa using ((mem_blockTriangularGroup_iff.1 p.property).mul_strictBlockTriangular
+      (mem_strictBlockTriangularSubmodule.1 hX)).mul_blockTriangular
+        (mem_blockTriangularGroup_iff.1 (inv_mem p.property))
+
+variable {R b}
+
+/-- `blockRadicalAd R b p` sends `X` to `p X p⁻¹`. -/
+@[simp]
+theorem coe_blockRadicalAd_apply (p : blockTriangularGroup R b)
+    (X : strictBlockTriangularSubmodule R b) :
+    (blockRadicalAd R b p X : Matrix m m R) = (p : GL m R).val * X * (p : GL m R)⁻¹.val := by
+  simp [blockRadicalAd]
+
+/-- `blockRadicalAd R b p` is the endomorphism `X ↦ g X h` for `g = p` and `h = p⁻¹`. -/
+theorem blockRadicalAd_apply_eq_strictMulLeftRight (p : blockTriangularGroup R b) :
+    blockRadicalAd R b p = (mem_blockTriangularGroup_iff.1 p.property).strictMulLeftRight
+      (mem_blockTriangularGroup_iff.1 (inv_mem p.property)) :=
+  LinearMap.ext fun X ↦ Subtype.ext <| by simp
+
+variable (R b) in
+/-- The determinant of the adjoint action of a parabolic subgroup of `GL_n` on the Lie algebra of
+its unipotent radical, as a character with values in `Rˣ`. -/
+noncomputable def blockRadicalAdDet : blockTriangularGroup R b →* Rˣ :=
+  (blockRadicalAd R b).detChar
+
+@[simp]
+theorem val_blockRadicalAdDet_apply (p : blockTriangularGroup R b) :
+    (blockRadicalAdDet R b p : R) = LinearMap.det (blockRadicalAd R b p) :=
+  Representation.coe_detChar_apply _ p
+
+open BlockTriangularGroup in
+/-- **The determinant of the adjoint action on the Lie algebra of the unipotent radical** in terms
+of the diagonal blocks `p_a`, of size `n_a`:
+`det(Ad(p) | 𝔫) = ∏_{a < a'} det(p_a) ^ n_{a'} * det(p_{a'}) ^ (-n_a)`. -/
+theorem blockRadicalAdDet_eq_prod (p : blockTriangularGroup R b) :
+    blockRadicalAdDet R b p =
+      ∏ x ∈ (Finset.univ.image b ×ˢ Finset.univ.image b) with x.1 < x.2,
+        GeneralLinearGroup.det (diagBlock b x.1 p) ^ Fintype.card {j // b j = x.2} *
+          (GeneralLinearGroup.det (diagBlock b x.2 p) ^ Fintype.card {i // b i = x.1})⁻¹ := by
+  refine Units.ext ?_
+  rw [val_blockRadicalAdDet_apply, blockRadicalAd_apply_eq_strictMulLeftRight,
+    BlockTriangular.det_strictMulLeftRight]
+  simp only [Units.coe_prod, Units.val_mul, Units.val_pow_eq_pow_val, ← inv_pow, ← map_inv,
+    GeneralLinearGroup.val_det_apply, coe_diagBlock, InvMemClass.coe_inv]
+
+/-- The determinant of the adjoint action is trivial on the unipotent radical. -/
+theorem blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup (p : blockTriangularGroup R b)
+    (hp : (p : GL m R) ∈ unitriangularSubgroup b R) : blockRadicalAdDet R b p = 1 :=
+  Units.ext <| by
+    rw [val_blockRadicalAdDet_apply, blockRadicalAd_apply_eq_strictMulLeftRight, Units.val_one]
+    exact BlockUnitriangular.det_strictMulLeftRight_eq_one ((mem_unitriangularSubgroup b).1 hp)
+      ((mem_unitriangularSubgroup b).1 (inv_mem hp))
+
+end Radical
+
+section Borel
+
+variable {m R : Type*} [Fintype m] [LinearOrder m] [CommRing R]
+
+/-- **For the upper triangular subgroup** the determinant of the adjoint action on the strictly
+upper triangular matrices is `∏_{i < j} p_i / p_j`, in terms of the diagonal entries `p_i`. -/
+theorem blockRadicalAdDet_id (p : upperTriangularGroup m R) :
+    blockRadicalAdDet R (id : m → m)
+        (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p) =
+      borelModulusChar (MonoidHom.id Rˣ) (UpperTriangularGroup.diag p) := by
+  simp [blockRadicalAdDet_eq_prod, borelModulusChar_apply]
+
+end Borel
+
+end TauCeti

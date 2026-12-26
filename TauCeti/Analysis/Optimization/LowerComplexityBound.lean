@@ -108,17 +108,14 @@ theorem exists_lowerBound_smoothConvex {k : ℕ} (hkn : 2 * k + 1 ≤ n) (L : �
   -- at distance `R` from `x₀`; the minimizer `z` of `φ` is nonzero.
   set φ := chainQuadratic n (2 * k + 1) L
   set z := chainMinimizer n (2 * k + 1)
-  have hz : 0 < ‖z‖ := (norm_nonneg z).lt_of_ne' (sq_pos_iff.1 (by
+  have hz : z ≠ 0 := norm_ne_zero_iff.1 (sq_pos_iff.1 (by
     rw [norm_chainMinimizer_sq hkn]
     positivity))
-  set s := R / ‖z‖
-  have hs : 0 < s := div_pos hR hz
-  have hR2 : R ^ 2 = s ^ 2 * ‖z‖ ^ 2 := by
-    rw [← div_mul_cancel₀ R hz.ne']
-    ring
+  obtain ⟨s, hs, hdist₀, hR2, hmin, hscale⟩ := exists_pos_rescale_minimizer_norm_sub_eq hz
+    (isMinOn_univ_iff.1 (isMinOn_chainQuadratic_chainMinimizer (by omega) hkn L.coe_nonneg)) x₀ hR
   refine ⟨fun y ↦ s ^ 2 * φ (s⁻¹ • (y - x₀)), ?_, ?_,
     (lipschitzWith_gradient_chainQuadratic n _ L).gradient_sq_mul_comp_inv_smul_sub s x₀,
-    x₀ + s • z, ?_, fun y ↦ ?_, fun x hx0 hx ↦ ?_⟩
+    x₀ + s • z, hdist₀, hmin, fun x hx0 hx ↦ ?_⟩
   · exact contDiff_const.mul
       ((contDiff_chainQuadratic n _ L).comp ((contDiff_id.sub contDiff_const).const_smul s⁻¹))
   · have h := ((convexOn_chainQuadratic n (2 * k + 1) L.coe_nonneg).comp_affineMap
@@ -127,18 +124,10 @@ theorem exists_lowerBound_smoothConvex {k : ℕ} (hkn : 2 * k + 1 ≤ n) (L : �
     rw [preimage_univ] at h
     refine h.congr fun y _ ↦ ?_
     simp [φ, smul_sub]
-  · rw [sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg hs.le]
-    exact div_mul_cancel₀ R hz.ne'
-  · simp only [add_sub_cancel_left, inv_smul_smul₀ hs.ne']
-    exact mul_le_mul_of_nonneg_left (isMinOn_univ_iff.1
-      (isMinOn_chainQuadratic_chainMinimizer (by omega) hkn L.coe_nonneg) _) (sq_nonneg s)
   -- `k ↦ s⁻¹ (x k - x₀)` is a span method for `φ` started at `0`; both bounds scale by `s²`.
   obtain ⟨hgap, hdist⟩ :=
     lowerBound_chainQuadratic_of_isSpanFirstOrder hkn L.coe_nonneg (by simp [hx0]) hx.smul_sub
-  have hxk : x k - (x₀ + s • z) = s • (s⁻¹ • (x k - x₀) - z) := by
-    rw [smul_sub, smul_inv_smul₀ hs.ne', sub_sub]
-  simp only [add_sub_cancel_left, inv_smul_smul₀ hs.ne', hxk, norm_smul,
-    Real.norm_of_nonneg hs.le, hR2]
+  simp only [add_sub_cancel_left, inv_smul_smul₀ hs.ne', hscale, hR2]
   constructor
   · calc 3 * L * (s ^ 2 * ‖z‖ ^ 2) / (32 * (k + 1) ^ 2) =
           s ^ 2 * (3 * L * ‖z‖ ^ 2 / (32 * (k + 1) ^ 2)) := by ring

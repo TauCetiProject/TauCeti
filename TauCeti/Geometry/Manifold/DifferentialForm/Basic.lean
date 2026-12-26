@@ -16,9 +16,10 @@ tangent fiber, with values in an arbitrary family of real modules equipped with 
 topologies. No regularity in the base point, global trivialization, connection, or fiber norm
 is required.
 Fixed-coefficient forms are the specialization to the trivial value bundle, and a function
-`f : M → F` is the fixed-coefficient `0`-form `RoughForm.ofFunction I f`. A real one-form `α`
-has at each point `x` the covector `RoughForm.evalL α x`, and the kernel distribution
-`RoughForm.ker α`, `x ↦ ker α_x`.
+`f : M → F` is the fixed-coefficient `0`-form `RoughForm.ofFunction I f`. A one-form `α` with
+coefficients in `F` has at each point `x` the continuous linear map `RoughForm.evalL α x` from the
+tangent space to `F`, and a real one-form has the kernel distribution `RoughForm.ker α`,
+`x ↦ ker α_x`.
 
 This is the unbundled section description of differential forms from Lee,
 *Introduction to Smooth Manifolds*, second edition, Chapter 14, using Mathlib's
@@ -123,22 +124,28 @@ variable {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [Charte
 
 namespace RoughForm
 
-/-- The covector `v ↦ α_x (v)` of a one-form `α` at a point `x`, as a continuous linear
-functional. -/
-noncomputable def evalL (α : RoughForm I M ℝ 1) (x : M) : TangentSpace I x →L[ℝ] ℝ :=
-  (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm (α x)
+section EvalL
+
+variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+
+/-- The value `v ↦ α_x (v)` of a one-form `α` at a point `x`, as a continuous linear map from the
+tangent space to the coefficients. For real coefficients this is a covector. -/
+noncomputable def evalL (α : RoughForm I M F 1) (x : M) : TangentSpace I x →L[ℝ] F :=
+  (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) F (0 : Fin 1)).symm (α x)
 
 @[simp]
-theorem evalL_apply (α : RoughForm I M ℝ 1) (x : M) (v : TangentSpace I x) :
+theorem evalL_apply (α : RoughForm I M F 1) (x : M) (v : TangentSpace I x) :
     α.evalL x v = α x ![v] := by
   rw [evalL, ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply, Matrix.vec_single_eq_const]
 
-/-- The one-form `α` at `x` is recovered from its covector `RoughForm.evalL α x`. -/
+/-- The one-form `α` at `x` is recovered from its linear map `RoughForm.evalL α x`. -/
 @[simp]
-theorem ofSubsingleton_evalL (α : RoughForm I M ℝ 1) (x : M) :
-    ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1) (α.evalL x) =
+theorem ofSubsingleton_evalL (α : RoughForm I M F 1) (x : M) :
+    ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) F (0 : Fin 1) (α.evalL x) =
       α x :=
   Equiv.apply_symm_apply _ _
+
+end EvalL
 
 /-- The linear functional `v ↦ α_x (v)` of a one-form `α` at a point `x`. -/
 noncomputable def eval (α : RoughForm I M ℝ 1) (x : M) : TangentSpace I x →ₗ[ℝ] ℝ :=

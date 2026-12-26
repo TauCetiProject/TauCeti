@@ -29,6 +29,8 @@ consists of pure tensors.
   detect equality of tensors with values in any module.
 * `Submodule.tensor_mem_range_iff_forall_tensorComponent_mem`: contractions against a projective
   right factor detect membership in the tensor product with a submodule of the left factor.
+* `Module.Basis.coord_tensorProduct`: the coordinate functionals of a tensor product basis are the
+  images of the tensor products of the coordinate functionals under `TensorProduct.dualDistrib`.
 * `Module.Basis.dualBasis_tensorProduct_apply`: the dual basis of a tensor product basis is the
   image of the tensor products of the dual bases under `TensorProduct.dualDistrib`.
 * `Module.Basis.tensorComponent_coord_sum_tmul`: contracting against a coordinate functional of a
@@ -47,6 +49,9 @@ consists of pure tensors.
   `Module.Basis.baseChange_equivFun_symm_algebraMap`, and
   `Module.Basis.baseChange_repr_symm_single`: coordinates of pure tensors and single-coordinate
   inverses in a base-changed basis.
+* `Module.Basis.mem_range_rTensor_iff`: a tensor of `S ⊗[R] M` lies in the image of `N ⊗[R] M`
+  under `f ⊗ id`, for a linear map `f : N → S`, exactly when its coordinates in a base-changed
+  basis lie in the range of `f`.
 * `Module.Basis.baseChange_map_equivFun_baseChange`: coordinates in the base change of `b.map f`
   of the base change of `f`.
 * `Module.Basis.map_baseChange_repr`: applying a scalar map to a coordinate in a base-changed
@@ -197,6 +202,14 @@ theorem mem_range_lTensor_subtype_iff (W : Submodule R N) (x : M ⊗[R] N) :
 
 end EquivFinsuppOfBasisLeft
 
+/-- The coordinate functional of a tensor product of bases at `(i, j)` is the tensor product of the
+coordinate functionals at `i` and at `j`. -/
+theorem coord_tensorProduct {ι κ : Type*} (b : Basis ι R M) (c : Basis κ R N) (i : ι) (j : κ) :
+    (b.tensorProduct c).coord (i, j) =
+      TensorProduct.dualDistrib R M N (b.coord i ⊗ₜ[R] c.coord j) := by
+  ext m n
+  simp [mul_comm]
+
 section DualBasis
 
 variable {ι κ : Type*} [Finite ι] [DecidableEq ι] [Finite κ] [DecidableEq κ]
@@ -205,9 +218,8 @@ variable {ι κ : Type*} [Finite ι] [DecidableEq ι] [Finite κ] [DecidableEq �
 bases under `TensorProduct.dualDistrib`. -/
 theorem dualBasis_tensorProduct_apply (b : Basis ι R M) (c : Basis κ R N) (i : ι) (j : κ) :
     (b.tensorProduct c).dualBasis (i, j) =
-      TensorProduct.dualDistrib R M N (b.dualBasis i ⊗ₜ c.dualBasis j) :=
-  (b.tensorProduct c).ext fun ⟨k, l⟩ ↦ by
-    simp [mul_comm]
+      TensorProduct.dualDistrib R M N (b.dualBasis i ⊗ₜ c.dualBasis j) := by
+  simp only [coe_dualBasis, coord_tensorProduct]
 
 end DualBasis
 
@@ -352,6 +364,24 @@ theorem exists_one_tmul_eq_of_baseChange_repr_mem_range (b : Basis ι R M) (y : 
   obtain ⟨c, hc⟩ := hr
   refine ⟨b.repr.symm c, (b.baseChange S).repr.injective ?_⟩
   rw [b.baseChange_repr_one_tmul, LinearEquiv.apply_symm_apply, hc]
+
+/-- **Tensors in the image of `N ⊗[R] M`, in coordinates.** For a linear map `f : N → S` and a
+basis `b` of `M`, a tensor of `S ⊗[R] M` lies in the image of `f ⊗ id` exactly when all of its
+coordinates in the base-changed basis `b.baseChange S` lie in the range of `f`. -/
+theorem mem_range_rTensor_iff {N : Type*} [AddCommMonoid N] [Module R N] (b : Basis ι R M)
+    (f : N →ₗ[R] S) {x : S ⊗[R] M} :
+    x ∈ LinearMap.range (f.rTensor M) ↔
+      ∀ i, (b.baseChange S).repr x i ∈ LinearMap.range f := by
+  constructor
+  · rintro ⟨y, rfl⟩ i
+    induction y using TensorProduct.inductionOn with
+    | tmul a m => exact ⟨b.repr m i • a, by simp [Algebra.smul_def, Algebra.commutes]⟩
+    | add y z hy hz => simpa using add_mem hy hz
+  · intro h
+    choose a ha using h
+    rw [← (b.baseChange S).linearCombination_repr x, Finsupp.linearCombination_apply]
+    exact Submodule.finsuppSum_mem _ _ _ _ fun i _ ↦
+      ⟨a i ⊗ₜ b i, by simp [ha, smul_tmul']⟩
 
 /-- In a base-changed basis, the coordinates of `1 ⊗ₜ m` are those of `m`, mapped along
 `algebraMap R S`. -/

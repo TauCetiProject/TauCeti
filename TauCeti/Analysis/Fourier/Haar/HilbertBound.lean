@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convolution.LogarithmicScale
 public import TauCeti.Analysis.Fourier.Haar.PointwiseTruncation
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.PrincipalValue
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
@@ -40,47 +41,9 @@ open scoped ENNReal NNReal Convolution Topology FourierTransform
 
 namespace TauCeti
 
-private theorem measurable_petermichl_scale_kernel :
-    Measurable (fun z : ℝ × ℝ ↦ petermichlCorrelation (z.2 / z.1) / z.1 ^ 2) :=
-  (continuous_petermichlCorrelation.measurable.comp
-    (measurable_snd.div measurable_fst)).div (measurable_fst.pow_const 2)
-
 section Real
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-
-private theorem integrable_petermichl_scale_pair {a b : ℝ} (ha : 0 < a)
-    {f : ℝ → X} (hf : LocallyIntegrable f) (x : ℝ) :
-    Integrable (fun z : ℝ × ℝ ↦
-      (petermichlCorrelation (z.2 / z.1) / z.1 ^ 2) • f (x - z.2))
-      ((volume.restrict (Ioc a b)).prod volume) := by
-  let g : ℝ → ℝ := (Icc (-b) b).indicator (fun y ↦ ‖f (x - y)‖)
-  have hgn : IntegrableOn (fun y ↦ ‖f (x - y)‖) (Icc (-b) b) :=
-    ((hf.comp_sub_left x).integrableOn_isCompact isCompact_Icc).norm
-  have hg : Integrable g := hgn.integrable_indicator measurableSet_Icc
-  have hdom := (integrable_const ((3 / 4 : ℝ) / a ^ 2)
-    (μ := volume.restrict (Ioc a b))).mul_prod hg
-  apply hdom.mono' (measurable_petermichl_scale_kernel.aestronglyMeasurable.smul
-    (hf.comp_sub_left x).aestronglyMeasurable.comp_snd)
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae
-    (ae_restrict_mem measurableSet_Ioc)] with z hz
-  have hr : 0 < z.1 := ha.trans hz.1
-  by_cases hy : z.2 ∈ Icc (-b) b
-  · simp only [Pi.smul_apply', g, indicator_of_mem hy, norm_smul, norm_div,
-      Real.norm_of_nonneg (sq_nonneg _)]
-    gcongr
-    · exact norm_petermichlCorrelation_le _
-    · nlinarith [hz.1]
-  · have hφ : petermichlCorrelation (z.2 / z.1) = 0 := by
-      apply Function.notMem_support.1
-      intro h
-      have hs := support_petermichlCorrelation_subset h
-      have hlt : |z.2 / z.1| ≤ 1 := abs_le.mpr hs
-      have hle : |z.2| ≤ b := by
-        rw [abs_div, abs_of_pos hr, div_le_one hr] at hlt
-        exact hlt.trans hz.2
-      exact hy (abs_le.mp hle)
-    simp [hφ, g, indicator_of_notMem hy]
 
 variable [CompleteSpace X]
 
@@ -99,7 +62,8 @@ theorem integral_inv_smul_convolution_petermichlCorrelation {a b : ℝ}
     simp only [div_eq_mul_inv, mul_comm y]
     ring
   simp_rw [heq]
-  rw [integral_integral_swap (integrable_petermichl_scale_pair ha hf x)]
+  rw [integral_integral_swap (integrable_dilate_smul continuous_petermichlCorrelation.measurable
+    norm_petermichlCorrelation_le support_petermichlCorrelation_subset ha hf x)]
   simp_rw [integral_smul_const, intervalIntegral.integral_of_le hab]
 
 omit [CompleteSpace X] in
@@ -110,7 +74,9 @@ theorem convolutionExistsAt_integral_dilate_petermichlCorrelation {a b : ℝ}
     ConvolutionExistsAt (fun y ↦ ∫ r in a..b, petermichlCorrelation (y / r) / r ^ 2)
       f x (lsmul ℝ ℝ) volume := by
   have hi :=
-    (integrable_petermichl_scale_pair (b := b) ha (fun y ↦ (hf y).norm) x).integral_prod_right
+    (integrable_dilate_smul (b := b) continuous_petermichlCorrelation.measurable
+      norm_petermichlCorrelation_le support_petermichlCorrelation_subset ha
+      (fun y ↦ (hf y).norm) x).integral_prod_right
   have hn : ConvolutionExistsAt
       (fun y ↦ ‖∫ r in a..b, petermichlCorrelation (y / r) / r ^ 2‖)
       (fun y ↦ ‖f y‖) x (mul ℝ ℝ) volume := by
@@ -119,7 +85,8 @@ theorem convolutionExistsAt_integral_dilate_petermichlCorrelation {a b : ℝ}
       abs_of_nonneg (norm_nonneg _), smul_eq_mul, integral_mul_const, abs_mul] using hi.norm
   apply hn.of_norm (lsmul ℝ ℝ) _ hf.aestronglyMeasurable
   simpa only [intervalIntegral.integral_of_le hab] using
-    (measurable_petermichl_scale_kernel.stronglyMeasurable.integral_prod_left'
+    ((measurable_dilate
+      continuous_petermichlCorrelation.measurable).stronglyMeasurable.integral_prod_left'
       (μ := volume.restrict (Ioc a b))).aestronglyMeasurable
 
 omit [CompleteSpace X] in

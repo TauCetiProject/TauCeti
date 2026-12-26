@@ -33,6 +33,7 @@ and `2 / θ`.
 * `ENNReal.HolderTriple.of_le`: for `q ≤ p`, the triple `(p, (q⁻¹ - p⁻¹)⁻¹, q)`.
 * `ENNReal.HolderTriple.exists_le_of_inv_add_inv_le`: for `1/p + 1/q ≤ 1/r`, a triple
   `(p, q', r)` with `q' ≤ q`.
+* `ENNReal.HolderTriple.div_two`: the triple `(p, p, p / 2)`.
 * `ENNReal.HolderTriple.instFourFourTwo`: the triple `(4, 4, 2)`, as an instance.
 * `ENNReal.HolderTriple.instSixSixThree`: the triple `(6, 6, 3)`, as an instance.
 * `ENNReal.HolderTriple.instTwelveTwelveSix`: the triple `(12, 12, 6)`, with exponents coerced
@@ -158,6 +159,10 @@ theorem exists_le_of_inv_add_inv_le {p q r : ℝ≥0∞} (hpqr : p⁻¹ + q⁻¹
     ENNReal.inv_le_inv.1 ?_⟩
   rw [inv_inv]
   exact ENNReal.le_sub_of_add_le_left (ENNReal.inv_ne_top.2 hp) hpqr
+
+/-- The product of two `Lᵖ` functions lies in `L^{p/2}`: `1/p + 1/p = 1/(p/2)`. -/
+theorem div_two (p : ℝ≥0∞) : HolderTriple p p (p / 2) :=
+  ⟨by rw [ENNReal.inv_div (by simp) (by simp), ENNReal.div_eq_inv_mul, mul_two]⟩
 
 /-- The product of two `L⁴` functions lies in `L²`: `1/4 + 1/4 = 1/2`. -/
 instance instFourFourTwo : HolderTriple 4 4 2 :=

@@ -43,6 +43,8 @@ missing from Mathlib.
   trivial Lie module, in particular in an abelian Lie algebra, every element acts by zero.
 * `LieModule.commute_toEnd_of_isLieAbelian`: the actions of two elements of an abelian Lie
   algebra commute on every Lie module.
+* `TauCeti.lie_lie_comm_of_lie_eq_zero` and `LieModule.commute_toEnd_of_lie_eq_zero`: two elements
+  whose bracket vanishes have commuting actions on every Lie module.
 * `LieSubalgebra.lie_eq_zero_of_mem` and `LieIdeal.lie_eq_zero_of_mem`: two elements of an
   abelian Lie subalgebra, or of an abelian Lie ideal, have zero bracket in the ambient Lie algebra.
 * `LieIdeal.lie_eq_zero_of_disjoint`: the bracket vanishes between Lie ideals with trivial
@@ -207,6 +209,12 @@ theorem isTrivial_of_forall_lie_eq_zero_of_lieSpan_eq_top {R : Type u} {L : Type
     eq_top_iff, ← hgen, LieSubmodule.lieSpan_le]
   exact fun v hv ↦ (LieModule.mem_maxTrivSubmodule R L M v).mpr (h v hv)
 
+/-- Two elements whose bracket vanishes act on every Lie module by commuting maps:
+`⁅x, ⁅y, m⁆⁆ = ⁅y, ⁅x, m⁆⁆`. -/
+theorem lie_lie_comm_of_lie_eq_zero {L M : Type*} [LieRing L] [AddCommGroup M] [LieRingModule L M]
+    {x y : L} (h : ⁅x, y⁆ = 0) (m : M) : ⁅x, ⁅y, m⁆⁆ = ⁅y, ⁅x, m⁆⁆ := by
+  rw [leibniz_lie, h, zero_lie, zero_add]
+
 /-- An additive map between Lie rings that respects the bracket on a pair `(v, w)` respects it on
 the swapped pair. -/
 theorem map_lie_swap {F L M : Type*} [LieRing L] [LieRing M] [FunLike F L M]
@@ -215,6 +223,12 @@ theorem map_lie_swap {F L M : Type*} [LieRing L] [LieRing M] [FunLike F L M]
   rw [← lie_skew w v, map_neg, h, lie_skew]
 
 end TauCeti
+
+/-- Two elements whose bracket vanishes have commuting actions on every Lie module. -/
+theorem LieModule.commute_toEnd_of_lie_eq_zero {R L : Type*} (M : Type*) [CommRing R] [LieRing L]
+    [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] {x y : L}
+    (h : ⁅x, y⁆ = 0) : Commute (LieModule.toEnd R L M x) (LieModule.toEnd R L M y) :=
+  LinearMap.ext fun m ↦ by simpa using TauCeti.lie_lie_comm_of_lie_eq_zero h m
 
 end Actions
 

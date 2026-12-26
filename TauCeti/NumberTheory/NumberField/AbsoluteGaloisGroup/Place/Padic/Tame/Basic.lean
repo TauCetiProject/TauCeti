@@ -84,6 +84,7 @@ theorem mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_me
       absoluteGaloisGroupEquivDecompositionSubgroup K e τ ∈
         ((integerValuationSubring p).comap e).inertiaSubgroup K := by
   have := (algebraicClosureEquiv K e).symm.isAlgebraic
+  have : Algebra.IsAlgebraic ℚ_[p] Kᵥ := .tower_bot ℚ_[p] Kᵥ (AlgebraicClosure Kᵥ)
   have := TauCeti.charP_residueField Kᵥ p
   rw [← decompositionSubgroupEquiv_mem_inertiaGroup_iff K e,
     coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup]

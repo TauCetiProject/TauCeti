@@ -8,7 +8,10 @@ module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 -- `Nat.card` occurs in the statement of `TauCeti.card_residueField_of_surjective`.
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.CharP.Algebra
+public import TauCeti.Algebra.Order.Ring.IsPowMul
 import Mathlib.Algebra.CharP.Quotient
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 
 /-!
 # The quotient by a maximal ideal of a local ring
@@ -16,7 +19,8 @@ import Mathlib.Algebra.CharP.Quotient
 A local ring `R` has exactly one maximal ideal, so the quotient `R ⧸ 𝔪` by any maximal ideal `𝔪`
 is the residue field `κ`, and the quotient by any ideal contained in `𝔪` maps onto `κ`. Likewise,
 any surjective `R₀`-algebra map `ψ : R →ₐ[R₀] L` onto a field `L` has kernel `maximalIdeal R` and
-identifies `ResidueField R` with `L` as an `R₀`-algebra.
+identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a ring homomorphism from
+`R` which vanishes on `𝔪` factors through `κ`, so a nonzero target has the characteristic of `κ`.
 
 ## Main declarations
 
@@ -26,6 +30,11 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra.
   their difference lies in the maximal ideal.
 * `IsLocalRing.ResidueField.smul_eq_zero_of_mem_maximalIdeal`: the maximal ideal acts by zero
   on the residue field.
+* `TauCeti.finite_residueField`: the residue field of a finite local ring is finite.
+* `TauCeti.residueFieldLift`: `ResidueField R →+* B` induced by a ring homomorphism `R →+* B` which
+  vanishes on the maximal ideal.
+* `TauCeti.charP_of_maximalIdeal_le_ker`: a nonzero ring receiving such a homomorphism has the
+  characteristic of the residue field.
 * `TauCeti.quotientEquivResidueField`: `R ⧸ 𝔪 ≃ₗ[R] κ` for a maximal ideal `𝔪`,
   sending the class of `r` to `residue R r`.
 * `TauCeti.quotientToResidueField`: `R ⧸ I →+* κ` for an ideal `I ≤ 𝔪`, sending the class of `r`
@@ -34,6 +43,10 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra.
   for every ideal `I ≤ 𝔪`.
 * `TauCeti.residueFieldAlgEquivOfSurjective`: `ResidueField R ≃ₐ[R₀] L` induced by a surjective
   `R₀`-algebra map `ψ : R →ₐ[R₀] L` onto a field `L`.
+* `TauCeti.natCard_eq_natCard_residueField_of_surjective`: a field onto which a local ring maps has
+  as many elements as the residue field.
+* `TauCeti.surjective_algebraMap_residueField_iff`: for a local homomorphism `A → B`, the extension
+  of residue fields is trivial exactly when `A` surjects onto `ResidueField B`.
 * `TauCeti.residueFieldEquivOfSurjective`: `ResidueField A ≃+* ResidueField B` induced by a
   surjective ring homomorphism `A →+* B` of local rings.
 * `TauCeti.card_residueField_of_surjective`: along a surjective ring homomorphism of
@@ -43,6 +56,13 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra.
 * `TauCeti.dvd_natCard_residueField`: any element whose principal ideal contains the maximal
   ideal divides the cast cardinality of the residue field.
 * `TauCeti.algebraMap_dvd_natCard_residueField`: the same divisibility in every `R`-algebra.
+* `IsLocalRing.pow_natCard_residueField_sub_self_mem_maximalIdeal`,
+  `IsLocalRing.dvd_pow_natCard_residueField_sub_self`: if the residue field is finite with `q`
+  elements, then `a ^ q ≡ a` modulo the maximal ideal, and modulo any element generating it.
+* `IsLocalRing.algebraMap_pow_natCard_residueField_of_algebraMap_eq_zero`: in an `R`-algebra in
+  which a generator of the maximal ideal vanishes, the image of `R` consists of solutions of
+  `a ^ q = a`. So a power-multiplicative function is at most `1` on this image
+  (`IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero`).
 -/
 
 public section
@@ -70,6 +90,28 @@ theorem _root_.IsLocalRing.ResidueField.smul_eq_zero_of_mem_maximalIdeal {x : R}
     (hx : x ∈ maximalIdeal R) (v : ResidueField R) : x • v = 0 := by
   rw [Algebra.smul_def, ResidueField.algebraMap_eq, (residue_eq_zero_iff x).mpr hx, zero_mul]
 
+/-- The residue field of a finite local ring is finite. -/
+instance finite_residueField [Finite R] : Finite (ResidueField R) :=
+  .of_surjective _ residue_surjective
+
+/-- A ring homomorphism from a local ring which vanishes on the maximal ideal factors through the
+residue field. For a local homomorphism to a field this is `IsLocalRing.ResidueField.lift`. -/
+def residueFieldLift {B : Type*} [Semiring B] (f : R →+* B) (hf : maximalIdeal R ≤ RingHom.ker f) :
+    ResidueField R →+* B :=
+  Ideal.Quotient.lift (maximalIdeal R) f hf
+
+/-- `residueFieldLift` sends `residue R r` to `f r`. -/
+@[simp]
+theorem residueFieldLift_residue {B : Type*} [Semiring B] (f : R →+* B)
+    (hf : maximalIdeal R ≤ RingHom.ker f) (r : R) : residueFieldLift f hf (residue R r) = f r :=
+  Ideal.Quotient.lift_mk _ _ _
+
+/-- A nonzero ring which receives a ring homomorphism from a local ring vanishing on the maximal
+ideal has the characteristic of the residue field. -/
+theorem charP_of_maximalIdeal_le_ker {B : Type*} [Semiring B] [Nontrivial B] {f : R →+* B}
+    (hf : maximalIdeal R ≤ RingHom.ker f) (p : ℕ) [CharP (ResidueField R) p] : CharP B p :=
+  charP_of_injective_ringHom (residueFieldLift f hf).injective p
+
 /-- The cast cardinality of the residue field lies in the maximal ideal. When the residue field
 is infinite, `Nat.card` is zero. -/
 theorem natCard_residueField_mem_maximalIdeal :
@@ -90,6 +132,44 @@ theorem algebraMap_dvd_natCard_residueField {A : Type*} [Semiring A] [Algebra R 
     (hπ : maximalIdeal R ≤ Ideal.span {π}) :
     algebraMap R A π ∣ (Nat.card (ResidueField R) : A) := by
   simpa using map_dvd (algebraMap R A) (dvd_natCard_residueField hπ)
+
+section FiniteResidueField
+
+variable [Finite (ResidueField R)]
+
+/-- If the residue field of a local ring is finite with `q` elements, then `a ^ q ≡ a` modulo the
+maximal ideal. -/
+theorem _root_.IsLocalRing.pow_natCard_residueField_sub_self_mem_maximalIdeal (a : R) :
+    a ^ Nat.card (ResidueField R) - a ∈ maximalIdeal R :=
+  residue_eq_residue_iff.1 (by rw [map_pow, pow_natCard])
+
+/-- If the residue field of a local ring is finite with `q` elements, every element whose principal
+ideal contains the maximal ideal divides `a ^ q - a`. -/
+theorem _root_.IsLocalRing.dvd_pow_natCard_residueField_sub_self {π : R}
+    (hπ : maximalIdeal R ≤ Ideal.span {π}) (a : R) : π ∣ a ^ Nat.card (ResidueField R) - a :=
+  Ideal.mem_span_singleton.1 (hπ (pow_natCard_residueField_sub_self_mem_maximalIdeal a))
+
+/-- If the residue field of a local ring `R` is finite with `q` elements and `A` is an `R`-algebra
+in which a generator of the maximal ideal vanishes, then the image of `R` in `A` consists of
+solutions of `a ^ q = a`. -/
+theorem _root_.IsLocalRing.algebraMap_pow_natCard_residueField_of_algebraMap_eq_zero {A : Type*}
+    [Semiring A] [Algebra R A] {π : R} (hπ : maximalIdeal R ≤ Ideal.span {π})
+    (h0 : algebraMap R A π = 0) (a : R) :
+    algebraMap R A a ^ Nat.card (ResidueField R) = algebraMap R A a := by
+  obtain ⟨b, hb⟩ := dvd_pow_natCard_residueField_sub_self hπ a
+  rw [← map_pow, sub_eq_iff_eq_add'.1 hb, map_add, map_mul, h0, zero_mul, add_zero]
+
+/-- If `A` is an algebra over a local ring `R` with finite residue field and a generator of the
+maximal ideal of `R` vanishes in `A`, then a power-multiplicative function on `A` is at most `1` on
+the image of `R`. -/
+theorem _root_.IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero {A Γ : Type*} [Semiring A]
+    [Algebra R A] [MonoidWithZero Γ] [LinearOrder Γ] [ZeroLEOneClass Γ] [PosMulStrictMono Γ]
+    {f : A → Γ} (hf : IsPowMul f) {π : R} (hπ : maximalIdeal R ≤ Ideal.span {π})
+    (h0 : algebraMap R A π = 0) (a : R) : f (algebraMap R A a) ≤ 1 :=
+  hf.apply_le_one_of_pow_eq_self Finite.one_lt_card
+    (algebraMap_pow_natCard_residueField_of_algebraMap_eq_zero hπ h0 a)
+
+end FiniteResidueField
 
 /-- The quotient of a local ring by a maximal ideal is its residue field, as an `R`-linear
 equivalence sending the class of `r` to `residue R r`. -/
@@ -163,6 +243,22 @@ theorem residueFieldAlgEquivOfSurjective_symm_apply {R₀ L : Type*} [CommRing R
     (residueFieldAlgEquivOfSurjective hψ).symm (ψ r) = residue R r :=
   (residueFieldAlgEquivOfSurjective hψ).symm_apply_eq.mpr
     (residueFieldAlgEquivOfSurjective_residue hψ r).symm
+
+/-- A field `L` onto which a local ring `R` surjects has as many elements as the residue field of
+`R`. For `L` the residue field of a local `R`-algebra this is the case of a trivial residue field
+extension. -/
+theorem natCard_eq_natCard_residueField_of_surjective {L : Type*} [Field L] {f : R →+* L}
+    (hf : Function.Surjective f) : Nat.card L = Nat.card (ResidueField R) :=
+  (Nat.card_congr (residueFieldAlgEquivOfSurjective (ψ := f.toIntAlgHom) hf).toEquiv).symm
+
+/-- For a local homomorphism `A → B`, the map of residue fields is surjective if and only if `A`
+surjects onto the residue field of `B`. -/
+theorem surjective_algebraMap_residueField_iff {A B : Type*} [CommRing A] [IsLocalRing A]
+    [CommRing B] [IsLocalRing B] [Algebra A B] [IsLocalHom (algebraMap A B)] :
+    Function.Surjective (algebraMap (ResidueField A) (ResidueField B)) ↔
+      Function.Surjective (algebraMap A (ResidueField B)) := by
+  rw [IsScalarTower.algebraMap_eq A (ResidueField A) (ResidueField B), RingHom.coe_comp,
+    ResidueField.algebraMap_eq A, residue_surjective.of_comp_iff]
 
 section Surjective
 

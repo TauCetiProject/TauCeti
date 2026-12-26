@@ -28,6 +28,8 @@ parameters `κ > 0` and `Cbd ≥ 0`, and for every level `k : ℤ` a countable s
 * `TauCeti.DyadicSystem`: structure packaging a dyadic system on `(X, d, μ)`.
 * `TauCeti.DyadicSystem.partition`, `TauCeti.DyadicSystem.centerOf`: the level-`k` indexed
   partition and the unique centre whose cube contains a given point.
+* `TauCeti.DyadicSystem.cube_subset_ball_of_mem`: a cube lies in the ball of radius `2 C₀ δᵏ` around
+  each of its points.
 * `TauCeti.DyadicSystem.mem_cube_iff_eq_centerOf`: uniqueness of the level-`k` cube containing a
   given point.
 * `TauCeti.DyadicSystem.parent_eq_centerOf`, `TauCeti.DyadicSystem.parent_centerOf`,
@@ -37,6 +39,8 @@ parameters `κ > 0` and `Cbd ≥ 0`, and for every level `k : ℤ` a countable s
   `TauCeti.DyadicSystem.cube_subset_cube_centerOf`,
   `TauCeti.DyadicSystem.cube_subset_cube_iff`: cross-level nesting and uniqueness of the
   containing ancestor cube for `k ≤ l`.
+* `TauCeti.DyadicSystem.cube_subset_or_disjoint`: for `k ≤ l`, a level-`l` cube lies in a given
+  level-`k` cube or is disjoint from it.
 
 ## References
 
@@ -121,6 +125,12 @@ theorem δ_zpow_pos (k : ℤ) : 0 < 𝒟.δ ^ k := zpow_pos 𝒟.δ_pos k
 theorem center_mem_cube (k : ℤ) (z : 𝒟.centers k) : z.val ∈ 𝒟.cube k z :=
   𝒟.ball_subset_cube k z (mem_ball_self (mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)))
 
+/-- Every cube of level `k` lies in the ball of radius `2 C₀ δ ^ k` around each of its points. -/
+theorem cube_subset_ball_of_mem {k : ℤ} {z : 𝒟.centers k} {x : X} (hx : x ∈ 𝒟.cube k z) :
+    𝒟.cube k z ⊆ ball x (2 * 𝒟.C₀ * 𝒟.δ ^ k) :=
+  (𝒟.cube_subset_ball k z).trans
+    (ball_subset_ball' (by linarith [mem_ball'.1 (𝒟.cube_subset_ball k z hx)]))
+
 /-- The cubes at level `k` form an indexed partition of `X`, indexed by the level-`k` centres. -/
 noncomputable def partition (k : ℤ) : IndexedPartition (𝒟.cube k) :=
   .mk' _ (𝒟.pairwiseDisjoint_cube k) (fun z ↦ ⟨_, 𝒟.center_mem_cube k z⟩)
@@ -195,6 +205,13 @@ theorem cube_subset_cube_iff {k l : ℤ} (h : k ≤ l) {w : 𝒟.centers l} {z :
     𝒟.cube l w ⊆ 𝒟.cube k z ↔ z = 𝒟.centerOf k w.val :=
   ⟨fun hsub ↦ 𝒟.mem_cube_iff_eq_centerOf.1 (hsub (𝒟.center_mem_cube l w)),
    fun hz ↦ hz ▸ 𝒟.cube_subset_cube_centerOf h w⟩
+
+/-- **Nestedness.** For `k ≤ l`, every level-`l` cube is contained in a given level-`k` cube or
+disjoint from it. -/
+theorem cube_subset_or_disjoint {k l : ℤ} (h : k ≤ l) (w : 𝒟.centers l) (z : 𝒟.centers k) :
+    𝒟.cube l w ⊆ 𝒟.cube k z ∨ Disjoint (𝒟.cube l w) (𝒟.cube k z) :=
+  (eq_or_ne z (𝒟.centerOf k w.val)).imp (𝒟.cube_subset_cube_iff h).2 fun hne ↦
+    (𝒟.pairwiseDisjoint_cube k hne.symm).mono_left (𝒟.cube_subset_cube_centerOf h w)
 
 end DyadicSystem
 

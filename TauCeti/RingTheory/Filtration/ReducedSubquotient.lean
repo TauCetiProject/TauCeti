@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Filtration
-public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -93,10 +92,8 @@ steps. -/
 noncomputable def reducedSubquotientCongr (e : M ≃ₗ[A] M') (hi : (F.N i).map e.toLinearMap = G.N k)
     (hj : (F.N j).map e.toLinearMap = G.N l) :
     F.ReducedSubquotient i j ≃ₗ[A ⧸ I] G.ReducedSubquotient k l :=
-  LinearEquiv.baseChange A (A ⧸ I) ((F.N i).Subquotient (F.N j)) ((G.N k).Subquotient (G.N l)) <|
-    (e.toLinearMap.mapSubquotientEquivOfInjective e.injective (F.N j) (F.N i)).symm ≪≫ₗ
-      Submodule.subquotientEquivOfEq ((F.N j).map e.toLinearMap) ((F.N i).map e.toLinearMap)
-        (G.N l) (G.N k) hj hi
+  LinearEquiv.baseChange A (A ⧸ I) ((F.N i).Subquotient (F.N j)) ((G.N k).Subquotient (G.N l))
+    (Submodule.Subquotient.congr e hi hj)
 
 variable {F G}
 
@@ -155,7 +152,7 @@ theorem reducedSubquotientCongr_tmul (e : M ≃ₗ[A] M') (hi : (F.N i).map e.to
     (hj : (F.N j).map e.toLinearMap = G.N l) (r : A ⧸ I) (x : F.N i) :
     reducedSubquotientCongr F G e hi hj (r ⊗ₜ Submodule.Quotient.mk x) =
       r ⊗ₜ Submodule.Quotient.mk ⟨e x, hi ▸ Submodule.mem_map_of_mem x.property⟩ := by
-  simp [reducedSubquotientCongr, Submodule.coe_equivMapOfInjective_apply]
+  simp [reducedSubquotientCongr]
 
 /-- The identity induces the identity on reduced subquotients. -/
 @[simp]
@@ -246,7 +243,7 @@ attribute [instance] HasFiniteProjectiveGradedPieces.finite_reducedSubquotient_s
 theorem subsingleton_reducedSubquotient (h : F.N a ≤ F.N b) :
     Subsingleton (F.ReducedSubquotient a b) :=
   have : Subsingleton ((F.N a).Subquotient (F.N b)) :=
-    Submodule.Quotient.subsingleton_iff.2 (Submodule.comap_subtype_eq_top.2 h)
+    Submodule.Subquotient.subsingleton_iff.2 h
   inferInstance
 
 /-- The reduced subquotient `N a / N a` is zero. -/
@@ -339,10 +336,7 @@ noncomputable def reducedSubquotientBaseChangeEquiv
       ((G.N a).Subquotient (G.N b))
       (Submodule.baseChangeSubquotientEquiv hinj
         ((le_total a b).imp (F.antitone ·) (F.antitone ·)) ≪≫ₗ
-        (e.toLinearMap.mapSubquotientEquivOfInjective e.injective ((F.N b).baseChange A')
-          ((F.N a).baseChange A')).symm ≪≫ₗ
-        Submodule.subquotientEquivOfEq (((F.N b).baseChange A').map e.toLinearMap)
-          (((F.N a).baseChange A').map e.toLinearMap) (G.N b) (G.N a) hb ha)
+        Submodule.Subquotient.congr e ha hb)
 
 /-- The comparison of reduced subquotients sends `r ⊗ (1 ⊗ [x])` to `r ⊗ [e (1 ⊗ x)]`. -/
 @[simp]
@@ -353,7 +347,7 @@ theorem reducedSubquotientBaseChangeEquiv_tmul
     reducedSubquotientBaseChangeEquiv e hinj ha hb (r ⊗ₜ (1 ⊗ₜ Submodule.Quotient.mk x)) =
       r ⊗ₜ Submodule.Quotient.mk ⟨e ((1 : A') ⊗ₜ[A] (x : M)), ha ▸ Submodule.mem_map_of_mem
         (Submodule.tmul_mem_baseChange_of_mem 1 x.property)⟩ := by
-  simp [reducedSubquotientBaseChangeEquiv, Submodule.coe_equivMapOfInjective_apply]
+  simp [reducedSubquotientBaseChangeEquiv]
 
 /-- **Base change of reduced subquotients along a tower** `A → A' → B`: if the isomorphisms
 `e : A' ⊗[A] M ≃ M'`, `e' : B ⊗[A'] M' ≃ M''` and `e'' : B ⊗[A] M ≃ M''` satisfy

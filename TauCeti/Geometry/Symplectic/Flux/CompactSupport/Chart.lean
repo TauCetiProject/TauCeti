@@ -146,7 +146,7 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_eq_symm_hamiltonianFlow 
       simp only [Y, SymplecticForm.hamiltonianVectorField_constSmooth]
       exact mfderiv_hamiltonianVectorField_eq hnd hκσ hy (hfeq y hy)
         (hF.differentiable (by simp) _)
-    obtain ⟨-, h⟩ := κ.flowOf_eq_symm_flowOf (by simp) hv hY hXY hx
+    obtain ⟨-, h⟩ := κ.flowOf_eq_symm_flowOf (by simp) hY.contMDiffOn hXY hx
       ((ω₀.isCompleteVectorField_hamiltonianVectorField_constSmooth hX).mem_flowDomain a _)
       fun s _ ↦ by rw [hψ]; exact ω₀.mapsTo_hamiltonianFlow F hX hFt s (κ.map_source hx)
     rw [Diffeotopy.final_apply, globalFlowDiffeotopy_apply, Set.Icc.coe_one, mul_one,

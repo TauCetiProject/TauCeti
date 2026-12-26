@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Convex.Cone.Dual
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalSpace
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Space
 public import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Basic
 import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 import TauCeti.LinearAlgebra.TensorProduct.Tower

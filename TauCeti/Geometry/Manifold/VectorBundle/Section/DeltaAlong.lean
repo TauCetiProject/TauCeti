@@ -603,7 +603,6 @@ theorem waveFrontSet_deltaAlong (hι : Topology.IsClosedEmbedding ι)
   -- By the chain rule, `ξ` is conormal exactly when `ξc` is orthogonal to the range of `L`.
   have hconormal : ξ ∘L mfderiv 𝓘(ℝ, E') I ι y₀ = 0 ↔ ∀ u, ⟪ξc, L u⟫ = 0 := by
     rw [comp_mfderiv_eq_zero_iff_of_eq_linearMap
-      ((hιi y₀).contMDiffAt.mdifferentiableAt (by simp))
       ((hcs.contMDiffAt (c.open_target.mem_nhds (c.map_source hy₀c))).mdifferentiableAt (by simp))
       ((contMDiffAt_of_mem_maximalAtlas hφ hy₀).mdifferentiableAt (by simp))
       ((contMDiffAt_symm_of_mem_maximalAtlas hφ (φ.map_source hy₀)).mdifferentiableAt (by simp))
