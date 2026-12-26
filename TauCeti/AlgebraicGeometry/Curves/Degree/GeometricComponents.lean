@@ -32,11 +32,12 @@ after such an extension and in a family.
   in a field, along which the fibre of `f` has dimension at most one, lies in the ample locus of a
   line bundle exactly when the line bundle has positive degree on every one-dimensional
   irreducible component of that fibre
-  (`LineBundleClass.mem_ampleLocus_iff_forall_intersectionNumber_pos`). The other fibres of `f` may
-  have any dimension.
+  (`LineBundleClass.mem_ampleLocus_iff_forall_irreducibleComponents_intersectionNumber_pos`).
+  The other fibres of `f` may have any dimension.
 * Hence, if `f` moreover has relative dimension at most one, a line bundle on `X` is relatively
   ample exactly when it has positive degree on every one-dimensional irreducible component of
-  every geometric fibre (`LineBundleClass.isRelativelyAmple_iff_forall_intersectionNumber_pos`).
+  every geometric fibre
+  (`LineBundleClass.isRelativelyAmple_iff_forall_irreducibleComponents_intersectionNumber_pos`).
   Neither flatness of `f` nor a Noetherian hypothesis on `S` is needed.
 
 The total degree does not detect ampleness: on two lines meeting in a point, a line bundle of
@@ -72,7 +73,8 @@ with values in a field `Ω`. If `Y` has dimension at most one, the image of `x` 
 locus of a line-bundle class `a` on `X` exactly when the pullback of `a` to `Y` has positive
 degree on every irreducible component of `Y` of dimension one, with its reduced structure. The
 other fibres of `f` may have any dimension. -/
-theorem mem_ampleLocus_iff_forall_intersectionNumber_pos {Ω : Type u} [Field Ω] {Y : Scheme.{u}}
+theorem mem_ampleLocus_iff_forall_irreducibleComponents_intersectionNumber_pos
+    {Ω : Type u} [Field Ω] {Y : Scheme.{u}}
     [Y.Over (Spec (.of Ω))] {g : Y ⟶ X} {x : Spec (.of Ω) ⟶ S}
     (H : IsPullback g (Y ↘ Spec (.of Ω)) f x) (hY : topologicalKrullDim Y ≤ 1)
     (p : Spec (.of Ω)) :
@@ -90,7 +92,8 @@ variable (f) in
 line-bundle class on `X` is relatively ample exactly when, on the fibre of `f` along every
 geometric point `x : Spec Ω ⟶ S` with `Ω` algebraically closed, its pullback has positive degree
 on every irreducible component of dimension one, with its reduced structure. -/
-theorem isRelativelyAmple_iff_forall_intersectionNumber_pos [RelativeDimensionLE 1 f] :
+theorem isRelativelyAmple_iff_forall_irreducibleComponents_intersectionNumber_pos
+    [RelativeDimensionLE 1 f] :
     a.IsRelativelyAmple f ↔
       ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S) (Y : Scheme.{u})
         [Y.Over (Spec (.of Ω))] (g : Y ⟶ X), IsPullback g (Y ↘ Spec (.of Ω)) f x →
@@ -101,7 +104,7 @@ theorem isRelativelyAmple_iff_forall_intersectionNumber_pos [RelativeDimensionLE
   -- A fibre of `f` has dimension at most one, by `RelativeDimensionLE.of_isPullback`.
   refine ⟨fun h Ω _ _ x Y _ g H ↦ ?_, fun h ↦ top_unique fun s _ ↦ ?_⟩
   · obtain ⟨p⟩ : Nonempty (Spec (.of Ω)) := inferInstance
-    exact (a.mem_ampleLocus_iff_forall_intersectionNumber_pos H
+    exact (a.mem_ampleLocus_iff_forall_irreducibleComponents_intersectionNumber_pos H
       ((relativeDimensionLE_iff_of_field _).mp (.of_isPullback H)) p).mp (h ▸ Opens.mem_top _)
   · -- The fibre along the geometric point over `s`.
     let x := S.fromSpecAlgebraicClosure s
@@ -109,7 +112,7 @@ theorem isRelativelyAmple_iff_forall_intersectionNumber_pos [RelativeDimensionLE
       ⟨pullback.snd f x⟩
     have H := IsPullback.of_hasPullback f x
     obtain ⟨p⟩ : Nonempty (Spec (.of (AlgebraicClosure (S.residueField s)))) := inferInstance
-    have hp := (a.mem_ampleLocus_iff_forall_intersectionNumber_pos H
+    have hp := (a.mem_ampleLocus_iff_forall_irreducibleComponents_intersectionNumber_pos H
       ((relativeDimensionLE_iff_of_field _).mp (.of_isPullback H)) p).mpr (h _ x _ _ H)
     rwa [S.fromSpecAlgebraicClosure_apply] at hp
 
@@ -133,7 +136,7 @@ theorem isAmple_iff_forall_irreducibleComponents_intersectionNumber_pos_of_isPul
         0 < intersectionNumber K (vanishingIdeal Z).subschemeι (pullback g a) := by
   have : RelativeDimensionLE 1 f := (relativeDimensionLE_iff_of_field f).mpr hX
   simpa only [mem_ampleLocus, isAmple_pullback_iff_of_isIso] using
-    a.mem_ampleLocus_iff_forall_intersectionNumber_pos H
+    a.mem_ampleLocus_iff_forall_irreducibleComponents_intersectionNumber_pos H
       ((relativeDimensionLE_iff_of_field _).mp (.of_isPullback H)) default
 
 end Field
