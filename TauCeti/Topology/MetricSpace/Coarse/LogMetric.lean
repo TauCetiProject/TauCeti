@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.Coarse.QuasiIsometry
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -16,14 +17,14 @@ Replacing a distance `d` by `log (1 + d)` preserves coarse geometry. The identit
 these two metrics is a quasi-isometric embedding exactly when the original space is bounded.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
 namespace Metric
 
 /-- A copy of a space with distances compressed logarithmically. -/
-structure LogMetric (X : Type*) where
+@[ext] structure LogMetric (X : Type*) where
   /-- The original point. -/
   val : X
 
@@ -41,26 +42,57 @@ instance [PseudoMetricSpace X] : PseudoMetricSpace (LogMetric X) where
     nlinarith [dist_triangle x.val y.val z.val,
       mul_nonneg (dist_nonneg (x := x.val) (y := y.val)) (dist_nonneg (x := y.val) (y := z.val))]
 
+/-- Distance between arbitrary points in the compressed space. -/
+theorem dist_def [PseudoMetricSpace X] (x y : LogMetric X) :
+    dist x y = Real.log (1 + dist x.val y.val) := (rfl)
+
+/-- Recover the original distance from the compressed distance. -/
+@[simp] theorem dist_val [PseudoMetricSpace X] (x y : LogMetric X) :
+    dist x.val y.val = Real.exp (dist x y) - 1 := by
+  rw [dist_def, Real.exp_log (by positivity), add_comm, add_sub_cancel_right]
+
 instance [MetricSpace X] : MetricSpace (LogMetric X) where
   eq_of_dist_eq_zero {x y} h := by
-    have e := Real.eq_one_of_pos_of_log_eq_zero (by positivity : 0 < 1 + dist x.val y.val) h
-    exact congrArg mk (dist_eq_zero.mp (by linarith : dist x.val y.val = 0))
+    apply LogMetric.ext
+    rw [← dist_eq_zero, dist_val, h, Real.exp_zero, sub_self]
 
 variable [PseudoMetricSpace X]
 
 /-- The distance after logarithmic compression. -/
-@[simp] theorem dist_mk (x y : X) : dist (mk x) (mk y) = Real.log (1 + dist x y) := rfl
+@[simp] theorem dist_mk (x y : X) : dist (mk x) (mk y) = Real.log (1 + dist x y) := (rfl)
 
-/-- Logarithmic compression is a coarse equivalence with inverse the original projection. -/
-theorem isCoarseEquivalence_mk : IsCoarseEquivalence (mk : X → LogMetric X) := by
-  simp only [isCoarseEquivalence_def, bornologous_iff]
-  refine ⟨fun R ↦ ⟨Real.log (1 + R), fun x y h ↦
-    Real.log_le_log (by positivity) (by gcongr)⟩, val, ?_, coarselyClose_equivalence.refl id,
-    coarselyClose_equivalence.refl id⟩
-  intro S
-  refine ⟨Real.exp S - 1, fun x y h ↦ ?_⟩
-  have := (Real.log_le_iff_le_exp (by positivity : 0 < 1 + dist x.val y.val)).mp h
-  linarith
+private theorem coarseEquivalences :
+    IsCoarseEquivalence (mk : X → LogMetric X) ∧ IsCoarseEquivalence (val : LogMetric X → X) := by
+  have hm : Bornologous (mk : X → LogMetric X) := by
+    rw [bornologous_iff]
+    intro R
+    refine ⟨Real.log (1 + R), fun x y h ↦ ?_⟩
+    rw [dist_mk]
+    exact Real.log_le_log (by positivity) (by gcongr)
+  have hv : Bornologous (val : LogMetric X → X) := by
+    rw [bornologous_iff]
+    intro S
+    refine ⟨Real.exp S - 1, fun x y h ↦ ?_⟩
+    rw [dist_val]
+    gcongr
+  have hvm : (val ∘ mk : X → X) = id := rfl
+  have hmv : (mk ∘ val : LogMetric X → LogMetric X) = id := rfl
+  have cvm : CoarselyClose (val ∘ mk : X → X) id := by
+    rw [hvm]
+    exact coarselyClose_equivalence.refl id
+  have cmv : CoarselyClose (mk ∘ val : LogMetric X → LogMetric X) id := by
+    rw [hmv]
+    exact coarselyClose_equivalence.refl id
+  exact ⟨isCoarseEquivalence_def.mpr ⟨hm, val, hv, cvm, cmv⟩,
+    isCoarseEquivalence_def.mpr ⟨hv, mk, hm, cmv, cvm⟩⟩
+
+/-- Logarithmic compression is a coarse equivalence. -/
+theorem isCoarseEquivalence_mk : IsCoarseEquivalence (mk : X → LogMetric X) :=
+  coarseEquivalences.1
+
+/-- Projection to the original metric is a coarse equivalence. -/
+theorem isCoarseEquivalence_val : IsCoarseEquivalence (val : LogMetric X → X) :=
+  coarseEquivalences.2
 
 /-- An affine lower bound survives logarithmic compression precisely on bounded spaces. -/
 theorem exists_quasiIsometricEmbeddingWith_mk_iff :
@@ -72,9 +104,9 @@ theorem exists_quasiIsometricEmbeddingWith_mk_iff :
     refine ⟨1 + 2 * L * (C + Real.log (2 * L)), fun x y ↦ ?_⟩
     have hd := h.dist_le_mul x y
     rw [dist_mk] at hd
-    have hl := Real.log_le_sub_one_of_pos (by positivity : 0 < (1 + dist x y) / (2 * L))
-    rw [Real.log_div (by positivity) (by positivity), le_sub_iff_add_le,
-      le_div_iff₀ (by positivity)] at hl
+    have hl := Real.log_sub_log_le_sub_div (by positivity : 0 < 2 * L)
+      (by positivity : 0 < 1 + dist x y)
+    rw [le_div_iff₀ (by positivity)] at hl
     linarith
   · rintro ⟨B, hB⟩
     refine ⟨1, max B 0, ⟨⟨le_rfl, le_max_right _ _, fun x y ↦ ?_⟩, fun x y ↦ ?_⟩⟩
