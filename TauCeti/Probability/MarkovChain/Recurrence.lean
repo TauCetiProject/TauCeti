@@ -95,7 +95,8 @@ theorem isRecurrent_congr {κ η : Kernel S S} [IsMarkovKernel κ] [IsMarkovKern
 def IsTransient (κ : Kernel S S) [IsMarkovKernel κ] (x : S) : Prop :=
   ¬ κ.IsRecurrent x
 
-/-- Transience is the failure of almost-sure return. -/
+/-- Transience is the failure of recurrence; for measurable `{x}` this is the failure of almost-sure
+return. -/
 theorem isTransient_iff : κ.IsTransient x ↔ ¬ κ.IsRecurrent x := Iff.rfl
 
 /-- Congruence in the kernel argument of `Kernel.IsTransient`. -/
@@ -105,7 +106,8 @@ theorem isTransient_congr {κ η : Kernel S S} [IsMarkovKernel κ] [IsMarkovKern
   subst h
   rfl
 
-/-- The return probability of a transient state is strictly less than one. -/
+/-- A state is transient exactly when the event of return has measure strictly less than one. For
+measurable `{x}` this measure is the return probability; in general it is an outer measure. -/
 theorem isTransient_iff_return_probability_lt_one : κ.IsTransient x ↔
     markovChainLaw (Measure.dirac x) κ
       {ω | Function.hittingAfter ω {x} 1 ≠ ⊤} < 1 := by
@@ -258,7 +260,8 @@ theorem meanReturnTime_le_of_map_eq {γ : Type*} [MeasurableSpace γ] [Measurabl
 variable [MeasurableSingletonClass S]
 
 omit [MeasurableSingletonClass S] in
-/-- Finite extended mean return time implies almost-sure return. -/
+/-- A state with finite extended mean return time is recurrent; for measurable `{x}` this means
+almost-sure return. -/
 theorem isRecurrent_of_meanReturnTime_ne_top (h : κ.meanReturnTime x ≠ ∞) :
     κ.IsRecurrent x := by
   by_contra hx
