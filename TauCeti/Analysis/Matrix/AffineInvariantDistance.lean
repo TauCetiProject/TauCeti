@@ -348,10 +348,8 @@ private theorem norm_cfc_mul_mul_exp_smul_mul_mul_cfc_eq {S L H : Matrix n n �
     calc R * (S * (F * F * L) * S) * R = R * S * F * (F * L) * S * R := by
           simp only [Matrix.mul_assoc]
       _ = U * L * (F * S * R) := by rw [← hLF]; simp only [U, Matrix.mul_assoc]
-  rw [heq, show star U = ((⟨U, hU⟩ : unitaryGroup n 𝕜)⁻¹ : unitaryGroup n 𝕜) from rfl,
-    UnitaryGroup.frobenius_norm_mul_right,
-    show U = ((⟨U, hU⟩ : unitaryGroup n 𝕜) : Matrix n n 𝕜) from rfl,
-    UnitaryGroup.frobenius_norm_mul_left]
+  rw [heq, star_eq_conjTranspose]
+  exact UnitaryGroup.frobenius_norm_conj ⟨U, hU⟩ L
 
 /-- **The exponential metric increasing property**: `‖log A - log B‖_F ≤ δ(A, B)` for positive
 definite `A` and `B`. -/
