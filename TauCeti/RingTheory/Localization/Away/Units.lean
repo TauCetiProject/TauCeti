@@ -9,6 +9,7 @@ public import Mathlib.Algebra.GroupWithZero.Associated
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Multiplicity
+import Mathlib.Data.Nat.Prime.Int
 import TauCeti.GroupTheory.MonoidLocalization.Away
 import TauCeti.RingTheory.Ideal.GoingUp
 
@@ -41,6 +42,8 @@ integral extension of `B` away from an element of `B`.
   localization away from `x` exactly when it divides `x`.
 * `IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime_of_isIntegral`: the criterion for a prime
   of `B` in a localization of an integral extension of `B`.
+* `IsLocalization.Away.isUnit_natCast_iff_dvd_of_prime_of_isIntegral`: the case `B = ℤ`, for a prime
+  number.
 * `IsLocalization.Away.exists_unit_mul_zpow_of_prime` and
   `IsLocalization.Away.isUnit_iff_exists_unit_mul_zpow_of_prime`: the units of a localization away
   from a regular prime `p` are the `u * p ^ k` with `u ∈ Rˣ` and `k ∈ ℤ`.
@@ -113,6 +116,15 @@ theorem algebraMap_isUnit_iff_dvd_of_prime_of_isIntegral {B A : Type*} [CommRing
   rw [algebraMap_isUnit_iff (algebraMap B A d)]
   exact ⟨fun ⟨_, hn⟩ ↦ hp.dvd_of_algebraMap_dvd_algebraMap_pow hn,
     fun h ↦ ⟨1, by simpa only [pow_one] using map_dvd (algebraMap B A) h⟩⟩
+
+/-- Let `R` be the localization of an integral extension `A` of `ℤ` away from the integer `d`. A
+prime number `p` is a unit in `R` exactly when it divides `d`. -/
+theorem isUnit_natCast_iff_dvd_of_prime_of_isIntegral (A : Type*) [CommRing A]
+    [Algebra.IsIntegral ℤ A] [FaithfulSMul ℤ A] (d : ℤ) (R : Type*) [CommRing R] [Algebra A R]
+    [IsLocalization.Away (algebraMap ℤ A d) R] {p : ℕ} (hp : p.Prime) :
+    IsUnit (p : R) ↔ (p : ℤ) ∣ d := by
+  simpa only [map_natCast] using
+    algebraMap_isUnit_iff_dvd_of_prime_of_isIntegral (A := A) d R (Nat.prime_iff_prime_int.mp hp)
 
 end IsLocalization.Away
 
