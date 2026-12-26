@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Subring
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Local parameters on the projective line
@@ -43,17 +44,16 @@ private theorem chart_parameter (i : Fin 2) (a : K) :
     Spec.map (CommRingCat.ofHom e.toRingHom)
       (Spec.map (CommRingCat.ofHom (eval₂RingHom (RingHom.id K) a)) (⊥ : PrimeSpectrum K))
   have hp : p.asIdeal = Ideal.span {e.symm (X - C a)} := by
-    change Ideal.comap (e : Γ(projectiveLine K, U) →+* K[X])
-      (RingHom.ker (evalRingHom a)) = _
-    rw [ker_evalRingHom,
-      ← Ideal.map_symm e, Ideal.map_span, Set.image_singleton]
+    dsimp only [p]
+    erw [Spec.map_apply, Spec.map_apply, CommRingCat.hom_ofHom, CommRingCat.hom_ofHom,
+      PrimeSpectrum.comap_asIdeal, PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot,
+      ← RingHom.ker_eq_comap_bot]
+    -- Over the identity the evaluation map is evalRingHom.
+    erw [ker_evalRingHom, ← Ideal.map_symm e, Ideal.map_span, Set.image_singleton]
     rfl
-  rw [polynomialPoint_def, ← SpecMap_chartSectionsEquiv_fromSpec]
-  change ∃ t : (projectiveLine K).stalkSubring (hU.fromSpec p), _
-  have hx : hU.fromSpec p ∈ U := by
-    change hU.fromSpec p ∈ (U : Set (projectiveLine K))
-    rw [← hU.range_fromSpec]
-    exact Set.mem_range_self p
+  erw [polynomialPoint_def, ← SpecMap_chartSectionsEquiv_fromSpec,
+    Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
+  have hx : hU.fromSpec p ∈ U := hU.fromSpec_mem p
   let S : CommRingCat := (projectiveLine K).presheaf.stalk (hU.fromSpec p)
   let := TopCat.Presheaf.algebra_section_stalk (projectiveLine K).presheaf
     (⟨hU.fromSpec p, hx⟩ : U)
@@ -70,16 +70,6 @@ private theorem chart_parameter (i : Fin 2) (a : K) :
       exact h.symm
   · exact Scheme.coe_stalkSubringEquiv_germ hx f
 
-private theorem germ_constant (i : Fin 2) (a : K) :
-    (projectiveLine K).germToFunctionField (awayι K i ''ᵁ ⊤)
-        ((chartSectionsEquiv K i).symm (C a)) =
-      algebraMap K (projectiveLine K).functionField a := by
-  rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
-    Scheme.baseRingToFunctionField_eq_comp_appLE K _ (awayι K i ''ᵁ ⊤), RingHom.comp_apply]
-  congr 1
-  rw [RingEquiv.symm_apply_eq, CommRingCat.comp_apply, chartSectionsEquiv_appLE,
-    Iso.inv_hom_id_apply]
-
 /-- At the generic point of the section with affine coordinate `a` over a domain,
 `z - a` is a local parameter. -/
 theorem exists_irreducible_coordinateFunction_sub (a : K) :
@@ -89,7 +79,8 @@ theorem exists_irreducible_coordinateFunction_sub (a : K) :
         coordinateFunction K - algebraMap K (projectiveLine K).functionField a := by
   obtain ⟨t, ht, he⟩ := chart_parameter K 0 a
   refine ⟨t, ht, he.trans ?_⟩
-  rw [map_sub, map_sub, germ_constant, ← functionFieldEquiv_symm_X_eq_coordinateFunction,
+  rw [map_sub, map_sub, germToFunctionField_chartSectionsEquiv_symm_C,
+    ← functionFieldEquiv_symm_X_eq_coordinateFunction,
     functionFieldEquiv_symm_X]
 
 /-- At the generic point of the section with reciprocal coordinate `a` over a domain,
@@ -101,7 +92,8 @@ theorem exists_irreducible_inv_coordinateFunction_sub (a : K) :
         (coordinateFunction K)⁻¹ - algebraMap K (projectiveLine K).functionField a := by
   obtain ⟨t, ht, he⟩ := chart_parameter K 1 a
   refine ⟨t, ht, he.trans ?_⟩
-  rw [map_sub, map_sub, germ_constant, chartSectionsEquiv_symm_X_eq_affineCoordinate,
+  rw [map_sub, map_sub, germToFunctionField_chartSectionsEquiv_symm_C,
+    chartSectionsEquiv_symm_X_eq_affineCoordinate,
     ← germToFunctionField_affineCoordinate_one]
   congr 1
   exact TopCat.Presheaf.germ_res_apply (projectiveLine K).presheaf

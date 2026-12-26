@@ -979,6 +979,18 @@ theorem isPullback_baseChangeProjection_of_spec {S : Type u} [CommRing S]
 
 variable [IsDomain R]
 
+/-- The constant polynomial `C a` on either chart has generic germ equal to the image of
+`a` in the function field of the projective line over a domain. -/
+@[simp] theorem germToFunctionField_chartSectionsEquiv_symm_C (i : Fin 2) (a : R) :
+    (projectiveLine R).germToFunctionField (awayι R i ''ᵁ ⊤)
+        ((chartSectionsEquiv R i).symm (C a)) =
+      algebraMap R (projectiveLine R).functionField a := by
+  rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
+    Scheme.baseRingToFunctionField_eq_comp_appLE R _ (awayι R i ''ᵁ ⊤), RingHom.comp_apply]
+  congr 1
+  rw [RingEquiv.symm_apply_eq, CommRingCat.comp_apply, chartSectionsEquiv_appLE,
+    Iso.inv_hom_id_apply]
+
 /-- **The function field of the projective line over a domain `R` is `R(X)`**, as an `R`-algebra:
 it is the fraction field of the ring `R[X]` of functions on the chart `D₊(X₀)`, the function
 `X₁ / X₀` on that chart going to `X` (`functionFieldEquiv_germToFunctionField`). -/
