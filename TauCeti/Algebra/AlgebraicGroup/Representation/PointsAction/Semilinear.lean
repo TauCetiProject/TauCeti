@@ -36,6 +36,8 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
   attached to `b` and to the `σ`-conjugate `g * b * (σ ∘ g)⁻¹`.
 * `TauCeti.Comodule.semilinearEndOfPoint_tensor`: the map of a tensor product of comodules is the
   tensor product of the maps.
+* `TauCeti.Comodule.distribBaseChange_symm_map_semilinearEndOfPoint`: the same statement for every
+  tensor, not only for pure tensors.
 * `TauCeti.Comodule.semilinearEndOfPoint_corestrict`: on a comodule corestricted along a morphism of
   bialgebras, `b` acts like its image under the morphism of points.
 * `TauCeti.IsRightComoduleAlgebra.semilinearEndOfPoint_mul`: on a comodule algebra the map is
@@ -171,6 +173,18 @@ theorem semilinearEndOfPoint_tensor (b : WithConv (H →ₐ[R] A)) (x : A ⊗[R]
         TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul, semilinearEndOfPoint_tmul,
         map_mul]
 
+/-- The inverse of the distribution of scalar extension over a tensor product intertwines the
+tensor product of the semilinear actions of a point with its action on the tensor product. -/
+theorem distribBaseChange_symm_map_semilinearEndOfPoint (b : WithConv (H →ₐ[R] A))
+    (x : (A ⊗[R] V) ⊗[A] (A ⊗[R] W)) :
+    (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm
+        (TensorProduct.map (semilinearEndOfPoint V σ b) (semilinearEndOfPoint W σ b) x) =
+      semilinearEndOfPoint (V ⊗[R] W) σ b
+        ((TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x y => exact semilinearEndOfPoint_tensor σ b x y
+
 end Tensor
 
 section HopfAlgebra
@@ -201,11 +215,10 @@ theorem semilinearEndOfPoint_injective [Module.Flat A (A ⊗[R] V)] {σ : A →�
 bijective. -/
 theorem semilinearEndOfPoint_bijective (σ : A ≃ₐ[R] A) (b : WithConv (H →ₐ[R] A)) :
     Function.Bijective (semilinearEndOfPoint V (σ : A →ₐ[R] A) b) := by
-  have h (c : WithConv (H →ₐ[R] A)) :
-      Function.LeftInverse (endOfPoint V c⁻¹.ofConv) (endOfPoint V c.ofConv) :=
-    LinearMap.congr_fun (endOfPoint_inv_comp V c)
   have hb : Function.Bijective (endOfPoint V b.ofConv) :=
-    ⟨(h b).injective, fun x ↦ ⟨endOfPoint V b⁻¹.ofConv x, by simpa only [inv_inv] using h b⁻¹ x⟩⟩
+    Function.bijective_iff_has_inverse.mpr ⟨endOfPoint V b⁻¹.ofConv,
+      LinearMap.congr_fun (endOfPoint_inv_comp V b),
+      LinearMap.congr_fun (endOfPoint_comp_inv V b)⟩
   rw [funext (semilinearEndOfPoint_apply (V := V) (σ : A →ₐ[R] A) b)]
   exact hb.comp (σ.toLinearEquiv.rTensor V).bijective
 

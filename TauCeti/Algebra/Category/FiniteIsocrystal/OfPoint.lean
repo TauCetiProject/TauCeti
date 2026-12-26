@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
-public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -44,32 +43,19 @@ open CategoryTheory MonoidalCategory TensorProduct WithConv
 
 namespace TauCeti.FiniteIsocrystal
 
-universe u v
+universe u v w x
 
-section Hopf
+section Functor
 
-variable {E : Type u} {H : Type v} {L : Type u} [CommRing E] [Semiring H] [HopfAlgebra E H]
+variable {E : Type u} {H : Type v} {L : Type x} [CommRing E] [Semiring H] [HopfAlgebra E H]
   [Field L] [Algebra E L] (σ : L ≃ₐ[E] L) (b : WithConv (H →ₐ[E] L))
-
-attribute [local instance] Comodule.tensor in
-private theorem distribBaseChange_symm_map_semilinearEndOfPoint {M N : Type*} [AddCommMonoid M]
-    [Module E M] [Comodule E H M] [AddCommMonoid N] [Module E N] [Comodule E H N]
-    (x : (L ⊗[E] M) ⊗[L] (L ⊗[E] N)) :
-    (AlgebraTensorModule.distribBaseChange E L M N).symm
-        (TensorProduct.map (Comodule.semilinearEndOfPoint M (σ : L →ₐ[E] L) b)
-          (Comodule.semilinearEndOfPoint N (σ : L →ₐ[E] L) b) x) =
-      Comodule.semilinearEndOfPoint (M ⊗[E] N) (σ : L →ₐ[E] L) b
-        ((AlgebraTensorModule.distribBaseChange E L M N).symm x) := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul x y => exact Comodule.semilinearEndOfPoint_tensor _ b x y
 
 /-! ### The functor -/
 
 /-- **The functor from representations to isocrystals defined by a point `b`**: it sends a finite
 comodule `M` to `L ⊗[E] M` with the Frobenius `ρ(b) ∘ (σ ⊗ id)`, which is
 `TauCeti.Comodule.semilinearEndOfPoint`. -/
-noncomputable abbrev ofPoint : FGComoduleCat.{u, v, u} E H ⥤ FiniteIsocrystal.{u} σ where
+noncomputable abbrev ofPoint : FGComoduleCat.{u, v, w} E H ⥤ FiniteIsocrystal.{max x w} σ where
   obj M := of σ (L ⊗[E] M) (Comodule.semilinearEndOfPoint M (σ : L →ₐ[E] L) b)
     (Comodule.semilinearEndOfPoint_bijective σ b)
   map f := ofHom (f.hom.toLinearMap.baseChange L)
@@ -79,23 +65,50 @@ noncomputable abbrev ofPoint : FGComoduleCat.{u, v, u} E H ⥤ FiniteIsocrystal.
 
 variable {σ b}
 
+/-- The Frobenius of the isocrystal of a comodule is the semilinear action of the point. -/
+@[simp]
+theorem ofPoint_obj_frobenius (M : FGComoduleCat.{u, v, w} E H) :
+    ((ofPoint σ b).obj M).frobenius = Comodule.semilinearEndOfPoint M (σ : L →ₐ[E] L) b :=
+  (rfl)
+
+/-- On a pure tensor, the Frobenius applies `σ` to the scalar and then acts by the point. -/
+theorem ofPoint_obj_frobenius_tmul (M : FGComoduleCat.{u, v, w} E H) (a : L) (m : M) :
+    ((ofPoint σ b).obj M).frobenius (a ⊗ₜ[E] m) =
+      Comodule.endOfPoint M b.ofConv (σ a ⊗ₜ[E] m) :=
+  Comodule.semilinearEndOfPoint_tmul (σ : L →ₐ[E] L) b a m
+
 /-- The functor of a point is extension of scalars on linear maps. -/
-theorem ofPoint_map_hom {M N : FGComoduleCat.{u, v, u} E H} (f : M ⟶ N) :
+@[simp]
+theorem ofPoint_map_hom {M N : FGComoduleCat.{u, v, w} E H} (f : M ⟶ N) :
     ((ofPoint σ b).map f).hom = f.hom.toLinearMap.baseChange L :=
   (rfl)
+
+end Functor
+
+section Monoidal
+
+variable {E : Type u} {H : Type v} {L : Type u} [CommRing E] [Semiring H] [HopfAlgebra E H]
+  [Field L] [Algebra E L] {σ : L ≃ₐ[E] L} {b : WithConv (H →ₐ[E] L)}
 
 /-! ### The monoidal structure -/
 
 variable (σ b) in
 /-- The unit comparison `L ≅ L ⊗[E] E` of the functor of a point. -/
-noncomputable def ofPointεIso :
+private noncomputable def ofPointεIso :
     𝟙_ (FiniteIsocrystal.{u} σ) ≅ (ofPoint σ b).obj (𝟙_ (FGComoduleCat.{u, v, u} E H)) :=
   isoMk (D := 𝟙_ _) (D' := (ofPoint σ b).obj (𝟙_ _)) (AlgebraTensorModule.rid E L L).symm
-    fun a ↦ ((Comodule.semilinearEndOfPoint_tmul (V := 𝟙_ (FGComoduleCat.{u, v, u} E H))
-      (σ : L →ₐ[E] L) b a (1 : E)).trans
-      (LinearMap.congr_fun (Comodule.endOfPoint_trivial (V := E) b.ofConv) _)).symm
+    fun a ↦ by
+      -- The tensor unit carries the trivial coaction, so the point acts trivially on it.
+      have h : Comodule.endOfPoint (𝟙_ (FGComoduleCat.{u, v, u} E H)) b.ofConv = LinearMap.id :=
+        Comodule.endOfPoint_trivial (V := E) _
+      have hr (c : L) : (AlgebraTensorModule.rid E L L).symm c = c ⊗ₜ[E] (1 : E) :=
+        AlgebraTensorModule.rid_symm_apply ..
+      rw [tensorUnit_frobenius_apply]
+      refine (hr (σ a)).trans ?_
+      rw [hr, ofPoint_obj_frobenius_tmul, h]
+      exact (LinearMap.id_apply _).symm
 
-theorem hom_hom_ofPointεIso :
+private theorem hom_hom_ofPointεIso :
     (ofPointεIso σ b : _ ≅ (ofPoint σ b).obj (𝟙_ (FGComoduleCat.{u, v, u} E H))).hom.hom =
       (AlgebraTensorModule.rid E L L).symm.toLinearMap :=
   isoMk_hom_hom _ _
@@ -103,31 +116,35 @@ theorem hom_hom_ofPointεIso :
 variable (σ b) in
 /-- The tensor comparison `(L ⊗[E] M) ⊗[L] (L ⊗[E] N) ≅ L ⊗[E] (M ⊗[E] N)` of the functor of a
 point. -/
-noncomputable def ofPointμIso (M N : FGComoduleCat.{u, v, u} E H) :
+private noncomputable def ofPointμIso (M N : FGComoduleCat.{u, v, u} E H) :
     (ofPoint σ b).obj M ⊗ (ofPoint σ b).obj N ≅ (ofPoint σ b).obj (M ⊗ N) :=
   isoMk (D := (ofPoint σ b).obj M ⊗ (ofPoint σ b).obj N) (D' := (ofPoint σ b).obj (M ⊗ N))
     (AlgebraTensorModule.distribBaseChange E L M N).symm
-    (distribBaseChange_symm_map_semilinearEndOfPoint σ b)
+    (Comodule.distribBaseChange_symm_map_semilinearEndOfPoint (σ : L →ₐ[E] L) b)
 
-theorem hom_hom_ofPointμIso (M N : FGComoduleCat.{u, v, u} E H) :
+private theorem hom_hom_ofPointμIso (M N : FGComoduleCat.{u, v, u} E H) :
     (ofPointμIso σ b M N).hom.hom =
       (AlgebraTensorModule.distribBaseChange E L M N).symm.toLinearMap :=
   isoMk_hom_hom _ _
 
 variable (σ b) in
 /-- The unit and tensor comparisons of the functor of a point are those of extension of scalars. -/
-noncomputable def ofPointCoreMonoidal :
+private noncomputable def ofPointCoreMonoidal :
     (ofPoint σ b : FGComoduleCat.{u, v, u} E H ⥤ _).CoreMonoidal where
   εIso := ofPointεIso σ b
   μIso := ofPointμIso σ b
   μIso_hom_natural_left f N := hom_ext (by
-    simp only [hom_comp, hom_whiskerRight, hom_hom_ofPointμIso]
+    rw [← MonoidalCategory.tensorHom_id f N]
+    simp only [hom_comp, hom_whiskerRight, hom_hom_ofPointμIso,
+      FGComoduleCat.tensorHom_toLinearMap, LinearMap.rTensor_def]
     have h := AlgebraTensorModule.distribBaseChange_symm_comp_map_baseChange (A := L)
       f.hom.toLinearMap (LinearMap.id (R := E) (M := N))
     rw [LinearMap.baseChange_id] at h
     exact h)
   μIso_hom_natural_right M f := hom_ext (by
-    simp only [hom_comp, hom_whiskerLeft, hom_hom_ofPointμIso]
+    rw [← MonoidalCategory.id_tensorHom M f]
+    simp only [hom_comp, hom_whiskerLeft, hom_hom_ofPointμIso,
+      FGComoduleCat.tensorHom_toLinearMap, LinearMap.lTensor_def]
     have h := AlgebraTensorModule.distribBaseChange_symm_comp_map_baseChange (A := L)
       (LinearMap.id (R := E) (M := M)) f.hom.toLinearMap
     rw [LinearMap.baseChange_id] at h
@@ -140,16 +157,27 @@ noncomputable def ofPointCoreMonoidal :
   left_unitality M := hom_ext (by
     simp only [hom_comp, hom_whiskerRight, hom_hom_ofPointμIso, hom_hom_leftUnitor,
       hom_hom_ofPointεIso, FGComoduleCat.leftUnitor_hom_toLinearMap]
-    exact TensorProduct.ext (LinearMap.ext_ring (LinearMap.ext fun x ↦ (one_smul L x).trans
-      (AlgebraTensorModule.baseChange_lid_distribBaseChange_symm_one_tmul x).symm)))
+    refine TensorProduct.ext (LinearMap.ext_ring (LinearMap.ext fun x ↦ ?_))
+    simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap,
+      TensorProduct.lid_tmul, one_smul]
+    -- `rTensor_tmul` does not rewrite here, because the module structure on the tensor unit is
+    -- that of `L` only up to unfolding. By definition the argument is `(1 ⊗ₜ 1) ⊗ₜ x`.
+    exact (AlgebraTensorModule.baseChange_lid_distribBaseChange_symm_one_tmul x).symm)
   right_unitality M := hom_ext (by
     simp only [hom_comp, hom_whiskerLeft, hom_hom_ofPointμIso, hom_hom_rightUnitor,
       hom_hom_ofPointεIso, FGComoduleCat.rightUnitor_hom_toLinearMap]
-    exact TensorProduct.ext (LinearMap.ext fun x ↦ LinearMap.ext_ring ((one_smul L x).trans
-      (AlgebraTensorModule.baseChange_rid_distribBaseChange_symm_tmul_one x).symm)))
+    refine TensorProduct.ext (LinearMap.ext fun x ↦ LinearMap.ext_ring ?_)
+    simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap,
+      TensorProduct.rid_tmul, one_smul]
+    -- `lTensor_tmul` does not rewrite here, because the module structure on the tensor unit is
+    -- that of `L` only up to unfolding. By definition the argument is `x ⊗ₜ (1 ⊗ₜ 1)`.
+    exact (AlgebraTensorModule.baseChange_rid_distribBaseChange_symm_tmul_one x).symm)
 
 variable (σ b) in
 /-- **The functor of a point is monoidal.** -/
+@[no_expose]
 noncomputable instance instMonoidalOfPoint :
     (ofPoint σ b : FGComoduleCat.{u, v, u} E H ⥤ _).Monoidal :=
   (ofPointCoreMonoidal σ b).toMonoidal
@@ -168,7 +196,21 @@ theorem hom_ε_ofPoint :
       (AlgebraTensorModule.rid E L L).symm.toLinearMap :=
   hom_hom_ofPointεIso
 
-end Hopf
+/-- The inverse tensor comparison of the functor of a point is that of extension of scalars. -/
+@[simp]
+theorem hom_δ_ofPoint (M N : FGComoduleCat.{u, v, u} E H) :
+    (Functor.OplaxMonoidal.δ (ofPoint σ b) M N).hom =
+      (AlgebraTensorModule.distribBaseChange E L M N).toLinearMap :=
+  isoMk_inv_hom _ _
+
+/-- The inverse unit comparison of the functor of a point is that of extension of scalars. -/
+@[simp]
+theorem hom_η_ofPoint :
+    (Functor.OplaxMonoidal.η (ofPoint σ b : FGComoduleCat.{u, v, u} E H ⥤ _)).hom =
+      (AlgebraTensorModule.rid E L L).toLinearMap :=
+  isoMk_inv_hom _ _
+
+end Monoidal
 
 /-- For a commutative coordinate ring, **the functor of a point is braided**, and so it is a
 symmetric monoidal functor. -/
