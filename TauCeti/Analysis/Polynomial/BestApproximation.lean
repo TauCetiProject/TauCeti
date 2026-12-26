@@ -202,6 +202,27 @@ theorem norm_sub_eq_bestApproxError_iff (hab : a < b) (f : C(Icc a b, ℝ))
     (toContinuousMapOn_mem_polyDegLE hp), equioscillates_iff]
   simp
 
+/-- A pointwise error bound `E` attained with alternating signs at `n + 2` increasing points
+gives both the uniform error of `p` and the error of best approximation. This form of the
+alternation theorem lets one verify a proposed error without first computing a supremum. -/
+theorem norm_sub_eq_and_bestApproxError_eq_of_alternating {f : C(Icc a b, ℝ)} {p : ℝ[X]}
+    (hp : p.natDegree ≤ n) {E : ℝ} (hE : ∀ t : Icc a b, |f t - p.eval (t : ℝ)| ≤ E)
+    {x : Fin (n + 2) → Icc a b} (hx : StrictMono x) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1)
+    (halt : ∀ i, f (x i) - p.eval (x i : ℝ) = σ * (-1) ^ (i : ℕ) * E) :
+    ‖f - p.toContinuousMapOn (Icc a b)‖ = E ∧ bestApproxError a b n f = E := by
+  have hE₀ := (abs_nonneg _).trans (hE (x 0))
+  have hnorm : ‖f - p.toContinuousMapOn (Icc a b)‖ = E := by
+    refine le_antisymm ((ContinuousMap.norm_le _ hE₀).mpr fun t ↦ ?_) ?_
+    · simpa using hE t
+    · have h := (f - p.toContinuousMapOn (Icc a b)).norm_coe_le_norm (x 0)
+      rcases hσ with rfl | rfl <;> simpa [halt, abs_of_nonneg hE₀] using h
+  refine ⟨hnorm, Eq.trans ?_ hnorm⟩
+  rw [bestApproxError_def, eq_comm]
+  apply norm_sub_eq_infDist_of_equioscillates isHaarSpace_polyDegLE
+    (toContinuousMapOn_mem_polyDegLE hp)
+  refine equioscillates_iff.mpr ⟨x, hx, σ, hσ, ?_⟩
+  simpa [hnorm] using halt
+
 /-- **Existence and uniqueness of best uniform approximation.** For `a < b`, every natural
 number `n`, and every `f ∈ C(Set.Icc a b, ℝ)`, there is a unique real polynomial `p` of degree
 at most `n` such that `‖f - p‖ = Eₙ(f)`. -/
