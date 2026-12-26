@@ -541,6 +541,25 @@ def adjunctionModuleSkewMonoidAlgebra :
     (adjunctionModuleSkewMonoidAlgebra A Γ).counit.app M = (counitIso M).hom :=
   (rfl)
 
+variable (A Γ) in
+/-- The skew monoid algebra comparison as an adjunction in the other direction: a module over
+`A ⋊ Γ` as an equivariant module is also the left adjoint. -/
+def adjunctionOfModuleSkewMonoidAlgebra :
+    ofModuleSkewMonoidAlgebra.{v} A Γ ⊣ toModuleSkewMonoidAlgebra.{v} A Γ :=
+  (equivalenceModuleSkewMonoidAlgebra A Γ).symm.toAdjunction
+
+/-- The unit of this adjunction is the inverse of the canonical round-trip comparison. -/
+@[simp] theorem adjunctionOfModuleSkewMonoidAlgebra_unit_app
+    (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
+    (adjunctionOfModuleSkewMonoidAlgebra A Γ).unit.app M = (counitIso M).inv :=
+  (rfl)
+
+/-- The counit of this adjunction is the inverse of the canonical round-trip comparison. -/
+@[simp] theorem adjunctionOfModuleSkewMonoidAlgebra_counit_app
+    (X : EquivariantModuleCat.{v} A Γ) :
+    (adjunctionOfModuleSkewMonoidAlgebra A Γ).counit.app X = (unitIso X).inv :=
+  (rfl)
+
 instance : (toModuleSkewMonoidAlgebra.{v} A Γ).IsEquivalence :=
   (equivalenceModuleSkewMonoidAlgebra A Γ).isEquivalence_functor
 
