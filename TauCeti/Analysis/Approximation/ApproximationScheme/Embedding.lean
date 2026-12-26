@@ -100,20 +100,11 @@ private theorem eLpNorm_count_two_rpow_neg_pow (hts : t ≤ s) (hr : r ≠ 0) :
   rw [eLpNorm_count_pow _ hr, ENNReal.rpow_mul]
   simpa using ENNReal.rpow_le_rpow_of_exponent_le one_le_two (show -(s - t) ≤ 0 by linarith)
 
-/-- The constant `(1 - 2^{-(s - t) r})^{-1/r}` of the embedding for `t < s` is finite. -/
-private theorem rpow_inv_one_sub_two_rpow_ne_top (hts : t < s) (r : ℝ≥0∞) :
-    (1 - 2 ^ (-(s - t) * r.toReal))⁻¹ ^ (1 / r.toReal) ≠ ∞ := by
-  rcases eq_or_ne r.toReal 0 with hr | hr
-  · simp [hr]
-  refine ENNReal.rpow_ne_top_of_nonneg (by positivity) (ENNReal.inv_ne_top.2 ?_)
-  refine (tsub_pos_of_lt (ENNReal.rpow_lt_one_of_one_lt_of_neg ENNReal.one_lt_two ?_)).ne'
-  have : 0 < r.toReal := lt_of_le_of_ne ENNReal.toReal_nonneg (Ne.symm hr)
-  nlinarith
-
 /-- **Embedding of approximation spaces at a smaller smoothness.** For `t ≤ s`, `q ≠ 0` and every
 exponent `r`, the dyadic approximation quasi-norm with smoothness `t` and exponent `r` is at most
 `(1 - 2^{-(s - t) r})^{-1/r}` times the one with smoothness `s` and exponent `q`. The constant is
-the `ℓ_r` norm of `(2^{-k(s - t)})_k`; it is `1` for `r = ∞`, and it is finite for `t < s`. -/
+the `ℓ_r` norm of `(2^{-k(s - t)})_k`; it is `1` for `r = ∞`, and it is finite for `t < s`
+(`ENNReal.rpow_inv_one_sub_rpow_ne_top`, after `ENNReal.rpow_mul`). -/
 theorem approxNormDyadic_le_mul_approxNormDyadic (hts : t ≤ s) (hq : q ≠ 0) (r : ℝ≥0∞)
     (f : X) : A.approxNormDyadic t r f ≤
       (1 - 2 ^ (-(s - t) * r.toReal))⁻¹ ^ (1 / r.toReal) * A.approxNormDyadic s q f := by
@@ -180,7 +171,9 @@ theorem exists_approxNorm_le_mul_approxNorm_of_lt (hts : t < s) (hq : q ≠ 0) (
   obtain ⟨C₂, hC₂⟩ := exists_approxNormDyadic_le_mul_approxNorm s hq
   obtain ⟨D, hD⟩ : ∃ D : ℝ≥0,
       (D : ℝ≥0∞) = (1 - 2 ^ (-(s - t) * r.toReal))⁻¹ ^ (1 / r.toReal) :=
-    ⟨_, ENNReal.coe_toNNReal (rpow_inv_one_sub_two_rpow_ne_top hts r)⟩
+    ⟨_, ENNReal.coe_toNNReal <| by
+      simpa only [ENNReal.rpow_mul] using ENNReal.rpow_inv_one_sub_rpow_ne_top
+        (ENNReal.rpow_lt_one_of_one_lt_of_neg ENNReal.one_lt_two (by linarith)) r.toReal⟩
   refine ⟨C₁ * D * C₂, fun A f ↦ ?_⟩
   calc A.approxNorm t r f ≤ C₁ * A.approxNormDyadic t r f := hC₁ A f
     _ ≤ C₁ * (D * (C₂ * A.approxNorm s q f)) := by
@@ -203,10 +196,12 @@ theorem approxSpace_le_approxSpace_of_lt (hts : t < s) (hq : q ≠ 0) (r : ℝ�
     A.approxSpace s q ≤ A.approxSpace t r := fun f hf ↦ by
   rcases eq_or_ne r 0 with rfl | hr
   · simp
+  have hc : (1 - 2 ^ (-(s - t) * r.toReal))⁻¹ ^ (1 / r.toReal) ≠ ∞ := by
+    simpa only [ENNReal.rpow_mul] using ENNReal.rpow_inv_one_sub_rpow_ne_top
+      (ENNReal.rpow_lt_one_of_one_lt_of_neg ENNReal.one_lt_two (by linarith)) r.toReal
   rw [mem_approxSpace_iff_approxNormDyadic_lt_top hr]
   exact (A.approxNormDyadic_le_mul_approxNormDyadic hts.le hq r f).trans_lt <| ENNReal.mul_lt_top
-    (rpow_inv_one_sub_two_rpow_ne_top hts r).lt_top
-    ((mem_approxSpace_iff_approxNormDyadic_lt_top hq).1 hf)
+    hc.lt_top ((mem_approxSpace_iff_approxNormDyadic_lt_top hq).1 hf)
 
 end ApproximationScheme
 
