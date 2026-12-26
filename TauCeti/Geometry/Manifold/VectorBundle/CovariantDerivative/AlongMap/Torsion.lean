@@ -108,7 +108,7 @@ theorem alongMap_mfderiv_sub_alongMap_mfderiv [CompleteSpace E] [IsManifold I 2 
   rw [alongMap_apply, alongMap_apply, (sectionCoord_mfderiv_eventuallyEq hf1 Y).mvfderiv_eq,
     (sectionCoord_mfderiv_eventuallyEq hf1 X).mvfderiv_eq, hΓ, add_sub_add_right_eq_sub,
     ← map_sub, ← hbr,
-    TauCeti.mvfderiv_extChartAt_comp_apply_self (hf1.mdifferentiableAt one_ne_zero)]
+    TauCeti.mvfderiv_extChartAt_comp_apply_self (I := I) (I' := J) hf1.continuousAt]
   -- `symmL` at the chart centre is the identity on the model fibre `F = TangentSpace J (f x)`;
   -- `rw` cannot use the lemma since its argument `v : F` is typed as a tangent vector here.
   exact symmL_trivializationAt_self (I := J) (f x) _

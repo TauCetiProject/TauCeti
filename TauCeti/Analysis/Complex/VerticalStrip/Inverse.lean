@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.VerticalStrip.Disk
 import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
 import TauCeti.Analysis.Complex.UpperHalfPlane.Log
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
+import TauCeti.Analysis.Complex.VerticalStrip.BoundaryLimit
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 /-!
@@ -18,7 +19,9 @@ For `0 < θ < 1`, the coordinate `stripToDisk θ` identifies the open vertical s
 `0 < re z < 1` with the open unit disc. Its inverse is the principal logarithm of the
 inverse half-plane coordinate, divided by `π i`. This file proves the inverse identities,
 holomorphy and the image statements needed to transport bounded holomorphic functions from
-the strip to the disc. The centre of the disc is sent to `θ`.
+the strip to the disc. The centre of the disc is sent to `θ`. A function continuous on the
+closed strip pulls back to one continuous from inside the disc at every boundary point other
+than the images of the two ends of the strip (`continuousWithinAt_comp_diskToStrip`).
 
 The half-plane coordinate and its inverse are those of
 `UpperHalfPlane.discCoordinateHomeomorph`; the logarithm uses its branch with argument in
@@ -35,7 +38,7 @@ public section
 
 noncomputable section
 
-open Complex Complex.HadamardThreeLines Metric Set
+open Complex Complex.HadamardThreeLines Filter Metric Set Topology
 open scoped ComplexConjugate Real
 
 namespace TauCeti.Complex.HadamardThreeLines
@@ -139,5 +142,35 @@ theorem bijOn_diskToStrip (hθ : θ ∈ Ioo 0 1) :
   apply mem_ball_zero_iff.2
   simpa only [stripToDisk_def, UpperHalfPlane.discCoordinate_def] using
     UpperHalfPlane.norm_discCoordinate_lt_one a b
+
+/-- The pullback of a function continuous on the closed strip under `diskToStrip θ` is continuous
+from inside the unit disc at every point other than `1` and `exp (2 π i θ)`, the images of the
+two ends of the strip. The content is at the points of the unit circle; off the closed disc the
+statement is vacuous. -/
+theorem continuousWithinAt_comp_diskToStrip {X : Type*} [TopologicalSpace X] {f : ℂ → X}
+    (hθ : θ ∈ Ioo 0 1) (hf : ContinuousOn f (verticalClosedStrip 0 1)) (hw₁ : w ≠ 1)
+    (hw₀ : w ≠ exp (π * I * θ) / conj (exp (π * I * θ))) :
+    ContinuousWithinAt (f ∘ diskToStrip θ) (ball 0 1) w := by
+  let a : UpperHalfPlane := ⟨exp (π * I * θ), exp_pi_mul_I_mul_ofReal_im_pos hθ⟩
+  have ha : (a : ℂ) = exp (π * I * θ) := UpperHalfPlane.coe_mk _ _
+  have hcoord : diskToStrip θ = fun v ↦ log (((a : ℂ) - conj (a : ℂ) * v) / (1 - v)) / (π * I) :=
+    funext fun v ↦ by rw [ha, diskToStrip_def]
+  rw [← ha] at hw₀
+  have hlim := a.tendsto_log_discCoordinateHomeomorph_symm_div_pi_mul_I hw₁ hw₀
+  rw [← hcoord, ← congrFun hcoord w] at hlim
+  -- The boundary value `diskToStrip θ w` is a limit of points of the open strip.
+  by_cases hcl : w ∈ closure (ball (0 : ℂ) 1)
+  swap
+  · exact continuousWithinAt_of_notMem_closure hcl
+  have hmem : diskToStrip θ w ∈ verticalClosedStrip 0 1 := by
+    have : (𝓝[ball (0 : ℂ) 1] w).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hcl
+    exact closure_verticalStrip_subset 0 1
+      (mem_closure_of_tendsto (tendsto_nhdsWithin_iff.1 hlim).1 (tendsto_nhdsWithin_iff.1 hlim).2)
+  have h := a.continuousWithinAt_comp_log_discCoordinateHomeomorph_symm_div_pi_mul_I
+    (f := f) (w := w) ?_ hw₁ hw₀
+  · rw [hcoord]
+    exact h
+  · rw [← congrFun hcoord w]
+    exact (hf.continuousWithinAt hmem).mono (verticalStrip_subset_verticalClosedStrip 0 1)
 
 end TauCeti.Complex.HadamardThreeLines
