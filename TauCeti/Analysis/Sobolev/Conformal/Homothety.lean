@@ -161,6 +161,15 @@ theorem coeFn_homothetyLp (hU : MeasurableSet U) (hb : b ≠ 0) (hK : 0 ≤ K) (
     exact hz hzA
   · rw [indicator_of_notMem hzA, indicator_of_notMem hzA]
 
+/-- The operator `homothetyLp` does not depend on the bound `K` on the distortion. -/
+theorem homothetyLp_congr {K' : ℝ} (hU : MeasurableSet U) (hb : b ≠ 0) (hK : 0 ≤ K) (hK' : 0 ≤ K')
+    (hA : MeasurableSet A) (h : ∀ z ∈ U ∩ A, b • z + d ∈ U' ∧ ρ z ≤ K * (b ^ 2 * ρ' (b • z + d)))
+    (h' : ∀ z ∈ U ∩ A, b • z + d ∈ U' ∧ ρ z ≤ K' * (b ^ 2 * ρ' (b • z + d))) :
+    (homothetyLp hU hb hK hA h : Lp E p (areaMeasure U' ρ') →L[ℝ] Lp E p (areaMeasure U ρ)) =
+      homothetyLp hU hb hK' hA h' :=
+  ContinuousLinearMap.ext fun f ↦ Lp.ext
+    ((coeFn_homothetyLp hU hb hK hA h f).trans (coeFn_homothetyLp hU hb hK' hA h' f).symm)
+
 /-- For a distortion `K ≥ 1`, the operator `homothetyLp` has norm at most `K`, for every exponent.
 -/
 theorem norm_homothetyLp_apply_le (hU : MeasurableSet U) (hb : b ≠ 0) (hK : 1 ≤ K)
@@ -191,6 +200,12 @@ def homothetyScale (ρ ρ' : ℝ × ℝ → ℝ) (b : ℝ) (d z : ℝ × ℝ) : 
 theorem homothetyScale_def (ρ ρ' : ℝ × ℝ → ℝ) (b : ℝ) (d z : ℝ × ℝ) :
     homothetyScale ρ ρ' b d z = b * √(ρ' (b • z + d)) / √(ρ z) :=
   (rfl)
+
+/-- The absolute value of the scale of a homothety, as a quotient of square roots. -/
+theorem abs_homothetyScale_eq (ρ ρ' : ℝ × ℝ → ℝ) (b : ℝ) (d z : ℝ × ℝ) :
+    |homothetyScale ρ ρ' b d z| = √(b ^ 2 * ρ' (b • z + d)) / √(ρ z) := by
+  rw [homothetyScale_def, abs_div, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
+    abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_mul (sq_nonneg b), Real.sqrt_sq_eq_abs]
 
 variable (V) in
 /-- **The coefficient field of the transfer of sections.** The orthonormal jet at `z` of the section
@@ -294,12 +309,6 @@ most the factor `Λ²`. -/
 theorem mem_and_weight_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) :
     ∀ z ∈ U ∩ tsupport β, b • z + d ∈ U' ∧ ρ z ≤ Λ ^ 2 * (b ^ 2 * ρ' (b • z + d)) := fun z hz ↦
   ⟨(h.mem_iff z hz.2).2 hz.1, h.weight_le z hz⟩
-
-/-- The absolute value of the scale of a homothety, as a quotient of square roots. -/
-private theorem abs_homothetyScale_eq (ρ ρ' : ℝ × ℝ → ℝ) (b : ℝ) (d z : ℝ × ℝ) :
-    |homothetyScale ρ ρ' b d z| = √(b ^ 2 * ρ' (b • z + d)) / √(ρ z) := by
-  rw [homothetyScale_def, abs_div, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
-    abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_mul (sq_nonneg b), Real.sqrt_sq_eq_abs]
 
 /-- On the support of the cutoff, the scale is nonzero. -/
 theorem abs_homothetyScale_pos (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {z : ℝ × ℝ} (hz : z ∈ U)
@@ -425,6 +434,11 @@ theorem coeFn_pullbackLp (h : IsCutHomothety U ρ U' ρ' b d β B Λ)
     h.pullbackLp E p f =ᵐ[areaMeasure U ρ] (tsupport β).indicator fun z ↦ f (b • z + d) :=
   coeFn_homothetyLp ..
 
+/-- The operator `pullbackLp` does not depend on the constants `B` and `Λ`. -/
+theorem pullbackLp_congr {B' Λ' : ℝ} (h : IsCutHomothety U ρ U' ρ' b d β B Λ)
+    (h' : IsCutHomothety U ρ U' ρ' b d β B' Λ') : h.pullbackLp E p = h'.pullbackLp E p :=
+  homothetyLp_congr ..
+
 /-- The operator `pullbackLp` has norm at most `Λ²`. -/
 theorem norm_pullbackLp_apply_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ)
     (f : Lp E p (areaMeasure U' ρ')) : ‖h.pullbackLp E p f‖ ≤ Λ ^ 2 * ‖f‖ :=
@@ -452,8 +466,7 @@ private theorem jetOperator_homothetyCoeff_toW1p (h : IsCutHomothety U ρ U' ρ'
       (h.contDiff.differentiable two_ne_zero z) (hξ.1.differentiable two_ne_zero _)
       (h.isWeight'.pos _ ((h.mem_iff z hzβ).2 hz))]
   · rw [homothetyCoeff_of_notMem_tsupport hzβ, orthonormalJet_eq_zero_of_notMem_tsupport
-      fun hz' ↦ hzβ (tsupport_smul_subset_left β _ hz')]
-    rfl
+      fun hz' ↦ hzβ (tsupport_smul_subset_left β _ hz'), zero_apply]
 
 /-- The transfer of jets carries `W^{1,p}_0(U', ρ')` into `W^{1,p}_0(U, ρ)`: it carries jets of test
 sections to jets of test sections. -/
@@ -487,6 +500,12 @@ theorem coe_pullbackW1p (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (x : W1p V 
       jetOperator p (areaMeasure U ρ) (homothetyCoeff V ρ ρ' b d β)
         (h.pullbackLp (V × V × V) p x) :=
   (rfl)
+
+/-- The transfer of sections does not depend on the constants `B` and `Λ`. -/
+theorem pullbackW1p_congr {B' Λ' : ℝ} (h : IsCutHomothety U ρ U' ρ' b d β B Λ)
+    (h' : IsCutHomothety U ρ U' ρ' b d β B' Λ') : h.pullbackW1p V p = h'.pullbackW1p V p :=
+  ContinuousLinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [coe_pullbackW1p, coe_pullbackW1p, h.pullbackLp_congr h']
 
 /-- On test sections, the transfer of sections is `ξ ↦ (z ↦ β(z) ξ(b z + d))`. -/
 @[simp]

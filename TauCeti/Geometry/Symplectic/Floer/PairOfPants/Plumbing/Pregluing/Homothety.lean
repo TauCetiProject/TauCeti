@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.HeightCutoff
 public import TauCeti.Analysis.Sobolev.Conformal.Homothety
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.HeightCutoff
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Metric
 
 /-!
@@ -21,9 +21,9 @@ Sections and right inverses are transferred along them between the plumbed spher
 of pants.
 
 The cutoffs are functions of the height `Re ζ_q` of the end `q`, extended by a constant over the
-center `c_q` (`TauCeti.Floer.endHeightCutoff`). Since the metric of the plumbed sphere dominates
-`|dz| / |z - c_q|`, the derivative of such a cutoff in this metric is at most the slope of its
-profile, up to a universal constant.
+center `c_q` (`TauCeti.ThricePuncturedSphere.Puncture.endHeightCutoff`). Since the metric of the
+plumbed sphere dominates `|dz| / |z - c_q|`, the derivative of such a cutoff in this metric is at
+most the slope of its profile, up to a universal constant.
 
 ## Main results
 

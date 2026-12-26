@@ -80,17 +80,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {q r : Puncture}
 
 namespace Floer
 
-/-- The end chart of `q` read in the coordinate of the inserted pair of pants is the end chart of
-the output, translated by the neck length. -/
-private theorem inv_re_plumbingFactor_smul_positiveEndChart_add (hq : q ≠ inf) (L : ℝ)
-    (ζ : ℝ × ℝ) :
-    (q.plumbingFactor L).re⁻¹ • positiveEndChart q ζ +
-      -((q.plumbingFactor L).re⁻¹ • Complex.equivRealProdCLM q.endCenter) =
-        endChart inf (ζ - (L, 0)) := by
-  rw [inv_re_plumbingFactor_smul_add, positiveEndChart_of_endSign_eq_one (endSign_eq_one hq),
-    ← sub_add_cancel ζ (L, 0), endChart_add_eq_realChart_plumbingMap,
-    leftInverse_realChart_plumbingMap, sub_add_cancel]
-
 /-- For a neck length `2R ≥ 2`, the pre-glued composition of `C¹` maps is differentiable at the
 points of the end `q` at the heights between `0` and `2R`. -/
 private theorem differentiableAt_preglueComposition_positiveEndChart (hq : q ≠ inf) {x : ℝ → V}
@@ -386,8 +375,7 @@ private theorem plumbedJetCoeff_eq_comp_inserted (ω : SymplecticForm V) (hq : q
       b • fun x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm (b • z + d)) x v := by
     funext x
     rw [plumbedPerturbation_eq_comp hq hab h, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.mul_apply', hbf, ← Complex.real_smul, map_smul, ← hgc]
-    rfl
+      ContinuousLinearMap.mul_apply', hbf, ← Complex.real_smul, map_smul, ← hgc, Pi.smul_apply]
   rw [plumbedJetCoeff, pantsJetCoeff]
   refine ω.floerConformalJetCoeff_eq_comp_of_homothety (isWeight_cylindricalWeight.pos _ hz) ?_
     (hK 1) (hK Complex.I) hf
@@ -536,7 +524,7 @@ private theorem plumbedJetCoeff_sub_pieces_le (ω : SymplecticForm V)
             rw [hg, equivRealProdCLM_symm_realChart, re_endCoord_inf_sub_endCenter_div q _ hzq]
             linarith)
         rw [hg, rightInverse_realChart_plumbingMap q (2 * R) z] at this
-        simpa only [hg] using! this
+        simpa only [hg, Function.comp_def] using this
       rw [ω.plumbedJetCoeff_eq_comp_inserted hq hab r hb hd hJa hgz (by linarith) heq, sub_self,
         norm_zero]
       exact hε

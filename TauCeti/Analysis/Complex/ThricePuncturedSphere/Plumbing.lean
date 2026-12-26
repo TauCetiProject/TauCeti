@@ -188,6 +188,7 @@ theorem plumbingFactor_zero (L : ℝ) :
 
 /-- **The plumbing factor is real.** The scales of the ends are real, so the factor of the plumbing
 map `ψ_{q,L}` is its own real part. -/
+@[simp]
 theorem ofReal_re_plumbingFactor (q : Puncture) (L : ℝ) :
     ((q.plumbingFactor L).re : ℂ) = q.plumbingFactor L := by
   have hb : q.endScale = (q.endScale.re : ℂ) := by cases q <;> simp
@@ -198,6 +199,7 @@ theorem re_plumbingFactor_ne_zero (q : Puncture) (L : ℝ) : (q.plumbingFactor L
   q.plumbingFactor_ne_zero L (by rw [← ofReal_re_plumbingFactor, h, Complex.ofReal_zero])
 
 /-- The absolute value of the real plumbing factor is the norm of the plumbing factor. -/
+@[simp]
 theorem abs_re_plumbingFactor (q : Puncture) (L : ℝ) :
     |(q.plumbingFactor L).re| = ‖q.plumbingFactor L‖ := by
   rw [← Real.norm_eq_abs, ← Complex.norm_real, ofReal_re_plumbingFactor]

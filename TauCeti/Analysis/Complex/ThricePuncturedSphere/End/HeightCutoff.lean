@@ -22,34 +22,32 @@ cylindrical metric when the profile has a small slope.
 
 ## Main definitions
 
-* `TauCeti.Floer.endHeightCutoff q χ c`: the function `χ (Re ζ_q)`, with the value `c` at `c_q`.
+In the namespace `TauCeti.ThricePuncturedSphere.Puncture`:
+
+* `endHeightCutoff q χ c`: the function `χ (Re ζ_q)`, with the value `c` at `c_q`.
 
 ## Main results
 
-* `TauCeti.Floer.endHeightCutoff_of_eq`, `TauCeti.Floer.endHeightCutoff_of_ne`: the values at the
-  center and off it.
-* `TauCeti.Floer.contDiff_endHeightCutoff`: the cutoff is as regular as its profile.
-* `TauCeti.Floer.norm_fderiv_endHeightCutoff_mul_norm_sub_le`: the bound on the derivative.
-* `TauCeti.Floer.ne_and_le_of_mem_tsupport_endHeightCutoff_zero`,
-  `TauCeti.Floer.eq_or_le_of_mem_tsupport_endHeightCutoff`: the heights at which the support lies.
+* `endHeightCutoff_of_eq`, `endHeightCutoff_of_ne`: the values at the center and off it.
+* `contDiff_endHeightCutoff`: the cutoff is as regular as its profile.
+* `norm_fderiv_endHeightCutoff_mul_norm_sub_le`: the bound on the derivative.
+* `ne_and_le_of_mem_tsupport_endHeightCutoff_zero`, `eq_or_le_of_mem_tsupport_endHeightCutoff`: the
+  heights at which the support lies.
 -/
 
 public section
 
-open Filter Set Function Topology Real TauCeti.ThricePuncturedSphere
-  TauCeti.ThricePuncturedSphere.Puncture
+open Filter Set Function Topology Real
 
-namespace TauCeti
-
-namespace Floer
+namespace TauCeti.ThricePuncturedSphere.Puncture
 
 variable {q : Puncture}
 
 open Classical in
 /-- **A function of the height of an end.** The function `χ (Re ζ_q)` of the longitudinal coordinate
 of the end `q`, extended by the value `c` at the center `c_q`. It is as regular as `χ` when `χ = c`
-near `∞` (`TauCeti.Floer.contDiff_endHeightCutoff`). In contrast to `TauCeti.Floer.endCutoff`, whose
-step has a fixed width, the profile is arbitrary, so that its slope can be small on a long neck. -/
+near `∞` (`TauCeti.ThricePuncturedSphere.Puncture.contDiff_endHeightCutoff`). The profile is
+arbitrary, so that its slope can be small on a long neck. -/
 noncomputable def endHeightCutoff (q : Puncture) (χ : ℝ → ℝ) (c : ℝ) (z : ℝ × ℝ) : ℝ :=
   if Complex.equivRealProdCLM.symm z = q.endCenter then c
   else χ (q.endCoord (Complex.equivRealProdCLM.symm z)).re
@@ -183,6 +181,4 @@ theorem eq_or_le_of_mem_tsupport_endHeightCutoff {a : ℝ} (hχ : ∀ s, s < a �
         continuousAt_const h.2] with w hw hw'
   exact hw.trans (hχ _ hw')
 
-end Floer
-
-end TauCeti
+end TauCeti.ThricePuncturedSphere.Puncture

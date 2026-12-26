@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Coefficient
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.NearOrbit
 
 /-!
@@ -14,8 +15,9 @@ import TauCeti.Geometry.Symplectic.Floer.Pregluing.NearOrbit
 Along two maps that are close in `C¹` to the same orbit `x` on an end of a pair of pants, the
 coefficient fields on conformal jets of the linearized Floer operators are close, and both are
 bounded by a constant depending only on the orbit and the data of the end. This file proves this as
-an `ε`-`δ` estimate at a point of the end, from the estimate on the cylinder
-(`TauCeti.SymplecticForm.exists_forall_pos_exists_norm_floerJetCoeff_sub_le`). It holds for every
+an `ε`-`δ` estimate at a point of the end, from the estimates on the cylinder
+(`TauCeti.SymplecticForm.exists_pos_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt`,
+`TauCeti.SymplecticForm.exists_pos_forall_mul_norm_floerOperator_lt`). It holds for every
 conformal weight `ρ` for which the end chart has scale at least one, such as the cylindrical weights
 of the pair of pants and of the plumbed four-punctured spheres. It does not assume that the maps
 solve the Floer equation.
@@ -39,6 +41,33 @@ namespace TauCeti.SymplecticForm
 open Floer ContinuousLinearMap
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The two estimates on the cylinder near a continuous curve `x`, at times in `[0, 1]` and with a
+common `δ`: along a map close to `x`, the coefficient field of the linearized operator is close to
+that of the stationary cylinder operator of `x`, and the weighted Floer operator is small. -/
+private theorem exists_pos_forall_floerJetCoeff_and_floerOperator_le (ω : SymplecticForm V)
+    {H : ℝ → V → ℝ} (hH : ContDiff ℝ 2 (uncurry H)) {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {x : ℝ → V} (hx : Continuous x) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ (w : ℝ × ℝ → V) (ζ : ℝ × ℝ), ζ.2 ∈ Icc (0 : ℝ) 1 → ‖w ζ - x ζ.2‖ < δ →
+      ‖fderiv ℝ w ζ -
+        (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H ζ.2) (x ζ.2))‖ < δ →
+      ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) w ζ - stationaryJetCoeff (fun t ↦ Je t (x t))
+          (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, ζ.2)‖ ≤ ε ∧
+      (1 + ‖(Je ζ.2 (w ζ)).toLinearMap.toContinuousLinearMap‖) ^ 2 *
+        ‖fderiv ℝ (fun y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap) (w ζ)‖ *
+        ‖ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) (fun p ↦ H p.2) w ζ‖ ≤ ε := by
+  obtain ⟨δ₁, hδ₁, h₁⟩ := ω.exists_pos_forall_norm_floerJetCoeff_sub_stationaryJetCoeff_lt hJe hH
+    isCompact_Icc hx.continuousOn hε
+  obtain ⟨δ₂, hδ₂, h₂⟩ := ω.exists_pos_forall_mul_norm_floerOperator_lt
+    (J := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) hJe (hH.of_le one_le_two)
+    isCompact_Icc hx.continuousOn hε
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun w ζ hζ hw hdw ↦ ?_⟩
+  rw [lt_min_iff] at hw hdw
+  exact ⟨(h₁ w ζ hζ hw.1 ((norm_apply_stdComplexLineImag_sub_le _ _).trans_lt hdw.1)).le,
+    (h₂ w ζ hζ hw.2 hdw.2).le⟩
 
 /-- **The linearized operators along two maps near an orbit are close.** Let `x` be a continuous
 curve and `q` an end of the pair of pants, with structures `J_e(t)` of class `C¹` and Hamiltonian
@@ -71,8 +100,12 @@ theorem exists_forall_pos_exists_norm_floerConformalJetCoeff_sub_le (ω : Symple
             (positiveEndChart q ζ) -
           ω.floerConformalJetCoeff ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w'
             (positiveEndChart q ζ)‖ ≤ ε := by
-  obtain ⟨M, B₀, hM, hδ⟩ := ω.exists_forall_pos_exists_norm_floerJetCoeff_sub_le
-    (contDiff_uncurry_positiveEndHamiltonian hHs) hJe hx
+  have hHe := contDiff_uncurry_positiveEndHamiltonian hHs
+  -- The coefficient field of the stationary cylinder over `x`, and its bound.
+  set M : ℝ → V × V × V →L[ℝ] V := fun t ↦ stationaryJetCoeff (fun t ↦ Je t (x t))
+    (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) (x t)) (0, t)
+  obtain ⟨B₀, hM⟩ : ∃ B₀, ∀ t ∈ Icc (0 : ℝ) 1, ‖M t‖ ≤ B₀ :=
+    ω.exists_forall_mem_Icc_norm_stationaryJetCoeff_le hHe hJe.continuous hx
   have hB₀ : 0 ≤ B₀ := (norm_nonneg _).trans (hM 0 (by simp))
   set B := B₀ + 1
   refine ⟨2 * ((1 + B) * B + 1), by positivity, fun ε hε ↦ ?_⟩
@@ -82,12 +115,10 @@ theorem exists_forall_pos_exists_norm_floerConformalJetCoeff_sub_le (ω : Symple
   have hηε : (8 * B + 12) * η ≤ ε := by
     rw [mul_comm, ← le_div_iff₀ (by positivity)]
     exact min_le_right _ _
-  obtain ⟨δ, hδ₀, h⟩ := hδ η hη
+  obtain ⟨δ, hδ₀, h⟩ := ω.exists_pos_forall_floerJetCoeff_and_floerOperator_le hHe hJe hx hη
   refine ⟨δ, hδ₀, fun ρ J Ks Kt w w' ζ hζ ht hρ hJ hKs hKt hw ↦ ?_⟩
-  have hρ₀ : 0 < ρ (positiveEndChart q ζ) := by
-    by_contra h₀
-    rw [Real.sqrt_eq_zero_of_nonpos (not_lt.1 h₀), mul_zero] at hρ
-    linarith
+  have hρ₀ : 0 < ρ (positiveEndChart q ζ) := Real.sqrt_pos.1
+    ((Real.sqrt_nonneg _).lt_of_ne' (right_ne_zero_of_mul (zero_lt_one.trans_le hρ).ne'))
   have hHs' : ∀ t, ContDiff ℝ 2 (H q t) := fun t ↦ hHs.comp (contDiff_const.prodMk contDiff_id)
   -- Along each map the field read in the chart is the rotated field of the end datum, up to `η`.
   have hf (f : ℝ × ℝ → V) (hf : f ∈ ({w, w'} : Set (ℝ × ℝ → V))) :=
