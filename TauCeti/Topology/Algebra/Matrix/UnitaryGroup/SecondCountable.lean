@@ -9,14 +9,17 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Instances.Matrix
+public import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
-# Second countability and σ-compactness of matrix unitary groups
+# Countability, compactness and Polishness of matrix unitary groups
 
 The unitary group `unitaryGroupOf A` of a form `A` is a subgroup of `GL n R`, closed when `R` is
 a Hausdorff topological semiring with continuous star (`Matrix.isClosed_unitaryGroupOf`). It is
-therefore second countable when `GL n R` is, and σ-compact when `GL n R` is. Both hold over `ℂ` and
-over the infinite adeles of a number field, as needed for Haar measures on these groups.
+therefore second countable, σ-compact, locally compact or Polish when `GL n R` is. All four hold
+over `ℂ` and over the infinite adeles of a number field, as needed for Haar measures on these
+groups. When `unitaryGroupOf A` is locally compact and Polish, a measure on it that is finite on
+compact sets is locally finite, s-finite and inner regular for compact sets.
 
 ## Main results
 
@@ -26,6 +29,9 @@ over the infinite adeles of a number field, as needed for Haar measures on these
   second countable when `R` is.
 * `Matrix.unitaryGroupOf.instSigmaCompactSpace`: over a Hausdorff topological semiring with
   continuous star, `unitaryGroupOf A` is σ-compact when `GL n R` is.
+* `Matrix.unitaryGroupOf.instLocallyCompactSpace`, `Matrix.unitaryGroupOf.instPolishSpace`: over a
+  Hausdorff topological semiring with continuous star, `unitaryGroupOf A` is locally compact when
+  `GL n R` is, and Polish when `GL n R` is.
 -/
 
 public section
@@ -45,6 +51,18 @@ instance instSecondCountableTopology [SecondCountableTopology (GL n R)] :
 instance instSigmaCompactSpace [IsTopologicalSemiring R] [ContinuousStar R] [T2Space R]
     [SigmaCompactSpace (GL n R)] : SigmaCompactSpace (unitaryGroupOf A) :=
   (isClosed_unitaryGroupOf A).isClosedEmbedding_subtypeVal.sigmaCompactSpace
+
+/-- Over a Hausdorff topological semiring with continuous star, the unitary group of a form is
+locally compact when `GL n R` is: it is a closed subgroup (`Matrix.isClosed_unitaryGroupOf`). -/
+instance instLocallyCompactSpace [IsTopologicalSemiring R] [ContinuousStar R] [T2Space R]
+    [LocallyCompactSpace (GL n R)] : LocallyCompactSpace (unitaryGroupOf A) :=
+  (isClosed_unitaryGroupOf A).isClosedEmbedding_subtypeVal.locallyCompactSpace
+
+/-- Over a Hausdorff topological semiring with continuous star, the unitary group of a form is
+Polish when `GL n R` is: it is a closed subgroup (`Matrix.isClosed_unitaryGroupOf`). -/
+instance instPolishSpace [IsTopologicalSemiring R] [ContinuousStar R] [T2Space R]
+    [PolishSpace (GL n R)] : PolishSpace (unitaryGroupOf A) :=
+  (isClosed_unitaryGroupOf A).polishSpace
 
 end Matrix.unitaryGroupOf
 

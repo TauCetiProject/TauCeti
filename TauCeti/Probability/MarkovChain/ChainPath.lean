@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.Invariance
+public import TauCeti.Probability.Kernel.Composition.Inhomogeneous
 public import TauCeti.Probability.Process.MarkovChain
 
 import TauCeti.Probability.Kernel.Composition.KernelLemmas
@@ -21,7 +22,9 @@ state at time `n + 1`, `chainPath μ P T` is the law of the path through time `T
 Gaussian noising chain in `TauCeti.Probability.DenoisingDiffusion.ForwardChain`.
 
 For Markov transition kernels, the coordinate laws are the recursively defined
-`chainMarginal μ P t`. Restricting the path to a shorter horizon preserves its law.
+`chainMarginal μ P t`, the initial law acted on by the transition kernel `inhomProd P 0 t` from
+time `0` to time `t` (`chainMarginal_eq_inhomProd_comp`). Restricting the path to a shorter
+horizon preserves its law.
 If the initial measure `μ` is s-finite, the law of consecutive coordinates is the
 composition-product of the current marginal and the next transition kernel. Reading the pair
 backwards swaps the coordinates of this measure. Jointly with any earlier coordinate, the
@@ -131,6 +134,14 @@ theorem chainMarginal_zero (μ : Measure E) (P : ℕ → Kernel E E) :
 /-- The marginal at the next time is the current marginal acted on by the next kernel. -/
 theorem chainMarginal_succ (μ : Measure E) (P : ℕ → Kernel E E) (t : ℕ) :
     chainMarginal μ P (t + 1) = P t ∘ₘ chainMarginal μ P t := (rfl)
+
+/-- The time-`t` marginal is the initial law acted on by the transition kernel from time `0` to
+time `t`. -/
+theorem chainMarginal_eq_inhomProd_comp (μ : Measure E) (P : ℕ → Kernel E E) (t : ℕ) :
+    chainMarginal μ P t = inhomProd P 0 t ∘ₘ μ := by
+  induction t with
+  | zero => rw [chainMarginal_zero, inhomProd_zero, Measure.id_comp]
+  | succ t ih => rw [chainMarginal_succ, ih, inhomProd_succ, Nat.zero_add, Measure.comp_assoc]
 
 /-- At horizon zero the entire path consists of the initial state. -/
 @[simp]

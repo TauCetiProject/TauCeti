@@ -21,12 +21,13 @@ complexification. For a complex multiplier, decompose it into its real part plus
 imaginary part and use complex linearity of the commutator in the multiplier.
 
 If the complexified operator has a finite-dimensional kernel, so does the original one
-(`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`). A section lies in the kernel of
-the complexified operator exactly when its real and imaginary parts lie in the kernel of the
-original one (`ContMDiffSection.mem_ker_complexifyLinearMap_iff`). Complexification preserves the
-identities `D D' = D' D`, `D D' D = D` and `D' D D' = D'` that recognize `D'` as the group inverse
-of `D`, so the complexification of `D'` is the group inverse of the complexification of `D`
-(`ContMDiffSection.isCompl_range_ker_complexifyLinearMap_of_commute`,
+(`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`), and likewise for the cokernel
+(`ContMDiffSection.finiteDimensional_quotient_range_of_complexifyLinearMap`). A section lies in the
+kernel of the complexified operator exactly when its real and imaginary parts lie in the kernel of
+the original one (`ContMDiffSection.mem_ker_complexifyLinearMap_iff`). Complexification preserves
+the identities `D D' = D' D`, `D D' D = D` and `D' D D' = D'` that recognize `D'` as the group
+inverse of `D`, so the complexification of `D'` is the group inverse of the complexification of
+`D` (`ContMDiffSection.isCompl_range_ker_complexifyLinearMap_of_commute`,
 `ContMDiffSection.groupInverse_complexifyLinearMap_eq_of_commute`).
 -/
 
@@ -142,6 +143,28 @@ theorem finiteDimensional_ker_of_complexifyLinearMap {D : Cₛ^r⟮I; F, V⟯ �
   · simp [complexifyLinearMap_oneTmulLinearMap, LinearMap.mem_ker.1 hs]
   · intro s t hst
     simpa using congrArg (realPartLinearMap I F r V ∘ Subtype.val) hst
+
+/-- If the complexification of a section operator has a finite-dimensional cokernel, so does the
+operator: `s ↦ 1 ⊗ s` induces a map from `Γ(W) ⧸ range D` to `Γ(ℂ ⊗ W) ⧸ range D_ℂ`, injective
+since the real part of `D_ℂ u` is `D` applied to the real part of `u`. -/
+theorem finiteDimensional_quotient_range_of_complexifyLinearMap
+    {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯}
+    (h : FiniteDimensional ℝ
+      (Γℂ⟮G, W; r'⟯ ⧸ (LinearMap.range (complexifyLinearMap D)).restrictScalars ℝ)) :
+    FiniteDimensional ℝ (Cₛ^r'⟮I; G, W⟯ ⧸ LinearMap.range D) := by
+  set P := (LinearMap.range (complexifyLinearMap D)).restrictScalars ℝ
+  have hle : LinearMap.range D ≤ LinearMap.ker (P.mkQ ∘ₗ oneTmulLinearMap I G r' W) := by
+    rintro _ ⟨s, rfl⟩
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero]
+    exact ⟨oneTmulLinearMap I F r V s, complexifyLinearMap_oneTmulLinearMap D s⟩
+  refine Module.Finite.of_injective ((LinearMap.range D).liftQ _ hle) <| LinearMap.ker_eq_bot.1 <|
+    Submodule.ker_liftQ_eq_bot _ _ hle fun f hf ↦ ?_
+  -- If `1 ⊗ f = D_ℂ u`, then `f` is the real part of `D_ℂ u`, that is `D` of the real part of `u`.
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+    Submodule.Quotient.mk_eq_zero] at hf
+  obtain ⟨u, hu⟩ := hf
+  exact ⟨realPartLinearMap I F r V u, by simpa using congrArg (realPartLinearMap I G r' W) hu⟩
 
 /-- A section of the complexified bundle lies in the kernel of the complexification of `D`
 exactly when its real and imaginary parts lie in the kernel of `D`. -/

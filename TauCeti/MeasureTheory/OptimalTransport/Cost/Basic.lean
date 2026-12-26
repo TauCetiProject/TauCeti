@@ -45,9 +45,11 @@ large on every plan; the two are separated by
   and the effect of adding integrable terms depending on one variable each;
 * `TauCeti.transportCost_ne_top_of_bddAbove` — an upper bound on a real cost ensures finite
   transport value for a feasible pair of finite measures;
-* `TauCeti.transportCost_comp_swap`, `TauCeti.transportCost_comm` and
-  `TauCeti.transportCost_comp_prodMap` — functoriality: exchanging the two factors, symmetry for
-  a symmetric cost, and invariance under measurable equivalences of the two factors;
+* `TauCeti.transportCost_comp_swap`, `TauCeti.transportCost_comm`,
+  `TauCeti.transportCost_comp_prodMap` and `TauCeti.transportCost_map_le` — functoriality:
+  exchanging the two factors, symmetry for a symmetric cost, invariance under measurable
+  embeddings of the two factors, and the inequality for pushforwards along any almost everywhere
+  measurable maps;
 * `TauCeti.transportCost_dirac_left`, `TauCeti.transportCost_dirac_right` and
   `TauCeti.transportCost_dirac_dirac` — the exact value when either marginal is a Dirac
   measure, where the plan is unique;
@@ -70,10 +72,12 @@ with respect to the product measure — the diagonal plan of `μ` with itself on
 so a `μ.prod ν`-null set can carry all the mass of some competitor. This is why
 `TauCeti.transportCost_congr` quantifies over plans.
 
-Measurability of the cost is assumed only where it is used, namely in the theorems that move an
-integral along a pushforward by a map that is not an equivalence (the Dirac formulas).
-Pushing along a measurable equivalence (`TauCeti.transportCost_comp_swap`,
-`TauCeti.transportCost_comp_prodMap`) and the order-theoretic API need none.
+Measurability of the cost is assumed only where an equality of integrals is needed along a map
+that need not be a measurable embedding: the Dirac formulas and, in its almost everywhere form,
+`TauCeti.isOptimalCoupling_graphPlan_iff`. Equalities along measurable embeddings
+(`TauCeti.transportCost_comp_swap`, `TauCeti.transportCost_comp_prodMap`), the inequality
+`TauCeti.transportCost_map_le` along almost everywhere measurable maps, and the
+order-theoretic API need none.
 
 The Monge-to-Kantorovich inequality is a statement about the transport cost, so it is stated
 here; the graph plan that witnesses it and the change of variables it uses come from
@@ -296,26 +300,43 @@ theorem transportCost_comm {c : X × X → ℝ≥0∞}
   have h : (fun z : X × X ↦ c z.swap) = c := funext fun z ↦ hsymm z.2 z.1
   rw [← transportCost_comp_swap μ ν, h]
 
-/-- The transport cost is invariant under measurable equivalences of the two factors: pushing
-the marginals forward and transporting the cost back gives the same value. -/
-theorem transportCost_comp_prodMap (e : X ≃ᵐ X') (f : Y ≃ᵐ Y') {c : X' × Y' → ℝ≥0∞}
-    (μ : Measure X) (ν : Measure Y) :
+/-- **Pushing forward does not increase the transport cost.** For maps `e` and `f` that are
+almost everywhere measurable for `μ` and `ν`, the transport cost of `μ.map e` and `ν.map f` is at
+most that of `μ` and `ν` for the cost read through `e` and `f`. No measurability of `c` is needed.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/MeasureTheory/Measure/TransportCost.lean`
+(`MeasureTheory.transportCost_map_le`). -/
+theorem transportCost_map_le {e : X → X'} {f : Y → Y'} (he : AEMeasurable e μ)
+    (hf : AEMeasurable f ν) (c : X' × Y' → ℝ≥0∞) :
+    transportCost c (μ.map e) (ν.map f) ≤ transportCost (fun z ↦ c (e z.1, f z.2)) μ ν :=
+  -- Every coupling of `μ` and `ν` pushes forward to a coupling of the images.
+  le_transportCost fun _ hπ ↦ (transportCost_le_lintegral (hπ.map₀ he hf) c).trans
+    (lintegral_map_le c
+      ((he.comp_quasiMeasurePreserving hπ.measurePreserving_fst.quasiMeasurePreserving).prodMk
+        (hf.comp_quasiMeasurePreserving hπ.measurePreserving_snd.quasiMeasurePreserving)))
+
+/-- **Transport costs along measurable embeddings.** For measurable embeddings `e` and `f` of the
+two factors, transporting the pushforwards `μ.map e` and `ν.map f` for a cost `c` costs as much as
+transporting `μ` and `ν` for the cost read through `e` and `f`. No measurability of `c` is needed.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/MeasureTheory/Measure/TransportCostEmbedding.lean`
+(`MeasureTheory.transportCost_map_embedding`). -/
+theorem transportCost_comp_prodMap {e : X → X'} {f : Y → Y'} (he : MeasurableEmbedding e)
+    (hf : MeasurableEmbedding f) {c : X' × Y' → ℝ≥0∞} (μ : Measure X) (ν : Measure Y) :
     transportCost (fun z ↦ c (e z.1, f z.2)) μ ν = transportCost c (μ.map e) (ν.map f) := by
-  have key (π : Measure (X × Y)) :
-      ∫⁻ w, c w ∂π.map (Prod.map e f) = ∫⁻ z, c (e z.1, f z.2) ∂π :=
-    lintegral_map_equiv c (e.prodCongr f)
-  refine le_antisymm (le_transportCost fun σ hσ ↦ ?_) (le_transportCost fun π hπ ↦ ?_)
-  · have hmap : (σ.map (Prod.map e.symm f.symm)).map (Prod.map e f) = σ :=
-      MeasurableEquiv.map_map_symm (ν := σ) (e.prodCongr f)
-    have hπ : IsCoupling (σ.map (Prod.map e.symm f.symm)) μ ν :=
-      (isCoupling_map_prodMap_iff e f).1 (by rw [hmap]; exact hσ)
-    calc transportCost (fun z ↦ c (e z.1, f z.2)) μ ν
-        ≤ ∫⁻ z, c (e z.1, f z.2) ∂σ.map (Prod.map e.symm f.symm) :=
-          transportCost_le_lintegral hπ _
-      _ = ∫⁻ w, c w ∂σ := by rw [← key, hmap]
-  · calc transportCost c (μ.map e) (ν.map f) ≤ ∫⁻ w, c w ∂π.map (Prod.map e f) :=
-        transportCost_le_lintegral (hπ.map e.measurable f.measurable) _
-      _ = ∫⁻ z, c (e z.1, f z.2) ∂π := key π
+  refine le_antisymm (le_transportCost fun σ hσ ↦ ?_)
+    (transportCost_map_le he.measurable.aemeasurable hf.measurable.aemeasurable c)
+  -- A coupling of the images is the pushforward of its pullback, which couples `μ` and `ν`.
+  calc transportCost (fun z ↦ c (e z.1, f z.2)) μ ν
+      ≤ ∫⁻ z, c (e z.1, f z.2) ∂σ.comap (Prod.map e f) :=
+        transportCost_le_lintegral (hσ.comap_prodMap he hf) _
+    _ = ∫⁻ w, c w ∂σ := by
+        simp_rw [← Prod.map_apply' e f, ← (he.prodMap hf).lintegral_map c,
+          hσ.map_comap_prodMap he hf]
 
 end Functoriality
 
@@ -362,18 +383,15 @@ theorem lintegral_le (h : IsOptimalCoupling c π μ ν) (hσ : IsCoupling σ μ 
     ∫⁻ z, c z ∂π ≤ ∫⁻ z, c z ∂σ :=
   h.lintegral_eq.trans_le (transportCost_le_lintegral hσ c)
 
-/-- Pushing an optimal coupling forward along measurable equivalences gives an optimal coupling
+/-- Pushing an optimal coupling forward along measurable embeddings gives an optimal coupling
 for the pushed-forward marginals and the transported cost. -/
-protected theorem map (e : X ≃ᵐ X') (f : Y ≃ᵐ Y') {c : X' × Y' → ℝ≥0∞}
+protected theorem map {e : X → X'} {f : Y → Y'} (he : MeasurableEmbedding e)
+    (hf : MeasurableEmbedding f) {c : X' × Y' → ℝ≥0∞}
     (h : IsOptimalCoupling (fun z ↦ c (e z.1, f z.2)) π μ ν) :
     IsOptimalCoupling c (π.map (Prod.map e f)) (μ.map e) (ν.map f) where
-  toIsCoupling := h.toIsCoupling.map e.measurable f.measurable
+  toIsCoupling := h.toIsCoupling.map he.measurable hf.measurable
   lintegral_eq := by
-    -- `rw [lintegral_map_equiv]` cannot see that `Prod.map e f` is the coercion of the measurable
-    -- equivalence `e.prodCongr f`; the two agree by definition, so `show` states the rewrite
-    -- with `Prod.map e f` and proves it by `lintegral_map_equiv` at `e.prodCongr f`.
-    rw [show ∫⁻ z, c z ∂π.map (Prod.map e f) = ∫⁻ z, c (e z.1, f z.2) ∂π from
-      lintegral_map_equiv c (e.prodCongr f), ← transportCost_comp_prodMap e f μ ν]
+    rw [(he.prodMap hf).lintegral_map, ← transportCost_comp_prodMap he hf μ ν]
     exact h.lintegral_eq
 
 /-- Exchanging the two coordinates of an optimal coupling gives an optimal coupling for the
@@ -382,7 +400,7 @@ protected theorem swap (h : IsOptimalCoupling c π μ ν) :
     IsOptimalCoupling (fun z ↦ c z.swap) (π.map Prod.swap) ν μ where
   toIsCoupling := h.toIsCoupling.swap
   lintegral_eq := by
-    -- As for `map`: `Prod.swap` is, by definition, the coercion of `MeasurableEquiv.prodComm`,
+    -- `Prod.swap` is, by definition, the coercion of `MeasurableEquiv.prodComm`,
     -- which is the form `lintegral_map_equiv` needs; `show` states the rewrite with `Prod.swap`.
     rw [show ∫⁻ z, c z.swap ∂π.map Prod.swap = ∫⁻ z, c z ∂π from
       lintegral_map_equiv (μ := π) (fun z : Y × X ↦ c z.swap) MeasurableEquiv.prodComm,

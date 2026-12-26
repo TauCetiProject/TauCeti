@@ -15,14 +15,20 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 /-!
 # General linear groups over valuation subrings
 
-Basic valuation criteria relating `GL m A` and `GL m K` for a valuation subring `A` of a field `K`.
+Basic valuation criteria relating `GL m A` and `GL m K` for a valuation subring `A` of a field `K`,
+or more generally for the ring `A` of integers of a valuation of a commutative ring `K`.
 
 ## Main declarations
 
+* `Valuation.Integers.mem_range_map_algebraMap_iff`: for the ring `O` of integers of a valuation of
+  `K`, the image of `GL m O` in `GL m K` consists of the matrices with integral entries and
+  determinant of valuation `1`.
 * `ValuationSubring.exists_map_matrix_eq_of_valuation_le_one`: any matrix over `K` whose entries
   have valuation at most `1` lifts to a matrix over `A`.
 * `ValuationSubring.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one`: an element of
   `GL m K` with integral entries and determinant of valuation `1` lifts to `GL m A`.
+* `ValuationSubring.map_algebraMap_eq_map_subtype`: the map `GL m A → GL m K` along `algebraMap`
+  is the one along the inclusion `A.subtype`.
 * `ValuationSubring.valuation_det_map_eq_one`: the image of any element of `GL m A` in `GL m K`
   has determinant of valuation `1`.
 * `Valuation.IsEquiv.map_mem_range_map_algebraMap_iff`: pullback characterization of `GL m B`
@@ -37,9 +43,39 @@ public section
 
 open Matrix
 
+/-- **Valuation criterion for integral invertible matrices.** Let `O` be the ring of integers of a
+valuation `v` of a commutative ring `K`, for instance a field. An invertible matrix over `K` comes
+from an invertible matrix over `O` exactly when its entries have valuation at most `1` and its
+determinant has valuation `1`. -/
+theorem Valuation.Integers.mem_range_map_algebraMap_iff {K Γ₀ O m : Type*} [CommRing K]
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} [CommRing O] [Algebra O K]
+    [Fintype m] [DecidableEq m] (hv : v.Integers O) {g : GL m K} :
+    g ∈ (GeneralLinearGroup.map (n := m) (algebraMap O K)).range ↔
+      (∀ i j, v ((g : Matrix m m K) i j) ≤ 1) ∧ v (g : Matrix m m K).det = 1 := by
+  refine ⟨?_, fun ⟨hg, hdet⟩ ↦ ?_⟩
+  · rintro ⟨k, rfl⟩
+    refine ⟨fun i j ↦ hv.map_le_one _, ?_⟩
+    rw [GeneralLinearGroup.val_map_apply, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+    exact hv.one_of_isUnit (isUnits_det_units k)
+  · choose M hM using fun i j ↦ hv.exists_of_le_one (hg i j)
+    have hM' : (algebraMap O K).mapMatrix (of M) = g := by
+      ext i j
+      rw [RingHom.mapMatrix_apply, Matrix.map_apply, of_apply, hM]
+    refine ⟨GeneralLinearGroup.mk'' (of M) (hv.isUnit_of_one ?_ ?_), Units.ext ?_⟩
+    · rw [RingHom.map_det, hM']
+      exact isUnits_det_units g
+    · rw [RingHom.map_det, hM', hdet]
+    · rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'', ← RingHom.mapMatrix_apply,
+        hM']
+
 namespace ValuationSubring
 
 variable {K : Type*} [Field K] (A : ValuationSubring K)
+
+/-- The map `GL m A → GL m K` along `algebraMap A K` is the map along the inclusion `A.subtype`. -/
+theorem map_algebraMap_eq_map_subtype {m : Type*} [Fintype m] [DecidableEq m] :
+    GeneralLinearGroup.map (n := m) (algebraMap A K) = GeneralLinearGroup.map A.subtype :=
+  congrArg _ (RingHom.ext A.algebraMap_apply)
 
 /-- A matrix over `K` whose entries all have valuation at most `1` lifts to a matrix over `A`. -/
 theorem exists_map_matrix_eq_of_valuation_le_one {m n : Type*} {M : Matrix m n K}
@@ -53,21 +89,13 @@ theorem exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one {m : Type*} [F
     [DecidableEq m] {c : GL m K}
     (hc : ∀ a b : m, A.valuation ((c : Matrix m m K) a b) ≤ 1)
     (hdet : A.valuation (c : Matrix m m K).det = 1) :
-    ∃ k : GL m A, GeneralLinearGroup.map (algebraMap A K) k = c := by
-  obtain ⟨M, hM_map⟩ := A.exists_map_matrix_eq_of_valuation_le_one hc
-  have hdet_eq : A.valuation (M.det : K) = 1 := by
-    rw [← ValuationSubring.algebraMap_apply, RingHom.map_det, RingHom.mapMatrix_apply, hM_map, hdet]
-  have hdet_unit : IsUnit M.det := (A.valuation_eq_one_iff _).mpr hdet_eq
-  exact ⟨GeneralLinearGroup.mk'' M hdet_unit, by ext a b; simpa using congr_fun₂ hM_map a b⟩
+    ∃ k : GL m A, GeneralLinearGroup.map (algebraMap A K) k = c :=
+  (ValuationRing.integers A K).mem_range_map_algebraMap_iff.2 ⟨hc, hdet⟩
 
 /-- The determinant of an element of `GL m A` mapped into `GL m K` has valuation `1`. -/
 theorem valuation_det_map_eq_one {m : Type*} [Fintype m] [DecidableEq m] (k : GL m A) :
-    A.valuation ((GeneralLinearGroup.map (algebraMap A K) k : GL m K) : Matrix m m K).det = 1 := by
-  have hmap : ((GeneralLinearGroup.map (algebraMap A K) k : GL m K) : Matrix m m K).det =
-      ((k : Matrix m m A).det : K) := by
-    simpa using (RingHom.map_det (algebraMap A K) (k : Matrix m m A)).symm
-  rw [hmap]
-  exact A.valuation_unit (GeneralLinearGroup.det k)
+    A.valuation ((GeneralLinearGroup.map (algebraMap A K) k : GL m K) : Matrix m m K).det = 1 :=
+  ((ValuationRing.integers A K).mem_range_map_algebraMap_iff.1 ⟨k, rfl⟩).2
 
 /-- `(M - 1) i j` lies in `IsLocalRing.maximalIdeal A` iff
 `(M i j : K) - (1 : Matrix m m K) i j` has `A.valuation` strictly less than `1`. -/

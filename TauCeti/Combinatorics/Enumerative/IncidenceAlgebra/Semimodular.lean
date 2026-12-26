@@ -10,6 +10,7 @@ public import Mathlib.Order.ModularLattice
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Order.Grade
 import TauCeti.Order.Interval.Finset.Basic
+import TauCeti.Order.ModularLattice.Cover
 
 /-!
 # The Möbius function of an upper semimodular lattice
@@ -60,13 +61,10 @@ theorem mu_eq_neg_sum_filter_covBy {𝕜 : Type*} [AddCommGroup 𝕜] [One 𝕜]
     constructor
     · rintro ⟨⟨hsx, hxu⟩, hxa⟩
       refine or_iff_not_imp_left.2 fun hne => ⟨⟨hsx, hxu⟩, ?_, fun hax => hne ?_⟩
-      · -- `x ⊓ a` lies in `[s, a]` and is not `a`, so it is `s ⋖ a`.
-        have hax : ¬a ≤ x := fun hax => hne (by rwa [sup_eq_left.2 hax] at hxa)
-        have hxa' : a ⊓ x ⋖ a := by
-          rwa [((hsa.eq_or_eq (le_inf hsa.le hsx) inf_le_left).resolve_right
-            fun h => hax (h ▸ inf_le_right))]
-        rw [← hxa, sup_comm]
-        exact covBy_sup_of_inf_covBy_left hxa'
+      · -- Joining `s ⋖ a` with `x` gives `x ⩿ u`.
+        have h := hsa.wcovBy.sup_right x
+        rw [sup_eq_right.2 hsx, sup_comm, hxa] at h
+        exact h.covBy_of_ne hne
       · rwa [sup_eq_left.2 hax] at hxa
     · rintro (rfl | ⟨⟨hsx, hxu⟩, hcov, hax⟩)
       · exact ⟨⟨hsa.le.trans hau, le_rfl⟩, sup_eq_left.2 hau⟩

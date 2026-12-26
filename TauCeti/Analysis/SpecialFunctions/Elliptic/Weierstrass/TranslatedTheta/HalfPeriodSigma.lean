@@ -13,8 +13,8 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedT
 Let `Λ` be the lattice of a period pair `L`, of area `A`, with Weierstrass sigma function `σ_W`,
 zeta function `ζ_W` and sigma correction `s₂`. For `t ∈ ℂ`, Weierstrass's function at `t` is
 `σ_{W,t} (z) = exp (-ζ_W (t) z) σ_W (z + t) / σ_W (t)` (`PeriodPair.halfPeriodSigma`, with its
-basic properties in `Weierstrass/Sigma.lean`); at the three half-periods of a lattice these are
-the classical functions `σ₁`, `σ₂`, `σ₃`.
+basic properties in `Weierstrass/Sigma/Basic.lean`); at the three half-periods of a lattice these
+are the classical functions `σ₁`, `σ₂`, `σ₃`.
 
 At a half-period `t` (`2 t ∈ Λ`), `ζ_W (t) = s₂ t + (π / A) conj(t)`
 (`PeriodPair.weierstrassZeta_eq_of_two_mul_mem`). Inserting this and the definition

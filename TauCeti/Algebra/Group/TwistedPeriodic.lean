@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Algebra.NeZero
 public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Algebra.Order.Ring.Int
+import TauCeti.Data.Int.DivMod
 
 /-!
 # Bilateral sequences that are periodic up to an automorphism
@@ -92,12 +93,7 @@ private def extend (θ : W ≃+ W) (d : ℕ) [NeZero d] (a : Fin d → W) (n : �
 private theorem extend_mem_twistedPeriodic (θ : W ≃+ W) (d : ℕ) [NeZero d] (a : Fin d → W) :
     extend θ d a ∈ θ.twistedPeriodic d := by
   refine mem_twistedPeriodic_iff.2 fun n ↦ ?_
-  have hn := (Int.divModEquiv d).symm_apply_apply n
-  have h : Int.divModEquiv d (n + d) = ((Int.divModEquiv d n).1 + 1, (Int.divModEquiv d n).2) := by
-    rw [← Equiv.eq_symm_apply, Int.divModEquiv_symm_apply, add_one_mul, add_right_comm]
-    rw [Int.divModEquiv_symm_apply] at hn
-    exact congrArg (· + (d : ℤ)) hn.symm
-  simp only [extend, h, apply_neg_add_one_zsmul_apply]
+  simp only [extend, Int.divModEquiv_add_natCast, apply_neg_add_one_zsmul_apply]
 
 /-- **Evaluation at `0, …, d - 1`.** For `d ≠ 0`, a sequence with `θ (x (i + d)) = x i` is
 determined by its first `d` terms, and every `d` initial terms occur. -/
@@ -113,9 +109,7 @@ def twistedPeriodicEquiv (θ : W ≃+ W) (d : ℕ) [NeZero d] :
     exact h.symm
   right_inv a := by
     funext j
-    have h := (Int.divModEquiv d).apply_symm_apply (0, j)
-    rw [Int.divModEquiv_symm_apply, zero_mul, zero_add] at h
-    simp only [extend, h, neg_zero, zero_zsmul, AddAut.zero_apply]
+    simp only [extend, Int.divModEquiv_natCast, neg_zero, zero_zsmul, AddAut.zero_apply]
   map_add' _ _ := rfl
 
 variable {θ : W ≃+ W} {d : ℕ} [NeZero d]

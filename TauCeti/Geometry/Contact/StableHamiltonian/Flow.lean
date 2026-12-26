@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.Flow.Monodromy
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.IntegralCurve
 import TauCeti.Geometry.Manifold.Flow.Integral
 
 /-!
@@ -695,15 +696,8 @@ time `b - a`. -/
 theorem IsStableHamiltonian.pathIntegral_of_isMIntegralCurve (h : α.IsStableHamiltonian ω)
     {γ : ℝ → M} (hγ : IsMIntegralCurve γ (α.characteristicVectorField ω)) (a b : ℝ) :
     pathIntegral α.val γ a b = b - a := by
-  rw [pathIntegral_def]
-  have hint (t : ℝ) : α.val (γ t) (fun _ ↦ Manifold.curveVelocity I γ t) = 1 := by
-    have hvel : Manifold.curveVelocity I γ t = α.characteristicVectorField ω (γ t) := by
-      simpa only [Manifold.curveVelocityWithin_univ] using
-        Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ t).hasMFDerivWithinAt
-          uniqueDiffWithinAt_univ
-    rw [hvel, ← Matrix.vec_single_eq_const, apply_characteristicVectorField (h.isContact _)]
-  simp_rw [hint]
-  exact (intervalIntegral.integral_const (1 : ℝ)).trans (by simp)
+  simpa only [one_mul] using pathIntegral_comp_const_mul_of_isMIntegralCurve hγ
+    (fun _ ↦ apply_characteristicVectorField (h.isContact _)) 1 a b
 
 /-- The action `∫_0^T γ^* α` of a characteristic integral curve over `0..T` is `T`. -/
 theorem IsStableHamiltonian.pathIntegral_zero_of_isMIntegralCurve (h : α.IsStableHamiltonian ω)

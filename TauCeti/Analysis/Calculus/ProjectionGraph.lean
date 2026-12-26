@@ -81,34 +81,38 @@ theorem det_fderiv_projectionGraphChart_symm [FiniteDimensional 𝕜 E] {z : E} 
   rw [(P.hasFDerivAt_projectionGraphChart_symm g hU hg hPg hgs).fderiv]
   simpa [det, ← Module.End.one_eq_id] using h
 
-/-- **A graph chart over a ball.** Let `P` be idempotent and `g` a continuous map with values in
-the kernel of `P`, with zero derivative at `0` and `C^n` on the closed ball of radius `ρ`. Then
-the graph chart `z ↦ z - g (P z)` over the ball of radius `ρ` is a `C^n` ambient chart, with `C^n`
-inverse, on the cylinder `P ⁻¹' ball 0 ρ`. It has identity derivative at `0` and carries the graph
-of `g` over `range P ∩ closedBall 0 ρ` onto `range P`. -/
-theorem exists_projectionGraphChart_ball (hP : IsIdempotentElem P) (hgc : Continuous g)
-    (hgP : ∀ v, P (g v) = 0) (hgd : HasFDerivAt g (0 : E →L[𝕜] E) 0) {n : ℕ∞ω} {ρ : ℝ}
-    (hgs : ∀ v ∈ Metric.closedBall (0 : E) ρ, ContDiffAt 𝕜 n g v) :
+/-- **A graph chart over a ball.** Let `P` be idempotent and `g` a map with zero derivative at `0`
+which takes values in the kernel of `P` on `range P ∩ closedBall 0 ρ` and is `C^n` at every point
+of `range P ∩ ball 0 ρ`. Then the graph chart `z ↦ z - g (P z)` over the ball of radius `ρ` is a
+`C^n` ambient chart, with `C^n` inverse, on the cylinder `P ⁻¹' ball 0 ρ`. It has identity
+derivative at `0` and carries the part of the graph of `g` over `range P ∩ closedBall 0 ρ` lying
+in its source onto `range P ∩ ball 0 ρ`. -/
+theorem exists_projectionGraphChart_ball (hP : IsIdempotentElem P) {n : ℕ∞ω} {ρ : ℝ}
+    (hgP : ∀ v ∈ (P.range : Set E) ∩ Metric.closedBall 0 ρ, P (g v) = 0)
+    (hgd : HasFDerivAt g (0 : E →L[𝕜] E) 0)
+    (hgs : ∀ v ∈ (P.range : Set E) ∩ Metric.ball 0 ρ, ContDiffAt 𝕜 n g v) :
     ∃ q : OpenPartialHomeomorph E E,
       q.source = P ⁻¹' Metric.ball 0 ρ ∧ q.target = P ⁻¹' Metric.ball 0 ρ ∧
       (∀ z, q z = z - g (P z)) ∧ HasFDerivAt q (ContinuousLinearMap.id 𝕜 E) 0 ∧
       (∀ z ∈ q.source, ContDiffAt 𝕜 n q z) ∧ (∀ z ∈ q.target, ContDiffAt 𝕜 n q.symm z) ∧
       ∀ z ∈ q.source,
         (q z ∈ P.range ↔ z ∈ (fun v ↦ v + g v) '' ((P.range : Set E) ∩ Metric.closedBall 0 ρ)) := by
-  have hgc' : ContinuousOn g (P.range ∩ Metric.ball 0 ρ) := hgc.continuousOn
-  refine ⟨P.projectionGraphChart g Metric.isOpen_ball hgc' (fun v _ ↦ hgP v),
+  have hgc' : ContinuousOn g (P.range ∩ Metric.ball 0 ρ) := fun v hv ↦
+    (hgs v hv).continuousAt.continuousWithinAt
+  have hgP' : ∀ v ∈ (P.range : Set E) ∩ Metric.ball 0 ρ, P (g v) = 0 := fun v hv ↦
+    hgP v ⟨hv.1, Metric.ball_subset_closedBall hv.2⟩
+  refine ⟨P.projectionGraphChart g Metric.isOpen_ball hgc' hgP',
     P.projectionGraphChart_source .., P.projectionGraphChart_target ..,
     fun _ ↦ P.projectionGraphChart_apply .., ?_, fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · simpa using P.hasFDerivAt_projectionGraphChart g Metric.isOpen_ball hgc' (fun v _ ↦ hgP v)
+  · simpa using P.hasFDerivAt_projectionGraphChart g Metric.isOpen_ball hgc' hgP'
       (z := 0) (D := 0) (by simpa using hgd)
   · rw [projectionGraphChart_source] at hz
-    exact P.contDiffAt_projectionGraphChart g Metric.isOpen_ball hgc' (fun v _ ↦ hgP v)
-      (hgs _ (Metric.ball_subset_closedBall hz))
+    exact P.contDiffAt_projectionGraphChart g Metric.isOpen_ball hgc' hgP' (hgs _ ⟨⟨z, rfl⟩, hz⟩)
   · rw [projectionGraphChart_target] at hz
-    exact P.contDiffAt_projectionGraphChart_symm g Metric.isOpen_ball hgc' (fun v _ ↦ hgP v)
-      (hgs _ (Metric.ball_subset_closedBall hz))
+    exact P.contDiffAt_projectionGraphChart_symm g Metric.isOpen_ball hgc' hgP'
+      (hgs _ ⟨⟨z, rfl⟩, hz⟩)
   · rw [projectionGraphChart_source] at hz
-    exact P.projectionGraphChart_mem_range_iff g Metric.isOpen_ball hgc' (fun v _ ↦ hgP v) hP
-      Metric.ball_subset_closedBall (fun v _ ↦ hgP v) hz
+    exact P.projectionGraphChart_mem_range_iff g Metric.isOpen_ball hgc' hgP' hP
+      Metric.ball_subset_closedBall hgP hz
 
 end ContinuousLinearMap

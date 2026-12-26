@@ -48,6 +48,13 @@ relative smooth dimension, and geometric connectedness from `f`.
   separatedness to prove injectivity on morphisms.
 * `Over.universallyClosed_whiskerLeft_left`: left whiskering preserves universal closedness
   on the underlying morphisms.
+* `TauCeti.AlgebraicGeometry.isFinite_of_isPullback_of_comp_eq`: if `X'` and `Y'` are the base
+  changes of `X` and `Y` along `S' ⟶ S`, then the base change `f' : X' ⟶ Y'` of a finite
+  `S`-morphism `f : X ⟶ Y` is finite.
+* `CategoryTheory.Over.flat_tensorHom_left`, `CategoryTheory.Over.surjective_tensorHom_left` and
+  `CategoryTheory.Over.locallyOfFinitePresentation_tensorHom_left`: the tensor product `a ⊗ₘ b` over
+  the base inherits these properties of the underlying morphisms of `a` and `b`. They are instances,
+  so instance search finds them for iterated tensor powers of an fppf cover.
 * `CategoryTheory.Over.exists_preimage_leftPullback`: a pair of points of `V` and `Z` with the
   same image in `Y` comes from a point of the fibre product `Over.leftPullback v g`.
 -/
@@ -82,6 +89,35 @@ instance CategoryTheory.Over.locallyOfFinitePresentation_whiskerLeft_left {S : S
     LocallyOfFinitePresentation (G ◁ p).left :=
   MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation)
     (Over.isPullback_whiskerLeft G p) inferInstance
+
+/-- Left whiskering in the slice preserves open immersions on underlying morphisms. -/
+instance CategoryTheory.Over.isOpenImmersion_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [IsOpenImmersion p.left] :
+    IsOpenImmersion (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @IsOpenImmersion) (Over.isPullback_whiskerLeft G p)
+    inferInstance
+
+/-- The tensor product of morphisms over `S` with flat underlying morphisms has flat underlying
+morphism. -/
+instance CategoryTheory.Over.flat_tensorHom_left {S : Scheme.{u}} {X Y U V : Over S}
+    (a : X ⟶ Y) (b : U ⟶ V) [Flat a.left] [Flat b.left] : Flat (a ⊗ₘ b).left :=
+  MorphismProperty.tensorHom_left _ inferInstance inferInstance
+
+/-- The tensor product of morphisms over `S` with surjective underlying morphisms has surjective
+underlying morphism. -/
+instance CategoryTheory.Over.surjective_tensorHom_left {S : Scheme.{u}} {X Y U V : Over S}
+    (a : X ⟶ Y) (b : U ⟶ V) [Surjective a.left] [Surjective b.left] :
+    Surjective (a ⊗ₘ b).left :=
+  have : MorphismProperty.IsStableUnderComposition @Surjective.{u} :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  MorphismProperty.tensorHom_left _ inferInstance inferInstance
+
+/-- The tensor product of morphisms over `S` whose underlying morphisms are locally of finite
+presentation has underlying morphism locally of finite presentation. -/
+instance CategoryTheory.Over.locallyOfFinitePresentation_tensorHom_left {S : Scheme.{u}}
+    {X Y U V : Over S} (a : X ⟶ Y) (b : U ⟶ V) [LocallyOfFinitePresentation a.left]
+    [LocallyOfFinitePresentation b.left] : LocallyOfFinitePresentation (a ⊗ₘ b).left :=
+  MorphismProperty.tensorHom_left _ inferInstance inferInstance
 
 namespace CategoryTheory.Over.Hom
 
@@ -269,6 +305,18 @@ scoped instance quasiSeparatedSpace_comp_over_pullback_forget_obj {I : Type*} [C
     [QuasiSeparatedSpace (D.obj i).left] :
     QuasiSeparatedSpace ((D ⋙ Over.pullback f ⋙ Over.forget X).obj i) :=
   quasiSeparatedSpace_over_pullback_obj_left f (D.obj i)
+
+/-- **A finite morphism stays finite after base change of the base scheme**, in particular after
+extending the constants along a field extension `K'/K`. If `X' = X ×_S S'` and `Y' = Y ×_S S'`
+along `p : S' ⟶ S`, and the `S'`-morphism `f' : X' ⟶ Y'` satisfies `πY ∘ f' = f ∘ πX`, then the
+square formed by `πX`, `f'`, `f` and `πY` is cartesian (`CategoryTheory.IsPullback.of_bot`), so
+`f'` is finite when `f` is. -/
+theorem isFinite_of_isPullback_of_comp_eq {S S' X Y X' Y' : Scheme.{u}} [X.Over S] [Y.Over S]
+    [X'.Over S'] [Y'.Over S'] {p : S' ⟶ S} {πX : X' ⟶ X} {πY : Y' ⟶ Y} {f : X ⟶ Y} [f.IsOver S]
+    {f' : X' ⟶ Y'} [f'.IsOver S'] (hX : IsPullback πX (X' ↘ S') (X ↘ S) p)
+    (hY : IsPullback πY (Y' ↘ S') (Y ↘ S) p) (w : πX ≫ f = f' ≫ πY) [IsFinite f] :
+    IsFinite f' :=
+  MorphismProperty.of_isPullback (IsPullback.of_bot (by simpa only [comp_over] using hX) w hY) ‹_›
 
 end AlgebraicGeometry
 

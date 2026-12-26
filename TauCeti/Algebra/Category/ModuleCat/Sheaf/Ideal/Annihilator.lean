@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.CategoryTheory.Sites.ExactImageSieve
 
 /-!
@@ -41,6 +42,10 @@ schemes, such as formal schemes.
   killed by the annihilator of `M`, and extensions by the product of the annihilators;
 * `SheafOfModules.annihilator_unit` and `SheafOfModules.annihilator_cokernel_ι`: the annihilators of
   `R` and `R ⧸ N` are `⊥` and `N`;
+* `SheafOfModules.ofSections_singleton_le_annihilator_kernel` and
+  `SheafOfModules.ofSections_singleton_le_annihilator_cokernel`: a global section `a` kills the
+  kernel and the cokernel of multiplication by `a` on `R`, which is the endomorphism
+  `unitHomEquiv.symm a` (`TauCeti.SheafOfModules.unitHomEquiv_symm_val_app_eq_smul`);
 * `SheafOfModules.annihilator_le_annihilator_tensorObj_left` and its `right` version: a tensor
   product is killed by the annihilators of both factors;
 * `SheafOfModules.mem_annihilator_sections_pushforward` and
@@ -254,7 +259,6 @@ lemma annihilator_unit : (unit (ringCatSheaf R)).annihilator = ⊥ :=
 section Exact
 
 variable [HasSheafify J AddCommGrpCat.{v}]
-  [J.HasSheafCompose (CategoryTheory.forget AddCommGrpCat.{v})]
   [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
 /-- **Annihilators in exact sequences.** In an exact sequence `M₁ ⟶ M₂ ⟶ M₃` of sheaves of
@@ -281,7 +285,6 @@ end Exact
 /-- The annihilator of the quotient `R ⧸ N` of the sheaf of rings by an ideal sheaf `N` is `N`. -/
 @[simp]
 theorem annihilator_cokernel_ι [HasSheafify J AddCommGrpCat.{u}]
-    [J.HasSheafCompose (CategoryTheory.forget AddCommGrpCat.{u})]
     [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
     (N : (unit (ringCatSheaf R)).Submodule) : (cokernel N.ι).annihilator = N := by
   -- the image `π 1` of the unit section, and the exactness of `N ⟶ R ⟶ R ⧸ N`
@@ -308,6 +311,36 @@ theorem annihilator_cokernel_ι [HasSheafify J AddCommGrpCat.{u}]
     have hs' : R.obj.map f s * t ∈ N.toSubmodule.obj V := Submodule.mem_sections.mp <|
       (N.sections V).mul_mem_right t (N.map_sections_le f (Ideal.mem_map_of_mem _ hs))
     exact congr($(congrArg Hom.val (cokernel.condition N.ι)).app V ⟨_, hs'⟩)
+
+/-! ### Multiplication by a global section -/
+
+/-- A global section `a` of `R` kills the kernel of multiplication by `a` on `R`. -/
+theorem ofSections_singleton_le_annihilator_kernel (a : (unit (ringCatSheaf R)).sections) :
+    Submodule.ofSections {a} ≤
+      (kernel ((unit (ringCatSheaf R)).unitHomEquiv.symm a)).annihilator := by
+  let φ := (unit (ringCatSheaf R)).unitHomEquiv.symm a
+  rw [Submodule.ofSections_le_iff, Set.forall_mem_singleton]
+  intro U
+  refine mem_annihilator_sections_iff.mpr fun V f m ↦ ?_
+  -- the forgetful functor to presheaves of modules sends a morphism `ψ` to `ψ.val` by definition
+  have : Mono (kernel.ι φ).val := inferInstanceAs (Mono ((forget _).map _))
+  refine PresheafOfModules.injective_of_mono (kernel.ι φ).val V ?_
+  refine (val_app_smul (kernel.ι φ) _ m).trans (.trans ?_ (map_zero _).symm)
+  exact (unitHomEquiv_symm_val_app_eq_smul a f _).symm.trans
+    congr($(congrArg Hom.val (kernel.condition φ)).app V m)
+
+/-- A global section `a` of `R` kills the cokernel of multiplication by `a` on `R`. -/
+theorem ofSections_singleton_le_annihilator_cokernel [HasSheafify J AddCommGrpCat.{u}]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{u}] (a : (unit (ringCatSheaf R)).sections) :
+    Submodule.ofSections {a} ≤
+      (cokernel ((unit (ringCatSheaf R)).unitHomEquiv.symm a)).annihilator := by
+  let φ := (unit (ringCatSheaf R)).unitHomEquiv.symm a
+  rw [Submodule.ofSections_le_iff, Set.forall_mem_singleton]
+  intro U
+  refine mem_annihilator_sections_of_isLocallySurjective (cokernel.π φ).val fun V f r ↦ ?_
+  refine (val_app_smul (cokernel.π φ) _ r).symm.trans
+    ((congrArg ((cokernel.π φ).val.app V) (unitHomEquiv_symm_val_app_eq_smul a f r).symm).trans ?_)
+  exact congr($(congrArg Hom.val (cokernel.condition φ)).app V r)
 
 section Tensor
 
