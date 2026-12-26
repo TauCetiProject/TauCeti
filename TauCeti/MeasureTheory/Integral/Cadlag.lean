@@ -26,7 +26,7 @@ càdlàg.
 
 If `μ` has no mass at time `0`, the windows `[0, t] × B` and `(0, t] × B` have the same measure,
 also after removing a null set of marks from `B`
-(`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_diff`).
+(`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`).
 -/
 
 public section
@@ -100,7 +100,7 @@ theorem measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB : MeasurableSet B) {s 
 
 /-- For a measure without mass at time `0` or at the marks in `N`, these may be left out of the
 window `[0, t] × A`. -/
-theorem measure_Iic_prod_eq_measure_Ioc_prod_diff {N : Set E} (h0 : μ ({0} ×ˢ univ) = 0)
+theorem measure_Iic_prod_eq_measure_Ioc_prod_sdiff {N : Set E} (h0 : μ ({0} ×ˢ univ) = 0)
     (hN : μ (univ ×ˢ N) = 0) (t : ℝ≥0) (A : Set E) :
     μ (Iic t ×ˢ A) = μ (Ioc 0 t ×ˢ (A \ N)) := by
   refine measure_congr (eventuallyEqSet_iff.2 ?_)

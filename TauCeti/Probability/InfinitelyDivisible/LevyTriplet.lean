@@ -232,7 +232,7 @@ theorem iUnion_sigmaFiniteCover : ⋃ n, sigmaFiniteCover n = Set.univ := by
     exact ⟨n, mem_sigmaFiniteCover.2 (.inr hn.le)⟩
 
 /-- Up to the point `0`, the set `sigmaFiniteCover n` is bounded away from `0`. -/
-theorem eventually_notMem_sigmaFiniteCover_diff (n : ℕ) :
+theorem eventually_notMem_sigmaFiniteCover_sdiff_singleton (n : ℕ) :
     ∀ᶠ x in 𝓝 0, x ∉ sigmaFiniteCover n \ {0} := by
   have h : Tendsto (fun x : ℝ ↦ |x|) (𝓝 0) (𝓝 0) := by simpa using continuous_abs.tendsto (0 : ℝ)
   filter_upwards [h.eventually_lt_const (Nat.one_div_pos_of_nat (n := n))] with x hx hmem

@@ -244,7 +244,7 @@ open LevyTriplet
 private def markSets : Set (Set ℝ) := {A | MeasurableSet A ∧ ∀ᶠ r in 𝓝 0, r ∉ A \ {0}}
 
 private lemma sigmaFiniteCover_mem (n : ℕ) : sigmaFiniteCover n ∈ markSets :=
-  ⟨measurableSet_sigmaFiniteCover n, eventually_notMem_sigmaFiniteCover_diff n⟩
+  ⟨measurableSet_sigmaFiniteCover n, eventually_notMem_sigmaFiniteCover_sdiff_singleton n⟩
 
 private lemma isPiSystem_markSets : IsPiSystem markSets := fun _ hA _ hB _ ↦
   ⟨hA.1.inter hB.1, hA.2.mono fun _ hr h ↦ hr ⟨h.1.1, h.2⟩⟩
@@ -295,7 +295,7 @@ private lemma IsLevyProcess.map_levyJumpMeasure_windowSets (hX : IsLevyProcess X
   have hN : (fun ω i ↦ levyJumpMeasure X ω (Iic (t i) ×ˢ B i)) = fun ω i ↦
       ENNReal.ofReal ((levyJumpMeasure X ω).real (Ioc 0 (t i) ×ˢ (B i \ {0}))) := by
     funext ω i
-    rw [measure_Iic_prod_eq_measure_Ioc_prod_diff (levyJumpMeasure_singleton_zero_prod_univ X ω)
+    rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff (levyJumpMeasure_singleton_zero_prod_univ X ω)
       (levyJumpMeasure_univ_prod_singleton_zero X ω), ofReal_measureReal
       (levyJumpMeasure_Ioc_prod_lt_top X ω (hB' i) (hB i).2 _ _).ne]
   have hM' : (fun ω i ↦ M ω (Iic (t i) ×ˢ B i)) =ᵐ[Q] fun ω i ↦
@@ -308,7 +308,7 @@ private lemma IsLevyProcess.map_levyJumpMeasure_windowSets (hX : IsLevyProcess X
         exact ENNReal.mul_lt_top ENNReal.coe_lt_top
           (T.measure_lt_top_of_eventually_notMem (hB i).2))] with ω h0 h0' hω
     funext i
-    rw [measure_Iic_prod_eq_measure_Ioc_prod_diff h0 h0', ofReal_measureReal (hω i).ne]
+    rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff h0 h0', ofReal_measureReal (hω i).ne]
   rw [hN, Measure.map_congr hM']
   exact hid.map_eq
 
@@ -328,7 +328,7 @@ theorem IsLevyProcess.isPoissonRandomMeasure_levyJumpMeasure (hX : IsLevyProcess
     fun k A hA ↦ hX.map_levyJumpMeasure_windowSets hc hT hM hA
   · exact hM.of_identDistrib hN ⟨hM.measurable.aemeasurable, hN.aemeasurable, hlaw.symm⟩
   · have hK := sigmaFiniteCover_mem n
-    rw [measure_Iic_prod_eq_measure_Ioc_prod_diff (levyJumpMeasure_singleton_zero_prod_univ X ω)
+    rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff (levyJumpMeasure_singleton_zero_prod_univ X ω)
       (levyJumpMeasure_univ_prod_singleton_zero X ω)]
     exact (levyJumpMeasure_Ioc_prod_lt_top X ω
       (MeasurableSet.diff hK.1 (measurableSet_singleton 0)) hK.2 _ _).ne
