@@ -78,6 +78,8 @@ theorem exists_algebraMap_eq_det_apply {S D : Type*} [CommRing S] [Algebra A S] 
   obtain ⟨e', -⟩ := e.exists_apply_map_eq_map_apply p₁
   have hp : p₁.comp (IsScalarTower.toAlgHom A S D) = p₂.comp (IsScalarTower.toAlgHom A S D) := by
     apply AlgHom.toRingHom_injective
+    -- Passing to ring homs forgets the scalar restriction on p₂ and turns
+    -- IsScalarTower.toAlgHom into algebraMap, leaving the two inclusion maps.
     exact Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap
   -- the determinant has the same image under the two maps `D → D ⊗[S] D`
   have h : p₁ (e (Algebra.TensorProduct.map (IsScalarTower.toAlgHom A S D) (AlgHom.id A R) x)).det =

@@ -13,7 +13,6 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Splitting
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Tower
-import TauCeti.RingTheory.Norm.NonZeroDivisors
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -46,7 +45,7 @@ such law (`PolynomialLaw.existsUnique_isReducedNormLaw`).
   determinant (`TauCeti.Determinant`).
 * `PolynomialLaw.IsReducedNormLaw.norm_eq_ground_pow`: on a free algebra the regular norm is the
   `d`-th power of the reduced norm.
-* `PolynomialLaw.IsReducedNormLaw.isUnit_ground_iff`: on a finite free algebra an element is a unit
+* `PolynomialLaw.IsReducedNormLaw.isUnit_ground_iff`: an element is a unit
   exactly when its reduced norm is.
 * `PolynomialLaw.isReducedNormLaw_det`: on a matrix algebra the reduced norm is the determinant law.
 * `PolynomialLaw.IsReducedNormLaw.comp_algEquiv`, `PolynomialLaw.IsReducedNormLaw.comp_op`:
@@ -205,6 +204,7 @@ private theorem exists_algHom_det (hN : N.IsReducedNormLaw d)
   refine ⟨(Algebra.ofId S (S ⊗[A] C)).comp (Algebra.TensorProduct.rid A S S).toAlgHom,
     (e.toAlgHom.restrictScalars S).comp
       (Algebra.TensorProduct.map (Algebra.ofId S (S ⊗[A] C)) (AlgHom.id A R)),
+    -- The composite above acts as algebraMap after rid, since ofId acts as algebraMap.
     (FaithfulSMul.algebraMap_injective S (S ⊗[A] C)).comp
       (Algebra.TensorProduct.rid A S S).injective, fun x ↦ ?_⟩
   have h := map_rid_toFun N (IsScalarTower.toAlgHom A S (S ⊗[A] C)) x
@@ -254,7 +254,7 @@ def toDeterminant (hN : N.IsReducedNormLaw d)
 
 /-- The law underlying `PolynomialLaw.IsReducedNormLaw.toDeterminant` is the reduced norm law. -/
 @[simp]
-theorem toDeterminant_toLaw (hN : N.IsReducedNormLaw d)
+theorem toLaw_toDeterminant (hN : N.IsReducedNormLaw d)
     (hC : Nonempty (C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C)) : (hN.toDeterminant hC).toLaw = N :=
   (rfl)
 
@@ -264,7 +264,7 @@ the reduced norm law. -/
 theorem toDeterminant_apply (hN : N.IsReducedNormLaw d)
     (hC : Nonempty (C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C)) (a : R) :
     hN.toDeterminant hC a = N.ground a := by
-  rw [← TauCeti.Determinant.ground_toLaw, toDeterminant_toLaw]
+  rw [← TauCeti.Determinant.ground_toLaw, toLaw_toDeterminant]
 
 /-- **The regular norm is a power of the reduced norm**: on a free `A`-algebra with a faithfully
 flat splitting of degree `d`, the determinant of left multiplication by `a` is `N a ^ d`. -/
@@ -276,16 +276,19 @@ theorem norm_eq_ground_pow {R : Type*} [Ring R] [Algebra A R] [Module.Free A R] 
   rw [← TauCeti.Algebra.norm_baseChange_tmul, ← Algebra.norm_eq_of_algEquiv e,
     Matrix.algebraNorm_eq_det_pow, Fintype.card_fin, map_pow, hN.algebraMap_ground ⟨e⟩ e]
 
-/-- On a finite free `A`-algebra with a faithfully flat splitting of degree `d`, an element is a
+/-- On an `A`-algebra with a faithfully flat splitting of degree `d`, an element is a
 unit exactly when its reduced norm is a unit of `A`. -/
-theorem isUnit_ground_iff {R : Type*} [Ring R] [Algebra A R] [Module.Free A R] [Module.Finite A R]
+theorem isUnit_ground_iff {R : Type*} [Ring R] [Algebra A R]
     {N : R →ₚₗ[A] A} (hN : N.IsReducedNormLaw d)
     (hC : Nonempty (C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C)) {a : R} :
     IsUnit (N.ground a) ↔ IsUnit a := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · apply (Algebra.isUnit_norm_iff (R := A)).mp
-    rw [hN.norm_eq_ground_pow hC]
-    exact h.pow d
+  · obtain ⟨e⟩ := hC
+    apply (Algebra.lmul_isUnit_iff (R := A)).mp
+    apply (LinearMap.isUnit_baseChange_iff (R := A) (M := R) (A := C)).mp
+    rw [Algebra.baseChange_lmul, Algebra.lmul_isUnit_iff, ← MulEquiv.isUnit_map e,
+      Matrix.isUnit_iff_isUnit_det, ← hN.algebraMap_ground ⟨e⟩ e]
+    exact h.map (algebraMap A C)
   · simpa using (hN.toDeterminant hC).isUnit_apply h
 
 /-- The reduced norm law is transported to a reduced norm law by algebra isomorphisms. -/
@@ -348,13 +351,19 @@ theorem rid_toFun_baseChange (hN : N.IsReducedNormLaw d)
     exact TensorProduct.AlgebraTensorModule.cancelBaseChange_rTensor (R := A) (P := R)
       ι.toLinearMap y
   apply FaithfulSMul.algebraMap_injective S D
+  have hι : ⇑(algebraMap S D) = ι := by
+    funext s
+    rw [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.includeLeft_apply,
+      Algebra.algebraMap_self_apply]
+  rw [hι]
   calc ι (rid A' A' S (N'.toFun S x))
       = (eD (baseChangeTowerAlgEquiv A A' R D (ι.toLinearMap.rTensor _ x))).det := by
         rw [map_rid_toFun, hN'.rid_toFun_eq_det
           ⟨(baseChangeTowerAlgEquiv A A' R (A' ⊗[A] C)).trans e'⟩
           ((baseChangeTowerAlgEquiv A A' R D).trans eD), AlgEquiv.trans_apply]
-    _ = ι.restrictScalars A (rid A A S (N.toFun S (baseChangeTowerAlgEquiv A A' R S x))) := by
-        rw [htower, map_rid_toFun, hN.rid_toFun_eq_det hC eD]
+    _ = ι (rid A A S (N.toFun S (baseChangeTowerAlgEquiv A A' R S x))) := by
+        rw [htower, ← AlgHom.restrictScalars_apply A ι, map_rid_toFun,
+          hN.rid_toFun_eq_det hC eD]
 
 end IsReducedNormLaw
 
