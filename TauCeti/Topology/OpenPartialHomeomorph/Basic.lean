@@ -48,6 +48,8 @@ or target are also sent to locally closed subsets of the ambient space.
   mapped into `s` lies in the second source, with the same image.
 * `OpenPartialHomeomorph.sourceRestrict`: the restriction of an open partial homeomorphism to its
   source, as a continuous map.
+* `OpenPartialHomeomorph.preimage_singleton_subset_of_eq`: a map agreeing with an open partial
+  homeomorphism on a subset of its source takes each of its values there only once.
 * `OpenPartialHomeomorph.imageCompact`: the compact image of a compact subset of the source.
 * `OpenPartialHomeomorph.isOpenEmbedding_domRestrict`: its restriction to an open subset of the
   source is an open embedding.
@@ -150,6 +152,13 @@ theorem isOpenEmbedding_domRestrict {U : Set X} (hU : IsOpen U) (hUs : U ⊆ e.s
 theorem sourceRestrict_preimage {a : X} (ha : a ∈ e.source) :
     e.sourceRestrict ⁻¹' {e a} ⊆ ContinuousMap.subtypeVal e.source ⁻¹' {a} :=
   fun x hx ↦ e.injOn x.property ha hx
+
+/-- On a subset `U` of the source of `e` containing `a`, a map which agrees with `e` sends no point
+other than `a` to `b = e a`, since `e` is injective on its source. -/
+theorem preimage_singleton_subset_of_eq {U : Set X} (hU : U ⊆ e.source) {j : U → Y}
+    (hj : ∀ x, j x = e x) {a : X} (ha : a ∈ U) {b : Y} (hb : e a = b) :
+    j ⁻¹' {b} ⊆ {⟨a, ha⟩} := fun x hx ↦
+  Subtype.ext (e.injOn (hU x.property) (hU ha) ((hj x).symm.trans (Eq.trans hx hb.symm)))
 
 /-- The inverse of an open partial homeomorphism, on the image of an open subset `U` of its source,
 is an open embedding of an open subset of the target space with range `U`. -/
