@@ -33,7 +33,7 @@ quotient `Uₙ / Uₙ₊₁` embeds in the tangent space of `G` at the identity,
 finite-dimensional subspace.
 
 If `ρ μ⁻¹` takes values in `Uₙ`, then its class is a cocycle with values in this subspace. The mean
-of the cocycle is the class of some `u` in `Uₙ`, and conjugation of `ρ` by `u` moves `ρ μ⁻¹` into
+of the cocycle is the class of some `u` in `Uₙ`, and replacing `ρ` by `u⁻¹ ρ u` moves `ρ μ⁻¹` into
 `Uₙ₊₁`. For large `n` the group `Uₙ` is trivial.
 
 ## Main results
@@ -76,12 +76,12 @@ private theorem HasCoordinatesIn.mul {ρ σ : M → WithConv (H →ₐ[k] k)} (h
   obtain ⟨γ, hγ⟩ := hρ
   obtain ⟨δ, hδ⟩ := hσ
   refine ⟨(toConv γ * toConv δ).ofConv, fun m h ↦ ?_⟩
-  let r := Coalgebra.Repr.arbitrary k h
-  have h1 := r.convMul_apply (toConv γ) (toConv δ)
-  have h2 := r.convMul_apply (toConv (ρ m).ofConv.toLinearMap) (toConv (σ m).ofConv.toLinearMap)
-  rw [← AlgHom.toLinearMap_convMul] at h2
-  refine (congrFun (congrArg e h1) m).trans (Eq.trans ?_ h2.symm)
-  simp [map_sum, Finset.sum_apply, hγ, hδ]
+  let φ : C →ₐ[k] k := (Pi.evalAlgHom k (fun _ : M ↦ k) m).comp e
+  have hγ' : φ.toLinearMap.comp γ = (ρ m).ofConv.toLinearMap := LinearMap.ext (hγ m)
+  have hδ' : φ.toLinearMap.comp δ = (σ m).ofConv.toLinearMap := LinearMap.ext (hδ m)
+  have hmul := LinearMap.algHom_comp_convMul_distrib φ (toConv γ) (toConv δ)
+  rw [ofConv_toConv, ofConv_toConv, hγ', hδ', ← AlgHom.toLinearMap_convMul] at hmul
+  exact LinearMap.congr_fun hmul h
 
 private theorem HasCoordinatesIn.inv {ρ : M → WithConv (H →ₐ[k] k)} (hρ : HasCoordinatesIn e ρ) :
     HasCoordinatesIn e fun m ↦ (ρ m)⁻¹ := by

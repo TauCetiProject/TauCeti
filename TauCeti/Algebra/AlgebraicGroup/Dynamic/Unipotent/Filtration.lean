@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
-import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # The congruence filtration of a dynamic unipotent subgroup
@@ -30,6 +30,8 @@ explicit formulas. For `G` of finite type the filtration ends at the trivial gro
 * `TauCeti.Cocharacter.unipotentFiltration`: the filtration, with `unipotentFiltration_zero` and
   `unipotentFiltration_one` for its first two terms and `unipotentFiltration_antitone`.
 * `TauCeti.Cocharacter.conj_mem_unipotentFiltration`: `P(l)(A)` normalizes each term.
+* `TauCeti.Cocharacter.mem_unipotentFiltration_iff_coeff`: membership in terms of the coefficients
+  of universal conjugation.
 * `TauCeti.Cocharacter.exists_unipotentFiltration_eq_bot`: for `H` of finite type over `R`, some
   term is trivial.
 * `TauCeti.Cocharacter.unipotentFiltrationCotangentHom`: for `0 < n`, the homomorphism from the
@@ -97,9 +99,8 @@ theorem unipotentFiltration_one : unipotentFiltration A l 1 = unipotent A l := b
   have hX : Ideal.span {(X : Polynomial A) ^ 1} =
       RingHom.ker (((Polynomial.aeval (0 : A)).restrictScalars R : Polynomial A →ₐ[R] A) :
         Polynomial A →+* A) := by
-    ext p
-    rw [pow_one, Ideal.mem_span_singleton, Polynomial.X_dvd_iff, RingHom.mem_ker,
-      RingHom.coe_coe, AlgHom.restrictScalars_apply, Polynomial.coeff_zero_eq_aeval_zero]
+    simpa only [pow_one, AlgHom.coe_restrictScalars, Polynomial.coe_aeval_eq_evalRingHom, map_zero,
+      sub_zero] using (Polynomial.ker_evalRingHom (0 : A)).symm
   ext g
   simp only [mem_unipotentFiltration_iff, mem_unipotent_iff, hX,
     ← HopfAlgebra.ker_mapValue_eq_congruenceSubgroup, MonoidHom.mem_ker, limit_apply,
@@ -129,13 +130,21 @@ section CommRing
 
 variable {R H A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing A] [Algebra R A]
 
-/-- For a point `g` of the dynamic parabolic, the coefficients of the extension of `l(t) g l(t)⁻¹`
-over the origin are the values at `g` of the coefficients of universal conjugation. -/
-theorem coeff_extend {l : H →ₐc[R] LaurentPolynomial R} (g : parabolic A l) (h : H) (n : ℕ) :
-    ((extend A l g).ofConv h).coeff n = g.val.ofConv (conjugationCoeff l n h) := by
-  rw [conjugationCoeff_apply, ← coeff_conjugate, ← ofPolyPoint_extend, ofPolyPoint_apply,
-    ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply, Polynomial.coe_toLaurentAlg,
-    LaurentPolynomial.coeff_toLaurent_natCast]
+/-- **The coefficient criterion.** A point of the dynamic parabolic lies in the `n`-th term exactly
+when, in the degrees below `n`, the coefficients of universal conjugation take at it the values of
+the identity: the counit in degree zero and zero in positive degrees. -/
+theorem mem_unipotentFiltration_iff_coeff {l : H →ₐc[R] LaurentPolynomial R} {n : ℕ}
+    (g : parabolic A l) :
+    g.val ∈ unipotentFiltration A l n ↔ ∀ i < n, ∀ h,
+      g.val.ofConv (conjugationCoeff l i h) =
+        if i = 0 then algebraMap R A (Coalgebra.counit h) else 0 := by
+  have hg : g.val ∈ unipotentFiltration A l n ↔ extend A l g ∈
+      HopfAlgebra.congruenceSubgroup R H (Ideal.span {(X : Polynomial A) ^ n}) :=
+    mem_unipotentFiltration_iff.trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨g.property, h⟩⟩
+  simp only [hg, HopfAlgebra.mem_congruenceSubgroup_iff, Ideal.mem_span_singleton,
+    Polynomial.X_pow_dvd_iff, Polynomial.coeff_sub, coeff_extend, Polynomial.algebraMap_apply,
+    Polynomial.coeff_C, sub_eq_zero]
+  exact ⟨fun H i hi h ↦ H h i hi, fun H h i hi ↦ H i hi h⟩
 
 /-- For an affine group of finite type, the filtration ends at the trivial group. -/
 theorem exists_unipotentFiltration_eq_bot [Algebra.FiniteType R H]
@@ -144,15 +153,16 @@ theorem exists_unipotentFiltration_eq_bot [Algebra.FiniteType R H]
   obtain ⟨S, hS⟩ := Algebra.FiniteType.out (R := R) (A := H)
   obtain ⟨b, hb⟩ := (S.biUnion fun h ↦ (conjugationAlgHom l h).coeff.support).exists_le
   refine ⟨b.toNat + 1, (Subgroup.eq_bot_iff_forall _).mpr fun g hg ↦ ?_⟩
-  obtain ⟨hgP, hg⟩ := mem_unipotentFiltration_iff.mp hg
+  have hgP := unipotentFiltration_le_parabolic hg
+  have hcoeff := (mem_unipotentFiltration_iff_coeff ⟨g, hgP⟩).mp hg
   have hext : extend A l ⟨g, hgP⟩ = 1 := by
     rw [← Subgroup.mem_bot, ← HopfAlgebra.congruenceSubgroup_bot R H (Polynomial A),
       HopfAlgebra.mem_congruenceSubgroup_iff_of_adjoin_eq_top hS]
     refine fun h hh ↦ Ideal.mem_bot.mpr ?_
     ext i
     obtain hi | hi := lt_or_ge i (b.toNat + 1)
-    · exact Polynomial.X_pow_dvd_iff.mp (Ideal.mem_span_singleton.mp
-        (HopfAlgebra.mem_congruenceSubgroup_iff.mp hg h)) i hi
+    · rw [Polynomial.coeff_sub, coeff_extend, hcoeff i hi, Polynomial.algebraMap_apply,
+        Polynomial.coeff_C, Polynomial.coeff_zero, sub_self]
     · -- The coefficients of universal conjugation vanish in the degrees above `b`.
       have h0 : conjugationCoeff l i h = 0 := by
         rw [conjugationCoeff_apply]
@@ -167,51 +177,6 @@ theorem exists_unipotentFiltration_eq_bot [Algebra.FiniteType R H]
 
 /-! ### The graded pieces -/
 
-section Coefficient
-
-variable (R A) (n : ℕ)
-
-/-- The coefficient of `tⁿ`, as a linear map on `(tⁿ) / (tⁿ⁺¹)`. -/
-private noncomputable def gradedCoeff :
-    (Ideal.span {(X : Polynomial A) ^ n}).map
-      (Ideal.Quotient.mk (Ideal.span {(X : Polynomial A) ^ (n + 1)})) →ₗ[R] A :=
-  (((Ideal.span {(X : Polynomial A) ^ (n + 1)}).restrictScalars R).liftQ
-      ((Polynomial.lcoeff A n).restrictScalars R) fun _ hp ↦
-        LinearMap.mem_ker.mpr <|
-          Polynomial.X_pow_dvd_iff.mp (Ideal.mem_span_singleton.mp hp) n n.lt_succ_self) ∘ₗ
-    (Submodule.Quotient.restrictScalarsEquiv R _).symm.toLinearMap ∘ₗ
-      (Submodule.subtype _).restrictScalars R
-
-variable {R A n}
-
-private theorem gradedCoeff_apply
-    {z : (Ideal.span {(X : Polynomial A) ^ n}).map
-      (Ideal.Quotient.mk (Ideal.span {(X : Polynomial A) ^ (n + 1)}))} {p : Polynomial A}
-    (h : (z : Polynomial A ⧸ Ideal.span {(X : Polynomial A) ^ (n + 1)}) =
-      Ideal.Quotient.mk _ p) : gradedCoeff R A n z = p.coeff n := by
-  rw [gradedCoeff, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    Submodule.subtype_apply, h, ← Ideal.Quotient.mk_eq_mk, LinearEquiv.coe_toLinearMap,
-    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply,
-    LinearMap.restrictScalars_apply, Polynomial.lcoeff_apply]
-
-private theorem gradedCoeff_injective : Function.Injective (gradedCoeff R A n) := by
-  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
-  obtain ⟨p, hp, hpz⟩ :=
-    (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp z.property
-  rw [gradedCoeff_apply hpz.symm] at hz
-  refine Subtype.ext (hpz.symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr ?_))
-  rw [Ideal.mem_span_singleton, Polynomial.X_pow_dvd_iff] at hp ⊢
-  intro i hi
-  obtain hi | rfl := Nat.lt_succ_iff_lt_or_eq.mp hi
-  exacts [hp i hi, hz]
-
-private theorem span_X_pow_mul_self_le (hn : 0 < n) :
-    Ideal.span {(X : Polynomial A) ^ n} * Ideal.span {X ^ n} ≤ Ideal.span {X ^ (n + 1)} := by
-  rw [Ideal.span_singleton_mul_span_singleton, ← pow_add]
-  exact Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow _ (by omega))
-
-end Coefficient
-
 variable (l : H →ₐc[R] LaurentPolynomial R) {n : ℕ} (hn : 0 < n)
 
 /-- **The graded pieces of the filtration.** For `0 < n`, a point `g` of the `n`-th term gives the
@@ -219,8 +184,8 @@ linear map on the cotangent space at the identity that sends the class of `h` to
 `tⁿ` in `h(l(t) g l(t)⁻¹)`. Products of points go to sums of linear maps. -/
 noncomputable def unipotentFiltrationCotangentHom :
     unipotentFiltration A l n →* Multiplicative (CotangentSpace R H →ₗ[R] A) :=
-  (gradedCoeff R A n).compRight R |>.toAddMonoidHom.toMultiplicative.comp <|
-    (HopfAlgebra.congruenceCotangentHom R H (span_X_pow_mul_self_le hn)).comp <|
+  (AdjoinRoot.gradedCoeff R A n).compRight R |>.toAddMonoidHom.toMultiplicative.comp <|
+    (HopfAlgebra.congruenceCotangentHom R H (AdjoinRoot.span_X_pow_mul_self_le (R := A) hn)).comp <|
       ((extend A l).comp (Subgroup.inclusion unipotentFiltration_le_parabolic)).codRestrict _
         fun g ↦ by obtain ⟨_, h⟩ := mem_unipotentFiltration_iff.mp g.property; exact h
 
@@ -230,9 +195,9 @@ at `g` of the `n`-th coefficient of universal conjugation. -/
 theorem toAdd_unipotentFiltrationCotangentHom_cotangentMap (g : unipotentFiltration A l n) (h : H) :
     (unipotentFiltrationCotangentHom l hn g).toAdd (cotangentMap R H h) =
       g.val.ofConv (conjugationCoeff l n h) := by
-  refine (gradedCoeff_apply (R := R)
+  refine (AdjoinRoot.gradedCoeff_apply (S := R)
     (HopfAlgebra.coe_congruenceCotangentHom_apply_cotangentMap
-      (span_X_pow_mul_self_le hn) _ h)).trans ?_
+      (AdjoinRoot.span_X_pow_mul_self_le (R := A) hn) _ h)).trans ?_
   rw [Polynomial.coeff_sub, Polynomial.algebraMap_apply, Polynomial.coeff_C_of_ne_zero hn.ne',
     sub_zero]
   exact coeff_extend _ h n
@@ -241,14 +206,15 @@ theorem toAdd_unipotentFiltrationCotangentHom_cotangentMap (g : unipotentFiltrat
 theorem ker_unipotentFiltrationCotangentHom :
     (unipotentFiltrationCotangentHom (A := A) l hn).ker =
       (unipotentFiltration A l (n + 1)).subgroupOf (unipotentFiltration A l n) := by
+  have hinj : Function.Injective ((AdjoinRoot.gradedCoeff R A n).compRight R
+      (M := CotangentSpace R H)).toAddMonoidHom.toMultiplicative :=
+    fun _ _ h ↦ LinearMap.ext fun c ↦
+      AdjoinRoot.gradedCoeff_injective R A n (LinearMap.congr_fun h c)
   ext g
-  have hinj : Function.Injective
-      ((gradedCoeff R A n).compRight R (M := CotangentSpace R H)).toAddMonoidHom.toMultiplicative :=
-    fun f f' h ↦ LinearMap.ext fun c ↦ gradedCoeff_injective (LinearMap.congr_fun h c)
-  rw [unipotentFiltrationCotangentHom, MonoidHom.mem_ker, MonoidHom.comp_apply,
-    map_eq_one_iff _ hinj, ← MonoidHom.mem_ker, ← MonoidHom.comap_ker,
-    HopfAlgebra.ker_congruenceCotangentHom, Subgroup.mem_comap, Subgroup.mem_subgroupOf,
-    Subgroup.mem_subgroupOf, mem_unipotentFiltration_iff]
+  simp only [unipotentFiltrationCotangentHom, MonoidHom.mem_ker, MonoidHom.comp_apply,
+    map_eq_one_iff _ hinj]
+  rw [← MonoidHom.mem_ker, HopfAlgebra.ker_congruenceCotangentHom]
+  simp only [Subgroup.mem_subgroupOf, mem_unipotentFiltration_iff]
   exact ⟨fun h ↦ ⟨_, h⟩, fun ⟨_, h⟩ ↦ h⟩
 
 variable {l}
