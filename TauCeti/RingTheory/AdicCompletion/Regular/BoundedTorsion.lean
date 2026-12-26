@@ -120,7 +120,7 @@ private theorem bounded_torsion_cons {r : R} {rs : List R}
   have transfer {P Q : Type _} [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R Q]
       (e : P ≃ₗ[R] Q) (h : ∃ k, ∀ (n : ℕ) (y : P), a ^ n • y = 0 → a ^ k • y = 0) :
       ∃ k, ∀ (n : ℕ) (y : Q), a ^ n • y = 0 → a ^ k • y = 0 :=
-    h.imp fun _ hk n _ ↦ e.pow_smul_eq_zero_of_bounded_torsion (hk n)
+    h.imp fun _ hk n _ ↦ e.smul_eq_zero_of_smul_eq_zero (hk n)
   refine ⟨?_, fun i hi ↦ ?_⟩
   · refine transfer (Submodule.quotEquivOfEq _ _ ?_) (htors 0 (by simp))
     rw [List.take_succ_cons, List.take_zero, Ideal.ofList_singleton,
