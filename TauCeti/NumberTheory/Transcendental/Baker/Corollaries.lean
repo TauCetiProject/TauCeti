@@ -120,20 +120,29 @@ theorem transcendental_exp_sum_mul_of_forall_prod_exp_zpow_eq_one {ι : Type*} [
 
 /-- Finitely many logarithms `λᵢ ∈ 𝓛` of algebraic numbers are rational combinations
 `λᵢ = ∑ₖ cᵢₖ μₖ` of `ℚ`-linearly independent `μₖ ∈ 𝓛`: take a `ℚ`-basis of the `ℚ`-span of the
-`λᵢ`. -/
-private theorem exists_linearIndependent_eq_sum_mul {ι : Type*} [Finite ι] {l : ι → ℂ}
-    (hl : ∀ i, l i ∈ algebraicLogs) :
+`λᵢ`. For algebraic `βᵢ` the linear form `∑ᵢ βᵢλᵢ` is then `∑ₖ γₖ μₖ` with algebraic
+coefficients `γₖ = ∑ᵢ βᵢ cᵢₖ`. -/
+private theorem exists_linearIndependent_eq_sum_mul {ι : Type*} [Fintype ι] {l : ι → ℂ}
+    (hl : ∀ i, l i ∈ algebraicLogs) {β : ι → ℂ} (hβ : ∀ i, IsAlgebraic ℚ (β i)) :
     ∃ (r : ℕ) (m : Fin r → ℂ) (c : ι → Fin r → ℚ), (∀ k, m k ∈ algebraicLogs) ∧
-      LinearIndependent ℚ m ∧ ∀ i, l i = ∑ k, (c i k : ℂ) * m k := by
+      LinearIndependent ℚ m ∧ (∀ i, l i = ∑ k, (c i k : ℂ) * m k) ∧
+      ∑ i, β i * l i = ∑ k, (∑ i, β i * c i k) * m k ∧
+      ∀ k, IsAlgebraic ℚ (∑ i, β i * c i k) := by
   let V := Submodule.span ℚ (Set.range l)
   have : FiniteDimensional ℚ V := FiniteDimensional.span_of_finite ℚ (Set.finite_range l)
   let b := Module.finBasis ℚ V
-  refine ⟨_, fun k ↦ b k, fun i ↦ b.repr ⟨l i, Submodule.subset_span ⟨i, rfl⟩⟩,
-    fun k ↦ Submodule.span_le.2 (Set.range_subset_iff.2 hl) (b k).property,
-    b.linearIndependent.map' V.subtype V.ker_subtype, fun i ↦ ?_⟩
-  have h := congrArg Subtype.val (b.sum_repr ⟨l i, Submodule.subset_span ⟨i, rfl⟩⟩).symm
-  simp only [Submodule.coe_sum, Submodule.coe_smul, Rat.smul_def] at h
-  exact h
+  let m : Fin _ → ℂ := fun k ↦ b k
+  let c : ι → Fin _ → ℚ := fun i ↦ b.repr ⟨l i, Submodule.subset_span ⟨i, rfl⟩⟩
+  have hlc (i : ι) : l i = ∑ k, (c i k : ℂ) * m k := by
+    have h := congrArg Subtype.val (b.sum_repr ⟨l i, Submodule.subset_span ⟨i, rfl⟩⟩).symm
+    simp only [Submodule.coe_sum, Submodule.coe_smul, Rat.smul_def] at h
+    exact h
+  -- `∑ᵢ βᵢλᵢ = β ⬝ᵥ (c *ᵥ μ) = (β ᵥ* c) ⬝ᵥ μ = ∑ₖ (∑ᵢ βᵢ cᵢₖ) μₖ`.
+  refine ⟨_, m, c, fun k ↦ Submodule.span_le.2 (Set.range_subset_iff.2 hl) (b k).property,
+    b.linearIndependent.map' V.subtype V.ker_subtype, hlc,
+    (congrArg (β ⬝ᵥ ·) (funext hlc)).trans
+      (Matrix.dotProduct_mulVec β (.of fun i k ↦ (c i k : ℂ)) m),
+    fun k ↦ IsAlgebraic.sum fun i _ ↦ (hβ i).mul (isAlgebraic_ratCast ℚ (c i k))⟩
 
 /-- **Baker's theorem on linear forms in logarithms** (Baker, Theorem 2.2). Let `λ₁, …, λₙ ∈ 𝓛`
 be logarithms of algebraic numbers and `β₁, …, βₙ` algebraic numbers. If `β₁λ₁ + ⋯ + βₙλₙ` is
@@ -142,15 +151,9 @@ theorem transcendental_sum_mul {ι : Type*} [Fintype ι] {l : ι → ℂ}
     (hl : ∀ i, l i ∈ algebraicLogs) {β : ι → ℂ} (hβ : ∀ i, IsAlgebraic ℚ (β i))
     (hΛ : ∑ i, β i * l i ≠ 0) : Transcendental ℚ (∑ i, β i * l i) := by
   -- Rewrite the linear form in a `ℚ`-basis `μ` of the span of the `λᵢ`.
-  obtain ⟨r, m, c, hm, hind, hlc⟩ := exists_linearIndependent_eq_sum_mul hl
-  -- `∑ᵢ βᵢλᵢ = β ⬝ᵥ (c *ᵥ μ) = (β ᵥ* c) ⬝ᵥ μ = ∑ₖ (∑ᵢ βᵢ cᵢₖ) μₖ`.
-  have hsum : ∑ i, β i * l i = ∑ k, (∑ i, β i * c i k) * m k :=
-    (congrArg (β ⬝ᵥ ·) (funext hlc)).trans
-      (Matrix.dotProduct_mulVec β (.of fun i k ↦ (c i k : ℂ)) m)
+  obtain ⟨r, m, c, hm, hind, -, hsum, hγ⟩ := exists_linearIndependent_eq_sum_mul hl hβ
   rw [hsum] at hΛ ⊢
-  refine transcendental_sum_mul_of_linearIndependent hm hind
-    (fun k ↦ IsAlgebraic.sum fun i _ ↦ (hβ i).mul (isAlgebraic_ratCast ℚ (c i k)))
-    fun h ↦ hΛ ?_
+  refine transcendental_sum_mul_of_linearIndependent hm hind hγ fun h ↦ hΛ ?_
   exact Finset.sum_eq_zero fun k _ ↦ by rw [congrFun h k, Pi.zero_apply, zero_mul]
 
 /-- **Baker's theorem**, inhomogeneous form (Baker, Theorem 2.2). Let `λ₁, …, λₙ ∈ 𝓛` be
@@ -196,19 +199,14 @@ theorem transcendental_exp_sum_mul {ι : Type*} [Fintype ι] {l β : ι → ℂ}
     Transcendental ℚ (exp (∑ i, β i * l i)) := by
   -- Rewrite the linear form in a `ℚ`-basis `μ` of the span of the `λᵢ`, as `∑ₖ γₖ μₖ` with
   -- `γₖ = ∑ᵢ βᵢ cᵢₖ`.
-  obtain ⟨r, m, c, hm, hind, hlc⟩ := exists_linearIndependent_eq_sum_mul hl
+  obtain ⟨r, m, c, hm, hind, hlc, hsum, hγ⟩ := exists_linearIndependent_eq_sum_mul hl hβ
   obtain ⟨i₀, hi₀⟩ := hl0
   -- Since `λ_{i₀} ≠ 0`, some coefficient `c_{i₀ k}` is nonzero.
   obtain ⟨k, hk⟩ : ∃ k, c i₀ k ≠ 0 := by
     by_contra! h
     exact hi₀ (by simp [hlc i₀, h])
-  have hsum : ∑ i, β i * l i = ∑ k, (∑ i, β i * c i k) * m k :=
-    (congrArg (β ⬝ᵥ ·) (funext hlc)).trans
-      (Matrix.dotProduct_mulVec β (.of fun i k ↦ (c i k : ℂ)) m)
   rw [hsum]
-  refine transcendental_exp_sum_mul_of_linearIndependent hm hind
-    (fun k ↦ IsAlgebraic.sum fun i _ ↦ (hβ i).mul (isAlgebraic_ratCast ℚ (c i k)))
-    ⟨k, fun q hq ↦ hk ?_⟩
+  refine transcendental_exp_sum_mul_of_linearIndependent hm hind hγ ⟨k, fun q hq ↦ hk ?_⟩
   -- If `γₖ = q` were rational, then `-q · 1 + ∑ᵢ cᵢₖ βᵢ = 0` would be a nontrivial relation over
   -- `ℚ` between `1, β₁, …, βₙ`.
   refine Fintype.linearIndependent_iff.1 hβli (fun o ↦ o.elim (-q) fun i ↦ c i k) ?_ (some i₀)
