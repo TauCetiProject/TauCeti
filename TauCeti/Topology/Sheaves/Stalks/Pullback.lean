@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.RingedSpace.Stalks
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks
 
@@ -153,3 +154,52 @@ theorem stalkFunctor_map_unit_comp_stalkPushforward (f : X ⟶ Y) (F : Y.Sheaf A
         (pullbackPushforwardAdjunction_unit_app_hom_app_germ A f F V x hx))
 
 end TopCat.Sheaf
+
+namespace Topology.IsOpenEmbedding
+
+open CategoryTheory CategoryTheory.Limits TopologicalSpace
+
+variable (C : Type*) [Category.{u} C] [HasColimits C] {X Y : TopCat.{u}} {f : Y ⟶ X}
+  (hf : IsOpenEmbedding f)
+
+/-- The stalk at `y` of the restriction of a sheaf along an open embedding `f` is its stalk at
+`f y`, naturally in the sheaf. -/
+noncomputable def sheafPullbackCompStalkFunctorIso (y : Y) :
+    hf.sheafPullback C ⋙ TopCat.Sheaf.forget C Y ⋙ TopCat.Presheaf.stalkFunctor C y ≅
+      TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C (f y) :=
+  NatIso.ofComponents
+    (fun F ↦ AlgebraicGeometry.PresheafedSpace.restrictStalkIso ⟨X, F.obj⟩ hf y) fun {F G} α ↦ by
+      refine TopCat.Presheaf.stalk_hom_ext _ fun V hV ↦ ?_
+      have hF := AlgebraicGeometry.PresheafedSpace.restrictStalkIso_hom_eq_germ ⟨X, F.obj⟩ hf V y hV
+      have hG := AlgebraicGeometry.PresheafedSpace.restrictStalkIso_hom_eq_germ ⟨X, G.obj⟩ hf V y hV
+      have h := TopCat.Presheaf.stalkFunctor_map_germ V y hV ((hf.sheafPullback C).map α).hom
+      have h' := TopCat.Presheaf.stalkFunctor_map_germ (hf.functor.obj V) (f y) ⟨y, hV, rfl⟩ α.hom
+      -- `(hf.sheafPullback C).obj F` and `PresheafedSpace.restrict ⟨X, F.obj⟩ hf` have the same
+      -- underlying presheaf (and `((hf.sheafPullback C).map α).hom.app (op V) = α.hom.app _`) only
+      -- after unfolding `sheafPullback`, so `rw` cannot match across them.
+      refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h).trans
+        ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hG).trans ?_)))
+      exact h'.symm.trans ((congrArg (· ≫ _) hF).symm.trans (Category.assoc _ _ _))
+
+/-- `sheafPullbackCompStalkFunctorIso` sends the germ at `y` of a section over `V` to its germ at
+`f y` as a section over `f '' V`. -/
+@[reassoc]
+theorem germ_comp_sheafPullbackCompStalkFunctorIso_hom_app (y : Y) (F : X.Sheaf C) (V : Opens Y)
+    (hy : y ∈ V) :
+    ((hf.sheafPullback C).obj F).presheaf.germ V y hy ≫
+        (hf.sheafPullbackCompStalkFunctorIso C y).hom.app F =
+      F.presheaf.germ (hf.functor.obj V) (f y) ⟨y, hy, rfl⟩ :=
+  AlgebraicGeometry.PresheafedSpace.restrictStalkIso_hom_eq_germ ⟨X, F.obj⟩ hf V y hy
+
+/-- The inverse of `sheafPullbackCompStalkFunctorIso` sends the germ at `f y` of a section over
+`f '' V` to its germ at `y` as a section of the restriction over `V`. -/
+@[reassoc]
+theorem germ_comp_sheafPullbackCompStalkFunctorIso_inv_app (y : Y) (F : X.Sheaf C) (V : Opens Y)
+    (hy : y ∈ V) :
+    F.presheaf.germ (hf.functor.obj V) (f y) ⟨y, hy, rfl⟩ ≫
+        (hf.sheafPullbackCompStalkFunctorIso C y).inv.app F =
+      ((hf.sheafPullback C).obj F).presheaf.germ V y hy :=
+  (((hf.sheafPullbackCompStalkFunctorIso C y).app F).comp_inv_eq).2
+    (hf.germ_comp_sheafPullbackCompStalkFunctorIso_hom_app C y F V hy).symm
+
+end Topology.IsOpenEmbedding

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Pullback
+import TauCeti.CategoryTheory.Sites.Continuous
 import TauCeti.CategoryTheory.Thin
 
 /-!
@@ -331,6 +332,14 @@ theorem sheafPullback_obj_obj_map {C : Type u} [Category.{w} C] {X Y : TopCat.{w
     (hf : IsOpenEmbedding f) (F : Sheaf C X) {U V : (Opens Y)ᵒᵖ} (i : U ⟶ V) :
     ((hf.sheafPullback C).obj F).obj.map i = F.obj.map (hf.functor.map i.unop).op :=
   rfl
+
+/-- Restriction of sheaves along an open embedding preserves limits. -/
+instance preservesLimitsOfShape_sheafPullback {C : Type u} [Category.{w} C]
+    {X Y : TopCat.{w}} {f : Y ⟶ X} (hf : IsOpenEmbedding f)
+    (J : Type*) [Category* J] [Limits.HasLimitsOfShape J C] :
+    Limits.PreservesLimitsOfShape J (hf.sheafPullback C) :=
+  haveI := hf.functor_isContinuous
+  inferInstanceAs (Limits.PreservesLimitsOfShape J (hf.functor.sheafPushforwardContinuous C _ _))
 
 end Topology.IsOpenEmbedding
 
