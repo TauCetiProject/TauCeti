@@ -46,8 +46,9 @@ theorem hasFiniteFlag.nonempty_splitting (hX : E.hasFiniteFlag Q X)
         | h e =>
           obtain ⟨s⟩ := hs e.conflation h₃
           exact (Ext1.mk_eq_zero_iff_isSplitEpi e).mpr s.isSplitEpi_g
+      let e : E.Extension S.X₃ S.X₁ := ⟨S.X₂, S.f, S.g, S.zero, hS⟩
       obtain ⟨η, he⟩ :=
-        (Ext1.pushout_g_eq_zero_iff (.ofConflation S hS) ξ).mp (hz (ξ.pushout S.g))
+        (Ext1.pushout_g_eq_zero_iff (W := Z) e ξ).mp (hz (ξ.pushout S.g))
       rw [← he, ih η, Ext1.zero_pushout]
   let e : E.Extension Z X := ⟨Y, i, p, w, h⟩
   have : IsSplitEpi p := (Ext1.mk_eq_zero_iff_isSplitEpi e).mp (hv (Ext1.mk e))
