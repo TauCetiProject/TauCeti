@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Smooth.Birational
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Smooth.HighDegree
-import TauCeti.AlgebraicGeometry.GroupScheme.Separated
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 
 /-!
 # Smoothness and birationality of the normalized Abel–Jacobi maps
@@ -70,8 +68,6 @@ dense preimage. -/
 theorem isModification_abelJacobiMorphismOfDegree_genus (hd : C.genus k = d) :
     IsModification (abelJacobiMorphismOfDegree (C ↘ Spec (.of k)) hx₀ hPic rD).left := by
   obtain ⟨rP, h⟩ := exists_representableBy_abelMorphismOfDegree_eq _ hx₀ d hPic
-  let := CommGrpObj.ofRepresentableBy J _ hPic.toMultiplicative
-  have : IsSeparated J.hom := isSeparated_of_grpObj J
   rw [← h rD]
   exact isModification_abelMorphismOfDegree_genus rD rP hd
 

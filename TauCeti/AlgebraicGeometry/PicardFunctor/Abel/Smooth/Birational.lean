@@ -16,6 +16,8 @@ import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LinearEquivalence
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
+import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
+import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
 
 /-!
 # The Abel map is birational in degree the genus
@@ -37,7 +39,7 @@ preimage of its image.
 * `TauCeti.AlgebraicGeometry.birationalOver_of_representableBy_of_genus_eq`: any schemes
   representing `Divᵍ` and `Picᵍ` are birational over the ground field.
 * `TauCeti.AlgebraicGeometry.isModification_abelMorphismOfDegree_genus`: the Abel map is a
-  modification if `Picᵍ` is separated.
+  modification.
 
 ## References
 
@@ -166,14 +168,16 @@ theorem birationalOver_of_representableBy_of_genus_eq : Scheme.BirationalOver D.
   rwa [Over.w] at h
 
 include hd in
-/-- If the degree-`g` component of the Picard scheme is separated, then the Abel map in degree the
-genus is a modification: proper, and an isomorphism over a dense open with dense preimage. For the
-chosen component `picardComponent` the separatedness follows from
-`isProper_picardComponent_of_field` if moreover `Pic⁰` is representable, that is, if the curve has
-`HasPicardComponent` in degree `0`. -/
-theorem isModification_abelMorphismOfDegree_genus [IsSeparated P.hom] :
+/-- **The Abel map of a curve is a modification in degree the genus**: it is proper, and an
+isomorphism over a dense open with dense preimage. It is proper because `Divᵍ` is proper over the
+field and `Picᵍ`, being isomorphic to the projective scheme `picardComponent`, is separated. -/
+theorem isModification_abelMorphismOfDegree_genus :
     IsModification (abelMorphismOfDegree π rD rP).left where
   toIsProper := by
+    have : IsProper (picardComponent π d).hom := isProper_picardComponent_of_field π d
+    have : IsSeparated P.hom := by
+      rw [← Over.w (rP.uniqueUpToIso (picardComponentRepresentableBy π d)).hom]
+      infer_instance
     have := isProper_of_representableBy_relativeEffectiveCartierDegreeSubfunctor
       (f := π) _ (fun _ _ ↦ inferInstance) rD
     have : IsProper ((abelMorphismOfDegree π rD rP).left ≫ P.hom) := by
