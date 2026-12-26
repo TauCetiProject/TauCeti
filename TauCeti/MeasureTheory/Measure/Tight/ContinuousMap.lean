@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Tight
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Topology.ContinuousMap.Ascoli
 public import TauCeti.Topology.ContinuousMap.Stopped
 import TauCeti.MeasureTheory.Measure.Tight.Basic
@@ -50,6 +51,14 @@ are `1`-Lipschitz, but they do not form a tight set.
   set of times and a uniform modulus of continuity in probability give tightness.
 * `MeasureTheory.IsTightMeasureSet.exists_measure_continuity_modulus_le`: conversely, a tight set
   of measures on `C(α, X)` satisfies the uniform modulus of continuity in probability.
+* `MeasureTheory.IsTightMeasureSet.exists_measure_lt_norm_or_continuity_modulus_le`: for curves in a
+  normed group, the same bound together with a bound for the norm.
+* `MeasureTheory.IsTightMeasureSet.tendstoInProbability_of_norm_le_of_dist_lt`: to prove
+  convergence in probability, one may work with curves of a tight family which are bounded and have
+  a given modulus of continuity.
+* `MeasureTheory.IsTightMeasureSet.tendstoInProbability_dist_of_forall_stopAt`: two families of
+  random paths on `[0, 1]` with tight laws are uniformly close in probability if they are so before
+  every time `a < 1`.
 * `TauCeti.isTightMeasureSet_iff_map_eval_and_continuity_modulus`: the characterization.
 * `TauCeti.isTightMeasureSet_iff_map_stopAt_and_map_stopAt_comp_symm`: for paths on `[0, 1]` and
   `a ≥ 1/2`, tightness can be checked on the windows `[0, a]` and `[1 - a, 1]`.
@@ -86,6 +95,102 @@ theorem MeasureTheory.IsTightMeasureSet.exists_measure_continuity_modulus_le
   refine ⟨δ, hδ, fun P hP ↦ (measure_mono ?_).trans (hKS P hP)⟩
   rintro γ ⟨s, t, hst, hle⟩ hγK
   exact (hKδ s t hst ⟨γ, hγK⟩).not_ge hle
+
+/-- **A tight set of laws of curves in a normed group is bounded and has a uniform modulus of
+continuity, in probability.** If `S` is a tight set of measures on `C(α, E)`, then for all
+`η, ε > 0` there are `R` and `δ > 0` such that, for every `P ∈ S`, the curves which have norm larger
+than `R`, or two times closer than `δ` at which their values are at least `η` apart, have
+`P`-measure at most `ε`. -/
+theorem MeasureTheory.IsTightMeasureSet.exists_measure_lt_norm_or_continuity_modulus_le
+    {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace C(α, E)] [CompactSpace α]
+    {S : Set (Measure C(α, E))} (hS : IsTightMeasureSet S) {η : ℝ} (hη : 0 < η) {ε : ℝ≥0∞}
+    (hε : 0 < ε) :
+    ∃ R : ℝ, ∃ δ > 0, ∀ P ∈ S,
+      P {γ | R < ‖γ‖ ∨ ∃ s t, dist s t < δ ∧ η ≤ dist (γ s) (γ t)} ≤ ε := by
+  obtain ⟨K, hK, hKS⟩ := isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mp hS _
+    (ENNReal.half_pos hε.ne')
+  obtain ⟨R, hR⟩ := hK.isBounded.exists_norm_le
+  obtain ⟨δ, hδ, hδS⟩ := hS.exists_measure_continuity_modulus_le η hη _ (ENNReal.half_pos hε.ne')
+  refine ⟨R, δ, hδ, fun P hP ↦ ?_⟩
+  rw [ofPred_or]
+  refine (measure_union_le _ _).trans ((add_le_add ?_ (hδS P hP)).trans_eq (ENNReal.add_halves ε))
+  exact (measure_mono fun γ hγ ↦ mt (hR γ) (not_le.2 hγ)).trans (hKS P hP)
+
+/-- **Convergence in probability from a bound and a modulus of continuity.** Let `Y i` be random
+curves with tight laws in a normed group, and let `D i` be random variables on the same spaces.
+Suppose that for every `ε > 0` there is `η > 0` such that, for all `R` and all `δ > 0`, eventually
+almost surely `D i` is within less than `ε` of `c` whenever `Y i` has norm at most `R` and varies by
+less than `η` over times shorter than `δ`. Then `D i` tends to `c` in probability. -/
+theorem MeasureTheory.IsTightMeasureSet.tendstoInProbability_of_norm_le_of_dist_lt
+    {E F : Type*} [SeminormedAddCommGroup E] [MeasurableSpace C(α, E)] [CompactSpace α] [Dist F]
+    {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
+    {l : Filter ι} {Y : ∀ i, Ω i → C(α, E)} {D : ∀ i, Ω i → F} {c : F}
+    (hY : IsTightMeasureSet (range fun i ↦ (μ i).map (Y i)))
+    (hYm : ∀ᶠ i in l, AEMeasurable (Y i) (μ i))
+    (h : ∀ ε > 0, ∃ η > 0, ∀ R : ℝ, ∀ δ > 0, ∀ᶠ i in l, ∀ᵐ ω ∂μ i, ‖Y i ω‖ ≤ R →
+      (∀ s t, dist s t < δ → dist (Y i ω s) (Y i ω t) < η) → dist (D i ω) c < ε) :
+    TauCeti.TendstoInProbability μ D l c := by
+  refine TauCeti.tendstoInProbability_iff_dist.2 fun ε hε ↦
+    ENNReal.tendsto_nhds_zero.2 fun p hp ↦ ?_
+  obtain ⟨η, hη, h⟩ := h ε hε
+  obtain ⟨R, δ, hδ, hR⟩ := hY.exists_measure_lt_norm_or_continuity_modulus_le hη hp
+  filter_upwards [hYm, h R δ hδ] with i hYi hi
+  refine le_trans (measure_mono_ae ?_) ((Measure.le_map_apply hYi _).trans (hR _ ⟨i, rfl⟩))
+  filter_upwards [hi] with ω hω hdist
+  contrapose! hdist with hmem
+  simp only [mem_preimage, mem_ofPred_eq, not_or, not_lt, not_exists, not_and, not_le] at hmem
+  exact hω hmem.1 hmem.2
+
+/-- **Convergence in probability of the distance of two random paths, from their beginnings.** Let
+`f i` and `g i` be random paths on `[0, 1]`, each family with tight laws. If for every `a < 1` the
+uniform distance between the paths stopped at `a` tends to `0` in probability, the uniform distance
+between the paths tends to `0` in probability. -/
+theorem MeasureTheory.IsTightMeasureSet.tendstoInProbability_dist_of_forall_stopAt
+    [MeasurableSpace C(I, X)] {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+    {μ : ∀ i, Measure (Ω i)} {l : Filter ι} {f g : ∀ i, Ω i → C(I, X)}
+    (hf : IsTightMeasureSet (range fun i ↦ (μ i).map (f i)))
+    (hg : IsTightMeasureSet (range fun i ↦ (μ i).map (g i)))
+    (hfm : ∀ᶠ i in l, AEMeasurable (f i) (μ i)) (hgm : ∀ᶠ i in l, AEMeasurable (g i) (μ i))
+    (h : ∀ a < 1, TauCeti.TendstoInProbability μ
+      (fun i ω ↦ dist (TauCeti.stopAt a (f i ω)) (TauCeti.stopAt a (g i ω))) l 0) :
+    TauCeti.TendstoInProbability μ (fun i ω ↦ dist (f i ω) (g i ω)) l 0 := by
+  refine TauCeti.tendstoInProbability_iff_dist.2 fun ε hε ↦
+    ENNReal.tendsto_nhds_zero.2 fun η hη ↦ ?_
+  have hε4 : 0 < ε / 4 := by positivity
+  have hη3 : 0 < η / 3 := ENNReal.div_pos hη.ne' (by simp)
+  obtain ⟨δ₁, hδ₁, hf⟩ := hf.exists_measure_continuity_modulus_le _ hε4 _ hη3
+  obtain ⟨δ₂, hδ₂, hg⟩ := hg.exists_measure_continuity_modulus_le _ hε4 _ hη3
+  -- Stop at a time `a` after which both paths vary little.
+  obtain ⟨a, ha1, har⟩ : ∃ a : I, a < 1 ∧ 1 - min δ₁ δ₂ < (a : ℝ) := by
+    obtain ⟨r, hr, hr1⟩ := exists_between
+      (max_lt zero_lt_one (sub_lt_self (1 : ℝ) (lt_min hδ₁ hδ₂)))
+    exact ⟨⟨r, (le_max_left _ _).trans hr.le, hr1.le⟩, Subtype.coe_lt_coe.1 hr1,
+      (le_max_right _ _).trans_lt hr⟩
+  have ha (s : I) : dist s (min s a) < min δ₁ δ₂ := by
+    rcases le_total s a with hsa | hsa
+    · simpa [hsa] using ⟨hδ₁, hδ₂⟩
+    · rw [min_eq_right hsa, Subtype.dist_eq, Real.dist_eq,
+        abs_of_nonneg (sub_nonneg.2 (Subtype.coe_le_coe.2 hsa))]
+      linarith [s.property.2]
+  filter_upwards [hfm, hgm, ENNReal.tendsto_nhds_zero.1
+    (TauCeti.tendstoInProbability_iff_dist.1 (h a ha1) _ hε4) _ hη3]
+    with i hfi hgi hi
+  refine (measure_mono fun ω hω ↦ ?_).trans ((measure_union_le _ _).trans <|
+    (add_le_add ((measure_union_le _ _).trans (add_le_add
+      ((Measure.le_map_apply hfi _).trans (hf _ ⟨i, rfl⟩))
+      ((Measure.le_map_apply hgi _).trans (hg _ ⟨i, rfl⟩)))) hi).trans_eq (ENNReal.add_thirds η))
+  by_contra hbad
+  simp only [mem_union, mem_preimage, mem_ofPred_eq, not_or, not_exists, not_and, not_le,
+    Real.dist_eq, sub_zero, abs_dist] at hbad hω
+  obtain ⟨⟨hfω, hgω⟩, hs⟩ := hbad
+  refine hω.not_gt (((ContinuousMap.dist_le (by positivity : 0 ≤ 3 * (ε / 4))).2
+    fun s ↦ ?_).trans_lt (by linarith))
+  have h1 := hfω s (min s a) ((ha s).trans_le (min_le_left _ _))
+  have h2 := hgω s (min s a) ((ha s).trans_le (min_le_right _ _))
+  have h3 := (ContinuousMap.dist_apply_le_dist s).trans_lt hs
+  rw [TauCeti.stopAt_apply, TauCeti.stopAt_apply] at h3
+  rw [dist_comm] at h2
+  linarith [dist_triangle4 (f i ω s) (f i ω (min s a)) (g i ω (min s a)) (g i ω s)]
 
 namespace TauCeti
 
