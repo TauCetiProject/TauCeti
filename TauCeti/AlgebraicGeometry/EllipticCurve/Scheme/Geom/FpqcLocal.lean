@@ -37,6 +37,9 @@ a pointed atlas on the descended scheme itself, retaining the polarisation on th
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, 2.2 and 4.7.
+* The proof for a single fpqc cover uses `EllipticCurveGeom.exists_baseChange_hom_isIso`,
+  the effective descent theorem for elliptic curves formalised by CBirkbeck in
+  [#65284](https://github.com/TauCetiProject/TauCeti/pull/65284).
 -/
 
 public section
