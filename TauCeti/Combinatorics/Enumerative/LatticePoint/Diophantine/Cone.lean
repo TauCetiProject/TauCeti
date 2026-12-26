@@ -45,6 +45,8 @@ the elements of `E_Φ`.
   contains no line.
 * `Matrix.finrank_span_solutionCone`: the dimension of `C_Φ`.
 * `Matrix.intrinsicInterior_solutionCone`: the relative interior of `C_Φ`.
+* `Matrix.natCast_mem_intrinsicInterior_solutionCone_iff`: the vectors of natural numbers in the
+  relative interior of `C_Φ` are the positive solutions.
 * `Matrix.exists_isFaceOf_solutionCone_ne_iff`: the points of the proper faces of `C_Φ` are those
   with a vanishing coordinate.
 
@@ -93,6 +95,11 @@ omit [Fintype ι] in
 private theorem intCast_compLeft_natCast_compLeft (α : ι → ℕ) :
     (Int.castAddHom ℝ).compLeft ι ((Nat.castAddMonoidHom ℤ).compLeft ι α) =
       fun i => (α i : ℝ) := by
+  ext
+  simp
+
+omit [Fintype ι] in
+private theorem support_natCast_comp (α : ι → ℕ) : support (fun i => (α i : ℝ)) = support α := by
   ext
   simp
 
@@ -183,8 +190,9 @@ theorem finrank_span_solutionCone [Finite κ] {Φ : Matrix κ ι ℤ}
     (h : Φ.positiveSolutions.Nonempty) :
     Module.finrank ℝ (Submodule.span ℝ (Φ.solutionCone : Set (ι → ℝ))) =
       Fintype.card ι - (Φ.map (Int.cast : ℤ → ℚ)).rank := by
-  rw [span_solutionCone h, finrank_ker_mulVecLin, ← rank_map (Φ.map _) (Rat.castHom ℝ), map_map]
-  congr 3
+  have hcast : Rat.castHom ℝ ∘ (Int.cast : ℤ → ℚ) = Int.cast := funext Rat.cast_intCast
+  rw [span_solutionCone h, finrank_ker_mulVecLin, ← rank_map (Φ.map _) (Rat.castHom ℝ), map_map,
+    hcast]
 
 /-- If the system `Φ α = 0` has a positive solution, the relative interior of its solution cone
 consists of the real solutions with all coordinates positive. -/
@@ -206,9 +214,18 @@ theorem intrinsicInterior_solutionCone {Φ : Matrix κ ι ℤ} (h : Φ.positiveS
         (continuous_apply i).continuousAt.eventually (lt_mem_nhds (hpos i))
     filter_upwards [hopen] with y hy hyspan
     refine mem_solutionCone.2 ⟨fun i => (hy i).le, ?_⟩
-    have := affineSpan_le_toAffineSubspace_span hyspan
     exact (Submodule.span_le (p := LinearMap.ker (Φ.map (Int.cast : ℤ → ℝ)).mulVecLin)).2
-      (fun x hx => (mem_solutionCone.1 hx).2) this
+      (fun x hx => (mem_solutionCone.1 hx).2) (affineSpan_subset_span hyspan)
+
+/-- If the system `Φ α = 0` has a positive solution, the vectors of natural numbers in the relative
+interior of its solution cone are the positive solutions. -/
+theorem natCast_mem_intrinsicInterior_solutionCone_iff {Φ : Matrix κ ι ℤ}
+    (h : Φ.positiveSolutions.Nonempty) {α : ι → ℕ} :
+    (fun i => (α i : ℝ)) ∈ intrinsicInterior ℝ (Φ.solutionCone : Set (ι → ℝ)) ↔
+      α ∈ Φ.positiveSolutions := by
+  rw [intrinsicInterior_solutionCone h, Set.mem_ofPred_eq, natCast_mem_solutionCone_iff,
+    mem_positiveSolutions]
+  simp only [Nat.cast_pos]
 
 /-! ### Faces and supports -/
 
@@ -282,7 +299,7 @@ theorem mem_face_solutionCone_iff [Finite κ] {Φ : Matrix κ ι ℤ} (F : Φ.so
   obtain ⟨α, -, hαF, hα⟩ := exists_mem_solutionMonoid_forall_support_subset F.isFaceOf
   refine mem_of_isFaceOf_solutionCone_of_support_subset F.isFaceOf hαF hx
     (h.trans (Set.iUnion₂_subset fun y hy => ?_))
-  simpa [support] using hα y hy
+  exact (support_natCast_comp α).symm ▸ hα y hy
 
 /-- **Faces and supports.** Sending a face of the solution cone to the set of coordinates that do
 not vanish on it is an order isomorphism from the faces of `C_Φ` onto the supports of the natural
@@ -292,7 +309,7 @@ noncomputable def solutionConeFaceOrderIso [Finite κ] (Φ : Matrix κ ι ℤ) :
   toFun F := ⟨⋃ x ∈ F, support x, by
     obtain ⟨α, hα, hαF, h⟩ := exists_mem_solutionMonoid_forall_support_subset F.isFaceOf
     refine ⟨α, hα, subset_antisymm ?_ (Set.iUnion₂_subset h)⟩
-    simpa [support] using Set.subset_biUnion_of_mem (u := support) hαF⟩
+    exact support_natCast_comp α ▸ Set.subset_biUnion_of_mem (u := support) hαF⟩
   invFun S := Φ.solutionConeFace S
   left_inv F := by
     ext x
@@ -302,8 +319,8 @@ noncomputable def solutionConeFaceOrderIso [Finite κ] (Φ : Matrix κ ι ℤ) :
     refine Subtype.ext (subset_antisymm
       (Set.iUnion₂_subset fun x hx => (mem_solutionConeFace.1 hx).2) ?_)
     have h : (fun i => (α i : ℝ)) ∈ Φ.solutionConeFace (support α) :=
-      mem_solutionConeFace.2 ⟨natCast_mem_solutionCone_iff.2 hα, by simp [support]⟩
-    simpa [support] using Set.subset_biUnion_of_mem (u := support) h
+      mem_solutionConeFace.2 ⟨natCast_mem_solutionCone_iff.2 hα, (support_natCast_comp α).subset⟩
+    exact (support_natCast_comp α).symm.subset.trans (Set.subset_biUnion_of_mem (u := support) h)
   map_rel_iff' {F G} := by
     refine ⟨fun h x hx => (mem_face_solutionCone_iff G).2
       ⟨F.isFaceOf.le hx, (Set.subset_biUnion_of_mem (u := support) hx).trans h⟩, fun h => ?_⟩

@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Submonoid.Saturation
 public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Algebra.Order.Monoid.Submonoid
 public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.GroupTheory.Finiteness
+public import Mathlib.GroupTheory.Subgroup.Saturated
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 import TauCeti.Algebra.Order.Monoid.MaximalSupport
 
 /-!
