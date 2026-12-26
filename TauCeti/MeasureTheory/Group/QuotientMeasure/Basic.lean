@@ -617,7 +617,7 @@ commutes with the additive action of `H` and preserves `μ`, then the induced ad
 orbit space preserves the quotient measure. -/]
 theorem smulInvariantMeasure_quotientMeasure [HasOrbitCutoff ν X]
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
-    (L : Type*) [Monoid L] [MulAction L X] [SMulCommClass L H X] [MeasurableConstSMul L X]
+    (L : Type*) [SMul L X] [SMulCommClass L H X] [MeasurableConstSMul L X]
     [SMulInvariantMeasure L X μ] :
     SMulInvariantMeasure L (orbitRel.Quotient H X) (ν.quotientMeasure μ) := by
   refine ⟨fun l s hs ↦ ?_⟩
@@ -635,9 +635,8 @@ invariant under the induced action unfolds to an invariant measure on `X`. -/
 @[to_additive vaddInvariantMeasure_addOrbitUnfold /-- If an additive action on `X` commutes with the
 additive action of `H`, then a measure on the orbit space that is invariant under the induced
 additive action unfolds to an invariant measure on `X`. -/]
-instance smulInvariantMeasure_orbitUnfold (L : Type*) [Monoid L] [MulAction L X]
-    [SMulCommClass L H X] [MeasurableConstSMul L X]
-    [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ] :
+instance smulInvariantMeasure_orbitUnfold (L : Type*) [SMul L X] [SMulCommClass L H X]
+    [MeasurableConstSMul L X] [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ] :
     SMulInvariantMeasure L X (ν.orbitUnfold ρ) := by
   refine .of_measurePreserving fun l ↦ ⟨measurable_const_smul l, ext_of_lintegral _ fun f hf ↦ ?_⟩
   have hfl : Measurable fun x ↦ f (l • x) := hf.comp (measurable_const_smul l)

@@ -35,6 +35,8 @@ In the statements `H₁` is viewed as the subgroup `H₁.subgroupOf H₂` of `H�
 * `MeasureTheory.Measure.lintegral_quotientMeasure_stages`,
   `MeasureTheory.Measure.integral_quotientMeasure_stages`: integration in stages for nonnegative
   measurable and for integrable functions.
+* `MeasureTheory.Measure.measurable_lintegral_quotientMeasure_stages`: the inner integral for a
+  nonnegative measurable function is measurable, so that the formula can be iterated.
 * `MeasureTheory.Measure.ae_integrable_quotientMeasure_stages`,
   `MeasureTheory.Measure.integrable_integral_quotientMeasure_stages`: for an integrable function,
   the inner integral of the formula exists almost everywhere and is integrable.
@@ -130,8 +132,11 @@ private theorem lintegral_quotientMk_out_mul (h : H₁ ≤ H₂)
   rw [← hT.map_eq, lintegral_map (h_meas _) hT.measurable]
   simp only [hT_mk]
 
-@[to_additive]
-private theorem measurable_lintegral_quotientMk_out_mul (h : H₁ ≤ H₂)
+/-- The inner integral `H₂ g ↦ ∫_{H₁ \ H₂} F(H₁ b g)` of integration in stages is a measurable
+function on `H₂ \ G`, for measurable `F` on `H₁ \ G` with values in `[0, ∞]`. -/
+@[to_additive /-- The inner integral `H₂ + g ↦ ∫_{H₁ \ H₂} F(H₁ + b + g)` of integration in stages
+is a measurable function on `H₂ \ G`, for measurable `F` on `H₁ \ G` with values in `[0, ∞]`. -/]
+theorem measurable_lintegral_quotientMeasure_stages (h : H₁ ≤ H₂)
     [HasOrbitCutoff (measureSubgroupOf h ν₁) H₂]
     (hν₂ : MeasurePreserving (fun p : H₂ × H₁.subgroupOf H₂ ↦ p.2 • p.1)
       (((measureSubgroupOf h ν₁).cutoffMeasure ν₂).prod (measureSubgroupOf h ν₁)) ν₂)
@@ -157,7 +162,7 @@ private theorem measurable_map_quotientMk_out_mul (h : H₁ ≤ H₂)
   have h_ind : Measurable (s.indicator (1 : orbitRel.Quotient H₁ G → ℝ≥0∞)) :=
     measurable_one.indicator hs
   simpa only [← lintegral_map h_ind (measurable_quotientMk_out_mul _),
-    lintegral_indicator_one hs] using measurable_lintegral_quotientMk_out_mul h hν₂ h_ind
+    lintegral_indicator_one hs] using measurable_lintegral_quotientMeasure_stages h hν₂ h_ind
 
 variable [SFinite μ] [HasOrbitCutoff ν₁ G] (h : H₁ ≤ H₂)
   [HasOrbitCutoff (measureSubgroupOf h ν₁) H₂]
@@ -166,12 +171,14 @@ variable [SFinite μ] [HasOrbitCutoff ν₁ G] (h : H₁ ≤ H₂)
 `(b, a) ↦ a b` unfolds `ν₂` along `H₁` and `(g, b) ↦ b g` unfolds `μ` along `H₂`, and measurable `F`
 on `H₁ \ G` with values in `[0, ∞]`, `∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_{H₁ \ H₂} F(H₁ b g)`. For the
 hypotheses see `MeasureTheory.measurePreserving_cutoffMeasure` and
-`Subgroup.measurePreserving_smul_cutoffMeasure`. -/
+`Subgroup.measurePreserving_smul_cutoffMeasure`. The inner integral is a measurable function on
+`H₂ \ G` (`MeasureTheory.Measure.measurable_lintegral_quotientMeasure_stages`). -/
 @[to_additive /-- **Integration in stages for nonnegative functions**: for additive subgroups
 `H₁ ≤ H₂` of `G` such that `(b, a) ↦ a + b` unfolds `ν₂` along `H₁` and `(g, b) ↦ b + g` unfolds `μ`
 along `H₂`, and measurable `F` on `H₁ \ G` with values in `[0, ∞]`,
 `∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_{H₁ \ H₂} F(H₁ + b + g)`. For the hypotheses see
-`MeasureTheory.measurePreserving_addCutoffMeasure`. -/]
+`MeasureTheory.measurePreserving_addCutoffMeasure`. The inner integral is a measurable function on
+`H₂ \ G` (`MeasureTheory.Measure.measurable_lintegral_addQuotientMeasure_stages`). -/]
 theorem lintegral_quotientMeasure_stages
     (hν₂ : MeasurePreserving (fun p : H₂ × H₁.subgroupOf H₂ ↦ p.2 • p.1)
       (((measureSubgroupOf h ν₁).cutoffMeasure ν₂).prod (measureSubgroupOf h ν₁)) ν₂)
@@ -183,7 +190,7 @@ theorem lintegral_quotientMeasure_stages
   have hπ := measurePreserving_quotientMk_mul h hν₂ hμ
   have h_meas : Measurable fun p : G × H₂ ↦ F (Quotient.mk (orbitRel H₁ G) (p.2 * p.1)) :=
     hF.comp hπ.measurable
-  rw [lintegral_quotientMeasure (measurable_lintegral_quotientMk_out_mul h hν₂ hF),
+  rw [lintegral_quotientMeasure (measurable_lintegral_quotientMeasure_stages h hν₂ hF),
     ← hπ.map_eq, lintegral_map hF hπ.measurable, lintegral_prod _ h_meas.aemeasurable]
   simp only [lintegral_quotientMk_out_mul h hν₂ hF]
 
@@ -292,9 +299,25 @@ variable {G : Type*} [Group G] {H₁ H₂ : Subgroup G}
   {ν₁ : Measure H₁} [ν₁.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν₁] [ν₁.IsOpenPosMeasure]
   {ν₂ : Measure H₂} [ν₂.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν₂] [ν₂.IsOpenPosMeasure]
 
+omit [IsClosed (H₂ : Set G)] [ν₂.IsOpenPosMeasure] in
+/-- The inner integral `H₂ g ↦ ∫_{H₁ \ H₂} F(H₁ b g)` of integration in stages is a measurable
+function on `H₂ \ G`, for measurable `F` on `H₁ \ G` with values in `[0, ∞]`. -/
+theorem measurable_lintegral_quotientMeasure_stages (h : H₁ ≤ H₂)
+    (hmod₁ : ∀ a : H₁, modularCharacter (a : G) = modularCharacter a)
+    (hmod₂ : ∀ a : H₂, modularCharacter (a : G) = modularCharacter a)
+    {F : orbitRel.Quotient H₁ G → ℝ≥0∞} (hF : Measurable F) :
+    Measurable fun q : orbitRel.Quotient H₂ G ↦
+      ∫⁻ p, F (Quotient.mk (orbitRel H₁ G) (p.out * q.out))
+        ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ := by
+  have := locallyCompactSpace_subgroupOf h
+  exact Measure.measurable_lintegral_quotientMeasure_stages h
+    ((H₁.subgroupOf H₂).measurePreserving_smul_cutoffMeasure
+      (modularCharacter_coe_eq_of_le h hmod₁ hmod₂)) hF
+
 /-- **Integration in stages for nonnegative functions**: for closed subgroups `H₁ ≤ H₂` of `G`
 whose modular characters are restrictions of that of `G`, and measurable `F` on `H₁ \ G` with values
-in `[0, ∞]`, `∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_{H₁ \ H₂} F(H₁ b g)`. -/
+in `[0, ∞]`, `∫_{H₁ \ G} F = ∫_{H₂ \ G} ∫_{H₁ \ H₂} F(H₁ b g)`. The inner integral is a measurable
+function on `H₂ \ G` (`Subgroup.measurable_lintegral_quotientMeasure_stages`). -/
 theorem lintegral_quotientMeasure_stages (h : H₁ ≤ H₂)
     (hmod₁ : ∀ a : H₁, modularCharacter (a : G) = modularCharacter a)
     (hmod₂ : ∀ a : H₂, modularCharacter (a : G) = modularCharacter a)
