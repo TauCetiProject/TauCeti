@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Coordinate
+public import TauCeti.Probability.Distributions.Gaussian.Coordinate.Basic
 public import TauCeti.Probability.GraphicalModel.MarkovLaw
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Precision
