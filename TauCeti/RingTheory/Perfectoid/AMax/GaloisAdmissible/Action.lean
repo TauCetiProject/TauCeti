@@ -173,6 +173,18 @@ theorem map_frobGal_map_frobGal (m n : ℕ) (s t : PadicAlgCl ℓ ≃ₐ[ℚ_[�
   rw [← frobGal_mul, ← LinearMap.comp_apply, ← TensorProduct.map_comp]
   congr 2
 
+/-- With the action of `Γ` on `B_max` through `j`, `g` acts by `frobGal ℓ 0 (j g)`. -/
+theorem toAlgHom_bMaxAction (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (g : Γ) :
+    letI := bMaxAction j
+    haveI := smulCommClass_bMaxAction j
+    MulSemiringAction.toAlgHom ℤ_[ℓ] (BMax ℓ) g = frobGal ℓ 0 (j g) := by
+  let := bMaxAction j
+  have := smulCommClass_bMaxAction j
+  refine AlgHom.ext fun x ↦ ?_
+  rw [MulSemiringAction.toAlgHom_apply, bMaxAction_smul_def, frobGal_apply, pow_zero]
+  -- `φ ^ 0` is the identity, `1 * σ = σ` as algebra maps.
+  rfl
+
 /-- The action of `g` on `B_max ⊗ V` through `j` is `frobGal ℓ 0 (j g) ⊗ ρ g`. -/
 theorem periodAction_bMaxAction_apply (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
     (ρ : Representation ℤ_[ℓ] Γ V) (g : Γ) (x : BMax ℓ ⊗[ℤ_[ℓ]] V) :
@@ -182,12 +194,6 @@ theorem periodAction_bMaxAction_apply (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[�
       TensorProduct.map (frobGal ℓ 0 (j g)).toLinearMap (ρ g) x := by
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
-  rw [Representation.periodAction_apply]
-  have h : (MulSemiringAction.toAlgHom ℤ_[ℓ] (BMax ℓ) g).toLinearMap =
-      (frobGal ℓ 0 (j g)).toLinearMap := LinearMap.ext fun b ↦ by
-    rw [AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, MulSemiringAction.toAlgHom_apply,
-      bMaxAction_smul_def j g b, frobGal_apply 0 (j g) b, pow_zero]
-    exact (RingHom.id_apply _).symm
-  rw [h]
+  rw [Representation.periodAction_apply, toAlgHom_bMaxAction]
 
 end TauCeti.GaloisRep
