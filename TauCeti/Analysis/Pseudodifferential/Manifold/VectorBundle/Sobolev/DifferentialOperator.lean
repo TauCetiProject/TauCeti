@@ -111,9 +111,8 @@ theorem continuous_sectionChartSobolevExtension_of_mem_differentialOperators {m 
       (D j).val
   have hQ (j : Fin k) (i : α) (l) :
       Q j i l ∈ sectionClassicalPseudodifferentialOperators (m : ℝ) :=
-    mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators <| by
-      simpa using comp_mem_differentialOperators
-        (LinearMap.restrictScalars_mem_differentialOperators_zero _) (D j).property
+    mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators <|
+      LinearMap.restrictScalars_comp_mem_differentialOperators _ (D j).property
   have hsum (p : P) : A p = ∑ j, ∑ i, ∑ l, g j i l p • Q j i l := by
     ext1 u
     rw [hD (A p) (hA p) u]

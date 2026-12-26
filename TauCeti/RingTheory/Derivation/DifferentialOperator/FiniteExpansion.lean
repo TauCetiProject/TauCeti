@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.RingTheory.Finiteness.Projective
-import TauCeti.RingTheory.Connection.Atiyah
+import TauCeti.RingTheory.Connection.Evaluation
 import TauCeti.RingTheory.Derivation.PrincipalSymbol
 
 /-!
@@ -39,7 +39,8 @@ coefficients are the values `P(wⱼ)`.
 ## The argument
 
 Write `[P, g] = P ∘ g - g ∘ P` (`TauCeti.smulCommutator`), and let `∇ᵢ : M → M` be linear maps with
-`[∇ᵢ, g] = Xᵢ(g)`: connections along `Xᵢ`, which exist since `M` is projective
+`[∇ᵢ, g] = Xᵢ(g)`: the covariant derivatives along `Xᵢ` (`TauCeti.ModuleConnection.evalDerivation`)
+of a connection on `M`, which exists since `M` is projective
 (`TauCeti.ModuleConnection.instNonemptyOfProjective`). For `P` of order at most `m + 1` the *Euler
 identity* says that
 
@@ -245,16 +246,15 @@ private theorem exists_mem_valueExpansions_forall_apply_eq [Algebra ℚ R] [Modu
     simp [valueExpansion, mem_differentialOperators_zero_iff.1 hP]
   | succ m ih =>
     obtain ⟨T, hT, hTP⟩ := ih
-    -- Connections `∇ᵢ` along the `Xᵢ`, as maps `M → M`.
-    let c (i : ι) : ModuleConnection (X i) M := Classical.arbitrary _
-    let nabla (i : ι) : M →ₗ[R] M :=
-      (TensorProduct.rid A M).toLinearMap.restrictScalars R ∘ₗ (c i).toLinearMap
+    -- The covariant derivatives `∇ᵢ` along the `Xᵢ` of a connection on `M`.
+    let c : ModuleConnection (KaehlerDifferential.D R A) M := Classical.arbitrary _
+    let nabla (i : ι) : M →ₗ[R] M := c.evalDerivation (X i)
     have hnabla (i : ι) (g : A) : smulCommutator R g (nabla i) = X i g • LinearMap.id :=
-      LinearMap.ext fun u ↦ by simp [nabla, smulCommutator_apply_apply]
-    have hnabla₁ (i : ι) : nabla i ∈ differentialOperators R A M M 1 := by
-      simpa using comp_mem_differentialOperators
-        (LinearMap.restrictScalars_mem_differentialOperators_zero _)
-        (c i).toLinearMap_mem_differentialOperators_one
+      LinearMap.ext fun u ↦ by simp [nabla, smulCommutator_apply_apply,
+        ModuleConnection.evalDerivation_leibniz]
+    have hnabla₁ (i : ι) : nabla i ∈ differentialOperators R A M M 1 :=
+      mem_differentialOperators_succ_iff.2 fun g ↦ hnabla i g ▸ smul_mem_differentialOperators _
+        (LinearMap.restrictScalars_mem_differentialOperators_zero LinearMap.id)
     -- Expand both terms of `(m + 1) P = ∑ᵢ [P, fᵢ] ∘ ∇ᵢ + ((m + 1) P - ∑ᵢ [P, fᵢ] ∘ ∇ᵢ)`.
     refine ⟨algebraMap ℚ R (m + 1 : ℚ)⁻¹ •
       (∑ i, LinearMap.lcomp R N (nabla i) * (T * smulCommutator R (f i)) +

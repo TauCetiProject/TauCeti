@@ -24,9 +24,10 @@ a chart, cut off away from the point, have this property
 (`TauCeti.Manifold.exists_eventually_sum_smul_mvfderiv_eq`), and a partition of unity multiplying
 the fields adds these up. The manifold may have boundary and corners.
 
-Without boundary, it follows that every derivation `δ` of the complex-valued smooth functions into
-the smooth sections of a complex vector bundle is determined by its values at the `uₖ`:
-`δ g = ∑ₖ Xₖ(g) δ(uₖ)` (`TauCeti.Manifold.exists_fin_forall_derivation_apply_eq_sum`).
+Without boundary, it follows that for each complex vector bundle `F` there are finitely many
+complex-valued smooth functions `uₖ` and derivations `Xₖ` such that every derivation `δ` of the
+complex-valued smooth functions into the smooth sections of `F` is determined by its values at the
+`uₖ`: `δ g = ∑ₖ Xₖ(g) δ(uₖ)` (`TauCeti.Manifold.exists_fin_forall_derivation_apply_eq_sum`).
 
 ## References
 
@@ -80,10 +81,10 @@ theorem exists_fin_sum_mvfderiv_smul_eq :
   rw [← Finset.sum_smul, ← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ x), one_smul]
 
 variable (I M) in
-/-- **Derivations are determined by finitely many values.** On a compact manifold without boundary
-there are finitely many complex-valued smooth functions `u k` and derivations `X k` such that
-`δ g = ∑ k, X k g • δ (u k)` for every derivation `δ` into the smooth sections of a complex vector
-bundle. -/
+/-- **Derivations are determined by finitely many values.** Let `F` be a complex vector bundle over
+a compact manifold without boundary. There are finitely many complex-valued smooth functions `u k`
+and derivations `X k` such that `δ g = ∑ k, X k g • δ (u k)` for every derivation
+`δ : C^∞(M, ℂ) → Γ(F)`. -/
 theorem exists_fin_forall_derivation_apply_eq_sum [BoundarylessManifold I M] (W : Type*)
     [NormedAddCommGroup W] [NormedSpace ℂ W] (F : M → Type*) [TopologicalSpace (TotalSpace W F)]
     [∀ x, AddCommGroup (F x)] [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)]
