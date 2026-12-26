@@ -31,6 +31,8 @@ construction parallels `CategoryTheory.Functor.monObjOfFaithful` for monoid obje
 * `CategoryTheory.Functor.modObjObj_modObjOfFaithful`: its image under `F` is the given action.
 * `CategoryTheory.Functor.modObjObj_injective`: a faithful monoidal functor is injective on
   actions.
+* `CategoryTheory.Functor.modObj_eq_of_isModHom`: an action of `M` on `X` is determined by a
+  monomorphism from `F.obj X` to an object with an action of `F.obj M` which is equivariant for it.
 * `CategoryTheory.Functor.isModHom_map_iff`: a faithful monoidal functor reflects equivariant
   morphisms.
 * `CategoryTheory.Functor.map_lift_snd`: a monoidal functor carries `(m, x) ↦ (s (m, x), x)` to the
@@ -79,6 +81,23 @@ theorem modObjObj_injective (X : C) :
   refine ModObj.ext _ _ (F.map_injective ?_)
   have := congr(($e).smul)
   simpa [← cancel_epi (LaxMonoidal.μ F M X)] using this
+
+/-- **Uniqueness of an action through an equivariant monomorphism.** Let `f : F.obj X ⟶ Y` be a
+monomorphism to an object with an action of `F.obj M`. At most one action of `M` on `X` makes `f`
+equivariant for the transported action on `F.obj X`. -/
+theorem modObj_eq_of_isModHom {X : C} {Y : D} [ModObj (F.obj M) Y] (f : F.obj X ⟶ Y) [Mono f]
+    (m₁ m₂ : ModObj M X)
+    (h₁ : letI := m₁
+      letI := F.modObjObj M X
+      IsModHom (F.obj M) f)
+    (h₂ : letI := m₂
+      letI := F.modObjObj M X
+      IsModHom (F.obj M) f) : m₁ = m₂ := by
+  refine F.modObjObj_injective M X ?_
+  beta_reduce
+  refine ModObj.ext _ _ ?_
+  rw [← cancel_mono f]
+  exact h₁.smul_hom.trans h₂.smul_hom.symm
 
 /-- A faithful monoidal functor reflects equivariant morphisms. -/
 theorem isModHom_map_iff {X Y : C} [ModObj M X] [ModObj M Y] (f : X ⟶ Y) :
