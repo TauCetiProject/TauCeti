@@ -18,16 +18,16 @@ in `TauCeti.Analysis.InnerProductSpace.Gram.Pair`.
 ## Main results
 
 * `Matrix.real_det_gram_fin_three`: the formula for the determinant.
-* `Matrix.inner_sq_mul_norm_sq_add_le`: the determinant is nonnegative, written out.
+* `TauCeti.inner_sq_mul_norm_sq_add_le`: the determinant is nonnegative, written out.
 -/
 
 public section
 
 open scoped RealInnerProductSpace
 
-namespace Matrix
-
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+namespace Matrix
 
 /-- The Gram determinant of three vectors in a real inner product space. -/
 theorem real_det_gram_fin_three (u v w : E) :
@@ -36,11 +36,15 @@ theorem real_det_gram_fin_three (u v w : E) :
   simp [det_fin_three, gram_apply, real_inner_comm u v, real_inner_comm u w, real_inner_comm v w]
   ring
 
+end Matrix
+
+namespace TauCeti
+
 /-- The Gram determinant of three vectors is nonnegative. -/
 theorem inner_sq_mul_norm_sq_add_le (u v w : E) :
     ⟪u, v⟫ ^ 2 * ‖w‖ ^ 2 + ⟪u, w⟫ ^ 2 * ‖v‖ ^ 2 + ⟪v, w⟫ ^ 2 * ‖u‖ ^ 2 ≤
       ‖u‖ ^ 2 * ‖v‖ ^ 2 * ‖w‖ ^ 2 + 2 * (⟪u, v⟫ * ⟪u, w⟫ * ⟪v, w⟫) := by
-  have h := (posSemidef_gram ℝ ![u, v, w]).det_nonneg
-  rwa [real_det_gram_fin_three, sub_nonneg] at h
+  have h := (Matrix.posSemidef_gram ℝ ![u, v, w]).det_nonneg
+  rwa [Matrix.real_det_gram_fin_three, sub_nonneg] at h
 
-end Matrix
+end TauCeti

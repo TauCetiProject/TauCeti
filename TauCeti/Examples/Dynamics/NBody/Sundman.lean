@@ -15,7 +15,7 @@ Checks of `TauCeti.NBody.sundman_inequality`, `|C|² + (Σ mⱼ ⟪xⱼ, vⱼ⟫
 
 * In `ℝ³` and `ℝ²` the definition of `|C|²` is the usual one, by the cross product and by the
   scalar angular momentum.
-* For one body it is an equality (`TauCeti.NBody.sundman_eq_of_one_body`), so the
+* For one body it is an equality (`TauCeti.NBody.angularMomentumSq_add_sq_fin_one`), so the
   constant `2` cannot be lowered. At `x = (1, 2, 3)`, `v = (-2, 0, 5)` and mass `1` both sides are
   `406 = 14 · 29`.
 * Nonnegative masses are needed: for masses `1, -1` at the same point `(1, 0)`, with velocities

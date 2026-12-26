@@ -19,7 +19,7 @@ proves
 The left side is the scalar part of the product `a b d c` in the Clifford algebra. The proof does
 not use this: the left side is `⟪c, w⟫` for `w = ⟪a, b⟫ d - ⟪a, d⟫ b + ⟪b, d⟫ a`, and `‖a‖² ‖b‖²
 ‖d‖² - ‖w‖²` is the Gram determinant of `a, b, d`, which is nonnegative
-(`Matrix.inner_sq_mul_norm_sq_add_le`). For `a = b` and `c = d`
+(`TauCeti.inner_sq_mul_norm_sq_add_le`). For `a = b` and `c = d`
 both sides are `‖a‖² ‖c‖²`.
 
 ## Main results
@@ -47,7 +47,7 @@ theorem inner_mul_inner_sub_add_le_norm_mul_norm (a b c d : E) :
   have hn : ‖w‖ ≤ ‖a‖ * ‖b‖ * ‖d‖ := by
     refine le_of_sq_le_sq ?_ (by positivity)
     rw [mul_pow, mul_pow]
-    refine le_of_eq_of_le ?_ (sub_le_iff_le_add.2 (Matrix.inner_sq_mul_norm_sq_add_le a b d))
+    refine le_of_eq_of_le ?_ (sub_le_iff_le_add.2 (inner_sq_mul_norm_sq_add_le a b d))
     simp only [hw, ← real_inner_self_eq_norm_sq, inner_add_right, inner_sub_right, inner_add_left,
       inner_sub_left, real_inner_smul_right, real_inner_smul_left, real_inner_comm a b,
       real_inner_comm a d, real_inner_comm b d]
