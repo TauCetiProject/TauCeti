@@ -256,12 +256,13 @@ theorem eqOn_dirichletSemigroup_add_setIntegral_of_hasWeakLineDerivOn_gelfandDua
   simpa only [add_apply, energyFormH1L0_apply, ContinuousLinearMap.gelfandDual_apply] using ht v
 
 /-- **Duhamel's formula for the parabolic Dirichlet problem under Gårding's inequality.** Let `L`
-have time-independent coefficients, and let `κ ∈ ℝ` be such that the energy form of `L - κ`, the
-operator with mass coefficient `c - κ`, is coercive on `H¹₀(Ω)`; for `κ = -β` this is Gårding's
-inequality `α ‖v‖²_{H¹} - β ‖v‖²_{L²} ≤ a(v, v)` for the energy form `a` of `L`, and `L` itself
-need not be coercive. Let `g` be integrable on `(t₀, t₁)` with values in `L²(Ω)`, and let `u` be a
-weak solution of `∂ₜu + L u = g` in `(t₀, t₁) × Ω`, `u = 0` on `(t₀, t₁) × ∂Ω`: `u` is integrable
-on `(t₀, t₁)`, the image of `u` in `H⁻¹(Ω)` has weak time derivative `u'`, and
+have time-independent coefficients with essentially bounded energy density, and let `κ ∈ ℝ` be such
+that the energy form of `L - κ`, the operator with mass coefficient `c - κ`, is coercive on
+`H¹₀(Ω)`; for `κ = -β` this is Gårding's inequality `α ‖v‖²_{H¹} - β ‖v‖²_{L²} ≤ a(v, v)` for the
+energy form `a` of `L`, and `L` itself need not be coercive. Let `g` be integrable on `(t₀, t₁)`
+with values in `L²(Ω)`, and let `u` be a weak solution of `∂ₜu + L u = g` in `(t₀, t₁) × Ω`, `u = 0`
+on `(t₀, t₁) × ∂Ω`: `u` is integrable on `(t₀, t₁)`, the image of `u` in `H⁻¹(Ω)` has weak time
+derivative `u'`, and
 
 `u'(t)(v) + a(u(t), v) = ⟪g(t), v⟫_{L²(Ω)}` for all `v ∈ H¹₀(Ω)` and almost every `t`.
 

@@ -55,10 +55,10 @@ bound `β` satisfies `β² < 4λδ`, one can choose `0 < ε < λ` with `β² < 4
 coercivity constant `min (λ - ε) (δ - β²/(4ε))`, even on all of Euclidean space, in
 `TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_mass_lower_bound`.
 
-When the domain is a ball `B(x₀, ρ)`, its radius gives the Poincaré bound
-`‖v‖_{L²} ≤ ρ ‖∇v‖_{L²}` on `H¹₀(B(x₀, ρ))`. For nonnegative potential and `2βρ ≤ λ`,
-`TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_ball` uses this bound
-to solve the problem for every `H⁻¹` forcing.
+When the domain is a ball `B(x₀, ρ)`, its radius gives the Poincaré bound `‖v‖_{L²} ≤ ρ ‖∇v‖_{L²}`
+on `H¹₀(B(x₀, ρ))`. For a bounded nonnegative potential and `2βρ ≤ λ`,
+`TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_ball` uses this bound to solve
+the problem for every `H⁻¹` forcing.
 
 For domains contained in a slab or a ball, and for the bounded-domain and Poisson applications,
 see `TauCeti/Analysis/PDE/DirichletProblem/Poincare.lean`. When coercivity is unavailable, see
@@ -128,19 +128,19 @@ the constructed one, so it is available before, and independently of, uniqueness
 * `TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_mass_lower_bound`:
   existence and uniqueness on an arbitrary open domain when the potential absorbs the drift.
 * `TauCeti.PDE.UniformlyEllipticOn.isCoercive_energyFormH1L0_of_measure_ne_top`: coercivity on a
-  domain of finite measure with no drift and `c ≥ 0`.
-* `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_measure_ne_top`:
-  existence and uniqueness for `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = ℓ`, `c ≥ 0`, on a domain of finite measure
-  for every `ℓ ∈ H⁻¹(Ω)`.
+  domain of finite measure with no drift and bounded `c ≥ 0`.
+* `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_measure_ne_top`: existence
+  and uniqueness for `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = ℓ`, `c ≥ 0` bounded, on a domain of finite measure for
+  every `ℓ ∈ H⁻¹(Ω)`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_forall_energyFormH1_eq_divergence_of_measure_ne_top`:
   a weak solution in `H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼv) = ∂ᵢHⁱ`, `H ∈ L²(Ω; ℝⁿ)`, on a domain of finite
   measure.
 * `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_ball`: existence and
-  uniqueness for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = ℓ`, `c ≥ 0`, on a ball `B(x₀, ρ)` with `2βρ ≤ λ`,
-  for every `ℓ ∈ H⁻¹`.
+  uniqueness for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = ℓ`, `c ≥ 0` bounded, on a ball `B(x₀, ρ)` with
+  `2βρ ≤ λ`, for every `ℓ ∈ H⁻¹`.
 * `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_setIntegral_of_memLp`:
-  existence and uniqueness for `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f`, `c ≥ 0`, on a domain of finite measure
-  with data `f ∈ Lʳ(Ω)`, `r ≥ 1` with `r > 2n/(n+2)`, which need not be square integrable.
+  existence and uniqueness for `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f`, `c ≥ 0` bounded, on a domain of finite
+  measure with data `f ∈ Lʳ(Ω)`, `r ≥ 1` with `r > 2n/(n+2)`, which need not be square integrable.
 * `TauCeti.PDE.UniformlyEllipticOn.forall_energyFormH1_sub_eq_divergence`: the difference of the
   weak solutions in `H¹₀(Ω)` for divergence data `G₁, G₂` is the weak solution for `G₁ - G₂`.
 * `TauCeti.PDE.energyFormIntegral_jetField_ofExponentLEL_eq_divergence`: such a weak solution,
@@ -589,8 +589,8 @@ theorem isClosed_dirichletGraph
 /-! ### Coercivity and Lax--Milgram -/
 
 /-- **A diagonal lower bound is coercivity.** The energy-form file proves bounds of the shape
-`C‖u‖² ≤ a(u, u)`; this packages one, together with positivity of its constant, as the
-`IsCoercive` hypothesis of Mathlib's Lax--Milgram theorem. -/
+`C‖u‖² ≤ a(u, u)`; this packages one, together with positivity of its constant, as the `IsCoercive`
+hypothesis of Mathlib's Lax--Milgram theorem, when the energy density is essentially bounded. -/
 theorem isCoercive_energyFormH1L0
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hC : 0 < C)
@@ -602,8 +602,8 @@ theorem isCoercive_energyFormH1L0
   calc C * ‖w‖ * ‖w‖ = C * ‖w‖ ^ 2 := by ring
     _ ≤ _ := hlower w
 
-/-- **The weak solution of the Dirichlet problem**, produced by Lax--Milgram from coercivity of
-the energy form. It is characterised by
+/-- **The weak solution of the Dirichlet problem**, produced by Lax--Milgram when the energy density
+is essentially bounded and the energy form is coercive on `H¹₀(Ω)`. It is characterised by
 `TauCeti.PDE.isWeakSolutionDirichlet_weakSolutionDirichlet` together with
 `TauCeti.PDE.eq_weakSolutionDirichlet`. -/
 def weakSolutionDirichlet
@@ -1039,8 +1039,8 @@ theorem UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_setIntegral_of_m
 
 /-! ### Solutions for `Lᵖ` divergence data -/
 
-/-- The difference of two weak solutions in `H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢGⁱ` with data
-`G₁, G₂ ∈ L²(Ω; ℝⁿ)` is the weak solution with datum `G₁ - G₂`. -/
+/-- For measurable, uniformly elliptic `a`, the difference of two weak solutions in `H¹₀(Ω)` of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢGⁱ` with data `G₁, G₂ ∈ L²(Ω; ℝⁿ)` is the weak solution with datum `G₁ - G₂`. -/
 theorem UniformlyEllipticOn.forall_energyFormH1_sub_eq_divergence [DecidableEq ι] {lam Lam : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -1089,11 +1089,11 @@ theorem energyFormIntegral_jetField_ofExponentLEL_eq_divergence
 
 open Filter Topology in
 /-- **Extension of an `Lᵖ` estimate from square integrable data.** Let `p ≤ 2` and `q` be Hölder
-conjugate exponents, so that `q ≥ 2`, and let `Ω` have finite measure. If every weak solution in
-`H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢGⁱ` with `G ∈ L²(Ω; ℝⁿ)` satisfies `‖∇u‖_{Lᵖ} ≤ D ‖G‖_{Lᵖ}`,
-then for every `F ∈ Lᵖ(Ω; ℝⁿ)` there is `u ∈ W^{1,p}_0(Ω)` with `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every
-`v ∈ W^{1,q}_0(Ω)` and `‖∇u‖_{Lᵖ} ≤ D ‖F‖_{Lᵖ}`: the limit of the solutions for simple data
-`Gₙ → F`. -/
+conjugate exponents, so that `q ≥ 2`, let `Ω` have finite measure, and let `a` be measurable and
+uniformly elliptic on `Ω`. If every weak solution in `H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢGⁱ` with
+`G ∈ L²(Ω; ℝⁿ)` satisfies `‖∇u‖_{Lᵖ} ≤ D ‖G‖_{Lᵖ}`, then for every `F ∈ Lᵖ(Ω; ℝⁿ)` there is
+`u ∈ W^{1,p}_0(Ω)` with `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` and
+`‖∇u‖_{Lᵖ} ≤ D ‖F‖_{Lᵖ}`: the limit of the solutions for simple data `Gₙ → F`. -/
 theorem exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le
     [DecidableEq ι] [Nonempty ι] {lam Lam : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
     [p.HolderConjugate q] (hp2 : p ≤ 2)

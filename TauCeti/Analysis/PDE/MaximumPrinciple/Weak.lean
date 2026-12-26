@@ -13,12 +13,13 @@ import TauCeti.Analysis.PDE.EnergyForm.Garding
 /-!
 # Weak maximum and comparison principles
 
-For a coercive divergence-form energy form, a weak subsolution with nonpositive boundary data
-is nonpositive almost everywhere. The boundary condition is expressed by membership of the
-positive part in `W^{1,2}_0(Ω)`. It is meaningful on arbitrary open domains and requires no trace
-operator or regularity of the boundary. The corresponding condition on `(u - v)⁺` gives the
-weak comparison principle. For nonnegative potential, a boundary bound `k ≥ 0` is expressed
-by `(u - k)⁺ ∈ W^{1,2}_0(Ω)` and implies `u ≤ k` almost everywhere.
+For a coercive divergence-form energy form, a weak subsolution with nonpositive boundary data is
+nonpositive almost everywhere. The boundary condition is expressed by membership of the positive
+part in `W^{1,2}_0(Ω)`. It is meaningful on arbitrary open domains and requires no trace operator or
+regularity of the boundary. When the energy density is essentially bounded, the corresponding
+condition on `(u - v)⁺` gives the weak comparison principle; if moreover the potential is
+nonnegative, a boundary bound `k ≥ 0` is expressed by `(u - k)⁺ ∈ W^{1,2}_0(Ω)` and implies `u ≤ k`
+almost everywhere.
 
 For `-div(a ∇u) + b · ∇u + c u`, uniform ellipticity, bounded measurable coefficients,
 `c ≥ 0`, a Poincaré bound `P`, and drift smallness `βP < λ` suffice. On a domain contained
@@ -87,8 +88,9 @@ theorem energyFormH1_posPart_right (u : W1p mu Omega 2) :
     rw [hjet]
     simp only [map_zero]
 
-/-- The energy of `(u - k)⁺` is bounded by the energy obtained by testing `u` against it,
-provided the potential and the truncation level `k` are nonnegative. -/
+/-- The energy of `(u - k)⁺` is bounded by the energy obtained by testing `u` against it, provided
+the energy density is essentially bounded and the potential and the truncation level `k` are
+nonnegative. -/
 theorem energyFormH1_posPartAbove_self_le
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hc : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ c x) {k : ℝ} (hk : 0 ≤ k)
@@ -165,9 +167,9 @@ theorem value_nonpos_of_energyFormH1_nonpos {u : W1p mu Omega 2}
   rw [hz] at hx
   exact (le_max_left _ _).trans hx.symm.le
 
-/-- A weak subsolution with boundary values at most `k ≥ 0` is at most `k` almost everywhere
-when the potential is nonnegative and the energy is coercive on `W^{1,2}_0(Ω)`. The boundary
-condition is expressed by `(u - k)⁺ ∈ W^{1,2}_0(Ω)`. -/
+/-- A weak subsolution with boundary values at most `k ≥ 0` is at most `k` almost everywhere when
+the energy density is essentially bounded, the potential is nonnegative and the energy is coercive
+on `W^{1,2}_0(Ω)`. The boundary condition is expressed by `(u - k)⁺ ∈ W^{1,2}_0(Ω)`. -/
 theorem value_le_of_energyFormH1_nonpos
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hc : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ c x) {k : ℝ} (hk : 0 ≤ k)
@@ -193,8 +195,8 @@ theorem value_le_of_energyFormH1_nonpos
   rw [hz] at hx
   exact sub_nonpos.mp ((le_max_left _ _).trans hx.symm.le)
 
-/-- Weak comparison for a coercive energy form: ordered weak operator values and
-`(u - v)⁺ ∈ W^{1,2}_0(Ω)` imply `u ≤ v` almost everywhere. -/
+/-- Weak comparison for a coercive energy form with essentially bounded energy density: ordered weak
+operator values and `(u - v)⁺ ∈ W^{1,2}_0(Ω)` imply `u ≤ v` almost everywhere. -/
 theorem value_le_of_energyFormH1_le {u v : W1p mu Omega 2}
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hboundary : W1p.posPart (by norm_num) (u - v) ∈ w1p0Submodule mu Omega 2)

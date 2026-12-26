@@ -100,11 +100,11 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.Is
 
 /-! ### The realization -/
 
-/-- **The Dirichlet realization** of `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` on `L²(Ω)`, for an energy
-form that is coercive on `H¹₀(Ω)`. It is the inverse of the solution operator
-`S = TauCeti.PDE.dirichletSolutionOperator`, which is injective. Its domain consists of the
-values of the `u ∈ H¹₀(Ω)` with `L u ∈ L²(Ω)` weakly, and it sends such a `u` to `L u`: `(u, f)`
-lies on its graph exactly when `a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`
+/-- **The Dirichlet realization** of `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` on `L²(Ω)`, for an
+essentially bounded energy density whose energy form is coercive on `H¹₀(Ω)`. It is the inverse of
+the solution operator `S = TauCeti.PDE.dirichletSolutionOperator`, which is injective. Its domain
+consists of the values of the `u ∈ H¹₀(Ω)` with `L u ∈ L²(Ω)` weakly, and it sends such a `u` to
+`L u`: `(u, f)` lies on its graph exactly when `a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`
 (`TauCeti.PDE.mem_graph_dirichletOperator_iff`). -/
 def dirichletOperator
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))

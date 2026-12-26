@@ -19,8 +19,9 @@ import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 Let `Ω` be an open set, `Γ` a set, typically a part of the boundary, and
 `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` a divergence-form operator with energy form `B`
-(`TauCeti.PDE.energyFormH1`). For `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*` the weak form of the mixed
-problem asks for `u ∈ H¹(Ω)` with
+(`TauCeti.PDE.energyFormH1`). Throughout, the energy density is assumed to be essentially bounded,
+so that `B` is a bounded bilinear form on `H¹(Ω)`. For `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*` the weak
+form of the mixed problem asks for `u ∈ H¹(Ω)` with
 
 `u - g ∈ H¹_Γ(Ω)` and `B(u, v) = ℓ v` for every `v ∈ H¹_Γ(Ω)`,
 
@@ -200,8 +201,8 @@ theorem energyFormH1LVanishingOn_apply
     energyFormH1L_apply]
   simp only [Submodule.subtypeL_apply]
 
-/-- **A diagonal lower bound is coercivity.** A bound `C ‖w‖² ≤ B(w, w)` on `H¹_Γ(Ω)` with
-`0 < C` makes the energy form coercive there. -/
+/-- **A diagonal lower bound is coercivity.** A bound `C ‖w‖² ≤ B(w, w)` on `H¹_Γ(Ω)` with `0 < C`
+makes the energy form coercive there, when the energy density is essentially bounded. -/
 theorem isCoercive_energyFormH1LVanishingOn
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hC : 0 < C)
@@ -296,10 +297,11 @@ private theorem isCoercive_bilinearComp :
       (W1pVanishingOn mu Omega 2 Γ).subtypeL) :=
   energyFormH1LVanishingOn_eq_bilinearComp hcoeff ▸ hcoercive
 
-/-- **The solution map of the mixed problem.** For a form coercive on `H¹_Γ(Ω)` it sends a
-Dirichlet datum `g ∈ H¹(Ω)` and a forcing `ℓ ∈ (H¹_Γ(Ω))*` to the unique `u ∈ H¹(Ω)` with
-`u - g ∈ H¹_Γ(Ω)` and `B(u, v) = ℓ v` for every `v ∈ H¹_Γ(Ω)`, and it is linear and bounded in
-the pair `(g, ℓ)`. It is characterized by `TauCeti.PDE.mixedSolutionL_eq_iff`. -/
+/-- **The solution map of the mixed problem.** For an essentially bounded energy density whose
+energy form is coercive on `H¹_Γ(Ω)` it sends a Dirichlet datum `g ∈ H¹(Ω)` and a forcing
+`ℓ ∈ (H¹_Γ(Ω))*` to the unique `u ∈ H¹(Ω)` with `u - g ∈ H¹_Γ(Ω)` and `B(u, v) = ℓ v` for every
+`v ∈ H¹_Γ(Ω)`, and it is linear and bounded in the pair `(g, ℓ)`. It is characterized by
+`TauCeti.PDE.mixedSolutionL_eq_iff`. -/
 def mixedSolutionL :
     (W1p mu Omega 2 × StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) →L[ℝ] W1p mu Omega 2 :=
   (isCoercive_bilinearComp hcoeff hcoercive).solutionWithLifting
@@ -359,11 +361,11 @@ theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq (g :
 
 omit hcoercive in
 include hcoeff in
-/-- **Dirichlet's principle for the mixed problem.** Let the energy form be symmetric on `H¹(Ω)`
-and nonnegative on `H¹_Γ(Ω)`. For a Dirichlet datum `g ∈ H¹(Ω)` and a forcing
-`ℓ ∈ (H¹_Γ(Ω))*`, the energy `J(w) = B(g + w, g + w) / 2 - ℓ w` has a minimum on `H¹_Γ(Ω)` at
-`w₀` exactly when `u = g + w₀` solves the mixed problem: `B(u, v) = ℓ v` for every
-`v ∈ H¹_Γ(Ω)`.
+/-- **Dirichlet's principle for the mixed problem.** Let the energy density be essentially bounded,
+and let the energy form be symmetric on `H¹(Ω)` and nonnegative on `H¹_Γ(Ω)`. For a Dirichlet datum
+`g ∈ H¹(Ω)` and a forcing `ℓ ∈ (H¹_Γ(Ω))*`, the energy `J(w) = B(g + w, g + w) / 2 - ℓ w` has a
+minimum on `H¹_Γ(Ω)` at `w₀` exactly when `u = g + w₀` solves the mixed problem: `B(u, v) = ℓ v` for
+every `v ∈ H¹_Γ(Ω)`.
 
 The functions `g + w` run over the affine space `g + H¹_Γ(Ω)` of functions with Dirichlet datum
 `g` on `Γ`, and `J(w) = B(g + w, g + w) / 2 - ℓ ((g + w) - g)`, so this says that the solutions are
@@ -391,10 +393,10 @@ omit hcoercive in
 include hcoeff in
 open scoped Pointwise in
 /-- **Dirichlet's principle for the mixed problem, over the affine space `g + H¹_Γ(Ω)`.** Let the
-energy form be symmetric on `H¹(Ω)` and nonnegative on `H¹_Γ(Ω)`, and let `ℓ` be a bounded
-functional on all of `H¹(Ω)`. Among the functions `v ∈ H¹(Ω)` with `v - g ∈ H¹_Γ(Ω)`, the energy
-`B(v, v) / 2 - ℓ v` has a minimum at `u` exactly when `u` solves the mixed problem:
-`B(u, v) = ℓ v` for every `v ∈ H¹_Γ(Ω)`. -/
+energy density be essentially bounded, let the energy form be symmetric on `H¹(Ω)` and nonnegative
+on `H¹_Γ(Ω)`, and let `ℓ` be a bounded functional on all of `H¹(Ω)`. Among the functions `v ∈ H¹(Ω)`
+with `v - g ∈ H¹_Γ(Ω)`, the energy `B(v, v) / 2 - ℓ v` has a minimum at `u` exactly when `u` solves
+the mixed problem: `B(u, v) = ℓ v` for every `v ∈ H¹_Γ(Ω)`. -/
 theorem isMinOn_setOf_sub_mem_w1pVanishingOnSubmodule_iff_forall_energyFormH1_eq
     (hsymm : ∀ v w : W1p mu Omega 2, energyFormH1 a b c v w = energyFormH1 a b c w v)
     (hnonneg : ∀ w : W1pVanishingOn mu Omega 2 Γ,
@@ -426,10 +428,10 @@ theorem isMinOn_setOf_sub_mem_w1pVanishingOnSubmodule_iff_forall_energyFormH1_eq
       fun h w hw => (energyFormH1L_apply hcoeff u w).trans (h ⟨w, hw⟩)⟩)
   simp only [isMinOn_iff, div_le_div_iff_of_pos_right (two_pos : (0 : ℝ) < 2)]
 
-/-- **Dirichlet's principle for a coercive symmetric form.** If the energy form is symmetric on
-`H¹(Ω)` and coercive on `H¹_Γ(Ω)`, then `w₀ ∈ H¹_Γ(Ω)` minimizes the energy
-`J(w) = B(g + w, g + w) / 2 - ℓ w` exactly when `g + w₀` is the solution of the mixed problem for
-`(g, ℓ)`. -/
+/-- **Dirichlet's principle for a coercive symmetric form.** If the energy density is essentially
+bounded and the energy form is symmetric on `H¹(Ω)` and coercive on `H¹_Γ(Ω)`, then `w₀ ∈ H¹_Γ(Ω)`
+minimizes the energy `J(w) = B(g + w, g + w) / 2 - ℓ w` exactly when `g + w₀` is the solution of the
+mixed problem for `(g, ℓ)`. -/
 theorem isMinOn_iff_mixedSolutionL_eq
     (hsymm : ∀ v w : W1p mu Omega 2, energyFormH1 a b c v w = energyFormH1 a b c w v)
     (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ))
@@ -444,11 +446,11 @@ theorem isMinOn_iff_mixedSolutionL_eq
       (fun v w => by simpa only [energyFormH1L_apply] using hsymm v w) g ℓ w₀
 
 include hcoercive in
-/-- **The energy of the mixed problem has exactly one minimizer.** If the energy form is symmetric
-on `H¹(Ω)` and coercive on `H¹_Γ(Ω)`, then for every Dirichlet datum `g ∈ H¹(Ω)` and every forcing
-`ℓ ∈ (H¹_Γ(Ω))*` the energy `J(w) = B(g + w, g + w) / 2 - ℓ w` has exactly one minimizer `w₀` on
-`H¹_Γ(Ω)`, and `g + w₀` is the solution of the mixed problem
-(`TauCeti.PDE.isMinOn_iff_mixedSolutionL_eq`). -/
+/-- **The energy of the mixed problem has exactly one minimizer.** If the energy density is
+essentially bounded and the energy form is symmetric on `H¹(Ω)` and coercive on `H¹_Γ(Ω)`, then for
+every Dirichlet datum `g ∈ H¹(Ω)` and every forcing `ℓ ∈ (H¹_Γ(Ω))*` the energy
+`J(w) = B(g + w, g + w) / 2 - ℓ w` has exactly one minimizer `w₀` on `H¹_Γ(Ω)`, and `g + w₀` is the
+solution of the mixed problem (`TauCeti.PDE.isMinOn_iff_mixedSolutionL_eq`). -/
 theorem existsUnique_w1pVanishingOn_isMinOn_energyFormH1
     (hsymm : ∀ v w : W1p mu Omega 2, energyFormH1 a b c v w = energyFormH1 a b c w v)
     (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
@@ -465,9 +467,10 @@ variable (hC : 0 < C)
 
 include hC hlower
 
-/-- **The energy estimate for the mixed problem.** If `C ‖w‖² ≤ B(w, w)` on `H¹_Γ(Ω)` with
-`0 < C`, the solution `u` for `(g, ℓ)` satisfies `‖u - g‖ ≤ (‖ℓ‖ + ‖B‖ ‖g‖) / C`, where `‖B‖` is
-the norm of the energy form as a bounded bilinear form on `H¹(Ω)`. -/
+/-- **The energy estimate for the mixed problem.** Let the energy density be essentially bounded. If
+`C ‖w‖² ≤ B(w, w)` on `H¹_Γ(Ω)` with `0 < C`, the solution `u` for `(g, ℓ)` satisfies
+`‖u - g‖ ≤ (‖ℓ‖ + ‖B‖ ‖g‖) / C`, where `‖B‖` is the norm of the energy form as a bounded bilinear
+form on `H¹(Ω)`. -/
 theorem norm_mixedSolutionL_sub_le (g : W1p mu Omega 2)
     (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
     ‖mixedSolutionL hcoeff hcoercive (g, ℓ) - g‖ ≤ (‖ℓ‖ + ‖energyFormH1L hcoeff‖ * ‖g‖) / C := by
@@ -538,9 +541,9 @@ namespace UniformlyEllipticOn
 
 variable [DecidableEq ι] {lam Lam gamma : ℝ}
 
-/-- **Coercivity on `H¹_Γ(Ω)` from a mass floor.** For a uniformly elliptic principal
-coefficient with constant `λ`, no drift and a mass coefficient with `0 < δ ≤ c` on `Ω`, the energy
-form is coercive on `H¹_Γ(Ω)` for every `Γ`, with constant `min λ δ`. -/
+/-- **Coercivity on `H¹_Γ(Ω)` from a mass floor.** For a measurable uniformly elliptic principal
+coefficient with constant `λ`, no drift and a bounded measurable mass coefficient with `0 < δ ≤ c`
+on `Ω`, the energy form is coercive on `H¹_Γ(Ω)` for every `Γ`, with constant `min λ δ`. -/
 theorem isCoercive_energyFormH1LVanishingOn_of_mass_lower_bound {delta : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -556,10 +559,10 @@ theorem isCoercive_energyFormH1LVanishingOn_of_mass_lower_bound {delta : ℝ}
     (memLp_top_of_bound hc gamma (hmem.mono hc_bound)) (hmem.mono hb_zero) hdelta
     (hmem.mono hc_lower) hcoeff
 
-/-- **Coercivity on `H¹_Γ(Ω)` from a Poincaré–Friedrichs inequality.** For a uniformly elliptic
-principal coefficient with constant `λ`, no drift and a bounded mass coefficient `c ≥ 0`, if
-`‖u‖_{L²} ≤ P ‖∇u‖_{L²}` for every `u ∈ H¹_Γ(Ω)`, the energy form is coercive on `H¹_Γ(Ω)` with
-constant `λ / (P² + 1)`. -/
+/-- **Coercivity on `H¹_Γ(Ω)` from a Poincaré–Friedrichs inequality.** For a measurable uniformly
+elliptic principal coefficient with constant `λ`, no drift and a bounded measurable mass coefficient
+`c ≥ 0`, if `‖u‖_{L²} ≤ P ‖∇u‖_{L²}` for every `u ∈ H¹_Γ(Ω)`, the energy form is coercive on
+`H¹_Γ(Ω)` with constant `λ / (P² + 1)`. -/
 theorem isCoercive_energyFormH1LVanishingOn_of_poincare {P : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -806,8 +809,9 @@ include hcoeff in
 /-- **Dirichlet's principle for the mixed problem with interior and conormal data.** Let
 `Ω ⊆ EuclideanSpace ℝ ι` be a bounded Lipschitz domain,
 `σ = μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]` the codimension-one Hausdorff (surface) measure on its
-frontier and `T` the trace. Let the energy form `B` be symmetric on `H¹(Ω)` and nonnegative on
-`H¹_Γ(Ω)`. Among the functions `v ∈ H¹(Ω)` with `v - g ∈ H¹_Γ(Ω)`, the energy
+frontier and `T` the trace. Let the energy density be essentially bounded, and let the energy form
+`B` be symmetric on `H¹(Ω)` and nonnegative on `H¹_Γ(Ω)`. Among the functions `v ∈ H¹(Ω)` with
+`v - g ∈ H¹_Γ(Ω)`, the energy
 
 `B(v, v) / 2 - (∫_Ω f v + ∫_{∂Ω \ Γ} h · T v dσ)`
 
@@ -839,12 +843,12 @@ theorem isMinOn_energyFormH1_sub_setIntegral_add_setIntegral_iff
       (dataForcingL hΩ hb f h) hu
 
 include hcoercive in
-/-- **The energy of the mixed problem with interior and conormal data has exactly one minimizer,
-for a coercive symmetric form.** Let `Ω ⊆ EuclideanSpace ℝ ι` be a bounded Lipschitz domain,
+/-- **The energy of the mixed problem with interior and conormal data has exactly one minimizer, for
+a coercive symmetric form.** Let `Ω ⊆ EuclideanSpace ℝ ι` be a bounded Lipschitz domain,
 `σ = μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]` the codimension-one Hausdorff (surface) measure on its
-frontier and `T` the trace. If the energy form `B` is symmetric on `H¹(Ω)` and coercive on
-`H¹_Γ(Ω)`, then for every Dirichlet datum `g ∈ H¹(Ω)`, interior datum `f ∈ L²(Ω)` and conormal
-datum `h ∈ L²(∂Ω \ Γ, σ)`, the energy
+frontier and `T` the trace. If the energy density is essentially bounded and the energy form `B` is
+symmetric on `H¹(Ω)` and coercive on `H¹_Γ(Ω)`, then for every Dirichlet datum `g ∈ H¹(Ω)`, interior
+datum `f ∈ L²(Ω)` and conormal datum `h ∈ L²(∂Ω \ Γ, σ)`, the energy
 
 `B(v, v) / 2 - (∫_Ω f v + ∫_{∂Ω \ Γ} h · T v dσ)`
 
@@ -871,10 +875,10 @@ theorem existsUnique_sub_mem_isMinOn_energyFormH1_sub_setIntegral_add_setIntegra
     existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_setIntegral_add_setIntegral
       hcoeff hcoercive hΩ hb g f h
 
-/-- **The energy estimate for the mixed problem with interior and conormal data.** If
-`C ‖w‖² ≤ B(w, w)` on `H¹_Γ(Ω)` with `0 < C`, the solution `u` for the data `(g, f, h)` satisfies
-`‖u - g‖ ≤ (‖f‖ + ‖T‖ ‖h‖ + ‖B‖ ‖g‖) / C`, where `T` is the trace on `H¹(Ω)` and `‖B‖` the norm of
-the energy form as a bounded bilinear form on `H¹(Ω)`. -/
+/-- **The energy estimate for the mixed problem with interior and conormal data.** Let the energy
+density be essentially bounded. If `C ‖w‖² ≤ B(w, w)` on `H¹_Γ(Ω)` with `0 < C`, the solution `u`
+for the data `(g, f, h)` satisfies `‖u - g‖ ≤ (‖f‖ + ‖T‖ ‖h‖ + ‖B‖ ‖g‖) / C`, where `T` is the trace
+on `H¹(Ω)` and `‖B‖` the norm of the energy form as a bounded bilinear form on `H¹(Ω)`. -/
 theorem norm_mixedSolutionL_mixedForcingL_sub_le {C : ℝ} (hC : 0 < C)
     (hlower : ∀ w : W1pVanishingOn mu Omega 2 Γ,
       C * ‖w‖ ^ 2 ≤ energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2))
