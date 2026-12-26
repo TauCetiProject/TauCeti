@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 import TauCeti.Algebra.Homology.Bifunctor.Single
+import TauCeti.Algebra.Homology.Bifunctor.TwoTermSupport
 import TauCeti.Algebra.Homology.Monoidal.Summand
 import TauCeti.CategoryTheory.GradedObject.Monoidal
 
@@ -23,6 +25,10 @@ with coefficients in `M`.
 
 This is Mathlib's `HomologicalComplex.rightUnitor` with an arbitrary object in place of the
 monoidal unit.
+
+On the other side, for a cochain complex `P`, the complex `N ⊗ P` with terms `N ⊗ Pⁿ`
+(`HomologicalComplex.tensorCoefficients`) is the tensor product `N[0] ⊗ P`
+(`CochainComplex.tensorCoefficientsIsoSingleTensor`).
 -/
 
 public section
@@ -129,3 +135,35 @@ lemma tensorSingleIso_hom_naturality_right {M' : C} [HasTensor K ((single C c 0)
 end Naturality
 
 end HomologicalComplex
+
+namespace CochainComplex
+
+open HomologicalComplex
+
+variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [HasZeroObject C] (P : CochainComplex C ℤ) (N : C)
+  [∀ K : CochainComplex C ℤ, HasTensor ((single C (.up ℤ) 0).obj N) K]
+
+/-- The complex `N ⊗ P` is the tensor product of `N`, placed in degree zero, with `P`. -/
+def tensorCoefficientsIsoSingleTensor :
+    P.tensorCoefficients.obj N ≅ tensorObj ((single C (.up ℤ) 0).obj N) P :=
+  (((curriedTensor C).mapBifunctorSingleRowZeroNatIso N).app P).symm
+
+/-- In degree `n`, `tensorCoefficientsIsoSingleTensor` identifies `N` with the term in degree zero
+of the single complex and includes the summand of bidegree `(0, n)`. -/
+@[simp]
+theorem tensorCoefficientsIsoSingleTensor_hom_f (n : ℤ) :
+    (P.tensorCoefficientsIsoSingleTensor N).hom.f n =
+      (singleObjXSelf (.up ℤ) 0 N).inv ▷ P.X n ≫ ιTensorObj _ P 0 n n (zero_add n) :=
+  (curriedTensor C).mapBifunctorSingleRowZeroNatIso_inv_app_f N P n
+
+/-- On the summand of bidegree `(0, n)`, the inverse of `tensorCoefficientsIsoSingleTensor` is the
+identification of the term in degree zero of the single complex with `N`. -/
+@[reassoc (attr := simp)]
+theorem ι_tensorCoefficientsIsoSingleTensor_inv_f (n : ℤ) :
+    ιTensorObj ((single C (.up ℤ) 0).obj N) P 0 n n (zero_add n) ≫
+        (P.tensorCoefficientsIsoSingleTensor N).inv.f n =
+      (singleObjXSelf (.up ℤ) 0 N).hom ▷ P.X n :=
+  (curriedTensor C).ι_mapBifunctorSingleRowZeroNatIso_hom_app_f N P n
+
+end CochainComplex

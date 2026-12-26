@@ -242,12 +242,11 @@ instance preservesColimitsOfShape_Tor_flip_obj {J : Type*} [Category* J] [HasCol
   have : PreservesColimitsOfShape J P.complex.tensorCoefficients :=
     HomologicalComplex.preservesColimitsOfShape_of_eval _ fun k ↦
       inferInstanceAs (PreservesColimitsOfShape J (tensorRight (P.complex.X k)))
-  let e : (Tor C n).flip.obj Y ≅
-      P.complex.tensorCoefficients ⋙ HomologicalComplex.homologyFunctor C _ n :=
+  let e : (Tor C n).flip.obj Y ≅ P.complex.homologyCoefficients n :=
     NatIso.ofComponents (fun X ↦ P.isoLeftDerivedObj ((tensoringLeft C).obj X) n) fun f ↦
       -- `((Tor C n).flip.obj Y).map f` is `((Tor C n).map f).app Y`, and the image of `f` under
-      -- `P.complex.tensorCoefficients ⋙ homologyFunctor` is the map induced on homology by `f ▷ P`,
-      -- both by definition
+      -- `P.complex.homologyCoefficients n` is the map induced on homology by `f ▷ P`, both by
+      -- definition
       P.Tor_map_app_comp_isoLeftDerivedObj_hom f n
   exact preservesColimitsOfShape_of_natIso e.symm
 

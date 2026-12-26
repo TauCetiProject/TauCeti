@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
-public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Algebra.Homology.HomologySequence
@@ -25,22 +24,21 @@ import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 Let `P` be a complex of modules over a commutative ring `A`, of any shape. For an `A`-module `N`,
 the *homology of `P` with coefficients in `N`* is the homology of the complex `N ⊗_A P`, whose terms
-are `N ⊗_A Pᵢ`. It is an `A`-linear functor of `N`, and `N = A` gives the homology of `P`. If the
-terms of `P` are flat, a short exact sequence of coefficients gives a long exact sequence. For `P` a
-projective resolution of a module `M` this is `Tor(N, M)`; for `P` a K-flat cochain complex of
-modules, `N ⊗_A P` computes the derived tensor product of `N` with `P`.
+are `N ⊗_A Pᵢ`. It is an `A`-linear functor of `N`, and `N = A` gives the homology of `P`. The
+functors `N ↦ N ⊗_A P` (`HomologicalComplex.tensorCoefficients P`) and `N ↦ Hᵢ(N ⊗_A P)`
+(`HomologicalComplex.homologyCoefficients P i`) are defined in
+`TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients`, for any monoidal category; this file has
+the results that concern modules. If the terms of `P` are flat, a short exact sequence of
+coefficients gives a long exact sequence. For `P` a projective resolution of a module `M` this is
+`Tor(N, M)`; for `P` a K-flat cochain complex of modules, `N ⊗_A P` computes the derived tensor
+product of `N` with `P`.
 
 For any `P` and a module `N` over an `A`-algebra `S`, the complex `N ⊗_A P` can be computed over
 `S`, from the extension of scalars of `P`.
 
-The functor `N ↦ N ⊗_A P` is `HomologicalComplex.tensorCoefficients P`, in
-`TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients`.
-
 ## Main definitions
 
 * `HomologicalComplex.tensorCoefficientsRestrictScalarsIso`: `N ⊗_S (S ⊗_A P) ≅ N ⊗_A P`.
-* `HomologicalComplex.homologyCoefficients P i`: the functor `N ↦ Hᵢ(N ⊗_A P)`.
-* `HomologicalComplex.homologyCoefficientsUnitIso`: `Hᵢ(A ⊗_A P) ≅ Hᵢ(P)`.
 
 ## Main results
 
@@ -130,22 +128,6 @@ theorem exactAt_tensorCoefficients_restrictScalars_iff {S : Type u} [CommRing S]
     (K.sc i).exact_map_iff_of_faithful (ModuleCat.restrictScalars.{u} f)
   exact ⟨fun hP ↦ h.1 (hP.of_iso e.symm), fun hK ↦ (h.2 hK).of_iso e⟩
 
-/-- **Homology with coefficients**: the functor sending an `A`-module `N` to `Hᵢ(N ⊗_A P)`. -/
-abbrev homologyCoefficients (i : ι) : ModuleCat.{u} A ⥤ ModuleCat.{u} A :=
-  P.tensorCoefficients ⋙ homologyFunctor _ c i
-
-instance additive_homologyCoefficients (i : ι) : (P.homologyCoefficients i).Additive :=
-  inferInstanceAs (_ ⋙ _).Additive
-
-instance linear_homologyCoefficients (i : ι) : (P.homologyCoefficients i).Linear A :=
-  inferInstanceAs ((_ ⋙ _).Linear A)
-
-/-- Homology with coefficients in `N` vanishes in degree `i` exactly when `N ⊗_A P` is exact
-there. -/
-theorem isZero_homologyCoefficients_iff_exactAt (N : ModuleCat.{u} A) (i : ι) :
-    IsZero ((P.homologyCoefficients i).obj N) ↔ (P.tensorCoefficients.obj N).ExactAt i :=
-  (exactAt_iff_isZero_homology _ i).symm
-
 /-! ### Coefficients in the ring -/
 
 /-- `tensorCoefficientsUnitIso` sends `a ⊗ x` to `a • x`. -/
@@ -161,24 +143,6 @@ theorem tensorCoefficientsUnitIso_inv_f_apply (i : ι) (x : P.X i) :
     P.tensorCoefficientsUnitIso.inv.f i x = (1 : A) ⊗ₜ[A] x :=
   (ConcreteCategory.congr_hom (P.tensorCoefficientsUnitIso_inv_f i) x).trans
     (ModuleCat.MonoidalCategory.leftUnitor_inv_apply x)
-
-/-- Homology with coefficients in `A` is the homology of the complex. -/
-def homologyCoefficientsUnitIso (i : ι) :
-    (P.homologyCoefficients i).obj (𝟙_ _) ≅ P.homology i :=
-  (homologyFunctor _ _ i).mapIso P.tensorCoefficientsUnitIso
-
-/-- `homologyCoefficientsUnitIso` is induced by `tensorCoefficientsUnitIso`. -/
-@[simp]
-theorem homologyCoefficientsUnitIso_hom (i : ι) :
-    (P.homologyCoefficientsUnitIso i).hom = homologyMap P.tensorCoefficientsUnitIso.hom i :=
-  (rfl)
-
-/-- The inverse of `homologyCoefficientsUnitIso` is induced by that of
-`tensorCoefficientsUnitIso`. -/
-@[simp]
-theorem homologyCoefficientsUnitIso_inv (i : ι) :
-    (P.homologyCoefficientsUnitIso i).inv = homologyMap P.tensorCoefficientsUnitIso.inv i :=
-  (rfl)
 
 /-! ### Scalars -/
 

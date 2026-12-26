@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Prismatic.Crystalline
 public import TauCeti.RingTheory.Prismatic.Flat.Bounded
-import TauCeti.RingTheory.Prismatic.Bounded
 
 /-!
 # Examples of completely flat modules over bounded prisms

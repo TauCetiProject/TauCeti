@@ -7,27 +7,32 @@ module
 
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Linear
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Monoidal.Linear
+public import TauCeti.Algebra.Homology.Linear
 
 /-!
 # Tensoring a complex with an object of coefficients
 
 Let `P` be a complex, of any shape, in a monoidal preadditive category `C`. For an object `N` of
 `C`, the complex `N ⊗ P` has terms `N ⊗ Pᵢ`. It is an additive functor of `N`, and a linear one if
-`C` is a linear monoidal category. For `P` a projective resolution of an object `M`, the homology of
-`N ⊗ P` is `Tor(N, M)`.
+`C` is a linear monoidal category. Its homology is the *homology of `P` with coefficients in `N`*,
+which for `N = 𝟙_ C` is the homology of `P`. For `P` a projective resolution of an object `M`, the
+homology of `N ⊗ P` is `Tor(N, M)`.
 
 ## Main definitions
 
 * `HomologicalComplex.tensorCoefficients P`: the functor `N ↦ N ⊗ P`.
 * `HomologicalComplex.tensorCoefficientsUnitIso P`: the complex `𝟙_ C ⊗ P` is `P`.
+* `HomologicalComplex.homologyCoefficients P i`: the functor `N ↦ Hᵢ(N ⊗ P)`.
+* `HomologicalComplex.homologyCoefficientsUnitIso P i`: `Hᵢ(𝟙_ C ⊗ P) ≅ Hᵢ(P)`.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory Limits MonoidalCategory
 
 namespace HomologicalComplex
 
@@ -75,5 +80,44 @@ theorem tensorCoefficientsUnitIso_hom_f (i : ι) :
 theorem tensorCoefficientsUnitIso_inv_f (i : ι) :
     P.tensorCoefficientsUnitIso.inv.f i = (λ_ (P.X i)).inv :=
   (rfl)
+
+section Homology
+
+variable [CategoryWithHomology C]
+
+/-- **Homology with coefficients**: the functor sending an object `N` to `Hᵢ(N ⊗ P)`. -/
+abbrev homologyCoefficients (i : ι) : C ⥤ C :=
+  P.tensorCoefficients ⋙ homologyFunctor C c i
+
+instance additive_homologyCoefficients (i : ι) : (P.homologyCoefficients i).Additive :=
+  inferInstanceAs (_ ⋙ _).Additive
+
+instance linear_homologyCoefficients (R : Type*) [Semiring R] [Linear R C] [MonoidalLinear R C]
+    (i : ι) : (P.homologyCoefficients i).Linear R :=
+  inferInstanceAs ((_ ⋙ _).Linear R)
+
+/-- Homology with coefficients in `N` vanishes in degree `i` exactly when `N ⊗ P` is exact there. -/
+theorem isZero_homologyCoefficients_iff_exactAt (N : C) (i : ι) :
+    IsZero ((P.homologyCoefficients i).obj N) ↔ (P.tensorCoefficients.obj N).ExactAt i :=
+  (exactAt_iff_isZero_homology _ i).symm
+
+/-- Homology with coefficients in the monoidal unit is the homology of the complex. -/
+def homologyCoefficientsUnitIso (i : ι) : (P.homologyCoefficients i).obj (𝟙_ C) ≅ P.homology i :=
+  (homologyFunctor C c i).mapIso P.tensorCoefficientsUnitIso
+
+/-- `homologyCoefficientsUnitIso` is induced by `tensorCoefficientsUnitIso`. -/
+@[simp]
+theorem homologyCoefficientsUnitIso_hom (i : ι) :
+    (P.homologyCoefficientsUnitIso i).hom = homologyMap P.tensorCoefficientsUnitIso.hom i :=
+  (rfl)
+
+/-- The inverse of `homologyCoefficientsUnitIso` is induced by that of
+`tensorCoefficientsUnitIso`. -/
+@[simp]
+theorem homologyCoefficientsUnitIso_inv (i : ι) :
+    (P.homologyCoefficientsUnitIso i).inv = homologyMap P.tensorCoefficientsUnitIso.inv i :=
+  (rfl)
+
+end Homology
 
 end HomologicalComplex
