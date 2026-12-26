@@ -10,6 +10,7 @@ public import Mathlib.Topology.Baire.Lemmas
 public import Mathlib.Topology.Homeomorph.Defs
 import Mathlib.Topology.Closure
 import Mathlib.Topology.Constructions
+import Mathlib.Topology.LocallyClosed
 
 /-!
 # Meagre sets and closed covers of open sets
@@ -32,6 +33,9 @@ which is a Baire space is itself one.
 * `TauCeti.isMeagre_iUnion_iff`: a countable union is meagre exactly when each member is.
 * `Homeomorph.isMeagre_preimage`, `Homeomorph.isMeagre_image`: meagreness is invariant under
   homeomorphisms.
+* `IsGδ.isMeagre_sdiff`, `IsOpen.subset_closure_of_isMeagre_sdiff`: a set in the closure of a `G_δ`
+  set `s` is contained in `s` up to a meagre set; conversely, in a Baire space, an open set
+  contained in `s` up to a meagre set lies in the closure of `s`.
 * `BaireMeasurableSet.exists_isOpen_nonempty_isMeagre_sdiff`: a non-meagre set with the Baire
   property is comeagre in some nonempty open set.
 * `IsOpen.exists_inter_interior_nonempty_of_subset_iUnion`: a countable closed cover of a nonempty
@@ -70,6 +74,23 @@ theorem BaireMeasurableSet.exists_isOpen_nonempty_isMeagre_sdiff {X : Type*} [To
   obtain ⟨u, hu, hsu⟩ := hs.residualEq_isOpen
   exact ⟨u, hu, nonempty_of_not_isMeagre fun h ↦ hn (h.congr hsu.symm),
     hsu.mono fun _ hx hxus ↦ hxus.2 (hx.2 hxus.1)⟩
+
+/-- A set contained in the closure of a `G_δ` set `s` is contained in `s` up to a meagre set. -/
+theorem IsGδ.isMeagre_sdiff {X : Type*} [TopologicalSpace X] {s t : Set X} (hs : IsGδ s)
+    (h : t ⊆ closure s) : IsMeagre (t \ s) := by
+  -- Adding the open complement of `closure s` to `s` gives a dense `G_δ` set.
+  have hd : Dense (s ∪ (closure s)ᶜ) := by
+    rw [← coborder_eq_union_closure_compl]
+    exact dense_coborder
+  exact mem_of_superset (residual_of_dense_Gδ (hs.union isClosed_closure.isOpen_compl.isGδ) hd)
+    fun x hx hxt ↦ hx.elim hxt.2 fun hxc ↦ hxc (h hxt.1)
+
+/-- In a Baire space, an open set contained in `s` up to a meagre set lies in the closure of
+`s`. -/
+theorem IsOpen.subset_closure_of_isMeagre_sdiff {X : Type*} [TopologicalSpace X] [BaireSpace X]
+    {U s : Set X} (hU : IsOpen U) (h : IsMeagre (U \ s)) : U ⊆ closure s :=
+  ((dense_of_mem_residual h).open_subset_closure_inter hU).trans <|
+    closure_mono fun _ hx ↦ not_not.1 fun hxs ↦ hx.2 ⟨hx.1, hxs⟩
 
 /-- **The Baire category theorem for a cover of an open set.** In a Baire space, if a nonempty
 open set `W` is covered by countably many closed sets, then the interior of one of them meets `W`.
