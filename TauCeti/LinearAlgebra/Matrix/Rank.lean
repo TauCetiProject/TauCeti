@@ -85,8 +85,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   multiplication by the matrix.
 * `Matrix.rank_eq_card_iff_mulVec_injective` characterizes full column rank by injectivity of
   matrix-vector multiplication.
-* `Matrix.finite_of_mulVec_surjective`: a matrix whose `mulVec` is surjective has finitely many
-  rows.
+* `Matrix.finite_of_mulVec_surjective`: over a nontrivial commutative semiring, a matrix whose
+  `mulVec` is surjective has finitely many rows.
 * `Matrix.card_le_card_of_mul_eq_one`: over a semiring with the rank condition, a matrix with a left
   inverse has at least as many rows as columns.
 * `Matrix.mulVec_surjective_iff_linearIndependent_row`: over a field, `A.mulVec` is surjective
@@ -636,9 +636,10 @@ end LeftInverse
 
 section FiniteRows
 
-/-- If `A.mulVec` is surjective, then `A` has finitely many rows: a finite-dimensional space
-cannot surject onto the infinite-dimensional space `m → K`. -/
-theorem finite_of_mulVec_surjective {K : Type*} [Field K] {m n : Type*} [Fintype n]
+/-- Over a nontrivial commutative semiring, if `A.mulVec` is surjective, then `A` has
+finitely many rows. -/
+theorem finite_of_mulVec_surjective {K : Type*} [CommSemiring K] [Nontrivial K]
+    {m n : Type*} [Fintype n]
     (A : Matrix m n K) (h : Function.Surjective A.mulVec) : Finite m := by
   have : Module.Finite K (m → K) := Module.Finite.of_surjective (mulVecLin A) h
   classical
