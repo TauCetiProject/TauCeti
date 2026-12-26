@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Basic
+public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Projection
 
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.ODE.Gronwall.InnerDeriv
@@ -35,6 +39,10 @@ For a normed trial space the problem is linear in the pair of forcing and soluti
 on nonnegative time it is the semidiscrete problem with the whole space as trial space
 (`TauCeti.PDE.isSemidiscreteSolution_top_iff`). For a normed space it is linear in the same way:
 `TauCeti.PDE.IsStrongSolution.add`, `neg`, `sub` and `const_smul`.
+
+For a form symmetric on the trial space, homogeneous semidiscrete solutions initialized by
+pivot projection satisfy the reciprocity `⟪ι uₕ(t), w⟫ = ⟪v, ι yₕ(t)⟫`
+(`TauCeti.PDE.inner_semidiscrete_eq_of_isPivotProjection`).
 
 If `λ ‖ι χ‖² ≤ A χ χ` on the trial space, a semidiscrete solution is stable in the pivot norm:
 `‖ι (u t)‖ ≤ e^{-λt} ‖ι (u 0)‖ + ∫₀ᵗ e^{-λ(t - s)} ‖f s‖`
@@ -274,6 +282,61 @@ theorem exists_isSemidiscreteSolution_uniqueOn [FiniteDimensional ℝ S] (hι : 
     huExt.congr (fun _ _ ↦ rfl)
       (fun _ ht ↦ (IciExtend_of_mem ((Ici (0 : ℝ)).domRestrict f) ht).symm)
   exact ⟨e ∘ c, hu₀, hu, fun _ hw₀ hw ↦ hw.eqOn_of_initial_eq hu hι (hw₀.trans hu₀.symm)⟩
+
+end TauCeti.PDE
+
+namespace TauCeti.PDE
+
+variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V}
+
+/-- Reciprocity for homogeneous semidiscrete solutions initialized by pivot projection, for a
+form symmetric on the trial space: if `uₕ` starts at the projection of `v` and `yₕ` at the
+projection of `w`, then `⟪ι uₕ(t), w⟫ = ⟪v, ι yₕ(t)⟫` for `t ≥ 0`. The proof shows that
+`⟪ι uₕ(s), ι yₕ(t - s)⟫` is constant for `s ∈ [0, t]` and compares its endpoint values. -/
+theorem inner_semidiscrete_eq_of_isPivotProjection (hA : ∀ u ∈ S, ∀ v ∈ S, A u v = A v u)
+    {uh yh : ℝ → V} (huh : IsSemidiscreteSolution ι A S 0 uh)
+    (hyh : IsSemidiscreteSolution ι A S 0 yh) {v w : H}
+    (hπ : IsPivotProjection (ι : V →ₗ[ℝ] H) S v (uh 0))
+    (hp : IsPivotProjection (ι : V →ₗ[ℝ] H) S w (yh 0)) {t : ℝ} (ht : 0 ≤ t) :
+    ⟪ι (uh t), w⟫_ℝ = ⟪v, ι (yh t)⟫_ℝ := by
+  have hu' (s : ℝ) (hs : 0 ≤ s) : HasDerivWithinAt (fun r ↦ ι (uh r))
+      (ι (derivWithin uh (Ici 0) s)) (Ici s) s :=
+    ι.hasFDerivAt.comp_hasDerivWithinAt s
+      ((huh.differentiableOn s hs).hasDerivWithinAt.mono (Ici_subset_Ici.mpr hs))
+  have hy' (r : ℝ) (hr : 0 < r) : HasDerivAt (fun r ↦ ι (yh r))
+      (ι (derivWithin yh (Ici 0) r)) r :=
+    ι.hasFDerivAt.comp_hasDerivAt r
+      ((hyh.differentiableOn r hr.le).hasDerivWithinAt.hasDerivAt (Ici_mem_nhds hr))
+  have hconst := constant_of_has_deriv_right_zero (a := 0) (b := t)
+    (f := fun s ↦ ⟪ι (uh s), ι (yh (t - s))⟫_ℝ) ?_ ?_ t (right_mem_Icc.mpr ht)
+  · simp only [sub_self, sub_zero] at hconst
+    have hw : ⟪ι (yh 0), ι (uh t)⟫_ℝ = ⟪w, ι (uh t)⟫_ℝ := hp.inner_eq (huh.mem_trial t ht)
+    have hv : ⟪ι (uh 0), ι (yh t)⟫_ℝ = ⟪v, ι (yh t)⟫_ℝ := hπ.inner_eq (hyh.mem_trial t ht)
+    calc
+      ⟪ι (uh t), w⟫_ℝ = ⟪w, ι (uh t)⟫_ℝ := real_inner_comm w (ι (uh t))
+      _ = ⟪ι (yh 0), ι (uh t)⟫_ℝ := hw.symm
+      _ = ⟪ι (uh t), ι (yh 0)⟫_ℝ := real_inner_comm (ι (uh t)) (ι (yh 0))
+      _ = ⟪ι (uh 0), ι (yh t)⟫_ℝ := hconst
+      _ = ⟪v, ι (yh t)⟫_ℝ := hv
+  · have hy : ContinuousOn (fun s ↦ yh (t - s)) (Icc 0 t) :=
+      hyh.differentiableOn.continuousOn.comp (by fun_prop) fun s hs ↦
+        mem_Ici.mpr (sub_nonneg.mpr hs.2)
+    exact ((ι.continuous.comp_continuousOn (huh.differentiableOn.continuousOn.mono
+      Icc_subset_Ici_self)).inner (ι.continuous.comp_continuousOn hy))
+  · intro s hs
+    have hts : 0 < t - s := sub_pos.mpr hs.2
+    have hd := HasDerivWithinAt.inner ℝ (hu' s hs.1)
+      ((hy' (t - s) hts).comp_const_sub t s).hasDerivWithinAt
+    convert hd using 1
+    have heu := huh.equation s hs.1 (yh (t - s)) (hyh.mem_trial _ hts.le)
+    have hey := hyh.equation (t - s) hts.le (uh s) (huh.mem_trial s hs.1)
+    have hsym := hA _ (huh.mem_trial s hs.1) _ (hyh.mem_trial _ hts.le)
+    simp only [Pi.zero_apply, inner_zero_left] at heu hey
+    rw [inner_neg_right,
+      real_inner_comm (ι (derivWithin yh (Ici 0) (t - s))) (ι (uh s))]
+    linarith only [heu, hey, hsym]
 
 end TauCeti.PDE
 

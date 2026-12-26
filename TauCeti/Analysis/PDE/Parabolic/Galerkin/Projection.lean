@@ -85,7 +85,8 @@ theorem norm_le_of_isPivotProjection {ι : V →ₗ[𝕜] H} {S : Submodule 𝕜
 /-- If `Th u` lies in the pivot image of the trial space, pairing `T u` with the pivot
 defect of `g` is bounded by the operator difference `T - Th`. -/
 theorem IsPivotProjection.norm_inner_defect_le {ι : V →ₗ[𝕜] H} {S : Submodule 𝕜 V} {g : H}
-    {p : V} (hp : IsPivotProjection ι S g p) (T Th : H →L[𝕜] H) {u : H}
+    {p : V} (hp : IsPivotProjection ι S g p) {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] (T Th : E →L[𝕜] H) {u : E}
     (horth : ∃ z ∈ S, Th u = ι z) :
     ‖inner 𝕜 (T u) (ι p - g)‖ ≤ ‖T - Th‖ * ‖u‖ * (2 * ‖g‖) := by
   obtain ⟨z, hz, hzEq⟩ := horth

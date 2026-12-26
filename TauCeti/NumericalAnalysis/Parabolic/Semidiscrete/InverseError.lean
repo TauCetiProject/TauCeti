@@ -12,6 +12,9 @@ import TauCeti.Analysis.Semigroups.CauchyProblem.CompactInverse.Perturbation
 /-!
 # Semidiscrete error in terms of elliptic inverses
 
+For a nonnegative form, `TauCeti.norm_semidiscrete_sub_le_two_mul` bounds the error by
+`2 ‖x(0)‖` at all nonnegative times using contractivity.
+
 For a compact form pair with a complete pivot space, a finite-dimensional trial space and a
 nonnegative form, `TauCeti.norm_semidiscrete_sub_le` bounds the error of the homogeneous
 semidiscrete solution with pivot-projected initial data by `18 ‖Tₕ - T‖ ‖x(0)‖ / t`, where `T`
@@ -29,14 +32,34 @@ estimate `ContinuousLinearMap.abs_inner_sub_inner_endpoints_le_of_apply_deriv_ad
 
 public section
 
-open ContinuousLinearMap Filter Set TauCeti.PDE
-open scoped InnerProductSpace Topology
+open ContinuousLinearMap MeasureTheory Set TauCeti.PDE
+open scoped InnerProductSpace
 
 namespace TauCeti
 
 variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {P : CompactFormPair ℝ V H} {S : Submodule ℝ V} {U Uh : H →L[ℝ] V}
+
+/-- For a nonnegative form, contractivity of the exact inverse evolution and of the homogeneous
+semidiscrete solution initialized by pivot projection bounds their difference by `2 ‖x 0‖`
+at every nonnegative time. -/
+theorem norm_semidiscrete_sub_le_two_mul
+    (hU : P.IsSolutionMap ⊤ U) (hpos : ∀ z, 0 ≤ P.energy z)
+    {x : ℝ → H} (hxc : ContinuousOn x (Ici 0)) (hxd : ∀ s > 0, DifferentiableAt ℝ x s)
+    (hxe : ∀ s > 0, P.inclusion.comp U (deriv x s) + x s = 0)
+    {uh : ℝ → V} (huh : IsSemidiscreteSolution P.inclusion P.form S 0 uh)
+    (hπ : PDE.IsPivotProjection (P.inclusion : V →ₗ[ℝ] H) S (x 0) (uh 0)) {t : ℝ}
+    (ht : 0 ≤ t) : ‖P.inclusion (uh t) - x t‖ ≤ 2 * ‖x 0‖ := by
+  have hxn := norm_le_of_apply_deriv_add_eq_zero
+    (hU.isPositive_inclusion_comp fun w _ ↦ hpos w).inner_nonneg_left hxc hxd hxe ht
+  have hun := huh.enorm_le_exp_mul_add_lintegral (lam := 0) (fun χ _ ↦ by
+    simpa only [zero_mul, CompactFormPair.energy_def, RCLike.re_to_real] using hpos χ) ht
+  simp only [neg_zero, zero_mul, Real.exp_zero, ENNReal.ofReal_one, one_mul, Pi.zero_apply,
+    eNorm_zero, mul_zero, lintegral_zero, add_zero, eNorm_le_iff_norm_le] at hun
+  rw [two_mul]
+  exact (norm_sub_le _ _).trans (add_le_add (hun.trans (by
+    simpa only [ContinuousLinearMap.coe_coe] using PDE.norm_le_of_isPivotProjection hπ)) hxn)
 
 variable [CompleteSpace H]
 
