@@ -25,6 +25,11 @@ divisible in `M₀` by all powers of `ϖ`, unless this exponent is `0`. But `M�
 `x = 0`, by Krull's intersection theorem over a Noetherian ring and by Nakayama's lemma over a
 field.
 
+In all the results `ϖ` is the image of an element `π` of `A₀`. The results on slopes assume that
+`A = A₀[1/π]` and that `σ` fixes `ϖ`. To deduce separatedness or slopes from a model, `π` has to be
+in the Jacobson radical of `A₀`; to construct a model, `σ` has to restrict to a surjective
+endomorphism of `A₀`.
+
 ## Main results
 
 * `LinearMap.IsPureModel.eq_zero_of_forall_zpow_smul_mem` and
@@ -40,8 +45,10 @@ field.
   valuation ring with algebraically closed residue field, a finite-dimensional isocrystal has a
   `(c, d)`-pure model if and only if it is isoclinic of slope `-c / d`.
 
-The sign comes from the normalization of Newton slopes, in which `Φ = ϖ σ` has slope `1`; Kedlaya
-and Liu say that a module with a `(c, d)`-pure model has slope `c / d`.
+The sign comes from the normalization of Newton slopes, in which `Φ = ϖ σ` has slope `1`. If `σ` is
+the Witt vector Frobenius `φ`, Kedlaya and Liu say that a module with a `(c, d)`-pure model has
+slope `c / d`. If `σ = φ ^ a`, their slope is `c / (a d)`, because `d` counts iterates of `Φ` here
+and they count powers of `φ`.
 
 ## References
 
@@ -128,10 +135,10 @@ private theorem eq_zero_of_iterate_eq_zpow_smul_of_separated [IsLocalization.Awa
   exact smul_mem _ _ (hmem n)
 
 /-- **A pure model determines the slopes of the eigenvectors.** Let `A₀` be Noetherian, let `π` be
-in its Jacobson radical, and let `A` be the localization of `A₀` away from `π`. If the module has a
-`(c, d)`-pure model and `Φ ^ r x = ϖ ^ a • x`, then `x = 0` unless `a / r = -c / d`, that is
-`c * r + a * d = 0`. For `r = 0` this says that `ϖ ^ a` acts without nonzero fixed vectors for
-`a ≠ 0`. -/
+in its Jacobson radical, let `A` be the localization of `A₀` away from `π`, and let `σ` fix the
+image `ϖ` of `π`. If the module has a `(c, d)`-pure model and `Φ ^ r x = ϖ ^ a • x`, then `x = 0`
+unless `a / r = -c / d`, that is `c * r + a * d = 0`. For `r = 0` this says that `ϖ ^ a` acts
+without nonzero fixed vectors for `a ≠ 0`. -/
 theorem eq_zero_of_iterate_eq_zpow_smul [IsNoetherianRing A₀] [IsLocalization.Away π A]
     (h : Φ.IsPureModel ϖ c d M₀) (hπ : algebraMap A₀ A π = ϖ) (hπj : π ∈ Ring.jacobson A₀)
     (hσϖ : σ ϖ = ϖ) {r : ℕ} {a : ℤ} {x : M} (hx : Φ^[r] x = ϖ ^ a • x)
@@ -148,8 +155,9 @@ variable {O L V ι : Type*} [CommRing O] [Field L] [Algebra O L] [AddCommGroup V
   {π : O} [IsLocalization.Away π L] {s : ι → ℚ}
 
 /-- **A bounded model over a field is separated.** Let the field `L` be the localization of `O` away
-from an element `π` of its Jacobson radical. Then a pure model contains no nonzero vector `x`
-together with all the `ϖ ^ (-n) • x`. The ring `O` need not be Noetherian. -/
+from an element `π` of its Jacobson radical, and let `ϖ` be the image of `π`. Then a pure model
+contains no nonzero vector `x` together with all the `ϖ ^ (-n) • x`. The ring `O` need not be
+Noetherian. -/
 theorem IsPureModel.eq_zero_of_forall_zpow_smul_mem_of_field {M₀ : Submodule O V}
     (h : Φ.IsPureModel ϖ c d M₀) (hπ : algebraMap O L π = ϖ) (hπj : π ∈ Ring.jacobson O) {x : V}
     (hx : ∀ n : ℕ, ϖ ^ (-n : ℤ) • x ∈ M₀) : x = 0 := by
@@ -178,7 +186,8 @@ theorem IsPureModel.eq_zero_of_forall_zpow_smul_mem_of_field {M₀ : Submodule O
     exact smul_mem_smul (Ideal.mem_span_singleton_self π) mem_top
 
 /-- **The Newton slopes of a module with a `(c, d)`-pure model are all `-c / d`**, over a field `L`
-that is the localization of a ring `O` away from an element of its Jacobson radical. -/
+that is the localization of a ring `O` away from an element `π` of its Jacobson radical, if `σ`
+fixes the image `ϖ` of `π`. -/
 theorem IsPureModel.eq_of_hasNewtonSlopes {M₀ : Submodule O V}
     (h : Φ.IsPureModel ϖ c d M₀) (hπ : algebraMap O L π = ϖ) (hπj : π ∈ Ring.jacobson O)
     (hσϖ : σ ϖ = ϖ) (hs : Φ.HasNewtonSlopes ϖ s) (i : ι) : s i = -c / d := by
@@ -194,9 +203,11 @@ theorem IsPureModel.eq_of_hasNewtonSlopes {M₀ : Submodule O V}
   rw [eq_div_iff hd]
   exact mul_left_cancel₀ hr' (by linear_combination key')
 
-/-- A Frobenius module over a field all of whose Newton slopes are `-c / d` has a finitely generated
-`(c, d)`-pure model. If `Φ ^ r` is diagonal in the basis `e`, this model is the sum of the images of
-the lattice spanned by `e` under the first `r` powers of `ϖ ^ c Φ ^ d`. -/
+/-- Let the field `L` be the localization of `O` away from `π`, and let `σ` fix the image `ϖ` of `π`
+and restrict to a surjective endomorphism of `O`. Then a Frobenius module over `L` with finitely
+many Newton slopes, all equal to `-c / d`, has a finitely generated `(c, d)`-pure model over `O`. If
+`Φ ^ r` is diagonal in the basis `e`, this model is the sum of the images of the lattice spanned by
+`e` under the first `r` powers of `ϖ ^ c Φ ^ d`. -/
 theorem HasNewtonSlopes.exists_isPureModel [Finite ι] (hs : Φ.HasNewtonSlopes ϖ s)
     (hπ : algebraMap O L π = ϖ) (hσϖ : σ ϖ = ϖ) {σ₀ : O →+* O}
     (hσ : ∀ a, σ (algebraMap O L a) = algebraMap O L (σ₀ a)) (hσ₀ : Surjective σ₀) (hd : 0 < d)
@@ -213,8 +224,10 @@ theorem HasNewtonSlopes.exists_isPureModel [Finite ι] (hs : Φ.HasNewtonSlopes 
   obtain ⟨M₁, -, h₁, hfg⟩ := h.exists_of_mul hπ hσϖ hσ hσ₀
   exact ⟨M₁, hfg (fg_span (Set.finite_range e)), h₁⟩
 
-/-- A Frobenius module over a field with Newton slopes `s` has a `(c, d)`-pure model if and only if
-every `s i` is `-c / d`. -/
+/-- Let the field `L` be the localization of `O` away from an element `π` of its Jacobson radical,
+and let `σ` fix the image `ϖ` of `π` and restrict to a surjective endomorphism of `O`. Then a
+Frobenius module over `L` with finitely many Newton slopes `s` has a `(c, d)`-pure model over `O` if
+and only if every `s i` is `-c / d`. -/
 theorem HasNewtonSlopes.exists_isPureModel_iff [Finite ι]
     (hs : Φ.HasNewtonSlopes ϖ s) (hπ : algebraMap O L π = ϖ) (hπj : π ∈ Ring.jacobson O)
     (hσϖ : σ ϖ = ϖ) {σ₀ : O →+* O} (hσ : ∀ a, σ (algebraMap O L a) = algebraMap O L (σ₀ a))

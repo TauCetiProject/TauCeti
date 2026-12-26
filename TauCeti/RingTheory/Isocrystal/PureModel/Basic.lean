@@ -16,6 +16,7 @@ import TauCeti.Algebra.Module.Lattice.BaseChange
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.LinearAlgebra.Basis.RangeSpan
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.Logic.Function.Iterate
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -31,27 +32,35 @@ characteristic `p`, the map `A₀ → A` is `W(R) → W(R)[1/p]`, `ϖ = p`, and 
 vector Frobenius. This file does not assume that `M` is projective, that `M₀` is finitely generated,
 or that `A` is a localization of `A₀` unless it says so.
 
-In Kedlaya and Liu's convention a module with a `(c, d)`-pure model is pure of slope `c / d`. The
-Newton slopes of `LinearMap.HasNewtonSlopes`, for which `Φ = ϖ σ` has slope `1`, are the negatives
-of these: a rank one module with `Φ ^ d e = ϖ ^ (-c) e` has the `(c, d)`-pure model `A₀ e`.
+Here `d` counts iterates of `Φ`. Kedlaya and Liu count powers of the Witt vector Frobenius `φ`: for
+a `φ ^ a`-module, that is for `σ = φ ^ a`, their parameters `(c, d)` with `a ∣ d` are `(c, d / a)`
+in this file. So a `(c, d)`-pure model in the sense of this file gives slope `c / (a d)` in their
+convention, which is `c / d` for `σ = φ`. The Newton slopes of `LinearMap.HasNewtonSlopes` refer to
+`Φ`, and `Φ = ϖ σ` has slope `1`. In this normalization the slope is `-c / d` for every `a`: a rank
+one module with `Φ ^ d e = ϖ ^ (-c) e` has the `(c, d)`-pure model `A₀ e`.
 
 ## Main results
 
 * `LinearMap.IsPureModel.of_fg`: boundedness is automatic for a finitely generated submodule.
 * `LinearMap.IsPureModel.of_subsingleton`, `LinearMap.IsPureModel.map_linearEquiv`,
-  `LinearMap.IsPureModel.pi`: the zero module, transport along isomorphisms, and finite products.
+  `LinearMap.IsPureModel.pi`: the zero module, transport along isomorphisms, and finite products if
+  `ϖ` comes from `A₀`.
 * `LinearMap.IsPureModel.frobeniusEquiv`: the semilinear automorphism `ϖ ^ c Φ ^ d` of the model.
-* `LinearMap.IsPureModel.span_range_basis`: the span of a basis is a pure model if `ϖ ^ c Φ ^ d`
-  maps the basis to another basis of its span, for instance to itself.
-* `LinearMap.IsPureModel.zpow_smul`: twisting `Φ` by `ϖ ^ k` replaces `c` by `c - k d`.
+* `LinearMap.IsPureModel.span_range_basis`: the span of a finite basis is a pure model if
+  `ϖ ^ c Φ ^ d` maps the basis to another basis of its span, for instance to itself, and `σ` is
+  injective and restricts to a surjective endomorphism of `A₀`.
+* `LinearMap.IsPureModel.zpow_smul`: twisting `Φ` by `ϖ ^ k` replaces `c` by `c - k d`, if
+  `σ` fixes `ϖ`.
 * `LinearMap.IsPureModel.finite`: a module with a pure model is finitely generated.
 * `LinearMap.IsPureModel.bijective`: a module with a pure model has bijective Frobenius, if `σ` is
   an automorphism that restricts to a surjective endomorphism of `A₀`.
 * `LinearMap.IsPureModel.baseChange`: pure models extend along maps of coefficient rings
-  `(A₀ → A) → (B₀ → B)`.
-* `LinearMap.IsPureModel.mul` and `LinearMap.IsPureModel.exists_of_mul`: a `(c, d)`-pure model is
-  `(c m, d m)`-pure, and conversely a `(c m, d m)`-pure model is contained in a `(c, d)`-pure one if
-  `A = A₀[1/ϖ]`. So the existence of a `(c, d)`-pure model depends only on `c / d`
+  `(A₀ → A) → (B₀ → B)`, if the endomorphisms of `A₀` and `B₀` are surjective and the one of `B` is
+  bijective.
+* `LinearMap.IsPureModel.mul` and `LinearMap.IsPureModel.exists_of_mul`: if `σ` fixes `ϖ`,
+  a `(c, d)`-pure model is `(c m, d m)`-pure. Conversely a `(c m, d m)`-pure model is contained in a
+  `(c, d)`-pure one if moreover `A = A₀[1/ϖ]` and `σ` restricts to a surjective endomorphism of
+  `A₀`. Then the existence of a `(c, d)`-pure model depends only on `c / d`
   (`LinearMap.IsPureModel.exists_iff_of_mul_eq`).
 
 The relation with Newton slopes is in `TauCeti.RingTheory.Isocrystal.PureModel.Slopes`.
@@ -85,7 +94,11 @@ homomorphism, and let `ϖ` be a unit of `A`. An `A₀`-submodule `M₀` of `M` i
 If `σ ^ d` restricts to an automorphism of `A₀`, the last condition says that `ϖ ^ c Φ ^ d` induces
 an isomorphism `(ϖ ^ c Φ ^ d)^* M₀ ≅ M₀` (`LinearMap.IsPureModel.frobeniusEquiv`). There is no
 condition on the image of `M₀` under `Φ`. A `(0, d)`-pure model is an *étale model*, and a free or
-locally free pure model is one for which `M₀` is finite free or finite locally free over `A₀`. -/
+locally free pure model is one for which `M₀` is finite free or finite locally free over `A₀`.
+
+The number `d` counts iterates of `Φ`. If `σ = φ ^ a` is a power of the Witt vector Frobenius `φ`,
+Kedlaya and Liu count powers of `φ` instead: their `(c, d)`-pure models, for `a ∣ d`, are the
+`(c, d / a)`-pure models of this definition. -/
 structure IsPureModel (Φ : M →ₛₗ[σ] M) (ϖ : Aˣ) (c : ℤ) (d : ℕ) (M₀ : Submodule A₀ M) :
     Prop where
   /-- The exponent of the Frobenius is positive. -/
@@ -97,18 +110,6 @@ structure IsPureModel (Φ : M →ₛₗ[σ] M) (ϖ : Aˣ) (c : ℤ) (d : ℕ) (M
   isBaseChange : IsBaseChange A M₀.subtype
   /-- The twisted Frobenius `ϖ ^ c • Φ ^ d` is a bijection of the model. -/
   bijOn : Set.BijOn (ϖ ^ c • Φ^[d]) M₀ M₀
-
-omit [Module A M] [IsScalarTower A₀ A M] in
-/-- A semilinear map that is a bijection of a submodule restricts to a bijective map. -/
-private theorem bijective_restrict {τ : A₀ →+* A₀} {Θ : M →ₛₗ[τ] M} (h : Set.BijOn Θ M₀ M₀) :
-    Bijective (Θ.restrict fun _ hx ↦ h.mapsTo hx) :=
-  h.bijective
-
-omit [IsScalarTower A₀ A M] in
-/-- `Φ` is bijective if `ϖ ^ c • Φ ^ d` is, for some `d > 0`. -/
-private theorem bijective_of_zpow_smul_iterate (hd : 0 < d) (h : Bijective (ϖ ^ c • Φ^[d])) :
-    Bijective Φ :=
-  .of_iterate hd.ne' <| (MulAction.bijective (ϖ ^ c)).of_comp_iff' _ |>.1 h
 
 /-- If multiplication by `ϖ ^ n` maps `P` into `Q`, it maps the sum of the images of `P` under a
 family of semilinear maps that commute with `ϖ ^ n` into the sum of the images of `Q`. -/
@@ -164,11 +165,12 @@ theorem map_linearEquiv (h : Φ.IsPureModel ϖ c d M₀) {Ψ : N →ₛₗ[σ] N
     exact ⟨_, hn' x hx, by simp [Units.smul_def]⟩
   · refine (IsBaseChange.iff_of_equiv_comm (e.restrictScalars A₀ |>.submoduleMap M₀) e ?_).1
       h.isBaseChange
-    ext; rfl
+    ext; simp
   · rw [map_coe]
     exact hΘ.bijOn_image h.bijOn e.injective.injOn
 
-/-- A finite product of `(c, d)`-pure models is `(c, d)`-pure for the product Frobenius. -/
+/-- A finite product of `(c, d)`-pure models is `(c, d)`-pure for the product Frobenius, if `ϖ` is
+the image of an element of `A₀`. -/
 theorem pi {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module A₀ (M i)]
     [∀ i, Module A (M i)] [∀ i, IsScalarTower A₀ A (M i)] {Φ : ∀ i, M i →ₛₗ[σ] M i}
     {Ψ : (∀ i, M i) →ₛₗ[σ] ∀ i, M i} (hΨ : ∀ x i, Ψ x i = Φ i (x i)) {π : A₀}
@@ -188,12 +190,9 @@ theorem pi {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i
     exact smul_mem _ _ (hn i _ (hx i trivial))
   · rw [Pi.smul_apply, hk']
     exact smul_mem _ _ (hn' i _ (hx i trivial))
-  · let e : Submodule.pi Set.univ M₀ ≃ₗ[A₀] ∀ i, M₀ i :=
-      { toFun x i := ⟨x.val i, x.property i trivial⟩
-        invFun y := ⟨fun i ↦ y i, fun i _ ↦ (y i).property⟩
-        map_add' _ _ := rfl
-        map_smul' _ _ := rfl }
-    exact (IsBaseChange.pi _ fun i ↦ (h i).isBaseChange).comp_equiv e _
+  · convert (IsBaseChange.pi _ fun i ↦ (h i).isBaseChange).comp_equiv (Submodule.piEquiv M₀) _
+    ext
+    simp
   · exact fun x hx i _ ↦ hΘ x i ▸ (h i).bijOn.mapsTo (hx i trivial)
   · exact fun x hx y hy hxy ↦ funext fun i ↦ (h i).bijOn.injOn (hx i trivial) (hy i trivial) <| by
       rw [← hΘ, ← hΘ, hxy]
@@ -224,15 +223,16 @@ theorem zpow_smul (h : Φ.IsPureModel ϖ c d M₀) (hσϖ : σ ϖ = ϖ) (k : ℤ
     rw [LinearMap.coe_smul, this, smul_smul, ← zpow_add, sub_add_cancel]
     exact h.bijOn
 
-/-- The span of a basis is a pure model if the twisted Frobenius maps the basis to another basis
-with the same span. -/
+/-- The `A₀`-span of a finite basis is a pure model if the twisted Frobenius maps the basis to
+another basis with the same span, and `σ` is injective and restricts to a surjective endomorphism of
+`A₀`. -/
 theorem span_range_basis {ι : Type*} [Finite ι] {σ₀ : A₀ →+* A₀}
     (hσ : ∀ a, σ (algebraMap A₀ A a) = algebraMap A₀ A (σ₀ a)) (hσi : Injective σ)
     (hσ₀ : Surjective σ₀) (hd : 0 < d) (e e' : Module.Basis ι A M)
     (hee' : span A₀ (Set.range e') = span A₀ (Set.range e))
     (he : ∀ i, ϖ ^ c • Φ^[d] (e i) = e' i) :
     Φ.IsPureModel ϖ c d (span A₀ (Set.range e)) := by
-  have hσ' := RingHom.pow_algebraMap hσ d
+  have hσ' := RingHom.pow_apply_algebraMap hσ d
   let Θ : M →ₛₗ[σ ^ d] M := ϖ ^ c • Φ.semilinearIterate (RingHom.coe_pow σ d).symm
   have hΘ : ⇑Θ = ϖ ^ c • Φ^[d] := by simp [Θ]
   have hΘe (i : ι) : Θ (e i) = e' i := by simp [hΘ, he]
@@ -262,7 +262,9 @@ noncomputable def frobeniusEquiv (h : Φ.IsPureModel ϖ c d M₀) {τ τ' : A₀
   let Θ : M →ₛₗ[τ] M :=
     (ϖ ^ c • Φ.semilinearIterate (RingHom.coe_pow σ d).symm).restrictScalarsₛₗ (by simpa using hτ)
   have hΘ : Set.BijOn Θ M₀ M₀ := by simpa [Θ] using h.bijOn
-  .ofBijective (Θ.restrict fun _ hx ↦ hΘ.mapsTo hx) (bijective_restrict hΘ)
+  have hr : ⇑(Θ.restrict fun _ hx ↦ hΘ.mapsTo hx) = hΘ.mapsTo.restrict :=
+    funext fun _ ↦ Subtype.ext (by simp)
+  .ofBijective (Θ.restrict fun _ hx ↦ hΘ.mapsTo hx) (by rw [hr]; exact hΘ.bijective)
 
 /-- The automorphism `IsPureModel.frobeniusEquiv` is the restriction of `ϖ ^ c • Φ ^ d`. -/
 @[simp]
@@ -281,11 +283,12 @@ protected theorem bijective (h : Φ.IsPureModel ϖ c d M₀) {σ₀ : A₀ →+*
   have hτ : σ^[d] = (τ : A →+* A) := (RingHom.coe_pow σ d).symm
   let Θ : M →ₛₗ[(τ : A →+* A)] M := ϖ ^ c • Φ.semilinearIterate hτ
   have hΘ : ⇑Θ = ϖ ^ c • Φ^[d] := by simp [Θ]
+  -- The base change is along the identity of `M`, so `Θ` extends itself by definition.
   have := (IsBaseChange.ofEquiv (LinearEquiv.refl A M)).bijective_of_bijOn h.isBaseChange
     (ρ := σ₀ ^ d) (by rw [RingHom.coe_pow]; exact hσ₀.iterate d) (τ := τ)
-    (σ := σ ^ d) (RingHom.pow_algebraMap hσ d) (fun _ ↦ rfl) (θ := Θ) (Θ := Θ) (fun _ ↦ rfl)
-    (hΘ ▸ h.bijOn)
-  exact bijective_of_zpow_smul_iterate h.pos (hΘ ▸ this)
+    (σ := σ ^ d) (RingHom.pow_apply_algebraMap hσ d) (fun _ ↦ by simp [τ]) (θ := Θ) (Θ := Θ)
+    (fun _ ↦ rfl) (hΘ ▸ h.bijOn)
+  exact .of_smul_iterate h.pos.ne' (hΘ ▸ this)
 
 /-- **Base change of pure models.** Let `A₀ → A` and `B₀ → B` be coefficient rings with compatible
 endomorphisms, surjective on `A₀` and `B₀` and bijective on `B`, and let `N` be the scalar extension
@@ -332,8 +335,8 @@ theorem baseChange {B₀ B : Type*} [CommRing B₀] [CommRing B] [Algebra A₀ B
     rw [← hΞ]
     refine hf.bijOn_span_image h.isBaseChange (ρ := σ₀ ^ d)
       (by rw [RingHom.coe_pow]; exact hσ₀.iterate d) (τ := κ) (σ := σ ^ d)
-      (RingHom.pow_algebraMap hσ d) (RingHom.pow_algebraMap hτ d) (RingHom.pow_algebraMap hτ' d)
-      (θ := Θ) (fun x ↦ ?_) (hΘ ▸ h.bijOn)
+      (RingHom.pow_apply_algebraMap hσ d) (RingHom.pow_apply_algebraMap hτ d)
+      (RingHom.pow_apply_algebraMap hτ' d) (θ := Θ) (fun x ↦ ?_) (hΘ ▸ h.bijOn)
     have hit : Ψ^[d] (f x) = f (Φ^[d] x) :=
       ((Semiconj.iterate_right (f := f) (fun x ↦ (hΨ x).symm) d).eq x).symm
     rw [hΞ, hΘ, Pi.smul_apply, Pi.smul_apply, hit, ← hsmul, map_zpow]
@@ -344,16 +347,17 @@ section Localization
 
 variable {π : A₀}
 
-/-- If `A` is the localization of `A₀` away from `π`, every vector of the ambient module has a
-multiple by a power of `π` in a given pure model. -/
+/-- If `A` is the localization of `A₀` away from `π` and `ϖ` is the image of `π`, every vector of
+the ambient module has a multiple by a power of `ϖ` in a given pure model. -/
 theorem exists_pow_smul_mem (h : Φ.IsPureModel ϖ c d M₀) [IsLocalization.Away π A]
     (hπ : algebraMap A₀ A π = ϖ) (x : M) : ∃ n : ℕ, ϖ ^ n • x ∈ M₀ := by
   obtain ⟨_, ⟨n, rfl⟩, hn⟩ := (span_eq_top_iff_forall_exists_smul_mem (F := A)
     (Submonoid.powers π)).1 h.span_eq_top x
   exact ⟨n, by rwa [Units.smul_eq_smul_of_algebraMap_eq (r := π ^ n) (by simp [hπ])]⟩
 
-/-- If `A` is the localization of `A₀` away from `π`, a Frobenius module with a pure model has
-bijective Frobenius if `σ` fixes `ϖ`, whether or not `σ` is an automorphism. -/
+/-- If `A` is the localization of `A₀` away from `π` and `ϖ` is the image of `π`, a Frobenius module
+with a pure model has bijective Frobenius if `σ` fixes `ϖ`, whether or not `σ` is an automorphism.
+-/
 theorem bijective_of_isLocalizationAway (h : Φ.IsPureModel ϖ c d M₀)
     [IsLocalization.Away π A] (hπ : algebraMap A₀ A π = ϖ) (hσϖ : σ ϖ = ϖ) : Bijective Φ := by
   let Θ : M →ₛₗ[σ ^ d] M := ϖ ^ c • Φ.semilinearIterate (RingHom.coe_pow σ d).symm
@@ -362,7 +366,7 @@ theorem bijective_of_isLocalizationAway (h : Φ.IsPureModel ϖ c d M₀)
     simp only [hΘc, Pi.smul_apply, ← zpow_natCast ϖ n, iterate_map_zpow_smul Φ hσϖ]
     exact smul_comm _ _ _
   have hbij : Set.BijOn Θ M₀ M₀ := hΘc ▸ h.bijOn
-  suffices Bijective Θ from bijective_of_zpow_smul_iterate h.pos (hΘc ▸ this)
+  suffices Bijective Θ from .of_smul_iterate h.pos.ne' (hΘc ▸ this)
   refine ⟨(injective_iff_map_eq_zero Θ).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨n, hn⟩ := h.exists_pow_smul_mem hπ x
     exact (smul_eq_zero_iff_eq (ϖ ^ n)).1 <| hbij.injOn hn M₀.zero_mem <| by
@@ -372,9 +376,10 @@ theorem bijective_of_isLocalizationAway (h : Φ.IsPureModel ϖ c d M₀)
     exact ⟨(ϖ ^ n)⁻¹ • x, (MulAction.injective (ϖ ^ n)) <| by simp [← hΘ, hx]⟩
 
 /-- **Dividing the parameters of a pure model.** Suppose that `σ` fixes `ϖ` and restricts to a
-surjective endomorphism of `A₀`. If `A` is the localization of `A₀` away from `π`,
-a `(c * m, d * m)`-pure model `M₀` is contained in a `(c, d)`-pure model, namely the sum of the
-images of `M₀` under the powers of `ϖ ^ c • Φ ^ d`. It is finitely generated if `M₀` is. -/
+surjective endomorphism of `A₀`. If `A` is the localization of `A₀` away from `π` and `ϖ` is the
+image of `π`, a `(c * m, d * m)`-pure model `M₀` is contained in a `(c, d)`-pure model, namely the
+sum of the images of `M₀` under the powers of `ϖ ^ c • Φ ^ d`. It is finitely generated if `M₀` is.
+-/
 theorem exists_of_mul {m : ℕ} (h : Φ.IsPureModel ϖ (c * m) (d * m) M₀)
     [IsLocalization.Away π A] (hπ : algebraMap A₀ A π = ϖ) (hσϖ : σ ϖ = ϖ) {σ₀ : A₀ →+* A₀}
     (hσ : ∀ a, σ (algebraMap A₀ A a) = algebraMap A₀ A (σ₀ a)) (hσ₀ : Surjective σ₀) :
@@ -383,7 +388,7 @@ theorem exists_of_mul {m : ℕ} (h : Φ.IsPureModel ϖ (c * m) (d * m) M₀)
   have hsurj (n : ℕ) : RingHomSurjective (σ₀ ^ n) := ⟨by rw [RingHom.coe_pow]; exact hσ₀.iterate n⟩
   let Θ (j : ℕ) : M →ₛₗ[σ₀ ^ (d * j)] M :=
     (ϖ ^ (c * j) • Φ.semilinearIterate (RingHom.coe_pow σ (d * j)).symm).restrictScalarsₛₗ
-      (RingHom.pow_algebraMap hσ (d * j))
+      (RingHom.pow_apply_algebraMap hσ (d * j))
   have hΘ' (j : ℕ) : ⇑(Θ j) = ϖ ^ (c * j) • Φ^[d * j] := by simp [Θ]
   have hΘ (j : ℕ) : ⇑(Θ j) = (ϖ ^ c • Φ^[d])^[j] := by
     rw [hΘ', iterate_zpow_smul_iterate Φ hσϖ]
@@ -428,9 +433,9 @@ theorem exists_of_mul {m : ℕ} (h : Φ.IsPureModel ϖ (c * m) (d * m) M₀)
   · rw [hiSup]
     exact fg_iSup _ fun j ↦ hfg.map (Θ j)
 
-/-- If `A` is the localization of `A₀` away from `π`, and `σ` fixes `ϖ` and restricts to a
-surjective endomorphism of `A₀`, the existence of a `(c, d)`-pure model depends only on the fraction
-`c / d`. -/
+/-- If `A` is the localization of `A₀` away from `π`, `ϖ` is the image of `π`, and `σ` fixes `ϖ` and
+restricts to a surjective endomorphism of `A₀`, the existence of a `(c, d)`-pure model depends only
+on the fraction `c / d`. -/
 theorem exists_iff_of_mul_eq [IsLocalization.Away π A] (hπ : algebraMap A₀ A π = ϖ)
     (hσϖ : σ ϖ = ϖ) {σ₀ : A₀ →+* A₀} (hσ : ∀ a, σ (algebraMap A₀ A a) = algebraMap A₀ A (σ₀ a))
     (hσ₀ : Surjective σ₀) {c' : ℤ} {d' : ℕ} (hd : 0 < d) (hd' : 0 < d') (hcd : c * d' = c' * d) :

@@ -13,9 +13,8 @@ import TauCeti.RingTheory.Isocrystal.PureModel.Slopes
 * The unit Frobenius module has the `(0, d)`-pure model `A₀` for every `d > 0`.
 * The rank one module with `Φ ^ d e = ϖ ^ (-c) e` has the `(c, d)`-pure model `A₀ e`.
 * On the zero module, `0` is a `(c, d)`-pure model for every `c` and every `d > 0`.
-* The rank one module over `L × L` with `Φ e = (1, ϖ⁻¹) e` has a `(0, 1)`-pure model over the first
-  factor and a `(1, 1)`-pure model over the second one, but no `(c, d)`-pure model for any `c` and
-  `d`.
+* The rank one module over `L × L` with `Φ e = (1, ϖ⁻¹) e`, whose two factors have different slopes,
+  has no `(c, d)`-pure model for any `c` and `d`.
 -/
 
 open LinearMap Submodule

@@ -10,7 +10,9 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Module.Rat
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.Logic.Function.Iterate
 
 /-!
 # Iterates of additive and linear maps
@@ -37,6 +39,8 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
   `φ^[n] x = u ^ k • x` for a `σ`-semilinear map `φ` persists for the multiples of `n`.
 * `LinearMap.iterate_zpow_smul_iterate`: if `σ` fixes the unit `u`, the iterates of
   `u ^ c • φ^[d]` for a `σ`-semilinear map `φ` are the `u ^ (c * m) • φ^[d * m]`.
+* `Function.Bijective.of_smul_iterate`: a self-map is bijective if a translate `g • f^[n]` of a
+  positive iterate by a group action is.
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
@@ -128,33 +132,35 @@ of `u`. -/
 theorem iterate_map_zpow_smul {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
     {σ : E →+* E} (φ : V →ₛₗ[σ] V) {u : Eˣ} (hu : σ u = u) (c : ℤ) (d : ℕ) (x : V) :
     φ^[d] (u ^ c • x) = u ^ c • φ^[d] x := by
-  have hu' : σ ↑(u ^ c) = ↑(u ^ c) := by
-    have : Units.map (σ : E →* E) (u ^ c) = u ^ c := by
-      rw [map_zpow, show Units.map (σ : E →* E) u = u from Units.ext hu]
-    exact congrArg Units.val this
-  rw [Units.smul_def, TauCeti.iterate_map_smulₛₗ, Function.iterate_fixed hu', ← Units.smul_def]
+  rw [Units.smul_def, TauCeti.iterate_map_smulₛₗ,
+    Function.iterate_fixed (TauCeti.map_units_zpow_of_map_eq hu c), ← Units.smul_def]
 
 /-- If `σ` fixes the unit `u` and an iterate of a `σ`-semilinear map satisfies
 `φ^[n] x = u ^ k • x`, then `φ^[n * m] x = u ^ (k * m) • x`. This is
-`LinearMap.iterate_mul_apply_eq_zpow_smul` over a ring that need not be a division ring. -/
+`TauCeti.iterate_mul_apply_eq_pow_smul` for integer powers of a unit. -/
 theorem iterate_mul_apply_eq_units_zpow_smul {E V : Type*} [Semiring E] [AddCommMonoid V]
     [Module E V] {σ : E →+* E} {φ : V →ₛₗ[σ] V} {u : Eˣ} (hu : σ u = u) {n : ℕ} {k : ℤ} {x : V}
     (hx : φ^[n] x = u ^ k • x) (m : ℕ) : φ^[n * m] x = u ^ (k * m) • x := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.mul_succ, Function.iterate_add_apply, hx, iterate_map_zpow_smul φ hu, ih, smul_smul,
-      ← zpow_add, Nat.cast_succ, mul_add_one, add_comm]
+  rw [TauCeti.iterate_mul_apply_eq_pow_smul φ (TauCeti.map_units_zpow_of_map_eq hu k)
+    (hx.trans (Units.smul_def _ _)) m, ← Units.val_pow_eq_pow_val, ← Units.smul_def,
+    ← zpow_natCast, ← zpow_mul]
 
 /-- If `σ` fixes the unit `u`, the iterates of `u ^ c • φ^[d]` for a `σ`-semilinear map `φ` are
 `(u ^ c • φ^[d])^[m] = u ^ (c * m) • φ^[d * m]`. -/
 theorem iterate_zpow_smul_iterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
     {σ : E →+* E} (φ : V →ₛₗ[σ] V) {u : Eˣ} (hu : σ u = u) (c : ℤ) (d m : ℕ) :
     (u ^ c • φ^[d])^[m] = u ^ (c * m) • φ^[d * m] := by
+  have hcomp (v : Eˣ) (n : ℕ) : v • φ^[n] = (v • · : V → V) ∘ φ^[n] := funext fun x ↦ by
+    rw [Pi.smul_apply, Function.comp_apply]
   have hcomm : Function.Commute (u ^ c • · : V → V) φ^[d] := fun x ↦
     (iterate_map_zpow_smul φ hu c d x).symm
-  rw [show u ^ c • φ^[d] = (u ^ c • · : V → V) ∘ φ^[d] from rfl, hcomm.comp_iterate, smul_iterate,
-    ← Function.iterate_mul, zpow_mul, zpow_natCast]
-  rfl
+  rw [hcomp, hcomp, hcomm.comp_iterate, smul_iterate, ← Function.iterate_mul, zpow_mul,
+    zpow_natCast]
 
 end LinearMap
+
+/-- A self-map `f` of a set with a group action is bijective if a translate `g • f^[n]` of a
+positive iterate is. -/
+theorem Function.Bijective.of_smul_iterate {G α : Type*} [Group G] [MulAction G α] {g : G}
+    {f : α → α} {n : ℕ} (hn : n ≠ 0) (h : Bijective (g • f^[n])) : Bijective f :=
+  .of_iterate hn <| (MulAction.bijective g).of_comp_iff' _ |>.1 h

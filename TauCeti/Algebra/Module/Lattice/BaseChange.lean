@@ -117,23 +117,23 @@ theorem IsBaseChange.subtype_span_image (hf : IsBaseChange F f) (hL : IsBaseChan
   have : IsScalarTower R S Q := IsScalarTower.of_compHom R S Q
   have : IsScalarTower R F Q := .of_algebraMap_smul fun r x ↦ by
     rw [IsScalarTower.algebraMap_apply R S F, algebraMap_smul, algebraMap_smul]
-  have mem (x : L) : f x ∈ (span S (f '' (L : Set V))).restrictScalars R :=
-    subset_span ⟨x, x.property, rfl⟩
+  have mem (x : L) : f x ∈ span S (f '' (L : Set V)) :=
+    subset_span (Set.mem_image_of_mem f x.property)
   -- The only possible lift is determined by its values on the image of `L`.
-  let g := h.restrictScalars R ∘ₗ (f.restrictScalars R ∘ₗ L.subtype).codRestrict _ mem
-  refine ⟨hg.lift g, LinearMap.ext fun ⟨x, hx⟩ ↦ ?_, fun g' hg' ↦ hg.algHom_ext _ _ fun x ↦ ?_⟩
-  · change hg.lift g x = h ⟨x, hx⟩
-    induction hx using span_induction with
-    | mem x hx =>
-      obtain ⟨y, hy, rfl⟩ := hx
-      exact hg.lift_eq g ⟨y, hy⟩
-    | zero => rw [map_zero]; exact (map_zero h).symm
-    | add x y hx hy hx' hy' => rw [map_add, hx', hy', ← map_add]; rfl
-    | smul a x hx hx' =>
-      exact ((hg.lift g).map_smul_of_tower a x).trans <| (congrArg (a • ·) hx').trans
-        (map_smul h a _).symm
-  · rw [hg.lift_eq]
-    exact LinearMap.congr_fun hg' ⟨f x, mem x⟩
+  let g : L →ₗ[R] Q :=
+    { toFun x := h ⟨f x, mem x⟩
+      map_add' x y := by
+        rw [← map_add]
+        exact congrArg h (Subtype.ext (by simp))
+      map_smul' r x := by
+        rw [RingHom.id_apply, ← h.map_smul_of_tower]
+        exact congrArg h (Subtype.ext (by simp)) }
+  have hlift (x : L) : hg.lift g (f x) = h ⟨f x, mem x⟩ := by simpa [g] using hg.lift_eq g x
+  refine ⟨hg.lift g, LinearMap.ext_on span_span_coe_preimage ?_,
+    fun g' hg' ↦ hg.algHom_ext _ _ fun x ↦ ?_⟩
+  · rintro ⟨_, _⟩ ⟨y, hy, rfl⟩
+    simpa using hlift ⟨y, hy⟩
+  · simpa [hlift] using LinearMap.congr_fun hg' ⟨f x, mem x⟩
 
 /-- Let `V` be the scalar extension of `L`, and let `θ` be a semilinear endomorphism of `V` that
 maps `L` bijectively onto itself. If all the coefficient endomorphisms are compatible, the one of
@@ -149,10 +149,12 @@ theorem IsBaseChange.bijective_of_bijOn (hf : IsBaseChange F f) (hL : IsBaseChan
   let := RingHomInvPair.of_ringEquiv τ
   let := RingHomInvPair.of_ringEquiv_symm τ
   let e : L ≃ L := .ofBijective _ h.bijective
-  have he (x : L) : Θ (f x) = f (e x) := hΘ x
-  have hadd (x y : L) : e (x + y) = e x + e y := Subtype.ext (map_add θ (x : V) y)
-  have hsmul (r : R) (x : L) : e (r • x) = ρ r • e x :=
-    Subtype.ext (θ.map_smulₛₗ_of_tower_of_map_algebraMap hσ r (x : V))
+  have hcoe (x : L) : (e x : V) = θ x := by simp [e]
+  have he (x : L) : Θ (f x) = f (e x) := by rw [hΘ, hcoe]
+  have hadd (x y : L) : e (x + y) = e x + e y := Subtype.ext <| by
+    simp only [hcoe, Submodule.coe_add, map_add]
+  have hsmul (r : R) (x : L) : e (r • x) = ρ r • e x := Subtype.ext <| by
+    simp only [hcoe, Submodule.coe_smul, θ.map_smulₛₗ_of_tower_of_map_algebraMap hσ]
   -- The inverse of `Θ` extends the inverse of `θ` on `L`.
   let γ : R →+* F := (τ.symm : F →+* F).comp (algebraMap R F)
   have : RingHomCompTriple (algebraMap R F) (τ.symm : F →+* F) γ := ⟨rfl⟩
@@ -166,16 +168,14 @@ theorem IsBaseChange.bijective_of_bijOn (hf : IsBaseChange F f) (hL : IsBaseChan
         have : γ (ρ r) = algebraMap R F r := by
           simp [γ, RingEquiv.symm_apply_eq, IsScalarTower.algebraMap_apply R K F, hτ, hσ]
         have hr : e.symm (ρ r • x) = r • e.symm x := e.symm_apply_eq.2 (by simp [hsmul])
-        rw [this, algebraMap_smul, hr]
-        exact (f.restrictScalars R).map_smul r _ }
+        rw [this, algebraMap_smul, hr, Submodule.coe_smul, f.map_smul_of_tower] }
   let Ξ := hg.liftₛₗ (τ.symm : F →+* F) G
-  have hΞ (x : L) : Ξ (f x) = f (e.symm x) := hg.liftₛₗ_apply _ G x
+  have hΞ (x : L) : Ξ (f x) = f (e.symm x) := by
+    simpa [G] using hg.liftₛₗ_apply (τ.symm : F →+* F) G x
   have hl : Ξ ∘ₛₗ Θ = LinearMap.id := hg.algHom_ext _ _ fun x ↦ by
-    change Ξ (Θ (f x)) = f x
-    rw [he, hΞ, e.symm_apply_apply]
+    simp [he, hΞ]
   have hr : Θ ∘ₛₗ Ξ = LinearMap.id := hg.algHom_ext _ _ fun x ↦ by
-    change Θ (Ξ (f x)) = f x
-    rw [hΞ, he, e.apply_symm_apply]
+    simp [he, hΞ]
   exact Function.bijective_iff_has_inverse.2 ⟨Ξ, LinearMap.congr_fun hl, LinearMap.congr_fun hr⟩
 
 omit [Algebra R S] [IsScalarTower R S F] [IsScalarTower R S W] in
