@@ -30,8 +30,8 @@ of the `ωᵢ`, and so depends only on these classes. It is an expansion over al
 only the diagonal ones: if `(a²) = (b²) = 0` and `(a · b) = 1` on a surface, then `[a] + [b]` has
 self-intersection `2`.
 
-Both are symmetric, invariant under extension of the ground field, satisfy the projection formula for
-finite flat morphisms, and on a curve they are the real-linear extension of the degree.
+Both are symmetric, invariant under extension of the ground field, satisfy the projection formula
+for finite flat morphisms, and on a curve they are the real-linear extension of the degree.
 
 ## Main declarations
 
