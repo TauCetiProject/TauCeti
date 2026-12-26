@@ -46,6 +46,7 @@ theorem smul_bDeRhamPlus_eq (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
 
 /-- Restricting the scalars of `σ ∈ Gal(PadicAlgCl p / L)` to a smaller base field `K` does not
 change its action on `B_dR⁺`. -/
+@[simp]
 theorem restrictScalars_smul_bDeRhamPlus {L : Type*} [Field L] [Algebra ℚ_[p] L] [Algebra K L]
     [Algebra L (PadicAlgCl p)] [IsScalarTower ℚ_[p] L (PadicAlgCl p)]
     [IsScalarTower K L (PadicAlgCl p)] (σ : PadicAlgCl p ≃ₐ[L] PadicAlgCl p)

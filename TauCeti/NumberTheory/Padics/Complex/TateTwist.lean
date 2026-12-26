@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
+import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
@@ -323,7 +324,8 @@ section Descent
 `PadicAlgCl p`. -/
 variable {k : Type*} [Field k] [Algebra k (PadicAlgCl p)] {K : IntermediateField k (PadicAlgCl p)}
 
-/-- Invariance in `ℂ_p(i)` under `G_K` is invariance under the elements of `G_k` fixing `K`. -/
+/-- Invariance in `ℂ_p(i)` under `G_K` implies invariance under every element of `G_k` fixing
+`K`. -/
 theorem twist_mul_smul_eq_of_forall_apply_eq {i : ℤ} {y : ℂ_[p]}
     (hy : ∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p, twist i σ.toRingEquiv * σ • y = y)
     {σ : PadicAlgCl p ≃ₐ[k] PadicAlgCl p} (hσ : ∀ a : K, σ a = a) :
@@ -359,13 +361,6 @@ private theorem twist_mul_smul_eq_of_apply_eq {i : ℤ} {y : ℂ_[p]}
     _ = twist i g'.toRingEquiv * g' • ((a : PadicAlgCl p) * y : ℂ_[p]) := by
         rw [algEquiv_smul_mul u, algEquiv_smul_coe, hu, mul_left_comm, hu_y]
 
-variable (K) in
-/-- Every `k`-embedding of `K` into `PadicAlgCl p` extends to an automorphism. -/
-private theorem exists_algEquiv_apply_eq (φ : K →ₐ[k] PadicAlgCl p) :
-    ∃ g : PadicAlgCl p ≃ₐ[k] PadicAlgCl p, ∀ a : K, g a = φ a :=
-  ⟨(Algebra.IsAlgebraic.algEquivEquivAlgHom k (PadicAlgCl p)).symm
-    (φ.liftNormal (PadicAlgCl p)), fun a ↦ φ.liftNormal_commutes (PadicAlgCl p) a⟩
-
 /-- **Descent of Tate's vanishing along a finite extension.** Let `K` be a finite extension of `k`,
 both between `ℚ_p` and `PadicAlgCl p`. If the Tate twist `ℂ_p(i)` has no nonzero `G_k`-invariants,
 then it has no nonzero `G_K`-invariants. -/
@@ -374,7 +369,10 @@ theorem eq_zero_of_forall_twist_mul_smul_eq_of_finiteDimensional [FiniteDimensio
       twist i σ.toRingEquiv * σ • y = y) → y = 0) {y : ℂ_[p]}
     (hy : ∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p, twist i σ.toRingEquiv * σ • y = y) : y = 0 := by
   classical
-  choose g hg using exists_algEquiv_apply_eq K
+  -- Every embedding `φ` of `K` extends to an automorphism `g φ`.
+  choose g hgφ using MulAction.exists_smul_eq (PadicAlgCl p ≃ₐ[k] PadicAlgCl p) K.val
+  have hg (φ : K →ₐ[k] PadicAlgCl p) (a : K) : g φ a = φ a := by
+    simpa using DFunLike.congr_fun (hgφ φ) a
   -- The twisted conjugates of `y` by the extensions `g φ` of the embeddings `φ` of `K`.
   set c : (K →ₐ[k] PadicAlgCl p) → ℂ_[p] := fun φ ↦ twist i (g φ).toRingEquiv * g φ • y
   -- For `a ∈ K`, the twisted trace `∑_φ φ(a) c(φ)` of `a y` is invariant in `ℂ_p(i)`, so it is `0`.

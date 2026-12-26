@@ -7,24 +7,19 @@ module
 
 public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.NumberTheory.Padics.Complex
-public import Mathlib.NumberTheory.Padics.LocalField
 public import TauCeti.NumberTheory.Cyclotomic.Tower
-public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.Data.Nat.GCD
+import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
-import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
-import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
-# Tate's bound for the normalized trace on `ℚ_p(μ_{p^∞})`
+# Tate's bound for the normalized trace on `ℚ_p(μ_{p^∞})` and `K(μ_{p^∞})`
 
 Let `T = Algebra.normalizedTrace ℚ_[p] (PadicAlgCl p)` be the normalized trace from the algebraic
 closure of `ℚ_p` to `ℚ_p`: on a finite extension `L` of `ℚ_p` it is `[L : ℚ_p]⁻¹ Tr_{L/ℚ_p}`.
@@ -40,6 +35,12 @@ from the cyclotomic polynomial, which is the minimal polynomial over `ℚ_p`. An
 uniformizer `π = ζ - 1`. Since `‖π‖ ^ e = ‖p‖`, the nonzero terms have distinct norms, so each is
 at most `‖z‖`, and `‖aᵢ‖ ≤ p ‖aᵢ πⁱ‖ ≤ p ‖z‖`. Expanding `πⁱ` binomially, `‖T πⁱ‖ ≤ 1`.
 
+For a finite Galois extension `K` of `ℚ_p`, the bound extends to `K(μ_{p^∞})` in the form
+`‖[K : ℚ_p] T x‖ ≤ p ‖x‖`: take the trace from `K(μ_{p^∞})` to `ℚ_p(μ_{p^∞})` first. The constant
+`p` does not depend on `K`. For unramified `K` this is the trace estimate behind Tate's theorem over
+the maximal unramified extension of `ℚ_p`
+(`TauCeti.NumberTheory.Padics.Complex.Unramified.TateTwist`).
+
 ## Main results
 
 * `PadicAlgCl.norm_normalizedTrace_le_one_of_pow_eq_one`: the normalized trace of a root of unity
@@ -47,10 +48,6 @@ at most `‖z‖`, and `‖aᵢ‖ ≤ p ‖aᵢ πⁱ‖ ≤ p ‖z‖`. Expand
 * `PadicAlgCl.norm_normalizedTrace_le`: Tate's bound `‖T z‖ ≤ p ‖z‖` on `ℚ_p(μ_{p^∞})`.
 * `PadicAlgCl.norm_finrank_mul_normalizedTrace_le`: the bound `‖[K : ℚ_p] T x‖ ≤ p ‖x‖` on
   `K(μ_{p^∞})`, for `K` finite Galois over `ℚ_p`.
-* `PadicAlgCl.exists_norm_mul_normalizedTrace_mul_eq`: the trace pairing of an unramified
-  extension of `ℚ_p` is perfect.
-* `PadicAlgCl.norm_le_inv_of_mem_unramifiedExtension`: an element of norm less than one of an
-  unramified extension of `ℚ_p` has norm at most `p⁻¹`.
 
 ## References
 
@@ -206,8 +203,8 @@ theorem norm_finrank_mul_normalizedTrace_le {K : IntermediateField ℚ_[p] (Padi
   -- Every automorphism of `N` over `F` preserves the norm and the normalized trace.
   have hσ (σ : Gal(N/B)) : ∃ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, ∀ z : N, g z = σ z := by
     let f : N →ₐ[ℚ_[p]] PadicAlgCl p := N.val.comp (σ.toAlgHom.restrictScalars ℚ_[p])
-    exact ⟨(Algebra.IsAlgebraic.algEquivEquivAlgHom ℚ_[p] (PadicAlgCl p)).symm
-      (f.liftNormal (PadicAlgCl p)), fun a ↦ f.liftNormal_commutes (PadicAlgCl p) a⟩
+    obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) N.val f
+    exact ⟨g, fun z ↦ by simpa [f] using DFunLike.congr_fun hg z⟩
   choose g hg using hσ
   let y : PadicAlgCl p := ∑ σ, g σ x
   have hy : y ∈ F := by
@@ -231,76 +228,6 @@ theorem norm_finrank_mul_normalizedTrace_le {K : IntermediateField ℚ_[p] (Padi
         gcongr
         exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun σ _ ↦
           (AlgEquiv.norm_apply (g σ) x).le
-
-/-- **The trace pairing of an unramified extension is perfect.** Let `K` be the unramified extension
-of `ℚ_p` of degree `f ≠ 0`. For every `x ∈ K` some `a ∈ K` of norm at most one satisfies
-`‖Tr(x a)‖ = ‖x‖`, where `Tr = f T` is the trace of `K / ℚ_p`, for the normalized trace `T`. -/
-theorem exists_norm_mul_normalizedTrace_mul_eq {f : ℕ} (hf : f ≠ 0) {x : PadicAlgCl p}
-    (hx : x ∈ TauCeti.unramifiedExtension ℚ_[p] (PadicAlgCl p) f) :
-    ∃ a ∈ TauCeti.unramifiedExtension ℚ_[p] (PadicAlgCl p) f, ‖a‖ ≤ 1 ∧
-      ‖(f : ℚ_[p]) * normalizedTrace ℚ_[p] (PadicAlgCl p) (x * a)‖ = ‖x‖ := by
-  rcases eq_or_ne x 0 with rfl | hx0
-  · exact ⟨0, zero_mem _, by simp⟩
-  set K := TauCeti.unramifiedExtension ℚ_[p] (PadicAlgCl p) f
-  obtain ⟨ζ, hζ⟩ :=
-    TauCeti.exists_isPrimitiveRoot_natCard_pow_sub_one (K := ℚ_[p]) (PadicAlgCl p) hf
-  have hK : K = ℚ_[p]⟮ζ⟯ := TauCeti.unramifiedExtension_eq_adjoin_simple hf hζ
-  have hζK : ζ ∈ K := hK ▸ mem_adjoin_simple_self _ _
-  rw [Padic.natCard_residueField] at hζ
-  have hn : ¬p ∣ p ^ f - 1 :=
-    hp.out.coprime_iff_not_dvd.mp (Nat.coprime_pow_sub_one hp.out.ne_zero hf)
-  have hn0 : p ^ f - 1 ≠ 0 := fun h ↦ hn (h ▸ dvd_zero p)
-  have hroot {z : PadicAlgCl p} (hz : z ^ (p ^ f - 1) = 1) : ‖z‖ = 1 :=
-    (isOfFinOrder_iff_pow_eq_one.2 ⟨_, Nat.pos_of_ne_zero hn0, hz⟩).norm_eq_one
-  -- The conjugates of `ζ` are distinct roots of unity of order prime to `p`.
-  let u (σ : Gal(K/ℚ_[p])) : PadicAlgCl p := σ ⟨ζ, hζK⟩
-  have hu1 (σ) : u σ ^ (p ^ f - 1) = 1 := by
-    have h : (⟨ζ, hζK⟩ : K) ^ (p ^ f - 1) = 1 := Subtype.ext hζ.pow_eq_one
-    rw [← SubmonoidClass.coe_pow, ← map_pow, h, map_one, OneMemClass.coe_one]
-  have hinj : Function.Injective u := by
-    refine fun σ τ h ↦ AlgEquiv.coe_toAlgHom_injective (algHom_ext_of_eq_adjoin _ hK ?_)
-    rintro _ rfl
-    exact Subtype.ext h
-  -- The conjugates of `x` have the norm of `x`.
-  have hσx (σ : Gal(K/ℚ_[p])) : ‖(σ ⟨x, hx⟩ : PadicAlgCl p) / x‖ = 1 := by
-    have h : σ.liftNormal (PadicAlgCl p) x = (σ ⟨x, hx⟩ : PadicAlgCl p) :=
-      σ.liftNormal_commutes (PadicAlgCl p) ⟨x, hx⟩
-    rw [← h, norm_div, AlgEquiv.norm_apply, div_self (norm_ne_zero_iff.mpr hx0)]
-  obtain ⟨k, hk⟩ := IsUltrametricDist.exists_norm_sum_mul_pow_eq_one hσx
-    (fun σ ↦ (hroot (hu1 σ)).le) fun σ τ h ↦ not_lt.mp fun hlt ↦ h <| hinj <|
-      TauCeti.PadicAlgCl.eq_of_pow_eq_one_of_norm_sub_lt_one hn (hu1 σ) (hu1 τ) hlt
-  refine ⟨ζ ^ k, pow_mem hζK k, by rw [norm_pow, hroot hζ.pow_eq_one, one_pow], ?_⟩
-  have h : (f : ℚ_[p]) * normalizedTrace ℚ_[p] (PadicAlgCl p) (x * ζ ^ k) =
-      Algebra.trace ℚ_[p] K (⟨x, hx⟩ * ⟨ζ, hζK⟩ ^ k) := by
-    have := normalizedTrace_intermediateField ℚ_[p] (PadicAlgCl p) (⟨x, hx⟩ * ⟨ζ, hζK⟩ ^ k : K)
-    rw [MulMemClass.coe_mul, SubmonoidClass.coe_pow] at this
-    rw [this, normalizedTrace_eq_of_finiteDimensional_apply,
-      TauCeti.finrank_unramifiedExtension hf, smul_eq_mul,
-      mul_inv_cancel_left₀ (by exact_mod_cast hf)]
-  have hsum : algebraMap ℚ_[p] (PadicAlgCl p) (Algebra.trace ℚ_[p] K (⟨x, hx⟩ * ⟨ζ, hζK⟩ ^ k)) =
-      x * ∑ σ, (σ ⟨x, hx⟩ : PadicAlgCl p) / x * u σ ^ k := by
-    rw [IsScalarTower.algebraMap_apply ℚ_[p] K (PadicAlgCl p), trace_eq_sum_automorphisms, map_sum,
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    rw [map_mul, map_pow, map_mul, map_pow, IntermediateField.algebraMap_apply,
-      IntermediateField.algebraMap_apply, ← mul_assoc, mul_div_cancel₀ _ hx0]
-  rw [h, ← PadicAlgCl.norm_extends, hsum, norm_mul, hk, mul_one]
-
-/-- **`p` is a uniformizer of `ℚ_p^{ur}`.** An element of an unramified extension of `ℚ_p` of norm
-less than one has norm at most `‖p‖ = p⁻¹`. -/
-theorem norm_le_inv_of_mem_unramifiedExtension {f : ℕ} {x : PadicAlgCl p}
-    (hx : x ∈ TauCeti.unramifiedExtension ℚ_[p] (PadicAlgCl p) f) (hx1 : ‖x‖ < 1) :
-    ‖x‖ ≤ (p : ℝ)⁻¹ := by
-  -- For `f = 0` the unramified extension is `ℚ_p`, the one of degree `1`.
-  obtain ⟨g, hg, hx⟩ : ∃ g ≠ 0, x ∈ TauCeti.unramifiedExtension ℚ_[p] (PadicAlgCl p) g := by
-    rcases eq_or_ne f 0 with rfl | hf
-    · rw [TauCeti.unramifiedExtension_zero] at hx
-      exact ⟨1, one_ne_zero, (bot_le : ⊥ ≤ TauCeti.unramifiedExtension _ _ 1) hx⟩
-    · exact ⟨f, hf, hx⟩
-  obtain ⟨a, -, -, h⟩ := exists_norm_mul_normalizedTrace_mul_eq hg hx
-  rw [← h] at hx1 ⊢
-  rw [← zpow_neg_one, Padic.norm_le_pow_iff_norm_lt_pow_add_one, neg_add_cancel, zpow_zero]
-  exact hx1
 
 end PadicAlgCl
 

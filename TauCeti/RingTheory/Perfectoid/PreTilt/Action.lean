@@ -183,17 +183,17 @@ theorem exists_smul_eq_and_fontaineTheta_eq (hp : (p : A) ∈ nonZeroDivisors A)
     ⟨fun h ↦ (Fact.out : ¬IsUnit (p : A)) (by simpa using h.map R.subtype)⟩
   have hsurj : Function.Surjective (_root_.frobenius (ModP R p) p) := fun y ↦ by
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    obtain ⟨z, hz, h⟩ := hF y y.property
-    refine ⟨Ideal.Quotient.mk _ ⟨z, hz⟩, ?_⟩
+    obtain ⟨z, hz, h⟩ := hF y (FixedPoints.mem_subring.mp y.property)
+    refine ⟨Ideal.Quotient.mk _ ⟨z, FixedPoints.mem_subring.mpr hz⟩, ?_⟩
     rw [_root_.frobenius_def, ← map_pow, eq_comm, Ideal.Quotient.mk_eq_mk_iff_sub_mem,
       Ideal.mem_span_singleton, ← TauCeti.coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular
         (by simpa [hpR] using (isRegular_iff_mem_nonZeroDivisors.mpr hp).left)]
     simpa using h
-  obtain ⟨v, hv⟩ := surjective_fontaineTheta hsurj ⟨x, hx⟩
+  obtain ⟨v, hv⟩ := surjective_fontaineTheta hsurj ⟨x, FixedPoints.mem_subring.mpr hx⟩
   refine ⟨map (PreTilt.map p R.subtype) v, fun g ↦ ?_,
     by rw [theta_natural, hv, Subring.subtype_apply]⟩
   have h : (MulSemiringAction.toRingHom G A g).comp R.subtype = R.subtype :=
-    RingHom.ext fun a ↦ a.property g
+    RingHom.ext fun a ↦ FixedPoints.mem_subring.mp a.property g
   rw [smul_def, PreTilt.toRingHom_eq_map, ← RingHom.comp_apply, ← map_comp, ← PreTilt.map_comp, h]
 
 end WittVector

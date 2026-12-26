@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.Filtration.HodgeNumber
 public import TauCeti.Algebra.Module.Lattice.RationalFiltration
 public import TauCeti.LinearAlgebra.TensorProduct.Filtration.Lattice
-import TauCeti.Algebra.Module.Lattice.GaloisStable.Basic
 import TauCeti.Algebra.Module.Lattice.GaloisStable.Filtration
 import TauCeti.Algebra.Module.Lattice.GaloisStable.TraceFiltration
 import TauCeti.Data.Multiset.CountLE
@@ -38,9 +37,9 @@ invariant classes is proved for `B_dR⁺` in
 
 ## Main results
 
-* `TauCeti.filtrationLattice_rationalFiltration`, `TauCeti.rationalFiltration_filtrationLattice`:
-  the two constructions are mutually inverse.
-* `TauCeti.smul_mem_filtrationLattice`: the lattice of a filtration is stable.
+* `TauCeti.rationalFiltration_filtrationLattice`: a filtration is recovered from its lattice. In the
+  other direction, `TauCeti.filtrationLattice_rationalFiltration` recovers a stable lattice from its
+  filtration.
 * `TauCeti.hasFiltrationType_rationalFiltration_iff`: the types on both sides correspond.
 
 ## References
@@ -73,27 +72,8 @@ variable {L A B D Γ : Type*} [Field L] [CommRing A] [IsDomain A] [IsDiscreteVal
 variable [Group Γ] [MulSemiringAction Γ A] [MulSemiringAction Γ B] [SMulDistribClass Γ A B]
   [SMulCommClass L Γ B]
 
-omit [Algebra L A] [IsScalarTower L A B] in
-/-- The lattice `Fil⁰ (B ⊗ D)` of a filtration of `D` is stable under every group acting compatibly
-on `A` and `B` and trivially on `L`. -/
-theorem smul_mem_filtrationLattice {F : ℤ → Submodule L D} (g : Γ) {v : B ⊗[L] D}
-    (hv : v ∈ filtrationLattice B ϖ F) : g • v ∈ filtrationLattice B ϖ F := by
-  rw [filtrationLattice_def] at hv ⊢
-  refine smul_mem_span_of_forall_mem_exists_tmul_eq (fun w hw ↦ ?_) g hv
-  obtain ⟨i, d, -, rfl⟩ := Set.mem_iUnion.mp hw
-  exact ⟨_, d, rfl⟩
-
 variable (hinv : ∀ (S : Submodule A B) (x : B), (∀ g : Γ, g • x - x ∈ S) →
   ∃ a : L, x - algebraMap L B a ∈ S)
-
-/-- If `Γ`-invariant classes of `B` modulo `A`-submodules come from `L`, then a `Γ`-stable submodule
-`Λ` of `B ⊗[L] D` is the lattice `Fil⁰ (B ⊗ D)` of the filtration it induces on `D`. -/
-theorem filtrationLattice_rationalFiltration
-    (hinv : ∀ (S : Submodule A B) (x : B), (∀ g : Γ, g • x - x ∈ S) →
-      ∃ a : L, x - algebraMap L B a ∈ S)
-    (hϖ : Irreducible ϖ) {Λ : Submodule A (B ⊗[L] D)} (hΛ : ∀ g : Γ, ∀ v ∈ Λ, g • v ∈ Λ) :
-    filtrationLattice B ϖ (rationalFiltration ϖ Λ) = Λ := by
-  rw [filtrationLattice_def, span_iUnion_rationalFiltration hinv hϖ hΛ]
 
 variable [FiniteDimensional L D]
 
@@ -109,7 +89,7 @@ theorem hasFiltrationType_rationalFiltration_iff (hϖ : Irreducible ϖ)
         Finset.univ.val.map fun j ↦ -w j := by
   have hcount (i : ℤ) : (Finset.univ.val.map fun j ↦ -w j).countP (· ≤ -i) =
       (Finset.univ.filter fun j ↦ i ≤ w j).card := by
-    simp [Multiset.countP_map, Finset.card, Finset.filter]
+    simp [Multiset.countP_map, Finset.card_def, Finset.filter_val]
   have hfin (i : ℤ) := finrank_rationalFiltration hinv hϖ hΛ i
   simp only [← Multiset.countP_eq_card_filter] at hfin
   refine ⟨fun h ↦ ?_, fun h ↦ ⟨rationalFiltration_antitone <|

@@ -59,7 +59,8 @@ theorem FixedPoints.isAdicComplete_subring {R G : Type*} [CommRing R] [Monoid G]
       refine ⟨c - g • c, ?_⟩
       have h : (f n : R) - g • L = (a : R) ^ n * g • c := by
         have := congrArg (g • ·) hc
-        simpa [smul_sub, smul_mul', smul_pow', a.property g, (f n).property g] using this
+        simpa [smul_sub, smul_mul', smul_pow', FixedPoints.mem_subring.mp a.property g,
+          FixedPoints.mem_subring.mp (f n).property g] using this
       linear_combination hc - h
-    exact ⟨⟨L, hLfix⟩, fun n ↦
+    exact ⟨⟨L, FixedPoints.mem_subring.mpr hLfix⟩, fun n ↦
       (sModEq_span_singleton_pow_iff _ _ _ n).mpr (hdvd (by simpa using hL n))⟩
