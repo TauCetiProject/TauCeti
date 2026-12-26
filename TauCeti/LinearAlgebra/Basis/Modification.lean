@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Basis.Basic
 
 Consider a reduction map from a finite module to a module over a quotient ring.
 If the kernel consists of multiples of a regular element `z` in the Jacobson radical,
-a spanning family downstairs lifts to a basis upstairs when its size equals the rank upstairs.
+a spanning family downstairs lifts to a basis upstairs when its size is at most the source rank.
 The inverse image of the span of a subfamily has a basis obtained by multiplying
 the complementary basis vectors by `z`. This produces the two frames for an
 elementary modification over a base which may have zero divisors.
@@ -38,23 +38,23 @@ variable [CommSemiring R] [AddCommMonoid M] [Module R M] (b : Basis ι R M)
   (s : Set ι) [DecidablePred (· ∈ s)] (z : R)
 
 /-- Keeping the vectors indexed by `s` and scaling the others by `z` generates the sum
-of their coordinate submodule and the multiples of `z`. -/
-theorem span_range_ite_smul :
-    span R (Set.range fun i ↦ (if i ∈ s then 1 else z) • b i) =
-      span R (b '' s) ⊔ z • (⊤ : Submodule R M) := by
+of the span of the retained vectors and `z` times the original span. -/
+theorem span_range_ite_smul (v : ι → M) :
+    span R (Set.range fun i ↦ (if i ∈ s then 1 else z) • v i) =
+      span R (v '' s) ⊔ z • span R (Set.range v) := by
   apply le_antisymm
   · refine span_le.mpr ?_
     rintro _ ⟨i, rfl⟩
     dsimp only
     by_cases hi : i ∈ s
     · rw [ite_eq_left hi, one_smul]
-      exact mem_sup_left (subset_span (Set.mem_image_of_mem b hi))
+      exact mem_sup_left (subset_span (Set.mem_image_of_mem v hi))
     · rw [ite_eq_right hi]
-      exact mem_sup_right (smul_mem_pointwise_smul _ _ _ (mem_top : b i ∈ (⊤ : Submodule R M)))
+      exact mem_sup_right (smul_mem_pointwise_smul _ _ _ (subset_span (Set.mem_range_self i)))
   · refine sup_le (span_le.mpr ?_) ?_
     · rintro _ ⟨i, hi, rfl⟩
       exact subset_span ⟨i, by simp [hi]⟩
-    rw [← b.span_eq, smul_span]
+    rw [smul_span]
     refine span_le.mpr ?_
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
     by_cases hi : i ∈ s
@@ -71,7 +71,8 @@ noncomputable def modification (hz : IsRightRegular z) :
     split
     · exact isRegular_one.right
     · exact hz
-  b.smulOfIsRightRegular w hw (b.span_range_ite_smul s z)
+  b.smulOfIsRightRegular w hw (by
+    simpa only [b.span_eq] using span_range_ite_smul s z b)
 
 @[simp]
 theorem coe_modification_apply (hz : IsRightRegular z) (i : ι) :
@@ -88,19 +89,22 @@ end Scaling
 
 section Reduction
 
-variable {A N : Type*} [CommRing R] [CommRing A] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module A N] {σ : R →+* A} [RingHomSurjective σ]
+variable {A N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+
+section
+
+variable [Semiring A] [Module A N] {σ : R →+* A} [RingHomSurjective σ]
   (f : M →ₛₗ[σ] N)
 
 /-- Let `M` be finite and `f` a surjective semilinear map over a surjective ring map,
 with kernel `z • ⊤` for a regular element `z` of the Jacobson radical. A spanning family of size
-`finrank R M` in the target lifts to a basis of `M`. The inverse image of the span of a
-subfamily has diagonal entries one on its indices and `z` elsewhere. -/
+at most `finrank R M` in the target lifts to a basis of `M`. The inverse image of the span
+of a subfamily has diagonal entries one on its indices and `z` elsewhere. -/
 theorem exists_basis_comap_span_image [Fintype ι] [Module.Finite R M]
     (b : ι → N) (hb : ⊤ ≤ span A (Set.range b))
     (hf : Function.Surjective f) {z : R} (hz : IsRightRegular z)
     (hj : z ∈ Ring.jacobson R) (hk : f.ker = z • (⊤ : Submodule R M))
-    (hr : Fintype.card ι = finrank R M) (s : Set ι) [DecidablePred (· ∈ s)] :
+    (hr : Fintype.card ι ≤ finrank R M) (s : Set ι) [DecidablePred (· ∈ s)] :
     ∃ (e : Basis ι R M) (d : Basis ι R ((span A (b '' s)).comap f)),
       (∀ i, f (e i) = b i) ∧ ∀ i, (d i : M) = (if i ∈ s then 1 else z) • e i := by
   choose v hv using fun i ↦ hf (b i)
@@ -117,18 +121,21 @@ theorem exists_basis_comap_span_image [Fintype ι] [Module.Finite R M]
   rw [Basis.map_apply, LinearEquiv.coe_ofEq_apply]
   exact e.coe_modification_apply s z hz i
 
-variable {κ : Type*} {P : Submodule A N}
+end
+
+variable [CommRing A] [Module A N] {σ : R →+* A} [RingHomSurjective σ]
+  (f : M →ₛₗ[σ] N) {κ : Type*} {P : Submodule A N}
 
 /-- Let `M` be a finite `R`-module and `f : M → N` a surjection semilinear over a surjective
 ring map `R → A`. Suppose its kernel is `z • ⊤`, where `z` is regular and lies in the
-Jacobson radical, and the ranks of `M` and `N` agree. Given bases `u` of `P` and `v` of `N ⧸ P`,
-there are a basis `e` of `M` lifting them and a basis `d` of the inverse image of `P` in which
+Jacobson radical, and the rank of `N` is at most that of `M`. For bases `u` of `P` and `v` of
+`N ⧸ P`, we get a lift `e` to a basis of `M` and a basis `d` of the inverse image of `P` in which
 the inclusion is diagonal, with entries `1` on indices of `u` and `z` on indices of `v`. -/
 theorem exists_basis_comap_of_quotient
     [Module.Finite R M]
     (hf : Function.Surjective f) {z : R} (hz : IsRightRegular z)
     (hj : z ∈ Ring.jacobson R) (hk : f.ker = z • (⊤ : Submodule R M))
-    (hr : finrank A N = finrank R M) (u : Basis ι A P) (v : Basis κ A (N ⧸ P)) :
+    (hr : finrank A N ≤ finrank R M) (u : Basis ι A P) (v : Basis κ A (N ⧸ P)) :
     ∃ (e : Basis (ι ⊕ κ) R M) (d : Basis (ι ⊕ κ) R (P.comap f)),
       (∀ i, f (e (.inl i)) = u i) ∧ (∀ j, P.mkQ (f (e (.inr j))) = v j) ∧
       (∀ i, (d (.inl i) : M) = e (.inl i)) ∧ ∀ j, (d (.inr j) : M) = z • e (.inr j) := by
@@ -148,7 +155,7 @@ theorem exists_basis_comap_of_quotient
         fun _ ↦ Subsingleton.elim _ _, fun _ ↦ Subsingleton.elim _ _,
         fun _ ↦ Subsingleton.elim _ _, fun _ ↦ Subsingleton.elim _ _⟩
     rw [finrank_subsingleton, finrank_zero_of_subsingleton] at hr
-    exact absurd hr one_ne_zero
+    exact absurd hr (by decide)
   let c := u.sumQuot v
   have : Module.Finite A N := Module.Finite.of_surjective f hf
   have : Finite (ι ⊕ κ) := Module.Finite.finite_basis c
@@ -157,7 +164,7 @@ theorem exists_basis_comap_of_quotient
     rw [← Set.range_comp, show c ∘ Sum.inl = fun i ↦ (u i : N) from funext (u.sumQuot_inl v),
       u.span_range_coe]
   obtain ⟨e, d, he, hd⟩ := exists_basis_comap_span_image f c c.span_eq.ge hf hz hj hk
-    ((finrank_eq_card_basis c).symm.trans hr) (Set.range Sum.inl)
+    ((finrank_eq_card_basis c).symm.le.trans hr) (Set.range Sum.inl)
   refine ⟨e, d.map (LinearEquiv.ofEq _ _ (congrArg (comap f) hp)),
     fun i ↦ (he _).trans (u.sumQuot_inl v i), fun j ↦ ?_, fun i ↦ ?_, fun j ↦ ?_⟩
   · rw [he, Submodule.mkQ_apply]
