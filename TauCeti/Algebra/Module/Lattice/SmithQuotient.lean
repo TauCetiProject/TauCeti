@@ -119,8 +119,10 @@ theorem latticeElementaryDivisors_eq_map_add_map_add_replicate :
     Multiset.card_map, Multiset.card_map, Multiset.card_replicate] at hc
   rwa [show finrank K V - p.card - q.card = (L.latticeElementaryDivisors K M).count 0 by omega]
 
-/-- The two residue products count simple zeros and poles respectively.
-All remaining elementary divisors have exponent zero. -/
+/-- Suppose `L / (L ∩ M)` and `M / (L ∩ M)` are finite products of copies of the residue
+field indexed by `ι` and `κ`, respectively. The elementary divisors of the pair are `1`
+with multiplicity `Fintype.card ι`, `-1` with multiplicity `Fintype.card κ`, and `0` for the
+remaining rank. -/
 theorem latticeElementaryDivisors_eq_replicate_add_of_linearEquiv
     {ι κ : Type*} [Fintype ι] [Fintype κ]
     (f : (L ⧸ M.comap L.subtype) ≃ₗ[R] (ι → R ⧸ maximalIdeal R))

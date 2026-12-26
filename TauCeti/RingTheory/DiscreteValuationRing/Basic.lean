@@ -82,8 +82,8 @@ which a natural number generates a positive power of the maximal ideal has chara
 * `Irreducible.inv_zpow_mul_algebraMap_mem_range_iff`: for an integer `a`,
   `(π ^ a)⁻¹ r` lies in the image of the ring exactly when `r ∈ 𝔪 ^ a.toNat`.
 * `TauCeti.IsDiscreteValuationRing.inv_mul_algebraMap_mem_range_iff`: the case `a = 1`. For `ϖ`
-  with nonzero image `π` in a field, `π⁻¹ r` lies in the image of the ring exactly when `r` lies
-  in the maximal ideal.
+  with nonzero image `π` in a division ring, `π⁻¹ r` lies in the image of the ring exactly when
+  `r` lies in the maximal ideal.
 * `TauCeti.IsDiscreteValuationRing.faithfulSMul_of_isIntegral`: an integral extension of a ring
   of dimension at most one in a discrete valuation ring is injective.
 * `TauCeti.IsDiscreteValuationRing.charZero_of_span_natCast_eq_maximalIdeal_pow`: if
@@ -370,8 +370,9 @@ theorem _root_.Irreducible.inv_zpow_mul_algebraMap_mem_range_iff
   exact Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
     (injective_algebraMap_of_irreducible hϖ hπ) hπ a r
 
-/-- Let `ϖ` be a uniformizer of a discrete valuation ring `S` with image `π` of a division ring
-`K`. Then `π⁻¹ r` lies in the image of `S` exactly when `r` lies in the maximal ideal. -/
+/-- Let `ϖ` be a uniformizer of a discrete valuation ring `S` whose image in a division ring
+`K` is the unit `π`. Then `π⁻¹ r` lies in the image of `S` exactly when `r` lies in the maximal
+ideal of `S`. -/
 theorem inv_mul_algebraMap_mem_range_iff {K : Type*} [DivisionRing K] [Algebra S K] {ϖ : S}
     (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (r : S) :
     (π : K)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ r ∈ maximalIdeal S := by
