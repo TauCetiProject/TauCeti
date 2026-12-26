@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Cohomology
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.GlobalGeneration
 
@@ -185,9 +186,11 @@ theorem exists_mem_nonvanishingLocus_of_mk_eq {L : InvertibleSheaf X}
       push_cast
       omega)
   obtain ⟨t, ht⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hgen y
-  obtain ⟨s, hs⟩ := I.subschemeι.exists_mapsTo_nonvanishingLocus_of_surjective_pullbackSectionsLE
-    M (hE.surjective_pullbackSectionsLE_of_mk_eq hL hM) t
-  exact ⟨s, hs y ht⟩
+  obtain ⟨s, hs⟩ :=
+    I.subschemeι.exists_preimage_nonvanishingLocus_eq_of_surjective_pullbackSectionsLE
+      M (hE.surjective_pullbackSectionsLE_of_mk_eq hL hM) t
+  rw [← hs] at ht
+  exact ⟨s, ht⟩
 
 /-- The twist `L(iE)` is trivial on `E` when `i` is the degree of `L|_E`. -/
 theorem mk_pullback_subschemeι_eq_one_of_mk_eq {L : InvertibleSheaf X} {i : ℕ}
@@ -200,7 +203,6 @@ theorem mk_pullback_subschemeι_eq_one_of_mk_eq {L : InvertibleSheaf X} {i : ℕ
   rw [map_one, LineBundleClass.pullbackEquiv_apply]
   apply (LineBundleClass.eulerDegree_eq_zero_iff_of_genus_eq_zero
     (Scheme.IsCurveOver.coheight_le_one (k := κ))
-    (projectiveLine.bijective_baseRingToGlobalSections κ).surjective
     (projectiveLine.genus_eq_zero κ) _).mp
   rw [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk,
     hE.eulerDegree_pullback_of_mk_eq e hM, hi, sub_self]
@@ -219,17 +221,8 @@ theorem exists_support_subset_nonvanishingLocus_of_mk_eq {L : InvertibleSheaf X}
   let N := (InvertibleSheaf.pullback I.subschemeι).obj M
   have hN : LineBundleClass.mk N = 1 :=
     hE.mk_pullback_subschemeι_eq_one_of_mk_eq e (by exact_mod_cast hi) hM
-  -- Hence some global section of `N` vanishes nowhere on `E`.
-  obtain ⟨u, hu⟩ : I.subscheme.basicOpen (1 : Γ(I.subscheme, ⊤)) ∈
-      Set.range (N.obj.nonvanishingLocus (U := ⊤)) := by
-    rw [InvertibleSheaf.range_nonvanishingLocus_eq_range_basicOpen_of_mk_eq_one hN ⊤]
-    exact ⟨1, rfl⟩
-  rw [Scheme.basicOpen_one] at hu
-  obtain ⟨s, hs⟩ := I.subschemeι.exists_mapsTo_nonvanishingLocus_of_surjective_pullbackSectionsLE
-    M (hE.surjective_pullbackSectionsLE_of_mk_eq hL hM) u
-  refine ⟨s, fun x hx ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := I.range_subschemeι.ge hx
-  exact hs y (by rw [hu]; exact TopologicalSpace.Opens.mem_top y)
+  exact M.exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one I
+    (hE.surjective_pullbackSectionsLE_of_mk_eq hL hM) hN
 
 end IsExceptionalCurveOfFirstKind
 

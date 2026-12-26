@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # Ordered compositions of flows
@@ -47,6 +48,8 @@ direction when the values `v i x` span the tangent space at `x`
   the reversed ordered flow for the negated times is the inverse of the ordered flow.
 * `TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`: ordered flows fix the common zeros of the
   fields.
+* `TauCeti.apply_orderedFlowOf_of_mfderiv_apply_eq_zero`: ordered flows preserve the common first
+  integrals of the fields.
 * `TauCeti.mfderiv_orderedFlowOf_zero_apply`: the derivative in the times at the times zero.
 * `TauCeti.surjective_mfderiv_orderedFlowOf_zero`: it is onto where the fields span.
 
@@ -188,6 +191,27 @@ theorem orderedFlowOf_eq_self_of_forall_eq_zero
     rw [orderedFlowOf_succ, Function.comp_apply,
       ih (fun i ↦ hv i.succ) (fun i ↦ hx i.succ) (fun i ↦ s i.succ)]
     exact flowOf_eq_of_isMIntegralCurve (hv 0) (isMIntegralCurve_const (hx 0)) (s 0)
+
+/-- **Ordered flows preserve common first integrals.** If the derivative of a map `g` vanishes on
+each of the complete `C¹` vector fields, the ordered flow
+`ψ^(v 0)_(s 0) ∘ ⋯ ∘ ψ^(v (k-1))_(s (k-1))` preserves `g`. -/
+theorem apply_orderedFlowOf_of_mfderiv_apply_eq_zero {F H' N : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+    [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N] {g : M → N}
+    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)))
+    (hc : ∀ i, IsCompleteVectorField (v i)) (hg : MDifferentiable I J g)
+    (hvg : ∀ i x, mfderiv I J g x (v i x) = 0) (s : Fin k → ℝ) (x : M) :
+    g (orderedFlowOf v s x) = g x := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    -- The first flow moves `y` along an integral curve, along which `g` is constant.
+    have h (y : M) : g (flowOf (v 0) (s 0) y) = g y := by
+      simpa using (((hc 0).isMIntegralCurve_flowOf (hv 0) y).isMIntegralCurveOn
+        Set.univ).apply_eq_of_mfderiv_apply_eq_zero isPreconnected_univ
+        (fun _ _ ↦ hg _) (fun _ _ ↦ hvg 0 _) (Set.mem_univ 0) (Set.mem_univ (s 0))
+    rw [orderedFlowOf_succ, Function.comp_apply, h]
+    exact ih (fun i ↦ hv i.succ) (fun i ↦ hc i.succ) (fun i ↦ hvg i.succ) _
 
 end Inverse
 

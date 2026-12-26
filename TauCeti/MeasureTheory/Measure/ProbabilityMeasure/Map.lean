@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Continuous pushforwards of probability measures
@@ -35,16 +36,25 @@ to vary together with the parameter of a jointly continuous map. It combines Mat
 `ProbabilityMeasure.continuous_prod` and `continuous_diracProba` by representing the
 parameter as a Dirac factor.
 
-**The mapping theorem**, `MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_continuousAt`: along a
-countably generated filter, weak convergence `P i → Q` is preserved by a map `h` that is almost
-everywhere measurable for every `P i` and continuous at `Q`-almost every point, with no
-measurability hypothesis at the limit (Billingsley, *Convergence of Probability Measures*, 2nd
-ed., Theorem 2.7, for measurable maps between metric spaces). Its measure-level core,
+**The mapping theorem**, `MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_continuousAt`: weak
+convergence `P i → Q`, along any filter, is preserved by a map `h` that is almost everywhere
+measurable for every `P i` and continuous at `Q`-almost every point, with no measurability
+hypothesis at the limit (Billingsley, *Convergence of Probability Measures*, 2nd ed., Theorem 2.7,
+for measurable maps between metric spaces). The limit law may charge discontinuities only on a null
+set: the point masses at `1 / (n + 1)` converge to the point mass at `0`, while their images under
+the indicator of `(0, ∞)` stay at the point mass at `1`. If the laws `P i` are carried by a set `D`,
+continuity of `h` within `D` at `Q`-almost every point suffices, provided `h` is also almost
+everywhere measurable for `Q`, which is no longer automatic
+(`MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_continuousWithinAt`). The measure-level core,
 `MeasureTheory.ProbabilityMeasure.limsup_measure_preimage_le_of_tendsto`, is the closed-set
-portmanteau bound for preimages, which needs no measurability at all: the closure of `h ⁻¹' F`
-lies in `h ⁻¹' F` up to the discontinuity set of `h`. The limit law may charge discontinuities
-only on a null set: the point masses at `1 / (n + 1)` converge to the point mass at `0`, while
-their images under the indicator of `(0, ∞)` stay at the point mass at `1`.
+portmanteau bound for preimages, which needs no measurability at all: the closure of `h ⁻¹' F ∩ D`
+lies in `h ⁻¹' F` up to the points at which `h` is not continuous within `D`.
+
+Pushing forward along a map `f` that induces the topology of its domain induces the weak topology
+(`Topology.IsInducing.isInducing_map_probabilityMeasure`), hence reflects weak convergence
+(`Topology.IsInducing.tendsto_probabilityMeasure_map_iff`), whether or not the range of `f` is
+closed or measurable. The codomain is a space with `HasOuterApproxClosed`, for instance a
+pseudometrizable space.
 
 On the nonnegative real half-line, square-root and squaring pushforwards preserve and reflect
 weak convergence (`MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_map_sqrt` and
@@ -52,6 +62,9 @@ weak convergence (`MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_map_sqrt
 
 `MeasureTheory.Measure.toProbabilityMeasure_map_map`: the image under `g` of the law of an almost
 everywhere measurable `f`, as a probability measure, is the law of `g ∘ f`.
+
+`MeasureTheory.ProbabilityMeasure.map_id`: the image of a probability measure under the identity is
+itself.
 -/
 
 public section
@@ -70,6 +83,12 @@ theorem toProbabilityMeasure_map_map {Ω X Y : Type*} [MeasurableSpace Ω] [Meas
 end MeasureTheory.Measure
 
 namespace MeasureTheory.ProbabilityMeasure
+
+/-- The image of a probability measure under the identity is itself. This is `Measure.map_id` for
+bundled probability measures. -/
+@[simp]
+theorem map_id {Ω : Type*} [MeasurableSpace Ω] (μ : ProbabilityMeasure Ω) : μ.map id = μ :=
+  toMeasure_injective <| by rw [toMeasure_map, Measure.map_id]
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
   [TopologicalSpace X] [OpensMeasurableSpace X]
@@ -127,8 +146,7 @@ theorem tendsto_map_mul_iff {ι : Type*} (ν : ι → ProbabilityMeasure ℝ) {l
   have hcont := continuous_map_of_continuous_uncurry
     (f := fun c x : ℝ ↦ c * x) (by fun_prop)
   have hid : μ.map (fun x ↦ x) = μ := by
-    apply toMeasure_injective
-    simp [toMeasure_map]
+    simpa only [Function.id_def] using μ.map_id
   constructor
   · intro h
     have hi : Tendsto (fun i ↦ (c i)⁻¹) l (𝓝 1) := by
@@ -171,35 +189,76 @@ variable {ι S S' : Type*} [TopologicalSpace S] [MeasurableSpace S] [OpensMeasur
   [HasOuterApproxClosed S] [TopologicalSpace S'] {L : Filter ι} {P : ι → ProbabilityMeasure S}
   {Q : ProbabilityMeasure S} {h : S → S'}
 
-/-- Closed-set portmanteau bound for preimages: if `P i → Q` weakly and `h` is continuous at
-`Q`-almost every point, then for every closed `F` the limsup of the masses of `h ⁻¹' F` is at most
-its mass under `Q`. Neither `h` nor `h ⁻¹' F` needs to be measurable. -/
-theorem limsup_measure_preimage_le_of_tendsto (hPQ : Tendsto P L (𝓝 Q))
-    (hcont : ∀ᵐ x ∂(Q : Measure S), ContinuousAt h x) {F : Set S'} (hF : IsClosed F) :
+/-- Closed-set portmanteau bound for preimages. Let `P i → Q` weakly, let eventually `P i`-almost
+every point lie in a set `D`, and let `h` be continuous within `D` at `Q`-almost every point. Then
+for every closed `F` the limsup of the masses of `h ⁻¹' F` is at most its mass under `Q`. None of
+`h`, `D` and `h ⁻¹' F` needs to be measurable, and `Q` may charge the complement of `D`. -/
+theorem limsup_measure_preimage_le_of_tendsto (hPQ : Tendsto P L (𝓝 Q)) {D : Set S}
+    (hD : ∀ᶠ i in L, ∀ᵐ x ∂(P i : Measure S), x ∈ D)
+    (hcont : ∀ᵐ x ∂(Q : Measure S), ContinuousWithinAt h D x) {F : Set S'} (hF : IsClosed F) :
     L.limsup (fun i ↦ (P i : Measure S) (h ⁻¹' F)) ≤ (Q : Measure S) (h ⁻¹' F) :=
   calc L.limsup (fun i ↦ (P i : Measure S) (h ⁻¹' F))
-      _ ≤ L.limsup (fun i ↦ (P i : Measure S) (closure (h ⁻¹' F))) :=
-        limsup_le_limsup (.of_forall fun _ ↦ measure_mono subset_closure)
-      _ ≤ (Q : Measure S) (closure (h ⁻¹' F)) :=
+      _ ≤ L.limsup (fun i ↦ (P i : Measure S) (closure (h ⁻¹' F ∩ D))) :=
+        limsup_le_limsup <| hD.mono fun _ hi ↦ measure_mono_ae <| hi.mono fun _ hxD hxF ↦
+          subset_closure ⟨hxF, hxD⟩
+      _ ≤ (Q : Measure S) (closure (h ⁻¹' F ∩ D)) :=
         limsup_measure_closed_le_of_tendsto hPQ isClosed_closure
       _ ≤ (Q : Measure S) (h ⁻¹' F) := measure_mono_ae <| hcont.mono fun _ hx hxF ↦
-        hF.closure_subset (hx.continuousWithinAt.mem_closure hxF (Set.mapsTo_preimage h F))
+        hF.closure_subset <| (hx.mono Set.inter_subset_right).mem_closure hxF fun _ hy ↦ hy.1
 
-/-- **The mapping theorem.** Along a countably generated filter, if `P i → Q` weakly and `h` is
-almost everywhere measurable for every `P i` and continuous at `Q`-almost every point, then the
+/-- **The mapping theorem on a set carrying the laws.** Let `P i → Q` weakly along any filter, and
+let eventually `P i`-almost every point lie in a set `D`. If `h` is continuous within `D` at
+`Q`-almost every point, and almost everywhere measurable for `Q` and eventually for `P i`, then the
 image laws `(P i).map h` converge weakly to `Q.map h`. -/
-theorem tendsto_map_of_ae_continuousAt [L.IsCountablyGenerated] [MeasurableSpace S']
-    [BorelSpace S']
+theorem tendsto_map_of_ae_continuousWithinAt [MeasurableSpace S'] [OpensMeasurableSpace S']
+    (hPQ : Tendsto P L (𝓝 Q)) {D : Set S}
+    (hD : ∀ᶠ i in L, ∀ᵐ x ∂(P i : Measure S), x ∈ D) (hmeas : ∀ᶠ i in L, AEMeasurable h (P i))
+    (hmeasQ : AEMeasurable h Q) (hcont : ∀ᵐ x ∂(Q : Measure S), ContinuousWithinAt h D x) :
+    Tendsto (fun i ↦ (P i).map h) L (𝓝 (Q.map h)) := by
+  refine ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf <|
+    limsup_measure_closed_le_iff_liminf_measure_open_ge.1 fun F hF ↦ ?_
+  rw [Q.map_apply' hmeasQ hF.measurableSet,
+    limsup_congr (hmeas.mono fun i hi ↦ (P i).map_apply' hi hF.measurableSet)]
+  exact limsup_measure_preimage_le_of_tendsto hPQ hD hcont hF
+
+/-- **The mapping theorem.** If `P i → Q` weakly and `h` is almost everywhere measurable for every
+`P i` and continuous at `Q`-almost every point, then the image laws `(P i).map h` converge weakly
+to `Q.map h`. -/
+theorem tendsto_map_of_ae_continuousAt [MeasurableSpace S'] [BorelSpace S']
     (hPQ : Tendsto P L (𝓝 Q)) (hmeas : ∀ i, AEMeasurable h (P i))
     (hcont : ∀ᵐ x ∂(Q : Measure S), ContinuousAt h x) :
-    Tendsto (fun i ↦ (P i).map h) L (𝓝 (Q.map h)) := by
-  refine tendsto_of_forall_isClosed_limsup_le' fun F hF ↦ ?_
-  have hmap (i : ι) : ((P i).map h : Measure S') F = (P i : Measure S) (h ⁻¹' F) :=
-    (P i).map_apply' (hmeas i) hF.measurableSet
-  rw [funext hmap, Q.map_apply' (TauCeti.aemeasurable_of_ae_continuousAt hcont) hF.measurableSet]
-  exact limsup_measure_preimage_le_of_tendsto hPQ hcont hF
+    Tendsto (fun i ↦ (P i).map h) L (𝓝 (Q.map h)) :=
+  tendsto_map_of_ae_continuousWithinAt hPQ (D := Set.univ) (by simp) (.of_forall hmeas)
+    (TauCeti.aemeasurable_of_ae_continuousAt hcont) (by simpa only [continuousWithinAt_univ])
 
 end MeasureTheory.ProbabilityMeasure
+
+open Filter MeasureTheory Topology in
+/-- If `f` induces the topology of its domain, then the pushforward along `f` induces the weak
+topology on probability measures. The range of `f` need not be closed or measurable. -/
+theorem Topology.IsInducing.isInducing_map_probabilityMeasure {X Y : Type*}
+    [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [TopologicalSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] [HasOuterApproxClosed Y] {f : X → Y} (hf : IsInducing f) :
+    IsInducing fun P : ProbabilityMeasure X ↦ P.map f := by
+  refine isInducing_iff_nhds.2 fun Q ↦ le_antisymm
+    ((ProbabilityMeasure.continuous_map hf.continuous).tendsto Q).le_comap ?_
+  refine tendsto_id'.1 (ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf fun G hG ↦ ?_)
+  obtain ⟨V, hV, rfl⟩ := hf.isOpen_iff.1 hG
+  have h := ProbabilityMeasure.le_liminf_measure_open_of_tendsto
+    (tendsto_comap (f := fun P : ProbabilityMeasure X ↦ P.map f) (x := 𝓝 (Q.map f))) hV
+  simpa only [ProbabilityMeasure.toMeasure_map, id_eq,
+    Measure.map_apply hf.continuous.measurable hV.measurableSet] using h
+
+open Filter MeasureTheory Topology in
+/-- **Weak convergence is reflected by inducing maps.** If `f` induces the topology of its domain,
+probability measures converge weakly exactly when their images under `f` do. The range of `f` need
+not be closed or measurable. -/
+theorem Topology.IsInducing.tendsto_probabilityMeasure_map_iff {ι X Y : Type*}
+    [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [TopologicalSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] [HasOuterApproxClosed Y] {L : Filter ι}
+    {P : ι → ProbabilityMeasure X} {Q : ProbabilityMeasure X} {f : X → Y} (hf : IsInducing f) :
+    Tendsto (fun i ↦ (P i).map f) L (𝓝 (Q.map f)) ↔ Tendsto P L (𝓝 Q) :=
+  hf.isInducing_map_probabilityMeasure.tendsto_nhds_iff.symm
 
 namespace MeasureTheory.ProbabilityMeasure
 

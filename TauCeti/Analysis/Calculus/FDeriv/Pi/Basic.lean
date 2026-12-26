@@ -209,6 +209,11 @@ theorem fderiv_comp_perm_apply_single {f : (ι → E) → F} {σ : Equiv.Perm ι
   set L : (ι → E) ≃L[𝕜] (ι → E) := (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ ↦ E) σ).symm
   have hL (v : ι → E) : L v = v ∘ σ :=
     funext (ContinuousLinearEquiv.piCongrLeft_symm_apply 𝕜 (fun _ ↦ E) σ v)
+  -- A topological vector space is a topological additive group: negation is scaling by `-1`.
+  have : IsTopologicalAddGroup E :=
+    { continuous_neg := by simpa using continuous_const_smul (T := E) (-1 : 𝕜) }
+  have : IsTopologicalAddGroup F :=
+    { continuous_neg := by simpa using continuous_const_smul (T := F) (-1 : 𝕜) }
   have h := (L : (ι → E) →L[𝕜] ι → E).fderiv_comp_right_of_rightInverse
     (L.symm : (ι → E) →L[𝕜] ι → E) L.apply_symm_apply f μ
   rw [show f ∘ (L : (ι → E) →L[𝕜] ι → E) = fun ν ↦ f (ν ∘ σ) from
