@@ -55,7 +55,7 @@ theorem det_conjugationEquiv_comp_conjugationEquiv_eq_maslovPhase
   have hphase := (h₀.maslovPhase_congr h₁ (h₀.map_linearEquiv A) hA.symm).trans
     (h₀.maslovPhase_map A)
   rw [hcomp, LinearMap.det_comp, LinearMap.det_conjₛₗ, LinearEquiv.det_coe_symm, hphase,
-    Complex.star_def, map_inv₀, div_eq_mul_inv]
+    map_inv₀, div_eq_mul_inv]
 
 /-- The determinant for the reverse composition is the inverse of the forward phase. -/
 theorem det_conjugationEquiv_comp_conjugationEquiv_eq_inv_maslovPhase
