@@ -17,6 +17,7 @@ import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.BaseChange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.ChevalleyInvolution
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.SimpleRootFactorization
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # Factorization of the localized positive and negative parts at a simple root
@@ -430,9 +431,9 @@ private theorem isLeftRegular_freePairing (i : ι) (n : ℕ) :
 
 private theorem transcendental_map_halfGenerator
     {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} (hφ : Function.Injective φ)
-    (i : ι) : Transcendental K (φ (halfGenerator _ _ i)) := by
-  rw [transcendental_iff_injective, Polynomial.aeval_algHom, AlgHom.coe_comp]
-  exact hφ.comp (aeval_halfGenerator_injective _ _ i (isLeftRegular_freePairing i))
+    (i : ι) : Transcendental K (φ (halfGenerator _ _ i)) :=
+  (transcendental_algHom_iff φ hφ).2 <| transcendental_iff_injective.2 <|
+    aeval_halfGenerator_injective _ _ i (isLeftRegular_freePairing i)
 
 /-- If a subalgebra `S` over `R` maps into a subalgebra `S'` over `K`, then `ψ(S) ⊆ φ(S')`. -/
 private theorem map_le_restrictScalars_map
