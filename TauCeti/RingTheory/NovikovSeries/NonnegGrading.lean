@@ -18,14 +18,16 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 
 Every nonnegative Novikov series has only finitely many support exponents below each
 period cutoff. A finite sum of homogeneous elements must in addition meet only finitely
-many degrees globally. Over a nontrivial ground ring and for group exponents, this is
-a genuine restriction whenever the period is nonzero and the degree image is infinite.
+many degrees globally. For group exponents, an additive degree map and a nontrivial
+ground ring, this is a genuine restriction whenever the period is nonzero and the
+degree image is infinite.
 
 We restrict the projections of `TauCeti.RingTheory.NovikovSeries.HomogeneousComponents`
 to the nonnegative subring. Their sums recover every element in the period topology.
 For additive degrees, Mathlib's `DirectSum.coeAlgHom` embeds the external direct sum
-as a dense subalgebra. Its homogeneous multiplication is the convolution of series,
-and projection of a product gives a convergent convolution over the degrees.
+as a dense subalgebra. Its homogeneous multiplication is the convolution of series.
+When the degrees form an additive group, projecting a product gives a convergent
+convolution over the degrees.
 
 There are two descriptions of the completion. As in `NovikovSeries.completionPkg`,
 `nonnegGradedCompletion` packages the universal property for the induced uniformity.
@@ -53,7 +55,8 @@ variable (R N) in
 /-- The degree-`i` part of the nonnegative Novikov ring for a degree function `f`. -/
 def nonnegGradeBy (f : H → ι) (i : ι) : Submodule R Λ₀ :=
   (gradeBy R N f i).comap
-    ({ (nonnegSubring R N).subtype with commutes' := fun _ => rfl } : Λ₀ →ₐ[R] Λ).toLinearMap
+    ({ (nonnegSubring R N).subtype with
+        commutes' := fun r => coe_algebraMap_nonnegSubring r } : Λ₀ →ₐ[R] Λ).toLinearMap
 
 /-- Membership is measured on the support in the full series ring. -/
 @[simp]
@@ -92,7 +95,9 @@ def nonnegGradeProj (f : H → ι) (i : ι) : Λ₀ →L[R] Λ₀ where
     (gradeProj_mem_periodFiltration f i
       (mem_periodFiltration.mpr (mem_nonnegSubring.mp a.property))))⟩
   map_add' a b := Subtype.ext (map_add (gradeProj R N f i) (a : Λ) (b : Λ))
-  map_smul' r a := Subtype.ext (map_smul (gradeProj R N f i) r (a : Λ))
+  map_smul' r a := by
+    apply Subtype.ext
+    simp only [RingHom.id_apply, coe_smul_nonnegSubring, map_smul]
   cont := ((continuous_gradeProj f i).comp continuous_subtypeVal).subtype_mk _
 
 @[simp]
@@ -279,12 +284,18 @@ theorem coe_nonnegGradeEquiv_apply (a : Λ₀) (i : ι) :
     (nonnegGradeEquiv R N f a i : Λ₀) = nonnegGradeProj R N f i a :=
   (rfl)
 
+/-- Projecting a reconstructed series recovers the corresponding coordinate. -/
+@[simp]
+theorem nonnegGradeProj_nonnegGradeEquiv_symm
+    (x : filteredDirectSum (nonnegGradeFiltration R N f)) (i : ι) :
+    nonnegGradeProj R N f i ((nonnegGradeEquiv R N f).symm x) = x i := by
+  rw [← coe_nonnegGradeEquiv_apply, LinearEquiv.apply_symm_apply]
+
 /-- Summing the coordinates inverts the decomposition. -/
 theorem hasSum_nonnegGradeEquiv_symm (x : filteredDirectSum (nonnegGradeFiltration R N f)) :
     HasSum (fun i => (x i : Λ₀)) ((nonnegGradeEquiv R N f).symm x) := by
   rw [hasSum_iff_eq_nonnegGradeProj (fun i => (x i).property)]
-  intro i
-  rw [← coe_nonnegGradeEquiv_apply, LinearEquiv.apply_symm_apply]
+  exact fun i => (nonnegGradeProj_nonnegGradeEquiv_symm f x i).symm
 
 /-- The filtration on the completed direct sum is exactly the period filtration.
 Components in different degrees cannot cancel. -/
@@ -356,6 +367,13 @@ theorem nonnegGradeEquiv_coeAlgHom (x : ⨁ i, nonnegGradeBy R N δ i) :
   rw [← h]
   exact hasSum_sum_of_ne_finset_zero fun i hi => by
     rw [DFinsupp.notMem_support_iff.mp hi, ZeroMemClass.coe_zero]
+
+/-- Reconstructing a finitely supported family agrees with the canonical algebra map. -/
+@[simp]
+theorem nonnegGradeEquiv_symm_inclusion (x : ⨁ i, nonnegGradeBy R N δ i) :
+    (nonnegGradeEquiv R N δ).symm (FilteredDirectSum.inclusion (nonnegGradeFiltration R N δ) x) =
+      DirectSum.coeAlgHom (nonnegGradeBy R N δ) x := by
+  rw [LinearEquiv.symm_apply_eq, nonnegGradeEquiv_coeAlgHom]
 
 /-- The canonical algebra map from the external direct sum is injective. -/
 theorem coeAlgHom_nonnegGradeBy_injective :
