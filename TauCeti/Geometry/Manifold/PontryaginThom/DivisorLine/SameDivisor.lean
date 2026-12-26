@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.PontryaginThom.DivisorLine
 public import TauCeti.Topology.VectorBundle.Associated.Circle.UniversalLine.Divisor
 
-import TauCeti.Topology.VectorBundle.Trivialization
-
 /-!
 # Sections with the divisor `Σ mᵢ Cᵢ` and the twisted universal line
 
@@ -64,42 +62,6 @@ variable {B : Type*} [TopologicalSpace B] {ι : Type*} {S : ι → Type*}
   [∀ i, TopologicalSpace (S i)] {f : ∀ i, S i → B} {τ : ∀ i, S i × ℂ → B}
   (h : ∀ i, IsFramedTube (f i) (τ i)) (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
   (hZ : IsClosed (⋃ i, range (f i))) (m : ι → ℕ)
-
-/-- The canonical section of `𝒪(Σ mᵢ Cᵢ)` is nonzero on a dense set: every point of a core is a
-limit of points of its tube off the core. -/
-theorem dense_setOf_tubeDivisorSection_ne_zero :
-    Dense {b | tubeDivisorSection h hd hZ m b ≠ 0} := by
-  intro b
-  by_cases hb : b ∈ ⋃ i, range (f i)
-  swap
-  · exact subset_closure (tubeDivisorSection_ne_zero h hd hZ m hb)
-  obtain ⟨i, x, rfl⟩ := mem_iUnion.1 hb
-  have hlim : Tendsto (fun v : ℂ ↦ τ i (x, v)) (𝓝[≠] 0) (𝓝 (f i x)) := by
-    rw [← (h i).apply_zero x]
-    exact ((h i).isOpenEmbedding.continuous.comp (.prodMk_right x)).continuousAt.tendsto.mono_left
-      nhdsWithin_le_nhds
-  refine mem_closure_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun v hv ↦ ?_)
-  refine tubeDivisorSection_ne_zero h hd hZ m
-    (range_inter_compl_subset_compl_iUnion_of_isFramedTube h hd i
-      ⟨mem_range_self _, fun hf ↦ hv ?_⟩)
-  rwa [← (h i).tubeCoord_eq_zero_iff (mem_range_self _),
-    tubeCoord_apply (h i).isOpenEmbedding.injective] at hf
-
-/-- In the frame `σ` of `𝒪(Σ mᵢ Cᵢ)` with coordinate `1` in the chart of the tube `τ i`, the
-canonical section is `v ^ mᵢ • σ`, for the normal coordinate `v` of the tube. -/
-theorem exists_frame_tubeDivisorSection_eq_smul (i : ι) :
-    ∃ σ : ∀ b, (tubeDivisorCore h hd hZ m).Fiber b, ∀ b ∈ range (τ i),
-      ContinuousAt (fun b ↦ TotalSpace.mk' ℂ b (σ b)) b ∧ σ b ≠ 0 ∧
-        tubeDivisorSection h hd hZ m b = tubeCoord (τ i) b ^ m i • σ b := by
-  set e := (tubeDivisorCore h hd hZ m).localTriv (some i)
-  refine ⟨fun b ↦ e.symm b 1, fun b hbτ ↦ ?_⟩
-  have hb : b ∈ e.baseSet := (tubeDivisorCore_localTriv_baseSet_some h hd hZ m i).symm ▸ hbτ
-  refine ⟨?_, (e.symm_apply_ne_zero_iff ℂ hb).2 one_ne_zero, ?_⟩
-  · exact ContinuousAt.comp (f := fun b ↦ (b, (1 : ℂ))) (x := b) (e.continuousAt_mk_symm hb 1)
-      (continuousAt_id.prodMk continuousAt_const)
-  · rw [← e.symm_apply_smul hb, smul_eq_mul, mul_one, ← tubeDivisorSectionCoord_some (τ := τ) m i b,
-      ← localTriv_tubeDivisorSection h hd hZ m hb]
-    exact (e.symm_apply_apply_mk hb _).symm
 
 variable {F : Type*} {E : B → Type*} [∀ b, AddCommGroup (E b)] [∀ b, Module ℂ (E b)]
   [TopologicalSpace (TotalSpace F E)]

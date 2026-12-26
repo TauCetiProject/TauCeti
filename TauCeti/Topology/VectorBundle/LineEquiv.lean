@@ -8,9 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.VectorBundle.Basic
 
-import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
 import TauCeti.Topology.VectorBundle.Trivialization
+import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Isomorphisms of line bundles from local frames

@@ -35,10 +35,6 @@ fibrewise sums and differences along a varying base map from another space, use
 `Continuous.add_totalSpace`, `Continuous.sub_totalSpace` and `Continuous.sum_totalSpace`.
 The continuous sections form `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 
-A section continuous at a point and nonzero there stays nonzero nearby
-(`ContinuousAt.eventually_section_ne_zero`), and two sections continuous at a point agree there once
-they agree at points arbitrarily close to it (`ContinuousAt.section_eq_of_frequently_eq`).
-
 A linear trivialization reconstructs a section from arbitrary model coordinates by
 `Bundle.Trivialization.sectionFromCoordinates`, with the two coordinate inverse laws on its base
 set. This construction is purely topological and requires no manifold structure.
@@ -216,24 +212,6 @@ theorem Continuous.sub_totalSpace
 
 end MovingBaseSub
 
-/-- Two sections of a fibre bundle with Hausdorff model fibre, both continuous at a point, agree
-there as soon as they agree at points arbitrarily close to it. No separation of the base or of the
-total space is needed. -/
-theorem ContinuousAt.section_eq_of_frequently_eq {B F : Type*} [TopologicalSpace B]
-    [TopologicalSpace F] [T2Space F] {E : B → Type*} [∀ x, TopologicalSpace (E x)]
-    [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] {s t : ∀ x, E x} {x₀ : B}
-    (hs : ContinuousAt (fun x ↦ TotalSpace.mk' F x (s x)) x₀)
-    (ht : ContinuousAt (fun x ↦ TotalSpace.mk' F x (t x)) x₀)
-    (hst : ∃ᶠ x in 𝓝 x₀, s x = t x) : s x₀ = t x₀ := by
-  let e := trivializationAt F E x₀
-  have hx₀ : x₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x₀
-  have h : (e ⟨x₀, s x₀⟩).2 = (e ⟨x₀, t x₀⟩).2 :=
-    tendsto_nhds_unique_of_frequently_eq ((e.continuousAt_section_iff hx₀).1 hs)
-      ((e.continuousAt_section_iff hx₀).1 ht) (hst.mono fun x hx ↦ by rw [hx])
-  exact TotalSpace.mk_injective x₀ (e.injOn (e.mem_source.2 hx₀) (e.mem_source.2 hx₀)
-    (Prod.ext ((e.coe_fst' (x := ⟨x₀, s x₀⟩) hx₀).trans
-      (e.coe_fst' (x := ⟨x₀, t x₀⟩) hx₀).symm) h))
-
 section Operations
 
 variable {𝕜 B F : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
@@ -274,18 +252,6 @@ theorem Continuous.add_section (hs : Continuous fun x ↦ TotalSpace.mk' F x (s 
     (ht : Continuous fun x ↦ TotalSpace.mk' F x (t x)) :
     Continuous fun x ↦ TotalSpace.mk' F x (s x + t x) :=
   hs.add_totalSpace (b := id) 𝕜 ht
-
-variable (𝕜) in
-include 𝕜 in
-/-- A section that is continuous at a point and nonzero there is nonzero near that point. -/
-theorem ContinuousAt.eventually_section_ne_zero
-    (hs : ContinuousAt (fun x ↦ TotalSpace.mk' F x (s x)) x₀) (hs₀ : s x₀ ≠ 0) :
-    ∀ᶠ x in 𝓝 x₀, s x ≠ 0 := by
-  let e := trivializationAt F E x₀
-  have hx₀ : x₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x₀
-  filter_upwards [e.open_baseSet.mem_nhds hx₀, ((e.continuousAt_section_iff hx₀).1 hs).eventually_ne
-    ((e.snd_apply_ne_zero_iff 𝕜 (v := ⟨x₀, s x₀⟩) hx₀).2 hs₀)] with x hx hsx
-  exact (e.snd_apply_ne_zero_iff 𝕜 (v := ⟨x, s x⟩) hx).1 hsx
 
 /-- The product of a scalar function and a section, both continuous at a point within a set, is
 continuous there. -/

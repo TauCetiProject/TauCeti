@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.VectorBundle.Basic
 
+import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.LineEquiv
 import TauCeti.Topology.VectorBundle.Section.Basic
@@ -116,6 +117,23 @@ private theorem exists_forall_eq_smul (hF : Module.finrank 𝕜 F = 1) (σ τ : 
     (⟨lineCoord hF hb (σ b), (lineCoord_smul_self hF hb _).symm⟩ : ∃ c : 𝕜, σ b = c • τ b)
   exact ⟨c, hc⟩
 
+/-- **The transition between two local frames of a line bundle.** If `τ` is a local frame near
+`b₀`, continuous and vanishing nowhere, then near `b₀` every section `σ` is `c • τ` for a scalar
+function `c` that is continuous wherever `σ` is continuous and nonzero wherever `σ` is nonzero. -/
+private theorem exists_eventually_eq_smul_and_continuousAt (hF : Module.finrank 𝕜 F = 1)
+    {σ τ : ∀ b, E b} {b₀ : B}
+    (hτ : ∀ᶠ b in 𝓝 b₀, ContinuousAt (fun b ↦ TotalSpace.mk' F b (τ b)) b ∧ τ b ≠ 0) :
+    ∃ c : B → 𝕜, ∀ᶠ b in 𝓝 b₀, σ b = c b • τ b ∧
+      (ContinuousAt (fun b ↦ TotalSpace.mk' F b (σ b)) b → ContinuousAt c b) ∧
+      (σ b ≠ 0 → c b ≠ 0) := by
+  obtain ⟨c, hc₁⟩ := exists_forall_eq_smul hF σ τ
+  have hc : ∀ᶠ b in 𝓝 b₀, σ b = c b • τ b := hτ.mono fun b hb ↦ hc₁ b hb.2
+  refine ⟨c, ?_⟩
+  filter_upwards [hτ, hc.eventually_nhds] with b ⟨hτc, hτ₀⟩ hcb
+  refine ⟨hcb.self_of_nhds, fun hσc ↦ continuousAt_of_eventually_eq_smul
+    (φ := fun b ↦ TotalSpace.mk' F b (τ b)) hτc hσc (hcb.mono fun b hb ↦ by simp [← hb]) hτ₀,
+    fun hσ₀ hc₀ ↦ hσ₀ (by rw [hcb.self_of_nhds, hc₀, zero_smul])⟩
+
 /-- A continuous isomorphism from a line bundle carries a section to one with the same divisor. -/
 theorem sameDivisor_apply (hF : Module.finrank 𝕜 F = 1) {Φ : ∀ b, E b ≃ₗ[𝕜] E' b}
     (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd))
@@ -173,17 +191,12 @@ theorem trans [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [∀ b, TopologicalS
   obtain ⟨σ, σ', f, hf⟩ := h b₀
   obtain ⟨τ', τ'', g, hg⟩ := h' b₀
   -- The two frames of the middle bundle differ by a continuous factor `c` vanishing nowhere.
-  obtain ⟨c, hc₁⟩ := exists_forall_eq_smul hF' σ' τ'
-  have hc : ∀ᶠ b in 𝓝 b₀, σ' b = c b • τ' b := hg.mono fun b hb ↦ hc₁ b hb.1.2.1
+  obtain ⟨c, hc⟩ := exists_eventually_eq_smul_and_continuousAt hF' (σ := σ')
+    (hg.mono fun _ hb ↦ ⟨hb.1.1, hb.1.2.1⟩)
   refine ⟨σ, fun b ↦ c b • τ'' b, f, ?_⟩
-  filter_upwards [hf, hg, hc.eventually_nhds] with b ⟨h₁, h₂, h₂₀, hs'⟩
-    ⟨⟨h₃, h₃₀, hs'₂⟩, h₄, h₄₀, hs''⟩ hcb
-  have hcc : ContinuousAt c b :=
-    continuousAt_of_eventually_eq_smul (φ := fun b ↦ TotalSpace.mk' F' b (τ' b)) h₃ h₂
-      (hcb.mono fun b hb ↦ by simp [← hb]) h₃₀
-  have hcσ := hcb.self_of_nhds
-  have hc₀ : c b ≠ 0 := fun h ↦ h₂₀ (by rw [hcσ, h, zero_smul])
-  refine ⟨h₁, hcc.smul_section h₄, smul_ne_zero hc₀ h₄₀, ?_⟩
+  filter_upwards [hf, hg, hc] with b ⟨h₁, h₂, h₂₀, hs'⟩
+    ⟨⟨h₃, h₃₀, hs'₂⟩, h₄, h₄₀, hs''⟩ ⟨hcσ, hcc, hc₀⟩
+  refine ⟨h₁, (hcc h₂).smul_section h₄, smul_ne_zero (hc₀ h₂₀) h₄₀, ?_⟩
   rw [hs'₂, hcσ, smul_smul] at hs'
   rw [hs'', smul_left_injective 𝕜 h₃₀ hs', smul_smul]
 
@@ -207,19 +220,16 @@ private theorem exists_smul_eq (hF : Module.finrank 𝕜 F = 1) {b₀ : B}
       (ContinuousAt (fun b ↦ TotalSpace.mk' F b (τ b)) b ∧ τ b ≠ 0 ∧ s b = g b • τ b) ∧
       (ContinuousAt (fun b ↦ TotalSpace.mk' F' b (τ' b)) b ∧ τ' b ≠ 0 ∧ s' b = g b • τ' b)) :
     ∃ c : 𝕜, σ b₀ = c • τ b₀ ∧ σ' b₀ = c • τ' b₀ := by
-  obtain ⟨c, hc₁⟩ := exists_forall_eq_smul hF σ τ
-  have hc : ∀ᶠ b in 𝓝 b₀, σ b = c b • τ b := hg.mono fun b hb ↦ hc₁ b hb.1.2.1
-  have hcc : ContinuousAt c b₀ :=
-    continuousAt_of_eventually_eq_smul (φ := fun b ↦ TotalSpace.mk' F b (τ b))
-      hg.self_of_nhds.1.1 hf.self_of_nhds.1.1 (hc.mono fun b hb ↦ by simp [← hb])
-      hg.self_of_nhds.1.2.1
-  refine ⟨c b₀, hc.self_of_nhds, hf.self_of_nhds.2.1.section_eq_of_frequently_eq
+  obtain ⟨c, hc⟩ := exists_eventually_eq_smul_and_continuousAt hF (σ := σ)
+    (hg.mono fun _ hb ↦ ⟨hb.1.1, hb.1.2.1⟩)
+  have hcc : ContinuousAt c b₀ := hc.self_of_nhds.2.1 hf.self_of_nhds.1.1
+  refine ⟨c b₀, hc.self_of_nhds.1, hf.self_of_nhds.2.1.section_eq_of_frequently_eq
     (hcc.smul_section hg.self_of_nhds.2.1) ?_⟩
   -- Where `s ≠ 0` the common factor `c` is the quotient of the two local equations.
   refine (hs.and_eventually (hf.and (hg.and hc))).mono fun b ⟨hsb, hfb, hgb, hcb⟩ ↦ ?_
   have hfb₀ : f b ≠ 0 := fun h ↦ hsb (by rw [hfb.1.2.2, h, zero_smul])
   have hgc : g b = f b * c b := smul_left_injective 𝕜 hgb.1.2.1 <| by
-    simp only [← hgb.1.2.2, mul_smul, ← hcb, ← hfb.1.2.2]
+    simp only [← hgb.1.2.2, mul_smul, ← hcb.1, ← hfb.1.2.2]
   have h := hfb.2.2.2.symm.trans hgb.2.2.2
   rw [hgc, mul_smul] at h
   exact smul_right_injective _ hfb₀ h
