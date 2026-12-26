@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Interval.Finset.Defs
+public import TauCeti.Combinatorics.Enumerative.Records
 public import TauCeti.Data.Fin.Tuple.Standardize
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import TauCeti.Data.Fin.Tuple.RelativeRank
@@ -40,6 +41,9 @@ For instance the permutation `2 0 1` has code `(2, 0, 0)` and inversion table `(
   `Equiv.Perm.card_univ_inversions_eq_sum_inversionTable`: the number of inversions is the sum of
   the code, and of the inversion table.
 * `TauCeti.lehmerCode_le`, `Equiv.Perm.inversionTable_le`: the entry at `i` is at most `n - 1 - i`.
+* `Equiv.Perm.inversionTable_apply_eq_zero_iff_inv_apply_mem_ltrMaxima`: the zeros of the inversion
+  table are the letters at left-to-right maxima. `Equiv.Perm.card_filter_inversionTable_eq_zero` is
+  the resulting equality of numbers.
 * `TauCeti.lehmerCode_standardize`: a word and its standardization have the same code.
 * `TauCeti.lehmerCode_toDual_comp`: reversing the order of the letters of an injective word replaces
   the entry `c` of its Lehmer code at `i` by `n - 1 - i - c`.
@@ -205,6 +209,22 @@ theorem inversionTable_le (σ : Perm (Fin n)) (i : Fin n) : σ.inversionTable i 
   rw [inversionTable_def]
   exact lehmerCode_le _ i
 
+/-- **The zeros of the inversion table are the letters at left-to-right maxima**: the entry of the
+inversion table of `σ` at the letter `i` vanishes exactly when the position `σ⁻¹ i` of `i` is a
+left-to-right maximum of the word of `σ`. -/
+theorem inversionTable_apply_eq_zero_iff_inv_apply_mem_ltrMaxima {σ : Perm (Fin n)} {i : Fin n} :
+    σ.inversionTable i = 0 ↔ σ⁻¹ i ∈ ltrMaxima σ := by
+  rw [inversionTable_apply_eq_zero_iff, mem_ltrMaxima, ← σ.forall_congr_right]
+  simp only [coe_inv, symm_apply_apply, apply_symm_apply]
+  grind
+
+/-- The number of zeros in the inversion table of a permutation is its number of left-to-right
+maxima. -/
+theorem card_filter_inversionTable_eq_zero (σ : Perm (Fin n)) :
+    #{i | σ.inversionTable i = 0} = #(ltrMaxima σ) :=
+  card_equiv σ⁻¹ fun i ↦ by
+    rw [mem_filter_univ, inversionTable_apply_eq_zero_iff_inv_apply_mem_ltrMaxima]
+
 /-- Reversing both the positions and the letters of a permutation `σ` turns the relative ranks of
 `σ`, the numbers of earlier larger letters, into the Lehmer code read backwards. -/
 private theorem lehmerCode_permCongr_revPerm (σ : Perm (Fin n)) (i : Fin n) :
@@ -252,10 +272,17 @@ theorem lehmerCode_lehmerCodeEquiv_symm (a : (i : Fin n) → Fin (n - i)) (i : F
     lehmerCode (lehmerCodeEquiv.symm a) i = a i := by
   rw [← val_lehmerCodeEquiv_apply, Equiv.apply_symm_apply]
 
-/-- A permutation of `Fin n` is determined by its Lehmer code. -/
-theorem lehmerCode_injective : Function.Injective fun σ : Perm (Fin n) ↦ lehmerCode σ :=
-  fun σ τ h ↦ lehmerCodeEquiv.injective <| funext fun i ↦ Fin.ext <| by
-    simpa using congrFun h i
+/-- A permutation of a finite linear order is determined by its Lehmer code. -/
+theorem lehmerCode_injective {ι : Type*} [Fintype ι] [LinearOrder ι] :
+    Function.Injective fun σ : Perm ι ↦ lehmerCode σ := by
+  -- Transport `σ` along the order isomorphism with `Fin n`, where `lehmerCodeEquiv` applies.
+  let e : ι ≃o Fin (Fintype.card ι) := (Fintype.orderIsoFinOfCardEq ι rfl).symm
+  have he (σ : Perm ι) (i : ι) : lehmerCode (e.toEquiv.permCongr σ) (e i) = lehmerCode σ i := by
+    rw [lehmerCode_apply, lehmerCode_apply]
+    exact (card_equiv e.toEquiv fun j ↦ by simp).symm
+  refine fun σ τ h ↦ e.toEquiv.permCongr.injective <| lehmerCodeEquiv.injective <|
+    funext <| e.surjective.forall.2 fun i ↦ Fin.ext ?_
+  simpa only [val_lehmerCodeEquiv_apply, he] using congrFun h i
 
 /-- **The inversion table as a bijection** from the permutations of `Fin n` onto the sequences `a`
 of natural numbers with `a i < n - i`, that is, `a i ≤ n - 1 - i`. -/
@@ -274,9 +301,9 @@ theorem inversionTable_inversionTableEquiv_symm (a : (i : Fin n) → Fin (n - i)
     (inversionTableEquiv.symm a).inversionTable i = a i := by
   rw [← val_inversionTableEquiv_apply, Equiv.apply_symm_apply]
 
-/-- A permutation of `Fin n` is determined by its inversion table. -/
-theorem inversionTable_injective :
-    Function.Injective (inversionTable : Perm (Fin n) → Fin n → ℕ) :=
+/-- A permutation of a finite linear order is determined by its inversion table. -/
+theorem inversionTable_injective {ι : Type*} [Fintype ι] [LinearOrder ι] :
+    Function.Injective (inversionTable : Perm ι → ι → ℕ) :=
   fun σ τ h ↦ inv_injective <| lehmerCode_injective <| by simpa only [inversionTable_def] using h
 
 end Equiv.Perm

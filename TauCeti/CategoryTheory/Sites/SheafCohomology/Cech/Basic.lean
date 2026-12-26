@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Cech
 public import TauCeti.AlgebraicTopology.CechNerve
 public import TauCeti.AlgebraicTopology.CosimplicialObject.Homotopy
 public import TauCeti.CategoryTheory.Limits.FormalCoproducts.Cech
 public import TauCeti.CategoryTheory.Sites.IsSheafFor
+import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Limits.Shapes.ConcreteCategory
 
 /-!
@@ -985,6 +987,17 @@ theorem quasiIsoAt_cechAugmentation_zero_iff : QuasiIsoAt (cechAugmentation U hT
     ∀ E : Aᵒᵖ, (Presieve.ofArrows U fun i ↦ hT.from (U i)).IsSheafFor (P ⋙ coyoneda.obj E) :=
   (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT P).trans
     (isLimit_kernelFork_iff_isSheafFor U hT P)
+
+/-- If the augmentation of the Čech complex of a presheaf of abelian groups is a quasi-isomorphism
+in degree `0`, then each Čech cocycle of degree `0` comes from a section over the terminal
+object. -/
+lemma exists_cechAugmentation₀_eq_of_d_eq_zero [HasProducts.{w} AddCommGrpCat.{w'}]
+    (hT : IsTerminal T) (Q : Cᵒᵖ ⥤ AddCommGrpCat.{w'}) (h : QuasiIsoAt (cechAugmentation U hT Q) 0)
+    (x : ((cechComplexFunctor U).obj Q).X 0) (hx : ((cechComplexFunctor U).obj Q).d 0 1 x = 0) :
+    ∃ s : Q.obj (op T), cechAugmentation₀ U hT Q s = x := by
+  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT Q).mp h
+  let S := ShortComplex.mk _ _ (cechAugmentation₀_comp_d U hT Q)
+  exact (ShortComplex.ab_exact_iff S).mp (S.exact_of_f_is_kernel L) x hx
 
 /-- The augmentation is a quasi-isomorphism, that is, the augmented Čech complex
 `0 ⟶ P(T) ⟶ Č⁰(U, P) ⟶ Č¹(U, P) ⟶ ⋯` is exact, if and only if `P` satisfies the sheaf condition
