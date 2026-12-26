@@ -17,7 +17,6 @@ import TauCeti.ModelTheory.OMinimal.Cell.Connected
 import TauCeti.ModelTheory.OMinimal.Monotonicity
 import TauCeti.ModelTheory.OMinimal.Topology
 import TauCeti.Order.Filter.Cofinite.Basic
-import TauCeti.Topology.Connected.Clopen
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.LocallyClosed
 import TauCeti.Topology.Order.Monotone.JointContinuity
@@ -541,12 +540,8 @@ private theorem fiber_subset_or_disjoint {C : Set (Fin n → R)} {k : ℕ}
       obtain ⟨hx, hz⟩ := mem_image_cylinder.1 ht
       exact disjoint_left.1 (disjoint_sectionSet_sectorSet _ i j)
         (mem_sectionSet.2 (by simpa using hi)) hz
-    have hclopen := isClopen_preimage_val_of_disjoint_frontier
+    exact Definable.subset_or_disjoint_of_disjoint_frontier (hA.setOf_cons_mem x) hord
       (disjoint_right.2 fun _ => hdisj)
-    exact ((hA.setOf_cons_mem x).subset_or_subset_of_ordConnected hord hclopen.isOpen
-      (V := (fiber A x)ᶜ) (by simpa only [preimage_compl] using hclopen.compl.isOpen) (by simp)
-        (disjoint_compl_right.mono inter_subset_right inter_subset_right)).imp_right
-          fun h => disjoint_left.2 h
 
 omit [Nonempty R] [NoMinOrder R] [NoMaxOrder R] in
 /-- If a stack over `C` passes through the frontiers of the fibres of a definable set `A` over the
