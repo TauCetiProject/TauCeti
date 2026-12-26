@@ -141,4 +141,23 @@ def torsorEquivalence : Bicategory.Equivalence (classifying J G) (torsorPseudofu
 lemma torsorEquivalence_hom : (torsorEquivalence J G).hom = toTorsor J G :=
   (rfl)
 
+/-- A nontrivial torsor gives an object in the global fibre of the classifying stack
+outside the isomorphism class of the point. The comparison identifies it with the
+restriction of the given torsor to the slice over the terminal object. -/
+theorem exists_not_iso_trivial_of_mk_ne_one {T : C} (hT : IsTerminal T)
+    (P : Torsor G) (hP : NonabelianH1.mk P ≠ 1) :
+    ∃ A : (classifying J G).obj (.mk (op T)),
+      Nonempty (((toTorsor J G).app (.mk (op T))).toFunctor.obj A ≅
+        P.restrict (J.over T) (Over.forget T)) ∧
+      ¬ Nonempty (trivial J G T ≅ A) := by
+  let F := ((toTorsor J G).app (.mk (op T))).toFunctor
+  let Q := P.restrict (J.over T) (Over.forget T)
+  refine ⟨F.objPreimage Q, ⟨F.objObjPreimageIso Q⟩, ?_⟩
+  rintro ⟨e⟩
+  let i := (toTorsorObjTrivialIso J G T).symm ≪≫ F.mapIso e ≪≫ F.objObjPreimageIso Q
+  -- Evaluation on the identity in the slice is evaluation of P on T.
+  have s := Q.trivialHomEquivOfIsTerminal Over.mkIdTerminal i.hom
+  exact hP ((NonabelianH1.mk_eq_one_iff P).mpr
+    (P.sheaf.obj.nonempty_sections_of_isInitial (initialOpOfTerminal hT) s))
+
 end TauCeti.Stack.classifying
