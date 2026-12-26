@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Basic
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
+import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # The Borel functional calculus in von Neumann algebras

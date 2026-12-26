@@ -36,43 +36,9 @@ commutants, and restricts to a `⋆`-algebra isomorphism on carriers
 
 public section
 
-open scoped ComplexStarModule InnerProduct
+namespace VonNeumannAlgebra
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-namespace StarMemClass
-
-variable {S : Type*} [SetLike S (H →L[ℂ] H)] [AddMemClass S (H →L[ℂ] H)]
-  [StarMemClass S (H →L[ℂ] H)] [SMulMemClass S ℂ (H →L[ℂ] H)] {M : S}
-
-/-- A star-closed complex subspace of operators contains the real part of each element. -/
-theorem realPart_mem {x : H →L[ℂ] H} (hx : x ∈ M) :
-    (ℜ x : H →L[ℂ] H) ∈ M := by
-  rw [realPart_apply_coe, ← Complex.coe_smul]
-  exact SMulMemClass.smul_mem _ (add_mem hx (star_mem hx))
-
-/-- A star-closed complex subspace of operators contains the imaginary part of each element. -/
-theorem imaginaryPart_mem {x : H →L[ℂ] H} (hx : x ∈ M) :
-    (ℑ x : H →L[ℂ] H) ∈ M := by
-  simpa only [neg_smul, map_neg, realPart_I_smul, neg_neg] using
-    realPart_mem (SMulMemClass.smul_mem (-Complex.I) hx)
-
-/-- If a conjugate-linear map `D` and a linear map `A` agree on the self-adjoint orbit
-of `Ω` under `M`, then `D (a Ω) = A (a* Ω)` on the full orbit. -/
-theorem apply_eq_apply_star_of_eq_on_selfAdjoint_orbit
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {Ω : H} {D : H →L⋆[ℂ] E} {A : H →L[ℂ] E}
-    (h : ∀ b ∈ M, IsSelfAdjoint b → D (b Ω) = A (b Ω))
-    {a : H →L[ℂ] H} (ha : a ∈ M) : D (a Ω) = A (star a Ω) := by
-  rw [← realPart_add_I_smul_imaginaryPart a]
-  simp only [star_add, star_smul, (realPart a).property.star_eq,
-    (imaginaryPart a).property.star_eq, add_apply, smul_apply, map_add, map_smulₛₗ,
-    starRingEnd_apply, RingHom.id_apply, h _ (realPart_mem ha) (realPart a).property,
-    h _ (imaginaryPart_mem ha) (imaginaryPart a).property]
-
-end StarMemClass
-
-namespace VonNeumannAlgebra
 
 /-- Concrete von Neumann algebras are closed under complex scalar multiplication. -/
 instance instSMulMemClass : SMulMemClass (VonNeumannAlgebra H) ℂ (H →L[ℂ] H) where
