@@ -38,6 +38,8 @@ integral perfectoid.
 * `TauCeti.Perfectoid.isIntegralPerfectoid_adicCompletion_of_bijective_frobeniusModPow`: the
   `π`-adic completion of a ring with bijective relative Frobenius `A ⧸ π → A ⧸ π ^ p`, for a
   nonzerodivisor `π` with `π ^ p ∣ p`, is integral perfectoid.
+* `TauCeti.Perfectoid.isIntegralPerfectoid_adicCompletion_of_dvd_of_dvd_pow`: if the `π`-adic
+  completion of `A` is integral perfectoid and `π ∣ ϖ ∣ π ^ n`, then so is the `ϖ`-adic completion.
 * `TauCeti.Perfectoid.isIntegralPerfectoid_adicCompletion_natCast_of_isIntegrallyClosedIn`: if
   `A` is integrally closed in an `A`-algebra in which `p` is a unit, `π ^ p ∣ p ∣ π ^ n`, and
   Frobenius on `A ⧸ p` is surjective, then the `p`-adic completion of `A` is integral perfectoid.
@@ -74,6 +76,16 @@ theorem isIntegralPerfectoid_adicCompletion_of_bijective_frobeniusModPow (hreg :
   exact .of_bijective_frobeniusModPow hreg'
     ((frobeniusModPow_adicCompletion_bijective_iff h h').mpr hbij)
 
+/-- **Change of the element at which one completes.** If the `π`-adic completion of `A` is integral
+perfectoid and `π ∣ ϖ ∣ π ^ n` for some `n`, then the `ϖ`-adic completion of `A` is integral
+perfectoid. -/
+theorem isIntegralPerfectoid_adicCompletion_of_dvd_of_dvd_pow {ϖ : A}
+    [IsIntegralPerfectoid p (AdicCompletion (span {π}) A)] (h : π ∣ ϖ) {n : ℕ} (hn : ϖ ∣ π ^ n) :
+    IsIntegralPerfectoid p (AdicCompletion (span {ϖ}) A) :=
+  .of_ringEquiv (AdicCompletion.equivOfPowLe (I := span {π}) (J := span {ϖ})
+    ⟨n, by rwa [span_singleton_pow, span_singleton_le_span_singleton]⟩
+    ⟨1, by rwa [pow_one, span_singleton_le_span_singleton]⟩).toRingEquiv
+
 /-- **Česnavičius's completion criterion.** Let `A` be integrally closed in an `A`-algebra `B` in
 which `p` is a unit, for instance `A[1/p]` when `A` is `p`-torsion-free. Suppose that some `π ∈ A`
 has `π ^ p ∣ p` and `p ∣ π ^ n` for some `n`, for instance `(π ^ p) = (p)`, and that Frobenius on
@@ -97,11 +109,7 @@ theorem isIntegralPerfectoid_adicCompletion_natCast_of_isIntegrallyClosedIn {B :
     ⟨frobeniusModPow_injective h hπB, (frobeniusModPow_surjective_iff h).mpr fun x ↦
       (((surjective_pow_modP_iff A).mp hfrob) x).imp fun _ ↦ h.trans⟩
   have := isIntegralPerfectoid_adicCompletion_of_bijective_frobeniusModPow hreg h hbij
-  refine .of_ringEquiv
-    (AdicCompletion.equivOfPowLe (I := span {π}) (J := span {(p : A)}) ⟨n, ?_⟩ ⟨1, ?_⟩).toRingEquiv
-  · rw [span_singleton_pow, span_singleton_le_span_singleton]
-    exact hn
-  · rw [pow_one, span_singleton_le_span_singleton]
-    exact (dvd_pow_self π hp.ne_zero).trans h
+  exact isIntegralPerfectoid_adicCompletion_of_dvd_of_dvd_pow
+    ((dvd_pow_self π hp.ne_zero).trans h) hn
 
 end TauCeti.Perfectoid
