@@ -12,7 +12,6 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.VectorBundle.LineEquiv
 import TauCeti.Topology.VectorBundle.Section.Basic
-import TauCeti.Topology.VectorBundle.Smul
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!

@@ -9,7 +9,6 @@ public import TauCeti.Topology.VectorBundle.Associated.Circle.UniversalLine
 public import TauCeti.Topology.VectorBundle.Section.Divisor
 
 import TauCeti.LinearAlgebra.TensorProduct.Separation
-import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Additive
 
 /-!
 # Lines with the divisor of a section of the twisted universal line
