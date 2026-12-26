@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.BirthDeath.Basic
+public import TauCeti.Probability.PointProcess.Finite.ConfigLaw
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.MeasurableSpace.Graph
 import TauCeti.Probability.Kernel.Invariance
@@ -26,9 +27,10 @@ The flow of accepted births from `x` to `x ∪ {ξ}` and the flow of accepted de
 against `Π_W(dx) μ(dξ)`, where `c = ∫_W φ dμ`; for the deaths this is the Mecke equation
 `TauCeti.lintegral_sum_erase_poissonConfigLaw`.
 
-Reversibility needs neither local stability of `h` nor `p < 1`: it holds for all measurable
-`φ` and `h`. If `∫_W φ dμ` is `0` or `∞`, no birth is proposed and every death from the support of
-the target is rejected.
+Reversibility needs neither local stability of `h` nor `p < 1`: it holds for all measurable `φ` and
+`h`. If `∫_W φ dμ` is `0` or `∞`, no birth is proposed. If it is `∞` and `p < 1`, every death from a
+configuration with `h x ≠ 0` is rejected. If it is `0`, this holds for almost every configuration
+under the target, as `φ = 0` almost everywhere on `W`.
 
 ## Main results
 
@@ -257,8 +259,7 @@ kernel. -/
 theorem invariant_birthDeathKernel [IsMarkovKernel Q] (hφ : Measurable φ)
     (hh : Measurable h) (hQ : ∀ x, Q x = birthDeathProposal μ W φ p x) :
     (birthDeathKernel μ W φ p h Q).Invariant (configLaw μ W h) := by
-  have := isMarkovKernel_birthDeathKernel μ W φ p h Q
-  rw [configLaw_eq_smul_withDensity hh.coe_nnreal_ennreal.aemeasurable]
+  rw [configLaw_eq_weighted hh.aemeasurable, Measure.weighted_def]
   exact ((isReversible_birthDeathKernel hφ hh hQ).smul _).invariant
 
 /-- Under the standing hypotheses of the birth–death algorithm, for a window without atoms, the
@@ -272,8 +273,7 @@ theorem birthDeathKernel_isReversible [IsSFiniteKernel Q] (hs : IsBirthDeathSett
       (birthDeathKernel μ W φ p h Q).Invariant (configLaw μ W h) := by
   have : IsMarkovKernel Q := ⟨fun x ↦ hQ x ▸ isProbabilityMeasure_birthDeathProposal
     hs.lintegral_ne_zero hs.lintegral_ne_top hs.lt_one.le x⟩
-  exact ⟨isMarkovKernel_birthDeathKernel μ W φ p h Q,
-    isReversible_birthDeathKernel hs.measurable_φ hs.measurable_h hQ,
+  exact ⟨inferInstance, isReversible_birthDeathKernel hs.measurable_φ hs.measurable_h hQ,
     invariant_birthDeathKernel hs.measurable_φ hs.measurable_h hQ⟩
 
 end TauCeti

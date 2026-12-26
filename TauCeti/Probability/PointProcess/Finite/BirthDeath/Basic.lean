@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Weighted
 public import TauCeti.Probability.Kernel.Metropolis.Hastings
-public import TauCeti.Probability.PointProcess.Finite.ConfigLaw
+public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 public import TauCeti.Probability.PointProcess.Finite.Stability
 import TauCeti.MeasureTheory.MeasurableSpace.Graph
 import TauCeti.Probability.PointProcess.Finite.JointMeasurability
@@ -43,7 +44,8 @@ example a Polish space with its Borel `σ`-algebra.
 * `TauCeti.birthDeathKernel μ W φ p h Q`: the Metropolis–Hastings kernel.
 * `TauCeti.IsBirthDeathSetting μ W φ p h`: the standing hypotheses on the window, the birth
   density, the target and the birth probability.
-* `TauCeti.birthDeathProposalKernel`: the proposal as a Markov kernel.
+* `TauCeti.birthDeathProposalKernel`: the proposal as a kernel, Markov if `0 < ∫_W φ dμ < ∞` and
+  `p ≤ 1` (`TauCeti.isMarkovKernel_birthDeathProposalKernel`).
 
 ## Main results
 
@@ -64,6 +66,10 @@ example a Polish space with its Borel `σ`-algebra.
   Processes*, Chapman and Hall/CRC, 2004, Algorithm 7.4 and Remark 7.6.
 * M. N. M. van Lieshout, *Theory of Spatial Statistics: A Concise Introduction*, Chapman and
   Hall/CRC, 2019, Theorem 4.5.
+
+Counterparts for a real-valued transition operator, `birthDeath_irreducible` and
+`birthDeath_aperiodic`, are proved in `MSSS/GibbsPointProcesses/BirthDeath.lean` of B. Braams,
+`lean-MSSS` (https://github.com/bjbraams/lean-MSSS).
 -/
 
 public section
@@ -83,8 +89,7 @@ density `φ / c` on `W`, where `c = ∫_W φ dμ`; otherwise remove a uniformly 
 stay at `∅`. -/
 def birthDeathProposal (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (p : ℝ≥0) (x : Finset S) :
     Measure (Finset S) :=
-  (p : ℝ≥0∞) • ((∫⁻ u in W, φ u ∂μ)⁻¹ • (μ.restrict W).withDensity fun u ↦ (φ u : ℝ≥0∞)).map
-      (fun ξ ↦ insert ξ x) +
+  (p : ℝ≥0∞) • ((μ.restrict W).weighted φ).map (fun ξ ↦ insert ξ x) +
     ((1 - p : ℝ≥0) : ℝ≥0∞) • if x = ∅ then Measure.dirac ∅
       else (x.card : ℝ≥0∞)⁻¹ • ∑ η ∈ x, Measure.dirac (x.erase η)
 
@@ -92,8 +97,7 @@ def birthDeathProposal (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (p : �
 theorem birthDeathProposal_def (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (p : ℝ≥0)
     (x : Finset S) :
     birthDeathProposal μ W φ p x =
-      (p : ℝ≥0∞) • ((∫⁻ u in W, φ u ∂μ)⁻¹ • (μ.restrict W).withDensity fun u ↦ (φ u : ℝ≥0∞)).map
-          (fun ξ ↦ insert ξ x) +
+      (p : ℝ≥0∞) • ((μ.restrict W).weighted φ).map (fun ξ ↦ insert ξ x) +
         ((1 - p : ℝ≥0) : ℝ≥0∞) • if x = ∅ then Measure.dirac ∅
           else (x.card : ℝ≥0∞)⁻¹ • ∑ η ∈ x, Measure.dirac (x.erase η) :=
   (rfl)
@@ -101,8 +105,9 @@ theorem birthDeathProposal_def (μ : Measure S) (W : Set S) (φ : S → ℝ≥0)
 /-- The **birth–death acceptance probability** of the move `x → y`: the minimum of `1` and the
 ratio `h y (1 - p) c / (h x φ ξ p (n(x) + 1))` if `y` is `x` with a point `ξ` added, and of `1` and
 `h y φ η p n(x) / (h x (1 - p) c)` if `y` is `x` with a point `η` removed, where `c = ∫_W φ dμ`.
-Other moves, which are not proposed except at `∅`, and all moves from a configuration with
-`h x = 0` are accepted. -/
+All other moves are accepted, and so are all moves from a configuration with `h x = 0`. The only
+other move that is ever proposed is to stay at `x`: at `∅`, or when the proposed point already lies
+in `x`, which has probability zero if `μ` has no atoms in `W`. -/
 def birthDeathAcceptance (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (p : ℝ≥0)
     (h : Finset S → ℝ≥0) (x y : Finset S) : ℝ≥0∞ :=
   if h x = 0 then 1
@@ -141,12 +146,12 @@ theorem birthDeathKernel_def (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (
     birthDeathKernel μ W φ p h Q = Q.metropolisHastings (birthDeathAcceptance μ W φ p h) :=
   (rfl)
 
-/-- The standing hypotheses of the birth–death algorithm: `W` is a window of finite measure, the
-birth density `φ` is measurable with a positive finite integral over `W`, the unnormalised target
-density `h` is measurable, locally stable with bound `φ`, nonzero at `∅` and zero off the
-configurations in `W`, and the birth probability `p` is strictly between `0` and `1`. The first two
-conditions and `h ∅ ≠ 0` only ensure that the target can be normalised; no proof on the kernel uses
-them. -/
+/-- The standing hypotheses of the birth–death algorithm: `W` is a measurable window of finite
+measure, the birth density `φ` is measurable with a positive finite integral over `W`, the
+unnormalised target density `h` is measurable, locally stable with bound `φ`, nonzero at `∅` and
+zero off the configurations in `W`, and the birth probability `p` is strictly between `0` and `1`.
+Measurability of `W`, `μ W ≠ ∞` and `h ∅ ≠ 0` only concern normalising the target and are not needed
+for the results on the kernel. -/
 structure IsBirthDeathSetting (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (p : ℝ≥0)
     (h : Finset S → ℝ≥0) : Prop where
   /-- The window is measurable. -/
@@ -184,32 +189,34 @@ theorem lintegral_birthDeathProposal (hφ : Measurable φ) (p : ℝ≥0) (x : Fi
         ((1 - p : ℝ≥0) : ℝ≥0∞) *
           if x = ∅ then F ∅ else (x.card : ℝ≥0∞)⁻¹ * ∑ η ∈ x, F (x.erase η) := by
   have hins := measurable_insert_config_left x
-  have hdens := lintegral_withDensity_eq_lintegral_mul (μ.restrict W) hφ.coe_nnreal_ennreal
-    (g := fun ξ ↦ F (insert ξ x)) (hF.comp hins)
   rw [birthDeathProposal_def, lintegral_add_measure, lintegral_smul_measure,
-    lintegral_smul_measure, lintegral_map hF hins, lintegral_smul_measure, hdens]
-  simp only [smul_eq_mul, Pi.mul_apply]
+    lintegral_smul_measure, lintegral_map hF hins, Measure.lintegral_weighted hφ.aemeasurable]
+  simp only [smul_eq_mul]
   split_ifs with hx
   · rw [lintegral_dirac' _ hF]
   · rw [lintegral_smul_measure, lintegral_finsetSum_measure, smul_eq_mul]
     simp_rw [lintegral_dirac' _ hF]
+
+/-- The death part of the proposal has mass `1`. -/
+private theorem ite_dirac_erase_univ (x : Finset S) :
+    (if x = ∅ then Measure.dirac ∅
+      else (x.card : ℝ≥0∞)⁻¹ • ∑ η ∈ x, Measure.dirac (x.erase η)) Set.univ = 1 := by
+  split_ifs with hx
+  · simp
+  · simp [ENNReal.inv_mul_cancel, hx]
 
 /-- If `φ` has a positive finite integral over `W` and `p ≤ 1`, the birth–death proposal is a
 probability measure. -/
 theorem isProbabilityMeasure_birthDeathProposal (hc : ∫⁻ u in W, (φ u : ℝ≥0∞) ∂μ ≠ 0)
     (hc' : ∫⁻ u in W, (φ u : ℝ≥0∞) ∂μ ≠ ∞) (hp : p ≤ 1)
     (x : Finset S) : IsProbabilityMeasure (birthDeathProposal μ W φ p x) := by
+  have : IsProbabilityMeasure ((μ.restrict W).weighted φ) :=
+    Measure.isProbabilityMeasure_weighted_iff.2 ⟨pos_iff_ne_zero.2 hc, hc'⟩
   constructor
-  have hx : (if x = ∅ then Measure.dirac ∅
-      else (x.card : ℝ≥0∞)⁻¹ • ∑ η ∈ x, Measure.dirac (x.erase η)) Set.univ = 1 := by
-    split_ifs with hx
-    · simp
-    · simp [ENNReal.inv_mul_cancel, hx]
-  rw [birthDeathProposal_def, add_apply, smul_apply, smul_apply, hx,
-    Measure.map_apply (measurable_insert_config_left x) .univ, Set.preimage_univ,
-    smul_apply, withDensity_apply _ .univ, Measure.restrict_univ, smul_eq_mul, smul_eq_mul,
-    smul_eq_mul, ENNReal.inv_mul_cancel hc hc', mul_one, mul_one, ← ENNReal.coe_add,
-    add_tsub_cancel_of_le hp, ENNReal.coe_one]
+  rw [birthDeathProposal_def, add_apply, smul_apply, smul_apply, ite_dirac_erase_univ,
+    Measure.map_apply (measurable_insert_config_left x) .univ, Set.preimage_univ, measure_univ,
+    smul_eq_mul, smul_eq_mul, mul_one, mul_one, ← ENNReal.coe_add, add_tsub_cancel_of_le hp,
+    ENNReal.coe_one]
 
 /-- The birth–death proposal depends measurably on the configuration. -/
 theorem measurable_birthDeathProposal [MeasurableEq S] (hφ : Measurable φ) (p : ℝ≥0) :
@@ -218,18 +225,9 @@ theorem measurable_birthDeathProposal [MeasurableEq S] (hφ : Measurable φ) (p 
   have hF : Measurable (B.indicator (1 : Finset S → ℝ≥0∞)) := measurable_one.indicator hB
   have hbirth : Measurable fun x : Finset S ↦ (∫⁻ u in W, φ u ∂μ)⁻¹ *
       ∫⁻ ξ in W, φ ξ * B.indicator (1 : Finset S → ℝ≥0∞) (insert ξ x) ∂μ := by
-    rcases eq_or_ne (∫⁻ u in W, (φ u : ℝ≥0∞) ∂μ) ∞ with hc | hc
-    · simp [hc]
-    have hfin : IsFiniteMeasure ((μ.restrict W).withDensity fun u ↦ (φ u : ℝ≥0∞)) :=
-      isFiniteMeasure_withDensity hc
-    refine Measurable.const_mul ?_ _
-    refine (measurable_iff_measurable_comp_toConfig _).mpr fun n ↦ ?_
-    have hm := measurable_insert_toConfig hF n
-    convert Measurable.lintegral_prod_left' (μ := (μ.restrict W).withDensity fun u ↦ (φ u : ℝ≥0∞))
-      hm using 1
-    ext z
-    exact (lintegral_withDensity_eq_lintegral_mul (μ.restrict W) hφ.coe_nnreal_ennreal
-      (hm.comp measurable_prodMk_right)).symm
+    simp_rw [← Measure.lintegral_weighted (μ := μ.restrict W) hφ.aemeasurable]
+    exact (measurable_iff_measurable_comp_toConfig _).mpr fun n ↦
+      Measurable.lintegral_prod_left' (measurable_insert_toConfig hF n)
   have hdeath : Measurable fun x : Finset S ↦
       ∑ η ∈ x, B.indicator (1 : Finset S → ℝ≥0∞) (x.erase η) :=
     measurable_sum_erase (g := fun _ y ↦ B.indicator 1 y) (hF.comp measurable_snd)
@@ -252,6 +250,16 @@ def birthDeathProposalKernel [MeasurableEq S] (μ : Measure S) (W : Set S) (φ :
 theorem birthDeathProposalKernel_apply [MeasurableEq S] (hφ : Measurable φ)
     (x : Finset S) : birthDeathProposalKernel μ W φ p hφ x = birthDeathProposal μ W φ p x :=
   (rfl)
+
+/-- The birth–death proposal kernel is finite, without conditions on `∫_W φ dμ` and `p`: its total
+mass is at most `p + 1`. -/
+instance isFiniteKernel_birthDeathProposalKernel [MeasurableEq S] (hφ : Measurable φ) :
+    IsFiniteKernel (birthDeathProposalKernel μ W φ p hφ) := by
+  refine ⟨⟨p + 1, by finiteness, fun x ↦ ?_⟩⟩
+  rw [birthDeathProposalKernel_apply, birthDeathProposal_def, add_apply, smul_apply, smul_apply,
+    ite_dirac_erase_univ, Measure.map_apply (measurable_insert_config_left x) .univ,
+    Set.preimage_univ, smul_eq_mul, smul_eq_mul, mul_one]
+  exact add_le_add (mul_le_of_le_one_right' prob_le_one) (by exact_mod_cast tsub_le_self)
 
 /-- If `φ` has a positive finite integral over `W` and `p ≤ 1`, the birth–death proposal kernel is
 a Markov kernel. -/
@@ -319,7 +327,7 @@ theorem measurable_birthDeathAcceptance [MeasurableSpace.CountablySeparated S] (
       ((((hy.mul hφ').mul_const _).mul hn).div ((hx.mul_const _).mul_const _))
 
 /-- The birth–death Metropolis–Hastings kernel of a Markov proposal kernel is a Markov kernel. -/
-theorem isMarkovKernel_birthDeathKernel (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (p : ℝ≥0)
+instance isMarkovKernel_birthDeathKernel (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (p : ℝ≥0)
     (h : Finset S → ℝ≥0) (Q : Kernel (Finset S) (Finset S)) [IsMarkovKernel Q] :
     IsMarkovKernel (birthDeathKernel μ W φ p h Q) := by
   rw [birthDeathKernel_def]

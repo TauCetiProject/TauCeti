@@ -42,6 +42,8 @@ multiplicities; for `μ W = ∞`, the measure is zero.
   of a null set of `poissonConfigLaw μ W` are null for the products of `μ.restrict W`.
 * `MeasureTheory.StronglyMeasurable.sum_config`: the sum of a strongly measurable function over the
   points of a configuration is strongly measurable.
+* `TauCeti.measurable_insert_config_left`: inserting a point into a fixed configuration is
+  measurable in the point.
 * `TauCeti.measurable_sum_erase`: for a jointly measurable `g`, the sum
   `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable.
 * `TauCeti.poissonConfigLaw_toMeasurable`: a window can be replaced by a measurable hull.
@@ -120,7 +122,7 @@ theorem toConfig_def [DecidableEq S] {n : ℕ} (x : Fin n → S) :
   simp
 
 /-- Every configuration is the configuration of its own enumeration `x.equivFin.symm`. -/
-theorem toConfig_equivFin_symm (x : Finset S) :
+@[simp] theorem toConfig_equivFin_symm (x : Finset S) :
     toConfig (fun i ↦ (x.equivFin.symm i : S)) = x := by
   ext a
   simpa using ⟨fun ⟨i, hi⟩ ↦ hi ▸ (x.equivFin.symm i).property,
@@ -293,6 +295,14 @@ theorem measurable_insert_toConfig [DecidableEq S] {β : Type*} [MeasurableSpace
       toConfig_cons]
   simp_rw [h]
   exact (hF.comp (measurable_toConfig _)).comp hm
+
+/-- Inserting a point into a fixed configuration is measurable, for every measurable space of
+points. -/
+theorem measurable_insert_config_left [DecidableEq S] (x : Finset S) :
+    Measurable fun ξ : S ↦ insert ξ x := by
+  have h := (measurable_insert_toConfig (S := S) (F := id) measurable_id x.card).comp
+    (measurable_id.prodMk (measurable_const (a := fun i ↦ (x.equivFin.symm i : S))))
+  simpa [comp_def] using h
 
 /-- A function of a point and the configuration of the entries of a tuple with indices in a
 fixed set `s` is measurable in the tuple. -/

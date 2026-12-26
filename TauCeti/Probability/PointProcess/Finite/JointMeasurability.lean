@@ -14,20 +14,19 @@ import TauCeti.Probability.PointProcess.Finite.ConfigurationBorel
 
 The `σ`-algebra `TauCeti.configMeasurableSpace` on finite configurations is defined by the tuple
 maps `Fin n → S → Finset S`. Over a countably separated point space, for example a standard Borel
-space, the same description holds with a parameter: a function of `b` and a configuration is
-jointly measurable as soon as it is jointly measurable in `b` and the tuple, for every length
-(`TauCeti.measurable_prod_config_iff`). It follows that inserting a point, membership, inclusion,
-and sums over a measurably varying configuration are jointly measurable. The proofs use a
-measurable enumeration of the configurations, namely the increasing one for a measurable injection
-of the point space into the reals.
+space, the same description holds with a parameter: a function of `b` and a configuration is jointly
+measurable as soon as it is jointly measurable in `b` and the tuple, for every length
+(`TauCeti.measurable_prod_iff_measurable_comp_toConfig`). It follows that inserting a point,
+membership, inclusion, and sums over a measurably varying configuration are jointly measurable. The
+proofs use a measurable enumeration of the configurations, namely the increasing one for a
+measurable injection of the point space into the reals.
 
 ## Main results
 
 * `TauCeti.exists_measurable_enumeration_config`: a measurable enumeration of configurations by
   tuples of distinct points.
-* `TauCeti.measurable_prod_config_iff`: joint measurability is tested on tuples.
-* `TauCeti.measurable_insert_config`: inserting a point is jointly measurable. Over an arbitrary
-  measurable space, `TauCeti.measurable_insert_config_left` is the case of a fixed configuration.
+* `TauCeti.measurable_prod_iff_measurable_comp_toConfig`: joint measurability is tested on tuples.
+* `TauCeti.measurable_insert_config`: inserting a point is jointly measurable.
 * `TauCeti.measurable_prod_comp_config`, `TauCeti.measurable_sum_comp_config`: a product or sum
   over a measurably varying configuration is measurable.
 * `TauCeti.measurableSet_setOf_mem_config`: membership is a jointly measurable relation.
@@ -64,7 +63,8 @@ theorem exists_measurable_enumeration_config (S : Type*) [MeasurableSpace S]
 
 /-- A function of a parameter and a configuration is jointly measurable if and only if it is
 jointly measurable in the parameter and the tuple on every tuple space. -/
-theorem measurable_prod_config_iff {γ : Type*} [MeasurableSpace γ] {f : β × Finset S → γ} :
+theorem measurable_prod_iff_measurable_comp_toConfig {γ : Type*} [MeasurableSpace γ]
+    {f : β × Finset S → γ} :
     Measurable f ↔ ∀ n : ℕ, Measurable fun z : β × (Fin n → S) ↦ f (z.1, toConfig z.2) := by
   refine ⟨fun hf n ↦ hf.comp (measurable_fst.prodMk ((measurable_toConfig n).comp measurable_snd)),
     fun hf ↦ ?_⟩
@@ -78,16 +78,7 @@ theorem measurable_prod_config_iff {γ : Type*} [MeasurableSpace γ] {f : β × 
 @[fun_prop]
 theorem measurable_insert_config [DecidableEq S] :
     Measurable fun z : S × Finset S ↦ insert z.1 z.2 :=
-  measurable_prod_config_iff.mpr (measurable_insert_toConfig measurable_id)
-
-omit [MeasurableSpace.CountablySeparated S] in
-/-- Inserting a point into a fixed configuration is measurable, for every measurable space of
-points. -/
-theorem measurable_insert_config_left [DecidableEq S] (x : Finset S) :
-    Measurable fun ξ : S ↦ insert ξ x := by
-  have h := (measurable_insert_toConfig (S := S) (F := id) measurable_id x.card).comp
-    (measurable_id.prodMk (measurable_const (a := fun i ↦ (x.equivFin.symm i : S))))
-  simpa [comp_def, toConfig_equivFin_symm] using h
+  measurable_prod_iff_measurable_comp_toConfig.mpr (measurable_insert_toConfig measurable_id)
 
 /-- **Products over measurably varying configurations.** If the configuration `Y b` depends
 measurably on `b` and `g` is jointly measurable, then `b ↦ ∏ ξ ∈ Y b, g b ξ` is measurable. -/

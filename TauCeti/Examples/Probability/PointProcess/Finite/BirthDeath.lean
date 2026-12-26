@@ -13,17 +13,19 @@ import TauCeti.Probability.Kernel.Invariance
 /-!
 # Birth–death Metropolis–Hastings chains on the unit interval
 
-The window is the whole unit interval with Lebesgue measure, the birth density is the constant `β`,
-so that `∫_W φ dμ = β`, and the target has the unnormalised density `β ^ n(x)` or its restriction to
-at most `n₀` points.
+In the first examples the window is the whole unit interval with Lebesgue measure, the birth density
+is the constant `β`, so that `∫_W φ dμ = β`, and the target has the unnormalised density `β ^ n(x)`
+or its restriction to at most `n₀` points. The last two examples have settings of their own.
 
 * The acceptance probability of a birth is `min 1 ((1 - p) β / (p (n + 1)))` and that of a death is
-  `min 1 (p n / ((1 - p) β))`: the birth–death chain of the number of points for a Poisson law.
-* The transition probabilities of the number of points are in detailed balance with the weights
-  `β ^ n / n!`.
+  `min 1 (p n / ((1 - p) β))`.
+* The birth and death probabilities `p · min 1 (…)` and `(1 - p) · min 1 (…)` are in detailed
+  balance with the weights `β ^ n / n!` of a Poisson law. It is not shown here that the number of
+  points is a Markov chain with these transition probabilities.
 * For `β = 2` and `p = 1 / 2`, with at most `n₀` points, the chain is at `∅` after `m ≥ n(x)` steps
   with probability at least `(1 / 4) ^ m`, and the normalised target is invariant.
-* Outside the support of the target: from a point `u ∉ W` the move to `∅` has probability `1 - p`.
+* Outside the support of the target, for an arbitrary birth–death setting on `ℝ`: from a point
+  `u ∉ W` the move to `∅` has probability `1 - p`.
 * A non-example: the Metropolis–Hastings kernel for an acceptance function that is not jointly
   measurable is the identity. It is reversible for every measure, but it is not irreducible, so
   the measurability of the acceptance probability cannot be left out.
@@ -95,11 +97,10 @@ example {β p : ℝ≥0} (hβ : β ≠ 0) {x : Finset I} {η : I} (hη : η ∈ 
     ← ENNReal.mul_div_mul_left (p * x.card : ℝ≥0∞) (((1 - p : ℝ≥0) : ℝ≥0∞) * β) hβ' (by finiteness)]
   simp only [density, le_top, ↓reduceIte, ENNReal.coe_pow, hpow, mul_assoc]
 
-/-- **Detailed balance of the number of points.** With the two acceptance probabilities above, the
-probabilities `p · min 1 ((1 - p) β / (p (n + 1)))` of a birth at `n` points and
-`(1 - p) · min 1 (p (n + 1) / ((1 - p) β))` of a death at `n + 1` points are in detailed balance
-with the Poisson weights `β ^ n / n!`. A bound `n₀` on the number of points only removes the
-transitions beyond `n₀`. -/
+/-- **Detailed balance of the birth and death probabilities.** With the two acceptance probabilities
+above, the probabilities `p · min 1 ((1 - p) β / (p (n + 1)))` of a birth at `n` points and `(1 - p)
+· min 1 (p (n + 1) / ((1 - p) β))` of a death at `n + 1` points are in detailed balance with the
+Poisson weights `β ^ n / n!`. -/
 example {β p : ℝ} (hβ : 0 < β) (hp : 0 < p) (hp' : p < 1) (n : ℕ) :
     β ^ n / n.factorial * (p * min 1 ((1 - p) * β / (p * (n + 1)))) =
       β ^ (n + 1) / (n + 1).factorial *
@@ -156,12 +157,11 @@ example (n₀ : ℕ) {x : Finset I} {m : ℕ} (hm : x.card ≤ m) :
     · rw [← NNReal.coe_le_coe]
       norm_num
   rw [← hconst]
-  exact birthDeathConst_pow_le_birthDeathKernel_pow
-    (isBirthDeathSetting two_ne_zero (by norm_num) (by norm_num) n₀)
-    proposal_apply hm
+  exact (birthDeathKernel_isIrreducible
+    (isBirthDeathSetting two_ne_zero (by norm_num) (by norm_num) n₀) proposal_apply).2 x m hm
 
-/-- **A start outside the support.** From a single point `u` with `h {u} = 0`, for example a point
-outside the window, the kernel moves to `∅` with probability `1 - p`. -/
+/-- **A start outside the support.** From a single point `u` outside the window, where `h {u} = 0`,
+the kernel moves to `∅` with probability `1 - p`. -/
 example {μ : Measure ℝ} {W : Set ℝ} {φ : ℝ → ℝ≥0} {p : ℝ≥0} {h : Finset ℝ → ℝ≥0}
     (hs : IsBirthDeathSetting μ W φ p h) {Q : Kernel (Finset ℝ) (Finset ℝ)} [IsMarkovKernel Q]
     (hQ : ∀ x, Q x = birthDeathProposal μ W φ p x) {u : ℝ} (hu : u ∉ W) :
