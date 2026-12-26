@@ -42,7 +42,8 @@ noncomputable abbrev shimuraDatum : PureDatum :=
     algebraEtale_iff_finite_and_isReduced.mpr ⟨inferInstance, inferInstance⟩
   .ofTorus (multiplicativeGroupTorus ℚ E) Φ.deligneHom
 
-/-- **The cocharacter of the CM torus datum is `μ_Φ`.** -/
+/-- **The cocharacter of the CM torus datum is `μ_Φ`.** This is not a `simp` lemma: the types of the
+two sides agree only after unfolding the group of the datum, so `simp` gets stuck on the result. -/
 theorem cocharacter_shimuraDatum (h : Φ.shimuraDatum.Point) :
     PureDatum.cocharacter h = CommHopfAlgCat.ofHom Φ.cocharacter := by
   rw [PureDatum.cocharacter_def, PureDatum.coe_point_ofTorus, ofHom_cocharacter]
