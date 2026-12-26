@@ -113,7 +113,7 @@ theorem singularCohomologyRingCoefficientMap_complexLineClass_ne_zero [CompactSp
     ((DirectSum.of_eq_same j _).symm.trans (hj'.trans (DirectSum.add_apply ξ ξ j)))
   rw [singularCohomologyZeroEval_singularCohomologyZeroOne, map_add] at h1
   generalize singularCohomologyZeroEval (Classical.arbitrary B) (ξ j) = m at h1
-  have h1' : (1 : ℤ) = m + m := h1
+  replace h1 : (1 : ℤ) = m + m := h1
   omega
 
 variable (V W) in
@@ -266,11 +266,11 @@ private theorem exists_injective_trivial_fin_sum_two [CompactSpace B] [T2Space B
   let φ₀ (b : B) : E b →ₗ[ℂ] G :=
     { toFun v := WithLp.toLp 2 (Sum.elim (j b v) 0)
       map_add' v w := by
-        ext (i | i)
+        ext (i | _)
         · exact congrFun (map_add (j b) v w) i
         · exact (add_zero (0 : ℂ)).symm
       map_smul' c v := by
-        ext (i | i)
+        ext (i | _)
         · exact congrFun (map_smul (j b) c v) i
         · exact (smul_zero c).symm }
   let φ (b : B) : E b →ₗ[ℂ] Trivial B G b := φ₀ b
@@ -278,7 +278,7 @@ private theorem exists_injective_trivial_fin_sum_two [CompactSpace B] [T2Space B
     (Trivial.isInducing_toProd B G).continuous_iff.2
       ((FiberBundle.continuous_proj F E).prodMk ?_)⟩
   refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
-  rcases i with i | i
+  rcases i with i | _
   · exact (continuous_apply i).comp hj
   · exact continuous_const
 

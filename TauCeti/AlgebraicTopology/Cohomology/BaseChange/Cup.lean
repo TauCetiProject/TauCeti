@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.BaseChange
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.Unit
 import TauCeti.Algebra.Homology.Linear
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Bockstein
@@ -58,6 +59,35 @@ namespace TopCat
 
 variable (X : TopCat.{w}) {R k : Type w} [CommRing R] [CommRing k] (f : R →+* k)
 
+/-- Let `α` be an `R`-valued and `β` a `k`-valued cochain that agree as cochains with values in `k`
+on the chains with coefficients in `ULift R`. Then `β(σ) = f (α(σ))` for every simplex `σ`. -/
+private theorem cochainValuesEquiv_eq_of_restrictScalars_eq {p : ℕ}
+    {α : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} R))).X p ⟶ 𝟙_ (ModuleCat.{w} R)}
+    {β : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶ 𝟙_ (ModuleCat.{w} k)}
+    (h : (((SSet.chainComplexFunctor (ModuleCat.{w} R)).map (ModuleCat.ofHom
+          (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toLinearMap)).app (toSSet.obj X)).f p ≫
+        (α ≫ ModuleCat.unitToRestrictScalars f) =
+      (X.restrictScalarsChainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p ≫
+        (ModuleCat.restrictScalars f).map β) (σ : (toSSet.obj X) _⦋p⦌) :
+    TauCeti.cochainValuesEquiv k (𝟙_ (ModuleCat.{w} k)) (toSSet.obj X) p β σ =
+      f (TauCeti.cochainValuesEquiv R (𝟙_ (ModuleCat.{w} R)) (toSSet.obj X) p α σ) := by
+  -- Evaluate both sides of `h`, which are cochains on chains over `ULift R`, on `σ`.
+  have h₁ := ConcreteCategory.congr_hom (((toSSet.obj X).ιChainComplex
+    (R := ModuleCat.of R (ULift.{w} R)) σ) ≫= h) ⟨1⟩
+  have h₂ := ConcreteCategory.congr_hom
+    ((toSSet.obj X).ιChainComplex_chainComplexFunctor_map_app_f (ModuleCat.ofHom
+      (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toLinearMap) σ =≫
+      (α ≫ ModuleCat.unitToRestrictScalars f)) ⟨1⟩
+  have h₃ := ConcreteCategory.congr_hom (X.ιChainComplex_restrictScalarsChainMap_f_assoc f
+    (ModuleCat.uliftUnitToRestrictScalars f) σ ((ModuleCat.restrictScalars f).map β)) ⟨1⟩
+  rw [TauCeti.cochainValuesEquiv_apply, TauCeti.cochainValuesEquiv_apply]
+  rw [← Category.assoc] at h₁
+  refine Eq.trans ?_ (((h₃.symm.trans h₁.symm).trans h₂).trans
+    (ModuleCat.unitToRestrictScalars_apply f _))
+  exact congrArg (fun x : k ↦ β
+      ((toSSet.obj X).ιChainComplex (R := 𝟙_ (ModuleCat.{w} k)) σ x))
+    ((ModuleCat.uliftUnitToRestrictScalars_apply f ⟨1⟩).trans (map_one f)).symm
+
 /-- **Change of coefficients on cocycles.** For an `R`-valued cocycle `a` there is a `k`-valued
 cocycle `b` with `b(σ) = f (a(σ))` for every simplex `σ`, and its class is the image of the class of
 `a`. -/
@@ -104,19 +134,6 @@ theorem exists_cocycle_singularCohomologyRingCoefficientMap (p : ℕ)
         (𝟙_ (ModuleCat.{w} R))).iCycles p z) :=
       ConcreteCategory.congr_hom (cyclesMap_i v p) z
     have h' := (congrArg (c.f p) (hv a)).symm.trans ((hc _).symm.trans h)
-    -- Both sides of `h'` are cochains on chains over `ULift R`; evaluate them on `σ`.
-    have h₁ := ConcreteCategory.congr_hom (((toSSet.obj X).ιChainComplex
-      (R := ModuleCat.of R (ULift.{w} R)) σ) ≫= h') ⟨1⟩
-    have h₂ := ConcreteCategory.congr_hom
-      ((toSSet.obj X).ιChainComplex_chainComplexFunctor_map_app_f (ModuleCat.ofHom
-        (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toLinearMap) σ =≫
-        ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} R)) R
-          (𝟙_ (ModuleCat.{w} R))).iCycles p a ≫ ModuleCat.unitToRestrictScalars f)) ⟨1⟩
-    have h₃ := ConcreteCategory.congr_hom (X.ιChainComplex_restrictScalarsChainMap_f_assoc f
-      (ModuleCat.uliftUnitToRestrictScalars f) σ ((ModuleCat.restrictScalars f).map
-        ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k
-          (𝟙_ (ModuleCat.{w} k))).iCycles p b))) ⟨1⟩
-    rw [TauCeti.cochainValuesEquiv_apply, TauCeti.cochainValuesEquiv_apply]
     have h₄ : c.f p (v.f p ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} R)) R
         (𝟙_ (ModuleCat.{w} R))).iCycles p a)) =
         (((SSet.chainComplexFunctor (ModuleCat.{w} R)).map (ModuleCat.ofHom
@@ -125,14 +142,7 @@ theorem exists_cocycle_singularCohomologyRingCoefficientMap (p : ℕ)
           (𝟙_ (ModuleCat.{w} R))).iCycles p a ≫ ModuleCat.unitToRestrictScalars f) :=
       (TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply ..).trans
         (congrArg _ (ChainComplex.linearYonedaObjMap_f_hom_apply ..))
-    rw [h₄, ← Category.assoc] at h₁
-    let β : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶ 𝟙_ (ModuleCat.{w} k) :=
-      (X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).iCycles p b
-    refine Eq.trans ?_ (((h₃.symm.trans h₁.symm).trans h₂).trans
-      (ModuleCat.unitToRestrictScalars_apply f _))
-    exact congrArg (fun x : k ↦ β
-        ((toSSet.obj X).ιChainComplex (R := 𝟙_ (ModuleCat.{w} k)) σ x))
-      ((ModuleCat.uliftUnitToRestrictScalars_apply f ⟨1⟩).trans (map_one f)).symm
+    exact X.cochainValuesEquiv_eq_of_restrictScalars_eq f (h₄.symm.trans h') σ
   · apply (ConcreteCategory.bijective_of_isIso
       (X.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) p)).1
     rw [restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap]
@@ -269,31 +279,8 @@ private theorem exists_eq_smul_of_singularCohomologyRingCoefficientMap_eq_zero
     {a : X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R)) n}
     (ha : X.singularCohomologyRingCoefficientMap f n a = 0) :
     ∃ b : X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R)) n, a = r • b := by
-  have hz : ModuleCat.ofHom (r • LinearMap.id : R →ₗ[R] R) ≫
-      ModuleCat.unitToRestrictScalars f = 0 := by
-    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-    have : r * x ∈ RingHom.ker f := by
-      rw [hker]; exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self r)
-    exact (ModuleCat.unitToRestrictScalars_apply f _).trans this
-  let T : ShortComplex (ModuleCat.{w} R) := ShortComplex.mk _ _ hz
-  have hT : T.ShortExact :=
-    { exact := by
-        rw [ShortComplex.moduleCat_exact_iff]
-        intro x hx
-        have hx' : x ∈ RingHom.ker f := (ModuleCat.unitToRestrictScalars_apply f x).symm.trans hx
-        rw [hker, Ideal.mem_span_singleton] at hx'
-        obtain ⟨y, rfl⟩ := hx'
-        exact ⟨y, rfl⟩
-      mono_f := by
-        rw [ModuleCat.mono_iff_injective]
-        intro x y hxy
-        exact (mul_cancel_left_mem_nonZeroDivisors hr).1 hxy
-      epi_g := by
-        rw [ModuleCat.epi_iff_surjective]
-        intro y
-        obtain ⟨x, hx⟩ := hf y
-        exact ⟨x, (ModuleCat.unitToRestrictScalars_apply f x).trans hx⟩ }
-  have hex := X.singularCohomology_exact_coefficient₂ (𝟙_ (ModuleCat.{w} R)) R hT n
+  have hex := X.singularCohomology_exact_coefficient₂ (𝟙_ (ModuleCat.{w} R)) R
+    (ModuleCat.shortExact_smul_id_unitToRestrictScalars hf hr hker) n
   rw [ShortComplex.moduleCat_exact_iff] at hex
   have h := X.restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap f n a
   have h₀ : X.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) n

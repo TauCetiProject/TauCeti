@@ -42,6 +42,8 @@ and the real inner products of the fibres need not be the real parts of the comp
 * `TauCeti.stiefelWhitneyClass_two_mul_add_one_eq_zero`: `w₂ᵢ₊₁(E_ℝ) = 0`.
 * `TauCeti.stiefelWhitneyClass_two_eq_of_finrank_eq_one`: `w₂(L_ℝ) = c₁(L) mod 2` for a complex line
   bundle `L`, with the first Chern class defined as an Euler class.
+* `TauCeti.stiefelWhitneyClass_two_ne_zero_of_tautologicalBundle`: `w₂ ≠ 0` for the tautological
+  complex line bundle of a projectivization, such as that of the complex projective line.
 
 ## References
 
@@ -81,6 +83,8 @@ private theorem finrank_real_eq_two_mul (F : Type*) [NormedAddCommGroup F] [Norm
   have : IsScalarTower ℝ ℂ F := ⟨fun c z v ↦ map_real_smul
     (AddMonoidHom.flip (smulAddHom ℂ F) v) (continuous_id.smul continuous_const) c z⟩
   rw [← finrank_mul_finrank ℝ ℂ F, Complex.finrank_real_complex]
+
+section Realification
 
 variable {B : Type} [TopologicalSpace B] [CompactSpace B] [T2Space B]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedSpace ℝ F]
@@ -157,7 +161,8 @@ theorem totalStiefelWhitneyClass_eq_singularCohomologyRingCoefficientHom_totalCh
   rcases le_or_gt k (finrank ℝ F) with hk | hk
   · refine (eq_stiefelWhitneyClass_of_sum_eq_zero d ?_ ?_ hk₀ hk).symm
     · rw [h0, TopCat.one_singularCohomology]
-    · rw [hrank, Finset.sum_range_two_mul_add_one, Finset.sum_eq_zero (s := Finset.range _)
+    · rw [hrank, Finset.sum_range_two_mul_add_one, Finset.sum_eq_zero
+        (s := Finset.range (finrank ℂ F))
         fun i _ ↦ by rw [hodd, map_zero, map_zero, zero_mul], add_zero]
       simp only [heven]
       exact sum_chernClass_mul_modTwoLineClass_pow_eq_zero V W
@@ -199,5 +204,44 @@ theorem stiefelWhitneyClass_two_eq_of_finrank_eq_one (h : finrank ℂ F = 1) :
   rw [← chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass
     (V := EuclideanSpace ℂ (Fin (finrank ℂ F))) h]
   exact stiefelWhitneyClass_two_mul 1
+
+end Realification
+
+section Tautological
+
+variable {B : Type} [TopologicalSpace B] [CompactSpace B] [T2Space B]
+  {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℂ (E x)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
+  [ContinuousFiberNorm F E] [FiniteDimensional ℂ F]
+  {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  [FiniteDimensional ℂ V] [Fact (finrank ℂ V = finrank ℂ F)]
+  {G : Type} [NormedAddCommGroup G] [NormedSpace ℂ G] [NormedSpace ℝ G]
+  {L : TotalSpace (ℙ ℂ V) (ProjectiveBundle ℂ F E V) → Type} [∀ y, NormedAddCommGroup (L y)]
+  [∀ y, InnerProductSpace ℂ (L y)] [∀ y, InnerProductSpace ℝ (L y)]
+  [∀ y, IsScalarTower ℝ ℂ (L y)] [TopologicalSpace (TotalSpace G L)] [FiberBundle G L]
+  [VectorBundle ℂ G L] [VectorBundle ℝ G L] [ContinuousFiberNorm G L] [FiniteDimensional ℂ G]
+  [FiniteDimensional ℝ G]
+  {W : Type} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [CompleteSpace W]
+  [FiniteDimensional ℝ W] [Fact (finrank ℝ W = finrank ℝ G)]
+
+/-- **The tautological complex line bundle of a projectivization has `w₂ ≠ 0`** as a real plane
+bundle. Here `E` is a complex vector bundle of rank at least two over a nonempty compact Hausdorff
+base, and `L` is any complex line bundle over `P(E)` isomorphic to the tautological one, with any
+real inner products on its fibres. Over a point and in rank two this is the statement
+`w₂(𝒪(-1)_ℝ) ≠ 0` on the complex projective line. -/
+theorem stiefelWhitneyClass_two_ne_zero_of_tautologicalBundle [Nonempty B] (h : 1 < finrank ℂ F)
+    (hG : finrank ℂ G = 1) {ψ : ∀ y, L y ≃L[ℂ] TautologicalBundle ℂ F E V y}
+    (hψ : Continuous fun v : TotalSpace G L ↦
+      TotalSpace.mk' (Fin 1 → ℂ) v.proj (ψ v.proj v.snd)) :
+    stiefelWhitneyClass G L W 2 ≠ 0 := by
+  have hL : complexLineClass F E V = (TopCat.of _).uliftIntegralCohomologyEquiv 2
+      (firstChernClass G L) :=
+    (ConcreteCategory.congr_hom (TopCat.singularCohomologyMap_id _ 2) _).symm.trans
+      (singularCohomologyMap_complexLineClass_of_fiberwise (g := .id _) hψ)
+  rw [stiefelWhitneyClass_two_eq_of_finrank_eq_one hG, ← hL]
+  exact singularCohomologyRingCoefficientMap_complexLineClass_ne_zero h
+
+end Tautological
 
 end TauCeti
