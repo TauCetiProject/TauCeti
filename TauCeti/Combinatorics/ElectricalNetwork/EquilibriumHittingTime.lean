@@ -50,7 +50,8 @@ the escape probabilities on that component vanish while the equilibrium potentia
   from the equilibrium measure.
 * `TauCeti.ElectricalNetwork.meanHittingTime_equilibriumMeasure_of_union_eq_univ`: if `A ∪ B` is
   every vertex, the mean hitting time is the weight of `A` over the capacity.
-* `TauCeti.ElectricalNetwork.capacity_mul_toReal_meanHittingTime` and
+* `TauCeti.ElectricalNetwork.capacity_mul_toReal_meanHittingTime`,
+  `TauCeti.ElectricalNetwork.ofReal_capacity_mul_meanHittingTime` and
   `TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum_hitBefore_div_capacity`: the formula for a
   single starting vertex.
 
@@ -139,6 +140,14 @@ theorem capacity_mul_toReal_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Re
       Kernel.meanHittingTime_dirac_of_mem B.measurableSet (mem_coe.2 hx)]
   · simpa [capacity_singleton_left] using
       sum_weight_mul_escapeProb_mul_toReal_meanHittingTime (disjoint_singleton_left.2 hx) hB
+
+/-- **The mean hitting time formula from a vertex, before division**, in `[0, ∞]`. If every vertex
+can reach `B`, then `cap({x}, B) * E_x τ_B = ∑ y, c y * P_y(τ_x < τ_B)` for every vertex `x`. -/
+theorem ofReal_capacity_mul_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) (x : V) :
+    ENNReal.ofReal (N.capacity {x} B) * N.walk.meanHittingTime (Measure.dirac x) B =
+      ENNReal.ofReal (∑ y, N.weight y * N.hitBefore {x} B y) := by
+  rw [← capacity_mul_toReal_meanHittingTime hB x, ENNReal.ofReal_mul (capacity_nonneg _ _),
+    ENNReal.ofReal_toReal (N.meanHittingTime_walk_ne_top_of_forall_reachable hB x)]
 
 /-- **The mean hitting time formula from a vertex** (Bovier–Eckhoff–Gayrard–Klein, (3.26)). If every
 vertex can reach `B`, as on a connected network with `B` nonempty, the walk started at `x` hits `B`
