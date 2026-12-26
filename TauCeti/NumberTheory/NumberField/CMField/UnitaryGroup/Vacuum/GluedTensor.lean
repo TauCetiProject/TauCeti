@@ -235,8 +235,8 @@ theorem gluedVacuum_empty (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (las
   have hR : poleRow ∅ N (last ((i : ℕ) + 1))
       (0 : X (2 * i + 1) → (∅ : Finset (HeightOneSpectrum (𝓞 E))) → ZMod N) = 0 :=
     funext fun q ↦ by simp [poleRow_apply, residueOverN_zero]
-  rw [hC, hR, finHeisenbergOp_zero, finHeisenbergOp_zero]
-  rfl
+  rw [hC, hR, finHeisenbergOp_zero, finHeisenbergOp_zero, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.id_apply]
 
 /-- The **glued tensor** of a finitely supported coefficient function `Ψ` on translations:
 `Glue(Ψ) = ∑_x Ψ(x) • gluedVacuum(x)`. -/
