@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
 public import TauCeti.LinearAlgebra.UnitaryGroup
 
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+
 /-!
 # The standard quaternionic structure of `ℂ²`
 
@@ -130,11 +132,8 @@ theorem stdQuaternionicStructure_comm_iff_mem_range (M : Matrix (Fin 2) (Fin 2) 
   have hu : IsUnit J := by
     rw [isUnit_iff_isUnit_det]
     simp [J, det_fin_two]
-  have hJ : J * M.map star = star M.adjugate * J := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [J, Matrix.mul_apply, Fin.sum_univ_two, adjugate_fin_two]
-  rw [Quaternion.mem_range_toComplexMatrix_iff_mul_map_star, hJ, hu.mul_left_inj]
+  rw [Quaternion.mem_range_toComplexMatrix_iff_mul_map_star,
+    fin_two_mul_map_star_eq_star_adjugate_mul, hu.mul_left_inj]
   constructor
   · intro h
     apply Matrix.toEuclideanLin.injective

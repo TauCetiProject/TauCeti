@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
-import TauCeti.Algebra.Group.Units.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Twisted conjugacy for the quaternionic real form of GL₂
@@ -64,18 +66,15 @@ open TauCeti Matrix
 /-- The Hamilton quaternion units are the twisted stabilizer of the Weyl element
 for the action of complex conjugation on GL₂. -/
 theorem range_units_map_toComplexMatrix_eq_stabilizer :
-    (Units.map toComplexMatrix.toMonoidHom).range =
+    (Units.map (toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ)).range =
       @MulAction.stabilizer _ _ _ (GeneralLinearGroup.map (starRingEnd ℂ)).twistedConjAction
         (transvectionWeylElement (A := ℂ) (zero_ne_one : (0 : Fin 2) ≠ 1)) := by
   ext M
-  refine (mem_range_iff_exists_units_map_eq toComplexMatrix M).symm.trans ?_
+  rw [MonoidHom.mem_range, ← mem_range_iff_exists_units_map_eq toComplexMatrix M]
   rw [mem_range_toComplexMatrix_iff_mul_map_star,
     MonoidHom.mem_stabilizer_twistedConjAction_iff, mul_inv_eq_iff_eq_mul, Units.ext_iff,
     Units.val_mul, Units.val_mul, coe_transvectionWeylElement_fin_two,
-    GeneralLinearGroup.val_map_apply]
-  have hs : M.val.map (starRingEnd ℂ) = M.val.map star :=
-    Matrix.ext fun _ _ => starRingEnd_apply _
-  rw [hs]
+    GeneralLinearGroup.val_map_apply, ← map_star_eq_map_starRingEnd]
   exact eq_comm
 
 end Quaternion
