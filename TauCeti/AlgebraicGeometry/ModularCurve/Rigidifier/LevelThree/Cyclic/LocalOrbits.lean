@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.EqualityLocus
-public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Cyclic.Orbits
+public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Cyclic.Orbits
 import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
-import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Local change of markings of a cyclic subgroup
@@ -29,7 +28,8 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable {B : Scheme.{u}} {N : ℕ} {X : EllObj B}
 
-private theorem exists_open_levelThreeHom_eq_iff (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
+private theorem exists_open_gammaOneLevelThreeFamily_hom_eq_iff
+    (hN : ∀ x : X.base, (N : X.base.residueField x) ≠ 0)
     (f g : X ⟶ gammaOneLevelThreeFamily B N) :
     ∃ W : X.base.Opens, ∀ {T : Scheme.{u}} (v : T ⟶ X.base),
       X.baseChangeFunctorHom (Over.mk v) ≫ f = X.baseChangeFunctorHom (Over.mk v) ≫ g ↔
@@ -37,8 +37,7 @@ private theorem exists_open_levelThreeHom_eq_iff (hN : ∀ b : B, (N : B.residue
   let R := gammaOneLevelThreeRepresentableBy B N
   let D := gammaOneRelRepData B N
   let L := gammaNaiveRelRepData (B := B) (N := 3)
-  have : Etale (D.rep X).hom := etale_gammaOneRelRepData_rep_hom X fun _ ↦
-    X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)
+  have : Etale (D.rep X).hom := etale_gammaOneRelRepData_rep_hom X hN
   have : Etale (L.rep X).hom := L.hasProperty_iff.mp hasProperty_etale_gammaNaiveRelRepData X
   obtain ⟨U, hU⟩ := exists_open_map_eq_iff X (D.representableBy X) (R.homEquiv f).1 (R.homEquiv g).1
   obtain ⟨V, hV⟩ := exists_open_map_eq_iff X (L.representableBy X) (R.homEquiv f).2 (R.homEquiv g).2
@@ -49,53 +48,33 @@ private theorem exists_open_levelThreeHom_eq_iff (hN : ∀ b : B, (N : B.residue
 
 /-- With N invertible, any two markings of the same cyclic subgroup agree
 after a change of markings on a Zariski open cover. -/
-theorem exists_openCover_changeLevel
-    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (f g : X ⟶ gammaOneLevelThreeFamily B N)
+theorem exists_isOpenCover_comp_gammaOneLevelThreeAction_eq
+    (hN : ∀ x : X.base, (N : X.base.residueField x) ≠ 0) (f g : X ⟶ gammaOneLevelThreeFamily B N)
     (h : (gammaZero B N).map f.op (gammaOneLevelThreeCyclic B N) =
       (gammaZero B N).map g.op (gammaOneLevelThreeCyclic B N)) :
     ∃ W : CyclicLevelThreeGroup N → X.base.Opens, IsOpenCover W ∧
       ∀ k, X.baseChangeFunctorHom (Over.mk (W k).ι) ≫ f ≫
         (gammaOneLevelThreeAction B N k).asIso.hom =
         X.baseChangeFunctorHom (Over.mk (W k).ι) ≫ g := by
-  let R := gammaOneLevelThreeRepresentableBy B N
-  choose W hW using fun k : CyclicLevelThreeGroup N ↦ exists_open_levelThreeHom_eq_iff hN
-    (f ≫ (gammaOneLevelThreeAction B N k).asIso.hom) g
+  choose W hW using fun k : CyclicLevelThreeGroup N ↦
+    exists_open_gammaOneLevelThreeFamily_hom_eq_iff hN
+      (f ≫ (gammaOneLevelThreeAction B N k).asIso.hom) g
   refine ⟨W, .mk (top_unique fun x _ ↦ ?_), fun k ↦ (hW k (W k).ι).mpr (by simp)⟩
-  let K := AlgebraicClosure (X.base.residueField x)
-  let v : Spec (.of K) ⟶ X.base :=
-    Spec.map (CommRingCat.ofHom (algebraMap (X.base.residueField x)
-      (AlgebraicClosure (X.base.residueField x)))) ≫ X.base.fromSpecResidueField x
-  let b := v ≫ X.structureMap
-  let E := X.curve.baseChange v
-  let t := X.baseChangeFunctorHom (Over.mk v)
-  have hn : (N : K) ≠ 0 :=
-    (Spec.natCast_residueField_ne_zero_iff default).mp
-      (b.natCast_residueField_ne_zero_iff.mpr (hN _))
-  have hc : (gammaOneToGammaZero B N).app _ (R.homEquiv (t ≫ f)).1 =
-      (gammaOneToGammaZero B N).app _ (R.homEquiv (t ≫ g)).1 := by
-    rw [gammaOneToGammaZero_app_gammaOneLevelThreeRepresentableBy_homEquiv_fst,
-      gammaOneToGammaZero_app_gammaOneLevelThreeRepresentableBy_homEquiv_fst]
-    simp only [op_comp, Functor.map_comp_apply, h]
-  obtain ⟨k, hk₁, hk₃⟩ := exists_changeLevel_of_same_cyclic b E hn
-    (R.homEquiv (t ≫ f)) (R.homEquiv (t ≫ g)) hc
-  have hk : t ≫ f ≫ (gammaOneLevelThreeAction B N k).asIso.hom = t ≫ g := by
-    apply R.homEquiv.injective
-    rw [← Category.assoc, homEquiv_comp_gammaOneLevelThreeAction]
-    exact Prod.ext hk₁ hk₃
+  let v := X.base.fromSpecAlgebraicClosure x
+  obtain ⟨k, hk⟩ := exists_comp_gammaOneLevelThreeAction_eq_of_geometricPoint x (hN x) f g h
   apply Opens.mem_iSup.mpr
-  refine ⟨k, (hW k v).mp hk ?_⟩
-  exact ⟨default, X.base.fromSpecResidueField_apply x _⟩
+  exact ⟨k, (hW k v).mp hk ⟨default, X.base.fromSpecAlgebraicClosure_apply x _⟩⟩
 
 /-- A scheme morphism invariant under changes of markings takes equal values on any two
-classifying maps for the same cyclic subgroup, over arbitrary bases. -/
-theorem comp_eq_of_changeLevel_invariant
-    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) {T : Scheme.{u}}
+classifying maps for the same cyclic subgroup, when N is invertible on the source base. -/
+theorem comp_eq_of_gammaOneLevelThreeAction_comp_eq
+    (hN : ∀ x : X.base, (N : X.base.residueField x) ≠ 0) {T : Scheme.{u}}
     (y : (gammaOneLevelThreeFamily B N).base ⟶ T)
     (hy : ∀ k : CyclicLevelThreeGroup N, (gammaOneLevelThreeAction B N k).asIso.hom.base ≫ y = y)
     (f g : X ⟶ gammaOneLevelThreeFamily B N)
     (h : (gammaZero B N).map f.op (gammaOneLevelThreeCyclic B N) =
       (gammaZero B N).map g.op (gammaOneLevelThreeCyclic B N)) : f.base ≫ y = g.base ≫ y := by
-  obtain ⟨W, hW, he⟩ := exists_openCover_changeLevel hN f g h
+  obtain ⟨W, hW, he⟩ := exists_isOpenCover_comp_gammaOneLevelThreeAction_eq hN f g h
   suffices hlocal : ∀ k : CyclicLevelThreeGroup N,
       (W k).ι ≫ f.base ≫ y = (W k).ι ≫ g.base ≫ y from
     Scheme.Cover.hom_ext (X.base.openCoverOfIsOpenCover W hW) _ _ hlocal

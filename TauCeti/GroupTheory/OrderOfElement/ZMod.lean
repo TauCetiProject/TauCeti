@@ -75,4 +75,23 @@ theorem zmodEquivZMultiples_symm_mk_zsmul {G : Type*} [AddGroup G] {p : G} {n : 
     (zmodEquivZMultiples hp).symm ⟨k • p, AddSubgroup.zsmul_mem_zmultiples p k⟩ = k :=
   (zmodEquivZMultiples hp).symm_apply_eq.2 (Subtype.ext (by simp))
 
+/-- Two elements of order `N`, one a power of the other, differ by the power of a unique unit
+modulo `N`. -/
+theorem existsUnique_unit_zpow_eq {G : Type*} [Group G] {N k : ℕ} {P R : G}
+    (hP : orderOf P = N) (hR : orderOf R = N) (hN : N ≠ 0) (hk : R = P ^ k) :
+    ∃! u : (ZMod N)ˣ, P ^ (u.val.cast : ℤ) = R := by
+  have key (m n : ℤ) : P ^ m = P ^ n ↔ (m : ZMod N) = n := by
+    rw [zpow_eq_zpow_iff_modEq, hP, ZMod.intCast_eq_intCast_iff]
+  have hc : k.Coprime N := by
+    have h : orderOf (P ^ k) = orderOf P / (orderOf P).gcd k :=
+      (orderOf_pos_iff.mp (by lia)).orderOf_pow ..
+    rw [← hk, hP, hR, eq_comm, Nat.div_eq_self] at h
+    exact (Nat.gcd_comm _ _).trans (h.resolve_left hN)
+  refine ⟨ZMod.unitOfCoprime k hc, ?_, fun u hu ↦ Units.ext ?_⟩
+  · change P ^ ((ZMod.unitOfCoprime k hc).val.cast : ℤ) = R
+    rw [hk, ← zpow_natCast, key]
+    simp
+  · rw [hk, ← zpow_natCast, key] at hu
+    simpa using hu
+
 end TauCeti
