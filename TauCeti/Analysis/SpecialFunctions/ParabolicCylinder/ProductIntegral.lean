@@ -11,13 +11,16 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Jacobian.OneDim
+import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
 # The product of two parabolic cylinder functions as a hyperbolic integral
@@ -66,20 +69,11 @@ namespace TauCeti
 
 /-! ### The Gaussian subordination of `1/√(u² + 4p)` -/
 
-/-- The Laplace transform of `x^{-1/2}`. -/
-private theorem integral_inv_sqrt_mul_exp_neg_mul {c : ℝ} (hc : 0 < c) :
-    ∫ x in Ioi (0 : ℝ), (√x)⁻¹ * Real.exp (-(c * x)) = √(π / c) := by
-  have h := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := 1 / 2) (by norm_num) hc
-  rw [Real.Gamma_one_half_eq, ← Real.sqrt_eq_rpow, ← Real.sqrt_mul (by positivity),
-    one_div_mul_eq_div] at h
-  rw [← h]
-  norm_num [Real.inv_sqrt_eq_rpow]
-
 /-- `1/√(u² + 4p)` as a Laplace transform. -/
 private theorem inv_sqrt_eq_integral (u : ℝ) {p : ℝ} (hp : 0 < p) :
     (√(u ^ 2 + 4 * p))⁻¹ =
       (2 * √π)⁻¹ * ∫ x in Ioi (0 : ℝ), (√x)⁻¹ * Real.exp (-((u ^ 2 / 4 + p) * x)) := by
-  rw [integral_inv_sqrt_mul_exp_neg_mul (by positivity),
+  rw [integral_inv_sqrt_mul_exp_neg_mul_Ioi,
     show u ^ 2 + 4 * p = 2 ^ 2 * (u ^ 2 / 4 + p) by ring, Real.sqrt_mul (by positivity),
     Real.sqrt_sq zero_le_two, Real.sqrt_div Real.pi_pos.le]
   field_simp
@@ -97,7 +91,7 @@ private theorem integrable_cpow_mul_cexp_mul_inv_sqrt {α : ℂ} (hα : 0 < α.r
   have h₂ : Integrable (fun x : ℝ => (√x)⁻¹ * Real.exp (-(u ^ 2 / 4 * x)))
       (volume.restrict (Ioi 0)) := by
     refine .of_integral_ne_zero ?_
-    rw [integral_inv_sqrt_mul_exp_neg_mul (by positivity)]
+    rw [integral_inv_sqrt_mul_exp_neg_mul_Ioi]
     positivity
   refine (h₁.mul_prod h₂.ofReal).mul_bdd (c := 1) (by fun_prop) ?_
   rw [Measure.prod_restrict]
@@ -229,9 +223,9 @@ private theorem integral_cexp_mul_integral_subordinated {α : ℂ} (hα : 0 < α
   have hsqrt : ((π : ℂ) / - -((2 + x : ℝ) / 4)) ^ (1 / 2 : ℂ) =
       ((2 * √π : ℝ) : ℂ) * ((√(2 + x))⁻¹ : ℝ) := by
     rw [neg_neg, div_div_eq_mul_div, mul_comm, ← ofReal_ofNat, ← ofReal_mul, ← ofReal_div,
-      show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, ← ofReal_cpow (by positivity),
-      ← Real.sqrt_eq_rpow, Real.sqrt_div (by positivity), Real.sqrt_mul (by positivity),
-      show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two, div_eq_mul_inv, ofReal_mul]
+      ← ofReal_sqrt_eq_cpow (by positivity), Real.sqrt_div (by positivity),
+      Real.sqrt_mul (by positivity), show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two,
+      div_eq_mul_inv, ofReal_mul]
   have hx₀ : ((2 + x : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 hx'.ne'
   rw [integral_const_mul, integral_cexp_quadratic (by simpa using by positivity), hsqrt,
     show (0 : ℂ) - (-w) ^ 2 / (4 * -((2 + x : ℝ) / 4)) = w ^ 2 / (2 + x : ℝ) by field]
@@ -273,27 +267,6 @@ private theorem integral_mul_integral_neg {α : ℂ} (hα : 0 < α.re) (w : ℂ)
 
 /-! ### The substitution `x = e^{2t} - 1` -/
 
-/-- `x ↦ e^{2t} - 1` maps `(0, ∞)` onto itself. -/
-private theorem image_exp_two_mul_sub_one :
-    (fun t : ℝ => Real.exp (2 * t) - 1) '' Ioi 0 = Ioi 0 := by
-  ext x
-  constructor
-  · rintro ⟨t, ht : 0 < t, rfl⟩
-    exact sub_pos.2 (Real.one_lt_exp_iff.2 (by linarith))
-  · intro (hx : 0 < x)
-    refine ⟨Real.log (1 + x) / 2, half_pos (Real.log_pos (by linarith)), ?_⟩
-    simp only
-    rw [mul_div_cancel₀ _ two_ne_zero, Real.exp_log (by linarith), add_sub_cancel_left]
-
-/-- The derivative of the substitution `x = e^{2t} - 1`. -/
-private theorem hasDerivAt_exp_two_mul_sub_one (t : ℝ) :
-    HasDerivAt (fun t : ℝ => Real.exp (2 * t) - 1) (2 * Real.exp (2 * t)) t := by
-  simpa [mul_comm] using (((hasDerivAt_id' t).const_mul 2).exp).sub_const 1
-
-/-- The substitution `x = e^{2t} - 1` is injective. -/
-private theorem injOn_exp_two_mul_sub_one : InjOn (fun t : ℝ => Real.exp (2 * t) - 1) (Ioi 0) :=
-  fun s _ t _ h => by simpa using h
-
 /-- `√x √(2 + x) = √2 eᵗ √(sinh 2t)` for `x = e^{2t} - 1`, inverted. -/
 private theorem inv_sqrt_mul_inv_sqrt_exp_two_mul_sub_one {t : ℝ} (ht : 0 < t) :
     (√(Real.exp (2 * t) - 1))⁻¹ * (√(2 + (Real.exp (2 * t) - 1)))⁻¹ =
@@ -306,17 +279,9 @@ private theorem inv_sqrt_mul_inv_sqrt_exp_two_mul_sub_one {t : ℝ} (ht : 0 < t)
   field_simp
   ring
 
-/-- `1/(2 + x) = (1 - tanh t)/2` for `x = e^{2t} - 1`. -/
-private theorem inv_exp_two_mul_add_one (t : ℝ) :
-    (2 + (Real.exp (2 * t) - 1))⁻¹ = (1 - Real.tanh t) / 2 := by
-  rw [Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq, Real.exp_neg, two_mul,
-    Real.exp_add, show 2 + (Real.exp t * Real.exp t - 1) = Real.exp t * Real.exp t + 1 by ring]
-  field_simp
-  ring
-
 /-- The subordinated integrand after the substitution `x = e^{2t} - 1`. -/
-private theorem abs_smul_subordinated_comp (α c : ℂ) {t : ℝ} (ht : 0 < t) :
-    |2 * Real.exp (2 * t)| • (((√(Real.exp (2 * t) - 1))⁻¹ : ℝ) *
+private theorem smul_subordinated_comp (α c : ℂ) {t : ℝ} (ht : 0 < t) :
+    (2 * Real.exp (2 * t)) • (((√(Real.exp (2 * t) - 1))⁻¹ : ℝ) *
         ((1 + (Real.exp (2 * t) - 1) : ℝ) : ℂ) ^ (-α) *
         (((√(2 + (Real.exp (2 * t) - 1)))⁻¹ : ℝ) *
           cexp (c / (2 + (Real.exp (2 * t) - 1) : ℝ)))) =
@@ -329,7 +294,11 @@ private theorem abs_smul_subordinated_comp (α c : ℂ) {t : ℝ} (ht : 0 < t) :
     push_cast
     ring_nf
   have htanh : (c / (2 + (Real.exp (2 * t) - 1) : ℝ) : ℂ) = c / 2 - c * Real.tanh t / 2 := by
-    rw [div_eq_mul_inv, ← ofReal_inv, inv_exp_two_mul_add_one]
+    have h : (2 + (Real.exp (2 * t) - 1))⁻¹ = (1 - Real.tanh t) / 2 := by
+      rw [Real.one_sub_tanh_div_two, Real.sigmoid_def, neg_neg]
+      congr 1
+      ring
+    rw [div_eq_mul_inv, ← ofReal_inv, h]
     push_cast
     ring
   have hexp : (Real.exp (2 * t) : ℂ) * cexp (-(2 * α * t)) * cexp (c / 2 - c * Real.tanh t / 2) =
@@ -339,14 +308,13 @@ private theorem abs_smul_subordinated_comp (α c : ℂ) {t : ℝ} (ht : 0 < t) :
     push_cast
     ring_nf
   have hsq : (√2 : ℂ) * √2 = 2 := by
-    rw [← ofReal_mul, Real.mul_self_sqrt zero_le_two, ofReal_ofNat]
-  have hs₀ : (√(Real.sinh (2 * t)) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hsinh).ne'
+    rw [mul_self_ofReal_sqrt zero_le_two, ofReal_ofNat]
+  have hs₀ : (√(Real.sinh (2 * t)) : ℂ) ≠ 0 := ofReal_sqrt_ne_zero hsinh
   have he₀ : (Real.exp t : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.exp_pos t).ne'
-  have h2₀ : (√2 : ℂ) ≠ 0 := left_ne_zero_of_mul (hsq.trans_ne two_ne_zero)
+  have h2₀ : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
   have hroot' := congrArg ((↑) : ℝ → ℂ) (inv_sqrt_mul_inv_sqrt_exp_two_mul_sub_one ht)
   rw [ofReal_mul, ofReal_inv (_ * _), ofReal_mul, ofReal_mul] at hroot'
-  rw [abs_of_pos (by positivity), real_smul, hpow, htanh, mul_mul_mul_comm, hroot', ofReal_mul,
-    ofReal_ofNat]
+  rw [real_smul, hpow, htanh, mul_mul_mul_comm, hroot', ofReal_mul, ofReal_ofNat]
   generalize cexp (-(2 * α * t)) = A at *
   generalize cexp (c / 2 - c * Real.tanh t / 2) = B at *
   generalize cexp ((1 - 2 * α) * t - c * Real.tanh t / 2) = C at *
@@ -359,11 +327,8 @@ private theorem integral_subordinated_eq (α c : ℂ) :
         (((√(2 + x))⁻¹ : ℝ) * cexp (c / (2 + x : ℝ))) =
       √2 * cexp (c / 2) * ∫ t in Ioi (0 : ℝ),
         cexp ((1 - 2 * α) * t - c * Real.tanh t / 2) / √(Real.sinh (2 * t)) := by
-  conv_lhs => rw [← image_exp_two_mul_sub_one]
-  rw [integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
-    (fun t _ => (hasDerivAt_exp_two_mul_sub_one t).hasDerivWithinAt) injOn_exp_two_mul_sub_one,
-    ← integral_const_mul]
-  exact setIntegral_congr_fun measurableSet_Ioi fun t ht => abs_smul_subordinated_comp α c ht
+  rw [← setIntegral_Ioi_comp_exp_mul_sub_one two_pos, ← integral_const_mul]
+  exact setIntegral_congr_fun measurableSet_Ioi fun t ht => smul_subordinated_comp α c ht
 
 /-! ### The product formula -/
 
@@ -373,10 +338,8 @@ theorem integrableOn_cexp_mul_tanh_div_sqrt_sinh {a : ℂ} (ha : a.re < 1 / 2) (
     IntegrableOn (fun t : ℝ => cexp (2 * a * t + c * Real.tanh t / 2) / √(Real.sinh (2 * t)))
       (Ioi 0) := by
   have h := integrableOn_subordinated (α := 1 / 2 - a) (by simpa using ha) (-c)
-  rw [← image_exp_two_mul_sub_one, integrableOn_image_iff_integrableOn_abs_deriv_smul
-    measurableSet_Ioi (fun t _ => (hasDerivAt_exp_two_mul_sub_one t).hasDerivWithinAt)
-    injOn_exp_two_mul_sub_one] at h
-  have h' := h.congr_fun (fun t ht => abs_smul_subordinated_comp _ _ ht) measurableSet_Ioi
+  rw [← integrableOn_Ioi_comp_exp_mul_sub_one_iff two_pos] at h
+  have h' := h.congr_fun (fun t ht => smul_subordinated_comp _ _ ht) measurableSet_Ioi
   rw [IntegrableOn, integrable_const_mul_iff (by simp)] at h'
   refine h'.congr (.of_forall fun t => ?_)
   ring_nf
@@ -419,9 +382,8 @@ theorem parabolicCylinderU_sq_add_sq_eq_integral {a : ℂ} (ha : a.re < 1 / 2) (
   have hU := parabolicCylinderU_mul_parabolicCylinderU_neg_eq_integral (a := -a)
     (by simp; linarith) (I * z)
   have hpow : (2 : ℂ) ^ (3 / 2 : ℂ) = 2 * √2 := by
-    rw [show (3 / 2 : ℂ) = 1 + ((1 / 2 : ℝ) : ℂ) by push_cast; norm_num,
-      cpow_add _ _ two_ne_zero, cpow_one, ← ofReal_ofNat, ← ofReal_cpow zero_le_two,
-      ← Real.sqrt_eq_rpow]
+    rw [show (3 / 2 : ℂ) = 1 + 1 / 2 by norm_num, cpow_add _ _ two_ne_zero, cpow_one,
+      ofNat_cpow_one_half 2]
   have hint : ∫ t in Ioi (0 : ℝ), cexp (-2 * -a * t - (I * z) ^ 2 * Real.tanh t / 2) /
       √(Real.sinh (2 * t)) = ∫ t in Ioi (0 : ℝ), cexp (2 * a * t + z ^ 2 * Real.tanh t / 2) /
         √(Real.sinh (2 * t)) := by

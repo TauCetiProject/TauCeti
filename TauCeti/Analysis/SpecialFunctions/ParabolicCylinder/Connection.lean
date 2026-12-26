@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.StandardWronskians
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Wronskian
 
@@ -293,7 +294,7 @@ theorem parabolicCylinderV_sq_add_sq (a z : ℂ) :
   have h₁ := parabolicCylinderV_eq_add_rotation a z 1 (Or.inl rfl)
   have h₂ := parabolicCylinderV_eq_add_rotation a z (-1) (Or.inr rfl)
   have hs : (Real.sqrt (2 / π) : ℂ) * Real.sqrt (2 / π) = 2 / π := by
-    rw [← ofReal_mul, Real.mul_self_sqrt (by positivity), ofReal_div, ofReal_ofNat]
+    rw [mul_self_ofReal_sqrt (by positivity), ofReal_div, ofReal_ofNat]
   have hm : exp (-1 * I * π * (a / 2 - 1 / 4)) * exp (- -1 * I * π * (a / 2 - 1 / 4)) = 1 := by
     rw [← exp_add, ← exp_zero]
     congr 1

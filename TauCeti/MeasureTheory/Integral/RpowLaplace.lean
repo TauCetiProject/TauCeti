@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Negative powers as Gamma mixtures of exponentials
@@ -37,6 +38,8 @@ normalization of the inverse-gamma density; averaging Gaussians `exp (-π ‖z�
 
 * `TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi`: the integrand of Euler's integral
   `∫ t in Ioi 0, t ^ (a - 1) * exp (-(r * t))` is integrable.
+* `TauCeti.integral_inv_sqrt_mul_exp_neg_mul_Ioi`: the Laplace transform `√(π / c)` of
+  `x ^ (-1/2)`.
 * `TauCeti.integral_rpow_mul_exp_neg_div_Ioi`, `TauCeti.integrableOn_rpow_mul_exp_neg_div_Ioi`:
   Euler's integral in the inverted variable.
 * `TauCeti.integral_rpow_mul_exp_neg_pi_mul_Ioi`, `TauCeti.integral_rpow_mul_exp_neg_pi_div_Ioi`:
@@ -85,6 +88,22 @@ theorem integrableOn_rpow_mul_exp_neg_mul_Ioi {a r : ℝ} (ha : 0 < a) (hr : 0 <
   refine (integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := a - 1) (by linarith)
     one_pos hr).congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
   simp [neg_mul]
+
+/-- **The Laplace transform of `x ^ (-1/2)`**: `∫₀^∞ (√x)⁻¹ exp (-c x) dx = √(π / c)`. For `c ≤ 0`
+both sides vanish, the left one because its integrand is not integrable. -/
+theorem integral_inv_sqrt_mul_exp_neg_mul_Ioi (c : ℝ) :
+    ∫ x in Ioi (0 : ℝ), (√x)⁻¹ * exp (-(c * x)) = √(π / c) := by
+  rcases le_or_gt c 0 with hc | hc
+  · rw [sqrt_eq_zero_of_nonpos (div_nonpos_of_nonneg_of_nonpos pi_pos.le hc)]
+    refine integral_undef fun h ↦ not_integrableOn_Ioi_rpow (-1 / 2) ?_
+    refine h.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
+    rw [← inv_sqrt_eq_rpow, norm_of_nonneg (by positivity)]
+    exact le_mul_of_one_le_right (by positivity) (one_le_exp (by nlinarith))
+  · have h := integral_rpow_mul_exp_neg_mul_Ioi (a := 1 / 2) (by norm_num) hc
+    rw [Gamma_one_half_eq, ← sqrt_eq_rpow, ← sqrt_mul (by positivity), one_div_mul_eq_div] at h
+    rw [← h]
+    norm_num [inv_sqrt_eq_rpow]
 
 /-- The substitution `t ↦ t⁻¹` turns the integrand `t ^ (a - 1) exp (-r t)` of Euler's integral,
 multiplied by the Jacobian `t⁻²`, into `t ^ (-(a + 1)) exp (-r / t)`. -/

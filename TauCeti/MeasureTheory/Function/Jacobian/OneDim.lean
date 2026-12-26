@@ -48,7 +48,9 @@ a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `
 `s = (c - a t) / b` exchanges `(0, c / a)` and `(0, c / b)` at the cost of the factor `b / a`
 (`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`). These are the radial steps of computing areas
 in polar coordinates. In Bochner integrals, the substitution `p = r (r + u)` turns `dr` into
-`dp / √(u² + 4p)` (`MeasureTheory.setIntegral_Ioi_comp_mul_add`).
+`dp / √(u² + 4p)` (`MeasureTheory.setIntegral_Ioi_comp_mul_add`), and `x = e^{ct} - 1` with
+`c > 0` maps `(0, ∞)` onto itself (`MeasureTheory.setIntegral_Ioi_comp_exp_mul_sub_one`,
+`MeasureTheory.integrableOn_Ioi_comp_exp_mul_sub_one_iff`).
 
 The substitution `t = cos θ` on `[0, 1]` is also provided for functions into any real normed
 space by `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. It is adapted from
@@ -58,7 +60,7 @@ space by `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. It 
 
 public section
 
-open Set
+open Filter Set
 open scoped ENNReal NNReal
 
 namespace MeasureTheory
@@ -174,30 +176,60 @@ theorem setIntegral_Ioi_comp_mul_add (g : ℝ → F) (u : ℝ) :
   have hmem {r : ℝ} (hr : r ∈ Ioi (max 0 (-u))) : 0 < r ∧ 0 < r + u := by
     obtain ⟨h₁, h₂⟩ := max_lt_iff.1 (mem_Ioi.1 hr)
     exact ⟨h₁, by linarith⟩
+  have hmono : StrictMonoOn (fun r : ℝ ↦ r * (r + u)) (Ici (max 0 (-u))) := by
+    intro r hr s _ (hrs : r < s)
+    obtain ⟨h₁, h₂⟩ := max_le_iff.1 (mem_Ici.1 hr)
+    exact mul_lt_mul'' hrs (by linarith) h₁ (by linarith)
   have himage : (fun r : ℝ ↦ r * (r + u)) '' Ioi (max 0 (-u)) = Ioi 0 := by
-    ext p
-    constructor
-    · rintro ⟨r, hr, rfl⟩
-      exact mul_pos (hmem hr).1 (hmem hr).2
-    · intro (hp : 0 < p)
-      have hu : |u| < √(u ^ 2 + 4 * p) := Real.lt_sqrt_of_sq_lt (by rw [sq_abs]; linarith)
-      have hsq : √(u ^ 2 + 4 * p) ^ 2 = u ^ 2 + 4 * p := Real.sq_sqrt (by positivity)
-      obtain ⟨h₁, h₂⟩ := abs_lt.1 hu
-      exact ⟨(√(u ^ 2 + 4 * p) - u) / 2, max_lt (by linarith) (by linarith),
-        by linear_combination hsq / 4⟩
-  have hinj : InjOn (fun r : ℝ ↦ r * (r + u)) (Ioi (max 0 (-u))) := by
-    intro r hr s hs h
-    have h' : (r - s) * (r + (s + u)) = 0 := by linear_combination h
-    rcases mul_eq_zero.1 h' with h' | h'
-    · exact sub_eq_zero.1 h'
-    · linarith [(hmem hr).1, (hmem hs).2]
+    rw [ContinuousOn.image_Ioi_of_strictMonoOn (by fun_prop) hmono
+      (tendsto_id.atTop_mul_atTop₀ (tendsto_atTop_add_const_right _ u tendsto_id))]
+    rcases max_choice 0 (-u) with h | h <;> simp [h]
   rw [← himage, integral_image_eq_integral_abs_deriv_smul (f' := fun r ↦ r + u + r)
-    measurableSet_Ioi (fun r _ ↦ ?_) hinj]
+    measurableSet_Ioi (fun r _ ↦ ?_) (hmono.injOn.mono Ioi_subset_Ici_self)]
   · refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
     have hpos : 0 < r + u + r := by linarith [(hmem hr).1, (hmem hr).2]
     rw [show u ^ 2 + 4 * (r * (r + u)) = (r + u + r) ^ 2 by ring, Real.sqrt_sq hpos.le,
       abs_of_pos hpos, smul_inv_smul₀ hpos.ne']
   · simpa using ((hasDerivAt_id' r).fun_mul ((hasDerivAt_id' r).add_const u)).hasDerivWithinAt
+
+/-- For `c > 0`, the map `t ↦ e^{ct} - 1` is strictly increasing. -/
+private theorem strictMono_exp_mul_sub_one {c : ℝ} (hc : 0 < c) :
+    StrictMono fun t : ℝ ↦ Real.exp (c * t) - 1 := fun _ _ h ↦
+  sub_lt_sub_right (Real.exp_lt_exp.2 (mul_lt_mul_of_pos_left h hc)) 1
+
+/-- For `c > 0`, the map `t ↦ e^{ct} - 1` sends `(0, ∞)` onto itself. -/
+private theorem image_exp_mul_sub_one_Ioi {c : ℝ} (hc : 0 < c) :
+    (fun t : ℝ ↦ Real.exp (c * t) - 1) '' Ioi 0 = Ioi 0 := by
+  rw [ContinuousOn.image_Ioi_of_strictMonoOn (by fun_prop)
+    ((strictMono_exp_mul_sub_one hc).strictMonoOn _) (tendsto_atTop_add_const_right _ (-1)
+      (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop hc)))]
+  simp
+
+/-- The derivative of `t ↦ e^{ct} - 1`. -/
+private theorem hasDerivAt_exp_mul_sub_one (c t : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ Real.exp (c * t) - 1) (c * Real.exp (c * t)) t := by
+  simpa [mul_comm] using (((hasDerivAt_id' t).const_mul c).exp).sub_const 1
+
+/-- **The substitution `x = e^{ct} - 1`**, which maps `(0, ∞)` onto itself for `c > 0`:
+`∫_0^∞ c e^{ct} g(e^{ct} - 1) dt = ∫_0^∞ g(x) dx`. -/
+theorem setIntegral_Ioi_comp_exp_mul_sub_one {c : ℝ} (hc : 0 < c) (g : ℝ → F) :
+    ∫ t in Ioi 0, (c * Real.exp (c * t)) • g (Real.exp (c * t) - 1) = ∫ x in Ioi 0, g x := by
+  conv_rhs => rw [← image_exp_mul_sub_one_Ioi hc]
+  rw [integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
+    (fun t _ ↦ (hasDerivAt_exp_mul_sub_one c t).hasDerivWithinAt)
+    (strictMono_exp_mul_sub_one hc).injective.injOn]
+  simp only [abs_of_pos (mul_pos hc (Real.exp_pos _))]
+
+/-- For `c > 0`, the integrand `c e^{ct} g(e^{ct} - 1)` of the substitution `x = e^{ct} - 1` is
+integrable on `(0, ∞)` if and only if `g` is. -/
+theorem integrableOn_Ioi_comp_exp_mul_sub_one_iff {c : ℝ} (hc : 0 < c) (g : ℝ → F) :
+    IntegrableOn (fun t ↦ (c * Real.exp (c * t)) • g (Real.exp (c * t) - 1)) (Ioi 0) ↔
+      IntegrableOn g (Ioi 0) := by
+  conv_rhs => rw [← image_exp_mul_sub_one_Ioi hc]
+  rw [integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi
+    (fun t _ ↦ (hasDerivAt_exp_mul_sub_one c t).hasDerivWithinAt)
+    (strictMono_exp_mul_sub_one hc).injective.injOn]
+  simp only [abs_of_pos (mul_pos hc (Real.exp_pos _))]
 
 end MeasureTheory
 
