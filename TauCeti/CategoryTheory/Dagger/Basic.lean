@@ -106,6 +106,17 @@ instance isIso_dagger (f : X ⟶ Y) [IsIso f] : IsIso (dagger f) where
     have := h
     infer_instance
 
+/-- The dagger of an arrow is a monomorphism exactly when the arrow is an epimorphism. -/
+@[simp] theorem mono_dagger_iff (f : X ⟶ Y) : Mono (dagger f) ↔ Epi f := by
+  refine ⟨fun h => ⟨fun g g' hg => ?_⟩, fun h => ⟨fun g g' hg => ?_⟩⟩
+  · rw [← dagger_inj, ← cancel_mono (dagger f), ← dagger_comp, ← dagger_comp, hg]
+  · rw [← dagger_inj, ← cancel_epi f, ← dagger_inj]
+    simpa only [dagger_comp, dagger_dagger] using hg
+
+/-- The dagger of an arrow is an epimorphism exactly when the arrow is a monomorphism. -/
+@[simp] theorem epi_dagger_iff (f : X ⟶ Y) : Epi (dagger f) ↔ Mono f := by
+  rw [← mono_dagger_iff, dagger_dagger]
+
 /-- Taking the dagger commutes with the inverse of an invertible arrow. -/
 @[simp] theorem dagger_inv (f : X ⟶ Y) [IsIso f] :
     dagger (inv f) = inv (dagger f) := by
