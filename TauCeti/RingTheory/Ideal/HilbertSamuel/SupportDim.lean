@@ -66,7 +66,7 @@ theorem natDegree_hilbertSamuelPoly_le_of_pow_smul_le (hI : I.FG) (hQ : Q.FG)
   have hlen (k : ℕ) : Module.length R (M ⧸ (Q ^ k • (⊤ : Submodule R M))) ≠ ⊤ :=
     Module.length_ne_top_iff.mpr (Q.isFiniteLength_quotient_pow_smul_top hQ hM k)
   have hMI : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))) :=
-    Module.length_ne_top_iff.mp (ne_top_of_le_ne_top (hlen c) (TauCeti.length_quotient_anti hc))
+    (Q.isFiniteLength_quotient_pow_smul_top hQ hM c).of_surjective (Submodule.factor_surjective hc)
   -- Raising `Q ^ (c + 1) M ≤ I M` to the power `n + 1` bounds the lengths for `I` at `n` by those
   -- for `Q` at `(c + 1) n + c`.
   have hc' : (Q ^ (c + 1)) • (⊤ : Submodule R M) ≤ I • ⊤ :=

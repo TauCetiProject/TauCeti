@@ -71,8 +71,8 @@ private theorem eventually_eval_hilbertSamuelPoly_le (h : J.IsReductionOf I) (hI
   have hlenI (k : ℕ) : Module.length R (M ⧸ (I ^ k • (⊤ : Submodule R M))) ≠ ⊤ :=
     Module.length_ne_top_iff.mpr (I.isFiniteLength_quotient_pow_smul_top hI hM k)
   have hMJ : IsFiniteLength R (M ⧸ (J • (⊤ : Submodule R M))) :=
-    Module.length_ne_top_iff.mp <| ne_top_of_le_ne_top (hlenI (c + 1))
-      (TauCeti.length_quotient_anti (Submodule.smul_mono_left ((pow_one J).symm ▸ hIJ 1)))
+    (I.isFiniteLength_quotient_pow_smul_top hI hM (c + 1)).of_surjective
+      (Submodule.factor_surjective (Submodule.smul_mono_left ((pow_one J).symm ▸ hIJ 1)))
   have hlenJ (k : ℕ) : Module.length R (M ⧸ (J ^ k • (⊤ : Submodule R M))) ≠ ⊤ :=
     Module.length_ne_top_iff.mpr (J.isFiniteLength_quotient_pow_smul_top hJ hMJ k)
   refine ⟨?_, c, ?_⟩
@@ -135,8 +135,7 @@ theorem coeff_hilbertSamuelPoly_eq_of_integralClosure_eq
   have hJK : J.IsReductionOf I.integralClosure :=
     hIJ ▸ isReductionOf_integralClosure (hIJ ▸ hK)
   have hMK : IsFiniteLength R (M ⧸ (I.integralClosure • (⊤ : Submodule R M))) :=
-    Module.length_ne_top_iff.mp <| ne_top_of_le_ne_top (Module.length_ne_top_iff.mpr hM)
-      (TauCeti.length_quotient_anti (Submodule.smul_mono_left (le_integralClosure I)))
+    hM.of_surjective (Submodule.factor_surjective (Submodule.smul_mono_left (le_integralClosure I)))
   have hdK := natDegree_hilbertSamuelPoly_le_of_supportDim_le hMK hd
   rw [hIK.coeff_hilbertSamuelPoly_eq hK (IsNoetherian.noetherian I) hMK hdK,
     hJK.coeff_hilbertSamuelPoly_eq hK (IsNoetherian.noetherian J) hMK hdK]
