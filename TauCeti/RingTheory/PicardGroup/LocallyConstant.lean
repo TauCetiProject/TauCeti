@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Module.Hom
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
 public import TauCeti.RingTheory.PicardGroup.Prod
 public import TauCeti.Topology.LocallyConstant.ClopenRingHom
 import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.CharFn
 
 /-!
@@ -45,7 +47,9 @@ functions the action is the usual power.
 * `CommRing.Pic.locallyConstantToEnd`: the ring homomorphism `H(R) →+* Module.End ℤ (Additive
   (Pic R))` sending the characteristic function `χ_U` of a clopen set to `mulIndicator`.
 * `CommRing.Pic.instModuleLocallyConstantAdditive`: the resulting `H(R)`-module structure on the
-  additive Picard group.
+  additive Picard group. With the same action on the right
+  (`CommRing.Pic.instModuleMulOppositeLocallyConstantAdditive`) it is a symmetric bimodule.
+* `CommRing.Pic.mapRingHomₛₗ`: base change of Picard classes, semilinear over `H(R) → H(S)`.
 
 ## Main results
 
@@ -246,6 +250,19 @@ noncomputable instance instModuleLocallyConstantAdditive :
     Module (LocallyConstant (PrimeSpectrum R) ℤ) (Additive (Pic R)) :=
   Module.compHom _ locallyConstantToEnd
 
+/-- The right action of `H(R)` on the additive Picard group: since `H(R)` is commutative, it is
+the left action through `H(R)ᵐᵒᵖ ≃ H(R)`. With `CommRing.Pic.instIsCentralScalarLocallyConstant`
+it makes the additive Picard group a symmetric `H(R)`-bimodule, which is what the trivial
+square-zero extension `TrivSqZeroExt (LocallyConstant (PrimeSpectrum R) ℤ) (Additive (Pic R))`
+needs. -/
+noncomputable instance instModuleMulOppositeLocallyConstantAdditive :
+    Module (LocallyConstant (PrimeSpectrum R) ℤ)ᵐᵒᵖ (Additive (Pic R)) :=
+  TauCeti.TrivSqZeroExt.moduleMulOpposite _ _
+
+instance instIsCentralScalarLocallyConstant :
+    IsCentralScalar (LocallyConstant (PrimeSpectrum R) ℤ) (Additive (Pic R)) :=
+  TauCeti.TrivSqZeroExt.isCentralScalar_moduleMulOpposite _ _
+
 /-- `CommRing.Pic.locallyConstantToEnd f` is the action of `f` on the additive Picard group. -/
 theorem locallyConstantToEnd_apply (f : LocallyConstant (PrimeSpectrum R) ℤ)
     (x : Additive (Pic R)) : locallyConstantToEnd f x = f • x :=
@@ -316,6 +333,23 @@ theorem mapRingHom_smul (ψ : R →+* S) (f : LocallyConstant (PrimeSpectrum R) 
   simp only [φ, φ', AddMonoidHom.comp_apply, AddMonoidHom.flip_apply, smulAddHom_apply,
     LocallyConstant.comapAddMonoidHom_apply, hV, charFn_isIdempotentElemEquivClopens_smul,
     MonoidHom.toAdditive_apply_apply, toMul_ofMul, mapRingHom_mulIndicator]
+
+/-- Base change of Picard classes along `ψ : R →+* S`, as a map of additive Picard groups which is
+semilinear for `LocallyConstant.comapRingHom (Spec ψ) : H(R) →+* H(S)`: it sends `L ^ f` to
+`ψ(L) ^ (f ∘ Spec ψ)` (`CommRing.Pic.mapRingHom_smul`). -/
+noncomputable def mapRingHomₛₗ (ψ : R →+* S) :
+    Additive (Pic R) →ₛₗ[LocallyConstant.comapRingHom (Z := ℤ) ⟨comap ψ, continuous_comap ψ⟩]
+      Additive (Pic S) where
+  __ := (mapRingHom ψ).toAdditive
+  map_smul' f x := by
+    simpa only [LocallyConstant.comapRingHom_apply, ZeroHom.toFun_eq_coe,
+      AddMonoidHom.toZeroHom_coe] using mapRingHom_smul ψ f x
+
+@[simp]
+theorem mapRingHomₛₗ_apply (ψ : R →+* S) (x : Additive (Pic R)) :
+    mapRingHomₛₗ ψ x = (mapRingHom ψ).toAdditive x :=
+  -- `mapRingHomₛₗ ψ` is `(mapRingHom ψ).toAdditive` with its semilinearity, by definition
+  (rfl)
 
 /-- **Restriction to a fibre.** If `f` is constantly `n` on the image of `Spec S → Spec R`, for
 instance on the clopen set `D(e)` when `S = R ⧸ (1 - e)`, then the base change of `L ^ f` to `S`

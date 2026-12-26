@@ -41,8 +41,8 @@ the conjugates of the cocycle (`cochainsCor1_apply_of_mem`).
 
 As `e` kills both `H¹(G, M)` and `H¹(N, M)`, multiplication by `[G : N]` is bijective on them
 (`TauCeti.nsmul_right_bijective_of_coprime`). So restriction is injective on `H¹(G, M)`
-(`explicitRes1_injective_of_coprime`, for any subgroup, by descent on cocycles), and the
-corestriction divided by `[G : N]` is a section of it on the invariants, so restriction onto the
+(`Subgroup.explicitRes1_injective_of_coprime_index`, for any subgroup, by descent on cocycles), and
+the corestriction divided by `[G : N]` is a section of it on the invariants, so restriction onto the
 invariants is bijective (`explicitResConj1_bijective_of_coprime`).
 
 ## Main results
@@ -56,7 +56,7 @@ invariants is bijective (`explicitResConj1_bijective_of_coprime`).
   subgroup classes.
 * `Subgroup.explicitRes1_injective_of_bijective_index`: restriction to a subgroup is injective on
   `H¹` when multiplication by the index is bijective on `M`.
-* `TauCeti.ContCohomology.explicitRes1_injective_of_coprime`: the case of an index prime to an
+* `Subgroup.explicitRes1_injective_of_coprime_index`: the case of an index prime to an
   exponent of `M`.
 * `Subgroup.nsmul_H2_injective_of_coprime_index`: multiplication by an integer prime to the
   index of `U` is injective on `H²(G, M)` if it is injective on `H²(U, M)`, for any coefficients.
@@ -158,8 +158,9 @@ theorem _root_.Subgroup.explicitRes1_injective_of_bijective_index (S : Subgroup 
 
 /-- **Restriction is injective on `H¹` for an index prime to the coefficients.** If an integer
 `e` prime to the index of the subgroup `U` kills `M`, then `H¹(G, M) → H¹(U, M)` is injective. -/
-theorem explicitRes1_injective_of_coprime (U : Subgroup G) {e : ℕ} (he : ∀ y : M, e • y = 0)
-    (hcop : U.index.Coprime e) : Function.Injective (explicitRes1 G M U) :=
+theorem _root_.Subgroup.explicitRes1_injective_of_coprime_index (U : Subgroup G) {e : ℕ}
+    (he : ∀ y : M, e • y = 0) (hcop : U.index.Coprime e) :
+    Function.Injective (explicitRes1 G M U) :=
   U.explicitRes1_injective_of_bijective_index (nsmul_right_bijective_of_coprime he hcop)
 
 variable [SeparatelyContinuousMul G]
