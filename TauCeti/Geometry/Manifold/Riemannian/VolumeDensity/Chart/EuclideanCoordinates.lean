@@ -95,13 +95,15 @@ variable [LindelofSpace M] [IsManifold I 1 M] [MeasurableSpace M] [BorelSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
-/-- Integrating a function over a chart set is integration of its density-weighted coordinate
-reading over the Euclidean domain. -/
-theorem setIntegral_chartSet_riemannianVolume_eq_setIntegral_chartWeighted (p : M)
+/-- Integrating a vector-valued function over a chart set is integration over the Euclidean domain
+of its coordinate reading multiplied by the chart volume density. -/
+theorem setIntegral_chartSet_riemannianVolume_eq_setIntegral_smul {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) (h : M → ℝ) :
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) (h : M → F) :
     ∫ x in chartSet (I := I) p Ω, h x ∂riemannianVolume I M =
-      ∫ y in (Ω : Set _), chartWeighted (I := I) p h y := by
+      ∫ y in (Ω : Set _), chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) •
+        h (chartInvMap (I := I) p y) := by
   let ΩE : Set E := (finBasis ℝ E).euclideanEquivL.symm '' (Ω : Set _)
   have hUsub : chartSet (I := I) p Ω ⊆ (chartAt H p).source :=
     extChartAt_source (I := I) p ▸ chartSet_subset_source p Ω
@@ -114,16 +116,39 @@ theorem setIntegral_chartSet_riemannianVolume_eq_setIntegral_chartWeighted (p : 
     · rintro ⟨y, hy, rfl⟩
       exact ⟨_, chartInvMap_mem_chartSet hΩt hy, extChartAt_chartInvMap (hΩt hy)⟩
   rw [setIntegral_riemannianVolume_of_subset hUsub hUmeas, himg]
-  simp only [smul_eq_mul]
   have hpre : (finBasis ℝ E).euclideanEquivL.symm ⁻¹' ΩE = (Ω : Set _) :=
     (finBasis ℝ E).euclideanEquivL.symm.injective.preimage_image _
   have hemb := (finBasis ℝ E).euclideanEquivL.symm.toHomeomorph.measurableEmbedding
   have hmp := (finBasis ℝ E).measurePreserving_euclideanEquivL_symm.restrict_preimage_emb hemb ΩE
   rw [← hpre]
-  simp only [chartWeighted_apply, chartInvMap_apply]
+  simp only [chartInvMap_apply]
   exact (hmp.integral_comp hemb fun z ↦
-    chartVolumeDensity (I := I) p ((extChartAt I p).symm z) *
+    chartVolumeDensity (I := I) p ((extChartAt I p).symm z) •
       h ((extChartAt I p).symm z)).symm
+
+/-- A vector-valued function on `M` vanishing outside `chartSet p Ω` integrates over `M` to the
+integral over the Euclidean domain `Ω` of its coordinate reading multiplied by the chart volume
+density. -/
+theorem integral_riemannianVolume_eq_setIntegral_smul {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (p : M)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
+    {h : M → F} (hsupp : ∀ x, x ∉ chartSet (I := I) p Ω → h x = 0) :
+    ∫ x, h x ∂riemannianVolume I M =
+      ∫ y in (Ω : Set _), chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) •
+        h (chartInvMap (I := I) p y) := by
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hsupp,
+    setIntegral_chartSet_riemannianVolume_eq_setIntegral_smul p hΩt]
+
+/-- Integrating a function over a chart set is integration of its density-weighted coordinate
+reading over the Euclidean domain. -/
+theorem setIntegral_chartSet_riemannianVolume_eq_setIntegral_chartWeighted (p : M)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) (h : M → ℝ) :
+    ∫ x in chartSet (I := I) p Ω, h x ∂riemannianVolume I M =
+      ∫ y in (Ω : Set _), chartWeighted (I := I) p h y := by
+  simp only [setIntegral_chartSet_riemannianVolume_eq_setIntegral_smul p hΩt, chartWeighted_apply,
+    smul_eq_mul]
 
 /-- A real function on `M` vanishing outside `chartSet p Ω` integrates over `M` to the
 density-weighted Euclidean integral over `Ω`. -/

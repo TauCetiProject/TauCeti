@@ -30,7 +30,10 @@ of `A` is `B` (`IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot`,
 `y - x` is then an eigenvector of `A†` for `c`, hence zero. As the self-adjoint `B` has no nonreal
 eigenvalue, `N_{c'}(A)` then vanishes for every nonreal `c'`
 (`IsSelfAdjoint.deficiencySubspace_eq_bot_of_le_of_deficiencySubspace_eq_bot`). This is the form of
-von Neumann's criterion used to recognize a core of a self-adjoint operator.
+von Neumann's criterion used to recognize a core of a self-adjoint operator. The first step only
+uses that `c - B` is surjective (`IsSelfAdjoint.adjoint_eq_of_le_of_smul_sub_surjective`), so for a
+semibounded `B` a real `c` below the lower bound can be used instead
+(`IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot_of_lt`).
 
 Adapted from the Kitware DKPS formalization,
 `ForTauCeti/Analysis/InnerProductSpace/LinearPMap/SelfAdjointMaximal.lean`,
@@ -63,15 +66,16 @@ theorem eq_of_le_of_isSelfAdjoint {A B : H →ₗ.[𝕜] H}
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (hAB : A ≤ B) : A = B :=
   eq_of_le_of_isFormalAdjoint hA hB.isFormalAdjoint hAB
 
-/-- **One vanishing deficiency subspace determines the adjoint.** Let `B` be a self-adjoint
-extension of a densely defined `A` and `c` a nonreal scalar. If the deficiency subspace
-`N_c(A) = ker (A† - c)` is zero, then `A† = B`. -/
-theorem _root_.IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot {A B : H →ₗ.[𝕜] H}
+/-- **A vanishing deficiency subspace at a surjective shift determines the adjoint.** Let `B` be a
+self-adjoint extension of a densely defined `A` and `c` a scalar for which `c - B` is surjective.
+If the deficiency subspace `N_c(A) = ker (A† - c)` is zero, then `A† = B`. -/
+theorem _root_.IsSelfAdjoint.adjoint_eq_of_le_of_smul_sub_surjective {A B : H →ₗ.[𝕜] H}
     (hB : IsSelfAdjoint B) (hAB : A ≤ B) (hA : Dense (A.domain : Set H)) {c : 𝕜}
-    (hc : RCLike.im c ≠ 0) (h : A.deficiencySubspace c = ⊥) : A† = B := by
+    (hc : Function.Surjective fun x : B.domain ↦ c • (x : H) - B x)
+    (h : A.deficiencySubspace c = ⊥) : A† = B := by
   have hBA : B ≤ A† := (isSelfAdjoint_def.mp hB).ge.trans (adjoint_anti hAB hA)
-  -- `c - B` is surjective, and `c - A†` is injective because its kernel is `N_c(A) = 0`.
-  refine (eq_of_le_of_smul_sub_surjective_of_injective hBA (hB.smul_sub_surjective hc)
+  -- `c - A†` is injective because its kernel is `N_c(A) = 0`.
+  refine (eq_of_le_of_smul_sub_surjective_of_injective hBA hc
     fun x x' hxx' => Subtype.ext ?_).symm
   beta_reduce at hxx'
   have hmem : (x : H) - x' ∈ A.deficiencySubspace c := by
@@ -80,6 +84,25 @@ theorem _root_.IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot {A B 
       Subtype.ext (Submodule.coe_sub _ x x').symm, map_sub]
     linear_combination (norm := module) -hxx'
   rwa [h, Submodule.mem_bot, sub_eq_zero] at hmem
+
+/-- **One vanishing deficiency subspace determines the adjoint.** Let `B` be a self-adjoint
+extension of a densely defined `A` and `c` a nonreal scalar. If the deficiency subspace
+`N_c(A) = ker (A† - c)` is zero, then `A† = B`. -/
+theorem _root_.IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot {A B : H →ₗ.[𝕜] H}
+    (hB : IsSelfAdjoint B) (hAB : A ≤ B) (hA : Dense (A.domain : Set H)) {c : 𝕜}
+    (hc : RCLike.im c ≠ 0) (h : A.deficiencySubspace c = ⊥) : A† = B :=
+  hB.adjoint_eq_of_le_of_smul_sub_surjective hAB hA (hB.smul_sub_surjective hc) h
+
+/-- **A vanishing deficiency subspace below a lower bound determines the adjoint.** Let `B` be a
+self-adjoint extension of a densely defined `A` with `γ ‖x‖ ^ 2 ≤ re ⟪B x, x⟫` on the domain of `B`,
+and let `t < γ` be real. If the deficiency subspace `N_t(A) = ker (A† - t)` is zero, then
+`A† = B`. -/
+theorem _root_.IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot_of_lt
+    {A B : H →ₗ.[𝕜] H} (hB : IsSelfAdjoint B) (hAB : A ≤ B) (hA : Dense (A.domain : Set H))
+    {γ t : ℝ} (hγ : ∀ x : B.domain, γ * ‖(x : H)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (B x) (x : H)))
+    (ht : t < γ) (h : A.deficiencySubspace (t : 𝕜) = ⊥) : A† = B :=
+  hB.adjoint_eq_of_le_of_smul_sub_surjective hAB hA
+    (hB.smul_sub_surjective_of_norm_le (sub_pos.2 ht) (sub_mul_norm_le_norm_smul_sub hγ t)) h
 
 /-- **One vanishing deficiency subspace forces all of them to vanish.** Let `B` be a self-adjoint
 extension of a densely defined `A`. If the deficiency subspace `N_c(A) = ker (A† - c)` is zero for
