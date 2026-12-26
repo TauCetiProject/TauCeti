@@ -41,6 +41,9 @@ closed in the Banach algebra `C(ℤ_p, ℚ_p)`.
 * `TauCeti.Huber.isNaturallyComplete_iff`: for any uniform additive group structure on `M` whose
   topology is the module topology, natural completeness is completeness together with the Hausdorff
   property.
+* `TauCeti.Huber.IsNaturallyComplete.of_semilinearEquiv`: natural completeness is transported along
+  a linear equivalence that is semilinear over an isomorphism of the coefficient rings which is
+  continuous in both directions.
 * `TauCeti.Huber.isNaturallyComplete_iff_t2Space`: a finite module over a complete first-countable
   ring is naturally complete exactly when its module topology is Hausdorff.
 * `TauCeti.Huber.isNaturallyComplete_iff_isClosed_ker`: it is naturally complete exactly when the
@@ -105,6 +108,34 @@ theorem isNaturallyComplete_iff [UniformSpace M] [IsUniformAddGroup M] [IsModule
 theorem IsNaturallyComplete.t2Space (h : IsNaturallyComplete A M) :
     @T2Space M (moduleTopology A M) :=
   h.2
+
+/-- **Natural completeness is transported along a semilinear equivalence.** If `σ : A ≃+* B` is
+continuous in both directions and `e : M ≃ N` is `σ`-semilinear, then `N` is naturally complete
+over `B` when `M` is naturally complete over `A`. -/
+theorem IsNaturallyComplete.of_semilinearEquiv {B N : Type*} [Semiring B] [TopologicalSpace B]
+    [AddCommGroup N] [Module B N] {σ : A →+* B} {σ' : B →+* A} [RingHomInvPair σ σ']
+    [RingHomInvPair σ' σ] (h : IsNaturallyComplete A M) (hσ : Continuous σ) (hσ' : Continuous σ')
+    (e : M ≃ₛₗ[σ] N) : IsNaturallyComplete B N := by
+  let _ : TopologicalSpace M := moduleTopology A M
+  let _ : TopologicalSpace N := moduleTopology B N
+  have _ : IsModuleTopology A M := ⟨rfl⟩
+  have _ : IsModuleTopology B N := ⟨rfl⟩
+  have _ : IsTopologicalAddGroup M := IsModuleTopology.isTopologicalAddGroup A M
+  have _ : IsTopologicalAddGroup N := IsModuleTopology.isTopologicalAddGroup B N
+  let _ : UniformSpace M := IsTopologicalAddGroup.rightUniformSpace M
+  let _ : UniformSpace N := IsTopologicalAddGroup.rightUniformSpace N
+  have _ : IsUniformAddGroup M := isUniformAddGroup_of_addCommGroup
+  have _ : IsUniformAddGroup N := isUniformAddGroup_of_addCommGroup
+  obtain ⟨_, _⟩ := isNaturallyComplete_iff.1 h
+  have he : Continuous e := IsModuleTopology.continuous_of_linearMapₛₗ hσ e.toLinearMap
+  have he' : Continuous e.symm := IsModuleTopology.continuous_of_linearMapₛₗ hσ' e.symm.toLinearMap
+  let u : M ≃ᵤ N :=
+    { e.toEquiv with
+      uniformContinuous_toFun :=
+        uniformContinuous_addMonoidHom_of_continuous (f := e.toLinearMap.toAddMonoidHom) he
+      uniformContinuous_invFun :=
+        uniformContinuous_addMonoidHom_of_continuous (f := e.symm.toLinearMap.toAddMonoidHom) he' }
+  exact isNaturallyComplete_iff.2 ⟨u.completeSpace_iff.1 ‹_›, u.toHomeomorph.t2Space⟩
 
 end Defs
 
