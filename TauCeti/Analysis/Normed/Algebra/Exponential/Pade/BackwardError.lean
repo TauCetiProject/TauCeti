@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.Exponential.PadeResidual
+public import TauCeti.Analysis.Normed.Algebra.Exponential.Pade.Residual
 public import TauCeti.Analysis.Normed.Algebra.Exponential.ScalingSquaring
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
