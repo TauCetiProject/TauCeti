@@ -8,10 +8,13 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Combinatorics.HalesJewett
 public import Mathlib.Order.Lattice.Nat
+public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Hales–Jewett numbers
@@ -24,6 +27,10 @@ and finitely many colours. The coordinate reindexing operations specialize
 `Combinatorics.Subspace.exists_mono_in_high_dimension_fin`. Along a line in `Fin n → Fin (k + 1)`,
 the sum of the letters of a point grows by the number of coordinates where the line varies per
 step (`Combinatorics.Line.sum_val_apply`); this turns lines into arithmetic progressions.
+
+The numbers are monotone in the colours (`hjNumber_le_of_injective`) and, for finitely many
+colours, depend only on how many there are (`hjNumber_congr`). For an alphabet with one letter the
+number is `1` (`hjNumber_one`), and for two letters it is the number of colours (`hjNumber_two`).
 -/
 
 public section
@@ -113,4 +120,113 @@ theorem isHJBound_iff_hjNumber_le [Finite κ] (hk : 1 ≤ k) : IsHJBound k κ n 
     Nat.eq_Ici_of_nonempty_of_upward_closed (exists_isHJBound k κ)
       fun _ _ hnm hb => IsHJBound.mono hb hk hnm
   exact Set.ext_iff.mp h n
+
+/-- For finitely many colours the Hales–Jewett number is a Hales–Jewett bound. -/
+theorem isHJBound_hjNumber (k : ℕ) (κ : Type*) [Finite κ] : IsHJBound k κ (hjNumber k κ) := by
+  rw [hjNumber_eq_sInf]
+  exact Nat.sInf_mem (s := {n | IsHJBound k κ n}) (exists_isHJBound k κ)
+
+/-! ### Changing the colours -/
+
+/-- A Hales–Jewett bound for the colours `κ'` is one for any nonempty type of colours that injects
+into `κ'`. (For empty `κ` and the empty alphabet, `0` is the only bound.) -/
+theorem IsHJBound.of_injective [Nonempty κ] {κ' : Type*} (h : IsHJBound k κ' n) {f : κ → κ'}
+    (hf : Function.Injective f) : IsHJBound k κ n := by
+  refine isHJBound_iff.2 fun C ↦ ?_
+  obtain ⟨l, c, hc⟩ := isHJBound_iff.1 h (f ∘ C)
+  rcases isEmpty_or_nonempty (Fin k) with hk | ⟨⟨x⟩⟩
+  · exact ⟨l, Classical.arbitrary κ, isEmptyElim⟩
+  · exact ⟨l, C (l x), fun y ↦ hf ((hc y).trans (hc x).symm)⟩
+
+/-- The Hales–Jewett number is monotone in the colours. -/
+theorem hjNumber_le_of_injective {κ' : Type*} [Finite κ'] {f : κ → κ'}
+    (hf : Function.Injective f) : hjNumber k κ ≤ hjNumber k κ' := by
+  rcases isEmpty_or_nonempty κ with hκ | hκ
+  · -- There is no colouring of the empty word, so `0` is a bound.
+    exact (isHJBound_iff.2 fun C ↦ isEmptyElim (C Fin.elim0) : IsHJBound k κ 0).hjNumber_le.trans
+      (Nat.zero_le _)
+  · exact ((isHJBound_hjNumber k κ').of_injective hf).hjNumber_le
+
+/-- For finitely many colours the Hales–Jewett number depends only on the number of colours. -/
+theorem hjNumber_congr {κ' : Type*} [Finite κ] [Finite κ'] (h : Nat.card κ = Nat.card κ') :
+    hjNumber k κ = hjNumber k κ' :=
+  let ⟨e⟩ := Finite.card_eq.1 h
+  le_antisymm (hjNumber_le_of_injective e.injective) (hjNumber_le_of_injective e.symm.injective)
+
+/-! ### Alphabets with one and two letters -/
+
+/-- In dimension `0` there are no combinatorial lines, so `0` is not a bound for nonempty `κ`. -/
+theorem not_isHJBound_zero [Nonempty κ] : ¬ IsHJBound k κ 0 := fun h ↦
+  let ⟨l, _⟩ := isHJBound_iff.1 h fun _ ↦ Classical.arbitrary κ
+  l.proper.elim fun i _ ↦ i.elim0
+
+/-- For an alphabet with one letter, a line is a single point, so the Hales–Jewett number is `1`. -/
+@[simp]
+theorem hjNumber_one [Nonempty κ] : hjNumber 1 κ = 1 := by
+  have h1 : IsHJBound 1 κ 1 := isHJBound_iff.2 fun C ↦
+    ⟨Line.diagonal _ _, C fun _ ↦ 0, fun x ↦ congrArg C (Subsingleton.elim _ _)⟩
+  refine le_antisymm h1.hjNumber_le (Nat.one_le_iff_ne_zero.2 fun h ↦
+    not_isHJBound_zero (k := 1) (κ := κ) ?_)
+  rw [← h, hjNumber_eq_sInf]
+  exact Nat.sInf_mem (s := {n | IsHJBound 1 κ n}) ⟨1, h1⟩
+
+/-- **Two letters.** A dimension `n` is a bound for the alphabet `Fin 2` exactly when there are at
+most `n` colours. Among the `n + 1` words `1 ⋯ 1 0 ⋯ 0` two have the same colour, and any two of
+them form a line; colouring a word by its number of `1`s separates the points of every line. -/
+theorem isHJBound_two_iff : IsHJBound 2 κ n ↔ Finite κ ∧ Nat.card κ ≤ n := by
+  constructor
+  · intro h
+    -- An injection of `Fin (n + 1)` into the colours gives a colouring without monochromatic line.
+    have hno (e : Fin (n + 1) ↪ κ) : False := by
+      obtain ⟨l, c, hc⟩ := isHJBound_iff.1 h fun v ↦ e (Fin.ofNat (n + 1) (∑ i, (v i : ℕ)))
+      have hle (x : Fin 2) : ∑ i, (l x i : ℕ) < n + 1 := by
+        have := Finset.sum_le_card_nsmul Finset.univ (fun i ↦ (l x i : ℕ)) 1 fun i _ ↦
+          Nat.lt_succ_iff.1 (l x i).isLt
+        rw [Finset.card_univ, Fintype.card_fin, Nat.nsmul_eq_mul, Nat.mul_one] at this
+        exact Nat.lt_succ_of_le this
+      have heq := congrArg Fin.val (e.injective ((hc 0).trans (hc 1).symm))
+      simp only [Fin.val_ofNat, Nat.mod_eq_of_lt (hle _)] at heq
+      have hpos : 0 < Finset.card {i | l.idxFun i = none} :=
+        Finset.card_pos.2 ⟨_, Finset.mem_filter.2 ⟨Finset.mem_univ _, l.proper.choose_spec⟩⟩
+      have := l.sum_val_apply 1
+      rw [Fin.val_one, one_mul] at this
+      omega
+    have hfin : Finite κ := not_infinite_iff_finite.1 fun _ ↦
+      hno (Fin.valEmbedding.trans (Infinite.natEmbedding κ))
+    refine ⟨hfin, not_lt.1 fun hlt ↦ ?_⟩
+    exact hno ((Fin.castLEEmb hlt).trans (Finite.equivFin κ).symm.toEmbedding)
+  · rintro ⟨_, hn⟩
+    refine isHJBound_iff.2 fun C ↦ ?_
+    let w (j : Fin (n + 1)) (i : Fin n) : Fin 2 := if (i : ℕ) < j then 1 else 0
+    have hw : ¬ Function.Injective fun j ↦ C (w j) := fun hinj ↦ by
+      have := Nat.card_le_card_of_injective _ hinj
+      rw [Nat.card_fin] at this
+      omega
+    obtain ⟨a, b, hC, hab⟩ := Function.not_injective_iff.1 hw
+    wlog hlt : a < b generalizing a b
+    · exact this b a hC.symm hab.symm (lt_of_le_of_ne (not_lt.1 hlt) hab.symm)
+    -- The line that varies exactly on the coordinates between `a` and `b`.
+    let l : Line (Fin 2) (Fin n) :=
+      { idxFun := fun i ↦ if (i : ℕ) < a then some 1 else if (i : ℕ) < b then none else some 0
+        proper := ⟨⟨a, by omega⟩, by simp [Fin.lt_def.1 hlt]⟩ }
+    have h0 : l 0 = w a := funext fun i ↦ by
+      simp only [Line.apply_def, l, w]
+      split_ifs <;> simp
+    have h1 : l 1 = w b := funext fun i ↦ by
+      have := Fin.lt_def.1 hlt
+      simp only [Line.apply_def, l, w]
+      split_ifs <;> first | omega | simp
+    exact ⟨l, C (w b), Fin.forall_fin_two.2 ⟨(congrArg C h0).trans hC, congrArg C h1⟩⟩
+
+/-- For an alphabet with two letters the Hales–Jewett number is the number of colours. For
+infinitely many colours there is no bound, and both sides are `0`. -/
+@[simp]
+theorem hjNumber_two : hjNumber 2 κ = Nat.card κ := by
+  rcases finite_or_infinite κ with hκ | hκ
+  · exact le_antisymm (isHJBound_two_iff.2 ⟨hκ, le_rfl⟩).hjNumber_le
+      (isHJBound_two_iff.1 (isHJBound_hjNumber 2 κ)).2
+  · have h : {n | IsHJBound 2 κ n} = ∅ := Set.eq_empty_of_forall_notMem fun n hn ↦
+      not_finite_iff_infinite.2 hκ (isHJBound_two_iff.1 hn).1
+    rw [hjNumber_eq_sInf, h, Nat.sInf_empty, Nat.card_eq_zero_of_infinite]
+
 end Combinatorics
