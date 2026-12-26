@@ -223,10 +223,9 @@ theorem exists_continuous_compactEndpointFlux_eq_ofAdd_smul
       (fun c ↦ Diffeomorph.mem_fixingSubgroup_iff.2 fun x hx ↦ ?_)
       (ContMDiff.continuous_manifoldWeakWhitney (I' := 𝓘(ℝ)) ?_)
     · simpa [ψ, Diffeotopy.final_def, Diffeotopy.timeSlice_apply] using hΦK c 1 hx
-    · have hflow : ContMDiff (𝓘(ℝ).prod J) J ∞ fun p : ℝ × M ↦ flowOf X p.1 p.2 := fun p ↦
-        contMDiffAt_flowOf_comp le_top X.contMDiff contMDiffAt_fst contMDiffAt_snd
-          (hc.mem_flowDomain p.1 p.2)
-      exact hflow.congr fun p ↦ congrFun (hψ p.1) p.2
+    · exact (contMDiff_globalFlow_uncurry hc le_top X.contMDiff).congr fun p ↦
+        congrFun ((hψ p.1).trans
+          (congrFun (flowOf_eq_globalFlow (X.contMDiff.of_le (by simp)) hc) p.1)) p.2
   · rw [compactEndpointFlux_apply _ hK (hΦK c) (hΦ c) rfl
       (Diffeotopy.fluxForm_mem_compactlySupportedForms _ σ.val hK (hΦK c)),
       Diffeotopy.compactFlux_def, ← map_smul]

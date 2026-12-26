@@ -21,7 +21,7 @@ nonorientable and not second countable. Its compactly supported de Rham cohomolo
 be infinite-dimensional, for instance in degree one for a surface of infinite genus. This file
 shows that the classes of the compactly supported closed `l`-forms supported in a fixed compact set
 `K` nevertheless span a finite-dimensional subspace of `H^l_c(M)`
-(`TauCeti.compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem`).
+(`TauCeti.compactlySupportedDeRhamCohomology.finiteDimensional_spanSupportedIn`).
 
 * **Duality.** On an oriented `σ`-compact manifold of dimension `k + l`, Poincaré duality
   identifies `H^k_dR(M)` with the dual of `H^l_c(M)` (`TauCeti.bijective_poincarePairing`), so
@@ -49,13 +49,13 @@ supported symplectic isotopy.
 
 * `TauCeti.finiteDimensional_compactlySupportedDeRhamCohomology_of_orientation`: on an oriented
   manifold, `H^l_c(M)` is finite-dimensional when `H^k_dR(M)` is, for `k + l = dim M`.
-* `TauCeti.compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem`: the classes of the
-  compactly supported closed forms supported in a compact set lie in a finite-dimensional subspace.
 * `TauCeti.compactlySupportedDeRhamCohomology.spanSupportedIn`: the span of the classes of the
-  forms supported in a set `K`, finite-dimensional for compact `K`
-  (`TauCeti.compactlySupportedDeRhamCohomology.finiteDimensional_spanSupportedIn`) and exhausting
-  `H^l_c(M)` along a compact exhaustion
-  (`TauCeti.compactlySupportedDeRhamCohomology.iSup_spanSupportedIn`).
+  compactly supported closed forms supported in a set `K`, the smallest subspace containing them
+  (`TauCeti.compactlySupportedDeRhamCohomology.spanSupportedIn_le_iff`).
+* `TauCeti.compactlySupportedDeRhamCohomology.finiteDimensional_spanSupportedIn`: this span is
+  finite-dimensional for compact `K`.
+* `TauCeti.compactlySupportedDeRhamCohomology.iSup_spanSupportedIn`: these spans exhaust
+  `H^l_c(M)` along a compact exhaustion.
 * `TauCeti.compactlySupportedDeRhamCohomology.rank_le_aleph0`: on a `σ`-compact manifold, the
   dimension of `H^l_c(M)` is countable.
 
@@ -111,11 +111,10 @@ private theorem exists_finiteDimensional_mk_mem_of_orientation
   exact ⟨LinearMap.range (extendByZeroTop W l), LinearMap.finiteDimensional_range _,
     fun φ hφ ↦ mk_mem_range_extendByZeroTop W φ (hφ.trans hKW)⟩
 
-/-- **Classes supported in a compact set span a finite-dimensional subspace.** On a boundaryless
-Hausdorff manifold, orientable or not, the classes in `H^l_c(M)` of the compactly supported closed
-`l`-forms supported in a compact set `K` lie in a finite-dimensional subspace, although `H^l_c(M)`
-itself need not be finite-dimensional. -/
-theorem exists_finiteDimensional_mk_mem {K : Set M} (hK : IsCompact K) (l : ℕ) :
+/-- On a boundaryless Hausdorff manifold, orientable or not, the classes in `H^l_c(M)` of the
+compactly supported closed `l`-forms supported in a compact set `K` lie in a finite-dimensional
+subspace. This is the main step of `finiteDimensional_spanSupportedIn`. -/
+private theorem exists_finiteDimensional_mk_mem {K : Set M} (hK : IsCompact K) (l : ℕ) :
     ∃ V : Submodule ℝ (compactlySupportedDeRhamCohomology I M l), FiniteDimensional ℝ V ∧
       ∀ φ : compactlySupportedClosedForms I M l,
         _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K → mk I l φ ∈ V := by
@@ -152,6 +151,25 @@ def spanSupportedIn (l : ℕ) (K : Set M) :
   Submodule.span ℝ (mk I l '' {φ | _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K})
 
 omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
+/-- `spanSupportedIn I l K` is the span of the classes of the compactly supported closed `l`-forms
+supported in `K`. -/
+theorem spanSupportedIn_def (K : Set M) :
+    spanSupportedIn I l K = Submodule.span ℝ
+      (mk I l '' {φ | _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K}) :=
+  (rfl)
+
+omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
+/-- **Universal property of `spanSupportedIn`.** A subspace of `H^l_c(M)` contains
+`spanSupportedIn I l K` exactly when it contains the class of every compactly supported closed
+`l`-form supported in `K`. -/
+theorem spanSupportedIn_le_iff {K : Set M}
+    {V : Submodule ℝ (compactlySupportedDeRhamCohomology I M l)} :
+    spanSupportedIn I l K ≤ V ↔ ∀ φ : compactlySupportedClosedForms I M l,
+      _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K → mk I l φ ∈ V := by
+  rw [spanSupportedIn_def, Submodule.span_le, image_subset_iff]
+  exact Iff.rfl
+
+omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
 /-- The class of a compactly supported closed form supported in `K` lies in
 `spanSupportedIn I l K`. -/
 theorem mk_mem_spanSupportedIn {K : Set M} {φ : compactlySupportedClosedForms I M l}
@@ -164,12 +182,14 @@ omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
 theorem spanSupportedIn_mono : Monotone (spanSupportedIn I l : Set M → _) := fun _ _ hKK' ↦
   Submodule.span_mono (image_mono fun _ hφ ↦ hφ.trans hKK')
 
-/-- **The classes supported in a compact set span a finite-dimensional subspace.** -/
+/-- **The classes supported in a compact set span a finite-dimensional subspace.** On a boundaryless
+Hausdorff manifold, orientable or not, the classes in `H^l_c(M)` of the compactly supported closed
+`l`-forms supported in a compact set `K` span a finite-dimensional subspace, although `H^l_c(M)`
+itself need not be finite-dimensional. -/
 theorem finiteDimensional_spanSupportedIn {K : Set M} (hK : IsCompact K) :
     FiniteDimensional ℝ (spanSupportedIn I l K) := by
   obtain ⟨V, hV, hVK⟩ := exists_finiteDimensional_mk_mem (I := I) hK l
-  exact Submodule.finiteDimensional_of_le
-    (Submodule.span_le.2 (by rintro _ ⟨φ, hφ, rfl⟩; exact hVK φ hφ))
+  exact Submodule.finiteDimensional_of_le (spanSupportedIn_le_iff.2 hVK)
 
 omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] in
 /-- Every class of `H^l_c(M)` is supported in some member of a compact exhaustion. -/

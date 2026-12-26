@@ -34,7 +34,7 @@ the class of `f(r) dr` with `∫ f ≠ 0`, while every loop integral of it vanis
 
 Finitely many such curves suffice, although `H¹_c(M)` may be infinite-dimensional: the classes of
 the forms vanishing outside `L` span a finite-dimensional subspace of `H¹_c(M)`
-(`TauCeti.compactlySupportedDeRhamCohomology.exists_finiteDimensional_mk_mem`), so every linear
+(`TauCeti.compactlySupportedDeRhamCohomology.finiteDimensional_spanSupportedIn`), so every linear
 functional `f` on `H¹_c(M)`, read on these forms, is a finite linear combination of their line
 integrals (`TauCeti.compactlySupportedDeRhamCohomology.exists_apply_mk_eq_sum_pathIntegral`).
 So the coordinates in `H¹_c(M)` of a family of compactly supported closed forms, all vanishing
@@ -183,6 +183,17 @@ private def vanishingOutside (L : Set M) : Submodule ℝ (SmoothForm I M ℝ 1) 
         change c • φ.val x = 0
         rw [hφ x hx, smul_zero] }
 
+/-- The classes in `H¹_c(M)` of the compactly supported closed one-forms vanishing outside a compact
+set `L` form a finite-dimensional subspace, since they lie in `spanSupportedIn I 1 L`. -/
+private theorem finiteDimensional_range_mk_inclusion {L : Set M} (hL : IsCompact L) :
+    FiniteDimensional ℝ (LinearMap.range (mk I 1 ∘ₗ Submodule.inclusion
+      (inf_le_left : vanishingOutside (I := I) L ≤ compactlySupportedClosedForms I M 1))) := by
+  have := finiteDimensional_spanSupportedIn (I := I) (l := 1) hL
+  refine Submodule.finiteDimensional_of_le (S₂ := spanSupportedIn I 1 L) ?_
+  rintro _ ⟨φ, rfl⟩
+  exact mk_mem_spanSupportedIn
+    (closure_minimal (Function.support_subset_iff'.2 φ.property.2) hL.isClosed)
+
 /-- **Line integrals express the functionals on `H¹_c`.** On a connected manifold, let `L` be a
 compact set all of whose complementary components have noncompact closure. Every linear functional
 `f` on `H¹_c(M)` is, on the compactly supported closed one-forms vanishing outside `L`, a finite
@@ -204,11 +215,7 @@ theorem exists_apply_mk_eq_sum_pathIntegral [PreconnectedSpace M] {L : Set M}
   -- the group structure of `Z` is supplied directly.
   let : AddCommGroup Z := Z.addCommGroup
   let Q := Z ⧸ LinearMap.ker cl
-  -- The classes of forms vanishing outside the compact set `L` span a finite-dimensional subspace.
-  obtain ⟨V, hV, hVL⟩ := exists_finiteDimensional_mk_mem (I := I) hL 1
-  have : FiniteDimensional ℝ (LinearMap.range cl) := Submodule.finiteDimensional_of_le <| by
-    rintro _ ⟨φ, rfl⟩
-    exact hVL _ (closure_minimal (Function.support_subset_iff'.2 φ.property.2) hL.isClosed)
+  have : FiniteDimensional ℝ (LinearMap.range cl) := finiteDimensional_range_mk_inclusion hL
   have : FiniteDimensional ℝ Q := Module.Finite.equiv cl.quotKerEquivRange.symm
   -- The admissible curves, and their line integrals, which descend to `Q`.
   let P := {γ : ℝ → M // ContMDiff 𝓘(ℝ, ℝ) I ∞ γ ∧ (γ 0 = γ 1 ∨ γ 0 ∉ L ∧ γ 1 ∉ L)}
