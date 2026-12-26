@@ -12,6 +12,8 @@ public import TauCeti.FieldTheory.FunctionField.ConstantExtension.RiemannRoch
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Degree
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.ResidueField
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
+import Mathlib.Algebra.Algebra.Shrink
+import Mathlib.Algebra.Field.Shrink
 import Mathlib.RingTheory.Finiteness.Small
 
 /-!
@@ -61,6 +63,12 @@ condition then fails for reasons unrelated to separating points.
   Corollary IV.3.2.
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
   Theorem 1.5.17 and Theorem 3.6.3.
+* [Tau Ceti PR #50258](https://github.com/TauCetiProject/TauCeti/pull/50258) by chrisflav, an
+  earlier unmerged development of very ample divisors. The definition through finite constant field
+  extensions follows it, without its perfectness and exactness parameters, as do the statements and
+  proof strategies for the independence of universes, the invariance under linear equivalence, the
+  `2g + 1` theorem, base-point-freeness, `ℓ(D) ≥ 2`, and Hartshorne's criterion. The generation of
+  `F` by sections and the results in genus zero and one are not from there.
 -/
 
 public section
@@ -114,26 +122,24 @@ theorem IsVeryAmple.dim_conorm_sub_add_degree {k' : Type u'} {F' : Type v'} [Fie
     (hE : 0 ≤ E) (hdeg : degree E ≤ 2) :
     (dim (conorm k' F' D - E) : ℤ) + degree E = dim D := by
   -- Copy `k'` to a field `L` in the universe of `k`, and `F'` to a field `M` in that of `F`.
-  obtain ⟨L, ⟨eL⟩⟩ := (Module.Finite.small.{u} k k').equiv_small
-  obtain ⟨M, ⟨eM⟩⟩ := (Module.Finite.small.{v} F F').equiv_small
-  let : Field L := eL.symm.field
-  let : Field M := eM.symm.field
-  let σ : k' ≃+* L := eL.symm.ringEquiv.symm
-  let τ : F' ≃+* M := eM.symm.ringEquiv.symm
-  let : Algebra k L := (σ.toRingHom.comp (algebraMap k k')).toAlgebra
-  let : Algebra k M := (τ.toRingHom.comp (algebraMap k F')).toAlgebra
-  let : Algebra F M := (τ.toRingHom.comp (algebraMap F F')).toAlgebra
+  have := Module.Finite.small.{u} k k'
+  have := Module.Finite.small.{v} F F'
+  let L := Shrink.{u} k'
+  let M := Shrink.{v} F'
+  let σk : k' ≃ₐ[k] L := (Shrink.algEquiv k k').symm
+  let τF : F' ≃ₐ[F] M := (Shrink.algEquiv F F').symm
+  let σ : k' ≃+* L := σk.toRingEquiv
+  let τ : F' ≃+* M := τF.toRingEquiv
   let : Algebra L M := (τ.toRingHom.comp ((algebraMap k' F').comp σ.symm.toRingHom)).toAlgebra
   have hστ (c : k') : τ (algebraMap k' F' c) = algebraMap L M (σ c) := by
     simp [RingHom.algebraMap_toAlgebra]
-  let σk : k' ≃ₐ[k] L := AlgEquiv.ofCommutes σ fun _ ↦ rfl
-  let τF : F' ≃ₐ[F] M := AlgEquiv.ofCommutes τ fun _ ↦ rfl
+  let τk : F' ≃ₐ[k] M := (Shrink.algEquiv k F').symm
   have : IsScalarTower k L M := .of_algebraMap_eq fun c ↦ by
-    simp [RingHom.algebraMap_toAlgebra, ← IsScalarTower.algebraMap_apply k k' F']
+    rw [← σk.commutes c, ← τk.commutes c, IsScalarTower.algebraMap_apply k k' F']
+    exact hστ _
   have : IsScalarTower k F M := .of_algebraMap_eq fun c ↦ by
-    simp [RingHom.algebraMap_toAlgebra, ← IsScalarTower.algebraMap_apply k F F']
-  have : FiniteDimensional k L := σk.toLinearEquiv.finiteDimensional
-  have : FiniteDimensional F M := τF.toLinearEquiv.finiteDimensional
+    rw [← τF.commutes, ← IsScalarTower.algebraMap_apply k F F']
+    exact (τk.commutes c).symm
   have hLM : constantCompositum F L M = ⊤ := by
     have hle : constantCompositum F k' F' ≤ (constantCompositum F L M).comap τF.toAlgHom :=
       (constantCompositum_le_iff F k' F').mpr fun c ↦ by
@@ -146,7 +152,7 @@ theorem IsVeryAmple.dim_conorm_sub_add_degree {k' : Type u'} {F' : Type v'} [Fie
       simpa [WeilDivisor.coeff] using WeilDivisor.coeff_nonneg hE _
   have key := hD L M hLM (hex'.of_ringEquiv σ τ hστ) _ hE'
     (by rwa [degree_domCongr_equivOfRingEquiv])
-  rwa [← domCongr_equivOfRingEquiv_conorm k' F' σ τ hστ (fun _ ↦ rfl) D, ← map_sub,
+  rwa [← domCongr_equivOfRingEquiv_conorm k' F' σ τ hστ τF.commutes D, ← map_sub,
     dim_domCongr_equivOfRingEquiv, degree_domCongr_equivOfRingEquiv] at key
 
 /-- An effective divisor `E` of degree at most two imposes `deg E` independent conditions on the
@@ -194,62 +200,6 @@ theorem isVeryAmple_of_two_mul_genus_add_one_le [PerfectField k] (hF : IsFunctio
 
 /-! ### Linear systems coming from a subfield -/
 
-/-- **A linear system coming from a subfield vanishes on whole fibres.** Let `F / K` be finite, and
-suppose that every function in `L(D)` comes from `K`. If a place `P` of `F` is not a base point of
-`|D|`, then a section of `D` that vanishes at `P`, relative to `D`, vanishes on the whole fibre
-`Con(P ∩ K)` through `P`: `L(D - P) = L(D - Con(P ∩ K))`. -/
-theorem riemannRochSpace_sub_ofPoint_eq_of_forall_mem_fieldRange {K : Type*} [Field K] [Algebra k K]
-    [Algebra K F] [IsScalarTower k K F] [FiniteDimensional K F] (hF : IsFunctionField k F)
-    (hK : ∀ f ∈ riemannRochSpace D, f ∈ (algebraMap K F).fieldRange) {P : Place k F}
-    (hP : dim (D - WeilDivisor.ofPoint P) < dim D) :
-    riemannRochSpace (D - WeilDivisor.ofPoint P) =
-      riemannRochSpace (D - conorm k F (WeilDivisor.ofPoint (P.restrict k K))) := by
-  refine le_antisymm (fun f hf ↦ ?_)
-    (riemannRochSpace_mono (sub_le_sub_left (ofPoint_le_conorm_ofPoint_restrict k F P) D))
-  rcases eq_or_ne f 0 with rfl | hf0
-  · exact zero_mem _
-  obtain ⟨s, hs, hs0, hsP⟩ := (dim_sub_ofPoint_lt_iff hF P).mp hP
-  have hfD := riemannRochSpace_mono (sub_le_self D (WeilDivisor.ofPoint_nonneg P)) hf
-  -- The ratio `f / s` comes from a function `c` of `K`, which vanishes at `P ∩ K`.
-  obtain ⟨c, hc⟩ := div_mem (hK f hfD) (hK s hs)
-  have hord (Q : Place k F) : Q.ord f = Place.ramificationIdx K Q * (Q.restrict k K).ord c +
-      Q.ord s := by
-    rw [← Place.ord_algebraMap_restrict k K Q, hc, Q.ord_div hf0 hs0, sub_add_cancel]
-  rw [mem_riemannRochSpace_iff_neg_le_ord hf0] at hf hfD ⊢
-  have hcP : 0 < (P.restrict k K).ord c := by
-    have h := hf P
-    rw [hord P, hsP, WeilDivisor.coeff_sub, WeilDivisor.coeff_ofPoint_self] at h
-    exact pos_of_mul_pos_right (by omega) (Int.natCast_nonneg (Place.ramificationIdx K P))
-  intro Q
-  rw [WeilDivisor.coeff_sub, coeff_conorm]
-  rcases eq_or_ne (Q.restrict k K) (P.restrict k K) with hQ | hQ
-  · -- At a place `Q` over `P ∩ K` the ratio `f / s` has order at least `e(Q)`.
-    rw [hord Q, hQ, WeilDivisor.coeff_ofPoint_self, mul_one]
-    have hsQ := (mem_riemannRochSpace_iff_neg_le_ord hs0).mp hs Q
-    nlinarith [Int.natCast_nonneg (Place.ramificationIdx K Q)]
-  · rw [WeilDivisor.coeff_ofPoint_of_ne hQ, mul_zero, sub_zero]
-    exact hfD Q
-
-/-- If the sections of `D` lie in an intermediate field `K` of `F / k`, then the sections of `Con D`
-over a finite separable constant field extension `F' = F · k'` lie in `K · k'`. -/
-private theorem mem_constantCompositum_of_mem_riemannRochSpace_conorm {K : IntermediateField k F}
-    {k' : Type u'} {F' : Type v'} [Field k'] [Field F'] [Algebra k k'] [Algebra k F']
-    [Algebra k' F'] [Algebra F F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
-    [FiniteDimensional F F'] [Algebra.IsSeparable k k'] (hF : IsFunctionField k F)
-    (hex : IsIntegrallyClosedIn k F) (h : constantCompositum F k' F' = ⊤)
-    (hK : ∀ f ∈ riemannRochSpace D, f ∈ K) {f : F'}
-    (hf : f ∈ riemannRochSpace (conorm k' F' D)) : f ∈ constantCompositum K k' F' := by
-  rw [riemannRochSpace_conorm_eq_span hex h hF] at hf
-  induction hf using Submodule.span_induction with
-  | mem _ hx =>
-    obtain ⟨g, hg, rfl⟩ := hx
-    exact (constantCompositum K k' F').algebraMap_mem ⟨g, hK g hg⟩
-  | zero => exact zero_mem _
-  | add _ _ _ _ hx hy => exact add_mem hx hy
-  | smul c _ _ hx =>
-    rw [Algebra.smul_def]
-    exact mul_mem (algebraMap_mem_constantCompositum K k' F' c) hx
-
 /-- If the sections of `D` lie in a proper subfield `K` over which `F` is finite, and the places
 of `F` over a place `q` of `K` become rational over `k'`, then `D` is not very ample: over `k'` the
 fibre over `q` contains two points that `D` does not separate. -/
@@ -275,7 +225,7 @@ private theorem not_isVeryAmple_of_two_le_finrank {K : IntermediateField k F}
   have : FiniteDimensional K' F' := Module.finite_of_finrank_pos (by omega)
   have hK' : IsFunctionField k' K' := hF'.of_isAlgebraic_top
   have hsec : ∀ f ∈ riemannRochSpace (conorm k' F' D), f ∈ (algebraMap K' F').fieldRange :=
-    fun f hf ↦ ⟨⟨f, mem_constantCompositum_of_mem_riemannRochSpace_conorm hF hex h hK hf⟩, rfl⟩
+    fun f hf ↦ ⟨⟨f, mem_constantCompositum_of_mem_riemannRochSpace_conorm hex h hF hK hf⟩, rfl⟩
   -- The fibre of `F' / K'` over a place `p` above `q` has degree at least two and consists of
   -- rational places, so it contains a divisor `P₁ + P₂`.
   have : FiniteDimensional K K' := finiteDimensional_of_constantCompositum_eq_top (k := k)

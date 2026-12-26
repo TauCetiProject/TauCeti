@@ -248,20 +248,10 @@ theorem exists_le_conorm (D' : Divisor k' F') : ∃ D : Divisor k F, D' ≤ cono
     obtain ⟨A₂, hA₂⟩ := h₂
     exact ⟨A₁ + A₂, by rw [map_add]; exact add_le_add hA₁ hA₂⟩
   | single P' n =>
-    refine ⟨(n ⊔ 0) • WeilDivisor.ofPoint (P'.restrict k F), WeilDivisor.le_iff.mpr fun Q' ↦ ?_⟩
-    have he : (1 : ℤ) ≤ Place.ramificationIdx F Q' := by
-      exact_mod_cast Place.ramificationIdx_pos F Q'
-    rw [coeff_conorm, WeilDivisor.single_eq_zsmul_ofPoint, WeilDivisor.coeff_zsmul,
-      WeilDivisor.coeff_zsmul]
-    rcases eq_or_ne Q' P' with rfl | hne
-    · rw [WeilDivisor.coeff_ofPoint_self, WeilDivisor.coeff_ofPoint_self, mul_one, mul_one]
-      calc n ≤ n ⊔ 0 := le_sup_left
-        _ ≤ Place.ramificationIdx F Q' * (n ⊔ 0) := le_mul_of_one_le_left le_sup_right he
-    · rw [WeilDivisor.coeff_ofPoint_of_ne hne, mul_zero]
-      rcases eq_or_ne (Q'.restrict k F) (P'.restrict k F) with hQ | hQ
-      · rw [hQ, WeilDivisor.coeff_ofPoint_self, mul_one]
-        exact mul_nonneg (by positivity) le_sup_right
-      · rw [WeilDivisor.coeff_ofPoint_of_ne hQ, mul_zero, mul_zero]
+    refine ⟨(n ⊔ 0) • WeilDivisor.ofPoint (P'.restrict k F), ?_⟩
+    rw [WeilDivisor.single_eq_zsmul_ofPoint, map_zsmul]
+    exact (zsmul_le_zsmul_left (WeilDivisor.ofPoint_nonneg P') le_sup_left).trans
+      (zsmul_le_zsmul_right le_sup_right (ofPoint_le_conorm_ofPoint_restrict k' F' P'))
 
 /-- **The conorm is injective**: every place of `F / k` is the restriction of a place of `F' / k'`,
 and the ramification indices are nonzero. -/
