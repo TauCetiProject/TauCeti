@@ -266,7 +266,8 @@ private theorem standardFormValue_leftCornerGL_mul_mul_rightCornerGL
   rw [standardFormValue_leftCornerGL_mul κ hrel hconj ⟨_, hℓ⟩ (snoc_zero_mem hz)
       (hex _ (mul_mem hθ hR)),
     standardFormValue_mul_rightCornerGL κ hrel hconj b hp (hex _ hθ), hval, one_mul, hL, map_mul,
-    map_eq_one_of_coe_eq_leftCornerGL_one hrel hconj _ rfl, one_mul]
+    map_eq_one_of_coe_eq_leftCornerGL_one (map_eq_one_of_coe_eq_transvectionUnit hrel hconj) _ rfl,
+    one_mul]
 
 
 include hrel hconj in
@@ -292,14 +293,7 @@ theorem transvectionWeylElement_mem_conjStabilizer_of_nonempty_standardForm
       (Fin.castSucc_ne_last (Fin.last k))
     simp only [Fin.succ_castSucc, Fin.succ_last] at h
     exact h
-  refine mem_conjStabilizer_iff.2 fun σ ↦ ?_
-  by_cases hσ : σ ∈ (GeneralLinearGroup.map (n := Fin (k + 1 + 1 + 1)) (Ideal.Quotient.mk I)).ker
-  swap
-  · have hσ' : w * σ * w⁻¹ ∉
-        (GeneralLinearGroup.map (n := Fin (k + 1 + 1 + 1)) (Ideal.Quotient.mk I)).ker :=
-      fun h ↦ hσ (by simpa [mul_assoc] using (MonoidHom.normal_ker _).conj_mem _ h w⁻¹)
-    rw [standardFormValue_of_isEmpty κ ⟨fun s ↦ hσ' s.mem_ker⟩,
-      standardFormValue_of_isEmpty κ ⟨fun s ↦ hσ s.mem_ker⟩]
+  refine mem_conjStabilizer_standardFormValue_iff.2 fun σ hσ ↦ ?_
   -- write `σ = ℓ θ R(b, p)` from standard forms of `σ` and of its corner `a`
   obtain ⟨s⟩ := hex σ hσ
   obtain ⟨s'⟩ := hex' _ s.a.property

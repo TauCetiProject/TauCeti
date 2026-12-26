@@ -55,9 +55,7 @@ namespace TauCeti
 
 open scoped ComplexManifold
 
-attribute [local instance] InnerProductSpace.complexToReal
-
-variable {G : Type} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G]
+variable {G : Type} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   {Y : Type} [TopologicalSpace Y] [ChartedSpace G Y] [T2Space Y] [IsManifold 𝓘(ℂ, G) 1 Y]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
   [FiniteDimensional ℂ F]

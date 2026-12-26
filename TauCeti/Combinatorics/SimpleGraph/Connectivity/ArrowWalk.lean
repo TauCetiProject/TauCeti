@@ -34,6 +34,8 @@ theorem from arrow families to simple graphs.
 
 * `SimpleGraph.Walk.vertices_toArrowWalk` and `TauCeti.ArrowWalk.support_toWalk`: the
   identification preserves vertex sequences.
+* `TauCeti.ArrowWalk.darts_toWalk`: it turns the arrows of a directed walk into the darts of the
+  walk.
 * `SimpleGraph.Walk.isPath_toArrowWalk_iff` and `TauCeti.ArrowWalk.isPath_toWalk_iff`: it preserves
   and reflects paths.
 * `SimpleGraph.Walk.exists_isPath_interior_notMem`: trimming a walk between two vertex sets to a
@@ -162,6 +164,14 @@ theorem support_toWalk (q : ArrowWalk G.AdjHom u v) : q.toWalk.support = q.verti
   | cons q e ih =>
     rw [toWalk_cons, Walk.support_concat, ih]
     simp [vertices]
+
+/-- The darts of the walk of a directed walk are the arrows of the directed walk, in order. -/
+@[simp]
+theorem darts_toWalk (q : ArrowWalk G.AdjHom u v) :
+    q.toWalk.darts = q.arrows.map fun a ↦ ⟨(a.1, a.2.1), a.2.2.down⟩ := by
+  induction q with
+  | nil => simp
+  | cons q e ih => simp [ih]
 
 @[simp]
 theorem length_toWalk (q : ArrowWalk G.AdjHom u v) : q.toWalk.length = q.length := by

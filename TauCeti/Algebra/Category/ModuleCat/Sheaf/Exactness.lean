@@ -21,6 +21,7 @@ public import Mathlib.CategoryTheory.Sites.EpiMono
 public import TauCeti.CategoryTheory.Sites.Preadditive
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Whiskering
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # Forgetting and extending scalars for sheaves of modules
@@ -45,6 +46,8 @@ sectionwise composition and sheafification then preserve the required finite lim
   finite colimits;
 * `TauCeti.SheafOfModules.shortExact_map_toSheaf`: a short exact sequence of sheaves of modules
   stays short exact after forgetting the module structures.
+* `SheafOfModules.epi_iff_isLocallySurjective`: a morphism of sheaves of modules is an epimorphism
+  if and only if it is locally surjective, that is, every section of the target lifts locally.
 * `SheafOfModules.isLocallySurjective_val_of_epi`: an epimorphism of sheaves of modules is locally
   surjective on sections.
 * `CategoryTheory.Sheaf.mem_ker_sheafCompose_forget₂_map_iff`: a section of a sheaf of
@@ -127,11 +130,21 @@ theorem shortExact_map_toSheaf [HasSheafify J AddCommGrpCat.{v}]
     (S.map (toSheaf.{v} R)).ShortExact :=
   hS.map_of_exact _
 
+/-- **Epimorphisms of sheaves of modules are the locally surjective morphisms.** A morphism
+`f : M ⟶ N` of sheaves of modules is an epimorphism if and only if every section of `N` lifts to `M`
+locally. -/
+theorem _root_.SheafOfModules.epi_iff_isLocallySurjective [HasWeakSheafify J AddCommGrpCat.{v}]
+    {M N : _root_.SheafOfModules.{v} R} (f : M ⟶ N) :
+    Epi f ↔ PresheafOfModules.IsLocallySurjective J f.val := by
+  have := hasSheafify_of_hasWeakSheafify J AddCommGrpCat.{v}
+  -- By definition `((toSheaf R).map f).hom` is `(PresheafOfModules.toPresheaf R.obj).map f.val`.
+  exact ((toSheaf R).epi_map_iff_epi f).symm.trans (Sheaf.isLocallySurjective_iff_epi' _ _).symm
+
 /-- An epimorphism of sheaves of modules is locally surjective on sections. -/
-instance _root_.SheafOfModules.isLocallySurjective_val_of_epi [HasSheafify J AddCommGrpCat.{v}]
+instance _root_.SheafOfModules.isLocallySurjective_val_of_epi [HasWeakSheafify J AddCommGrpCat.{v}]
     {M N : _root_.SheafOfModules.{v} R} (φ : M ⟶ N) [Epi φ] :
     PresheafOfModules.IsLocallySurjective J φ.val :=
-  (Sheaf.isLocallySurjective_iff_epi' (φ := (toSheaf _).map φ)).mpr inferInstance
+  (epi_iff_isLocallySurjective φ).1 inferInstance
 
 end SheafOfModules
 

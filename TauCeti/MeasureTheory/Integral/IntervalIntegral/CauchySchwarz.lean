@@ -93,22 +93,27 @@ theorem MeasureTheory.Lp.norm_intervalIntegral_le_sqrt_mul_norm {F : Type*}
 
 namespace TauCeti
 
-/-- **From a pointwise to an `L²` bound.** If `‖w t‖ ≤ B ∫₀ᵈ ‖f‖` for every `t ∈ [0, d]`, then
-`∫₀ᵈ ‖w‖² ≤ d² B² ∫₀ᵈ ‖f‖²`, by the Cauchy–Schwarz inequality `(∫₀ᵈ ‖f‖)² ≤ d ∫₀ᵈ ‖f‖²`. -/
+/-- **From a pointwise to an `L²` bound.** For `‖f‖²` integrable on `[0, d]`, if
+`‖w t‖ ≤ B ∫₀ᵈ ‖f‖` for every `t ∈ [0, d]`, then `∫₀ᵈ ‖w‖² ≤ d² B² ∫₀ᵈ ‖f‖²`, by the
+Cauchy–Schwarz inequality `(∫₀ᵈ ‖f‖)² ≤ d ∫₀ᵈ ‖f‖²`. -/
 theorem integral_norm_sq_le_of_forall_norm_le_mul {X : Type*} [NormedAddCommGroup X] {d B : ℝ}
-    (hd : 0 ≤ d) {w f : ℝ → X} (hw : Continuous w) (hf : Continuous f)
+    (hd : 0 ≤ d) {w f : ℝ → X} (hf : IntervalIntegrable (fun t ↦ ‖f t‖ ^ 2) volume 0 d)
     (h : ∀ t ∈ Icc 0 d, ‖w t‖ ≤ B * ∫ s in 0..d, ‖f s‖) :
     ∫ t in 0..d, ‖w t‖ ^ 2 ≤ d ^ 2 * B ^ 2 * ∫ t in 0..d, ‖f t‖ ^ 2 := by
+  by_cases hw : IntervalIntegrable (fun t ↦ ‖w t‖ ^ 2) volume 0 d
+  swap
+  · rw [intervalIntegral.integral_undef hw]
+    have := intervalIntegral.integral_nonneg (μ := volume) hd fun t _ ↦ sq_nonneg ‖f t‖
+    positivity
   set F := ∫ s in 0..d, ‖f s‖
   have hCS : F ^ 2 ≤ d * ∫ s in 0..d, ‖f s‖ ^ 2 := by
     have h := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq
-      (μ := volume) (fun s ↦ ‖f s‖) (Ioc 0 d) measure_Ioc_lt_top.ne
-      ((hf.norm.pow 2).integrableOn_Icc.mono_set Ioc_subset_Icc_self)
+      (μ := volume) (fun s ↦ ‖f s‖) (Ioc 0 d) measure_Ioc_lt_top.ne hf.1
     rwa [Real.volume_real_Ioc_of_le hd, sub_zero, ← intervalIntegral.integral_of_le hd,
       ← intervalIntegral.integral_of_le hd] at h
   calc ∫ t in 0..d, ‖w t‖ ^ 2 ≤ ∫ _ in 0..d, (B * F) ^ 2 :=
-        intervalIntegral.integral_mono_on hd ((hw.norm.pow 2).intervalIntegrable _ _)
-          intervalIntegrable_const fun t ht ↦ pow_le_pow_left₀ (norm_nonneg _) (h t ht) 2
+        intervalIntegral.integral_mono_on hd hw intervalIntegrable_const
+          fun t ht ↦ pow_le_pow_left₀ (norm_nonneg _) (h t ht) 2
     _ = d * B ^ 2 * F ^ 2 := by rw [intervalIntegral.integral_const, smul_eq_mul]; ring
     _ ≤ d * B ^ 2 * (d * ∫ s in 0..d, ‖f s‖ ^ 2) := by gcongr
     _ = d ^ 2 * B ^ 2 * ∫ s in 0..d, ‖f s‖ ^ 2 := by ring

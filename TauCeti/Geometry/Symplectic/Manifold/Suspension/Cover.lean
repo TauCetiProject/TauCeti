@@ -19,10 +19,12 @@ The map `((s, t), x) ↦ ([s], [t, x])` from `(ℝ × ℝ) × M` to the symplect
 `(ℝ / ℤ) × Y_φ` is a surjective smooth local diffeomorphism. Its fibres are the orbits of
 `((s, t), x) ↦ ((s + n, t + k), φ ^ (-k) x)` for integers `n` and `k`.
 
-This file describes its differential and proves that it pulls the suspension form
-`Ω = ds ∧ dt + σ_v` back to the product form `ds ∧ dt + σ`. These identities allow tensor
-constructions on the product to descend to the suspension. The map of suspensions induced by a map
-`g` intertwining two monodromies lifts along the covering maps to `id × g`
+This file describes its differential, with the seam identity satisfied by the images of vertical
+vectors at a periodic point (`TauCeti.SmoothMappingTorus.mfderiv_suspensionCover_add_natCast`), and
+proves that it pulls the suspension form `Ω = ds ∧ dt + σ_v` back to the product form
+`ds ∧ dt + σ`. These identities allow tensor constructions on the product to descend to the
+suspension. The map of suspensions induced by a map `g` intertwining two monodromies lifts along the
+covering maps to `id × g`
 (`TauCeti.SmoothMappingTorus.prodMap_map_suspensionCover`).
 
 They also compute the orientation of the symplectic suspension. When `σ` is nondegenerate, the
@@ -195,6 +197,43 @@ theorem mfderiv_suspensionCover_mk_zero (s t : ℝ) (x : M) (v : TangentSpace I 
           ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v))) := by
   have h := mfderiv_suspensionCover_mk φ s t x 0 0 v
   rwa [Prod.mk_zero_zero, map_zero] at h
+
+/-- The differential of the covering map along the fibre `{c} × M` is the restriction of its
+differential to the vertical vectors. -/
+theorem hasMFDerivAt_suspensionCover_prodMk (c : ℝ × ℝ) (y : M) :
+    HasMFDerivAt I (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (fun y : M ↦ suspensionCover φ (c, y)) y
+      ((mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) (c, y)).comp
+        (ContinuousLinearMap.inr ℝ (ℝ × ℝ) E)) :=
+  (((isLocalDiffeomorph_suspensionCover φ).contMDiff.mdifferentiable (by simp) (c, y)).hasMFDerivAt
+    ).comp y ((hasMFDerivAt_const _ _).prodMk (hasMFDerivAt_id y))
+
+/-- **The seam identity of the covering map at a periodic point.** If `φ^d x = x`, the differential
+of the covering map sends the vertical vector `u` at `((s, t + d), x)` to the image of the vertical
+vector `R u` at `((s, t), x)`, for the return map `R = dφ^d_x`. -/
+theorem mfderiv_suspensionCover_add_natCast {d : ℕ} {x : M}
+    (hx : IsPeriodicPt φ d x) {R : E →L[ℝ] E}
+    (hR : HasMFDerivAt I I (⇑φ)^[d] x R) (s t : ℝ) (u : E) :
+    (mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) ((s, t + d), x)
+        ((0, u) : (ℝ × ℝ) × E) : ℝ × (ℝ × E)) =
+      mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) ((s, t), x)
+        ((0, R u) : (ℝ × ℝ) × E) := by
+  -- The vertical vectors `(0, v)` are read in the tangent spaces of the product `(ℝ × ℝ) × M`.
+  have e (c : ℝ × ℝ) (v : TangentSpace I x) := congrArg
+    (mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) (c, x))
+    ((Manifold.tangentSpaceProdEquiv_symm_apply (c, x)
+      ((0 : TangentSpace 𝓘(ℝ, ℝ × ℝ) c), v)).symm)
+  have hseam : mfderiv I (𝓘(ℝ).prod I) (mk φ t) ((⇑φ)^[d] x) (mfderiv I I (⇑φ)^[d] x u) =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (R u) := by
+    rw [hR.mfderiv]
+    exact congrArg (fun T : E →L[ℝ] ℝ × E ↦ T (R u)) (mfderiv_congr_point hx.eq)
+  have key := (mfderiv_mk_apply φ (by simp) (t + d) x u).symm.trans
+    ((mfderiv_mk_add_natCast φ (by simp) t d x u).trans
+      (hseam.trans (mfderiv_mk_apply φ (by simp) t x (R u))))
+  refine (e _ u).trans ((mfderiv_suspensionCover_mk_zero φ s (t + d) x u).trans (Eq.trans ?_
+    ((mfderiv_suspensionCover_mk_zero φ s t x (R u)).symm.trans (e _ (R u)).symm)))
+  exact (Manifold.tangentSpaceProdEquiv_symm_apply (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) _ _).trans
+    ((congrArg (fun w ↦ ((0 : ℝ), w)) key).trans
+      (Manifold.tangentSpaceProdEquiv_symm_apply (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) _ _).symm)
 
 /-! ### The pulled back symplectic form -/
 

@@ -137,6 +137,12 @@ theorem cubicalChainSumReverse_lof {n : ℕ} (c : NormalizedCubicalChain X R n) 
       cubicalChainLof X R n (reverse X R n c) :=
   DirectSum.lmap_lof _ n c
 
+/-- The dimension `n` component of the signed reversal is the signed reversal of the component. -/
+@[simp]
+theorem cubicalChainSumReverse_apply (a : normalizedCubicalChainAlgebra X R) (n : ℕ) :
+    cubicalChainSumReverse X R a n = reverse X R n (a n) :=
+  DirectSum.lmap_apply _ a n
+
 /-- **The signed reversal is an involution** on the direct sum. -/
 @[simp]
 theorem cubicalChainSumReverse_cubicalChainSumReverse (a : normalizedCubicalChainAlgebra X R) :
