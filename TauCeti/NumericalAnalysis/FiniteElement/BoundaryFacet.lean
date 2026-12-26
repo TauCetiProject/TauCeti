@@ -50,7 +50,7 @@ meeting exactly in a closed facet share a facet
 (`TauCeti.SimplicialMesh.sharesFacet_of_closedInterior_faceOpposite_eq`). The points of the
 intersection outside the open region lie on faces of codimension two, a set that is null for the
 `(d - 1)`-dimensional Hausdorff measure
-(`TauCeti.SimplicialMesh.SharesFacet.euclideanHausdorffMeasure_inter_diff_eq_zero`).
+(`TauCeti.SimplicialMesh.SharesFacet.euclideanHausdorffMeasure_inter_sdiff_eq_zero`).
 So statements about Sobolev functions on the open region, such as the agreement of the traces from
 the two sides, hold almost everywhere on the whole common facet.
 
@@ -370,21 +370,16 @@ theorem SharesFacet.exists_closedInterior_faceOpposite_eq {M : SimplicialMesh d}
 theorem sharesFacet_of_closedInterior_faceOpposite_eq {i i' : Fin M.numCells} {j : Fin (d + 1)}
     (h : ((M.cell i).faceOpposite j).closedInterior =
       (M.cell i).closedInterior ∩ (M.cell i').closedInterior) : M.SharesFacet i i' := by
-  -- The vertex opposite the facet is not a vertex of the cell `i'`.
-  have hj : (M.cell i).points j ∉ range (M.cell i').points := by
-    rintro ⟨m, hm⟩
-    have hmem : (M.cell i).points j ∈ ((M.cell i).faceOpposite j).closedInterior :=
-      h ▸ ⟨(M.cell i).point_mem_closedInterior j, hm ▸ (M.cell i').point_mem_closedInterior m⟩
-    have h0 := (M.mem_facet_iff.mp hmem).2
-    rw [M.bc_points, ite_eq_left rfl] at h0
-    exact one_ne_zero h0
   have heq : range (M.cell i).points ∩ range (M.cell i').points =
       range ((M.cell i).faceOpposite j).points := by
     refine Subset.antisymm ?_ (subset_inter ?_
       (M.closedInterior_faceOpposite_subset_iff.1 (h ▸ inter_subset_right)))
-    · rintro _ ⟨⟨m, rfl⟩, hm⟩
+    · rintro _ ⟨⟨m, rfl⟩, m', hm'⟩
       rw [Affine.Simplex.range_faceOpposite_points]
-      exact ⟨m, fun hmj => hj (by rwa [← mem_singleton_iff.1 hmj]), rfl⟩
+      -- A vertex of both cells lies in the common facet, so it is not the opposite vertex.
+      exact ⟨m, (M.cell i).point_mem_closedInterior_faceOpposite_iff.1
+        (h ▸ ⟨(M.cell i).point_mem_closedInterior m,
+          hm' ▸ (M.cell i').point_mem_closedInterior m'⟩), rfl⟩
     · rw [Affine.Simplex.range_faceOpposite_points]
       exact image_subset_range _ _
   classical
@@ -398,7 +393,7 @@ open MeasureTheory in
 intersection of two cells sharing a facet that are not interior points of the mesh region lie on
 faces of codimension two of the first cell, so they form a null set for the `(d - 1)`-dimensional
 Hausdorff measure. -/
-theorem SharesFacet.euclideanHausdorffMeasure_inter_diff_eq_zero {M : SimplicialMesh d}
+theorem SharesFacet.euclideanHausdorffMeasure_inter_sdiff_eq_zero {M : SimplicialMesh d}
     {i i' : Fin M.numCells} (h : M.SharesFacet i i') :
     μHE[d - 1] (((M.cell i).closedInterior ∩ (M.cell i').closedInterior) \ M.domainOpens) = 0 := by
   obtain ⟨j, hF, hj⟩ := h.exists_faceOpposite_subset_and_closedInterior_eq

@@ -21,7 +21,7 @@ Sobolev function has no jump across the shared facets of a mesh.
 The traces from two simplices inside an open set agree almost everywhere on the part of the common
 facet inside that set (`Affine.Simplex.facetTrace_restrictL_ae_eq_facetTrace_restrictL`). For the
 mesh region, the remaining part of the facet is null
-(`TauCeti.SimplicialMesh.SharesFacet.euclideanHausdorffMeasure_inter_diff_eq_zero`).
+(`TauCeti.SimplicialMesh.SharesFacet.euclideanHausdorffMeasure_inter_sdiff_eq_zero`).
 -/
 
 public section
@@ -54,15 +54,13 @@ theorem facetTrace_restrictL_ae_eq_of_closedInterior_faceOpposite_eq (hp : p ≠
     finrank_euclideanSpace_fin hp (by rw [hl, hl', inter_comm]) (M.cellOpen_le_domainOpens j)
     (M.cellOpen_le_domainOpens j') u
   -- The common facet lies in the open region up to a null set.
-  have hnull := SharesFacet.euclideanHausdorffMeasure_inter_diff_eq_zero
+  have hnull := SharesFacet.euclideanHausdorffMeasure_inter_sdiff_eq_zero
     (M.sharesFacet_of_closedInterior_faceOpposite_eq hl)
   rw [Nat.add_sub_cancel, ← hl] at hnull
   have hae : ∀ᵐ x ∂(μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-      ((M.cell j).faceOpposite l).closedInterior, x ∈ M.domainOpens := by
-    rw [ae_restrict_iff' ((M.cell j).faceOpposite l).isClosed_closedInterior.measurableSet]
-    exact (measure_eq_zero_iff_ae_notMem.1 hnull).mono fun x hx hxS ↦ by
-      by_contra h
-      exact hx ⟨hxS, h⟩
+      ((M.cell j).faceOpposite l).closedInterior, x ∈ M.domainOpens :=
+    (ae_restrict_iff' ((M.cell j).faceOpposite l).isClosed_closedInterior.measurableSet).2
+      (ae_subset.2 hnull)
   filter_upwards [hae, (ae_restrict_iff' M.domainOpens.isOpen.measurableSet).1 htr] with x hx h
   exact h hx
 
