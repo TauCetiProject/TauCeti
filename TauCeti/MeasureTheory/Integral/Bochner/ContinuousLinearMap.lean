@@ -7,6 +7,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -48,6 +49,10 @@ multiples of the vectors `w i` lies in their closed span
 any function with finite range taking values almost everywhere in an `R`-submodule `P` belongs to
 `P` (`MeasureTheory.integral_mem_of_finite_range`), for any `[SMul ℝ R]` with
 `[IsScalarTower ℝ R E]`, with no topology, integrability or completeness hypothesis.
+
+The compact operators into a complete space form a closed submodule, so a Bochner integral of
+operators that are compact almost everywhere is compact
+(`ContinuousLinearMap.isCompactOperator_integral`).
 
 For integrable real functions `f` and `g`, the integral of the complex function `f + g i` is
 `∫ f + (∫ g) i` (`TauCeti.integral_ofReal_add_ofReal_mul_I`). Mathlib's `integral_re_add_im`
@@ -250,6 +255,21 @@ theorem integral_mem_of_finite_range {X E R : Type*} [MeasurableSpace X] [Normed
   exact (Submodule.span_le (p := P.restrictScalars ℝ)).2 Set.inter_subset_right hS
 
 end MeasureTheory
+
+namespace ContinuousLinearMap
+
+variable {X 𝕜 E F : Type*} [MeasurableSpace X] {μ : Measure X} [RCLike 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F] [CompleteSpace F]
+
+/-- A Bochner integral of almost everywhere compact operators is a compact operator. No
+integrability is needed, since otherwise the integral is `0`. -/
+theorem isCompactOperator_integral {T : X → E →L[𝕜] F} (hT : ∀ᵐ x ∂μ, IsCompactOperator (T x)) :
+    IsCompactOperator (∫ x, T x ∂μ : E →L[𝕜] F) :=
+  integral_mem_of_isClosed (K := compactOperator (RingHom.id 𝕜) E F)
+    isClosed_setOfPred_isCompactOperator hT
+
+end ContinuousLinearMap
 
 namespace TauCeti
 

@@ -22,7 +22,7 @@ unipotent.
 
 ## Main results
 
-* `TauCeti.crossedCocycleFunctor.exists_pos_isUnipotentPoint_apply_pow`: this statement.
+* `TauCeti.CrossedCocycle.exists_pos_isUnipotentPoint_apply_pow`: this statement.
 
 ## References
 
@@ -36,20 +36,20 @@ open WithConv
 
 universe u v w
 
-namespace TauCeti.crossedCocycleFunctor
+namespace TauCeti.CrossedCocycle
 
 open _root_.TauCeti.HopfAlgebra
 
 variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H]
   {Q : Type v} [Group Q]
-  {W : Type w} [Group W] (η : W →* Q)
+  {W : Type w} [Group W] {η : W →* Q}
 
 /-- Let `σ * τ * σ⁻¹` and `τ ^ N` agree modulo a finite normal subgroup `B`, with `1 < N` and with
 `η σ` of finite order, and let `c` be a crossed cocycle with values in a domain. Then there is a
 positive power `t` of `τ`, depending on `c`, that acts trivially, satisfies
 `σ * t * σ⁻¹ = t ^ N`, and has `c t` unipotent. -/
 theorem exists_pos_isUnipotentPoint_apply_pow {K : Type u} [CommRing K] [IsDomain K]
-    [Algebra k K] (φ : Q →* MulAut (WithConv (H →ₐ[k] K)))
+    [Algebra k K] {φ : Q →* MulAut (WithConv (H →ₐ[k] K))}
     (c : CrossedCocycle (φ.comp η)) (B : Subgroup W) [B.Normal] [Finite B] {σ τ : W}
     {N : ℕ} (hN : 1 < N) (hrel : σ * τ * σ⁻¹ / τ ^ N ∈ B) (hσ : IsOfFinOrder (η σ)) :
     ∃ m : ℕ, 0 < m ∧ η (τ ^ m) = 1 ∧ σ * τ ^ m * σ⁻¹ = (τ ^ m) ^ N ∧
@@ -70,8 +70,8 @@ theorem exists_pos_isUnipotentPoint_apply_pow {K : Type u} [CommRing K] [IsDomai
     refine mul_right_cancel (b := η τ ^ m₁) ?_
     rw [pow_sub_one_mul (Nat.ne_of_gt (Nat.zero_lt_of_lt hNd)), one_mul]
     exact h2.symm
-  have hαt : (φ.comp η) t = 1 := by rw [MonoidHom.comp_apply, hηt, map_one]
-  have hασ : (φ.comp η) (σ ^ d) = 1 := by rw [MonoidHom.comp_apply, map_pow, hσd, map_one]
+  have hαt : (φ.comp η) t = 1 := by rw [MonoidHom.comp_apply, hηt, _root_.map_one]
+  have hασ : (φ.comp η) (σ ^ d) = 1 := by rw [MonoidHom.comp_apply, map_pow, hσd, _root_.map_one]
   have hrel' : c (σ ^ d) * c t * (c (σ ^ d))⁻¹ = c t ^ N ^ d := by
     rw [← c.apply_pow_of_eq_one hαt,
       ← pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow (hconj _) d,
@@ -84,4 +84,4 @@ theorem exists_pos_isUnipotentPoint_apply_pow {K : Type u} [CommRing K] [IsDomai
   rw [ht, c.apply_pow_of_eq_one hαt]
   exact hu
 
-end TauCeti.crossedCocycleFunctor
+end TauCeti.CrossedCocycle

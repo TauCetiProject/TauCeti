@@ -13,13 +13,17 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
 /-!
 # The polynomial curve through the powers of a unipotent point
 
-Let `u` be a unipotent point of an affine group `Spec H` over a field `k` of characteristic zero.
-There is a point of `Spec H` with values in `k[X]` whose value at each natural number `n` is
-`u ^ n`. The construction uses the curve `t ↦ exp (t * log u)`.
+Let `u` be a unipotent point of an affine group `Spec H` over a field `k`. The right translation by
+`u` is locally unipotent on the coordinate algebra `H`, in every characteristic. If `k` has
+characteristic zero, then there is a point of `Spec H` with values in `k[X]` whose value at each
+natural number `n` is `u ^ n`. The construction uses the curve `t ↦ exp (t * log u)`.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.IsUnipotentPoint.exists_mapValue_aeval_natCast_eq_pow`: the curve exists.
+* `TauCeti.HopfAlgebra.IsUnipotentPoint.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero`:
+  the right translation by a unipotent point is locally unipotent.
+* `TauCeti.HopfAlgebra.IsUnipotentPoint.exists_mapValue_aeval_natCast_eq_pow`: the curve exists in
+  characteristic zero.
 -/
 
 public section
@@ -63,9 +67,6 @@ theorem IsUnipotentPoint.exists_mapValue_aeval_natCast_eq_pow {u : WithConv (H �
   have h1 : Bialgebra.expPointAt d hd (1 : k) = u := by
     rw [Bialgebra.expPointAt_one, expPoint_logPoint, toConv_ofConv]
   refine ⟨Bialgebra.expPointAt d hd X, fun n ↦ ?_⟩
-  rw [Bialgebra.mapValue_expPointAt, aeval_X]
-  have h2 := map_pow (Bialgebra.expPointHom d hd k) (Multiplicative.ofAdd (1 : k)) n
-  simpa only [Bialgebra.expPointHom_apply, toAdd_pow, toAdd_ofAdd, nsmul_eq_mul, mul_one, h1]
-    using h2
+  rw [Bialgebra.mapValue_expPointAt, aeval_X, ← nsmul_one, Bialgebra.expPointAt_nsmul, h1]
 
 end TauCeti.HopfAlgebra

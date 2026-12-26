@@ -54,6 +54,8 @@ spectrum is homeomorphic to `Spec ℤ_p`, but `x₁ ≠ 0` is killed by `p`.
 * `AlgebraicGeometry.Scheme.Hom.flat_iff_dense_setOf_ne_closedPoint`: a locally Noetherian
   scheme over a discrete valuation ring with reduced special fibre is flat exactly when its
   generic fibre is dense.
+* `AlgebraicGeometry.Scheme.Hom.flat_iff_generalizingMap`: under the same hypotheses, the scheme is
+  flat exactly when its structure morphism is generalizing.
 
 ## References
 
@@ -163,5 +165,14 @@ theorem flat_iff_dense_setOf_ne_closedPoint [IsLocallyNoetherian X] (toBase : X 
   refine IsZariskiLocalAtSource.of_openCover X.affineOpenCover.openCover fun i ↦ ?_
   have : IsOpenImmersion (X.affineOpenCover.f i) := X.affineOpenCover.map_prop i
   exact flat_comp_of_isOpenImmersion toBase (X.affineOpenCover.f i) h
+
+/-- **Flatness over a discrete valuation ring from lifting of points.** A locally Noetherian scheme
+over a discrete valuation ring whose special fibre is reduced is flat exactly when its structure
+morphism is generalizing. -/
+theorem flat_iff_generalizingMap [IsLocallyNoetherian X] (toBase : X ⟶ Spec (.of R))
+    [IsReduced (specialFiber R toBase).left] : Flat toBase ↔ GeneralizingMap toBase :=
+  ⟨fun _ ↦ Flat.generalizingMap toBase, fun h ↦ toBase.flat_iff_dense_setOf_ne_closedPoint.2
+    (toBase.dense_setOf_ne_closedPoint_of_generalizingMap
+      (IsDiscreteValuationRing.not_a_field R) h)⟩
 
 end AlgebraicGeometry.Scheme.Hom
