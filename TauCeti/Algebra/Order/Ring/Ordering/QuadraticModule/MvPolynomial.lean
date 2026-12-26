@@ -19,7 +19,10 @@ For generators `g : Fin k → MvPolynomial ι ℝ`, `K(g)` (`TauCeti.basicClosed
 closed semi-algebraic set `{x | g₁(x) ≥ 0, …, g_k(x) ≥ 0}`. Every element of the generated
 quadratic module `Q(g)` (`TauCeti.quadraticModuleOf g`) or of the generated preprime `P(g)`
 (`TauCeti.preprimeOf g`) is nonnegative on `K(g)` (`TauCeti.eval_nonneg_of_mem_quadraticModuleOf`
-and `TauCeti.eval_nonneg_of_mem_preprimeOf`).
+and `TauCeti.eval_nonneg_of_mem_preprimeOf`), and `K(g)` is exactly the set of points where
+every element of `Q(g)`, or of `P(g)`, is nonnegative
+(`TauCeti.forall_mem_quadraticModuleOf_eval_nonneg_iff`,
+`TauCeti.forall_mem_preprimeOf_eval_nonneg_iff`).
 
 A quadratic module `Q` of `ℝ[x₁, …, x_d]` is Archimedean exactly when it contains `N - ∑ xᵢ²` for
 some `N`, and exactly when it contains some `Nᵢ - xᵢ²` for each `i`
@@ -85,6 +88,17 @@ theorem eval_nonneg_of_mem_preprimeOf {x : ι → ℝ} (hx : x ∈ basicClosedSe
   simp only [Finsupp.sum, map_sum, map_mul, MvPolynomial.algebraMap_eq, eval_C, map_prod, map_pow]
   exact Finset.sum_nonneg fun n _ =>
     mul_nonneg (hc n) (Finset.prod_nonneg fun j _ => pow_nonneg (hx j) _)
+
+/-- A point lies in `K(g)` exactly when every element of `Q(g)` is nonnegative there. -/
+theorem forall_mem_quadraticModuleOf_eval_nonneg_iff {x : ι → ℝ} :
+    (∀ p ∈ quadraticModuleOf g, 0 ≤ eval x p) ↔ x ∈ basicClosedSet g :=
+  ⟨fun h j ↦ h _ (apply_mem_quadraticModuleOf j),
+    fun hx _ hp ↦ eval_nonneg_of_mem_quadraticModuleOf hx hp⟩
+
+/-- A point lies in `K(g)` exactly when every element of `P(g)` is nonnegative there. -/
+theorem forall_mem_preprimeOf_eval_nonneg_iff {x : ι → ℝ} :
+    (∀ p ∈ preprimeOf g, 0 ≤ eval x p) ↔ x ∈ basicClosedSet g :=
+  ⟨fun h j ↦ h _ (apply_mem_preprimeOf j), fun hx _ hp ↦ eval_nonneg_of_mem_preprimeOf hx hp⟩
 
 /-- `K(g)` is closed. -/
 theorem isClosed_basicClosedSet (g : Fin k → MvPolynomial ι ℝ) : IsClosed (basicClosedSet g) := by

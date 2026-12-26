@@ -12,9 +12,12 @@ public import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
 
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Interpolation
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.Instances.NNReal.UniformGrid
 import TauCeti.Topology.Instances.NNReal.OrderIso
 import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # J1 convergence by uniformly small time changes
@@ -42,7 +45,16 @@ original path, using the same small-oscillation partition and interpolation mach
   for the reverse implication.
 * `TauCeti.Cadlag.exists_orderIso_tendstoLocallyUniformly_of_tendsto`: time changes aligning
   a J1-convergent family locally uniformly, with inverses tending uniformly to the identity.
+* `TauCeti.Cadlag.tendsto_iff_exists_orderIso_tendstoLocallyUniformly`: the characterization of J1
+  convergence by time changes tending pointwise to the identity and aligning the paths locally
+  uniformly.
+* `TauCeti.Cadlag.tendsto_of_forall_apply_eq`: applying varying maps to the values of a
+  J1-convergent family preserves J1 convergence, if the maps converge jointly with their argument.
+* `TauCeti.Cadlag.isClosed_setOf_monotone`: the monotone paths form a J1-closed set.
 * `TauCeti.Cadlag.continuous_timeChange`: a fixed time change acts continuously.
+* `TauCeti.Cadlag.exists_orderIso_apply_eq_of_tendsto_of_continuousAt`: time changes realizing J1
+  convergence can be chosen to send a continuity time `s` of the limit to prescribed times that
+  tend to `s`, and are `0` exactly when `s` is.
 * `TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt`: time changes realizing J1
   convergence can be chosen to fix a continuity time of the limit.
 * `TauCeti.Cadlag.continuousAt_finStepPath`: step paths depend jointly continuously on their jump
@@ -258,12 +270,54 @@ theorem exists_orderIso_tendstoLocallyUniformly_of_tendsto (h : Tendsto x l (�
     simpa only [OrderIso.apply_symm_apply, id_eq] using
       (le_iSup (fun s ↦ edist (r i s) s) ((r i).symm t)).trans_lt hi
   · refine tendstoLocallyUniformly_of_forall_exists_nhds fun t ↦
-      ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t), ?_⟩
-    rw [EMetric.tendstoUniformlyOn_iff]
-    intro ε hε
-    filter_upwards [(hx (t + 1)).eventually_lt_const hε] with i hi s hs
-    rw [edist_comm]
-    exact (le_iSup₂_of_le s hs le_rfl).trans_lt hi
+      ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t),
+        tendstoUniformlyOn_iff_tendsto_iSup_edist.2 (hx (t + 1))⟩
+
+/-- The monotone càdlàg paths form a closed set in the J1 topology. -/
+theorem isClosed_setOf_monotone [Preorder E] [OrderClosedTopology E] :
+    IsClosed {y : Cadlag E | Monotone y} := by
+  refine isClosed_iff_frequently.2 fun y hy ↦ ?_
+  obtain ⟨r, -, hr⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto
+    (tendsto_id : Tendsto id (𝓝 y) (𝓝 y))
+  exact monotone_of_frequently_monotone_of_tendsto
+    (hy.mono fun z hz ↦ Monotone.comp hz (r z).monotone) fun t ↦ hr.tendsto_at t
+
+/-- **Applying converging maps to J1-convergent paths.** Let `y i → y₀` in the J1 topology, and let
+`F i b → f a` jointly in the index and in `b → a`, for every `a` in the closure of the values of
+`y₀` on any bounded horizon. If `w i` is eventually the path `t ↦ F i (y i t)` and `w₀` is the path
+`t ↦ f (y₀ t)`, then `w i → w₀` in the J1 topology. The left limits of `y₀` lie in these closures,
+which is why its values alone would not suffice. -/
+theorem tendsto_of_forall_apply_eq {X : Type*} [PseudoEMetricSpace X] {y : ι → Cadlag X}
+    {y₀ : Cadlag X} {w : ι → Cadlag E} {w₀ : Cadlag E} {F : ι → X → E} {f : X → E}
+    (hF : ∀ T : ℝ≥0, ∀ a ∈ closure (y₀ '' Iic T),
+      Tendsto (fun p : ι × X ↦ F p.1 p.2) (l ×ˢ 𝓝 a) (𝓝 (f a)))
+    (hy : Tendsto y l (𝓝 y₀)) (hw : ∀ᶠ i in l, ∀ t, w i t = F i (y i t))
+    (hw₀ : ∀ t, w₀ t = f (y₀ t)) : Tendsto w l (𝓝 w₀) := by
+  obtain ⟨r, hr, hx⟩ := tendsto_iff_exists_orderIso.1 hy
+  refine tendsto_iff_exists_orderIso.2 ⟨r, hr, fun T ↦ ?_⟩
+  have hK : IsCompact (closure (y₀ '' Iic T)) :=
+    y₀.isCadlag.isCompact_closure_image (Icc_bot (a := T) ▸ isCompact_Icc)
+  have h := hK.tendstoUniformlyOn_comp_of_forall_tendsto (hF T)
+    (tendstoUniformlyOn_iff_tendsto_iSup_edist.2 (hx T))
+    ((mapsTo_image _ _).mono_right subset_closure)
+  refine (tendstoUniformlyOn_iff_tendsto_iSup_edist.1 h).congr' (hw.mono fun i hwi ↦ ?_)
+  simp only [hwi, hw₀]
+
+/-- **J1 convergence through locally uniform convergence.** A family converges in the J1 topology
+exactly when some time changes tending pointwise to the identity align the paths locally
+uniformly. -/
+theorem tendsto_iff_exists_orderIso_tendstoLocallyUniformly :
+    Tendsto x l (𝓝 y) ↔ ∃ r : ι → ℝ≥0 ≃o ℝ≥0, (∀ t, Tendsto (fun i ↦ r i t) l (𝓝 t)) ∧
+      TendstoLocallyUniformly (fun i t ↦ x i (r i t)) y l := by
+  constructor
+  · intro h
+    obtain ⟨r, hr, hx⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto h
+    refine ⟨r, fun t ↦ EMetric.tendsto_nhds.2 fun ε hε ↦ ?_, hx⟩
+    filter_upwards [EMetric.tendstoUniformly_iff.1 hr ε hε] with i hi
+    simpa using hi (r i t)
+  · rintro ⟨r, hr, hx⟩
+    exact tendsto_of_tendsto_orderIso hr fun T ↦ tendstoUniformlyOn_iff_tendsto_iSup_edist.1 <|
+      tendstoLocallyUniformly_iff_forall_isCompact.1 hx _ (Icc_bot (a := T) ▸ isCompact_Icc)
 
 /-- If `x i ∘ m i → y` uniformly on bounded horizons, `y` is continuous at `s`, and `φ i` moves
 only times within `2 D i` of `s`, keeping them there, with `D i → 0`, then also
@@ -308,28 +362,31 @@ private theorem tendsto_iSup_edist_comp_of_window {s : ℝ≥0} {m φ : ι → �
         edist (x i (m i u)) (y u)) (φ i t) hφT).trans hxi) hyφ
     _ = ε := ENNReal.add_halves ε
 
-/-- **Time changes fixing a continuity time.** If `x i → y` in the J1 topology and `y` is
-continuous at `s`, the time changes realizing the convergence can be chosen to fix `s`. -/
-theorem exists_orderIso_apply_eq_of_continuousAt {s : ℝ≥0}
-    (hx : Tendsto x l (𝓝 y)) (hy : ContinuousAt y s) :
-    ∃ r : ι → ℝ≥0 ≃o ℝ≥0, (∀ i, r i s = s) ∧
+/-- **Time changes sending a continuity time to nearby times.** If `x i → y` in the J1 topology,
+`y` is continuous at `s` and the times `u i` tend to `s`, the time changes realizing the convergence
+can be chosen to send `s` to `u i`. Since time changes fix `0`, the times `u i` must be positive
+when `s > 0`, and equal to `0` when `s = 0`. -/
+theorem exists_orderIso_apply_eq_of_tendsto_of_continuousAt {s : ℝ≥0} {u : ι → ℝ≥0}
+    (hu0 : ∀ i, u i = 0 ↔ s = 0) (hu : Tendsto u l (𝓝 s)) (hx : Tendsto x l (𝓝 y))
+    (hy : ContinuousAt y s) :
+    ∃ r : ι → ℝ≥0 ≃o ℝ≥0, (∀ i, r i s = u i) ∧
       Tendsto (fun i ↦ ⨆ t, edist (r i t) t) l (𝓝 0) ∧
       ∀ T : ℝ≥0, Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (x i (r i t)) (y t)) l (𝓝 0) := by
   obtain ⟨m, hm, hxm⟩ := tendsto_iff_exists_orderIso.1 hx
   rcases eq_zero_or_pos s with rfl | hs
-  · exact ⟨m, fun i ↦ by simpa only [bot_eq_zero'] using (m i).map_bot, hm, hxm⟩
-  -- The clock `m i` sends `σ i` to `s`. Precompose it with a time change `φ i` sending `s` to
+  · exact ⟨m, fun i ↦ by simpa only [(hu0 i).2 rfl, bot_eq_zero'] using (m i).map_bot, hm, hxm⟩
+  -- The clock `m i` sends `σ i` to `u i`. Precompose it with a time change `φ i` sending `s` to
   -- `σ i` and moving only times within `2 D i` of `s`, where `D i = dist (σ i) s → 0`.
-  set σ := fun i ↦ (m i).symm s
+  set σ := fun i ↦ (m i).symm (u i)
   have hσ0 (i : ι) : 0 < σ i := by
     have h0 : (m i).symm 0 = 0 := by simpa only [bot_eq_zero'] using (m i).symm.map_bot
-    simpa [σ, h0] using (m i).symm.strictMono hs
+    simpa [σ, h0] using (m i).symm.strictMono (pos_iff_ne_zero.2 (mt (hu0 i).1 hs.ne'))
   choose φ hφs hφ using fun i ↦ NNReal.exists_orderIso_apply_eq_of_pos hs (hσ0 i)
   set D := fun i ↦ dist (σ i) s
   have hD : Tendsto D l (𝓝 0) := by
     refine tendsto_iff_dist_tendsto_zero.1 (tendsto_iff_edist_tendsto_0.2 ?_)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hm (fun _ ↦ zero_le)
-      fun i ↦ ?_
+    refine tendsto_nhds_bot_mono' (by simpa using hm.add (tendsto_iff_edist_tendsto_0.1 hu))
+      fun i ↦ (edist_triangle _ (u i) _).trans (add_le_add ?_ le_rfl)
     rw [edist_comm]
     simpa [σ] using le_iSup (fun t ↦ edist (m i t) t) (σ i)
   have hφd (i : ι) (t : ℝ≥0) : edist (φ i t) t ≤ ENNReal.ofReal (4 * D i) := by
@@ -347,5 +404,14 @@ theorem exists_orderIso_apply_eq_of_continuousAt {s : ℝ≥0}
     refine (edist_triangle _ (φ i t) _).trans (add_le_add ?_ (hφd i t))
     exact le_iSup (fun t ↦ edist (m i t) t) (φ i t)
   simpa using tendsto_iSup_edist_comp_of_window hxm hy hD hφ T
+
+/-- **Time changes fixing a continuity time.** If `x i → y` in the J1 topology and `y` is
+continuous at `s`, the time changes realizing the convergence can be chosen to fix `s`. -/
+theorem exists_orderIso_apply_eq_of_continuousAt {s : ℝ≥0}
+    (hx : Tendsto x l (𝓝 y)) (hy : ContinuousAt y s) :
+    ∃ r : ι → ℝ≥0 ≃o ℝ≥0, (∀ i, r i s = s) ∧
+      Tendsto (fun i ↦ ⨆ t, edist (r i t) t) l (𝓝 0) ∧
+      ∀ T : ℝ≥0, Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (x i (r i t)) (y t)) l (𝓝 0) :=
+  exists_orderIso_apply_eq_of_tendsto_of_continuousAt (fun _ ↦ Iff.rfl) tendsto_const_nhds hx hy
 
 end TauCeti.Cadlag

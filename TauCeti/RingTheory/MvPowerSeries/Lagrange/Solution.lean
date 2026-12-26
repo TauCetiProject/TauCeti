@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams, The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
+import TauCeti.RingTheory.MvPowerSeries.InverseFunction
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
@@ -39,6 +40,9 @@ finitely many `fᵢ` contain a given monomial, so that `f` can be substituted in
   `(n + 1)`-st iterate of `f ↦ (Xᵢ φᵢ(f))ᵢ` from `0`.
 * `MvPowerSeries.constantCoeff_lagrangeSolution`: the solution has zero constant coefficients.
 * `MvPowerSeries.map_lagrangeSolution`: compatibility with ring homomorphisms.
+* `MvPowerSeries.subst_lagrangeSolution_X_mul_of_mul_eq_one`,
+  `MvPowerSeries.subst_X_mul_lagrangeSolution_of_mul_eq_one`: if every `φᵢ` is invertible, the
+  solution is the two-sided compositional inverse of the family `Xᵢ / φᵢ`.
 * `MvPowerSeries.lagrangeSolution_unit`: in one variable, the solution is
   `PowerSeries.lagrangeSolution`.
 
@@ -203,6 +207,31 @@ theorem map_lagrangeSolution {S : Type*} [CommRing S] (g : R →+* S) (φ : σ �
   refine congrFun (eq_lagrangeSolution (f := fun i ↦ map g (lagrangeSolution φ i)) fun i ↦ ?_) i
   conv_lhs => rw [lagrangeSolution_eq φ i]
   rw [map_mul, map_X, map_subst (.lagrangeSolution φ)]
+
+/-- If `φᵢ ψᵢ = 1`, substituting the solution `f` into `Xᵢ ψᵢ = Xᵢ / φᵢ` gives `Xᵢ`. -/
+theorem subst_lagrangeSolution_X_mul_of_mul_eq_one {φ : σ → MvPowerSeries σ R} {i : σ}
+    {ψ : MvPowerSeries σ R} (h : φ i * ψ = 1) : (X i * ψ).subst (lagrangeSolution φ) = X i := by
+  have hf := HasSubst.lagrangeSolution φ
+  rw [subst_mul hf, subst_X hf, lagrangeSolution_eq, mul_assoc, ← subst_mul hf, h,
+    ← substAlgHom_apply hf, map_one, mul_one]
+
+/-- If `φᵢ ψᵢ = 1` for every `i`, substituting the family `Xⱼ ψⱼ = Xⱼ / φⱼ` into the solution `f`
+gives the variables. With `MvPowerSeries.subst_lagrangeSolution_X_mul_of_mul_eq_one`, `f` is the
+two-sided compositional inverse of this family. -/
+theorem subst_X_mul_lagrangeSolution_of_mul_eq_one {φ ψ : σ → MvPowerSeries σ R}
+    (h : ∀ i, φ i * ψ i = 1) (i : σ) :
+    (lagrangeSolution φ i).subst (fun j ↦ X j * ψ j) = X i := by
+  have hf := HasSubst.lagrangeSolution φ
+  -- `f` has the form `Xⱼ χⱼ` with `χⱼ = φⱼ(f)` invertible, so it has a right inverse `k`, which
+  -- agrees with the left inverse `Xⱼ ψⱼ`
+  set k := lagrangeSolution fun j ↦ (ψ j).subst (lagrangeSolution φ)
+  have hk (j : σ) : (lagrangeSolution φ j).subst k = X j := by
+    rw [lagrangeSolution_eq φ j]
+    refine subst_lagrangeSolution_X_mul_of_mul_eq_one ?_
+    rw [← subst_mul hf, mul_comm, h, ← substAlgHom_apply hf, map_one]
+  rw [eq_of_subst_eq_X_of_subst_eq_X hf (.lagrangeSolution _)
+    (fun j ↦ subst_lagrangeSolution_X_mul_of_mul_eq_one (h j)) hk]
+  exact hk i
 
 /-- In one variable, the solution is that of the single equation `f = X φ(f)`. -/
 @[simp]

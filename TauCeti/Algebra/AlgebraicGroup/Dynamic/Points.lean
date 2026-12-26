@@ -9,10 +9,10 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import Mathlib.Algebra.Group.End
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
-import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
 # Polynomial and Laurent-valued points of a bialgebra
@@ -45,7 +45,8 @@ The antipode gives inverses of points and hence conjugation by the generic point
   infinite order (`BialgHom.eq_of_pointsHom_eq`). The value of the generic point at a unit `u` is
   `BialgHom.mapValue_laurentEval_genericPoint`, and rescaling its variable by `u` multiplies it
   by `l(u)` (`BialgHom.mapValue_rescale_genericPoint`).
-* `BialgHom.oppositeCocharacter`: the opposite cocharacter, with its point formulas
+* `BialgHom.oppositeCocharacter`: the opposite cocharacter, compatible with composition
+  (`BialgHom.oppositeCocharacter_comp`), with its point formulas
   `TauCeti.Cocharacter.pointsHom_oppositeCocharacter` and
   `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`. For a bialgebra, its generic
   point is a left inverse of the generic point of the original cocharacter
@@ -60,6 +61,8 @@ The antipode gives inverses of points and hence conjugation by the generic point
   (`BialgHom.conjugate_ofConv_groupLike`).
 * `TauCeti.Cocharacter.mapValue_ofPolyPoint` and `TauCeti.Cocharacter.mapValue_evalZeroPoint`:
   naturality of inclusion and evaluation.
+* `WithConv.comap_antipodeAlgHom_polynomialSubalgebra`: the inverse image under the antipode
+  of the polynomial locus of a point is the polynomial locus of its inverse.
 -/
 
 public section
@@ -81,6 +84,14 @@ theorem oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg
     l.oppositeCocharacter =
       (AddMonoidAlgebra.domCongrBialgEquiv R R (AddEquiv.neg ℤ)).toBialgHom.comp l :=
   (rfl)
+
+/-- The opposite of a composite cocharacter `λ ∘ φ` is the opposite of `λ` composed with `φ`. -/
+@[simp]
+theorem oppositeCocharacter_comp {K : Type*} [Semiring K] [Bialgebra R K]
+    (l : H →ₐc[R] LaurentPolynomial R) (φ : K →ₐc[R] H) :
+    (l.comp φ).oppositeCocharacter = l.oppositeCocharacter.comp φ := by
+  rw [oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg,
+    oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, BialgHom.comp_assoc]
 
 /-- On coordinates the opposite cocharacter inverts the Laurent variable. -/
 @[simp]
@@ -538,3 +549,20 @@ theorem mapDomain_evalZeroPoint (φ : H →ₐc[R] K)
   simp [evalZeroPoint_apply, BialgHom.mapDomain_apply]
 
 end BialgHom
+
+namespace WithConv
+
+variable {R H A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+  [CommSemiring A] [Algebra R A]
+
+/-- The antipode pulls the subalgebra where a Laurent-valued point takes polynomial values
+back to the corresponding subalgebra for its inverse. -/
+@[simp]
+theorem comap_antipodeAlgHom_polynomialSubalgebra (f : WithConv (H →ₐ[R] LaurentPolynomial A)) :
+    f.ofConv.polynomialSubalgebra.comap (HopfAlgebra.antipodeAlgHom R H) =
+      (f⁻¹).ofConv.polynomialSubalgebra := by
+  ext h
+  simp only [Subalgebra.mem_comap, AlgHom.mem_polynomialSubalgebra,
+    HopfAlgebra.antipodeAlgHom_apply, algHom_inv_apply]
+
+end WithConv

@@ -231,7 +231,7 @@ theorem eulerDegree_residueFiber_eq_relativePicardFppfSheafDegree {R : Type u} [
   let π := pullback.fst a f
   let q := pullback.mapSnd π ξ (ψ ≫ ξ) ψ rfl
   have : IsIso ψ := inferInstanceAs (IsIso (Spec.map (Scheme.Spec.residueFieldIso (.of R) p).inv))
-  have : IsIso q := (isPullback_mapSnd_snd ψ ξ π).isIso_fst_of_isIso
+  have : IsIso q := (isPullback_mapSnd_snd ψ ξ rfl π).isIso_fst_of_isIso
   let T := op (Over.mk a)
   have : CompactSpace ↥(pullback (pullback.fst T.unop.hom f)
       (T.unop.left.fromSpecResidueField t)) := by

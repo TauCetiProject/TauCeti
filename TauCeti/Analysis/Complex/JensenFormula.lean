@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Integral.Circle.Average
 import TauCeti.MeasureTheory.Integral.PolarCoord
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Jensen's inequality at a zero of the centre, and relative zero counts
@@ -165,9 +166,7 @@ theorem AnalyticOnNhd.sum_divisor_le_analyticOrderNatAt_add {M : ℝ}
         analyticOrderNatAt f c * log R) / log (R / r) := by
   have hR : 0 < R := hr.trans hrR
   have hcR : c ∈ closedBall c R := mem_closedBall_self hR.le
-  have hsphere : sphere c |R| ⊆ closedBall c R := by
-    rw [abs_of_pos hR]
-    exact sphere_subset_closedBall
+  have hsphere : sphere c |R| ⊆ closedBall c R := sphere_abs_subset_closedBall hR.le
   have jensen := (abs_of_pos hR ▸ hf.meromorphicOn).circleAverage_log_norm hR.ne'
   rw [abs_of_pos hR, hf.meromorphicOn.divisor_eq_analyticOrderNatAt (hf c hcR) hcR,
     Int.cast_natCast] at jensen

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Family
+import TauCeti.Algebra.Order.Floor.UniformMesh
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Approximation
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 
@@ -67,6 +68,10 @@ readings.
 * `TauCeti.exists_contDiffOn_homotopy_of_continuous_homotopy`: smooth ends of a continuous
   homotopy of elliptic symbols are joined by a jointly smooth homotopy of elliptic symbols, as
   close to the continuous one as required.
+* `TauCeti.exists_contDiffOn_sectionClassicalPrincipalSymbol_path`: classical operators
+  `B 0, …, B (L + 1)` of order `m` are joined by a path of operators running along the segments
+  between consecutive ones, a finite combination of fixed classical operators with smooth
+  coefficients, whose principal symbols have jointly smooth readings.
 
 The readings in charts and frames are `Bundle.Trivialization.chartFrameReading`.
 
@@ -219,48 +224,6 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
 
-omit [NormedSpace ℂ V] [VectorBundle ℂ V E] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [∀ x, Module ℝ (F x)]
-  [VectorBundle ℝ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-/-- **Smooth combinations of symbols.** For smooth homogeneous symbols `a` and `sᵢ` and smooth real
-functions `wᵢ`, the readings of `p ↦ a + ∑ᵢ wᵢ(p) sᵢ` in all trivializations, read in every chart
-of the maximal atlas, are jointly smooth in the parameter, the position and the nonzero
-frequency. -/
-private theorem contDiffOn_chartCotangentSymbol_add_sum_smul {ι : Type*} (I : Finset ι)
-    (a : sectionHomogeneousCotangentSymbols n V E W F m)
-    (s : ι → sectionHomogeneousCotangentSymbols n V E W F m) {w : ι → ℝ → ℝ}
-    (hw : ∀ i, ContDiff ℝ ∞ (w i)) (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
-    (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
-    (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
-    (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet)
-    (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
-    (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) :
-    ContDiffOn ℝ ∞ (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
-      chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) * ℓ (t₀'.continuousLinearMapAt ℂ x
-        ((a + ∑ i ∈ I, ((w i q.1 : ℝ) : ℂ) • s i :
-          sectionHomogeneousCotangentSymbols n V E W F m).val x ξ (t₀.symm x v)))) e₀ q.2)
-      (univ ×ˢ (e₀.target ×ˢ {η | η ≠ 0})) := by
-  -- The reading of a smooth homogeneous symbol is smooth over the chart target.
-  have hr (s : sectionHomogeneousCotangentSymbols n V E W F m) :
-      ContDiffOn ℝ ∞ (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
-        chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) * ℓ (t₀'.continuousLinearMapAt ℂ x
-          (s.val x ξ (t₀.symm x v)))) e₀ q.2)
-        (univ ×ˢ (e₀.target ×ˢ {η | η ≠ 0})) :=
-    ((mem_homogeneousCotangentSymbols_iff.1
-      (mem_sectionHomogeneousCotangentSymbols_iff.1 s.property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ)).2.2 e₀
-        he₀).comp contDiff_snd.contDiffOn fun _ hq ↦ hq.2
-  -- The reading is linear in the symbol.
-  refine ((hr a).add (ContDiffOn.sum (s := I) fun i _ ↦
-    (Complex.ofRealCLM.contDiff.comp ((hw i).comp contDiff_fst)).contDiffOn.mul (hr (s i)))).congr
-    fun q _ ↦ ?_
-  simp only [chartCotangentSymbol_apply, Submodule.coe_add, Submodule.coe_sum,
-    Submodule.coe_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, LinearMap.add_apply,
-    LinearMap.sum_apply, LinearMap.smul_apply, map_add, map_sum, map_smul, smul_eq_mul, mul_add,
-    Finset.mul_sum, Function.comp_apply, Complex.ofRealCLM_apply]
-  exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by ring)
-
-
 /-- **Approximation of a continuous homotopy at evenly spaced parameters.** Over charts `cᵢ` with
 cutoffs `θᵢ` whose pullbacks add up to `1`, each over the base sets of trivializations of `E` and
 `F`, let `H` be a homotopy of homogeneous families with continuous readings whose ends agree with
@@ -366,40 +329,43 @@ private theorem exists_bijective_smul_add_smul_chain {N : ℕ}
       tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds (hη i))).exists
   obtain ⟨a, ha₀, haL, ha⟩ := exists_forall_dist_chartFrameReading_lt_nodes hc T T' hθ hθT hHc
     hHh hs₀ hs₁ L fun i ↦ half_pos (hε' i)
-  -- The readings of `a k` are within `εᵢ'` of those of `H p` when `(L + 1) p` is within `1` of `k`.
+  -- The readings of `a k` are within `εᵢ'` of those of `H p` when `p` is within one step of the
+  -- node `k / (L + 1)`.
   have hclose {k : ℕ} (hk : k ≤ L + 1) {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1)
-      (hkp : |(k : ℝ) - (L + 1) * p| ≤ 1) (i : Fin N) {y : CoordinateSpace n}
+      (hkp : |(k / (L + 1) : ℝ) - p| ≤ 1 / (L + 1)) (i : Fin N) {y : CoordinateSpace n}
       (hy : y ∈ tsupport (θ i)) {u : CoordinateSpace n} (hu : ‖u‖ = 1) :
       dist (chartFrameReading (T i) (T' i) (c i) (a k) (y, u))
         (chartFrameReading (T i) (T' i) (c i) (H p) (y, u)) < min (δ i) (ε i) := by
     have hq : (k / (L + 1) : ℝ) ∈ Icc (0 : ℝ) 1 :=
       ⟨by positivity, (div_le_one (by positivity)).2 (by exact_mod_cast hk)⟩
-    have hstep : |(k / (L + 1) : ℝ) - p| < η i := by
-      rw [show (k / (L + 1) : ℝ) - p = ((k : ℝ) - (L + 1) * p) / (L + 1) by field_simp,
-        abs_div, abs_of_pos (by positivity : (0 : ℝ) < L + 1)]
-      exact (div_le_div_of_nonneg_right hkp (by positivity)).trans_lt (hL i)
     exact (dist_triangle _ _ _).trans_lt ((add_lt_add (ha k hk i y hy u hu)
-      (hηH i _ hq p hp hstep y hy u hu)).trans_eq (add_halves _))
+      (hηH i _ hq p hp (hkp.trans_lt (hL i)) y hy u hu)).trans_eq (add_halves _))
+  -- On the segment `(L + 1) p ∈ [j, j + 1]`, `p` is within one step of the nodes `j / (L + 1)` and
+  -- `(j + 1) / (L + 1)`.
+  have hnode {j : ℕ} {p : ℝ} (hjp : (L + 1 : ℝ) * p ∈ Icc (j : ℝ) (j + 1)) :
+      |(j / (L + 1) : ℝ) - p| ≤ 1 / (L + 1) ∧
+        |((j + 1 : ℕ) / (L + 1) : ℝ) - p| ≤ 1 / (L + 1) := by
+    push_cast
+    exact abs_div_sub_le_one_div_of_mul_mem_Icc (by positivity) hjp
   refine ⟨L, a, ha₀, haL, fun j hj τ hτ x ξ hξ ↦ ?_, fun j hj p hp hjp i y hy u hu ↦
-    ⟨(hclose (hj.trans (Nat.le_succ L)) hp (abs_le.2 ⟨by linarith [hjp.2], by linarith [hjp.1]⟩)
-      i hy hu).trans_le (min_le_right _ _), (hclose (Nat.succ_le_succ hj) hp
-        (abs_le.2 ⟨by push_cast; linarith [hjp.2], by push_cast; linarith [hjp.1]⟩) i hy
-          hu).trans_le (min_le_right _ _)⟩⟩
+    ⟨(hclose (hj.trans (Nat.le_succ L)) hp (hnode hjp).1 i hy hu).trans_le (min_le_right _ _),
+      (hclose (Nat.succ_le_succ hj) hp (hnode hjp).2 i hy hu).trans_le (min_le_right _ _)⟩⟩
   -- Consecutive symbols are within `δᵢ` of the common `H ((j + 1) / (L + 1))`.
   have hq : ((j + 1 : ℕ) / (L + 1) : ℝ) ∈ Icc (0 : ℝ) 1 :=
     ⟨by positivity, (div_le_one (by positivity)).2 (by exact_mod_cast Nat.succ_le_succ hj)⟩
-  have hLq : (L + 1 : ℝ) * ((j + 1 : ℕ) / (L + 1)) = (j + 1 : ℕ) :=
-    mul_div_cancel₀ _ (by positivity)
+  have hjq : (L + 1 : ℝ) * ((j + 1 : ℕ) / (L + 1)) ∈ Icc (j : ℝ) (j + 1) := by
+    rw [mul_div_cancel₀ _ (by positivity)]
+    push_cast
+    exact ⟨by linarith, le_rfl⟩
   exact bijective_smul_add_smul_of_dist_lt hc T T' hθ hθT (hδinv · _ hq)
     (fun x ξ r hr ↦
       apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols (a j).property x ξ hr)
     (fun x ξ r hr ↦
       apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols (a (j + 1)).property x ξ hr)
-    (fun i y hy u hu ↦ (hclose (hj.trans (Nat.le_succ L)) hq (by
-      rw [hLq, Nat.cast_succ, sub_add_cancel_left, abs_neg, abs_one]) i hy hu).trans_le
-        (min_le_left _ _))
-    (fun i y hy u hu ↦ (hclose (Nat.succ_le_succ hj) hq (by rw [hLq, sub_self, abs_zero]; exact
-      zero_le_one) i hy hu).trans_le (min_le_left _ _)) hτ x hξ
+    (fun i y hy u hu ↦ (hclose (hj.trans (Nat.le_succ L)) hq (hnode hjq).1 i hy hu).trans_le
+      (min_le_left _ _))
+    (fun i y hy u hu ↦ (hclose (Nat.succ_le_succ hj) hq (hnode hjq).2 i hy hu).trans_le
+      (min_le_left _ _)) hτ x hξ
 
 omit [NormedSpace ℂ V] [VectorBundle ℂ V E] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
@@ -433,41 +399,21 @@ private theorem exists_contDiffOn_homotopy_of_bijective_smul_add_smul {L : ℕ}
         ∃ τ ∈ Icc (0 : ℝ) 1, b p = ((1 - τ : ℝ) : ℂ) • a j + (τ : ℂ) • a (j + 1) := by
   set b : ℝ → sectionHomogeneousCotangentSymbols n V E W F m := fun p ↦ a 0 +
     ∑ i ∈ Finset.range (L + 1),
-      ((Real.smoothTransition ((L + 1 : ℝ) * p - i) : ℝ) : ℂ) • (a (i + 1) - a i) with hb
-  -- Below `p = 0` the family is `a 0`, and above `p = 1` it is `a (L + 1)`.
-  have h₀ (p : ℝ) (hp : p ≤ 0) : b p = a 0 := by
-    simpa only [hb, Complex.coe_algebraMap] using add_sum_smoothTransition_smul_sub_of_nonpos
-      (R := ℂ) a L (mul_nonpos_of_nonneg_of_nonpos (by positivity) hp)
-  have h₁ (p : ℝ) (hp : 1 ≤ p) : b p = a (L + 1) := by
-    simpa only [hb, Complex.coe_algebraMap] using add_sum_smoothTransition_smul_sub_of_le
-      (R := ℂ) a (le_mul_of_one_le_right (by positivity) hp)
-  -- Every `p ∈ [0, 1]` lies on a segment `[j / (L + 1), (j + 1) / (L + 1)]`, where the family is a
-  -- point of the straight line from `a j` to `a (j + 1)`.
-  have hseg (p : ℝ) (hp : p ∈ Icc (0 : ℝ) 1) : ∃ j ≤ L, (L + 1 : ℝ) * p ∈ Icc (j : ℝ) (j + 1) ∧
-      ∃ τ ∈ Icc (0 : ℝ) 1, b p = ((1 - τ : ℝ) : ℂ) • a j + (τ : ℂ) • a (j + 1) := by
-    have hp0 : 0 ≤ (L + 1 : ℝ) * p := mul_nonneg (by positivity) hp.1
-    obtain ⟨j, hj⟩ : ∃ j, j = min ⌊(L + 1 : ℝ) * p⌋₊ L := ⟨_, rfl⟩
-    have hjp : (L + 1 : ℝ) * p ∈ Icc (j : ℝ) (j + 1) := by
-      refine ⟨hj ▸ (Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le hp0), ?_⟩
-      rcases min_cases ⌊(L + 1 : ℝ) * p⌋₊ L with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [hj, h]
-      · exact (Nat.lt_floor_add_one _).le
-      · simpa using mul_le_of_le_one_right (by positivity : (0 : ℝ) ≤ L + 1) hp.2
-    refine ⟨j, hj ▸ min_le_right _ _, hjp, Real.smoothTransition ((L + 1 : ℝ) * p - j),
-      ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩, ?_⟩
-    simpa only [hb, Complex.coe_algebraMap] using
-      add_sum_smoothTransition_smul_sub_of_mem_Icc (R := ℂ) a (hj ▸ min_le_right _ L) hjp
+      ((stageTime (L + 1) i p : ℝ) : ℂ) • (a (i + 1) - a i) with hb
+  -- The family is `a 0` below `p = 0`, `a (L + 1)` above `p = 1`, and every value is a point of
+  -- the straight line from some `a j` to `a (j + 1)`.
+  obtain ⟨h₀, h₁, hseg⟩ := add_sum_stageTime_smul_sub_spec (R := ℂ) a (L := L) (b := b)
+    fun p ↦ by simp only [hb, Complex.coe_algebraMap]
+  simp only [Complex.coe_algebraMap] at hseg
   refine ⟨b, h₀, h₁, fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ ↦
-    contDiffOn_chartCotangentSymbol_add_sum_smul _ _ _ (fun i ↦ Real.smoothTransition.contDiff.comp
-      ((contDiff_const.mul contDiff_id).sub contDiff_const)) t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀,
-    fun p x ξ hξ ↦ ?_, hseg⟩
-  -- Outside `[0, 1]` the family is `a 0` or `a (L + 1)`, the ends of the first and last segments.
-  rcases le_or_gt p 0 with hp0 | hp0
-  · simpa [h₀ p hp0] using ha 0 (Nat.zero_le L) 0 ⟨le_rfl, zero_le_one⟩ x ξ hξ
-  rcases le_or_gt 1 p with hp1 | hp1
-  · simpa [h₁ p hp1] using ha L le_rfl 1 ⟨zero_le_one, le_rfl⟩ x ξ hξ
-  obtain ⟨j, hj, -, τ, hτ, hbp⟩ := hseg p ⟨hp0.le, hp1.le⟩
-  simpa only [hbp, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply] using
-    ha j hj τ hτ x ξ hξ
+    contDiffOn_chartCotangentSymbol_add_sum_smul _ _ _
+      (fun i ↦ contDiff_stageTime _ _) t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀,
+    fun p x ξ hξ ↦ ?_, fun p hp ↦ ?_⟩
+  · obtain ⟨j, hj, -, τ, hτ, hbp⟩ := hseg p
+    simpa only [hbp, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply] using
+      ha j hj τ hτ x ξ hξ
+  · obtain ⟨j, hj, hjp, h⟩ := hseg p
+    exact ⟨j, hj, hjp hp, h⟩
 
 /-- **Jointly smooth homotopies from continuous ones.** Let `p ↦ H p`, `p ∈ [0, 1]`, be a family of
 linear maps `H p (x, ξ) : E_x → F_x` indexed by covectors, positively homogeneous of degree `m` and
@@ -551,6 +497,62 @@ theorem exists_contDiffOn_homotopy_of_continuous_homotopy {N : ℕ}
   rw [← mem_ball, hbp]
   simpa only [chartFrameReading_apply, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
     Pi.smul_apply, map_add, map_smul] using hconv
+
+/-- **A smooth path through finitely many operators.** For classical pseudodifferential operators
+`B 0, …, B (L + 1)` of order `m` there is a path `p ↦ Q p`, equal to `B 0` for `p ≤ 0` and to
+`B (L + 1)` for `1 ≤ p`, whose values are points `(1 - τ) B j + τ B (j + 1)` of the segments between
+consecutive operators, with `(L + 1) p ∈ [j, j + 1]` when `p ∈ [0, 1]`. The readings of the
+principal symbols of `Q p` are jointly smooth, and `Q p` is a finite combination of fixed classical
+operators of order `m` with smooth coefficients. -/
+theorem exists_contDiffOn_sectionClassicalPrincipalSymbol_path (L : ℕ) {B : ℕ →
+      (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)}
+    (hB : ∀ k, B k ∈ sectionClassicalPseudodifferentialOperators m) :
+    ∃ Q : ℝ → (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
+      (∀ p ≤ 0, Q p = B 0) ∧ (∀ p, 1 ≤ p → Q p = B (L + 1)) ∧
+      (∀ p, ∃ j ≤ L, (p ∈ Icc (0 : ℝ) 1 → (L + 1 : ℝ) * p ∈ Icc (j : ℝ) (j + 1)) ∧
+        ∃ τ ∈ Icc (0 : ℝ) 1, Q p = ((1 - τ : ℝ) : ℂ) • B j + (τ : ℂ) • B (j + 1)) ∧
+      (∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+        (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+        (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+        (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ₀ ⊆ t₀'.baseSet)
+        (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
+        (_ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M),
+        ContDiffOn ℝ ∞ (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
+          chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) *
+            ℓ (t₀'.continuousLinearMapAt ℂ x
+              (sectionClassicalPrincipalSymbol m (Q q.1) x ξ (t₀.symm x v)))) e₀ q.2)
+          (univ ×ˢ (e₀.target ×ˢ {η | η ≠ 0}))) ∧
+      ∃ (N : ℕ) (w : Fin N → ℝ → ℝ) (A : Fin N →
+          (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)),
+        (∀ k, ContDiff ℝ ∞ (w k)) ∧ (∀ k, A k ∈ sectionClassicalPseudodifferentialOperators m) ∧
+          ∀ p, Q p = ∑ k, ((w k p : ℝ) : ℂ) • A k := by
+  set f : ℕ → ℝ → ℝ := stageTime (L + 1)
+  have hf (i : ℕ) : ContDiff ℝ ∞ (f i) := contDiff_stageTime _ _
+  have hBs (i : ℕ) : B (i + 1) - B i ∈ sectionClassicalPseudodifferentialOperators m :=
+    sub_mem (hB _) (hB _)
+  set Q := fun p ↦ B 0 + ∑ i ∈ Finset.range (L + 1), ((f i p : ℝ) : ℂ) • (B (i + 1) - B i) with hQ
+  obtain ⟨h₀, h₁, hseg⟩ := add_sum_stageTime_smul_sub_spec (R := ℂ) B (L := L)
+    (b := Q) fun p ↦ by simp only [hQ, f, Complex.coe_algebraMap]
+  simp only [Complex.coe_algebraMap] at hseg
+  refine ⟨Q, h₀, h₁, hseg, fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ ↦ ?_,
+    L + 2, Fin.cons (fun _ ↦ 1) fun i ↦ f i, Fin.cons (B 0) fun i ↦ B (i + 1) - B i,
+    Fin.cases contDiff_const fun i ↦ hf i, Fin.cases (hB 0) fun i ↦ hBs i, fun p ↦ ?_⟩
+  · -- The principal symbol of `Q p` is the same combination of the principal symbols.
+    refine (contDiffOn_chartCotangentSymbol_add_sum_smul (Finset.range (L + 1))
+      ⟨sectionClassicalPrincipalSymbol m (B 0),
+        sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols⟩
+      (fun i ↦ ⟨sectionClassicalPrincipalSymbol m (B (i + 1) - B i),
+        sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols⟩)
+      hf t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀).congr fun q _ ↦ ?_
+    have hsmul (i : ℕ) := Submodule.smul_mem (sectionClassicalPseudodifferentialOperators m)
+      ((f i q.1 : ℝ) : ℂ) (hBs i)
+    simp only [Q, chartCotangentSymbol_apply, Submodule.coe_add, Submodule.coe_sum,
+      Submodule.coe_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply,
+      sectionClassicalPrincipalSymbol_add (hB 0) (Submodule.sum_mem _ fun i _ ↦ hsmul i),
+      sectionClassicalPrincipalSymbol_sum _ fun i _ ↦ hsmul i,
+      sectionClassicalPrincipalSymbol_smul (hBs _)]
+  · simp only [Q, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Complex.ofReal_one, one_smul,
+      Finset.sum_range]
 
 end Smoothing
 

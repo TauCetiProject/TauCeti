@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Stable.Basic
+public import TauCeti.Probability.Distributions.Stable.Tails
 public import TauCeti.Probability.InfinitelyDivisible.Affine
+import TauCeti.Probability.InfinitelyDivisible.Gaussian
+import TauCeti.Probability.InfinitelyDivisible.Uniqueness
+public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
+import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.CompensatedSine
 
 /-!
 # The Lévy–Khintchine triplet of a stable law
@@ -18,7 +23,16 @@ truncation `x 1_{|x| ≤ 1}`; the drift `∫ (x 1_{|x| ≤ 1} - sin x) dν` acco
 The law of scale `s > 0` and location `m` is the image of the standard one under `x ↦ s x + m`, and
 its triplet is the image triplet.
 
+At index one the drift is explicit: for `stableMeasure 1 β s m` it is
+`m + (2 / π) β s (γ - 1 - log s)`, with `γ` Euler's constant. The logarithm comes from the change of
+truncation level under a dilation, which at index one is not absorbed by a power of `s`.
+
 At `α = 2` the law is normal and its triplet is given by `TauCeti.hasLevyTriplet_gaussianReal`.
+
+The Lévy measure of the law of scale `s` and location `m` is `s ^ α • stableLevyMeasure α β`. It has
+no atoms, and the masses of `(x, ∞)` and `(-∞, -x)`, for `x > 0`, are `C (1 + β) (s / x) ^ α` and
+`C (1 - β) (s / x) ^ α`, with `C` the constant `TauCeti.Probability.stableTailConstant α`. These
+statements include the shape `α = 2` and the scale `s = 0`, for which the Lévy measure is zero.
 
 ## Main definitions
 
@@ -28,6 +42,13 @@ At `α = 2` the law is normal and its triplet is given by `TauCeti.hasLevyTriple
 
 * `TauCeti.Probability.exponent_stableLevyTriplet`: its exponent is `stableCharacteristicExponent`.
 * `TauCeti.Probability.hasLevyTriplet_stableMeasure`: the triplet of `stableMeasure α β s m`.
+* `TauCeti.HasLevyTriplet.levyMeasure_of_stableMeasure`: the Lévy measure of
+  `stableMeasure α β s m`, for all valid parameters.
+* `TauCeti.HasLevyTriplet.levyMeasure_singleton_of_stableMeasure`,
+  `TauCeti.HasLevyTriplet.measureReal_levyMeasure_Ioi_of_stableMeasure`,
+  `TauCeti.HasLevyTriplet.measureReal_levyMeasure_Iio_of_stableMeasure`: the atoms and the tails of
+  the Lévy measure of `stableMeasure α β s m`.
+* `TauCeti.Probability.mapAffine_stableLevyTriplet_one_drift`: its drift for `α = 1`.
 
 ## References
 
@@ -129,5 +150,110 @@ theorem hasLevyTriplet_stableMeasure (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) {
   hasLevyTriplet_iff.2 fun t ↦ by
     rw [charFun_stableMeasure (Ioo_subset_Ioc_self hα) hβ, LevyTriplet.exponent_mapAffine,
       exponent_stableLevyTriplet hα hβ, add_comm, Complex.ofReal_mul]
+
+/-! ### The Lévy measure of a stable law -/
+
+section
+
+variable {s : ℝ≥0} {m : ℝ} {T : LevyTriplet}
+
+/-- **The Lévy measure of a stable law** `S₀(α, β, s, m)` is `s ^ α` times the standard stable Lévy
+measure. For `α = 2` or `s = 0` both are zero. -/
+theorem _root_.TauCeti.HasLevyTriplet.levyMeasure_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) :
+    T.levyMeasure = ENNReal.ofReal ((s : ℝ) ^ α) • stableLevyMeasure α β := by
+  obtain ⟨hα, hβ⟩ := isProbabilityMeasure_stableMeasure_iff.1 h.isProbabilityMeasure
+  rcases eq_or_ne s 0 with rfl | hs
+  · rw [stableMeasure_zero_scale hα hβ, ← ProbabilityTheory.gaussianReal_zero_var] at h
+    simp [h.unique (hasLevyTriplet_gaussianReal _ _), zero_rpow hα.1.ne']
+  rcases hα.2.eq_or_lt with rfl | hα2
+  · rw [stableMeasure_two hβ] at h
+    simp [h.unique (hasLevyTriplet_gaussianReal _ _), stableLevyMeasure_eq_zero_of_not]
+  · rw [h.unique (hasLevyTriplet_stableMeasure ⟨hα.1, hα2⟩ hβ hs m),
+      LevyTriplet.mapAffine_levyMeasure, stableLevyTriplet_levyMeasure,
+      map_const_mul_stableLevyMeasure α β (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hs))]
+
+/-- The Lévy measure of a stable law has no atoms. -/
+theorem _root_.TauCeti.HasLevyTriplet.levyMeasure_singleton_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) (x : ℝ) : T.levyMeasure {x} = 0 := by
+  simp [h.levyMeasure_of_stableMeasure]
+
+/-- **The right tail of the Lévy measure of a stable law** `S₀(α, β, s, m)` is
+`C (1 + β) (s / x) ^ α` for `x > 0`, with `C = stableTailConstant α`. For `α = 2` or `s = 0` both
+sides are `0`. -/
+theorem _root_.TauCeti.HasLevyTriplet.measureReal_levyMeasure_Ioi_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) {x : ℝ} (hx : 0 < x) :
+    T.levyMeasure.real (Ioi x) = stableTailConstant α * (1 + β) * (s / x) ^ α := by
+  obtain ⟨hα, hβ⟩ := isProbabilityMeasure_stableMeasure_iff.1 h.isProbabilityMeasure
+  rw [h.levyMeasure_of_stableMeasure, measureReal_ennreal_smul_apply,
+    ENNReal.toReal_ofReal (by positivity)]
+  rcases hα.2.eq_or_lt with rfl | hα2
+  · simp [stableLevyMeasure_eq_zero_of_not]
+  rw [measureReal_stableLevyMeasure_Ioi ⟨hα.1, hα2⟩ hβ hx, div_rpow s.coe_nonneg hx.le,
+    rpow_neg hx.le]
+  ring
+
+/-- **The left tail of the Lévy measure of a stable law** `S₀(α, β, s, m)` is
+`C (1 - β) (s / x) ^ α` for `x > 0`, with `C = stableTailConstant α`. For `α = 2` or `s = 0` both
+sides are `0`. -/
+theorem _root_.TauCeti.HasLevyTriplet.measureReal_levyMeasure_Iio_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) {x : ℝ} (hx : 0 < x) :
+    T.levyMeasure.real (Iio (-x)) = stableTailConstant α * (1 - β) * (s / x) ^ α := by
+  obtain ⟨hα, hβ⟩ := isProbabilityMeasure_stableMeasure_iff.1 h.isProbabilityMeasure
+  rw [h.levyMeasure_of_stableMeasure, measureReal_ennreal_smul_apply,
+    ENNReal.toReal_ofReal (by positivity)]
+  rcases hα.2.eq_or_lt with rfl | hα2
+  · simp [stableLevyMeasure_eq_zero_of_not]
+  rw [measureReal_stableLevyMeasure_Iio ⟨hα.1, hα2⟩ hβ hx, div_rpow s.coe_nonneg hx.le,
+    rpow_neg hx.le]
+  ring
+
+end
+
+/-! ### The drift at index one -/
+
+/-- At index one, the integral of the difference `x 1_{|x| ≤ c} - sin x` of two compensators against
+the stable Lévy measure of skewness `β` is `(2 / π) β (γ - 1 + log c)`, for `c > 0`. -/
+theorem integral_truncate_sub_sin_stableLevyMeasure_one (hβ : |β| ≤ 1) {c : ℝ} (hc : 0 < c) :
+    ∫ x, truncate c x - sin x ∂stableLevyMeasure 1 β =
+      2 / π * β * (eulerMascheroniConstant - 1 + log c) := by
+  have hpos (x : ℝ) (hx : x ∈ Ioi 0) (y : ℝ) : x ^ (-((1 : ℝ) + 1)) • y = y / x ^ 2 := by
+    rw [rpow_neg (le_of_lt hx), one_add_one_eq_two, rpow_two, smul_eq_mul, inv_mul_eq_div]
+  have hint : Integrable (fun x ↦ truncate c x - sin x) (stableLevyMeasure 1 β) := by
+    simpa using integrable_truncate_sub_sin (stableLevyTriplet 1 β).lintegral_min_lt_top hc
+  have hneg : ∫ x in Ioi (0 : ℝ), x ^ (-((1 : ℝ) + 1)) • (truncate c (-x) - sin (-x)) =
+      -(eulerMascheroniConstant - 1 + log c) := by
+    rw [← integral_Ioi_truncate_sub_sin_div_sq hc, ← integral_neg]
+    refine setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
+    simp only [hpos x hx, truncate_neg, sin_neg]
+    ring
+  rw [integral_stableLevyMeasure_eq ⟨one_pos, one_lt_two⟩ hβ hint, hneg,
+    setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ hpos x hx _,
+    integral_Ioi_truncate_sub_sin_div_sq hc]
+  have hΓ : Gamma (1 + 1) = 1 := by rw [one_add_one_eq_two, Gamma_two]
+  rw [hΓ, mul_one, sin_pi_div_two]
+  simp only [smul_eq_mul]
+  ring
+
+/-- **The drift of a stable law of index one.** For `|β| ≤ 1` and `s ≠ 0`, the triplet of
+`stableMeasure 1 β s m` has drift `m + (2 / π) β s (γ - 1 - log s)`, where `γ` is Euler's constant.
+Without skewness the drift is the location `m`. -/
+theorem mapAffine_stableLevyTriplet_one_drift (hβ : |β| ≤ 1) {s : ℝ≥0} (hs : s ≠ 0) (m : ℝ) :
+    ((stableLevyTriplet 1 β).mapAffine (NNReal.coe_ne_zero.2 hs) m).drift =
+      m + 2 / π * β * s * (eulerMascheroniConstant - 1 - log s) := by
+  have hs' : (0 : ℝ) < s := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hs)
+  have hint1 : Integrable (fun x ↦ truncate 1 x - sin x) (stableLevyMeasure 1 β) := by
+    simpa using integrable_truncate_sub_sin (stableLevyTriplet 1 β).lintegral_min_lt_top one_pos
+  have hint2 : Integrable (fun x ↦ x * ((Icc (-(s : ℝ)⁻¹) (s : ℝ)⁻¹).indicator 1 x -
+      (Icc (-1) 1).indicator 1 x)) (stableLevyMeasure 1 β) := by
+    simpa using integrable_mul_indicator_sub_indicator
+      (stableLevyTriplet 1 β).lintegral_min_lt_top (inv_pos.2 hs')
+  rw [LevyTriplet.mapAffine_drift, stableLevyTriplet_drift, stableLevyTriplet_levyMeasure,
+    abs_of_pos hs', add_right_comm, ← mul_add, ← integral_add hint1 hint2]
+  have (x : ℝ) : truncate 1 x - sin x + (truncate (s : ℝ)⁻¹ x - truncate 1 x) =
+      truncate (s : ℝ)⁻¹ x - sin x := by ring
+  simp only [← truncate_sub_truncate, this]
+  rw [integral_truncate_sub_sin_stableLevyMeasure_one hβ (inv_pos.2 hs'), log_inv]
+  ring
 
 end TauCeti.Probability

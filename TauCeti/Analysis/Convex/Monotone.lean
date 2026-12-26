@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 
-import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.Segment
 import Mathlib.Analysis.Convex.Slope
+import Mathlib.Order.UpperLower.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
+import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
 # Monotonicity of convex and concave functions of one variable
@@ -154,16 +155,10 @@ theorem mul_sub_le_mul_sub {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStr
   have hT : 0 < T := ht.trans_le htT
   have hst : t < s * t := lt_mul_of_one_lt_left ht hs
   have hsT : T < s * T := lt_mul_of_one_lt_left hT hs
-  -- The secant slope of `f` from `t` decreases from `s * t` to `s * T`, and the secant slope
-  -- from `s * T` decreases from `t` to `T`.
-  have h₁ := hf.slope_anti (mem_Ioi.2 ht) ⟨mem_Ioi.2 (ht.trans hst), hst.ne'⟩
-    ⟨mem_Ioi.2 (hT.trans hsT), (htT.trans_lt hsT).ne'⟩
+  have h := hf.neg.slope_le_slope (mem_Ioi.2 ht) (mem_Ioi.2 (hT.trans hsT)) hst hsT htT
     (mul_le_mul_of_nonneg_left htT (zero_le_one.trans hs.le))
-  have h₂ := hf.slope_anti (mem_Ioi.2 (hT.trans hsT)) ⟨mem_Ioi.2 ht, (htT.trans_lt hsT).ne⟩
-    ⟨mem_Ioi.2 hT, hsT.ne⟩ htT
-  rw [slope_comm f (s * T) T, slope_comm f (s * T) t] at h₂
-  have h := h₂.trans h₁
-  rw [slope_def_field, slope_def_field, div_le_div_iff₀ (sub_pos.2 hsT) (sub_pos.2 hst)] at h
+  simp only [slope_def_field, Pi.neg_apply, neg_sub_neg] at h
+  rw [div_le_div_iff₀ (sub_pos.2 hst) (sub_pos.2 hsT)] at h
   have h' : (s - 1) * (t * (f (s * T) - f T)) ≤ (s - 1) * (T * (f (s * t) - f t)) := by
     linear_combination h
   exact le_of_mul_le_mul_left h' (sub_pos.2 hs)

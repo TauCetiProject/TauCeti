@@ -10,7 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Time orientations of a Lorentzian metric
@@ -69,6 +69,8 @@ smooth representative, whatever the regularity of the metric.
   and a future timelike vector pair negatively, and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausal.add`: the sum of two future
   causal vectors is future causal.
+* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isOpen_setOf_isFutureTimelike`: the
+  future-directed timelike vectors form an open subset of the tangent bundle.
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.exists_contMDiff_equiv` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_contMDiff_mk_eq`: on a Hausdorff
   σ-compact manifold, every timelike vector field is equivalent to a `C^∞` one, so every time
@@ -442,6 +444,27 @@ theorem IsFutureTimelike.smul {c : ℝ} (hc : 0 < c) (hv : τ.IsFutureTimelike v
     τ.IsFutureTimelike (c • v) :=
   isFutureTimelike_iff.mpr ⟨(LinearMap.BilinForm.isTimelike_smul_iff hc.ne').mpr hv.isTimelike,
     hv.isFutureCausal.smul hc⟩
+
+/-- **The future-directed timelike vectors form an open subset of the tangent bundle**, for a
+metric of any class `C^k`, continuous metrics included. -/
+theorem isOpen_setOf_isFutureTimelike (τ : g.TimeOrientation) :
+    IsOpen {p : TangentBundle I M | τ.IsFutureTimelike p.snd} := by
+  induction τ using TimeOrientation.ind with | h T => ?_
+  -- Pairing the fibre component of a point of `TM` with a continuous field along the projection.
+  have hcont {Z : (p : TangentBundle I M) → TangentSpace I p.proj}
+      (hZ : Continuous fun p ↦ TotalSpace.mk' E (E := TangentSpace I) p.proj (Z p)) :
+      Continuous fun p : TangentBundle I M ↦ g p.proj p.snd (Z p) := by
+    refine continuous_iff_continuousAt.2 fun p ↦ (continuousWithinAt_univ _ _).1 ?_
+    simpa only [val_apply] using g.val.continuousWithinAt_apply_along (F := TotalSpace.proj)
+      continuous_id.continuousWithinAt hZ.continuousWithinAt
+  have hset : {p : TangentBundle I M | (mk T).IsFutureTimelike p.snd} =
+      {p | g p.proj p.snd p.snd < 0} ∩ {p | g p.proj p.snd (T p.proj) < 0} := by
+    ext p
+    simp [LinearMap.BilinForm.isTimelike_iff]
+  rw [hset]
+  exact (isOpen_lt (hcont continuous_id) continuous_const).inter
+    (isOpen_lt (hcont (T.continuous.comp (FiberBundle.continuous_proj E (TangentSpace I))))
+      continuous_const)
 
 end TimeOrientation
 
