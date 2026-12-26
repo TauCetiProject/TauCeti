@@ -66,6 +66,8 @@ of `X` is representable by algebraic spaces, then the automorphism group space `
 `x` of `X` over `T` is a group algebraic space over `T`, with the composition of automorphisms as
 group law. For `T` the spectrum of a field this is the automorphism group algebraic space of the
 point `x` (Stacks, Section 101.19). -/
+-- Exposed so that the statements below about sections and underlying morphisms of `G_x` see its
+-- underlying presheaf.
 @[expose]
 def groupSpace : GroupSpace T :=
   .ofPresheaf (X.toSchPseudofunctor.automorphismPresheaf x)
@@ -92,7 +94,7 @@ variable {U : Scheme.{u}} (f : U ⟶ T)
 form the group of automorphisms of `f^* x`. -/
 def pointsMulEquiv : ((Over.post yoneda).obj (Over.mk f) ⟶ (groupSpace x h).obj) ≃*
     Aut ((X.toSchPseudofunctor.map f.op.toLoc).toFunctor.obj x) :=
-  GroupSpace.ofPresheafPointsMulEquiv _ _ (Over.mk f)
+  Over.sigmaPointsMulEquiv _ (Over.mk f)
 
 /-- The point attached to an automorphism `a` of `f^* x` sends the universal section to the section
 `(f, a)` of `G_x`. -/
@@ -106,10 +108,10 @@ lemma pointsMulEquiv_mul_hom
     (g g' : (Over.post yoneda).obj (Over.mk f) ⟶ (groupSpace x h).obj) :
     (pointsMulEquiv x h f (g * g')).asIso.hom =
       (pointsMulEquiv x h f g').asIso.hom ≫ (pointsMulEquiv x h f g).asIso.hom := by
-  rw [map_mul]
-  rfl
+  rw [map_mul, Aut.mul_asIso, Iso.trans_hom]
 
 /-- Restricting a point of `G_x` along `k : V ⟶ U` pulls back the corresponding automorphism. -/
+@[simp↓]
 lemma pointsMulEquiv_comp {V : Scheme.{u}} (k : V ⟶ U)
     (g : (Over.post yoneda).obj (Over.mk f) ⟶ (groupSpace x h).obj) :
     pointsMulEquiv x h (k ≫ f)
@@ -133,7 +135,7 @@ def baseChangeIso :
     (groupSpace ((X.toSchPseudofunctor.map q.op.toLoc).toFunctor.obj x) h).toGrp ≅
       ((groupSpace x h).baseChange q).toGrp :=
   (Over.sigmaGrp T').mapIso (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).symm ≪≫
-    GroupSpace.ofPresheafBaseChangeIso _ (isAlgebraicSpaceOver_automorphismPresheafOfSets x h) q
+    Over.sigmaGrpRestrictIso _ q
 
 /-- The projection of the base change of `G_x` to `G_x`, read through `baseChangeIso x h q`, is the
 morphism `automorphismGroupSpace.baseChange x q`. So `baseChangeIso x h q` is the comparison with
@@ -170,6 +172,7 @@ lemma groupSpaceMap_def : groupSpaceMap x h hY f =
   (rfl)
 
 /-- On points, `groupSpaceMap` is the action of `f` on automorphisms of `k^* x`. -/
+@[simp↓]
 lemma pointsMulEquiv_comp_groupSpaceMap {U : Scheme.{u}} (k : U ⟶ T)
     (p : (Over.post yoneda).obj (Over.mk k) ⟶ (groupSpace x h).obj) :
     pointsMulEquiv _ hY k (p ≫ (groupSpaceMap x h hY f).hom.hom) =
@@ -185,6 +188,7 @@ theorem isIso_groupSpaceMap_iff :
   exact isIso_iff_of_reflects_iso _ (Over.sigmaGrp T)
 
 /-- The identity of a stack induces the identity of the automorphism groups. -/
+@[simp]
 lemma groupSpaceMap_id :
     groupSpaceMap x h h (𝟙 X.toSchPseudofunctor : X.toSchPseudofunctor ⟶ X.toSchPseudofunctor) =
       𝟙 (groupSpace x h).toGrp :=
@@ -215,6 +219,7 @@ def groupSpaceIso : (groupSpace x h).toGrp ≅ (groupSpace y h).toGrp :=
   (Over.sigmaGrp T).mapIso (X.toSchPseudofunctor.automorphismPresheafIso e)
 
 /-- On points, `groupSpaceIso h e` is conjugation by the pullback of `e`. -/
+@[simp↓]
 lemma pointsMulEquiv_comp_groupSpaceIso_hom {U : Scheme.{u}} (f : U ⟶ T)
     (p : (Over.post yoneda).obj (Over.mk f) ⟶ (groupSpace x h).obj) :
     (pointsMulEquiv y h f (p ≫ (groupSpaceIso h e).hom.hom.hom)).asIso.hom =
@@ -294,8 +299,8 @@ exactly when the structure morphism of `G_x` is, that is, when no pullback of `x
 automorphism (`automorphismGroupSpace.isIso_toBase_iff`). -/
 theorem isIso_toUnit_groupSpace_iff :
     IsIso (toUnit (groupSpace x h).obj) ↔ IsIso (toBase x) := by
-  rw [← ObjectProperty.isIso_hom_iff, ← isIso_iff_of_reflects_iso _ (Over.forget _)]
-  -- The morphism underlying `toUnit` is the structure morphism.
-  exact Iff.rfl
+  rw [← ObjectProperty.isIso_hom_iff, ← isIso_iff_of_reflects_iso _ (Over.forget _),
+    Over.forget_map, Over.toUnit_left, groupSpace_obj]
+  simp
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids.automorphismGroupSpace

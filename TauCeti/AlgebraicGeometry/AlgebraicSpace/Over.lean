@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.MorphismProperty.Representable.Over
 public import TauCeti.CategoryTheory.ObjectProperty.Over
 public import TauCeti.CategoryTheory.Sites.Over.Yoneda
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
-import TauCeti.CategoryTheory.Sites.Over.SigmaRestrict
+import TauCeti.CategoryTheory.Sites.Over.Sigma.Restrict
 
 /-!
 # Algebraic spaces over a base scheme

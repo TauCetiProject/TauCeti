@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.GroupSpace.Basic
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Over
-public import TauCeti.CategoryTheory.Sites.Over.SigmaGrp
+public import TauCeti.CategoryTheory.Sites.Over.Sigma.Grp
 
 /-!
 # The group algebraic space of a presheaf of groups
@@ -16,9 +16,9 @@ Let `P` be a presheaf of groups on schemes over `S` whose underlying presheaf of
 algebraic space over `S`. Then the presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` on schemes, with its
 projection to `h_S` and the group law of `P` in the fibres, is a group algebraic space over `S`
 (`TauCeti.AlgebraicGeometry.Groups.GroupSpace.ofPresheaf`). Its group of points with values in a
-scheme `Y` over `S` is `P Y` (`GroupSpace.ofPresheafPointsMulEquiv`), and its base change along
+scheme `Y` over `S` is `P Y` (`CategoryTheory.Over.sigmaPointsMulEquiv`), and its base change along
 `q : S' ⟶ S` is the group algebraic space of the restriction of `P` to schemes over `S'`
-(`GroupSpace.ofPresheafBaseChangeIso`).
+(`CategoryTheory.Over.sigmaGrpRestrictIso`).
 
 Homomorphisms of group algebraic spaces are the morphisms of the underlying group objects
 `GroupSpace.toGrp`. By `CategoryTheory.Over.fullyFaithfulSigmaGrp`, those between the group
@@ -41,11 +41,7 @@ open Spaces _root_.AlgebraicGeometry
 
 universe u
 
-variable {S S' : Scheme.{u}}
-
-/-- The group object over `h_S` underlying a group algebraic space over `S`. The homomorphisms of
-group algebraic spaces are the morphisms between these group objects. -/
-abbrev toGrp (G : GroupSpace S) : Grp (Over (yoneda.obj S)) := ⟨G.obj⟩
+variable {S : Scheme.{u}}
 
 variable (P : (Over S)ᵒᵖ ⥤ GrpCat.{u}) (h : IsAlgebraicSpaceOver S (P ⋙ forget GrpCat))
 
@@ -66,21 +62,5 @@ lemma ofPresheaf_obj : (ofPresheaf P h).obj = Over.sigmaOver (P ⋙ forget GrpCa
 /-- The group object underlying `ofPresheaf P h` is the value of the functor `Over.sigmaGrp`. -/
 lemma toGrp_ofPresheaf : (ofPresheaf P h).toGrp = (Over.sigmaGrp S).obj P :=
   rfl
-
-/-- **The points of the group algebraic space of `P`** with values in a scheme `Y` over `S` form the
-group `P Y`. -/
-noncomputable abbrev ofPresheafPointsMulEquiv (Y : Over S) :
-    ((Over.post yoneda).obj Y ⟶ (ofPresheaf P h).obj) ≃* P.obj (op Y) :=
-  Over.sigmaPointsMulEquiv P Y
-
-variable (q : S' ⟶ S)
-
-/-- **Base change of the group algebraic space of a presheaf of groups.** The base change of
-`ofPresheaf P h` along `q : S' ⟶ S` is isomorphic, as a group object over `h_{S'}`, to the group
-algebraic space of the restriction of `P` to schemes over `S'`. -/
-noncomputable abbrev ofPresheafBaseChangeIso :
-    (ofPresheaf ((Over.map q).op ⋙ P) (h.restrict q)).toGrp ≅
-      ((ofPresheaf P h).baseChange q).toGrp :=
-  Over.sigmaGrpRestrictIso P q
 
 end TauCeti.AlgebraicGeometry.Groups.GroupSpace

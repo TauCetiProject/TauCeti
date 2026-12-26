@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-public import TauCeti.CategoryTheory.Sites.Over.SigmaRestrict
+public import TauCeti.CategoryTheory.Sites.Over.Sigma.Restrict
 
 import Mathlib.Algebra.Group.MinimalAxioms
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
@@ -30,7 +30,7 @@ points of the group object with values in `Y : Over S` is `P Y`.
   object over `h_S`.
 * `CategoryTheory.Over.grpObjSigmaOver P`: the group law on `sigmaOver (P ⋙ forget GrpCat)` for a
   presheaf of groups `P`. On sections it is computed in the fibres
-  (`sigmaOver_left_app_mul_of_eq`, `sigmaOver_left_app_one`, `sigmaOver_left_app_inv_of_eq`).
+  (`sigmaOver_mul_left_app_of_eq`, `sigmaOver_one_left_app`, `sigmaOver_inv_left_app_of_eq`).
 * `CategoryTheory.Over.sigmaGrp`: the functor `P ↦ sigmaOver P` from presheaves of groups on
   `Over S` to group objects over `h_S`, with `fullyFaithfulSigmaGrp`.
 * `CategoryTheory.Over.sigmaPointsMulEquiv P Y`: the group of points of `sigmaOver P` with values in
@@ -209,7 +209,7 @@ private def homGrpRepresentableBy : (homGrp P ⋙ CategoryTheory.forget GrpCat).
 /-- **The group object of a presheaf of groups.** For a presheaf of groups `P` on `Over S`, the
 total presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` is a group object over `h_S`: the product of two
 sections `(h, s)` and `(h, s')` over the same `h` is `(h, s * s')`
-(`sigmaOver_left_app_mul_of_eq`). -/
+(`sigmaOver_mul_left_app_of_eq`). -/
 @[no_expose]
 instance grpObjSigmaOver : GrpObj (sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :=
   .ofRepresentableBy _ (homGrp P) (homGrpRepresentableBy P)
@@ -229,7 +229,7 @@ private lemma exists_sigmaOver_left_app_eq : ∃ (h : T.unop ⟶ S) (s s' : P.ob
 
 /-- The product of two points of the group object of `P` is computed in the fibres: on a section
 `t` which they send to `(h, s)` and `(h, s')`, it is `(h, s * s')`. -/
-lemma sigmaOver_left_app_mul_of_eq {h : T.unop ⟶ S} {s s' : P.obj (op (mk h))}
+lemma sigmaOver_mul_left_app_of_eq {h : T.unop ⟶ S} {s s' : P.obj (op (mk h))}
     (ha : a.left.app T t = ⟨h, s⟩) (hb : b.left.app T t = ⟨h, s'⟩) :
     (a * b).left.app T t = ⟨h, s * s'⟩ := by
   have aux (x y : Sec P T) (hx : x = ⟨h, s⟩) (hy : y = ⟨h, s'⟩) (hxy : x.1 = y.1) :
@@ -240,16 +240,16 @@ lemma sigmaOver_left_app_mul_of_eq {h : T.unop ⟶ S} {s s' : P.obj (op (mk h))}
 
 /-- The unit point of the group object of `P` sends a section to the neutral element of the fibre
 over its image in `h_S`. -/
-lemma sigmaOver_left_app_one : (1 : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)).left.app T t =
+lemma sigmaOver_one_left_app : (1 : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)).left.app T t =
     ⟨A.hom.app T t, (1 : P.obj (op (mk (A.hom.app T t))))⟩ := by
   have h : homOne P A = 1 := mul_eq_left.1 ((mul_eq_homMul _ _).trans (homOne_homMul P _))
   exact congr($(h.symm).left.app T t)
 
 /-- The inverse of a point of the group object of `P` is computed in the fibres. -/
-lemma sigmaOver_left_app_inv_of_eq {h : T.unop ⟶ S} {s : P.obj (op (mk h))}
+lemma sigmaOver_inv_left_app_of_eq {h : T.unop ⟶ S} {s : P.obj (op (mk h))}
     (ha : a.left.app T t = ⟨h, s⟩) : a⁻¹.left.app T t = ⟨h, s⁻¹⟩ := by
   have h' : homInv P a = a⁻¹ := eq_inv_of_mul_eq_one_left ((mul_eq_homMul _ _).trans
-    ((homInv_homMul P a).trans (hom_ext_apply P fun T t ↦ (sigmaOver_left_app_one T t).symm)))
+    ((homInv_homMul P a).trans (hom_ext_apply P fun T t ↦ (sigmaOver_one_left_app T t).symm)))
   exact congr($(h'.symm).left.app T t).trans (congrArg secInv ha)
 
 end GrpObj
@@ -277,10 +277,9 @@ instance isMonHom_sigmaOverMap (φ : P ⟶ Q) :
         (x ≫ sigmaOverMap (Functor.whiskerRight φ (CategoryTheory.forget GrpCat))).left.app T t =
           ⟨h, φ.app _ r⟩ :=
       (congrArg _ hx).trans (sigmaPresheafMap_app_apply _ T _)
-    rw [hφ (sigmaOver_left_app_mul_of_eq a b T t hs hs'),
-      sigmaOver_left_app_mul_of_eq _ _ T t (hφ hs) (hφ hs'), map_mul]
-  exact (isMonHom_iff_mul_hom _).2 (by
-    simpa [Hom.mul_def, lift_fst_snd, lift_fst_comp_snd_comp] using h (fst _ _) (snd _ _))
+    rw [hφ (sigmaOver_mul_left_app_of_eq a b T t hs hs'),
+      sigmaOver_mul_left_app_of_eq _ _ T t (hφ hs) (hφ hs'), map_mul]
+  exact (isMonHom_iff_forall_mul_comp _).2 fun _ ↦ h
 
 /-- **Presheaves of groups on a slice as group objects.** The functor sending a presheaf of groups
 `P` on `Over S` to its total presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)`, a group object over `h_S`. -/
@@ -357,7 +356,7 @@ def sigmaPointsMulEquiv :
     ((Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) ≃* P.obj (op Y) :=
   (MulEquiv.ofBijective
     (MulHom.mk (sigmaPoint P Y) fun s s' ↦ hom_ext_id ((sigmaPoint_left_app_id P Y _).trans
-      (sigmaOver_left_app_mul_of_eq _ _ _ _ (sigmaPoint_left_app_id P Y s)
+      (sigmaOver_mul_left_app_of_eq _ _ _ _ (sigmaPoint_left_app_id P Y s)
         (sigmaPoint_left_app_id P Y s')).symm))
     (bijective_sigmaPoint P Y)).symm
 
@@ -383,6 +382,7 @@ lemma sigmaPointsMulEquiv_eq_of_left_app_id
 
 /-- The points of the group object of `P` are natural in the test object: restriction of points
 along `f : Y' ⟶ Y` is restriction of elements of `P`. -/
+@[simp↓]
 lemma sigmaPointsMulEquiv_comp {Y' : Over S} (f : Y' ⟶ Y)
     (g : (Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :
     sigmaPointsMulEquiv P Y' ((Over.post yoneda).map f ≫ g) =
@@ -403,6 +403,7 @@ lemma sigmaPointsMulEquiv_symm_map {Y' : Over S} (f : Y' ⟶ Y) (s : P.obj (op Y
   rw [MulEquiv.symm_apply_eq, sigmaPointsMulEquiv_comp, MulEquiv.apply_symm_apply]
 
 /-- The points of the group object of `P` are natural in `P`. -/
+@[simp↓]
 lemma sigmaPointsMulEquiv_comp_map {Q : (Over S)ᵒᵖ ⥤ GrpCat.{v}} (φ : P ⟶ Q)
     (g : (Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :
     sigmaPointsMulEquiv Q Y (g ≫ ((sigmaGrp S).map φ).hom.hom) =
@@ -472,7 +473,6 @@ lemma sigmaOverRestrictIso_hom_left_fst (P : (Over S)ᵒᵖ ⥤ Type v) (q : S' 
 `q : S' ⟶ S`, the total presheaf of the restriction to `Over S'` of a presheaf of groups `P` is the
 base change along `q` of the total presheaf of `P`. It is `sigmaOverRestrictIso` for the presheaf of
 sets underlying `P`; here the source has the group law of the restriction of `P`. -/
-@[expose]
 def sigmaGrpRestrictIsoX : sigmaOver (((Over.map q).op ⋙ P) ⋙ CategoryTheory.forget GrpCat) ≅
     (Over.pullback (yoneda.map q)).obj (sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :=
   sigmaOverRestrictIso (P ⋙ CategoryTheory.forget GrpCat) q
@@ -499,10 +499,9 @@ instance isMonHom_sigmaGrpRestrictIsoX_hom : IsMonHom (sigmaGrpRestrictIsoX P q)
         exact congrArg (x.left ≫ ·) (sigmaOverRestrictIso_hom_left_fst _ q)
       rw [h₁]
       exact (congrArg _ hx).trans (sigmaPresheafRestrict_app_apply q _ T _)
-    exact (he (sigmaOver_left_app_mul_of_eq a b T t hs hs')).trans
-      (sigmaOver_left_app_mul_of_eq _ _ T t (he hs) (he hs')).symm
-  exact (isMonHom_iff_mul_hom _).2 (by
-    simpa [Hom.mul_def, lift_fst_snd, lift_fst_comp_snd_comp] using h (fst _ _) (snd _ _))
+    exact (he (sigmaOver_mul_left_app_of_eq a b T t hs hs')).trans
+      (sigmaOver_mul_left_app_of_eq _ _ T t (he hs) (he hs')).symm
+  exact (isMonHom_iff_forall_mul_comp _).2 fun _ ↦ h
 
 /-- **Base change of the group object of a presheaf of groups.** For `q : S' ⟶ S`, the group object
 of the restriction of `P` to `Over S'` is the base change along `q` of the group object of `P`. -/
