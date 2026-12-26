@@ -93,6 +93,8 @@ through the product diffeotopy `TauCeti.Diffeotopy.prodCongr`.
 * `TauCeti.SmoothForm.compactIsotopyStabilizer_le_isotopyStabilizer`,
   `TauCeti.SmoothForm.normal_compactIsotopyStabilizer_subgroupOf`: the compactly supported
   version is a smaller subgroup, also normal in the stabilizer.
+* `TauCeti.SmoothForm.compactIsotopyStabilizer_le_compactSupportSubgroup`: its elements are
+  compactly supported.
 * `TauCeti.SmoothForm.timeSlice_mem_compactIsotopyStabilizer`: it contains all time slices of the
   diffeotopies which define it.
 * `TauCeti.SmoothForm.prodCongr_mem_diffeomorphStabilizer`,
@@ -305,6 +307,22 @@ theorem compactIsotopyStabilizer_le_isotopyStabilizer :
     compactIsotopyStabilizer σ ≤ isotopyStabilizer σ := by
   rintro _ ⟨Φ, -, hΦ, rfl⟩
   exact final_mem_isotopyStabilizer hΦ
+
+/-- Endpoints of compactly supported `σ`-preserving isotopies are compactly supported
+diffeomorphisms. -/
+theorem compactIsotopyStabilizer_le_compactSupportSubgroup :
+    compactIsotopyStabilizer σ ≤ Diffeomorph.compactSupportSubgroup J M ∞ := fun _ hφ ↦
+  Diffeomorph.mem_compactSupportSubgroup.2
+    (exists_isCompact_mem_fixingSubgroup_of_mem_compactIsotopyStabilizer hφ)
+
+/-- Endpoints of compactly supported `σ`-preserving isotopies are compactly supported
+diffeomorphisms preserving `σ`. For a symplectic form, `Symp_(c,0)(M, ω)` is contained in
+`Symp_c(M, ω)`. -/
+theorem compactIsotopyStabilizer_le_inf_compactSupportSubgroup :
+    compactIsotopyStabilizer σ ≤
+      diffeomorphStabilizer σ ⊓ Diffeomorph.compactSupportSubgroup J M ∞ :=
+  le_inf (compactIsotopyStabilizer_le_isotopyStabilizer.trans
+    isotopyStabilizer_le_diffeomorphStabilizer) compactIsotopyStabilizer_le_compactSupportSubgroup
 
 /-- Conjugating an element of the compactly supported isotopy stabilizer of `σ` by an element `f`
 of the stabilizer of `σ` gives an element of the compactly supported isotopy stabilizer: if `φ_t`
