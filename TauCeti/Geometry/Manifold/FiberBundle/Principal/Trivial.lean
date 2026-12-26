@@ -16,7 +16,9 @@ On the trivial principal `G`-bundle `Bundle.Trivial B G` over a space `B`, the u
 `TauCeti.Geometry.Manifold.FiberBundle.Basic`.
 Every point `x` of `Bundle.Trivial B G` is the right translate
 `op (trivialFiberCoord B G x) • unitSection B G (proj x)`
-(`TauCeti.PrincipalBundle.op_trivialFiberCoord_smul_unitSection`).
+(`TauCeti.PrincipalBundle.op_trivialFiberCoord_smul_unitSection`), and the preferred sections of
+`Bundle.Trivial B G` are all the unit section
+(`TauCeti.PrincipalBundle.preferredSection_trivial`).
 
 Connection forms and gauge transformations on `Bundle.Trivial B G` are built on top of this layer
 in `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Trivial` and
@@ -55,6 +57,17 @@ theorem trivialFiberCoord_op_smul [Monoid G]
   rw [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.trivialFiberCoord_homeomorph,
     ManifoldTotalSpace.trivialFiberCoord_homeomorph]
   exact op_smul_eq_mul g p.snd
+
+/-- The preferred sections of the trivial principal bundle `B × G` are its unit section. -/
+@[simp]
+theorem preferredSection_trivial [Group G] (x : B) :
+    preferredSection G (Bundle.Trivial B G) x = unitSection B G := by
+  funext y
+  apply (ManifoldTotalSpace.homeomorph G (Bundle.Trivial B G)).symm.injective
+  have he := Bundle.Trivial.eq_trivialization B G (trivializationAt G (Bundle.Trivial B G) x)
+  rw [homeomorph_symm_preferredSection (he ▸ Set.mem_univ y), he,
+    Bundle.Trivial.toOpenPartialHomeomorph_trivialization_symm_apply,
+    unitSection_def, Homeomorph.symm_apply_apply]
 
 end Basic
 
