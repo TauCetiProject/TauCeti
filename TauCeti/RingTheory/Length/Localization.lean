@@ -16,6 +16,7 @@ import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.RingTheory.RingHom.Surjective
 import Mathlib.RingTheory.SurjectiveOnStalks
+import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Length
 
@@ -149,10 +150,7 @@ theorem Module.length_localizedModule_under_of_surjective {R S : Type*} [CommRin
   let _ : Module Rp L := Module.compHom L (algebraMap Rp Sq)
   have : IsScalarTower Rp Sq L := .of_compHom _ _ _
   have : IsScalarTower R Rp L := .to₁₂₄ R Rp Sq L
-  have : IsLocalizedModule (Algebra.algebraMapSubmonoid S p.primeCompl) f := by
-    rw [Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective q p hs]
-    infer_instance
-  have := IsLocalizedModule.restrictScalars p.primeCompl f
+  have := IsLocalizedModule.atPrime_restrictScalars_of_surjective hs p q f
   have hsurj : Function.Surjective (algebraMap Rp Sq) := by
     rw [Localization.AtPrime.algebraMap_eq p q]
     exact (RingHom.surjectiveOnStalks_of_surjective hs).localRingHom_surjective _ _ _

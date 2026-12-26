@@ -12,8 +12,8 @@ public import TauCeti.Algebra.Module.LocallyFinite
 /-!
 # Locally finite modules and localization along an algebra map: checks
 
-These examples check the behavior of `TauCeti.IsLocallyFinite` and
-`TauCeti.IsLocallyFinite.atPrimeEquivDirectSumOver`:
+These examples check the behavior of `TauCeti.Module.IsLocallyFinite` and
+`TauCeti.Module.IsLocallyFinite.atPrimeEquivDirectSumOver`:
 
 * the Laurent polynomial ring `𝔽₃[U^{±1}]` over itself is not locally finite;
 * the zero module yields an empty direct-sum index type;
@@ -29,7 +29,7 @@ public section
 namespace TauCeti
 
 /-- Non-example: `𝔽₃[U^{±1}]` is not locally finite as a module over itself. -/
-example : ¬ IsLocallyFinite (LaurentPolynomial (ZMod 3)) (LaurentPolynomial (ZMod 3)) := by
+example : ¬ Module.IsLocallyFinite (LaurentPolynomial (ZMod 3)) (LaurentPolynomial (ZMod 3)) := by
   intro h
   have := h.finite_span_singleton (1 : LaurentPolynomial (ZMod 3))
   have htop : (LaurentPolynomial (ZMod 3) ∙ (1 : LaurentPolynomial (ZMod 3))) = ⊤ :=
@@ -49,7 +49,7 @@ example {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] (𝔭 : Ideal A) [
 
 /-- Toy case: for `A = 𝔽₃`, `B = 𝔽₃[U^{±1}]`, and `M = B ⧸ (U - 1) × B ⧸ (U - 2)`, `M` is locally
 finite, its supported maximal ideals are precisely `(U - 1)` and `(U - 2)` (both lying over `⊥`),
-and `IsLocallyFinite.atPrimeEquivDirectSumOver` splits `LocalizedModule.AtPrime ⊥ M` as the
+and `Module.IsLocallyFinite.atPrimeEquivDirectSumOver` splits `LocalizedModule.AtPrime ⊥ M` as the
 product of its localizations at `(U - 1)` and `(U - 2)`. -/
 example :
     let B := LaurentPolynomial (ZMod 3)
@@ -62,7 +62,7 @@ example :
       𝔐₁ ≠ 𝔐₂ ∧
       𝔐₁.under (ZMod 3) = ⊥ ∧
       𝔐₂.under (ZMod 3) = ⊥ ∧
-      IsLocallyFinite B M ∧
+      Module.IsLocallyFinite B M ∧
       (∀ (𝔐 : Ideal B) [𝔐.IsMaximal],
         Nontrivial (LocalizedModule.AtPrime 𝔐 M) ↔ 𝔐 = 𝔐₁ ∨ 𝔐 = 𝔐₂) ∧
       Nonempty (LocalizedModule.AtPrime (⊥ : Ideal (ZMod 3)) M ≃ₗ[ZMod 3]
@@ -116,19 +116,19 @@ example :
     right_inv _ := Prod.ext (by simp [DirectSum.of_eq_of_ne i₂ i₁ _ hi_ne])
       (by simp [DirectSum.of_eq_of_ne i₁ i₂ _ hi_ne.symm]) }
   exact ⟨inferInstance, hmax₁, hmax₂, hne, hunder 1, hunder (-1), inferInstance, hsupp,
-    ⟨(IsLocallyFinite.atPrimeEquivDirectSumOver B M ⊥).trans split⟩⟩
+    ⟨(Module.IsLocallyFinite.atPrimeEquivDirectSumOver B M ⊥).trans split⟩⟩
 
 /-- A locally finite module supported at a maximal ideal lying over `𝔪' ≠ 𝔪` vanishes after
 localizing at `𝔪`, while its localization at `𝔐` is nontrivial. -/
 example {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
     {𝔪 𝔪' : Ideal A} [𝔪.IsMaximal] [𝔪'.IsMaximal] (hne : 𝔪' ≠ 𝔪)
     {𝔐 : Ideal B} [𝔐.IsMaximal] (hover : 𝔐.under A = 𝔪') [Finite (B ⧸ 𝔐)] :
-    IsLocallyFinite B (B ⧸ 𝔐) ∧
+    Module.IsLocallyFinite B (B ⧸ 𝔐) ∧
       Nontrivial (LocalizedModule.AtPrime 𝔐 (B ⧸ 𝔐)) ∧
       Subsingleton (LocalizedModule.AtPrime 𝔪 (B ⧸ 𝔐)) := by
   refine ⟨inferInstance, (Module.mem_support_iff (p := ⟨𝔐, inferInstance⟩)).mp ?_, ?_⟩
   · simp [Module.support_of_algebra, Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]
-  rw [IsLocallyFinite.subsingleton_atPrime_iff_forall_over B (B ⧸ 𝔐) 𝔪]
+  rw [Module.IsLocallyFinite.subsingleton_atPrime_iff_forall_over B (B ⧸ 𝔐) 𝔪]
   intro 𝔔 _ h𝔔
   have hnot : 𝔐 ≠ 𝔔 := fun heq ↦ hne (by rw [← hover, heq, h𝔔])
   have hnotle : ¬ 𝔐 ≤ 𝔔 := fun hle ↦ hnot (‹𝔐.IsMaximal›.eq_of_le ‹𝔔.IsMaximal›.ne_top hle)

@@ -96,6 +96,16 @@ instance IsLocalizedModule.baseChange (f : M →ₗ[R] M') [IsLocalizedModule T 
   rw [h]
   exact IsLocalizedModule.lTensor T A f
 
+private theorem isLocalizedModule_restrictScalars_of_eq
+    {R A M M' : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+    [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
+    (T : Submonoid R) (U : Submonoid A) (hU : Algebra.algebraMapSubmonoid A T = U)
+    (f : M →ₗ[A] M') [IsLocalizedModule U f] :
+    IsLocalizedModule T (f.restrictScalars R) := by
+  subst hU
+  exact IsLocalizedModule.restrictScalars T f
+
 /-- If `algebraMap R A` is surjective and `P` lies over `p`, then restricting scalars of a
 localization map at `P` gives a localization map at `p`. -/
 theorem IsLocalizedModule.atPrime_restrictScalars_of_surjective
@@ -105,13 +115,10 @@ theorem IsLocalizedModule.atPrime_restrictScalars_of_surjective
     (hsurj : Function.Surjective (algebraMap R A))
     (p : Ideal R) [p.IsPrime] (P : Ideal A) [P.IsPrime] [P.LiesOver p]
     (f : M →ₗ[A] M') [IsLocalizedModule.AtPrime P f] :
-    IsLocalizedModule.AtPrime p (f.restrictScalars R) := by
-  have hsub : Algebra.algebraMapSubmonoid A p.primeCompl = P.primeCompl :=
-    Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective (A := R) (B := A) (p := p)
-      P hsurj
-  have : IsLocalizedModule (Algebra.algebraMapSubmonoid A p.primeCompl) f :=
-    hsub.symm ▸ ‹IsLocalizedModule.AtPrime P f›
-  exact IsLocalizedModule.restrictScalars p.primeCompl f
+    IsLocalizedModule.AtPrime p (f.restrictScalars R) :=
+  isLocalizedModule_restrictScalars_of_eq p.primeCompl P.primeCompl
+    (Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective (A := R) (B := A) (p := p)
+      P hsurj) f
 
 end IsLocalizedModule
 
@@ -215,31 +222,65 @@ variable {R : Type*} [CommSemiring R] (T : Submonoid R)
   (A : Type*) [CommSemiring A] [Algebra R A]
   (P : Type*) [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P]
 
+private noncomputable def restrictScalarsEquivOfEq
+    (U : Submonoid A) (hU : Algebra.algebraMapSubmonoid A T = U) :
+    LocalizedModule T P ≃ₗ[R] LocalizedModule U P :=
+  have := isLocalizedModule_restrictScalars_of_eq T U hU (mkLinearMap U P)
+  IsLocalizedModule.iso T ((mkLinearMap U P).restrictScalars R)
+
+private theorem restrictScalarsEquivOfEq_symm_mk
+    (U : Submonoid A) (hU : Algebra.algebraMapSubmonoid A T = U)
+    (x : P) (t : T) (ht : algebraMap R A t ∈ U) :
+    (restrictScalarsEquivOfEq T A P U hU).symm (mk x ⟨algebraMap R A t, ht⟩) = mk x t := by
+  have := isLocalizedModule_restrictScalars_of_eq T U hU (mkLinearMap U P)
+  refine IsLocalizedModule.iso_symm_apply' T ((mkLinearMap U P).restrictScalars R) _ x t ?_
+  rw [Submonoid.smul_def, ← IsScalarTower.algebraMap_smul A (t : R), smul'_mk]
+  exact mk_cancel (⟨algebraMap R A t, ht⟩ : U) x
+
+private theorem restrictScalarsEquivOfEq_symm_mk_one
+    (U : Submonoid A) (hU : Algebra.algebraMapSubmonoid A T = U) (x : P) :
+    (restrictScalarsEquivOfEq T A P U hU).symm (mk x 1) = mk x 1 := by
+  have := isLocalizedModule_restrictScalars_of_eq T U hU (mkLinearMap U P)
+  exact IsLocalizedModule.iso_symm_apply T ((mkLinearMap U P).restrictScalars R) x
+
+private theorem restrictScalarsEquivOfEq_mk
+    (U : Submonoid A) (hU : Algebra.algebraMapSubmonoid A T = U)
+    (x : P) (t : T) (ht : algebraMap R A t ∈ U) :
+    restrictScalarsEquivOfEq T A P U hU (mk x t) = mk x ⟨algebraMap R A t, ht⟩ := by
+  apply (restrictScalarsEquivOfEq T A P U hU).symm.injective
+  rw [LinearEquiv.symm_apply_apply, restrictScalarsEquivOfEq_symm_mk]
+
+private theorem restrictScalarsEquivOfEq_map_apply
+    {T : Submonoid R} {A : Type*} [CommSemiring A] [Algebra R A]
+    (U : Submonoid A) (hU : Algebra.algebraMapSubmonoid A T = U)
+    {P₁ P₂ : Type*} [AddCommMonoid P₁] [Module R P₁] [Module A P₁] [IsScalarTower R A P₁]
+    [AddCommMonoid P₂] [Module R P₂] [Module A P₂] [IsScalarTower R A P₂]
+    (g : P₁ →ₗ[A] P₂) (x : LocalizedModule T P₁) :
+    restrictScalarsEquivOfEq T A P₂ U hU (LocalizedModule.map T (g.restrictScalars R) x) =
+      LocalizedModule.map U g (restrictScalarsEquivOfEq T A P₁ U hU x) := by
+  induction x using LocalizedModule.induction_on with
+  | h p t =>
+    have ht : algebraMap R A t ∈ U := hU ▸ Algebra.mem_algebraMapSubmonoid_of_mem t
+    rw [map_mk, LinearMap.coe_restrictScalars, restrictScalarsEquivOfEq_mk _ _ _ _ _ _ _ ht,
+      restrictScalarsEquivOfEq_mk _ _ _ _ _ _ _ ht, map_mk]
+
 /-- For an `A`-module `P`, localizing `P` as an `R`-module at `T` is canonically `R`-linearly
 isomorphic to localizing `P` as an `A`-module at `Algebra.algebraMapSubmonoid A T`. -/
 noncomputable def restrictScalarsEquiv :
     LocalizedModule T P ≃ₗ[R] LocalizedModule (Algebra.algebraMapSubmonoid A T) P :=
-  have := IsLocalizedModule.restrictScalars T
-    (mkLinearMap (Algebra.algebraMapSubmonoid A T) P)
-  IsLocalizedModule.iso T
-    ((mkLinearMap (Algebra.algebraMapSubmonoid A T) P).restrictScalars R)
+  restrictScalarsEquivOfEq T A P (Algebra.algebraMapSubmonoid A T) rfl
 
 @[simp]
 theorem restrictScalarsEquiv_symm_mk (x : P) (t : T) :
     (restrictScalarsEquiv T A P).symm
-      (mk x ⟨algebraMap R A t, Algebra.mem_algebraMapSubmonoid_of_mem t⟩) = mk x t := by
-  let U := Algebra.algebraMapSubmonoid A T
-  have := IsLocalizedModule.restrictScalars T (mkLinearMap U P)
-  refine IsLocalizedModule.iso_symm_apply' T ((mkLinearMap U P).restrictScalars R) _ _ _ ?_
-  rw [Submonoid.smul_def, ← IsScalarTower.algebraMap_smul A (t : R), smul'_mk]
-  simpa [U] using mk_cancel (⟨algebraMap R A t, Algebra.mem_algebraMapSubmonoid_of_mem t⟩ : U) x
+      (mk x ⟨algebraMap R A t, Algebra.mem_algebraMapSubmonoid_of_mem t⟩) = mk x t :=
+  restrictScalarsEquivOfEq_symm_mk T A P _ rfl x t _
 
 @[simp]
 theorem restrictScalarsEquiv_mk (x : P) (t : T) :
     restrictScalarsEquiv T A P (mk x t) =
-      mk x ⟨algebraMap R A t, Algebra.mem_algebraMapSubmonoid_of_mem t⟩ := by
-  apply (restrictScalarsEquiv T A P).symm.injective
-  simp
+      mk x ⟨algebraMap R A t, Algebra.mem_algebraMapSubmonoid_of_mem t⟩ :=
+  restrictScalarsEquivOfEq_mk T A P _ rfl x t _
 
 variable {T A P}
 variable {P₁ P₂ : Type*} [AddCommMonoid P₁] [Module R P₁] [Module A P₁] [IsScalarTower R A P₁]
@@ -249,9 +290,8 @@ variable {P₁ P₂ : Type*} [AddCommMonoid P₁] [Module R P₁] [Module A P₁
 theorem restrictScalarsEquiv_map_apply (g : P₁ →ₗ[A] P₂) (x : LocalizedModule T P₁) :
     restrictScalarsEquiv T A P₂ (LocalizedModule.map T (g.restrictScalars R) x) =
       LocalizedModule.map (Algebra.algebraMapSubmonoid A T) g
-        (restrictScalarsEquiv T A P₁ x) := by
-  induction x using LocalizedModule.induction_on with
-  | h p t => simp
+        (restrictScalarsEquiv T A P₁ x) :=
+  restrictScalarsEquivOfEq_map_apply _ rfl g x
 
 /-- Injectivity of `LocalizedModule.map` at `Algebra.algebraMapSubmonoid A T` is equivalent to
 injectivity of `LocalizedModule.map` at `T` after restricting scalars to `R`. -/
@@ -298,9 +338,9 @@ noncomputable def atPrimeEquivOfSurjective
     (hsurj : Function.Surjective (algebraMap R A))
     (p : Ideal R) [p.IsPrime] (P : Ideal A) [P.IsPrime] [P.LiesOver p] :
     LocalizedModule.AtPrime p M ≃ₗ[R] LocalizedModule.AtPrime P M :=
-  have := IsLocalizedModule.atPrime_restrictScalars_of_surjective hsurj p P
-    (mkLinearMap P.primeCompl M)
-  IsLocalizedModule.iso p.primeCompl ((mkLinearMap P.primeCompl M).restrictScalars R)
+  restrictScalarsEquivOfEq p.primeCompl A M P.primeCompl
+    (Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective (A := R) (B := A) (p := p)
+      P hsurj)
 
 variable {M}
 
@@ -311,24 +351,19 @@ theorem atPrimeEquivOfSurjective_symm_mk
     (x : M) (s : p.primeCompl) :
     (atPrimeEquivOfSurjective M hsurj p P).symm
       (mk x ⟨algebraMap R A s, (Ideal.mem_of_liesOver P p (s : R)).not.mp s.property⟩) =
-      mk x s := by
-  have := IsLocalizedModule.atPrime_restrictScalars_of_surjective hsurj p P
-    (mkLinearMap P.primeCompl M)
-  refine IsLocalizedModule.iso_symm_apply' p.primeCompl
-    ((mkLinearMap P.primeCompl M).restrictScalars R) _ x s ?_
-  rw [Submonoid.smul_def, ← IsScalarTower.algebraMap_smul A (s : R), smul'_mk]
-  exact mk_cancel (⟨algebraMap R A s, (Ideal.mem_of_liesOver P p (s : R)).not.mp s.property⟩ :
-    P.primeCompl) x
+      mk x s :=
+  restrictScalarsEquivOfEq_symm_mk p.primeCompl A M P.primeCompl
+    (Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective (A := R) (B := A) (p := p)
+      P hsurj) x s _
 
 @[simp]
 theorem atPrimeEquivOfSurjective_symm_mk_one
     (hsurj : Function.Surjective (algebraMap R A))
     (p : Ideal R) [p.IsPrime] (P : Ideal A) [P.IsPrime] [P.LiesOver p] (x : M) :
-    (atPrimeEquivOfSurjective M hsurj p P).symm (mk x 1) = mk x 1 := by
-  have := IsLocalizedModule.atPrime_restrictScalars_of_surjective hsurj p P
-    (mkLinearMap P.primeCompl M)
-  exact IsLocalizedModule.iso_symm_apply p.primeCompl
-    ((mkLinearMap P.primeCompl M).restrictScalars R) x
+    (atPrimeEquivOfSurjective M hsurj p P).symm (mk x 1) = mk x 1 :=
+  restrictScalarsEquivOfEq_symm_mk_one p.primeCompl A M P.primeCompl
+    (Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective (A := R) (B := A) (p := p)
+      P hsurj) x
 
 @[simp]
 theorem atPrimeEquivOfSurjective_mk
@@ -336,9 +371,10 @@ theorem atPrimeEquivOfSurjective_mk
     (p : Ideal R) [p.IsPrime] (P : Ideal A) [P.IsPrime] [P.LiesOver p]
     (x : M) (s : p.primeCompl) :
     atPrimeEquivOfSurjective M hsurj p P (mk x s) =
-      mk x ⟨algebraMap R A s, (Ideal.mem_of_liesOver P p (s : R)).not.mp s.property⟩ := by
-  apply (atPrimeEquivOfSurjective M hsurj p P).symm.injective
-  simp
+      mk x ⟨algebraMap R A s, (Ideal.mem_of_liesOver P p (s : R)).not.mp s.property⟩ :=
+  restrictScalarsEquivOfEq_mk p.primeCompl A M P.primeCompl
+    (Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective (A := R) (B := A) (p := p)
+      P hsurj) x s _
 
 /-- Naturality of `LocalizedModule.atPrimeEquivOfSurjective` with respect to `A`-linear maps. -/
 theorem atPrimeEquivOfSurjective_map_apply
@@ -349,9 +385,10 @@ theorem atPrimeEquivOfSurjective_map_apply
     (g : M₁ →ₗ[A] M₂) (x : LocalizedModule.AtPrime p M₁) :
     atPrimeEquivOfSurjective M₂ hsurj p P
       (LocalizedModule.map p.primeCompl (g.restrictScalars R) x) =
-      LocalizedModule.map P.primeCompl g (atPrimeEquivOfSurjective M₁ hsurj p P x) := by
-  induction x using LocalizedModule.induction_on with
-  | h m s => simp
+      LocalizedModule.map P.primeCompl g (atPrimeEquivOfSurjective M₁ hsurj p P x) :=
+  restrictScalarsEquivOfEq_map_apply P.primeCompl
+    (Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective (A := R) (B := A) (p := p)
+      P hsurj) g x
 
 end AtPrimeOfSurjective
 

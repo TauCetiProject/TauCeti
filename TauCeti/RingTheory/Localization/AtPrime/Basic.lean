@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Localization.Ideal
 
 /-!
@@ -28,6 +29,10 @@ algebra structure between the same localizations.
 
 * `Ideal.map_algebraMap_atPrime_eq_map_maximalIdeal`: extension of
   a prime ideal to a localization over it factors through the maximal ideal at the prime.
+
+* `IsLocalization.AtPrime.algebraMap_quotient_mk_eq_zero_iff`: an element of `B ⧸ I` vanishes in a
+  localization at the image of an ideal `𝔭 ≥ I` iff some element outside `𝔭` multiplies it into
+  `I`.
 
 ## Powers of a principal prime
 
@@ -102,5 +107,25 @@ theorem quotient_lift_residue_injective {B L : Type*}
   RingHom.lift_injective_of_ker_le_ideal 𝔭 h fun b hb ↦
     (IsLocalization.AtPrime.to_map_mem_maximal_iff L 𝔭 b).mp
       ((IsLocalRing.residue_eq_zero_iff _).mp hb)
+
+/-- In a localization of `B ⧸ I` at the image of an ideal `𝔭` containing `I`, the image of
+`Ideal.Quotient.mk I a` vanishes if and only if some element outside `𝔭` multiplies `a` into
+`I`. -/
+theorem algebraMap_quotient_mk_eq_zero_iff {B L : Type*} [CommRing B] [CommSemiring L]
+    {I 𝔭 : Ideal B} (hI : I ≤ 𝔭) [Algebra (B ⧸ I) L]
+    [(𝔭.map (Ideal.Quotient.mk I)).IsPrime]
+    [IsLocalization.AtPrime L (𝔭.map (Ideal.Quotient.mk I))] {a : B} :
+    algebraMap (B ⧸ I) L (Ideal.Quotient.mk I a) = 0 ↔ ∃ t ∉ 𝔭, t * a ∈ I := by
+  let 𝔮 : Ideal (B ⧸ I) := 𝔭.map (Ideal.Quotient.mk I)
+  rw [IsLocalization.map_eq_zero_iff 𝔮.primeCompl L]
+  constructor
+  · rintro ⟨t', ht'⟩
+    obtain ⟨t, ht_eq⟩ := Ideal.Quotient.mk_surjective (t' : B ⧸ I)
+    exact ⟨t, fun h ↦ t'.property (ht_eq ▸ Ideal.mem_map_of_mem _ h),
+      Ideal.Quotient.eq_zero_iff_mem.mp (by rw [map_mul, ht_eq]; exact ht')⟩
+  · rintro ⟨t, ht, hmem⟩
+    refine ⟨⟨Ideal.Quotient.mk I t, fun h ↦ ht ((Ideal.comap_map_mk hI).le h)⟩, ?_⟩
+    rw [← map_mul]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr hmem
 
 end IsLocalization.AtPrime

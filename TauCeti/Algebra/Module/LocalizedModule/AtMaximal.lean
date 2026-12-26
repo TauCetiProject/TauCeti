@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.RingTheory.Artinian.FiniteLength
+import TauCeti.RingTheory.Localization.AtPrime.Basic
 import TauCeti.RingTheory.Support.Basic
 
 /-!
@@ -37,11 +38,10 @@ When `B` is an algebra over a commutative semiring `A` and `S` is a submonoid of
 projection `M →ₗ[A] ⨁ 𝔐, LocalizedModule.AtPrime 𝔐.val.asIdeal M` is a localization map at `S`
 (`LocalizedModule.isLocalizedModule_toDirectSumAtMaximalDisjoint`), yielding an `A`-linear
 isomorphism `LocalizedModule.equivDirectSumAtMaximalDisjoint`. Specializing to `S = 𝔭.primeCompl`
-for a prime ideal `𝔭` of `A` gives the decomposition indexed by maximal ideals `𝔐` with
-`𝔐.asIdeal.under A ≤ 𝔭` (`LocalizedModule.atPrimeEquivDirectSumUnderLE`), and when every supported
-maximal ideal with contraction contained in `𝔭` actually contracts to `𝔭`, reindexing yields
-`LocalizedModule.atPrimeEquivDirectSumOver`. Consequently, `LocalizedModule.AtPrime 𝔭 M` vanishes
-if and only if every `LocalizedModule.AtPrime 𝔐 M` with `𝔐.under A = 𝔭` vanishes
+for a prime ideal `𝔭` of `A` and reindexing when every supported maximal ideal with contraction
+contained in `𝔭` actually contracts to `𝔭` yields `LocalizedModule.atPrimeEquivDirectSumOver`.
+Consequently, `LocalizedModule.AtPrime 𝔭 M` vanishes if and only if every
+`LocalizedModule.AtPrime 𝔐 M` with `𝔐.under A = 𝔭` vanishes
 (`LocalizedModule.subsingleton_atPrime_iff_forall_over`).
 
 ## Main definitions and results
@@ -58,12 +58,6 @@ if and only if every `LocalizedModule.AtPrime 𝔐 M` with `𝔐.under A = 𝔭`
   `LocalizedModule.equivDirectSumAtMaximalDisjoint`,
   `LocalizedModule.subsingleton_iff_forall_disjoint`,
   `LocalizedModule.nontrivial_iff_exists_disjoint`: localization at any submonoid `S` of `A`.
-* `LocalizedModule.toDirectSumAtMaximalUnderLE`,
-  `LocalizedModule.isLocalizedModule_toDirectSumAtMaximalUnderLE`,
-  `LocalizedModule.atPrimeEquivDirectSumUnderLE`,
-  `LocalizedModule.subsingleton_atPrime_iff_forall_under_le`,
-  `LocalizedModule.nontrivial_atPrime_iff_exists_under_le`: localization at a prime `𝔭` of `A`
-  indexed by `𝔐.asIdeal.under A ≤ 𝔭`.
 * `LocalizedModule.toDirectSumAtMaximalOver`,
   `LocalizedModule.isLocalizedModule_toDirectSumAtMaximalOver`,
   `LocalizedModule.atPrimeEquivDirectSumOver`,
@@ -89,17 +83,6 @@ section SingleRing
 
 variable {B M : Type*} [CommRing B] [AddCommGroup M] [Module B M]
 
-private theorem exists_notMem_mul_mem_of_localization_eq_zero {I 𝔭 : Ideal B}
-    [(𝔭.map (Ideal.Quotient.mk I)).IsPrime] {a : B}
-    (ha : algebraMap (B ⧸ I)
-      (Localization.AtPrime (𝔭.map (Ideal.Quotient.mk I))) (Ideal.Quotient.mk I a) = 0) :
-    ∃ t ∉ 𝔭, t * a ∈ I := by
-  let 𝔮 : Ideal (B ⧸ I) := 𝔭.map (Ideal.Quotient.mk I)
-  obtain ⟨t', ht'⟩ := (IsLocalization.map_eq_zero_iff 𝔮.primeCompl (Localization.AtPrime 𝔮) _).mp ha
-  obtain ⟨t, ht_eq⟩ := Ideal.Quotient.mk_surjective (t' : B ⧸ I)
-  exact ⟨t, fun h ↦ t'.property (ht_eq ▸ Ideal.mem_map_of_mem _ h),
-    Ideal.Quotient.eq_zero_iff_mem.mp (by rw [map_mul, ht_eq]; exact ht')⟩
-
 /-- If the cyclic submodule `B ∙ x` is Artinian, then for every prime ideal `𝔭` of `B` there
 is a uniform exponent `n` such that `b ^ n` annihilates every fraction `x / s` in
 `LocalizedModule.AtPrime 𝔭 M`, for all `b ∈ 𝔭`. -/
@@ -110,8 +93,7 @@ theorem exists_pow_smul_eq_zero_of_isArtinian_span (𝔭 : Ideal B) [𝔭.IsPrim
   · let I := (B ∙ x).annihilator
     have : IsArtinianRing (B ⧸ I) := TauCeti.isArtinianRing_quotient_annihilator_span hx
     let 𝔮 : Ideal (B ⧸ I) := 𝔭.map (Ideal.Quotient.mk I)
-    have : 𝔮.IsPrime :=
-      Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective (by rwa [Ideal.mk_ker])
+    have : 𝔮.IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hI
     obtain ⟨n, hn⟩ :=
       (isArtinianRing_iff_isNilpotent_maximalIdeal (Localization.AtPrime 𝔮)).mp inferInstance
     refine ⟨n, fun b hb s ↦ ?_⟩
@@ -125,11 +107,8 @@ theorem exists_pow_smul_eq_zero_of_isArtinian_span (𝔭 : Ideal B) [𝔭.IsPrim
       have hmem := Ideal.pow_mem_pow hb_max n
       rw [hn, Ideal.zero_eq_bot] at hmem
       exact Ideal.mem_bot.mp hmem
-    obtain ⟨t, ht, hmem⟩ := exists_notMem_mul_mem_of_localization_eq_zero hzero
-    rw [smul'_mk, ← zero_mk (1 : 𝔭.primeCompl), mk_eq]
-    exact ⟨⟨t, ht⟩, by
-      simpa [Submonoid.smul_def, mul_smul] using
-        (Submodule.mem_annihilator_span_singleton x _).mp hmem⟩
+    rw [smul'_mk, LocalizedModule.mk_smul_eq_zero_iff]
+    exact (IsLocalization.AtPrime.algebraMap_quotient_mk_eq_zero_iff hI).mp hzero
   · exact ⟨0, fun _ _ s ↦ by
       rw [(LocalizedModule.mk_eq_zero_iff_not_annihilator_le s).mpr hI, smul_zero]⟩
 
@@ -165,15 +144,6 @@ theorem finite_setOf_mk_one_ne_zero_of_isArtinian_span {x : M} (hx : IsArtinian 
   rw [Submodule.mem_annihilator_span_singleton] at hr ⊢
   exact congrArg Subtype.val hr
 
-private theorem mk_smul_eq_zero_of_mul_mem {x : M} {b : B} {𝔐 : MaximalSpectrum B}
-    (h : ∃ t ∉ 𝔐.asIdeal, t * b ∈ (B ∙ x).annihilator) :
-    LocalizedModule.mk (b • x) (1 : 𝔐.asIdeal.primeCompl) = 0 := by
-  obtain ⟨t, ht, hmem⟩ := h
-  rw [← zero_mk (1 : 𝔐.asIdeal.primeCompl), mk_eq]
-  exact ⟨⟨t, ht⟩, by
-    simpa [Submonoid.smul_def, mul_smul] using
-      (Submodule.mem_annihilator_span_singleton x _).mp hmem⟩
-
 private theorem exists_lift_single_atMaximal (hM : ∀ x : M, IsArtinian B (B ∙ x))
     (𝔐₀ : MaximalSpectrum B) (x : M) (s : 𝔐₀.asIdeal.primeCompl) :
     ∃ z : M, LocalizedModule.mk z (1 : 𝔐₀.asIdeal.primeCompl) = LocalizedModule.mk x s ∧
@@ -194,14 +164,14 @@ private theorem exists_lift_single_atMaximal (hM : ∀ x : M, IsArtinian B (B �
       (Pi.single 𝔪₀ (IsLocalization.mk' (Localization.AtPrime 𝔪₀.asIdeal) (1 : B ⧸ I)
         ⟨Ideal.Quotient.mk I s, hs₀⟩))
     obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective u
-    refine ⟨b • x, ?_, fun 𝔐 h𝔐 ↦ mk_smul_eq_zero_of_mul_mem ?_⟩
+    refine ⟨b • x, ?_, fun 𝔐 h𝔐 ↦ (LocalizedModule.mk_smul_eq_zero_iff _).mpr ?_⟩
     · have hzero : algebraMap (B ⧸ I) (Localization.AtPrime 𝔪₀.asIdeal)
           (Ideal.Quotient.mk I ((s : B) * b - 1)) = 0 := by
         rw [map_sub, map_mul, map_one, hb, mul_comm (Ideal.Quotient.mk I s) u, map_sub, map_mul,
           map_one, ← MaximalSpectrum.toPiLocalizationEquiv_apply_apply (B ⧸ I) u 𝔪₀,
           AlgEquiv.apply_symm_apply, Pi.single_eq_same, IsLocalization.mk'_spec, map_one, sub_self]
       obtain ⟨t, ht, hmem⟩ :=
-        exists_notMem_mul_mem_of_localization_eq_zero (a := (s : B) * b - 1) hzero
+        (IsLocalization.AtPrime.algebraMap_quotient_mk_eq_zero_iff hI).mp hzero
       rw [mk_eq]
       refine ⟨⟨t, ht⟩, ?_⟩
       have hkill : t • ((s : B) • (b • x) - x) = 0 := by
@@ -222,46 +192,74 @@ private theorem exists_lift_single_atMaximal (hM : ∀ x : M, IsArtinian B (B �
             (Ideal.Quotient.mk I b) = 0 := by
           rw [hb, ← MaximalSpectrum.toPiLocalizationEquiv_apply_apply (B ⧸ I) u 𝔪,
             AlgEquiv.apply_symm_apply, Pi.single_eq_of_ne hne]
-        exact exists_notMem_mul_mem_of_localization_eq_zero hzero
+        exact (IsLocalization.AtPrime.algebraMap_quotient_mk_eq_zero_iff hI𝔐).mp hzero
       · obtain ⟨r, hr, hr𝔐⟩ := not_le_iff_exists_mem_notMem.mp hI𝔐
         exact ⟨r, hr𝔐, mul_comm r b ▸ I.mul_mem_left b hr⟩
   · refine ⟨0, ?_, fun _ _ ↦ by simp⟩
     rw [zero_mk, (LocalizedModule.mk_eq_zero_iff_not_annihilator_le s).mpr hI]
 
-private noncomputable def toDirectSumAtMaximalAux (hM : ∀ x : M, IsArtinian B (B ∙ x))
-    {ι : Type*} (f : ι → MaximalSpectrum B) (hf : Function.Injective f) :
-    M →ₗ[B] ⨁ i : ι, LocalizedModule.AtPrime (f i).asIdeal M := by
+private noncomputable def toDirectSumAtMaximalFun (hM : ∀ x : M, IsArtinian B (B ∙ x))
+    {ι : Type*} (f : ι → MaximalSpectrum B) (hf : Function.Injective f) (x : M) :
+    ⨁ i : ι, LocalizedModule.AtPrime (f i).asIdeal M := by
   classical
-  let mkVec : M → ⨁ i : ι, LocalizedModule.AtPrime (f i).asIdeal M := fun x ↦
-    DFinsupp.mk ((finite_setOf_mk_one_ne_zero_of_isArtinian_span (hM x)).preimage hf.injOn).toFinset
-      fun i ↦ LocalizedModule.mk x (1 : (f i.val).asIdeal.primeCompl)
-  have hmkVec (x : M) (i : ι) :
-      mkVec x i = LocalizedModule.mk x (1 : (f i).asIdeal.primeCompl) := by
-    simp only [mkVec, DFinsupp.mk_apply]
-    split_ifs with h
-    · rfl
-    · by_contra hne
-      exact h ((Set.Finite.mem_toFinset _).mpr (Ne.symm hne))
-  exact
-    { toFun := mkVec
-      map_add' := fun x y ↦ DFinsupp.ext fun i ↦ by
-        rw [DirectSum.add_apply, hmkVec, hmkVec, hmkVec, ← LocalizedModule.mkLinearMap_apply,
-          ← LocalizedModule.mkLinearMap_apply, ← LocalizedModule.mkLinearMap_apply]
-        exact map_add (LocalizedModule.mkLinearMap (f i).asIdeal.primeCompl M) x y
-      map_smul' := fun b x ↦ DFinsupp.ext fun i ↦ by
-        rw [RingHom.id_apply, DirectSum.smul_apply, hmkVec, hmkVec, LocalizedModule.smul'_mk] }
+  exact DFinsupp.mk
+    ((finite_setOf_mk_one_ne_zero_of_isArtinian_span (hM x)).preimage hf.injOn).toFinset
+    fun i ↦ LocalizedModule.mk x (1 : (f i.val).asIdeal.primeCompl)
 
-private theorem toDirectSumAtMaximalAux_apply (hM : ∀ x : M, IsArtinian B (B ∙ x))
+private theorem toDirectSumAtMaximalFun_apply (hM : ∀ x : M, IsArtinian B (B ∙ x))
     {ι : Type*} (f : ι → MaximalSpectrum B) (hf : Function.Injective f) (x : M) (i : ι) :
-    toDirectSumAtMaximalAux hM f hf x i =
+    toDirectSumAtMaximalFun hM f hf x i =
       LocalizedModule.mk x (1 : (f i).asIdeal.primeCompl) := by
   classical
-  unfold toDirectSumAtMaximalAux
-  simp only [LinearMap.coe_mk, AddHom.coe_mk, DFinsupp.mk_apply]
+  unfold toDirectSumAtMaximalFun
+  simp only [DFinsupp.mk_apply]
   split_ifs with h
   · rfl
   · by_contra hne
     exact h ((Set.Finite.mem_toFinset _).mpr (Ne.symm hne))
+
+private noncomputable def toDirectSumAtMaximalAux (hM : ∀ x : M, IsArtinian B (B ∙ x))
+    {ι : Type*} (f : ι → MaximalSpectrum B) (hf : Function.Injective f) :
+    M →ₗ[B] ⨁ i : ι, LocalizedModule.AtPrime (f i).asIdeal M where
+  toFun := toDirectSumAtMaximalFun hM f hf
+  map_add' x y := DFinsupp.ext fun i ↦ by
+    rw [DirectSum.add_apply, toDirectSumAtMaximalFun_apply, toDirectSumAtMaximalFun_apply,
+      toDirectSumAtMaximalFun_apply, ← LocalizedModule.mkLinearMap_apply,
+      ← LocalizedModule.mkLinearMap_apply, ← LocalizedModule.mkLinearMap_apply]
+    exact map_add (LocalizedModule.mkLinearMap (f i).asIdeal.primeCompl M) x y
+  map_smul' b x := DFinsupp.ext fun i ↦ by
+    rw [RingHom.id_apply, DirectSum.smul_apply, toDirectSumAtMaximalFun_apply,
+      toDirectSumAtMaximalFun_apply, LocalizedModule.smul'_mk]
+
+private theorem toDirectSumAtMaximalAux_apply (hM : ∀ x : M, IsArtinian B (B ∙ x))
+    {ι : Type*} (f : ι → MaximalSpectrum B) (hf : Function.Injective f) (x : M) (i : ι) :
+    toDirectSumAtMaximalAux hM f hf x i =
+      LocalizedModule.mk x (1 : (f i).asIdeal.primeCompl) :=
+  toDirectSumAtMaximalFun_apply hM f hf x i
+
+private theorem toDirectSumAtMaximalAux_surjective (hM : ∀ x : M, IsArtinian B (B ∙ x))
+    {ι : Type*} (f : ι → MaximalSpectrum B) (hf : Function.Injective f) :
+    Function.Surjective (toDirectSumAtMaximalAux hM f hf) := by
+  classical
+  intro y
+  induction y using DirectSum.induction_on with
+  | zero => exact ⟨0, map_zero _⟩
+  | of i₀ w =>
+    induction w using LocalizedModule.induction_on with
+    | h x s =>
+      obtain ⟨z, hz₀, hz_other⟩ := exists_lift_single_atMaximal hM (f i₀) x s
+      refine ⟨z, DFinsupp.ext fun i ↦ ?_⟩
+      rw [toDirectSumAtMaximalAux_apply]
+      by_cases hi : i = i₀
+      · subst hi
+        rw [DirectSum.of_eq_same]
+        exact hz₀
+      · rw [DirectSum.of_eq_of_ne i₀ i _ hi]
+        exact hz_other (f i) (fun h ↦ hi (hf h))
+  | add _ _ ih₁ ih₂ =>
+    obtain ⟨x₁, rfl⟩ := ih₁
+    obtain ⟨x₂, rfl⟩ := ih₂
+    exact ⟨x₁ + x₂, map_add _ x₁ x₂⟩
 
 /-- **Stacks Project, Lemma 10.53.5 (Tag 00JA) for modules with Artinian cyclic submodules.**
 The canonical map sends `M` isomorphically onto the direct sum of its localizations at the maximal
@@ -269,45 +267,24 @@ ideals of `B` in its support. -/
 noncomputable def equivDirectSumAtMaximal (hM : ∀ x : M, IsArtinian B (B ∙ x)) :
     M ≃ₗ[B] ⨁ 𝔐 : {𝔐 : MaximalSpectrum B // Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)},
       LocalizedModule.AtPrime 𝔐.val.asIdeal M := by
-  classical
-  let ι := {𝔐 : MaximalSpectrum B // Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)}
-  let f : M →ₗ[B] ⨁ 𝔐 : ι, LocalizedModule.AtPrime 𝔐.val.asIdeal M :=
-    toDirectSumAtMaximalAux hM (fun 𝔐 : ι ↦ 𝔐.val) Subtype.val_injective
-  refine LinearEquiv.ofBijective f ⟨?_, ?_⟩
-  · intro x y hxy
-    have hzero : f (x - y) = 0 := by rw [map_sub, hxy, sub_self]
-    refine sub_eq_zero.mp (Module.eq_zero_of_localization_maximal
-      (Mₚ := fun P _ ↦ LocalizedModule P.primeCompl M)
-      (f := fun P _ ↦ LocalizedModule.mkLinearMap (R := B) P.primeCompl M) (x - y) fun P hP ↦ ?_)
-    by_cases hnt : Nontrivial (LocalizedModule.AtPrime P M)
-    · have h0 := congrFun (congrArg DFunLike.coe hzero) ⟨⟨P, hP⟩, hnt⟩
-      rw [show f (x - y) ⟨⟨P, hP⟩, hnt⟩ = LocalizedModule.mk (x - y) (1 : P.primeCompl) from
-        toDirectSumAtMaximalAux_apply hM (fun 𝔐 : ι ↦ 𝔐.val) Subtype.val_injective (x - y)
-          ⟨⟨P, hP⟩, hnt⟩, DirectSum.zero_apply] at h0
-      rw [LocalizedModule.mkLinearMap_apply]
-      exact h0
-    · have := not_nontrivial_iff_subsingleton.mp hnt
-      exact Subsingleton.elim _ _
-  · intro y
-    induction y using DirectSum.induction_on with
-    | zero => exact ⟨0, map_zero f⟩
-    | of 𝔐₀ w =>
-      induction w using LocalizedModule.induction_on with
-      | h x s =>
-        obtain ⟨z, hz₀, hz_other⟩ := exists_lift_single_atMaximal hM 𝔐₀.val x s
-        refine ⟨z, DFinsupp.ext fun 𝔐 ↦ ?_⟩
-        rw [show f z 𝔐 = LocalizedModule.mk z (1 : 𝔐.val.asIdeal.primeCompl) from
-          toDirectSumAtMaximalAux_apply hM Subtype.val Subtype.val_injective z 𝔐]
-        by_cases h𝔐 : 𝔐 = 𝔐₀
-        · subst h𝔐
-          rw [DirectSum.of_eq_same]
-          exact hz₀
-        · rw [DirectSum.of_eq_of_ne 𝔐₀ 𝔐 _ h𝔐]
-          exact hz_other 𝔐.val (fun h ↦ h𝔐 (Subtype.ext h))
-    | add _ _ ih₁ ih₂ =>
-      obtain ⟨x₁, rfl⟩ := ih₁
-      obtain ⟨x₂, rfl⟩ := ih₂
-      exact ⟨x₁ + x₂, map_add f x₁ x₂⟩
+  let f := toDirectSumAtMaximalAux hM
+    (Subtype.val : {𝔐 : MaximalSpectrum B // Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)} → _)
+    Subtype.val_injective
+  refine LinearEquiv.ofBijective f
+    ⟨?_, toDirectSumAtMaximalAux_surjective hM _ Subtype.val_injective⟩
+  intro x y hxy
+  have hzero : f (x - y) = 0 := by rw [map_sub, hxy, sub_self]
+  refine sub_eq_zero.mp (Module.eq_zero_of_localization_maximal
+    (Mₚ := fun P _ ↦ LocalizedModule P.primeCompl M)
+    (f := fun P _ ↦ LocalizedModule.mkLinearMap (R := B) P.primeCompl M) (x - y) fun P hP ↦ ?_)
+  by_cases hnt : Nontrivial (LocalizedModule.AtPrime P M)
+  · have h0 := congrFun (congrArg DFunLike.coe hzero) ⟨⟨P, hP⟩, hnt⟩
+    dsimp only [f] at h0
+    rw [toDirectSumAtMaximalAux_apply, DirectSum.zero_apply] at h0
+    rw [LocalizedModule.mkLinearMap_apply]
+    exact h0
+  · have := not_nontrivial_iff_subsingleton.mp hnt
+    exact Subsingleton.elim _ _
 
 @[simp]
 theorem equivDirectSumAtMaximal_apply (hM : ∀ x : M, IsArtinian B (B ∙ x)) (x : M)
@@ -339,24 +316,6 @@ theorem toDirectSumAtMaximalDisjoint_apply (hM : ∀ x : M, IsArtinian B (B ∙ 
         Disjoint (S : Set A) (algebraMap A B ⁻¹' (𝔐.asIdeal : Set B)) ∧
           Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)}) :
     toDirectSumAtMaximalDisjoint hM S x 𝔐 =
-      LocalizedModule.mk x (1 : 𝔐.val.asIdeal.primeCompl) :=
-  toDirectSumAtMaximalAux_apply hM Subtype.val Subtype.val_injective x 𝔐
-
-/-- Projection of `M` onto the direct sum of its localizations at the maximal ideals of `B`
-whose contraction to `A` is contained in a given ideal `𝔭` of `A`. -/
-noncomputable def toDirectSumAtMaximalUnderLE (hM : ∀ x : M, IsArtinian B (B ∙ x))
-    (𝔭 : Ideal A) :
-    M →ₗ[B] ⨁ 𝔐 : {𝔐 : MaximalSpectrum B //
-        𝔐.asIdeal.under A ≤ 𝔭 ∧ Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)},
-      LocalizedModule.AtPrime 𝔐.val.asIdeal M :=
-  toDirectSumAtMaximalAux hM Subtype.val Subtype.val_injective
-
-@[simp]
-theorem toDirectSumAtMaximalUnderLE_apply (hM : ∀ x : M, IsArtinian B (B ∙ x))
-    (𝔭 : Ideal A) (x : M)
-    (𝔐 : {𝔐 : MaximalSpectrum B //
-        𝔐.asIdeal.under A ≤ 𝔭 ∧ Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)}) :
-    toDirectSumAtMaximalUnderLE hM 𝔭 x 𝔐 =
       LocalizedModule.mk x (1 : 𝔐.val.asIdeal.primeCompl) :=
   toDirectSumAtMaximalAux_apply hM Subtype.val Subtype.val_injective x 𝔐
 
@@ -431,40 +390,6 @@ private theorem isUnit_smul_directSumAtMaximalDisjoint (S : Submonoid A) (s : S)
   exact ⟨(DirectSum.lmap_injective _).2 fun 𝔐 ↦ (hcomp 𝔐).1,
     (DirectSum.lmap_surjective _).2 fun 𝔐 ↦ (hcomp 𝔐).2⟩
 
-omit [Module A M] [IsScalarTower A B M] in
-private theorem surj_toDirectSumAtMaximalDisjoint (hM : ∀ x : M, IsArtinian B (B ∙ x))
-    (S : Submonoid A)
-    (y : ⨁ 𝔐 : {𝔐 : MaximalSpectrum B //
-        Disjoint (S : Set A) (algebraMap A B ⁻¹' (𝔐.asIdeal : Set B)) ∧
-          Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)},
-      LocalizedModule.AtPrime 𝔐.val.asIdeal M) :
-    ∃ x : M, toDirectSumAtMaximalDisjoint hM S x = y := by
-  classical
-  let ι := {𝔐 : MaximalSpectrum B // Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)}
-  let ι' := {𝔐 : MaximalSpectrum B //
-    Disjoint (S : Set A) (algebraMap A B ⁻¹' (𝔐.asIdeal : Set B)) ∧
-      Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)}
-  let F : ι → Type _ := fun 𝔐 ↦ LocalizedModule.AtPrime 𝔐.val.asIdeal M
-  let F' : ι' → Type _ := fun 𝔐 ↦ LocalizedModule.AtPrime 𝔐.val.asIdeal M
-  let lift : (⨁ 𝔐 : ι', F' 𝔐) →ₗ[B] ⨁ 𝔐 : ι, F 𝔐 :=
-    DirectSum.toModule B ι' (⨁ 𝔐 : ι, F 𝔐) fun 𝔐 ↦ DirectSum.lof B ι F ⟨𝔐.val, 𝔐.property.2⟩
-  have hlift (z : ⨁ 𝔐 : ι', F' 𝔐) (𝔐 : ι') : lift z ⟨𝔐.val, 𝔐.property.2⟩ = z 𝔐 := by
-    induction z using DirectSum.induction_on with
-    | zero => simp
-    | of 𝔮 w =>
-      rw [← DirectSum.lof_eq_of B, DirectSum.toModule_lof, DirectSum.lof_eq_of]
-      by_cases heq : 𝔮 = 𝔐
-      · subst heq; simp
-      · have hne : (⟨𝔐.val, 𝔐.property.2⟩ : ι) ≠ ⟨𝔮.val, 𝔮.property.2⟩ :=
-          fun h ↦ heq (Subtype.ext (congrArg (fun q : ι ↦ q.val) h.symm))
-        rw [DirectSum.of_eq_of_ne _ _ _ hne, DirectSum.lof_eq_of,
-          DirectSum.of_eq_of_ne _ _ _ (Ne.symm heq)]
-    | add _ _ ih₁ ih₂ => simp [ih₁, ih₂]
-  refine ⟨(equivDirectSumAtMaximal hM).symm (lift y), DFinsupp.ext fun 𝔐 ↦ ?_⟩
-  rw [toDirectSumAtMaximalDisjoint_apply,
-    ← equivDirectSumAtMaximal_apply hM _ ⟨𝔐.val, 𝔐.property.2⟩,
-    LinearEquiv.apply_symm_apply, hlift]
-
 private theorem exists_smul_eq_of_toDirectSumAtMaximalDisjoint_eq
     (hM : ∀ x : M, IsArtinian B (B ∙ x)) (S : Submonoid A) {x₁ x₂ : M}
     (hx : toDirectSumAtMaximalDisjoint hM S x₁ = toDirectSumAtMaximalDisjoint hM S x₂) :
@@ -507,7 +432,7 @@ theorem isLocalizedModule_toDirectSumAtMaximalDisjoint (hM : ∀ x : M, IsArtini
     IsLocalizedModule S ((toDirectSumAtMaximalDisjoint hM S).restrictScalars A) where
   map_units s := isUnit_smul_directSumAtMaximalDisjoint S s
   surj y :=
-    let ⟨x, hx⟩ := surj_toDirectSumAtMaximalDisjoint hM S y
+    let ⟨x, hx⟩ := toDirectSumAtMaximalAux_surjective hM Subtype.val Subtype.val_injective y
     ⟨⟨x, 1⟩, by rw [one_smul]; exact hx.symm⟩
   exists_of_eq hx := exists_smul_eq_of_toDirectSumAtMaximalDisjoint_eq hM S hx
 
@@ -603,83 +528,9 @@ private theorem reindex_toDirectSumAtMaximal {S : Submonoid A} {P Q : MaximalSpe
   rw [hf]
   infer_instance
 
-/-- If every cyclic `B`-submodule of `M` is Artinian, then projecting `M` to the direct sum of its
-localizations at the maximal ideals of `B` whose contraction is contained in a prime ideal `𝔭` of
-`A` is a localization map at `𝔭`. -/
-theorem isLocalizedModule_toDirectSumAtMaximalUnderLE (hM : ∀ x : M, IsArtinian B (B ∙ x))
-    (𝔭 : Ideal A) [𝔭.IsPrime] :
-    IsLocalizedModule.AtPrime 𝔭 ((toDirectSumAtMaximalUnderLE hM 𝔭).restrictScalars A) :=
-  have := isLocalizedModule_toDirectSumAtMaximalDisjoint hM 𝔭.primeCompl
-  reindex_toDirectSumAtMaximal
-    (toDirectSumAtMaximalDisjoint_apply hM 𝔭.primeCompl)
-    (toDirectSumAtMaximalUnderLE_apply hM 𝔭)
-    (fun 𝔐 ↦ and_congr_left' (by
-      rw [Set.disjoint_iff]
-      exact ⟨fun h x hx ↦ by_contra fun hx𝔭 ↦ h ⟨hx𝔭, (Ideal.mem_under A 𝔐.asIdeal).mp hx⟩,
-        fun h x ⟨hx₁, hx₂⟩ ↦ hx₁ (h ((Ideal.mem_under A 𝔐.asIdeal).mpr hx₂))⟩))
-
-/-- Localization of `M` at a prime ideal `𝔭` of `A` decomposes as the direct sum of its
-localizations at the maximal ideals of `B` whose contraction to `A` is contained in `𝔭`. -/
-noncomputable def atPrimeEquivDirectSumUnderLE (hM : ∀ x : M, IsArtinian B (B ∙ x))
-    (𝔭 : Ideal A) [𝔭.IsPrime] :
-    LocalizedModule.AtPrime 𝔭 M ≃ₗ[A]
-      ⨁ 𝔐 : {𝔐 : MaximalSpectrum B //
-          𝔐.asIdeal.under A ≤ 𝔭 ∧ Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)},
-        LocalizedModule.AtPrime 𝔐.val.asIdeal M :=
-  have := isLocalizedModule_toDirectSumAtMaximalUnderLE hM 𝔭
-  IsLocalizedModule.iso 𝔭.primeCompl ((toDirectSumAtMaximalUnderLE hM 𝔭).restrictScalars A)
-
-@[simp]
-theorem atPrimeEquivDirectSumUnderLE_mk_one (hM : ∀ x : M, IsArtinian B (B ∙ x))
-    (𝔭 : Ideal A) [𝔭.IsPrime] (x : M) :
-    atPrimeEquivDirectSumUnderLE hM 𝔭 (LocalizedModule.mk x 1) =
-      toDirectSumAtMaximalUnderLE hM 𝔭 x :=
-  have := isLocalizedModule_toDirectSumAtMaximalUnderLE hM 𝔭
-  IsLocalizedModule.iso_mk_one 𝔭.primeCompl
-    ((toDirectSumAtMaximalUnderLE hM 𝔭).restrictScalars A) x
-
-@[simp]
-theorem atPrimeEquivDirectSumUnderLE_symm_toDirectSumAtMaximalUnderLE
-    (hM : ∀ x : M, IsArtinian B (B ∙ x)) (𝔭 : Ideal A) [𝔭.IsPrime] (x : M) :
-    (atPrimeEquivDirectSumUnderLE hM 𝔭).symm (toDirectSumAtMaximalUnderLE hM 𝔭 x) =
-      LocalizedModule.mk x 1 :=
-  have := isLocalizedModule_toDirectSumAtMaximalUnderLE hM 𝔭
-  IsLocalizedModule.iso_symm_apply 𝔭.primeCompl
-    ((toDirectSumAtMaximalUnderLE hM 𝔭).restrictScalars A) x
-
-@[simp]
-theorem atPrimeEquivDirectSumUnderLE_mk (hM : ∀ x : M, IsArtinian B (B ∙ x))
-    (𝔭 : Ideal A) [𝔭.IsPrime] (x : M) (s : 𝔭.primeCompl)
-    (𝔐 : {𝔐 : MaximalSpectrum B //
-        𝔐.asIdeal.under A ≤ 𝔭 ∧ Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)}) :
-    atPrimeEquivDirectSumUnderLE hM 𝔭 (LocalizedModule.mk x s) 𝔐 =
-      LocalizedModule.mk x
-        ⟨algebraMap A B s, Localization.le_comap_primeCompl_iff.mpr 𝔐.property.1 s.property⟩ :=
-  have := isLocalizedModule_toDirectSumAtMaximalUnderLE hM 𝔭
-  iso_mk_component (toDirectSumAtMaximalUnderLE_apply hM 𝔭) x s 𝔐 _
-
-/-- The localization of `M` at a prime ideal `𝔭` of `A` vanishes if and only if the localization
-vanishes at every maximal ideal of `B` whose contraction to `A` is contained in `𝔭`. -/
-theorem subsingleton_atPrime_iff_forall_under_le (hM : ∀ x : M, IsArtinian B (B ∙ x))
-    (𝔭 : Ideal A) [𝔭.IsPrime] :
-    Subsingleton (LocalizedModule.AtPrime 𝔭 M) ↔
-      ∀ (𝔐 : Ideal B) [𝔐.IsMaximal], 𝔐.under A ≤ 𝔭 →
-        Subsingleton (LocalizedModule.AtPrime 𝔐 M) := by
-  rw [subsingleton_iff_forall_disjoint hM 𝔭.primeCompl]
-  refine forall_congr' fun 𝔐 ↦ forall_congr' fun _ ↦ imp_congr_left ?_
-  rw [Set.disjoint_iff]
-  exact ⟨fun h x hx ↦ by_contra fun hx𝔭 ↦ h ⟨hx𝔭, hx⟩, fun h x ⟨hx₁, hx₂⟩ ↦ hx₁ (h hx₂)⟩
-
-/-- The localization of `M` at a prime ideal `𝔭` of `A` is nontrivial if and only if the
-localization is nontrivial at some maximal ideal of `B` whose contraction to `A` is contained in
-`𝔭`. -/
-theorem nontrivial_atPrime_iff_exists_under_le (hM : ∀ x : M, IsArtinian B (B ∙ x))
-    (𝔭 : Ideal A) [𝔭.IsPrime] :
-    Nontrivial (LocalizedModule.AtPrime 𝔭 M) ↔
-      ∃ (𝔐 : Ideal B) (_ : 𝔐.IsMaximal), 𝔐.under A ≤ 𝔭 ∧
-        Nontrivial (LocalizedModule.AtPrime 𝔐 M) := by
-  simpa only [not_subsingleton_iff_nontrivial, not_forall, exists_prop] using
-    (subsingleton_atPrime_iff_forall_under_le hM 𝔭).not
+private theorem disjoint_primeCompl_iff_le {I 𝔭 : Ideal A} [𝔭.IsPrime] :
+    Disjoint (𝔭.primeCompl : Set A) (I : Set A) ↔ I ≤ 𝔭 := by
+  simp [Ideal.primeCompl, Set.disjoint_compl_left_iff_subset]
 
 /-- If every cyclic `B`-submodule of `M` is Artinian and every maximal ideal in the support of `M`
 whose contraction is contained in `𝔭` contracts to `𝔭`, then projecting `M` to the direct sum of
@@ -690,11 +541,16 @@ theorem isLocalizedModule_toDirectSumAtMaximalOver (hM : ∀ x : M, IsArtinian B
       Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M) →
         𝔐.asIdeal.under A ≤ 𝔭 → 𝔐.asIdeal.under A = 𝔭) :
     IsLocalizedModule.AtPrime 𝔭 ((toDirectSumAtMaximalOver hM 𝔭).restrictScalars A) :=
-  have := isLocalizedModule_toDirectSumAtMaximalUnderLE hM 𝔭
+  have := isLocalizedModule_toDirectSumAtMaximalDisjoint hM 𝔭.primeCompl
   reindex_toDirectSumAtMaximal
-    (toDirectSumAtMaximalUnderLE_apply hM 𝔭)
+    (toDirectSumAtMaximalDisjoint_apply hM 𝔭.primeCompl)
     (toDirectSumAtMaximalOver_apply hM 𝔭)
-    (fun 𝔐 ↦ ⟨fun ⟨hle, hnt⟩ ↦ ⟨hmax 𝔐 hnt hle, hnt⟩, fun ⟨heq, hnt⟩ ↦ ⟨heq.le, hnt⟩⟩)
+    (fun 𝔐 ↦ by
+      have hdisj : Disjoint (𝔭.primeCompl : Set A) (algebraMap A B ⁻¹' (𝔐.asIdeal : Set B)) ↔
+          𝔐.asIdeal.under A ≤ 𝔭 := by
+        simpa [Ideal.under_def] using (disjoint_primeCompl_iff_le (I := 𝔐.asIdeal.under A))
+      exact ⟨fun ⟨hd, hnt⟩ ↦ ⟨hmax 𝔐 hnt (hdisj.mp hd), hnt⟩,
+        fun ⟨heq, hnt⟩ ↦ ⟨hdisj.mpr heq.le, hnt⟩⟩)
 
 /-- Localization of `M` at a prime ideal `𝔭` of `A` decomposes as the direct sum of its
 localizations at the maximal ideals of `B` lying over `𝔭`. -/
@@ -762,10 +618,12 @@ theorem subsingleton_atPrime_iff_forall_over (hM : ∀ x : M, IsArtinian B (B �
     Subsingleton (LocalizedModule.AtPrime 𝔭 M) ↔
       ∀ (𝔐 : Ideal B) [𝔐.IsMaximal], 𝔐.under A = 𝔭 →
         Subsingleton (LocalizedModule.AtPrime 𝔐 M) := by
-  rw [subsingleton_atPrime_iff_forall_under_le hM 𝔭]
-  refine ⟨fun h 𝔐 _ heq ↦ h 𝔐 heq.le, fun h 𝔐 h𝔐 hle ↦ ?_⟩
+  rw [subsingleton_iff_forall_disjoint hM 𝔭.primeCompl]
+  refine ⟨fun h 𝔐 _ heq ↦ h 𝔐 (disjoint_primeCompl_iff_le.mpr heq.le),
+    fun h 𝔐 h𝔐 hdisj ↦ ?_⟩
   refine (subsingleton_or_nontrivial (LocalizedModule.AtPrime 𝔐 M)).resolve_right fun hnt ↦ ?_
-  exact not_subsingleton_iff_nontrivial.mpr hnt (h 𝔐 (hmax ⟨𝔐, h𝔐⟩ hnt hle))
+  exact not_subsingleton_iff_nontrivial.mpr hnt
+    (h 𝔐 (hmax ⟨𝔐, h𝔐⟩ hnt (disjoint_primeCompl_iff_le.mp hdisj)))
 
 /-- Under the hypotheses of `LocalizedModule.atPrimeEquivDirectSumOver`, the localization at `𝔭`
 is nontrivial if and only if the localization is nontrivial at some maximal ideal of `B` lying over

@@ -56,7 +56,9 @@ that is finite as a set has finite support (`Module.finite_support_of_finite`). 
 submodule of `M` is Artinian, every prime in `Module.support A M` is maximal
 (`Module.isMaximal_of_mem_support_of_isArtinian_span`). For any prime `P` and module `M`, a fraction
 `x / s` in `LocalizedModule.AtPrime P M` vanishes if and only if `(A ∙ x).annihilator ≰ P`
-(`LocalizedModule.mk_eq_zero_iff_not_annihilator_le`).
+(`LocalizedModule.mk_eq_zero_iff_not_annihilator_le`), and `(b • x) / s` vanishes if and only if
+some element outside `P` multiplies `b` into `(A ∙ x).annihilator`
+(`LocalizedModule.mk_smul_eq_zero_iff`).
 -/
 
 public section
@@ -231,5 +233,13 @@ theorem mk_eq_zero_iff_not_annihilator_le {P : Ideal A} [P.IsPrime] {x : M}
   · rintro ⟨r, hr, hrP⟩
     exact ⟨⟨r, hrP⟩, by
       simpa [Submonoid.smul_def] using (Submodule.mem_annihilator_span_singleton x r).mp hr⟩
+
+/-- A fraction `(b • x) / s` in `LocalizedModule.AtPrime P M` vanishes if and only if some element
+outside `P` multiplies `b` into the annihilator of `x`. -/
+theorem mk_smul_eq_zero_iff {P : Ideal A} [P.IsPrime] {b : A} {x : M} (s : P.primeCompl) :
+    LocalizedModule.mk (b • x) s = 0 ↔ ∃ t ∉ P, t * b ∈ (A ∙ x).annihilator := by
+  rw [mk_eq_zero_iff_not_annihilator_le s, not_le_iff_exists_mem_notMem]
+  refine exists_congr fun t ↦ and_comm.trans (and_congr_right fun _ ↦ ?_)
+  simp [mul_smul]
 
 end LocalizedModule
