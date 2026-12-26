@@ -649,6 +649,7 @@ private theorem exists_isTorsor_pullback_iso_allStages {i : I} (G : Grp (Over (D
   obtain ⟨j, g, Y, T, e₀, _, _, _, hT⟩ := hc.exists_modObj_pullback_iso_of_cone G.X X
   -- The transported action makes `Y ×_{Dⱼ} S` a torsor, as `e₀` is equivariant.
   let G' := (Over.pullback (D.map g)).mapGrp.obj G
+  -- `T`, retyped as an action of the base change of the group `G'`, by `Functor.mapGrp_obj_X`.
   let _ : ModObj ((Over.pullback (c.π.app j)).mapGrp.obj G').X
       ((Over.pullback (c.π.app j)).obj Y) := T
   have hY : (Scheme.fppfTopology.over c.pt).IsTorsor ((Over.pullback (c.π.app j)).mapGrp.obj G')
@@ -668,6 +669,7 @@ private theorem exists_isTorsor_pullback_iso_allStages {i : I} (G : Grp (Over (D
   have : QuasiSeparated G'.X.hom := inferInstanceAs (QuasiSeparated (pullback.snd G.X.hom _))
   -- Spread the torsor `Y ×_{Dⱼ} S` out to `Y ×_{Dⱼ} Dₖ`, then change the group to `G ×_{Dᵢ} Dₖ`.
   obtain ⟨k, h, B, htors, hA⟩ := hc.exists_isTorsor_overPullback G' Y hY
+  -- `B`, and below `A`, are retyped between `mapGrp` and its underlying object (`mapGrp_obj_X`).
   let _ : ModObj ((Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj G.X))
       ((Over.pullback (D.map h)).obj Y) := B
   obtain ⟨A, hiso, hA'⟩ := exists_modObj_comp_iso G.X g h e₀ hT hA
@@ -683,7 +685,24 @@ end Spreading
 
 section SpreadingMember
 
-variable [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] (hc : IsLimit c)
+variable [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)]
+
+/-! The members of `D` over a quasi-compact quasi-separated member `Dᵢ` form the diagram
+`Over.forget i ⋙ D`, which again has affine transition maps and whose members are all
+quasi-compact and quasi-separated. -/
+
+local instance {i : I} {j k : Over i} (f : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ D).map f) :=
+  inferInstanceAs (IsAffineHom (D.map f.left))
+
+local instance {i : I} [CompactSpace (D.obj i)] (j : Over i) :
+    CompactSpace ((Over.forget i ⋙ D).obj j) :=
+  QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
+
+local instance {i : I} [QuasiSeparatedSpace (D.obj i)] (j : Over i) :
+    QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
+  quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
+
+variable [IsCofiltered I] (hc : IsLimit c)
 
 include hc in
 /-- **Spreading out schemes with an action.** Let `S = lim Dⱼ` be a cofiltered limit of schemes
@@ -707,19 +726,18 @@ theorem exists_modObj_pullback_iso {i : I} [CompactSpace (D.obj i)] [QuasiSepara
           γ[(Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M,X] =
         ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
           (X := (Over.pullback (c.π.app j)).obj Y) ≫ e.hom := by
-  let D' := Over.forget i ⋙ D
-  have {j k : Over i} (t : j ⟶ k) : IsAffineHom (D'.map t) :=
-    inferInstanceAs (IsAffineHom (D.map t.left))
-  have (j : Over i) : CompactSpace (D'.obj j) :=
-    QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
-  have (j : Over i) : QuasiSeparatedSpace (D'.obj j) :=
-    quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
+  -- The members `Dⱼ` over `Dᵢ` form the diagram `Over.forget i ⋙ D`, whose members are
+  -- quasi-compact and quasi-separated by the local instances above, with the same limit `c.pt`.
   have hc' : IsLimit (c.whisker (Over.forget i)) :=
     (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
+  -- The leg of the whiskered cone at `Over.mk (𝟙 i)` is `c.π.app i` by definition, so the given
+  -- action is retyped without change.
   let _ : ModObj ((Over.pullback ((c.whisker (Over.forget i)).π.app (Over.mk (𝟙 i))) :
       Over (D.obj i) ⥤ Over c.pt).obj M) X := ‹_›
   obtain ⟨j, g, Y, A, e, h₁, h₂, h₃, hA⟩ :=
     exists_modObj_pullback_iso_allStages hc' (i := Over.mk (𝟙 i)) M X
+  -- `(Over.forget i ⋙ D).map g` is `D.map g.left` and the leg at `j` is `c.π.app j.left`, both by
+  -- definition, so the data over `Over.forget i ⋙ D` is literally data over `D`.
   exact ⟨j.left, g.left, Y, A, e, h₁, h₂, h₃, hA⟩
 
 include hc in
@@ -748,19 +766,17 @@ theorem exists_isTorsor_pullback_iso {i : I} [CompactSpace (D.obj i)]
             G).X) (X := X) =
         ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).mapGrp.obj
           G).X) (X := (Over.pullback (c.π.app j)).obj Y) ≫ e.hom := by
-  let D' := Over.forget i ⋙ D
-  have {j k : Over i} (t : j ⟶ k) : IsAffineHom (D'.map t) :=
-    inferInstanceAs (IsAffineHom (D.map t.left))
-  have (j : Over i) : CompactSpace (D'.obj j) :=
-    QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
-  have (j : Over i) : QuasiSeparatedSpace (D'.obj j) :=
-    quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
+  -- The members `Dⱼ` over `Dᵢ` form the diagram `Over.forget i ⋙ D`, whose members are
+  -- quasi-compact and quasi-separated by the local instances above, with the same limit `c.pt`.
   have hc' : IsLimit (c.whisker (Over.forget i)) :=
     (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
+  -- The leg of the whiskered cone at `Over.mk (𝟙 i)` is `c.π.app i` by definition, so the given
+  -- action is retyped without change.
   let _ : ModObj ((Over.pullback ((c.whisker (Over.forget i)).π.app (Over.mk (𝟙 i))) :
       Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G).X X := ‹_›
   obtain ⟨j, g, Y, A, e, hY, hA⟩ :=
     exists_isTorsor_pullback_iso_allStages hc' (i := Over.mk (𝟙 i)) G X hX
+  -- As in `exists_modObj_pullback_iso`, the data over `Over.forget i ⋙ D` is data over `D`.
   exact ⟨j.left, g.left, Y, A, e, hY, hA⟩
 
 end SpreadingMember
