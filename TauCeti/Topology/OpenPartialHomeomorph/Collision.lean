@@ -51,13 +51,13 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 inward displacement of the longer member, contradicting minimality. -/
 private theorem not_norm_lt_of_minimal_collision
     {f : F → X} {r : ℝ} {v w : F}
-    (hv : ‖v‖ ≤ r) (hwv : ‖w‖ < ‖v‖) (heq : f v = f w) (hne : v ≠ w)
+    (hv : ‖v‖ ≤ r) (hwv : ‖w‖ < ‖v‖) (heq : f v = f w)
     (hf : ContinuousAt f v)
     (e : OpenPartialHomeomorph F X) (hw : w ∈ e.source)
     (he : EqOn f e e.source)
     (hmin : ∀ x ∈ Metric.closedBall 0 r, ∀ y ∈ Metric.closedBall 0 r,
       f x = f y → x ≠ y → max ‖v‖ ‖w‖ ≤ max ‖x‖ ‖y‖) : False := by
-  obtain ⟨U, V, hU, hV, hvU, hwV, hdisj⟩ := t2_separation hne
+  obtain ⟨U, V, hU, hV, hvU, hwV, hdisj⟩ := t2_separation (ne_of_apply_ne norm hwv.ne')
   let W := V ∩ e.source ∩ Metric.ball (0 : F) ‖v‖
   have hwW : w ∈ W := ⟨⟨hwV, hw⟩, by simpa only [Metric.mem_ball, dist_zero_right] using hwv⟩
   have hW : IsOpen W := (hV.inter e.open_source).inter Metric.isOpen_ball
@@ -95,18 +95,15 @@ theorem norm_eq_of_minimal_collision
     (hev : EqOn f ev ev.source) (hew : EqOn f ew ew.source)
     (hmin : ∀ x ∈ Metric.closedBall 0 r, ∀ y ∈ Metric.closedBall 0 r,
       f x = f y → x ≠ y → max ‖v‖ ‖w‖ ≤ max ‖x‖ ‖y‖) : ‖v‖ = ‖w‖ := by
-  obtain rfl | hne := eq_or_ne v w
-  · rfl
   have hfv : ContinuousAt f v := (ev.continuousAt hvs).congr
     (hev.eventuallyEq_of_mem (ev.open_source.mem_nhds hvs)).symm
   have hfw : ContinuousAt f w := (ew.continuousAt hws).congr
     (hew.eventuallyEq_of_mem (ew.open_source.mem_nhds hws)).symm
   apply le_antisymm
   · by_contra h
-    exact not_norm_lt_of_minimal_collision hv (lt_of_not_ge h) heq hne hfv ew hws hew hmin
+    exact not_norm_lt_of_minimal_collision hv (lt_of_not_ge h) heq hfv ew hws hew hmin
   · by_contra h
-    apply not_norm_lt_of_minimal_collision hw (lt_of_not_ge h) heq.symm hne.symm
-      hfw ev hvs hev
+    apply not_norm_lt_of_minimal_collision hw (lt_of_not_ge h) heq.symm hfw ev hvs hev
     simpa only [max_comm ‖w‖ ‖v‖] using hmin
 
 omit [NormedSpace ℝ F] in
