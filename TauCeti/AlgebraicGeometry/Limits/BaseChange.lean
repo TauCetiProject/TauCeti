@@ -18,7 +18,10 @@ Let `D : I ⥤ Scheme` be a diagram, `i : I`, and `r : Z ⟶ Dᵢ`. The base cha
 `D.pullbackOver r : Over i ⥤ Scheme`, `j ↦ Dⱼ ×_{Dᵢ} Z`, has limit `S ×_{Dᵢ} Z` when `D` is
 cofiltered with limit `S` (Stacks, Section 32.10 (01ZL)). This file records that affine
 transition maps, quasi-compactness and quasi-separation of the members pass to the base change, so
-that the descent results for such limits apply to it.
+that the descent results for such limits apply to it. The same is recorded for the restriction
+`Over.forget i ⋙ D` to the members over `Dᵢ`, whose members are quasi-compact (quasi-separated)
+when `Dᵢ` is and the transition maps of `D` are quasi-compact (quasi-separated), for instance
+affine.
 
 Two quasi-compact opens of a scheme `Z` over `Dᵢ` whose inverse images in `Z ×_{Dᵢ} S` agree
 already have equal inverse images in `Z ×_{Dᵢ} Dⱼ` for some `Dⱼ` over `Dᵢ`
@@ -65,6 +68,22 @@ instance [∀ j, CompactSpace (D.obj j)] [QuasiCompact r] (j : Over i) :
 instance [∀ j, QuasiSeparatedSpace (D.obj j)] [QuasiSeparated r] (j : Over i) :
     QuasiSeparatedSpace ((D.pullbackOver r).obj j) := by
   dsimp; exact quasiSeparatedSpace_of_quasiSeparated (pullback.fst _ _)
+
+/-! The members of `D` over a member `Dᵢ` form the diagram `Over.forget i ⋙ D`. It has affine
+transition maps when `D` does, and its members are quasi-compact (quasi-separated) when `Dᵢ` is
+and the transition maps of `D` are quasi-compact (quasi-separated). -/
+
+instance [∀ {j k : I} (f : j ⟶ k), IsAffineHom (D.map f)] {j k : Over i} (f : j ⟶ k) :
+    IsAffineHom ((Over.forget i ⋙ D).map f) :=
+  inferInstanceAs (IsAffineHom (D.map f.left))
+
+instance [∀ {j k : I} (f : j ⟶ k), QuasiCompact (D.map f)] [CompactSpace (D.obj i)]
+    (j : Over i) : CompactSpace ((Over.forget i ⋙ D).obj j) :=
+  QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
+
+instance [∀ {j k : I} (f : j ⟶ k), QuasiSeparated (D.map f)] [QuasiSeparatedSpace (D.obj i)]
+    (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
+  quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
 
 end TauCeti.AlgebraicGeometry.Scheme
 
