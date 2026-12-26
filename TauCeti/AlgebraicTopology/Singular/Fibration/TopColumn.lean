@@ -90,7 +90,7 @@ this is its projection onto the graded piece `F_n Hₖ(E) / F_{n-1} Hₖ(E)`, th
 `TauCeti.toFilteredSpaceTopColumnEInfty` of the skeletal filtration. -/
 def toSerreTopColumnEInfty (k : ℕ) :
     ((_root_.TopCat.toSSet.obj E).homology (ModuleCat.of R R) k : ModuleCat.{u} R) ⟶
-      (serreSpectralObject C p R).EInfty ((n : ℤ) - 1) (-k) :=
+      (serreSpectralObject C p (ModuleCat.of R R)).EInfty ((n : ℤ) - 1) (-k) :=
   toFilteredSpaceTopColumnEInfty (ModuleCat.of R R) (monotone_preimageSkeleton p)
     (preimageSkeleton_natCast_sub_one_add_one_eq_univ p hC) k
 
@@ -100,11 +100,12 @@ quotient map onto the cokernel of `F_{n-1} Hₖ(E) ⟶ F_n Hₖ(E)`, identified 
 @[reassoc]
 theorem abutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom_comp_toSerreTopColumnEInfty
     (k : ℕ) :
-    (serreSpectralObject C p R).abutmentFiltrationι ((n : ℤ) - 1 + 1) (-k) ≫
+    (serreSpectralObject C p (ModuleCat.of R R)).abutmentFiltrationι ((n : ℤ) - 1 + 1) (-k) ≫
         (chainFiltrationAbutmentIso (singularChains R) (monotone_preimageSkeleton _) k).hom ≫
           toSerreTopColumnEInfty p R hC k =
-      cokernel.π ((serreSpectralObject C p R).abutmentFiltrationMap ((n : ℤ) - 1) (-k)) ≫
-        ((serreSpectralObject C p R).EInftyIsoCokernel ((n : ℤ) - 1) (-k)).inv :=
+      cokernel.π ((serreSpectralObject C p
+          (ModuleCat.of R R)).abutmentFiltrationMap ((n : ℤ) - 1) (-k)) ≫
+        ((serreSpectralObject C p (ModuleCat.of R R)).EInftyIsoCokernel ((n : ℤ) - 1) (-k)).inv :=
   abutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom_comp_chainFiltrationToTopColumnEInfty _ _
     (preimageSkeleton_natCast_sub_one_add_one_eq_univ p hC) k
 

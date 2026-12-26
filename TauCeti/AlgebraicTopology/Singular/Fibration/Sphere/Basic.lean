@@ -265,7 +265,8 @@ def sphereFibrationSingularHomologyIso (hn : 1 ≤ n) (q : ℕ) :
   letI := uniqueCellSphereRelCWComplex h hn
   (TopPair.singularHomologyMapIso (ModuleCat.of R R) (spherePreimageSkeletonPairIso h hn)
       (q + n)).symm ≪≫
-    preimageSkeletonPairSingularHomologyIsoSigma _ hp R n q ≪≫ coproductUniqueIso _ ≪≫
+    preimageSkeletonPairSingularHomologyIsoSigma _ hp (ModuleCat.of R R) n q ≪≫
+    coproductUniqueIso _ ≪≫
     ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
       (ModuleCat.of R R)).mapIso (_root_.TopCat.isoOfHomeo (Homeomorph.setCongr (by
         rw [map_sphereRelCWComplex_zero h (by omega)])))
@@ -278,7 +279,7 @@ theorem isZero_singularHomology_sphereFibration_of_lt {m : ℕ} (hm : m < n) :
       (ModuleCat.of R R) m) := by
   let _ := sphereRelCWComplex h
   obtain ⟨i, rfl⟩ : ∃ i, n = i + 1 := ⟨n - 1, by omega⟩
-  refine (isZero_singularHomology_preimage_skeletonLT (C := univ) hp R
+  refine (isZero_singularHomology_preimage_skeletonLT (C := univ) hp (ModuleCat.of R R)
     (k := ((i + 1 + 1 : ℕ) : ℕ∞)) (by norm_cast; omega) (by omega : m ≤ i)).of_iso ?_
   -- `(i : ℕ∞) + 1` and `((i + 1 : ℕ) : ℕ∞)` are defeq, so the pair is `preimageSkeletonPair p _ n`.
   exact (TopPair.singularHomologyMapIso (ModuleCat.of R R)

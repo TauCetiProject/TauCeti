@@ -136,7 +136,7 @@ def cellDiskPullbackPairTwistedIso (n q : ℕ) (j : cell C n) :
       (diskBoundaryPair.{u} n).twistedHomology
         ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
           (skeletonSystem C (serreFiberLocalSystemOn C R hp q) (n + 1))) n :=
-  cellDiskPullbackPairSingularHomologyIso hp R n q j ≪≫
+  cellDiskPullbackPairSingularHomologyIso hp (ModuleCat.of R R) n q j ≪≫
     (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
       (FundamentalGroupoid.mk (map n j 0))).symm ≪≫
     eqToIso (congrArg (fun b : B ↦
@@ -151,7 +151,7 @@ with the fibre homology over the centre of the cell, followed by the inverse ide
 `Hn(Dⁿ, Sⁿ⁻¹; χⱼ*Hq(F))` with the fibre of the coefficients over the centre of the disk. -/
 lemma cellDiskPullbackPairTwistedIso_hom (n q : ℕ) (j : cell C n) :
     (cellDiskPullbackPairTwistedIso hp R n q j).hom =
-      (cellDiskPullbackPairSingularHomologyIso hp R n q j).hom ≫
+      (cellDiskPullbackPairSingularHomologyIso hp (ModuleCat.of R R) n q j).hom ≫
         (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
           (FundamentalGroupoid.mk (map n j 0))).inv ≫
         -- Stated by `exact` so that the equation lands in the pulled-back system at the centre
@@ -175,7 +175,8 @@ each `n`-cell it is `TauCeti.TopCat.cellDiskPullbackPairTwistedIso`
 def serreChainsIso (n q : ℕ) :
     (preimageSkeletonPair p C n).singularHomology (ModuleCat.of R R) (q + n) ≅
       twistedCellularChainGroup.{u, u, u} C (serreFiberLocalSystemOn C R hp q) n :=
-  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R n (q + n)).coconePointUniqueUpToIso
+  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) n
+      (q + n)).coconePointUniqueUpToIso
     ((IsColimit.precomposeHomEquiv
       (Discrete.natIso fun j ↦ cellDiskPullbackPairTwistedIso hp R n q j.as) _).symm
       (isColimitCofanTwistedHomologyMapCharacteristicCellPairMap C
@@ -195,7 +196,7 @@ theorem singularHomologyMap_cellDiskPullbackPairMap_comp_serreChainsIso_hom
       (cellDiskPullbackPairTwistedIso hp R n q j).hom ≫
         TopPair.twistedHomologyMap (characteristicCellPairMap C j)
           (skeletonSystem C (serreFiberLocalSystemOn C R hp q) (n + 1)) n :=
-  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R n (q + n)
+  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) n (q + n)
     ).comp_coconePointUniqueUpToIso_hom _ ⟨j⟩
 
 variable (C) in
@@ -206,7 +207,7 @@ and `a + b = -(q + n)`, is the cellular chain group `Hn(Xⁿ, Xⁿ⁻¹; Hq(F))`
 local system of fibre homology. In the classical indexing this is `E¹_{n,q}`. -/
 def serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup (n q : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n : ℕ)) :
-    ((serreSpectralSequence C p R).page 2).X pq ≅
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).X pq ≅
       twistedCellularChainGroup.{u, u, u} C (serreFiberLocalSystemOn C R hp q) n :=
   filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R) (monotone_preimageSkeleton p) pq
       pq.2 (pq.2 + 1) rfl rfl _ rfl (q + n) ha ≪≫
@@ -301,8 +302,8 @@ theorem serreChainsIso_hom_comp_twistedCellularChainLocalization (n q : ℕ) (j 
           (preimageSkeletonPairToComplFiber p C n (map_zero_notMem_skeletonLT j))
           (ModuleCat.of R R) (q + n) ≫
         (serreLocalHomologyIso C hp R n q j x hx).hom := by
-  refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R n (q + n)).hom_ext
-    fun ⟨k⟩ ↦ ?_
+  refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) n
+    (q + n)).hom_ext fun ⟨k⟩ ↦ ?_
   simp only [Cofan.mk_ι_app]
   rw [singularHomologyMap_cellDiskPullbackPairMap_comp_serreChainsIso_hom_assoc,
     ← TopPair.singularHomologyMap_comp_assoc]
@@ -385,7 +386,7 @@ theorem cellDiskPullbackPairTwistedIso_hom_naturality (n q : ℕ) (j : cell C n)
             (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).map
             (skeletonSystemMap C (serreFiberLocalSystemOnMap C R hp hp' hf q) (n + 1))) n := by
   rw [cellDiskPullbackPairTwistedIso_hom, cellDiskPullbackPairTwistedIso_hom,
-    cellDiskPullbackPairSingularHomologyIso_hom_naturality_assoc hp R hp' hf n q j
+    cellDiskPullbackPairSingularHomologyIso_hom_naturality_assoc hp (ModuleCat.of R R) hp' hf n q j
       (f.preimageMap hf _) (fun x ↦ f.coe_preimageMap_apply hf _ x)]
   -- After the common factor `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)`, both sides pass from the fibre over the
   -- centre `χⱼ(0)` to the relative homology of the disk. On the right,
@@ -411,8 +412,8 @@ theorem serreChainsIso_hom_naturality (n q : ℕ) :
       (serreChainsIso C hp R n q).hom ≫
         twistedCellularChainGroupCoefficientMap C
           (serreFiberLocalSystemOnMap C R hp hp' hf q) n := by
-  refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R n (q + n)).hom_ext
-    fun ⟨j⟩ ↦ ?_
+  refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) n
+    (q + n)).hom_ext fun ⟨j⟩ ↦ ?_
   -- On the contribution of the `n`-cell `j`, this is the naturality over the single cell, followed
   -- by the naturality of the characteristic map of `j` in the coefficients.
   simp only [Cofan.mk_ι_app]

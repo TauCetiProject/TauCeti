@@ -149,4 +149,21 @@ def filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive
       (singularChainFiltration_eq_bot M (Set.subset_empty_iff.1 (ha ▸ hX hra))) _)
     fun i hi ↦ isZero_homology_cokernel_singularChainFiltration M _ _ (hvanish i hi)
 
+/-- The graded comparison is the one for the exhaustive filtration of singular chains. -/
+lemma filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive_def
+    (hK : ∀ K : Set Y, IsCompact K → ∃ q, K ⊆ X q) {a : ℤ} (ha : X a = ∅)
+    (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a)
+    (hvanish : ∀ i, pq.2 + r - 1 ≤ i → ∀ n : ℕ, pq.1 + pq.2 - 1 = -n →
+      IsZero ((TopPair.ofInclusion (hX (Int.le_add_one le_rfl) : X i ⊆ X (i + 1))).singularHomology
+        M n)) :
+    filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive M hX hK ha r hr pq hra hvanish =
+      CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive
+        (chainFiltration ((singularChainComplexFunctor _).obj M) X)
+        (monotone_chainFiltration ((singularChainComplexFunctor _).obj M) hX) r hr pq
+        (exists_mem_range_singularChainFiltration_arrow M hX hK _)
+        ((chainFiltration ((singularChainComplexFunctor _).obj M) X _).isZero_homology_of_eq_bot
+          (singularChainFiltration_eq_bot M (Set.subset_empty_iff.1 (ha ▸ hX hra))) _)
+        fun i hi ↦ isZero_homology_cokernel_singularChainFiltration M _ _ (hvanish i hi) :=
+  (rfl)
+
 end TauCeti

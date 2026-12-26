@@ -136,7 +136,7 @@ page `3`) of the Serre spectral sequence of `p` on singular chains, with `pq.2 =
 `q`. -/
 def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : IsHurewiczFibration.{0} p)
     (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    ((TopCat.serreSpectralSequence C (TopCat.ofHom p) R).page 3).X pq ≅
+    ((TopCat.serreSpectralSequence C (TopCat.ofHom p) (ModuleCat.of R R)).page 3).X pq ≅
       (complexBasePair C).twistedHomology
         (TopCat.serreFiberLocalSystemOn (B := TopCat.of B) C R
           (mem_serreFibrations (p := TopCat.ofHom p) hp) q) n :=
@@ -203,7 +203,7 @@ cells, and `p : E → B` a Serre fibration. The object at `pq` of the second pag
 `q`. -/
 def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : serreFibrations (TopCat.ofHom p))
     (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    ((serreSpectralSequence C (TopCat.ofHom p) R).page 3).X pq ≅
+    ((serreSpectralSequence C (TopCat.ofHom p) (ModuleCat.of R R)).page 3).X pq ≅
       (complexBasePair C).twistedHomology
         (serreFiberLocalSystemOn (B := TopCat.of B) C R hp q) n :=
   haveI := isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C) R hp
@@ -212,8 +212,8 @@ def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : serreFibrations (To
       (asIso (serreSpectralSequenceMapOver C R (p := TopCat.ofHom p)
         (p' := TopCat.ofHom (endpoint p)) (f := TopCat.ofHom (incl p))
         (TopCat.hom_ext (endpoint_comp_incl p)))) :
-      ((serreSpectralSequence C (TopCat.ofHom p) R).page 3).X pq ≅
-        ((serreSpectralSequence C (TopCat.ofHom (endpoint p)) R).page 3).X pq) ≪≫
+      ((serreSpectralSequence C (TopCat.ofHom p) (ModuleCat.of R R)).page 3).X pq ≅
+        ((serreSpectralSequence C (TopCat.ofHom (endpoint p)) (ModuleCat.of R R)).page 3).X pq) ≪≫
     (isHurewiczFibration_endpoint p).serreSpectralSequenceSecondPageXIsoTwistedHomology R τ hC n q
       pq hb ha ≪≫
     (complexBasePair C).twistedHomologyCoefficientIso
@@ -236,8 +236,9 @@ theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_eq
           (asIso (serreSpectralSequenceMapOver C R (p := TopCat.ofHom p)
             (p' := TopCat.ofHom (endpoint p)) (f := TopCat.ofHom (incl p))
             (TopCat.hom_ext (endpoint_comp_incl p)))) :
-          ((serreSpectralSequence C (TopCat.ofHom p) R).page 3).X pq ≅
-            ((serreSpectralSequence C (TopCat.ofHom (endpoint p)) R).page 3).X pq) ≪≫
+          ((serreSpectralSequence C (TopCat.ofHom p) (ModuleCat.of R R)).page 3).X pq ≅
+            ((serreSpectralSequence C (TopCat.ofHom (endpoint p))
+                (ModuleCat.of R R)).page 3).X pq) ≪≫
         (isHurewiczFibration_endpoint p).serreSpectralSequenceSecondPageXIsoTwistedHomology R τ hC
           n q pq hb ha ≪≫
         (complexBasePair C).twistedHomologyCoefficientIso

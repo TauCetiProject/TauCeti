@@ -209,7 +209,7 @@ private theorem isIso_sigmaDesc_singularHomologyMap_comp_totalToOuter (n k : ℕ
         (cellDiskPullbackBasePairMap p C j (hD _ _) (Nat.lt_succ_self n)) (ModuleCat.of R R) k) ≫
       TopPair.singularHomologyMap (TopTriple.totalToOuter.app (preimageSkeletonBaseTriple p C n))
         (ModuleCat.of R R) k) := by
-  have hc := isColimitCofanSingularHomologyPreimageSkeletonPair C hp R n k
+  have hc := isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) n k
   have h := (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc _).1 ⟨hc⟩
   have heq : ((Sigma.desc fun j : cell C n ↦ (cellDiskPullbackPair p C n j).singularHomologyMap
         (cellDiskPullbackBasePairMap p C j (hD _ _) (Nat.lt_succ_self n)) (ModuleCat.of R R) k) ≫
@@ -341,18 +341,18 @@ def preimageComplexBasePairSingularHomologyIsoSigma [RelCWComplex.FiniteDimensio
           (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {map c.val.fst c.val.snd 0} : Set E)) :=
   (Cofan.isColimitOfEquiv _ (Cofan.isColimitRestrictOfIsInitial _
       (isColimitCofanSingularHomologyPreimageComplexBasePair hp R hD k) {c | c.fst ≤ k}
-      fun c hc ↦ (isZero_singularHomology_cellDiskPullbackPair hp R (ModuleCat.of R R) c.snd
+      fun c hc ↦ (isZero_singularHomology_cellDiskPullbackPair hp (ModuleCat.of R R) c.snd
         (not_le.1 hc)).isInitial)
     (Equiv.refl _)
-    fun c ↦ (cellDiskPullbackPairSingularHomologyIsoSub hp R c.val.snd c.property).symm
-    ).coconePointUniqueUpToIso (coproductIsCoproduct _)
+    fun c ↦ (cellDiskPullbackPairSingularHomologyIsoSub hp (ModuleCat.of R R) c.val.snd
+      c.property).symm).coconePointUniqueUpToIso (coproductIsCoproduct _)
 
 @[reassoc (attr := simp)]
 lemma ι_preimageComplexBasePairSingularHomologyIsoSigma_inv [RelCWComplex.FiniteDimensional C]
     (k : ℕ)
     (c : {c : Σ m, cell C m // c.fst ≤ k}) :
     Sigma.ι _ c ≫ (preimageComplexBasePairSingularHomologyIsoSigma hp R hD k).inv =
-      (cellDiskPullbackPairSingularHomologyIsoSub hp R c.val.snd c.property).inv ≫
+      (cellDiskPullbackPairSingularHomologyIsoSub hp (ModuleCat.of R R) c.val.snd c.property).inv ≫
         (cellDiskPullbackPair p C c.val.fst c.val.snd).singularHomologyMap
           (cellDiskPullbackComplexBasePairMap p C c.val.snd (hD _ _)) (ModuleCat.of R R) k :=
   IsColimit.comp_coconePointUniqueUpToIso_inv _ (coproductIsCoproduct _) ⟨c⟩

@@ -116,7 +116,7 @@ theorem singularHomologyδ_comp_serreChainsIso_hom_eq_iff (n q : ℕ) :
           (singularHomologyMap_cellDiskPullbackPairMap_comp_serreChainsIso_hom_assoc C hp R
             (n + 1) q j _))
   · intro h
-    refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R (n + 1)
+    refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) (n + 1)
       (q + (n + 1))).hom_ext fun ⟨j⟩ ↦ ?_
     refine twistedCellularChainGroup_hom_ext C (serreFiberLocalSystemOn C R hp q)
       fun i x hx ↦ ?_

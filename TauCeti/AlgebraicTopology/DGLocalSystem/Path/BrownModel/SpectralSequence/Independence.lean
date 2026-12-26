@@ -134,7 +134,7 @@ theorem exists_forall_isIso_hom_serreSpectralSequence {p : C(E, B)}
     ∃ φ : M.cocycle.indexSpectralSequence
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
         (fun _ _ h ↦ M.cocycle_m_eq_zero_of_le h) ⟶
-      TopCat.serreSpectralSequence C (TopCat.ofHom p) R,
+      TopCat.serreSpectralSequence C (TopCat.ofHom p) (ModuleCat.of R R),
       ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) :=
   M.exists_forall_isIso_hom_of_iso τ hC p (brownModelFibrationSerreSpectralSequenceIso τ hC hp)
 

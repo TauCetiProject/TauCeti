@@ -264,7 +264,8 @@ and `TauCeti.TopCat.serreZeroChainsIso`, the first differential is the cellular 
 def serreOneChainsIso (q : ℕ) :
     (preimageSkeletonPair p C 1).singularHomology (ModuleCat.of R R) (q + 1) ≅
       twistedCellularChainGroup.{u, u, u} C (serreFiberLocalSystemOn C R hp q) 1 :=
-  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)).coconePointUniqueUpToIso
+  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) 1
+      (q + 1)).coconePointUniqueUpToIso
     (((IsColimit.precomposeHomEquiv (Discrete.natIso fun j ↦
         cellDiskPullbackPairOneCellIso p R hp q j.as ≪≫ (serreFiberLocalSystemObjIso hp
           (ModuleCat.of R R) q (FundamentalGroupoid.mk (map 1 j.as fun _ ↦ -1))).symm) _).symm
@@ -285,7 +286,7 @@ theorem singularHomologyMap_cellDiskPullbackPairMap_comp_serreOneChainsIso_hom (
         (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
           (FundamentalGroupoid.mk (map 1 j fun _ ↦ -1))).inv ≫
         twistedOneCellChain C (serreFiberLocalSystemOn C R hp q) j :=
-  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)
+  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) 1 (q + 1)
     ).comp_coconePointUniqueUpToIso_hom _ ⟨j⟩
 
 variable (C) in
@@ -303,8 +304,8 @@ theorem singularHomologyδ_comp_serreZeroChainsIso_hom (q : ℕ) :
         (serreZeroChainsIso C R hp q).hom =
       (serreOneChainsIso C R hp q).hom ≫
         twistedCellularDifferential.{u, u, u} C (serreFiberLocalSystemOn C R hp q) 0 := by
-  refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)).hom_ext
-    fun ⟨j⟩ ↦ ?_
+  refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) 1
+    (q + 1)).hom_ext fun ⟨j⟩ ↦ ?_
   rw [Cofan.mk_ι_app, singularHomologyMap_cellDiskPullbackPairMap_comp_serreOneChainsIso_hom_assoc]
   -- On the cell `j` both sides are the transport difference along `j`. The target of the
   -- connecting map is that of `serreZeroChainsIso` only up to unfolding the triple, and the
@@ -356,7 +357,7 @@ homology `H₀(C, D; Hq(F))` of `C` relative to `D` in degree zero, with coeffic
 system of fibre homology `b ↦ Hq(p⁻¹(b); R)` with its path-transport monodromy. -/
 def serreSpectralSequenceSecondPageXZeroIsoTwistedCellularHomology (q : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = -1) (ha : pq.1 + pq.2 = -q) :
-    ((serreSpectralSequence C p R).page 3).X pq ≅
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 3).X pq ≅
       (twistedCellularChainComplex.{u, u, u} C (serreFiberLocalSystemOn C R hp q)).homology 0 :=
   serreSpectralSequenceSecondPageXZeroIsoCokernel C R hp q pq hb ha ≪≫
     (cokernelCompIsIso (serreZeroChainsIso C R hp q).hom _).symm ≪≫
@@ -372,10 +373,10 @@ cellular chains in degree zero onto cellular homology. -/
 @[reassoc]
 lemma homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoTwistedCellularHomology_hom (q : ℕ)
     (pq : ℤ × ℤ) (hb : pq.2 = -1) (ha : pq.1 + pq.2 = -q) :
-    ((serreSpectralSequence C p R).page 2).homologyπ pq ≫
-        ((serreSpectralSequence C p R).iso 2 3 pq rfl le_rfl).hom ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).homologyπ pq ≫
+        ((serreSpectralSequence C p (ModuleCat.of R R)).iso 2 3 pq rfl le_rfl).hom ≫
         (serreSpectralSequenceSecondPageXZeroIsoTwistedCellularHomology C R hp q pq hb ha).hom =
-      ((serreSpectralSequence C p R).page 2).iCycles pq ≫
+      ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).iCycles pq ≫
         (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
           (monotone_preimageSkeleton p) pq pq.2 (pq.2 + 1) rfl rfl _ rfl q ha).hom ≫
         eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) q)
@@ -396,7 +397,7 @@ relative singular homology `H₀(C, D; Hq(F))` with coefficients in the local sy
 homology. -/
 def serreSpectralSequenceSecondPageXZeroIsoTwistedHomology (q : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = -1) (ha : pq.1 + pq.2 = -q) :
-    ((serreSpectralSequence C p R).page 3).X pq ≅
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 3).X pq ≅
       (complexBasePair C).twistedHomology (serreFiberLocalSystemOn C R hp q) 0 :=
   serreSpectralSequenceSecondPageXZeroIsoTwistedCellularHomology C R hp q pq hb ha ≪≫
     twistedCellularSingularHomologyIso C (serreFiberLocalSystemOn C R hp q) 0
@@ -409,10 +410,10 @@ zero onto cellular homology and the comparison of cellular with singular homolog
 @[reassoc]
 lemma homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoTwistedHomology_hom (q : ℕ)
     (pq : ℤ × ℤ) (hb : pq.2 = -1) (ha : pq.1 + pq.2 = -q) :
-    ((serreSpectralSequence C p R).page 2).homologyπ pq ≫
-        ((serreSpectralSequence C p R).iso 2 3 pq rfl le_rfl).hom ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).homologyπ pq ≫
+        ((serreSpectralSequence C p (ModuleCat.of R R)).iso 2 3 pq rfl le_rfl).hom ≫
         (serreSpectralSequenceSecondPageXZeroIsoTwistedHomology C R hp q pq hb ha).hom =
-      ((serreSpectralSequence C p R).page 2).iCycles pq ≫
+      ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).iCycles pq ≫
         (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
           (monotone_preimageSkeleton p) pq pq.2 (pq.2 + 1) rfl rfl _ rfl q ha).hom ≫
         eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) q)

@@ -177,8 +177,9 @@ theorem serreSpectralSequenceSecondPageXIsoTwistedCellularHomology_hom_naturalit
         HomologicalComplex.homologyMap (twistedCellularChainComplexCoefficientMap C
           (serreFiberLocalSystemOnMap C R hp hp' hf 0)) n := by
   -- Both sides are compared on the classes of the cycles of the first page.
-  rw [← cancel_epi (((serreSpectralSequence C p R).page 2 le_rfl).homologyπ pq ≫
-    ((serreSpectralSequence C p R).iso 2 3 pq rfl le_rfl).hom), Category.assoc, Category.assoc,
+  rw [← cancel_epi (((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).homologyπ pq ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).iso 2 3 pq rfl le_rfl).hom),
+        Category.assoc, Category.assoc,
     ← (serreSpectralSequenceMapOver C R hf).comm_assoc 2 3 pq rfl le_rfl,
     HomologicalComplex.homologyπ_naturality_assoc,
     homologyπ_comp_serreSpectralSequenceSecondPageXIsoTwistedCellularHomology_hom,

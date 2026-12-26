@@ -108,7 +108,7 @@ commute with the first differential, it carries the first differential to the ce
 (`TauCeti.TopCat.d_comp_serreFiberClassFirstPageXIso_hom`). -/
 def serreFiberClassFirstPageXIso (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequence C p R).page 2 le_rfl).X pq ≅
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).X pq ≅
       twistedCellularChainGroup C (serreFiberLocalSystemOn C R hp 0) n :=
   have := isIso_serreFiberClassMap hp R (C := C) n
   filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R) (monotone_preimageSkeleton p)
@@ -137,7 +137,7 @@ with the cellular chains of `C` with coefficients in `H₀(F)`, the first differ
 @[reassoc]
 theorem d_comp_serreFiberClassFirstPageXIso_hom (n : ℕ) (pq pq' : ℤ × ℤ) (hb : pq.2 = n)
     (ha : pq.1 + pq.2 = -(n + 1 : ℕ)) (hb' : pq'.2 = n - 1) (ha' : pq'.1 + pq'.2 = -n) :
-    ((serreSpectralSequence C p R).page 2 le_rfl).d pq pq' ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).d pq pq' ≫
         (serreFiberClassFirstPageXIso C hp R n pq' hb' ha').hom =
       (serreFiberClassFirstPageXIso C hp R (n + 1) pq (by lia) ha).hom ≫
         twistedCellularDifferential C (serreFiberLocalSystemOn C R hp 0) n := by
@@ -173,7 +173,7 @@ theorem d_comp_serreFiberClassFirstPageXIso_hom (n : ℕ) (pq pq' : ℤ × ℤ) 
 /-- The identification of `E¹_{n,0}` with the term of degree `n` of the cellular chain complex of
 `C` with coefficients in `H₀(F)`. -/
 private def rowXIso (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequence C p R).page 2 le_rfl).X pq ≅
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).X pq ≅
       (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).X n :=
   serreFiberClassFirstPageXIso C hp R n pq hb ha ≪≫
     eqToIso (twistedCellularChainComplex_X C (serreFiberLocalSystemOn C R hp 0) n).symm
@@ -182,7 +182,8 @@ private def rowXIso (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 +
 @[reassoc]
 private lemma d_comp_rowXIso_hom (n : ℕ) (pq pq' : ℤ × ℤ) (hb : pq.2 = n)
     (ha : pq.1 + pq.2 = -(n + 1 : ℕ)) (hb' : pq'.2 = n - 1) (ha' : pq'.1 + pq'.2 = -n) :
-    ((serreSpectralSequence C p R).page 2 le_rfl).d pq pq' ≫ (rowXIso C hp R n pq' hb' ha').hom =
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).d pq pq' ≫ (rowXIso C hp
+        R n pq' hb' ha').hom =
       (rowXIso C hp R (n + 1) pq (by lia) ha).hom ≫
         (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).d (n + 1) n := by
   simp [rowXIso, twistedCellularChainComplex_d,
@@ -192,7 +193,7 @@ private lemma d_comp_rowXIso_hom (n : ℕ) (pq pq' : ℤ × ℤ) (hb : pq.2 = n)
 cellular chains in degree `n - 1`: zero for `n = 0`, where the source lies on the row `b = -2` and
 vanishes, and otherwise the identification of `E¹_{n-1,0}`. -/
 private def thirdMap : (n : ℕ) → (pq : ℤ × ℤ) → pq.2 = n - 1 → pq.1 + pq.2 = -n →
-    (((serreSpectralSequence C p R).page 2 le_rfl).X (pq.1 + 2, pq.2 - 1) ⟶
+    (((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).X (pq.1 + 2, pq.2 - 1) ⟶
       (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).X (n - 1))
   | 0, _, _, _ => 0
   | m + 1, pq, hb, ha =>
@@ -206,13 +207,13 @@ private lemma mono_thirdMap (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha 
     Mono (thirdMap C hp R n pq hb ha) := by
   cases n with
   | zero => exact ⟨fun _ _ _ ↦ (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two
-      (p := p) R C _ (by dsimp only; lia)).eq_of_tgt _ _⟩
+      (p := p) (ModuleCat.of R R) C _ (by dsimp only; lia)).eq_of_tgt _ _⟩
   | succ m => exact inferInstanceAs (Mono (Iso.hom _))
 
 /-- The differential leaving `E¹_{n,0}`, followed by `thirdMap`, is the cellular differential
 leaving degree `n`, transported along `rowXIso`. -/
 private lemma d_comp_thirdMap (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequence C p R).page 2 le_rfl).d pq (pq.1 + 2, pq.2 - 1) ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).d pq (pq.1 + 2, pq.2 - 1) ≫
         thirdMap C hp R n pq hb ha =
       (rowXIso C hp R n pq hb ha).hom ≫
         (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).d n (n - 1) := by
@@ -229,7 +230,8 @@ private lemma d_comp_thirdMap (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (h
 the cellular chains of `C` with coefficients in `H₀(F)` around degree `n`. Its first two components
 are isomorphisms and its third is a monomorphism (`mono_thirdMap`). -/
 private def shortComplexHom (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequence C p R).page 2 le_rfl).sc' (pq.1 - 2, pq.2 + 1) pq (pq.1 + 2, pq.2 - 1) ⟶
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).sc' (pq.1 - 2, pq.2 + 1)
+        pq (pq.1 + 2, pq.2 - 1) ⟶
       (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).sc' (n + 1) n (n - 1)
     where
   τ₁ := (rowXIso C hp R (n + 1) (pq.1 - 2, pq.2 + 1) (by dsimp only; lia) (by dsimp only; lia)).hom
@@ -258,7 +260,7 @@ coefficients in `H₀(F)`. -/
 @[reassoc]
 lemma iCycles_comp_serreFiberClassFirstPageXIso_hom_comp_d (n : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequence C p R).page 2 le_rfl).iCycles pq ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).iCycles pq ≫
         (serreFiberClassFirstPageXIso C hp R n pq hb ha).hom ≫
         eqToHom (twistedCellularChainComplex_X C (serreFiberLocalSystemOn C R hp 0) n).symm ≫
         (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).d n (n - 1) = 0 := by
@@ -272,9 +274,9 @@ is the homology in degree `n` of the cellular chain complex of `C` with coeffici
 system `H₀(F) : b ↦ H₀(p⁻¹(b); R)`. The fibres need not be path connected. -/
 def serreSpectralSequenceSecondPageXIsoTwistedCellularHomology (n : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequence C p R).page 3).X pq ≅
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 3).X pq ≅
       (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).homology n :=
-  ((serreSpectralSequence C p R).iso 2 3 pq rfl le_rfl).symm ≪≫
+  ((serreSpectralSequence C p (ModuleCat.of R R)).iso 2 3 pq rfl le_rfl).symm ≪≫
     HomologicalComplex.homologyIsoOfScMap _ _
       ((ComplexShape.up' _).prev_eq' (Prod.ext (by simp only [Prod.fst_add]; lia)
         (by simp only [Prod.snd_add]; lia)))
@@ -289,11 +291,11 @@ cellular cycle given by the image of `z` under the fibre-class map. -/
 @[reassoc]
 lemma homologyπ_comp_serreSpectralSequenceSecondPageXIsoTwistedCellularHomology_hom (n : ℕ)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequence C p R).page 2 le_rfl).homologyπ pq ≫
-        ((serreSpectralSequence C p R).iso 2 3 pq rfl le_rfl).hom ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).homologyπ pq ≫
+        ((serreSpectralSequence C p (ModuleCat.of R R)).iso 2 3 pq rfl le_rfl).hom ≫
         (serreSpectralSequenceSecondPageXIsoTwistedCellularHomology C hp R n pq hb ha).hom =
       (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).liftCycles
-          (((serreSpectralSequence C p R).page 2 le_rfl).iCycles pq ≫
+          (((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).iCycles pq ≫
             (serreFiberClassFirstPageXIso C hp R n pq hb ha).hom ≫
             eqToHom (twistedCellularChainComplex_X C (serreFiberLocalSystemOn C R hp 0) n).symm)
           (n - 1) (by cases n <;> simp)
@@ -311,7 +313,7 @@ second page (numbered `3`) of the Serre spectral sequence, at `pq = (a, b)` with
 connected. -/
 def serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology (n : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequence C p R).page 3).X pq ≅
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 3).X pq ≅
       (complexBasePair C).twistedHomology (serreFiberLocalSystemOn C R hp 0) n :=
   serreSpectralSequenceSecondPageXIsoTwistedCellularHomology C hp R n pq hb ha ≪≫
     twistedCellularSingularHomologyIso C (serreFiberLocalSystemOn C R hp 0) n
@@ -333,11 +335,11 @@ fibre-class map. -/
 @[reassoc]
 lemma homologyπ_comp_serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom (n : ℕ)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequence C p R).page 2 le_rfl).homologyπ pq ≫
-        ((serreSpectralSequence C p R).iso 2 3 pq rfl le_rfl).hom ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).homologyπ pq ≫
+        ((serreSpectralSequence C p (ModuleCat.of R R)).iso 2 3 pq rfl le_rfl).hom ≫
         (serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology C hp R n pq hb ha).hom =
       (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).liftCycles
-          (((serreSpectralSequence C p R).page 2 le_rfl).iCycles pq ≫
+          (((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).iCycles pq ≫
             (serreFiberClassFirstPageXIso C hp R n pq hb ha).hom ≫
             eqToHom (twistedCellularChainComplex_X C (serreFiberLocalSystemOn C R hp 0) n).symm)
           (n - 1) (by cases n <;> simp)

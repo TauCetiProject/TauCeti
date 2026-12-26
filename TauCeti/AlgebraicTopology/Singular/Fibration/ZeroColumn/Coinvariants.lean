@@ -176,7 +176,7 @@ induced by `TauCeti.TopCat.serreZeroChainsToCoinvariants` on the first page
 (`TauCeti.TopCat.homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoCoinvariants_hom`). -/
 def serreSpectralSequenceSecondPageXZeroIsoCoinvariants (pq : ℤ × ℤ) (hb : pq.2 = -1)
     (ha : pq.1 + pq.2 = -q) :
-    ((serreSpectralSequence C p R).page 3).X pq ≅
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 3).X pq ≅
       ModuleCat.of R (LocalCoefficientSystem.monodromyRepresentation
         (serreFiberLocalSystemOn C R hp q) b).Coinvariants :=
   serreSpectralSequenceSecondPageXZeroIsoTwistedHomology C R hp q pq hb ha ≪≫
@@ -189,10 +189,10 @@ fibre homology over the `0`-skeleton to the monodromy coinvariants. -/
 @[reassoc]
 lemma homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoCoinvariants_hom (pq : ℤ × ℤ)
     (hb : pq.2 = -1) (ha : pq.1 + pq.2 = -q) :
-    ((serreSpectralSequence C p R).page 2).homologyπ pq ≫
-        ((serreSpectralSequence C p R).iso 2 3 pq rfl le_rfl).hom ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).homologyπ pq ≫
+        ((serreSpectralSequence C p (ModuleCat.of R R)).iso 2 3 pq rfl le_rfl).hom ≫
         (serreSpectralSequenceSecondPageXZeroIsoCoinvariants C R hp b q pq hb ha).hom =
-      ((serreSpectralSequence C p R).page 2).iCycles pq ≫
+      ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).iCycles pq ≫
         (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
           (monotone_preimageSkeleton p) pq pq.2 (pq.2 + 1) rfl rfl _ rfl q ha).hom ≫
         eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) q)
@@ -385,7 +385,7 @@ identifies with `R` (`TauCeti.TopCat.serreFiberZeroCoinvariantsLinearEquiv`). -/
 noncomputable def serreSpectralSequenceSecondPageXZeroIsoOfJoinedIn {b : C} (e₀ : p.fiber b)
     (h : ∀ e : p.fiber b, JoinedIn (p ⁻¹' C) e₀.val e.val) (pq : ℤ × ℤ) (hb : pq.2 = -1)
     (ha : pq.1 + pq.2 = 0) :
-    ((serreSpectralSequence C p R).page 3).X pq ≅ ModuleCat.of R R :=
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 3).X pq ≅ ModuleCat.of R R :=
   serreSpectralSequenceSecondPageXZeroIsoCoinvariants C R hp b 0 pq hb (by simpa using ha) ≪≫
     (serreFiberZeroCoinvariantsLinearEquiv C R hp e₀ h).toModuleIso
 

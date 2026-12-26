@@ -216,7 +216,7 @@ theorem isIso_singularCohomologyMap_cellPullbackPairMap (n m : ℕ) :
     IsIso (TopPair.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
       (cellPullbackPairMap p C n) m) :=
   TopPair.isIso_singularCohomologyMap_of_isIso_singularHomologyMap _ (ModuleCat.of R R) k M
-    (isIso_singularHomologyMap_cellPullbackPairMap C hp R n) m
+    (isIso_singularHomologyMap_cellPullbackPairMap C hp (ModuleCat.of R R) n) m
 
 variable (C) in
 /-- **The relative cohomology of consecutive stages of the skeletal filtration of a Serre

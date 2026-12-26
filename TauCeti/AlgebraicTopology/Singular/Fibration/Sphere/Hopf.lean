@@ -184,7 +184,7 @@ theorem isZero_hopfSerreSpectralSequence_page_four_X (pq : ℤ × ℤ) (h₀ : p
   -- Below the row `0` the first page vanishes.
   by_cases hq : 0 ≤ a + 2 * b
   · exact S.isZero_page_X_of_le le_rfl (isZero_serreSpectralSequence_page_two_X
-      hopfSphere2Hom_mem_serreFibrations R _ (a, b) hq) 4 (by norm_num)
+      hopfSphere2Hom_mem_serreFibrations (ModuleCat.of R R) _ (a, b) hq) 4 (by norm_num)
   -- Outside the columns `0` and `2` the first page vanishes.
   by_cases hb : b ≠ -1 ∧ b ≠ 1
   · exact S.isZero_page_X_of_le le_rfl (isZero_sphereSerreSpectralSequence_page_two_X

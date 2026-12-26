@@ -21,7 +21,7 @@ Let `p : E ⟶ B` be a Serre fibration and `C ⊆ B` a relative CW complex with 
 `Eₙ = p⁻¹(Xⁿ)` is the direct sum, over the `n`-cells `j`, of the homology of the fibre
 `Fⱼ = p⁻¹(χⱼ(0))` over the centre of the cell, shifted by `n`:
 
-`Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R) ≅ ⨁ⱼ Hq(Fⱼ; R)`
+`Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M) ≅ ⨁ⱼ Hq(Fⱼ; M)`
 
 (`TauCeti.TopCat.preimageSkeletonPairSingularHomologyIsoSigma`). These are the terms of the first
 page of the spectral sequence of the filtration; for the identity fibration they are the cellular
@@ -39,6 +39,12 @@ The computation has three steps.
 * Each `Pⱼ ⟶ Dⁿ` is a Serre fibration over a disk, so `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)`
   (`TauCeti.TopCat.singularHomologyPreimageSphereIso`), and the fibre of `Pⱼ` over the centre of the
   disk is the fibre `Fⱼ` of `p` (`TauCeti.TopCat.cellDiskPullbackFiberHomeomorph`).
+
+The coefficients are any module `M` over a ring `R`. The identifications are natural in the
+coefficients: a morphism `φ : M ⟶ N` acts on the summand of `j` by the map it induces on the
+homology of `Fⱼ`
+(`TauCeti.TopCat.cellDiskPullbackPairSingularHomologyIso_hom_coefficient_naturality`,
+`TauCeti.TopCat.preimageSkeletonPairSingularHomologyIsoSigma_hom_coefficient_naturality`).
 
 The disks of the single cells are lifted to the universe of `E` and `B`, so that the pullbacks
 are Serre fibrations in `TopCat.{u}`.
@@ -80,7 +86,9 @@ Proposition 2.12); neither the shriek map nor Proposition 2.12 itself is formali
 * `TauCeti.TopCat.preimageSkeletonPairSingularHomologyIsoSigma`:
   `Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ≅ ⨁ⱼ Hq(Fⱼ)`, characterized on the summands by
   `TauCeti.TopCat.ι_preimageSkeletonPairSingularHomologyIsoSigma_inv`, and natural in maps over
-  `B` (`TauCeti.TopCat.preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality`).
+  `B` (`TauCeti.TopCat.preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality`) and in the
+  coefficients
+  (`TauCeti.TopCat.preimageSkeletonPairSingularHomologyIsoSigma_hom_coefficient_naturality`).
 
 ## References
 
@@ -362,57 +370,75 @@ lemma cellDiskPullbackPairHom_comp_cellDiskPullbackPairHom {E'' : _root_.TopCat.
 
 end Naturality
 
-variable (hp : serreFibrations p) (R : Type u) [Ring R]
+variable (hp : serreFibrations p) {R : Type*} [Ring R] (M : ModuleCat.{u} R)
 include hp
 
 /-- **The homology of the pullback of a Serre fibration along the characteristic map of a cell,
 relative to its part over the boundary sphere, is the homology of the fibre over the centre of the
-cell, shifted by the dimension:** `Hq+n(Pⱼ, ∂Pⱼ; R) ≅ Hq(p⁻¹(χⱼ(0)); R)`. -/
+cell, shifted by the dimension:** `Hq+n(Pⱼ, ∂Pⱼ; M) ≅ Hq(p⁻¹(χⱼ(0)); M)` for every module `M` of
+coefficients. -/
 def cellDiskPullbackPairSingularHomologyIso (n q : ℕ) (j : cell C n) :
-    (cellDiskPullbackPair p C n j).singularHomology (ModuleCat.of R R) (q + n) ≅
-      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
-        (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)) :=
-  singularHomologyPreimageSphereIso (ModuleCat.of R R)
+    (cellDiskPullbackPair p C n j).singularHomology M (q + n) ≅
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj M).obj
+        (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)) :=
+  singularHomologyPreimageSphereIso M
       (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) q (q + n) (by simp) ≪≫
-    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
-      (ModuleCat.of R R)).mapIso
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj M).mapIso
       (_root_.TopCat.isoOfHomeo (cellDiskPullbackFiberHomeomorph p C n j))
+
+/-- The cell comparison uses the disk comparison followed by the fibre homeomorphism. -/
+lemma cellDiskPullbackPairSingularHomologyIso_def (n q : ℕ) (j : cell C n) :
+    cellDiskPullbackPairSingularHomologyIso hp M n q j =
+      singularHomologyPreimageSphereIso M
+          (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) q (q + n) (by simp) ≪≫
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj M).mapIso
+          (_root_.TopCat.isoOfHomeo (Y := _root_.TopCat.of (p ⁻¹' {map n j 0} : Set E))
+            (cellDiskPullbackFiberHomeomorph p C n j)) :=
+  (rfl)
 
 /-- The relative homology of the pullback over an `m`-cell in degree `k ≥ m` is the homology of
 the fibre over the centre of the cell in degree `k - m`. -/
 def cellDiskPullbackPairSingularHomologyIsoSub {m k : ℕ} (j : cell C m) (hmk : m ≤ k) :
-    (cellDiskPullbackPair p C m j).singularHomology (ModuleCat.of R R) k ≅
+    (cellDiskPullbackPair p C m j).singularHomology M k ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (k - m)).obj
-        (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {map m j 0} : Set E)) :=
-  eqToIso (congrArg ((cellDiskPullbackPair p C m j).singularHomology (ModuleCat.of R R))
+        M).obj (_root_.TopCat.of (p ⁻¹' {map m j 0} : Set E)) :=
+  eqToIso (congrArg ((cellDiskPullbackPair p C m j).singularHomology M)
       (Nat.sub_add_cancel hmk).symm) ≪≫
-    cellDiskPullbackPairSingularHomologyIso hp R m (k - m) j
+    cellDiskPullbackPairSingularHomologyIso hp M m (k - m) j
+
+/-- The subtraction-indexed fibre identification transports the degree along `k = k - m + m`
+before applying the identification in additive degrees. -/
+lemma cellDiskPullbackPairSingularHomologyIsoSub_def {m k : ℕ} (j : cell C m) (hmk : m ≤ k) :
+    cellDiskPullbackPairSingularHomologyIsoSub hp M j hmk =
+      eqToIso (congrArg ((cellDiskPullbackPair p C m j).singularHomology M)
+        (Nat.sub_add_cancel hmk).symm) ≪≫
+        cellDiskPullbackPairSingularHomologyIso hp M m (k - m) j :=
+  (rfl)
 
 /-- **The pullback over an `m`-cell has no relative homology below degree `m`.** -/
-theorem isZero_singularHomology_cellDiskPullbackPair (M : ModuleCat.{u} R) {m k : ℕ}
+theorem isZero_singularHomology_cellDiskPullbackPair {m k : ℕ}
     (j : cell C m) (hk : k < m) : IsZero ((cellDiskPullbackPair p C m j).singularHomology M k) :=
   isZero_singularHomology_preimage_sphere M
     (mem_serreFibrations_pullbackFst hp (cellULiftMap C m j)) (by simpa using hk)
 
 variable {E' : _root_.TopCat.{u}} {p' : E' ⟶ B} {f : E ⟶ E'} in
-/-- The identifications `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)` are natural in maps `f` over `B`: through them,
-the map induced by `f` on `Hq+n(Pⱼ, ∂Pⱼ)` is the map induced on `Hq` by any map `g` of the fibres
-over the centre of the cell that agrees with `f`. -/
+/-- The identifications `Hq+n(Pⱼ, ∂Pⱼ; M) ≅ Hq(Fⱼ; M)` are natural in maps `f` over `B`: through
+them, the map induced by `f` on `Hq+n(Pⱼ, ∂Pⱼ)` is the map induced on `Hq` by any map `g` of the
+fibres over the centre of the cell that agrees with `f`. -/
 @[reassoc]
 lemma cellDiskPullbackPairSingularHomologyIso_hom_naturality (hp' : serreFibrations p')
     (hf : f ≫ p' = p) (n q : ℕ) (j : cell C n)
     (g : _root_.TopCat.of (p ⁻¹' {map n j 0} : Set E) ⟶
       _root_.TopCat.of (p' ⁻¹' {map n j 0} : Set E'))
     (hg : ∀ x, (g x : E') = f x) :
-    TopPair.singularHomologyMap (cellDiskPullbackPairHom hf n j) (ModuleCat.of R R) (q + n) ≫
-        (cellDiskPullbackPairSingularHomologyIso hp' R n q j).hom =
-      (cellDiskPullbackPairSingularHomologyIso hp R n q j).hom ≫
-        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
-          (ModuleCat.of R R)).map g := by
+    TopPair.singularHomologyMap (cellDiskPullbackPairHom hf n j) M (q + n) ≫
+        (cellDiskPullbackPairSingularHomologyIso hp' M n q j).hom =
+      (cellDiskPullbackPairSingularHomologyIso hp M n q j).hom ≫
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map g := by
   have hfP := _root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (cellULiftMap C n j) hf
   -- The map of the fibres of the pullbacks over the centre of the disk.
   let g₀ := TopCat.Hom.preimageMap _ hfP {x | (x : ULift.{u} (Fin n → ℝ)) = 0}
-  have nat := singularHomologyPreimageSphereIso_hom_naturality (ModuleCat.of R R)
+  have nat := singularHomologyPreimageSphereIso_hom_naturality M
     (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j))
     (mem_serreFibrations_pullbackFst hp' (cellULiftMap C n j)) hfP g₀
     (TopCat.Hom.coe_preimageMap_apply _ hfP _) q (q + n) (by simp)
@@ -428,9 +454,29 @@ lemma cellDiskPullbackPairSingularHomologyIso_hom_naturality (hp' : serreFibrati
       _ = f (cellDiskPullbackFiberHomeomorph p C n j x) :=
           congrArg f (coe_cellDiskPullbackFiberHomeomorph_apply n j x).symm
       _ = g (cellDiskPullbackFiberHomeomorph p C n j x) := (hg _).symm
-  rw [cellDiskPullbackPairSingularHomologyIso, cellDiskPullbackPairSingularHomologyIso,
-    Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_hom, cellDiskPullbackPairHom,
-    reassoc_of% nat, ← Functor.map_comp, hg₀, Functor.map_comp, Category.assoc]
+  simp only [cellDiskPullbackPairSingularHomologyIso, Iso.trans_hom, Functor.mapIso_hom]
+  rw [cellDiskPullbackPairHom, reassoc_of% nat,
+    ← Functor.map_comp, hg₀, Functor.map_comp, Category.assoc]
+
+variable {M} {N : ModuleCat.{u} R} (φ : M ⟶ N) in
+/-- The identifications `Hq+n(Pⱼ, ∂Pⱼ; M) ≅ Hq(Fⱼ; M)` are natural in the coefficients: through
+them, the map induced by `φ : M ⟶ N` on `Hq+n(Pⱼ, ∂Pⱼ)` is the map it induces on the homology `Hq`
+of the fibre over the centre of the cell. -/
+@[reassoc]
+lemma cellDiskPullbackPairSingularHomologyIso_hom_coefficient_naturality (n q : ℕ)
+    (j : cell C n) :
+    (cellDiskPullbackPair p C n j).singularHomologyCoefficientMap φ (q + n) ≫
+        (cellDiskPullbackPairSingularHomologyIso hp N n q j).hom =
+      (cellDiskPullbackPairSingularHomologyIso hp M n q j).hom ≫
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).map φ).app
+          (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)) := by
+  rw [TopPair.singularHomologyCoefficientMap_def]
+  -- The two factors of the identification, over the disk and between the two forms of the fibre
+  -- over its centre, are natural in the coefficients.
+  have h := singularHomologyPreimageSphereIso_hom_coefficient_naturality M φ
+    (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) q (q + n) (by simp)
+  simp only [cellDiskPullbackPairSingularHomologyIso, Iso.trans_hom, Functor.mapIso_hom]
+  rw [← reassoc_of% h, Category.assoc, NatTrans.naturality]
 
 end CellDisk
 
@@ -645,87 +691,113 @@ lemma cellDiskPullbackPairMap_comp_preimageSkeletonPairSubcomplexMap (S : Subcom
     refine Eq.trans ?_ (coe_cellDiskPullbackPairMap_fst_apply (C := C) k j.val _).symm
     exact (congrArg Prod.snd (coe_cellDiskPullbackPairSubcomplexIso_hom_fst_apply S k j x)).symm)
 
-variable (hp : serreFibrations p) (R : Type u) [Ring R]
+variable (hp : serreFibrations p) {R : Type*} [Ring R] (M : ModuleCat.{u} R)
 include hp
 
 variable (C) in
 /-- **The relative homology of consecutive stages of the skeletal filtration of a Serre fibration is
-the direct sum of the contributions of the cells.** The projections
-`(Pⱼ, ∂Pⱼ) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` from the pullbacks of `p` along the characteristic maps of the
-`n`-cells exhibit `Hₖ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R)` as the coproduct of the `Hₖ(Pⱼ, ∂Pⱼ; R)`. -/
+the direct sum of the contributions of the cells**, with coefficients in a module `M`. The
+projections `(Pⱼ, ∂Pⱼ) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` from the pullbacks of `p` along the characteristic
+maps of the `n`-cells exhibit `Hₖ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M)` as the coproduct of the
+`Hₖ(Pⱼ, ∂Pⱼ; M)`. -/
 def isColimitCofanSingularHomologyPreimageSkeletonPair (n k : ℕ) :
-    IsColimit (Cofan.mk ((preimageSkeletonPair p C n).singularHomology (ModuleCat.of R R) k)
+    IsColimit (Cofan.mk ((preimageSkeletonPair p C n).singularHomology M k)
       fun j ↦ (cellDiskPullbackPair p C n j).singularHomologyMap (cellDiskPullbackPairMap p C n j)
-        (ModuleCat.of R R) k) :=
-  have := isIso_singularHomologyMap_cellPullbackPairMap C hp R n k
-  IsColimit.ofIsoColimit (TopPair.isColimitCofanSingularHomologyOfIsColimit (ModuleCat.{u} R)
-      (ModuleCat.of R R) k (isColimitCofanCellDiskPullbackPairι p C n))
-    (Cofan.ext (asIso ((cellPullbackPair p C n).singularHomologyMap (cellPullbackPairMap p C n)
-      (ModuleCat.of R R) k)) fun j ↦ by
-        simp [cellDiskPullbackPairMap, TopPair.singularHomologyMap_comp])
+        M k) :=
+  have := isIso_singularHomologyMap_cellPullbackPairMap C hp M n k
+  IsColimit.ofIsoColimit (TopPair.isColimitCofanSingularHomologyOfIsColimit (ModuleCat.{u} R) M k
+      (isColimitCofanCellDiskPullbackPairι p C n))
+    (Cofan.ext (asIso ((cellPullbackPair p C n).singularHomologyMap (cellPullbackPairMap p C n) M
+      k)) fun j ↦ by simp [cellDiskPullbackPairMap, TopPair.singularHomologyMap_comp])
 
 variable (C) in
-/-- **The first page of the skeletal filtration of a Serre fibration.** For a Serre fibration
-`p : E ⟶ B` and a relative CW complex `C ⊆ B` with skeleta `Xⁿ`,
-`Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R) ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); R)`, the sum running over the `n`-cells `j` of
+/-- **The first page of the skeletal filtration of a Serre fibration**, with coefficients in a
+module `M`. For a Serre fibration `p : E ⟶ B` and a relative CW complex `C ⊆ B` with skeleta `Xⁿ`,
+`Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M) ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); M)`, the sum running over the `n`-cells `j` of
 `C` and `χⱼ(0)` being the centre of the cell `j`. On the summand of `j` the inverse is
 `Hq(p⁻¹(χⱼ(0))) ≅ Hq+n(Pⱼ, ∂Pⱼ) ⟶ Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`
 (`TauCeti.TopCat.ι_preimageSkeletonPairSingularHomologyIsoSigma_inv`). -/
 def preimageSkeletonPairSingularHomologyIsoSigma (n q : ℕ) :
-    (preimageSkeletonPair p C n).singularHomology (ModuleCat.of R R) (q + n) ≅
+    (preimageSkeletonPair p C n).singularHomology M (q + n) ≅
       ∐ fun j : cell C n ↦ ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
-        (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)) :=
-  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R n (q + n)).coconePointUniqueUpToIso
-      (coproductIsCoproduct _) ≪≫
-    Sigma.mapIso fun j ↦ cellDiskPullbackPairSingularHomologyIso hp R n q j
+        M).obj (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)) :=
+  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp M n
+      (q + n)).coconePointUniqueUpToIso (coproductIsCoproduct _) ≪≫
+    Sigma.mapIso fun j ↦ cellDiskPullbackPairSingularHomologyIso hp M n q j
 
+/-- On the summand of the `n`-cell `j`, the inverse of
+`TauCeti.TopCat.preimageSkeletonPairSingularHomologyIsoSigma` is induced by the pullback of
+`p` along the characteristic map of `j`. -/
 @[reassoc (attr := simp)]
 lemma ι_preimageSkeletonPairSingularHomologyIsoSigma_inv (n q : ℕ) (j : cell C n) :
-    Sigma.ι _ j ≫ (preimageSkeletonPairSingularHomologyIsoSigma C hp R n q).inv =
-      (cellDiskPullbackPairSingularHomologyIso hp R n q j).inv ≫
+    Sigma.ι _ j ≫ (preimageSkeletonPairSingularHomologyIsoSigma C hp M n q).inv =
+      (cellDiskPullbackPairSingularHomologyIso hp M n q j).inv ≫
         (cellDiskPullbackPair p C n j).singularHomologyMap (cellDiskPullbackPairMap p C n j)
-          (ModuleCat.of R R) (q + n) := by
-  rw [preimageSkeletonPairSingularHomologyIsoSigma, Iso.trans_inv, Sigma.ι_mapIso_inv_assoc]
-  exact congrArg _ ((isColimitCofanSingularHomologyPreimageSkeletonPair C hp R n
+          M (q + n) := by
+  rw [preimageSkeletonPairSingularHomologyIsoSigma, Iso.trans_inv,
+    Sigma.ι_mapIso_inv_assoc]
+  exact congrArg _ ((isColimitCofanSingularHomologyPreimageSkeletonPair C hp M n
     (q + n)).comp_coconePointUniqueUpToIso_inv (coproductIsCoproduct _) ⟨j⟩)
 
 variable {E' : _root_.TopCat.{u}} {p' : E' ⟶ B} {f : E ⟶ E'} in
-/-- **Naturality of the first page of the skeletal filtration of a Serre fibration.** For a map
-`f` over `B` between Serre fibrations `p` and `p'`, the identifications
-`Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R) ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); R)` intertwine the map induced by `f` on the
-consecutive stages of the skeletal filtrations with the sum of the maps induced on `Hq` by any maps
-`g j` of the fibres over the centres of the cells that agree with `f`. -/
+/-- **Naturality of the first page of the skeletal filtration of a Serre fibration**, with
+coefficients in a module `M`. For a map `f` over `B` between Serre fibrations `p` and `p'`, the
+identifications `Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M) ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); M)` intertwine the map induced
+by `f` on the consecutive stages of the skeletal filtrations with the sum of the maps induced on
+`Hq` by any maps `g j` of the fibres over the centres of the cells that agree with `f`. -/
 @[reassoc]
-theorem preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality (hp' : serreFibrations p')
-    (hf : f ≫ p' = p) (n q : ℕ)
+theorem preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality
+    (hp' : serreFibrations p') (hf : f ≫ p' = p) (n q : ℕ)
     (g : ∀ j : cell C n, _root_.TopCat.of (p ⁻¹' {map n j 0} : Set E) ⟶
       _root_.TopCat.of (p' ⁻¹' {map n j 0} : Set E'))
     (hg : ∀ j x, (g j x : E') = f x) :
     TopPair.singularHomologyMap
-        (TopCat.Hom.preimagePairMap f hf (skeletonLT_subset_skeletonLT_succ C n))
-        (ModuleCat.of R R) (q + n) ≫
-        (preimageSkeletonPairSingularHomologyIsoSigma C hp' R n q).hom =
-      (preimageSkeletonPairSingularHomologyIsoSigma C hp R n q).hom ≫
+        (TopCat.Hom.preimagePairMap f hf (skeletonLT_subset_skeletonLT_succ C n)) M (q + n) ≫
+        (preimageSkeletonPairSingularHomologyIsoSigma C hp' M n q).hom =
+      (preimageSkeletonPairSingularHomologyIsoSigma C hp M n q).hom ≫
         Limits.Sigma.map fun j ↦
-          ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
-            (ModuleCat.of R R)).map (g j) := by
-  rw [← cancel_epi (preimageSkeletonPairSingularHomologyIsoSigma C hp R n q).inv,
+          ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map (g j) := by
+  rw [← cancel_epi (preimageSkeletonPairSingularHomologyIsoSigma C hp M n q).inv,
     Iso.inv_hom_id_assoc]
   refine Sigma.hom_ext _ _ fun j ↦ ?_
   -- On the summand of `j`, this is the naturality of `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)`.
-  have hι : TopPair.singularHomologyMap (cellDiskPullbackPairMap p' C n j) (ModuleCat.of R R)
-        (q + n) ≫ (preimageSkeletonPairSingularHomologyIsoSigma C hp' R n q).hom =
-      (cellDiskPullbackPairSingularHomologyIso hp' R n q j).hom ≫
+  have hι : TopPair.singularHomologyMap (cellDiskPullbackPairMap p' C n j) M
+        (q + n) ≫ (preimageSkeletonPairSingularHomologyIsoSigma C hp' M n q).hom =
+      (cellDiskPullbackPairSingularHomologyIso hp' M n q j).hom ≫
         Sigma.ι (fun j : cell C n ↦ ((AlgebraicTopology.singularHomologyFunctor
-          (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
+          (ModuleCat.{u} R) q).obj M).obj
             (_root_.TopCat.of (p' ⁻¹' {map n j 0} : Set E'))) j := by
     rw [← Iso.inv_comp_eq, ← ι_preimageSkeletonPairSingularHomologyIsoSigma_inv_assoc,
       Iso.inv_hom_id, Category.comp_id]
   rw [ι_preimageSkeletonPairSingularHomologyIsoSigma_inv_assoc, Sigma.ι_map,
     ← TopPair.singularHomologyMap_comp_assoc, cellDiskPullbackPairMap_comp_preimagePairMap,
     TopPair.singularHomologyMap_comp_assoc, hι,
-    cellDiskPullbackPairSingularHomologyIso_hom_naturality_assoc hp R hp' hf n q j (g j) (hg j),
-    Iso.inv_hom_id_assoc]
+    cellDiskPullbackPairSingularHomologyIso_hom_naturality_assoc hp M hp' hf n q j (g j)
+      (hg j), Iso.inv_hom_id_assoc]
+
+variable {M} in
+/-- **The first page of the skeletal filtration of a Serre fibration is natural in the
+coefficients.** The identifications `Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M) ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); M)` intertwine
+the map induced by `φ : M ⟶ N` on relative homology with the sum of the maps it induces on the
+homology of the fibres over the centres of the `n`-cells. -/
+@[reassoc]
+theorem preimageSkeletonPairSingularHomologyIsoSigma_hom_coefficient_naturality
+    {N : ModuleCat.{u} R} (φ : M ⟶ N) (n q : ℕ) :
+    (preimageSkeletonPair p C n).singularHomologyCoefficientMap φ (q + n) ≫
+        (preimageSkeletonPairSingularHomologyIsoSigma C hp N n q).hom =
+      (preimageSkeletonPairSingularHomologyIsoSigma C hp M n q).hom ≫
+        Limits.Sigma.map fun j ↦
+          ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).map φ).app
+            (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)) := by
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
+  refine Sigma.hom_ext _ _ fun j ↦ ?_
+  -- On the summand of `j` this is the naturality of `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)` in the coefficients.
+  have h := cellDiskPullbackPairSingularHomologyIso_hom_coefficient_naturality hp φ n q j
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv] at h
+  rw [ι_preimageSkeletonPairSingularHomologyIsoSigma_inv_assoc, Sigma.ι_map_assoc,
+    ι_preimageSkeletonPairSingularHomologyIsoSigma_inv, ← reassoc_of% h]
+  exact congrArg (_ ≫ ·) (TopPair.singularHomologyMap_singularHomologyCoefficientMap φ
+    (cellDiskPullbackPairMap p C n j) (q + n))
 
 end Homology
 

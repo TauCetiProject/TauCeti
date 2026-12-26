@@ -116,7 +116,7 @@ theorem isZero_singularCohomology_preimageSkeleton (s : ℤ) (n : ℕ) (hn : n <
   TopPair.isZero_singularCohomology_of_isZero_singularHomology _ (ModuleCat.of R R) M n
     fun m hm ↦ (TopPair.isZero_singularHomology_ofInclusion_congr _ _ _
       (by rw [sub_add_cancel]) rfl m).1
-        (isZero_singularHomology_preimageSkeleton_succ hf R (s - 1) m (by lia))
+        (isZero_singularHomology_preimageSkeleton_succ hf (ModuleCat.of R R) (s - 1) m (by lia))
 
 variable (C) in
 /-- **The skeletal filtration has no cohomology left of the base**: for `s < 0` both stages

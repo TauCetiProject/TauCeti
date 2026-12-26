@@ -99,7 +99,8 @@ variable (C : Set B) {D : Set B} [RelCWComplex C D]
 spectral sequence of `p` over a relative CW complex `C` to that of the identity of `B`, the
 spectral sequence of the skeletal filtration of `C`, induced by `p`: the morphism
 `TauCeti.TopCat.serreSpectralSequenceMapOver` of the map `p` over `B` into the identity of `B`. -/
-def serreSpectralSequenceProj : serreSpectralSequence C p R ⟶ serreSpectralSequence C (𝟙 B) R :=
+def serreSpectralSequenceProj : serreSpectralSequence C p
+    (ModuleCat.of R R) ⟶ serreSpectralSequence C (𝟙 B) (ModuleCat.of R R) :=
   serreSpectralSequenceMapOver C R (Category.comp_id p)
 
 /-- The projection of the Serre spectral sequence onto the base is the morphism of spectral
@@ -198,9 +199,10 @@ the Serre spectral sequence of the identity of `B` vanishes unless `a + 2b = -1`
 `H_n(Xᵏ, Xᵏ⁻¹; R)` with `k = b + 1` and `n = -(a + b)`, which vanishes for `n ≠ k`. -/
 theorem isZero_serreSpectralSequence_id_page_two_X {C D : Set B} [RelCWComplex C D]
     (pq : ℤ × ℤ) (hpq : pq.1 + 2 * pq.2 ≠ -1) :
-    IsZero (((serreSpectralSequence C (𝟙 B) R).page 2).X pq) := by
+    IsZero (((serreSpectralSequence C (𝟙 B) (ModuleCat.of R R)).page 2).X pq) := by
   rcases le_or_gt 0 (pq.1 + 2 * pq.2) with hq | hq
-  · exact isZero_serreSpectralSequence_page_two_X (MorphismProperty.id_mem _ B) R C pq hq
+  · exact isZero_serreSpectralSequence_page_two_X (MorphismProperty.id_mem _ B)
+      (ModuleCat.of R R) C pq hq
   rcases lt_or_ge 0 (pq.1 + pq.2) with hpos | hle
   · exact isZero_filteredSpaceSpectralSequence_page_two_X _ _ pq hpos
   obtain ⟨n, hn⟩ := Int.exists_eq_neg_ofNat hle
@@ -231,8 +233,8 @@ lemma isZero_serreSpectralSequence_id_page_three_X_of_rel {C D : Set B}
     [RelCWComplex C D] {pq : ℤ × ℤ} (hpq : pq.1 + 2 * pq.2 = -1) (s : ℤ) (hs : 3 ≤ s)
     (pq' : ℤ × ℤ) (hpq' : (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel pq pq' ∨
       (ComplexShape.up' ((s, 1 - s) : ℤ × ℤ)).Rel pq' pq) :
-    IsZero (((serreSpectralSequence C (𝟙 B) R).page 3).X pq') :=
-  (serreSpectralSequence C (𝟙 B) R).isZero_page_X_of_le (r := 2) le_rfl
+    IsZero (((serreSpectralSequence C (𝟙 B) (ModuleCat.of R R)).page 3).X pq') :=
+  (serreSpectralSequence C (𝟙 B) (ModuleCat.of R R)).isZero_page_X_of_le (r := 2) le_rfl
     (isZero_serreSpectralSequence_id_page_two_X R pq' (by
       rcases ComplexShape.add_two_mul_eq_of_up'_rel hpq' with h | h <;> lia)) 3 (by norm_num)
 
@@ -242,41 +244,48 @@ variable [CWComplex (univ : Set B)]
 `k`-skeleton: the piece `F_{j-1} H_k(B; R)` vanishes for `j ≤ k`. Its graded pieces below `k` are
 the objects of the limit page on rows `q > 0`, which vanish. -/
 private lemma isZero_serreSpectralObject_id_abutmentFiltration (k j : ℕ) (hj : j ≤ k) :
-    IsZero ((serreSpectralObject univ (𝟙 B) R).abutmentFiltration ((j : ℤ) - 1) (-k)) := by
+    IsZero ((serreSpectralObject univ (𝟙 B)
+        (ModuleCat.of R R)).abutmentFiltration ((j : ℤ) - 1) (-k)) := by
   induction j with
-  | zero => exact isZero_serreSpectralObject_abutmentFiltration (𝟙 B) R univ (by lia) _
+  | zero =>
+    exact isZero_serreSpectralObject_abutmentFiltration (𝟙 B)
+      (ModuleCat.of R R) univ (by lia) _
   | succ j ih =>
     rw [show ((j + 1 : ℕ) : ℤ) - 1 = (j : ℤ) - 1 + 1 by push_cast; ring]
     have hF := ih (by lia)
     -- The graded piece `F_j / F_{j-1}` is the object at `(-k - (j - 1), j - 1)` of a late page,
     -- on the row `q = k - j > 0`, where already the first page vanishes.
-    have e := serreSpectralSequencePageXIsoGraded (MorphismProperty.id_mem _ B) R (K := univ)
+    have e := serreSpectralSequencePageXIsoGraded (MorphismProperty.id_mem _ B)
+        (ModuleCat.of R R) (K := univ)
       (subset_univ _) (k + 3) (by lia) (-(k : ℤ) - ((j : ℤ) - 1), (j : ℤ) - 1) (by dsimp; lia)
       (by dsimp; lia)
     dsimp only at e
     rw [sub_add_cancel (-(k : ℤ)) ((j : ℤ) - 1)] at e
-    have hcok := ((serreSpectralSequence univ (𝟙 B) R).isZero_page_X_of_le le_rfl
+    have hcok := ((serreSpectralSequence univ (𝟙 B) (ModuleCat.of R R)).isZero_page_X_of_le le_rfl
       (isZero_serreSpectralSequence_id_page_two_X R _ (by dsimp; lia)) (k + 3) (by lia)).of_iso
         e.symm
     have := cokernel.π_of_zero (hF.eq_of_src
-      ((serreSpectralObject univ (𝟙 B) R).abutmentFiltrationMap ((j : ℤ) - 1) (-k)) 0)
+      ((serreSpectralObject univ (𝟙 B)
+          (ModuleCat.of R R)).abutmentFiltrationMap ((j : ℤ) - 1) (-k)) 0)
     exact hcok.of_iso (asIso (cokernel.π _))
 
 /-- The graded piece `F_k H_k / F_{k-1} H_k` of the filtration of `H_k(B; R)` by the images of the
 homology of the skeleta is all of `H_k(B; R)`. -/
 def cokernelSerreSpectralObjectIdAbutmentFiltrationMapIso (k : ℕ) (b m : ℤ)
     (hb : b = k - 1) (hm : m = -k) :
-    cokernel ((serreSpectralObject univ (𝟙 B) R).abutmentFiltrationMap b m) ≅
+    cokernel ((serreSpectralObject univ (𝟙 B) (ModuleCat.of R R)).abutmentFiltrationMap b m) ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) k).obj
         (ModuleCat.of R R)).obj B := by
   subst hb hm
   have := cokernel.π_of_zero ((isZero_serreSpectralObject_id_abutmentFiltration R k k
     le_rfl).eq_of_src
-      ((serreSpectralObject univ (𝟙 B) R).abutmentFiltrationMap ((k : ℤ) - 1) (-k)) 0)
-  have := isIso_serreSpectralObject_abutmentFiltrationι (MorphismProperty.id_mem _ B) R univ
+      ((serreSpectralObject univ (𝟙 B)
+          (ModuleCat.of R R)).abutmentFiltrationMap ((k : ℤ) - 1) (-k)) 0)
+  have := isIso_serreSpectralObject_abutmentFiltrationι (MorphismProperty.id_mem _ B)
+      (ModuleCat.of R R) univ
     (subset_univ _) k (b := (k : ℤ) - 1 + 1) (by lia)
   exact (asIso (cokernel.π _)).symm ≪≫
-    asIso ((serreSpectralObject univ (𝟙 B) R).abutmentFiltrationι _ _) ≪≫
+    asIso ((serreSpectralObject univ (𝟙 B) (ModuleCat.of R R)).abutmentFiltrationι _ _) ≪≫
     chainFiltrationAbutmentIso (singularChains R) (monotone_preimageSkeleton (𝟙 B)) k
 
 /-- The identification of the graded piece `F_k H_k / F_{k-1} H_k` with `H_k(B; R)` is induced by
@@ -286,8 +295,8 @@ the inclusion of `F_k H_k` into the abutment, followed by the identification of 
 lemma π_cokernelSerreSpectralObjectIdAbutmentFiltrationMapIso_hom (k : ℕ) (b m : ℤ)
     (hb : b = k - 1) (hm : m = -k) :
     cokernel.π _ ≫ (cokernelSerreSpectralObjectIdAbutmentFiltrationMapIso R k b m hb hm).hom =
-      (serreSpectralObject univ (𝟙 B) R).abutmentFiltrationι (b + 1) m ≫
-        eqToHom (congrArg (serreSpectralObject univ (𝟙 B) R).abutment hm) ≫
+      (serreSpectralObject univ (𝟙 B) (ModuleCat.of R R)).abutmentFiltrationι (b + 1) m ≫
+        eqToHom (congrArg (serreSpectralObject univ (𝟙 B) (ModuleCat.of R R)).abutment hm) ≫
         (chainFiltrationAbutmentIso (singularChains R) (monotone_preimageSkeleton (𝟙 B))
           k).hom := by
   subst hb hm
@@ -302,13 +311,14 @@ concentrated on the row `q = 0`, so this object survives to the limit page, wher
 piece `F_k H_k / F_{k-1} H_k = H_k(B; R)` of the filtration of the abutment. -/
 def serreSpectralSequenceIdSecondPageXIsoSingularHomology (k : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -k) :
-    ((serreSpectralSequence univ (𝟙 B) R).page 3).X pq ≅
+    ((serreSpectralSequence univ (𝟙 B) (ModuleCat.of R R)).page 3).X pq ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) k).obj
         (ModuleCat.of R R)).obj B :=
-  (serreSpectralSequence univ (𝟙 B) R).pageXIsoOfStabilises pq 3 (by norm_num)
-      ((serreSpectralSequence univ (𝟙 B) R).stabilisesAt_of_forall_isZero (by norm_num)
+  (serreSpectralSequence univ (𝟙 B) (ModuleCat.of R R)).pageXIsoOfStabilises pq 3 (by norm_num)
+      ((serreSpectralSequence univ (𝟙 B)
+          (ModuleCat.of R R)).stabilisesAt_of_forall_isZero (by norm_num)
         (isZero_serreSpectralSequence_id_page_three_X_of_rel R (by lia))) (k + 3) (by lia) ≪≫
-    serreSpectralSequencePageXIsoGraded (MorphismProperty.id_mem _ B) R (K := univ)
+    serreSpectralSequencePageXIsoGraded (MorphismProperty.id_mem _ B) (ModuleCat.of R R) (K := univ)
       (subset_univ _) (k + 3) (by lia) pq (by lia) (by lia) ≪≫
     cokernelSerreSpectralObjectIdAbutmentFiltrationMapIso R k _ _ hb ha
 
@@ -320,11 +330,13 @@ that graded piece with `H_k(B; R)`
 lemma serreSpectralSequenceIdSecondPageXIsoSingularHomology_hom (k : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -k) :
     (serreSpectralSequenceIdSecondPageXIsoSingularHomology R k pq hb ha).hom =
-      ((serreSpectralSequence univ (𝟙 B) R).pageXIsoOfStabilises pq 3 (by norm_num)
-        ((serreSpectralSequence univ (𝟙 B) R).stabilisesAt_of_forall_isZero (by norm_num)
+      ((serreSpectralSequence univ (𝟙 B) (ModuleCat.of R R)).pageXIsoOfStabilises pq 3 (by norm_num)
+        ((serreSpectralSequence univ (𝟙 B)
+            (ModuleCat.of R R)).stabilisesAt_of_forall_isZero (by norm_num)
           (isZero_serreSpectralSequence_id_page_three_X_of_rel R (by lia)))
         (k + 3) (by lia)).hom ≫
-      (serreSpectralSequencePageXIsoGraded (MorphismProperty.id_mem _ B) R (K := univ)
+      (serreSpectralSequencePageXIsoGraded (MorphismProperty.id_mem _ B)
+          (ModuleCat.of R R) (K := univ)
         (subset_univ _) (k + 3) (by lia) pq (by lia) (by lia)).hom ≫
       (cokernelSerreSpectralObjectIdAbutmentFiltrationMapIso R k _ _ hb ha).hom :=
   (rfl)
@@ -345,7 +357,7 @@ identification of the latter's row `q = 0`
 def serreSpectralSequenceSecondPageXIsoSingularHomology (hp : serreFibrations p)
     (hconn : ∀ b, PathConnectedSpace (p.fiber b)) (k : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = k - 1)
     (ha : pq.1 + pq.2 = -k) :
-    ((serreSpectralSequence univ p R).page 3).X pq ≅
+    ((serreSpectralSequence univ p (ModuleCat.of R R)).page 3).X pq ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) k).obj
         (ModuleCat.of R R)).obj B :=
   have : IsIso (((serreSpectralSequenceProj p R univ).hom 3).f pq) :=
