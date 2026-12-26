@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.NumberTheory.Multiplicity
-import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Fourier.Monomial
 
 /-!
 # Dyadic products of the Fourier character
@@ -29,7 +28,7 @@ is `O(1 / |ξ|)`.
 public section
 
 open Finset
-open scoped FourierTransform Real
+open scoped FourierTransform
 
 namespace Real
 
@@ -58,21 +57,15 @@ theorem prod_one_add_fourierChar_mul_one_sub (J : ℕ) (ξ : ℝ) :
 theorem norm_prod_one_add_fourierChar_div_two_mul_le {J : ℕ} {ξ : ℝ} (hJ : 2 * |ξ| ≤ 2 ^ J) :
     ‖∏ k ∈ range J, (1 + (𝐞 (-(ξ / 2 ^ (k + 1))) : ℂ)) / 2‖ * (2 * |ξ|) ≤ 1 := by
   have h2J : (0 : ℝ) < 2 ^ J := by positivity
-  have hexp (y : ℝ) : ‖1 - (𝐞 (-y) : ℂ)‖ = |2 * sin (π * y)| := by
-    rw [← abs_neg (2 * _), ← mul_neg, ← sin_neg, ← mul_neg,
-      ← Complex.norm_one_sub_exp_two_pi_mul_I_mul_ofReal, fourierChar_apply]
-    push_cast
-    ring_nf
-  have hy : |π * (ξ / 2 ^ J)| ≤ π / 2 := by
-    rw [abs_mul, abs_of_pos pi_pos, abs_div, abs_of_pos h2J, div_eq_mul_inv π]
-    gcongr
-    rw [div_le_iff₀ h2J]
+  have hx : |-(ξ / 2 ^ J)| ≤ 1 / 2 := by
+    rw [abs_neg, abs_div, abs_of_pos h2J, div_le_iff₀ h2J]
     linarith
   have hlow : 4 * |ξ| / 2 ^ J ≤ ‖1 - (𝐞 (-(ξ / 2 ^ J)) : ℂ)‖ := by
-    rw [hexp, abs_mul, abs_two]
-    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left (mul_abs_le_abs_sin hy) two_pos.le)
-    rw [abs_mul, abs_of_pos pi_pos, abs_div, abs_of_pos h2J]
-    field_simp
+    have h := TauCeti.four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one hx
+    rw [abs_neg, abs_div, abs_of_pos h2J, ← mul_div_assoc] at h
+    rw [norm_sub_rev, fourierChar_apply]
+    convert h using 4
+    push_cast
     ring
   have htel := congrArg (‖·‖) (prod_one_add_fourierChar_mul_one_sub J ξ)
   have hup : ‖1 - (𝐞 (-ξ) : ℂ)‖ ≤ 2 := by
