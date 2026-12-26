@@ -90,7 +90,7 @@ def weaklyHolomorphicForms :
     F X (P.map f.op α) = f.pullbackDifferentialPower k (F Y α)}
   add_mem' hF hG X Y f α := by simp [hF f α, hG f α]
   zero_mem' X Y f α := by simp
-  smul_mem' r F hF X Y f α := (congrArg (r • ·) (hF f α)).trans (map_smul _ r _).symm
+  smul_mem' r F hF X Y f α := by simp only [Pi.smul_apply, hF f α, map_smul]
 
 namespace weaklyHolomorphicForms
 
@@ -229,6 +229,8 @@ variable {R' : Type u} [CommRing R'] (φ : R →+* R')
 curves over `R'`-schemes, regarded as `R`-schemes through `φ`. -/
 def baseChange : P.weaklyHolomorphicForms k →ₛₗ[φ]
     (P.restrict (Spec.map (CommRingCat.ofHom φ))).weaklyHolomorphicForms k where
+  -- level structures for the restricted problem on `X` are by definition those for `P` on
+  -- `(EllObj.map _).obj X`, and pull back in the same way
   toFun F := ⟨fun X α ↦ EllObj.mapDifferentialPowerSections φ X k (F ((EllObj.map _).obj X) α),
     fun X _ f α ↦ (congrArg (EllObj.mapDifferentialPowerSections φ X k)
       (F.property ((EllObj.map (Spec.map (CommRingCat.ofHom φ))).map f) α)).trans
@@ -282,14 +284,34 @@ theorem coefficient_smul_tensorPowSection :
     coefficient F α hη • Scheme.Modules.tensorPowSection η k = F Y α :=
   ((coefficient_eq_iff F α hη).mp rfl).symm
 
+/-- The coefficient of the zero form is zero. -/
+@[simp]
+theorem coefficient_zero : coefficient (0 : P.weaklyHolomorphicForms k) α hη = 0 := by
+  simp [coefficient]
+
+/-- The coefficient of a sum of forms is the sum of their coefficients. -/
+@[simp]
+theorem coefficient_add (G : P.weaklyHolomorphicForms k) :
+    coefficient (F + G) α hη = coefficient F α hη + coefficient G α hη := by
+  simp [coefficient]
+
+/-- The coefficient of `r • F`, for `r` in the base ring `R`, is the function on `S` given by `r`
+times the coefficient of `F`. -/
+@[simp]
+theorem coefficient_smul (r : R) :
+    coefficient (r • F) α hη =
+      Scheme.Modules.baseRingToGlobalSections R Y.base r * coefficient F α hη := by
+  simp [coefficient_eq_iff, mul_smul]
+
 /-- **The weight of the coefficient.** Multiplying the differential `η` by a unit `u` multiplies the
 coefficient of a form of weight `k` by `u⁻ᵏ`. -/
 theorem coefficient_units_smul (u : Γ(Y.base, ⊤)ˣ) :
     coefficient F α ((Scheme.Modules.nonvanishingLocus_units_smul u η).trans hη) =
       ((u⁻¹ ^ k : Γ(Y.base, ⊤)ˣ) : Γ(Y.base, ⊤)) * coefficient F α hη := by
-  rw [coefficient_eq_iff, Scheme.Modules.tensorPowSection_smul, smul_smul, mul_right_comm,
-    ← Units.val_pow_eq_pow_val, ← Units.val_mul, ← mul_pow, inv_mul_cancel, one_pow, Units.val_one,
-    one_mul, coefficient_smul_tensorPowSection]
+  rw [coefficient_eq_iff, Scheme.Modules.tensorPowSection_smul, smul_smul,
+    ← coefficient_smul_tensorPowSection F α hη]
+  congr 1
+  grind [Units.inv_mul, inv_pow, Units.val_pow_eq_pow_val]
 
 /-- **The coefficient commutes with base change**: the coefficient on the pullback of `(E/S, α)`
 relative to the pullback of `η` is the pullback of the coefficient. -/

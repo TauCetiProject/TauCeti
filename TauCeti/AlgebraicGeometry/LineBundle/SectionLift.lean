@@ -46,6 +46,9 @@ bundle along such a morphism is
 * `AlgebraicGeometry.Scheme.Hom.isSectionLift_id`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.comp`: the identity map is a lift of the identity
   morphism, and lifts compose.
+* `AlgebraicGeometry.Scheme.Hom.linearMap_isSectionLift_of_iso_pullbackId`,
+  `AlgebraicGeometry.Scheme.Hom.linearMap_isSectionLift_of_iso_comp`: the same for the linear maps
+  given by chosen isomorphisms `f^* M ≅ M'`.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_comp_eq`: a lift of a composite
   `g ≫ f` is a lift of `f` followed by a lift of `g`, for any given lift of `f`.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_iso`: two lifts of `f` from the same sheaf
@@ -447,9 +450,46 @@ def linearMap (hΦ : f.IsSectionLift M M' Φ) : Γ(M, ⊤) →ₗ[R] Γ(M', ⊤)
 theorem coe_linearMap (hΦ : f.IsSectionLift M M' Φ) : ⇑(hΦ.linearMap R) = Φ :=
   (rfl)
 
+/-- The linear map of a lift of `f` is semilinear over pull-back of global functions along `f`. -/
+theorem linearMap_smul (hΦ : f.IsSectionLift M M' Φ) (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) :
+    hΦ.linearMap R (r • s) = f.appTop r • hΦ.linearMap R s := by
+  rw [coe_linearMap, hΦ.map_smul]
+
 end Base
 
 end IsSectionLift
+
+section LinearMapOfIso
+
+variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [X'.Over (Spec (.of R))]
+  [X''.Over (Spec (.of R))]
+
+/-- Pull-back of sections along the identity, followed by the canonical isomorphism
+`(𝟙 X)^* M ≅ M`, is the identity. -/
+theorem linearMap_isSectionLift_of_iso_pullbackId (M : X.Modules) :
+    (isSectionLift_of_iso (𝟙 X) ((Scheme.Modules.pullbackId X).app M)).linearMap R =
+      LinearMap.id := by
+  ext s
+  rw [IsSectionLift.coe_linearMap, pullbackSectionsLE_top]
+  exact pullbackSections_id M ⊤ s
+
+/-- **Pull-back of sections along isomorphisms is functorial.** For `e : g^* M ≅ M'` and
+`e' : f^* M' ≅ M''`, pull-back along `f ≫ g`, with the composite isomorphism
+`(f ≫ g)^* M ≅ f^* g^* M ≅ f^* M' ≅ M''`, is pull-back along `g` and then along `f`. -/
+theorem linearMap_isSectionLift_of_iso_comp (f : X'' ⟶ X') (g : X' ⟶ X)
+    [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] {M : X.Modules} {M' : X'.Modules}
+    {M'' : X''.Modules} (e : (Scheme.Modules.pullback g).obj M ≅ M')
+    (e' : (Scheme.Modules.pullback f).obj M' ≅ M'') :
+    ((f ≫ g).isSectionLift_of_iso (((Scheme.Modules.pullbackComp f g).app M).symm ≪≫
+        (Scheme.Modules.pullback f).mapIso e ≪≫ e')).linearMap R =
+      (f.isSectionLift_of_iso e').linearMap R ∘ₗ (g.isSectionLift_of_iso e).linearMap R := by
+  ext s
+  simp only [LinearMap.comp_apply, IsSectionLift.coe_linearMap, Iso.trans_hom, Iso.symm_hom,
+    Iso.app_inv, Functor.mapIso_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  rw [pullbackSectionsLE_comp g _ ⊤ f ⊤ g.preimage_top.ge f.preimage_top.ge,
+    pullbackSectionsLE_naturality]
+
+end LinearMapOfIso
 
 end AlgebraicGeometry.Scheme.Hom
 

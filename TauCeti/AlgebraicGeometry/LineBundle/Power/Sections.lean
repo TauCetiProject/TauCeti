@@ -137,9 +137,8 @@ theorem nonvanishingLocus_pullbackTensorPowSectionsOfIso {m : ℕ}
 theorem pullbackTensorPowSectionsOfIso_smul {m : ℕ} (r : Γ(Y, ⊤))
     (s : Γ(TauCeti.tensorPow L.obj m, ⊤)) :
     pullbackTensorPowSectionsOfIso R f e m (r • s) =
-      f.appTop r • pullbackTensorPowSectionsOfIso R f e m s := by
-  simp only [pullbackTensorPowSectionsOfIso_apply]
-  exact (f.isSectionLift_of_iso _).map_smul r s
+      f.appTop r • pullbackTensorPowSectionsOfIso R f e m s :=
+  (f.isSectionLift_of_iso (pullbackTensorPowIsoOfIso f e m)).linearMap_smul r s
 
 /-- **Pullback commutes with powers of a section**: the pullback of `sᵐ` is the `m`-th power of the
 pullback of `s`, a section of `f^* L` transported by `e : f^* L ≅ M`. -/
@@ -165,10 +164,8 @@ theorem pullbackTensorPowSectionsOfIso_tensorPowSection (s : Γ(L.obj, ⊤)) (m 
 theorem pullbackTensorPowSectionsOfIso_pullbackId (L : InvertibleSheaf X) (m : ℕ) :
     pullbackTensorPowSectionsOfIso R (𝟙 X) ((InvertibleSheaf.pullbackId X).app L) m =
       LinearMap.id := by
-  ext s
-  rw [pullbackTensorPowSectionsOfIso_apply, pullbackTensorPowIsoOfIso_pullbackId,
-    Scheme.Hom.pullbackSectionsLE_top]
-  exact Scheme.Hom.pullbackSections_id _ ⊤ s
+  simp only [pullbackTensorPowSectionsOfIso, pullbackTensorPowIsoOfIso_pullbackId]
+  exact Scheme.Hom.linearMap_isSectionLift_of_iso_pullbackId R _
 
 /-- **Pullback of sections of tensor powers is functorial.** For `e : g^* L ≅ M` and
 `e' : f^* M ≅ N`, pulling back along `f ≫ g`, with the composite identification
@@ -180,12 +177,8 @@ theorem pullbackTensorPowSectionsOfIso_comp (f : X ⟶ Y) (g : Y ⟶ Z)
     pullbackTensorPowSectionsOfIso R (f ≫ g) (((InvertibleSheaf.pullbackComp f g).app L).symm ≪≫
         (InvertibleSheaf.pullback f).mapIso e ≪≫ e') m =
       pullbackTensorPowSectionsOfIso R f e' m ∘ₗ pullbackTensorPowSectionsOfIso R g e m := by
-  ext s
-  simp only [LinearMap.comp_apply, pullbackTensorPowSectionsOfIso_apply,
-    pullbackTensorPowIsoOfIso_comp, Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom,
-    Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-  rw [Scheme.Hom.pullbackSectionsLE_comp g _ ⊤ f ⊤ g.preimage_top.ge f.preimage_top.ge,
-    Scheme.Hom.pullbackSectionsLE_naturality]
+  simp only [pullbackTensorPowSectionsOfIso, pullbackTensorPowIsoOfIso_comp]
+  exact Scheme.Hom.linearMap_isSectionLift_of_iso_comp R f g _ _
 
 end
 

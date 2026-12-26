@@ -68,17 +68,6 @@ section Base
 
 variable {B : Scheme.{u}}
 
-/-- The base of an object of `Ell/B` is a scheme over `B`, through its structure morphism. -/
-instance overBase (X : EllObj B) : X.base.Over B := ⟨X.structureMap⟩
-
-/-- The structure morphism of the base of an object of `Ell/B`. -/
-@[simp]
-theorem base_over (X : EllObj B) : X.base ↘ B = X.structureMap :=
-  (rfl)
-
-/-- The morphism of bases of an arrow of `Ell/B` is a morphism of schemes over `B`. -/
-instance isOver_base {X Y : EllObj B} (f : X ⟶ Y) : f.base.IsOver B := ⟨f.base_structureMap⟩
-
 /-- The `k`-th tensor power `ω_{E/S}^{⊗k}` of the line bundle of invariant differentials of an
 object `(E/S)` of `Ell/B`, as a sheaf of modules on `S`. -/
 abbrev differentialPower (X : EllObj B) (k : ℕ) : X.base.Modules :=
@@ -161,35 +150,26 @@ theorem pullbackDifferential_apply (f : X ⟶ Y)
 @[simp]
 theorem pullbackDifferential_id (X : EllObj (Spec (.of R))) :
     pullbackDifferential (𝟙 X) = LinearMap.id := by
-  ext η
-  rw [pullbackDifferential_apply, Scheme.Hom.pullbackSectionsLE_top]
-  exact (congrArg (fun e : (Scheme.Modules.pullback (𝟙 X.base)).obj
-      X.curve.invariantDifferentialLine.obj ≅ _ ↦ e.hom.app ⊤ _)
+  -- the morphism of bases of `𝟙 X` is `𝟙 X.base` by definition
+  exact (congrArg (fun e ↦ (Scheme.Hom.isSectionLift_of_iso (𝟙 X.base) e).linearMap R)
     (EllipticCurveGeom.invariantDifferentialLineBaseChangeIso_id X.curve)).trans
-      (Scheme.Hom.pullbackSections_id _ ⊤ η)
+      (Scheme.Hom.linearMap_isSectionLift_of_iso_pullbackId R _)
 
 /-- Pullback along a composite arrow is the composite of the pullbacks. -/
 theorem pullbackDifferential_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
     pullbackDifferential (f ≫ g) = pullbackDifferential f ∘ₗ pullbackDifferential g := by
-  ext η
-  simp only [LinearMap.comp_apply, pullbackDifferential_apply]
-  refine (congrArg (fun φ : (Scheme.Modules.pullback (f.base ≫ g.base)).obj
-      Z.curve.invariantDifferentialLine.obj ⟶ _ ↦ φ.app ⊤ _)
-    (EllipticCurveGeom.invariantDifferentialLineBaseChangeIso_comp
-      g.isPullback f.isPullback g.zero_total f.zero_total)).symm.trans ?_
-  rw [Scheme.Modules.Hom.comp_app, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply]
-  exact (congrArg _ (congrArg _ (Scheme.Hom.pullbackSectionsLE_comp g.base _ ⊤ f.base ⊤
-    g.base.preimage_top.ge f.base.preimage_top.ge η))).trans
-      (congrArg _ (Scheme.Hom.pullbackSectionsLE_naturality _ _ _ _ _ _ _))
+  -- the morphism of bases of `f ≫ g` is `f.base ≫ g.base` by definition
+  exact (congrArg (fun e ↦ (Scheme.Hom.isSectionLift_of_iso (f.base ≫ g.base) e).linearMap R)
+    (Iso.ext (EllipticCurveGeom.invariantDifferentialLineBaseChangeIso_comp
+      g.isPullback f.isPullback g.zero_total f.zero_total).symm)).trans
+      (Scheme.Hom.linearMap_isSectionLift_of_iso_comp R f.base g.base _ _)
 
 /-- Pullback of invariant differentials is semilinear over the pullback of functions on the
 bases. -/
 theorem pullbackDifferential_smul (f : X ⟶ Y) (r : Γ(Y.base, ⊤))
     (η : Γ(Y.curve.invariantDifferentialLine.obj, ⊤)) :
-    pullbackDifferential f (r • η) = f.base.appTop r • pullbackDifferential f η := by
-  simp only [pullbackDifferential_apply]
-  exact (f.base.isSectionLift_of_iso _).map_smul r η
+    pullbackDifferential f (r • η) = f.base.appTop r • pullbackDifferential f η :=
+  (f.base.isSectionLift_of_iso _).linearMap_smul r η
 
 /-- The nonvanishing locus of the pullback of an invariant differential is the preimage of its
 nonvanishing locus. In particular a differential vanishing nowhere pulls back to one vanishing
@@ -266,6 +246,8 @@ def mapDifferentialPowerSections (X : EllObj (Spec (.of R'))) (k : ℕ) :
   toFun s := s
   map_add' _ _ := rfl
   map_smul' r s :=
+    -- the structure morphism of the base of the object on the left is by definition the one of `X`
+    -- followed by `Spec φ`
     (Scheme.Hom.isSectionLift_id (X.differentialPower k)).map_base_smul_of_comp_eq
       (X := ((map (Spec.map (CommRingCat.ofHom φ))).obj X).base) (φ := φ) (Category.id_comp _) r s
 
@@ -278,6 +260,7 @@ theorem mapDifferentialPowerSections_apply (X : EllObj (Spec (.of R'))) {k : ℕ
 /-- The map `mapDifferentialPowerSections φ X k` is bijective. -/
 theorem bijective_mapDifferentialPowerSections (X : EllObj (Spec (.of R'))) (k : ℕ) :
     Function.Bijective (mapDifferentialPowerSections φ X k) :=
+  -- the underlying function is the identity by definition
   Function.bijective_id
 
 /-- Pullback of sections of `ω^{⊗k}` along an arrow of `Ell/R'` does not change when the arrow is
@@ -288,6 +271,9 @@ theorem mapDifferentialPowerSections_pullbackDifferentialPower {X Y : EllObj (Sp
     mapDifferentialPowerSections φ X k
         (((map (Spec.map (CommRingCat.ofHom φ))).map f).pullbackDifferentialPower k s) =
       f.pullbackDifferentialPower k (mapDifferentialPowerSections φ Y k s) :=
+  -- `EllObj.map` leaves the curves, the morphism of bases and the cartesian square of `f`
+  -- unchanged by definition, and `mapDifferentialPowerSections` is the identity on sections, so
+  -- both sides are given by the same formula
   (Hom.pullbackDifferentialPower_apply _ _).trans (Hom.pullbackDifferentialPower_apply f _).symm
 
 end RestrictScalars

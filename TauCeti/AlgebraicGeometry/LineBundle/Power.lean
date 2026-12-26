@@ -246,6 +246,34 @@ def objTensorPowIso (L : InvertibleSheaf X) (n : ℕ) :
     L.objTensorPow n ≅ TauCeti.tensorPow L n :=
   ObjectProperty.isoMk _ (eqToIso (tensorPow_obj L n).symm)
 
+/-- For the exponent `0` both tensor powers are the structure sheaf, and `objTensorPowIso` is the
+identity on it. -/
+@[simp]
+theorem objTensorPowIso_zero_hom_hom (L : InvertibleSheaf X) :
+    (L.objTensorPowIso 0).hom.hom = 𝟙 (𝟙_ X.Modules) :=
+  (rfl)
+
+/-- For the exponent `0` the inverse of `objTensorPowIso` is the identity of the structure
+sheaf. -/
+@[simp]
+theorem objTensorPowIso_zero_inv_hom (L : InvertibleSheaf X) :
+    (L.objTensorPowIso 0).inv.hom = 𝟙 (𝟙_ X.Modules) :=
+  (rfl)
+
+/-- On `L^{⊗(n+1)} = L ⊗ L^{⊗n}`, the comparison `objTensorPowIso` is the comparison for `L^{⊗n}` on
+the right factor. -/
+@[simp]
+theorem objTensorPowIso_succ_hom_hom (L : InvertibleSheaf X) (n : ℕ) :
+    (L.objTensorPowIso (n + 1)).hom.hom = L.obj ◁ (L.objTensorPowIso n).hom.hom :=
+  (whiskerLeft_eqToHom L.obj (tensorPow_obj L n).symm).symm
+
+/-- On `L^{⊗(n+1)} = L ⊗ L^{⊗n}`, the inverse of `objTensorPowIso` is the inverse of the comparison
+for `L^{⊗n}` on the right factor. -/
+@[simp]
+theorem objTensorPowIso_succ_inv_hom (L : InvertibleSheaf X) (n : ℕ) :
+    (L.objTensorPowIso (n + 1)).inv.hom = L.obj ◁ (L.objTensorPowIso n).inv.hom :=
+  (whiskerLeft_eqToHom L.obj (tensorPow_obj L n)).symm
+
 end
 
 variable (X) in
@@ -683,15 +711,6 @@ lemma pullbackTensorPowIsoOfIso_def (m : ℕ) :
           (InvertibleSheaf.objTensorPowIso _ m).symm) :=
   (rfl)
 
--- The transports in `objTensorPowIso` for `m + 1` are those for `m` on the right factor.
-private lemma objTensorPowIso_succ_hom_hom (L : InvertibleSheaf X) (m : ℕ) :
-    (L.objTensorPowIso (m + 1)).hom.hom = L.obj ◁ (L.objTensorPowIso m).hom.hom :=
-  (whiskerLeft_eqToHom L.obj (InvertibleSheaf.tensorPow_obj L m).symm).symm
-
-private lemma objTensorPowIso_succ_inv_hom (L : InvertibleSheaf X) (m : ℕ) :
-    (L.objTensorPowIso (m + 1)).inv.hom = L.obj ◁ (L.objTensorPowIso m).inv.hom :=
-  (whiskerLeft_eqToHom L.obj (InvertibleSheaf.tensorPow_obj L m)).symm
-
 private lemma pullbackTensorPowIsoOfIso_hom_aux (m : ℕ) :
     (pullbackTensorPowIsoOfIso f e m).hom =
       ((InvertibleSheaf.pullback f).map (L.objTensorPowIso m).hom ≫
@@ -710,9 +729,10 @@ private lemma pullbackTensorPowIsoOfIso_succ_hom (m : ℕ) :
     Functor.mapTensorPowIso_succ_hom, tensorPowMap_succ]
   simp only [ObjectProperty.whiskerLeft_def, ObjectProperty.tensorHom_def, Category.assoc,
     ObjectProperty.FullSubcategory.comp_hom, InvertibleSheaf.pullback_map,
-    ObjectProperty.tensorObj_obj, objTensorPowIso_succ_hom_hom, InvertibleSheaf.objTensorPow_obj,
-    InvertibleSheaf.pullback_δ_hom, eqToHom_tensorHom_eqToHom, ObjectProperty.homMk_hom,
-    objTensorPowIso_succ_inv_hom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+    ObjectProperty.tensorObj_obj, InvertibleSheaf.objTensorPowIso_succ_hom_hom,
+    InvertibleSheaf.objTensorPow_obj, InvertibleSheaf.pullback_δ_hom, eqToHom_tensorHom_eqToHom,
+    ObjectProperty.homMk_hom, InvertibleSheaf.objTensorPowIso_succ_inv_hom, eqToHom_trans_assoc,
+    eqToHom_refl, Category.id_comp]
   -- the transports are identities, and the rest is naturality of `δ` in the second factor
   have key {A A' : Y.Modules} (g : A ⟶ A') {B C D : X.Modules}
       (p : (Scheme.Modules.pullback f).obj L.obj ⟶ M.obj)
@@ -731,15 +751,12 @@ private lemma pullbackTensorPowIsoOfIso_succ_hom (m : ℕ) :
 private lemma pullbackTensorPowIsoOfIso_zero_hom :
     (pullbackTensorPowIsoOfIso f e 0).hom = (Scheme.Modules.pullbackObjUnitIso f).hom := by
   rw [pullbackTensorPowIsoOfIso_hom_aux, Functor.mapTensorPowIso_zero, tensorPowMap_zero]
-  simp only [InvertibleSheaf.objTensorPowIso, ObjectProperty.tensorUnit_obj, eqToIso_refl,
-    ObjectProperty.isoMk_hom, Iso.refl_hom, Iso.symm_hom, Functor.Monoidal.εIso_inv,
-    ObjectProperty.isoMk_inv, Iso.refl_inv, Category.id_comp,
-    ObjectProperty.FullSubcategory.comp_hom, InvertibleSheaf.pullback_map,
-    ObjectProperty.homMk_hom, CategoryTheory.Functor.map_id, InvertibleSheaf.pullback_obj_obj,
-    eqToHom_naturality, Category.comp_id, eqToHom_trans, eqToHom_refl,
-    InvertibleSheaf.pullback_η_hom]
+  simp only [InvertibleSheaf.objTensorPowIso_zero_hom_hom,
+    InvertibleSheaf.objTensorPowIso_zero_inv_hom, Iso.symm_hom, Functor.Monoidal.εIso_inv,
+    Category.id_comp, ObjectProperty.FullSubcategory.comp_hom, InvertibleSheaf.pullback_map,
+    CategoryTheory.Functor.map_id, eqToHom_trans, eqToHom_refl, InvertibleSheaf.pullback_η_hom]
   -- the remaining transport is along an equality that holds by definition
-  exact Category.id_comp _
+  exact (Category.comp_id _).trans (Category.id_comp _)
 
 /-- **The comparison as a morphism of modules.** `pullbackTensorPowIsoOfIso f e m` is the comparison
 `f^* (L^{⊗m}) ≅ (f^* L)^{⊗m}` of the monoidal functor `Scheme.Modules.pullback f`, followed by the

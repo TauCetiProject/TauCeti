@@ -9,13 +9,13 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.WeaklyHolomor
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Descent
 
 /-!
-# Extension of scalars for weakly holomorphic forms on `Γ₁(N)`
+# Extension of scalars for weakly holomorphic forms of multiplicative level `N`
 
-Let `R` be a commutative ring and `N ≥ 1`. A weakly holomorphic form of weight `k` on `Γ₁(N)` over
-`R` is a form on the multiplicative level problem over `Ell/R`: a rule assigning a section of
-`ω_{E/S}^{⊗k}` to every elliptic curve `E/S` over an `R`-scheme with a closed immersion of group
-schemes `α : μ_N ↪ E[N]`, compatibly with base change. These are the arithmetic modular forms of
-Deligne and Serre before any condition at the cusps.
+Let `R` be a commutative ring and `N ≥ 1`. A weakly holomorphic form of weight `k` on the
+multiplicative level problem over `Ell/R` is a rule assigning a section of `ω_{E/S}^{⊗k}` to every
+elliptic curve `E/S` over an `R`-scheme with a closed immersion of group schemes `α : μ_N ↪ E[N]`,
+compatibly with base change. These are the arithmetic modular forms of Deligne and Serre before any
+condition at the cusps.
 
 The multiplicative level problem over `Ell/R'` is the restriction of the one over `Ell/R` along
 every ring homomorphism `φ : R →+* R'`, so a form over `R` gives a form over `R'` by the same rule
@@ -29,7 +29,7 @@ of sections along the classifying morphism from the curve over `R'` to the curve
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms.multiplicativeBaseChange φ`:
-  extension of scalars of forms on `Γ₁(N)`.
+  extension of scalars of forms on the multiplicative level problem.
 
 ## Main results
 
@@ -56,8 +56,9 @@ noncomputable section
 
 variable {R R' : Type u} [CommRing R] [CommRing R'] (φ : R →+* R') {N : ℕ} [NeZero N] {k : ℕ}
 
-/-- **Extension of scalars of weakly holomorphic forms on `Γ₁(N)`** along `φ : R →+* R'`: the same
-rule, on elliptic curves over `R'`-schemes with a closed immersion `μ_N ↪ E[N]`. -/
+/-- **Extension of scalars of weakly holomorphic forms on the multiplicative level problem** along
+`φ : R →+* R'`: the same rule, on elliptic curves over `R'`-schemes with a closed immersion
+`μ_N ↪ E[N]`. -/
 def multiplicativeBaseChange :
     (multiplicativeLevel (Spec (.of R)) N).weaklyHolomorphicForms k →ₛₗ[φ]
       (multiplicativeLevel (Spec (.of R')) N).weaklyHolomorphicForms k :=
