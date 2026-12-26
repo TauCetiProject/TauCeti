@@ -218,6 +218,21 @@ theorem ker_of (M : Type*) [AddCommGroup M] [Module R M] :
     simpa [of_apply, Submodule.Quotient.mk_eq_zero] using this
   · simpa [of_apply, Submodule.Quotient.mk_eq_zero] using hx n
 
+/-- Evaluation identifies the reduction of the completion modulo `I ^ n` with that of `M`. -/
+noncomputable def evalQuotientEquiv {I : Ideal R} (hI : I.FG)
+    (M : Type*) [AddCommGroup M] [Module R M] (n : ℕ) :
+    (AdicCompletion I M ⧸ (I ^ n • ⊤ : Submodule R (AdicCompletion I M))) ≃ₗ[R]
+      M ⧸ (I ^ n • ⊤ : Submodule R M) :=
+  (Submodule.quotEquivOfEq _ _ (pow_smul_top_eq_ker_eval hI)).trans
+    ((eval I M n).quotKerEquivOfSurjective (eval_surjective I M n))
+
+/-- On representatives the reduction equivalence is evaluation. -/
+@[simp] theorem evalQuotientEquiv_mk {I : Ideal R} (hI : I.FG)
+    (M : Type*) [AddCommGroup M] [Module R M] (n : ℕ) (x : AdicCompletion I M) :
+    evalQuotientEquiv hI M n (Submodule.Quotient.mk x) = eval I M n x := by
+  rw [evalQuotientEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
+
 variable {I} in
 /-- A completed element is congruent modulo the corresponding ideal power to the image
 of any representative of its residue. -/

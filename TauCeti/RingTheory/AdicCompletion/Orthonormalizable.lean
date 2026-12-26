@@ -118,10 +118,8 @@ theorem adicCompletion (hI : I.FG) {M : Type*} [AddCommGroup M] [Module R M]
     [∀ n, Module.Free (R ⧸ I ^ n) (M ⧸ (I ^ n • ⊤ : Submodule R M))] :
     IsOrthonormalizable I (AdicCompletion I M) where
   isAdicComplete := AdicCompletion.isAdicComplete hI
-  free_quotientSMulTop n := .of_equiv <| (((Submodule.quotEquivOfEq _ _
-      (AdicCompletion.pow_smul_top_eq_ker_eval hI)).trans
-      ((AdicCompletion.eval I M n).quotKerEquivOfSurjective
-        (AdicCompletion.eval_surjective I M n))).extendScalarsOfSurjective
+  free_quotientSMulTop n := .of_equiv <|
+    ((AdicCompletion.evalQuotientEquiv hI M n).extendScalarsOfSurjective
       Ideal.Quotient.mk_surjective).symm
 
 /-- **Orthonormalizable modules over a noetherian ring are flat.** In particular, over a

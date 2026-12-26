@@ -61,7 +61,7 @@ theorem nontrivial_padicQuotient_bidual : Nontrivial ((D →+ D) →+ D) := by
 /-- The tensor comparison is not surjective for the free abelian group on `ℕ`. -/
 example : ¬ Function.Surjective
     (AdicCompletion.ofTensorProduct (Ideal.span {(p : ℤ)}) (ℕ →₀ ℤ)) :=
-  AdicCompletion.not_surjective_ofTensorProduct_finsupp
+  AdicCompletion.not_surjective_ofTensorProduct_finsupp_span_singleton
     (IsRegular.of_ne_zero (Int.natCast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)).left
     (Nat.prime_iff_prime_int.mp Fact.out).not_isUnit
 

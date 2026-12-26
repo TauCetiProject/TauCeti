@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.CharacterModule.Completion
 public import TauCeti.NumberTheory.Padics.Completion
-public import TauCeti.NumberTheory.Padics.PruferQuotient
-import TauCeti.Algebra.Group.Primary.Basic
+public import TauCeti.NumberTheory.Padics.Characters
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.RingTheory.Finiteness.Cardinality
 import TauCeti.RingTheory.Ideal.Span.Basic
@@ -34,106 +33,42 @@ variable (p : ℕ) [Fact p.Prime] (A : Type*) [AddCommGroup A]
 local notation "D" => ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])
 local notation "𝔭" => Ideal.span {(p : ℤ)}
 
-private def circleEmbedding : D →+ AddCircle (1 : ℚ) :=
-  (ratCirclePrimaryComponent p).subtype.comp
-    (ratCirclePrimaryEquivPadicQuotient p).symm.toAddMonoidHom
-
-private theorem circleEmbedding_apply (d : D) :
-    circleEmbedding p d = ((ratCirclePrimaryEquivPadicQuotient p).symm d).val := rfl
-
-private theorem circleEmbedding_injective : Function.Injective (circleEmbedding p) :=
-  Subtype.val_injective.comp (ratCirclePrimaryEquivPadicQuotient p).symm.injective
-
-private def circleComp : (A →+ D) →+ CharacterModule A :=
-  AddMonoidHom.compHom (circleEmbedding p)
-
-private theorem circleComp_apply (f : A →+ D) (x : A) :
-    circleComp p A f x = circleEmbedding p (f x) := rfl
-
-private theorem circleComp_injective : Function.Injective (circleComp p A) :=
-  fun _ _ h ↦ (AddMonoidHom.cancel_left (circleEmbedding_injective p)).mp h
-
-private theorem exists_circleLift (χ : CharacterModule A)
-    (h : ∀ x, χ x ∈ ratCirclePrimaryComponent p) :
-    ∃ f : A →+ D, circleComp p A f = χ := by
-  let g : A →+ ratCirclePrimaryComponent p :=
-    (χ : A →+ AddCircle (1 : ℚ)).codRestrict _ h
-  refine ⟨(ratCirclePrimaryEquivPadicQuotient p).toAddMonoidHom.comp g, ?_⟩
-  apply AddMonoidHom.ext
-  intro x
-  refine (circleComp_apply p A _ x).trans ?_
-  -- ext views χ as an AddMonoidHom, so matching its application needs unfolding CharacterModule.
-  simpa [circleEmbedding_apply, g] using!
-    congrArg Subtype.val (AddMonoidHom.codRestrict_apply χ (ratCirclePrimaryComponent p) h x)
-
 variable [Module.Finite ℤ A]
 
 -- Use the action by precomposition consistently with the general adic comparison.
 attribute [local instance high] CharacterModule.instModule Submodule.module
 
-private theorem bounded_character (f : A →+ D) :
-    circleComp p A f ∈ (𝔭).primaryComponent (CharacterModule A) := by
-  have hD := (AddCommGroup.primaryComponent.isAddPGroup (AddCircle (1 : ℚ)) p).of_equiv
-    (ratCirclePrimaryEquivPadicQuotient p)
-  obtain ⟨n, hn⟩ := hD.exists_pow_nsmul_addMonoidHom_eq_zero f
-  refine (mem_primaryComponent_iff_exists_pow_nsmul (R := ℤ) p _).mpr ⟨n, ?_⟩
-  rw [← map_nsmul, hn, map_zero]
-
-private def padicCharacterEquiv :
-    (A →+ D) ≃+ (𝔭).primaryComponent (CharacterModule A) := by
-  refine AddEquiv.ofBijective ((circleComp p A).codRestrict _ (bounded_character p A))
-    ⟨fun _ _ h ↦ circleComp_injective p A (congrArg Subtype.val h), ?_⟩
+omit [Fact p.Prime] [Module.Finite ℤ A] in
+private theorem characterPrimary_isAddPGroup :
+    IsAddPGroup p ((𝔭).primaryComponent (CharacterModule A)) := by
   intro χ
   obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul (R := ℤ) p _).mp χ.property
-  obtain ⟨f, hf⟩ := exists_circleLift p A χ.val fun x ↦
-    AddCommGroup.mem_primaryComponent.mpr ⟨n, DFunLike.congr_fun hn x⟩
-  exact ⟨f, Subtype.ext hf⟩
-
-private theorem padicCharacterEquiv_apply (f : A →+ D) (x : A) :
-    (padicCharacterEquiv p A f).val x =
-      ((ratCirclePrimaryEquivPadicQuotient p).symm (f x)).val := rfl
-
-private def outerEquiv :
-    ((𝔭).primaryComponent (CharacterModule A) →+ D) ≃+
-      CharacterModule ((𝔭).primaryComponent (CharacterModule A)) := by
-  refine AddEquiv.ofBijective (circleComp p _) ⟨circleComp_injective p _, ?_⟩
-  intro χ
-  refine exists_circleLift p _ χ fun x ↦ ?_
-  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul (R := ℤ) p _).mp x.property
-  apply AddCommGroup.mem_primaryComponent.mpr
-  refine ⟨n, ?_⟩
-  rw [← map_nsmul]
-  exact (congrArg χ (Subtype.ext hn : p ^ n • x = 0)).trans (map_zero χ)
-
-omit [Module.Finite ℤ A] in
-private theorem outerEquiv_apply (f : (𝔭).primaryComponent (CharacterModule A) →+ D)
-    (χ : (𝔭).primaryComponent (CharacterModule A)) :
-    outerEquiv p A f χ = circleEmbedding p (f χ) := rfl
+  exact ⟨n, Subtype.ext hn⟩
 
 /-- Rubin's double dual completion of a finitely generated abelian group, identified
 with its `p`-adic completion. Both duals use all additive homomorphisms. -/
 def padicCompletionEquivBidual :
     PadicCompletion p A ≃+ ((A →+ D) →+ D) := by
   exact ((Ideal.FG.adicCompletionEquivCharacterBidual (I := 𝔭)
-    (Submodule.fg_span_singleton _) A).toAddEquiv.trans (outerEquiv p A).symm).trans
-      (padicCharacterEquiv p A).symm.addMonoidHomCongrLeft
+    (Submodule.fg_span_singleton _) A).toAddEquiv.trans
+      (padicCharacterEquivOfIsAddPGroup p _ (characterPrimary_isAddPGroup p A)).symm).trans
+        (padicCharacterEquiv p A).symm.addMonoidHomCongrLeft
 
-private theorem circleEmbedding_padicCompletionEquivBidual
+private theorem coe_symm_padicCompletionEquivBidual
     (h : (𝔭).FG)
     (x : PadicCompletion p A) (f : A →+ D) :
-    circleEmbedding p (padicCompletionEquivBidual p A x f) =
+    ((ratCirclePrimaryEquivPadicQuotient p).symm (padicCompletionEquivBidual p A x f)).val =
       h.adicCompletionEquivCharacterBidual A x (padicCharacterEquiv p A f) := by
-  simp [padicCompletionEquivBidual, AddEquiv.addMonoidHomCongrLeft_apply,
-    ← outerEquiv_apply]
+  simp [padicCompletionEquivBidual, AddEquiv.addMonoidHomCongrLeft_apply]
 
 /-- The completion map corresponds to evaluation on all characters. -/
 @[simp] theorem padicCompletionEquivBidual_of (x : A) (f : A →+ D) :
     padicCompletionEquivBidual p A (AdicCompletion.of 𝔭 A x) f = f x := by
   let h : (𝔭).FG := Submodule.fg_span_singleton _
-  apply circleEmbedding_injective p
-  rw [circleEmbedding_padicCompletionEquivBidual p A h,
-    h.adicCompletionEquivCharacterBidual_of A x, padicCharacterEquiv_apply,
-    circleEmbedding_apply]
+  apply (ratCirclePrimaryEquivPadicQuotient p).symm.injective
+  apply Subtype.ext
+  rw [coe_symm_padicCompletionEquivBidual p A h,
+    h.adicCompletionEquivCharacterBidual_of A x, padicCharacterEquiv_apply]
 
 /-- A character killed by `p ^ n` reads just the `n`th residue of the completed element. -/
 theorem padicCompletionEquivBidual_apply_of_eval_eq (x : PadicCompletion p A) (f : A →+ D)
@@ -145,10 +80,28 @@ theorem padicCompletionEquivBidual_apply_of_eval_eq (x : PadicCompletion p A) (f
       Submodule.torsionBySet ℤ (CharacterModule A) ↑(𝔭 ^ n) := by
     rw [mem_torsionBySet_pow_iff, ← Submodule.coe_smul_of_tower, ← map_nsmul, hf,
       map_zero, Submodule.coe_zero]
-  apply circleEmbedding_injective p
-  rw [circleEmbedding_padicCompletionEquivBidual p A h,
+  apply (ratCirclePrimaryEquivPadicQuotient p).symm.injective
+  apply Subtype.ext
+  rw [coe_symm_padicCompletionEquivBidual p A h,
     h.adicCompletionEquivCharacterBidual_apply_of_eval_eq A x _ hχ ha,
-    padicCharacterEquiv_apply, circleEmbedding_apply]
+    padicCharacterEquiv_apply]
+
+open scoped PadicCompletion in
+/-- The bidual comparison respects multiplication by p-adic integers. -/
+@[simp] theorem padicCompletionEquivBidual_smul (a : ℤ_[p]) (x : PadicCompletion p A)
+    (f : A →+ D) :
+    padicCompletionEquivBidual p A (a • x) f = a • padicCompletionEquivBidual p A x f := by
+  obtain ⟨n, hn⟩ := characterPrimary_isAddPGroup p A (padicCharacterEquiv p A f)
+  have hf : p ^ n • f = 0 := (padicCharacterEquiv p A).injective (by
+    rw [map_nsmul, hn, map_zero])
+  have hz (y : PadicCompletion p A) : p ^ n • padicCompletionEquivBidual p A y f = 0 := by
+    rw [← map_nsmul, hf, map_zero]
+  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp (PadicInt.appr_spec n a)
+  rw [sub_eq_iff_eq_add, ← Nat.cast_pow] at hb
+  rw [hb, add_smul, mul_smul, add_smul, mul_smul]
+  simp only [Nat.cast_smul_eq_nsmul, map_add, map_nsmul, add_apply,
+    AddMonoidHom.smul_apply, hz, zero_add]
+  rw [smul_comm (p ^ n) b, hz, smul_zero, zero_add]
 
 variable {A} {B : Type*} [AddCommGroup B] [Module.Finite ℤ B]
 
@@ -165,9 +118,10 @@ variable {A} {B : Type*} [AddCommGroup B] [Module.Finite ℤ B]
     rw [Ideal.primaryComponent.map_apply_coe]
     change (padicCharacterEquiv p B f).val (g a) = (padicCharacterEquiv p A (f.comp g)).val a
     simp only [padicCharacterEquiv_apply, AddMonoidHom.comp_apply]
-  apply circleEmbedding_injective p
-  rw [circleEmbedding_padicCompletionEquivBidual p B h,
-    circleEmbedding_padicCompletionEquivBidual p A h, h.adicCompletionEquivCharacterBidual_map,
+  apply (ratCirclePrimaryEquivPadicQuotient p).symm.injective
+  apply Subtype.ext
+  rw [coe_symm_padicCompletionEquivBidual p B h,
+    coe_symm_padicCompletionEquivBidual p A h, h.adicCompletionEquivCharacterBidual_map,
     pullback]
 
 end TauCeti

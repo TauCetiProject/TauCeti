@@ -98,10 +98,8 @@ def adicCompletionEquivCharacterBidual :
     AdicCompletion I M ≃ₗ[R] CharacterModule (I.primaryComponent (CharacterModule M)) := by
   letI := AdicCompletion.isAdicComplete (M := M) hI
   haveI (n : ℕ) : Finite (AdicCompletion I M ⧸
-      (I ^ n • ⊤ : Submodule R (AdicCompletion I M))) := by
-    rw [pow_smul_top_eq_ker_eval hI]
-    exact Finite.of_equiv _ ((eval I M n).quotKerEquivOfSurjective
-      (eval_surjective I M n)).symm.toEquiv
+      (I ^ n • ⊤ : Submodule R (AdicCompletion I M))) :=
+    Finite.of_equiv _ (evalQuotientEquiv hI M n).symm.toEquiv
   exact (TauCeti.CharacterModule.adicEvalEquiv _ I).trans
     (CharacterModule.congr (hI.adicCharacterEquiv M))
 

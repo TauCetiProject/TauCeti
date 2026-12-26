@@ -153,9 +153,7 @@ theorem adicCompletion_ext (hI : I.FG) {N : Type*} [AddCommGroup N]
   rw [SModEq.zero]
   -- `x` is congruent modulo `I ^ n` to an element of `A`, on which `Δ` vanishes
   obtain ⟨a, ha⟩ := exists_val_eq I x n
-  have hmem : x - of I A a ∈ (I ^ n • ⊤ : Submodule A (AdicCompletion I A)) := by
-    rw [pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of, eval_apply, ha,
-      mkQ_apply, sub_self]
+  have hmem := SModEq.sub_mem.mp (hI.smodEq_of_eval_eq A (x := x) ha)
   have hΔx : Δ x = Δ (x - of I A a) := by rw [map_sub, hΔ, sub_zero]
   rw [hΔx]
   refine Submodule.smul_induction_on hmem (fun b hb y _ ↦ ?_) fun y z hy hz ↦ ?_
