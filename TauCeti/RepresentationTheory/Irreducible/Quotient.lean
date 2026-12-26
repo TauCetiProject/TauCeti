@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
@@ -39,12 +40,8 @@ theorem isIrreducible_quotient_iff_isCoatom {σ : Subrepresentation ρ} :
   let f := IntertwiningMap.equivLinearMapAsModule _ _ σ.mkQ
   have hmk (v : V) : σ.mkQ v = 0 ↔ v ∈ σ := by
     rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule]
-  have hf : Function.Surjective f := fun y ↦ by
-    obtain ⟨x, hx⟩ := σ.mkQ_surjective y
-    refine ⟨ρ.asModuleEquiv.symm x, ?_⟩
-    rw [IntertwiningMap.equivLinearMapAsModule_apply]
-    -- `ρ.asModuleEquiv` is the identity of `V`.
-    exact hx
+  have hf : Function.Surjective f :=
+    (IntertwiningMap.equivLinearMapAsModule_surjective_iff σ.mkQ).2 σ.mkQ_surjective
   have hker : LinearMap.ker f = σ.asSubmodule := by
     ext v
     rw [LinearMap.mem_ker, IntertwiningMap.equivLinearMapAsModule_apply]
