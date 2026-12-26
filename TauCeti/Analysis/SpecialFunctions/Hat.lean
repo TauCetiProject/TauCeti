@@ -20,6 +20,8 @@ integers.
 
 * `continuous_hatFunction`: the hat function is continuous.
 * `hatFunction_eq_zero_iff`: it vanishes exactly when `1 ≤ |t|`.
+* `hatFunction_div`: the hat function rescaled to `[-L, L]` is the clipped triangle
+  `max 0 (1 - |y| / L)`.
 * `max_zero_one_sub_abs_div_eq_zero_of_le`: the hat function rescaled to `[-L, L]` vanishes on
   `L ≤ |y|`.
 * `hatFunction_of_mem_Icc`, `hatFunction_sub_one`: on `[0, 1]`, `φ t = 1 − t` and `φ (t − 1) = t`.
@@ -69,6 +71,11 @@ theorem hatFunction_le_one (t : ℝ) : hatFunction t ≤ 1 := by
 /-- The hat function vanishes exactly outside `(-1, 1)`. -/
 theorem hatFunction_eq_zero_iff {t : ℝ} : hatFunction t = 0 ↔ 1 ≤ |t| := by
   rw [hatFunction, max_eq_left_iff, sub_nonpos]
+
+/-- The hat function rescaled to `[-L, L]` is the clipped triangle `max 0 (1 - |y| / L)`. -/
+theorem hatFunction_div {L : ℝ} (hL : 0 ≤ L) (y : ℝ) :
+    hatFunction (y / L) = max 0 (1 - |y| / L) := by
+  rw [hatFunction_def, abs_div, abs_of_nonneg hL]
 
 /-- The clipped triangle `max 0 (1 - |y| / L)` of a positive width `L`, the hat function rescaled
 to `[-L, L]`, vanishes on `L ≤ |y|`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -13,6 +14,7 @@ import Mathlib.Tactic.Linarith
 
 This file collects elementary lemmas about suprema and infima of sets of real numbers:
 
+* `Real.iInf_neg`: `⨅ i, -f i = -⨆ i, f i` for every real family, bounded or not.
 * `Real.abs_sSup_image_sub_sSup_image_le` and `Real.abs_sSup_image_sub_sSup_image_le_of_abs_le`:
   a uniform pointwise bound on the difference of two functions bounds the difference of their
   suprema even when the domain is empty or the functions are unbounded above;
@@ -24,6 +26,7 @@ This file collects elementary lemmas about suprema and infima of sets of real nu
   `c < f r` satisfies `f r' ≤ c` for all `r' ∈ [k * r, b]`.
 * `Real.le_of_forall_le_half_or_le`: halving. If every value of a function bounded above is at
   most half of each nonnegative upper bound or at most `c ≥ 0`, the function is at most `c`.
+* `Real.sSup_image_mul_const_Icc`: the supremum of `r c` over `r ∈ [a, b]` is `max(a c, b c)`.
 -/
 
 public section
@@ -31,6 +34,11 @@ public section
 open Set
 
 namespace Real
+
+/-- The infimum of `-f` is minus the supremum of `f`, for every real family. For an empty family or
+one unbounded above, both sides are `0`. -/
+protected theorem iInf_neg {ι : Sort*} (f : ι → ℝ) : ⨅ i, -f i = -⨆ i, f i := by
+  rw [iSup, ← Real.sInf_neg, ← image_neg_eq_neg, ← range_comp, iInf, Function.comp_def]
 
 /-- If `F ≤ G + c` and `G ≤ F + c` on `U` with `c ≥ 0`, the suprema of `F` and `G` over `U` differ
 by at most `c`. If either image is unbounded above, so is the other and both suprema are `0`. -/
@@ -126,5 +134,10 @@ theorem le_of_forall_le_half_or_le {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB :
         linarith
     · exact h'
   exact (h_le_sup x).trans h_sup_le
+
+/-- For `a ≤ b`, the supremum of `r c` over `r ∈ [a, b]` is `max(a c, b c)`. -/
+theorem sSup_image_mul_const_Icc {a b : ℝ} (hab : a ≤ b) (c : ℝ) :
+    sSup ((· * c) '' Icc a b) = max (a * c) (b * c) := by
+  rw [← uIcc_of_le hab, image_mul_const_uIcc, uIcc, csSup_Icc min_le_max]
 
 end Real

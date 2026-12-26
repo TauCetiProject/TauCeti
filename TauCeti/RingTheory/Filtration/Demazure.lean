@@ -131,6 +131,8 @@ itself.
   `M = 0`.
 * `Ideal.DemazureFiltration.nonempty_iff_of_forall_le_one`: a one-column filtration exists exactly
   when `I • M = 0` and `M` is finite locally free over `A ⧸ I` of the column rank.
+* `Ideal.DemazureFiltration.nonempty_iff_of_forall_eq_zero`: a filtration of type zero exists
+  exactly on the zero module.
 * `Ideal.DemazureFiltration.N_succ_eq_of_le`: two Demazure filtrations of type `μ` that agree at
   step `i`, with `G.N (i + 1) ≤ F.N (i + 1)`, agree at step `i + 1`.
 * `Ideal.DemazureFiltration.eq_of_forall_N_le`: comparable Demazure filtrations of the same type
@@ -326,6 +328,15 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
         exact fun j _ ↦ ((hμ j).trans (Nat.le_add_left 1 i)).not_gt
 
 section Grassmannian
+
+/-- **Filtrations of type zero.** A Demazure filtration of type zero exists exactly on the zero
+module. -/
+theorem nonempty_iff_of_forall_eq_zero (hμ : ∀ j, μ j = 0) :
+    Nonempty (I.DemazureFiltration μ M) ↔ Subsingleton M :=
+  ⟨fun ⟨F⟩ ↦ F.subsingleton_of_forall_eq_zero hμ, fun _ ↦
+    (nonempty_iff_of_forall_le_one fun j ↦ (hμ j).trans_le zero_le_one).2
+      ⟨Subsingleton.elim _ _, inferInstance, inferInstance, fun 𝔭 ↦ by
+        simp [hμ]⟩⟩
 
 /-- Finiteness, projectivity and constant rank over `A ⧸ I` of a base change `(A ⧸ I) ⊗[A] X`,
 transported along an isomorphism. -/
@@ -607,6 +618,13 @@ theorem congr_N (h : I = J) (e : M ≃ₗ[A] M') (F : I.DemazureFiltration μ M)
     (congr h e F).N i = (F.N i).map e.toLinearMap :=
   (rfl)
 
+/-- An element lies in a step of a filtration exactly when its image lies in the corresponding step
+of the transported filtration. -/
+theorem apply_mem_congr_N_iff {h : I = J} {e : M ≃ₗ[A] M'} {F : I.DemazureFiltration μ M} {i : ℕ}
+    {x : M} : e x ∈ (congr h e F).N i ↔ x ∈ F.N i := by
+  rw [congr_N]
+  exact e.injective.mem_set_image
+
 /-- The inverse of transport is transport along the inverse. -/
 @[simp]
 theorem congr_symm (h : I = J) (e : M ≃ₗ[A] M') :
@@ -617,6 +635,11 @@ theorem congr_symm (h : I = J) (e : M ≃ₗ[A] M') :
 @[simp]
 theorem congr_refl : (congr rfl (.refl A M) : I.DemazureFiltration μ M ≃ _) = .refl _ :=
   Equiv.ext fun F ↦ ext fun i ↦ by simp
+
+/-- Transport along an automorphism that fixes every element does nothing. -/
+theorem congr_eq_self {e : M ≃ₗ[A] M} (he : ∀ x, e x = x) (F : I.DemazureFiltration μ M) :
+    congr rfl e F = F := by
+  rw [show e = .refl A M from LinearEquiv.ext he, congr_refl, Equiv.refl_apply]
 
 /-- Transport along a composite is the composite of the transports. -/
 theorem congr_trans (h : I = J) (h' : J = K) (e : M ≃ₗ[A] M') (e' : M' ≃ₗ[A] M'') :

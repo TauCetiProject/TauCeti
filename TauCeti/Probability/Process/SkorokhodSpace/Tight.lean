@@ -10,9 +10,11 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Topology.Order.Cadlag.Modulus
 
 import TauCeti.MeasureTheory.Measure.Tight.Basic
+import TauCeti.MeasureTheory.OuterMeasure.Basic
 import TauCeti.Probability.Process.SkorokhodSpace.Compact
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
+import TauCeti.Probability.Process.SkorokhodSpace.Modulus
 import TauCeti.Topology.Algebra.Order.Group
 import TauCeti.Topology.UniformSpace.Cauchy
 
@@ -49,6 +51,8 @@ compact set.
   if and only if the constants lie in one compact set.
 * `Dense.cadlag_isTightMeasureSet_iff_map_eval_and_cadlagModulus`: for complete spaces of values,
   tightness is tightness at the times of a dense set together with control of the modulus.
+* `Dense.cadlag_isTightMeasureSet_range_map_iff`: the same for the laws of a family of random paths
+  under finite measures, where the modulus has to be controlled for all but finitely many of them.
 
 ## References
 
@@ -185,16 +189,13 @@ private theorem exists_isCompact_forall_measure_le_edist_le [MeasurableSpace E] 
     obtain ⟨s, hs, has⟩ := hF a ⟨zero_le, hat.trans ht⟩
     have hst : edist (x s) (x t) < ε := ha s (Ioo_subset_Icc_self has)
     exact hst.not_ge (edist_comm (x t) (x s) ▸ hxt _ (mem_biUnion hs (hx.2 s hs)))
-  calc P _ ≤ P {x | ε ≤ cadlagModulus x δ (T + 1)} + ∑ s ∈ F, P ((fun x ↦ x s) ⁻¹' (Γ s)ᶜ) :=
-        (measure_mono hsub).trans <| (measure_union_le _ _).trans <|
-          add_le_add le_rfl (measure_biUnion_finset_le _ _)
-    _ ≤ η / 2 + ∑ _s ∈ F, η / 2 / F.card :=
-        add_le_add (hδS P hP) <| Finset.sum_le_sum fun s hs ↦
+  calc P _ ≤ P {x | ε ≤ cadlagModulus x δ (T + 1)} + P (⋃ s ∈ F, (fun x ↦ x s) ⁻¹' (Γ s)ᶜ) :=
+        (measure_mono hsub).trans (measure_union_le _ _)
+    _ ≤ η / 2 + η / 2 :=
+        add_le_add (hδS P hP) <| measure_biUnion_finset_le_of_forall_le_div_card fun s hs ↦
           (Measure.le_map_apply (measurable_eval s).aemeasurable _).trans
             (hΓS s hs _ (mem_image_of_mem _ hP))
-    _ ≤ η := by
-        rw [Finset.sum_const, nsmul_eq_mul]
-        exact (add_le_add le_rfl ENNReal.mul_div_le).trans (ENNReal.add_halves η).le
+    _ = η := ENNReal.add_halves η
 
 /-- In a complete space, approximate compact containment at every scale gives compact
 containment. -/
@@ -240,5 +241,34 @@ theorem _root_.Dense.cadlag_isTightMeasureSet_iff_map_eval_and_cadlagModulus [Co
     fun ⟨heval, hmod⟩ ↦ isTightMeasureSet_iff.2 ⟨fun T η hη ↦ ?_, hmod⟩⟩
   exact exists_isCompact_forall_measure_notMem_le
     (fun _ _ ↦ exists_isCompact_forall_measure_le_edist_le hD heval hmod T) hη
+
+/-- **Tightness of a family of random càdlàg paths from the values at a dense set of times.** Let
+`E` be complete, let `D` be a dense set of times, and let `X i` be almost everywhere measurable
+random càdlàg paths under finite measures `μ i`. The laws of the `X i` form a tight set for the J1
+topology iff
+
+* for every `t ∈ D`, the laws of the values `X i t` form a tight set; and
+* for every `T > 0` and `ε, η > 0` there is `δ > 0` such that, for all but finitely many `i`,
+  `w'(X i, δ, T) ≥ ε` with measure at most `η`. -/
+theorem _root_.Dense.cadlag_isTightMeasureSet_range_map_iff [CompleteSpace E]
+    [MeasurableSpace E] [BorelSpace E] {D : Set ℝ≥0} (hD : Dense D)
+    {ι : Type*} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)}
+    [∀ i, IsFiniteMeasure (μ i)] {X : ∀ i, Ω i → Cadlag E} (hX : ∀ i, AEMeasurable (X i) (μ i)) :
+    IsTightMeasureSet (range fun i ↦ (μ i).map (X i)) ↔
+      (∀ t ∈ D, IsTightMeasureSet (range fun i ↦ (μ i).map fun ω ↦ X i ω t)) ∧
+      ∀ T : ℝ≥0, 0 < T → ∀ ε η : ℝ≥0∞, 0 < ε → 0 < η → ∃ δ : ℝ≥0, 0 < δ ∧
+        ∀ᶠ i in cofinite, μ i {ω | ε ≤ cadlagModulus (X i ω) δ T} ≤ η := by
+  have hmap (i : ι) (ε : ℝ≥0∞) (δ T : ℝ≥0) :
+      (μ i).map (X i) {x | ε ≤ cadlagModulus x δ T} = μ i {ω | ε ≤ cadlagModulus (X i ω) δ T} :=
+    Measure.map_apply_of_aemeasurable (hX i) (measurableSet_le measurable_const
+      (measurable_cadlagModulus δ T))
+  rw [hD.cadlag_isTightMeasureSet_iff_map_eval_and_cadlagModulus]
+  refine and_congr (forall₂_congr fun t _ ↦ ?_) (forall₂_congr fun T hT ↦ forall₄_congr
+    fun ε η hε hη ↦ ?_)
+  · simp only [← range_comp, Function.comp_def,
+      AEMeasurable.map_map_of_aemeasurable (measurable_eval t).aemeasurable (hX _)]
+  · simp only [forall_mem_range]
+    simpa only [hmap] using exists_forall_measure_le_cadlagModulus_le_iff_cofinite
+      (P := fun i ↦ (μ i).map (X i)) hT hε hη
 
 end TauCeti.Cadlag

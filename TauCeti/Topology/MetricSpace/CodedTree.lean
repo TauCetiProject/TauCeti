@@ -11,6 +11,8 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.MetricSpace.GromovHausdorff
 public import TauCeti.Topology.ContinuousMap.Interpolate
 public import TauCeti.Topology.MetricSpace.Length
+import Mathlib.Algebra.Order.Group.CompleteLattice
+import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
 import TauCeti.Topology.MetricSpace.Length.Dyadic
@@ -47,7 +49,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.CodedTree.lift g f hf`: the descent to `T_g` of a function `f` on `I` with `f s = f t`
   whenever `d_g(s, t) = 0`; `lift_proj` computes it on `p_g` and `lift_unique` makes it unique.
 * `TauCeti.CodedTree.isometryEquiv g P hP hsurj`: the isometry of `T_g` onto a metric space `X`
-  given by a map `P` of `I` onto `X` with `d_g(s, t) = dist (P s) (P t)`.
+  given by a map `P` of `I` onto `X` with `d_g(s, t) = dist (P s) (P t)`. It sends the mass measure
+  to the image of Lebesgue measure under `P` (`measurePreserving_isometryEquiv`).
 
 ## Main statements
 
@@ -74,7 +77,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.CodedTree.continuous_proj`: `p_g` is continuous; so `T_g` is compact.
 * `TauCeti.CodedTree.dist_proj`: `dist (p_g s) (p_g t) = d_g(s, t)`.
 * `TauCeti.CodedTree.dist_root_proj`: when `g` is smallest at `0`, the distance from the root to
-  `p_g(s)` is `g s - g 0`.
+  `p_g(s)` is `g s - g 0`; so the largest distance to the root is `max g - g 0`
+  (`TauCeti.CodedTree.iSup_dist_root`).
 * `TauCeti.CodedTree.instIsGeodesicSpace`: `T_g` is a geodesic space.
 * `TauCeti.CodedTree.isOpenPosMeasure_mass`: the mass measure charges every nonempty open set, so
   its support is all of `T_g` (`MeasureTheory.Measure.support_eq_univ`).
@@ -364,6 +368,11 @@ theorem codingDist_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) (s t : I) :
   simp only [codingDist_def, codingMin_smul ha, smul_apply, smul_eq_mul]
   ring
 
+/-- The function `0` puts all times at distance `0`. -/
+@[simp]
+theorem codingDist_zero (s t : I) : codingDist 0 s t = 0 := by
+  simpa using codingDist_smul le_rfl (0 : C(I, ℝ)) s t
+
 /-! ### Piecewise linear coding functions -/
 
 /-- For the linear interpolation of `f 0, …, f n`, the minimum between the grid points `j / n` and
@@ -478,6 +487,13 @@ theorem dist_root_proj {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) (s : I) :
 theorem surjective_proj (g : C(I, ℝ)) : Function.Surjective (proj g) :=
   SeparationQuotient.surjective_mk.comp (CodingPseudo.equiv g).surjective
 
+/-- When `g` is smallest at `0`, the largest distance of a point of `T_g` to the root is
+`max g - g 0`; for an excursion this is `max g`. -/
+theorem iSup_dist_root {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) :
+    ⨆ x, dist (root g) x = (⨆ s, g s) - g 0 := by
+  simp only [← (surjective_proj g).iSup_comp, dist_root_proj h]
+  exact (ciSup_sub (isCompact_range g.continuous).bddAbove _).symm
+
 /-- Two points of `[0, 1]` have the same image in `T_g` exactly when `d_g(s, t) = 0`. -/
 theorem proj_eq_proj_iff (g : C(I, ℝ)) (s t : I) : proj g s = proj g t ↔ codingDist g s t = 0 :=
   dist_eq_zero.symm.trans (by rw [dist_proj])
@@ -485,7 +501,7 @@ theorem proj_eq_proj_iff (g : C(I, ℝ)) (s t : I) : proj g s = proj g t ↔ cod
 /-- The tree coded by `0` is a point. -/
 instance : Subsingleton (CodedTree (0 : C(I, ℝ))) :=
   ⟨(surjective_proj 0).forall₂.2 fun s t ↦
-    (proj_eq_proj_iff 0 s t).2 (by simpa using codingDist_smul le_rfl (0 : C(I, ℝ)) s t)⟩
+    (proj_eq_proj_iff 0 s t).2 (codingDist_zero s t)⟩
 
 /-- The descent of a function `f` on `[0, 1]` to `T_g`, when `f s = f t` whenever
 `d_g(s, t) = 0`. -/
@@ -581,6 +597,27 @@ def mass (g : C(I, ℝ)) : ProbabilityMeasure (CodedTree g) :=
 theorem coe_mass (g : C(I, ℝ)) :
     (mass g : Measure (CodedTree g)) = (volume : Measure I).map (proj g) :=
   (rfl)
+
+/-- The projection `p_g` sends Lebesgue measure on `[0, 1]` to the mass measure. -/
+theorem measurePreserving_proj (g : C(I, ℝ)) :
+    MeasurePreserving (proj g) volume (mass g : Measure (CodedTree g)) :=
+  ⟨(continuous_proj g).measurable, (coe_mass g).symm⟩
+
+/-- **Recognizing a measured coded tree.** If `P` maps `[0, 1]` onto `X` with
+`d_g(s, t) = dist (P s) (P t)` and sends Lebesgue measure to `μ`, the isometry `isometryEquiv g P`
+of `T_g` onto `X` sends the mass measure to `μ`. -/
+theorem measurePreserving_isometryEquiv (g : C(I, ℝ)) {X : Type*} [MetricSpace X]
+    [MeasurableSpace X] {μ : Measure X} {P : I → X}
+    (hP : ∀ s t, codingDist g s t = dist (P s) (P t)) (hsurj : Function.Surjective P)
+    (hμ : MeasurePreserving P volume μ) :
+    MeasurePreserving (isometryEquiv g P hP hsurj) (mass g : Measure (CodedTree g)) μ := by
+  have hcomp : isometryEquiv g P hP hsurj ∘ proj g = P :=
+    funext (isometryEquiv_proj g P hP hsurj)
+  have hp := (measurePreserving_proj g).measurable
+  rw [← hcomp] at hμ
+  rw [coe_mass]
+  exact .map_of_comp hμ
+    ((hp.measurable_comp_iff_of_surjective (surjective_proj g)).1 hμ.measurable) hp
 
 /-- The mass measure charges every nonempty open set of `T_g`, so its support is all of `T_g`
 (`MeasureTheory.Measure.support_eq_univ`). -/

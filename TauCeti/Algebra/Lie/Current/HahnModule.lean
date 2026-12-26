@@ -15,7 +15,7 @@ import Mathlib.Topology.UniformSpace.CompleteSeparated
 # Tensor currents and their coefficientwise completion
 
 The canonical map from tensor currents `R((t)) ⊗[R] V` to `V`-valued Laurent series
-preserves the order filtration. For free coefficients it is a uniform embedding, and its
+preserves the order filtration. For projective coefficients it is a uniform embedding, and its
 image is dense because it contains all Laurent monomials. The target is Hausdorff and complete
 even when `V` is not finitely generated.
 
@@ -68,7 +68,7 @@ theorem isInducing_tensorProductToHahnModule :
 
 /-- Tensor currents embed uniformly into vector-valued Laurent series. In particular, this
 comparison preserves and reflects Cauchy filters. -/
-theorem isUniformEmbedding_tensorProductToHahnModule [Module.Free R V] :
+theorem isUniformEmbedding_tensorProductToHahnModule [Module.Projective R V] :
     IsUniformEmbedding (_root_.HahnModule.tensorProductToHahnModule ℤ R V) where
   toIsUniformInducing := AddMonoidHom.isUniformInducing_of_isInducing
     (isInducing_tensorProductToHahnModule R V)

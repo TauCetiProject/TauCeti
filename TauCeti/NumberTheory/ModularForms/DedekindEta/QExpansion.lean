@@ -31,11 +31,9 @@ at period `24`.
 ## Main results
 
 * `TauCeti.ModularForm.etaQuotient_prime_eq_eulerFunction`: `f = q^m E(q)^a E(q^p)^b`.
-* `TauCeti.ModularForm.cuspFunction_etaQuotient_prime_eventuallyEq`: near `0` the cusp function
-  of `f` is `q ↦ q^m E(q)^a E(q^p)^b`; in particular it is analytic at `0`
-  (`TauCeti.ModularForm.analyticAt_cuspFunction_etaQuotient_prime`).
 * `TauCeti.ModularForm.qExpansion_etaQuotient_prime`: the `q`-expansion of `f` is
   `X^m P(X)^a P(X^p)^b`.
+* `TauCeti.ModularForm.qExpansion_discriminant`: the `q`-expansion of `Δ = η²⁴` is `X P(X)²⁴`.
 * `TauCeti.ModularForm.eta_div_pow_eq_qParam_mul_eulerFunction_pow`: `η(τ / w)^b = t E(t^a)^b`.
 * `TauCeti.ModularForm.laurentQExpansion_eta_div_pow`: the expansion of `η(τ / w)^b` at period
   `a w`; `TauCeti.ModularForm.laurentQExpansion_eta_div_two_sq` is the case of `η(τ / 2)²`.
@@ -44,7 +42,7 @@ at period `24`.
 public section
 
 open Complex PowerSeries
-open scoped LaurentSeries ModularForm Real Topology UpperHalfPlane
+open scoped LaurentSeries ModularForm Real UpperHalfPlane
 
 namespace TauCeti.ModularForm
 
@@ -85,27 +83,6 @@ theorem etaQuotient_prime_eq_eulerFunction (hp : p.Prime) (ha : r 1 = a) (hb : r
     ← hpre]
   ring
 
-/-- Near `q = 0` the cusp function of the eta quotient `η(τ)^a η(pτ)^b` of prime level, with
-`a + p b = 24 m`, is `q ↦ q^m E(q)^a E(q^p)^b`. -/
-theorem cuspFunction_etaQuotient_prime_eventuallyEq (hp : p.Prime) (ha : r 1 = a)
-    (hb : r p = b) (hm : a + p * b = 24 * m) :
-    UpperHalfPlane.cuspFunction 1 (fun τ : ℍ ↦ etaQuotient p r τ) =ᶠ[𝓝 0]
-      fun q ↦ q ^ m * (eulerFunction q ^ a * eulerFunction (q ^ p) ^ b) := by
-  rw [show (fun τ : ℍ ↦ etaQuotient p r τ) = fun τ : ℍ ↦
-      (fun q : ℂ ↦ q ^ m * (eulerFunction q ^ a * eulerFunction (q ^ p) ^ b))
-        (Function.Periodic.qParam 1 τ) from
-    funext (etaQuotient_prime_eq_eulerFunction hp ha hb hm)]
-  exact UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq one_pos
-    (analyticAt_pow_mul_eulerFunction p a b m).continuousAt
-
-/-- The cusp function of the eta quotient `η(τ)^a η(pτ)^b` of prime level, with
-`a + p b = 24 m`, is analytic at `0`. -/
-theorem analyticAt_cuspFunction_etaQuotient_prime (hp : p.Prime) (ha : r 1 = a)
-    (hb : r p = b) (hm : a + p * b = 24 * m) :
-    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 (fun τ : ℍ ↦ etaQuotient p r τ)) 0 :=
-  (analyticAt_pow_mul_eulerFunction p a b m).congr
-    (cuspFunction_etaQuotient_prime_eventuallyEq hp ha hb hm).symm
-
 /-- **The `q`-expansion of an eta quotient of prime level.** For a prime `p` and natural exponents
 `r 1 = a` and `r p = b` with `a + p b = 24 m`, the `q`-expansion of `η(τ)^a η(pτ)^b` is
 `X^m P(X)^a P(X^p)^b`, with `P` the pentagonal series. -/
@@ -118,9 +95,8 @@ theorem qExpansion_etaQuotient_prime (hp : p.Prime) (ha : r 1 = a) (hb : r p = b
     analyticAt_eulerFunction_comp_pow p
   have hE₀ : AnalyticAt ℂ (eulerFunction : ℂ → ℂ) 0 := analyticAt_eulerFunction_zero
   have hEa : AnalyticAt ℂ ((eulerFunction : ℂ → ℂ) ^ a) 0 := hE₀.pow a
-  rw [UpperHalfPlane.qExpansion_eq_taylorSeries
-      (analyticAt_cuspFunction_etaQuotient_prime hp ha hb hm),
-    taylorSeries_congr (cuspFunction_etaQuotient_prime_eventuallyEq hp ha hb hm)]
+  rw [funext (etaQuotient_prime_eq_eulerFunction hp ha hb hm),
+    UpperHalfPlane.qExpansion_comp_qParam one_pos (analyticAt_pow_mul_eulerFunction p a b m)]
   -- the pointwise product in the `Pi.mul`/`Pi.pow` form of `taylorSeries_mul`/`taylorSeries_pow`
   rw [show (fun q : ℂ ↦ q ^ m * (eulerFunction q ^ a * eulerFunction (q ^ p) ^ b)) =
       (fun q : ℂ ↦ q) ^ m * ((eulerFunction : ℂ → ℂ) ^ a *
@@ -129,6 +105,18 @@ theorem qExpansion_etaQuotient_prime (hp : p.Prime) (ha : r 1 = a) (hb : r p = b
   rw [taylorSeries_mul (hX.pow m) (hEa.mul (hE.pow b)), taylorSeries_mul hEa (hE.pow b),
     taylorSeries_pow hX, taylorSeries_pow hE₀, taylorSeries_pow hE,
     taylorSeries_id, taylorSeries_eulerFunction, taylorSeries_eulerFunction_comp_pow p hp.ne_zero]
+
+/-- **The `q`-expansion of the modular discriminant** `Δ = q ∏_{n ≥ 1} (1 - qⁿ)²⁴` is
+`X P(X)²⁴`, with `P` the pentagonal series. -/
+theorem qExpansion_discriminant :
+    UpperHalfPlane.qExpansion 1 _root_.ModularForm.discriminant = X * pentagonalSeries ℂ ^ 24 := by
+  have h := qExpansion_etaQuotient_prime (r := Pi.single 1 24) (a := 24) (b := 0) (m := 1)
+    Nat.prime_two (by simp) (by simp) (by norm_num)
+  rw [pow_zero, mul_one, pow_one] at h
+  rw [← h]
+  congr 1 with τ
+  rw [etaQuotient_single (by simp), Nat.cast_one, one_mul, _root_.ModularForm.discriminant]
+  norm_cast
 
 /-! ### Powers of `η(τ / w)` with exponent dividing `24` -/
 
@@ -163,14 +151,13 @@ theorem laurentQExpansion_eta_div_pow {w : ℝ} (hw : 0 < w) {a : ℕ+} {b : ℕ
         LaurentSeries.expand ℂ a ((pentagonalSeries ℂ ^ b : ℂ⟦X⟧) : ℂ⸨X⸩) := by
   have hE := analyticAt_eulerFunction_zero (𝕜 := ℂ)
   have hEb : AnalyticAt ℂ ((eulerFunction : ℂ → ℂ) ^ b) 0 := hE.pow b
-  have hev := TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq hw hEb.continuousAt
-  have han := hEb.congr hev.symm
+  have han := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_comp_qParam w hEb
   have h := TauCeti.UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul hw
     ((TauCeti.UpperHalfPlane.periodic_qParam_comp_ofComplex (h := w)).comp
       ((eulerFunction : ℂ → ℂ) ^ b)) han.meromorphicAt a 1
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt han,
-    TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries han, taylorSeries_congr hev,
-    taylorSeries_pow hE, taylorSeries_eulerFunction] at h
+    TauCeti.UpperHalfPlane.qExpansion_comp_qParam hw hEb, taylorSeries_pow hE,
+    taylorSeries_eulerFunction] at h
   rw [← h]
   congr 1 with τ
   rw [eta_div_pow_eq_qParam_mul_eulerFunction_pow hw.le hab, zpow_one, Pi.pow_apply]

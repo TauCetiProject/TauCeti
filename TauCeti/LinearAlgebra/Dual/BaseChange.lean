@@ -33,6 +33,12 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
 * `TauCeti.Module.Dual.baseChangeEvaluation`: the canonical scalar-extended evaluation map.
 * `Module.Dual.baseChangeEvaluation_tmul_eq_smul`: evaluation at `a ⊗ φ` is `a` times
   the base change of `φ`.
+* `Module.Dual.liftBaseChange_flip_baseChange`: the coordinates of a scalar-extended vector,
+  extended linearly, are the pairing with this vector.
+* `LinearMap.tensorComponent_eq_restrictScalars_baseChange` and
+  `LinearMap.tensorComponentEquiv_eq_flip_baseChange`: contraction of a scalar-extended vector
+  against `φ` is the base change of `φ`, so `LinearMap.tensorComponentEquiv` sends the vector to its
+  coordinates.
 * `TauCeti.Module.Dual.baseChangeEvaluation_one_tmul`: evaluation at a scalar-extended
   functional with coefficient one is its base change.
 * `TauCeti.Module.Dual.baseChangeEvaluation_tmul`: its value on two pure tensors.
@@ -90,6 +96,10 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   `baseChangeEvaluation`.
 * `IsBaseChange.toDualBaseChange_tmul_tmul`: the value of Mathlib's comparison
   `IsBaseChange.toDualBaseChange` on two pure tensors, in simp normal form.
+* `Module.Basis.baseChange_dualBasis`: the canonical dual comparison transports the
+  scalar extension of the dual basis to the dual of the scalar-extended basis.
+* `LinearEquiv.dualMapSymmOfBaseChange`: the inverse dual of an equivalence of scalar
+  extensions, transported to the scalar extensions of the coefficient duals.
 
 ## References
 
@@ -123,6 +133,35 @@ theorem _root_.Module.Dual.baseChangeEvaluation_tmul_eq_smul (a : A) (φ : Modul
     baseChangeEvaluation (R := R) (M := M) (A := A) (a ⊗ₜ[R] φ) =
       a • Module.Dual.baseChange A φ := by
   simp only [baseChangeEvaluation, LinearMap.liftBaseChange_tmul]
+
+/-- Contracting a scalar-extended vector against `φ` is the base change of `φ`. -/
+theorem _root_.LinearMap.tensorComponent_eq_restrictScalars_baseChange (φ : Module.Dual R M) :
+    LinearMap.tensorComponent (M := A) φ = (Module.Dual.baseChange A φ).restrictScalars R :=
+  TensorProduct.ext' fun a m ↦ by
+    rw [LinearMap.tensorComponent_tmul, LinearMap.restrictScalars_apply,
+      Module.Dual.baseChange_apply_tmul]
+
+/-- For a finite projective module `M`, the equivalence of `A ⊗[R] M` with the linear maps
+`Module.Dual R M →ₗ[R] A` sends a vector `z` to its coordinates `φ ↦ φ(z)`. -/
+theorem _root_.LinearMap.tensorComponentEquiv_eq_flip_baseChange [Module.Finite R M]
+    [Module.Projective R M] (z : A ⊗[R] M) :
+    LinearMap.tensorComponentEquiv z = (Module.Dual.baseChange A).flip z := by
+  ext φ
+  rw [LinearMap.tensorComponentEquiv_apply, LinearMap.tensorComponent_eq_restrictScalars_baseChange,
+    LinearMap.restrictScalars_apply, LinearMap.flip_apply]
+
+/-- The coordinates `φ ↦ φ(z)` of a scalar-extended vector `z`, extended linearly to
+`A ⊗[R] Module.Dual R M`, are the canonical pairing with `z`. -/
+@[simp]
+theorem _root_.Module.Dual.liftBaseChange_flip_baseChange (z : A ⊗[R] M)
+    (ξ : A ⊗[R] Module.Dual R M) :
+    ((Module.Dual.baseChange A).flip z).liftBaseChange A ξ =
+      baseChangeEvaluation (R := R) (M := M) (A := A) ξ z := by
+  induction ξ using TensorProduct.inductionOn with
+  | add ξ ξ' hξ hξ' => simp only [map_add, LinearMap.add_apply, hξ, hξ']
+  | tmul a φ =>
+    rw [Module.Dual.baseChangeEvaluation_tmul_eq_smul, LinearMap.liftBaseChange_tmul,
+      LinearMap.flip_apply, LinearMap.smul_apply]
 
 /-- Evaluating at the pure tensor `1 ⊗ φ` is the base change of `φ`. -/
 theorem baseChangeEvaluation_one_tmul (φ : Module.Dual R M) :
@@ -420,14 +459,9 @@ Since contracting against `φ` is the base change of `φ`, this is the case of
 theorem eq_of_baseChange_eq [Module.Projective R M] {x y : A ⊗[R] M}
     (h : ∀ φ : Module.Dual R M,
       Module.Dual.baseChange A φ x = Module.Dual.baseChange A φ y) : x = y := by
-  -- Contracting against `φ` is the base change of `φ`, viewed as an `R`-linear map.
-  have hcomponent (φ : Module.Dual R M) :
-      LinearMap.tensorComponent (M := A) φ = (Module.Dual.baseChange A φ).restrictScalars R :=
-    TensorProduct.ext' fun a m ↦ by
-      rw [LinearMap.tensorComponent_tmul, LinearMap.restrictScalars_apply,
-        Module.Dual.baseChange_apply_tmul]
   refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
-  rw [hcomponent, LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply]
+  rw [LinearMap.tensorComponent_eq_restrictScalars_baseChange, LinearMap.restrictScalars_apply,
+    LinearMap.restrictScalars_apply]
   exact h φ
 
 /-- If `M` is projective, the base changes of its `R`-linear functionals, applied to the first
@@ -604,6 +638,48 @@ theorem toDualBaseChange_tmul_tmul [Module.Free R V] [Module.Finite R V] (a : A)
   rw [TensorProduct.tmul_eq_smul_one_tmul b, map_smul, h, smul_eq_mul, mul_left_comm, mul_assoc]
 
 end IsBaseChange
+
+namespace Module.Basis
+
+variable {R A M ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [Module.Free R M] [Module.Finite R M]
+  [Finite ι] [DecidableEq ι]
+
+/-- The canonical dual comparison transports the scalar extension of the dual basis to the dual
+of the scalar-extended basis. -/
+theorem baseChange_dualBasis (b : Basis ι R M) :
+    (b.dualBasis.baseChange A).map (TensorProduct.isBaseChange R M A).toDualBaseChange =
+      (b.baseChange A).dualBasis := by
+  ext i : 1
+  apply (b.baseChange A).ext
+  intro j
+  simp [Algebra.algebraMap_eq_smul_one]
+
+end Module.Basis
+
+namespace LinearEquiv
+
+variable {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [Module.Free R M] [Module.Finite R M]
+  [AddCommMonoid N] [Module R N] [Module.Free R N] [Module.Finite R N]
+
+/-- The inverse dual of an equivalence of scalar-extended finite free modules, transported
+to the scalar extensions of the coefficient duals by the canonical dual comparisons. -/
+noncomputable def dualMapSymmOfBaseChange (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) :
+    A ⊗[R] Module.Dual R M ≃ₗ[A] A ⊗[R] Module.Dual R N :=
+  (((TensorProduct.isBaseChange R M A).toDualBaseChange.trans e.symm.dualMap).trans
+    (TensorProduct.isBaseChange R N A).toDualBaseChange.symm)
+
+/-- Under the canonical dual comparison, the transported inverse dual acts by precomposition
+with the inverse equivalence. -/
+@[simp]
+theorem toDualBaseChange_dualMapSymmOfBaseChange_apply (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N)
+    (φ : A ⊗[R] Module.Dual R M) (x : A ⊗[R] N) :
+    (TensorProduct.isBaseChange R N A).toDualBaseChange (e.dualMapSymmOfBaseChange φ) x =
+      (TensorProduct.isBaseChange R M A).toDualBaseChange φ (e.symm x) := by
+  simp [dualMapSymmOfBaseChange]
+
+end LinearEquiv
 
 namespace TensorProduct
 

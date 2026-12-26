@@ -40,6 +40,9 @@ semicontinuity lemmas for `EReal`-valued families:
   extended-real `limsup` and `liminf` of `t n / n`.
 * `EReal.tendsto_natCeil_mul_div_atTop`: `⌈a * n⌉₊ / n → a` in `EReal` for real `a ≥ 0`, the
   `EReal` form of Mathlib's `tendsto_nat_ceil_mul_div_atTop`.
+* `EReal.isBoundedUnder_le_of_limsup_ne_top` and `EReal.isBoundedUnder_ge_of_liminf_ne_bot`: a real
+  function whose upper limit in `EReal` is not `⊤` is eventually bounded above, and one whose lower
+  limit is not `⊥` is eventually bounded below.
 * `EReal.isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot`: a real function whose lower and
   upper limits in `EReal` are finite is eventually bounded in absolute value.
 * `EReal.Tendsto.add`: limits of sums of `EReal`-valued families add, whenever the sum of the
@@ -185,20 +188,31 @@ theorem liminf_coe_add {ι : Type*} {l : Filter ι} (c : ℝ) (u : ι → EReal)
     ((EReal.continuousAt_add (.inl (coe_ne_top c)) (.inl (coe_ne_bot c))).comp
       (continuousAt_const.prodMk continuousAt_id))).symm
 
+/-- If the upper limit of a real function `u` along a filter, taken in `EReal`, is not `⊤`, then `u`
+is eventually bounded above along that filter. -/
+theorem isBoundedUnder_le_of_limsup_ne_top {α : Type*} {f : Filter α} {u : α → ℝ}
+    (h : limsup (fun x ↦ (u x : EReal)) f ≠ ⊤) : IsBoundedUnder (· ≤ ·) f u := by
+  obtain ⟨C, hC, -⟩ := EReal.lt_iff_exists_real_btwn.1 (lt_top_iff_ne_top.2 h)
+  exact isBoundedUnder_of_eventually_le
+    ((eventually_lt_of_limsup_lt hC).mono fun _ hx ↦ (EReal.coe_lt_coe_iff.1 hx).le)
+
+/-- If the lower limit of a real function `u` along a filter, taken in `EReal`, is not `⊥`, then `u`
+is eventually bounded below along that filter. -/
+theorem isBoundedUnder_ge_of_liminf_ne_bot {α : Type*} {f : Filter α} {u : α → ℝ}
+    (h : liminf (fun x ↦ (u x : EReal)) f ≠ ⊥) : IsBoundedUnder (· ≥ ·) f u := by
+  refine isBoundedUnder_le_neg.1 (isBoundedUnder_le_of_limsup_ne_top ?_)
+  simp only [EReal.coe_neg]
+  rwa [← Pi.neg_def, EReal.limsup_neg, ne_eq, EReal.neg_eq_top_iff]
+
 /-- **Finite lower and upper limits bound a real function.** If the upper limit of a real function
 `u` along a filter, taken in `EReal`, is not `⊤` and its lower limit is not `⊥`, then `|u|` is
 eventually bounded along that filter. -/
 theorem isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot {α : Type*} {f : Filter α}
     {u : α → ℝ} (hsup : limsup (fun x ↦ (u x : EReal)) f ≠ ⊤)
     (hinf : liminf (fun x ↦ (u x : EReal)) f ≠ ⊥) :
-    IsBoundedUnder (· ≤ ·) f fun x ↦ |u x| := by
-  obtain ⟨x, hx, -⟩ := EReal.lt_iff_exists_real_btwn.1 (lt_top_iff_ne_top.2 hsup)
-  obtain ⟨y, -, hy⟩ := EReal.lt_iff_exists_real_btwn.1 (bot_lt_iff_ne_bot.2 hinf)
-  refine isBoundedUnder_of_eventually_le (a := max |x| |y|) ?_
-  filter_upwards [eventually_lt_of_limsup_lt hx, eventually_lt_of_lt_liminf hy] with z hxz hyz
-  rw [EReal.coe_lt_coe_iff] at hxz hyz
-  exact abs_le.2 ⟨by linarith [neg_abs_le y, le_max_right |x| |y|],
-    by linarith [le_abs_self x, le_max_left |x| |y|]⟩
+    IsBoundedUnder (· ≤ ·) f fun x ↦ |u x| :=
+  isBoundedUnder_le_abs.2
+    ⟨isBoundedUnder_le_of_limsup_ne_top hsup, isBoundedUnder_ge_of_liminf_ne_bot hinf⟩
 
 /-- Multiplying an `EReal`-valued family by factors converging to `1` preserves its `liminf`. -/
 theorem liminf_mul_eq_of_tendsto_one {ι : Type*} {l : Filter ι} {u b : ι → EReal}

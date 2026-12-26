@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Simplex
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 public import TauCeti.Geometry.Euclidean.Volume.Simplex
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Locality
 
 /-!
 # Sobolev traces on simplex facets
@@ -17,6 +18,13 @@ map from the first-order Sobolev space of its interior into the facet's Lᵖ spa
 for normalized Hausdorff measure. This gives the face values used in averaged
 finite element interpolation, without requiring pointwise values of a Sobolev
 function on the boundary.
+
+The facet trace commutes with multiplication by smooth functions
+(`Affine.Simplex.facetTrace_contDiffSMul_ae`) and is local
+(`Affine.Simplex.facetTrace_ae_eq_of_value_ae_eq_inter`). A Sobolev function on an open set has no
+jump across facets inside it: its traces from two simplices agree on the common part of their facets
+(`Affine.Simplex.facetTrace_restrictL_ae_eq_facetTrace_restrictL`). This is what lets polynomial
+approximations on neighbouring cells of a mesh be compared through their common facet.
 
 ## References
 
@@ -30,7 +38,7 @@ public section
 noncomputable section
 
 open MeasureTheory Module Set TopologicalSpace TauCeti
-open scoped ENNReal Distributions
+open scoped ENNReal Distributions ContDiff Gradient
 
 namespace Affine.Simplex
 
@@ -152,5 +160,124 @@ theorem facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule (K : Simplex ℝ F (n 
       fun _ hx ↦ hface hx) hT hu
   simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, T,
     ContinuousLinearMap.comp_apply] using hker
+
+/-- **The facet trace commutes with smooth multiplication.** For `1 ≤ p < ∞` and a smooth `ψ`
+bounded together with its gradient on the open cell, the facet trace of `ψ u` is `ψ` times the
+facet trace of `u`. -/
+theorem facetTrace_contDiffSMul_ae (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    (hp : p ≠ ⊤) (i : Fin (n + 2)) {ψ : F → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψM : ∀ x ∈ K.cellOpen, |ψ x| ≤ M) (hgM : ∀ x ∈ K.cellOpen, ‖∇ ψ x‖ ≤ M)
+    (u : W1p μ K.cellOpen p) :
+    K.facetTrace hF hp i (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[
+      (μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior]
+      fun x => ψ x * K.facetTrace hF hp i u x := by
+  let := nontrivial_of_finrank_eq_succ hF
+  -- Transport the corresponding statement for the trace on the frontier of the open cell.
+  filter_upwards [K.coeFn_facetTrace hF hp i (W1p.contDiffSMul ψ hψ hM hψM hgM u),
+    K.coeFn_facetTrace hF hp i u,
+    ae_mono (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i)
+      (W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae (E := EuclideanSpace ℝ (Fin n)) hp
+        (by simpa only [coe_cellOpen] using K.isLipschitzDomain_interior_closedInterior hF)
+        (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior) hψ hM hψM hgM u)]
+    with x h₁ h₂ h₃
+  rw [h₁, h₃, h₂]
+
+omit [FiniteDimensional ℝ F] in
+/-- **The facet trace is local.** If two Sobolev functions on the open cell agree almost everywhere
+on its intersection with an open set `U`, their facet traces agree almost everywhere on the part of
+the facet in `U`, for `1 ≤ p < ∞`. -/
+theorem facetTrace_ae_eq_of_value_ae_eq_inter (K : Simplex ℝ F (n + 1))
+    (hF : finrank ℝ F = n + 1) (hp : p ≠ ⊤) (i : Fin (n + 2)) {U : Set F} (hU : IsOpen U)
+    {u v : W1p μ K.cellOpen p}
+    (huv : W1p.value u =ᵐ[μ.restrict ((K.cellOpen : Set F) ∩ U)] W1p.value v) :
+    K.facetTrace hF hp i u =ᵐ[((μHE[n] : Measure F).restrict
+      (K.faceOpposite i).closedInterior).restrict U] K.facetTrace hF hp i v := by
+  let : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
+  let := nontrivial_of_finrank_eq_succ hF
+  have h := W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq_inter
+    (E := EuclideanSpace ℝ (Fin n)) hp
+    (by simpa only [coe_cellOpen] using K.isLipschitzDomain_interior_closedInterior hF)
+    (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior) hU huv
+  filter_upwards [ae_restrict_of_ae (K.coeFn_facetTrace hF hp i u),
+    ae_restrict_of_ae (K.coeFn_facetTrace hF hp i v), ae_mono (Measure.restrict_mono_measure
+      (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i) U) h] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
+
+/-- The facet traces from two simplices of a Sobolev function on the whole space agree almost
+everywhere on the common part of the facets. -/
+private theorem facetTrace_restrictL_top_ae_eq (K K' : Simplex ℝ F (n + 1))
+    (hF : finrank ℝ F = n + 1) (hp : p ≠ ⊤) (i i' : Fin (n + 2)) (w : W1p μ ⊤ p) :
+    K.facetTrace hF hp i (W1p.restrictL le_top w) =ᵐ[(μHE[n] : Measure F).restrict
+      ((K.faceOpposite i).closedInterior ∩ (K'.faceOpposite i').closedInterior)]
+      K'.facetTrace hF hp i' (W1p.restrictL le_top w) := by
+  set S := (K.faceOpposite i).closedInterior ∩ (K'.faceOpposite i').closedInterior
+  have hS : (μHE[n] : Measure F).restrict S ≤
+      (1 : ℝ≥0∞) • (μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior :=
+    (Measure.restrict_mono_set _ inter_subset_left).trans_eq (one_smul _ _).symm
+  have hS' : (μHE[n] : Measure F).restrict S ≤
+      (1 : ℝ≥0∞) • (μHE[n] : Measure F).restrict (K'.faceOpposite i').closedInterior :=
+    (Measure.restrict_mono_set _ inter_subset_right).trans_eq (one_smul _ _).symm
+  let T := (Lp.LpToLpOfMeasureLeSMul (p := p) ENNReal.one_ne_top hS).comp
+    ((K.facetTrace (μ := μ) hF hp i).comp (W1p.restrictL le_top))
+  let T' := (Lp.LpToLpOfMeasureLeSMul (p := p) ENNReal.one_ne_top hS').comp
+    ((K'.facetTrace (μ := μ) hF hp i').comp (W1p.restrictL le_top))
+  have hT (v : W1p μ ⊤ p) : T v =ᵐ[(μHE[n] : Measure F).restrict S]
+      K.facetTrace hF hp i (W1p.restrictL le_top v) := Lp.coeFn_LpToLpOfMeasureLeSMul _ _ _
+  have hT' (v : W1p μ ⊤ p) : T' v =ᵐ[(μHE[n] : Measure F).restrict S]
+      K'.facetTrace hF hp i' (W1p.restrictL le_top v) := Lp.coeFn_LpToLpOfMeasureLeSMul _ _ _
+  -- Both traces of a test function are its restriction, and test functions are dense.
+  have hTT' : ⇑T = T' := (W1p.denseRange_ofTestFunctionₗ_top hp).equalizer T.continuous
+    T'.continuous <| funext fun φ ↦ Lp.ext <| by
+      have h := ae_mono (Measure.restrict_mono_set (μHE[n] : Measure F)
+        (inter_subset_left : S ⊆ _)) (K.facetTrace_ae_eq_of_continuousOn hF hp i
+          φ.continuous.continuousOn (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := μ) le_top φ))
+      have h' := ae_mono (Measure.restrict_mono_set (μHE[n] : Measure F)
+        (inter_subset_right : S ⊆ _)) (K'.facetTrace_ae_eq_of_continuousOn hF hp i'
+          φ.continuous.continuousOn (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := μ) le_top φ))
+      exact ((hT _).trans h).trans ((hT' _).trans h').symm
+  exact (hT w).symm.trans (hTT' ▸ hT' w)
+
+/-- **Sobolev functions have no jump across a facet.** Let `u ∈ W^{1,p}(Ω)`, `1 ≤ p < ∞`, and let
+`K` and `K'` be full-dimensional simplices whose open cells lie in `Ω`. The traces of `u` from `K`
+and from `K'` agree almost everywhere on the part of the intersection of a facet of `K` and a facet
+of `K'` that lies in the open set `Ω`. On the frontier of `Ω` the two traces may differ. -/
+theorem facetTrace_restrictL_ae_eq_facetTrace_restrictL (K K' : Simplex ℝ F (n + 1))
+    (hF : finrank ℝ F = n + 1) (hp : p ≠ ⊤) (i i' : Fin (n + 2)) {Ω : Opens F}
+    (hK : K.cellOpen ≤ Ω) (hK' : K'.cellOpen ≤ Ω) (u : W1p μ Ω p) :
+    K.facetTrace hF hp i (W1p.restrictL hK u) =ᵐ[(μHE[n] : Measure F).restrict
+      ((K.faceOpposite i).closedInterior ∩ (K'.faceOpposite i').closedInterior ∩ Ω)]
+      K'.facetTrace hF hp i' (W1p.restrictL hK' u) := by
+  set G := (K.faceOpposite i).closedInterior
+  set G' := (K'.faceOpposite i').closedInterior
+  have hG : MeasurableSet G := (K.faceOpposite i).isClosed_closedInterior.measurableSet
+  have hG' : MeasurableSet G' := (K'.faceOpposite i').isClosed_closedInterior.measurableSet
+  rw [Filter.EventuallyEq, ae_restrict_iff' ((hG.inter hG').inter Ω.isOpen.measurableSet), ae_iff]
+  refine measure_null_of_locally_null _ fun x hx ↦ ?_
+  simp only [mem_ofPred_eq, Classical.not_imp] at hx
+  -- Near `x`, `u` is a Sobolev function `w` on the whole space.
+  obtain ⟨S, hS, hxS, hSΩ⟩ := exists_compact_subset Ω.isOpen hx.1.2
+  obtain ⟨w, hw, -⟩ := W1p.exists_top_value_gradient_ae_eq_on_of_isCompact hp u hS hSΩ
+  have hloc {L : Simplex ℝ F (n + 1)} (hL : L.cellOpen ≤ Ω) :
+      W1p.value (W1p.restrictL hL u) =ᵐ[μ.restrict ((L.cellOpen : Set F) ∩ interior S)]
+        W1p.value (W1p.restrictL (le_top : L.cellOpen ≤ ⊤) w) := by
+    have hsub : (L.cellOpen : Set F) ∩ interior S ⊆ L.cellOpen := inter_subset_left
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub (W1p.value_restrictL_ae hL u),
+      ae_restrict_of_ae_restrict_of_subset hsub
+        (W1p.value_restrictL_ae (le_top : L.cellOpen ≤ ⊤) w), ae_restrict_of_ae hw,
+      ae_restrict_mem (L.cellOpen.isOpen.inter isOpen_interior).measurableSet] with y h₁ h₂ h₃ hy
+    rw [h₁, h₂, h₃ (interior_subset hy.2)]
+  have h₁ := K.facetTrace_ae_eq_of_value_ae_eq_inter hF hp i isOpen_interior (hloc hK)
+  have h₂ := K'.facetTrace_ae_eq_of_value_ae_eq_inter hF hp i' isOpen_interior (hloc hK')
+  have h₃ := K.facetTrace_restrictL_top_ae_eq K' hF hp i i' w
+  rw [Measure.restrict_restrict isOpen_interior.measurableSet, Filter.EventuallyEq,
+    ae_restrict_iff' (isOpen_interior.measurableSet.inter hG)] at h₁
+  rw [Measure.restrict_restrict isOpen_interior.measurableSet, Filter.EventuallyEq,
+    ae_restrict_iff' (isOpen_interior.measurableSet.inter hG')] at h₂
+  rw [Filter.EventuallyEq, ae_restrict_iff' (hG.inter hG')] at h₃
+  refine ⟨_, inter_mem_nhdsWithin _ (isOpen_interior.mem_nhds hxS), ?_⟩
+  refine measure_mono_null ?_ (ae_iff.1 (h₁.and (h₂.and h₃)))
+  rintro y ⟨hy, hyS⟩ ⟨h₁, h₂, h₃⟩
+  simp only [mem_ofPred_eq, Classical.not_imp] at hy
+  exact hy.2 (((h₁ ⟨hyS, hy.1.1.1⟩).trans (h₃ hy.1.1)).trans (h₂ ⟨hyS, hy.1.1.2⟩).symm)
 
 end Affine.Simplex
