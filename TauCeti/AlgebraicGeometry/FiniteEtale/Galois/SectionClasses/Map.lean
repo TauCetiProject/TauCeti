@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Functoriality.Path
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SectionClasses
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
-import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Clopen
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
@@ -47,8 +46,6 @@ canonical bijection between the sets `Sect(X/k)` for two geometric base points
 * `TauCeti.FiniteEtaleScheme.SectionClasses.map_id`,
   `TauCeti.FiniteEtaleScheme.SectionClasses.map_map`: functoriality.
 * `TauCeti.FiniteEtaleScheme.SectionClasses.map_sectionClass`: `κ_Y (f a) = f_* (κ_X a)`.
-* `TauCeti.FiniteEtaleScheme.SectionClasses.eq_sectionClass_of_isIso`: `Sect(Spec k/k)` has exactly
-  one element.
 
 ## References
 
@@ -90,8 +87,7 @@ theorem rightHom_mapAutFiberPath {v : Spec (.of Ω) ⟶ Y} (hv : x' ≫ f = v) (
     (γ : fiber v ≅ fiber w') (σ : Aut (fiber x')) :
     (arithmeticExtension q hw hz).rightHom (mapAutFiberPath f hv γ σ) =
       (mapFiberIso q hvq hz γ).continuousConjAut ((arithmeticExtension p hx hy).rightHom σ) := by
-  simp only [arithmeticExtension_rightHom, ContinuousMonoidHom.coe_toMonoidHom,
-    MonoidHom.coe_ofClass, Iso.continuousConjAut_apply]
+  simp only [arithmeticExtension_rightHom_apply, Iso.continuousConjAut_apply]
   exact mapAutFiber_mapAutFiberPath f hv hf hvq hz hy γ σ
 
 /-- **The map of classes of Galois sections induced by a morphism** `f : X ⟶ Y` over `k`, for
@@ -179,27 +175,8 @@ theorem map_sectionClass (a : Spec (.of k) ⟶ X) (ha : a ≫ p = 𝟙 _) :
   rw [mapAutFiberPath_id] at h
   rw [Splitting.mapOfMulEquiv_apply, coe_pathSplitting q]
   refine Eq.trans ?_ h
-  rw [ContinuousMulEquiv.toMulEquiv_eq_coe, ContinuousMulEquiv.symm_toMulEquiv,
-    ContinuousMulEquiv.coe_toMulEquiv, ContinuousMulEquiv.symm_apply_apply,
-    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, coe_pathSplitting]
-
-/-- **`Sect(Spec k/k)` has exactly one element**: if the structure morphism `p` is an isomorphism,
-every class of Galois sections is the class of the rational point `inv p`. -/
-theorem eq_sectionClass_of_isIso [IsIso p] (c : SectionClasses p hx hy) :
-    c = sectionClass p hx hy (inv p) (IsIso.inv_hom_id p) := by
-  have h (s t : (arithmeticExtension p hx hy).Splitting) : s = t :=
-    DFunLike.ext _ _ fun σ ↦ (mapAutFiber_bijective_of_mono p hy).1 <| by
-      have hst := (s.rightHom_splitting σ).trans (t.rightHom_splitting σ).symm
-      rwa [arithmeticExtension_rightHom, ContinuousMonoidHom.coe_toMonoidHom,
-        MonoidHom.coe_ofClass] at hst
-  obtain ⟨γ⟩ := nonempty_fiber_iso (Limits.pullbackSection p (Spec.algebraMap k K)
-    (Spec.algebraMap k K ≫ inv p)
-    (by rw [Category.assoc, IsIso.inv_hom_id, Category.comp_id])) x
-  rw [sectionClass_eq_mk p hx hy _ _ γ]
-  induction c using ContinuousConjClasses.induction_on with
-  | mk s hs =>
-    congr 1
-    exact h _ _
+  -- Keep `Iso.continuousConjAut` folded, so that it cancels with its inverse.
+  simp [-Iso.continuousConjAut_apply]
 
 section BasePoint
 

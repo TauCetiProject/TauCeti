@@ -20,10 +20,10 @@ be separably closed algebraic extensions of `k` and `k'`, and `ι : K → K'` an
 
 `π₁(X'_K') → π₁(X_K)`
 
-induced by `g` and `ι` (`TauCeti.FiniteEtaleScheme.geometricMap`) is bijective, the arithmetic
-fundamental group of `X'` is the fibre product of `π₁(X)` and `π₁(Spec k')` over `π₁(Spec k)`, and
-a Galois section `s` of `X` restricts to the Galois section `σ ↦ (s(σ), σ)` of `X'`. This gives a
-map of classes of Galois sections
+induced by `g` and `ι` (`TauCeti.geometricMap`) is bijective, the arithmetic fundamental group of
+`X'` is the fibre product of `π₁(X)` and `π₁(Spec k')` over `π₁(Spec k)`, and a Galois section `s`
+of `X` restricts to the Galois section `σ ↦ (s(σ), σ)` of `X'`. This gives a map of classes of
+Galois sections
 
 `TauCeti.FiniteEtaleScheme.SectionClasses.restrict : Sect(X/k) → Sect(X'/k')`.
 
@@ -105,7 +105,7 @@ theorem rightHom_comp_mapAutFiberPath :
   refine MonoidHom.ext fun σ ↦ ?_
   have h₁ := mapAutFiber_mapAutFiberPath g hv hg hv₁ hy h γ σ
   have h₂ := mapAutFiber_mapAutFiber (rfl : p' ≫ Spec.algebraMap k k' = _) hz hzv h σ
-  simp only [MonoidHom.comp_apply, arithmeticExtension_rightHom,
+  simp only [MonoidHom.comp_apply, arithmeticExtension_rightHom_apply,
     ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
   rw [h₁, ← h₂, mapAutFiberPath_apply]
 
@@ -139,8 +139,8 @@ theorem exists_mulEquiv_mapAutFiberPath_comp_inl
       mapAutFiber_mapAutFiber rfl hw hv hwv]
   have h₂ := (arithmeticExtension p hx hy).inl_conjAct_comm (e := b)
     (n := δ.conjAut (mapAutFiber (geometricMap hg ι hι) hv₀ σ))
-  rw [arithmeticExtension_inl] at h₂
-  simp only [MonoidHom.comp_apply, arithmeticExtension_inl]
+  simp only [arithmeticExtension_inl_apply] at h₂
+  simp only [MonoidHom.comp_apply, arithmeticExtension_inl_apply]
   refine (mapAutFiberPath_eq_conj g hv δ' γ _).trans (Eq.trans ?_ h₂.symm)
   exact congrArg (b * · * b⁻¹) h₁.symm
 
@@ -216,7 +216,8 @@ theorem restrict_mk_eq_mk_iff (s : (arithmeticExtension p hx hy).Splitting) (hs 
   obtain ⟨e, he⟩ := exists_mulEquiv_mapAutFiberPath_comp_inl (hx := hx) (hy := hy) hw hz hg hv γ H
   rw [restrict_eq_restrictOfPullback hw hz hg ι hι hv₀ H hv hv₁ hzv γ e he,
     ContinuousConjClasses.restrictOfPullback_mk_eq_mk_iff]
-  simp only [arithmeticExtension_inl, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+  simp only [arithmeticExtension_inl_apply, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass]
 
 /-- **Restriction is compatible with rational points.** If `a` is a `k`-rational point of `X` and
 `a'` a `k'`-rational point of `X'` over it, the class `κ_X(a)` restricts to `κ_X'(a')`. -/
@@ -361,8 +362,7 @@ variable [Algebra k' K] [IsScalarTower k k' K] [Algebra.IsAlgebraic k' K]
 be an extension of `k` contained in the separably closed algebraic extension `K` of `k`, for
 instance a finite separable extension, and let `X₁` be the base change of `X` to `k'`. This is the
 map `Sect(X/k) → Sect(X₁/k')`, with no condition on fundamental groups. The hypothesis that `X₁` is
-geometrically connected holds by
-`TauCeti.FiniteEtaleScheme.connectedSpace_pullback_of_isPullback`. -/
+geometrically connected holds by `TauCeti.connectedSpace_pullback_of_isPullback`. -/
 noncomputable def baseChange : SectionClasses p hx hy → SectionClasses p₁ hw₁ hz₁ :=
   restrict hw₁ hz₁ sq.w (RingHom.id K) (IsScalarTower.algebraMap_eq k k' K) rfl
     (mapAutFiber_geometricMap_bijective_of_isPullback _ _ sq Function.bijective_id rfl)

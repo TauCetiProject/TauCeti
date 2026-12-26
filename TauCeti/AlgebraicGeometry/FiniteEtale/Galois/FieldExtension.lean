@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Homomorphism
-public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+public import TauCeti.AlgebraicGeometry.Geometrically.BaseChange
 import TauCeti.AlgebraicGeometry.FiniteEtale.FieldExtension
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Clopen
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
@@ -40,15 +40,12 @@ a finite étale cover of `X`.
   `τ` preserves the fibre of `A` as a subset of the fibre of `Y`, and these conditions
   characterise the image of `π₁(X_K, x)` (`TauCeti.FiniteEtaleScheme.mem_range_mapAutFiber_iff`).
 
-The file also compares geometric fibres under an extension `k'/k` of the ground field. Let `X'` be a
-scheme over `k'` with a morphism `g : X' ⟶ X` over `Spec k' ⟶ Spec k`, let `K'` be an extension of
-`k'` and `ι : K → K'` an embedding over `k → k'`. Then `g` and `ι` induce a morphism `X'_K' ⟶ X_K`.
-If `X' = X ×_k k'` and `ι` is bijective, for instance if `k'` is an extension of `k` in `K` and
-`K' = K`, it is an isomorphism, so `π₁(X'_K') → π₁(X_K)` is bijective.
-
-## Main definitions
-
-* `TauCeti.FiniteEtaleScheme.geometricMap`: the morphism `X'_K' ⟶ X_K` induced by `g` and `ι`.
+The file also compares geometric fundamental groups under an extension `k'/k` of the ground field.
+Let `X'` be a scheme over `k'` with a morphism `g : X' ⟶ X` over `Spec k' ⟶ Spec k`, let `K'` be an
+extension of `k'` and `ι : K → K'` an embedding over `k → k'`. Then `g` and `ι` induce a morphism
+`X'_K' ⟶ X_K` (`TauCeti.geometricMap`). If `X' = X ×_k k'` and `ι` is bijective, for instance if
+`k'` is an extension of `k` in `K` and `K' = K`, it is an isomorphism, so `π₁(X'_K') → π₁(X_K)` is
+bijective.
 
 ## Main results
 
@@ -78,41 +75,8 @@ section GeometricMap
 
 variable {k k' K K' : Type u} [Field k] [Field k'] [Algebra k k'] [Field K] [Algebra k K] [Field K']
   [Algebra k' K'] {X X' : Scheme.{u}} {p : X ⟶ Spec (.of k)} {p' : X' ⟶ Spec (.of k')} {g : X' ⟶ X}
-  (hg : g ≫ p = p' ≫ Spec.algebraMap k k') (ι : K →+* K')
+  (ι : K →+* K')
   (hι : ι.comp (algebraMap k K) = (algebraMap k' K').comp (algebraMap k k'))
-
-/-- **The comparison of geometric fibres** `X'_K' ⟶ X_K` induced by a morphism `g : X' ⟶ X` over
-`Spec k' ⟶ Spec k` and an embedding `ι : K → K'` over `k → k'`. -/
-noncomputable def geometricMap : Limits.pullback p' (Spec.algebraMap k' K') ⟶
-    Limits.pullback p (Spec.algebraMap k K) :=
-  Limits.pullback.map _ _ _ _ g (Spec.map (CommRingCat.ofHom ι)) (Spec.algebraMap k k') hg.symm
-    (Spec.map_comp_algebraMap_eq ι hι).symm
-
-@[reassoc (attr := simp)]
-theorem geometricMap_fst : geometricMap hg ι hι ≫ Limits.pullback.fst p (Spec.algebraMap k K) =
-    Limits.pullback.fst p' (Spec.algebraMap k' K') ≫ g :=
-  Limits.pullback.lift_fst _ _ _
-
-@[reassoc (attr := simp)]
-theorem geometricMap_snd : geometricMap hg ι hι ≫ Limits.pullback.snd p (Spec.algebraMap k K) =
-    Limits.pullback.snd p' (Spec.algebraMap k' K') ≫ Spec.map (CommRingCat.ofHom ι) :=
-  Limits.pullback.lift_snd _ _ _
-
-/-- If `X' = X ×_k k'`, then `X'_K' = X_K ×_K K'`. -/
-theorem isPullback_geometricMap (sq : IsPullback g p' p (Spec.algebraMap k k')) :
-    IsPullback (geometricMap sq.w ι hι) (Limits.pullback.snd p' (Spec.algebraMap k' K'))
-      (Limits.pullback.snd p (Spec.algebraMap k K)) (Spec.map (CommRingCat.ofHom ι)) := by
-  refine IsPullback.of_right ?_ (geometricMap_snd sq.w ι hι)
-    (IsPullback.of_hasPullback p (Spec.algebraMap k K))
-  rw [geometricMap_fst, Spec.map_comp_algebraMap_eq ι hι]
-  exact (IsPullback.of_hasPullback p' (Spec.algebraMap k' K')).paste_horiz sq
-
-/-- If `X' = X ×_k k'` and `ι : K → K'` is bijective, then `X'_K' ⟶ X_K` is an isomorphism. -/
-theorem isIso_geometricMap (sq : IsPullback g p' p (Spec.algebraMap k k'))
-    (hbij : Function.Bijective ι) : IsIso (geometricMap sq.w ι hι) := by
-  have : IsIso (CommRingCat.ofHom ι) :=
-    inferInstanceAs (IsIso (RingEquiv.ofBijective ι hbij).toCommRingCatIso.hom)
-  exact (isPullback_geometricMap ι hι sq).isIso_fst_of_isIso
 
 /-- **Invariance of the geometric fundamental group, trivial case.** If `X' = X ×_k k'` and
 `ι : K → K'` is bijective, then `π₁(X'_K') → π₁(X_K)` is bijective. In particular this holds if `k'`
@@ -125,14 +89,6 @@ theorem mapAutFiber_geometricMap_bijective_of_isPullback
     Function.Bijective (mapAutFiber (geometricMap sq.w ι hι) hv) :=
   have := isIso_geometricMap ι hι sq hbij
   mapAutFiber_bijective_of_mono _ hv
-
-include hι in
-/-- If `X' = X ×_k k'` and `ι : K → K'` is bijective, then `X'_K'` is connected if `X_K` is. -/
-theorem connectedSpace_pullback_of_isPullback (sq : IsPullback g p' p (Spec.algebraMap k k'))
-    (hbij : Function.Bijective ι) [ConnectedSpace ↥(Limits.pullback p (Spec.algebraMap k K))] :
-    ConnectedSpace ↥(Limits.pullback p' (Spec.algebraMap k' K')) :=
-  have := isIso_geometricMap ι hι sq hbij
-  (geometricMap sq.w ι hι).homeomorph.symm.surjective.connectedSpace (Homeomorph.continuous _)
 
 end GeometricMap
 

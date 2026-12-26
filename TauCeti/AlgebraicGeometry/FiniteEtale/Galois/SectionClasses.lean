@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.ArithmeticExactSequence
 public import TauCeti.Topology.Algebra.GroupExtension.SectionClasses
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Clopen
 
 /-!
 # Conjugacy classes of Galois sections and the section map of rational points
@@ -65,6 +66,8 @@ point.
   `TauCeti.FiniteEtaleScheme.sectionClass_eq_mk_pathSplitting`: also for any étale path in `X`.
 * `TauCeti.FiniteEtaleScheme.sectionClass_eq_sectionClass_iff`: two rational points have the same
   class exactly when their Galois sections are conjugate by the geometric fundamental group.
+* `TauCeti.FiniteEtaleScheme.SectionClasses.eq_sectionClass_of_isIso`: `Sect(Spec k/k)` has exactly
+  one element (`TauCeti.FiniteEtaleScheme.SectionClasses.instUniqueOfIsIso`).
 * `TauCeti.FiniteEtaleScheme.sectionClassesEquivH1_sectionClass`: under the bijection with `H¹`
   given by the section of a reference rational point, the class of a rational point is the class
   of its difference cocycle with the reference section, and the class of the reference point is
@@ -113,6 +116,17 @@ theorem arithmeticExtension_inl :
 theorem arithmeticExtension_rightHom :
     (arithmeticExtension p hx hy).rightHom = (mapAutFiber p hy).toMonoidHom :=
   (arithmeticExactSequence p hx hy).toGroupExtension_rightHom
+
+/-- The inclusion of `arithmeticExtension` is the homomorphism induced by `X_K ⟶ X`. -/
+theorem arithmeticExtension_inl_apply (σ : Aut (fiber x)) :
+    (arithmeticExtension p hx hy).inl σ =
+      mapAutFiber (Limits.pullback.fst p (Spec.algebraMap k K)) hx σ := by
+  simp
+
+/-- The projection of `arithmeticExtension` is the homomorphism induced by `X ⟶ Spec k`. -/
+theorem arithmeticExtension_rightHom_apply (σ : Aut (fiber x')) :
+    (arithmeticExtension p hx hy).rightHom σ = mapAutFiber p hy σ := by
+  simp
 
 /-- The inclusion of the geometric fundamental group is inducing: `π₁(X_K, x)` carries the subspace
 topology. -/
@@ -223,11 +237,40 @@ theorem sectionClass_eq_mk_pathSplitting (γ : fiber x₀ ≅ fiber x') :
     (by rw [Category.assoc, ha, Category.comp_id]) hy ha hs hf β α'
   calc _ = mapAutFiberSection p a hs hf hy γ' σ := by
         rw [mapAutFiberSection_eq_conj_conj p a hs hf hy γ γ', Splitting.smul_apply,
-          arithmeticExtension_rightHom, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
-          coe_pathSplitting]
+          arithmeticExtension_rightHom_apply, coe_pathSplitting]
     _ = _ := by rw [h, coe_rationalPointSplitting, rationalPointSection_def]
 
 end PathSplitting
+
+section IsIso
+
+variable {p hx hy}
+
+/-- **`Sect(Spec k/k)` has exactly one element**: if the structure morphism `p` is an isomorphism,
+every class of Galois sections is the class of the rational point `inv p`. -/
+theorem SectionClasses.eq_sectionClass_of_isIso [IsIso p] (c : SectionClasses p hx hy) :
+    c = sectionClass p hx hy (inv p) (IsIso.inv_hom_id p) := by
+  have h (s t : (arithmeticExtension p hx hy).Splitting) : s = t :=
+    DFunLike.ext _ _ fun σ ↦ (mapAutFiber_bijective_of_mono p hy).1 <| by
+      simpa only [arithmeticExtension_rightHom_apply] using
+        (s.rightHom_splitting σ).trans (t.rightHom_splitting σ).symm
+  obtain ⟨γ⟩ := nonempty_fiber_iso (Limits.pullbackSection p (Spec.algebraMap k K)
+    (Spec.algebraMap k K ≫ inv p)
+    (by rw [Category.assoc, IsIso.inv_hom_id, Category.comp_id])) x
+  rw [sectionClass_eq_mk p hx hy _ _ γ]
+  induction c using ContinuousConjClasses.induction_on with
+  | mk s hs =>
+    congr 1
+    exact h _ _
+
+/-- If the structure morphism `p` is an isomorphism, `Sect(X/k)` has exactly one element, the class
+of the rational point `inv p`. -/
+noncomputable instance SectionClasses.instUniqueOfIsIso [IsIso p] :
+    Unique (SectionClasses p hx hy) where
+  default := sectionClass p hx hy (inv p) (IsIso.inv_hom_id p)
+  uniq := SectionClasses.eq_sectionClass_of_isIso
+
+end IsIso
 
 /-- Two rational points have the same class in `Sect(X/k)` exactly when their Galois sections,
 for any choice of étale paths, are conjugate by an element of the geometric fundamental group. -/

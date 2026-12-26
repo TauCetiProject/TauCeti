@@ -133,13 +133,20 @@ theorem mapAutFiberPath_mapAutFiberSection {T' S' : Scheme.{u}} {f : T ⟶ S} {s
       mapFiberIso r hr₀ hr₁ (mapFiberIso f' hf' hx' α) := by
     rw [mapFiberIso_mapFiberIso hg hg₀ hg₁ hf hw₁ h₀ h₁,
       mapFiberIso_mapFiberIso rfl hf' hx' hr₀ hr₁ h₀ h₁]
-  rw [mapAutFiberPath_apply, mapAutFiberPath_apply, mapAutFiberSection_apply,
-    mapAutFiberSection_apply, mapAutFiber_conjAut g hg₀ hg₁, ← Iso.trans_conjAut,
-    mapAutFiber_mapAutFiber hsg hs' hg₀ (by rw [reassoc_of% hr₀, hs]),
-    ← mapAutFiber_mapAutFiber (rfl : r ≫ s = r ≫ s) hr₀ hs, mapFiberIso_trans f hf hw₁ hx, hα,
-    ← mapFiberIso_symm f' hf' hx', mapAutFiber_conjAut r hr₁ hr₀, mapFiberIso_symm,
-    ← Iso.trans_conjAut]
-  congr 4
-  rw [Iso.trans_symm, ← Iso.trans_assoc, Iso.self_symm_id, Iso.refl_trans, mapFiberIso_symm]
+  -- On the source, moving `σ` back along the image of `g(α)γ` cancels the image of `γ`, and leaves
+  -- the image under `r` of `σ` moved back along `f'(α)`.
+  have hsource : (mapFiberIso f hf hx (mapFiberIso g hg₀ hg₁ α ≪≫ γ)).symm.conjAut
+      (mapAutFiberPath r hr₁ (mapFiberIso f hw₁ hx γ) σ) =
+        mapAutFiber r hr₀ ((mapFiberIso f' hf' hx' α).symm.conjAut σ) := by
+    rw [mapAutFiber_conjAut r hr₁ hr₀, mapFiberIso_symm r hr₀ hr₁, ← hα, mapAutFiberPath_apply,
+      ← Iso.trans_conjAut, mapFiberIso_trans f hf hw₁ hx, Iso.trans_symm, Iso.self_symm_id_assoc]
+  -- On the target, `g ∘ s' = s ∘ r`, and conjugating by `g(α)` and then by `γ` is conjugating by
+  -- the composite path.
+  have htarget (τ : Aut (fiber y₀)) : mapAutFiberPath g hg₁ γ (α.conjAut (mapAutFiber s' hs' τ)) =
+      (mapFiberIso g hg₀ hg₁ α ≪≫ γ).conjAut (mapAutFiber s hs (mapAutFiber r hr₀ τ)) := by
+    have hrs : y₀ ≫ r ≫ s = w₀ := by rw [reassoc_of% hr₀, hs]
+    rw [mapAutFiberPath_apply, mapAutFiber_conjAut g hg₀ hg₁, ← Iso.trans_conjAut,
+      mapAutFiber_mapAutFiber hsg hs' hg₀ hrs, mapAutFiber_mapAutFiber rfl hr₀ hs hrs]
+  rw [mapAutFiberSection_apply, mapAutFiberSection_apply, htarget, hsource]
 
 end TauCeti.FiniteEtaleScheme

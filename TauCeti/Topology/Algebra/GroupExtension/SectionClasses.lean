@@ -231,18 +231,19 @@ def map : S.ContinuousConjClasses → S'.ContinuousConjClasses :=
 
 /-- Over the identity of the quotient, `GroupExtension.ContinuousConjClasses.mapOfMulEquiv` is
 `GroupExtension.ContinuousConjClasses.map`. -/
-theorem mapOfMulEquiv_refl (x : S.ContinuousConjClasses) :
-    mapOfMulEquiv φ (.refl G) (fun e ↦ by simpa using hφ e) x = map φ hφ x :=
+@[simp]
+theorem mapOfMulEquiv_refl
+    (h : ∀ e, S'.rightHom (φ e) = ContinuousMulEquiv.refl G (S.rightHom e))
+    (x : S.ContinuousConjClasses) :
+    mapOfMulEquiv φ (.refl G) h x = map φ (by simpa using h) x :=
   (rfl)
 
 @[simp]
 theorem map_mk (t : S.Splitting) (ht : Continuous t) :
     map φ hφ (mk t ht) = mk (t.map φ.toMonoidHom hφ) (by simpa using φ.continuous.comp ht) := by
-  rw [← mapOfMulEquiv_refl, mapOfMulEquiv_mk]
+  rw [← mapOfMulEquiv_refl φ (by simpa using hφ), mapOfMulEquiv_mk]
   congr 1
-  refine DFunLike.ext _ _ fun g ↦ ?_
-  have hg : (ContinuousMulEquiv.refl G).symm g = g := by simp [ContinuousMulEquiv.symm_apply_eq]
-  simp [hg]
+  exact DFunLike.ext _ _ fun g ↦ by simp
 
 @[simp]
 theorem map_id (x : S.ContinuousConjClasses) :

@@ -293,15 +293,17 @@ theorem Splitting.map_map {N'' E'' : Type*} [Group N''] [Group E''] {U : GroupEx
 
 /-- Over the identity of the quotient, `GroupExtension.Splitting.mapOfMulEquiv` is
 `GroupExtension.Splitting.map`. -/
-theorem Splitting.mapOfMulEquiv_refl (s : S.Splitting) :
-    s.mapOfMulEquiv φ (.refl G) (fun e ↦ by simpa using hφ e) = s.map φ hφ :=
+@[simp]
+theorem Splitting.mapOfMulEquiv_refl (h : ∀ e, T.rightHom (φ e) = MulEquiv.refl G (S.rightHom e))
+    (s : S.Splitting) : s.mapOfMulEquiv φ (.refl G) h = s.map φ (by simpa using h) :=
   (rfl)
 
 /-- A homomorphism of extensions of `G` compatible with the projections preserves kernel conjugacy
 of splittings. -/
 theorem IsConj.map {t u : S.Splitting} (h : S.IsConj t u) :
-    T.IsConj (t.map φ hφ) (u.map φ hφ) :=
-  h.mapOfMulEquiv φ (.refl G) fun e ↦ by simpa using hφ e
+    T.IsConj (t.map φ hφ) (u.map φ hφ) := by
+  simpa only [Splitting.mapOfMulEquiv_refl] using
+    h.mapOfMulEquiv φ (.refl G) fun e ↦ by simpa using hφ e
 
 end Map
 

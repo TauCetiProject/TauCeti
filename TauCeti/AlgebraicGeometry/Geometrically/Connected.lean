@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import TauCeti.AlgebraicGeometry.Geometrically.BaseChange
 import Mathlib.AlgebraicGeometry.Morphisms.Integral
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import Mathlib.AlgebraicGeometry.ResidueField
@@ -55,6 +56,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   base change along some surjective morphism to `S` is.
 * `TauCeti.connectedSpace_pullback_of_isIso`: the base change of an isomorphism along a morphism
   with connected source is connected.
+* `TauCeti.connectedSpace_pullback_of_isPullback`: if `X_K` is connected, so is `X'_K'` for
+  `X' = X ×_k k'` and a bijection `K → K'` over `k → k'`.
 * `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
   connected and `f` is surjective, then `g` is geometrically connected. In particular a retract of
   a geometrically connected scheme over `S` is geometrically connected over `S`.
@@ -94,6 +97,17 @@ projection `X ×_S Y ⟶ Y` is an isomorphism. -/
 instance connectedSpace_pullback_of_isIso {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) [IsIso f]
     [ConnectedSpace Y] : ConnectedSpace ↥(pullback f g) :=
   (pullback.snd f g).homeomorph.symm.surjective.connectedSpace (Homeomorph.continuous _)
+
+/-- If `X' = X ×_k k'` and `ι : K → K'` is bijective, then `X'_K'` is connected if `X_K` is. -/
+theorem connectedSpace_pullback_of_isPullback {k k' K K' : Type u} [Field k] [Field k']
+    [Algebra k k'] [Field K] [Algebra k K] [Field K'] [Algebra k' K'] {X X' : Scheme.{u}}
+    {p : X ⟶ Spec (.of k)} {p' : X' ⟶ Spec (.of k')} {g : X' ⟶ X} (ι : K →+* K')
+    (hι : ι.comp (algebraMap k K) = (algebraMap k' K').comp (algebraMap k k'))
+    (sq : IsPullback g p' p (Spec.algebraMap k k')) (hbij : Function.Bijective ι)
+    [ConnectedSpace ↥(pullback p (Spec.algebraMap k K))] :
+    ConnectedSpace ↥(pullback p' (Spec.algebraMap k' K')) :=
+  have := isIso_geometricMap ι hι sq hbij
+  (geometricMap sq.w ι hι).homeomorph.symm.surjective.connectedSpace (Homeomorph.continuous _)
 
 section TensorProduct
 
