@@ -49,8 +49,9 @@ is compatible with composition
 (`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp`), so that a left
 inverse on smooth sections is a left inverse on distributional sections
 (`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_of_comp_eq_id`), and
-with differences of operators of any orders
-(`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub`). The Schwartz
+with sums and differences of operators of any orders
+(`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_add`,
+`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub`). The Schwartz
 kernel of `Pᵗ` is the Schwartz kernel of `P` with its two variables swapped
 (`TauCeti.BundleTest.sectionSchwartzKernel_densityTranspose_sectionPseudodifferentialCLM`).
 
@@ -481,6 +482,36 @@ theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub {m' m'' : �
         (sectionPseudodifferentialCLM P' hP').extendBundleDistributionCLM := by
   rw [sectionPseudodifferentialCLM_sub hP hP' hPP']
   exact ContinuousLinearMap.extendBundleDistributionCLM_sub
+    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩
+    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP'⟩
+
+/-- **The density transpose of a sum** of classical pseudodifferential operators
+`P, P' : Γ(E) → Γ(F)`, of any orders, is the sum of their density transposes. -/
+theorem densityTranspose_sectionPseudodifferentialCLM_add {m' m'' : ℝ}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPP' : P + P' ∈ sectionClassicalPseudodifferentialOperators m'') :
+    (sectionPseudodifferentialCLM (P + P') hPP').densityTranspose =
+      (sectionPseudodifferentialCLM P hP).densityTranspose +
+        (sectionPseudodifferentialCLM P' hP').densityTranspose := by
+  rw [sectionPseudodifferentialCLM_add hP hP' hPP']
+  exact ContinuousLinearMap.densityTranspose_add
+    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩
+    ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP'⟩
+
+/-- **The action on distributional sections of a sum** of classical pseudodifferential operators
+`P, P' : Γ(E) → Γ(F)`, of any orders, is the sum of their actions. -/
+theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_add {m' m'' : ℝ}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPP' : P + P' ∈ sectionClassicalPseudodifferentialOperators m'') :
+    (sectionPseudodifferentialCLM (P + P') hPP').extendBundleDistributionCLM =
+      (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM +
+        (sectionPseudodifferentialCLM P' hP').extendBundleDistributionCLM := by
+  rw [sectionPseudodifferentialCLM_add hP hP' hPP']
+  exact ContinuousLinearMap.extendBundleDistributionCLM_add
     ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩
     ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP'⟩
 
