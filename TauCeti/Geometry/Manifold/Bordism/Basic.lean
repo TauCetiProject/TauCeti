@@ -39,7 +39,9 @@ the bordism relation, is not part of this file.
 * J. Milnor, J. Stasheff, *Characteristic Classes*, Chapter 17.
 -/
 
-@[expose] public noncomputable section
+public section
+
+noncomputable section
 
 open Set Topology
 open scoped Manifold ContDiff
@@ -62,27 +64,27 @@ variable {n : ℕ} {X : Type v} [TopologicalSpace X] {Y : Type w} [TopologicalSp
 instance (s : BordismCycle.{u} n X) : T2Space s.M := s.t2Space
 
 /-- The map to `X` of a cycle, as a bundled continuous map. -/
-def toContinuousMap (s : BordismCycle.{u} n X) : C(s.M, X) := ⟨s.f, s.hf⟩
+@[expose] def toContinuousMap (s : BordismCycle.{u} n X) : C(s.M, X) := ⟨s.f, s.hf⟩
 
 @[simp] theorem coe_toContinuousMap (s : BordismCycle.{u} n X) : ⇑s.toContinuousMap = s.f := rfl
 
 variable (n X) in
 /-- The empty cycle. -/
-def empty : BordismCycle.{u} n X :=
+@[expose] def empty : BordismCycle.{u} n X :=
   letI := ChartedSpace.empty (EuclideanSpace ℝ (Fin n)) PEmpty.{u + 1}
   { toSingularManifold := .empty X PEmpty (𝓡 n) }
 
 instance : IsEmpty (empty.{u} n X).M := inferInstanceAs (IsEmpty PEmpty)
 
 /-- The disjoint union of two cycles. -/
-def sum (s t : BordismCycle.{u} n X) : BordismCycle.{u} n X where
+@[expose] def sum (s t : BordismCycle.{u} n X) : BordismCycle.{u} n X where
   toSingularManifold := s.toSingularManifold.sum t.toSingularManifold
   t2Space := inferInstanceAs (T2Space (s.M ⊕ t.M))
 
 @[simp] theorem sum_f (s t : BordismCycle.{u} n X) : (s.sum t).f = Sum.elim s.f t.f := rfl
 
 /-- The pushforward of a cycle along a continuous map. -/
-def map (g : C(X, Y)) (s : BordismCycle.{u} n X) : BordismCycle.{u} n Y where
+@[expose] def map (g : C(X, Y)) (s : BordismCycle.{u} n X) : BordismCycle.{u} n Y where
   toSingularManifold := s.toSingularManifold.map g.continuous
   t2Space := s.t2Space
 
@@ -279,7 +281,7 @@ def reflCylinderDiffeomorph : (refl s).W
   ofDiffeomorphCylinderDiffeomorph_boundaryDiffeomorph_inr _ _ x
 
 /-- A bordism read backwards. -/
-def symm (B : Bordism s t) : Bordism t s where
+@[expose] def symm (B : Bordism s t) : Bordism t s where
   W := B.W
   F := B.F
   boundaryDiffeomorph := (Diffeomorph.sumComm (𝓡 n) t.M ∞ s.M).trans B.boundaryDiffeomorph
@@ -294,8 +296,15 @@ def symm (B : Bordism s t) : Bordism t s where
 @[simp] theorem symm_boundaryDiffeomorph_inr (B : Bordism s t) (x : s.M) :
     B.symm.boundaryDiffeomorph (.inr x) = B.boundaryDiffeomorph (.inl x) := rfl
 
+@[simp] theorem symm_symm (B : Bordism s t) : B.symm.symm = B := by
+  have h : B.symm.symm.boundaryDiffeomorph = B.boundaryDiffeomorph :=
+    Diffeomorph.ext (Sum.rec (fun _ ↦ rfl) fun _ ↦ rfl)
+  cases B
+  simp only [symm] at h ⊢
+  congr
+
 /-- A bordism from `s` to `t` read as a null-bordism of the disjoint union of `s` and `t`. -/
-def toEmpty (B : Bordism s t) : Bordism (s.sum t) (.empty n X) where
+@[expose] def toEmpty (B : Bordism s t) : Bordism (s.sum t) (.empty n X) where
   W := B.W
   F := B.F
   boundaryDiffeomorph := (Diffeomorph.sumEmpty (𝓡 n) (s.M ⊕ t.M) ∞).trans B.boundaryDiffeomorph
@@ -308,7 +317,7 @@ def toEmpty (B : Bordism s t) : Bordism (s.sum t) (.empty n X) where
     B.toEmpty.boundaryDiffeomorph (.inl x) = B.boundaryDiffeomorph x := rfl
 
 /-- The disjoint union of two bordisms. -/
-def sum (B : Bordism s t) (B' : Bordism s' t') : Bordism (s.sum s') (t.sum t') where
+@[expose] def sum (B : Bordism s t) (B' : Bordism s' t') : Bordism (s.sum s') (t.sum t') where
   W := B.W ⊕ B'.W
   F := ⟨Sum.elim B.F B'.F, B.F.continuous.sumElim B'.F.continuous⟩
   boundaryDiffeomorph := (Diffeomorph.sumSumSumComm (𝓡 n) ∞ s.M s'.M t.M t'.M).trans
@@ -348,7 +357,7 @@ def sum (B : Bordism s t) (B' : Bordism s' t') : Bordism (s.sum s') (t.sum t') w
   coe_boundarySumDiffeomorph_inr _
 
 /-- The image of a bordism under a continuous map. -/
-def map (g : C(X, Y)) (B : Bordism s t) : Bordism (s.map g) (t.map g) where
+@[expose] def map (g : C(X, Y)) (B : Bordism s t) : Bordism (s.map g) (t.map g) where
   W := B.W
   F := g.comp B.F
   boundaryDiffeomorph := B.boundaryDiffeomorph
@@ -359,6 +368,13 @@ def map (g : C(X, Y)) (B : Bordism s t) : Bordism (s.map g) (t.map g) where
 
 @[simp] theorem map_boundaryDiffeomorph (g : C(X, Y)) (B : Bordism s t) :
     (B.map g).boundaryDiffeomorph = B.boundaryDiffeomorph := rfl
+
+@[simp] theorem map_id (B : Bordism s t) : B.map (.id X) = B := rfl
+
+theorem map_comp {Z : Type*} [TopologicalSpace Z] (h : C(Y, Z)) (g : C(X, Y)) (B : Bordism s t) :
+    B.map (h.comp g) = (B.map g).map h := rfl
+
+@[simp] theorem map_symm (g : C(X, Y)) (B : Bordism s t) : (B.map g).symm = B.symm.map g := rfl
 
 end Bordism
 
