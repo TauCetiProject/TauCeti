@@ -117,6 +117,10 @@ theorem natDegree_plusFactor_eq_upperRootCount (p : ℂ[X]) :
 theorem plusFactor_dvd (p : ℂ[X]) : plusFactor p ∣ p :=
   plusFactor_eq_rootsFactor p ▸ rootsFactor_dvd _ p
 
+/-- The factor `M⁺` of `p ^ n` is the `n`-th power of that of `p`. -/
+theorem plusFactor_pow (p : ℂ[X]) (n : ℕ) : plusFactor (p ^ n) = plusFactor p ^ n := by
+  rw [plusFactor_eq_rootsFactor, plusFactor_eq_rootsFactor, rootsFactor_pow]
+
 /-! ### The factor `M⁻` -/
 
 /-- The monic factor `M⁻` of `p` whose roots are the roots of `p` in the lower half-plane, with
