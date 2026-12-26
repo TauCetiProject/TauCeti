@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import TauCeti.Topology.Sheaves.Godement.Basic
+import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Products
+import TauCeti.CategoryTheory.Limits.Pi
 
 /-!
 # Exactness of the Godement functor
@@ -42,16 +44,6 @@ namespace TauCeti.Topology
 
 variable (C : Type*) [Category.{u} C] [Abelian C] (X : TopCat.{u})
 
-/- Products of epimorphisms are epimorphisms when products are exact. -/
-private theorem epi_piMap [HasProducts.{u} C] [AB4StarOfSize.{u} C] {ι : Type u} {M N : ι → C}
-    (f : ∀ i, M i ⟶ N i) [∀ i, Epi (f i)] : Epi (Limits.Pi.map f) := by
-  have : Epi (Discrete.natTrans (F := Discrete.functor M) (G := Discrete.functor N)
-      fun i ↦ f i.as) :=
-    have (i : Discrete ι) : Epi ((Discrete.natTrans (F := Discrete.functor M)
-      (G := Discrete.functor N) fun i ↦ f i.as).app i) := inferInstanceAs (Epi (f i.as))
-    NatTrans.epi_of_epi_app _
-  exact inferInstanceAs (Epi (lim.map _))
-
 /-- If products are exact in `C`, the products of skyscraper sheaves of a family of epimorphisms
 form an epimorphism, even on sections over every open subset. -/
 theorem epi_skyscraperProductFunctor_map_hom_app [HasProducts.{u} C] [AB4StarOfSize.{u} C]
@@ -69,7 +61,6 @@ theorem epi_skyscraperProductFunctor_map_hom_app [HasProducts.{u} C] [AB4StarOfS
     · exact (isIso_of_isTerminal (isTerminalSkyscraperSheafObjObjOfNotMem (A := M x) hx)
         (isTerminalSkyscraperSheafObjObjOfNotMem (A := N x) hx)
         (ev.map ((skyscraperSheafFunctor x).map (α x)))).epi_of_iso _
-  have h' := epi_piMap C fun x ↦ ev.map ((skyscraperSheafFunctor x).map (α x))
   have h'' : ev.map (Limits.Pi.map fun x ↦ (skyscraperSheafFunctor x).map (α x)) =
       (PreservesProduct.iso ev _).hom ≫
         Limits.Pi.map (fun x ↦ ev.map ((skyscraperSheafFunctor x).map (α x))) ≫
@@ -89,16 +80,9 @@ variable [HasColimits C] [HasLimits C]
 include instCC in
 /-- The functor of all stalks is left exact: limits of families are computed at each point. -/
 theorem preservesFiniteLimits_stalksFunctor : PreservesFiniteLimits (stalksFunctor C X) :=
-  ⟨fun _ _ _ ↦ ⟨fun {K} ↦ ⟨fun hc ↦
-    have h (x : X) := isLimitOfPreserves
-      (TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C x) hc
-    let p (s : Cone (K ⋙ stalksFunctor C X)) (x : X) :
-        Cone (K ⋙ TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C x) :=
-      { pt := s.pt x
-        π := { app j := s.π.app j x, naturality _ _ f := congrFun (s.π.naturality f) x } }
-    ⟨{ lift s x := (h x).lift (p s x)
-       fac s j := funext fun x ↦ (h x).fac (p s x) j
-       uniq s m w := funext fun x ↦ (h x).uniq (p s x) (m x) fun j ↦ congrFun (w j) x }⟩⟩⟩⟩
+  ⟨fun _ _ _ ↦ ⟨fun {_} ↦ ⟨fun {c} hc ↦
+    ⟨((stalksFunctor C X).mapCone c).isLimitOfPiEval fun x ↦ isLimitOfPreserves
+      (TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C x) hc⟩⟩⟩⟩
 
 include instCC in
 /-- The Godement functor is left exact: it is the functor of all stalks followed by
