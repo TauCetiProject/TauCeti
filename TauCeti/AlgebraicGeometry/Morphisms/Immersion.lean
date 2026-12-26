@@ -6,6 +6,7 @@ Authors: Codex, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import Mathlib.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import Mathlib.RingTheory.Jacobson.Ring
 import Mathlib.RingTheory.Spectrum.Prime.Jacobson
@@ -115,6 +116,16 @@ theorem exists_comp_eq_of_isImmersion_of_range_subset [IsReduced Y] (g : Y ⟶ X
   have : IsIso (pullback.fst g i) := isIso_of_isClosedImmersion_of_surjective _
   exact ⟨inv (pullback.fst g i) ≫ pullback.snd g i, by
     rw [Category.assoc, ← pullback.condition, IsIso.inv_hom_id_assoc]⟩
+
+/-- A point is in the image of an immersion exactly when its residue-field morphism
+factors through the immersion. -/
+theorem mem_range_iff_exists_comp_fromSpecResidueField (i : Z ⟶ X) [IsImmersion i] (x : X) :
+    x ∈ Set.range i ↔ ∃ k : Spec (X.residueField x) ⟶ Z, k ≫ i = X.fromSpecResidueField x := by
+  refine ⟨fun hx ↦ (X.fromSpecResidueField x).exists_comp_eq_of_isImmersion_of_range_subset i ?_,
+    ?_⟩
+  · rwa [X.range_fromSpecResidueField, Set.singleton_subset_iff]
+  · rintro ⟨k, hk⟩
+    exact ⟨k default, by rw [← Scheme.Hom.comp_apply, hk, X.fromSpecResidueField_apply]⟩
 
 /-- For a quasi-compact immersion `i : Z ⟶ Y`, the ideal sheaf of the closed immersion
 `i.liftCoborder` of `Z` into the open `i.coborderRange` is the restriction of `ker i` to that open.

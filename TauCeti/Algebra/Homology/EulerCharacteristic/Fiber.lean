@@ -87,6 +87,28 @@ theorem sum_finrank_homology_fiber_eq_sum_finrank (p : PrimeSpectrum R) :
       (Finset.Icc a b) (HomologicalComplex.finrankSupport_homology_subset_Icc _ a b)]
   simp only [ComplexShape.eulerCharSignsUpInt_χ]
 
+omit hK in
+/-- Over a domain, the two finite projective terms of a two-term complex have equal rank
+if both homology groups of one residue fibre vanish. -/
+theorem finrank_eq_of_acyclic_fiber [IsDomain R] [K.IsStrictlyGE 0] [K.IsStrictlyLE 1]
+    (hP : ∀ i, Module.Finite R (K.X i) ∧ Module.Projective R (K.X i))
+    (p : PrimeSpectrum R) :
+    let Kₚ := ((ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)).mapHomologicalComplex
+      (.up ℤ)).obj K
+    Subsingleton (Kₚ.homology 0) → Subsingleton (Kₚ.homology 1) →
+    finrank R (K.X 0) = finrank R (K.X 1) := by
+  dsimp only
+  intro h₀ h₁
+  have hrank (j : ℤ) : finrank p.asIdeal.ResidueField (p.asIdeal.Fiber (K.X j)) =
+      finrank R (K.X j) := by
+    have : Module.Finite R (K.X j) := (hP j).1
+    have : Module.Projective R (K.X j) := (hP j).2
+    exact p.asIdeal.finrank_fiber_eq_finrank
+  have h := K.sum_finrank_homology_fiber_eq_sum_finrank (fun i ↦ (hP i).1) 0 1 p
+  rw [show Finset.Icc (0 : ℤ) 1 = {0, 1} by decide] at h
+  simp [finrank_eq_zero_of_subsingleton, hrank] at h
+  omega
+
 include a b in
 /-- The homology Euler characteristic of the fibres of a bounded complex of finite
 projective modules is locally constant on the prime spectrum. The homology modules themselves

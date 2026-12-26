@@ -204,4 +204,17 @@ theorem fittingIdeal_Spec
   rw [Scheme.IdealSheafData.ofIdealTop_ideal]
   simpa using M.fittingIdeal_ideal_top_Spec hM k
 
+/-- A module linearly equivalent to the global sections on a spectrum computes every
+Fitting ideal sheaf of a quasicoherent module with finite sections on affine opens. -/
+theorem fittingIdeal_Spec_of_linearEquiv {A : CommRingCat.{u}} (N : (Spec A).Modules)
+    [N.IsQuasicoherent] (hN : ∀ U : (Spec A).affineOpens, Module.Finite Γ(Spec A, U) Γ(N, U))
+    {P : Type u} [AddCommGroup P] [Module A P] [Module.Finite A P]
+    (e : P ≃ₗ[A] (moduleSpecΓFunctor (R := A)).obj N) (n : ℕ) :
+    N.fittingIdeal hN n = Scheme.IdealSheafData.ofIdealSpec (TauCeti.fittingIdeal A P n) := by
+  let eΓ : (moduleSpecΓFunctor (R := A)).obj N ≃ₗ[A] Γ(N, ⊤) := LinearEquiv.refl A _
+  have : Module.Finite A Γ(N, ⊤) := Module.Finite.equiv (e.trans eΓ)
+  rw [fittingIdeal_Spec]
+  exact congrArg (Scheme.IdealSheafData.ofIdealSpec (R := A))
+    (TauCeti.fittingIdeal_congr (e.trans eΓ) n).symm
+
 end AlgebraicGeometry.Scheme.Modules

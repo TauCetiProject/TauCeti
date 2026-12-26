@@ -67,43 +67,26 @@ private abbrev restrict {T U : Over S} (a : T ⟶ U) (P : bundle f s hs U) :
     bundle f s hs T :=
   P.pullback (baseChangeSection_comp_pullback_map f s hs a)
 
-private def restrictComp {T U V : Over S} (a : T ⟶ U) (b : U ⟶ V)
-    (P : bundle f s hs V) :
-    RigidifiedIso (restrict f s hs a (restrict f s hs b P)) (restrict f s hs (a ≫ b) P) := by
-  have h : baseChangeSection f s hs T ≫ (baseChangeMap f a ≫ baseChangeMap f b) =
-      (a.left ≫ b.left) ≫ baseChangeSection f s hs V := by
-    rw [← baseChangeMap_comp]
-    exact baseChangeSection_comp_pullback_map f s hs (a ≫ b)
-  let e := RigidifiedIso.pullbackComp (baseChangeSection_comp_pullback_map f s hs b)
-    (baseChangeSection_comp_pullback_map f s hs a) h P
-  exact e.trans (RigidifiedIso.pullbackCongr (baseChangeMap_comp f a b).symm h
-    (baseChangeSection_comp_pullback_map f s hs (a ≫ b)) P)
-
-private theorem restrictComp_hom {T U V : Over S} (a : T ⟶ U) (b : U ⟶ V)
+private theorem rigidifiedParameterPullbackCompIso_iso_hom {T U V : Over S}
+    (a : T ⟶ U) (b : U ⟶ V)
     (L : bundle f s hs V) :
-    (restrictComp f s hs a b L).iso.hom =
+    (rigidifiedParameterPullbackCompIso f s hs a b L).iso.hom =
       (Scheme.Modules.pullbackComp (baseChangeMap f a) (baseChangeMap f b)).hom.app
         L.lineBundle.obj ≫
       (Scheme.Modules.pullbackCongr (baseChangeMap_comp f a b).symm).hom.app L.lineBundle.obj := by
-  rw [restrictComp, RigidifiedIso.trans_iso, Iso.trans_hom]
-  simp only [RigidifiedIso.pullbackComp_iso, RigidifiedIso.pullbackCongr_iso, Iso.app_hom]
-  -- The underlying module of `restrict f s hs a P` is definitionally
-  -- `(Scheme.Modules.pullback (baseChangeMap f a)).obj P.lineBundle.obj`.
+  simp only [rigidifiedParameterPullbackCompIso_iso, Iso.trans_hom, Iso.app_hom]
   rfl
 
-private theorem restrictComp_inv {T U V : Over S} (a : T ⟶ U) (b : U ⟶ V)
+private theorem rigidifiedParameterPullbackCompIso_iso_inv {T U V : Over S}
+    (a : T ⟶ U) (b : U ⟶ V)
     (L : bundle f s hs V) :
-    (restrictComp f s hs a b L).iso.inv =
+    (rigidifiedParameterPullbackCompIso f s hs a b L).iso.inv =
       (Scheme.Modules.pullbackCongr (baseChangeMap_comp f a b).symm).inv.app
         L.lineBundle.obj ≫
       (Scheme.Modules.pullbackComp (baseChangeMap f a) (baseChangeMap f b)).inv.app
         L.lineBundle.obj := by
-  let e := (Scheme.Modules.pullbackComp (baseChangeMap f a) (baseChangeMap f b)).app
-      L.lineBundle.obj ≪≫
-    (Scheme.Modules.pullbackCongr (baseChangeMap_comp f a b).symm).app L.lineBundle.obj
-  have he : (restrictComp f s hs a b L).iso.hom = e.hom := by
-    simpa only [e, Iso.trans_hom, Iso.app_hom] using restrictComp_hom f s hs a b L
-  simpa only [e, Iso.trans_inv, Iso.app_inv] using (Iso.inv_eq_inv _ _).2 he
+  simp only [rigidifiedParameterPullbackCompIso_iso, Iso.trans_inv, Iso.app_inv]
+  rfl
 
 variable {T : Over S} {ι : Type v} {U : ι → Over S} (g : ∀ i : ι, U i ⟶ T)
 
@@ -125,8 +108,9 @@ private def pullTransition {V W A B : Over S} (r : W ⟶ V) (a : V ⟶ A) (b : V
     (L : bundle f s hs A) (M : bundle f s hs B)
     (e : RigidifiedIso (restrict f s hs a L) (restrict f s hs b M)) :
     RigidifiedIso (restrict f s hs (r ≫ a) L) (restrict f s hs (r ≫ b) M) :=
-  (restrictComp f s hs r a L).symm.trans
-    ((e.pullback (baseChangeSection_comp_pullback_map f s hs r)).trans (restrictComp f s hs r b M))
+  (rigidifiedParameterPullbackCompIso f s hs r a L).symm.trans
+    ((e.pullback (baseChangeSection_comp_pullback_map f s hs r)).trans
+      (rigidifiedParameterPullbackCompIso f s hs r b M))
 
 private abbrev qcoh {T : Over S} (L : bundle f s hs T) :
     qcohPseudofunctor.obj (.mk (op (pullback T.hom f))) :=
@@ -159,7 +143,8 @@ private theorem pullTransition_hom {V W A B : Over S} (r : W ⟶ V)
   rw [pullTransition, RigidifiedIso.trans_iso, Iso.trans_hom,
     RigidifiedIso.trans_iso, Iso.trans_hom]
   simp only [RigidifiedIso.symm_iso, RigidifiedIso.pullback_iso, Iso.symm_hom,
-    Functor.mapIso_hom, restrictComp_hom, restrictComp_inv]
+    Functor.mapIso_hom, rigidifiedParameterPullbackCompIso_iso_hom,
+    rigidifiedParameterPullbackCompIso_iso_inv]
   exact Category.assoc _ _ _
 
 private theorem pullQcohTransition_hom {V W A B : Over S} (r : W ⟶ V)

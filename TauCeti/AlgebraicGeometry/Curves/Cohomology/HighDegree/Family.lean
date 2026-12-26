@@ -188,10 +188,7 @@ theorem
   have : Flat (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
   have : ConnectedSpace C :=
     GeometricallyConnected.connectedSpace_of_subsingleton (C ↘ Spec (.of k))
-  have := Scheme.IsCurveOver.of_smooth_of_connected k C
-  have := SmoothOfRelativeDimension.smooth 1 (C ↘ Spec (.of k))
-  have := isDiscreteValuationRing_stalk_of_smooth k (X := C)
-  obtain ⟨U, V, hU, hV, hInter, hUV⟩ := hX.exists_two_affine_opens_inf_of_isCurveOver
+  obtain ⟨U, V, hU, hV, hInter, hUV⟩ := hX.exists_two_affine_opens_inf_of_smooth
   have := finite_cohomology_of_isProper R L.obj 0
   have := finite_cohomology_of_isProper R L.obj 1
   have hFlat (T : X.Opens) (hT : IsAffineOpen T) :
