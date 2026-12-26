@@ -9,10 +9,9 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import TauCeti.MeasureTheory.MeasurableSpace.Uniformization
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Topology.MetricSpace.GeodesicPath
-import Mathlib.Topology.ContinuousMap.SecondCountableSpace
-import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.MeasureTheory.MeasurableSpace.Analytic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Infinity.Basic
+import TauCeti.Topology.ContinuousMap.Polish
 
 /-!
 # Dynamic plans concentrated on geodesics
@@ -255,13 +254,6 @@ section Polish
 
 open TauCeti (geodesicPaths isClosed_geodesicPaths isClosed_setOf_mem_geodesicPaths_endpoints)
 
-/-- The space of paths in a Polish space is Polish. The complete metric is chosen inside the proof,
-so that this applies to a space with a metric that need not be complete. -/
-private theorem polishSpace_path (X : Type*) [TopologicalSpace X] [PolishSpace X] :
-    PolishSpace C(I, X) := by
-  let := TopologicalSpace.upgradeIsCompletelyMetrizable X
-  infer_instance
-
 variable {X : Type*} [MetricSpace X] [PolishSpace X] [MeasurableSpace X] [BorelSpace X]
 
 /-- **Measurable choice of geodesics.** On a metric space with a Polish topology, relative to an
@@ -274,7 +266,6 @@ theorem exists_measurable_ae_mem_geodesicPaths (π : Measure (X × X)) [SFinite 
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · exact ⟨fun z ↦ isEmptyElim z.1, measurable_of_empty _, .of_forall fun z ↦ isEmptyElim z.1⟩
   have : Nonempty C(I, X) := ⟨ContinuousMap.const I x₀⟩
-  have := polishSpace_path X
   let R : Set ((X × X) × C(I, X)) := {q | q.2 ∈ geodesicPaths X ∧ (q.2 0, q.2 1) = q.1}
   obtain ⟨G, hG, hGR⟩ :=
     isClosed_setOf_mem_geodesicPaths_endpoints.analyticSet.exists_measurable_ae_uniformization
@@ -309,7 +300,6 @@ theorem ae_exists_mem_geodesicPaths_endpointLaw (η : Measure C(I, X)) [SFinite 
     ∀ᵐ z ∂η.endpointLaw, ∃ γ ∈ geodesicPaths X, γ 0 = z.1 ∧ γ 1 = z.2 := by
   -- The pairs of endpoints of geodesic paths form an analytic set `S`, which is null-measurable
   -- for the endpoint law, so the measure of its complement is computed on path space.
-  have := polishSpace_path X
   set S := (fun γ : C(I, X) ↦ (γ 0, γ 1)) '' geodesicPaths X
   have hS : AnalyticSet S := isClosed_geodesicPaths.analyticSet.image_of_continuous (by fun_prop)
   have hSc : η.endpointLaw Sᶜ = 0 := by

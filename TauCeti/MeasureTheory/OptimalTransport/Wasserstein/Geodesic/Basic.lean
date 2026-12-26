@@ -309,13 +309,6 @@ theorem isLeast_wassersteinEDist_rpow_lintegral_curveAction [IsGeodesicSpace X] 
   · rintro _ ⟨η, hη, rfl, rfl, rfl⟩
     exact wassersteinEDist_rpow_le_lintegral_curveAction hη hp hp'
 
-end Polish
-
-section Complete
-
-variable {X : Type*} [MetricSpace X] [CompleteSpace X] [SecondCountableTopology X]
-  [MeasurableSpace X] [BorelSpace X]
-
 namespace WassersteinSpace
 
 variable [Fact (1 ≤ p)]
@@ -373,6 +366,19 @@ instance instIsGeodesicSpace [IsGeodesicSpace X] : IsGeodesicSpace (WassersteinS
         (wassersteinEDist_ne_top measurable_edist μ ν)
     obtain ⟨γ, hγ, -⟩ := exists_isGeodesicSegment_timeMarginal hη h0 h1 hopt
     exact ⟨γ, hγ⟩
+
+end WassersteinSpace
+
+end Polish
+
+section Complete
+
+variable {X : Type*} [MetricSpace X] [CompleteSpace X] [SecondCountableTopology X]
+  [MeasurableSpace X] [BorelSpace X]
+
+namespace WassersteinSpace
+
+variable [Fact (1 ≤ p)]
 
 /-- **Wasserstein geodesics are induced by optimal dynamic plans.** Let `X` be a complete separable
 metric space and `1 < p < ∞`. A geodesic segment `γ` of `P_p (X)` from `μ` to `ν` is the curve of
