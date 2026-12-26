@@ -82,7 +82,8 @@ theorem exists_monoidHom_isCondensedFamily_comp_eq (hf : Function.Surjective f) 
   obtain ⟨Ψ, hΨ, hΨι⟩ := hι.exists_monoidHom_fgContinuous_comp_eq hS
     (ψ := (Units.coeHom _).comp (r.comp g)) hgS fun N hN ↦ (h N hN).mono fun u ⟨d, hd⟩ ↦
       ⟨d, by simp [hd]⟩
-  have hΨι' (d : D) : Ψ.toHomUnits (ι d) = r (g d) := Units.ext (DFunLike.congr_fun hΨι d)
+  have hΨι' (d : D) : Ψ.toHomUnits (ι d) = r (g d) := Units.ext <| by
+    simpa using DFunLike.congr_fun hΨι d
   -- The points of `GLₙ` given by `Ψ` form a condensed family.
   let x : Γ →* WithConv (coordinateHopfAlgebra R n →ₐ[R] A) :=
     (pointsMulEquiv n).symm.toMonoidHom.comp Ψ.toHomUnits

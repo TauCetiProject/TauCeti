@@ -8,6 +8,8 @@ module
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.Separation.Connected
+import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.RingTheory.Finiteness.Cardinality
 import TauCeti.Topology.Algebra.Module.Compact
 
 /-!
@@ -22,9 +24,9 @@ about the elements `u` of `D` for which `ι u` is close to `1`.
 
 * `DenseRange.exists_fgContinuous_forall_eq`: a function on `D` with values in a finitely generated
   submodule extends if it is uniformly continuous.
-* `DenseRange.exists_monoidHom_fgContinuous_comp_eq`: a homomorphism `ψ` from `D` to a finite
-  algebra extends if, for each `N ≠ 0`, the elements of `D` close to `1` have the same value as an
-  `N`-th power.
+* `DenseRange.exists_monoidHom_fgContinuous_comp_eq`: for commutative `R`, a homomorphism `ψ` from
+  `D` to a finite algebra extends if, for each `N ≠ 0`, the elements of `D` close to `1` have the
+  same value as an `N`-th power.
 
 The extensions are unique by `TauCeti.FGContinuous.isClosed_eq`.
 
@@ -82,10 +84,10 @@ theorem exists_fgContinuous_forall_eq {M : Type*} [Ring R] [IsTopologicalRing R]
     .of_continuous (uniformContinuous_uniformly_extend he hι hf').continuous N.subtype, fun d ↦ ?_⟩
   exact congrArg Subtype.val (uniformly_extend_of_ind he hι hf' d)
 
-/-- **Extension of a homomorphism.** Let `ψ` be a homomorphism from `D` to an algebra with values in
-a subalgebra `S` that is finitely generated as a module. If, for each `N ≠ 0`, each element `u` with
-`ι u` close to `1` has the value `ψ u = ψ d ^ N` of an `N`-th power, then `ψ` extends to an
-FG-continuous homomorphism on `Γ`. -/
+/-- **Extension of a homomorphism.** Let `R` be commutative, and let `ψ` be a homomorphism from `D`
+to an `R`-algebra with values in a subalgebra `S` that is finitely generated as a module. If, for
+each `N ≠ 0`, each element `u` with `ι u` close to `1` has the value `ψ u = ψ d ^ N` of an `N`-th
+power, then `ψ` extends to an FG-continuous homomorphism on `Γ`. -/
 theorem exists_monoidHom_fgContinuous_comp_eq {B : Type*} [CommRing R] [IsTopologicalRing R]
     [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R] [Ring B] [Algebra R B]
     (hι : DenseRange ι) {S : Subalgebra R B} (hS : S.toSubmodule.FG) {ψ : D →* B}
@@ -95,14 +97,23 @@ theorem exists_monoidHom_fgContinuous_comp_eq {B : Type*} [CommRing R] [IsTopolo
   obtain ⟨F, hF, hFι⟩ := hι.exists_fgContinuous_forall_eq hS (f := ψ) hψ fun W hW ↦ by
     let _ : TopologicalSpace S.toSubmodule := moduleTopology R S.toSubmodule
     have : Module.Finite R S.toSubmodule := .of_fg hS
-    obtain ⟨N, hN, hNW⟩ := IsModuleTopology.exists_ne_zero_forall_pow_apply_sub_mem hW
-    let ψ' : D →* S := ψ.codRestrict S hψ
-    let L : D →* Module.End R S := (Algebra.lmul R S).toMonoidHom.comp ψ'
+    have := (IsCompactModule.of_isModuleTopology (R := R) (M := S.toSubmodule)).compactSpace
+    have := IsModuleTopology.toContinuousAdd R S.toSubmodule
+    have := AddSubgroup.quotient_finite_of_isOpen W.toAddSubgroup hW
+    have : Finite (S.toSubmodule ⧸ W) := .of_equiv _ W.quotientAddSubgroupEquiv.toEquiv
+    obtain ⟨N, hN, hNW⟩ := Module.End.exists_ne_zero_forall_pow_apply_sub_mem W
+    -- The action of `D` on `S` by left multiplication through `ψ`.
+    have hmem (z : D) : ∀ s ∈ S.toSubmodule, LinearMap.mulLeft R (ψ z) s ∈ S.toSubmodule := by
+      simpa using fun s hs ↦ S.mul_mem (hψ z) hs
+    let L : D →* Module.End R S.toSubmodule :=
+      { toFun z := (LinearMap.mulLeft R (ψ z)).restrict (hmem z)
+        map_one' := by ext; simp
+        map_mul' y z := by ext; simp }
+    have hL (z : D) (s : S.toSubmodule) : (L z s : B) = ψ z * s := by simp [L]
     filter_upwards [h N hN] with u ⟨y, hy⟩ d
-    have hL (z : D) (s : S) : (L z s : B) = ψ z * s := by simp [L, ψ']
-    convert hNW (L.toHomUnits y) (ψ' d) using 1
+    convert hNW (L.toHomUnits y) ⟨ψ d, hψ d⟩ using 1
     rw [MonoidHom.coe_toHomUnits, ← map_pow, Subtype.ext_iff, Submodule.coe_sub, hL]
-    simp [ψ', hy]
+    simp [hy]
   have hmul (x y : Γ) : F (x * y) = F x * F y := by
     have hcl : IsClosed {p : Γ × Γ | F (p.1 * p.2) = F p.1 * F p.2} :=
       (hF.comp continuous_mul).isClosed_eq

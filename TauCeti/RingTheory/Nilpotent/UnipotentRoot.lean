@@ -195,7 +195,7 @@ private theorem Algebra.inv_pow_mul_mul_pow_mem_adjoin {R B : Type*} [CommRing R
   -- The conjugate for `i` is a power of the one for `m * i`, so we may replace `i` by `m * i`.
   suffices H : (((F ^ (m * i))⁻¹ * T * F ^ (m * i) : Bˣ) : B) ∈ Algebra.adjoin R {(T : B)} by
     obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le (Nat.le_mul_of_pos_left i (Nat.pos_of_ne_zero hm))
-    rw [← TauCeti.pow_pow_inv_pow_mul_mul_pow_of_mul_mul_inv_eq_pow hFT i j, ← hj,
+    rw [← TauCeti.inv_pow_mul_mul_pow_pow_pow_of_mul_mul_inv_eq_pow hFT i j, ← hj,
       Units.val_pow_eq_pow_val]
     exact pow_mem H _
   have hTu : IsNilpotent ((T : B) ^ (q ^ (m * i) - 1) - 1) := by
@@ -205,7 +205,7 @@ private theorem Algebra.inv_pow_mul_mul_pow_mem_adjoin {R B : Type*} [CommRing R
     exact hT.isNilpotent_pow_sub_one c
   refine mem_adjoin_pow_of_isNilpotent (r := q ^ (m * i)) (by simpa using hq.pow _)
     (pow_ne_zero _ hq0) ?_ ?_ hTu
-  · simpa using TauCeti.pow_pow_inv_pow_mul_mul_pow_of_mul_mul_inv_eq_pow hFT 0 (m * i)
+  · simpa using TauCeti.inv_pow_mul_mul_pow_pow_pow_of_mul_mul_inv_eq_pow hFT 0 (m * i)
   · rwa [Units.val_mul, Units.val_mul, Units.isNilpotent_inv_mul_mul_pow_sub_one_iff]
 
 /-- **Conjugates under the tame relation.** Let `q > 1` be a unit of `R`, and let `F` and `T` be
