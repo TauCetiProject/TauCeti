@@ -82,9 +82,8 @@ noncomputable instance TorusCommHopfAlgCat.characterLatticeFunctor_essSurj :
     let er : (CommHopfAlgCat.geometricCharacterRepresentation T.obj.obj).ρ.Equiv M.obj.ρ :=
       Representation.Equiv.mk e fun σ ↦ by
         ext x
-        exact (congrArg e
-          (CommHopfAlgCat.geometricCharacterRepresentation_ρ_apply T.obj.obj σ x)).trans
-            (he σ x)
+        exact (congrArg e (CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply
+          T.obj.obj σ x)).trans (he σ x)
     refine ⟨T, ⟨ObjectProperty.isoMk _ ?_⟩⟩
     exact eqToIso (TorusCommHopfAlgCat.characterLatticeFunctor_obj_obj T) ≪≫ Rep.mkIso er
 

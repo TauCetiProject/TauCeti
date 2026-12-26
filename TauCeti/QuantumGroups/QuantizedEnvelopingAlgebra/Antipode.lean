@@ -31,6 +31,8 @@ are therefore preserved because the radical is homogeneous and stable under word
 * `TauCeti.QuantizedEnvelopingAlgebra.antipodeLinearEquiv_quantumDividedPower_e`,
   `antipodeLinearEquiv_quantumDividedPower_f`, `map_antipodeLinearEquiv`: divided-power formulas
   and naturality under `CartanDatum.Hom`.
+* `quantumDividedPower_normalizedF_mul_quantumDividedPower_normalizedE`:
+  `fᵢ^(n) eᵢ^(n) = Fᵢ^(n) Eᵢ^(n)`.
 
 ## References
 
@@ -92,6 +94,21 @@ theorem quantumDividedPower_normalizedF (i : ι) (n : ℕ) :
   rw [← normalizedF_def, ← neg_one_smul K, quantumDividedPower_smul, mul_smul] at h
   exact smul_right_injective (QuantizedEnvelopingAlgebra D q)
     (pow_ne_zero n (neg_ne_zero.mpr one_ne_zero)) h
+
+/-- `fᵢ^(n) eᵢ^(n) = Fᵢ^(n) Eᵢ^(n)` for Kashiwara's generators `eᵢ = Kᵢ⁻¹Eᵢ`, `fᵢ = FᵢKᵢ`. -/
+theorem quantumDividedPower_normalizedF_mul_quantumDividedPower_normalizedE (i : ι) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n *
+        quantumDividedPower (q ^ D.symmetrizer i) (normalizedE D q i) n =
+      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n *
+        quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n := by
+  rcases eq_or_ne (q ^ D.symmetrizer i) 0 with hq | hq
+  · -- Here every quantum integer is zero, and so is every divided power with `n ≠ 0`.
+    cases n with
+    | zero => simp
+    | succ n => simp [quantumDividedPower_def, hq, quantumFactorial_succ, quantumInteger_def]
+  rw [quantumDividedPower_normalizedF, quantumDividedPower_normalizedE, smul_mul_smul_comm,
+    pow_mul_pow_eq_one _ (inv_mul_cancel₀ hq), one_smul, mul_assoc, ← mul_assoc (_ ^ n),
+    pow_mul_pow_eq_one n (simpleK_mul_simpleKInv D q i), one_mul]
 
 private theorem antipode_commutator_self (i : ι) :
     MulOpposite.op (-(simpleKInv D q i * e D q i)) *

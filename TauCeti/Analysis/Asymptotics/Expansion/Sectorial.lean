@@ -27,6 +27,8 @@ constant for all `u ∈ U` (Loday-Richaud, Definition 1.1.1).
   `TauCeti.logSubsectorFilter_neBot`, `TauCeti.logSubsectorFilter_mono`,
   `TauCeti.tendsto_re_logSubsectorFilter` and `TauCeti.tendsto_ofReal_add_mul_I_logSubsectorFilter`:
   the filter of a closed subsector;
+* `TauCeti.isAsymptoticScale_cexp_logSubsectorFilter`: the powers of `z = exp ζ` form an
+  asymptotic scale along each closed subsector;
 * `TauCeti.HasSectorialExpansion.mono`: a sectorial expansion restricts to smaller sectors and
   parameter sets;
 * `TauCeti.hasSectorialExpansion_singleton_iff`: at a single parameter `u`, a sectorial expansion
@@ -101,6 +103,15 @@ a smaller filter. -/
 theorem logSubsectorFilter_mono {a a' b b' : ℝ} (ha : a ≤ a') (hb : b' ≤ b) :
     logSubsectorFilter a' b' ≤ logSubsectorFilter a b :=
   inf_le_inf_left _ (principal_mono.2 fun _ h ↦ Icc_subset_Icc ha hb h)
+
+/-- The monomials `zⁿ = exp (n ζ)` form an asymptotic scale as `z` tends to zero in a closed
+subsector. -/
+theorem isAsymptoticScale_cexp_logSubsectorFilter (a b : ℝ) :
+    IsAsymptoticScale (logSubsectorFilter a b) (fun n ζ ↦ cexp (n * ζ)) := by
+  simp only [exp_natCast_mul]
+  apply isAsymptoticScale_pow
+  rw [logSubsectorFilter_def]
+  exact tendsto_exp_comap_re_atBot.mono_left inf_le_left
 
 variable {P E : Type*}
 

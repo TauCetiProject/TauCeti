@@ -308,6 +308,19 @@ theorem heckeOperator_apply_mem_weightSpace {K' : Subgroup G} {χ' : K' →* A}
   rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← heckeOperator_apply_comp_inv_mul hf hv,
     h_scale, LinearMap.smul_apply]
 
+/-- A Hecke operator `∑ f(q) ρ(q)` keeps every submodule kept by the `ρ(g)` with `f g ≠ 0`. -/
+theorem heckeOperator_apply_mem {p : Submodule A W} {f : G → A}
+    (hp : ∀ g, f g ≠ 0 → ∀ v ∈ p, ρ g v ∈ p) {v : W} (hv : v ∈ p) :
+    ρ.heckeOperator K f v ∈ p := by
+  rw [heckeOperator_def]
+  refine finsum_induction (fun T : Module.End A W ↦ T v ∈ p) p.zero_mem
+    (fun _ _ h₁ h₂ ↦ p.add_mem h₁ h₂) fun q ↦ ?_
+  simp only [LinearMap.smul_apply]
+  by_cases hq : f q.out = 0
+  · rw [hq, zero_smul]
+    exact p.zero_mem
+  · exact p.smul_mem _ (hp _ hq _ hv)
+
 /-- **Hecke operators under semilinear intertwiners.** A `σ`-semilinear map `L` with
 `L ∘ ρ(g) = ρ'(g) ∘ L` for every `g` in the support of `f` carries the Hecke operator `ρ(f)` to
 `ρ'(σ ∘ f)`, for `f` supported on finitely many cosets of `K`. -/

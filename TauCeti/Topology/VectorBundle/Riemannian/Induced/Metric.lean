@@ -8,6 +8,8 @@ module
 public import TauCeti.Topology.VectorBundle.BundleMap
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
+import TauCeti.Analysis.InnerProductSpace.CoreTransport
+
 /-!
 # Fibre metrics induced by bundle isomorphisms
 
@@ -133,18 +135,13 @@ private def map (x : B) : WithInducedMetric G x →L[𝕜] E' x :=
 /-- The inner product `⟪G x u, G x v⟫` induced by `G x`, as the core of an inner product on a
 fibre of the copy. -/
 @[instance_reducible] def innerCore (x : B) :
-    InnerProductSpace.Core 𝕜 (WithInducedMetric G x) where
-  inner u v := ⟪map G x u, map G x v⟫_𝕜
-  conj_inner_symm u v := inner_conj_symm _ _
-  re_inner_nonneg u := inner_self_nonneg
-  add_left u v w := by rw [map_add, inner_add_left]
-  smul_left u v c := by rw [map_smul, inner_smul_left]
-  definite u h := (G x).injective <| (inner_self_eq_zero.1 h).trans (map_zero (G x)).symm
+    InnerProductSpace.Core 𝕜 (WithInducedMetric G x) :=
+  InnerProductSpace.toCore.comap (map G x).toLinearMap (G x).injective
 
 /-- The inner product core is the inner product of the images under `G x`. -/
 private theorem innerCore_inner (x : B) (u v : WithInducedMetric G x) :
     (innerCore G x).inner u v = ⟪map G x u, map G x v⟫_𝕜 :=
-  (rfl)
+  InnerProductSpace.Core.comap_inner _ _ _ _ _
 
 /-- The quadratic form of the inner product core is continuous at `0` for the topology of `E`. -/
 theorem continuousAt_innerCore (x : B) :
@@ -197,14 +194,20 @@ theorem toWithInducedMetric_symm_apply (x : B) (v : WithInducedMetric G x) :
 /-- **The induced metric.** The inner product of the copy is `⟪G x u, G x v⟫`. -/
 @[simp]
 theorem inner_toWithInducedMetric (x : B) (u v : E x) :
-    ⟪toWithInducedMetric G x u, toWithInducedMetric G x v⟫_𝕜 = ⟪G x u, G x v⟫_𝕜 :=
-  (rfl)
+    ⟪toWithInducedMetric G x u, toWithInducedMetric G x v⟫_𝕜 = ⟪G x u, G x v⟫_𝕜 := by
+  calc
+    _ = ⟪map G x (toWithInducedMetric G x u),
+        map G x (toWithInducedMetric G x v)⟫_𝕜 := innerCore_inner G x _ _
+    _ = _ := rfl
 
 /-- The inner product of two vectors of the copy is the inner product of their images under
 `G x`. -/
 theorem inner_apply (x : B) (u v : WithInducedMetric G x) :
-    ⟪u, v⟫_𝕜 = ⟪G x ((toWithInducedMetric G x).symm u), G x ((toWithInducedMetric G x).symm v)⟫_𝕜 :=
-  (rfl)
+    ⟪u, v⟫_𝕜 =
+      ⟪G x ((toWithInducedMetric G x).symm u), G x ((toWithInducedMetric G x).symm v)⟫_𝕜 := by
+  calc
+    _ = ⟪map G x u, map G x v⟫_𝕜 := innerCore_inner G x _ _
+    _ = _ := rfl
 
 /-- The norm of the copy is `‖G x u‖`. -/
 @[simp]

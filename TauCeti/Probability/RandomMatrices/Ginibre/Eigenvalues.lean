@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Kernel
-import Mathlib.Probability.IdentDistrib
-import TauCeti.Data.Fintype.Fiber
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.LexChamber
@@ -50,6 +53,8 @@ Both sides are probability measures, so the constant is one.
   `TauCeti.Probability.map_comp_roots_charpoly_ginibreComplex` and
   `TauCeti.Probability.integral_comp_roots_charpoly_ginibreComplex`: means and laws of statistics
   of the eigenvalues, through the determinantal ensemble.
+* `TauCeti.Probability.identDistrib_comp_diagonal_ginibreComplex`: the law of a function of the
+  matrix that depends only on the characteristic polynomial.
 * `TauCeti.Probability.ginibreComplex_eigenvalue_density`: the explicit density.
 * `TauCeti.Probability.lintegral_sum_perm_comp_ginibreComplex` and
   `TauCeti.Probability.map_comp_perm_ginibreComplex_prod_uniformOn`: the eigenvalues numbered in
@@ -269,6 +274,30 @@ theorem integral_comp_roots_charpoly_ginibreComplex {F : Type*} [NormedAddCommGr
         ∂determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k :=
   IdentDistrib.integral_eq ⟨hG.comp_roots_charpoly.aemeasurable, hG.aemeasurable,
     map_comp_roots_charpoly_ginibreComplex hG⟩
+
+/-- **Class functions of a complex Ginibre matrix.** A function `f` of an `n × n` complex Ginibre
+matrix that depends only on the characteristic polynomial has the law of `f (diagonal z)`, for `z`
+distributed as the determinantal ensemble of the Ginibre functions `φₖ`, `k < n`. -/
+theorem identDistrib_comp_diagonal_ginibreComplex {X : Type*} [MeasurableSpace X] {f : Mat → X}
+    (hf : ∀ ⦃A B : Mat⦄, A.charpoly = B.charpoly → f A = f B)
+    (hm : Measurable fun z : Fin n → ℂ ↦ f (diagonal z)) :
+    IdentDistrib f (fun z ↦ f (diagonal z)) (ginibreComplex n n)
+      (determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k) := by
+  -- Over `ℂ` the characteristic polynomial is determined by its roots.
+  have hfac : f.FactorsThrough fun A : Mat ↦ A.charpoly.roots := fun A B hAB ↦ hf <|
+    (IsAlgClosed.splits _).eq_of_roots_eq_of_leadingCoeff_eq (IsAlgClosed.splits _) hAB <| by
+      rw [A.charpoly_monic.leadingCoeff, B.charpoly_monic.leadingCoeff]
+  let G := Function.extend (fun A : Mat ↦ A.charpoly.roots) f fun _ ↦ f 0
+  have hG (A : Mat) : G A.charpoly.roots = f A := hfac.extend_apply _ A
+  have hGz (z : Fin n → ℂ) : G (Finset.univ.val.map z) = f (diagonal z) := by
+    rw [← roots_charpoly_diagonal, hG]
+  have hGm : Measurable fun z : Fin n → ℂ ↦ G (Finset.univ.val.map z) := by simpa only [hGz]
+  have h : IdentDistrib (fun A : Mat ↦ G A.charpoly.roots)
+      (fun z : Fin n → ℂ ↦ G (Finset.univ.val.map z)) (ginibreComplex n n)
+      (determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k) :=
+    ⟨hGm.comp_roots_charpoly.aemeasurable, hGm.aemeasurable,
+      map_comp_roots_charpoly_ginibreComplex hGm⟩
+  simpa only [hG, hGz] using h
 
 /-- **The complex Ginibre eigenvalue density** (Ginibre 1965). For a measurable statistic `G` of
 the characteristic roots of an `n × n` complex Ginibre matrix, counted with multiplicity,

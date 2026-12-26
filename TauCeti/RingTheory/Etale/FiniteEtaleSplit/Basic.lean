@@ -63,6 +63,8 @@ there only through sections of faithfully flat covers and roots of separable pol
 * `TauCeti.Algebra.IsTotallySplit.baseChange`: total splitting is stable under base change.
 * `TauCeti.Algebra.IsTotallySplit.tensorProduct_of_isScalarTower`: an algebra that becomes totally
   split over `B` stays totally split over every `B`-algebra.
+* `TauCeti.Algebra.IsTotallySplit.tensorProduct_of_algHom`: the same along an `R`-algebra map
+  `B →ₐ[R] C`.
 * `TauCeti.Algebra.IsTotallySplit.of_surjective`: an étale quotient of a totally split algebra is
   totally split.
 * `Algebra.IsFiniteSplit.of_surjective`: over a field, a quotient of a totally split algebra is
@@ -296,6 +298,17 @@ theorem tensorProduct_of_isScalarTower {B C S : Type*} [CommRing B] [CommRing C]
     [Algebra R B] [Algebra R C] [Algebra B C] [IsScalarTower R B C] [Algebra R S]
     (h : IsTotallySplit B (B ⊗[R] S)) : IsTotallySplit C (C ⊗[R] S) :=
   (h.baseChange C).of_algEquiv (Algebra.TensorProduct.cancelBaseChange R B C C S)
+
+open _root_.TensorProduct in
+/-- If an `R`-algebra `S` becomes totally split over an `R`-algebra `B`, then it stays totally
+split over every `R`-algebra `C` receiving an `R`-algebra map `f : B →ₐ[R] C`: make `C` a
+`B`-algebra through `f` and apply `tensorProduct_of_isScalarTower`. -/
+theorem tensorProduct_of_algHom {B C S : Type*} [CommRing B] [CommRing C] [CommRing S]
+    [Algebra R B] [Algebra R C] [Algebra R S]
+    (h : IsTotallySplit B (B ⊗[R] S)) (f : B →ₐ[R] C) : IsTotallySplit C (C ⊗[R] S) := by
+  let := f.toAlgebra
+  have : IsScalarTower R B C := .of_algHom f
+  exact h.tensorProduct_of_isScalarTower
 
 /-- **An étale quotient of a totally split algebra is totally split.** If `T` is totally split
 over `R` and `g : T →ₐ[R] T'` is surjective with `T'` étale over `R`, then `T'` is totally split:

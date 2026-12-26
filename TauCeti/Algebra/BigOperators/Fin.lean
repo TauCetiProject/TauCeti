@@ -61,6 +61,9 @@ A product over the indices `l` with `p l` and `l < j + 1` splits off its factor 
 holds (`Fin.prod_filter_and_val_lt_add_one`, additively `Fin.sum_filter_and_val_lt_add_one`).
 A partial product `∏_{l < j} f l` over `Fin n` gains the factor `f j` at the next step
 (`Fin.prod_filter_val_lt_succ`, additively `Fin.sum_filter_val_lt_succ`).
+In particular a product over `Fin (n + 1)` is the product over the indices below `n` times the last
+factor (`Fin.prod_univ_eq_prod_filter_val_lt_mul_last`, additively
+`Fin.sum_univ_eq_sum_filter_val_lt_add_last`).
 A product over `Fin i` through `Fin.castLE` is the product over the indices below `i : Fin n`
 (`Fin.prod_castLE_eq_prod_Iio`, additively `Fin.sum_castLE_eq_sum_Iio`).
 
@@ -107,7 +110,9 @@ compatibility between the two is needed) telescopes (`StrictMono.eq_add_sum_ite_
 
 Mathlib's `finSigmaFinEquiv` places the pair `⟨i, k⟩`, `k < m i`, at `∑_{i' < i} m i' + k`
 (`val_finSigmaFinEquiv_eq_sum_filter`), so pairs with an earlier first entry come earlier
-(`finSigmaFinEquiv_lt_of_fst_lt`). Read as the positions of `r` consecutive blocks of lengths
+(`finSigmaFinEquiv_lt_of_fst_lt`). For `k + l` blocks the first `k` blocks and the last `l` blocks
+are placed as for `k` and for `l` blocks alone (`finSigmaFinEquiv_castAdd`,
+`finSigmaFinEquiv_natAdd`). Read as the positions of `r` consecutive blocks of lengths
 `m i`, the cyclic successor `finRotate` moves inside a block to the next position of that block
 (`Fin.finRotate_finSigmaFinEquiv_of_lt`), and from the last position of a block to the first
 position of the cyclically next block, when that block is nonempty
@@ -480,6 +485,16 @@ theorem prod_filter_val_lt_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n 
     omega
   rw [hfilter, Finset.prod_insert (by simp), mul_comm]
 
+/-- A product over `Fin (n + 1)` is the product over the indices below `n` times the last factor.
+Compare `Fin.prod_univ_castSucc`, where the first product is over `Fin n`. -/
+@[to_additive /-- A sum over `Fin (n + 1)` is the sum over the indices below `n` plus the last
+term. Compare `Fin.sum_univ_castSucc`, where the first sum is over `Fin n`. -/]
+theorem prod_univ_eq_prod_filter_val_lt_mul_last {M : Type*} [CommMonoid M] {n : ℕ}
+    (f : Fin (n + 1) → M) :
+    ∏ i, f i = (∏ i with i.val < n, f i) * f (last n) := by
+  have h := prod_filter_val_lt_succ f n.lt_succ_self
+  rwa [Finset.filter_true_of_mem fun i _ ↦ i.isLt] at h
+
 /-- If two filtered products over `Fin (n + 1)` agree, and their first factors are nonzero and
 equal whenever the first index is selected, then the filtered products over the remaining indices
 agree. -/
@@ -679,6 +694,28 @@ theorem finSigmaFinEquiv_lt_of_fst_lt {r : ℕ} {m : Fin r → ℕ} {x y : (i : 
   rw [Finset.sum_insert (by simp)] at this
   have := x.2.isLt
   omega
+
+/-- Among `k + l` consecutive blocks, the positions in the first `k` blocks are the positions in
+these blocks alone. -/
+theorem finSigmaFinEquiv_castAdd {k l : ℕ} {n : Fin (k + l) → ℕ} (i : Fin k)
+    (j : Fin (n (Fin.castAdd l i))) :
+    finSigmaFinEquiv ⟨Fin.castAdd l i, j⟩ = Fin.cast (Fin.sum_univ_add n).symm
+      (Fin.castAdd _ (finSigmaFinEquiv (n := fun i ↦ n (Fin.castAdd l i)) ⟨i, j⟩)) := by
+  have h (x : Fin l) : ¬ k + (x : ℕ) < i := by omega
+  ext
+  simp [-finSigmaFinEquiv_apply, val_finSigmaFinEquiv_eq_sum_filter, Finset.sum_filter,
+    Fin.sum_univ_add, Fin.lt_def, h, -Fin.val_fin_lt]
+
+/-- Among `k + l` consecutive blocks, the positions in the last `l` blocks are the positions in
+these blocks alone, shifted by the total length of the first `k` blocks. -/
+theorem finSigmaFinEquiv_natAdd {k l : ℕ} {n : Fin (k + l) → ℕ} (i : Fin l)
+    (j : Fin (n (Fin.natAdd k i))) :
+    finSigmaFinEquiv ⟨Fin.natAdd k i, j⟩ = Fin.cast (Fin.sum_univ_add n).symm
+      (Fin.natAdd _ (finSigmaFinEquiv (n := fun i ↦ n (Fin.natAdd k i)) ⟨i, j⟩)) := by
+  have h (x : Fin k) : (x : ℕ) < k + i := by omega
+  ext
+  simp [-finSigmaFinEquiv_apply, val_finSigmaFinEquiv_eq_sum_filter, Finset.sum_filter,
+    Fin.sum_univ_add, Fin.lt_def, h, add_assoc, -Fin.val_fin_lt]
 
 namespace Fin
 
@@ -934,5 +971,13 @@ theorem sum_univ_finset_one {A : Type*} [AddCommMonoid A] (f : Finset (Fin 1) �
     ∑ s, f s = f ∅ + f {0} := by
   have h : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
   rw [h, Finset.sum_pair (by simp)]
+
+/-- If the first `p` entries of `C` are the rows of `P` and the last `p` are their negatives,
+then a sum over `C` splits into a sum over the rows of `P` and a sum over their negatives. -/
+theorem sum_comp_eq_sum_add_sum_neg {α M : Type*} [Neg α] [AddCommMonoid M] {p : ℕ}
+    {C : Fin (p + p) → α} {P : Fin p → α} (hpos : ∀ k, C (Fin.castAdd p k) = P k)
+    (hneg : ∀ k, C (Fin.natAdd p k) = -P k) (f : α → M) :
+    ∑ k, f (C k) = ∑ k, f (P k) + ∑ k, f (-P k) := by
+  simp only [Fin.sum_univ_add, hpos, hneg]
 
 end Fin

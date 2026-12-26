@@ -75,7 +75,11 @@ weighted homogeneous polynomials of degree `n m`. The Adams operations are
 * `TauCeti.PreLambdaStructure.mvPolynomial_adams_monomial`,
   `TauCeti.PreLambdaStructure.mvPolynomial_adams_smul_map`: `ψⁿ (a xˢ) = ψⁿ(a) x^(n s)`, and
   `ψⁿ (a p) = ψⁿ(a) p(x₀ⁿ, x₁ⁿ, …)` for `p` with integer coefficients and `n ≥ 1`.
-* `TauCeti.PreLambdaStructure.mvPolynomial_lambda_sum_X`: `λⁿ (x₀ + ⋯ + x_(d-1)) = eₙ`.
+* `TauCeti.PreLambdaStructure.mvPolynomial_binomial_adams_apply`: over a binomial ring
+  `ψⁿ p = p(x₀ⁿ, x₁ⁿ, …)` for `n ≥ 1`.
+* `TauCeti.PreLambdaStructure.mvPolynomial_lambda_sum_X`: `λⁿ (x₀ + ⋯ + x_(d-1)) = eₙ`, and
+  `TauCeti.PreLambdaStructure.mvPolynomial_lambda_sum_X_comp`: `λⁿ (∑ⱼ x_(f(j)))` is `eₙ`
+  evaluated at the family `x_(f(j))`, for any map `f` from a finite type to the variables.
 
 ## References
 
@@ -361,13 +365,14 @@ theorem mvPolynomial_adams_smul_map (n : ℕ) (a : A) (p : MvPolynomial σ ℤ) 
     rw [← zsmul_eq_mul', ← zsmul_eq_mul', map_zsmul]
   | add p q hp hq => rw [map_add, smul_add, map_add, hp, hq, map_add, smul_add]
 
-/-- **The Adams operations of the line-monomial structure on `ℤ[σ]`** are the substitutions
-`xᵢ ↦ xᵢⁿ`: `ψⁿ p = MvPolynomial.expand n p` for `n ≥ 1`. -/
+/-- **The Adams operations of the line-monomial structure over a binomial ring**, such as `ℤ` or a
+`ℚ`-algebra, are the substitutions `xᵢ ↦ xᵢⁿ`: `ψⁿ p = MvPolynomial.expand n p` for `n ≥ 1`. -/
 @[simp]
-theorem mvPolynomial_binomial_int_adams_apply {n : ℕ} (hn : n ≠ 0) (p : MvPolynomial σ ℤ) :
-    (mvPolynomial (binomial ℤ) σ).adams n p = expand n p := by
-  simpa [binomial_adams_apply hn, MvPolynomial.map_id] using
-    mvPolynomial_adams_smul_map (Λ := binomial ℤ) n 1 p
+theorem mvPolynomial_binomial_adams_apply [BinomialRing A] {n : ℕ} (hn : n ≠ 0)
+    (p : MvPolynomial σ A) : (mvPolynomial (binomial A) σ).adams n p = expand n p := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial s a => rw [mvPolynomial_adams_monomial, binomial_adams_apply hn, expand_monomial]
+  | add p q hp hq => rw [map_add, hp, hq, map_add]
 
 /-- **The λ-operations on the sum of the variables** are the elementary symmetric polynomials:
 `λⁿ (x₀ + ⋯ + x_(d-1)) = eₙ`, as the sum of `d` line elements. Here `1` is assumed to be a line
@@ -379,6 +384,15 @@ theorem mvPolynomial_lambda_sum_X [Fintype σ] (h : Λ.IsLine 1) (n : ℕ) :
     rw [mk_esymm_eq_prod_one_add_X, totalSeries_sum]
     exact Finset.prod_congr rfl fun i _ => (isLine_mvPolynomial_X h i).totalSeries_eq
   simpa using congrArg (PowerSeries.coeff n) h
+
+/-- **The λ-operations on a sum of variables** `x_(f(j))`, for a map `f` from a finite type to the
+type of the variables, are the elementary symmetric polynomials evaluated at the family `x_(f(j))`.
+The map `f` need not be injective, so variables may be repeated. Here `1` is assumed to be a line
+element of the coefficients. -/
+@[simp]
+theorem mvPolynomial_lambda_sum_X_comp [Fintype σ] (h : Λ.IsLine 1) (f : σ → τ) (n : ℕ) :
+    (mvPolynomial Λ τ).lambda n (∑ i, X (f i)) = rename f (esymm σ A n) := by
+  simpa [h] using ((mvPolynomialRename (Λ := Λ) f).map_lambda n (∑ i, X i)).symm
 
 end PreLambdaStructure
 

@@ -305,13 +305,9 @@ theorem weightedHomogeneousSubmodule_degree_zero_eq_range_rename {R : Type*} [Co
   constructor
   · intro hp
     obtain ⟨q, hq⟩ := exists_rename_eq_of_vars_subset_range p (fun a : ι ↦ (a, Sum.inr 0))
-      (fun a a' h ↦ congrArg Prod.fst h) fun i hi ↦ by
-        obtain ⟨d, hd, hid⟩ := (mem_vars_iff_mem_support i).mp hi
-        have hle := Finsupp.le_weight_of_ne_zero degree_nonneg
-          (Finsupp.mem_support_iff.mp hid)
-        rw [hp (mem_support_iff.mp hd)] at hle
-        exact ⟨i.1, ((degree_eq_zero_iff i).mp
-          (le_antisymm hle (degree_nonneg i))).symm⟩
+      (fun a a' h ↦ congrArg Prod.fst h) fun i hi ↦
+        ⟨i.1, ((degree_eq_zero_iff i).mp
+          (le_antisymm (hp.le_of_mem_vars degree_nonneg hi) (degree_nonneg i))).symm⟩
     exact ⟨q, hq⟩
   · rintro ⟨q, rfl⟩
     refine IsWeightedHomogeneous.rename (w := 0) (fun d _ ↦ ?_) _ fun a ↦ ?_
