@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.GroupTheory.FreeGroup.Reduce
+public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.FreeGroup.Reduce
 
@@ -87,6 +88,17 @@ theorem const_apply (x : α × Bool) (n : ℕ) : const x n = x := (rfl)
 /-- Different letters give different constant words. -/
 theorem const_injective : Injective (const : α × Bool → InfiniteReducedWord α) :=
   fun x y h ↦ by simpa using DFunLike.congr_fun h 0
+
+/-- There are at least three infinite reduced words in at least two generators. -/
+theorem three_le_card [Nontrivial α] : 3 ≤ ENat.card (InfiniteReducedWord α) := by
+  have hα : 2 ≤ ENat.card α := by
+    simpa [one_add_one_eq_two] using
+      Order.add_one_le_of_lt ((ENat.one_lt_card_iff_nontrivial α).2 ‹_›)
+  calc
+    3 ≤ 2 * 2 := by decide
+    _ ≤ ENat.card α * ENat.card Bool := by gcongr; simp
+    _ = ENat.card (α × Bool) := (ENat.card_prod α Bool).symm
+    _ ≤ ENat.card (InfiniteReducedWord α) := ENat.card_le_card_of_injective const_injective
 
 /-- The infinite reduced word obtained by deleting the first `n` letters. -/
 def drop (n : ℕ) (ξ : InfiniteReducedWord α) : InfiniteReducedWord α :=

@@ -175,14 +175,6 @@ theorem isConicalPoint [Finite α] (ξ : InfiniteReducedWord α) :
     simp only [comp_apply] at hn
     rw [← hn, inv_initial_smul_apply_of_ne hk hik, inv_initial_smul_apply_of_ne hη (by lia)]
 
-/-- There are at least three infinite reduced words in at least two generators. -/
-theorem three_le_card [Nontrivial α] : 3 ≤ ENat.card (InfiniteReducedWord α) := by
-  obtain ⟨a, b, hab⟩ := exists_pair_ne α
-  refine (nonempty_distinctTriples_iff (G := FreeGroup α)).1
-    ⟨const ∘ ![(a, true), (a, false), (b, true)], mem_distinctTriples_iff.2 ?_⟩
-  refine const_injective.comp fun i j hij ↦ ?_
-  fin_cases i <;> fin_cases j <;> simp_all [Ne.symm hab]
-
 /-- The action of a free group with finitely many, but at least two, generators on infinite reduced
 words is geometrically finite. All points are conical. -/
 theorem isGeometricallyFiniteAction [Finite α] [Nontrivial α] :
