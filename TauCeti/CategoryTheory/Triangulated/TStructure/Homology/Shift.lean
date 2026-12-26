@@ -28,6 +28,17 @@ vanishing in degrees above `n` characterizes the aisle `t.le n`; the dual statem
 objects bounded below. In particular, cohomology detects zero objects among bounded objects.
 No nondegeneracy assumption on the t-structure is required.
 
+## Main results
+
+* `CategoryTheory.Triangulated.TStructure.isZero_homologyZero_shift_obj_of_isLE` and
+  `CategoryTheory.Triangulated.TStructure.isZero_homologyZero_shift_obj_of_isGE`: cohomology
+  vanishes outside the t-bounds of an object.
+* `CategoryTheory.Triangulated.TStructure.le_le_inverseImage_homologyZero_shift` and
+  `CategoryTheory.Triangulated.TStructure.ge_le_inverseImage_homologyZero_shift`: hence, in those
+  degrees, it is in every class of objects of the heart which contains the zero objects.
+* `CategoryTheory.Triangulated.TStructure.homologyZero_shift_map_injective`: for `X ≤ n` and
+  `Y ≥ n`, the functor `Hⁿ` is injective on the morphisms `X ⟶ Y`.
+
 ## References
 
 * [Beilinson, Bernstein, Deligne, Gabber, *Faisceaux pervers*][bbd-1982], 1.3.5–1.3.7.
@@ -54,6 +65,31 @@ lemma isZero_homologyZero_shift_obj_iff (X : C) (n : ℤ) :
     IsZero ((t.homologyZero.shift n).obj X) ↔ IsZero ((t.truncGELE 0 0).obj (X⟦n⟧)) :=
   ((t.homologyZero.isoShift n).app X).isZero_iff.symm.trans (t.isZero_homologyZero_obj_iff _)
 
+/-- Let `P` be a class of objects of the heart of `t`, closed under isomorphisms. The cohomology of
+`X⟦a⟧` in degree `n'` is in `P` if and only if the cohomology of `X` in degree `a + n'` is. -/
+lemma prop_homologyZero_shift_obj_shift_iff (P : ObjectProperty t.heart.FullSubcategory)
+    [P.IsClosedUnderIsomorphisms] {n a n' : ℤ} (h : a + n' = n) (X : C) :
+    P ((t.homologyZero.shift n').obj (X⟦a⟧)) ↔ P ((t.homologyZero.shift n).obj X) :=
+  -- `(shiftFunctor C a ⋙ G).obj X` is `G.obj (X⟦a⟧)` by definition.
+  P.prop_iff_of_iso ((t.homologyZero.shiftIso a n' n h).app X)
+
+/-- Let `P` be a class of objects of the heart of `t`, closed under isomorphisms. The cohomology of
+`X` in degree `0`, for the shift sequence, is in `P` if and only if `H⁰ X` is. -/
+lemma prop_homologyZero_shift_zero_obj_iff (P : ObjectProperty t.heart.FullSubcategory)
+    [P.IsClosedUnderIsomorphisms] (X : C) :
+    P ((t.homologyZero.shift (0 : ℤ)).obj X) ↔ P (t.homologyZero.obj X) :=
+  P.prop_iff_of_iso ((t.homologyZero.isoShiftZero ℤ).app X)
+
+/-- For `X ≤ n` and `Y ≥ n`, the functor `Hⁿ` is injective on the morphisms `X ⟶ Y`. -/
+lemma homologyZero_shift_map_injective (X Y : C) (n : ℤ) [t.IsLE X n] [t.IsGE Y n] :
+    Function.Injective ((t.homologyZero.shift n).map : (X ⟶ Y) → _) := by
+  have : t.IsLE (X⟦n⟧) 0 := t.isLE_shift X n n 0
+  have : t.IsGE (Y⟦n⟧) 0 := t.isGE_shift Y n n 0
+  intro f g h
+  refine (shiftFunctor C n).map_injective (t.homologyZero_map_injective (X⟦n⟧) (Y⟦n⟧) ?_)
+  rw [← cancel_mono ((t.homologyZero.isoShift n).hom.app Y), Functor.isoShift_hom_naturality,
+    Functor.isoShift_hom_naturality, h]
+
 /-- Above an upper t-bound, cohomology vanishes. -/
 lemma isZero_homologyZero_shift_obj_of_isLE (X : C) (a n : ℤ) [t.IsLE X a]
     (h : a < n) : IsZero ((t.homologyZero.shift n).obj X) := by
@@ -69,6 +105,22 @@ lemma isZero_homologyZero_shift_obj_of_isGE (X : C) (a n : ℤ) [t.IsGE X a]
     (t.isZero_homologyZero_obj_iff Y).mpr
       ((t.truncGE 0).map_isZero (t.isZero_truncLE_obj_of_isGE 0 1 (by omega) Y))) X (a := a)
     (by omega)
+
+/-- Let `P` be a class of objects of the heart of `t` which contains the zero objects. The
+cohomology of an object `≤ n` in a degree `m > n` is in `P`. -/
+lemma le_le_inverseImage_homologyZero_shift (P : ObjectProperty t.heart.FullSubcategory)
+    [P.ContainsZero] [P.IsClosedUnderIsomorphisms] {n m : ℤ} (h : n < m) :
+    t.le n ≤ P.inverseImage (t.homologyZero.shift m) := fun X hX ↦
+  have : t.IsLE X n := ⟨hX⟩
+  P.prop_of_isZero (t.isZero_homologyZero_shift_obj_of_isLE X n m h)
+
+/-- Let `P` be a class of objects of the heart of `t` which contains the zero objects. The
+cohomology of an object `≥ n` in a degree `m < n` is in `P`. -/
+lemma ge_le_inverseImage_homologyZero_shift (P : ObjectProperty t.heart.FullSubcategory)
+    [P.ContainsZero] [P.IsClosedUnderIsomorphisms] {n m : ℤ} (h : m < n) :
+    t.ge n ≤ P.inverseImage (t.homologyZero.shift m) := fun X hX ↦
+  have : t.IsGE X n := ⟨hX⟩
+  P.prop_of_isZero (t.isZero_homologyZero_shift_obj_of_isGE X n m h)
 
 /-- An object which is both `≤ a` and `≥ a` has cohomology only in degree `a`. -/
 lemma isZero_homologyZero_shift_obj_of_ne (X : C) (a n : ℤ) [t.IsLE X a] [t.IsGE X a]

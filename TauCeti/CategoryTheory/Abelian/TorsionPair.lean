@@ -64,6 +64,12 @@ namespace Abelian
 
 variable {C : Type*} [Category* C] [Abelian C] {T F : ObjectProperty C}
 
+/-- A torsion-free class contains a zero object. For a torsion class, Mathlib's instances give
+this. -/
+instance (F : ObjectProperty C) [IsTorsionFreeClass F] : F.ContainsZero := by
+  rw [← IsTorsionFreeClass.rightOrthogonal_leftOrthogonal_eq F]
+  infer_instance
+
 /-- A torsion pair `(T, F)` in an abelian category is a torsion theory in which every object `X`
 has a torsion sequence: a short exact sequence `0 ⟶ A ⟶ X ⟶ B ⟶ 0` with `A` in `T` and `B` in `F`.
 To construct one from the vanishing of the morphisms from `T` to `F` and the torsion sequences, use
