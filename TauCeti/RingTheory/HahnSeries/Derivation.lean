@@ -12,6 +12,8 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
 public import TauCeti.RingTheory.HahnSeries.Multiplication
 
+import TauCeti.Data.Finset.MulAntidiagonal
+
 /-!
 # Derivations of Hahn series
 
@@ -259,21 +261,11 @@ def mapCoeffsHahnSeries (D : Derivation R A M) :
           (a := k) (s := g.support) g.isPWO_support (hs g),
         HahnModule.coeff_smul_right (x := g) (y := HahnModule.of A (f.map d))
           (a := k) (s := f.support) f.isPWO_support (hs f)]
-      have hswap :
-          (∑ ij ∈ Finset.antidiagonal g.isPWO_support f.isPWO_support k,
-            g.coeff ij.1 • D (f.coeff ij.2)) =
-          ∑ ij ∈ Finset.antidiagonal f.isPWO_support g.isPWO_support k,
-            g.coeff ij.2 • D (f.coeff ij.1) := by
-        exact Finset.sum_equiv (Equiv.prodComm _ _)
-          (fun _ ↦ Finset.swap_mem_antidiagonal.symm) (by intro ij _; rfl)
       simp only [Equiv.symm_apply_apply, HahnSeries.map_coeff, ZeroHom.coe_mk, d]
-      have had (x y : HahnSeries Γ A) :
-          Finset.VAddAntidiagonal k
-            (Set.VAddAntidiagonal.finite_of_isPWO x.isPWO_support y.isPWO_support k) =
-          Finset.antidiagonal x.isPWO_support y.isPWO_support k := by
-        ext ij
-        simp only [Finset.mem_vaddAntidiagonal, Finset.mem_antidiagonal, vadd_eq_add]
-      rw [had, had, hswap, ← Finset.sum_add_distrib]
+      rw [Finset.vaddAntidiagonal_eq_antidiagonal f.isPWO_support g.isPWO_support,
+        Finset.vaddAntidiagonal_eq_antidiagonal g.isPWO_support f.isPWO_support,
+        Finset.sum_antidiagonal_swap g.isPWO_support f.isPWO_support k
+          (fun i j ↦ g.coeff i • D (f.coeff j)), ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun ij _ ↦ D.leibniz (f.coeff ij.1) (g.coeff ij.2) }
 
 /-- The coefficient formula for the module-valued derivation on the entire Hahn series. -/
