@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.CompletedLattice
 
 On an integral locally Noetherian scheme of dimension at most one, the scalar extensions of
 a rational horizontal map at codimension-one points detect whether it extends regularly.
+It suffices for completion to be faithfully flat at those points.
 -/
 
 public section
@@ -27,7 +28,9 @@ open TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
 universe u
 
-variable {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X] {σ : X ≅ X}
+variable {X : Scheme.{u}} [IsIntegral X] {σ : X ≅ X}
+  [∀ p : CodimensionOnePoint X,
+    Module.FaithfullyFlat (X.stalkSubring p) (X.completedStalkSubring p)]
   (hX : ∀ y : X, Order.coheight y ≤ 1) {E F : RationalDifferenceConnection σ}
 
 include hX
