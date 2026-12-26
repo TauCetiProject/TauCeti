@@ -61,6 +61,10 @@ converse.
   `TauCeti.BundleTest.isLocallyAt_iff`, its characterization in every chart and frame.
 * `TauCeti.BundleTest.isOpen_setOf_isLocallyAt`: the points near which `T` satisfies `P` form an
   open set, and the rules for sums, differences, negatives and scalar multiples.
+* `TauCeti.BundleTest.isLocallyAt_algebraMap_postcomp_iff`,
+  `TauCeti.BundleTest.isLocallyAt_conj_postcomp_iff`: it is the same condition for a real functional
+  and for that functional read as a complex one, and, if conjugation preserves `P`, for a complex
+  functional and its conjugate.
 * `TauCeti.BundleTest.exists_forall_isLocallyAt`: on a manifold without boundary, for a scale of
   notions of local regularity in which every distribution has a finite order near each point,
   every functional on bundle tests has a finite order near every compact set.
@@ -282,6 +286,23 @@ near `x` satisfies `P` near `x`. -/
 theorem IsLocallyAt.sub (hP : IsInvariantLocalRegularity P) (h : IsLocallyAt P T x)
     (h' : IsLocallyAt P T' x) : IsLocallyAt P (T - T') x := by
   simpa [sub_eq_add_neg] using h.add hP (h'.neg hP.toIsLocalRegularity)
+
+/-- Whether `T` satisfies a notion of local regularity `P` near `x` does not depend on the field `T`
+is taken to have values in. No property of `P` is needed. -/
+theorem isLocallyAt_algebraMap_postcomp_iff :
+    IsLocallyAt P (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) x ↔
+      IsLocallyAt P T x := by
+  simp only [isLocallyAt_def, chartComponent_algebraMap_postcomp]
+
+/-- If complex conjugation preserves the notion of local regularity `P`, as it does for being `H^s`
+or `H^{s,p}`, then the conjugate `s ↦ conj (T s)` of a complex functional on bundle tests satisfies
+`P` near `x` exactly when `T` does. -/
+theorem isLocallyAt_conj_postcomp_iff {T : BundleTest I F V →L_c[ℝ] ℂ}
+    (hconj : ∀ (Ω : Opens E) (S : 𝓓'(Ω, ℂ)) (y : E),
+      P Ω (mapCLM conjCLE.toContinuousLinearMap S) y ↔ P Ω S y) :
+    IsLocallyAt P (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) x ↔
+      IsLocallyAt P T x := by
+  simp only [isLocallyAt_def, chartComponent_conj_postcomp, hconj]
 
 /-! ### Manifolds without boundary -/
 

@@ -426,6 +426,7 @@ variable {E' H' N F' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
   [∀ y, TopologicalSpace (W y)] [TopologicalSpace (TotalSpace F' W)]
   [FiberBundle F' W] [VectorBundle ℝ F' W]
   [ContMDiffVectorBundle ∞ F' W J] [IsManifold J ∞ N]
+  {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebra ℝ 𝕜'] [NormedAlgebra 𝕜' ℂ] [IsScalarTower ℝ 𝕜' ℂ]
 
 /-- **Wave front sets of pullbacks.** Let `f : M → N` come with linear maps
 `A x : T_x M → T_{f x} N`, for instance `D f(x)`. If `S` is microlocally smooth at every nonzero
@@ -433,7 +434,7 @@ covector `ξ` at `x` such that `T` is microlocally smooth at `f x` at every `η`
 `η ∘ A x = ξ`, then every covector of the wave front set of `S` at `x` is `η ∘ A x` for some
 `(f x, η)` in the wave front set of `T`. -/
 theorem waveFrontSet_subset_of_isMicrolocallySmoothAt {S : BundleTest I F V →L_c[ℝ] 𝕜}
-    {T : BundleTest J F' W →L_c[ℝ] ℝ} {f : M → N}
+    {T : BundleTest J F' W →L_c[ℝ] 𝕜'} {f : M → N}
     {A : ∀ x, TangentSpace I x →L[ℝ] TangentSpace J (f x)}
     (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), ξ ≠ 0 →
       (∀ η : TangentSpace J (f x) →L[ℝ] ℝ, η ∘L A x = ξ → IsMicrolocallySmoothAt T (f x) η) →

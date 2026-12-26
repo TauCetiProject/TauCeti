@@ -18,8 +18,9 @@ real inner product space `E`, and let `T` be a continuous real-linear functional
 `TauCeti.BundleTest I F V`, with real or complex values, for instance a distributional section of a
 bundle (`TauCeti.BundleDistribution`). In a smooth chart `c` with smooth inverse and a bundle frame
 `t` over its source, `T` has a local representative on the chart target
-(`Bundle.Trivialization.chartDistributionCLM`), a distribution with values in the dual of the model
-fibre `F`. Its component along `v : F` (`Bundle.Trivialization.chartComponent`) is the complex
+(`Bundle.Trivialization.chartDistributionCLM`), a distribution with values in the real-linear maps
+from the model fibre `F` to the field of values of `T` (the dual of `F` for real `T`). Its
+component along `v : F` (`Bundle.Trivialization.chartComponent`) is the complex
 distribution `φ ↦ T (φ • v)` on the chart target, the test function `φ • v` being extended to a
 bundle test through the chart and the frame. The functional `T` is **`H^s` near `x`**
 (`TauCeti.BundleTest.IsLocallySobolevAt`) when, in some such chart at `x` and frame, all these
@@ -57,6 +58,12 @@ Sobolev space `H^s_loc` above (`TauCeti.BundleTest.isLocallyMemSobolevAt_two_iff
   and `TauCeti.BundleTest.isLocallyMemSobolevAt_iff`, its characterization in every chart and
   frame for `1 < p < ∞`; `TauCeti.BundleTest.isLocallyMemSobolevAt_two_iff` compares it with
   `TauCeti.BundleTest.IsLocallySobolevAt` for `p = 2`.
+* `TauCeti.BundleTest.isLocallySobolevAt_conj_postcomp_iff`,
+  `TauCeti.BundleTest.isLocallyMemSobolevAt_conj_postcomp_iff`: a complex functional and its
+  conjugate are `H^s`, or `H^{s,p}`, near the same points; by
+  `TauCeti.BundleTest.isLocallySobolevAt_algebraMap_postcomp_iff` and
+  `TauCeti.BundleTest.isLocallyMemSobolevAt_algebraMap_postcomp_iff`, reading a real functional as
+  a complex one changes neither.
 * `TauCeti.BundleTest.exists_forall_isLocallyMemSobolevAt`: on a manifold without boundary every
   functional on bundle tests has, for `1 < p < ∞`, a finite `H^{s,p}` order near every compact
   set.
@@ -170,6 +177,21 @@ theorem IsLocallySobolevAt.sub {s : ℝ} {T T' : BundleTest I F V →L_c[ℝ] �
     IsLocallySobolevAt s (T - T') x :=
   IsLocallyAt.sub (isInvariantLocalRegularity_isLocallySobolevAt s) h h'
 
+/-- Whether `T` is `H^s` near `x` does not depend on the field `T` is taken to have values in. -/
+theorem isLocallySobolevAt_algebraMap_postcomp_iff {s : ℝ} {T : BundleTest I F V →L_c[ℝ] 𝕜}
+    {x : M} :
+    IsLocallySobolevAt s
+        (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) x ↔
+      IsLocallySobolevAt s T x :=
+  isLocallyAt_algebraMap_postcomp_iff
+
+/-- The conjugate `s ↦ conj (T s)` of a complex functional is `H^s` near `x` exactly when `T`
+is. -/
+theorem isLocallySobolevAt_conj_postcomp_iff {s : ℝ} {T : BundleTest I F V →L_c[ℝ] ℂ} {x : M} :
+    IsLocallySobolevAt s (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) x ↔
+      IsLocallySobolevAt s T x :=
+  isLocallyAt_conj_postcomp_iff fun _ _ _ ↦ Distribution.isLocallySobolevAt_conj_iff
+
 /-! ### Local `H^{s,p}` regularity on the manifold -/
 
 section MemSobolev
@@ -258,6 +280,24 @@ theorem IsLocallyMemSobolevAt.sub (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞
     {T T' : BundleTest I F V →L_c[ℝ] 𝕜} {x : M} (h : IsLocallyMemSobolevAt s p T x)
     (h' : IsLocallyMemSobolevAt s p T' x) : IsLocallyMemSobolevAt s p (T - T') x :=
   IsLocallyAt.sub (isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top) h h'
+
+/-- Whether `T` is `H^{s,p}` near `x` does not depend on the field `T` is taken to have values
+in. -/
+theorem isLocallyMemSobolevAt_algebraMap_postcomp_iff {s : ℝ} {T : BundleTest I F V →L_c[ℝ] 𝕜}
+    {x : M} :
+    IsLocallyMemSobolevAt s p
+        (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) x ↔
+      IsLocallyMemSobolevAt s p T x :=
+  isLocallyAt_algebraMap_postcomp_iff
+
+/-- The conjugate `s ↦ conj (T s)` of a complex functional is `H^{s,p}` near `x` exactly when `T`
+is. -/
+theorem isLocallyMemSobolevAt_conj_postcomp_iff {s : ℝ} {T : BundleTest I F V →L_c[ℝ] ℂ}
+    {x : M} :
+    IsLocallyMemSobolevAt s p
+        (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) x ↔
+      IsLocallyMemSobolevAt s p T x :=
+  isLocallyAt_conj_postcomp_iff fun _ _ _ ↦ Distribution.isLocallyMemSobolevAt_conj_iff
 
 section Boundaryless
 

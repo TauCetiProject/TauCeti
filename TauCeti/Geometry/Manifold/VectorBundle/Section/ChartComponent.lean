@@ -268,8 +268,8 @@ theorem chartComponent_algebraMap_postcomp (T : BundleTest I F V →L_c[ℝ] �
         (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) v =
       t.chartComponent c hc hct T v := by
   ext φ
-  simp only [chartComponent_apply, postcompCompactConvergenceCLM_apply_apply]
-  rfl
+  simp only [chartComponent_apply, postcompCompactConvergenceCLM_apply_apply,
+    coe_restrictScalars', algebraMapCLM_apply, Algebra.algebraMap_self, RingHom.id_apply]
 
 /-- The components of the conjugate `s ↦ conj (T s)` of a complex functional are the conjugates of
 its components. -/
@@ -278,8 +278,8 @@ theorem chartComponent_conj_postcomp (T : BundleTest I F V →L_c[ℝ] ℂ) (v :
         (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) v =
       mapCLM conjCLE.toContinuousLinearMap (t.chartComponent c hc hct T v) := by
   ext φ
-  simp only [chartComponent_apply, mapCLM_apply, postcompCompactConvergenceCLM_apply_apply]
-  rfl
+  simp only [chartComponent_apply, mapCLM_apply, postcompCompactConvergenceCLM_apply_apply,
+    ContinuousLinearEquiv.coe_coe, conjCLE_apply, Algebra.algebraMap_self, RingHom.id_apply]
 
 /-- The component along `v` of the local representative of the point mass `δ_x ℓ`, in a chart
 whose source contains `x`, is the Euclidean point mass at `c x` times `ℓ (t⁻¹ v)`. -/
