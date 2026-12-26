@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame.Connection.Curvature
-public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Form
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
@@ -138,21 +137,9 @@ private theorem fst_mpullback_gaugeCurvature_connectionForm_eq_zero (hcov : cov.
   rw [hfun] at hzero
   -- The `o(n)`-part of the curvature of `ω` is the pullback of the curvature of the frame
   -- connection along the frame map.
-  have hrot := s.mapCoeff_fst_comp_gaugeCurvature_connectionForm hs
-    (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin n)) hcov) A' hβK hβ
-  rw [SmoothForm.mpullback_mpullback] at hrot
-  have hframe : SmoothForm.mpullback _ hs (gaugeCurvature β
-      (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin n)) hcov)) =
-      SmoothForm.mapCoeff (F := realSpinLieModel n × EuclideanSpace ℝ (Fin 1))
-        ((ContinuousLinearMap.fst ℝ _ _).comp
-          (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ).toContinuousLinearMap)
-        (gaugeCurvature βK (s.connectionForm hs
-          (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin n)) hcov) A')) := by
-    rw [hrot]
-    refine SmoothForm.mpullback_congr _ _ ?_ _
-    rw [← ManifoldTotalSpace.fiberwiseMap_comp]
-    exact congrArg fiberwiseMap (funext fun b ↦ funext fun p ↦
-      (fst_spinCToProdDetCircle n hQ s.frameFiber b p).symm)
+  have hframe := (s.mpullback_fiberwiseMap_frameFiber_eq_mpullback_mpullback hs _).trans
+    (s.mapCoeff_fst_comp_gaugeCurvature_connectionForm hs
+      (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin n)) hcov) A' hβK hβ).symm
   exact (SmoothForm.mpullback_comp_apply_of_mpullback_eq_mapCoeff hframe
     (ht.mdifferentiableAt (by simp)) _).symm.trans hzero
 

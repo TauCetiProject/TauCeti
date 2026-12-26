@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Naturality
 public import TauCeti.Topology.VectorBundle.SpinStructure.TwoForm
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
 # The Clifford map and the quadratic two-form on the half-spinors of a `Spinᶜ` structure
@@ -501,16 +502,13 @@ theorem re_inner_cliffordMul_cliffordMul_I_smul (s : SpinCStructure F E 4) {x : 
           (ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ v)))
         (alternatingFormEquiv (E x) 2 (s.quadraticTwoForm o hQ b ρ hρ x ψ)) := by
   -- Only the component `w` of `v` orthogonal to `u` contributes, to either side.
-  obtain ⟨t, w, h, rfl⟩ : ∃ (t : ℝ) (w : E x), ⟪u, w⟫_ℝ = 0 ∧ v = w + t • u := by
-    rcases eq_or_ne u 0 with rfl | hu
-    · exact ⟨0, v, inner_zero_left _, by simp⟩
-    refine ⟨⟪u, v⟫_ℝ / ‖u‖ ^ 2, v - (⟪u, v⟫_ℝ / ‖u‖ ^ 2) • u, ?_, by abel⟩
-    rw [inner_sub_right, inner_smul_right, real_inner_self_eq_norm_sq,
-      div_mul_cancel₀ _ (by positivity), sub_self]
-  have hι : exteriorPower.ιMulti ℝ 2 ![u, w + t • u] = exteriorPower.ιMulti ℝ 2 ![u, w] := by
-    ext
-    simp [ExteriorAlgebra.ιMulti_apply, mul_add]
-  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti (w + t • u),
+  obtain ⟨y, hy, w, hw, rfl⟩ := (ℝ ∙ u).exists_add_mem_mem_orthogonal v
+  obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hy
+  have h := Submodule.mem_orthogonal_singleton_iff_inner_right.1 hw
+  have hι : exteriorPower.ιMulti ℝ 2 ![u, t • u + w] = exteriorPower.ιMulti ℝ 2 ![u, w] := by
+    rw [exteriorPower.ιMulti_two_add_right, exteriorPower.ιMulti_two_smul_right,
+      exteriorPower.ιMulti_two_self, smul_zero, zero_add]
+  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti (t • u + w),
     ← alternatingFormEquiv_ιMulti_pair, hι, alternatingFormInner_alternatingFormEquiv,
     real_inner_comm, inner_quadraticTwoForm_eq_re_inner,
     cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h]
