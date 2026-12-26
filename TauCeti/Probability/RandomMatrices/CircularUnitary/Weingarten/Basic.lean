@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Analysis.Normed.Field.Basic
 public import TauCeti.GroupTheory.Perm.OrbitCount.GroupAlgebra
-import Mathlib.GroupTheory.Perm.Option
+import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RepresentationTheory.Maschke
 import Mathlib.RingTheory.Artinian.Module
 import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.Ring.Invertible
+import TauCeti.Combinatorics.Enumerative.Stirling.Cycles
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.GroupTheory.Perm.OrbitCount.Option
 import TauCeti.GroupTheory.Perm.SwapFactors
@@ -128,12 +130,8 @@ theorem _root_.Equiv.coeff_weingarten_permCongr (e : α ≃ β) (x : R) (σ : Pe
 /-- The Weingarten function is central in the group algebra. -/
 theorem commute_weingarten (x : R) (y : MonoidAlgebra R (Perm α)) :
     Commute (weingarten α x) y := by
-  by_cases h : IsUnit (orbitCountSum α x)
-  · obtain ⟨u, hu⟩ := h
-    rw [weingarten, ← hu, Ring.inverse_unit]
-    exact Commute.units_inv_left (hu ▸ commute_orbitCountSum x y)
-  · rw [weingarten, Ring.inverse_non_unit _ h]
-    exact Commute.zero_left y
+  rw [weingarten_def]
+  exact (commute_orbitCountSum x y).symm.ringInverse_right.symm
 
 /-- The Weingarten function takes the same value at `σ * τ` and `τ * σ`. -/
 theorem coeff_weingarten_mul_comm (x : R) (σ τ : Perm α) :
@@ -432,41 +430,60 @@ theorem norm_pow_mul_coeff_weingarten_one_sub_one_le {x : 𝕜}
 
 end Norm
 
-/-- At a natural number `n ≥ |α|` the cycle-count element is invertible. -/
-theorem isUnit_orbitCountSum_natCast {𝕜 : Type*} [RCLike 𝕜] {n : ℕ} (h : Fintype.card α ≤ n) :
-    IsUnit (orbitCountSum α (n : 𝕜)) := by
-  refine isUnit_orbitCountSum ?_
-  rw [RCLike.norm_natCast]
-  have : (Fintype.card α : ℝ) ≤ n := by exact_mod_cast h
-  linarith
+/-- At a natural number `n ≥ |α|` the cycle-count element is invertible, over every `ℚ`-algebra and
+in particular over every field of characteristic zero. -/
+theorem isUnit_orbitCountSum_natCast {R : Type*} [Semiring R] [Algebra ℚ R] {n : ℕ}
+    (h : Fintype.card α ≤ n) : IsUnit (orbitCountSum α (n : R)) := by
+  have hq : IsUnit (orbitCountSum α (n : ℚ)) := isUnit_orbitCountSum <| by
+    rw [← Rat.norm_cast_real, Rat.cast_natCast, Real.norm_natCast]
+    linarith [(Nat.cast_le (α := ℝ)).2 h]
+  have hmap : MonoidAlgebra.mapRingHom (Perm α) (algebraMap ℚ R) (orbitCountSum α (n : ℚ)) =
+      orbitCountSum α (n : R) := by
+    ext σ
+    simp
+  exact hmap ▸ hq.map (MonoidAlgebra.mapRingHom (Perm α) (algebraMap ℚ R))
 
 section Field
 
 variable {K : Type*} [Field K]
 
 /-- For one point the only value of the Weingarten function is `x⁻¹`. -/
-theorem weingarten_of_unique [Unique α] {x : K} (hx : x ≠ 0) :
-    weingarten α x = single 1 x⁻¹ := by
-  refine (eq_weingarten_of_mul_eq_one ?_).symm
-  simp [orbitCountSum_def, single_mul_single, hx, MonoidAlgebra.one_def,
-    Subsingleton.elim default (1 : Perm α)]
+theorem weingarten_of_unique [Unique α] (x : K) : weingarten α x = single 1 x⁻¹ := by
+  have h : orbitCountSum α x = single 1 x := by
+    simp [orbitCountSum_def, Subsingleton.elim default (1 : Perm α)]
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [weingarten_def, h]
+  · refine (eq_weingarten_of_mul_eq_one ?_).symm
+    simp [h, single_mul_single, hx, MonoidAlgebra.one_def]
 
 /-- For two points the values of the Weingarten function are `1 / (x ^ 2 - 1)` at the identity and
-`-1 / (x (x ^ 2 - 1))` at the transposition. -/
-theorem weingarten_fin_two {x : K} (hx : x ≠ 0) (hx1 : x ^ 2 ≠ 1) :
+`-1 / (x (x ^ 2 - 1))` at the transposition. For `x ^ 2 = 1` the cycle-count element is not
+invertible, and all these values are `0`. -/
+theorem weingarten_fin_two {x : K} (hx : x ≠ 0) :
     weingarten (Fin 2) x =
       single 1 (x ^ 2 - 1)⁻¹ - single (swap 0 1) (x * (x ^ 2 - 1))⁻¹ := by
   have hs : orbitCount (swap (0 : Fin 2) 1) = 1 := by
     simpa using orbitCount_swap_add_one (zero_ne_one : (0 : Fin 2) ≠ 1)
-  have h2 : x ^ 2 - 1 ≠ 0 := sub_ne_zero.2 hx1
-  refine (eq_weingarten_of_mul_eq_one ?_).symm
-  rw [orbitCountSum_def, Perm.sum_univ_fin_two, hs, orbitCount_one]
-  simp only [sub_mul, mul_add, single_mul_single, one_mul, mul_one, swap_mul_self,
-    Nat.card_eq_fintype_card, Fintype.card_fin, pow_one]
-  have ha : (x * (x ^ 2 - 1))⁻¹ * x ^ 2 = (x ^ 2 - 1)⁻¹ * x := by field_simp
-  have hb : (x ^ 2 - 1)⁻¹ * x ^ 2 = (x * (x ^ 2 - 1))⁻¹ * x + 1 := by field_simp; ring
-  rw [ha, hb, single_add, MonoidAlgebra.one_def]
-  abel
+  have hG : orbitCountSum (Fin 2) x = single 1 (x ^ 2) + single (swap 0 1) x := by
+    rw [orbitCountSum_def, Perm.sum_univ_fin_two, hs, orbitCount_one]
+    simp
+  rcases eq_or_ne (x ^ 2) 1 with h1 | h1
+  · -- The nonzero element `x - (0 1)` annihilates the cycle-count element.
+    have h0 : orbitCountSum (Fin 2) x * (single 1 x - single (swap 0 1) 1) = 0 := by
+      simp only [hG, mul_sub, add_mul, single_mul_single, one_mul, mul_one, swap_mul_self]
+      rw [← pow_two, h1, one_mul]
+      abel
+    have hn : ¬IsUnit (orbitCountSum (Fin 2) x) := fun hu ↦ hx <| by
+      have h := congrArg (fun y ↦ y.coeff 1) (hu.mul_right_eq_zero.1 h0)
+      simpa [show swap (0 : Fin 2) 1 ≠ 1 by decide] using h
+    simp [weingarten_def, Ring.inverse_non_unit _ hn, h1]
+  · have h2 : x ^ 2 - 1 ≠ 0 := sub_ne_zero.2 h1
+    refine (eq_weingarten_of_mul_eq_one ?_).symm
+    simp only [hG, sub_mul, mul_add, single_mul_single, one_mul, mul_one, swap_mul_self]
+    have ha : (x * (x ^ 2 - 1))⁻¹ * x ^ 2 = (x ^ 2 - 1)⁻¹ * x := by field_simp
+    have hb : (x ^ 2 - 1)⁻¹ * x ^ 2 = (x * (x ^ 2 - 1))⁻¹ * x + 1 := by field_simp; ring
+    rw [ha, hb, single_add, MonoidAlgebra.one_def]
+    abel
 
 end Field
 

@@ -18,7 +18,7 @@ import TauCeti.RepresentationTheory.Symmetric.TensorAction.GeneralLinear
 A matrix on the tensor power `(ℂ^κ)^{⊗ι}` that commutes with `U^{⊗ι}` for every unitary matrix `U`
 is a linear combination of the matrices that permute the tensor factors.
 
-Over the general linear group this is `Matrix.mem_span_permMatrixHom_piCongrLeft'`. The commutation
+Over the general linear group this is `Matrix.mem_span_range_factorPermHom`. The commutation
 relation is an identity between polynomials in the entries of the group element, and the unitary
 group is Zariski dense in the complex matrices, so it is enough to impose it on unitary matrices.
 
@@ -36,8 +36,6 @@ group is Zariski dense in the complex matrices, so it is enough to impose it on 
 -/
 
 public section
-
-open Equiv
 
 namespace Matrix
 
@@ -68,38 +66,8 @@ permuting the tensor factors. -/
 theorem mem_span_range_factorPermHom_of_forall_unitaryGroup {B : Matrix (ι → κ) (ι → κ) ℂ}
     (hB : ∀ U : unitaryGroup κ ℂ, B * U.val.kroneckerPower ι = U.val.kroneckerPower ι * B) :
     B ∈ Submodule.span ℂ (Set.range (factorPermHom (ι := ι) κ ℂ)) := by
-  have hg := mul_kroneckerPower_comm_of_forall_unitaryGroup hB
-  -- Number the tensor factors and the coordinates.
-  let a := Fintype.equivFin ι
-  let b := Fintype.equivFin κ
-  let e : (ι → κ) ≃ (Fin (Fintype.card ι) → Fin (Fintype.card κ)) := a.arrowCongr b
-  have hpow (g : Matrix (Fin (Fintype.card κ)) (Fin (Fintype.card κ)) ℂ) :
-      g.kroneckerPower (Fin (Fintype.card ι)) =
-        ((g.submatrix b b).kroneckerPower ι).submatrix e.symm e.symm := by
-    ext p q
-    simp only [submatrix_apply, kroneckerPower_apply]
-    rw [← a.symm.prod_comp]
-    simp [e]
   have : NeZero ((Fintype.card ι).factorial : ℂ) :=
     ⟨Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)⟩
-  have h := mem_span_permMatrixHom_piCongrLeft' (B.submatrix e.symm e.symm) fun g ↦ by
-    rw [hpow, submatrix_mul_equiv, submatrix_mul_equiv, hg]
-  have h' := Submodule.mem_map_of_mem (f := (reindexLinearEquiv ℂ ℂ e.symm e.symm).toLinearMap) h
-  rw [Submodule.map_span, ← Set.range_comp] at h'
-  have hBe : reindexLinearEquiv ℂ ℂ e.symm e.symm (B.submatrix e.symm e.symm) = B := by
-    ext p q
-    simp
-  rw [LinearEquiv.coe_toLinearMap, hBe] at h'
-  refine Submodule.span_mono ?_ h'
-  rintro _ ⟨σ, rfl⟩
-  refine ⟨a.symm.permCongr σ, ?_⟩
-  ext p q
-  rw [Function.comp_apply, ← factorPermHom_eq_permMatrixHom, coe_reindexLinearEquiv, reindex_apply,
-    submatrix_apply, factorPermHom_apply, factorPermHom_apply]
-  refine if_congr ?_ rfl rfl
-  rw [← e.injective.eq_iff, Equiv.symm_symm]
-  refine Eq.congr ?_ rfl
-  ext i
-  simp [e]
+  exact mem_span_range_factorPermHom fun g ↦ mul_kroneckerPower_comm_of_forall_unitaryGroup hB g
 
 end Matrix

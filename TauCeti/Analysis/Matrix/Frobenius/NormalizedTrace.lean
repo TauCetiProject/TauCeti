@@ -41,9 +41,7 @@ theorem frobenius_norm_sq_sub_normalizedTraceCLM_smul_one (M : Matrix n n 𝕜) 
       ((‖M.trace‖ ^ 2 / Fintype.card n : ℝ) : 𝕜) := by
     rw [inner_smul_right, frobenius_inner_eq_trace_conjTranspose_mul, Matrix.mul_one,
       trace_conjTranspose, ← starRingEnd_apply, normalizedTraceCLM_apply, mul_assoc,
-      RCLike.mul_conj, inv_mul_eq_div]
-    push_cast
-    rfl
+      RCLike.mul_conj, inv_mul_eq_div, RCLike.ofReal_div, RCLike.ofReal_pow, RCLike.ofReal_natCast]
   rw [norm_sub_sq (𝕜 := 𝕜), h2, RCLike.ofReal_re, norm_smul, mul_pow, h1, normalizedTraceCLM_apply,
     norm_mul, norm_inv, RCLike.norm_natCast]
   rcases eq_or_ne (Fintype.card n : ℝ) 0 with h0 | h0

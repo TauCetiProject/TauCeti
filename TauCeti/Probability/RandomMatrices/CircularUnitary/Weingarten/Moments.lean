@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.Frobenius.FactorPermutation
 import TauCeti.Analysis.Matrix.Frobenius.NormalizedTrace
 import TauCeti.GroupTheory.Perm.Fin
+import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
@@ -113,16 +114,11 @@ theorem integral_norm_pow_unitaryGroup (i j : κ) (d : ℕ) :
   have hP : ∏ k ∈ range d, (Fintype.card κ + k : ℝ) =
       d.factorial * (Fintype.card κ + d - 1).choose d := by
     rw [← Nat.cast_mul, ← Nat.ascFactorial_eq_factorial_mul_choose',
-      Nat.ascFactorial_eq_prod_range]
-    push_cast
-    rfl
+      Nat.ascFactorial_eq_prod_range, Nat.cast_prod]
+    simp only [Nat.cast_add]
   rw [h, hc, hP, div_mul_eq_div_div, div_self (by positivity), one_div]
 
 /-! ### Moments of order two and four -/
-
-private theorem natCast_sq_ne_one {n : ℕ} (hn : 2 ≤ n) : (n : ℂ) ^ 2 ≠ 1 := by
-  have : 1 < n ^ 2 := Nat.one_lt_pow two_ne_zero (by lia)
-  exact_mod_cast this.ne'
 
 /-- The entries of a Haar distributed `n × n` unitary matrix are uncorrelated, and the expectation
 of `|U i j|²` is `1 / n`. -/
@@ -132,7 +128,7 @@ theorem integral_mul_conj_unitaryGroup (i j i' j' : κ) :
   have hn : 0 < Fintype.card κ := Fintype.card_pos_iff.2 ⟨i⟩
   have h := integral_prod_unitaryGroup_mul_prod_conj (ι := Unit)
     (by simpa using Nat.one_le_of_lt hn) (fun _ ↦ i) (fun _ ↦ j) (fun _ ↦ i') (fun _ ↦ j')
-  rw [weingarten_of_unique (by exact_mod_cast hn.ne')] at h
+  rw [weingarten_of_unique] at h
   simpa [funext_iff] using h
 
 /-- **The mixed moments of order four** of the entries of a Haar distributed `n × n` unitary matrix,
@@ -151,7 +147,7 @@ theorem integral_mul_mul_conj_unitaryGroup (hn : 2 ≤ Fintype.card κ)
   have hn0 : (Fintype.card κ : ℂ) ≠ 0 := by exact_mod_cast (by lia : Fintype.card κ ≠ 0)
   have h := integral_prod_unitaryGroup_mul_prod_conj (ι := Fin 2) (by simpa using hn)
     ![i₁, i₂] ![j₁, j₂] ![i₁', i₂'] ![j₁', j₂']
-  rw [weingarten_fin_two hn0 (natCast_sq_ne_one hn)] at h
+  rw [weingarten_fin_two hn0] at h
   have hne : (1 : Perm (Fin 2)) ≠ swap 0 1 := by decide
   simp only [Fin.prod_univ_two, ← map_mul, Perm.sum_univ_fin_two] at h
   simp only [Fin.isValue, cons_val_zero, cons_val_one] at h
@@ -178,7 +174,7 @@ theorem integral_trace_mul_unitaryGroup_conj (A B : Matrix κ κ ℂ) :
   have h := integral_prod_trace_mul_unitaryGroup_conj (ι := Unit)
     (orbitCountSum_mul_weingarten_mul_orbitCountSum (isUnit_orbitCountSum_natCast (by simpa)))
     (fun _ ↦ A) (fun _ ↦ B)
-  rw [weingarten_of_unique (by exact_mod_cast (Nat.pos_of_ne_zero (by lia)).ne')] at h
+  rw [weingarten_of_unique] at h
   simpa [trace_kroneckerPi, Subsingleton.elim default (1 : Perm Unit), div_eq_mul_inv] using h
 
 /-- The adjoint matrices give the conjugate statistic. -/
@@ -206,7 +202,7 @@ private theorem integral_norm_sq_trace_of_trace_eq_zero (hn : 2 ≤ Fintype.card
     have h3 : swap (0 : Fin 2) 1 = (finRotate 2)⁻¹ := by decide
     rw [h3, trace_factorPermHom_inv_finRotate_mul_kroneckerPi]
     simp [trace_mul_comm M, ← frobenius_inner_eq_trace_conjTranspose_mul]
-  rw [weingarten_fin_two hn0 (natCast_sq_ne_one hn)] at h
+  rw [weingarten_fin_two hn0] at h
   simp only [Perm.sum_univ_fin_two, inv_one, swap_inv, h1 hA, h1 hB, hs, Fin.prod_univ_two] at h
   simp only [Fin.isValue, cons_val_zero, cons_val_one, trace_conjTranspose_mul_conj,
     Complex.mul_conj', ← Complex.ofReal_pow, integral_complex_ofReal] at h
@@ -259,9 +255,7 @@ private theorem prod_trace_elim_conjTranspose (U : unitaryGroup κ ℂ) (A B : M
       ((‖(A * (U.val * B * star U.val)).trace‖ ^ (2 * Fintype.card ι) : ℝ) : ℂ) := by
   simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, prod_const, card_univ,
     trace_conjTranspose_mul_conj]
-  rw [← mul_pow, Complex.mul_conj', pow_mul]
-  push_cast
-  rfl
+  rw [← mul_pow, Complex.mul_conj', pow_mul, Complex.ofReal_pow, Complex.ofReal_pow]
 
 /-- **Moments of `tr (A U B U⋆)` for matrices with trace zero.** For `n ≥ 4 d` and a Haar
 distributed `n × n` unitary matrix `U`, the expectation of `|tr (A U B U⋆)| ^ (2 d)` is at most

@@ -12,13 +12,15 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 public import TauCeti.Probability.RandomMatrices.CircularUnitary.Weingarten.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.Topology.Algebra.UnitaryGroup
+import Mathlib.Analysis.Matrix.Normed
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 import TauCeti.Data.Matrix.Basis
-import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.SchurWeyl
+import TauCeti.RepresentationTheory.Compact.Averaging
 import TauCeti.Topology.Instances.Matrix.KroneckerPi
 
 /-!
@@ -75,66 +77,68 @@ namespace TauCeti
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-/-- The average of `U^{⊗ι} B (U^{⊗ι})ᴴ` over the unitary group. -/
-private noncomputable def haarConj (B : Matrix (ι → κ) (ι → κ) ℂ) : Matrix (ι → κ) (ι → κ) ℂ :=
-  of fun p q ↦ ∫ U : unitaryGroup κ ℂ,
-    (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ) p q ∂haarProb (unitaryGroup κ ℂ)
-
 /-- The Kronecker power of a unitary matrix is unitary. -/
 private theorem kroneckerPower_conjTranspose_mul_self (U : unitaryGroup κ ℂ) :
     (U.val.kroneckerPower ι)ᴴ * U.val.kroneckerPower ι = 1 :=
   conjTranspose_kroneckerPower_mul_self <| by
     rw [← star_eq_conjTranspose, UnitaryGroup.star_mul_self]
 
-/-- Fixed matrices may be moved in and out of the average. -/
-private theorem mul_haarConj_mul_apply (B M N : Matrix (ι → κ) (ι → κ) ℂ) (p q : ι → κ) :
-    (M * haarConj B * N) p q = ∫ U : unitaryGroup κ ℂ,
-      (M * (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ) * N) p q
-        ∂haarProb (unitaryGroup κ ℂ) := by
-  have hU : Continuous fun U : unitaryGroup κ ℂ ↦ U.val.kroneckerPower ι :=
-    continuous_subtypeVal.matrix_kroneckerPower
-  have hc : Continuous fun U : unitaryGroup κ ℂ ↦
-      U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ :=
-    (hU.mul continuous_const).mul hU.matrix_conjTranspose
-  have hi (r s : ι → κ) : Integrable (fun U : unitaryGroup κ ℂ ↦
-      (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ) r s)
-      (haarProb (unitaryGroup κ ℂ)) := (hc.matrix_elem r s).integrable_of_compactSpace
-  simp only [Matrix.mul_apply (M := M * _), Matrix.mul_apply (M := M)]
-  rw [integral_finsetSum _ fun s _ ↦
-    (integrable_finsetSum _ fun r _ ↦ (hi r s).const_mul _).mul_const _]
-  refine sum_congr rfl fun s _ ↦ ?_
-  rw [integral_mul_const, integral_finsetSum _ fun r _ ↦ (hi r s).const_mul _]
-  simp only [integral_const_mul, haarConj, of_apply]
+section Average
 
-/-- The trace of the average against a fixed matrix is the average of the traces. -/
-private theorem trace_mul_haarConj (M B : Matrix (ι → κ) (ι → κ) ℂ) :
-    (M * haarConj B).trace = ∫ U : unitaryGroup κ ℂ,
-      (M * (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ)).trace
-        ∂haarProb (unitaryGroup κ ℂ) := by
-  have hU : Continuous fun U : unitaryGroup κ ℂ ↦ U.val.kroneckerPower ι :=
-    continuous_subtypeVal.matrix_kroneckerPower
-  have hc : Continuous fun U : unitaryGroup κ ℂ ↦
-      M * (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ) :=
-    continuous_const.mul ((hU.mul continuous_const).mul hU.matrix_conjTranspose)
-  simp only [trace, diag_apply]
-  rw [integral_finsetSum _ fun p _ ↦ (hc.matrix_elem p p).integrable_of_compactSpace]
-  refine sum_congr rfl fun p _ ↦ ?_
-  simpa only [Matrix.mul_one] using mul_haarConj_mul_apply B M 1 p p
+open scoped Matrix.Norms.Frobenius
+
+/-- The continuous family `U ↦ U^{⊗ι} B (U^{⊗ι})ᴴ`. -/
+private def conjFamily (B : Matrix (ι → κ) (ι → κ) ℂ) :
+    C(unitaryGroup κ ℂ, Matrix (ι → κ) (ι → κ) ℂ) where
+  toFun U := U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ
+  continuous_toFun :=
+    have hU : Continuous fun U : unitaryGroup κ ℂ ↦ U.val.kroneckerPower ι :=
+      continuous_subtypeVal.matrix_kroneckerPower
+    (hU.mul continuous_const).mul hU.matrix_conjTranspose
+
+/-- The average of `U^{⊗ι} B (U^{⊗ι})ᴴ` over the unitary group. -/
+private noncomputable def haarConj (B : Matrix (ι → κ) (ι → κ) ℂ) : Matrix (ι → κ) (ι → κ) ℂ :=
+  haarAverage (unitaryGroup κ ℂ) (𝕜 := ℂ) (conjFamily B)
+
+/-- A linear functional of the average is the average of its values. -/
+private theorem apply_haarConj (L : Matrix (ι → κ) (ι → κ) ℂ →ₗ[ℂ] ℂ)
+    (B : Matrix (ι → κ) (ι → κ) ℂ) :
+    L (haarConj B) = ∫ U : unitaryGroup κ ℂ,
+      L (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ) ∂haarProb (unitaryGroup κ ℂ) :=
+  -- By definition the composite of `L` and `conjFamily B` maps `U` to the integrand.
+  ((LinearMap.toContinuousLinearMap L).haarAverage_comp_comm _ (conjFamily B)).symm.trans
+    (haarAverage_apply _ _)
 
 /-- The average commutes with the diagonal action of the unitary group, by invariance of Haar
 measure. -/
 private theorem haarConj_mul_kroneckerPower (B : Matrix (ι → κ) (ι → κ) ℂ)
     (V : unitaryGroup κ ℂ) :
     haarConj B * V.val.kroneckerPower ι = V.val.kroneckerPower ι * haarConj B := by
+  -- Conjugation by `V^{⊗ι}` is linear and translates the family.
+  let L := LinearMap.toContinuousLinearMap <|
+    LinearMap.mulLeftRight ℂ (V.val.kroneckerPower ι, (V.val.kroneckerPower ι)ᴴ)
+  have hL : (ContinuousMap.ofClass L).comp (conjFamily B) =
+      (conjFamily B).comp (ContinuousMap.mulLeft V) := by
+    ext1 U
+    simp [L, conjFamily, kroneckerPower_mul, Matrix.mul_assoc]
+  have hB : L (haarConj B) = haarConj B :=
+    (L.haarAverage_comp_comm _ (conjFamily B)).symm.trans <|
+      (congrArg _ hL).trans (haarAverage_comp_mulLeft _ (conjFamily B) V)
   have h : V.val.kroneckerPower ι * haarConj B * (V.val.kroneckerPower ι)ᴴ = haarConj B := by
-    ext p q
-    rw [mul_haarConj_mul_apply, haarConj, of_apply]
-    refine (integral_congr_ae (.of_forall fun U ↦ ?_)).trans (integral_mul_left_eq_self _ V)
-    simp only [UnitaryGroup.mul_val, kroneckerPower_mul, conjTranspose_mul, Matrix.mul_assoc]
+    simpa [L] using hB
   calc haarConj B * V.val.kroneckerPower ι
       = V.val.kroneckerPower ι * haarConj B * (V.val.kroneckerPower ι)ᴴ *
           V.val.kroneckerPower ι := by rw [h]
     _ = _ := by rw [Matrix.mul_assoc, kroneckerPower_conjTranspose_mul_self, Matrix.mul_one]
+
+end Average
+
+/-- The trace of the average against a fixed matrix is the average of the traces. -/
+private theorem trace_mul_haarConj (M B : Matrix (ι → κ) (ι → κ) ℂ) :
+    (M * haarConj B).trace = ∫ U : unitaryGroup κ ℂ,
+      (M * (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ)).trace
+        ∂haarProb (unitaryGroup κ ℂ) := by
+  simpa using apply_haarConj (traceLinearMap _ ℂ ℂ ∘ₗ LinearMap.mulLeft ℂ M) B
 
 /-- Averaging does not change the trace against a factor permutation. -/
 private theorem trace_haarConj_mul_factorPermHom (B : Matrix (ι → κ) (ι → κ) ℂ) (σ : Perm ι) :
@@ -218,9 +222,9 @@ theorem integral_kroneckerPower_mul_mul_conjTranspose_apply {w : MonoidAlgebra �
         ∂haarProb (unitaryGroup κ ℂ) =
       ∑ σ, ∑ τ, (B * factorPermHom κ ℂ τ⁻¹).trace * w.coeff (τ⁻¹ * σ) *
         factorPermHom κ ℂ σ p q := by
-  have h := congrFun (congrFun (haarConj_eq hw B) p) q
-  rw [haarConj, of_apply] at h
-  rw [h]
+  have h := apply_haarConj (entryLinearMap ℂ ℂ p q) B
+  simp only [entryLinearMap_apply] at h
+  rw [← h, haarConj_eq hw]
   simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
 
 /-- **The Weingarten formula for a generalized inverse.** Let `w` be an element of the group algebra

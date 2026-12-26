@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.FactorPermutation
 public import TauCeti.RepresentationTheory.ClassicalGroups.TensorPower.Basic
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.SchurWeyl
 
@@ -43,9 +44,9 @@ density argument identifying the two spans needs.
   membership criteria, an endomorphism acting as an element of `k[S_d]` exactly when it commutes
   with the whole general linear group, and as an element of `k[GLₙ]` exactly when it commutes with
   every factor permutation.
-* `Matrix.mem_span_permMatrixHom_piCongrLeft'`: the first criterion for matrices in the monomial
-  basis. A matrix that commutes with the Kronecker power of every invertible matrix is a linear
-  combination of the factor-permutation matrices.
+* `Matrix.mem_span_range_factorPermHom`: the first criterion for matrices in the monomial basis,
+  for arbitrary finite index types. A matrix that commutes with the Kronecker power of every
+  invertible matrix is a linear combination of the factor-permutation matrices.
 
 ## References
 
@@ -140,33 +141,67 @@ end TauCeti
 
 namespace Matrix
 
-open Equiv
+variable {k : Type*} [Field k] [Infinite k]
 
-variable {k : Type*} [Field k] [Infinite k] {n d : ℕ} [NeZero (d ! : k)]
-
-/-- **Schur–Weyl duality for matrices.** Over an infinite field in which `d !` is nonzero, a
-matrix that commutes with the Kronecker power `g^{⊗d}` of every invertible matrix `g` is a linear
-combination of the factor-permutation matrices. -/
-theorem mem_span_permMatrixHom_piCongrLeft' (A : Matrix (Fin d → Fin n) (Fin d → Fin n) k)
-    (ha : ∀ g : GL (Fin n) k, A * g.val.kroneckerPower (Fin d) =
-      g.val.kroneckerPower (Fin d) * A) :
-    A ∈ Submodule.span k (Set.range fun σ : Perm (Fin d) ↦
-      permMatrixHom (R := k) (Equiv.piCongrLeft' (fun _ ↦ Fin n) σ)) := by
-  -- Schur–Weyl duality applies to the endomorphism with matrix `A` in the monomial basis.
-  obtain ⟨a, ha'⟩ := (AlgHom.mem_range _).mp <|
+/-- `Matrix.mem_span_range_factorPermHom` for the index types `Fin d` and `Fin n`. -/
+private theorem mem_span_range_factorPermHom_fin {n d : ℕ} [NeZero (d ! : k)]
+    (B : Matrix (Fin d → Fin n) (Fin d → Fin n) k)
+    (hB : ∀ g : GL (Fin n) k, B * g.val.kroneckerPower (Fin d) =
+      g.val.kroneckerPower (Fin d) * B) :
+    B ∈ Submodule.span k (Set.range (factorPermHom (ι := Fin d) (Fin n) k)) := by
+  -- Schur–Weyl duality applies to the endomorphism with matrix `B` in the monomial basis.
+  obtain ⟨a, ha⟩ := (AlgHom.mem_range _).mp <|
     (TauCeti.mem_range_permTensorActionAlgHom_iff_forall_commute_tensorPowerRep
       ((LinearMap.toMatrix (TauCeti.tensorPowerBasis k n d)
-        (TauCeti.tensorPowerBasis k n d)).symm A)).mpr
+        (TauCeti.tensorPowerBasis k n d)).symm B)).mpr
       fun g ↦ (commute_iff_eq _ _).mpr <|
         (LinearMap.toMatrix (TauCeti.tensorPowerBasis k n d)
           (TauCeti.tensorPowerBasis k n d)).injective <| by
           rw [LinearMap.toMatrix_mul, LinearMap.toMatrix_mul, LinearEquiv.apply_symm_apply,
             TauCeti.toMatrix_tensorPowerRep]
-          exact ha g
+          exact hB g
   rw [← LinearEquiv.apply_symm_apply (LinearMap.toMatrix (TauCeti.tensorPowerBasis k n d)
-    (TauCeti.tensorPowerBasis k n d)) A, ← ha', TauCeti.permTensorActionAlgHom_eq_sum, map_sum]
+    (TauCeti.tensorPowerBasis k n d)) B, ← ha, TauCeti.permTensorActionAlgHom_eq_sum, map_sum]
   refine Submodule.sum_mem _ fun σ _ ↦ ?_
-  rw [map_smul, TauCeti.toMatrix_permTensorAction]
+  rw [map_smul, TauCeti.toMatrix_permTensorAction, ← factorPermHom_eq_permMatrixHom]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨σ, rfl⟩)
+
+/-- **Schur–Weyl duality for matrices.** Let `ι` and `κ` be finite types and let `k` be an infinite
+field in which `|ι|!` is nonzero. A matrix on the tensor power `(k^κ)^{⊗ι}` that commutes with the
+Kronecker power `g^{⊗ι}` of every invertible matrix `g` is a linear combination of the matrices
+permuting the tensor factors. -/
+theorem mem_span_range_factorPermHom {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
+    [DecidableEq κ] [NeZero ((Fintype.card ι)! : k)] {B : Matrix (ι → κ) (ι → κ) k}
+    (hB : ∀ g : GL κ k, B * g.val.kroneckerPower ι = g.val.kroneckerPower ι * B) :
+    B ∈ Submodule.span k (Set.range (factorPermHom (ι := ι) κ k)) := by
+  -- Number the tensor factors and the coordinates.
+  let a := Fintype.equivFin ι
+  let b := Fintype.equivFin κ
+  let e : (ι → κ) ≃ (Fin (Fintype.card ι) → Fin (Fintype.card κ)) := a.arrowCongr b
+  have hpow (g : GL (Fin (Fintype.card κ)) k) : g.val.kroneckerPower (Fin (Fintype.card ι)) =
+      ((GeneralLinearGroup.reindex k b.symm g).val.kroneckerPower ι).submatrix e.symm e.symm := by
+    ext p q
+    simp only [submatrix_apply, kroneckerPower_apply]
+    rw [← a.symm.prod_comp]
+    simp [e]
+  have h := mem_span_range_factorPermHom_fin (B.submatrix e.symm e.symm) fun g ↦ by
+    rw [hpow, submatrix_mul_equiv, submatrix_mul_equiv, hB]
+  have h' := Submodule.mem_map_of_mem (f := (reindexLinearEquiv k k e.symm e.symm).toLinearMap) h
+  rw [Submodule.map_span, ← Set.range_comp] at h'
+  have hBe : reindexLinearEquiv k k e.symm e.symm (B.submatrix e.symm e.symm) = B := by
+    ext p q
+    simp
+  rw [LinearEquiv.coe_toLinearMap, hBe] at h'
+  refine Submodule.span_mono ?_ h'
+  rintro _ ⟨σ, rfl⟩
+  refine ⟨a.symm.permCongr σ, ?_⟩
+  ext p q
+  rw [Function.comp_apply, coe_reindexLinearEquiv, reindex_apply, submatrix_apply,
+    factorPermHom_apply, factorPermHom_apply]
+  refine if_congr ?_ rfl rfl
+  rw [← e.injective.eq_iff, Equiv.symm_symm]
+  refine Eq.congr ?_ rfl
+  ext i
+  simp [e]
 
 end Matrix

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.FactorPermutation
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
+import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 
 /-!
 # Frobenius norm bounds for traces along the cycles of a permutation

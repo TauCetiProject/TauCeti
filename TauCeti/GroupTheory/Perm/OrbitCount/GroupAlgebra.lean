@@ -25,8 +25,8 @@ operators. Its inverse, when it exists, is the Weingarten function of the unitar
 
 The element is central. It factors as a product of linear factors in the Jucys–Murphy elements: when
 one point `none` is adjoined to `α`, the element of `Option α` is the image of the one of `α`
-multiplied by `x + ∑ a, (none a)`. In particular its coefficients sum to
-`x (x + 1) ⋯ (x + |α| - 1)`.
+multiplied by `x + ∑ a, (none a)`. Its coefficients sum to `x (x + 1) ⋯ (x + |α| - 1)`, by
+`TauCeti.sum_pow_orbitCount` in `TauCeti/Combinatorics/Enumerative/Stirling/Cycles.lean`.
 
 ## Main definitions
 
@@ -37,7 +37,6 @@ multiplied by `x + ∑ a, (none a)`. In particular its coefficients sum to
 * `Equiv.mapDomain_permCongr_orbitCountSum`: the element is invariant under relabelling the points.
 * `TauCeti.commute_orbitCountSum`: the element is central.
 * `TauCeti.orbitCountSum_option`: the factorization over one adjoined point.
-* `TauCeti.sum_pow_orbitCount`: `∑ σ, x ^ c(σ) = x (x + 1) ⋯ (x + |α| - 1)`.
 
 ## References
 
@@ -117,24 +116,6 @@ theorem commute_orbitCountSum (x : R) (y : MonoidAlgebra R (Perm α)) :
     ext σ
     rw [coeff_mul_single_apply, coeff_single_mul_apply, coeff_orbitCountSum, coeff_orbitCountSum,
       mul_comm r, orbitCount_mul_comm]
-
-/-- **The generating function of cycle counts**: the sum of `x ^ c(σ)` over the permutations of a
-finite type `α` is the rising factorial `x (x + 1) ⋯ (x + |α| - 1)`. -/
-theorem sum_pow_orbitCount (α : Type*) [Fintype α] [DecidableEq α] (x : R) :
-    ∑ σ : Perm α, x ^ orbitCount σ = ∏ j ∈ Finset.range (Fintype.card α), (x + j) := by
-  refine Fintype.induction_empty_option (P := fun α _ ↦ ∀ _ : DecidableEq α,
-    ∑ σ : Perm α, x ^ orbitCount σ = ∏ j ∈ Finset.range (Fintype.card α), (x + j))
-    (fun α β _ e ih _ ↦ ?_) (fun _ ↦ ?_) (fun α _ ih _ ↦ ?_) α inferInstance
-  · classical
-    let := Fintype.ofEquiv β e.symm
-    rw [← Fintype.card_congr e, ← ih inferInstance, ← e.permCongr.sum_comp]
-    exact Finset.sum_congr (by congr!) fun σ _ ↦ by rw [Equiv.orbitCount_permCongr]
-  · simp
-  · classical
-    rw [Fintype.card_option, Finset.prod_range_succ, ← ih inferInstance,
-      ← (Perm.decomposeOption (α := α)).symm.sum_comp, Fintype.sum_prod_type, Fintype.sum_option]
-    simp [Perm.decomposeOption_symm_apply, ← Perm.one_def, pow_succ', ← Finset.mul_sum, ← add_mul,
-      mul_comm (∑ _ : Perm α, _)]
 
 end CommSemiring
 

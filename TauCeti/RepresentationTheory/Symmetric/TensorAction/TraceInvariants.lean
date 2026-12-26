@@ -58,9 +58,9 @@ A polynomial in the entries is a finite sum of coefficients `c • tr (B * ⨂ l
 rational matrices `B`. The orthogonal projection for the trace pairing,
 `Matrix.exists_trace_transpose_mul_orthogonal_projection_commute`, replaces a coefficient matrix
 that is fixed modulo the other summands by a fixed matrix. Schur–Weyl duality in matrix form,
-`Matrix.mem_span_permMatrixHom_piCongrLeft'`, writes a fixed matrix as a linear combination of
+`Matrix.mem_span_range_factorPermHom`, writes a fixed matrix as a linear combination of
 factor-permutation matrices. Each cycle of a permutation contributes one trace of a word, by
-`TauCeti.trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_mem`.
+`TauCeti.trace_factorPermHom_mul_kroneckerPi_mem`.
 
 ## References
 
@@ -71,7 +71,7 @@ factor-permutation matrices. Each cycle of a permutation contributes one trace o
 
 public section
 
-open Equiv Module
+open Module
 
 noncomputable section
 
@@ -111,8 +111,7 @@ factor-permutation matrices that conjugation fixes. -/
 private theorem lift_fixed (U : Submodule ℚ M)
     (hu : ∀ g : GL (Fin n) ℚ, ∀ A ∈ U, conjugateTensor g A ∈ U)
     (A : M) (ha : ∀ g : GL (Fin n) ℚ, conjugateTensor g A - A ∈ U) :
-    ∃ B ∈ Submodule.span ℚ (Set.range fun σ : Perm (Fin d) ↦
-        permMatrixHom (R := ℚ) (Equiv.piCongrLeft' (fun _ ↦ Fin n) σ)),
+    ∃ B ∈ Submodule.span ℚ (Set.range (factorPermHom (ι := Fin d) (Fin n) ℚ)),
       A - B ∈ U ∧ ∀ g, conjugateTensor g B = B := by
   obtain ⟨P, hp, hfix, -, hc⟩ := exists_trace_transpose_mul_orthogonal_projection_commute U
   have fixed (g : GL (Fin n) ℚ) : conjugateTensor g (A - P A) = A - P A := by
@@ -122,8 +121,9 @@ private theorem lift_fixed (U : Submodule ℚ M)
     rw [map_sub, he] at h
     rw [conjugateTensor_sub]
     exact sub_eq_sub_iff_sub_eq_sub.mpr h.symm
-  have : NeZero (d ! : ℚ) := ⟨Nat.cast_ne_zero.mpr d.factorial_ne_zero⟩
-  refine ⟨A - P A, mem_span_permMatrixHom_piCongrLeft' _ fun g ↦ ?_, by simpa using hp A, fixed⟩
+  have : NeZero ((Fintype.card (Fin d))! : ℚ) :=
+    ⟨Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)⟩
+  refine ⟨A - P A, mem_span_range_factorPermHom fun g ↦ ?_, by simpa using hp A, fixed⟩
   calc
     (A - P A) * g.val.kroneckerPower (Fin d) =
         conjugateTensor g (A - P A) * g.val.kroneckerPower (Fin d) := by rw [fixed]
@@ -215,8 +215,7 @@ variable [Algebra ℚ R]
 /-- The coefficient of a linear combination of factor-permutation matrices belongs to `S`. -/
 private theorem coeff_mem [Mul H] (hm : ∀ a b, Y (a * b) = Y a * Y b) (S : Subalgebra R A)
     (ht : ∀ a, (Y a).trace ∈ S) (c : R) (w : Fin d → H)
-    (B : M) (hb : B ∈ Submodule.span ℚ (Set.range fun σ : Perm (Fin d) ↦
-        permMatrixHom (R := ℚ) (Equiv.piCongrLeft' (fun _ ↦ Fin n) σ))) :
+    (B : M) (hb : B ∈ Submodule.span ℚ (Set.range (factorPermHom (ι := Fin d) (Fin n) ℚ))) :
     coeffFamily Y c w B ∈ S := by
   induction hb using Submodule.span_induction with
   | zero => simp
@@ -224,15 +223,13 @@ private theorem coeff_mem [Mul H] (hm : ∀ a b, Y (a * b) = Y a * Y b) (S : Sub
   | smul q a _ ha => rw [map_smul]; exact (S.toSubmodule.restrictScalars ℚ).smul_mem q ha
   | mem p hp =>
     obtain ⟨σ, rfl⟩ := hp
-    have h := trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_mem Y hm S ht σ.symm w
-    rw [Equiv.symm_symm] at h
-    -- The entries of a permutation matrix are `0` and `1`, so `algebraMap ℚ A` fixes it.
-    have e : (algebraMap ℚ A).mapMatrix (permMatrixHom (Equiv.piCongrLeft' (fun _ ↦ Fin n) σ)) =
-        permMatrixHom (R := A) (Equiv.piCongrLeft' (fun _ ↦ Fin n) σ) := by
-      simp only [RingHom.mapMatrix_apply, permMatrixHom_apply, Perm.permMatrix,
-        PEquiv.map_toMatrix]
+    -- The entries of a factor permutation are `0` and `1`, so `algebraMap ℚ A` fixes it.
+    have e : (algebraMap ℚ A).mapMatrix (factorPermHom (Fin n) ℚ σ) =
+        factorPermHom (Fin n) A σ := by
+      ext p q
+      simp [apply_ite (algebraMap ℚ A)]
     rw [coeffFamily_apply, e]
-    exact S.smul_mem h c
+    exact S.smul_mem (trace_factorPermHom_mul_kroneckerPi_mem Y hm S ht σ w) c
 
 /-- **Procesi–Razmyslov first fundamental theorem for simultaneous conjugation.**
 Let `R` be a commutative `ℚ`-algebra, `A` a commutative `R`-algebra, and `S` a subalgebra of `A`
