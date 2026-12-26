@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.NewtonPolygon.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.InvariantLattice
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 
 /-!
 # Newton slopes and the cyclic lattice
@@ -166,34 +165,8 @@ theorem invariant_span_of_slopeMultiplicity_zero_eq
         (Submodule.span R (Set.range h.basis)) := by
   obtain ⟨hd, hf⟩ :=
     (slopeMultiplicity_zero_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_nonneg v h).mp hm
-  let A := M.systemMatrix h.basis
-  let S : Subalgebra R K := ⊥
-  have memS {z : K} : z ∈ S ↔ z ∈ (algebraMap R K).range :=
-    Algebra.mem_bot.trans RingHom.mem_range'.symm
-  have hS (z : K) (hz : 0 ≤ v.val z) : z ∈ S := memS.mpr (hR z hz)
-  have he (i j : Fin n) : (A⁻¹).val i j ∈ S := by
-    rw [show A = M.systemMatrix h.basis from rfl, coe_systemMatrix_inv_eq_toMatrix,
-      Basis.toMatrix_apply, Function.comp_apply]
-    exact hS _ (hf i j)
-  obtain ⟨B, hB⟩ :=
-    (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S A⁻¹).mpr
-      ⟨he, by rw [map_inv, inv_inv, Matrix.GeneralLinearGroup.val_det_apply]; exact hS _ hd.ge⟩
-  have hσ (z : K) : z ∈ S.toSubring ↔ σ z ∈ S.toSubring :=
-    ⟨v.val.mem_of_le_of_mem (S := S.toSubring) hS (v.prop (ofAdd 1) z).ge,
-      v.val.mem_of_le_of_mem (S := S.toSubring) hS (v.prop (ofAdd 1) z).le⟩
-  let ρ := RingEquiv.restrict σ S.toSubring S.toSubring hσ
-  have hs : Function.Surjective (algebraMap R S) := by
-    rintro ⟨z, hz⟩
-    obtain ⟨r, hr⟩ := RingHom.mem_range'.mp (memS.mp hz)
-    exact ⟨r, Subtype.ext ((Subalgebra.coe_algebraMap S r).trans hr)⟩
-  rw [← Submodule.restrictScalars_span R S hs]
-  have hρ : Function.Semiconj (algebraMap S K) ρ σ := by
-    intro z
-    rw [Subalgebra.algebraMap_apply, Subalgebra.algebraMap_apply]
-    exact RingEquiv.restrict_apply_coe σ S.toSubring S.toSubring hσ z
-  apply invariant_span_of_systemMatrix_eq_map hρ h.basis B⁻¹
-  rw [map_inv, ← inv_inj, inv_inv]
-  exact hB.symm
+  exact invariant_span_of_nonneg_valuation (τ := σ) (M := M) v.val (v.prop (ofAdd 1))
+    hR h.basis hd.ge hf
 
 /-- A cyclic module with full multiplicity at zero admits an invariant lattice
 over the valuation ring, without a discreteness assumption. -/

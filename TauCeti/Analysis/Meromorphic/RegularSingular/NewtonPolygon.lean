@@ -59,19 +59,12 @@ theorem isRegularSingular_of_slopeMultiplicity_zero_eq (q : ℂˣ) :
     apply mem_range_toMeromorphicGerms_iff_order_nonneg.mpr
     exact (meromorphicGerms.orderValuation_nonneg_iff q z).mp hz
   refine hasInvariantLattice_iff.mpr ⟨Submodule.span O (Set.range h.basis), inferInstance, ?_⟩
-  have hi := invariant_span_of_slopeMultiplicity_zero_eq (meromorphicGerms.orderValuation q)
-    (M := M) h hr hm
-  -- Both presentations of the dilation have the same forward map. Compare their
-  -- inverses on images of Frobenius, which exhaust the module.
-  refine ⟨hi.1, fun z hz ↦ ?_⟩
-  obtain ⟨y, hy⟩ :=
-    (frobeniusEquiv (σ := (meromorphicGerms.rescale q).toRingEquiv) M).surjective z
-  let τ := (meromorphicGerms.rescale q).toRingEquiv
-  rw [frobeniusEquiv_apply (σ := τ) M y] at hy
-  subst z
-  rw [frobeniusEquiv_symm_frobenius (σ := τ) M y]
-  let σ := MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
-  exact Set.mem_of_eq_of_mem (frobeniusEquiv_symm_frobenius (σ := σ) M y).symm (hi.2 hz)
+  let v := meromorphicGerms.orderValuation q
+  obtain ⟨hd, hf⟩ :=
+    (slopeMultiplicity_zero_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_nonneg
+      v (M := M) h).mp hm
+  exact invariant_span_of_nonneg_valuation (τ := (meromorphicGerms.rescale q).toRingEquiv)
+    (M := M) v.val (v.prop (ofAdd 1)) hr h.basis hd.ge hf
 
 end FrobeniusModuleCat
 end TauCeti
