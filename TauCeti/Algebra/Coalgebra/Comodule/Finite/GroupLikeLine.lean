@@ -78,6 +78,14 @@ theorem lineCongr_inv_apply {g h : GroupLike R C} (e : g = h) (r : R) :
     (lineCongr e).inv r = r :=
   isoOfLinearEquiv_inv_apply (M := g.line) (N := h.line) (LinearEquiv.refl R R) _ r
 
+/-- `lineCongr` is the transport along the equality of lines. It is not a `simp` lemma, since
+`lineCongr` is the normal form: its values on elements are known by `simp`. -/
+theorem lineCongr_eq_eqToIso {g h : GroupLike R C} (e : g = h) :
+    lineCongr e = eqToIso (congrArg line e) := by
+  subst e
+  exact Iso.ext (hom_ext_toLinearMap (LinearMap.ext fun r ↦
+    lineCongr_hom_apply (g := g) (h := g) rfl r))
+
 end Coalgebra
 
 section Bialgebra

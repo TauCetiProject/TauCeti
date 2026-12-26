@@ -296,6 +296,30 @@ private theorem ε_comp_map_unitIso_hom {a : ℤ} (h : 0 = a) :
 
 end
 
+variable [W.Monoidal] in
+/-- `PowerData` from a self-dual object `S` of `D` with `S ≅ W V`, on whose self-duality `G` sends
+that of one point, and morphisms `V ⊗ V ⟶ L 1` and `L 1 ⟶ V ⊗ V` over its evaluation and
+coevaluation. -/
+@[expose, simps toLines gen genIso cap cup]
+def ofSelfDuality (L : Lines W) (V : A) {S : D} [ExactPairing S S]
+    (e : G.obj (TLCat.of 1) ≅ S) (he : SendsSelfDuality G S e) (p : S ≅ W.obj V)
+    (cap : V ⊗ V ⟶ L.obj 1) (cup : L.obj 1 ⟶ V ⊗ V)
+    (hcap : W.map cap ≫ (L.iso 1).hom =
+      Functor.OplaxMonoidal.δ W V V ≫ (p.inv ⊗ₘ p.inv) ≫ ε_ S S)
+    (hcup : (L.iso 1).inv ≫ W.map cup = η_ S S ≫ (p.hom ⊗ₘ p.hom) ≫ μ W V V) :
+    PowerData G W where
+  toLines := L
+  gen := V
+  genIso := e ≪≫ p
+  cap := cap
+  cup := cup
+  map_cap := by
+    rw [hcap, ← he.evaluation, Iso.trans_inv, tensorHom_comp_tensorHom_assoc]
+  map_cup := by
+    have h : (e.inv ⊗ₘ e.inv) ≫ ((e ≪≫ p).hom ⊗ₘ (e ≪≫ p).hom) = p.hom ⊗ₘ p.hom := by
+      rw [tensorHom_comp_tensorHom, Iso.trans_hom, Iso.inv_hom_id_assoc]
+    rw [hcup, reassoc_of% he.coevaluation, Functor.Monoidal.μ_δ_assoc, reassoc_of% h]
+
 variable [BraidedCategory A] [BraidedCategory D] [W.Braided] (P : PowerData G W)
 
 -- In the definitions and proofs below the number of strands changes by definition:
