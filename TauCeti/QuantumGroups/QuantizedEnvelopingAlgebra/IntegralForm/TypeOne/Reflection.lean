@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.DividedPower
+import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.LinearAlgebra.LinearMap.PointwiseFinsum
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization.DividedPower
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
@@ -181,39 +183,26 @@ private theorem reflectionOp_reflectionOp (u : kˣ) (n B : ℕ) (f e : ℕ → V
         rw [sum_range_sum_range_quantumBinomial u n (mem_range.mp hr)]
     _ = x := by simp [ite_smul, hBpos.ne', h0]
 
-private theorem hasFiniteSupport_nilpotentSum (s : k) (n : ℕ) (f : ℕ → V →ₗ[k] V)
-    {e : ℕ → V →ₗ[k] V} {x : V} (he : ∃ B, ∀ r, B ≤ r → e r x = 0) :
-    (Function.support fun c => s ^ c • f (n + c) (e c x)).Finite := by
-  obtain ⟨B, hB⟩ := he
-  refine (Set.finite_Iio B).subset fun c hc => ?_
-  by_contra hcB
-  exact hc (by simp [hB c (not_lt.mp hcB)])
-
 /-- `∑_c s^c f^(n+c) e^(c)`, for a locally nilpotent family `e`. -/
 private noncomputable def nilpotentSum (s : k) (n : ℕ) (f e : ℕ → V →ₗ[k] V)
-    (he : ∀ x, ∃ B, ∀ r, B ≤ r → e r x = 0) : V →ₗ[k] V where
-  toFun x := ∑ᶠ c, s ^ c • f (n + c) (e c x)
-  map_add' x y := by
-    simp only [map_add, smul_add]
-    exact finsum_add_distrib (hasFiniteSupport_nilpotentSum s n f (he x))
-      (hasFiniteSupport_nilpotentSum s n f (he y))
-  map_smul' a x := by
-    simp only [map_smul, RingHom.id_apply, smul_finsum, smul_comm a]
+    (he : ∀ x, ∃ B, ∀ r, B ≤ r → e r x = 0) : V →ₗ[k] V :=
+  LinearMap.pointwiseFinsum (fun c => s ^ c • f (n + c) ∘ₗ e c) fun x =>
+    .fun_smul_right (fun c => s ^ c) <|
+      .map_apply (fun c => f (n + c)) (.of_forall_ge_eq_zero (he x))
 
 private theorem nilpotentSum_apply (s : k) (n : ℕ) (f e : ℕ → V →ₗ[k] V)
     (he : ∀ x, ∃ B, ∀ r, B ≤ r → e r x = 0) (x : V) :
-    nilpotentSum s n f e he x = ∑ᶠ c, s ^ c • f (n + c) (e c x) := rfl
+    nilpotentSum s n f e he x = ∑ᶠ c, s ^ c • f (n + c) (e c x) :=
+  LinearMap.pointwiseFinsum_apply _ _ x
 
 private theorem nilpotentSum_eq_reflectionOp (u : kˣ) (n : ℕ) (f e : ℕ → V →ₗ[k] V)
     (he : ∀ x, ∃ B, ∀ r, B ≤ r → e r x = 0) {x : V} {B : ℕ} (hB : ∀ r, B ≤ r → e r x = 0) :
     nilpotentSum (-(u : k)) n f e he x = reflectionOp u n B f e x := by
-  rw [nilpotentSum_apply, reflectionOp_apply, finsum_eq_sum_of_support_subset (s := range B)]
+  rw [nilpotentSum, reflectionOp_apply, LinearMap.pointwiseFinsum_apply_eq_sum (s := range B)]
   · refine sum_congr rfl fun c _ => ?_
-    rw [neg_pow, zpow_natCast]
+    rw [LinearMap.smul_apply, LinearMap.comp_apply, neg_pow, zpow_natCast]
   · intro c hc
-    rw [coe_range, Set.mem_Iio]
-    by_contra hcB
-    exact hc (by simp [hB c (not_lt.mp hcB)])
+    simp [hB c (by simpa using hc)]
 
 /-- `reflectionOp_reflectionOp` for the sums without truncation. -/
 private theorem nilpotentSum_nilpotentSum (u : kˣ) (n : ℕ) (f e : ℕ → V →ₗ[k] V)
