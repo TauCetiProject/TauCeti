@@ -136,6 +136,13 @@ universe w v u
 
 namespace HomologicalComplex
 
+/-- A nonzero morphism of complexes is nonzero in some degree. -/
+lemma exists_f_ne_zero_of_ne_zero {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {I : Type*} {c : ComplexShape I} {A B : HomologicalComplex C c} {u : A ⟶ B}
+    (hu : u ≠ 0) : ∃ i, u.f i ≠ 0 := by
+  by_contra! he
+  exact hu (hom_ext _ _ he)
+
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {ι : Type*}
   {c : ComplexShape ι} {K : HomologicalComplex C c} {s : K ⟶ K}
 
