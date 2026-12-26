@@ -354,6 +354,29 @@ theorem mapsTo_wordMap_vertexSet (w : List (Fin 3)) :
     rw [sierpinskiIFS_apply]
     exact mem_vertexSet.2 ⟨m + 1, cellMap_mem_vertices_succ i hm⟩) w
 
+/-- All vertices lie in the closed triangle spanned by the boundary. -/
+theorem vertexSet_subset_convexHull : vertexSet ⊆ convexHull ℝ (range corner) := by
+  intro x hx
+  obtain ⟨n, hn⟩ := mem_vertexSet.mp hx
+  obtain ⟨w, j, rfl⟩ := mem_vertices.mp hn
+  exact mapsTo_wordMap_convexHull _ (subset_convexHull ℝ _ (mem_range_self j))
+
+/-- The vertices in a closed cell triangle are exactly the images of vertices under
+the corresponding word map, including at junctions with other cells. -/
+theorem wordMap_image_vertexSet_eq_inter (w : List (Fin 3)) :
+    sierpinskiIFS.wordMap w '' vertexSet =
+      vertexSet ∩ sierpinskiIFS.wordMap w '' convexHull ℝ (range corner) := by
+  refine Subset.antisymm (subset_inter (mapsTo_wordMap_vertexSet w).image_subset
+    (image_mono vertexSet_subset_convexHull)) ?_
+  rintro x ⟨hx, hw⟩
+  obtain ⟨v, hv, hxv⟩ := exists_mem_wordMap_image_vertexSet hx w.length
+  rcases eq_or_ne w v with rfl | hne
+  · exact hxv
+  -- If another cell supplied the vertex, the two cells meet at a corner.
+  obtain ⟨j, _, hj, _⟩ := exists_common_corner_of_mem_inter hv.symm hne
+    ⟨hw, image_mono vertexSet_subset_convexHull hxv⟩
+  exact ⟨corner j, vertices_subset_vertexSet 0 (corner_mem_vertices 0 j), hj.symm⟩
+
 /-- Every vertex lies in every attractor of the Sierpiński system. -/
 theorem vertexSet_subset_of_isAttractor {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) :
     vertexSet ⊆ K := by
