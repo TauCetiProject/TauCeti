@@ -105,6 +105,38 @@ theorem dyadicFrequencyShellProjectionSymbol_eq_sub (k : ℤ) :
   exact Set.indicator_sdiff
     (Set.preimage_mono (dyadicFrequencyCube_mono (by omega : k ≤ k + 1))) _
 
+omit [Fintype d] in
+/-- Sharp shell symbols are idempotent, and symbols at distinct scales annihilate each
+other. The identity includes the half-open faces exactly. -/
+theorem dyadicFrequencyShellProjectionSymbol_comp (j k : ℤ) (ξ : EuclideanSpace ℝ d) :
+    (dyadicFrequencyShellProjectionSymbol X j ξ).comp
+        (dyadicFrequencyShellProjectionSymbol X k ξ) =
+      if j = k then dyadicFrequencyShellProjectionSymbol X j ξ else 0 := by
+  by_cases hjk : j = k
+  · subst k
+    simp only [dyadicFrequencyShellProjectionSymbol_apply, ite_true]
+    split_ifs <;> simp
+  · have hdis := Set.disjoint_left.mp (pairwise_disjoint_dyadicFrequencyShell (ι := d) hjk)
+    simp only [dyadicFrequencyShellProjectionSymbol_apply, ite_eq_right hjk]
+    split_ifs <;> simp_all
+
+/-- A sharp half-open cube symbol is a Fourier symbol, independently of any multiplier
+bound or completeness assumption on the target. -/
+theorem isFourierSymbol_dyadicFrequencyCubeProjectionSymbol (k : ℤ) :
+    IsFourierSymbol (volume : Measure (EuclideanSpace ℝ d))
+      (dyadicFrequencyCubeProjectionSymbol X k) :=
+  (isFourierSymbol_rectangleProjectionSymbol _ _).congr
+    (dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol k).symm
+
+/-- A sharp half-open shell symbol is a Fourier symbol, independently of any multiplier
+bound or completeness assumption on the target. -/
+theorem isFourierSymbol_dyadicFrequencyShellProjectionSymbol (k : ℤ) :
+    IsFourierSymbol (volume : Measure (EuclideanSpace ℝ d))
+      (dyadicFrequencyShellProjectionSymbol X k) := by
+  rw [dyadicFrequencyShellProjectionSymbol_eq_sub]
+  exact (isFourierSymbol_dyadicFrequencyCubeProjectionSymbol (k + 1)).sub
+    (isFourierSymbol_dyadicFrequencyCubeProjectionSymbol k)
+
 variable [CompleteSpace X] {p : ℝ≥0∞} {C : ℝ≥0}
 
 /-- A line Hilbert bound controls every central dyadic cube projection with its

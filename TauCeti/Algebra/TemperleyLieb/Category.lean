@@ -69,6 +69,8 @@ composite `cup ≫ cap = δ • 𝟙 (of 0)` is a monomorphism (or epimorphism) 
 * `TauCeti.TLCat.mono_smul_iff`, `TauCeti.TLCat.epi_smul_iff`: `r • f` is a monomorphism
   (epimorphism) iff `f` is one and `r ∈ nonZeroDivisors R`.
 * `TauCeti.TLCat.isIso_smul_id_zero_iff`: `r • 𝟙 (of 0)` is an isomorphism iff `IsUnit r`.
+* `TauCeti.TLCat.end_zero_eq_smul_id`, `TauCeti.TLCat.end_one_eq_smul_id`: every endomorphism of
+  `of 0` and of `of 1` is a scalar.
 
 ## Implementation notes
 
@@ -764,6 +766,14 @@ theorem end_zero_eq_smul_id (f : (of 0 : TLCat R δ) ⟶ of 0) :
     f = f.coeff (PlanarMatching.nested 0) • 𝟙 (of 0 : TLCat R δ) := by
   refine hom_ext (Finsupp.ext fun x => ?_)
   obtain rfl : x = PlanarMatching.nested 0 := Subsingleton.elim (α := PlanarMatching 0) _ _
+  simp
+
+/-- Every endomorphism of one strand `of 1` is a scalar multiple of `𝟙 (of 1)`. -/
+theorem end_one_eq_smul_id (f : (of 1 : TLCat R δ) ⟶ of 1) :
+    f = f.coeff (PlanarMatching.nested 1) • 𝟙 (of 1 : TLCat R δ) := by
+  refine hom_ext (Finsupp.ext fun x => ?_)
+  obtain rfl : x = PlanarMatching.nested 1 :=
+    (PlanarMatching.subsingleton_of_le_two le_rfl).elim x _
   simp
 
 /-- **Endomorphisms of the empty boundary form the ground ring `R`.** -/

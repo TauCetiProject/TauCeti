@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Bicategory.LocallyDiscrete
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
@@ -17,6 +18,12 @@ functor `Over S ⥤ Over S ⥤ C` sending `X` and `T` to the fibre product `T ×
 is base change along `X ⟶ S` followed by the forgetful functor, so it preserves pullbacks
 (`CategoryTheory.Over.preservesLimitsOfShape_fiberProduct_obj`), but not the final object `S`. For a
 morphism `f : X ⟶ Y` over `S` it gives the morphisms `T ×_S X ⟶ T ×_S Y`, which are natural in `T`.
+
+The projection to the factor `X` is `CategoryTheory.Over.fiberProductSnd`. It is natural in `T`
+(`CategoryTheory.Over.fiberProduct_obj_map_comp_fiberProductSnd`) and in `X`
+(`CategoryTheory.Over.fiberProduct_map_app_comp_fiberProductSnd`). For pseudofunctors on the locally
+discrete bicategory of `Cᵒᵖ`, the second fact is the commutative square
+`CategoryTheory.Over.commSq_toLoc_op_fiberProductSnd`.
 -/
 
 public section
@@ -58,5 +65,44 @@ instance preservesLimitsOfShape_fiberProduct_obj {J : Type w} [Category.{w'} J] 
     (Over.mapPullbackAdj X.hom).rightAdjoint_preservesLimits.preservesLimitsOfShape
   rw [fiberProduct_obj]
   infer_instance
+
+/-- The projection `T ×_S X ⟶ T` is natural in `T`. This is not a `simp` lemma, because `simp`
+rewrites the map to `pullback.lift` first (`fiberProduct_obj_map`). -/
+@[reassoc]
+lemma fiberProduct_obj_map_comp_fst (X : Over S) {T T' : Over S} (g : T ⟶ T') :
+    ((fiberProduct S).obj X).map g ≫ pullback.fst T'.hom X.hom =
+      pullback.fst T.hom X.hom ≫ g.left :=
+  pullback.lift_fst _ _ _
+
+/-- The projection of the fibre product `T ×_S X` to the factor `X`. -/
+noncomputable def fiberProductSnd (X T : Over S) : ((fiberProduct S).obj X).obj T ⟶ X.left :=
+  pullback.snd T.hom X.hom
+
+/-- `fiberProductSnd X T` is the second projection of the chosen pullback. -/
+lemma fiberProductSnd_eq (X T : Over S) : fiberProductSnd X T = pullback.snd T.hom X.hom :=
+  (rfl)
+
+-- This lemma and the next are not `simp` lemmas: `simp` rewrites the maps on their left sides to
+-- `pullback.lift` and `pullback.map` first (`fiberProduct_obj_map`, `fiberProduct_map_app`), so the
+-- `simpNF` linter rejects them.
+/-- The projection `T ×_S X ⟶ X` is natural in `T`. -/
+@[reassoc]
+lemma fiberProduct_obj_map_comp_fiberProductSnd (X : Over S) {T T' : Over S} (g : T ⟶ T') :
+    ((fiberProduct S).obj X).map g ≫ fiberProductSnd X T' = fiberProductSnd X T :=
+  pullback.lift_snd _ _ _
+
+/-- The projection `T ×_S X ⟶ X` is natural in `X`. -/
+@[reassoc]
+lemma fiberProduct_map_app_comp_fiberProductSnd {X Y : Over S} (f : X ⟶ Y) (T : Over S) :
+    ((fiberProduct S).map f).app T ≫ fiberProductSnd Y T = fiberProductSnd X T ≫ f.left :=
+  (congrArg (· ≫ pullback.snd T.hom Y.hom) (fiberProduct_map_app f T)).trans
+    (pullback.lift_snd _ _ _)
+
+/-- Naturality in `X` of the projection `T ×_S X ⟶ X`, as a commutative square in the locally
+discrete bicategory of `Cᵒᵖ`. -/
+lemma commSq_toLoc_op_fiberProductSnd {X Y : Over S} (f : X ⟶ Y) (T : Over S) :
+    CommSq (fiberProductSnd Y T).op.toLoc f.left.op.toLoc (((fiberProduct S).map f).app T).op.toLoc
+      (fiberProductSnd X T).op.toLoc :=
+  (CommSq.mk (fiberProduct_map_app_comp_fiberProductSnd f T)).op.flip.toLoc
 
 end CategoryTheory.Over
