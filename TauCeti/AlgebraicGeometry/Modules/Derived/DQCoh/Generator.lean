@@ -27,6 +27,9 @@ glues them along a cover of `X` by two opens `U` and `V`.
   shift of `K`.
 * `Scheme.Hom.isZero_of_forall_shift_derivedRestrict_hom_eq_zero`: the restriction of a generator of
   `D_QCoh(𝒪_X)` along a quasi-compact open immersion `U ⟶ X` generates `D_QCoh(𝒪_U)`.
+* `Scheme.Hom.isZero_of_forall_shift_derivedRestrict_hom_eq_zero_of_isIso`: an object detecting zero
+  among the objects that vanish on an open `W` is transported along an isomorphism `e` of schemes to
+  an object detecting zero among the objects that vanish on `e⁻¹ W`.
 * `Scheme.isZero_of_forall_shift_totalDirectImage_hom_eq_zero`: if `K ∈ D(𝒪_V)` detects zero among
   the objects of `D_QCoh(𝒪_V)` that vanish on `V ⊓ U`, then its total direct image to `X` detects
   zero among the objects of `D_QCoh(𝒪_X)` that vanish on `U`.
@@ -49,7 +52,7 @@ public section
 
 open CategoryTheory Limits Pretriangulated DerivedCategory TauCeti.AlgebraicGeometry.Coherent
 
-universe w₁ w₂ w₃ u
+universe w₁ w₂ w₃ w₄ u
 
 namespace AlgebraicGeometry.Scheme
 
@@ -98,6 +101,31 @@ theorem Hom.isZero_of_forall_shift_derivedRestrict_hom_eq_zero {U : Scheme.{u}}
     (j.derivedRestrictAdjunction.forall_shift_hom_eq_zero_iff G N n).2 (h n)
   exact (j.derivedRestrict.map_isZero hz).of_iso
     (asIso (j.derivedRestrictAdjunction.counit.app N)).symm
+
+/-- **Detecting objects along an isomorphism.** Let `e : X ⟶ Y` be an isomorphism of schemes and
+`W` an open of `Y`. If `K ∈ D(𝒪_Y)` detects zero among the objects of `D_QCoh(𝒪_Y)` that vanish on
+`W`, then `e^* K` detects zero among the objects of `D_QCoh(𝒪_X)` that vanish on `e⁻¹ W`. -/
+theorem Hom.isZero_of_forall_shift_derivedRestrict_hom_eq_zero_of_isIso {Y : Scheme.{u}}
+    [HasDerivedCategory.{w₂} Y.Modules] (e : X ⟶ Y) [IsIso e] (W : Y.Opens)
+    [HasDerivedCategory.{w₃} W.toScheme.Modules]
+    [HasDerivedCategory.{w₄} (e ⁻¹ᵁ W).toScheme.Modules] {K : DerivedCategory Y.Modules}
+    (hgen : ∀ N, DQCoh Y N → IsZero (W.ι.derivedRestrict.obj N) →
+      (∀ (n : ℤ) (a : K⟦n⟧ ⟶ N), a = 0) → IsZero N)
+    {N : DerivedCategory X.Modules} (hN : DQCoh X N)
+    (hNW : IsZero ((e ⁻¹ᵁ W).ι.derivedRestrict.obj N))
+    (h : ∀ (n : ℤ) (a : (e.derivedRestrict.obj K)⟦n⟧ ⟶ N), a = 0) : IsZero N := by
+  -- `N` is the restriction of its total direct image `M`, which vanishes on `W` because the
+  -- restriction of `e` to `e⁻¹ W ⟶ W` is an isomorphism.
+  let M := e.totalDirectImage.obj N
+  let c := e.totalDirectImageCompDerivedRestrictIso.app N
+  have hMW : IsZero (W.ι.derivedRestrict.obj M) :=
+    IsZero.of_full_of_faithful_of_isZero (e ∣_ W).derivedRestrict _ (hNW.of_iso
+      ((Scheme.Hom.derivedRestrictComp (e ∣_ W) W.ι _ (morphismRestrict_ι e W)).app M ≪≫
+        ((Scheme.Hom.derivedRestrictComp (e ⁻¹ᵁ W).ι e _ rfl).app M).symm ≪≫
+          (e ⁻¹ᵁ W).ι.derivedRestrict.mapIso c))
+  have hM := hgen M (e.totalDirectImage_mem_DQCoh hN) hMW fun n ↦
+    (e.derivedRestrictAdjunction.forall_shift_hom_eq_zero_iff K N n).2 (h n)
+  exact (e.derivedRestrict.map_isZero hM).of_iso c.symm
 
 variable {U V : X.Opens} [HasDerivedCategory.{w₂} U.toScheme.Modules]
   [HasDerivedCategory.{w₂} V.toScheme.Modules] [HasDerivedCategory.{w₃} (V ⊓ U).toScheme.Modules]
