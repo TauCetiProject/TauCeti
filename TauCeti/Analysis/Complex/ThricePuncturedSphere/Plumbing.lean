@@ -79,6 +79,10 @@ maps on the plumbed sphere is computed.
 * `TauCeti.ThricePuncturedSphere.Puncture.contDiff_plumbingMap`,
   `TauCeti.ThricePuncturedSphere.Puncture.contDiff_realChart_plumbingMap`: the plumbing map is
   smooth, also in the real coordinates.
+* `TauCeti.ThricePuncturedSphere.Puncture.ofReal_re_plumbingFactor`: the plumbing factor is real, so
+  in the real coordinates the plumbing map is a homothety of the plane
+  (`TauCeti.ThricePuncturedSphere.Puncture.realChart_sub_endCenter_div_eq_smul`,
+  `TauCeti.ThricePuncturedSphere.Puncture.fderiv_realChart_plumbingMap`).
 * `TauCeti.ThricePuncturedSphere.Puncture.mem_plumbedTruncation_iff`: membership in the
   truncation `Σ_R`; `TauCeti.ThricePuncturedSphere.Puncture.plumbedTruncation_div_two`: for
   `R = L/2` it is `S_{L/2} ∪ ψ_{q,L}(S_{L/2})`.
@@ -182,6 +186,20 @@ theorem plumbingFactor_zero (L : ℝ) :
   rw [plumbingFactor_eq_mul_ofReal, endScale_zero]
   push_cast
   ring
+
+/-- The plumbing factor is real, since the scale `b_q` of every end is. -/
+theorem ofReal_re_plumbingFactor (q : Puncture) (L : ℝ) :
+    ((q.plumbingFactor L).re : ℂ) = q.plumbingFactor L := by
+  refine Complex.ext (by simp) ?_
+  rw [Complex.ofReal_im, plumbingFactor_eq_mul_ofReal]
+  obtain ⟨b, hb⟩ : ∃ b : ℝ, q.endScale = b := by
+    cases q
+    exacts [⟨1 / 2, by simp⟩, ⟨-(1 / 2), by simp⟩, ⟨2, by simp⟩]
+  rw [hb, ← Complex.ofReal_mul, Complex.ofReal_im]
+
+/-- The real part of the plumbing factor, which is the factor itself, is not zero. -/
+theorem re_plumbingFactor_ne_zero (q : Puncture) (L : ℝ) : (q.plumbingFactor L).re ≠ 0 :=
+  fun h ↦ q.plumbingFactor_ne_zero L (by rw [← ofReal_re_plumbingFactor, h, Complex.ofReal_zero])
 
 /-- The plumbing scale depends smoothly on the real neck length. -/
 theorem contDiff_plumbingFactor (q : Puncture) {n : WithTop ℕ∞} :
@@ -676,6 +694,26 @@ theorem rightInverse_realChart_plumbingMap (q : Puncture) (L : ℝ) :
       (realChart (q.plumbingMap L)) := fun z ↦ by
   rw [realChart_apply, realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
     plumbingMap_sub_endCenter_div, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- In real coordinates, the inverse plumbing map is the homothety `z ↦ f⁻¹ (z - c_q)` of the
+plane, for the real plumbing factor `f`. -/
+theorem realChart_sub_endCenter_div_eq_smul (q : Puncture) (L : ℝ) (z : ℝ × ℝ) :
+    realChart (fun w ↦ (w - q.endCenter) / q.plumbingFactor L) z =
+      (q.plumbingFactor L).re⁻¹ • (z - Complex.equivRealProdCLM q.endCenter) := by
+  rw [realChart_apply, ← ofReal_re_plumbingFactor q L, div_eq_inv_mul, ← Complex.ofReal_inv,
+    ← Complex.real_smul, map_smul, map_sub, ContinuousLinearEquiv.apply_symm_apply,
+    Complex.ofReal_re]
+
+/-- In real coordinates, the derivative of the plumbing map is multiplication by the real plumbing
+factor. -/
+theorem fderiv_realChart_plumbingMap (q : Puncture) (L : ℝ) (w : ℝ × ℝ) :
+    fderiv ℝ (realChart (q.plumbingMap L)) w =
+      (q.plumbingFactor L).re • ContinuousLinearMap.id ℝ (ℝ × ℝ) := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [TauCeti.Complex.fderiv_realChart_apply (q.hasDerivAt_plumbingMap L _),
+    ← ofReal_re_plumbingFactor q L, ← Complex.real_smul, map_smul,
+    ContinuousLinearEquiv.apply_symm_apply, Complex.ofReal_re]
+  rfl
 
 /-- The plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`, in real coordinates, is open. -/
 theorem isOpen_plumbedSphere (q : Puncture) (L : ℝ) :

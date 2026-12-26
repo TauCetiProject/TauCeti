@@ -86,11 +86,10 @@ open Floer
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {q : Puncture} {Ha Hb : Puncture → ℝ → V → ℝ} {x : ℝ → V} {u u' : ℝ × ℝ → V}
 
-/-- The output end of the inserted pair of pants is a Floer cylinder below the height `-max T 2`:
-`u' ∘ φ_∞` solves there the cylindrical Floer equation of `(J_e, H_∞(t) dt)`, and
-`H_∞ = H_b(q)`. -/
-private theorem floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max (ω : SymplecticForm V)
-    (hab : Hb q = Ha inf) (hHa : Periodic (Ha inf) 1) (hHs : ContDiff ℝ 2 (uncurry (Hb q)))
+/-- The output end of the inserted pair of pants is a Floer cylinder up to the height `-max T 2`:
+`u' ∘ φ_∞` solves there the cylindrical Floer equation of `(J_e, H_∞(t) dt)`. -/
+theorem floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max (ω : SymplecticForm V)
+    (hHa : Periodic (Ha inf) 1) (hHs : ContDiff ℝ 2 (uncurry (Ha inf)))
     {Ja : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {T : ℝ}
     (hJae : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T → Ja (endChart inf ζ) = Je ζ.2)
     (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal)
@@ -99,14 +98,13 @@ private theorem floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max (ω : Symp
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
         u' z = 0)
-    {ζ : ℝ × ℝ} (hζ : ζ.1 < -max T 2) :
+    {ζ : ℝ × ℝ} (hζ : ζ.1 ≤ -max T 2) :
     ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun p ↦ Hb q p.2) (u' ∘ endChart inf) ζ = 0 := by
+      (fun p ↦ Ha inf p.2) (u' ∘ endChart inf) ζ = 0 := by
   have h2 : 2 ≤ inf.endSign * ζ.1 := by rw [endSign_inf]; linarith [le_max_right T 2]
   have hS : endChart inf ζ ∈ thricePuncturedSphereReal :=
     endChart_mem_thricePuncturedSphereReal (by linarith)
-  rw [hab]
-  exact floerOperator_comp_endChart_eq_zero ω hHa (hab ▸ hHs) h2
+  exact floerOperator_comp_endChart_eq_zero ω hHa hHs h2
     (hJae ζ (by linarith [le_max_left T 2]))
     ((hu'.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).differentiableAt one_ne_zero)
     (hu'F _ hS)
@@ -211,9 +209,9 @@ private theorem floerOperator_preglueComposition_eq_zero_of_add_one_lt (ω : Sym
   -- The point `w = ψ⁻¹(z)` of the inserted pair of pants, at the height `s_q - 2R` of its end `∞`.
   set w := realChart (fun ζ ↦ (ζ - q.endCenter) / q.plumbingFactor (2 * R)) z
   have hzw : realChart (q.plumbingMap (2 * R)) w = z := rightInverse_realChart_plumbingMap q _ z
-  have hwS : w ∈ thricePuncturedSphereReal := by
-    rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-    exact sub_endCenter_div_plumbingFactor_ne_zero_and_ne_one q _ ⟨hzS, hz1⟩
+  have hwS : w ∈ thricePuncturedSphereReal :=
+    (realChart_sub_endCenter_div_mem_thricePuncturedSphereReal_iff q _ z).2
+      ⟨Puncture.ne_endCenter hzS q, hz1⟩
   have hws : (inf.endCoord (Complex.equivRealProdCLM.symm w)).re =
       (q.endCoord (Complex.equivRealProdCLM.symm z)).re - 2 * R := by
     rw [equivRealProdCLM_symm_realChart,
@@ -361,8 +359,8 @@ theorem exists_eventually_continuousOn_and_norm_scaledEndError_preglueCompositio
         (by rw [endSign_inf]; linarith)))).comp _
           (contDiff_endChart inf 1).contDiffAt).differentiableAt one_ne_zero)
     hu'x hdu'x
-    (fun ζ hζ ↦ floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max ω hab hHa hHs hJae
-      hu' hu'F hζ.1)
+    (fun ζ hζ ↦ hab ▸ floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max ω hHa (hab ▸ hHs) hJae
+      hu' hu'F hζ.1.le)
   obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp
     (periodic_comp_endChart inf u') hκ hux hu'x
   refine ⟨(1 + max M 0) * C', ?_⟩
