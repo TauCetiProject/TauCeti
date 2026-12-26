@@ -112,8 +112,8 @@ theorem gramDet_smul (B : BilinForm R M) (t : S) (v : ι → M) :
   have h : t • v = fun j ↦ ∑ i, (diagonal fun _ : ι ↦ t) i j • v i := by
     ext j
     simp [diagonal_apply, ite_smul]
-  rw [h, gramDet_sum_smul, det_diagonal, Finset.prod_const, Finset.card_univ, map_pow, ← pow_mul',
-    mul_comm 2]
+  rw [h, gramDet_sum_smul, det_diagonal]
+  simp [pow_mul']
 
 /-- **The change of basis formula.** Let `f : L → M` be an `S`-linear map, for instance the
 inclusion of an `S`-submodule, and `b` an `S`-basis of `L`. The Gram determinant of the image of a

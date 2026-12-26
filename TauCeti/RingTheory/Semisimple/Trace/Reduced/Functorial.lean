@@ -8,11 +8,10 @@ module
 public import TauCeti.RingTheory.Semisimple.Trace.Reduced
 import Mathlib.Algebra.Central.Matrix
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
-import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Algebra.Star.Opposite
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.RingTheory.Semisimple.Trace.Form
-import TauCeti.RingTheory.Trace.Regular.AlgHom
+import TauCeti.RingTheory.Trace.Regular
 import TauCeti.RingTheory.TwoSidedIdeal.Pi
 
 /-!
@@ -64,8 +63,8 @@ private theorem semisimpleReducedTrace_eq_of_isAtom [FiniteDimensional F B'] [Is
     (hI : IsAtom I) (hI' : IsAtom I')
     (hmap : ∀ y, y ∈ I' ↔ ∃ x ∈ I, e x = y)
     (hcenter : ∀ x ∈ I, e x ∈ Subalgebra.center F B' ↔ x ∈ Subalgebra.center F B)
-    (htrace : ∀ x ∈ I, LinearMap.trace F B' (Algebra.lmul F B' (e x)) =
-      LinearMap.trace F B (Algebra.lmul F B x)) {x : B} (hx : x ∈ I) :
+    (htrace : ∀ x ∈ I, LinearMap.trace F B' (LinearMap.mulLeft F (e x)) =
+      LinearMap.trace F B (LinearMap.mulLeft F x)) {x : B} (hx : x ∈ I) :
     semisimpleReducedTrace F B' (e x) = semisimpleReducedTrace F B x := by
   have hmap' : I'.asIdeal.restrictScalars F = (I.asIdeal.restrictScalars F).map e := by
     ext y
@@ -89,7 +88,7 @@ private theorem semisimpleReducedTrace_eq_of_isAtom [FiniteDimensional F B'] [Is
       (TwoSidedIdeal.mem_asIdeal.mpr ((hmap _).mpr ⟨x, hx, rfl⟩)),
     semisimpleReducedTrace_eq_inv_idealDeg_mul_trace_of_mem
       (asIdeal_mem_isotypicComponents_iff.mpr hI) (TwoSidedIdeal.mem_asIdeal.mpr hx), hdeg,
-    ← lsmul_eq_mulLeft, ← lsmul_eq_mulLeft, ← lmul_eq_lsmul, ← lmul_eq_lsmul, htrace x hx]
+    htrace x hx]
 
 /-- **The reduced trace is invariant under isomorphisms of algebras.** -/
 @[simp]
@@ -109,8 +108,7 @@ theorem semisimpleReducedTrace_algEquiv (e : B ≃ₐ[F] B') (b : B) :
   · rw [AlgEquiv.toLinearMap_apply, ← SetLike.mem_coe, ← SetLike.mem_coe, Subalgebra.coe_center,
       Subalgebra.coe_center]
     exact MulEquivClass.apply_mem_center_iff e
-  · simpa [Algebra.regularTraceForm_apply] using Algebra.regularTraceForm_algHom_apply e.toAlgHom
-      e.injective e.toLinearEquiv.finrank_eq y 1
+  · rw [AlgEquiv.toLinearMap_apply, ← AlgEquiv.linearEquivConj_mulLeft, LinearMap.trace_conj']
 
 section Pi
 
@@ -134,7 +132,7 @@ theorem semisimpleReducedTrace_pi_single [DecidableEq ι] (i : ι) (a : A i) :
     · rw [← Pi.single_mul_left, ← Pi.single_mul_right, H]
   · intro y _
     have := Algebra.regularTraceForm_pi_apply (R := F) (A := A) (Pi.single i y) 1
-    simp only [Algebra.regularTraceForm_apply, mul_one, Pi.one_apply] at this
+    simp only [Algebra.regularTraceForm_apply_eq_trace_mulLeft, mul_one, Pi.one_apply] at this
     rw [LinearMap.single_apply, this, Finset.sum_eq_single i]
     · simp
     · intro j _ hj

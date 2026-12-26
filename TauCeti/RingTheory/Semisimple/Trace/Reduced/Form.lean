@@ -11,7 +11,6 @@ public import TauCeti.Algebra.CentralSimple.TraceForm
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 public import TauCeti.RingTheory.Discriminant.Regular
 public import TauCeti.RingTheory.Semisimple.Trace.Reduced
-import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.RingTheory.Semisimple.Trace.Form
 import TauCeti.RingTheory.Semisimple.Trace.Reduced.Functorial
 
@@ -119,7 +118,7 @@ theorem nondegenerate_semisimpleReducedTraceForm [CharZero F] [FiniteDimensional
   have h := trace_mulLeft_eq_idealDeg_mul_semisimpleReducedTrace (F := F)
     ((Set.Finite.mem_toFinset _).mp hc) (c.mul_mem_left x (hμ c))
   rw [← semisimpleReducedTraceForm_apply, hx, mul_zero] at h
-  rw [Algebra.regularTraceForm_apply, lmul_eq_lsmul, lsmul_eq_mulLeft, h]
+  rw [Algebra.regularTraceForm_apply_eq_trace_mulLeft, h]
 
 /-- An isomorphism of algebras is an isometry of the reduced trace forms. -/
 noncomputable def semisimpleReducedTraceFormIsometryEquiv [FiniteDimensional F B]
@@ -196,8 +195,8 @@ theorem regularDiscr_eq_deg_pow_mul_semisimpleReducedTraceDiscr [Algebra.IsCentr
   rw [Algebra.regularDiscr_def, semisimpleReducedTraceDiscr_def, ← Matrix.det_smul]
   congr 1
   ext i j
-  rw [Matrix.smul_apply, Matrix.of_apply, Matrix.of_apply, Algebra.regularTraceForm_apply,
-    smul_eq_mul, lmul_eq_lsmul, lsmul_eq_mulLeft, trace_mulLeft_eq_deg_mul_reducedTrace]
+  rw [Matrix.smul_apply, Matrix.of_apply, Matrix.of_apply, smul_eq_mul,
+    Algebra.regularTraceForm_apply_eq_trace_mulLeft, trace_mulLeft_eq_deg_mul_reducedTrace]
   by_cases hdeg : (deg F B : F) = 0
   · rw [hdeg, zero_mul, zero_mul]
   · rw [semisimpleReducedTrace_eq_reducedTrace_of_ne_zero hdeg]

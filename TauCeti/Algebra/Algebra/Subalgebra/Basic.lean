@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
-import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Subalgebras over different base rings, and division by natural numbers
@@ -40,8 +39,7 @@ exactly when they agree after composition with `f` (`AlgHom.comp_val_range_eq_if
 The range of an algebra homomorphism is the same whether it is taken as a linear map or as an
 algebra homomorphism (`AlgHom.range_toLinearMap`).
 
-The vectors of a basis of a subalgebra `O`, viewed in `A`, span the underlying submodule of `O`, and
-their right translates span the right translate of `O`.
+Right translates of a basis of a subalgebra `O` span the right translate of `O`.
 
 ## Main results
 
@@ -73,8 +71,6 @@ their right translates span the right translate of `O`.
   subalgebra equal to its range.
 * `AlgHom.comp_val_range_eq_iff`: two homomorphisms agree on the range of `f` exactly when
   they agree after composition with `f`.
-* `Module.Basis.span_range_coe_subalgebra`: the vectors of a basis of a subalgebra span its
-  underlying submodule.
 * `Module.Basis.mem_span_range_mul_iff`: for a basis `b` of a subalgebra `O`, the span of the
   products `b i * μ` is `O * μ`.
 -/
@@ -317,14 +313,6 @@ theorem comp_val_range_eq_iff {C : Type*} [Semiring C] [Algebra R C] {f : A →�
 end AlgHom
 
 namespace Module.Basis
-
-/-- The vectors of a basis of a subalgebra `O`, viewed in the ambient algebra, span the underlying
-submodule of `O`. -/
-theorem span_range_coe_subalgebra {S A ι : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
-    {O : Subalgebra S A} (b : Module.Basis ι S O) :
-    Submodule.span S (Set.range fun i ↦ (b i : A)) = Subalgebra.toSubmodule O := by
-  simpa only [map_apply, Subalgebra.coe_toSubmoduleEquiv_symm_apply] using
-    (b.map O.toSubmoduleEquiv.symm).span_range_coe
 
 /-- For a basis `b` of a subalgebra `O` and an element `μ`, the span of the products `b i * μ` is
 the set `O * μ` of products `o * μ` with `o ∈ O`. -/

@@ -309,7 +309,7 @@ theorem discrIdeal_eq_span_singleton (hΛ : IsOrder F Λ) (b : Basis ι R Λ) {d
     (hd : algebraMap R F d = semisimpleReducedTraceDiscr F fun i ↦ (b i : B)) :
     discrIdeal F Λ = Ideal.span {d} := by
   rw [Algebra.semisimpleReducedTraceDiscr_eq_gramDet] at hd
-  rw [discrIdeal_def, ← b.span_range_coe_subalgebra]
+  rw [discrIdeal_def, ← _root_.Algebra.adjoin_eq Λ, Λ.adjoin_eq_span_basis R b]
   exact LinearMap.BilinForm.discrIdeal_span_range _ _
     (finrank_eq_card_basis (hΛ.ambientBasis b)).symm hd
 
