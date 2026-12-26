@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
-public import TauCeti.AlgebraicGeometry.LocalModel.Naive.Basic
+public import TauCeti.AlgebraicGeometry.LocalModel.Naive.GenericFiber
 
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
@@ -30,7 +30,10 @@ two on which `T` acts by `a`. Its naive local model classifies the `T`-stable su
 * Where `a - b` is invertible, the determinant condition forces `T = a` on `Q`: by the
   Cayley--Hamilton theorem `(T - a) ^ 2 = 0` on `Q`, and `(T - a)(T - b) = 0`. So `0 × A²` is the
   only point (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsPoint.eq_ramifiedQuadraticPoint`): the
-  generic fibre is a point.
+  generic fibre is a point. This is an instance of the general description of the generic fibre as a
+  flag variety: over an algebra `K` in which `a - b` is invertible the datum is split
+  (`TauCeti.AlgebraicGeometry.exists_isSplit_baseChange_ramifiedQuadraticDatum`), and the flag
+  variety is the product of the Grassmannians of quotients of `K²` of ranks `2` and `0`.
 * Where `a = b`, the kernel of `(u, v) ↦ (u 0, v 0)` is a second point
   (`TauCeti.AlgebraicGeometry.isPoint_ramifiedQuadraticPoint'`), on whose quotient `T - a` is
   nilpotent but not zero.
@@ -51,6 +54,8 @@ models of ramified data need not be flat was first observed by Pappas.
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.not_flat_ramifiedQuadraticDatum`: its naive local model is not flat.
+* `TauCeti.AlgebraicGeometry.exists_isSplit_baseChange_ramifiedQuadraticDatum`: the datum splits
+  over an algebra in which `a - b` is invertible.
 
 ## References
 
@@ -384,5 +389,89 @@ theorem not_flat_ramifiedQuadraticDatum {a b : R} (h : a - b ∈ nonZeroDivisors
     (NaiveModelDatum.homEquiv.symm ⟨_, isPoint_ramifiedQuadraticPoint' k hk⟩)
   exact ramifiedQuadraticPoint_ne k
     (congrFun (congrArg Subtype.val (NaiveModelDatum.homEquiv.symm.injective h0)) 0)
+
+section Split
+
+/-- The coordinates on `R² × R²` in which `T` is diagonal, with eigenvalues `a` and `b`, when
+`a - b` is the unit `c`: they send `(u, v)` to `u` and `u - c v`. -/
+private def ramifiedQuadraticCoords (c : Rˣ) :
+    ((Fin 2 → R) × (Fin 2 → R)) ≃ₗ[R] (Fin 2 → Fin 1 → Fin 2 → R) where
+  toFun x := ![fun _ ↦ x.1, fun _ ↦ x.1 - (c : R) • x.2]
+  map_add' x y := by
+    ext i j k
+    fin_cases i
+    · simp
+    · simp
+      ring
+  map_smul' r x := by
+    ext i j k
+    fin_cases i
+    · simp
+    · simp
+      ring
+  invFun y := (y 0 0, (↑c⁻¹ : R) • (y 0 0 - y 1 0))
+  left_inv x := by ext <;> simp
+  right_inv y := by
+    ext i j k
+    fin_cases i <;> fin_cases j <;> simp
+
+private theorem ramifiedQuadraticCoords_apply (c : Rˣ) (x : (Fin 2 → R) × (Fin 2 → R)) :
+    ramifiedQuadraticCoords c x = ![fun _ ↦ x.1, fun _ ↦ x.1 - (c : R) • x.2] :=
+  rfl
+
+/-- If `a - b` is a unit, `1` and `T` span the algebra `R × R` of diagonal operators. -/
+private theorem span_ramifiedQuadratic {a b : R} (hab : IsUnit (a - b)) :
+    Submodule.span R
+      (Set.range (![1, ![a • 1, b • 1]] : Fin 2 → Fin 2 → Matrix (Fin 1) (Fin 1) R)) = ⊤ := by
+  obtain ⟨c, hc⟩ := hab
+  refine eq_top_iff.2 fun y _ ↦ ?_
+  rw [Matrix.range_cons, Matrix.range_cons, Matrix.range_empty, Set.union_empty,
+    Set.singleton_union, Submodule.mem_span_pair]
+  refine ⟨y 0 0 0 - (↑c⁻¹ : R) * (y 0 0 0 - y 1 0 0) * a, (↑c⁻¹ : R) * (y 0 0 0 - y 1 0 0), ?_⟩
+  have h : (↑c⁻¹ : R) * (a - b) = 1 := by rw [← hc, Units.inv_mul]
+  ext i j k
+  fin_cases i <;> fin_cases j <;> fin_cases k
+  · simp
+  · simp
+    linear_combination (-(y 0 0 0 - y 1 0 0)) * h
+
+open scoped Matrix.Module in
+/-- **The datum splits over an algebra in which `a - b` is invertible**, with `T` acting by `a` and
+by `b` on the two summands `K²`, and with quotients of ranks `2` and `0`. By
+`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.isPullback_flagGrassmannianProduct`,
+the fibre of the naive local model over `K` is the product of the Grassmannians of quotients of `K²`
+of ranks `2` and `0`. -/
+theorem exists_isSplit_baseChange_ramifiedQuadraticDatum {a b : R} {K : Type u} [CommRing K]
+    [Algebra R K] (hab : IsUnit (algebraMap R K (a - b))) :
+    ∃ (e : Fin 1 → (K ⊗[R] ((Fin 2 → R) × (Fin 2 → R))) ≃ₗ[K] (Fin 2 → Fin 1 → Fin 2 → K))
+      (ρ : Fin 2 → Fin 2 → Matrix (Fin 1) (Fin 1) K),
+      ((ramifiedQuadraticDatum a b).baseChange K).IsSplit e ρ ![2, 0] := by
+  rw [map_sub] at hab
+  have hspan := span_ramifiedQuadratic hab
+  obtain ⟨c, hc⟩ := hab
+  let f : (K ⊗[R] ((Fin 2 → R) × (Fin 2 → R))) ≃ₗ[K] ((Fin 2 → K) × (Fin 2 → K)) :=
+    (TensorProduct.prodRight R K K _ _).trans
+      ((piScalarRight R K K (Fin 2)).prodCongr (piScalarRight R K K (Fin 2)))
+  have hf : f.toLinearMap ∘ₗ (ramifiedQuadraticEnd a b).baseChange K =
+      ramifiedQuadraticEnd (algebraMap R K a) (algebraMap R K b) ∘ₗ f.toLinearMap := by
+    ext <;> simp [f, Algebra.smul_def]
+  refine ⟨fun _ ↦ f.trans (ramifiedQuadraticCoords c), _, hspan, fun _ k x ↦ ?_, fun a ↦ a.elim,
+    fun i j ↦ ?_, ?_, ?_⟩
+  · have hx := LinearMap.congr_fun hf x
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hx
+    ext i j l
+    fin_cases k <;> fin_cases i <;> fin_cases j
+    · simp [ramifiedQuadraticDatum]
+    · simp [ramifiedQuadraticDatum]
+    · simp [ramifiedQuadraticCoords_apply, ramifiedQuadraticDatum, hx]
+    · simp [ramifiedQuadraticCoords_apply, ramifiedQuadraticDatum, hx, hc, -algebraMap_smul]
+      ring
+  · rw [Subsingleton.elim i j]
+    exact .refl _
+  · simp [ramifiedQuadraticDatum]
+  · simp [ramifiedQuadraticDatum, Fin.prod_univ_two, Fin.sum_univ_two, -algebraMap_smul]
+    ring
+
+end Split
 
 end TauCeti.AlgebraicGeometry
