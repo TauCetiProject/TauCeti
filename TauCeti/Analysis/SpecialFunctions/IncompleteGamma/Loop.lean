@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.OfReal
+public import TauCeti.Analysis.SpecialFunctions.Erf.IncompleteGamma
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
@@ -107,15 +108,12 @@ public theorem lowerIncompleteGamma_eq_integral_exp_mul_cos {a : ℂ} (ha : ∀ 
       ∫ θ in (0 : ℝ)..π, cexp (z * cos θ) * cos (a * θ + z * sin θ) := by
   let f (θ : ℝ) := cexp (θ * a * I + z * cexp (θ * I))
   have hf : Continuous f := by unfold f; fun_prop
-  have hfneg : Continuous fun x => f (-x) := by fun_prop
-  have hneg := intervalIntegral.integral_comp_neg (a := 0) (b := π) f
-  rw [neg_zero] at hneg
+  have hfold := intervalIntegral.integral_sub_integral_eq_integral_comp_neg_add
+    (hf.intervalIntegrable (-π) π) (hf.intervalIntegrable (-0) 0)
+  rw [neg_zero, intervalIntegral.integral_same, sub_zero] at hfold
   have hpair : (∫ θ in -π..π, f θ) =
       2 * ∫ θ in (0 : ℝ)..π, cexp (z * cos θ) * cos (a * θ + z * sin θ) := by
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hf.intervalIntegrable (-π) 0)
-      (hf.intervalIntegrable 0 π), ← hneg, ← intervalIntegral.integral_add
-        (hfneg.intervalIntegrable _ _) (hf.intervalIntegrable _ _),
-      ← intervalIntegral.integral_const_mul]
+    rw [hfold, ← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun θ _ => ?_
     simp only [f, ofReal_neg, exp_mul_I, cos_neg, sin_neg]
     rw [mul_left_comm (2 : ℂ), two_cos, mul_add (cexp _)]
@@ -138,10 +136,8 @@ public theorem half_mul_integral_exp_eq_sqrt_pi_mul_erf_one :
       rw [lowerIncompleteGamma_eq_circle_integral ha]
       simp only [one_cpow, mul_one_div, sin_pi_div_two, mul_one, one_mul]
     _ = _ := by
-      have h := regularizedGamma_ofReal (s := 1 / 2) (x := 1) (by norm_num) zero_le_one
-      rw [lowerIncompleteGamma_def, Gamma_one_half_eq_sqrt,
-        TauCeti.Real.erf_eq_regularizedGamma_half_sq zero_le_one]
-      simpa only [ofReal_div, ofReal_one, ofReal_ofNat, one_pow] using
-        congrArg ((Real.sqrt π : ℂ) * ·) h
+      rw [lowerIncompleteGamma_def, regularizedGamma_def, Gamma_one_half_eq_sqrt,
+        TauCeti.Real.ofReal_erf_eq_mul_tricomiIncompleteGamma]
+      simp
 
 end Complex
