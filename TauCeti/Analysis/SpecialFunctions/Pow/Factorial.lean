@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
 # Real powers of factorial products
@@ -14,6 +15,9 @@ import Mathlib.Data.Nat.Choose.Bounds
 The product of the powers `s` of `i!` and `(n - i)!` is bounded by the power `s` of `n!`, up to
 a geometric factor. The estimate holds for every real `s`, including negative exponents,
 because the intervening binomial coefficient lies between `1` and `2 ^ n`.
+For `0 ≤ s`, we also prove two bounds:
+* `((k + 1)!)^s (i!)^s ((n - i)!)^s ≤ (k!)^s (n!)^s` for `k ≤ i < n`.
+* `(k!)^s ≤ (2^s)^k (m!)^s (N!)^s` for `k - m ≤ N`.
 -/
 
 public section
@@ -39,5 +43,26 @@ theorem factorial_rpow_mul_factorial_rpow_le {i n : ℕ} (hi : i ≤ n) (s : ℝ
   have hpos : (0 : ℝ) < (n.choose i : ℝ) ^ s := by positivity
   calc (1 : ℝ) = ((n.choose i : ℝ) ^ s)⁻¹ * (n.choose i : ℝ) ^ s := (inv_mul_cancel₀ hpos.ne').symm
     _ ≤ ((2 : ℝ) ^ |s|) ^ n * (n.choose i : ℝ) ^ s := by gcongr
+
+variable {s : ℝ}
+
+/-- For `0 ≤ s` and `k ≤ i < n`, we have
+`((k + 1)!)^s (i!)^s ((n - i)!)^s ≤ (k!)^s (n!)^s`. -/
+theorem succ_factorial_rpow_mul_factorial_rpow_mul_factorial_rpow_le
+    (hs : 0 ≤ s) {k i n : ℕ} (hki : k ≤ i) (hin : i < n) :
+    ((k + 1)! : ℝ) ^ s * (i ! : ℝ) ^ s * ((n - i)! : ℝ) ^ s ≤ (k ! : ℝ) ^ s * (n ! : ℝ) ^ s := by
+  have h := Nat.succ_factorial_mul_factorial_mul_factorial_le hki hin
+  rw [← Real.mul_rpow (by positivity) (by positivity), ← Real.mul_rpow (by positivity)
+    (by positivity), ← Real.mul_rpow (by positivity) (by positivity)]
+  exact Real.rpow_le_rpow (by positivity) (by exact_mod_cast h) hs
+
+/-- For `0 ≤ s` and `k - m ≤ N`, we have `(k!)^s ≤ (2^s)^k (m!)^s (N!)^s`. -/
+theorem factorial_rpow_le_two_rpow_pow_mul_factorial_rpow_mul_factorial_rpow
+    (hs : 0 ≤ s) {m k N : ℕ} (hN : k - m ≤ N) :
+    (k ! : ℝ) ^ s ≤ (2 ^ s) ^ k * (m ! : ℝ) ^ s * (N ! : ℝ) ^ s := by
+  have h := Nat.factorial_le_two_pow_mul_factorial_mul_factorial hN
+  rw [Real.rpow_pow_comm zero_le_two, ← Real.mul_rpow (by positivity) (by positivity),
+    ← Real.mul_rpow (by positivity) (by positivity)]
+  exact Real.rpow_le_rpow (by positivity) (by exact_mod_cast h) hs
 
 end Real
