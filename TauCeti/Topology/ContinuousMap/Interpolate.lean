@@ -180,7 +180,7 @@ theorem interpolate_const_mul (n : ℕ) (c : ℝ) (f : ℕ → ℝ) :
   simp only [interpolate_apply, smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
 
 /-- The interpolation of the difference of two sequences is the difference of the interpolations. -/
-theorem interpolate_sub (n : ℕ) (f g : ℕ → ℝ) :
+@[simp] theorem interpolate_sub (n : ℕ) (f g : ℕ → ℝ) :
     interpolate n (fun k ↦ f k - g k) = interpolate n f - interpolate n g := by
   ext s
   simp only [interpolate_apply, sub_apply, ← Finset.sum_sub_distrib, sub_mul]
