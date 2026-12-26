@@ -28,9 +28,10 @@ bundle, and the preimage `B j` under `α` of the stalk of the second one. With `
 the place `j`, the degree of the image of `W` under `α` is the degree of `W` minus the weighted
 index of `W`.
 
-The results on Harder–Narasimhan series below are about any two ranks and degrees that are related
-in this way. The relation is a hypothesis: it is not proved here for vector bundles. The example at
-the end of the file verifies it for a twist at one place.
+In the results below, the rank of a subspace is its dimension, and the degrees on the subspaces of
+`V` and of `V'` are any two degrees that are related in this way. The relation is a hypothesis: it
+is not proved here for vector bundles. The example at the end of the file verifies it for a twist at
+one place.
 
 ## Main results
 
@@ -79,9 +80,9 @@ private theorem rank_orderIsoMapComap (α : V ≃ₗ[K] V') (hD' : ∀ W, D'.ran
   rw [hD', orderIsoMapComap_apply]
   exact α.finrank_map_eq W
 
-/-- Let the degree change along `α : V ≃ₗ[K] V'` by the weighted index of the lattices `A j` and
-`B j`, with weights `w j ≥ 0`. If all elementary divisors of `(A j, B j)` are at least `-m j`, then
-the slopes grow by at most `∑ j, w j * m j` along `α`. -/
+/-- Let the rank be the dimension, and let the degree change along `α : V ≃ₗ[K] V'` by the weighted
+index of the lattices `A j` and `B j`, with weights `w j ≥ 0`. If all elementary divisors of
+`(A j, B j)` are at least `-m j`, then the slopes grow by at most `∑ j, w j * m j` along `α`. -/
 theorem slopeGrowthLE_orderIsoMapComap (α : V ≃ₗ[K] V') (hD : ∀ W, D.rank W = finrank K W)
     (hD' : ∀ W, D'.rank W = finrank K W) (hw : ∀ j ∈ s, 0 ≤ w j)
     (hdeg : ∀ W, D'.degree (orderIsoMapComap α W) = D.degree W - weightedLengthIndex s w A B W)
@@ -94,9 +95,10 @@ theorem slopeGrowthLE_orderIsoMapComap (α : V ≃ₗ[K] V') (hD : ∀ W, D.rank
     rw [hdeg, hdeg, hD, hD]
     linarith
 
-/-- Let the degree change along `α : V ≃ₗ[K] V'` by the weighted index of the lattices `A j` and
-`B j`, with weights `w j ≥ 0`. If all elementary divisors of `(A j, B j)` are at most `n j`, then
-the slopes grow by at most `∑ j, w j * n j` along the inverse of `α`. -/
+/-- Let the rank be the dimension, and let the degree change along `α : V ≃ₗ[K] V'` by the weighted
+index of the lattices `A j` and `B j`, with weights `w j ≥ 0`. If all elementary divisors of
+`(A j, B j)` are at most `n j`, then the slopes grow by at most `∑ j, w j * n j` along the inverse
+of `α`. -/
 theorem slopeGrowthLE_orderIsoMapComap_symm (α : V ≃ₗ[K] V') (hD : ∀ W, D.rank W = finrank K W)
     (hD' : ∀ W, D'.rank W = finrank K W) (hw : ∀ j ∈ s, 0 ≤ w j)
     (hdeg : ∀ W, D'.degree (orderIsoMapComap α W) = D.degree W - weightedLengthIndex s w A B W)
@@ -112,14 +114,15 @@ theorem slopeGrowthLE_orderIsoMapComap_symm (α : V ≃ₗ[K] V') (hD : ∀ W, D
     rw [hdeg, hdeg, hr, hr, OrderIso.symm_apply_apply, OrderIso.symm_apply_apply]
     linarith
 
-/-- **Self-modifications of bounded type preserve a sufficiently unstable step.** Let the degree
-change along `α : V ≃ₗ[K] V` by the weighted index of the lattices `A j` and `B j`, with weights
-`w j ≥ 0`, and let the elementary divisors of `(A j, B j)` be bounded by a vector `μ j` with entries
+/-- **Self-modifications of bounded type preserve a sufficiently unstable step.** Let the rank be
+the dimension, let the degree change along `α : V ≃ₗ[K] V` by the weighted index of the lattices
+`A j` and `B j`, with weights `w j ≥ 0`, and let the elementary divisors of `(A j, B j)` be bounded by a vector `μ j` with entries
 at least `-m j`. If `α` preserves the ends of a Harder–Narasimhan series `p`, and the slopes of the
 consecutive steps `i` and `k` of `p` differ by more than `∑ j, w j * m j`, then `α` preserves their
 common end. -/
 theorem IsHNSeries.orderIsoMapComap_succ_eq_of_isTypeLE_of_slope_add_lt
-    {p : LTSeries (Submodule K V)} (hp : D.IsHNSeries p) (α : V ≃ₗ[K] V) (hD : ∀ W, D.rank W = finrank K W) (hw : ∀ j ∈ s, 0 ≤ w j)
+    {p : LTSeries (Submodule K V)} (hp : D.IsHNSeries p) (α : V ≃ₗ[K] V)
+    (hD : ∀ W, D.rank W = finrank K W) (hw : ∀ j ∈ s, 0 ≤ w j)
     (hdeg : ∀ W, D.degree (orderIsoMapComap α W) = D.degree W - weightedLengthIndex s w A B W)
     {κ : ι → Type*} [∀ j, Fintype (κ j)] {μ : ∀ j, κ j → ℤ}
     (hAB : ∀ j ∈ s, (A j).IsTypeLE K (B j) (μ j)) {m : ι → ℤ} (hm : ∀ j ∈ s, ∀ l, -m j ≤ μ j l)
@@ -129,8 +132,8 @@ theorem IsHNSeries.orderIsoMapComap_succ_eq_of_isTypeLE_of_slope_add_lt
       D.slope (p i.castSucc) (p i.succ)) :
     orderIsoMapComap α (p i.succ) = p i.succ :=
   (slopeGrowthLE_orderIsoMapComap α hD hD hw hdeg fun j hj ↦
-    (hAB j hj).forall_le_latticeElementaryDivisors (hm j hj)).apply_succ_eq_of_slope_add_lt hp hhead hlast
-      hik hgap
+    (hAB j hj).forall_le_latticeElementaryDivisors (hm j hj)).apply_succ_eq_of_slope_add_lt
+      hp hhead hlast hik hgap
 
 /-- The relation between the degrees holds for a twist at one place: for a uniformizer `ϖ`, viewed
 as a unit `π` of `K`, replacing the lattice `L` by `π⁻¹ • L` raises the degree of every subspace by

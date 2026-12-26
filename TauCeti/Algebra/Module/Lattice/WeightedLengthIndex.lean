@@ -10,12 +10,18 @@ public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 /-!
 # The weighted length index of a subspace at finitely many places
 
-Let `V` be a vector space over a field `K`. For finitely many algebras `O j` over which `V` is a
-module, submodules `A j` and `B j` of `V` over `O j` and weights `w j`, the *weighted index* of a
-subspace `W` of `V` is `∑ j, w j * idx(A j ⊓ W, B j ⊓ W)`. If the `O j` are discrete valuation rings
+Let `V` be a vector space over a field `K`. For finitely many commutative rings `O j` such that `K`
+is an `O j`-algebra, with compatible module structures on `V`, for `O j`-submodules `A j` and `B j`
+of `V` and weights `w j`, the *weighted index* of a subspace `W` of `V` is
+`∑ j, w j * idx(A j ⊓ W, B j ⊓ W)`. If the `O j` are discrete valuation rings
 with fraction field `K`, the `A j` and `B j` are full lattices and the weights are nonnegative, the
 elementary divisors of the pairs `(A j, B j)` bound the growth of the weighted index along
 subspaces.
+
+The weighted index measures how a modification of vector bundles on a curve with function field `K`
+changes the degree of a subbundle. There `A j` and `B j` are the stalks of the two bundles at the
+places `j` where they differ, as lattices in the common generic fibre `V`, the weight `w j` is the
+degree of the place `j`, and `W` is the generic fibre of the subbundle.
 
 ## Main definitions
 
