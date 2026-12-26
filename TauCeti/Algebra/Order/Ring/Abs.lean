@@ -240,6 +240,19 @@ theorem sq_mul_abs_add_mul_abs_le {R : Type*} [CommRing R] [LinearOrder R] [IsSt
     nlinarith [mul_nonneg_of_nonpos_of_nonpos ha hb, mul_nonneg
       (mul_nonneg_of_nonpos_of_nonpos ha hb) (add_nonneg (sq_nonneg a) (sq_nonneg b))]
 
+/-- The quadratic deficit `|a| (1 - c²)` is bounded by twice the signed deficit `|a| - a c`. -/
+theorem abs_mul_one_sub_sq_le_two_mul_abs_sub_mul (a c : R) :
+    |a| * (1 - c ^ 2) ≤ 2 * (|a| - a * c) := by
+  have hc : 1 - c ^ 2 ≤ 2 * (1 - |c|) := by
+    have h : 2 * (1 - |c|) - (1 - |c| ^ 2) = (1 - |c|) ^ 2 := by noncomm_ring
+    rw [← sub_nonneg, ← sq_abs c, h]
+    exact sq_nonneg _
+  have hac : a * c ≤ |a| * |c| := (le_abs_self _).trans_eq (abs_mul a c)
+  calc
+    |a| * (1 - c ^ 2) ≤ |a| * (2 * (1 - |c|)) := mul_le_mul_of_nonneg_left hc (abs_nonneg _)
+    _ = 2 * (|a| - |a| * |c|) := by simp only [two_mul, mul_two, mul_add, mul_sub, mul_one]
+    _ ≤ 2 * (|a| - a * c) := mul_le_mul_of_nonneg_left (sub_le_sub_left hac _) zero_le_two
+
 /-- A comparison bound `|x - y| ≤ δ (|a| + |b|) E` survives scaling `x`, `y`, `a` and `b` by
 `c ≥ 0` and enlarging `E`: `|c x - c y| ≤ δ (|c a| + |c b|) E'` whenever `E ≤ E'`. -/
 theorem abs_mul_sub_mul_le_of_abs_sub_le {α : Type*} [CommRing α] [LinearOrder α]

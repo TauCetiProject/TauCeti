@@ -12,6 +12,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+import TauCeti.Analysis.Normed.Group.Submodule
 import Mathlib.MeasureTheory.Integral.Layercake
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -131,7 +132,7 @@ theorem setLIntegral_exp_neg_gaussianWeight_eq_gaussianPDF_mul_stdGaussian_hyper
     congr 1
     ring
   have he : MeasurableEmbedding (fun y : (ℝ ∙ ν)ᗮ ↦ c • ν + (y : E)) :=
-    (isometry_smul_add_coe (ν := ν) c).isClosedEmbedding.measurableEmbedding
+    (Submodule.isometry_add_coe (ℝ ∙ ν)ᗮ (c • ν)).isClosedEmbedding.measurableEmbedding
   let S : Set E := {z | ⟪z, ν⟫ = c}
   have hR : (μHE[finrank ℝ E - 1]).restrict A =
       ((μHE[finrank ℝ E - 1]).restrict S).restrict A :=
