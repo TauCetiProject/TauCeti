@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 import Mathlib.Algebra.Module.LinearMap.Polynomial
 import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
@@ -55,6 +56,8 @@ divided-difference operators `(1 - s) / ℓ` preserve polynomials.
 * `AffineMap.exists_mvPolynomial_eval_eq`: every affine map out of a finite-dimensional
   coordinate space `σ → R` is given coordinatewise by evaluation of polynomials.
 * `AffineMap.compMvPolynomial_comp`: contravariant functoriality.
+* `AffineMap.totalDegree_compMvPolynomial_le`: precomposition with an affine map does not raise the
+  total degree.
 * `AffineMap.toMvPolynomial_dvd_sub_compMvPolynomial`: divisibility of `p - p ∘ g` by `ℓ` when
   `g` moves every point `x` by a multiple `ℓ x` of a fixed vector.
 
@@ -197,6 +200,11 @@ theorem eval_compMvPolynomial (g : (σ → R) →ᵃ[R] (τ → R)) (p : MvPolyn
   | C a => simp [compMvPolynomial]
   | add p q hp hq => simp_all
   | mul_X p i hp => simp_all
+
+/-- Precomposition with an affine map does not raise the total degree. -/
+theorem totalDegree_compMvPolynomial_le (g : (σ → R) →ᵃ[R] (τ → R)) (p : MvPolynomial τ R) :
+    (g.compMvPolynomial p).totalDegree ≤ p.totalDegree :=
+  (totalDegree_aeval_le (D := 1) p fun _ _ ↦ totalDegree_toMvPolynomial_le _).trans_eq (mul_one _)
 
 /-- Mathlib's `MvPolynomial.comap` of the precomposition with `g` is `g`. -/
 @[simp]

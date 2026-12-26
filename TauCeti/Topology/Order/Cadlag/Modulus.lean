@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import Mathlib.Order.Interval.Set.Union
+import Mathlib.Tactic.Linarith.NNRealPreprocessor
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
@@ -36,6 +37,9 @@ the Skorokhod space of càdlàg paths.
   partition has oscillation at least `c`.
 * `TauCeti.le_cadlagModulus_of_le_edist`: two jumps at most `δ` apart, the first possibly at time
   `0`, bound the modulus from below.
+* `TauCeti.exists_forall_mem_Ico_edist_lt_of_cadlagModulus_lt`: if the modulus is less than `c`,
+  then every time before `T` lies in an interval `[u, v)` longer than `δ` on which the values are
+  within `c` of the value at that time.
 * `TauCeti.exists_forall_mem_Icc_edist_lt_of_cadlagModulus_lt`: if the modulus is less than `c`,
   then every time before `T` follows or lies in an interval of length `δ` on which the values are
   within `c` of the value at that time.
@@ -51,6 +55,12 @@ the Skorokhod space of càdlàg paths.
   function before `T > 0` are each followed by a gap longer than `δ`, then `w'(f, δ, T) ≤ 2 r`. This
   holds for an arbitrary function with an exit time that is at least `T`
   (`TauCeti.cadlagModulus_le_of_le_oscillationExit`).
+* `IsCadlag.exists_pos_forall_dist_lt`: for a càdlàg function, `ε > 0` and a horizon `T`, the
+  increment over any short enough interval `(a, b]` before `T` whose jumps are all at most `ε` is
+  less than `3 ε`.
+* `TauCeti.cadlagModulus_le_of_forall_exists_ediam_image_Ico_le`: if each time before `T > 0` lies
+  in an interval `[u, v)` longer than `η` on which the function has oscillation at most `c`, then
+  `w'(f, δ, T) ≤ 2 c` for `2 δ < η`. This holds for an arbitrary function.
 * `TauCeti.isCadlag_of_forall_cadlagModulus_zero_eq_zero` and
   `TauCeti.isCadlag_iff_forall_tendsto_cadlagModulus`: conversely, when `E` is complete, a function
   whose modulus tends to `0` (or merely vanishes at `δ = 0`) for every `T > 0` is càdlàg.
@@ -282,42 +292,141 @@ private theorem edist_lt_of_iSup_ediam_lt {n : ℕ} {p : ℕ → ℝ≥0}
     (le_iSup₂_of_le (f := fun j (_ : j < n) ↦ ediam (f '' Ico (p j) (p (j + 1)))) i hi
       le_rfl).trans_lt h
 
+/-- **A small modulus makes every value close to those on an interval around it.** If
+`w'(f, δ, T) < c` and `t < T`, then `t` lies in an interval `[u, v)` longer than `δ` that carries
+only values within `c` of `f t`. -/
+theorem exists_forall_mem_Ico_edist_lt_of_cadlagModulus_lt (h : cadlagModulus f δ T < c) {t : ℝ≥0}
+    (ht : t < T) : ∃ u v, u + δ < v ∧ t ∈ Ico u v ∧ ∀ s ∈ Ico u v, edist (f s) (f t) < c := by
+  obtain ⟨n, p, hp0, hgap, -, hle, hosc⟩ := cadlagModulus_lt_iff.1 h
+  obtain ⟨k, hkn, hk⟩ := mem_iUnion₂.1 <|
+    Ico_subset_biUnion_Ico n p ⟨hp0 ▸ zero_le, ht.trans_le hle⟩
+  rw [Finset.mem_range] at hkn
+  exact ⟨p k, p (k + 1), hgap k hkn, hk, fun s hs ↦ edist_lt_of_iSup_ediam_lt hosc hkn hs hk⟩
+
 /-- **A small modulus makes every value close to those on an interval of length `δ`.** If
 `w'(f, δ, T) < c` and `t < T`, then some interval `[a, a + δ]` with `a ≤ t` carries only values
 within `c` of `f t`. The time `t` need not lie in this interval. -/
 theorem exists_forall_mem_Icc_edist_lt_of_cadlagModulus_lt (h : cadlagModulus f δ T < c) {t : ℝ≥0}
     (ht : t < T) : ∃ a ≤ t, ∀ s ∈ Icc a (a + δ), edist (f s) (f t) < c := by
-  obtain ⟨n, p, hp0, hgap, -, hle, hosc⟩ := cadlagModulus_lt_iff.1 h
-  obtain ⟨k, hkn, hk, hk'⟩ := mem_iUnion₂.1 <|
-    Ico_subset_biUnion_Ico n p ⟨hp0 ▸ zero_le, ht.trans_le hle⟩
-  rw [Finset.mem_range] at hkn
-  exact ⟨p k, hk, fun s hs ↦
-    edist_lt_of_iSup_ediam_lt hosc hkn ⟨hs.1, hs.2.trans_lt (hgap k hkn)⟩ ⟨hk, hk'⟩⟩
+  obtain ⟨u, v, huv, hut, h⟩ := exists_forall_mem_Ico_edist_lt_of_cadlagModulus_lt h ht
+  exact ⟨u, hut.1, fun s hs ↦ h s ⟨hs.1, hs.2.trans_lt huv⟩⟩
+
+/-- One step of a partition with small oscillations. Call a time `a` good if `f` has oscillation at
+most `c` on some interval `[a, v)` longer than `η`. Suppose that each time before `T` lies in an
+interval longer than `2 η` on which `f` has oscillation at most `c`. If `a` is good, then there is
+`a' > a + η` such that `f` has oscillation at most `2 c` on `[a, a')`, and `a'` is good if
+`a' < T`. -/
+private theorem exists_add_lt_and_ediam_image_Ico_le {η : ℝ≥0}
+    (h : ∀ t < T, ∃ u v, u + 2 * η < v ∧ t ∈ Ico u v ∧ ediam (f '' Ico u v) ≤ c) {a : ℝ≥0}
+    (ha : ∃ v, a + η < v ∧ ediam (f '' Ico a v) ≤ c) :
+    ∃ a', a + η < a' ∧ ediam (f '' Ico a a') ≤ 2 * c ∧
+      (a' < T → ∃ v, a' + η < v ∧ ediam (f '' Ico a' v) ≤ c) := by
+  obtain ⟨b, hab, hb⟩ := ha
+  by_cases hgood : b < T → ∃ v, b + η < v ∧ ediam (f '' Ico b v) ≤ c
+  · exact ⟨b, hab, hb.trans (le_mul_of_one_le_left' one_le_two), hgood⟩
+  push Not at hgood
+  obtain ⟨hbT, hgood⟩ := hgood
+  -- The intervals of the hypothesis that contain `b` end before `b + η`, thus start before `b`. We
+  -- take for `a'` the supremum of their right endpoints.
+  let W := {v | ∃ u, u + 2 * η < v ∧ b ∈ Ico u v ∧ ediam (f '' Ico u v) ≤ c}
+  have hWb : ∀ v ∈ W, v ≤ b + η := fun v ⟨u, _, hbuv, hosc⟩ ↦ by
+    by_contra! hv
+    exact (hgood v hv).not_ge ((ediam_mono (image_mono (Ico_subset_Ico_left hbuv.1))).trans hosc)
+  have hbdd : BddAbove W := ⟨b + η, hWb⟩
+  obtain ⟨u₀, v₀, hv₀⟩ := h b hbT
+  have hv₀W : v₀ ∈ W := ⟨u₀, hv₀⟩
+  have hbW : b < sSup W := hv₀.2.1.2.trans_le (le_csSup hbdd hv₀W)
+  refine ⟨sSup W, hab.trans hbW, ?_, fun hT ↦ ?_⟩
+  · -- Every value on `[a, a')` is within `c` of a value on `[a, b)`.
+    have hclose {t : ℝ≥0} (ht : t ∈ Ico a (sSup W)) :
+        ∃ r ∈ Ico a b, ∀ s ∈ Ico a b, r ≤ s → edist (f s) (f t) ≤ c := by
+      have hab' : a < b := le_self_add.trans_lt hab
+      rcases lt_or_ge t b with htb | hbt
+      · exact ⟨a, ⟨le_rfl, hab'⟩, fun s hs _ ↦ ediam_image_le_iff.1 hb s hs t ⟨ht.1, htb⟩⟩
+      · obtain ⟨v, hv, htv⟩ := exists_lt_of_lt_csSup ⟨v₀, hv₀W⟩ ht.2
+        have hvb := hWb v hv
+        obtain ⟨u, huv, hbuv, hosc⟩ := hv
+        have hub : u < b := by linarith [zero_le (a := η)]
+        exact ⟨max a u, ⟨le_max_left _ _, max_lt hab' hub⟩, fun s hs hrs ↦
+          ediam_image_le_iff.1 hosc s ⟨(le_max_right _ _).trans hrs, hs.2.trans hbuv.2⟩ t
+            ⟨hbuv.1.trans hbt, htv⟩⟩
+    refine ediam_image_le_iff.2 fun s hs t ht ↦ ?_
+    obtain ⟨r, hr, hrs⟩ := hclose hs
+    obtain ⟨r', hr', hrt⟩ := hclose ht
+    have hm : max r r' ∈ Ico a b := ⟨hr.1.trans (le_max_left _ _), max_lt hr.2 hr'.2⟩
+    rw [two_mul]
+    exact (edist_triangle_left _ _ _).trans
+      (add_le_add (hrs _ hm (le_max_left _ _)) (hrt _ hm (le_max_right _ _)))
+  · -- By maximality, an interval of the hypothesis that contains `a'` starts after `b`.
+    obtain ⟨u, v, huv, htuv, hosc⟩ := h _ hT
+    have hbu : b < u := by
+      by_contra! hub
+      exact (le_csSup hbdd (show v ∈ W from ⟨u, huv, ⟨hub, hbW.trans htuv.2⟩, hosc⟩)).not_gt htuv.2
+    refine ⟨v, ?_, (ediam_mono (image_mono (Ico_subset_Ico_left htuv.1))).trans hosc⟩
+    linarith [csSup_le ⟨v₀, hv₀W⟩ hWb]
+
+/-- **Long intervals of small oscillation around every time bound the modulus.** Let `T > 0` and
+`2 δ < η`. If each `t < T` lies in some interval `[u, v)` longer than `η` on which `f` has
+oscillation at most `c`, then `w'(f, δ, T) ≤ 2 c`. The intervals may depend on `t` and overlap, and
+`f` is arbitrary. Conversely, if `w'(f, η, T) < c`, then such intervals are those of a partition. -/
+theorem cadlagModulus_le_of_forall_exists_ediam_image_Ico_le {η : ℝ≥0} (hT : 0 < T)
+    (hδ : 2 * δ < η)
+    (h : ∀ t < T, ∃ u v, u + η < v ∧ t ∈ Ico u v ∧ ediam (f '' Ico u v) ≤ c) :
+    cadlagModulus f δ T ≤ 2 * c := by
+  have hδη : δ < η / 2 := by linarith
+  -- A time is good if `f` has small oscillation on an interval longer than `η / 2` after it.
+  let good (a : ℝ≥0) : Prop := ∃ v, a + η / 2 < v ∧ ediam (f '' Ico a v) ≤ c
+  have step (a : ℝ≥0) : ∃ a', a + η / 2 ≤ a' ∧
+      (good a → ediam (f '' Ico a a') ≤ 2 * c ∧ (a' < T → good a')) := by
+    by_cases ha : good a
+    · obtain ⟨a', ha', h'⟩ := exists_add_lt_and_ediam_image_Ico_le
+        (by simpa only [mul_div_cancel₀ η (two_ne_zero' ℝ≥0)] using h) ha
+      exact ⟨a', ha'.le, fun _ ↦ h'⟩
+    · exact ⟨a + η / 2, le_rfl, fun ha' ↦ (ha ha').elim⟩
+  choose next hnext hgood using step
+  let p (n : ℕ) : ℝ≥0 := next^[n] 0
+  have hp (n : ℕ) : p (n + 1) = next (p n) := Function.iterate_succ_apply' _ _ _
+  have hp_add (n : ℕ) : p n + η / 2 ≤ p (n + 1) := hp n ▸ hnext (p n)
+  have hp_good (n : ℕ) (hn : p n < T) : good (p n) := by
+    induction n with
+    | zero =>
+      obtain ⟨u, v, huv, h0, hosc⟩ := h 0 hT
+      obtain rfl : u = 0 := nonpos_iff_eq_zero.1 h0.1
+      exact ⟨v, (add_le_add_right (half_le_self zero_le) _).trans_lt huv, hosc⟩
+    | succ n ih =>
+      exact hp n ▸ (hgood _ (ih ((le_self_add.trans (hp_add n)).trans_lt hn))).2 (hp n ▸ hn)
+  have hreach : ∃ n, T ≤ p n := by
+    have hle (n : ℕ) : n • (η / 2) ≤ p n := by
+      simpa only [p, add_right_iterate_apply_zero] using
+        (add_left_mono (a := η / 2)).iterate_le_of_le hnext n 0
+    obtain ⟨n, hn⟩ := Archimedean.arch T (bot_le.trans_lt hδη)
+    exact ⟨n, hn.trans (hle n)⟩
+  -- Stop the sequence at the first time that is at least `T`.
+  have hlt {i : ℕ} (hi : i < Nat.find hreach) : p i < T := not_le.1 (Nat.find_min hreach hi)
+  have hpos : Nat.find hreach ≠ 0 := fun hn ↦ hT.not_ge ((Nat.find_eq_zero hreach).1 hn)
+  refine (cadlagModulus_le (p := p) (Function.iterate_zero_apply next 0)
+    (fun i _ ↦ (add_lt_add_right hδη _).trans_le (hp_add i)) (hlt (Nat.sub_one_lt hpos))
+    (Nat.find_spec hreach)).trans (iSup₂_le fun i hi ↦ ?_)
+  exact hp i ▸ (hgood _ (hp_good i (hlt hi))).1
 
 /-- **A function with vanishing modulus is càdlàg.** If `E` is complete and the modulus
 `w'(f, 0, T)` vanishes for every `T > 0`, then `f` is càdlàg. Since the modulus is nondecreasing
 in `δ`, this applies whenever `w'(f, δ, T) → 0` as `δ ↓ 0`. -/
 theorem isCadlag_of_forall_cadlagModulus_zero_eq_zero [CompleteSpace E]
     (h : ∀ T, 0 < T → cadlagModulus f 0 T = 0) : IsCadlag f := by
-  have hfine {T : ℝ≥0} (hT : 0 < T) {ε : ℝ≥0∞} (hε : 0 < ε) := cadlagModulus_lt_iff.1
-    ((h T hT).trans_lt hε)
-  classical
   refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
-  · -- The interval `[p k, p (k + 1))` containing `t` is a right neighbourhood of `t`.
+  · -- An interval `[u, v)` containing `t` is a right neighbourhood of `t`.
     refine EMetric.tendsto_nhds.2 fun ε hε ↦ ?_
-    obtain ⟨n, p, hp0, -, -, hle, hosc⟩ := hfine (T := t + 1) (by positivity) hε
-    obtain ⟨k, hkn, hk, hk'⟩ := mem_iUnion₂.1 <|
-      Ico_subset_biUnion_Ico n p ⟨hp0 ▸ zero_le, (lt_add_one t).trans_le hle⟩
-    have hIco : Ico t (p (k + 1)) ⊆ Ico (p k) (p (k + 1)) := Ico_subset_Ico_left hk
-    filter_upwards [Ioo_mem_nhdsGT hk'] with s hs
-    exact edist_lt_of_iSup_ediam_lt hosc (Finset.mem_range.1 hkn) (hIco ⟨hs.1.le, hs.2⟩)
-      (hIco ⟨le_rfl, hk'⟩)
+    obtain ⟨u, v, -, htuv, hclose⟩ := exists_forall_mem_Ico_edist_lt_of_cadlagModulus_lt
+      ((h (t + 1) (by positivity)).trans_lt hε) (lt_add_one t)
+    filter_upwards [Ioo_mem_nhdsGT htuv.2] with s hs
+    exact hclose s ⟨htuv.1.trans hs.1.le, hs.2⟩
   · rcases eq_zero_or_pos t with rfl | ht
     · exact ⟨f 0, by simp⟩
     -- The values on the last interval `[p (n - 1), p n) ⊇ (p (n - 1), t)` form a Cauchy filter.
     have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht⟩
     refine cauchy_map_iff_exists_tendsto.1 (EMetric.cauchy_iff.2 ⟨(map_neBot).ne, fun ε hε ↦ ?_⟩)
-    obtain ⟨n, p, hp0, -, hlt, hle, hosc⟩ := hfine ht hε
+    obtain ⟨n, p, hp0, -, hlt, hle, hosc⟩ := cadlagModulus_lt_iff.1 ((h t ht).trans_lt hε)
     -- `n = 0` would give `t ≤ p 0 = 0`.
     have hn : 0 < n := Nat.pos_of_ne_zero fun hn ↦ by
       subst hn
@@ -462,6 +571,46 @@ theorem _root_.IsCadlag.cadlagModulus_le_of_oscillationExit (hf : IsCadlag f) (h
     cadlagModulus f δ T ≤ ENNReal.ofReal (2 * r) := by
   obtain ⟨v, hTv, -⟩ := hf.exists_le_oscillationExit_and_forall_lt (pos_of_gap hT hgap) T
   exact cadlagModulus_le_of_le_oscillationExit hT hTv hgap
+
+/-- Near a time `x`, two values `f p` and `f q`, `p ≤ q`, of a càdlàg function lie at distance less
+than `3 * ε`, unless `x ∈ (p, q]` and the jump of `f` at `x` exceeds `ε`. -/
+private theorem exists_pos_forall_dist_lt_three_mul (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
+    (x : ℝ≥0) :
+    ∃ r > 0, ∀ p q, dist p x < r → dist q x < r → p ≤ q →
+      (x ∈ Ioc p q → dist (f.leftLim x) (f x) ≤ ε) → dist (f p) (f q) < 3 * ε := by
+  have hl : ∀ᶠ y in 𝓝[<] x, dist (f y) (f.leftLim x) < ε :=
+    hf.tendsto_nhdsLT_leftLim x (ball_mem_nhds _ hε)
+  have hr : ∀ᶠ y in 𝓝[≥] x, dist (f y) (f x) < ε :=
+    continuousWithinAt_Ioi_iff_Ici.1 (hf.isRightContinuous x) (ball_mem_nhds _ hε)
+  rw [eventually_nhdsWithin_iff] at hl hr
+  obtain ⟨r, hr0, hball⟩ := Metric.eventually_nhds_iff.1 (hl.and hr)
+  refine ⟨r, hr0, fun p q hp hq hpq hjump ↦ ?_⟩
+  obtain ⟨hpl, hpr⟩ := hball hp
+  obtain ⟨hql, hqr⟩ := hball hq
+  rcases lt_or_ge q x with hqx | hxq
+  · -- Both times lie before `x`: compare with the left limit.
+    linarith [dist_triangle_right (f p) (f q) (f.leftLim x), hpl (hpq.trans_lt hqx), hql hqx]
+  rcases lt_or_ge p x with hpx | hxp
+  · -- The times straddle `x`, whose jump is then at most `ε`.
+    linarith [dist_triangle4 (f p) (f.leftLim x) (f x) (f q), hpl hpx, hjump ⟨hpx, hxq⟩,
+      dist_comm (f x) (f q), hqr hxq]
+  · -- Both times lie at or after `x`: compare with the value at `x`.
+    linarith [dist_triangle_right (f p) (f q) (f x), hpr hxp, hqr hxq]
+
+/-- **Small increments away from large jumps.** For a càdlàg function `f`, `ε > 0` and a horizon
+`T`, there is `δ > 0` such that `dist (f a) (f b) < 3 * ε` whenever `a ≤ b ≤ T`, `b - a < δ` and
+every jump of `f` in `(a, b]` is at most `ε`. -/
+theorem _root_.IsCadlag.exists_pos_forall_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
+    (T : ℝ≥0) :
+    ∃ δ > 0, ∀ a b, a ≤ b → b ≤ T → dist a b < δ →
+      (∀ x ∈ Ioc a b, dist (f.leftLim x) (f x) ≤ ε) → dist (f a) (f b) < 3 * ε := by
+  choose r hr0 hr using exists_pos_forall_dist_lt_three_mul hf hε
+  obtain ⟨δ, hδ, hcover⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := 0) (b := T))
+    (c := fun x ↦ ball x (r x)) (fun _ ↦ isOpen_ball)
+    (fun x _ ↦ mem_iUnion.2 ⟨x, mem_ball_self (hr0 x)⟩)
+  refine ⟨δ, hδ, fun a b hab hbT hd hjump ↦ ?_⟩
+  obtain ⟨x, hx⟩ := hcover a ⟨zero_le, hab.trans hbT⟩
+  exact hr x a b (hx (mem_ball_self hδ)) (hx (by rwa [mem_ball, dist_comm])) hab (hjump x)
 
 end PseudoMetric
 

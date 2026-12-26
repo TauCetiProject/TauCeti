@@ -65,6 +65,8 @@ preconnected base these are all of its orientations
 * `TauCeti.VectorBundleOrientation.isEmpty_of_det_coordChangeL_pos_of_neg`: a bundle with two
   such trivializations over preconnected sets, whose coordinate change has positive determinant at
   one common point and negative determinant at another, is not orientable.
+* `TauCeti.VectorBundleOrientation.apply_eq_of_isPreconnected`: two orientations which agree at a
+  point of a preconnected set agree on the whole set.
 * `TauCeti.VectorBundleOrientation.eq_or_eq_neg`: over a preconnected base, two orientations of
   a bundle are equal or opposite.
 * `TauCeti.VectorBundleOrientation.eq_trivial`: over a preconnected base, every orientation of a
@@ -441,20 +443,27 @@ theorem reindex_trivial (f : ι ≃ ι') (o : Orientation ℝ F ι) :
 
 end Reindex
 
-/-- The set of points where two orientations agree is open. -/
-theorem isOpen_setOf_eq (o o' : VectorBundleOrientation F E ι) :
-    IsOpen {b | o b = o' b} := by
-  refine isOpen_iff_mem_nhds.2 fun b hb ↦ ?_
-  have hmem := (trivializationAt F E b).open_baseSet.mem_nhds
-    (FiberBundle.mem_baseSet_trivializationAt' b)
-  filter_upwards [o.eventually_mapOrientation_eq' b, o'.eventually_mapOrientation_eq' b, hmem]
-    with x hx hx' hxs
-  exact (Trivialization.mapOrientation ι _ hxs).injective <| by
-    calc
-      _ = _ := hx hxs
-      _ = _ := congrArg ((trivializationAt F E b).mapOrientation ι
-        (FiberBundle.mem_baseSet_trivializationAt' b)) hb
-      _ = _ := (hx' hxs).symm
+/-- The set of points where two orientations agree is clopen. -/
+theorem isClopen_setOf_eq (o o' : VectorBundleOrientation F E ι) :
+    IsClopen {b | o b = o' b} := by
+  -- Near `b`, both orientations are constant in the preferred trivialization at `b`, so whether
+  -- they agree does not change.
+  have h (b : B) : ∀ᶠ x in 𝓝 b, (o x = o' x ↔ o b = o' b) := by
+    have hb := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := E) b
+    filter_upwards [o.eventually_mapOrientation_eq' b, o'.eventually_mapOrientation_eq' b,
+      (trivializationAt F E b).open_baseSet.mem_nhds hb] with x hx hx' hxs
+    exact ((trivializationAt F E b).mapOrientation ι hxs).injective.eq_iff.symm.trans <|
+      (Eq.congr (hx hxs) (hx' hxs)).trans
+        ((trivializationAt F E b).mapOrientation ι hb).injective.eq_iff
+  refine ⟨isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun b hb ↦ ?_),
+    isOpen_iff_mem_nhds.2 fun b hb ↦ (h b).mono fun _ hx ↦ hx.2 hb⟩
+  exact (h b).mono fun _ hx hxs ↦ hb (hx.1 hxs)
+
+/-- **Agreement of orientations propagates along preconnected sets.** Two orientations of a bundle
+which agree at a point of a preconnected set agree on the whole set. -/
+theorem apply_eq_of_isPreconnected (o o' : VectorBundleOrientation F E ι) {s : Set B}
+    (hs : IsPreconnected s) {x y : B} (hx : x ∈ s) (hy : y ∈ s) (h : o x = o' x) : o y = o' y :=
+  hs.subset_isClopen (o.isClopen_setOf_eq o') ⟨x, hx, h⟩ hy
 
 section Positive
 
@@ -499,13 +508,8 @@ theorem eq_positiveOrientation_or_eq_neg (o : VectorBundleOrientation F E ι) (b
 /-- An orientation indexed by an empty type is positive on a clopen set of the base, and negative,
 `-positiveOrientation`, on its complement. -/
 theorem isClopen_setOf_eq_positiveOrientation (o : VectorBundleOrientation F E ι) :
-    IsClopen {b | o b = positiveOrientation} := by
-  refine ⟨?_, o.isOpen_setOf_eq (positive F E ι)⟩
-  have h : {b | o b = positiveOrientation}ᶜ = {b | o b = (-positive F E ι) b} := by
-    ext b
-    rcases o.eq_positiveOrientation_or_eq_neg b with hb | hb <;>
-      simp [hb, Module.Ray.ne_neg_self, (Module.Ray.ne_neg_self _).symm]
-  exact isOpen_compl_iff.1 (h ▸ o.isOpen_setOf_eq _)
+    IsClopen {b | o b = positiveOrientation} :=
+  o.isClopen_setOf_eq (positive F E ι)
 
 end Positive
 
@@ -591,14 +595,7 @@ theorem eq_or_eq_neg [PreconnectedSpace B] (hι : Fintype.card ι = finrank ℝ 
         (((trivializationAt F E b).mapOrientation ι hb) (o' b)) hι with h | h
     · exact .inl (hinj h)
     · exact .inr (hinj (by rwa [Trivialization.mapOrientation_neg]))
-  have hcompl : {b | o b = o' b}ᶜ = {b | o b = (-o') b} := by
-    ext b
-    simp only [mem_compl_iff, mem_ofPred_eq, neg_apply]
-    exact ⟨(hfib b).resolve_left, fun h h' ↦ Module.Ray.ne_neg_self (o' b) (h'.symm.trans h)⟩
-  have hclopen : IsClopen {b | o b = o' b} :=
-    ⟨isOpen_compl_iff.1 (hcompl ▸ isOpen_setOf_eq o (-o')),
-      isOpen_setOf_eq o o'⟩
-  rcases isClopen_iff.1 hclopen with h | h
+  rcases isClopen_iff.1 (o.isClopen_setOf_eq o') with h | h
   · right
     ext b
     exact (hfib b).resolve_left fun h' ↦ (h.subset h' : b ∈ (∅ : Set B))
@@ -611,18 +608,9 @@ end Fintype
 /-- Over a preconnected base, an orientation of a trivial bundle is the constant orientation given
 by its value at any point. -/
 theorem eq_trivial [PreconnectedSpace B]
-    (o : VectorBundleOrientation F (Bundle.Trivial B F) ι) (b : B) : o = trivial B (o b) := by
-  -- The fibre `Bundle.Trivial B F x` is `F` only by unfolding, so the type ascription retypes
-  -- the values `o x` as orientations of `F` in order to speak of local constancy.
-  have hlc : IsLocallyConstant fun x ↦ show Orientation ℝ F ι from o x :=
-    (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦
-      Filter.mem_of_superset
-        ((isOpen_setOf_eq o (trivial B (o x))).mem_nhds (trivial_apply _ x).symm) fun y hy ↦ by
-          rw [mem_ofPred_eq, trivial_apply] at hy
-          exact hy
-  ext x
-  exact (hlc.apply_eq_of_isPreconnected isPreconnected_univ (mem_univ x) (mem_univ b)).trans
-    (trivial_apply _ x).symm
+    (o : VectorBundleOrientation F (Bundle.Trivial B F) ι) (b : B) : o = trivial B (o b) :=
+  ext fun x ↦ o.apply_eq_of_isPreconnected (trivial B (o b)) isPreconnected_univ (mem_univ b)
+    (mem_univ x) (trivial_apply _ b).symm
 
 end VectorBundleOrientation
 
