@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Order.OrderDual
 public import TauCeti.Data.Fin.Tuple.Standardize
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Descent sets of words, the major index and the comajor index
@@ -45,8 +46,10 @@ word backwards, with the order of the letters reversed, exchanges the two
   `TauCeti.mem_descentSet_iff_succ_lt`: membership in the descent set.
 * `TauCeti.descentSet_comp_cast`, `TauCeti.descentSubset_comp_cast`: reindexing along an equality of
   lengths preserves the descent set.
+* `TauCeti.descentSet_eq_iff`: which finite set is the descent set of a word.
 * `TauCeti.descentSet_subset_range`, `TauCeti.descentSubset_subset_Icc`: the descent set of a word
   of length `n` lies in `{0, …, n - 2}`, and in `{1, …, n - 1}` with positions counted from `1`.
+  So it has at most `n - 1` elements (`TauCeti.card_descentSet_le`).
 * `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
   descent set.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
@@ -54,6 +57,8 @@ word backwards, with the order of the letters reversed, exchanges the two
 * `TauCeti.maj_le_choose_two`, `TauCeti.maj_descentSet_le_choose_two`: the major index of a
   set of positions in `{0, …, n - 2}`, such as the descent set of a word of length `n`, is at most
   `C(n, 2)`. The comajor index of any set of positions is too (`Finset.comaj_le_choose_two`).
+* `Finset.sum_card_filter_lt_eq_comaj`: `comaj(D)` is the sum over the positions `i < n` of the
+  number of elements of `D` below `i`.
 * `TauCeti.maj_add_comaj`: `maj(D) + comaj(D) = n |D|` for positions below `n`.
 * `TauCeti.maj_add_maj_sdiff`, `Finset.comaj_add_comaj_sdiff`: the major indices, and the comajor
   indices, of complementary subsets of `{0, …, n - 2}` add up to `n (n - 1) / 2`. The statement for
@@ -142,6 +147,24 @@ theorem descentSet_subset_range {n : ℕ} (u : Fin n → L) :
     descentSet u ⊆ Finset.range (n - 1) := fun i hi => by
   have := lt_of_mem_descentSet hi
   exact Finset.mem_range.mpr (by omega)
+
+/-- A word of length `n` has at most `n - 1` descents. -/
+theorem card_descentSet_le {n : ℕ} (u : Fin n → L) : (descentSet u).card ≤ n - 1 := by
+  simpa using Finset.card_le_card (descentSet_subset_range u)
+
+/-- **Recognizing a descent set**: `D` is the descent set of a word `u` of length `k + 1` exactly
+when it consists of steps `i < k`, and contains `i` just when `u` decreases from `i.castSucc` to
+`i.succ`. For a concrete word both conditions are finite checks. -/
+theorem descentSet_eq_iff {k : ℕ} {u : Fin (k + 1) → L} {D : Finset ℕ} :
+    descentSet u = D ↔
+      D ⊆ Finset.range k ∧ ∀ i : Fin k, (i : ℕ) ∈ D ↔ u i.succ < u i.castSucc := by
+  refine ⟨?_, fun ⟨hD, h⟩ => Finset.ext fun i => ?_⟩
+  · rintro rfl
+    exact ⟨descentSet_subset_range u, fun _ => mem_descentSet_iff_succ_lt⟩
+  · by_cases hi : i < k
+    · exact (mem_descentSet_iff_succ_lt (i := ⟨i, hi⟩)).trans (h ⟨i, hi⟩).symm
+    · exact iff_of_false (fun h' => hi (Nat.lt_of_succ_lt_succ (lt_of_mem_descentSet h')))
+        fun h' => hi (Finset.mem_range.mp (hD h'))
 
 /-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a
 word. -/
@@ -240,6 +263,22 @@ def comaj (D : Finset ℕ) (n : ℕ) : ℕ :=
 /-- The comajor index of `D` in a word of length `n` is `∑_(i ∈ D) (n - 1 - i)`. -/
 theorem comaj_def (D : Finset ℕ) (n : ℕ) : comaj D n = ∑ i ∈ D, (n - 1 - i) := by
   rfl
+
+/-- **The comajor index by double counting**: the numbers of positions of `D` before `i`, summed
+over the positions `i` of a word of length `n`, add up to `comaj D n`, since a position `k` lies
+before `n - 1 - k` others. -/
+theorem _root_.Finset.sum_card_filter_lt_eq_comaj (D : Finset ℕ) (n : ℕ) :
+    ∑ i : Fin n, (D.filter (· < (i : ℕ))).card = comaj D n := by
+  simp only [Finset.card_filter, comaj_def]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Fin.sum_univ_eq_sum_range (fun i => if k < i then 1 else 0), ← Finset.card_filter]
+  have : (Finset.range n).filter (k < ·) = Finset.Ioo k n := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ioo]
+    omega
+  rw [this, Nat.card_Ioo]
+  omega
 
 /-- The comajor index of a word of length `n` is the sum of `n - s` over its descent positions `s`
 counted from `1`. -/

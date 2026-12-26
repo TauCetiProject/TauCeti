@@ -486,7 +486,9 @@ theorem hilbertSymbol_padicTwoSquareClassRep (i j : Fin 8) :
 `w ∈ ℤ_2` is `-1`. -/
 theorem hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul {w : ℤ_[2]} {d : ℚ_[2]ˣ}
     (hd : (d : ℚ_[2]) = ((-1 + 4 * w : ℤ_[2]) : ℚ_[2])) : hilbertSymbol (-1) d = -1 := by
-  have hu := PadicInt.isUnit_neg_one_add_four_mul w
+  have hu : IsUnit (-1 + 4 * w) := by
+    rw [neg_add_eq_sub]
+    exact PadicInt.isUnit_sub_one_of_dvd ⟨2 * w, by push_cast; ring⟩
   have hev : serreEps hu.unit = 1 := by
     rw [serreEps_eq_one_iff, IsUnit.unit_spec]
     simp only [map_add, map_neg, map_one, map_mul, map_ofNat]

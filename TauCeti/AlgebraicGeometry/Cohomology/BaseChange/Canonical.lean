@@ -85,14 +85,12 @@ theorem bijective_cohomologyBaseChange_of_isIso_of_bijective (R S : Type u)
     Function.Bijective (cohomologyBaseChange K F q) := by
   subst b
   let G := (Scheme.Modules.pullback a).obj F
-  let L : Cohomology G q →ₗ[S] Cohomology ((Scheme.Modules.pullback e).obj G) q :=
-    { toFun := e.cohomologyPullback G q
-      map_add' := map_add _
-      map_smul' := fun r x ↦ by
-        simpa only [Algebra.algebraMap_self_apply, RingHom.id_apply] using
-          e.cohomologyPullback_base_smul (e.commSq_specMap_algebraMap_self S).w G q r x }
-  have hL_apply (x : Cohomology G q) : L x = e.cohomologyPullback G q x := rfl
-  have hL : Function.Bijective L := e.cohomologyPullback_bijective_of_isIso G q
+  let L := e.cohomologyPullbackBaseLinear S G q
+  have hL_apply (x : Cohomology G q) : L x = e.cohomologyPullback G q x :=
+    e.cohomologyPullbackBaseLinear_apply S G q x
+  have hL : Function.Bijective L := by
+    rw [funext hL_apply]
+    exact e.cohomologyPullback_bijective_of_isIso G q
   let D := cohomologyBaseLinearEquivOfIso S ((pullbackComp e a).app F) q
   have hD_apply (x : Cohomology ((Scheme.Modules.pullback e).obj G) q) :
       D x = cohomologyMap ((pullbackComp e a).hom.app F) q x :=

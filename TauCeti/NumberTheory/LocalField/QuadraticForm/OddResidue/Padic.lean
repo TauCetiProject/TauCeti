@@ -48,14 +48,12 @@ residues modulo `p`.
   `ℚ_p`.
 * `TauCeti.Padic.coe_hilbertSymbol_pow_mul_intCast_pow_mul_intCast`: the same formula for
   `p ^ α m` and `p ^ β n` with integers `m, n` prime to `p`, in Legendre symbols.
-* `TauCeti.Padic.hilbertSymbol_intCast_intCast_eq_one`: `(m, n)_p = 1` for integers `m, n` prime
-  to `p`.
+* `TauCeti.Padic.hilbertSymbol_eq_one_of_isUnit`: `(u, v)_p = 1` for units `u, v` of `ℤ_p`, and
+  `TauCeti.Padic.hilbertSymbol_intCast_intCast_eq_one` for integers prime to `p`.
 * `TauCeti.Padic.hilbertSymbol_intCast_self_eq_legendreSym`: `(n, p)_p = (n / p)` for an integer
   `n` prime to `p`.
 * `TauCeti.Padic.isSquare_intCast_iff_legendreSym_eq_one`: an integer prime to `p` is a square in
   `ℚ_p` exactly when it is a square modulo `p`.
-* `TauCeti.Padic.hilbertSymbol_neg_one_eq_one_of_isUnit`: `(-1, v)_p = 1` for a unit `v` of
-  `ℤ_p`.
 * `Padic.hilbertSymbol_neg_one_eq_neg_one_of_mod_four_eq_three`: `(-1, p)_p = -1` when
   `p ≡ 3 (mod 4)`.
 
@@ -151,16 +149,23 @@ theorem coe_hilbertSymbol_pow_mul_intCast_pow_mul_intCast (hp : p ≠ 2) (α β 
   ring
 
 variable {p} in
-/-- **The Hilbert symbol of two `p`-adic units.** For an odd prime `p` and integers `m` and `n`
-prime to `p`, the Hilbert symbol `(m, n)` over `ℚ_p` is `1`. -/
+/-- **The Hilbert symbol of two `p`-adic units.** For an odd prime `p`, the Hilbert symbol over
+`ℚ_p` of two elements whose values are units `u` and `v` of `ℤ_p` is `1`. -/
+theorem hilbertSymbol_eq_one_of_isUnit (hp : p ≠ 2) {u v : ℤ_[p]} (hu : IsUnit u) (hv : IsUnit v)
+    {a b : ℚ_[p]ˣ} (ha : (a : ℚ_[p]) = u) (hb : (b : ℚ_[p]) = v) : hilbertSymbol a b = 1 := by
+  rw [hilbertSymbol_formula_of_ne_two hp (α := 0) (β := 0) (u := hu.unit) (v := hv.unit)
+    (by simp [ha]) (by simp [hb])]
+  simp
+
+variable {p} in
+/-- For an odd prime `p` and integers `m` and `n` prime to `p`, the Hilbert symbol `(m, n)` over
+`ℚ_p` is `1`. -/
 theorem hilbertSymbol_intCast_intCast_eq_one (hp : p ≠ 2) {m n : ℤ} (hm : ¬ (p : ℤ) ∣ m)
     (hn : ¬ (p : ℤ) ∣ n) :
     hilbertSymbol (Units.mk0 (m : ℚ_[p]) (Int.cast_ne_zero.2 fun h ↦ hm (h ▸ dvd_zero _)))
-      (Units.mk0 (n : ℚ_[p]) (Int.cast_ne_zero.2 fun h ↦ hn (h ▸ dvd_zero _))) = 1 := by
-  have h := hilbertSymbol_units_map_eq_one (K := ℚ_[p]) (_root_.Padic.isUnit_two_integerRing hp)
-    (_root_.Padic.isUnit_intCast_integerRing hm).unit
-    (_root_.Padic.isUnit_intCast_integerRing hn).unit
-  convert h using 2 <;> ext <;> simp
+      (Units.mk0 (n : ℚ_[p]) (Int.cast_ne_zero.2 fun h ↦ hn (h ▸ dvd_zero _))) = 1 :=
+  hilbertSymbol_eq_one_of_isUnit hp (PadicInt.isUnit_intCast_iff.2 hm)
+    (PadicInt.isUnit_intCast_iff.2 hn) (by simp) (by simp)
 
 variable {p} in
 /-- **The Hilbert symbol `(n, p)` over `ℚ_p` is the Legendre symbol `(n / p)`**, for an odd prime
@@ -187,15 +192,6 @@ theorem isSquare_intCast_iff_legendreSym_eq_one (hp : p ≠ 2) {n : ℤ} (hn : �
     (_root_.Padic.isUnit_two_integerRing hp) hval (isUniformizer_padicPrimeUnit p)
   rw [← Units.val_eq_one, hilbertSymbol_intCast_self_eq_legendreSym hp hn] at h
   rw [h, ← Units.isSquare_coe_iff, Units.val_mk0]
-
-variable {p} in
-/-- For an odd prime `p`, the Hilbert symbol over `ℚ_p` of `-1` and a unit `d` whose value is a
-unit `v` of `ℤ_p` is `1`. -/
-theorem hilbertSymbol_neg_one_eq_one_of_isUnit (hp : p ≠ 2) {v : ℤ_[p]} (hv : IsUnit v)
-    {d : ℚ_[p]ˣ} (hd : (d : ℚ_[p]) = v) : hilbertSymbol (-1) d = 1 := by
-  rw [hilbertSymbol_formula_of_ne_two hp (α := 0) (β := 0) (u := -1) (v := hv.unit)
-    (by simp) (by simp [hd])]
-  simp
 
 end TauCeti.Padic
 

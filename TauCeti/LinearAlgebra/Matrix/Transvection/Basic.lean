@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Matrix.Transvection
+public import Mathlib.RingTheory.Nilpotent.Exp
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Data.Matrix.Basis
 import TauCeti.RingTheory.Localization.IntegerMultiple
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # Rigidity of additive functions of nonsingular matrices
@@ -24,10 +27,13 @@ The file also records the `(i, j)` entry identity `Matrix.one_add_single_apply_s
 transvection on the standard basis vectors, the column-update formula
 `Matrix.mul_one_add_single_apply` and the unit-pivot elimination formula
 `Matrix.mul_one_add_single_neg_inv_mul_apply_eq_zero` for right multiplication by `1 + c E_{ab}`,
-the determinant `Matrix.det_toSquareBlock_transvection` of a diagonal block of a transvection, and
-`TauCeti.exists_map_diagonal_mul_transvection_mul_diagonal_eq_smul_transvection`, which
-writes a scalar multiple of a transvection over a field `K` with entry `x / t` as the image of a
-transvection over `A` with entry `x` between two diagonal matrices with nonzero entries.
+the trace `Matrix.trace_transvection_mul` of a transvection times a matrix,
+the exponential formula `Matrix.nilpotentExp_single_of_ne`, by which a transvection is the
+exponential of a nilpotent matrix unit, the determinant `Matrix.det_toSquareBlock_transvection` of a
+diagonal block of a transvection, and
+`TauCeti.exists_map_diagonal_mul_transvection_mul_diagonal_eq_smul_transvection`, which writes a
+scalar multiple of a transvection over a field `K` with entry `x / t` as the image of a transvection
+over `A` with entry `x` between two diagonal matrices with nonzero entries.
 -/
 
 public section
@@ -45,6 +51,13 @@ theorem toLin'_transvection_single {n A : Type*} [Fintype n] [DecidableEq n] [Co
   by_cases h : a = j <;>
     simp [transvection, Matrix.single_apply, Matrix.one_apply, h, Pi.single_apply]
   all_goals grind
+
+/-- **A transvection is the exponential of a multiple of an off-diagonal matrix unit**:
+`exp (c Eᵢⱼ) = 1 + c Eᵢⱼ` for `i ≠ j`. -/
+theorem nilpotentExp_single_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Ring A]
+    [Module ℚ A] {i j : n} (hij : i ≠ j) (c : A) :
+    IsNilpotent.exp (single i j c) = 1 + single i j c :=
+  IsNilpotent.exp_eq_one_add_of_sq_eq_zero (single_sq_eq_zero_of_ne hij c)
 
 /-- The `(i, j)` entry of `1 + Matrix.single i j c` (`i ≠ j`) is `c`. -/
 theorem one_add_single_apply_same {n : Type*} [DecidableEq n] {A : Type*}
@@ -67,6 +80,13 @@ theorem mul_one_add_single_neg_inv_mul_apply_eq_zero {m n A : Type*} [DecidableE
     (M * (1 + Matrix.single a b (-(↑u⁻¹ * M i b)) : Matrix n n A)) i b = 0 := by
   rw [mul_one_add_single_apply, ite_eq_left rfl, hu, mul_neg, ← mul_assoc, Units.mul_inv, one_mul,
     add_neg_cancel]
+
+/-- Multiplying a matrix on the left by the transvection `1 + c Eᵢⱼ` adds `c * M j i` to its
+trace. -/
+theorem trace_transvection_mul {n A : Type*} [Fintype n] [DecidableEq n] [CommRing A]
+    (i j : n) (c : A) (M : Matrix n n A) :
+    (transvection i j c * M).trace = M.trace + c * M j i := by
+  rw [transvection, add_mul, one_mul, trace_add, trace_single_mul, smul_eq_mul]
 
 /-- A diagonal block of a transvection `transvection i j c` (`i ≠ j`) has determinant `1`: it is
 the transvection between the same indices when both lie in the block, and the identity

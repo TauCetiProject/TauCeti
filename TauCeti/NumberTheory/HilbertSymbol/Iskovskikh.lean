@@ -74,9 +74,8 @@ private theorem exists_dvd_and_hilbertSymbol_neg_one_eq_of_one_lt_norm {x : ℚ_
   obtain ⟨t, htx⟩ : ∃ t : ℤ_[p], (t : ℚ_[p]) = x⁻¹ := ⟨⟨x⁻¹, hxi.le⟩, by simp⟩
   have ht : (p : ℤ_[p]) ∣ t :=
     (PadicInt.norm_lt_one_iff_dvd t).1 (by rwa [PadicInt.norm_def, htx])
-  have hu : IsUnit (3 * t ^ 2 - 1) := by
-    rw [(by ring : 3 * t ^ 2 - 1 = -(1 + -(3 * t ^ 2)))]
-    exact (PadicInt.isUnit_one_add_of_dvd (dvd_neg.2 ((dvd_pow ht two_ne_zero).mul_left 3))).neg
+  have hu : IsUnit (3 * t ^ 2 - 1) :=
+    PadicInt.isUnit_sub_one_of_dvd ((dvd_pow ht two_ne_zero).mul_left 3)
   have hv : ((3 * t ^ 2 - 1 : ℤ_[p]) : ℚ_[p]) = 3 * (t : ℚ_[p]) ^ 2 - 1 := by norm_cast
   let d : ℚ_[p]ˣ := Units.mk0 _ (PadicInt.coe_ne_zero.2 hu.ne_zero)
   have hx2 : (3 * x⁻¹ ^ 2 - 1) * x ^ 2 = 3 - x ^ 2 := by
@@ -98,14 +97,17 @@ theorem hilbertSymbol_neg_one_three_sub_sq_of_ne_two (hp : p ≠ 2) {x y z : ℚ
   · obtain ⟨r, rfl⟩ : ∃ r : ℤ_[p], (r : ℚ_[p]) = x := ⟨⟨x, hx⟩, by simp⟩
     rcases IsLocalRing.isUnit_or_isUnit_of_add_one (a := 3 - r ^ 2) (b := r ^ 2 - 2) (by ring)
       with hu | hu
-    · exact Padic.hilbertSymbol_neg_one_eq_one_of_isUnit hp hu (by rw [hc]; norm_cast)
+    · exact Padic.hilbertSymbol_eq_one_of_isUnit hp isUnit_one.neg hu (by simp)
+        (by rw [hc]; norm_cast)
     · rw [hilbertSymbol_neg_one_eq_of_sq_add_sq_eq_mul
         (b := Units.mk0 _ (PadicInt.coe_ne_zero.2 hu.ne_zero))
         (by rw [Units.val_mk0, hc, h]; norm_cast)]
-      exact Padic.hilbertSymbol_neg_one_eq_one_of_isUnit hp hu (Units.val_mk0 _)
+      exact Padic.hilbertSymbol_eq_one_of_isUnit hp isUnit_one.neg hu (by simp)
+        (Units.val_mk0 _)
   · obtain ⟨t, -, hu, d, hd, hcd⟩ := exists_dvd_and_hilbertSymbol_neg_one_eq_of_one_lt_norm hx hc
     rw [hcd]
-    exact Padic.hilbertSymbol_neg_one_eq_one_of_isUnit hp hu (by rw [hd]; norm_cast)
+    exact Padic.hilbertSymbol_eq_one_of_isUnit hp isUnit_one.neg hu (by simp)
+        (by rw [hd]; norm_cast)
 
 
 /-- **The value at `2`.** If `x, y, z ∈ ℚ_2` satisfy `y² + z² = (3 - x²)(x² - 2)` and `c` is a
@@ -124,11 +126,14 @@ theorem hilbertSymbol_neg_one_three_sub_sq_padicTwo {x y z : ℚ_[2]} {c : ℚ_[
       rw [(by rw [hr]; ring : (-1 + 4 * (1 - s ^ 2) : ℤ_[2]) = 3 - r ^ 2), hc]
       norm_cast
     · have hr : r = 1 + 2 * s := by simpa [sub_eq_iff_eq_add'] using hs
+      have hu : IsUnit (-1 + 4 * (s + s ^ 2)) := by
+        rw [neg_add_eq_sub]
+        exact PadicInt.isUnit_sub_one_of_dvd ⟨2 * (s + s ^ 2), by push_cast; ring⟩
       have hb : ((-1 + 4 * (s + s ^ 2) : ℤ_[2]) : ℚ_[2]) = (r : ℚ_[2]) ^ 2 - 2 := by
         rw [(by rw [hr]; ring : (-1 + 4 * (s + s ^ 2) : ℤ_[2]) = r ^ 2 - 2)]
         norm_cast
       rw [hilbertSymbol_neg_one_eq_of_sq_add_sq_eq_mul (b := Units.mk0 _
-        (PadicInt.coe_ne_zero.2 (PadicInt.isUnit_neg_one_add_four_mul _).ne_zero))
+        (PadicInt.coe_ne_zero.2 hu.ne_zero))
         (by rw [Units.val_mk0, hc, h, hb])]
       exact hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul (Units.val_mk0 _)
   · obtain ⟨t, ⟨s, rfl⟩, -, d, hd, hcd⟩ :=

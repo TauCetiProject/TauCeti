@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.RingTheory.DedekindDomain.Steinitz.Class
+public import TauCeti.RingTheory.FractionalIdeal.Projective
 import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
 
 /-!
@@ -14,7 +15,9 @@ import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
 
 Mathlib's `ClassGroup.equivPic` identifies the ideal class group of a domain `A` with its Picard
 group. This file computes it on representatives: an invertible fractional ideal goes to the
-Picard class of the underlying invertible `A`-module (`ClassGroup.equivPic_mk`). Over a domain
+Picard class of the underlying invertible `A`-module (`ClassGroup.equivPic_mk`). Over a Dedekind
+domain a nonzero ideal is an invertible module, and its ideal class goes to its Picard class
+(`ClassGroup.equivPic_mk0`). Over a domain
 every invertible module `L` is isomorphic to a non-zero-divisor ideal
 (`Module.Invertible.exists_linearEquiv_nonZeroDivisors`). Over a Dedekind domain the Steinitz
 class of `L` therefore corresponds to the Picard class of `L` (`ClassGroup.equivPic_steinitzClass`):
@@ -59,11 +62,18 @@ theorem Module.Invertible.exists_linearEquiv_nonZeroDivisors {A : Type u} [CommR
   refine e.injective (Subtype.ext ?_)
   simpa [hJ] using Ideal.mul_mem_mul hj (e m).property
 
+/-- `ClassGroup.equivPic` sends the class of a nonzero ideal `I` of a Dedekind domain to the Picard
+class of `I`. -/
+theorem ClassGroup.equivPic_mk0 {A : Type u} [CommRing A] [IsDedekindDomain A] (I : (Ideal A)⁰) :
+    ClassGroup.equivPic A (ClassGroup.mk0 I) = Pic.mk A (I : Ideal A) := by
+  rw [← ClassGroup.mk_mk0 (FractionRing A), ClassGroup.equivPic_mk, Pic.mk_eq_mk_iff]
+  exact ⟨FractionalIdeal.coeIdealEquiv (S := A⁰) (P := FractionRing A) (I : Ideal A)⟩
+
 /-- Over a Dedekind domain the Steinitz class of an invertible module `L` corresponds to the
 Picard class of `L` under `ClassGroup.equivPic`. -/
 theorem ClassGroup.equivPic_steinitzClass {A : Type u} [CommRing A] [IsDedekindDomain A]
     (L : Pic A) : ClassGroup.equivPic A (Module.steinitzClass A L) = L := by
   obtain ⟨I, ⟨e⟩⟩ := Module.Invertible.exists_linearEquiv_nonZeroDivisors (A := A) L
   rw [Module.steinitzClass_congr e, Module.steinitzClass_ideal,
-    ← ClassGroup.mk_mk0 (FractionRing A), ClassGroup.equivPic_mk, Pic.mk_eq_iff]
-  exact ⟨(FractionalIdeal.coeIdealEquiv (S := A⁰) (P := FractionRing A) (I : Ideal A)).trans e.symm⟩
+    ClassGroup.equivPic_mk0, Pic.mk_eq_iff]
+  exact ⟨e.symm⟩

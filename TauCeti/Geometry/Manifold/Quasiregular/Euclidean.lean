@@ -21,9 +21,10 @@ of `f : E → E` to the open submanifold `Ω` is a `K`-quasiregular map of orien
 manifolds (`TauCeti.IsKQuasiregularMap`) exactly when `f` satisfies the Euclidean condition
 `TauCeti.IsQuasiregularOn K Ω f`: `1 ≤ K`, and `f` is continuous on `Ω` and has a weak derivative
 `Du` there with `‖Du‖ⁿ` locally integrable and `‖Du‖ⁿ ≤ K det Du` almost everywhere
-(`TauCeti.isKQuasiregularMap_opens_iff`). The Euclidean condition does not mention `o`, so the
-manifold condition does not depend on the orientation used on both sides
-(`TauCeti.isKQuasiregularMap_opens_congr_orientation`).
+(`TauCeti.isKQuasiregularMap_opens_iff`). Hence the restriction is quasiregular exactly when
+`TauCeti.IsQuasiregularOn K Ω f` holds for some `K` (`TauCeti.isQuasiregularMap_opens_iff`). The
+Euclidean condition does not mention `o`, so the manifold condition does not depend on the
+orientation used on both sides (`TauCeti.isKQuasiregularMap_opens_congr_orientation`).
 
 As a check, the fold `(x₁, …, xₙ) ↦ (|x₁|, x₂, …, xₙ)` is not quasiregular on any open set meeting
 `{x₁ < 0}` (`TauCeti.not_isQuasiregularMap_opens_fold`).
@@ -82,6 +83,16 @@ theorem isKQuasiregularMap_opens_iff (o : Orientation ℝ E (Fin n))
   · intro h
     obtain ⟨Du, hDu⟩ := h.exists_hasWeakFDerivOn
     exact (key Du hDu).2 h
+
+/-- For the flat metric and one constant orientation of `E` on both sides, the restriction of `f` to
+the open submanifold `Ω` is quasiregular as a map of oriented Riemannian manifolds exactly when `f`
+is Euclidean `K`-quasiregular on `Ω` for some `K`. -/
+theorem isQuasiregularMap_opens_iff (o : Orientation ℝ E (Fin n))
+    (hn : Fintype.card (Fin n) = finrank ℝ E) :
+    IsQuasiregularMap ((Manifold.Orientation.model (I := 𝓘(ℝ, E)) o hn).restrict Ω)
+        (Manifold.Orientation.model (I := 𝓘(ℝ, E)) o hn) (f ∘ ((↑) : Ω → E)) ↔
+      ∃ K, IsQuasiregularOn K Ω f :=
+  isQuasiregularMap_iff.trans (exists_congr fun _ ↦ isKQuasiregularMap_opens_iff o hn)
 
 /-- Quasiregularity of a map of a Euclidean domain does not depend on the constant orientation of
 `E` used on both sides. -/
