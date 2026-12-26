@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -31,6 +32,8 @@ of the constant group acts on `V` through `ρ g`. No finiteness or freeness is r
   to a representation of `G`.
 * `TauCeti.ConstantGroup.basePointsRepresentation_toPoints`: the rational point `g` acts through
   `ρ g`.
+* `TauCeti.ConstantGroup.IsRegularCoaction`: a comodule structure on the group algebra `R[G]`
+  comes from the left regular representation, along a homomorphism to the constant group.
 
 ## References
 
@@ -157,5 +160,98 @@ theorem representationComodule_basePointsRepresentation :
     (Comodule.basePointsRepresentation_apply_eq_tensorComponent (toPoints R G g) m)
 
 end Points
+
+section Regular
+
+open scoped MonoidAlgebra
+
+variable {R : Type u} [CommRing R] {G : Type v} [Group G] [Finite G]
+  {C : Type w} [CommSemiring C] [Bialgebra R C]
+
+/-- A coaction of `C` on the group algebra `R[G]` is the left regular representation of `G`,
+inflated along the coordinate map `p` of a homomorphism to the constant group of `G`. -/
+structure IsRegularCoaction (p : coordinateRing R G →ₐc[R] C) [Comodule R C R[G]] : Prop where
+  /-- The coaction at an element `x` of the group is the sum of `g * x ⊗ p (δ_g)` over all `g`. -/
+  coact_single [Fintype G] (x : G) :
+    Comodule.coact (R := R) (C := C) (MonoidAlgebra.single x (1 : R)) =
+      ∑ g, MonoidAlgebra.single (g * x) (1 : R) ⊗ₜ[R] p (delta R G g)
+
+variable (R G) in
+/-- The comodule of the left regular representation has the regular coaction. -/
+theorem isRegularCoaction_leftRegular [i : Fintype G] :
+    letI := representationComodule R (Representation.leftRegular R G)
+    IsRegularCoaction (BialgHom.id R (coordinateRing R G)) := by
+  let := representationComodule R (Representation.leftRegular R G)
+  refine ⟨fun {j} x ↦ ?_⟩
+  obtain rfl := Subsingleton.elim i j
+  rw [representationComodule_coact_apply]
+  exact Finset.sum_congr rfl fun g _ ↦ by
+    rw [Representation.ofMulAction_single, smul_eq_mul, BialgHom.id_apply]
+
+namespace IsRegularCoaction
+
+variable {p : coordinateRing R G →ₐc[R] C} [Comodule R C R[G]] (hC : IsRegularCoaction p)
+include hC
+
+/-- A corestriction of a regular coaction is a regular coaction. -/
+theorem corestrict {A : Type*} [CommSemiring A] [Bialgebra R A] (f : C →ₐc[R] A) :
+    letI := Comodule.Corestrict (R := R) (M := R[G]) f.toCoalgHom
+    IsRegularCoaction (f.comp p) := by
+  let := Comodule.Corestrict (R := R) (M := R[G]) f.toCoalgHom
+  refine ⟨fun x ↦ ?_⟩
+  refine (Comodule.corestrict_coact_apply (R := R) f.toCoalgHom _).trans ?_
+  rw [hC.coact_single, map_sum]
+  rfl -- `LinearMap.lTensor` unfolds on pure tensors
+
+/-- The counit `x ↦ 1` of the group algebra is equivariant. -/
+theorem rTensor_counit_coact_single (x : G) :
+    (Coalgebra.counit (R := R) (A := R[G])).rTensor C
+        (Comodule.coact (R := R) (C := C) (MonoidAlgebra.single x (1 : R))) =
+      (1 : R) ⊗ₜ[R] (1 : C) := by
+  let := Fintype.ofFinite G
+  rw [hC.coact_single, map_sum]
+  simp only [LinearMap.rTensor_tmul, MonoidAlgebra.counit_single, CommSemiring.counit_apply]
+  rw [← TensorProduct.tmul_sum]
+  exact congrArg _ (completeOrthogonalIdempotents_map_delta R G
+    (p : coordinateRing R G →+* C)).complete
+
+/-- The comultiplication `x ↦ x ⊗ x` of the group algebra is equivariant. -/
+theorem rTensor_comul_coact_single (x : G) :
+    (Coalgebra.comul (R := R) (A := R[G])).rTensor C
+        (Comodule.coact (R := R) (C := C) (MonoidAlgebra.single x (1 : R))) =
+      Comodule.tensorCombine
+        (Comodule.coact (R := R) (C := C) (MonoidAlgebra.single x (1 : R)) ⊗ₜ[R]
+          Comodule.coact (R := R) (C := C) (MonoidAlgebra.single x (1 : R))) := by
+  classical
+  let := Fintype.ofFinite G
+  have ho := completeOrthogonalIdempotents_map_delta (R := R) (G := G)
+    (p : coordinateRing R G →+* C)
+  rw [hC.coact_single, TensorProduct.sum_tmul, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun g _ ↦ ?_
+  rw [LinearMap.rTensor_tmul, (MonoidAlgebra.isGroupLikeElem_single_one (g * x)).comul_eq_tmul_self]
+  rw [TensorProduct.tmul_sum, map_sum, Finset.sum_eq_single g]
+  · rw [Comodule.tensorCombine_tmul_tmul]
+    exact (congrArg _ (ho.idem g)).symm
+  · intro z _ hz
+    rw [Comodule.tensorCombine_tmul_tmul]
+    exact (congrArg _ (ho.ortho hz.symm)).trans (TensorProduct.tmul_zero _ _)
+  · simp
+
+/-- A point `g` of `C` over the element `y` of `G` takes `x` to `y * x`. -/
+theorem lTensor_coact_single {A : Type*} [CommSemiring A] [Algebra R A] {g : C →ₐ[R] A} {y : G}
+    (hg : ∀ f, g (p f) = algebraMap R A (eval R G y f)) (x : G) :
+    g.toLinearMap.lTensor R[G] (Comodule.coact (R := R) (C := C) (MonoidAlgebra.single x (1 : R))) =
+      MonoidAlgebra.single (y * x) (1 : R) ⊗ₜ[R] (1 : A) := by
+  let := Fintype.ofFinite G
+  rw [hC.coact_single, map_sum, Finset.sum_eq_single y]
+  · rw [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, hg, eval_delta_self, map_one]
+  · intro z _ hz
+    rw [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, hg, eval_delta_of_ne _ _ hz.symm,
+      map_zero, TensorProduct.tmul_zero]
+  · simp
+
+end IsRegularCoaction
+
+end Regular
 
 end TauCeti.ConstantGroup

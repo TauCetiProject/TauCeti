@@ -88,16 +88,28 @@ variable {R H : Type*} [CommSemiring R] [CommSemiring H] [_root_.HopfAlgebra R H
 noncomputable def leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) : H ≃ₐ[R] H :=
   (pointConjugationBialgEquiv g).toAlgEquiv.trans (rightTranslationAlgAut g)
 
+/-- Left translation is conjugation followed by right translation, on coordinate rings. -/
+theorem leftTranslationAlgEquiv_toAlgHom (g : WithConv (H →ₐ[R] R)) :
+    (leftTranslationAlgEquiv g).toAlgHom =
+      (rightTranslationAlgHom g).comp (pointConjugationAlgHom g) := by
+  rw [← pointConjugationBialgEquiv_toAlgHom, ← rightTranslationAlgAut_toAlgHom]
+  rfl
+
+/-- A homomorphism of affine groups commutes with left translation by a point and its image. -/
+theorem _root_.BialgHom.comp_leftTranslationAlgEquiv {K : Type*} [CommSemiring K]
+    [_root_.HopfAlgebra R K] (f : H →ₐc[R] K) (g : WithConv (K →ₐ[R] R)) :
+    f.toAlgHom.comp (leftTranslationAlgEquiv (BialgHom.mapDomain f g)).toAlgHom =
+      (leftTranslationAlgEquiv g).toAlgHom.comp f.toAlgHom := by
+  rw [leftTranslationAlgEquiv_toAlgHom, leftTranslationAlgEquiv_toAlgHom, ← AlgHom.comp_assoc,
+    f.comp_rightTranslationAlgHom, AlgHom.comp_assoc, f.comp_pointConjugationAlgHom_mapDomain,
+    AlgHom.comp_assoc]
+
 /-- The coordinate map of left translation is convolution of the constant translating
 point with the universal point. -/
 theorem toConv_leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) :
     toConv (leftTranslationAlgEquiv g).toAlgHom =
       AlgHom.mapValue (Algebra.ofId R H) g * toConv (AlgHom.id R H) := by
-  have hcomp : (leftTranslationAlgEquiv g).toAlgHom =
-      (rightTranslationAlgHom g).comp (pointConjugationAlgHom g) := by
-    rw [← pointConjugationBialgEquiv_toAlgHom, ← rightTranslationAlgAut_toAlgHom]
-    rfl
-  rw [hcomp, comp_pointConjugationAlgHom, toConv_rightTranslationAlgHom]
+  rw [leftTranslationAlgEquiv_toAlgHom, comp_pointConjugationAlgHom, toConv_rightTranslationAlgHom]
   simp [mul_assoc]
 
 /-- Left translation evaluates by applying the point to the first tensor factor of the

@@ -115,6 +115,25 @@ theorem counit_restrictMulLeft (x : C) :
   have h := toConv_comp_leftTranslationAlgEquiv g (1 : WithConv (C →ₐ[R] R))
   simpa [restrictMulLeft_apply] using congr(($h).ofConv x)
 
+section Comp
+
+variable {C' : Type*} [CommSemiring C'] [HopfAlgebra R C'] (e : C' →ₐc[R] C)
+
+/-- For the homomorphism `L → L'` given by `e`, the function `n ↦ x (n * g)` of a function `x` on
+`L'` and of the image of the point `g` is that of the pullback of `x` to `L`. -/
+-- Not `simp`, like the next lemma: `simp` first unfolds `mapDomain e g` on the left side.
+theorem restrictMulRight_comp (x : C') :
+    restrictMulRight (f.comp e) (mapDomain e g) x = restrictMulRight f g (e x) :=
+  congrArg f (e.semiconj_rightTranslationAlgHom_mapDomain g x)
+
+/-- For the homomorphism `L → L'` given by `e`, the function `n ↦ x (g * n)` of a function `x` on
+`L'` and of the image of the point `g` is that of the pullback of `x` to `L`. -/
+theorem restrictMulLeft_comp (x : C') :
+    restrictMulLeft (f.comp e) (mapDomain e g) x = restrictMulLeft f g (e x) :=
+  congrArg f (DFunLike.congr_fun (e.comp_leftTranslationAlgEquiv g) x)
+
+end Comp
+
 end Definitions
 
 section BaseChange

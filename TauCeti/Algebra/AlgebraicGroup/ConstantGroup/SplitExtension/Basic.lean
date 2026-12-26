@@ -86,6 +86,17 @@ include h in
 theorem free [Finite Γ] [Module.Free R D] : Module.Free R C :=
   .of_equiv h.algEquiv.toLinearEquiv.symm
 
+/-- Split extensions do not change under an isomorphism `e` of the coordinate ring of `L`. -/
+theorem comp_of_bijective (h : IsSplitExtension f s ρ) {C' : Type*} [CommSemiring C']
+    [HopfAlgebra R C'] {e : C' →ₐc[R] C} (he : Function.Bijective e) :
+    IsSplitExtension (f.comp e) ((BialgHom.mapDomain e).comp s) ρ where
+  bijective := by
+    simp only [MonoidHom.comp_apply, BialgHom.restrictMulRight_comp]
+    exact h.bijective.comp he
+  restrictMulRight_eq γ x := by
+    rw [MonoidHom.comp_apply, BialgHom.restrictMulRight_comp, BialgHom.restrictMulLeft_comp,
+      h.restrictMulRight_eq]
+
 end Basic
 
 section BaseChange
