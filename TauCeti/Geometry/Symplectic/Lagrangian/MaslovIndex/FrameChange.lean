@@ -51,8 +51,8 @@ boundary Maslov index of a bundle pair under a change of trivialization along a 
 component.
 
 For instance, on `ℂ` with the form `Im ⟪·, ·⟫` the rotation loop `t ↦ e^{2π i t}` has Maslov
-index `1` (`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_mul_two_pi_eq`), so the loop
-law gives `μ(e^{2π i t} ℝ, ℝ) = 2` for the line `ℝ` turning once around.
+index `1` (`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_windingRotationLoop`), so the
+loop law gives `μ(e^{2π i t} ℝ, ℝ) = 2` for the line `ℝ` turning once around.
 
 The proof of the loop law reads the loop in Darboux coordinates `ℂⁿ`, as a loop of symplectic
 matrices. The polar deformation (`TauCeti.GLSymplectic.polarHomotopy`) contracts it, through

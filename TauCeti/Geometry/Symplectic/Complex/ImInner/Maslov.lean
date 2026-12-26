@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.NormalizedDeterminant
+public import TauCeti.Analysis.Normed.Operator.Rotation.Loop
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basis
 public import TauCeti.Geometry.Symplectic.ConleyZehnder.FrameChange
 
@@ -25,7 +26,8 @@ through `Circle.exp`,
 (`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_mul_two_pi_eq`). So the Maslov index
 is the winding number of the complex determinant around the circle, the normalization of the
 references: multiplication by `i` is compatible with `ω₀`, as `ω₀ (v, i v) = ‖v‖ ^ 2`, and the loop
-`t ↦ e^(2πit)` on a complex line has Maslov index `1`.
+`t ↦ e^(2πit)` on a complex line has Maslov index `1`
+(`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_windingRotationLoop`).
 
 The minus sign in the definition of the Maslov index comes from the bases it is read in. In a
 symplectic basis `ω₀` has the matrix `Matrix.J = !![0, -1; 1, 0]`, and for an orthonormal basis `e`
@@ -46,6 +48,8 @@ determinant is a clutching number, the first Chern number of the sphere glued fr
 * `TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_mul_two_pi_eq`: the Maslov index of a
   loop of complex-linear maps preserving `Im ⟪·, ·⟫_ℂ` is the winding number of their
   complex determinants.
+* `TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_windingRotationLoop`: the
+  normalization, that the loop `t ↦ e^(2πikt)` has Maslov index `k * dim_ℂ G`.
 * `TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_eq_degree`: the Maslov index of a
   loop of unitary matrices acting on `ℂⁿ` is the degree of its determinant loop.
 
@@ -130,6 +134,28 @@ theorem maslovIndex_imInnerSymplecticForm_mul_two_pi_eq [FiniteDimensional ℂ G
     Int.cast_neg, neg_mul, ← Circle.sub_eq_degree_mul _ hθ.neg hlift, Pi.neg_apply, Pi.neg_apply]
   ring
 
+/-- **Normalization.** On a finite-dimensional complex inner product space `G` with the symplectic
+form `Im ⟪·, ·⟫_ℂ`, the loop of rotations `t ↦ e^(2πikt)` of winding number `k`
+(`TauCeti.windingRotationLoop`) has Maslov index `k * dim_ℂ G`. In particular the full
+counter-clockwise turn `t ↦ e^(2πit)` of a complex line has Maslov index `1`. -/
+theorem maslovIndex_imInnerSymplecticForm_windingRotationLoop [FiniteDimensional ℂ G]
+    {A : G →L[ℝ] G} (g : Path A A)
+    (hg : ∀ t u v, imInnerSymplecticForm G (g t u) (g t v) = imInnerSymplecticForm G u v) (k : ℤ)
+    (hgk : ∀ t, g t = windingRotationLoop G k t) :
+    (imInnerSymplecticForm G).maslovIndex g hg = k * finrank ℂ G := by
+  -- The determinant of multiplication by `e^(2πikt)` is `e^(2πikt dim G)`.
+  have h := maslovIndex_imInnerSymplecticForm_mul_two_pi_eq g hg
+    (k := fun t ↦ ContinuousLinearEquiv.smulLeft (Circle.exp (t * (k * (2 * Real.pi)))))
+    (θ := fun t ↦ finrank ℂ G * (t * (k * (2 * Real.pi))))
+    (fun t v ↦ by simp [hgk, Circle.smul_def, mul_assoc]) (by fun_prop) fun t ↦ by
+      rw [ContinuousLinearEquiv.normalizedDet_eq_pow_finrank_of_apply_eq_smul
+        (z := Circle.exp (t * (k * (2 * Real.pi)))) fun v ↦ by simp [Circle.smul_def],
+        ← Circle.exp_natCast_mul]
+  have h2π : (2 * Real.pi : ℝ) ≠ 0 := by positivity
+  rw [Set.Icc.coe_one, Set.Icc.coe_zero] at h
+  have hμ : ((imInnerSymplecticForm G).maslovIndex g hg : ℝ) = k * finrank ℂ G :=
+    mul_right_cancel₀ h2π (by linear_combination h)
+  exact_mod_cast hμ
 
 /-- **The Maslov index of a loop of unitary matrices.** A loop `g` of real-linear maps of `ℂⁿ`
 preserving `Im ⟪·, ·⟫_ℂ` which acts by a loop `W` of unitary matrices, `g t v = W t v`, has Maslov

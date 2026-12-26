@@ -24,10 +24,10 @@ symplectic basis, and so is the Maslov index of a loop of linear symplectic maps
 opposite of the convention of the references, so reading a loop in it reverses the direction of
 rotation. The minus sign restores the standard normalization: for a complex structure compatible
 with `ω`, the loop `t ↦ e^(2πit)` on a complex line has Maslov index `1`
-(`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_eq_degree`). The index does not
-depend on the basis (`TauCeti.SymplecticForm.maslovIndex_eq`): the matrices in two symplectic bases
-indexed by the same type are conjugate by the change of basis matrix, and conjugating by a constant
-symplectic matrix does not change the Maslov index, by the product axiom
+(`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_windingRotationLoop`). The index does
+not depend on the basis (`TauCeti.SymplecticForm.maslovIndex_eq`): the matrices in two symplectic
+bases indexed by the same type are conjugate by the change of basis matrix, and conjugating by a
+constant symplectic matrix does not change the Maslov index, by the product axiom
 `TauCeti.GLSymplectic.maslovIndex_mul`; a change of index type reindexes the matrices, which does
 not change it either (`TauCeti.GLSymplectic.maslovIndex_eq_of_coe_eq_submatrix`).
 
@@ -103,7 +103,7 @@ of the loop of its matrices in a symplectic basis indexed by `Fin m ⊕ Fin m`, 
 the matrix `Matrix.J`. By `TauCeti.SymplecticForm.maslovIndex_eq` it does not depend on the basis.
 Since `ω (eᵢ, fᵢ) = -1` in such a basis, the sign makes the index of a full positive turn `1`, for a
 complex structure compatible with `ω`
-(`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_eq_degree`). -/
+(`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_windingRotationLoop`). -/
 def maslovIndex {A : V →L[ℝ] V} (g : Path A A) (hg : ∀ t u v, ω (g t u) (g t v) = ω u v) : ℤ :=
   -GLSymplectic.maslovIndex
     (ω.matrixPath (ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate).choose_spec.choose_spec
