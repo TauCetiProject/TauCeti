@@ -6,6 +6,7 @@ Authors: Codex, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import Mathlib.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import Mathlib.RingTheory.Jacobson.Ring
 import Mathlib.RingTheory.Spectrum.Prime.Jacobson
@@ -21,8 +22,10 @@ A morphism factors through an immersion if it does so after precomposition with 
 surjective, scheme-theoretically dominant morphism. Surjectivity detects containment in
 the open part of the immersion; schematic dominance detects the equations of its closed
 part. No flatness or reducedness is required.
-When the source is reduced, containment of images already suffices
-(`Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset`).
+When the source is reduced, containment of images already suffices for a preimmersion
+(`Scheme.Hom.exists_comp_eq_of_isPreimmersion_of_range_subset`). A point lies in the image
+of a preimmersion precisely when its residue-field morphism factors through it
+(`Scheme.Hom.mem_range_iff_exists_comp_fromSpecResidueField`).
 
 This allows equivariant morphisms to restrict to locally closed scheme-theoretic images,
 including images with nonreduced scheme structure.
@@ -106,10 +109,10 @@ theorem existsUnique_lift_of_surjective_of_isSchemeTheoreticallyDominant
   exact ⟨l, hl, fun l' hl' ↦ (cancel_mono i).mp (hl'.trans hl.symm)⟩
 
 open Limits in
-/-- A morphism from a reduced scheme whose image lies in the image of an immersion factors through
-the immersion. -/
-theorem exists_comp_eq_of_isImmersion_of_range_subset [IsReduced Y] (g : Y ⟶ X) (i : Z ⟶ X)
-    [IsImmersion i] (h : Set.range g ⊆ Set.range i) : ∃ k : Y ⟶ Z, k ≫ i = g := by
+/-- A morphism from a reduced scheme whose image lies in the image of a preimmersion factors
+through the preimmersion. -/
+theorem exists_comp_eq_of_isPreimmersion_of_range_subset [IsReduced Y] (g : Y ⟶ X) (i : Z ⟶ X)
+    [IsPreimmersion i] (h : Set.range g ⊆ Set.range i) : ∃ k : Y ⟶ Z, k ≫ i = g := by
   have hrange : Set.range (pullback.fst g i) = Set.univ := by
     rw [Pullback.range_fst, Set.eq_univ_iff_forall]
     exact fun y ↦ h ⟨y, rfl⟩
@@ -119,6 +122,16 @@ theorem exists_comp_eq_of_isImmersion_of_range_subset [IsReduced Y] (g : Y ⟶ X
   have : IsIso (pullback.fst g i) := isIso_of_isClosedImmersion_of_surjective _
   exact ⟨inv (pullback.fst g i) ≫ pullback.snd g i, by
     rw [Category.assoc, ← pullback.condition, IsIso.inv_hom_id_assoc]⟩
+
+/-- A point is in the image of a preimmersion exactly when its residue-field morphism
+factors through the preimmersion. -/
+theorem mem_range_iff_exists_comp_fromSpecResidueField (i : Z ⟶ X) [IsPreimmersion i] (x : X) :
+    x ∈ Set.range i ↔ ∃ k : Spec (X.residueField x) ⟶ Z, k ≫ i = X.fromSpecResidueField x := by
+  refine ⟨fun hx ↦ (X.fromSpecResidueField x).exists_comp_eq_of_isPreimmersion_of_range_subset i ?_,
+    ?_⟩
+  · rwa [X.range_fromSpecResidueField, Set.singleton_subset_iff]
+  · rintro ⟨k, hk⟩
+    exact ⟨k default, by rw [← Scheme.Hom.comp_apply, hk, X.fromSpecResidueField_apply]⟩
 
 /-- For a quasi-compact immersion `i : Z ⟶ Y`, the ideal sheaf of the closed immersion
 `i.liftCoborder` of `Z` into the open `i.coborderRange` is the restriction of `ker i` to that open.
@@ -241,8 +254,8 @@ theorem ext_of_forall_fromSpecResidueField_eq {X Y : Scheme.{u}} [IsReduced X] {
     -- The point on the right is the image of `x` under the identity.
     change _ = x
     rw [← Scheme.Hom.comp_apply, Limits.equalizer.lift_ι, Scheme.fromSpecResidueField_apply]
-  obtain ⟨k, hk⟩ :=
-    Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset (𝟙 X) (Limits.equalizer.ι f g) hrange
+  obtain ⟨k, hk⟩ := Scheme.Hom.exists_comp_eq_of_isPreimmersion_of_range_subset
+    (𝟙 X) (Limits.equalizer.ι f g) hrange
   calc
     f = k ≫ Limits.equalizer.ι f g ≫ f := by rw [← Category.assoc, hk, Category.id_comp]
     _ = k ≫ Limits.equalizer.ι f g ≫ g := by rw [Limits.equalizer.condition]
