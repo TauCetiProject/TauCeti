@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
-import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
+import TauCeti.AlgebraicGeometry.Limits.SpreadingOut.Basic
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Sections
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.AlgebraicGeometry.Pullback.Over

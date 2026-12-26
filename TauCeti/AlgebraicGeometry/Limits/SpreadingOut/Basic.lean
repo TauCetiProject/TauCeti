@@ -7,8 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import Mathlib.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import TauCeti.AlgebraicGeometry.Limits.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.Descent
 
@@ -19,6 +19,8 @@ Let `K` be a localization of a commutative ring `R` at a submonoid `M`. Each res
 a Cartesian square over `Spec R` exhibiting a `K`-scheme as the base change of a scheme of
 finite presentation over `R[1/f]` for some `f ∈ M`.
 
+* `AlgebraicGeometry.Scheme.Hom.exists_isPullback_over_localizationAway_of_property` spreads out
+  any property of morphisms that descends from `Spec K = lim Spec R[1/f]` to a finite stage.
 * `AlgebraicGeometry.Scheme.Hom.exists_isPullback_over_localizationAway_of_finitePresentation`
   applies to any `K`-scheme of finite presentation.
 * `AlgebraicGeometry.Scheme.Hom.exists_isPullback_over_localizationAway_of_finiteType`
@@ -53,6 +55,39 @@ open CategoryTheory
 
 namespace AlgebraicGeometry
 
+/-- Let `K` be the localization of `R` at `M`, and let `P` be a property of morphisms that passes
+from the limit `Spec K = lim Spec R[1/f]` to a finite stage. Then a scheme of finite presentation
+over `K` whose structure morphism has `P` is the base change of a scheme of finite presentation
+over some `R[1/f]`, with `f ∈ M`, whose structure morphism has `P`. -/
+theorem Scheme.Hom.exists_isPullback_over_localizationAway_of_property
+    {K : Type u} [CommRing K]
+    {X : Scheme.{u}} (p : X ⟶ Spec (.of K))
+    [LocallyOfFinitePresentation p] [QuasiCompact p] [QuasiSeparated p]
+    {R : Type u} [CommRing R] [Algebra R K] (M : Submonoid R) [IsLocalization M K]
+    (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
+    (hP : ∀ {s : (Finset M)ᵒᵖ} {Y : Scheme.{u}} (q : Y ⟶ M.localizationAwaySpecDiagram.obj s)
+      [LocallyOfFinitePresentation q] [QuasiCompact q] [QuasiSeparated q],
+      P (Limits.pullback.snd q ((M.localizationAwaySpecCone K).π.app s)) →
+        ∃ (t : (Finset M)ᵒᵖ) (a : t ⟶ s),
+          P (Limits.pullback.snd q (M.localizationAwaySpecDiagram.map a)))
+    (hp : P p) :
+    ∃ (f : M) (Y : Scheme.{u}) (q : Y ⟶ Spec (.of (Localization.Away (f : R))))
+      (k : Spec (.of K) ⟶ Spec (.of (Localization.Away (f : R)))) (a : X ⟶ Y),
+      k ≫ Spec.algebraMap R (Localization.Away (f : R)) = Spec.algebraMap R K ∧
+      LocallyOfFinitePresentation q ∧ QuasiCompact q ∧ QuasiSeparated q ∧ P q ∧
+      IsPullback a p q k := by
+  have desc :=
+    (M.localizationAwaySpecConeIsLimit K).exists_isPullback_of_property
+      (Opposite.op ∅) P (fun {_} _ _ {_} q _ _ _ hq ↦ hP q hq) (X := X)
+  dsimp only [M.localizationAwaySpecCone_pt K] at desc
+  obtain ⟨t, Y, q, hfp, hqc, hqs, ht, a, h⟩ := desc p hp
+  obtain ⟨f, k, hk, Y', q', a', h₁⟩ := M.exists_localizationAway_of_stage K
+    (fun A k ↦ ∃ (Y : Scheme.{u}) (q : Y ⟶ Spec (.of A)) (a : X ⟶ Y),
+      LocallyOfFinitePresentation q ∧ QuasiCompact q ∧ QuasiSeparated q ∧ P q ∧
+        IsPullback a p q k) t
+    ⟨Y, q, a, hfp, hqc, hqs, ht, h⟩
+  exact ⟨f, Y', q', k, a', hk, h₁⟩
+
 /-- A scheme of finite presentation over a localization `K` of `R` at `M` has a model of
 finite presentation over some `R[1/f]` with `f ∈ M`. The map `k` lies over `Spec R`, and the
 Cartesian square identifies the given scheme with the base change of `q` along `k`. -/
@@ -66,15 +101,10 @@ theorem Scheme.Hom.exists_isPullback_over_localizationAway_of_finitePresentation
       k ≫ Spec.algebraMap R (Localization.Away (f : R)) = Spec.algebraMap R K ∧
       LocallyOfFinitePresentation q ∧ QuasiCompact q ∧ QuasiSeparated q ∧
       IsPullback a p q k := by
-  have desc :=
-    (M.localizationAwaySpecConeIsLimit K).exists_isPullback_of_finitePresentation
-      (Opposite.op ∅) (X := X)
-  dsimp only [M.localizationAwaySpecCone_pt K, M.localizationAwaySpecDiagram_obj] at desc
-  obtain ⟨s, _, Y, q, hfp, hqc, hqs, a, h⟩ := desc p
-  obtain ⟨f, k, hk, q, a, h⟩ := M.exists_localizationAway_of_stage K
-    (fun A k ↦ ∃ (q : Y ⟶ Spec (.of A)) (a : X ⟶ Y), LocallyOfFinitePresentation q ∧
-      QuasiCompact q ∧ QuasiSeparated q ∧ IsPullback a p q k) s ⟨q, a, hfp, hqc, hqs, h⟩
-  exact ⟨f, Y, q, k, a, hk, h⟩
+  obtain ⟨f, Y, q, k, a, hk, hfp, hqc, hqs, -, h⟩ :=
+    p.exists_isPullback_over_localizationAway_of_property M ⊤
+      (fun {s _} _ _ _ _ _ ↦ ⟨s, 𝟙 s, trivial⟩) trivial
+  exact ⟨f, Y, q, k, a, hk, hfp, hqc, hqs, h⟩
 
 /-- A scheme of finite type over a Noetherian localization `K` of `R` at `M` has a model of
 finite presentation over some `R[1/f]` with `f ∈ M`. -/
