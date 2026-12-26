@@ -177,6 +177,7 @@ theorem nilpotentConeExpEquiv_symm_nilpotentConeExp
 /-- **The logarithm on the unipotent cone is natural in the group.** Let `f : G → G'` be a
 homomorphism of linearly reductive groups, for instance a closed embedding in `GL_n`. For a point
 `g` of the unipotent cone of `G`, the differential of `f` sends `log g` to `log (f g)`. -/
+@[simp]
 theorem baseChange_dualCotangentMap_nilpotentConeExpEquiv_symm {K : Type u} [CommRing K]
     [HopfAlgebra k K] [Module.Finite k (Bialgebra.CotangentSpace k K)]
     (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
@@ -206,6 +207,7 @@ theorem _root_.AlgHom.rTensor_nilpotentConeExpEquiv_symm {B : Type*} [CommRing B
 
 /-- **The logarithm on the unipotent cone is equivariant for the adjoint action**:
 `Ad x (log g) = log (x * g * x⁻¹)`. -/
+@[simp]
 theorem endOfPoint_nilpotentConeExpEquiv_symm (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
     (x : WithConv (H →ₐ[k] A)) (g : HopfAlgebra.unipotentConePoints k H A) :
     Comodule.endOfPoint 𝔤 x.ofConv ((nilpotentConeExpEquiv A hH).symm g).val =

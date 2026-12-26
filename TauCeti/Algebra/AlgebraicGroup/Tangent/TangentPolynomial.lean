@@ -75,14 +75,9 @@ theorem toConv_tangentPolynomial_comp_mul' :
 theorem convPow_tangentPolynomial_apply_mem_homogeneousSubmodule (n : ℕ) (h : H) :
     (tangentPolynomial k H ^ n).ofConv h ∈
       SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k 𝔤) n := by
-  induction n generalizing h with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, (Coalgebra.Repr.arbitrary k h).convMul_apply, SymmetricAlgebra.homogeneousSubmodule,
-      pow_succ]
-    refine Submodule.sum_mem _ fun i _ ↦ Submodule.mul_mem_mul (ih _) ?_
-    rw [tangentPolynomial_apply]
-    exact LinearMap.mem_range_self _ _
+  refine LinearMap.convPow_apply_mem_pow (fun x ↦ ?_) n h
+  rw [tangentPolynomial_apply]
+  exact LinearMap.mem_range_self _ _
 
 /-- The Taylor polynomials of positive degree vanish at the origin. -/
 theorem algebraMapInv_convPow_tangentPolynomial_apply {n : ℕ} (hn : n ≠ 0) (h : H) :
