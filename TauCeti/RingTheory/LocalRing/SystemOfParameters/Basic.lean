@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.KrullDimension.Regular
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Systems of parameters of a local ring
@@ -165,12 +166,7 @@ theorem map {S : Type*} [CommRing S] [IsLocalRing S] (h : IsSystemOfParameters R
     (hdim : ringKrullDim S = ringKrullDim R) : IsSystemOfParameters S (xs.map f) where
   length_eq := by rw [List.length_map, h.length_eq, hdim]
   radical_ofList_eq := by
-    rw [← map_ofList, ← hrad]
-    apply le_antisymm
-    · exact radical_mono (map_mono h.ofList_le_maximalIdeal)
-    -- `𝔪_R = √(x)`, so `𝔪_R S ⊆ √((x) S)`.
-    rw [← h.radical_ofList_eq]
-    exact (radical_mono (map_radical_le _)).trans (radical_idem _).le
+    rw [← map_ofList, ← hrad, ← h.radical_ofList_eq, radical_map_radical]
 
 /-- A surjective homomorphism of local rings of the same Krull dimension, for instance the
 quotient map by an ideal `I` with `dim R ⧸ I = dim R`, maps systems of parameters to systems of

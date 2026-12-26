@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CohenMacaulay.RegularSequence
-public import TauCeti.RingTheory.LocalRing.SystemOfParameters
+public import TauCeti.RingTheory.LocalRing.SystemOfParameters.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay

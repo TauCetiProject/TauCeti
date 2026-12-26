@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LocalRing.SystemOfParameters
+public import TauCeti.RingTheory.LocalRing.SystemOfParameters.Basic
 import TauCeti.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Ideal.IntegralClosure.IntegralExtension
 import TauCeti.RingTheory.KrullDimension.Integral
 
 /-!
@@ -42,19 +43,7 @@ theorem isSystemOfParameters_map_iff_of_isIntegral {R S : Type*} [CommRing R] [C
     h.map_of_isIntegral (ringKrullDim_eq_of_isIntegral_of_faithfulSMul (R := R))⟩
   · rw [← List.length_map (algebraMap R S), h.length_eq,
       ringKrullDim_eq_of_isIntegral_of_faithfulSMul (R := R)]
-  have h := h.radical_ofList_eq
-  rw [← map_ofList] at h
-  apply le_antisymm
-  · rw [← comap_eq_maximalIdeal_of_isIntegral (R := R) (maximalIdeal S), ← h, comap_radical]
-    exact radical_mono le_comap_map
-  rw [radical_eq_sInf]
-  refine le_sInf fun P ⟨hP, hp⟩ ↦ ?_
-  obtain ⟨Q, -, hQ, hQP⟩ := exists_ideal_over_prime_of_isIntegral P (⊥ : Ideal S)
-    (by simp [← RingHom.ker_eq_comap_bot])
-  rw [under_def] at hQP
-  have hle : maximalIdeal S ≤ Q := h ▸ hQ.radical_le_iff.mpr
-    (map_le_iff_le_comap.mpr (hQP.symm ▸ hP))
-  rw [← hQP, ← comap_eq_maximalIdeal_of_isIntegral (R := R) (maximalIdeal S)]
-  exact comap_mono hle
+  · rw [← comap_radical_map_of_isIntegral (S := S), map_ofList, h.radical_ofList_eq,
+      comap_eq_maximalIdeal_of_isIntegral]
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
 public import Mathlib.RingTheory.Ideal.GoingDown
-public import TauCeti.RingTheory.LocalRing.SystemOfParameters
+public import TauCeti.RingTheory.LocalRing.SystemOfParameters.Basic
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.KrullDimension.Fiber
 
