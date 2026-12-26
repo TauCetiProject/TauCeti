@@ -19,7 +19,8 @@ Truncating the rescaled formal exponential gives the polynomial Taylor approxima
 `exp (z X)`. Its derivative minus `z` times the polynomial is a single monomial, the
 first coefficient lost when differentiating the truncated series. The rescaled exponential is
 congruent to its Taylor polynomial of truncation length `n` modulo `X ^ n`, and the second-order
-case is written out.
+case is written out. Over a field of characteristic zero the unrescaled Taylor polynomial takes
+the value `∑_{i < q} t ^ i / i!` (`TauCeti.eval_trunc_exp`).
 -/
 
 public section
@@ -38,6 +39,12 @@ theorem eval_trunc_rescale_exp (z t : A) (q : ℕ) :
   rw [← Polynomial.eval₂_id, eval₂_trunc_eq_sum_range]
   simp only [RingHom.id_apply, coeff_rescale, coeff_exp, mul_pow]
   exact sum_congr rfl fun i _ ↦ by ring
+
+/-- Evaluation of the Taylor polynomial of `exp X` over a field of characteristic zero:
+`∑_{i < q} t ^ i / i!`. -/
+theorem eval_trunc_exp {K : Type*} [Field K] [CharZero K] (t : K) (q : ℕ) :
+    (trunc q (exp K)).eval t = ∑ i ∈ range q, t ^ i / (i ! : K) := by
+  simpa [div_eq_inv_mul] using eval_trunc_rescale_exp 1 t q
 
 /-- The Taylor polynomial of `exp (z X)` with positive truncation length has constant term `1`. -/
 @[simp]
