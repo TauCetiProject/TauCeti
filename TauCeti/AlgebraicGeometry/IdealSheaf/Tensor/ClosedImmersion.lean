@@ -11,11 +11,9 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Annihilator
 public import TauCeti.AlgebraicGeometry.Modules.ClosedImmersion
 import TauCeti.Algebra.Homology.Ext.Map.ExactRightAdjoint
 import TauCeti.Algebra.Homology.Ext.Realization
-import TauCeti.AlgebraicGeometry.Modules.Pullback.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
-import TauCeti.CategoryTheory.Adjunction.IsoUnit
 
 /-!
 # Multiplication by the ideal sheaf of a closed immersion
@@ -24,7 +22,9 @@ Let `i : X ⟶ S` be a closed immersion with ideal sheaf `J`. A quasi-coherent `
 pushforward from `X` exactly when the multiplication `M ⊗ J ⟶ M` is zero, and in general
 `M ⊗ J ⟶ M ⟶ i_* i^* M ⟶ 0` is exact. This file deduces the projection formula for `i` and
 quasi-coherent modules, and describes the extensions of `i_* E` by `i_* G` that come from extensions
-of `E` by `G` on `X`. No condition is put on `J`.
+of `E` by `G` on `X`. It also shows that `M` is an exact lift of `i_* i^* M`, in the sense of
+`CategoryTheory.NatTrans.IsExactLift`, when `M ⊗ J ⟶ M` is a monomorphism. No condition is put on
+`J`.
 
 ## Main results
 
@@ -33,6 +33,7 @@ of `E` by `G` on `X`. No condition is put on `J`.
 * `AlgebraicGeometry.Scheme.Modules.exact_tensorSheafι_unit_app`: `M ⊗ J ⟶ M ⟶ i_* i^* M` is exact.
 * `AlgebraicGeometry.Scheme.Modules.isIso_tensorPushforwardHom_of_isClosedImmersion`: the projection
   formula `M ⊗ i_* N ≅ i_* (i^* M ⊗ N)`.
+* `AlgebraicGeometry.Scheme.Modules.isExactLift_iff`: characterization of exact lifts of `i_* E`.
 * `AlgebraicGeometry.Scheme.Modules.exists_mapExactFunctor_pushforward_eq_iff`: the image of
   `Ext¹(E, G) ⟶ Ext¹(i_* E, i_* G)`.
 
@@ -58,14 +59,14 @@ theorem tensorSheafι_pushforward_eq_zero (G : X.Modules) :
 
 omit [IsClosedImmersion i] in
 /-- `tensorSheafι_pushforward_eq_zero` for the components of the natural transformation. -/
-theorem tensorSheafιNatTrans_app_pushforward (G : X.Modules) :
+theorem tensorSheafιNatTrans_app_pushforward_eq_zero (G : X.Modules) :
     i.ker.tensorSheafιNatTrans.app ((pushforward i).obj G) = 0 :=
   (i.ker.tensorSheafιNatTrans_app _).trans (tensorSheafι_pushforward_eq_zero i G)
 
 omit [IsClosedImmersion i] in
 /-- The multiplication `M ⊗ J ⟶ M` by the ideal sheaf `J` of `i` followed by the unit
 `M ⟶ i_* i^* M` is zero. -/
-theorem tensorSheafι_unit_app (M : S.Modules) :
+theorem tensorSheafι_unit_app_eq_zero (M : S.Modules) :
     i.ker.tensorSheafι M ≫ (pullbackPushforwardAdjunction i).unit.app M = 0 := by
   rw [← IdealSheafData.tensorSheafι_naturality]
   exact (tensorSheafι_pushforward_eq_zero i _).symm ▸ comp_zero
@@ -77,19 +78,12 @@ theorem isIso_unit_app_iff_tensorSheafι_eq_zero (M : S.Modules) [M.IsQuasicoher
   refine ⟨fun h ↦ ?_, fun h ↦
     isIso_unit_app_of_ker_ideal_le_annihilator i M ((i.ker.tensorSheafι_eq_zero_iff M).1 h)⟩
   exact (cancel_mono ((pullbackPushforwardAdjunction i).unit.app M)).1
-    ((tensorSheafι_unit_app i M).trans zero_comp.symm)
-
-/-- For quasi-coherent `M`, the unit `M ⟶ i_* i^* M` is an epimorphism. -/
-instance epi_pullbackPushforwardAdjunction_unit_app (M : S.Modules) [M.IsQuasicoherent] :
-    Epi ((pullbackPushforwardAdjunction i).unit.app M) :=
-  Hom.epi_of_surjective_on_affineOpens _ fun U hU y ↦ by
-    obtain ⟨s, hs⟩ := i.pullbackSections_surjective_of_isClosedImmersion M hU y
-    exact ⟨s, (i.pullbackSections_apply M U s).symm.trans hs⟩
+    ((tensorSheafι_unit_app_eq_zero i M).trans zero_comp.symm)
 
 /-- For quasi-coherent `M`, the sequence `M ⊗ J ⟶ M ⟶ i_* i^* M` is exact, where `J` is the ideal
 sheaf of `i`. -/
 theorem exact_tensorSheafι_unit_app (M : S.Modules) [M.IsQuasicoherent] :
-    (ShortComplex.mk _ _ (tensorSheafι_unit_app i M)).Exact := by
+    (ShortComplex.mk _ _ (tensorSheafι_unit_app_eq_zero i M)).Exact := by
   let μ := i.ker.tensorSheafι M
   let η := (pullbackPushforwardAdjunction i).unit
   -- the cokernel `Q` of the multiplication is killed by the ideal, so it is a pushforward
@@ -111,17 +105,6 @@ theorem exact_tensorSheafι_unit_app (M : S.Modules) [M.IsQuasicoherent] :
   exact (congrArg (kernel.ι (η.app M) ≫ ·) hr).symm.trans
     ((kernel.condition_assoc (η.app M) r).trans zero_comp)
 
-/-- The unit `M ⟶ i_* i^* M` is an isomorphism at a pushforward `M = i_* E`. -/
-instance isIso_pullbackPushforwardAdjunction_unit_app_pushforward (E : X.Modules)
-    [E.IsQuasicoherent] :
-    IsIso ((pullbackPushforwardAdjunction i).unit.app ((pushforward i).obj E)) :=
-  (isIso_unit_app_iff_tensorSheafι_eq_zero i _).2 (tensorSheafι_pushforward_eq_zero i E)
-
-/-- The counit `i^* i_* E ⟶ E` is an isomorphism. -/
-instance isIso_pullbackPushforwardAdjunction_counit_app (E : X.Modules) [E.IsQuasicoherent] :
-    IsIso ((pullbackPushforwardAdjunction i).counit.app E) :=
-  (pullbackPushforwardAdjunction i).isIso_counit_app_of_isIso_unit_app E
-
 /-- **The projection formula for a closed immersion.** For quasi-coherent `M` on `S` and `N` on `X`,
 the projection morphism `M ⊗ i_* N ⟶ i_* (i^* M ⊗ N)` is an isomorphism. -/
 instance isIso_tensorPushforwardHom_of_isClosedImmersion (M : S.Modules) [M.IsQuasicoherent]
@@ -138,20 +121,68 @@ instance isIso_tensorPushforwardHom_of_isClosedImmersion (M : S.Modules) [M.IsQu
 
 variable {i}
 
+/-- **Exact lifts.** Let `u : M ⟶ i_* E` be a morphism of quasi-coherent `M` whose transpose
+`i^* M ⟶ E` is an isomorphism. If the multiplication `M ⊗ J ⟶ M` by the ideal sheaf of `i` is a
+monomorphism, then `0 ⟶ M ⊗ J ⟶ M ⟶ i_* E ⟶ 0` is exact. -/
+theorem isExactLift_of_isIso (M : S.Modules) [M.IsQuasicoherent] [Mono (i.ker.tensorSheafι M)]
+    {E : X.Modules} (φ : (pullback i).obj M ⟶ E) [IsIso φ] :
+    i.ker.tensorSheafιNatTrans.IsExactLift ((pullbackPushforwardAdjunction i).homEquiv M E φ) := by
+  rw [Adjunction.homEquiv_unit]
+  have h : i.ker.tensorSheafιNatTrans.IsExactLift ((pullbackPushforwardAdjunction i).unit.app M) :=
+    ⟨by simpa using tensorSheafι_unit_app_eq_zero i M, by
+      simpa using ShortComplex.ShortExact.mk' (exact_tensorSheafι_unit_app i M) ‹_› inferInstance⟩
+  exact h.comp_iso ((pushforward i).mapIso (asIso φ))
+
+/-- If `u : M ⟶ i_* E` is an exact lift with `M` quasi-coherent, its transpose `i^* M ⟶ E` is an
+isomorphism. -/
+theorem _root_.CategoryTheory.NatTrans.IsExactLift.isIso_homEquiv_symm {M : S.Modules}
+    [M.IsQuasicoherent] {E : X.Modules} {u : M ⟶ (pushforward i).obj E}
+    (h : i.ker.tensorSheafιNatTrans.IsExactLift u) :
+    IsIso (((pullbackPushforwardAdjunction i).homEquiv M E).symm u) := by
+  let φ := ((pullbackPushforwardAdjunction i).homEquiv M E).symm u
+  have hu : (pullbackPushforwardAdjunction i).unit.app M ≫ (pushforward i).map φ = u := by
+    exact ((pullbackPushforwardAdjunction i).homEquiv_unit _ _ _).symm.trans
+      (Equiv.apply_symm_apply _ u)
+  have : Mono (i.ker.tensorSheafι M) := by simpa using h.mono_app
+  have := epi_pullbackPushforwardAdjunction_unit_app i M
+  -- `u` and the unit are both cokernels of the multiplication `M ⊗ J ⟶ M`
+  have := h.epi
+  have hw : i.ker.tensorSheafιNatTrans.app M ≫
+      (pullbackPushforwardAdjunction i).unit.app M = 0 := by
+    simpa using tensorSheafι_unit_app_eq_zero i M
+  let d := h.shortExact.exact.desc _ hw
+  have hd : u ≫ d = (pullbackPushforwardAdjunction i).unit.app M :=
+    h.shortExact.exact.g_desc _ hw
+  have : IsIso ((pushforward i).map φ) := ⟨d,
+    by rw [← cancel_epi ((pullbackPushforwardAdjunction i).unit.app M), reassoc_of% hu, hd]
+       exact (Category.comp_id _).symm,
+    by rw [← cancel_epi u, reassoc_of% hd, hu, Category.comp_id]⟩
+  exact isIso_of_reflects_iso φ (pushforward i)
+
+/-- **Characterization of exact lifts.** For quasi-coherent `M`, a morphism `u : M ⟶ i_* E` is an
+exact lift if and only if `M ⊗ J ⟶ M` is a monomorphism and the transpose `i^* M ⟶ E` of `u` is an
+isomorphism. -/
+theorem isExactLift_iff {M : S.Modules} [M.IsQuasicoherent] {E : X.Modules}
+    {u : M ⟶ (pushforward i).obj E} :
+    i.ker.tensorSheafιNatTrans.IsExactLift u ↔ Mono (i.ker.tensorSheafι M) ∧
+      IsIso (((pullbackPushforwardAdjunction i).homEquiv M E).symm u) := by
+  refine ⟨fun h ↦ ⟨by simpa using h.mono_app, h.isIso_homEquiv_symm⟩, fun ⟨_, _⟩ ↦ ?_⟩
+  simpa using isExactLift_of_isIso M (((pullbackPushforwardAdjunction i).homEquiv M E).symm u)
+
 /-- An extension of `i_* E` by `i_* G` comes from an extension of `E` by `G` if and only if its
 middle term is annihilated by the ideal sheaf of `i`, that is, if `extMul` vanishes on its class. -/
 theorem exists_mapExactFunctor_pushforward_eq_iff {E G : X.Modules} [E.IsQuasicoherent]
     [G.IsQuasicoherent]
     (x : Ext.{u} ((pushforward i).obj E) ((pushforward i).obj G) 1) :
     (∃ β : Ext.{u} E G 1, β.mapExactFunctor (pushforward i) = x) ↔
-      i.ker.tensorSheafιNatTrans.extMul (tensorSheafιNatTrans_app_pushforward i G)
-        (tensorSheafιNatTrans_app_pushforward i E) x = 0 := by
+      i.ker.tensorSheafιNatTrans.extMul (tensorSheafιNatTrans_app_pushforward_eq_zero i G)
+        (tensorSheafιNatTrans_app_pushforward_eq_zero i E) x = 0 := by
   constructor
   · rintro ⟨β, rfl⟩
     obtain ⟨F, f, g, w, hF, rfl⟩ := β.exists_extClass_eq
     rw [Ext.mapExactFunctor_extClass]
     exact (NatTrans.extMul_extClass_eq_zero_iff _ _ _ _).2
-      (tensorSheafιNatTrans_app_pushforward i F)
+      (tensorSheafιNatTrans_app_pushforward_eq_zero i F)
   · intro hx
     obtain ⟨D, f, g, w, hD, rfl⟩ := x.exists_extClass_eq
     have : D.IsQuasicoherent := (isQuasicoherent S).prop_X₂_of_shortExact hD

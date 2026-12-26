@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.Ext.Realization
+import TauCeti.CategoryTheory.Abelian.Exact
 
 /-!
 # Extensions and lifts along a square-zero thickening
@@ -66,28 +67,6 @@ namespace CategoryTheory.NatTrans
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {T : C ⥤ C} (μ : T ⟶ 𝟭 C)
 
-section RightExact
-
-variable [PreservesFiniteColimits T]
-
-variable (T) in
-/-- A right exact endofunctor of an abelian category is additive. -/
-private theorem additive_of_preservesFiniteColimits : T.Additive :=
-  have := preservesBinaryBiproducts_of_preservesBinaryCoproducts T
-  T.additive_of_preservesBinaryBiproducts
-
-/-- If a right exact functor `T` kills the first morphism of a short exact sequence, it sends the
-second one to an isomorphism. -/
-private theorem isIso_map_g_of_map_f_eq_zero {S : ShortComplex C} (hS : S.ShortExact)
-    (hf : T.map S.f = 0) : IsIso (T.map S.g) := by
-  have := hS.epi_g
-  have := additive_of_preservesFiniteColimits T
-  have : Mono (T.map S.g) := (ShortComplex.exact_iff_mono _ hf).1
-    (hS.exact.map_of_epi_of_preservesCokernel T ‹_› inferInstance)
-  exact isIso_of_mono_of_epi _
-
-end RightExact
-
 section ExtMul
 
 variable [PreservesFiniteColimits T]
@@ -99,7 +78,7 @@ theorem existsUnique_map_comp_eq_app {S : ShortComplex C} (hS : S.ShortExact)
     ∃! φ : T.obj S.X₃ ⟶ S.X₁, T.map S.g ≫ φ ≫ S.f = μ.app S.X₂ := by
   have := hS.epi_g
   have := hS.mono_f
-  have := additive_of_preservesFiniteColimits T
+  have := T.additive_of_preservesFiniteColimits
   have hT : (S.map T).Exact := hS.exact.map_of_epi_of_preservesCokernel T ‹_› inferInstance
   have : Epi (S.map T).g := inferInstanceAs (Epi (T.map S.g))
   have hf : T.map S.f ≫ μ.app S.X₂ = 0 := by simp [h₁]
@@ -250,7 +229,8 @@ theorem app_eq_zero (h : μ.IsExactLift u) : μ.app Z = 0 := by
 
 /-- For an exact lift `u : M ⟶ Z` along a square-zero `μ`, the morphism `T u` is an isomorphism. -/
 theorem isIso_map (h : μ.IsExactLift u) (hμ : μ.IsSquareZero) : IsIso (T.map u) :=
-  isIso_map_g_of_map_f_eq_zero h.shortExact (hμ.map_app M)
+  have := h.epi
+  h.shortExact.exact.isIso_map_g_of_map_f_eq_zero T (hμ.map_app M)
 
 omit [PreservesFiniteColimits T] in
 /-- An exact lift `u : M ⟶ Z` along a square-zero `μ` is an extension
@@ -293,8 +273,8 @@ noncomputable def extClass (h : μ.IsExactLift u) (hμ : μ.IsSquareZero) : Ext.
   have := h.isIso_map hμ
   h.shortExact_inv_map_comp.extClass
 
-/-- `extClass` as the class of an explicit extension. -/
-theorem extClass_eq (h : μ.IsExactLift u) (hμ : μ.IsSquareZero) [IsIso (T.map u)] :
+/-- `extClass` is the class of the extension `0 ⟶ T Z ⟶ M ⟶ Z ⟶ 0` of `shortExact_inv_map_comp`. -/
+theorem extClass_def (h : μ.IsExactLift u) (hμ : μ.IsSquareZero) [IsIso (T.map u)] :
     h.extClass.{w} hμ = h.shortExact_inv_map_comp.extClass :=
   (rfl)
 
@@ -303,7 +283,7 @@ theorem extClass_eq (h : μ.IsExactLift u) (hμ : μ.IsSquareZero) [IsIso (T.map
 theorem extMul_extClass (h : μ.IsExactLift u) (hμ : μ.IsSquareZero) :
     μ.extMul (hμ.app_obj Z) h.app_eq_zero (h.extClass.{w} hμ) = 𝟙 (T.obj Z) := by
   have := h.isIso_map hμ
-  rw [h.extClass_eq hμ, extMul_extClass_eq_iff]
+  rw [h.extClass_def hμ, extMul_extClass_eq_iff]
   simp
 
 /-- **Isomorphisms of exact lifts.** Two exact lifts of `Z` along a square-zero `μ` are isomorphic
@@ -315,7 +295,7 @@ theorem extClass_eq_iff (h : μ.IsExactLift u) (h' : μ.IsExactLift u') (hμ : �
   have key := h.shortExact_inv_map_comp.exists_iso_iff_extClass_comp_eq (C := C)
     h'.shortExact_inv_map_comp (Iso.refl (T.obj Z)) (Iso.refl Z)
   simp only [Iso.refl_hom, Ext.comp_mk₀_id, Ext.mk₀_id_comp] at key
-  rw [h.extClass_eq, h'.extClass_eq, ← key]
+  rw [h.extClass_def, h'.extClass_def, ← key]
   constructor
   · rintro ⟨e, -, h₃⟩
     exact ⟨ShortComplex.π₂.mapIso e, by simpa [h₃] using e.hom.comm₂₃⟩
@@ -339,7 +319,7 @@ theorem exists_isExactLift_extClass_eq_iff [PreservesFiniteColimits T] [HasExt.{
   -- `T f = 0`, since `T T u ≫ T f = T μ = 0`, so `T u` is an isomorphism
   have hf : T.map f = 0 := by
     rw [← cancel_epi (T.map (T.map u)), ← T.map_comp, hx, hμ.map_app, comp_zero]
-  have : IsIso (T.map u) := isIso_map_g_of_map_f_eq_zero hS hf
+  have : IsIso (T.map u) := hS.exact.isIso_map_g_of_map_f_eq_zero T hf
   have hw : μ.app M ≫ u = 0 := by rw [← hx, Category.assoc, w, comp_zero]
   let e : ShortComplex.mk (X₂ := M) (μ.app M) u hw ≅ ShortComplex.mk f u w :=
     ShortComplex.isoMk (asIso (T.map u)) (Iso.refl M) (Iso.refl Z) (by simp [hx]) (by simp)
@@ -347,7 +327,7 @@ theorem exists_isExactLift_extClass_eq_iff [PreservesFiniteColimits T] [HasExt.{
   refine ⟨M, u, hu, ?_⟩
   have hf' : inv (T.map u) ≫ μ.app M = f := by rw [IsIso.inv_comp_eq, hx]
   subst hf'
-  exact hu.extClass_eq hμ
+  exact hu.extClass_def hμ
 
 namespace IsExactLift
 

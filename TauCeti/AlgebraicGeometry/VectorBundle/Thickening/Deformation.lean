@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Thickening.ExactLift
 import TauCeti.Algebra.Homology.Ext.Map.ExactRightAdjoint
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
+import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
 import TauCeti.CategoryTheory.Adjunction.IsoUnit
 
 /-!
@@ -95,7 +96,7 @@ theorem pushforwardConormalTwistIso_inv (E : X.Modules) [E.IsQuasicoherent] :
 
 omit [IsClosedImmersion i] in
 /-- The ideal sheaf of `i` kills `i_* E ⊗ J`. -/
-private theorem tensorSheafιNatTrans_app_pushforward_tensor (E : X.Modules) :
+private theorem tensorSheafιNatTrans_app_pushforward_tensor_eq_zero (E : X.Modules) :
     i.ker.tensorSheafιNatTrans.app ((pushforward i).obj E ⊗ i.ker.sheaf) = 0 :=
   (i.ker.tensorSheafιNatTrans_app _).trans
     (IdealSheafData.tensorSheafι_tensor_eq_zero_left (tensorSheafι_pushforward_eq_zero i E) _)
@@ -115,8 +116,8 @@ private theorem pushExt_injective (E : X.Modules) [E.IsQuasicoherent] :
 private theorem exists_pushExt_eq_iff (E : X.Modules) [E.IsQuasicoherent]
     (x : Ext.{u} ((pushforward i).obj E) ((pushforward i).obj E ⊗ i.ker.sheaf) 1) :
     (∃ β, pushExt i E β = x) ↔ i.ker.tensorSheafιNatTrans.extMul
-      (tensorSheafιNatTrans_app_pushforward_tensor i E)
-      (tensorSheafιNatTrans_app_pushforward i E) x = 0 := by
+      (tensorSheafιNatTrans_app_pushforward_tensor_eq_zero i E)
+      (tensorSheafιNatTrans_app_pushforward_eq_zero i E) x = 0 := by
   let e := TauCeti.extAddEquivOfIso (Iso.refl ((pushforward i).obj E))
     (pushforwardConormalTwistIso i E) 1
   have : (conormalTwist i E).IsQuasicoherent := inferInstance
@@ -125,9 +126,10 @@ private theorem exists_pushExt_eq_iff (E : X.Modules) [E.IsQuasicoherent]
   refine (exists_mapExactFunctor_pushforward_eq_iff (e.symm x)).trans ?_
   -- `extMul` is natural in the second variable, and the comparison is an isomorphism
   have h := i.ker.tensorSheafιNatTrans.extMul_naturality
-    (tensorSheafιNatTrans_app_pushforward i _) (tensorSheafιNatTrans_app_pushforward i E)
-    (tensorSheafιNatTrans_app_pushforward_tensor i E)
-    (tensorSheafιNatTrans_app_pushforward i E) (x := e.symm x) (x' := x)
+    (tensorSheafιNatTrans_app_pushforward_eq_zero i _)
+    (tensorSheafιNatTrans_app_pushforward_eq_zero i E)
+    (tensorSheafιNatTrans_app_pushforward_tensor_eq_zero i E)
+    (tensorSheafιNatTrans_app_pushforward_eq_zero i E) (x := e.symm x) (x' := x)
     (a := (pushforwardConormalTwistIso i E).hom) (c := 𝟙 _)
     (by
       rw [Ext.mk₀_id_comp]
@@ -282,7 +284,7 @@ theorem liftClass_eq_iff (A B : BundleLift i E) :
 private theorem extMul_liftClass (A : BundleLift i E) :
     i.ker.tensorSheafιNatTrans.extMul
       ((IdealSheafData.isSquareZero_tensorSheafιNatTrans hi).app_obj _)
-      (tensorSheafιNatTrans_app_pushforward i E) (A.liftClass hi) = 𝟙 _ := by
+      (tensorSheafιNatTrans_app_pushforward_eq_zero i E) (A.liftClass hi) = 𝟙 _ := by
   rw [liftClass_def]
   exact A.isExactLift.extMul_extClass _
 
@@ -331,7 +333,7 @@ theorem exists_difference_eq (A : BundleLift i E)
   have hx := (exists_pushExt_eq_iff i E (pushExt i E β)).1 ⟨β, rfl⟩
   obtain ⟨M, u, hu, hc⟩ := (NatTrans.exists_isExactLift_extClass_eq_iff
     (IdealSheafData.isSquareZero_tensorSheafιNatTrans hi)
-    (tensorSheafιNatTrans_app_pushforward i E) (pushExt i E β + A.liftClass hi)).2
+    (tensorSheafιNatTrans_app_pushforward_eq_zero i E) (pushExt i E β + A.liftClass hi)).2
     (by rw [map_add, hx, extMul_liftClass, zero_add])
   -- the lift `M` is quasi-coherent, being an extension of `i_* E` by `M ⊗ J ≅ i_* E ⊗ J`
   have : M.IsQuasicoherent := (Scheme.Modules.isQuasicoherent S).prop_X₂_of_shortExact hu.shortExact
@@ -348,7 +350,7 @@ theorem exists_difference_eq (A : BundleLift i E)
   refine ⟨B, pushExt_injective i E ?_⟩
   have hc' : B.liftClass hi = pushExt i E β + A.liftClass hi := by
     rw [← hc, liftClass_def]
-    congr 1
+    simp only [hB]
   rw [pushExt_difference, hc', add_sub_cancel_right]
 
 /-- **Lifts of a vector bundle and extensions.** If `E` has a lift `A`, the isomorphism classes of
@@ -386,7 +388,8 @@ private theorem pushHom_apply (E : X.Modules) [E.IsQuasicoherent] (a : E ⟶ con
 
 /-- **Automorphisms of a lift.** The automorphisms of a lift `F` of `E` that restrict to the
 identity of `E` form a group isomorphic to `Hom(E, E ⊗ i^* J)`. A morphism `a` corresponds to the
-automorphism `𝟙 + (F ⟶ i_* E ⟶ i_* (E ⊗ i^* J) ≅ i_* E ⊗ J ≅ F ⊗ J ⟶ F)`, see `autEquiv_apply`. -/
+automorphism `𝟙 + (F ⟶ i_* E ⟶ i_* (E ⊗ i^* J) ≅ i_* E ⊗ J ≅ F ⊗ J ⟶ F)`, see
+`autEquiv_ofAdd_asIso_hom_hom_left`. -/
 def autEquiv (A : BundleLift i E) : Multiplicative (E ⟶ conormalTwist i E) ≃* Aut A :=
   have := A.isQuasicoherent
   ((pushHom E).toMultiplicative.trans
@@ -408,7 +411,7 @@ private theorem mapAut_toOver_autEquiv [E.IsQuasicoherent] (A : BundleLift i E)
   (fullyFaithfulToOver.autMulEquivOfFullyFaithful A).apply_symm_apply _
 
 /-- The formula for the automorphism of a lift defined by `a : E ⟶ E ⊗ i^* J`. -/
-theorem autEquiv_apply [E.IsQuasicoherent] (A : BundleLift i E)
+theorem autEquiv_ofAdd_asIso_hom_hom_left [E.IsQuasicoherent] (A : BundleLift i E)
     [IsIso (A.toPushforward ▷ i.ker.sheaf)]
     (a : E ⟶ conormalTwist i E) :
     (autEquiv hi A (.ofAdd a)).asIso.hom.hom.left = 𝟙 A.obj.left +

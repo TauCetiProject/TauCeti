@@ -16,10 +16,9 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Thickening.Affine
 /-!
 # Exact lifts of vector bundles along a square-zero thickening
 
-Let `i : X ⟶ S` be a closed immersion with ideal sheaf `J`. Tensoring with `J` and multiplying is a
-natural transformation from `- ⊗ J` to the identity of the category of `𝒪_S`-modules, and for a
-quasi-coherent `M` its cokernel is `i_* i^* M`. When `M ⊗ J ⟶ M` is a monomorphism, this makes `M`
-an exact lift of `i_* i^* M` in the sense of `CategoryTheory.NatTrans.IsExactLift`.
+Let `i : X ⟶ S` be a closed immersion with ideal sheaf `J`. A quasi-coherent `𝒪_S`-module `M` for
+which `M ⊗ J ⟶ M` is a monomorphism is an exact lift of `i_* i^* M`, in the sense of
+`CategoryTheory.NatTrans.IsExactLift`; see `AlgebraicGeometry.Scheme.Modules.isExactLift_iff`.
 
 Let `J ^ 2 = 0`. If `M` is quasi-coherent and `i^* M` is a vector bundle, then `M` is a vector
 bundle as soon as `M ⊗ J ⟶ M` is a monomorphism. On an affine open, `i^* M` has a lift `F` to a
@@ -28,7 +27,6 @@ lifts along a square-zero thickening is an isomorphism.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.isExactLift_iff`: characterization of exact lifts of `i_* E`.
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_mono_tensorSheafι`: local freeness of
   exact lifts.
 
@@ -50,59 +48,7 @@ namespace AlgebraicGeometry.Scheme
 
 namespace Modules
 
-variable {X S : Scheme.{u}} (i : X ⟶ S) [IsClosedImmersion i]
-
-variable {i}
-
-/-- **Exact lifts.** Let `u : M ⟶ i_* E` be a morphism of quasi-coherent `M` whose transpose
-`i^* M ⟶ E` is an isomorphism. If the multiplication `M ⊗ J ⟶ M` by the ideal sheaf of `i` is a
-monomorphism, then `0 ⟶ M ⊗ J ⟶ M ⟶ i_* E ⟶ 0` is exact. -/
-theorem isExactLift_of_isIso (M : S.Modules) [M.IsQuasicoherent] [Mono (i.ker.tensorSheafι M)]
-    {E : X.Modules} (φ : (pullback i).obj M ⟶ E) [IsIso φ] :
-    i.ker.tensorSheafιNatTrans.IsExactLift ((pullbackPushforwardAdjunction i).homEquiv M E φ) := by
-  rw [Adjunction.homEquiv_unit]
-  have h : i.ker.tensorSheafιNatTrans.IsExactLift ((pullbackPushforwardAdjunction i).unit.app M) :=
-    ⟨by simpa using tensorSheafι_unit_app i M, by
-      simpa using ShortComplex.ShortExact.mk' (exact_tensorSheafι_unit_app i M) ‹_› inferInstance⟩
-  exact h.comp_iso ((pushforward i).mapIso (asIso φ))
-
-/-- If `u : M ⟶ i_* E` is an exact lift with `M` quasi-coherent, its transpose `i^* M ⟶ E` is an
-isomorphism. -/
-theorem _root_.CategoryTheory.NatTrans.IsExactLift.isIso_homEquiv_symm {M : S.Modules}
-    [M.IsQuasicoherent] {E : X.Modules} {u : M ⟶ (pushforward i).obj E}
-    (h : i.ker.tensorSheafιNatTrans.IsExactLift u) :
-    IsIso (((pullbackPushforwardAdjunction i).homEquiv M E).symm u) := by
-  let φ := ((pullbackPushforwardAdjunction i).homEquiv M E).symm u
-  have hu : (pullbackPushforwardAdjunction i).unit.app M ≫ (pushforward i).map φ = u := by
-    exact ((pullbackPushforwardAdjunction i).homEquiv_unit _ _ _).symm.trans
-      (Equiv.apply_symm_apply _ u)
-  have : Mono (i.ker.tensorSheafι M) := by simpa using h.mono_app
-  have := epi_pullbackPushforwardAdjunction_unit_app i M
-  -- `u` and the unit are both cokernels of the multiplication `M ⊗ J ⟶ M`
-  have := h.epi
-  have hw : i.ker.tensorSheafιNatTrans.app M ≫
-      (pullbackPushforwardAdjunction i).unit.app M = 0 := by
-    simpa using tensorSheafι_unit_app i M
-  let d := h.shortExact.exact.desc _ hw
-  have hd : u ≫ d = (pullbackPushforwardAdjunction i).unit.app M :=
-    h.shortExact.exact.g_desc _ hw
-  have : IsIso ((pushforward i).map φ) := ⟨d,
-    by rw [← cancel_epi ((pullbackPushforwardAdjunction i).unit.app M), reassoc_of% hu, hd]
-       exact (Category.comp_id _).symm,
-    by rw [← cancel_epi u, reassoc_of% hd, hu, Category.comp_id]⟩
-  exact isIso_of_reflects_iso φ (pushforward i)
-
-/-- **Characterization of exact lifts.** For quasi-coherent `M`, a morphism `u : M ⟶ i_* E` is an
-exact lift if and only if `M ⊗ J ⟶ M` is a monomorphism and the transpose `i^* M ⟶ E` of `u` is an
-isomorphism. -/
-theorem isExactLift_iff {M : S.Modules} [M.IsQuasicoherent] {E : X.Modules}
-    {u : M ⟶ (pushforward i).obj E} :
-    i.ker.tensorSheafιNatTrans.IsExactLift u ↔ Mono (i.ker.tensorSheafι M) ∧
-      IsIso (((pullbackPushforwardAdjunction i).homEquiv M E).symm u) := by
-  refine ⟨fun h ↦ ⟨by simpa using h.mono_app, h.isIso_homEquiv_symm⟩, fun ⟨_, _⟩ ↦ ?_⟩
-  simpa using isExactLift_of_isIso M (((pullbackPushforwardAdjunction i).homEquiv M E).symm u)
-
-section LocallyFree
+variable {X S : Scheme.{u}} {i : X ⟶ S} [IsClosedImmersion i]
 
 /-- `isFiniteLocallyFree_of_mono_tensorSheafι` over an affine base. -/
 private theorem isFiniteLocallyFree_of_mono_tensorSheafι_of_isAffine [IsAffine S]
@@ -141,8 +87,6 @@ theorem isFiniteLocallyFree_of_mono_tensorSheafι (hi : i.ker ^ 2 = ⊥) (M : S.
     (by rw [hK, ← IdealSheafData.comap_pow, hi, IdealSheafData.comap_bot]) _ ?_
   exact (isFiniteLocallyFree _).prop_of_iso ((pullbackCompIsoOfCommSq ⟨hl⟩).app M)
     (isFiniteLocallyFree_pullback l hM)
-
-end LocallyFree
 
 end Modules
 end AlgebraicGeometry.Scheme

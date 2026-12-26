@@ -20,6 +20,7 @@ import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparate
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
+import TauCeti.CategoryTheory.Adjunction.IsoUnit
 
 /-!
 # The scheme-theoretic support of a quasi-coherent module
@@ -63,6 +64,10 @@ every pushforward `f_* G`.
 * `AlgebraicGeometry.Scheme.Modules.isIso_unit_app_of_ker_ideal_le_annihilator`: if the ideal
   sheaf of a closed immersion `i` annihilates the sections of a quasi-coherent `M`, then
   `M ⟶ i_* i^* M` is an isomorphism.
+* `AlgebraicGeometry.Scheme.Modules.isIso_pullbackPushforwardAdjunction_unit_app_pushforward` and
+  `AlgebraicGeometry.Scheme.Modules.isIso_pullbackPushforwardAdjunction_counit_app`: for a closed
+  immersion `i` and quasi-coherent `E`, the unit at `i_* E` and the counit `i^* i_* E ⟶ E` are
+  isomorphisms.
 * `AlgebraicGeometry.Scheme.Modules.exists_iso_pushforward_iff_ker_le_annihilator`: `M` is the
   pushforward of a module along a closed immersion `i` exactly when `i.ker ≤ Ann(M)`.
 * `AlgebraicGeometry.Scheme.Modules.exists_iso_pushforward_subschemeι_annihilator`: `M` is the
@@ -216,6 +221,29 @@ theorem isIso_unit_app_of_ker_ideal_le_annihilator (i : Z ⟶ X) [IsClosedImmers
     exact Submodule.le_annihilator_iff.mp ((h U).trans_eq Submodule.annihilator_top.symm)
   -- `Scheme.Hom.pullbackSections` is the unit on sections over `U`.
   rwa [show ⇑(i.pullbackSections M U) = _ from funext (i.pullbackSections_apply M U)] at hp
+
+/-- For a closed immersion `i` and quasi-coherent `M`, the unit `M ⟶ i_* i^* M` is an
+epimorphism. -/
+instance epi_pullbackPushforwardAdjunction_unit_app (i : Z ⟶ X) [IsClosedImmersion i]
+    (M : X.Modules) [M.IsQuasicoherent] :
+    Epi ((pullbackPushforwardAdjunction i).unit.app M) :=
+  Hom.epi_of_surjective_on_affineOpens _ fun U hU y ↦ by
+    obtain ⟨s, hs⟩ := i.pullbackSections_surjective_of_isClosedImmersion M hU y
+    exact ⟨s, (i.pullbackSections_apply M U s).symm.trans hs⟩
+
+/-- For a closed immersion `i` and quasi-coherent `E`, the unit `M ⟶ i_* i^* M` is an isomorphism
+at the pushforward `M = i_* E`. -/
+instance isIso_pullbackPushforwardAdjunction_unit_app_pushforward (i : Z ⟶ X)
+    [IsClosedImmersion i] (E : Z.Modules) [E.IsQuasicoherent] :
+    IsIso ((pullbackPushforwardAdjunction i).unit.app ((pushforward i).obj E)) :=
+  isIso_unit_app_of_ker_ideal_le_annihilator i _ (i.ker_ideal_le_annihilator_pushforward E)
+
+/-- For a closed immersion `i` and quasi-coherent `E`, the counit `i^* i_* E ⟶ E` is an
+isomorphism. -/
+instance isIso_pullbackPushforwardAdjunction_counit_app (i : Z ⟶ X) [IsClosedImmersion i]
+    (E : Z.Modules) [E.IsQuasicoherent] :
+    IsIso ((pullbackPushforwardAdjunction i).counit.app E) :=
+  (pullbackPushforwardAdjunction i).isIso_counit_app_of_isIso_unit_app E
 
 /-- **Pushforwards along a closed immersion.** A quasi-coherent module `M` of finite type is the
 pushforward of a module along a closed immersion `i : Z ⟶ X` exactly when the ideal sheaf of `i`
