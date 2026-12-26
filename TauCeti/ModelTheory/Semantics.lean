@@ -49,6 +49,8 @@ as realization at some tuple.
 
 `FirstOrder.Language.Sentence.realize_ex_bdEqual_self_iff` says that a sentence `∃ x, t = t`,
 such as `∃ x, x = x`, holds exactly in the nonempty structures.
+`FirstOrder.Language.Sentence.realize_cardGe_two_iff` says that Mathlib's sentence
+`Sentence.cardGe L 2`, asserting two distinct elements, holds exactly in the nontrivial structures.
 
 `FirstOrder.Language.Formula.exists_forall_realize_of_forall_realize_imp` transfers finite
 satisfiability: if every formula true at a tuple `a` is true at a tuple `b`, then finitely many
@@ -199,6 +201,13 @@ the nonempty structures. The case `t = x` is the sentence `∃ x, x = x`. -/
 theorem Sentence.realize_ex_bdEqual_self_iff {L : Language} {M : Type*} [L.Structure M]
     (t : L.Term (Empty ⊕ Fin 1)) : M ⊨ (∃' (t =' t) : L.Sentence) ↔ Nonempty M := by
   simp [Sentence.Realize, Formula.Realize]
+
+/-- The sentence `Sentence.cardGe L 2`, asserting that there are two distinct elements, holds
+exactly in the nontrivial structures. -/
+theorem Sentence.realize_cardGe_two_iff {L : Language} {M : Type*} [L.Structure M] :
+    M ⊨ Sentence.cardGe L 2 ↔ Nontrivial M := by
+  rw [Sentence.realize_cardGe, Nat.cast_ofNat, Cardinal.two_le_iff_one_lt,
+    Cardinal.one_lt_iff_nontrivial]
 
 /-- If every formula true at `a : α → M` is true at `b : α → N`, then every finite set of formulas
 in the further variables `γ` that is realized together over `a` is realized together over `b`. -/

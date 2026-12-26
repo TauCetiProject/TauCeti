@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 import Mathlib.NumberTheory.ModularForms.Petersson
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # The holomorphic discrete series action on weighted Bergman spaces
@@ -43,6 +44,7 @@ nonvanishing of `A²_n` for `n ≥ 2` is proved in this file.
 * `TauCeti.discreteSeriesFun_coe_eq_slash`: on `ℍ` the action is Mathlib's slash action of `g⁻¹`.
 * `TauCeti.discreteSeriesFun_mul`, `TauCeti.discreteSeriesFun_one`: the action law on `ℍ`.
 * `TauCeti.differentiableOn_discreteSeriesFun`: the action preserves holomorphy on `ℍ`.
+* `TauCeti.holomorphicDiscreteSeries_neg_one`: `-1` acts by `(-1) ^ n`.
 * `TauCeti.eLpNorm_discreteSeriesFun`: the action preserves the norm of `L²(y ^ (n - 2) dx dy)`.
 * `TauCeti.holomorphicDiscreteSeries n : SL(2, ℝ) →* (A²_n ≃ₗᵢ[ℂ] A²_n)` and its descent
   `TauCeti.holomorphicDiscreteSeriesPSL` to `PSL(2, ℝ)` for even `n`.
@@ -258,22 +260,26 @@ theorem representative_holomorphicDiscreteSeries (g : SL(2, ℝ)) (u : discreteS
     LinearIsometryEquiv.coe_mk, LinearEquiv.coe_ofLinearMap, DiscreteSeries.actLinearMap,
     LinearMap.coe_mk, AddHom.coe_mk, DiscreteSeries.representative_actFun]
 
-/-- For even `n`, the center `{±1}` of `SL(2, ℝ)` acts trivially: `-1` acts by Mathlib's
+/-- The central element `-1` acts by the scalar `(-1) ^ n`, by Mathlib's
 `f ∣[n] (-1) = (-1) ^ n f`. -/
+@[simp]
+theorem holomorphicDiscreteSeries_neg_one (u : discreteSeriesSpace n) :
+    holomorphicDiscreteSeries n (-1) u = (-1 : ℂ) ^ n • u := by
+  refine WeightedBergmanSpace.ext_upperHalfPlane fun z ↦ ?_
+  rw [representative_holomorphicDiscreteSeries, ← discreteSeriesFun_coe,
+    discreteSeriesFun_coe_eq_slash, inv_neg_one, mapGL_neg_one, ModularForm.slash_neg_one,
+    WeightedBergmanSpace.representative_smul _ _ (mem_upperHalfPlaneOpens.2 z.im_pos)]
+  simp
+
+/-- For even `n`, the center `{±1}` of `SL(2, ℝ)` acts trivially, since `-1` acts by
+`(-1) ^ n`. -/
 theorem holomorphicDiscreteSeries_eq_one_of_mem_center (hn : Even n) {c : SL(2, ℝ)}
     (hc : c ∈ Subgroup.center SL(2, ℝ)) : holomorphicDiscreteSeries n c = 1 := by
-  obtain ⟨r, hr, hrc⟩ := Matrix.SpecialLinearGroup.mem_center_iff.mp hc
-  obtain rfl | rfl : r = 1 ∨ r = -1 := mul_self_eq_one_iff.mp (by simpa [sq] using hr)
-  · rw [show c = 1 from Subtype.ext (by simp [← hrc]), map_one]
-  have hc' : mapGL ℝ c⁻¹ = -1 := by
-    rw [show c = -1 from Subtype.ext (by rw [← hrc, map_neg, map_one, coe_neg, coe_one]),
-      inv_neg_one]
-    ext i j
-    simp
-  refine LinearIsometryEquiv.ext fun u ↦ WeightedBergmanSpace.ext_upperHalfPlane fun z ↦ ?_
-  rw [representative_holomorphicDiscreteSeries, ← discreteSeriesFun_coe,
-    discreteSeriesFun_coe_eq_slash, hc', ModularForm.slash_neg_one]
-  simp [Even.neg_one_zpow ((Int.even_natCast n).2 hn)]
+  obtain rfl | rfl := mem_center_iff_eq_one_or_eq_neg_one.mp hc
+  · rw [map_one]
+  exact LinearIsometryEquiv.ext fun u ↦ by
+    rw [holomorphicDiscreteSeries_neg_one, hn.neg_one_pow, one_smul, LinearIsometryEquiv.coe_one,
+      id]
 
 /-- **The holomorphic discrete series of `PSL(2, ℝ)`** of even weight `n` (for `n ≥ 2`; the space
 is zero for `n = 0`): the descent of `TauCeti.holomorphicDiscreteSeries n` along the central

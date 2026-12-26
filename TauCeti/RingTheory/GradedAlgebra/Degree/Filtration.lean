@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.Algebra.DirectSum.DegreeTail
 public import TauCeti.RingTheory.FilteredAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Basic
@@ -17,6 +18,10 @@ homogeneous components of degree at least `n`. When the grading has no negative
 degree components, these sums are two-sided ideals and form a separated
 decreasing multiplicative filtration. No commutativity, freeness, or local
 finiteness assumption on the graded algebra is required.
+
+If the degree is positive on the positive elements of a canonically ordered grading monoid, then the
+`n`-th power of the irrelevant ideal lies in degrees at least `n`. So these powers have zero
+intersection.
 
 The filtration measures how far an element lies in positive degree. The order-zero
 ideal is the whole algebra, unit component included. This filtration feeds
@@ -168,5 +173,38 @@ theorem mem_degreeFiltration_toSubmodule_iff (S : Type*) [Semiring S] [Module S 
     [IsScalarTower S A A] {n : ℕ} {x : A} :
     x ∈ (degreeFiltration 𝒜 d hneg).toSubmodule S n ↔ x ∈ degreeIdeal 𝒜 d hneg n := by
   rw [AlgFiltration.toSubmodule_apply, Submodule.restrictScalars_mem, degreeFiltration_ideal]
+
+section Irrelevant
+
+open HomogeneousIdeal
+
+variable {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid ι]
+  [PartialOrder ι] [CanonicallyOrderedAdd ι] [DecidableEq ι] (𝒜 : ι → Submodule R A)
+  [_root_.GradedAlgebra 𝒜] (d : ι →+ ℤ)
+
+/-- If elements of positive index have positive degree, the `n`-th power of the irrelevant ideal
+lies in degrees at least `n`. -/
+theorem irrelevant_pow_le_degreeIdeal (hneg : ∀ i, d i < 0 → 𝒜 i = ⊥)
+    (hd : ∀ i, 0 < i → 0 < d i) (n : ℕ) :
+    (irrelevant 𝒜).toIdeal ^ n ≤ degreeIdeal 𝒜 d hneg n := by
+  have h : (irrelevant 𝒜).toIdeal ≤ degreeIdeal 𝒜 d hneg 1 :=
+    (toIdeal_irrelevant_le 𝒜).2 fun i hi x hx ↦
+      le_degreeIdeal 𝒜 d hneg (by exact_mod_cast hd i hi) x hx
+  refine (Ideal.pow_right_mono h n).trans ?_
+  simpa only [degreeFiltration_ideal] using (degreeFiltration 𝒜 d hneg).ideal_one_pow_le n
+
+/-- The powers of the irrelevant ideal have zero intersection, if there is an additive integral
+degree on the grading monoid that is positive on positive elements. For an `ℕ`-grading take
+`Nat.castAddMonoidHom ℤ`. -/
+theorem iInf_irrelevant_pow_eq_bot (hd : ∀ i, 0 < i → 0 < d i) :
+    ⨅ n : ℕ, (irrelevant 𝒜).toIdeal ^ n = ⊥ := by
+  have hneg (i : ι) (hi : d i < 0) : 𝒜 i = ⊥ := by
+    obtain rfl | h := eq_zero_or_pos i
+    · simp at hi
+    · exact absurd (hd i h) hi.not_gt
+  exact le_bot_iff.1 <| (iInf_mono (irrelevant_pow_le_degreeIdeal 𝒜 d hneg hd)).trans
+    (iInf_degreeIdeal_eq_bot 𝒜 d hneg).le
+
+end Irrelevant
 
 end TauCeti.GradedAlgebra

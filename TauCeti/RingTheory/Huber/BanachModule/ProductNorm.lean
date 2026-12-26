@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.BanachModule.ProductSeminorm
 import Mathlib.Analysis.Normed.Group.Completion
+import TauCeti.Analysis.Normed.Group.CompatibleNorm
 
 /-!
 # The completed nonarchimedean product seminorm and norm
@@ -529,28 +530,18 @@ theorem productNormOfNormSmulLe_apply (z : CompletedTensor A V W) :
 theorem uniformity_eq_productNormOfNormSmulLe :
     𝓤 (CompletedTensor A V W) =
       @uniformity _
-        (productNormOfNormSmulLe hV hW).toNormedAddCommGroup.toUniformSpace := by
-  let N := productNormOfNormSmulLe hV hW
-  let u₁ : UniformSpace (CompletedTensor A V W) := inferInstance
-  have hu₁ : @IsUniformAddGroup (CompletedTensor A V W) u₁ _ := inferInstance
-  have hb₁ : (𝓝 (0 : CompletedTensor A V W)).HasBasis (0 < ·) (fun r ↦ {z | N z < r}) :=
-    hasBasis_nhds_zero_productSeminormOfUniformContinuous
+        (productNormOfNormSmulLe hV hW).toNormedAddCommGroup.toUniformSpace :=
+  (productNormOfNormSmulLe hV hW).uniformity_eq_of_hasBasis_nhds_zero
+    (hasBasis_nhds_zero_productSeminormOfUniformContinuous
       (h := uniformContinuous_productSeminorm_of_norm_smul_le hV)
-      (banachTensorUniformSpace_eq_productSeminorm_of_norm_smul_le hV hW)
-  let _ : NormedAddCommGroup (CompletedTensor A V W) := N.toNormedAddCommGroup
-  have hu : u₁ = N.toNormedAddCommGroup.toUniformSpace :=
-    IsUniformAddGroup.ext hu₁ inferInstance
-      (hb₁.eq_of_same_basis NormedAddGroup.nhds_zero_basis_norm_lt)
-  exact congrArg (fun u ↦ @uniformity _ u) hu
+      (banachTensorUniformSpace_eq_productSeminorm_of_norm_smul_le hV hW))
 
 /-- Compatible `NormedAddCommGroup` structure on `CompletedTensor A V W` under bounded scalar
 actions, retaining its additive group, uniformity and topology definitionally. -/
 noncomputable abbrev productNormedAddCommGroupOfNormSmulLe :
     NormedAddCommGroup (CompletedTensor A V W) :=
-  let N := productNormOfNormSmulLe hV hW
-  { N.toNormedAddCommGroup with
-    toMetricSpace := N.toNormedAddCommGroup.toMetricSpace.replaceUniformity
-      (uniformity_eq_productNormOfNormSmulLe hV hW) }
+  (productNormOfNormSmulLe hV hW).toNormedAddCommGroupOfUniformity
+    (uniformity_eq_productNormOfNormSmulLe hV hW)
 
 /-- The norm of `productNormedAddCommGroupOfNormSmulLe` is
 `productSeminormOfUniformContinuous`. -/
@@ -617,10 +608,7 @@ variable (A V W) in
 actions, retaining its additive group, uniformity and topology definitionally. -/
 noncomputable abbrev productNormedAddCommGroup :
     NormedAddCommGroup (CompletedTensor A V W) :=
-  let N := productNorm A V W
-  { N.toNormedAddCommGroup with
-    toMetricSpace := N.toNormedAddCommGroup.toMetricSpace.replaceUniformity
-      (uniformity_eq_productNorm A V W) }
+  (productNorm A V W).toNormedAddCommGroupOfUniformity (uniformity_eq_productNorm A V W)
 
 /-- The norm of `productNormedAddCommGroup` is `CompletedTensor.productSeminorm A V W`. -/
 @[simp]

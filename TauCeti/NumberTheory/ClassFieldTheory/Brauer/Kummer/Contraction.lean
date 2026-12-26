@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.GaloisCohomology.TateTwist
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
 public import TauCeti.RepresentationTheory.Continuous.TopRep.KernelCokernel
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
@@ -30,7 +31,10 @@ generator `g = ζ` it sends `(i • g) ⊗ (j • g)` to `(i j) • g`, written 
 The same map is needed on the tensor square over `ℤ` of `TauCeti.KummerCoeff F n`, which is the
 coefficient module `μₙ^{⊗2}` of the Galois symbol: there it is `kummerTensorContraction ζ hζ`, and
 `kummerTensorIso ζ hζ` as an isomorphism of discrete Galois modules. The two forms agree on pure
-tensors (`galRepOfModuleEquiv_kummerTensorContraction_tprod`).
+tensors (`galRepOfModuleEquiv_kummerTensorContraction_tprod`). In terms of the primitive-root
+trivializations `τ_{ζ,j} : ℤ/n ≃ ℤ/n(j)` of the finite Tate twists
+(`IsPrimitiveRoot.tateTwistTrivialization`), the contraction `ℤ/n(2) → ℤ/n(1)` is
+`τ_{ζ,1} ∘ τ_{ζ,2}⁻¹` (`oneEquiv_kummerTensorContraction`).
 
 The contraction depends on `ζ`. If `ζ ^ k` is another primitive root, then the chosen-root
 coordinate of `ζ` is `k` times that of `ζ ^ k` (`muNRepEquivZMod_eq_mul_muNRepEquivZMod_pow`), and
@@ -69,6 +73,8 @@ the contraction of `ζ ^ 2` is `3` times that of `ζ`.
   over `ℤ` and over `ℤ/n` agree on pure tensors.
 * `TauCeti.ClassFieldTheory.kummerTensorContraction_smul`: equivariance of the contraction on
   `μₙ^{⊗2}`.
+* `TauCeti.ClassFieldTheory.oneEquiv_kummerTensorContraction`: `c_ζ = τ_{ζ,1} ∘ τ_{ζ,2}⁻¹`, for the
+  primitive-root trivializations of the finite Tate twists `ℤ/n(1)` and `ℤ/n(2)`.
 * `TauCeti.ClassFieldTheory.natCast_smul_kummerContraction_pow`,
   `TauCeti.ClassFieldTheory.kummerContraction_pow_eq_inv_smul`: the root-change formula for the
   contraction.
@@ -337,6 +343,39 @@ theorem kummerTensorIso_hom :
   TopRep.hom_ext <| ContIntertwiningMap.ext <| ContinuousLinearMap.ext fun t ↦
     (kummerTensorIso_hom_apply ζ hζ t).trans <| (kummerTensorContraction_apply ζ hζ t).trans
       (tmulLiftHom_hom_apply _ _ t).symm
+
+/-- **The root contraction is `τ_{ζ,1} ∘ τ_{ζ,2}⁻¹`**, where `τ_{ζ,j} : ℤ/n ≃ ℤ/n(j)` is the
+trivialization of the finite Tate twist by the root `ζ`: under `μₙ^{⊗2} = ℤ/n(2)` and
+`μₙ = ℤ/n(1)`, the contraction sends the basis vector `ζ ⊗ ζ` to `ζ`. -/
+theorem oneEquiv_kummerTensorContraction
+    (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2) :
+    haveI := hζ.neZero'
+    tensorZPow.oneEquiv (ZMod n) (KummerCoeff K n) (kummerTensorContraction ζ hζ t) =
+      hζ.tateTwistTrivialization 1
+        ((hζ.tateTwistTrivialization (2 : ℕ)).symm (tensorPowerToTateTwist K n 2 t)) := by
+  have := hζ.neZero'
+  have H : (tensorZPow.oneEquiv (ZMod n) (KummerCoeff K n)).toAddMonoidHom.comp
+        (kummerTensorContraction ζ hζ).toAddMonoidHom =
+      ((hζ.tateTwistTrivialization (2 : ℕ)).symm ≪≫ₗ
+        hζ.tateTwistTrivialization 1).toAddMonoidHom.comp (tensorPowerToTateTwist K n 2) := by
+    ext x : 1
+    obtain ⟨r, hr⟩ := hζ.kummerCoeffTrivialization.surjective (x 0)
+    obtain ⟨i, rfl⟩ := ZMod.intCast_surjective r
+    have hx : kummerCoeffPairing (kummerCupPairing ζ hζ) (x 0) (x 1) = i • x 1 :=
+      kummerCoeffPairing_kummerCupPairing_of_eq_pow ζ hζ
+        (by rw [← hr, hζ.coe_toMul_kummerCoeffTrivialization_intCast]) _
+    have hτ : (hζ.tateTwistTrivialization (2 : ℕ)).symm (tensorPowerToTateTwist K n 2 (tprod x)) =
+        i • hζ.kummerCoeffTrivialization.symm (x 1) := by
+      rw [hζ.tateTwistTrivialization_symm_apply, val_tensorPowerToTateTwist_tprod,
+        Fin.prod_univ_two, ← hr, LinearEquiv.symm_apply_apply, zsmul_eq_mul]
+    calc tensorZPow.oneEquiv (ZMod n) (KummerCoeff K n) (kummerTensorContraction ζ hζ (tprod x))
+        = tensorZPow.oneEquiv (ZMod n) (KummerCoeff K n) (i • x 1) := by
+          rw [kummerTensorContraction_tprod, hx]
+      _ = hζ.tateTwistTrivialization 1 ((hζ.tateTwistTrivialization (2 : ℕ)).symm
+            (tensorPowerToTateTwist K n 2 (tprod x))) := by
+          rw [hτ, hζ.tateTwistTrivialization_one, LinearEquiv.trans_apply,
+            map_zsmul hζ.kummerCoeffTrivialization, LinearEquiv.apply_symm_apply]
+  exact DFunLike.congr_fun H t
 
 end TensorSquare
 
