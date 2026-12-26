@@ -66,6 +66,8 @@ matrices of size `s`.
   and `G` has entries in `d ℤ`, then `det (Z + G) ∈ d ^ (s - r) ℤ`, for matrices of size `s`.
 * `Matrix.exists_det_add_eq_zpow_mul_of_rank_le`: if `Z` has entries in `p ^ (-b) ℤ` and rank at
   most `r` and `G` has entries in `p ^ q ℤ`, then `det (Z + G) ∈ p ^ (q (s - r) - b r) ℤ`.
+* `Matrix.zpow_le_abs_det_add_of_rank_le`: over an ordered field, such a determinant, if nonzero,
+  is at least `p ^ (q (s - r) - b r)` in absolute value.
 
 ## References
 
@@ -318,6 +320,22 @@ theorem exists_det_add_eq_zpow_mul_of_rank_le {K : Type*} [Field K] {p : ℤ} (h
     mul_left_cancel₀ (pow_ne_zero (Fintype.card m) hpb) ?_⟩
   push_cast at hl ⊢
   linear_combination hl - (l : K) * hpow
+
+/-- **Nonzero divisible minors.** Over an ordered field, if `det (Z + G)` is nonzero, with `Z` and
+`G` as in `Matrix.exists_det_add_eq_zpow_mul_of_rank_le`, then
+`p ^ (q (s - r) - b r) ≤ |det (Z + G)|`. -/
+theorem zpow_le_abs_det_add_of_rank_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {p : ℤ} (hp : (p : K) ≠ 0) {b q r : ℕ} {Z G : Matrix m m K}
+    (hZ : Z.rank ≤ r) (hZp : ∀ i j, ∃ k : ℤ, Z i j = k / (p : K) ^ b)
+    (hG : ∀ i j, ∃ k : ℤ, G i j = (p : K) ^ q * k) (hdet : (Z + G).det ≠ 0) :
+    (p : K) ^ ((q : ℤ) * (Fintype.card m - r) - b * r) ≤ |(Z + G).det| := by
+  obtain ⟨l, hl⟩ := exists_det_add_eq_zpow_mul_of_rank_le hp hZ hZp hG
+  have hl0 : l ≠ 0 := by
+    rintro rfl
+    exact hdet (by simpa using hl)
+  rw [hl, abs_mul]
+  exact (le_abs_self _).trans
+    (le_mul_of_one_le_right (abs_nonneg _) (by exact_mod_cast Int.one_le_abs hl0))
 
 /-- If every row of a square matrix `N` lies in the row span of a matrix `M`, then any common
 divisor `x` of the full-column minors `(M.submatrix f id).det` divides `N.det`. -/

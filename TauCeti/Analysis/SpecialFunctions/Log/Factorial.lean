@@ -44,6 +44,7 @@ every real `x ≥ 0`.
 * `TauCeti.factorial_le_exp_one_mul_sqrt_mul_pow`: `n! ≤ e √n (n / e) ^ n` for `n ≠ 0`.
 * `TauCeti.eventually_factorial_succ_mul_pow_le`: for `0 < d < e`, eventually
   `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`.
+* `TauCeti.tendsto_factorial_mul_div_pow_atTop`: `n! (b / n) ^ n → ∞` for `e ≤ b`.
 * `Real.sum_log_div_le`: `∑_{1 ≤ k ≤ x} log (x / k) ≤ x` for `0 ≤ x`.
 -/
 
@@ -208,5 +209,23 @@ theorem eventually_factorial_succ_mul_pow_le {d : ℝ} (hd : 0 < d) (hde : d < R
   have hfac := Real.log_factorial_le (n + 1)
   push_cast at hfac ⊢
   linarith only [hfac, herr]
+
+/-- For `e ≤ b`, the quantity `n! (b / n) ^ n` tends to infinity with `n`: by Stirling's lower bound
+it is at least `√(2πn)`. For `0 ≤ b < e` it tends to `0` instead. -/
+theorem tendsto_factorial_mul_div_pow_atTop {b : ℝ} (hb : Real.exp 1 ≤ b) :
+    Tendsto (fun n : ℕ ↦ (n ! : ℝ) * (b / n) ^ n) atTop atTop := by
+  have hb0 : 0 < b := (Real.exp_pos 1).trans_le hb
+  refine tendsto_atTop_mono' _ ?_ (Real.tendsto_sqrt_atTop.comp
+    (tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity : 0 < 2 * Real.pi)))
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  calc √(2 * Real.pi * n) ≤ √(2 * Real.pi * n) * (b / Real.exp 1) ^ n :=
+        le_mul_of_one_le_right (Real.sqrt_nonneg _)
+          (one_le_pow₀ ((one_le_div (Real.exp_pos 1)).2 hb))
+    _ = √(2 * Real.pi * n) * (n / Real.exp 1) ^ n * (b / n) ^ n := by
+        rw [mul_assoc (√_), ← mul_pow]
+        field_simp
+    _ ≤ n ! * (b / n) ^ n := by
+        gcongr
+        exact le_factorial_stirling n
 
 end TauCeti
