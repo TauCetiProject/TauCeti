@@ -539,6 +539,11 @@ theorem coeff_X (n : ℕ) : coeff (X (σ := σ) (δ := δ)) n = if n = 1 then 1 
   rw [X_eq_monomial, coeff_monomial]
   simp only [eq_comm]
 
+/-- The variable of an Ore extension of a nontrivial semiring is nonzero. -/
+@[simp]
+theorem X_ne_zero [Nontrivial R] : X (σ := σ) (δ := δ) ≠ 0 := fun h ↦ by
+  simpa [h] using coeff_X (σ := σ) (δ := δ) 1
+
 /-- The defining Ore commutation relation. -/
 theorem X_mul_C (a : R) :
     X (σ := σ) (δ := δ) * C a = C (σ a) * X + C (δ a) := by
@@ -612,6 +617,12 @@ theorem coeff_mul_X_zero (p : OreExtension σ δ) : coeff (p * X) 0 = 0 := by
   induction p using induction_on with
   | zero => simp
   | add n a p _ _ ih => rw [add_mul, coeff_add, monomial_mul_X, coeff_monomial, ih]; simp
+
+/-- The variable of an Ore extension of a nontrivial semiring is not a unit: right
+multiplication by `X` clears the constant left coefficient, so `X` has no left inverse. -/
+theorem not_isUnit_X [Nontrivial R] : ¬ IsUnit (X : OreExtension σ δ) := fun hu ↦ by
+  obtain ⟨v, hv⟩ := hu.exists_left_inv
+  simpa [hv, ← C_one, coeff_C] using coeff_mul_X_zero v
 
 /-- Right multiplication by `X` shifts left coefficients upward by one. -/
 @[simp]
