@@ -24,6 +24,7 @@ import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Normed.Module.QuadraticMap
 import TauCeti.Geometry.Symplectic.Complex.Module.Hom
 import TauCeti.LinearAlgebra.Complex.Determinant
 
@@ -978,11 +979,10 @@ private theorem exists_complexCoords_apply_eq_mulVec (hQ : ∀ v, Q v = -‖v‖
         (((A : QuadraticMap.specialOrthogonalGroup Q) : V ≃ₗ[ℝ] V) v) =
       (g : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ e.complexCoords 2 v := by
   have hA (v : V) : ‖((A : QuadraticMap.specialOrthogonalGroup Q) : V ≃ₗ[ℝ] V) v‖ = ‖v‖ := by
-    have h := QuadraticMap.map_app_of_mem_orthogonalGroup
-      (QuadraticMap.specialOrthogonalGroup_le_orthogonalGroup Q
-        (A : QuadraticMap.specialOrthogonalGroup Q).property) v
-    rw [hQ, hQ, neg_inj] at h
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+    exact QuadraticForm.norm_eq_norm_of_eq_neg_norm_sq hQ hQ
+      (QuadraticMap.map_app_of_mem_orthogonalGroup
+        (QuadraticMap.specialOrthogonalGroup_le_orthogonalGroup Q
+          (A : QuadraticMap.specialOrthogonalGroup Q).property) v)
   exact exists_complexCoords_apply_eq_mulVec_of_norm_map h₀ h₂
     ((A : QuadraticMap.specialOrthogonalGroup Q) : V ≃ₗ[ℝ] V).toLinearMap hA
     (mem_unitaryGroup_iff.1 A.property)
