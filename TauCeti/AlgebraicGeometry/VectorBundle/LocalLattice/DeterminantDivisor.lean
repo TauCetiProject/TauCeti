@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Lattice.LengthIndex
-public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Smith
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
 import TauCeti.AlgebraicGeometry.OrderOfVanishing.LengthIndex
@@ -61,6 +60,13 @@ noncomputable def determinantDivisor : SchemeWeilDivisor X :=
     WeilDivisor.coeff (determinantDivisor g) p =
       (F.localLattice p).lengthIndex (modifiedLattice g.symm p) := by
   rw [WeilDivisor.coeff_eq_apply, determinantDivisor, Finsupp.ofSupportFinite_coe]
+
+/-- At a DVR stalk the coefficient of the determinant divisor is the sum of the
+local Smith exponents, with negative exponents contributing poles. -/
+theorem coeff_determinantDivisor_eq_sum_smithExponents (p : CodimensionOnePoint X)
+    [IsDiscreteValuationRing (X.presheaf.stalk (p : X))] :
+    WeilDivisor.coeff (determinantDivisor g) p = (smithExponents g p).sum := by
+  rw [coeff_determinantDivisor, lengthIndex_modifiedLattice_symm_eq_sum_smithExponents]
 
 @[simp] theorem determinantDivisor_mapIso (φ : E ≅ F) :
     determinantDivisor ((genericFiber X).mapIso φ) = 0 := by

@@ -143,6 +143,14 @@ private theorem smithExponents_trans_relative :
   simpa only [modifiedLattice_refl, smithExponents_def] using
     Submodule.latticeElementaryDivisors_swap (modifiedLattice g x) (E.localLattice x)
 
+/-- The sum of the Smith exponents measures the index of the image of the source
+lattice in the target lattice. The image is the modified lattice for the inverse. -/
+theorem lengthIndex_modifiedLattice_symm_eq_sum_smithExponents :
+    (F.localLattice x).lengthIndex (modifiedLattice g.symm x) = (smithExponents g x).sum := by
+  rw [← Submodule.neg_lengthIndex,
+    Submodule.lengthIndex_eq_sum_latticeElementaryDivisors X.functionField,
+    ← smithExponents_def, smithExponents_symm, Multiset.sum_map_neg, neg_neg, Multiset.map_id']
+
 /-- All exponents are nonpositive exactly when the inverse carries the target lattice
 into the source lattice at `x`, equivalently when the inverse has no pole there. -/
 theorem forall_smithExponents_nonpos_iff :
@@ -202,11 +210,6 @@ theorem sum_smithExponents_eq_log_ordFrac_det {ι : Type*} [Fintype ι] [Decidab
   have ht := Submodule.lengthIndex_map_right_eq_log_ordFrac_det_toMatrix X.functionField b c
     ((finiteProjectiveModules _).ι.mapIso g).toLinearEquiv
   simp only [Iso.toLinearMap_toLinearEquiv, Functor.mapIso_hom, ObjectProperty.ι_map] at ht
-  -- The image of the source is the modified lattice for the inverse.
-  rw [← modifiedLattice_symm, ← Submodule.neg_lengthIndex,
-    Submodule.lengthIndex_eq_sum_latticeElementaryDivisors X.functionField,
-    ← smithExponents_def] at ht
-  rw [smithExponents_symm, Multiset.sum_map_neg, neg_neg, Multiset.map_id'] at ht
-  exact ht
+  rwa [← modifiedLattice_symm, lengthIndex_modifiedLattice_symm_eq_sum_smithExponents] at ht
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

@@ -722,8 +722,7 @@ theorem pullbackGenericSemilinear_injective {Y : Scheme.{u}} [IsIntegral Y]
   intro v hv
   rw [pullbackGenericSemilinear_apply] at hv
   have hi : Function.Injective (genericFiberPullbackIso g E).hom :=
-    Function.LeftInverse.injective (g := (genericFiberPullbackIso g E).inv)
-      (Iso.hom_inv_id_apply _)
+    (ConcreteCategory.bijective_of_isIso (genericFiberPullbackIso g E).hom).1
   have hz := hi (hv.trans (map_zero (genericFiberPullbackIso g E).hom.hom).symm)
   exact (Module.FaithfullyFlat.one_tmul_eq_zero_iff X.functionField _
     (A := Y.functionField) v).mp hz
