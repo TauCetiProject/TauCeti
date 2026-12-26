@@ -76,11 +76,8 @@ theorem CollapsesTo.eulerChar_eq (h : CollapsesTo K L) : L.eulerChar = K.eulerCh
 /-- A collapsible complex has Euler characteristic `1`. -/
 theorem Collapsible.eulerChar_eq_one (h : Collapsible K) : K.eulerChar = 1 := by
   obtain ⟨v, hv⟩ := collapsible_iff.mp h
-  rw [← hv.eulerChar_eq, eulerChar_def]
-  have hfaces : (PreAbstractSimplicialComplex.point v).faces = {{v}} := by
-    ext σ
-    rw [mem_faces, mem_point, Set.mem_singleton_iff]
-  rw [hfaces, finsum_mem_singleton]
+  rw [← hv.eulerChar_eq, eulerChar_def, ← simplex_singleton, faces_simplex_singleton,
+    finsum_mem_singleton]
   simp
 
 end PreAbstractSimplicialComplex
