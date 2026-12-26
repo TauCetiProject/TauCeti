@@ -27,6 +27,7 @@ transport a.e. assertions forward and backward respectively, giving null-set and
 equivalences for bi-Lipschitz parametrizations in every nonnegative real dimension. A map that
 multiplies all distances by the same factor `K ≠ 0`, a similarity of ratio `K`, multiplies
 `μH[d]` by `K ^ d` for `d ≥ 0`.
+The image bound for Hölder maps needs the Hölder condition only near each point.
 No measurability of the parameter set or its image is required for these transport results.
 
 ## Zero-dimensional Hausdorff measure
@@ -88,6 +89,8 @@ gives the corresponding estimate on preimages within the domain.
   comparison of `Lᵖ(μH[d])` norms of `g` on `f '' s` and of `g ∘ f` on `s`.
 * `TauCeti.hausdorffMeasure_image_of_edist_eq`: a map scaling all distances by `K ≠ 0` scales
   `μH[d]` by `K ^ d` for `d ≥ 0`.
+* `TauCeti.hausdorffMeasure_image_le_of_locally_holder_on`: a map that is Hölder near each point
+  of `s`, with constant `C` and exponent `r > 0`, satisfies `μH[d] (f '' s) ≤ C ^ d * μH[r * d] s`.
 * `TauCeti.hausdorffMeasure_zero_eq_count`: zero-dimensional Hausdorff measure is counting
   measure, and `TauCeti.hausdorffMeasure_zero_apply`: it gives `encard` on every set.
 * `IsCompact.measurable_hausdorffMeasure_inter_preimage`: fiber measures of a continuous map on a
@@ -297,6 +300,48 @@ theorem hausdorffMeasure_image_of_edist_eq {X Y : Type*} [EMetricSpace X] [Measu
         gcongr
         exact hanti.le_hausdorffMeasure_image hd s
     _ = μH[d] (f '' s) := by rw [← mul_assoc, hKd, one_mul]
+
+/-- **Hausdorff measure of a locally Hölder image.** If every point of `s` has a neighbourhood
+within `s` on which `f` is Hölder continuous with constant `C` and exponent `r > 0`, the same for
+all points, then `μH[d] (f '' s) ≤ C ^ d * μH[r * d] s` for `d ≥ 0`. This is the local form of
+`HolderOnWith.hausdorffMeasure_image_le`; the set `s` need not be measurable. -/
+theorem hausdorffMeasure_image_le_of_locally_holder_on {X Y : Type*} [EMetricSpace X]
+    [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X] [EMetricSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] {C r : ℝ≥0} {f : X → Y} {s : Set X} (hr : 0 < r)
+    (hf : ∀ x ∈ s, ∃ t ∈ 𝓝[s] x, HolderOnWith C r f t) {d : ℝ} (hd : 0 ≤ d) :
+    μH[d] (f '' s) ≤ (C : ℝ≥0∞) ^ d * μH[r * d] s := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  -- Countably many open sets `V (x n)`, with `x n ∈ s`, cover `s`, and `f` is Hölder on each
+  -- `s ∩ V (x n)`. Making them disjoint gives a measurable partition `T` of the cover.
+  have hU (x : X) (hx : x ∈ s) : ∃ U, IsOpen U ∧ x ∈ U ∧ HolderOnWith C r f (s ∩ U) := by
+    obtain ⟨t, ht, hft⟩ := hf x hx
+    obtain ⟨U, hUo, hxU, hUt⟩ := mem_nhdsWithin.1 ht
+    exact ⟨U, hUo, hxU, hft.mono (by rwa [inter_comm])⟩
+  choose! V hVo hxV hfV using hU
+  obtain ⟨c, hcs, hc, hsc⟩ := TopologicalSpace.countable_cover_nhdsWithin
+    fun x hx ↦ mem_nhdsWithin_of_mem_nhds ((hVo x hx).mem_nhds (hxV x hx))
+  obtain ⟨x, rfl⟩ := hc.exists_eq_range (by
+    obtain ⟨y, hy⟩ := hs
+    obtain ⟨z, hz, -⟩ := mem_iUnion₂.1 (hsc hy)
+    exact ⟨z, hz⟩)
+  rw [biUnion_range] at hsc
+  have hxs (n : ℕ) : x n ∈ s := hcs (mem_range_self n)
+  let T : ℕ → Set X := disjointed fun n ↦ V (x n)
+  have hsT : s ⊆ ⋃ n, T n := by rwa [iUnion_disjointed]
+  have hTm (n : ℕ) : MeasurableSet (T n) :=
+    .disjointed (fun n ↦ (hVo _ (hxs n)).measurableSet) n
+  calc μH[d] (f '' s) = μH[d] (⋃ n, f '' (s ∩ T n)) := by
+        rw [← image_iUnion, ← inter_iUnion, inter_eq_self_of_subset_left hsT]
+    _ ≤ ∑' n, μH[d] (f '' (s ∩ T n)) := measure_iUnion_le _
+    _ ≤ ∑' n, (C : ℝ≥0∞) ^ d * μH[r * d] (s ∩ T n) := by
+        gcongr with n
+        exact ((hfV _ (hxs n)).mono (inter_subset_inter_right s (disjointed_subset _ n)))
+          |>.hausdorffMeasure_image_le hr hd
+    _ = (C : ℝ≥0∞) ^ d * μH[r * d] s := by
+        simp_rw [ENNReal.tsum_mul_left, ← restrict_apply' (hTm _)]
+        rw [← sum_apply_of_countable, ← restrict_iUnion (disjoint_disjointed _) hTm,
+          restrict_apply' (.iUnion hTm), inter_eq_self_of_subset_left hsT]
 
 end TauCeti
 
