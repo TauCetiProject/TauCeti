@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
+public import TauCeti.Analysis.SpecialFunctions.Lame.WeierstrassForm
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
@@ -18,7 +19,8 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.RationalFunction
 # Hermite's product solution of Lamé's equation
 
 For a period pair `L` with Weierstrass function `℘`, Lamé's equation in Weierstrass form is
-`Λ′′ = (n(n + 1)℘ + B)Λ`. The product of two of its solutions solves the third-order equation
+`Λ′′ = (n(n + 1)℘ + B)Λ` (`PeriodPair.IsLameWeierstrassSolution`). The product of two of its
+solutions solves the third-order equation
 
 `X′′′ - 4(n(n + 1)℘ + B)X′ - 2n(n + 1)℘′X = 0`
 
@@ -45,7 +47,6 @@ polynomial `PeriodPair.lameInvariantPoly` evaluated at `℘`, and its derivative
 
 * `PeriodPair.IsLameProductSolutionOn`, `PeriodPair.IsLameProductSolution`: `X` solves the
   product equation on a set, or everywhere off the lattice.
-* `PeriodPair.IsLameWeierstrassSolution`: `Λ` solves Lamé's equation in Weierstrass form on a set.
 * `PeriodPair.lameInvariant`: the expression `X′² - 2XX′′ + 4(n(n + 1)℘ + B)X²` at a point.
 * `PeriodPair.lameProductOperator`: the operator `D` on `ℂ[X]`.
 * `PeriodPair.lameInvariantPoly`: the invariant of `X = F(℘)`, as a polynomial in `℘`.
@@ -419,33 +420,19 @@ theorem lameInvariant_lameHermitePoly {u : ℂ} (hu : u ∉ L.lattice) :
 
 /-! ### Products of solutions of Lamé's equation -/
 
-/-- Lamé's equation in Weierstrass form on `U`: `Λ` is differentiable on `U` and
-`Λ′′ = (n(n + 1)℘ + B)Λ` at every point of `U` (Whittaker–Watson §23.4; DLMF 29.2.9 with
-`B = -g`). -/
-def IsLameWeierstrassSolution (Λ : ℂ → ℂ) (U : Set ℂ) : Prop :=
-  DifferentiableOn ℂ Λ U ∧ ∀ u ∈ U, deriv (deriv Λ) u = ((n * (n + 1) : ℂ) * ℘[L] u + B) * Λ u
-
-theorem isLameWeierstrassSolution_def {Λ : ℂ → ℂ} {U : Set ℂ} :
-    L.IsLameWeierstrassSolution n B Λ U ↔ DifferentiableOn ℂ Λ U ∧
-      ∀ u ∈ U, deriv (deriv Λ) u = ((n * (n + 1) : ℂ) * ℘[L] u + B) * Λ u := Iff.rfl
-
 namespace IsLameWeierstrassSolution
 
 variable {L n B} {Λ Λ₁ Λ₂ : ℂ → ℂ} {U : Set ℂ}
-
-/-- A solution of Lamé's equation on `U` is a solution on every subset of `U`. -/
-theorem mono {V : Set ℂ} (h : L.IsLameWeierstrassSolution n B Λ U) (hVU : V ⊆ U) :
-    L.IsLameWeierstrassSolution n B Λ V :=
-  ⟨h.1.mono hVU, fun u hu ↦ h.2 u (hVU hu)⟩
 
 /-- On an open set, a solution and its derivative have the derivatives `Λ′` and
 `(n(n + 1)℘ + B)Λ`. -/
 private theorem hasDerivAt (h : L.IsLameWeierstrassSolution n B Λ U) (hU : IsOpen U) {v : ℂ}
     (hv : v ∈ U) : HasDerivAt Λ (deriv Λ v) v ∧
       HasDerivAt (deriv Λ) (((n * (n + 1) : ℂ) * ℘[L] v + B) * Λ v) v := by
-  have ha := h.1.analyticOnNhd hU
+  obtain ⟨hd, heq⟩ := (L.isLameWeierstrassSolution_def n B).1 h
+  have ha := hd.analyticOnNhd hU
   refine ⟨(ha v hv).differentiableAt.hasDerivAt, ?_⟩
-  rw [← h.2 v hv]
+  rw [← heq v hv]
   exact (ha.deriv v hv).differentiableAt.hasDerivAt
 
 private theorem deriv_mul_eventuallyEq (h₁ : L.IsLameWeierstrassSolution n B Λ₁ U)
