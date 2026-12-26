@@ -1010,15 +1010,17 @@ theorem one_add_abs_add_rpow_mul_exp_le {a m : ℝ} (ham : |a| ≤ m) (q c y : �
         mul_le_mul hrp hexp (Real.exp_pos _).le (by positivity)
     _ = (1 + m) ^ |q| * Real.exp (|c| * m) * (1 + |y|) ^ q * Real.exp (c * |y|) := by ring
 
-/-- The weight `(1 + |y|) ^ K e^{r |y|}` at an affine height `y = a + d t`, compared with the weight
-`(1 + |t|) ^ K e^{r |d| |t|}`: the shift `a` is absorbed by `one_add_abs_add_rpow_mul_exp_le`, the
-slope `d` by `1 + |d t| ≤ (1 + |d|) (1 + |t|)`. -/
+/-- At an affine height `y = a + d * t`, the weight `(1 + |y|) ^ K * exp (r * |y|)` is at most
+`((1 + |a|) * (1 + |d|)) ^ K * exp (|r| * |a|)` times the weight
+`(1 + |t|) ^ K * exp (r * |d| * |t|)`. -/
 theorem one_add_abs_add_mul_pow_mul_exp_le (a d r t : ℝ) (K : ℕ) :
     (1 + |a + d * t|) ^ K * Real.exp (r * |a + d * t|) ≤
       ((1 + |a|) * (1 + |d|)) ^ K * Real.exp (|r| * |a|) * (1 + |t|) ^ K *
         Real.exp (r * |d| * |t|) := by
+  -- The shift `a` costs the factor `(1 + |a|) ^ K * exp (|r| * |a|)`.
   have h := one_add_abs_add_rpow_mul_exp_le (le_refl |a|) K r (d * t)
   simp only [Nat.abs_cast, Real.rpow_natCast, abs_mul, ← mul_assoc] at h
+  -- The slope `d` costs the factor `(1 + |d|) ^ K`.
   have hd : 1 + |d| * |t| ≤ (1 + |d|) * (1 + |t|) := by
     nlinarith [abs_nonneg d, abs_nonneg t]
   calc (1 + |a + d * t|) ^ K * Real.exp (r * |a + d * t|)
