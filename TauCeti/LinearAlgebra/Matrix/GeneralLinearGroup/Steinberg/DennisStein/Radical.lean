@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.Relative
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Quotient
+import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Monomial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Symbol.NormalClosure
@@ -94,7 +95,7 @@ public section
 
 noncomputable section
 
-open scoped commutatorElement
+open scoped commutatorElement Pointwise
 
 namespace TauCeti
 
@@ -388,6 +389,7 @@ private theorem normalizer_isLDU_eq_top [LinearOrder ι] (hι : 3 ≤ Fintype.ca
     have := h (-a) _ hg
     rwa [← x_inv, inv_inv, ← mul_assoc, ← mul_assoc, inv_mul_cancel, one_mul,
       inv_mul_cancel_right] at this
+  let := Fintype.toLocallyFiniteOrder (α := ι)
   refine subgroup_eq_top_of_covBy (fun i j hij a ↦ mem _ (fun a g hg ↦
     isLDU_x_mul_mul_inv hι hI hij.lt.ne hij.lt (fun k ↦ hij.2 (c := k)) a hg) a)
     (fun i j hij a ↦ mem _ (fun a g hg ↦ ?_) a)
@@ -424,22 +426,20 @@ private theorem isLDU_of_mem_rootNormalClosure [LinearOrder ι] (hι : 3 ≤ Fin
   let N : Set (IndexedSteinbergGroup ι R) := {g | IsLDU (· < ·) I g}
   have hN (y z : IndexedSteinbergGroup ι R) : z ∈ N ↔ y * z * y⁻¹ ∈ N :=
     Subgroup.mem_set_normalizer_iff.1 (normalizer_isLDU_eq_top hι hI ▸ Subgroup.mem_top y) z
-  let H : Subgroup (IndexedSteinbergGroup ι R) :=
-    { carrier := {y | ∀ z, z ∈ N ↔ y * z ∈ N}
-      one_mem' := by simp
-      mul_mem' := fun {y y'} hy hy' z ↦ by rw [hy' z, hy, mul_assoc]
-      inv_mem' := fun {y} hy z ↦ by rw [hy (y⁻¹ * z), mul_inv_cancel_left] }
-  have : H.Normal := ⟨fun y hy t z ↦ by
-    rw [hN t⁻¹ z, hy, hN t]
-    simp only [mul_assoc, inv_inv, mul_inv_cancel, mul_one]⟩
+  let H := MulAction.stabilizer (IndexedSteinbergGroup ι R) N
+  have hH {y : IndexedSteinbergGroup ι R} : y ∈ H ↔ ∀ z, y * z ∈ N ↔ z ∈ N :=
+    MulAction.mem_stabilizer_set
+  have : H.Normal := ⟨fun y hy t ↦ hH.2 fun z ↦ by
+    rw [hN t⁻¹ (t * y * t⁻¹ * z), hN t⁻¹ z, ← hH.1 hy (t⁻¹ * z * t⁻¹⁻¹)]
+    simp only [mul_assoc, inv_mul_cancel_left]⟩
   have hle : rootNormalClosure ι (I : Set R) ≤ H :=
-    rootNormalClosure_le_iff.2 fun i j hij q hq z ↦ by
-      refine ⟨fun hz ↦ isLDU_x_mul hι hI hij hq hz, fun hz ↦ ?_⟩
+    rootNormalClosure_le_iff.2 fun i j hij q hq ↦ hH.2 fun z ↦ by
+      refine ⟨fun hz ↦ ?_, isLDU_x_mul hι hI hij hq⟩
       have := isLDU_x_mul hι hI hij (neg_mem hq) hz
       rwa [← x_inv, inv_mul_cancel_left] at this
   have h1 : (1 : IndexedSteinbergGroup ι R) ∈ N :=
     ⟨1, one_mem _, 1, one_mem _, 1, one_mem _, by simp⟩
-  have := (hle hg 1).1 h1
+  have := (hH.1 (hle hg) 1).2 h1
   rwa [mul_one] at this
 
 /-- If `l d u` maps to the identity of `GL ι R`, then `l = 1` and `u = 1`: a lower unitriangular
