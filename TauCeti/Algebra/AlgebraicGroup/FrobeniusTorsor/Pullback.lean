@@ -131,10 +131,11 @@ private theorem coact_baseChangeInclude (P : FrobeniusTorsor H σ) (a : P.carrie
     Comodule.coact (R := k) (C := H) (P.baseChangeInclude (L' := L') a) =
       Algebra.TensorProduct.map P.baseChangeInclude (AlgHom.id k H)
         (Comodule.coact (R := k) (C := H) a) := by
-  have h : (TensorProduct.mk L L' P.carrier 1).restrictScalars k =
-      P.baseChangeInclude.toLinearMap := LinearMap.ext fun a ↦ (P.baseChangeInclude_apply a).symm
-  rw [baseChangeInclude_apply, ComoduleAlgebra.coact_baseChange,
-    ComoduleAlgebra.baseChangeCoact_tmul_eq_rTensor, h, AlgHom.rTensor_toLinearMap_apply]
+  let := ComoduleAlgebra.baseChange L' P.isTorsor.algebraMap_mem
+  exact ComoduleAlgebra.coact_apply_of_toLinearMap_eq
+    (f := ComoduleAlgebra.baseChangeMkHom P.isTorsor.algebraMap_mem 1)
+    (LinearMap.ext fun a ↦ (ComoduleAlgebra.baseChangeMkHom_apply _ 1 a).trans
+      (P.baseChangeInclude_apply a).symm) a
 
 private theorem baseChangeInclude_frob (P : FrobeniusTorsor H σ) (σ' : L' →ₐ[k] L')
     (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) (a : P.carrier) :
