@@ -64,7 +64,8 @@ theorem tensor_eq_zero_of_forall_rTensor_eq_zero_of_flat
       simp [g, LinearMap.sum_apply, Finset.sum_apply]
     rw [map_zero, hsum, ← LinearMap.coe_rTensorHom, map_sum, LinearMap.sum_apply]
     refine Finset.sum_eq_zero fun i _ => ?_
-    rw [LinearMap.coe_rTensorHom, LinearMap.rTensor_comp_apply, LinearMap.rTensor_comp_apply, hx i, map_zero]
+    rw [LinearMap.coe_rTensorHom, LinearMap.rTensor_comp_apply, LinearMap.rTensor_comp_apply, hx i,
+      map_zero]
   rw [hy, map_zero]
 
 end TauCeti
