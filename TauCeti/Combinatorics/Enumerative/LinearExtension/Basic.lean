@@ -8,8 +8,7 @@ module
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.Comparable
 public import Mathlib.Order.Fin.Basic
-import Mathlib.Data.Finset.Sort
-import Mathlib.Order.Extension.Linear
+import TauCeti.Order.Extension.Fintype
 
 /-!
 # Linear extensions of a finite poset as words
@@ -67,17 +66,9 @@ theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {a b : Fin n} (ha
 /-- **A finite preorder has a linear extension.** Only its strict order has to be respected. -/
 theorem nonempty [Preorder P] [Fintype P] (hn : Fintype.card P = n) :
     Nonempty (LinExt P n) := by
-  have key (Q : Type _) [PartialOrder Q] [Fintype Q] (hQ : Fintype.card Q = n) :
-      Nonempty (LinExt Q n) := by
-    -- list the elements in the order of Mathlib's linear order `LinearExtension Q` on `Q`
-    let e : Q ≃ LinearExtension Q := Equiv.refl Q
-    let : Fintype (LinearExtension Q) := Fintype.ofEquiv Q e
-    let o : Fin n ≃o LinearExtension Q :=
-      Fintype.orderIsoFinOfCardEq _ ((Fintype.card_congr e).symm.trans hQ)
-    exact ⟨⟨o.toEquiv.trans e.symm, fun s t hst => o.symm.strictMono
-      (toLinearExtension.monotone.strictMono_of_injective e.injective hst)⟩⟩
-  -- a linear extension only sees `<`, which is also the strict order of a partial order on `P`
-  exact @key P (partialOrderOfSO (· < ·)) _ hn
+  -- in the opposite order, listing larger elements first lists smaller elements of `P` first
+  obtain ⟨e, he⟩ := Fintype.exists_equiv_fin_lt_of_lt (OrderDual.toDual : P → Pᵒᵈ) hn
+  exact ⟨⟨e, fun s t hst => he _ _ (by simpa using hst)⟩⟩
 
 /-- A finite preorder `P` has a linear extension, with positions in `Fin (Fintype.card P)`. -/
 instance [Preorder P] [Fintype P] : Nonempty (LinExt P (Fintype.card P)) :=
