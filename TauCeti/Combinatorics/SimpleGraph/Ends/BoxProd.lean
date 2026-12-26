@@ -20,7 +20,7 @@ finite.
 ## Main results
 
 * `SimpleGraph.preconnected_induce_compl_prod`: the complement of a box in `G □ H` is connected.
-* `SimpleGraph.card_end_boxProd`: `G □ H` has exactly one end.
+* `SimpleGraph.card_end_boxProd_eq_one`: `G □ H` has exactly one end.
 -/
 
 public section
@@ -58,8 +58,8 @@ theorem preconnected_induce_compl_prod (hG : G.Preconnected) (hH : H.Preconnecte
   exact fun p q ↦ (key p).trans (key q).symm
 
 /-- **The box product of two infinite connected graphs has exactly one end.** -/
-theorem card_end_boxProd [Infinite V] [Infinite W] (hG : G.Preconnected) (hH : H.Preconnected) :
-    ENat.card (G □ H).end = 1 := by
+theorem card_end_boxProd_eq_one [Infinite V] [Infinite W] (hG : G.Preconnected)
+    (hH : H.Preconnected) : ENat.card (G □ H).end = 1 := by
   classical
   refine card_end_eq_one_of_preconnected_induce_compl
     (F := fun B : Finset V × Finset W ↦ (B.1 : Set V) ×ˢ (B.2 : Set W))

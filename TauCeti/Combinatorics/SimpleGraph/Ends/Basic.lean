@@ -61,6 +61,24 @@ namespace SimpleGraph
 
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
+/-! ### Components outside a set of vertices -/
+
+/-- A function lifted to the components outside `K` takes the value `f hv` at the component of the
+vertex `v`. -/
+@[simp]
+theorem ComponentCompl.lift_componentComplMk {K : Set V} {β : Sort*} (f : ∀ ⦃v⦄ (_ : v ∉ K), β)
+    (h : ∀ ⦃v w⦄ (hv : v ∉ K) (hw : w ∉ K), G.Adj v w → f hv = f hw) {v : V} (hv : v ∉ K) :
+    ComponentCompl.lift f h (G.componentComplMk hv) = f hv :=
+  rfl
+
+/-- Two components outside `K` are equal if `p` lies eventually in both of them along a nontrivial
+filter. -/
+theorem ComponentCompl.eq_of_eventually_mem {α : Type*} {l : Filter α} [l.NeBot] {p : α → V}
+    {K : Set V} {C D : G.ComponentCompl K} (hC : ∀ᶠ a in l, p a ∈ C) (hD : ∀ᶠ a in l, p a ∈ D) :
+    C = D := by
+  obtain ⟨a, haC, haD⟩ := (hC.and hD).exists
+  exact ComponentCompl.pairwise_disjoint.eq (Set.not_disjoint_iff.2 ⟨_, haC, haD⟩)
+
 /-! ### Infinite components -/
 
 /-- The set of infinite components of `G` outside the set `K` of vertices. -/
@@ -281,12 +299,6 @@ theorem card_end_eq_one_of_preconnected_induce_compl [Infinite V] {ι : Type*} {
 
 /-! ### Ends defined by rays -/
 
-/-- Two components that contain `p n` for large `n` are equal. -/
-private theorem eq_of_eventually_mem {p : ℕ → V} {K : Set V} {C D : G.ComponentCompl K}
-    (hC : ∀ᶠ n in atTop, p n ∈ C) (hD : ∀ᶠ n in atTop, p n ∈ D) : C = D := by
-  obtain ⟨n, hnC, hnD⟩ := (hC.and hD).exists
-  exact ComponentCompl.pairwise_disjoint.eq (Set.not_disjoint_iff.2 ⟨_, hnC, hnD⟩)
-
 /-- **A ray defines an end.** If consecutive vertices of the sequence `p` are adjacent and `p`
 leaves every finite set, for instance if `p` is injective, then there is exactly one end whose
 chosen components all contain `p n` for large `n`. No finiteness assumption on the graph is
@@ -301,10 +313,11 @@ theorem existsUnique_end_forall_eventually_mem {p : ℕ → V} (hp : Tendsto p a
     | base => exact G.componentComplMk_mem _
     | succ n hn ih => exact ComponentCompl.mem_of_adj _ _ ih (hN _ (hn.trans n.le_succ)) (hadj n)
   choose e he using hex
-  refine ⟨⟨e, fun {K L} f ↦ eq_of_eventually_mem ((he K).mono fun n hn ↦ ?_) (he L)⟩,
-    fun K ↦ he (op K), ?_⟩
+  refine ⟨⟨e, fun {K L} f ↦
+    ComponentCompl.eq_of_eventually_mem ((he K).mono fun n hn ↦ ?_) (he L)⟩, fun K ↦ he (op K), ?_⟩
   · exact ComponentCompl.subset_hom _ (leOfHom f.unop) hn
-  · exact fun e' he' ↦ Subtype.ext <| funext fun K ↦ eq_of_eventually_mem (he' K.unop) (he K)
+  · exact fun e' he' ↦ Subtype.ext <| funext fun K ↦
+      ComponentCompl.eq_of_eventually_mem (he' K.unop) (he K)
 
 /-- If every vertex has infinitely many neighbours, then every component outside a finite set is
 chosen by some end. -/
@@ -331,7 +344,7 @@ theorem exists_end_apply_eq_of_forall_infinite_neighborSet (h : ∀ v, (G.neighb
         (fun hK ↦ hnot (n + 1) (hsub (n + 1) (Finset.mem_coe.1 hK))) (hadj _ _)
   obtain ⟨e, he, -⟩ := existsUnique_end_forall_eventually_mem (p := fun n ↦ (q n).2)
     (Nat.cofinite_eq_atTop ▸ hinj.tendsto_cofinite) fun n ↦ hadj _ _
-  exact ⟨e, eq_of_eventually_mem (he K) (.of_forall hmem)⟩
+  exact ⟨e, ComponentCompl.eq_of_eventually_mem (he K) (.of_forall hmem)⟩
 
 /-! ### Isomorphic graphs -/
 

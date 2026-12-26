@@ -18,7 +18,7 @@ groups.
 
 ## Main results
 
-* `AddGroup.Generators.numberOfEnds_ofSet_singleton_one`: `ℤ` has two ends.
+* `AddGroup.Generators.numberOfEnds_ofSet_int_singleton_one`: `ℤ` has two ends.
 * `AddGroup.Generators.numberOfEnds_ofSet_int_prod_int`: `ℤ²` has one end.
 
 ## References
@@ -55,7 +55,8 @@ private theorem encard_infiniteComponentCompl_Icc (n : ℕ) :
       simp only [Γ, addCayley_adj, mem_singleton_iff] at h
       grind
   have hne : Γ.componentComplMk hr ≠ Γ.componentComplMk hl := fun h ↦ by
-    have : (0 < (n + 1 : ℤ)) = (0 < (-n - 1 : ℤ)) := congrArg sign h
+    have := congrArg sign h
+    simp only [sign, ComponentCompl.lift_componentComplMk] at this
     grind
   rw [encard_eq_two]
   refine ⟨_, _, hne, Subset.antisymm (fun C _ ↦ ?_) (pair_subset ?_ ?_)⟩
@@ -67,7 +68,7 @@ private theorem encard_infiniteComponentCompl_Icc (n : ℕ) :
   · exact mem_infiniteComponentCompl_iff.2 <| (Iic_infinite (-n - 1 : ℤ)).mono fun x hx ↦ hleft hx
 
 /-- **The additive group `ℤ` with the generator `1` has two ends.** -/
-theorem numberOfEnds_ofSet_singleton_one (h : AddSubgroup.closure ({1} : Set ℤ) = ⊤) :
+theorem numberOfEnds_ofSet_int_singleton_one (h : AddSubgroup.closure ({1} : Set ℤ) = ⊤) :
     (ofSet h).numberOfEnds = 2 := by
   classical
   have := Fact.mk ((TauCeti.connected_addCayley_iff _).2 h).preconnected
@@ -86,6 +87,7 @@ theorem numberOfEnds_ofSet_int_prod_int
     (h : AddSubgroup.closure ({(1, 0), (0, 1)} : Set (ℤ × ℤ)) = ⊤) :
     (ofSet h).numberOfEnds = 1 := by
   rw [numberOfEnds_ofSet, insert_eq, ← singleton_prod_singleton, ← singleton_prod_singleton]
-  exact AddGroup.card_end_addCayley_prod Int.addSubgroupClosure_one Int.addSubgroupClosure_one
+  exact AddGroup.card_end_addCayley_prod_eq_one Int.addSubgroupClosure_one
+    Int.addSubgroupClosure_one
 
 end AddGroup.Generators
