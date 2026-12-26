@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -27,6 +28,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 
 * `Representation.ofGL ρ`: the linear representation on `n → A` of a homomorphism
   `ρ : Γ →* GL_n(A)`.
+* `Representation.Equiv.ofGLIntertwiner`: an invertible intertwining matrix gives an
+  equivalence of the two linear representations.
 * `Representation.ofGL_toHomUnits`: for a group, the representation of a homomorphism into
   matrices, made invertible by `MonoidHom.toHomUnits`, is the homomorphism read through
   `Matrix.toLinAlgEquiv'`.
@@ -140,6 +143,41 @@ theorem isIntertwiningMap_ofGL_comp_mulVecLin_iff {G H K m : Type*} [Monoid G] [
   · intro h
     refine ⟨fun g v ↦ ?_⟩
     simpa [ofGL_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using congrArg (· *ᵥ v) (h g)
+
+section ChangeBasis
+
+variable {ρ σ : Γ →* GL n A} (a : GL n A) (h : ∀ g, a * ρ g = σ g * a)
+
+/-- A single invertible matrix intertwining the actions gives an equivalence
+of the corresponding linear representations. -/
+def Equiv.ofGLIntertwiner : Equiv (ofGL ρ) (ofGL σ) := by
+  have he : IsIntertwiningMap (ofGL ρ) (ofGL σ) a.val.mulVecLin := by
+    simpa only [MonoidHom.comp_id] using
+      (isIntertwiningMap_ofGL_comp_mulVecLin_iff ρ σ (.id Γ) (.id Γ) a.val).mpr
+        fun g ↦ congrArg Units.val (h g)
+  have ha : (TauCeti.matrixLinearEquiv a).toLinearMap = a.val.mulVecLin :=
+    LinearMap.ext fun v ↦ TauCeti.matrixGeneralLinearEquiv_apply a v
+  refine Equiv.mk (TauCeti.matrixLinearEquiv a) fun g ↦ LinearMap.ext fun v ↦ ?_
+  rw [ha, LinearMap.comp_apply, LinearMap.comp_apply, he.isIntertwining]
+
+@[simp]
+theorem Equiv.ofGLIntertwiner_apply (v : n → A) :
+    Equiv.ofGLIntertwiner a h v = a.val *ᵥ v :=
+  TauCeti.matrixGeneralLinearEquiv_apply a v
+
+@[simp]
+theorem Equiv.ofGLIntertwiner_symm_apply (v : n → A) :
+    (Equiv.ofGLIntertwiner a h).symm v = (a⁻¹).val *ᵥ v := by
+  change (TauCeti.matrixLinearEquiv a)⁻¹ v = _
+  rw [← map_inv]
+  exact TauCeti.matrixGeneralLinearEquiv_apply a⁻¹ v
+
+@[simp]
+theorem Equiv.ofGLIntertwiner_toLinearMap :
+    (Equiv.ofGLIntertwiner a h).toIntertwiningMap.toLinearMap = a.val.mulVecLin :=
+  LinearMap.ext fun v ↦ Equiv.ofGLIntertwiner_apply a h v
+
+end ChangeBasis
 
 /-- An equivalence between two `Representation.ofGL` representations over a commutative ring yields
 a conjugating matrix `Q : GL n R` with `ρ₀ g = Q * ρ₁ g * Q⁻¹` for all `g`. -/
