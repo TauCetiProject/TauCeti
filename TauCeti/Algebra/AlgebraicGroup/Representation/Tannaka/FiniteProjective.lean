@@ -10,9 +10,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.FiberFunctor
 public import TauCeti.Algebra.Coalgebra.Subcomodule.ResolutionProperty
 
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Unit
-import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
+import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
@@ -374,16 +373,16 @@ theorem existsUnique_algHom_projectiveComponent_eq_endOfPoint {H : Type u} [Semi
       LinearMap.ext_one_tmul fun m ↦
         TauCeti.Module.Dual.eq_of_baseChange_eq (A := A) fun φ ↦ ?_
   · refine ⟨g, hθ, fun g' hg' ↦ AlgHom.ext fun x ↦ ?_⟩
-    -- A point is determined by its action on the finite projective subcomodules of `H`.
-    obtain ⟨N, hN, hN', hle⟩ := Coalgebra.hasResolutionProperty_iff.mp hres (R ∙ x)
-      (Submodule.fg_span_singleton x)
-    have hx := hle (Submodule.mem_span_singleton_self x)
-    have h : Comodule.endOfPoint (A := A) N g' = Comodule.endOfPoint N g :=
-      (hg' (projectiveRegularObject N)).symm.trans (hθ (projectiveRegularObject N))
-    have hc := congrArg (fun f ↦ Module.Dual.baseChange A
-      (Coalgebra.counit ∘ₗ SMulMemClass.subtype N) (f (1 ⊗ₜ[R] ⟨x, hx⟩))) h
-    simpa only [Comodule.baseChange_endOfPoint_one_tmul,
-      Comodule.matrixCoefficient_counit_comp_subtype] using hc
+    -- `x` lies in a finite projective subcomodule `N`, so it is a matrix coefficient of `N`. The
+    -- action of a point on `N` determines the values of the point at these coefficients.
+    obtain ⟨N, ⟨hN, hN'⟩, hx⟩ := (Coalgebra.hasResolutionProperty_iff_directedOn.mp hres).2 x
+    have hmem : x ∈ Subalgebra.toSubmodule
+        (Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := N)) :=
+      Comodule.matrixCoefficientSubmodule_le Comodule.matrixCoefficient_mem_subalgebra
+        (N.toSubmodule_le_matrixCoefficientSubmodule hx)
+    exact Comodule.eqOn_matrixCoefficientSubalgebra_of_endOfPoint_eq g' g
+      ((hg' (projectiveRegularObject N)).symm.trans (hθ (projectiveRegularObject N)))
+      ((Subalgebra.mem_toSubmodule _).mp hmem)
   -- The coefficients of `φ` lie in one finite projective subcomodule.
   obtain ⟨K, hK, hK', hle⟩ := Coalgebra.hasResolutionProperty_iff.mp hres
     (Comodule.matrixCoefficientHom (C := H) φ).toLinearMap.range (Submodule.fg_range _)
