@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomMeasure.Intensity
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Probability.HasLaw
 import Mathlib.Probability.Kernel.MeasurableIntegral
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -30,7 +32,9 @@ This is independent of time because `(s, m) ↦ (t - s, m)` preserves the produc
 (`measurePreserving_sub_left_mark`).
 
 For the same reason the integral of a product of two reflected translates of `g`, at the times `s`
-and `t`, depends only on `t - s` (`integral_sub_left_mark_mul_sub_left_mark`).
+and `t`, depends only on `t - s` (`integral_sub_left_mark_mul_sub_left_mark`). So the
+integral of the square of a linear combination of reflected translates of a square integrable real
+`g` is a quadratic form in the coefficients (`integral_sq_sum_mul_sub_left_mark`).
 
 The responses may take values in any real normed space. Mathlib takes the Bochner integral
 to be zero for an incomplete target space and `volume.prod ν` to be zero when `ν` is not
@@ -146,6 +150,24 @@ theorem integral_sub_left_mark_mul_sub_left_mark {R : Type*} [NonUnitalNormedRin
   have h := (measurePreserving_sub_left_mark ν s).integral_comp he
     fun p ↦ g p * g (p.1 + (t - s), p.2)
   simpa only [sub_add_sub_cancel'] using h
+
+/-- The integral of the square of a linear combination `∑ⱼ uⱼ g (tⱼ - s, m)` of reflected translates
+of a square integrable `g` is `∑ⱼ ∑ₖ uⱼ uₖ ∫ g (a, m) g (a + (tₖ - tⱼ), m)`. -/
+theorem integral_sq_sum_mul_sub_left_mark {κ : Type*} [Fintype κ] {g : ℝ × E → ℝ}
+    (hg : MemLp g 2 (volume.prod ν)) (t u : κ → ℝ) :
+    ∫ p, (∑ j, u j * g (t j - p.1, p.2)) ^ 2 ∂(volume.prod ν) =
+      ∑ j, ∑ k, u j * u k * ∫ p, g p * g (p.1 + (t k - t j), p.2) ∂(volume.prod ν) := by
+  have hmem (j : κ) : MemLp (fun p : ℝ × E ↦ g (t j - p.1, p.2)) 2 (volume.prod ν) :=
+    hg.comp_measurePreserving (measurePreserving_sub_left_mark ν (t j))
+  -- The square is the quadratic form of the matrix `u uᵀ`.
+  have key := integral_dotProduct_mulVec (μ := volume.prod ν) (Matrix.vecMulVec u u)
+    (F := fun (p : ℝ × E) j ↦ g (t j - p.1, p.2)) (G := fun (p : ℝ × E) j ↦ g (t j - p.1, p.2))
+    fun j k ↦ (hmem j).integrable_mul (hmem k)
+  simp only [Matrix.vecMulVec_mulVec, Matrix.vecMulVec_apply,
+    integral_sub_left_mark_mul_sub_left_mark] at key
+  rw [← key]
+  congr with p
+  rw [op_smul_eq_smul, dotProduct_smul, smul_eq_mul, dotProduct_comm _ u, ← sq, dotProduct]
 
 private theorem integrable_and_integral_markedShotNoise
     (hN : AEMeasurable N P) (hΛ : Measure.intensity P N = r • volume.prod ν)

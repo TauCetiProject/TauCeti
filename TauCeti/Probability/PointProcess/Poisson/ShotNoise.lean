@@ -106,23 +106,6 @@ section GaussianLimit
 
 variable {κ : Type*} [Fintype κ] {g : ℝ × E → ℝ}
 
-/-- The square of a linear combination of reflected translates of `g` integrates to the quadratic
-form of the covariance `(s, t) ↦ ∫ g (a, m) g (a + (t - s), m)`. -/
-private theorem integral_sq_sum_mul_reflected (hg : MemLp g 2 (volume.prod ν)) (t u : κ → ℝ) :
-    ∫ p, (∑ j, u j * g (t j - p.1, p.2)) ^ 2 ∂(volume.prod ν) =
-      ∑ j, ∑ k, u j * u k * ∫ p, g p * g (p.1 + (t k - t j), p.2) ∂(volume.prod ν) := by
-  have hmem (j : κ) : MemLp (fun p : ℝ × E ↦ g (t j - p.1, p.2)) 2 (volume.prod ν) :=
-    hg.comp_measurePreserving (measurePreserving_sub_left_mark ν (t j))
-  -- The square is the quadratic form of the matrix `u uᵀ`.
-  have key := integral_dotProduct_mulVec (μ := volume.prod ν) (Matrix.vecMulVec u u)
-    (F := fun (p : ℝ × E) j ↦ g (t j - p.1, p.2)) (G := fun (p : ℝ × E) j ↦ g (t j - p.1, p.2))
-    fun j k ↦ (hmem j).integrable_mul (hmem k)
-  simp only [Matrix.vecMulVec_mulVec, Matrix.vecMulVec_apply,
-    integral_sub_left_mark_mul_sub_left_mark] at key
-  rw [← key]
-  congr with p
-  rw [op_smul_eq_smul, dotProduct_smul, smul_eq_mul, dotProduct_comm _ u, ← sq, dotProduct]
-
 variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   {P : ∀ i, Measure (Ω i)} {N : ∀ i, Ω i → Measure (ℝ × E)} {r : ι → ℝ≥0}
 
@@ -149,7 +132,7 @@ theorem IsPoissonRandomMeasure.tendsto_integral_cexp_standardized_markedShotNois
     (integrable_finsetSum Finset.univ fun j _ ↦ (hint j).const_mul (u j))
     (memLp_finsetSum Finset.univ fun j _ ↦
       (hg₂.comp_measurePreserving (hT j)).const_mul (u j))
-  rw [integral_sq_sum_mul_reflected hg₂] at key
+  rw [integral_sq_sum_mul_sub_left_mark hg₂] at key
   refine key.congr fun i ↦ integral_congr_ae ?_
   -- Almost surely every translate is integrable, so the linear combination passes inside.
   filter_upwards [ae_all_iff.mpr fun j ↦
