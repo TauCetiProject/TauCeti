@@ -39,7 +39,8 @@ group `Γ`. Surjectivity of `f` cannot be dropped: for the inclusion of the uppe
 in `SL₂`, a parameter with pure image need not be pure.
 
 A lift of a parameter through `f` is determined by the lift `φ'` of `φ`: the monodromy operator
-lifts uniquely (`TauCeti.GroupWeilDeligneParameter.existsUnique_map_eq_of_isIsogeny`). So if
+lifts uniquely (`TauCeti.GroupWeilDeligneParameter.existsUnique_map_eq_of_isIsogeny`), and for this
+the groups need not be of finite type. So if
 `(φ, N)` is a pure parameter with values in `G₁` and finite inertia image, every lift of `φ` to
 `G₂`, defined on `W` or on the Weil group of a finite extension, is geometric: on every
 representation of `G₂` its eigenvalues are Weil numbers of integer weight.
@@ -152,16 +153,15 @@ section Lift
 
 /-- **Lifting a parameter through an isogeny.** Let `(φ, N)` be a Weil–Deligne parameter with values
 in `G₁` for `q ≠ 1` and a nontrivial degree map, and let `φ'` be a lift of `φ` with open kernel
-through an isogeny `G₂ → G₁` of affine groups of finite type over a field of characteristic zero.
-Then there is a unique parameter with values in `G₂` with underlying homomorphism `φ'` that maps to
-`(φ, N)`. -/
-theorem existsUnique_map_eq_of_isIsogeny [SeparatelyContinuousMul W] [Algebra.FiniteType E H₁]
+through an isogeny `G₂ → G₁` of affine groups over a field of characteristic zero. Then there is a
+unique parameter with values in `G₂` with underlying homomorphism `φ'` that maps to `(φ, N)`. The
+groups need not be of finite type. -/
+theorem existsUnique_map_eq_of_isIsogeny [SeparatelyContinuousMul W]
     (hf : CommHopfAlgCat.IsIsogeny f) (hq : q ≠ 1) (hdeg : deg ≠ 1)
     (D : GroupWeilDeligneParameter E W H₁ deg q) (φ' : W →* WithConv (H₂ →ₐ[E] E))
     (hφ' : IsOpen (φ'.ker : Set W)) (hlift : ∀ w, BialgHom.mapDomain f.hom (φ' w) = D.φ w) :
     ∃! D' : GroupWeilDeligneParameter E W H₂ deg q, D'.φ = φ' ∧ D'.map f.hom = D := by
   have : CharZero E := algebraRat.charZero E
-  have := hf.finiteType_target
   have hbij := hf.derivationCompLieHom_bijective_of_etaleKernel (B := E)
     hf.algebraEtale_quotient_kernelHopfIdeal_of_charZero
   obtain ⟨N', hN'⟩ := hbij.surjective D.N

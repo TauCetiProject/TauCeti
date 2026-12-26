@@ -14,16 +14,17 @@ import TauCeti.LinearAlgebra.End.MonodromyFiltration.Sl2
 /-!
 # The `sl₂` triple of a pure Weil–Deligne parameter
 
-Let `(φ, N)` be a pure Weil–Deligne parameter with values in an affine group `G` of finite type over
-a field `E` of characteristic zero, and let `Φ` be a geometric Frobenius lift. If `N ≠ 0`, then `N`
-is the lowering element of an `sl₂` triple `(h, e, N)` in `Lie(G)` whose neutral element `h` is
-fixed by `Ad(φ(Φ))` (`TauCeti.GroupWeilDeligneParameter.IsPure.exists_isSl2Triple`). No reductivity
-is needed: purity of the composite with the adjoint representation says that the weights of `φ(Φ)`
-give a monodromy grading of `ad N`, and a grading of this kind determines the triple.
+Let `(φ, N)` be a pure Weil–Deligne parameter with values in an affine group `G` over a field `E` of
+characteristic zero, whose cotangent space at the identity is finite-dimensional, and let `Φ` be a
+geometric Frobenius lift. If `N ≠ 0`, then `N` is the lowering element of an `sl₂` triple
+`(h, e, N)` in `Lie(G)` whose neutral element `h` is fixed by `Ad(φ(Φ))`
+(`TauCeti.GroupWeilDeligneParameter.IsPure.exists_isSl2Triple`). No reductivity is needed: purity of
+the composite with the adjoint representation says that the weights of `φ(Φ)` give a monodromy
+grading of `ad N`, and a grading of this kind determines the triple.
 
-With the cocharacter `μ` of such a triple, purity of the parameter at `Φ`, a condition on the pair
-`(φ(Φ), N)`, becomes a condition of weight `0` on the single point `φ(Φ) ^ 2 μ(q)⁻¹` of `G`
-(`IsSl2Triple.isGradedPure_basePointsRepresentation_iff`).
+If `G` is of finite type, such a triple has a cocharacter `μ`. With it, purity of the parameter at
+`Φ`, a condition on the pair `(φ(Φ), N)`, becomes a condition of weight `0` on the single point
+`φ(Φ) ^ 2 μ(q)⁻¹` of `G` (`IsSl2Triple.isGradedPure_basePointsRepresentation_iff`).
 
 ## Main results
 
@@ -52,11 +53,12 @@ variable {E H : Type u} {W : Type*} [Field E] [Algebra ℚ E] [Group W] [Topolog
   [SeparatelyContinuousMul W] [CommRing H] [HopfAlgebra E H] {deg : W →* Multiplicative ℤ} {q : ℕ}
   {D : GroupWeilDeligneParameter E W H deg q} {Φ : W}
 
-/-- **The `sl₂` triple of a pure parameter.** Let `(φ, N)` be a pure parameter with `N ≠ 0` and let
-`Φ` be a geometric Frobenius lift. Then `N` is the lowering element of an `sl₂` triple `(h, e, N)`
-in the Lie algebra of the group such that `Ad(φ(Φ)) h = h`. -/
-theorem IsPure.exists_isSl2Triple [Algebra.FiniteType E H] (hD : D.IsPure) (hN : D.N ≠ 0)
-    (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
+/-- **The `sl₂` triple of a pure parameter.** Let `(φ, N)` be a pure parameter with values in an
+affine group with finite-dimensional cotangent space, for instance of finite type. Let `N ≠ 0` and
+let `Φ` be a geometric Frobenius lift. Then `N` is the lowering element of an `sl₂` triple
+`(h, e, N)` in the Lie algebra of the group such that `Ad(φ(Φ)) h = h`. -/
+theorem IsPure.exists_isSl2Triple [Module.Finite E (Bialgebra.CotangentSpace E H)]
+    (hD : D.IsPure) (hN : D.N ≠ 0) (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
     ∃ h e, IsSl2Triple h e D.N ∧ Derivation.adDerivation E
       ((Bialgebra.CounitAlgebra.pointsMulEquiv E H E).symm (D.φ Φ)) h = h := by
   have : CharZero E := algebraRat.charZero E
