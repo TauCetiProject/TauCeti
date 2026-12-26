@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls
 # All-scale noncollapse of the shrinking round cylinder
 
 The shrinking round cylinder is uniformly noncollapsed at all scales before extinction:
-some `κ > 0` works for every tested scale at every time `t < 1`, as proved in
+some finite `κ > 0` works for every tested scale at every time `t < 1`, as proved in
 `exists_pos_isKappaNoncollapsedOn_shrinkingCylinderMetric`. The full curvature norm bounds
 the tested radius by the sphere-factor radius `√(2(n-1)(1-t))`.
 
@@ -58,10 +58,23 @@ private theorem radius_le_sqrt_mul_of_curvature
     exact mul_le_mul_of_nonneg_left hK (inv_nonneg.mpr ha.le))
   simpa only [div_one] using hradius
 
+private theorem cylinder_testRadius_bounds {r R a : ℝ} (hr : 0 ≤ r) (hR : 0 ≤ R)
+    (hcurv : r ≤ Real.sqrt a) :
+    let u := min (1 / 2) R * r
+    u ≤ Real.sqrt a * R ∧ 2 * u ≤ r := by
+  constructor
+  · calc
+      min (1 / 2) R * r ≤ R * r := mul_le_mul_of_nonneg_right (min_le_right _ _) hr
+      _ ≤ Real.sqrt a * R := by
+        rw [mul_comm R r]
+        exact mul_le_mul_of_nonneg_right hcurv hR
+  · have := mul_le_mul_of_nonneg_right (min_le_left (1 / 2 : ℝ) R) hr
+    linarith
+
 /-- The shrinking round cylinder is uniformly noncollapsed at all scales before extinction. -/
 theorem exists_pos_isKappaNoncollapsedOn_shrinkingCylinderMetric (hn : 2 ≤ n) :
     letI : FiniteDimensional ℝ E := FiniteDimensional.of_fact_finrank_eq_succ n
-    ∃ κ : ℝ≥0∞, 0 < κ ∧ Manifold.IsKappaNoncollapsedOn
+    ∃ κ : ℝ≥0∞, 0 < κ ∧ κ < ⊤ ∧ Manifold.IsKappaNoncollapsedOn
       (shrinkingCylinderMetric (E := E) hn) (Iio 1) κ ∞ := by
   let : FiniteDimensional ℝ E := FiniteDimensional.of_fact_finrank_eq_succ n
   -- Choose a uniform small-ball bound for the unit sphere and a fixed radius fraction.
@@ -75,8 +88,12 @@ theorem exists_pos_isKappaNoncollapsedOn_shrinkingCylinderMetric (hn : 2 ≤ n) 
   have hC : 0 < C := ENNReal.mul_pos (by norm_num [c])
     (Metric.measure_ball_pos volume _ zero_lt_one).ne'
   have hδ' := (ENNReal.ofReal_pos.mpr hδ).ne'
-  refine ⟨C * (2 * ENNReal.ofReal δ ^ (n + 1)),
-    ENNReal.mul_pos hC.ne' (mul_ne_zero (by norm_num) (pow_ne_zero _ hδ')), ?_⟩
+  let κ := C * (2 * ENNReal.ofReal δ ^ (n + 1))
+  have hκ : 0 < κ := ENNReal.mul_pos hC.ne' (mul_ne_zero (by norm_num) (pow_ne_zero _ hδ'))
+  suffices hnc : Manifold.IsKappaNoncollapsedOn (shrinkingCylinderMetric (E := E) hn)
+      (Iio 1) κ ∞ from
+    ⟨min κ 1, lt_min hκ zero_lt_one, (min_le_right _ _).trans_lt ENNReal.one_lt_top,
+      hnc.mono_kappa (min_le_left _ _)⟩
   rw [Manifold.isKappaNoncollapsedOn_iff]
   intro t p r hr _ htime hcurv
   have ht : t < 1 := htime ⟨sub_lt_self _ (sq_pos_of_pos hr), le_rfl⟩
@@ -85,15 +102,8 @@ theorem exists_pos_isKappaNoncollapsedOn_shrinkingCylinderMetric (hn : 2 ≤ n) 
   let g := (roundMetric).rescale (fun _ ↦ a) contMDiff_const (fun _ ↦ ha)
   let u := δ * r
   -- The terminal curvature bound puts this fraction within the rescaled small-ball range.
-  have hsmall : u ≤ Real.sqrt a * R := calc
-    u ≤ R * r := mul_le_mul_of_nonneg_right (min_le_right _ _) hr.le
-    _ ≤ Real.sqrt a * R := by
-      rw [mul_comm R r]
-      exact mul_le_mul_of_nonneg_right (radius_le_sqrt_mul_of_curvature hn ht p hcurv) hR.le
-  have hur : 2 * u ≤ r := by
-    have := mul_le_mul_of_nonneg_right (min_le_left (1 / 2 : ℝ) R) hr.le
-    dsimp [u, δ]
-    linarith
+  obtain ⟨hsmall, hur⟩ := cylinder_testRadius_bounds hr.le hR.le
+    (radius_le_sqrt_mul_of_curvature hn ht p hcurv)
   have hprod := (roundMetric).le_riemannianVolume_riemannianEDist_lt_rescale_const_cylinder
     ha hvol p hsmall
   rw [finrank_euclideanSpace_fin] at hprod
@@ -113,7 +123,7 @@ theorem exists_pos_isKappaNoncollapsedOn_shrinkingCylinderMetric (hn : 2 ≤ n) 
     _ ≤ _ := hprod.trans
       (measure_mono fun _ h ↦ h.trans_le (ENNReal.ofReal_le_ofReal hur))
   -- The model has dimension `n + 1`, including its real-line factor.
-  simp only [Module.finrank_prod, finrank_euclideanSpace_fin, Module.finrank_self]
+  simp only [κ, Module.finrank_prod, finrank_euclideanSpace_fin, Module.finrank_self]
   exact (congrArg VolumeBound (shrinkingCylinderMetric_eq_rescale_cylinder hn ht)).mpr hbound
 
 end TauCeti
