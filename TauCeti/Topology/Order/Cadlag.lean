@@ -42,7 +42,8 @@ monotone path is right-continuous and exceeds some strictly earlier value by at 
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
-`IsRightContinuous.eventually_eq`), as for counting paths.
+`IsRightContinuous.eventually_eq`), as for counting paths. Right continuity only needs to be checked
+at the points which are not maximal (`TauCeti.isRightContinuous_of_forall_lt`).
 
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
@@ -167,19 +168,26 @@ theorem isRightContinuous_iff_eventually_eq {X Y : Type*} [TopologicalSpace X] [
     IsRightContinuous f ↔ ∀ a, ∀ᶠ x in 𝓝[>] a, f x = f a := by
   simp only [IsRightContinuous, ContinuousWithinAt, nhds_discrete, tendsto_pure]
 
+/-- A function is right-continuous if it is right-continuous at every point `t` which has a point
+`T` after it. -/
+theorem isRightContinuous_of_forall_lt {X Y : Type*} [TopologicalSpace X] [Preorder X]
+    [TopologicalSpace Y] {f : X → Y} (h : ∀ ⦃t T⦄, t < T → ContinuousWithinAt f (Ioi t) t) :
+    IsRightContinuous f := by
+  intro t
+  by_cases ht : IsMax t
+  · simp [ht.Ioi_eq, ContinuousWithinAt]
+  · obtain ⟨T, hT⟩ := not_isMax_iff.1 ht
+    exact h hT
+
 /-- A function that agrees on every lower ray `(-∞, b]` with some càdlàg function, which may depend
 on `b`, is càdlàg. -/
 theorem isCadlag_of_forall_exists_eqOn_Iic {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [ClosedIciTopology X] [TopologicalSpace Y] {f : X → Y}
     (h : ∀ b, ∃ g, IsCadlag g ∧ EqOn f g (Iic b)) : IsCadlag f where
-  isRightContinuous a := by
-    by_cases ha : ∃ b, a < b
-    · obtain ⟨b, hab⟩ := ha
-      obtain ⟨g, hg, hfg⟩ := h b
-      exact (hg.isRightContinuous a).congr_of_eventuallyEq
-        (mem_nhdsWithin_of_mem_nhds (mem_of_superset (Iic_mem_nhds hab) hfg)) (hfg hab.le)
-    · have hempty : Ioi a = ∅ := eq_empty_of_forall_notMem fun b hb ↦ ha ⟨b, hb⟩
-      simp [ContinuousWithinAt, hempty]
+  isRightContinuous := isRightContinuous_of_forall_lt fun a b hab ↦ by
+    obtain ⟨g, hg, hfg⟩ := h b
+    exact (hg.isRightContinuous a).congr_of_eventuallyEq
+      (mem_nhdsWithin_of_mem_nhds (mem_of_superset (Iic_mem_nhds hab) hfg)) (hfg hab.le)
   tendsto_nhdsLT a := by
     obtain ⟨g, hg, hfg⟩ := h a
     obtain ⟨l, hl⟩ := hg.tendsto_nhdsLT a
