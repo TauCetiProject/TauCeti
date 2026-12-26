@@ -12,6 +12,7 @@ import TauCeti.Probability.Moments.Variance.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Bernstein's inequality
@@ -40,13 +41,18 @@ for large `ε` it decays exponentially at rate `3 / (2 b)`.
   `P(|S| ≥ ε) ≤ 2 * exp (-ε ^ 2 / (2 * (v + b * ε / 3)))` when `|Xᵢ| ≤ b`;
 * `ProbabilityTheory.iIndepFun.measureReal_abs_sum_sub_sum_integral_ge_le_of_nonneg_of_le`:
   the two-sided bound about the mean for variables in `[0, b]`, using
-  `v ≤ b * ∑ᵢ E Xᵢ`.
+  `v ≤ b * ∑ᵢ E Xᵢ`;
+* `ProbabilityTheory.iIndepFun.measureReal_sum_le_sub_le_of_nonneg`: the lower tail
+  `P(S ≤ E S - ε) ≤ exp (-ε ^ 2 / (2 * v))` for nonnegative `Xᵢ`, without an upper bound on them
+  and without centering, where `v ≥ ∑ᵢ E Xᵢ²`.
 
 ## References
 
 * S. Bernstein, *Theory of Probability* (in Russian), Moscow (1927).
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
   Independence*, Oxford University Press (2013), §2.8.
+* A. Maurer, *A bound on the deviation probability for sums of non-negative random variables*,
+  J. Inequal. Pure Appl. Math. 4 (2003), Article 15, for the lower tail of nonnegative variables.
 -/
 
 public section
@@ -215,6 +221,39 @@ theorem measureReal_abs_sum_ge_le_of_abs_le {ι : Type*} {X : ι → Ω → ℝ}
       ≤ μ.real {ω | ε ≤ ∑ i ∈ s, X i ω} + μ.real {ω | ε ≤ -∑ i ∈ s, X i ω} :=
         TauCeti.measureReal_le_abs_le_add
     _ ≤ _ := (add_le_add hupper hlow).trans (le_of_eq (by ring))
+
+/-- **The lower tail of a sum of nonnegative variables.** Let the `Xᵢ`, `i ∈ s`, be independent,
+square integrable and nonnegative almost surely, and let `∑ i ∈ s, E Xᵢ² ≤ v`. Then for `0 ≤ ε`,
+`P(∑ i ∈ s, Xᵢ ≤ ∑ i ∈ s, E Xᵢ - ε) ≤ exp (-ε ^ 2 / (2 * v))`. Unlike in Bernstein's inequality for
+the upper tail, no upper bound on the `Xᵢ` is needed. For `v = 0` the right side is `1`. -/
+theorem measureReal_sum_le_sub_le_of_nonneg {ι : Type*} {X : ι → Ω → ℝ}
+    (h_indep : iIndepFun X μ) {s : Finset ι} {v ε : ℝ} (hX : ∀ i ∈ s, MemLp (X i) 2 μ)
+    (h0 : ∀ i ∈ s, ∀ᵐ ω ∂μ, 0 ≤ X i ω) (hv : ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ ≤ v) (hε : 0 ≤ ε) :
+    μ.real {ω | ∑ i ∈ s, X i ω ≤ ∑ i ∈ s, μ[X i] - ε} ≤ exp (-ε ^ 2 / (2 * v)) := by
+  have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
+  have hv0 : 0 ≤ v :=
+    (Finset.sum_nonneg fun i _ ↦ integral_nonneg fun ω ↦ sq_nonneg (X i ω)).trans hv
+  have hS_meas : AEMeasurable (fun ω ↦ ∑ i ∈ s, X i ω) μ :=
+    Finset.aemeasurable_fun_sum s fun i hi ↦ (hX i hi).aestronglyMeasurable.aemeasurable
+  -- Optimise the Chernoff bound at `-t` over `t`.
+  refine (TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp (b := 0) hv0 hε
+    fun t ht _ ↦ ?_).trans_eq (by simp)
+  have hmgf : mgf (fun ω ↦ ∑ i ∈ s, X i ω) μ (-t) ≤
+      exp (∑ i ∈ s, (-t * μ[X i] + t ^ 2 / 2 * ∫ ω, X i ω ^ 2 ∂μ)) := by
+    refine h_indep.mgf_sum_le_exp_sum (fun i hi ↦ (hX i hi).aestronglyMeasurable.aemeasurable)
+      fun i hi ↦ (hX i hi).mgf_le_exp_of_ae_exp_le_quadratic ((h0 i hi).mono fun ω hω ↦ ?_)
+    refine (exp_le_one_add_add_sq_div_two_of_nonpos (by nlinarith)).trans_eq (by ring)
+  have hint := TauCeti.integrable_exp_mul_of_ge (-t) 0 (neg_nonpos.2 ht) hS_meas
+    (((Filter.eventually_all_finset s).2 h0).mono fun ω hω ↦ Finset.sum_nonneg hω)
+  calc _ ≤ exp (- -t * (∑ i ∈ s, μ[X i] - ε)) * mgf (fun ω ↦ ∑ i ∈ s, X i ω) μ (-t) :=
+        measure_le_le_exp_mul_mgf _ (neg_nonpos.2 ht) hint
+    _ ≤ exp (- -t * (∑ i ∈ s, μ[X i] - ε)) *
+          exp (∑ i ∈ s, (-t * μ[X i] + t ^ 2 / 2 * ∫ ω, X i ω ^ 2 ∂μ)) := by gcongr
+    _ = exp (-t * ε + t ^ 2 / 2 * ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ) := by
+        rw [← exp_add, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+        ring_nf
+    _ ≤ exp (-t * ε + t ^ 2 / 2 * v) := by gcongr
+    _ = _ := by rw [← exp_add]; ring_nf
 
 /-- The two-sided Bernstein bound for an independent sum of variables in `[0, b]`, centered by
 its mean. The sum of variances is bounded by `b` times the sum of the means. -/

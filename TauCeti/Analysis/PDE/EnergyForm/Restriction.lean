@@ -722,18 +722,6 @@ theorem setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq
   filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 2 φ] with x hx
   rw [W1p.gradient_ofTestFunctionₗ, hx]
 
-/-- The `L²` pairing on `B` of a square-integrable `f` with a test function `φ` on `B` is
-`∫_B f φ`. -/
-private theorem inner_toLp_value_ofTestFunctionₗ {B : Opens (EuclideanSpace ℝ ι)}
-    {f : EuclideanSpace ℝ ι → ℝ} (hf : MemLp f 2 (mu.restrict B)) (φ : 𝓓(B, ℝ)) :
-    ⟪hf.toLp, W1p.value (W1p.ofTestFunctionₗ mu B 2 φ)⟫_ℝ = ∫ x in B, f x * φ x ∂mu := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.coeFn_toLp, W1p.value_ofTestFunctionₗ_ae (mu := mu) (p := 2) φ]
-    with x hx hφx
-  rw [hx, hφx]
-  simp [mul_comm]
-
 /-- **Weak equations restrict to smaller domains.** Let `B ⊆ Ω` be open, let the coefficients
 be essentially bounded on `B`, and let `ℓ` be a continuous linear functional on `H¹(B)`. If
 `a(u, ψ) = ℓ(φ)` whenever the test function `ψ` on `Ω` is a test function `φ` on `B`, then
@@ -794,7 +782,7 @@ theorem forall_energyFormH1_restrictL_eq_inner_add_inner {B : Opens (EuclideanSp
     simpa only [smul_eq_mul, mul_comm] using setIntegral_smul_eq_integral_smul (μ := mu) (w := f) χ
   -- `a(u, φ) = ∫_Ω ⟪G, ∇φ⟫ + ∫_Ω f φ = ∫_B ⟪G, ∇φ⟫ + ∫_B f φ`.
   simp only [add_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
-    inner_toLp_gradient_ofTestFunctionₗ hGc φ, inner_toLp_value_ofTestFunctionₗ hf φ]
+    inner_toLp_gradient_ofTestFunctionₗ hGc φ, hf.inner_toLp_value_ofTestFunctionₗ φ]
   rw [hu, hfint ψ, hfint φ, hψ, φ.setIntegral_inner_gradient_eq_integral_inner_gradient G
     (φ.tsupport_subset.trans hB),
     φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset]
@@ -813,7 +801,7 @@ theorem energyFormH1_restrictL_ofTestFunctionₗ_eq_setIntegral_inner_add_setInt
     (hf : MemLp f 2 (mu.restrict B)) (φ : 𝓓(B, ℝ)) :
     energyFormH1 a 0 0 (W1p.restrictL hB u) (W1p.ofTestFunctionₗ mu B 2 φ) =
       ∫ x in B, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu + ∫ x in B, f x * φ x ∂mu := by
-  rw [← inner_toLp_gradient_ofTestFunctionₗ hGc φ, ← inner_toLp_value_ofTestFunctionₗ hf φ]
+  rw [← inner_toLp_gradient_ofTestFunctionₗ hGc φ, ← hf.inner_toLp_value_ofTestFunctionₗ φ]
   exact forall_energyFormH1_restrictL_eq_inner_add_inner hB ha hu hGc hf
     ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
 
