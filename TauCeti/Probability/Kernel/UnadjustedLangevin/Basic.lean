@@ -84,8 +84,9 @@ deterministic; for `h = 0` it is the identity kernel whatever `g` is
 * `TauCeti.ulaKernel_apply`, `TauCeti.isMarkovKernel_ulaKernel`: the law from a point, and the
   Markov property, for a measurable drift.
 * `TauCeti.ulaKernel_apply_eq_withDensity`: the density of the law from a point, for `0 < h`.
-* `TauCeti.memLp_ulaKernel`, `TauCeti.integral_norm_sub_sq_ulaKernel`: the law from a point has
-  finite moments of all orders, and its second moment about any point.
+* `TauCeti.memLp_ulaKernel`, `TauCeti.integral_id_ulaKernel`,
+  `TauCeti.integral_norm_sub_sq_ulaKernel`: the law from a point has finite moments of all orders,
+  its mean is the gradient step, and its second moment about any point.
 * `TauCeti.ulaKernel_comp`: the law after one step is a convolution.
 * `TauCeti.wassersteinEDist_ulaKernel_le_mul`: one step is Lipschitz for every Wasserstein
   distance, with the Lipschitz constant of the gradient step.
@@ -189,6 +190,19 @@ theorem memLp_ulaKernel (hg : Measurable g) (h : ℝ) (x : E) {p : ℝ≥0∞} (
   rw [ulaKernel_apply hg, memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
   exact (memLp_const _).add ((IsGaussian.memLp_id _ p hp).const_smul _)
 
+/-- The mean of a translated and scaled standard Gaussian variable. -/
+private theorem integral_add_smul_stdGaussian (a : E) (r : ℝ) :
+    ∫ ξ, (a + r • ξ) ∂stdGaussian E = a := by
+  have hi : Integrable (fun ξ ↦ r • ξ) (stdGaussian E) :=
+    (IsGaussian.memLp_two_id.integrable one_le_two).smul _
+  rw [integral_add (integrable_const a) hi, integral_smul, integral_id_stdGaussian, smul_zero,
+    add_zero, integral_const, probReal_univ, one_smul]
+
+/-- **The mean of one step** is the gradient step `x - h • g x`. -/
+theorem integral_id_ulaKernel (hg : Measurable g) (h : ℝ) (x : E) :
+    ∫ y, y ∂ulaKernel g h x = x - h • g x := by
+  rw [ulaKernel_apply hg, integral_map (by fun_prop) (by fun_prop), integral_add_smul_stdGaussian]
+
 /-- **The second moment of one step.** About any point `c`, the law of one step from `x` has second
 moment `‖x - h • g x - c‖ ^ 2 + 2 * h * d`, where `d` is the dimension. -/
 theorem integral_norm_sub_sq_ulaKernel (hg : Measurable g) (hh : 0 ≤ h) (x c : E) :
@@ -199,14 +213,9 @@ theorem integral_norm_sub_sq_ulaKernel (hg : Measurable g) (hh : 0 ≤ h) (x c :
   have hid : MemLp id 2 (stdGaussian E) := IsGaussian.memLp_two_id
   have hf : MemLp (fun ξ ↦ a + √(2 * h) • ξ) 2 (stdGaussian E) :=
     (memLp_const a).add (hid.const_smul _)
-  have hmean : ∫ ξ, (a + √(2 * h) • ξ) ∂stdGaussian E = a := by
-    have hi : Integrable (fun ξ ↦ √(2 * h) • ξ) (stdGaussian E) :=
-      (hid.integrable one_le_two).smul _
-    rw [integral_add (integrable_const a) hi, integral_smul, integral_id_stdGaussian, smul_zero,
-      add_zero, integral_const, probReal_univ, one_smul]
   have h := hf.integral_norm_sub_integral_sq
-  simp only [hmean, add_sub_cancel_left, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
-    integral_const_mul, Real.sq_sqrt (mul_nonneg zero_le_two hh),
+  simp only [integral_add_smul_stdGaussian, add_sub_cancel_left, norm_smul, mul_pow,
+    Real.norm_eq_abs, sq_abs, integral_const_mul, Real.sq_sqrt (mul_nonneg zero_le_two hh),
     TauCeti.Probability.integral_norm_sq_stdGaussian] at h
   simp only [add_sub_right_comm _ _ c]
   linarith

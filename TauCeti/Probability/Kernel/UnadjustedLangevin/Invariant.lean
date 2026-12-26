@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.UnadjustedLangevin.Basic
-import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.Convex.Cocoercive
-import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.Optimization.ConvexSmooth
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Kernel.Contraction
-import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # The invariant law of the unadjusted Langevin algorithm
@@ -51,7 +50,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal NNReal RealInnerProductSpace
+open scoped ENNReal Gradient NNReal RealInnerProductSpace
 
 namespace TauCeti
 
@@ -100,26 +99,34 @@ theorem memLp_id_of_invariant_ulaKernel (hU : StrongConvexOn univ m U)
   exact (hasFiniteMoment_iff_memLp_id.1 (hπ.hasFiniteMoment_of_wassersteinEDist_le
     (le_max_right p 1) hp' hc hle hfin)).mono_exponent (le_max_left p 1)
 
-/-- **The second-moment identity.** Let `g` be Lipschitz and `0 < h`, and let `π` be an invariant
-probability measure of `ulaKernel g h` with a finite second moment. For every `c`,
+/-- **The second-moment identity.** Let `0 < h` and let `π` be an invariant probability measure of
+`ulaKernel g h` with a finite second moment. For every `c`,
 `∫ ⟪x - c, g x⟫ ∂π = d + h / 2 * ∫ ‖g x‖ ^ 2 ∂π`, where `d` is the dimension. For the target law of
-the Langevin diffusion the last term is absent. No convexity is needed. -/
-theorem integral_inner_sub_of_invariant_ulaKernel (hg : LipschitzWith L g) (hh : 0 < h)
-    {π : Measure E} [IsProbabilityMeasure π] (hπ : (ulaKernel g h).Invariant π)
-    (hπ₂ : MemLp id 2 π) (c : E) :
+the Langevin diffusion the last term is absent. Nothing is assumed on `g`: it is measurable, since
+the kernel would be zero otherwise, and it is square integrable for `π`, since the mean
+`x - h • g x` of one step is. -/
+theorem integral_inner_sub_of_invariant_ulaKernel (hh : 0 < h) {π : Measure E}
+    [IsProbabilityMeasure π] (hπ : (ulaKernel g h).Invariant π) (hπ₂ : MemLp id 2 π) (c : E) :
     ∫ x, ⟪x - c, g x⟫ ∂π = Module.finrank ℝ E + h / 2 * ∫ x, ‖g x‖ ^ 2 ∂π := by
-  have hgm := hg.continuous.measurable
-  have := isMarkovKernel_ulaKernel hgm h
+  have hg : Measurable g := by
+    by_contra hg
+    refine IsProbabilityMeasure.ne_zero π ?_
+    rw [← hπ.def, ulaKernel_of_not_measurable hg hh.ne']
+    simp
+  have := isMarkovKernel_ulaKernel hg h
   have hc : MemLp (fun x ↦ x - c) 2 π := hπ₂.sub (memLp_const c)
-  have hgL := hg.comp_memLp_of_isFiniteMeasure hπ₂
+  have hmean : MemLp (fun x ↦ x - h • g x) 2 π := by
+    refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (lt_of_le_of_lt ?_ hπ₂.eLpNorm_lt_top)
+    simpa only [id_eq, integral_id_ulaKernel hg] using
+      hπ.eLpNorm_integral_le_eLpNorm (f := id) one_le_two
+  have hgL : MemLp g 2 π := by
+    simpa [Pi.sub_def, Pi.smul_def, inv_smul_smul₀ hh.ne'] using (hπ₂.sub hmean).const_smul h⁻¹
   have hint := hc.integrable_norm_pow two_ne_zero
   have hi₁ : Integrable (fun x ↦ ⟪x - c, g x⟫) π := hc.integrable_inner hgL
   have hi₂ : Integrable (fun x ↦ ‖g x‖ ^ 2) π := hgL.integrable_norm_pow two_ne_zero
   have hstep : ∫ x, ‖x - c‖ ^ 2 ∂π =
       ∫ x, (‖x - h • g x - c‖ ^ 2 + 2 * h * Module.finrank ℝ E) ∂π := by
-    conv_lhs => rw [← hπ.def]
-    rw [MeasureTheory.Measure.integral_bind (Kernel.aemeasurable _) (by rwa [hπ.def])]
-    simp only [integral_norm_sub_sq_ulaKernel hgm hh.le]
+    simpa only [integral_norm_sub_sq_ulaKernel hg hh.le] using (hπ.integral_integral hint).symm
   have hexp (x : E) : ‖x - h • g x - c‖ ^ 2 =
       ‖x - c‖ ^ 2 - 2 * h * ⟪x - c, g x⟫ + h ^ 2 * ‖g x‖ ^ 2 := by
     rw [sub_right_comm, norm_sub_sq_real, real_inner_smul_right, norm_smul, mul_pow,
@@ -150,34 +157,22 @@ theorem integral_norm_sub_sq_le_of_invariant_ulaKernel (hU : StrongConvexOn univ
   have hi₀ := hz.integrable_norm_pow two_ne_zero
   have hi₁ : Integrable (fun x ↦ ⟪x - x₀, g x⟫) π := hz.integrable_inner hgL
   have hi₂ : Integrable (fun x ↦ ‖g x‖ ^ 2) π := hgL.integrable_norm_pow two_ne_zero
-  -- Cocoercivity of `g - m • id` at `x` and `x₀`, expanded.
+  have hgrad : ∇ U = g := gradient_eq fun x ↦ by
+    simpa only [hasFDerivAt_iff_hasGradientAt, InnerProductSpace.toDual_symm_innerSL] using hUg x
+  have hsm : LipschitzSmoothWith ℝ L U :=
+    .of_lipschitzWith_gradient (fun x ↦ (hUg x).differentiableAt) (hgrad ▸ hg)
   have hco (x : E) : ‖g x‖ ^ 2 + m * L * ‖x - x₀‖ ^ 2 ≤ (m + L) * ⟪x - x₀, g x⟫ := by
-    have h := hU.norm_sub_sq_le_mul_inner_sub hUg hg x x₀
-    rw [hx₀, show g x - m • x - (0 - m • x₀) = g x - m • (x - x₀) by rw [smul_sub]; abel,
-      norm_sub_sq_real, inner_sub_left, real_inner_smul_right, real_inner_smul_left,
-      real_inner_self_eq_norm_sq, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
-      real_inner_comm] at h
-    linarith
+    simpa only [hgrad, hx₀, sub_zero, add_comm, real_inner_comm] using
+      hU.mul_norm_sub_sq_add_norm_gradient_sub_sq_le hsm x x₀
   have hle := integral_mono (hi₂.add (hi₀.const_mul (m * L))) (hi₁.const_mul (m + L)) hco
   simp only [Pi.add_apply] at hle
   rw [integral_add hi₂ (hi₀.const_mul _), integral_const_mul, integral_const_mul,
-    integral_inner_sub_of_invariant_ulaKernel hg hh hπ hπ₂ x₀] at hle
+    integral_inner_sub_of_invariant_ulaKernel hh hπ hπ₂ x₀] at hle
   have hB : 0 ≤ ∫ x, ‖g x‖ ^ 2 ∂π := integral_nonneg fun x ↦ by positivity
-  rcases L.coe_nonneg.eq_or_lt with hL | hL
-  · -- If `L = 0`, then `g` is constant and strong convexity forces `E` to be trivial.
-    have hx (x : E) : x = x₀ := by
-      have hs := hU.le_sub_apply_of_hasFDerivWithinAt (mem_univ x) (mem_univ x₀)
-        (hUg x).hasFDerivWithinAt (hUg x₀).hasFDerivWithinAt
-      have hgx : g x = g x₀ := by
-        rw [← dist_le_zero]
-        simpa only [← hL, zero_mul] using hg.dist_le_mul x x₀
-      rw [hgx, sub_self, _root_.zero_apply] at hs
-      exact sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-        (le_antisymm (nonpos_of_mul_nonpos_right hs hm) (sq_nonneg _))))
-    have hzero (x : E) : ‖x - x₀‖ ^ 2 = 0 := by simp [sub_eq_zero.2 (hx x)]
-    simp only [hzero, integral_zero]
-    exact div_nonneg (by positivity) (by positivity)
-  · rw [le_div_iff₀ (mul_pos hm hL)]
+  rcases subsingleton_or_nontrivial E with _ | _
+  · simp [sub_eq_zero.2 (Subsingleton.elim _ x₀), Module.finrank_zero_of_subsingleton]
+  · have hL : (0 : ℝ) < L := hm.trans_le (hU.le_of_lipschitzSmoothWith hsm nontrivial_univ)
+    rw [le_div_iff₀ (mul_pos hm hL)]
     nlinarith [mul_nonneg (sub_nonneg.2 hhmL) hB]
 
 end TauCeti

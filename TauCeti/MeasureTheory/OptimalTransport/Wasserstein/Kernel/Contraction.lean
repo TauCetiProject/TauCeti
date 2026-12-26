@@ -10,8 +10,8 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Kernel.Space
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Complete
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.WeakConvergence
-import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Kernel.Composition.Power
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # Invariant laws of contracting Markov kernels
@@ -96,9 +96,8 @@ theorem existsUnique_invariant_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hp : p �
   obtain ⟨π, hπ, -, hlim⟩ := exists_invariant_of_wassersteinEDist_le hp1 hp hc hκ hκ₀
   refine ⟨π, ⟨inferInstance, hπ⟩, fun ν ⟨hν, hνκ⟩ ↦ ?_⟩
   refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_
-  have hstat (n : ℕ) : ∫ x, ∫ y, f y ∂(κ ^ n) x ∂ν = ∫ y, f y ∂ν := by
-    conv_rhs => rw [← hνκ.pow_comp n]
-    exact (MeasureTheory.Measure.integral_bind (κ ^ n).aemeasurable (f.integrable _)).symm
+  have hstat (n : ℕ) : ∫ x, ∫ y, f y ∂(κ ^ n) x ∂ν = ∫ y, f y ∂ν :=
+    (show (κ ^ n).Invariant ν from hνκ.pow_comp n).integral_integral (f.integrable ν)
   have h := tendsto_integral_of_dominated_convergence (μ := ν) (fun _ ↦ ‖f‖)
     (F := fun (n : ℕ) x ↦ ∫ y, f y ∂(κ ^ n) x) (f := fun _ ↦ ∫ y, f y ∂π)
     (fun n ↦ f.continuous.stronglyMeasurable.integral_kernel.aestronglyMeasurable)
