@@ -12,19 +12,22 @@ public import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.QuantumGroups.QuantumInteger.LeadingTerm
 
 /-!
-# The two string bases of a primitive vector agree modulo the maximal ideal
+# The left and right strings of a primitive vector agree modulo the maximal ideal
 
 Let `M` be a `TauCeti.TwoSidedBoson` with parameter `p` on a `K`-vector space `V`, and let `c` be a
 primitive vector of weight `m ≥ 0` with `κ_(m+1) = 0`. The vectors `l^(n-s) κ_s` for `s ≤ min n m`
 are the *left strings* of `c` in degree `n`. Exchanging the two sides gives the *right strings*
 `r^(n-t) κ*_t`. Let `A` be a local ring mapping to `K` such that `p` is the image of an element of
-the maximal ideal. This file shows that every right string `r^(b) κ*_t` with `t ≤ m` is a linear
-combination of the left strings of the same degree with coefficients in the image of `A`, and that
-modulo the image of the maximal ideal the coefficient of the left string with `s = min b (m - t)` is
-`1` and all others are `0`.
+the maximal ideal. This file shows that every right string `r^(b) κ*_t` with `t ≤ m` can be written
+as a linear combination of the left strings of the same degree with coefficients in the image of `A`
+that have the following property: modulo the image of the maximal ideal, the coefficient of the left
+string with `s = min b (m - t)` is `1` and all others are `0`.
 
-The coordinates satisfy two recursions, obtained by applying the two removal operators, and these
-determine them modulo the maximal ideal by induction on the degree. No bilinear form is used, and
+If `c ≠ 0` and `p ≠ 0`, then the left strings of each degree are linearly independent, so that the
+coefficients are unique. They satisfy two recursions, obtained by applying the two removal
+operators, and these determine them modulo the maximal ideal by induction on the degree. If `c = 0`
+or `p = 0`, then left strings can be zero and the coefficients need not be unique; in these cases
+the right string is equal to the left string with `s = min b (m - t)`. No bilinear form is used, and
 the proof is uniform in `m`.
 
 On Lusztig's half algebra this is the rank-one step of a construction of the crystal basis. It takes
@@ -37,13 +40,14 @@ the place of the rank-one computation with tensor products in Kashiwara's argume
 ## Main results
 
 * `TauCeti.TwoSidedBoson.exists_isCoord_iff_mem_span`, `TauCeti.TwoSidedBoson.IsCoord.unique`: the
-  vectors with coordinates are those in the span of the left strings, and the coordinates are unique
-  if `c ≠ 0` and `[m]!`, `[n]!` are not zero.
-* `TauCeti.TwoSidedBoson.flip_mem_span`: if `κ_(m+1) = 0` and `[n]! ≠ 0`, the right strings of
-  degree `n` are in the span of the left strings of degree `n`.
+  vectors with coordinates are those in the span of the left strings of degree `n`, and the
+  coordinates are unique if `c ≠ 0` and `[m]!`, `[n]!` are not zero.
+* `TauCeti.TwoSidedBoson.flip_mem_span`: for a vector `c` of weight `m`, if `κ_(m+1) = 0` and
+  `[n]! ≠ 0`, the right strings of degree `n` are in the span of the left strings of degree `n`.
 * `TauCeti.TwoSidedBoson.flip_adString_eq_zero`: `κ_(m+1) = 0` implies `κ*_(m+1) = 0`, for every
   `p`.
-* `TauCeti.TwoSidedBoson.exists_isCoord_sub_mem_coeSubmodule`: the comparison of the two families.
+* `TauCeti.TwoSidedBoson.exists_isCoord_sub_mem_coeSubmodule`: the comparison of the left and the
+  right strings.
 
 ## References
 
@@ -236,7 +240,8 @@ private theorem transition_sub_mem_of_le (hG : IsTransition (algebraMap A K a) m
 
 end Recursion
 
-/-- **The recursion for the transition coefficients** determines them modulo the maximal ideal:
+/-- For `p ≠ 0`, **the recursion for the transition coefficients** determines them modulo the
+maximal ideal, for `t ≤ m`:
 `G b t s ≡ δ_(s, min(b, m - t))`. -/
 private theorem IsTransition.sub_mem {m : ℕ} {G : ℕ → ℕ → ℕ → K}
     (hG : IsTransition (algebraMap A K a) m G) (h0 : algebraMap A K a ≠ 0)
@@ -295,6 +300,7 @@ theorem mem_span (hg : IsCoord M m c n g x) :
 
 variable (M m c n) in
 /-- The vector `0` has the coordinates `0`. -/
+@[simp]
 theorem zero : IsCoord M m c n 0 0 :=
   ⟨fun _ _ => rfl, fun _ _ => rfl, by simp⟩
 
@@ -316,6 +322,7 @@ end IsCoord
 
 /-- For `s ≤ min n m`, the vector `M.stringVec c n s` has the coordinate `1` at `s` and `0`
 elsewhere. -/
+@[simp]
 theorem isCoord_stringVec (M : TwoSidedBoson p V) (c : V) {n s : ℕ} (hsn : s ≤ n) (hsm : s ≤ m) :
     IsCoord M m c n (Pi.single s 1) (M.stringVec c n s) where
   eq_zero_of_lt r hr := Pi.single_eq_of_ne (by omega) 1
@@ -349,17 +356,15 @@ private theorem mulLeft_mem_span {n : ℕ} (hn : quantumFactorial p (n + 1) ≠ 
   · rw [stringVec_of_lt h, map_zero]
     exact zero_mem _
 
-variable (hc : M.IsPrimitive m c)
-include hc
-
-private theorem mulRight_mem_span (hm : M.adString c (m + 1) = 0) {n : ℕ}
+private theorem mulRight_mem_span (hS : M.scale c = p ^ (m : ℤ) • c)
+    (hm : M.adString c (m + 1) = 0) {n : ℕ}
     (hn : quantumFactorial p (n + 1) ≠ 0) {x : V}
     (hx : x ∈ Submodule.span K (M.stringVec c n '' (range (m + 1) : Set ℕ))) :
     M.mulRight x ∈ Submodule.span K (M.stringVec c (n + 1) '' (range (m + 1) : Set ℕ)) := by
   refine (Submodule.map_span_le _ _ _).2 ?_ (Submodule.mem_map_of_mem hx)
   rintro _ ⟨s, hs, rfl⟩
   rcases le_or_gt s n with h | h
-  · rw [mulRight_stringVec hn hc.scale_eq h]
+  · rw [mulRight_stringVec hn hS h]
     refine add_mem (Submodule.smul_mem _ _ ?_)
       (Submodule.smul_mem _ _ (Submodule.subset_span ⟨s, hs, rfl⟩))
     rcases (by simpa [Nat.lt_succ_iff] using hs : s ≤ m).eq_or_lt with rfl | hlt
@@ -369,9 +374,10 @@ private theorem mulRight_mem_span (hm : M.adString c (m + 1) = 0) {n : ℕ}
   · rw [stringVec_of_lt h, map_zero]
     exact zero_mem _
 
-/-- If `κ_(m+1) = 0` and `[b + t]! ≠ 0`, the right string `r^(b) κ*_t` is in the span of the left
-strings `l^(b+t-s) κ_s` of the same degree. -/
-theorem flip_mem_span (hm : M.adString c (m + 1) = 0) {b t : ℕ}
+/-- If `c` has weight `m`, `κ_(m+1) = 0` and `[b + t]! ≠ 0`, the right string `r^(b) κ*_t` is in
+the span of the left strings `l^(b+t-s) κ_s` of the same degree. -/
+theorem flip_mem_span (hS : M.scale c = p ^ (m : ℤ) • c)
+    (hm : M.adString c (m + 1) = 0) {b t : ℕ}
     (hn : quantumFactorial p (b + t) ≠ 0) :
     M.flip.dividedLeft b (M.flip.adString c t) ∈
       Submodule.span K (M.stringVec c (b + t) '' (range (m + 1) : Set ℕ)) := by
@@ -385,13 +391,16 @@ theorem flip_mem_span (hm : M.adString c (m + 1) = 0) {b t : ℕ}
       have ih := ih (quantumFactorial_ne_zero_of_le t.le_succ hn)
       rw [adString_succ, flip_mulRight, flip_mulLeft]
       refine Submodule.smul_mem _ _ (sub_mem (mulLeft_mem_span hn ih) ?_)
-      rw [scale_adString hc.flip.scale_eq, map_smul]
-      exact Submodule.smul_mem _ _ (mulRight_mem_span hc hm hn ih)
+      rw [scale_adString (M.flip_scale ▸ hS), map_smul]
+      exact Submodule.smul_mem _ _ (mulRight_mem_span hS hm hn ih)
   | succ b ih =>
     rw [add_right_comm] at hn ⊢
     rw [dividedLeft_succ, flip_mulLeft]
-    exact Submodule.smul_mem _ _ (mulRight_mem_span hc hm hn
+    exact Submodule.smul_mem _ _ (mulRight_mem_span hS hm hn
       (ih (quantumFactorial_ne_zero_of_le (b + t).le_succ hn)))
+
+variable (hc : M.IsPrimitive m c)
+include hc
 
 private theorem coord_eq (hm : quantumFactorial p m ≠ 0) {n : ℕ} (hn : quantumFactorial p n ≠ 0)
     (hc0 : c ≠ 0) {f g : ℕ → K}
@@ -423,7 +432,7 @@ theorem flip_adString_eq_zero (hm : M.adString c (m + 1) = 0) :
       LinearMap.zero_apply]
   by_cases hc0 : c = 0
   · rw [hc0, adString_zero_left]
-  have hmem := flip_mem_span hc hm (b := 0) (t := m + 1) (by rwa [zero_add])
+  have hmem := flip_mem_span hc.scale_eq hm (b := 0) (t := m + 1) (by rwa [zero_add])
   rw [dividedLeft_zero, zero_add] at hmem
   obtain ⟨g, hg⟩ := exists_isCoord_iff_mem_span.2 hmem
   have h : M.removeLeft (M.flip.adString c (m + 1)) = 0 := by
@@ -437,42 +446,45 @@ theorem flip_adString_eq_zero (hm : M.adString c (m + 1) = 0) :
   rw [(mul_eq_zero.1 (eq_zero_of_sum_stringVec_eq_zero hc hf' hf' hc0 h hs' hs')).resolve_right
     (zpow_ne_zero _ (ne_zero_of_quantumFactorial_ne_zero m.succ_ne_zero hf)), zero_smul]
 
+omit hc
+
 variable (hp : IsGenericQuantumParameter p)
 include hp
 
 /-- The operator `R` on a right string. -/
-private theorem removeRight_flip (b t : ℕ) :
+private theorem removeRight_flip (hR : M.removeRight c = 0) (b t : ℕ) :
     M.removeRight (M.flip.dividedLeft b (M.flip.adString c t)) =
       p ^ (1 - b : ℤ) •
         if b = 0 then 0 else M.flip.dividedLeft (b - 1) (M.flip.adString c t) := by
+  rw [← flip_removeLeft] at hR ⊢
   rcases b with _ | b
-  · simpa using removeLeft_adString hc.flip.removeLeft_eq_zero t
-  · have h := removeLeft_stringVec_succ (quantumFactorial_ne_zero hp (b + t + 1))
-      hc.flip.removeLeft_eq_zero t
+  · simpa using removeLeft_adString hR t
+  · have h := removeLeft_stringVec_succ (quantumFactorial_ne_zero hp (b + t + 1)) hR t
     rw [stringVec_add_self b t, Nat.add_right_comm, stringVec_add_self (b + 1) t] at h
-    rw [ite_eq_right b.succ_ne_zero, Nat.add_sub_cancel, ← flip_removeLeft]
+    rw [ite_eq_right b.succ_ne_zero, Nat.add_sub_cancel]
     refine h.trans ?_
     congr 2; push_cast; ring
 
 /-- The operator `L` on a right string. -/
-private theorem removeLeft_flip (b t : ℕ) :
+private theorem removeLeft_flip (hL : M.removeLeft c = 0) (hS : M.scale c = p ^ (m : ℤ) • c)
+    (b t : ℕ) :
     M.removeLeft (M.flip.dividedLeft b (M.flip.adString c t)) =
       (p ^ (1 - t : ℤ) * (1 - p ^ (2 * ((m : ℤ) - t + 1)))) •
           (if t = 0 then 0 else M.flip.dividedLeft b (M.flip.adString c (t - 1))) +
         p ^ ((m : ℤ) - 2 * t + 1 - b) •
           if b = 0 then 0 else M.flip.dividedLeft (b - 1) (M.flip.adString c t) := by
-  rw [← flip_removeRight]
+  rw [← flip_removeRight] at hL ⊢
+  rw [← flip_scale] at hS
   rcases t with _ | t
   · rcases b with _ | b
-    · simpa using hc.removeLeft_eq_zero
-    · have h := removeRight_stringVec_zero (quantumFactorial_ne_zero hp (b + 1))
-        hc.flip.removeRight_eq_zero hc.flip.scale_eq
+    · simpa using hL
+    · have h := removeRight_stringVec_zero (quantumFactorial_ne_zero hp (b + 1)) hL hS
       rw [stringVec_of_le b.zero_le, stringVec_of_le (b + 1).zero_le] at h
       refine h.trans ?_
       rw [ite_eq_left rfl, smul_zero, zero_add, ite_eq_right b.succ_ne_zero]
       congr 2; push_cast; ring
-  · have h := removeRight_stringVec_succ (quantumFactorial_ne_zero hp (b + t + 1))
-      hc.flip.removeRight_eq_zero hc.flip.scale_eq t
+  · have h := removeRight_stringVec_succ (quantumFactorial_ne_zero hp (b + t + 1)) hL hS
+      t
     rw [stringVec_add_self b t, Nat.add_assoc, stringVec_add_self b (t + 1)] at h
     refine h.trans ?_
     rw [ite_eq_right t.succ_ne_zero, Nat.add_sub_cancel]
@@ -528,7 +540,7 @@ private theorem isCoord_left : G b t s = p ^ ((b : ℤ) - s) * (1 - p ^ (2 * ((m
       (if t = 0 then 0 else G b (t - 1) s) +
     p ^ ((m : ℤ) - t - s) * (if b = 0 then 0 else G (b - 1) t s) := by
   have h0 := hp.ne_zero
-  have h := removeLeft_flip hc hp b t
+  have h := removeLeft_flip hp hc.removeLeft_eq_zero hc.scale_eq b t
   rw [(hG b t).eq_sum, hk] at h
   simp only [map_sum, map_smul, removeLeft_stringVec_succ (quantumFactorial_ne_zero hp (k + 1))
     hc.removeLeft_eq_zero, smul_smul] at h
@@ -547,7 +559,7 @@ private theorem isCoord_right : (1 - p ^ (2 * ((m : ℤ) - s))) * G b t (s + 1) 
     p ^ ((s : ℤ) + 1 - b) * (if b = 0 then 0 else G (b - 1) t s) -
       p ^ ((m : ℤ) - k) * G b t s := by
   have h0 := hp.ne_zero
-  have h := removeRight_flip hc hp b t
+  have h := removeRight_flip hp hc.removeRight_eq_zero b t
   rw [(hG b t).eq_sum, hk, sum_range_succ'] at h
   simp only [map_add, map_sum, map_smul,
     removeRight_stringVec_succ (quantumFactorial_ne_zero hp (k + 1)) hc.removeRight_eq_zero
@@ -597,7 +609,7 @@ private theorem flip_eq_stringVec_of_eq_zero (h0 : p = 0) (b : ℕ) {t : ℕ} (h
 
 variable (A : Type*) [CommRing A] [IsLocalRing A] [Algebra A K]
 
-/-- **The two families of strings through a primitive vector agree modulo the maximal ideal.** Let
+/-- **The left and right strings of a primitive vector agree modulo the maximal ideal.** Let
 `p` be the image of an element of the maximal ideal of the local ring `A`, let `c` be primitive
 of weight `m ≥ 0` with `κ_(m+1) = 0`, and let `t ≤ m`. Then `r^(b) κ*_t` has coordinates in the left
 strings `l^(b+t-s) κ_s` that are congruent to `1` for `s = min b (m - t)` and to `0` otherwise,
@@ -623,7 +635,7 @@ theorem exists_isCoord_sub_mem_coeSubmodule
   obtain ⟨a, ha, rfl⟩ := (IsLocalization.mem_coeSubmodule K _).1 hpA
   have hp := isGenericQuantumParameter_map_of_mem_maximalIdeal h0 ha
   choose G hG using fun b t => exists_isCoord_iff_mem_span.2
-    (flip_mem_span hc hm (quantumFactorial_ne_zero hp (b + t)))
+    (flip_mem_span hc.scale_eq hm (quantumFactorial_ne_zero hp (b + t)))
   refine ⟨G b t, hG b t, fun s => IsTransition.sub_mem ⟨?_, ?_, ?_, ?_, ?_⟩ h0 ha b t s ht⟩
   · have h := (hG 0 0).unique hc (quantumFactorial_ne_zero hp m) (n := 0) (by simp) hc0
       (by simpa [stringVec_of_le] using isCoord_stringVec M c (n := 0) le_rfl m.zero_le)

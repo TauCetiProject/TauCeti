@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
-public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Module.LinearMap.LoweringString
 import TauCeti.QuantumGroups.QuantumInteger.SkewCommute
 
@@ -482,26 +482,27 @@ section independence
 
 open Finset
 
-variable {M} {m : ℕ} {c : V} (hc : M.IsPrimitive m c)
-include hc
+variable {M} {m : ℕ} {c : V}
 
-/-- If `[m]! ≠ 0`, `c` is a nonzero primitive vector of weight `m` and `s ≤ m`, the vector `κ_s` is
-nonzero. -/
-theorem adString_ne_zero (hm : quantumFactorial p m ≠ 0) (hc0 : c ≠ 0) {s : ℕ} (hs : s ≤ m) :
-    M.adString c s ≠ 0 := by
+/-- If `[m]! ≠ 0`, `c` is a nonzero vector of weight `m` killed by the right removal operator, and
+`s ≤ m`, then the vector `κ_s` is nonzero. -/
+theorem adString_ne_zero (hR : M.removeRight c = 0) (hS : M.scale c = p ^ (m : ℤ) • c)
+    (hm : quantumFactorial p m ≠ 0) (hc0 : c ≠ 0) {s : ℕ} (hs : s ≤ m) : M.adString c s ≠ 0 := by
   induction s with
   | zero => simpa
   | succ s ih =>
     intro h
     have hp := ne_zero_of_quantumFactorial_ne_zero (by omega) hm
-    have h1 := removeRight_adString_succ (quantumFactorial_ne_zero_of_le hs hm)
-      hc.removeRight_eq_zero hc.scale_eq
+    have h1 := removeRight_adString_succ (quantumFactorial_ne_zero_of_le hs hm) hR hS
     rw [h, map_zero, eq_comm, smul_eq_zero] at h1
     refine h1.elim (fun h2 => ?_) (ih (by omega))
     refine quantumInteger_ne_zero_of_quantumFactorial_ne_zero hm (k := (m : ℤ) - s) (by omega)
       (by omega) ?_
     rw [quantumInteger_eq_zero_iff hp]
     exact (sub_eq_zero.1 ((mul_eq_zero.1 h2).resolve_left (zpow_ne_zero _ hp))).symm
+
+variable (hc : M.IsPrimitive m c)
+include hc
 
 /-- If `[m]!` and `[n]!` are not `0` and `c` is a nonzero primitive vector of weight `m`, a
 vanishing linear combination of the vectors `M.stringVec c n s`, `s ≤ m`, has coefficient `0` at
@@ -528,7 +529,8 @@ theorem eq_zero_of_sum_stringVec_eq_zero (hm : quantumFactorial p m ≠ 0) {n : 
     rcases hsn.eq_or_lt with rfl | hlt
     · rw [sum_eq_single (n + 1)] at h
       · rw [stringVec_of_le le_rfl, Nat.sub_self, dividedLeft_zero] at h
-        exact (smul_eq_zero.1 h).resolve_right (adString_ne_zero hc hm hc0 hsm)
+        exact (smul_eq_zero.1 h).resolve_right
+          (adString_ne_zero hc.removeRight_eq_zero hc.scale_eq hm hc0 hsm)
       · intro j hj hne
         rcases lt_or_ge (n + 1) j with h' | h'
         · rw [stringVec_of_lt h', smul_zero]
@@ -541,19 +543,13 @@ vectors `M.stringVec c n s`, `s ≤ min n m`, are linearly independent. -/
 theorem linearIndepOn_stringVec (hm : quantumFactorial p m ≠ 0) {n : ℕ}
     (hn : quantumFactorial p n ≠ 0) (hc0 : c ≠ 0) :
     LinearIndepOn K (M.stringVec c n) (Set.Iic (min n m)) := by
-  rw [← Finset.coe_Iic, linearIndepOn_finset_iff]
+  rw [← Finset.coe_Iic, ← Nat.range_succ_eq_Iic, linearIndepOn_finset_iff]
   intro g hg s hs
-  have hs' : s ≤ n ∧ s ≤ m := by simpa using hs
-  have h : ∑ s ∈ range (m + 1), (if s ≤ n then g s else 0) • M.stringVec c n s = 0 := by
-    rw [← hg]
-    refine (sum_subset (fun i hi => ?_) fun i hi hi' => ?_).symm.trans
-      (sum_congr rfl fun i hi => ?_)
-    · have : i ≤ n ∧ i ≤ m := by simpa using hi
-      exact mem_range.2 (by omega)
-    · have h1 : ¬ i ≤ n := fun h => hi' (by simp at hi ⊢; omega)
-      rw [ite_eq_right h1, zero_smul]
-    · rw [ite_eq_left (by simp at hi; omega)]
-  simpa [hs'.1] using eq_zero_of_sum_stringVec_eq_zero hc hm hn hc0 h hs'.2 hs'.1
+  have hs' : s < min n m + 1 := mem_range.1 hs
+  have h : ∑ s ∈ range (m + 1), (if s < min n m + 1 then g s else 0) • M.stringVec c n s = 0 := by
+    simp only [ite_zero_smul]
+    rwa [sum_range_ite_lt _ (by omega)]
+  simpa [hs'] using eq_zero_of_sum_stringVec_eq_zero hc hm hn hc0 h (s := s) (by omega) (by omega)
 
 end independence
 
