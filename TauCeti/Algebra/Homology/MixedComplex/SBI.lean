@@ -147,6 +147,17 @@ the `u ^ 0`-column and multiplication by `u`. -/
 noncomputable abbrev cyclicShortComplex : ShortComplex (ChainComplex C ℤ) :=
   ShortComplex.mk M.toCyclic M.cyclicS M.toCyclic_cyclicS
 
+/-- The `u ^ 0`-component of the boundary of a chain `x` of `CC(M)` is `b x_0 + B x_1`, where `x_1`
+is the `u ^ 0`-component of `u x`. -/
+@[reassoc]
+lemma cyclic_d_cyclicπZero (n m : ℤ) :
+    M.cyclic.d n m ≫ M.cyclicπZero m =
+      M.cyclicπZero n ≫ M.complex.d n m +
+        M.cyclicS.f n ≫ M.cyclicπZero (n - 2) ≫ M.B (n - 2) m := by
+  refine M.cyclic_hom_ext fun i ↦ ?_
+  rcases i with _ | _ | i <;>
+    simp [cyclicι_d_zero_assoc, cyclicι_d_succ_assoc]
+
 /-- The inverse of multiplication by `u` in degree `n`, the inclusion `CC(M)_{n - 2} ⟶ CC(M)_n`
 moving the column of `u ^ (-i)` to that of `u ^ (-(i + 1))`. -/
 private noncomputable def cyclicShiftTwoι (n : ℤ) : M.cyclic.X (n - 2) ⟶ M.cyclic.X n :=
@@ -268,6 +279,7 @@ lemma homologyMap_toCyclic_cyclicHomologyS (n : ℤ) :
 
 /-- The map `S : HC_n(M) ⟶ HC_{n - 2}(M)` of Connes' `SBI` sequence sends the class of a cycle
 `z` of `CC(M)_n` to the class of `u z`. -/
+@[reassoc]
 theorem liftCycles_homologyπ_cyclicHomologyS {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X n)
     (hz : z ≫ M.cyclic.d n (n - 1) = 0) :
     M.cyclic.liftCycles z (n - 1) (by simp) hz ≫ M.cyclic.homologyπ n ≫ M.cyclicHomologyS n =

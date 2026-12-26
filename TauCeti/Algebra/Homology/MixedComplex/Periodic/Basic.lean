@@ -40,11 +40,17 @@ coefficient `1` in `∏_{i ∈ ℤ} k` is not a Laurent series.
   the coefficients `c`.
 * `TauCeti.MixedComplex.periodicCyclicStageInclusion M r`: the inclusion of the stage `r` into the
   stage `r + 1`.
+* `TauCeti.MixedComplex.periodicCyclicStageιZero M r`,
+  `TauCeti.MixedComplex.periodicCyclicStageTail M r`: the inclusion of the lowest coefficient of a
+  stage, and the morphism forgetting it.
+* `TauCeti.MixedComplex.periodicCyclicStageZeroIso M`: the stage `0` is `CC⁻(M)`.
 * `TauCeti.MixedComplex.periodicCyclic`: the periodic cyclic complex `CP(M)`, the colimit of the
   stages, in a preadditive category with products and colimits indexed by `ℕ`.
 * `TauCeti.MixedComplex.toPeriodicCyclic M r`: the map from the stage `r` to `CP(M)`.
 * `TauCeti.MixedComplex.periodicCyclicDesc`: the chain map out of `CP(M)` given by compatible
   chain maps out of the stages.
+* `TauCeti.MixedComplex.periodicCyclicXDesc`: the morphism out of a term of `CP(M)` given by
+  compatible morphisms out of the terms of the stages.
 * `TauCeti.MixedComplex.periodicCyclicXIso M n`: the term of `CP(M)` in degree `n` is the colimit
   of the terms of the stages in degree `n`.
 * `TauCeti.MixedComplex.periodicCyclicMap`, `TauCeti.MixedComplex.periodicCyclicFunctor`:
@@ -170,19 +176,129 @@ lemma periodicCyclicStageInclusion_f_π_succ (r : ℕ) (n : ℤ) (j : ℕ) :
       M.periodicCyclicStageπ r n j ≫ (M.complex.XIsoOfEq (by omega)).hom :=
   M.periodicCyclicStageLift_π _ (j + 1)
 
+/-- The inclusion `M_{n - 2 r} ⟶ (u ^ (-r) CC⁻(M))_n` of the lowest coefficient of the stage `r`,
+that of `u ^ (-r)`: the other coefficients are zero. -/
+noncomputable def periodicCyclicStageιZero (r : ℕ) (n : ℤ) :
+    M.complex.X (n - 2 * r) ⟶ (M.periodicCyclicStage r).X n :=
+  M.periodicCyclicStageLift fun
+    | 0 => (M.complex.XIsoOfEq (by simp)).hom
+    | _ + 1 => 0
+
+/-- The `u ^ (-r)`-coefficient of `periodicCyclicStageιZero` is the identity. -/
+@[reassoc (attr := simp)]
+lemma periodicCyclicStageιZero_π_zero (r : ℕ) (n : ℤ) :
+    M.periodicCyclicStageιZero r n ≫ M.periodicCyclicStageπ r n 0 =
+      (M.complex.XIsoOfEq (by simp)).hom :=
+  M.periodicCyclicStageLift_π _ 0
+
+/-- The coefficients of `periodicCyclicStageιZero` other than the lowest one vanish. -/
+@[reassoc (attr := simp)]
+lemma periodicCyclicStageιZero_π_succ (r : ℕ) (n : ℤ) (i : ℕ) :
+    M.periodicCyclicStageιZero r n ≫ M.periodicCyclicStageπ r n (i + 1) = 0 :=
+  M.periodicCyclicStageLift_π _ (i + 1)
+
+/-- The boundary of an element `x` in the lowest coefficient `u ^ (-(r + 1))` of the stage `r + 1`
+is `b x` in the same coefficient plus `B x` in the coefficient of `u ^ (-r)`, the lowest one of the
+stage `r`. -/
+@[reassoc]
+lemma periodicCyclicStageιZero_d (r : ℕ) (n m : ℤ) :
+    M.periodicCyclicStageιZero (r + 1) n ≫ (M.periodicCyclicStage (r + 1)).d n m =
+      M.complex.d _ _ ≫ M.periodicCyclicStageιZero (r + 1) m +
+        M.B _ _ ≫ M.periodicCyclicStageιZero r m ≫ (M.periodicCyclicStageInclusion r).f m := by
+  ext (_ | _ | i) <;> simp
+
+/-- The morphism `(u ^ (-(r + 1)) CC⁻(M))_n ⟶ (u ^ (-r) CC⁻(M))_n` forgetting the coefficient of
+`u ^ (-(r + 1))`. It does not commute with the differentials,
+see `TauCeti.MixedComplex.periodicCyclicStage_d_tail`. -/
+noncomputable def periodicCyclicStageTail (r : ℕ) (n : ℤ) :
+    (M.periodicCyclicStage (r + 1)).X n ⟶ (M.periodicCyclicStage r).X n :=
+  M.periodicCyclicStageLift fun j ↦
+    M.periodicCyclicStageπ (r + 1) n (j + 1) ≫ (M.complex.XIsoOfEq (by omega)).hom
+
+/-- The coefficient `j` of `periodicCyclicStageTail` is the coefficient `j + 1`. -/
+@[reassoc (attr := simp)]
+lemma periodicCyclicStageTail_π (r : ℕ) (n : ℤ) (j : ℕ) :
+    M.periodicCyclicStageTail r n ≫ M.periodicCyclicStageπ r n j =
+      M.periodicCyclicStageπ (r + 1) n (j + 1) ≫ (M.complex.XIsoOfEq (by omega)).hom :=
+  M.periodicCyclicStageLift_π _ j
+
+/-- Forgetting the lowest coefficient is a retraction of the stage inclusion. -/
+@[reassoc (attr := simp)]
+lemma periodicCyclicStageInclusion_f_tail (r : ℕ) (n : ℤ) :
+    (M.periodicCyclicStageInclusion r).f n ≫ M.periodicCyclicStageTail r n = 𝟙 _ := by
+  ext j
+  simp
+
+/-- Forgetting the lowest coefficient kills the inclusion of that coefficient. -/
+@[reassoc (attr := simp)]
+lemma periodicCyclicStageιZero_tail (r : ℕ) (n : ℤ) :
+    M.periodicCyclicStageιZero (r + 1) n ≫ M.periodicCyclicStageTail r n = 0 := by
+  ext j
+  simp
+
+/-- An element of the stage `r + 1` is the sum of its part in the stage `r` and its lowest
+coefficient. -/
+lemma periodicCyclicStageTail_inclusion_add_π_ιZero (r : ℕ) (n : ℤ) :
+    M.periodicCyclicStageTail r n ≫ (M.periodicCyclicStageInclusion r).f n +
+      M.periodicCyclicStageπ (r + 1) n 0 ≫ (M.complex.XIsoOfEq (by simp)).hom ≫
+        M.periodicCyclicStageιZero (r + 1) n = 𝟙 _ := by
+  ext (_ | j) <;> simp
+
+/-- Forgetting the lowest coefficient `x` commutes with the differentials up to `B x` in the
+coefficient of `u ^ (-r)`. -/
+@[reassoc]
+lemma periodicCyclicStage_d_tail (r : ℕ) (n m : ℤ) :
+    (M.periodicCyclicStage (r + 1)).d n m ≫ M.periodicCyclicStageTail r m =
+      M.periodicCyclicStageTail r n ≫ (M.periodicCyclicStage r).d n m +
+        M.periodicCyclicStageπ (r + 1) n 0 ≫ M.B _ _ ≫ M.periodicCyclicStageιZero r m := by
+  ext (_ | j) <;> simp
+
 /-- In degree `n`, the inclusion of the stage `r` into the stage `r + 1` is an isomorphism when
 `M_{n - 2 (r + 1)}`, which holds the new coefficient of `u ^ (-(r + 1))`, is zero: its inverse
-renumbers the remaining coefficients back. -/
+forgets that coefficient. -/
 lemma isIso_periodicCyclicStageInclusion_f {r : ℕ} {n : ℤ}
     (h : IsZero (M.complex.X (n - 2 * (r + 1)))) :
     IsIso ((M.periodicCyclicStageInclusion r).f n) :=
-  ⟨M.periodicCyclicStageLift fun j ↦
-      M.periodicCyclicStageπ (r + 1) n (j + 1) ≫ (M.complex.XIsoOfEq (by omega)).hom,
-    by ext j; simp,
-    by
-      ext (_ | j)
-      · exact (h.of_iso (M.complex.XIsoOfEq (by omega))).eq_of_tgt _ _
-      · simp⟩
+  ⟨M.periodicCyclicStageTail r n, M.periodicCyclicStageInclusion_f_tail r n, by
+    have h₀ : M.periodicCyclicStageπ (r + 1) n 0 = 0 :=
+      (h.of_iso (M.complex.XIsoOfEq (by simp))).eq_of_tgt _ _
+    simpa [h₀] using M.periodicCyclicStageTail_inclusion_add_π_ιZero r n⟩
+
+/-- The stage `0` is the negative cyclic complex `CC⁻(M)`, with the same coefficients. -/
+noncomputable def periodicCyclicStageZeroIso : M.periodicCyclicStage 0 ≅ M.negativeCyclic where
+  hom :=
+    { f n := M.negativeCyclicLift n fun i ↦
+        M.periodicCyclicStageπ 0 n i ≫ (M.complex.XIsoOfEq (by simp)).hom
+      comm' n m _ := by ext (_ | i) <;> simp }
+  inv :=
+    { f n := M.periodicCyclicStageLift fun i ↦
+        M.negativeCyclicπ n i ≫ (M.complex.XIsoOfEq (by simp)).hom
+      comm' n m _ := by
+        ext (_ | i) <;> simp [negativeCyclic_d_π_zero_assoc, negativeCyclic_d_π_succ_assoc] }
+  hom_inv_id := by
+    ext n : 1
+    ext i
+    simp
+  inv_hom_id := by
+    ext n : 1
+    ext i
+    simp
+
+/-- The identification of the stage `0` with `CC⁻(M)` is the identity on coefficients. -/
+@[reassoc (attr := simp)]
+lemma periodicCyclicStageZeroIso_hom_f_π (n : ℤ) (i : ℕ) :
+    M.periodicCyclicStageZeroIso.hom.f n ≫ M.negativeCyclicπ n i =
+      M.periodicCyclicStageπ 0 n i ≫
+        (M.complex.XIsoOfEq (by simp : n - 2 * ((0 : ℕ) : ℤ) + 2 * i = n + 2 * i)).hom :=
+  M.negativeCyclicLift_π _ _ i
+
+/-- The identification of `CC⁻(M)` with the stage `0` is the identity on coefficients. -/
+@[reassoc (attr := simp)]
+lemma periodicCyclicStageZeroIso_inv_f_π (n : ℤ) (i : ℕ) :
+    M.periodicCyclicStageZeroIso.inv.f n ≫ M.periodicCyclicStageπ 0 n i =
+      M.negativeCyclicπ n i ≫
+        (M.complex.XIsoOfEq (by simp : n + 2 * i = n - 2 * ((0 : ℕ) : ℤ) + 2 * i)).hom :=
+  M.periodicCyclicStageLift_π _ i
 
 /-- The sequence of stages `CC⁻(M) ⟶ u ^ (-1) CC⁻(M) ⟶ u ^ (-2) CC⁻(M) ⟶ ⋯`. -/
 noncomputable def periodicCyclicDiagram : ℕ ⥤ ChainComplex C ℤ :=
@@ -248,6 +364,31 @@ lemma periodicCyclicStageInclusion_comp_periodicCyclicStageMap (f : M ⟶ N) (r 
   ext n : 1
   ext (_ | j) <;>
     simp [HomologicalComplex.XIsoOfEq_hom_naturality]
+
+/-- Forgetting the lowest coefficient is natural in the mixed complex. -/
+@[reassoc]
+lemma periodicCyclicStageMap_f_tail (f : M ⟶ N) (r : ℕ) (n : ℤ) :
+    (periodicCyclicStageMap f (r + 1)).f n ≫ N.periodicCyclicStageTail r n =
+      M.periodicCyclicStageTail r n ≫ (periodicCyclicStageMap f r).f n := by
+  ext j
+  simp [HomologicalComplex.XIsoOfEq_hom_naturality]
+
+/-- The identification of the stage `0` with `CC⁻` is natural in the mixed complex. -/
+@[reassoc]
+lemma periodicCyclicStageZeroIso_hom_naturality (f : M ⟶ N) :
+    periodicCyclicStageMap f 0 ≫ N.periodicCyclicStageZeroIso.hom =
+      M.periodicCyclicStageZeroIso.hom ≫ negativeCyclicMap f := by
+  ext n : 1
+  ext i
+  simp [HomologicalComplex.XIsoOfEq_hom_naturality]
+
+/-- The identification of `CC⁻` with the stage `0` is natural in the mixed complex. -/
+@[reassoc]
+lemma periodicCyclicStageZeroIso_inv_naturality (f : M ⟶ N) :
+    negativeCyclicMap f ≫ N.periodicCyclicStageZeroIso.inv =
+      M.periodicCyclicStageZeroIso.inv ≫ periodicCyclicStageMap f 0 := by
+  rw [Iso.comp_inv_eq, Category.assoc, periodicCyclicStageZeroIso_hom_naturality,
+    Iso.inv_hom_id_assoc]
 
 /-- The natural transformation between the sequences of stages induced by a morphism of mixed
 complexes. -/
@@ -324,6 +465,35 @@ lemma toPeriodicCyclic_f_periodicCyclicXIso_hom (r : ℕ) (n : ℤ) :
     (M.toPeriodicCyclic r).f n ≫ (M.periodicCyclicXIso n).hom =
       colimit.ι (M.periodicCyclicDiagram ⋙ HomologicalComplex.eval C _ n) r :=
   ι_preservesColimitIso_hom (HomologicalComplex.eval C _ n) M.periodicCyclicDiagram r
+
+/-- Two morphisms out of `CP(M)_n` agreeing on every stage are equal. -/
+lemma periodicCyclicX_hom_ext {n : ℤ} {Z : C} {f g : M.periodicCyclic.X n ⟶ Z}
+    (h : ∀ r, (M.toPeriodicCyclic r).f n ≫ f = (M.toPeriodicCyclic r).f n ≫ g) : f = g :=
+  (isColimitOfPreserves (HomologicalComplex.eval C _ n)
+    (colimit.isColimit M.periodicCyclicDiagram)).hom_ext h
+
+/-- The morphism out of `CP(M)_n` given by morphisms out of the terms of the stages in degree `n`
+compatible with the stage inclusions. -/
+noncomputable def periodicCyclicXDesc {n : ℤ} {Z : C}
+    (g : ∀ r, (M.periodicCyclicStage r).X n ⟶ Z)
+    (hg : ∀ r, (M.periodicCyclicStageInclusion r).f n ≫ g (r + 1) = g r) :
+    M.periodicCyclic.X n ⟶ Z :=
+  (isColimitOfPreserves (HomologicalComplex.eval C _ n)
+    (colimit.isColimit M.periodicCyclicDiagram)).desc
+    { pt := Z
+      ι := NatTrans.ofSequence g fun r ↦ by
+        rw [Functor.comp_map, periodicCyclicDiagram_map_succ]
+        exact (hg r).trans (Category.comp_id _).symm }
+
+/-- The morphism out of `CP(M)_n` built from morphisms out of the terms of the stages restricts to
+them. -/
+@[reassoc (attr := simp)]
+lemma toPeriodicCyclic_f_periodicCyclicXDesc {n : ℤ} {Z : C}
+    (g : ∀ r, (M.periodicCyclicStage r).X n ⟶ Z)
+    (hg : ∀ r, (M.periodicCyclicStageInclusion r).f n ≫ g (r + 1) = g r) (r : ℕ) :
+    (M.toPeriodicCyclic r).f n ≫ M.periodicCyclicXDesc g hg = g r :=
+  (isColimitOfPreserves (HomologicalComplex.eval C _ n)
+    (colimit.isColimit M.periodicCyclicDiagram)).fac _ r
 
 /-- If `M` vanishes in negative degrees, the map from the stage `u ^ (-r) CC⁻(M)` to `CP(M)` is an
 isomorphism in every degree `n ≤ 2 r + 1`: from the stage `r` on, the stage inclusions are

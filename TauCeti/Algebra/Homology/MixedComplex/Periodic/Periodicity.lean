@@ -107,6 +107,16 @@ lemma periodicCyclicStageU_f_π_succ (r : ℕ) (n : ℤ) (i : ℕ) :
       M.periodicCyclicStageπ r (n + 2) i ≫ (M.complex.XIsoOfEq (by omega)).hom :=
   M.periodicCyclicStageLift_π _ (i + 1)
 
+/-- Dropping the coefficient of `u ^ (-(r + 1))` from `u x`, for `x` in the stage `r + 1`: the
+result is `u` times the tail of `x`, plus `u` times the lowest term of `x`. -/
+@[reassoc]
+lemma periodicCyclicStageU_f_tail (r : ℕ) (n : ℤ) :
+    (M.periodicCyclicStageU (r + 1)).f n ≫ M.periodicCyclicStageTail r n =
+      M.periodicCyclicStageTail r (n + 2) ≫ (M.periodicCyclicStageU r).f n +
+        M.periodicCyclicStageπ (r + 1) (n + 2) 0 ≫
+          (M.complex.XIsoOfEq (by push_cast; omega)).hom ≫ M.periodicCyclicStageιZero r n := by
+  ext (_ | i) <;> simp
+
 /-- The inverse of multiplication by `u`, from the stage `u ^ (-r) CC⁻(M)` to the stage
 `u ^ (-(r + 1)) CC⁻(M)` reindexed by `n ↦ n + 2`. Both have `CC⁻(M)_{n - 2 r}` in degree `n`, and
 the coefficient of `u ^ (i - r)` is sent to that of `u ^ (i - (r + 1))`. -/
@@ -276,6 +286,18 @@ noncomputable def periodicCyclicUIso : M.periodicCyclicShiftTwo ≅ M.periodicCy
 instance : IsIso M.periodicCyclicU :=
   M.periodicCyclicUIso.isIso_hom
 
+/-- For a cycle `z` of `CP(M)_n`, its image `u z` in `CP(M)_{n - 2}` is a cycle. -/
+lemma comp_periodicCyclicU_f_d_eq_zero {n : ℤ} {A : C} (z : A ⟶ M.periodicCyclic.X n)
+    (hz : z ≫ M.periodicCyclic.d n (n - 1) = 0) :
+    (z ≫ (M.periodicCyclic.XIsoOfEq (by omega : n = n - 2 + 2)).hom ≫
+        M.periodicCyclicU.f (n - 2)) ≫ M.periodicCyclic.d (n - 2) (n - 3) = 0 := by
+  have h : (z ≫ (M.periodicCyclic.XIsoOfEq (by omega : n = n - 2 + 2)).hom) ≫
+      M.periodicCyclicShiftTwo.d (n - 2) (n - 3) = 0 :=
+    (M.periodicCyclic.comp_restriction_embeddingDown'Add_d_eq_zero_iff 2 (sub_add_cancel n 2)
+      (by omega : n - 3 + 2 = n - 1) _).2 (by simpa using hz)
+  rw [Category.assoc, Category.assoc, M.periodicCyclicU.comm, ← Category.assoc,
+    ← Category.assoc, h, zero_comp]
+
 variable {M} {N : MixedComplex C}
 
 /-- The restriction of `CP(f)` to `CP(M)[-2] ⟶ CP(N)[-2]` restricts to the map induced by `f` on
@@ -349,6 +371,24 @@ lemma periodicCyclicHomologyUIso_inv (n : ℤ) :
   rw [periodicCyclicHomologyUIso_hom, periodicCyclicHomologyU_def, Category.assoc,
     ← HomologicalComplex.homologyMap_comp_assoc, ← periodicCyclicUIso_hom, ← periodicCyclicUIso_inv,
     Iso.hom_inv_id, HomologicalComplex.homologyMap_id, Category.id_comp, Iso.inv_hom_id]
+
+/-- The map `u : HP_n(M) ⟶ HP_{n - 2}(M)` sends the class of a cycle `z` of `CP(M)_n` to the class
+of `u z`. -/
+@[reassoc]
+theorem liftCycles_homologyπ_periodicCyclicHomologyU {n : ℤ} {A : C}
+    (z : A ⟶ M.periodicCyclic.X n) (hz : z ≫ M.periodicCyclic.d n (n - 1) = 0) :
+    M.periodicCyclic.liftCycles z (n - 1) (by simp) hz ≫ M.periodicCyclic.homologyπ n ≫
+        M.periodicCyclicHomologyU n =
+      M.periodicCyclic.liftCycles
+          (z ≫ (M.periodicCyclic.XIsoOfEq (by omega : n = n - 2 + 2)).hom ≫
+            M.periodicCyclicU.f (n - 2)) (n - 3) (by simp; omega)
+          (M.comp_periodicCyclicU_f_d_eq_zero z hz) ≫
+        M.periodicCyclic.homologyπ (n - 2) := by
+  rw [periodicCyclicHomologyU_def,
+    ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_inv_assoc _ _ _ z (n - 3) (n - 1)
+      (by simp; omega) (by simp) hz,
+    HomologicalComplex.homologyπ_naturality, HomologicalComplex.liftCycles_comp_cyclesMap_assoc]
+  simp only [Category.assoc]
 
 /-- On the classes coming from the stage `u ^ (-r) CC⁻(M)`, the map `u : HP_n(M) ⟶ HP_{n - 2}(M)`
 is induced by multiplication by `u` on that stage. -/

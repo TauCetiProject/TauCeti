@@ -147,6 +147,15 @@ lemma negativeCyclicιZero_π_succ (n : ℤ) (i : ℕ) :
     M.negativeCyclicιZero n ≫ M.negativeCyclicπ n (i + 1) = 0 :=
   M.negativeCyclicLift_π _ _ _
 
+/-- The boundary of the family with `u ^ 0`-coefficient `x` and all other coefficients zero is `b x`
+in the `u ^ 0`-coefficient plus `u` times `B x`. -/
+@[reassoc]
+lemma negativeCyclicιZero_d (n m : ℤ) :
+    M.negativeCyclicιZero n ≫ M.negativeCyclic.d n m =
+      M.complex.d n m ≫ M.negativeCyclicιZero m +
+        M.B n (m + 2) ≫ M.negativeCyclicιZero (m + 2) ≫ M.negativeCyclicU.f m := by
+  ext (_ | _ | i) <;> simp [negativeCyclic_d_π_succ]
+
 /-- Transporting along an equality of degrees commutes with the inclusion of the
 `u ^ 0`-coefficient. -/
 @[reassoc]
@@ -223,16 +232,13 @@ coefficients zero is a cycle of `CC⁻(M)_n`. -/
 lemma comp_B_negativeCyclicιZero_d_eq_zero {n : ℤ} {A : C} (x : A ⟶ M.complex.X (n - 1))
     (hx : x ≫ M.complex.d (n - 1) (n - 2) = 0) :
     (x ≫ M.B (n - 1) n ≫ M.negativeCyclicιZero n) ≫ M.negativeCyclic.d n (n - 1) = 0 := by
-  refine M.negativeCyclic_hom_ext fun i ↦ ?_
-  rcases i with _ | i
-  · -- the `u ^ 0`-coefficient of the boundary is `b B x = -B b x = 0`
-    have h := M.d_B_add_B_d_of_eq (i := n - 1) (j := n - 2) (j' := n)
-      (k := n - 1 + 2 * ((0 : ℕ) : ℤ)) (by omega) (by omega) (by omega)
-    simp only [Category.assoc, negativeCyclic_d_π_zero, negativeCyclicιZero_π_zero_assoc,
-      HomologicalComplex.XIsoOfEq_hom_comp_d, zero_comp]
+  -- the `u ^ 0`-coefficient of the boundary is `b B x = -B b x = 0`, the `u ^ 1`-coefficient is
+  -- `B B x = 0`, and the higher ones vanish
+  have h := M.d_B_add_B_d_of_eq (i := n - 1) (j := n - 2) (j' := n) (k := n - 1) (by omega)
+    (by omega) (by omega)
+  have h' : x ≫ M.B (n - 1) n ≫ M.complex.d n (n - 1) = 0 := by
     rw [eq_neg_of_add_eq_zero_right h, Preadditive.comp_neg, reassoc_of% hx, zero_comp, neg_zero]
-  · -- the `u ^ 1`-coefficient is `B B x = 0`, and the higher ones vanish
-    rcases i with _ | i <;> simp
+  simp [negativeCyclicιZero_d, reassoc_of% h', B_B_assoc]
 
 /-- For a cycle `z` of `CC⁻(M)_n`, its image `u z` in `CC⁻(M)_{n - 2}` is a cycle. -/
 lemma comp_negativeCyclicU_f_d_eq_zero {n : ℤ} {A : C} (z : A ⟶ M.negativeCyclic.X n)
@@ -325,6 +331,14 @@ noncomputable def negativeCyclicHomologyU (n : ℤ) :
   (M.negativeCyclic.restrictionAddHomologyIso 2 (n - 2) n (sub_add_cancel n 2)).inv ≫
     HomologicalComplex.homologyMap M.negativeCyclicU (n - 2)
 
+/-- The map `u : HC⁻_n(M) ⟶ HC⁻_{n - 2}(M)` is the map induced by multiplication by `u` on homology,
+through the identification of `HC⁻_n(M)` with the homology of `CC⁻(M)[-2]` in degree `n - 2`. -/
+lemma negativeCyclicHomologyU_def (n : ℤ) :
+    M.negativeCyclicHomologyU n =
+      (M.negativeCyclic.restrictionAddHomologyIso 2 (n - 2) n (sub_add_cancel n 2)).inv ≫
+        HomologicalComplex.homologyMap M.negativeCyclicU (n - 2) := by
+  rw [negativeCyclicHomologyU]
+
 @[reassoc (attr := simp)]
 lemma negativeCyclicHomologyU_homologyMap_fromNegativeCyclic (n : ℤ) :
     M.negativeCyclicHomologyU n ≫ HomologicalComplex.homologyMap M.fromNegativeCyclic (n - 2) =
@@ -333,6 +347,7 @@ lemma negativeCyclicHomologyU_homologyMap_fromNegativeCyclic (n : ℤ) :
 
 /-- The map `u : HC⁻_n(M) ⟶ HC⁻_{n - 2}(M)` sends the class of a cycle `z` of `CC⁻(M)_n` to the
 class of `u z`. -/
+@[reassoc]
 theorem liftCycles_homologyπ_negativeCyclicHomologyU {n : ℤ} {A : C}
     (z : A ⟶ M.negativeCyclic.X n) (hz : z ≫ M.negativeCyclic.d n (n - 1) = 0) :
     M.negativeCyclic.liftCycles z (n - 1) (by simp) hz ≫ M.negativeCyclic.homologyπ n ≫
@@ -452,14 +467,8 @@ theorem liftCycles_homologyπ_negativeCyclicHomologyB {n : ℤ} {A : C}
   have hd : (x ≫ M.B (n - 1) (n - 2 + 2) ≫ M.negativeCyclicιZero (n - 2 + 2)) ≫
       M.negativeCyclicU.f (n - 2) =
         (x ≫ M.negativeCyclicιZero (n - 1)) ≫ M.negativeCyclic.d (n - 1) (n - 2) := by
-    refine M.negativeCyclic_hom_ext fun i ↦ ?_
-    rcases i with _ | _ | i
-    · simp only [Category.assoc, negativeCyclicU_f_π_zero, comp_zero, negativeCyclic_d_π_zero,
-        negativeCyclicιZero_π_zero_assoc, HomologicalComplex.XIsoOfEq_hom_comp_d]
-      rw [← M.complex.d_comp_XIsoOfEq_hom (show n - 2 = n - 2 + 2 * ((0 : ℕ) : ℤ) by simp),
-        reassoc_of% hx, zero_comp]
-    · simp [negativeCyclic_d_π_succ]
-    · simp [negativeCyclic_d_π_succ]
+    rw [Category.assoc, Category.assoc, Category.assoc, negativeCyclicιZero_d,
+      Preadditive.comp_add, reassoc_of% hx, zero_comp, zero_add]
   rw [negativeCyclicHomologyB, reassoc_of% (M.negativeCyclicShortComplex_shortExact.δ_eq (n - 1)
     (n - 2) (by simp; omega) x hx _ hlift _ hd (n - 3) (by simp; omega)),
     ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_hom _ _ _ _ _ (n - 1) _ (by simp)]
