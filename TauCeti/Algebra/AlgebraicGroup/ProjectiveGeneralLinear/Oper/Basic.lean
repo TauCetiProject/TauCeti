@@ -53,6 +53,8 @@ which follow from them, are in `TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneral
 
 * `Derivation.matrixGauge_GL2Borel_mk`: the entries of the gauge transform of a `2 × 2` matrix by an
   upper triangular one.
+* `TauCeti.ProjectiveGeneralLinear.not_isOper_zero`: for `n ≥ 2` the trivial connection is not an
+  oper.
 * `TauCeti.ProjectiveGeneralLinear.IsOper.exists_pointGauge_eq_tangentOfMatrix`: if `n` is
   invertible, every `PGLₙ`-oper is given, up to an upper triangular gauge transformation, by a
   matrix of trace zero with ones on the subdiagonal.
@@ -63,7 +65,9 @@ which follow from them, are in `TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneral
 * `TauCeti.ProjectiveGeneralLinear.tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff`: the
   gauge transformations to canonical form.
 * `TauCeti.ProjectiveGeneralLinear.exists_isOper_pointGauge`: over a differential field with a
-  nonzero derivation every `PGL₂`-connection is gauge equivalent to an oper.
+  nonzero derivation every `PGL₂`-connection is gauge equivalent to an oper. For `PGLₙ`, in
+  characteristic zero, this is
+  `TauCeti.ProjectiveGeneralLinear.exists_isOper_pointGauge_pointOfMatrix`.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff`: if `2` is not a zero divisor,
   opers in canonical form have no automorphisms and are pairwise not isomorphic. The isomorphisms
   over any `B` are in `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff_exists`.
@@ -200,6 +204,14 @@ theorem isOper_tangentOfMatrix_two_iff {A : Matrix (Fin 2) (Fin 2) B} :
   rw [isOper_tangentOfMatrix_iff, Fin.forall_not_isMax_iff (p := fun j i ↦ IsUnit (A i j)),
     Fin.forall_fin_one, Fin.succ_zero_eq_one, Fin.castSucc_zero]
   exact and_iff_right (isUpperHessenberg_fin_iff.2 fun i j hij ↦ by omega)
+
+/-- For `n ≥ 2` the trivial connection on the trivial `PGLₙ`-torsor is not an oper. -/
+theorem not_isOper_zero [Nontrivial B] {m : ℕ} (hm : m ≠ 0) :
+    ¬ IsOper (0 : Derivation R (coordinateHopfAlgebra (m + 1) R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra (m + 1) R) B)) := by
+  rw [← map_zero (tangentOfMatrix (R := R) (B := B) (m + 1)), isOper_tangentOfMatrix_iff,
+    Fin.forall_not_isMax_iff (p := fun j i ↦ IsUnit ((0 : Matrix _ _ B) i j))]
+  exact fun h ↦ not_isUnit_zero (h.2 ⟨0, Nat.pos_of_ne_zero hm⟩)
 
 @[simp]
 theorem isOper_operTangent (q : B) : IsOper (operTangent R q) := by
