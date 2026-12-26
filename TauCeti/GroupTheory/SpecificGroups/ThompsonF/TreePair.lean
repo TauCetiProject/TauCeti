@@ -657,23 +657,33 @@ theorem TreePair.IsReduced.ofTreePair_eq_one_iff {p : TreePair} (hp : p.IsReduce
 /-- The generator `x 0` is given by the trees with leaves of depths `1, 2, 2` and `2, 2, 1`. -/
 theorem ofTreePair_eq_x_zero :
     ofTreePair ⟨nil △ (nil △ nil), (nil △ nil) △ nil, rfl⟩ = x 0 := by
-  have h₁ : (x 0 : ℝ ≃o ℝ) (1 / 2) = 1 / 4 := by
-    rw [x_apply_eq_add_div_two 0 (by norm_num)]
-    norm_num
-  have h₂ : (x 0 : ℝ ≃o ℝ) (3 / 4) = 1 / 2 := by
-    rw [x_apply_eq_sub 0 (by norm_num)]
-    norm_num
-  refine ofTreePair_eq_iff.2 ⟨by norm_num [-one_div, h₁, h₂], ?_⟩
-  norm_num [-one_div]
-  refine ⟨⟨-1, fun t h h' ↦ ?_⟩, ⟨0, fun t h h' ↦ ?_⟩, ⟨1, fun t h h' ↦ ?_⟩⟩
-  · rw [x_apply_eq_add_div_two 0 (by norm_num; constructor <;> linarith)]
-    norm_num
+  have hdom : (nil △ (nil △ nil)).dyadicIntervals =
+      [((0 : ℝ), (1 / 2 : ℝ)), (1 / 2, 3 / 4), (3 / 4, 1)] := by
+    norm_num [dyadicIntervals_def]
+  have hcod : ((nil △ nil) △ nil).dyadicIntervals =
+      [((0 : ℝ), (1 / 4 : ℝ)), (1 / 4, 1 / 2), (1 / 2, 1)] := by
+    norm_num [dyadicIntervals_def]
+  have h₁ {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (1 / 2)) : (x 0 : ℝ ≃o ℝ) t = t / 2 := by
+    rw [x_apply_eq_add_div_two 0 ⟨by linarith [ht.1], by linarith [ht.2]⟩]
     ring
-  · rw [x_apply_eq_sub 0 (by norm_num; constructor <;> linarith), h₁]
-    norm_num
+  have h₂ {t : ℝ} (ht : t ∈ Icc (1 / 2 : ℝ) (3 / 4)) : (x 0 : ℝ ≃o ℝ) t = t - 1 / 4 := by
+    rw [x_apply_eq_sub 0 ⟨by linarith [ht.1], by linarith [ht.2]⟩]
     ring
-  · rw [x_apply_eq_two_mul_sub_one 0 (by norm_num; constructor <;> linarith), h₂]
-    norm_num
+  have h₃ {t : ℝ} (ht : t ∈ Icc (3 / 4 : ℝ) 1) : (x 0 : ℝ ≃o ℝ) t = 2 * t - 1 :=
+    x_apply_eq_two_mul_sub_one 0 ⟨by linarith [ht.1], ht.2⟩
+  have h₀ : (x 0 : ℝ ≃o ℝ) 0 = 0 := by rw [h₁ (by norm_num), zero_div]
+  have h_half : (x 0 : ℝ ≃o ℝ) (1 / 2) = 1 / 4 := by rw [h₁ (by norm_num)]; ring
+  have h_three : (x 0 : ℝ ≃o ℝ) (3 / 4) = 1 / 2 := by rw [h₂ (by norm_num)]; ring
+  have h_one : (x 0 : ℝ ≃o ℝ) 1 = 1 := by rw [h₃ (by norm_num)]; ring
+  rw [ofTreePair_eq_iff, hdom, hcod]
+  refine ⟨by simp only [List.map_cons, List.map_nil, Prod.map, h₀, h_half, h_three, h_one], ?_⟩
+  rw [List.forall_mem_cons, List.forall_mem_cons, List.forall_mem_singleton]
+  refine ⟨⟨-1, fun t ht ↦ ?_⟩, ⟨0, fun t ht ↦ ?_⟩, ⟨1, fun t ht ↦ ?_⟩⟩
+  · rw [h₁ ht, h₀, zpow_neg_one]
+    ring
+  · rw [h₂ ht, h_half, zpow_zero]
+    ring
+  · rw [h₃ ht, h_three, zpow_one]
     ring
 
 end ThompsonF
