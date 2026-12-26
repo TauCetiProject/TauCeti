@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.AbsolutelyContinuousCurve
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.PDF
@@ -311,10 +312,10 @@ theorem measureReal_Ioo_huberLeastFavorableMeasure_pos {ε k : ℝ} (hε : ε < 
     0 < (huberLeastFavorableMeasure ε k).real (Ioo (-k) k) := by
   rw [measureReal_Ioo_huberLeastFavorableMeasure hε.le k]
   refine mul_pos (sub_pos.2 hε) ?_
-  rw [Probability.measureReal_gaussianReal_eq_cdf_zero_one 0 one_ne_zero (by linarith)
-    Subset.rfl Ioo_subset_Icc_self]
-  simp only [sub_zero, NNReal.coe_one, Real.sqrt_one, div_one]
-  exact sub_pos.2 (Probability.strictMono_cdf_gaussianReal 0 one_ne_zero (by linarith))
+  exact Probability.measureReal_gaussianReal_pos 0 one_ne_zero
+    (l := ((-k : ℝ) : EReal)) (r := (k : EReal))
+    (EReal.coe_lt_coe_iff.2 (by linarith))
+    fun _ hx ↦ ⟨EReal.coe_lt_coe_iff.1 hx.1, EReal.coe_lt_coe_iff.1 hx.2⟩
 
 private theorem huberLeastFavorableDensity_eqOn_Ioi (ε : ℝ) {k : ℝ} (hk : 0 < k) :
     EqOn (huberLeastFavorableDensity ε k)
@@ -379,7 +380,7 @@ theorem integral_huberLeastFavorableDensity (ε : ℝ) {k : ℝ} (hk : 0 < k) :
       (∫ x in Iio (-k), huberLeastFavorableDensity ε k x) +
         (∫ x in Icc (-k) k, huberLeastFavorableDensity ε k x) +
         ∫ x in Ioi k, huberLeastFavorableDensity ε k x := by
-    rw [← integral_add_compl measurableSet_Iic hint, compl_Iic,
+    rw [← intervalIntegral.integral_Iic_add_Ioi (b := k) hint.integrableOn hint.integrableOn,
       ← Iio_union_Icc_eq_Iic (by linarith : -k ≤ k),
       setIntegral_union (disjoint_left.2 fun x hx1 hx2 ↦ by
         simp only [mem_Iio, mem_Icc] at hx1 hx2; linarith)
@@ -451,14 +452,9 @@ private theorem tendsto_huberCutoffFn_nhdsGT_zero :
 private theorem tendsto_huberCutoffFn_atTop :
     Tendsto (fun k ↦ 2 * gaussianPDFReal 0 1 k / k - 2 * cdf (gaussianReal 0 1) (-k))
       atTop (𝓝 0) := by
-  have h1 : Tendsto (fun k ↦ 2 * gaussianPDFReal 0 1 k / k) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' (a := fun k ↦ 2 * (√(2 * π))⁻¹ / k) ?_ ?_
-    · filter_upwards [eventually_gt_atTop 0] with k hk
-      rw [Real.norm_eq_abs, abs_of_pos (div_pos (mul_pos zero_lt_two
-        (gaussianPDFReal_pos 0 1 k one_ne_zero)) hk)]
-      gcongr
-      simpa using Probability.gaussianPDFReal_le 0 1 k
-    · simpa using tendsto_const_nhds.div_atTop tendsto_id
+  have h1 : Tendsto (fun k ↦ 2 * gaussianPDFReal 0 1 k / k) atTop (𝓝 0) :=
+    (((Probability.tendsto_gaussianPDFReal_cocompact 0 1).mono_left atTop_le_cocompact).const_mul
+      2).div_atTop tendsto_id
   have h2 : Tendsto (fun k ↦ 2 * cdf (gaussianReal 0 1) (-k)) atTop (𝓝 0) := by
     simpa using ((tendsto_cdf_atBot (gaussianReal 0 1)).comp tendsto_neg_atTop_atBot).const_mul 2
   simpa using h1.sub h2
@@ -548,13 +544,12 @@ private theorem huberLeastFavorableMeasure_eq_add_contamination {ε : ℝ} (hε 
     · ring
     · field_simp [hε.1.ne']
       ring
-  rw [huberLeastFavorableMeasure_def, gaussianReal_of_var_ne_zero 0 one_ne_zero]
-  ext s hs
-  simp only [add_apply, smul_apply, smul_eq_mul, withDensity_apply _ hs, gaussianPDF_def]
-  rw [← lintegral_const_mul _ (measurable_gaussianPDFReal 0 1).ennreal_ofReal,
-    ← lintegral_const_mul _ (measurable_huberContaminationDensity ε k).ennreal_ofReal,
-    ← lintegral_add_left ((measurable_gaussianPDFReal 0 1).ennreal_ofReal.const_mul _)]
-  refine setLIntegral_congr_fun hs fun x _ ↦ ?_
+  rw [huberLeastFavorableMeasure_def, gaussianReal_of_var_ne_zero 0 one_ne_zero,
+    ← withDensity_smul _ (measurable_gaussianPDF 0 1),
+    ← withDensity_smul _ (measurable_huberContaminationDensity ε k).ennreal_ofReal,
+    ← withDensity_add_left ((measurable_gaussianPDF 0 1).const_smul _)]
+  refine withDensity_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, gaussianPDF_def]
   rw [hh₀_eq x, ENNReal.ofReal_add (mul_nonneg (sub_pos.2 hε.2).le (gaussianPDFReal_nonneg 0 1 x))
     (mul_nonneg hε.1.le (huberContaminationDensity_nonneg hε k x)),
     ENNReal.ofReal_mul (sub_pos.2 hε.2).le, ENNReal.ofReal_mul hε.1.le]
@@ -614,12 +609,9 @@ theorem integral_deriv_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (hk : 0 �
       exact (continuous_huberScore k).neg.mul (continuous_huberLeastFavorableDensity ε hk)
     exact (contDiff_one_iff_deriv.2
       ⟨fun x ↦ (hg₀_deriv x).differentiableAt, hcont⟩).contDiffOn.absolutelyContinuousOnInterval
-  have hψ_deriv : ∀ᵐ t, HasDerivAt ψ (deriv ψ t) t := by
-    have hall : ∀ᵐ t, ∀ n : ℕ, t ∈ uIcc (-(n : ℝ)) n → DifferentiableAt ℝ ψ t :=
-      ae_all_iff.2 fun n ↦ (hψac (-n) n).ae_differentiableAt
-    filter_upwards [hall] with t ht
-    obtain ⟨n, hn⟩ := exists_nat_ge |t|
-    exact (ht n (by rw [uIcc_of_le (neg_le_self n.cast_nonneg)]; exact abs_le.1 hn)).hasDerivAt
+  have hψ_deriv : ∀ᵐ t, HasDerivAt ψ (deriv ψ t) t :=
+    ((hasRNP_rclike ℝ).ae_differentiableAt_of_forall_absolutelyContinuousOnInterval hψac).mono
+      fun _ h ↦ h.hasDerivAt
   have hψcont : Continuous ψ := continuousOn_univ.1
     ((locallyAbsolutelyContinuousOn_iff.2 fun a b _ ↦ hψac a b).continuousOn ordConnected_univ)
   have hg₀ψ : Integrable (fun x ↦ g₀ x * ψ x) := by

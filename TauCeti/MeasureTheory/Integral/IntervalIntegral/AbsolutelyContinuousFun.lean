@@ -385,9 +385,7 @@ theorem integral_mul_deriv_eq_neg_integral_deriv_mul {A : Type*} [NormedRing A]
         exact eq_top_mono (measure_mono (show Iic a ⊆ s from ha)) Real.volume_Iic)
       hbot
   have htot : ∫ x, (f x * g' x + f' x * g x) = 0 := by
-    rw [← setIntegral_univ, ← Iic_union_Ioi (a := (0 : ℝ)),
-      setIntegral_union (Iic_disjoint_Ioi le_rfl) measurableSet_Ioi
-        hsum.integrableOn hsum.integrableOn,
+    rw [← intervalIntegral.integral_Iic_add_Ioi (b := 0) hsum.integrableOn hsum.integrableOn,
       (sub_eq_zero.1 hbot0).symm, eq_neg_of_add_eq_zero_right htop0, add_neg_cancel]
   rw [integral_add hfg' hf'g] at htot
   exact eq_neg_of_add_eq_zero_left htot
