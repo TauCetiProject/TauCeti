@@ -100,6 +100,7 @@ def pointsMulEquiv : ((Over.post yoneda).obj (Over.mk f) ⟶ (groupSpace x h).ob
 `(f, a)` of `G_x`. -/
 lemma groupSpace_left_app_id (g : (Over.post yoneda).obj (Over.mk f) ⟶ (groupSpace x h).obj) :
     g.left.app (op U) (𝟙 U) = ⟨f, pointsMulEquiv x h f g⟩ :=
+  -- `pointsMulEquiv` is `Over.sigmaPointsMulEquiv` for the presheaf of automorphism groups.
   Over.sigmaOver_left_app_id (P := X.toSchPseudofunctor.automorphismPresheaf x) (Y := Over.mk f) g
 
 /-- The product of two points of `G_x` is the composite of the corresponding automorphisms: the
@@ -118,6 +119,7 @@ lemma pointsMulEquiv_comp {V : Scheme.{u}} (k : V ⟶ U)
         ((Over.post yoneda).map (Over.homMk k rfl : Over.mk (k ≫ f) ⟶ Over.mk f) ≫ g) =
       (X.toSchPseudofunctor.automorphismPresheaf x).map
         (Over.homMk k rfl : Over.mk (k ≫ f) ⟶ Over.mk f).op (pointsMulEquiv x h f g) :=
+  -- `pointsMulEquiv` is `Over.sigmaPointsMulEquiv` for the presheaf of automorphism groups.
   Over.sigmaPointsMulEquiv_comp _ g
 
 end Points
@@ -184,8 +186,10 @@ lemma pointsMulEquiv_comp_groupSpaceMap {U : Scheme.{u}} (k : U ⟶ T)
     (p : (Over.post yoneda).obj (Over.mk k) ⟶ (groupSpace x h).obj) :
     pointsMulEquiv _ hY k (p ≫ (groupSpaceMap x h hY f).hom.hom) =
       (Pseudofunctor.StrongTrans.automorphismPresheafMap f x).app (op (Over.mk k))
-        (pointsMulEquiv x h k p) :=
-  Over.sigmaPointsMulEquiv_comp_map _ p
+        (pointsMulEquiv x h k p) := by
+  rw [groupSpaceMap_def]
+  -- `pointsMulEquiv` is `Over.sigmaPointsMulEquiv` for the presheaves of automorphism groups.
+  exact Over.sigmaPointsMulEquiv_comp_map _ p
 
 /-- **Isomorphisms of automorphism groups.** The homomorphism `G_x ⟶ G_{f x}` of group algebraic
 spaces is an isomorphism exactly when `f` induces an isomorphism of automorphism groups at `x`. -/
@@ -198,16 +202,20 @@ theorem isIso_groupSpaceMap_iff :
 @[simp]
 lemma groupSpaceMap_id :
     groupSpaceMap x h h (𝟙 X.toSchPseudofunctor : X.toSchPseudofunctor ⟶ X.toSchPseudofunctor) =
-      𝟙 (groupSpace x h).toGrp :=
-  (congrArg (Over.sigmaGrp T).map
-    (Pseudofunctor.StrongTrans.automorphismPresheafMap_id x)).trans
-      ((Over.sigmaGrp T).map_id _)
+      𝟙 (groupSpace x h).toGrp := by
+  rw [groupSpaceMap_def]
+  -- `(groupSpace x h).toGrp` is a value of `Over.sigmaGrp T` by definition (`toGrp_groupSpace`).
+  exact (congrArg (Over.sigmaGrp T).map
+    (Pseudofunctor.StrongTrans.automorphismPresheafMap_id x)).trans ((Over.sigmaGrp T).map_id _)
 
 /-- A composite of morphisms of stacks induces the composite of the homomorphisms of automorphism
 groups. -/
 lemma groupSpaceMap_comp : groupSpaceMap x h hZ (Pseudofunctor.StrongTrans.vcomp f g) =
-    groupSpaceMap x h hY f ≫ groupSpaceMap ((f.app (.mk (op T))).toFunctor.obj x) hY hZ g :=
-  (congrArg (Over.sigmaGrp T).map
+    groupSpaceMap x h hY f ≫ groupSpaceMap ((f.app (.mk (op T))).toFunctor.obj x) hY hZ g := by
+  rw [groupSpaceMap_def, groupSpaceMap_def, groupSpaceMap_def]
+  -- The composite is formed at `(groupSpace _ hY).toGrp`, which is a value of `Over.sigmaGrp T` by
+  -- definition (`toGrp_groupSpace`).
+  exact (congrArg (Over.sigmaGrp T).map
     (Pseudofunctor.StrongTrans.automorphismPresheafMap_comp f g x)).trans
       ((Over.sigmaGrp T).map_comp _ _)
 
@@ -225,6 +233,10 @@ its conjugate by `f^* e`. -/
 def groupSpaceIso : (groupSpace x h).toGrp ≅ (groupSpace y h).toGrp :=
   (Over.sigmaGrp T).mapIso (X.toSchPseudofunctor.automorphismPresheafIso e)
 
+lemma groupSpaceIso_def : groupSpaceIso h e =
+    (Over.sigmaGrp T).mapIso (X.toSchPseudofunctor.automorphismPresheafIso e) :=
+  (rfl)
+
 /-- On points, `groupSpaceIso h e` is conjugation by the pullback of `e`. -/
 @[simp↓]
 lemma pointsMulEquiv_comp_groupSpaceIso_hom {U : Scheme.{u}} (f : U ⟶ T)
@@ -236,7 +248,7 @@ lemma pointsMulEquiv_comp_groupSpaceIso_hom {U : Scheme.{u}} (f : U ⟶ T)
   have h' : pointsMulEquiv y h f (p ≫ (groupSpaceIso h e).hom.hom.hom) =
       (X.toSchPseudofunctor.automorphismPresheafIso e).hom.app (op (Over.mk f))
         (pointsMulEquiv x h f p) := by
-    rw [groupSpaceIso, Functor.mapIso_hom]
+    rw [groupSpaceIso_def, Functor.mapIso_hom]
     -- `pointsMulEquiv` is `Over.sigmaPointsMulEquiv` for the presheaf of automorphism groups.
     exact Over.sigmaPointsMulEquiv_comp_map _ p
   rw [h']
@@ -244,15 +256,19 @@ lemma pointsMulEquiv_comp_groupSpaceIso_hom {U : Scheme.{u}} (f : U ⟶ T)
 
 /-- Conjugation by the identity of `x` is the identity of `G_x`. -/
 @[simp]
-lemma groupSpaceIso_refl : groupSpaceIso h (.refl x) = .refl _ :=
-  (congrArg (Over.sigmaGrp T).mapIso (X.toSchPseudofunctor.automorphismPresheafIso_refl x)).trans
-    ((Over.sigmaGrp T).mapIso_refl _)
+lemma groupSpaceIso_refl : groupSpaceIso h (.refl x) = .refl _ := by
+  rw [groupSpaceIso_def, X.toSchPseudofunctor.automorphismPresheafIso_refl]
+  -- `(groupSpace x h).toGrp` is a value of `Over.sigmaGrp T` by definition (`toGrp_groupSpace`).
+  exact (Over.sigmaGrp T).mapIso_refl _
 
 /-- Conjugation by a composite of isomorphisms is the composite of the conjugations. -/
-lemma groupSpaceIso_trans : groupSpaceIso h (e ≪≫ e') = groupSpaceIso h e ≪≫ groupSpaceIso h e' :=
-  (congrArg (Over.sigmaGrp T).mapIso
-    (X.toSchPseudofunctor.automorphismPresheafIso_trans e e')).trans
-      ((Over.sigmaGrp T).mapIso_trans _ _)
+lemma groupSpaceIso_trans :
+    groupSpaceIso h (e ≪≫ e') = groupSpaceIso h e ≪≫ groupSpaceIso h e' := by
+  rw [groupSpaceIso_def, groupSpaceIso_def, groupSpaceIso_def,
+    X.toSchPseudofunctor.automorphismPresheafIso_trans]
+  -- The composite is formed at `(groupSpace y h).toGrp`, which is a value of `Over.sigmaGrp T` by
+  -- definition (`toGrp_groupSpace`).
+  exact (Over.sigmaGrp T).mapIso_trans _ _
 
 /-- The homomorphism of automorphism groups induced by a morphism of stacks `f` is natural in the
 object: conjugation by `e` and by `f e` intertwine the homomorphisms at `x` and at `y`. -/
@@ -260,8 +276,12 @@ lemma groupSpaceIso_hom_comp_groupSpaceMap (hY : IsRepresentableBySpaces (diagon
     (f : X.Hom Y) :
     (groupSpaceIso h e).hom ≫ groupSpaceMap y h hY f =
       groupSpaceMap x h hY f ≫
-        (groupSpaceIso hY ((f.app (.mk (op T))).toFunctor.mapIso e)).hom :=
-  ((Over.sigmaGrp T).map_comp _ _).symm.trans
+        (groupSpaceIso hY ((f.app (.mk (op T))).toFunctor.mapIso e)).hom := by
+  rw [groupSpaceMap_def, groupSpaceMap_def, groupSpaceIso_def, groupSpaceIso_def,
+    Functor.mapIso_hom, Functor.mapIso_hom]
+  -- The composites are formed at objects `(groupSpace _ _).toGrp`, which are values of
+  -- `Over.sigmaGrp T` by definition (`toGrp_groupSpace`).
+  exact ((Over.sigmaGrp T).map_comp _ _).symm.trans
     ((congrArg (Over.sigmaGrp T).map
       (Pseudofunctor.StrongTrans.automorphismPresheafIso_hom_naturality f e)).trans
         ((Over.sigmaGrp T).map_comp _ _))
@@ -294,7 +314,7 @@ lemma groupSpaceMap_comp_baseChangeIso_hom (hY : IsRepresentableBySpaces (diagon
         (Over.sigmaGrp T').map (Functor.whiskerLeft (Over.map q).op m) := by
     rw [← Functor.map_comp, ← Functor.map_comp, h₁, Functor.map_comp]
   have h₃ := Over.sigmaGrpRestrictIso_hom_naturality q m
-  rw [groupSpaceMap_def, groupSpaceMap_def, groupSpaceIso, baseChangeIso, baseChangeIso]
+  rw [groupSpaceMap_def, groupSpaceMap_def, groupSpaceIso_def, baseChangeIso, baseChangeIso]
   -- The composites are still formed between the objects `(groupSpace _ _).toGrp`, which are the
   -- values of `Over.sigmaGrp T'` only by definition (`toGrp_groupSpace`). So `rw` cannot match
   -- `Iso.trans_hom` or `Category.assoc` here, and the two squares are composed as terms.

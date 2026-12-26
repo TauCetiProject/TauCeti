@@ -274,8 +274,10 @@ instance isMonHom_sigmaOverMap (φ : P ⟶ Q) :
     have hφ {x : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)} {r : P.obj (op (mk h))}
         (hx : x.left.app T t = ⟨h, r⟩) :
         (x ≫ sigmaOverMap (Functor.whiskerRight φ (CategoryTheory.forget GrpCat))).left.app T t =
-          ⟨h, φ.app _ r⟩ :=
-      (congrArg _ hx).trans (sigmaPresheafMap_app_apply _ T _)
+          ⟨h, φ.app _ r⟩ := by
+      rw [Over.comp_left, NatTrans.comp_app, ConcreteCategory.comp_apply, hx]
+      -- The morphism underlying `sigmaOverMap` is `sigmaPresheafMap` by definition.
+      exact sigmaPresheafMap_app_apply _ T _
     rw [hφ (sigmaOver_mul_left_app_of_eq a b T t hs hs'),
       sigmaOver_mul_left_app_of_eq _ _ T t (hφ hs) (hφ hs'), map_mul]
   exact (isMonHom_iff_forall_mul_comp _).2 fun _ ↦ h
@@ -384,6 +386,7 @@ lemma sigmaPointsMulEquiv_comp {Y' : Over S} (f : Y' ⟶ Y)
   apply sigmaPointsMulEquiv_eq_of_left_app_id
   -- The value of `g` at `𝟙 ≫ f.left = f.left ≫ 𝟙` is the restriction of its value at `𝟙`.
   have h : f.left.op.unop ≫ 𝟙 Y.left = 𝟙 Y'.left ≫ f.left := by simp
+  rw [Over.comp_left, NatTrans.comp_app, ConcreteCategory.comp_apply]
   refine (congrArg (g.left.app (op Y'.left)) h.symm).trans
     ((NatTrans.naturality_apply g.left f.left.op (𝟙 Y.left)).trans ?_)
   rw [sigmaOver_left_app_id]
@@ -401,9 +404,12 @@ lemma sigmaPointsMulEquiv_symm_map {Y' : Over S} (f : Y' ⟶ Y) (s : P.obj (op Y
 lemma sigmaPointsMulEquiv_comp_map {Q : (Over S)ᵒᵖ ⥤ GrpCat.{v}} (φ : P ⟶ Q)
     (g : (Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :
     sigmaPointsMulEquiv Q Y (g ≫ ((sigmaGrp S).map φ).hom.hom) =
-      φ.app (op Y) (sigmaPointsMulEquiv P Y g) :=
-  sigmaPointsMulEquiv_eq_of_left_app_id
-    ((congrArg _ (sigmaOver_left_app_id g)).trans (sigmaPresheafMap_app_apply _ _ _))
+      φ.app (op Y) (sigmaPointsMulEquiv P Y g) := by
+  apply sigmaPointsMulEquiv_eq_of_left_app_id
+  rw [sigmaGrp_map_hom_hom, Over.comp_left, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    sigmaOver_left_app_id]
+  -- The morphism underlying `sigmaOverMap` is `sigmaPresheafMap` by definition.
+  exact sigmaPresheafMap_app_apply _ _ _
 
 /-- The points of the group object of `P` given by `s ∈ P (T, h)` are the sections `(h, s)` of the
 total presheaf: a morphism `ψ` over `h_S` from the total presheaf sends `(h, s)` to the value of the
@@ -425,19 +431,30 @@ def fullyFaithfulSigmaGrp (S : C) : (sigmaGrp S).FullyFaithful where
           (IsMonHom.monoidHom ψ.hom.hom _)).comp (sigmaPointsMulEquiv P Y.unop).symm.toMonoidHom)
       naturality Y Y' f := by
         ext s
-        exact (congrArg (fun g ↦ sigmaPointsMulEquiv Q Y'.unop (g ≫ ψ.hom.hom))
-          (sigmaPointsMulEquiv_symm_map f.unop s)).trans
-            ((congrArg _ (Category.assoc _ _ _)).trans (sigmaPointsMulEquiv_comp f.unop _)) }
+        -- Evaluate the composites of homomorphisms of groups at `s`.
+        change sigmaPointsMulEquiv Q Y'.unop
+            ((sigmaPointsMulEquiv P Y'.unop).symm (P.map f.unop.op s) ≫ ψ.hom.hom) =
+          Q.map f.unop.op (sigmaPointsMulEquiv Q Y.unop
+            ((sigmaPointsMulEquiv P Y.unop).symm s ≫ ψ.hom.hom))
+        rw [sigmaPointsMulEquiv_symm_map]
+        -- The source of `ψ.hom.hom` is `sigmaOver _` only by definition (`sigmaGrp_obj_X`), so `rw`
+        -- cannot match `Category.assoc`.
+        exact (congrArg _ (Category.assoc _ _ _)).trans (sigmaPointsMulEquiv_comp f.unop _) }
   map_preimage {P Q} ψ := by
     apply Grp.hom_ext
     apply Over.OverMorphism.ext
+    rw [sigmaGrp_map_hom_hom]
     ext T ⟨h, s⟩
+    -- By definition, the preimage of `ψ` sends `s` to the element of `Q (T, h)` attached to the
+    -- point `s ≫ ψ`, as on the right-hand side of `sigmaOver_left_app_mk`.
     exact ((sigmaPresheafMap_app_apply _ _ _).trans
       (sigmaOver_left_app_mk (Y := mk h) ψ.hom.hom s).symm)
   preimage_map {P Q} φ := by
     ext Y s
-    exact (sigmaPointsMulEquiv_comp_map φ _).trans
-      (congrArg (φ.app Y) ((sigmaPointsMulEquiv P Y.unop).apply_symm_apply s))
+    -- Evaluate the composite of homomorphisms of groups at `s`.
+    change sigmaPointsMulEquiv Q Y.unop
+      ((sigmaPointsMulEquiv P Y.unop).symm s ≫ ((sigmaGrp S).map φ).hom.hom) = φ.app Y s
+    rw [sigmaPointsMulEquiv_comp_map, MulEquiv.apply_symm_apply]
 
 instance full_sigmaGrp (S : C) : (sigmaGrp S).Full := (fullyFaithfulSigmaGrp S).full
 
@@ -478,8 +495,8 @@ private instance isMonHom_sigmaGrpRestrictIsoX_hom : IsMonHom (sigmaGrpRestrictI
           x.left ≫ sigmaPresheafRestrict q (P ⋙ CategoryTheory.forget GrpCat) := by
         rw [mapPullbackAdj_homEquiv_symm_left, Over.comp_left, Category.assoc]
         exact congrArg (x.left ≫ ·) (sigmaOverRestrictIso_hom_left_fst _ q)
-      rw [h₁]
-      exact (congrArg _ hx).trans (sigmaPresheafRestrict_app_apply q _ T _)
+      rw [h₁, NatTrans.comp_app, ConcreteCategory.comp_apply, hx]
+      exact sigmaPresheafRestrict_app_apply q _ T _
     exact (he (sigmaOver_mul_left_app_of_eq a b T t hs hs')).trans
       (sigmaOver_mul_left_app_of_eq _ _ T t (he hs) (he hs')).symm
   exact (isMonHom_iff_forall_mul_comp _).2 fun _ ↦ h
