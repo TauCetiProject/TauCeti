@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Curry
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Vanishing
-import TauCeti.Geometry.Manifold.Morse.Persistence
 
 /-!
 # Critical points of families of functions
@@ -20,14 +19,10 @@ On compact manifolds its projection to `M` over a compact parameter set is compa
 open set containing that projection still contains it after small weak Whitney perturbations.
 In a family on a compact manifold, an open set containing the critical points of one member with
 values in a closed set `C` contains those of the nearby members with values in `C`
-(`ContMDiff.eventually_forall_mem_criticalPoints_curry_imp_mem`). If the critical points of one
-member of a `C²` family in a compact set are nondegenerate, then so are those of the nearby members
-(`ContMDiff.eventually_forall_isManifoldNondegenerateCriticalPoint_curry`).
+(`ContMDiff.eventually_forall_mem_criticalPoints_curry_imp_mem`).
 
-The statements about the critical locus use joint closedness of the zero locus of the differential
-in the map and the point (`TauCeti.isClosed_setOf_mfderiv_eq_zero`) and continuity of currying.
-Persistence of nondegeneracy in a family pulls back an open condition in the weak Whitney topology
-(`TauCeti.isOpen_setOf_forall_isManifoldNondegenerateCriticalPoint`) along the curried family.
+These statements use joint closedness of the zero locus of the differential in the map and
+the point (`TauCeti.isClosed_setOf_mfderiv_eq_zero`) and continuity of currying.
 -/
 
 public section
@@ -89,26 +84,6 @@ theorem eventually_forall_mem_criticalPoints_curry_imp_mem [CompactSpace M]
     hcl.isOpen_compl.mem_nhds (x := (p₀, x)) fun hx ↦ hx.2.2 (h x hx.1 hx.2.1)] with p hp x hx hxC
   by_contra hxO
   exact hp x (mem_univ x) ⟨hx, hxC, hxO⟩
-
-omit [LocallyCompactSpace E] [IsManifold I 1 M] [IsManifold J 1 P] in
-/-- **Nondegeneracy on a compact set persists in a family.** Let `F` be a jointly `C²` family of
-functions on a boundaryless finite-dimensional manifold and `K` a compact set. If every critical
-point in `K` of the member at `p₀` is nondegenerate, then so is every critical point in `K` of the
-members at parameters close to `p₀`. -/
-theorem eventually_forall_isManifoldNondegenerateCriticalPoint_curry [FiniteDimensional ℝ E]
-    [I.Boundaryless] [IsManifold I 2 M] [IsManifold J 2 P] (hF : ContMDiff (J.prod I) 𝓘(ℝ) 2 F)
-    {K : Set M} (hK : IsCompact K) {p₀ : P}
-    (h : ∀ x ∈ K, x ∈ criticalPoints I (fun x ↦ F (p₀, x)) →
-      IsManifoldNondegenerateCriticalPoint I (fun x ↦ F (p₀, x)) x) :
-    ∀ᶠ p in 𝓝 p₀, ∀ x ∈ K, x ∈ criticalPoints I (fun x ↦ F (p, x)) →
-      IsManifoldNondegenerateCriticalPoint I (fun x ↦ F (p, x)) x := by
-  let f := ContMDiffMap.manifoldWeakWhitneyCurry
-    (⟨F, hF⟩ : C^2⟮J.prod I, P × M; 𝓘(ℝ), ℝ⟯)
-  have he (p : P) : ⇑(f p) = fun x ↦ F (p, x) :=
-    funext fun x ↦ ContMDiffMap.manifoldWeakWhitneyCurry_apply ⟨F, hF⟩ p x
-  simp only [← he] at h ⊢
-  exact f.continuous.continuousAt.eventually_mem
-    ((isOpen_setOf_forall_isManifoldNondegenerateCriticalPoint le_rfl hK).mem_nhds h)
 
 end ContMDiff
 

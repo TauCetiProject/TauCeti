@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 import TauCeti.Geometry.Manifold.Morse.Cerf.Fold
 import TauCeti.Geometry.Manifold.Morse.Cerf.Isolated
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Family
+import TauCeti.Geometry.Manifold.Morse.Persistence
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
@@ -30,13 +31,14 @@ Let `β : M → [0, 1]` be a smooth function which is `1` near `x` and is suppor
   if the pair of critical points exists on the side of `s₁`. The pair has indices `k + 1` and `k`,
   where `k` is the index of `f t` at `x`
   (`TauCeti.IsCriticalPointCutoff.exists_eventually_isLocalBirth`);
-* the splices of `f σ` and `f s₁`, for `σ` between `s₀` and `s₁`, are Morse functions
+* if all critical points of `f t` other than `x` are nondegenerate and `s₁ ≠ t`, then the splices of
+  `f σ` and `f s₁`, for `σ` between `s₀` and `s₁`, are Morse functions
   (`TauCeti.IsCriticalPointCutoff.eventually_isMorse_cutoffSplice`), so they form a path of Morse
   functions from the splice of `f s₀` and `f s₁` to `f s₁`.
 
-So the passage from `f s₀` to `f s₁` is a local birth followed by a path of Morse functions, and
-read backwards it is a path of Morse functions followed by a local death. The comparison of the
-Morse complexes on the two sides of a local birth is in
+So, under these assumptions, the passage from `f s₀` to `f s₁` is a local birth followed by a path
+of Morse functions, and read backwards it is a path of Morse functions followed by a local death.
+The comparison of the Morse complexes on the two sides of a local birth is in
 `TauCeti.Geometry.Manifold.Morse.Boundary.BirthDeath`. The pseudo-gradients it needs are not
 constructed here.
 
@@ -61,8 +63,8 @@ splice is one of `f s₁` near `x` or one of `f s₀` off the support of `β`.
 * `TauCeti.IsCriticalPointCutoff.exists_eventually_isLocalBirth`: at a transversally crossed
   birth–death point, a member of the family and its splice with a member on the other side form a
   local birth.
-* `TauCeti.IsCriticalPointCutoff.eventually_isMorse_cutoffSplice`: the splices near such a point
-  are Morse functions.
+* `TauCeti.IsCriticalPointCutoff.eventually_isMorse_cutoffSplice`: if the other critical points are
+  nondegenerate, the splices near such a point are Morse functions.
 * `TauCeti.IsManifoldBirthDeathPoint.exists_isLocalBirth_and_isMorse`: the decomposition of the
   passage through a birth–death point into a local birth or death and a path of Morse functions.
 
