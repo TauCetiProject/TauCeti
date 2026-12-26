@@ -152,11 +152,9 @@ theorem eLpNorm_rpow_smul_weylIntegral_le (hα : 0 < α.re) {c : ℝ} (hc : 0 < 
     rw [eLpNorm_of_not_aestronglyMeasurable hg, ENNReal.mul_top (ENNReal.ofReal_pos.2 hC).ne']
     exact le_top
   have hf : AEStronglyMeasurable f (volume.restrict (Ioi 0)) := by
-    refine (AEStronglyMeasurable.smul (f := fun y : ℝ ↦ y ^ (-(c + α.re - p.toReal⁻¹)))
-      (by fun_prop) hg).congr ?_
+    refine (aestronglyMeasurable_fun_smul_iff₀ (by fun_prop) ?_).1 hg
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with y (hy : 0 < y)
-    simp only [Pi.smul_apply', smul_smul, ← Real.rpow_add hy, neg_add_cancel, Real.rpow_zero,
-      one_smul]
+    exact (Real.rpow_pos_of_pos hy _).ne'
   have hm : AEStronglyMeasurable (fun x : ℝ ↦ x ^ (c - p.toReal⁻¹) • weylIntegral α f x)
       (volume.restrict (Ioi 0)) :=
     AEStronglyMeasurable.smul (f := fun x : ℝ ↦ x ^ (c - p.toReal⁻¹)) (by fun_prop)

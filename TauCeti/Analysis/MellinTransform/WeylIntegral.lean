@@ -110,13 +110,10 @@ theorem hasMellin_weylIntegral {s : ℂ} (hα : 0 < α.re) (hs : 0 < s.re) {f : 
   have h := hasMellin_integral_inv_smul_bilinear (ContinuousLinearMap.lsmul ℂ ℂ).flip hF hk.1
   simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply, hk.2,
     mellin_cpow_smul] at h
-  have hB : betaIntegral s α = Gamma s * Gamma α / Gamma (s + α) := by
-    rw [Gamma_mul_Gamma_eq_betaIntegral hs hα, mul_div_cancel_left₀ _
-      (Gamma_ne_zero_of_re_pos (by rw [add_re]; exact add_pos hs hα))]
   refine (hasMellin_congr fun x (hx : 0 < x) ↦ ?_).2
     ⟨h.1.const_smul (Gamma α)⁻¹, (mellin_const_smul _ _ _).trans ?_⟩
   · rw [weylIntegral_eq_integral_Ioi, integral_inv_smul_indicator_smul_cpow_smul α f hx]
-  · rw [h.2, smul_smul, hB]
+  · rw [h.2, smul_smul, betaIntegral_eq_Gamma_mul_div s α hs hα]
     congr 1
     field_simp [Gamma_ne_zero_of_re_pos hα]
 
