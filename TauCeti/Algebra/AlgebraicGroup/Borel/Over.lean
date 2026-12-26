@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 
 /-!
 # Borel subgroups of affine group schemes over a ring
@@ -130,17 +133,12 @@ theorem comapOfIso (hJ : IsBorelOver R L J) (e : H ≅ L) :
     IsBorelOver R H
       (J.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) := by
   refine ⟨?_, fun k _ _ _ ↦ ?_⟩
-  · let _ := hJ.smooth
-    exact (smoothCommHopfAlgProperty_iff _).mp
-      ((smoothCommHopfAlgProperty R).prop_of_iso (CommHopfAlgCat.quotientIsoOfIso e J).symm
-        ((smoothCommHopfAlgProperty_iff _).mpr inferInstance))
-  · let ek : FiniteTypeCommHopfAlgCat.baseChange (K := k)
-          ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩ ≅
-        FiniteTypeCommHopfAlgCat.baseChange (K := k)
-          ⟨L, (finiteTypeCommHopfAlgProperty_iff L).2 inferInstance⟩ :=
-      ObjectProperty.isoMk _ ((CommHopfAlgCat.baseChangeFunctor (K := k)).mapIso e)
+  · exact (e.hom.smooth_quotient_comapOfSurjective_iff _ J).mpr hJ.smooth
+  · let e' : FiniteTypeCommHopfAlgCat.of R H ≅ FiniteTypeCommHopfAlgCat.of R L :=
+      ObjectProperty.isoMk _ e
     rw [CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective]
-    exact (hJ.geometricFiber k).comapOfIso ek
+    exact (hJ.geometricFiber k).comapOfIso
+      ((FiniteTypeCommHopfAlgCat.baseChangeFunctor (K := k)).mapIso e')
 
 variable (J) in
 /-- Borel status over a ring is invariant under pulling the defining ideal back across an
@@ -167,17 +165,13 @@ theorem baseChange (hI : IsBorelOver R H I) :
       (CommHopfAlgCat.baseChangeHopfIdeal (K := S) I) := by
   refine ⟨?_, fun k _ _ _ ↦ ?_⟩
   · let _ := hI.smooth
-    exact (smoothCommHopfAlgProperty_iff _).mp
-      ((smoothCommHopfAlgProperty S).prop_of_iso
-        (CommHopfAlgCat.quotientBaseChangeIso (K := S) I).symm
-        ((smoothCommHopfAlgProperty_iff _).mpr inferInstance))
+    infer_instance
   · let _ : Algebra R k := ((algebraMap S k).comp (algebraMap R S)).toAlgebra
     let _ : IsScalarTower R S k := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-    let e := FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := S) R k
+    let H' : FiniteTypeCommHopfAlgCat.{u, u} R :=
       ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
-    rw [CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal]
-    simpa only [e, FiniteTypeCommHopfAlgCat.toBialgHom,
-      FiniteTypeCommHopfAlgCat.baseChangeTowerIso_hom_hom] using (hI.geometricFiber k).comapOfIso e
+    exact FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal (E := S) R k H' I ▸
+      (hI.geometricFiber k).comapOfIso (FiniteTypeCommHopfAlgCat.baseChangeTowerIso R k H')
 
 end BaseChange
 
