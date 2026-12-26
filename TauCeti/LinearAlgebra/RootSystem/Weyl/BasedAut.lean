@@ -201,7 +201,7 @@ theorem smul_twoWeylVector_of_mem_basedAut [CharZero R] [Finite ι] (h : g ∈ b
   refine Finset.sum_equiv g.indexEquiv (fun i ↦ ?_)
     fun i _ ↦ (Equiv.root_indexEquiv_eq_smul ..).symm
   rw [mem_posRootsFinset, mem_posRootsFinset, mem_posRoots, mem_posRoots,
-    b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)]
+    g.toHom.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)]
 
 /-- **An automorphism is based exactly when it carries the positive roots onto themselves.** -/
 theorem mem_basedAut_iff_image_posRoots [CharZero R] [Finite ι] [IsDomain R]
@@ -229,7 +229,7 @@ theorem posCorootSum_smul_of_mem_basedAut [CharZero R] [Finite ι] (h : g ∈ b.
   rw [posCorootSum_def, posCorootSum_def]
   refine (Finset.sum_equiv g.indexEquiv (fun i ↦ ?_) fun i _ ↦ ?_).symm
   · rw [mem_posRootsFinset, mem_posRootsFinset, mem_posRoots, mem_posRoots,
-      b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)]
+      g.toHom.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)]
   · rw [coroot'_smul, _root_.Equiv.symm_apply_apply]
 
 /-- A based automorphism preserves cone dominance. -/
@@ -320,7 +320,8 @@ theorem weylGroupToPerm_conjWeylGroup (δ : b.basedAut) (w : P.weylGroup) (i : �
 /-- **A based automorphism `δ` carries the inversions of `w` onto those of `δ w δ⁻¹`.** -/
 theorem inversions_conjWeylGroup [CharZero R] (δ : b.basedAut) (w : P.weylGroup) :
     inversions P b (b.conjWeylGroup δ w) = (δ : P.Aut).indexEquiv '' inversions P b w := by
-  have hpos := b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp δ.property)
+  have hpos := (δ : P.Aut).toHom.isPos_indexEquiv_iff
+    (mem_basedAut_iff_forall_mem_support.mp δ.property)
   ext i
   obtain ⟨i, rfl⟩ := (δ : P.Aut).indexEquiv.surjective i
   rw [(δ : P.Aut).indexEquiv.injective.mem_set_image, mem_inversions, mem_inversions,

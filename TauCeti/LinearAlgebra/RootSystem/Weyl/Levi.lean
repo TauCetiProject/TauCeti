@@ -354,7 +354,8 @@ theorem indexEquiv_mem_unipotentRoots_iff [CharZero R] {δ : b.basedAut} {i : ι
     (δ : P.Aut).indexEquiv i ∈ unipotentRoots P b (b.basedAutSupportPerm δ '' J) ↔
       i ∈ unipotentRoots P b J := by
   rw [mem_unipotentRoots, mem_unipotentRoots,
-    b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.1 δ.property),
+    (δ : P.Aut).toHom.isPos_indexEquiv_iff
+      (Base.mem_basedAut_iff_forall_mem_support.1 δ.property),
     indexEquiv_mem_leviRoots_iff (J := J)
       (by simp only [image_image, Base.coe_basedAutSupportPerm_apply])]
 

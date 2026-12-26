@@ -91,6 +91,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
 * `RootPairing.weylGroup.eq_one_of_forall_smul_root_eq` says a Weyl-group element fixing every root
   of a finite anisotropic root pairing over a domain is the identity, whether or not the roots
   span.
+* `RootPairing.weylGroupToPerm_injective_of_isAnisotropic` deduces that the Weyl group of such a
+  pairing acts faithfully on the root indices.
 * `RootPairing.weylGroup.ofIdx_weylGroupToPerm_eq_conj` says that conjugating a simple
   reflection by a Weyl-group element gives the reflection in the image root index.
 * `RootPairing.reflection_weylGroupToPerm_smul` says the reflection in the image `w β` of a root
@@ -568,6 +570,15 @@ theorem weylGroup.eq_one_of_forall_smul_root_eq [Fintype ι] [IsDomain R] [P.IsA
       (weylGroup.smul_sub_mem_rootSpan w x) hker)
 
 variable {P} in
+/-- The Weyl group of a finite anisotropic root pairing over a domain acts faithfully on the root
+indices. The roots need not span the weight space. -/
+theorem weylGroupToPerm_injective_of_isAnisotropic [Fintype ι] [IsDomain R] [P.IsAnisotropic] :
+    Function.Injective P.weylGroupToPerm := by
+  refine (injective_iff_map_eq_one _).mpr fun w hw ↦
+    weylGroup.eq_one_of_forall_smul_root_eq fun i ↦ ?_
+  rw [P.weylGroup_apply_root, hw, Equiv.Perm.one_apply]
+
+variable {P} in
 /-- Two Weyl-group elements agreeing on the weight space are equal. -/
 @[ext]
 theorem weylGroup.ext
@@ -865,9 +876,7 @@ omit [Finite ι] in
 the roots span: an element fixing every root is the identity. -/
 theorem finite_weylGroup_of_isAnisotropic [Fintype ι] [IsDomain R] [P.IsAnisotropic] :
     Finite P.weylGroup :=
-  .of_injective P.weylGroupToPerm <| (injective_iff_map_eq_one _).mpr fun _ hw ↦
-    weylGroup.eq_one_of_forall_smul_root_eq fun i ↦ by
-      rw [weylGroup_apply_root, hw, Equiv.Perm.one_apply]
+  .of_injective P.weylGroupToPerm weylGroupToPerm_injective_of_isAnisotropic
 
 /-- If the roots span, the Weyl group is finite when the root index type is finite. -/
 theorem finite_weylGroup_of_span_eq_top

@@ -130,7 +130,7 @@ theorem alcoveShift_conjExtendedAffineWeylGroup {δ : P.Aut} (hδ : δ ∈ b.bas
       b.alcoveShift f (δ.indexEquiv.symm j) := by
   classical
   obtain ⟨j, rfl⟩ := δ.indexEquiv.surjective j
-  have hpos := b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp hδ)
+  have hpos := δ.toHom.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp hδ)
   have hperm (w : P.weylGroup) :
       (P.weylGroupToPerm (b.conjWeylGroup ⟨δ, hδ⟩ w)).symm (δ.indexEquiv j) =
         δ.indexEquiv ((P.weylGroupToPerm w).symm j) := by

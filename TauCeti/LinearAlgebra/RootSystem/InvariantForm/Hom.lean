@@ -41,6 +41,8 @@ of `P`.
   root form; `RootPairing.rootForm_smul_smul_apply` is the case of an automorphism.
 * `RootPairing.Hom.corootForm_coweightMap`, `RootPairing.Equiv.corootForm_coweightEquiv_symm`: the
   same for the canonical coroot form on coweights.
+* `RootPairing.Hom.isAnisotropic`: the target of a morphism from a finite anisotropic root pairing
+  is anisotropic.
 * `RootPairing.InvariantForm.comap_toInvariantForm`: the canonical invariant form pulls back to the
   canonical invariant form.
 * `RootPairing.InvariantForm.form_weightMap_pow`: an invariant form preserved by an automorphism is
@@ -76,6 +78,18 @@ theorem corootForm_coweightMap (f : P.Hom Q) (x y : N₂) :
   rw [← f.flip_weightMap]
   -- The coroot form of a root pairing is by definition the root form of its flip.
   exact f.flip.rootForm_weightMap x y
+
+/-- The target of a morphism from a finite anisotropic root pairing is anisotropic: a morphism
+preserves the canonical forms on weights and on coweights. -/
+theorem isAnisotropic [P.IsAnisotropic] (f : P.Hom Q) :
+    Q.IsAnisotropic where
+  rootForm_root_ne_zero i := by
+    obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
+    rw [← f.root_weightMap_apply, f.rootForm_weightMap]
+    exact IsAnisotropic.rootForm_root_ne_zero i
+  corootForm_coroot_ne_zero i := by
+    rw [← f.corootForm_coweightMap, f.coroot_coweightMap_apply]
+    exact IsAnisotropic.corootForm_coroot_ne_zero _
 
 end RootPairing.Hom
 

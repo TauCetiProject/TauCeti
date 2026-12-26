@@ -80,7 +80,7 @@ theorem exists_forall_commute_and_smul_mem_dominantChamber (b : P.Base) (x : M) 
       conv_lhs => rw [← hx, coroot'_smul, _root_.Equiv.symm_apply_apply]
     rw [Base.inversions_conjWeylGroup, g.indexEquiv.injective.mem_set_image, hw, Set.mem_ofPred_eq,
       Set.mem_ofPred_eq, hcoroot,
-      b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.mp hg)]
+      g.toHom.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.mp hg)]
   have h := congrArg Subtype.val hconj
   rw [Base.coe_conjWeylGroup_apply, mul_inv_eq_iff_eq_mul] at h
   exact h.symm

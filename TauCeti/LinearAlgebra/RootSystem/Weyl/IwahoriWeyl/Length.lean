@@ -464,7 +464,7 @@ theorem conjExtendedAffineWeylGroup_mem_componentAlcoveStabilizer {δ : P.Aut} (
   have hx : P.conjExtendedAffineWeylGroup δ (P.cocharacterTranslation (.ofAdd x)) =
       P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm x)) :=
     Subtype.ext (by simp)
-  have hpos := b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp hδ)
+  have hpos := δ.toHom.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp hδ)
   rw [← iwahoriWeylLength_eq_zero_iff,
     iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation,
     Finset.sum_eq_zero_iff] at hf

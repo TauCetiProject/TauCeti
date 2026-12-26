@@ -70,7 +70,7 @@ variable (b) in
 /-- **Roots on one cycle of a based automorphism have the same height.** -/
 theorem Base.height_eq_of_sameCycle (hσ : ∀ k ∈ b.support, σ.indexEquiv k ∈ b.support)
     (h : Equiv.Perm.SameCycle σ.indexEquiv i j) : b.height i = b.height j :=
-  h.apply_eq_of_apply_eq (b.height_indexEquiv hσ)
+  h.apply_eq_of_apply_eq (σ.toHom.height_indexEquiv hσ)
 
 variable (b) in
 /-- Roots on one cycle of a based automorphism are both positive or both negative. -/
