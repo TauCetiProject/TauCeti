@@ -35,6 +35,7 @@ the wedge of complex-valued forms given by complex multiplication.
 ## Main declarations
 
 * `TauCeti.RoughForm.mapCoeff`, `TauCeti.SmoothForm.mapCoeff`: coefficient maps of forms.
+* `TauCeti.RoughForm.tsupport_mapCoeff_subset`: a coefficient map does not enlarge the support.
 * `TauCeti.IsSmoothForm.mapCoeff`, `ContMDiffWithinAt.compContinuousAlternatingMap_sectionAlong`:
   coefficient maps preserve regularity, also for forms along a map.
 * `ContMDiffWithinAt.clm_compContinuousAlternatingMap_sectionAlong`,
@@ -127,6 +128,12 @@ theorem mapCoeff_id (φ : RoughForm I M F k) : mapCoeff (ContinuousLinearMap.id 
 theorem mapCoeff_mapCoeff (L' : G →L[ℝ] G') (L : F →L[ℝ] G) (φ : RoughForm I M F k) :
     mapCoeff L' (mapCoeff L φ) = mapCoeff (L'.comp L) φ :=
   (rfl)
+
+/-- The support of a coefficient map of a form is contained in the support of the form. -/
+theorem tsupport_mapCoeff_subset (L : F →L[ℝ] G) (φ : RoughForm I M F k) :
+    tsupport (α := E [⋀^Fin k]→L[ℝ] G) (mapCoeff L φ) ⊆ tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ :=
+  tsupport_comp_subset (g := ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin k) L)
+    (map_zero _) φ
 
 /-- Scalar multiplication of the coefficients is the coefficient map given by multiplication by
 the scalar. -/

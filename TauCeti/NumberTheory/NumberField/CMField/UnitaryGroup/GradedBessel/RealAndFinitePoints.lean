@@ -15,8 +15,7 @@ Let `Y` be a grading of the hermitian space `V = (J, x)` over a CM field `E`, an
 adelic Bessel group. Its **archimedean points** `R_∞ ⊆ G_∞(s)` are the `g` with `(g, 1) ∈ R(𝔸)`,
 and its **finite points** `R_f ⊆ G_f` the `t` with `(1, t) ∈ R(𝔸)`. Since `R(𝔸)` is defined by a
 condition at the infinite and a condition at the finite places, `(g, t) ↦ (g, t)` identifies
-`R_∞ × R_f` with `R(𝔸)` as topological groups. For `N ≠ 0`, both factors are unimodular, as
-`R(𝔸)` is.
+`R_∞ × R_f` with `R(𝔸)` as topological groups. Both factors are unimodular, as `R(𝔸)` is.
 
 Finally, let `K` be a level of `G_f` (an open subgroup of `K₀`). There is a constant `c ≠ 0`,
 depending on the Haar measures and on `K`, such that every integrable `f` on `R(𝔸)` that vanishes
@@ -32,8 +31,8 @@ off `R_∞ × t₀ (K ∩ R_f)` and equals `a(g)` at `(g, t₀ t)` has `a` integ
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.isMulRightInvariant_besselInfinite`,
-  `TauCeti.FramedHermitianSpace.isMulRightInvariant_besselFinite`: for `N ≠ 0`, `R_∞` and `R_f`
-  are unimodular.
+  `TauCeti.FramedHermitianSpace.isMulRightInvariant_besselFinite`: `R_∞` and `R_f` are
+  unimodular.
 * `TauCeti.FramedHermitianSpace.exists_integral_eq_smul_integral_besselInfinite`: the reduction of
   an integral over `R(𝔸)` to one over `R_∞`.
 
@@ -187,15 +186,21 @@ theorem exists_measurePreserving_besselProdEquiv :
     ∃ c : NNReal, 0 < c ∧ MeasurePreserving (V.besselProdEquiv Y) (ν₁.prod ν₂) (c • μ) :=
   (V.besselProdEquiv Y).exists_measurePreserving_smul _ μ
 
-/-- **`R_∞` is unimodular**: for `N ≠ 0`, every left Haar measure on `R_∞` is right invariant. -/
-theorem isMulRightInvariant_besselInfinite (hN : N ≠ 0) : ν₁.IsMulRightInvariant :=
-  ((V.besselProdEquiv Y).isMulRightInvariant_of_prod
-    (fun μ _ ↦ V.isMulRightInvariant_besselGroup Y μ hN) ν₁ haar).1
+omit [MeasurableSpace (V.besselGroup Y)] [BorelSpace (V.besselGroup Y)]
+  [MeasurableSpace (V.besselFinite Y)] [BorelSpace (V.besselFinite Y)] in
+/-- **`R_∞` is unimodular**: every left Haar measure on `R_∞` is right invariant. -/
+theorem isMulRightInvariant_besselInfinite : ν₁.IsMulRightInvariant := by
+  borelize ↥(V.besselGroup Y) ↥(V.besselFinite Y)
+  exact ((V.besselProdEquiv Y).isMulRightInvariant_of_prod
+    (fun μ _ ↦ V.isMulRightInvariant_besselGroup Y μ) ν₁ haar).1
 
-/-- **`R_f` is unimodular**: for `N ≠ 0`, every left Haar measure on `R_f` is right invariant. -/
-theorem isMulRightInvariant_besselFinite (hN : N ≠ 0) : ν₂.IsMulRightInvariant :=
-  ((V.besselProdEquiv Y).isMulRightInvariant_of_prod
-    (fun μ _ ↦ V.isMulRightInvariant_besselGroup Y μ hN) haar ν₂).2
+omit [MeasurableSpace (V.besselGroup Y)] [BorelSpace (V.besselGroup Y)]
+  [MeasurableSpace (V.besselInfinite Y)] [BorelSpace (V.besselInfinite Y)] in
+/-- **`R_f` is unimodular**: every left Haar measure on `R_f` is right invariant. -/
+theorem isMulRightInvariant_besselFinite : ν₂.IsMulRightInvariant := by
+  borelize ↥(V.besselGroup Y) ↥(V.besselInfinite Y)
+  exact ((V.besselProdEquiv Y).isMulRightInvariant_of_prod
+    (fun μ _ ↦ V.isMulRightInvariant_besselGroup Y μ) haar ν₂).2
 
 /-- **Integrals over `R(𝔸)` of functions supported on a coset of a level in the finite variable.**
 Let `K` be a level of `G_f`. There is `c ≠ 0` such that for every `t₀ ∈ R_f` and every integrable

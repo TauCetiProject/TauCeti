@@ -166,6 +166,6 @@ theorem unipotent_comp_coordinateInl :
     rw [← h1]
     simpa using congrArg (Polynomial.eval 1) (hF e he h0)
   exact Subgroup.mem_map_of_mem _
-    ((mem_unipotent_iff_of_surjective _ (coordinateInl_surjective ρ) l u).mpr hg)
+    ((mem_unipotent_iff_of_surjective _ (action ρ).coordinateInl_surjective l u).mpr hg)
 
 end TauCeti.ConstantGroup
