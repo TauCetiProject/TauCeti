@@ -10,9 +10,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Martingale.Quasimartingale.Basic
 public import TauCeti.Topology.Order.LimWithin
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.CountableDiscontinuity
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Quasimartingale
-import TauCeti.Probability.Martingale.Quasimartingale.Rao
 import TauCeti.Probability.Process.Alternation
 import TauCeti.Probability.Process.RightLimit
 
@@ -65,57 +63,13 @@ Manokaran and Rémy Degenne.
 
 public section
 
-open Filter Finset MeasureTheory
+open Filter MeasureTheory
 open scoped Topology
 
 namespace TauCeti.IsQuasimartingale
 
 variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [IsFiniteMeasure P] {𝓕 : Filtration ι mΩ} {X : ι → Ω → ℝ} {T : Set ι}
-
-/-- The strategies which hold one unit of a real quasimartingale or nothing, up to time `t`, have
-bounded mean gains. -/
-private theorem exists_forall_integral_sum_indicator_le (hX : IsQuasimartingale 𝓕 X P) (t : ι) :
-    ∃ C : ℝ, ∀ (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω), Monotone s → s n ≤ t →
-      (∀ k, MeasurableSet[𝓕 (s k)] (A k)) →
-      ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤ C := by
-  -- `X = Y - Z` up to `t`: the gains against `Y` are nonpositive, those against `-Z` are bounded
-  obtain ⟨Y, Z, hY, hZ, -, -, hXYZ⟩ := hX.exists_supermartingale_sub t
-  refine ⟨∫ ω, (-Z) t ω ∂P - ∫ ω, (-Z) ⊥ ω ∂P, fun n s A hs hst hA ↦ ?_⟩
-  have hYi (k : ℕ) : Integrable ((A k).indicator fun ω ↦ Y (s (k + 1)) ω - Y (s k) ω) P :=
-    ((hY.integrable _).sub (hY.integrable _)).indicator (𝓕.le _ _ (hA k))
-  have hZi (k : ℕ) : Integrable ((A k).indicator fun ω ↦ (-Z) (s (k + 1)) ω - (-Z) (s k) ω) P :=
-    ((hZ.neg.integrable _).sub (hZ.neg.integrable _)).indicator (𝓕.le _ _ (hA k))
-  have heq : ∀ᵐ ω ∂P, ∀ k ≤ n, X (s k) ω = Y (s k) ω - Z (s k) ω := by
-    refine ae_all_iff.2 fun k ↦ ?_
-    by_cases hk : k ≤ n
-    · filter_upwards [hXYZ (s k)] with ω hω _
-      simpa [min_eq_left ((hs hk).trans hst)] using hω
-    · exact .of_forall fun _ h ↦ absurd h hk
-  have hYle :
-      ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ Y (s (k + 1)) ω - Y (s k) ω) ω ∂P ≤ 0 := by
-    rw [integral_finsetSum _ fun k _ ↦ hYi k]
-    refine sum_nonpos fun k _ ↦ ?_
-    rw [integral_indicator (𝓕.le _ _ (hA k)),
-      integral_sub (hY.integrable _).integrableOn (hY.integrable _).integrableOn, sub_nonpos]
-    exact hY.setIntegral_le (hs k.le_succ) (hA k)
-  calc ∫ ω, ∑ k ∈ range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P
-      = ∫ ω, (∑ k ∈ range n, (A k).indicator (fun ω ↦ Y (s (k + 1)) ω - Y (s k) ω) ω +
-          ∑ k ∈ range n, (A k).indicator (fun ω ↦ (-Z) (s (k + 1)) ω - (-Z) (s k) ω) ω) ∂P := by
-        refine integral_congr_ae ?_
-        filter_upwards [heq] with ω hω
-        rw [← sum_add_distrib]
-        refine sum_congr rfl fun k hk ↦ ?_
-        have hk := Finset.mem_range.1 hk
-        by_cases hωA : ω ∈ A k
-        · simp only [Set.indicator_of_mem hωA, hω k hk.le, hω (k + 1) hk, Pi.neg_apply]
-          ring
-        · simp [hωA]
-    _ ≤ 0 + (∫ ω, (-Z) t ω ∂P - ∫ ω, (-Z) ⊥ ω ∂P) := by
-        rw [integral_add (integrable_finsetSum _ fun k _ ↦ hYi k)
-          (integrable_finsetSum _ fun k _ ↦ hZi k)]
-        exact add_le_add hYle (hZ.neg.integral_sum_indicator_sub_le hs bot_le hst hA)
-    _ = _ := zero_add _
 
 variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
 
@@ -129,7 +83,7 @@ theorem ae_forall_exists_tendsto (hX : IsQuasimartingale 𝓕 X P) (hT : T.Count
   obtain ⟨D, hD, hDd, -, hDtop⟩ := exists_countable_dense_bot_top ι
   have hreg : ∀ᵐ ω ∂P, ∀ d ∈ D, ω ∈ regularitySet T X d := by
     refine (ae_ball_iff hD).2 fun d _ ↦ ?_
-    obtain ⟨C, hC⟩ := hX.exists_forall_integral_sum_indicator_le d
+    obtain ⟨C, hC⟩ := hX.exists_integral_sum_indicator_sub_le d
     exact hX.stronglyAdapted.ae_mem_regularitySet (r := ⊥) hX.integrable
       (fun n s A hs _ ↦ hC n s A hs) hT fun _ _ ↦ bot_le
   filter_upwards [hreg] with ω hω t
@@ -178,23 +132,8 @@ theorem exists_isCadlag_tendstoInMeasure [𝓕.IsRightContinuous] [𝓕.IsComple
     ∃ Y : ι → Ω → ℝ, StronglyAdapted 𝓕 Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧
       (∀ t, TendstoInMeasure P X (𝓝[>] t) (Y t)) ∧
       (∀ t, Y t =ᵐ[P] X t ↔ TendstoInMeasure P X (𝓝[>] t) (X t)) ∧
-      {t | ¬Y t =ᵐ[P] X t}.Countable := by
-  -- take the right limits along a countable dense set containing the times isolated on the right
-  obtain ⟨D, hD, hDd⟩ := TopologicalSpace.exists_countable_dense ι
-  let T : Set ι := D ∪ {t | 𝓝[>] t = ⊥}
-  have hT : T.Countable := hD.union countable_setOfPred_isolated_right
-  have hTd : Dense T := hDd.mono Set.subset_union_left
-  have hlim := hX.ae_forall_exists_tendsto hT
-  obtain ⟨Y, hY, hcad, hYX⟩ := hX.stronglyAdapted.exists_isCadlag_ae_eq_rightLimWithin hT hTd
-    (fun _ ht ↦ .inr ht) (hlim.mono fun _ h t ↦ (h t).1) (hlim.mono fun _ h t ↦ (h t).2)
-  have hYt (t : ι) : Y t =ᵐ[P] fun ω ↦ Function.rightLimWithin (X · ω) T t :=
-    hYX.mono fun ω hω ↦ hω t
-  have hiff (t : ι) : Y t =ᵐ[P] X t ↔ TendstoInMeasure P X (𝓝[>] t) (X t) :=
-    (hYt t).congr_left.trans (hX.rightLimWithin_ae_eq_iff hT hTd)
-  refine ⟨Y, hY, hcad, fun t ↦ ?_, hiff, ?_⟩
-  · exact (hX.tendstoInMeasure_rightLimWithin hT hTd t).congr_right (hYt t).symm
-  · refine hX.countable_not_tendstoInMeasure_nhds.mono fun t ht ↦ ?_
-    exact fun h ↦ ht ((hiff t).2 (h.mono nhdsWithin_le_nhds))
+      {t | ¬Y t =ᵐ[P] X t}.Countable :=
+  hX.stronglyAdapted.exists_isCadlag_tendstoInMeasure fun _ hS ↦ hX.ae_forall_exists_tendsto hS
 
 /-- **Càdlàg modification of a real quasimartingale.** Under the usual conditions, a real
 quasimartingale which is right-continuous in probability at every time has a strongly adapted
@@ -202,7 +141,6 @@ modification all of whose paths are càdlàg. -/
 theorem exists_isCadlag_ae_eq [𝓕.IsRightContinuous] [𝓕.IsComplete P]
     (hX : IsQuasimartingale 𝓕 X P) (hright : ∀ t, TendstoInMeasure P X (𝓝[>] t) (X t)) :
     ∃ Y : ι → Ω → ℝ, StronglyAdapted 𝓕 Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧ ∀ t, Y t =ᵐ[P] X t :=
-  let ⟨Y, hY, hcad, _, hiff, _⟩ := hX.exists_isCadlag_tendstoInMeasure
-  ⟨Y, hY, hcad, fun t ↦ (hiff t).2 (hright t)⟩
+  hX.stronglyAdapted.exists_isCadlag_ae_eq (fun _ hS ↦ hX.ae_forall_exists_tendsto hS) hright
 
 end TauCeti.IsQuasimartingale

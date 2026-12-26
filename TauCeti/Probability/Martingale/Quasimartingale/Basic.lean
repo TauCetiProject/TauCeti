@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SimpleProcess.Martingale
+import Mathlib.Order.SuccPred.IntervalSucc
+import TauCeti.Analysis.Normed.Group.Indicator
+import TauCeti.Probability.Process.SimpleProcess.Grid
 
 /-!
 # Quasimartingales
@@ -20,7 +23,9 @@ the processes for which all these expectations vanish.
 
 Quasimartingales form a vector space (`TauCeti.IsQuasimartingale.add`,
 `TauCeti.IsQuasimartingale.const_smul`) which contains the martingales with values in a Banach space
-(`MeasureTheory.Martingale.isQuasimartingale`).
+(`MeasureTheory.Martingale.isQuasimartingale`). For a real quasimartingale, the strategies which
+hold one unit of the process or nothing along a grid of times have bounded mean gains
+(`TauCeti.IsQuasimartingale.exists_integral_sum_indicator_sub_le`).
 
 ## References
 
@@ -106,6 +111,33 @@ protected theorem neg (hX : IsQuasimartingale 𝓕 X P) : IsQuasimartingale 𝓕
 protected theorem sub (hX : IsQuasimartingale 𝓕 X P) (hY : IsQuasimartingale 𝓕 Y P) :
     IsQuasimartingale 𝓕 (X - Y) P := by
   simpa only [sub_eq_add_neg] using hX.add hY.neg
+
+/-- **A real quasimartingale has bounded mean gains.** At each time `t`, the mean gains of the
+strategies which hold one unit of a real quasimartingale `X` or nothing, along nondecreasing grids
+of times before `t`, are bounded above. -/
+theorem exists_integral_sum_indicator_sub_le {X : ι → Ω → ℝ} (hX : IsQuasimartingale 𝓕 X P)
+    (t : ι) :
+    ∃ C : ℝ, ∀ (n : ℕ) (s : ℕ → ι) (A : ℕ → Set Ω), Monotone s → s n ≤ t →
+      (∀ k, MeasurableSet[𝓕 (s k)] (A k)) →
+      ∫ ω, ∑ k ∈ Finset.range n, (A k).indicator (fun ω ↦ X (s (k + 1)) ω - X (s k) ω) ω ∂P ≤
+        C := by
+  obtain ⟨C, hC⟩ := hX.boundedVariation t
+  refine ⟨C, fun n s A hs hst hA ↦ ?_⟩
+  -- the strategy is a simple process on the grid `s`, with heights `0` and `id` in the dual of `ℝ`
+  let a (k : ℕ) : Ω → ℝ →L[ℝ] ℝ := (A k).indicator fun _ ↦ .id ℝ ℝ
+  have ha (k : ℕ) (ω : Ω) : ‖a k ω‖ ≤ 1 :=
+    (norm_indicator_le_norm_self _ _).trans ContinuousLinearMap.norm_id_le
+  refine le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun ω ↦ ?_)) <|
+    hC (.ofGridSeq s n a (hs.monotoneOn _)
+      (fun k _ ↦ stronglyMeasurable_const.indicator (hA k)) fun k _ ↦ ⟨1, ha k⟩) fun u ω ↦ ?_
+  · rw [SimpleProcess.integralEval, SimpleProcess.integral_ofGridSeq_apply]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    have hk : s (k + 1) ≤ t := (hs (Finset.mem_range.1 hk)).trans hst
+    rw [min_eq_left hk, min_eq_left ((hs k.le_succ).trans hk)]
+    by_cases hω : ω ∈ A k <;> simp [a, hω]
+  · rw [SimpleProcess.ofGridSeq_apply]
+    exact Set.PairwiseDisjoint.norm_sum_indicator_le
+      (hs.pairwise_disjoint_on_Ioc_succ.set_pairwise _) zero_le_one fun k _ _ ↦ ha k ω
 
 end IsQuasimartingale
 
