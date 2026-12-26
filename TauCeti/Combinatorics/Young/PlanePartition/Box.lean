@@ -26,7 +26,7 @@ the box missing from a solid diagram form, after a half turn of the box, the sol
 complementary plane partition, so the polynomial is palindromic of degree `a * b * c`.
 
 MacMahon's product formula for this polynomial is `TauCeti.PlanePartition.boxPoly_mul_prod` in
-`TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.PlanePartition`.
+`TauCeti.Combinatorics.Young.PlanePartition.MacMahon`.
 
 ## Main definitions
 
@@ -198,11 +198,9 @@ noncomputable instance (a b c : ℕ) : Fintype {π : PlanePartition // π.IsInBo
 /-- The **box complement**, as a permutation of the plane partitions in the `a × b × c` box: the
 cubes of the box missing from the solid diagram, seen after a half turn of the box. The entry of
 the complement of `π` at a cell `(i, j)` of `[0, a) × [0, b)` is `c - π (a - 1 - i, b - 1 - j)`. -/
-noncomputable def boxCompl (a b c : ℕ) : Equiv.Perm {π : PlanePartition // π.IsInBox a b c} where
-  toFun π := (boxEquiv a b c).symm (boxEquiv a b c π).compl
-  invFun π := (boxEquiv a b c).symm (boxEquiv a b c π).compl
-  left_inv π := by simp
-  right_inv π := by simp
+noncomputable def boxCompl (a b c : ℕ) : Equiv.Perm {π : PlanePartition // π.IsInBox a b c} :=
+  (boxEquiv a b c).symm.permCongr
+    (Function.Involutive.toPerm _ BoxPlanePartition.compl_compl)
 
 @[simp]
 theorem boxEquiv_boxCompl (π : {π : PlanePartition // π.IsInBox a b c}) :
@@ -213,7 +211,8 @@ theorem val_boxCompl_apply (π : {π : PlanePartition // π.IsInBox a b c}) {i j
     (hj : j < b) : (boxCompl a b c π).val (i, j) = c - π.val (a - 1 - i, b - 1 - j) := by
   rw [← val_boxEquiv_apply _ (⟨i, hi⟩, ⟨j, hj⟩), boxEquiv_boxCompl]
   simp only [BoxPlanePartition.val_compl_apply, Fin.val_rev, val_boxEquiv_apply]
-  rw [Nat.add_sub_add_right, Nat.sub_sub, Nat.sub_sub, Nat.add_comm 1, Nat.add_comm 1]
+  rw [show a - (i + 1) = a - 1 - i by omega, show b - (j + 1) = b - 1 - j by omega]
+  omega
 
 /-- The box complement is an involution. -/
 @[simp]
@@ -260,21 +259,15 @@ theorem coeff_boxPoly (k : ℕ) : (boxPoly R a b c).coeff k =
 
 /-- The generating polynomial is symmetric in the first two sides of the box, by transposition. -/
 theorem boxPoly_swap_left : boxPoly R b a c = boxPoly R a b c :=
-  Fintype.sum_equiv
-    { toFun := fun π => ⟨π.val.transpose, isInBox_transpose.2 π.property⟩
-      invFun := fun π => ⟨π.val.transpose, isInBox_transpose.2 π.property⟩
-      left_inv := fun π => by simp
-      right_inv := fun π => by simp } _ _ fun π => by simp
+  Fintype.sum_equiv ((Function.Involutive.toPerm _ transpose_transpose).subtypeEquiv
+    fun _ => isInBox_transpose.symm) _ _ fun π => congrArg (X ^ ·) (size_transpose π.val).symm
 
 /-- The generating polynomial is symmetric in the last two sides of the box, by row conjugation.
 With `TauCeti.PlanePartition.boxPoly_swap_left` it is unchanged by every permutation of the three
 sides. -/
 theorem boxPoly_swap_right : boxPoly R a c b = boxPoly R a b c :=
-  Fintype.sum_equiv
-    { toFun := fun π => ⟨π.val.rowConj, isInBox_rowConj.2 π.property⟩
-      invFun := fun π => ⟨π.val.rowConj, isInBox_rowConj.2 π.property⟩
-      left_inv := fun π => by simp
-      right_inv := fun π => by simp } _ _ fun π => by simp
+  Fintype.sum_equiv ((Function.Involutive.toPerm _ rowConj_rowConj).subtypeEquiv
+    fun _ => isInBox_rowConj.symm) _ _ fun π => congrArg (X ^ ·) (size_rowConj π.val).symm
 
 variable {a b c}
 
