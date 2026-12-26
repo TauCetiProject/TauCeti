@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyRegular
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 
@@ -23,6 +24,21 @@ reducedness, and exact constants then give geometric integrality. The genus of i
 field would be unchanged under extension of constants. The Jacobson property of a curve over
 a field ensures that failure of smoothness occurs at a closed point.
 
+Since smoothness over a field is geometric regularity
+(`AlgebraicGeometry.Scheme.Hom.smooth_iff_isRegular_pullback_of_perfectField`), such a curve is not
+geometrically regular either: its base change to every perfect extension field is not a regular
+scheme. This applies to the regular proper model of `y ^ 2 = x ^ p - t` over `𝔽_p(t)` for an odd
+prime `p`, whose genus drops to `0` after adjoining `t ^ (1 / p)`
+(`TauCeti.GenusDrop.genus_lt_genus`).
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.not_smooth_of_genus_lt`: a genus drop rules out smoothness.
+* `AlgebraicGeometry.Scheme.exists_codimensionOnePoint_notMem_smoothLocus_of_genus_lt`: a genus
+  drop forces a codimension-one nonsmooth point.
+* `AlgebraicGeometry.Scheme.not_isRegular_pullback_of_genus_lt`: a genus drop rules out geometric
+  regularity.
+
 ## References
 
 * M. Rosenlicht, *Automorphisms of function fields*, Trans. Amer. Math. Soc. 79 (1955),
@@ -32,7 +48,7 @@ a field ensures that failure of smoothness occurs at a closed point.
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme
 
@@ -44,6 +60,22 @@ variable {k : Type u} [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))] [X.IsCu
   {E : Type*} [Field E] [Algebra K E] [Algebra F E] [Algebra k E]
   [IsScalarTower k K E] [IsScalarTower k F E]
 
+/-- A drop of the function-field genus after algebraic extension of constants rules out
+smoothness of every proper integral curve with that function field. A smooth curve with exact
+constants would be geometrically integral, and its genus would be unchanged by every extension of
+constants. -/
+theorem not_smooth_of_genus_lt (e : F ≃ₐ[k] X.functionField) (hk : IsIntegrallyClosedIn k F)
+    (h : TauCeti.constantCompositum F K E = ⊤) (hlt : TauCeti.genus K E < TauCeti.genus k F) :
+    ¬ Smooth (X ↘ Spec (.of k)) := by
+  intro hs
+  have := X.geometricallyIntegral_of_isIntegrallyClosedIn_functionField
+    (hk.of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes)
+  have : SmoothOfRelativeDimension 1 (X ↘ Spec (.of k)) :=
+    TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_of_topologicalKrullDim_eq _
+      (IsCurveOver.topologicalKrullDim_eq_one k)
+  have := TauCeti.AlgebraicGeometry.isEmpty_algEquiv_functionField_of_genus_lt (X := X) h hlt
+  exact isEmptyElim e
+
 /-- A drop of the function-field genus after algebraic extension of constants forces a
 codimension-one nonsmooth point on every proper integral curve with that function field.
 The constants are exact; neither the curve nor the extension of constants is assumed smooth
@@ -54,17 +86,7 @@ theorem exists_codimensionOnePoint_notMem_smoothLocus_of_genus_lt
     ∃ p : TauCeti.AlgebraicGeometry.CodimensionOnePoint X,
       (p : X) ∉ (X ↘ Spec (.of k)).smoothLocus := by
   have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
-  have hns : ¬ Smooth (X ↘ Spec (.of k)) := by
-    intro hs
-    let : Smooth (X ↘ Spec (.of k)) := hs
-    have := X.geometricallyIntegral_of_isIntegrallyClosedIn_functionField
-      (hk.of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes)
-    have : SmoothOfRelativeDimension 1 (X ↘ Spec (.of k)) :=
-      TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_of_topologicalKrullDim_eq _
-        (IsCurveOver.topologicalKrullDim_eq_one k)
-    have := TauCeti.AlgebraicGeometry.isEmpty_algEquiv_functionField_of_genus_lt
-      (X := X) h hlt
-    exact isEmptyElim e
+  have hns := X.not_smooth_of_genus_lt e hk h hlt
   have hex : ∃ p ∈ closedPoints X, p ∉ (X ↘ Spec (.of k)).smoothLocus := by
     by_contra! hall
     exact hns ((X ↘ Spec (.of k)).smooth_of_closedPoints_subset_smoothLocus hall)
@@ -78,5 +100,18 @@ theorem exists_codimensionOnePoint_notMem_smoothLocus_of_genus_lt
     exact @not_subsingleton X (IsCurveOver.nontrivial k X) this
   exact ⟨⟨p, (TauCeti.AlgebraicGeometry.Scheme.coheight_eq_one_iff_ne_genericPoint
     (IsCurveOver.topologicalKrullDim_eq_one k).le).mpr hpη⟩, hpn⟩
+
+/-- **A genus drop rules out geometric regularity.** If the genus of the function field drops
+after an algebraic extension of constants, then no proper integral curve `X` with that function
+field is geometrically regular: its base change `X ×_k Spec L` to any perfect extension field
+`L / k` is not a regular scheme, although `X` itself may be regular. -/
+theorem not_isRegular_pullback_of_genus_lt (e : F ≃ₐ[k] X.functionField)
+    (hk : IsIntegrallyClosedIn k F) (h : TauCeti.constantCompositum F K E = ⊤)
+    (hlt : TauCeti.genus K E < TauCeti.genus k F) (L : Type u) [Field L] [Algebra k L]
+    [PerfectField L] :
+    ¬ TauCeti.AlgebraicGeometry.IsRegular
+      (pullback (X ↘ Spec (.of k)) (Spec.map (CommRingCat.ofHom (algebraMap k L)))) :=
+  ((X ↘ Spec (.of k)).smooth_iff_isRegular_pullback_of_perfectField L).not.mp
+    (X.not_smooth_of_genus_lt e hk h hlt)
 
 end AlgebraicGeometry.Scheme
