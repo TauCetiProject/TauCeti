@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Euclidean.Incenter
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -532,6 +533,21 @@ theorem integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior {V
     {n : ℕ} (K : Simplex ℝ P n) {f : P → F} (hf : ContinuousOn f K.closedInterior) :
     IntegrableOn f K.closedInterior μHE[n] :=
   memLp_one_iff_integrable.1 (K.memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior hf 1)
+
+/-- A real function continuous on a closed simplex has zero squared intrinsic L² norm
+exactly when it vanishes everywhere on the simplex, including on the boundary.
+The simplex need not span the ambient space. -/
+theorem setIntegral_sq_eq_zero_iff {V P : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] (K : Simplex ℝ P n) {f : P → ℝ}
+    (hf : ContinuousOn f K.closedInterior) :
+    (∫ x in K.closedInterior, f x ^ 2 ∂μHE[n]) = 0 ↔ EqOn f 0 K.closedInterior := by
+  rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
+    (K.integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior (hf.pow 2))]
+  simp only [Filter.EventuallyEq, Pi.zero_apply, sq_eq_zero_iff,
+    Measure.ae_restrict_euclideanHausdorffMeasure]
+  exact ⟨K.eqOn_closedInterior_of_ae_eq_hausdorffMeasure hf continuousOn_const,
+    fun h ↦ h.aeEq_restrict K.isClosed_closedInterior.measurableSet⟩
 
 end Measure
 

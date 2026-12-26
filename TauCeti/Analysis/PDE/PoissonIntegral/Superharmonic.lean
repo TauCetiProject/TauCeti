@@ -11,7 +11,7 @@ public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 public import TauCeti.Analysis.PDE.PoissonIntegral.Rescaled
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
 import TauCeti.Analysis.Normed.Module.Ball
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.Lebesgue.CompactlySupported
 

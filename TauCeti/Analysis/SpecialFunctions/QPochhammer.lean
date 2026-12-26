@@ -17,6 +17,8 @@ public import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Analysis.Normed.Field.Instances
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import TauCeti.Algebra.Ring.QPochhammer.Order
+import TauCeti.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
@@ -124,6 +126,9 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
 * `TauCeti.tprod_one_add_pow_zero_eq_two_mul`, `TauCeti.tprod_one_add_pow_zero_pos`: for `‖q‖ < 1`
   the product `∏_{n ≥ 0} (1 + qⁿ)`, starting at `n = 0`, equals `2 ∏_{n ≥ 1} (1 + qⁿ)`, which is
   positive for real `q`.
+* `TauCeti.one_sub_mul_one_sub_div_le_tprod_one_sub_mul_pow`, `TauCeti.tprod_one_sub_mul_pow_pos`:
+  for real `0 ≤ q < 1`, `(1 - x) (1 - x q / (1 - q)) ≤ (x; q)_∞` when `x ≤ 1`, and `0 < (x; q)_∞`
+  when `x < 1`.
 * `TauCeti.hasSum_tprod_one_sub_mul_pow`, `TauCeti.hasSum_inv_tprod_one_sub_mul_pow`: **Euler's
   expansions** `(z; q)_∞ = ∑_{k ≥ 0} (-1)ᵏ q^{k(k-1)/2} zᵏ / (q; q)_k` for every `z`, and
   `1 / (z; q)_∞ = ∑_{k ≥ 0} zᵏ / (q; q)_k` for `‖z‖ < 1`, the latter absolutely convergent
@@ -744,6 +749,29 @@ theorem tprod_one_add_pow_zero_pos {q : ℝ} (hq : ‖q‖ < 1) : 0 < ∏' n : �
   have h : ‖q ^ (n + 1)‖ < 1 := norm_pow_lt_one hq n.succ_ne_zero
   rw [Real.norm_eq_abs, abs_lt] at h
   linarith [h.1]
+
+/-- For real `x ≤ 1` and `0 ≤ q < 1`,
+`(1 - x) (1 - x q / (1 - q)) ≤ (x; q)_∞ = ∏_{n ≥ 0} (1 - x qⁿ)`. -/
+theorem one_sub_mul_one_sub_div_le_tprod_one_sub_mul_pow {x q : ℝ} (hx : x ≤ 1) (hq₀ : 0 ≤ q)
+    (hq₁ : q < 1) : (1 - x) * (1 - x * q / (1 - q)) ≤ ∏' n : ℕ, (1 - x * q ^ n) := by
+  have hq : ‖q‖ < 1 := by rwa [Real.norm_of_nonneg hq₀]
+  rw [tprod_one_sub_mul_pow_eq_qPochhammer_mul hq x 1, qPochhammer_one, pow_one, div_eq_mul_inv]
+  refine mul_le_mul_of_nonneg_left ?_ (sub_nonneg.2 hx)
+  exact le_of_tendsto_of_tendsto' (tendsto_const_nhds.sub
+    ((hasSum_geometric_of_lt_one hq₀ hq₁).mul_left (x * q)).tendsto_sum_nat)
+    (tendsto_qPochhammer_atTop hq (x * q)) fun n ↦ sub_le_comm.1 <|
+      one_sub_qPochhammer_le_sum ((mul_le_of_le_one_left hq₀ hx).trans hq₁.le) hq₀ hq₁.le n
+
+/-- For real `x < 1` and `0 ≤ q < 1`, the infinite product `(x; q)_∞ = ∏_{n ≥ 0} (1 - x qⁿ)` is
+positive. -/
+theorem tprod_one_sub_mul_pow_pos {x q : ℝ} (hx : x < 1) (hq₀ : 0 ≤ q) (hq₁ : q < 1) :
+    0 < ∏' n : ℕ, (1 - x * q ^ n) := by
+  refine tprod_pos_of_summable_abs_sub_one (fun n ↦ sub_pos.2 ?_) ?_
+  · rcases le_total 0 x with hx₀ | hx₀
+    · exact (mul_le_of_le_one_right hx₀ (pow_le_one₀ hq₀ hq₁.le)).trans_lt hx
+    · exact (mul_nonpos_of_nonpos_of_nonneg hx₀ (pow_nonneg hq₀ n)).trans_lt one_pos
+  · simpa only [sub_sub_cancel_left, abs_neg, abs_mul, abs_pow, abs_of_nonneg hq₀] using
+      (summable_geometric_of_lt_one hq₀ hq₁).mul_left |x|
 
 omit [CompleteSpace 𝕜] in
 /-- The ratio of consecutive terms of Euler's expansion of `(z; q)_∞`. -/

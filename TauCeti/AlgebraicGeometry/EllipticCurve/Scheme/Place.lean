@@ -66,7 +66,9 @@ the points `projModelDegreeOnePoint` defined by places: the section of `P` meets
   are the valuation ring and the residue field of its place, as `K`-algebras;
 * `WeierstrassCurve.coe_residueUnit_projModelCodimensionOnePointEquivPlace`: residue units at the
   place of a point are reductions of local units.
-* `WeierstrassCurve.projModelZeroPoint`: the zero section `O`, as a codimension-one point.
+* `WeierstrassCurve.projModelZeroPoint`: the zero section `O`, as a codimension-one point. This
+  point and its residue degree (`WeierstrassCurve.residueDegree_projModelZeroPoint`) need no
+  ellipticity.
 * `WeierstrassCurve.projModelCodimensionOnePointEquivPlace_projModelZeroPoint`: the place of `O` is
   the place at infinity.
 * `WeierstrassCurve.projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint`: the place of
@@ -245,18 +247,20 @@ theorem coe_residueUnit_projModelCodimensionOnePointEquivPlace
   congr 1
   exact Subtype.ext (by rw [coe_projModelStalkAlgEquivIntegers, ha])
 
-/-- The zero section `O` of the projective model of an elliptic curve, as a codimension-one point:
-a rational point of a curve has codimension one. -/
+/-- The zero section `O` of the projective model of a Weierstrass cubic over a field, as a
+codimension-one point: a rational point of a curve has codimension one. -/
 noncomputable def projModelZeroPoint : CodimensionOnePoint W.projModel :=
   ⟨W.projModelZero (IsLocalRing.closedPoint K), Scheme.IsCurveOver.coheight_section_eq_one K
     (by rw [over_projModel, projModelZero_projModelOver])⟩
 
+omit [W.IsElliptic] in
 /-- The point `O` is the image of the zero section. -/
 @[simp]
 theorem coe_projModelZeroPoint :
     (W.projModelZeroPoint : W.projModel) = W.projModelZero (IsLocalRing.closedPoint K) :=
   (rfl)
 
+omit [W.IsElliptic] in
 /-- The origin `projModelZeroPoint` has residue degree one over the base field. -/
 theorem residueDegree_projModelZeroPoint :
     (W.projModel ↘ Spec (.of K)).residueDegree W.projModelZeroPoint = 1 := by

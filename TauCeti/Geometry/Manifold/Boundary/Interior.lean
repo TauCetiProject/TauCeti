@@ -76,6 +76,9 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
   of `E`.
 * `ModelWithCorners.isLocalDiffeomorph_subtypeVal_interior`: the inclusion of the interior is a
   `C^n` local diffeomorphism.
+* `ContMDiffOn.isLocalDiffeomorph_comp_subtypeVal_interior`: a map that is `C^n` on the interior,
+  `1 ≤ n`, with invertible differential at every interior point is a local diffeomorphism on the
+  interior.
 
 ## References
 
@@ -366,6 +369,31 @@ theorem isLocalDiffeomorph_subtypeVal_interior {n : WithTop ℕ∞} [IsManifold 
   exact (extChartAt 𝓘(𝕜, E) x).right_inv hv
 
 end Derivative
+
+section InverseFunction
+
+variable {𝕂 : Type*} [RCLike 𝕂] {E₁ H₁ M₁ F₁ G₁ N₁ : Type*} [NormedAddCommGroup E₁]
+  [NormedSpace 𝕂 E₁] [FiniteDimensional 𝕂 E₁] [TopologicalSpace H₁] {I₁ : ModelWithCorners 𝕂 E₁ H₁}
+  [TopologicalSpace M₁] [ChartedSpace H₁ M₁] [NormedAddCommGroup F₁] [NormedSpace 𝕂 F₁]
+  [TopologicalSpace G₁] {J₁ : ModelWithCorners 𝕂 F₁ G₁} [TopologicalSpace N₁] [ChartedSpace G₁ N₁]
+  {n : WithTop ℕ∞}
+
+/-- **The inverse function theorem on the interior.** A map `f` out of a manifold with corners `M`
+that is `C^n`, `1 ≤ n`, on the interior of `M` and whose differential is invertible at every
+interior point restricts to a `C^n` local diffeomorphism on the interior of `M`, with its charts in
+the model vector space. -/
+theorem _root_.ContMDiffOn.isLocalDiffeomorph_comp_subtypeVal_interior
+    [IsManifold I₁ n M₁] [IsManifold J₁ n N₁]
+    {f : M₁ → N₁} (hf : ContMDiffOn I₁ J₁ n f (I₁.interior M₁)) (hn : 1 ≤ n)
+    (hd : ∀ x ∈ I₁.interior M₁, (mfderiv I₁ J₁ f x).IsInvertible) :
+    IsLocalDiffeomorph 𝓘(𝕂, E₁) J₁ n (f ∘ (Subtype.val : I₁.interior M₁ → M₁)) := fun x ↦ by
+  have : CompleteSpace E₁ := FiniteDimensional.completeSpace 𝕂 E₁
+  obtain ⟨e, he⟩ := hd x.val x.property
+  exact (I₁.isLocalDiffeomorph_subtypeVal_interior x).comp _ _
+    (TauCeti.isLocalDiffeomorphAt_of_mfderiv_eq hf (I₁.isOpen_interior_of_finiteDimensional M₁)
+      x.property x.property hn he)
+
+end InverseFunction
 
 /-! ### Interiors of open subsets -/
 

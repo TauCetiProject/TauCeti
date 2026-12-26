@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Immersion.Differential
 public import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import TauCeti.Geometry.Manifold.Boundary.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
@@ -273,28 +273,14 @@ theorem ContMDiffOn.isImmersionAt_of_hasLeftInverse_mfderiv_of_isInteriorPoint
     (hxi : I.IsInteriorPoint x) (hfxi : J.IsInteriorPoint (f x))
     (hdf : (mfderiv I J f x).HasLeftInverse) :
     IsImmersionAt I J n f x := by
-  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  have hfx : ContMDiffAt I J n f x := hf.contMDiffAt (hs.mem_nhds hx)
-  -- Read `f` in the preferred extended charts, on an open set of interior chart coordinates.
-  let t := interior (extChartAt I x).target ∩
-    (extChartAt I x).symm ⁻¹' (s ∩ f ⁻¹' (extChartAt J (f x)).source)
-  have ht : IsOpen t :=
-    ((continuousOn_extChartAt_symm x).mono interior_subset).isOpen_inter_preimage isOpen_interior
-      (hf.continuousOn.isOpen_inter_preimage hs (isOpen_extChartAt_source (f x)))
-  have hpt : extChartAt I x x ∈ t := by
-    refine ⟨mem_interior_iff_mem_nhds.2
-      (TauCeti.ModelWithCorners.extChartAt_target_mem_nhds_of_isInteriorPoint hn0 x
-        (mem_extChartAt_source x) hxi), ?_⟩
-    simp [hx]
-  have hft : ContDiffOn 𝕜 n (writtenInExtChartAt I J x f) t :=
-    ((contMDiffOn_iff.mp hf).2 x (f x)).mono fun _ hu ↦ ⟨interior_subset hu.1, hu.2⟩
-  -- At an interior point the manifold derivative is the derivative in charts.
-  have hderiv : fderiv 𝕜 (writtenInExtChartAt I J x f) (extChartAt I x x) = mfderiv I J f x := by
-    rw [(hfx.mdifferentiableAt hn0).mfderiv_abuse,
-      fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hxi)]
-  have h := (hft.isImmersionAt_of_hasLeftInverse ht hpt hn (hderiv ▸ hdf))
-  exact (IsImmersionAtOfComplement.of_writtenInExtChartAt_of_isInteriorPoint hfx.continuousAt hxi
-    hfxi h.isImmersionAtOfComplement_complement).isImmersionAt
+  -- Read `f` in the preferred extended charts, on an open set around the chart image of `x`, where
+  -- its derivative is the manifold derivative.
+  obtain ⟨t, ht, hpt, -, hft, hderiv⟩ :=
+    hf.exists_contDiffOn_writtenInExtChartAt (hs.mem_nhds hx) hxi
+  have h := hft.isImmersionAt_of_hasLeftInverse ht hpt hn (hderiv ▸ hdf)
+  exact (IsImmersionAtOfComplement.of_writtenInExtChartAt_of_isInteriorPoint
+    (hf.contMDiffAt (hs.mem_nhds hx)).continuousAt hxi hfxi
+    h.isImmersionAtOfComplement_complement).isImmersionAt
 
 omit [CompleteSpace E'] in
 /-- For a finite-dimensional target model, a `C^n` map on an open set, `1 ≤ n`, is an immersion at

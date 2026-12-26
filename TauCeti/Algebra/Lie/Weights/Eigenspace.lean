@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.Weights.Dimension
 public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
+-- Proof-only: a Killing Lie algebra is finite over the base ring.
+import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Weights.Basic
 
 /-!
@@ -14,7 +16,8 @@ import TauCeti.Algebra.Lie.Weights.Basic
 
 Let `L` have non-degenerate Killing form over a characteristic-zero field, with a splitting
 Cartan subalgebra `H`. Elements of `H` act semisimply on finite-dimensional `L`-modules, so
-generalized and honest eigenspaces coincide. The eigenspace at a scalar is therefore the direct
+generalized and honest eigenspaces coincide; for the adjoint module this is
+`TauCeti.genWeightSpaceOf_eq_eigenspace_ad`. The eigenspace at a scalar is therefore the direct
 sum of the weight spaces whose weights take that value, and its dimension is the sum of their
 multiplicities. On the adjoint module every nonzero root space is a line,
 whereas the zero root space is the Cartan subalgebra. Consequently the dimension of an adjoint
@@ -44,6 +47,15 @@ namespace TauCeti
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [IsKilling K L]
   {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
+
+/-- The generalized eigenspace of `ad h` at a scalar, for `h` in the Cartan subalgebra `H`, is an
+honest eigenspace. This is `TauCeti.genWeightSpaceOf_eq_eigenspace` on the adjoint module, with
+`ad h` in place of the action of `H` on `L`. It is not a `simp` lemma, because that lemma already
+rewrites the left-hand side. -/
+theorem genWeightSpaceOf_eq_eigenspace_ad (μ : K) (h : H) :
+    (genWeightSpaceOf L μ h).toSubmodule = (ad K L (h : L)).eigenspace μ := by
+  have := finite_of_isKilling (R := K) (L := L)
+  rw [genWeightSpaceOf_eq_eigenspace, H.toEnd_eq (M := L), ad_eq_toEnd]
 
 open scoped Classical in
 /-- The multiplicity of an eigenvalue of a Cartan element is the sum of the multiplicities of

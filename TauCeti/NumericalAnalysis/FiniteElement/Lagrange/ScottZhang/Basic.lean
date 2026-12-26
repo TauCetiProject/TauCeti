@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Facet
+import TauCeti.Analysis.Sobolev.Wkp.Polynomial
 
 /-!
 # The averaged Lagrange projection
@@ -16,7 +17,11 @@ continuous linear degree of freedom on the Sobolev space of the mesh domain.
 The degree of freedom is a polynomial moment over an incident cell or, whenever
 possible, an incident facet. Facets lying in the frontier of the mesh region have
 priority. This choice ensures that zero-boundary functions have zero coefficients
-at the nodes on all such facets.
+at the nodes on all such facets. Each functional reproduces polynomials on one incident cell
+(`TauCeti.SimplicialMesh.IsScottZhangNodeFunctional.exists_apply_eq_of_value_restrictL_ae_eq`). In
+dimension one the facets are points, and a functional at a point of a facet evaluates the continuous
+representative of its argument there
+(`TauCeti.SimplicialMesh.IsScottZhangNodeFunctional.apply_eq_of_mem_faceOpposite`).
 
 Global Lagrange unisolvence and Sobolev conformity assemble the nodal coefficients
 into a bounded linear projection onto the discrete Sobolev space. Its restriction
@@ -107,21 +112,84 @@ theorem exists_scottZhangNodeFunctional (hk : 0 < k) (hp : p ≠ ⊤)
 variable {M} {hp : p ≠ ⊤} {a : M.globalNodes k}
   {L : StrongDual ℝ (W1p volume M.domainOpens p)}
 
+/-- **Local polynomial reproduction.** A Scott–Zhang nodal functional has an incident cell such that
+it evaluates at its node every Sobolev function represented on that cell by a polynomial of degree
+at most `k`. -/
+theorem IsScottZhangNodeFunctional.exists_apply_eq_of_value_restrictL_ae_eq
+    (h : M.IsScottZhangNodeFunctional hp a L) :
+    ∃ i, a.val ∈ (M.cell i).closedInterior ∧
+      ∀ (u : W1p volume M.domainOpens p) (q : polynomialsDegLE (Fin (n + 1)) k),
+        W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u) =ᵐ[
+          volume.restrict ((M.cell i).cellOpen : Set _)] q → L u = q.val a := by
+  cases h with
+  | facet i j ha _ _ T _ hrep =>
+    exact ⟨i, (M.cell i).closedInterior_faceOpposite_subset_closedInterior j ha,
+      fun _ q hq ↦ hrep q _ hq⟩
+  | cell i ha _ _ T _ hrep => exact ⟨i, ha, fun _ q hq ↦ hrep q _ hq⟩
+
 /-- A Scott–Zhang nodal functional recovers the nodal value of any Sobolev function
 represented by a Lagrange function. -/
 theorem IsScottZhangNodeFunctional.apply_eq_of_value_ae_eq (h : M.IsScottZhangNodeFunctional hp a L)
     (v : M.lagrangeSpace k) {u : W1p volume M.domainOpens p}
     (hu : W1p.value u =ᵐ[volume.restrict M.domainOpens] v) : L u = v.val a := by
-  cases h with
-  | facet i j ha _ _ T _ hrep =>
-    rw [ContinuousLinearMap.comp_apply, hrep (M.cellPolynomial k i v) _
-      (M.value_restrictL_ae_cellPolynomial v hu i)]
-    exact (M.eqOn_cellPolynomial k v i
-      ((M.cell i).closedInterior_faceOpposite_subset_closedInterior j ha)).symm
-  | cell i ha _ _ T _ hrep =>
-    simp only [ContinuousLinearMap.comp_apply]
-    rw [hrep (M.cellPolynomial k i v) _ (M.value_restrictL_ae_cellPolynomial v hu i)]
-    exact (M.eqOn_cellPolynomial k v i ha).symm
+  obtain ⟨i, ha, hi⟩ := h.exists_apply_eq_of_value_restrictL_ae_eq
+  rw [hi u _ (M.value_restrictL_ae_cellPolynomial v hu i)]
+  exact (M.eqOn_cellPolynomial k v i ha).symm
+
+/-- A Scott–Zhang nodal functional evaluates at its node every Sobolev function represented by a
+polynomial of degree at most `k`. -/
+theorem IsScottZhangNodeFunctional.apply_eq_of_value_ae_eq_polynomial
+    (h : M.IsScottZhangNodeFunctional hp a L) (q : polynomialsDegLE (Fin (n + 1)) k)
+    {u : W1p volume M.domainOpens p}
+    (hu : W1p.value u =ᵐ[volume.restrict M.domainOpens] q) : L u = q.val a := by
+  obtain ⟨i, -, hi⟩ := h.exists_apply_eq_of_value_restrictL_ae_eq
+  exact hi u q ((W1p.value_restrictL_ae _ u).trans (ae_restrict_of_ae_restrict_of_subset
+    (SetLike.coe_subset_coe.mpr (M.cellOpen_le_domainOpens i)) hu))
+
+/-- In dimension one the facets are points, so a Scott–Zhang functional at a point of a facet is
+evaluation of the representative continuous on the closed mesh region. -/
+theorem IsScottZhangNodeFunctional.apply_eq_of_mem_faceOpposite {M : SimplicialMesh (0 + 1)}
+    {a : M.globalNodes k} {L : StrongDual ℝ (W1p volume M.domainOpens p)}
+    (hL : M.IsScottZhangNodeFunctional hp a L)
+    (hface : ∃ i j, a.val ∈ ((M.cell i).faceOpposite j).closedInterior)
+    {u : W1p volume M.domainOpens p} {f : EuclideanSpace ℝ (Fin (0 + 1)) → ℝ}
+    (hf : ContinuousOn f M.domain) (hu : W1p.value u =ᵐ[volume.restrict M.domainOpens] f) :
+    L u = f a := by
+  cases hL with
+  | cell i _ hface' =>
+    obtain ⟨i, j, h⟩ := hface
+    exact absurd h (hface' i j)
+  | facet i j ha _ g T hT hrep =>
+    let K := M.cell i
+    let F := (K.faceOpposite j).closedInterior
+    have hK : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ (Fin (0 + 1)))) := by
+      simpa only [K.coe_cellOpen] using K.isBounded_interior_closedInterior
+    have hF : F.Subsingleton := by
+      rw [show F = {(K.faceOpposite j).points 0} from
+        Simplex.closedInterior_eq_singleton (K.faceOpposite j)]
+      exact subsingleton_singleton
+    -- The constant `c = f a` has the same trace on the facet `F = {a}` as `u`.
+    let c : polynomialsDegLE (Fin (0 + 1)) k := ⟨fun _ ↦ f a, const_mem_polynomialsDegLE _ k (f a)⟩
+    let P : W1p volume K.cellOpen p := Wkp.polynomialL hK 1 k c
+    have hP : W1p.value P =ᵐ[volume.restrict (K.cellOpen : Set _)] c := by
+      rw [← Wkp.value_one]
+      exact Wkp.value_polynomialL_ae hK 1 k c
+    set w := W1p.restrictL (M.cellOpen_le_domainOpens i) u
+    have hw : W1p.value w =ᵐ[volume.restrict (K.cellOpen : Set _)] f :=
+      (W1p.value_restrictL_ae _ u).trans (ae_restrict_of_ae_restrict_of_subset
+        (SetLike.coe_subset_coe.2 (M.cellOpen_le_domainOpens i)) hu)
+    have hcl : closure (K.cellOpen : Set (EuclideanSpace ℝ (Fin (0 + 1)))) ⊆ M.domain := by
+      rw [K.closure_cellOpen (K.cellOpen_nonempty (M.affineSpan_cell_eq_top i))]
+      exact M.closedInterior_subset_domain i
+    have hT' : T w = T P := by
+      rw [hT, hT]
+      refine integral_congr_ae ?_
+      filter_upwards [K.facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp j
+          (hf.mono hcl) hw,
+        K.facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp j continuousOn_const hP,
+        ae_restrict_mem (K.faceOpposite j).isClosed_closedInterior.measurableSet] with x h₁ h₂ hx
+      rw [h₁, h₂, hF hx ha]
+    rw [ContinuousLinearMap.comp_apply, hT', hrep c P hP]
 
 /-- A Scott–Zhang nodal functional vanishes on a zero-boundary Sobolev function
 if the node belongs to the mesh region's frontier. -/

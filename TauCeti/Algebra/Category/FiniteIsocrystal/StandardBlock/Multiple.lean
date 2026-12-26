@@ -50,7 +50,7 @@ image is Frobenius-stable, so it contains every `e_k = Φ ^ k e_0`. Both sides h
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, before Proposition 8.2.6.
-* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), §4.5.
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), §4.5.
 -/
 
 public section

@@ -40,6 +40,9 @@ estimates into total-variation estimates.
   over a finite measurable partition is at most `tvDist μ ν`;
 * `MeasureTheory.tvDist_div_two_le_one`: the normalized distance between probability measures
   is at most one;
+* `MeasureTheory.etvDist_add_right`, `MeasureTheory.etvDist_smul`: the distance is unchanged by
+  adding a common finite measure and scales with a common finite factor; `tvDist_add_right` and
+  `tvDist_smul` are their real-valued forms, the latter for every factor;
 * `MeasureTheory.etvDist_eq_totalVariation_toSignedMeasure_sub_univ`: `etvDist μ ν` is the
   Hahn–Jordan total variation of the signed measure `μ - ν` on the whole space;
 * `MeasureTheory.etvDist_eq_posPart_univ_add_negPart_univ`: `etvDist μ ν` is the total mass of
@@ -84,6 +87,62 @@ theorem tvDist_div_two_le_one [IsProbabilityMeasure μ] [IsProbabilityMeasure ν
     tvDist μ ν / 2 ≤ 1 := by
   apply (div_le_iff₀ (by norm_num)).mpr
   simpa [one_add_one_eq_two] using (tvDist_le_add (μ := μ) (ν := ν))
+
+/-- Adding a common finite measure to both arguments does not change the total variation
+distance. -/
+@[simp] theorem etvDist_add_right (μ ν ρ : Measure α) [IsFiniteMeasure ρ] :
+    etvDist (μ + ρ) (ν + ρ) = etvDist μ ν := by
+  by_cases h : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
+  · obtain ⟨_, _⟩ := h
+    simp_rw [etvDist_eq_iSup_finPartition_eNorm]
+    congrm ⨆ P, ∑ p ∈ _, ?_
+    rw [measureReal_add_apply (measure_ne_top _ _) (measure_ne_top _ _),
+      measureReal_add_apply (measure_ne_top _ _) (measure_ne_top _ _), add_sub_add_right_eq_sub]
+  · rw [etvDist_of_not_isFiniteMeasure h, etvDist_of_not_isFiniteMeasure]
+    rintro ⟨_, _⟩
+    exact h ⟨isFiniteMeasure_of_le (μ + ρ) (Measure.le_add_right le_rfl),
+      isFiniteMeasure_of_le (ν + ρ) (Measure.le_add_right le_rfl)⟩
+
+/-- Adding a common finite measure to both arguments does not change the real total variation
+distance. -/
+@[simp] theorem tvDist_add_right (μ ν ρ : Measure α) [IsFiniteMeasure ρ] :
+    tvDist (μ + ρ) (ν + ρ) = tvDist μ ν := by
+  rw [tvDist, tvDist, etvDist_add_right]
+
+/-- Scaling both arguments by a finite constant `a` scales the total variation distance by `a`. -/
+theorem etvDist_smul {a : ℝ≥0∞} (ha : a ≠ ∞) (μ ν : Measure α) :
+    etvDist (a • μ) (a • ν) = a * etvDist μ ν := by
+  rcases eq_or_ne a 0 with rfl | ha₀
+  · simp
+  by_cases h : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
+  · obtain ⟨_, _⟩ := h
+    have := μ.smul_finite ha
+    have := ν.smul_finite ha
+    simp_rw [etvDist_eq_iSup_finPartition_eNorm, ENNReal.mul_iSup, Finset.mul_sum,
+      measureReal_ennreal_smul_apply, ← mul_sub, eNorm_mul,
+      Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal ha]
+  · rw [etvDist_of_not_isFiniteMeasure h, ENNReal.mul_top ha₀, etvDist_of_not_isFiniteMeasure]
+    -- `μ = a⁻¹ • (a • μ)`, so `μ` is finite when `a • μ` is.
+    have hfin (μ : Measure α) [IsFiniteMeasure (a • μ)] : IsFiniteMeasure μ := by
+      have := (a • μ).smul_finite (ENNReal.inv_ne_top.2 ha₀)
+      rwa [smul_smul, ENNReal.inv_mul_cancel ha₀ ha, one_smul] at this
+    rintro ⟨_, _⟩
+    exact h ⟨hfin μ, hfin ν⟩
+
+/-- Scaling both arguments by a constant `a` scales the real total variation distance by
+`a.toReal`. For `a = ∞` both sides vanish: a nonzero measure scaled by `∞` is infinite. -/
+theorem tvDist_smul (a : ℝ≥0∞) (μ ν : Measure α) :
+    tvDist (a • μ) (a • ν) = a.toReal * tvDist μ ν := by
+  rcases eq_or_ne a ∞ with rfl | ha
+  · rw [ENNReal.toReal_top, zero_mul]
+    have hinf (μ : Measure α) (hμ : μ ≠ 0) : ¬ IsFiniteMeasure (∞ • μ) := fun _ ↦
+      measure_ne_top (∞ • μ) Set.univ (by simp [Measure.measure_univ_ne_zero.2 hμ])
+    rcases eq_or_ne μ 0 with rfl | hμ
+    · rcases eq_or_ne ν 0 with rfl | hν
+      · simp
+      · exact tvDist_of_not_isFiniteMeasure_right (hinf ν hν)
+    · exact tvDist_of_not_isFiniteMeasure_left (hinf μ hμ)
+  · rw [tvDist, tvDist, etvDist_smul ha, ENNReal.toReal_mul]
 
 variable [IsFiniteMeasure μ] [IsFiniteMeasure ν]
 

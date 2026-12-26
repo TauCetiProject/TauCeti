@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+public import TauCeti.Algebra.Order.Group.DiagonalQuotient
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable
 import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Homology.Ext.Retract
+import TauCeti.Data.Finsupp.Weight.Single
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
 /-!
@@ -76,13 +78,19 @@ variable (σ : Type*) (n : ℕ)
 
 /-- The **character group** `(ℤ/n)^σ / ℤ/n·(1, …, 1)` of the `n`-th root stage of a polystable
 block in the coordinates `σ`. It is the character group of `{ζ ∈ μₙ^σ | ∏ ζᵢ = 1}`, equivalently
-`n⁻¹L / L` for the character lattice `L = ℤ^σ / ℤ·(1, …, 1)` of the torus of block product one. -/
+`n⁻¹L / L` for the character lattice `L = ℤ^σ / ℤ·(1, …, 1)` of the torus of block product one.
+It is the diagonal quotient of `σ → ℤ/n`. -/
 abbrev Character : Type _ :=
-  (σ → ZMod n) ⧸ AddSubgroup.zmultiples (1 : σ → ZMod n)
+  DiagonalQuotient σ (ZMod n)
 
 /-- The character of the coordinate `X_i`: the class of the `i`-th standard basis vector. -/
 noncomputable def characterWeight (i : σ) : Character σ n :=
-  QuotientAddGroup.mk fun j ↦ ((Finsupp.single i 1 : σ →₀ ℕ) j : ZMod n)
+  QuotientAddGroup.mk (Finsupp.single i (1 : ZMod n))
+
+/-- The character of `X_i` is the class of the `i`-th standard basis vector. -/
+theorem characterWeight_def (i : σ) :
+    characterWeight σ n i = QuotientAddGroup.mk ⇑(Finsupp.single i (1 : ZMod n)) :=
+  (rfl)
 
 variable {σ n}
 
@@ -90,34 +98,15 @@ variable {σ n}
 modulo `n`. -/
 @[simp]
 theorem weight_characterWeight (d : σ →₀ ℕ) :
-    Finsupp.weight (characterWeight σ n) d = QuotientAddGroup.mk fun i ↦ (d i : ZMod n) := by
-  induction d using Finsupp.induction_linear with
-  | zero =>
-    simp only [map_zero, FunLike.coe_zero, Pi.zero_apply, Nat.cast_zero]
-    exact (QuotientAddGroup.mk_zero _).symm
-  | add d e hd he =>
-    rw [map_add, hd, he, ← QuotientAddGroup.mk_add]
-    congr 1
-    ext i
-    simp
-  | single i k =>
-    rw [Finsupp.weight_single, characterWeight, ← QuotientAddGroup.mk_nsmul]
-    congr 1
-    ext j
-    classical
-    by_cases h : j = i <;> simp [Finsupp.single_apply, h]
+    Finsupp.weight (characterWeight σ n) d = QuotientAddGroup.mk fun i ↦ (d i : ZMod n) :=
+  Finsupp.weight_map_single_one (QuotientAddGroup.mk' (Pi.constAddMonoidHom σ (ZMod n)).range) d
 
 /-- A monomial has the trivial character exactly when its exponents are all congruent
 modulo `n`. -/
 theorem weight_characterWeight_eq_zero_iff (d : σ →₀ ℕ) :
     Finsupp.weight (characterWeight σ n) d = 0 ↔ ∃ c : ZMod n, ∀ i, (d i : ZMod n) = c := by
-  rw [weight_characterWeight, QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_zmultiples_iff]
-  constructor
-  · rintro ⟨k, hk⟩
-    exact ⟨k, fun i ↦ by simpa using (congrFun hk i).symm⟩
-  · rintro ⟨c, hc⟩
-    obtain ⟨k, rfl⟩ := ZMod.intCast_surjective c
-    exact ⟨k, funext fun i ↦ by simp [hc]⟩
+  rw [weight_characterWeight, QuotientAddGroup.eq_zero_iff, AddMonoidHom.mem_range]
+  exact exists_congr fun c ↦ funext_iff.trans (forall_congr' fun i ↦ eq_comm)
 
 /-- An exponent vector of trivial character is `n` times a vector plus a constant vector below
 `n` (any constant vector when `n = 0`). -/

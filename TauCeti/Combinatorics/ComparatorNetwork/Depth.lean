@@ -66,6 +66,19 @@ theorem wireDepth_le_depth (c : ComparatorNetwork n) (k : Fin n) :
     c.wireDepth k ≤ c.depth :=
   Finset.le_sup (Finset.mem_univ k)
 
+/-- Further comparators do not lower the depth of a wire: if the list `c` is a prefix of `c'`, every
+wire has at most the depth in `c` that it has in `c'`. -/
+theorem wireDepth_le_of_prefix {c c' : ComparatorNetwork n} (h : c <+: c') (k : Fin n) :
+    c.wireDepth k ≤ c'.wireDepth k := by
+  obtain ⟨t, rfl⟩ := h
+  induction t using List.reverseRecOn with
+  | nil => rw [List.append_nil]
+  | append_singleton t p ih =>
+    rw [← List.append_assoc, wireDepth_append_singleton]
+    split_ifs with h
+    · rcases h with rfl | rfl <;> omega
+    · exact ih
+
 /-- Appending a comparator takes the maximum of the old network depth and the new depths
 of the comparator's two wires. -/
 @[simp]
@@ -81,13 +94,7 @@ theorem depth_append_singleton (c : ComparatorNetwork n) (p : Fin n × Fin n) :
   · apply max_le
     · apply (depth_le_iff _ _).2
       intro k
-      have hk : c.wireDepth k ≤ (c ++ [p]).wireDepth k := by
-        rw [wireDepth_append_singleton]
-        split
-        · next h =>
-            rcases h with rfl | rfl <;> omega
-        · exact le_rfl
-      exact hk.trans (wireDepth_le_depth _ _)
+      exact (wireDepth_le_of_prefix (List.prefix_append c [p]) k).trans (wireDepth_le_depth _ _)
     · simpa using wireDepth_le_depth (c ++ [p]) p.1
 
 /-- A single comparator has depth one, including when its wires coincide. -/

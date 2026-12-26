@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Functor
-public import TauCeti.Algebra.Homology.ModuleCat.Shift.Sequence
+public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.TopColumn.ShiftMap
 public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
@@ -185,52 +185,39 @@ theorem coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom
           (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
           (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 hzmax k α) := by
-  -- Represent `α` by a cycle `a`; the Umkehr map sends its class to the class of its image.
-  obtain ⟨a, ha, rfl⟩ := HomologicalComplex.exists_homologyπ_moduleCatCyclesMk_eq _ (k + 1)
-    (by simp) α
-  rw [CochainComplex.shiftMap_homologyπ_moduleCatCyclesMk _ k _ (add_comm _ _) a ha _ rfl
-    (CochainComplex.d_shiftFunctorObjXIso_hom_apply_eq_zero (add_comm _ _) (by
-      rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, HomologicalComplex.Hom.comm,
-        ModuleCat.hom_comp, LinearMap.comp_apply, ha, map_zero]))]
-  -- The two components at the maximum are classes of coefficients of cycles. The hypotheses of
-  -- the DG Morse complexes of `-f₀` and `-f₁` are stated through `Set.equivOfEq`, so the goal is
-  -- not type-correct at the transparency of `rw`, and `erw` is needed.
-  erw [coe_dgMorseMaxComponent_homologyπ, coe_dgMorseMaxComponent_homologyπ]
-  rw [DGRightModuleCat.restrictScalarsCohomologyEquiv_mk,
-    ContinuationCocycle.indexClassicalClass_def, IsDGRightModule.cohomologyAction_mk_quotientMk,
-    IsDGRightModule.units_smul_quotientMk]
-  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-  -- Read the image of `a` through the Umkehr formula. The shift isomorphism is `XIsoOfEq`, which
-  -- does not change the family; `dsimp only` removes the cycle proofs that depend on it.
-  unfold CochainComplex.shiftFunctorObjXIso
-  dsimp only
-  erw [twistedCochainComplexXEquiv_XIsoOfEq_hom_apply,
-    twistedCochainComplexXEquiv_dgMorseComplexUmkehrHom_f_apply]
+  rw [ContinuationCocycle.indexClassicalClass_def]
+  -- The Umkehr map is a shifted cochain map whose component at `x_max` reads only that at `z_max`.
+  -- `dgMorseComplex` is by definition the twisted complex of the Barraud–Cornea cocycle, to which
+  -- the general lemma applies. The identities are given as terms, because `rw` does not unfold
+  -- `dgMorseComplex` when it matches them with the goal.
+  refine (congrArg (DGRightModuleCat.restrictScalarsCohomologyEquiv (loopChainMap R g hg) 𝓕)
+    (coe_dgMorseMaxComponent (hX₀.neg hf₀) hf₀.neg _ _
+      (neg_apply_ne_of_forall_criticalPoints_ne hc₀) _ _ hxmax _)).trans
+    ((TwistingCocycle.restrictScalarsCohomologyEquiv_topComponentCohomology_shiftMap
+      (loopChainMap R g hg) 𝓕 _ _ _ _ _ _ (add_comm _ _) _ _ _ (fun a ↦ ?_) α).trans
+    (congrArg (_ • ·) (congrArg (𝓕.isDGRightModule.cohomologyAction _).unop
+      (coe_dgMorseMaxComponent (hX₁.neg hf₁) hf₁.neg _ _
+        (neg_apply_ne_of_forall_criticalPoints_ne hc₁) _ _ hzmax _).symm)))
+  refine (congrArg (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕) (congrFun
+    (hX₀.twistedCochainComplexXEquiv_dgMorseComplexUmkehrHom_f_apply φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+      hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 k a) xmax)).trans ?_
   rw [Pi.smul_apply, Units.smul_def, Units.smul_def, map_zsmul, LinearEquiv.apply_symm_apply]
   congr 1
   -- Only the minimum `z_max` of `f₁` contributes to the sum over the critical points of `f₁`.
-  have hν₀ (z : criticalPoints 𝓘(ℝ, E') f₁) (hz : z ≠ Set.equivOfEq criticalPoints_neg zmax) :
-      (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
-        Tm T).ν z (Set.equivOfEq criticalPoints_neg xmax) = 0 := by
+  rw [Finset.sum_eq_single (Set.equivOfEq criticalPoints_neg zmax) (fun z _ hz ↦ ?_)
+    (fun h ↦ absurd (Finset.mem_univ _) h), Equiv.symm_apply_apply]
+  have hν₀ : (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
+      g hg H Tm T).ν z (Set.equivOfEq criticalPoints_neg xmax) = 0 := by
     by_cases hz₀ : manifoldMorseIndex 𝓘(ℝ, E') f₁ (z : M') = 0
-    · -- A minimum of `f₁` other than `z_max` has no entry into `x_max`, by hypothesis.
-      have h := hν ((Set.equivOfEq criticalPoints_neg).symm z)
+    · -- Another minimum of `f₁` has no entry into `x_max`, by hypothesis.
+      exact hν ((Set.equivOfEq criticalPoints_neg).symm z)
         ((hf₁.manifoldMorseIndex_neg_eq_iff z.property (add_zero _)).mpr hz₀)
-        (fun h ↦ hz (by rw [← h, Equiv.apply_symm_apply]))
-      rwa [Equiv.apply_symm_apply] at h
-    · -- The other critical points of `f₁` have positive index, and the entries of the cochain
-      -- continuation cocycle do not lower the index.
-      refine ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _
-        (fun _ ↦ cubicalChainGrading_eq_bot _ R) ?_
-      have hx₀ := hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax
-      simp only [hx₀]
-      omega
-  rw [Finset.sum_eq_single (Set.equivOfEq criticalPoints_neg zmax)
-    (fun z _ hz ↦ by rw [hν₀ z hz, MulOpposite.op_zero, zero_smul])
-    (fun h ↦ absurd (Finset.mem_univ _) h)]
-  -- `Set.equivOfEq` and its inverse do not move `z_max`, and the action on cycles is the action
-  -- on their underlying elements.
-  rw [Equiv.symm_apply_apply, Submodule.coe_smul, IsDGAlgebra.cycles_op_smul_def]
+        fun h ↦ hz ((Equiv.symm_apply_eq _).1 h)
+    · exact hX₀.morseDirectCochainCocycle_ν_eq_zero_of_lt φ hX₁ h₀ h₁ hf₀
+        hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
+        ((hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax).trans_lt
+          (Nat.pos_of_ne_zero hz₀))
+  rw [hν₀, MulOpposite.op_zero, zero_smul]
 
 include hxmax hzmax in
 /-- **Classes with nonzero component at the maximum under the Umkehr map.** Under the hypotheses of

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Pow
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Product
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Pow
@@ -38,6 +38,9 @@ principal connection `dφ` vanishes on horizontal vectors by the Bianchi identit
 * `TauCeti.SmoothForm.multilinearWedgePow_succ`: the recursion in the number of arguments of `f`.
 * `TauCeti.SmoothForm.wedgePow_eq_multilinearWedgePow`: the wedge powers of a real form are the
   case of the product map.
+* `TauCeti.SmoothForm.multilinearWedgePow_pairFinAdd`,
+  `TauCeti.SmoothForm.symmetrize_multilinearWedgePow_of_even`: multiplicativity in `f`, and
+  independence of the order of the arguments of `f` for forms of even degree.
 * `TauCeti.SmoothForm.mextDerivₗ_multilinearWedgePow_apply_eq_zero`: vanishing of the derivative on
   vectors on which `dφ` vanishes.
 * `TauCeti.SmoothForm.IsClosed.multilinearWedgePow`: closed forms have closed wedge powers.
@@ -169,6 +172,43 @@ theorem multilinearWedgePow_mapCoeff (f : V [×k]→L[ℝ] W) (L : V' →L[ℝ] 
         ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply]
     rw [multilinearWedgePow_apply, multilinearWedgePow_apply, h]
     exact f.multilinearWedgePow_compContinuousAlternatingMap (E := E) L (φ.val x)
+
+/-- A coefficient map `L` applied to `f(φ ∧ ⋯ ∧ φ)` moves onto the values of `f`:
+`L(f(φ ∧ ⋯ ∧ φ)) = (L ∘ f)(φ ∧ ⋯ ∧ φ)`. -/
+theorem mapCoeff_multilinearWedgePow {W' : Type*} [NormedAddCommGroup W'] [NormedSpace ℝ W']
+    (L : W →L[ℝ] W') (f : V [×k]→L[ℝ] W) (φ : SmoothForm I M V m) :
+    mapCoeff L (multilinearWedgePow f φ) =
+      multilinearWedgePow (L.compContinuousMultilinearMap f) φ :=
+  Subtype.ext <| funext fun x ↦ by
+    rw [mapCoeff_val_apply, multilinearWedgePow_apply, multilinearWedgePow_apply]
+    exact (ContinuousMultilinearMap.multilinearWedgePow_compContinuousMultilinearMap (E := E) L f
+      (φ.val x)).symm
+
+/-- **Multiplicativity of the powers `f(φ ∧ ⋯ ∧ φ)`**: for the pairing `h(x, y) = μ(f(x), g(y))` of
+`f` and `g`, the form `h(φ ∧ ⋯ ∧ φ)` is the wedge of `f(φ ∧ ⋯ ∧ φ)` and `g(φ ∧ ⋯ ∧ φ)` paired by
+`μ`, with its degree `m * k + m * l` transported to `m * (k + l)`. -/
+theorem multilinearWedgePow_pairFinAdd {l : ℕ} {W₁ W₂ W₃ : Type*} [NormedAddCommGroup W₁]
+    [NormedSpace ℝ W₁] [NormedAddCommGroup W₂] [NormedSpace ℝ W₂] [NormedAddCommGroup W₃]
+    [NormedSpace ℝ W₃] (μ : W₁ →L[ℝ] W₂ →L[ℝ] W₃) (f : V [×k]→L[ℝ] W₁) (g : V [×l]→L[ℝ] W₂)
+    (φ : SmoothForm I M V m) :
+    multilinearWedgePow (f.pairFinAdd μ g) φ =
+      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M W₃ q) (Nat.mul_add m k l).symm
+        (wedgeWith μ (multilinearWedgePow f φ) (multilinearWedgePow g φ)) :=
+  Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
+    rw [cast_apply, coe_wedgeWith, RoughForm.wedgeWith_apply', multilinearWedgePow_apply,
+      multilinearWedgePow_apply, multilinearWedgePow_apply]
+    -- Transporting the arguments along `Nat.mul_add` and back does nothing.
+    exact (ContinuousMultilinearMap.pairedWedge_multilinearWedgePow_apply (E := E) μ f g
+      (φ.val x) (v ∘ Fin.cast (Nat.mul_add m k l).symm)).symm
+
+/-- For a form `φ` of even degree, `f(φ ∧ ⋯ ∧ φ)` depends only on the symmetrization of `f`. -/
+theorem symmetrize_multilinearWedgePow_of_even (hm : Even m) (f : V [×k]→L[ℝ] W)
+    (φ : SmoothForm I M V m) :
+    multilinearWedgePow (ContinuousMultilinearMap.symmetrize ℝ (Fin k) V W f) φ =
+      multilinearWedgePow f φ :=
+  Subtype.ext <| funext fun x ↦ by
+    rw [multilinearWedgePow_apply, multilinearWedgePow_apply]
+    exact ContinuousMultilinearMap.symmetrize_multilinearWedgePow_of_even (E := E) hm f (φ.val x)
 
 /-- Pullback of forms commutes with `φ ↦ f(φ ∧ ⋯ ∧ φ)`. -/
 @[simp]

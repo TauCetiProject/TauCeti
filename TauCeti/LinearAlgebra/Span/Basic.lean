@@ -19,6 +19,7 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Order.UpperLower.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Span.ScalarTower
 
 /-!
 # Finite spans and singleton spans
@@ -332,10 +333,7 @@ theorem span_range_eq_span_range_comp_of_span_eq_top
     [Module S N] [IsScalarTower R' S N] {σ : R →+* R'} {v : ι → M}
     (hv : span R (Set.range v) = ⊤) (f : M →ₛₗ[σ] N) :
     span S (Set.range f) = span S (Set.range (f ∘ v)) := by
-  refine le_antisymm (span_le.mpr ?_) (span_mono (Set.range_comp_subset_range _ _))
-  rintro _ ⟨x, rfl⟩
-  exact (image_span_subset f _ ((span S (Set.range (f ∘ v))).restrictScalars R')).mpr
-    (Set.forall_mem_range.mpr fun i ↦ subset_span ⟨i, rfl⟩) ⟨x, hv ▸ mem_top, rfl⟩
+  rw [Set.range_comp, ← span_image_span, hv, top_coe, Set.image_univ]
 
 /-- A surjective semilinear map carries a spanning set to a spanning set. -/
 theorem span_image_eq_top_of_surjective {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂]

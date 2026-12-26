@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.CharacteristicFunction
 public import Mathlib.Probability.IdentDistrib
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Esseen
 import TauCeti.Probability.Distributions.Affine
 
@@ -16,6 +17,10 @@ import TauCeti.Probability.Distributions.Affine
 For independent identically distributed summands, the characteristic function of the normalized sum
 `(X 0 + ⋯ + X (n - 1) - b) / a` is `exp (-i (b / a) t) φ(t / a) ^ n`, where `φ` is that of `X 0`
 (`ProbabilityTheory.iIndepFun.charFun_map_sum_range_sub_div`).
+
+For two independent real random variables `X` and `Y`, the characteristic function of `X * Y` at `t`
+is the mean of that of `Y` at `t * X`
+(`ProbabilityTheory.IndepFun.charFun_map_fun_mul_eq_integral`).
 
 ## Small balls
 
@@ -56,6 +61,31 @@ open MeasureTheory Metric
 namespace ProbabilityTheory
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+/-- The characteristic function at `t` of the product `X * Y` of two independent real random
+variables is the mean of the characteristic function of `Y` at `t * X`. -/
+theorem IndepFun.charFun_map_fun_mul_eq_integral {X Y : Ω → ℝ} (h : IndepFun X Y P)
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (t : ℝ) :
+    charFun (P.map fun ω ↦ X ω * Y ω) t = ∫ ω, charFun (P.map Y) (t * X ω) ∂P := by
+  by_cases hP : IsFiniteMeasure P
+  · have hpair := (indepFun_iff_map_prod_eq_prod_map_map hX hY).1 h
+    have hint : Integrable (fun z : ℝ × ℝ ↦ Complex.exp (t * (z.1 * z.2 : ℝ) * Complex.I))
+        ((P.map X).prod (P.map Y)) :=
+      .of_bound (by fun_prop) 1 (ae_of_all _ fun z ↦ by
+        rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I])
+    calc charFun (P.map fun ω ↦ X ω * Y ω) t
+        = ∫ ω, Complex.exp (t * (X ω * Y ω : ℝ) * Complex.I) ∂P := by
+          rw [charFun_apply_real, integral_map (hX.fun_mul hY) (by fun_prop)]
+      _ = ∫ z, Complex.exp (t * (z.1 * z.2 : ℝ) * Complex.I) ∂(P.map X).prod (P.map Y) := by
+          rw [← hpair, integral_map (hX.prodMk hY) (by fun_prop)]
+      _ = ∫ x, charFun (P.map Y) (t * x) ∂P.map X := by
+          rw [integral_prod _ hint]
+          simp only [charFun_apply_real, Complex.ofReal_mul, mul_assoc]
+      _ = ∫ ω, charFun (P.map Y) (t * X ω) ∂P :=
+          integral_map hX (measurable_charFun.comp (measurable_const_mul t)).aestronglyMeasurable
+  · have hmap {Z : Ω → ℝ} (hZ : AEMeasurable Z P) : charFun (P.map Z) = 0 :=
+      TauCeti.charFun_of_not_isFiniteMeasure fun _ ↦ hP (Measure.isFiniteMeasure_of_map hZ)
+    simp [hmap hY, hmap (hX.fun_mul hY)]
 
 /-- The characteristic function of `(X 0 + ⋯ + X (n - 1) - b) / a`, for independent identically
 distributed `X i`, is `exp (-i (b / a) t) φ(t / a) ^ n`, where `φ` is the characteristic function of

@@ -74,6 +74,39 @@ theorem existsUnique_mk_pullback_universalRigidifiedLineBundle_eq {T : Over S}
   simp only [mk_pullback_universalRigidifiedLineBundle]
   exact hP.homEquiv.existsUnique_congr_right.mpr (hι.existsUnique_of_mem_range hc)
 
+/-- For a representable functor with an injective map on classes at `T`, a rigidified
+isomorphism to the pullback of a bundle realizing the parameter classes identifies the parameter. -/
+theorem eq_iff_nonempty_rigidifiedIso_pullback {T : Over S}
+    (hι : Function.Injective (incl.app (op T)))
+    {L : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ P)}
+    (hL : ∀ a : T ⟶ P, RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_pullback_map f x₀ hx₀ a) L) = incl.app (op T) (hP.homEquiv a))
+    {A : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ T)} {m : T ⟶ P}
+    (hm : RigidifiedLineBundleClass.mk A =
+      RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
+        (baseChangeSection_comp_pullback_map f x₀ hx₀ m) L)) (d : T ⟶ P) :
+    d = m ↔ Nonempty (RigidifiedIso A (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_pullback_map f x₀ hx₀ d) L)) := by
+  simp only [← RigidifiedLineBundleClass.mk_eq_mk_iff, hm, hL]
+  exact ⟨fun h ↦ congrArg (fun a ↦ incl.app (op T) (hP.homEquiv a)) h.symm,
+    fun h ↦ (hP.homEquiv.injective (hι h)).symm⟩
+
+/-- If `a` classifies `L`, a parameter `d` recovers `L` as a rigidified line bundle exactly
+when `d = a`, provided the map on classes at the test scheme is injective. -/
+theorem eq_iff_nonempty_rigidifiedIso_pullback_universalRigidifiedLineBundle
+    {T : Over S} (hι : Function.Injective (incl.app (op T)))
+    {L : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ T)} {a : T ⟶ P}
+    (ha : Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_pullback_map f x₀ hx₀ a) (hP.universalRigidifiedLineBundle incl)) L))
+    (d : T ⟶ P) :
+    d = a ↔ Nonempty (RigidifiedIso
+      (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ d)
+        (hP.universalRigidifiedLineBundle incl)) L) :=
+  (hP.eq_iff_nonempty_rigidifiedIso_pullback incl hι
+    (hP.mk_pullback_universalRigidifiedLineBundle incl)
+    (RigidifiedLineBundleClass.mk_eq_mk_iff.mpr ha).symm d).trans
+      ⟨fun h ↦ h.map RigidifiedIso.symm, fun h ↦ h.map RigidifiedIso.symm⟩
+
 end
 
 end CategoryTheory.Functor.RepresentableBy

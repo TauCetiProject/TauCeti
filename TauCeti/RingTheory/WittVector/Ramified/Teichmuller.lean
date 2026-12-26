@@ -36,6 +36,9 @@ is not injective.
 * `TauCeti.RamifiedWittVector.coeff_teichmuller_mul`: the coordinates of `[a] x` are
   `a ^ (q ^ n) x_n`.
 * `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + V (x_1, x_2, …)`.
+* `TauCeti.RamifiedWittVector.add_coeff_one_of_coeff_zero_eq_zero` and
+  `TauCeti.RamifiedWittVector.mul_coeff_one`: the first coordinate of a sum with a vector whose
+  zeroth coordinate vanishes, and of a product.
 
 ## References
 
@@ -185,5 +188,30 @@ theorem teichmuller_coeff_zero_add (x : W A) :
   have hx : map (aeval x.coeff) (mk fun n ↦ X (n + 1) : W (MvPolynomial ℕ O)) =
       mk fun n ↦ x.coeff (n + 1) := by ext n; simp
   rwa [map_add, map_teichmuller, map_verschiebung, hx, map_aeval_coeff_mk_X, aeval_X] at h
+
+/-- The first coordinate is additive as soon as one of the summands has vanishing zeroth
+coordinate. In general `(x + y)_1` also involves `(x_0 ^ q + y_0 ^ q - (x_0 + y_0) ^ q) / π`. -/
+theorem add_coeff_one_of_coeff_zero_eq_zero (x : W A) {y : W A} (hy : y.coeff 0 = 0) :
+    (x + y).coeff 1 = x.coeff 1 + y.coeff 1 := by
+  -- Both sides are first coordinates of vectors `V z`, by `x = [x_0] + V (x_1, x_2, …)`.
+  have h := teichmuller_coeff_zero_add (x + y)
+  rw [add_coeff_zero, hy, add_zero] at h
+  have hV : verschiebung (mk fun n ↦ (x + y).coeff (n + 1) : W A) =
+      verschiebung ((mk fun n ↦ x.coeff (n + 1)) + mk fun n ↦ y.coeff (n + 1)) := by
+    rw [map_add]
+    linear_combination h - teichmuller_coeff_zero_add x - verschiebung_mk_coeff_succ hy
+  simpa [-map_add] using congrArg (coeff · 1) hV
+
+/-- The first coordinate of a product is `x_0 ^ q y_1 + x_1 y_0 ^ q + π x_1 y_1`. -/
+theorem mul_coeff_one (x y : W A) :
+    (x * y).coeff 1 = x.coeff 0 ^ q * y.coeff 1 + x.coeff 1 * y.coeff 0 ^ q +
+      algebraMap O A π * (x.coeff 1 * y.coeff 1) := by
+  -- `x y = [x_0] y + V (x' * F y)` for the shift `x'` of `x`.
+  have h : x * y = teichmuller (x.coeff 0) * y +
+      verschiebung ((mk fun n ↦ x.coeff (n + 1)) * frobenius y) := by
+    rw [verschiebung_mul_frobenius, ← add_mul, teichmuller_coeff_zero_add]
+  rw [h, add_coeff_one_of_coeff_zero_eq_zero _ (verschiebung_coeff_zero _), coeff_teichmuller_mul,
+    verschiebung_coeff_succ, mul_coeff_zero, coeff_zero_frobenius, coeff_mk]
+  ring
 
 end TauCeti.RamifiedWittVector

@@ -81,6 +81,8 @@ No inner product instance on the algebraic dual is installed.
 * `ContinuousLinearMap.reGradient P`, `ContinuousLinearMap.imGradient P`: the vectors
   representing the real and imaginary parts of a complex-valued covector `P`, with
   `⟪P.reGradient, v⟫ = Re (P v)`, `⟪P.imGradient, v⟫ = Im (P v)` and norms at most `‖P‖`.
+* `ContinuousLinearMap.exists_spatial_representative`: the spatial part of a covector on `ℝ × ℝⁿ`
+  is represented by a vector with the same norm.
 * `OrthonormalBasis.exists_inner_eq_re_and_inner_eq_im`: in a space with a finite orthonormal
   basis, the real and imaginary parts of a complex-valued covector are represented by vectors.
 * `OrthonormalBasis.sum_smul_apply_eq_add`: if `g₁` and `p` represent the real and imaginary parts
@@ -566,6 +568,17 @@ theorem norm_reGradient_le (P : E →L[ℝ] ℂ) : ‖P.reGradient‖ ≤ ‖P�
 theorem norm_imGradient_le (P : E →L[ℝ] ℂ) : ‖P.imGradient‖ ≤ ‖P‖ := by
   rw [imGradient, LinearIsometryEquiv.norm_map]
   exact (Complex.imCLM.opNorm_comp_le P).trans (by rw [Complex.imCLM_norm, one_mul])
+
+/-- The spatial part of a covector `ζ` on spacetime `ℝ × ℝⁿ` is represented by a vector `k` with the
+same norm. -/
+theorem exists_spatial_representative {n : ℕ} (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    ∃ k : EuclideanSpace ℝ (Fin n), ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ = ‖k‖ ∧
+      (∀ i, ζ (0, EuclideanSpace.single i 1) = k i) ∧
+        ∀ w, ζ (1, w) = ζ (1, 0) + inner ℝ k w := by
+  refine ⟨_, ((InnerProductSpace.toDual ℝ _).symm.norm_map _).symm, fun i ↦ ?_, fun w ↦ ?_⟩
+  · rw [← InnerProductSpace.inner_toDual_symm_comp_inr, EuclideanSpace.inner_single_right]
+    simp
+  · exact InnerProductSpace.apply_eq_apply_zero_add_inner_toDual_symm_comp_inr ζ 1 w
 
 end ContinuousLinearMap
 

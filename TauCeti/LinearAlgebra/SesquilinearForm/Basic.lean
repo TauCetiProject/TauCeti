@@ -22,7 +22,8 @@ direction of `LinearMap.isAlt_iff_eq_neg_flip`, which is stated for scalar-value
 
 For a star-sesquilinear form `a : V →ₗ⋆[R] V →ₗ[R] R` over a commutative star semiring, Mathlib's
 `LinearMap.IsSymm` (`∀ u v, starRingEnd R (a u v) = a v u`) is equivalent to the Hermitian
-identity `∀ u v, a u v = star (a v u)` (`LinearMap.isSymm_iff_eq_star`).
+identity `∀ u v, a u v = star (a v u)` (`LinearMap.isSymm_iff_eq_star`). Multiplying a Hermitian
+form by a trace-zero scalar `i` (`star i = -i`) makes it skew-Hermitian.
 
 A sesquilinear form `B` with `B x x = 0` for every `x` is skew-symmetric. If moreover the
 involution `σ` moves some `z` with `z - σ z` cancellable, then `B` is zero: the skew symmetry for
@@ -33,9 +34,16 @@ A nonzero `σ`-Hermitian form over a commutative semiring without zero divisors 
 involutive: `σ (σ (B x y)) = B x y` for all `x` and `y`, and scaling `y` by `a` cancels a nonzero
 value `B x y`.
 
+Symmetry, nonnegativity and positive semidefiniteness pass to the pullback
+`(x, y) ↦ B (f x) (f y)` of a sesquilinear form along any linear map `f`. For the inclusion of a
+submodule this is the restriction of the form, and for the inverse of a linear equivalence it is
+the form written in new coordinates.
+
 ## Main results
 
 * `LinearMap.isSymm_iff_eq_star`: `a.IsSymm` holds if and only if `∀ u v, a u v = star (a v u)`.
+* `LinearMap.IsSymm.smul_apply_eq_neg_star`: a Hermitian form times a trace-zero scalar is
+  skew-Hermitian.
 * `LinearMap.IsAlt.of_neg_eq_flip`: a skew-symmetric sesquilinear map is alternating when doubling
   is injective on its values.
 * `LinearMap.IsSymm.involutive_of_ne_zero`: a nonzero `σ`-Hermitian form forces `σ` to be
@@ -43,6 +51,11 @@ value `B x y`.
 * `LinearMap.eq_zero_of_forall_apply_self_eq_zero`: over a commutative ring with an involution
   moving some `z` with `z - σ z` cancellable, a sesquilinear form vanishing on the diagonal is
   zero.
+* `LinearMap.IsSymm.comp_compl₂`, `LinearMap.IsNonneg.comp_compl₂`,
+  `LinearMap.IsPosSemidef.comp_compl₂`: the pullback `(x, y) ↦ B (f x) (f y)` along a linear map
+  `f` keeps symmetry, nonnegativity and positive semidefiniteness.
+* `TauCeti.scalarSesqForm R a`: the sesquilinear form `(x, y) ↦ star x * a * y` on `R`, for any
+  `a` in a commutative star semiring.
 -/
 
 public section
@@ -57,6 +70,14 @@ theorem isSymm_iff_eq_star {R V : Type*} [CommSemiring R] [StarRing R] [AddCommM
   rw [isSymm_def]
   refine forall₂_congr fun u v ↦ ?_
   rw [starRingEnd_apply, star_eq_iff_star_eq, eq_comm]
+
+/-- **A Hermitian form twisted by a trace-zero scalar is skew-Hermitian**: if `a` is Hermitian and
+`star i = -i`, then `(i • a) v u = -star ((i • a) u v)`. -/
+theorem IsSymm.smul_apply_eq_neg_star {R V : Type*} [CommRing R] [StarRing R] [AddCommMonoid V]
+    [Module R V] {a : V →ₗ⋆[R] V →ₗ[R] R} (ha : a.IsSymm) {i : R} (hi : star i = -i) (u v : V) :
+    (i • a) v u = -star ((i • a) u v) := by
+  simp only [LinearMap.smul_apply, smul_eq_mul, star_mul, hi, ← ha.eq u v, starRingEnd_apply]
+  ring
 
 namespace IsAlt
 
@@ -102,4 +123,53 @@ theorem eq_zero_of_forall_apply_self_eq_zero {K V : Type*} [CommRing K] [AddComm
   have h' : (z - σ z) * B x y = 0 := by linear_combination h
   simpa using (mul_right_mem_nonZeroDivisors_eq_zero_iff hz).1 (by rwa [mul_comm] at h')
 
+/-! ### Pullback along a linear map -/
+
+section Pullback
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N]
+
+/-- The pullback `(x, y) ↦ B (f x) (f y)` of a symmetric sesquilinear form along a linear map is
+symmetric. -/
+theorem IsSymm.comp_compl₂ {I : R →+* R} {B : M →ₛₗ[I] M →ₗ[R] R} (hB : B.IsSymm)
+    (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsSymm :=
+  ⟨fun x y ↦ hB.eq (f x) (f y)⟩
+
+/-- The pullback `(x, y) ↦ B (f x) (f y)` of a nonnegative sesquilinear form along a linear map is
+nonnegative. -/
+theorem IsNonneg.comp_compl₂ [LE R] {I₁ I₂ : R →+* R} {B : M →ₛₗ[I₁] M →ₛₗ[I₂] R}
+    (hB : B.IsNonneg) (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsNonneg :=
+  ⟨fun x ↦ hB.nonneg (f x)⟩
+
+/-- The pullback `(x, y) ↦ B (f x) (f y)` of a positive semidefinite sesquilinear form along a
+linear map is positive semidefinite. -/
+theorem IsPosSemidef.comp_compl₂ [LE R] {I : R →+* R} {B : M →ₛₗ[I] M →ₗ[R] R}
+    (hB : B.IsPosSemidef) (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsPosSemidef :=
+  ⟨hB.isSymm.comp_compl₂ f, hB.isNonneg.comp_compl₂ f⟩
+
+end Pullback
+
 end LinearMap
+
+namespace TauCeti
+
+section ScalarSesqForm
+
+variable (R : Type*) [CommSemiring R] [StarRing R]
+
+/-- The sesquilinear form `(x, y) ↦ star x * a * y` on the ring `R`. -/
+def scalarSesqForm (a : R) : R →ₛₗ[starRingEnd R] R →ₗ[R] R :=
+  LinearMap.mk₂'ₛₗ (starRingEnd R) (RingHom.id R) (fun x y => star x * a * y)
+    (fun _ _ _ => by simp [add_mul])
+    (fun _ _ _ => by simp only [smul_eq_mul, star_mul', starRingEnd_apply]; ring)
+    (fun _ _ _ => by simp [mul_add])
+    (fun _ _ _ => by simp only [smul_eq_mul, RingHom.id_apply]; ring)
+
+@[simp]
+theorem scalarSesqForm_apply (a x y : R) : scalarSesqForm R a x y = star x * a * y :=
+  (rfl)
+
+end ScalarSesqForm
+
+end TauCeti

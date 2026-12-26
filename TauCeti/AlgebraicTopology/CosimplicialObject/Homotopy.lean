@@ -24,7 +24,9 @@ cohomology. It is obtained from Mathlib's chain homotopy of alternating face map
 `CategoryTheory.SimplicialObject.Homotopy.toChainHomotopy` (F. Odermatt) in `Cᵒᵖ`, through the
 opposite homotopy `Homotopy.unop`, and the identification of the alternating coface map complex
 of `X` with the opposite of the alternating face map complex of `X.op`
-(`AlgebraicTopology.alternatingCofaceMapComplexIsoUnop`).
+(`AlgebraicTopology.alternatingCofaceMapComplexIsoUnop`). In particular the homology of the latter
+is the opposite of the cohomology of the former
+(`AlgebraicTopology.alternatingFaceMapComplexOpHomologyIso`).
 
 This is how the singular cochains of a space with values in a local system, a cosimplicial
 module, inherit homotopy invariance from the combinatorial homotopy of singular simplices.
@@ -83,6 +85,25 @@ lemma alternatingCofaceMapComplex_map_eq_unop {X Y : CosimplicialObject C} (f : 
   -- Both components are `f.app ⦋n⦌`, between the identities of terms that agree only up to
   -- unfolding `HomologicalComplex.unop`, so the identities are removed by unification.
   exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- The homology of the alternating face map complex of the simplicial object `X.op` of `Cᵒᵖ` is the
+opposite of the cohomology of the alternating coface map complex of the cosimplicial object `X`. -/
+def alternatingFaceMapComplexOpHomologyIso [CategoryWithHomology C]
+    (X : CosimplicialObject C) (n : ℕ) :
+    ((alternatingFaceMapComplex Cᵒᵖ).obj X.op).homology n ≅
+      op (((alternatingCofaceMapComplex C).obj X).homology n) :=
+  (((alternatingFaceMapComplex Cᵒᵖ).obj X.op).homologyUnop n).op ≪≫
+    (HomologicalComplex.homologyMapIso (alternatingCofaceMapComplexIsoUnop X) n).op
+
+/-- The identification of the homology of the alternating face map complex of `X.op` is
+`HomologicalComplex.homologyUnop`, followed by the map induced by
+`AlgebraicTopology.alternatingCofaceMapComplexIsoUnop`. -/
+lemma alternatingFaceMapComplexOpHomologyIso_hom [CategoryWithHomology C]
+    (X : CosimplicialObject C) (n : ℕ) :
+    (alternatingFaceMapComplexOpHomologyIso X n).hom =
+      (((alternatingFaceMapComplex Cᵒᵖ).obj X.op).homologyUnop n).hom.op ≫
+        (HomologicalComplex.homologyMap (alternatingCofaceMapComplexIsoUnop X).hom n).op :=
+  (rfl)
 
 end AlgebraicTopology
 

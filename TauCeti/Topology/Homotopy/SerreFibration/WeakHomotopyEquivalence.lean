@@ -249,7 +249,7 @@ private theorem joined_of_joined_map (hp : serreFibrations p) (hp' : serreFibrat
     (h : Joined (f a₁) (f a₂)) : Joined a₁ a₂ := by
   -- The images of `a₂` and `a₁` in `B` are joined, since `g` is injective on path components.
   have hpa : Joined (p a₂) (p a₁) := by
-    rw [← g.hom.joined_iff_of_injective_homotopyGroupMap (hg.injective 0 hn (p a₂))]
+    rw [← hg.joined_iff hn]
     have hw (a : E) : g (p a) = p' (f a) := (ConcreteCategory.congr_hom sq.w a).symm
     rw [hw, hw]
     exact h.symm.map p'.hom.continuous

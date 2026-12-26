@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.LeftRightLim
+import TauCeti.Basic.ENNReal.Real
 
 /-!
 # The left value of a process at a random time
@@ -27,6 +28,11 @@ times the `dA`-integral of `‖V‖²` over `(⊥, τ)`, for every simple proces
 Taking `A_{τ-}` rather than `A_τ` is what makes the hitting time `τ` of `[k, ∞]` by `A` satisfy
 `A_{τ-} ≤ k`, even when `A` jumps above `k` at `τ` (`TauCeti.leftValue_hittingAfter_Ici_le`).
 
+For a single path `a` with values in `ℝ≥0∞`, the left value at a time `t` is written `⨆ s < t, a s`,
+and the jump at `t` is `a t - ⨆ s < t, a s`. For a real path the left value is written
+`⨆ s : Iio t, a s`, and the jump is `a t - ⨆ s : Iio t, a s`: in `ℝ` the expression `⨆ s < t, a s`
+also takes the value `0` of the empty suprema at the times `s ≥ t` into account.
+
 ## Main definitions
 
 * `TauCeti.leftValue A τ ω`: the left value `A_{τ-}(ω) ∈ [0, ∞]`.
@@ -42,6 +48,10 @@ Taking `A_{τ-}` rather than `A_τ` is what makes the hitting time `τ` of `[k, 
   predecessor.
 * `TauCeti.leftValue_hittingAfter_Ici_le`: the left value of `A` at the hitting time of `[c, ∞]` by
   a process dominating `A ∨ 0` is at most `c`.
+* `TauCeti.le_add_iSup_jump_of_le_hittingAfter`: up to and including the hitting time of `[c, ∞]`, a
+  path is at most `c` plus its largest jump.
+* `Monotone.ofReal_sub_iSup_ofReal_le`: the jump of the positive part of a nondecreasing real path
+  is at most the positive part of its jump.
 
 ## References
 
@@ -107,6 +117,20 @@ theorem leftValue_const_mul {c : ℝ} (hc : 0 ≤ c) :
 theorem leftValue_of_eq_bot [OrderBot ι] (h : τ ω = ⊥) : leftValue A τ ω = 0 := by
   simp [leftValue_def, h]
 
+/-- The jump of the positive part of a nondecreasing real path is at most the positive part of its
+jump. -/
+theorem _root_.Monotone.ofReal_sub_iSup_ofReal_le {a : ι → ℝ} (ha : Monotone a) (t : ι) :
+    ENNReal.ofReal (a t) - ⨆ s < t, ENNReal.ofReal (a s) ≤
+      ENNReal.ofReal (a t - ⨆ s : Iio t, a s) := by
+  have hbdd : BddAbove (range fun s : Iio t ↦ a s) :=
+    ⟨a t, by rintro _ ⟨s, rfl⟩; exact ha s.property.le⟩
+  have hsup : ⨆ s < t, ENNReal.ofReal (a s) = ENNReal.ofReal (⨆ s : Iio t, a s) := by
+    rw [ENNReal.ofReal_iSup hbdd]
+    exact iSup_subtype'
+  rw [hsup, tsub_le_iff_left]
+  simpa only [add_sub_cancel] using
+    ENNReal.ofReal_add_le (p := ⨆ s : Iio t, a s) (q := a t - ⨆ s : Iio t, a s)
+
 end Preorder
 
 section LinearOrder
@@ -146,6 +170,18 @@ theorem leftValue_hittingAfter_Ici_le {Y : ι → Ω → ℝ≥0∞}
     leftValue A (fun ω ↦ Function.hittingAfter (Y · ω) (Ici c) ⊥) ω ≤ c :=
   leftValue_le_iff.2 fun t ht ↦
     (hAY t).trans (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le ht)).le
+
+/-- Up to and including the first time at which a path `a` reaches `[c, ∞]`, the path is at most
+`c` plus its largest jump. -/
+theorem le_add_iSup_jump_of_le_hittingAfter {a : ι → ℝ≥0∞} {c : ℝ≥0∞} {u T : ι}
+    (huT : u ≤ T) (hu : u ≤ Function.hittingAfter a (Ici c) ⊥) :
+    a u ≤ c + ⨆ t ≤ T, (a t - ⨆ s < t, a s) := by
+  have hlt (s : ι) (hs : s < u) : a s ≤ c :=
+    (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le
+      ((WithTop.coe_lt_coe.2 hs).trans_le hu))).le
+  calc a u ≤ (⨆ s < u, a s) + (a u - ⨆ s < u, a s) := le_add_tsub
+    _ ≤ c + ⨆ t ≤ T, (a t - ⨆ s < t, a s) :=
+      add_le_add (iSup₂_le hlt) (le_iSup₂_of_le u huT le_rfl)
 
 end HittingTime
 

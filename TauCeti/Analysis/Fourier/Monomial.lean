@@ -35,6 +35,7 @@ integrates term by term against an `L¹` function.
 * `TauCeti.norm_fourier_apply`: every Fourier monomial on `AddCircle T` has pointwise modulus `1`.
 * `TauCeti.fourier_pow`, `TauCeti.fourier_one_pow`: `fourier k ^ m = fourier (m * k)` and
   `fourier 1 ^ m = fourier m` in `C(AddCircle T, ℂ)`.
+* `TauCeti.exists_fourier_one_apply_eq`: `fourier 1` takes every value of modulus `1`.
 * `TauCeti.fourier_add_eq_mul`, `TauCeti.star_fourier`: `fourier (m + n) = fourier m * fourier n`
   and `(fourier n)⋆ = fourier (-n)` in `C(AddCircle T, ℂ)`.
 * `TauCeti.fourier_apply_add`, `TauCeti.fourier_apply_sub`: `fourier n` turns sums and differences
@@ -139,6 +140,13 @@ theorem fourier_one_pow_apply (m : ℕ) (x : AddCircle T) :
     AddCircle.fourier 1 x ^ m = AddCircle.fourier (m : ℤ) x := by
   simpa only [pow_apply] using
     congrArg (fun f : C(AddCircle T, ℂ) ↦ f x) (fourier_one_pow m)
+
+/-- For a nonzero period, every complex number of modulus `1` is a value of the fundamental Fourier
+monomial. -/
+theorem exists_fourier_one_apply_eq (hT : T ≠ 0) {z : ℂ} (hz : ‖z‖ = 1) :
+    ∃ x : AddCircle T, AddCircle.fourier 1 x = z := by
+  obtain ⟨x, hx⟩ := (AddCircle.homeomorphCircle hT).surjective ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
+  exact ⟨x, by rw [AddCircle.fourier_one, ← AddCircle.homeomorphCircle_apply hT, hx]⟩
 
 /-- A Fourier monomial turns a sum of points into a product:
 `fourier n (x + y) = fourier n x * fourier n y`. -/

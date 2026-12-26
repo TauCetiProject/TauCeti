@@ -26,6 +26,7 @@ import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Ideal.IsPrincipal
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Jacobson.MulOpposite
 
 /-!
 # Generators of modules over a local ring
@@ -82,6 +83,9 @@ Splitting off these summands one at a time shows that `M` is free.
 * `Module.isUnimodular_iff_notMem_maximalIdeal_smul_top`: over a commutative local semiring with
   maximal ideal `𝔪`, an element of a projective module `M` is unimodular exactly when it lies
   outside `𝔪 • M`.
+* `Module.Projective.exists_dual_apply_eq_one_of_isLocalRing`: a nontrivial projective module,
+  not necessarily finitely generated, over a possibly noncommutative local ring has a unimodular
+  element.
 * `TauCeti.IsLocalRing.free_ker_of_apply_eq_one` and
   `TauCeti.IsLocalRing.finrank_ker_add_one_of_apply_eq_one`: the kernel of a linear form taking the
   value `1` on a finite projective module is free of rank one less.
@@ -96,6 +100,9 @@ Splitting off these summands one at a time shows that `M` is free.
 
 ## References
 
+* H. Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
+  Trans. Amer. Math. Soc. 95 (1960), 466–488, for the unimodular element of a projective module
+  that need not be finitely generated.
 * The Stacks Project, Lemma 10.20.1 (00DV), for Nakayama's lemma in the form used here.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Chapter I, Lemma 2.2: finitely generated projective modules over a
@@ -426,6 +433,40 @@ theorem free_of_projective_of_isLocalRing {M : Type*} [AddCommMonoid M] [Module 
   let _ := Module.addCommMonoidToAddCommGroup R (M := M)
   let ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
   free_of_span_finset_eq_top s.card s le_rfl hs
+
+/-- A nontrivial projective module `M`, not necessarily finitely generated, over a possibly
+noncommutative local ring `R` has an element `x` and a linear form `d` with `d x = 1`. Over a
+semifield, any nonzero `x` works (`Module.Projective.exists_dual_eq_one`). This would follow from
+Kaplansky's theorem that projective modules over a local ring are free; the proof is instead
+Bass's Nakayama argument (Bass 1960). -/
+theorem Projective.exists_dual_apply_eq_one_of_isLocalRing {M : Type*} [AddCommMonoid M]
+    [Module R M] [Projective R M] [Nontrivial M] : ∃ (x : M) (d : Dual R M), d x = 1 := by
+  by_contra! h
+  -- otherwise every value of a linear form lies in the Jacobson radical `J`
+  have hJ (x : M) (d : Dual R M) : d x ∈ Ring.jacobson R :=
+    (forall_dual_apply_mem_iff _ x).2 (not_not.1 fun hx ↦
+      (isUnimodular_iff.1 (isUnimodular_iff_notMem_jacobson_smul_top.2 hx)).elim (h x)) d
+  obtain ⟨s, hs⟩ := Projective.out (R := R) (P := M)
+  obtain ⟨x, hx⟩ := exists_ne (0 : M)
+  refine hx (hs x ▸ ?_)
+  set c := s x
+  -- the coefficients of `c` generate a right ideal `I` with `I ≤ I * J`, so `I = ⊥` by Nakayama
+  -- over `Rᵐᵒᵖ`
+  let I : Submodule Rᵐᵒᵖ R := .span Rᵐᵒᵖ (c '' c.support)
+  have hc (j : M) : c j ∈ Ring.jacobson Rᵐᵒᵖ • I := by
+    have : c = s (Finsupp.linearCombination R _root_.id c) := by rw [hs x]
+    rw [this, Finsupp.linearCombination_apply, map_finsuppSum, Finsupp.sum_apply]
+    refine Submodule.sum_mem _ fun i hi ↦ ?_
+    simp only [id_eq, map_smul, _root_.smul_apply, smul_eq_mul, ← op_smul_eq_mul]
+    exact Submodule.smul_mem_smul
+      (TauCeti.Ring.op_mem_jacobson_mulOpposite_iff.2
+        (hJ i (FunLike.evalLinearMap R (M →₀ R) j ∘ₗ s)))
+      (Submodule.subset_span ⟨i, hi, rfl⟩)
+  have hI : I = ⊥ := Submodule.FG.eq_bot_of_le_jacobson_smul
+    (Submodule.fg_span (c.support.finite_toSet.image c))
+    (Submodule.span_le.2 fun _ ⟨j, _, hj⟩ ↦ hj ▸ hc j)
+  have : c = 0 := Finsupp.ext fun j ↦ by simpa [hI] using hc j
+  simp [this]
 
 end Noncommutative
 

@@ -56,6 +56,13 @@ theorem mem_orderPolytope [Preorder P] {f : P → ℝ} :
     f ∈ orderPolytope P ↔ (∀ x, 0 ≤ f x ∧ f x ≤ 1) ∧ Monotone f :=
   Iff.rfl
 
+/-- The order polytope is the set of monotone functions in the unit cube `Set.Icc 0 1` of
+`P → ℝ`. -/
+theorem orderPolytope_eq_Icc_inter_setOf_monotone [Preorder P] :
+    orderPolytope P = Set.Icc 0 1 ∩ {f | Monotone f} := by
+  ext f
+  simp [mem_orderPolytope, Pi.le_def, forall_and]
+
 theorem mem_chainPolytope [LE P] {g : P → ℝ} :
     g ∈ chainPolytope P ↔
       (∀ x, 0 ≤ g x) ∧ ∀ s : Finset P, IsChain (· ≤ ·) (s : Set P) → ∑ x ∈ s, g x ≤ 1 :=

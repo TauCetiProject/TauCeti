@@ -59,6 +59,9 @@ fixed by that element.
   invariants** of an element, if the Kottwitz homomorphism is `σ`-invariant;
   `RootPairing.Base.baseChange_hodgeSharp_twistedConjClassesNewtonPoint` is the version for
   `σ`-conjugacy classes, if moreover every element is periodic.
+* `RootPairing.fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoinvariants`:
+  for a normal subgroup `I` of `Γ`, the Kottwitz homomorphism with values in `(N ⧸ ℤΦ^∨)_I` is
+  equivariant for `Γ`.
 * `RootPairing.Base.baseChange_dualGaloisRepresentation_dominantNewtonPoint`: the dominant Newton
   point is fixed by Frobenius.
 
@@ -324,6 +327,26 @@ theorem baseChange_hodgeSharp_twistedConjClassesNewtonPoint (hp : ∀ g, g ∈ p
 end Base
 
 end Kottwitz
+
+section KottwitzNormal
+
+variable {Γ : Type*} [Group Γ] (P) (μ : Γ →* P.Aut) (I : Subgroup Γ) [I.Normal]
+
+/-- **The Kottwitz homomorphism of `N ⋊ W` is equivariant**: with values in the coinvariants of a
+normal subgroup `I` of `Γ`, it intertwines the action of `Γ` on `N ⋊ W` by conjugation with the
+action on `(N ⧸ ℤΦ^∨)_I`. -/
+theorem fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoinvariants (γ : Γ)
+    (f : P.extendedAffineWeylGroup) :
+    P.fundamentalGroupCoinvariantsRepresentation μ I γ
+        (P.extendedAffineWeylGroupToCoinvariants (μ.comp I.subtype) f).toAdd =
+      (P.extendedAffineWeylGroupToCoinvariants (μ.comp I.subtype)
+        (P.conjExtendedAffineWeylGroup (μ γ) f)).toAdd := by
+  rw [extendedAffineWeylGroupToCoinvariants_apply, extendedAffineWeylGroupToCoinvariants_apply,
+    toAdd_ofAdd, toAdd_ofAdd, fundamentalGroupCoinvariantsRepresentation_hodgeSharp,
+    conjExtendedAffineWeylGroup_apply_zero, ← Equiv.autFlip_smul_coweight, ← dualGaloisAction_apply,
+    ← dualGaloisRepresentation_apply]
+
+end KottwitzNormal
 
 /-! ### The action of Frobenius -/
 

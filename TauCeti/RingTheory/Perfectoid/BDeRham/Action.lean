@@ -29,6 +29,8 @@ In the main example the absolute Galois group of `ℚ_p` acts on the valuation r
   `B_dR`.
 * `BDeRhamPlus.instMulSemiringAction`, `BDeRham.instMulSemiringAction`: the
   actions of `G` on `B_dR⁺` and, for a group `G`, on `B_dR`.
+* `TauCeti.bDeRhamFilSMul`: for a group `G`, the action of `g ∈ G` on `Filⁿ`, semilinear over its
+  action on `B_dR⁺`.
 
 ## Main results
 
@@ -39,6 +41,8 @@ In the main example the absolute Galois group of `ℚ_p` acts on the valuation r
   `TauCeti.associated_smul_of_ker_fontaineThetaBDeRhamPlus_eq_span`: `G` carries a generator of the
   kernel of `θ` on `B_dR⁺` to a generator, an associate when `B_dR⁺` is a domain.
 * `TauCeti.smul_mem_bDeRhamFil`: `G` preserves the filtration of `B_dR`.
+* `TauCeti.bDeRhamFilSMul_one`, `TauCeti.bDeRhamFilSMul_mul`: the maps `TauCeti.bDeRhamFilSMul`
+  form a group action on `Filⁿ`.
 
 ## Provenance
 
@@ -182,6 +186,44 @@ theorem smul_mem_bDeRhamFil {t : BDeRhamPlus R p}
   BDeRham.smul_def p g x ▸ bDeRhamMap_mem_bDeRhamFil p _ _ ht ht
     ((ker_fontaineThetaBDeRhamPlus_eq_span_smul p hker g).symm.trans hker) hx
 
+/-- The action of `g ∈ G` on `Filⁿ`: as `g` preserves the filtration of `B_dR`, `x ↦ g x`
+restricts to a map `Filⁿ → Filⁿ`, semilinear over the action of `g` on `B_dR⁺`. -/
+noncomputable def bDeRhamFilSMul {t : BDeRhamPlus R p}
+    (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
+    (hker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) (g : G) (n : ℤ) :
+    bDeRhamFil ht n →ₛₗ[MulSemiringAction.toRingHom G (BDeRhamPlus R p) g] bDeRhamFil ht n where
+  toFun x := ⟨g • (x : BDeRham R p), smul_mem_bDeRhamFil p ht hker g x.property⟩
+  map_add' x y := Subtype.ext (smul_add g (x : BDeRham R p) y)
+  map_smul' a x := Subtype.ext <| by
+    simp only [Submodule.coe_smul, Algebra.smul_def, smul_mul',
+      BDeRham.smul_algebraMap_eq_algebraMap_smul, MulSemiringAction.toRingHom_apply]
+
+/-- The action `TauCeti.bDeRhamFilSMul` of `g` on `Filⁿ` is its action on `B_dR`. -/
+@[simp]
+theorem coe_bDeRhamFilSMul_apply {t : BDeRhamPlus R p}
+    (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
+    (hker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) (g : G) (n : ℤ)
+    (x : bDeRhamFil ht n) :
+    (bDeRhamFilSMul p ht hker g n x : BDeRham R p) = g • (x : BDeRham R p) :=
+  (rfl)
+
+/-- The identity of `G` acts trivially on `Filⁿ`. -/
+@[simp]
+theorem bDeRhamFilSMul_one {t : BDeRhamPlus R p}
+    (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
+    (hker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) (n : ℤ)
+    (x : bDeRhamFil ht n) : bDeRhamFilSMul p ht hker (1 : G) n x = x :=
+  Subtype.ext <| by rw [coe_bDeRhamFilSMul_apply, one_smul]
+
+/-- A product `g * h` acts on `Filⁿ` as `h` followed by `g`. -/
+theorem bDeRhamFilSMul_mul {t : BDeRhamPlus R p}
+    (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
+    (hker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) (g h : G) (n : ℤ)
+    (x : bDeRhamFil ht n) :
+    bDeRhamFilSMul p ht hker (g * h) n x =
+      bDeRhamFilSMul p ht hker g n (bDeRhamFilSMul p ht hker h n x) :=
+  Subtype.ext <| by simp only [coe_bDeRhamFilSMul_apply, mul_smul]
+
 end Group
 
 section Residue
@@ -195,8 +237,8 @@ that commute with inclusion. -/
 theorem bDeRhamPlusResidue_smul
     (hV : ∀ (g : G) (r : V), ((g • r : V) : C) = g • (r : C)) (g : G)
     (x : BDeRhamPlus V p) :
-    bDeRhamPlusResidue p C V (g • x) = g • bDeRhamPlusResidue p C V x := by
-  let e := bDeRhamPlusResidueEquiv p C V
+    bDeRhamPlusResidue V p C (g • x) = g • bDeRhamPlusResidue V p C x := by
+  let e := bDeRhamPlusResidueEquiv V p C
   let f := MulSemiringAction.toRingHom G V g
   let fC := MulSemiringAction.toRingHom G C g
   have h : (e : Localization.Away (p : V) →+* C).comp (Localization.awayNatCastMap p f) =

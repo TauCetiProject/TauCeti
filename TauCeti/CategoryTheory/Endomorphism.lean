@@ -21,7 +21,8 @@ Evaluation at `X` is a group homomorphism `(End F)ˣ →* Aut (F.obj X)`
 (`CategoryTheory.NatTrans.unitsEndEval`).
 
 The action `Functor.mapAut` of a composite functor on automorphisms is the composite of the
-actions (`CategoryTheory.Functor.comp_mapAut`). The monoid homomorphism `Functor.mapEnd X` is the
+actions (`CategoryTheory.Functor.comp_mapAut`), and it is injective for a faithful functor
+(`CategoryTheory.Functor.mapAut_injective`). The monoid homomorphism `Functor.mapEnd X` is the
 functor's action on `X ⟶ X` read through `End.homEquiv`
 (`CategoryTheory.Functor.coe_mapEnd_eq_comp`), so it is injective, surjective or bijective exactly
 when the functor is so on `X ⟶ X`
@@ -95,6 +96,10 @@ variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
 theorem comp_mapAut (G : C ⥤ D) (H : D ⥤ E) (y : C) (b : Aut y) :
     (G ⋙ H).mapAut y b = H.mapAut (G.obj y) (G.mapAut y b) :=
   Aut.ext (Iso.ext (by simp))
+
+/-- A faithful functor is injective on the automorphisms of an object. -/
+theorem mapAut_injective (F : C ⥤ D) [F.Faithful] (X : C) : Function.Injective (F.mapAut X) :=
+  fun _ _ h ↦ Aut.ext (F.mapIso_injective congr(($h).asIso))
 
 /-- The induced monoid homomorphism on `End X` is the functor's action on `X ⟶ X`, read through
 the bijection `End.homEquiv` on both sides. -/

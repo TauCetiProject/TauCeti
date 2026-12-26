@@ -56,8 +56,9 @@ convex.
   subgradient at a point of `Ω` is a `y` satisfying the subgradient inequality on `Ω`;
 * `TauCeti.mem_subdifferential_add_affine_iff` and `TauCeti.subgradientImage_add_affine` —
   adding the affine function `z ↦ B z q + c` translates subdifferentials and subgradient images
-  by `q`, and `TauCeti.convex_epigraph_add_affine_iff` — it preserves convexity of the real
-  epigraph;
+  by `q`, `TauCeti.subdifferential_add_const` — adding a real constant does not change the
+  subdifferential, and `TauCeti.convex_epigraph_add_affine_iff` — adding an affine function
+  preserves convexity of the real epigraph;
 * `TauCeti.apply_le_apply_of_mem_subdifferential` — the subdifferential is monotone, and
   `TauCeti.isMonotoneSet_subdifferential` — its graph is a monotone set;
 * `StrictConvexOn.eq_of_mem_subdifferential` — a strictly convex function has disjoint
@@ -154,6 +155,15 @@ theorem mem_subdifferential_coe_iff_isMinOn_sub (f : E → ℝ) :
   rw [mem_subdifferential_coe_iff, isMinOn_iff]
   simp only [map_sub, LinearMap.sub_apply, Set.mem_univ, forall_const]
   constructor <;> intro h z <;> have := h z <;> linarith
+
+/-- Adding a real constant does not change the subdifferential. -/
+@[simp]
+theorem subdifferential_add_const (f : E → EReal) (c : ℝ) (x : E) :
+    subdifferential B (fun z => f z + (c : EReal)) x = subdifferential B f x := by
+  ext y
+  simp only [mem_subdifferential_iff, add_right_comm _ (c : EReal),
+    (EReal.addLECancellable_coe c).add_le_add_iff_right, ne_eq, EReal.add_eq_bot_iff,
+    EReal.coe_ne_bot, or_false, EReal.add_coe_eq_top_iff]
 
 open scoped Pointwise in
 /-- For `c > 0` the subgradients of `c * g` at `x`, for any pairing, are the `c`-multiples of the

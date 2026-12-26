@@ -52,8 +52,9 @@ The main results are:
   is continuous;
 * `TauCeti.Symbol.inclusionCLM`, `TauCeti.Symbol.frequencyDerivCLM`,
   `TauCeti.Symbol.spatialDerivCLM`: these operations as continuous linear maps;
-* `TauCeti.Symbol.mixedDerivCLM`, `TauCeti.Symbol.continuous_mixedDeriv`: every mixed derivative
-  at a point is a continuous linear function of the symbol;
+* `TauCeti.Symbol.mixedDerivCLM`, `TauCeti.Symbol.continuous_mixedDeriv`,
+  `TauCeti.Symbol.continuous_coefficient_apply`: every mixed derivative at a point, and in
+  particular the value of the coefficient, is a continuous linear function of the symbol;
 * `TauCeti.Symbol.continuous_of_seminorm_sub_le`: a family of symbols is continuous when the
   seminorms of its differences are dominated by seminorms of the differences of a continuous
   family;
@@ -470,6 +471,12 @@ symbol `a`; in particular so is the value `a(x, ξ)`. -/
 theorem continuous_mixedDeriv (α β : List (Fin n)) (x ξ : CoordinateSpace n) :
     Continuous fun a : Symbol n V W m => mixedDeriv α β a.coefficient x ξ :=
   (mixedDerivCLM n V W m α β x ξ).continuous
+
+/-- The value `a(x, ξ)` of the coefficient at a fixed point is a continuous function of the symbol
+`a`. -/
+theorem continuous_coefficient_apply (q : CoordinateSpace n × CoordinateSpace n) :
+    Continuous fun a : Symbol n V W m ↦ a.coefficient q :=
+  (continuous_mixedDeriv [] [] q.1 q.2).congr fun a ↦ mixedDeriv_nil_nil a.coefficient q.1 q.2
 
 /-- **Continuity in a different order.** A family `t ↦ f t` of symbols of order `m'` is continuous
 if each `f t` has the coefficient of `g t`, for a continuous family `g` of symbols of order `m`

@@ -38,7 +38,9 @@ cyclotomic character, so the condition holds
 
 * `TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom_mk'_spec`: the action on a fraction `x / tⁿ`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.smulDistribClass`: the map `B⁺_max → B_max` is equivariant.
-* `TauCeti.Perfectoid.BMaxAwayPeriod.smulCommClass_padicInt`: the action is `ℤ_p`-linear.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.smulCommClass_padicInt`,
+  `TauCeti.Perfectoid.BMaxAwayPeriod.smulCommClass_padic`: the action is `ℤ_p`-linear and
+  `ℚ_p`-linear.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom_unique`: an action on `B_max` by ring
   endomorphisms extending the action on `B⁺_max` is `mapMonoidHom`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_mapMonoidHom`: the action commutes with Frobenius.
@@ -196,6 +198,26 @@ theorem smulCommClass_padicInt :
     have h (y : BMaxAwayPeriod p ε) : c • y = algebraMap _ _ c * y := Algebra.smul_def c y
     rw [smul_def, smul_def, h, h, map_mul, mapMonoidHom_algebraMap_padicInt]⟩
 
+/-- The action on `B_max` fixes the image of `ℚ_p`. -/
+@[simp]
+theorem mapMonoidHom_algebraMap_padic (g : G) (c : ℚ_[p]) :
+    mapMonoidHom hG ht g (algebraMap ℚ_[p] (BMaxAwayPeriod p ε) c) =
+      algebraMap ℚ_[p] (BMaxAwayPeriod p ε) c :=
+  -- A ring endomorphism fixing `ℤ_p` fixes its localization `ℚ_p`.
+  (({ toRingHom := mapMonoidHom hG ht g,
+      commutes' := mapMonoidHom_algebraMap_padicInt hG ht g } :
+      BMaxAwayPeriod p ε →ₐ[ℤ_[p]] BMaxAwayPeriod p ε).extendScalarsOfIsLocalization ℚ_[p]
+    (Submonoid.powers (p : ℤ_[p]))).commutes c
+
+/-- The action on `B_max` is `ℚ_p`-linear. -/
+theorem smulCommClass_padic :
+    letI := mulSemiringAction hG ht
+    SMulCommClass G ℚ_[p] (BMaxAwayPeriod p ε) :=
+  letI := mulSemiringAction hG ht
+  ⟨fun g c x ↦ by
+    have h (y : BMaxAwayPeriod p ε) : c • y = algebraMap _ _ c * y := Algebra.smul_def c y
+    rw [smul_def, smul_def, h, h, map_mul, mapMonoidHom_algebraMap_padic]⟩
+
 /-- If `g` multiplies `t` by `a ∈ ℤ_pˣ`, then it multiplies `t ^ c` by `a ^ c` for `c : ℤ`. -/
 theorem mapMonoidHom_periodUnit_zpow {g : G} {a : ℤ_[p]ˣ}
     (ha : BMaxPlus.mapMonoidHom hG g (toBMaxPlus p ε (bCrisPlusPeriod p ε)) =
@@ -245,6 +267,15 @@ theorem smulCommClass_mulSemiringActionComp :
     SMulCommClass Γ ℤ_[p] (BMaxAwayPeriod p ε) :=
   letI := mulSemiringAction hG ht
   haveI := smulCommClass_padicInt hG ht
+  letI := mulSemiringActionComp hG ht j
+  ⟨fun γ ↦ smul_comm (j γ)⟩
+
+/-- The action on `B_max` through `j` is `ℚ_p`-linear. -/
+theorem smulCommClass_mulSemiringActionComp_padic :
+    letI := mulSemiringActionComp hG ht j
+    SMulCommClass Γ ℚ_[p] (BMaxAwayPeriod p ε) :=
+  letI := mulSemiringAction hG ht
+  haveI := smulCommClass_padic hG ht
   letI := mulSemiringActionComp hG ht j
   ⟨fun γ ↦ smul_comm (j γ)⟩
 

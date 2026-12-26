@@ -21,6 +21,7 @@ import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Eigenvector
+import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
@@ -58,6 +59,8 @@ classify the twisted conjugacy classes of invertible matrices over `L`, in
 * `LinearMap.exists_hasNewtonSlopes`: `Φ` has Newton slopes.
 * `LinearMap.existsUnique_isNewtonVector_hasNewtonSlopes`: exactly one Newton vector is a tuple of
   Newton slopes of `Φ`.
+* `LinearMap.exists_units_iterate_smul_eq_of_irreducible`: an eigenvector for one uniformizer has a
+  unit multiple which is an eigenvector for another.
 * `LinearMap.hasNewtonSlopes_iff_of_irreducible`: the Newton slopes do not depend on the
   uniformizer.
 
@@ -198,12 +201,38 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes [FiniteDimensional L V]
   have hv := TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ
     (hφπ.symm ▸ hπ : Irreducible (φ π))
   have hπv := TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible L hπ
-  have hσπ : σ (algebraMap O L π) = algebraMap O L π := by rw [hσ, hφπ]
   exact ⟨_, ⟨hs'.isNewtonVector hv hπv (Tuple.antitone_sortDesc s), hs'⟩, fun t ht =>
-    ht.2.eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hσπ hs' ht.1.antitone
+    ht.2.eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hs' ht.1.antitone
       (Tuple.antitone_sortDesc s)⟩
 
-omit [IsFractionRing O L] in
+omit [Fact p.Prime] [IsFractionRing O L] in
+/-- **Changing the uniformizer.** Let `O` be a complete discrete valuation ring with algebraically
+closed residue field of characteristic `p`, let `φ` be an endomorphism of `O` which lifts the
+`p ^ f`-power Frobenius, with `f ≠ 0`, and let `σ` be an extension of `φ` to a field `L` over `O`.
+If `Φ ^ r x = π ^ a • x` for a `σ`-semilinear `Φ` and a uniformizer `π`, then for every uniformizer
+`ϖ` there is a unit `u` of `O` such that `Φ ^ r (u • x) = ϖ ^ a • u • x`. -/
+theorem exists_units_iterate_smul_eq_of_irreducible {V : Type*} [AddCommMonoid V] [Module L V]
+    (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x)) (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) {ϖ : O} (hπ : Irreducible π)
+    (hϖ : Irreducible ϖ) {Φ : V →ₛₗ[σ] V} {r : ℕ} (hr : 0 < r) {a : ℤ} {x : V}
+    (hx : Φ^[r] x = algebraMap O L π ^ a • x) :
+    ∃ u : Oˣ, Φ^[r] (algebraMap O L u • x) = algebraMap O L ϖ ^ a • algebraMap O L u • x := by
+  -- If `ϖ = w π`, choose `u` with `φ ^ r u = w ^ a u`.
+  obtain ⟨w, rfl⟩ := IsDiscreteValuationRing.associated_of_irreducible O hπ hϖ
+  obtain ⟨u, hu⟩ := TauCeti.IsLocalRing.exists_units_map_eq_mul (φ := φ ^ r)
+    (f := f * r) (IsNoetherian.noetherian _) (mul_ne_zero hf hr.ne')
+    (fun x => by rw [(residue O).map_pow_endomorphism_apply hφ, ← pow_mul]) (w ^ a)
+  have hφσ : Semiconj (algebraMap O L) φ σ := fun x => (hσ x).symm
+  have hσu : σ^[r] (algebraMap O L u) = algebraMap O L w ^ a * algebraMap O L u := by
+    rw [← hφσ.iterate_right r, ← RingHom.coe_pow, hu, map_mul]
+    congr 1
+    simpa only [Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass] using
+      congrArg Units.val (map_zpow (Units.map (algebraMap O L : O →* L)) w a)
+  refine ⟨u, ?_⟩
+  simp only [TauCeti.iterate_map_smulₛₗ, hx, hσu, smul_smul, map_mul, mul_zpow]
+  ring_nf
+
+omit [Fact p.Prime] [IsFractionRing O L] in
 /-- **Newton slopes do not depend on the uniformizer.** Let `O` be a complete discrete valuation
 ring with algebraically closed residue field of characteristic `p`, let `φ` be an endomorphism of
 `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`, and let `σ` be an extension of `φ` to a
@@ -217,21 +246,12 @@ theorem hasNewtonSlopes_iff_of_irreducible (hσ : ∀ x, σ (algebraMap O L x) =
       (h : Φ.HasNewtonSlopes (algebraMap O L π) s) :
       Φ.HasNewtonSlopes (algebraMap O L ϖ) s := by
     obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 h
-    obtain ⟨u, rfl⟩ := IsDiscreteValuationRing.associated_of_irreducible O hπ hϖ
-    choose x hx using fun i => TauCeti.IsLocalRing.exists_units_map_eq_mul (φ := φ ^ r)
-      (f := f * r) (IsNoetherian.noetherian _) (mul_ne_zero hf hr.ne')
-      (fun x => by rw [(residue O).map_pow_endomorphism_apply hφ, ← pow_mul]) (u ^ a i)
-    have hφσ : Semiconj (algebraMap O L) φ σ := fun x => (hσ x).symm
-    refine hasNewtonSlopes_iff.2 ⟨e.unitsSMul fun i => Units.map (algebraMap O L) (x i), r, a, hr,
+    choose u hu using fun i =>
+      exists_units_iterate_smul_eq_of_irreducible hσ hf hφ hπ hϖ hr (he i)
+    refine hasNewtonSlopes_iff.2 ⟨e.unitsSMul fun i => Units.map (algebraMap O L) (u i), r, a, hr,
       ha, fun i => ?_⟩
-    have hxi : σ^[r] (algebraMap O L (x i)) = algebraMap O L u ^ a i * algebraMap O L (x i) := by
-      rw [← hφσ.iterate_right r, ← RingHom.coe_pow, hx, map_mul]
-      congr 1
-      simpa only [Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass] using
-        congrArg Units.val (map_zpow (Units.map (algebraMap O L : O →* L)) u (a i))
-    simp only [Basis.unitsSMul_apply, Units.smul_def, Units.coe_map, MonoidHom.coe_ofClass,
-      TauCeti.iterate_map_smulₛₗ, he, hxi, smul_smul, map_mul, mul_zpow]
-    ring_nf
+    simpa only [Basis.unitsSMul_apply, Units.smul_def, Units.coe_map, MonoidHom.coe_ofClass] using
+      hu i
   exact ⟨key hπ hϖ, key hϖ hπ⟩
 
 end LinearMap

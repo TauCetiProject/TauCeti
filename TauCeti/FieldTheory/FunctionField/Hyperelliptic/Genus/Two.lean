@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Different
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.WeierstrassGaps
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
+import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 -- Proof-only: the rational place of an affine point off the branch locus.
 import TauCeti.FieldTheory.FunctionField.Hyperelliptic.RationalPoint
 -- Proof-only: the place at infinity of `y ^ n = f(x)` for `n` prime to `deg f`.

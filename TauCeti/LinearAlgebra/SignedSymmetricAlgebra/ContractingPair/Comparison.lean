@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.ExteriorAlgebra.MapEquiv
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.ContractingPair.Pair
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.Parity.Decomposition
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
@@ -56,7 +57,7 @@ private theorem odd_fst : P 1 ≤ LinearMap.ker (LinearMap.fst R V V) := by
 private def evenEquiv : P 0 ≃ₗ[R] V where
   toFun x := x.val.1
   invFun x := ⟨(x, 0), even_inl R V x⟩
-  left_inv x := Subtype.ext (Prod.ext rfl (show x.val.2 = 0 from even_snd R V x.property).symm)
+  left_inv x := Subtype.ext (Prod.ext rfl (LinearMap.mem_ker.mp (even_snd R V x.property)).symm)
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -64,20 +65,10 @@ private def evenEquiv : P 0 ≃ₗ[R] V where
 private def oddEquiv : P 1 ≃ₗ[R] V where
   toFun x := x.val.2
   invFun x := ⟨(0, x), odd_inr R V x⟩
-  left_inv x := Subtype.ext (Prod.ext (show x.val.1 = 0 from odd_fst R V x.property).symm rfl)
+  left_inv x := Subtype.ext (Prod.ext (LinearMap.mem_ker.mp (odd_fst R V x.property)).symm rfl)
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-
-private def oddAlgebraEquiv : ExteriorAlgebra R (P 1) ≃ₐ[R] ExteriorAlgebra R V :=
-  AlgEquiv.ofAlgHom (ExteriorAlgebra.map (oddEquiv R V).toLinearMap)
-    (ExteriorAlgebra.map (oddEquiv R V).symm.toLinearMap)
-    (by rw [ExteriorAlgebra.map_comp_map, LinearEquiv.comp_symm, ExteriorAlgebra.map_id])
-    (by rw [ExteriorAlgebra.map_comp_map, LinearEquiv.symm_comp, ExteriorAlgebra.map_id])
-
-private theorem oddAlgebraEquiv_apply (x : P 1) :
-    oddAlgebraEquiv R V (ExteriorAlgebra.ι R x) = ExteriorAlgebra.ι R x.val.2 :=
-  ExteriorAlgebra.map_apply_ι (oddEquiv R V).toLinearMap x
 
 variable [Invertible (2 : R)]
 
@@ -86,7 +77,7 @@ def tensorEquiv :
     SignedSym G ≃ₐ[R] SymmetricAlgebra R V ⊗[R] ExteriorAlgebra R V :=
   (symTensorExteriorEquiv G).trans
     (Algebra.TensorProduct.congr (SymmetricAlgebra.mapEquiv R (evenEquiv R V))
-      (oddAlgebraEquiv R V))
+      (ExteriorAlgebra.mapEquiv (oddEquiv R V)))
 
 @[simp] theorem tensorEquiv_c (x : V) :
     tensorEquiv R V (c R V x) = SymmetricAlgebra.ι R V x ⊗ₜ[R] 1 := by
@@ -102,6 +93,6 @@ def tensorEquiv :
     toSymTensorExterior_generator_of_mem_parityGrading_one G (odd_inr R V x),
     Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul, map_one]
   exact congrArg (fun a ↦ (1 : SymmetricAlgebra R V) ⊗ₜ[R] a)
-    (oddAlgebraEquiv_apply R V _)
+    (ExteriorAlgebra.mapEquiv_ι (oddEquiv R V) _)
 
 end TauCeti.KoszulTate

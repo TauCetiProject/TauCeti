@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.ContractingPair.Naturality
+public import TauCeti.Algebra.Module.GradedModule.Concentrated
 public import TauCeti.Algebra.Module.GradedModule.Prod
 
 /-!
@@ -30,26 +31,14 @@ open SignedSym
 
 variable (R V : Type*) [CommRing R] [AddCommGroup V] [Module R V]
 
-private def concentrated (k : ℤ) : InternalGrading R V ℤ where
-  piece p := if p = k then ⊤ else ⊥
-  isInternal := by
-    rw [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top, iSupIndep_def]
-    constructor
-    · intro p
-      by_cases hp : p = k
-      · subst p
-        simp [disjoint_iff, iSup_eq_bot]
-      · simp [hp]
-    · exact top_unique (le_iSup_of_le k (by simp))
-
 /-- The antifield number of the two copies of the label module is two and one. -/
 def grading : InternalGrading R (V × V) ℤ :=
-  (concentrated R V 2).prod (concentrated R V 1)
+  (InternalGrading.concentrated R V 2).prod (InternalGrading.concentrated R V 1)
 
 theorem mem_grading_iff (p : ℤ) (x : V × V) :
     x ∈ (grading R V).piece p ↔ (p ≠ 2 → x.1 = 0) ∧ (p ≠ 1 → x.2 = 0) := by
   rw [grading, InternalGrading.prod_piece, Submodule.mem_prod]
-  by_cases h : p = 2 <;> by_cases h' : p = 1 <;> simp [concentrated, h, h']
+  by_cases h : p = 2 <;> by_cases h' : p = 1 <;> simp [h, h']
 
 /-- On generators the differential sends the first copy to the second. -/
 def lower : Module.End R (V × V) :=
@@ -66,14 +55,14 @@ theorem lower_raise_add (x : V × V) :
     lower R V (raise R V x) + raise R V (lower R V x) = x := by
   ext <;> simp
 
-theorem lower_degree :
+theorem isHomogeneous_lower :
     LinearMap.IsHomogeneous (lower R V) (grading R V).piece (grading R V).piece (-1) := by
   refine LinearMap.isHomogeneous_def.2 fun p x hx ↦ ?_
   rw [mem_grading_iff] at hx
   rw [mem_grading_iff, lower_apply]
   exact ⟨fun _ ↦ rfl, fun h ↦ hx.1 (by omega)⟩
 
-theorem raise_degree :
+theorem isHomogeneous_raise :
     LinearMap.IsHomogeneous (raise R V) (grading R V).piece (grading R V).piece 1 := by
   refine LinearMap.isHomogeneous_def.2 fun p x hx ↦ ?_
   rw [mem_grading_iff] at hx
@@ -92,28 +81,43 @@ def z : V →ₗ[R] A := generator G ∘ₗ LinearMap.inr R V V
 theorem c_apply (x : V) : c R V x = generator G (x, 0) := (rfl)
 theorem z_apply (x : V) : z R V x = generator G (0, x) := (rfl)
 
-theorem c_mem (x : V) : c R V x ∈ signedSymPiece G 2 := by
+theorem c_mem_signedSymPiece (x : V) : c R V x ∈ signedSymPiece G 2 := by
   rw [c_apply]
   exact generator_mem_signedSymPiece _ (by simp [mem_grading_iff])
 
-theorem z_mem (x : V) : z R V x ∈ signedSymPiece G 1 := by
+theorem z_mem_signedSymPiece (x : V) : z R V x ∈ signedSymPiece G 1 := by
   rw [z_apply]
   exact generator_mem_signedSymPiece _ (by simp [mem_grading_iff])
 
 /-- The Koszul–Tate differential on the polynomial pair. -/
 def differential : Module.End R A :=
-  endDerivation (lower R V) (lower_degree R V)
+  endDerivation (lower R V) (isHomogeneous_lower R V)
 
 theorem differential_eq_endDerivation :
-    differential R V = endDerivation (lower R V) (lower_degree R V) := (rfl)
+    differential R V = endDerivation (lower R V) (isHomogeneous_lower R V) := (rfl)
 
 /-- The degree-raising derivation before normalization. -/
 def reverseDerivation : Module.End R A :=
-  endDerivation (raise R V) (raise_degree R V)
+  endDerivation (raise R V) (isHomogeneous_raise R V)
+
+theorem reverseDerivation_eq_endDerivation :
+    reverseDerivation R V = endDerivation (raise R V) (isHomogeneous_raise R V) := (rfl)
+
+@[simp] theorem reverseDerivation_algebraMap (r : R) :
+    reverseDerivation R V (algebraMap R A r) = 0 :=
+  endDerivation_algebraMap _ (isHomogeneous_raise R V) r
+
+theorem isHomogeneous_reverseDerivation :
+    LinearMap.IsHomogeneous (reverseDerivation R V) (signedSymPiece G) (signedSymPiece G) 1 :=
+  isHomogeneous_endDerivation _ (isHomogeneous_raise R V)
+
+@[simp] theorem reverseDerivation_reverseDerivation (a : A) :
+    reverseDerivation R V (reverseDerivation R V a) = 0 :=
+  endDerivation_sq_eq_zero _ (isHomogeneous_raise R V) (by simp) (fun _ ↦ rfl) a
 
 @[simp] theorem differential_algebraMap (r : R) :
     differential R V (algebraMap R A r) = 0 :=
-  endDerivation_algebraMap _ (lower_degree R V) r
+  endDerivation_algebraMap _ (isHomogeneous_lower R V) r
 
 @[simp] theorem differential_c (x : V) : differential R V (c R V x) = z R V x := by
   simp [differential, c_apply, z_apply]
@@ -132,40 +136,42 @@ def reverseDerivation : Module.End R A :=
 theorem reverseDerivation_mul {p : ℤ} {a : A} (ha : a ∈ signedSymPiece G p) (b : A) :
     reverseDerivation R V (a * b) =
       reverseDerivation R V a * b + ((-1 : ℤˣ) ^ p) • (a * reverseDerivation R V b) :=
-  endDerivation_mul_of_odd _ (raise_degree R V) (by simp) ha b
+  endDerivation_mul_of_odd _ (isHomogeneous_raise R V) (by simp) ha b
 
-theorem differential_degree :
+theorem isHomogeneous_differential :
     LinearMap.IsHomogeneous (differential R V) (signedSymPiece G) (signedSymPiece G) (-1) :=
-  isHomogeneous_endDerivation _ (lower_degree R V)
+  isHomogeneous_endDerivation _ (isHomogeneous_lower R V)
 
 theorem differential_mul {p : ℤ} {a : A} (ha : a ∈ signedSymPiece G p) (b : A) :
     differential R V (a * b) =
       differential R V a * b + ((-1 : ℤˣ) ^ p) • (a * differential R V b) :=
-  endDerivation_mul_of_odd _ (lower_degree R V) (by simp) ha b
+  endDerivation_mul_of_odd _ (isHomogeneous_lower R V) (by simp) ha b
 
 @[simp] theorem differential_differential (a : A) :
     differential R V (differential R V a) = 0 :=
-  endDerivation_sq_eq_zero _ (lower_degree R V) (by simp) (fun _ ↦ rfl) a
+  endDerivation_sq_eq_zero _ (isHomogeneous_lower R V) (by simp) (fun _ ↦ rfl) a
 
 /-- The unnormalized anticommutator on a polynomial of fixed length. -/
-theorem anticommutator {n : ℕ} {a : A} (ha : a ∈ lengthPiece G n) :
+theorem differential_reverseDerivation_add_reverseDerivation_differential
+    {n : ℕ} {a : A} (ha : a ∈ lengthPiece G n) :
     differential R V (reverseDerivation R V a) + reverseDerivation R V (differential R V a) =
       n • a :=
-  anticommutator_of_mem_lengthPiece _ (lower_degree R V) _ (raise_degree R V)
-    (by simp) (by simp) (lower_raise_add R V) ha
+  endDerivation_endDerivation_add_of_mem_lengthPiece
+    _ (isHomogeneous_lower R V) _ (isHomogeneous_raise R V)
+    (by simp) (lower_raise_add R V) ha
 
 variable [Algebra ℚ R]
 
 /-- The normalized contracting homotopy of the pair. -/
 def homotopy : Module.End R A :=
-  radialHomotopy (raise R V) (raise_degree R V)
+  radialHomotopy (raise R V) (isHomogeneous_raise R V)
 
 theorem homotopy_eq_radialHomotopy :
-    homotopy R V = radialHomotopy (raise R V) (raise_degree R V) := (rfl)
+    homotopy R V = radialHomotopy (raise R V) (isHomogeneous_raise R V) := (rfl)
 
 @[simp] theorem homotopy_algebraMap (r : R) :
     homotopy R V (algebraMap R A r) = 0 :=
-  radialHomotopy_algebraMap _ (raise_degree R V) r
+  radialHomotopy_algebraMap _ (isHomogeneous_raise R V) r
 
 @[simp] theorem homotopy_c (x : V) : homotopy R V (c R V x) = 0 := by
   rw [homotopy, c_apply, radialHomotopy_generator]
@@ -174,30 +180,52 @@ theorem homotopy_eq_radialHomotopy :
 @[simp] theorem homotopy_z (x : V) : homotopy R V (z R V x) = c R V x := by
   simp [homotopy, c_apply, z_apply]
 
-theorem homotopy_degree :
+theorem isHomogeneous_homotopy :
     LinearMap.IsHomogeneous (homotopy R V) (signedSymPiece G) (signedSymPiece G) 1 :=
-  isHomogeneous_radialHomotopy _ (raise_degree R V)
+  isHomogeneous_radialHomotopy _ (isHomogeneous_raise R V)
 
 theorem homotopy_of_mem {n : ℕ} {a : A} (ha : a ∈ lengthPiece G n) :
     homotopy R V a = algebraMap ℚ R (n : ℚ)⁻¹ • reverseDerivation R V a :=
-  radialHomotopy_of_mem _ (raise_degree R V) ha
+  radialHomotopy_of_mem _ (isHomogeneous_raise R V) ha
 
 @[simp] theorem homotopy_homotopy (a : A) :
     homotopy R V (homotopy R V a) = 0 :=
-  radialHomotopy_sq_eq_zero _ (raise_degree R V) (by simp) (fun _ ↦ rfl) a
+  radialHomotopy_sq_eq_zero _ (isHomogeneous_raise R V) (by simp) (fun _ ↦ rfl) a
 
 /-- The pair retracts onto the coefficient ring, with all generators set to zero. -/
-theorem homotopy_identity (a : A) :
+theorem differential_homotopy_add_homotopy_differential (a : A) :
     differential R V (homotopy R V a) + homotopy R V (differential R V a) =
       a - algebraMap R _ (augmentation G a) :=
-  radialHomotopy_identity _ (lower_degree R V) _ (raise_degree R V)
-    (by simp) (by simp) (lower_raise_add R V) a
+  endDerivation_radialHomotopy_add_radialHomotopy_endDerivation
+    _ (isHomogeneous_lower R V) _ (isHomogeneous_raise R V)
+    (by simp) (lower_raise_add R V) a
 
 /-- A positive antifield number cycle has a primitive with antifield number one higher. -/
-theorem homotopy_of_cycle {p : ℤ} (hp : p ≠ 0) {a : A} (ha : a ∈ signedSymPiece G p)
+theorem differential_homotopy_of_cycle {p : ℤ} (hp : p ≠ 0) {a : A} (ha : a ∈ signedSymPiece G p)
     (h : differential R V a = 0) :
-    homotopy R V a ∈ signedSymPiece G (p + 1) ∧ differential R V (homotopy R V a) = a :=
-  radialHomotopy_of_cycle _ (lower_degree R V) _ (raise_degree R V)
-    (by simp) (by simp) (lower_raise_add R V) hp ha h
+    differential R V (homotopy R V a) = a :=
+  endDerivation_radialHomotopy_of_cycle
+    _ (isHomogeneous_lower R V) _ (isHomogeneous_raise R V)
+    (by simp) (lower_raise_add R V) hp ha h
+
+/-- The normalized Koszul–Tate pair as a special contraction onto the ground ring. -/
+def pairContraction : LinearSpecialContraction (differential R V) (0 : Module.End R R) :=
+  radialSpecialContraction _ (isHomogeneous_lower R V) _ (isHomogeneous_raise R V)
+    (by simp) (lower_raise_add R V) (fun _ ↦ rfl)
+
+@[simp] theorem pairContraction_incl :
+    (pairContraction R V).incl = Algebra.linearMap R A :=
+  radialSpecialContraction_incl _ (isHomogeneous_lower R V) _ (isHomogeneous_raise R V)
+    (by simp) (lower_raise_add R V) (fun _ ↦ rfl)
+
+@[simp] theorem pairContraction_proj :
+    (pairContraction R V).proj = (augmentation G).toLinearMap :=
+  radialSpecialContraction_proj _ (isHomogeneous_lower R V) _ (isHomogeneous_raise R V)
+    (by simp) (lower_raise_add R V) (fun _ ↦ rfl)
+
+@[simp] theorem pairContraction_homotopy :
+    (pairContraction R V).homotopy = homotopy R V :=
+  radialSpecialContraction_homotopy _ (isHomogeneous_lower R V) _ (isHomogeneous_raise R V)
+    (by simp) (lower_raise_add R V) (fun _ ↦ rfl)
 
 end TauCeti.KoszulTate

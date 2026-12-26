@@ -11,11 +11,13 @@ public import Mathlib.CategoryTheory.Limits.Types.CardinalFiltered
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
-# Finite matrices over filtered colimits of semirings and rings
+# Filtered colimits of semirings and rings: finite matrices and nonzerodivisors
 
 A finite family of finite matrices over a filtered colimit of semirings lifts to a common
 stage. Matrix equalities holding in the colimit hold simultaneously at a later stage.
-For commutative rings, a finite matrix of relations likewise lifts to one stage.
+For commutative rings, a finite matrix of relations likewise lifts to one stage. For commutative
+semirings, and hence for commutative rings, compatible nonzerodivisors of the stages have a
+nonzerodivisor as their image in the colimit.
 
 The lifting argument uses Mathlib's
 `Types.FilteredColimit.jointly_surjective_of_isColimit_of_hasCardinalLT` at `ℵ₀`.
@@ -30,6 +32,7 @@ public section
 universe v u
 
 open CategoryTheory Limits
+open scoped nonZeroDivisors
 
 namespace CategoryTheory.Limits.IsColimit
 
@@ -102,5 +105,49 @@ theorem exists_stage_finite_relation_matrix
   intro rowIndex columnIndex
   rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec_single_one]
   exact hb (rowIndex, columnIndex)
+
+end TauCeti.CommRingCat
+
+namespace TauCeti.CommSemiRingCat
+
+variable {J : Type*} [Category* J] [IsFiltered J] {F : J ⥤ CommSemiRingCat.{u}} {c : Cocone F}
+  {π : ∀ j, F.obj j} {ϖ : c.pt}
+
+/-- If nonzerodivisors `π j` of the semirings of a filtered diagram are preserved by the transition
+maps, then their common image in the colimit is a nonzerodivisor. The colimit property is only
+needed for the underlying sets. -/
+theorem mem_nonZeroDivisors_of_isColimit
+    (hc : IsColimit ((forget CommSemiRingCat.{u}).mapCocone c))
+    (hπ : ∀ ⦃i j⦄ (a : i ⟶ j), F.map a (π i) = π j) (hϖ : ∀ j, c.ι.app j (π j) = ϖ)
+    (hreg : ∀ j, π j ∈ (F.obj j)⁰) : ϖ ∈ (c.pt)⁰ := by
+  refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ ?_
+  obtain ⟨i, y, rfl⟩ : ∃ (i : J) (y : F.obj i), c.ι.app i y = x :=
+    Types.jointly_surjective_of_isColimit hc x
+  have h : c.ι.app i (y * π i) = c.ι.app i 0 := by
+    rw [map_mul, hϖ, map_zero]
+    exact hx
+  obtain ⟨k, a, b, ha⟩ : ∃ (k : J) (a b : i ⟶ k), F.map a (y * π i) = F.map b 0 :=
+    (Types.FilteredColimit.isColimit_eq_iff (F ⋙ forget CommSemiRingCat.{u}) hc).mp h
+  rw [map_mul, hπ, map_zero] at ha
+  have h0 : F.map a y = 0 := (mem_nonZeroDivisors_iff_right.mp (hreg k)) _ ha
+  rw [← c.w_apply a y, h0, map_zero]
+
+end TauCeti.CommSemiRingCat
+
+namespace TauCeti.CommRingCat
+
+variable {J : Type*} [Category* J] [IsFiltered J] {F : J ⥤ CommRingCat.{u}}
+  [PreservesColimit F (forget CommRingCat.{u})] {c : Cocone F}
+  {π : ∀ j, F.obj j} {ϖ : c.pt}
+
+/-- If nonzerodivisors `π j` of the rings of a filtered diagram are preserved by the transition
+maps, then their common image in the colimit is a nonzerodivisor. -/
+theorem mem_nonZeroDivisors_of_isColimit (hc : IsColimit c)
+    (hπ : ∀ ⦃i j⦄ (a : i ⟶ j), F.map a (π i) = π j) (hϖ : ∀ j, c.ι.app j (π j) = ϖ)
+    (hreg : ∀ j, π j ∈ (F.obj j)⁰) : ϖ ∈ (c.pt)⁰ :=
+  CommSemiRingCat.mem_nonZeroDivisors_of_isColimit
+    (F := F ⋙ forget₂ CommRingCat.{u} CommSemiRingCat.{u})
+    (c := (forget₂ CommRingCat.{u} CommSemiRingCat.{u}).mapCocone c)
+    (isColimitOfPreserves (forget CommRingCat.{u}) hc) hπ hϖ hreg
 
 end TauCeti.CommRingCat

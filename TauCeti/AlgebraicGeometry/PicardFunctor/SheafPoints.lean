@@ -168,13 +168,8 @@ theorem relativePicardDegreeZeroToFppfSheaf_app_injective [IsProper f]
     {k : Type u} [Field k] (g : Spec (.of k) ⟶ S) :
     Function.Injective ((relativePicardDegreeZeroToFppfSheaf f).app (op (Over.mk g))) := by
   have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
-  let T := op (Over.mk g)
-  intro c d h
-  apply (AddCommGrpCat.mono_iff_injective ((relativePicardDegreeZeroAddPresheafι f).app T)).mp
-    inferInstance
-  apply relativePicardToFppfSheaf_app_injective f g
-  rw [← relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf f c,
-    ← relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf f d, h]
+  exact relativePicardDegreeZeroToFppfSheaf_app_injective_of_injective f
+    (relativePicardToFppfSheaf_app_injective f g)
 
 section RationalPoint
 

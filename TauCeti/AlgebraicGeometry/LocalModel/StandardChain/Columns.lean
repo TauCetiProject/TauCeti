@@ -20,10 +20,15 @@ transition says that the columns `D_i(k) U i k`, where `D_i` is the diagonal of 
 the images of the columns `U (i + 1) k` under a square matrix. This file constructs the point of the
 incidence scheme given by such a family of columns. Over a local ring every point is of this form.
 
+In quotient rank one the columns have one entry, and the points are given by rows `U i : Fin h → A`
+with `D_i(k) U i k = c_i U (i + 1) k` for scalars `c_i`.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfColumns π U hU hc`: the point given by the
   columns `U`.
+* `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfRows π U hU hc`: in quotient rank one, the
+  point given by the rows `U`.
 
 ## Main results
 
@@ -37,6 +42,13 @@ incidence scheme given by such a family of columns. Over a local ring every poin
   point is given by columns.
 * `TauCeti.AlgebraicGeometry.SpecMap_comp_standardChainSchemeHomOfColumns_left`: base change applies
   the ring map to the columns.
+* `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfRows_eq_iff`,
+  `TauCeti.AlgebraicGeometry.exists_standardChainSchemeHomOfRows_eq`,
+  `TauCeti.AlgebraicGeometry.SpecMap_comp_standardChainSchemeHomOfRows_left`: the same for rows.
+* `TauCeti.AlgebraicGeometry.range_standardChainSchemeHomOfRows_left_π_subset_iff`,
+  `TauCeti.AlgebraicGeometry.exists_standardChainSchemeHomOfRows_eq_of_range_subset`: in quotient
+  rank one, the points lying over given charts of the Grassmannians are those given by rows with
+  units, or equivalently with ones, at the corresponding entries.
 -/
 
 public section
@@ -44,7 +56,7 @@ public section
 universe u
 
 open CategoryTheory _root_.AlgebraicGeometry TensorProduct Matrix
-open Module.Grassmannian (ofColumns toSchemeHom)
+open Module.Grassmannian (chartι ofColumns toSchemeHom)
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -125,5 +137,118 @@ theorem SpecMap_comp_standardChainSchemeHomOfColumns_left {B : Type u} [CommRing
   · rw [Category.assoc, standardChainSchemeHomOfColumns_left_π,
       standardChainSchemeHomOfColumns_left_π, ← Module.Grassmannian.map_ofColumns f _ (hU i),
       Module.Grassmannian.toSchemeHom_map]
+
+/-! ### Quotient rank one -/
+
+section Rows
+
+private theorem exists_eq_mulVec_iff {d : Fin h → O} {U V : Fin h → A} :
+    (∃ C : Matrix (Fin 1) (Fin 1) A, ∀ k,
+        algebraMap O A (d k) • (fun _ ↦ U k) = C *ᵥ fun _ ↦ V k) ↔
+      ∃ c : A, ∀ k, algebraMap O A (d k) * U k = c * V k := by
+  refine ⟨fun ⟨C, hC⟩ ↦ ⟨C 0 0, fun k ↦ ?_⟩, fun ⟨c, hc⟩ ↦ ⟨Matrix.of fun _ _ ↦ c, fun k ↦ ?_⟩⟩
+  · simpa [Matrix.mulVec_apply_eq_sum] using congr_fun (hC k) 0
+  · ext
+    simp [Matrix.mulVec_apply_eq_sum, hc]
+
+/-- The point of the incidence scheme in quotient rank one given by rows `U` satisfying the
+equations of the chain: its `i`th member is the kernel of the linear form with coefficients
+`U i`. -/
+noncomputable def standardChainSchemeHomOfRows (U : Fin r → Fin h → A)
+    (hU : ∀ i, Ideal.span (Set.range (U i)) = ⊤)
+    (hc : ∀ i, ∃ c : A, ∀ k,
+      algebraMap O A (standardChainDiag π a i k) * U i k = c * U (finRotate r i) k) :
+    Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O A))) ⟶ standardChainScheme O π 1 a :=
+  standardChainSchemeHomOfColumns π (fun i k _ ↦ U i k)
+    (fun i ↦ Submodule.span_range_eq_top_iff_of_unique.2 (hU i))
+    (fun i ↦ exists_eq_mulVec_iff.2 (hc i))
+
+/-- The `i`th projection of the point given by the rows `U` classifies the kernel of the linear
+form with coefficients `U i`. -/
+@[reassoc (attr := simp)]
+theorem standardChainSchemeHomOfRows_left_π (U : Fin r → Fin h → A)
+    (hU : ∀ i, Ideal.span (Set.range (U i)) = ⊤) (hc) (i : Fin r) :
+    (standardChainSchemeHomOfRows π (a := a) U hU hc).left ≫
+        transitionSchemeπ O (Fin h → O) (fun _ ↦ 1) (finRotate r) id
+          (standardChainTransition O π a) i =
+      toSchemeHom (ofColumns O (fun k _ ↦ U i k)
+        (Submodule.span_range_eq_top_iff_of_unique.2 (hU i))) :=
+  standardChainSchemeHomOfColumns_left_π π _ _ _ i
+
+/-- Two families of rows give the same point of the incidence scheme exactly when, at every index,
+they differ by a unit. -/
+theorem standardChainSchemeHomOfRows_eq_iff {U V : Fin r → Fin h → A}
+    {hU : ∀ i, Ideal.span (Set.range (U i)) = ⊤} {hc}
+    {hV : ∀ i, Ideal.span (Set.range (V i)) = ⊤} {hc'} :
+    standardChainSchemeHomOfRows π (a := a) U hU hc = standardChainSchemeHomOfRows π V hV hc' ↔
+      ∀ i, ∃ u : Aˣ, ∀ k, u * U i k = V i k := by
+  rw [standardChainSchemeHomOfRows, standardChainSchemeHomOfRows,
+    standardChainSchemeHomOfColumns_eq_iff]
+  refine forall_congr' fun i ↦ ⟨fun ⟨g, hg⟩ ↦ ⟨Matrix.GeneralLinearGroup.det g, fun k ↦ ?_⟩,
+    fun ⟨u, hu⟩ ↦ ⟨Matrix.GeneralLinearGroup.scalar (Fin 1) u, fun k ↦ ?_⟩⟩
+  · simpa [Matrix.mulVec_apply_eq_sum] using congr_fun (hg k) 0
+  · ext x
+    rw [Subsingleton.elim x 0]
+    simp [Matrix.mulVec_apply_eq_sum, hu]
+
+/-- Base change of a point given by rows applies the ring map to the entries. -/
+theorem SpecMap_comp_standardChainSchemeHomOfRows_left {B : Type u} [CommRing B] [Algebra O B]
+    (f : A →ₐ[O] B) {U : Fin r → Fin h → A} {hU : ∀ i, Ideal.span (Set.range (U i)) = ⊤} {hc}
+    {V : Fin r → Fin h → B} {hV : ∀ i, Ideal.span (Set.range (V i)) = ⊤} {hc'}
+    (hf : ∀ i k, f (U i k) = V i k) :
+    Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫
+        (standardChainSchemeHomOfRows π (a := a) U hU hc).left =
+      (standardChainSchemeHomOfRows π V hV hc').left :=
+  SpecMap_comp_standardChainSchemeHomOfColumns_left π f fun i k _ ↦ hf i k
+
+/-- In quotient rank one, a family of columns is a family of rows. -/
+private theorem exists_standardChainSchemeHomOfRows_eq_ofColumns {U : Fin r → Fin h → Fin 1 → A}
+    (hU : ∀ i, Submodule.span A (Set.range (U i)) = ⊤) (hc) :
+    ∃ hU' hc', standardChainSchemeHomOfRows π (a := a) (fun i k ↦ U i k 0) hU' hc' =
+      standardChainSchemeHomOfColumns π U hU hc := by
+  obtain ⟨V, rfl⟩ : ∃ V : Fin r → Fin h → A, (fun i k _ ↦ V i k) = U :=
+    ⟨fun i k ↦ U i k 0, funext₂ fun i k ↦ funext fun x ↦ by rw [Subsingleton.elim x 0]⟩
+  exact ⟨fun i ↦ Submodule.span_range_eq_top_iff_of_unique.1 (hU i),
+    fun i ↦ exists_eq_mulVec_iff.1 (hc i), rfl⟩
+
+/-- Over a local ring, every point of the incidence scheme in quotient rank one is given by
+rows. -/
+theorem exists_standardChainSchemeHomOfRows_eq [IsLocalRing A]
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O A))) ⟶ standardChainScheme O π 1 a) :
+    ∃ U hU hc, standardChainSchemeHomOfRows π (a := a) U hU hc = g := by
+  obtain ⟨U, hU, hc, rfl⟩ := exists_standardChainSchemeHomOfColumns_eq π g
+  exact ⟨_, exists_standardChainSchemeHomOfRows_eq_ofColumns π hU hc⟩
+
+/-- The image of a point given by rows `U` lies over the chart of the `i`th Grassmannian at the
+basis vector `k` exactly when the entry `U i k` is a unit. -/
+theorem range_standardChainSchemeHomOfRows_left_π_subset_iff {U : Fin r → Fin h → A}
+    {hU : ∀ i, Ideal.span (Set.range (U i)) = ⊤} {hc} {i : Fin r} {k : Fin h} :
+    Set.range ((standardChainSchemeHomOfRows π (a := a) U hU hc).left ≫
+        transitionSchemeπ O (Fin h → O) (fun _ ↦ 1) (finRotate r) id
+          (standardChainTransition O π a) i) ⊆
+        Set.range (chartι O fun _ : Fin 1 ↦ (Pi.single k 1 : Fin h → O)) ↔ IsUnit (U i k) := by
+  rw [standardChainSchemeHomOfRows_left_π,
+    Module.Grassmannian.range_toSchemeHom_subset_range_chartι_iff,
+    Module.Grassmannian.ofColumns_mem_chart_iff, Matrix.isUnit_iff_isUnit_det]
+  simp
+
+/-- A point of the incidence scheme in quotient rank one whose `i`th projection lands in the chart
+at the basis vector `κ i`, for every `i`, is given by rows with `κ i`th entries `1`. -/
+theorem exists_standardChainSchemeHomOfRows_eq_of_range_subset (κ : Fin r → Fin h)
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O A))) ⟶ standardChainScheme O π 1 a)
+    (hg : ∀ i, Set.range (g.left ≫ transitionSchemeπ O (Fin h → O) (fun _ ↦ 1) (finRotate r) id
+        (standardChainTransition O π a) i) ⊆
+      Set.range (chartι O fun _ : Fin 1 ↦ (Pi.single (κ i) 1 : Fin h → O))) :
+    ∃ U hU hc, standardChainSchemeHomOfRows π (a := a) U hU hc = g ∧ ∀ i, U i (κ i) = 1 := by
+  obtain ⟨⟨N, hN⟩, rfl⟩ := transitionSchemeHomEquiv.symm.surjective g
+  choose U hU hUN hUκ using fun i ↦ Module.Grassmannian.exists_ofColumns_eq_of_mem_chart <|
+    Module.Grassmannian.range_toSchemeHom_subset_range_chartι_iff.1 <|
+      transitionSchemeHomEquiv_symm_apply_π ⟨N, hN⟩ i ▸ hg i
+  obtain rfl : (fun i ↦ ofColumns O (U i) (hU i)) = N := funext hUN
+  obtain ⟨hU', hc', h⟩ := exists_standardChainSchemeHomOfRows_eq_ofColumns π (a := a) hU
+    fun i ↦ (map_standardChainTransition_ofColumns_le_iff π i _ _).1 (hN i)
+  exact ⟨_, hU', hc', h, fun i ↦ by simpa using congr_fun (hUκ i 0) 0⟩
+
+end Rows
 
 end TauCeti.AlgebraicGeometry

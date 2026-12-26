@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.WeightedJet
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Normed.Operator.Extend
@@ -63,6 +64,10 @@ and Hahn–Banach factors each scalar functional of `u` through the jet. The jet
 computed from `SchwartzMap.iteratedLineDerivOp_convolution`; the path of jets is continuous since
 translation is continuous on Schwartz space (`SchwartzMap.continuous_compSubConstCLM`).
 
+When `X` is complete, the Fourier transform interchanges convolution with `g` and multiplication
+by `𝓕 g`. In the pairing formula, the reflected kernel is `𝓕 (𝓕 g)`, while the reflection of
+`𝓕 g` is `𝓕⁻ g`.
+
 Cutting off `g ∗ u` by large dilates of a bump function, with kernels `g` forming an approximate
 identity, gives a single sequence of smooth compactly supported functions converging to `u`
 against every Schwartz test function
@@ -83,12 +88,21 @@ Schwartz topology (`SchwartzMap.tendsto_fourierMultiplierCLM_comp_inv_smul_smulL
   growth.
 * `TemperedDistribution.integral_smul_schwartzConvolution`: pairing `g ∗ u` with a test function
   `φ` is applying `u` to `gᵣ ⋆ φ`.
+* `TemperedDistribution.fourier_schwartzConvolution`: `𝓕 (g ∗ u) = (𝓕 g) • (𝓕 u)`.
+* `TemperedDistribution.fourier_smulLeftCLM_schwartzMap`: `𝓕 (g • u) = (𝓕 g) ∗ (𝓕 u)`.
 * `TemperedDistribution.exists_seq_contDiff_hasCompactSupport_tendsto_integral_smul`: a single
   sequence of smooth compactly supported functions converging to `u` against every Schwartz test.
+* `TemperedDistribution.apply_convolution_eq_integral_smul`: `u (g ⋆ φ)` is the integral of
+  `φ x • u (g (· - x))`.
+* `TauCeti.eNorm_apply_convolution_convolution_le`: for a separately continuous bilinear map `B`,
+  the norm of `B (g ⋆ φ) (g' ⋆ φ')` is at most the double integral of
+  `‖φ x‖ * ‖B (g (· - x)) (g' (· - y))‖ * ‖φ' y‖`.
 
 ## References
 
+* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Proposition 2.3.22 (11)–(12), p. 131.
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, §7.1.
+* E. M. Stein, *Harmonic Analysis*, Princeton University Press, 1993, Ch. VII, §3.
 -/
 
 public section
@@ -447,6 +461,30 @@ theorem integral_smul_schwartzConvolution [CompleteSpace X] (u : 𝓢'(E, X)) (g
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp [schwartzConvolution_apply, hLu]
 
+/-- The Fourier transform of the regularization `g ∗ u` is the product of `𝓕 g` and `𝓕 u`. -/
+theorem fourier_schwartzConvolution [CompleteSpace X] (u : 𝓢'(E, X)) (g : 𝓢(E, ℂ)) :
+    𝓕 (hasTemperateGrowth_schwartzConvolution u g).toTemperedDistribution =
+      smulLeftCLM X ⇑(𝓕 g : 𝓢(E, ℂ)) (𝓕 u) := by
+  ext φ
+  simp only [fourier_apply, smulLeftCLM_apply_apply,
+    Function.HasTemperateGrowth.toTemperedDistribution_apply, integral_smul_schwartzConvolution]
+  rw [← fourier_fourier, ← fourier_pairing]
+  congr 2
+  ext x
+  simp [SchwartzMap.smulLeftCLM_apply_apply (𝓕 g).hasTemperateGrowth]
+
+/-- The Fourier transform of the product `g • u` is the regularization of `𝓕 u` by `𝓕 g`. -/
+theorem fourier_smulLeftCLM_schwartzMap [CompleteSpace X] (u : 𝓢'(E, X)) (g : 𝓢(E, ℂ)) :
+    𝓕 (smulLeftCLM X ⇑g u) =
+      (hasTemperateGrowth_schwartzConvolution (𝓕 u) (𝓕 g)).toTemperedDistribution := by
+  ext φ
+  simp only [fourier_apply, smulLeftCLM_apply_apply,
+    Function.HasTemperateGrowth.toTemperedDistribution_apply, integral_smul_schwartzConvolution]
+  rw [fourier_convolution, fourier_compCLMOfContinuousLinearEquiv, fourier_fourier]
+  congr 1
+  ext x
+  simp [SchwartzMap.smulLeftCLM_apply_apply g.hasTemperateGrowth]
+
 /-- **A single regularizing sequence.** Every tempered distribution `u` with values in a complex
 Banach space is the limit, against every Schwartz test function, of one sequence of smooth
 compactly supported functions: there are `fₙ ∈ C_c^∞(E, X)` with `∫ φ x • fₙ x dx → u φ` for every
@@ -495,4 +533,61 @@ theorem exists_seq_contDiff_hasCompactSupport_tendsto_integral_smul [CompleteSpa
   rw [SchwartzMap.smulLeftCLM_apply_apply hc, smul_assoc]
   exact smul_comm _ _ _
 
+/-! ### Tempered distributions on convolutions -/
+
+/-- **A tempered distribution passes under a convolution.** For a tempered distribution `u` with
+values in a complex Banach space and Schwartz functions `g` and `φ`, the value `u (g ⋆ φ)` is
+`∫ φ x • u (g (· - x)) dx`. -/
+theorem apply_convolution_eq_integral_smul [CompleteSpace X] (u : 𝓢'(E, X)) (g φ : 𝓢(E, ℂ)) :
+    u (convolution (lsmul ℂ ℂ) g φ) = ∫ x, φ x • u (g.compSubConstCLM ℂ x) := by
+  set gr := compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv g
+  have hg : compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv gr
+      = g := by ext x; simp [gr]
+  have h (x : E) : g.compSubConstCLM ℂ x = reflectTranslateCLM ℂ x gr := by ext z; simp [gr]
+  simp only [h, ← schwartzConvolution_apply]
+  rw [integral_smul_schwartzConvolution, hg]
+
 end TemperedDistribution
+
+namespace TauCeti
+
+open MeasureTheory ContinuousLinearMap
+
+/-! ### Separately continuous bilinear maps on convolutions -/
+
+variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [NormedSpace ℂ X]
+
+/-- **A separately continuous bilinear map on convolutions.** Let the bilinear map `B` on Schwartz
+functions, with values in a complex normed space, be continuous in each variable. For Schwartz
+functions `g`, `g'`, `φ` and `φ'`, the norm of `B (g ⋆ φ) (g' ⋆ φ')` is at most the double integral
+of `‖φ x‖ * ‖B (g (· - x)) (g' (· - y))‖ * ‖φ' y‖`. -/
+theorem eNorm_apply_convolution_convolution_le
+    {B : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ) →ₗ[ℂ] X} (hB₁ : ∀ f, Continuous fun h ↦ B h f)
+    (hB₂ : ∀ f, Continuous (B f)) (g φ g' φ' : 𝓢(E, ℂ)) :
+    ‖B (SchwartzMap.convolution (lsmul ℂ ℂ) g φ)
+        (SchwartzMap.convolution (lsmul ℂ ℂ) g' φ')‖ₑ ≤
+      ∫⁻ x, ∫⁻ y, ‖φ x‖ₑ *
+        (‖B (g.compSubConstCLM ℂ x) (g'.compSubConstCLM ℂ y)‖ₑ * ‖φ' y‖ₑ) := by
+  -- `X` need not be complete, so the integrals are taken in its completion.
+  let ι : X →ₗᵢ[ℂ] UniformSpace.Completion X := UniformSpace.Completion.toComplₗᵢ
+  have key (T : 𝓢(E, ℂ) →ₗ[ℂ] X) (hT : Continuous T) (a ψ : 𝓢(E, ℂ)) :
+      ι (T (SchwartzMap.convolution (lsmul ℂ ℂ) a ψ)) =
+        ∫ x, ψ x • ι (T (a.compSubConstCLM ℂ x)) := by
+    obtain ⟨u, hu⟩ : ∃ u : 𝓢'(E, UniformSpace.Completion X), ∀ f, u f = ι (T f) := by
+      refine ⟨toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(E, ℂ) (UniformSpace.Completion X)
+        (ι.toContinuousLinearMap ∘L (⟨T, hT⟩ : 𝓢(E, ℂ) →L[ℂ] X)), fun f ↦ ?_⟩
+      rw [toPointwiseConvergenceCLM_apply]
+      refine (ContinuousLinearMap.comp_apply _ _ f).trans ?_
+      rw [LinearIsometry.coe_toContinuousLinearMap, ContinuousLinearMap.coe_mk']
+    simpa only [hu] using TemperedDistribution.apply_convolution_eq_integral_smul u a ψ
+  have hflip (f : 𝓢(E, ℂ)) : Continuous (B.flip f) :=
+    (hB₁ f).congr fun h ↦ (LinearMap.flip_apply B h f).symm
+  rw [← ι.eNorm_map, ← LinearMap.flip_apply B, key _ (hflip _)]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x ↦ ?_)
+  rw [LinearMap.flip_apply, key _ (hB₂ _), eNorm_smul, lintegral_const_mul' _ _ eNorm_ne_top]
+  gcongr
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y ↦ ?_)
+  rw [eNorm_smul, ι.eNorm_map, mul_comm]
+
+end TauCeti

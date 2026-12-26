@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.IndexMap.Basic
+import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Exact
 import TauCeti.Analysis.CStarAlgebra.Unitary.Lift
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Polar
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Exact
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
@@ -51,6 +53,11 @@ unitary `W` over `A⁺` lifts a block-diagonal unitary `diag(u, v)` with `v` arb
   any unitary lift of a block-diagonal unitary `diag(u, v)`.
 * `TauCeti.UnitizationKOne.range_indexMap_eq_ker_map`: exactness at `K₀(J)`.
 * `TauCeti.UnitizationKOne.range_map_eq_ker_indexMap`: exactness at `K₁(Q)`.
+* `TauCeti.UnitizationKOne.indexEquiv`: if `K₀(A) = K₁(A) = 0`, the index map is an isomorphism.
+* `TauCeti.UnitizationKZero.map_bijective_of_subsingleton_quotient`: if `K₀(Q) = K₁(Q) = 0`, then
+  `K₀(J) → K₀(A)` is bijective.
+* `TauCeti.UnitizationKOne.map_bijective_of_subsingleton_ideal`: if `K₀(J) = K₁(J) = 0`, then
+  `K₁(A) → K₁(Q)` is bijective.
 
 ## References
 
@@ -283,11 +290,11 @@ end UnitizationKOne
 
 section Ring
 
-namespace UnitizationKOne
-
 variable {J A Q : Type*} [NonUnitalRing J] [StarRing J] [Module ℂ J] [IsScalarTower ℂ J J]
   [SMulCommClass ℂ J J] [StarModule ℂ J] [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra Q]
   {ι : J →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] Q}
+
+namespace UnitizationKOne
 
 /-- **Exactness at `K₀(J)`.** For an extension `0 → J → A → Q → 0`, the kernel of
 `K₀(ι) : K₀(J) → K₀(A)` is the image of the index map `δ₁ : K₁(Q) → K₀(J)`. -/
@@ -360,8 +367,67 @@ theorem range_map_eq_ker_indexMap (hι : Function.Injective ι) (hπ : Function.
     coe_equivStableComponentGroup_symm_apply, StableComponentGroup.map_mk, hgu,
     StableComponentGroup.mk_stabilizeGL, hux]
 
+/-- If `K₁(A) = 0`, the index map `δ₁ : K₁(Q) → K₀(J)` of `0 → J → A → Q → 0` is injective. -/
+theorem indexMap_injective [Subsingleton (UnitizationKOne ℂ A)] (hι : Function.Injective ι)
+    (hπ : Function.Surjective π) (h : Function.Exact ι π) :
+    Function.Injective (indexMap ι π hι hπ h) := by
+  rw [← AddMonoidHom.ker_eq_bot_iff, ← range_map_eq_ker_indexMap, AddMonoidHom.range_eq_bot_iff]
+  exact Subsingleton.elim _ _
+
+/-- If `K₀(A) = 0`, the index map `δ₁ : K₁(Q) → K₀(J)` of `0 → J → A → Q → 0` is surjective. -/
+theorem indexMap_surjective [Subsingleton (UnitizationKZero ℂ A)] (hι : Function.Injective ι)
+    (hπ : Function.Surjective π) (h : Function.Exact ι π) :
+    Function.Surjective (indexMap ι π hι hπ h) := by
+  rw [← AddMonoidHom.range_eq_top, range_indexMap_eq_ker_map, AddMonoidHom.ker_eq_top_iff]
+  exact AddMonoidHom.ext fun _ ↦ Subsingleton.elim _ _
+
+variable (ι π) in
+/-- **The index isomorphism.** If `K₀(A) = 0` and `K₁(A) = 0`, the index map of
+`0 → J → A → Q → 0` is an isomorphism `K₁(Q) ≃ K₀(J)`. -/
+noncomputable def indexEquiv [Subsingleton (UnitizationKOne ℂ A)]
+    [Subsingleton (UnitizationKZero ℂ A)] (hι : Function.Injective ι)
+    (hπ : Function.Surjective π) (h : Function.Exact ι π) :
+    Additive (UnitizationKOne ℂ Q) ≃+ UnitizationKZero ℂ J :=
+  .ofBijective (indexMap ι π hι hπ h) ⟨indexMap_injective hι hπ h, indexMap_surjective hι hπ h⟩
+
+/-- The index isomorphism is the index map. -/
+@[simp]
+theorem indexEquiv_apply [Subsingleton (UnitizationKOne ℂ A)]
+    [Subsingleton (UnitizationKZero ℂ A)] (hι : Function.Injective ι)
+    (hπ : Function.Surjective π) (h : Function.Exact ι π) (x : Additive (UnitizationKOne ℂ Q)) :
+    indexEquiv ι π hι hπ h x = indexMap ι π hι hπ h x :=
+  (rfl)
+
 end UnitizationKOne
 
+/-- If `K₀(Q)` and `K₁(Q)` are trivial for an extension `0 → J → A → Q → 0`, then `K₀(J) → K₀(A)` is
+bijective. -/
+theorem UnitizationKZero.map_bijective_of_subsingleton_quotient
+    [Subsingleton (UnitizationKZero ℂ Q)] [Subsingleton (UnitizationKOne ℂ Q)]
+    (hι : Function.Injective ι) (hπ : Function.Surjective π) (h : Function.Exact ι π) :
+    Function.Bijective (map ι) := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨z, rfl⟩ : x ∈ (UnitizationKOne.indexMap ι π hι hπ h).range := by
+      rwa [UnitizationKOne.range_indexMap_eq_ker_map]
+    rw [Subsingleton.elim z 0, _root_.map_zero]
+  · rw [← AddMonoidHom.mem_range, range_map_eq_ker_map hι hπ h, AddMonoidHom.mem_ker]
+    exact Subsingleton.elim _ _
+
 end Ring
+
+/-- If `K₀(J)` and `K₁(J)` are trivial for an extension `0 → J → A → Q → 0`, then `K₁(A) → K₁(Q)` is
+bijective. -/
+theorem UnitizationKOne.map_bijective_of_subsingleton_ideal {J A Q : Type*}
+    [NonUnitalCStarAlgebra J] [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra Q]
+    {ι : J →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] Q} [Subsingleton (UnitizationKZero ℂ J)]
+    [Subsingleton (UnitizationKOne ℂ J)] (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) : Function.Bijective (map π) := by
+  refine ⟨(injective_iff_map_eq_one _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨z, rfl⟩ : x ∈ (map ι).range := by rwa [range_map_eq_ker_map hι hπ h]
+    rw [Subsingleton.elim z 1, map_one]
+  · obtain ⟨x, hx⟩ : Additive.ofMul y ∈ (MonoidHom.toAdditive (map π)).range := by
+      rw [range_map_eq_ker_indexMap hι hπ h, AddMonoidHom.mem_ker]
+      exact Subsingleton.elim _ _
+    exact ⟨x.toMul, by rw [← toMul_ofMul y, ← hx, MonoidHom.toAdditive_apply_apply, toMul_ofMul]⟩
 
 end TauCeti

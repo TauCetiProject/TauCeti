@@ -36,6 +36,8 @@ a ball of radius `r` of `E`, and the surface measure of the chart patch is at mo
   `TauCeti.boundaryMeasure Ω` with a real exponent.
 * `Set.IsLipschitzDomainWith.exists_forall_boundaryMeasure_closedBall_le`: the growth bound
   `σ (B(x, r)) ≤ C r^m` for the surface measure `σ`, every centre `x` and every radius `r > 0`.
+* `Set.IsLipschitzDomainWith.exists_forall_surfaceMeasure_closedBall_le`: the same bound for
+  `TauCeti.surfaceMeasure Ω` and the closed balls of the metric space `∂Ω`.
 * `Set.IsLipschitzDomainWith.exists_lintegral_ball_rpow_le`: the surface estimate: for `α > 0`
   the integral of `|x - y|^(α - m)` over the boundary points `y` with `|x - y| < r` is at most
   `C r^α`, for every point `x` of the ambient space and every radius `r`.
@@ -134,6 +136,22 @@ theorem IsLipschitzDomainWith.exists_forall_boundaryMeasure_closedBall_le
     ENNReal.coe_ne_top hR h
   exact exists_measure_closedBall_le_of_forall_mem (boundaryMeasure_compl_frontier Ω)
     ENNReal.coe_ne_top (by positivity) hR h
+
+/-- **The growth bound on the frontier itself.** If `Ω` is a Lipschitz domain with compact
+frontier, there is a constant `C` such that every closed ball of radius `r > 0` of the metric space
+`frontier Ω` carries surface measure at most `C r^m`, where `m = dim E` is the dimension of the
+boundary. -/
+theorem IsLipschitzDomainWith.exists_forall_surfaceMeasure_closedBall_le
+    (hΩ : Ω.IsLipschitzDomainWith L) (hc : IsCompact (frontier Ω)) :
+    ∃ C : ℝ≥0, ∀ (x : frontier Ω) (r : ℝ), 0 < r →
+      surfaceMeasure Ω (closedBall x r) ≤ C * ENNReal.ofReal (r ^ (finrank ℝ E : ℝ)) := by
+  obtain ⟨C, hC⟩ := hΩ.exists_forall_boundaryMeasure_closedBall_le hc
+  refine ⟨C, fun x r hr ↦ ?_⟩
+  -- A ball of the frontier is the trace of the ball of the ambient space.
+  rw [surfaceMeasure_apply]
+  refine (measure_mono ?_).trans (hC x r hr)
+  rintro _ ⟨y, hy, rfl⟩
+  exact hy
 
 /-- The surface measure on the compact frontier of a Lipschitz domain is finite. -/
 theorem IsLipschitzDomainWith.isFiniteMeasure_surfaceMeasure (hΩ : Ω.IsLipschitzDomainWith L)

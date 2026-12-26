@@ -33,7 +33,7 @@ local notation "G'" => grading R W
 local notation "T" => SymmetricAlgebra R V ⊗[R] ExteriorAlgebra R V
 local notation "T'" => SymmetricAlgebra R W ⊗[R] ExteriorAlgebra R W
 
-theorem prodMap_degree :
+theorem isHomogeneous_prodMap :
     LinearMap.IsHomogeneous (f.prodMap f) (grading R V).piece (grading R W).piece 0 := by
   refine LinearMap.isHomogeneous_def.2 fun p x hx ↦ ?_
   rw [mem_grading_iff] at hx
@@ -42,7 +42,7 @@ theorem prodMap_degree :
 
 /-- Change the labels of both the even and odd generators by the same linear map. -/
 def pairMap : SignedSym G →ₐ[R] SignedSym G' :=
-  SignedSym.map G G' (f.prodMap f) (prodMap_degree f)
+  SignedSym.map G G' (f.prodMap f) (isHomogeneous_prodMap f)
 
 @[simp] theorem pairMap_c (x : V) : pairMap f (c R V x) = c R W (f x) := by
   simp [pairMap, c_apply]
@@ -53,14 +53,14 @@ def pairMap : SignedSym G →ₐ[R] SignedSym G' :=
 theorem differential_pairMap (a : SignedSym G) :
     differential R W (pairMap f a) = pairMap f (differential R V a) := by
   rw [differential_eq_endDerivation, differential_eq_endDerivation]
-  exact endDerivation_map (lower_degree R V) (lower_degree R W) (by simp) (prodMap_degree f)
-    (fun x ↦ by simp) a
+  exact endDerivation_map (isHomogeneous_lower R V) (isHomogeneous_lower R W)
+    (isHomogeneous_prodMap f) (fun x ↦ by simp) a
 
 theorem homotopy_pairMap [Algebra ℚ R] (a : SignedSym G) :
     homotopy R W (pairMap f a) = pairMap f (homotopy R V a) := by
   rw [homotopy_eq_radialHomotopy, homotopy_eq_radialHomotopy]
-  exact radialHomotopy_map (raise_degree R V) (raise_degree R W) (by simp) (prodMap_degree f)
-    (fun x ↦ by simp) a
+  exact radialHomotopy_map (isHomogeneous_raise R V) (isHomogeneous_raise R W)
+    (isHomogeneous_prodMap f) (fun x ↦ by simp) a
 
 /-- The tensor product of the induced maps of the symmetric and exterior algebras. -/
 def tensorMap : T →ₐ[R] T' :=
@@ -78,6 +78,10 @@ def tensorMap : T →ₐ[R] T' :=
   rw [tensorMap, tensorMap, ← Algebra.TensorProduct.map_comp,
     SymmetricAlgebra.map_comp_map, ExteriorAlgebra.map_comp_map, tensorMap]
 
+theorem tensorMap_tensorMap (g : W →ₗ[R] U) (a : T) :
+    tensorMap g (tensorMap f a) = tensorMap (g.comp f) a := by
+  rw [← AlgHom.comp_apply, tensorMap_comp_tensorMap]
+
 variable [Invertible (2 : R)]
 
 /-- The comparison with the tensor product is natural in the label module. -/
@@ -94,11 +98,11 @@ variable [Invertible (2 : R)]
     simp
   exact DFunLike.congr_fun h a
 
-theorem tensorMap_mem {p : ℤ} {a : T} (ha : a ∈ tensorPiece R V p) :
+theorem tensorMap_mem_tensorPiece {p : ℤ} {a : T} (ha : a ∈ tensorPiece R V p) :
     tensorMap f a ∈ tensorPiece R W p := by
   obtain ⟨x, rfl⟩ := (tensorEquiv R V).surjective a
-  rw [tensorEquiv_mem_iff] at ha
-  rw [tensorMap_tensorEquiv, tensorEquiv_mem_iff]
+  rw [tensorEquiv_mem_tensorPiece_iff] at ha
+  rw [tensorMap_tensorEquiv, tensorEquiv_mem_tensorPiece_iff]
   rw [pairMap, ← gradedMap_apply]
   exact Graded.map_mem _ ha
 

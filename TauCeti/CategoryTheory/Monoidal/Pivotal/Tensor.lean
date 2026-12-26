@@ -161,7 +161,12 @@ theorem leftTrace_leftPartialTrace {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
   (leftTrace_tensorObj h).symm
 
 /-- **Iterated left partial trace**: tracing out a tensor product `X₁ ⊗ X₂` is the same as
-tracing out `X₁` first and then `X₂`. -/
+tracing out `X₁` first and then `X₂`.
+
+For a right-nested tensor power, import `TauCeti.CategoryTheory.Monoidal.TensorPow.Basic` and use
+`leftPartialTrace (X := tensorPow X n)`. At zero, `leftPartialTrace_unit` removes the unit.
+At a successor, apply this theorem with `X₁ := X` and `X₂ := tensorPow X n` to trace out the
+first copy of `X`, leaving the trace over the remaining power. -/
 theorem leftPartialTrace_tensorObj {X₁ X₂ Y Z : C} (h : (X₁ ⊗ X₂) ⊗ Y ⟶ (X₁ ⊗ X₂) ⊗ Z) :
     leftPartialTrace h =
       leftPartialTrace (X := X₂)

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.HahnSeries.PowerSeries
 public import TauCeti.RingTheory.HahnSeries.Multiplication
+import TauCeti.RingTheory.HahnSeries.PowerSeries
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -41,7 +42,8 @@ constructions on Laurent series are natural.
 
 * `HahnSeries.map_embDomain`: coefficientwise maps commute with exponent embeddings.
 * `HahnSeries.map_ofPowerSeries`: coefficientwise maps commute with the inclusion of power
-  series, `PowerSeries.map` on the source side.
+  series, `PowerSeries.map` on the source side; `HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg` is
+  the form for algebra homomorphisms.
 * `HahnSeries.mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff`: comparing a mapped power series
   with another power series inside Hahn series, coefficient by coefficient.
 * `HahnSeries.map_aeval`: coefficientwise algebra maps commute with evaluating multivariate
@@ -61,6 +63,8 @@ constructions on Laurent series are natural.
   coefficient map sending only `0` to `0` preserves the support and the order; the
   `_of_injective` versions, also for `mapRingHom` and `mapAlgHom`, are the simp lemmas for
   injective coefficient maps.
+* `HahnSeries.map_mapRingHom_algebraMap_mul`: applying a `K`-linear map `A → B` to the
+  coefficients is linear over series with coefficients in `K`.
 * `HahnSeries.exists_mul_eval₂_C_eq_eval₂_C_of_mapRingHom_of_apply_coeff_ne_zero`: for an algebra
   `L` over a commutative semiring `K`, a relation `φ Q(ℓ) = P(ℓ)` with `P, Q` over `L` between
   series `φ, ℓ` with coefficients in `K` descends to such a relation with `P, Q` over `K` and
@@ -332,6 +336,11 @@ theorem coe_mapAlgHom (f : A →ₐ[R] B) :
     ((mapAlgHom f : A⟦Γ⟧ →ₐ[R] B⟦Γ⟧) : A⟦Γ⟧ →+* B⟦Γ⟧) = mapRingHom (f : A →+* B) :=
   (rfl)
 
+/-- Applying the structure map of an algebra to the coefficients. -/
+theorem mapAlgHom_ofId_apply (x : R⟦Γ⟧) :
+    mapAlgHom (Algebra.ofId R A) x = mapRingHom (algebraMap R A) x :=
+  (rfl)
+
 @[simp]
 theorem mapAlgHom_id : mapAlgHom (AlgHom.id R A) = AlgHom.id R A⟦Γ⟧ :=
   AlgHom.ext fun _ ↦ HahnSeries.ext rfl
@@ -441,7 +450,44 @@ theorem mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff {f : R →+* S} {p : R⟦X
   rw [mapRingHom_apply, map_ofPowerSeries, ofPowerSeries_injective.eq_iff, PowerSeries.ext_iff]
   simp only [PowerSeries.coeff_map]
 
+/-- Coefficientwise algebra maps commute with the inclusion of power series into Hahn series. -/
+theorem mapAlgHom_comp_ofPowerSeriesAlg {k A B : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+    [Semiring B] [Algebra k B] (f : A →ₐ[k] B) :
+    (mapAlgHom f).comp (ofPowerSeriesAlg Γ k) =
+      (ofPowerSeriesAlg Γ k).comp (PowerSeries.mapAlgHom f) := by
+  ext1 p
+  simp only [AlgHom.comp_apply, coe_ofPowerSeriesAlg, mapAlgHom_apply, PowerSeries.mapAlgHom_apply]
+  exact map_ofPowerSeries (f : A →+* B) p
+
 end PowerSeries
+
+section LinearMap
+
+variable [PartialOrder Γ] [AddCommMonoid Γ] [IsOrderedCancelAddMonoid Γ]
+  {K A B : Type*} [CommSemiring K] [Semiring A] [Algebra K A] [Semiring B] [Algebra K B]
+
+/-- **Coefficientwise linear maps are linear over series with base coefficients.** Applying a
+`K`-linear map `f : A → B` to every coefficient of `x * y`, for a series `x` with coefficients in
+`K` and `y` with coefficients in `A`, gives `x * y.map f`, with `x` read in `A⟦Γ⟧` and `B⟦Γ⟧`
+through the scalar maps. -/
+theorem map_mapRingHom_algebraMap_mul (f : A →ₗ[K] B) (x : K⟦Γ⟧) (y : A⟦Γ⟧) :
+    (mapRingHom (algebraMap K A) x * y).map f = mapRingHom (algebraMap K B) x * y.map f := by
+  have hA : (mapRingHom (algebraMap K A) x).support ⊆ x.support :=
+    Function.support_comp_subset (map_zero (algebraMap K A)) _
+  have hB : (mapRingHom (algebraMap K B) x).support ⊆ x.support :=
+    Function.support_comp_subset (map_zero (algebraMap K B)) _
+  have hy : (y.map f).support ⊆ y.support := Function.support_comp_subset (map_zero f) _
+  ext n
+  rw [map_coeff, coeff_mul_left' x.isPWO_support hA, coeff_mul_left' x.isPWO_support hB, map_sum]
+  -- The right-hand sum omits the pairs where `f` kills the coefficient of `y`, which contribute
+  -- zero to the left-hand one.
+  refine ((Finset.sum_subset (Finset.antidiagonal_mono_right hy) fun ij hij hij' ↦ ?_).trans
+    (Finset.sum_congr rfl fun ij _ ↦ ?_)).symm
+  · simp only [Finset.mem_antidiagonal, mem_support, map_coeff, ne_eq, not_and] at hij hij'
+    rw [map_coeff, not_not.mp fun h ↦ hij' hij.1 h hij.2.2, mul_zero]
+  · rw [coeff_mapRingHom, coeff_mapRingHom, LinearMap.map_algebraMap_mul, map_coeff]
+
+end LinearMap
 
 section Descent
 

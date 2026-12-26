@@ -44,11 +44,10 @@ theorem exterior_mem_pairSubalgebra {x : V} (hx : x ∈ P) :
   ⟨1 ⊗ₜ[R] ExteriorAlgebra.ι R (⟨x, hx⟩ : P), by simp⟩
 
 theorem pairSubalgebra_mono (h : P ≤ Q) : pairSubalgebra P ≤ pairSubalgebra Q := by
-  rintro _ ⟨a, rfl⟩
-  refine ⟨tensorMap (Submodule.inclusion h) a, ?_⟩
-  change (tensorMap Q.subtype).comp (tensorMap (Submodule.inclusion h)) a = tensorMap P.subtype a
-  rw [tensorMap_comp_tensorMap]
-  rfl
+  intro x hx
+  obtain ⟨a, rfl⟩ := (AlgHom.mem_range (tensorMap P.subtype)).mp hx
+  refine (AlgHom.mem_range (tensorMap Q.subtype)).mpr ⟨tensorMap (Submodule.inclusion h) a, ?_⟩
+  rw [tensorMap_tensorMap, Submodule.subtype_comp_inclusion]
 
 /-- Induction on polynomials with labels in a chosen submodule. -/
 @[elab_as_elim]
@@ -72,8 +71,8 @@ theorem pairSubalgebra_induction {C : T → Prop}
     | ι v => simpa [r] using ext v.val v.property
     | mul x y hx hy => rw [map_mul]; exact mul _ _ hx hy
     | add x y hx hy => rw [map_add]; exact add _ _ hx hy
-  obtain ⟨a, rfl⟩ := ha
-  change C (tensorMap P.subtype a)
+  obtain ⟨a, rfl⟩ := (AlgHom.mem_range (tensorMap P.subtype)).mp ha
+  clear ha
   induction a using TensorProduct.inductionOn with
   | tmul x y =>
     simpa only [l, r, AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
@@ -86,15 +85,14 @@ theorem tensorMap_eq_of_eqOn {W : Type*} [AddCommGroup W] [Module R W]
     {f g : V →ₗ[R] W} (h : Set.EqOn f g P) {a : T} (ha : a ∈ pairSubalgebra P) :
     tensorMap f a = tensorMap g a := by
   have he : f.comp P.subtype = g.comp P.subtype := LinearMap.ext fun x ↦ h x.property
-  obtain ⟨x, rfl⟩ := ha
-  change (tensorMap f).comp (tensorMap P.subtype) x = (tensorMap g).comp (tensorMap P.subtype) x
-  rw [tensorMap_comp_tensorMap, tensorMap_comp_tensorMap, he]
+  obtain ⟨x, rfl⟩ := (AlgHom.mem_range (tensorMap P.subtype)).mp ha
+  rw [tensorMap_tensorMap, tensorMap_tensorMap, he]
 
-/-- The symmetric factor detects whether a generator is allowed. Pass to the quotient
-of the label module and augment the exterior factor. -/
+/-- A symmetric generator lies in `pairSubalgebra P` exactly when its label lies in `P`. -/
 theorem symmetric_mem_pairSubalgebra_iff (x : V) :
     SymmetricAlgebra.ι R V x ⊗ₜ[R] 1 ∈ pairSubalgebra P ↔ x ∈ P := by
   refine ⟨fun hx ↦ ?_, symmetric_mem_pairSubalgebra⟩
+  -- Pass to the quotient of the labels and augment the exterior factor.
   have he := tensorMap_eq_of_eqOn (f := P.mkQ) (g := 0)
     (fun _ h ↦ (Submodule.Quotient.mk_eq_zero P).mpr h) hx
   let π := (TensorProduct.rid R (SymmetricAlgebra R (V ⧸ P))).toLinearMap ∘ₗ
@@ -104,11 +102,11 @@ theorem symmetric_mem_pairSubalgebra_iff (x : V) :
   apply SymmetricAlgebra.ι_injective R (V ⧸ P)
   simpa [π] using congrArg π he
 
-/-- The exterior factor detects the same label submodule, by augmenting the symmetric
-factor after passing to the quotient. -/
+/-- An exterior generator lies in `pairSubalgebra P` exactly when its label lies in `P`. -/
 theorem exterior_mem_pairSubalgebra_iff (x : V) :
     1 ⊗ₜ[R] ExteriorAlgebra.ι R x ∈ pairSubalgebra P ↔ x ∈ P := by
   refine ⟨fun hx ↦ ?_, exterior_mem_pairSubalgebra⟩
+  -- Pass to the quotient of the labels and augment the symmetric factor.
   have he := tensorMap_eq_of_eqOn (f := P.mkQ) (g := 0)
     (fun _ h ↦ (Submodule.Quotient.mk_eq_zero P).mpr h) hx
   let π := (TensorProduct.lid R (ExteriorAlgebra R (V ⧸ P))).toLinearMap ∘ₗ
@@ -121,10 +119,10 @@ theorem exterior_mem_pairSubalgebra_iff (x : V) :
   refine bot_unique fun x hx ↦ pairSubalgebra_induction (C := fun a ↦ a ∈ (⊥ : Subalgebra R T))
     (fun r ↦ Subalgebra.algebraMap_mem _ r) ?_ ?_
     (fun _ _ ↦ mul_mem) (fun _ _ ↦ add_mem) hx
-  · rintro _ (rfl : _ = 0)
-    simp
-  · rintro _ (rfl : _ = 0)
-    simp
+  · intro x hx
+    simp [(Submodule.mem_bot R).mp hx]
+  · intro x hx
+    simp [(Submodule.mem_bot R).mp hx]
 
 variable [Invertible (2 : R)]
 

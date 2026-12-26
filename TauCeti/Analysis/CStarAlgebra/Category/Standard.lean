@@ -21,6 +21,9 @@ equivalent to equality of the two cup norms. For any solution, a positive rescal
 two cup norms, preserving their product; when `X` and the unit have scalar endomorphisms, this
 rescaling is standard.
 
+For any object `X`, with no condition on the endomorphisms of `X` or of the unit, taking mates of
+endomorphisms of `X` with respect to a standard solution commutes with the dagger.
+
 In a dagger monoidal C*-category, let `P` and `Q` be exact pairings of an object `X` with scalar
 endomorphisms, with right duals `Y` and `Y'`. The comparison `T = rightDualIso P Q` then has
 `T ≫ dagger T` and `dagger T ≫ T` equal to `‖T‖ ^ 2` times the identity. Transport along `T`
@@ -33,14 +36,14 @@ to `P`. Consequently:
 For an arbitrary object `X` of a dagger monoidal C*-category, with no assumption on the
 endomorphisms of `X` or of the unit:
 
-* closing endomorphisms of `X` with a standard solution is a trace: `f ≫ g` and `g ≫ f` have the
-  same closure;
+* closing endomorphisms with standard solutions is a trace: for `f : X ⟶ Z` and `g : Z ⟶ X`, the
+  closures of `f ≫ g` and `g ≫ f` with standard solutions for `X` and `Z` agree;
 * standard solutions are unique up to unitary transport: the comparison between two standard
   solutions is unitary, and a solution is standard exactly when its comparison with a standard
   one is unitary.
 
 For the trace property, moving `f` around the closure formed with the coevaluation turns `f ≫ g`
-into `g ≫ t` for some endomorphism `t`, and moving it around the closure formed with the evaluation
+into `g ≫ t` for some arrow `t : X ⟶ Z`, and moving it around the closure formed with the evaluation
 turns `g ≫ f` into `t ≫ g` for the same `t`. With `h = f - t`, the closures of `h ≫ dagger h` and
 `dagger h ≫ h` then have sum zero. Both are positive, so `h = 0`. For uniqueness, the two closures
 with the second solution are closures with the first one weighted by the mates of `T ≫ dagger T`
@@ -49,6 +52,8 @@ positive element `T ≫ dagger T` squares to the identity.
 
 ## Main declarations
 
+* `CategoryTheory.ExactPairing.IsStandard.dagger_rightMate`: mates of endomorphisms with respect to
+  a standard pairing commute with the dagger;
 * `CategoryTheory.ExactPairing.rightDualIso_hom_comp_dagger`,
   `CategoryTheory.ExactPairing.dagger_comp_rightDualIso_hom`: the comparison is a scalar multiple
   of a unitary;
@@ -60,7 +65,7 @@ positive element `T ≫ dagger T` squares to the identity.
 * `CategoryTheory.ExactPairing.IsStandard.norm_coevaluation_sq_eq`: a standard solution has
   squared cup norm equal to the norm product of any solution;
 * `CategoryTheory.ExactPairing.IsStandard.coevaluation_comp_whiskerRight_comp_dagger_comm`: the
-  closure of endomorphisms with a standard solution is a trace;
+  closure of endomorphisms with standard solutions is a trace;
 * `CategoryTheory.ExactPairing.IsStandard.isUnitary_rightDualIso_hom`: uniqueness of standard
   solutions up to unitary transport;
 * `CategoryTheory.ExactPairing.IsStandard.isStandard_iff_isUnitary_rightDualIso_hom`: the
@@ -170,6 +175,36 @@ theorem exists_pos_isStandard_rescale (P : ExactPairing X Y)
   obtain ⟨r, hr, h⟩ := P.exists_pos_norm_coevaluation_eq_norm_evaluation_rescale
   exact ⟨r, hr, (_root_.CategoryTheory.ExactPairing.isStandard_iff_norm_eq _ hUnit hX).2 h⟩
 
+section Mate
+
+variable [DaggerMonoidalCategory C]
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- In a dagger monoidal C*-category, the mate of a normal endomorphism with respect to a standard
+pairing commutes with the dagger. Additivity of the tensor product is not needed. -/
+theorem IsStandard.dagger_rightMate_of_normal {P : ExactPairing X Y} (hP : P.IsStandard)
+    {f : X ⟶ X} (hf : f ≫ dagger f = dagger f ≫ f) :
+    dagger (rightMate P P f) = rightMate P P (dagger f) := by
+  refine (hP.dagger_rightMate_eq_iff hP (fun c d hc hd ↦ ?_) f).2 (by rw [hf])
+  exact sub_eq_zero.1 (CStarCategory.self_comp_dagger_eq_zero.1 (by simp [hc, hd]))
+
+omit [MonoidalLinear ℂ C] in
+/-- In a C*-tensor category, taking mates of endomorphisms with respect to a standard pairing
+commutes with the dagger. No condition on the endomorphisms of the unit is needed. -/
+theorem IsStandard.dagger_rightMate {P : ExactPairing X Y} (hP : P.IsStandard) (f : X ⟶ X) :
+    dagger (rightMate P P f) = rightMate P P (dagger f) := by
+  -- The self-adjoint `f + f†` and the skew-adjoint `f - f†` are normal, with sum `2 f`.
+  have h₁ := hP.dagger_rightMate_of_normal (f := f + dagger f) (by simp [add_comm])
+  have h₂ := hP.dagger_rightMate_of_normal (f := f - dagger f) (by
+    simp only [dagger_sub, dagger_dagger, Preadditive.sub_comp, Preadditive.comp_sub]
+    abel)
+  simp only [dagger_add, dagger_sub, dagger_dagger, rightMate_add, rightMate_sub] at h₁ h₂
+  have h₃ : (2 : ℂ) • dagger (rightMate P P f) = (2 : ℂ) • rightMate P P (dagger f) := by
+    simpa only [two_smul, add_add_sub_cancel] using congrArg₂ (· + ·) h₁ h₂
+  exact smul_right_injective _ (two_ne_zero' ℂ) h₃
+
+end Mate
+
 section Uniqueness
 
 variable [DaggerMonoidalCategory C] {Y' : C}
@@ -238,18 +273,19 @@ theorem IsStandard.norm_coevaluation_sq_eq {P : ExactPairing X Y} (hP : P.IsStan
     hP.norm_coevaluation_eq_norm_evaluation]
 
 omit [MonoidalLinear ℂ C] in
-/-- For any solution of the conjugate equations, if the closures of `h ≫ dagger h` and
-`dagger h ≫ h` sum to zero, then `h = 0`. -/
-private theorem eq_zero_of_closure_add_closure_eq_zero [ExactPairing X Y] {h : X ⟶ X}
+/-- For any solutions of the conjugate equations for `X` and `Z`, if the closures of `h ≫ dagger h`
+and `dagger h ≫ h` sum to zero, then `h = 0`. -/
+private theorem eq_zero_of_closure_add_closure_eq_zero {Z W : C} [ExactPairing X Y]
+    [ExactPairing Z W] {h : X ⟶ Z}
     (hh : η_ X Y ≫ (h ≫ dagger h) ▷ Y ≫ dagger (η_ X Y) +
-      η_ X Y ≫ (dagger h ≫ h) ▷ Y ≫ dagger (η_ X Y) = 0) : h = 0 := by
-  have key (k : X ⟶ X) : η_ X Y ≫ (k ≫ dagger k) ▷ Y ≫ dagger (η_ X Y) =
-      (η_ X Y ≫ k ▷ Y) ≫ dagger (η_ X Y ≫ k ▷ Y) := by simp
-  have key' := key (dagger h)
-  rw [dagger_dagger] at key'
+      η_ Z W ≫ (dagger h ≫ h) ▷ W ≫ dagger (η_ Z W) = 0) : h = 0 := by
+  have key : η_ X Y ≫ (h ≫ dagger h) ▷ Y ≫ dagger (η_ X Y) =
+      (η_ X Y ≫ h ▷ Y) ≫ dagger (η_ X Y ≫ h ▷ Y) := by simp
+  have key' : η_ Z W ≫ (dagger h ≫ h) ▷ W ≫ dagger (η_ Z W) =
+      (η_ Z W ≫ dagger h ▷ W) ≫ dagger (η_ Z W ≫ dagger h ▷ W) := by simp
   rw [key, key'] at hh
   have hsum : End.of ((η_ X Y ≫ h ▷ Y) ≫ dagger (η_ X Y ≫ h ▷ Y)) +
-      End.of ((η_ X Y ≫ dagger h ▷ Y) ≫ dagger (η_ X Y ≫ dagger h ▷ Y)) = 0 :=
+      End.of ((η_ Z W ≫ dagger h ▷ W) ≫ dagger (η_ Z W ≫ dagger h ▷ W)) = 0 :=
     End.ext (by simpa only [End.add_asHom, End.zero_asHom] using hh)
   have h0 := ((add_eq_zero_iff_of_nonneg_left (End.self_comp_dagger_nonneg _)
     (End.self_comp_dagger_nonneg _)).1 hsum).1
@@ -260,18 +296,22 @@ private theorem eq_zero_of_closure_add_closure_eq_zero [ExactPairing X Y] {h : X
   exact CStarCategory.self_comp_dagger_eq_zero.1 h1
 
 omit [MonoidalLinear ℂ C] in
-/-- **The closure functional of a standard solution is a trace.** In a C*-category, closing
-`f ≫ g` and `g ≫ f` with a standard solution of the conjugate equations gives the same
-endomorphism of the unit. Neither the unit nor the object need have scalar endomorphisms. -/
-theorem IsStandard.coevaluation_comp_whiskerRight_comp_dagger_comm {P : ExactPairing X Y}
-    (hP : P.IsStandard) (f g : X ⟶ X) :
-    η_ X Y ≫ (f ≫ g) ▷ Y ≫ dagger (η_ X Y) = η_ X Y ≫ (g ≫ f) ▷ Y ≫ dagger (η_ X Y) := by
-  obtain ⟨t, ht₁, ht₂⟩ := hP.exists_forall_coevaluation_comp_whiskerRight_eq f
+/-- **Closing with standard solutions is a trace.** In a C*-category, for `f : X ⟶ Z` and
+`g : Z ⟶ X`, closing `f ≫ g` with a standard solution of the conjugate equations for `X` and
+closing `g ≫ f` with a standard solution for `Z` give the same endomorphism of the unit. Neither the
+unit nor the objects need have scalar endomorphisms. -/
+@[reassoc]
+theorem IsStandard.coevaluation_comp_whiskerRight_comp_dagger_comm {Z W : C}
+    {P : ExactPairing X Y} {Q : ExactPairing Z W} (hP : P.IsStandard) (hQ : Q.IsStandard)
+    (f : X ⟶ Z) (g : Z ⟶ X) :
+    η_ X Y ≫ (f ≫ g) ▷ Y ≫ dagger (η_ X Y) = η_ Z W ≫ (g ≫ f) ▷ W ≫ dagger (η_ Z W) := by
+  obtain ⟨t, ht₁, ht₂⟩ := hP.exists_forall_coevaluation_comp_whiskerRight_eq hQ f
   -- With `h = f - t`, the closures of `h ≫ dagger h` and `dagger h ≫ h` have sum zero.
   suffices f - t = 0 by rw [ht₁, ← sub_eq_zero.1 this]
-  refine eq_zero_of_closure_add_closure_eq_zero (Y := Y) ?_
-  have hsub (a b : X ⟶ X) : η_ X Y ≫ (a - b) ▷ Y ≫ dagger (η_ X Y) =
-      η_ X Y ≫ a ▷ Y ≫ dagger (η_ X Y) - η_ X Y ≫ b ▷ Y ≫ dagger (η_ X Y) := by
+  refine eq_zero_of_closure_add_closure_eq_zero (Y := Y) (W := W) ?_
+  have hsub {A B : C} [ExactPairing A B] (a b : A ⟶ A) :
+      η_ A B ≫ (a - b) ▷ B ≫ dagger (η_ A B) =
+        η_ A B ≫ a ▷ B ≫ dagger (η_ A B) - η_ A B ≫ b ▷ B ≫ dagger (η_ A B) := by
     simp [sub_whiskerRight]
   generalize dagger (f - t) = k
   simp only [Preadditive.sub_comp, Preadditive.comp_sub, hsub, ht₁ k, ht₂ k]
@@ -307,13 +347,13 @@ theorem IsStandard.isUnitary_rightDualIso_hom {P : ExactPairing X Y} (hP : P.IsS
       _ = η_ X Y' ≫ f ▷ Y' ≫ dagger (η_ X Y') := (h₁ f).symm
       _ = dagger (ε_ X Y') ≫ Y' ◁ f ≫ ε_ X Y' := Q.isStandard_iff.1 hQ f
       _ = η_ X Y ≫ (f ≫ b) ▷ Y ≫ dagger (η_ X Y) := h₂ f
-      _ = _ := hP.coevaluation_comp_whiskerRight_comp_dagger_comm f b
+      _ = _ := hP.coevaluation_comp_whiskerRight_comp_dagger_comm hP f b
   have hab : a = b := by
-    refine sub_eq_zero.1 (eq_zero_of_closure_add_closure_eq_zero (Y := Y) ?_)
+    refine sub_eq_zero.1 (eq_zero_of_closure_add_closure_eq_zero (Y := Y) (W := Y) ?_)
     have h₃ (f : X ⟶ X) : η_ X Y ≫ ((a - b) ≫ f) ▷ Y ≫ dagger (η_ X Y) = 0 := by
       simp only [Preadditive.sub_comp, sub_whiskerRight, Preadditive.comp_sub, sub_eq_zero]
       exact hclosure f
-    rw [hP.coevaluation_comp_whiskerRight_comp_dagger_comm (dagger (a - b)), h₃, add_zero]
+    rw [hP.coevaluation_comp_whiskerRight_comp_dagger_comm hP (dagger (a - b)), h₃, add_zero]
   -- Hence the positive element `T T†` is its own inverse, so it is the identity.
   have hT : T.hom ≫ dagger T.hom = dagger T.inv ≫ T.inv := by rw [← ha, ← hb, hab]
   have hinv : (T.hom ≫ dagger T.hom) ≫ T.hom ≫ dagger T.hom = 𝟙 Y :=

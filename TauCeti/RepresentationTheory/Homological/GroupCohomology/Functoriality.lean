@@ -36,9 +36,12 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 
 * `TauCeti.groupCohomology.mapCocycles₁_apply`: the value of a pulled-back `1`-cocycle.
 * `TauCeti.groupCohomology.mapCocycles₂_apply`: the value of a pulled-back `2`-cocycle.
-* `TauCeti.groupCohomology.map_id_add`, `TauCeti.groupCohomology.map_id_sum`,
-  `TauCeti.groupCohomology.map_id_nsmul` and `TauCeti.groupCohomology.map_id_smul`: the map
-  induced on cohomology is `k`-linear in the morphism of representations.
+* `TauCeti.groupCohomology.cocycles₁CompEquiv`: a group isomorphism `G ≃* H` identifies the
+  `1`-cocycles of `H` with those of `G` with values in the restricted representation.
+* `TauCeti.groupCohomology.map_id_add`, `TauCeti.groupCohomology.map_id_sub`,
+  `TauCeti.groupCohomology.map_id_sum`, `TauCeti.groupCohomology.map_id_nsmul` and
+  `TauCeti.groupCohomology.map_id_smul`: the map induced on cohomology is `k`-linear in the
+  morphism of representations.
 * `groupCohomology.nsmul_eq_zero_of_forall_nsmul_eq_zero`,
   `groupCohomology.smul_eq_zero_of_forall_smul_eq_zero` and
   `groupCohomology.natCard_V_nsmul_eq_zero`: scalars annihilating `A` (in particular `Nat.card A`)
@@ -64,7 +67,7 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 
 public section
 
-universe u
+universe u v
 
 open CategoryTheory Limits Rep
 
@@ -105,6 +108,40 @@ theorem mapCocycles₂_apply {H : Type u} [Group H] {A : Rep k H} {B : Rep k G}
     (mapCocycles₂ f φ c : G × G → B) q = φ.hom (c (f q.1, f q.2)) :=
   (rfl)
 
+/-- **Transport of one-cocycles along a group isomorphism**: precomposition with `e : G ≃* H`
+identifies the one-cocycles of `H` with values in a representation `ρ` with the one-cocycles of `G`
+with values in the restriction of `ρ` along `e`. The coefficients `V` may live in any universe
+containing the one of `k`, `G` and `H`: Mathlib's `groupCohomology.mapCocycles₁` builds the
+cocycles in the category of `k`-modules in the universe of `V`, which must contain the functions
+`G → V`. -/
+noncomputable def cocycles₁CompEquiv {H : Type u} [Group H] {V : Type (max u v)} [AddCommGroup V]
+    [Module k V] (ρ : Representation k H V) (e : G ≃* H) :
+    cocycles₁ (Rep.of ρ) ≃ₗ[k] cocycles₁ (Rep.of (ρ.comp (e : G →* H))) :=
+  LinearEquiv.ofLinearMap (mapCocycles₁ (e : G →* H) (𝟙 _)).hom
+    (mapCocycles₁ (e.symm : H →* G) (Rep.ofHom ⟨LinearMap.id, fun h ↦ by ext v; simp⟩)).hom
+    (LinearMap.ext fun c ↦ cocycles₁_ext fun g ↦ by
+      rw [LinearMap.comp_apply, mapCocycles₁_apply, mapCocycles₁_apply]
+      simp)
+    (LinearMap.ext fun c ↦ cocycles₁_ext fun h ↦ by
+      rw [LinearMap.comp_apply, mapCocycles₁_apply, mapCocycles₁_apply]
+      simp)
+
+/-- The transport of a one-cocycle `c` along `e : G ≃* H` takes the value `c (e g)` at `g`. -/
+@[simp]
+theorem cocycles₁CompEquiv_apply {H : Type u} [Group H] {V : Type (max u v)} [AddCommGroup V]
+    [Module k V] (ρ : Representation k H V) (e : G ≃* H)
+    (c : cocycles₁ (Rep.of ρ)) (g : G) : cocycles₁CompEquiv ρ e c g = c (e g) :=
+  mapCocycles₁_apply (e : G →* H) (𝟙 _) c g
+
+/-- The inverse transport of a one-cocycle `c` along `e : G ≃* H` takes the value `c (e.symm h)`
+at `h`. -/
+@[simp]
+theorem cocycles₁CompEquiv_symm_apply {H : Type u} [Group H] {V : Type (max u v)} [AddCommGroup V]
+    [Module k V] (ρ : Representation k H V) (e : G ≃* H)
+    (c : cocycles₁ (Rep.of (ρ.comp (e : G →* H)))) (h : H) :
+    (cocycles₁CompEquiv ρ e).symm c h = c (e.symm h) :=
+  mapCocycles₁_apply (e.symm : H →* G) _ c h
+
 /-- Inhomogeneous cochains form a `k`-linear functor of the representation. -/
 instance : (cochainsFunctor k G).Linear k where
 
@@ -125,6 +162,13 @@ the maps induced by `φ` and `ψ`. -/
 theorem map_id_add {A B : Rep k G} (φ ψ : A ⟶ B) (n : ℕ) :
     map (MonoidHom.id G) (φ + ψ) n = map (MonoidHom.id G) φ n + map (MonoidHom.id G) ψ n :=
   (functor k G n).map_add
+
+/-- The map induced on `Hⁿ(G, -)` by a difference `φ - ψ` of morphisms of representations is the
+difference of the maps induced by `φ` and `ψ`. -/
+@[simp]
+theorem map_id_sub {A B : Rep k G} (φ ψ : A ⟶ B) (n : ℕ) :
+    map (MonoidHom.id G) (φ - ψ) n = map (MonoidHom.id G) φ n - map (MonoidHom.id G) ψ n :=
+  (functor k G n).map_sub
 
 /-- The map induced on `Hⁿ(G, -)` by a finite sum of morphisms of representations is the sum of
 the induced maps. -/

@@ -41,6 +41,10 @@ subgroup `K_N` of the positive loop group.
 * `TauCeti.Bialgebra.isNilpotent_congruenceTangent` and
   `TauCeti.Bialgebra.isNilpotent_congruenceTangent_quotient`: the congruence tangent vectors of a
   nilpotent level, and the quotients by a level containing a power of `I`, are nilpotent.
+* `TauCeti.Bialgebra.mem_congruenceTangent_span_singleton_iff`: the tangent vectors of a principal
+  level `(b)`, with `b` a nonzerodivisor, are the multiples of `b`.
+* `TauCeti.Bialgebra.mapValue_eq_zero_iff_mem_congruenceTangent`: a change of coefficients kills
+  exactly the tangent vectors whose level is its kernel.
 -/
 
 public section
@@ -125,6 +129,34 @@ theorem lie_mem_congruenceTangent_mul {I J : Ideal B}
     {d e : Derivation k H (CounitAlgebra k H B)} (hd : d ∈ congruenceTangent k H I)
     (he : e ∈ congruenceTangent k H J) : ⁅d, e⁆ ∈ congruenceTangent k H (I * J) :=
   algEquivSelf_bracket_mem_mul hd he
+
+/-- If multiplication by `b` is injective, the tangent vectors of level `(b)` are the multiples of
+`b`. -/
+theorem mem_congruenceTangent_span_singleton_iff {b : B} (hb : IsLeftRegular b)
+    {d : Derivation k H (CounitAlgebra k H B)} :
+    d ∈ congruenceTangent k H (Ideal.span {b}) ↔ ∃ e, b • e = d := by
+  refine ⟨fun hd ↦ ?_, ?_⟩
+  · choose f hf using fun h ↦ Ideal.mem_span_singleton'.1 (hd h)
+    have hinj {x y : B} (h : x * b = y * b) : x = y := hb (by simpa only [mul_comm b] using h)
+    let F : H →ₗ[k] B :=
+      { toFun := f
+        map_add' x y := hinj (by simp only [add_mul, hf, map_add])
+        map_smul' r x := hinj (by
+          rw [hf, d.map_smul, map_smul, RingHom.id_apply, smul_mul_assoc, hf]) }
+    have hF (h : H) : CounitAlgebra.algEquivSelf k H B ((CounitAlgebra.algEquivSelf k H B).symm
+        (F h)) * b = CounitAlgebra.algEquivSelf k H B (d h) := by
+      rw [AlgEquiv.apply_symm_apply]
+      exact hf h
+    refine ⟨Derivation.mk' ((CounitAlgebra.algEquivSelf k H B).symm.toLinearMap ∘ₗ F)
+      fun x y ↦ (CounitAlgebra.algEquivSelf k H B).injective (hinj ?_), Derivation.ext fun h ↦
+        (CounitAlgebra.algEquivSelf k H B).injective ?_⟩
+    · simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, map_add, add_mul, hF,
+        CounitAlgebra.algEquivSelf_smul, mul_assoc, d.leibniz]
+    · rw [algEquivSelf_derivation_smul_apply, mul_comm]
+      exact hF h
+  · rintro ⟨e, rfl⟩ h
+    rw [algEquivSelf_derivation_smul_apply]
+    exact Ideal.mem_span_singleton'.2 ⟨_, mul_comm _ _⟩
 
 variable (k H) in
 /-- The filtration of the congruence tangent vectors of level `I` by the levels `I ^ n`. -/
@@ -231,6 +263,14 @@ theorem mapValue_mem_congruenceTangent {C : Type*} [CommRing C] [Algebra k C] {I
     Derivation.mapValue φ d ∈ congruenceTangent k H J := fun h => by
   rw [Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map]
   exact hIJ (hd h)
+
+/-- A tangent vector is killed by a change of coefficients `φ` exactly when it has level `ker φ`. -/
+theorem mapValue_eq_zero_iff_mem_congruenceTangent {C : Type*} [CommRing C] [Algebra k C]
+    (φ : B →ₐ[k] C) {d : Derivation k H (CounitAlgebra k H B)} :
+    Derivation.mapValue φ d = 0 ↔ d ∈ congruenceTangent k H (RingHom.ker (φ : B →+* C)) := by
+  simp only [mem_congruenceTangent_iff, RingHom.mem_ker, RingHom.coe_coe,
+    ← CounitAlgebra.algEquivSelf_map, ← Derivation.mapValue_apply, Derivation.ext_iff, zero_apply,
+    EmbeddingLike.map_eq_zero_iff]
 
 /-- The homomorphism of rational Lie algebras from the congruence tangent vectors of level `I` to
 those of level `J` induced by a change of coefficients `φ : B → C` carrying `I` into `J`. -/

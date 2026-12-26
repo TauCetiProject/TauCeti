@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Group.Pointwise.Interval
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Interval
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
-public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
@@ -132,6 +132,11 @@ Lemma 3.4). -/
 theorem heart_tStructure : (s.tStructure a).heart = s.interval (Ioc a (a + 1)) := by
   ext X
   simp [TStructure.mem_heart_iff, ← Ioi_inter_Iic]
+
+/-- The objects of the heart of `s.tStructure a` lie in `P((a, a + 1])`. -/
+lemma interval_Ioc_obj {a : ℝ} (X : (s.tStructure a).heart.FullSubcategory) :
+    s.interval (Ioc a (a + 1)) X.obj := by
+  simpa using X.property
 
 /-- A nonzero object is `≤ n` for `s.tStructure a` exactly when `a - n < φ⁻(E)`. -/
 theorem isLE_tStructure_iff_lt_phiMinus {E : C} (hE : ¬ IsZero E) (n : ℤ) :

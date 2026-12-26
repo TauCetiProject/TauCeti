@@ -43,6 +43,8 @@ indexed by the opposite of the inclusion order. This file sets up that index.
 
 * `TauCeti.CompactOpenSubgroup.finite_quotient_subgroupOf`: the index of one compact open subgroup
   in another is finite.
+* `ContinuousMonoidHom.exists_compactOpenSubgroup_eq_map_ker`: a compact kernel of a homomorphism
+  from an open subgroup to a discrete group is a compact open subgroup of the ambient group.
 * `TauCeti.CompactOpenSubgroup.nhds_one_hasBasis`: in a locally profinite group the compact open
   subgroups form a basis of neighbourhoods of the identity.
 * `TauCeti.CompactOpenSubgroup.initial_functor_iff`: a monotone codirected family of compact
@@ -356,6 +358,23 @@ end Initial
 end CompactOpenSubgroup
 
 end TauCeti
+
+/-! ### Kernels of discrete quotients of open subgroups -/
+
+/-- Let `φ : U → Q` be a continuous homomorphism from an open subgroup `U` of `G` to a discrete
+group. If the kernel of `φ` is compact, it is a compact open subgroup of `G`. -/
+@[to_additive /-- Let `φ : U → Q` be a continuous homomorphism from an open additive subgroup `U` of
+`G` to a discrete additive group. If the kernel of `φ` is compact, it is a compact open additive
+subgroup of `G`. -/]
+theorem ContinuousMonoidHom.exists_compactOpenSubgroup_eq_map_ker {G Q : Type*} [Group G]
+    [TopologicalSpace G] [Group Q] [TopologicalSpace Q] [DiscreteTopology Q] {U : OpenSubgroup G}
+    (φ : U.toSubgroup →ₜ* Q) [CompactSpace (φ : U.toSubgroup →* Q).ker] :
+    ∃ K : TauCeti.CompactOpenSubgroup G,
+      K.toSubgroup = (φ : U.toSubgroup →* Q).ker.map U.toSubgroup.subtype :=
+  ⟨⟨⟨(φ : U.toSubgroup →* Q).ker.map U.toSubgroup.subtype,
+      U.isOpen.isOpenMap_subtypeVal _ ((isOpen_discrete {(1 : Q)}).preimage φ.continuous)⟩,
+    (isCompact_iff_compactSpace.2 ‹CompactSpace (φ : U.toSubgroup →* Q).ker›).image
+      continuous_subtypeVal⟩, rfl⟩
 
 /-! ### Transport along isomorphisms and conjugation -/
 

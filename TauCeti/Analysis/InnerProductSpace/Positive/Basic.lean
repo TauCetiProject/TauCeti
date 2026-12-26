@@ -44,10 +44,12 @@ If `0 ≤ D ≤ C` in the Loewner order then `‖D x‖² ≤ ‖C‖ re ⟪D x,
 (`ContinuousLinearMap.norm_apply_sq_le_of_nonneg_of_le`), obtained without square roots by
 expanding `re ⟪D (c x - D x), c x - D x⟫ ≥ 0` with `c = ‖C‖`. Hence the operator norm is monotone
 on positive operators (`ContinuousLinearMap.norm_le_norm_of_nonneg_of_le`), for real as well as
-complex scalars. Conjugating a positive operator by a symmetric one keeps it positive
-(`ContinuousLinearMap.IsPositive.conj_of_isSymmetric`), with no completeness assumption. Powers
-of a positive operator are positive (`ContinuousLinearMap.IsPositive.pow`), and the powers of a
-positive contraction `0 ≤ T ≤ 1` decrease (`ContinuousLinearMap.pow_le_pow_of_le_one`), because
+complex scalars, and an operator between `A` and `B` has norm at most `‖A‖ + ‖B - A‖`
+(`ContinuousLinearMap.norm_le_norm_add_norm_sub_of_le_of_le`). Conjugating a positive operator
+by a symmetric one keeps it positive (`ContinuousLinearMap.IsPositive.conj_of_isSymmetric`), with
+no completeness assumption. Powers of a positive operator are positive
+(`ContinuousLinearMap.IsPositive.pow`), and the powers of a positive contraction `0 ≤ T ≤ 1`
+decrease (`ContinuousLinearMap.pow_le_pow_of_le_one`), because
 `T - T²` is the positive sum `(1 - T) T (1 - T) + T (1 - T) T`. These inequalities drive Vigier's
 monotone convergence theorem. Every operator `T ≤ 1` satisfies the operator Bernoulli
 inequality `1 - (1 - T)ⁿ ≤ n • T` (`ContinuousLinearMap.one_sub_one_sub_pow_le_nsmul`).
@@ -340,6 +342,14 @@ theorem norm_le_norm_of_nonneg_of_le {D C : E →L[𝕜] E} (hD : 0 ≤ D) (hDC 
     have h' := re_inner_le_norm (𝕜 := 𝕜) (D x) x
     refine le_of_mul_le_mul_left ?_ h0
     nlinarith [norm_nonneg C]
+
+/-- An operator lying between `A` and `B` in the Loewner order has norm at most `‖A‖ + ‖B - A‖`. -/
+theorem norm_le_norm_add_norm_sub_of_le_of_le {A S B : E →L[𝕜] E} (hAS : A ≤ S) (hSB : S ≤ B) :
+    ‖S‖ ≤ ‖A‖ + ‖B - A‖ :=
+  calc ‖S‖ ≤ ‖A‖ + ‖S - A‖ := norm_le_norm_add_norm_sub' S A
+    _ ≤ ‖A‖ + ‖B - A‖ := by
+      gcongr
+      exact norm_le_norm_of_nonneg_of_le (sub_nonneg.2 hAS) (sub_le_sub_right hSB _)
 
 /-- Rewrites `T ^ k * T * T ^ k` as a single power. -/
 private theorem pow_mul_mul_pow (T : E →L[𝕜] E) (k : ℕ) :

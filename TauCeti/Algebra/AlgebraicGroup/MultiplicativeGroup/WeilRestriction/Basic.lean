@@ -63,6 +63,32 @@ open scoped LaurentPolynomial TensorProduct
 
 namespace TauCeti.Algebra.WeilRestriction
 
+/-! ### Instances on the coordinate ring
+
+The instances on `WeilRestriction A B H` use the `B`-algebra structure of `H` that comes from its
+bialgebra structure. For `H = B[T;T⁻¹]` instance search must first find that bialgebra structure.
+This exceeds the default `maxSynthPendingDepth` when the search starts at the group of characters
+of `Ω ⊗[A] WeilRestriction A B B[T;T⁻¹]`. The two shortcuts below are the general instances. -/
+
+section Instances
+
+variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] [Module.Finite A B]
+  [Module.Projective A B]
+
+/-- The bialgebra structure of `Res_{B/A} 𝔾ₘ`, as a shortcut for instance search. -/
+noncomputable instance instBialgebraLaurentPolynomial :
+    Bialgebra A (WeilRestriction A B B[T;T⁻¹]) :=
+  instBialgebra
+
+/-- The Hopf algebra structure of `Res_{B/A} 𝔾ₘ`, as a shortcut for instance search. -/
+noncomputable instance instHopfAlgebraLaurentPolynomial :
+    HopfAlgebra A (WeilRestriction A B B[T;T⁻¹]) :=
+  instHopfAlgebra
+
+end Instances
+
+/-! ### The points -/
+
 variable (A B : Type*) [CommRing A] [CommRing B] [Algebra A B]
   [Module.Finite A B] [Module.Projective A B]
 variable (T : Type*) [CommRing T] [Algebra A T]

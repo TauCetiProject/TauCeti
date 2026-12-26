@@ -30,7 +30,9 @@ The `adjointCoefficientLattice` uses `Matrix.GeneralLinearGroup.inverseTranspose
 formulas are invariant under right multiplication by an invertible coefficient matrix; for `R → K`
 injective, two matrices have the same `coefficientLattice` only if they differ by such a factor
 (`Matrix.GeneralLinearGroup.coefficientLattice_eq_coefficientLattice_iff`). Moreover,
-applying the adjoint formula twice recovers the original lattice.
+applying the adjoint formula twice recovers the original lattice. Left multiplication by `A`
+carries `coefficientLattice M` to `coefficientLattice (A * M)`
+(`Matrix.GeneralLinearGroup.coefficientLattice_mul_left`).
 
 The matrices preserving `coefficientLattice g` are the conjugate `g M_n(R) g⁻¹` of the matrices
 with entries in `R` (`Matrix.GeneralLinearGroup.mem_map_innerAut_bot_matrix_iff`).
@@ -113,6 +115,15 @@ theorem coefficientLattice_mul (M : GL n K) (γ : GL n R) :
     ← Matrix.mulVec_mulVec, commute]
   simpa only [Matrix.mulVecLin_apply] using
     (hsurj.exists (p := fun y ↦ (M : Matrix n n K) *ᵥ (algebraMap R K ∘ y) = v)).symm
+
+/-- Left multiplication by `A` carries the coefficient lattice of `M` to that of `A * M`. -/
+theorem coefficientLattice_mul_left (A M : GL n K) :
+    coefficientLattice (R := R) (A * M) =
+      (coefficientLattice M).map (((A : Matrix n n K).mulVecLin).restrictScalars R) := by
+  ext v
+  simp only [mem_coefficientLattice_iff, Submodule.mem_map, LinearMap.coe_restrictScalars,
+    Matrix.mulVecLin_apply, Units.val_mul, ← Matrix.mulVec_mulVec]
+  exact ⟨fun ⟨x, hx⟩ => ⟨_, ⟨x, rfl⟩, hx⟩, fun ⟨_, ⟨x, hx⟩, hv⟩ => ⟨x, hx ▸ hv⟩⟩
 
 /-- If `R → K` is injective, the coefficient lattice of `M` is the image of the standard lattice
 under `M`. -/

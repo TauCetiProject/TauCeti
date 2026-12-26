@@ -52,6 +52,13 @@ over a commutative base ring.
   for `ν` (`BialgHom.basePointsRepresentation_eq_cocharacterWeightProj_conjCocharacter`).
 * `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_iff`: a unique rational point of `U(μ)`
   conjugates `μ` to `ν` exactly when `ν(T) μ(T)⁻¹` has no negative coefficients.
+* `BialgHom.conjCocharacter_comp`: homomorphisms of groups are compatible with conjugation of
+  cocharacters.
+* `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_iff_comp_of_surjective` and
+  `BialgHom.exists_mem_unipotent_mapDomain_eq_of_surjective`: for cocharacters `μ` and `ν` of a
+  closed subgroup `K` of `G`, with images `μ'` and `ν'` in `G`, a point of `U(μ)` conjugates `μ` to
+  `ν` in `K` exactly when a point of `U(μ')` conjugates `μ'` to `ν'` in `G`, and each such point of
+  `G` lies in `K`.
 * `BialgHom.conj_mem_parabolic_conjCocharacter_iff`,
   `BialgHom.conj_mem_levi_conjCocharacter_iff` and
   `BialgHom.conj_mem_unipotent_conjCocharacter_iff`: the dynamic subgroups of a conjugate
@@ -70,7 +77,8 @@ over a commutative base ring.
   `BialgHom.stabilizer_leviDefiningHopfIdeal_inf_parabolic`: the normalizer of `Z(λ)` in
   `P(λ)` is `Z(λ)`, on rational points.
 * `BialgHom.exists_subset_levi_conjCocharacter_iff`: a set of rational points of `P(λ)` lies in some
-  `Z(pλp⁻¹)` exactly when the limit map agrees on it with conjugation by a point of `P(λ)`.
+  `Z(pλp⁻¹)` exactly when the limit map agrees on it with conjugation by a point of `P(λ)`. By
+  `BialgHom.exists_subset_levi_conjCocharacter_tfae`, a point of `U(λ)` is enough.
 * `BialgHom.injOn_conjugate_leviDefiningHopfIdeal`: rational points of `U(λ)` act freely by
   conjugation on the Levi factors of `P(λ)` conjugate to `Z(λ)`.
 
@@ -123,6 +131,15 @@ theorem conjCocharacter_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
   ext h : 1
   rw [conjCocharacter_apply, conjCocharacter_apply, conjCocharacter_apply,
     HopfAlgebra.pointConjugationAlgHom_mul, AlgHom.comp_apply]
+
+/-- For a homomorphism of groups, given by `φ` on coordinate rings, the image of the conjugate
+`g λ g⁻¹` is the conjugate of the image of `λ` by the image of `g`. -/
+theorem conjCocharacter_comp {K : Type*} [CommSemiring K] [HopfAlgebra R K] (φ : H →ₐc[R] K)
+    (l : K →ₐc[R] LaurentPolynomial R) (g : WithConv (K →ₐ[R] R)) :
+    (l.conjCocharacter g).comp φ = (l.comp φ).conjCocharacter (mapDomain φ g) := by
+  ext h : 1
+  rw [comp_apply, conjCocharacter_apply, conjCocharacter_apply, comp_apply]
+  exact congrArg l (DFunLike.congr_fun (φ.comp_pointConjugationAlgHom_mapDomain g) h).symm
 
 /-- The conjugate cocharacter sends a unit `t` to `g λ(t) g⁻¹`. -/
 theorem pointsHom_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
@@ -368,6 +385,39 @@ theorem existsUnique_mem_unipotent_conjCocharacter_eq_iff (μ ν : H →ₐc[R] 
     rintro _ ⟨G, hG, rfl⟩
     rw [ofPolyPoint_injective R (hG.trans hF.symm)]
 
+/-- **Unipotent conjugacy in a closed subgroup.** Let `K` be a closed subgroup of `G`, given by a
+surjection `φ` of coordinate rings, and let `μ` and `ν` be cocharacters of `K`. A unique point of
+the subgroup `U(μ)` of `K` conjugates `μ` to `ν` exactly when a unique point of the subgroup
+`U(μ ∘ φ)` of `G` conjugates `μ ∘ φ` to `ν ∘ φ`. By
+`BialgHom.exists_mem_unipotent_mapDomain_eq_of_surjective` it is the same point. -/
+theorem existsUnique_mem_unipotent_conjCocharacter_eq_iff_comp_of_surjective {K : Type*}
+    [CommSemiring K] [HopfAlgebra R K] {φ : H →ₐc[R] K} (hφ : Function.Surjective φ)
+    (μ ν : K →ₐc[R] LaurentPolynomial R) :
+    (∃! u, u ∈ unipotent R μ ∧ μ.conjCocharacter u = ν) ↔
+      ∃! w, w ∈ unipotent R (μ.comp φ) ∧ (μ.comp φ).conjCocharacter w = ν.comp φ := by
+  -- The ratio of the composite cocharacters at `x` is the ratio of `μ` and `ν` at `φ x`.
+  rw [existsUnique_mem_unipotent_conjCocharacter_eq_iff,
+    existsUnique_mem_unipotent_conjCocharacter_eq_iff, hφ.forall]
+  simp only [← mapDomain_genericPoint, ← map_inv, ← map_mul, mapDomain_apply_apply]
+
+/-- Let `K` be a closed subgroup of `G`, given by a surjection `φ` of coordinate rings, and let `μ`
+and `ν` be cocharacters of `K`. Every point of the subgroup `U(μ ∘ φ)` of `G` that
+conjugates `μ ∘ φ` to `ν ∘ φ` is the image of a point of the subgroup `U(μ)` of `K` that conjugates
+`μ` to `ν`. -/
+theorem exists_mem_unipotent_mapDomain_eq_of_surjective {K : Type*} [CommSemiring K]
+    [HopfAlgebra R K] {φ : H →ₐc[R] K} (hφ : Function.Surjective φ)
+    {μ ν : K →ₐc[R] LaurentPolynomial R} {w : WithConv (H →ₐ[R] R)}
+    (hw : w ∈ unipotent R (μ.comp φ)) (h : (μ.comp φ).conjCocharacter w = ν.comp φ) :
+    ∃ u ∈ unipotent R μ, μ.conjCocharacter u = ν ∧ mapDomain φ u = w := by
+  have hG : ∃! w, w ∈ unipotent R (μ.comp φ) ∧ (μ.comp φ).conjCocharacter w = ν.comp φ := by
+    obtain ⟨F, hF, -⟩ := (mem_unipotent_and_conjCocharacter_eq_iff _ _).mp ⟨hw, h⟩
+    exact (existsUnique_mem_unipotent_conjCocharacter_eq_iff _ _).mpr
+      (exists_ofPolyPoint_eq_iff.mp ⟨F, hF⟩)
+  obtain ⟨u, ⟨hu, rfl⟩, -⟩ :=
+    (existsUnique_mem_unipotent_conjCocharacter_eq_iff_comp_of_surjective hφ μ ν).mpr hG
+  exact ⟨u, hu, rfl, hG.unique ⟨mapDomain_mem_unipotent φ μ hu, (conjCocharacter_comp φ μ u).symm⟩
+    ⟨hw, h⟩⟩
+
 /-- The rational points of `P(gλg⁻¹)`, for a rational point `g`, are the `x` with `g⁻¹ x g` in
 `P(λ)`. -/
 theorem mem_parabolic_conjCocharacter_iff_inv_mul_mul_mem {l : H →ₐc[R] LaurentPolynomial R}
@@ -382,27 +432,41 @@ theorem mem_levi_conjCocharacter_iff_inv_mul_mul_mem {l : H →ₐc[R] LaurentPo
     x ∈ levi R (l.conjCocharacter g) ↔ g⁻¹ * x * g ∈ levi R l := by
   rw [mem_levi_conjCocharacter_iff, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
 
-/-- A set of rational points of `P(λ)` lies in a Levi subgroup `Z(pλp⁻¹)`, for a rational point `p`
-of `P(λ)`, exactly when the limit map of `P(λ)` agrees on it with conjugation by a rational point of
+/-- For a set `S` of rational points of `P(λ)`, the following are equivalent: `S` lies in a Levi
+subgroup `Z(pλp⁻¹)`, for a rational point `p` of `P(λ)`; the limit map of `P(λ)` agrees on `S` with
+conjugation by a rational point of `U(λ)`; it agrees on `S` with conjugation by a rational point of
 `P(λ)`. -/
-theorem exists_subset_levi_conjCocharacter_iff {l : H →ₐc[R] LaurentPolynomial R}
+theorem exists_subset_levi_conjCocharacter_tfae {l : H →ₐc[R] LaurentPolynomial R}
     {S : Set (WithConv (H →ₐ[R] R))} (hS : S ⊆ parabolic R l) :
-    (∃ p ∈ parabolic R l, S ⊆ levi R (l.conjCocharacter p)) ↔
-      ∃ q ∈ parabolic R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = q * x * q⁻¹ := by
-  constructor
-  · rintro ⟨p, hp, hle⟩
-    refine ⟨limit R l ⟨p, hp⟩ * p⁻¹,
-      mul_mem (levi_le_parabolic (limit_mem_levi _)) (inv_mem hp), fun x hx ↦ ?_⟩
+    [∃ p ∈ parabolic R l, S ⊆ levi R (l.conjCocharacter p),
+      ∃ u ∈ unipotent R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = u * x * u⁻¹,
+      ∃ q ∈ parabolic R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = q * x * q⁻¹].TFAE := by
+  tfae_have 1 → 2 := by
+    rintro ⟨p, hp, hle⟩
+    refine ⟨limit R l ⟨p, hp⟩ * p⁻¹, by simpa using inv_mem (mul_limit_inv_mem_unipotent hp),
+      fun x hx ↦ ?_⟩
     have hy := mem_levi_conjCocharacter_iff_inv_mul_mul_mem.mp (hle hx)
     have hxy : (⟨x, hS hx⟩ : parabolic R l) =
         ⟨p, hp⟩ * ⟨p⁻¹ * x * p, levi_le_parabolic hy⟩ * ⟨p, hp⟩⁻¹ :=
       Subtype.ext (by simp [mul_assoc])
     rw [hxy, map_mul, map_mul, map_inv, limit_of_mem_levi hy]
     group
-  · rintro ⟨q, hq, h⟩
+  tfae_have 2 → 3 := fun ⟨u, hu, h⟩ ↦ ⟨u, unipotent_le_parabolic hu, h⟩
+  tfae_have 3 → 1 := by
+    rintro ⟨q, hq, h⟩
     refine ⟨q⁻¹, inv_mem hq, fun x hx ↦ ?_⟩
     rw [SetLike.mem_coe, mem_levi_conjCocharacter_iff_inv_mul_mul_mem, inv_inv, ← h x hx]
     exact limit_mem_levi _
+  tfae_finish
+
+/-- A set of rational points of `P(λ)` lies in a Levi subgroup `Z(pλp⁻¹)`, for a rational point `p`
+of `P(λ)`, exactly when the limit map of `P(λ)` agrees on it with conjugation by a rational point of
+`P(λ)`. -/
+theorem exists_subset_levi_conjCocharacter_iff {l : H →ₐc[R] LaurentPolynomial R}
+    {S : Set (WithConv (H →ₐ[R] R))} (hS : S ⊆ parabolic R l) :
+    (∃ p ∈ parabolic R l, S ⊆ levi R (l.conjCocharacter p)) ↔
+      ∃ q ∈ parabolic R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = q * x * q⁻¹ :=
+  (exists_subset_levi_conjCocharacter_tfae hS).out 1 3
 
 end Points
 

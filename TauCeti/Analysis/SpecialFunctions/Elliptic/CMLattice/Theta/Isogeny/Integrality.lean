@@ -252,7 +252,7 @@ theorem exists_prod_subst_twistedTranslate_eq_prod_pow_mul (h : L.IsCMLattice d 
   have hYs : HasSubst ((taylorSeries (L.translatedY t a₁) 0).map ι) :=
     HasSubst.of_constantCoeff_zero' hY₀
   have hbs (i : σ) : HasSubst (b i) := HasSubst.of_constantCoeff_zero (hb i)
-  have ha := MvPowerSeries.hasSubst_powerSeries_subst hYs hbs
+  have ha := h.isNormalizedPointed.hasSubst_subst_translatedY ι hb
   -- On each factor, the series of `T_{v i} θ` at `ι (conj δ) z` is `θ ^ N` times `G i (y)`.
   choose u hu heq using fun i ↦
     h.exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_mul hd hsq ι hiso
