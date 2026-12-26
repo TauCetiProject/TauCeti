@@ -79,6 +79,8 @@ homomorphism of Conway, Theorem 2, which uses `(2 on d, 0 elsewhere)` for every 
   `x_{-1} ^ q(v)` for the quadratic form `q` of `Λ / 2Λ` and the image `v` of `x`.
 * `TauCeti.BinaryGolay.mul_eq_ofLoop_ofSign_polar_mul_swap`: the commutator of `x` and `y` is
   `x_{-1} ^ b(v, w)` for the polar form `b` of `q` and the images `v`, `w` of `x`, `y`.
+* `TauCeti.BinaryGolay.commute_iff_polar_reduceModTwo_leechModTwoHom_eq_zero`: so `x` and `y`
+  commute exactly when `b(v, w) = 0`.
 * `TauCeti.BinaryGolay.exists_mulAut_leechModTwoHom_eq_iff_mem_orthogonalGroup`: a linear
   automorphism of `Λ / 2Λ` is induced by an automorphism of `Q_x` exactly when it preserves `q`.
 
@@ -815,6 +817,16 @@ theorem mul_eq_ofLoop_ofSign_polar_mul_swap (x y : DiagonalExtension θ) :
       (QuadraticMap.polar (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo
         (leechModTwoHom θ x).toAdd (leechModTwoHom θ y).toAdd)) * (y * x) := by
   rw [polar_reduceModTwo_leechModTwoHom, ← DiagonalExtension.mul_eq_ofLoop_ofSign_mul_swap]
+
+/-- **Two elements of `Q_x` commute exactly when their images in `Λ / 2Λ` are orthogonal** for
+the inner product modulo two. -/
+theorem commute_iff_polar_reduceModTwo_leechModTwoHom_eq_zero (x y : DiagonalExtension θ) :
+    Commute x y ↔
+      QuadraticMap.polar (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo
+        (leechModTwoHom θ x).toAdd (leechModTwoHom θ y).toAdd = 0 := by
+  rw [commute_iff_eq, mul_eq_ofLoop_ofSign_polar_mul_swap θ x y, mul_eq_right]
+  exact (DiagonalExtension.ofLoop_injective.eq_iff' DiagonalExtension.ofLoop_one).trans
+    (ofSign_injective.eq_iff' ofSign_zero)
 
 /-! ### `Q_x` as an extension of `Λ / 2Λ`, and its automorphisms -/
 

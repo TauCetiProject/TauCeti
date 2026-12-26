@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FiniteLocallyFree
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Biprod
@@ -73,6 +73,10 @@ images along morphisms of schemes are the same functors (`Modules.pushforward_of
   morphism with flat stalk maps preserves finite limits.
 * `TauCeti.FormalScheme.Modules.isFinitePresentation_pullback_obj_of_presentation`: the inverse
   image of a module with a finite global presentation is coherent.
+* `TauCeti.FormalScheme.Modules.isFiniteLocallyFree_pullback`: the inverse image of a finite locally
+  free module is finite locally free.
+* `TauCeti.FormalScheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃`: inverse image
+  preserves short exact sequences whose last term is finite locally free.
 
 ## References
 
@@ -366,6 +370,21 @@ inverse image of the presentation is a finite global presentation. -/
 theorem isFinitePresentation_pullback_obj_of_presentation {M : Y.Modules} (P : M.Presentation)
     [P.IsFinite] : ((pullback f).obj M).IsFinitePresentation :=
   (P.map (pullback f) (pullbackObjUnitIso f).symm).isFinitePresentation
+
+/-- The inverse image of a finite locally free module is finite locally free. -/
+theorem isFiniteLocallyFree_pullback {F : Y.Modules}
+    (hF : SheafOfModules.isFiniteLocallyFree Y.ringCatSheaf F) :
+    SheafOfModules.isFiniteLocallyFree X.ringCatSheaf ((pullback f).obj F) :=
+  TauCeti.SheafOfModules.isFiniteLocallyFree_pullback (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
+    (toRingCatSheafHom f) hF
+
+/-- The inverse image of a short exact sequence of `𝒪_Y`-modules whose last term is finite locally
+free is short exact. No flatness of `f` is needed. -/
+theorem shortExact_map_pullback_of_isFiniteLocallyFree_X₃ {S : ShortComplex Y.Modules}
+    (hS : S.ShortExact) (h : SheafOfModules.isFiniteLocallyFree Y.ringCatSheaf S.X₃) :
+    (S.map (pullback f)).ShortExact :=
+  TauCeti.SheafOfModules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ (𝒪X := Y.sheaf)
+    (𝒪Y := X.sheaf) (toRingCatSheafHom f) hS h
 
 end Functorial
 

@@ -14,6 +14,7 @@ import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Topology.MetricSpace.ThickenedIndicator
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Topology.Instances.Real.IndicatorRat
+import TauCeti.Topology.LocallyClosed
 
 /-!
 # Functions of the first Baire class
@@ -106,8 +107,7 @@ private theorem eventually_dist_le_mem_residual [PseudoMetricSpace Y] {f : X →
       ⟨N, fun m hm ↦ mem_ofPred.1 (mem_iInter₂.1 (mem_iInter₂.1 hy m hm) N le_rfl)⟩)
   -- The points outside `⋃ N, interior (F N)` lie in the meagre union of the frontiers.
   have hmeagre : IsMeagre (⋃ N, interior (F N))ᶜ := by
-    refine (isMeagre_iUnion fun N ↦ ((isClosed_frontier).isNowhereDense_iff.2
-      (interior_frontier (hFc N))).isMeagre).mono fun x hx ↦ ?_
+    refine (isMeagre_iUnion fun N ↦ (hFc N).isNowhereDense_frontier.isMeagre).mono fun x hx ↦ ?_
     obtain ⟨N, hN⟩ := hcover x
     refine mem_iUnion.2 ⟨N, ?_⟩
     rw [(hFc N).frontier_eq]
