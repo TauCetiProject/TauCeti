@@ -53,6 +53,8 @@ Noetherian torsion-free module over a domain of characteristic zero.
 
 ## Main results
 
+* `IsSl2Triple.lie_h_mem_ker_toEnd_e`: the kernel of `e` is stable under `h`, over every
+  commutative ring.
 * `IsSl2Triple.finrank_ker_toEnd_e_eq_finrank_eigenspace_zero_add_finrank_eigenspace_one`:
   `dim ker e = dim M(0) + dim M(1)`.
 * `IsSl2Triple.ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f`: a vector killed by `h` and `e` is
@@ -73,6 +75,20 @@ public section
 open LieModule LieAlgebra Module
 
 namespace IsSl2Triple
+
+section Stable
+
+variable {K L M : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [AddCommGroup M] [Module K M]
+  [LieRingModule L M] [LieModule K L M] {h e f : L}
+
+/-- The kernel of `e` on a module is stable under `h`. -/
+theorem lie_h_mem_ker_toEnd_e (t : IsSl2Triple h e f) {m : M}
+    (hm : m ∈ LinearMap.ker (toEnd K L M e)) : ⁅h, m⁆ ∈ LinearMap.ker (toEnd K L M e) := by
+  rw [LinearMap.mem_ker, toEnd_apply_apply] at hm ⊢
+  rw [leibniz_lie, ← lie_skew e h, t.lie_h_e_nsmul]
+  simp [hm]
+
+end Stable
 
 /-! ### The invariants of the triple -/
 

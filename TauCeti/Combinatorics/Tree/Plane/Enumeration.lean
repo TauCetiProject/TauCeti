@@ -9,11 +9,13 @@ public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.Combinatorics.Enumerative.StarsAndBars
 public import Mathlib.Data.Nat.Choose.Multinomial
+public import Mathlib.Algebra.BigOperators.Finprod
 
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
 import TauCeti.Combinatorics.Tree.Plane.WeightedCycleLemma
+import TauCeti.Data.List.Finite
 import TauCeti.Data.Nat.Choose.Multinomial
 
 /-!
@@ -43,8 +45,15 @@ Taking this predicate to be equality of every letter count with a finitely suppo
 orderings of the multiset of degrees, whose number is `m.multinomial`
 (`Multiset.natCard_coe_eq_countPerms`).
 
+Sums of an arbitrary function over the forest codes of a given length satisfy a recursion on the
+first letter, `List.finsum_mem_isForestCode_succ`, which computes weighted counts of forests.
+
 ## Main results
 
+* `List.finite_setOf_length_eq_and_isForestCode`: there are finitely many forest codes for `r` of
+  length `n`.
+* `List.finsum_mem_isForestCode_succ`: a sum over the forest codes for `r + 1` of length `n + 1`,
+  split by the first letter.
 * `TauCeti.PlaneTree.card_planeTree_size`: the number of plane trees with `n` vertices.
 * `TauCeti.PlaneTree.finite_size_le`: there are finitely many plane trees with at most `n` vertices.
 * `TauCeti.PlaneTree.firstChildEquiv`: removing the first child of the root splits a plane tree with
@@ -82,6 +91,41 @@ orderings of the multiset of degrees, whose number is `m.multinomial`
 -/
 
 public section
+
+namespace List
+
+/-- There are finitely many forest codes for `r` of length `n`. -/
+theorem finite_setOf_length_eq_and_isForestCode (r n : ℕ) :
+    {w : List ℕ | w.length = n ∧ w.IsForestCode r}.Finite :=
+  (TauCeti.finite_setOf_length_eq_and_sum_le n n).subset fun _ hw ↦
+    ⟨hw.1, (Nat.le_add_right _ r).trans (hw.2.sum_add_eq_length.trans hw.1).le⟩
+
+/-- Summation over forest codes by their first letter: a forest code for `r + 1` of length `n + 1`
+is a letter `k ≤ n` followed by a forest code for `r + k` of length `n`. -/
+theorem finsum_mem_isForestCode_succ {M : Type*} [AddCommMonoid M] (F : List ℕ → M) (r n : ℕ) :
+    ∑ᶠ w ∈ {w : List ℕ | w.length = n + 1 ∧ w.IsForestCode (r + 1)}, F w =
+      ∑ k ∈ Finset.range (n + 1),
+        ∑ᶠ w ∈ {w : List ℕ | w.length = n ∧ w.IsForestCode (r + k)}, F (k :: w) := by
+  have hset : {w : List ℕ | w.length = n + 1 ∧ w.IsForestCode (r + 1)} =
+      ⋃ k ∈ (Finset.range (n + 1) : Set ℕ),
+        cons k '' {w | w.length = n ∧ w.IsForestCode (r + k)} := by
+    ext w
+    cases w with
+    | nil => simp
+    | cons k w =>
+      have hk (hw : w.IsForestCode (r + k)) : r + k ≤ w.length :=
+        hw.sum_add_eq_length ▸ Nat.le_add_left _ _
+      simp only [Set.mem_ofPred_eq, length_cons, isForestCode_cons_succ_iff, Set.mem_iUnion]
+      grind
+  rw [hset, finsum_mem_biUnion ?_ (Finset.finite_toSet _) fun k _ ↦
+    (finite_setOf_length_eq_and_isForestCode _ _).image _, finsum_mem_coe_finset]
+  · exact Finset.sum_congr rfl fun k _ ↦ finsum_mem_image (cons_injective.injOn)
+  · intro i _ j _ hij
+    refine Set.disjoint_left.2 ?_
+    rintro _ ⟨u, -, rfl⟩ ⟨v, -, h⟩
+    exact hij (cons.inj h).1.symm
+
+end List
 
 namespace TauCeti.PlaneTree
 
@@ -190,22 +234,6 @@ end TauCeti.PlaneTree
 
 namespace TauCeti.PlaneForest
 
-private def forestCountCodeEquiv {r n : ℕ} (P : List ℕ → Prop) :
-    {c : List ℕ // c.length = n ∧ c.IsForestCode r ∧ P c} ≃
-      {f : PlaneForest Unit // f.length = r ∧ f.size = n ∧ P f.degrees} where
-  toFun c := ⟨c.val.toPlaneForest, by
-    have hc := c.property.2.1
-    refine ⟨hc.length_toPlaneForest, ?_, ?_⟩
-    · rw [← PlaneForest.length_degrees, hc.degrees_toPlaneForest, c.property.1]
-    · rw [hc.degrees_toPlaneForest]
-      exact c.property.2.2⟩
-  invFun f := ⟨f.val.degrees, by
-    refine ⟨?_, ?_, f.property.2.2⟩
-    · rw [PlaneForest.length_degrees, f.property.2.1]
-    · simpa only [f.property.1] using f.val.isForestCode_degrees⟩
-  left_inv c := Subtype.ext c.property.2.1.degrees_toPlaneForest
-  right_inv f := Subtype.ext (PlaneForest.toPlaneForest_degrees f.val)
-
 /-- For a predicate `P` on words closed under rotation, `n` times the number of plane forests
 of `r` trees with `n` vertices whose degree word satisfies `P` equals `r` times the number of words
 `w` of length `n` with `w.sum + r = n` and `P w`:
@@ -218,8 +246,13 @@ theorem mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate (r n :
       r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} := by
   have hforest :
       Nat.card {c : List ℕ // c.length = n ∧ c.IsForestCode r ∧ P c} =
-        Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n ∧ P f.degrees} :=
-    Nat.card_congr (forestCountCodeEquiv P)
+        Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n ∧ P f.degrees} := by
+    have h := (bijOn_degrees r n).subset_right
+      (r := {c | c.length = n ∧ c.IsForestCode r ∧ P c}) fun c hc ↦ ⟨hc.1, hc.2.1⟩
+    refine (Nat.card_congr ((Equiv.subtypeEquivRight fun f ↦ ?_).trans (h.equiv _))).symm
+    refine ⟨fun hf ↦ ?_, fun hf ↦ ⟨hf.1.1, hf.1.2, hf.2.2.2⟩⟩
+    obtain ⟨hlen, hcode⟩ := (bijOn_degrees r n).mapsTo ⟨hf.1, hf.2.1⟩
+    exact ⟨⟨hf.1, hf.2.1⟩, hlen, hcode, hf.2.2⟩
   -- A predicate closed under rotation is invariant, since rotations can be undone.
   have hP' (w : List ℕ) (i : ℕ) : P (w.rotate i) ↔ P w := by
     refine ⟨fun h ↦ ?_, hP w i⟩

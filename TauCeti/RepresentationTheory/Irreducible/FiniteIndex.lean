@@ -14,7 +14,9 @@ public import TauCeti.RepresentationTheory.Irreducible
 # Irreducible representations and commutative subgroups of finite index
 
 Over an algebraically closed field, a finite-dimensional irreducible representation of a group `G`
-with a commutative subgroup `A` of finite index has dimension at most the index `[G : A]`.
+with a commutative subgroup `A` of finite index has dimension at most the index `[G : A]`. The bound
+is stated for `Module.finrank`, which is `0` for an infinite-dimensional representation, so finite
+dimension is not a hypothesis.
 
 A common eigenvector `v` of `A` exists
 (`TauCeti.exists_unitHom_jointEigenvector_of_pairwise_commute_of_isAlgClosed`). Writing an
@@ -24,9 +26,9 @@ nonzero subrepresentation. In an irreducible representation it is everything.
 
 ## Main results
 
-* `Representation.IsIrreducible.finrank_le_index`: an irreducible finite-dimensional
-  representation over an algebraically closed field has dimension at most the index of any
-  commutative subgroup of finite index.
+* `Representation.IsIrreducible.finrank_le_index`: an irreducible representation over an
+  algebraically closed field has `Module.finrank` at most the index of any commutative subgroup of
+  finite index.
 
 ## References
 
@@ -45,10 +47,13 @@ variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 /-- **Irreducible representations are no bigger than the index of a commutative subgroup.** Over
 an algebraically closed field, a finite-dimensional irreducible representation of `G` has dimension
 at most `[G : A]` for every commutative subgroup `A` of finite index: the translates of a common
-eigenvector of `A` by representatives of the cosets of `A` span it. -/
-theorem IsIrreducible.finrank_le_index [IsAlgClosed k] [FiniteDimensional k V]
+eigenvector of `A` by representatives of the cosets of `A` span it. For an infinite-dimensional
+representation `finrank k V` is `0`. -/
+theorem IsIrreducible.finrank_le_index [IsAlgClosed k]
     {ρ : Representation k G V} (h : ρ.IsIrreducible) (A : Subgroup G) [IsMulCommutative A]
     [A.FiniteIndex] : finrank k V ≤ A.index := by
+  by_cases hV : FiniteDimensional k V; swap
+  · exact (finrank_of_not_finite hV).trans_le (Nat.zero_le _)
   have := h.nontrivial
   obtain ⟨χ, v, hv0, hv⟩ :=
     TauCeti.exists_unitHom_jointEigenvector_of_pairwise_commute_of_isAlgClosed

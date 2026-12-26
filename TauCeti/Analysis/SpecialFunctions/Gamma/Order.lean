@@ -46,6 +46,8 @@ divisors of L-function records are assembled.
 
 * `Complex.meromorphicOrderAt_Gamma_neg_nat`, `Complex.meromorphicTrailingCoeffAt_Gamma_neg_nat`:
   Gamma has a simple pole at `-n`, with leading Laurent coefficient `(-1)^n / n!`.
+* `Complex.exists_inv_Gamma_eq_sub_pow_mul`: near any `s₀`, `1/Γ(s)` is `(s − s₀)^m q(s)` with `q`
+  analytic and nonzero at `s₀`, where `m = 1` at the poles of Gamma and `m = 0` elsewhere.
 * `Complex.meromorphicOrderAt_Gamma_eq_neg_one_iff`, `Complex.meromorphicOrderAt_Gamma_eq_zero_iff`:
   the order of Gamma is `-1` exactly at the nonpositive integers and `0` elsewhere.
 * `Complex.meromorphicOrderAt_Gammaℝ`, `Complex.meromorphicOrderAt_Gammaℂ`: the orders of `Γ_ℝ`
@@ -117,6 +119,23 @@ theorem analyticOrderAt_inv_Gamma_neg_nat (n : ℕ) :
   · rw [(hasDerivAt_inv_Gamma_neg_nat n).deriv]
     exact mul_ne_zero (pow_ne_zero _ (by norm_num))
       (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))
+
+open scoped Classical in
+/-- Near any `s₀`, `1/Γ(s)` is `(s − s₀)^m q(s)` with `q` analytic and nonzero at `s₀`, where
+`m = 1` if `s₀` is a pole of `Γ` and `m = 0` otherwise. -/
+theorem exists_inv_Gamma_eq_sub_pow_mul (s₀ : ℂ) : ∃ q : ℂ → ℂ, AnalyticAt ℂ q s₀ ∧
+    q s₀ ≠ 0 ∧ ∀ᶠ s in 𝓝 s₀,
+      (Gamma s)⁻¹ = (s - s₀) ^ (if ∃ n : ℕ, s₀ = -n then 1 else 0) * q s := by
+  have hi := differentiable_one_div_Gamma.analyticAt s₀
+  split_ifs with h
+  · obtain ⟨n, hn⟩ := h
+    have hord : analyticOrderAt (fun s : ℂ ↦ (Gamma s)⁻¹) s₀ = ↑(1 : ℕ) := by
+      rw [hn, Nat.cast_one, analyticOrderAt_inv_Gamma_neg_nat]
+    obtain ⟨q, hq, hq0, he⟩ := hi.analyticOrderAt_eq_natCast.mp hord
+    exact ⟨q, hq, hq0, he.mono fun s hs ↦ by simpa only [pow_one, smul_eq_mul] using hs⟩
+  · simp only [not_exists] at h
+    exact ⟨fun s ↦ (Gamma s)⁻¹, hi, inv_ne_zero (Gamma_ne_zero h),
+      Eventually.of_forall fun s ↦ by rw [pow_zero, one_mul]⟩
 
 /-- Gamma has a simple pole at each nonpositive integer. -/
 @[simp]
