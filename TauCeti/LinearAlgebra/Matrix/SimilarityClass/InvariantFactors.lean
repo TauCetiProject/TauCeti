@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.RingTheory.Ideal.MonicSpan
 import TauCeti.Algebra.Module.InvariantFactors
 import TauCeti.LinearAlgebra.Matrix.SimilarityClass
 import TauCeti.RingTheory.Polynomial.QuotientSpan
@@ -75,16 +76,11 @@ theorem existsUnique_invariantFactorChains_linearEquiv {V : Type*} [AddCommGroup
     [Module.Finite K V] (g : Module.End K V) (hV : finrank K V = n) :
     ∃! h : Fin n → K[X], h ∈ invariantFactorChains K n ∧
       Nonempty (AEval' g ≃ₗ[K[X]] ∀ i, K[X] ⧸ Ideal.span {h i}) := by
-  classical
   -- A basis of `V` over `K` generates it over `K[X]`.
   let b := finBasisOfFinrankEq K V hV
   have hb : Submodule.span K[X] (Set.range (AEval'.of g ∘ b)) = ⊤ := by
-    refine Submodule.eq_top_iff'.2 fun x ↦ ?_
-    obtain ⟨w, rfl⟩ := (AEval'.of g).surjective x
-    rw [← b.sum_repr w, map_sum]
-    refine sum_mem fun i _ ↦ ?_
-    rw [map_smul]
-    exact Submodule.smul_of_tower_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+    rw [← Basis.coe_map]
+    exact Submodule.span_eq_top_of_span_eq_top K K[X] _ (b.map (AEval'.of g)).span_eq
   obtain ⟨I, ⟨hI, ⟨e⟩⟩, huniq⟩ := existsUnique_monotone_linearEquiv_pi_quotient _ hb
   -- The ideals are nonzero since `K[X]` has infinite dimension.
   have hI0 (i : Fin n) : I i ≠ ⊥ := by
@@ -95,17 +91,11 @@ theorem existsUnique_invariantFactorChains_linearEquiv {V : Type*} [AddCommGroup
     have : Module.Finite K (K[X] ⧸ I i) := .of_surjective (p.restrictScalars K) hp
     exact Polynomial.not_finite (.equiv
       ((Submodule.quotEquivOfEqBot (I i) h0).restrictScalars K))
-  let h (i : Fin n) : K[X] := normalize (Submodule.IsPrincipal.generator (I i))
-  have hspan (i : Fin n) : Ideal.span {h i} = I i := by
-    rw [show Ideal.span {h i} = _ from
-      Ideal.span_singleton_eq_span_singleton.2 (normalize_associated _),
-      Ideal.span_singleton_generator]
-  have hmonic (i : Fin n) : (h i).Monic :=
-    monic_normalize fun h0 ↦ hI0 i ((Submodule.IsPrincipal.eq_bot_iff_generator_eq_zero _).2 h0)
+  choose h hmonic hspan using fun i ↦ Polynomial.exists_monic_span (I i) (hI0 i)
   have e' : AEval' g ≃ₗ[K[X]] ∀ i, K[X] ⧸ Ideal.span {h i} :=
-    e.trans (LinearEquiv.piCongrRight fun i ↦ Submodule.quotEquivOfEq _ _ (hspan i).symm)
+    e.trans (LinearEquiv.piCongrRight fun i ↦ Submodule.quotEquivOfEq _ _ (hspan i))
   refine ⟨h, ⟨⟨hmonic, fun i j hij ↦ ?_, ?_⟩, ⟨e'⟩⟩, fun h' ⟨⟨hm', hdvd', _⟩, ⟨f⟩⟩ ↦ ?_⟩
-  · rw [← Ideal.span_singleton_le_span_singleton, hspan i, hspan j]
+  · rw [← Ideal.span_singleton_le_span_singleton, ← hspan i, ← hspan j]
     exact hI hij
   · rw [← finrank_pi_quotient_span_eq_sum_natDegree hmonic, ← (e'.restrictScalars K).finrank_eq,
       ← hV]
@@ -113,7 +103,7 @@ theorem existsUnique_invariantFactorChains_linearEquiv {V : Type*} [AddCommGroup
   · have := huniq (fun i ↦ Ideal.span {h' i})
       ⟨fun i j hij ↦ Ideal.span_singleton_le_span_singleton.2 (hdvd' i j hij), ⟨f⟩⟩
     refine funext fun i ↦ eq_of_monic_of_associated (hm' i) (hmonic i) ?_
-    rw [← Ideal.span_singleton_eq_span_singleton, hspan]
+    rw [← Ideal.span_singleton_eq_span_singleton, ← hspan]
     exact congrFun this i
 
 /-- Every family in `invariantFactorChains K n` consists of the invariant factors of a matrix. -/

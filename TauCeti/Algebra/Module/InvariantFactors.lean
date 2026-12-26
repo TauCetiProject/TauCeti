@@ -11,9 +11,12 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.RingTheory.Ideal.Colon
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
+import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Invariant factors of a module, as a chain of ideals
@@ -69,15 +72,10 @@ section Unique
 
 variable {n : ℕ} {I J : Fin n → Ideal R}
 
-/-- The action of `r` on the class of `x` in `R ⧸ I`. -/
-private theorem smul_quotient_mk (I : Ideal R) (r x : R) :
-    r • Ideal.Quotient.mk I x = Ideal.Quotient.mk I (r * x) := by
-  rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, map_mul]
-
 /-- The multiple `r eᵢ` of a generator of `∏ i, R ⧸ I i` is the class of `r` in the `i`-th place. -/
 private theorem smul_single_one (i : Fin n) (r : R) :
     r • (Pi.single i 1 : ∀ i, R ⧸ I i) = Pi.single i (Ideal.Quotient.mk (I i) r) := by
-  rw [← Pi.single_smul, ← map_one (Ideal.Quotient.mk (I i)), smul_quotient_mk, mul_one]
+  rw [← Pi.single_smul, ← map_one (Ideal.Quotient.mk (I i)), Ideal.Quotient.smul_mk, mul_one]
 
 /-- If `a` lies in the `k`-th ideal of a chain, the multiples of `a` in `∏ i, R ⧸ I i` are generated
 by the `k` elements `a eᵢ`, `i < k`. -/
@@ -126,7 +124,7 @@ private theorem mem_of_span_range_eq (hI : Monotone I) {k : Fin n} {a : R}
     obtain ⟨y, -, hy⟩ := (mem_smul_pointwise_iff_exists _ _ _).1
       (hv.le (subset_span (Set.mem_range_self j)))
     choose x hx using fun i ↦ Ideal.Quotient.mk_surjective (y i)
-    exact ⟨x, fun i ↦ by rw [← hy, Pi.smul_apply, ← hx, smul_quotient_mk]⟩
+    exact ⟨x, fun i ↦ by rw [← hy, Pi.smul_apply, ← hx, Ideal.Quotient.smul_mk]⟩
   choose x hx using hx
   have hc (i : Fin (k + 1)) : ∃ c : Fin k → R, ∑ j, c j • v j = a • Pi.single (ι i) 1 :=
     (mem_span_range_iff_exists_fun R).1 (hv.ge (smul_mem_pointwise_smul _ _ _ mem_top))
@@ -141,7 +139,7 @@ private theorem mem_of_span_range_eq (hI : Monotone I) {k : Fin n} {a : R}
       · simp
       · simp [hil, (Fin.castLE_injective _).ne hil.symm, ι]
     have h := congrFun ((hc i).trans (smul_single_one _ a)) (ι l)
-    simp only [hsingle, Finset.sum_apply, Pi.smul_apply, hx, smul_quotient_mk, ← map_sum] at h
+    simp only [hsingle, Finset.sum_apply, Pi.smul_apply, hx, Ideal.Quotient.smul_mk, ← map_sum] at h
     rw [smul_eq_mul, sub_mul, map_sub, ← h, sub_eq_zero, Matrix.mul_apply, Finset.sum_mul]
     simp only [Matrix.of_apply, mul_assoc, mul_comm a]
   simpa using colon_eq_top_iff_subset.1 htop
@@ -301,27 +299,17 @@ private theorem exists_linearEquiv_pi_quotient {n : ℕ} (v : Fin n → M)
   let g := Fintype.linearCombination R v
   have hg : LinearMap.range g = ⊤ := by rw [Fintype.range_linearCombination, hv]
   obtain ⟨m, snf⟩ := smithNormalForm (Pi.basisFun R (Fin n)) (LinearMap.ker g)
-  -- `J i` is the ideal of the `i`-th coordinates of the relations.
-  let J (i : Fin n) : Ideal R := (LinearMap.ker g).map (snf.bM.coord i)
-  have hJ : (LinearMap.ker g).map (snf.bM.equivFun : (Fin n → R) →ₗ[R] _) = pi Set.univ J := by
-    ext y
-    refine ⟨?_, fun hy ↦ ⟨snf.bM.equivFun.symm y, ?_,
-      snf.bM.equivFun.apply_symm_apply y⟩⟩
-    · rintro ⟨x, hx, rfl⟩ i -
-      exact ⟨x, hx, by simp⟩
-    · rw [Module.Basis.equivFun_symm_apply]
-      refine sum_mem fun i _ ↦ ?_
-      obtain ⟨z, hz, hzi⟩ := hy i (Set.mem_univ i)
-      rw [← hzi, Module.Basis.coord_apply]
-      by_cases hi : i ∈ Set.range snf.f
-      · obtain ⟨j, rfl⟩ := hi
-        have := snf.repr_apply_embedding_eq_repr_smul (m := ⟨z, hz⟩) (i := j)
-        rw [this, map_smul, _root_.smul_apply, smul_eq_mul, mul_comm, mul_smul, ← snf.snf]
-        exact smul_mem _ _ (snf.bN j).property
-      · rw [snf.repr_eq_zero_of_notMem_range ⟨z, hz⟩ hi, zero_smul]
-        exact zero_mem _
-  exact ⟨J, ⟨(g.quotKerEquivOfSurjective (LinearMap.range_eq_top.1 hg)).symm.trans <|
-    (Submodule.Quotient.equiv _ _ snf.bM.equivFun hJ).trans (quotientPi J)⟩⟩
+  -- The relations are spanned by the rescaled basis vectors `a i • bM i`; `a` is zero off `snf.f`.
+  let a : Fin n → R := Function.extend snf.f snf.a 0
+  have ha (i : Fin n) (hi : i ∉ Set.range snf.f) : a i • snf.bM i = 0 := by
+    simp only [a, Function.extend_apply' _ _ _ hi, Pi.zero_apply, zero_smul]
+  have hker : LinearMap.ker g = span R (Set.range fun i ↦ a i • snf.bM i) := by
+    refine snf.eq_span_range_smul.trans ?_
+    rw [span_range_eq_span_range_comp_of_eq_zero snf.f ha]
+    simp only [Function.comp_def, a, snf.f.injective.extend_apply]
+  exact ⟨fun i ↦ Ideal.span {a i},
+    ⟨(g.quotKerEquivOfSurjective (LinearMap.range_eq_top.1 hg)).symm.trans <|
+      (quotEquivOfEq _ _ hker).trans (snf.bM.quotientSpanSMulEquiv a)⟩⟩
 
 /-- **The structure theorem over a principal ideal domain, in invariant-factor form**: a module
 generated by `n` elements is isomorphic to `∏ i : Fin n, R ⧸ I i` for exactly one chain of ideals
