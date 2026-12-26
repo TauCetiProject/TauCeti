@@ -11,7 +11,6 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.RingTheory.IntegralClosure.Pi
 import TauCeti.RingTheory.MvPolynomial.Groebner.ZeroDimensional
 import TauCeti.RingTheory.MvPolynomial.Quotient.Variables
-import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.InfinitelyManyVariables
 import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
 /-!
@@ -27,7 +26,7 @@ The standard monomial criterion is `MonomialOrder.finite_quotient_iff_finite_sta
 The univariate relations express algebraicity of the variable classes by
 `Ideal.isAlgebraic_quotient_mk_X_iff`. Over a field this is integrality, so
 `Ideal.moduleFinite_quotient_of_forall_exists_ne_zero_and_toMvPolynomial_mem` follows
-from `TauCeti.finite_iff_forall_moduleFinite_quotient_of_isIntegral`.
+from `Ideal.moduleFinite_quotient_iff_forall_isIntegral`.
 
 For the geometric test, `Ideal.finite_zeroLocus` gives finiteness over any extension in the
 forward direction. Conversely, `Ideal.moduleFinite_quotient_of_finite_zeroLocus` uses
@@ -35,7 +34,18 @@ forward direction. Conversely, `Ideal.moduleFinite_quotient_of_finite_zeroLocus`
 closure of the base field. For each variable, all its values at the algebraic
 points satisfy a common equation over the base field by `TauCeti.isIntegral_pi_iff`.
 The Nullstellensatz (`MvPolynomial.vanishingIdeal_zeroLocus_eq_radical`) puts a power of each
-equation in the ideal.
+equation in the ideal. The two directions are combined in
+`Ideal.moduleFinite_quotient_iff_finite_zeroLocus`. For the corresponding statement about algebra
+maps out of an arbitrary algebra of finite type, see `TauCeti.moduleFinite_iff_finite_algHom`.
+
+Each hypothesis is needed. For `σ = ℕ`, the squares of the variables generate an ideal that has a
+pure power of each variable as a leading monomial
+(`MonomialOrder.exists_degree_eq_single_span_range_X_sq`) and a univariate relation in each
+variable, whose only point is the origin, with an infinite-dimensional quotient
+(`TauCeti.not_moduleFinite_quotient_span_range_X_sq`). Over a field `F` that is not algebraically
+closed, some ideal of `F[X₀, X₁]` has the origin as its only point in `F²` and an
+infinite-dimensional quotient (`TauCeti.exists_zeroLocus_eq_singleton_zero_and_not_moduleFinite`);
+over `ℝ` the ideal `(x ^ 2 + y ^ 2)` is an example.
 
 ## References
 
@@ -57,7 +67,7 @@ theorem Ideal.moduleFinite_quotient_of_forall_exists_ne_zero_and_toMvPolynomial_
     [Field k] [Finite σ] (I : Ideal (MvPolynomial σ k))
     (h : ∀ i, ∃ p : Polynomial k, p ≠ 0 ∧ p.toMvPolynomial i ∈ I) :
     Module.Finite k (MvPolynomial σ k ⧸ I) :=
-  TauCeti.finite_iff_forall_moduleFinite_quotient_of_isIntegral.mp ‹Finite σ› I fun i ↦
+  I.moduleFinite_quotient_iff_forall_isIntegral.mpr fun i ↦
     isAlgebraic_iff_isIntegral.mp ((I.isAlgebraic_quotient_mk_X_iff i).mpr (h i))
 
 /-- In finitely many variables, finitely many points over an algebraically closed extension
@@ -82,6 +92,16 @@ theorem Ideal.moduleFinite_quotient_of_finite_zeroLocus [Field k] [Finite σ]
   obtain ⟨n, hn⟩ := Ideal.mem_radical_iff.mp hrad
   exact ⟨p ^ n, pow_ne_zero n hp, by rwa [map_pow]⟩
 
+/-- **Finite dimension through points.** For finitely many variables, the quotient of
+`MvPolynomial σ k` by an ideal `I` is finite-dimensional over `k` if and only if `I` has finitely
+many points over an algebraically closed field `K` containing `k`. Algebraic closedness is needed:
+`(x ^ 2 + y ^ 2)` in `ℝ[x, y]` has the single real point `(0, 0)` and an infinite-dimensional
+quotient. -/
+theorem Ideal.moduleFinite_quotient_iff_finite_zeroLocus [Field k] [Finite σ]
+    (K : Type*) [Field K] [IsAlgClosed K] [Algebra k K] (I : Ideal (MvPolynomial σ k)) :
+    Module.Finite k (MvPolynomial σ k ⧸ I) ↔ (zeroLocus K I).Finite :=
+  ⟨fun _ ↦ I.finite_zeroLocus K, I.moduleFinite_quotient_of_finite_zeroLocus⟩
+
 /-- **The finiteness theorem.** For an ideal in finitely many variables over a field, the
 following are equivalent for any monomial order and any algebraically closed extension.
 They are finite dimension of the quotient, finitely many standard monomials, a pure power of each
@@ -96,12 +116,10 @@ theorem MonomialOrder.finiteness_tfae [Field k] [Finite σ] (m : MonomialOrder �
       ∀ i : σ, ∃ p : Polynomial k, p ≠ 0 ∧ p.toMvPolynomial i ∈ I,
       (zeroLocus K I).Finite] := by
   tfae_have 1 ↔ 2 := m.finite_quotient_iff_finite_standardMonomials I
-  tfae_have 2 → 3 := m.exists_degree_eq_single_of_finite_standardMonomials
-  tfae_have 3 → 2 := m.finite_standardMonomials_of_forall_exists_degree_eq_single
+  tfae_have 2 ↔ 3 := m.finite_standardMonomials_iff_forall_exists_degree_eq_single
   tfae_have 1 → 4 := fun _ ↦ I.exists_ne_zero_and_toMvPolynomial_mem_of_finite_quotient
   tfae_have 4 → 1 := I.moduleFinite_quotient_of_forall_exists_ne_zero_and_toMvPolynomial_mem
-  tfae_have 1 → 5 := fun _ ↦ I.finite_zeroLocus K
-  tfae_have 5 → 1 := I.moduleFinite_quotient_of_finite_zeroLocus
+  tfae_have 1 ↔ 5 := I.moduleFinite_quotient_iff_finite_zeroLocus K
   tfae_finish
 
 section Examples

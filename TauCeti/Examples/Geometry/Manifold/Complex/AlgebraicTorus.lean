@@ -170,21 +170,24 @@ theorem nonempty_singularHomology_affineZeroLocus_algebraicTorusEquations_linear
     (ModuleCat.of ℤ ℤ)
   rwa [Nat.card_eq_fintype_card] at h
 
+/-- The rational homology group `H_{card ι}` of `(ℂ*)^ι` is nonzero. -/
+private theorem not_isZero_singularHomology_affineZeroLocus_algebraicTorusEquations
+    [Fintype ι] :
+    ¬ IsZero (((singularHomologyFunctor (ModuleCat.{u} (ULift.{u} ℚ)) (Fintype.card ι)).obj
+      (ModuleCat.of (ULift.{u} ℚ) (ULift.{u} ℚ))).obj
+        (TopCat.of (affineZeroLocus (algebraicTorusEquations ℂ ι)))) := fun h ↦ by
+  simpa [Nat.card_eq_fintype_card] using ModuleCat.finrank_eq_zero_of_isZero h
+
 /-- **Every CW model of `(ℂ*)ⁿ` has an `n`-cell.** If the zero locus of `xᵢ yᵢ - 1` is homotopy
 equivalent to a CW complex, then that complex has a cell of dimension `card ι`: the top homology
 group `H_{card ι}` of the torus does not vanish. -/
 theorem nonempty_cell_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations
     [Fintype ι] {X : Type u} [TopologicalSpace X] [T2Space X] [CWComplex (univ : Set X)]
     (e : affineZeroLocus (algebraicTorusEquations ℂ ι) ≃ₕ X) :
-    Nonempty (cell (univ : Set X) (Fintype.card ι)) := by
-  -- As in `TauCeti.not_exists_cwComplex_homotopyEquiv_isEmpty_cell_gt_compl_zero_fin_two`, a
-  -- missing cell in the top degree would kill the nonzero top homology.
-  by_contra! h
-  let K := ULift.{u} ℚ
-  have h0 := ModuleCat.finrank_eq_zero_of_isZero
-    ((e.trans (Homeomorph.Set.univ X).symm.toHomotopyEquiv).isZero_singularHomology_of_isEmpty_cell
-      (ModuleCat.of K K) (Fintype.card ι))
-  simp [Nat.card_eq_fintype_card] at h0
+    Nonempty (cell (univ : Set X) (Fintype.card ι)) :=
+  ContinuousMap.HomotopyEquiv.nonempty_cell_of_not_isZero_singularHomology
+    (e.trans (Homeomorph.Set.univ X).symm.toHomotopyEquiv) _ _
+    (not_isZero_singularHomology_affineZeroLocus_algebraicTorusEquations ι)
 
 /-- **`(ℂ*)ⁿ` has no CW model of dimension less than `n`.** If the zero locus of `xᵢ yᵢ - 1` is
 homotopy equivalent to a CW complex without cells above dimension `d`, then `card ι ≤ d`. -/
@@ -192,11 +195,9 @@ theorem card_le_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquatio
     {X : Type u} [TopologicalSpace X] [T2Space X] [CWComplex (univ : Set X)]
     (e : affineZeroLocus (algebraicTorusEquations ℂ ι) ≃ₕ X) {d : ℕ}
     (hd : ∀ m, d < m → IsEmpty (cell (univ : Set X) m)) :
-    Fintype.card ι ≤ d := by
-  by_contra! hlt
-  obtain ⟨c⟩ :=
-    nonempty_cell_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations ι e
-  exact (hd _ hlt).false c
+    Fintype.card ι ≤ d :=
+  (e.trans (Homeomorph.Set.univ X).symm.toHomotopyEquiv).le_of_not_isZero_singularHomology _
+    (not_isZero_singularHomology_affineZeroLocus_algebraicTorusEquations ι) hd
 
 /-- **The Andreotti–Frankel bound for `(ℂ*)ⁿ`.** The zero locus of `xᵢ yᵢ - 1` in `ℂ^(ι ⊕ ι)`,
 of complex dimension `card ι`, is homotopy equivalent to a finite-dimensional Hausdorff CW complex

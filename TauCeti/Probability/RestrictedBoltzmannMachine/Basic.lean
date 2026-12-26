@@ -288,20 +288,26 @@ theorem visibleKernel_real_singleton (θ : Params ι κ) (h : κ → Bool) (v : 
     Probability.measureReal_bernoulliMeasure_sigmoid_singleton _ _
 
 /-- Given `v`, every hidden configuration has positive conditional probability. -/
+theorem hiddenKernel_real_singleton_pos (θ : Params ι κ) (v : ι → Bool) (h : κ → Bool) :
+    0 < (hiddenKernel θ v).real {h} := by
+  rw [hiddenKernel_real_singleton]
+  exact Finset.prod_pos fun i _ ↦ sigmoid_pos _
+
+/-- Given `h`, every visible configuration has positive conditional probability. -/
+theorem visibleKernel_real_singleton_pos (θ : Params ι κ) (h : κ → Bool) (v : ι → Bool) :
+    0 < (visibleKernel θ h).real {v} := by
+  rw [visibleKernel_real_singleton]
+  exact Finset.prod_pos fun j _ ↦ sigmoid_pos _
+
+/-- Given `v`, every hidden configuration has positive conditional probability. -/
 theorem hiddenKernel_singleton_pos (θ : Params ι κ) (v : ι → Bool) (h : κ → Bool) :
-    0 < hiddenKernel θ v {h} := by
-  have hpos : 0 < (hiddenKernel θ v).real {h} := by
-    rw [hiddenKernel_real_singleton]
-    exact Finset.prod_pos fun i _ ↦ sigmoid_pos _
-  exact (ENNReal.toReal_pos_iff.1 hpos).1
+    0 < hiddenKernel θ v {h} :=
+  (ENNReal.toReal_pos_iff.1 (hiddenKernel_real_singleton_pos θ v h)).1
 
 /-- Given `h`, every visible configuration has positive conditional probability. -/
 theorem visibleKernel_singleton_pos (θ : Params ι κ) (h : κ → Bool) (v : ι → Bool) :
-    0 < visibleKernel θ h {v} := by
-  have hpos : 0 < (visibleKernel θ h).real {v} := by
-    rw [visibleKernel_real_singleton]
-    exact Finset.prod_pos fun j _ ↦ sigmoid_pos _
-  exact (ENNReal.toReal_pos_iff.1 hpos).1
+    0 < visibleKernel θ h {v} :=
+  (ENNReal.toReal_pos_iff.1 (visibleKernel_real_singleton_pos θ h v)).1
 
 /-- Given `v`, hidden unit `i` is on with probability `sigmoid (hiddenField θ v i)`. -/
 theorem hiddenKernel_real_setOf_eq_true (θ : Params ι κ) (v : ι → Bool) (i : κ) :

@@ -56,8 +56,8 @@ theorem memLp_eval (hX : IsLevyProcessInLaw X P) {p : ℝ≥0∞} {s : ℝ≥0} 
   have := hX.isProbabilityMeasure
   -- For `t ≤ s`, `X s = X t + (X s - X t)` with independent summands.
   have hle (t : ℝ≥0) (ht : t ≤ s) : MemLp (X t) p P :=
-    (hX.indepFun_eval_sub ht).memLp_left_of_memLp_add (hX.aemeasurable t)
-      ((hX.measurable s).sub (hX.measurable t)).aemeasurable (by simpa using hXs)
+    (hX.indepFun_eval_sub ht).memLp_left_of_memLp_add (hX.aemeasurable t).aestronglyMeasurable
+      ((hX.measurable s).sub (hX.measurable t)).aestronglyMeasurable (by simpa using hXs)
   -- An increment over an interval of length `s` has the law of `X s`.
   have hstep (r : ℝ≥0) (hr : MemLp (X r) p P) : MemLp (X (r + s)) p P := by
     have hinc : MemLp (fun ω ↦ X (r + s) ω - X r ω) p P :=

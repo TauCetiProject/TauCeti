@@ -568,6 +568,20 @@ variable [NonUnitalNonAssocSemiring A] [Module R A] [IsScalarTower R A A] [SMulC
     tmul 𝒜 ℬ χ a₁ 1 * tmul 𝒜 ℬ χ a₂ b₂ = tmul 𝒜 ℬ χ (a₁ * a₂) b₂ := by
   rw [tmul_mul_tmul_of_mem_zero_left 𝒜 ℬ χ a₁ (SetLike.one_mem_graded ℬ) a₂ b₂, one_mul]
 
+variable [NonUnitalNonAssocSemiring A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+  [NonAssocSemiring B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
+  (𝒜 : G₁ → Submodule R A) (ℬ : G₂ → Submodule R B)
+  [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ] [SetLike.GradedOne ℬ]
+  (χ : AddChar G₂ (AddChar G₁ R)) in
+/-- On underlying tensors, left multiplication by `a ⊗ₜ 1` is left multiplication by `a` on the
+first factor. -/
+theorem toTensorProduct_tmul_one_mul (a : A) (z : BraidedTensorProduct R 𝒜 ℬ χ) :
+    (tmul 𝒜 ℬ χ a 1 * z).toTensorProduct =
+      (LinearMap.mulLeft R a).rTensor B z.toTensorProduct := by
+  induction z using inductionOn with
+  | tmul a₂ b₂ => simp
+  | add y z hy hz => simp only [mul_add, toTensorProduct_add, map_add, hy, hz]
+
 variable [Semiring A] [Algebra R A]
   [NonUnitalNonAssocSemiring B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
   (𝒜 : G₁ → Submodule R A) (ℬ : G₂ → Submodule R B)

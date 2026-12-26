@@ -40,6 +40,8 @@ In namespace `TauCeti.IsAsymptoticallyEuclideanEnd`:
   transition map pulls back the metric coefficients of `φ₂` to those of `φ₁` near infinity.
 * `tendsto_cobounded_toPartialDiffeomorph_symm_comp`: composing any map tending to infinity in `M`
   and eventually landing in the image of `φ₂` with `φ₂⁻¹` tends to infinity in Euclidean space.
+* `eventually_mem_image_of_frequently_mem_image`: two ends whose images meet arbitrarily far out
+  parametrize the same end; `eventually_mem_image_comm`: this relation is symmetric.
 * `isEquivalent_norm_toPartialDiffeomorph_symm_comp`: for two ends of positive order, the
   transition map satisfies `‖φ₂⁻¹ (φ₁ x)‖ ~ ‖x‖`.
 * `exists_forall_isSymbolAtInfinity_sub_toPartialDiffeomorph_symm_comp` and
@@ -146,6 +148,62 @@ theorem tendsto_cobounded_toPartialDiffeomorph_symm_comp {α : Type*} {l : Filte
   exact hnot ⟨(h₂.toPartialDiffeomorph.symm ∘ φ₁) x,
     ⟨h₂.toPartialDiffeomorph_symm_mem hx, mem_closedBall_zero_iff.2 hlt.le⟩,
     h₂.apply_toPartialDiffeomorph_symm_apply hx⟩
+
+/-- **Two parametrizations that meet arbitrarily far out parametrize the same end.** Let `φ₁` and
+`φ₂` be asymptotically Euclidean ends of positive order in dimension `n ≥ 2`. If `φ₁ x` lies in the
+image of `φ₂` for some `x` of arbitrarily large norm, then `φ₂ y` lies in the image of `φ₁` for all
+`y` of large norm. -/
+theorem eventually_mem_image_of_frequently_mem_image {t₁ t₂ R₁ R₂ : ℝ}
+    {φ₁ φ₂ : EuclideanSpace ℝ (Fin n) → M}
+    (h₂ : IsAsymptoticallyEuclideanEnd I t₂ R₂ φ₂)
+    (h₁ : IsAsymptoticallyEuclideanEnd I t₁ R₁ φ₁) (hn : 1 < n) (ht₁ : 0 < t₁) (ht₂ : 0 < t₂)
+    (hmeet : ∃ᶠ x in cobounded _,
+      φ₁ x ∈ φ₂ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ) :
+    ∀ᶠ y in cobounded _, φ₂ y ∈ φ₁ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₁)ᶜ := by
+  have hext (R : ℝ) : ∀ᶠ x in cobounded _, x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ :=
+    isBounded_def.1 isBounded_closedBall
+  -- Beyond some radius `ρ ≥ R₂`, `φ₂` avoids the image of the annulus `R₁ < ‖x‖ ≤ R₁ + 1`.
+  obtain ⟨ρ, hρR, hρ⟩ : ∃ ρ, R₂ ≤ ρ ∧ ∀ y ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) ρ)ᶜ,
+      φ₂ y ∉ φ₁ '' ((closedBall 0 R₁)ᶜ ∩ closedBall 0 (R₁ + 1)) := by
+    obtain ⟨r, -, hr⟩ :=
+      (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).eventually_iff.1
+        (h₂.tendsto_cobounded ht₂ (isBounded_def.1 (h₁.isBounded_image_inter_closedBall (R₁ + 1))))
+    exact ⟨max R₂ r, le_max_left _ _, fun y hy ↦
+      hr (compl_subset_compl.2 (closedBall_subset_closedBall (le_max_right _ _)) hy)⟩
+  -- So the connected set `φ₂ '' {y | ρ < ‖y‖}` contains no limit point of the open set
+  -- `φ₁ '' {x | R₁ + 1 < ‖x‖}` outside that open set.
+  have hconn : IsPreconnected (φ₂ '' (closedBall 0 ρ)ᶜ) :=
+    ((h₂.mono_radius hρR).isPathConnected_image hn).isConnected.isPreconnected
+  have hcl : closure (φ₁ '' (closedBall 0 (R₁ + 1))ᶜ) ∩ φ₂ '' (closedBall 0 ρ)ᶜ ⊆
+      φ₁ '' (closedBall 0 (R₁ + 1))ᶜ := by
+    rintro _ ⟨hyc, y, hy, rfl⟩
+    obtain ⟨x, hx, hxy⟩ : φ₂ y ∈ φ₁ '' {x | R₁ + 1 ≤ ‖x‖} :=
+      closure_minimal (image_mono fun x hx ↦ le_of_lt (by simpa using hx))
+        (h₁.isClosed_image_setOf_le_norm ht₁ (lt_add_one R₁)) hyc
+    exact ⟨x, fun hxR ↦ hρ y hy
+      ⟨x, ⟨by simpa using (lt_add_one R₁).trans_le hx, hxR⟩, hxy⟩, hxy⟩
+  -- The two sets meet, since the images of the ends meet arbitrarily far out.
+  obtain ⟨x, ⟨y, hy, hyx⟩, hx, hxρ⟩ := (hmeet.and_eventually ((hext (R₁ + 1)).and
+    (h₁.tendsto_cobounded ht₁
+      (isBounded_def.1 (h₂.isBounded_image_inter_closedBall ρ))))).exists
+  have hsub := hconn.subset_of_closure_inter_subset
+    (h₁.mono_radius (lt_add_one R₁).le).isOpen_image
+    ⟨φ₁ x, ⟨y, fun hyρ ↦ hxρ ⟨y, ⟨hy, hyρ⟩, hyx⟩, hyx⟩, mem_image_of_mem φ₁ hx⟩ hcl
+  exact (hext ρ).mono fun y hy ↦ image_mono
+    (compl_subset_compl.2 (closedBall_subset_closedBall (lt_add_one R₁).le))
+    (hsub (mem_image_of_mem φ₂ hy))
+
+/-- **Parametrizing the same end is a symmetric relation.** For asymptotically Euclidean ends `φ₁`
+and `φ₂` of positive order in dimension `n ≥ 2`, `φ₁ x` lies in the image of `φ₂` for all `x` of
+large norm if and only if `φ₂ y` lies in the image of `φ₁` for all `y` of large norm. -/
+theorem eventually_mem_image_comm {t₁ t₂ R₁ R₂ : ℝ} {φ₁ φ₂ : EuclideanSpace ℝ (Fin n) → M}
+    (h₂ : IsAsymptoticallyEuclideanEnd I t₂ R₂ φ₂)
+    (h₁ : IsAsymptoticallyEuclideanEnd I t₁ R₁ φ₁) (hn : 1 < n) (ht₁ : 0 < t₁) (ht₂ : 0 < t₂) :
+    (∀ᶠ x in cobounded _, φ₁ x ∈ φ₂ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ) ↔
+      ∀ᶠ y in cobounded _, φ₂ y ∈ φ₁ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₁)ᶜ := by
+  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  exact ⟨fun h ↦ h₂.eventually_mem_image_of_frequently_mem_image h₁ hn ht₁ ht₂ h.frequently,
+    fun h ↦ h₁.eventually_mem_image_of_frequently_mem_image h₂ hn ht₂ ht₁ h.frequently⟩
 
 /-- For two asymptotically Euclidean ends of positive order with `φ₁` eventually in the image of
 `φ₂`, the transition map satisfies `‖φ₂⁻¹ (φ₁ x)‖ ~ ‖x‖` at infinity. -/

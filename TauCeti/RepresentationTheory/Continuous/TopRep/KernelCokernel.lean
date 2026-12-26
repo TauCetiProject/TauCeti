@@ -29,6 +29,7 @@ the category of topological modules.
 * `TopRep.isColimitCoker`: `TopRep.cokerπ f` is a cokernel of `f`.
 * `TopRep.exact_kerι`, `TopRep.exact_cokerπ`: the underlying maps of `kerι f, f` and of
   `f, cokerπ f` are exact.
+* `TopRep.smul_id_apply`: over a commutative ring, `r • 𝟙 A` acts as multiplication by `r`.
 -/
 
 public section
@@ -139,17 +140,28 @@ def isColimitCoker : IsColimit (CokernelCofork.ofπ (cokerπ f) (comp_cokerπ f)
       induction b using Submodule.Quotient.induction_on
       exact congr($hm _))
 
+section SMul
+
+variable {k G : Type*} [CommRing k] [TopologicalSpace k] [Monoid G] (A : TopRep k G) (r : k)
+
+/-- The endomorphism `r • 𝟙 A` of a continuous representation acts on the carrier as
+`a ↦ r • a`. -/
+@[simp]
+theorem smul_id_apply (a : A.V) : (r • 𝟙 A : A ⟶ A).hom a = r • a := by
+  rw [hom_smul, _root_.smul_apply]
+  -- the underlying map of `𝟙 A` is the identity of the carrier
+  rfl
+
+end SMul
+
 section NatCastSMul
 
 variable {k G : Type*} [CommRing k] [TopologicalSpace k] [Monoid G] (A : TopRep k G) (ℓ : ℕ)
 
 /-- Multiplication by the natural number `ℓ` on a continuous representation acts on the carrier as
 `a ↦ ℓ • a`. -/
-@[simp]
-theorem natCast_smul_id_apply (a : A.V) : ((ℓ : k) • 𝟙 A : A ⟶ A).hom a = ℓ • a := by
-  rw [hom_smul, _root_.smul_apply, Nat.cast_smul_eq_nsmul]
-  -- the underlying map of `𝟙 A` is the identity of the carrier
-  rfl
+theorem natCast_smul_id_apply (a : A.V) : ((ℓ : k) • 𝟙 A : A ⟶ A).hom a = ℓ • a :=
+  (smul_id_apply A (ℓ : k) a).trans (Nat.cast_smul_eq_nsmul k ℓ a)
 
 /-- The `ℓ`-torsion of a finite representation is strictly smaller than the representation when `ℓ`
 does not kill it. -/
