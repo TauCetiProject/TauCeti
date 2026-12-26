@@ -13,8 +13,8 @@ public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.Lattice
+import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -27,10 +27,11 @@ that `Measure.count.quotientMeasure μ`, Weil's quotient measure on the space `�
 cosets, has that property for the action of `Γ` on `G` by left multiplication.
 
 Mathlib's coset space `G ⧸ Γ` is the space of left cosets, the orbit space of the action of `Γ.op`
-by right multiplication. If `G` is unimodular, then the homeomorphism `Γ \ G ≃ₜ G ⧸ Γ`,
-`Γ g ↦ g⁻¹ Γ` (`QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel`), carries the quotient
-measure on `Γ \ G` to the one on `G ⧸ Γ`, and the unfolding
-`∫_{Γ \ G} ∑_γ f(γ g) = ∫_G f` to Mathlib's unfolding by
+by right multiplication. If `μ` is also invariant under inversion, as is a Haar measure of a
+unimodular group (`MeasureTheory.Measure.isInvInvariant_of_isMulRightInvariant`), then the
+homeomorphism `Γ \ G ≃ₜ G ⧸ Γ`, `Γ g ↦ g⁻¹ Γ`
+(`QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel`), carries the quotient measure on `Γ \ G`
+to the one on `G ⧸ Γ`, and the unfolding `∫_{Γ \ G} ∑_γ f(γ g) = ∫_G f` to Mathlib's unfolding by
 `QuotientGroup.automorphize`.
 
 Agreement and unfolding are proved for a countable group acting on a measurable space `X`, with
@@ -206,23 +207,23 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
 
 end Invariant
 
-variable [μ.IsHaarMeasure] [μ.IsMulRightInvariant]
+variable [SMulInvariantMeasure Γ G μ] [μ.IsInvInvariant]
 
-/-- **Inversion exchanges the two quotient conventions.** For a discrete subgroup `Γ` of a
-unimodular group `G`, the homeomorphism `Γ \ G ≃ₜ G ⧸ Γ`, `Γ g ↦ g⁻¹ Γ`, carries the quotient
-measure for left multiplication by `Γ` to Mathlib's quotient measure on `G ⧸ Γ`, for right
-multiplication by `Γ`. -/
+/-- **Inversion exchanges the two quotient conventions.** For a discrete subgroup `Γ` of `G` and a
+measure `μ` preserved by left multiplication by `Γ` and by inversion, the homeomorphism
+`Γ \ G ≃ₜ G ⧸ Γ`, `Γ g ↦ g⁻¹ Γ`, carries the quotient measure for left multiplication by `Γ` to
+Mathlib's quotient measure on `G ⧸ Γ`, for right multiplication by `Γ`. -/
 @[to_additive /--
-**Negation exchanges the two quotient conventions.** For a discrete additive subgroup `Γ` of a
-unimodular additive group `G`, the homeomorphism `Γ \ G ≃ₜ G ⧸ Γ`, `Γ + g ↦ -g + Γ`, carries the
-quotient measure for left addition by `Γ` to Mathlib's quotient measure on `G ⧸ Γ`, for right
-addition by `Γ`. -/]
+**Negation exchanges the two quotient conventions.** For a discrete additive subgroup `Γ` of
+`G` and a measure `μ` preserved by left addition by `Γ` and by negation, the homeomorphism
+`Γ \ G ≃ₜ G ⧸ Γ`, `Γ + g ↦ -g + Γ`, carries the quotient measure for left addition by `Γ` to
+Mathlib's quotient measure on `G ⧸ Γ`, for right addition by `Γ`. -/]
 theorem quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel :
     QuotientMeasureEqMeasurePreimage (G := Γ.op) μ
       (((count : Measure Γ).quotientMeasure μ).map
         (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ)) := by
   have : Countable Γ := Γ.countable_of_discreteTopology
-  have : μ.IsInvInvariant := isInvInvariant_of_isMulRightInvariant μ
+  have := Γ.smulInvariantMeasure_op_of_isInvInvariant μ
   -- The inverse of a fundamental domain for left multiplication is one for right multiplication.
   obtain ⟨s, hs⟩ := (Γ.hasFundamentalDomain_mul_left μ).ExistsIsFundamentalDomain
   refine hs.preimage_inv_op.quotientMeasureEqMeasurePreimage ?_
@@ -250,11 +251,13 @@ theorem quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientL
 
 /-- **Inversion carries the unfolding over `Γ \ G` to that over `G ⧸ Γ`**: the integral over
 `G ⧸ Γ`, for the image of the quotient measure on `Γ \ G`, of Mathlib's
-`QuotientGroup.automorphize f`, whose value at `x Γ` is `∑_γ f(x γ)`, is `∫_G f`. -/
+`QuotientGroup.automorphize f`, whose value at `x Γ` is `∑_γ f(x γ)`, is `∫_G f`. Here `μ` is any
+s-finite measure preserved by left multiplication by `Γ` and by inversion. -/
 @[to_additive /-- **Negation carries the unfolding over `Γ \ G` to that over `G ⧸ Γ`**: the integral
 over `G ⧸ Γ`, for the image of the quotient measure on `Γ \ G`, of Mathlib's
-`QuotientAddGroup.automorphize f`, whose value at `x + Γ` is `∑_γ f(x + γ)`, is `∫_G f`. -/]
-theorem integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel
+`QuotientAddGroup.automorphize f`, whose value at `x + Γ` is `∑_γ f(x + γ)`, is `∫_G f`. Here `μ` is
+any s-finite measure preserved by left addition by `Γ` and by negation. -/]
+theorem integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel [SFinite μ]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E} (hf : Integrable f μ) :
     ∫ q : G ⧸ Γ, QuotientGroup.automorphize f q ∂((count : Measure Γ).quotientMeasure μ).map
       (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ) = ∫ g, f g ∂μ := by
@@ -267,7 +270,6 @@ theorem integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel
   -- stated with `rightRel`, and the instance for the orbit space with `orbitRel`.
   have : BorelSpace (Quotient (QuotientGroup.rightRel Γ)) :=
     inferInstanceAs (BorelSpace (orbitRel.Quotient Γ G))
-  have : μ.IsInvInvariant := isInvInvariant_of_isMulRightInvariant μ
   have h_mk (q : orbitRel.Quotient Γ G) :
       QuotientGroup.automorphize f (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ q) =
         ∑' γ : Γ, f (γ * q.out)⁻¹ := by

@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import Mathlib.MeasureTheory.Group.Pointwise
 import TauCeti.Algebra.Group.Subgroup.Pointwise.Set
 import TauCeti.GroupTheory.Coset.SubgroupOf
+import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
@@ -30,8 +31,12 @@ to stabilizers of measures and to other subgroups that depend on a parameter.
 For subgroups `H ≤ K`, the isomorphism between `H` as a subgroup of `K` and `H` is measurable in
 both directions (`Subgroup.measurable_subgroupOfEquivOfLe`,
 `Subgroup.measurable_subgroupOfEquivOfLe_symm`). It carries a measure on `H` to the measure
-`Subgroup.measureSubgroupOf` on `H` as a subgroup of `K`, and right invariance, finiteness on
-compact sets and positivity on nonempty open sets pass to that measure.
+`Subgroup.measureSubgroupOf` on `H` as a subgroup of `K`, and s-finiteness, right invariance,
+invariance under inversion, finiteness on compact sets and positivity on nonempty open sets pass to
+that measure.
+
+A measure on `G` that is invariant under inversion and under left multiplication by `H` is invariant
+under right multiplication by `H` (`Subgroup.smulInvariantMeasure_op_of_isInvInvariant`).
 
 `Subgroup.measurable_quotientMk_out_mul` gives the measurability of `H b ↦ H (b * g)`, from the
 right cosets of `H` in `K` to those in `G`.
@@ -103,6 +108,20 @@ theorem measurable_quotientMk_out_mul {H K : Subgroup G} [MeasurableMul G] (g : 
   simp only [Function.comp_def, Quotient.mk''_eq_mk, quotientMk_out_mul]
   exact measurable_quotient_mk''.comp (measurable_subtypeVal.mul_const g)
 
+/-- If a measure on `G` is invariant under inversion and under left multiplication by a subgroup
+`H`, then it is invariant under right multiplication by `H`. -/
+@[to_additive /-- If a measure on `G` is invariant under negation and under left addition by an
+additive subgroup `H`, then it is invariant under right addition by `H`. -/]
+theorem smulInvariantMeasure_op_of_isInvInvariant [MeasurableMul G] [MeasurableInv G]
+    (H : Subgroup G) (μ : Measure G) [SMulInvariantMeasure H G μ] [μ.IsInvInvariant] :
+    SMulInvariantMeasure H.op G μ := by
+  refine .of_measurePreserving fun a ↦ ?_
+  -- Right multiplication by `a` is inversion, left multiplication by `a⁻¹`, and inversion.
+  convert (measurePreserving_inv μ).comp ((measurePreserving_smul (H.equivOp.symm a)⁻¹ μ).comp
+    (measurePreserving_inv μ)) using 1
+  funext x
+  simp [Subgroup.smul_def, MulOpposite.smul_eq_mul_unop]
+
 section Transport
 
 variable {H K : Subgroup G}
@@ -163,11 +182,23 @@ theorem measureSubgroupOf_count (h : H ≤ K) :
     (subgroupOfEquivOfLe h).symm.bijective).map_eq
 
 @[to_additive]
+instance sFinite_measureSubgroupOf (h : H ≤ K) (ν : Measure H) [SFinite ν] :
+    SFinite (measureSubgroupOf h ν) := by
+  rw [measureSubgroupOf_def]
+  infer_instance
+
+@[to_additive]
 instance isMulRightInvariant_measureSubgroupOf [MeasurableMul G] (h : H ≤ K) (ν : Measure H)
     [ν.IsMulRightInvariant] : (measureSubgroupOf h ν).IsMulRightInvariant := by
   rw [measureSubgroupOf_def]
   exact isMulRightInvariant_map (subgroupOfEquivOfLe h).symm.toMulHom
     (measurable_subgroupOfEquivOfLe_symm h) (subgroupOfEquivOfLe h).symm.surjective
+
+@[to_additive]
+instance isInvInvariant_measureSubgroupOf (h : H ≤ K) (ν : Measure H) [MeasurableInv G]
+    [ν.IsInvInvariant] : (measureSubgroupOf h ν).IsInvInvariant := by
+  rw [measureSubgroupOf_def]
+  exact isInvInvariant_map ν (measurable_subgroupOfEquivOfLe_symm h).aemeasurable
 
 variable [TopologicalSpace G]
 

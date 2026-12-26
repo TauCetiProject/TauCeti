@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
@@ -49,11 +50,12 @@ real line (`AddCircle.integrableOn_comp_coe_Icc`), and almost-everywhere propert
 (`AddCircle.ae_comp_coe_Icc`).
 
 Mathlib's translation action of `ℝ` on `AddCircle T`, `t +ᵥ x = t + x` (`AddCircle.vadd_eq_add`),
-is jointly measurable and preserves every additively left-invariant measure, such as circle
-volume and the normalized Haar measure (`AddCircle.instVAddInvariantMeasureReal`). Likewise every
-time-`t` map of the translation flow `x ↦ x + [t]` preserves every additively right-invariant
-measure (`AddCircle.measurePreserving_translationFlow`). Over one period, the integral of a function
-along an orbit of this flow is its integral over the circle
+is jointly measurable (`ContinuousVAdd.measurableVAdd₂`) and preserves every additively
+left-invariant measure, such as circle volume and the normalized Haar measure
+(`AddCircle.instVAddInvariantMeasureReal`). Likewise every time-`t` map of the translation
+flow `x ↦ x + [t]` preserves every additively right-invariant measure
+(`AddCircle.measurePreserving_translationFlow`). Over one period, the integral of a function along
+an orbit of this flow is its integral over the circle
 (`AddCircle.intervalIntegral_translationFlow_period`), so over `[0, t]` it differs from `t` times
 the average by a bounded amount (`AddCircle.norm_intervalIntegral_translationFlow_sub_le`).
 
@@ -82,10 +84,6 @@ protected theorem vadd_eq_add {T : ℝ} (t : ℝ) (x : AddCircle T) :
     t +ᵥ x = (t : AddCircle T) + x :=
   QuotientAddGroup.induction_on x fun y ↦ by
     rw [AddAction.Quotient.vadd_coe, vadd_eq_add, QuotientAddGroup.mk_add]
-
-/-- The translation action of `ℝ` on `AddCircle T` is jointly measurable. -/
-instance instMeasurableVAdd₂Real {T : ℝ} : MeasurableVAdd₂ ℝ (AddCircle T) :=
-  ⟨continuous_vadd.measurable⟩
 
 /-- The translation action of `ℝ` on `AddCircle T` preserves every additively left-invariant
 measure. -/

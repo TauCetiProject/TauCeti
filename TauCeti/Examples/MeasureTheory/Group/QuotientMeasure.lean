@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.AxB
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
+public import TauCeti.MeasureTheory.Group.QuotientMeasure.Stages
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -22,7 +23,8 @@ Worked examples for `TauCeti/MeasureTheory/Group/QuotientMeasure/Subgroup.lean`.
   measure on `ℝ` and counting measure on `ℤ`, the quotient measure has total mass `1`; with twice
   counting measure on `ℤ` it has total mass `1/2`. The measure of a set of cosets is the Lebesgue
   measure of its part over `(0, 1]` (`addQuotientMeasure_int_apply`), and Weil's formula reads
-  `∫_{ℤ \ ℝ} ∑_n f(n + x) = ∫_ℝ f` (`integral_tsum_int`).
+  `∫_{ℤ \ ℝ} ∑_n f(n + x) = ∫_ℝ f` (`integral_tsum_int`). Integration over `2ℤ \ ℝ` may be done in
+  stages, over `2ℤ \ ℤ` and then over `ℤ \ ℝ` (`integral_stages_int`).
 * *Discrete groups* (`Subgroup.quotientMeasure_count_count`). For a countable group and a subgroup,
   both with counting measure, every right coset has mass `1`. In the symmetric group `S₃` with the
   subgroup `H = {1, (1 2)}` there are three right cosets (`card_rightCosets_perm`), so the formula
@@ -79,6 +81,28 @@ theorem integral_tsum_int {f : ℝ → ℝ} (hf : Integrable f) :
     ∫ q, ∑' n : int, f (n + q.out) ∂(count : Measure int).addQuotientMeasure volume =
       ∫ x, f x :=
   int.integral_addQuotientMeasure_count_tsum volume hf
+
+/-- The even integers as an additive subgroup of the real line. -/
+abbrev evenInt : AddSubgroup ℝ := AddSubgroup.zmultiples 2
+
+/-- Even integers are integers. -/
+theorem evenInt_le_int : evenInt ≤ int :=
+  AddSubgroup.zmultiples_le_of_mem (AddSubgroup.mem_zmultiples_iff.2 ⟨2, by simp⟩)
+
+/-- Integration over `2ℤ \ ℝ` in stages, over `2ℤ \ ℤ` and then over `ℤ \ ℝ`, with counting measures
+on the subgroups. -/
+theorem integral_stages_int {F : AddAction.orbitRel.Quotient evenInt ℝ → ℝ}
+    (hF : Integrable F ((count : Measure evenInt).addQuotientMeasure volume)) :
+    ∫ q, F q ∂(count : Measure evenInt).addQuotientMeasure volume =
+      ∫ q, ∫ p, F (Quotient.mk _ (p.out + q.out))
+        ∂(count : Measure (evenInt.addSubgroupOf int)).addQuotientMeasure (count : Measure int)
+        ∂(count : Measure int).addQuotientMeasure volume := by
+  have : HasAddOrbitCutoff (AddSubgroup.measureAddSubgroupOf evenInt_le_int count) int := by
+    rw [AddSubgroup.measureAddSubgroupOf_count]
+    infer_instance
+  simpa only [AddSubgroup.measureAddSubgroupOf_count] using
+    integral_addQuotientMeasure_stages evenInt_le_int measurePreserving_addCutoffMeasure
+      measurePreserving_addCutoffMeasure hF
 
 end Int
 
