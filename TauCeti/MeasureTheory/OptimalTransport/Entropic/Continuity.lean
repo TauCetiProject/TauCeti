@@ -112,12 +112,14 @@ private theorem abs_entropicSoftmin_sub_le [IsProbabilityMeasure ν] (hc : Measu
     (hosc : ∀ y, |(c (x₁, y)).toReal - (c (x₂, y)).toReal| ≤ δ) :
     |entropicSoftmin c ε ν ψ x₁ - entropicSoftmin c ε ν ψ x₂| ≤ δ := by
   have hεpos : (0 : ℝ) < ε := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hε)
-  have hlog := abs_logIntegralExp_sub_le (ν := ν) (h := fun z ↦ -(c z).toReal / ε)
-    (ψ := fun y ↦ ψ y / ε) (IsProbabilityMeasure.ne_zero ν)
+  have hlog := abs_logIntegralExp_sub_sub_le (ν := ν) (h := fun z ↦ -(c z).toReal / ε)
+    (ψ₁ := fun y ↦ ψ y / ε) (ψ₂ := fun y ↦ ψ y / ε) (IsProbabilityMeasure.ne_zero ν)
     (integrable_exp_neg_toReal_add hc hψ hψC x₁) (integrable_exp_neg_toReal_add hc hψ hψC x₂)
-    (δ := δ / ε) fun y ↦ by
-      rw [← sub_div, neg_sub_neg, abs_div, abs_sub_comm, abs_of_pos hεpos]
+    (c := 0) (δ := δ / ε) fun y ↦ by
+      rw [sub_zero, add_sub_add_right_eq_sub, ← sub_div, neg_sub_neg, abs_div, abs_sub_comm,
+        abs_of_pos hεpos]
       exact div_le_div_of_nonneg_right (hosc y) hεpos.le
+  rw [sub_zero] at hlog
   simp only [entropicSoftmin]
   rw [← mul_sub, abs_mul, abs_neg, abs_of_pos hεpos]
   exact (mul_le_mul_of_nonneg_left hlog hεpos.le).trans_eq (mul_div_cancel₀ _ hεpos.ne')

@@ -7,10 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Y
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.FractionalBound
-import Mathlib.Order.Int.LeastGreatest
-import TauCeti.Data.NNRat.CommonDenominator
+import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.RingTheory.Huber.Adic
-import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 /-!
 # Frobenius windows in `𝒴 = D(p) ∩ D([ϖ])`
@@ -146,9 +144,9 @@ theorem isRadiusUpperBound_iff_of_eq_div {q : ℚ≥0} {a b : ℕ} (hb : b ≠ 0
 value group is linearly ordered. -/
 theorem isRadiusUpperBound_of_not_isRadiusLowerBound {q : ℚ≥0} {v : Spv (WittVector p R)}
     (h : ¬ IsRadiusLowerBound p ϖ q v) : IsRadiusUpperBound p ϖ q v := by
-  rw [IsRadiusLowerBound, mem_fracPowLE, ← valuation_le_iff, not_le] at h
-  rw [IsRadiusUpperBound, mem_fracPowGE, ← valuation_le_iff]
-  exact h.le
+  rw [isRadiusLowerBound_iff_mem_fracPowLE] at h
+  rw [isRadiusUpperBound_iff_mem_fracPowGE]
+  exact mem_fracPowGE_of_notMem_fracPowLE h
 
 section CharP
 
@@ -192,32 +190,19 @@ theorem IsRadiusUpperBound.of_le {q q' : ℚ≥0} {v : Spv (WittVector p R)}
   rw [isRadiusUpperBound_iff_mem_fracPowGE] at h ⊢
   exact mem_fracPowGE_of_le (((mem_spa_iff _ v).mp hv).2 _ (Subring.mem_top _)) hq h
 
-variable (p) in
-/-- At a point of `𝒴`, the valuation of `p` is nonzero and strictly below `1`: `p` lies off the
-support, and it is topologically nilpotent for the `(p, [ϖ])`-adic topology. -/
-private theorem valuation_natCast_pos_and_lt_one
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
-    {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ) :
-    0 < v.valuation (p : WittVector p R) ∧ v.valuation (p : WittVector p R) < 1 := by
-  obtain ⟨hspa, hp, -⟩ := (mem_spaY_iff p ϖ v).mp hv
-  refine ⟨pos_iff_ne_zero.mpr fun h ↦ hp ?_, ?_⟩
-  · rwa [supp_eq_valuation_supp, Valuation.mem_supp_iff]
-  · exact ((isContinuous_def v).mp ((mem_spa_iff _ v).mp hspa).1).lt_one_of_isTopologicallyNilpotent
-      (IsAdic.isTopologicallyNilpotent_of_mem hI (Ideal.subset_span (by simp)))
-
 /-- **Separation of radius bounds on `𝒴`**: at a point of `𝒴` with `q ≤ κ(v)`, no `q' < q` is an
 upper bound for `κ(v)`. This uses `0 < v(p) < 1`. -/
 theorem IsRadiusLowerBound.not_isRadiusUpperBound
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
     {q q' : ℚ≥0} {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ)
     (h : IsRadiusLowerBound p ϖ q v) (hq : q' < q) : ¬ IsRadiusUpperBound p ϖ q' v := by
-  intro h'
-  obtain ⟨h₁, h₂⟩ := NNRat.eq_div_den_mul_den q q'
-  have hb := mul_ne_zero q.den_ne_zero q'.den_ne_zero
-  rw [isRadiusLowerBound_iff_of_eq_div hb h₁, ← valuation_le_iff, map_pow, map_pow] at h
-  rw [isRadiusUpperBound_iff_of_eq_div hb h₂, ← valuation_le_iff, map_pow, map_pow] at h'
-  obtain ⟨h0, h1⟩ := valuation_natCast_pos_and_lt_one p hI hv
-  exact (pow_lt_pow_right_of_lt_one₀ h0 h1 (NNRat.lt_def.mp hq)).not_ge (h'.trans h)
+  obtain ⟨hspa, hp, -⟩ := (mem_spaY_iff p ϖ v).mp hv
+  obtain ⟨h0, h1⟩ :=
+    ((mem_spa_iff _ v).mp hspa).1.valuation_pos_and_lt_one_of_isTopologicallyNilpotent
+      (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) hp
+  rw [isRadiusLowerBound_iff_mem_fracPowLE] at h
+  rw [isRadiusUpperBound_iff_mem_fracPowGE]
+  exact notMem_fracPowGE_of_mem_fracPowLE h0 h1 hq h
 
 /-- **The radius lies between consecutive powers of `p`**: every point of `𝒴` satisfies
 `p ^ n ≤ κ(v) ≤ p ^ (n + 1)` for some integer `n`. -/
@@ -226,33 +211,12 @@ theorem exists_isRadiusLowerBound_zpow
     {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ) :
     ∃ n : ℤ, IsRadiusLowerBound p ϖ ((p : ℚ≥0) ^ n) v ∧
       IsRadiusUpperBound p ϖ ((p : ℚ≥0) ^ (n + 1)) v := by
-  have hspa := ((mem_spaY_iff p ϖ v).mp hv).1
-  have hp : (1 : ℚ≥0) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  obtain ⟨⟨b, hb⟩, ⟨b', hb'⟩⟩ := exists_pow_vlt_of_mem_spaY hI hv 1
-  rw [← valuation_lt_iff, map_pow, map_pow, pow_one] at hb hb'
-  -- `v([ϖ]) ^ (b + 1) ≤ v(p)` gives the lower bound `p ^ (-(b + 1)) ≤ 1 / (b + 1) ≤ κ(v)`
-  have hlow : IsRadiusLowerBound p ϖ ((p : ℚ≥0) ^ (-((b + 1 : ℕ) : ℤ))) v := by
-    refine IsRadiusLowerBound.of_le hspa ((isRadiusLowerBound_iff_of_eq_div (a := 1)
-      (b := b + 1) b.succ_ne_zero rfl v).mpr ?_) ?_
-    · rw [← valuation_le_iff, map_pow, map_pow, pow_succ, pow_one]
-      exact (mul_le_of_le_one_right zero_le
-        (valuation_le_one_of_mem_spa hspa (Subring.mem_top _))).trans hb.le
-    · rw [zpow_neg, zpow_natCast, inv_eq_one_div, Nat.cast_one]
-      exact one_div_le_one_div_of_le (by positivity)
-        (by exact_mod_cast (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le)
-  -- `v(p) ^ b' < v([ϖ])` excludes the lower bound `b' ≤ κ(v)`, hence `p ^ b' ≤ κ(v)`
-  have hhigh : ¬ IsRadiusLowerBound p ϖ ((p : ℚ≥0) ^ (b' : ℤ)) v := fun h ↦ by
-    have := (isRadiusLowerBound_iff_of_eq_div (q := (b' : ℚ≥0)) (a := b') (b := 1) one_ne_zero
-      (by simp) v).mp (h.of_le hspa (by
-        rw [zpow_natCast]; exact_mod_cast (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le))
-    rw [← valuation_le_iff, map_pow, map_pow, pow_one] at this
-    exact this.not_gt hb'
-  obtain ⟨n, hn, hmax⟩ := Int.exists_greatest_of_bdd
-    (P := fun n : ℤ ↦ IsRadiusLowerBound p ϖ ((p : ℚ≥0) ^ n) v)
-    ⟨b', fun z hz ↦ not_lt.mp fun hlt ↦ hhigh
-      (hz.of_le hspa (zpow_le_zpow_right₀ hp.le hlt.le))⟩ ⟨_, hlow⟩
-  exact ⟨n, hn, isRadiusUpperBound_of_not_isRadiusLowerBound fun h ↦
-    (lt_add_one n).not_ge (hmax _ h)⟩
+  have hpow := exists_pow_vlt_of_mem_spaY hI hv 1
+  rw [pow_one, pow_one] at hpow
+  simp only [isRadiusLowerBound_iff_mem_fracPowLE, isRadiusUpperBound_iff_mem_fracPowGE]
+  exact exists_mem_fracPowLE_zpow_mem_fracPowGE_zpow
+    (by exact_mod_cast (Fact.out : p.Prime).one_lt)
+    (((mem_spa_iff _ v).mp ((mem_spaY_iff p ϖ v).mp hv).1).2 _ (Subring.mem_top _)) hpow.1 hpow.2
 
 /-! ### The windows -/
 

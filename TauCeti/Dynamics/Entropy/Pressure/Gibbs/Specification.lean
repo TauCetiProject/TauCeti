@@ -20,6 +20,7 @@ import TauCeti.Dynamics.Entropy.Pressure.Specification
 import TauCeti.Dynamics.Expansive.Entropy
 import TauCeti.Dynamics.Expansive.FiniteWindow
 import TauCeti.Dynamics.Expansive.Pressure.LowerBound
+import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.Dynamics.TopologicalEntropy.Separated
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.Topology.Homeomorph.Semiconj
@@ -460,14 +461,7 @@ private theorem exists_real_le_of_mapClusterPt (hT : Continuous T) {r c p : ℝ}
   have : 0 < D := by positivity
   refine ⟨2 * D, by positivity, fun ε hε x n ↦ ?_⟩
   let E := Real.exp (-(n * p) + birkhoffSum T φ n x)
-  have hB : IsOpen ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) := by
-    have h : (dynEntourage T {p | dist p.1 p.2 < ε} n).ball x =
-        (·, x) ⁻¹' dynEntourage T {p | dist p.1 p.2 < ε} n := by
-      ext y
-      simp only [SetRel.mem_ball, mem_preimage]
-    rw [h]
-    exact (isOpen.dynEntourage hT (isOpen_lt continuous_dist continuous_const) n).preimage
-      (Continuous.prodMk_left x)
+  have hB := isOpen_dynEntourage_dist_lt_ball hT ε n x
   have hlim : ∀ᶠ N : ℕ in atTop, (n : ℝ) / (N + 1 : ℕ) < D * E :=
     ((tendsto_const_div_atTop_nhds_zero_nat (n : ℝ)).comp
       (tendsto_add_atTop_nat 1)).eventually_lt_const (by positivity)
