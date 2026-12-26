@@ -72,13 +72,13 @@ theorem algebraMap_residue_eq_pow_of_norm_one_add_mul_pow_eq_before_break
   rw [hmem, algebraMap_residue_norm_of_isTotallyRamified h]
 
 /-- In uniformizer coordinates, the positive-depth graded norm strictly before a
-prime-degree ramification break sends `y` to `y^ℓ`. The target uniformizer is the norm of
-the source uniformizer. The source representative is written as `1 + a π^(v+1)`, so its
-coordinate is the residue of `a`. -/
+prime-degree ramification break sends `y` to `y^ℓ`. The target uniformizer is the norm of `π`,
+and `π` is a uniformizer because its norm is one. The source representative is written as
+`1 + a π^(v+1)`, so its coordinate is the residue of `a`. -/
 theorem
   algebraMap_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGradedMap_mk_before_break
     (hℓ : (finrank K L).Prime) {v : ℕ}
-    (hG : lowerRamificationGroup K L (v + 2) = ⊤) {π : 𝒪[L]} (hπ : Irreducible π)
+    (hG : lowerRamificationGroup K L (v + 2) = ⊤) {π : 𝒪[L]}
     (hπK : Irreducible (Algebra.norm 𝒪[K] π))
     (x : unitFiltration L (psiNat K L (v + 1))) {a : 𝒪[L]}
     (hxa : ((x : Lˣ) : L) = 1 + a * π ^ (v + 1)) :
@@ -90,6 +90,8 @@ theorem
     exists_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGradedMap_mk_eq_residue
       hπK x hxa
   rw [hb]
+  have hπ : Irreducible π :=
+    (irreducible_and_inertiaDegree_eq_one_of_norm π _ hπK (coe_norm_integerRing π).symm).1
   exact algebraMap_residue_eq_pow_of_norm_one_add_mul_pow_eq_before_break hℓ
     (by convert hG using 2; push_cast; ring) hπ hab
 
