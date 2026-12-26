@@ -44,8 +44,9 @@ times does not determine the values at stopping times.
 * `MeasureTheory.isOptionalProjection_iff_forall_ae_eq_condExp`: the optional projection when time
   is countable.
 * `MeasureTheory.IsOptionalProjection.indist`, `MeasureTheory.IsOptionalProjection.ae_le`:
-  uniqueness and monotonicity of the optional projection up to indistinguishability, on a
-  conditionally complete time set.
+  uniqueness and monotonicity of the optional projection up to indistinguishability, for an s-finite
+  measure, on a conditionally complete time set with a least element and a second-countable order
+  topology.
 
 ## References
 
@@ -147,16 +148,16 @@ variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTo
   [SecondCountableTopology ι] [NormedAddCommGroup E] [NormedSpace ℝ E] {𝓕 : Filtration ι mΩ}
   {P : Measure Ω} [SFinite P] {X X' Y Y' : ι → Ω → E}
 
-/-- *Uniqueness of the optional projection*: two optional projections of the same process are
-indistinguishable. -/
+/-- *Uniqueness of the optional projection*: for an s-finite measure, two optional projections of
+the same process are indistinguishable. -/
 theorem IsOptionalProjection.indist (hY : IsOptionalProjection 𝓕 P X Y)
     (hY' : IsOptionalProjection 𝓕 P X Y') : Y ≡ᵐ[P] Y' :=
   IsProjection.indist hY hY' 𝓕.isSectionClass_isStoppingTime
     𝓕.optional_eq_generateFrom_stochIco.le
 
-/-- *Monotonicity of the optional projection*: if `X ≤ X'` up to an evanescent set, and if the
-values of `X` and `X'` at the stopping times are integrable, then their optional projections satisfy
-`Y ≤ Y'` up to an evanescent set. -/
+/-- *Monotonicity of the optional projection*: for an s-finite measure, if `X ≤ X'` up to an
+evanescent set, and if the values of `X` and `X'` at the stopping times are integrable, then their
+optional projections satisfy `Y ≤ Y'` up to an evanescent set. -/
 theorem IsOptionalProjection.ae_le [CompleteSpace E] [PartialOrder E] [OrderClosedTopology E]
     [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] (hY : IsOptionalProjection 𝓕 P X Y)
     (hY' : IsOptionalProjection 𝓕 P X' Y')

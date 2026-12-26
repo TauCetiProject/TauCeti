@@ -360,7 +360,7 @@ theorem Filtration.predictable_eq_generateFrom_stochIco (𝓕 : Filtration ι m)
     MeasurableSpace.measurableSet_generateFrom (mem_image2_of_mem hτ (.top 𝓕))
   -- the rays `(t, ∞) × A` with `A ∈ 𝓕 t` are countable unions of intervals `[[s_A, ∞[[`, `s > t`
   have hIoi (t : ι) (A : Set Ω) (hA : MeasurableSet[𝓕 t] A) : MeasurableSet[m'] (Ioi t ×ˢ A) := by
-    obtain ⟨S, hSt, hSc, he⟩ := exists_countable_Ioi_eq_biUnion_Ici t
+    obtain ⟨S, hSt, hSc, he⟩ := TauCeti.exists_countable_Ioi_eq_biUnion_Ici t
     simp_rw [he, iUnion_prod_const]
     refine MeasurableSet.biUnion hSc fun s hs ↦ ?_
     convert hray (IsPredictableTime.const_piecewise_top (WithTop.coe_lt_coe.2 (hSt hs)) hA) using 1

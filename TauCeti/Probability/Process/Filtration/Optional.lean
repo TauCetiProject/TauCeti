@@ -224,7 +224,7 @@ theorem measurableSet_optional_Ici_prod (t : ι) {A : Set Ω} (hA : MeasurableSe
 /-- An open deterministic-time ray over an event known at its left endpoint is optional. -/
 theorem measurableSet_optional_Ioi_prod [TopologicalSpace.SeparableSpace ι] (t : ι) {A : Set Ω}
     (hA : MeasurableSet[F t] A) : MeasurableSet[F.optional] (Ioi t ×ˢ A) := by
-  obtain ⟨S, hSt, hSc, he⟩ := exists_countable_Ioi_eq_biUnion_Ici t
+  obtain ⟨S, hSt, hSc, he⟩ := TauCeti.exists_countable_Ioi_eq_biUnion_Ici t
   rw [he, iUnion_prod_const]
   simp_rw [iUnion_prod_const]
   exact MeasurableSet.biUnion hSc fun q hq =>
