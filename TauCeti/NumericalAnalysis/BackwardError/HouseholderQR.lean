@@ -137,12 +137,9 @@ private theorem errorConstant_nonneg (h : IsHouseholderQRStage rnd u η k v B B'
     (hm : ((m + 2 : ℕ) : ℝ) * u < 1) :
     0 ≤ 2 * η * (2 + η) + (1 + 2 * (1 + η) ^ 2) * roundingGamma u (m + 2) := by
   obtain ⟨-, hv, -, v', hv', hcol⟩ := h
-  obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := Function.ne_iff.1 fun hv0 : v = 0 ↦ by simp [hv0] at hv
-  have hη : 0 ≤ η := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hv' i)) (abs_pos.2 hi)
   obtain ⟨hk, -⟩ | ⟨-, y, hy, -⟩ := hcol k
   · exact absurd hk (lt_irrefl k)
-  have hγ := roundingGamma_nonneg (hy.nonneg i) hm
-  positivity
+  exact hy.reflectionErrorConstant_nonneg hv hv' hm
 
 /-- **The error of a stage.** Let `P = I - v vᵀ` be the exact reflector of stage `k` and let
 `(m + 2) u < 1`. Then column `j` of `B' - P B` has Euclidean norm at most
