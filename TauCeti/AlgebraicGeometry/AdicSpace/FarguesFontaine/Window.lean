@@ -150,10 +150,6 @@ theorem isRadiusUpperBound_of_not_isRadiusLowerBound {q : ℚ≥0} {v : Spv (Wit
   rw [IsRadiusUpperBound, mem_fracPowGE, ← valuation_le_iff]
   exact h.le
 
-section CharP
-
-variable [CharP R p]
-
 /-- **Frobenius multiplies the radius by `p`, for lower bounds**: `q ≤ κ(φ v)` exactly when
 `q / p ≤ κ(v)`. -/
 theorem isRadiusLowerBound_comap_frobenius_iff (q : ℚ≥0) (v : Spv (WittVector p R)) :
@@ -171,8 +167,6 @@ theorem isRadiusUpperBound_comap_frobenius_iff (q : ℚ≥0) (v : Spv (WittVecto
     comap_frobenius_natCast_pow_vle_teichmuller_pow_iff,
     isRadiusUpperBound_iff_of_eq_div (mul_ne_zero (Fact.out : p.Prime).ne_zero q.den_ne_zero)]
   rw [Nat.cast_mul, mul_comm, ← div_div, NNRat.num_div_den]
-
-end CharP
 
 variable [TopologicalSpace (WittVector p R)]
 
@@ -534,8 +528,6 @@ theorem disjoint_windowV (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmu
 
 section CharP
 
-variable [CharP R p]
-
 /-- Dividing `p ^ (n + 1)` by `p`, the arithmetic behind the index shift under Frobenius. -/
 private theorem zpow_add_one_div (n : ℤ) : (p : ℚ≥0) ^ (n + 1) / p = (p : ℚ≥0) ^ n := by
   have hp : (p : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
@@ -565,7 +557,7 @@ theorem comap_frobenius_mem_windowV
 
 /-- **Frobenius shifts the `U` windows exactly**: for perfect `R`, a point lies in `U_n` exactly
 when its pullback along Frobenius lies in `U_(n+1)`. -/
-theorem comap_frobenius_mem_windowU_iff [PerfectRing R p]
+theorem comap_frobenius_mem_windowU_iff [CharP R p] [PerfectRing R p]
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
     (v : Spv (WittVector p R)) (n : ℤ) :
     comap frobenius v ∈ windowU p ϖ (n + 1) ↔ v ∈ windowU p ϖ n := by
@@ -575,7 +567,7 @@ theorem comap_frobenius_mem_windowU_iff [PerfectRing R p]
 
 /-- **Frobenius shifts the `V` windows exactly**: for perfect `R`, a point lies in `V_n` exactly
 when its pullback along Frobenius lies in `V_(n+1)`. -/
-theorem comap_frobenius_mem_windowV_iff [PerfectRing R p]
+theorem comap_frobenius_mem_windowV_iff [CharP R p] [PerfectRing R p]
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
     (v : Spv (WittVector p R)) (n : ℤ) :
     comap frobenius v ∈ windowV p ϖ (n + 1) ↔ v ∈ windowV p ϖ n := by
@@ -630,6 +622,8 @@ theorem iterate_comap_frobenius_ne
       (Set.mem_image_of_mem _ hn) hn
   · exact (disjoint_image_iterate_comap_frobenius_windowV hI n hk).ne_of_mem
       (Set.mem_image_of_mem _ hn) hn
+
+variable [CharP R p]
 
 variable [PerfectRing R p]
 
