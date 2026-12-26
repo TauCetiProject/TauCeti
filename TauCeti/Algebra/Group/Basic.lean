@@ -22,6 +22,8 @@ import Mathlib.Tactic.Group
   `inv_mul_eq_inv_mul_iff_mul_eq_mul` gives the equivalent `a * d = c * b`.
 * `TauCeti.apply_iterate_eq_pow_mul`: a monoid-valued function that scales by `a` along a self-map
   `φ` scales by `a ^ n` along `φ^[n]`.
+* `TauCeti.apply_pow_mul_eq_pow_mul`: if `h (a * x) = b * h x` for all `x`, then
+  `h (a ^ n * x) = b ^ n * h x`.
 * `TauCeti.ite_inv_of_mul_self` and `TauCeti.ite_neg_of_add_self`: inverting `if p then t else 1`
   leaves it unchanged when `t * t = 1`.
 * `TauCeti.ite_mul_ite_of_mul_self` and `TauCeti.ite_add_ite_of_add_self`: multiplying two
@@ -71,6 +73,14 @@ end
 theorem apply_iterate_eq_pow_mul {S M : Type*} [Monoid M] {φ : S → S} {a : M} {h : S → M}
     (hh : ∀ s, h (φ s) = a * h s) (n : ℕ) (s : S) : h (φ^[n] s) = a ^ n * h s :=
   (Function.Semiconj.iterate_right (gb := (a * ·)) hh n s).trans (mul_left_iterate_apply a _)
+
+/-- A function that turns multiplication by `a` into multiplication by `b` turns multiplication by
+`a ^ n` into multiplication by `b ^ n`. -/
+@[to_additive /-- A function that turns translation by `a` into translation by `b` turns translation
+by `n • a` into translation by `n • b`. -/]
+theorem apply_pow_mul_eq_pow_mul {M N : Type*} [Monoid M] [Monoid N] {a : M} {b : N} {h : M → N}
+    (hh : ∀ x, h (a * x) = b * h x) (n : ℕ) (x : M) : h (a ^ n * x) = b ^ n * h x := by
+  simpa only [mul_left_iterate_apply] using apply_iterate_eq_pow_mul hh n x
 
 /-- When `t * t = 1` in a group, inverting `if p then t else 1` returns `if p then t else 1`. -/
 @[to_additive (attr := simp) /-- When `t + t = 0` in an additive group, negating

@@ -194,7 +194,7 @@ theorem cofactorCoeff_slash {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i)
     rw [sum_fin_add_two_mul_val] at hall
     push_cast at hall
     linarith
-  have h := det_serreIter_slash hF hA fun t ↦ (l.succAbove t : ℕ)
+  have h := det_serreIter_slash_eq_det_mul hF hA fun t ↦ (l.succAbove t : ℕ)
   rw [hw] at h
   ext τ
   have hτ := congrFun h τ

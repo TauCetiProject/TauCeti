@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ArithmeticFunction.TwistedDivisorSum
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Character
 public import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The `q`-expansion of Eisenstein series with character
@@ -254,16 +255,18 @@ lemma hasSum_charRow_iff (k : ℕ) (z : ℍ) {s : ℂ} :
       (if (v : ℤ) ∣ c then ψ ((c / v : ℤ) : ZMod u) * φ⁻¹ (d : ZMod v) else 0) *
         eisSummand k ![c, d] z) s := by
   have hv : (v : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr (NeZero.ne v)
-  set R : ℤ → ℂ := fun c ↦ ∑' d : ℤ,
-    (if (v : ℤ) ∣ c then ψ ((c / v : ℤ) : ZMod u) * φ⁻¹ (d : ZMod v) else 0) *
-      eisSummand k ![c, d] z with hR
-  have hRv : R ∘ (fun c : ℤ ↦ (v : ℤ) * c) = charRow ψ φ k z := by
+  let R : ℤ → ℂ := fun c ↦ ∑' d : ℤ,
+    (ψ ((c / v : ℤ) : ZMod u) * φ⁻¹ (d : ZMod v)) * eisSummand k ![c, d] z
+  have hR : (fun c ↦ R ((v : ℤ) * c)) = charRow ψ φ k z := by
     ext c
-    simp [charRow_def, hR, eisSummand, Int.mul_ediv_cancel_left _ hv, ← tsum_mul_left, mul_assoc]
-  rw [← hRv]
-  refine (mul_right_injective₀ hv).hasSum_iff fun a ha ↦ ?_
-  have hdvd : ¬ (v : ℤ) ∣ a := fun ⟨c, hc⟩ ↦ ha ⟨c, hc.symm⟩
-  simp [hR, hdvd]
+    simp [R, charRow_def, eisSummand, Int.mul_ediv_cancel_left _ hv, ← tsum_mul_left, mul_assoc]
+  have hs : (fun c : ℤ ↦ ∑' d : ℤ,
+      (if (v : ℤ) ∣ c then ψ ((c / v : ℤ) : ZMod u) * φ⁻¹ (d : ZMod v) else 0) *
+        eisSummand k ![c, d] z) = fun c ↦ if (v : ℤ) ∣ c then R c else 0 := by
+    ext c
+    by_cases hc : (v : ℤ) ∣ c <;> simp [R, hc]
+  rw [hs, ← hR]
+  exact TauCeti.hasSum_ite_dvd_iff hv R s
 
 omit [NeZero v] in
 /-- Negating the row index `c` multiplies the row sum by `φ⁻¹(-1) (-1)^k`. -/

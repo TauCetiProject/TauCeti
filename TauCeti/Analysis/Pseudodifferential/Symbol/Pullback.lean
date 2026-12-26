@@ -105,8 +105,8 @@ use unqualified inside the `TauCeti.Symbol` namespace. -/
 private def smulLeftCLM {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) :
     Symbol n V W m →L[ℂ] Symbol n V W m where
   toFun := smulLeft hψ
-  map_add' _ _ := Symbol.ext (funext fun _ ↦ by simp)
-  map_smul' c _ := Symbol.ext (funext fun p ↦ by simp [smul_comm (ψ p.1) c])
+  map_add' := smulLeft_add hψ
+  map_smul' := smulLeft_smul hψ
   cont := continuous_smulLeft hψ
 
 @[simp]

@@ -70,7 +70,8 @@ theorem meromorphicAt_cuspFunction_modularWronskian {s : ℕ} {h : ℝ}
   intro i
   have he : cuspFunction h (F i) ∘ Function.Periodic.qParam h = F i ∘ ofComplex := by
     ext z
-    exact Function.Periodic.eq_cuspFunction hh.ne' (hp i) z
+    simpa only [_root_.UpperHalfPlane.cuspFunction, Function.comp_apply] using
+      Function.Periodic.eq_cuspFunction hh.ne' (hp i) z
   rw [ofComplex_apply_of_im_pos him, ← he]
   refine AnalyticAt.comp ?_ (Function.Periodic.differentiable_qParam.analyticAt _)
   simpa only [Function.Periodic.qParam_right_inv hh.ne' hq0] using hqa i

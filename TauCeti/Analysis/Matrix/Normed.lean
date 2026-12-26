@@ -10,11 +10,12 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Topology.Instances.Matrix
 
@@ -37,7 +38,8 @@ complete. Its completeness instance is activated by `Matrix.Norms.Operator`, alo
 Hence the invertible matrices over a complete normed ring, not necessarily commutative, are open
 and carry the subspace topology for the entrywise topology.
 Similarly, the entrywise sup norm makes finite matrices over a proper space a proper space; this
-instance is activated by `Matrix.Norms.Elementwise`, alongside the norm.
+instance is activated by `Matrix.Norms.Elementwise`, alongside the norm. So is completeness of
+finite matrices with complete entries for the uniformity of that norm.
 
 Over a seminormed ring, a family of matrices whose entries are bounded along a filter, multiplied
 on either side by a family tending to `0`, tends to `0`. This is entrywise the corresponding
@@ -58,8 +60,12 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.linftyOpTopologicalSpace_eq`: that topology is the entrywise topology on matrices.
 * `Matrix.linftyOpContinuousStar`: conjugate transposition is continuous for that topology.
 * `Matrix.linftyOpCompleteSpace`: completeness for the operator uniformity, scoped with the norm.
+* `Matrix.elementwiseCompleteSpace`: completeness for the uniformity of the entrywise sup norm,
+  scoped with the norm.
 * `Matrix.instIsOpenUnitsOfCompleteSpace`: square matrices over a complete normed ring have open
   units, for the entrywise topology.
+* `Matrix.isUnit_continuousMap_iff_forall_isUnit`: a square matrix of continuous functions with
+  values in a seminormed ring is invertible exactly when it is so at every point.
 * `Matrix.ofContinuousLinearEquiv`: `Matrix.of` as a continuous linear equivalence from entry
   functions to matrices with the topology of the `L∞` operator norm.
 * `Matrix.analyticAt_apply_apply`: each entry of a matrix is an analytic function of the matrix, for
@@ -273,6 +279,20 @@ namespace Norms.Operator
 attribute [scoped instance] Matrix.linftyOpCompleteSpace
 end Norms.Operator
 
+/-- Finite matrices over a complete seminormed additive group are complete for the uniformity of
+the entrywise sup norm. That uniformity is definitionally the product uniformity on `p → q → R`,
+but it is not syntactically Mathlib's uniformity on matrices, so instance search does not find
+Mathlib's completeness instance for the latter. -/
+protected theorem elementwiseCompleteSpace {R p q : Type*} [SeminormedAddCommGroup R]
+    [CompleteSpace R] [Fintype p] [Fintype q] :
+    @CompleteSpace (Matrix p q R)
+      (Matrix.seminormedAddCommGroup (m := p) (n := q) (α := R)).toUniformSpace :=
+  inferInstanceAs (CompleteSpace (p → q → R))
+
+namespace Norms.Elementwise
+attribute [scoped instance] Matrix.elementwiseCompleteSpace
+end Norms.Elementwise
+
 /-- Over a complete normed ring, not necessarily commutative, the invertible matrices are open in
 the space of all matrices, and `GL n A` has the subspace topology, for the entrywise topology. -/
 instance instIsOpenUnitsOfCompleteSpace {n : Type*} [Fintype n] [DecidableEq n] {A : Type*}
@@ -280,6 +300,29 @@ instance instIsOpenUnitsOfCompleteSpace {n : Type*} [Fintype n] [DecidableEq n] 
   -- The operator-norm topology is the entrywise one by `rfl` (`linftyOpTopologicalSpace_eq`), so
   -- the statement for the units of a complete normed ring applies as is.
   open scoped Matrix.Norms.Operator in exact ⟨Units.isOpenEmbedding_val⟩
+
+/-- **Invertibility of matrices of continuous functions is pointwise**: a square matrix over the
+ring `C(X, A)` of continuous functions with values in a seminormed ring `A` is invertible exactly
+when its value at every point of `X` is an invertible matrix over `A`. -/
+theorem isUnit_continuousMap_iff_forall_isUnit {X n A : Type*} [TopologicalSpace X] [Fintype n]
+    [DecidableEq n] [SeminormedRing A] {M : Matrix n n C(X, A)} :
+    IsUnit M ↔ ∀ x, IsUnit (M.map (FunLike.evalRingHom _ x)) := by
+  refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [RingHom.mapMatrix_apply] using
+      h.map (FunLike.evalRingHom (β := fun _ ↦ A) C(X, A) x).mapMatrix
+  -- The inverse matrices depend continuously on the point.
+  have hM := M.continuous_map_evalRingHom
+  have hinv : Continuous fun x ↦ (↑(h x).unit⁻¹ : Matrix n n A) := by
+    -- The operator-norm topology is the entrywise one by `rfl` (`linftyOpTopologicalSpace_eq`).
+    have hval : Topology.IsEmbedding (Units.val : GL n A → Matrix n n A) :=
+      open scoped Matrix.Norms.Operator in NormedRing.isEmbedding_unitsVal
+    exact Units.continuous_coe_inv.comp (hval.isInducing.continuous_iff.2 hM)
+  let N : Matrix n n C(X, A) := of fun i j ↦ ⟨fun x ↦ (↑(h x).unit⁻¹ : Matrix n n A) i j,
+    hinv.matrix_elem i j⟩
+  have hN (x : X) : N.map (FunLike.evalRingHom _ x) = ↑(h x).unit⁻¹ := by ext; simp [N]
+  refine ⟨⟨M, N, ext_map_evalRingHom fun x ↦ ?_, ext_map_evalRingHom fun x ↦ ?_⟩, rfl⟩ <;>
+    rw [Matrix.map_mul, hN, Matrix.map_one _ (map_zero _) (map_one _)]
+  exacts [(h x).mul_val_inv, (h x).val_inv_mul]
 
 section
 
