@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.Norm.Orthogonal
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
@@ -22,13 +23,17 @@ The upper estimate holds for every centered law with finite second moment, inclu
 Gaussian laws, and for tests with repeated operators. At a coordinate `i`, the projection of the
 input random sum has Euclidean norm at most the input moment. Each output summand is the weight of
 its coordinate times the input entry at that coordinate. Summing the squared weights against these
-Euclidean norms bounds the output. For a unit law, the basis vectors attain the bound, since their
-random sum has supremum norm one almost surely.
+Euclidean norms bounds the output. Testing on the basis vectors gives a lower bound for every
+centered law with second absolute moment one: `‖c‖₂` divided by the random norm of the basis
+vectors. For a unit law this attains the upper bound, since the random sum of the basis vectors has
+supremum norm one almost surely.
 
 The main statements are:
 
 * `TauCeti.RBounded.familyBound_range_smul_proj_le`: the bound by `‖c‖₂` for centered laws with
   finite second moment.
+* `TauCeti.RBounded.div_lawNorm_pi_single_le_familyBound_range_smul_proj`: the lower bound from
+  testing on the basis vectors.
 * `TauCeti.RBounded.familyBound_range_smul_proj`: equality for unit laws.
 * `TauCeti.RBounded.familyBound_range_proj`: the unweighted coordinate functionals have bound
   `√(card ι)` for unit laws.
@@ -110,6 +115,22 @@ theorem familyBound_range_smul_proj_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂�
         rw [ENNReal.ofReal_mul (norm_nonneg _), ENNReal.ofReal_toReal hAm, mul_left_comm,
           ENNReal.mul_div_cancel hm hmtop]
 
+/-- **Coordinate functionals, basis-vector test.** For a centered coefficient law with second
+absolute moment one, the basis vectors of `ι → 𝕜` test the coordinate functionals weighted by `c`
+with output moment `‖c‖₂`. The second-moment family bound is therefore at least `‖c‖₂` divided by
+the random norm of the basis vectors. -/
+theorem div_lawNorm_pi_single_le_familyBound_range_smul_proj [DecidableEq ι]
+    (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (c : ι → 𝕜) :
+    ENNReal.ofReal ‖WithLp.toLp 2 c‖ / lawNorm ν 2 (fun i ↦ (Pi.single i 1 : ι → 𝕜)) ≤
+      familyBound ν 2 2
+        (range fun i ↦ c i • ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ 𝕜) i) := by
+  -- On the basis vectors the weighted coordinate functionals return the weights.
+  have hout : lawNorm ν 2 (fun i ↦ (c i • ContinuousLinearMap.proj (R := 𝕜)
+      (φ := fun _ : ι ↦ 𝕜) i) (Pi.single i 1)) = ENNReal.ofReal ‖WithLp.toLp 2 c‖ := by
+    simp [lawNorm_two_eq_ofReal_sqrt h0 h2, PiLp.norm_eq_of_L2]
+  rw [← hout]
+  exact div_le_familyBound_of_fintype (fun i ↦ mem_range_self i) _
+
 /-- **Coordinate functionals.** For a unit coefficient law, such as uniform signs over `ℝ` or
 uniform phases over `ℂ`, the coordinate functionals on the finite supremum space `ι → 𝕜`,
 weighted by `c`, have second-moment family bound exactly the Euclidean norm `‖c‖₂` of the
@@ -120,34 +141,22 @@ theorem familyBound_range_smul_proj (hu : IsUnitLaw ν) (c : ι → 𝕜) :
       ENNReal.ofReal ‖WithLp.toLp 2 c‖ := by
   classical
   refine le_antisymm (familyBound_range_smul_proj_le (hu.memLp_id 2) hu.integral_id c) ?_
-  set P : ι → (ι → 𝕜) →L[𝕜] 𝕜 := fun i ↦ c i • ContinuousLinearMap.proj i
-  let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
-  set b : Fin (Fintype.card ι) → ι → 𝕜 := fun j ↦ Pi.single (e j) 1
   -- The random sum of the basis vectors has supremum norm one almost surely.
-  have hin : lawNorm ν 2 b ≤ 1 := by
-    have hz : ∀ᵐ z ∂(Measure.pi fun _ : Fin (Fintype.card ι) ↦ ν), ∀ j, ‖z j‖ = 1 :=
-      ae_all_iff.2 fun j ↦
-        (measurePreserving_eval (fun _ ↦ ν) j).quasiMeasurePreserving.ae hu.ae_norm_eq_one
+  have hin : lawNorm ν 2 (fun i ↦ (Pi.single i 1 : ι → 𝕜)) ≤ 1 := by
+    have hz : ∀ᵐ z ∂(Measure.pi fun _ : ι ↦ ν), ∀ i, ‖z i‖ = 1 :=
+      Measure.ae_pi_of_ae fun _ ↦ hu.ae_norm_eq_one
     rw [lawNorm_def]
     refine (eLpNorm_le_of_ae_bound (C := 1)
-      ((hu.memLp_id 2).sum_smul_pi b).aestronglyMeasurable ?_).trans (by simp)
+      ((hu.memLp_id 2).sum_smul_pi _).aestronglyMeasurable ?_).trans (by simp)
     filter_upwards [hz] with z hz
-    refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun i ↦ ?_
-    have hsum : (∑ j, z j • b j) i = z (e.symm i) := by
-      simp [b, Finset.sum_apply, Pi.single_apply, ← e.symm_apply_eq]
-    rw [hsum, hz]
-  -- On the basis vectors the weighted coordinate functionals return the weights.
-  have hout : lawNorm ν 2 (fun j ↦ P (e j) (b j)) = ENNReal.ofReal ‖WithLp.toLp 2 c‖ := by
-    have h : (fun j ↦ P (e j) (b j)) = c ∘ e := by
-      funext j
-      simp [P, b]
-    rw [h, lawNorm_comp_equiv, lawNorm_two_eq_ofReal_sqrt hu.integral_id hu.integral_norm_sq,
-      PiLp.norm_eq_of_L2]
+    rw [← pi_eq_sum_univ' z]
+    exact (pi_norm_le_iff_of_nonneg zero_le_one).2 fun i ↦ (hz i).le
   calc ENNReal.ofReal ‖WithLp.toLp 2 c‖
-      = lawNorm ν 2 (fun j ↦ P (e j) (b j)) / 1 := by rw [hout, div_one]
-    _ ≤ lawNorm ν 2 (fun j ↦ P (e j) (b j)) / lawNorm ν 2 b := ENNReal.div_le_div_left hin _
-    _ ≤ familyBound ν 2 2 (range P) :=
-        div_le_familyBound (T := fun j ↦ P (e j)) (fun j ↦ mem_range_self (e j)) b
+      = ENNReal.ofReal ‖WithLp.toLp 2 c‖ / 1 := (div_one _).symm
+    _ ≤ ENNReal.ofReal ‖WithLp.toLp 2 c‖ /
+          lawNorm ν 2 (fun i ↦ (Pi.single i 1 : ι → 𝕜)) := ENNReal.div_le_div_left hin _
+    _ ≤ _ := div_lawNorm_pi_single_le_familyBound_range_smul_proj
+        hu.integral_id hu.integral_norm_sq c
 
 /-- **Unweighted coordinate functionals.** For a unit coefficient law, the coordinate functionals
 on the finite supremum space `ι → 𝕜` have second-moment family bound exactly `√(card ι)`. -/

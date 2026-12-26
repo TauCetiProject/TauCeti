@@ -52,12 +52,15 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 * `quantumDividedPower_e_mem_integralForm`, `quantumDividedPower_f_mem_integralForm`,
   `k_mem_integralForm`, `simpleToralBinomial_mem_integralForm`, `toralBinomial_mem_integralForm`,
   and, when `vᵢ ≠ vᵢ⁻¹`, `e_mem_integralForm` and `f_mem_integralForm`.
+* `quantumDividedPower_normalizedE_mem_integralForm`,
+  `quantumDividedPower_normalizedF_mem_integralForm`: so do the divided powers of Kashiwara's
+  generators `Kᵢ⁻¹ Eᵢ` and `Fᵢ Kᵢ`.
 * `adjoin_preimage_integralFormGenerators`: the generators, as elements of `U_A`, generate `U_A`.
 * `toralBinomial_simpleTorus_mem_integralForm`: `[Kᵢ; c choose m]` in `vᵢ` lies in `U_A` for every
   `c ≥ 0`, and `toralBinomial_neg_simpleTorus_mem_integralForm`: so does `[Kᵢ⁻¹; 0 choose m]`.
 * `antipodeLinearEquiv_mem_integralForm`, `chevalleyInvolution_mem_integralForm`,
   `reverse_mem_integralForm`: `U_A` is stable under the antipode, the Chevalley involution and the
-  anti-involution `reverse`.
+  anti-involution `reverse`; `reverse_mem_integralFormPositive_iff`: so is `U_A^+` under `reverse`.
 * `rescale_mem_integralForm`: `U_A` is stable under rescaling the `Eᵢ` and `Fᵢ` by units of `A`.
 * `map_chevalleyInvolution_integralFormPositive`: the Chevalley involution maps `U_A^+` onto
   `U_A^-`; and `map_chevalleyInvolution_integralFormNegative`: it maps `U_A^-` onto `U_A^+`.
@@ -261,6 +264,25 @@ theorem f_mem_integralForm {i : ι}
     f D (laurentParameter K) i ∈ integralForm D K := by
   simpa [quantumDividedPower_one hi] using
     quantumDividedPower_f_mem_integralForm (D := D) (K := K) i 1
+
+/-- Kashiwara's divided powers `eᵢ^(n)`, for `eᵢ = Kᵢ⁻¹ Eᵢ`, lie in `U_A`. -/
+theorem quantumDividedPower_normalizedE_mem_integralForm (i : ι) (n : ℕ) :
+    quantumDividedPower (laurentParameter K ^ D.symmetrizer i)
+      (normalizedE D (laurentParameter K) i) n ∈ integralForm D K := by
+  rw [quantumDividedPower_normalizedE, ← zpow_natCast (laurentParameter K ^ D.symmetrizer i)]
+  exact laurentParameter_pow_zpow_smul_mem _ _
+    (mul_mem (pow_mem (simpleKInv_mem_integralForm i) n)
+      (quantumDividedPower_e_mem_integralForm i n))
+
+/-- Kashiwara's divided powers `fᵢ^(n)`, for `fᵢ = Fᵢ Kᵢ`, lie in `U_A`. -/
+theorem quantumDividedPower_normalizedF_mem_integralForm (i : ι) (n : ℕ) :
+    quantumDividedPower (laurentParameter K ^ D.symmetrizer i)
+      (normalizedF D (laurentParameter K) i) n ∈ integralForm D K := by
+  rw [quantumDividedPower_normalizedF, inv_pow,
+    ← zpow_natCast (laurentParameter K ^ D.symmetrizer i), ← zpow_neg]
+  exact laurentParameter_pow_zpow_smul_mem _ _
+    (mul_mem (quantumDividedPower_f_mem_integralForm i n)
+      (pow_mem (simpleK_mem_integralForm i) n))
 
 /-! ### The positive and negative parts -/
 
@@ -545,6 +567,26 @@ theorem reverse_mem_integralForm
     exact Subalgebra.algebraMap_mem _ a
   · rw [map_add]; exact add_mem hx hy
   · rw [reverse_mul]; exact mul_mem hy hx
+
+/-- The anti-involution `reverse` maps `U_A^+` into itself. -/
+theorem reverse_mem_integralFormPositive
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralFormPositive D K) :
+    reverse D (laurentParameter K) x ∈ integralFormPositive D K := by
+  refine integralFormPositive_induction (fun i n => ?_) (fun a => ?_) (fun x y hx hy => ?_)
+    (fun x y hx hy => ?_) hx
+  · simpa using quantumDividedPower_e_mem_integralFormPositive (D := D) (K := K) i n
+  · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, reverse_algebraMap,
+      ← IsScalarTower.algebraMap_apply]
+    exact Subalgebra.algebraMap_mem _ a
+  · rw [map_add]; exact add_mem hx hy
+  · rw [reverse_mul]; exact mul_mem hy hx
+
+/-- The anti-involution `reverse` preserves `U_A^+`. -/
+@[simp]
+theorem reverse_mem_integralFormPositive_iff
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} :
+    reverse D (laurentParameter K) x ∈ integralFormPositive D K ↔ x ∈ integralFormPositive D K :=
+  ⟨fun h => by simpa using reverse_mem_integralFormPositive h, reverse_mem_integralFormPositive⟩
 
 variable (D K) in
 /-- **The Chevalley involution maps `U_A^+` onto `U_A^-`.** -/

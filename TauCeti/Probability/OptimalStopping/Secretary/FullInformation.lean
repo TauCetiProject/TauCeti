@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.HittingTime
 import TauCeti.Algebra.BigOperators.Finset.Erase
+import TauCeti.Algebra.Order.Field.OneAddInvPow
 import TauCeti.Analysis.MeanInequalities.ProdOneAdd
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Process.StoppedValue
@@ -140,11 +141,7 @@ private lemma pow_le_prod_of_sum_prod_ite_eq {ι : Type*} [Fintype ι] [Decidabl
     Finset.prod_const_one] at hamgm
   calc ((Fintype.card ι : ℝ) / (Fintype.card ι + 1)) ^ Fintype.card ι
       = ((1 + 1 / (Fintype.card ι : ℝ)) ^ Fintype.card ι)⁻¹ := by
-        rcases eq_or_ne (Fintype.card ι) 0 with h0 | h0
-        · simp [h0]
-        · rw [← inv_pow]
-          congr 1
-          field_simp
+        rw [div_add_one_pow_eq_inv, one_div]
     _ ≤ (1 / ∏ j, g j)⁻¹ := inv_anti₀ (by positivity) hamgm
     _ = ∏ j, g j := by rw [one_div, inv_inv]
 

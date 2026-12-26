@@ -62,6 +62,8 @@ hence σ-compact, and `G(s)` is second countable with measurable multiplication,
 * `TauCeti.infiniteAdelicUnitaryGroup.one_le_norm_proj`,
   `TauCeti.adelicUnitaryGroup.one_le_norm_archMatrixAt`: for `ι` nonempty, the components have
   operator norm at least one.
+* `TauCeti.adelicUnitaryGroup.isCompact_setOf_finitePart_mem_and_norm_archMatrixAt_le`: the points
+  of `G(s)` with finite component in a compact set and bounded complex matrices form a compact set.
 * `TauCeti.infiniteAdelicUnitaryGroup.one_le_size`, `continuous_size`, `size_one`, `size_mul_le`,
   `size_inv`: the size is continuous, at least one, submultiplicative and invariant under
   inversion.
@@ -662,6 +664,27 @@ theorem one_le_norm_archMatrixAt [Nonempty ι] (w : InfinitePlace E)
     (g : adelicUnitaryGroup E s) : 1 ≤ ‖adelicUnitaryGroup.archMatrixAt w g‖ := by
   rw [archMatrixAt_eq_coe_proj_infinitePart]
   exact infiniteAdelicUnitaryGroup.one_le_norm_proj w _
+
+variable (s) in
+open scoped Matrix.Norms.L2Operator in
+/-- For a compact set `C` of `G_f`, the points of `G(s)` with finite component in `C` whose complex
+matrix has operator norm at most `R` at every infinite place form a compact set. -/
+theorem isCompact_setOf_finitePart_mem_and_norm_archMatrixAt_le
+    {C : Set (finiteAdelicUnitaryGroup E ι)} (hC : IsCompact C) (R : ℝ) :
+    IsCompact {k : adelicUnitaryGroup E s | finitePart E s k ∈ C ∧
+      ∀ w, ‖archMatrixAt w k‖ ≤ R} := by
+  let e := (prodEquiv E s).toHomeomorph.trans
+    ((infiniteAdelicUnitaryGroup.placeEquiv E s).toHomeomorph.prodCongr (Homeomorph.refl _))
+  have hset : {k : adelicUnitaryGroup E s | finitePart E s k ∈ C ∧
+      ∀ w, ‖archMatrixAt w k‖ ≤ R} =
+      e ⁻¹' ((Set.univ.pi fun _ ↦
+        {u : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) |
+          ‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ ≤ R}) ×ˢ C) := by
+    ext k
+    simp [e, archMatrixAt_eq_coe_proj_infinitePart, and_comm]
+  rw [hset, e.isCompact_preimage]
+  exact (isCompact_univ_pi fun _ ↦ unitaryGroupOf.isCompact_setOf_norm_le
+    (isUnit_diagonal_intCast_units s) R).prod hC
 
 end adelicUnitaryGroup
 

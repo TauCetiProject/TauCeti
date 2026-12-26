@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.Algebra.TemperleyLieb.Category
 public import TauCeti.Combinatorics.PlanarMatching.Monoidal
+import TauCeti.CategoryTheory.Monoidal.Preadditive
 
 /-!
 # The monoidal structure of the linear Temperley–Lieb category
@@ -48,6 +49,8 @@ self-duality, and monoidal functors out of `TLCat R δ`.
 * `TauCeti.TLCat.instMonoidalLiftDiag`: `liftDiag F hF` is a monoidal functor when `F` is.
 * `CategoryTheory.Functor.mapCap`: the image of the cap under a monoidal functor out of `TLCat R δ`,
   as a morphism from the tensor square of the image of one point to the unit object.
+* `TauCeti.TLCat.parity`: the parity `(-1) ^ n` of `of n`, as a monoidal endomorphism of the
+  identity functor, with square the identity (`TauCeti.TLCat.parity_comp_parity`).
 
 ## Main results
 
@@ -668,6 +671,41 @@ theorem _root_.CategoryTheory.Functor.mapCap_def (F : TLCat R δ ⥤ D) [F.LaxMo
   (rfl)
 
 end MonoidalFunctor
+
+/-! ### The parity as a monoidal involution of the identity functor -/
+
+variable (R δ) in
+/-- The **parity** of the Temperley–Lieb category: the endomorphism `(-1) ^ n` of `of n`, natural
+because nonzero morphisms join objects of the same parity. -/
+noncomputable def parity : 𝟭 (TLCat R δ) ⟶ 𝟭 (TLCat R δ) where
+  app X := ((-1) ^ X.as : ℤˣ) • 𝟙 X
+  naturality X Y f := by
+    by_cases h : Even (X.as + Y.as)
+    · have h' : (-1 : ℤˣ) ^ X.as = (-1) ^ Y.as := neg_one_pow_congr (Nat.even_add.mp h)
+      simp [Units.smul_def, h']
+    · simp [hom_eq_zero_of_not_even h f]
+
+@[simp]
+theorem parity_app (X : TLCat R δ) : (parity R δ).app X = ((-1) ^ X.as : ℤˣ) • 𝟙 X := (rfl)
+
+@[simp]
+theorem parity_comp_parity : parity R δ ≫ parity R δ = 𝟙 _ := by
+  ext X
+  simp only [NatTrans.comp_app, parity_app, Linear.comp_units_smul, Category.comp_id, smul_smul,
+    Int.units_mul_self, one_smul, NatTrans.id_app, Functor.id_obj]
+
+instance : NatTrans.IsMonoidal (parity R δ) where
+  unit := by simp
+  tensor X Y := by
+    simp [Units.smul_def, pow_add, tensorHom_def, smul_smul, mul_comm]
+
+theorem parity_app_of_even {X : TLCat R δ} (h : Even X.as) :
+    (parity R δ).app X = 𝟙 X := by
+  rw [parity_app, h.neg_one_pow, one_smul]
+
+theorem parity_app_of_odd {X : TLCat R δ} (h : Odd X.as) :
+    (parity R δ).app X = -𝟙 X := by
+  rw [parity_app, h.neg_one_pow, Units.neg_smul, one_smul]
 
 end TLCat
 
