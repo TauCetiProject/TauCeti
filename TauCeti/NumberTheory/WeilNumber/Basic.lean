@@ -149,6 +149,14 @@ theorem norm_apply_eq (h : IsWeilNumber q n α) (σ : K →+* ℂ) :
   have := aeval_algHom_apply σ.toRatAlgHom α (minpoly ℚ α)
   rwa [minpoly.aeval, map_zero] at this
 
+/-- Every field embedding into `ℝ` sends a Weil `q`-number of weight `n` to a square root of
+`q ^ n`. -/
+theorem apply_sq_eq (h : IsWeilNumber q n α) (σ : K →+* ℝ) : σ α ^ 2 = q ^ n := by
+  have hσ := h.norm_apply_eq (Complex.ofRealHom.comp σ)
+  rw [RingHom.comp_apply, Complex.ofRealHom_eq_coe, Complex.norm_real, Real.norm_eq_abs] at hσ
+  rw [← sq_abs, hσ, ← Real.rpow_natCast, ← Real.rpow_mul h.pos.le, ← Real.rpow_intCast]
+  norm_num
+
 /-- A root of a nonzero rational polynomial all of whose complex roots have absolute value
 `q ^ (n / 2)` is a Weil `q`-number of weight `n`. The polynomial need not be irreducible. -/
 theorem of_aeval_eq_zero {P : ℚ[X]} (hq : 1 < q) (hP : P ≠ 0) (hα : aeval α P = 0)
