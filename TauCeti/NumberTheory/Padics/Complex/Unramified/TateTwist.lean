@@ -55,19 +55,11 @@ local notation "𝔽" => cyclotomicTower p ℚ_[p] (PadicAlgCl p)
 `ℚ_p` of some degree `f ≠ 0`. -/
 private theorem exists_mem_unramifiedExtension_sup {w : PadicAlgCl p} (hw : w ∈ U ⊔ 𝔽) :
     ∃ f ≠ 0, w ∈ unramifiedExtension ℚ_[p] (PadicAlgCl p) f ⊔ 𝔽 := by
-  let K (n : ℕ) := unramifiedExtension ℚ_[p] (PadicAlgCl p) n.factorial ⊔ 𝔽
-  have hK : Monotone K := fun m n h ↦ sup_le_sup_right
-    (unramifiedExtension_le_of_dvd n.factorial_ne_zero (Nat.factorial_dvd_factorial h)) _
-  have hle : U ⊔ 𝔽 ≤ ⨆ n, K n := by
-    refine sup_le (maximalUnramifiedExtension_le_iff.mpr fun f ↦ ?_)
-      (le_sup_right.trans (le_iSup K 0))
-    rcases eq_or_ne f 0 with rfl | hf
-    · simp
-    · exact ((unramifiedExtension_le_of_dvd f.factorial_ne_zero
-        (Nat.dvd_factorial (Nat.pos_of_ne_zero hf) le_rfl)).trans le_sup_left).trans (le_iSup K f)
-  have h := hle hw
-  rw [← SetLike.mem_coe, coe_iSup_of_directed hK.directed_le, Set.mem_iUnion] at h
-  obtain ⟨n, hn⟩ := h
+  have hmono : Monotone fun n : ℕ ↦ unramifiedExtension ℚ_[p] (PadicAlgCl p) n.factorial ⊔ 𝔽 :=
+    fun _ _ h ↦ sup_le_sup_right (monotone_unramifiedExtension_factorial _ _ h) _
+  rw [← iSup_unramifiedExtension_factorial, iSup_sup, ← SetLike.mem_coe,
+    coe_iSup_of_directed hmono.directed_le, Set.mem_iUnion] at hw
+  obtain ⟨n, hn⟩ := hw
   exact ⟨n.factorial, n.factorial_ne_zero, hn⟩
 
 /-- **The trace estimate over `ℚ_p^{ur}`.** For `σ` fixing `ℚ_p^{ur}` and `w ∈ ℚ_p^{ur}(μ_{p^∞})`,
