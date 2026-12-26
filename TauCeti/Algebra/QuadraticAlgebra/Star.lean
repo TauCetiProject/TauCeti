@@ -23,6 +23,7 @@ conjugation.
 
 ## Main results
 
+* `QuadraticAlgebra.star_algebraMap`: conjugation fixes the scalars of `R`.
 * `QuadraticAlgebra.star_omega`: `star ω = b - ω`.
 * `QuadraticAlgebra.aeval_star`: `p(star z) = star (p(z))` for a polynomial `p` over `R`.
 * `QuadraticAlgebra.star_mem_aroots`: the roots of a polynomial over `R` are closed under
@@ -40,6 +41,11 @@ public section
 namespace QuadraticAlgebra
 
 variable {R : Type*} [CommRing R] {a b : R}
+
+/-- Conjugation fixes the scalars of `R`. -/
+@[simp] theorem star_algebraMap (r : R) :
+    star (algebraMap R (QuadraticAlgebra R a b) r) = algebraMap R _ r :=
+  starAlgEquiv.commutes r
 
 /-- Conjugation sends the generator `ω` to the conjugate root `b - ω` of `X ^ 2 - b X - a`, which
 may coincide with `ω`. -/

@@ -37,6 +37,10 @@ The inclusion is not an equality for every matrix, since terms may cancel: the m
   if the proper leading principal minors of `A` are nonzero and `A = L * U` is an LU
   factorization, then a nonzero `L i j` or `U j i` with `j < i` is an edge of the filled graph of
   `matrixGraph A`.
+* `Matrix.PosDef.matrixGraph_le_iff_of_eq_conjTranspose_mul_diagonal_mul`: **no fill for a perfect
+  elimination ordering.** If the natural order is a perfect elimination ordering of `G` and
+  `M = Wᴴ * diagonal d * W` is positive definite with `W` upper unitriangular, then `M` vanishes
+  off the edges of `G` exactly when `W` does.
 * `TauCeti.cholesky_ne_zero_adj_filledGraph`: **Cholesky fill.** A nonzero entry below the
   diagonal of the Cholesky factor of a positive definite real matrix is an edge of the filled
   graph.
@@ -56,6 +60,8 @@ two results find zeros of `L` from the graph of `Q` alone, without computing `L`
   p. 276.
 * T. A. Davis, S. Rajamanickam and W. M. Sid-Lakhdar, *A survey of direct methods for sparse
   linear systems*, Acta Numerica 25 (2016), 383–566, Section 4, p. 395.
+* D. J. Rose, *Triangulated graphs and the elimination process*, J. Math. Anal. Appl. 32 (1970),
+  597–609.
 * H. Rue and L. Held, *Gaussian Markov Random Fields: Theory and Applications*, Chapman &
   Hall/CRC, 2005, Corollary 2.2, p. 42, and Theorem 2.9, p. 45.
 -/
@@ -124,6 +130,43 @@ theorem IsLU.adj_filledGraph [CommRing K] [IsDomain K] {A L U : Matrix (Fin n) (
   · rw [leadingBlock_eq_submatrix, ← f.map_det_submatrix, ← leadingBlock_eq_submatrix]
     exact (map_ne_zero_iff f hf).2 (hA k hk)
   · simpa only [map_apply, map_ne_zero_iff f hf] using hLU
+
+/-- **A perfect elimination ordering has no fill.** Let the natural order of `Fin n` be a perfect
+elimination ordering of `G`, and let `M = Wᴴ * diagonal d * W` be positive definite with `W` upper
+unitriangular. Then `M` vanishes off the edges of `G` exactly when `W` does. -/
+theorem PosDef.matrixGraph_le_iff_of_eq_conjTranspose_mul_diagonal_mul [Field K] [PartialOrder K]
+    [StarRing K] [StarOrderedRing K] {M W : Matrix (Fin n) (Fin n) K} {d : Fin n → K}
+    {G : SimpleGraph (Fin n)} (hG : G.IsPerfectEliminationOrder (Equiv.refl (Fin n)))
+    (hM : M.PosDef) (hW : W.IsUpperUnitriangular) (h : M = Wᴴ * diagonal d * W) :
+    matrixGraph M ≤ G ↔ matrixGraph W ≤ G := by
+  have hle {k l : Fin n} (hl : W k l ≠ 0) : k ≤ l :=
+    le_of_not_gt fun hlt ↦ hl (hW.isUpperTriangular hlt)
+  refine ⟨fun hMG i j hij ↦ ?_, fun hWG ↦ matrixGraph_le_iff.2 fun i j hij hadj ↦ ?_⟩
+  · -- `M = Wᴴ * (diagonal d * W)` is the LU factorization, so `W` lies in the filled graph
+    have hLU : IsLU M Wᴴ (diagonal d * W) :=
+      ⟨hW.isUpperTriangular.conjTranspose, fun i ↦ by simp [hW.apply_diag],
+        (blockTriangular_diagonal d).mul hW.isUpperTriangular, by rw [h, Matrix.mul_assoc]⟩
+    have hfill {k l : Fin n} (hkl : k ≠ l) (hne : W k l ≠ 0) : G.Adj k l :=
+      (filledGraph_le_of_isPerfectEliminationOrder hMG hG (hLU.adj_filledGraph
+        (fun m hm ↦ ((posDef_iff_forall_det_leadingMinor_pos hM.isHermitian).1 hM m hm.le).ne')
+        ((hle hne).lt_of_ne hkl) (Or.inl (by simpa using hne)))).symm
+    obtain ⟨hne, hij | hji⟩ := matrixGraph_adj.1 hij
+    exacts [hfill hne hij, (hfill hne.symm hji).symm]
+  · -- a nonzero term `star (W k i) * d k * W k j` makes `i` and `j` neighbours of `k` after `k`
+    rw [h, Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    rw [mul_diagonal, conjTranspose_apply]
+    by_contra hne
+    have hki : W k i ≠ 0 := fun h0 ↦ hne (by simp [h0])
+    have hkj : W k j ≠ 0 := right_ne_zero_of_mul hne
+    have hG' {l : Fin n} (hkl : k ≠ l) (hl : W k l ≠ 0) : G.Adj k l :=
+      hWG (matrixGraph_adj.2 ⟨hkl, Or.inl hl⟩)
+    rcases eq_or_ne k i with rfl | hi
+    · exact hadj (hG' hij hkj)
+    rcases eq_or_ne k j with rfl | hj
+    · exact hadj (hG' hi hki).symm
+    exact hadj (hG.adj (hG' hi hki) (hG' hj hkj) ((hle hki).lt_of_ne hi) ((hle hkj).lt_of_ne hj)
+      hij)
 
 end Matrix
 

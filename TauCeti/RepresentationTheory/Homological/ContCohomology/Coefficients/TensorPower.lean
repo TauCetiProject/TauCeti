@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Assoc
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
 public import TauCeti.RepresentationTheory.Tensor.Pi.Discrete
 public import TauCeti.RepresentationTheory.Tensor.Power
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
+import TauCeti.RepresentationTheory.Homological.ContCohomology.InnerConjugation
 
 /-!
 # Tensor powers of a discrete `G`-module as cup-product coefficients
@@ -38,6 +40,13 @@ This is the coefficient identity that `TauCeti.TopPairing.cup_assoc` needs to re
 iterated cup product of degree-one classes
 (`TauCeti.DiagonalTensorPower.cup_snocTopPairing_snocTopPairing`).
 
+The construction is functorial in compatible pairs. Let `φ : H →ₜ* G` be a continuous homomorphism
+and `f : M → N` an additive map from a `G`-module to an `H`-module with `f (φ y • x) = y • f x`.
+Then `f^{⊗h}` has the same property, and the pair `(φ, f^{⊗h})` induces maps
+`Hⁿ(G, M^{⊗h}) → Hⁿ(H, N^{⊗h})` (`TauCeti.DiagonalTensorPower.resMap`), which are compatible with
+composition of pairs, multiplicative for the cup products above, and unchanged when `(φ, f)` is
+replaced by its conjugate `(g⁻¹ φ g, f ∘ g)` by an element `g` of `G`.
+
 ## Main definitions
 
 * `TauCeti.DiagonalTensorPower.mulTopPairing`, `TauCeti.DiagonalTensorPower.snocTopPairing`,
@@ -46,6 +55,8 @@ iterated cup product of degree-one classes
 * `TauCeti.DiagonalTensorPower.oneIso`: the identification `M ≅ M^{⊗1}` of discrete `G`-modules.
 * `TauCeti.DiagonalTensorPower.tmulLiftHom`: the morphism of discrete `G`-modules `M^{⊗2} → N`
   attached to an equivariant biadditive map `M × M → N`.
+* `TauCeti.DiagonalTensorPower.mapPair`: the coefficient map `f^{⊗h}` of a compatible pair `(φ, f)`.
+* `TauCeti.DiagonalTensorPower.resMap`: the map `Hⁿ(G, M^{⊗h}) → Hⁿ(H, N^{⊗h})` it induces.
 
 ## Main results
 
@@ -55,13 +66,21 @@ iterated cup product of degree-one classes
   `(x ⌣ y) ⌣ z = x ⌣ (y ⌣ z)` with `y ⌣ z ∈ H²(G, M^{⊗2})`.
 * `TauCeti.DiagonalTensorPower.map_tmulLiftHom_cup_tmulTopPairing`: the cup product along a pairing
   `M × M → N` is the image of the cup product with values in `M^{⊗2}`.
+* `TauCeti.DiagonalTensorPower.resMap_eq_id`, `TauCeti.DiagonalTensorPower.resMap_comp`:
+  functoriality of `resMap` in the compatible pair.
+* `TauCeti.DiagonalTensorPower.resMap_eq_of_conj`: conjugate compatible pairs induce the same map.
+* `TauCeti.DiagonalTensorPower.resMap_cup_mulTopPairing`,
+  `TauCeti.DiagonalTensorPower.resMap_cup_snocTopPairing`,
+  `TauCeti.DiagonalTensorPower.resMap_cup_tmulTopPairing`: `resMap` is multiplicative.
+* `TauCeti.DiagonalTensorPower.resMap_comp_map_tmulLiftHom`: `resMap` commutes with the coefficient
+  maps `M^{⊗2} → N` of biadditive maps.
 
 ## References
 
 * J.-P. Serre, *Galois Cohomology*, Springer (1997), Chapter I, §2.2, for discrete `G`-modules and
   their tensor products with the diagonal action.
 * J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer (2008),
-  Chapter I, §4, for cup products along such pairings.
+  Chapter I, §4, for cup products along such pairings, and §5, for the maps of compatible pairs.
 -/
 
 public section
@@ -153,6 +172,10 @@ theorem snocTopPairing_bil (t : DiagonalTensorPower G M h) (x : M) :
 theorem tmulTopPairing_bil (x y : M) : (tmulTopPairing G M).bil x y = tmulPairing G M x y :=
   ofDiscreteModulePairing_bil_apply _ _ x y
 
+theorem snocTopPairing_def :
+    snocTopPairing G M h = ofDiscreteModulePairing (snocPairing G M h) smul_snocPairing :=
+  (rfl)
+
 theorem tmulTopPairing_def :
     tmulTopPairing G M = ofDiscreteModulePairing (tmulPairing G M) smul_tmulPairing :=
   (rfl)
@@ -238,6 +261,185 @@ theorem map_tmulLiftHom_cup_tmulTopPairing {N : Type u} [AddCommGroup N] [Topolo
   rwa [CategoryTheory.Functor.map_id, CategoryTheory.id_apply] at h
 
 end CupAssoc
+
+/-! ### Functoriality in compatible pairs -/
+
+section CompatiblePair
+
+open CategoryTheory
+
+variable {G H J : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+  [Group J] [TopologicalSpace J] [IsTopologicalGroup J]
+  {M N P : Type u} [AddCommGroup M] [DistribMulAction G M]
+  [AddCommGroup N] [DistribMulAction H N] [AddCommGroup P] [DistribMulAction J P]
+  (φ : H →ₜ* G) (f : M →+ N) (hf : ∀ (y : H) (x : M), f (φ y • x) = y • f x) (h : ℕ)
+
+/-- **The tensor power of a compatible pair**: when `f : M → N` is semi-equivariant along
+`φ : H →ₜ* G`, the map `f^{⊗h} : M^{⊗h} → N^{⊗h}` as a morphism of discrete `H`-modules out of the
+restriction of `M^{⊗h}` along `φ`. -/
+noncomputable def mapPair :
+    TopRep.res (φ : H →* G) (ofDiscreteModule ℤ G (DiagonalTensorPower G M h)) ⟶
+      ofDiscreteModule ℤ H (DiagonalTensorPower H N h) :=
+  ofDiscreteModulePair (φ : H →* G) (map G H h f).toIntLinearMap
+    (DiagonalTensorPower.map_smul φ f hf)
+
+omit [IsTopologicalGroup G] [IsTopologicalGroup H] in
+@[simp]
+theorem mapPair_hom_apply (t : DiagonalTensorPower G M h) :
+    (mapPair φ f hf h).hom t = map G H h f t :=
+  ofDiscreteModulePair_hom_apply _ _ _ t
+
+/-- **The map on cohomology of a compatible pair**, `Hⁿ(G, M^{⊗h}) → Hⁿ(H, N^{⊗h})`, induced by a
+continuous homomorphism `φ : H →ₜ* G` and the tensor power `f^{⊗h}` of an additive map `f : M → N`
+which is semi-equivariant along `φ`. -/
+noncomputable def resMap (n : ℕ) :
+    continuousCohomology n (ofDiscreteModule ℤ G (DiagonalTensorPower G M h)) ⟶
+      continuousCohomology n (ofDiscreteModule ℤ H (DiagonalTensorPower H N h)) :=
+  _root_.ContinuousCohomology.resMap φ (mapPair φ f hf h) n
+
+theorem resMap_def (n : ℕ) :
+    resMap φ f hf h n = _root_.ContinuousCohomology.resMap φ (mapPair φ f hf h) n :=
+  (rfl)
+
+variable {φ f} in
+/-- Equal compatible pairs induce the same map. -/
+theorem resMap_congr {ψ : H →ₜ* G} {f' : M →+ N} (hφ : φ = ψ) (hff' : f = f') (n : ℕ) :
+    resMap φ f hf h n = resMap ψ f' (hφ ▸ hff' ▸ hf) h n := by
+  subst hφ hff'
+  rfl
+
+/-- A compatible pair consisting of identity maps induces the identity. -/
+theorem resMap_eq_id {φ : G →ₜ* G} {f : M →+ M} (hφ : ∀ g, φ g = g) (hf₁ : ∀ x, f x = x)
+    (hf : ∀ (y : G) (x : M), f (φ y • x) = y • f x) (h n : ℕ) :
+    resMap φ f hf h n = 𝟙 _ := by
+  rw [resMap_def, ← _root_.ContinuousCohomology.resMap_id]
+  refine ContinuousCohomology.map_congr_of_hom_apply (ContinuousMonoidHom.ext hφ) _ _
+    (fun t : DiagonalTensorPower G M h ↦ ?_) n
+  refine (mapPair_hom_apply _ _ _ h t).trans ?_
+  rw [show f = AddMonoidHom.id M from AddMonoidHom.ext hf₁, DiagonalTensorPower.map_id]
+  -- both sides are `t`, on the right through the identity morphism of `M^{⊗h}`
+  rfl
+
+/-- **The induced maps compose**: the composite of the maps of `(φ, f)` and `(ψ, g)` is the map of
+the composite compatible pair `(φ ∘ ψ, g ∘ f)`. -/
+@[reassoc]
+theorem resMap_comp (ψ : J →ₜ* H) (g : N →+ P) (hg : ∀ (z : J) (y : N), g (ψ z • y) = z • g y)
+    (n : ℕ) :
+    resMap (φ.comp ψ) (g.comp f) (φ.comp_map_smul ψ f g hf hg) h n =
+      resMap φ f hf h n ≫ resMap ψ g hg h n := by
+  rw [resMap_def, resMap_def, resMap_def, ← _root_.ContinuousCohomology.resMap_comp]
+  refine ContinuousCohomology.map_congr_of_hom_apply rfl _ _
+    (fun t : DiagonalTensorPower G M h ↦ ?_) n
+  -- a composite of morphisms of topological representations evaluates as the composite of the
+  -- underlying maps; `TopRep.comp_apply` does not match through `TopRep.res`
+  change (mapPair (φ.comp ψ) (g.comp f) _ h).hom t =
+    (mapPair ψ g hg h).hom ((mapPair φ f hf h).hom t)
+  rw [mapPair_hom_apply, mapPair_hom_apply, mapPair_hom_apply,
+    DiagonalTensorPower.map_comp (H := H), AddMonoidHom.comp_apply]
+
+/-- **Conjugate compatible pairs induce the same map**: replacing `φ` by `y ↦ g⁻¹ * φ y * g` and
+`f` by `x ↦ f (g • x)`, for `g ∈ G`, does not change the map `Hⁿ(G, M^{⊗h}) → Hⁿ(H, N^{⊗h})`,
+because `G` acts trivially on its own cohomology. -/
+theorem resMap_eq_of_conj [LocallyCompactSpace G] (ψ : H →ₜ* G) (f' : M →+ N)
+    (hf' : ∀ (y : H) (x : M), f' (ψ y • x) = y • f' x) (g : G)
+    (hφ : ∀ y, ψ y = g⁻¹ * φ y * g) (hff' : ∀ x, f' x = f (g • x)) (n : ℕ) :
+    resMap ψ f' hf' h n = resMap φ f hf h n := by
+  rw [resMap_def, resMap_def]
+  refine ContinuousCohomology.resMap_eq_of_conj φ ψ g _ _ hφ
+    (fun t : DiagonalTensorPower G M h ↦ ?_) n
+  have hcomp : f' = f.comp (DistribSMul.toAddMonoidHom M g) := AddMonoidHom.ext hff'
+  rw [ofDiscreteModule_ρ_apply_apply, mapPair_hom_apply, mapPair_hom_apply, smul_eq_map, hcomp,
+    DiagonalTensorPower.map_comp (H := G), AddMonoidHom.comp_apply]
+
+/-- **The induced maps are multiplicative** for the cup products
+`Hᵐ(G, M^{⊗i}) × Hⁿ(G, M^{⊗j}) → Hᵐ⁺ⁿ(G, M^{⊗(i + j)})` along concatenation. -/
+theorem resMap_cup_mulTopPairing {i j : ℕ} (m n : ℕ)
+    (x : continuousCohomology m (ofDiscreteModule ℤ G (DiagonalTensorPower G M i)))
+    (y : continuousCohomology n (ofDiscreteModule ℤ G (DiagonalTensorPower G M j))) :
+    resMap φ f hf (i + j) (m + n) ((mulTopPairing G M i j).cup m n x y) =
+      (mulTopPairing H N i j).cup m n (resMap φ f hf i m x) (resMap φ f hf j n y) :=
+  -- `resMap` and `mulTopPairing` are by definition the map and pairing of the general statement
+  TopPairing.cup_map_ofDiscreteModulePairing smul_mulPairing smul_mulPairing φ
+    (DiagonalTensorPower.map_smul φ f hf) (DiagonalTensorPower.map_smul φ f hf)
+    (DiagonalTensorPower.map_smul φ f hf) (map_mulPairing f) m n x y
+
+/-- The induced maps carry the empty tensor `1 ∈ H⁰(G, M^{⊗0})` to the empty tensor. -/
+theorem resMap_degreeZeroClass_tprod_elim0 :
+    resMap φ f hf 0 0 (ContinuousCohomology.degreeZeroClass
+        (ofDiscreteModule ℤ G (DiagonalTensorPower G M 0)) (tprod Fin.elim0)
+        fun g ↦ by rw [ofDiscreteModule_ρ_apply_apply, smul_tprod_elim0]) =
+      ContinuousCohomology.degreeZeroClass
+        (ofDiscreteModule ℤ H (DiagonalTensorPower H N 0)) (tprod Fin.elim0)
+        fun g ↦ by rw [ofDiscreteModule_ρ_apply_apply, smul_tprod_elim0] := by
+  rw [resMap_def]
+  refine (ContinuousCohomology.map_degreeZeroClass φ (mapPair φ f hf 0) _ _).trans ?_
+  congr 1
+  exact (mapPair_hom_apply φ f hf 0 _).trans <| (map_tprod f _).trans <|
+    congrArg tprod (Subsingleton.elim _ _)
+
+section Discrete
+
+variable [TopologicalSpace M] [DiscreteTopology M] [TopologicalSpace N] [DiscreteTopology N]
+
+/-- **The induced maps are multiplicative** for the cup products
+`Hᵐ(G, M^{⊗h}) × Hⁿ(G, M) → Hᵐ⁺ⁿ(G, M^{⊗(h + 1)})` along appending a factor. -/
+theorem resMap_cup_snocTopPairing (m n : ℕ)
+    (x : continuousCohomology m (ofDiscreteModule ℤ G (DiagonalTensorPower G M h)))
+    (y : continuousCohomology n (ofDiscreteModule ℤ G M)) :
+    resMap φ f hf (h + 1) (m + n) ((snocTopPairing G M h).cup m n x y) =
+      (snocTopPairing H N h).cup m n (resMap φ f hf h m x)
+        (_root_.ContinuousCohomology.resMap φ
+          (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) n y) :=
+  -- `resMap` and `snocTopPairing` are by definition the map and pairing of the general statement
+  TopPairing.cup_map_ofDiscreteModulePairing smul_snocPairing smul_snocPairing φ
+    (DiagonalTensorPower.map_smul φ f hf) hf (DiagonalTensorPower.map_smul φ f hf)
+    (map_snocPairing f) m n x y
+
+/-- **The induced maps are multiplicative** for the cup products
+`Hᵐ(G, M) × Hⁿ(G, M) → Hᵐ⁺ⁿ(G, M^{⊗2})` along `(x, y) ↦ x ⊗ y`. -/
+theorem resMap_cup_tmulTopPairing (m n : ℕ) (x : continuousCohomology m (ofDiscreteModule ℤ G M))
+    (y : continuousCohomology n (ofDiscreteModule ℤ G M)) :
+    resMap φ f hf 2 (m + n) ((tmulTopPairing G M).cup m n x y) =
+      (tmulTopPairing H N).cup m n
+        (_root_.ContinuousCohomology.resMap φ
+          (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) m x)
+        (_root_.ContinuousCohomology.resMap φ
+          (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) n y) :=
+  -- `resMap` and `tmulTopPairing` are by definition the map and pairing of the general statement
+  TopPairing.cup_map_ofDiscreteModulePairing smul_tmulPairing smul_tmulPairing φ
+    hf hf (DiagonalTensorPower.map_smul φ f hf) (map_tmulPairing f) m n x y
+
+end Discrete
+
+/-- **The induced maps commute with the coefficient maps of biadditive maps**: let `(φ, f)` and
+`(φ, f')` be compatible pairs, and let `f'` carry the equivariant biadditive map
+`b : M × M → M'` to `b' : N × N → N'` along `f`. Then the maps on cohomology of the two pairs
+commute with those of `M^{⊗2} → M'` and `N^{⊗2} → N'`. -/
+@[reassoc]
+theorem resMap_comp_map_tmulLiftHom {M' N' : Type u} [AddCommGroup M'] [TopologicalSpace M']
+    [DiscreteTopology M'] [DistribMulAction G M'] [AddCommGroup N'] [TopologicalSpace N']
+    [DiscreteTopology N'] [DistribMulAction H N'] {f' : M' →+ N'}
+    (hf' : ∀ (y : H) (x : M'), f' (φ y • x) = y • f' x) {b : M →+ M →+ M'} {b' : N →+ N →+ N'}
+    (hb : ∀ (g : G) (x y : M), b (g • x) (g • y) = g • b x y)
+    (hb' : ∀ (g : H) (x y : N), b' (g • x) (g • y) = g • b' x y)
+    (hbb' : ∀ x y, b' (f x) (f y) = f' (b x y)) (n : ℕ) :
+    resMap φ f hf 2 n ≫ (continuousCohomologyFunctor _ _ n).map (tmulLiftHom b' hb') =
+      (continuousCohomologyFunctor _ _ n).map (tmulLiftHom b hb) ≫
+        _root_.ContinuousCohomology.resMap φ
+          (ofDiscreteModulePair (φ : H →* G) f'.toIntLinearMap hf') n := by
+  rw [resMap_def]
+  refine ContinuousCohomology.map_comp_coeffMap φ _ _ _ _
+    (TopRep.hom_ext <| DFunLike.ext _ _ ?_) n
+  intro (t : DiagonalTensorPower G M 2)
+  -- a chain of equalities rather than `rw`: the carriers of the coefficient objects only agree
+  -- with the modules up to unfolding `ofDiscreteModule`
+  exact (congrArg _ (tmulLiftHom_hom_apply b hb t)).trans <|
+    (ofDiscreteModulePair_hom_apply (φ : H →* G) f'.toIntLinearMap hf' _).trans <|
+      (tmulLift_map hbb' t).symm.trans <| (tmulLiftHom_hom_apply b' hb' _).symm.trans <|
+        (congrArg (tmulLiftHom b' hb').hom (mapPair_hom_apply φ f hf 2 t)).symm
+
+end CompatiblePair
 
 end DiagonalTensorPower
 

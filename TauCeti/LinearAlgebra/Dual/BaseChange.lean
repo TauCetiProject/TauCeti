@@ -33,6 +33,12 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
 * `TauCeti.Module.Dual.baseChangeEvaluation`: the canonical scalar-extended evaluation map.
 * `Module.Dual.baseChangeEvaluation_tmul_eq_smul`: evaluation at `a ⊗ φ` is `a` times
   the base change of `φ`.
+* `Module.Dual.liftBaseChange_flip_baseChange`: the coordinates of a scalar-extended vector,
+  extended linearly, are the pairing with this vector.
+* `LinearMap.tensorComponent_eq_restrictScalars_baseChange` and
+  `LinearMap.tensorComponentEquiv_eq_flip_baseChange`: contraction of a scalar-extended vector
+  against `φ` is the base change of `φ`, so `LinearMap.tensorComponentEquiv` sends the vector to its
+  coordinates.
 * `TauCeti.Module.Dual.baseChangeEvaluation_one_tmul`: evaluation at a scalar-extended
   functional with coefficient one is its base change.
 * `TauCeti.Module.Dual.baseChangeEvaluation_tmul`: its value on two pure tensors.
@@ -68,6 +74,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   coordinates in the base-changed basis.
 * `TauCeti.Module.Dual.eq_of_baseChange_eq`: base changes of all dual elements jointly
   separate vectors when the original module is projective.
+* `TauCeti.Module.Dual.eq_of_rTensor_baseChange_eq`: they also separate tensors of the scalar
+  extension with any module.
 * `TauCeti.Module.Dual.forall_baseChange_apply_mem_iff`: when the original module is projective,
   `z ∈ I • (A ⊗[R] M)` exactly when every base-changed functional takes a value in `I` at `z`.
 * `TensorProduct.eq_zero_of_forall_liftBaseChangeSemilinear_apply_eq_zero`: when `A ⊗[R] M` is
@@ -121,6 +129,35 @@ theorem _root_.Module.Dual.baseChangeEvaluation_tmul_eq_smul (a : A) (φ : Modul
     baseChangeEvaluation (R := R) (M := M) (A := A) (a ⊗ₜ[R] φ) =
       a • Module.Dual.baseChange A φ := by
   simp only [baseChangeEvaluation, LinearMap.liftBaseChange_tmul]
+
+/-- Contracting a scalar-extended vector against `φ` is the base change of `φ`. -/
+theorem _root_.LinearMap.tensorComponent_eq_restrictScalars_baseChange (φ : Module.Dual R M) :
+    LinearMap.tensorComponent (M := A) φ = (Module.Dual.baseChange A φ).restrictScalars R :=
+  TensorProduct.ext' fun a m ↦ by
+    rw [LinearMap.tensorComponent_tmul, LinearMap.restrictScalars_apply,
+      Module.Dual.baseChange_apply_tmul]
+
+/-- For a finite projective module `M`, the equivalence of `A ⊗[R] M` with the linear maps
+`Module.Dual R M →ₗ[R] A` sends a vector `z` to its coordinates `φ ↦ φ(z)`. -/
+theorem _root_.LinearMap.tensorComponentEquiv_eq_flip_baseChange [Module.Finite R M]
+    [Module.Projective R M] (z : A ⊗[R] M) :
+    LinearMap.tensorComponentEquiv z = (Module.Dual.baseChange A).flip z := by
+  ext φ
+  rw [LinearMap.tensorComponentEquiv_apply, LinearMap.tensorComponent_eq_restrictScalars_baseChange,
+    LinearMap.restrictScalars_apply, LinearMap.flip_apply]
+
+/-- The coordinates `φ ↦ φ(z)` of a scalar-extended vector `z`, extended linearly to
+`A ⊗[R] Module.Dual R M`, are the canonical pairing with `z`. -/
+@[simp]
+theorem _root_.Module.Dual.liftBaseChange_flip_baseChange (z : A ⊗[R] M)
+    (ξ : A ⊗[R] Module.Dual R M) :
+    ((Module.Dual.baseChange A).flip z).liftBaseChange A ξ =
+      baseChangeEvaluation (R := R) (M := M) (A := A) ξ z := by
+  induction ξ using TensorProduct.inductionOn with
+  | add ξ ξ' hξ hξ' => simp only [map_add, LinearMap.add_apply, hξ, hξ']
+  | tmul a φ =>
+    rw [Module.Dual.baseChangeEvaluation_tmul_eq_smul, LinearMap.liftBaseChange_tmul,
+      LinearMap.flip_apply, LinearMap.smul_apply]
 
 /-- Evaluating at the pure tensor `1 ⊗ φ` is the base change of `φ`. -/
 theorem baseChangeEvaluation_one_tmul (φ : Module.Dual R M) :
@@ -418,15 +455,35 @@ Since contracting against `φ` is the base change of `φ`, this is the case of
 theorem eq_of_baseChange_eq [Module.Projective R M] {x y : A ⊗[R] M}
     (h : ∀ φ : Module.Dual R M,
       Module.Dual.baseChange A φ x = Module.Dual.baseChange A φ y) : x = y := by
-  -- Contracting against `φ` is the base change of `φ`, viewed as an `R`-linear map.
-  have hcomponent (φ : Module.Dual R M) :
-      LinearMap.tensorComponent (M := A) φ = (Module.Dual.baseChange A φ).restrictScalars R :=
-    TensorProduct.ext' fun a m ↦ by
-      rw [LinearMap.tensorComponent_tmul, LinearMap.restrictScalars_apply,
-        Module.Dual.baseChange_apply_tmul]
   refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
-  rw [hcomponent, LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply]
+  rw [LinearMap.tensorComponent_eq_restrictScalars_baseChange, LinearMap.restrictScalars_apply,
+    LinearMap.restrictScalars_apply]
   exact h φ
+
+/-- If `M` is projective, the base changes of its `R`-linear functionals, applied to the first
+factor of `(A ⊗[R] M) ⊗[A] P`, jointly separate tensors, for every `A`-module `P`. The case `P = A`
+is `TauCeti.Module.Dual.eq_of_baseChange_eq`. -/
+theorem eq_of_rTensor_baseChange_eq [Module.Projective R M] {P : Type*} [AddCommMonoid P]
+    [Module A P] {x y : (A ⊗[R] M) ⊗[A] P}
+    (h : ∀ φ : Module.Dual R M,
+      (Module.Dual.baseChange A φ).rTensor P x = (Module.Dual.baseChange A φ).rTensor P y) :
+    x = y := by
+  let : Module R P := Module.compHom P (algebraMap R A)
+  have : IsScalarTower R A P := .of_algebraMap_smul fun _ _ ↦ rfl
+  -- Identify `(A ⊗[R] M) ⊗[A] P` with `P ⊗[R] M`, and contract the second factor against `φ`.
+  let e := (TensorProduct.comm A (A ⊗[R] M) P).trans
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange R A A P M)
+  have key (φ : Module.Dual R M) (t : (A ⊗[R] M) ⊗[A] P) :
+      LinearMap.tensorComponent φ (e t) =
+        TensorProduct.lid A P ((Module.Dual.baseChange A φ).rTensor P t) := by
+    induction t with
+    | tmul z p =>
+      induction z with
+      | tmul a m => simp [e, smul_smul, ← algebraMap_smul A (φ m), mul_comm]
+      | add z w hz hw => simp only [TensorProduct.add_tmul, map_add, hz, hw]
+    | add t t' ht ht' => simp only [map_add, ht, ht']
+  refine e.injective (TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_)
+  rw [key, key, h]
 
 /-- If `M` is projective and `I` is an ideal of `A`, the elements of `I • (A ⊗[R] M)` are those at
 which the base change of every `R`-linear functional on `M` takes a value in `I`. Only the

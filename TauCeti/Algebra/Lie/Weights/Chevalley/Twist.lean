@@ -263,9 +263,9 @@ rescales. -/
 theorem exists_isChevalleySystem_of_isAlgClosed [IsAlgClosed K] (hω : ∀ y ∈ H, ω y = -y) :
     ∃ x : Weight K H L → L, IsChevalleySystem ω x := by
   obtain ⟨x, hx⟩ := exists_isSl2System K H (L := L)
-  refine hx.exists_isChevalleySystem_of_forall_exists_sq ω hω fun α hα ↦ ?_
+  refine hx.exists_isChevalleySystem_of_forall_exists_sq ω hω fun α _ ↦ ?_
   have hσ := LieSubalgebra.map_eq_self_of_forall_mem_apply_eq_neg ω hω
-  obtain ⟨c, -, hc⟩ := hx.exists_map_eq_smul ω hσ hα
+  obtain ⟨c, -, hc⟩ := hx.exists_map_eq_smul ω hσ α
   obtain ⟨t, ht⟩ := IsAlgClosed.exists_pow_nat_eq (-c) two_pos
   exact ⟨t, by rw [hc, weightPerm_eq_neg ω hω, ht, neg_neg]⟩
 

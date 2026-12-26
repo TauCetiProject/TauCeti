@@ -24,17 +24,24 @@ tree conditioned on its size.
 * `ν = δ₀`: the span is the junk value `0` and `P(|T| = 1) = 1`.
 * `ν = ¼ δ₀ + ¼ δ₁ + ½ δ₂`: `P(|T| = 3) = 3/64`, in accordance with Kemperman's formula.
 * At `n = 0` Kemperman's formula fails: the left side is `0` and the right side is `1`.
+* Poisson offspring of mean `c`: `P(|T| = 1) = e⁻ᶜ`. For `c = 1`, `P(|T| = 3) = 3/2 e⁻³`, and the
+  tree conditioned on three vertices is the path with probability `2/3` and the cherry with
+  probability `1/3`, so it is not uniform. At `n = 0` Borel's law fails: the left side is `0` and
+  the right side is `1`.
 
 ## References
 
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
-  condensation*, arXiv:1112.0510v1 (2011), p. 6 and Corollary 14.6, p. 64.
+  condensation*, arXiv:1112.0510v1 (2011), p. 6, Example 9.2, pp. 26–27, and Corollary 14.6, p. 64.
+* I. Kortchemski, *random-trees-lean* v1.1.3, github.com/igor-kortchemski/random-trees-lean: the
+  module `BGWTest.SizeLocalLimitNarrow` (private theorem `twoChildStar_sizeThree`) computes the
+  probability `1/3` of the cherry for Poisson offspring of mean `1`.
 -/
 
 public section
 
 open MeasureTheory Measure ProbabilityTheory TauCeti TauCeti.PlaneTree
-open scoped ENNReal
+open scoped ENNReal NNReal Nat
 
 namespace TauCeti.Examples.GaltonWatsonConditionedTree
 
@@ -170,6 +177,62 @@ Kemperman's formula needs `1 ≤ n`. -/
 example (ν : Measure ℕ) [IsProbabilityMeasure ν] :
     bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = (0 : ℕ)} = 0 ∧
       ν.convolutionPower 0 {0 - 1} = 1 := by
+  refine ⟨by rw [bgwLaw_vertexCount, partitionFunction_zero], by simp⟩
+
+/-! ### Poisson offspring -/
+
+/-- With Poisson offspring of mean `c`, the tree has one vertex with probability `e⁻ᶜ`. -/
+example (c : ℝ≥0) :
+    bgwLaw (poissonMeasure c) {T : LocallyFiniteTree | T.vertexCount = (1 : ℕ)} =
+      ENNReal.ofReal (Real.exp (-c)) := by
+  simpa using bgwLaw_poissonMeasure_vertexCount c le_rfl
+
+/-- With Poisson offspring of mean `1`, the tree has three vertices with probability
+`3/2 e⁻³`. -/
+example :
+    bgwLaw (poissonMeasure 1) {T : LocallyFiniteTree | T.vertexCount = (3 : ℕ)} =
+      ENNReal.ofReal (3 / 2 * Real.exp (-3)) := by
+  rw [bgwLaw_poissonMeasure_vertexCount 1 (by norm_num)]
+  congr 1
+  norm_num [Nat.factorial]
+  ring
+
+/-- With Poisson offspring of mean `1`, the tree conditioned on three vertices is the path with
+probability `2/3` and the cherry with probability `1/3`: it is not uniform. -/
+example :
+    (poissonMeasure 1).sizeConditionedLaw 3 {node () [node () [node () []]]} = 2 / 3 ∧
+      (poissonMeasure 1).sizeConditionedLaw 3 {node () [node () [], node () []]} = 1 / 3 := by
+  -- with `a = e⁻¹`, the path has weight `a³` and the cherry has weight `a³ / 2`
+  set a := ENNReal.ofReal (Real.exp (-1)) with ha
+  have ha0 : a ≠ 0 := by simp [ha, Real.exp_pos]
+  have ha1 : a ≠ ∞ := ENNReal.ofReal_ne_top
+  have h0 : poissonMeasure 1 {0} = a := by simp [poissonMeasure_singleton, ha]
+  have h1 : poissonMeasure 1 {1} = a := by simp [poissonMeasure_singleton, ha]
+  have h2 : poissonMeasure 1 {2} = a / 2 := by
+    simp [poissonMeasure_singleton, ha, ENNReal.ofReal_div_of_pos]
+  have hZ : partitionFunction (fun k ↦ poissonMeasure 1 {k}) 3 = a ^ 2 * (a / 2) + a * a ^ 2 := by
+    rw [← bgwLaw_vertexCount, bgwLaw_vertexCount_three, h0, h1, h2]
+  have hpath : (node () [node () [node () []]]).weight (fun k ↦ poissonMeasure 1 {k}) =
+      a * (a * a) := by simp [h0, h1]
+  have hcherry : (node () [node () [], node () []]).weight (fun k ↦ poissonMeasure 1 {k}) =
+      a / 2 * (a * a) := by simp [h0, h2]
+  have ha' : a.toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨ha0, ha1⟩
+  have hZ0 : a ^ 2 * (a / 2) + a * a ^ 2 ≠ 0 := by simp [ha0]
+  rw [sizeConditionedLaw_singleton, sizeConditionedLaw_singleton, ite_eq_left (by simp),
+    ite_eq_left (by simp), hZ, hpath, hcherry]
+  constructor <;>
+  · rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness), ENNReal.toReal_div,
+      ENNReal.toReal_add (by finiteness) (by finiteness)]
+    simp
+    field_simp
+    norm_num
+
+/-- At `n = 0`, no tree has `n` vertices, while the right side of Borel's law is `1`: Borel's law
+needs `1 ≤ n`. -/
+example (c : ℝ≥0) :
+    bgwLaw (poissonMeasure c) {T : LocallyFiniteTree | T.vertexCount = (0 : ℕ)} = 0 ∧
+      ENNReal.ofReal
+        (Real.exp (-((0 : ℕ) * c)) * ((0 : ℕ) * c) ^ (0 - 1) / (0 ! : ℕ)) = 1 := by
   refine ⟨by rw [bgwLaw_vertexCount, partitionFunction_zero], by simp⟩
 
 end TauCeti.Examples.GaltonWatsonConditionedTree

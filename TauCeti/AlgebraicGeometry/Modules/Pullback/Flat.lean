@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import Mathlib.AlgebraicGeometry.Fiber
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
 /-!
 # Exactness of flat pullback
@@ -39,6 +40,9 @@ the image, for instance a short exact sequence of finite locally free sheaves.
   that pullback along a flat morphism of schemes is exact.
 * `AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_flat_X₃`: pullback along any
   morphism preserves a short exact sequence whose last term has flat stalks.
+* `AlgebraicGeometry.Scheme.Modules.jointlyFaithful_pullback_of_flat`: pullbacks along a jointly
+  surjective family of flat morphisms are jointly faithful. In particular pullback along a flat
+  surjective morphism is faithful (`AlgebraicGeometry.Scheme.Modules.faithful_pullback_of_flat`).
 * `AlgebraicGeometry.Scheme.Modules.jointlyFaithful_pullback_of_isOpenCover_opensRange`: pullbacks
   along an open cover are jointly faithful.
 * `CategoryTheory.IsPullback.mono_fiber_pullback`: fibrewise injectivity of a functional
@@ -113,16 +117,32 @@ theorem shortExact_map_pullback_of_flat_X₃ {S : ShortComplex Y.Modules} (hS : 
   -- hypothesis of the theorem for ringed spaces.
   TauCeti.SheafOfModules.shortExact_map_pullback_of_flat_X₃ _ hS h
 
+/-- **Pullbacks along a flat cover are jointly faithful.** Two morphisms of modules on `Y` agree as
+soon as their pullbacks along a jointly surjective family of flat morphisms agree. The modules need
+not be quasi-coherent and the morphisms need not be quasi-compact. -/
+theorem jointlyFaithful_pullback_of_flat {ι : Type*} {Z : ι → Scheme.{u}} (g : ∀ i, Z i ⟶ Y)
+    [∀ i, Flat (g i)] (hg : ∀ y, ∃ i, y ∈ Set.range (g i)) :
+    JointlyFaithful fun i ↦ pullback (g i) :=
+  TauCeti.SheafOfModules.jointlyFaithful_pullback_of_faithfullyFlat
+    (fun i ↦ (g i).toRingCatSheafHom) fun y ↦ by
+      obtain ⟨i, z, hz⟩ := hg y
+      refine ⟨i, z, hz, ?_⟩
+      rw [Scheme.Hom.ringStalkMap_toRingCatSheafHom]
+      exact (g i).faithfullyFlat_stalkMap z (Flat.stalkMap (g i) z)
+
+/-- Pullback of modules along a flat surjective morphism of schemes is faithful. -/
+instance faithful_pullback_of_flat [Flat f] [Surjective f] : (pullback f).Faithful where
+  map_injective h :=
+    (jointlyFaithful_pullback_of_flat (fun _ : Unit ↦ f) fun y ↦ ⟨(), f.surjective y⟩).map_injective
+      fun _ ↦ h
+
 /-- **Pullbacks along an open cover are jointly faithful**: two morphisms of modules agree as soon
 as their pullbacks along a family of open immersions whose images cover the scheme agree. -/
 theorem jointlyFaithful_pullback_of_isOpenCover_opensRange {ι : Type*} {U : ι → Scheme.{u}}
     (g : ∀ i, U i ⟶ Y) [∀ i, IsOpenImmersion (g i)]
     (hg : TopologicalSpace.IsOpenCover fun i ↦ (g i).opensRange) :
     JointlyFaithful fun i ↦ pullback (g i) :=
-  -- Pullback along an open immersion preserves equalizers, being flat, and these pullbacks
-  -- jointly reflect isomorphisms.
-  JointlyReflectIsomorphisms.jointlyFaithful
-    ⟨fun φ _ ↦ (isIso_iff_of_isOpenCover_opensRange g hg φ).mpr inferInstance⟩
+  jointlyFaithful_pullback_of_flat g fun y ↦ hg.exists_mem y
 
 end Scheme.Modules
 

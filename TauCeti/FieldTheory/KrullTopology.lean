@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.FieldTheory.KrullTopology
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
@@ -16,6 +17,7 @@ public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.GroupTheory.GroupAction.Effective
 
 /-!
 # Openness, local constancy and conjugation for the Krull topology
@@ -38,6 +40,8 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 
 ## Main results
 
+* `krullTopology.instNonarchimedeanGroup`: the open subgroups of `Gal(L/K)` form a basis of
+  neighbourhoods of `1`.
 * `IsIntegral.isLocallyConstant_apply`: for `x` integral over `K`, the orbit map
   `σ ↦ σ x` on `Gal(L/K)` is locally constant.
 * `Matrix.isLocallyConstant_map`: the orbit map of a finite matrix with integral entries is
@@ -50,6 +54,7 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   values of a `K`-algebra of finite type, under the postcomposition action of `Gal(L/K)`, is open.
 * `AlgHom.stabilizer_isOpen`: the stabilizer of a point `A →ₐ[K] L` of a finite-dimensional
   `K`-algebra, under the postcomposition action of `Gal(L/K)`, is open.
+* `AlgHom.isOpen_ker_toPermHom`: the kernel of this action on all the points is open.
 * `AlgEquiv.autCongr_mem_fixingSubgroup_iff`: conjugation by `e : L ≃ₐ[K] L'` carries the
   subgroup fixing `e⁻¹(E)` onto the subgroup fixing `E`.
 * `AlgEquiv.continuous_autCongr`: an isomorphism of field extensions `L ≃ₐ[K] L'` induces a
@@ -92,6 +97,13 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 public section
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+
+/-- The Galois group of any field extension is a nonarchimedean group for the Krull topology: the
+fixing subgroups of the finite subextensions are open and form a basis of neighbourhoods of `1`. -/
+instance krullTopology.instNonarchimedeanGroup : NonarchimedeanGroup Gal(L/K) where
+  is_nonarchimedean U hU :=
+    have ⟨E, _, hE⟩ := (krullTopology_mem_nhds_one_iff K L U).mp hU
+    ⟨⟨E.fixingSubgroup, E.fixingSubgroup_isOpen⟩, hE⟩
 
 open scoped IntermediateField Pointwise Topology in
 /-- The orbit map of an integral element is locally constant for the Krull topology.
@@ -163,6 +175,14 @@ theorem AlgHom.stabilizer_isOpen {A : Type*} [Semiring A] [Algebra K A] [Module.
     (φ : A →ₐ[K] L) : IsOpen (MulAction.stabilizer Gal(L/K) φ : Set Gal(L/K)) :=
   φ.stabilizer_isOpen_of_finiteType fun a ↦
     by simpa using (IsIntegral.of_finite K (φ.rangeRestrict a)).map φ.range.val
+
+/-- For a finite-dimensional `K`-algebra `A`, the kernel of the postcomposition action of
+`Gal(L/K)` on `A →ₐ[K] L` is open in the Krull topology. -/
+theorem AlgHom.isOpen_ker_toPermHom {A : Type*} [Semiring A] [Algebra K A] [Module.Finite K A] :
+    IsOpen ((MulAction.toPermHom Gal(L/K) (A →ₐ[K] L)).ker : Set Gal(L/K)) := by
+  rw [TauCeti.ker_toPermHom_eq_iInf_stabilizer, Subgroup.coe_iInf]
+  let := Algebra.semiringToRing K (A := A)
+  exact isOpen_iInter_of_finite fun φ ↦ φ.stabilizer_isOpen
 
 /-- An additive homomorphism from `Gal(E/K)` for a finite normal intermediate field `E`,
 composed with restriction from `Gal(L/K)`, has open kernel. -/

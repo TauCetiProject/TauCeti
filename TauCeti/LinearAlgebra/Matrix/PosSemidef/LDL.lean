@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Star.Rat
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.LinearCombination
@@ -20,8 +21,11 @@ Let `K` be a field with a partial order and a star ring structure making it a st
 for instance `ℚ` or `ℝ`. This file proves that every positive-semidefinite matrix `M` over `K`
 indexed by a finite linear order factors as `M = L * diagonal d * Lᴴ` with `L` lower
 unitriangular and `0 ≤ d` (`Matrix.PosSemidef.exists_LDL`), and conversely that every such
-product is positive semidefinite (`Matrix.posSemidef_iff_exists_LDL`). When the star is trivial,
-as over `ℚ` and `ℝ`, `Lᴴ` is the transpose `Lᵀ` (`Matrix.conjTranspose_eq_transpose_of_trivial`).
+product is positive semidefinite (`Matrix.posSemidef_iff_exists_LDL`). Reversing the order of the
+indices gives `M = U * diagonal d * Uᴴ` with `U` upper unitriangular
+(`Matrix.PosSemidef.exists_isUpperUnitriangular_eq_mul_diagonal_mul_conjTranspose`). When the star
+is trivial, as over `ℚ` and `ℝ`, `Lᴴ` is the transpose `Lᵀ`
+(`Matrix.conjTranspose_eq_transpose_of_trivial`).
 
 The factors are built over `K` itself, by symmetric Gaussian elimination: if the pivot `M 0 0`
 is nonzero, the first column of `L` is the first column of `M` divided by the pivot, and the
@@ -208,6 +212,24 @@ theorem posSemidef_iff_exists_LDL {ι : Type*} [Fintype ι] [LinearOrder ι] {M 
   refine ⟨PosSemidef.exists_LDL, ?_⟩
   rintro ⟨L, d, -, -, hd, rfl⟩
   exact (PosSemidef.diagonal hd).mul_mul_conjTranspose_same L
+
+/-- A positive-semidefinite matrix over a star-ordered field also factors as `U * diagonal d * Uᴴ`
+with `U` upper unitriangular and `0 ≤ d`: this is `Matrix.PosSemidef.exists_LDL` for the reversed
+order of the indices, so `d` consists of the pivots of elimination from the last index to the
+first. -/
+theorem PosSemidef.exists_isUpperUnitriangular_eq_mul_diagonal_mul_conjTranspose {ι : Type*}
+    [Fintype ι] [LinearOrder ι] {M : Matrix ι ι K} (hM : M.PosSemidef) :
+    ∃ (U : Matrix ι ι K) (d : ι → K),
+      U.IsUpperUnitriangular ∧ 0 ≤ d ∧ M = U * diagonal d * Uᴴ := by
+  obtain ⟨L, d, hL, hL1, hd, hLd⟩ := (hM.submatrix (ofDual : ιᵒᵈ ≃ ι)).exists_LDL
+  refine ⟨L.submatrix toDual toDual, d ∘ toDual,
+    (isUpperUnitriangular_iff _).2
+      ⟨fun i j hij ↦ hL (toDual_lt_toDual.2 (toDual_lt_toDual.2 hij)), fun i ↦ hL1 _⟩,
+    fun i ↦ hd _, ?_⟩
+  have h := congrArg (·.submatrix (toDual : ι ≃ ιᵒᵈ) toDual) hLd
+  simpa only [submatrix_submatrix, ofDual_comp_toDual, submatrix_id_id,
+    ← submatrix_mul_equiv _ _ _ (toDual : ι ≃ ιᵒᵈ), submatrix_diagonal_equiv,
+    ← conjTranspose_submatrix] using h
 
 /-- A monotone ring homomorphism that commutes with the stars maps positive-semidefinite matrices
 over a star-ordered field to positive-semidefinite matrices. -/

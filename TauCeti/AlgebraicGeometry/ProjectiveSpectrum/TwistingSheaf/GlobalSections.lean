@@ -214,7 +214,6 @@ theorem bijective_toTwistingSheaf_iff_of_subsingleton [Subsingleton M] {n : ℤ}
     (h : (j : ℤ) = n) (U : (Proj 𝒜).Opens) :
     Function.Bijective (Proj.toTwistingSheaf 𝒜 h U) ↔ (j = 0 → Subsingleton R) := by
   have : IsEmpty U := ⟨fun x ↦ isEmptyElim x.val⟩
-  have : Subsingleton Γ(Proj.twistingSheaf 𝒜 n, U) := ⟨Scheme.Modules.section_ext_of_isEmpty⟩
   have hbij : Function.Bijective (Proj.toTwistingSheaf 𝒜 h U) ↔ Subsingleton (𝒜 j) :=
     ⟨fun H ↦ H.1.subsingleton, fun _ ↦ Function.bijective_of_subsingleton' _⟩
   rw [hbij]

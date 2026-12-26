@@ -11,11 +11,11 @@ public import TauCeti.CategoryTheory.Abelian.Injective.Envelope
 public import TauCeti.CategoryTheory.Abelian.Projective.Cover
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
-import TauCeti.CategoryTheory.ObjectProperty.OfObj
 
 /-!
 # Standard and costandard objects for a partially ordered set of simple objects
@@ -105,10 +105,10 @@ structure HighestWeightSystem (C : Type*) [Category* C] [Abelian C] (Λ : Type*)
   isEssentialMono_socle (lam : Λ) : IsEssentialMono (socle lam)
   /-- The radical of `Δ(λ)` has composition factors `L(ν)` with `ν < λ`. -/
   hasFiniteFlag_kernel_head (lam : Λ) : (ExactStructure.abelian C).hasFiniteFlag
-    (ObjectProperty.ofObj fun nu : Set.Iio lam => simple nu).isoClosure (kernel (head lam))
+    (ObjectProperty.ofObjOn simple (Set.Iio lam)) (kernel (head lam))
   /-- The quotient of `∇(λ)` by its socle has composition factors `L(ν)` with `ν < λ`. -/
   hasFiniteFlag_cokernel_socle (lam : Λ) : (ExactStructure.abelian C).hasFiniteFlag
-    (ObjectProperty.ofObj fun nu : Set.Iio lam => simple nu).isoClosure (cokernel (socle lam))
+    (ObjectProperty.ofObjOn simple (Set.Iio lam)) (cokernel (socle lam))
 
 namespace HighestWeightSystem
 
@@ -131,8 +131,7 @@ theorem socle_ne_zero (lam : Λ) : H.socle lam ≠ 0 := fun h =>
 
 /-- The objects with a finite filtration whose factors are `L(ν)` with `ν ∈ S`. -/
 abbrev HasLabelsIn (S : Set Λ) : ObjectProperty C :=
-  (ExactStructure.abelian C).hasFiniteFlag
-    (ObjectProperty.ofObj fun nu : S => H.simple nu).isoClosure
+  (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObjOn H.simple S)
 
 /-- Pairwise nonisomorphic simple objects form a highest weight system with
 `Δ(λ) = ∇(λ) = L(λ)`, for any partial order on the labels. This is the highest weight system of a
@@ -156,13 +155,11 @@ noncomputable def ofSimple (L : Λ → C) [∀ lam, Simple (L lam)]
 
 /-- An object with labels in `S` has labels in every larger set `T`. -/
 theorem hasLabelsIn_mono (h : S ⊆ T) : H.HasLabelsIn S ≤ H.HasLabelsIn T :=
-  ExactStructure.hasFiniteFlag_monotone _ fun _ hX => by
-    obtain ⟨nu, hnu, e⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hX
-    exact (ObjectProperty.isoClosure_ofObj_subtype_iff _).mpr ⟨nu, h hnu, e⟩
+  ExactStructure.hasFiniteFlag_monotone _ (ObjectProperty.ofObjOn_monotone _ h)
 
 /-- The object `L(λ)` has labels in every set that contains `λ`. -/
 theorem hasLabelsIn_simple (h : lam ∈ S) : H.HasLabelsIn S (H.simple lam) :=
-  ExactStructure.hasFiniteFlag.of_label _ (fun nu : S => H.simple nu) ⟨lam, h⟩
+  ExactStructure.le_hasFiniteFlag _ _ _ (ObjectProperty.ofObjOn_apply H.simple h)
 
 /-- The composition factors of `Δ(λ)` are `L(ν)` with `ν ≤ λ`. -/
 theorem hasLabelsIn_standard : H.HasLabelsIn (Set.Iic lam) (H.standard lam) :=
@@ -185,7 +182,7 @@ theorem mem_of_standard_hom_ne_zero (hM : H.HasLabelsIn S M) {f : H.standard lam
     (hf : f ≠ 0) : lam ∈ S := by
   by_contra hlam
   refine hf (hM.hom_eq_zero_of_tgt (fun Z hZ g => ?_) f)
-  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hZ
+  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hZ
   by_contra hg
   obtain ⟨i⟩ := ((H.isEssentialEpi_head lam).nonempty_iso_iff_exists_ne_zero (H.simple nu)).mpr
     ⟨g ≫ e.hom, fun h => hg ((cancel_mono e.hom).mp (h.trans zero_comp.symm))⟩
@@ -201,7 +198,7 @@ theorem mem_of_hom_costandard_ne_zero (hM : H.HasLabelsIn S M) {f : M ⟶ H.cost
     (hf : f ≠ 0) : lam ∈ S := by
   by_contra hlam
   refine hf (hM.hom_eq_zero (fun Z hZ g => ?_) f)
-  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hZ
+  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hZ
   rw [← cancel_epi e.inv, comp_zero]
   exact (H.isEssentialMono_socle lam).hom_eq_zero_of_not_iso
     (fun ⟨i⟩ => hlam (H.eq_of_iso i ▸ hnu)) _
@@ -286,7 +283,7 @@ theorem isNoetherian_standard_hom [IsNoetherian k (H.simple lam ⟶ H.simple lam
   have := HasExt.standard C
   have : IsNoetherian k (Ext (H.standard lam) M 0) :=
     hM.isNoetherian_ext_of_tgt k fun W hW => by
-      obtain ⟨nu, -, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hW
+      obtain ⟨nu, -, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hW
       have := H.isNoetherian_standard_hom_simple k (lam := lam) (mu := nu)
       exact isNoetherian_of_linearEquiv
         ((Linear.homCongr k (Iso.refl _) e.symm).trans Ext.linearEquiv₀.symm)
@@ -299,7 +296,7 @@ theorem isNoetherian_hom_costandard [IsNoetherian k (H.simple lam ⟶ H.simple l
   have := HasExt.standard C
   have : IsNoetherian k (Ext M (H.costandard lam) 0) :=
     hM.isNoetherian_ext_of_src k fun W hW => by
-      obtain ⟨nu, -, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hW
+      obtain ⟨nu, -, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hW
       have := H.isNoetherian_simple_hom_costandard k (lam := lam) (mu := nu)
       exact isNoetherian_of_linearEquiv
         ((Linear.homCongr k e.symm (Iso.refl _)).trans Ext.linearEquiv₀.symm)
@@ -346,7 +343,7 @@ theorem isNoetherian_ext_standard
     (h : ∀ nu ∈ S, IsNoetherian k (Ext.{t} (H.standard lam) (H.costandard nu) 1))
     (hM : H.HasLabelsIn S M) : IsNoetherian k (Ext.{t} (H.standard lam) M 1) :=
   hM.isNoetherian_ext_of_tgt k fun W hW => by
-    obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hW
+    obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hW
     -- `Hom(Δ(λ), ∇(ν) / L(ν)) ⟶ Ext¹(Δ(λ), L(ν)) ⟶ Ext¹(Δ(λ), ∇(ν))` is exact.
     have := H.isNoetherian_standard_hom (lam := lam) k (H.hasFiniteFlag_cokernel_socle nu)
     have : IsNoetherian k (Ext.{t} (H.standard lam) (cokernel (H.socle nu)) 0) :=
@@ -365,7 +362,7 @@ theorem isNoetherian_ext_costandard
     (h : ∀ nu ∈ S, IsNoetherian k (Ext.{t} (H.standard nu) (H.costandard lam) 1))
     (hM : H.HasLabelsIn S M) : IsNoetherian k (Ext.{t} M (H.costandard lam) 1) :=
   hM.isNoetherian_ext_of_src k fun W hW => by
-    obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hW
+    obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hW
     -- `Hom(rad Δ(ν), ∇(λ)) ⟶ Ext¹(L(ν), ∇(λ)) ⟶ Ext¹(Δ(ν), ∇(λ))` is exact.
     have := H.isNoetherian_hom_costandard (lam := lam) k (H.hasFiniteFlag_kernel_head nu)
     have : IsNoetherian k (Ext.{t} (kernel (H.head nu)) (H.costandard lam) 0) :=
