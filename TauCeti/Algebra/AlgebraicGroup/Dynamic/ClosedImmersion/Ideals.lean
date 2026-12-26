@@ -69,8 +69,7 @@ theorem leviDefiningHopfIdeal_eq_map_of_surjective
   rw [leviDefiningHopfIdeal_def, leviDefiningHopfIdeal_def, HopfIdeal.map_sup,
     parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l,
     parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l.oppositeCocharacter,
-    oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg,
-    oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, BialgHom.comp_assoc]
+    oppositeCocharacter_comp]
 
 /-- The dynamic unipotent subgroup of a closed subgroup is the scheme-theoretic inverse
 image of the ambient dynamic unipotent subgroup. -/
