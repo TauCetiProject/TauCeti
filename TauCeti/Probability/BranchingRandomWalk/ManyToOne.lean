@@ -10,6 +10,7 @@ public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.BranchingRandomWalk.Intensity
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Data.Fin.PartialProd
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.PartialProd
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Probability.BranchingRandomWalk.BranchingProperty
@@ -99,8 +100,8 @@ theorem lintegral_lintegral_pathMeasure_succ (n : ℕ) {F : (Fin (n + 2) → ℝ
     have h (p : (Fin (n + 1) → ℝ) × Environment) :
         (p.2 [] i).elim 0 (fun y ↦ F (Fin.snoc p.1 (p.1 (Fin.last n) + y))) =
           {f : Family | f i ≠ none}.indicator (fun f ↦ F (Fin.snoc p.1
-            (p.1 (Fin.last n) + (f i).getD 0))) (p.2 []) := by
-      cases h : p.2 [] i <;> simp [h]
+            (p.1 (Fin.last n) + (f i).getD 0))) (p.2 []) :=
+      congrFun (elim_slot_eq_indicator (fun y ↦ F (Fin.snoc p.1 (p.1 (Fin.last n) + y))) i) (p.2 [])
     simp only [h, indicator_apply]
     exact Measurable.ite ((measurableSet_slot i).preimage (by fun_prop))
       (hG.comp (measurable_fst.prodMk ((measurable_getD_slot i).comp (by fun_prop))))
@@ -195,10 +196,7 @@ theorem lintegral_lintegral_pathMeasure_eq_lintegral_div_weight [IsProbabilityMe
     obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.1
     have h0 : intensity L = 0 := laplace_eq_zero_iff.1 hn.2
     have hstep : stepLaw L t = 0 := by simp [stepLaw_def, h0]
-    have hpi : Measure.pi (fun _ : Fin (n + 1) ↦ stepLaw L t) = 0 := by
-      rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
-      simp [hstep]
-    rw [lintegral_lintegral_pathMeasure_succ n hF, hpi]
+    rw [lintegral_lintegral_pathMeasure_succ n hF, Measure.pi_eq_zero_of_eq_zero (k := 0) hstep]
     simp [h0]
   · have hpow : laplace L t ^ n ≠ 0 := by
       rcases n.eq_zero_or_pos with rfl | hpos
