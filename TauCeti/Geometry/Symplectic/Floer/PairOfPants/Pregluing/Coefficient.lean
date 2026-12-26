@@ -92,24 +92,25 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-- **The coefficient field on an end, in terms of the end datum.** At the point `φ'_q(ζ)` of the
 end `q` with `ζ.1 ≥ 2`, where the structures are `J_q(t)` and the perturbation is the pair-of-pants
-perturbation, the coefficient field on conformal jets along a map `f` differentiable there, composed
-with the jet coefficient of the transfer, differs from the rotated coefficient field on jets of the
-end datum along `f ∘ φ'_q` by at most `(1 + ‖J‖)² ‖dJ‖` times the Floer operator of the end datum
-along `f ∘ φ'_q` at `ζ`. -/
+perturbation, the coefficient field on conformal jets of a weight `ρ` positive there, along a map
+`f` differentiable there, composed with the jet coefficient of the transfer, differs from the
+rotated coefficient field on jets of the end datum along `f ∘ φ'_q` by at most `(1 + ‖J‖)² ‖dJ‖`
+times the Floer operator of the end datum along `f ∘ φ'_q` at `ζ`. -/
 theorem norm_floerConformalJetCoeff_comp_sub_le_of_end (ω : SymplecticForm V)
     {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1) {q : Puncture}
     (hHs : ∀ t, ContDiff ℝ 2 (H q t)) {Jq : ℝ → V → AlmostComplexStructure V}
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {ζ : ℝ × ℝ}
-    (hζ : 2 ≤ ζ.1) (hJ : J (positiveEndChart q ζ) = Jq ζ.2)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {ρ : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) (hρ : 0 < ρ (positiveEndChart q ζ))
+    (hJ : J (positiveEndChart q ζ) = Jq ζ.2)
     (hKs : Ks (positiveEndChart q ζ) = fun y ↦ pairOfPantsPerturbation H
       (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) y 1)
     (hKt : Kt (positiveEndChart q ζ) = fun y ↦ pairOfPantsPerturbation H
       (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) y Complex.I)
     {f : ℝ × ℝ → V} (hf : DifferentiableAt ℝ f (positiveEndChart q ζ)) :
-    ‖(ω.floerConformalJetCoeff cylindricalWeight
+    ‖(ω.floerConformalJetCoeff ρ
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt f
           (positiveEndChart q ζ)).comp
-              ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
+              ((positiveEndBandChart q).transferCoeff ρ (fun _ ↦ 1) ζ) -
         (endModelRotation q (fun t ↦ Jq t (f (positiveEndChart q (ζ.1, t)))) ζ).comp
           (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
             (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (f ∘ positiveEndChart q)
@@ -125,7 +126,7 @@ theorem norm_floerConformalJetCoeff_comp_sub_le_of_end (ω : SymplecticForm V)
     hKs hKt]
   exact ω.norm_sub_endModelRotation_comp_floerJetCoeff_le_of_chart hJ
     (ω.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le
-      (J := J) (β := fun _ ↦ 1) (hH q) hHs hζ hf rfl (fderiv_const_apply _))
+      (J := J) (β := fun _ ↦ 1) (hH q) hHs hζ hρ hf rfl (fderiv_const_apply _))
 
 /-- **The rotated coefficient field along a map converging to an orbit.** If `f(s, ·)` converges
 in `C¹` to an orbit `x` of the end Hamiltonian along `l`, uniformly in `t`, then the coefficient
@@ -390,8 +391,10 @@ theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le
   -- The coefficient fields along `w_R` and along `u`, read in the chart, are their rotated end
   -- coefficient fields, up to the Floer operator, which vanishes along `u`.
   have hEw := (norm_floerConformalJetCoeff_comp_sub_le_of_end ω hH hHs' (hT₀.trans hsT)
+    (Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos _ _))
     (hJeq (s, t) hsT) (hK (s, t) hsT).1 (hK (s, t) hsT).2 hwd).trans (hRE s t hs hsN ht)
   have hEu := norm_floerConformalJetCoeff_comp_sub_le_of_end ω hH hHs' (hT₀.trans hsT)
+    (Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos _ _))
     (hJeq (s, t) hsT) (hK (s, t) hsT).1 (hK (s, t) hsT).2 (hud (s, t) hsT)
   rw [hUF (s, t) hsT, norm_zero, mul_zero, norm_sub_rev] at hEu
   rw [endModelRotation_eq] at hEw hEu
@@ -1093,6 +1096,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
     (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     (fun _ _ ↦ rfl)
     (fun _ f ζ hζ hf ↦ norm_floerConformalJetCoeff_comp_sub_le_of_end ω hH hHs' (hT₀.trans hζ)
+      (Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos _ _))
       (hJeq ζ hζ) (hK ζ hζ).1 (hK ζ hζ).2 hf)
     hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
 

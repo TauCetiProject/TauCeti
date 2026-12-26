@@ -57,7 +57,9 @@ results are the statements for a family of domains of
 the plumbed spheres, on which `C²` maps with `Lᵖ` orthonormal jets have their jets in `W^{1,p}_0`
 (`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_movingEnds`).
 
-As in the Newton step, the uniformly bounded right inverses of `D_{w_R}` are a hypothesis, and the
+As in the Newton step, the uniformly bounded right inverses of `D_{w_R}` are a hypothesis (for
+regular pieces they are constructed in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization`), and the
 convergence of the jets of `w_k - w_{R_k}` in `Lᵖ` is assumed rather than derived from convergence
 of the `w_k` to the broken configuration. The target is a symplectic vector space.
 

@@ -74,8 +74,9 @@ derivatives of `u` and `u'` in the cylindrical metric of the pair of pants are b
 
 The iteration on the plumbed spheres themselves, whose domains move with `R`, is in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Gluing`; there the third input
-of the iteration, right inverses of the linearized operators bounded uniformly in `R`, remains a
-hypothesis.
+of the iteration, right inverses of the linearized operators bounded uniformly in `R`, is a
+hypothesis, which `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization`
+proves for regular pieces.
 
 ## Main results
 
