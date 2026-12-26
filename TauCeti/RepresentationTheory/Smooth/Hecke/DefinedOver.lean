@@ -49,7 +49,7 @@ rational matrix with rows `(0, -1)` and `(1, 0)` has only the eigenvalues `±i`.
 * `TauCeti.HeckeAlgebraLevel.isDefinedOver_rightActionOver_iff`,
   `TauCeti.HeckeAlgebraLevel.isDefinedOverFiniteExtension_rightActionOver_iff`: the equivalences for
   an irreducible representation.
-* `TauCeti.HeckeAlgebraLevel.isDefinedOverFiniteExtension_iff_finite_span_rightActionOver`:
+* `HeckeAlgebraLevel.isDefinedOverFiniteExtension_iff_finiteDimensional_span_range_rightActionOver`:
   the criterion over an algebraically closed field.
 * `TauCeti.HeckeAlgebraLevel.isDefinedOverFiniteExtension_of_constituent`: constituents have models
   over finite extensions.
@@ -323,14 +323,15 @@ let `U` be a compact open subgroup whose pro-order is invertible in `k`. An irre
 representation `ρ` over `K` with `V^U` nonzero and finite-dimensional is defined over a finite
 extension of `k` if and only if `H(G, U; k)` acts on `V^U` through a finite-dimensional
 `k`-algebra. -/
-theorem isDefinedOverFiniteExtension_iff_finite_span_rightActionOver [IsAlgClosed K]
-    [Module k V] [IsScalarTower k K V] [FiniteDimensional K (invariants (ρ.comp U.subtype))]
+theorem isDefinedOverFiniteExtension_iff_finiteDimensional_span_range_rightActionOver
+    [IsAlgClosed K] [Module k V] [IsScalarTower k K V]
+    [FiniteDimensional K (invariants (ρ.comp U.subtype))]
     (hUo : IsOpen (U : Set G)) (hU : HasUnitProOrder k U) :
     ρ.IsDefinedOverFiniteExtension k ↔
       FiniteDimensional k (Submodule.span k (Set.range (rightActionOver (U := U) k ρ))) := by
   have := isIrreducible_rightActionOver (k := k) (ρ := ρ) hUo (hU.map (algebraMap k K))
   rw [← isDefinedOverFiniteExtension_rightActionOver_iff k hUo hU,
-    isDefinedOverFiniteExtension_iff_finiteDimensional_span]
+    isDefinedOverFiniteExtension_iff_finiteDimensional_span_range]
 
 end Irreducible
 
@@ -357,7 +358,7 @@ variable [FiniteDimensional K (invariants (τ.comp U.subtype))]
 include hτ hi hp hU in
 /-- `H(G, U; E)` acts through a finite-dimensional `E`-algebra on the `U`-invariants of a
 constituent of a smooth representation defined over a finite extension of `E`. -/
-private theorem finiteDimensional_span_constituent [Module E V] [IsScalarTower E K V] :
+private theorem finiteDimensional_span_range_constituent [Module E V] [IsScalarTower E K V] :
     FiniteDimensional E (Submodule.span E (Set.range (rightActionOver (U := U) E π))) := by
   let : Module E X := Module.compHom X (algebraMap E K)
   have : IsScalarTower E K X := .of_algebraMap_smul fun _ _ ↦ rfl
@@ -383,7 +384,7 @@ theorem isAlgebraic_of_hasEigenvalue_rightActionOver {h : (HeckeAlgebraLevel G U
     (hμ : Module.End.HasEigenvalue (rightActionOver E π h) μ) : IsAlgebraic E μ := by
   let : Module E V := Module.compHom V (algebraMap E K)
   have : IsScalarTower E K V := .of_algebraMap_smul fun _ _ ↦ rfl
-  have := finiteDimensional_span_constituent hτ hi hp hU
+  have := finiteDimensional_span_range_constituent hτ hi hp hU
   exact isAlgebraic_of_hasEigenvalue hμ
 
 include hτ hi hp in
@@ -406,8 +407,8 @@ theorem isDefinedOverFiniteExtension_of_constituent [IsAlgClosed K] [π.IsIrredu
   have : FiniteDimensional K (invariants (π.comp U.subtype)) :=
     .of_surjective (p.res U.subtype).invariantsMap
       ((p.res U.subtype).invariantsMap_surjective hUK (by simpa using hp))
-  exact (isDefinedOverFiniteExtension_iff_finite_span_rightActionOver hUo hU).2
-    (finiteDimensional_span_constituent hτ hi hp hUK)
+  exact (isDefinedOverFiniteExtension_iff_finiteDimensional_span_range_rightActionOver hUo hU).2
+    (finiteDimensional_span_range_constituent hτ hi hp hUK)
 
 end Constituents
 

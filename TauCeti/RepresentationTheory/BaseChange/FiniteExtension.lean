@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.BaseChange.DefinedOver
-import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Matrix.StdBasis
@@ -24,7 +24,7 @@ Let `K` be an algebraically closed field, `E` a subfield of `K`, and `ρ` a fini
 irreducible representation of a monoid `G` over `K`. Then `ρ` is defined over a finite extension of
 `E` in `K` if and only if the operators `ρ g` span a finite-dimensional `E`-subspace of `End_K(V)`,
 that is, if and only if `G` acts through a finite-dimensional `E`-algebra
-(`Representation.isDefinedOverFiniteExtension_iff_finiteDimensional_span`).
+(`Representation.isDefinedOverFiniteExtension_iff_finiteDimensional_span_range`).
 
 For the proof, let `Ē` be the algebraic closure of `E` in `K`. The orbits of `G` span
 finite-dimensional `Ē`-subspaces, so `V` contains an irreducible `Ē`-subrepresentation `S`. By
@@ -47,7 +47,10 @@ eigenvalues of the `ρ g` are algebraic over `E`.
 
 ## Main results
 
-* `Representation.isDefinedOverFiniteExtension_iff_finiteDimensional_span`: the criterion.
+* `Representation.isDefinedOverFiniteExtension_iff_finiteDimensional_span_range`: the criterion.
+* `Representation.isDefinedOver_algebraicClosure_of_finiteDimensional_span_range`: an irreducible
+  representation, of any dimension, whose operators span a finite-dimensional `E`-space is defined
+  over the algebraic closure of `E` in `K`.
 * `Representation.IsDefinedOverFiniteExtension.finiteDimensional_span_range`: one implication, for
   every finite-dimensional representation over any field `K`.
 * `Representation.IntertwiningMap.finiteDimensional_span_range_of_injective`,
@@ -80,44 +83,33 @@ section SpanRange
 variable {W : Type*} [AddCommGroup W] [Module K W] [Module E W] [IsScalarTower E K W]
   {σ : Representation K G W}
 
-/-- If every `E`-linear relation between the operators `ρ g` holds between the operators `σ g`, and
-the `ρ g` span a finite-dimensional `E`-space, then so do the `σ g`. -/
-private theorem finiteDimensional_span_range_of_forall_linearCombination
-    (h : ∀ c : G →₀ E, Finsupp.linearCombination E ρ c = 0 → Finsupp.linearCombination E σ c = 0)
-    [FiniteDimensional E (Submodule.span E (Set.range ρ))] :
-    FiniteDimensional E (Submodule.span E (Set.range σ)) := by
-  rw [← Finsupp.range_linearCombination] at *
-  let e := (Finsupp.linearCombination E ρ).quotKerEquivRange
-  have := e.symm.finiteDimensional
-  exact .of_surjective (Submodule.liftQ (Finsupp.linearCombination E ρ).ker
-    (Finsupp.linearCombination E σ).rangeRestrict fun c hc ↦ Subtype.ext (h c hc))
-      fun ⟨_, c, hc⟩ ↦ ⟨Submodule.Quotient.mk c, Subtype.ext hc⟩
-
-private theorem apply_linearCombination (f : ρ.IntertwiningMap σ) (c : G →₀ E) (v : V) :
-    f (Finsupp.linearCombination E ρ c v) = Finsupp.linearCombination E σ c (f v) := by
-  have hsmul (a : E) (x : V) : f (a • x) = a • f x :=
-    (f.toLinearMap.restrictScalars E).map_smul a x
-  simp [Finsupp.linearCombination_apply, Finsupp.sum, LinearMap.sum_apply, hsmul,
-    f.isIntertwining]
+/-- For an intertwining map `f` from `ρ` to `σ`, composing the `E`-span of the operators `ρ g` with
+`f` on the left gives the same space of maps as composing that of the `σ g` with `f` on the
+right. -/
+private theorem map_compRight_span_range (f : ρ.IntertwiningMap σ) :
+    (Submodule.span E (Set.range ρ)).map (f.toLinearMap.compRight E) =
+      (Submodule.span E (Set.range σ)).map (f.toLinearMap.lcomp E W) := by
+  rw [Submodule.map_span, Submodule.map_span, ← Set.range_comp, ← Set.range_comp]
+  congr 2
+  ext g v
+  simp [f.isIntertwining]
 
 /-- If the operators of `ρ` span a finite-dimensional `E`-space, so do those of a quotient. -/
 theorem IntertwiningMap.finiteDimensional_span_range_of_surjective (f : ρ.IntertwiningMap σ)
     (hf : Function.Surjective f) [FiniteDimensional E (Submodule.span E (Set.range ρ))] :
     FiniteDimensional E (Submodule.span E (Set.range σ)) :=
-  finiteDimensional_span_range_of_forall_linearCombination (ρ := ρ) fun c hc ↦
-    LinearMap.ext <| hf.forall.2 fun v ↦ by
-      rw [← apply_linearCombination f, hc]
-      simp
+  .of_fg <| Submodule.fg_of_fg_map_injective _
+    (LinearMap.lcomp_injective_of_surjective f.toLinearMap hf)
+    (map_compRight_span_range (E := E) f ▸ (Module.Finite.iff_fg.1 ‹_›).map _)
 
 /-- If the operators of `σ` span a finite-dimensional `E`-space, so do those of a
 subrepresentation. -/
 theorem IntertwiningMap.finiteDimensional_span_range_of_injective (f : ρ.IntertwiningMap σ)
     (hf : Function.Injective f) [FiniteDimensional E (Submodule.span E (Set.range σ))] :
     FiniteDimensional E (Submodule.span E (Set.range ρ)) :=
-  finiteDimensional_span_range_of_forall_linearCombination (ρ := σ) fun c hc ↦
-    LinearMap.ext fun v ↦ hf <| by
-      rw [apply_linearCombination f, hc]
-      simp
+  .of_fg <| Submodule.fg_of_fg_map_injective (f.toLinearMap.compRight E)
+    (fun _ _ h ↦ (LinearMap.cancel_left (f := f.toLinearMap) hf).1 (by simpa using h))
+    (map_compRight_span_range (E := E) f ▸ (Module.Finite.iff_fg.1 ‹_›).map _)
 
 /-- If the operators `ρ g` span a finite-dimensional `E`-space, their eigenvalues are algebraic over
 `E`. -/
@@ -158,8 +150,8 @@ theorem IsDefinedOverFiniteExtension.finiteDimensional_span_range [FiniteDimensi
 /-- An irreducible representation over an algebraically closed field `K` is defined over the
 algebraic closure in `K` of a subfield `E`, when its operators span a finite-dimensional
 `E`-space. -/
-private theorem isDefinedOver_algebraicClosure [IsAlgClosed K] [hρ : ρ.IsIrreducible]
-    (h : FiniteDimensional E (Submodule.span E (Set.range ρ))) :
+theorem isDefinedOver_algebraicClosure_of_finiteDimensional_span_range [IsAlgClosed K]
+    [hρ : ρ.IsIrreducible] (h : FiniteDimensional E (Submodule.span E (Set.range ρ))) :
     ρ.IsDefinedOver (algebraicClosure E K) := by
   have := IsAlgClosure.isAlgClosed E (K := algebraicClosure E K)
   have : IsScalarTower E (algebraicClosure E K) V :=
@@ -191,13 +183,14 @@ private theorem isDefinedOver_algebraicClosure [IsAlgClosed K] [hρ : ρ.IsIrred
 finite-dimensional irreducible representation over an algebraically closed field `K`, and let `E`
 be a subfield of `K`. Then `ρ` is defined over a finite extension of `E` in `K` if and only if its
 operators span a finite-dimensional `E`-space. -/
-theorem isDefinedOverFiniteExtension_iff_finiteDimensional_span [IsAlgClosed K]
+theorem isDefinedOverFiniteExtension_iff_finiteDimensional_span_range [IsAlgClosed K]
     [FiniteDimensional K V] [ρ.IsIrreducible] :
     ρ.IsDefinedOverFiniteExtension E ↔
       FiniteDimensional E (Submodule.span E (Set.range ρ)) := by
   refine ⟨fun h ↦ h.finiteDimensional_span_range, fun h ↦ ?_⟩
   -- In some basis `b`, the matrix coefficients of all the `ρ g` are algebraic over `E`.
-  obtain ⟨ι, b, hb⟩ := isDefinedOver_iff_exists_basis.1 (isDefinedOver_algebraicClosure h)
+  obtain ⟨ι, b, hb⟩ := isDefinedOver_iff_exists_basis.1
+    (isDefinedOver_algebraicClosure_of_finiteDimensional_span_range h)
   have : Finite ι := Module.Finite.finite_basis b
   -- Finitely many operators `ρ g` span the others, and `F` contains their matrix coefficients.
   obtain ⟨T, hT, hTspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1
