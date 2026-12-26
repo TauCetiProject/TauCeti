@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RepresentationTheory.Compact.Circle
 public import TauCeti.RepresentationTheory.RepresentationRing.Compact
+import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 import TauCeti.Topology.Instances.AddCircle.DiscontinuousCharacter
 
 /-!
@@ -26,8 +27,9 @@ because the tensor product of two Fourier characters is the Fourier character of
 indices. Both bijectivity statements are read off characters, which detect the representation ring
 of a compact group (`TauCeti.repRingCharacter_contRepRingToRepRing_injective`):
 
-* it is injective because the Fourier monomials, being distinct characters of the group, are
-  linearly independent functions (`TauCeti.linearIndependent_fourier`);
+* it is injective because the Fourier monomials are distinct characters of the group, and a
+  separating pairing determines the elements of a group algebra
+  (`AddMonoidAlgebra.eq_zero_of_forall_lift_mul_flip_eq_zero`);
 * it is surjective because the character of every continuous finite-dimensional representation is
   a nonnegative integer combination of Fourier monomials
   (`Representation.exists_character_eq_sum_fourier`).
@@ -109,23 +111,29 @@ private theorem character_laurentPolynomialToContRepRing (p : LaurentPolynomial 
       p.coeff.sum fun n a => a • fun x => AddCircle.fourier n x.toAdd := by
   simp [laurentPolynomialToContRepRing_apply, map_finsuppSum, character_fourierClass]
 
+/-- The pairing `(n, x) ↦ fourier n x` of `ℤ` with the circle group. -/
+private noncomputable def fourierPairing :
+    Multiplicative ℤ →* Multiplicative (AddCircle T) →* ℂ where
+  toFun n := (fourierAddChar n.toAdd).toMonoidHom
+  map_one' := by
+    ext x
+    simp
+  map_mul' m n := MonoidHom.ext fun x => (fourierAddChar_apply _ x.toAdd).trans <|
+    AddCircle.fourier_add.trans <|
+      (congrArg₂ (· * ·) (fourierAddChar_apply m.toAdd x.toAdd)
+        (fourierAddChar_apply n.toAdd x.toAdd)).symm
+
 private theorem laurentPolynomialToContRepRing_injective :
     Function.Injective (laurentPolynomialToContRepRing T) := by
   refine (injective_iff_map_eq_zero _).2 fun p hp => ?_
   have h := congrArg (fun y => repRingCharacter ℂ _ (contRepRingToRepRing ℂ _ y)) hp
   simp only [character_laurentPolynomialToContRepRing, map_zero] at h
-  -- Read the integer coefficients as complex ones: the Fourier monomials are independent.
-  -- `Multiplicative (AddCircle T)` is `AddCircle T`, so these are the functions `fourier n`.
-  have hli : LinearIndependent ℂ fun (n : ℤ) (x : Multiplicative (AddCircle T)) =>
-      AddCircle.fourier n x.toAdd :=
-    linearIndependent_fourier hT.out.ne'
-  have h0 := linearIndependent_iff.1 hli
-    (p.coeff.mapRange (Int.cast) Int.cast_zero) (by
-      rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
-      simpa [Int.cast_smul_eq_zsmul] using h)
-  have hc : p.coeff = 0 :=
-    Finsupp.mapRange_injective _ Int.cast_zero Int.cast_injective (by simpa using h0)
-  exact AddMonoidAlgebra.coeff_injective (by simpa using hc)
+  refine AddMonoidAlgebra.eq_zero_of_forall_lift_mul_flip_eq_zero (P := fourierPairing T) (r := 1)
+    (fun _ => one_ne_zero) (fun m _ n _ hmn => fourierAddChar_injective hT.out.ne' ?_) fun x => ?_
+  · exact DFunLike.ext _ _ fun x => DFunLike.congr_fun hmn (Multiplicative.ofAdd x)
+  · have hx := congrFun h x
+    rw [Finsupp.sum_apply'] at hx
+    simpa [AddMonoidAlgebra.lift_apply, fourierPairing] using hx
 
 private theorem laurentPolynomialToContRepRing_surjective :
     Function.Surjective (laurentPolynomialToContRepRing T) := by
