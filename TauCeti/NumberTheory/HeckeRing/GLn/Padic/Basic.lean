@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
-public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
+public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Basic
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Integral
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup

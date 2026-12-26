@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.Representation
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Level
-public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Normal
 public import TauCeti.NumberTheory.HeckeRing.Multiplicity.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.GroupTheory.DoubleCoset.Orbits
