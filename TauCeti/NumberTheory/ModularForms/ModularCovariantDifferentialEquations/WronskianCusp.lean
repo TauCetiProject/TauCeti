@@ -64,6 +64,7 @@ private theorem det_serreIndicialFactorEval {s : ℕ} (k : ℤ) (x : Fin s → �
     | zero => simp
     | succ j ih =>
         rw [serreIndicialFactorEval_succ, ih, Finset.prod_range_succ, sub_eq_add_neg]
+        push_cast
   simp only [hfactor]
   exact Matrix.det_prod_add_eq_det_vandermonde x fun t ↦ -(((k + 2 * (t : ℤ) : ℤ) : ℂ) / 12)
 
