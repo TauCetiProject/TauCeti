@@ -238,18 +238,19 @@ theorem IsDiscSubdivision.exists_regularCellDecomposition {𝓕 : Set (Set X)} {
   refine ⟨ι, inferInstance, n, hι, D, fun i j hij ↦ ?_, ?_, ?_⟩
   · -- The boundary of a point is empty, that of an arc finite, and that of a disc in the grid.
     have hsub := hlt i j hij
-    rcases i with v | τ | A <;> rcases j with w | τ' | A'
-    · exact absurd (hsub rfl) (notMem_empty _)
-    · exact zero_lt_one
-    · exact zero_lt_two
-    · exact absurd (hsub (hE τ τ.property).2.choose_spec.choose_spec.1.left_mem) (notMem_empty _)
-    · obtain ⟨-, a, b, hab, -⟩ := hE τ τ.property
-      exact absurd (hV.subset (hsub.trans inter_subset_right)) hab.infinite
-    · exact one_lt_two
-    · exact absurd (hsub.trans (empty_subset _)) (h.not_subset_discGrid A.property)
-    · exact absurd ((hsub.trans inter_subset_right).trans hVg) (h.not_subset_discGrid A.property)
-    · exact absurd (hsub.trans (frontier_subset_discGrid A'.property))
-        (h.not_subset_discGrid A.property)
+    rcases j with w | τ' | A'
+    · obtain ⟨x, hx, -⟩ := (hK i).sdiff_nonempty
+      exact absurd (hsub hx) (notMem_empty x)
+    · rcases i with v | τ | A
+      · exact zero_lt_one
+      · obtain ⟨-, a, b, hab, -⟩ := hE τ τ.property
+        exact absurd (hV.subset (hsub.trans inter_subset_right)) hab.infinite
+      · exact absurd ((hsub.trans inter_subset_right).trans hVg) (h.not_subset_discGrid A.property)
+    · rcases i with v | τ | A
+      · exact zero_lt_two
+      · exact one_lt_two
+      · exact absurd (hsub.trans (frontier_subset_discGrid A'.property))
+          (h.not_subset_discGrid A.property)
   · rintro (v | τ | A) <;> simp [n]
   · ext A
     constructor
