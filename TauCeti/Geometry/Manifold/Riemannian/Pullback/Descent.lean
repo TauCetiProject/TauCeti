@@ -184,6 +184,30 @@ theorem pullback_eq_iff_eq_descend
 
 end Descend
 
+section Curvature
+
+variable [IsManifold I ∞ M] [IsManifold J ∞ N]
+  [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M] [T2Space N]
+
+/-- Pulling a metric back along a surjective map with invertible differential preserves and
+reflects the constant-curvature tensor condition. -/
+theorem isConstantCurvatureTensor_pullback_iff_of_isInvertible
+    (g : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)) {f : M → N}
+    (hf : ContMDiff I J (∞ + 1) f) (hinv : ∀ x, (mfderiv I J f x).IsInvertible)
+    (hsurj : Surjective f) (κ : ℝ) :
+    (g.pullback f hf (fun x ↦ (hinv x).injective)).IsConstantCurvatureTensor κ ↔
+      g.IsConstantCurvatureTensor κ := by
+  let g' := g.pullback f hf (fun x ↦ (hinv x).injective)
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
+  let : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
+  have hiso : TauCeti.IsLocalRiemannianIsometry I J f :=
+    g.isLocalRiemannianIsometry_pullback_of_isInvertible hf hinv
+  exact (isConstantCurvatureTensor_iff_of_riemannianBundle_eq (g := g') rfl κ).trans
+    ((hiso.isConstantCurvatureTensor_iff_of_surjective hsurj κ).symm.trans
+      (isConstantCurvatureTensor_iff_of_riemannianBundle_eq (g := g) rfl κ).symm)
+
+end Curvature
+
 section Smooth
 
 variable [IsManifold I ∞ M] [IsManifold J ∞ N]
@@ -222,12 +246,11 @@ constant-curvature tensor. -/
 theorem isConstantCurvatureTensor_descend_iff [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
     [T2Space M] [T2Space N] (κ : ℝ) :
     (g.descend hf hsurj hg).IsConstantCurvatureTensor κ ↔ g.IsConstantCurvatureTensor κ := by
-  let g' := g.descend hf hsurj hg
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  let : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g'.toRiemannianMetric⟩
-  exact (isConstantCurvatureTensor_iff_of_riemannianBundle_eq (g := g') rfl κ).trans
-    (((g.isLocalRiemannianIsometry_descend hf hsurj hg).isConstantCurvatureTensor_iff_of_surjective
-      hsurj κ).trans (isConstantCurvatureTensor_iff_of_riemannianBundle_eq (g := g) rfl κ).symm)
+  have hinv := isInvertible_mfderiv hf
+  have h := (g.descend hf hsurj hg).isConstantCurvatureTensor_pullback_iff_of_isInvertible
+    hf.contMDiff hinv hsurj κ
+  rw [g.pullback_descend hf hsurj hg hf.contMDiff (fun x ↦ (hinv x).injective)] at h
+  exact h.symm
 
 end Smooth
 

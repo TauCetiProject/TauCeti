@@ -36,6 +36,42 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 
 local notation "S" => sphere (0 : E) 1
 
+section LocalIsometry
+
+variable {Q : Type*} [TopologicalSpace Q] [ChartedSpace (EuclideanSpace ℝ (Fin n)) Q]
+  [IsManifold (𝓡 n) ∞ Q] {q : sphere (0 : E) 1 → Q}
+  {g : ContMDiffRiemannianMetric (𝓡 n) ∞ (EuclideanSpace ℝ (Fin n))
+    (fun x : Q ↦ TangentSpace (𝓡 n) x)}
+  (hinner : ∀ (x : sphere (0 : E) 1) (v w : TangentSpace (𝓡 n) x),
+    g.inner (q x) (mfderiv (𝓡 n) (𝓡 n) q x v) (mfderiv (𝓡 n) (𝓡 n) q x w) = inner ℝ v w)
+
+include hinner in
+/-- A locally isometric map from the round sphere pulls the base metric back to the round metric. -/
+theorem pullback_eq_sphereRoundMetric
+    (hf : IsLocalDiffeomorph (𝓡 n) (𝓡 n) ((∞ : ℕ∞ω) + 1) q) :
+    letI := FiniteDimensional.of_fact_finrank_eq_succ (K := ℝ) (V := E) n
+    g.pullback q hf.contMDiff (fun x ↦ (hf.isInvertible_mfderiv (by simp) x).injective) =
+      (sphereRoundMetric (E := E) (n := n)).ofLE (m := ∞) le_top := by
+  have := FiniteDimensional.of_fact_finrank_eq_succ (K := ℝ) (V := E) n
+  apply ContMDiffRiemannianMetric.ext
+  intro x v w
+  rw [ContMDiffRiemannianMetric.pullback_inner, hinner,
+    ContMDiffRiemannianMetric.ofLE_inner, sphereRoundMetric_inner, ← inner_tangentSpace_sphere]
+
+include hinner in
+/-- A surjective local isometry from the round unit sphere gives curvature one on the base. -/
+theorem isConstantCurvatureTensor_of_sphere [T2Space Q]
+    (hsurj : Function.Surjective q)
+    (hf : IsLocalDiffeomorph (𝓡 n) (𝓡 n) ((∞ : ℕ∞ω) + 1) q) :
+    g.IsConstantCurvatureTensor 1 := by
+  have := FiniteDimensional.of_fact_finrank_eq_succ (K := ℝ) (V := E) n
+  apply (g.isConstantCurvatureTensor_pullback_iff_of_isInvertible hf.contMDiff
+    (hf.isInvertible_mfderiv (by simp)) hsurj 1).mp
+  rw [pullback_eq_sphereRoundMetric hinner hf]
+  exact isConstantCurvatureTensor_sphereRoundMetric_ofLE
+
+end LocalIsometry
+
 variable [MulAction G (sphere (0 : E) 1)]
   (h : ∀ (a : G) (x : sphere (0 : E) 1) (u v : TangentSpace (𝓡 n) x),
     inner ℝ (mfderiv (𝓡 n) (𝓡 n) (a • ·) x u) (mfderiv (𝓡 n) (𝓡 n) (a • ·) x v) =
