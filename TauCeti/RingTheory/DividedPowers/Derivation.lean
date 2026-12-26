@@ -162,11 +162,12 @@ variable (M) in
 `B`. -/
 def kaehlerLinearMapEquiv :
     (δ.DPKaehlerDifferential A →ₗ[B] M) ≃ₗ[B] δ.dpDerivation A M where
-  toFun f := ⟨f.compDer (δ.kaehlerD A), (δ.isDPDerivation_kaehlerD A).compDer f⟩
-  map_add' _ _ := Subtype.ext <| Derivation.ext fun _ ↦ rfl
-  map_smul' _ _ := Subtype.ext <| Derivation.ext fun _ ↦ rfl
+  __ := (Derivation.llcomp.flip (δ.kaehlerD A)).codRestrict (δ.dpDerivation A M) fun f ↦
+    (δ.isDPDerivation_kaehlerD A).compDer f
   invFun θ := (mem_dpDerivation.1 θ.property).lift
-  left_inv f := kaehlerLinearMap_ext fun b ↦ by simp
+  left_inv f := kaehlerLinearMap_ext fun b ↦ by
+    rw [IsDPDerivation.lift_kaehlerD]
+    simp [LinearMap.codRestrict]
   right_inv θ := Subtype.ext <| Derivation.ext fun b ↦
     (mem_dpDerivation.1 θ.property).lift_kaehlerD b
 
