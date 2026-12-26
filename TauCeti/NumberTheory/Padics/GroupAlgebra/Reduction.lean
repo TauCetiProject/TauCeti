@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RepresentationTheory.Basic
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.Projective.Quotient
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
@@ -300,28 +301,20 @@ variable [Module ℤ_[p] M] [IsScalarTower ℤ_[p] (MonoidAlgebra ℤ_[p] G) M] 
 /-- A map `f` out of the reduction `M / pM`, semilinear along coefficient reduction
 `ℤ_p[G] → 𝔽_p[G]`, composed with the quotient map `M → M / pM`. Forgetting the group, the
 composite is semilinear along `ℤ_p → 𝔽_p`. -/
-noncomputable def compPadicReductionMk : M →ₛₗ[PadicInt.toZMod (p := p)] Y where
-  toFun x := f (padicReductionMk p G M x)
-  map_add' x y := by rw [map_add, map_add]
-  map_smul' r x := by
-    rw [← algebraMap_smul A, LinearMap.map_smulₛₗ (padicReductionMk p G M),
-      padicReduction_smul, LinearMap.map_smulₛₗ f,
-      show MonoidAlgebra.mapRingHom G (PadicInt.toZMod (p := p))
-          (algebraMap ℤ_[p] (MonoidAlgebra ℤ_[p] G) r) =
-        algebraMap (ZMod p) (MonoidAlgebra (ZMod p) G) (PadicInt.toZMod r) from
-        DFunLike.congr_fun
-          (MonoidAlgebra.mapRingHom_comp_algebraMap (M := G) (PadicInt.toZMod (p := p))) r,
-      algebraMap_smul]
+noncomputable def compPadicReductionMk : M →ₛₗ[PadicInt.toZMod (p := p)] Y :=
+  LinearMap.restrictScalarsₛₗ (σ := MonoidAlgebra.mapRingHom G (PadicInt.toZMod (p := p)))
+    (DFunLike.congr_fun <| MonoidAlgebra.mapRingHom_comp_algebraMap (M := G) PadicInt.toZMod)
+    (f ∘ₛₗ Submodule.mkQ _)
 
 @[simp]
 theorem compPadicReductionMk_apply (x : M) :
-    compPadicReductionMk p G f x = f (padicReductionMk p G M x) :=
-  (rfl)
+    compPadicReductionMk p G f x = f (padicReductionMk p G M x) := by
+  simp [compPadicReductionMk]
 
 /-- For surjective `f`, the composite `compPadicReductionMk` is surjective. -/
 theorem compPadicReductionMk_surjective (hf : Function.Surjective f) :
-    Function.Surjective (compPadicReductionMk p G f) :=
-  hf.comp (padicReductionMk_surjective p G M)
+    Function.Surjective (compPadicReductionMk p G f) := by
+  simpa [Function.comp_def, Function.Surjective] using hf.comp (padicReductionMk_surjective p G M)
 
 /-- For injective `f`, the composite `compPadicReductionMk` vanishes exactly on `pM`. -/
 theorem compPadicReductionMk_eq_zero_iff (hf : Function.Injective f) (x : M) :

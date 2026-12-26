@@ -156,26 +156,24 @@ theorem kashiwaraBar_scalar_smul (c : K) (w : IrreducibleIntegrable D q lam) :
 variable (lam) in
 /-- Lusztig's bar map `ψ_λ` of `V(λ)`, as a map which is semilinear over the field. -/
 noncomputable def lusztigBarₛₗ :
-    IrreducibleIntegrable D q lam →ₛₗ[σ] IrreducibleIntegrable D q lam where
-  toFun := lusztigBar D lam hq hσ hσ₂
-  map_add' := map_add _
-  map_smul' := lusztigBar_scalar_smul D hq hσ hσ₂
+    IrreducibleIntegrable D q lam →ₛₗ[σ] IrreducibleIntegrable D q lam :=
+  (lusztigBar D lam hq hσ hσ₂).restrictScalarsₛₗ (lusztigBar_algebraMap D hq hσ hσ₂)
 
 @[simp]
 theorem lusztigBarₛₗ_apply (w : IrreducibleIntegrable D q lam) :
-    lusztigBarₛₗ D lam hq hσ hσ₂ w = lusztigBar D lam hq hσ hσ₂ w := (rfl)
+    lusztigBarₛₗ D lam hq hσ hσ₂ w = lusztigBar D lam hq hσ hσ₂ w :=
+  LinearMap.restrictScalarsₛₗ_apply _ _ w
 
 variable (lam) in
 /-- Kashiwara's bar map of `V(λ)`, as a map which is semilinear over the field. -/
 noncomputable def kashiwaraBarₛₗ :
-    IrreducibleIntegrable D q lam →ₛₗ[σ] IrreducibleIntegrable D q lam where
-  toFun := kashiwaraBar D lam hq hσ hσ₂
-  map_add' := map_add _
-  map_smul' := kashiwaraBar_scalar_smul D hq hσ hσ₂
+    IrreducibleIntegrable D q lam →ₛₗ[σ] IrreducibleIntegrable D q lam :=
+  (kashiwaraBar D lam hq hσ hσ₂).restrictScalarsₛₗ (kashiwaraBar_algebraMap D hq hσ hσ₂)
 
 @[simp]
 theorem kashiwaraBarₛₗ_apply (w : IrreducibleIntegrable D q lam) :
-    kashiwaraBarₛₗ D lam hq hσ hσ₂ w = kashiwaraBar D lam hq hσ hσ₂ w := (rfl)
+    kashiwaraBarₛₗ D lam hq hσ hσ₂ w = kashiwaraBar D lam hq hσ hσ₂ w :=
+  LinearMap.restrictScalarsₛₗ_apply _ _ w
 
 /-- `ψ_λ` preserves the weight spaces. -/
 theorem lusztigBar_mem_weightSpace {mu : X} {w : IrreducibleIntegrable D q lam}
@@ -227,8 +225,9 @@ theorem eq_lusztigBar {g : IrreducibleIntegrable D q lam →+ IrreducibleIntegra
     (hu : g (highestVector D q lam) = highestVector D q lam)
     (hc : ∀ (c : K) w, g (c • w) = σ c • g w) (hf : ∀ i w, g (f D q i • w) = f D q i • g w)
     (w : IrreducibleIntegrable D q lam) : g w = lusztigBar D lam hq hσ hσ₂ w := by
-  refine LinearMap.congr_fun (f := { g with map_smul' := hc }) (g := lusztigBarₛₗ D lam hq hσ hσ₂)
-    (semilinear_ext_of_f_smul (hu.trans (by simp)) fun i _ w _ (h : g w = _) => ?_) w
+  refine (LinearMap.congr_fun (f := { g with map_smul' := hc })
+    (g := lusztigBarₛₗ D lam hq hσ hσ₂) (semilinear_ext_of_f_smul (hu.trans (by simp))
+      fun i _ w _ (h : g w = _) => ?_) w).trans (lusztigBarₛₗ_apply D hq hσ hσ₂ w)
   refine (hf i w).trans ?_
   rw [h, lusztigBarₛₗ_apply, lusztigBarₛₗ_apply, lusztigBar_smul _ _ _ _ (f D q i), lusztigBar_f]
 
@@ -239,9 +238,9 @@ theorem eq_kashiwaraBar {g : IrreducibleIntegrable D q lam →+ IrreducibleInteg
     (hc : ∀ (c : K) w, g (c • w) = σ c • g w)
     (hf : ∀ i w, g (normalizedF D q i • w) = normalizedF D q i • g w)
     (w : IrreducibleIntegrable D q lam) : g w = kashiwaraBar D lam hq hσ hσ₂ w := by
-  refine LinearMap.congr_fun (f := { g with map_smul' := hc })
-    (g := kashiwaraBarₛₗ D lam hq hσ hσ₂)
-    (semilinear_ext_of_f_smul (hu.trans (by simp)) fun i mu w hw (h : g w = _) => ?_) w
+  refine (LinearMap.congr_fun (f := { g with map_smul' := hc })
+    (g := kashiwaraBarₛₗ D lam hq hσ hσ₂) (semilinear_ext_of_f_smul (hu.trans (by simp))
+      fun i mu w hw (h : g w = _) => ?_) w).trans (kashiwaraBarₛₗ_apply D hq hσ hσ₂ w)
   have hF : f D q i • w = ((q ^ D.symmetrizer i) ^ D.pairing mu (D.coroot i))⁻¹ •
       normalizedF D q i • w := by
     rw [normalizedF_def, mul_smul, simpleK_smul_of_mem_weightSpace hw, smul_comm (f D q i) (_ : K),

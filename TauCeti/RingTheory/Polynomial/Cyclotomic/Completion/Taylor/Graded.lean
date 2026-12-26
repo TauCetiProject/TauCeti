@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Finite
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Remainder
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct.Graded
 import Mathlib.Data.Nat.Factorial.NatCast
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Regular.Basic
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.Data.Nat.Cast.IsUnit
@@ -140,8 +141,8 @@ maps `H_{R,N}` into `P_{R,N}` and `H_{R,N+1}` into `P_{R,N+1}`. It is first buil
 semilinear over `ι`, then read as an `R`-linear map, as `ι` is an `R`-algebra map. -/
 noncomputable def gradedIota (N : ℕ) :
     (factorialIdeal R N).Subquotient (factorialIdeal R (N + 1)) →ₗ[R]
-      (weightIdeal R N).Subquotient (weightIdeal R (N + 1)) where
-  toFun := (Submodule.mapQ _ _
+      (weightIdeal R N).Subquotient (weightIdeal R (N + 1)) :=
+  LinearMap.restrictScalarsₛₗ (τ := RingHom.id R) (iota R).commutes (Submodule.mapQ _ _
     ({ toFun x := ⟨iota R x.val, iota_mem_weightIdeal x.property⟩
        map_add' x y := Subtype.ext (map_add (iota R) x.val y.val)
        map_smul' c x := Subtype.ext (map_mul (iota R) c x.val) } :
@@ -149,24 +150,17 @@ noncomputable def gradedIota (N : ℕ) :
     fun _ hx ↦ iota_mem_weightIdeal hx :
       (factorialIdeal R N).Subquotient (factorialIdeal R (N + 1)) →ₛₗ[(iota R).toRingHom]
         (weightIdeal R N).Subquotient (weightIdeal R (N + 1)))
-  map_add' := map_add _
-  map_smul' r x := by
-    have h : (iota R).toRingHom (algebraMap R (CycloCompletion R {n | 0 < n}) r) =
-        algebraMap R (TaylorProduct R) r :=
-      (iota R).commutes r
-    rw [RingHom.id_apply, ← algebraMap_smul (CycloCompletion R {n | 0 < n}) r x,
-      LinearMap.map_smulₛₗ, h, algebraMap_smul]
 
 /-- The graded Taylor map sends the class of `x ∈ H_{R,N}` to the class of `ι(x)`. -/
 @[simp]
 theorem gradedIota_mk (N : ℕ) (x : factorialIdeal R N) :
     gradedIota R N (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨iota R x, iota_mem_weightIdeal x.property⟩ :=
-  -- This holds by definition, through `Submodule.mapQ_apply`, which is proved by `rfl`. It cannot
+  -- The second step holds by definition, through `Submodule.mapQ_apply`, which is proved by `rfl`. It cannot
   -- be rewritten with here: the classes are typed at `Submodule.Subquotient`, whose quotient
   -- instances are elaborated over a general ring, and `simp` does not match them with those of
   -- `Submodule.mapQ_apply`.
-  (rfl)
+  (LinearMap.restrictScalarsₛₗ_apply _ _ _).trans (rfl)
 
 /-- **The graded comparison.** Under the graded equivalences, the graded Taylor map sends the
 class of `P_{N-1} g` to `(D_{m,N/m} g(z_m))_{m ∣ N}`. -/

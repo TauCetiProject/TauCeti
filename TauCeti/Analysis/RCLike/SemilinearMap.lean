@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
+public import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import Mathlib.Topology.Instances.RealVectorSpace
 
 /-!
@@ -28,17 +29,14 @@ variable {𝕜 𝕜₂ X Y : Type*} [RCLike 𝕜] [RCLike 𝕜₂] {σ : 𝕜 �
 
 /-- A semilinear map over a continuous ring homomorphism `σ` of `RCLike` fields, viewed as a
 real-linear map: `σ` fixes the real scalars. -/
-def toRealLinearMap (E : X →ₛₗ[σ] Y) (hσ : Continuous σ) : X →ₗ[ℝ] Y where
-  toFun := E
-  map_add' := E.map_add
-  map_smul' r x := by
-    rw [RingHom.id_apply, ← algebraMap_smul 𝕜 r x, map_smulₛₗ, ← algebraMap_smul 𝕜₂ r (E x),
-      Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, map_real_smul σ hσ,
-      map_one]
+def toRealLinearMap (E : X →ₛₗ[σ] Y) (hσ : Continuous σ) : X →ₗ[ℝ] Y :=
+  E.restrictScalarsₛₗ (τ := RingHom.id ℝ) fun r ↦ by
+    rw [RingHom.id_apply, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one,
+      map_real_smul σ hσ, map_one]
 
 @[simp]
 theorem coe_toRealLinearMap (E : X →ₛₗ[σ] Y) (hσ : Continuous σ) :
     ⇑(E.toRealLinearMap hσ) = E :=
-  (rfl)
+  E.coe_restrictScalarsₛₗ _
 
 end LinearMap

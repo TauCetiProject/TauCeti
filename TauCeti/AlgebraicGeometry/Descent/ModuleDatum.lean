@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.HomExt
 import TauCeti.AlgebraicGeometry.Sites.Big.Module
@@ -424,12 +425,7 @@ theorem ModuleDatum.span_invariants_eq_top (φ : D.ModuleDatum M) :
         Γ((Scheme.Modules.pullback q₂).obj ((Scheme.Modules.pullback pr₂).obj M), ⊤)) :
       Γ((Scheme.Modules.pullback pr₂).obj M, ⊤) →ₗ[Γ(S', ⊤)]
         Γ((Scheme.Modules.pullback q₂).obj ((Scheme.Modules.pullback pr₂).obj M), ⊤) :=
-    { toFun := Φ
-      map_add' := Φ.map_add
-      map_smul' c u := by
-        rw [← IsScalarTower.algebraMap_smul Γ(pullback p (X.hom ≫ p), ⊤) c u, map_smulₛₗ,
-          RingHom.id_apply, ← IsScalarTower.algebraMap_smul Γ(pullback p (pr₁ ≫ p), ⊤) c]
-        exact congrArg (· • _) (Scheme.Hom.appLE_appLE_of_comp_eq ha _ _ _ c) }
+    Φ.restrictScalarsₛₗ (τ := RingHom.id Γ(S', ⊤)) (Scheme.Hom.appLE_appLE_of_comp_eq ha _ _ _)
   let ψ₁ := toLin (pullback.lift_fst _ _ _)
     ((((Scheme.Modules.pullbackComp q₂ pr₂).inv.app M).appₗ ⊤).comp
       (((modulesPullHom φ.iso.hom q₂ (μ[D] ≫ pr₂) (q₂ ≫ pr₂)
@@ -442,18 +438,18 @@ theorem ModuleDatum.span_invariants_eq_top (φ : D.ModuleDatum M) :
   -- they agree on the image of `α`.
   have hf (s : Γ(M, ⊤)) : ψ₁ (i s) = j (α s) := by
     rw [hiv, hjv, ← pullbackComp_inv_restrictSection]
-    simp only [ψ₁, toLin, α, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp,
-      Function.comp_apply, Scheme.Modules.Hom.coe_appₗ]
+    simp only [ψ₁, toLin, α, LinearMap.coe_restrictScalarsₛₗ, LinearMap.coe_mk, AddHom.coe_mk,
+      LinearMap.coe_comp, Function.comp_apply, Scheme.Modules.Hom.coe_appₗ]
     rw [← pullHom_restrictSection_pullbackSectionsLE φ s]
   have hg (s : Γ(M, ⊤)) : ψ₂ (i s) = j (i s) := by
     rw [hiv, hjv, ← pullbackComp_inv_restrictSection]
-    simp only [ψ₂, toLin, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp,
+    simp only [ψ₂, toLin, LinearMap.coe_restrictScalarsₛₗ, LinearMap.coe_comp,
       Function.comp_apply, Scheme.Modules.Hom.coe_appₗ]
     rw [restrictSection_pullbackSectionsLE, restrictSection_pullbackSectionsLE]
   have hspan (t : Γ(M, ⊤)) : α t ∈ Submodule.span Γ(S', ⊤) (i '' LinearMap.eqLocus α i) := by
     rw [← hi.eqLocus_eq_span_image_of_flat hj hf hg, LinearMap.mem_eqLocus]
-    simp only [ψ₁, ψ₂, toLin, α, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp,
-      Function.comp_apply, Scheme.Modules.Hom.coe_appₗ]
+    simp only [ψ₁, ψ₂, toLin, α, LinearMap.coe_restrictScalarsₛₗ, LinearMap.coe_mk, AddHom.coe_mk,
+      LinearMap.coe_comp, Function.comp_apply, Scheme.Modules.Hom.coe_appₗ]
     rw [pullHom_restrictSection_app_pullbackSectionsLE φ t]
   -- So `α t` is a combination of pullbacks of invariant sections, and so `t` is a combination of
   -- invariant sections.
