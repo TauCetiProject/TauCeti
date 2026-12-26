@@ -42,6 +42,8 @@ So `Φ_m` and `Φ_n` are coprime in `R[X]` exactly when the adjacency index is a
 (`TauCeti.isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex`), for orders that are not both zero.
 As the adjacency index of distinct orders divides their product, this is the case for distinct
 orders that are units of `R` (`TauCeti.isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit`).
+For all orders, the ideal `(Φ_m, Φ_n)` contains the adjacency index
+(`TauCeti.natCast_cycloAdjIndex_mem_span_cyclotomic`).
 These ideal computations are what relate adjacency of orders to the comparison of the
 cyclotomic completions `R[q]^{m, n}` and `R[q]^{n}`.
 
@@ -358,6 +360,20 @@ theorem isCoprime_cyclotomic_of_cycloAdjIndex_eq_one {m n : ℕ} (h : cycloAdjIn
     obtain ⟨u, v, huv⟩ := isCoprime_cyclotomic (R := R[X] ⧸ M) hmn
     have := congr_arg (eval (Ideal.Quotient.mk M X)) huv
     simp [hxm.eq_zero, hxn.eq_zero] at this
+
+/-- For all orders `m`, `n`, the ideal `(Φ_m, Φ_n)` contains the adjacency index. -/
+theorem natCast_cycloAdjIndex_mem_span_cyclotomic (m n : ℕ) :
+    (cycloAdjIndex m n : R[X]) ∈ Ideal.span {cyclotomic m R, cyclotomic n R} := by
+  rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime m n with h | h | hp
+  · simp [h]
+  · rw [h, Nat.cast_one]
+    exact Ideal.mem_span_pair.2 (isCoprime_cyclotomic_of_cycloAdjIndex_eq_one h)
+  · generalize h : cycloAdjIndex m n = p at hp ⊢
+    obtain ⟨-, a, ha, rfl | rfl⟩ := (cycloAdjIndex_eq_iff_of_prime hp).1 h
+    · rw [Set.pair_comm, span_cyclotomic_mul_prime_pow_eq n hp ha.ne']
+      exact Ideal.subset_span (by simp)
+    · rw [span_cyclotomic_mul_prime_pow_eq m hp ha.ne']
+      exact Ideal.subset_span (by simp)
 
 /-- For `n ≠ 0`, a prime `p` and `e ≠ 0`, the polynomials `Φ_n` and `Φ_{n p ^ e}` are coprime
 exactly when `p` is a unit of `R`. -/

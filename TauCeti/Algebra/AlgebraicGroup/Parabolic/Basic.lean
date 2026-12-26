@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 
 /-!
@@ -129,9 +130,9 @@ theorem comapOfIso {J : HopfIdeal k L} (hJ : IsParabolicOverAlgClosed k L J) (e 
         (ConcreteCategory.bijective_of_isIso e.hom).2) := by
   obtain ⟨B, hB, hJB⟩ := hJ.exists_le_isBorelOverAlgClosed
   refine ⟨hJ.isAlgClosed, ?_, _, hB.comapOfIso e, comapOfSurjective_mono _ _ hJB⟩
-  exact (smoothCommHopfAlgProperty k).prop_of_iso
-    ((forget₂ (FiniteTypeCommHopfAlgCat.{u, v} k) (_root_.CommHopfAlgCat.{v} k)).mapIso
-      (FiniteTypeCommHopfAlgCat.quotientIsoOfIso e J)).symm hJ.smooth
+  exact (smoothCommHopfAlgProperty_iff _).mpr
+    ((e.hom.hom.smooth_quotient_comapOfSurjective_iff _ J).mpr
+      ((smoothCommHopfAlgProperty_iff _).mp hJ.smooth))
 
 open FiniteTypeCommHopfAlgCat in
 /-- Over an algebraically closed field, parabolicity is invariant under pulling the defining

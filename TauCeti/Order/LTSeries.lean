@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Order.Cover
 public import Mathlib.Order.RelSeries
+import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # Sums over the strictly increasing chains between two elements
@@ -19,6 +20,8 @@ the chains from `a` to `b` of a quantity read off the list of vertices of the ch
 the chains of length zero, is a sum over the chains from the elements above `a` to `b`, with `a`
 put in front. This is the recursion along which sums over strictly increasing paths, such as the
 terms of homological perturbation along a triangular perturbation, are computed.
+
+A strict chain enumerating the entire preorder forces totality and ends at a greatest element.
 
 The file also has the evaluation lemmas for parts of a series, and the chain read backwards.
 Mathlib's `RelSeries.reverse` is a series for the inverse relation, and `LTSeries.dual` is the same
@@ -126,6 +129,29 @@ instance finite_covBy {α : Type*} [Preorder α] [Finite α] :
 end RelSeries
 
 namespace LTSeries
+
+/-- A strict chain with as many entries as the type has elements visits every element. -/
+theorem surjective_of_length_succ_eq_card {α : Type*} [Preorder α] [Fintype α]
+    (c : LTSeries α) (hc : c.length + 1 = Fintype.card α) : Function.Surjective c :=
+  ((Fintype.bijective_iff_injective_and_card c).mpr
+    ⟨c.strictMono.injective, by simpa only [Fintype.card_fin] using hc⟩).surjective
+
+/-- The last entry of a surjective strict chain is greatest. -/
+theorem isGreatest_last_of_surjective {α : Type*} [Preorder α]
+    (c : LTSeries α) (hs : Function.Surjective c) : IsGreatest Set.univ c.last := by
+  refine ⟨Set.mem_univ _, ?_⟩
+  intro i _
+  obtain ⟨k, rfl⟩ := hs i
+  exact c.monotone (Fin.le_last k)
+
+/-- A preorder admitting a surjective strict chain is total. -/
+theorem total_of_surjective {α : Type*} [Preorder α]
+    (c : LTSeries α) (hs : Function.Surjective c) : Std.Total (α := α) (· ≤ ·) := by
+  constructor
+  intro i j
+  obtain ⟨k, rfl⟩ := hs i
+  obtain ⟨l, rfl⟩ := hs j
+  exact (le_total k l).imp (fun hkl ↦ c.monotone hkl) (fun hlk ↦ c.monotone hlk)
 
 /-- Evaluating `p.map f` at index `i` gives the image under `f` of the `i`-th entry of `p`.
 

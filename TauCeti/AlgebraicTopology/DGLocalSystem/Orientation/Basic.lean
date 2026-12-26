@@ -114,6 +114,28 @@ theorem orientation_mul_self (hd : finrank ℝ E = d) (x : M) :
   nth_rw 1 [← inv_orientation hd x]
   exact inv_mul_cancel _
 
+/-- The relative orientation local system `o_M ⊗ id^* o_M` of the identity is trivial. -/
+theorem orientation_mul_pullback_id (hd : finrank ℝ E = d) (x : M) :
+    orientation R hd x * pullback (.id M) (ContinuousMap.id_apply x) (orientation R hd x) = 1 := by
+  rw [pullback_id, MonoidHom.id_apply, orientation_mul_self]
+
+/-- **The relative orientation local systems of composites multiply**: for based maps
+`f : (M, x) → (M', x')` and `g : (M', x') → (M'', x'')`, the relative orientation local system
+`o_M ⊗ (g ∘ f)^* o_{M''}` of `g ∘ f` is `(o_M ⊗ f^* o_{M'}) ⊗ f^*(o_{M'} ⊗ g^* o_{M''})`. -/
+theorem orientation_mul_pullback_comp {M' E' M'' E'' : Type w} [TopologicalSpace M'] [T2Space M']
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [ChartedSpace E' M']
+    [TopologicalSpace M''] [T2Space M''] [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    [FiniteDimensional ℝ E''] [ChartedSpace E'' M'']
+    {d' d'' : ℕ} (hd : finrank ℝ E = d) (hd' : finrank ℝ E' = d') (hd'' : finrank ℝ E'' = d'')
+    {x : M} {x' : M'} {x'' : M''} (g : C(M', M'')) (f : C(M, M')) (hg : g x' = x'')
+    (hf : f x = x') :
+    orientation R hd x * pullback (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg])
+        (orientation R hd'' x'') =
+      orientation R hd x * pullback f hf (orientation R hd' x') *
+        pullback f hf (orientation R hd' x' * pullback g hg (orientation R hd'' x'')) := by
+  rw [pullback_comp g f hg hf, MonoidHom.comp_apply, map_mul, mul_assoc,
+    ← mul_assoc (pullback f hf _), ← map_mul, orientation_mul_self, map_one, one_mul]
+
 /-- **Over a ring of characteristic two the orientation local system is trivial**: there `-1 = 1`,
 so every sign acts trivially. -/
 theorem orientation_eq_one_of_two_eq_zero (h : (2 : R) = 0) (hd : finrank ℝ E = d) (x : M) :

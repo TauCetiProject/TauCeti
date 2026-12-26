@@ -26,11 +26,14 @@ principal specialization of the Schur polynomial of the rectangle equal to
 ## Main definitions
 
 * `TauCeti.BoxPlanePartition a b c`: the plane partitions in the `a × b × c` box.
+* `TauCeti.BoxPlanePartition.compl`: the complement of a plane partition in its box.
 * `TauCeti.BoundedSSYT.boxPlanePartitionEquiv a b c`: the equivalence with
   `TauCeti.BoundedSSYT (a + c) (YoungDiagram.rect a b)`.
 
 ## Main results
 
+* `TauCeti.BoxPlanePartition.sum_add_sum_compl`: the sizes of a plane partition in the `a × b × c`
+  box and of its complement add up to `a * b * c`.
 * `TauCeti.BoundedSSYT.boxPlanePartitionEquiv_apply_entry` and
   `TauCeti.BoundedSSYT.val_boxPlanePartitionEquiv_symm_apply`: the entries of the tableau of a plane
   partition, and the values of the plane partition of a tableau.
@@ -123,6 +126,31 @@ private theorem val_ofBoundedSSYT_apply (T : BoundedSSYT (a + c) (YoungDiagram.r
     (p : Fin a × Fin b) :
     ((ofBoundedSSYT T).val p : ℕ) = T.val p.1.rev p.2.rev - p.1.rev :=
   (rfl)
+
+/-- The **box complement** of a plane partition `π` in the `a × b × c` box: the cubes of the box
+that are not in the stack of `π`, seen after a half turn of the box. Its value at `(i, j)` is
+`c - π (a - 1 - i, b - 1 - j)`. -/
+def compl (π : BoxPlanePartition a b c) : BoxPlanePartition a b c :=
+  ⟨fun p => (π.val (p.1.rev, p.2.rev)).rev, fun _ _ h =>
+    Fin.rev_le_rev.2 (π.property ⟨Fin.rev_le_rev.2 h.1, Fin.rev_le_rev.2 h.2⟩)⟩
+
+@[simp]
+theorem val_compl_apply (π : BoxPlanePartition a b c) (p : Fin a × Fin b) :
+    π.compl.val p = (π.val (p.1.rev, p.2.rev)).rev := (rfl)
+
+@[simp]
+theorem compl_compl (π : BoxPlanePartition a b c) : π.compl.compl = π :=
+  Subtype.ext <| funext fun p => by simp
+
+/-- The sizes of a plane partition in the `a × b × c` box and of its complement add up to the
+number `a * b * c` of cubes in the box. -/
+theorem sum_add_sum_compl (π : BoxPlanePartition a b c) :
+    ∑ p, (π.val p : ℕ) + ∑ p, (π.compl.val p : ℕ) = a * b * c := by
+  have h : ∑ p, (π.compl.val p : ℕ) = ∑ p, (c - (π.val p : ℕ)) := by
+    rw [← Equiv.sum_comp (Fin.revPerm.prodCongr Fin.revPerm)]
+    simp [Fin.val_rev]
+  rw [h, ← sum_add_distrib, sum_congr rfl fun p _ => Nat.add_sub_of_le (Fin.is_le (π.val p))]
+  simp
 
 end BoxPlanePartition
 
