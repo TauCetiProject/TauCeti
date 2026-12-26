@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Lagrange nodes on simplices
@@ -19,7 +20,8 @@ import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 Over a field of characteristic zero, the positive-degree Lagrange nodes have barycentric
 coordinates `α i / k`, where `α` is a nonnegative integer multi-index of sum `k`; relative to a
 simplex spanning the space these are the coordinates of the node in the affine basis of its
-vertices (`Affine.Simplex.coord_affineBasis_node`). Of two distinct multi-indices of the same
+vertices (`Affine.Simplex.coord_affineBasis_node`). The nodes of degree one are the vertices
+(`Affine.Simplex.range_node_one`). Of two distinct multi-indices of the same
 degree, each has an entry smaller than the corresponding entry of the other
 (`TauCeti.LatticeIndex.exists_lt_of_ne`). Different
 multi-indices give distinct nodes, and at positive degree the nodes commute with injective affine
@@ -196,6 +198,18 @@ theorem node_eq_affineCombination [CharZero R] (K : Affine.Simplex R V d) (hk : 
 theorem node_zero (K : Affine.Simplex R V d) (α : LatticeIndex d 0) :
     K.node 0 α = 0 := by
   simp [node]
+
+/-- The nodes of degree one are the vertices. -/
+@[simp]
+theorem range_node_one (K : Affine.Simplex R V d) :
+    Set.range (K.node 1) = Set.range K.points := by
+  apply Set.Subset.antisymm
+  · rintro _ ⟨α, rfl⟩
+    obtain ⟨i, hi⟩ := Fintype.exists_eq_ite_of_sum_eq_one α.sum_eq
+    exact ⟨i, by simp [node_def, hi]⟩
+  · rintro _ ⟨i, rfl⟩
+    refine ⟨⟨Pi.single i 1, Finset.Nat.mem_antidiagonalTuple.2 (by simp)⟩, ?_⟩
+    simp [node_def, Pi.single_apply, ite_smul]
 
 /-- Positive-degree nodes lie in the closed simplex. -/
 theorem node_mem_closedInterior [LinearOrder R] [IsStrictOrderedRing R]
