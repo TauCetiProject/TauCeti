@@ -31,6 +31,9 @@ fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`). In particular 
 circle `ℝ / ℤ`, read in the chart `[0, 1)`, preserves Lebesgue measure on `[0, 1)`
 (`TauCeti.measurePreserving_fract_add_restrict_Ico`).
 
+The covering map also preserves the volume of each measurable set that lies in one period
+(`AddCircle.volume_image_coe`), so an arc of the circle has the length of the interval it lifts to.
+
 These identities allow cdfs and quantiles of circular laws to be computed in a fixed
 angle chart, with an explicit choice at the seam. Covering `ℝ` by translates of one chart also
 shows that a set of the circle is null exactly when its preimage in `ℝ` is null
@@ -107,6 +110,17 @@ theorem map_volume_eq_of_lift {q : ℝ} {φ : AddCircle T → AddCircle q} {F : 
     measurable_from_quotient.2 (he.symm ▸ AddCircle.measurable_mk'.comp hF)
   rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk',
     Measure.map_map AddCircle.measurable_mk' hF, he]
+
+/-- The covering map `ℝ → AddCircle T` preserves the volume of every measurable set lying in an
+interval `(a, a + T]` of one period. In particular the arc of the circle covered by an interval
+shorter than the period has the length of that interval. -/
+theorem volume_image_coe {a : ℝ} {s : Set ℝ} (hs : MeasurableSet s) (hsub : s ⊆ Ioc a (a + T)) :
+    volume (((↑) : ℝ → AddCircle T) '' s) = volume s := by
+  have hinj : InjOn ((↑) : ℝ → AddCircle T) (Ioc a (a + T)) := fun x hx y hy h ↦
+    (coe_eq_coe_iff_of_mem_Ioc hx hy).1 h
+  rw [add_projection_respects_measure T a
+    (hs.image_of_measurable_injOn AddCircle.measurable_mk' (hinj.mono hsub)),
+    hinj.preimage_image_inter hsub]
 
 /-- The normalized Haar measure of a closed ball of radius `r ≥ 0` in `AddCircle T`. -/
 theorem measureReal_haarAddCircle_closedBall (x : AddCircle T) {r : ℝ} (hr : 0 ≤ r) :
