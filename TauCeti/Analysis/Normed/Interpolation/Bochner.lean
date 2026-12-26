@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Measurable
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Integral.Disjoint
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
@@ -584,14 +585,7 @@ theorem bochnerSetIntegral_eq_measureReal_smul (hA : ∀ i, MeasurableSet (A i))
     (hu : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed u =
       L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) (i : ι) :
     C.bochnerSetIntegral p₀ p₁ (hμA i) u = μ.real (A i) • x i := by
-  classical
-  rw [C.bochnerSetIntegral_eq_setIntegral (hμA i) hu, ← Set.setIntegralLp_apply (𝕜 := 𝕜) _
-    (hμA i).lt_top, map_sum, Finset.sum_eq_single i]
-  · rw [Set.setIntegralLp_apply, setIntegral_indicatorConstLp (hA i), Set.inter_self]
-  · intro j _ hj
-    rw [Set.setIntegralLp_apply, setIntegral_indicatorConstLp (hA i),
-      Disjoint.inter_eq (hd hj), measureReal_empty, zero_smul]
-  · simp
+  rw [C.bochnerSetIntegral_eq_setIntegral (hμA i) hu, setIntegral_sum_indicatorConstLp hA hμA hd]
 
 end CompatibleCouple
 
