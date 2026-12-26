@@ -136,6 +136,7 @@ theorem curveVelocity_maximalGeodesic (ht : t ∈ cov.geodesicInterval p v) :
 @[simp]
 theorem mfderivExp_zero (p : M) (v : TangentSpace I p) : cov.mfderivExp p 0 v = v := by
   rw [mfderivExp_apply, map_zero, (cov.hasMFDerivAt_exp_zero p).mfderiv]
+  -- The tangent spaces at `exp_p 0` and at `p` are both the model space.
   exact (tangentSpaceCastModel I p).symm_apply_apply v
 
 /-- The differential of `exp_p` at the origin is invertible. -/
@@ -171,6 +172,7 @@ theorem isInvertible_mfderivExp_of_isLocalDiffeomorphAt {n : ℕ∞ω} (hn : n �
       (fun w : E ↦ cov.exp p ((tangentSpaceCastModel I p).symm w))
       (tangentSpaceCastModel I p v)) :
     (cov.mfderivExp p v).IsInvertible :=
+  -- By definition `mfderivExp` is the composite of the differential with `tangentSpaceCastModel`.
   (h.isInvertible_mfderiv hn).comp ContinuousLinearMap.isInvertible_equiv
 
 /-! ### Radial variations -/

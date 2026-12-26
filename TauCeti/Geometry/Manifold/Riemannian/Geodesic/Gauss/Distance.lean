@@ -108,6 +108,7 @@ In the namespace `TauCeti.Manifold`:
 public section
 
 open Bundle Filter Manifold Metric Set
+open CovariantDerivative (leviCivitaConnection)
 open scoped ContDiff ENNReal InnerProductSpace Manifold Topology
 
 noncomputable section
@@ -137,8 +138,8 @@ theorem mvfderiv_norm_riemannianLog_sq_riemannianExp_apply (h : IsNormalDomain I
   obtain ⟨hU, hinv⟩ := isNormalDomain_iff_leviCivitaConnection.1 h
   have hexp := congrFun (riemannianExp_eq_exp_leviCivitaConnection (I := I) (M := M) p) v
   let g := ContMDiffNondegenerateMetric.ofRiemannianBundle I M
-  have hg := ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
-    I M
+  have hg : g.IsLeviCivitaConnection (leviCivitaConnection I M) :=
+    ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M
   have hq : (fun x ↦ ‖riemannianLog I M p U x‖ ^ 2) =
       g.normalQuadratic (leviCivitaConnection I M) p U := funext fun x ↦ by
     rw [ContMDiffNondegenerateMetric.normalQuadratic_apply,
@@ -707,7 +708,6 @@ theorem mvfderiv_dist_sq_riemannianExp (h : IsNormalDomain I M p U)
     (w : TangentSpace I (riemannianExp I M p v)) :
     mvfderiv I (fun x ↦ dist p x ^ 2) (riemannianExp I M p v) w =
       2 * ⟪mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v, w⟫_ℝ := by
-  have hvU := hU hv
   have hq : riemannianExp I M p v ∈ Metric.ball p r :=
     h.image_riemannianExp_ball_eq_ball hU ▸ mem_image_of_mem _ hv
   have heq : (fun x ↦ dist p x ^ 2) =ᶠ[𝓝 (riemannianExp I M p v)]
@@ -715,23 +715,7 @@ theorem mvfderiv_dist_sq_riemannianExp (h : IsNormalDomain I M p U)
     filter_upwards [isOpen_ball.mem_nhds hq] with x hx
     rw [h.dist_eq_norm_riemannianLog_of_mem_ball hU hx]
   rw [heq.mvfderiv_eq]
-  have hi := DFunLike.congr_fun (h.mfderiv_riemannianExp_comp_mfderiv_riemannianLog hvU) w
-  have hg := inner_mfderiv_riemannianExp_radial (I := I) (M := M) (p := p) (v := v)
-    (h.subset_expDomain hvU)
-    (w := mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p U)
-      (riemannianExp I M p v) w)
-  -- The model-space tangent at `v` is definitionally `TangentSpace I p`; `change` exposes
-  -- this identification so rewriting can match the applied derivative in the Gauss lemma.
-  change mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v
-    (mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p U)
-      (riemannianExp I M p v) w) = w at hi
-  rw [hi] at hg
-  rw [mvfderiv_norm_sq_comp (h.mdifferentiableAt_riemannianLog (mem_image_of_mem _ hvU)),
-    h.riemannianLog_riemannianExp hvU]
-  simp only [two_smul, hg, two_mul]
-  -- Evaluation of the sum and composition of dual maps is definitional, as is the
-  -- identification of `mvfderiv` into the model space with the applied `mfderiv`.
-  rfl
+  exact h.mvfderiv_norm_riemannianLog_sq_riemannianExp_apply (hU hv) w
 
 /-- The gradient of the distance from the centre of a metric normal ball at `exp_p v` is the
 unit radial velocity `‖v‖⁻¹ • d(exp_p)_v v`. For `v = 0` both sides vanish. -/

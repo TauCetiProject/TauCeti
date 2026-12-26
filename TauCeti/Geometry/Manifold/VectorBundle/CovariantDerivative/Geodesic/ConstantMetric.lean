@@ -29,6 +29,8 @@ the constant metric `B`:
 
 * `IsLeviCivitaConnection.isGeodesicOn_const_add_smul`: affine lines are geodesics.
 * `IsLeviCivitaConnection.exp_const`: `exp_p v = p + v`.
+* `IsLeviCivitaConnection.mfderivExp_const` and
+  `IsLeviCivitaConnection.isInvertible_mfderivExp_const`: `d(exp_p)_v` is the identity.
 * `IsLeviCivitaConnection.isNormalDomain_univ_const`: the whole tangent space is a normal domain.
 * `IsLeviCivitaConnection.normalQuadratic_const`: the normal quadratic function.
 * `IsLeviCivitaConnection.positionField_const`: the position vector field.
@@ -115,7 +117,7 @@ theorem IsLeviCivitaConnection.isNormalDomain_univ_const
   have : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp) (by simp)
   refine isNormalDomain_of_isInvertible_mfderivExp isOpen_univ (mem_univ _) (starConvex_univ _)
     (h.expDomain_const p).ge (fun v _ w _ hvw ↦ ?_) fun v _ ↦ h.isInvertible_mfderivExp_const p v
-  exact add_left_cancel ((h.exp_const p v).symm.trans (hvw.trans (h.exp_const p w)))
+  exact add_left_cancel (G := E) ((h.exp_const p v).symm.trans (hvw.trans (h.exp_const p w)))
 
 /-- The logarithm of a constant metric is `log_p x = x - p`. -/
 theorem IsLeviCivitaConnection.log_const

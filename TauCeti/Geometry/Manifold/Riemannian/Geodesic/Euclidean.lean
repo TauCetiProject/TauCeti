@@ -131,7 +131,8 @@ theorem isGeodesicCurveOnFrom_add_smul (p v : F) :
   refine ⟨isGeodesicCurveOn_iff_isGeodesicOn.2
     (isLeviCivitaConnection_const_innerSL.isGeodesicOn_const_add_smul p v), mem_univ 0, ?_⟩
   rw [curveVelocityWithin_univ]
-  exact curveVelocityLift_add_smul_zero p v
+  exact (curveVelocityLift_apply (I := 𝓘(ℝ, F)) _ _).symm.trans
+    (curveVelocityLift_add_smul_zero p v)
 
 /-- Every affine line in a finite-dimensional real inner-product space is a geodesic for the
 standard Riemannian metric. -/
@@ -143,10 +144,10 @@ theorem isGeodesicCurve_add_smul (p v : F) :
 /-- Geodesics in a finite-dimensional inner-product space exist for every real parameter. -/
 @[simp]
 theorem geodesicInterval_model_space (p v : F) :
-    geodesicInterval 𝓘(ℝ, F) F p v = univ := by
-  rw [geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
-  exact (isLeviCivitaConnection_const_innerSL.isGeodesicOn_const_add_smul p v)
-    |>.geodesicInterval_eq_univ (curveVelocityLift_add_smul_zero p v)
+    geodesicInterval 𝓘(ℝ, F) F p v = univ :=
+  (geodesicInterval_eq_geodesicInterval_leviCivitaConnection p v).trans
+    ((isLeviCivitaConnection_const_innerSL.isGeodesicOn_const_add_smul p v).geodesicInterval_eq_univ
+      (curveVelocityLift_add_smul_zero p v))
 
 /-- The chosen maximal geodesic in an inner-product space is its affine line. -/
 @[simp]
