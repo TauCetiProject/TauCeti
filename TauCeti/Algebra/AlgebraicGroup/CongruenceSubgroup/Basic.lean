@@ -32,6 +32,8 @@ representation theory of `p`-adic groups.
 * `TauCeti.HopfAlgebra.quotientCongruenceSubgroupHom`: the injective homomorphism
   `G(R) / G(R)_I → G(R ⧸ I)`, an isomorphism `quotientCongruenceSubgroupEquiv` when points lift
   along `R → R ⧸ I`.
+* `AlgHom.mapValue_quotientMk_eq_iff`: two points have the same reduction modulo `I` exactly when
+  they agree modulo `I`.
 * `TauCeti.HopfAlgebra.mem_congruenceSubgroup_iff`: `x` lies in `G(R)_I` exactly when `x` and the
   identity point agree modulo `I`, that is, when `x - 1` has values in `I` in the convolution
   algebra (`mem_congruenceSubgroup_iff_toLinearMap_sub_one`);
@@ -80,15 +82,22 @@ theorem mem_congruenceSubgroup_iff_mapValue_eq_one {I : Ideal R} {x : WithConv (
     x ∈ congruenceSubgroup k H I ↔ AlgHom.mapValue (Ideal.Quotient.mkₐ k I) x = 1 :=
   MonoidHom.mem_ker
 
+/-- Two points of an affine monoid with values in `R` have the same image in the points with values
+in `R ⧸ I` exactly when they agree modulo the ideal `I`. -/
+theorem _root_.AlgHom.mapValue_quotientMk_eq_iff {H : Type*} [Semiring H] [_root_.Bialgebra k H]
+    {I : Ideal R} {x y : WithConv (H →ₐ[k] R)} :
+    AlgHom.mapValue (Ideal.Quotient.mkₐ k I) x = AlgHom.mapValue (Ideal.Quotient.mkₐ k I) y ↔
+      ∀ h, x.ofConv h - y.ofConv h ∈ I := by
+  simp only [AlgHom.mapValue_apply, WithConv.toConv_injective.eq_iff, AlgHom.ext_iff,
+    AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mk_eq_mk_iff_sub_mem]
+
 /-- A point `x` lies in the congruence subgroup of level `I` exactly when it agrees with the
 identity point `algebraMap k R ∘ ε` modulo `I`. -/
 theorem mem_congruenceSubgroup_iff {I : Ideal R} {x : WithConv (H →ₐ[k] R)} :
     x ∈ congruenceSubgroup k H I ↔ ∀ h, x.ofConv h - algebraMap k R (counit h) ∈ I := by
-  rw [mem_congruenceSubgroup_iff_mapValue_eq_one, AlgHom.mapValue_apply, WithConv.ext_iff,
-    ofConv_toConv, AlgHom.ext_iff]
-  refine forall_congr' fun h ↦ ?_
-  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, AlgHom.convOne_apply,
-    ← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq]
+  rw [mem_congruenceSubgroup_iff_mapValue_eq_one,
+    ← map_one (AlgHom.mapValue (Ideal.Quotient.mkₐ k I)), AlgHom.mapValue_quotientMk_eq_iff]
+  simp only [AlgHom.convOne_apply]
 
 /-- A point `x` lies in the congruence subgroup of level `I` exactly when `x - 1`, computed in the
 convolution algebra of linear maps `H → R`, has values in `I`. -/

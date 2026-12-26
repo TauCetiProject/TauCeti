@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.RingTheory.Ideal.SquareZero
 import TauCeti.RingTheory.Nilpotent.UnipotentRoot
 
 /-!
@@ -22,6 +23,11 @@ ideal is nilpotent for convolution (`WithConv.isNilpotent_of_forall_mem`). If a 
 intersects in `0`, a linear map is determined by its reductions modulo the members of the family
 (`WithConv.eq_of_forall_convPostcomp_mkₐ_eq`); for the ideals `(t ^ M)` of a power series ring this
 is how identities in the convolution algebra are checked on the finite jet levels.
+
+Let `r : E → B` be a `B`-linear map with `r 1 = 1` on a commutative `B`-algebra `E`, and let `I`
+be an ideal of `B` with `I ^ 2 = 0`. On algebra homomorphisms from a bialgebra to `E` that take
+values in `B` modulo `I E`, composition with `r` preserves convolution products
+(`LinearMap.convMul_apply_eq_apply_convMul`).
 -/
 
 public section
@@ -61,6 +67,26 @@ theorem convPow_apply_mem_ideal_pow {I : Ideal B} {f : WithConv (C →ₗ[R] B)}
   · simp
   have hmem := convPow_apply_mem_pow (M := I.restrictScalars R) hf n c
   rwa [← Submodule.restrictScalars_pow hn.ne'] at hmem
+
+/-- Let `E` be a commutative `B`-algebra, let `r : E → B` be a `B`-linear map and let `I` be an
+ideal of `B` with `I ^ 2 = 0`. Let `p` and `q` be points of an affine monoid `Spec H` with values
+in `E` that take values in `B` modulo `I E`. If `r ∘ p` and `r ∘ q` are points with values in `B`,
+then their product is `r ∘ (p * q)`. -/
+theorem convMul_apply_eq_apply_convMul {E H : Type*} [CommRing E] [Algebra B E] [Algebra R E]
+    [Semiring H] [Bialgebra R H] (r : E →ₗ[B] B) {I : Ideal B} (hI : I ^ 2 = ⊥)
+    {p q : WithConv (H →ₐ[R] E)} (hp : ∀ h, ∃ b, p h - algebraMap B E b ∈ I.map (algebraMap B E))
+    (hq : ∀ h, ∃ b, q h - algebraMap B E b ∈ I.map (algebraMap B E))
+    {p' q' : WithConv (H →ₐ[R] B)} (hp' : ∀ h, p' h = r (p h)) (hq' : ∀ h, q' h = r (q h))
+    (h : H) : (p' * q') h = r ((p * q) h) := by
+  have hr : r 1 = 1 := by simpa using (hp' 1).symm
+  rw [AlgHom.convMul_apply, AlgHom.convMul_apply]
+  induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x y =>
+    obtain ⟨b, hb⟩ := hp x
+    obtain ⟨c, hc⟩ := hq y
+    rw [Algebra.TensorProduct.lift_tmul, Algebra.TensorProduct.lift_tmul, hp', hq',
+      r.map_mul_of_sub_algebraMap_mem hr hI hb hc]
 
 end LinearMap
 
