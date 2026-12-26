@@ -83,13 +83,12 @@ private theorem rigidity_of_cover (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverag
     IsClopen (fiberEqLocus φ.hom.hom ψ.hom.hom) ∧
       (fiberEqLocus φ.hom.hom ψ.hom.hom = Set.univ → φ = ψ) := by
   have hc (i : 𝒰.I₀) : IsClopen (𝒰.f i ⁻¹' fiberEqLocus φ.hom.hom ψ.hom.hom) := by
-    rw [preimage_fiberEqLocus]
+    rw [Grp.preimage_fiberEqLocus]
     exact (h i).1
   refine ⟨⟨⟨𝒰.isOpen_iff_of_fppf.mpr fun i ↦ (hc i).compl.isOpen⟩,
     𝒰.isOpen_iff_of_fppf.mpr fun i ↦ (hc i).isOpen⟩, ?_⟩
   refine fun he ↦ 𝒰.grp_hom_ext fun i ↦ (h i).2 ?_
-  exact (preimage_fiberEqLocus φ.hom.hom ψ.hom.hom (𝒰.f i)).symm.trans
-    (by rw [he, Set.preimage_univ])
+  rw [← Grp.preimage_fiberEqLocus, he, Set.preimage_univ]
 
 variable (hG : IsMultiplicativeType G) (hH : IsMultiplicativeType H) (φ ψ : G ⟶ H)
 
@@ -121,7 +120,7 @@ when the image of the new base lies in their fibrewise equality locus. -/
 theorem IsMultiplicativeType.map_eq_iff_range_subset_fiberEqLocus (f : T ⟶ S) :
     (Over.pullback f).mapGrp.map φ = (Over.pullback f).mapGrp.map ψ ↔
       Set.range f ⊆ fiberEqLocus φ.hom.hom ψ.hom.hom := by
-  rw [← Set.preimage_eq_univ_iff, preimage_fiberEqLocus]
+  rw [← Set.preimage_eq_univ_iff, Grp.preimage_fiberEqLocus]
   exact ((hG.baseChange f).fiberEqLocus_eq_univ_iff (hH.baseChange f) _ _).symm
 
 /-- Over a preconnected base, base change to any nonempty scheme detects equality of
