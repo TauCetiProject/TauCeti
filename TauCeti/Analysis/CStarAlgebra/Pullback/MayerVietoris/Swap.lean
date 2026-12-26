@@ -104,14 +104,24 @@ theorem map_swap_comp_indexBoundary (hφ : Function.Surjective φ) (hψ : Functi
     (TwoSidedIdeal.starAlgHom_injective _) hψ ψ.exact_starAlgHom_ker (α := .snd ℂ _ _)
     (β := sndHom φ ψ) (γ := .id ℂ C) (NonUnitalStarAlgHom.ext fun _ ↦ by simp)
     (comp_fstHom_eq φ ψ).symm
-  rw [UnitizationKOne.map_id, MonoidHom.toAdditive_id, AddMonoidHom.comp_id] at h₁ h₂
+  have hφ₀ : φ.comp (TwoSidedIdeal.ker φ).starAlgHom = 0 :=
+    NonUnitalStarAlgHom.ext φ.exact_starAlgHom_ker.apply_apply_eq_zero
+  have hψ₀ : ψ.comp (TwoSidedIdeal.ker ψ).starAlgHom = 0 :=
+    NonUnitalStarAlgHom.ext ψ.exact_starAlgHom_ker.apply_apply_eq_zero
+  refine AddMonoidHom.ext fun x ↦ eq_neg_of_add_eq_zero_left ?_
+  -- Let `y` be the image of `x` under the boundary map of `0 → ker φ × ker ψ → A ×_C B → C → 0`.
+  set y := UnitizationKOne.indexMap _ _ (kerProd_injective φ ψ) hπ (exact_kerProd φ ψ) x with hy
+  have hy₀ : UnitizationKZero.map (kerProd φ ψ) y = 0 :=
+    DFunLike.congr_fun (UnitizationKOne.map_comp_indexMap_eq_zero _ _ _) x
+  have hx₁ := DFunLike.congr_fun h₁ x
+  have hx₂ := DFunLike.congr_fun h₂ x
+  simp only [UnitizationKOne.map_id, MonoidHom.toAdditive_id, AddMonoidHom.comp_id,
+    AddMonoidHom.comp_apply, ← hy] at hx₁ hx₂
+  have key := DFunLike.congr_fun (UnitizationKZero.map_eq_add_of_orthogonal
+    (swap_kerProd_apply hφ₀ hψ₀) (swap_inl_mul_inl hφ₀ hψ₀)) y
+  rw [UnitizationKZero.map_comp, AddMonoidHom.comp_apply, hy₀, map_zero] at key
   rw [indexBoundary_eq (TwoSidedIdeal.starAlgHom_injective _) hφ φ.exact_starAlgHom_ker,
-    indexBoundary_eq (TwoSidedIdeal.starAlgHom_injective _) hψ ψ.exact_starAlgHom_ker, h₁, h₂,
-    eq_neg_iff_add_eq_zero, ← AddMonoidHom.comp_assoc, ← AddMonoidHom.comp_assoc,
-    ← AddMonoidHom.comp_assoc, ← AddMonoidHom.add_comp, ← UnitizationKZero.map_comp,
-    ← UnitizationKZero.map_comp, ← UnitizationKZero.map_comp,
-    ← UnitizationKZero.map_eq_add_of_orthogonal (swap_kerProd_apply _ _) (swap_inl_mul_inl _ _),
-    UnitizationKZero.map_comp, AddMonoidHom.comp_assoc,
-    UnitizationKOne.map_comp_indexMap_eq_zero, AddMonoidHom.comp_zero]
+    indexBoundary_eq (TwoSidedIdeal.starAlgHom_injective _) hψ ψ.exact_starAlgHom_ker]
+  simpa [hx₁, hx₂, UnitizationKZero.map_comp] using key.symm
 
 end TauCeti.CStarPullback

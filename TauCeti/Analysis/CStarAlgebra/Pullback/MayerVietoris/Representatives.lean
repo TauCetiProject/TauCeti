@@ -79,12 +79,6 @@ theorem coe_toMul_exponentialBoundary_of_coe_eq_sub (hφ : Function.Surjective �
       (UnitizationKZero.coe_toMul_exponentialMap_of_coe_eq_sub hι hφ h he hy hx hw).symm]
   exact congrArg _ (Units.ext hwu)
 
-/-- The matrix `diag(1, 0)` over a unitization is a scalar matrix. -/
-private theorem map_algebraMap_fromBlocks_one {m n : Type*} [DecidableEq m] :
-    (fromBlocks (1 : Matrix m m ℂ) 0 0 (0 : Matrix n n ℂ)).map (algebraMap ℂ (Unitization ℂ A)) =
-      fromBlocks 1 0 0 0 := by
-  simp [fromBlocks_map, Matrix.map_one]
-
 /-- **The boundary map `∂₁` on representatives.** Let `W` be a unitary over `A⁺` which lifts
 `diag(u, v)` for some matrices `u` and `v` over `C⁺`, so that `u` is unitary, and let `P` be the
 projection over the unitization of `A ×_C B` with image `W diag(1, 0) W⋆` over `A⁺` and `diag(1, 0)`
@@ -105,21 +99,16 @@ theorem coe_indexBoundary (hφ : Function.Surjective φ) {y : Additive (Unitizat
           (1 : Matrix (Fin k) (Fin k) (Unitization ℂ (CStarPullback φ ψ))) (.one _)) := by
   have hι := TwoSidedIdeal.starAlgHom_injective (TwoSidedIdeal.ker φ)
   have h := φ.exact_starAlgHom_ker
-  have hu : (u : Matrix (Fin k) (Fin k) (Unitization ℂ C)) ∈ unitary _ := by
-    have hd := Matrix.map_mem_unitary (starMap φ : Unitization ℂ A →+* Unitization ℂ C)
-      (map_star (starMap φ)) hW
-    rw [RingHom.coe_coe, hWu, Unitary.mem_iff] at hd
-    simp only [star_eq_conjTranspose, fromBlocks_conjTranspose, fromBlocks_multiply,
-      conjTranspose_zero, Matrix.mul_zero, Matrix.zero_mul, add_zero, ← fromBlocks_one,
-      fromBlocks_inj] at hd
-    exact Unitary.mem_iff.2 ⟨hd.1.1, hd.2.1⟩
+  have hu := (fromBlocks_zero_zero_mem_unitary_iff.1 (hWu ▸ Matrix.map_mem_unitary
+    (starMap φ : Unitization ℂ A →+* Unitization ℂ C) (map_star (starMap φ)) hW)).1
   -- `W diag(1, 0) W⋆` is scalar modulo `ker φ`, so it is the image of a projection `E`.
   obtain ⟨E, hE, hEW⟩ := UnitizationKOne.exists_isStarProjection_map_eq_of_map_eq_map_algebraMap
     hι h (hP.matrix_map (starMap (fstHom φ ψ))) (N := fromBlocks 1 0 0 0)
-    (by rw [matrix_map_starMap_fstHom_map_starMap, hP₂, map_algebraMap_fromBlocks_one]
+    (by rw [matrix_map_starMap_fstHom_map_starMap, hP₂]
         simp [fromBlocks_map, Matrix.map_one])
   have hEP := map_starMap_inl_eq (NonUnitalStarAlgHom.ext h.apply_apply_eq_zero) hEW.symm
-    (hP₂.trans map_algebraMap_fromBlocks_one.symm)
+    (N := fromBlocks 1 0 0 0)
+    (hP₂.trans (by simp [fromBlocks_map, Matrix.map_one]))
   rw [indexBoundary_eq hι hφ h, AddMonoidHom.comp_apply, UnitizationKZero.coe_map,
     UnitizationKOne.indexMap_eq hι hφ h hu hy,
     UnitizationKOne.coe_unitaryIndex_eq_of_map_eq_fromBlocks hι hφ h hu hW hWu hE

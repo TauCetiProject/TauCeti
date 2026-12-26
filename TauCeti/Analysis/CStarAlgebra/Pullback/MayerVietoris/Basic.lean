@@ -11,7 +11,6 @@ public import TauCeti.Analysis.CStarAlgebra.Pullback.Basic
 import TauCeti.Algebra.Exact.Basic
 import TauCeti.Algebra.Exact.Ladder
 import TauCeti.Algebra.Group.TypeTags.Hom
-import TauCeti.Algebra.Star.Subalgebra
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Exact
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.ExponentialMap.Exact
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.IndexMap.Exact
@@ -120,21 +119,6 @@ variable {φ : A →⋆ₙₐ[ℂ] C} {ψ : B →⋆ₙₐ[ℂ] C}
   [NonUnitalCStarAlgebra C'] [NonUnitalCStarAlgebra J] {φ' : A' →⋆ₙₐ[ℂ] C'}
   {ψ' : B' →⋆ₙₐ[ℂ] C'}
 
-/-- A star homomorphism `α : A → A'` over `γ : C → C'` maps an ideal of `A` killed by `φ : A → C` to
-the kernel of `φ' : A' → C'`. -/
-private theorem exists_comp_eq_comp {ι : J →⋆ₙₐ[ℂ] A} (h : φ.comp ι = 0) {α : A →⋆ₙₐ[ℂ] A'}
-    {γ : C →⋆ₙₐ[ℂ] C'} (hφ : φ'.comp α = γ.comp φ) :
-    ∃ δ : J →⋆ₙₐ[ℂ] TwoSidedIdeal.ker φ',
-      α.comp ι = (TwoSidedIdeal.ker φ').starAlgHom.comp δ := by
-  obtain ⟨δ, hδ⟩ := NonUnitalStarAlgHom.exists_comp_eq_of_range_le (φ := α.comp ι)
-    (TwoSidedIdeal.starAlgHom_injective (TwoSidedIdeal.ker φ')) <| by
-      rintro _ ⟨x, rfl⟩
-      have hx : φ' (α (ι x)) = 0 := by
-        rw [← NonUnitalStarAlgHom.comp_apply φ', hφ, NonUnitalStarAlgHom.comp_apply,
-          ← NonUnitalStarAlgHom.comp_apply φ, h, NonUnitalStarAlgHom.zero_apply, map_zero]
-      exact ⟨⟨α (ι x), (TwoSidedIdeal.mem_ker φ').2 hx⟩, TwoSidedIdeal.starAlgHom_apply _ _⟩
-  exact ⟨δ, hδ.symm⟩
-
 /-- **The boundary map `∂₀` from any extension.** For an extension `0 → J → A → C → 0` with quotient
 map `φ`, the boundary map `K₀(C) → K₁(A ×_C B)` is the exponential map `K₀(C) → K₁(J)` followed by
 the map induced by `J → A ×_C B`, `j ↦ (ι j, 0)`. -/
@@ -145,14 +129,17 @@ theorem exponentialBoundary_eq {ι : J →⋆ₙₐ[ℂ] A} (hι : Function.Inje
         (inl ψ ι (NonUnitalStarAlgHom.ext h.apply_apply_eq_zero)))).comp
         (UnitizationKZero.exponentialMap ι φ hι hφ h) := by
   have h₀ : φ.comp ι = 0 := NonUnitalStarAlgHom.ext h.apply_apply_eq_zero
-  obtain ⟨δ, hδ⟩ := exists_comp_eq_comp (φ' := φ) (α := .id ℂ A) (γ := .id ℂ C) h₀ rfl
+  obtain ⟨δ, hδ⟩ := NonUnitalStarAlgHom.exists_starAlgHom_ker_comp_eq h₀
+  -- `(id, δ)` is a morphism from the given extension to `0 → ker φ → A → C → 0`.
   have hn := UnitizationKZero.exponentialMap_comp_map hι hφ h
-    (TwoSidedIdeal.starAlgHom_injective _) hφ φ.exact_starAlgHom_ker hδ (γ := .id ℂ C) rfl
-  rw [UnitizationKZero.map_id, AddMonoidHom.comp_id] at hn
-  rw [exponentialBoundary, hn, ← AddMonoidHom.comp_assoc, ← MonoidHom.toAdditive_comp,
-    ← UnitizationKOne.map_comp,
-    ← map_comp_inl ψ ι h₀ (.id ℂ A) (.id ℂ B) (.id ℂ C) rfl rfl _ hδ, map_id,
-    NonUnitalStarAlgHom.id_comp]
+    (TwoSidedIdeal.starAlgHom_injective _) hφ φ.exact_starAlgHom_ker (β := .id ℂ A) (γ := .id ℂ C)
+    hδ.symm rfl
+  have hi : inl ψ ι h₀ = (inlKer φ ψ).comp δ :=
+    NonUnitalStarAlgHom.ext fun a ↦ ext (by simp [← hδ]) (by simp)
+  refine AddMonoidHom.ext fun x ↦ ?_
+  simpa [exponentialBoundary, hi, UnitizationKOne.map_comp] using
+    congrArg (fun y ↦ Additive.ofMul (UnitizationKOne.map (inlKer φ ψ) y.toMul))
+      (DFunLike.congr_fun hn x)
 
 /-- **The boundary map `∂₁` from any extension.** For an extension `0 → J → A → C → 0` with quotient
 map `φ`, the boundary map `K₁(C) → K₀(A ×_C B)` is the index map `K₁(C) → K₀(J)` followed by the map
@@ -163,13 +150,16 @@ theorem indexBoundary_eq {ι : J →⋆ₙₐ[ℂ] A} (hι : Function.Injective 
       (UnitizationKZero.map (inl ψ ι (NonUnitalStarAlgHom.ext h.apply_apply_eq_zero))).comp
         (UnitizationKOne.indexMap ι φ hι hφ h) := by
   have h₀ : φ.comp ι = 0 := NonUnitalStarAlgHom.ext h.apply_apply_eq_zero
-  obtain ⟨δ, hδ⟩ := exists_comp_eq_comp (φ' := φ) (α := .id ℂ A) (γ := .id ℂ C) h₀ rfl
+  obtain ⟨δ, hδ⟩ := NonUnitalStarAlgHom.exists_starAlgHom_ker_comp_eq h₀
+  -- `(id, δ)` is a morphism from the given extension to `0 → ker φ → A → C → 0`.
   have hn := UnitizationKOne.indexMap_comp_map hι hφ h
-    (TwoSidedIdeal.starAlgHom_injective _) hφ φ.exact_starAlgHom_ker hδ (γ := .id ℂ C) rfl
-  rw [UnitizationKOne.map_id, MonoidHom.toAdditive_id, AddMonoidHom.comp_id] at hn
-  rw [indexBoundary, hn, ← AddMonoidHom.comp_assoc, ← UnitizationKZero.map_comp,
-    ← map_comp_inl ψ ι h₀ (.id ℂ A) (.id ℂ B) (.id ℂ C) rfl rfl _ hδ, map_id,
-    NonUnitalStarAlgHom.id_comp]
+    (TwoSidedIdeal.starAlgHom_injective _) hφ φ.exact_starAlgHom_ker (β := .id ℂ A) (γ := .id ℂ C)
+    hδ.symm rfl
+  have hi : inl ψ ι h₀ = (inlKer φ ψ).comp δ :=
+    NonUnitalStarAlgHom.ext fun a ↦ ext (by simp [← hδ]) (by simp)
+  refine AddMonoidHom.ext fun x ↦ ?_
+  simpa [indexBoundary, hi, UnitizationKZero.map_comp] using
+    congrArg (UnitizationKZero.map (inlKer φ ψ)) (DFunLike.congr_fun hn x)
 
 /-- **Naturality of `∂₀`.** For a map of pullback diagrams, given by star homomorphisms
 `α : A → A'`, `β : B → B'` and `γ : C → C'` with `φ' ∘ α = γ ∘ φ` and `ψ' ∘ β = γ ∘ ψ`, the boundary
@@ -180,15 +170,19 @@ theorem exponentialBoundary_comp_map (hφs : Function.Surjective φ) (hφs' : Fu
     (exponentialBoundary φ' ψ' hφs').comp (UnitizationKZero.map γ) =
       (MonoidHom.toAdditive (UnitizationKOne.map (map α β γ hφ hψ))).comp
         (exponentialBoundary φ ψ hφs) := by
-  obtain ⟨δ, hδ⟩ := exists_comp_eq_comp
-    (NonUnitalStarAlgHom.ext φ.exact_starAlgHom_ker.apply_apply_eq_zero) hφ
-  rw [exponentialBoundary, exponentialBoundary, AddMonoidHom.comp_assoc,
-    UnitizationKZero.exponentialMap_comp_map (TwoSidedIdeal.starAlgHom_injective _) hφs
-      φ.exact_starAlgHom_ker (TwoSidedIdeal.starAlgHom_injective _) hφs' φ'.exact_starAlgHom_ker
-      hδ hφ,
-    ← AddMonoidHom.comp_assoc, ← AddMonoidHom.comp_assoc, ← MonoidHom.toAdditive_comp,
-    ← MonoidHom.toAdditive_comp, ← UnitizationKOne.map_comp, ← UnitizationKOne.map_comp,
-    map_comp_inl ψ _ _ α β γ hφ hψ _ hδ]
+  obtain ⟨δ, hδ⟩ := NonUnitalStarAlgHom.exists_starAlgHom_ker_comp_eq_of_comp_eq hφ
+  have hn := UnitizationKZero.exponentialMap_comp_map (TwoSidedIdeal.starAlgHom_injective _) hφs
+    φ.exact_starAlgHom_ker (TwoSidedIdeal.starAlgHom_injective _) hφs' φ'.exact_starAlgHom_ker
+    hδ.symm hφ
+  -- The inclusions of the two kernels into the pullbacks are compatible with `δ`.
+  have hi := DFunLike.congr_fun (congrArg UnitizationKOne.map
+    (map_comp_inl ψ _ (NonUnitalStarAlgHom.ext φ.exact_starAlgHom_ker.apply_apply_eq_zero)
+      α β γ hφ hψ (NonUnitalStarAlgHom.ext φ'.exact_starAlgHom_ker.apply_apply_eq_zero) hδ.symm))
+  simp only [UnitizationKOne.map_comp, MonoidHom.comp_apply] at hi
+  refine AddMonoidHom.ext fun x ↦ ?_
+  have hx := DFunLike.congr_fun hn x
+  simp only [AddMonoidHom.comp_apply] at hx
+  simp [exponentialBoundary, hx, hi]
 
 /-- **Naturality of `∂₁`.** For a map of pullback diagrams, given by star homomorphisms
 `α : A → A'`, `β : B → B'` and `γ : C → C'` with `φ' ∘ α = γ ∘ φ` and `ψ' ∘ β = γ ∘ ψ`, the boundary
@@ -198,14 +192,19 @@ theorem indexBoundary_comp_map (hφs : Function.Surjective φ) (hφs' : Function
     (hψ : ψ'.comp β = γ.comp ψ) :
     (indexBoundary φ' ψ' hφs').comp (MonoidHom.toAdditive (UnitizationKOne.map γ)) =
       (UnitizationKZero.map (map α β γ hφ hψ)).comp (indexBoundary φ ψ hφs) := by
-  obtain ⟨δ, hδ⟩ := exists_comp_eq_comp
-    (NonUnitalStarAlgHom.ext φ.exact_starAlgHom_ker.apply_apply_eq_zero) hφ
-  rw [indexBoundary, indexBoundary, AddMonoidHom.comp_assoc,
-    UnitizationKOne.indexMap_comp_map (TwoSidedIdeal.starAlgHom_injective _) hφs
-      φ.exact_starAlgHom_ker (TwoSidedIdeal.starAlgHom_injective _) hφs' φ'.exact_starAlgHom_ker
-      hδ hφ,
-    ← AddMonoidHom.comp_assoc, ← AddMonoidHom.comp_assoc, ← UnitizationKZero.map_comp,
-    ← UnitizationKZero.map_comp, map_comp_inl ψ _ _ α β γ hφ hψ _ hδ]
+  obtain ⟨δ, hδ⟩ := NonUnitalStarAlgHom.exists_starAlgHom_ker_comp_eq_of_comp_eq hφ
+  have hn := UnitizationKOne.indexMap_comp_map (TwoSidedIdeal.starAlgHom_injective _) hφs
+    φ.exact_starAlgHom_ker (TwoSidedIdeal.starAlgHom_injective _) hφs' φ'.exact_starAlgHom_ker
+    hδ.symm hφ
+  -- The inclusions of the two kernels into the pullbacks are compatible with `δ`.
+  have hi := DFunLike.congr_fun (congrArg UnitizationKZero.map
+    (map_comp_inl ψ _ (NonUnitalStarAlgHom.ext φ.exact_starAlgHom_ker.apply_apply_eq_zero)
+      α β γ hφ hψ (NonUnitalStarAlgHom.ext φ'.exact_starAlgHom_ker.apply_apply_eq_zero) hδ.symm))
+  simp only [UnitizationKZero.map_comp, AddMonoidHom.comp_apply] at hi
+  refine AddMonoidHom.ext fun x ↦ ?_
+  have hx := DFunLike.congr_fun hn x
+  simp only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply] at hx
+  simp [indexBoundary, hx, hi]
 
 end Naturality
 

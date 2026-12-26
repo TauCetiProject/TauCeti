@@ -40,6 +40,10 @@ Davidson, *C*-Algebras by Example*, Theorem I.5.4 and Corollary I.5.5).
   C⋆-quotients. `mkStarAlgHom` and `liftStarAlgHom` have unital counterparts
   `TwoSidedIdeal.Quotient.mkUnitalStarAlgHom` and `TwoSidedIdeal.Quotient.liftUnitalStarAlgHom`.
 * `TwoSidedIdeal.Quotient.exact_starAlgHom_mkStarAlgHom`: the sequence `I → A → A ⧸ I` is exact.
+* `NonUnitalStarAlgHom.exact_starAlgHom_ker`: the sequence `ker φ → A → B` is exact.
+* `NonUnitalStarAlgHom.exists_starAlgHom_ker_comp_eq` and
+  `NonUnitalStarAlgHom.exists_starAlgHom_ker_comp_eq_of_comp_eq`: a `⋆`-homomorphism `f` with
+  `φ ∘ f = 0` factors through `ker φ`, and commuting squares induce maps of kernels.
 * `NonUnitalStarAlgHom.isClosed_range`, `StarAlgHom.isClosed_range`,
   `TwoSidedIdeal.isClosed_map_mk`, and `TwoSidedIdeal.isClosed_sup`: `⋆`-homomorphism ranges,
   images of closed ideals in quotients, and sums `I ⊔ J` of closed ideals are automatically closed.
@@ -457,6 +461,25 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] (φ :
 /-- The sequence `ker φ → A → B` of a `⋆`-homomorphism `φ : A →⋆ₙₐ[ℂ] B` is exact. -/
 theorem exact_starAlgHom_ker : Function.Exact (TwoSidedIdeal.ker φ).starAlgHom φ := fun a ↦ by
   simp [TwoSidedIdeal.mem_ker]
+
+/-- A `⋆`-homomorphism `f : D →⋆ₙₐ[ℂ] A` with `φ ∘ f = 0` factors through the inclusion of the
+kernel of `φ : A →⋆ₙₐ[ℂ] B`. -/
+theorem exists_starAlgHom_ker_comp_eq {D : Type*} [NonUnitalNonAssocSemiring D] [Module ℂ D]
+    [StarAddMonoid D] {φ : A →⋆ₙₐ[ℂ] B} {f : D →⋆ₙₐ[ℂ] A} (h : φ.comp f = 0) :
+    ∃ g : D →⋆ₙₐ[ℂ] TwoSidedIdeal.ker φ, (TwoSidedIdeal.ker φ).starAlgHom.comp g = f :=
+  ⟨(TwoSidedIdeal.ker φ).toNonUnitalStarSubalgebraEquiv.symm.toNonUnitalStarAlgHom.comp
+    (f.codRestrict _ fun x ↦ (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).2 <|
+      (TwoSidedIdeal.mem_ker φ).2 (by simpa using DFunLike.congr_fun h x)), ext fun x ↦ by simp⟩
+
+/-- In a commuting square `φ' ∘ α = γ ∘ φ` of `⋆`-homomorphisms, `α` restricts to a
+`⋆`-homomorphism from the kernel of `φ` to the kernel of `φ'`. -/
+theorem exists_starAlgHom_ker_comp_eq_of_comp_eq {A' B' : Type*} [NonUnitalCStarAlgebra A']
+    [NonUnitalCStarAlgebra B'] {φ : A →⋆ₙₐ[ℂ] B} {φ' : A' →⋆ₙₐ[ℂ] B'} {α : A →⋆ₙₐ[ℂ] A'}
+    {γ : B →⋆ₙₐ[ℂ] B'} (h : φ'.comp α = γ.comp φ) :
+    ∃ δ : TwoSidedIdeal.ker φ →⋆ₙₐ[ℂ] TwoSidedIdeal.ker φ',
+      (TwoSidedIdeal.ker φ').starAlgHom.comp δ = α.comp (TwoSidedIdeal.ker φ).starAlgHom :=
+  exists_starAlgHom_ker_comp_eq <| ext fun a ↦ by
+    simpa [(TwoSidedIdeal.mem_ker φ).1 a.property] using DFunLike.congr_fun h (a : A)
 
 /-- The injective `⋆`-homomorphism `A ⧸ ker φ →⋆ₙₐ[ℂ] B` factored from `φ : A →⋆ₙₐ[ℂ] B`. -/
 def quotientKerHom : A ⧸ TwoSidedIdeal.ker φ →⋆ₙₐ[ℂ] B :=
