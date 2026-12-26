@@ -259,19 +259,11 @@ theorem mem_range_one_add_degenerateKernelOperator_iff_forall_integral_mul_eq_ze
   -- `-K`, and whose transpose has operator `-K'` for `K' ψ = ∑ⱼ (∫ aⱼ ψ dμ) bⱼ`.
   let k : C(G × G, 𝕜) := -∑ j, (a j).comp ContinuousMap.fst * (b j).comp ContinuousMap.snd
   have hA : IsKernelOperator μ (fun x y ↦ k (x, y))
-      (-degenerateKernelOperator μ a fun j ↦ (b j).integrable μ) :=
-    isKernelOperator_iff.2 fun u x ↦ by
-      rw [_root_.neg_apply, _root_.neg_apply,
-        isKernelOperator_iff.1 (isKernelOperator_degenerateKernelOperator μ a _) u x,
-        ← integral_neg]
-      simp [k]
+      (-degenerateKernelOperator μ a fun j ↦ (b j).integrable μ) := by
+    simpa [k] using (isKernelOperator_degenerateKernelOperator μ a _).neg
   have hB : IsKernelOperator μ (fun x y ↦ k (y, x))
-      (-degenerateKernelOperator μ b fun j ↦ (a j).integrable μ) :=
-    isKernelOperator_iff.2 fun u x ↦ by
-      rw [_root_.neg_apply, _root_.neg_apply,
-        isKernelOperator_iff.1 (isKernelOperator_degenerateKernelOperator μ b _) u x,
-        ← integral_neg]
-      simp [k, mul_comm]
+      (-degenerateKernelOperator μ b fun j ↦ (a j).integrable μ) := by
+    simpa [k, mul_comm] using (isKernelOperator_degenerateKernelOperator μ b _).neg
   have H := (fredholm_alternative_continuousKernel μ k hA hB).2.2.2.2 h
   simp only [_root_.neg_apply, sub_neg_eq_add, degenerateKernelOperator_apply, neg_eq_iff_eq_neg,
     eq_neg_iff_add_eq_zero] at H
