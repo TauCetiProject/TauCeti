@@ -26,7 +26,8 @@ coordinate rings `D` and `C`, let `f : C → D` be the restriction of functions,
 ## Main results
 
 * `BialgHom.toConv_comp_restrictMulRight` and `BialgHom.toConv_comp_restrictMulLeft`: a point `n` of
-  `N`, composed with `restrictMulRight` or `restrictMulLeft`, is the point `n * g` or `g * n` of `L`.
+  `N`, composed with `restrictMulRight` or `restrictMulLeft`, is the point `n * g` or `g * n` of
+  `L`.
 * `BialgHom.comulAlgHom_comp_restrictMulRight` and `BialgHom.comul_restrictMulRight`: restriction
   along `n ↦ n * g` commutes with left translations by `N`.
 * `BialgHom.comulAlgHom_comp_restrictMulLeft` and `BialgHom.comul_restrictMulLeft`: restriction
