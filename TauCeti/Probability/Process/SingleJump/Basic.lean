@@ -33,6 +33,9 @@ time and every `ξ`, without any measurability:
   (`MeasureTheory.stoppedProcess_singleJump`), and stopping at `τ` while killing the process where
   `τ = ⊥` keeps it exactly on `{⊥ < τ, S ≤ τ}` (`MeasureTheory.stopIndicator_singleJump`).
 
+If `S` is a deterministic time `s`, the path is the indicator function `ξ 1_{[s, ∞)}`
+(`MeasureTheory.singleJump_coe_apply`).
+
 Measurability enters when `S` is a stopping time. The process is then in `L^p`, or integrable, at
 every time as soon as `ξ` is (`MeasureTheory.IsStoppingTime.memLp_singleJump`,
 `MeasureTheory.IsStoppingTime.integrable_singleJump`), and the integrals of `ξ 1_{S < ∞}` and of the
@@ -139,6 +142,13 @@ end Values
 theorem singleJump_of_lt [Preorder ι] [Zero E] {S : Ω → WithTop ι} {ξ : Ω → E} {t : ι} {ω : Ω}
     (h : t < S ω) : singleJump S ξ t ω = 0 :=
   singleJump_of_not_le h.not_ge
+
+/-- The path of a process with a single jump at the deterministic time `s` is the step function
+`ξ ω 1_{[s, ∞)}`. -/
+theorem singleJump_coe_apply [Preorder ι] [Zero E] (s : ι) (ξ : Ω → E) (t : ι) (ω : Ω) :
+    singleJump (fun _ ↦ (s : WithTop ι)) ξ t ω = (Ici s).indicator (fun _ ↦ ξ ω) t := by
+  classical
+  simp [singleJump_apply, indicator_apply]
 
 /-- Restricting the jump to `{S < ∞}` does not change the single-jump process. -/
 @[simp]
