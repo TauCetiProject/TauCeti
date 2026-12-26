@@ -78,6 +78,7 @@ points of conjugation in complex ones, are studied in
 ## Main results
 
 * `TauCeti.IsSectionElliptic.memSobolev_of_differentialOperatorCLM`,
+  `TauCeti.IsSectionElliptic.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq`,
   `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq`: elliptic regularity.
 * `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add`: the
   elliptic estimate.
@@ -164,6 +165,26 @@ theorem exists_ofContMDiffSection_eq (hDe : IsSectionElliptic ⟨D, hD⟩) (h : 
   have huv : A.ofContMDiffSection s v = u := A.toDistribution_injective s (by simp [hv])
   refine ⟨v, huv, B.ofContMDiffSection_injective t ?_⟩
   rw [← hu, ← huv, SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection]
+
+/-- **Elliptic regularity on Sobolev spaces.** Let `D` be elliptic of order at most `m`. If
+`f ∈ H^r` and `D f` is the element `g` of `H^t`, then `f` is the element of `H^k`, for
+`k = t + m`, whose image under `D` is `g`. -/
+theorem exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq (hDe : IsSectionElliptic ⟨D, hD⟩)
+    {q k : ℝ} (h : q + m ≤ r) (hqt : q ≤ t) (hk : t + m = k) (hrk : r ≤ k)
+    {f : A.sobolevSpace r} {g : B.sobolevSpace t}
+    (hf : A.sobolevDifferentialOperatorCLM B hD h f = B.inclusion hqt g) :
+    ∃ u : A.sobolevSpace k, A.inclusion hrk u = f ∧
+      A.sobolevDifferentialOperatorCLM B hD hk.le u = g := by
+  have hdist := congrArg (B.toDistribution q) hf
+  rw [SquareChartPartition.toDistribution_inclusion,
+    SquareChartPartition.toDistribution_sobolevDifferentialOperatorCLM] at hdist
+  have hmem : A.MemSobolev k (A.toDistribution r f) :=
+    hk ▸ hDe.memSobolev_of_differentialOperatorCLM A B (hdist ▸ B.memSobolev_toDistribution t g)
+  refine ⟨A.ofMemSobolev k hmem, A.toDistribution_injective r ?_, B.toDistribution_injective t ?_⟩
+  · rw [SquareChartPartition.toDistribution_inclusion,
+      SquareChartPartition.toDistribution_ofMemSobolev]
+  · rw [SquareChartPartition.toDistribution_sobolevDifferentialOperatorCLM,
+      SquareChartPartition.toDistribution_ofMemSobolev, hdist]
 
 /-- **The kernel consists of smooth sections.** The solutions of `D u = 0` in any Sobolev space, for
 an elliptic operator `D`, are the smooth ones. -/
