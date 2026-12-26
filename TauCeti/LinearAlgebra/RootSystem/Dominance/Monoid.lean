@@ -1,0 +1,76 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Finiteness.Defs
+public import TauCeti.LinearAlgebra.RootSystem.Chamber
+import TauCeti.Algebra.Group.Submonoid.Finiteness
+
+/-!
+# The monoid of dominant weights
+
+The dominant weights of a root pairing with a base form an additive submonoid of the weight module.
+For an integral root pairing with finitely generated weight lattice this monoid is finitely
+generated. The roots need not span: the weights that are orthogonal to all coroots are dominant, and
+finitely many generators account for them too. Applied to `P.flip` and `b.flip`, the results
+describe the dominant coweights.
+
+## Main definitions
+
+* `RootPairing.dominantWeights`: the additive submonoid of dominant weights.
+
+## Main results
+
+* `RootPairing.fg_dominantWeights`: for a root pairing over `ℤ` with finitely generated weight
+  lattice, the monoid of dominant weights is finitely generated.
+
+## References
+
+* P. Deligne and J. S. Milne, *Tannakian categories*, Proposition 2.20.
+* W. Fulton, *Introduction to Toric Varieties*, §1.2, Proposition 1, for Gordan's lemma.
+-/
+
+public section
+
+namespace RootPairing
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+section Defs
+
+variable [PartialOrder R] [IsOrderedAddMonoid R] (P : RootPairing ι R M N) (b : P.Base)
+
+/-- The additive submonoid of dominant weights: the weights on which every simple coroot is
+nonnegative. -/
+def dominantWeights : AddSubmonoid M where
+  carrier := P.dominantChamber b
+  zero_mem' := P.zero_mem_dominantChamber b
+  add_mem' := P.add_mem_dominantChamber b
+
+/-- The dominant weights are the elements of the closed dominant chamber. -/
+@[simp]
+theorem coe_dominantWeights : (P.dominantWeights b : Set M) = P.dominantChamber b :=
+  (rfl)
+
+/-- A weight is dominant if and only if every simple coroot is nonnegative on it. -/
+@[simp]
+theorem mem_dominantWeights {x : M} :
+    x ∈ P.dominantWeights b ↔ ∀ i ∈ b.support, 0 ≤ P.coroot' i x :=
+  P.mem_dominantChamber b x
+
+end Defs
+
+/-- **The monoid of dominant weights is finitely generated**, for a root pairing over `ℤ` with a
+base and a finitely generated weight lattice. -/
+theorem fg_dominantWeights [Module.Finite ℤ M] (P : RootPairing ι ℤ M N) (b : P.Base) :
+    (P.dominantWeights b).FG := by
+  have : AddMonoid.FG M :=
+    AddGroup.fg_iff_addMonoid_fg.mp (Module.Finite.iff_addGroup_fg.mp inferInstance)
+  convert AddSubmonoid.fg_iInf_comap_nonneg fun i : b.support ↦ (P.coroot' i).toAddMonoidHom
+  ext x
+  simp [AddSubmonoid.mem_iInf]
+
+end RootPairing

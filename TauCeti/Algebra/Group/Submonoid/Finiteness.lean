@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Monoid.Submonoid
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Algebra.Group.Submonoid.GroupCompletion
@@ -47,6 +48,9 @@ This file establishes two forms of Gordan's lemma for finitely generated additiv
 
 * `AddSubmonoid.FG.comap`: preimages of finitely generated additive submonoids are finitely
   generated when the source monoid is finitely generated and the target is cancellative.
+* `AddSubmonoid.fg_iInf_comap` and `AddSubmonoid.fg_iInf_comap_nonneg`: the same for finitely many
+  homomorphisms at once, and for the solutions of finitely many integral linear inequalities on a
+  finitely generated commutative monoid.
 * `Submonoid.exists_finset_inclusion_mul` and `AddSubmonoid.exists_finset_inclusion_add`:
   restricting an ambient finite translate covering of `T` over `S ≤ T` to the subtype `T`.
 * `Submonoid.FG.exists_finset_subset_forall_exists_mul` and
@@ -88,6 +92,29 @@ theorem AddSubmonoid.FG.comap {M G : Type*} [AddCommMonoid M] [AddCommMonoid G]
     exact ⟨(a, b), hb.symm, rfl⟩
   · rintro ⟨a, ha, rfl⟩
     exact ⟨a.2, ha.symm⟩
+
+/-- **Gordan's lemma for finitely many conditions.** Finitely many homomorphisms from a finitely
+generated commutative monoid to cancellative commutative monoids, and a finitely generated additive
+submonoid of each target, cut out a finitely generated additive submonoid. -/
+theorem AddSubmonoid.fg_iInf_comap {ι M : Type*} {G : ι → Type*} [Finite ι] [AddCommMonoid M]
+    [∀ i, AddCommMonoid (G i)] [∀ i, IsCancelAdd (G i)] [AddMonoid.FG M]
+    {P : ∀ i, AddSubmonoid (G i)} (hP : ∀ i, (P i).FG) (f : ∀ i, M →+ G i) :
+    (⨅ i, (P i).comap (f i)).FG := by
+  convert (AddSubmonoid.FG.pi hP).comap (AddMonoidHom.pi f)
+  ext x
+  simp [AddSubmonoid.mem_iInf, AddSubmonoid.mem_pi]
+
+/-- **Gordan's lemma for integral inequalities.** The solutions of finitely many homogeneous
+integral linear inequalities in a finitely generated commutative monoid form a finitely generated
+additive submonoid. -/
+theorem AddSubmonoid.fg_iInf_comap_nonneg {ι M : Type*} [Finite ι] [AddCommMonoid M]
+    [AddMonoid.FG M] (f : ι → M →+ ℤ) : (⨅ i, (AddSubmonoid.nonneg ℤ).comap (f i)).FG := by
+  refine AddSubmonoid.fg_iInf_comap (fun _ ↦ ?_) f
+  convert (AddMonoid.FG.fg_top (M := ℕ)).map (Nat.castAddMonoidHom ℤ)
+  ext n
+  have hn : 0 ≤ n ↔ ∃ k : ℕ, n = k :=
+    ⟨Int.eq_ofNat_of_zero_le, by rintro ⟨k, rfl⟩; exact Int.natCast_nonneg k⟩
+  simpa [eq_comm] using hn
 
 namespace Submonoid
 
