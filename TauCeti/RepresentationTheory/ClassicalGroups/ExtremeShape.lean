@@ -58,11 +58,6 @@ are zero, the exterior power because it is above the rank and the Weyl module by
 
 ## Implementation notes
 
-The symmetric statements are over a base ring in `Type`, not in `Type u`: Mathlib's
-`SymmetricPower R ι M` requires `R` and the index type `ι` to lie in the same universe, and the
-index type here is `Fin μ.card`. The exterior statements carry no such restriction. This matches
-`TauCeti.symPowerRep`, which is already monomorphic for the same reason.
-
 The results are stated for an arbitrary tableau of the shape, not only for the row-superstandard
 one, since the Weyl module of any tableau of a given shape is the image of an operator that the
 extreme-shape hypothesis pins down completely. The shape-indexed forms are then the special case

@@ -74,10 +74,6 @@ vector itself and the combinatorics of which vectors arise are
 `TauCeti.RepresentationTheory.ClassicalGroups.Weight.Combinatorics`, which mentions no
 representation.
 
-The coefficients are pinned to `k : Type` rather than a general universe, as everywhere in the
-symmetric-power API: `TauCeti.SymmetricPower` is built on `PiTensorProduct` at that altitude.  The
-exterior-power counterpart carries a universe variable for that reason alone.
-
 As in `TauCeti/RepresentationTheory/ClassicalGroups/Weight/Basic.lean`, the statements that pin a
 weight space down, rather than merely exhibiting vectors in it, assume that the coefficients
 separate weights, in the sense that `l ↦ weightChar k l` is injective;
