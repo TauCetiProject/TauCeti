@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder.Reflection
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
@@ -32,7 +34,8 @@ For a map `u` of the pair of pants into a manifold `M`:
   the integral of `φ` over `u` composed with the end chart on `[±a, ±b] × [0, 1]` is `±` the
   integral of `u^* φ` over the annulus between the heights `a` and `b` of the end
   (`TauCeti.Floer.rectangleIntegral_comp_endChart`). The sign is that of the end: the end chart
-  preserves orientation, and on the output end `∞` the heights `±s` grow as `s` decreases.
+  preserves orientation, and on the output end `∞` the heights `±s` grow as `s` decreases. In the
+  positive end chart there is no sign (`TauCeti.Floer.rectangleIntegral_comp_positiveEndChart`).
 * **The end annuli as cylinders.** The **end annulus chart**
   `TauCeti.Floer.endAnnulusChart q a b` runs through the end chart from the circle at height `a`
   to the circle at height `b`, reparametrized by the smooth transition in its first variable. If
@@ -305,6 +308,48 @@ theorem rectangleIntegral_comp_endChart [IsManifold I 1 M] {φ : RoughForm I M F
       exact Ico_ae_eq_Icc
     rw [setIntegral_image_endChart_eq_rectangleIntegral hφ hu q hP hPpos (neg_le_neg hab) hPae, h,
       neg_one_mul, neg_one_mul, rectangleIntegral_symm_fst, neg_one_smul]
+
+/-- **The area of an end annulus in the positive end chart.** Let `u` be a map of the pair of pants
+which is `C¹` on `S`, and `0 ≤ a ≤ b`. In the positive end chart `φ'_q`, in which `s → ∞` along
+every end, the integral of a continuous two-form `φ` over `u ∘ φ'_q` on `[a, b] × [0, 1]` is the
+integral of `u^* φ` over the annulus between the heights `a` and `b` of the end `q`, with no sign:
+on the output end the positive end chart is the end chart turned by a half turn. -/
+theorem rectangleIntegral_comp_positiveEndChart [IsManifold I 1 M] {φ : RoughForm I M F 2}
+    (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (q : Puncture) {a b : ℝ}
+    (ha : 0 ≤ a) (hab : a ≤ b) :
+    rectangleIntegral φ (u ∘ positiveEndChart q) (a, 0) (b, 1) =
+      ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation b ∩
+          {z | a < (positiveEndCoord q z).1},
+        φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
+  have key := rectangleIntegral_comp_endChart hφ hu q ha hab
+  rcases eq_or_ne q .inf with rfl | hq
+  · -- On the output end, `φ'_∞(s, t) = φ_∞(-s, -t)`, read through the smooth clamped end chart `v`.
+    set v := u ∘ endClampChart .inf with hvdef
+    have hv : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I v :=
+      (contMDiff_comp_endClampChart hu .inf).mdifferentiable one_ne_zero
+    have h₁ : rectangleIntegral φ (u ∘ positiveEndChart .inf) (a, 0) (b, 1) =
+        rectangleIntegral φ ((v ∘ Prod.map id Neg.neg) ∘ Prod.map Neg.neg id) (a, 0) (b, 1) := by
+      refine rectangleIntegral_congr fun z hz ↦ ?_
+      rw [uIcc_of_le hab] at hz
+      simp only [hvdef, Function.comp_apply, Prod.map_apply', id_eq]
+      rw [endClampChart_of_nonneg (by simpa using ha.trans hz.1.1), ← positiveEndChart_inf]
+    have hneg : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I (v ∘ Prod.map id Neg.neg) :=
+      hv.comp ((contDiff_id.prodMap contDiff_neg).contMDiff.mdifferentiable one_ne_zero)
+    -- By periodicity, `v` has the same integral over the periods `[-1, 0]` and `[0, 1]`.
+    have hshift := (rectangleIntegral_comp_add_right φ hv (0, -1) (-a, 0) (-b, 0 + 1)).symm.trans
+        (rectangleIntegral_comp_add_snd_of_periodic φ hv (T := 1)
+          (fun z ↦ congrArg u (endClampChart_add_one .inf z.1 z.2)) (-1) (-a) (-b) 0)
+    have hclamp := rectangleIntegral_comp_endClampChart (φ := φ) (u := u) .inf ha (ha.trans hab)
+    rw [h₁, rectangleIntegral_comp_prodMap_neg_id φ hneg,
+      rectangleIntegral_comp_prodMap_id_neg φ hv]
+    simp only [Puncture.endSign_inf, neg_one_mul, neg_one_smul, Prod.mk_add_mk, add_zero, zero_add,
+      add_neg_cancel, neg_zero] at key hshift hclamp ⊢
+    rw [rectangleIntegral_symm_snd, hshift, hclamp, key, neg_neg]
+  · rw [Puncture.endSign_eq_one hq, one_mul, one_mul, one_smul] at key
+    rw [← key]
+    refine congrArg (fun w ↦ rectangleIntegral φ (u ∘ w) (a, 0) (b, 1)) (funext fun z ↦ ?_)
+    rw [positiveEndChart_apply, Puncture.endSign_eq_one hq, one_smul]
 
 /-! ### The end annuli as cylinders -/
 

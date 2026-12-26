@@ -41,7 +41,7 @@ invariant along the cyclic isogenies of degree `a d`.
   exactly when every nonzero coefficient of `qᵐ` has phase `(𝕢 h x) ^ m = ζ`.
 * `TauCeti.UpperHalfPlane.vadd_eq_smul_iff`: the same characterization on the whole upper
   half-plane for holomorphic `f`.
-* `TauCeti.UpperHalfPlane.vadd_one_eventuallyEq_exp_smul_iff`: at integral width `w`, the
+* `TauCeti.UpperHalfPlane.one_vadd_eventuallyEq_exp_smul_iff`: at integral width `w`, the
   eigenvalue `exp (2πi L / w)` of translation by `1` confines the coefficients to the residue
   class of `L` modulo `w`.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_pos_real_smul`: the Laurent `q`-expansion of a
@@ -236,7 +236,7 @@ theorem exists_zpow_eq_of_vadd_eventuallyEq_smul (hh : 0 < h)
 `w`-periodic with meromorphic cusp function. Sufficiently high in the upper half-plane,
 `f (τ + 1) = exp (2πi L / w) f (τ)` exactly when the Laurent coefficients of `f` at width `w`
 vanish outside the residue class of `L` modulo `w`. -/
-theorem vadd_one_eventuallyEq_exp_smul_iff {w : ℕ} (hw : 0 < w) (L : ℤ)
+theorem one_vadd_eventuallyEq_exp_smul_iff {w : ℕ} (hw : 0 < w) (L : ℤ)
     (hfper : Periodic (f ∘ ofComplex) (w : ℝ)) (hf : MeromorphicAt (cuspFunction w f) 0) :
     (fun τ ↦ f ((1 : ℝ) +ᵥ τ)) =ᶠ[atImInfty]
         Complex.exp (2 * Real.pi * Complex.I * (L / w)) • f ↔

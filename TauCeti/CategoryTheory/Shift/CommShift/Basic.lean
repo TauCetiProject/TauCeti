@@ -10,6 +10,10 @@ public import Mathlib.CategoryTheory.Triangulated.Functor
 /-!
 # Shift compatibility of natural transformations and of shift functors
 
+A family of shift comparisons satisfies the addition law if it corresponds under a natural
+isomorphism to the comparisons of a functor commuting with shifts
+(`CategoryTheory.Functor.commShiftIso_add_of_iso`).
+
 For integral shifts, a natural transformation between functors commuting with shifts is
 compatible with every shift as soon as it is compatible with the shift by one. Compatibility
 is closed under addition by Mathlib's `NatTrans.CommShiftCore.add`; cancellation of a shift
@@ -25,12 +29,34 @@ twisted isomorphisms still satisfy the coherence conditions of `Functor.CommShif
 structure, each comparison of an additive functor commuting with shifts is itself compatible
 with shifts (`CategoryTheory.Functor.commShift_commShiftIso_hom`). The image of a triangle by
 `⟦n⟧` is isomorphic to its shift by `n` in the category of triangles
-(`TauCeti.shiftFunctorMapTriangleIso`). With `n = -1`, these are used to make the
+(`TauCeti.shiftFunctorMapTriangleIso`), so `⟦n⟧` is a triangulated functor
+(`TauCeti.isTriangulated_shiftFunctor`). With `n = -1`, these are used to make the
 shifted mapping cocone `(mappingCone φ)⟦-1⟧` of a morphism of cochain complexes commute with the
 shifts compatibly with its projection to the source of `φ`.
 -/
 
 public section
+
+namespace CategoryTheory.Functor
+
+/-- A family of shift comparisons inherits the addition law from a naturally isomorphic
+functor if the isomorphism intertwines the comparisons. -/
+lemma commShiftIso_add_of_iso {C D : Type*} [Category* C] [Category* D]
+    {A : Type*} [AddMonoid A] [HasShift C A] [HasShift D A]
+    (G : C ⥤ D) {F : C ⥤ D} [F.CommShift A] (e : F ≅ G)
+    (σ : ∀ a : A, shiftFunctor C a ⋙ G ≅ G ⋙ shiftFunctor D a)
+    (h : ∀ a X, (F.commShiftIso a).hom.app X ≫ (e.hom.app X)⟦a⟧' =
+      e.hom.app (X⟦a⟧) ≫ (σ a).hom.app X) (a b : A) :
+    σ (a + b) = CommShift.isoAdd (σ a) (σ b) := by
+  let := CommShift.ofIso e A
+  have := CommShift.ofIso_compatibility e A
+  have he (c : A) : σ c = G.commShiftIso c := by
+    ext X
+    rw [← cancel_epi (e.hom.app (X⟦c⟧)), ← h]
+    exact NatTrans.shift_app_comm e.hom c X
+  simp only [he, commShiftIso_add]
+
+end CategoryTheory.Functor
 
 namespace TauCeti
 
@@ -159,7 +185,7 @@ noncomputable def shiftFunctorMapTriangleIso (n : ℤ) (T : Triangle C) :
 
 section MapTriangle
 
-open Pretriangulated
+open Limits Pretriangulated
 
 @[simp]
 lemma shiftFunctorMapTriangleIso_hom_hom₁ (n : ℤ) (T : Triangle C) :
@@ -194,6 +220,15 @@ lemma shiftFunctorMapTriangleIso_inv_hom₂ (n : ℤ) (T : Triangle C) :
 lemma shiftFunctorMapTriangleIso_inv_hom₃ (n : ℤ) (T : Triangle C) :
     (shiftFunctorMapTriangleIso C n T).inv.hom₃ = 𝟙 _ :=
   (rfl)
+
+/-- With the commutation with the shifts `TauCeti.shiftFunctorCommShift`, the shift functor `⟦n⟧`
+of a pretriangulated category is triangulated. -/
+lemma isTriangulated_shiftFunctor [HasZeroObject C] [Pretriangulated C] (n : ℤ) :
+    letI := shiftFunctorCommShift C n
+    (shiftFunctor C n).IsTriangulated :=
+  letI := shiftFunctorCommShift C n
+  { map_distinguished := fun T hT ↦ isomorphic_distinguished _ (Triangle.shift_distinguished T hT n)
+      _ (shiftFunctorMapTriangleIso C n T) }
 
 end MapTriangle
 

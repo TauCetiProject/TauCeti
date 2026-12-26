@@ -15,7 +15,8 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 For subspaces `U ≤ V` of an inner product space admitting orthogonal projections, the
 difference `P_V - P_U` is the orthogonal projection onto `Uᗮ ⊓ V`, the orthogonal complement of
 `U` inside `V`, and the squared distances to the two subspaces differ by `‖P_V x - P_U x‖²`:
-`‖x - P_U x‖² = ‖x - P_V x‖² + ‖P_V x - P_U x‖²`.
+`‖x - P_U x‖² = ‖x - P_V x‖² + ‖P_V x - P_U x‖²`. In particular both `‖x - P_V x‖` and
+`‖P_V x - P_U x‖` are at most `‖x - P_U x‖`.
 
 In a linear model with mean space `V` and a submodel `U`, these are the decomposition of the
 residual sum of squares of the submodel into the residual sum of squares of the full model and
@@ -29,11 +30,21 @@ This is what the `F`-test of a submodel uses.
 * `Submodule.starProjection_sub_starProjection_of_le`: `P_V - P_U = P_{Uᗮ ⊓ V}` for `U ≤ V`.
 * `Submodule.norm_sub_starProjection_sq_of_le`: Pythagoras for the residuals of nested
   subspaces.
+* `Submodule.norm_sub_starProjection_anti`, `Submodule.norm_starProjection_sub_starProjection_le`:
+  for `U ≤ V`, both `‖x - P_V x‖` and `‖P_V x - P_U x‖` are at most `‖x - P_U x‖`.
 
 ## References
 
 * D. Chua, *Part IB Statistics*, notes on the Cambridge lectures of D. Spiegelhalter, Lent 2015,
   §3.8.1.
+
+## Provenance
+
+The statements of `Submodule.norm_sub_starProjection_anti` and
+`Submodule.norm_starProjection_sub_starProjection_le` are adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
+file `BrownianMotion/Ito/TraceQuadVariation.lean` by Rémy Degenne.
 -/
 
 public section
@@ -65,5 +76,20 @@ theorem norm_sub_starProjection_sq_of_le (h : U ≤ V) (x : E) :
       V.sub_mem (V.starProjection_apply_mem x) (h (U.starProjection_apply_mem x))
   rw [← sub_add_sub_cancel x (V.starProjection x), sq, sq, sq,
     norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ hperp]
+
+/-- The distance from `x` to a subspace, `‖x - P_U x‖`, decreases when the subspace increases. -/
+theorem norm_sub_starProjection_anti (h : U ≤ V) (x : E) :
+    ‖x - V.starProjection x‖ ≤ ‖x - U.starProjection x‖ :=
+  le_of_sq_le_sq (by
+    rw [norm_sub_starProjection_sq_of_le h x]
+    exact le_add_of_nonneg_right (sq_nonneg _)) (norm_nonneg _)
+
+/-- For nested subspaces `U ≤ V`, the projections of `x` onto `U` and `V` are at most as far apart
+as `x` is from `U`. -/
+theorem norm_starProjection_sub_starProjection_le (h : U ≤ V) (x : E) :
+    ‖V.starProjection x - U.starProjection x‖ ≤ ‖x - U.starProjection x‖ :=
+  le_of_sq_le_sq (by
+    rw [norm_sub_starProjection_sq_of_le h x]
+    exact le_add_of_nonneg_left (sq_nonneg _)) (norm_nonneg _)
 
 end Submodule

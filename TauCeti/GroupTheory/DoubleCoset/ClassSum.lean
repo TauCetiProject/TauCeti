@@ -42,6 +42,11 @@ index; this is the index formula `TauCeti.orbitSum_comp_map_of_le` transported a
 many classes, a nonnegative function positive at a point with finite stabiliser has positive class
 sum and class integral.
 
+**Additive maps** (`TauCeti.map_doubleCosetClassSum`,
+`TauCeti.map_doubleCosetClassSum_of_injective`): an additive map of the values commutes with class
+sums over finitely many classes, and an injective one with all class sums, since it preserves the
+support of the summand.
+
 **Integrality** (`AddSubmonoid.nsmul_doubleCosetClassSum_mem`): the stabiliser orders `#Γ_g` are
 the only denominators, so if `A` is a common multiple of all of them, then `A • S_{Γ,K}(f)` is a
 sum of natural multiples of values of `f` and lies in every additive submonoid containing those
@@ -248,6 +253,14 @@ theorem map_doubleCosetClassSum [Finite (DoubleCoset.Quotient (Γ : Set G) K)] (
     (f : G → W) : φ (doubleCosetClassSum Γ K f) = doubleCosetClassSum Γ K (φ ∘ f) := by
   simp only [doubleCosetClassSum_def, φ.map_finsum (Set.toFinite _), map_rat_smul,
     Function.comp_apply]
+
+/-- Injective additive maps of the values commute with class sums, with no finiteness hypothesis on
+the classes: `φ` sends the summand to a function with the same support (Mathlib's
+`AddMonoidHom.map_finsum_of_injective`). -/
+theorem map_doubleCosetClassSum_of_injective (φ : W →+ W') (hφ : Function.Injective φ)
+    (f : G → W) : φ (doubleCosetClassSum Γ K f) = doubleCosetClassSum Γ K (φ ∘ f) := by
+  simp only [doubleCosetClassSum_def, Function.comp_apply, ← map_rat_smul φ]
+  exact φ.map_finsum_of_injective hφ _
 
 /-- **Integrality of class sums.** If `A` is a common multiple of the orders of all stabilisers
 `Γ ∩ g K g⁻¹` and every value of `f` lies in an additive submonoid `S`, then `A` times the class

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.PicardGroup
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Extension of scalars along a ring homomorphism
@@ -44,6 +46,7 @@ topology when `B` is a topological semiring.
 * `TauCeti.TensorAlong.inductionOn`: induction over sums of pure tensors.
 * `TauCeti.TensorAlong.ext`: `B`-linear maps out of `B ⊗[A, f] M` agree once they agree on the
   tensors `1 ⊗ m`.
+* `TauCeti.TensorAlong.span_range_includeRight`: the tensors `1 ⊗ m` span `B ⊗[A, f] M`.
 * `TauCeti.TensorAlong.addHom_ext`: additive maps out of `B ⊗[A, f] M` agree once they agree on
   pure tensors.
 * `TauCeti.TensorAlong.untwistEquiv_smul`: for bijective `f`, in the same-vector model of
@@ -96,6 +99,10 @@ instance instModuleFree [Module.Free A M] : Module.Free B (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : Module.Free B (B ⊗[A] M))
 
+instance instModuleInvertible [Module.Invertible A M] : Module.Invertible B (TensorAlong f M) :=
+  letI := f.toAlgebra
+  (inferInstance : Module.Invertible B (B ⊗[A] M))
+
 /-- `TensorAlong f M` carries its `B`-module topology. -/
 instance instTopologicalSpace [TopologicalSpace B] : TopologicalSpace (TensorAlong f M) :=
   moduleTopology B (TensorAlong f M)
@@ -142,11 +149,16 @@ theorem tmul_add (b : B) (m m' : M) :
   letI := f.toAlgebra
   TensorProduct.tmul_add b m m'
 
-/-- `B` acts on `B ⊗[A, f] M` through the left factor. -/
+/-- Scalars whose action on `B ⊗[A, f] M` factors through `B` act on the left factor. This covers
+`S = B`, and any `S` acting by restriction of scalars from `B`. -/
 @[simp]
-theorem smul_tmul' (b b' : B) (m : M) : b • (tmul b' m : TensorAlong f M) = tmul (b * b') m :=
-  letI := f.toAlgebra
-  TensorProduct.smul_tmul' b b' m
+theorem smul_tmul' {S : Type*} [SMul S B] [SMul S (TensorAlong f M)]
+    [IsScalarTower S B (TensorAlong f M)] (s : S) (b : B) (m : M) :
+    s • (tmul b m : TensorAlong f M) = tmul (s • b) m := by
+  have h (c : B) : c • (tmul 1 m : TensorAlong f M) = tmul c m :=
+    letI := f.toAlgebra
+    (TensorProduct.tmul_eq_smul_one_tmul c m).symm
+  rw [← h b, ← h (s • b), smul_assoc]
 
 /-- Scalars of `A` move across the tensor sign through `f`. -/
 theorem tmul_smul (b : B) (a : A) (m : M) :
@@ -169,7 +181,7 @@ theorem ext {N : Type*} [AddCommMonoid N] [Module B N] {φ ψ : TensorAlong f M 
     (h : ∀ m : M, φ (tmul 1 m) = ψ (tmul 1 m)) : φ = ψ := by
   refine LinearMap.ext fun x => inductionOn x (fun b m => ?_) fun x y hx hy => by
     rw [map_add, map_add, hx, hy]
-  rw [← mul_one b, ← smul_tmul', map_smul, map_smul, h]
+  rw [← mul_one b, ← smul_eq_mul, ← smul_tmul', map_smul, map_smul, h]
 
 variable (f) in
 /-- The basis `1 ⊗ b i` of `B ⊗[A, f] M` extending a basis `b` of `M`. -/
@@ -245,11 +257,17 @@ variable (f M) in
 def includeRight : M →ₛₗ[f] TensorAlong f M where
   toFun m := tmul 1 m
   map_add' := tmul_add 1
-  map_smul' a m := by rw [tmul_smul, smul_tmul']
+  map_smul' a m := by rw [tmul_smul, smul_tmul', smul_eq_mul]
 
 @[simp]
 theorem includeRight_apply (m : M) : includeRight f M m = tmul 1 m :=
   (rfl)
+
+variable (f M) in
+/-- The tensors `1 ⊗ m` span `B ⊗[A, f] M` over `B`. -/
+theorem span_range_includeRight : Submodule.span B (Set.range (includeRight f M)) = ⊤ :=
+  letI := f.toAlgebra
+  span_one_tmul_eq_top (R := A) (A := B) (X := (_root_.id : M → M)) (by simp)
 
 variable {N : Type*} [AddCommMonoid N] [Module B N]
 

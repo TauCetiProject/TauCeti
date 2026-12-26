@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
+public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Hankel
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
@@ -30,6 +31,9 @@ orders.
 
 * `Complex.besselK_eq_kummerU`: DLMF 10.39.6.
 * `Complex.kummerU_eq_besselK`: the same identity solved for `U` (DLMF 13.6.10).
+* `Complex.kummerU_natCast_add_one_eq_modifiedSphericalBesselK`: at the half-odd orders
+  `ν = n + ½`, `U(n + 1, 2n + 2, 2z) = π⁻¹ e^z (2z)^{−n} k_n(z)` on the slit plane, with the
+  modified spherical Bessel function `k_n` and an integer power.
 
 ## Provenance
 
@@ -140,5 +144,34 @@ theorem kummerU_eq_besselK (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
   have hpi : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 Real.pi_pos)
   rw [besselK_eq_kummerU ν hz, cpow_neg, exp_neg]
   field_simp [exp_ne_zero]
+
+/-- **Tricomi's function at `a = n + 1`, `b = 2n + 2` through `k_n`** (DLMF 13.6.10 with
+10.47.9). On the slit plane, `U(n + 1, 2n + 2, 2z) = π⁻¹ e^z (2z)^{−n} k_n(z)`, where
+`k_n(z) = (π/(2z))^{1/2} K_{n+1/2}(z)` is the modified spherical Bessel function of the third
+kind; the power `(2z)^{−n}` is an integer power. -/
+theorem kummerU_natCast_add_one_eq_modifiedSphericalBesselK (n : ℕ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    kummerU (n + 1) (2 * n + 2) (2 * z) =
+      (π : ℂ)⁻¹ * cexp z * (2 * z) ^ (-(n : ℤ)) * modifiedSphericalBesselK n z := by
+  have hz₀ := slitPlane_ne_zero hz
+  have h2z : 2 * z ≠ 0 := mul_ne_zero two_ne_zero hz₀
+  have harg : (2 * z).arg ≠ π := by
+    simpa only [arg_ofNat_mul] using slitPlane_arg_ne_pi hz
+  have hU := kummerU_eq_besselK ((n : ℂ) + 1 / 2) hz₀
+  rw [show (n : ℂ) + 1 / 2 + 1 / 2 = n + 1 by ring,
+    show 2 * ((n : ℂ) + 1 / 2) + 1 = 2 * n + 2 by ring] at hU
+  -- `(2z)^{−n−½} = (2z)^{−n} (2z)^{−½}` and `(π/(2z))^{½} = √π (2z)^{−½}`
+  have hsplit : (2 * z) ^ (-((n : ℂ) + 1 / 2)) =
+      (2 * z) ^ (-(n : ℤ)) * ((2 * z) ^ (1 / 2 : ℂ))⁻¹ := by
+    rw [neg_add, cpow_add _ _ h2z, cpow_neg, cpow_neg, cpow_natCast, zpow_neg, zpow_natCast]
+  have hpi : (π / (2 * z)) ^ (1 / 2 : ℂ) = (√π : ℂ) * ((2 * z) ^ (1 / 2 : ℂ))⁻¹ := by
+    rw [div_eq_mul_inv, ofReal_mul_cpow Real.pi_pos.le, inv_cpow _ _ harg, Real.sqrt_eq_rpow,
+      ofReal_cpow Real.pi_pos.le]
+    norm_num
+  have hq : (2 * z) ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl h2z)
+  have hs : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 Real.pi_pos)
+  have hsq : (√π : ℂ) * √π = π := by rw [← ofReal_mul, Real.mul_self_sqrt Real.pi_pos.le]
+  rw [hU, hsplit, modifiedSphericalBesselK_eq_besselK n hz, hpi, ← hsq]
+  field_simp
 
 end Complex

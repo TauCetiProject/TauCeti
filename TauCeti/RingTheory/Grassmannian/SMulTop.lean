@@ -41,6 +41,7 @@ the `A'`-span of the image of `x.comapMkQ`.
   image of the kernel of `reductionEquiv J y`.
 * `Module.Grassmannian.toSubmodule_map_reductionEquiv`: the base change of `reductionEquiv J y`
   along `A' ⧸ J → B` is spanned by the image of the kernel of `y`.
+* `Module.Grassmannian.fg_comapMkQ`: `x.comapMkQ` is finitely generated when `M` and `I` are.
 * `Module.Grassmannian.lTensor_subtype_comapMkQ_injective`: `A' ⊗[A] x.comapMkQ → A' ⊗[A] M` is
   injective when `A' ⊗[A] I → A' ⊗[A] A` is.
 * `Module.Grassmannian.map_reductionBaseChange`: `reductionBaseChange` is natural in `A'`.
@@ -97,6 +98,24 @@ theorem comapMkQ_inj {x y : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule
     x.comapMkQ = y.comapMkQ ↔ x = y :=
   comapMkQ_injective.eq_iff
 
+/-- The kernel `x.comapMkQ` of a point `x` of the Grassmannian of `M ⧸ I • M` is finitely generated
+when `M` and `I` are, since its cokernel `(M ⧸ I • M) ⧸ x` is finitely presented over `A ⧸ I`, hence
+over `A`. -/
+theorem fg_comapMkQ [Module.Finite A M] (hI : I.FG)
+    (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k) : x.comapMkQ.FG := by
+  let g : M →ₗ[A] (M ⧸ I • (⊤ : Submodule A M)) ⧸ x.toSubmodule :=
+    (x.toSubmodule.mkQ.restrictScalars A) ∘ₗ (I • ⊤ : Submodule A M).mkQ
+  have : Module.FinitePresentation A (A ⧸ I) :=
+    Module.finitePresentation_of_surjective I.mkQ I.mkQ_surjective (by rwa [Submodule.ker_mkQ])
+  have := Module.finitePresentation_of_projective (A ⧸ I)
+    ((M ⧸ I • (⊤ : Submodule A M)) ⧸ x.toSubmodule)
+  have := Module.FinitePresentation.trans A ((M ⧸ I • (⊤ : Submodule A M)) ⧸ x.toSubmodule) (A ⧸ I)
+  have hg : LinearMap.ker g = x.comapMkQ := by
+    ext m
+    simp [g]
+  exact hg ▸ Module.FinitePresentation.fg_ker g
+    ((Submodule.mkQ_surjective _).comp (Submodule.mkQ_surjective _))
+
 section Reduction
 
 open TensorProduct
@@ -145,6 +164,16 @@ theorem toSubmodule_map_reductionEquiv {A' B : Type w} [CommRing A'] [Algebra A 
       ((f.comp (Ideal.Quotient.mkₐ A J)).toLinearMap.rTensor M '' y.comapMkQ) := by
   rw [map_toSubmodule_eq_span, toSubmodule_reductionEquiv, Submodule.span_rTensor_image_span,
     ← Set.image_comp, ← LinearMap.coe_comp, ← LinearMap.rTensor_comp, ← AlgHom.comp_toLinearMap]
+
+/-- Along an injective map `f : A' ⧸ J → B`, the kernel of `y` in `A' ⊗[A] M` is the inverse image
+of the kernel of the base change of `reductionEquiv J y`. -/
+theorem rTensor_mem_map_reductionEquiv_iff {A' B : Type w} [CommRing A'] [Algebra A A']
+    {J : Ideal A'} [CommRing B] [Algebra A B] {f : (A' ⧸ J) →ₐ[A] B} (hf : Function.Injective f)
+    {y : G(k, (A' ⊗[A] M) ⧸ J • (⊤ : Submodule A' (A' ⊗[A] M)); A' ⧸ J)} {z : A' ⊗[A] M} :
+    (f.comp (Ideal.Quotient.mkₐ A J)).toLinearMap.rTensor M z ∈
+      (map f (reductionEquiv J y)).toSubmodule ↔ z ∈ y.comapMkQ := by
+  rw [AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply, rTensor_mem_map_iff_of_injective hf,
+    rTensor_mem_reductionEquiv]
 
 end Reduction
 

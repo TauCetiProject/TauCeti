@@ -8,9 +8,9 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Data.ZMod.Units
-import Mathlib.GroupTheory.Perm.Cycle.Type
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Algebra.Group.AddChar.Order
 import TauCeti.Data.ZMod.Pow
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
@@ -48,6 +48,8 @@ root of unity.
 * `AddChar.exists_compAddChar_zmodChar_eq`: along an injective ring homomorphism `σ : A →+* B`
   whose image contains a primitive `p`-th root of unity, every `ψ : AddChar (ZMod p) B` is `σ`
   composed with a character `AddChar.zmodChar p` with values in `A`.
+* `AddChar.exists_ne_one_compAddChar_eq`: in the same situation, a nontrivial `ψ` is `σ` composed
+  with a nontrivial character with values in `A`.
 * `AddChar.IsPrimitive.ne_one`: a primitive additive character on a nontrivial ring is
   nontrivial.
 * `AddChar.IsPrimitive.mulShift_eq_one_iff`: the shift of a primitive character by `a` is
@@ -191,6 +193,16 @@ theorem exists_compAddChar_zmodChar_eq {p : ℕ} [NeZero p] {A B : Type*} [CommR
   simp only [MonoidHom.coe_compAddChar, Function.comp_apply, AddChar.zmodChar_apply,
     RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, map_pow, hσζ₀, hx]
 
+/-- Along an injective ring homomorphism `σ : A → B` whose image contains a primitive `p`-th root
+of unity, every nontrivial additive character of `ZMod p` with values in `B` comes from a nontrivial
+one with values in `A`. -/
+theorem exists_ne_one_compAddChar_eq {p : ℕ} [NeZero p] {A B : Type*} [CommRing A]
+    [CommRing B] [IsDomain B] {σ : A →+* B} (hσ : Function.Injective σ) {ζ : A}
+    (hζ : IsPrimitiveRoot (σ ζ) p) {ψ : AddChar (ZMod p) B} (hψ : ψ ≠ 1) :
+    ∃ ψ₀ : AddChar (ZMod p) A, ψ₀ ≠ 1 ∧ σ.toMonoidHom.compAddChar ψ₀ = ψ := by
+  obtain ⟨ζ₀, hζ₀, -, rfl⟩ := exists_compAddChar_zmodChar_eq hσ hζ ψ
+  exact ⟨_, fun h ↦ hψ (by rw [h]; ext; simp), rfl⟩
+
 variable {R R' : Type*} [CommRing R] [Nontrivial R] [CommMonoid R']
 
 /-- A primitive additive character on a nontrivial ring is nontrivial. -/
@@ -198,29 +210,13 @@ theorem IsPrimitive.ne_one {ψ : AddChar R R'} (hψ : ψ.IsPrimitive) : ψ ≠ 1
   simpa only [mulShift_one] using hψ one_ne_zero
 
 /-- The cardinality of a finite commutative ring with a primitive additive character with values
-in a domain is nonzero in that domain. If the characteristic `q` of the domain divided `#R`,
-Cauchy's theorem would give `r ≠ 0` of additive order `q`; every value `ψ (r y)` is then a `q`-th
-root of `1`, hence `1` by the injectivity of the Frobenius map, so `ψ.mulShift r = 1`. -/
+in a domain is nonzero in that domain: the characters `r ↦ ψ (r y)` separate the points of the ring
+(`AddChar.natCast_card_ne_zero_of_separates`). -/
 theorem IsPrimitive.natCast_card_ne_zero {R S : Type*} [CommRing R] [Finite R] [CommRing S]
-    [IsDomain S] {ψ : AddChar R S} (hψ : ψ.IsPrimitive) : (Nat.card R : S) ≠ 0 := by
-  intro h0
-  have hq : ringChar S ∣ Nat.card R := (ringChar.spec S _).1 h0
-  have hq0 : ringChar S ≠ 0 := by
-    intro hq0
-    rw [hq0, zero_dvd_iff] at hq
-    exact Nat.card_pos.ne' hq
-  have : Fact (ringChar S).Prime :=
-    ⟨(CharP.char_is_prime_or_zero S (ringChar S)).resolve_right hq0⟩
-  obtain ⟨r, hr⟩ := exists_prime_addOrderOf_dvd_card' (G := R) (ringChar S) hq
-  have hr0 : r ≠ 0 := by
-    rintro rfl
-    exact (Fact.out : (ringChar S).Prime).one_lt.ne (by rw [← hr, addOrderOf_zero])
-  have hqr : ringChar S • r = 0 := hr ▸ addOrderOf_nsmul_eq_zero r
-  refine hψ hr0 (DFunLike.ext _ _ fun y ↦ frobenius_inj S (ringChar S) ?_)
-  -- `ψ (r y) ^ q = ψ (q • r * y) = ψ 0 = 1`, where `q = ringChar S` is the additive order of `r`.
-  have hpow : ψ (r * y) ^ ringChar S = 1 := by
-    simp only [← map_nsmul_eq_pow, ← smul_mul_assoc, hqr, zero_mul, map_zero_eq_one]
-  simpa only [mulShift_apply, _root_.one_apply, map_one, frobenius_def] using hpow
+    [IsDomain S] {ψ : AddChar R S} (hψ : ψ.IsPrimitive) : (Nat.card R : S) ≠ 0 :=
+  natCast_card_ne_zero_of_separates fun r hr ↦ by
+    obtain ⟨y, hy⟩ := ne_one_iff.mp (hψ hr)
+    exact ⟨ψ.mulShift y, by rwa [mulShift_apply, mul_comm, ← mulShift_apply]⟩
 
 /-- The level of a primitive additive character of `ZMod n` with values in a domain is nonzero in
 that domain. This is the level hypothesis needed to show that Gauss sums against primitive

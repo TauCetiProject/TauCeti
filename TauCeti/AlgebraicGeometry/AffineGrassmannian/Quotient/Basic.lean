@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Action
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Pullback
 import TauCeti.Algebra.AlgebraicGroup.Trivial
-import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # The loop Grassmannian as the fpqc quotient of loops by positive loops
@@ -61,11 +60,17 @@ localization instance only propositionally.
 * `TauCeti.HopfAlgebra.loopGrassmannianProjection_app_eq_iff`: two loops have the same class
   exactly when they differ on the right by a positive loop.
 * `TauCeti.HopfAlgebra.isPullback_loopGrassmannianProjection`: `LG × L⁺G ≅ LG ×_{Gr_G} LG`.
+* `CommHopfAlgCat.Hom.mono_loopGrassmannianMap_iff`: a homomorphism of affine groups induces a
+  monomorphism of loop Grassmannians exactly when it detects positive loops.
 * `TauCeti.HopfAlgebra.isTerminalLoopGrassmannianSelf`: for the trivial group the quotient is
   terminal.
 
 The nonreduced points of the loop Grassmannian of `𝔾ₘ` are in
-`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.MultiplicativeGroup`.
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.MultiplicativeGroup`, and the maps induced by
+isogenies in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Isogeny`. The compatibility with
+products of groups and with extension of the base ring is in
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Product` and
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BaseChange`.
 
 ## References
 
@@ -231,7 +236,7 @@ trivial group, with coordinate Hopf algebra `k`, is the base point. -/
 theorem eq_loopGrassmannianBasePoint_self (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     (z : (loopGrassmannian k k).obj.obj A) : z = loopGrassmannianBasePoint k k A := by
   have : (CommAlgCat.fpqcTopology k).WEqualsLocallyBijective (Type (u + 1)) :=
-    GrothendieckTopology.wEqualsLocallyBijective_type_max.{0} _
+    CommAlgCat.wEqualsLocallyBijective_fpqcTopology.{u, 0} k
   refine cosetSheaf.eq_of_forall_map_eq_π.{u + 1, u} (CommAlgCat.fpqcTopology k)
     (positiveLoopToLoopPresheaf k k) (loopGrassmannian k k) z fun B f g hg ↦ ?_
   rw [hg, loopGrassmannian_map_basePoint, WithConv.convPoint_eq_one g]
@@ -266,6 +271,16 @@ def loopGrassmannianMap (φ : H ⟶ K) : loopGrassmannian k K ⟶ loopGrassmanni
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
       ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op))
     fun A ↦ loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app φ A.unop.unop
+
+/-- The induced map is the map of coset sheaves induced by composing loops with `φ`. -/
+theorem loopGrassmannianMap_def (φ : H ⟶ K) :
+    loopGrassmannianMap φ =
+      cosetSheaf.map.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
+        (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H)
+        (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
+          ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op))
+        fun A ↦ loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app φ A.unop.unop :=
+  (rfl)
 
 /-- The induced map commutes with the projections from the loop groups. -/
 @[reassoc (attr := simp)]
@@ -307,6 +322,20 @@ theorem loopGrassmannianMap_app_smul (φ : H ⟶ K) (A : ((CommAlgCat.{u} k)ᵒ�
         ((loopGrassmannianMap φ).hom.app A z) :=
   cosetSheaf.map_app_smul.{u + 1} (CommAlgCat.fpqcTopology k) (i := positiveLoopToLoopPresheaf k K)
     (i' := positiveLoopToLoopPresheaf k H) _ _ A x z
+
+/-- The induced map is a monomorphism exactly when the homomorphism of affine groups detects
+positive loops, over every coefficient algebra. -/
+theorem mono_loopGrassmannianMap_iff (φ : H ⟶ K) :
+    Mono (loopGrassmannianMap φ) ↔ ∀ (R : CommAlgCat.{u} k) (g : (loopGroup k K).obj R),
+      ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g ∈
+          ((positiveLoopToLoop k H).app R).hom.range →
+        g ∈ ((positiveLoopToLoop k K).app R).hom.range := by
+  have : (CommAlgCat.fpqcTopology k).WEqualsLocallyBijective (Type (max (u + 1) v)) :=
+    CommAlgCat.wEqualsLocallyBijective_fpqcTopology.{u, v} k
+  exact (cosetSheaf.mono_map_iff.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
+    (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H)
+    (isSeparated_cosetPresheaf_positiveLoopToLoopPresheaf k K) _ _).trans
+      ⟨fun h R ↦ h (op (op R)), fun h X ↦ h X.unop.unop⟩
 
 /-- The identity homomorphism induces the identity. -/
 @[simp]

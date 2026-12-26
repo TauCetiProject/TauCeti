@@ -54,6 +54,8 @@ characteristic `p` are `p`-Weil numbers.
   `l`-Weil number of the same weight.
 * `TauCeti.isPrimeWeilNumber_iff_mem_unit`: in a number field, the unit condition is
   membership in the `S`-units for the primes `S` containing `l`.
+* `TauCeti.IsPrimeWeilNumber.valuation_eq_one_of_natCast_notMem`: in a number field, an `l`-Weil
+  number has valuation one at every prime not containing `l`.
 * `TauCeti.isPrimeWeilNumber_natCast`, `TauCeti.not_isPrimeWeilNumber_natCast`: `l` is an
   `l`-Weil number of weight `2`, while a prime `q` not dividing `l` is an `l`-Weil number of no
   weight, although it is a Weil `q`-number of weight `2`.
@@ -287,6 +289,14 @@ theorem isPrimeWeilNumber_iff_mem_unit {u : Kˣ} :
   obtain ⟨m, hm⟩ := (hint _).2 (hS (inv_mem hu))
   rw [Units.val_inv_eq_inv_val] at hm
   exact ⟨n + m, hle hn, add_comm m n ▸ hle hm⟩
+
+/-- An `l`-Weil number in a number field `K` has valuation one at every prime of `𝓞 K` that does
+not contain `l`. -/
+theorem IsPrimeWeilNumber.valuation_eq_one_of_natCast_notMem {α : K}
+    (h : IsPrimeWeilNumber l w α) (v : HeightOneSpectrum (𝓞 K)) (hv : (l : 𝓞 K) ∉ v.asIdeal) :
+    v.valuation K α = 1 :=
+  Set.unit_valuation_eq_one _ K
+    ⟨_, ((isPrimeWeilNumber_iff_mem_unit (u := Units.mk0 α h.ne_zero)).mp h).2⟩ hv
 
 end NumberField
 

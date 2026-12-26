@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.InfinitelyDivisible.Representation
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Bochner.CharFun.Basic
@@ -59,6 +60,9 @@ preserve convergence away from the origin.
 * `TauCeti.TendstoAwayFromZero.tendsto_measureReal_of_null_frontier`: convergence away from the
   origin gives convergence of the masses of the continuity sets of the limit that stay away from
   the origin.
+* `TauCeti.TendstoAwayFromZero.measure_sdiff_singleton_eq_zero_of_isOpen`: if the limit is
+  finite on `{x | r ≤ |x|}` for every `r > 0`, an open set which is null for infinitely many of
+  the measures is null for the limit, up to the origin.
 * `TauCeti.tendstoAwayFromZero_map_mul_iff`: for `a ≠ 0`, convergence away from the origin is
   unchanged by the dilation `x ↦ a x`.
 * `TauCeti.LevyTriplet.tendsto_sincFiniteMeasure_iff`: when `ν₀ {|x| = 1} = 0`, weak convergence
@@ -159,6 +163,40 @@ theorem tendsto_measureReal_of_null_frontier (h : TendstoAwayFromZero ν ν₀) 
   have hlim := FiniteMeasure.tendsto_measure_of_null_frontier_of_tendsto hm hfr'
   simp only [m, m₀, FiniteMeasure.toMeasure_mk, heq] at hlim
   exact (ENNReal.tendsto_toReal (ne_top_of_le_ne_top hν₀ (measure_mono hsub))).comp hlim
+
+/-- **Open null sets away from the origin.** Let `ν n → ν₀` away from the origin, where `ν₀` is
+finite on `{x | r ≤ |x|}` for every `r > 0`, as Lévy measures are. If the open set `G` is
+`ν n`-null for infinitely many `n`, then `G ∖ {0}` is `ν₀`-null. -/
+theorem measure_sdiff_singleton_eq_zero_of_isOpen (h : TendstoAwayFromZero ν ν₀)
+    (hν₀ : ∀ r > 0, ν₀ {x | r ≤ |x|} ≠ ∞) {G : Set ℝ} (hG : IsOpen G)
+    (hνG : ∃ᶠ n in atTop, ν n G = 0) : ν₀ (G \ {0}) = 0 := by
+  -- For each `r > 0`, test against a function whose support is `G ∩ {x | r < |x|}`.
+  have key (r : ℝ) (hr : 0 < r) : ν₀ (G ∩ {x | r < |x|}) = 0 := by
+    obtain ⟨f, hfs, hf, hf01⟩ :=
+      (hG.inter (isOpen_lt continuous_const continuous_abs)).exists_contDiff_support_eq (n := 0)
+    have hf0 (x : ℝ) : 0 ≤ f x := (hf01 (mem_range_self x)).1
+    have hf1 (x : ℝ) : |f x| ≤ 1 := by
+      rw [abs_of_nonneg (hf0 x)]
+      exact (hf01 (mem_range_self x)).2
+    have hint : Integrable f ν₀ := by
+      refine (integrableOn_iff_integrable_of_support_subset (s := {x | r ≤ |x|}) ?_).1
+        (Measure.integrableOn_of_bounded (hν₀ r hr) hf.continuous.aestronglyMeasurable
+          (ae_of_all _ hf1))
+      rw [hfs]
+      exact inter_subset_right.trans (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)
+    have hzero : ∃ᶠ n in atTop, ∫ x, f x ∂ν n = 0 := hνG.mono fun n hn ↦ by
+      refine integral_eq_zero_of_ae ((measure_eq_zero_iff_ae_notMem.1 hn).mono fun x hx ↦ ?_)
+      exact Function.notMem_support.1 fun h ↦ hx (hfs ▸ h).1
+    have hlim : Tendsto (fun n ↦ ∫ x, f x ∂ν n) atTop (𝓝 (∫ x, f x ∂ν₀)) :=
+      h.tendsto_integral hf.continuous hf1 hr fun x hx ↦
+        Function.notMem_support.1 fun h ↦ lt_asymm hx (hfs ▸ h).2
+    have h0 : ∫ x, f x ∂ν₀ = 0 := isClosed_singleton.mem_of_frequently_of_tendsto hzero hlim
+    rw [← hfs, ← nonpos_iff_eq_zero, ← not_lt, ← integral_pos_iff_support_of_nonneg hf0 hint, h0]
+    exact lt_irrefl 0
+  refine measure_mono_null (fun x hx ↦ ?_)
+    (measure_iUnion_null fun n : ℕ ↦ key (1 / (n + 1)) Nat.one_div_pos_of_nat)
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (abs_pos.2 hx.2)
+  exact mem_iUnion.2 ⟨n, hx.1, hn⟩
 
 /-- Convergence away from the origin is preserved by the dilation `x ↦ a x`. -/
 theorem map_mul (h : TendstoAwayFromZero ν ν₀) (a : ℝ) :

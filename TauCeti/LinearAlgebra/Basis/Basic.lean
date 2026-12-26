@@ -20,11 +20,11 @@ through in the same direction, for the common situation where what one holds is 
 support rather than an explicit `Finsupp.single`.
 
 The coordinate and linear-map lemmas hold over a semiring of scalars. For a finite integer basis of
-an additive group, we also express an additive map in coordinates. An additive map preserving one
-cannot vanish on an integer basis if `1 ≠ 0` in the target. Over a ring in which `2 ≠ 0`, no basis
-vector is the negative of a basis vector. For a basis indexed by a sum `ι ⊕ κ`, the linear
-maps with prescribed values on the vectors indexed by `κ` are parametrized by their values on the
-vectors indexed by `ι`.
+an additive group, we also express an additive map in coordinates. An integer basis, finite or
+not, generates the additive group. So an additive map preserving one cannot vanish on an integer
+basis if `1 ≠ 0` in the target. Over a ring in which `2 ≠ 0`, no basis vector is the negative of a
+basis vector. For a basis indexed by a sum `ι ⊕ κ`, the linear maps with prescribed values on the
+vectors indexed by `κ` are parametrized by their values on the vectors indexed by `ι`.
 
 ## Main results
 
@@ -63,6 +63,7 @@ vectors indexed by `ι`.
   scalars is the identity.
 * `Module.Basis.reindex_reindex`: reindexing a basis twice is reindexing it along the composite
   bijection.
+* `Module.Basis.coord_reindex`: the coordinate functionals of a reindexed basis.
 * `Module.Basis.linearIndependent_of_repr_eq_single`: a family whose `k`-th member has the
   Kronecker-delta coordinates at indices `j l` is linearly independent.
 * `Module.Basis.sum_repr_smul_eq_of_forall_notMem`: let `b` be a basis indexed by `s` and `t` a
@@ -87,6 +88,8 @@ vectors indexed by `ι`.
   `Sum.inr j` vanish.
 * `Module.Basis.apply_eq_sum_repr_zsmul`: an additive map evaluated at a vector is the sum of its
   values on a finite integer basis, weighted by the coordinates.
+* `Module.Basis.addSubgroupClosure_range_eq_top`: a `ℤ`-basis of an abelian group generates it
+  as an additive group.
 * `Module.Basis.addMonoidHom_comp_ne_zero`: an additive map preserving one takes a nonzero value
   on some integer basis vector if `1 ≠ 0` in the target.
 * `Module.Basis.ne_neg`: over a ring in which `2 ≠ 0`, no basis vector is the negative of a basis
@@ -274,6 +277,14 @@ theorem reindex_reindex {ι' ι'' : Type*} (b : Basis ι R M) (e : ι ≃ ι') (
     (b.reindex e).reindex e' = b.reindex (e.trans e') :=
   Basis.eq_of_apply_eq fun _ ↦ by simp
 
+/-- The coordinate functional of a reindexed basis at `i` is the one of the basis at the preimage of
+`i`. -/
+@[simp]
+theorem coord_reindex {κ : Type*} (b : Basis ι R M) (e : ι ≃ κ) (i : κ) :
+    (b.reindex e).coord i = b.coord (e.symm i) := by
+  ext m
+  simp
+
 /-- A family `v : κ → M` whose `k`-th member has the Kronecker-delta coordinates
 `Finsupp.single k 1 l` at the indices `j l` is linearly independent. -/
 theorem linearIndependent_of_repr_eq_single {κ : Type*} (b : Basis ι R M) {j : κ → ι}
@@ -399,6 +410,12 @@ theorem apply_eq_sum_repr_zsmul {M N F : Type*} [AddCommGroup M] [AddCommGroup N
   conv_lhs => rw [← b.sum_repr y]
   simp only [map_sum, map_zsmul]
 
+/-- A `ℤ`-basis of an abelian group generates it as an additive group. -/
+@[simp]
+theorem addSubgroupClosure_range_eq_top {M : Type*} [AddCommGroup M] (b : Basis ι ℤ M) :
+    AddSubgroup.closure (Set.range b) = ⊤ := by
+  rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
+
 /-- An additive map preserving one cannot vanish on an integer basis if `1 ≠ 0` in the target.
 The basis need not be finite. -/
 theorem addMonoidHom_comp_ne_zero {R S F : Type*} [AddCommGroup R] [One R]
@@ -406,10 +423,8 @@ theorem addMonoidHom_comp_ne_zero {R S F : Type*} [AddCommGroup R] [One R]
     [AddMonoidHomClass F R S] [OneHomClass F R S] (b : Basis ι ℤ R) (ψ : F) :
     ⇑ψ ∘ ⇑b ≠ 0 := by
   intro h
-  have hspan : AddSubgroup.closure (Set.range b) = ⊤ := by
-    rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
   have hψ : (ψ : R →+ S) = 0 := by
-    apply AddMonoidHom.eq_of_eqOn_dense hspan
+    apply AddMonoidHom.eq_of_eqOn_dense b.addSubgroupClosure_range_eq_top
     rintro _ ⟨i, rfl⟩
     exact congrFun h i
   exact NeZero.ne (1 : S) ((map_one ψ).symm.trans (DFunLike.congr_fun hψ 1))

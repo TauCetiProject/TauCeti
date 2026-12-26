@@ -17,7 +17,9 @@ preimage `h⁻¹ t` at `x` onto the span of the tangent cone of `t` at `h x`
 (`Diffeomorph.map_span_mtangentConeAt_preimage`). As the differential is a linear equivalence,
 a set `s` meets `h⁻¹ t` transversally at `x` exactly when its image under the differential meets
 the tangent space of `t` transversally at `h x`
-(`Diffeomorph.map_span_mtangentConeAt_sup_eq_top_iff`).
+(`Diffeomorph.map_span_mtangentConeAt_sup_eq_top_iff`). In particular `h⁻¹ s` and `h⁻¹ t` are
+transverse at `x` exactly when `s` and `t` are transverse at `h x`
+(`Diffeomorph.span_mtangentConeAt_preimage_sup_eq_top_iff`).
 -/
 
 public section
@@ -76,6 +78,19 @@ theorem map_span_mtangentConeAt_sup_eq_top_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn 
       sup_bot_eq]
   rw [Submodule.map_sup] at key
   rwa [← h.map_span_mtangentConeAt_preimage hn]
+
+/-- **Transversality is invariant under diffeomorphisms.** For a diffeomorphism `h`, the preimages
+of `s` and `t` have tangent spaces spanning the tangent space at `x` exactly when the tangent spaces
+of `s` and `t` span the tangent space at `h x`. -/
+theorem span_mtangentConeAt_preimage_sup_eq_top_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
+    (s t : Set N) (x : M) :
+    Submodule.span 𝕜 (TauCeti.mtangentConeAt I (h ⁻¹' s) x) ⊔
+        Submodule.span 𝕜 (TauCeti.mtangentConeAt I (h ⁻¹' t) x) = ⊤ ↔
+      Submodule.span 𝕜 (TauCeti.mtangentConeAt J s (h x)) ⊔
+        Submodule.span 𝕜 (TauCeti.mtangentConeAt J t (h x)) = ⊤ :=
+  (h.map_span_mtangentConeAt_sup_eq_top_iff hn (h ⁻¹' s) t x).symm.trans (iff_of_eq
+    (congrArg (fun S : Submodule 𝕜 F ↦ S ⊔ Submodule.span 𝕜 (TauCeti.mtangentConeAt J t (h x)) = ⊤)
+      (h.map_span_mtangentConeAt_preimage hn s x)))
 
 end Diffeomorph
 

@@ -12,13 +12,14 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 /-!
 # Rank bounds for Kronecker products and powers
 
-For a finite family of matrices over a field, each with finitely many columns,
-`Matrix.rank_kroneckerPi_le` bounds the rank of their Kronecker product by the product
-of their ranks. The row and column types may vary with the index.
+For two matrices over a field with finitely many columns, `Matrix.rank_kronecker_le` bounds the
+rank of their Kronecker product by the product of their ranks. For a finite family of matrices
+over a field, each with finitely many columns, `Matrix.rank_kroneckerPi_le` does the same. The row
+and column types may vary with the index.
 
 For a constant family with value `A` and finite index type `κ`, `Matrix.rank_kroneckerPower_le`
 bounds the rank of `A.kroneckerPower κ` by `A.rank ^ Fintype.card κ`.
-Both estimates include rank zero and the empty index type.
+These estimates include rank zero and the empty index type.
 The application to Haemers' bound is in `TauCeti.Combinatorics.SimpleGraph.Haemers`.
 
 ## References
@@ -28,6 +29,18 @@ The application to Haemers' bound is in `TauCeti.Combinatorics.SimpleGraph.Haeme
 -/
 
 namespace Matrix
+
+open scoped Kronecker
+
+/-- The rank of the Kronecker product of two matrices over a field, each with finitely many
+columns, is at most the product of their ranks. -/
+public theorem rank_kronecker_le {l m n p K : Type*} [Finite m] [Finite p] [Field K]
+    (A : Matrix l m K) (B : Matrix n p K) : (A ⊗ₖ B).rank ≤ A.rank * B.rank := by
+  obtain ⟨L, R, hA⟩ := A.exists_eq_mul_fin_rank
+  obtain ⟨L', R', hB⟩ := B.exists_eq_mul_fin_rank
+  conv_lhs => rw [hA, hB, mul_kronecker_mul]
+  refine (rank_mul_le_left _ _).trans ?_
+  simpa only [Fintype.card_prod, Fintype.card_fin] using (L ⊗ₖ L').rank_le_card_width
 
 /-- The rank of the Kronecker product of a finite family of matrices over a field, each with
 finitely many columns, is at most the product of their ranks. -/

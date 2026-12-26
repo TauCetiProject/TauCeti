@@ -29,14 +29,19 @@ naturally both in the object of the site and in the coefficient sheaf.
 
 ## Main declarations
 
+* `TauCeti.CategoryTheory.freeSheafFunctor J`, the functor sending a presheaf of sets to the
+  sheafification of the free abelian presheaf on it;
 * `TauCeti.CategoryTheory.freeYonedaSheafFunctor J`, the functor sending `U` to the sheafification
-  of the free abelian presheaf on `yoneda.obj U`;
+  of the free abelian presheaf on `yoneda.obj U`, which is `freeSheafFunctor J` on representable
+  presheaves by `TauCeti.CategoryTheory.freeYonedaSheafFunctor_eq`;
 * `TauCeti.CategoryTheory.sheafH'_eq`, identifying Mathlib's `Sheaf.H'` with `Ext` from that
   functor, the same identification `CategoryTheory.Sheaf.H'AddEquivExt` as an additive
   equivalence, and `CategoryTheory.Sheaf.cohomologyPresheaf_map_apply`, identifying the
   restriction maps of the cohomology presheaf with precomposition by the induced maps of free
   abelian sheaves, and `CategoryTheory.Sheaf.cohomologyPresheafFunctor_map_app_apply`, identifying
-  the maps induced by morphisms of coefficient sheaves with postcomposition;
+  the maps induced by morphisms of coefficient sheaves with postcomposition, and
+  `CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj`, the same identification as an
+  isomorphism of functors of the coefficient sheaf;
 * `TauCeti.CategoryTheory.freeYonedaSheafSectionsEquiv`, the additive equivalence between
   morphisms from that sheaf to `F` and sections of `F` over `U`, and
   `TauCeti.CategoryTheory.freeYonedaSheafCorepresentableBy`, the same universal property phrased
@@ -86,6 +91,13 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
 
 noncomputable section
 
+/-- The free abelian sheaf on a presheaf of sets: the sheafification of the presheaf of free
+abelian groups on its sections. On representable presheaves it is `freeYonedaSheafFunctor`, by
+`freeYonedaSheafFunctor_eq`. -/
+abbrev freeSheafFunctor [HasWeakSheafify J AddCommGrpCat.{w}] :
+    (Cᵒᵖ ⥤ Type w) ⥤ _root_.CategoryTheory.Sheaf J AddCommGrpCat.{w} :=
+  (Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free ⋙ presheafToSheaf J AddCommGrpCat.{w}
+
 variable [HasSheafify J AddCommGrpCat.{v}]
 
 /-- The sheafification of the free abelian presheaf on `yoneda.obj U`, functorial in `U`. This is
@@ -100,6 +112,11 @@ noncomputable def freeYonedaSheafFunctor :
   yoneda ⋙ (Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free ⋙
     presheafToSheaf J AddCommGrpCat.{v}
 
+/-- The free abelian sheaf on an object `U` is the free abelian sheaf on the presheaf represented
+by `U`. -/
+lemma freeYonedaSheafFunctor_eq : freeYonedaSheafFunctor J = yoneda ⋙ freeSheafFunctor J :=
+  (rfl)
+
 /-- Mathlib's cohomology presheaf is the Ext bifunctor from free abelian representable
 sheaves. -/
 lemma cohomologyPresheafFunctor_eq [HasExt.{w} (_root_.CategoryTheory.Sheaf J AddCommGrpCat.{v})]
@@ -107,6 +124,15 @@ lemma cohomologyPresheafFunctor_eq [HasExt.{w} (_root_.CategoryTheory.Sheaf J Ad
     _root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor J n =
       Functor.flip ((freeYonedaSheafFunctor J).op ⋙ Abelian.extFunctor n) :=
   (rfl)
+
+/-- The functor `Hⁿ(U, -)` on abelian sheaves is `Extⁿ` out of the free abelian sheaf on `U`. This
+is the definition of Mathlib's `Sheaf.cohomologyPresheafFunctor`, evaluated at `U`. -/
+def _root_.CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj
+    [HasExt.{w} (_root_.CategoryTheory.Sheaf J AddCommGrpCat.{v})] (n : ℕ) (U : C) :
+    _root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor J n ⋙
+        (evaluation Cᵒᵖ AddCommGrpCat.{w}).obj (op U) ≅
+      Abelian.extFunctorObj ((freeYonedaSheafFunctor J).obj U) n :=
+  Iso.refl _
 
 /-- Mathlib's sheaf cohomology over an object of a site is `Ext` from the corresponding free
 abelian sheaf. -/
@@ -311,6 +337,23 @@ lemma _root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor_map_app_apply
     G.H'AddEquivExt n U
         (((_root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor J n).map f).app (op U) x) =
       (F.H'AddEquivExt n U x).comp (Abelian.Ext.mk₀ f) (add_zero n) :=
+  (rfl)
+
+/-- On classes, `Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj` is the identification
+`Sheaf.H'AddEquivExt` of `Hⁿ(U, F)` with `Ext` from the free abelian sheaf on `U`. -/
+lemma _root_.CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj_hom_app_apply
+    (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}) (n : ℕ) (U : C) (x : F.H' n U) :
+    (_root_.CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj J n U).hom.app F x =
+      F.H'AddEquivExt n U x :=
+  (rfl)
+
+/-- The inverse of `Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj` is the inverse of
+`Sheaf.H'AddEquivExt` on classes. -/
+lemma _root_.CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj_inv_app_apply
+    (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}) (n : ℕ) (U : C)
+    (x : Abelian.Ext ((freeYonedaSheafFunctor J).obj U) F n) :
+    (_root_.CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj J n U).inv.app F x =
+      (F.H'AddEquivExt n U).symm x :=
   (rfl)
 
 /-- If restriction of sections along `i : U ⟶ V` is surjective, then so is the restriction map

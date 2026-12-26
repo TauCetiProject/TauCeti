@@ -23,6 +23,7 @@ these give the first two derivatives of a composite `f ∘ T` by the chain rule.
 
 * `TauCeti.hasDerivAt_mul_add_div_mul_add`, `TauCeti.hasDerivAt_deriv_mul_add_div_mul_add`: the
   first and second derivatives of the fractional-linear map `w ↦ (k w + l) / (m w + n)`.
+* `TauCeti.hasDerivAt_div_sub_one`: the derivative of the involution `w ↦ w / (w - 1)`.
 * `TauCeti.deriv_comp_mul_add_div_mul_add`, `TauCeti.hasDerivAt_deriv_comp_mul_add_div_mul_add`:
   the first and second derivatives of `w ↦ f ((k w + l) / (m w + n))`.
 -/
@@ -45,6 +46,13 @@ theorem hasDerivAt_mul_add_div_mul_add (hz : m * z + n ≠ 0) :
   simp only [id]
   field_simp
   ring
+
+/-- The derivative of `w ↦ w / (w - 1)` at a point `z ≠ 1` is `-((z - 1) ^ 2)⁻¹`. -/
+theorem hasDerivAt_div_sub_one (hz : z ≠ 1) :
+    HasDerivAt (fun w ↦ w / (w - 1)) (-((z - 1) ^ 2)⁻¹) z := by
+  simpa only [one_mul, zero_mul, add_zero, neg_zero, neg_div, one_div, sub_eq_add_neg] using
+    hasDerivAt_mul_add_div_mul_add (k := 1) (l := 0) (m := 1) (n := -1) (z := z)
+      (by simpa only [one_mul, sub_eq_add_neg] using sub_ne_zero.2 hz)
 
 /-- The derivative of the fractional-linear map `w ↦ (k w + l) / (m w + n)`, as a function, has
 derivative `-2 m (k n - l m) / (m z + n) ^ 3` at a point `z` with `m z + n ≠ 0`. -/

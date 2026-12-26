@@ -15,7 +15,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.PrimeAvoidance
 import TauCeti.RingTheory.Localization.AtPrime.FractionRing
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Valuation.Surjective
 

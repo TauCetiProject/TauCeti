@@ -45,6 +45,8 @@ of singular values give at most the sum of its first `k` terms
 ## Main declarations
 
 * `LinearMap.kyFanSum`: the Ky Fan `k`-sum of singular values.
+* `LinearMap.sum_singularValues_mul_singularValues_mul_le`: doubly substochastic weights of total
+  mass at most `k` on the products `σᵢ(A) σⱼ(B)` give at most `∑_{i < k} σᵢ(A) σᵢ(B)`.
 * `LinearMap.norm_sum_inner_le_kyFanSum`: Ky Fan's maximum principle, the upper bound.
 * `LinearMap.sum_re_inner_apply_le_kyFanSum`: the corresponding upper bound for the real parts
   of the diagonal pairings.
@@ -181,6 +183,55 @@ theorem sum_singularValues_mul_le_kyFanSum (A : E →ₗ[𝕜] F) {k : ℕ} {c :
     simp only [one_mul] at h1
     rw [← h1, Nat.cast_min]
     exact le_min hck hcard
+
+/-- Nonnegative weights `W i j` with row and column sums at most `1` and total mass at most `k`,
+placed on the products of the singular values of `A` and `B`, give at most the sum of the first `k`
+products with equal indices: `∑ᵢ ∑ⱼ σᵢ(A) σⱼ(B) W i j ≤ ∑_{i < k} σᵢ(A) σᵢ(B)`. -/
+theorem sum_singularValues_mul_singularValues_mul_le (A : E →ₗ[𝕜] F) (B : E' →ₗ[𝕜] F') {k : ℕ}
+    {W : Fin (finrank 𝕜 E) → Fin (finrank 𝕜 E') → ℝ} (hW : ∀ i j, 0 ≤ W i j)
+    (hrow : ∀ i, ∑ j, W i j ≤ 1) (hcol : ∀ j, ∑ i, W i j ≤ 1) (hk : ∑ i, ∑ j, W i j ≤ k) :
+    ∑ i : Fin (finrank 𝕜 E), ∑ j : Fin (finrank 𝕜 E'),
+        A.singularValues i * B.singularValues j * W i j ≤
+      ∑ i ∈ Finset.range k, A.singularValues i * B.singularValues i := by
+  let c : ℕ → ℝ := fun i ↦
+    if h : i < finrank 𝕜 E then ∑ j : Fin (finrank 𝕜 E'), B.singularValues j * W ⟨i, h⟩ j else 0
+  have hfilter (p : ℕ) : {i ∈ Finset.range p | i < k} = Finset.range (min p k) := by ext; simp
+  -- The partial sums of `c` are weighted sums of the singular values of `B`.
+  have hc (p : ℕ) (hp : p ≤ finrank 𝕜 E) :
+      ∑ i ∈ Finset.range p, c i ≤
+        ∑ i ∈ Finset.range p, if i < k then B.singularValues i else 0 := by
+    rw [← sum_filter, hfilter, ← kyFanSum_def]
+    calc ∑ i ∈ Finset.range p, c i
+        = ∑ j : Fin (finrank 𝕜 E'), B.singularValues j * ∑ i : Fin p, W (Fin.castLE hp i) j := by
+          rw [← Fin.sum_univ_eq_sum_range]
+          simp_rw [mul_sum]
+          rw [sum_comm]
+          refine sum_congr rfl fun i _ ↦ ?_
+          simp [c, i.isLt.trans_le hp, Fin.castLE]
+      _ ≤ B.kyFanSum (min p k) := by
+          have hsub (f : Fin (finrank 𝕜 E) → ℝ) (hf : ∀ i, 0 ≤ f i) :
+              ∑ i : Fin p, f (Fin.castLE hp i) ≤ ∑ i, f i :=
+            (sum_map univ (Fin.castLEEmb hp) f).symm.trans_le
+              (sum_le_univ_sum_of_nonneg hf)
+          refine B.sum_singularValues_mul_le_kyFanSum (fun j ↦ sum_nonneg fun i _ ↦ hW _ _)
+            (fun j ↦ (hsub _ fun i ↦ hW i j).trans (hcol j)) ?_
+          rw [sum_comm, Nat.cast_min, le_min_iff]
+          exact ⟨(sum_le_sum fun i _ ↦ hrow _).trans (by simp),
+            (hsub _ fun i ↦ sum_nonneg fun j _ ↦ hW i j).trans hk⟩
+  calc ∑ i : Fin (finrank 𝕜 E), ∑ j : Fin (finrank 𝕜 E'),
+        A.singularValues i * B.singularValues j * W i j
+      = ∑ i ∈ Finset.range (finrank 𝕜 E), A.singularValues i • c i := by
+        rw [← Fin.sum_univ_eq_sum_range fun i ↦ A.singularValues i • c i]
+        simp [c, mul_sum, mul_assoc]
+    _ ≤ ∑ i ∈ Finset.range (finrank 𝕜 E),
+          A.singularValues i • if i < k then B.singularValues i else 0 :=
+        TauCeti.sum_range_smul_le_sum_range_smul hc
+          (fun i _ ↦ A.singularValues_antitone i.le_succ) (A.singularValues_nonneg _)
+    _ = ∑ i ∈ Finset.range (min (finrank 𝕜 E) k), A.singularValues i * B.singularValues i := by
+        simp only [smul_eq_mul, mul_ite, mul_zero, ← sum_filter, hfilter]
+    _ ≤ ∑ i ∈ Finset.range k, A.singularValues i * B.singularValues i :=
+        sum_le_sum_of_subset_of_nonneg (Finset.range_subset_range.2 (min_le_right _ _))
+          fun i _ _ ↦ mul_nonneg (A.singularValues_nonneg i) (B.singularValues_nonneg i)
 
 /-- The expansion step of `LinearMap.norm_sum_inner_add_inner_le_kyFanSum`: writing `A` in its
 singular system and bounding each coefficient by the arithmetic-geometric mean inequality, the sum

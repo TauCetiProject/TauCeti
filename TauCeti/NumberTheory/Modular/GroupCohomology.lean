@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.Modular.Amalgam
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.PushoutI
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.PushoutI.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sah
 
 /-!

@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Prime
 import TauCeti.Algebra.Polynomial.BigOperators
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Degree.Comp
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Splitting from the degrees of irreducible factors, and evaluating split polynomials

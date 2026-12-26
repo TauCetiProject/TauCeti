@@ -990,6 +990,17 @@ theorem directLimitEquiv_symm_ofFin (n : ℕ) (u : IndexedSteinbergGroup (Fin n)
     (directLimitEquiv R).symm (ofFin R n u) = ⟦⟨n, u⟩⟧ :=
   (directLimitEquiv R).symm_apply_eq.mpr (directLimitEquiv_mk n u).symm
 
+/-- An element of `Stₘ(R)` and one of `Stₙ(R)` have the same image in `St(R)` exactly when they
+become equal after stabilizing to some finite rank. -/
+theorem ofFin_eq_ofFin_iff {m n : ℕ} {u : IndexedSteinbergGroup (Fin m) R}
+    {v : IndexedSteinbergGroup (Fin n) R} :
+    ofFin R m u = ofFin R n v ↔
+      ∃ k, ∃ hm : m ≤ k, ∃ hn : n ≤ k, stabilize hm u = stabilize hn v := by
+  refine ⟨fun h ↦ ?_, fun ⟨k, hm, hn, huv⟩ ↦ by
+    rw [← ofFin_stabilize hm u, huv, ofFin_stabilize]⟩
+  rw [← directLimitEquiv_mk, ← directLimitEquiv_mk, (directLimitEquiv R).injective.eq_iff] at h
+  exact Quotient.eq.1 h
+
 /-- **Colimit universal property of `St(R)`**: a compatible family of homomorphisms out of the
 finite-rank Steinberg groups `Stₙ(R)` induces a homomorphism out of `St(R)`. -/
 def liftFin {G : Type*} [MulOneClass G] (f : ∀ n, IndexedSteinbergGroup (Fin n) R →* G)

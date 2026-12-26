@@ -107,6 +107,10 @@ leading coefficient of the polynomial (`Polynomial.sign_leadingCoeff_derivative`
 
 Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
 (`Polynomial.coeff_X_mul_derivative`).
+
+Multiplying the derivative of `p = c X ^ m (1 - X) ^ n` by `X (1 - X)` gives `(m - (m + n) X) p`
+(`Polynomial.X_mul_one_sub_X_mul_derivative_C_mul_X_pow_mul_one_sub_X_pow`), as for the Bernstein
+and Belyi polynomials.
 -/
 
 public section
@@ -606,5 +610,29 @@ theorem X_mul_derivative_X_sub_C_pow_succ_mul_X_pow {R : Type*} [CommRing R] (a 
       sub_zero, mul_one, Nat.cast_add, Nat.cast_one, add_tsub_cancel_right, map_add, map_one,
       map_natCast]
     ring
+
+/-- The derivative of `p = c X ^ m (1 - X) ^ n` satisfies `X (1 - X) p' = (m - (m + n) X) p`,
+over any ring, commutative or not. Multiplying by `X (1 - X)` avoids the exponents `m - 1` and
+`n - 1`. -/
+theorem X_mul_one_sub_X_mul_derivative_C_mul_X_pow_mul_one_sub_X_pow {R : Type*} [Ring R]
+    (c : R) (m n : ℕ) :
+    X * (1 - X) * derivative (C c * X ^ m * (1 - X) ^ n) =
+      (C (m : R) - C ((m : R) + n) * X) * (C c * X ^ m * (1 - X) ^ n) := by
+  -- The case `c = 1` comes from `ℤ[X]`, and `C c` commutes with `X` and with natural numbers.
+  have key : X * (1 - X) * derivative ((X : ℤ[X]) ^ m * (1 - X) ^ n) =
+      ((m : ℤ[X]) - ((m : ℤ[X]) + (n : ℤ[X])) * X) * (X ^ m * (1 - X) ^ n) := by
+    rcases m with _ | m <;> rcases n with _ | n <;>
+      simp only [derivative_mul, derivative_pow, derivative_sub, derivative_one, derivative_X,
+        Nat.add_sub_cancel, map_natCast] <;> push_cast <;> ring
+  replace key := congrArg (Polynomial.map (Int.castRingHom R)) key
+  simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_add, Polynomial.map_pow,
+    Polynomial.map_natCast, ← derivative_map, map_X, Polynomial.map_one] at key
+  have h₁ : Commute (X * (1 - X)) (C c) :=
+    (commute_X _).mul_left ((Commute.one_left _).sub_left (commute_X _))
+  have h₂ : Commute ((m : R[X]) - ((m : R[X]) + (n : R[X])) * X) (C c) :=
+    (Nat.cast_commute _ _).sub_left
+      (((Nat.cast_commute _ _).add_left (Nat.cast_commute _ _)).mul_left (commute_X _))
+  simp only [mul_assoc (C c), derivative_C_mul, map_add, map_natCast]
+  rw [h₁.left_comm, key, h₂.left_comm]
 
 end Polynomial

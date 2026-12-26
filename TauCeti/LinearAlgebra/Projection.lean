@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Order.SupIndep
@@ -41,6 +42,8 @@ remains injective.
   sum decomposition, as a linear map `M →ₗ[A] Q i`.
 * `LinearMap.IsProj.fixedSubmoduleLcompEquiv`: for a projection `p` onto `N`, the linear maps `f`
   with `f ∘ₗ p = f` are the linear maps on `N`.
+* `LinearMap.equivProdKerOfRightInverse`: a linear map `f : V → F` with a linear section splits its
+  source as `V ≃ F × ker f`.
 
 ## Main results
 
@@ -71,6 +74,8 @@ remains injective.
   `LinearMap.linearProjOfIsCompl` onto the domain of `i` is the projection onto the range of `i`.
 * `TauCeti.injective_sub_smul`: `x ↦ f x - a x • d` is injective when no secant of `f` is a
   multiple of `d`.
+* `Submodule.exists_retraction_preserving` gives a retraction onto one submodule
+  that preserves a second submodule when all submodules have complements.
 
 ## Implementation notes
 
@@ -364,4 +369,59 @@ theorem apply_linearProjOfIsCompl {q : Submodule R V} (i : F →ₗ[R] V) (hi : 
     i (linearProjOfIsCompl q i hi h x) = (range i).projection q h x :=
   congrArg Subtype.val ((LinearEquiv.ofInjective i hi).apply_symm_apply _)
 
+variable (f : V →ₗ[R] F) (s : F →ₗ[R] V) (h : Function.RightInverse s f)
+
+/-- **A linear map `f` with a linear section `s` splits its source** as the target times the kernel,
+by `x ↦ (f x, x - s (f x))`. This is Mathlib's `Function.Exact.splitSurjectiveEquiv` for the exact
+sequence `ker f → V → F`, with the target as the first factor. -/
+noncomputable def equivProdKerOfRightInverse : V ≃ₗ[R] F × ker f :=
+  ((exact_subtype_ker_map f).splitSurjectiveEquiv (ker f).injective_subtype
+    ⟨s, LinearMap.ext h⟩).val ≪≫ₗ LinearEquiv.prodComm R (ker f) F
+
+@[simp]
+theorem equivProdKerOfRightInverse_symm_apply (x : F × ker f) :
+    (equivProdKerOfRightInverse f s h).symm x = s x.1 + x.2 := by
+  set E := (exact_subtype_ker_map f).splitSurjectiveEquiv (ker f).injective_subtype
+  set e := (E ⟨s, LinearMap.ext h⟩).val
+  -- The inverse of `E` sends a splitting `e` to the section `e.symm ∘ₗ inr`, by its definition.
+  have hs : e.symm ∘ₗ inr R (ker f) F = s := congrArg Subtype.val (E.symm_apply_apply _)
+  have hk : (ker f).subtype = e.symm ∘ₗ inl R (ker f) F := (E ⟨s, LinearMap.ext h⟩).property.1
+  obtain ⟨y, z⟩ := x
+  rw [equivProdKerOfRightInverse, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.symm_prodComm, LinearEquiv.prodComm_apply, Prod.swap_prod_mk,
+    show ((z, y) : ker f × F) = inl R _ F z + inr R _ F y by simp, map_add, add_comm]
+  exact congrArg₂ (· + ·) (LinearMap.congr_fun hs y) (LinearMap.congr_fun hk z).symm
+
+@[simp]
+theorem equivProdKerOfRightInverse_apply_fst (x : V) :
+    (equivProdKerOfRightInverse f s h x).1 = f x :=
+  (LinearMap.congr_fun ((exact_subtype_ker_map f).splitSurjectiveEquiv (ker f).injective_subtype
+    ⟨s, LinearMap.ext h⟩).property.2 x).symm
+
+@[simp]
+theorem coe_equivProdKerOfRightInverse_apply_snd (x : V) :
+    ((equivProdKerOfRightInverse f s h x).2 : V) = x - s (f x) := by
+  have hx := (equivProdKerOfRightInverse f s h).symm_apply_apply x
+  rw [equivProdKerOfRightInverse_symm_apply, equivProdKerOfRightInverse_apply_fst] at hx
+  exact eq_sub_of_add_eq' hx
+
 end LinearMap
+
+/-- If every submodule has a complement, there is a linear map from `E` to `D`
+that fixes each element of `D` and maps `Z` into `Z`. -/
+theorem Submodule.exists_retraction_preserving {R E : Type*} [Ring R]
+    [AddCommGroup E] [Module R E] [ComplementedLattice (Submodule R E)] (D Z : Submodule R E) :
+    ∃ π : E →ₗ[R] D, π.comp D.subtype = LinearMap.id ∧ ∀ x ∈ Z, (π x).val ∈ Z := by
+  obtain ⟨Q, hQ⟩ := exists_isCompl (D ⊓ Z)
+  have hd : Disjoint (Z ⊓ Q) D := by
+    apply Submodule.disjoint_def.mpr
+    exact fun x hx hx' ↦ Submodule.disjoint_def.mp hQ.disjoint x ⟨hx', hx.1⟩ hx.2
+  obtain ⟨L, hl, hc⟩ := hd.exists_isCompl
+  refine ⟨D.projectionOnto L hc.symm, Submodule.projectionOnto_comp_subtype hc.symm, ?_⟩
+  intro x hx
+  obtain ⟨v, hv, w, hw, rfl⟩ := Submodule.mem_sup.mp
+    (show x ∈ (D ⊓ Z) ⊔ Q by rw [hQ.sup_eq_top]; exact Submodule.mem_top)
+  have hw' : w ∈ L := hl (show w ∈ Z ⊓ Q from ⟨by simpa using Z.sub_mem hx hv.2, hw⟩)
+  rw [map_add, Submodule.projectionOnto_apply_of_mem_right hc.symm hw', add_zero,
+    Submodule.projectionOnto_apply_of_mem_left hc.symm hv.1]
+  exact hv.2
