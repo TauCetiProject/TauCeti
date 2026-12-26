@@ -49,6 +49,8 @@ the image criterion in the middle, and surjectivity on the right, which says tha
   open geometrically connected morphism to a connected scheme induces a surjection on `π₁`.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_injective_iff`: `mapAutFiber f h` is injective if and
   only if every connected finite étale `T`-scheme is a quotient of a subobject of a base change.
+* `TauCeti.FiniteEtaleScheme.mapAutFiber_injective_of_essSurj`: if every finite étale `T`-scheme
+  is a base change along `f`, then `mapAutFiber f h` is injective. No connectedness is needed.
 * `TauCeti.FiniteEtaleScheme.mem_range_mapAutFiber_iff`: the elements of `π₁(S, y)` in the image
   of `mapAutFiber f h` are those preserving the fibres of the connected components of all base
   changes `Y ×_S T`.
@@ -91,6 +93,20 @@ theorem app_pullback_eq_of_mapAutFiber_eq_one (f : T ⟶ S) {x : Spec (.of Ω) �
     rw [h]
     simp only [Functor.comp_obj, Category.comp_id, Iso.inv_hom_id_app]
   exact ConcreteCategory.congr_hom h' w
+
+/-- If every finite étale `T`-scheme is the base change along `f : T ⟶ S` of a finite étale
+`S`-scheme, then `π₁(T, x) → π₁(S, y)` is injective. -/
+theorem mapAutFiber_injective_of_essSurj (f : T ⟶ S) [(pullback f).EssSurj]
+    {x : Spec (.of Ω) ⟶ T} {y : Spec (.of Ω) ⟶ S} (h : x ≫ f = y) :
+    Function.Injective (mapAutFiber f h) := by
+  subst h
+  refine (injective_iff_map_eq_one _).2 fun τ hτ ↦ ?_
+  ext A w
+  -- `τ` is trivial on the fibre of the base change isomorphic to `A`, hence on that of `A`.
+  let e := (pullback f).objObjPreimageIso A
+  have h := app_pullback_eq_of_mapAutFiber_eq_one f hτ _ ((fiber x).map e.inv w)
+  have hn := ConcreteCategory.congr_hom (τ.asIso.hom.naturality e.inv) w
+  exact (ConcreteCategory.bijective_of_isIso ((fiber x).map e.inv)).1 (hn.symm.trans h)
 
 variable [ConnectedSpace S] [ConnectedSpace T]
 
