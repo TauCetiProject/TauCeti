@@ -59,9 +59,9 @@ theorem _root_.Dvd.dvd.characterConductorExp_normCharacterComplex_of_index_dvd_t
     (h : (normGroup K L).index ∣ 2) :
     characterConductorExp K (continuous_normCharacter_of_isSeparable K L).normCharacterComplex =
       conductorExponent K L :=
-  eq_of_forall_ge_iff fun n ↦ by
-    rw [characterConductorExp_le_iff, ContinuousMonoidHom.coe_toMonoidHom,
-      Continuous.ker_normCharacterComplex, ker_normCharacter h, conductorExponent_le_iff]
+  characterConductorExp_eq_conductorExponent K L
+    (by rw [ContinuousMonoidHom.coe_toMonoidHom, Continuous.ker_normCharacterComplex,
+      ker_normCharacter h])
 
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
