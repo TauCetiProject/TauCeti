@@ -56,6 +56,8 @@ corresponding equivalence for contravariant additive functors.
 * `CategoryTheory.Mat_.isoOfEquiv_refl`, `CategoryTheory.Mat_.isoOfEquiv_trans`,
   `CategoryTheory.Mat_.isoOfEquiv_symm`: monomial isomorphisms over the identity, a composite and
   an inverse equivalence.
+* `CategoryTheory.Functor.mapMatOfUniverse`: the entrywise action `Mat_ C ⥤ Mat_ D` of an additive
+  functor `C ⥤ D`, with independent universes for `C` and `D`.
 * `CategoryTheory.Functor.liftToBiproducts`: the extension of an additive functor to matrices.
 * `CategoryTheory.Functor.embeddingLiftToBiproductsIso`: the restriction of the extension to
   one-term families recovers the original functor.
@@ -491,6 +493,48 @@ end Biproduct
 end CategoryTheory.Mat_
 
 namespace CategoryTheory.Functor
+
+section MapMat
+
+variable {C D E : Type*} [Category* C] [Preadditive C] [Category* D] [Preadditive D]
+  [Category* E] [Preadditive E]
+
+/-- An additive functor induces a functor of matrix categories, applying `F.obj` to each object of a
+finite family and `F.map` to each entry of a matrix. This version of
+`CategoryTheory.Functor.mapMat_` allows the source and target to have independent morphism
+universes. -/
+@[expose, simps]
+def mapMatOfUniverse (F : C ⥤ D) [F.Additive] : Mat_ C ⥤ Mat_ D where
+  obj M := ⟨M.ι, fun i ↦ F.obj (M.X i)⟩
+  map f i j := F.map (f i j)
+  map_id M := by
+    ext i j
+    by_cases h : i = j
+    · subst h
+      simp
+    · exact (congrArg F.map (Mat_.id_apply_of_ne M i j h)).trans
+        ((F.map_zero _ _).trans (Mat_.id_apply_of_ne _ i j h).symm)
+  map_comp f g := by
+    ext i k
+    -- Both sides are sums over the index type of the middle family (`Mat_.comp_apply`), which is
+    -- unchanged by the functor.
+    refine (congrArg F.map (Mat_.comp_apply f g i k)).trans ((F.map_sum _ _).trans ?_)
+    exact Finset.sum_congr rfl fun j _ ↦ F.map_comp (f i j) (g j k)
+
+/-- The functor of matrix categories induced by an additive functor is additive. -/
+instance mapMatOfUniverse_additive (F : C ⥤ D) [F.Additive] : F.mapMatOfUniverse.Additive where
+  map_add {_ _ f g} := by
+    ext i j
+    exact F.map_add (f := f i j) (g := g i j)
+
+/-- A composite of additive functors acts on matrices by the composite of the actions. -/
+@[simp]
+theorem mapMatOfUniverse_comp_map (F : C ⥤ D) [F.Additive] (G : D ⥤ E) [G.Additive]
+    {M N : Mat_ C} (f : M ⟶ N) :
+    (F ⋙ G).mapMatOfUniverse.map f = G.mapMatOfUniverse.map (F.mapMatOfUniverse.map f) :=
+  rfl
+
+end MapMat
 
 open Limits
 

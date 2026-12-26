@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Computad.AddCells
 public import TauCeti.CategoryTheory.Bicategory.Computad.Presentation
 
 /-!
@@ -27,19 +28,17 @@ be the entries of the inverse matrices. For a strict target this identifies loca
 pseudofunctors out of the presented `2`-category with adjoined inverses with those out of the
 `2`-category presented by `S` and `rels` which invert `D`.
 
-Rouquier's Kac–Moody `2`-category is defined in this way: it is presented by generators and the
-quiver Hecke relations, with inverses adjoined to the matrices of `2`-morphisms
-`E_i F_j ⟶ F_j E_i` and `E_i F_i ⟶ F_i E_i ⊕ 𝟙^(⊕ n)`.
+Rouquier's Kac–Moody `2`-category is defined in this way. It is presented by the quiver Hecke
+relations and the relations making `F_i` right adjoint to `E_i`, with inverses adjoined to
+`E_i F_j ⟶ F_j E_i` for `i ≠ j`, and to `E_i F_i ⟶ F_i E_i ⊕ 𝟙^(⊕ n)` for `n ≥ 0` or
+`E_i F_i ⊕ 𝟙^(⊕ -n) ⟶ F_i E_i` for `n ≤ 0`, where `n` is the pairing of the weight with the `i`-th
+simple coroot.
 
-The construction first adds generating `2`-morphisms to a `2`-computad (`TwoComputad.addCells`),
-with the inclusion of free `2`-categories and the restriction of interpretations along it.
+The generators are adjoined with `TauCeti.TwoComputad.addCells`, and interpretations are compared by
+restriction along the inclusion of free `2`-categories.
 
 ## Main definitions
 
-* `TauCeti.TwoComputad.addCells`: the `2`-computad with additional generating `2`-morphisms, and
-  `TauCeti.TwoComputad.addCells.linearInclusion`: the inclusion of free linear `2`-categories.
-* `TauCeti.TwoComputad.Interpretation.restrict`, `TauCeti.TwoComputad.Interpretation.extend`:
-  restriction and extension of interpretations.
 * `TauCeti.TwoComputad.MatrixFamily`: a family of matrices of `2`-morphisms of the free linear
   `2`-category.
 * `TauCeti.TwoComputad.adjoinInverses`, `TauCeti.TwoComputad.adjoinInversesRelations`: the
@@ -56,12 +55,17 @@ with the inclusion of free `2`-categories and the restriction of interpretations
   the images of the adjoined generators are inverse to the images of the matrices.
 * `TauCeti.TwoComputad.Presented.isIso_mapMat_map_adjoinInverses`: the matrices of `D` become
   isomorphisms in the presented `2`-category.
+* `TauCeti.TwoComputad.quotientFunctor_comp_adjoinInversesPresentedEquiv_apply`,
+  `TauCeti.TwoComputad.adjoinInversesPresentedEquiv_symm_map₂_cell_heq`: the universal property is
+  restriction along the inclusion of generators, and its inverse sends the adjoined generators to
+  the entries of the inverse matrices.
 
 ## References
 
 * Raphaël Rouquier, *2-Kac–Moody algebras*, arXiv:0812.5023, §4.1.3: the Kac–Moody `2`-category
   is obtained by adjoining inverses to a family of maps.
-* Jonathan Brundan, *On the definition of Kac–Moody 2-category*, Math. Ann. **364** (2016), §2.
+* Jonathan Brundan, *On the definition of Kac–Moody 2-category*, Math. Ann. **364** (2016),
+  Definition 1.1 and (1.7)–(1.9): the inversion relations in Rouquier's definition.
 -/
 
 public noncomputable section
@@ -73,214 +77,6 @@ namespace TauCeti.TwoComputad
 open CategoryTheory Bicategory Quiver TauCeti.Bicategory
 
 variable (S : TwoComputad.{w, v, u})
-
-/-! ### Adding generating 2-morphisms -/
-
-/-- The `2`-computad obtained from `S` by adding the generating `2`-morphisms `New p q`, keeping the
-objects and the generating `1`-morphisms. -/
-abbrev addCells (New : ∀ {a b : S.Obj}, Path a b → Path a b → Type w) : TwoComputad.{w, v, u} where
-  Obj := S.Obj
-  quiver := S.quiver
-  Cell p q := S.Cell p q ⊕ New p q
-
-namespace addCells
-
-variable {S} (New : ∀ {a b : S.Obj}, Path a b → Path a b → Type w)
-
-/-- A formal expression over `S`, read as a formal expression over `S.addCells New`. -/
-@[expose]
-def exprInl : ∀ {a b : S.Obj} {p q : Path a b}, S.Expr p q → (S.addCells New).Expr p q
-  | _, _, _, _, .eqToHom h => .eqToHom h
-  | _, _, _, _, .of α => .of (.inl α)
-  | _, _, _, _, .vcomp η θ => .vcomp (exprInl η) (exprInl θ)
-  | _, _, _, _, .whiskerLeft p η => .whiskerLeft (S := S.addCells New) p (exprInl η)
-  | _, _, _, _, .whiskerRight η r => .whiskerRight (S := S.addCells New) (exprInl η) r
-
-/-- Reading formal expressions over `S.addCells New` preserves the axioms of a strict
-`2`-category. -/
-theorem rel_exprInl {a b : S.Obj} {p q : Path a b} {η θ : S.Expr p q} (h : Rel η θ) :
-    Rel (exprInl New η) (exprInl New θ) := by
-  induction h with
-  | vcomp_right η _ ih => exact Rel.vcomp_right (S := S.addCells New) _ ih
-  | vcomp_left θ _ ih => exact Rel.vcomp_left (S := S.addCells New) _ ih
-  | whiskerLeft p _ ih => exact Rel.whiskerLeft (S := S.addCells New) p ih
-  | whiskerRight r _ ih => exact Rel.whiskerRight (S := S.addCells New) r ih
-  | id_comp η => exact Rel.id_comp (S := S.addCells New) _
-  | comp_id η => exact Rel.comp_id (S := S.addCells New) _
-  | assoc η θ ι => exact Rel.assoc (S := S.addCells New) _ _ _
-  | whiskerLeft_id p q => exact Rel.whiskerLeft_id (S := S.addCells New) p q
-  | whiskerLeft_comp p η θ => exact Rel.whiskerLeft_comp (S := S.addCells New) p _ _
-  | id_whiskerLeft η => exact Rel.id_whiskerLeft (S := S.addCells New) _
-  | comp_whiskerLeft p q η => exact Rel.comp_whiskerLeft (S := S.addCells New) p q _
-  | id_whiskerRight p q => exact Rel.id_whiskerRight (S := S.addCells New) p q
-  | comp_whiskerRight η θ s => exact Rel.comp_whiskerRight (S := S.addCells New) _ _ s
-  | whiskerRight_id η => exact Rel.whiskerRight_id (S := S.addCells New) _
-  | whiskerRight_comp η r s => exact Rel.whiskerRight_comp (S := S.addCells New) _ r s
-  | whisker_assoc p η s => exact Rel.whisker_assoc (S := S.addCells New) p _ s
-  | whisker_exchange η θ => exact Rel.whisker_exchange (S := S.addCells New) _ _
-
-/-- The inclusion of the free strict `2`-category on `S` into the free strict `2`-category on
-`S.addCells New`: the identity on objects and paths. -/
-@[expose, implicit_reducible]
-def inclusion : StrictPseudofunctor S.Free (S.addCells New).Free :=
-  StrictPseudofunctor.mk'' {
-    obj x := ⟨x.as⟩
-    map p := p
-    map₂ := Quot.map (exprInl New) fun _ _ h ↦ rel_exprInl New h
-    map₂_id _ := rfl
-    map₂_comp := by rintro _ _ _ _ _ ⟨_⟩ ⟨_⟩; rfl
-    map_id _ := rfl
-    map_comp _ _ := rfl
-    map₂_whisker_left := by
-      rintro _ _ _ _ _ _ ⟨_⟩
-      simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-      rfl
-    map₂_whisker_right := by
-      rintro _ _ _ _ _ ⟨_⟩ _
-      simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-      rfl }
-
-/-- The inclusion sends a generating `2`-morphism of `S` to the same generator of
-`S.addCells New`. -/
-@[simp]
-theorem inclusion_map₂_cell {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) :
-    (inclusion New).map₂ (Free.cell α) = Free.cell (S := S.addCells New) (.inl α) := by
-  rw [Free.cell_def, Free.cell_def]
-  rfl
-
-variable (R : Type w') [CommRing R]
-
-/-- The inclusion of the free strict `R`-linear `2`-category on `S` into the free strict `R`-linear
-`2`-category on `S.addCells New`. -/
-@[expose, implicit_reducible]
-def linearInclusion : StrictPseudofunctor (S.LinearFree R) ((S.addCells New).LinearFree R) :=
-  Linearization.strictLift R ((inclusion New).comp (Linearization.embedding R))
-
-instance : (linearInclusion New R).toPrelaxFunctor.LocallyLinear R :=
-  Linearization.strictLift_locallyLinear _
-
-/-- On the `2`-morphisms of the free `2`-category, the linear inclusion is the inclusion. -/
-@[simp]
-theorem linearInclusion_map₂_embedding_map₂ {x y : S.Free} {f g : x ⟶ y} (θ : f ⟶ g) :
-    (linearInclusion New R).map₂ ((Linearization.embedding R).map₂ θ) =
-      (Linearization.embedding R).map₂ ((inclusion New).map₂ θ) :=
-  Linearization.lift_map₂_embedding_map₂ _ θ
-
-end addCells
-
-namespace Interpretation
-
-variable {S} {New : ∀ {a b : S.Obj}, Path a b → Path a b → Type w}
-  {C : Type u₂} [Bicategory.{w₂, v₂} C]
-
-/-- The restriction of an interpretation of `S.addCells New` to the generators of `S`. -/
-@[expose, implicit_reducible]
-def restrict (I : (S.addCells New).Interpretation C) : S.Interpretation C where
-  toPrefunctor := I.toPrefunctor
-  cell α := I.cell (.inl α)
-
-/-- The extension of an interpretation of `S` to `S.addCells New`, given the images of the added
-generating `2`-morphisms. -/
-@[expose, implicit_reducible]
-def extend (I : S.Interpretation C)
-    (cell : ∀ {a b : S.Obj} {p q : Path a b}, New p q →
-      ((I.toPrefunctor.mapPath p).eval ⟶ (I.toPrefunctor.mapPath q).eval)) :
-    (S.addCells New).Interpretation C where
-  toPrefunctor := I.toPrefunctor
-  cell c := Sum.elim I.cell cell c
-
-@[simp]
-theorem restrict_cell (I : (S.addCells New).Interpretation C) {a b : S.Obj} {p q : Path a b}
-    (α : S.Cell p q) : I.restrict.cell α = I.cell (.inl α) :=
-  rfl
-
-@[simp]
-theorem restrict_extend (I : S.Interpretation C)
-    (cell : ∀ {a b : S.Obj} {p q : Path a b}, New p q →
-      ((I.toPrefunctor.mapPath p).eval ⟶ (I.toPrefunctor.mapPath q).eval)) :
-    (I.extend cell).restrict = I :=
-  rfl
-
-@[simp]
-theorem extend_cell_inl (I : S.Interpretation C)
-    (cell : ∀ {a b : S.Obj} {p q : Path a b}, New p q →
-      ((I.toPrefunctor.mapPath p).eval ⟶ (I.toPrefunctor.mapPath q).eval))
-    {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) :
-    (I.extend cell).cell (.inl α) = I.cell α :=
-  rfl
-
-@[simp]
-theorem extend_cell_inr (I : S.Interpretation C)
-    (cell : ∀ {a b : S.Obj} {p q : Path a b}, New p q →
-      ((I.toPrefunctor.mapPath p).eval ⟶ (I.toPrefunctor.mapPath q).eval))
-    {a b : S.Obj} {p q : Path a b} (β : New p q) :
-    (I.extend cell).cell (.inr β) = cell β :=
-  rfl
-
-/-- An interpretation of `S.addCells New` is the extension of its restriction by its values on the
-added generators. -/
-theorem extend_restrict (I : (S.addCells New).Interpretation C) :
-    I.restrict.extend (fun β ↦ I.cell (.inr β)) = I := by
-  cases I with
-  | mk F cell =>
-    refine congrArg (Interpretation.mk F) ?_
-    funext a b p q c
-    cases c <;> rfl
-
-/-- The pseudofunctor induced by an interpretation of `S.addCells New` restricts along the inclusion
-to the pseudofunctor induced by the restricted interpretation. -/
-theorem lift_map₂_inclusion (I : (S.addCells New).Interpretation C) {x y : S.Free} {f g : x ⟶ y}
-    (η : f ⟶ g) : I.lift.map₂ ((addCells.inclusion New).map₂ η) = I.restrict.lift.map₂ η := by
-  have h : (addCells.inclusion New).comp I.pathLift = I.restrict.pathLift :=
-    Free.strictPseudofunctor_ext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) fun α ↦ by
-      simp only [StrictPseudofunctor.comp_map₂, addCells.inclusion_map₂_cell]
-      exact heq_of_eq
-        ((pathLift_map₂_cell I (.inl α)).trans (pathLift_map₂_cell I.restrict α).symm)
-  exact eq_of_heq
-    (congr_arg_heq (fun K : StrictPseudofunctor S.Free (Bicategory.Paths C) ↦ K.map₂ η) h)
-
-variable {R : Type w'} [CommRing R] [∀ a b : C, Preadditive (a ⟶ b)]
-  [∀ a b : C, Linear R (a ⟶ b)] [LocallyPreadditive C] [LocallyLinear R C]
-
-/-- The linear pseudofunctor induced by an interpretation of `S.addCells New` restricts along the
-inclusion to the linear pseudofunctor induced by the restricted interpretation. -/
-theorem linearLift_map₂_linearInclusion (I : (S.addCells New).Interpretation C)
-    {x y : S.LinearFree R} {f g : x ⟶ y} (η : f ⟶ g) :
-    (I.linearLift R).map₂ ((addCells.linearInclusion New R).map₂ η) =
-      (I.restrict.linearLift R).map₂ η := by
-  obtain ⟨x⟩ := x
-  obtain ⟨y⟩ := y
-  -- Restate over the 1-morphisms of the free 2-category, where linear induction applies.
-  suffices H : ∀ (f g : x ⟶ y) (η : (Linearization.embedding R).map f ⟶
-      (Linearization.embedding R).map g), (I.linearLift R).map₂
-        ((addCells.linearInclusion New R).map₂ η) = (I.restrict.linearLift R).map₂ η from H f g η
-  intro f g η
-  induction η using Linearization.hom₂_induction_on with
-  | zero =>
-    simp only [PrelaxFunctor.LocallyAdditive.map₂_zero]
-    exact PrelaxFunctor.LocallyAdditive.map₂_zero (I.linearLift R).toPrelaxFunctor _ _
-  | embedding_map₂ θ =>
-    rw [addCells.linearInclusion_map₂_embedding_map₂, Linearization.lift_map₂_embedding_map₂]
-    exact (Linearization.lift_map₂_embedding_map₂ (R := R) I.lift _).trans
-      (lift_map₂_inclusion I θ)
-  | add η θ h h' =>
-    simp only [PrelaxFunctor.LocallyAdditive.map₂_add, h, h']
-    rfl
-  | smul r η h =>
-    simp only [PrelaxFunctor.LocallyLinear.map₂_smul, h]
-    rfl
-
-/-- The action on matrices of the linear pseudofunctor induced by an interpretation of
-`S.addCells New` restricts along the inclusion to that of the restricted interpretation. -/
-theorem mapMat_map_linearInclusion (I : (S.addCells New).Interpretation C) {x y : S.LinearFree R}
-    {M N : Mat_ (x ⟶ y)} (η : M ⟶ N) :
-    ((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map
-        (((addCells.linearInclusion New R).toPrelaxFunctor.mapMat_ x y).map η) =
-      ((I.restrict.linearLift R).toPrelaxFunctor.mapMat_ x y).map η := by
-  ext i j
-  exact linearLift_map₂_linearInclusion I (η i j)
-
-end Interpretation
 
 /-! ### Adjoining inverses -/
 
@@ -397,6 +193,7 @@ theorem inverseMatrix_apply (I : (S.adjoinInverses D).Interpretation C) (t : D.I
 
 /-- The linear pseudofunctor induced by an interpretation of `S.adjoinInverses D` sends the matrix
 of adjoined generators to the matrix of their images. -/
+@[simp]
 theorem mapMat_map_inverse (I : (S.adjoinInverses D).Interpretation C) (t : D.Index) :
     ((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.inverse t) = I.inverseMatrix t := by
   ext j i
@@ -476,12 +273,26 @@ theorem inverseCells_mk (I : S.Interpretation C)
 
 /-- Extending by the entries of the inverse matrices makes the matrices of adjoined generators the
 inverse matrices. -/
+@[simp]
 theorem inverseMatrix_extend_inverseCells (I : S.Interpretation C)
     (h : ∀ t, IsIso (((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t))) (t : D.Index) :
     (I.extend (inverseCells I h)).inverseMatrix t =
       inv (((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t)) := by
   ext j i
-  rfl
+  -- The restriction of the extension is `I` (`restrict_extend`), so both matrices have entries in
+  -- the same types; the entry on the left is the value of the extension on an adjoined generator.
+  exact (inverseMatrix_apply _ t j i).trans
+    ((extend_cell_inr I (inverseCells I h) _).trans (inverseCells_mk I h t j i))
+
+/-- The extension by the entries of the inverse matrices of an interpretation of `S` which satisfies
+`rels` satisfies the relations with adjoined inverses. -/
+theorem satisfies_extend_inverseCells {rels : S.LinearRelations R} (I : S.Interpretation C)
+    (hI : I.Satisfies rels)
+    (h : ∀ t, IsIso (((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t))) :
+    (I.extend (inverseCells I h)).Satisfies (adjoinInversesRelations rels D) :=
+  (satisfies_adjoinInversesRelations_iff _).2 ⟨hI, fun t ↦ by
+    rw [inverseMatrix_extend_inverseCells]
+    exact ⟨@IsIso.hom_inv_id _ _ _ _ _ (h t), @IsIso.inv_hom_id _ _ _ _ _ (h t)⟩⟩
 
 /-- An interpretation of `S.adjoinInverses D` satisfying the relations is the extension of its
 restriction by the entries of the inverse matrices. -/
@@ -514,10 +325,7 @@ def adjoinInversesInterpretationEquiv (rels : S.LinearRelations R) (D : S.Matrix
   toFun I := ⟨I.val.restrict, (I.val.satisfies_adjoinInversesRelations_iff.1 I.property).1,
     fun t ↦ ⟨I.val.inverseMatrix t, (I.val.satisfies_adjoinInversesRelations_iff.1 I.property).2 t⟩⟩
   invFun I := ⟨I.val.extend (Interpretation.inverseCells I.val I.property.2),
-    (Interpretation.satisfies_adjoinInversesRelations_iff _).2 ⟨I.property.1, fun t ↦ by
-      rw [Interpretation.inverseMatrix_extend_inverseCells]
-      exact ⟨@IsIso.hom_inv_id _ _ _ _ _ (I.property.2 t),
-        @IsIso.inv_hom_id _ _ _ _ _ (I.property.2 t)⟩⟩⟩
+    Interpretation.satisfies_extend_inverseCells I.val I.property.1 I.property.2⟩
   left_inv I := Subtype.ext (Interpretation.extend_inverseCells_restrict I.val I.property _)
   right_inv _ := rfl
 
@@ -544,27 +352,41 @@ namespace Presented
 
 variable (rels : S.LinearRelations R) (D : S.MatrixFamily R)
 
+/-- In the `2`-category presented by `S.adjoinInverses D` and `adjoinInversesRelations rels D`, the
+matrix of adjoined generators is a right inverse of the image of the matrix of `D`. -/
+@[reassoc]
+theorem mapMat_map_adjoinInverses_comp_inverse (t : D.Index) :
+    ((quotientFunctor (adjoinInversesRelations rels D)).toPrelaxFunctor.mapMat_ _ _).map
+        (((addCells.linearInclusion D.InverseCell R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t)) ≫
+      ((quotientFunctor (adjoinInversesRelations rels D)).toPrelaxFunctor.mapMat_ _ _).map
+        (D.inverse t) = 𝟙 _ := by
+  rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_id]
+  ext i i'
+  exact map₂_eq (mem_adjoinInversesRelations_iff.2 (.hom_inv t i i'))
+
+/-- In the `2`-category presented by `S.adjoinInverses D` and `adjoinInversesRelations rels D`, the
+matrix of adjoined generators is a left inverse of the image of the matrix of `D`. -/
+@[reassoc]
+theorem mapMat_map_inverse_comp_adjoinInverses (t : D.Index) :
+    ((quotientFunctor (adjoinInversesRelations rels D)).toPrelaxFunctor.mapMat_ _ _).map
+        (D.inverse t) ≫
+      ((quotientFunctor (adjoinInversesRelations rels D)).toPrelaxFunctor.mapMat_ _ _).map
+        (((addCells.linearInclusion D.InverseCell R).toPrelaxFunctor.mapMat_ _ _).map
+          (D.mat t)) = 𝟙 _ := by
+  rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_id]
+  ext j j'
+  exact map₂_eq (mem_adjoinInversesRelations_iff.2 (.inv_hom t j j'))
+
 /-- In the `2`-category presented by `S.adjoinInverses D` and `adjoinInversesRelations rels D`, each
 matrix of `D` becomes an isomorphism. -/
 theorem isIso_mapMat_map_adjoinInverses (t : D.Index) :
     IsIso ((((addCells.linearInclusion D.InverseCell R).comp
       (quotientFunctor (adjoinInversesRelations rels D))).toPrelaxFunctor.mapMat_ _ _).map
         (D.mat t)) := by
-  -- The composite acts on matrices as the quotient functor `Q` after the inclusion `ι`.
-  let Q := (quotientFunctor (adjoinInversesRelations rels D)).toPrelaxFunctor.mapMat_
-    ((addCells.linearInclusion D.InverseCell R).obj ⟨⟨D.src t⟩⟩)
-    ((addCells.linearInclusion D.InverseCell R).obj ⟨⟨D.tgt t⟩⟩)
-  let ι := (addCells.linearInclusion D.InverseCell R).toPrelaxFunctor.mapMat_
-    ⟨⟨D.src t⟩⟩ ⟨⟨D.tgt t⟩⟩
-  have hom_inv : Q.map (ι.map (D.mat t) ≫ D.inverse t) = Q.map (𝟙 _) := by
-    ext i i'
-    exact map₂_eq (mem_adjoinInversesRelations_iff.2 (.hom_inv t i i'))
-  have inv_hom : Q.map (D.inverse t ≫ ι.map (D.mat t)) = Q.map (𝟙 _) := by
-    ext j j'
-    exact map₂_eq (mem_adjoinInversesRelations_iff.2 (.inv_hom t j j'))
-  exact ⟨Q.map (D.inverse t),
-    (Q.map_comp _ _).symm.trans (hom_inv.trans (Q.map_id _)),
-    (Q.map_comp _ _).symm.trans (inv_hom.trans (Q.map_id _))⟩
+  have h := PrelaxFunctor.mapMat_comp_map (addCells.linearInclusion D.InverseCell R).toPrelaxFunctor
+    (quotientFunctor (adjoinInversesRelations rels D)).toPrelaxFunctor (D.mat t)
+  exact h ▸ ⟨_, mapMat_map_adjoinInverses_comp_inverse rels D t,
+    mapMat_map_inverse_comp_adjoinInverses rels D t⟩
 
 end Presented
 
@@ -615,5 +437,108 @@ theorem adjoinInversesEquiv_apply_val [Bicategory.Strict C] (rels : S.LinearRela
     (adjoinInversesEquiv C rels D F).val = (Interpretation.ofStrictPseudofunctor
       ((Linearization.embedding R).comp ((Presented.quotientFunctor _).comp F.val))).restrict := by
   simp [adjoinInversesEquiv]
+
+@[simp]
+theorem adjoinInversesEquiv_symm_apply_val [Bicategory.Strict C] (rels : S.LinearRelations R)
+    (D : S.MatrixFamily R)
+    (I : {I : S.Interpretation C // I.Satisfies rels ∧
+      ∀ t, IsIso (((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t))}) :
+    ((adjoinInversesEquiv C rels D).symm I).val = Interpretation.strictPresentedLift
+      (I.val.satisfies_extend_inverseCells I.property.1 I.property.2) := by
+  rw [adjoinInversesEquiv, Equiv.symm_trans_apply, Equiv.symm_symm,
+    presentedInterpretationEquiv_apply_val]
+  -- Both sides lift the same interpretation (`adjoinInversesInterpretationEquiv_symm_apply_val`),
+  -- with two proofs that it satisfies the relations.
+  rfl
+
+private theorem strictLinearLift_adjoinInversesEquiv_apply [Bicategory.Strict C]
+    (rels : S.LinearRelations R) (D : S.MatrixFamily R)
+    (F : {F : StrictPseudofunctor ((S.adjoinInverses D).Presented (adjoinInversesRelations rels D))
+      C // F.toPrelaxFunctor.LocallyLinear R}) :
+    (adjoinInversesEquiv C rels D F).val.strictLinearLift R =
+      (addCells.linearInclusion D.InverseCell R).comp
+        ((Presented.quotientFunctor (adjoinInversesRelations rels D)).comp F.val) := by
+  have := F.property
+  rw [adjoinInversesEquiv_apply_val, ← Interpretation.linearInclusion_comp_strictLinearLift,
+    Interpretation.strictLinearLift, Interpretation.strictLift_ofStrictPseudofunctor,
+    Linearization.strictLift_embedding_comp]
+
+/-- The strict pseudofunctor out of `S.Presented rels` corresponding to `F` is the restriction of
+`F` along the inclusion of generators. -/
+@[simp]
+theorem quotientFunctor_comp_adjoinInversesPresentedEquiv_apply [Bicategory.Strict C]
+    (rels : S.LinearRelations R) (D : S.MatrixFamily R)
+    (F : {F : StrictPseudofunctor ((S.adjoinInverses D).Presented (adjoinInversesRelations rels D))
+      C // F.toPrelaxFunctor.LocallyLinear R}) :
+    (Presented.quotientFunctor rels).comp (adjoinInversesPresentedEquiv C rels D F).val.val =
+      (addCells.linearInclusion D.InverseCell R).comp
+        ((Presented.quotientFunctor (adjoinInversesRelations rels D)).comp F.val) := by
+  have h : (adjoinInversesPresentedEquiv C rels D F).val.val =
+      Interpretation.strictPresentedLift (adjoinInversesEquiv C rels D F).property.1 :=
+    presentedInterpretationEquiv_apply_val rels _
+  rw [h, TwoIdeal.quotientFunctor_comp_strictLift, strictLinearLift_adjoinInversesEquiv_apply]
+
+/-- The strict pseudofunctor out of the presentation with adjoined inverses corresponding to `G`
+restricts to `G` along the inclusion of generators. -/
+@[simp]
+theorem linearInclusion_comp_adjoinInversesPresentedEquiv_symm_apply [Bicategory.Strict C]
+    (rels : S.LinearRelations R) (D : S.MatrixFamily R)
+    (G : {F : {F : StrictPseudofunctor (S.Presented rels) C // F.toPrelaxFunctor.LocallyLinear R} //
+      ∀ t, have := F.property
+        IsIso ((((Presented.quotientFunctor rels).comp F.val).toPrelaxFunctor.mapMat_ _ _).map
+          (D.mat t))}) :
+    (addCells.linearInclusion D.InverseCell R).comp
+        ((Presented.quotientFunctor (adjoinInversesRelations rels D)).comp
+          ((adjoinInversesPresentedEquiv C rels D).symm G).val) =
+      (Presented.quotientFunctor rels).comp G.val.val := by
+  rw [← quotientFunctor_comp_adjoinInversesPresentedEquiv_apply, Equiv.apply_symm_apply]
+
+omit [∀ a b : C, Linear R (a ⟶ b)] [LocallyPreadditive C] [LocallyLinear R C] in
+private theorem inv_mapMat_map_apply_heq {F G : StrictPseudofunctor (S.LinearFree R) C}
+    [F.toPrelaxFunctor.LocallyAdditive] [G.toPrelaxFunctor.LocallyAdditive] (h : F = G)
+    {x y : S.LinearFree R} {M N : Mat_ (x ⟶ y)} (η : M ⟶ N)
+    [IsIso ((F.toPrelaxFunctor.mapMat_ x y).map η)] [IsIso ((G.toPrelaxFunctor.mapMat_ x y).map η)]
+    (j : N.ι) (i : M.ι) :
+    HEq (inv ((F.toPrelaxFunctor.mapMat_ x y).map η) j i)
+      (inv ((G.toPrelaxFunctor.mapMat_ x y).map η) j i) := by
+  subst h
+  rfl
+
+/-- The strict pseudofunctor out of the presentation with adjoined inverses corresponding to `G`
+sends the adjoined generators to the entries of the inverses of the images under `G` of the matrices
+of `D`, up to the equalities of their boundaries. -/
+theorem adjoinInversesPresentedEquiv_symm_map₂_cell_heq [Bicategory.Strict C]
+    (rels : S.LinearRelations R) (D : S.MatrixFamily R)
+    (G : {F : {F : StrictPseudofunctor (S.Presented rels) C // F.toPrelaxFunctor.LocallyLinear R} //
+      ∀ t, have := F.property
+        IsIso ((((Presented.quotientFunctor rels).comp F.val).toPrelaxFunctor.mapMat_ _ _).map
+          (D.mat t))}) (t : D.Index) (j : (D.cod t).ι) (i : (D.dom t).ι) :
+    have := G.val.property
+    have := G.property t
+    HEq (((adjoinInversesPresentedEquiv C rels D).symm G).val.map₂
+        (Presented.cell (S := S.adjoinInverses D) (adjoinInversesRelations rels D)
+          (.inr (.mk t j i))))
+      (inv ((((Presented.quotientFunctor rels).comp G.val.val).toPrelaxFunctor.mapMat_ _ _).map
+        (D.mat t)) j i) := by
+  have := G.val.property
+  have := G.property t
+  -- `F` is the extension of its restriction `I` to `S` by the entries of the inverse matrices.
+  let F := (adjoinInversesPresentedEquiv C rels D).symm G
+  let I := adjoinInversesEquiv C rels D F
+  have : IsIso (((I.val.strictLinearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t)) :=
+    I.property.2 t
+  have hF : F.val = Interpretation.strictPresentedLift
+      (I.val.satisfies_extend_inverseCells I.property.1 I.property.2) := by
+    rw [← adjoinInversesEquiv_symm_apply_val, Equiv.symm_apply_apply]
+  have hI : I.val.strictLinearLift R = (Presented.quotientFunctor rels).comp G.val.val :=
+    (strictLinearLift_adjoinInversesEquiv_apply rels D F).trans
+      (linearInclusion_comp_adjoinInversesPresentedEquiv_symm_apply rels D G)
+  refine (congr_arg_heq (fun K : StrictPseudofunctor _ C ↦ K.map₂ (Presented.cell
+    (S := S.adjoinInverses D) (adjoinInversesRelations rels D) (.inr (.mk t j i)))) hF).trans ?_
+  refine HEq.trans (heq_of_eq ?_) (inv_mapMat_map_apply_heq hI (D.mat t) j i)
+  -- The lift to the presented `2`-category takes the value of the extension on the generator.
+  exact (Linearization.lift_map₂_embedding_map₂ (R := R) (Interpretation.lift _) _).trans
+    ((Interpretation.lift_map₂_cell _ _).trans
+      (Interpretation.inverseCells_mk I.val I.property.2 t j i))
 
 end TauCeti.TwoComputad

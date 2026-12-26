@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
-public import Mathlib.CategoryTheory.Preadditive.Mat
 public import TauCeti.CategoryTheory.Bicategory.Linear.Basic
+public import TauCeti.CategoryTheory.Preadditive.Mat
 
 /-!
 # Linear 2-functors
@@ -85,14 +85,6 @@ theorem LocallyAdditive.map₂_zero (F : PrelaxFunctor B C) [F.LocallyAdditive]
   (F.mapFunctor a b).map_zero f g
 
 omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)] in
-/-- A locally additive functor preserves finite sums of `2`-morphisms. -/
-@[simp]
-theorem LocallyAdditive.map₂_sum (F : PrelaxFunctor B C) [F.LocallyAdditive] {a b : B}
-    {f g : a ⟶ b} {ι : Type*} (s : Finset ι) (η : ι → (f ⟶ g)) :
-    F.map₂ (∑ i ∈ s, η i) = ∑ i ∈ s, F.map₂ (η i) :=
-  (F.mapFunctor a b).map_sum η s
-
-omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)] in
 /-- The identity is locally additive. -/
 instance LocallyAdditive.id : (PrelaxFunctor.id B).LocallyAdditive where
 
@@ -106,34 +98,22 @@ instance LocallyAdditive.comp (F : PrelaxFunctor B C) (G : PrelaxFunctor C D)
 omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)] in
 /-- A locally additive functor acts on the additive envelopes `Mat_ (a ⟶ b)` of the hom-categories:
 it applies `F.map` to each `1`-morphism of a finite family and `F.map₂` to each entry of a matrix of
-`2`-morphisms. When the `2`-morphisms of `B` and of `C` lie in the same universe, this is
-`(F.mapFunctor a b).mapMat_`; unlike `CategoryTheory.Functor.mapMat_`, it allows different
-universes. -/
-@[expose, simps]
-def mapMat_ (F : PrelaxFunctor B C) [F.LocallyAdditive] (a b : B) :
-    Mat_ (a ⟶ b) ⥤ Mat_ (F.obj a ⟶ F.obj b) where
-  obj M := ⟨M.ι, fun i ↦ F.map (M.X i)⟩
-  map η i j := F.map₂ (η i j)
-  map_id M := by
-    ext i j
-    by_cases h : i = j
-    · subst h
-      simp
-    · exact (congrArg F.map₂ (Mat_.id_apply_of_ne M i j h)).trans
-        ((LocallyAdditive.map₂_zero F _ _).trans (Mat_.id_apply_of_ne _ i j h).symm)
-  map_comp η θ := by
-    ext i k
-    -- The entries of a composite of matrices are sums of composites (`Mat_.comp_apply`).
-    simp only [Mat_.comp_apply, LocallyAdditive.map₂_sum, PrelaxFunctor.map₂_comp]
-    rfl
+`2`-morphisms. This is the additive functor induced on matrices by `F.mapFunctor a b`; the
+`2`-morphisms of `B` and of `C` may lie in different universes, which
+`CategoryTheory.Functor.mapMat_` does not allow. -/
+abbrev mapMat_ (F : PrelaxFunctor B C) [F.LocallyAdditive] (a b : B) :
+    Mat_ (a ⟶ b) ⥤ Mat_ (F.obj a ⟶ F.obj b) :=
+  (F.mapFunctor a b).mapMatOfUniverse
 
-omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)] in
-/-- The action of a locally additive functor on matrices of `2`-morphisms is additive. -/
-instance mapMat_additive (F : PrelaxFunctor B C) [F.LocallyAdditive] (a b : B) :
-    (F.mapMat_ a b).Additive where
-  map_add {_ _ η θ} := by
-    ext i j
-    exact LocallyAdditive.map₂_add (η i j) (θ i j)
+omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)]
+  [∀ a b : D, Linear R (a ⟶ b)] in
+/-- A composite of locally additive functors acts on matrices of `2`-morphisms by the composite of
+the actions. -/
+@[simp]
+theorem mapMat_comp_map (F : PrelaxFunctor B C) [F.LocallyAdditive] (G : PrelaxFunctor C D)
+    [G.LocallyAdditive] {a b : B} {M N : Mat_ (a ⟶ b)} (η : M ⟶ N) :
+    ((F.comp G).mapMat_ a b).map η = (G.mapMat_ _ _).map ((F.mapMat_ a b).map η) :=
+  Functor.mapMatOfUniverse_comp_map (F.mapFunctor a b) (G.mapFunctor _ _) η
 
 variable (F : PrelaxFunctor B C) [F.LocallyLinear R]
 
