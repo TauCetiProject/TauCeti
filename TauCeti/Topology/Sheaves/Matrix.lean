@@ -63,6 +63,12 @@ theorem existsUnique_matrix_of_cover
 
 end
 
+-- Express the ring homomorphism action using the concrete category coercion used by restrictions.
+private theorem map_mul_of_ringCat {S T : RingCat.{u}} (f : S ⟶ T) {k : Type*} [Fintype k]
+    (L : Matrix m k S) (M : Matrix k n S) :
+    (L * M).map f = L.map f * M.map f :=
+  Matrix.map_mul (f := f.hom) (L := L) (M := M)
+
 variable (R : Sheaf RingCat.{u} X) (V : ι → Opens X) (j : ∀ i, V i ⟶ U) (hc : U ≤ iSup V)
 
 section
@@ -85,16 +91,17 @@ theorem isUnit_matrix_iff_of_cover (A : Matrix m m (R.obj.obj (op U))) :
     (fun i ↦ (↑(G i)⁻¹ : Matrix m m (R.obj.obj (op (V i))))) (fun i k ↦ by
       have e := congrArg (fun u ↦ (u⁻¹).val) (he i k)
       rw [Units.coe_map_inv, Units.coe_map_inv] at e
+      -- The monoid hom induced by mapMatrix acts entrywise by the underlying RingCat map.
       exact e)
   refine ⟨⟨A, B, ?_, ?_⟩, rfl⟩
   · apply R.matrix_ext_of_cover V j hc
     intro i
-    erw [Matrix.map_mul (f := (R.obj.map (j i).op).hom)]
+    rw [map_mul_of_ringCat (R.obj.map (j i).op)]
     rw [hB, Matrix.map_one _ (map_zero _) (map_one _)]
     exact IsUnit.mul_val_inv (h i)
   · apply R.matrix_ext_of_cover V j hc
     intro i
-    erw [Matrix.map_mul (f := (R.obj.map (j i).op).hom)]
+    rw [map_mul_of_ringCat (R.obj.map (j i).op)]
     rw [hB, Matrix.map_one _ (map_zero _) (map_one _)]
     exact IsUnit.val_inv_mul (h i)
 
@@ -129,13 +136,13 @@ theorem mul_map_eq_map_mul_iff_of_cover (A : Matrix m m (R.obj.obj (op W)))
   constructor
   · intro he k
     rw [← left, ← right]
-    erw [← Matrix.map_mul (f := (R.obj.map (jW k).op).hom),
-      ← Matrix.map_mul (f := (R.obj.map (jW k).op).hom), he]
+    rw [← map_mul_of_ringCat (R.obj.map (jW k).op),
+      ← map_mul_of_ringCat (R.obj.map (jW k).op), he]
   · intro he
     apply R.matrix_ext_of_cover W' jW hW
     intro k
-    erw [Matrix.map_mul (f := (R.obj.map (jW k).op).hom),
-      Matrix.map_mul (f := (R.obj.map (jW k).op).hom)]
+    rw [map_mul_of_ringCat (R.obj.map (jW k).op),
+      map_mul_of_ringCat (R.obj.map (jW k).op)]
     rw [left, right, he]
 
 include hc hW hn in
