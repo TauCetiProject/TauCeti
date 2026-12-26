@@ -53,7 +53,8 @@ real absolute value, the other results for values in any linearly ordered semifi
   `Matrix.exists_abv_det_submatrix_eq_prod_abv_rectDiag`: `v d₀ ⋯ v dₖ₋₁` is the largest absolute
   value of a `k × k` minor of `M`. The upper bound holds for all matrices `U` and `V` over `O_v`,
   invertible or not.
-* `Matrix.rectDiag_ne_zero_iff_lt_rank`: the nonzero diagonal entries are the first `rank M`.
+* `Matrix.rectDiag_ne_zero_iff_lt_rank_of_isNonarchimedean`: the nonzero diagonal entries are the
+  first `rank M`.
 * `Matrix.card_lt_abv_rectDiag_le_rank`: the perturbation bound.
 
 ## References
@@ -212,7 +213,8 @@ theorem exists_abv_det_submatrix_eq_prod_abv_rectDiag (hD : D.IsRectDiag)
 /-- **The rank counts the nonzero elementary divisors.** If `M = U * D * V` with `U`, `V`
 invertible over the valuation ring and `D` rectangular diagonal with diagonal entries of decreasing
 absolute value, then the nonzero diagonal entries of `D` are exactly the first `rank M`. -/
-theorem rectDiag_ne_zero_iff_lt_rank (hD : D.IsRectDiag) (hd : Antitone fun i ↦ v (D.rectDiag i))
+theorem rectDiag_ne_zero_iff_lt_rank_of_isNonarchimedean (hD : D.IsRectDiag)
+    (hd : Antitone fun i ↦ v (D.rectDiag i))
     (h : M = (GeneralLinearGroup.map (v.valuationSubring hv).subtype U).val * D *
       (GeneralLinearGroup.map (v.valuationSubring hv).subtype V).val) (i : Fin m) :
     D.rectDiag i ≠ 0 ↔ (i : ℕ) < M.rank := by
