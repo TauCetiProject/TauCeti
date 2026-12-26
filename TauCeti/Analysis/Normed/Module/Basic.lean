@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.BigOperators.Module
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Module.Basic
 
@@ -37,10 +39,13 @@ normed spaces:
   satisfy `‖u i‖ ≤ C` (or perturbations satisfy `‖u i - v i‖ ≤ δ`) on `s`, the scalar-weighted sum
   `∑ i ∈ s, a i • u i` (or difference `∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i`) has norm at most
   `(∑ i ∈ s, ‖a i‖) * C` (respectively `(∑ i ∈ s, ‖a i‖) * δ`).
+* `TauCeti.norm_sum_smul_le_add_of_norm_sub_le`: moving each coefficient by at most `r`
+  changes the norm of the finite sum by at most `r ∑ i ∈ s, ‖x i‖`.
 * `TauCeti.norm_sum_range_smul_le_of_bounded_prefix` bounds a weighted sum by the prefix bound
   times the sum of the last weight's norm and the variation, using `Finset.sum_range_by_parts`.
   The nonnegative decreasing case gives `TauCeti.norm_sum_range_smul_le_of_antitoneOn` and
-  the interval bound `TauCeti.norm_sum_Ioc_smul_le`.
+  its finite-tuple form `TauCeti.norm_sum_fin_smul_le_of_antitone`, as well as the interval
+  bound `TauCeti.norm_sum_Ioc_smul_le`.
 * `TauCeti.norm_sqrt_smul_sq`: scaling a vector by `√a`, `a ≥ 0`, multiplies its squared norm by
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
@@ -201,6 +206,21 @@ theorem norm_sum_smul_sub_smul_le {ι A E : Type*} [SeminormedAddGroup A]
   simpa only [smul_sub, Finset.sum_sub_distrib] using
     norm_sum_smul_le_sum_norm_mul (a := a) huv
 
+/-- Moving coefficients by at most `r` changes the norm of their finite sum by at most
+`r ∑ i ∈ s, ‖x i‖`. -/
+theorem norm_sum_smul_le_add_of_norm_sub_le {ι A E : Type*} [SeminormedRing A]
+    [SeminormedAddCommGroup E] [Module A E] [IsBoundedSMul A E] {s : Finset ι}
+    {u θ : ι → A} {r : ℝ}
+    (h : ∀ i ∈ s, ‖u i - θ i‖ ≤ r) (x : ι → E) :
+    ‖∑ i ∈ s, u i • x i‖ ≤ ‖∑ i ∈ s, θ i • x i‖ + r * ∑ i ∈ s, ‖x i‖ := by
+  calc ‖∑ i ∈ s, u i • x i‖ = ‖∑ i ∈ s, θ i • x i + ∑ i ∈ s, (u i - θ i) • x i‖ := by
+        simp [sub_smul, Finset.sum_sub_distrib]
+    _ ≤ ‖∑ i ∈ s, θ i • x i‖ + r * ∑ i ∈ s, ‖x i‖ := by
+        refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
+        simpa only [div_one, mul_comm] using
+          norm_sum_smul_le_sum_div_mul (r := fun _ ↦ 1) (fun _ _ ↦ one_pos)
+            (a := fun i ↦ u i - θ i) (fun i hi ↦ by simpa using h i hi)
+
 section SummationByParts
 
 open Finset
@@ -238,6 +258,33 @@ theorem norm_sum_range_smul_le_of_antitoneOn {E : Type*} [SeminormedAddCommGroup
     rw [Real.norm_of_nonneg hw₀, hvar]
     ring
   simpa only [htotal] using norm_sum_range_smul_le_of_bounded_prefix (w := w) ha
+
+/-- **Abel's inequality** for a finite tuple. If every prefix sum `∑ j ∈ Iic k, x j` has norm at
+most `B` and the weights decrease in `[0, C]`, then the full weighted sum `∑ i, a i • x i` has
+norm at most `B * C`, where `B` and `C` are nonnegative. -/
+theorem norm_sum_fin_smul_le_of_antitone {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
+    [IsBoundedSMul ℝ E] {n : ℕ} {x : Fin n → E} {a : Fin n → ℝ} {B C : ℝ}
+    (hB : 0 ≤ B) (hC : 0 ≤ C) (hx : ∀ k, ‖∑ j ∈ Iic k, x j‖ ≤ B) (ha : Antitone a)
+    (ha₀ : ∀ i, 0 ≤ a i) (ha₁ : ∀ i, a i ≤ C) :
+    ‖∑ i, a i • x i‖ ≤ B * C := by
+  let w (i : ℕ) := if hi : i < n then a ⟨i, hi⟩ else 0
+  let v (i : ℕ) := if hi : i < n then x ⟨i, hi⟩ else 0
+  have hpref (k : ℕ) (hk : k ≤ n) : ‖∑ j ∈ range k, v j‖ ≤ B := by
+    rcases k with _ | k
+    · simpa using hB
+    · let i : Fin n := ⟨k, hk⟩
+      rw [← Fin.sum_Iic_eq_sum_range v i]
+      simpa [v] using hx i
+  have hw : AntitoneOn w (Set.Iio n) := by
+    intro i hi j hj hij
+    simp only [Set.mem_Iio] at hi hj
+    simpa [w, hi, hj] using ha (Fin.mk_le_mk.mpr hij : (⟨i, hi⟩ : Fin n) ≤ ⟨j, hj⟩)
+  have hw₀ : 0 ≤ w (n - 1) := by simp only [w]; split <;> simp [ha₀]
+  have hw₁ : w 0 ≤ C := by simp only [w]; split <;> simp [ha₁, hC]
+  have h := (norm_sum_range_smul_le_of_antitoneOn hpref hw hw₀).trans
+    (mul_le_mul_of_nonneg_left hw₁ hB)
+  rw [← Fin.sum_univ_eq_sum_range (fun i ↦ w i • v i)] at h
+  simpa [w, v] using h
 
 /-- **Abel's inequality** for a block of a series. If the partial sums `∑ k ∈ Icc 1 n, a k`
 for `K ≤ n ≤ max K M` have norm at most `B`, and the real weights are antitone on `(K, M]` with

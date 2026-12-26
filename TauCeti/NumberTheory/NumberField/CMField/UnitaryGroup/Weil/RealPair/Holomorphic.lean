@@ -156,10 +156,11 @@ theorem polyVector_prod_mem_holomorphicVectors (ho : IsPosFirstOrder s o)
         (∏ w, MvPolynomial.rename (fun i ↦ (w, i)) (P w)) ∈
       holomorphicVectors Φ s 1 γ' o u := by
   refine (mem_holomorphicVectors_iff 0).2 fun ℓ ↦ ?_
-  have h (x : InfinitePlace E → unitaryGroup s) (w : InfinitePlace E) :
-      fockUnitaryAt Φ w s ((fockUnitaryEquiv Φ s).symm x) = x w := by
-    rw [← fockUnitaryEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
-  simp only [realPairWeil_apply, h, map_one]
+  have h (x : InfinitePlace E → unitaryGroup s) :
+      realPairWeil Φ s (1 : n' → ℤˣ) 0 γ' ((fockUnitaryEquiv Φ s).symm x, 1) =
+        piPairWeil (1 : n' → ℤˣ) s (InfinitePlace E) 0 (-γ') (1, x) := by
+    rw [← map_one (fockUnitaryEquiv Φ (1 : n' → ℤˣ)).symm, realPairWeil_fockUnitaryEquiv_symm]
+  simp only [h]
   exact isHolOfWeight_piPairWeil_right ho hm
     (fun w c ↦ by rw [hu, Pi.neg_apply]; push_cast; ring) hP hlow ℓ
 

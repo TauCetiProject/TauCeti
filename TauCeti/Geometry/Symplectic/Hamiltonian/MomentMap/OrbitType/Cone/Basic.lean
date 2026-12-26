@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linea
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Splitting
 public import TauCeti.Topology.Algebra.GroupAction.OpenCone
+import TauCeti.GroupTheory.GroupAction.Stabilizer.DistribMulAction
+import TauCeti.GroupTheory.GroupAction.Stabilizer.GroupWithZero
 
 /-!
 # The reduced space of a linear symplectic representation is a cone
@@ -85,6 +87,9 @@ most singular stratum `V^K` of the model is `V^K × {apex}`.
   is the image under the cone homeomorphism of the orbit of the projection of `v` onto `W`.
 * `TauCeti.SymplecticForm.snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq_apex_iff`: the orbit
   of `v` lies over the apex exactly when `v` is a fixed vector.
+* `exists_stabilizer_eq_map_conj_of_snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq`, in the
+  namespace `TauCeti.SymplecticForm`: off the apex, the stabilizer of `v` is conjugate to that of
+  the point of the link under `[v]`.
 
 ## References
 
@@ -377,6 +382,32 @@ theorem snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq_apex_iff
   · intro h
     rw [linearActionZeroLevelHomeomorphProdOpenCone_mk_of_mem hω hfix hρ v
       ((Representation.mem_invariants _ _).2 fun k ↦ h k)]
+
+/-- **Orbit types are constant along the rays of the model.** If the orbit of a point `v` of the
+zero level is sent to a point `(u, (t, [x]))` with `t > 0`, off the apex, then the stabilizer of `v`
+is conjugate to that of the point `x` of the link: it depends neither on `u` nor on `t`. -/
+theorem exists_stabilizer_eq_map_conj_of_snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq
+    {v : (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0}
+    {x : hρ.link} {t : NNReal} (ht : 0 < t)
+    (h : (linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ (Quotient.mk _ v)).2 =
+      OpenCone.mk (Quotient.mk _ x) t) :
+    ∃ k : K, stabilizer K (v : V) = (stabilizer K (x : V)).map (MulAut.conj k).toMonoidHom := by
+  obtain ⟨u, hΨ⟩ : ∃ u, linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ
+      (Quotient.mk _ v) = (u, OpenCone.mk (Quotient.mk _ x) t) := ⟨_, Prod.ext rfl h⟩
+  have hu (g : K) : g • (u : V) = u := (Representation.mem_invariants _ _).1 u.property g
+  -- The orbit of `v` is that of `u + t • x`, whose stabilizer is that of `x`.
+  have h0 : linearActionMomentMap I K ω ((u : V) + (t : ℝ) • (x : V)) = 0 := by
+    rw [linearActionMomentMap_add_smul_of_mem_fixedPoints ω hω hu,
+      ((mem_normalZeroLevel hω).1 (hρ.mem_link.1 x.property).1).1, smul_zero]
+  have hstab : stabilizer K ((u : V) + (t : ℝ) • (x : V)) = stabilizer K (x : V) :=
+    (stabilizer_add_eq_right_of_mem_fixedPoints hu _).trans
+      (stabilizer_smul_eq_right₀ (NNReal.coe_ne_zero.2 ht.ne') _)
+  rw [← (linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ).eq_symm_apply,
+    linearActionZeroLevelHomeomorphProdOpenCone_symm_mk hω hfix hρ u x t h0] at hΨ
+  obtain ⟨k, hk⟩ := orbitRel_apply.1 (Quotient.exact hΨ)
+  refine ⟨k, ?_⟩
+  rw [← congrArg Subtype.val hk, SubMulAction.val_smul, stabilizer_smul_eq_stabilizer_map_conj,
+    hstab]
 
 end ProdOpenCone
 

@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.AdicCompletion.Frobenius
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 public import TauCeti.RingTheory.Perfectoid.Basic
 public import TauCeti.RingTheory.Perfectoid.Untilt
 
+import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.Algebra.Ring.NonZeroDivisors
+import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 
 /-!
 # Perfectoid Tate rings from integral perfectoid rings
@@ -37,6 +40,9 @@ power-bounded elements are `{x ∈ A | ∀ n, wₙ * x ∈ A₀}`, with `A₀ �
   perfectoid Tate ring (with `IsTateRing`, `CompleteSpace`, and `T2Space` inferred from the basis)
   when `π ∈ A₀⁰`, `π ^ p ∣ p`, `A₀` is `π`-adically complete and separated, and relative Frobenius
   `A₀ ⧸ (π) → A₀ ⧸ (π ^ p)` is bijective.
+* `TauCeti.Perfectoid.isPerfectoidTateRing_away_adicCompletion_of_bijective_frobeniusModPow`: the
+  same for `Â₀[1/π]`, with `Â₀` the `π`-adic completion of a ring `A₀` that need not be complete,
+  when `π ∈ A₀⁰`, `π ^ p ∣ p` and relative Frobenius `A₀ ⧸ (π) → A₀ ⧸ (π ^ p)` is bijective.
 
 ## References
 
@@ -164,6 +170,33 @@ theorem isPerfectoidTateRing_of_bijective_frobeniusModPow
   exact IsPerfectoidTateRing.of_bijective_frobeniusModPow
     (isOpen_range_algebraMap_of_hasBasis h) (isBounded_range_algebraMap_of_hasBasis h)
     (isPseudoUniformizer_algebraMap_of_hasBasis h) hϖp hbij'
+
+omit [Algebra A₀ A] in
+/-- **Perfectoid Tate rings from completions.** Let `π ∈ A₀` be a nonzerodivisor with `π ^ p ∣ p`
+and bijective relative Frobenius `A₀ ⧸ (π) → A₀ ⧸ (π ^ p)`; the ring `A₀` need not be `π`-adically
+complete. Let `Â₀` be its `π`-adic completion. Then `A = Â₀[1/π]` with its `π`-adic topology is a
+complete Hausdorff Tate ring and a perfectoid Tate ring. -/
+theorem isPerfectoidTateRing_away_adicCompletion_of_bijective_frobeniusModPow
+    [Algebra (AdicCompletion (span {π}) A₀) A]
+    [IsLocalization.Away (algebraMap A₀ (AdicCompletion (span {π}) A₀) π) A]
+    [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
+    (h : (𝓝 (0 : A)).HasBasis (fun _ : ℕ ↦ True) fun n ↦
+      (awayNhd (algebraMap A₀ (AdicCompletion (span {π}) A₀) π) A n : Set A))
+    (hdvd : π ^ p ∣ (p : A₀)) (hπ : π ∈ A₀⁰)
+    (hbij : Function.Bijective (frobeniusModPow p hdvd)) :
+    ∃ (_ : IsTateRing A) (_ : CompleteSpace A) (_ : T2Space A), IsPerfectoidTateRing p A := by
+  have hdvd' : algebraMap A₀ (AdicCompletion (span {π}) A₀) π ^ p ∣
+      (p : AdicCompletion (span {π}) A₀) := by
+    simpa using map_dvd (algebraMap A₀ (AdicCompletion (span {π}) A₀)) hdvd
+  have : IsAdicComplete (span {algebraMap A₀ (AdicCompletion (span {π}) A₀) π})
+      (AdicCompletion (span {π}) A₀) := by
+    simpa [map_span] using
+      AdicCompletion.isAdicComplete_self (span {π}) (Submodule.fg_span_singleton π)
+  have hπ' := isRegular_iff_mem_nonZeroDivisors.mp
+    (isRegular_iff_mem_nonZeroDivisors.mpr hπ).adicCompletion
+  exact ⟨isTateRing_of_hasBasis h, completeSpace_of_hasBasis h hπ', t2Space_of_hasBasis h hπ',
+    isPerfectoidTateRing_of_bijective_frobeniusModPow h hπ'
+      ((frobeniusModPow_adicCompletion_bijective_iff hdvd hdvd').mpr hbij)⟩
 
 end Roots
 

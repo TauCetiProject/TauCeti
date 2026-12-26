@@ -55,6 +55,12 @@ the currents of high order are not two-sided.
 * `TauCeti.ModuleTower.toLimRingHom`: the canonical ring homomorphism `A → lim A ⧸ Jₙ`.
 * `TauCeti.ModuleTower.toLimAlgHom`: the same map as a homomorphism of `R`-algebras.
 * `TauCeti.ModuleTower.limModule`: the module structure over `lim A ⧸ Jₙ` of a smooth `A`-module.
+* `TauCeti.ModuleTower.limLeftIdeal`: the kernel of a projection `lim A ⧸ Jₖ → A ⧸ Jₙ`, as a left
+  ideal of the completion.
+* `TauCeti.ModuleTower.limQuotientsMapAlgHom`: the algebra morphism of completions induced by a
+  continuous algebra morphism.
+* `TauCeti.ModuleTower.limQuotientsAutHom`: the action on the completion induced by a group action
+  by continuous algebra automorphisms.
 
 ## Main results
 
@@ -69,8 +75,13 @@ the currents of high order are not two-sided.
   `TauCeti.ModuleTower.exists_forall_limπ_limMul_eq_zero`: the kernels of the projections are left
   ideals satisfying the right-shift estimate.
 * `TauCeti.ModuleTower.continuous_limMul`: multiplication is continuous.
+* `TauCeti.ModuleTower.hasBasis_nhds_zero_limLeftIdeal`,
+  `TauCeti.ModuleTower.isLinearTopology_lim`: the kernels of the projections form a basis of
+  neighbourhoods of zero, so the topology is linear.
 * `TauCeti.ModuleTower.limQuotientsMap_limMul`: the map of completions induced by a continuous
   ring homomorphism is multiplicative.
+* `TauCeti.ModuleTower.eq_limQuotientsMapAlgHom`: the induced algebra morphism is the unique
+  continuous extension.
 
 ## References
 
@@ -538,6 +549,64 @@ theorem continuous_limMul :
   rw [limπ_limMul, hq₂, ← limπ_limMul, ← sub_eq_zero, ← map_sub, ← sub_limMul]
   exact hm _ (by rw [map_sub, hq₁, sub_self])
 
+/-! ### The kernels of the projections -/
+
+/-- **The kernel of the projection** `lim A ⧸ Jₖ → A ⧸ Jₙ`, as a left ideal of the completion with
+the ring structure `TauCeti.ModuleTower.limRing`. -/
+def limLeftIdeal (n : ℕ) :
+    letI := limRing (hJ := hJ) hJr
+    Submodule (quotients J hJ).lim (quotients J hJ).lim :=
+  letI := limRing (hJ := hJ) hJr
+  { carrier := LinearMap.ker ((quotients J hJ).limπ n)
+    add_mem' := add_mem
+    zero_mem' := zero_mem _
+    smul_mem' x _ hy := limπ_limMul_eq_zero hJr x hy }
+
+@[simp]
+theorem mem_limLeftIdeal {n : ℕ} {x : (quotients J hJ).lim} :
+    letI := limRing (hJ := hJ) hJr
+    x ∈ limLeftIdeal hJr n ↔ (quotients J hJ).limπ n x = 0 :=
+  Iff.rfl
+
+/-- The image of `a ∈ A` lies in the kernel of the `n`-th projection exactly when `a ∈ Jₙ`. -/
+theorem toLimQuotients_mem_limLeftIdeal_iff {n : ℕ} {a : A} :
+    letI := limRing (hJ := hJ) hJr
+    toLimQuotients J hJ a ∈ limLeftIdeal hJr n ↔ a ∈ J n := by
+  rw [mem_limLeftIdeal, limπ_apply, coe_toLimQuotients_apply, quotientsπ_eq_zero_iff]
+
+/-- **The right-shift estimate in the completion**, for the kernels of the projections as left
+ideals. -/
+theorem exists_forall_mul_mem_limLeftIdeal (y : (quotients J hJ).lim) (n : ℕ) :
+    letI := limRing (hJ := hJ) hJr
+    ∃ m, ∀ x ∈ limLeftIdeal (hJ := hJ) hJr m, x * y ∈ limLeftIdeal hJr n :=
+  exists_forall_limπ_limMul_eq_zero hJr y n
+
+/-- The kernels of the projections form a basis of neighbourhoods of zero in the completion. -/
+theorem hasBasis_nhds_zero_limLeftIdeal :
+    letI := limRing (hJ := hJ) hJr
+    (𝓝 (0 : (quotients J hJ).lim)).HasBasis (fun _ : ℕ ↦ True)
+      fun n ↦ (limLeftIdeal hJr n : Set (quotients J hJ).lim) :=
+  (quotients J hJ).hasBasis_nhds_zero
+
+/-- The kernels of the projections are open. -/
+theorem isOpen_limLeftIdeal (n : ℕ) :
+    letI := limRing (hJ := hJ) hJr
+    IsOpen (limLeftIdeal hJr n : Set (quotients J hJ).lim) :=
+  (quotients J hJ).isOpen_ker_limπ n
+
+/-- The kernels of the projections are closed. -/
+theorem isClosed_limLeftIdeal (n : ℕ) :
+    letI := limRing (hJ := hJ) hJr
+    IsClosed (limLeftIdeal hJr n : Set (quotients J hJ).lim) :=
+  (quotients J hJ).isClosed_ker_limπ n
+
+/-- **The topology of the completion is linear** for its left ideals. -/
+theorem isLinearTopology_lim :
+    letI := limRing (hJ := hJ) hJr
+    IsLinearTopology (quotients J hJ).lim (quotients J hJ).lim :=
+  letI := limRing (hJ := hJ) hJr
+  .mk_of_hasBasis _ (hasBasis_nhds_zero_limLeftIdeal hJr)
+
 end Mul
 
 /-! ### Functoriality of the ring structure -/
@@ -566,6 +635,146 @@ theorem limQuotientsMap_limMul (x y : (quotients J hJ).lim) :
     simp only [← toLimQuotients_mul, limQuotientsMap_toLimQuotients, RingHom.coe_toSemilinearMap,
       map_mul]
 
+section AlgHom
+
+variable {R : Type*} [CommSemiring R] [Algebra R A] [Algebra R B]
+  [algA : letI := limRing (hJ := hJ) hJr; Algebra R (quotients J hJ).lim]
+  [algB : letI := limRing (hJ := hJ') hJ'r; Algebra R (quotients J' hJ').lim]
+  [IsScalarTower R A (quotients J hJ).lim] [IsScalarTower R B (quotients J' hJ').lim]
+  (g : A →ₐ[R] B) (hg : ∀ n, ∃ m, J m ≤ (J' n).comap (g : A →+* B).toSemilinearMap)
+
+/-- **The algebra morphism of completions induced by an algebra morphism** `g : A → B` which
+carries, for every `n`, some `Jₘ` into `J'ₙ`. Its underlying map is
+`TauCeti.ModuleTower.limQuotientsMap`. The completions may carry any `R`-algebra structures whose
+scalar multiplications are compatible with the actions of `A` and `B`. -/
+def limQuotientsMapAlgHom :
+    letI := limRing (hJ := hJ) hJr
+    letI := limRing (hJ := hJ') hJ'r
+    (quotients J hJ).lim →ₐ[R] (quotients J' hJ').lim :=
+  letI := limRing (hJ := hJ) hJr
+  letI := limRing (hJ := hJ') hJ'r
+  have h1 : limQuotientsMap hJ hJ' (g : A →+* B).toSemilinearMap hg 1 = 1 :=
+    (limQuotientsMap_toLimQuotients _ _ _ _ 1).trans (congrArg _ (map_one g))
+  { toFun := limQuotientsMap hJ hJ' (g : A →+* B).toSemilinearMap hg
+    map_one' := h1
+    map_mul' := limQuotientsMap_limMul _ hJr hJ'r _ _
+    map_zero' := map_zero _
+    map_add' := map_add _
+    commutes' r := by
+      rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one,
+        ← algebraMap_smul A r (1 : (quotients J hJ).lim),
+        ← algebraMap_smul B r (1 : (quotients J' hJ').lim), map_smulₛₗ, h1, RingHom.coe_coe,
+        AlgHom.commutes] }
+
+@[simp]
+theorem coe_limQuotientsMapAlgHom :
+    letI := limRing (hJ := hJ) hJr
+    letI := limRing (hJ := hJ') hJ'r
+    ⇑(limQuotientsMapAlgHom hJ' hJr hJ'r g hg) =
+      limQuotientsMap hJ hJ' (g : A →+* B).toSemilinearMap hg :=
+  (rfl)
+
+/-- The induced algebra morphism of completions extends `g`. -/
+theorem limQuotientsMapAlgHom_toLimQuotients (a : A) :
+    letI := limRing (hJ := hJ) hJr
+    letI := limRing (hJ := hJ') hJ'r
+    limQuotientsMapAlgHom hJ' hJr hJ'r g hg (toLimQuotients J hJ a) =
+      toLimQuotients J' hJ' (g a) :=
+  limQuotientsMap_toLimQuotients _ _ _ _ a
+
+/-- The induced algebra morphism of completions is continuous. -/
+theorem continuous_limQuotientsMapAlgHom :
+    letI := limRing (hJ := hJ) hJr
+    letI := limRing (hJ := hJ') hJ'r
+    Continuous (limQuotientsMapAlgHom hJ' hJr hJ'r g hg) := by
+  rw [coe_limQuotientsMapAlgHom]
+  exact continuous_limQuotientsMap _ _ _ _
+
+/-- **Uniqueness of the induced algebra morphism.** A continuous algebra morphism of completions
+which extends `g` is `TauCeti.ModuleTower.limQuotientsMapAlgHom`. -/
+theorem eq_limQuotientsMapAlgHom :
+    letI := limRing (hJ := hJ) hJr
+    letI := limRing (hJ := hJ') hJ'r
+    ∀ {φ : (quotients J hJ).lim →ₐ[R] (quotients J' hJ').lim}, Continuous φ →
+      (∀ a, φ (toLimQuotients J hJ a) = toLimQuotients J' hJ' (g a)) →
+        φ = limQuotientsMapAlgHom hJ' hJr hJ'r g hg :=
+  fun hφ h ↦ DFunLike.coe_injective <| by
+    rw [coe_limQuotientsMapAlgHom]
+    exact eq_limQuotientsMap _ _ _ _ hφ h
+
+end AlgHom
+
 end Map
+
+/-! ### Group actions on the completion -/
+
+section AutHom
+
+variable (hJr : ∀ (b : A) (n : ℕ), ∃ m, ∀ c ∈ J m, c * b ∈ J n)
+  {R : Type*} [CommSemiring R] [Algebra R A]
+  [algA : letI := limRing (hJ := hJ) hJr; Algebra R (quotients J hJ).lim]
+  [IsScalarTower R A (quotients J hJ).lim] {G : Type*} [Group G] (ρ : G →* (A ≃ₐ[R] A))
+  (hρ : ∀ g n, ∃ m, J m ≤ (J n).comap ((ρ g : A →ₐ[R] A) : A →+* A).toSemilinearMap)
+
+/-- **The action on the completion induced by a group action.** Let a group `G` act on `A` by
+algebra automorphisms which are continuous for the left ideals `Jₙ`: for every `g` and `n` some `Jₘ`
+is carried into `Jₙ` by `g`. Then `G` acts on the completion `lim A ⧸ Jₙ` by algebra automorphisms,
+and `g` acts by the map `TauCeti.ModuleTower.limQuotientsMap` which it induces. -/
+def limQuotientsAutHom :
+    letI := limRing (hJ := hJ) hJr
+    G →* ((quotients J hJ).lim ≃ₐ[R] (quotients J hJ).lim) :=
+  letI := limRing (hJ := hJ) hJr
+  (AlgEquiv.algHomUnitsEquiv R (quotients J hJ).lim).toMonoidHom.comp <| MonoidHom.toHomUnits
+    { toFun g := limQuotientsMapAlgHom hJ hJr hJr (ρ g : A →ₐ[R] A) (hρ g)
+      map_one' := (eq_limQuotientsMapAlgHom hJ hJr hJr _ (hρ 1)
+        (φ := AlgHom.id R _) continuous_id fun a ↦ by simp).symm
+      map_mul' g g' := (eq_limQuotientsMapAlgHom hJ hJr hJr _ (hρ (g * g'))
+        (φ := (limQuotientsMapAlgHom hJ hJr hJr _ (hρ g)).comp
+          (limQuotientsMapAlgHom hJ hJr hJr _ (hρ g')))
+        ((continuous_limQuotientsMapAlgHom hJ hJr hJr _ (hρ g)).comp
+          (continuous_limQuotientsMapAlgHom hJ hJr hJr _ (hρ g')))
+        fun a ↦ by
+          simp [limQuotientsMapAlgHom_toLimQuotients, -coe_limQuotientsMapAlgHom]).symm }
+
+/-- An element `g` acts on the completion by the algebra morphism induced by its action on `A`. -/
+theorem limQuotientsAutHom_toAlgHom (g : G) :
+    letI := limRing (hJ := hJ) hJr
+    (limQuotientsAutHom hJr ρ hρ g : (quotients J hJ).lim →ₐ[R] (quotients J hJ).lim) =
+      limQuotientsMapAlgHom hJ hJr hJr (ρ g : A →ₐ[R] A) (hρ g) :=
+  letI := limRing (hJ := hJ) hJr
+  AlgHom.ext fun _ ↦ rfl
+
+/-- The underlying map of the action of `g` on the completion is the map
+`TauCeti.ModuleTower.limQuotientsMap` induced by its action on `A`. -/
+theorem coe_limQuotientsAutHom (g : G) :
+    letI := limRing (hJ := hJ) hJr
+    ⇑(limQuotientsAutHom hJr ρ hρ g) =
+      limQuotientsMap hJ hJ ((ρ g : A →ₐ[R] A) : A →+* A).toSemilinearMap (hρ g) :=
+  (rfl)
+
+/-- The action on the completion extends the action on `A`. -/
+@[simp]
+theorem limQuotientsAutHom_toLimQuotients (g : G) (a : A) :
+    letI := limRing (hJ := hJ) hJr
+    limQuotientsAutHom hJr ρ hρ g (toLimQuotients J hJ a) = toLimQuotients J hJ (ρ g a) := by
+  rw [coe_limQuotientsAutHom]
+  exact limQuotientsMap_toLimQuotients _ _ _ _ a
+
+/-- Each group element acts continuously on the completion. -/
+theorem continuous_limQuotientsAutHom (g : G) :
+    letI := limRing (hJ := hJ) hJr
+    Continuous (limQuotientsAutHom hJr ρ hρ g) := by
+  rw [coe_limQuotientsAutHom]
+  exact continuous_limQuotientsMap _ _ _ _
+
+/-- The inverse of the action of each group element on the completion is continuous. -/
+theorem continuous_limQuotientsAutHom_symm (g : G) :
+    letI := limRing (hJ := hJ) hJr
+    Continuous (limQuotientsAutHom hJr ρ hρ g).symm := by
+  let := limRing (hJ := hJ) hJr
+  rw [← AlgEquiv.aut_inv, ← map_inv]
+  exact continuous_limQuotientsAutHom hJr ρ hρ g⁻¹
+
+end AutHom
 
 end TauCeti.ModuleTower

@@ -43,9 +43,14 @@ this corollary is proved in `TauCeti.Analysis.Normed.Operator.Compact.SpectralPr
   resolvent.
 * `TauCeti.continuousAt_rieszIdempotent_spectrumBallClopens`: continuity of the Riesz idempotent
   of the part of the spectrum inside a fixed circle.
-* `TauCeti.eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumBallClopens`
+* `TauCeti.eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumClopensOf`,
+  `TauCeti.eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumBallClopens`
   and `TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq`: for operators,
   the ranges of these idempotents are isomorphic for all nearby operators.
+* `ContinuousLinearMap.exists_eventually_norm_conj_restrict_range_rieszIdempotent_sub_le`: for the
+  part of the spectrum in any set whose frontier misses the spectrum of `T`, the restriction of a
+  nearby operator `S` to its spectral subspace is conjugate to an operator close to the restriction
+  of `T`, with an error controlled by `T - S` on the spectral subspace of `T`.
 
 ## References
 
@@ -294,6 +299,22 @@ section Operator
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
+/-- **Stability of spectral subspaces.** If the frontier of `U` misses the spectrum of an operator
+`T`, then for every operator `S` near `T` in norm the range of the Riesz idempotent of the part of
+the spectrum of `S` in `U` is isomorphic to that of `T`. -/
+theorem eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumClopensOf
+    {T : E →L[ℂ] E} {U : Set ℂ} (h : Disjoint (frontier U) (spectrum ℂ T)) :
+    ∀ᶠ S in 𝓝 T, Nonempty ((rieszIdempotent T (spectrumClopensOf T U)).range ≃L[ℂ]
+      (rieszIdempotent S (spectrumClopensOf S U)).range) := by
+  -- View the Riesz idempotents as a continuous path in the space of idempotent operators, on
+  -- which the rank is locally constant.
+  let P : (E →L[ℂ] E) → {p : E →L[ℂ] E // IsIdempotentElem p} := fun S ↦
+    ⟨rieszIdempotent S (spectrumClopensOf S U), isIdempotentElem_rieszIdempotent _ _⟩
+  have hP : Tendsto P (𝓝 T) (𝓝 (P T)) :=
+    tendsto_subtype_rng.2 (continuousAt_rieszIdempotent_spectrumClopensOf h)
+  exact hP.eventually (eventually_nonempty_continuousLinearEquiv_range continuous_subtypeVal
+    (fun p ↦ p.property) (P T))
+
 /-- **Stability of spectral subspaces.** If the circle `sphere μ r` misses the spectrum of an
 operator `T`, then for every operator `S` near `T` in norm the range of the Riesz idempotent of the
 part of the spectrum of `S` inside the circle is isomorphic to that of `T`. -/
@@ -301,14 +322,9 @@ theorem eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrum
     {T : E →L[ℂ] E} {μ : ℂ} {r : ℝ} (h : Disjoint (sphere μ r) (spectrum ℂ T)) :
     ∀ᶠ S in 𝓝 T, Nonempty ((rieszIdempotent T (spectrumBallClopens T μ r)).range ≃L[ℂ]
       (rieszIdempotent S (spectrumBallClopens S μ r)).range) := by
-  -- View the Riesz idempotents as a continuous path in the space of idempotent operators, on
-  -- which the rank is locally constant.
-  let P : (E →L[ℂ] E) → {p : E →L[ℂ] E // IsIdempotentElem p} := fun S ↦
-    ⟨rieszIdempotent S (spectrumBallClopens S μ r), isIdempotentElem_rieszIdempotent _ _⟩
-  have hP : Tendsto P (𝓝 T) (𝓝 (P T)) :=
-    tendsto_subtype_rng.2 (continuousAt_rieszIdempotent_spectrumBallClopens h)
-  exact hP.eventually (eventually_nonempty_continuousLinearEquiv_range continuous_subtypeVal
-    (fun p ↦ p.property) (P T))
+  filter_upwards [eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumClopensOf
+    (h.mono_left frontier_ball_subset_sphere)] with S hS
+  rwa [spectrumBallClopens_def, spectrumBallClopens_def]
 
 /-- The dimension of the spectral subspace of the part of the spectrum inside a circle missing the
 spectrum of `T` is the same for all operators near `T` in norm. -/
@@ -322,3 +338,24 @@ theorem eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq
 end Operator
 
 end TauCeti
+
+open TauCeti in
+/-- **Comparison of nearby operators on their spectral subspaces.** Let the frontier of `U` miss the
+spectrum of `T`, and let `G` be the spectral subspace of `T` for the part of the spectrum in `U`.
+For every `S` near `T`, the restriction of `S` to its spectral subspace for `U` is conjugate to an
+operator on `G` that differs from `T` by at most a constant times the norm of `T - S` on `G`. -/
+theorem ContinuousLinearMap.exists_eventually_norm_conj_restrict_range_rieszIdempotent_sub_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {T : E →L[ℂ] E}
+    {U : Set ℂ} (h : Disjoint (frontier U) (spectrum ℂ T)) :
+    ∃ c : ℝ, ∀ᶠ S : E →L[ℂ] E in 𝓝 T,
+      ∃ e : (rieszIdempotent T (spectrumClopensOf T U)).range ≃L[ℂ]
+          (rieszIdempotent S (spectrumClopensOf S U)).range,
+        ‖e.conjContinuousAlgEquiv.symm (S.restrict (mapsTo_range_rieszIdempotent S _)) -
+            T.restrict (mapsTo_range_rieszIdempotent T _)‖ ≤
+          c * ‖(T - S) ∘L (rieszIdempotent T (spectrumClopensOf T U)).range.subtypeL‖ := by
+  obtain ⟨c, hc⟩ := IsIdempotentElem.exists_eventually_norm_conj_restrict_sub_restrict_le
+    (isIdempotentElem_rieszIdempotent T (spectrumClopensOf T U))
+  refine ⟨c, ((continuousAt_rieszIdempotent_spectrumClopensOf h).eventually hc).mono
+    fun S hS ↦ ?_⟩
+  obtain ⟨e, he⟩ := hS (isIdempotentElem_rieszIdempotent S _)
+  exact ⟨e, he T S _ (commute_rieszIdempotent S _)⟩

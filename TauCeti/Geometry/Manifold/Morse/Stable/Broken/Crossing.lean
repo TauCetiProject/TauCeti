@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Frame
 import TauCeti.Geometry.Manifold.Morse.Bott.LinearOrbit
+import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 
 /-!
 # Orbits near a broken trajectory cross the Morse chart linearly
@@ -54,6 +55,12 @@ overlap, and together they cover the whole crossing.
 
 * `TauCeti.IsAdaptedPseudoGradient.eventually_forall_linearFlow_mem_target_of_broken`: orbits near
   a broken trajectory cross the Morse chart at the break along its linear flow.
+* `TauCeti.IsAdaptedPseudoGradient.eventually_exists_pos_forall_coord_eq`: so two points on such an
+  orbit, before and after the crossing, solve the *gluing equations*: in the coordinates of the
+  chart, each is `τ` times the other in the coordinates that contract from the other to it, for
+  some `τ > 0` (the construction takes `τ = e ^ (-t)` for the crossing time `t`).
+* `TauCeti.IsAdaptedPseudoGradient.exists_flow_eq_of_forall_coord_eq`: conversely, solutions of the
+  gluing equations with a positive parameter lie on one orbit.
 
 ## References
 
@@ -200,6 +207,72 @@ theorem eventually_forall_linearFlow_mem_target_of_broken (hf : IsMorse 𝓘(ℝ
     hfb.eventually (φ.toChart.open_source.mem_nhds hb'.1)] with n hn₁ hn₂ hna hnb t ht
   exact forall_mem_Icc_linearFlow_mem_target hφ (add_pos hc₁ hc₂) hna hnb hn₁ hn₂ t
     (by rwa [show -b + T n - a = T n - a - b by ring])
+
+/-- **The gluing equations at a critical point put two points on one orbit.** Let the orbit of `y`
+be in the box of radius `ρ` of the Morse chart `φ` at the time `a`, with coordinates `w`, and that
+of `z` at the time `-b`, with coordinates `ζ`. If `ζ = τ • w` in the coordinates of positive weight
+and `w = τ • ζ` in those of negative weight, for some `τ > 0`, then the linear flow for the time
+`-log τ` takes `w` to `ζ`, so `y` and `z` lie on one orbit. -/
+theorem exists_flow_eq_of_forall_coord_eq {ρ : ℝ}
+    (hρ : ∀ w, ‖w‖ < ρ → φ.coord.symm w ∈ φ.toChart.target) {y z : M} {a b τ : ℝ} (hτ : 0 < τ)
+    (hy : hX.flow a y ∈ φ.toChart.source) (hyρ : ‖φ.coord (φ.toChart (hX.flow a y))‖ < ρ)
+    (hz : hX.flow (-b) z ∈ φ.toChart.source) (hzρ : ‖φ.coord (φ.toChart (hX.flow (-b) z))‖ < ρ)
+    (hpos : ∀ k, φ.weight k = 1 →
+      φ.coord (φ.toChart (hX.flow (-b) z)) k = τ * φ.coord (φ.toChart (hX.flow a y)) k)
+    (hneg : ∀ k, ¬φ.weight k = 1 →
+      φ.coord (φ.toChart (hX.flow a y)) k = τ * φ.coord (φ.toChart (hX.flow (-b) z)) k) :
+    ∃ T, hX.flow T y = z := by
+  have hin : φ.linearFlow (-Real.log τ) (φ.coord (φ.toChart (hX.flow a y))) =
+      φ.coord (φ.toChart (hX.flow (-b) z)) := by
+    funext k
+    rcases φ.weight_eq_neg_one_or_eq_one k with hk | hk
+    · rw [φ.linearFlow_of_weight_eq_neg_one hk, hneg k (by rw [hk]; norm_num), Real.exp_neg,
+        Real.exp_log hτ, inv_mul_cancel_left₀ hτ.ne']
+    · rw [φ.linearFlow_of_weight_eq_one hk, hpos k hk, neg_neg, Real.exp_log hτ]
+  have := hX.flow_eq_of_linearFlow_eq φ hφ hρ hy hyρ hz hzρ hin
+  refine ⟨b + (-Real.log τ + a), ?_⟩
+  rw [Flow.map_add, Flow.map_add, this, ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply]
+
+/-- **Orbits near a broken trajectory solve the gluing equations at the break.** Let `y₀` be a point
+of `W^s(x)` with a time `a` of linear forward flow in the Morse chart `φ` at `x`, and `z₀` a point
+of `W^u(x)` below it with a time `b` of linear backward flow. If `y` near `y₀` and `z` near `z₀`
+lie on one orbit, the coordinates `w` of `Φ_a y` and `ζ` of `Φ_{-b} z` satisfy `ζ = τ • w` in the
+coordinates of positive weight and `w = τ • ζ` in those of negative weight, for some `τ > 0`. The
+proof takes `τ = e ^ (-t)` for the time `t` that the orbit takes from `Φ_a y` to `Φ_{-b} z`. -/
+theorem eventually_exists_pos_forall_coord_eq (hf : IsMorse 𝓘(ℝ, E) f) {y₀ z₀ : M} {a b : ℝ}
+    (hy₀ : y₀ ∈ hX.flow.stableSet x) (ha : a ∈ hX.linearForwardTimes φ y₀)
+    (hz₀ : z₀ ∈ hX.flow.unstableSet x) (hb : b ∈ hX.linearBackwardTimes φ z₀)
+    (hlt : f z₀ < f y₀) :
+    ∀ᶠ p in 𝓝 (y₀, z₀), (∃ T, hX.flow T p.1 = p.2) → ∃ τ > 0,
+      (∀ k, φ.weight k = 1 → φ.coord (φ.toChart (hX.flow (-b) p.2)) k =
+        τ * φ.coord (φ.toChart (hX.flow a p.1)) k) ∧
+      ∀ k, ¬φ.weight k = 1 → φ.coord (φ.toChart (hX.flow a p.1)) k =
+        τ * φ.coord (φ.toChart (hX.flow (-b) p.2)) k := by
+  refine eventually_inf_principal (s := {p : M × M | ∃ T, hX.flow T p.1 = p.2}).1 ?_
+  set 𝓕 := 𝓝 (y₀, z₀) ⊓ 𝓟 {p : M × M | ∃ T, hX.flow T p.1 = p.2}
+  have hle : 𝓕 ≤ 𝓝 (y₀, z₀) := inf_le_left
+  obtain ⟨T, hT⟩ : ∃ T : M × M → ℝ, ∀ᶠ p in 𝓕, hX.flow (T p) p.1 = p.2 :=
+    skolem.1 (mem_inf_of_right (mem_principal_self _))
+  have hy : Tendsto (fun p : M × M ↦ p.1) 𝓕 (𝓝 y₀) := (continuous_fst.tendsto _).mono_left hle
+  have hz : Tendsto (fun p ↦ hX.flow (T p) p.1) 𝓕 (𝓝 z₀) :=
+    ((continuous_snd.tendsto _).mono_left hle).congr' (hT.mono fun _ h ↦ h.symm)
+  -- The passage times tend to `+∞`, and the orbits are linear in the chart between the two points.
+  have hTtop := hX.tendsto_atTop_of_tendsto_flow_of_mem_stableSet hy₀ hz₀ hlt hy hz
+  have hcross := eventually_forall_linearFlow_mem_target_of_broken hφ hf hy₀ ha hz₀ hb hy hz
+  have hsrc : ∀ᶠ p in 𝓕, hX.flow a p.1 ∈ φ.toChart.source :=
+    (((hX.flow.continuous continuous_const continuous_id).tendsto y₀).comp hy).eventually
+      (φ.toChart.open_source.mem_nhds ((hX.mem_linearForwardTimes φ).1 ha).1)
+  filter_upwards [hcross, hT, hTtop.eventually (eventually_ge_atTop (a + b)), hsrc]
+    with p hc hTp hlong hp
+  have hlong : 0 ≤ T p - a - b := by linarith
+  have hcoord := coord_toChart_flow_add hφ hp (s := T p - a - b)
+    (fun t ht ↦ hc t (by rwa [uIcc_of_le hlong] at ht))
+  rw [show T p - a - b + a = -b + T p by ring, Flow.map_add, hTp] at hcoord
+  refine ⟨Real.exp (-(T p - a - b)), Real.exp_pos _, fun k hk ↦ ?_, fun k hk ↦ ?_⟩
+  · rw [hcoord, φ.linearFlow_of_weight_eq_one hk]
+  · rw [hcoord, φ.linearFlow_of_weight_eq_neg_one
+      ((φ.weight_eq_neg_one_or_eq_one k).resolve_right hk), ← mul_assoc, ← Real.exp_add,
+      neg_add_cancel, Real.exp_zero, one_mul]
 
 end IsAdaptedPseudoGradient
 

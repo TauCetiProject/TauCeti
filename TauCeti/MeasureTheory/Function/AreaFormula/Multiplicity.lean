@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
-import TauCeti.Topology.Algebra.InfiniteSum.Extend
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegerSeries
@@ -129,22 +128,9 @@ theorem measurable_tsum_fiber_of_injective_fderiv
       (continuousOn_iff_continuous_domRestrict.2 (hp n).1.continuous)
       (fun x hx y hy hxy ↦ congrArg Subtype.val
         ((hp n).2.injective (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) hxy))
-  have hsum (n : ℕ) (y : V) : (∑' x : ↥(p n ∩ f ⁻¹' {y}), g x) =
-      extend ((p n).domRestrict f) (fun x ↦ g x) 0 y := by
-    let e : ↥(p n ∩ f ⁻¹' {y}) ≃ ((p n).domRestrict f ⁻¹' {y}) :=
-      { toFun := fun x ↦ ⟨⟨x, x.property.1⟩, x.property.2⟩
-        invFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl }
-    exact (e.tsum_eq (fun x ↦ g x.val.val)).trans
-      ((he n).injective.tsum_fiber_eq_extend (fun x ↦ g x) y)
-  have hfiber (y : V) : (∑' x : ↥(s ∩ f ⁻¹' {y}), g x) =
-      ∑' n, extend ((p n).domRestrict f) (fun x ↦ g x) 0 y := by
-    rw [← hcover, tsum_fiber_iUnion f g p hpd y]
-    exact tsum_congr fun n ↦ hsum n y
-  simp_rw [hfiber]
-  exact Measurable.tsum fun n ↦
-    (he n).measurable_extend (hg.comp measurable_subtypeVal) measurable_const
+  rw [← hcover]
+  simp_rw [tsum_fiber_iUnion f g p hpd]
+  exact Measurable.tsum fun n ↦ (he n).measurable_tsum_fiber_of_domRestrict hg
 
 variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]

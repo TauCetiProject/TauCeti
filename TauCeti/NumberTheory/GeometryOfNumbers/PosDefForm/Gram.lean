@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Gram
+public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Minimum
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
-public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Basic
+public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Minimum
 
 /-!
 # Gram forms of positive definite integral lattices
@@ -21,6 +22,22 @@ Two lattices are isometric precisely when their Gram forms belong to the same or
 `PosDefForm.descend` evaluates an invariant of forms on a lattice of the corresponding rank.
 The comparison uses `IntegralLattice.isPosDef_iff_posDef_map_gramMatrix` to recognize the real
 positive cone and `IntegralLattice.Isometry.ofGramMatrixEq` to recover a lattice isometry.
+
+The coordinate map `b.equivFun : L ≃ ℤⁿ` turns the norm of a lattice vector into the value of the
+Gram form at its coordinates. Hence the minimum `IntegralLattice.minimum` of the lattice is the
+minimum `PosDefForm.minimum` of each of its Gram forms, the coordinate map carries the nonzero
+vectors of norm `min L` onto the minimal vectors of the Gram form, and the two kissing numbers
+agree. Every theorem about the minimum, the minimal vectors or the kissing number of a real form
+therefore applies to positive definite integral lattices.
+
+## Main results
+
+* `TauCeti.IntegralLattice.nonempty_isometry_iff_exists_gramForm_eq_actGL`: two lattices are
+  isometric exactly when their Gram forms are integrally congruent.
+* `TauCeti.IntegralLattice.minimum_gramForm`: `min (gramForm hL b) = min L`.
+* `TauCeti.IntegralLattice.image_equivFun_vectorsOfNorm_minimum_sdiff`: the coordinates of the
+  nonzero minimal vectors of `L` are the minimal vectors of the Gram form.
+* `TauCeti.IntegralLattice.kissingNumber_gramForm`: the kissing numbers agree.
 -/
 
 public section
@@ -60,6 +77,16 @@ noncomputable def gramForm (hL : L.IsPosDef) (b : Basis (Fin n) ℤ L) : PosDefF
 @[simp] theorem eval_gramForm_repr (hL : L.IsPosDef) (b : Basis (Fin n) ℤ L) (x : L) :
     (gramForm hL b).eval (fun i ↦ (b.repr x i : ℝ)) = (L.integralNorm x : ℝ) := by
   rw [← PosDefForm.pairing_self, pairing_gramForm_repr, integralNorm_apply]
+
+/-- Evaluating the Gram form at the integral coordinates `b.equivFun x ∈ ℤⁿ` of a lattice vector,
+cast to `ℝⁿ` by `PosDefForm.intCast`, gives its norm. This is `eval_gramForm_repr` in the form in
+which the minimum and the minimal vectors of a form read integer vectors. -/
+theorem eval_gramForm_intCast_equivFun (hL : L.IsPosDef) (b : Basis (Fin n) ℤ L) (x : L) :
+    (gramForm hL b).eval (PosDefForm.intCast (b.equivFun x)) = (L.integralNorm x : ℝ) := by
+  rw [← eval_gramForm_repr hL b x]
+  congr 1
+  ext i
+  rw [PosDefForm.intCast_apply, Basis.equivFun_apply]
 
 /-- Changing an integral basis by an automorphism acts on the Gram form by the
 unimodular matrix of the automorphism in the original basis. -/
@@ -104,6 +131,51 @@ theorem nonempty_isometry_iff_exists_gramForm_eq_actGL (hL : L.IsPosDef) (hM : M
     refine ⟨Isometry.ofGramMatrixEq (b.map f) c (Matrix.map_injective
       (Int.cast_injective (α := ℝ)) ?_)⟩
     simpa only [coe_gramForm] using congrArg Subtype.val hU.symm
+
+/-! ### The minimum, the minimal vectors and the kissing number -/
+
+/-- **The minimum of a lattice is the minimum of its Gram forms.** The minimum of the real form
+`gramForm hL b` is the minimum `min L` of the lattice, for every integral basis `b`. -/
+@[simp] theorem minimum_gramForm (hL : L.IsPosDef) (b : Basis (Fin n) ℤ L) :
+    (gramForm hL b).minimum = L.minimum := by
+  rcases eq_zero_or_neZero n with rfl | _
+  · have : Subsingleton L := b.equivFun.toEquiv.subsingleton
+    rw [PosDefForm.minimum_fin_zero, minimum_eq_zero_of_subsingleton, Nat.cast_zero]
+  have : Nontrivial L := b.equivFun.toEquiv.nontrivial
+  refine le_antisymm ?_ ((PosDefForm.le_minimum_iff _).2 fun v hv ↦ ?_)
+  · obtain ⟨x, hx, hmin⟩ := hL.isPosSemidef.exists_ne_zero_integralNorm_eq_minimum
+    have hle := (gramForm hL b).minimum_le_eval (b.equivFun.map_ne_zero_iff.2 hx)
+    rwa [eval_gramForm_intCast_equivFun, hmin, Int.cast_natCast] at hle
+  · have hx : b.equivFun.symm v ≠ 0 := b.equivFun.symm.map_ne_zero_iff.2 hv
+    have hle := hL.isPosSemidef.minimum_le_integralNorm hx
+    rw [← b.equivFun.apply_symm_apply v, eval_gramForm_intCast_equivFun]
+    exact_mod_cast hle
+
+/-- The coordinates of a lattice vector form a minimal vector of the Gram form exactly when the
+vector is a nonzero vector of norm `min L`. -/
+theorem equivFun_mem_minimalVectors_gramForm_iff (hL : L.IsPosDef) (b : Basis (Fin n) ℤ L)
+    {x : L} :
+    b.equivFun x ∈ (gramForm hL b).minimalVectors ↔ x ∈ L.vectorsOfNorm L.minimum \ {0} := by
+  rw [PosDefForm.mem_minimalVectors_iff, eval_gramForm_intCast_equivFun, minimum_gramForm,
+    Set.mem_sdiff, Set.mem_singleton_iff, mem_vectorsOfNorm_natCast, b.equivFun.map_ne_zero_iff,
+    and_comm]
+  exact and_congr_left' (by norm_cast)
+
+/-- **The minimal vectors of a Gram form are the coordinates of the minimal vectors of the
+lattice.** The coordinate map `b.equivFun`, a bijection `L ≃ ℤⁿ`, carries the nonzero vectors of
+norm `min L` onto the minimal vectors of `gramForm hL b`. -/
+theorem image_equivFun_vectorsOfNorm_minimum_sdiff (hL : L.IsPosDef) (b : Basis (Fin n) ℤ L) :
+    b.equivFun '' (L.vectorsOfNorm L.minimum \ {0}) = (gramForm hL b).minimalVectors := by
+  ext v
+  rw [← b.equivFun.apply_symm_apply v, equivFun_mem_minimalVectors_gramForm_iff,
+    b.equivFun.injective.mem_set_image]
+
+/-- **The kissing number of a lattice is the kissing number of its Gram forms.** -/
+@[simp] theorem kissingNumber_gramForm (hL : L.IsPosDef) (b : Basis (Fin n) ℤ L) :
+    (gramForm hL b).kissingNumber = L.kissingNumber := by
+  rw [PosDefForm.kissingNumber_def, kissingNumber_def,
+    ← image_equivFun_vectorsOfNorm_minimum_sdiff hL b,
+    Set.ncard_image_of_injective _ b.equivFun.injective]
 
 /-- The congruence class of the Gram form of a positive definite lattice of rank `n`. -/
 noncomputable def gramFormClass (hL : L.IsPosDef) (hn : finrank ℤ L = n) :

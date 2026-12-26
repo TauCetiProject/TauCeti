@@ -9,8 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 public import TauCeti.LinearAlgebra.Matrix.Cartan.RootForm
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 
-import TauCeti.Algebra.Star.Free
-
 /-!
 # The braided reversal on the Serre half algebra
 
@@ -130,8 +128,6 @@ noncomputable section
 
 namespace TauCeti
 
-open MulOpposite
-
 variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 variable (D : CartanDatum I X Y) (q : K)
 
@@ -141,44 +137,34 @@ local notation "B" => D.toSymmetrizableDatum.symmetrizedMatrix.finsuppBilinForm
 local notation "E" => D.toSymmetrizableDatum.braidedAntipodeSquareExponent
 local notation "toRootLattice" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
 
-/-- Word reversal as an algebra map from the Serre presentation to its opposite. -/
-private def halfSerreReverseOp : H →ₐ[K] Hᵐᵒᵖ :=
-  Ideal.Quotient.liftₐ (halfSerreIdeal D q)
-    ((halfSerreMk D q).op.comp FreeAlgebra.starHom.toAlgHom) fun x hx => by
-      have h := (halfSerreMk_eq_zero_iff D q _).mpr (star_mem_halfSerreIdeal_iff.mpr hx)
-      simpa using congrArg op h
-
-/-- Word reversal as a linear map on the Serre presentation. -/
+/-- Word reversal as a linear map on the Serre presentation. For the half quantum algebra this is
+`halfReverse`. -/
 def halfSerreReverse : H →ₗ[K] H :=
-  (opLinearEquiv K).symm.toLinearMap ∘ₗ (halfSerreReverseOp D q).toLinearMap
+  (HalfQuotient.reverse (halfSerreIdeal D q) fun _ hx =>
+    star_mem_halfSerreIdeal_iff.2 hx).toLinearMap
 
 /-- On representatives, word reversal is the free-algebra word reversal. -/
 @[simp]
 theorem halfSerreReverse_halfSerreMk (x : FreeAlgebra K I) :
-    halfSerreReverse D q (halfSerreMk D q x) = halfSerreMk D q (star x) := by
-  have h : (halfSerreReverseOp D q).comp (halfSerreMk D q) =
-      (halfSerreMk D q).op.comp FreeAlgebra.starHom.toAlgHom :=
-    Ideal.Quotient.liftₐ_comp ..
-  simp only [halfSerreReverse, LinearMap.comp_apply, coe_opLinearEquiv_symm_toLinearMap,
-    AlgHom.toLinearMap_apply]
-  simpa using congrArg unop (AlgHom.congr_fun h x)
+    halfSerreReverse D q (halfSerreMk D q x) = halfSerreMk D q (star x) :=
+  HalfQuotient.reverse_mk _ _ x
 
 /-- Word reversal fixes the unit. -/
 @[simp]
-theorem halfSerreReverse_one : halfSerreReverse D q 1 = 1 := by
-  simpa using halfSerreReverse_halfSerreMk D q 1
+theorem halfSerreReverse_one : halfSerreReverse D q 1 = 1 :=
+  HalfQuotient.reverse_one _ _
 
 /-- Word reversal fixes the simple generators. -/
 @[simp]
 theorem halfSerreReverse_generator (i : I) :
-    halfSerreReverse D q (halfSerreGenerator D q i) = halfSerreGenerator D q i := by
-  simp [← halfSerreMk_ι]
+    halfSerreReverse D q (halfSerreGenerator D q i) = halfSerreGenerator D q i :=
+  HalfQuotient.reverse_ι _ _ i
 
 /-- Word reversal reverses the order of multiplication. -/
 @[simp]
 theorem halfSerreReverse_mul (x y : H) :
-    halfSerreReverse D q (x * y) = halfSerreReverse D q y * halfSerreReverse D q x := by
-  simp [halfSerreReverse, unop_mul]
+    halfSerreReverse D q (x * y) = halfSerreReverse D q y * halfSerreReverse D q x :=
+  HalfQuotient.reverse_mul _ _ x y
 
 /-- Word reversal sends a product of simple generators to the product in reverse order. -/
 theorem halfSerreReverse_list_prod (w : List I) :
@@ -191,9 +177,8 @@ theorem halfSerreReverse_list_prod (w : List I) :
 /-- Word reversal is an involution. -/
 @[simp]
 theorem halfSerreReverse_halfSerreReverse (x : H) :
-    halfSerreReverse D q (halfSerreReverse D q x) = x := by
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-  simp
+    halfSerreReverse D q (halfSerreReverse D q x) = x :=
+  HalfQuotient.reverse_reverse _ _ x
 
 /-- Reversing a word preserves its multidegree, and hence preserves every graded piece. -/
 theorem halfSerreReverse_mem_halfSerreGradedPiece {ν : I →₀ ℕ} {x : H} (hx : x ∈ 𝒢 ν) :
