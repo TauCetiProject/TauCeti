@@ -388,6 +388,29 @@ theorem sharesFacet_of_closedInterior_faceOpposite_eq {i i' : Fin M.numCells} {j
     ncard_range_of_injective ((M.cell i).faceOpposite j).independent.injective, Nat.card_fin,
     Nat.sub_add_cancel NeZero.one_le]
 
+open MeasureTheory in
+/-- Almost every point of a shared facet is interior to the mesh region for the surface
+measure. Only the faces of codimension at least two can meet the boundary there. -/
+theorem ae_mem_domainOpens_of_not_isBoundaryFacet {i : Fin M.numCells} {j : Fin (d + 1)}
+    (h : ¬M.IsBoundaryFacet i j) :
+    ∀ᵐ x ∂μHE[d - 1].restrict ((M.cell i).faceOpposite j).closedInterior,
+      x ∈ (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) := by
+  rw [isBoundaryFacet_iff] at h
+  push Not at h
+  obtain ⟨i', hi, hF⟩ := h
+  rw [ae_restrict_iff' ((M.cell i).faceOpposite j).isCompact_closedInterior.measurableSet,
+    M.coe_domainOpens]
+  suffices ∀ᵐ x ∂μHE[d - 1], ∀ l, l ≠ j →
+      ¬((M.bc i).coord j x = 0 ∧ (M.bc i).coord l x = 0) by
+    filter_upwards [this] with x hx hxF
+    obtain ⟨hpos, hj⟩ := M.mem_facet_iff.mp hxF
+    exact M.mem_interior_domain_of_shared hi hF hj fun l hl ↦
+      (hpos l).lt_of_ne fun he ↦ hx l hl ⟨hj, he.symm⟩
+  refine ae_all_iff.mpr fun l ↦ ae_all_iff.mpr fun hl ↦ ?_
+  exact measure_eq_zero_iff_ae_notMem.mp
+    ((M.cell i).euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero
+      (M.affineSpan_cell_eq_top i) hl.symm)
+
 omit [NeZero d] in
 open MeasureTheory in
 /-- **A shared facet lies in the open mesh region up to a surface-null set.** The points of the
@@ -404,20 +427,10 @@ theorem SharesFacet.euclideanHausdorffMeasure_inter_sdiff_eq_zero {M : Simplicia
       rwa [(isOpen_discrete (M.cell i).closedInterior).interior_eq])
   have : NeZero d := ⟨hd₀⟩
   obtain ⟨j, hF, hj⟩ := h.exists_faceOpposite_subset_and_closedInterior_eq
-  refine measure_mono_null (t := ⋃ l : {l // l ≠ j},
-      {x | (M.bc i).coord l x = 0 ∧ (M.bc i).coord j x = 0}) ?_ (measure_iUnion_null fun l =>
-    (M.cell i).euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero
-      (M.affineSpan_cell_eq_top i) l.property)
-  rintro x ⟨hx, hxΩ⟩
-  have hxF : x ∈ ((M.cell i).faceOpposite j).closedInterior := hj ▸ hx
-  obtain ⟨hpos, hxj⟩ := M.mem_facet_iff.mp hxF
-  -- If no other coordinate vanished, `x` would lie in the relative interior of the facet.
-  by_contra hno
-  simp only [mem_iUnion, mem_ofPred_eq, hxj, and_true, Subtype.exists, not_exists] at hno
-  refine hxΩ ?_
-  rw [M.coe_domainOpens]
-  exact M.mem_interior_domain_of_shared h.ne.symm hF hxj fun l hl =>
-    (hpos l).lt_of_ne fun h0 => hno l hl h0.symm
+  rw [← hj]
+  exact ae_subset.mp ((ae_restrict_iff'
+    ((M.cell i).faceOpposite j).isClosed_closedInterior.measurableSet).mp
+      (M.ae_mem_domainOpens_of_not_isBoundaryFacet fun hb => hb i' h.ne.symm hF))
 
 /-! ### The frontier of the mesh region -/
 
