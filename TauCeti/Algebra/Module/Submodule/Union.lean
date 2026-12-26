@@ -196,6 +196,27 @@ theorem exists_forall_apply_notMem_of_span_eq_top (i : N →+ V)
       AddMonoidHom.coe_toIntLinearMap, map_nsmul, Nat.cast_smul_eq_nsmul] using han
   exact ((p j).smul_mem_iff (Nat.cast_ne_zero.mpr ha.ne')).mp ham
 
+/-- A finite family of nonzero integer-valued additive homomorphisms has a common point
+at which none vanishes. -/
+theorem exists_forall_apply_ne_zero {M : Type*} [AddCommGroup M] [Finite ι]
+    (f : ι → M →+ ℤ) (hf : ∀ j, f j ≠ 0) :
+    ∃ x, ∀ j, f j x ≠ 0 := by
+  classical
+  let := Fintype.ofFinite ι
+  let p (j : ι) := LinearMap.ker (f j).toIntLinearMap
+  by_contra! hcover
+  have h : ⋃ j ∈ Finset.univ, (p j : Set M) = Set.univ := by
+    ext x
+    simpa [p] using hcover x
+  obtain ⟨j, _, hj⟩ := Submodule.exists_finiteIndex_of_cover h
+  refine hf j (AddMonoidHom.ext fun x ↦ ?_)
+  obtain ⟨n, hn, _, hnx⟩ :=
+    (p j).toAddSubgroup.exists_nsmul_mem_of_index_ne_zero hj.index_ne_zero x
+  have hz : (n : ℤ) * f j x = 0 := by
+    simpa only [p, AddSubgroup.mem_carrier, Submodule.mem_toAddSubgroup, LinearMap.mem_ker,
+      AddMonoidHom.coe_toIntLinearMap, map_nsmul, nsmul_eq_mul] using hnx
+  exact (mul_eq_zero.mp hz).resolve_left (Nat.cast_ne_zero.mpr hn.ne')
+
 end AddMonoidHom
 
 end

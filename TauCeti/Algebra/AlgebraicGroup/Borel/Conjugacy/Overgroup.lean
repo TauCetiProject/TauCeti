@@ -41,7 +41,9 @@ These are the scheme-theoretic forms of the corresponding facts about parabolic 
 Tits system, `TauCeti.TitsSystem.conj_smul_le_iff_of_subgroupB_le` and
 `TauCeti.TitsSystem.conj_smul_eq_iff_of_subgroupB_le`, whose statements and proof plan these
 follow. The self-normalizing hypothesis holds for connected groups (Chevalley's normalizer
-theorem); for the upper-triangular subgroup of `GLₙ₊₁` it is
+theorem). For reductive groups in characteristic zero it is
+`TauCeti.reductiveCommHopfAlgProperty.mem_quotientPointsSubgroup_of_conjugate_eq_self`; for
+the upper-triangular subgroup of `GLₙ₊₁` it is
 `GeneralLinear.UpperTriangular.conjugate_eq_self_iff`.
 
 Self-normalization of one Borel subgroup passes to all of them, since they are conjugate. Hence

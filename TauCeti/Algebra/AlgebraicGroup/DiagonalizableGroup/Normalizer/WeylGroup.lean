@@ -231,6 +231,15 @@ theorem mem_nontrivialAdjointWeights_apply_iff_of_mem_weylGroup {w : MulAut X}
   exact Derivation.mem_nontrivialAdjointWeights_apply_iff π g _ (normalizerCharacterHom_comp π hπ g)
     α
 
+/-- Precomposition by a Weyl group element preserves regularity of a cocharacter. -/
+theorem pairing_comp_ne_zero_of_mem_weylGroup {w : MulAut X} (hw : w ∈ weylGroup π hπ)
+    {ψ : X →* Multiplicative ℤ}
+    (hψ : ∀ α ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing α ψ ≠ 0)
+    (α : X) (hα : α ∈ Derivation.nontrivialAdjointWeights π) :
+    DiagonalizableGroup.pairing α (ψ.comp w.toMonoidHom) ≠ 0 := by
+  simpa only [DiagonalizableGroup.pairing_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+    using hψ (w α) ((mem_nontrivialAdjointWeights_apply_iff_of_mem_weylGroup π hπ hw α).mpr hα)
+
 /-- The permutation action of the Weyl group on the nontrivial adjoint weights. When `D(X)` is a
 split maximal torus of a reductive group, this is the action of the Weyl group on the roots. -/
 def weylGroupRootPerm : weylGroup π hπ →* Equiv.Perm (Derivation.nontrivialAdjointWeights π) where
