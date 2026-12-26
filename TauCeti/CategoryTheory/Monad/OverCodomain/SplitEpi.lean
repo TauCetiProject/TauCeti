@@ -28,15 +28,15 @@ public section
 
 universe v u
 
-namespace CategoryTheory
+namespace TauCeti
 
-open Limits
+open CategoryTheory Limits
 
 variable (C : Type u) [Category.{v} C] [HasBinaryCoproducts C]
 
 /-- The monad on the arrow category of a category with binary coproducts that sends `f : A ⟶ B` to
 `(f, 𝟙) : A ⨿ B ⟶ B`. Its algebras are the maps with a chosen section, see
-`CategoryTheory.splitEpiMonad.algebraEquiv`. -/
+`TauCeti.splitEpiMonad.algebraEquiv`. -/
 @[expose, simps]
 noncomputable def splitEpiMonad : Monad (Arrow C) where
   obj f := Arrow.mk (coprod.desc f.hom (𝟙 f.right))
@@ -55,10 +55,12 @@ variable {C}
 
 /-- The domain component `A ⨿ B ⟶ A` of the structure map of an algebra `A ⟶ B` for the monad
 `splitEpiMonad C`. -/
-@[expose]
 noncomputable def algebraLeft (X : (splitEpiMonad C).Algebra) :
     X.A.left ⨿ X.A.right ⟶ X.A.left :=
   X.a.left
+
+/-- The domain component of the structure map of an algebra for `splitEpiMonad C`. -/
+lemma algebra_a_left (X : (splitEpiMonad C).Algebra) : X.a.left = algebraLeft X := (rfl)
 
 /-- The structure map of an algebra for `splitEpiMonad C` is the identity on codomains. -/
 lemma algebra_a_right (X : (splitEpiMonad C).Algebra) : X.a.right = 𝟙 X.A.right :=
@@ -74,8 +76,7 @@ lemma inl_comp_algebraLeft (X : (splitEpiMonad C).Algebra) :
 lemma algebraLeft_comp_hom (X : (splitEpiMonad C).Algebra) :
     algebraLeft X ≫ X.A.hom = coprod.desc X.A.hom (𝟙 _) := by
   have h : algebraLeft X ≫ X.A.hom = coprod.desc X.A.hom (𝟙 _) ≫ X.a.right := Arrow.w X.a
-  rw [h, algebra_a_right]
-  exact Category.comp_id _
+  rw [h, algebra_a_right, Category.comp_id]
 
 /-- The section of an algebra for the monad `splitEpiMonad C`: the second component of the domain
 part `A ⨿ B ⟶ A` of its structure map. -/
@@ -101,6 +102,9 @@ noncomputable def algebraOfSplitEpi {f : Arrow C} (s : SplitEpi f.hom) :
   A := f
   a := Arrow.homMk' (coprod.desc (𝟙 _) s.section_) (𝟙 _) (coprod.hom_ext (by simp) (by simp))
   unit := Arrow.hom_ext _ _ (coprod.inl_desc _ _) (Category.id_comp _)
+  -- On domains the law is `desc_comp_desc`, with the values of `μ` and `map` of `splitEpiMonad C`
+  -- unfolded. Rewriting with their `simps` lemmas fails, since the type of the structure map only
+  -- matches `(splitEpiMonad C).obj f ⟶ f` after unfolding `obj`. On codomains both sides are `𝟙`.
   assoc := Arrow.hom_ext _ _ (by exact desc_comp_desc s.section_) rfl
 
 @[simp]
@@ -144,8 +148,10 @@ lemma map_comp_a_eq_iff {X Y : (splitEpiMonad C).Algebra} (φ : X.A ⟶ Y.A) :
     · simpa using h.symm
   refine ⟨fun h => key.1 congr(($h).left), fun h => Arrow.hom_ext _ _ (key.2 h) ?_⟩
   rw [Arrow.comp_right, Arrow.comp_right, algebra_a_right, algebra_a_right]
-  exact (Category.comp_id _).trans (Category.id_comp _).symm
+  -- The codomain component of `(splitEpiMonad C).map φ` is `φ.right` by definition, and its
+  -- codomain only matches `Y.A.right` after unfolding `(splitEpiMonad C).obj`.
+  exact (Category.comp_id φ.right).trans (Category.id_comp φ.right).symm
 
 end splitEpiMonad
 
-end CategoryTheory
+end TauCeti

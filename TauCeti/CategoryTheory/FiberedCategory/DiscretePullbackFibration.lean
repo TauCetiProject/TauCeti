@@ -52,12 +52,6 @@ namespace IsDiscretePullbackFibration
 variable {P : A ⥤ Arrow C} (hP : P.IsDiscretePullbackFibration)
 include hP
 
-/-- A map of `A` lying over a pullback square is cartesian. -/
-lemma isStronglyCartesian_map {a b : A} (ψ : b ⟶ a)
-    (hψ : IsPullback (P.map ψ).left (P.obj b).hom (P.obj a).hom (P.map ψ).right) :
-    P.IsStronglyCartesian (P.map ψ) ψ :=
-  hP.isStronglyCartesian _ hψ ψ
-
 /-- An arrow carrying a pullback square to the image of `a` underlies an object of `A`, and the
 square underlies a map of `A`. -/
 lemma exists_map_eq {f : Arrow C} {a : A} (φ : f ⟶ P.obj a)
@@ -65,12 +59,6 @@ lemma exists_map_eq {f : Arrow C} {a : A} (φ : f ⟶ P.obj a)
     ∃ (b : A) (ψ : b ⟶ a) (h : P.obj b = f), P.map ψ = eqToHom h ≫ φ := by
   obtain ⟨ψ, hψ, -⟩ := hP.existsUnique_isHomLift φ hφ
   exact ⟨ψ.left, ψ.hom, IsHomLift.domain_eq P φ ψ.hom, by simpa using IsHomLift.fac' P φ ψ.hom⟩
-
-/-- Two maps of `A` with the same codomain `a` that lie over the same pullback square are equal. -/
-lemma over_mk_eq_over_mk {f : Arrow C} {a b b' : A} (φ : f ⟶ P.obj a)
-    (hφ : IsPullback φ.left f.hom (P.obj a).hom φ.right) (ψ : b ⟶ a) (ψ' : b' ⟶ a)
-    [hψ : P.IsHomLift φ ψ] [hψ' : P.IsHomLift φ ψ'] : Over.mk ψ = Over.mk ψ' :=
-  (hP.existsUnique_isHomLift φ hφ).unique hψ hψ'
 
 end IsDiscretePullbackFibration
 

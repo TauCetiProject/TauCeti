@@ -48,6 +48,8 @@ def isoTransport : T ≅ T.transport i :=
         i.inv.app (F.obj X) ≫ T.map (i.inv.app X) ≫ T.μ.app X ≫ i.hom.app X := by
       simp [reassoc_of% h]
     rw [transport_μ_app]
+    -- The goal is `key` with `(T.transport i).toFunctor` in place of its value `F`. Rewriting with
+    -- `transport_toFunctor` fails, since the type of `i` only matches after this unfolding.
     exact key
 
 @[simp]
@@ -70,10 +72,15 @@ lemma transport_δ_app (X : C) : (T.transport i).δ.app X =
 /-- A comonad is isomorphic to its transport along an isomorphism of functors, by that
 isomorphism. -/
 def isoTransport : T ≅ T.transport i :=
-  ComonadIso.mk i (fun X => by rw [transport_ε_app]; exact i.hom_inv_id_app_assoc X _) fun X => by
+  ComonadIso.mk i (fun X => by
+    rw [transport_ε_app]
+    -- The goal is the cancellation law with `(T.transport i).toFunctor` in place of its value `F`.
+    exact i.hom_inv_id_app_assoc X _) fun X => by
     have key : i.hom.app X ≫ i.inv.app X ≫ T.δ.app X ≫ T.map (i.hom.app X) ≫ i.hom.app (F.obj X) =
         T.δ.app X ≫ i.hom.app (T.obj X) ≫ F.map (i.hom.app X) := by simp
     rw [transport_δ_app]
+    -- The goal is `key` with `(T.transport i).toFunctor` in place of its value `F`. Rewriting with
+    -- `transport_toFunctor` fails, since the type of `i` only matches after this unfolding.
     exact key
 
 @[simp]

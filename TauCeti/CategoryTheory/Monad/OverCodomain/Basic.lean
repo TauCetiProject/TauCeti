@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monad.Algebra
 public import TauCeti.CategoryTheory.Comma.Arrow.Hom
+public import TauCeti.CategoryTheory.Monad.Algebra
 public import TauCeti.CategoryTheory.Monad.Transport
 
 /-!
@@ -170,21 +170,13 @@ lemma right_eq_inv_of_η_comp {f : Arrow C} [IsIso (R.η.app f).right] {a : R.ob
     (ha : R.η.app f ≫ a = 𝟙 f) : a.right = inv (R.η.app f).right :=
   IsIso.eq_inv_of_hom_inv_id congr(($ha).right)
 
-/-- When the unit of `R` is invertible on codomains, the unit at an identity has at most one
-retraction. In particular the identity of an object carries at most one algebra structure. -/
-@[to_dual eq_of_comp_ε_mk_id]
-lemma eq_of_η_comp_mk_id {A : C} [IsIso (R.η.app (Arrow.mk (𝟙 A))).right]
-    {a b : R.obj (Arrow.mk (𝟙 A)) ⟶ Arrow.mk (𝟙 A)}
-    (ha : R.η.app (Arrow.mk (𝟙 A)) ≫ a = 𝟙 _) (hb : R.η.app (Arrow.mk (𝟙 A)) ≫ b = 𝟙 _) :
-    a = b :=
-  Arrow.hom_ext_of_mk_id_right ((right_eq_inv_of_η_comp ha).trans (right_eq_inv_of_η_comp hb).symm)
-
-/-- Two maps of arrows from `R f` to an identity agree when they agree after composition with the
-unit, as soon as the unit is epi on codomains. -/
+/-- Two maps of arrows from `R f` to a monomorphism, such as an identity, agree when they agree
+after composition with the unit, as soon as the unit is epi on codomains. In particular the identity
+of an object then carries at most one algebra structure. -/
 @[to_dual hom_ext_of_comp_ε]
-lemma hom_ext_of_η_comp {f : Arrow C} {A : C} [Epi (R.η.app f).right]
-    {a b : R.obj f ⟶ Arrow.mk (𝟙 A)} (h : R.η.app f ≫ a = R.η.app f ≫ b) : a = b :=
-  Arrow.hom_ext_of_mk_id_right ((cancel_epi (R.η.app f).right).1 congr(($h).right))
+lemma hom_ext_of_η_comp {f g : Arrow C} [Mono g.hom] [Epi (R.η.app f).right]
+    {a b : R.obj f ⟶ g} (h : R.η.app f ≫ a = R.η.app f ≫ b) : a = b :=
+  Arrow.hom_ext_of_mono_hom ((cancel_epi (R.η.app f).right).1 congr(($h).right))
 
 end IsIso
 
@@ -223,10 +215,10 @@ lemma isIso_η_app_right (f : Arrow C) : IsIso (R.η.app f).right := by
   -- The inverse is the codomain component of the map of algebras `R f ⟶ 𝟙 B` extending `(f, 𝟙 B)`.
   refine ⟨(R.map f.toMkId ≫ I.a f.right).right, ?_, ?_⟩
   · have h : R.η.app f ≫ R.map f.toMkId ≫ I.a f.right = f.toMkId :=
-      (R.η.naturality_assoc f.toMkId (I.a f.right)).symm.trans (by simp [I.unit])
+      (I.algebra f.right).η_app_comp_map_comp_a f.toMkId
     simpa using! congr(($h).right)
   · have h : f.toMkId ≫ Arrow.homMk' (R.η.app f).right (R.η.app f).right =
-        R.η.app f ≫ (R.obj f).toMkId := Arrow.hom_ext_of_mk_id_right (by simp)
+        R.η.app f ≫ (R.obj f).toMkId := Arrow.hom_ext_of_mono_hom (by simp)
     -- Two maps of algebras `R f ⟶ 𝟙` agree, since they agree after composition with the unit.
     have key : (R.map f.toMkId ≫ I.a f.right) ≫
         Arrow.homMk' (R.η.app f).right (R.η.app f).right = (R.obj f).toMkId := by
@@ -245,7 +237,7 @@ private lemma exists_η_comp_mk_id (A : C) [IsIso (R.η.app (Arrow.mk (𝟙 A)))
       R.η.app (Arrow.mk (𝟙 A)) ≫ a = 𝟙 (Arrow.mk (𝟙 A)) :=
   ⟨(R.obj (Arrow.mk (𝟙 A))).toMkId ≫
     Arrow.homMk' (inv (R.η.app (Arrow.mk (𝟙 A))).right) (inv (R.η.app (Arrow.mk (𝟙 A))).right),
-    Arrow.hom_ext_of_mk_id_right (by simp)⟩
+    Arrow.hom_ext_of_mono_hom (by simp)⟩
 
 variable (R)
 
@@ -259,58 +251,33 @@ lemma nonempty_identityAlgebras_of_isIso [∀ f, IsIso (R.η.app f).right] :
     a := a
     unit := ha
     assoc := fun A => hom_ext_of_η_comp (by
-      rw [← R.η.naturality_assoc, ha, R.left_unit_assoc]
-      exact (Category.comp_id _).symm)
+      dsimp only [Functor.id_obj]
+      rw [← R.unit_naturality_assoc, ha, R.left_unit_assoc, Category.comp_id])
     map_comp_a := fun f => hom_ext_of_η_comp (by
-      rw [← R.η.naturality_assoc, ha, reassoc_of% ha]
-      exact Category.comp_id _)
+      dsimp only [Functor.id_obj]
+      rw [← R.unit_naturality_assoc, ha, reassoc_of% ha, Category.comp_id])
     algebra_map_comp_a := fun X => hom_ext_of_η_comp (by
-      rw [← R.η.naturality_assoc, ha, X.unit_assoc]
-      exact Category.comp_id _) }⟩
+      dsimp only [Functor.id_obj]
+      rw [← R.unit_naturality_assoc, ha, X.unit_assoc, Category.comp_id]) }⟩
 
 @[to_dual]
 instance : Subsingleton R.IdentityAlgebras where
   allEq I J := by
     have (A : C) : I.a A = J.a A :=
       have := I.isIso_η_app_right (Arrow.mk (𝟙 A))
-      eq_of_η_comp_mk_id (I.unit A) (J.unit A)
+      hom_ext_of_η_comp ((I.unit A).trans (J.unit A).symm)
     cases I; cases J
     congr
     exact funext this
 
-section FixCodomain
+attribute [to_dual existing Functor.isoCopyObj_inv_app] Functor.isoCopyObj_hom_app
 
-variable [∀ f, IsIso (R.η.app f).right]
-
-@[to_dual inv_comp_map_left]
-private lemma map_right_comp_inv {f g : Arrow C} (φ : f ⟶ g) :
-    (R.map φ).right ≫ inv (R.η.app g).right = inv (R.η.app f).right ≫ φ.right := by
-  rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp]
-  exact congr(($(R.η.naturality φ)).right).symm
-
-/-- The endofunctor of the arrow category that replaces `R f : E ⟶ B'` by its composite with the
-inverse `B' ⟶ B` of the codomain component of the unit at `f : A ⟶ B`. -/
-@[to_dual (attr := simps) fixDomainFunctor]
-private noncomputable def fixCodomainFunctor : Arrow C ⥤ Arrow C where
-  obj f := Arrow.mk ((R.obj f).hom ≫ inv (R.η.app f).right)
-  map {f g} φ := Arrow.homMk (R.map φ).left φ.right (by
-    simp [R.map_right_comp_inv φ])
-
-/-- A monad whose unit is invertible on codomains is isomorphic, as a functor, to one that
-preserves codomains. -/
-@[to_dual isoFixDomainFunctor]
-private noncomputable def isoFixCodomainFunctor : R.toFunctor ≅ R.fixCodomainFunctor :=
-  NatIso.ofComponents
-    (fun f => (Arrow.isoMk (Iso.refl _) (asIso (R.η.app f).right).symm (by simp) :
-      R.obj f ≅ Arrow.mk ((R.obj f).hom ≫ inv (R.η.app f).right)))
-    (fun φ => Arrow.hom_ext _ _ ((Category.comp_id _).trans (Category.id_comp _).symm)
-      (R.map_right_comp_inv φ))
-
-@[to_dual isoFixDomainFunctor_inv_app_left]
-private lemma isoFixCodomainFunctor_hom_app_right (f : Arrow C) :
-    (R.isoFixCodomainFunctor.hom.app f).right = inv (R.η.app f).right := rfl
-
-end FixCodomain
+/-- If the unit of `R` is invertible at `f` on codomains, then `R f : E ⟶ B'` is isomorphic to its
+composite with the inverse `B' ⟶ B` of the codomain component of the unit at `f : A ⟶ B`. -/
+@[to_dual (attr := simps!) isoInvCompHom]
+private noncomputable def isoHomCompInv (f : Arrow C) [IsIso (R.η.app f).right] :
+    R.obj f ≅ Arrow.mk ((R.obj f).hom ≫ inv (R.η.app f).right) :=
+  Arrow.isoMk (Iso.refl _) (asIso (R.η.app f).right).symm (by simp)
 
 /-- A monad on the arrow category is isomorphic to a monad over the codomain exactly when its unit
 is invertible on codomains. -/
@@ -320,15 +287,19 @@ theorem exists_iso_isOverCodomain_iff_forall_isIso :
     (∃ S : Monad (Arrow C), S.IsOverCodomain ∧ Nonempty (R ≅ S)) ↔
       ∀ f, IsIso (R.η.app f).right := by
   refine ⟨fun ⟨S, hS, ⟨e⟩⟩ f => ?_, fun _ =>
-    ⟨R.transport R.isoFixCodomainFunctor, ⟨fun _ => rfl, fun f => ?_⟩, ⟨R.isoTransport _⟩⟩⟩
+    ⟨R.transport (R.toFunctor.isoCopyObj _ fun f => R.isoHomCompInv f),
+      ⟨fun _ => rfl, fun f => ?_⟩, ⟨R.isoTransport _⟩⟩⟩
   · have := hS.isIso_η_app_right f
     have he : (R.η.app f).right ≫ (e.hom.app f).right = (S.η.app f).right :=
       congr(($(e.hom.app_η f)).right)
     have : IsIso (e.hom.app f).right :=
       inferInstanceAs (IsIso ((MonadIso.toNatIso e).app f).hom.right)
     exact IsIso.of_isIso_fac_right he
-  · rw [transport_η_app, Arrow.comp_right, isoFixCodomainFunctor_hom_app_right]
-    exact IsIso.hom_inv_id _
+  · have hη : (R.η.app f).right ≫ (R.isoHomCompInv f).hom.right = 𝟙 f.right := by simp
+    rw [transport_η_app, Functor.isoCopyObj_hom_app]
+    -- `copyObj` has the prescribed value at `f`, whose codomain is `f.right` by definition, so the
+    -- `eqToHom` in the goal is the identity.
+    exact hη
 
 /-- A monad on the arrow category is isomorphic to a monad over the codomain exactly when the
 identities of `C` are algebras, functorially in the object of `C`, and every algebra `g : A ⟶ B`
