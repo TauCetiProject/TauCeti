@@ -23,12 +23,15 @@ process without negative jumps:
   `TauCeti.Cadlag.measurable_negPath`).
 * `TauCeti.Cadlag.firstPassageBelow a x` is the first time `x` passes strictly below the level
   `-a`, the first-passage time `TauCeti.Cadlag.firstPassage` of the negated path.
-* `TauCeti.Cadlag.runningInf x t = inf_{s ≤ t} x s` is the running infimum of `x`, minus the
-  running supremum of the negated path, and equals the infimum `TauCeti.Cadlag.pathInf x 0 t` over
-  `[0, t]`. It is a càdlàg function of time (`TauCeti.Cadlag.isCadlag_runningInf`).
-* `TauCeti.Cadlag.reflected x t = x t - runningInf x t` is the path reflected at its running
-  infimum, the distance of `x` above its running minimum; it is càdlàg
-  (`TauCeti.Cadlag.isCadlag_reflected`), nonnegative, and vanishes at time `0`.
+* `TauCeti.Cadlag.runningInf x` is the running infimum `I t = inf_{s ≤ t} x s` of `x`, the
+  negated running supremum of the negated path, again a càdlàg path: its value at `t` is
+  `TauCeti.Cadlag.runningInf_def` and equals the infimum `TauCeti.Cadlag.pathInf x 0 t` over
+  `[0, t]`. The map `runningInf` is J1-continuous (`TauCeti.Cadlag.continuous_runningInf`) and
+  Borel measurable (`TauCeti.Cadlag.measurable_runningInf`).
+* `TauCeti.Cadlag.reflected x` is the path reflected at its running infimum,
+  `t ↦ x t - runningInf x t`, the distance of `x` above its running minimum; it is càdlàg,
+  nonnegative, vanishes at time `0`, and is Borel measurable in the path
+  (`TauCeti.Cadlag.measurable_reflected`).
 
 The order characterizations `TauCeti.Cadlag.firstPassageBelow_lt_iff`,
 `TauCeti.Cadlag.le_runningInf_iff`, `TauCeti.Cadlag.runningInf_le` and
@@ -36,8 +39,8 @@ The order characterizations `TauCeti.Cadlag.firstPassageBelow_lt_iff`,
 are jointly Borel measurable in the path and the time or level
 (`TauCeti.Cadlag.measurable_firstPassageBelow₂`, `TauCeti.Cadlag.measurable_runningInf₂`,
 `TauCeti.Cadlag.measurable_reflected₂`), as well as at each fixed level or time
-(`TauCeti.Cadlag.measurable_firstPassageBelow`, `TauCeti.Cadlag.measurable_runningInf`,
-`TauCeti.Cadlag.measurable_reflected`).
+(`TauCeti.Cadlag.measurable_firstPassageBelow`, `TauCeti.Cadlag.measurable_runningInf_apply`,
+`TauCeti.Cadlag.measurable_reflected_apply`).
 
 ## References
 
@@ -65,15 +68,16 @@ negated path `TauCeti.Cadlag.negPath x`. -/
 noncomputable def firstPassageBelow (a : ℝ) (x : Cadlag ℝ) : ℝ≥0∞ :=
   firstPassage a (negPath x)
 
-/-- The **running infimum** `I t = inf_{s ≤ t} x s` of a real càdlàg path `x`: minus the running
-supremum of the negated path. -/
-noncomputable def runningInf (x : Cadlag ℝ) (t : ℝ≥0) : ℝ :=
-  -(negPath x).runningSup t
+/-- The **running infimum** `I t = inf_{s ≤ t} x s` of a real càdlàg path `x`, again a càdlàg
+path: the negated running supremum of the negated path. -/
+noncomputable def runningInf (x : Cadlag ℝ) : Cadlag ℝ :=
+  negPath (negPath x).runningSup
 
 /-- The path `x` **reflected at its running infimum**, `t ↦ x t - runningInf x t`, the distance of
 `x` above its running minimum. -/
-noncomputable def reflected (x : Cadlag ℝ) (t : ℝ≥0) : ℝ :=
-  x t - runningInf x t
+noncomputable def reflected (x : Cadlag ℝ) : Cadlag ℝ :=
+  ⟨fun t ↦ x t - runningInf x t, by
+    simpa only [Pi.sub_def] using x.isCadlag.sub (runningInf x).isCadlag⟩
 
 end Definitions
 
@@ -143,19 +147,15 @@ section RunningInf
 
 variable (x : Cadlag ℝ) {s t : ℝ≥0} {a : ℝ}
 
-/-- The running infimum is minus the running supremum of the negated path. -/
-theorem runningInf_def (t : ℝ≥0) : runningInf x t = -(negPath x).runningSup t := (rfl)
+/-- At each time, the running infimum is minus the running supremum of the negated path. -/
+theorem runningInf_def (t : ℝ≥0) : runningInf x t = -(negPath x).runningSup t := by
+  simp only [runningInf, negPath_apply]
 
 /-- The running infimum of a path is the infimum of the path over `[0, t]`. -/
 theorem runningInf_eq_pathInf : runningInf x t = x.pathInf 0 t := by
-  have himage : (negPath x) '' Iic t = -(x '' Icc 0 t) := by
-    rw [coe_negPath x, Set.image_comp, ← Set.image_neg_eq_neg]
-    congr 1
-    ext s
-    simp
-  have hsup : (negPath x).runningSup t = -(x.pathInf 0 t) := by
-    rw [runningSup_apply, himage, Real.sSup_neg, pathInf_def]
-  rw [runningInf_def, hsup, neg_neg]
+  refine eq_of_forall_le_iff fun a ↦ ?_
+  rw [runningInf_def, le_neg, runningSup_le_iff, x.le_pathInf_iff zero_le]
+  simp
 
 /-- A level is at most the running infimum at `t` exactly when the path is at least that level up
 to time `t`. -/
@@ -181,14 +181,13 @@ theorem antitone_runningInf : Antitone (runningInf x) := by
   exact x.antitoneOn_pathInf_right 0 (Set.mem_Ici.2 (zero_le : (0 : ℝ≥0) ≤ s))
     (Set.mem_Ici.2 (zero_le : (0 : ℝ≥0) ≤ t)) hst
 
-/-- The running infimum is a càdlàg function of time. -/
-theorem isCadlag_runningInf : IsCadlag (runningInf x) := by
-  have hfun : runningInf x = fun t : ℝ≥0 ↦ -(negPath x).runningSup t := by
-    funext t
-    rw [runningInf_def]
-  rw [hfun]
-  simpa only [Pi.neg_def, Function.comp_def] using
-    (negPath x).runningSup.isCadlag.continuous_comp continuous_neg
+/-- The running infimum is J1-continuous in the path. -/
+theorem continuous_runningInf : Continuous (runningInf : Cadlag ℝ → Cadlag ℝ) :=
+  continuous_negPath.comp (continuous_runningSup.comp continuous_negPath)
+
+/-- The running infimum is Borel measurable in the path. -/
+theorem measurable_runningInf : Measurable (runningInf : Cadlag ℝ → Cadlag ℝ) :=
+  continuous_runningInf.measurable
 
 /-- The running infimum starts at the initial value of the path. -/
 @[simp] theorem runningInf_zero : runningInf x 0 = x 0 := by
@@ -203,13 +202,12 @@ theorem reflected_nonneg (t : ℝ≥0) : 0 ≤ reflected x t := by
   rw [reflected_apply]
   exact sub_nonneg.2 (x.runningInf_le le_rfl)
 
-/-- The reflected path is a càdlàg function of time. -/
-theorem isCadlag_reflected : IsCadlag (reflected x) := by
-  have hfun : reflected x = fun t : ℝ≥0 ↦ x t - runningInf x t := by
-    funext t
-    rw [reflected_apply]
-  rw [hfun]
-  simpa only [Pi.sub_def] using x.isCadlag.sub x.isCadlag_runningInf
+/-- The reflected path is Borel measurable in the path. -/
+theorem measurable_reflected : Measurable (reflected : Cadlag ℝ → Cadlag ℝ) :=
+  measurable_iff_eval.2 fun t ↦ by
+    convert (measurable_eval t).sub ((measurable_eval t).comp measurable_runningInf) using 1
+    ext x
+    rw [reflected_apply, Pi.sub_apply, Function.comp_apply]
 
 /-- The reflected path vanishes at time `0`. -/
 @[simp] theorem reflected_zero : reflected x 0 = 0 := by
@@ -229,32 +227,27 @@ theorem measurable_firstPassageBelow₂ :
 
 /-- The running infimum is jointly Borel in the path and the time. -/
 theorem measurable_runningInf₂ :
-    Measurable fun p : Cadlag ℝ × ℝ≥0 ↦ runningInf p.1 p.2 := by
-  have hrun : Measurable fun p : Cadlag ℝ × ℝ≥0 ↦ (negPath p.1).runningSup p.2 :=
-    measurable_eval₂.comp ((continuous_runningSup.measurable.comp
-      (measurable_negPath.comp measurable_fst)).prodMk measurable_snd)
-  simpa only [runningInf_def, Pi.neg_def] using hrun.neg
+    Measurable fun p : Cadlag ℝ × ℝ≥0 ↦ runningInf p.1 p.2 :=
+  measurable_eval₂.comp ((measurable_runningInf.comp measurable_fst).prodMk measurable_snd)
 
 /-- The reflected path is jointly Borel in the path and the time. -/
 theorem measurable_reflected₂ :
-    Measurable fun p : Cadlag ℝ × ℝ≥0 ↦ reflected p.1 p.2 := by
-  have hsub : Measurable fun p : Cadlag ℝ × ℝ≥0 ↦ p.1 p.2 - runningInf p.1 p.2 :=
-    measurable_sub.comp (measurable_eval₂.prodMk measurable_runningInf₂)
-  simpa only [Function.comp_def, reflected_apply] using hsub
+    Measurable fun p : Cadlag ℝ × ℝ≥0 ↦ reflected p.1 p.2 :=
+  measurable_eval₂.comp ((measurable_reflected.comp measurable_fst).prodMk measurable_snd)
 
 /-- The first-passage time below a fixed level is Borel measurable on the Skorokhod space. -/
 theorem measurable_firstPassageBelow (a : ℝ) : Measurable (firstPassageBelow a) :=
   measurable_firstPassageBelow₂.comp (measurable_const.prodMk measurable_id)
 
 /-- The running infimum at a fixed time is Borel measurable on the Skorokhod space. -/
-theorem measurable_runningInf (t : ℝ≥0) :
+theorem measurable_runningInf_apply (t : ℝ≥0) :
     Measurable fun x : Cadlag ℝ ↦ runningInf x t :=
-  measurable_runningInf₂.comp (measurable_id.prodMk measurable_const)
+  (measurable_eval t).comp measurable_runningInf
 
 /-- The reflected path at a fixed time is Borel measurable on the Skorokhod space. -/
-theorem measurable_reflected (t : ℝ≥0) :
+theorem measurable_reflected_apply (t : ℝ≥0) :
     Measurable fun x : Cadlag ℝ ↦ reflected x t :=
-  measurable_reflected₂.comp (measurable_id.prodMk measurable_const)
+  (measurable_eval t).comp measurable_reflected
 
 end Measurability
 
