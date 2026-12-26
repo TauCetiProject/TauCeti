@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.MulModularForm
-public import TauCeti.NumberTheory.ModularForms.HalfIntegral.AdjoinNegOne
-public import TauCeti.NumberTheory.ModularForms.HalfIntegral.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.LevelFour
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.Fricke
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.SturmBound
@@ -214,6 +212,7 @@ theorem diamondOp_four (d : (ZMod 4)ˣ) : diamondOp (dvd_refl 4) k d = LinearMap
   · exact diamondOp_neg_one _
 
 /-- **Every form on `Γ₁(4)` has trivial character**: `M_{k+1/2}(4, 1)` is the whole space. -/
+@[simp]
 theorem charSpace_one_four : charSpace (dvd_refl 4) k 1 = ⊤ := by
   refine eq_top_iff.mpr fun f _ ↦ (mem_charSpace_iff _).mpr fun d ↦ ?_
   have hd : ((1 : DirichletCharacter ℂ 4) d : ℂ) = 1 := MulChar.one_apply_coe d

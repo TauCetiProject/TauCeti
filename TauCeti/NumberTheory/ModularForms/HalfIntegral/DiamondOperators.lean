@@ -361,13 +361,8 @@ theorem charSpace_eq_bot_of_odd (hN : 4 ∣ N) {χ : DirichletCharacter ℂ N} (
 `4 ∣ N`. -/
 theorem thetaPow_mem_charSpace_one (hN : 4 ∣ N) :
     (thetaPow k : HalfIntegralForm k (Gamma1 N)) ∈ charSpace hN k 1 := by
-  refine (mem_charSpace_iff hN).mpr fun d ↦ ?_
-  obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective (N := N) d
-  refine DFunLike.coe_injective ?_
-  have hθ : ⇑(thetaPow k : HalfIntegralForm k (Gamma1 N)) = ⇑(thetaPow k : HalfIntegralForm k ⊤) :=
-    funext fun z ↦ by simp
-  rw [coe_diamondOp hN g hg, MulChar.one_apply_coe, one_smul, hθ]
-  exact thetaSlash_eq_self _ (Subgroup.mem_top _)
+  rw [charSpace_one_eq_range hN]
+  exact ⟨thetaPow k, restrict_thetaPow (Gamma1_le_Gamma0 N)⟩
 
 /-! ### The character decomposition -/
 
