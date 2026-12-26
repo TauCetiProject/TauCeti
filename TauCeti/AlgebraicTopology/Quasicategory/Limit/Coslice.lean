@@ -14,7 +14,8 @@ import TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit
 Let `G : B ⟶ C` be a map of simplicial sets and `b` a vertex of `B`. The coslice `B_{b/}` carries a
 tautological map `Δ[0] ⋆ B_{b/} ⟶ B`, which is `b` on the cone point and the projection on `B_{b/}`.
 Its composite with `G` is a cone with apex `G b` over `B_{b/} ⟶ B ⟶ C`
-(`SSet.coslice.tautologicalCone`). If `B` and `C` are quasicategories, this is a limit cone
+(`SSet.coslice.tautologicalCone`, `SSet.coslice.π_tautologicalCone`).
+If `B` and `C` are quasicategories, this is a limit cone
 (`SSet.coslice.isLimit_tautologicalCone`): the identity of `b` is an initial vertex of `B_{b/}`, and
 the edge of the cone at this vertex is the identity of `G b`.
 
@@ -44,6 +45,14 @@ lemma objEquiv_tautologicalCone_coe :
     (slice.objEquiv (tautologicalCone b G)).val =
       (homEquiv (𝟙 (coslice (const b : Δ[0] ⟶ B)))).val ≫ G := by
   rw [tautologicalCone, Equiv.apply_symm_apply]
+
+/-- The apex of the tautological cone is the image of `b` under `G`. -/
+-- Not `@[simp]`: `SSet.slice.π_app` rewrites the left-hand side.
+lemma π_tautologicalCone :
+    (slice.π (π (const b : Δ[0] ⟶ B) ≫ G)).app _ (tautologicalCone b G) = G.app _ b := by
+  rw [slice.π_app, objEquiv_tautologicalCone_coe,
+    reassoc_of% (homEquiv (𝟙 (coslice (const b : Δ[0] ⟶ B)))).property, const_comp,
+    yonedaEquiv_const]
 
 /-- **The tautological cone over a coslice is a limit cone.** For a map `G : B ⟶ C` of
 quasicategories and a vertex `b` of `B`, the image of `b` is a limit of `B_{b/} ⟶ B ⟶ C`. -/
