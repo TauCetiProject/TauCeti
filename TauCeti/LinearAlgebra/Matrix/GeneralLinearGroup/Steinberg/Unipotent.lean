@@ -58,9 +58,9 @@ orders of the indices, as in the proof that Dennis–Stein symbols generate rela
   is total and `i` and `j` are neighbours.
 * `TauCeti.IndexedSteinbergGroup.injOn_toGL_upperUnipotentSubgroup`: elements of `T_ι(R)` with
   the same matrix are equal.
-* `TauCeti.IndexedSteinbergGroup.eq_one_of_toGL_mul_mul_eq_one`: if a product `l d u` of a
-  lower unipotent element, an element with diagonal matrix and an upper unipotent element has
-  trivial matrix, then `l = u = 1`.
+* `TauCeti.IndexedSteinbergGroup.eq_one_and_eq_one_of_toGL_mul_mul_eq_one`: if a product
+  `l d u` of a lower unipotent element, an element with diagonal matrix and an upper unipotent
+  element has trivial matrix, then `l = u = 1`.
 * `TauCeti.IndexedSteinbergGroup.map_toGL_upperUnipotentSubgroup`: the image of `T_ι(R)` in
   `GL ι R` is `U_ι(R)`.
 * `TauCeti.IndexedSteinbergGroup.map_upperUnipotentSubgroup_le`,
@@ -548,7 +548,7 @@ theorem toGL_upperUnipotentEquiv_symm_apply (u : upperUnitriangularGroup ι R) :
 `x_{ij}(q)` with `j < i`, `u` a product of root elements `x_{ij}(q)` with `i < j`, and `d` an
 element with diagonal matrix. If `l d u` maps to the identity of `GL ι R`, then `l = 1` and
 `u = 1`. -/
-theorem eq_one_of_toGL_mul_mul_eq_one {I : Ideal R} {l d u : IndexedSteinbergGroup ι R}
+theorem eq_one_and_eq_one_of_toGL_mul_mul_eq_one {I : Ideal R} {l d u : IndexedSteinbergGroup ι R}
     (hl : l ∈ rootClosure (Function.swap (· < ·)) I) {δ : ι → Rˣ}
     (hd : toGL d = Matrix.GeneralLinearGroup.diagonal δ) (hu : u ∈ rootClosure (· < ·) I)
     (h : toGL (l * d * u) = 1) : l = 1 ∧ u = 1 := by

@@ -459,7 +459,7 @@ theorem rootNormalClosure_inf_ker_toGL_eq_dennisSteinSubgroup [Fintype ι] [Deci
     obtain rfl : ‹DecidableEq ι› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
     obtain ⟨l, hl, d, hd, u, hu, rfl⟩ := isLDU_of_mem_rootNormalClosure hι hI hz
     obtain ⟨δ, hδ⟩ := exists_toGL_eq_diagonal_of_mem_torusSubgroup hd
-    obtain ⟨rfl, rfl⟩ := eq_one_of_toGL_mul_mul_eq_one hl hδ hu hz₁
+    obtain ⟨rfl, rfl⟩ := eq_one_and_eq_one_of_toGL_mul_mul_eq_one hl hδ hu hz₁
     rw [one_mul, mul_one] at hz₁ ⊢
     exact mem_dennisSteinSubgroup_of_mem_torusSubgroup hι hd hz₁
   · rw [← Ideal.mk_ker (I := I), ← ker_map_of_surjective Ideal.Quotient.mk_surjective]
@@ -531,7 +531,7 @@ theorem toIdealAlgebraicK2_surjective (hI : I ≤ Ring.jacobson R) :
   have hK (y : idealAlgebraicK2 J) : y ∈ K ↔ ∃ d, toIdealAlgebraicK2 hI d = .ofMul y := by
     rw [AddSubgroup.mem_toSubgroup', AddMonoidHom.mem_range]
   have hker := AlgebraicK2.ker_map_eq_closure_dennisSteinSymbol J.doubleFst_surjective
-    (J.ker_doubleFst_le_jacobson fun x hx ↦ hI (by simpa [J] using hx))
+    (J.ker_doubleFst_le_jacobson (by simpa [J] using hI))
   have hle : (AlgebraicK2.map J.doubleFst).ker ≤
       (K.comap (idealAlgebraicK2.ofKerFst J)).map (idealAlgebraicK2.kerFst J).subtype := by
     rw [hker, Subgroup.closure_le]

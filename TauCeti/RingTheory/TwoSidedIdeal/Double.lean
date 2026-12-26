@@ -210,14 +210,15 @@ theorem commute_double_iff {p q : I.double} :
 
 /-- If `I` lies in the Jacobson radical of `R`, then the kernel of the projection `pr : R ⊕ I → R`
 lies in the Jacobson radical of the double. -/
-theorem ker_doubleFst_le_jacobson (hI : ∀ x ∈ I, x ∈ Ring.jacobson R) :
+theorem ker_doubleFst_le_jacobson (hI : I.asIdeal ≤ Ring.jacobson R) :
     RingHom.ker I.doubleFst ≤ Ring.jacobson I.double := fun p hp ↦ by
   rw [TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left]
   have hp₂ : (p : R × R).2 ∈ I := by
     simpa [(RingHom.mem_ker).1 hp] using I.doubleSnd_sub_doubleFst_mem p
   have hp₁ : (p : R × R).1 = 0 := by simpa using hp
   exact fun q ↦ isUnit_double_iff.2 ⟨by simp [hp₁], by
-    simpa using TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.1 (hI _ hp₂) (q : R × R).2⟩
+    simpa using TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.1
+      (hI (mem_asIdeal.2 hp₂)) (q : R × R).2⟩
 
 /-- `(r, 0) (0, s) = (0, r s)` in `R ⊕ I`. -/
 @[simp]
