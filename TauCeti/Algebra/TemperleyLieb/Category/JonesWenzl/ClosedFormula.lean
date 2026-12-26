@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Coefficients
+public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Hom
+public import TauCeti.Combinatorics.PlanarMatching.InsertArc
+import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Coefficients
 
 /-!
 # The closed formula for the coefficients of the Jones–Wenzl projections
@@ -28,6 +30,8 @@ recursion `TauCeti.TLCat.coeff_jonesWenzlHom_succ` by splitting off the last pos
 ## Main results
 
 * `TauCeti.TLCat.coeff_jonesWenzlHom`: the closed formula.
+* `TauCeti.TLCat.jonesWenzlHom_eq_smul_sum`: the same formula as an expansion of `f_n`, a sum of
+  `n!` multiples of diagrams.
 
 ## References
 
@@ -141,6 +145,25 @@ theorem coeff_jonesWenzlHom (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
   rw [coeff_jonesWenzlHom_aux h, Finset.mul_sum]
   refine Finset.sum_congr rfl fun s _ => ?_
   rw [Finset.prod_mul_distrib, hinv, mul_comm]
+
+/-- **The closed formula as an expansion**: when `[1], …, [n]` are units, `[n]! f_n` is the sum,
+over all sequences of positions `s` with `s k ≤ k`, of the diagram built from `s` multiplied by the
+product of the `(-1)^(k - s k) [s k + 1]`. -/
+theorem jonesWenzlHom_eq_smul_sum (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+    jonesWenzlHom δ n =
+      Ring.inverse (∏ k : Fin n, qInt R δ (k + 1)) •
+        ∑ s : (k : Fin n) → Fin (k + 1),
+          (∏ k : Fin n, (-1) ^ (k - s k : ℕ) * qInt R δ (s k + 1)) •
+            diagBasis (.of n) (.of n) (ofArcPositions n s) := by
+  classical
+  refine hom_ext (Finsupp.ext fun x => ?_)
+  -- `x` is a matching of `(of n).as + (of n).as` points, which is `n + n` by definition.
+  rw [coeff_jonesWenzlHom h x, coeff_smul, coeff_sum, smul_apply, sum_apply, Finset.sum_filter,
+    smul_eq_mul]
+  refine congrArg _ (Finset.sum_congr rfl fun s _ => ?_)
+  rw [coeff_smul, coeff_diagBasis, smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite,
+    mul_one, mul_zero]
+  exact if_congr eq_comm rfl rfl
 
 end TLCat
 
