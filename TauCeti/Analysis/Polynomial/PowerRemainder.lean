@@ -155,10 +155,7 @@ theorem Splits.summable_l1Norm_X_pow_mod {p : K[X]} (hs : p.Splits)
 
 /-- If the roots of a split polynomial `p` lie in the open unit disc, every solution of the linear
 recurrence with characteristic polynomial `p`, that is every sequence killed by `p` evaluated at
-the shift of sequences, is absolutely summable. Its terms are combinations of the first terms
-weighted by the coefficients of the remainders of `X ^ n` modulo `p`
-(`TauCeti.eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero`), whose ℓ¹-norms are
-summable by `Polynomial.Splits.summable_l1Norm_X_pow_mod`. -/
+the shift of sequences, is absolutely summable. -/
 theorem Splits.summable_norm_of_aeval_funLeft_succ_eq_zero {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace K E] {p : K[X]} (hs : p.Splits) (hr : ∀ z : K, p.IsRoot z → ‖z‖ < 1)
     {f : ℕ → E} (h : aeval (LinearMap.funLeft K E Nat.succ) p f = 0) :

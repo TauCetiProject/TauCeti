@@ -24,7 +24,8 @@ weights.
 * `Polynomial.aeval_funLeft_succ_apply`: `(p(E) f) n = ∑ pᵢ • f (n + i)` for the shift `E`.
 * `Polynomial.aeval_funLeft_succ_apply_of_natDegree_le`: the same sum over `i ≤ d` for any bound
   `d` on the natural degree of `p`.
-* `Polynomial.aeval_funLeft_succ_apply_pow`: `(p(E) (z ^ ·)) n = p(z) z ^ n`.
+* `Polynomial.aeval_funLeft_succ_apply_pow`: `(p(E) (z ^ ·)) n = p(z) z ^ n`, for `z` in any
+  algebra over the coefficients.
 * `TauCeti.eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero`: if `p ≠ 0` has natural
   degree at most `d` and `p(E) f = 0`, then `f n = ∑ i < d, (X ^ n % p)ᵢ • f i`.
 * `TauCeti.eq_zero_of_aeval_funLeft_succ_eq_zero`: if `p(E) f = 0`, the constant coefficient `p₀`
@@ -60,14 +61,14 @@ theorem Polynomial.aeval_funLeft_succ_apply_of_natDegree_le {R M : Type*} [CommS
   rw [aeval_eq_sum_range' (Nat.lt_succ_of_le hd)]
   simp [TauCeti.funLeft_succ_pow_apply]
 
-/-- A polynomial `p` in the shift of sequences multiplies the geometric sequence `n ↦ z ^ n` by
-`p(z)`. In particular, `n ↦ z ^ n` is killed by `p` when `z` is a root of `p`. -/
-theorem Polynomial.aeval_funLeft_succ_apply_pow {R : Type*} [CommSemiring R] (p : R[X]) (z : R)
-    (n : ℕ) : aeval (LinearMap.funLeft R R Nat.succ) p (fun n ↦ z ^ n) n = p.eval z * z ^ n := by
-  rw [aeval_funLeft_succ_apply, eval_eq_sum_range, sum_mul]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [smul_eq_mul, pow_add]
-  ring
+/-- A polynomial `p` in the shift of sequences multiplies the geometric sequence `n ↦ z ^ n` in an
+algebra over the coefficients by `p(z)`. In particular, `n ↦ z ^ n` is killed by `p` when `z` is a
+root of `p`. -/
+theorem Polynomial.aeval_funLeft_succ_apply_pow {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] (p : R[X]) (z : A) (n : ℕ) :
+    aeval (LinearMap.funLeft R A Nat.succ) p (fun n ↦ z ^ n) n = aeval z p * z ^ n := by
+  rw [aeval_funLeft_succ_apply, aeval_eq_sum_range, sum_mul]
+  exact sum_congr rfl fun i _ ↦ by rw [smul_mul_assoc, ← pow_add, add_comm]
 
 namespace TauCeti
 

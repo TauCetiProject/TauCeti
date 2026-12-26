@@ -686,9 +686,10 @@ theorem tsum_le_div_of_le_add_sum_antidiagonal {u v w : ℕ → ℝ} (hv : ∀ n
   exact one_sub_tsum_mul_sum_range_le hv hw hws h N
 
 /-- If `v ≥ 0` satisfies `v (n + 1) ≤ c * v n + uₙ`, where `c < 1` and `u` is summable, then `v`
-is summable. This is the renewal inequality with the single weight `max c 0` at lag one. -/
+is summable. The constant `c` may be negative. -/
 theorem summable_of_le_mul_add {u v : ℕ → ℝ} {c : ℝ} (hv : ∀ n, 0 ≤ v n) (hus : Summable u)
     (hc : c < 1) (h : ∀ n, v (n + 1) ≤ c * v n + u n) : Summable v := by
+  -- This is the renewal inequality with the single weight `max c 0` at lag one.
   let w : ℕ → ℝ := fun n ↦ if n = 1 then max c 0 else 0
   have hws : HasSum w (max c 0) := hasSum_ite_eq 1 (max c 0)
   have hu : Summable fun n ↦ if n = 0 then v 0 else u (n - 1) :=

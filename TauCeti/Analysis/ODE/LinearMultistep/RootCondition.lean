@@ -41,12 +41,9 @@ variable {k : ℕ} {m : LinearMultistepMethod k}
 the coefficients of `X ^ n % ρ` give the weights of the starting values at step `n`. -/
 theorem eq_sum_coeff_X_pow_mod_rho_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
     (hρ : m.rho ≠ 0) {y : ℕ → E} (hy : ∀ n, ∑ j : Fin (k + 1), m.α j • y (n + j) = 0)
-    (n : ℕ) : y n = ∑ i ∈ range k, (X ^ n % m.rho).coeff i • y i := by
-  refine eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero hρ m.natDegree_rho_le
-    (funext fun i ↦ ?_) n
-  rw [aeval_funLeft_succ_apply_of_natDegree_le m.natDegree_rho_le, Pi.zero_apply, ← hy i,
-    ← Fin.sum_univ_eq_sum_range (fun j ↦ m.rho.coeff j • y (i + j))]
-  simp
+    (n : ℕ) : y n = ∑ i ∈ range k, (X ^ n % m.rho).coeff i • y i :=
+  eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero hρ m.natDegree_rho_le
+    (funext fun i ↦ (m.aeval_funLeft_succ_rho_apply y i).trans (hy i)) n
 
 /-- **The root condition implies zero-stability.** A uniform bound for the coefficient
 lengths of the remainders of powers of `X` is a zero-stability constant. -/

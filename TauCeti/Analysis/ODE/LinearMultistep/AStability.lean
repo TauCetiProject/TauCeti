@@ -154,8 +154,8 @@ theorem aeval_funLeft_succ_stabilityPolynomial_apply {E : Type*} [AddCommGroup E
 the recurrence `∑ j, (α j - μ β j) y (n + j) = 0`. -/
 theorem sum_smul_pow_eq_zero_of_isRoot {μ z : ℂ} (hz : (m.stabilityPolynomial μ).IsRoot z)
     (n : ℕ) : ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) • z ^ (n + j) = 0 := by
-  rw [← aeval_funLeft_succ_stabilityPolynomial_apply, aeval_funLeft_succ_apply_pow, hz.eq_zero,
-    zero_mul]
+  rw [← aeval_funLeft_succ_stabilityPolynomial_apply, aeval_funLeft_succ_apply_pow,
+    coe_aeval_eq_eval, hz.eq_zero, zero_mul]
 
 /-- If `μ` lies in the region of absolute stability, every solution of the recurrence
 `∑ j, (α j - μ β j) • y (n + j) = 0` with values in a complex normed space is absolutely
