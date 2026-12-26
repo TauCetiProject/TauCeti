@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Basic
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 
