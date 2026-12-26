@@ -73,16 +73,6 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
-/-- The space `ℂᵐ`, `m = dim N / 2`, is a complex model fibre of `u^*(TN, J)`. The nonconstant map
-`u` is only used to see that `N` has a point. -/
-private theorem fact_finrank_eq_two_mul_finrank_fin_fun
-    {S E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-    {I : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N]
-    (J : SmoothAlmostComplexStructure I N) {u : S → N} (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
-    Fact (finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ)) :=
-  let ⟨x, _⟩ := hne
-  ⟨(J.almostComplexStructureAt (u x)).finrank_eq_two_mul_finrank_fin_fun⟩
-
 variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   [PreconnectedSpace S]
   {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -100,17 +90,6 @@ local notation "T" => generalizedTangentComplexStructure hJu hne
 local notation "P" => SmoothAlmostComplexStructure.pullbackComplexStructure J u
 
 /-! ### The tangential operator -/
-
-/-- Every fibre of `(T_u, J)` has a complex linear projection from the fibre of `u^*(TN, J)`. -/
-private theorem hasLeftInverse_generalizedTangentInclusion (x : S) :
-    (generalizedTangentInclusion hJu hne x).HasLeftInverse := by
-  let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
-  let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
-  let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-  have := fact_finrank_eq_two_mul_finrank_fin_fun J hne
-  have := VectorBundle.finiteDimensional ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber x
-  have := FiberBundle.t2Space (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber x
-  exact .of_injective_of_finiteDimensional (generalizedTangentInclusion_injective hJu hne x)
 
 /-- **The tangential Cauchy–Riemann operator** `D_u^T ξ = D_u ξ` of a nonconstant smooth
 pseudoholomorphic curve `u` on a connected Riemann surface: the restriction of the linearized
@@ -264,7 +243,8 @@ theorem isRealCauchyRiemannOperator_generalizedTangentCauchyRiemannOperator :
   let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-  have := fact_finrank_eq_two_mul_finrank_fin_fun J hne
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ)) :=
+    hne.elim fun x₀ _ ↦ ⟨J.finrank_eq_two_mul_finrank_fin_fun (u x₀)⟩
   let := VectorBundle.restrictScalars ℝ ℂ G (T).Fiber
   let := VectorBundle.restrictScalars ℝ ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber
   exact (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J (Fin (finrank ℝ E / 2) → ℂ)
@@ -284,7 +264,8 @@ theorem contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator :
   let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-  have := fact_finrank_eq_two_mul_finrank_fin_fun J hne
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ)) :=
+    hne.elim fun x₀ _ ↦ ⟨J.finrank_eq_two_mul_finrank_fin_fun (u x₀)⟩
   let := VectorBundle.restrictScalars ℝ ℂ G (T).Fiber
   let := VectorBundle.restrictScalars ℝ ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber
   have : FiniteDimensional ℝ G := .complexToReal G
@@ -297,8 +278,8 @@ theorem contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator :
     fun σ hσ x _ ↦ linearizedCauchyRiemannOperator_mem_range_generalizedTangentInclusion hJu hne
       (G := G) (.of_forall fun y ↦ (contMDiffOn_univ.1 hσ y).of_le le_add_self)
 
-/-- **The tangential operator is complex linear**: `D_u^T (J ξ) = J D_u^T ξ`. So the antilinear
-zeroth-order part of `D_u`, given by the Nijenhuis tensor of `J`, vanishes on `T_u`. -/
+/-- **The tangential operator is complex linear**: `D_u^T (J ξ) = J D_u^T ξ` for sections `ξ` of
+`(T_u, J)` that are differentiable at the point. -/
 theorem isComplexLinearOperator_generalizedTangentCauchyRiemannOperator :
     letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
     letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle

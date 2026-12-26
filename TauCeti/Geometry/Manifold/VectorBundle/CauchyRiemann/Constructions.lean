@@ -395,6 +395,11 @@ of `V`, for fibrewise complex linear maps `i : V → W` and `r : W → V`. -/
 def operatorCompression (σ : Π x : M, V x) (x : M) : TangentSpace I x →L[ℝ] V x :=
   ((r x).restrictScalars ℝ).comp (D (fun y ↦ i y (σ y)) x)
 
+/-- The compression `operatorCompression i r D σ` at `x` is the one-form `r ∘ D (i σ)` at `x`. -/
+theorem operatorCompression_def (σ : Π x : M, V x) (x : M) :
+    operatorCompression i r D σ x = ((r x).restrictScalars ℝ).comp (D (fun y ↦ i y (σ y)) x) :=
+  (rfl)
+
 @[simp]
 theorem operatorCompression_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace I x) :
     operatorCompression i r D σ x v = r x (D (fun y ↦ i y (σ y)) x v) :=
@@ -419,7 +424,7 @@ theorem operatorCompression_smul' {S : M → Type*} [∀ x, SMul (S x) (V x)]
     (g : Π x : M, S x) (σ : Π x : M, V x) (x : M) :
     operatorCompression i r D (g • σ) x =
       ((r x).restrictScalars ℝ).comp (D (g • fun y ↦ i y (σ y)) x) := by
-  rw [operatorCompression, Pi.smul_def', Pi.smul_def']
+  rw [operatorCompression_def, Pi.smul_def', Pi.smul_def']
   congr 2 with y
   exact LinearMapClass.map_smul_of_tower _ _ _
 
@@ -470,7 +475,7 @@ theorem operatorCompression_add {x : M}
       operatorCompression i r D σ x + operatorCompression i r D σ' x := by
   have k := hD (hi hσ) (hi hσ')
   rw [Pi.add_def] at k
-  simp only [operatorCompression, Pi.add_apply, map_add, k, ContinuousLinearMap.comp_add]
+  simp only [operatorCompression_def, Pi.add_apply, map_add, k, ContinuousLinearMap.comp_add]
 
 /-- The compression of a complex linear operator along a fibrewise complex linear map `i` preserving
 differentiability of sections is complex linear. Here `r` need not be a left inverse of `i`. -/
@@ -481,9 +486,9 @@ theorem IsComplexLinearOperator.compression [∀ x, ContinuousSMul ℂ (V x)]
   add hσ hσ' := operatorCompression_add (fun _ h ↦ hi h) hD.add hσ hσ'
   smul_const a {σ x} hσ := by
     rw [operatorCompression_smul, hD.smul_const a (hi hσ), ContinuousLinearMap.comp_smul,
-      operatorCompression]
+      operatorCompression_def]
   complex_I_smul {σ x} hσ := by
-    rw [operatorCompression_smul, hD.complex_I_smul (hi hσ), operatorCompression]
+    rw [operatorCompression_smul, hD.complex_I_smul (hi hσ), operatorCompression_def]
     ext v
     simp
 
@@ -536,7 +541,7 @@ theorem IsRealCauchyRiemannOperator.difference_compression
   have k := (hD.compression hi hr).difference_apply (hD'.compression hi hr) hσ
   have k' := hD.difference_apply hD' (hi hσ)
   simp only [extend_apply_self] at k k'
-  rw [k, k', operatorCompression, operatorCompression, ContinuousLinearMap.comp_sub]
+  rw [k, k', operatorCompression_def, operatorCompression_def, ContinuousLinearMap.comp_sub]
 
 end Difference
 
@@ -559,7 +564,7 @@ theorem IsRealCauchyRiemannOperator.antilinearPart_compression
   have k := (hD.compression hi hr).antilinearPart_apply hσ
   have k' := hD.antilinearPart_apply (hi hσ)
   simp only [extend_apply_self] at k k'
-  rw [k, k', operatorCompression_smul, operatorCompression]
+  rw [k, k', operatorCompression_smul, operatorCompression_def]
   ext v
   simp
 

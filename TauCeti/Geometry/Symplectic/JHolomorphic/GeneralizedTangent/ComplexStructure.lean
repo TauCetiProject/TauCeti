@@ -36,6 +36,8 @@ Chern number of the complex line bundle `(T_u, J)`: `c₁(T_u, J)[S] = χ(S) + Z
   is smooth, and so is the complex line bundle `(T_u, J)`, viewed as a real vector bundle.
 * `TauCeti.mem_range_generalizedTangentInclusion`, `TauCeti.contMDiff_generalizedTangentInclusion`:
   the image of the inclusion `(T_u, J) → u^*(TN, J)` is `T_u`, and the inclusion is smooth.
+* `TauCeti.hasLeftInverse_generalizedTangentInclusion`: the inclusion has a complex linear left
+  inverse in every fibre.
 * `TauCeti.contMDiffAt_fiberEquiv_generalizedTangentInclusion`: a `C^n` section of `(T_u, J)` is
   `C^n` as a section of `u*TN`.
 * `TauCeti.orientation_generalizedTangentComplexStructure`: the complex orientation of `(T_u, J)`
@@ -200,6 +202,19 @@ theorem generalizedTangentInclusion_injective (x : S) :
   apply ((T).fiberEquiv x).injective
   apply Subtype.ext
   rw [← fiberEquiv_generalizedTangentInclusion, h, fiberEquiv_generalizedTangentInclusion]
+
+/-- The inclusion `(T_u, J) → u^*(TN, J)` has a continuous complex linear left inverse in every
+fibre: a projection of the fibre of `u^*(TN, J)` onto `T_u(x)`. -/
+theorem hasLeftInverse_generalizedTangentInclusion (x : S) :
+    (generalizedTangentInclusion hJu hne x).HasLeftInverse := by
+  let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+  let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
+  let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ)) :=
+    ⟨J.finrank_eq_two_mul_finrank_fin_fun (u x)⟩
+  have := VectorBundle.finiteDimensional ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber x
+  have := FiberBundle.t2Space (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber x
+  exact .of_injective_of_finiteDimensional (generalizedTangentInclusion_injective hJu hne x)
 
 /-- A vector of `u^*(TN, J)` is in the image of `(T_u, J)` exactly when the underlying tangent
 vector lies in the generalized tangent space. -/

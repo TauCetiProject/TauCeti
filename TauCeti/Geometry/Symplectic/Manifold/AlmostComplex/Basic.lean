@@ -10,7 +10,6 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Symplectic.AlmostComplex
-import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
@@ -37,6 +36,8 @@ structures produced by `almostComplexStructureAt`. Manifold-valued `J`-holomorph
 * `TauCeti.SmoothAlmostComplexStructure.almostComplexStructureAt`: the pointwise almost complex
   structure on a tangent space, with model-space complex-linearity bridge
   `TauCeti.SmoothAlmostComplexStructure.isComplexLinearMap_almostComplexStructureAt_model_iff`.
+* `TauCeti.SmoothAlmostComplexStructure.finrank_eq_two_mul_finrank_fin_fun`: on a nonempty manifold
+  of real dimension `2m`, the space `ℂᵐ` is a complex model of the tangent spaces.
 * `TauCeti.SmoothAlmostComplexStructure.exists_linearEquiv_I_smul`: on a manifold of real
   dimension `2m`, every tangent space with `J` is isomorphic to `ℂᵐ` with multiplication by `i`.
 * `TauCeti.SmoothAlmostComplexStructure.tangentEquiv`: the structure as a fibrewise continuous
@@ -193,6 +194,13 @@ lemma toContinuousLinearMap_almostComplexStructureAt [FiniteDimensional ℝ E]
     rw [LinearMap.coe_toContinuousLinearMap']
     exact J.almostComplexStructureAt_apply x v
 
+/-- The real dimension of a manifold with a smooth almost complex structure is twice the complex
+dimension of `ℂᵐ`, where `m` is half the real dimension. So `ℂᵐ` is a complex model of the tangent
+spaces. The point `x` only shows that the manifold is nonempty. -/
+theorem finrank_eq_two_mul_finrank_fin_fun (J : SmoothAlmostComplexStructure I M) (x : M) :
+    Module.finrank ℝ E = 2 * Module.finrank ℂ (Fin (Module.finrank ℝ E / 2) → ℂ) :=
+  (J.almostComplexStructureAt x).finrank_eq_two_mul_finrank_fin_fun
+
 /-- **Every tangent space is a copy of `ℂᵐ`.** On a manifold of real dimension `2m` with a smooth
 almost complex structure `J`, a real linear isomorphism `ℂᵐ ≃ T_x M` carries multiplication by `i`
 to `J x`. -/
@@ -200,9 +208,7 @@ theorem exists_linearEquiv_I_smul [FiniteDimensional ℝ E] (J : SmoothAlmostCom
     (x : M) :
     ∃ φ : (Fin (Module.finrank ℝ E / 2) → ℂ) ≃ₗ[ℝ] TangentSpace I x,
       ∀ w, φ (Complex.I • w) = J x (φ w) :=
-  (J.almostComplexStructureAt x).exists_linearEquiv_I_smul <| by
-    simpa only [Module.finrank_fin_fun, VectorBundle.finrank_eq ℝ E (TangentSpace I) x] using
-      (Nat.two_mul_div_two_of_even (J.almostComplexStructureAt x).even_finrank_real).symm
+  (J.almostComplexStructureAt x).exists_linearEquiv_I_smul (J.finrank_eq_two_mul_finrank_fin_fun x)
 
 /-- On self-modelled normed spaces, `IsComplexLinearMap` between `almostComplexStructureAt` values
 is pointwise intertwining of `toEndomorphism` on the model spaces (bridging `TangentSpace 𝓘(ℝ, V) x`
