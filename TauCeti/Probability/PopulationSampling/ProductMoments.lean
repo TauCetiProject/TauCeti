@@ -13,21 +13,26 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonMaclaurin
 /-!
 # Product moments of sampling without replacement
 
-Draw a sample without replacement from a finite real population. The expected product over
-any set of `r` positions is the elementary symmetric mean `TauCeti.normalizedEsymm r x`.
-Positions in the population are distinguished even when their values coincide.
+A sample without replacement is feasible when its index type `ι` embeds in the finite
+population index type `κ`. The exact formulas require feasibility. The cylinder inequality
+also holds for infeasible samples, whose law is zero.
 
-* `TauCeti.Probability.integral_prod_sampleWithoutReplacement` gives the exact formula.
-  In particular each draw has the population mean, and the expected sample sum is the
-  parameter used in the Poisson moment bounds for bounded populations.
+* For a feasible sample from a real population `x`,
+  `TauCeti.Probability.integral_prod_sampleWithoutReplacement` identifies the expected product
+  over any set of `r` positions with the elementary symmetric mean `TauCeti.normalizedEsymm r x`.
+  Population positions are distinguished even when their values coincide.
+* For a feasible sample in a real Banach space with measurable singletons, each draw has the
+  population mean and the expected sample sum is the sample size times that mean. For values
+  in `[0, 1]` this is the parameter used in the Poisson moment bounds.
 * `TauCeti.Probability.integral_prod_sampleWithoutReplacement_le` gives the Panconesi–Srinivasan
   cylinder condition for a nonnegative population. The expected product is at most the
   population mean to the power `r`. For values in `[0, 1]` this allows the use of the Chernoff
   bounds for negatively dependent variables.
 
-Realize the sample with a uniform permutation
-(`TauCeti.Probability.map_readPopulation_comp_uniformOn_perm`). The image of the selected
-positions is a uniform subset (`Finset.map_uniformOn_perm`). Its average product is bounded
+Realize a feasible sample with a uniform permutation
+(`TauCeti.Probability.map_readPopulation_comp_uniformOn_perm`). Each position maps to a uniform
+index (`TauCeti.Probability.map_smul_uniformOn_univ`), and the selected positions map to a
+uniform subset (`Finset.map_uniformOn_perm`). Its average product is bounded
 by Maclaurin's inequality
 (`Multiset.esymm_div_choose_le_sum_div_card_pow_of_nonneg`).
 
@@ -46,8 +51,9 @@ namespace TauCeti.Probability
 
 variable {ι κ : Type*} [Fintype κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
 
-/-- The expected product over a set of positions in a sample without replacement is the
-corresponding elementary symmetric mean of the population, including the empty product. -/
+/-- If the sample index type `ι` embeds in the population index type `κ`, the expected product
+over a set of draws without replacement is the corresponding elementary symmetric mean of the
+population, including the empty product. -/
 theorem integral_prod_sampleWithoutReplacement (x : κ → ℝ) (e : ι ↪ κ) (s : Finset ι) :
     (∫ y, ∏ i ∈ s, y i ∂sampleWithoutReplacement (ι := ι) (Measure.dirac x)) =
       normalizedEsymm #s x := by
@@ -66,22 +72,34 @@ theorem integral_prod_sampleWithoutReplacement (x : κ → ℝ) (e : ι ↪ κ) 
       rw [Set.powersetCard.coe_finset, integral_uniformOn_finset, card_powersetCard, card_univ]
       simp [normalizedEsymm_def, MvPolynomial.esymm, div_eq_inv_mul]
 
-/-- Each draw without replacement has the population mean. -/
-theorem integral_eval_sampleWithoutReplacement (x : κ → ℝ) (e : ι ↪ κ) (i : ι) :
-    (∫ y, y i ∂sampleWithoutReplacement (ι := ι) (Measure.dirac x)) =
-      (∑ k, x k) / Fintype.card κ := by
-  simpa only [prod_singleton, card_singleton, normalizedEsymm_def, MvPolynomial.esymm_one,
-    map_sum, MvPolynomial.eval_X, Nat.choose_one_right] using
-    integral_prod_sampleWithoutReplacement x e {i}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [MeasurableSpace E] [MeasurableSingletonClass E]
 
-/-- The mean of a sample sum without replacement is the sample size times the population
-mean. This includes the empty sample and the empty population. -/
-theorem integral_sum_sampleWithoutReplacement [Fintype ι] (x : κ → ℝ) (e : ι ↪ κ) :
+/-- If the sample index type `ι` embeds in the population index type `κ`, each draw without
+replacement has the population mean. -/
+theorem integral_eval_sampleWithoutReplacement (x : κ → E) (e : ι ↪ κ) (i : ι) :
+    (∫ y, y i ∂sampleWithoutReplacement (ι := ι) (Measure.dirac x)) =
+      (Fintype.card κ : ℝ)⁻¹ • ∑ k, x k := by
+  classical
+  have : Finite ι := Finite.of_injective e e.injective
+  let _ : MeasurableSpace (Equiv.Perm κ) := ⊤
+  have : MeasurableSingletonClass (Equiv.Perm κ) := ⟨fun _ ↦ trivial⟩
+  calc
+    _ = ∫ k, x k ∂uniformOn (Set.univ : Set κ) := by
+      rw [← map_readPopulation_comp_uniformOn_perm x e,
+        ← map_smul_uniformOn_univ (G := Equiv.Perm κ) (e i)]
+      simp only [← coe_univ, integral_map_uniformOn_finset, Equiv.Perm.smul_def]
+    _ = _ := integral_uniformOn_univ x
+
+/-- If the sample index type `ι` embeds in the population index type `κ`, the mean of the
+sample sum without replacement is the sample size times the population mean. This includes
+the empty sample and the empty population. -/
+theorem integral_sum_sampleWithoutReplacement [Fintype ι] (x : κ → E) (e : ι ↪ κ) :
     (∫ y, ∑ i, y i ∂sampleWithoutReplacement (ι := ι) (Measure.dirac x)) =
-      Fintype.card ι * (∑ k, x k) / Fintype.card κ := by
+      ((Fintype.card ι : ℝ) / Fintype.card κ) • ∑ k, x k := by
   rw [integral_finsetSum _ fun i _ ↦ by simp]
-  simp only [integral_eval_sampleWithoutReplacement x e, sum_const, card_univ, nsmul_eq_mul,
-    mul_div_assoc]
+  simp only [integral_eval_sampleWithoutReplacement x e, sum_const, card_univ, div_eq_mul_inv,
+    mul_smul, Nat.cast_smul_eq_nsmul]
 
 /-- **Panconesi–Srinivasan condition for sampling without replacement.** From a nonnegative
 population, the expected product over any set of draws is at most the corresponding power

@@ -77,10 +77,11 @@ private lemma fourBalls_mean : (∑ k, fourBalls k) / Fintype.card (Fin 4) = 1 /
 
 /-- Either draw is marked with probability `1/2`. -/
 lemma integral_eval_fourBallSample (i : Fin 2) : ∫ y, y i ∂fourBallSample = 1 / 2 := by
-  rw [fourBallSample, integral_eval_sampleWithoutReplacement fourBalls (Fin.castLEEmb (by decide))]
-  exact fourBalls_mean
+  rw [fourBallSample, integral_eval_sampleWithoutReplacement fourBalls (Fin.castLEEmb (by decide)),
+    smul_eq_mul, inv_mul_eq_div, fourBalls_mean]
 
-/-- Only one of the six unordered pairs has both entries marked. -/
+/-- The product of the two draws has mean `1/6` because only one of the six unordered pairs
+has both entries marked. -/
 lemma integral_mul_fourBallSample : ∫ y, y 0 * y 1 ∂fourBallSample = 1 / 6 := by
   calc
     _ = normalizedEsymm 2 fourBalls := by
@@ -127,13 +128,14 @@ lemma fourBallSample_real_sum_eq_two :
 /-- The mean number of marked balls in a sample of two is one. -/
 lemma integral_sum_fourBallSample : ∫ y, ∑ i, y i ∂fourBallSample = 1 := by
   rw [fourBallSample, integral_sum_sampleWithoutReplacement fourBalls (Fin.castLEEmb (by decide)),
-    mul_div_assoc, fourBalls_mean]
+    smul_eq_mul, div_mul_eq_mul_div, mul_div_assoc, fourBalls_mean]
   norm_num
 
 -- Apply the without-replacement Poisson bound at twice the mean.
 example : (1 : ℝ) / 6 ≤ exp 1 / 4 := by
   have h := (hasPoissonMGF_sum_sampleWithoutReplacement (ι := Fin 2) fourBalls_mem_Icc).1
-  rw [← integral_sum_sampleWithoutReplacement fourBalls (Fin.castLEEmb (by decide)),
+  rw [← div_mul_eq_mul_div, ← smul_eq_mul,
+    ← integral_sum_sampleWithoutReplacement fourBalls (Fin.castLEEmb (by decide)),
     integral_sum_fourBallSample] at h
   have htail := h.measureReal_ge_le_exp_neg_mul_klFun zero_le_one
   rw [PoissonChernoff.exp_neg_klFun_two, show ((1 : ℝ) + 1) * 1 = 2 by norm_num] at htail
