@@ -54,7 +54,7 @@ theorem frobeniusEulerJetMatrix_eq_diagonal_mul {s : ℕ}
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
     {q : ℂ} (hqS : q ∈ slitPlane) (hqr : ‖q‖ₑ < r) :
     frobeniusEulerJetMatrix s u a q =
-      Matrix.diagonal (fun i ↦ q.cpow (a i)) * normalizedEulerJetMatrix s u a q := by
+      Matrix.diagonal (fun i ↦ q ^ (a i)) * normalizedEulerJetMatrix s u a q := by
   ext i d
   have hf := hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (hU i).r_pos
     (fun j ↦ (hU j).r_le) (a i)

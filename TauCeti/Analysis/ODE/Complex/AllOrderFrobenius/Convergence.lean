@@ -740,11 +740,11 @@ namespace TauCeti
 /-- The normalized Frobenius solution with the complex power taken on the standard slit-plane
 branch. -/
 def frobeniusSlitSolution (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) (q : ℂ) : ℂ :=
-  q.cpow a * frobeniusHolomorphicFactor s u a q
+  q ^ a * frobeniusHolomorphicFactor s u a q
 
 @[simp] theorem frobeniusSlitSolution_apply (s : ℕ) (u : Fin s → ℕ → ℂ)
     (a q : ℂ) :
-    frobeniusSlitSolution s u a q = q.cpow a * frobeniusHolomorphicFactor s u a q := by
+    frobeniusSlitSolution s u a q = q ^ a * frobeniusHolomorphicFactor s u a q := by
   simp only [frobeniusSlitSolution]
 
 /-- On the slit part of the common coefficient disc, the normalized Frobenius series at a
@@ -762,14 +762,14 @@ theorem scalarEulerOperator_frobeniusSlitSolution_eq_zero_of_isNonresonantIndici
     hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (hU i0).r_pos
       (fun j ↦ (hU j).r_le) α
   have hleading : (TauCeti.eulerDeriv^[s]) (frobeniusSlitSolution s u α) q =
-      q.cpow α * shiftedIteratedEulerDeriv α s
+      q ^ α * shiftedIteratedEulerDeriv α s
         (frobeniusHolomorphicFactor s u α) q := by
     rw [funext fun z ↦ frobeniusSlitSolution_apply s u α z]
     exact hfactor.eulerDeriv_iterate_cpow_mul_eq_cpow_mul_shifted
       (a := α) hqS hqr s
   have hlower (j : Fin s) :
       U j q * (TauCeti.eulerDeriv^[j.val]) (frobeniusSlitSolution s u α) q =
-        q.cpow α * (U j q * shiftedIteratedEulerDeriv α (j : ℕ)
+        q ^ α * (U j q * shiftedIteratedEulerDeriv α (j : ℕ)
           (frobeniusHolomorphicFactor s u α) q) := by
     rw [funext fun z ↦ frobeniusSlitSolution_apply s u α z]
     rw [hfactor.eulerDeriv_iterate_cpow_mul_eq_cpow_mul_shifted
@@ -817,7 +817,7 @@ theorem differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution {s : ℕ}
   have hqopen : q ∈ slitPlane ∩ Metric.eball (0 : ℂ) r :=
     ⟨hqS, mem_eball_zero_iff.mpr hqr⟩
   have hlocal : (TauCeti.eulerDeriv^[d]) (frobeniusSlitSolution s u α) =ᶠ[𝓝 q]
-      fun z ↦ z.cpow α * shiftedIteratedEulerDeriv α d
+      fun z ↦ z ^ α * shiftedIteratedEulerDeriv α d
         (frobeniusHolomorphicFactor s u α) z :=
     Filter.eventually_of_mem (hopen.mem_nhds hqopen) fun z hz ↦ by
       rw [funext fun w ↦ frobeniusSlitSolution_apply s u α w]

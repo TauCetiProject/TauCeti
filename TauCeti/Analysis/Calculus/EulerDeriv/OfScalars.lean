@@ -79,8 +79,8 @@ chosen logarithm branch defines that power. -/
 theorem hasDerivAt_cpow_mul {a q : ℂ} {f : ℂ → ℂ}
     {p : FormalMultilinearSeries ℂ ℂ ℂ} {r : ℝ≥0∞}
     (hf : HasFPowerSeriesOnBall f p 0 r) (hqS : q ∈ slitPlane) (hqr : ‖q‖ₑ < r) :
-    HasDerivAt (fun z ↦ z.cpow a * f z)
-      (a * q.cpow (a - 1) * f q + q.cpow a * deriv f q) q := by
+    HasDerivAt (fun z ↦ z ^ a * f z)
+      (a * q ^ (a - 1) * f q + q ^ a * deriv f q) q := by
   have hfd := (hf.differentiableOn.differentiableAt
     (Metric.isOpen_eball.mem_nhds (mem_eball_zero_iff.mpr hqr))).hasDerivAt
   simpa using ((hasDerivAt_id' q).cpow_const (c := a) hqS).fun_mul hfd
@@ -90,8 +90,8 @@ theorem hasDerivAt_cpow_mul {a q : ℂ} {f : ℂ → ℂ}
 theorem eulerDeriv_iterate_cpow_mul_eq_cpow_mul_shifted {a q : ℂ} {f : ℂ → ℂ}
     {c : ℕ → ℂ} {r : ℝ≥0∞} (hf : HasFPowerSeriesOnBall f (ofScalars ℂ c) 0 r)
     (hqS : q ∈ slitPlane) (hqr : ‖q‖ₑ < r) (d : ℕ) :
-    (TauCeti.eulerDeriv^[d]) (fun z ↦ z.cpow a * f z) q =
-      q.cpow a * shiftedIteratedEulerDeriv a d f q := by
+    (TauCeti.eulerDeriv^[d]) (fun z ↦ z ^ a * f z) q =
+      q ^ a * shiftedIteratedEulerDeriv a d f q := by
   have hshift (e : ℕ) : HasFPowerSeriesOnBall (shiftedIteratedEulerDeriv a e f)
       (ofScalars ℂ fun n ↦ (a + n) ^ e * c n) 0 r :=
     HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hf a e
@@ -102,20 +102,20 @@ theorem eulerDeriv_iterate_cpow_mul_eq_cpow_mul_shifted {a q : ℂ} {f : ℂ →
       isOpen_slitPlane.inter Metric.isOpen_eball
     have hqOpen : q ∈ slitPlane ∩ Metric.eball (0 : ℂ) r :=
       ⟨hqS, mem_eball_zero_iff.mpr hqr⟩
-    have hlocal : (TauCeti.eulerDeriv^[d]) (fun z ↦ z.cpow a * f z) =ᶠ[𝓝 q]
-        fun z ↦ z.cpow a * shiftedIteratedEulerDeriv a d f z :=
+    have hlocal : (TauCeti.eulerDeriv^[d]) (fun z ↦ z ^ a * f z) =ᶠ[𝓝 q]
+        fun z ↦ z ^ a * shiftedIteratedEulerDeriv a d f z :=
       Filter.eventually_of_mem (hOpen.mem_nhds hqOpen) fun z hz ↦
         ih hz.1 (mem_eball_zero_iff.mp hz.2)
     simp only [Function.iterate_succ_apply', TauCeti.eulerDeriv_apply, smul_eq_mul,
       shiftedIteratedEulerDeriv_succ]
     rw [hlocal.deriv_eq, ((hshift d).hasDerivAt_cpow_mul hqS hqr).deriv]
     have hq0 : q ≠ 0 := slitPlane_ne_zero hqS
-    have hpow : q.cpow a = q * q.cpow (a - 1) := by
+    have hpow : q ^ a = q * q ^ (a - 1) := by
       calc
-        q.cpow a = q.cpow (1 + (a - 1)) := by congr 1; ring
-        _ = q.cpow 1 * q.cpow (a - 1) := Complex.cpow_add 1 (a - 1) hq0
-        _ = q * q.cpow (a - 1) :=
-          congrArg (fun z : ℂ ↦ z * q.cpow (a - 1)) (Complex.cpow_one q)
+        q ^ a = q ^ (1 + (a - 1)) := by congr 1; ring
+        _ = q ^ (1 : ℂ) * q ^ (a - 1) := Complex.cpow_add 1 (a - 1) hq0
+        _ = q * q ^ (a - 1) :=
+          congrArg (fun z : ℂ ↦ z * q ^ (a - 1)) (Complex.cpow_one q)
     rw [hpow]
     ring
 

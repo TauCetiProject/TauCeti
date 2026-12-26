@@ -341,7 +341,7 @@ private theorem deriv_deriv_cpow_mul_add_eq_zero {ρ ζ fζ gζ E : ℂ} {fs gs 
       ∑ k ∈ range s, ((ρ + k) * fs (s - k) + gs (s - k)) * a k + es s = 0) :
     deriv (deriv fun y ↦ y ^ ρ * S y) ζ + fζ * deriv (fun y ↦ y ^ ρ * S y) ζ +
       gζ * (ζ ^ ρ * S ζ) + ζ ^ (ρ - 1 - 1) * E = 0 := by
-  -- `deriv w` agrees near `ζ` with the formula of `HasFPowerSeriesOnBall.hasDerivAt_cpow_mul`, which we differentiate
+  -- Differentiate the local formula supplied by the shared complex-power product derivative.
   have hU : IsOpen (slitPlane ∩ Metric.eball (0 : ℂ) R) :=
     isOpen_slitPlane.inter Metric.isOpen_eball
   have hζU : ζ ∈ slitPlane ∩ Metric.eball (0 : ℂ) R := ⟨hζs, mem_eball_zero_iff.mpr hζ⟩
@@ -472,7 +472,8 @@ private theorem deriv_deriv_log_add_eq_zero {α₁ α₂ c ζ fζ gζ : ℂ} {N 
   have hUn : U ∈ 𝓝 ζ := hU.mem_nhds ⟨hζs, mem_eball_zero_iff.mpr hζ⟩
   have hdiff {ρ : ℂ} {V : ℂ → ℂ} {p : ℕ → ℂ} (hV : HasFPowerSeriesOnBall V (ofScalars ℂ p) 0 R) :
       DifferentiableOn ℂ (fun y ↦ y ^ ρ * V y) U := fun y hy ↦
-    (HasFPowerSeriesOnBall.hasDerivAt_cpow_mul hV hy.1 (mem_eball_zero_iff.mp hy.2)).differentiableAt
+    (HasFPowerSeriesOnBall.hasDerivAt_cpow_mul
+      hV hy.1 (mem_eball_zero_iff.mp hy.2)).differentiableAt
       |>.differentiableWithinAt
   set W₁ : ℂ → ℂ := fun y ↦ y ^ α₁ * S y
   set W₂ : ℂ → ℂ := fun y ↦ y ^ α₂ * T y
@@ -591,9 +592,11 @@ theorem regularSingular_log_solution {z₀ α₁ α₂ c : ℂ} {N : ℕ} {r : �
   refine ⟨fun z hz ↦ ?_, fun z hzs hz ↦ ?_⟩
   · have hz' := hlt hz.2
     have hW : DifferentiableAt ℂ W (z - z₀) :=
-      (HasFPowerSeriesOnBall.hasDerivAt_cpow_mul (hasFPowerSeriesOnBall_tsum_mul_pow b (hr hz') hbr) hz.1
+      (HasFPowerSeriesOnBall.hasDerivAt_cpow_mul
+      (hasFPowerSeriesOnBall_tsum_mul_pow b (hr hz') hbr) hz.1
         hz').differentiableAt.add
-        (((HasFPowerSeriesOnBall.hasDerivAt_cpow_mul (hasFPowerSeriesOnBall_tsum_mul_pow a (hr hz') har) hz.1
+        (((HasFPowerSeriesOnBall.hasDerivAt_cpow_mul
+        (hasFPowerSeriesOnBall_tsum_mul_pow a (hr hz') har) hz.1
           hz').differentiableAt.mul (differentiableAt_log hz.1)).const_mul c)
     rw [hwW]
     exact (hW.hasDerivAt.comp_sub_const z z₀).differentiableAt.differentiableWithinAt

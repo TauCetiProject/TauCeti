@@ -30,16 +30,16 @@ open ModularCovariantDifferentialEquations
 
 /-- The lower coefficient of the first-order changing-weight Serre equation corresponding to
 the scalar Euler coefficient `β`. -/
-def firstOrderSerreCoeff (k : ℤ) (β : ℂ → ℂ) (_ : Fin 1) (τ : ℍ) : ℂ :=
-  β (Function.Periodic.qParam 1 τ) + (k : ℂ) / 12 * EisensteinSeries.E2 τ
+def firstOrderSerreCoeff (k : ℂ) (β : ℂ → ℂ) (_ : Fin 1) (τ : ℍ) : ℂ :=
+  β (Function.Periodic.qParam 1 τ) + k / 12 * EisensteinSeries.E2 τ
 
 /-- A first-order scalar Euler coefficient family. -/
 def firstOrderEulerCoeff (β : ℂ → ℂ) (_ : Fin 1) : ℂ → ℂ := β
 
 /-- Evaluation of the first-order Serre coefficient. -/
-@[simp] theorem firstOrderSerreCoeff_apply (k : ℤ) (β : ℂ → ℂ) (j : Fin 1) (τ : ℍ) :
+@[simp] theorem firstOrderSerreCoeff_apply (k : ℂ) (β : ℂ → ℂ) (j : Fin 1) (τ : ℍ) :
     firstOrderSerreCoeff k β j τ =
-      β (Function.Periodic.qParam 1 τ) + (k : ℂ) / 12 * EisensteinSeries.E2 τ := by
+      β (Function.Periodic.qParam 1 τ) + k / 12 * EisensteinSeries.E2 τ := by
   simp only [firstOrderSerreCoeff]
 
 /-- Evaluation of the first-order Euler coefficient. -/
@@ -49,7 +49,7 @@ def firstOrderEulerCoeff (β : ℂ → ℂ) (_ : Fin 1) : ℂ → ℂ := β
 
 /-- The fixed-weight first-order Serre operator becomes a scalar Euler operator after the
 width-one cusp substitution. -/
-theorem monicSerreOperator_firstOrder_comp_qParam (k : ℤ) (β : ℂ → ℂ)
+theorem monicSerreOperator_firstOrder_comp_qParam (k : ℂ) (β : ℂ → ℂ)
     (f : ℂ → ℂ) (τ : ℍ) (hf : DifferentiableAt ℂ f (Function.Periodic.qParam 1 τ)) :
     monicSerreOperator 1 (firstOrderSerreCoeff k β)
       (fun j ↦ serreIter k j (fun z ↦ f (Function.Periodic.qParam 1 z))) τ =
@@ -63,7 +63,7 @@ theorem monicSerreOperator_firstOrder_comp_qParam (k : ℤ) (β : ℂ → ℂ)
   ring
 
 /-- The same first-order transport in the logarithmic covering coordinate. -/
-theorem monicSerreOperator_firstOrder_comp_cuspLogCoordinate (k : ℤ) (β : ℂ → ℂ)
+theorem monicSerreOperator_firstOrder_comp_cuspLogCoordinate (k : ℂ) (β : ℂ → ℂ)
     (g : ℂ → ℂ) (τ : ℍ) (hg : DifferentiableAt ℂ g (cuspLogCoordinate τ)) :
     monicSerreOperator 1 (firstOrderSerreCoeff k β)
       (fun j ↦ serreIter k j (fun z ↦ g (cuspLogCoordinate z))) τ =
@@ -164,7 +164,7 @@ theorem isNonresonantIndicialExponent_one {u : Fin 1 → ℕ → ℂ} {α : ℂ}
 root, the lifted Frobenius branch solves the Serre equation with coefficient
 `β(q) + (k/12) E₂` at every cusp point with `‖q‖ₑ < r`. -/
 theorem firstOrder_monicSerreOperator_frobeniusCuspSolution_eq_zero
-    {k : ℤ} {u : Fin 1 → ℕ → ℂ} {β : ℂ → ℂ} {r : ℝ≥0∞} {α : ℂ}
+    {k : ℂ} {u : Fin 1 → ℕ → ℂ} {β : ℂ → ℂ} {r : ℝ≥0∞} {α : ℂ}
     (hroot : eulerIndicial 1 u α = 0)
     (hβ : HasFPowerSeriesOnBall β (ofScalars ℂ (u 0)) 0 r)
     {τ : ℍ} (hqr : ‖Function.Periodic.qParam 1 τ‖ₑ < r) :
