@@ -37,9 +37,9 @@ complexes is one in each degree (`HomologicalComplex.f_comp_f_of_comp_eq_id`), t
 endomorphism `T` of a complex the maps `1 + a T` commute with the differential
 (`HomologicalComplex.id_add_zsmul_f_comp_d`), how a morphism between terms which commutes with
 involutions up to a boundary passes them
-(`HomologicalComplex.comp_eq_add_sub_of_f_comp_comp_sub_eq`), that the zero map is a quasi-isomorphism in a degree
-exactly when both complexes are exact there (`HomologicalComplex.quasiIsoAt_zero_iff`), that
-families of
+(`HomologicalComplex.comp_eq_add_sub_of_f_comp_comp_sub_eq`), that the zero map is a
+quasi-isomorphism in a degree exactly when both complexes are exact there
+(`HomologicalComplex.quasiIsoAt_zero_iff`), that families of
 morphisms out of or into the terms of a complex absorb the transports between equal degrees
 (`HomologicalComplex.XIsoOfEq_hom_comp_family`, `HomologicalComplex.family_comp_XIsoOfEq_hom`),
 vanishing of the abelian image of a differential between

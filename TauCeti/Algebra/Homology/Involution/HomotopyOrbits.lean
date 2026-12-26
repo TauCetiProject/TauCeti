@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Linear.Basic
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
@@ -231,14 +232,11 @@ inclusion of that summand is an isomorphism. -/
 lemma isIso_homotopyOrbitsIncl (s : ℕ) {p n : ℤ} (h : p + s = n)
     (hX : ∀ (t : ℕ) (q : ℤ), q + t = n → t ≠ s → IsZero (X.X q)) :
     IsIso (X.homotopyOrbitsIncl T hT s h) := by
-  refine ⟨X.homotopyOrbitsDesc T hT fun t q hq ↦
-    if hts : t = s then (X.XIsoOfEq (by subst hts; omega)).hom else 0, by simp, ?_⟩
-  ext t q hq
-  by_cases hts : t = s
-  · subst hts
-    obtain rfl : p = q := by omega
-    simp
-  · exact (hX t q hq hts).eq_of_src _ _
+  have : IsIso (Sigma.ι (fun s : ℕ ↦ X.X (n - s)) s) :=
+    Cofan.IsColimit.isIso_inj_of_isInitial (coproductIsCoproduct _) s fun t ht ↦
+      (hX t _ (by omega) ht).isInitial
+  rw [homotopyOrbitsIncl, orbitsIncl]
+  exact IsIso.comp_isIso' inferInstance this
 
 /-! ### Functoriality -/
 

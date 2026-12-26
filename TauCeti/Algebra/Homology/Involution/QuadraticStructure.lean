@@ -105,7 +105,9 @@ abbrev quadraticPairingIncl (s : ℕ) {p n : ℤ} (h : p + s = n) :
 
 variable {K} in
 /-- The chain map `Hom_R(K, DK)_{hC₂} ⟶ Hom_R(K', DK')_{hC₂}` induced by pulling back pairings
-along a chain map `φ : K' ⟶ K`. -/
+along a chain map `φ : K' ⟶ K`. Its body is exposed because `Homotopy.quadraticPairingComplexMap`
+is computed by unfolding. -/
+@[expose]
 def quadraticPairingComplexMap (φ : K' ⟶ K) :
     J.quadraticPairingComplex K ⟶ J.quadraticPairingComplex K' :=
   ChainComplex.homotopyOrbitsMap _ _ (J.pairingComplexMap φ φ)
@@ -163,7 +165,10 @@ variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
 /-- **Homotopic chain maps induce homotopic maps on quadratic structures.** A homotopy from `φ₁` to
 `φ₂` gives a homotopy between the pullbacks `Hom_R(K, DK)_{hC₂} ⟶ Hom_R(K', DK')_{hC₂}` along `φ₁`
 and `φ₂`, although the homotopy between the pullbacks of pairings does not commute with
-transposition. -/
+transposition. Its body is exposed, so that after unfolding it its values are given by
+`Homotopy.homotopyOrbitsIncl_zero_homotopyOrbitsMap_hom` and
+`Homotopy.homotopyOrbitsIncl_succ_homotopyOrbitsMap_hom`. -/
+@[expose]
 def quadraticPairingComplexMap (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) :
     Homotopy (J.quadraticPairingComplexMap φ₁) (J.quadraticPairingComplexMap φ₂) :=
   (h.pairingComplexMap h J).homotopyOrbitsMap _ _ (h.pairingSquare J)
