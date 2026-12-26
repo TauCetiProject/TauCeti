@@ -64,7 +64,8 @@ coefficient ring, as in `𝔽₂`
 
 The laws `id_! = id` and `(ψ ∘ φ)_! = φ_! ∘ ψ_!` for the twisted Umkehr maps are proved in
 `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted.Identity` and
-`TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted.Composition`.
+`TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted.Composition`, and their naturality in the
+basepoint in `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted.BasepointChange`.
 
 ## Main definitions
 
