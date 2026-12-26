@@ -15,7 +15,6 @@ public import TauCeti.GroupTheory.Divisible.Basic
 public import TauCeti.ModelTheory.Semantics
 import Mathlib.Algebra.Order.Monoid.TypeTags
 import Mathlib.Algebra.Order.Ring.Rat
-import Mathlib.Tactic.FinCases
 
 /-!
 # The theories of ordered abelian groups, of divisible ones and of `ℤ`-groups
@@ -36,7 +35,7 @@ divisible ones and the `ℤ`-groups.
   (`TauCeti.OrderedGroup.zGroupSentence`). The least element is quantified in each axiom, since
   the language has no constant for it.
 
-Both theories are related to Mathlib's ordered groups in both directions. An ordered abelian
+All three theories are related to Mathlib's ordered groups in both directions. An ordered abelian
 group, a `CommGroup` with a `LinearOrder` satisfying `IsOrderedMonoid`, is a model of
 `Theory.orderedAbelianGroup` through `TauCeti.orderedGroupStructure`
 (`TauCeti.OrderedGroup.model_orderedAbelianGroup`). Conversely, a model of
@@ -288,8 +287,8 @@ instance model_doag (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoi
 theorem model_doag_multiplicative_rat : Multiplicative ℚ ⊨ Theory.doag :=
   inferInstance
 
-/-- `Multiplicative ℤ` is not divisible: the generator `Multiplicative.ofAdd 1` has no square
-root. -/
+/-- `Multiplicative ℤ` is not a model of the theory of nontrivial divisible ordered abelian groups,
+since `Multiplicative.ofAdd 1` has no square root. -/
 theorem not_model_doag_multiplicative_int : ¬ Multiplicative ℤ ⊨ Theory.doag := by
   rw [model_doag_iff]
   rintro ⟨-, h⟩
@@ -333,36 +332,6 @@ theorem not_model_zGroup_multiplicative_rat : ¬ Multiplicative ℚ ⊨ Theory.z
   exact fun h => h.not_denselyOrdered inferInstance
 
 end Models
-
-section OfStructure
-
-attribute [local instance] Group.structureOfGroup
-
-/-- An `orderedGroup`-structure is `orderedGroupStructure Γ` as soon as the operations and the order
-of `Γ` are the interpretations of its symbols. -/
-theorem orderedGroupStructure_eq {Γ : Type*} [S : orderedGroup.Structure Γ] [One Γ] [Inv Γ]
-    [Mul Γ] [LE Γ] (one : (1 : Γ) = funMap (L := orderedGroup) (Sum.inl Group.oneFunc) ![])
-    (inv : ∀ x : Γ, x⁻¹ = funMap (L := orderedGroup) (Sum.inl Group.invFunc) ![x])
-    (mul : ∀ x y : Γ, x * y = funMap (L := orderedGroup) (Sum.inl Group.mulFunc) ![x, y])
-    (le : ∀ x y : Γ, x ≤ y ↔ RelMap (leSymb : orderedGroup.Relations 2) ![x, y]) :
-    orderedGroupStructure Γ = S := by
-  apply Language.Structure.ext
-  · funext n f xs
-    rcases f with f | f
-    · -- `LHom.reduct` interprets each group symbol as its image under `LHom.sumInl`, by definition.
-      rw [orderedGroupStructure_funMap]
-      exact congrArg (fun T : Language.group.Structure Γ => T.funMap f xs)
-        (Group.structureOfGroup_eq (S := (LHom.sumInl : Language.group →ᴸ orderedGroup).reduct Γ)
-          one inv mul)
-    · exact isEmptyElim f
-  · funext n r xs
-    rcases r with r | r
-    · exact isEmptyElim r
-    · cases r
-      refine propext ((relMap_leSymb xs).trans ((le _ _).trans (iff_of_eq (congrArg _ ?_))))
-      exact funext fun i => by fin_cases i <;> rfl
-
-end OfStructure
 
 section OfModel
 
