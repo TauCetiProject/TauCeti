@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.Collapsing
 import Mathlib.Algebra.Group.Pointwise.Set.Finite
-import Mathlib.GroupTheory.GroupAction.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.DerivedSet
 import Mathlib.Topology.DiscreteSubset
@@ -186,26 +185,19 @@ collapsing for `(p, p)`, its limit set is `{p}`. -/
 theorem IsCollapsing.limitSet_eq_singleton [Infinite G] [Nontrivial Y] [CompactSpace Y]
     [LocallyCompactSpace Y] [T1Space Y] {p : Y} (h : IsCollapsing (univ : Set G) p p) :
     limitSet G Y = {p} := by
-  -- Only finitely many elements of the group move a given point into a compact set missing `p`.
-  have hfin {V : Set Y} (hV : IsCompact V) (hpV : p ∉ V) (y : Y) : {g : G | g • y ∈ V}.Finite := by
-    rcases eq_empty_or_nonempty {g : G | g • y ∈ V} with he | ⟨g₁, hg₁⟩
-    · exact he ▸ finite_empty
-    · refine ((isCollapsing_def.1 h V V hV hV hpV hpV).preimage
-        (mul_left_injective g₁⁻¹).injOn).subset fun g hg ↦ ?_
-      exact ⟨mem_univ _, g • y, ⟨g₁ • y, hg₁, by simp [mul_smul]⟩, hg⟩
   refine Subset.antisymm ?_ (singleton_subset_iff.2 ?_)
   · intro x hx
     obtain ⟨y, hy⟩ := mem_limitSet_iff.1 hx
     by_contra hxp
     obtain ⟨V, hV, hVp, hVc⟩ := local_compact_nhds (isOpen_ne.mem_nhds hxp)
-    exact hy.infinite_setOf_smul_mem hV (hfin hVc (fun hp ↦ hVp hp rfl) y)
+    exact hy.infinite_setOf_smul_mem hV (h.finite_setOf_smul_mem hVc (fun hp ↦ hVp hp rfl) y)
   · obtain ⟨y, hy⟩ := exists_ne p
     have ht : Tendsto (fun g : G ↦ g • y) cofinite (𝓝 p) := by simpa using h.tendsto_smul hy
     refine mem_limitSet_iff.2 ⟨y, accPt_iff_nhds.2 fun U hU ↦ ?_⟩
     -- The elements moving `y` to `p` are the inverses of those moving `p` to `y`.
     have hne : {g : G | g • y = p}.Finite :=
-      (hfin isCompact_singleton (notMem_singleton_iff.2 hy.symm) p).inv.subset fun g hg ↦
-        inv_smul_eq_iff.2 (Eq.symm hg)
+      (h.finite_setOf_smul_mem isCompact_singleton (notMem_singleton_iff.2 hy.symm) p).inv.subset
+        fun g hg ↦ inv_smul_eq_iff.2 (Eq.symm hg)
     obtain ⟨g, hgU, hgp⟩ := ((ht.eventually hU).and hne.eventually_cofinite_notMem).exists
     exact ⟨g • y, ⟨hgU, mem_orbit y g⟩, hgp⟩
 
