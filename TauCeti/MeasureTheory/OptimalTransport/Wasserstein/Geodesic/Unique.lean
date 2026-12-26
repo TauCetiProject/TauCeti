@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.OptimalTransport.Brenier
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Geodesic.DisplacementInterpolation
 import Mathlib.Analysis.InnerProductSpace.Convex
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Infinity.Basic
 
 /-!
 # Uniqueness of Wasserstein geodesics
@@ -127,7 +128,7 @@ theorem isGeodesicSegment_iff_coe_eq_map_smul_add_smul (hp1 : 1 < p) (hp : p ≠
       ((γ t : ProbabilityMeasure E) : Measure E) = π.map fun z ↦ (1 - t) • z.1 + t • z.2 := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   -- An optimal coupling exists, so it is `π`.
-  obtain ⟨π₀, hπ₀, hπ₀opt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist hp0 hp _ _
+  obtain ⟨π₀, hπ₀, hπ₀opt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist p _ _
     (exists_isCoupling_of_wassersteinEDist_ne_top (wassersteinEDist_ne_top measurable_edist μ ν))
   have h₀ := (isOptimalCoupling_edist_rpow_iff measurable_edist hp0 hp).2 ⟨hπ₀, hπ₀opt⟩
   rw [isGeodesicSegment_iff_exists_isOptimalCoupling hp1 hp]

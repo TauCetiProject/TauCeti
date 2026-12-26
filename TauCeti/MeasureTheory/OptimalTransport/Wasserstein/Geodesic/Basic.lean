@@ -29,8 +29,9 @@ which is bounded by its share of `W_p (μ, ν)`, so none of the three bounds can
 same way, the joint law of the path at times `s` and `t` is an optimal coupling of `η_s` and `η_t`:
 every two-time projection of such a plan is optimal.
 
-On a Polish geodesic space, every pair of finite measures at finite Wasserstein distance is the
-pair of endpoint laws of such a plan, obtained by lifting an optimal coupling to geodesic paths.
+On a geodesic space with a Polish topology, every pair of finite measures at finite Wasserstein
+distance is the pair of endpoint laws of such a plan, obtained by lifting an optimal coupling to
+geodesic paths.
 Consequently the space `P_p (X)` of probability measures with finite `p`-th moment is itself a
 geodesic space. On a separable Banach space no measurable selection is needed: the affine segments
 lift every optimal coupling `π`, so the laws of `(1 - t) • x + t • y` under `π` form a geodesic
@@ -63,8 +64,9 @@ optimal coupling need not be unique.
 * `TauCeti.eLpNorm_edist_map_eq_wassersteinEDist_timeMarginal` and
   `TauCeti.isOptimalCoupling_map_timeMarginal`: every two-time projection of such a plan is an
   optimal coupling of its laws at those times.
-* `TauCeti.exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_eq`: on a Polish geodesic
-  space, two finite measures at finite `p`-Wasserstein distance are joined by such a plan.
+* `TauCeti.exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_eq`: on a geodesic
+  space with a Polish topology, two finite measures at finite `p`-Wasserstein distance are joined by
+  such a plan.
 * `TauCeti.WassersteinSpace.exists_isGeodesicSegment_timeMarginal`: the laws at intermediate times
   of such a plan between two points of `P_p (X)` trace a geodesic segment of `P_p (X)`.
 * `TauCeti.WassersteinSpace.instIsGeodesicSpace`: on a Polish geodesic space, `P_p (X)` is a
@@ -77,7 +79,7 @@ optimal coupling need not be unique.
   dynamic plans concentrated on geodesic paths.
 * `TauCeti.wassersteinEDist_rpow_le_lintegral_curveAction` and
   `TauCeti.isLeast_wassersteinEDist_rpow_lintegral_curveAction`: `W_p (μ, ν) ^ p` is the least
-  expected `p`-action of a dynamic plan from `μ` to `ν` on a Polish geodesic space.
+  expected `p`-action of a dynamic plan from `μ` to `ν` on a geodesic space with a Polish topology.
 * `TauCeti.WassersteinSpace.exists_isGeodesicSegment_map_smul_add_smul`: on a separable Banach
   space, the laws of `(1 - t) • x + t • y` under an optimal coupling form a geodesic segment.
 * `TauCeti.WassersteinSpace.exists_isGeodesicSegment_isOptimalCoupling`: for a finite exponent
@@ -266,13 +268,12 @@ end Action
 
 section Polish
 
-variable {X : Type*} [MetricSpace X] [CompleteSpace X] [SecondCountableTopology X]
-  [MeasurableSpace X] [BorelSpace X]
+variable {X : Type*} [MetricSpace X] [PolishSpace X] [MeasurableSpace X] [BorelSpace X]
 
-/-- **Existence of Wasserstein geodesics.** On a Polish geodesic space and for `1 ≤ p`, two finite
-measures `μ` and `ν` at finite `p`-Wasserstein distance are the laws at times `0` and `1` of a
-finite dynamic plan concentrated on geodesic paths, whose endpoint law is an optimal coupling of
-`μ` and `ν` and whose laws at times `s` and `t` are at distance exactly
+/-- **Existence of Wasserstein geodesics.** On a geodesic space with a Polish topology and for
+`1 ≤ p`, two finite measures `μ` and `ν` at finite `p`-Wasserstein distance are the laws at times
+`0` and `1` of a finite dynamic plan concentrated on geodesic paths, whose endpoint law is an
+optimal coupling of `μ` and `ν` and whose laws at times `s` and `t` are at distance exactly
 `|s - t| * W_p (μ, ν)`. -/
 theorem exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_eq [IsGeodesicSpace X]
     (hp : 1 ≤ p) (μ ν : Measure X) [IsFiniteMeasure μ] (hfin : wassersteinEDist p μ ν ≠ ∞) :
@@ -281,31 +282,15 @@ theorem exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_eq [IsGeodesic
       eLpNorm (fun z : X × X ↦ edist z.1 z.2) p η.endpointLaw = wassersteinEDist p μ ν ∧
       ∀ s t : I, wassersteinEDist p (η.timeMarginal s) (η.timeMarginal t) =
         edist s t * wassersteinEDist p μ ν := by
-  have hcoup := exists_isCoupling_of_wassersteinEDist_ne_top hfin
-  obtain ⟨π, hπ, hπopt⟩ : ∃ π, IsCoupling π μ ν ∧
-      eLpNorm (fun z : X × X ↦ edist z.1 z.2) p π = wassersteinEDist p μ ν := by
-    rcases eq_or_ne p ∞ with rfl | hp'
-    · exact exists_isCoupling_eLpNorm_top_eq_wassersteinEDist μ ν hcoup
-    · exact exists_isCoupling_eLpNorm_eq_wassersteinEDist (zero_lt_one.trans_le hp).ne' hp' μ ν
-        hcoup
-  have : IsFiniteMeasure π := hπ.isFiniteMeasure
-  obtain ⟨η, -, hη, hηπ⟩ := π.exists_ae_mem_geodesicPaths_endpointLaw_eq
-    (.of_forall fun z ↦ IsGeodesicSpace.exists_mem_geodesicPaths z.1 z.2)
-  have : IsFiniteMeasure (η.map fun γ ↦ (γ 0, γ 1)) := by
-    rw [← Measure.endpointLaw_def, hηπ]
-    infer_instance
-  have : IsFiniteMeasure η := Measure.isFiniteMeasure_of_map (μ := η)
-    (f := fun γ ↦ (γ 0, γ 1)) ContinuousMap.measurable_endpoints.aemeasurable
-  have h0 : η.timeMarginal 0 = μ := by rw [← Measure.fst_endpointLaw, hηπ, hπ.fst_eq]
-  have h1 : η.timeMarginal 1 = ν := by rw [← Measure.snd_endpointLaw, hηπ, hπ.snd_eq]
-  have hopt : eLpNorm (fun z : X × X ↦ edist z.1 z.2) p η.endpointLaw =
-      wassersteinEDist p (η.timeMarginal 0) (η.timeMarginal 1) := by rw [hηπ, hπopt, h0, h1]
-  refine ⟨η, inferInstance, hη, h0, h1, hηπ ▸ hπopt, fun s t ↦ ?_⟩
-  rw [wassersteinEDist_timeMarginal_eq hη hp hopt (h0 ▸ h1 ▸ hfin), h0, h1]
+  obtain ⟨η, hηfin, hη, h0, h1, hopt, -⟩ :=
+    exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_le p μ ν
+      (exists_isCoupling_of_wassersteinEDist_ne_top hfin)
+  refine ⟨η, hηfin, hη, h0, h1, hopt, fun s t ↦ ?_⟩
+  rw [wassersteinEDist_timeMarginal_eq hη hp (by rw [h0, h1, hopt]) (by rwa [h0, h1]), h0, h1]
 
-/-- **The dynamic formulation of the Wasserstein distance.** On a Polish geodesic space and for
-`1 ≤ p < ∞`, the `p`-th power of the `p`-Wasserstein distance between two finite measures at
-finite distance is the least expected `p`-action of a dynamic plan concentrated on paths
+/-- **The dynamic formulation of the Wasserstein distance.** On a geodesic space with a Polish
+topology and for `1 ≤ p < ∞`, the `p`-th power of the `p`-Wasserstein distance between two finite
+measures at finite distance is the least expected `p`-action of a dynamic plan concentrated on paths
 absolutely continuous on `[0, 1]` with laws `μ` and `ν` at times `0` and `1`. The minimum is
 attained by the plan of `exists_ae_mem_geodesicPaths_wassersteinEDist_timeMarginal_eq`. -/
 theorem isLeast_wassersteinEDist_rpow_lintegral_curveAction [IsGeodesicSpace X] (hp : 1 ≤ p)
@@ -382,6 +367,19 @@ instance instIsGeodesicSpace [IsGeodesicSpace X] : IsGeodesicSpace (WassersteinS
     obtain ⟨γ, hγ, -⟩ := exists_isGeodesicSegment_timeMarginal hη h0 h1 hopt
     exact ⟨γ, hγ⟩
 
+end WassersteinSpace
+
+end Polish
+
+section Complete
+
+variable {X : Type*} [MetricSpace X] [CompleteSpace X] [SecondCountableTopology X]
+  [MeasurableSpace X] [BorelSpace X]
+
+namespace WassersteinSpace
+
+variable [Fact (1 ≤ p)]
+
 /-- **Wasserstein geodesics are induced by optimal dynamic plans.** Let `X` be a complete separable
 metric space and `1 < p < ∞`. A geodesic segment `γ` of `P_p (X)` from `μ` to `ν` is the curve of
 laws of a probability dynamic plan concentrated on geodesic paths of `X`, whose law at each time
@@ -442,7 +440,7 @@ theorem isGeodesicSegment_iff_isDisplacementInterpolation (hp1 : 1 < p) (hp : p 
 
 end WassersteinSpace
 
-end Polish
+end Complete
 
 section Normed
 
@@ -523,8 +521,7 @@ theorem WassersteinSpace.exists_dist_sq_eq_integral_isGeodesicSegment_map_smul_a
       MemLp (fun z : E × E ↦ z.1 - z.2) 2 π ∧ dist μ ν ^ 2 = ∫ z, ‖z.1 - z.2‖ ^ 2 ∂π ∧
       ∃ γ : ℝ → WassersteinSpace 2 E, IsGeodesicSegment γ μ ν ∧ ∀ t ∈ Icc (0 : ℝ) 1,
         ((γ t : ProbabilityMeasure E) : Measure E) = π.map fun z ↦ (1 - t) • z.1 + t • z.2 := by
-  obtain ⟨π, hπ, hπopt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist two_ne_zero
-    ENNReal.ofNat_ne_top _ _
+  obtain ⟨π, hπ, hπopt⟩ := exists_isCoupling_eLpNorm_eq_wassersteinEDist 2 _ _
     (exists_isCoupling_of_wassersteinEDist_ne_top
       (WassersteinSpace.wassersteinEDist_ne_top measurable_edist μ ν))
   have hmem : MemLp (fun z : E × E ↦ z.1 - z.2) 2 π := by
