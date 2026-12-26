@@ -23,6 +23,8 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
 * `Real.sum_mul_exp_mul_le_exp_of_le`: its consequence for nonnegative weights `p` summing to `1`
   and values `f i ≤ c`, bounding `∑ i, p i * exp (t * f i)` for `0 ≤ t` by the exponential of
   `t * ∑ i, p i * f i + t ^ 2 / 2 * ∑ i, p i * (c - f i) ^ 2`;
+* `Real.exp_neg_le_of_one_le_mul_quadratic`: if `1 ≤ q * (1 + x₀ + x₀ ^ 2 / 2)` with `0 ≤ x₀ ≤ x`,
+  then `exp (-x) ≤ q`;
 * `Real.exp_le_one_add_add_sq_div_of_le`: if `x ≤ c` with `c < 3`, then
   `exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3))`;
 * `Real.exp_le_one_add_add_sq_div_two_mul_exp_abs`: for every real `x`,
@@ -372,6 +374,17 @@ theorem exp_sub_sub_one_le_sq_div_two_add_tsum (u : ℝ) :
     linarith [exp_le_one_add_add_sq_div_two_of_nonpos hu]
   · simp only [max_eq_left hu.le]
     linarith
+
+/-- If `1 ≤ q * (1 + x₀ + x₀ ^ 2 / 2)`, the quadratic lower bound for `exp x₀` bounds `exp (-x)`
+by `q` for every `x ≥ x₀ ≥ 0`. -/
+theorem exp_neg_le_of_one_le_mul_quadratic {x x₀ q : ℝ} (hx₀ : 0 ≤ x₀) (hx : x₀ ≤ x)
+    (h : 1 ≤ q * (1 + x₀ + x₀ ^ 2 / 2)) : exp (-x) ≤ q := by
+  have hq : 0 < q := pos_of_mul_pos_left (zero_lt_one.trans_le h) (by positivity)
+  have h₁ := quadratic_le_exp_of_nonneg hx₀
+  have h₂ : exp (-x) * exp x₀ ≤ 1 := by
+    rw [← exp_add, exp_le_one_iff]
+    linarith
+  nlinarith [exp_pos (-x), exp_pos x₀]
 
 end Real
 
