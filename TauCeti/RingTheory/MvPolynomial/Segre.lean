@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.RingHom.Pure
 import Mathlib.Data.Finsupp.Multiset
-import Mathlib.Data.List.Map2
+import TauCeti.Data.List.ZipWithPerm
 
 /-!
 # The Segre homomorphism and generic matrices of rank at most one
@@ -87,28 +87,6 @@ theorem mk_determinantalIdeal_X_mul_X (i i' : m) (j j' : n) :
   rw [Matrix.mvPolynomialMinor_eq_det_submatrix, Matrix.det_fin_two] at this
   simpa using this
 
-/-- Let `g` take values in a commutative monoid, with `g a b * g a' b' = g a b' * g a' b`. Then the
-product of the `g a_k b_k` along two lists of the same length does not change when the second list
-is permuted. -/
-private theorem prod_zipWith_eq_of_perm {α β M : Type*} [CommMonoid M] {g : α → β → M}
-    (hg : ∀ a a' b b', g a b * g a' b' = g a b' * g a' b) {l' l'' : List β} (h : l'.Perm l'')
-    (l : List α) (hl : l.length = l'.length) :
-    (List.zipWith g l l').prod = (List.zipWith g l l'').prod := by
-  induction h generalizing l with
-  | nil => rfl
-  | cons x _ ih =>
-    obtain _ | ⟨a, l⟩ := l
-    · simp at hl
-    · rw [List.zipWith_cons_cons, List.zipWith_cons_cons, List.prod_cons, List.prod_cons,
-        ih l (by simpa using hl)]
-  | swap x y t =>
-    obtain _ | ⟨a, _ | ⟨b, l⟩⟩ := l
-    · simp at hl
-    · simp at hl
-    · simp only [List.zipWith_cons_cons, List.prod_cons, ← mul_assoc]
-      rw [hg]
-  | trans h _ ih ih' => rw [ih l hl, ih' l (hl.trans h.length_eq)]
-
 variable (R) in
 /-- The class of `X_{i_1 j_1} ⋯ X_{i_d j_d}` for lists of indices `i` and `j`. -/
 private noncomputable def zipProd (l : List m) (l' : List n) : MvPolynomial (m × n) R ⧸ I₂ :=
@@ -116,15 +94,13 @@ private noncomputable def zipProd (l : List m) (l' : List n) : MvPolynomial (m �
 
 /-- Permuting the column indices does not change the class of the product. -/
 private theorem zipProd_perm_right {l' l'' : List n} (h : l'.Perm l'') (l : List m)
-    (hl : l.length = l'.length) : zipProd R l l' = zipProd R l l'' :=
-  prod_zipWith_eq_of_perm mk_determinantalIdeal_X_mul_X h l hl
+    (hl : l.length = l'.length) : zipProd R l l' = zipProd R l l'' := by
+  rw [zipProd, zipProd, List.prod_zipWith_eq_of_perm_right mk_determinantalIdeal_X_mul_X h l hl]
 
 /-- Permuting the row indices does not change the class of the product. -/
 private theorem zipProd_perm_left {l l₁ : List m} (h : l.Perm l₁) (l' : List n)
     (hl : l.length = l'.length) : zipProd R l l' = zipProd R l₁ l' := by
-  rw [zipProd, zipProd, ← List.zipWith_flip, ← List.zipWith_flip _ l₁]
-  refine prod_zipWith_eq_of_perm (fun j j' i i' ↦ ?_) h l' hl.symm
-  rw [flip, flip, flip, flip, mul_comm, mk_determinantalIdeal_X_mul_X]
+  rw [zipProd, zipProd, List.prod_zipWith_eq_of_perm_left mk_determinantalIdeal_X_mul_X h l' hl]
 
 /-- The class of `X_{i_1 j_1} ⋯ X_{i_d j_d}` for multisets of row and column indices of the same
 cardinality, and zero if the cardinalities differ. -/
