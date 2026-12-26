@@ -36,8 +36,6 @@ the Čech complex of an étale Galois cover with coefficients in `N`.
 
 ## Main results
 
-* `TauCeti.Algebra.IsFiniteEtaleTorsor.exists_sum_smul_eq_one`: a torsor has an element of trace
-  `1`.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.projective_monoidAlgebra`: `B` is projective over `Λ[G]`
   if `A` is projective over `Λ`; for `Λ = A`, `B` is projective over `A[G]`.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.flat_monoidAlgebra`: for commutative `G`, `B` is flat over
@@ -55,8 +53,9 @@ the Čech complex of an étale Galois cover with coefficients in `N`.
 
 * S. U. Chase, D. K. Harrison, A. Rosenberg, *Galois theory and Galois cohomology of commutative
   rings*, Mem. Amer. Math. Soc. 52 (1965), Theorem 1.3 and Lemma 4.1.
-* G. Boxer and V. Pilloni, *Higher Coleman theory*, Lemma 2.6.11.
-* C. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*,
+* G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*, Invent. Math. 244
+  (2026), Lemma 2.6.11.
+* F. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*,
   Invent. Math. 211 (2018), Lemma 7.7.
 -/
 
@@ -78,21 +77,7 @@ section Group
 variable {G A B : Type*} [Group G] [CommRing A] [CommRing B] [Algebra A B]
   [MulSemiringAction G B] [SMulCommClass G A B]
 
-variable (G A B) in
-/-- **A finite étale torsor has an element of trace `1`.** For a finite étale `G`-torsor `B` over
-`A`, some `c ∈ B` has `∑ g, g • c = 1`, whatever the order of `G`. -/
-theorem exists_sum_smul_eq_one [Fintype G] [IsFiniteEtaleTorsor G A B] :
-    ∃ c : B, ∑ g : G, g • c = 1 :=
-  MulSemiringAction.exists_sum_smul_eq_one (isFiniteEtaleTorsor_iff.mp ‹_›).2.2
-
 variable [Finite G] [IsFiniteEtaleTorsor G A B]
-
-variable (G A B) in
-include G in
-/-- The coordinate ring of a finite étale torsor is a projective module over the base. -/
-theorem projective : Module.Projective A B :=
-  have ⟨_, _, hG⟩ := isFiniteEtaleTorsor_iff.mp ‹IsFiniteEtaleTorsor G A B›
-  MulSemiringAction.projective hG
 
 variable (A) in
 include A in
@@ -100,7 +85,7 @@ include A in
 `G`-torsor over `A` and `Λ` a ring over which `A` is projective, for instance `Λ = A`. Then `B` is
 projective over `Λ[G]`, for any `Λ[G]`-module structure on `B` in which `g` acts through the
 action of `G`. -/
-theorem projective_monoidAlgebra {Λ : Type*} [CommSemiring Λ] [Algebra Λ A] [Algebra Λ B]
+theorem projective_monoidAlgebra {Λ : Type*} [CommRing Λ] [Algebra Λ A] [Algebra Λ B]
     [IsScalarTower Λ A B] [Module.Projective Λ A] [Module (MonoidAlgebra Λ G) B]
     [IsScalarTower Λ (MonoidAlgebra Λ G) B] (h : ∀ (g : G) (b : B), single g (1 : Λ) • b = g • b) :
     Module.Projective (MonoidAlgebra Λ G) B :=
@@ -122,7 +107,7 @@ include A in
 a finite étale `G`-torsor over `A`, for a commutative group `G`, and `Λ` a ring over which `A` is
 flat. Then `B` is flat over `Λ[G]`, for any `Λ[G]`-module structure on `B` in which `g` acts through
 the action of `G`. -/
-theorem flat_monoidAlgebra [CommSemiring Λ] [Algebra Λ A] [Algebra Λ B] [IsScalarTower Λ A B]
+theorem flat_monoidAlgebra [CommRing Λ] [Algebra Λ A] [Algebra Λ B] [IsScalarTower Λ A B]
     [Module.Flat Λ A] [Module (MonoidAlgebra Λ G) B] [IsScalarTower Λ (MonoidAlgebra Λ G) B]
     (h : ∀ (g : G) (b : B), single g (1 : Λ) • b = g • b) :
     Module.Flat (MonoidAlgebra Λ G) B :=
@@ -176,7 +161,7 @@ Let `B` be a finite étale `G`-torsor over `A`, for a commutative group `G`, and
 which is flat over a ring `Λ` below `A`. Then `B ⊗[A] N`, on which `G` acts through `B`, is flat
 over `Λ[G]`, for any `Λ[G]`-module structure in which `g` acts through the action of `G` on `B`.
 No flatness of `A` over `Λ` is needed. -/
-theorem flat_tensorProduct_monoidAlgebra [CommSemiring Λ] [Algebra Λ A] [Algebra Λ B]
+theorem flat_tensorProduct_monoidAlgebra [CommRing Λ] [Algebra Λ A] [Algebra Λ B]
     [IsScalarTower Λ A B] [AddCommMonoid N] [Module A N] [Module Λ N] [IsScalarTower Λ A N]
     [Module.Flat Λ N] [Module (MonoidAlgebra Λ G) (B ⊗[A] N)]
     [IsScalarTower Λ (MonoidAlgebra Λ G) (B ⊗[A] N)]
@@ -187,14 +172,15 @@ theorem flat_tensorProduct_monoidAlgebra [CommSemiring Λ] [Algebra Λ A] [Algeb
   have := Module.Flat.tensorProduct_of_flat (R := Λ) (B := A) (M := N) B
   MonoidAlgebra.flat_of_sum_smul_eq_one (exists_sum_smul_eq_one G A B) (single_smul_smul_tmul h)
 
-/-- **Integral Čech freeness.** Let `B` be a finite étale `G`-torsor over `A`, for a finite
-commutative `p`-group `G`, let `Λ` be an Artinian local ring in which `p` is not a unit, below `A`,
-and let `N` be an `A`-module which is flat over `Λ`. Then `B ⊗[A] N`, on which `G` acts through `B`,
-is free over `Λ[G]`, of arbitrary rank, for any `Λ[G]`-module structure in which `g` acts through
-the action of `G` on `B`. For a discrete valuation ring `O` of residue characteristic `p` and
-`Λ = O ⧸ ϖⁿ` with `n ≥ 1`, applied to the reductions modulo `ϖⁿ` of a torsor and of an `O`-flat
-coefficient module, this is the freeness over `(O ⧸ ϖⁿ)[G]` of the reduced Čech modules of an
-étale Galois cover. -/
+/-- **Coefficient modules of a torsor under a commutative `p`-group are free over the group
+algebra.** Let `B` be a finite étale `G`-torsor over `A`, for a finite commutative `p`-group `G`,
+let `Λ` be an Artinian local ring in which `p` is not a unit, below `A`, and let `N` be an
+`A`-module which is flat over `Λ`. Then `B ⊗[A] N`, on which `G` acts through `B`, is free over
+`Λ[G]`, of arbitrary rank, for any `Λ[G]`-module structure in which `g` acts through the action of
+`G` on `B`. For a discrete valuation ring `O` of residue characteristic `p` and `Λ = O ⧸ ϖⁿ` with
+`n ≥ 1`, this applies to the reductions modulo `ϖⁿ` of the Čech modules of an étale Galois cover
+once `B ⧸ ϖⁿ` is known to be a torsor over `A ⧸ ϖⁿ` and the reduction of `B ⊗[A] N` is identified
+with `(B ⧸ ϖⁿ) ⊗[A ⧸ ϖⁿ] (N ⧸ ϖⁿ)`. -/
 theorem free_tensorProduct_monoidAlgebra_of_isPGroup [CommRing Λ] [Algebra Λ A] [Algebra Λ B]
     [IsScalarTower Λ A B] [AddCommMonoid N] [Module A N] [Module Λ N] [IsScalarTower Λ A N]
     [Module.Flat Λ N] [Module (MonoidAlgebra Λ G) (B ⊗[A] N)]
