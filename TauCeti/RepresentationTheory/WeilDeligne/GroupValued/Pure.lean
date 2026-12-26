@@ -125,8 +125,9 @@ theorem IsPure.isPure_algebraicComp (h : D.IsPure) (M : Type*) [AddCommGroup M] 
     (by simpa only [funext (transportToHom_apply e)] using e.bijective)).2 (h _)
 
 /-- A pure parameter with values in an affine group and with a geometric Frobenius lift can only
-exist for `q > 1`: the trivial representation is nonzero. -/
+exist for `q > 1`. -/
 theorem IsPure.one_lt (h : D.IsPure) {Φ : W} (hΦ : deg Φ = Multiplicative.ofAdd (-1)) : 1 < q :=
+  -- The trivial representation is nonzero, so `WeilDeligneParameter.IsPure.one_lt` applies to it.
   let _ : Comodule E H E := Comodule.trivial (R := E) (C := H) (M := E)
   (h E).one_lt hΦ
 

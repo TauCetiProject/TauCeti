@@ -141,8 +141,7 @@ theorem minpoly.exists_eval_ne_zero {K B : Type*} [Field K] [Ring B] [IsDomain B
   simpa using (hr 0).trans (hr 1).symm
 
 /-- Let `x * u = c • (u * x)` in an algebra over a field, with `x` a unit, `u` integral and `c` not
-a root of unity. Then `u` is nilpotent: its minimal polynomial `p` satisfies
-`p (c X) = c ^ deg p • p`, hence is a power of `X`. The field may have any characteristic. -/
+a root of unity. Then `u` is nilpotent. The field may have any characteristic. -/
 theorem IsIntegral.isNilpotent_of_mul_eq_smul_mul {K A : Type*} [Field K] [Ring A] [Algebra K A]
     {x u : A} {c : K} (hu : IsIntegral K u) (hx : IsUnit x) (hc : ¬IsOfFinOrder c)
     (h : x * u = c • (u * x)) : IsNilpotent u := by
@@ -158,10 +157,12 @@ theorem IsIntegral.isNilpotent_of_mul_eq_smul_mul {K A : Type*} [Field K] [Ring 
   have hdvd (r : K[X]) (hr : aeval u r = 0) := minpoly.dvd K u hr
   generalize minpoly K u = p at hmonic hroot hdvd
   -- Conjugation by `x` shows that `p(c X)` kills `u`, so it is `c ^ deg p • p`.
+  have hcomp : aeval u (p.comp (C c * X)) = σ (aeval u p) := by
+    rw [← aeval_algHom_apply, hσ, aeval_comp]
+    simp [Algebra.smul_def]
   have hscale : p.comp (C c * X) - C (c ^ p.natDegree) * p = 0 := by
     refine eq_zero_of_dvd_of_degree_lt (hdvd _ ?_) ?_
-    · rw [map_sub, map_mul, hroot, mul_zero, sub_zero, aeval_comp, map_mul, aeval_C, aeval_X,
-        ← Algebra.smul_def, ← hσ, aeval_algHom_apply, hroot, map_zero]
+    · simp [hcomp, hroot]
     · rw [degree_eq_natDegree hmonic.ne_zero, degree_lt_iff_coeff_zero]
       intro m hm
       rw [coeff_sub, comp_C_mul_X_coeff, coeff_C_mul]

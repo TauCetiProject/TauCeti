@@ -13,7 +13,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
-import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.FieldTheory.Minpoly
 
 /-!
@@ -156,10 +155,7 @@ theorem isNilpotent_differential_of_adDerivation_eq_smul [Module.Finite k M] (hc
     IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) d) := by
   refine (Algebra.IsIntegral.isIntegral (R := k) _).isNilpotent_of_mul_eq_smul_mul
     ((Group.isUnit g).map (Comodule.basePointsRepresentation (H := H) M)) hc ?_
-  have hg := Comodule.basePointsRepresentation_mul_differential_mul (M := M) g d
-  rw [h, _root_.map_smul] at hg
-  rw [← smul_mul_assoc, ← hg, mul_assoc _ _ (Comodule.basePointsRepresentation M g), ← map_mul,
-    inv_mul_cancel, map_one, mul_one]
+  rw [Comodule.basePointsRepresentation_mul_differential, h, _root_.map_smul, smul_mul_assoc]
 
 /-- **A tangent vector scaled by a rational point is nilpotent.** Let `Ad(g) d = c • d` for a point
 `g` of an affine group over a field, where `c` is not a root of unity. Then the invariant derivation
@@ -169,20 +165,10 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_adDerivation_eq_smul
     (hc : ¬IsOfFinOrder c)
     (h : adDerivation k ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g) d = c • d)
     (x : H) : ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] x = 0 := by
-  -- The invariant derivation is the differentiated action on the regular comodule, so it preserves
-  -- a finite-dimensional subcomodule `N` that contains `x`, and it is nilpotent there.
-  obtain ⟨N, hN, hx⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) x
+  refine Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent
+    (fun N hN ↦ ?_) x
   have : Module.Finite k N := hN
-  obtain ⟨n, hn⟩ := isNilpotent_differential_of_adDerivation_eq_smul (M := N) hc h
-  have hsemi : Function.Semiconj N.subtype (Comodule.differential (R := k) (H := H) (M := N) d)
-      (Bialgebra.leftInvariantDerivation d) := fun y ↦ by
-    rw [Comodule.Hom.map_differential, Comodule.differential_apply,
-      Bialgebra.leftInvariantDerivation_apply]
-    simp
-  refine ⟨n, ?_⟩
-  have := (hsemi.iterate_right n ⟨x, hx⟩).symm
-  rwa [← pow_apply_eq_iterate (Comodule.differential d) n, hn, LinearMap.zero_apply, map_zero,
-    Subcomodule.subtype_apply] at this
+  exact isNilpotent_differential_of_adDerivation_eq_smul hc h
 
 end Scaled
 

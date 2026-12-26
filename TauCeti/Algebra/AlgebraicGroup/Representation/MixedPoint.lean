@@ -227,14 +227,6 @@ section Hopf
 variable [Semiring H] [HopfAlgebra k H]
   {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
 
-omit [Module.Finite k M] in
-/-- The action of a point with values in the base field is conjugate to its action on the scalar
-extension of the comodule along the identity. -/
-private theorem basePointsRepresentation_eq_conj_endOfPoint (g : WithConv (H →ₐ[k] k)) :
-    basePointsRepresentation (H := H) M g = (TensorProduct.lid k M).conj (endOfPoint M g.ofConv) :=
-  LinearMap.ext fun m ↦ by
-    rw [LinearEquiv.conj_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
-
 /-- A point with values in the base field acts on a comodule by an endomorphism pure of weight `n`
 exactly when its action on the scalar extension of the comodule along the identity is. -/
 theorem isPure_basePointsRepresentation_iff [Algebra ℚ k] {n : ℤ} (g : WithConv (H →ₐ[k] k)) :

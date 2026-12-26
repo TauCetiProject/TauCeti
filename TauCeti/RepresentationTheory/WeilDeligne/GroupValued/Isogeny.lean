@@ -8,10 +8,12 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Restriction
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
+import TauCeti.Algebra.AlgebraicGroup.Isogeny.Sl2Triple
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Representation.IntegralEigenvalue
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Pure
 import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Sl2Triple
 
 /-!
@@ -77,9 +79,8 @@ section Purity
 
 variable [SeparatelyContinuousMul W] {D : GroupWeilDeligneParameter E W H₂ deg q}
 
-/-- Purity of the image under an isogeny at a geometric Frobenius lift `Φ`, for a parameter with
-`N ≠ 0`. The `sl₂` triple of the image lifts, and the image of `Φ` divided by its cocharacter has
-weight `0`. -/
+/-- Purity of a parameter with values in `G₂` at a geometric Frobenius lift `Φ`, given purity of its
+image under an isogeny `G₂ → G₁`, for `N ≠ 0`. -/
 private theorem isGradedPure_of_isPure_map [Algebra.FiniteType E H₁]
     (hf : CommHopfAlgCat.IsIsogeny f) (hD : (D.map f.hom).IsPure) (hN : D.N ≠ 0)
     (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (M : Type u) [AddCommGroup M] [Module E M]
@@ -91,6 +92,7 @@ private theorem isGradedPure_of_isPure_map [Algebra.FiniteType E H₁]
   have hq := hD.one_lt hΦ
   have hinj := (hf.derivationCompLieHom_bijective_of_etaleKernel (B := E)
     hf.algebraEtale_quotient_kernelHopfIdeal_of_charZero).injective
+  -- The `sl₂` triple of the image lifts to `G₂`.
   obtain ⟨h₁, e₁, t₁, hh₁⟩ := hD.exists_isSl2Triple (fun h0 ↦ hN (hinj (by simpa using h0))) hΦ
   rw [map_N] at t₁
   obtain ⟨h₂, e₂, t₂, rfl, -, hμ⟩ := hf.exists_isSl2Triple t₁
@@ -108,6 +110,7 @@ private theorem isGradedPure_of_isPure_map [Algebra.FiniteType E H₁]
   have hμs : BialgHom.mapDomain f.hom (pointsHom E t₂.cocharacter s) =
       pointsHom E t₁.cocharacter s := by
     rw [pointsHom_apply, pointsHom_apply, ← hμ, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  -- Purity at `Φ` is weight `0` of `φ(Φ) ^ 2` divided by the cocharacter, which transfers.
   rw [algebraicComp_N, algebraicComp_r,
     t₂.isGradedPure_basePointsRepresentation_iff hh₂ (Nat.cast_nonneg q) hs]
   refine (HopfAlgebra.forall_isPure_zero_basePointsRepresentation_mapDomain_iff_of_isIntegral

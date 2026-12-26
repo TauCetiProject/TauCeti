@@ -318,10 +318,8 @@ def algebraicCompConjIso (g : WithConv (H →ₐ[E] E)) (M : Type*) [AddCommGrou
         rw [algebraicComp_r, algebraicComp_r, conj_φ, ← Module.End.mul_eq_comp,
           ← Module.End.mul_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel_right]
       comp_N := by
-        rw [algebraicComp_N, algebraicComp_N, conj_N,
-          ← basePointsRepresentation_mul_differential_mul, ← Module.End.mul_eq_comp,
-          ← Module.End.mul_eq_comp, mul_assoc _ _ (_ : Module.End E M), ← map_mul, inv_mul_cancel,
-          map_one, mul_one] }
+        rw [algebraicComp_N, algebraicComp_N, conj_N, ← Module.End.mul_eq_comp,
+          ← Module.End.mul_eq_comp, basePointsRepresentation_mul_differential] }
     ((Module.End.isUnit_iff _).1 ((Group.isUnit g).map (basePointsRepresentation M)))
 
 @[simp]

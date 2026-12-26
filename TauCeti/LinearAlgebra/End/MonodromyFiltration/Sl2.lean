@@ -515,13 +515,13 @@ variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
 /-- **An `sl₂` triple from a monodromy grading of `ad f`.** Let `f ≠ 0` have degree `-2` for a
 monodromy grading `G` of `ad f` centred at `0`. Then `f` is the lowering element of an `sl₂` triple
 `(h, e, f)` such that every Lie algebra endomorphism that preserves `G 2` and scales `f` by a
-nonzero scalar fixes `h`. Here `h = 2 ⁅f, e₀⁆` for the unique `e₀` of degree `2` with
-`⁅f, ⁅f, e₀⁆⁆ = f`, and `G` is not assumed to be compatible with the bracket. -/
+nonzero scalar fixes `h`. The grading `G` is not assumed to be compatible with the bracket. -/
 theorem exists_isSl2Triple_of_isMonodromyGrading_ad [Module.Finite K L]
     (hG : (ad K L f).IsMonodromyGrading 0 G) (hf : f ∈ G (-2)) (hf0 : f ≠ 0) :
     ∃ h e : L, IsSl2Triple h e f ∧ ∀ (σ : L →ₗ⁅K⁆ L) (c : K), c ≠ 0 → σ f = c • f →
       (∀ x ∈ G 2, σ x ∈ G 2) → σ h = h := by
-  -- `(ad f)²` maps `G 2` isomorphically onto `G (-2)`.
+  -- `(ad f)²` maps `G 2` isomorphically onto `G (-2)`, so `⁅f, ⁅f, e₀⁆⁆ = f` for a unique `e₀` of
+  -- degree `2`. The neutral element will be `h = 2 ⁅f, e₀⁆`.
   obtain ⟨e₀, he₀, hfe⟩ := hG.le_map_pow 2 (by simpa using hf)
   have hinj {x : L} (hx : x ∈ G 2) (h : ⁅f, ⁅f, x⁆⁆ = 0) : x = 0 :=
     hG.eq_zero_of_pow_apply_eq_zero (r := 2) le_rfl (by simpa using hx) (by simpa [pow_two] using h)
