@@ -652,6 +652,28 @@ private theorem contDiffOn_and_tames_and_periodic_and_smooth_of_eq_positiveEndCh
     (z := (max T₀ 1, t)) (lt_max_of_lt_right one_pos))
   exact ⟨J₀, fun x v ↦ by rw [← hJe p₁ hp₁ q _ t x (le_max_left _ _)]; exact hJ₀ x v⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
+  [NormedSpace ℝ F] [FiniteDimensional ℝ F] [FiniteDimensional ℝ P] in
+/-- The chain of levels along the end `q` starts at the end orbit of a limit `g` of the solutions.
+Let the maps `wₙ` converge pointwise to `g` on `S` off a finite set, and let the loops of `g` along
+the end converge to `γ'`. If `γ₀ = γ'` whenever the loops of `g` converge to `γ'` and the `wₙ`
+converge to `g` far out along the end, both after applying `e`, then the loops of `g` converge to
+`γ₀`. -/
+private theorem tendsto_positiveEndChart_of_base_eq (he : Continuous e) {q : Puncture}
+    {w : ℕ → ℝ × ℝ → M} {g : ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)}
+    (hpt : ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ w n z) atTop (𝓝 (g z)))
+    {γ₀ γ' : ℝ → M}
+    (hbase : (∀ᶠ s in atTop, Tendsto (fun n ↦ e (w n (positiveEndChart q (s, 0)))) atTop
+        (𝓝 (e (g (positiveEndChart q (s, 0)))))) →
+      Tendsto (fun s ↦ e (g (positiveEndChart q (s, 0)))) atTop (𝓝 (e (γ' 0))) → γ₀ = γ')
+    (hu : TendstoUniformly (fun s t ↦ e (g (positiveEndChart q (s, t)))) (e ∘ γ') atTop)
+    (hp : ∀ t, Tendsto (fun s ↦ g (positiveEndChart q (s, t))) atTop (𝓝 (γ' t))) :
+    TendstoUniformly (fun s t ↦ e (g (positiveEndChart q (s, t)))) (e ∘ γ₀) atTop ∧
+      ∀ t, Tendsto (fun s ↦ g (positiveEndChart q (s, t))) atTop (𝓝 (γ₀ t)) := by
+  obtain rfl := hbase ((eventually_tendsto_positiveEndChart hpt q).mono
+    fun s hs ↦ (he.tendsto _).comp (hs 0)) ((he.tendsto _).comp (hp 0))
+  exact ⟨hu, hp⟩
+
 /-- **Families of Floer pairs of pants converge to a broken configuration, with a bubble tree at
 every bubbling point.** Let `ω` be a nondegenerate two-form on a closed smooth manifold `M`, and let
 `K_p` and `J_p(z, x)` be perturbations on `S = ℂ ∖ {0, 1}` and structures on the tangent spaces of
@@ -868,22 +890,20 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
       (fun α ↦ (hXt α).of_le (by norm_num)) hJt hJc hB hpψ (u := fun n ↦ u (φ (ψ n)))
       (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hint _) hZ
       ((prod_mono (singleton_subset_iff.2 hp₀) hZ).trans hCW) (fun z hz ↦ hJ₀ p₀ hp₀ z (hZ hz))
-      hint_v hm fun z hz ↦ hδ.trans_le (hδm z hz)
+      hint_v hm (fun z hz ↦ hδ.trans_le (hδm z hz)) (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
   have hχt := hχ.tendsto_atTop
   have hptχ z (hz : z ∈ thricePuncturedSphereReal \ ↑Z) := (hpt z hz).comp hχt
   refine ⟨φ ∘ ψ ∘ χ, hφ.comp (hψ.comp hχ), p₀, hp₀, hpψ.comp hχt, Z, v, m, hZ, hcard,
     fun z hz ε hε ↦ hχt.eventually (hconc z hz ε hε), hv, hconv.comp_tendsto hχt, hptχ, hvfl,
-    hint_v, hδm, fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχt, hmE, htree, fun q ↦ ?_⟩
+    hint_v, hδm, fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχt, hmE,
+    fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, _, hT⟩ ↦ ⟨hJz, η, hη, hT⟩, fun q ↦ ?_⟩
   obtain ⟨mq, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw, hbase⟩ :=
     hch q (hψ.comp hχ)
   -- The chain with trees starts at the orbit `γ' 0` at which the loops of `v` end, since `v` is a
   -- limit of the solutions along the end.
   obtain ⟨_, _, -, -, -, -, -, γ', _, _, -, hγ', -, hvu, hvp⟩ := hend q
-  have h0 : γ 0 = γ' 0 := hbase strictMono_id (g := v)
-    ((eventually_tendsto_positiveEndChart hptχ q).mono
-      fun s hs ↦ (he.continuous.tendsto _).comp (hs 0))
-    (hγ' 0) ((he.continuous.tendsto _).comp (hvp 0))
-  rw [← h0] at hvu hvp
+  obtain ⟨hvu, hvp⟩ := tendsto_positiveEndChart_of_base_eq he.continuous hptχ
+    (fun h₁ h₂ ↦ hbase strictMono_id h₁ (hγ' 0) h₂) hvu hvp
   exact ⟨mq, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw, hvu, hvp⟩
 
 omit [I.Boundaryless] [CompactSpace M] in
@@ -1134,11 +1154,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isAttachedBubbleTree_of_c
   -- The loops of `w`, a limit of the solutions along the end, end at `γ' 0`, as those of `v`.
   obtain ⟨_, _, -, -, -, -, -, γ', _, _, -, hγ', -, hvu, hvp⟩ := hend q
   obtain ⟨hwu, hwp⟩ := tendsto_positiveEndChart_of_eqOn hwv'.symm q hvu hvp
-  have h0 : γ 0 = γ' 0 := hbase strictMono_id (g := w)
-    ((eventually_tendsto_positiveEndChart hptχ q).mono
-      fun s hs ↦ (he.continuous.tendsto _).comp (hs 0))
-    (hγ' 0) ((he.continuous.tendsto _).comp (hwp 0))
-  rw [← h0] at hwu hwp
+  obtain ⟨hwu, hwp⟩ := tendsto_positiveEndChart_of_base_eq he.continuous hptχ
+    (fun h₁ h₂ ↦ hbase strictMono_id h₁ (hγ' 0) h₂) hwu hwp
   exact ⟨mq, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, vq, μ, hγm, hγ, hvq, hwu, hwp⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

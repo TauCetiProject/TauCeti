@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Attachment
 import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Discrete
 import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Energy
@@ -148,19 +149,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-/-- Read in complex coordinates, punctured neighbourhoods of a point of the plane are punctured
-neighbourhoods. -/
-private theorem tendsto_equivRealProdCLM_nhdsNE (z : ℝ × ℝ) :
-    Tendsto equivRealProdCLM (𝓝[≠] (equivRealProdCLM.symm z)) (𝓝[≠] z) := by
-  simpa [Tendsto] using (equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq
-    (equivRealProdCLM.symm z)).le
-
-/-- The real coordinates of `r w`, for a real factor `r ≠ 0`, tend to infinity as `w → ∞`. -/
-private theorem tendsto_equivRealProdCLM_smul_cocompact {r : ℝ} (hr : r ≠ 0) :
-    Tendsto (fun w : ℂ ↦ equivRealProdCLM (r • w)) (cocompact ℂ) (cocompact (ℝ × ℝ)) :=
-  equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact.comp
-    (Homeomorph.smulOfNeZero r hr).isClosedEmbedding.tendsto_cocompact
-
 /-- **A level of a bubble tree is attached at its bubbling point.** Under the hypotheses on the data
 of `IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel`, there is `δ > 0` with
 the following property. Let `uₙ` be eventually `C³` solutions of the Floer equation on the discs
@@ -242,9 +230,9 @@ theorem IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel
       (hε.mono fun n hn ↦ ?_)
     simp only [comp_apply, ← map_sub, add_sub_cancel_left, map_smul, inv_smul_smul₀ hn.ne']
   · -- Near `w₀`, the parent converges to `f`.
-    filter_upwards [(tendsto_equivRealProdCLM_nhdsNE w₀).eventually hf] with y hy
+    filter_upwards [Tendsto.eventually (map_equivRealProdCLM_nhdsNE w₀).le hf] with y hy
     simpa only [map_add, map_smul, ContinuousLinearEquiv.apply_symm_apply] using hy
-  · exact hp.comp (tendsto_equivRealProdCLM_nhdsNE w₀)
+  · exact hp.comp (map_equivRealProdCLM_nhdsNE w₀).le
   · -- Near infinity, the level converges to `v`.
     filter_upwards [h8.eventually Z.finite_toSet.isCompact.compl_mem_cocompact] with w hw
     refine (h.tendstoLocallyUniformlyOn.tendsto_at hw).congr fun n ↦ ?_
@@ -376,19 +364,9 @@ theorem IsNondegenerate.exists_strictMono_forall_mem_exists_isAttachedBubbleTree
     hω.exists_pos_forall_isAttachedBubbleTree he he_inj hU (isCompact_closedBall z (ρ z))
       (hρU z hz) hJ hXs hXt hJt hc hJcD (fun y hy x ↦ (hBD y hy x).1) fun y hy x ↦ (hBD y hy x).2
   choose! θ hθ hatt using hthr
-  -- Bubble trees of mass gap below the thresholds, for the constant family over `Unit`.
-  have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
-      ((univ ×ˢ U) ×ˢ (extChartAt I α).target) (U ×ˢ (extChartAt I α).target) :=
-    fun q hq ↦ ⟨hq.1.2, hq.2⟩
-  obtain ⟨φ, hφ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree_parametric
-    (J := fun (_ : Unit) ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (p₀ := ()) (p := fun _ ↦ ()) hω
-    he he_inj (isOpen_univ.prod hU) univ_mem hU subset_rfl
-    (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hπ α))
-    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs α) (hπ α))
-    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt α) (hπ α))
-    (fun _ _ ↦ hJt) (fun D hD hDU ↦ (hJc D hD hDU).imp fun _ h ↦ ⟨h.1, fun _ _ ↦ h.2⟩)
-    (fun D hD hDU ↦ (hB D hD hDU).imp fun _ h _ _ ↦ h) tendsto_const_nhds hu hfl hint hZU hJ₀
-    hb hm hm₀ hθ
+  -- Bubble trees of mass gap below the thresholds.
+  obtain ⟨φ, hφ, htree⟩ := hω.exists_strictMono_forall_mem_exists_isBubbleTree he he_inj hU hJ hXs
+    hXt hJt hJc hB hu hfl hint hZU hJ₀ hb hm hm₀ hθ
   refine ⟨φ, hφ, fun z hz ↦ ?_⟩
   obtain ⟨J₀, hJ₀z, η, hη, hηθ, hT⟩ := htree z hz
   have hBU : ball z (ρ z) ⊆ U := ball_subset_closedBall.trans (hρU z hz)

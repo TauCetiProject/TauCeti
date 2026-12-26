@@ -174,7 +174,8 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_associativityPerturbati
   -- A closed ball `C` about `τ₀` and an open neighbourhood `U` of `Z` with `C × U ⊆ W ∩ S`.
   obtain ⟨V, U, hVo, hUo, hτ₀V, hZU, hVU⟩ := generalized_tube_lemma (isCompact_singleton (x := τ₀))
     Z.finite_toSet.isCompact (hW.inter hSo) fun ⟨p, z⟩ ⟨hp, hz⟩ ↦ by
-      exact (show p = τ₀ from hp) ▸ ⟨hZW z hz, hZ hz⟩
+      obtain rfl := mem_singleton_iff.1 hp
+      exact ⟨hZW z hz, hZ hz⟩
   obtain ⟨r, hr, hrV⟩ := nhds_basis_closedBall.mem_iff.1 (hVo.mem_nhds (hτ₀V rfl))
   have hCU : closedBall τ₀ r ×ˢ U ⊆ W ∩ S := (prod_mono hrV subset_rfl).trans hVU
   -- From the index `N` on, the parameters lie in `C`, so the domains of the solutions contain `U`.
