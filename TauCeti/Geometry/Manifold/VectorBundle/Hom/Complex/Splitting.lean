@@ -90,17 +90,17 @@ theorem ComplexBundleShortExact.exists_complexSplitting {n : ℕ∞}
   obtain ⟨r, s, hr, hs, hri, hps, hrs⟩ := hS.exists_splitting
   -- The complex linear part of each identity of the real splitting is the corresponding identity.
   have hri' (x : B) : (r x).complexLinearPart.comp (i x) = ContinuousLinearMap.id ℂ (V x) := by
-    rw [← ContinuousLinearMap.complexLinearPart_comp_restrictScalars, hri]
-    exact ContinuousLinearMap.complexLinearPart_restrictScalars (.id ℂ (V x))
+    rw [← ContinuousLinearMap.complexLinearPart_comp_restrictScalars, hri,
+      ContinuousLinearMap.complexLinearPart_id]
   have hps' (x : B) : (p x).comp (s x).complexLinearPart = ContinuousLinearMap.id ℂ (X x) := by
-    rw [← ContinuousLinearMap.complexLinearPart_restrictScalars_comp, hps]
-    exact ContinuousLinearMap.complexLinearPart_restrictScalars (.id ℂ (X x))
+    rw [← ContinuousLinearMap.complexLinearPart_restrictScalars_comp, hps,
+      ContinuousLinearMap.complexLinearPart_id]
   have hrs' (x : B) : (i x).comp (r x).complexLinearPart + (s x).complexLinearPart.comp (p x) =
       ContinuousLinearMap.id ℂ (W x) := by
     rw [← ContinuousLinearMap.complexLinearPart_restrictScalars_comp,
       ← ContinuousLinearMap.complexLinearPart_comp_restrictScalars,
-      ← ContinuousLinearMap.complexLinearPart_add, hrs]
-    exact ContinuousLinearMap.complexLinearPart_restrictScalars (.id ℂ (W x))
+      ← ContinuousLinearMap.complexLinearPart_add, hrs,
+      ContinuousLinearMap.complexLinearPart_id]
   exact ⟨fun x ↦ (r x).complexLinearPart, fun x ↦ (s x).complexLinearPart,
     hr.clm_bundle_complexLinearPart, hs.clm_bundle_complexLinearPart,
     fun x ↦ DFunLike.congr_fun (hri' x), fun x ↦ DFunLike.congr_fun (hps' x),

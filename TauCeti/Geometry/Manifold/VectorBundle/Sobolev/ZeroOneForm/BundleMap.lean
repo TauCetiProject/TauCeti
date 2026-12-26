@@ -154,8 +154,9 @@ theorem chartValueL_zeroOneBundleMapL_ae_coord {w : zeroOneSobolevSections A μ 
     (A.ofBaseSet h).tangentHom.sectionChartData.chartValueL μ p k i
       (zeroOneBundleMapL A h hΦ μ p k w : SobolevSection (A.ofBaseSet h).tangentHom μ p k)
         =ᵐ[μ.restrict ((A.ofBaseSet h).tangentHom.image i)]
-          (A.ofBaseSet h).tangentHom.coord i fun x ↦ ((Φ x).restrictScalars ℝ).comp (θ x) :=
-  SobolevSection.chartValueL_tangentHomMapL_ae_coord hθ i
+          (A.ofBaseSet h).tangentHom.coord i fun x ↦ ((Φ x).restrictScalars ℝ).comp (θ x) := by
+  rw [coe_zeroOneBundleMapL_apply]
+  exact SobolevSection.chartValueL_tangentHomMapL_ae_coord hθ i
 
 variable [∀ x, ContinuousSMul ℂ (V x)] [∀ x, ContinuousSMul ℂ (W x)] in
 /-- **Complex bundle maps are complex linear on Sobolev `(0,1)`-forms.** The map
