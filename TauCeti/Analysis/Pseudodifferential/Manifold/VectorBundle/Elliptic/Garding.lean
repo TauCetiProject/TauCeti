@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.IdAddComp
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.EnergyForm
 
 /-!
 # Gårding's inequality for nonnegative self-adjoint elliptic operators on a bundle
@@ -35,26 +34,14 @@ the trivial connection `d` on the trivial line bundle has `∇*∇ 1 = 0`, while
 
 ## The argument
 
-The nonnegativity of `P` on smooth sections passes to the realization: `0 ≤ re ⟪A x, x⟫` for every
-`x ∈ H^m(M; E)` (`TauCeti.re_inner_sectionChartSobolevRealization_nonneg`), since both sides are
-continuous on `H^m(M; E)`, in which the smooth sections are dense. The identity has order
-`0 ≤ m - 1`, so `1 + P` is again an elliptic, formally self-adjoint classical operator of order `m`
-(`TauCeti.id_add_mem_sectionClassicalPseudodifferentialOperators`,
-`TauCeti.IsSectionClassicalElliptic.id_add`, `TauCeti.forall_integral_inner_id_add_eq`); its
-realization `A₁` is `1 + A` on `H^m(M; E)`
-(`TauCeti.sectionChartSobolevRealization_id_add_apply`), a self-adjoint operator with compact
-resolvent and `re ⟪A₁ x, x⟫ ≥ ‖x‖²`
-(`TauCeti.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add`), hence strictly positive
-(`TauCeti.ker_sectionChartSobolevRealization_id_add`). By the spectral calculus,
-`re ⟪A₁ x, x⟫ = ‖A₁^{1/2} x‖²` (`LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`), and by the
-identification of the domains of the powers of a strictly positive elliptic operator with Sobolev
-spaces, `‖A₁^{1/2} ·‖` is equivalent to the norm of `H^{m/2}(M; E)`
-(`TauCeti.IsSectionClassicalElliptic.exists_norm_le_mul_norm_posPow`); together, `re ⟪A₁ x, x⟫` is
-equivalent to `‖x‖²_{H^{m/2}}`
-(`TauCeti.IsSectionClassicalElliptic.exists_norm_sq_le_mul_re_inner_and_re_inner_le_mul_norm_sq`).
-So
-
-`‖x‖²_{H^{m/2}} ≤ C ‖A₁^{1/2} x‖² = C re ⟪A₁ x, x⟫ = C (re ⟪A x, x⟫ + ‖x‖²)`.
+Both inequalities are restrictions of Gårding's inequality for the energy form on all of
+`H^{m/2}(M; E)`
+(`TauCeti.IsSectionClassicalElliptic.exists_norm_sq_le_mul_re_sectionEnergyForm_add_norm_sq`).
+On `H^m(M; E)`, the energy form pairs with the realization
+(`TauCeti.sectionEnergyForm_apply_sectionChartSobolevInclusion`); on smooth sections, it is
+`∫ ⟪P u, v⟫ dμ` (`TauCeti.sectionEnergyForm_toSectionChartSobolevSpace`). The energy estimate
+comes from the equivalence of `‖A₁^{1/2} ·‖` and the norm of `H^{m/2}(M; E)`, where `A₁` is the
+strictly positive realization of `1 + P`.
 
 Unlike the classical proof of Gårding's inequality from the principal symbol and bounded
 lower-order coefficients in charts, this argument goes through the Sobolev characterization of the
@@ -115,33 +102,6 @@ variable (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
   (hPnn : ∀ u, 0 ≤ RCLike.re (∫ x, ⟪P u x, u x⟫_ℂ ∂μ))
 include hE hP hPe hk hPP hPnn
 
-include hμ hψ hρψ hm in
-/-- The squared norm of `H^r(M; E)`, `r + r = m`, is bounded by the quadratic form of the
-realization `A₁` of `1 + P`: there is `C` with `‖y‖²_{H^r} ≤ C re ⟪A₁ f, f⟫` whenever `f` in the
-domain `H^m(M; E)` of `A₁` is the image in `L²(E, μ)` of `y ∈ H^r(M; E)`. -/
-private theorem exists_norm_sq_le_mul_re_inner_id_add {r : ℝ} (hr : r + r = m) :
-    ∃ C, ∀ (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-        (LinearMap.id + P) hm).domain) (y : sectionChartSobolevSpace he ψ t ρ hρ b r),
-      sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (by linarith) y = f →
-        ‖y‖ ^ 2 ≤ C * RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
-          hρ b hψ hρψ (LinearMap.id + P) hm f, (f : LpSection ℂ V E 2 μ)⟫_ℂ := by
-  -- The realization `A₁` of `1 + P` is self-adjoint with compact resolvent, and strictly positive.
-  have hP₁ :=
-    id_add_mem_sectionClassicalPseudodifferentialOperators hP (hk.trans (Nat.cast_succ k).symm)
-  have hP₁e := hPe.id_add hk
-  have hA₁ := hP₁e.isSelfAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hm hE hP₁
-    (forall_integral_inner_id_add_eq hPP)
-  have h₁ := hP₁e.hasCompactResolvent_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hE hP₁
-    (by rw [hk]; positivity) (forall_integral_inner_id_add_eq hPP)
-  have hpos₁ := re_inner_nonneg_sectionChartSobolevRealization_id_add (hμ := hμ) (he := he) (ψ := ψ)
-      (ρ := ρ) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) hm hP hPnn
-  have hker₁ := ker_sectionChartSobolevRealization_id_add (hμ := hμ) (he := he) (ψ := ψ) (ρ := ρ)
-    (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) hm hP hPnn
-  -- The squared norm of `H^r(M; E)` is equivalent to `re ⟪A₁ f, f⟫ = ‖A₁^{1/2} f‖²`.
-  obtain ⟨C, hC⟩ :=
-    hP₁e.exists_norm_sq_le_mul_re_inner_and_re_inner_le_mul_norm_sq hA₁ h₁ hpos₁ hP₁ hker₁ hr
-  exact ⟨C, fun f y hy ↦ (hC f y hy).1⟩
-
 /-- **Gårding's inequality.** On a compact manifold, let `P : Γ(E) → Γ(E)` be an elliptic classical
 pseudodifferential operator of positive integer order `m` on a bundle with a smooth Hermitian
 metric, formally self-adjoint for `μ` and nonnegative, `0 ≤ re ∫ ⟪P u, u⟫ dμ` on smooth sections.
@@ -160,18 +120,13 @@ theorem exists_norm_sq_le_mul_re_inner_add_norm_sq :
               ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm x⟩,
             sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm x⟫_ℂ +
           ‖sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm x‖ ^ 2) := by
-  obtain ⟨C, hC⟩ := exists_norm_sq_le_mul_re_inner_id_add hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk
-    hPP hPnn (add_halves m)
+  obtain ⟨C, hC⟩ := hPe.exists_norm_sq_le_mul_re_sectionEnergyForm_add_norm_sq hμ he ψ t ρ hρ b
+    hψ hρψ hm hE hP hk hPP hPnn (add_halves m)
   refine ⟨C, fun x ↦ ?_⟩
-  -- The realization of `1 + P` at the image `f` of `x` in `L²(E, μ)` is `f + A f`.
-  set f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-      (LinearMap.id + P) hm).domain :=
-    ⟨_, sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b
-      hψ hρψ he ψ t ρ hρ b hψ hρψ _ hm x⟩
-  obtain ⟨hf, hqf⟩ := sectionChartSobolevRealization_id_add_apply hμ he ψ t ρ hρ b hψ hρψ hm hP f
-  have h := hC f _ (sectionChartSobolevToLpSection_sectionChartSobolevInclusion he ψ t ρ hρ b hμ hψ
-    hρψ _ (half_le_self_iff.2 hm) x)
-  rwa [hqf, inner_add_left, map_add, inner_self_eq_norm_sq, add_comm] at h
+  have h := hC (sectionChartSobolevInclusion he ψ t ρ hρ b (half_le_self_iff.2 hm) x)
+  rwa [sectionEnergyForm_apply_sectionChartSobolevInclusion,
+    sectionChartSobolevToLpSection_sectionChartSobolevInclusion, ← RCLike.re_to_complex,
+    inner_re_symm] at h
 
 include hμ hψ hρψ hm in
 /-- **Gårding's inequality on smooth sections.** On a compact manifold, let `P : Γ(E) → Γ(E)` be an
@@ -187,17 +142,12 @@ theorem exists_norm_sq_le_mul_re_integral_inner_add_norm_sq :
     ∃ C, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
       ‖toSectionChartSobolevSpace he ψ t ρ hρ b (m / 2) u‖ ^ 2 ≤
         C * (RCLike.re (∫ x, ⟪P u x, u x⟫_ℂ ∂μ) + ‖ContMDiffSection.toLp 2 μ u‖ ^ 2) := by
-  obtain ⟨C, hC⟩ := exists_norm_sq_le_mul_re_inner_id_add hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk
-    hPP hPnn (add_halves m)
+  obtain ⟨C, hC⟩ := hPe.exists_norm_sq_le_mul_re_sectionEnergyForm_add_norm_sq hμ he ψ t ρ hρ b
+    hψ hρψ hm hE hP hk hPP hPnn (add_halves m)
   refine ⟨C, fun u ↦ ?_⟩
-  -- On smooth sections the realization of `1 + P` is `1 + P`.
-  have h := hC ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
-    hρ b hψ hρψ _ hm u⟩ (toSectionChartSobolevSpace he ψ t ρ hρ b (m / 2) u)
-    (sectionChartSobolevToLpSection_toSectionChartSobolevSpace he ψ t ρ hρ b hμ hψ hρψ _ u)
-  rwa [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hm
-      (id_add_mem_sectionClassicalPseudodifferentialOperators hP (hk.trans (Nat.cast_succ k).symm))
-      u, LinearMap.add_apply, LinearMap.id_apply, map_add, inner_add_left, map_add,
-    inner_self_eq_norm_sq, ContMDiffSection.inner_toLp, add_comm] at h
+  simpa only [sectionEnergyForm_toSectionChartSobolevSpace,
+    sectionChartSobolevToLpSection_toSectionChartSobolevSpace, RCLike.re_to_complex] using
+    hC (toSectionChartSobolevSpace he ψ t ρ hρ b (m / 2) u)
 
 end IsSectionClassicalElliptic
 
