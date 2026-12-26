@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
+public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
-# Restricting `D^{1,p}_0(Ω)` to bounded convex subsets
+# Restricting `D^{1,p}_0(Ω)` to open subsets
 
 An element of the homogeneous Sobolev space `D^{1,p}_0(Ω)` (`TauCeti.D1p0`) is recorded by its
 gradient field in `Lᵖ(Ω, E)`, a limit of gradients of test functions. It need not be the gradient
@@ -26,7 +27,12 @@ functions, such as mean oscillation estimates on balls, apply to elements of `D^
 whole space these local potentials glue: every element of `D^{1,p}_0(E)` is the weak gradient of a
 locally integrable function (`TauCeti.D1p0.exists_hasWeakFDerivOn`).
 
-## The argument
+When the Sobolev exponent `q` is finite, the Sobolev embedding fixes a representative in
+`L^q(Ω)`. On any finite-measure open subset `U ⊆ Ω`, Hölder's inequality puts this representative
+in `Lᵖ(U)`. The map `TauCeti.D1p0.restrictW1pL` thus gives a canonical restriction to `W^{1,p}(U)`
+for use in local compactness estimates.
+
+## Local potentials on convex sets
 
 On the bounded convex set `U` the weak gradients of the elements of `W^{1,p}(U)` form a closed
 subset of `Lᵖ(U, E)` (`TauCeti.W1p.isClosed_range_gradient_of_convex`, from the Poincaré–Wirtinger
@@ -45,8 +51,88 @@ noncomputable section
 
 namespace TauCeti
 
-open MeasureTheory Metric Module Set TopologicalSpace
+open _root_.MeasureTheory Metric Module Set TopologicalSpace
 open scoped Distributions ENNReal NNReal
+
+namespace D1p0
+
+variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {Ω U V : Opens E} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+
+variable (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
+  (hU : U ≤ Ω) [IsFiniteMeasure (μ.restrict U)]
+
+/-- Restrict the Sobolev representative and its weak gradient to a finite-measure open set. -/
+def restrictW1pL : D1p0 μ Ω p →L[ℝ] W1p μ U p := by
+  letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  have hpq : p ≤ q := ENNReal.inv_le_inv.1 (le_self_add.trans_eq hexp)
+  have i := SetLike.coe_subset_coe.mpr hU
+  let A : D1p0 μ Ω p →L[ℝ] Lp ℝ p (μ.restrict U) :=
+    Lp.ofExponentLEL ℝ ℝ hpq ∘L Lp.restrictOfSubsetL i ∘L sobolevEmbeddingL hexp
+  let G : D1p0 μ Ω p →L[ℝ] Lp E p (μ.restrict U) :=
+    Lp.restrictOfSubsetL i ∘L (d1p0Submodule μ Ω p).toSubmodule.subtypeL
+  have hw (u : D1p0 μ Ω p) :
+      HasWeakFDerivOn μ U (A u) (fun x ↦ innerSL ℝ (G u x)) := by
+    have ha : A u =ᵐ[μ.restrict U] sobolevEmbeddingL hexp u := by
+      simp only [A, ContinuousLinearMap.comp_apply, Lp.coeFn_ofExponentLEL]
+      exact Lp.coeFn_restrictOfSubsetL i _
+    have hd := (hasWeakFDerivOn_sobolevEmbeddingL hq hexp u).mono hU
+    refine (hd.congr_ae ha.symm).congr_ae_deriv ?_
+    filter_upwards [Lp.coeFn_restrictOfSubsetL i (u : Lp E p (μ.restrict Ω))] with x hx
+    exact congrArg (innerSL ℝ) hx.symm
+  refine LinearMap.mkContinuous
+    { toFun := fun u ↦ W1p.mk (A u) (G u) (hw u)
+      map_add' := by intros; apply W1p.ext_value; simp
+      map_smul' := by intros; apply W1p.ext_value; simp }
+    (‖A‖ + ‖G‖) ?_
+  intro u
+  apply (W1p.norm_le_norm_value_add_norm_gradient _).trans
+  simp only [LinearMap.coe_mk, AddHom.coe_mk, W1p.value_mk, W1p.gradient_mk, add_mul]
+  exact add_le_add (A.le_opNorm u) (G.le_opNorm u)
+
+/-- The value of the restriction is the Sobolev representative restricted to `U` and
+included in `Lᵖ(U)` by Hölder's inequality. -/
+@[simp]
+theorem value_restrictW1pL (u : D1p0 μ Ω p) :
+    letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+    W1p.value (restrictW1pL hq hexp hU u) =
+      Lp.ofExponentLEL ℝ ℝ (ENNReal.inv_le_inv.1 (le_self_add.trans_eq hexp))
+        (Lp.restrictOfSubsetL (SetLike.coe_subset_coe.mpr hU) (sobolevEmbeddingL hexp u)) := by
+  simp [restrictW1pL]
+
+/-- Restriction retains the value of the Sobolev representative almost everywhere. -/
+theorem value_restrictW1pL_ae (u : D1p0 μ Ω p) :
+    W1p.value (restrictW1pL hq hexp hU u) =ᵐ[μ.restrict U] sobolevEmbeddingL hexp u := by
+  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  rw [value_restrictW1pL, Lp.coeFn_ofExponentLEL]
+  exact Lp.coeFn_restrictOfSubsetL (SetLike.coe_subset_coe.mpr hU) (sobolevEmbeddingL hexp u)
+
+/-- The weak gradient of the restriction is the restricted gradient field. -/
+@[simp]
+theorem gradient_restrictW1pL (u : D1p0 μ Ω p) :
+    W1p.gradient (restrictW1pL hq hexp hU u) =
+      Lp.restrictOfSubsetL (SetLike.coe_subset_coe.mpr hU) (u : Lp E p (μ.restrict Ω)) := by
+  simp [restrictW1pL]
+
+/-- Restriction retains the original gradient field almost everywhere on `U`. -/
+theorem gradient_restrictW1pL_ae (u : D1p0 μ Ω p) :
+    W1p.gradient (restrictW1pL hq hexp hU u) =ᵐ[μ.restrict U] (u : Lp E p (μ.restrict Ω)) := by
+  rw [gradient_restrictW1pL]
+  exact Lp.coeFn_restrictOfSubsetL (SetLike.coe_subset_coe.mpr hU) _
+
+/-- Further restriction in `W^{1,p}` agrees with direct restriction to the smaller open set. -/
+@[simp]
+theorem restrictL_restrictW1pL (hVU : V ≤ U) (hU : U ≤ Ω) [IsFiniteMeasure (μ.restrict V)]
+    (u : D1p0 μ Ω p) :
+    W1p.restrictL hVU (restrictW1pL hq hexp hU u) = restrictW1pL hq hexp (hVU.trans hU) u := by
+  apply W1p.restrictL_eq_of_value_ae_eq
+  exact Filter.EventuallyEq.trans (
+    ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hVU)
+      (value_restrictW1pL_ae hq hexp hU u))
+    (value_restrictW1pL_ae hq hexp (hVU.trans hU) u).symm
+
+end D1p0
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
