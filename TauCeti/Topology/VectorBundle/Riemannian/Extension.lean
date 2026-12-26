@@ -12,7 +12,7 @@ public import TauCeti.Topology.VectorBundle.SymmetricBilinear
 import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Extension
 import TauCeti.Topology.VectorBundle.Riemannian.Existence
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!

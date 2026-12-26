@@ -15,7 +15,9 @@ import TauCeti.Combinatorics.SimpleGraph.Ray
 A finite set of unordered pairs of vertices separates a vertex `a` from infinity when it meets
 every infinite simple (injective) path from `a`. On a locally finite preconnected network with
 infinitely many vertices, pairwise disjoint finite sets that separate `a` from infinity bound the
-resistance from `a` to infinity from below by the sum of the inverses of their conductances.
+resistance from `a` to infinity from below by the sum of the inverses of their conductances. Already
+a single such set gives a bound, so the resistance to infinity is infinite as soon as finite sets of
+arbitrarily small total conductance separate `a` from infinity.
 
 ## Main results
 
@@ -24,6 +26,10 @@ resistance from `a` to infinity from below by the sum of the inverses of their c
   (injective) path from `a` has strictly positive total conductance.
 * `TauCeti.ElectricalNetwork.tsum_inv_le_resistanceToInfty`: the Nash-Williams inequality
   for the resistance to infinity.
+* `TauCeti.ElectricalNetwork.inv_sum_edgeCond_le_resistanceToInfty`: its case of a single set.
+* `TauCeti.ElectricalNetwork.resistanceToInfty_eq_top_of_forall_exists_cut`: the resistance to
+  infinity is infinite if finite sets of arbitrarily small total conductance separate `a` from
+  infinity.
 
 ## References
 
@@ -35,7 +41,7 @@ resistance from `a` to infinity from below by the sum of the inverses of their c
 
 public section
 
-open scoped Function
+open scoped ENNReal Function
 
 namespace TauCeti.ElectricalNetwork
 
@@ -132,5 +138,33 @@ theorem tsum_inv_le_resistanceToInfty [Infinite V] {N : ElectricalNetwork V}
             S.exists_notMem).preconnected _ hdisjS fun k p =>
               exists_mem_edges_mem_image_wiredLiftPair ha (hreach k) p
     _ ≤ N.resistanceToInfty a := N.ofReal_wiredResistance_le_resistanceToInfty S a
+
+/-- **The Nash-Williams inequality for a single set**: on a locally finite preconnected network with
+infinitely many vertices, if a finite set of unordered pairs meets every infinite simple (injective)
+path from `a`, then the inverse of its total conductance is at most the resistance from `a` to
+infinity. -/
+theorem inv_sum_edgeCond_le_resistanceToInfty [Infinite V] {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) (hconn : N.graph.Preconnected) {a : V} {cut : Finset (Sym2 V)}
+    (hcut : ∀ p : ℕ → V, p 0 = a → Function.Injective p →
+      (∀ n, N.graph.Adj (p n) (p (n + 1))) → ∃ n, s(p n, p (n + 1)) ∈ cut) :
+    (∑ e ∈ cut, ENNReal.ofReal (N.edgeCond e))⁻¹ ≤ N.resistanceToInfty a := by
+  simpa using tsum_inv_le_resistanceToInfty hlf hconn (fun _ : Unit ↦ cut)
+    Subsingleton.pairwise fun _ ↦ hcut
+
+/-- On a locally finite preconnected network with infinitely many vertices, if finite sets of
+unordered pairs of arbitrarily small total conductance meet every infinite simple (injective) path
+from `a`, then the resistance from `a` to infinity is infinite. -/
+theorem resistanceToInfty_eq_top_of_forall_exists_cut [Infinite V] {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) (hconn : N.graph.Preconnected) {a : V}
+    (h : ∀ ε : ℝ≥0∞, 0 < ε → ∃ cut : Finset (Sym2 V),
+      ∑ e ∈ cut, ENNReal.ofReal (N.edgeCond e) ≤ ε ∧ ∀ p : ℕ → V, p 0 = a → Function.Injective p →
+        (∀ n, N.graph.Adj (p n) (p (n + 1))) → ∃ n, s(p n, p (n + 1)) ∈ cut) :
+    N.resistanceToInfty a = ∞ := by
+  rw [← ENNReal.inv_eq_zero]
+  refine le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) zero_le
+  obtain ⟨cut, hle, hcut⟩ := h ε hε
+  rw [zero_add]
+  exact (ENNReal.inv_le_iff_inv_le.1
+    (inv_sum_edgeCond_le_resistanceToInfty hlf hconn hcut)).trans hle
 
 end TauCeti.ElectricalNetwork
