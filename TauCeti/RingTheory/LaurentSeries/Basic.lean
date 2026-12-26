@@ -263,6 +263,12 @@ theorem val_unitX_zpow (n : ℤ) :
   · simp [unitX, HahnSeries.single_pow]
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
 
+/-- Applying a ring homomorphism to every coefficient fixes the unit `X`. -/
+@[simp]
+theorem map_mapRingHom_unitX {S : Type*} [Semiring S] (σ : R →+* S) :
+    Units.map ((HahnSeries.mapRingHom σ : R⸨X⸩ →+* S⸨X⸩) : R⸨X⸩ →* S⸨X⸩) unitX = unitX :=
+  Units.ext (by simp)
+
 /-- The variable `X` of `R⸨X⸩` is the image of a power series. -/
 theorem val_unitX_mem_range_ofPowerSeries {R : Type*} [Ring R] :
     ((unitX : R⸨X⸩ˣ) : R⸨X⸩) ∈ (HahnSeries.ofPowerSeries ℤ R).range :=

@@ -32,8 +32,9 @@ If `K` contains a primitive `N`-th root of unity `ζ`, it is enough to test the 
 (`TauCeti.IsWeakArithmeticForm.isArithmeticForm_iff`,
 `TauCeti.IsWeakArithmeticForm.isArithmeticCuspForm_iff`).
 
-If `N` is not invertible in `K` there are no primitive `N`-th roots of unity over `K`-algebras, so
-the conditions at the cusps say nothing and the definitions should not be used.
+The definitions assume that `N` is not zero in `K`. Otherwise no field over `K` contains a primitive
+`N`-th root of unity, there are no Tate expansions of the above form, and the conditions at the
+cusps would hold for every weak form.
 
 ## References
 
@@ -57,8 +58,9 @@ variable {K : Type u} [Field K] {N : ℕ} [NeZero N] {k l : ℤ}
 
 /-- A weak arithmetic modular form is an **arithmetic modular form** if its Tate expansions, the
 values at the Tate curve with parameter `q = X ^ N` over `L⸨X⸩` and all its markings by units `u`
-of order `N` modulo `q^ℤ`, have no negative powers of `X`, for every field `L` over `K`. -/
-structure IsArithmeticForm (k : ℤ)
+of order `N` modulo `q^ℤ`, have no negative powers of `X`, for every field `L` over `K`. The level
+`N` is assumed to be nonzero in `K`, since otherwise there are no such markings. -/
+structure IsArithmeticForm [NeZero (N : K)] (k : ℤ)
     (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A) : Prop
     extends IsWeakArithmeticForm k f where
   /-- The Tate expansions have no negative powers. -/
@@ -69,8 +71,9 @@ structure IsArithmeticForm (k : ℤ)
 
 /-- A weak arithmetic modular form is an **arithmetic cusp form** if its Tate expansions, the
 values at the Tate curve with parameter `q = X ^ N` over `L⸨X⸩` and all its markings by units `u`
-of order `N` modulo `q^ℤ`, have only positive powers of `X`, for every field `L` over `K`. -/
-structure IsArithmeticCuspForm (k : ℤ)
+of order `N` modulo `q^ℤ`, have only positive powers of `X`, for every field `L` over `K`. The level
+`N` is assumed to be nonzero in `K`, since otherwise there are no such markings. -/
+structure IsArithmeticCuspForm [NeZero (N : K)] (k : ℤ)
     (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A) : Prop
     extends IsWeakArithmeticForm k f where
   /-- The Tate expansions have only positive powers. -/
@@ -79,7 +82,7 @@ structure IsArithmeticCuspForm (k : ℤ)
     (u : L⸨X⸩ˣ) (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N),
     0 < HahnSeries.orderTop (f (.of K L⸨X⸩) (tateMarkedCurve hξ N u hu))
 
-variable {f g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
+variable [NeZero (N : K)] {f g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
 
 /-- Arithmetic cusp forms are arithmetic modular forms. -/
 theorem IsArithmeticCuspForm.isArithmeticForm (hf : IsArithmeticCuspForm k f) :
@@ -108,6 +111,7 @@ theorem IsArithmeticCuspForm.mul (hf : IsArithmeticCuspForm k f) (hg : IsArithme
     (add_pos_of_pos_of_nonneg (hf.zero_lt_orderTop L hξ u hu)
       (hg.zero_le_orderTop L hξ u hu)).trans_le HahnSeries.orderTop_add_le_mul
 
+omit [NeZero (N : K)] in
 /-- Scalars do not lower the order of a Laurent series. -/
 private theorem orderTop_apply_le_orderTop_smul_apply {L : Type u} [Field L] [Algebra K L] (a : K)
     (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A)
@@ -158,6 +162,7 @@ theorem arithmeticCuspForms_le_arithmeticForms :
 
 /-! ### The criterion at the cusps -/
 
+omit [NeZero (N : K)] in
 /-- If `K` contains a primitive `N`-th root of unity `ζ`, every Tate expansion of a weak form is
 obtained by extending the coefficients of one over `K` with parameter `ζ ^ d X ^ c`, for the bottom
 row `(c, d)` of some matrix in `SL₂(ℤ)`. -/
@@ -212,7 +217,7 @@ private theorem specialize_tateMarkedCurve_curve {L : Type u} [Field L]
     {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X} (hξ : IsPrimitiveSection ξ)
     (u : L⸨X⸩ˣ) (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N)
     (p : MvPolynomial Coeff ℤ) : (tateMarkedCurve hξ N u hu).curve.specialize p =
-      _root_.LaurentSeries.expand L (N.toPNat (NeZero.pos N))
+      _root_.LaurentSeries.expand L N.toPNat'
         ((PowerSeries.map (Int.castRingHom L) (tateCurve.specialize p) : L⟦X⟧) : L⸨X⸩) := by
   rw [tateMarkedCurve_curve, tateCurveLaurent_eq_map]
   simp only [specialize_map, RingHom.comp_apply, RingHom.coe_coe]
@@ -234,7 +239,7 @@ theorem isArithmeticCuspForm_Δ :
   toIsWeakArithmeticForm := isWeakArithmeticForm_Δ
   zero_lt_orderTop L _ _ _ hξ u hu := by
     rw [← specialize_Δ, specialize_tateMarkedCurve_curve, specialize_Δ,
-      _root_.LaurentSeries.orderTop_expand]
+      _root_.LaurentSeries.orderTop_expand, PNat.toPNat'_coe (NeZero.pos N)]
     refine nsmul_pos (lt_of_lt_of_le (b := ((1 : ℤ) : WithTop ℤ)) (by exact_mod_cast one_pos)
       (HahnSeries.le_orderTop_iff_forall.mpr fun n hn ↦ ?_)) (NeZero.ne N)
     have hn' : n < 1 := by exact_mod_cast hn

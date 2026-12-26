@@ -73,15 +73,6 @@ private theorem exists_eval_eq_and_laurent_eq {G : ℂ⟦X⟧} {f : ℍ → ℂ}
   rw [monomial_eq_C_mul_X_pow, map_mul, map_pow, HahnSeries.ofPowerSeries_C,
     HahnSeries.ofPowerSeries_X, val_unitX]
 
-/-- The local parameter `exp (2 π i z / M)` is an `M`-th root of `exp (2 π i z)`. -/
-private theorem qParam_natCast_pow_self (z : ℂ) :
-    Function.Periodic.qParam M z ^ M = cexp (2 * Real.pi * I * z) := by
-  have hM : (M : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne M
-  rw [Function.Periodic.qParam, ← Complex.exp_natCast_mul]
-  congr 1
-  push_cast
-  field_simp
-
 /-- An integral power series in `q = exp (2 π i z)` gives an element of the algebra whose Laurent
 expansion is its value at `X ^ M`. -/
 private theorem exists_eval_eq_and_laurent_eq_evalIntSeries (F : ℤ⟦X⟧) {f : ℍ → ℂ}
@@ -100,12 +91,13 @@ private theorem exists_eval_eq_and_laurent_eq_evalIntSeries (F : ℤ⟦X⟧) {f 
   refine exists_eval_eq_and_laurent_eq M (G := expand M hM (map (Int.castRingHom ℂ) F))
     (fun z ↦ ?_) ?_
   · refine (PowerSeries.hasSum_expand_iff (RingHom.id ℂ) M hM).mpr ?_
-    simpa [qParam_natCast_pow_self] using hf z
+    rw [← mul_one (M : ℝ), TauCeti.Periodic.qParam_nat_mul_pow hM]
+    simpa [Function.Periodic.qParam] using hf z
   · refine (PowerSeries.hasSum_expand_iff (HahnSeries.C : ℂ →+* ℂ⸨X⸩) M hM).mpr ?_
     simp only [coeff_map, eq_intCast, map_intCast]
     rw [evalIntSeries_apply, Units.val_pow_eq_pow_val]
     exact (summable_intCast_mul_pow (fun n ↦ coeff n F)
-      (by simpa using xAdicNormedField_norm_unitX_pow_lt_one (L := ℂ) M)).hasSum
+      (by simpa using xAdicNormedField_norm_unitX_pow_lt_one (K := ℂ) M)).hasSum
 
 /-- The curve of the family. -/
 private theorem exists_tateFamilyCurve :
@@ -178,6 +170,10 @@ private theorem isOfExactOrder_of_forall_eval
 private noncomputable def cuspRoot (N : ℕ) [NeZero N] : ℂˣ :=
   (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity
 
+/-- The value of the root of unity `cuspRoot N`. -/
+private theorem val_cuspRoot (N : ℕ) [NeZero N] : (cuspRoot N : ℂ) = cexp (2 * Real.pi * I / N) :=
+  IsPrimitiveRoot.val_toRootsOfUnity_coe _
+
 /-- In the coordinates of the complex Tate curve, `E_z` with the point `(c z + d) / N` is the Tate
 curve with the point of parameter `exp (2 π i d / N) exp (2 π i z / M) ^ b`. -/
 private theorem exists_smul_ofPoint_eq (hN : N ≠ 1) (γ : SL(2, ℤ)) {b : ℤ}
@@ -195,10 +191,9 @@ private theorem exists_smul_ofPoint_eq (hN : N ≠ 1) (γ : SL(2, ℤ)) {b : ℤ
   have hN' : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
   have ht' : (t : ℂ) = cexp (2 * Real.pi * I * (denom γ z / N)) := by
     have hb' : (M : ℂ) * γ 1 0 = N * b := by exact_mod_cast hb
-    rw [ht, cuspRoot, Units.val_mul, Units.val_zpow_eq_zpow_val, Units.val_zpow_eq_zpow_val,
-      IsPrimitiveRoot.val_toRootsOfUnity_coe, Units.val_mk0, Function.Periodic.qParam,
-      ← Complex.exp_intCast_mul, ← Complex.exp_intCast_mul, ← Complex.exp_add,
-      ModularGroup.denom_apply]
+    simp only [ht, Units.val_mul, Units.val_zpow_eq_zpow_val, val_cuspRoot, Units.val_mk0,
+      Function.Periodic.qParam, ModularGroup.denom_apply]
+    rw [← Complex.exp_intCast_mul, ← Complex.exp_intCast_mul, ← Complex.exp_add]
     congr 1
     push_cast
     field_simp
@@ -238,14 +233,14 @@ private theorem exists_tateFamilyPoint (d b : ℤ) :
   obtain ⟨Gx, hx⟩ := exists_hasSum_tateUniformizationX_pow.{0, 0} (cuspRoot N ^ d) M b
   obtain ⟨Gy, hy⟩ := exists_hasSum_tateUniformizationY_pow.{0, 0} (cuspRoot N ^ d) M b
   have hε : ‖((cuspRoot N ^ d : ℂˣ) : ℂ)‖ = 1 := by
-    rw [Units.val_zpow_eq_zpow_val, norm_zpow, cuspRoot, IsPrimitiveRoot.val_toRootsOfUnity_coe,
+    rw [Units.val_zpow_eq_zpow_val, norm_zpow, val_cuspRoot,
       (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).norm'_eq_one (NeZero.ne N), one_zpow]
   have hw (z : ℍ) : ‖Function.Periodic.qParam M z‖ < 1 :=
     Function.Periodic.norm_qParam_lt_one (Nat.cast_pos.mpr (NeZero.pos M)) z.im_pos
   have hC : ‖(HahnSeries.C ((cuspRoot N ^ d : ℂˣ) : ℂ) : ℂ⸨X⸩)‖ = 1 :=
     xAdicNormedField_norm_C (cuspRoot N ^ d).ne_zero
-  have hu : tateCuspParameter (cuspRoot N) d b = Units.map (HahnSeries.C : ℂ →+* ℂ⸨X⸩).toMonoidHom
-      (cuspRoot N ^ d) * unitX ^ b := by
+  have hu : tateCuspParameter (cuspRoot N) d b =
+      Units.map ((HahnSeries.C : ℂ →+* ℂ⸨X⸩) : ℂ →* ℂ⸨X⸩) (cuspRoot N ^ d) * unitX ^ b := by
     rw [tateCuspParameter_def]
     congr 1
     exact Units.ext (by simp [algebraMap_eq_C])
@@ -285,7 +280,9 @@ theorem exists_tateFamily (γ : SL(2, ℤ)) {b : ℤ} (hb : M * γ 1 0 = N * b) 
   obtain ⟨x, y, hxy, hxΦ, hyΦ⟩ := exists_tateFamilyPoint (N := N) M (γ 1 1) b
   have hq (z : ℍ) : ((Units.mk0 _ (Function.Periodic.qParam_ne_zero (h := M) z) ^ M : ℂˣ) : ℂ) =
       cexp (2 * Real.pi * I * z) := by
-    rw [Units.val_pow_eq_pow_val, Units.val_mk0, qParam_natCast_pow_self]
+    rw [Units.val_pow_eq_pow_val, Units.val_mk0, ← mul_one (M : ℝ),
+      TauCeti.Periodic.qParam_nat_mul_pow (NeZero.ne M)]
+    simp [Function.Periodic.qParam]
   choose hns hP hfib using fun z ↦ exists_smul_ofPoint_eq M hN γ hb z (hq z) rfl
   have hWz' (z : ℍ) : W.map (eval (h := M) z : periodicCuspMeromorphicSubalgebra M →+* ℂ) =
       complexTateCurve ((Units.mk0 _ (Function.Periodic.qParam_ne_zero (h := M) z) ^ M : ℂˣ) : ℂ) :=

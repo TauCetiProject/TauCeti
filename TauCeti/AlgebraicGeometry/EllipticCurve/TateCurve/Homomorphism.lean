@@ -134,19 +134,14 @@ theorem tateUniformizationHom_injective [DecidableEq K] (q : Kˣ) (hq : ‖(q : 
 theorem tateUniformization_pow [DecidableEq K] (q : Kˣ) (hq : ‖(q : K)‖ < 1)
     (x : Kˣ ⧸ Subgroup.zpowers q) (n : ℕ) :
     tateUniformization q hq (x ^ n) = n • tateUniformization q hq x := by
-  induction n with
-  | zero => rw [pow_zero, zero_nsmul, tateUniformization_one]
-  | succ n ih => rw [pow_succ, succ_nsmul, tateUniformization_mul, ih]
+  simpa using map_nsmul (tateUniformizationHom q hq) n (Additive.ofMul x)
 
 /-- The point of a parameter has the order of the parameter modulo `q^ℤ`. -/
 @[simp]
 theorem addOrderOf_tateUniformization [DecidableEq K] (q : Kˣ) (hq : ‖(q : K)‖ < 1)
     (x : Kˣ ⧸ Subgroup.zpowers q) : addOrderOf (tateUniformization q hq x) = orderOf x := by
-  -- the homomorphism is rebuilt so that its zero is the one of the group of points
-  let f : Additive (Kˣ ⧸ Subgroup.zpowers q) →+ (tateCurveAt q hq).toAffine.Point :=
-    .mk' (fun y ↦ tateUniformization q hq y.toMul) fun _ _ ↦ tateUniformization_mul q hq _ _
-  exact (addOrderOf_injective f (tateUniformizationHom_injective q hq) (Additive.ofMul x)).trans
-    (addOrderOf_ofMul_eq_orderOf x)
+  simpa using addOrderOf_injective (tateUniformizationHom q hq)
+    (tateUniformizationHom_injective q hq) (Additive.ofMul x)
 
 /-! ### The uniformisation over an extension -/
 
