@@ -77,6 +77,14 @@ universe u v
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
   {K : Type u} [Field K] [Algebra k K]
 
+/-- If `Q` acts on `G` through finitely many automorphisms, then so does every group that acts
+through `Q`. -/
+instance finite_range_comp {Q : Type*} [Group Q] (ρ : Q →* Aut H) [Finite ρ.range] (η : W →* Q) :
+    Finite (ρ.comp η).range :=
+  Finite.Set.subset (ρ.range : Set (Aut H)) <| by
+    rintro _ ⟨w, rfl⟩
+    exact ⟨η w, rfl⟩
+
 section Definition
 
 variable {σ : W →* Aut H} [Finite σ.range]
