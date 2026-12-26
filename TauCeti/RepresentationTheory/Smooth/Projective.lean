@@ -126,7 +126,7 @@ end Permutation
 is a projective smooth representation. The copy `ULift A` of `A` places the module in the universe
 of the smooth representations of `G`. -/
 theorem projective_trivial {A : Type u} [CommRing A] [CompactSpace G] (hG : HasUnitProOrder A G) :
-    Projective (SmoothRep.of (trivial A G (ULift.{v} A)) : SmoothRep.{max u v} A G) where
+    Projective (SmoothRep.of (trivial A G (ULift.{w} A)) : SmoothRep.{max u w} A G) where
   factors {E X} f e he := by
     obtain ⟨m, hm⟩ := e.hom.hom.invariantsMap_surjective hG ((epi_iff_surjective e).1 he)
       ((invariantsEquivTrivialHom X).symm f)

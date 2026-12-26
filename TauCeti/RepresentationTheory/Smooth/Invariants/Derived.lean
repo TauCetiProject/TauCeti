@@ -8,17 +8,17 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.Functoriality
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.LowDegree
-public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
-public import TauCeti.RepresentationTheory.Smooth.DiscreteComparison
+public import TauCeti.Algebra.Homology.Ext.AcyclicResolution
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
+public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Ext
+public import TauCeti.RepresentationTheory.Smooth.HomogeneousResolution
+public import TauCeti.RepresentationTheory.Smooth.Invariants.Representable
 import TauCeti.Algebra.Homology.Ext.TopModuleResolution
-import TauCeti.RepresentationTheory.Homological.ContCohomology.CompactDiscrete
 import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
-import TauCeti.RepresentationTheory.Smooth.CompactInduction.Trivial
 import TauCeti.RepresentationTheory.Smooth.Induction.DiscreteComparison
 import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 import TauCeti.RepresentationTheory.Smooth.Projective
 import TauCeti.RepresentationTheory.Smooth.Res.Exact
-import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Derived invariants of smooth representations are continuous cohomology
@@ -34,9 +34,16 @@ coefficients in the discrete module `V`. The identification is `A`-linear and na
   isomorphism `Extⁿ(A, V) ≃ₗ[A] Hⁿ(G, V)`.
 * `TauCeti.SmoothRep.extOfMulActionQuotientEquivContinuousCohomology`: for a compact open subgroup
   `U` of `G`, the isomorphism `Extⁿ(A[G ⧸ U], V) ≃ₗ[A] Hⁿ(U, V)`.
+* `TauCeti.SmoothRep.homogeneousCochainsEquivHom`: the homogeneous cochains of `V` as morphisms from
+  the trivial representation to the homogeneous resolution of `V`.
 
 ## Main results
 
+* `TauCeti.SmoothRep.extTrivialEquivContinuousCohomology_extMk`: the first isomorphism sends the
+  class of a homogeneous cocycle, seen as a morphism into the homogeneous resolution, to its class
+  in continuous cohomology.
+* `TauCeti.SmoothRep.extOfMulActionQuotientEquivContinuousCohomology_apply`: the second isomorphism
+  is Frobenius reciprocity on `Ext`, followed by the first isomorphism for `U`.
 * `TauCeti.SmoothRep.extTrivialEquivContinuousCohomology_comp_mk₀` and
   `TauCeti.SmoothRep.extOfMulActionQuotientEquivContinuousCohomology_comp_mk₀`: the two
   isomorphisms are natural in `V`.
@@ -69,7 +76,7 @@ namespace TauCeti.SmoothRep
 section Acyclic
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
-  [NonarchimedeanGroup G] [CompactSpace G]
+  [IsTopologicalGroup G]
 
 private theorem subsingleton_ext_trivial_indFunctor_bot [HasExt.{w} (SmoothRep.{max u v} A G)]
     (Y : SmoothRep.{max u v} A (⊥ : Subgroup G)) (n : ℕ) :
@@ -80,7 +87,6 @@ private theorem subsingleton_ext_trivial_indFunctor_bot [HasExt.{w} (SmoothRep.{
       (⟨(⊥ : Subgroup G).subtype, continuous_subtypeVal⟩ : (⊥ : Subgroup G) →ₜ* G)).obj
         (of (trivial A G (ULift.{v} A)))) :=
     projective_trivial (A := A) (G := (⊥ : Subgroup G)) hasUnitProOrder_of_subsingleton
-  have : CompactSpace (G ⧸ (⊥ : Subgroup G)) := inferInstance
   have := Functor.preservesFiniteColimits_of_preservesHomology
     (indFunctor.{u, v, u} A (⊥ : Subgroup G))
   have hS : Subsingleton (Ext ((resFunctor.{max u v} A
@@ -89,9 +95,10 @@ private theorem subsingleton_ext_trivial_indFunctor_bot [HasExt.{w} (SmoothRep.{
     Ext.subsingleton_of_projective _ Y n
   exact (resIndAdjunction.{u, v, u} A (⊥ : Subgroup G)).extEquiv.symm.toEquiv.subsingleton
 
-variable [TopologicalSpace A] [DiscreteTopology A]
+variable [TopologicalSpace A] [DiscreteTopology A] [CompactSpace G]
 
-/-- The smooth representation underlying a smooth discrete topological representation. -/
+/-- The smooth representation underlying a smooth discrete topological representation. An
+abbreviation, so that the instances and lemmas of the equivalence apply to it. -/
 private abbrev under (X : SmoothDiscreteTopRep.{u, v, max u v} A G) : SmoothRep.{max u v} A G :=
   (equivSmoothDiscreteTopRep A G).inverse.obj X
 
@@ -109,165 +116,114 @@ end Acyclic
 section Resolution
 
 variable {A : Type u} [CommRing A] [TopologicalSpace A] [DiscreteTopology A]
-  {G : Type v} [Group G] [TopologicalSpace G] [NonarchimedeanGroup G] [CompactSpace G]
+  {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
 
-/-- `V` with the discrete topology. -/
+/-- `V` with the discrete topology. An abbreviation, so that the instances and lemmas of the
+equivalence apply to it. -/
 private abbrev disc (V : SmoothRep.{max u v} A G) : SmoothDiscreteTopRep.{u, v, max u v} A G :=
   (equivSmoothDiscreteTopRep A G).functor.obj V
 
-/-- The terms of the homogeneous resolution of `V`; the term in degree `0` is `V`. -/
-private noncomputable abbrev resX (V : SmoothRep.{max u v} A G) (n : ℕ) :
-    SmoothDiscreteTopRep.{u, v, max u v} A G :=
-  ⟨TopRep.resolutionX (disc V).obj n, (disc V).property.resolutionX n⟩
-
-/-- The differentials of the homogeneous resolution of `V`. -/
-private noncomputable abbrev resd (V : SmoothRep.{max u v} A G) (n : ℕ) :
-    resX V n ⟶ resX V (n + 1) := ObjectProperty.homMk (TopRep.d (disc V).obj n)
-
-/-- The homogeneous resolution of `V` in smooth representations. -/
-private noncomputable def res (V : SmoothRep.{max u v} A G) :
-    CochainComplex (SmoothRep.{max u v} A G) ℕ :=
-  CochainComplex.of (fun n ↦ (equivSmoothDiscreteTopRep A G).inverse.obj (resX V (n + 1)))
-    (fun n ↦ (equivSmoothDiscreteTopRep A G).inverse.map (resd V (n + 1))) fun n ↦ by
-      rw [← Functor.map_comp]
-      have : resd V (n + 1) ≫ resd V (n + 1 + 1) = 0 :=
-        ObjectProperty.hom_ext _ (TopRep.d_comp_d _ _)
-      rw [this, Functor.map_zero]
-
-/-- The term of `res V` in degree `n` is `C(G, -)` applied `n + 1` times to `V`. The proof is `rfl`,
-because `CochainComplex.of` takes its terms from the given family. The elements of `(res V).X n` are
-thus the elements of `TopRep.resolutionX (disc V).obj (n + 1)`, because the inverse of
-`equivSmoothDiscreteTopRep` only forgets the topology. -/
-private theorem res_X (V : SmoothRep.{max u v} A G) (n : ℕ) :
-    (res V).X n = under (resX V (n + 1)) := rfl
-
-/-- The differential of `res V` is `TopRep.d` on elements, under the identification `res_X`. -/
-private theorem res_d_apply (V : SmoothRep.{max u v} A G) (n : ℕ)
-    (x : (TopRep.resolutionX (disc V).obj (n + 1)).V) :
-    ((res V).d n (n + 1)).hom.hom x = (TopRep.d (disc V).obj (n + 1)).hom x := by
-  have h : (res V).d n (n + 1) =
-      (equivSmoothDiscreteTopRep A G).inverse.map (resd V (n + 1)) :=
-    CochainComplex.of_d (fun n ↦ (equivSmoothDiscreteTopRep A G).inverse.obj (resX V (n + 1)))
-      (fun n ↦ (equivSmoothDiscreteTopRep A G).inverse.map (resd V (n + 1))) n
-  exact congrArg (fun f : (res V).X n ⟶ (res V).X (n + 1) ↦ f.hom.hom x) h
-
-/-- The augmentation `V ⟶ C(G, V)` of the homogeneous resolution. -/
-private noncomputable def resι (V : SmoothRep.{max u v} A G) : V ⟶ (res V).X 0 :=
-  (equivSmoothDiscreteTopRep A G).unitIso.hom.app V ≫
-    (equivSmoothDiscreteTopRep A G).inverse.map (resd V 0)
-
-/-- The augmentation is `TopRep.d` in degree `0` on elements. This holds by `rfl`: the unit of
-`equivSmoothDiscreteTopRep` is the identity on elements, and its inverse keeps the underlying map
-of a morphism. -/
-private theorem resι_apply (V : SmoothRep.{max u v} A G) (x : V.obj) :
-    (resι V).hom.hom x = (TopRep.d (disc V).obj 0).hom x := rfl
-
-private instance mono_resι (V : SmoothRep.{max u v} A G) : Mono (resι V) :=
-  (mono_iff_injective _).2 fun x y h ↦
-    congrArg (fun F : C(G, (disc V).obj.V) ↦ F 1)
-      ((resι_apply V x).symm.trans (h.trans (resι_apply V y)))
-
-private theorem resι_d (V : SmoothRep.{max u v} A G) : resι V ≫ (res V).d 0 1 = 0 := by
-  ext x
-  have h : (TopRep.d (disc V).obj 1).hom ((TopRep.d (disc V).obj 0).hom x) = 0 :=
-    congrArg (fun f ↦ f.hom x) (TopRep.d_comp_d (disc V).obj 0)
-  exact (res_d_apply V 0 ((resι V).hom.hom x)).trans h
-
-private theorem res_exact_zero (V : SmoothRep.{max u v} A G) :
-    (ShortComplex.mk (resι V) ((res V).d 0 1) (resι_d V)).Exact := by
-  rw [exact_iff_function_exact]
-  refine fun x ↦ ⟨fun h ↦ (TopRep.exact_hom_d (disc V).obj 0 x).1
-    ((res_d_apply V 0 x).symm.trans h), ?_⟩
-  rintro ⟨y, rfl⟩
-  exact congrArg (fun f ↦ f.hom.hom y) (resι_d V)
-
-private theorem res_exactAt (V : SmoothRep.{max u v} A G) (j : ℕ) : (res V).ExactAt (j + 1) := by
-  rw [HomologicalComplex.exactAt_iff' _ j (j + 1) (j + 1 + 1) (by simp) (by simp),
-    exact_iff_function_exact]
-  refine fun x ↦ ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨y, hy⟩ := (TopRep.exact_hom_d (disc V).obj (j + 1) x).1
-      ((res_d_apply V (j + 1) x).symm.trans h)
-    exact ⟨y, (res_d_apply V j y).trans hy⟩
-  · rintro ⟨y, rfl⟩
-    exact congrArg (fun f ↦ f.hom.hom y) ((res V).d_comp_d j (j + 1) (j + 1 + 1))
-
-/-- The homogeneous cochains of degree `n` are the invariants of the term of `res V` in degree `n`.
-The equivalence is the identity: `TopRep.homogeneousCochains` applies the invariants functor to each
-term `TopRep.resolutionX (disc V).obj (n + 1)`, and by `res_X` this term has the elements and the
-action of `(res V).X n`. All later steps go between the two complexes by this equivalence. -/
+/-- The homogeneous cochains of degree `n` are the invariants of the term of degree `n` of
+`homogeneousResolution V`. The equivalence is the identity: `TopRep.homogeneousCochains` applies the
+invariants functor to each term `TopRep.resolutionX (disc V).obj (n + 1)`, and by
+`homogeneousResolution_X` this term has the elements and the action of the term of
+`homogeneousResolution V`. All later steps go between the two complexes by this equivalence. -/
 private noncomputable def cochainsEquivInvariants (V : SmoothRep.{max u v} A G) (n : ℕ) :
-    (TopRep.homogeneousCochains (disc V).obj).X n ≃ₗ[A] ((res V).X n).obj.ρ.invariants :=
-  LinearEquiv.refl A ((res V).X n).obj.ρ.invariants
-
-/-- A homogeneous cochain as a morphism from the trivial representation to the resolution. -/
-private noncomputable def cochainHom (V : SmoothRep.{max u v} A G) (n : ℕ) :
     (TopRep.homogeneousCochains (disc V).obj).X n ≃ₗ[A]
-      (of (trivial A G (ULift.{v} A)) ⟶ (res V).X n) :=
-  (cochainsEquivInvariants V n).trans (invariantsEquivTrivialHom ((res V).X n))
+      ((homogeneousResolution.{u, v, u} V).X n).obj.ρ.invariants :=
+  LinearEquiv.refl A ((homogeneousResolution.{u, v, u} V).X n).obj.ρ.invariants
 
-private theorem cochainHom_comp_d (V : SmoothRep.{max u v} A G) (n : ℕ)
+/-- **Homogeneous cochains are morphisms into the homogeneous resolution.** The homogeneous
+`n`-cochains of the discrete module `V` are the invariants of the term of degree `n` of
+`homogeneousResolution V`, that is, the morphisms from the trivial representation on `A` to it. -/
+noncomputable def homogeneousCochainsEquivHom (V : SmoothRep.{max u v} A G) (n : ℕ) :
+    (TopRep.homogeneousCochains ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).X n ≃ₗ[A]
+      (of (trivial A G (ULift.{v} A)) ⟶ (homogeneousResolution.{u, v, u} V).X n) :=
+  (cochainsEquivInvariants V n).trans
+    (invariantsEquivTrivialHom ((homogeneousResolution.{u, v, u} V).X n))
+
+/-- The morphism of a homogeneous cochain `x` sends `a` to `a • x`. -/
+theorem homogeneousCochainsEquivHom_hom_hom_apply (V : SmoothRep.{max u v} A G) (n : ℕ)
+    (x : (TopRep.homogeneousCochains ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).X n)
+    (a : ULift.{v} A) :
+    (homogeneousCochainsEquivHom V n x).hom.hom a =
+      a.down • (x.val : (TopRep.resolutionX
+        ((equivSmoothDiscreteTopRep A G).functor.obj V).obj (n + 1)).V) :=
+  invariantsEquivTrivialHom_hom_hom_apply _ (cochainsEquivInvariants V n x) a
+
+/-- The homogeneous cochain of a morphism `f` from the trivial representation is `f 1`. -/
+theorem coe_homogeneousCochainsEquivHom_symm_apply (V : SmoothRep.{max u v} A G) (n : ℕ)
+    (f : of (trivial A G (ULift.{v} A)) ⟶ (homogeneousResolution.{u, v, u} V).X n) :
+    ((homogeneousCochainsEquivHom V n).symm f).val = f.hom.hom (⟨1⟩ : ULift.{v} A) :=
+  coe_invariantsEquivTrivialHom_symm_apply _ f
+
+/-- The equivalence `homogeneousCochainsEquivHom` commutes with the differentials. -/
+theorem homogeneousCochainsEquivHom_comp_d (V : SmoothRep.{max u v} A G) (n : ℕ)
+    (x : (TopRep.homogeneousCochains ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).X n) :
+    homogeneousCochainsEquivHom V n x ≫ (homogeneousResolution.{u, v, u} V).d n (n + 1) =
+      homogeneousCochainsEquivHom V (n + 1) (((TopRep.homogeneousCochains
+        ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).d n (n + 1)).hom x) :=
+  invariantsEquivTrivialHom_comp _ _ _ ((homogeneousResolution_d_apply V n _).trans
+    (TopRep.homogeneousCochains.d_apply (disc V).obj n x).symm)
+
+/-- The morphism of a homogeneous cocycle is a cocycle of the homogeneous resolution. -/
+theorem homogeneousCochainsEquivHom_comp_d_eq_zero (V : SmoothRep.{max u v} A G) (n : ℕ)
+    (x : (TopRep.homogeneousCochains ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).X n)
+    (hx : ((TopRep.homogeneousCochains
+      ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).d n (n + 1)).hom x = 0) :
+    homogeneousCochainsEquivHom V n x ≫ (homogeneousResolution.{u, v, u} V).d n (n + 1) = 0 := by
+  rw [homogeneousCochainsEquivHom_comp_d, hx, map_zero]
+
+private theorem homogeneousCochainsEquivHom_comp_map {V W : SmoothRep.{max u v} A G}
+    (f : V ⟶ W) (n : ℕ)
     (x : (TopRep.homogeneousCochains (disc V).obj).X n) :
-    cochainHom V n x ≫ (res V).d n (n + 1) =
-      cochainHom V (n + 1) (((TopRep.homogeneousCochains (disc V).obj).d n (n + 1)).hom x) :=
-  invariantsEquivTrivialHom_comp _ _ _
-    ((res_d_apply V n _).trans (TopRep.homogeneousCochains.d_apply (disc V).obj n x).symm)
-
-/-- The map of homogeneous resolutions induced by a morphism of representations. -/
-private noncomputable def resMap {V W : SmoothRep.{max u v} A G} (f : V ⟶ W) : res V ⟶ res W :=
-  CochainComplex.ofHom
-    (fun n ↦ (equivSmoothDiscreteTopRep A G).inverse.map (X := resX V (n + 1))
-      (Y := resX W (n + 1)) (ObjectProperty.homMk (ContinuousCohomology.resolutionMap
-        ((equivSmoothDiscreteTopRep A G).functor.map f).hom (n + 1))))
-    fun n ↦ by
-      ext x
-      let φ := ((equivSmoothDiscreteTopRep A G).functor.map f).hom
-      have h₁ := res_d_apply W n ((ContinuousCohomology.resolutionMap φ (n + 1)).hom x)
-      have h₂ := congrArg (fun h ↦ h.hom x) (ContinuousCohomology.resolutionMap_comp_d φ (n + 1))
-      have h₃ := congrArg (ContinuousCohomology.resolutionMap φ (n + 1 + 1)).hom
-        (res_d_apply V n x)
-      exact (h₁.trans (h₂.trans h₃.symm)).symm
-
-/-- On elements, `resMap f` is `ContinuousCohomology.resolutionMap`, under the identification
-`res_X`. This holds by `rfl`, because `CochainComplex.ofHom` takes its components from the given
-family. -/
-private theorem resMap_f_apply {V W : SmoothRep.{max u v} A G} (f : V ⟶ W) (n : ℕ)
-    (x : (TopRep.resolutionX (disc V).obj (n + 1)).V) :
-    ((resMap f).f n).hom.hom x = (ContinuousCohomology.resolutionMap
-      ((equivSmoothDiscreteTopRep A G).functor.map f).hom (n + 1)).hom x := rfl
-
-private theorem cochainHom_comp_resMap {V W : SmoothRep.{max u v} A G} (f : V ⟶ W) (n : ℕ)
-    (x : (TopRep.homogeneousCochains (disc V).obj).X n) :
-    cochainHom V n x ≫ (resMap f).f n =
-      cochainHom W n ((((ContinuousCohomology.homogeneousCochainsFunctor A G).map
+    homogeneousCochainsEquivHom V n x ≫ (homogeneousResolutionMap.{u, v, u} f).f n =
+      homogeneousCochainsEquivHom W n ((((ContinuousCohomology.homogeneousCochainsFunctor A G).map
         ((equivSmoothDiscreteTopRep A G).functor.map f).hom).f n).hom x) :=
   -- a map of homogeneous cochains is the restriction of `resolutionMap` to the invariants, by the
   -- definition of `ContinuousCohomology.homogeneousCochainsFunctor`
-  invariantsEquivTrivialHom_comp _ _ _ (resMap_f_apply f n x.val)
-
-private theorem resι_comp_resMap {V W : SmoothRep.{max u v} A G} (f : V ⟶ W) :
-    resι V ≫ (resMap f).f 0 = f ≫ resι W := by
-  ext x
-  exact congrArg (fun h ↦ h.hom x) (ContinuousCohomology.resolutionMap_comp_d
-    ((equivSmoothDiscreteTopRep A G).functor.map f).hom 0).symm
+  invariantsEquivTrivialHom_comp _ _ _ (homogeneousResolutionMap_f_apply f n x.val)
 
 variable [HasExt.{w} (SmoothRep.{max u v} A G)] (V : SmoothRep.{max u v} A G) (n : ℕ)
 
 /-- The terms of the resolution are acyclic for the trivial representation. -/
-private theorem subsingleton_ext_res (j k : ℕ) :
-    Subsingleton (Ext.{w} (of (trivial A G (ULift.{v} A))) ((res V).X j) (k + 1)) :=
-  -- by `res_X`, the term in degree `j` is `C(G, -)` of the term `resX V j`
-  subsingleton_ext_trivial_coind₁.{w} (resX V j) k
+private theorem subsingleton_ext_homogeneousResolution (j k : ℕ) :
+    Subsingleton (Ext.{w} (of (trivial A G (ULift.{v} A)))
+      ((homogeneousResolution.{u, v, u} V).X j) (k + 1)) :=
+  -- by `homogeneousResolution_X`, the term in degree `j` is `C(G, -)` of `resolutionX V j`
+  subsingleton_ext_trivial_coind₁.{w}
+    ⟨TopRep.resolutionX (disc V).obj j, (disc V).property.resolutionX j⟩ k
 
 /-- **Continuous cohomology is `Ext` from the trivial representation.** For a compact
-nonarchimedean group `G` and a smooth representation `V` of `G` over `A`, the group `Extⁿ(A, V)` in
+topological group `G` and a smooth representation `V` of `G` over `A`, the group `Extⁿ(A, V)` in
 smooth representations is the continuous cohomology `Hⁿ(G, V)` of the discrete module `V`. The copy
 `ULift A` of `A` places the trivial representation in the universe of `V`. -/
 noncomputable def extTrivialEquivContinuousCohomology :
     Ext.{w} (of (trivial A G (ULift.{v} A))) V n ≃ₗ[A]
       continuousCohomology n ((equivSmoothDiscreteTopRep A G).functor.obj V).obj :=
-  CochainComplex.extLinearEquivHomologyOfResolution (resι V) (resι_d V) (res_exact_zero V)
-    (res_exactAt V) (subsingleton_ext_res V) (TopRep.homogeneousCochains (disc V).obj)
-    (cochainHom V) (cochainHom_comp_d V) n
+  CochainComplex.extLinearEquivHomologyOfResolution (homogeneousResolutionι.{u, v, u} V)
+    (homogeneousResolutionι_d V) (homogeneousResolution_exact_zero V)
+    (homogeneousResolution_exactAt_succ V) (subsingleton_ext_homogeneousResolution V)
+    (TopRep.homogeneousCochains (disc V).obj)
+    (homogeneousCochainsEquivHom V) (homogeneousCochainsEquivHom_comp_d V) n
+
+/-- **The isomorphism `Extⁿ(A, V) ≃ Hⁿ(G, V)` on cocycles**: a homogeneous `n`-cocycle `x` of the
+discrete module `V` gives a morphism from `A` to the term of degree `n` of the homogeneous
+resolution of `V`. Its class in `Extⁿ(A, V)` goes to the class of `x` in `Hⁿ(G, V)`. By
+`CochainComplex.extMk_surjective` each element of `Extⁿ(A, V)` is of this form. -/
+theorem extTrivialEquivContinuousCohomology_extMk
+    (x : (TopRep.homogeneousCochains ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).X n)
+    (hx : ((TopRep.homogeneousCochains
+      ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).d n (n + 1)).hom x = 0) :
+    extTrivialEquivContinuousCohomology.{w} V n ((homogeneousResolution.{u, v, u} V).extMk
+      (homogeneousResolutionι V) (homogeneousResolutionι_d V) (homogeneousResolution_exact_zero V)
+      (homogeneousResolution_exactAt_succ V) (homogeneousCochainsEquivHom V n x)
+      (homogeneousCochainsEquivHom_comp_d_eq_zero V n x hx)) =
+    TopRep.cochainClass _ n x hx := by
+  rw [TopRep.cochainClass_def]
+  exact CochainComplex.extLinearEquivHomologyOfResolution_extMk _ _ _ _ _ _ _ _ _ _ _
+    (congrArg (homogeneousCochainsEquivHom V n)
+      (HomologicalComplex.iCycles_cyclesMkOfEq _ x (n + 1) _ hx))
 
 variable {V} {W : SmoothRep.{max u v} A G}
 
@@ -278,13 +234,21 @@ theorem extTrivialEquivContinuousCohomology_comp_mk₀ (f : V ⟶ W)
       ((continuousCohomologyFunctor A G n).map
         ((equivSmoothDiscreteTopRep A G).functor.map f).hom).hom
           (extTrivialEquivContinuousCohomology V n x) :=
-  CochainComplex.extLinearEquivHomologyOfResolution_comp_mk₀ (resι V) (resι_d V)
-    (res_exact_zero V) (res_exactAt V) (subsingleton_ext_res V)
-    (TopRep.homogeneousCochains (disc V).obj) (cochainHom V) (cochainHom_comp_d V)
-    (resι W) (resι_d W) (res_exact_zero W) (res_exactAt W) (resι_comp_resMap f)
-    (subsingleton_ext_res W) (TopRep.homogeneousCochains (disc W).obj) (cochainHom W)
-    (cochainHom_comp_d W) ((ContinuousCohomology.homogeneousCochainsFunctor A G).map
-      ((equivSmoothDiscreteTopRep A G).functor.map f).hom) (cochainHom_comp_resMap f) n x
+  CochainComplex.extLinearEquivHomologyOfResolution_comp_mk₀ (homogeneousResolutionι.{u, v, u} V)
+    (homogeneousResolutionι_d V)
+    (homogeneousResolution_exact_zero V) (homogeneousResolution_exactAt_succ V)
+    (subsingleton_ext_homogeneousResolution V)
+    (TopRep.homogeneousCochains (disc V).obj) (homogeneousCochainsEquivHom V)
+    (homogeneousCochainsEquivHom_comp_d V)
+    (homogeneousResolutionι.{u, v, u} W) (homogeneousResolutionι_d W)
+    (homogeneousResolution_exact_zero W) (homogeneousResolution_exactAt_succ W)
+    (homogeneousResolutionι_comp_map f)
+    (subsingleton_ext_homogeneousResolution W) (TopRep.homogeneousCochains (disc W).obj)
+    (homogeneousCochainsEquivHom W)
+    (homogeneousCochainsEquivHom_comp_d W)
+    ((ContinuousCohomology.homogeneousCochainsFunctor A G).map
+      ((equivSmoothDiscreteTopRep A G).functor.map f).hom)
+    (homogeneousCochainsEquivHom_comp_map f) n x
 
 /-- **The isomorphism `Extⁿ(A, V) ≃ Hⁿ(G, V)` in degree zero**: under `H⁰(G, V) ≅ V^G`, the class of
 a morphism `f : A ⟶ V` goes to the invariant vector `f 1`. -/
@@ -294,103 +258,44 @@ theorem coe_zeroIso_hom_extTrivialEquivContinuousCohomology_mk₀
     ((ContinuousCohomology.zeroIso ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).hom
       (extTrivialEquivContinuousCohomology.{w} V 0 (Ext.mk₀ f))).val =
         f.hom.hom (⟨1⟩ : ULift.{v} A) := by
-  have hf : (f ≫ resι V) ≫ (res V).d 0 (0 + 1) = 0 := by
-    rw [Category.assoc, resι_d, comp_zero]
-  let x := (cochainHom V 0).symm (f ≫ resι V)
-  have hx : cochainHom V 0 x = f ≫ resι V := LinearEquiv.apply_symm_apply _ _
-  have hd : ((TopRep.homogeneousCochains (disc V).obj).d 0 (0 + 1)).hom x = 0 :=
-    (map_eq_zero_iff (cochainHom V (0 + 1)) (cochainHom V (0 + 1)).injective).1
-      ((cochainHom_comp_d V 0 x).symm.trans (by rw [hx, hf]))
-  have hz := HomologicalComplex.iCycles_cyclesMkOfEq (TopRep.homogeneousCochains (disc V).obj)
-    x (0 + 1) (by simp) hd
-  have hv : x.val = (resι V).hom.hom (f.hom.hom (⟨1⟩ : ULift.{v} A)) :=
-    coe_invariantsEquivTrivialHom_symm_apply ((res V).X 0) (f ≫ resι V)
-  have hE := CochainComplex.extLinearEquivHomologyOfResolution_extMk (resι V) (resι_d V)
-    (res_exact_zero V) (res_exactAt V) (subsingleton_ext_res.{w} V)
-    (TopRep.homogeneousCochains (disc V).obj) (cochainHom V) (cochainHom_comp_d V) (f ≫ resι V) hf
-    _ ((congrArg (cochainHom V 0) hz).trans hx)
-  rw [CochainComplex.extMk_comp_ι] at hE
-  refine (congrArg (fun y ↦ ((ContinuousCohomology.zeroIso (disc V).obj).hom y).val) hE).trans ?_
-  refine (TauCeti.ContinuousCohomology.coe_zeroIso_hom_π (disc V).obj _).trans ?_
-  -- the cocycle of `f` is the constant function with value `f 1`, and `zeroIso` evaluates it at `1`
-  exact (congrArg (fun y : (TopRep.homogeneousCochains (disc V).obj).X 0 ↦
-    (y.val : C(G, (disc V).obj.V)) 1) hz).trans
-      (congrArg (fun F : C(G, (disc V).obj.V) ↦ F 1) hv)
+  let v := (invariantsEquivTrivialHom V).symm f
+  -- the constant cocycle of the invariant vector `v = f 1`
+  let z := TauCeti.ContinuousCohomology.degreeZeroCocycle (disc V).obj v.val v.property
+  have hz : homogeneousCochainsEquivHom V 0
+      ((TopRep.homogeneousCochains (disc V).obj).iCycles 0 z) =
+        f ≫ homogeneousResolutionι.{u, v, u} V := by
+    have h := invariantsEquivTrivialHom_comp v (homogeneousResolutionι.{u, v, u} V)
+      (cochainsEquivInvariants V 0 ((TopRep.homogeneousCochains (disc V).obj).iCycles 0 z))
+      ((homogeneousResolutionι_apply V v.val).trans
+        (TauCeti.ContinuousCohomology.coe_iCycles_degreeZeroCocycle (X := (disc V).obj)
+          v.val v.property).symm)
+    rw [LinearEquiv.apply_symm_apply] at h
+    exact h.symm
+  have hf : (f ≫ homogeneousResolutionι.{u, v, u} V) ≫
+      (homogeneousResolution.{u, v, u} V).d 0 (0 + 1) = 0 := by
+    rw [Category.assoc, homogeneousResolutionι_d, comp_zero]
+  have hE : extTrivialEquivContinuousCohomology.{w} V 0 (Ext.mk₀ f) = _ :=
+    (congrArg _ (CochainComplex.extMk_comp_ι ..).symm).trans
+      (CochainComplex.extLinearEquivHomologyOfResolution_extMk _ _ _ _ _ _ _ _ _ hf z hz)
+  rw [hE]
+  refine (congrArg (fun y ↦ ((ContinuousCohomology.zeroIso (disc V).obj).hom y).val)
+    (TauCeti.ContinuousCohomology.π_degreeZeroCocycle (X := (disc V).obj)
+      v.val v.property)).trans ?_
+  exact (TauCeti.ContinuousCohomology.coe_zeroIso_hom_degreeZeroClass (X := (disc V).obj)
+    v.val v.property).trans
+    (coe_invariantsEquivTrivialHom_symm_apply V f)
 
 end Resolution
-
-section Frobenius
-
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] (U : OpenSubgroup G)
-
-/-- Restriction of smooth representations of `G` to the open subgroup `U`. -/
-private abbrev resOpen : SmoothRep.{max u v} A G ⥤ SmoothRep.{max u v} A (U : Subgroup G) :=
-  resFunctor.{max u v} A
-    (⟨(U : Subgroup G).subtype, continuous_subtypeVal⟩ : (U : Subgroup G) →ₜ* G)
-
-private theorem preservesFiniteLimits_cIndFunctor :
-    PreservesFiniteLimits (cIndFunctor.{u, v, max u v} A (U : Subgroup G)) :=
-  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, max u v} (A := A) U.isOpen
-  Functor.preservesFiniteLimits_of_preservesHomology _
-
-private theorem preservesFiniteColimits_cIndFunctor :
-    PreservesFiniteColimits (cIndFunctor.{u, v, max u v} A (U : Subgroup G)) :=
-  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, max u v} (A := A) U.isOpen
-  Functor.preservesFiniteColimits_of_preservesHomology _
-
-attribute [local instance] preservesFiniteLimits_cIndFunctor preservesFiniteColimits_cIndFunctor
-
-variable [HasExt.{w} (SmoothRep.{max u v} A G)] (V : SmoothRep.{max u v} A G) (n : ℕ)
-
-/-- Frobenius reciprocity on `Ext`: `Extⁿ(A[G ⧸ U], V)` over `G` is `Extⁿ(A, V)` over `U`. -/
-private noncomputable def extOfMulActionQuotientEquiv
-    [HasExt.{w'} (SmoothRep.{max u v} A (U : Subgroup G))] :
-    Ext.{w} (of (ofMulAction A G (G ⧸ (U : Subgroup G)))) V n ≃ₗ[A]
-      Ext.{w'} (of (trivial A (U : Subgroup G) (ULift.{v} A))) ((resOpen U).obj V) n :=
-  (extLinearEquivOfIso A (cIndTrivialIso A U).symm (Iso.refl V) n).trans
-    ((cIndResAdjunction.{u, v, max u v} (A := A) U.isOpen).extLinearEquiv A)
-
-private theorem extOfMulActionQuotientEquiv_apply
-    [HasExt.{w'} (SmoothRep.{max u v} A (U : Subgroup G))]
-    (x : Ext.{w} (of (ofMulAction A G (G ⧸ (U : Subgroup G)))) V n) :
-    extOfMulActionQuotientEquiv.{w, w'} U V n x =
-      (cIndResAdjunction.{u, v, max u v} (A := A) U.isOpen).extEquiv
-        ((Ext.mk₀ (cIndTrivialIso A U).hom).comp x (zero_add n)) := by
-  have h : extLinearEquivOfIso A (cIndTrivialIso A U).symm (Iso.refl V) n x =
-      (Ext.mk₀ (cIndTrivialIso A U).hom).comp x (zero_add n) := by
-    rw [extLinearEquivOfIso_apply, Iso.refl_hom, Ext.comp_mk₀_id, Iso.symm_inv]
-  exact congrArg (cIndResAdjunction.{u, v, max u v} (A := A) U.isOpen).extEquiv h
-
-/-- Frobenius reciprocity on `Ext` in degree zero. -/
-private theorem extOfMulActionQuotientEquiv_mk₀
-    [HasExt.{w'} (SmoothRep.{max u v} A (U : Subgroup G))]
-    (f : of (ofMulAction A G (G ⧸ (U : Subgroup G))) ⟶ V) :
-    extOfMulActionQuotientEquiv.{w, w'} U V 0 (Ext.mk₀ f) =
-      Ext.mk₀ (cIndUnit U.isOpen _ ≫ (resOpen U).map ((cIndTrivialIso A U).hom ≫ f)) := by
-  rw [extOfMulActionQuotientEquiv_apply, Ext.mk₀_comp_mk₀, Adjunction.extEquiv_mk₀,
-    cIndResAdjunction_homEquiv_apply]
-
-private theorem extOfMulActionQuotientEquiv_comp_mk₀
-    [HasExt.{w'} (SmoothRep.{max u v} A (U : Subgroup G))] {W : SmoothRep.{max u v} A G}
-    (f : V ⟶ W) (x : Ext.{w} (of (ofMulAction A G (G ⧸ (U : Subgroup G)))) V n) :
-    extOfMulActionQuotientEquiv.{w, w'} U W n (x.comp (Ext.mk₀ f) (add_zero n)) =
-      (extOfMulActionQuotientEquiv.{w, w'} U V n x).comp (Ext.mk₀ ((resOpen U).map f))
-        (add_zero n) := by
-  rw [extOfMulActionQuotientEquiv_apply, extOfMulActionQuotientEquiv_apply,
-    ← Ext.comp_assoc_of_third_deg_zero, Adjunction.extEquiv_naturality_right₀]
-
-end Frobenius
 
 section OpenSubgroup
 
 variable {A : Type u} [CommRing A] [TopologicalSpace A] [DiscreteTopology A]
-  {G : Type v} [Group G] [TopologicalSpace G] [NonarchimedeanGroup G]
+  {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (U : OpenSubgroup G) [CompactSpace U]
   [HasExt.{w} (SmoothRep.{max u v} A G)] (V : SmoothRep.{max u v} A G) (n : ℕ)
 
 /-- **Derived invariants are continuous cohomology.** For a compact open subgroup `U` of a
-nonarchimedean group `G` and a smooth representation `V` of `G` over `A`, the group
+topological group `G` and a smooth representation `V` of `G` over `A`, the group
 `Extⁿ(A[G ⧸ U], V)` in smooth representations of `G` is the continuous cohomology `Hⁿ(U, V)` of `U`
 with coefficients in the discrete module `V`. -/
 noncomputable def extOfMulActionQuotientEquivContinuousCohomology :
@@ -401,6 +306,17 @@ noncomputable def extOfMulActionQuotientEquivContinuousCohomology :
   letI := HasExt.standard (SmoothRep.{max u v} A (U : Subgroup G))
   haveI : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
   (extOfMulActionQuotientEquiv U V n).trans (extTrivialEquivContinuousCohomology _ n)
+
+/-- The isomorphism `Extⁿ(A[G ⧸ U], V) ≃ Hⁿ(U, V)` is Frobenius reciprocity on `Ext`, followed by
+the isomorphism `Extⁿ(A, V) ≃ Hⁿ(U, V)` for the compact group `U`. -/
+theorem extOfMulActionQuotientEquivContinuousCohomology_apply
+    (x : Ext.{w} (of (ofMulAction A G (G ⧸
+    (U : Subgroup G)))) V n) :
+    letI := HasExt.standard (SmoothRep.{max u v} A (U : Subgroup G))
+    haveI : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
+    extOfMulActionQuotientEquivContinuousCohomology U V n x =
+      extTrivialEquivContinuousCohomology _ n (extOfMulActionQuotientEquiv U V n x) :=
+  (rfl)
 
 /-- The isomorphism `Extⁿ(A[G ⧸ U], V) ≃ Hⁿ(U, V)` is natural in `V`. -/
 theorem extOfMulActionQuotientEquivContinuousCohomology_comp_mk₀ {V W : SmoothRep.{max u v} A G}

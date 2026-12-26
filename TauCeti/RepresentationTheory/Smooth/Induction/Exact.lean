@@ -30,6 +30,8 @@ smooth representations are exact under the standard hypotheses:
   adjoint to restriction, hence right exact, and it always preserves monomorphisms;
 * smooth induction `Ind_H^G` is exact when `G ⧸ H` is compact, since it then agrees with compact
   induction;
+* smooth induction from the trivial subgroup is exact for every topological group `G` with
+  separately continuous multiplication, since a function on `G` lifts value by value;
 * smooth induction `Ind_H^G` is exact when `H` is closed and every compact open subgroup of `H`
   has invertible pro-order in `A` (for instance over a field of characteristic zero).
 
@@ -65,6 +67,9 @@ Exactness of a complex of smooth representations is computed on the underlying m
 * `TauCeti.SmoothRep.exact_map_indFunctor_of_compactSpace`,
   `TauCeti.SmoothRep.preservesHomology_indFunctor_of_compactSpace`: smooth induction is exact
   when `G ⧸ H` is compact.
+* `TauCeti.SmoothRep.exact_map_indFunctor_bot`,
+  `TauCeti.SmoothRep.preservesHomology_indFunctor_bot`: smooth induction from the trivial subgroup
+  is exact, without a hypothesis of local profiniteness.
 * `TauCeti.SmoothRep.exact_map_indFunctor_of_hasUnitProOrder`,
   `TauCeti.SmoothRep.preservesHomology_indFunctor_of_hasUnitProOrder`: smooth induction from a
   closed subgroup whose compact open subgroups have invertible pro-order is exact.
@@ -272,6 +277,30 @@ private theorem exact_map_indFunctor_of_lift {S : ShortComplex (SmoothRep.{max v
     (fun _ ↦ Subtype.val_injective) indFunctor_map_hom_hom_apply_val_val hS fun F hF ↦
       let ⟨F', hF', e⟩ := hlift F.val F.property hF
       ⟨⟨F', hF'⟩, e⟩
+
+/-- **Smooth induction from the trivial subgroup is exact**: it sends exact sequences of smooth
+representations of the trivial subgroup to exact sequences. The group `G` need not be locally
+profinite, and no compactness is assumed. -/
+theorem exact_map_indFunctor_bot {S : ShortComplex (SmoothRep.{max v w} A (⊥ : Subgroup G))}
+    (hS : S.Exact) : (S.map (indFunctor A (⊥ : Subgroup G))).Exact :=
+  exact_map_indFunctor_of_lift hS fun F hF hφF ↦ by
+    -- a preimage that depends only on the value, so that `s ∘ F` has the stabilizer of `F`
+    let s : S.X₂.obj → S.X₁.obj := Function.invFun S.f.hom.hom
+    obtain ⟨K, hK⟩ := Representation.mem_smoothVectors_iff_exists_openSubgroup.1 hF
+    refine ⟨⟨fun g ↦ s (F.val g), fun h g ↦ ?_⟩,
+      Representation.mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, fun k hk ↦ ?_⟩,
+      fun g ↦ Function.invFun_eq (hφF g)⟩
+    · rw [Subsingleton.elim h 1, map_one, map_one, one_mul, one_apply_eq_self]
+    · have e : S.X₂.obj.ρ.coind (⊥ : Subgroup G).subtype k F = F := hK hk
+      exact Subtype.ext (funext fun g ↦ congrArg s (congrFun (congrArg Subtype.val e) g))
+
+/-- **Smooth induction from the trivial subgroup preserves homology.** Unlike in
+`preservesHomology_indFunctor_of_compactSpace`, the topological group `G` need not be locally
+profinite. -/
+instance preservesHomology_indFunctor_bot :
+    (indFunctor.{u, v, w} A (⊥ : Subgroup G)).PreservesHomology := by
+  refine ((Functor.exact_tfae (indFunctor.{u, v, w} A (⊥ : Subgroup G))).out 2 3).1 ?_
+  exact fun _ hS ↦ exact_map_indFunctor_bot hS
 
 variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
 

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Linear.Yoneda
 public import TauCeti.RepresentationTheory.Induction.Permutation
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.Invariants
+import TauCeti.CategoryTheory.Adjunction.Linear
 
 /-!
 # Representability of invariants
@@ -37,7 +38,7 @@ public section
 
 open CategoryTheory Opposite Representation
 
-universe u v
+universe u v w
 
 namespace TauCeti.SmoothRep
 
@@ -48,48 +49,49 @@ variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 /-- **The trivial representation represents the invariants**: an invariant vector `w` of a smooth
 representation `W` corresponds to the morphism `a ↦ a • w` from the trivial representation on `A`.
 The copy `ULift A` of `A` places the trivial representation in the universe of `W`. -/
-noncomputable def invariantsEquivTrivialHom (W : SmoothRep.{max u v} A G) :
-    W.obj.ρ.invariants ≃ₗ[A] (SmoothRep.of (trivial A G (ULift.{v} A)) ⟶ W) where
-  toFun w := ObjectProperty.homMk <| Rep.ofHom
-    ⟨(LinearMap.toSpanSingleton A W.obj w.val) ∘ₗ ULift.moduleEquiv.toLinearMap, fun g ↦ by
-      ext a
-      simpa using congrArg (a.down • ·) (w.property g).symm⟩
-  invFun f := ⟨f.hom.hom ⟨1⟩, fun g ↦
-    (Rep.hom_comm_apply f.hom g (⟨1⟩ : ULift.{v} A)).symm.trans (by simp)⟩
-  map_add' x y := by
-    ext a
-    exact smul_add a.down x.val y.val
-  map_smul' r x := by
-    ext a
-    exact smul_comm a.down r x.val
-  left_inv x := Subtype.ext (one_smul A x.val)
-  right_inv f := by
-    ext a
-    refine (map_smul f.hom.hom a.down (⟨1⟩ : ULift.{v} A)).symm.trans ?_
-    exact congrArg f.hom.hom (ULift.down_injective (mul_one a.down))
+noncomputable def invariantsEquivTrivialHom (W : SmoothRep.{max u w} A G) :
+    W.obj.ρ.invariants ≃ₗ[A] (SmoothRep.of (trivial A G (ULift.{w} A)) ⟶ W) :=
+  haveI := (Rep.invariantsAdjunction A G).left_adjoint_additive
+  let e : (SmoothRep.of (trivial A G (ULift.{w} A)) ⟶ W) ≃ₗ[A]
+      ((Rep.trivialFunctor A G).obj (ModuleCat.of A (ULift.{w} A)) ⟶ W.obj) :=
+    InducedCategory.homLinearEquiv
+  (e ≪≫ₗ
+    (Rep.invariantsAdjunction A G).homLinearEquiv A (ModuleCat.of A (ULift.{w} A)) W.obj ≪≫ₗ
+    ModuleCat.homLinearEquiv (S := A) ≪≫ₗ
+    LinearEquiv.arrowCongr ULift.moduleEquiv (LinearEquiv.refl A W.obj.ρ.invariants) ≪≫ₗ
+    LinearMap.ringLmapEquivSelf A A W.obj.ρ.invariants).symm
 
 /-- The morphism of an invariant vector `w` sends `a` to `a • w`. -/
 @[simp]
-theorem invariantsEquivTrivialHom_hom_hom_apply (W : SmoothRep.{max u v} A G)
-    (w : W.obj.ρ.invariants) (a : ULift.{v} A) :
+theorem invariantsEquivTrivialHom_hom_hom_apply (W : SmoothRep.{max u w} A G)
+    (w : W.obj.ρ.invariants) (a : ULift.{w} A) :
     (dsimp% only ((invariantsEquivTrivialHom W w).hom.hom a)) = a.down • w.val :=
-  (rfl)
+  haveI := (Rep.invariantsAdjunction A G).left_adjoint_additive
+  congrArg (fun f ↦ f.hom a) ((Rep.invariantsAdjunction A G).homLinearEquiv_symm_apply A
+    (ModuleCat.of A (ULift.{w} A)) W.obj
+    (ModuleCat.ofHom ((LinearMap.toSpanSingleton A W.obj.ρ.invariants w).comp
+      (ULift.moduleEquiv (R := A) (M := A)).toLinearMap)))
 
 /-- The invariant vector of a morphism `f` from the trivial representation is `f 1`. -/
 @[simp]
-theorem coe_invariantsEquivTrivialHom_symm_apply (W : SmoothRep.{max u v} A G)
-    (f : SmoothRep.of (trivial A G (ULift.{v} A)) ⟶ W) :
-    ((invariantsEquivTrivialHom W).symm f).val = f.hom.hom (⟨1⟩ : ULift.{v} A) :=
-  (rfl)
+theorem coe_invariantsEquivTrivialHom_symm_apply (W : SmoothRep.{max u w} A G)
+    (f : SmoothRep.of (trivial A G (ULift.{w} A)) ⟶ W) :
+    ((invariantsEquivTrivialHom W).symm f).val = f.hom.hom (⟨1⟩ : ULift.{w} A) :=
+  haveI := (Rep.invariantsAdjunction A G).left_adjoint_additive
+  congrArg (fun g ↦ (g.hom (⟨1⟩ : ULift.{w} A)).val)
+    ((Rep.invariantsAdjunction A G).homLinearEquiv_apply A (ModuleCat.of A (ULift.{w} A)) W.obj
+      f.hom)
 
 /-- The equivalence `W^G ≃ Hom_G(A, W)` is natural in `W`: if `f` sends the invariant vector `w` to
 `w'`, then the morphism of `w` followed by `f` is the morphism of `w'`. -/
-theorem invariantsEquivTrivialHom_comp {W W' : SmoothRep.{max u v} A G}
+theorem invariantsEquivTrivialHom_comp {W W' : SmoothRep.{max u w} A G}
     (w : W.obj.ρ.invariants) (f : W ⟶ W') (w' : W'.obj.ρ.invariants)
     (h : f.hom.hom w.val = w'.val) :
     invariantsEquivTrivialHom W w ≫ f = invariantsEquivTrivialHom W' w' := by
   ext a
-  exact (map_smul f.hom.hom a.down w.val).trans (congrArg (a.down • ·) h)
+  exact (congrArg f.hom.hom (invariantsEquivTrivialHom_hom_hom_apply W w a)).trans <|
+    (map_smul f.hom.hom a.down w.val).trans <| (congrArg (a.down • ·) h).trans
+      (invariantsEquivTrivialHom_hom_hom_apply W' w' a).symm
 
 end Trivial
 
