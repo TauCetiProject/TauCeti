@@ -23,7 +23,7 @@ of the points it contains.
   Remark 5.12, Definition 5.21.
 -/
 
-public section
+@[expose] public section
 
 open CategoryTheory Limits
 
