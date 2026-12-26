@@ -11,6 +11,7 @@ import TauCeti.Probability.RandomSums.Expansion
 import TauCeti.Probability.RandomSums.Realization
 import TauCeti.Probability.RandomSums.Norm.Symmetric
 import TauCeti.Analysis.Normed.Group.InfiniteSum
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 
 /-!
@@ -22,9 +23,9 @@ coordinates are nonzero. The systems may live on different probability spaces. T
 transports unconditional expansions in both directions on its image, even for an uncountable
 index set.
 
-In particular, Gaussian sums embed into sums of independent signs over the reals or uniform
-phases over the complex numbers. The operator norm is at most the reciprocal of the mean
-modulus of a standard Gaussian over the same field.
+For a common symmetric law with nonzero first absolute moment, the sums embed into sums
+of independent signs over the reals or uniform phases over the complex numbers. The operator
+norm is at most the reciprocal of that moment. This applies in particular to standard Gaussians.
 
 The construction uses the expansion and uniqueness theorems for independent coordinates,
 together with `Summable.of_norm_sum_le`. The finite comparison is
@@ -42,20 +43,6 @@ open MeasureTheory MeasureTheory.Measure ContinuousLinearMap
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory.iIndepFun
-
-/-- The extended norm of a finite sum of elementary tensors with independent scalar
-coordinates of common law `g` is the product-law norm of the restricted tuple. -/
-theorem eNorm_sum_toSpanSingleton_compLp_eq_lawNorm
-    {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [NontriviallyNormedField 𝕜]
-    [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {μ : Measure Ω} {p : ℝ≥0∞}
-    {a : ι → Lp 𝕜 p μ} (hi : iIndepFun (fun i ↦ ⇑(a i)) μ)
-    {g : Measure 𝕜} (ha : ∀ i, HasLaw (a i) g μ) (x : ι → E) (s : Finset ι) :
-    ‖∑ i ∈ s, (toSpanSingleton 𝕜 (x i)).compLp (a i)‖ₑ =
-      g.lawNorm p (fun i : s ↦ x i) := by
-  rw [Lp.eNorm_def, eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp s a x)]
-  simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
-    (hi.restrict s).eLpNorm_sum_smul_eq_lawNorm (fun i ↦ ha i) p (fun i : s ↦ x i)
 
 variable {Ω Ω' ι 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {μ : Measure Ω} {ν : Measure Ω'}
@@ -132,6 +119,49 @@ theorem exists_injective_of_norm_sum_toSpanSingleton_compLp_le
   have he : T F = T G := hFG
   exact Subtype.ext ((hx F).unique ((hT G (x F)).mpr (he ▸ ht F)))
 
+/-- Replace independent coordinates of common symmetric law `g` by independent real signs
+or complex phases, preserving all coefficients. If the first absolute moment of `g` is
+nonzero, its reciprocal bounds the norm of the resulting injection of closed spans. -/
+theorem exists_injective_symmetric_to_unit
+    {b : ι → Lp 𝕜 p ν} {D : Submodule 𝕜 (Lp E p ν)}
+    (hi : iIndepFun (fun i ↦ ⇑(a i)) μ) (hj : iIndepFun (fun i ↦ ⇑(b i)) ν)
+    {g u : Measure 𝕜} (hg : TauCeti.SymmetricLaw 𝕜 id g) (hg₀ : eLpNorm id 1 g ≠ 0)
+    (hu : IsUnitLaw u)
+    (ha : ∀ i, HasLaw (a i) g μ) (hb : ∀ i, HasLaw (b i) u ν)
+    (hC : (C : Set (Lp E p μ)) ⊆ closure (Set.range (fun c : ι →₀ E ↦
+      c.sum fun i x ↦ (toSpanSingleton 𝕜 x).compLp (a i))))
+    (hD : closure (Set.range (fun c : ι →₀ E ↦
+      c.sum fun i x ↦ (toSpanSingleton 𝕜 x).compLp (b i))) ⊆ (D : Set (Lp E p ν))) :
+    ∃ T : C →L[𝕜] D, Function.Injective T ∧ ‖T‖₊ ≤ (eLpNorm id 1 g).toNNReal⁻¹ ∧
+      ∀ (F : C) (x : ι → E),
+        HasSum (fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (a i)) F.val ↔
+        HasSum (fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (b i)) (T F).val := by
+  have hprob (i : ι) : IsProbabilityMeasure u :=
+    (hb i).isProbabilityMeasure_iff.mp hj.isProbabilityMeasure
+  have := hg.isNegInvariant
+  have hmean : ∫ z, z ∂g = 0 := integral_eq_zero_of_odd (Filter.Eventually.of_forall fun _ ↦ rfl)
+  refine hi.exists_injective_of_norm_sum_toSpanSingleton_compLp_le hj
+    (fun i ↦ (ha i).integral_eq.trans hmean)
+    (fun i ↦ (hb i).integral_eq.trans hu.integral_id) ?_ hC hD ?_
+  · intro i
+    have := hprob i
+    apply norm_ne_zero_iff.mp
+    rw [Lp.norm_def, ((hb i).identDistrib HasLaw.id).eLpNorm_eq,
+      hu.eLpNorm_id (one_pos.trans_le Fact.out).ne', ENNReal.toReal_one]
+    exact one_ne_zero
+  · intro x s
+    rcases s.eq_empty_or_nonempty with rfl | ⟨i, _⟩
+    · simp
+    have := hprob i
+    have : IsProbabilityMeasure g := (ha i).isProbabilityMeasure_iff.mp hi.isProbabilityMeasure
+    have hg₁ := ((ha i).identDistrib HasLaw.id).memLp_snd (Lp.memLp (a i))
+    rw [NNReal.coe_inv, ENNReal.coe_toNNReal_eq_toReal,
+      le_inv_mul_iff₀ (ENNReal.toReal_pos hg₀ (hg₁.mono_exponent Fact.out).eLpNorm_ne_top)]
+    have h := eLpNorm_one_mul_lawNorm_le hu hg (p := p) Fact.out (fun i : s ↦ x i)
+    rw [← hj.eNorm_sum_toSpanSingleton_compLp_eq_lawNorm hb x s,
+      ← hi.eNorm_sum_toSpanSingleton_compLp_eq_lawNorm ha x s] at h
+    simpa only [ENNReal.toReal_mul, toReal_eNorm] using ENNReal.toReal_mono eNorm_ne_top h
+
 /-- **Gaussian-to-unit inclusion.** Replace independent standard Gaussian coordinates by
 independent coordinates with the matching unit law (real signs or complex phases), keeping
 the vector coefficients. This gives a continuous linear injection of the closed spans with
@@ -150,32 +180,10 @@ theorem exists_injective_gaussian_to_unit
       ∀ (F : C) (x : ι → E),
         HasSum (fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (a i)) F.val ↔
         HasSum (fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (b i)) (T F).val := by
-  have hprob (i : ι) : IsProbabilityMeasure u :=
-    (hb i).isProbabilityMeasure_iff.mp hj.isProbabilityMeasure
-  refine hi.exists_injective_of_norm_sum_toSpanSingleton_compLp_le hj
-    (fun i ↦ (ha i).integral_eq.trans hg.integral_id)
-    (fun i ↦ (hb i).integral_eq.trans hu.integral_id) ?_ hC hD ?_
-  · intro i
-    have := hprob i
-    apply norm_ne_zero_iff.mp
-    rw [Lp.norm_def, ((hb i).identDistrib HasLaw.id).eLpNorm_eq,
-      hu.eLpNorm_id (one_pos.trans_le Fact.out).ne', ENNReal.toReal_one]
-    exact one_ne_zero
-  · intro x s
-    rcases s.eq_empty_or_nonempty with rfl | ⟨i, _⟩
-    · simp
-    have := hprob i
-    have := hg.isProbabilityMeasure
-    have h₀ : eLpNorm id 1 g ≠ 0 := by
-      intro h
-      have h₂ : eLpNorm id 2 g = 0 := eLpNorm_eq_zero_of_ae_zero
-        ((eLpNorm_eq_zero_iff one_ne_zero).mp h)
-      exact one_ne_zero (hg.eLpNorm_id_two.symm.trans h₂)
-    rw [NNReal.coe_inv, ENNReal.coe_toNNReal_eq_toReal,
-      le_inv_mul_iff₀ (ENNReal.toReal_pos h₀ (hg.memLp_id ENNReal.one_ne_top).eLpNorm_ne_top)]
-    have h := eLpNorm_one_mul_lawNorm_le hu hg.symmetricLaw (p := p) Fact.out (fun i : s ↦ x i)
-    rw [← hj.eNorm_sum_toSpanSingleton_compLp_eq_lawNorm hb x s,
-      ← hi.eNorm_sum_toSpanSingleton_compLp_eq_lawNorm ha x s] at h
-    simpa only [ENNReal.toReal_mul, toReal_eNorm] using ENNReal.toReal_mono eNorm_ne_top h
+  refine hi.exists_injective_symmetric_to_unit hj hg.symmetricLaw ?_ hu ha hb hC hD
+  intro h
+  have h₂ : eLpNorm id 2 g = 0 := eLpNorm_eq_zero_of_ae_zero
+    ((eLpNorm_eq_zero_iff one_ne_zero).mp h)
+  exact one_ne_zero (hg.eLpNorm_id_two.symm.trans h₂)
 
 end ProbabilityTheory.iIndepFun
