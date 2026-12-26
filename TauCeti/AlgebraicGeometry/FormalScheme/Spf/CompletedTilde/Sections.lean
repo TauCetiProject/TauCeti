@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedTilde.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
-import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -59,9 +58,6 @@ The proof has three steps.
   `M ≃ Γ(Spf A, i^* M~)`, for `A` noetherian.
 * `TauCeti.FormalScheme.Spf.pullbackTilde.fullyFaithful`: the functor `M ↦ i^* M~` is fully
   faithful, for `A` noetherian. Hence so is `M ↦ M^Δ`.
-* `TauCeti.FormalScheme.Spf.pullbackTilde.isZero_obj_iff`,
-  `TauCeti.FormalScheme.Spf.isZero_completedTilde_obj_iff`: `i^* M~ = 0` if and only if `M = 0`,
-  for `A` noetherian.
 * `TauCeti.FormalScheme.Spf.pullbackTilde.isIso_unit_app_of_primaryComponent_eq_top`,
   `TauCeti.FormalScheme.Spf.pullbackTilde.basicOpenComparison_bijective_of_primaryComponent_eq_top`:
   if `M` is `I`-power torsion, then `M~ ≅ i_* i^* M~`, and
@@ -614,12 +610,6 @@ instance [IsNoetherianRing A] : (pullbackTilde A).Full := (fullyFaithful A).full
 
 instance [IsNoetherianRing A] : (pullbackTilde A).Faithful := (fullyFaithful A).faithful
 
-/-- For a module `M` over a noetherian adic ring `A`, the `𝒪`-module `i^* M~` on `Spf A` is zero if
-and only if `M` is. -/
-theorem isZero_obj_iff [IsNoetherianRing A] :
-    IsZero ((pullbackTilde A).obj M) ↔ Subsingleton M :=
-  ((pullbackTilde A).isZero_obj_iff M).trans ModuleCat.isZero_iff_subsingleton
-
 end pullbackTilde
 
 /-- For `A` noetherian, `M ↦ M^Δ` is full as a functor into all `𝒪`-modules on `Spf A`. -/
@@ -641,12 +631,5 @@ instance [IsNoetherianRing A] : (completedTilde A).Full :=
 is faithful. -/
 instance [IsNoetherianRing A] : (completedTilde A).Faithful :=
   .of_comp _ (Coh.ι (ofSpf A))
-
-/-- Over a noetherian adic ring `A`, the coherent module `M^Δ` is zero if and only if the finite
-module `M` is. -/
-theorem isZero_completedTilde_obj_iff [IsNoetherianRing A] (M : FGModuleCat.{u} A) :
-    IsZero ((completedTilde A).obj M) ↔ Subsingleton M := by
-  rw [← (Coh.ι (ofSpf A)).isZero_obj_iff, ObjectProperty.ι_obj, completedTilde_obj_obj]
-  exact pullbackTilde.isZero_obj_iff M.obj
 
 end TauCeti.FormalScheme.Spf

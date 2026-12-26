@@ -75,7 +75,9 @@ private theorem stalkEquiv_symm_germ_mem_baseChange (f : A) (N : Submodule A M)
   refine (congrArg (· ∈ N.baseChange ((ofSpf A).presheaf.stalk q))
     (((stalkEquiv q M).symm_apply_eq).mpr (germ_basicOpenComparison M f hq _))).mpr ?_
   induction t' using TensorProduct.inductionOn with
-  | tmul r n => exact Submodule.tmul_mem_baseChange_of_mem _ n.property
+  | tmul r n =>
+    rw [LinearMap.lTensor_tmul, LinearMap.rTensor_tmul]
+    exact Submodule.tmul_mem_baseChange_of_mem _ n.property
   | add x y hx hy => rw [map_add, map_add]; exact add_mem hx hy
 
 variable {M} in

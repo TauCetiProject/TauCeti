@@ -108,8 +108,8 @@ cycles of the mapped complex (`CategoryTheory.Functor.mapCyclesIso_hom_comp_map_
 `F` to one mapped along another such functor acts on cycles as on chains
 (`CategoryTheory.Functor.mapCyclesIso_inv_comp_cyclesMap_comp_mapCyclesIso_hom_comp_map_iCycles`).
 Exactness of a mapped complex in degree `i` reduces to exactness of the mapped short complex
-`(K.sc i).map F` (`CategoryTheory.Functor.mapHomologicalComplex_obj_exactAt_iff`). A faithful functor which preserves
-homology preserves and reflects acyclicity
+`(K.sc i).map F` (`CategoryTheory.Functor.mapHomologicalComplex_obj_exactAt_iff`).
+A faithful functor which preserves homology preserves and reflects acyclicity
 (`CategoryTheory.Functor.mapHomologicalComplex_obj_acyclic_iff`).
 A functor preserving zero morphisms and the left homology of the relevant short complexes, whose
 images have homology, sends an augmented cochain complex `F ⟶ K⁰ ⟶ K¹ ⟶ ⋯`, exact at `K⁰` and in
