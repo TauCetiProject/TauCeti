@@ -57,8 +57,6 @@ every edge contains every vertex.
   containing one vertex and missing another has an edge leaving it.
 * `SimpleGraph.Preconnected.supp_connectedComponentMk_sup_spanningCoe`: a nonempty
   preconnected graph forms a component of its union with a graph on a disjoint vertex set.
-* `SimpleGraph.ConnectedComponent.spanningCoe_induce_sup_compl`: splitting a graph into a
-  component and its complement.
 * `SimpleGraph.infinite_setOf_connected`: an infinite vertex type admits infinitely many
   connected graphs.
 * `SimpleGraph.exists_supp_infinite_of_finite_edgeSet_sdiff`: removing finitely many edges from a
@@ -67,6 +65,10 @@ every edge contains every vertex.
   functions on the vertices that are constant along the edges.
 * `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
   number `Nat.card β` raised to the number of components.
+* `SimpleGraph.Iso.bijOn_supp`: a graph isomorphism restricts to bijections between the vertex sets
+  of corresponding components.
+* `SimpleGraph.exists_supp_eq_iff`: a set of vertices is the vertex set of a connected component
+  exactly when it induces a connected subgraph and no edge leaves it.
 * `SimpleGraph.exists_biUnion_supp_eq_iff`: a set of vertices is a union of supports of connected
   components exactly when no edge leaves it.
 * `SimpleGraph.natCard_connectedComponent_bot`: the graph without edges has one component for
@@ -206,6 +208,13 @@ theorem ConnectedComponent.infinite_supp_map {V W : Type*} {G : SimpleGraph V}
     {G' : SimpleGraph W} {φ : G →g G'} (hφ : Function.Injective φ) {C : G.ConnectedComponent}
     (hC : C.supp.Infinite) : (C.map φ).supp.Infinite :=
   Set.infinite_of_injOn_mapsTo hφ.injOn (C.mapsTo_supp_map φ) hC
+
+/-- A graph isomorphism restricts to a bijection from the vertex set of each connected component
+onto that of the corresponding component. -/
+theorem Iso.bijOn_supp {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
+    (C : G.ConnectedComponent) : Set.BijOn φ C.supp (φ.connectedComponentEquiv C).supp :=
+  ⟨C.mapsTo_supp_map φ.toHom, φ.injective.injOn, fun w hw ↦
+    ⟨φ.symm w, ConnectedComponent.iso_inv_image_comp_eq_iff_eq_map.mpr hw, φ.apply_symm_apply w⟩⟩
 
 /-! ### Components of a graph on a subset -/
 
@@ -410,22 +419,6 @@ theorem Preconnected.supp_connectedComponentMk_sup_spanningCoe {V : Type*} {s t 
       Function.Embedding.subtype_apply] using
       (hG ⟨v, hv⟩ ⟨w, hw⟩).map (Embedding.spanningCoe G).toHom
 
-/-- A graph is the union of the graphs induced on a component and its complement. -/
-theorem ConnectedComponent.spanningCoe_induce_sup_compl {V : Type*} {G : SimpleGraph V}
-    (C : G.ConnectedComponent) :
-    (G.induce C.supp).spanningCoe ⊔ (G.induce C.suppᶜ).spanningCoe = G := by
-  refine le_antisymm (sup_le (G.spanningCoe_induce_le _) (G.spanningCoe_induce_le _))
-    fun x y h ↦ ?_
-  rw [sup_adj]
-  by_cases hx : x ∈ C.supp
-  · -- The component graph `C.toSimpleGraph` is `G.induce C.supp` on the subtype of `C`.
-    exact Or.inl (C.adj_spanningCoe_toSimpleGraph.mpr ⟨hx, h⟩)
-  · right
-    have hy := mt (C.mem_supp_congr_adj h).mpr hx
-    rw [← induce_adj (s := C.suppᶜ) (u := ⟨x, (Set.mem_compl_iff _ _).mpr hx⟩)
-      (v := ⟨y, (Set.mem_compl_iff _ _).mpr hy⟩), induce_spanningCoe, induce_adj]
-    exact h
-
 /-- If every edge of `G` at a vertex outside `W` is an edge of `H`, then a vertex joined in `G` to
 a vertex of `W` is joined in `H` to a vertex of `W`, possibly a different one: the walk in `G` runs
 in `H` until it first enters `W`. -/
@@ -540,6 +533,20 @@ that vertex. -/
 theorem ConnectedComponent.funEquiv_symm_apply_mk {V : Type*} (G : SimpleGraph V) {β : Type*}
     (f : {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w}) (v : V) :
     (ConnectedComponent.funEquiv G β).symm f (G.connectedComponentMk v) = f.val v := (rfl)
+
+/-- A set of vertices is the vertex set of a connected component exactly when it induces a connected
+subgraph and no edge leaves it. -/
+theorem exists_supp_eq_iff {V : Type*} {G : SimpleGraph V} {s : Set V} :
+    (∃ C : G.ConnectedComponent, C.supp = s) ↔
+      (G.induce s).Connected ∧ ∀ ⦃v w : V⦄, G.Adj v w → v ∈ s → w ∈ s := by
+  refine ⟨?_, fun ⟨hconn, hadj⟩ ↦ ?_⟩
+  · rintro ⟨C, rfl⟩
+    exact ⟨C.maximal_connected_induce_supp.prop, fun _ _ h hv ↦ C.mem_supp_of_adj_mem_supp hv h⟩
+  · obtain ⟨v, hv⟩ := hconn.nonempty
+    refine ⟨G.connectedComponentMk v, Set.Subset.antisymm (fun w hw ↦ ?_) fun w hw ↦ ?_⟩
+    · exact (ConnectedComponent.mem_supp_connectedComponentMk_iff.1 hw).imp_of_adj hadj hv
+    · exact ConnectedComponent.mem_supp_connectedComponentMk_iff.2
+        ((hconn.preconnected ⟨v, hv⟩ ⟨w, hw⟩).map (Embedding.induce s).toHom)
 
 /-- **Unions of connected components are the sets closed under adjacency.** -/
 theorem exists_biUnion_supp_eq_iff {V : Type*} {G : SimpleGraph V} {A : Set V} :

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic.Multiplier
 import TauCeti.Analysis.SpecialFunctions.Mathieu.Translations
 
 /-!
@@ -54,6 +55,8 @@ with respect to `ν` are governed by the characteristic equation `cos πν = w_I
   `ν`; `TauCeti.IsMathieuSolution.floquet_or`: for a characteristic exponent `ν`, every solution
   `w` is a Floquet solution with respect to `ν`, or `w(z + π) - e^{iπν} w(z)` is a nontrivial
   Floquet solution with respect to `-ν`.
+* `TauCeti.IsMathieuSolution.exists_eq_add_floquet`: if `ν ∉ ℤ`, every solution is the sum of a
+  Floquet solution with respect to `ν` and one with respect to `-ν`.
 
 ## References
 
@@ -262,6 +265,30 @@ theorem IsMathieuSolution.add_pi_add_sub_pi (hw : IsMathieuSolution a q w) (z : 
     mathieuWII_add_pi, mathieuWII_sub_pi, ← mathieuWI_pi_eq_deriv_mathieuWII_pi]
   ring
 
+/-- The solutions `k (w(z + π) - c w(z))` built from a solution `w` and its translate by `π`. -/
+private theorem IsMathieuSolution.mul_add_pi_sub_mul (hw : IsMathieuSolution a q w) (k c : ℂ) :
+    IsMathieuSolution a q fun z ↦ k * (w (z + π) - c * w z) := by
+  convert (hw.comp_add_pi.add (hw.smul (-c))).smul k using 1
+  funext z
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- If `ν` is a characteristic exponent, `cos πν = w_I(π; a, q)`, then for every solution `w` of
+Mathieu's equation the solution `v(z) = w(z + π) - e^{iπν} w(z)` satisfies
+`v(z + π) = e^{-iπν} v(z)`: it is a Floquet solution with respect to `-ν`, possibly zero. -/
+theorem IsMathieuSolution.floquet_add_pi_sub_mul {ν : ℂ}
+    (hc : Complex.cos (π * ν) = mathieuWI a q π) (hw : IsMathieuSolution a q w) (z : ℂ) :
+    w (z + π + π) - cexp (π * I * ν) * w (z + π) =
+      cexp (π * I * -ν) * (w (z + π) - cexp (π * I * ν) * w z) := by
+  have hchar := Complex.cos_eq_iff_quadratic.1 hc
+  rw [mul_right_comm _ ν I] at hchar
+  have h2 := hw.add_pi_add_sub_pi (z + π)
+  rw [add_sub_cancel_right] at h2
+  rw [mul_neg, Complex.exp_neg]
+  apply mul_left_cancel₀ (Complex.exp_ne_zero (π * I * ν))
+  field_simp
+  linear_combination cexp (π * I * ν) * h2 - w (z + π) * hchar
+
 /-- **The Floquet dichotomy** (DLMF §28.2(iv), after 28.2.17). If `ν` is a characteristic
 exponent, `cos πν = w_I(π; a, q)`, then every solution `w` of Mathieu's equation either satisfies
 `w(z + π) = e^{iπν} w(z)`, or `v(z) = w(z + π) - e^{iπν} w(z)` is a nontrivial solution with
@@ -275,20 +302,36 @@ theorem IsMathieuSolution.floquet_or {ν : ℂ} (hc : Complex.cos (π * ν) = ma
           cexp (π * I * -ν) * (w (z + π) - cexp (π * I * ν) * w z)) := by
   by_cases hv : ∀ z, w (z + π) - cexp (π * I * ν) * w z = 0
   · exact Or.inl fun z ↦ sub_eq_zero.1 (hv z)
-  have hs : IsMathieuSolution a q (fun z ↦ w (z + π) - cexp (π * I * ν) * w z) := by
-    convert hw.comp_add_pi.add (hw.smul (-cexp (π * I * ν))) using 1
-    funext z
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  exact Or.inr ⟨by simpa only [one_mul] using hw.mul_add_pi_sub_mul 1 (cexp (π * I * ν)),
+    fun h ↦ hv fun z ↦ congrFun h z, hw.floquet_add_pi_sub_mul hc⟩
+
+/-- **Floquet solutions for `ν` and `-ν` span the solutions** (DLMF §28.2(iii)). If `ν` is a
+characteristic exponent, `cos πν = w_I(π; a, q)`, and `ν ∉ ℤ`, then every solution `w` of
+Mathieu's equation is `u + v` with `u` a Floquet solution with respect to `ν` and `v` one with
+respect to `-ν`. Explicitly, `u` and `-v` are `w(z + π) - e^{∓iπν} w(z)` divided by
+`e^{iπν} - e^{-iπν}`. -/
+theorem IsMathieuSolution.exists_eq_add_floquet {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n)
+    (hc : Complex.cos (π * ν) = mathieuWI a q π) (hw : IsMathieuSolution a q w) :
+    ∃ u v : ℂ → ℂ, IsMathieuSolution a q u ∧ IsMathieuSolution a q v ∧
+      (∀ z, u (z + π) = cexp (π * I * ν) * u z) ∧
+      (∀ z, v (z + π) = cexp (π * I * -ν) * v z) ∧ w = u + v := by
+  set ρ := cexp (π * I * ν)
+  set σ := cexp (π * I * -ν)
+  -- the two multipliers are distinct since `ν ∉ ℤ`
+  have hd : ρ - σ ≠ 0 := sub_ne_zero.2 (Complex.exp_pi_mul_I_mul_ne_exp_pi_mul_I_mul_neg hν)
+  have hc' : Complex.cos (π * -ν) = mathieuWI a q π := by rwa [mul_neg, Complex.cos_neg]
+  have hσ := hw.floquet_add_pi_sub_mul hc'
+  have hρ := hw.floquet_add_pi_sub_mul hc
+  rw [neg_neg] at hσ
+  refine ⟨fun z ↦ (ρ - σ)⁻¹ * (w (z + π) - σ * w z), fun z ↦ -(ρ - σ)⁻¹ * (w (z + π) - ρ * w z),
+    ?_, ?_, fun z ↦ ?_, fun z ↦ ?_, funext fun z ↦ ?_⟩
+  · exact hw.mul_add_pi_sub_mul _ σ
+  · exact hw.mul_add_pi_sub_mul _ ρ
+  · linear_combination (ρ - σ)⁻¹ * hσ z
+  · linear_combination -(ρ - σ)⁻¹ * hρ z
+  · simp only [Pi.add_apply]
+    field_simp
     ring
-  refine Or.inr ⟨hs, fun h ↦ hv fun z ↦ congrFun h z, fun z ↦ ?_⟩
-  have hchar := Complex.cos_eq_iff_quadratic.1 hc
-  rw [mul_right_comm _ ν I] at hchar
-  have h2 := hw.add_pi_add_sub_pi (z + π)
-  rw [add_sub_cancel_right] at h2
-  rw [mul_neg, Complex.exp_neg]
-  apply mul_left_cancel₀ (Complex.exp_ne_zero (π * I * ν))
-  field_simp
-  linear_combination cexp (π * I * ν) * h2 - w (z + π) * hchar
 
 end Connection
 

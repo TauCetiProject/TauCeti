@@ -92,21 +92,11 @@ private theorem momentData_finrank_le (hK : affineSpan ℝ (Set.range K.points) 
     simp only [Nat.succ_eq_add_one]
     exact le_of_eq (by ring)
 
-private def testMoment {S : Simplex ℝ (EuclideanSpace ℝ ι) d}
-    {μ : Measure (EuclideanSpace ℝ ι)} {f : EuclideanSpace ℝ ι → ℝ}
-    (hf : IntegrableOn f S.closedInterior μ) (P : Submodule ℝ (MvPolynomial ι ℝ)) :
-    Dual ℝ P where
-  toFun q := ∫ x in S.closedInterior, f x * polynomialEvalₗ ι q x ∂μ
-  map_add' q r := by
-    simp only [Submodule.coe_add, map_add, Pi.add_apply, mul_add]
-    exact integral_add (hf.mul_polynomialEvalₗ q) (hf.mul_polynomialEvalₗ r)
-  map_smul' a q := by
-    simp [mul_left_comm, integral_const_mul]
-
 private def facetMoment {S : Simplex ℝ (EuclideanSpace ℝ ι) d}
     {f : EuclideanSpace ℝ ι → ℝ} (hf : IntegrableOn f S.closedInterior μHE[d]) (k : ℕ) :
     (LinearMap.ker (S.tracePullback k)).dualAnnihilator := by
-  refine ⟨testMoment hf _, (Submodule.mem_dualAnnihilator _).2 fun q hq ↦ ?_⟩
+  refine ⟨(S.polynomialMoment hf).domRestrict _,
+    (Submodule.mem_dualAnnihilator _).2 fun q hq ↦ ?_⟩
   have he := LinearMap.mem_ker.mp hq
   have hz : Set.EqOn (polynomialEvalₗ ι q) 0 S.closedInterior := by
     intro x hx
@@ -116,8 +106,15 @@ private def facetMoment {S : Simplex ℝ (EuclideanSpace ℝ ι) d}
     obtain ⟨y, rfl⟩ := hm
     -- The subtype coercion of the codomain restriction evaluates the pullback.
     exact congrFun (congrArg Subtype.val he) y
-  simp only [testMoment, LinearMap.coe_mk, AddHom.coe_mk]
+  simp only [LinearMap.domRestrict_apply, polynomialMoment_apply]
   exact setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [hz hx]
+
+omit [NeZero d] in
+private theorem facetMoment_apply {S : Simplex ℝ (EuclideanSpace ℝ ι) d}
+    {f : EuclideanSpace ℝ ι → ℝ} (hf : IntegrableOn f S.closedInterior μHE[d]) (k : ℕ)
+    (q : restrictTotalDegree ι ℝ k) :
+    (facetMoment hf k).val q = ∫ x in S.closedInterior, f x * polynomialEvalₗ ι q x ∂μHE[d] :=
+  S.polynomialMoment_apply hf q
 
 private theorem integrable_normalComp (v : ι → MvPolynomial ι ℝ) (i : Fin (d + 1)) :
     IntegrableOn (normalComp v (K.facetNormal i)) (K.faceOpposite i).closedInterior
@@ -138,22 +135,33 @@ private theorem integrable_component (q : MvPolynomial ι ℝ) :
 
 private def momentMap (k : ℕ) : raviartThomas ι ℝ k →ₗ[ℝ] K.MomentData k where
   toFun v := (fun i ↦ facetMoment (K.integrable_normalComp v i) k,
-    fun l ↦ testMoment (K.integrable_component μ (v.val l)) (totalDegreeLT ι ℝ k))
+    fun l ↦ (K.polynomialMoment (K.integrable_component μ (v.val l))).domRestrict _)
   map_add' v w := by
     refine Prod.ext (funext fun i ↦ Subtype.ext (LinearMap.ext fun q ↦ ?_))
       (funext fun l ↦ LinearMap.ext fun q ↦ ?_)
-    · simp only [facetMoment, testMoment, Prod.fst_add, Pi.add_apply, Submodule.coe_add,
-        LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk, normalComp_add, add_mul]
+    · simp only [facetMoment_apply, Prod.fst_add, Pi.add_apply, Submodule.coe_add,
+        LinearMap.add_apply, normalComp_add, add_mul]
       exact integral_add ((K.integrable_normalComp v i).mul_polynomialEvalₗ q)
         ((K.integrable_normalComp w i).mul_polynomialEvalₗ q)
-    · simp only [testMoment, Prod.snd_add, Pi.add_apply, Submodule.coe_add, map_add,
-        LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk, add_mul]
+    · simp only [LinearMap.domRestrict_apply, polynomialMoment_apply, Prod.snd_add, Pi.add_apply,
+        Submodule.coe_add, map_add, LinearMap.add_apply, add_mul]
       exact integral_add ((K.integrable_component μ (v.val l)).mul_polynomialEvalₗ q)
         ((K.integrable_component μ (w.val l)).mul_polynomialEvalₗ q)
   map_smul' a v := by
     refine Prod.ext (funext fun i ↦ Subtype.ext (LinearMap.ext fun q ↦ ?_))
       (funext fun l ↦ LinearMap.ext fun q ↦ ?_) <;>
-      simp [facetMoment, testMoment, mul_assoc, integral_const_mul]
+      simp [facetMoment_apply, polynomialMoment_apply, mul_assoc, integral_const_mul]
+
+private theorem momentMap_fst_apply (v : raviartThomas ι ℝ k) (i : Fin (d + 1))
+    (q : restrictTotalDegree ι ℝ k) :
+    ((K.momentMap μ k v).1 i).val q = ∫ x in (K.faceOpposite i).closedInterior,
+      normalComp v (K.facetNormal i) x * polynomialEvalₗ ι q x ∂μHE[d - 1] :=
+  facetMoment_apply (K.integrable_normalComp v i) k q
+
+private theorem momentMap_snd_apply (v : raviartThomas ι ℝ k) (l : ι) (q : totalDegreeLT ι ℝ k) :
+    (K.momentMap μ k v).2 l q = ∫ x in K.closedInterior,
+      polynomialEvalₗ ι (v.val l) x * polynomialEvalₗ ι q x ∂μ :=
+  K.polynomialMoment_apply (K.integrable_component μ (v.val l)) q
 
 variable [μ.IsOpenPosMeasure]
 
@@ -163,12 +171,15 @@ private theorem momentMap_injective (hK : affineSpan ℝ (Set.range K.points) = 
   apply Subtype.ext
   apply K.eq_zero_of_raviartThomas_moments hK (μ := μ) v.property
   · intro i q hq
-    exact congrArg (fun z : K.MomentData k ↦ (z.1 i).val ⟨q, hq⟩) hv
+    exact (K.momentMap_fst_apply μ v i ⟨q, hq⟩).symm.trans
+      (congrArg (fun z : K.MomentData k ↦ (z.1 i).val ⟨q, hq⟩) hv)
   · intro w hw
     rw [integral_finsetSum _ fun l _ ↦
       (K.integrable_component μ (v.val l)).mul_polynomialEvalₗ (w l)]
-    exact Finset.sum_eq_zero fun l _ ↦
-      congrArg (fun z : K.MomentData k ↦ z.2 l ⟨w l, mem_totalDegreeLT.mpr (Or.inr (hw l))⟩) hv
+    refine Finset.sum_eq_zero fun l _ ↦ ?_
+    let q : totalDegreeLT ι ℝ k := ⟨w l, mem_totalDegreeLT.mpr (Or.inr (hw l))⟩
+    exact (K.momentMap_snd_apply μ v l q).symm.trans
+      (congrArg (fun z : K.MomentData k ↦ z.2 l q) hv)
 
 private theorem momentMap_bijective (hK : affineSpan ℝ (Set.range K.points) = ⊤) (k : ℕ) :
     Function.Bijective (K.momentMap μ k) := by
@@ -178,6 +189,42 @@ private theorem momentMap_bijective (hK : affineSpan ℝ (Set.range K.points) = 
     (K.momentData_finrank_le hK k)
   exact ⟨hi, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (V := raviartThomas ι ℝ k) (V₂ := K.MomentData k) (f := K.momentMap μ k) he).mp hi⟩
+
+/-- Every linear functional on the Raviart–Thomas space is a sum of one normal moment
+per facet and a cell moment. The tests depend only on the functional, and the cell test
+vanishes at degree zero. -/
+theorem exists_dual_eq_sum_raviartThomas_moments
+    (hK : affineSpan ℝ (Set.range K.points) = ⊤) {k : ℕ} (φ : Dual ℝ (raviartThomas ι ℝ k)) :
+    ∃ (q : Fin (d + 1) → restrictTotalDegree ι ℝ k) (w : ι → totalDegreeLT ι ℝ k),
+      ∀ v : raviartThomas ι ℝ k, φ v =
+        (∑ i, ∫ x in (K.faceOpposite i).closedInterior,
+          normalComp v (K.facetNormal i) x * polynomialEvalₗ ι (q i) x ∂μHE[d - 1]) +
+        ∫ x in K.closedInterior,
+          ∑ l, polynomialEvalₗ ι (v.val l) x * polynomialEvalₗ ι (w l) x ∂μ := by
+  classical
+  let e := LinearEquiv.ofBijective _ (K.momentMap_bijective μ hK k)
+  let ψ := φ.comp e.symm.toLinearMap
+  let A (i : Fin (d + 1)) := (LinearMap.ker ((K.faceOpposite i).tracePullback k)).dualAnnihilator
+  let B (_ : ι) := Dual ℝ (totalDegreeLT ι ℝ k)
+  let F := ψ.comp (LinearMap.inl ℝ (∀ i, A i) (∀ l, B l))
+  let G := ψ.comp (LinearMap.inr ℝ (∀ i, A i) (∀ l, B l))
+  -- Extend from the annihilator to the whole facet dual before taking its representing test.
+  let q i := (Module.evalEquiv ℝ (restrictTotalDegree ι ℝ k)).symm
+    (Subspace.dualLift (A i) (F.comp (LinearMap.single ℝ (fun j ↦ ↥(A j)) i)))
+  let w l := (Module.evalEquiv ℝ (totalDegreeLT ι ℝ k)).symm
+    (G.comp (LinearMap.single ℝ B l))
+  have hψ (z : K.MomentData k) :
+      ψ z = (∑ i, (z.1 i).val (q i)) + ∑ l, z.2 l (w l) := by
+    simp only [q, w, Module.apply_evalEquiv_symm_apply, Subspace.dualLift_of_subtype,
+      LinearMap.comp_apply, LinearMap.single_apply, ← map_sum, Finset.univ_sum_single]
+    simp [F, G, ← map_add]
+  refine ⟨q, w, fun v ↦ ?_⟩
+  have he : φ v = ψ (K.momentMap μ k v) := by
+    simp only [ψ, e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.ofBijective_symm_apply_apply]
+  rw [he, hψ, integral_finsetSum _ fun l _ ↦
+    (K.integrable_component μ (v.val l)).mul_polynomialEvalₗ (w l).val]
+  simp only [momentMap_fst_apply, momentMap_snd_apply]
 
 variable {μ}
 
@@ -197,23 +244,31 @@ theorem existsUnique_raviartThomas_of_moments (hK : affineSpan ℝ (Set.range K.
         (∫ x in K.closedInterior,
           ∑ l, polynomialEvalₗ ι (v.val l) x * polynomialEvalₗ ι (w l) x ∂μ) =
         ∫ x in K.closedInterior, ∑ l, f l x * polynomialEvalₗ ι (w l) x ∂μ := by
-  -- Each projection of the product evaluates to the corresponding defining integral.
   let b : K.MomentData k :=
-    (fun i ↦ facetMoment (hg i) k, fun l ↦ testMoment (hf l) (totalDegreeLT ι ℝ k))
+    (fun i ↦ facetMoment (hg i) k, fun l ↦ (K.polynomialMoment (hf l)).domRestrict _)
+  -- Each projection of the product evaluates to the corresponding defining integral.
+  have hb₁ (i : Fin (d + 1)) (q : restrictTotalDegree ι ℝ k) : (b.1 i).val q =
+      ∫ x in (K.faceOpposite i).closedInterior, g i x * polynomialEvalₗ ι q x ∂μHE[d - 1] :=
+    facetMoment_apply (hg i) k q
+  have hb₂ (l : ι) (q : totalDegreeLT ι ℝ k) :
+      b.2 l q = ∫ x in K.closedInterior, f l x * polynomialEvalₗ ι q x ∂μ :=
+    K.polynomialMoment_apply (hf l) q
   refine (existsUnique_congr ?_).mp ((K.momentMap_bijective μ hK k).existsUnique b)
   intro v
   constructor
   · intro h
-    refine ⟨fun i q hq ↦ congrArg (fun z : K.MomentData k ↦ (z.1 i).val ⟨q, hq⟩) h, ?_⟩
-    intro w hw
+    refine ⟨fun i q hq ↦ ?_, fun w hw ↦ ?_⟩
+    · rw [← K.momentMap_fst_apply μ v i ⟨q, hq⟩, h, hb₁]
     rw [integral_finsetSum _ fun l _ ↦
-      (K.integrable_component μ (v.val l)).mul_polynomialEvalₗ (w l),
+        (K.integrable_component μ (v.val l)).mul_polynomialEvalₗ (w l),
       integral_finsetSum _ fun l _ ↦ (hf l).mul_polynomialEvalₗ (w l)]
-    exact Finset.sum_congr rfl fun l _ ↦
-      congrArg (fun z : K.MomentData k ↦ z.2 l ⟨w l, mem_totalDegreeLT.mpr (Or.inr (hw l))⟩) h
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    rw [← K.momentMap_snd_apply μ v l ⟨w l, mem_totalDegreeLT.mpr (Or.inr (hw l))⟩, h, hb₂]
   · rintro ⟨hF, hC⟩
-    refine Prod.ext (funext fun i ↦ Subtype.ext (LinearMap.ext fun q ↦ hF i q q.property))
+    refine Prod.ext (funext fun i ↦ Subtype.ext (LinearMap.ext fun q ↦ ?_))
       (funext fun l ↦ LinearMap.ext fun q ↦ ?_)
+    · rw [momentMap_fst_apply, hb₁]
+      exact hF i q q.property
     -- Recover scalar moments by testing a single component at a time.
     classical
     rcases mem_totalDegreeLT.mp q.property with hq | hdeg
@@ -232,7 +287,7 @@ theorem existsUnique_raviartThomas_of_moments (hK : affineSpan ℝ (Set.range K.
       · intro j _ hj
         simp [w, Pi.single_eq_of_ne hj]
       · simp
-    simpa only [hs, momentMap, b, testMoment, LinearMap.coe_mk, AddHom.coe_mk] using hC _ hw
+    simpa only [hs, momentMap_snd_apply, hb₂] using hC _ hw
 
 /-- The canonical Raviart–Thomas interpolant of a field continuous on the closed simplex
 exists and is unique. It preserves all normal moments through degree `k` on each facet
