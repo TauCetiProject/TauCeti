@@ -5,29 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
 # The log-determinant and the trace of a positive definite matrix
 
-For a real positive definite matrix `A` of size `n`, `log det A ≤ tr A - n`, with equality only
-at `A = 1`: this is `log t ≤ t - 1` summed over the eigenvalues. Applied to the congruence of `S`
-by the inverse square root of `C` it shows that, for positive definite `S` and `C`, the function
-`C ↦ log det C + tr (S * C⁻¹)` has the unique minimizer `C = S`, where its value is
-`log det S + n`. This is the matrix inequality behind the maximum likelihood estimator of the
-covariance of a Gaussian sample.
+For a real or complex positive definite matrix `A` of size `n`, `log det A ≤ tr A - n`, with
+equality only at `A = 1`: this is `log t ≤ t - 1` summed over the eigenvalues. The determinant and
+the trace of such a matrix are real, and the statements take their real parts. Applied to the
+congruence of `S` by the inverse square root of `C`, the inequality shows that, for positive
+definite `S` and `C`, the function `C ↦ log det C + tr (S * C⁻¹)` has the unique minimizer `C = S`,
+where its value is `log det S + n`. For real matrices, this is the matrix inequality behind the
+maximum likelihood estimator of the covariance of a Gaussian sample.
 
 ## Main results
 
-* `Matrix.PosDef.log_det_le_trace_sub_card`, `Matrix.PosDef.log_det_eq_trace_sub_card_iff`:
+* `Matrix.PosDef.log_re_det_le_re_trace_sub_card`,
+  `Matrix.PosDef.log_re_det_eq_re_trace_sub_card_iff`:
   `log det A ≤ tr A - n`, with equality exactly at `A = 1`.
-* `Matrix.PosDef.log_det_add_card_le_log_det_add_trace_mul_inv`,
-  `Matrix.PosDef.log_det_add_card_eq_log_det_add_trace_mul_inv_iff`:
+* `Matrix.PosDef.log_re_det_inv_sqrt_mul_mul_inv_sqrt`: the congruence of `S` by the inverse square
+  root of `C` has log-determinant `log det S - log det C`.
+* `Matrix.PosDef.log_re_det_add_card_le_log_re_det_add_re_trace_mul_inv`,
+  `Matrix.PosDef.log_re_det_add_card_eq_log_re_det_add_re_trace_mul_inv_iff`:
   `log det S + n ≤ log det C + tr (S * C⁻¹)`, with equality exactly at `C = S`.
 
 ## References
@@ -36,32 +40,38 @@ covariance of a Gaussian sample.
   Lemma 3.2.2, p. 69.
 
 Adapted from B. Braams, `lean-CKSD` (https://github.com/bjbraams/lean-CKSD).
+The first inequality for matrices over `RCLike` is as in LML
+(https://github.com/anhhuyalex/LML at commit 93778672ff3007b90105bd134be23350752feb30, Apache 2.0),
+file `LeanMachineLearning/ForMathlib/LinearAlgebra/Matrix/LogDet.lean`
+(`Matrix.PosDef.log_det_le_re_trace_sub_card`).
 -/
 
 public section
 
-open scoped MatrixOrder
+open scoped ComplexOrder MatrixOrder
 
 namespace Matrix
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
 
-/-- For a real positive definite matrix `A` of size `n`, `log det A ≤ tr A - n`. -/
-theorem PosDef.log_det_le_trace_sub_card {A : Matrix ι ι ℝ} (hA : A.PosDef) :
-    Real.log A.det ≤ A.trace - Fintype.card ι :=
-  (Real.log_le_iff_le_exp hA.det_pos).2
-    (by simpa using hA.posSemidef.re_det_le_exp_re_trace_sub_card)
+/-- For a real or complex positive definite matrix `A` of size `n`, `log det A ≤ tr A - n`. The
+determinant and the trace are real numbers, written as real parts. -/
+theorem PosDef.log_re_det_le_re_trace_sub_card {A : Matrix ι ι 𝕜} (hA : A.PosDef) :
+    Real.log (RCLike.re A.det) ≤ RCLike.re A.trace - Fintype.card ι :=
+  (Real.log_le_iff_le_exp (RCLike.pos_iff.1 hA.det_pos).1).2
+    hA.posSemidef.re_det_le_exp_re_trace_sub_card
 
-/-- Equality holds in `log det A ≤ tr A - n` for a real positive definite matrix exactly at the
-identity matrix. -/
-theorem PosDef.log_det_eq_trace_sub_card_iff {A : Matrix ι ι ℝ} (hA : A.PosDef) :
-    Real.log A.det = A.trace - Fintype.card ι ↔ A = 1 := by
+/-- Equality holds in `log det A ≤ tr A - n` for a real or complex positive definite matrix
+exactly at the identity matrix. -/
+theorem PosDef.log_re_det_eq_re_trace_sub_card_iff {A : Matrix ι ι 𝕜} (hA : A.PosDef) :
+    Real.log (RCLike.re A.det) = RCLike.re A.trace - Fintype.card ι ↔ A = 1 := by
   refine ⟨fun he ↦ ?_, by rintro rfl; simp⟩
-  have hlog : Real.log A.det = ∑ i, Real.log (hA.isHermitian.eigenvalues i) := by
-    rw [hA.isHermitian.det_eq_prod_eigenvalues]
+  have hlog : Real.log (RCLike.re A.det) = ∑ i, Real.log (hA.isHermitian.eigenvalues i) := by
+    rw [hA.isHermitian.re_det_eq_prod_eigenvalues]
     exact Real.log_prod fun i _ ↦ (hA.eigenvalues_pos i).ne'
-  have htrace : A.trace - Fintype.card ι = ∑ i, (hA.isHermitian.eigenvalues i - 1) := by
-    rw [hA.isHermitian.trace_eq_sum_eigenvalues, Finset.sum_sub_distrib]
+  have htrace : RCLike.re A.trace - Fintype.card ι =
+      ∑ i, (hA.isHermitian.eigenvalues i - 1) := by
+    rw [hA.isHermitian.re_trace_eq_sum_eigenvalues, Finset.sum_sub_distrib]
     simp
   have hle : ∀ i ∈ Finset.univ, Real.log (hA.isHermitian.eigenvalues i) ≤
       hA.isHermitian.eigenvalues i - 1 :=
@@ -73,28 +83,40 @@ theorem PosDef.log_det_eq_trace_sub_card_iff {A : Matrix ι ι ℝ} (hA : A.PosD
     exact (Real.log_lt_sub_one_of_pos (hA.eigenvalues_pos i) hne).ne
       ((Finset.sum_eq_sum_iff_of_le hle).1 he i (Finset.mem_univ _))
   rw [hA.isHermitian.spectral_theorem, hone]
-  simp
+  simp [Function.comp_def]
 
-/-- For real positive definite matrices `S` and `C` of size `n`,
+/-- For real or complex positive definite matrices `S` and `C`, the log-determinant of the
+congruence of `S` by the inverse square root of `C` is `log det S - log det C`. -/
+theorem PosDef.log_re_det_inv_sqrt_mul_mul_inv_sqrt {S C : Matrix ι ι 𝕜}
+    (hS : S.PosDef) (hC : C.PosDef) :
+    Real.log (RCLike.re ((CFC.sqrt C)⁻¹ * S * (CFC.sqrt C)⁻¹).det) =
+      Real.log (RCLike.re S.det) - Real.log (RCLike.re C.det) := by
+  rw [hC.posSemidef.det_inv_sqrt_mul_mul_inv_sqrt, ← hS.isHermitian.ofReal_re_det,
+    ← hC.isHermitian.ofReal_re_det, ← RCLike.ofReal_div]
+  simp only [RCLike.ofReal_re]
+  exact Real.log_div (RCLike.pos_iff.1 hS.det_pos).1.ne' (RCLike.pos_iff.1 hC.det_pos).1.ne'
+
+/-- For real or complex positive definite matrices `S` and `C` of size `n`,
 `log det S + n ≤ log det C + tr (S * C⁻¹)`: the right-hand side, as a function of `C`, is
 minimal at `C = S`. -/
-theorem PosDef.log_det_add_card_le_log_det_add_trace_mul_inv {S C : Matrix ι ι ℝ}
+theorem PosDef.log_re_det_add_card_le_log_re_det_add_re_trace_mul_inv {S C : Matrix ι ι 𝕜}
     (hS : S.PosDef) (hC : C.PosDef) :
-    Real.log S.det + Fintype.card ι ≤ Real.log C.det + (S * C⁻¹).trace := by
-  have h := (hC.posDef_inv_sqrt_mul_mul_inv_sqrt hS).log_det_le_trace_sub_card
+    Real.log (RCLike.re S.det) + Fintype.card ι ≤
+      Real.log (RCLike.re C.det) + RCLike.re (S * C⁻¹).trace := by
+  have h := (hC.posDef_inv_sqrt_mul_mul_inv_sqrt hS).log_re_det_le_re_trace_sub_card
   rw [hC.posSemidef.trace_inv_sqrt_mul_mul_inv_sqrt,
-    hC.posSemidef.det_inv_sqrt_mul_mul_inv_sqrt, Real.log_div hS.det_pos.ne' hC.det_pos.ne'] at h
+    hS.log_re_det_inv_sqrt_mul_mul_inv_sqrt hC] at h
   linarith
 
-/-- For real positive definite matrices `S` and `C` of size `n`, equality holds in
+/-- For real or complex positive definite matrices `S` and `C` of size `n`, equality holds in
 `log det S + n ≤ log det C + tr (S * C⁻¹)` exactly when `C = S`. -/
-theorem PosDef.log_det_add_card_eq_log_det_add_trace_mul_inv_iff {S C : Matrix ι ι ℝ}
+theorem PosDef.log_re_det_add_card_eq_log_re_det_add_re_trace_mul_inv_iff {S C : Matrix ι ι 𝕜}
     (hS : S.PosDef) (hC : C.PosDef) :
-    Real.log S.det + Fintype.card ι = Real.log C.det + (S * C⁻¹).trace ↔ C = S := by
-  have h := (hC.posDef_inv_sqrt_mul_mul_inv_sqrt hS).log_det_eq_trace_sub_card_iff
+    Real.log (RCLike.re S.det) + Fintype.card ι =
+      Real.log (RCLike.re C.det) + RCLike.re (S * C⁻¹).trace ↔ C = S := by
+  have h := (hC.posDef_inv_sqrt_mul_mul_inv_sqrt hS).log_re_det_eq_re_trace_sub_card_iff
   rw [hC.posSemidef.trace_inv_sqrt_mul_mul_inv_sqrt,
-    hC.posSemidef.det_inv_sqrt_mul_mul_inv_sqrt, Real.log_div hS.det_pos.ne' hC.det_pos.ne',
-    hC.inv_sqrt_mul_mul_inv_sqrt_eq_one_iff] at h
+    hS.log_re_det_inv_sqrt_mul_mul_inv_sqrt hC, hC.inv_sqrt_mul_mul_inv_sqrt_eq_one_iff] at h
   rw [← h]
   constructor <;> intro h' <;> linarith
 

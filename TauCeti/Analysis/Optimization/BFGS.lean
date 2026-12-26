@@ -314,7 +314,9 @@ theorem exists_frequently_le_inner_sq_div (hrun : IsBFGSRun f c₁ c₂ x B α) 
       linarith [hdrop (N + j) (Nat.le_add_right N j)]
   -- But `ψ` stays above the dimension.
   have hlow (k : ℕ) : 0 ≤ ψ k := by
-    linarith [(hrun.posDef hc₂ k).log_det_le_trace_sub_card,
+    have hlog := (hrun.posDef hc₂ k).log_re_det_le_re_trace_sub_card
+    simp only [RCLike.re_to_real] at hlog
+    linarith [hlog,
       (Nat.cast_nonneg (Fintype.card ι) : (0 : ℝ) ≤ _)]
   have h := hle (⌈ψ N⌉₊ + 1)
   push_cast at h
