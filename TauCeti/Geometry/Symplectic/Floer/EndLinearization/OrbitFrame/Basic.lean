@@ -8,7 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 public import TauCeti.Geometry.Symplectic.FrameTrivialization
 public import TauCeti.Geometry.Manifold.Flow.Periodic
+import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LinearFamily
 
 /-!
 # Unitary frames near a periodic orbit
@@ -35,6 +38,9 @@ the index theory of cylindrical ends applies:
 * the frame carries its propagator to the linearized flow along the orbit, read forwards
   (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.apply_dysonSeriesLeft`) and over the previous
   period (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.apply_sub_one_dysonSeriesLeft`).
+
+A `C⁴` loop `g_t : F → F` of unitary automorphisms changes a unitary frame near the orbit into
+another (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.comp_unitary_loop`).
 
 ## References
 
@@ -114,6 +120,31 @@ theorem im_inner_trivializedCoeff_add_eq_zero (hω : ω.IsNondegenerate)
     (h.contDiff.differentiable (by norm_num) t) (h.isInvertible t)
     (fun r v w ↦ (hω.symplecticFormAt_apply x _ _).trans (h.eval₂_apply r v w))
     (fun v w ↦ by simp) v w
+
+omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] in
+/-- **Change of the frame by a unitary loop.** If `Θ` is a unitary frame near an orbit, with the
+family `Ψ`, and `g_t` is a `C⁴` loop of unitary automorphisms of `F`, then `Θ_t(y) ∘ g_t` is a
+unitary frame near the orbit, with the family `Ψ_t ∘ g_t`. -/
+theorem comp_unitary_loop [FiniteDimensional ℂ F] (h : IsUnitaryOrbitFrame ω J G x Θ Ψ)
+    {g : ℝ → F ≃ₗᵢ[ℂ] F} (hg : ∀ v, ContDiff ℝ 4 fun t ↦ g t v) (hgp : Periodic g 1) :
+    ω.IsUnitaryOrbitFrame J G x
+      (fun t y ↦ Θ t y ∘L (g t : F →L[ℂ] F).restrictScalars ℝ)
+      (fun t ↦ Ψ t ∘L (g t : F →L[ℂ] F).restrictScalars ℝ) where
+  contMDiffAt v t := by
+    have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
+    exact contMDiffAt_totalSpaceMk_comp_of_linear (b := fun p : ℝ × M ↦ p.2)
+      (fun w p ↦ Θ p.1 p.2 w) (fun p ↦ ⟨Θ p.1 p.2, fun _ ↦ rfl⟩) (fun w ↦ h.contMDiffAt w t)
+      ((((hg v).of_le (by norm_num)).contMDiff.comp contMDiff_fst).contMDiffAt) contMDiffAt_id
+  apply_flow t v := h.apply_flow t (g t v)
+  apply_I_smul t v := (h.apply_I_smul t (g t v)).trans (congrArg _ (map_smul (g t) _ v).symm)
+  mfderiv_add_one t v := by simpa [hgp t] using h.mfderiv_add_one t (g t v)
+  contDiff := by
+    have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
+    exact h.contDiff.clm_comp (contDiff_clm_apply_iff.2 hg)
+  isInvertible t := (h.isInvertible t).comp
+    ⟨(g t).toContinuousLinearEquiv.restrictScalars ℝ, rfl⟩
+  eval₂_apply t v w := (h.eval₂_apply t (g t v) (g t w)).trans
+    (congrArg Complex.im ((g t).inner_map_map v w))
 
 variable (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, ω.hamiltonianVectorField (G p.1) p.2⟩ : TangentBundle I M)))
