@@ -41,6 +41,8 @@ all of which a construction transporting a group of matrices along a change of s
   says that every invertible matrix comes from the subring `⊤`, and
   `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares the subrings on the two sides
   of a ring hom.
+* `Matrix.GeneralLinearGroup.scalar_mem_range_map_iff_of_injective`: along an injective ring hom, an
+  invertible scalar matrix comes from the source exactly when its scalar does.
 * `Matrix.GeneralLinearGroup.exists_map_eq_of_forall_map_eq`: descent of an invertible matrix fixed
   by ring endomorphisms whose common fixed points lie in the range of `f`.
 * `Matrix.GeneralLinearGroup.map_star`: change of scalars along a homomorphism of star rings
@@ -54,6 +56,8 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.map_mul_mul_eq_mul_mul` and
   `Matrix.GeneralLinearGroup.map_inv_mul_eq_mul_inv`:
   invertible horizontal matrices satisfying `σ(G) A = B G` compose and invert.
+* `Matrix.GeneralLinearGroup.map_map_mul_map_eq_map_mul_map_of_semiconj`: a change of scalars
+  intertwining two endomorphisms carries horizontal matrices to horizontal matrices.
 * `Matrix.GeneralLinearGroup.val_map_inv_mul_eq_mul_val_inv_of_gauge_eq` gives the
   inverse horizontal equation in matrices from a gauge identity in the group.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
@@ -189,6 +193,20 @@ theorem mem_range_map_iff_of_injective {f : R →+* S} (hf : Function.Injective 
         Units.mul_inv]
     · simp only [Matrix.map_mul, hM', hN', Matrix.map_one _ (map_zero f) (map_one f),
         Units.inv_mul]
+
+/-- Along an injective ring hom `f : R →+* S`, an invertible scalar matrix of nonzero size over `S`
+comes from an invertible matrix over `R` exactly when its scalar comes from a unit of `R`. -/
+theorem scalar_mem_range_map_iff_of_injective [Nonempty n] {f : R →+* S}
+    (hf : Function.Injective f) {u : Sˣ} :
+    scalar n u ∈ (Matrix.GeneralLinearGroup.map (n := n) f).range ↔
+      u ∈ (Units.map (f : R →* S)).range := by
+  refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦ ⟨scalar n w, by rw [map_scalar, hw]⟩⟩
+  let i := Classical.arbitrary n
+  rw [mem_range_map_iff_of_injective hf] at h
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := h.imp (· i i) (· i i)
+  rw [← map_inv] at hb
+  simp only [coe_scalar, Matrix.scalar_apply, Matrix.diagonal_apply_eq] at ha hb
+  exact ⟨⟨a, b, hf (by simp [ha, hb]), hf (by simp [ha, hb])⟩, Units.ext ha⟩
 
 /-- **Descent of invertible matrices.** Let `f : R →+* S` be injective, and let `ρ t` be ring
 endomorphisms of `S` whose common fixed points lie in the range of `f`. An invertible matrix over
@@ -503,6 +521,15 @@ theorem map_mul_scalar_inv_mul_map_algebraMap_scalar_mul_eq_mul
   rw [map_mul, map_mul, map_scalar, map_scalar, mul_assoc,
     scalar_map_inv_mul_scalar_mul_eq_mul_scalar_inv hq, ← mul_assoc, hF, mul_assoc]
 
+/-- A horizontal matrix stays horizontal under a change of scalars intertwining the two
+endomorphisms: if `σR(B) A = A' B` and `ρ ∘ σR = σS ∘ ρ`, then `σS(ρ B) ρ(A) = ρ(A') ρ(B)`. -/
+theorem map_map_mul_map_eq_map_mul_map_of_semiconj (ρ : R →+* S) {σR : R →+* R}
+    {σS : S →+* S} (hσ : Function.Semiconj ρ σR σS) {A A' B : GL n R}
+    (hB : map σR B * A = A' * B) :
+    map σS (map ρ B) * map ρ A = map ρ A' * map ρ B := by
+  have hσ' : σS.comp ρ = ρ.comp σR := RingHom.ext fun x ↦ (hσ x).symm
+  rw [← map_comp_apply, ← map_comp, hσ', map_comp, map_comp_apply, ← map_mul, hB, map_mul]
+
 /-- Transport a matrix equation along an algebra homomorphism intertwining two endomorphisms. -/
 theorem map_map_mul_map_algebraMap_eq_of_semiconj {K R S T n : Type*}
     [CommRing K] [CommRing R] [CommRing S] [CommRing T]
@@ -515,12 +542,9 @@ theorem map_map_mul_map_algebraMap_eq_of_semiconj {K R S T n : Type*}
     GeneralLinearGroup.map (σT : T →+* T) (GeneralLinearGroup.map (ρ : S →+* T) F) *
       GeneralLinearGroup.map (algebraMap K T) C =
       GeneralLinearGroup.map (ιT : R →+* T) A * GeneralLinearGroup.map (ρ : S →+* T) F := by
-  have hσ' : (ρ : S →+* T).comp (σS : S →+* S) =
-      (σT : T →+* T).comp (ρ : S →+* T) := RingHom.ext fun x => hσ x
   have hι' : (ρ : S →+* T).comp (ιR : R →+* S) = (ιT : R →+* T) := RingHom.ext hι
-  have h := congrArg (GeneralLinearGroup.map (ρ : S →+* T)) hF
-  simp only [map_mul, map_algHom_map_algebraMap] at h
-  simpa only [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp, hσ', hι'] using h
+  rw [← hι', map_comp, MonoidHom.comp_apply, ← map_algHom_map_algebraMap ρ C]
+  exact map_map_mul_map_eq_map_mul_map_of_semiconj (ρ : S →+* T) hσ hF
 
 end Matrix.GeneralLinearGroup
 

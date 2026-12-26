@@ -50,6 +50,8 @@ its cohomology classes. Consequently, the comparison identifies a bounded comple
   cohomology is additive on distinguished triangles of the derived category.
 * `TauCeti.AbelianK0.boundedDerivedK0Equiv_symm_of`: the inverse comparison is the alternating
   class of the cohomology.
+* `TauCeti.AbelianK0.boundedDerivedK0Equiv_symm_of_Qh_quotient`: on a bounded complex, the inverse
+  comparison is also the alternating class of the terms.
 * `TauCeti.TriangulatedK0.of_eq_sum_homology`: in triangulated `K₀` of the bounded derived
   category, the class of a bounded complex is the alternating sum of the classes of its cohomology
   objects placed in degree zero.
@@ -217,11 +219,12 @@ private lemma lift_boundedDerivedHomologyEulerChar_comp_toBoundedDerivedK0 :
       Units.val_one, one_smul, AddMonoidHom.id_apply]
     exact of_congr ((DerivedCategory.singleFunctorCompHomologyFunctorIso A 0).app X)
 
-/-- Every class in triangulated `K₀` of the bounded derived category comes from abelian `K₀`: it
-is a class in the bounded homotopy category, where the class of a complex is the alternating sum of
-the classes of its terms. -/
-private lemma toBoundedDerivedK0_surjective :
-    Function.Surjective (toBoundedDerivedK0 (A := A)) := by
+/-- Localizing the bounded homotopy category to the bounded derived category corresponds, under
+`TauCeti.SplitK0.boundedHomotopyEquiv` and `TauCeti.AbelianK0.toBoundedDerivedK0`, to the comparison
+from split to abelian `K₀`. -/
+theorem map_Qh_boundedHomotopyEquiv (x : SplitK0 A) :
+    TriangulatedK0.map (DerivedCategory.Bounded.Qh A) (SplitK0.boundedHomotopyEquiv A x) =
+      toBoundedDerivedK0 (fromSplit A x) := by
   have hcomp : (TriangulatedK0.map (DerivedCategory.Bounded.Qh A)).comp
       (SplitK0.boundedHomotopyEquiv A).toAddMonoidHom = toBoundedDerivedK0.comp (fromSplit A) :=
     SplitK0.hom_ext fun X ↦ by
@@ -230,11 +233,17 @@ private lemma toBoundedDerivedK0_surjective :
         toBoundedDerivedK0_of]
       exact TriangulatedK0.of_congr
         ((DerivedCategory.Bounded.singleFunctorCompQhIso A 0).app X)
+  exact DFunLike.congr_fun hcomp x
+
+/-- Every class in triangulated `K₀` of the bounded derived category comes from abelian `K₀`: it
+is a class in the bounded homotopy category, where the class of a complex is the alternating sum of
+the classes of its terms. -/
+private lemma toBoundedDerivedK0_surjective :
+    Function.Surjective (toBoundedDerivedK0 (A := A)) := by
   refine TriangulatedK0.surjective_of_forall_of_mem_range fun Y => ?_
   refine ⟨fromSplit A ((SplitK0.boundedHomotopyEquiv A).symm
     (TriangulatedK0.of ((DerivedCategory.Bounded.Qh A).objPreimage Y))), ?_⟩
-  rw [← AddMonoidHom.comp_apply, ← hcomp, AddMonoidHom.comp_apply,
-    AddEquiv.coe_toAddMonoidHom, AddEquiv.apply_symm_apply, TriangulatedK0.map_of]
+  rw [← map_Qh_boundedHomotopyEquiv, AddEquiv.apply_symm_apply, TriangulatedK0.map_of]
   exact TriangulatedK0.of_congr ((DerivedCategory.Bounded.Qh A).objObjPreimageIso Y)
 
 variable (A) in
@@ -287,6 +296,21 @@ theorem boundedDerivedK0Equiv_symm_of (X : DerivedCategory.Bounded A) {s : Finse
       ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X.obj) := by
   rw [boundedDerivedK0Equiv, AddMonoidHom.toAddEquiv_symm_apply, TriangulatedK0.lift_of,
     boundedDerivedHomologyEulerChar_obj _ hs]
+
+/-- The inverse of `TauCeti.AbelianK0.boundedDerivedK0Equiv` sends the class of a bounded complex
+`K` to the alternating sum of the classes of its terms, over any finite set of degrees outside which
+`K` vanishes. By `TauCeti.AbelianK0.boundedDerivedK0Equiv_symm_of` it is also the alternating sum of
+the classes of the cohomology objects. -/
+theorem boundedDerivedK0Equiv_symm_of_Qh_quotient (K : CochainComplex.Bounded A) {s : Finset ℤ}
+    (hs : ∀ n ∉ s, IsZero (K.obj.X n)) :
+    (boundedDerivedK0Equiv A).symm (TriangulatedK0.of ((DerivedCategory.Bounded.Qh A).obj
+        ((HomotopyCategory.Bounded.quotient A).obj K))) =
+      ∑ n ∈ s, (n.negOnePow : ℤ) • of (K.obj.X n) := by
+  rw [AddEquiv.symm_apply_eq, ← TriangulatedK0.map_of,
+    ← (SplitK0.boundedHomotopyEquiv A).apply_symm_apply (TriangulatedK0.of _),
+    map_Qh_boundedHomotopyEquiv, SplitK0.boundedHomotopyEquiv_symm_of_quotient_obj K hs,
+    ← boundedDerivedK0Equiv_toAddMonoidHom]
+  simp [SplitK0.eulerChar_def]
 
 /-- **`boundedDerivedK0Equiv` is `heartK0Equiv` for the standard heart.** Triangulated `K₀` of the
 bounded derived category is identified with abelian `K₀` both through `A`

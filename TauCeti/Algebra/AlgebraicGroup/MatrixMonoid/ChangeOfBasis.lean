@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Representation
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.TensorProduct.Free
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 import TauCeti.Data.Matrix.Mul
 import TauCeti.RingTheory.TensorProduct.Free
 
@@ -109,20 +110,19 @@ private noncomputable def conjBialgHom (hPQ : P * Q = 1) (hQP : Q * P = 1) :
     coordinateBialgebra R κ →ₐc[R] coordinateBialgebra R ι :=
   BialgHom.ofAlgHom (conjAlgHom P Q)
     (algHom_ext_pointToMatrix <| by
-      rw [pointToMatrix_toConv_comp_conjAlgHom, ← map_genericMatrix_eq_pointToMatrix,
-        ← map_genericMatrix_eq_pointToMatrix, map_counitAlgHom_genericMatrix,
+      rw [← map_genericMatrix_eq_pointToMatrix, ← map_genericMatrix_eq_pointToMatrix,
+        AlgHom.coe_comp, ← Matrix.map_map, map_conjAlgHom_genericMatrix,
         map_counitAlgHom_genericMatrix]
-      simp [hPQ])
+      exact Matrix.map_map_algebraMap_mul_mul_map_algebraMap_eq_one _
+        (map_counitAlgHom_genericMatrix R ι) hPQ)
     (algHom_ext_pointToMatrix <| by
       -- Both sides are computed on the generic matrix `X'`: the left side is `(P X Q)_L (P X Q)_R`
       -- and the right side is `Δ (P X Q) = P (X_L X_R) Q`.
       rw [← map_genericMatrix_eq_pointToMatrix, ← map_genericMatrix_eq_pointToMatrix,
-        map_tensorMap_comp_comulAlgHom_genericMatrix, AlgHom.coe_comp, ← Matrix.map_map,
-        map_conjAlgHom_genericMatrix]
-      simp only [Matrix.map_map_algebraMap_mul_mul_map_algebraMap, map_comulAlgHom_genericMatrix]
-      simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc (Q.map _) (P.map _), Matrix.map_mul_map_eq_one Q _ hQP,
-        Matrix.one_mul])
+        Matrix.map_tensorMap_comp_comulAlgHom _ (map_comulAlgHom_genericMatrix R κ),
+        AlgHom.coe_comp, ← Matrix.map_map, map_conjAlgHom_genericMatrix]
+      exact (Matrix.map_map_algebraMap_mul_mul_map_algebraMap_eq_mul _ _ _
+        (map_comulAlgHom_genericMatrix R ι) hQP).symm)
 
 /-- The substitutions `X ↦ Q X' P` and `X' ↦ P X Q` are inverse when `Q P = 1`. -/
 private theorem conjAlgHom_comp_conjAlgHom (h : Q * P = 1) :

@@ -8,6 +8,9 @@ module
 public import TauCeti.InformationTheory.KullbackLeibler.Gaussian
 public import TauCeti.Statistics.Minimax.Fano
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.InformationTheory.Hamming
+import TauCeti.InformationTheory.Hamming
+import TauCeti.Statistics.Minimax.Assouad
 import TauCeti.Statistics.Minimax.LeCam
 
 /-!
@@ -15,10 +18,11 @@ import TauCeti.Statistics.Minimax.LeCam
 
 In the Gaussian location experiment `Y = f + σ ξ` on a Euclidean space, with `ξ` standard
 Gaussian and `σ ≠ 0`, the relative entropy between the laws at `a` and `b` is
-`‖a - b‖² / (2 σ²)`. With this value Fano's method and Le Cam's two-point method become lower
-bounds for the minimax risk, under the squared distance loss, of the experiment restricted to
-any set `{f | p f}` of means: the hypotheses are a separated finite family in the set, in a ball
-around a reference point, respectively two separated points of the set.
+`‖a - b‖² / (2 σ²)`. With this value Fano's method, Le Cam's two-point method and
+Assouad's lemma become lower bounds for the minimax risk, under the squared distance loss, of the
+experiment restricted to any set `{f | p f}` of means: the hypotheses are a separated finite family
+in the set, in a ball around a reference point, respectively two separated points of the set,
+respectively a cube of points of the set.
 
 ## Main results
 
@@ -29,6 +33,10 @@ around a reference point, respectively two separated points of the set.
 * `TauCeti.minimaxRisk_gaussianLocationKernel_ge_of_klDiv`: Le Cam's two-point method. For two
   means at distance at least `2 s` with `‖f₀ - f₁‖² / (2 σ²) ≤ α`, the minimax risk is at least
   `s² max (exp (-α) / 4) ((1 - √(α / 2)) / 2)`.
+* `TauCeti.minimaxRisk_gaussianLocationKernel_ge_of_assouad`: Assouad's lemma. For means `θ ω`
+  indexed by the cube `κ → Bool` with `c * hammingDist ω ω' ≤ ‖θ ω - θ ω'‖²` and
+  `‖θ ω - θ ω'‖² / (2 σ²) ≤ α` for neighbours, the minimax risk is at least
+  `(c / 8) |κ| max (exp (-α) / 2) (1 - √(α / 2))`.
 
 ## References
 
@@ -112,6 +120,33 @@ theorem minimaxRisk_gaussianLocationKernel_ge_of_klDiv (hσ : σ ≠ 0) {f₀ f�
     (le_trans (by positivity) hα)
     (by rw [Kernel.comap_apply, Kernel.comap_apply, klDiv_gaussianLocationKernel hσ]
         exact ENNReal.ofReal_le_ofReal hα)
+  simpa only [dist_eq_norm] using h
+
+/-- **Assouad's lemma in a Gaussian location model.** Let `θ ω`, for `ω` in the cube `κ → Bool`, be
+means satisfying `p` with `c * hammingDist ω ω' ≤ ‖θ ω - θ ω'‖²`, and with
+`‖θ ω - θ ω'‖² / (2 σ²) ≤ α` for vertices at Hamming distance `1`. Then the minimax risk of the
+experiment `Y = f + σ ξ`, `p f`, under the squared distance loss is at least
+`(c / 8) |κ| max (exp (-α) / 2) (1 - √(α / 2))`. -/
+theorem minimaxRisk_gaussianLocationKernel_ge_of_assouad (hσ : σ ≠ 0) {κ : Type*} [Fintype κ]
+    {θ : (κ → Bool) → EuclideanSpace ℝ ι} (hp : ∀ ω, p (θ ω)) {c α : ℝ}
+    (hθ : ∀ ω ω', c * hammingDist ω ω' ≤ ‖θ ω - θ ω'‖ ^ 2)
+    (hα : ∀ ω ω', hammingDist ω ω' = 1 → ‖θ ω - θ ω'‖ ^ 2 / (2 * σ ^ 2) ≤ α) :
+    ENNReal.ofReal (c / 8 * Fintype.card κ * max (Real.exp (-α) / 2) (1 - √(α / 2))) ≤
+      minimaxRisk
+        (fun (f : {f // p f}) (a : EuclideanSpace ℝ ι) ↦ ENNReal.ofReal (‖a - f.val‖ ^ 2))
+        ((gaussianLocationKernel (EuclideanSpace ℝ ι) σ).comap Subtype.val
+          measurable_subtypeVal) := by
+  classical
+  rcases isEmpty_or_nonempty κ with hκ | ⟨⟨j⟩⟩
+  · simp
+  have hα0 : 0 ≤ α := le_trans (by positivity) <|
+    hα _ _ (hammingDist_update_eq_one (fun _ ↦ false) j (b := true) (by simp))
+  have h := minimaxRisk_ge_of_assouad_klDiv ((gaussianLocationKernel (EuclideanSpace ℝ ι) σ).comap
+    Subtype.val measurable_subtypeVal) Subtype.val (fun ω ↦ ⟨θ ω, hp ω⟩) (c := c)
+    (by simpa only [dist_eq_norm] using hθ) hα0
+    (fun ω ω' h ↦ by
+      rw [Kernel.comap_apply, Kernel.comap_apply, klDiv_gaussianLocationKernel hσ]
+      exact ENNReal.ofReal_le_ofReal (hα ω ω' h))
   simpa only [dist_eq_norm] using h
 
 end TauCeti

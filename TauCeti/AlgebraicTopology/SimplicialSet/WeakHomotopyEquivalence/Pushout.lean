@@ -21,6 +21,8 @@ nor any finiteness or Kan condition on the simplicial sets which are glued.
 * `SSet.isWeakHomotopyEquivalence_of_isPushout_of_isPushout`, the **gluing lemma**: a map of spans
   `B ⟵ A ⟶ C`, in which the legs `A ⟶ B` are monomorphisms, whose three components are weak
   homotopy equivalences induces a weak homotopy equivalence of the pushouts.
+  `SSet.isWeakHomotopyEquivalence_pre_app_of_isPushout_of_isPushout` is the same statement for the
+  maps into one fixed Kan complex.
 * `SSet.isWeakHomotopyEquivalence_inl_of_isPushout`, **left properness**: weak homotopy
   equivalences are stable under cobase change along monomorphisms.
 * `SSet.isWeakHomotopyEquivalence_of_sup_eq_top`: let a map send two subcomplexes `A` and `B`
@@ -62,10 +64,37 @@ namespace SSet
 
 variable {X Y : SSet.{u}}
 
+/-- The gluing lemma for maps into a fixed Kan complex `Z`. Consider a map from the span
+`B ⟵ A ⟶ C` to the span `B' ⟵ A' ⟶ C'`, where `A ⟶ B` and `A' ⟶ B'` are monomorphisms. If
+restriction of maps into `Z` along each of its three components is a weak homotopy equivalence, then
+so is restriction along the induced map of the pushouts. The compatibility `g ≫ c = a ≫ g'` of the
+map of spans is not assumed, since it follows from the others: `C' ⟶ P'` is a monomorphism. -/
+theorem isWeakHomotopyEquivalence_pre_app_of_isPushout_of_isPushout
+    {A B C P A' B' C' P' : SSet.{u}} {i : A ⟶ B} {g : A ⟶ C} {l : B ⟶ P} {r : C ⟶ P}
+    {i' : A' ⟶ B'} {g' : A' ⟶ C'} {l' : B' ⟶ P'} {r' : C' ⟶ P'} [Mono i] [Mono i']
+    (sq : IsPushout i g l r) (sq' : IsPushout i' g' l' r')
+    {a : A ⟶ A'} {b : B ⟶ B'} {c : C ⟶ C'} {f : P ⟶ P'} (Z : SSet.{u}) [KanComplex Z]
+    [IsWeakHomotopyEquivalence ((pre a).app Z)] [IsWeakHomotopyEquivalence ((pre b).app Z)]
+    [IsWeakHomotopyEquivalence ((pre c).app Z)]
+    (hi : i ≫ b = a ≫ i') (hl : l ≫ f = b ≫ l') (hr : r ≫ f = c ≫ r') :
+    IsWeakHomotopyEquivalence ((pre f).app Z) := by
+  have : Mono r' :=
+    (monomorphisms SSet.{u}).of_isPushout sq'.flip (monomorphisms.infer_property i')
+  have hg : g ≫ c = a ≫ g' := by
+    rw [← cancel_mono r', Category.assoc, ← hr, ← sq.w_assoc, hl, reassoc_of% hi, sq'.w,
+      Category.assoc]
+  have hZ {U V V' W : SSet.{u}} {s : U ⟶ V} {t : V ⟶ W} {s' : U ⟶ V'} {t' : V' ⟶ W}
+      (h : s ≫ t = s' ≫ t') :
+      (pre t).app Z ≫ (pre s).app Z = (pre t').app Z ≫ (pre s').app Z := by
+    rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← pre_map, ← pre_map, h]
+  exact isWeakHomotopyEquivalence_of_isPullback_of_isPullback
+    (sq'.isPullback_pre_app Z) (sq.isPullback_pre_app Z) (e := (pre b).app Z)
+    (x := (pre a).app Z) (y := (pre c).app Z) (f := (pre f).app Z)
+    (hZ hi) (hZ hg) (hZ hl) (hZ hr)
+
 /-- **The gluing lemma.** Consider a map from the span `B ⟵ A ⟶ C` to the span `B' ⟵ A' ⟶ C'`,
 where `A ⟶ B` and `A' ⟶ B'` are monomorphisms. If its three components are weak homotopy
-equivalences, then so is the induced map of the pushouts. The compatibility `g ≫ c = a ≫ g'` of the
-map of spans is not assumed, since it follows from the others: `C' ⟶ P'` is a monomorphism. -/
+equivalences, then so is the induced map of the pushouts. -/
 theorem isWeakHomotopyEquivalence_of_isPushout_of_isPushout {A B C P A' B' C' P' : SSet.{u}}
     {i : A ⟶ B} {g : A ⟶ C} {l : B ⟶ P} {r : C ⟶ P}
     {i' : A' ⟶ B'} {g' : A' ⟶ C'} {l' : B' ⟶ P'} {r' : C' ⟶ P'} [Mono i] [Mono i']
@@ -74,21 +103,9 @@ theorem isWeakHomotopyEquivalence_of_isPushout_of_isPushout {A B C P A' B' C' P'
     [IsWeakHomotopyEquivalence a] [IsWeakHomotopyEquivalence b] [IsWeakHomotopyEquivalence c]
     (hi : i ≫ b = a ≫ i') (hl : l ≫ f = b ≫ l') (hr : r ≫ f = c ≫ r') :
     IsWeakHomotopyEquivalence f where
-  bijective_mapπ₀_pre_app Z _ := by
-    have : Mono r' :=
-      (monomorphisms SSet.{u}).of_isPushout sq'.flip (monomorphisms.infer_property i')
-    have hg : g ≫ c = a ≫ g' := by
-      rw [← cancel_mono r', Category.assoc, ← hr, ← sq.w_assoc, hl, reassoc_of% hi, sq'.w,
-        Category.assoc]
-    have hZ {U V V' W : SSet.{u}} {s : U ⟶ V} {t : V ⟶ W} {s' : U ⟶ V'} {t' : V' ⟶ W}
-        (h : s ≫ t = s' ≫ t') :
-        (pre t).app Z ≫ (pre s).app Z = (pre t').app Z ≫ (pre s').app Z := by
-      rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← pre_map, ← pre_map, h]
-    have := isWeakHomotopyEquivalence_of_isPullback_of_isPullback
-      (sq'.isPullback_pre_app Z) (sq.isPullback_pre_app Z) (e := (pre b).app Z)
-      (x := (pre a).app Z) (y := (pre c).app Z) (f := (pre f).app Z)
-      (hZ hi) (hZ hg) (hZ hl) (hZ hr)
-    exact IsWeakHomotopyEquivalence.bijective_mapπ₀ _
+  bijective_mapπ₀_pre_app Z _ :=
+    have := isWeakHomotopyEquivalence_pre_app_of_isPushout_of_isPushout sq sq' Z hi hl hr
+    IsWeakHomotopyEquivalence.bijective_mapπ₀ _
 
 /-- **Left properness**: the cobase change of a weak homotopy equivalence `g : A ⟶ C` along a
 monomorphism `A ⟶ B` is a weak homotopy equivalence. -/
