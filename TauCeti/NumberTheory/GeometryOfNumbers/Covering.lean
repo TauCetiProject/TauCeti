@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Algebra.Module.ZLattice.Scaling
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.Deviation
 import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.Mass
+import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 
 /-!
 # Covering a Euclidean space by a lattice and the first minimum of its dual
@@ -109,24 +112,20 @@ private theorem exists_norm_sub_lt_of_tsum_gaussian_outside_le [FiniteDimensiona
     have h := (abs_le.mp hdev').1
     nlinarith only [h, hu, hvol]
   -- The two bounds `1 - R ≤ κ (1 + R)` and `R ≤ κ (1 + R)` force `κ ≥ 1 / 3`.
-  rcases le_or_gt κ 0 with hκ0 | hκ0
-  · linarith [mul_nonpos_of_nonpos_of_nonneg hκ0 (by linarith : 0 ≤ 1 + R)]
-  · nlinarith only [hlow, hR, hR0, hκ, hκ0, mul_le_mul_of_nonneg_left hR hκ0.le]
+  nlinarith only [hlow, hR, hR0, hκ]
 
 /-- The Gaussian tail at radius `√(dim / 2)` costs at most `8 / 27` of the centred mass in
 dimension at least three. -/
-private theorem tsum_gaussian_outside_sqrt_half_finrank_le [FiniteDimensional ℝ E]
-    (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] (hn : 3 ≤ finrank ℝ E) (u : E) :
+private theorem tsum_gaussian_outside_sqrt_half_finrank_le (L : Submodule ℤ E)
+    [DiscreteTopology L] [IsZLattice ℝ L] (hn : 3 ≤ finrank ℝ E) (u : E) :
     (∑' x : {x : L // √((finrank ℝ E : ℝ) / 2) ≤ ‖u + (x : E)‖},
       exp (-π * ‖u + (x.val : E)‖ ^ 2)) ≤ (8 / 27) * gaussianSum L 1 0 := by
-  have h_exp : (3 : ℝ) < exp (9 / 8) := by
-    refine lt_of_lt_of_le ?_ (sum_le_exp_of_nonneg (by norm_num) 5)
-    norm_num [Finset.sum_range_succ, Nat.factorial]
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   have hbase : 2 * exp (-3 * π / 8) ≤ (2 / 3 : ℝ) := by
-    have h := h_exp.trans (exp_lt_exp.mpr (by linarith [pi_gt_three] : 9 / 8 < 3 * π / 8))
-    have hi := inv_anti₀ (by norm_num : (0 : ℝ) < 3) h.le
+    have h : 3 < exp (3 * π / 8) := (log_lt_iff_lt_exp (by norm_num)).1
+      (by linarith [log_three_lt_d9, pi_gt_three])
     rw [neg_mul, neg_div, exp_neg]
-    linarith
+    linarith [inv_anti₀ (by norm_num) h.le]
   have hpow : (2 * exp (-3 * π / 8)) ^ finrank ℝ E ≤ (8 / 27 : ℝ) := calc
     _ ≤ (2 / 3 : ℝ) ^ finrank ℝ E := pow_le_pow_left₀ (by positivity) hbase _
     _ ≤ (2 / 3 : ℝ) ^ 3 := pow_le_pow_of_le_one (by norm_num) (by norm_num) hn
@@ -144,16 +143,9 @@ private theorem tsum_gaussian_outside_sqrt_half_finrank_le [FiniteDimensional �
 /-- The Gaussian tail factor at radius `√dim` is less than `1 / 3` in positive dimension. -/
 private theorem three_mul_two_mul_exp_pow_lt_one {n : ℕ} (hn : n ≠ 0) :
     3 * (2 * exp (-3 * π / 4)) ^ n < 1 := by
-  have h_exp : (8 : ℝ) < exp (9 / 4) := by
-    refine lt_of_lt_of_le ?_ (sum_le_exp_of_nonneg (by norm_num) 5)
-    norm_num [Finset.sum_range_succ, Nat.factorial]
-  have hbase : 2 * exp (-3 * π / 4) ≤ (1 / 4 : ℝ) := by
-    have h := h_exp.trans (exp_lt_exp.mpr (by linarith [pi_gt_three] : 9 / 4 < 3 * π / 4))
-    have hi := inv_anti₀ (by norm_num : (0 : ℝ) < 8) h.le
-    rw [neg_mul, neg_div, exp_neg]
-    linarith
+  have hbase := TauCeti.two_mul_exp_neg_three_pi_div_four_lt_one_div_four
   have hpow : (2 * exp (-3 * π / 4)) ^ n ≤ 2 * exp (-3 * π / 4) :=
-    pow_le_of_le_one (by positivity) (hbase.trans (by norm_num)) hn
+    pow_le_of_le_one (by positivity) (hbase.le.trans (by norm_num)) hn
   linarith
 
 /-- Rescaled form of Regev's covering argument: under its Gaussian tail hypothesis at
@@ -201,22 +193,16 @@ theorem _root_.Submodule.inv_two_mul_norm_le_norm_sub_of_mem_dual (L : Submodule
   rcases eq_or_ne y 0 with rfl | hy0
   · simp
   obtain ⟨m, hm⟩ := mem_dual.1 hy x hx
-  have hpair : ⟪y, (2 * ‖y‖ ^ 2)⁻¹ • y - x⟫ = 1 / 2 - m := by
+  have hpair : ⟪y, (2 * ‖y‖ ^ 2)⁻¹ • y - x⟫ = 2⁻¹ - m := by
     rw [inner_sub_right, inner_smul_right, real_inner_self_eq_norm_sq, hm]
     field_simp
-  -- An integer is at distance at least `1 / 2` from `1 / 2`.
-  have hhalf : (1 / 2 : ℝ) ≤ |1 / 2 - (m : ℝ)| := by
-    rcases le_or_gt m 0 with h | h
-    · have h' : (m : ℝ) ≤ 0 := Int.cast_nonpos.2 h
-      exact (by linarith : (1 / 2 : ℝ) ≤ 1 / 2 - m).trans (le_abs_self _)
-    · have h' : (1 : ℝ) ≤ m := by exact_mod_cast h
-      exact (by linarith : (1 / 2 : ℝ) ≤ -(1 / 2 - m)).trans (neg_le_abs _)
+  -- The integer nearest to `1 / 2` is at distance `1 / 2` from it.
+  have hhalf := round_le (2⁻¹ : ℝ) m
+  rw [round_two_inv, Int.cast_one, show |(2⁻¹ : ℝ) - 1| = 2⁻¹ by norm_num] at hhalf
   have hcs := abs_real_inner_le_norm y ((2 * ‖y‖ ^ 2)⁻¹ • y - x)
   rw [hpair] at hcs
   rw [inv_le_iff_one_le_mul₀ (by positivity)]
   linarith
-
-variable [FiniteDimensional ℝ E]
 
 /-- **Regev's covering theorem.** If every nonzero vector of the inner-product dual of a
 discrete `L` has norm at least `√dim`, in positive dimension, then every point lies at distance
@@ -225,9 +211,12 @@ theorem _root_.Submodule.exists_mem_norm_sub_lt_sqrt_finrank (L : Submodule ℤ 
     [DiscreteTopology L] (hn : 0 < finrank ℝ E)
     (hshort : ∀ x ∈ dual L, x ≠ 0 → √(finrank ℝ E : ℝ) ≤ ‖x‖) (u : E) :
     ∃ x ∈ L, ‖u - x‖ < √(finrank ℝ E : ℝ) :=
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos hn
   exists_norm_sub_lt_of_tsum_gaussian_outside_le L (sqrt_pos.2 (Nat.cast_pos.2 hn))
     (three_mul_two_mul_exp_pow_lt_one hn.ne') (fun M _ _ v ↦
       tsum_gaussian_outside_sqrt_finrank_le M v) hshort u
+
+variable [FiniteDimensional ℝ E]
 
 /-- In positive dimension, every point lies within `dim / λ₁(Lᵛ)` of a vector of the full
 lattice `L`, where `λ₁(Lᵛ)` is the first Euclidean minimum of its dual. -/
@@ -253,21 +242,30 @@ theorem _root_.Submodule.exists_mem_norm_sub_le_finrank_div_two_mul_successiveMi
       (fun M _ _ v ↦ tsum_gaussian_outside_sqrt_half_finrank_le M hn v) u
 
 /-- In positive dimension, some point lies at distance at least `1 / (2 * λ₁(Lᵛ))` from every
-vector of the full lattice `L`, where `λ₁(Lᵛ)` is the first Euclidean minimum of its dual. -/
+vector of `L`, where `λ₁(Lᵛ)` is the first Euclidean minimum of its dual. This holds for every
+`ℤ`-submodule `L`: if `λ₁(Lᵛ) = 0`, the bound is `0`. -/
 theorem _root_.Submodule.exists_forall_mem_inv_two_mul_successiveMin_dual_le_norm_sub
-    (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] (hn : 0 < finrank ℝ E) :
+    (L : Submodule ℤ E) (hn : 0 < finrank ℝ E) :
     ∃ u : E, ∀ x ∈ L,
       (2 * successiveMin (dual L) (ConvexBody.closedUnitBall E) ⟨0, hn⟩)⁻¹ ≤ ‖u - x‖ := by
-  have hK := ConvexBody.zero_mem_interior_of_coe_eq_closedBall
-    (ConvexBody.coe_closedUnitBall (E := E))
-  have hd := successiveMin_nonneg (dual L) (ConvexBody.closedUnitBall E) ⟨0, hn⟩
-  -- A shortest nonzero dual vector `y` has `‖y‖ ≤ λ₁(Lᵛ)`.
-  obtain ⟨y, hy, hy0, hyK⟩ := (successiveMin_zero_le_iff (dual L) hK hn hd).1 le_rfl
-  have hyd :=
-    (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall hd).1 hyK
+  rcases (successiveMin_nonneg (dual L) (ConvexBody.closedUnitBall E) ⟨0, hn⟩).eq_or_lt with
+    hd | hd
+  · exact ⟨0, fun x _ ↦ by simp [← hd]⟩
+  -- A positive first minimum makes `Lᵛ` discrete, so it has a shortest nonzero vector `y`.
+  have : DiscreteTopology (dual L) := .of_forall_le_norm hd fun y hy ↦
+    firstMinimum_le_norm (dual L) hn y.property (Subtype.coe_ne_coe.2 hy)
+  rw [successiveMin_def] at hd ⊢
+  have hne {S : Set ℝ} (hS : 0 < sInf S) : S.Nonempty :=
+    Set.ne_empty_iff_nonempty.1 fun h ↦ hS.ne' (by rw [h, Real.sInf_empty])
+  obtain ⟨_, -, v, hv, hvL⟩ := hne hd
+  obtain ⟨y, hy, hy0, hmin⟩ := (dual L).exists_norm_le_of_ne_bot
+    ((dual L).ne_bot_iff.2 ⟨v 0, (hvL 0).1, hv.ne_zero 0⟩)
   refine ⟨(2 * ‖y‖ ^ 2)⁻¹ • y, fun x hx ↦ ?_⟩
   refine le_trans ?_ (L.inv_two_mul_norm_le_norm_sub_of_mem_dual hy hx)
-  exact inv_anti₀ (by positivity) (by linarith)
+  refine inv_anti₀ (by positivity) (mul_le_mul_of_nonneg_left ?_ zero_le_two)
+  exact le_csInf (hne hd) fun t ⟨ht, w, hw, hwL⟩ ↦ (hmin (w 0) (hwL 0).1 (hw.ne_zero 0)).trans <|
+    (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
+      ConvexBody.coe_closedUnitBall ht).1 (hwL 0).2
 
 end
 
