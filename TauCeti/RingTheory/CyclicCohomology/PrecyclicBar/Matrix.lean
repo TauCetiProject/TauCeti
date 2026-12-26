@@ -216,7 +216,7 @@ private lemma hochschildBoundary_comp_desc_matrixHochschildHomotopy_add (n : ℕ
             ((precyclicBar R (Matrix ι ι A)).obj (n + 1))) -
           matrixCochainExtension ι (n + 1) (matrixCochainRestriction r (n + 1) (tprod R))) := by
   rw [desc_matrixHochschildHomotopy_comp_hochschildBoundary,
-    precyclicBar.hochschildBoundary_comp_desc, ← precyclicBar.desc_add,
+    precyclicBar.hochschildBoundary_comp_desc, ← map_add,
     hochschildCoboundary_matrixHochschildHomotopy_add]
 
 /-- On Hochschild complexes, the generalized trace followed by the corner embedding `x ↦ E_{rr} x`

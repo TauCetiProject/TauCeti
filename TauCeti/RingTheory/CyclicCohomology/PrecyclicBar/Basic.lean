@@ -33,9 +33,9 @@ and a homomorphism of algebras need not preserve units to induce a morphism.
 
 * `TauCeti.precyclicBar`: the precyclic `R`-module of `A`.
 * `TauCeti.precyclicBarMap`: the morphism induced by a homomorphism of nonunital algebras.
-* `TauCeti.precyclicBar.desc`: the morphism out of a term given by a multilinear cochain. Faces,
-  rotations and boundaries of the precyclic module are read on cochains as the cofaces, rotations
-  and coboundaries of the cohomological theory.
+* `TauCeti.precyclicBar.desc`: the linear equivalence between multilinear cochains and morphisms out
+  of a term. Faces, rotations and boundaries of the precyclic module are read on cochains as the
+  cofaces, rotations and coboundaries of the cohomological theory.
 * `TauCeti.precyclicBar.barContraction`: the contraction of the bar complex of a unital algebra.
 
 ## Main results
@@ -113,11 +113,12 @@ lemma t_tprod (a : Fin (n + 1) → A) :
 
 /-! ### Morphisms out of the terms and multilinear cochains -/
 
-/-- The morphism out of a term of the precyclic bar construction given by a multilinear cochain. -/
-def desc {M : ModuleCat.{max u v} R}
-    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) :
-    (precyclicBar R A).obj n ⟶ M :=
-  ModuleCat.ofHom (lift φ)
+/-- The linear equivalence between multilinear cochains and morphisms out of a term of the precyclic
+bar construction: a cochain `φ` gives the morphism with the values of `φ` on pure tensors. -/
+def desc {M : ModuleCat.{max u v} R} :
+    MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M ≃ₗ[R]
+      ((precyclicBar R A).obj n ⟶ M) :=
+  lift.trans (ModuleCat.homLinearEquiv (M := (precyclicBar R A).obj n)).symm
 
 variable {M : ModuleCat.{max u v} R}
   (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M)
@@ -125,41 +126,15 @@ variable {M : ModuleCat.{max u v} R}
 /-- `desc φ` is `φ` on pure tensors. -/
 @[simp]
 lemma desc_tprod (a : Fin (n + 1) → A) : (desc φ).hom (tprod R a) = φ a := by
-  rw [desc, ModuleCat.hom_ofHom, lift.tprod]
+  rw [desc, LinearEquiv.trans_apply, ModuleCat.homLinearEquiv_symm_apply, AddEquiv.invFun_eq_symm,
+    ModuleCat.homAddEquiv_symm_apply_hom, lift.tprod]
 
-/-- `desc` sends the zero cochain to the zero morphism. -/
+/-- The cochain of a morphism out of a term of the precyclic bar construction consists of its values
+on pure tensors. -/
 @[simp]
-lemma desc_zero : desc (0 : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) = 0 :=
-  hom_ext fun a ↦ by simp
-
-/-- `desc` is additive in the cochain. -/
-@[simp]
-lemma desc_add (φ ψ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) :
-    desc (φ + ψ) = desc φ + desc ψ :=
-  hom_ext fun a ↦ by simp
-
-/-- `desc` commutes with negation of cochains. -/
-@[simp]
-lemma desc_neg : desc (-φ) = -desc φ :=
-  hom_ext fun a ↦ by simp
-
-/-- `desc` commutes with subtraction of cochains. -/
-@[simp]
-lemma desc_sub (φ ψ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) :
-    desc (φ - ψ) = desc φ - desc ψ :=
-  hom_ext fun a ↦ by simp
-
-/-- `desc` commutes with scalar multiplication of cochains. -/
-@[simp]
-lemma desc_smul (c : R) : desc (c • φ) = c • desc φ :=
-  hom_ext fun a ↦ by simp
-
-/-- Every morphism out of a term of the precyclic bar construction is given by the cochain of its
-values on pure tensors. -/
-@[simp]
-lemma desc_compMultilinearMap_tprod (f : (precyclicBar R A).obj n ⟶ M) :
-    desc (f.hom.compMultilinearMap (tprod R)) = f :=
-  hom_ext fun a ↦ by simp
+lemma desc_symm_apply (f : (precyclicBar R A).obj n ⟶ M) :
+    desc.symm f = f.hom.compMultilinearMap (tprod R) :=
+  (LinearEquiv.symm_apply_eq _).2 (hom_ext fun a ↦ by simp)
 
 /-- Composing `desc φ` with a morphism applies that morphism to the values of `φ`. -/
 @[reassoc]
