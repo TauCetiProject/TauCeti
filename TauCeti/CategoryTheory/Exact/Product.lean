@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Exact.Equivalence
 public import TauCeti.CategoryTheory.Exact.Frobenius
 public import TauCeti.CategoryTheory.Products.Preadditive
 
@@ -25,6 +26,7 @@ This also supplies the exact structure used to compare stable categories with th
 ## Main definitions
 
 * `TauCeti.ExactStructure.prod`: the componentwise exact structure on a product category.
+* `TauCeti.ExactEquiv.prod`: the product of two exact equivalences.
 
 ## Main results
 
@@ -32,6 +34,8 @@ This also supplies the exact structure used to compare stable categories with th
   kernel–cokernel pairs is a kernel–cokernel pair.
 * `TauCeti.ExactStructure.prod_conflation_iff`: a short complex in the product is a conflation
   exactly when both projected short complexes are conflations.
+* `TauCeti.ExactStructure.split_prod_split`: the product of the split exact structures is the split
+  one.
 * `TauCeti.ExactStructure.prod_isInflation_iff` and
   `TauCeti.ExactStructure.prod_isDeflation_iff`: inflations and deflations are characterized
   componentwise.
@@ -305,7 +309,32 @@ theorem prod' {F : C₁ ⥤ C₂} {G : C₁ ⥤ D₂} [F.Additive] [G.Additive]
 
 end IsConflationExact
 
+/-- The product of two exact equivalences is an exact equivalence for the componentwise exact
+structures. -/
+@[expose, simps equiv]
+protected def _root_.TauCeti.ExactEquiv.prod (h : ExactEquiv E₁ E₂) (h' : ExactEquiv E₁' E₂') :
+    ExactEquiv (E₁.prod E₁') (E₂.prod E₂') where
+  equiv := h.equiv.prod h'.equiv
+  -- By definition of `Equivalence.prod`, the functor and the inverse are the products
+  -- `Functor.prod` of the functors and of the inverses.
+  functor_additive := inferInstanceAs (h.equiv.functor.prod h'.equiv.functor).Additive
+  isConflationExact := h.isConflationExact.prod h'.isConflationExact
+  inverse_isConflationExact := h.inverse_isConflationExact.prod h'.inverse_isConflationExact
+
 end Functor
+
+variable (C D) in
+/-- **The product of the split exact structures is the split one**: a short complex in a product
+category splits exactly when both of its projections split. -/
+@[simp]
+theorem split_prod_split : (split C).prod (split D) = split (C × D) := by
+  refine ExactStructure.ext _ _ fun S ↦ ?_
+  rw [prod_conflation_iff, split_conflation, split_conflation, split_conflation]
+  refine ⟨fun ⟨⟨s⟩, ⟨t⟩⟩ ↦ ⟨⟨(s.r, t.r), (s.s, t.s), ?_, ?_, ?_⟩⟩, fun ⟨s⟩ ↦
+    ⟨⟨s.map (CategoryTheory.Prod.fst C D)⟩, ⟨s.map (CategoryTheory.Prod.snd C D)⟩⟩⟩
+  · exact Prod.ext s.f_r t.f_r
+  · exact Prod.ext s.s_g t.s_g
+  · exact Prod.ext s.id t.id
 
 /-- Relative projectivity for the product exact structure is componentwise. -/
 @[simp]
