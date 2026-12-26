@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.GroupAction.Blocks
@@ -42,6 +43,7 @@ subgroups whose regular finite covers carry the overgroups' extra symmetries.
 
 ## Main results
 
+* `Subgroup.encard_Ici_le_two_pow_index`: at most `2 ^ n` overgroups for finite index `n`.
 * `Subgroup.finite_Ici`: only finitely many subgroups contain a given subgroup of finite index.
 * `Subgroup.finite_setOf_index_eq`: a finitely generated group has finitely many subgroups of each
   index `n ≠ 0`.
@@ -65,17 +67,30 @@ open Nat
 
 namespace Subgroup
 
+/-- A subgroup of finite index `n` has at most `2 ^ n` overgroups.
+Each is determined by the left cosets it contains, even without normality. -/
+@[to_additive AddSubgroup.encard_Ici_le_two_pow_index
+  /-- An additive subgroup of finite index `n` has at most `2 ^ n`
+overgroups, each determined by the cosets it contains. -/]
+theorem encard_Ici_le_two_pow_index {G : Type*} [Group G] (H : Subgroup G)
+    [H.FiniteIndex] :
+    (Set.Ici H).encard ≤ ↑(2 ^ H.index : ℕ) := by
+  classical
+  -- Each overgroup corresponds to a block containing the identity coset.
+  have key := ENat.card_le_card_of_injective (Subtype.val_injective.comp
+    (MulAction.block_stabilizerOrderIso G ((1 : G) : G ⧸ H)).symm.injective)
+  rw [MulAction.stabilizer_quotient] at key
+  let := Fintype.ofFinite (G ⧸ H)
+  rw [← ENat.card_coe_set_eq]
+  refine key.trans_eq ?_
+  rw [ENat.card_eq_coe_fintype_card, Fintype.card_set, index_eq_card, Nat.card_eq_fintype_card]
+
 /-- Only finitely many subgroups contain a given subgroup of finite index. -/
 @[to_additive /-- Only finitely many additive subgroups contain a given additive subgroup of finite
 index. -/]
 theorem finite_Ici {G : Type*} [Group G] (H : Subgroup G) [H.FiniteIndex] :
-    (Set.Ici H).Finite := by
-  -- The subgroups that contain `H` correspond to the blocks of the finite set `G ⧸ H` that contain
-  -- the coset `H`.
-  have : Finite (Set.Ici (MulAction.stabilizer G ((1 : G) : G ⧸ H))) :=
-    .of_equiv _ (MulAction.block_stabilizerOrderIso G ((1 : G) : G ⧸ H)).toEquiv
-  rw [MulAction.stabilizer_quotient] at this
-  exact Set.toFinite _
+    (Set.Ici H).Finite :=
+  Set.finite_of_encard_le_coe H.encard_Ici_le_two_pow_index
 
 section Finiteness
 
