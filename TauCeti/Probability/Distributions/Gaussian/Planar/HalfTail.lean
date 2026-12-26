@@ -59,9 +59,9 @@ theorem sq_mul_four_mul_exp_sub_one_lt_log_four_of_half_tail {p q : ℝ}
       rw [mul_left_comm, ← exp_add]
       congr 2
       ring
-    rw [gaussianHazard_def, gaussianHazard_def, ← hT]
-    field_simp [hpT.ne']
-    nlinarith [hφ]
+    rw [gaussianHazard_def, gaussianHazard_def, ← hT, div_pow, ← hφ]
+    generalize 1 - cdf (gaussianReal 0 1) p = T
+    ring
   have hfactor : 0 ≤ 4 * exp (q ^ 2 - p ^ 2) - 1 := by
     have hprod : 0 ≤ (4 * exp (q ^ 2 - p ^ 2) - 1) * gaussianHazard q ^ 2 := by
       rw [sub_mul, one_mul, ← hratio]
