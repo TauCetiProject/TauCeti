@@ -31,7 +31,6 @@ of the expansion of `F` as a product of Pochhammer symbols `(q ^ i t ^ n; q)_∞
 
 ## Main results
 
-* `MvPowerSeries.isUnit_one_sub_pow`: the denominators `1 - q ^ n` are units if `1 - q` is one.
 * `MvPowerSeries.plethysticCoeff_eq_iff`: the characterization of the family `L_n` by the displayed
   expansion of `log F`.
 * `MvPowerSeries.plethysticCoeff_mul`, `MvPowerSeries.plethysticCoeff_torusScale`: products give
@@ -55,13 +54,6 @@ namespace MvPowerSeries
 
 variable {σ R S : Type*} [CommRing R] [Algebra ℚ R] [CommRing S] [Algebra ℚ S]
   (ψ : ℕ+ →* (R →+* R))
-
-omit [Algebra ℚ R] in
-/-- If `1 - q` is a unit and `ψ_r q = q ^ r` for all `r`, then `1 - q ^ n` is a unit for `n > 0`.
-These are the denominators in the expansion of `log F` by plethystic coefficients. -/
-theorem isUnit_one_sub_pow {q : R} (hq : ∀ r : ℕ+, ψ r q = q ^ (r : ℕ)) (hq1 : IsUnit (1 - q))
-    {n : ℕ} (hn : 0 < n) : IsUnit (1 - q ^ n) := by
-  simpa [hq, PNat.toPNat'_coe hn] using hq1.map (ψ n.toPNat')
 
 /-! ### Plethystic coefficients -/
 

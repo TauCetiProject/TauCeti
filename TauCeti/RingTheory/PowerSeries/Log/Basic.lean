@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.MvPowerSeries.Log
 public import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Formal logarithms of power series
@@ -374,9 +375,8 @@ with constant coefficient one. -/
 theorem map_logOf {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B) {f : A⟦X⟧}
     (hf : constantCoeff f = 1) : map φ (logOf f) = logOf (map φ f) := by
   rw [constantCoeff_eq] at hf
-  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf]
-  -- `PowerSeries.map` is by definition `MvPowerSeries.map` for one variable.
-  exact MvPowerSeries.map_logOf φ hf
+  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, map_eq_mvPowerSeries_map,
+    MvPowerSeries.map_logOf φ hf]
 
 /-- Coefficientwise ring homomorphisms commute with substituting into `PowerSeries.exp`. -/
 theorem map_subst_exp {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B) {a : A⟦X⟧}

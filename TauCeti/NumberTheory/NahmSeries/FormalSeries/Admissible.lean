@@ -140,19 +140,12 @@ private theorem eval₂_logShiftRatio {j : ι} (n : ι →₀ ℕ) {ζ : Kˣ} (h
     have hr0 := Nat.pos_of_mem_divisors hr
     have hr' := PNat.toPNat'_coe hr0
     rw [map_rat_smul]
-    by_cases hk : ∃ k, (r.toPNat' : ℕ) • k = n
-    · obtain ⟨k, rfl⟩ := hk
-      have hk0 : k ≠ 0 := by
-        rintro rfl
-        simp at hn0
-      have hlt : k < (r.toPNat' : ℕ) • k := by
-        simpa using nsmul_lt_nsmul_left (pos_iff_ne_zero.2 hk0)
-          (show 1 < (r.toPNat' : ℕ) by omega)
-      have hk1 := ih k hlt (ζ := ζ ^ (r.toPNat' : ℕ)) hfin.pow
+    obtain ⟨k, hlt, rfl⟩ | hk := exists_lt_nsmul_eq_or_coeff_adamsExpand_eq_zero
+      (expandMonoidHom ℚ) (r := r.toPNat') (by omega) hn0
+    · have hk1 := ih k hlt (ζ := ζ ^ (r.toPNat' : ℕ)) hfin.pow
         (by rw [hr']; exact mt orderOf_dvd_of_pow_eq_one hmr) (by rwa [← pow_mul])
       rw [coeff_adamsExpand_nsmul, eval₂_expandMonoidHom, ← logShiftRatio, hk1, smul_zero]
-    · push Not at hk
-      rw [coeff_adamsExpand_eq_zero _ hk, map_zero, smul_zero]
+    · rw [hk, map_zero, smul_zero]
 
 end Domain
 
@@ -218,8 +211,8 @@ theorem geom_sum_mul_plethysticCoeff_formalNahmSeries [DecidableEq ι] (hA : A.I
   have hF := constantCoeff_formalNahmSeries A q
   -- Take plethystic logarithms in `R_{e_j} F_A = σ_j F_A`.
   have h := congrArg (fun F ↦ coeff n (plethysticLog ψ F))
-    (nahmShiftRatio_mul_formalNahmSeries hA (fun n ↦ isUnit_one_sub_pow ψ hψ hq n.succ_pos)
-      (Pi.single j 1))
+    (nahmShiftRatio_mul_formalNahmSeries hA (fun n ↦ isUnit_one_sub_pow_of_map_eq_pow ψ hψ hq
+      n.succ_pos) (Pi.single j 1))
   simp only [plethysticLog_mul ψ (constantCoeff_nahmShiftRatio hA q (Pi.single j 1)) hF,
     plethysticLog_torusScale ψ hψ _ hF, map_add, coeff_torusScale_single] at h
   rw [plethysticCoeff_def, ← mul_assoc, geom_sum_mul]
@@ -247,7 +240,7 @@ theorem isPlethysticAdmissible_formalNahmSeries (hA : A.IsSymm)
   refine ⟨p, ?_⟩
   have hu : IsUnit (∑ i ∈ range (n j), (q : R) ^ i) := by
     exact isUnit_of_dvd_unit ⟨1 - (q : R), (geom_sum_mul_neg _ _).symm⟩
-      (isUnit_one_sub_pow ψ hψ hq (Nat.pos_of_ne_zero hj))
+      (isUnit_one_sub_pow_of_map_eq_pow ψ hψ hq (Nat.pos_of_ne_zero hj))
   refine hu.mul_left_cancel ?_
   rw [geom_sum_mul_plethysticCoeff_formalNahmSeries hA hψ hq]
   -- The plethystic logarithm of `R_{e_j}(t, q)` is the value of the generic one at `q`.

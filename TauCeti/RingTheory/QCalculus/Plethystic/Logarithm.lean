@@ -45,6 +45,8 @@ only the ring endomorphisms `ψ_r` are given, and there can be infinitely many v
 
 ## Main results
 
+* `TauCeti.isUnit_one_sub_pow_of_map_eq_pow`: if `ψ_r q = q ^ r` for all `r` and `1 - q` is a unit,
+  then so is `1 - q ^ n` for `n > 0`.
 * `MvPowerSeries.adamsSum_adamsSum`: composition is Dirichlet convolution of the weights.
 * `MvPowerSeries.plethysticLog_eq_iff`: the characterization by
   `log F = ∑ (r ≥ 1), ψ_r (Log F) / r`.
@@ -65,6 +67,13 @@ public section
 open Finset
 open ArithmeticFunction hiding map_zero
 open scoped ArithmeticFunction.Moebius ArithmeticFunction.zeta
+
+/-- If `ψ_r q = q ^ r` for all `r` and `1 - q` is a unit, then `1 - q ^ n` is a unit for every
+`n > 0`. -/
+theorem TauCeti.isUnit_one_sub_pow_of_map_eq_pow {R : Type*} [CommRing R] (ψ : ℕ+ →* (R →+* R))
+    {q : R} (hq : ∀ r : ℕ+, ψ r q = q ^ (r : ℕ)) (hq1 : IsUnit (1 - q)) {n : ℕ} (hn : 0 < n) :
+    IsUnit (1 - q ^ n) := by
+  simpa [hq, PNat.toPNat'_coe hn] using hq1.map (ψ n.toPNat')
 
 namespace MvPowerSeries
 
@@ -101,6 +110,21 @@ theorem coeff_adamsExpand_eq_zero {r : ℕ+} {n : σ →₀ ℕ} (h : ∀ k, (r 
   by_contra hne
   obtain ⟨k, _, hk⟩ := support_expand_subset _ r.ne_zero _ hne
   exact h k hk
+
+/-- Either `n` is a multiple `r k`, and `coeff_adamsExpand_nsmul` computes the coefficient of
+`ψ_r f` at `t ^ n`, or this coefficient vanishes for every `f`. -/
+theorem exists_nsmul_eq_or_coeff_adamsExpand_eq_zero (r : ℕ+) (n : σ →₀ ℕ) :
+    (∃ k, (r : ℕ) • k = n) ∨ ∀ f : MvPowerSeries σ R, coeff n (adamsExpand ψ r f) = 0 :=
+  or_iff_not_imp_left.2 fun h ↦ coeff_adamsExpand_eq_zero ψ (not_exists.1 h)
+
+/-- The case distinction `exists_nsmul_eq_or_coeff_adamsExpand_eq_zero` for `r > 1` and `n ≠ 0`,
+where `n = r k` implies `k < n`. -/
+theorem exists_lt_nsmul_eq_or_coeff_adamsExpand_eq_zero {r : ℕ+} (hr : 1 < (r : ℕ)) {n : σ →₀ ℕ}
+    (hn : n ≠ 0) :
+    (∃ k < n, (r : ℕ) • k = n) ∨ ∀ f : MvPowerSeries σ R, coeff n (adamsExpand ψ r f) = 0 := by
+  refine (exists_nsmul_eq_or_coeff_adamsExpand_eq_zero ψ r n).imp_left ?_
+  rintro ⟨k, rfl⟩
+  exact ⟨k, lt_smul_of_one_lt_left (pos_iff_ne_zero.2 (right_ne_zero_of_smul hn)) hr, rfl⟩
 
 @[simp]
 theorem constantCoeff_adamsExpand (r : ℕ+) (f : MvPowerSeries σ R) :
@@ -170,18 +194,15 @@ private theorem coeff_adamsExpand_adamsSum (w : ArithmeticFunction ℚ) (f : MvP
       (r * s).toPNat' = r.toPNat' * s.toPNat' := PNat.eq (by
     have hs0 := Nat.pos_of_mem_divisors hs
     rw [PNat.mul_coe, PNat.toPNat'_coe hr0, PNat.toPNat'_coe hs0, PNat.toPNat'_coe (by positivity)])
-  by_cases h : ∃ k, (r.toPNat' : ℕ) • k = n
-  · obtain ⟨k, rfl⟩ := h
-    have hk : ((r.toPNat' : ℕ) • k).degree / r = k.degree := by
+  obtain ⟨k, rfl⟩ | h := exists_nsmul_eq_or_coeff_adamsExpand_eq_zero ψ r.toPNat' n
+  · have hk : ((r.toPNat' : ℕ) • k).degree / r = k.degree := by
       rw [map_nsmul, PNat.toPNat'_coe hr0, smul_eq_mul, Nat.mul_div_cancel_left _ hr0]
     rw [coeff_adamsExpand_nsmul, coeff_adamsSum, map_sum, hk]
     refine sum_congr rfl fun s hs ↦ ?_
     rw [hrs (hk.symm ▸ hs), map_mul, RingHom.mul_def, RingHom.comp_apply, coeff_adamsExpand_nsmul,
       map_rat_smul]
-  · push Not at h
-    rw [coeff_adamsExpand_eq_zero ψ h, sum_eq_zero fun s hs ↦ ?_]
-    rw [hrs hs, map_mul, RingHom.mul_def, RingHom.comp_apply, coeff_adamsExpand_eq_zero ψ h,
-      smul_zero]
+  · rw [h, sum_eq_zero fun s hs ↦ ?_]
+    rw [hrs hs, map_mul, RingHom.mul_def, RingHom.comp_apply, h, smul_zero]
 
 /-- Weighted sums compose by Dirichlet convolution of the weights. -/
 theorem adamsSum_adamsSum (v w : ArithmeticFunction ℚ) (f : MvPowerSeries σ R) :
@@ -235,16 +256,14 @@ theorem adamsSum_torusScale {q : Rˣ} (hq : ∀ r : ℕ+, ψ r q = (q : R) ^ (r 
   simp only [coeff_adamsSum, coeff_torusScale, mul_sum, mul_smul_comm]
   refine sum_congr rfl fun r _ ↦ ?_
   congr 1
-  by_cases h : ∃ k, (r.toPNat' : ℕ) • k = n
-  · obtain ⟨k, rfl⟩ := h
-    have hsum : ((r.toPNat' : ℕ) • k).sum (fun i m ↦ a i * (m : ℤ)) =
+  obtain ⟨k, rfl⟩ | h := exists_nsmul_eq_or_coeff_adamsExpand_eq_zero ψ r.toPNat' n
+  · have hsum : ((r.toPNat' : ℕ) • k).sum (fun i m ↦ a i * (m : ℤ)) =
         (r.toPNat' : ℕ) * k.sum fun i m ↦ a i * (m : ℤ) := by
       rw [Finsupp.sum_smul_index (by simp), Finsupp.mul_sum]
       simp [mul_left_comm]
     rw [coeff_adamsExpand_nsmul, coeff_adamsExpand_nsmul, coeff_torusScale, map_mul, hsum,
       _root_.zpow_mul, zpow_natCast, Units.map_val_zpow (v := q ^ (r.toPNat' : ℕ)) (hq _)]
-  · push Not at h
-    rw [coeff_adamsExpand_eq_zero ψ h, coeff_adamsExpand_eq_zero ψ h, mul_zero]
+  · rw [h, h, mul_zero]
 
 end Sum
 
@@ -357,19 +376,13 @@ theorem coeff_plethysticLog_eq_coeff {F : MvPowerSeries σ R} (hF : constantCoef
     rw [← adamsSum_zeta_plethysticLog ψ hF, coeff_adamsSum_zeta, sum_eq_single_of_mem 1
       (Nat.one_mem_divisors.2 (mt (Finsupp.degree_eq_zero_iff k).1 hk0)) fun r hr hr1 ↦ ?_]
     · simp
-    by_cases hd : ∃ l, (r.toPNat' : ℕ) • l = k
-    · obtain ⟨l, rfl⟩ := hd
-      have hr2 : 1 < (r.toPNat' : ℕ) := by
-        have := Nat.pos_of_mem_divisors hr
-        rw [PNat.toPNat'_coe this]
-        omega
-      have hl : l ≠ 0 := by
-        rintro rfl
-        simp at hk0
-      rw [coeff_adamsExpand_nsmul, h l (lt_of_lt_of_le ?_ hk), map_zero, smul_zero]
-      simpa using nsmul_lt_nsmul_left (pos_iff_ne_zero.2 hl) hr2
-    · push Not at hd
-      rw [coeff_adamsExpand_eq_zero ψ hd, smul_zero]
+    have hr2 : 1 < (r.toPNat' : ℕ) := by
+      have := Nat.pos_of_mem_divisors hr
+      rw [PNat.toPNat'_coe this]
+      omega
+    obtain ⟨l, hl, rfl⟩ | hd := exists_lt_nsmul_eq_or_coeff_adamsExpand_eq_zero ψ hr2 hk0
+    · rw [coeff_adamsExpand_nsmul, h l (hl.trans_le hk), map_zero, smul_zero]
+    · rw [hd, smul_zero]
   have hzero (k : σ →₀ ℕ) : k < n → k ≠ 0 → coeff k F = 0 := by
     have : WellFoundedLT (σ →₀ ℕ) := Finsupp.lt_wf σ
     induction k using WellFoundedLT.induction with
