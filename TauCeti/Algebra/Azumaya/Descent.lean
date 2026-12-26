@@ -9,10 +9,8 @@ public import Mathlib.Algebra.Azumaya.Defs
 public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Azumaya.BaseChange
-import TauCeti.RingTheory.Finiteness.Descent
 import TauCeti.RingTheory.Flat.Descent
 import TauCeti.RingTheory.Flat.FaithfullyFlat.FiniteCover
 
@@ -21,7 +19,7 @@ import TauCeti.RingTheory.Flat.FaithfullyFlat.FiniteCover
 
 An algebra `A` over a commutative ring `R` is Azumaya as soon as its base changes along a finite
 family of flat `R`-algebras `Bᵢ` whose spectra jointly cover `Spec R` are Azumaya: finite
-presentation, flatness, faithfulness and bijectivity of `A ⊗[R] Aᵐᵒᵖ → End_R(A)` all descend. Since
+projectivity, faithfulness and bijectivity of `A ⊗[R] Aᵐᵒᵖ → End_R(A)` all descend. Since
 flat maps of finite presentation are open and `Spec R` is quasi-compact, it follows that the Azumaya
 property is fppf-local on `Spec R`. In particular an algebra which is a matrix algebra of positive
 size étale-locally on `Spec R` is Azumaya, the converse of the étale splitting
@@ -57,12 +55,8 @@ flat for a finite family of commutative `R`-algebras `Bᵢ`, and each `Bᵢ ⊗[
 theorem of_baseChange_pi {ι : Type*} [Finite ι] (B : ι → Type w) [∀ i, CommRing (B i)]
     [∀ i, Algebra R (B i)] [Module.FaithfullyFlat R (∀ i, B i)]
     [h : ∀ i, IsAzumaya (B i) (B i ⊗[R] A)] : IsAzumaya R A := by
-  have : Module.FinitePresentation R A :=
-    .of_finitePresentation_tensorProduct_of_faithfullyFlat_pi (B := B) fun i ↦
-      Module.finitePresentation_of_projective _ _
-  have : Module.Flat R A := .of_flat_tensorProduct_of_faithfullyFlat_pi (B := B) fun i ↦
-    inferInstance
-  have : Module.Projective R A := Module.Flat.projective_of_finitePresentation
+  obtain ⟨_, _⟩ := Module.finite_and_projective_of_tensorProduct_of_faithfullyFlat_pi
+    (A := R) (B := B) (M := A)
   refine { eq_of_smul_eq_smul := fun {r s} hrs ↦ ?_, bij := ?_ }
   · -- The scalar `r` is determined by its action on each `Bᵢ ⊗ A`.
     refine FaithfulSMul.algebraMap_injective R (∀ i, B i) (funext fun i ↦ ?_)

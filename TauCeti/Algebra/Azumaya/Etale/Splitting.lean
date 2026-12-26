@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Etale.Pi
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.Algebra.Matrix.Pi
-import TauCeti.RingTheory.Flat.FaithfullyFlat.FiniteCover
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Étale matrix splittings of algebras from finite étale covers
@@ -60,8 +60,10 @@ theorem etale_matrix_splitting_of_finite_cover {A R ι : Type*} [CommRing A]
   classical
   have := Fintype.ofFinite ι
   exact ⟨inferInstance,
-    .pi_of_forall_exists_mem_range_comap B fun p ↦
-      (hcover p).imp fun _ ⟨q, hq⟩ ↦ ⟨q, PrimeSpectrum.ext hq⟩,
+    RingHom.faithfullyFlat_algebraMap_iff.mp <|
+      (faithfullyFlat_pi_iff fun i ↦ algebraMap A (B i)).mpr
+        ⟨fun _ ↦ RingHom.flat_algebraMap_iff.mpr inferInstance, fun p ↦
+          (hcover p).imp fun _ ⟨q, hq⟩ ↦ ⟨q, PrimeSpectrum.ext hq⟩⟩,
     ⟨piLeftMatrixEquiv fun i ↦ (hsplit i).some⟩⟩
 
 end TauCeti

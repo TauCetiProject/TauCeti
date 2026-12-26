@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.Spectrum.Prime.Chevalley
-import TauCeti.RingTheory.Flat.Pi
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Finite subcovers of fppf covers of an affine scheme
@@ -23,8 +23,6 @@ an fppf cover, in particular an étale cover, of `Spec R` by a single faithfully
 
 * `PrimeSpectrum.exists_finset_forall_exists_mem_range_comap`: finitely many members of an fppf
   cover already cover.
-* `Module.FaithfullyFlat.pi_of_forall_exists_mem_range_comap`: a flat product of algebras which
-  jointly cover the base is faithfully flat.
 * `Module.FaithfullyFlat.exists_finset_pi`: finitely many members of an fppf cover have faithfully
   flat product.
 -/
@@ -48,17 +46,6 @@ theorem PrimeSpectrum.exists_finset_forall_exists_mem_range_comap {R ι : Type*}
   obtain ⟨i, hi, hp⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ p))
   exact ⟨⟨i, hi⟩, hp⟩
 
-/-- **A product of flat algebras which jointly cover the base is faithfully flat.** If every prime
-of `R` lies in the image of some `Spec (B i)`, and `∏ i, B i` is flat over `R`, which is automatic
-for a finite family of flat algebras, then `∏ i, B i` is faithfully flat. -/
-theorem Module.FaithfullyFlat.pi_of_forall_exists_mem_range_comap {R ι : Type*} [CommRing R]
-    (B : ι → Type*) [∀ i, CommRing (B i)] [∀ i, Algebra R (B i)] [Module.Flat R (∀ i, B i)]
-    (hB : ∀ p : PrimeSpectrum R, ∃ i, p ∈ Set.range (PrimeSpectrum.comap (algebraMap R (B i)))) :
-    Module.FaithfullyFlat R (∀ i, B i) :=
-  .of_comap_surjective fun p ↦
-    have ⟨i, x, hx⟩ := hB p
-    ⟨PrimeSpectrum.comap (Pi.evalRingHom B i) x, hx⟩
-
 /-- **An fppf cover of `Spec R` has a finite subfamily with faithfully flat product.** Let `B i` be
 flat `R`-algebras of finite presentation such that every prime of `R` lies in the image of some
 `Spec (B i)`. Then `∏ i ∈ t, B i` is faithfully flat over `R` for some finite set `t` of
@@ -69,4 +56,6 @@ theorem Module.FaithfullyFlat.exists_finset_pi {R ι : Type*} [CommRing R] (B : 
     (hB : ∀ p : PrimeSpectrum R, ∃ i, p ∈ Set.range (PrimeSpectrum.comap (algebraMap R (B i)))) :
     ∃ t : Finset ι, Module.FaithfullyFlat R (∀ i : t, B i) :=
   have ⟨t, ht⟩ := PrimeSpectrum.exists_finset_forall_exists_mem_range_comap B hB
-  ⟨t, .pi_of_forall_exists_mem_range_comap (fun i : t ↦ B i) ht⟩
+  ⟨t, RingHom.faithfullyFlat_algebraMap_iff.mp <|
+    (TauCeti.faithfullyFlat_pi_iff fun i : t ↦ algebraMap R (B i)).mpr
+      ⟨fun _ ↦ RingHom.flat_algebraMap_iff.mpr inferInstance, ht⟩⟩
