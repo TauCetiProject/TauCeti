@@ -41,9 +41,11 @@ Time measure on `(0,T]` is written as the pullback of restricted real Lebesgue m
 `ℝ≥0 → ℝ`. By the native measurable-embedding restriction identity this is also the restriction
 of the pullback Lebesgue measure to `(0,T]`, that is `TauCeti.Probability.timeMeasure T`
 (`TauCeti.BrownianIntegrable.memLp_timeMeasure` and its converse
-`TauCeti.BrownianIntegrable.of_memLp_timeMeasure`). Pathwise membership uses native `MemLp`, so
-square energy means a finite nonnegative lower integral, never the default value of a divergent
-Bochner integral.
+`TauCeti.BrownianIntegrable.of_memLp_timeMeasure`; pathwise,
+`TauCeti.LocallyBrownianIntegrable.ae_memLp_timeMeasure` and its converse
+`TauCeti.LocallyBrownianIntegrable.of_ae_memLp_timeMeasure`). Pathwise membership uses native
+`MemLp`, so square energy means a finite nonnegative lower integral, never the default value of a
+divergent Bochner integral.
 
 If a predictable process with values in a real inner-product space has finite expected square
 energy, then its pairing with a fixed vector belongs to the expected-energy domain
@@ -148,6 +150,17 @@ theorem LocallyBrownianIntegrable.ae_memLp_timeMeasure
   filter_upwards [h.ae_memLp] with ω hω T
   simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
     Probability.timeMeasure_def] using hω T
+
+/-- A predictable integrand almost every path of which is square integrable for
+`TauCeti.Probability.timeMeasure T` on every finite horizon is locally Brownian-integrable. -/
+theorem LocallyBrownianIntegrable.of_ae_memLp_timeMeasure (hH : IsStronglyPredictable ℱ H)
+    (hH₂ : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, MemLp (fun t ↦ H t ω) 2 (Probability.timeMeasure T)) :
+    LocallyBrownianIntegrable ℱ P H where
+  isStronglyPredictable := hH
+  ae_memLp := by
+    filter_upwards [hH₂] with ω hω T
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
+      Probability.timeMeasure_def] using hω T
 
 /-- Finite expected energy on every finite horizon gives finite pathwise energy on all
 finite horizons simultaneously. -/

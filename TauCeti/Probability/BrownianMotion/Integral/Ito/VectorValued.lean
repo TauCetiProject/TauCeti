@@ -72,9 +72,10 @@ variable {Ω E F : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 m
 /-- `I` is an **Itô integral of the `E`-valued integrand `H`** against the real process `W`: for
 every vector `v`, the real process `⟪v, I⟫` is an Itô integral of `⟪v, H⟫` against `W`. This is a
 weak, scalarwise condition, whose exceptional null sets may depend on `v`: for non-separable `E`
-it need not determine `I` up to indistinguishability. For finite-dimensional `E` it is unique
-(`TauCeti.Probability.isVectorItoIntegral_unique`), and it suffices to check the vectors of one
-orthonormal basis (`OrthonormalBasis.isVectorItoIntegral_iff`). -/
+it need not determine `I` up to indistinguishability. For finite-dimensional `E`, against a
+pre-Brownian motion relative to the filtration, it is unique up to indistinguishability
+(`TauCeti.Probability.isVectorItoIntegral_unique`). For any `W`, it suffices to check the vectors
+of one orthonormal basis (`OrthonormalBasis.isVectorItoIntegral_iff`). -/
 def IsVectorItoIntegral (ℱ : Filtration ℝ≥0 mΩ) (P : Measure Ω) (W : ℝ≥0 → Ω → ℝ)
     (H I : ℝ≥0 → Ω → E) : Prop :=
   ∀ v : E, IsItoIntegral ℱ P W (fun t ω ↦ ⟪v, H t ω⟫_ℝ) (fun t ω ↦ ⟪v, I t ω⟫_ℝ)
@@ -186,12 +187,7 @@ private theorem exists_isVectorItoIntegral_of_coord {ι : Type*} [Fintype ι]
   refine ⟨fun t ω ↦ ∑ j, I j t ω • b j, b.isVectorItoIntegral_iff.2 fun k ↦ ?_, ?_⟩
   · simpa only [b.orthonormal.inner_right_fintype] using hI k
   · refine IsStronglyPredictable.of_stronglyMeasurable_uncurry ?_
-    have hsum : (Function.uncurry fun t ω ↦ ∑ j, I j t ω • b j) =
-        ∑ j, fun p ↦ Function.uncurry (I j) p • b j := by
-      funext p
-      simp [Finset.sum_apply, Function.uncurry]
-    rw [hsum]
-    exact Finset.stronglyMeasurable_sum _ fun j _ ↦
+    exact Finset.stronglyMeasurable_fun_sum _ fun j _ ↦
       (hIp j).stronglyMeasurable_uncurry.smul_const (b j)
 
 /-! ### Finite-dimensional `E` -/
@@ -248,11 +244,9 @@ theorem exists_isVectorItoIntegral (hW : IsFilteredPreBrownianReal ℱ W P)
     (hWc : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) (hH : IsStronglyPredictable ℱ H)
     (hH₂ : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, MemLp (fun t ↦ H t ω) 2 (timeMeasure T)) :
     ∃ I : ℝ≥0 → Ω → E, IsVectorItoIntegral ℱ P W H I ∧ IsStronglyPredictable ℱ I := by
-  refine exists_isVectorItoIntegral_of_coord (stdOrthonormalBasis ℝ E) hW hWc fun k ↦
-    ⟨hH.continuous_comp (continuous_const.inner continuous_id), ?_⟩
-  filter_upwards [hH₂] with ω hω T
-  simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, timeMeasure_def] using
-    (hω T).const_inner (stdOrthonormalBasis ℝ E k)
+  exact exists_isVectorItoIntegral_of_coord (stdOrthonormalBasis ℝ E) hW hWc fun k ↦
+    .of_ae_memLp_timeMeasure (hH.continuous_comp (continuous_const.inner continuous_id))
+      (hH₂.mono fun ω hω T ↦ (hω T).const_inner _)
 
 /-- **Existence under finite expected energy.** For finite-dimensional `E`, against a pre-Brownian
 motion relative to the filtration with almost surely continuous paths, a predictable `E`-valued
