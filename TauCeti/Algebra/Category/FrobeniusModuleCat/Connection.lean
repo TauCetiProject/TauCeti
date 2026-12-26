@@ -361,14 +361,14 @@ theorem forget_δ (M N : FrobeniusConnectionModuleCat φ) :
   (rfl)
 
 /-- The swap `m ⊗ n ↦ n ⊗ m` as an isomorphism of `(σ, ∇)`-modules. -/
-noncomputable def braidingIso (M N : FrobeniusConnectionModuleCat φ) : M ⊗ N ≅ N ⊗ M :=
+private noncomputable def braidingIso (M N : FrobeniusConnectionModuleCat φ) : M ⊗ N ≅ N ⊗ M :=
   isoMk (β_ M.toFrobeniusModuleCat N.toFrobeniusModuleCat) (by
     rw [FrobeniusModuleCat.braiding_hom_hom_f]
     exact M.connection.isHorizontal_tensor_comm N.connection)
 
 /-- The functor that forgets the connection sends `braidingIso` to the braiding of Frobenius
 modules. -/
-theorem μ_comp_map_braidingIso (M N : FrobeniusConnectionModuleCat φ) :
+private theorem μ_comp_map_braidingIso (M N : FrobeniusConnectionModuleCat φ) :
     Functor.LaxMonoidal.μ (forget φ) M N ≫ (forget φ).map (braidingIso M N).hom =
       (β_ ((forget φ).obj M) ((forget φ).obj N)).hom ≫ Functor.LaxMonoidal.μ (forget φ) N M := by
   -- `forget φ` sends `M ⊗ N` to the tensor product of Frobenius modules by definition.
@@ -376,7 +376,7 @@ theorem μ_comp_map_braidingIso (M N : FrobeniusConnectionModuleCat φ) :
   exact (Category.id_comp _).trans (Category.comp_id _).symm
 
 /-- The `(σ, ∇)`-modules form a braided category, with the symmetry `m ⊗ n ↦ n ⊗ m`. -/
-noncomputable instance : BraidedCategory (FrobeniusConnectionModuleCat φ) :=
+@[no_expose] noncomputable instance : BraidedCategory (FrobeniusConnectionModuleCat φ) :=
   .ofFaithful (forget φ) braidingIso μ_comp_map_braidingIso
 
 @[simp]
@@ -391,7 +391,7 @@ theorem braiding_inv_hom (M N : FrobeniusConnectionModuleCat φ) :
 
 /-- The functor that forgets the connection is braided. -/
 noncomputable instance : (forget φ).Braided where
-  braided := μ_comp_map_braidingIso
+  braided M N := by exact μ_comp_map_braidingIso M N
 
 /-- The `(σ, ∇)`-modules form a symmetric monoidal category. -/
 noncomputable instance : SymmetricCategory (FrobeniusConnectionModuleCat φ) :=
