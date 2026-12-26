@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Flat.TensorProduct
-import TauCeti.RingTheory.FormalGlueing.Torsion
+import TauCeti.RingTheory.FormalGlueing.Detection
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.LocalRing.Module
@@ -460,28 +460,9 @@ theorem GlueingPair.flat_iff (h : GlueingPair R' f) :
     Module.Flat.of_linearEquiv (LinearEquiv.ofBijective _ hbT₂).symm
   have : Module.Flat R (M ⧸ T) :=
     h.flat_of_isGlueable R₂ (isGlueable_quotient_ker_patchingDiagonal R₂)
-  -- since `M ⧸ T` is flat, `R' ⊗ T` embeds into `R' ⊗ M`, so it vanishes
-  have hsub : Subsingleton (R' ⊗[R] T) := by
-    have hTR := LinearMap.lTensor_injective_of_exact_of_flat T.mkQ T.mkQ_surjective T.subtype
-      T.injective_subtype (LinearMap.exact_subtype_mkQ T) R'
-    have h0 : T.subtype.lTensor R' = 0 := LinearMap.ext fun x ↦ by
-      refine hbT.injective ?_
-      rw [LinearMap.zero_apply, map_zero, LinearMap.baseChange_eq_lTensor,
-        ← LinearMap.lTensor_comp_apply, (LinearMap.exact_subtype_mkQ T).linearMap_comp_eq_zero,
-        LinearMap.lTensor_zero, LinearMap.zero_apply]
-    rw [h0] at hTR
-    exact ⟨fun x y ↦ hTR rfl⟩
-  have hbot : T = ⊥ := by
-    refine (Submodule.eq_bot_iff T).mpr fun t ht ↦ ?_
-    have htor (x : T) : ∃ n : ℕ, f ^ n • x = 0 := by
-      obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalizedModule.eq_zero_iff (Submonoid.powers f)
-        (TensorProduct.mk R R₂ M 1)).mp (hT x).2
-      exact ⟨n, Subtype.ext hn⟩
-    have h0 : (⟨t, ht⟩ : T) = 0 :=
-      (tensorProduct_mk_bijective_of_isTorsion' h.quotientMap_bijective
-        ((Submodule.isTorsion'_powers_iff f).mpr htor)).injective (Subsingleton.elim _ _)
-    exact congrArg Subtype.val h0
-  exact Module.Flat.of_linearEquiv (Submodule.quotEquivOfEqBot T hbot).symm
+  exact Module.Flat.of_linearEquiv (LinearEquiv.ofBijective T.mkQ
+    (LinearMap.bijective_of_baseChange_and_localized_of_quotientMap_bijective (R₂ := R₂) T.mkQ
+      h.quotientMap_bijective hbT hbT₂))
 
 end Flat
 
