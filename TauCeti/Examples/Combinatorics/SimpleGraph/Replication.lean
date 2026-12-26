@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Replicate
+import Mathlib.Combinatorics.SimpleGraph.FiveWheelLike
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 
 /-!
 # Examples of vertex replication
@@ -71,25 +74,23 @@ private theorem triangle : graph.IsClique (↑({2, 3, 4} : Finset (Fin 6))) := b
   simp [isClique_insert, graph, fromRel_adj]
 
 private theorem not_threeColorable_replicate : ¬(graph.replicate 1).Colorable 3 := by
-  rintro ⟨c⟩
-  -- In each diamond, the two nonadjacent vertices must take the same third colour.
-  have forced : ∀ a b x y : Fin 3, a ≠ b → a ≠ x → b ≠ x → a ≠ y → b ≠ y → x = y := by
-    decide
-  have h (i j : Fin 6) (hij : graph.Adj i j) : c (some i) ≠ c (some j) :=
-    c.valid (replicate_adj_some_some.mpr hij)
-  have hn (i : Fin 6) (hi : i = 1 ∨ graph.Adj 1 i) : c none ≠ c (some i) :=
-    c.valid (replicate_adj_none_some.mpr hi)
-  have h02 := forced _ _ _ _ (h 3 4 (by decide)) (h 3 0 (by decide)) (h 4 0 (by decide))
-    (h 3 2 (by decide)) (h 4 2 (by decide))
-  have h25 := forced _ _ _ _ (hn 1 (by decide)) (hn 2 (by decide)) (h 1 2 (by decide))
-    (hn 5 (by decide)) (h 1 5 (by decide))
-  exact h 0 5 (by decide) (h02.trans h25)
+  have hw : (graph.replicate 1).IsFiveWheelLike 2 0 (some 2) (some 0) (some 5)
+      {some 3, some 4} {none, some 1} := by
+    refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      simp [isNClique_iff, isClique_insert, graph, fromRel_adj]
+  exact hw.not_colorable_succ
+
+private theorem threeColorable_old :
+    ((graph.replicate 1).induce ({none} : Set (Option (Fin 6)))ᶜ).Colorable 3 := by
+  rw [← Set.compl_range_some, compl_compl]
+  have he : ⇑(Embedding.replicateSome graph 1) = some := funext Embedding.replicateSome_apply
+  rw [← he]
+  exact (colorable_congr (Embedding.replicateSome graph 1).isoInduceRange).mp threeColorable
 
 private theorem cliqueNum_replicate : (graph.replicate 1).cliqueNum = 3 := by
-  have ht : (graph.replicate 1).IsClique (↑({some 2, some 3, some 4} :
-      Finset (Option (Fin 6)))) := by
-    simp [isClique_insert]
-  refine le_antisymm ?_ (by simpa using ht.card_le_cliqueNum)
+  have ht := (Embedding.replicateSome graph 1).toHom.isNClique_image
+    (show graph.IsNClique 3 {2, 3, 4} from ⟨triangle, by decide⟩)
+  refine le_antisymm ?_ (ht.card_eq ▸ ht.isClique.card_le_cliqueNum)
   obtain ⟨s, hs, hcard⟩ := (graph.replicate 1).exists_isNClique_cliqueNum
   rw [← hcard]
   by_cases hn : none ∈ s
@@ -109,13 +110,10 @@ private theorem cliqueNum_replicate : (graph.replicate 1).cliqueNum = 3 := by
     · have h2 : some 2 ∉ s := fun h2 ↦
         absurd (replicate_adj_some_some.mp (hs h2 hi (by decide))) (by decide)
       simp [j, h2]
-  · -- A clique missing the replica embeds into the original three-colourable graph.
-    have h := threeColorable.card_le_of_pairwise_adj (fun v : s ↦ v.val.getD 0) (by
-      rintro ⟨_ | i, hi⟩ ⟨_ | j, hj⟩ hne
-      · exact (hn hi).elim
-      · exact (hn hi).elim
-      · exact (hn hj).elim
-      exact replicate_adj_some_some.mp (hs hi hj (fun e ↦ hne (Subtype.ext e))))
+  · have h := threeColorable_old.card_le_of_pairwise_adj
+      (fun v : s ↦ ⟨v.val, fun e ↦ hn (e ▸ v.property)⟩) (by
+        intro u v huv
+        exact hs u.property v.property (fun e ↦ huv (Subtype.ext e)))
     simpa using h
 
 /-- Replicating vertex 1 breaks equality even though the original graph has χ = ω. -/
@@ -124,20 +122,13 @@ theorem exists_replication_counterexample :
       (G.replicate 1).chromaticNumber = 4 ∧ (G.replicate 1).cliqueNum = 3 := by
   refine ⟨graph, ?_⟩
   have hω : graph.cliqueNum = 3 := by
-    obtain ⟨s, hs⟩ := graph.exists_isNClique_cliqueNum
-    refine le_antisymm ?_ (by simpa using triangle.card_le_cliqueNum)
-    rw [← hs.card_eq]
-    exact hs.isClique.card_le_of_colorable threeColorable
+    exact le_antisymm
+      (Nat.lt_succ_iff.mp (threeColorable.cliqueFree (by decide : 3 < 4)).cliqueNum_lt)
+      (by simpa using triangle.card_le_cliqueNum)
   refine ⟨threeColorable.chromaticNumber_le.antisymm ?_, hω, ?_, cliqueNum_replicate⟩
   · simpa using triangle.card_le_chromaticNumber
-  · have hc : (graph.replicate 1).Colorable 4 := by
-      obtain ⟨c⟩ := threeColorable
-      refine ⟨Coloring.mk (fun v ↦ v.elim (Fin.last 3) fun i ↦ (c i).castSucc) ?_⟩
-      rintro (_ | i) (_ | j) hij
-      · exact (hij.ne rfl).elim
-      · exact (Fin.castSucc_ne_last _).symm
-      · exact Fin.castSucc_ne_last _
-      · exact Fin.castSucc_injective _ |>.ne (c.valid (replicate_adj_some_some.mp hij))
+  · have hs : (graph.replicate 1).IsIndepSet {none} := Set.pairwise_singleton _ _
+    have hc := hs.colorable_succ threeColorable_old
     have hχ : (graph.replicate 1).chromaticNumber = (↑(3 : ℕ) + 1) :=
       (chromaticNumber_eq_iff_colorable_not_colorable (n := 3)).mpr
         ⟨hc, not_threeColorable_replicate⟩
