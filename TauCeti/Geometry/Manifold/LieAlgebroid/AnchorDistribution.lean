@@ -36,6 +36,8 @@ theorem for Lie algebroids.
 
 ## Main results
 
+* `TauCeti.LieAlgebroid.exists_linearIndependent_anchorField_span_eq`: at every point there are
+  compactly supported sections whose anchors there form a basis of the anchor distribution.
 * `TauCeti.LieAlgebroid.map_mfderiv_flowOf_anchorField`: flows of anchors of sections preserve
   the anchor distribution.
 * `TauCeti.LieAlgebroid.finrank_anchorDistribution_flowOf_anchorField`: the rank of the anchor is
@@ -109,6 +111,29 @@ theorem anchorDistribution_eq_bot_of_anchor_eq_zero {A : LieAlgebroid I F V} (hA
 theorem anchorDistribution_tangent [CompleteSpace E] (x : M) :
     (tangent I M).anchorDistribution x = ⊤ :=
   eq_top_iff.2 fun v _ ↦ (tangent I M).mem_anchorDistribution.2 ⟨v, tangent_anchor_apply x v⟩
+
+/-- **Sections whose anchors form a basis of the anchor distribution at a point.** At every
+point `x` there are `finrank ℝ (ρ(A_x))` compactly supported smooth sections whose anchors at `x`
+are linearly independent and span `ρ(A_x)`. -/
+theorem exists_linearIndependent_anchorField_span_eq [FiniteDimensional ℝ E] [T2Space M]
+    [ContMDiffVectorBundle ∞ F V I] (x : M) :
+    ∃ a : Fin (finrank ℝ (A.anchorDistribution x)) → Cₛ^∞⟮I; F, V⟯,
+      (∀ i, IsCompact (a i).tsupport) ∧ LinearIndependent ℝ (fun i ↦ A.anchorField (a i) x) ∧
+        Submodule.span ℝ (range fun i ↦ A.anchorField (a i) x) = A.anchorDistribution x := by
+  let b := Module.finBasis ℝ (A.anchorDistribution x)
+  have hw (i) : ∃ w : V x, A.anchor x w = b i := A.mem_anchorDistribution.1 (b i).property
+  choose w hw using hw
+  have ha (i) := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset (I := I) (F := F)
+    (n := ∞) x (w i) univ_mem
+  choose a hax hac _ using ha
+  have hab : (fun i ↦ A.anchorField (a i) x) = (A.anchorDistribution x).subtype ∘ b := by
+    funext i
+    simp only [anchorField_apply, hax, hw, Function.comp_apply, Submodule.subtype_apply]
+  refine ⟨a, hac, ?_, ?_⟩
+  · rw [hab]
+    exact b.linearIndependent.map' _ (Submodule.ker_subtype _)
+  · rw [hab, range_comp, Submodule.span_image, b.span_eq, Submodule.map_top,
+      Submodule.range_subtype]
 
 section Flow
 
