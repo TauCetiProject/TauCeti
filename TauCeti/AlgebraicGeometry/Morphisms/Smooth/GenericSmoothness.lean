@@ -74,13 +74,10 @@ theorem exists_dense_smooth_restrict_of_smooth_comp {k : Type u} [Field k] [Char
   refine ⟨U₀ ⊓ q.smoothLocus, ?_, inf_le_right, ?_⟩
   · exact (U₀ ⊓ q.smoothLocus).isOpen.dense
       ⟨genericPoint Y, hη, q.genericPoint_mem_smoothLocus_of_perfectField⟩
-  · refine Scheme.Hom.smoothLocus_eq_top_iff.mp (top_unique fun x _ ↦ ?_)
-    rw [Scheme.Hom.mem_smoothLocus]
-    refine (RingHom.FormallySmooth.respectsIso.arrow_mk_iso_iff
-      (morphismRestrictStalkMap f _ x)).mpr ?_
-    rw [← Scheme.Hom.mem_smoothLocus]
-    by_contra hx
-    exact x.property.1 (subset_closure ⟨x.val, hx, rfl⟩)
+  · apply (f.smooth_restrict_iff_preimage_le_smoothLocus _).mpr
+    intro x hx
+    by_contra hn
+    exact hx.1 (subset_closure ⟨x, hn, rfl⟩)
 
 /-- **Generic smoothness with expected-dimensional fibres.** A dominant map over a field of
 characteristic zero from an irreducible smooth Noetherian scheme to an integral scheme locally

@@ -50,6 +50,8 @@ a product of schemes is the product of the stacks
   between represented stacks is induced by a morphism of schemes.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofScheme`: the stack represented by a scheme, with
   `ofScheme.objEquiv` identifying the objects of its fibre over `T` with the morphisms `T ⟶ X`.
+  Its pseudofunctor is the discrete pseudofunctor of the presheaf represented by `X`
+  (`ofScheme_toSchPseudofunctor`).
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMapCompIsoOfEq`: the invertible modification
   between composites of induced morphisms attached to a commutative square of fppf sheaves.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isPullback_iff_isEquivalence_lift_ofSheafMap_app`:
@@ -83,6 +85,13 @@ universe u
 def ofSheaf.objEquiv (F : Sheaf Scheme.fppfTopology (Type u)) (T : Scheme.{u}) :
     (ofSheaf F).toSchPseudofunctor.obj (.mk (op T)) ≃ F.obj.obj (op T) :=
   Pseudofunctor.ofPresheaf.objEquiv (op T)
+
+/-- The identification of the objects of the fibre with sections is the one for the underlying
+presheaf. -/
+lemma ofSheaf.objEquiv_def (F : Sheaf Scheme.fppfTopology (Type u)) (T : Scheme.{u}) :
+    ofSheaf.objEquiv F T = Pseudofunctor.ofPresheaf.objEquiv (op T) := by
+  unfold ofSheaf.objEquiv
+  rfl
 
 /-- Pulling back an object of the stack in setoids of `F` along `f` applies the restriction map
 `F.map f.op`. -/
@@ -149,14 +158,9 @@ stacks in setoids it induces are equivalences: both say that the components of t
 sheaves are bijections. -/
 theorem isIso_iff_isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (Type u)}
     (β : F ⟶ G) : IsIso β ↔ ∀ S, ((ofSheafMap β).app S).toFunctor.IsEquivalence := by
-  -- `(sheafToPresheaf _ _).map β` is `β.hom` by definition, so the components below are those
-  -- of `β.hom`.
-  rw [← isIso_iff_of_reflects_iso β (sheafToPresheaf _ _), NatTrans.isIso_iff_isIso_app,
-    ofSheafMap_def]
-  exact ⟨fun h S ↦ (Pseudofunctor.isEquivalence_ofPresheafMap_app_iff β.hom S).2
-      ((isIso_iff_bijective _).1 (h S.as)),
-    fun h T ↦ (isIso_iff_bijective _).2
-      ((Pseudofunctor.isEquivalence_ofPresheafMap_app_iff β.hom (.mk T)).1 (h _))⟩
+  -- `(sheafToPresheaf _ _).map β` is `β.hom` by definition.
+  rw [← isIso_iff_of_reflects_iso β (sheafToPresheaf _ _), ofSheafMap_def]
+  exact Pseudofunctor.isIso_iff_isEquivalence_ofPresheafMap_app β.hom
 
 /-- The morphism of stacks in setoids induced by an isomorphism of fppf sheaves has equivalence
 components. -/
@@ -181,6 +185,22 @@ instance isDiscrete_ofScheme_obj (X : Scheme.{u}) (S : LocallyDiscrete Scheme.{u
 def ofScheme.objEquiv (X T : Scheme.{u}) :
     (ofScheme X).toSchPseudofunctor.obj (.mk (op T)) ≃ (T ⟶ X) :=
   ofSheaf.objEquiv _ T
+
+/-- The morphism `T ⟶ X` of an object of the stack represented by `X` is its section of the sheaf
+represented by `X`. The sections over `T` of this sheaf are by definition the morphisms `T ⟶ X`. -/
+lemma ofScheme.objEquiv_def (X T : Scheme.{u}) :
+    ofScheme.objEquiv X T = ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj X) T :=
+  (rfl)
+
+/-- `ofScheme.objEquiv` is the description of the fibres of the discrete pseudofunctor of the
+presheaf represented by `X`. -/
+lemma ofScheme.objEquiv_eq_ofPresheaf_objEquiv (X T : Scheme.{u}) :
+    ofScheme.objEquiv X T =
+      Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := CategoryTheory.yoneda.obj X) (op T) :=
+  -- The two sides are about the same pseudofunctor by `ofScheme_toSchPseudofunctor`, which holds by
+  -- definition: the presheaf underlying the sheaf `Scheme.fppfTopology.yoneda.obj X` is
+  -- `yoneda.obj X` by definition of Mathlib's `GrothendieckTopology.yoneda`.
+  (rfl)
 
 /-- Pulling back an object `T ⟶ X` of the stack represented by `X` along `f` is composition with
 `f`. -/

@@ -33,7 +33,11 @@ duality, as `(ker T)ᗮ` is then the range of `T†`.
 * `LinearPMap.isClosed_range_iff_exists_norm_le_mul_norm`: the two together.
 * `LinearPMap.exists_norm_le_mul_norm_of_isCompact_closure`: compactness gives a Poincaré
   inequality.
+* `LinearPMap.exists_apply_add_coe_ker_adjoint_eq`: for a closed range, every vector is a value of
+  `T` plus a vector of `ker T†`.
 * `LinearPMap.isClosed_range_adjoint_iff`: the closed range theorem.
+* `LinearPMap.cokerEquivKerAdjoint`: the cokernel of a densely defined `T` with closed range is the
+  kernel of its adjoint.
 
 ## References
 
@@ -185,6 +189,15 @@ section Adjoint
 
 variable [InnerProductSpace 𝕜 F] [CompleteSpace F] {T : E →ₗ.[𝕜] F}
 
+/-- Every vector is a value of a densely defined operator `T` with closed range plus a vector of
+`ker T†`, the orthogonal complement of the range. -/
+theorem exists_apply_add_coe_ker_adjoint_eq (hd : Dense (T.domain : Set E))
+    (hR : _root_.IsClosed (LinearMap.range T.toFun : Set F)) (w : F) :
+    ∃ (x : T.domain) (v : T†.ker), T x + v = w := by
+  have := hR.completeSpace_coe
+  obtain ⟨_, ⟨x, rfl⟩, z, hz, rfl⟩ := (LinearMap.range T.toFun).exists_add_mem_mem_orthogonal w
+  exact ⟨x, ⟨z, orthogonal_range_eq_ker_adjoint hd ▸ hz⟩, rfl⟩
+
 /-- **A closed range for the adjoint gives a Poincaré inequality.** If the adjoint of a
 closed densely defined partial linear map `T` between Hilbert spaces has closed range, then for
 some `c > 0`, `‖u‖ ≤ c ‖T u‖` for every `u` in the domain of `T` orthogonal to its kernel. -/
@@ -233,6 +246,36 @@ theorem isClosed_range_adjoint_iff (hT : T.IsClosed) (hd : Dense (T.domain : Set
   rw [← adjoint_adjoint hT hd] at hR
   exact isClosed_range_of_isClosed_range_adjoint (adjoint_isClosed hd)
     (dense_adjoint_domain hT.isClosable) hR
+
+/-- **The cokernel of a densely defined operator with closed range is the kernel of its adjoint.**
+Since `(range T)ᗮ = ker T†` (`LinearPMap.orthogonal_range_eq_ker_adjoint`), a class in
+`F ⧸ range T` has exactly one representative in `ker T†`. The inverse sends `y ∈ ker T†` to its
+class (`LinearPMap.cokerEquivKerAdjoint_symm_apply`). This is the unbounded form of
+`ContinuousLinearMap.cokerEquivKerAdjoint`. -/
+def cokerEquivKerAdjoint (hd : Dense (T.domain : Set E))
+    (hR : _root_.IsClosed (LinearMap.range T.toFun : Set F)) :
+    (F ⧸ LinearMap.range T.toFun) ≃L[𝕜] T†.ker :=
+  have : CompleteSpace (LinearMap.range T.toFun) := hR.completeSpace_coe
+  (LinearMap.range T.toFun).quotientEquivOrthogonal.toContinuousLinearEquiv.trans
+    (LinearIsometryEquiv.ofEq _ _ (orthogonal_range_eq_ker_adjoint hd)).toContinuousLinearEquiv
+
+/-- The inverse of `LinearPMap.cokerEquivKerAdjoint` sends a vector of `ker T†` to its class. -/
+@[simp]
+theorem cokerEquivKerAdjoint_symm_apply (hd : Dense (T.domain : Set E))
+    (hR : _root_.IsClosed (LinearMap.range T.toFun : Set F)) (y : T†.ker) :
+    (cokerEquivKerAdjoint hd hR).symm y = Submodule.Quotient.mk (y : F) := by
+  have : CompleteSpace (LinearMap.range T.toFun) := hR.completeSpace_coe
+  simp [cokerEquivKerAdjoint]
+
+/-- `LinearPMap.cokerEquivKerAdjoint` sends the class of `y` to the orthogonal projection of `y`
+onto `(range T)ᗮ = ker T†`. -/
+@[simp]
+theorem coe_cokerEquivKerAdjoint_apply_mk (hd : Dense (T.domain : Set E))
+    (hR : _root_.IsClosed (LinearMap.range T.toFun : Set F)) (y : F) :
+    (cokerEquivKerAdjoint hd hR (Submodule.Quotient.mk y) : F) =
+      (LinearMap.range T.toFun)ᗮ.starProjection y := by
+  simp [cokerEquivKerAdjoint, Submodule.starProjection_apply,
+    Submodule.orthogonalProjectionOnto_apply_eq_projectionOnto]
 
 end Adjoint
 

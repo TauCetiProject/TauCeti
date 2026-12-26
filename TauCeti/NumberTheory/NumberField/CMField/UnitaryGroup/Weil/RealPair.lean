@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.DeterminantVector
+public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.TateVector
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary
 import TauCeti.LinearAlgebra.Matrix.Block
 
@@ -33,9 +34,16 @@ components of `(h, g)` with weights `(γ, -γ′)`.
 
 ## Main results
 
+* `TauCeti.realPairWeil_fockUnitaryEquiv_symm`: at points given by families of components, the
+  action is `TauCeti.Fock.piPairWeil` of the families.
 * `TauCeti.realPairWeil_mk_one_eq`: the action of the first group does not depend on the weight of
   the second.
+* `TauCeti.realPairWeil_one_mk_eq`: the action of the second group does not depend on the weight
+  of the first.
+* `TauCeti.realPairWeil_add_left`: changing the weight of the second group by `δ` multiplies the
+  action of `(x, y)` by `∏_w det(Φ_w y_w)^{δ_w}`.
 * `TauCeti.continuous_realPairWeil`: the action is jointly continuous.
+* `TauCeti.innerSL_realPairWeil`: the action preserves the bounded positive definite form.
 * `TauCeti.Fock.HasFiniteMoments.realPairWeil`: the action preserves finite moments.
 * `TauCeti.realPairWeil_piTensor`: it acts on external products place by place.
 * `TauCeti.realPairWeil_polyVector_of_signBlocks`: if every component of `g` and `h` is block
@@ -46,6 +54,9 @@ components of `(h, g)` with weights `(γ, -γ′)`.
 * `TauCeti.realPairWeil_vacuum_of_signBlocks`: such a pair multiplies the vacuum by the same scalar.
 * `TauCeti.realPairWeil_detVector_eq_self`: if every component of `h` is block diagonal, `(1, h)`
   fixes the determinant vectors whose exponents match the weights.
+* `TauCeti.realPairWeil_tateVector_eq_self`: for a bijective sign vector `s`, a sign-preserving
+  element of `G_∞(s)` in the second factor fixes `TauCeti.Fock.tateVector s (InfinitePlace E) m` at
+  weights `1 - m` and `0`.
 
 ## Attribution
 
@@ -73,6 +84,13 @@ components read through `Φ_w`.
 `TauCeti.realPairWeil_detVector_eq_self` is ported from `New.realPairWeil_detVector` in
 `src/Lib/SiegelWeil/Tower/TestVector.lean` of the same community repository and commit. The source
 fixes the exponents and the weights; here they satisfy one equation for each place and sign.
+
+`TauCeti.realPairWeil_tateVector_eq_self` is adapted from `New.Exchange.realPairWeil_tateVector` in
+`grh/src/Lib/SiegelWeil/Tower/TestVector.lean` of `lsernau/grh-lean` (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`TauCeti.realPairWeil_add_left` is adapted from `New.Exchange.realPairWeil_target_eq_smul` in
+`grh/src/Lib/Weil/MixedModel/TargetZeroTerm.lean` of `lsernau/grh-lean`, same commit.
 -/
 
 public noncomputable section
@@ -102,10 +120,39 @@ theorem realPairWeil_apply (p : infiniteAdelicUnitaryGroup E s × infiniteAdelic
       (fun w ↦ fockUnitaryAt Φ w s' p.2, fun w ↦ fockUnitaryAt Φ w s p.1) :=
   (rfl)
 
+/-- At the points of `G_∞(s) × G_∞(s′)` with families of components `x`, `y`, the real Weil action
+is `TauCeti.Fock.piPairWeil` of `(y, x)` with weights `(γ, -γ′)`. -/
+theorem realPairWeil_fockUnitaryEquiv_symm (x : InfinitePlace E → unitaryGroup s)
+    (y : InfinitePlace E → unitaryGroup s') :
+    realPairWeil Φ s s' γ γ' ((fockUnitaryEquiv Φ s).symm x, (fockUnitaryEquiv Φ s').symm y) =
+      piPairWeil s' s (InfinitePlace E) γ (-γ') (y, x) := by
+  rw [realPairWeil_apply]
+  congr 1
+  refine Prod.ext (funext fun w ↦ ?_) (funext fun w ↦ ?_) <;>
+    · dsimp only
+      rw [← fockUnitaryEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
+
 /-- The action of the first group alone does not depend on the weight `γ` of the second group. -/
 theorem realPairWeil_mk_one_eq (δ : InfinitePlace E → ℤ) (x : infiniteAdelicUnitaryGroup E s) :
     realPairWeil Φ s s' γ γ' (x, 1) = realPairWeil Φ s s' δ γ' (x, 1) := by
   simp [realPairWeil_apply, piPairWeil_def, piPairCharacter_apply, pairCharacter_apply]
+
+/-- The action of the second group alone does not depend on the weight `γ′` of the first group. -/
+theorem realPairWeil_one_mk_eq (δ : InfinitePlace E → ℤ) (y : infiniteAdelicUnitaryGroup E s') :
+    realPairWeil Φ s s' γ γ' (1, y) = realPairWeil Φ s s' γ δ (1, y) := by
+  simp [realPairWeil_apply, piPairWeil_def, piPairCharacter_apply, pairCharacter_apply]
+
+/-- **Changing the weight of the second group** multiplies the action of `(x, y)` by
+`∏_w det(Φ_w y_w)^{δ_w}`: `ω_{γ + δ, γ′}(x, y) = ∏_w det(Φ_w y_w)^{δ_w} · ω_{γ, γ′}(x, y)`. -/
+theorem realPairWeil_add_left (δ : InfinitePlace E → ℤ) (x : infiniteAdelicUnitaryGroup E s)
+    (y : infiniteAdelicUnitaryGroup E s') :
+    realPairWeil Φ s s' (γ + δ) γ' (x, y) =
+      ((∏ w, Matrix.GeneralLinearGroup.det (fockUnitaryAt Φ w s' y : GL n' ℂ) ^ δ w : ℂˣ) : ℂ) •
+        realPairWeil Φ s s' γ γ' (x, y) := by
+  simp only [realPairWeil_apply, piPairWeil_def, piPairCharacter_apply, pairCharacter_apply,
+    smul_smul, Pi.add_apply, _root_.zpow_add, ← Units.val_mul, ← Finset.prod_mul_distrib]
+  congr 3
+  exact funext fun w ↦ by rw [mul_comm (_ ^ γ w), mul_assoc]
 
 /-- The real Weil action is jointly continuous in the pair and the Fock vector. -/
 @[fun_prop]
@@ -115,6 +162,15 @@ theorem continuous_realPairWeil :
       realPairWeil Φ s s' γ γ' q.1 q.2 := by
   simp only [realPairWeil_apply]
   fun_prop
+
+/-- The real Weil action preserves the bounded positive definite form of the Fock model. -/
+@[simp]
+theorem innerSL_realPairWeil
+    (p : infiniteAdelicUnitaryGroup E s × infiniteAdelicUnitaryGroup E s')
+    (v w : FockSpace (blockSign (InfinitePlace E) (pairSigns s' s))) :
+    ReproducingModel.innerSL (realPairWeil Φ s s' γ γ' p v) (realPairWeil Φ s s' γ γ' p w) =
+      ReproducingModel.innerSL v w := by
+  rw [realPairWeil_apply, innerSL_piPairWeil]
 
 /-- The real Weil action of `G_∞(s) × G_∞(s′)` preserves finite moments. -/
 theorem _root_.TauCeti.Fock.HasFiniteMoments.realPairWeil
@@ -228,5 +284,17 @@ theorem realPairWeil_detVector_eq_self (e : InfinitePlace E → ℤˣ → ℕ)
   rw [realPairWeil_apply]
   simp only [map_one]
   exact piPairWeil_detVector_eq_self e F γ (-γ') (fun w ↦ fockUnitaryAt Φ w s' y) hy he
+
+/-- **Invariance of the Tate test vector under sign-preserving real points.** If `s : n → ℤˣ`
+takes each sign `±1` once and every component of `y ∈ G_∞(s)` read through `Φ_w` is block
+diagonal for `s`, then `(1, y)` acting in `realPairWeil` with weights `1 - m` and `0` fixes
+`TauCeti.Fock.tateVector s (InfinitePlace E) m`. -/
+theorem realPairWeil_tateVector_eq_self (hs : Function.Bijective s) (m : InfinitePlace E → ℕ)
+    (y : infiniteAdelicUnitaryGroup E s)
+    (hy : ∀ w i j, s i ≠ s j → ((fockUnitaryAt Φ w s y : GL n ℂ) : Matrix n n ℂ) i j = 0) :
+    realPairWeil Φ s s (fun w ↦ 1 - (m w : ℤ)) 0 (1, y) (tateVector s (InfinitePlace E) m) =
+      tateVector s (InfinitePlace E) m := by
+  simpa only [realPairWeil_apply, neg_zero, map_one, ← Pi.one_def] using
+    piPairWeil_tateVector_eq_self s (InfinitePlace E) hs m (fun w ↦ fockUnitaryAt Φ w s y) hy
 
 end TauCeti

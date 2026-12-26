@@ -37,12 +37,12 @@ each level `F j` of the filtration (`LinearMap.FilteredHomotopyEquiv.restrict`) 
 each quotient `M ⧸ F j` (`LinearMap.FilteredHomotopyEquiv.quotient`), as soon as `d` preserves
 `F j` and `e` preserves `G j`; both are again filtered chain homotopy equivalences, for the induced
 filtrations. When `d` and `e` square to zero, a filtered chain homotopy equivalence induces an
-isomorphism of homologies (`LinearMap.FilteredHomotopyEquiv.homologyEquiv`), since homotopic chain
-maps induce the same map on homology (`LinearMap.homologyMap_eq_of_sub_eq`). Restricting to `F j`
-and then dividing by the trace `F i ∩ F j` gives isomorphisms between the homologies of all the
-subquotients `F j ⧸ (F i ∩ F j)` and `G j ⧸ (G i ∩ G j)`, that is, `F j ⧸ F i` and `G j ⧸ G i`
-when `F i ≤ F j` and `G i ≤ G j` (`LinearMap.FilteredHomotopyEquiv.subquotientHomologyEquiv`). For a
-filtration indexed by `ℤ` the subquotients `F a ⧸ F (a - 1)` form the associated graded complex,
+isomorphism of homologies, that of its underlying chain homotopy equivalence
+(`TauCeti.LinearHomotopyEquiv.homologyEquiv`). Restricting to `F j` and then dividing by the
+trace `F i ∩ F j` gives isomorphisms between the homologies of all the subquotients
+`F j ⧸ (F i ∩ F j)` and `G j ⧸ (G i ∩ G j)`, that is, `F j ⧸ F i` and `G j ⧸ G i` when `F i ≤ F j`
+and `G i ≤ G j` (`LinearMap.FilteredHomotopyEquiv.subquotientHomologyEquiv`). For a filtration
+indexed by `ℤ` the subquotients `F a ⧸ F (a - 1)` form the associated graded complex,
 so the homology of the associated graded complex (the first page of the spectral sequence of the
 filtration) is an invariant of the filtered chain homotopy type.
 
@@ -62,16 +62,18 @@ the levels and the induced maps on the quotients can be formed.
   filtered isomorphism of complexes.
 * `LinearMap.FilteredHomotopyEquiv.restrict`: the restriction to a level of the filtrations.
 * `LinearMap.FilteredHomotopyEquiv.quotient`: the quotient by a level of the filtrations.
-* `LinearMap.FilteredHomotopyEquiv.homologyEquiv`: the induced isomorphism of homologies.
 * `LinearMap.FilteredHomotopyEquiv.subquotientHomologyEquiv`: the induced isomorphisms of the
   homologies of the subquotients `F j ⧸ (F i ∩ F j)` and `G j ⧸ (G i ∩ G j)`.
 
 ## Main results
 
-* `LinearMap.FilteredHomotopyEquiv.homologyEquiv_refl`,
-  `LinearMap.FilteredHomotopyEquiv.homologyEquiv_symm`,
-  `LinearMap.FilteredHomotopyEquiv.homologyEquiv_trans`: the isomorphisms of homologies are
-  functorial.
+* `LinearMap.FilteredHomotopyEquiv.refl_toLinearHomotopyEquiv`,
+  `LinearMap.FilteredHomotopyEquiv.symm_toLinearHomotopyEquiv`,
+  `LinearMap.FilteredHomotopyEquiv.trans_toLinearHomotopyEquiv`,
+  `LinearMap.FilteredHomotopyEquiv.ofLinearEquiv_toLinearHomotopyEquiv`: the identity, the inverse,
+  the composite and the equivalence of a filtered isomorphism have the corresponding underlying
+  chain homotopy equivalences, so the functoriality of the isomorphisms of homologies
+  (`TauCeti.LinearHomotopyEquiv.homologyEquiv_trans` and its companions) applies to them.
 
 ## References
 
@@ -123,23 +125,25 @@ def refl : FilteredHomotopyEquiv d d F F where
   le_comap_homotopyInvHomId _ := by
     rw [TauCeti.LinearHomotopyEquiv.refl_homotopyInvHomId, Submodule.comap_zero]; exact le_top
 
-/-- The chain map `hom` of the identity equivalence is the identity. -/
+/-- The underlying chain homotopy equivalence of the identity is the identity. -/
 @[simp]
+theorem refl_toLinearHomotopyEquiv :
+    (refl d F).toLinearHomotopyEquiv = TauCeti.LinearHomotopyEquiv.refl d :=
+  (rfl)
+
+/-- The chain map `hom` of the identity equivalence is the identity. -/
 theorem refl_hom : (refl d F).hom = LinearMap.id :=
   TauCeti.LinearHomotopyEquiv.refl_hom
 
 /-- The chain map `inv` of the identity equivalence is the identity. -/
-@[simp]
 theorem refl_inv : (refl d F).inv = LinearMap.id :=
   TauCeti.LinearHomotopyEquiv.refl_inv
 
 /-- The homotopy `homotopyHomInvId` of the identity equivalence vanishes. -/
-@[simp]
 theorem refl_homotopyHomInvId : (refl d F).homotopyHomInvId = 0 :=
   TauCeti.LinearHomotopyEquiv.refl_homotopyHomInvId
 
 /-- The homotopy `homotopyInvHomId` of the identity equivalence vanishes. -/
-@[simp]
 theorem refl_homotopyInvHomId : (refl d F).homotopyInvHomId = 0 :=
   TauCeti.LinearHomotopyEquiv.refl_homotopyInvHomId
 
@@ -160,23 +164,25 @@ def symm : FilteredHomotopyEquiv e d G F where
   le_comap_homotopyInvHomId i := by
     rw [TauCeti.LinearHomotopyEquiv.symm_homotopyInvHomId]; exact E.le_comap_homotopyHomInvId i
 
-/-- The chain map `hom` of the inverse equivalence is `inv`. -/
+/-- The underlying chain homotopy equivalence of the inverse is the inverse. -/
 @[simp]
+theorem symm_toLinearHomotopyEquiv :
+    E.symm.toLinearHomotopyEquiv = E.toLinearHomotopyEquiv.symm :=
+  (rfl)
+
+/-- The chain map `hom` of the inverse equivalence is `inv`. -/
 theorem symm_hom : E.symm.hom = E.inv :=
   E.toLinearHomotopyEquiv.symm_hom
 
 /-- The chain map `inv` of the inverse equivalence is `hom`. -/
-@[simp]
 theorem symm_inv : E.symm.inv = E.hom :=
   E.toLinearHomotopyEquiv.symm_inv
 
 /-- The inverse equivalence exchanges the two homotopies. -/
-@[simp]
 theorem symm_homotopyHomInvId : E.symm.homotopyHomInvId = E.homotopyInvHomId :=
   E.toLinearHomotopyEquiv.symm_homotopyHomInvId
 
 /-- The inverse equivalence exchanges the two homotopies. -/
-@[simp]
 theorem symm_homotopyInvHomId : E.symm.homotopyInvHomId = E.homotopyHomInvId :=
   E.toLinearHomotopyEquiv.symm_homotopyInvHomId
 
@@ -207,25 +213,28 @@ def trans : FilteredHomotopyEquiv d q F H where
     exact add_mem (E'.le_comap_homotopyInvHomId i hx)
       (E'.le_comap_hom i (E.le_comap_homotopyInvHomId i (E'.le_comap_inv i hx)))
 
-/-- The chain map `hom` of a composite is the composite of the chain maps `hom`. -/
+/-- The underlying chain homotopy equivalence of a composite is the composite. -/
 @[simp]
+theorem trans_toLinearHomotopyEquiv :
+    (E.trans E').toLinearHomotopyEquiv =
+      E.toLinearHomotopyEquiv.trans E'.toLinearHomotopyEquiv :=
+  (rfl)
+
+/-- The chain map `hom` of a composite is the composite of the chain maps `hom`. -/
 theorem trans_hom : (E.trans E').hom = E'.hom ∘ₗ E.hom :=
   E.toLinearHomotopyEquiv.trans_hom E'.toLinearHomotopyEquiv
 
 /-- The chain map `inv` of a composite is the composite of the chain maps `inv`. -/
-@[simp]
 theorem trans_inv : (E.trans E').inv = E.inv ∘ₗ E'.inv :=
   E.toLinearHomotopyEquiv.trans_inv E'.toLinearHomotopyEquiv
 
 /-- The homotopy `homotopyHomInvId` of a composite. -/
-@[simp]
 theorem trans_homotopyHomInvId :
     (E.trans E').homotopyHomInvId =
       E.homotopyHomInvId + E.inv ∘ₗ E'.homotopyHomInvId ∘ₗ E.hom :=
   E.toLinearHomotopyEquiv.trans_homotopyHomInvId E'.toLinearHomotopyEquiv
 
 /-- The homotopy `homotopyInvHomId` of a composite. -/
-@[simp]
 theorem trans_homotopyInvHomId :
     (E.trans E').homotopyInvHomId =
       E'.homotopyInvHomId + E'.hom ∘ₗ E.homotopyInvHomId ∘ₗ E'.inv :=
@@ -250,23 +259,25 @@ def ofLinearEquiv : FilteredHomotopyEquiv d e F G where
   le_comap_homotopyHomInvId i _ _ := zero_mem (F i)
   le_comap_homotopyInvHomId i _ _ := zero_mem (G i)
 
-/-- The chain map `hom` of `ofLinearEquiv f` is `f`. -/
+/-- The underlying chain homotopy equivalence of `ofLinearEquiv f` is that of `f`. -/
 @[simp]
+theorem ofLinearEquiv_toLinearHomotopyEquiv :
+    (ofLinearEquiv f hf hFG).toLinearHomotopyEquiv = .ofLinearEquiv f hf :=
+  (rfl)
+
+/-- The chain map `hom` of `ofLinearEquiv f` is `f`. -/
 theorem ofLinearEquiv_hom : (ofLinearEquiv f hf hFG).hom = f.toLinearMap :=
   (rfl)
 
 /-- The chain map `inv` of `ofLinearEquiv f` is the inverse of `f`. -/
-@[simp]
 theorem ofLinearEquiv_inv : (ofLinearEquiv f hf hFG).inv = f.symm.toLinearMap :=
   (rfl)
 
 /-- The homotopy `homotopyHomInvId` of `ofLinearEquiv f` vanishes. -/
-@[simp]
 theorem ofLinearEquiv_homotopyHomInvId : (ofLinearEquiv f hf hFG).homotopyHomInvId = 0 :=
   (rfl)
 
 /-- The homotopy `homotopyInvHomId` of `ofLinearEquiv f` vanishes. -/
-@[simp]
 theorem ofLinearEquiv_homotopyInvHomId : (ofLinearEquiv f hf hFG).homotopyInvHomId = 0 :=
   (rfl)
 
@@ -397,61 +408,6 @@ section Homology
 
 variable (E : FilteredHomotopyEquiv d e F G) (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
 
-/-- The isomorphism of homologies induced by a filtered chain homotopy equivalence between
-square-zero endomorphisms: the maps induced by the two chain maps are mutually inverse, since the
-chain homotopies make their composites homotopic to the identities. -/
-noncomputable def homologyEquiv : d.homology hd ≃ₗ[S] e.homology he :=
-  LinearEquiv.ofLinearMap (homologyMap E.hom hd he E.hom_comm) (homologyMap E.inv he hd E.inv_comm)
-    (by
-      rw [homologyMap_comp_homologyMap,
-        homologyMap_eq_of_sub_eq _ _ _ he he _ (by simp) E.homotopyInvHomId_comm, homologyMap_id])
-    (by
-      rw [homologyMap_comp_homologyMap,
-        homologyMap_eq_of_sub_eq _ _ _ hd hd _ (by simp) E.homotopyHomInvId_comm, homologyMap_id])
-
-/-- The isomorphism of homologies is the map induced by the chain map `hom`. -/
-@[simp]
-theorem homologyEquiv_apply (c : d.homology hd) :
-    E.homologyEquiv hd he c = homologyMap E.hom hd he E.hom_comm c :=
-  (rfl)
-
-/-- The inverse isomorphism of homologies is the map induced by the chain map `inv`. -/
-@[simp]
-theorem homologyEquiv_symm_apply (c : e.homology he) :
-    (E.homologyEquiv hd he).symm c = homologyMap E.inv he hd E.inv_comm c :=
-  (rfl)
-
-/-- The inverse equivalence induces the inverse isomorphism of homologies. -/
-@[simp]
-theorem homologyEquiv_symm : E.symm.homologyEquiv he hd = (E.homologyEquiv hd he).symm := by
-  ext c
-  simp
-
-variable (d F) in
-/-- The identity induces the identity on homology. -/
-@[simp]
-theorem homologyEquiv_refl :
-    (refl d F).homologyEquiv hd hd = LinearEquiv.refl S (d.homology hd) := by
-  ext c
-  simp
-
-/-- A composite of equivalences induces the composite of the isomorphisms of homologies. -/
-@[simp]
-theorem homologyEquiv_trans (E' : FilteredHomotopyEquiv e q G H) (hq : q ∘ₗ q = 0) :
-    (E.trans E').homologyEquiv hd hq = (E.homologyEquiv hd he).trans (E'.homologyEquiv he hq) := by
-  ext c
-  simp
-
-/-- The filtered chain homotopy equivalence of a filtered isomorphism of complexes `f` induces the
-isomorphism of homologies `LinearEquiv.homologyEquiv` of `f`. -/
-@[simp]
-theorem homologyEquiv_ofLinearEquiv (f : M ≃ₗ[S] N) (hf : f.toLinearMap ∘ₗ d = e ∘ₗ f.toLinearMap)
-    (hFG : ∀ i, (F i).map f.toLinearMap = G i) :
-    (ofLinearEquiv f hf hFG).homologyEquiv hd he = f.homologyEquiv hd he hf := by
-  ext c
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-  simp
-
 variable {i j : ι} (hFi : F i ≤ (F i).comap d) (hFj : F j ≤ (F j).comap d)
   (hGi : G i ≤ (G i).comap e) (hGj : G j ≤ (G j).comap e)
 
@@ -478,8 +434,8 @@ theorem subquotientHomologyEquiv_quotientHomologyClass (m : F j)
         have h : E.hom (d m) ∈ G i := E.le_comap_hom i hm
         have h' : E.hom (d m) = e (E.hom m) := congr($E.hom_comm (m : M))
         simpa [h'] using h) := by
-  rw [subquotientHomologyEquiv, homologyEquiv_apply, quotientHomologyClass_def,
-    quotientHomologyClass_def, homologyMap_mk]
+  rw [subquotientHomologyEquiv, TauCeti.LinearHomotopyEquiv.homologyEquiv_apply,
+    quotientHomologyClass_def, quotientHomologyClass_def, homologyMap_mk]
   simp only [quotient_hom, restrict_hom, Submodule.mapQ_apply]
 
 /-- The inverse isomorphism of the homologies of the subquotients sends the class of `n ∈ G j`
@@ -492,8 +448,8 @@ theorem subquotientHomologyEquiv_symm_quotientHomologyClass (n : G j)
         have h : E.inv (e n) ∈ F i := E.le_comap_inv i hn
         have h' : E.inv (e n) = d (E.inv n) := congr($E.inv_comm (n : N))
         simpa [h'] using h) := by
-  rw [subquotientHomologyEquiv, homologyEquiv_symm_apply, quotientHomologyClass_def,
-    quotientHomologyClass_def, homologyMap_mk]
+  rw [subquotientHomologyEquiv, TauCeti.LinearHomotopyEquiv.homologyEquiv_symm_apply,
+    quotientHomologyClass_def, quotientHomologyClass_def, homologyMap_mk]
   simp only [quotient_inv, restrict_inv, Submodule.mapQ_apply]
 
 end Homology

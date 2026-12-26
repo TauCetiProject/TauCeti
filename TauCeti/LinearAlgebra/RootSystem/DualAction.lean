@@ -42,15 +42,21 @@ All statements hold for root pairings over an arbitrary commutative ring and an 
 ## Main definitions
 
 * `RootPairing.dualGaloisAction`: the dual action `Γ →* P.flip.Aut` of an action `Γ →* P.Aut`.
+* `RootPairing.dualGaloisRepresentation`: the dual action as a representation of `Γ` on the coweight
+  space.
 * `RootPairing.Base.basedAutFlip`: the isomorphism of the automorphism groups of a based root
   pairing and of its dual.
 
 ## Main results
 
+* `RootPairing.Base.coweightEquiv_apply_mem_dominantChamber_flip_iff`: a based automorphism
+  preserves dominance of coweights.
 * `RootPairing.dualGaloisAction_apply`: the dual action of `σ` is `RootPairing.Equiv.autFlip`
   applied to its action, so the `RootPairing.Equiv.autFlip` lemmas, such as
   `RootPairing.Equiv.weightEquiv_autFlip` and `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`,
   describe it on roots and on weights, and its contragredience.
+* `RootPairing.dualGaloisRepresentation_coroot`: the coweight representation permutes the coroots as
+  the action permutes the roots.
 * `RootPairing.dualGaloisAction_preserves_dualBase`: the dual of a base-preserving action preserves
   the dual base.
 * `RootPairing.dualGaloisAction_finite`: the dual of an action with finite image has finite image.
@@ -85,6 +91,15 @@ variable {b : P.Base}
 theorem autFlip_mem_basedAut_flip_iff {f : P.Aut} :
     Equiv.autFlip P f ∈ b.flip.basedAut ↔ f ∈ b.basedAut := by
   simp only [mem_basedAut_iff, Equiv.indexEquiv_autFlip, flip_support]
+
+/-- **A based automorphism `σ` preserves dominance of coweights**: `σ⁻¹ x`, the image of `x` under
+`σ.coweightEquiv`, is dominant exactly when `x` is. -/
+theorem coweightEquiv_apply_mem_dominantChamber_flip_iff [Preorder R] {σ : P.Aut}
+    (hσ : σ ∈ b.basedAut) {x : N} :
+    σ.coweightEquiv x ∈ dominantChamber P.flip b.flip ↔ x ∈ dominantChamber P.flip b.flip := by
+  -- The based automorphism of `P.flip` given by `σ` carries `σ⁻¹ x` to `x`.
+  rw [← smul_mem_dominantChamber_iff_of_mem_basedAut (autFlip_mem_basedAut_flip_iff.mpr hσ),
+    Equiv.autFlip_smul_coweight, LinearEquiv.symm_apply_apply]
 
 variable (b) in
 /-- The based automorphisms of the dual base are the images under `RootPairing.Equiv.autFlip` of
@@ -154,6 +169,51 @@ theorem dualGaloisAction_dualGaloisAction :
   rw [dualGaloisAction_apply, dualGaloisAction_apply, Equiv.autFlip_apply, Equiv.autFlip_apply,
     ← Equiv.flip_inv, inv_inv]
   exact Equiv.flip_flip _
+
+/-! ### The representation on the coweight space -/
+
+section Representation
+
+variable (P)
+
+/-- **The representation on the coweight space** `N` attached to an action `μ` of `Γ` on a root
+pairing: `σ` acts by the inverse transpose of its action on weights. For a reductive group it is
+the Galois action on the cocharacter lattice of the based root datum. -/
+noncomputable def dualGaloisRepresentation : Representation R Γ N :=
+  (Representation.ofDistribMulAction R P.flip.Aut N).comp (dualGaloisAction μ)
+
+/-- The coweight representation acts through the dual action. -/
+@[simp]
+theorem dualGaloisRepresentation_apply (σ : Γ) (y : N) :
+    P.dualGaloisRepresentation μ σ y = dualGaloisAction μ σ • y :=
+  (rfl)
+
+/-- The coweight representation permutes the coroots as the action permutes the roots. -/
+theorem dualGaloisRepresentation_coroot (σ : Γ) (i : ι) :
+    P.dualGaloisRepresentation μ σ (P.coroot i) = P.coroot ((μ σ).indexEquiv i) := by
+  rw [dualGaloisRepresentation_apply, dualGaloisAction_apply, ← Equiv.indexEquiv_autFlip]
+  -- The coroots of `P` are the roots of `P.flip` by definition.
+  exact (Equiv.root_indexEquiv_eq_smul (P := P.flip) i _).symm
+
+/-- The coweight representation preserves the set of coroots. -/
+theorem mapsTo_dualGaloisRepresentation_range_coroot (σ : Γ) :
+    Set.MapsTo (P.dualGaloisRepresentation μ σ) (Set.range P.coroot) (Set.range P.coroot) := by
+  rintro _ ⟨i, rfl⟩
+  exact ⟨_, (P.dualGaloisRepresentation_coroot μ σ i).symm⟩
+
+/-- The coweight representation of an action restricted along `f` is the restricted
+representation. -/
+@[simp]
+theorem dualGaloisRepresentation_comp (f : Γ' →* Γ) :
+    P.dualGaloisRepresentation (μ.comp f) = (P.dualGaloisRepresentation μ).comp f :=
+  (rfl)
+
+/-- The coweight representation of the trivial action is trivial. -/
+instance isTrivial_dualGaloisRepresentation_one :
+    (P.dualGaloisRepresentation (1 : Γ →* P.Aut)).IsTrivial where
+  out σ := LinearMap.ext fun y ↦ by simp
+
+end Representation
 
 /-! ### Preservation of the dual base -/
 

@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.PowerSeries.OpenDisc.Topology
 public import TauCeti.RingTheory.Robba.OpenDisc
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.NumberTheory.Padics.Basic
-import TauCeti.NumberTheory.Padics.Choose
+import TauCeti.NumberTheory.Padics.Choose.Basic
 import TauCeti.RingTheory.PowerSeries.TateAlgebra
 
 /-!
@@ -36,7 +36,8 @@ coefficients: it is not in the bounded Robba ring, although it converges on the 
 Over a normed `ℚ_p`-algebra `K`, `log (1 + t)` is the limit of the polynomials
 `((1 + t) ^ (p ^ m) - 1) / p ^ m` in every Gauss norm `|·|_ρ` with `0 ≤ ρ < 1`. The coefficient of
 `t ^ (j + 1)` in `((1 + t) ^ N - 1) / N` is `C(N, j + 1) / N = C(N - 1, j) / (j + 1)`, and the
-binomial estimate `‖C(N - 1, j) - (-1)ʲ‖ ≤ (j + 1) ‖N‖` of `TauCeti.NumberTheory.Padics.Choose`
+binomial estimate `‖C(N - 1, j) - (-1)ʲ‖ ≤ (j + 1) ‖N‖` of
+`TauCeti.NumberTheory.Padics.Choose.Basic`
 (`TauCeti.norm_natCast_choose_pred_sub_neg_one_pow_le`) bounds its distance to the coefficient
 `(-1)ʲ / (j + 1)` of `log (1 + t)` by `(j + 1)² ‖N‖`.
 

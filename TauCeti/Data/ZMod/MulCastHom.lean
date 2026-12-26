@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # Multiplication by `k` from `ZMod m` to `ZMod (m * k)`
@@ -38,12 +39,18 @@ characters.
 * `ZMod.mulCastHom_injective`: multiplication by `k ≠ 0` is injective.
 * `ZMod.val_natCast_mul_val`: the residue `k x` modulo `m * k` of a residue `x` modulo `m` has
   value `k * x.val`.
+* `ZMod.val_mulCastHom`: the same for the multiplication by `k`.
+* `ZMod.intCast_natCast_mul_eq_mulCastHom`, `ZMod.val_intCast_natCast_mul`: the class modulo
+  `m * k` of an integer `k a` is the multiple by `k` of the class of `a` modulo `m`, and its value
+  is `k` times the value of `a` modulo `m`.
 * `ZMod.exact_mulCastHom_castHom`: exactness of `ZMod m → ZMod n → ZMod k`.
 * `ZMod.mulCastHom_mulCastHom`: two successive multiplications compose to one.
 * `ZMod.castHom_mulCastHom_eq_mulCastHom_castHom`: the reductions commute with the
   multiplications.
 * `ZMod.natCard_ker_castHom`: for `k ≠ 0` the kernel of the reduction `ZMod n → ZMod k` has
   `Nat.card` equal to `m`; for `m ≠ 0` it has `m` elements.
+* `ZMod.ncard_setOf_castHom_eq`: for `k ≠ 0` every fibre of the reduction `ZMod n → ZMod k` has
+  `Set.ncard` equal to `m`; for `m ≠ 0` it has `m` elements.
 * `ZMod.natCard_ker_compLeft_castHom`: the kernel of the coordinatewise reduction
   `(ZMod n)^σ → (ZMod k)^σ` has `Nat.card` equal to `m ^ |σ|`.
 * `ZMod.castHom_eq_zero_iff_natCast_dvd`: that kernel consists of the multiples of `k`.
@@ -103,6 +110,30 @@ theorem val_natCast_mul_val {k : ℕ} (hn : n = m * k) (x : ZMod m) :
       rw [hn, mul_comm m]
       exact Nat.mul_lt_mul_of_pos_left x.val_lt hk)
 
+/-- The value `(k a).val` of the multiple `k a` modulo `n = m * k` of `a` modulo `m` is
+`k * a.val`. -/
+@[simp]
+theorem val_mulCastHom (a : ZMod m) : (mulCastHom k h a).val = k * a.val := by
+  rcases eq_zero_or_neZero m with rfl | _
+  · -- modulo `0`, the value is multiplicative
+    obtain rfl : n = 0 := by simpa using h.symm
+    obtain ⟨a, rfl⟩ := intCast_surjective a
+    rw [mulCastHom_intCast, val_mul', val_natCast, Nat.mod_zero, mul_comm]
+  · rw [mulCastHom_apply, cast_eq_val, ← Nat.cast_mul, mul_comm a.val, val_natCast_mul_val h.symm]
+
+/-- The class modulo `n = m * k` of the integer `k a` is the multiple by `k` of the class of `a`
+modulo `m`. -/
+theorem intCast_natCast_mul_eq_mulCastHom (a : ℤ) :
+    (((k : ℤ) * a : ℤ) : ZMod n) = mulCastHom k h (a : ZMod m) := by
+  rw [mulCastHom_intCast, Int.cast_mul, Int.cast_natCast, mul_comm]
+
+include h in
+/-- The least nonnegative representative of the integer `k a` modulo `n = m * k` is `k` times that
+of `a` modulo `m`. -/
+theorem val_intCast_natCast_mul (a : ℤ) :
+    (((k : ℤ) * a : ℤ) : ZMod n).val = k * (a : ZMod m).val := by
+  rw [intCast_natCast_mul_eq_mulCastHom k h, val_mulCastHom]
+
 /-- Multiplication by `1` is the identity. -/
 @[simp]
 theorem mulCastHom_one : mulCastHom 1 (mul_one m) = AddMonoidHom.id (ZMod m) :=
@@ -153,15 +184,15 @@ theorem exact_mulCastHom_castHom :
   rw [map_intCast, intCast_zmod_eq_zero_iff_dvd]
   constructor
   · rintro ⟨c, rfl⟩
-    exact ⟨c, by rw [mulCastHom_intCast, Int.cast_mul, Int.cast_natCast, mul_comm]⟩
+    exact ⟨c, (intCast_natCast_mul_eq_mulCastHom k h c).symm⟩
   · rintro ⟨x, hx⟩
     obtain ⟨a, rfl⟩ := intCast_surjective x
-    have hx' : ((a * k : ℤ) : ZMod n) = b := by
-      rw [Int.cast_mul, Int.cast_natCast, ← mulCastHom_intCast k h]
+    have hx' : ((k * a : ℤ) : ZMod n) = b := by
+      rw [intCast_natCast_mul_eq_mulCastHom k h]
       exact hx
     rw [intCast_eq_intCast_iff_dvd_sub] at hx'
     have hk : (k : ℤ) ∣ n := by exact_mod_cast Dvd.intro_left m h
-    simpa using (hk.trans hx').add (dvd_mul_left (k : ℤ) a)
+    simpa using (hk.trans hx').add (dvd_mul_right (k : ℤ) a)
 
 /-- The reductions commute with the multiplications: reducing `k * a` modulo `n'` is `k` times the
 reduction of `a` modulo `m'`, for `m' * k = n'`. Both divisibilities are hypotheses, so that any
@@ -239,6 +270,23 @@ theorem mul_eq_zero_of_castHom_eq_zero (hmk : m ∣ k) {x y : ZMod n}
     (hy : castHom (Dvd.intro_left m h) (ZMod k) y = 0) : x * y = 0 := by
   rw [← Ideal.mem_bot, ← ker_castHom_sq_eq_bot k h hmk, pow_two]
   exact Ideal.mul_mem_mul (RingHom.mem_ker.2 hx) (RingHom.mem_ker.2 hy)
+
+/-- For `n = m * k` and `k ≠ 0`, every fibre of the reduction `ZMod n → ZMod k` has `Set.ncard`
+equal to `m`: it is a translate of the kernel. For `m ≠ 0` it therefore has exactly `m` elements;
+for `m = 0` it is infinite and both sides are `0`. Its `Finset` form, for nonzero
+moduli, is `ZMod.card_filter_castHom_eq`. -/
+theorem ncard_setOf_castHom_eq (hk : k ≠ 0) (y : ZMod k) :
+    {x : ZMod n | castHom (Dvd.intro_left m h) (ZMod k) x = y}.ncard = m := by
+  obtain ⟨x₀, hx₀⟩ := ZMod.ringHom_surjective (castHom (Dvd.intro_left m h) (ZMod k)) y
+  have hfib := AddMonoidHom.card_fiber_eq_card_ker
+    (castHom (Dvd.intro_left m h) (ZMod k) : ZMod n →+ ZMod k) (a := x₀) (b := y)
+    (by simpa using hx₀)
+  simp only [AddMonoidHom.coe_ofClass] at hfib
+  rw [Set.ncard_ofPred, hfib]
+  -- The additive kernel and the kernel ideal have the same elements.
+  exact (Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by
+    rw [AddMonoidHom.mem_ker, RingHom.mem_ker, AddMonoidHom.coe_ofClass])).trans
+    (natCard_ker_castHom k h hk)
 
 /-- **The non-unit in a fibre over a unit.** For a prime `k` not dividing `m`, `n = m * k` and a
 unit `t` modulo `m`, exactly one residue modulo `n` reducing to `t` modulo `m` is not a unit: the

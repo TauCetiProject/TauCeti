@@ -34,16 +34,24 @@ in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`).
   periods satisfy `c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`
   (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_trans`),
   while the holonomies multiply as `hol_[s,u] = hol_[t,u] hol_[s,t]`.
-* **Coboundaries.** For a flat connection the coboundary `𝔤 → T_fr`,
+* **Coboundaries.** For a connection with central curvature the coboundary `𝔤 → T_fr`,
   `v ↦ [d_A ξ]` with `ξ(x₀) = v` (`TauCeti.PrincipalBundle.adFramedDeformationSpace.coboundary`),
   is carried to the group coboundary `Ad(hol⁻¹) v - v`
-  (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_coboundary`). So the periods
-  match the exact sequence `0 → 𝔤 / ev(H⁰_A) → T_fr → H¹_A → 0` with the sequence
-  `0 → 𝔤 / 𝔤^ρ → Z¹ → H¹ → 0` of group cohomology on the first map.
+  (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_coboundary`). So for a flat
+  connection the periods match the exact sequence `0 → 𝔤 / ev(H⁰_A) → T_fr → H¹_A → 0` with the
+  sequence `0 → 𝔤 / 𝔤^ρ → Z¹ → H¹ → 0` of group cohomology on the first map. A connection with
+  central curvature has in general no holonomy representation `ρ`; its role is then played by the
+  adjoint holonomy representation `σ`
+  (`TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation`), and `𝔤^ρ` by the
+  invariants of `σ`.
 
-That the periods of a class depend on the loop only through its homotopy class, so that they define
-a group cocycle of the fundamental group, and that the resulting map from `T_fr` to the group
-cocycles is an isomorphism, are not proved here.
+For a flat connection over a connected σ-compact Hausdorff base, when the base and the structure
+group are finite-dimensional and without boundary, the space `T_fr` is isomorphic to the space of
+group cocycles
+(`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁`). That
+isomorphism is constructed from primitives on the universal cover. On the class of a loop with
+holonomy `h` it takes the value `-Ad(h) v`, where `v` is the period of this file
+(`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁_ofCurve`).
 
 ## Main definitions
 
@@ -148,12 +156,12 @@ theorem horizontalPeriod_trans (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
   exact hA.horizontalPeriod_trans hγ hx₀ hts
     (mem_adTensorialForms.1 (b : adTensorialForms G P IB IG 1).property) u
 
-/-- **The periods of coboundaries are group coboundaries.** For a flat connection, the period
-along a loop of the coboundary `[d_A ξ]` of `v = ξ(x₀) ∈ 𝔤` is `Ad(hol⁻¹) v - v`, the holonomy
-being based at `x₀`. -/
+/-- **The periods of coboundaries are group coboundaries.** For a connection with central
+curvature, in particular for a flat one, the period along a loop of the coboundary `[d_A ξ]` of
+`v = ξ(x₀) ∈ 𝔤` is `Ad(hol⁻¹) v - v`, the holonomy being based at `x₀`. -/
 theorem horizontalPeriod_coboundary [FiniteDimensional ℝ EB] [T2Space B]
-    (hF : gaugeCurvature β A = 0) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hx₀ : proj G P x₀ = γ s)
-    (hts : γ t = γ s) (v : EG) :
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hx₀ : proj G P x₀ = γ s) (hts : γ t = γ s) (v : EG) :
     horizontalPeriod hβ hA x₀ hγ hx₀ hts (coboundary hβ hA x₀ hF v) =
       (Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t x₀)⁻¹ -
         ContinuousLinearMap.id ℝ (GroupLieAlgebra IG G)) v := by
