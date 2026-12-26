@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Coarea
 public import TauCeti.Analysis.Calculus.FDeriv.LevelSet
 import Mathlib.MeasureTheory.Integral.Average
-import TauCeti.Analysis.Calculus.Sard.OutermostStratum
+import TauCeti.Geometry.Manifold.Sard.RegularLevelSelection
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -23,10 +23,10 @@ and its frontier is precisely the regular level set. These are the regular-value
 estimates used when approximating sets of finite perimeter by bounded open sets with smooth
 boundary.
 
-The selection combines the scalar BV coarea formula with the Morse--Sard theorem from
-`TauCeti.Analysis.Calculus.Sard.OutermostStratum` and Mathlib's first-moment method
-`MeasureTheory.exists_notMem_null_le_laverage`. No identification of perimeter with surface
-measure is asserted here.
+The selection combines the scalar BV coarea formula with
+`TauCeti.Manifold.exists_regularLevel_le_setLAverage` from
+`TauCeti.Geometry.Manifold.Sard.RegularLevelSelection`, which rests on Sard's theorem and the
+first-moment method. No identification of perimeter with surface measure is asserted here.
 
 ## References
 
@@ -36,7 +36,7 @@ measure is asserted here.
 public section
 
 open Function MeasureTheory Set TopologicalSpace
-open scoped ENNReal Topology ContDiff
+open scoped ENNReal Topology ContDiff Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -50,31 +50,27 @@ theorem ContDiffOn.exists_mem_Ioo_surjective_fderiv_perimeter_le {U : Set E}
     ∃ t ∈ Ioo a b, (∀ x ∈ U, u x = t → Surjective (fderiv ℝ u x)) ∧
       TauCeti.perimeter μ Ω {x | t < u x} ≤
         TauCeti.totalVariationOn μ Ω u / ENNReal.ofReal (b - a) := by
-  let ν : Measure ℝ := volume.restrict (Ioo a b)
-  let N : Set ℝ := (Ioo a b)ᶜ ∪ u '' (U ∩ {x | ¬ Surjective (fderiv ℝ u x)})
-  have hν : ν ≠ 0 := by
-    rw [Ne, Measure.restrict_eq_zero, Real.volume_Ioo, ENNReal.ofReal_eq_zero]
-    exact not_le.mpr (sub_pos.mpr hab)
-  have hN : ν N = 0 := by
-    refine measure_union_null ?_ ?_
-    · simp [ν]
-    · exact le_antisymm ((Measure.restrict_apply_le _ _).trans_eq
-        (TauCeti.addHaar_image_criticalPoints_eq_zero volume
-          (fun x hx ↦ (hu x hx).contDiffAt (hU.mem_nhds hx))
-          (ENat.natCast_le_of_coe_top_le_withTop le_rfl _))) bot_le
+  have hI₀ : volume (Ioo a b) ≠ 0 := by
+    rw [Real.volume_Ioo]
+    exact fun h ↦ (not_le.mpr (sub_pos.mpr hab)) (ENNReal.ofReal_eq_zero.mp h)
+  have hI : volume (Ioo a b) ≠ ⊤ := by simp [Real.volume_Ioo]
   have huΩ : ContinuousOn u Ω := hu.continuousOn.mono hΩU
   have hmeas : Measurable (fun t ↦ TauCeti.perimeter μ Ω {x | t < u x}) :=
     TauCeti.measurable_perimeter_setOf_lt (huΩ.aemeasurable Ω.isOpen.measurableSet)
-  obtain ⟨t, htN, ht⟩ := exists_notMem_null_le_laverage hν hmeas.aemeasurable hN
-  have htI : t ∈ Ioo a b := by simpa [N] using (not_or.mp htN).1
-  refine ⟨t, htI, fun x hx hxt ↦ ?_, ht.trans ?_⟩
-  · by_contra hcrit
-    exact (not_or.mp htN).2 ⟨x, ⟨hx, hcrit⟩, hxt⟩
-  · rw [laverage_eq, Measure.restrict_apply_univ, Real.volume_Ioo]
-    gcongr
-    exact (setLIntegral_le_lintegral (Ioo a b) _).trans_eq
-      (TauCeti.totalVariationOn_eq_lintegral_perimeter
-        (huΩ.locallyIntegrableOn Ω.isOpen.measurableSet)).symm
+  obtain ⟨t, htI, -, hreg, -, ht⟩ :=
+    TauCeti.Manifold.exists_regularLevel_le_setLAverage
+      (I := 𝓘(ℝ, E)) (D := U) (n := ∞) (J := Empty) (T := Ioo a b) (B := ∅)
+      hI₀ hI hmeas.aemeasurable (ENat.natCast_le_of_coe_top_le_withTop le_rfl _)
+      (fun x hx ↦ contMDiffAt_iff_contDiffAt.mpr ((hu x hx).contDiffAt (hU.mem_nhds hx)))
+      (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) (fun i ↦ nomatch i) (fun i ↦ nomatch i)
+      (γ' := fun i ↦ nomatch i) (fun i ↦ nomatch i) measure_empty
+  refine ⟨t, htI, fun x hx hxt ↦ TauCeti.isRegularPoint_iff_surjective_fderiv.mp
+    (hreg x hx hxt), ht.trans ?_⟩
+  rw [setLAverage_eq, Real.volume_Ioo]
+  gcongr
+  exact (setLIntegral_le_lintegral (Ioo a b) _).trans_eq
+    (TauCeti.totalVariationOn_eq_lintegral_perimeter
+      (huΩ.locallyIntegrableOn Ω.isOpen.measurableSet)).symm
 
 /-- A smooth function has a regular value in every nonempty interval such that the perimeter
 of its superlevel set is at most its variation divided by the interval's length. The estimate
