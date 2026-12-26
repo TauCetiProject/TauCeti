@@ -103,8 +103,9 @@ private theorem exists_homeomorph {K : Type u} [CommRing K] [Algebra O K] {Y : S
   let e := hY.isoIsPullback _ _ (isPullback_standardChainSchemeBaseChangeHom 1 a hπ)
   refine ⟨e.hom.homeomorph, fun i ↦ Set.ext fun y ↦ ?_⟩
   have hf : e.hom ≫ standardChainSchemeBaseChangeHom 1 a hπ = f := hY.isoIsPullback_hom_fst _ _ _
-  rw [← hf]
-  exact standardChainSchemeBaseChangeHom_apply_mem_standardChainZeroLocus_iff hπ
+  rw [Set.mem_preimage, Set.mem_preimage, ← hf, Scheme.Hom.comp_apply, SetLike.mem_coe,
+    standardChainSchemeBaseChangeHom_apply_mem_standardChainZeroLocus_iff,
+    Scheme.Hom.homeomorph_apply, SetLike.mem_coe]
 
 variable {S : Set (Fin r)} {Y : Scheme.{u}}
   {f : Y ⟶ (standardChainScheme O π 1 a).left}

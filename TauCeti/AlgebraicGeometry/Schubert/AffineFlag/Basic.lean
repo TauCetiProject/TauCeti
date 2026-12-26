@@ -494,14 +494,18 @@ theorem flagSchemeι_comp_flagGrassmannianProductπ (i : Fin n) :
 theorem flagSchemeIsoTransitionScheme_hom_left_π (i : Fin n) :
     (flagSchemeIsoTransitionScheme R M q).hom.left ≫ transitionSchemeπ R M q _ _ _ i =
       flagSchemeπ R M q i :=
+  -- By definition, `flagScheme` is this transition scheme (`flagScheme_def`), `flagSchemeι` is its
+  -- closed immersion, and the identification is `Iso.refl`. So the two projections are the same
+  -- composite, and the equation is `𝟙 _ ≫ _ = _`.
   Category.id_comp _
 
 /-- The inverse of the identification with a transition scheme respects the steps. -/
 @[reassoc (attr := simp)]
 theorem flagSchemeIsoTransitionScheme_inv_left_π (i : Fin n) :
     (flagSchemeIsoTransitionScheme R M q).inv.left ≫ flagSchemeπ R M q i =
-      transitionSchemeπ R M q _ _ _ i :=
-  Category.id_comp _
+      transitionSchemeπ R M q _ _ _ i := by
+  rw [← flagSchemeIsoTransitionScheme_hom_left_π, ← Over.comp_left_assoc, Iso.inv_hom_id,
+    Over.id_left, Category.id_comp]
 
 @[reassoc (attr := simp)]
 theorem flagSchemeπ_toSpec (i : Fin n) :
