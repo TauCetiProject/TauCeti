@@ -199,6 +199,44 @@ lemma prescribedCharacterFamily_mapComp_inv_toNatTrans_app_hom (φ : X ⟶ Y) (�
       (twistedBaseChangeComp a hR ha φ.as.hom ψ.as.hom (φ ≫ ψ).as.hom rfl).inv.app M.obj :=
   rfl
 
+/-- The unit isomorphisms of the family at an arrow which equals an identity. -/
+@[simp]
+lemma prescribedCharacterFamily_mapId'_hom_toNatTrans_app_hom (φ : X ⟶ X) (h : φ = 𝟙 X) :
+    (((prescribedCharacterFamily χ a hR ha hc hz hχ).mapId' φ h).hom.toNatTrans.app M).hom =
+      (twistedBaseChangeId a φ.as.hom (congrArg (fun f ↦ f.as.hom) h)).hom.app M.obj := by
+  subst h
+  rw [Pseudofunctor.mapId'_eq_mapId]
+  -- The arrow `(𝟙 X).as` is `𝟙 X.as`, by definition.
+  exact prescribedCharacterFamily_mapId_hom_toNatTrans_app_hom ..
+
+@[simp]
+lemma prescribedCharacterFamily_mapId'_inv_toNatTrans_app_hom (φ : X ⟶ X) (h : φ = 𝟙 X) :
+    (((prescribedCharacterFamily χ a hR ha hc hz hχ).mapId' φ h).inv.toNatTrans.app M).hom =
+      (twistedBaseChangeId a φ.as.hom (congrArg (fun f ↦ f.as.hom) h)).inv.app M.obj := by
+  subst h
+  rw [Pseudofunctor.mapId'_eq_mapId]
+  -- The arrow `(𝟙 X).as` is `𝟙 X.as`, by definition.
+  exact prescribedCharacterFamily_mapId_inv_toNatTrans_app_hom ..
+
+/-- The composition isomorphisms of the family at a factorization `φ ≫ ψ = ω`. -/
+@[simp]
+lemma prescribedCharacterFamily_mapComp'_hom_toNatTrans_app_hom (φ : X ⟶ Y) (ψ : Y ⟶ Z)
+    (ω : X ⟶ Z) (h : φ ≫ ψ = ω) :
+    (((prescribedCharacterFamily χ a hR ha hc hz hχ).mapComp' φ ψ ω h).hom.toNatTrans.app M).hom =
+      (twistedBaseChangeComp a hR ha φ.as.hom ψ.as.hom ω.as.hom
+        (congrArg (fun f ↦ f.as.hom) h)).hom.app M.obj := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp, prescribedCharacterFamily_mapComp_hom_toNatTrans_app_hom]
+
+@[simp]
+lemma prescribedCharacterFamily_mapComp'_inv_toNatTrans_app_hom (φ : X ⟶ Y) (ψ : Y ⟶ Z)
+    (ω : X ⟶ Z) (h : φ ≫ ψ = ω) :
+    (((prescribedCharacterFamily χ a hR ha hc hz hχ).mapComp' φ ψ ω h).inv.toNatTrans.app M).hom =
+      (twistedBaseChangeComp a hR ha φ.as.hom ψ.as.hom ω.as.hom
+        (congrArg (fun f ↦ f.as.hom) h)).inv.app M.obj := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp, prescribedCharacterFamily_mapComp_inv_toNatTrans_app_hom]
+
 /-- The naturality isomorphisms of the inclusion of the character fibers are identities. -/
 @[simp]
 lemma prescribedCharacterFamilyι_naturality_hom_toNatTrans_app (φ : X ⟶ Y) :

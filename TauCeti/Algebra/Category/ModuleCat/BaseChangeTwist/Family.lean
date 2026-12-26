@@ -484,6 +484,38 @@ lemma twistedBaseChangePseudofunctor_map_toFunctor {X Y : LocallyDiscrete (Relat
     ((twistedBaseChangePseudofunctor Γ a hR ha).map φ).toFunctor = twistedBaseChange a φ.as :=
   rfl
 
+-- By definition, the comparisons are the isomorphisms given to `mkCatPseudofunctor`.
+
+@[simp]
+lemma twistedBaseChangePseudofunctor_mapId_hom_toNatTrans_app
+    (X : LocallyDiscrete (RelativeParameters Γ H)) (M : ModuleCat.{u} (F.obj X.as.base ⊗[k] Λ)) :
+    ((twistedBaseChangePseudofunctor Γ a hR ha).mapId X).hom.toNatTrans.app M =
+      (twistedBaseChangeId a (𝟙 X.as) rfl).hom.app M :=
+  rfl
+
+@[simp]
+lemma twistedBaseChangePseudofunctor_mapId_inv_toNatTrans_app
+    (X : LocallyDiscrete (RelativeParameters Γ H)) (M : ModuleCat.{u} (F.obj X.as.base ⊗[k] Λ)) :
+    ((twistedBaseChangePseudofunctor Γ a hR ha).mapId X).inv.toNatTrans.app M =
+      (twistedBaseChangeId a (𝟙 X.as) rfl).inv.app M :=
+  rfl
+
+@[simp]
+lemma twistedBaseChangePseudofunctor_mapComp_hom_toNatTrans_app
+    {X Y Z : LocallyDiscrete (RelativeParameters Γ H)} (φ : X ⟶ Y) (ψ : Y ⟶ Z)
+    (M : ModuleCat.{u} (F.obj X.as.base ⊗[k] Λ)) :
+    ((twistedBaseChangePseudofunctor Γ a hR ha).mapComp φ ψ).hom.toNatTrans.app M =
+      (twistedBaseChangeComp a hR ha φ.as ψ.as (φ ≫ ψ).as rfl).hom.app M :=
+  rfl
+
+@[simp]
+lemma twistedBaseChangePseudofunctor_mapComp_inv_toNatTrans_app
+    {X Y Z : LocallyDiscrete (RelativeParameters Γ H)} (φ : X ⟶ Y) (ψ : Y ⟶ Z)
+    (M : ModuleCat.{u} (F.obj X.as.base ⊗[k] Λ)) :
+    ((twistedBaseChangePseudofunctor Γ a hR ha).mapComp φ ψ).inv.toNatTrans.app M =
+      (twistedBaseChangeComp a hR ha φ.as ψ.as (φ ≫ ψ).as rfl).inv.app M :=
+  rfl
+
 /-- The unit isomorphism at an arrow which equals an identity is that of
 `TauCeti.twistedBaseChangeId`. -/
 @[simp]
@@ -494,8 +526,8 @@ lemma twistedBaseChangePseudofunctor_mapId'_hom_toNatTrans_app
       (twistedBaseChangeId a φ.as (congrArg Discrete.as hφ)).hom.app M := by
   subst hφ
   rw [Pseudofunctor.mapId'_eq_mapId]
-  -- By definition, these are the components given to `mkCatPseudofunctor`.
-  rfl
+  -- The arrow `(𝟙 X).as` is `𝟙 X.as`, by definition.
+  exact twistedBaseChangePseudofunctor_mapId_hom_toNatTrans_app ..
 
 @[simp]
 lemma twistedBaseChangePseudofunctor_mapId'_inv_toNatTrans_app
@@ -505,8 +537,8 @@ lemma twistedBaseChangePseudofunctor_mapId'_inv_toNatTrans_app
       (twistedBaseChangeId a φ.as (congrArg Discrete.as hφ)).inv.app M := by
   subst hφ
   rw [Pseudofunctor.mapId'_eq_mapId]
-  -- By definition, these are the components given to `mkCatPseudofunctor`.
-  rfl
+  -- The arrow `(𝟙 X).as` is `𝟙 X.as`, by definition.
+  exact twistedBaseChangePseudofunctor_mapId_inv_toNatTrans_app ..
 
 /-- The composition isomorphism at a factorization `φ ≫ ψ = χ` is that of
 `TauCeti.twistedBaseChangeComp`. -/
@@ -517,9 +549,7 @@ lemma twistedBaseChangePseudofunctor_mapComp'_hom_toNatTrans_app
     ((twistedBaseChangePseudofunctor Γ a hR ha).mapComp' φ ψ χ h).hom.toNatTrans.app M =
       (twistedBaseChangeComp a hR ha φ.as ψ.as χ.as (congrArg Discrete.as h)).hom.app M := by
   subst h
-  rw [Pseudofunctor.mapComp'_eq_mapComp]
-  -- By definition, these are the components given to `mkCatPseudofunctor`.
-  rfl
+  rw [Pseudofunctor.mapComp'_eq_mapComp, twistedBaseChangePseudofunctor_mapComp_hom_toNatTrans_app]
 
 @[simp]
 lemma twistedBaseChangePseudofunctor_mapComp'_inv_toNatTrans_app
@@ -528,9 +558,7 @@ lemma twistedBaseChangePseudofunctor_mapComp'_inv_toNatTrans_app
     ((twistedBaseChangePseudofunctor Γ a hR ha).mapComp' φ ψ χ h).inv.toNatTrans.app M =
       (twistedBaseChangeComp a hR ha φ.as ψ.as χ.as (congrArg Discrete.as h)).inv.app M := by
   subst h
-  rw [Pseudofunctor.mapComp'_eq_mapComp]
-  -- By definition, these are the components given to `mkCatPseudofunctor`.
-  rfl
+  rw [Pseudofunctor.mapComp'_eq_mapComp, twistedBaseChangePseudofunctor_mapComp_inv_toNatTrans_app]
 
 end Pseudofunctor
 

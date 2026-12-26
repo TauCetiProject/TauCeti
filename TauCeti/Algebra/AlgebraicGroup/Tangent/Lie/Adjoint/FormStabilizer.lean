@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
-public import Mathlib.Algebra.Category.CommAlgCat.Basic
-public import Mathlib.Algebra.Category.Grp.Basic
 
 /-!
 # Points preserving a bilinear form on the Lie algebra
@@ -120,11 +119,22 @@ theorem adjointFormStabilizerMap_comp {C D : Type*} [CommRing C] [Algebra R C] [
 variable (Φ) in
 /-- The group functor of the points preserving `Φ`, on commutative `R`-algebras. -/
 -- The body is exposed so that elements of its values unfold to points.
-@[expose, simps]
-noncomputable def adjointFormStabilizerFunctor : CommAlgCat R ⥤ GrpCat where
-  obj B := GrpCat.of (adjointFormStabilizer B Φ)
-  map f := GrpCat.ofHom (adjointFormStabilizerMap Φ f.hom)
-  map_id B := by rw [CommAlgCat.hom_id, adjointFormStabilizerMap_id, GrpCat.ofHom_id]
-  map_comp f g := by rw [CommAlgCat.hom_comp, adjointFormStabilizerMap_comp, GrpCat.ofHom_comp]
+@[expose]
+noncomputable def adjointFormStabilizerFunctor : CommAlgCat R ⥤ GrpCat :=
+  HopfAlgebra.subgroupFunctor (H := H) (fun B ↦ adjointFormStabilizer B Φ)
+    fun f _ hg ↦ mapValue_mem_adjointFormStabilizer f.hom hg
+
+@[simp]
+theorem adjointFormStabilizerFunctor_obj (B : CommAlgCat R) :
+    (adjointFormStabilizerFunctor Φ).obj B = GrpCat.of (adjointFormStabilizer B Φ) :=
+  rfl
+
+/-- The functor of the points preserving `Φ` acts on arrows by change of coefficients. -/
+@[simp]
+theorem adjointFormStabilizerFunctor_map {B C : CommAlgCat R} (f : B ⟶ C) :
+    (adjointFormStabilizerFunctor Φ).map f = GrpCat.ofHom (adjointFormStabilizerMap Φ f.hom) :=
+  -- Both sides restrict `AlgHom.mapValue f.hom` to the points preserving `Φ`, by definition; for
+  -- the left side this is `HopfAlgebra.subgroupFunctor_map`.
+  (rfl)
 
 end Derivation

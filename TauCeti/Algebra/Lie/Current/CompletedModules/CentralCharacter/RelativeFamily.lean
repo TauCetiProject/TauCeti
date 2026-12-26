@@ -90,8 +90,10 @@ abbrev loopCharacterFamily
       Cat.{u, max (u + 1) v w} :=
   prescribedCharacterFamily χ (fun R ↦ baseChangeLoopRingAut (F.obj R) hΦ hΦs a)
     (fun _ ↦ baseChangeLoopRingAut_algebraMap)
-    -- By definition, `loopStabilizerFunctor Φ` sends `f` to the change of coefficients along `f`.
-    (fun f ↦ map_baseChangeLoopRingAut (F.map f).hom)
+    (fun f g x ↦ (map_baseChangeLoopRingAut (F.map f).hom g x).trans (by
+      -- `loopStabilizerFunctor Φ` acts by change of coefficients.
+      simp only [Functor.comp_map, Derivation.adjointFormStabilizerFunctor_map]
+      rfl))
     (fun _ ↦ isCoefficientwiseContinuous_baseChangeLoopRingAut_symm)
     hz hχ
 
