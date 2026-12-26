@@ -30,8 +30,10 @@ nonzero `u` if `0 < α` and `‖y i - x i‖ < α * r_i` for all `i`. Temkin use
 compare topological transcendence degrees of extensions of complete algebraically closed
 nonarchimedean fields.
 
-A set `S` is the family of its elements, and a map `S → L` is then a second family. The case of
-one generator is `TauCeti.primitivePerturbation`.
+A set `S` is the family of its elements, and a map `S → L` is then a second family. For a family
+with one member, `r_i` is the radius over `K`
+(`TauCeti.algebraicRadius_adjoin_image_compl_of_subsingleton`), and
+`TauCeti.primitivePerturbation` is this case, stated for the fields `K(t)` and `K(t')`.
 
 ## Main declarations
 
