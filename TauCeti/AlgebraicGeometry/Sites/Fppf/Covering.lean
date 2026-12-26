@@ -125,11 +125,6 @@ theorem exists_fppfCover_yoneda_map_comp_eq {F : Scheme.{u}ᵒᵖ ⥤ Type u} {U
     (x y : yoneda.obj T ⟶ F) :
     ∃ 𝒰 : Scheme.Cover.{u} fppfPrecoverage T, ∀ i, ∃ v w : 𝒰.X i ⟶ U,
       yoneda.map v ≫ a = yoneda.map (𝒰.f i) ≫ x ∧ yoneda.map w ≫ a = yoneda.map (𝒰.f i) ≫ y := by
-  -- Instance search does not find these for the infimum of the two unbundled properties.
-  have : (@Flat ⊓ @LocallyOfFinitePresentation :
-      MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
-  have : (@Flat ⊓ @LocallyOfFinitePresentation :
-      MorphismProperty Scheme.{u}).IsMultiplicative := .inf
   obtain ⟨𝒰, h𝒰⟩ := exists_cover_of_mem_grothendieckTopology
     (P := @Flat ⊓ @LocallyOfFinitePresentation)
     (fppfTopology.intersection_covering

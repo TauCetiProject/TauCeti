@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 
 /-!
 # Global generators of cyclic subgroups over algebraically closed fields
@@ -35,9 +36,6 @@ theorem IsCyclicSubgroup.exists_generator_of_isAlgClosed (h : E.IsCyclicSubgroup
     ∃ P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
       E.IsOfExactOrder P N ∧ I = E.multiplesDivisor P N := by
   obtain ⟨𝒰, h𝒰⟩ := h.exists_cover
-  have : Scheme.JointlySurjective Scheme.fppfPrecoverage.{u} := by
-    rw [Scheme.fppfPrecoverage]
-    infer_instance
   let i := 𝒰.idx default
   obtain ⟨y, _⟩ := 𝒰.covers default
   obtain ⟨_, hl⟩ : Flat (𝒰.f i) ∧ LocallyOfFinitePresentation (𝒰.f i) := 𝒰.map_prop i

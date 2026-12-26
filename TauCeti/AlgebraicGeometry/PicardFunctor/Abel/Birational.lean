@@ -33,14 +33,14 @@ preimage of its image.
 
 * `isOpenImmersion_rankOneNonspecialDivisorSchemeι_comp_abelMorphismOfDegree`: the Abel map
   restricts to an open immersion on `U`.
-* `TauCeti.AlgebraicGeometry.exists_isIso_morphismRestrict_abelMorphismOfDegree_genus`: the Abel map
-  is an isomorphism over a dense open with dense preimage.
+* `TauCeti.AlgebraicGeometry.exists_isIso_morphismRestrict_abelMorphismOfDegree_of_genus_eq`: the
+  Abel map is an isomorphism over a dense open with dense preimage.
 * `TauCeti.AlgebraicGeometry.birationalOver_of_representableBy_of_genus_eq`: any schemes
   representing `Divᵍ` and `Picᵍ` are birational over the ground field.
-* `TauCeti.AlgebraicGeometry.isModification_abelMorphismOfDegree_genus`: the Abel map is a
+* `TauCeti.AlgebraicGeometry.isModification_abelMorphismOfDegree_of_genus_eq`: the Abel map is a
   modification.
-* `TauCeti.AlgebraicGeometry.isModification_abelJacobiMorphismOfDegree_genus`: for a pointed curve,
-  the normalized map `E ↦ 𝒪(E - g • x₀)` to the Jacobian is a modification.
+* `TauCeti.AlgebraicGeometry.isModification_abelJacobiMorphismOfDegree_of_genus_eq`: for a pointed
+  curve, the normalized map `E ↦ 𝒪(E - g • x₀)` to the Jacobian is a modification.
 
 ## References
 
@@ -130,7 +130,7 @@ include hd in
 geometrically connected curve of genus `g` over a field. The Abel map `Divᵍ ⟶ Picᵍ` is an
 isomorphism over a dense open of `Picᵍ` with dense preimage. No rational point of `C` is
 assumed. -/
-theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_genus :
+theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_of_genus_eq :
     ∃ V : P.left.Opens, Dense (V : Set P.left) ∧
       Dense ((abelMorphismOfDegree π rD rP).left ⁻¹ᵁ V : Set D.left) ∧
       IsIso ((abelMorphismOfDegree π rD rP).left ∣_ V) := by
@@ -163,7 +163,7 @@ include rD rP hd in
 representing the effective divisors of degree `g` on `C` and any scheme representing the degree-`g`
 part of the Picard functor of `C` are birational over the ground field, through the Abel map. -/
 theorem birationalOver_of_representableBy_of_genus_eq : Scheme.BirationalOver D.hom P.hom := by
-  obtain ⟨V, hV, hV', _⟩ := exists_isIso_morphismRestrict_abelMorphismOfDegree_genus rD rP hd
+  obtain ⟨V, hV, hV', _⟩ := exists_isIso_morphismRestrict_abelMorphismOfDegree_of_genus_eq rD rP hd
   have h := (abelMorphismOfDegree π rD rP).left.birationalOver_of_isIso_morphismRestrict P.hom
     V hV hV'
   rwa [Over.w] at h
@@ -172,7 +172,7 @@ include hd in
 /-- **The Abel map of a curve is a modification in degree the genus**: it is proper, and an
 isomorphism over a dense open with dense preimage. It is proper because `Divᵍ` is proper over the
 field and `Picᵍ`, being isomorphic to the projective scheme `picardComponent`, is separated. -/
-theorem isModification_abelMorphismOfDegree_genus :
+theorem isModification_abelMorphismOfDegree_of_genus_eq :
     IsModification (abelMorphismOfDegree π rD rP).left where
   toIsProper := by
     have : IsProper (picardComponent π d).hom := isProper_picardComponent_of_field π d
@@ -185,18 +185,19 @@ theorem isModification_abelMorphismOfDegree_genus :
       rw [Over.w]
       infer_instance
     exact .of_comp _ P.hom
-  exists_isIso_morphismRestrict := exists_isIso_morphismRestrict_abelMorphismOfDegree_genus rD rP hd
+  exists_isIso_morphismRestrict :=
+    exists_isIso_morphismRestrict_abelMorphismOfDegree_of_genus_eq rD rP hd
 
 /-- For a pointed smooth proper geometrically connected curve of genus `g` over a field, with
 Jacobian `J`, the normalized Abel–Jacobi map `E ↦ 𝒪(E - g • x₀)` from effective divisors of
 degree `g` to `J` is a modification: proper, and an isomorphism over a dense open of `J` with
 dense preimage. -/
-theorem isModification_abelJacobiMorphismOfDegree_genus {x₀ : Spec (.of k) ⟶ C}
+theorem isModification_abelJacobiMorphismOfDegree_of_genus_eq {x₀ : Spec (.of k) ⟶ C}
     (hx₀ : x₀ ≫ π = 𝟙 _) {J : Over (Spec (.of k))}
     (hPic : ((relativePicardDegreeZeroFppfSheaf π).obj ⋙ forget AddCommGrpCat).RepresentableBy J)
     (hd : C.genus k = d) :
     IsModification (abelJacobiMorphismOfDegree π hx₀ hPic rD).left := by
   rw [← abelMorphismOfDegree_relativePicardDegreeRepresentableByOfBasePoint]
-  exact isModification_abelMorphismOfDegree_genus rD _ hd
+  exact isModification_abelMorphismOfDegree_of_genus_eq rD _ hd
 
 end TauCeti.AlgebraicGeometry

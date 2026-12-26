@@ -241,7 +241,7 @@ theorem val_eq_comap_zeroIdealSheaf_of_abelMap_app_eq {T : Over S} (b : T ⟶ Ov
     rw [← Scheme.IdealSheafData.comap_comp, ← Over.comp_left, ← hcomp]
     refine eq_comap_zeroIdealSheaf_of_mk_eq f hM hs (j t ≫ b) hD' ?_
     rw [← Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf
-      hD.isEffectiveCartier, hcomp, Over.comp_left, ← LineBundleClass.pullback_comp]
+      hD.isEffectiveCartier, LineBundleClass.pullback_overPullback_map_comp]
     have h1 : LineBundleClass.pullback u (LineBundleClass.pullback (pullback.fst T.hom f) n) =
         1 := by
       rw [LineBundleClass.pullback_comp, hu.w, ← LineBundleClass.pullback_comp]

@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.ZeroLocus
 public import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonvanishing
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.Disconnected.Basic
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 
 /-!
@@ -74,14 +73,6 @@ theorem relativeEffectiveCartierDegreeOfSection_val :
     (relativeEffectiveCartierDegreeOfSection f L s d hs hd).val.val = L.zeroIdealSheaf s := by
   rw [relativeEffectiveCartierDegreeOfSection, relativeEffectiveCartierDegreeOfFunctional_val,
     L.imageIdealSheaf_sectionFunctional]
-
-/-- The ideal of the divisor cut out by the section has the inverse line-bundle class. -/
-theorem mk_toInvertibleSheaf_relativeEffectiveCartierDegreeOfSection :
-    let D := relativeEffectiveCartierDegreeOfSection f L s d hs hd
-    LineBundleClass.mk (((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
-      D.val.property).isEffectiveCartier.toInvertibleSheaf) = (LineBundleClass.mk L)⁻¹ :=
-  L.mk_toInvertibleSheaf_of_zeroIdealSheaf_eq _
-    (relativeEffectiveCartierDegreeOfSection_val f L s d hs hd).symm
 
 /-- Pulling back the divisor of a section to another integral-fibre family gives the divisor
 of the pulled-back section. -/
