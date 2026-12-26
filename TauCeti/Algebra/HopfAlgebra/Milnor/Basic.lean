@@ -69,6 +69,7 @@ comultiplication depends on it; as a commutative `R`-algebra the type is the pol
 * `TauCeti.MilnorHopfAlgebra.comul_xi_pow`:
   `Δ (ξₙ ^ p ^ k) = ∑_{i + j = n} ξᵢ ^ p ^ (j + k) ⊗ ξⱼ ^ p ^ k`.
 * `TauCeti.MilnorHopfAlgebra.counit_xi_succ`: the counit vanishes on `ξ (n + 1)`.
+* `TauCeti.MilnorHopfAlgebra.counit_eq_coeff_zero`: the counit is the constant coefficient.
 * `TauCeti.MilnorHopfAlgebra.comul_xi_one`: `ξ₁` is primitive.
 * `TauCeti.MilnorHopfAlgebra.sum_xi_pow_mul_antipode_xi`,
   `TauCeti.MilnorHopfAlgebra.sum_antipode_xi_pow_mul_xi`: the two recursions for the conjugation.
@@ -317,6 +318,16 @@ theorem counit_xi_succ (n : ℕ) :
     Coalgebra.counit (R := R) (xi (n + 1) : MilnorHopfAlgebra R p) = 0 := by
   rw [← counitAlgHom_toLinearMap, AlgHom.toLinearMap_apply, counitAlgHom_xi,
     ite_eq_right n.succ_ne_zero]
+
+/-- The counit is the constant coefficient. -/
+theorem counit_eq_coeff_zero (x : MilnorHopfAlgebra R p) :
+    Coalgebra.counit (R := R) x = ((mvPolynomialEquiv R p).symm x).coeff 0 := by
+  have h : counitAlgHom R p =
+      (MvPolynomial.aeval fun _ ↦ 0).comp (mvPolynomialEquiv R p).symm.toAlgHom :=
+    algHom_ext fun n ↦ by simp [counitAlgHom_xi]
+  rw [← counitAlgHom_toLinearMap, AlgHom.toLinearMap_apply, h, AlgHom.comp_apply,
+    MvPolynomial.aeval_zero', MvPolynomial.constantCoeff_eq]
+  simp
 
 /-- The first generator is primitive: `Δ ξ₁ = ξ₁ ⊗ 1 + 1 ⊗ ξ₁`. -/
 theorem comul_xi_one :
