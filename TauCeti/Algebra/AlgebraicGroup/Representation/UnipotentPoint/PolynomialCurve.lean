@@ -12,14 +12,15 @@ import TauCeti.Algebra.AlgebraicGroup.OneParameter.Unipotent
 /-!
 # The polynomial curve through the powers of a unipotent point
 
-Let `u` be a unipotent point of an affine group `Spec H` over a field `k` of characteristic zero.
-Then there is a point of `Spec H` with values in `k[X]` whose value at each natural number `n` is
-`u ^ n`. It is the value of the one-parameter subgroup through `u` at the point `X` of `𝔾ₐ`.
+Let `u` be a unipotent point of an affine group `Spec H` over a commutative `ℚ`-algebra `k`, and
+let `H` be a projective `k`-module. The last condition holds if `k` is a field. Then there is a
+point of `Spec H` with values in `k[X]` whose value at each natural number `n` is `u ^ n`. It is the
+value of the one-parameter subgroup through `u` at the point `X` of `𝔾ₐ`.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.IsUnipotentPoint.exists_mapValue_aeval_natCast_eq_pow`: the curve exists in
-  characteristic zero.
+* `TauCeti.HopfAlgebra.IsUnipotentPoint.exists_mapValue_aeval_natCast_eq_pow`: the curve exists if
+  `k` is a commutative `ℚ`-algebra and `H` is a projective `k`-module.
 -/
 
 public section
@@ -28,14 +29,15 @@ open Polynomial TauCeti.AdditiveGroup
 
 namespace TauCeti.HopfAlgebra
 
-variable {k H : Type*} [Field k] [CharZero k] [CommRing H] [_root_.HopfAlgebra k H]
+variable {k H : Type*} [CommRing k] [Algebra ℚ k] [CommRing H] [_root_.HopfAlgebra k H]
+  [Module.Projective k H]
 
-/-- For a unipotent point `u`, there is a point of `Spec H` over `k[X]` whose value at each natural
+/-- For a unipotent point `u` of an affine group over a commutative `ℚ`-algebra `k`, with projective
+coordinate algebra, there is a point of `Spec H` over `k[X]` whose value at each natural
 number `n` is `u ^ n`. -/
 theorem IsUnipotentPoint.exists_mapValue_aeval_natCast_eq_pow {u : WithConv (H →ₐ[k] k)}
     (hu : IsUnipotentPoint u) :
     ∃ v : WithConv (H →ₐ[k] k[X]), ∀ n : ℕ, AlgHom.mapValue (aeval (n : k)) v = u ^ n := by
-  let : Algebra ℚ k := DivisionRing.toRatAlgebra
   obtain ⟨φ, hφ⟩ := hu.existsUnique_mapDomain_gaPointsMulEquiv_symm_one_eq.exists
   refine ⟨BialgHom.mapDomain φ ((gaPointsMulEquiv (R := k)).symm (.ofAdd (X : k[X]))), fun n ↦ ?_⟩
   rw [← BialgHom.mapDomain_mapValue_apply, mapValue_gaPointsMulEquiv_symm_apply, toAdd_ofAdd,

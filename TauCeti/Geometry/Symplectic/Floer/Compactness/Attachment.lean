@@ -125,7 +125,7 @@ and the conclusions are the same:
 
 The bubble of the solutions themselves is the case `c'ₙ = 0`, `κₙ = 1`. The general case is the
 configuration of two consecutive levels of a bubble tree, which are therefore attached to each
-other under the soft-rescaling hypotheses on the neck between them
+other when the neck between them carries little energy
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel`, in
 `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Attachment`). The statements are made for the
 solutions in their own domain, where the data are fixed, since the rescaled maps solve Floer

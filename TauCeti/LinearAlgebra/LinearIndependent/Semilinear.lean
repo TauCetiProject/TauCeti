@@ -11,15 +11,22 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 
 /-!
 # Linear independence over a fixed field
 
-Let `σ` be an endomorphism of a field `E` whose fixed elements all come from a field `F`
-(for instance the fixed field of a field automorphism). Suppose a family `v` in an `E`-module
+Let `σ` be an endomorphism of a division ring `E` whose fixed elements all come from a ring `F`,
+that is, have the form `a • 1` with `a` in `F` (for instance the fixed field of a field
+automorphism). The ring `F` need not be central in `E`. Suppose a family `v` in an `E`-module
 `M` lies in the equalizer of a `σ`-semilinear map `P : M → N` and an injective `E`-linear map
 `Q : M → N`. Then `v` is linearly independent over `E` as soon as it is linearly independent
 over `F`: `LinearIndependent.extend_scalars_of_semilinear_eq`.
+
+This is the case `c = 1` of a statement about semilinear eigenvectors, that is, a family with
+`P (v i) = c i • Q (v i)` for scalars `c i`: such a family is linearly independent over `E` as soon
+as it is linearly independent over `F`, if every solution `x` of an equation `σ x * c j = c i * x`
+comes from `F` (`LinearIndependent.extend_scalars_of_semilinear_eq_smul`).
 
 Taking `P` to be a `σ`-semilinear endomorphism of `M` and `Q` the identity recovers the
 injectivity half of Galois descent for vector spaces (Speiser's lemma): vectors fixed by `P`
@@ -55,53 +62,54 @@ public section
 
 open Finsupp
 
+/-- **Linear independence of semilinear eigenvectors.** Let `P` be a `σ`-semilinear map and `Q` an
+injective `E`-linear map with the same domain and codomain, and let `v` be a family with
+`P (v i) = c i • Q (v i)`. Suppose that every `x` with `σ x * c j = c i * x`, for some `i` and `j`,
+lies in `F`. Then `v` is linearly independent over `E` as soon as it is linearly independent
+over `F`. -/
+theorem LinearIndependent.extend_scalars_of_semilinear_eq_smul {F E M N ι : Type*} [Ring F]
+    [DivisionRing E] [Module F E] [AddCommGroup M] [Module F M] [Module E M] [IsScalarTower F E M]
+    [AddCommGroup N] [Module E N] {σ : E →+* E} (P : M →ₛₗ[σ] N) (Q : M →ₗ[E] N)
+    (hQ : Function.Injective Q) {v : ι → M} {c : ι → E} (hPQ : ∀ i, P (v i) = c i • Q (v i))
+    (hc : ∀ i j x, σ x * c j = c i * x → ∃ a : F, a • (1 : E) = x)
+    (hv : LinearIndependent F v) : LinearIndependent E v := by
+  by_contra hli
+  -- Take a nonzero relation `l` of minimal support, normalized to have a coefficient `1`.
+  obtain ⟨l, i, hl, hli1⟩ :=
+    Submodule.exists_isSupportMinimal_apply_eq_one (mt linearIndependent_iff_ker.2 hli)
+  -- Applying `P` gives the relation with coefficients `σ (l j) * c j`, so it is a multiple of `l`.
+  let l' : ι →₀ E := linearCombination E (fun j ↦ single j (c j)) (l.mapRange σ (map_zero σ))
+  have hl'c (j : ι) : l' j = σ (l j) * c j := by simp [l', linearCombination_single_apply_eq_mul]
+  have hl' : l' ∈ LinearMap.ker (linearCombination E v) := by
+    refine LinearMap.mem_ker.2 (hQ ?_)
+    simpa [l', apply_linearCombinationₛₗ, apply_linearCombination, Function.comp_def, hPQ] using
+      congrArg P (LinearMap.mem_ker.1 hl.mem)
+  have hsupp : l'.support ⊆ l.support := fun j hj ↦
+    mem_support_iff.2 fun h0 ↦ mem_support_iff.1 hj (by simp [hl'c, h0])
+  have hli' : i ∈ l.support := by simp [hli1]
+  have hmul (j : ι) : σ (l j) * c j = c i * l j := by
+    simpa [hl'c, hli1] using
+      DFunLike.congr_fun (hl.eq_smul_of_support_subset hl' hsupp hli') j
+  -- So the coefficients of `l` lie in `F`, and `l` is a relation over `F`.
+  choose a ha using fun j ↦ hc i j _ (hmul j)
+  have ha0 : a i = 0 := by
+    refine linearIndependent_iff'.1 hv l.support a ?_ i hli'
+    rw [← LinearMap.mem_ker.1 hl.mem, linearCombination_apply, Finsupp.sum]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [← ha j, smul_one_smul]
+  simpa [ha0, hli1] using ha i
+
 /-- **Descent of linear independence.** Let `σ` be an endomorphism of `E` whose fixed elements lie
 in `F`, `P` a `σ`-semilinear map and `Q` an injective `E`-linear map with the same domain and
 codomain. A family on which `P` and `Q` agree is linearly independent over `E` as soon as it is
 linearly independent over `F`. -/
-theorem LinearIndependent.extend_scalars_of_semilinear_eq {F E M N ι : Type*} [CommRing F]
-    [Field E] [Algebra F E] [AddCommGroup M] [Module F M] [Module E M] [IsScalarTower F E M]
+theorem LinearIndependent.extend_scalars_of_semilinear_eq {F E M N ι : Type*} [Ring F]
+    [DivisionRing E] [Module F E] [AddCommGroup M] [Module F M] [Module E M] [IsScalarTower F E M]
     [AddCommGroup N] [Module E N] {σ : E →+* E}
-    (hσ : ∀ x, σ x = x → x ∈ (algebraMap F E).range) (P : M →ₛₗ[σ] N) (Q : M →ₗ[E] N)
+    (hσ : ∀ x, σ x = x → ∃ a : F, a • (1 : E) = x) (P : M →ₛₗ[σ] N) (Q : M →ₗ[E] N)
     (hQ : Function.Injective Q) {v : ι → M} (hPQ : ∀ i, P (v i) = Q (v i))
-    (hv : LinearIndependent F v) : LinearIndependent E v := by
-  classical
-  -- Applying `σ` to the coefficients of a relation gives a relation.
-  have hrel (l : ι →₀ E) (hl : linearCombination E v l = 0) :
-      linearCombination E v (l.mapRange σ (map_zero σ)) = 0 := by
-    apply hQ
-    simpa [apply_linearCombinationₛₗ, apply_linearCombination, Function.comp_def, hPQ] using
-      congrArg P hl
-  -- A nonzero relation of minimal support, normalized to have a coefficient `1`, is fixed by
-  -- `σ`; so it is a relation over `F`.
-  rw [linearIndependent_iff]
-  intro l
-  induction hn : l.support.card using Nat.strong_induction_on generalizing l with
-  | _ n ih =>
-  intro hl
-  by_contra hne
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 hne
-  set l' := (l i)⁻¹ • l
-  have hl' : linearCombination E v l' = 0 := by simp [l', hl]
-  have hl'i : l' i = 1 := by simp [l', inv_mul_cancel₀ hi]
-  set d := l'.mapRange σ (map_zero σ) - l'
-  have hd : linearCombination E v d = 0 := by simp [d, hrel l' hl', hl']
-  have hsub : d.support ⊂ l.support := by
-    rw [Finset.ssubset_iff_of_subset]
-    · exact ⟨i, by simpa using hi, by simp [d, hl'i]⟩
-    · intro j hj
-      rw [Finsupp.mem_support_iff] at hj ⊢
-      intro hlj
-      simp [d, l', hlj] at hj
-  have hd0 : d = 0 := ih _ (hn ▸ Finset.card_lt_card hsub) d rfl hd
-  have hfix (j : ι) : σ (l' j) = l' j := by
-    simpa [d, sub_eq_zero] using DFunLike.congr_fun hd0 j
-  choose a ha using fun j ↦ hσ _ (hfix j)
-  have ha0 : a i = 0 := by
-    refine linearIndependent_iff'.1 hv l'.support a ?_ i (by simp [hl'i])
-    rw [← hl', linearCombination_apply, Finsupp.sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [← ha j, algebraMap_smul]
-  simpa [ha0, hl'i] using ha i
+    (hv : LinearIndependent F v) : LinearIndependent E v :=
+  hv.extend_scalars_of_semilinear_eq_smul P Q hQ (c := 1) (by simpa using hPQ)
+    fun _ _ x hx ↦ hσ x (by simpa using hx)
 
 namespace TauCeti
 
@@ -131,7 +139,8 @@ theorem linearIndependent_of_intertwining
       map_smul' a g := by ext; simp }
   have hQ : Function.Injective Q := fun g h hgh ↦
     LinearMap.ext_on_range hφ (congr_fun hgh)
-  exact LinearIndependent.extend_scalars_of_semilinear_eq hfix P Q hQ
+  exact LinearIndependent.extend_scalars_of_semilinear_eq
+    (fun x hx ↦ (hfix x hx).imp fun a ha ↦ (Algebra.algebraMap_eq_smul_one a).symm.trans ha) P Q hQ
     (fun i ↦ funext fun v ↦ (hf i v).symm) hli
 
 /-- **Dimension of a space of semilinear intertwiners** (after Lawrence–Venkatesh, Lemma 2.1).

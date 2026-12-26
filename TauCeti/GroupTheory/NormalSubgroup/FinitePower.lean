@@ -244,14 +244,14 @@ theorem exists_infinite_conj_pow_eq [Finite N] {σ τ : G} {q d m : ℕ} (hq : 1
       TauCeti.pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow h1 j
   let F (r : ℕ) : Fin m × (N → N) × N :=
     (⟨q ^ (d * r) % m, Nat.mod_lt _ hm⟩,
-      fun x ↦ ⟨σ ^ (d * r) * x * (σ ^ (d * r))⁻¹, ‹N.Normal›.conj_mem x x.property _⟩,
-      ⟨_, hN (d * r)⟩)
+      fun x ↦ MulAut.conjNormal (H := N) (σ ^ (d * r)) x, ⟨_, hN (d * r)⟩)
   obtain ⟨⟨r₀, β, b⟩, hD⟩ := Finite.exists_infinite_fiber F
   have hn (r : F ⁻¹' {(r₀, β, b)}) : q ^ (d * r) = m * (q ^ (d * r) / m) + r₀ := by
     have h2 : q ^ (d * r) % m = r₀ := congrArg (fun x ↦ x.1.val) r.property
     rw [← h2, Nat.div_add_mod]
   refine ⟨F ⁻¹' {(r₀, β, b)}, fun r ↦ q ^ (d * r) / m, r₀, β, b, hD, fun r r' h2 ↦ ?_,
-    fun r ↦ ⟨hn r, fun x ↦ congrArg (fun z ↦ (z.2.1 x).val) r.property, ?_⟩⟩
+    fun r ↦ ⟨hn r, fun x ↦ (MulAut.conjNormal_apply _ x).symm.trans <|
+      congrArg (fun z ↦ (z.2.1 x).val) r.property, ?_⟩⟩
   · have h3 : q ^ (d * r) = q ^ (d * r') := by
       rw [hn r, hn r']
       exact congrArg (m * · + r₀.val) h2
