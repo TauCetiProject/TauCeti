@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
@@ -23,8 +24,9 @@ given ball around `0`, with `∫ Φ = 1`, `∫ ψ = 0` and `∫ θ = 0`, such th
 `Φ_{2 c} ⋆ f - Φ_c ⋆ f = θ_c ⋆ (ψ_c ⋆ f)`
 
 for all `c ≠ 0` and all Schwartz functions `f`
-(`TauCeti.exists_convolution_dilate_two_mul_sub_eq`). Summed over the scales `c = 2 ^ j`, it
-writes `Φ_{2 ^ J} ⋆ f - Φ_{2 ^ (-J)} ⋆ f` as a finite sum of terms `θ_{2 ^ j} ⋆ (ψ_{2 ^ j} ⋆ f)`.
+(`TauCeti.exists_convolution_dilate_two_mul_sub_eq`). Summed over the scales `c = 2 ^ j`,
+`J₀ ≤ j < J₁`, it writes `Φ_{2 ^ J₁} ⋆ f - Φ_{2 ^ J₀} ⋆ f` as a finite sum of terms
+`θ_{2 ^ j} ⋆ (ψ_{2 ^ j} ⋆ f)` (`TauCeti.sum_Ico_convolution_dilate_two_zpow_eq_sub`).
 Such a decomposition can be used in proofs of the `T(1)` theorem: applied to both arguments of a
 bilinear form on Schwartz functions, it splits the form into pieces at each dyadic scale, and the
 compact supports of the factors are what the weak boundedness property
@@ -165,5 +167,33 @@ theorem _root_.TauCeti.exists_convolution_dilate_two_mul_sub_eq {r : ℝ} (hr : 
       FourierTransform.fourier_smul, fourier_convolution, hφ1, hφ₂1]
     norm_num
   · exact convolution_dilate_mul_sub_eq φ two_ne_zero hc f
+
+/-- **The discrete reproducing formula summed over the scales.** If
+`Φ_{2 c} ⋆ f - Φ_c ⋆ f = θ_c ⋆ (ψ_c ⋆ f)` for all `c ≠ 0`, where `g_c x = |c ^ dim E| g (c x)`, then
+the sum of `θ_{2 ^ j} ⋆ (ψ_{2 ^ j} ⋆ f)` over `m ≤ j < n` is `Φ_{2 ^ n} ⋆ f - Φ_{2 ^ m} ⋆ f`. The
+functions of `TauCeti.exists_convolution_dilate_two_mul_sub_eq` satisfy the hypothesis. -/
+theorem _root_.TauCeti.sum_Ico_convolution_dilate_two_zpow_eq_sub {Φ ψ θ : 𝓢(E, ℂ)} {f : 𝓢(E, F)}
+    (h : ∀ {c : ℝ} (hc : c ≠ 0), convolution (lsmul ℂ ℂ)
+        (|(2 * c) ^ finrank ℝ E| • Φ.dilate (mul_ne_zero two_ne_zero hc)) f -
+          convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • Φ.dilate hc) f =
+      convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • θ.dilate hc)
+        (convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • ψ.dilate hc) f)) {m n : ℤ} (hmn : m ≤ n) :
+    ∑ j ∈ Finset.Ico m n, convolution (lsmul ℂ ℂ)
+        (|((2 : ℝ) ^ j) ^ finrank ℝ E| • θ.dilate (zpow_ne_zero j two_ne_zero))
+        (convolution (lsmul ℂ ℂ)
+          (|((2 : ℝ) ^ j) ^ finrank ℝ E| • ψ.dilate (zpow_ne_zero j two_ne_zero)) f) =
+      convolution (lsmul ℂ ℂ)
+          (|((2 : ℝ) ^ n) ^ finrank ℝ E| • Φ.dilate (zpow_ne_zero n two_ne_zero)) f -
+        convolution (lsmul ℂ ℂ)
+          (|((2 : ℝ) ^ m) ^ finrank ℝ E| • Φ.dilate (zpow_ne_zero m two_ne_zero)) f := by
+  obtain ⟨S, hS⟩ : ∃ S : ℤ → 𝓢(E, F), ∀ j, S j = convolution (lsmul ℂ ℂ)
+      (|((2 : ℝ) ^ j) ^ finrank ℝ E| • Φ.dilate (zpow_ne_zero j two_ne_zero)) f := ⟨_, fun _ ↦ rfl⟩
+  have hd {c d : ℝ} (hc : c ≠ 0) (hcd : c = d) : |c ^ finrank ℝ E| • Φ.dilate hc =
+      |d ^ finrank ℝ E| • Φ.dilate (hcd ▸ hc) := by subst hcd; rfl
+  have hstep (j : ℤ) := h (zpow_ne_zero j (two_ne_zero (α := ℝ)))
+  have h2 (j : ℤ) : 2 * (2 : ℝ) ^ j = 2 ^ (j + 1) := by rw [zpow_add_one₀ two_ne_zero, mul_comm]
+  simp only [hd _ (h2 _), ← hS] at hstep
+  simp only [← hstep, ← hS]
+  exact Finset.sum_Ico_int_sub_of_le S hmn
 
 end SchwartzMap

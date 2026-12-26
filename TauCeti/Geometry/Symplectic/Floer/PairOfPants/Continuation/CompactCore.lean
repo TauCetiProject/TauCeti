@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 
 /-!
 # Core perturbations of pairs of pants with continuation necks
@@ -77,16 +78,14 @@ theorem pairOfPantsContinuationPerturbation_add_eq_smul_endAngularForm {δs δt 
     {Y : Set (ℝ × ℝ)} {q : Puncture} (hcore : ∀ z ∈ Y, (positiveEndCoord q z).1 ≤ 1)
     (hs : ∀ z ∉ Y, δs z = 0) (ht : ∀ z ∉ Y, δt z = 0) {w : ℂ}
     (hw : 2 + ∑ r, |L r| ≤ q.endSign * (q.endCoord w).re) (x : M) :
-    pairOfPantsContinuationPerturbation G H L w x +
-        (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-          δt (Complex.equivRealProdCLM w) x • Complex.imCLM) =
+    pairOfPantsContinuationPerturbation G H L w x + perturbationOfComponents δs δt w x =
       H q (q.endCoord w).im x • q.endAngularForm w := by
   have hwY : Complex.equivRealProdCLM w ∉ Y := fun hwY ↦ by
     have := hcore _ hwY
     rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply] at this
     linarith [Finset.sum_nonneg fun r (_ : r ∈ Finset.univ) ↦ abs_nonneg (L r)]
-  simp only [congrFun (hs _ hwY) x, congrFun (ht _ hwY) x, Pi.zero_apply, zero_smul, add_zero,
-    pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw]
+  rw [perturbationOfComponents_eq (L := 0) (congrFun (hs _ hwY) x) (congrFun (ht _ hwY) x),
+    add_zero, pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw]
 
 /-- **A core-perturbed continuation datum is smooth.** For inner and outer Hamiltonians of period
 one which are `C^n` on `ℝ × M` and a perturbation `δ = δ_s ds + δ_t dt` whose components are `C^n`
@@ -101,14 +100,9 @@ theorem contMDiffAt_pairOfPantsContinuationPerturbation_add {E F : Type*} [Norme
     (w : ThricePuncturedSphere) (x : M) :
     ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
       (fun p : ℂ × M ↦ pairOfPantsContinuationPerturbation G H L p.1 p.2 +
-        (δs (Complex.equivRealProdCLM p.1) p.2 • Complex.reCLM +
-          δt (Complex.equivRealProdCLM p.1) p.2 • Complex.imCLM)) ((w : ℂ), x) := by
-  have he : ContMDiff (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) n
-      (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2)) :=
-    (Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  exact (contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L w x).add
-    (((hδs.comp he).contMDiffAt.smul contMDiffAt_const).add
-      ((hδt.comp he).contMDiffAt.smul contMDiffAt_const))
+        perturbationOfComponents δs δt p.1 p.2) ((w : ℂ), x) :=
+  (contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L w x).add
+    (contMDiff_perturbationOfComponents hδs hδt).contMDiffAt
 
 /-- The components of the continuation datum vanish on a set `U` on which the signed
 longitudinal coordinate of every end is at most `1`. -/
