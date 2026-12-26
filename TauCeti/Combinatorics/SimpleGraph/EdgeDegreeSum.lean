@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Semiregular
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
@@ -28,32 +28,45 @@ section LocallyFinite
 
 variable [G.LocallyFinite] [H.LocallyFinite]
 
-/-- A proper two-colouring exists with degrees constant on each colour class.
-The two degrees may coincide. -/
-def IsBipartiteSemiregular (G : SimpleGraph V) [G.LocallyFinite] : Prop :=
-  ∃ c : G.Coloring Bool, ∀ x y, c x = c y → G.degree x = G.degree y
+/-- Any two edges of a semiregular bipartite graph have the same degree sum. -/
+theorem IsBipartiteSemiregular.degree_add_degree_eq (h : G.IsBipartiteSemiregular)
+    {x y u v : V} (hxy : G.Adj x y) (huv : G.Adj u v) :
+    G.degree x + G.degree y = G.degree u + G.degree v := by
+  obtain ⟨c, hc⟩ := isBipartiteSemiregular_iff.mp h
+  have h₁ := Bool.eq_not.mpr (c.valid hxy.symm)
+  have h₂ := Bool.eq_not.mpr (c.valid huv.symm)
+  by_cases hux : c u = c x
+  · rw [hc u x hux, hc v y (by grind)]
+  · have h := Bool.eq_not.mpr hux
+    rw [hc u y (h.trans h₁.symm), hc v x (by simp [h₂, h]), add_comm]
 
-theorem isBipartiteSemiregular_iff :
-    G.IsBipartiteSemiregular ↔
-      ∃ c : G.Coloring Bool, ∀ x y, c x = c y → G.degree x = G.degree y := Iff.rfl
-
-theorem IsBipartiteSemiregular.isBipartite (h : G.IsBipartiteSemiregular) : G.IsBipartite := by
-  obtain ⟨c, _⟩ := h
-  simpa [IsBipartite] using c.colorable
-
-theorem IsBipartite.isBipartiteSemiregular (h : G.IsBipartite) {d : ℕ}
-    (hd : G.IsRegularOfDegree d) : G.IsBipartiteSemiregular :=
-  ⟨h.toColoring (by simp), fun x y _ ↦ (hd x).trans (hd y).symm⟩
-
-theorem IsBipartiteSemiregular.of_iso (h : G.IsBipartiteSemiregular) (e : H ≃g G) :
-    H.IsBipartiteSemiregular := by
-  obtain ⟨c, hc⟩ := h
-  refine ⟨c.comap e.toHom, fun x y hxy ↦ ?_⟩
-  simpa using hc (e x) (e y) hxy
-
-theorem Iso.isBipartiteSemiregular_iff (e : G ≃g H) :
-    G.IsBipartiteSemiregular ↔ H.IsBipartiteSemiregular :=
-  ⟨fun h ↦ h.of_iso e.symm, fun h ↦ h.of_iso e⟩
+/-- A preconnected graph is bipartite semiregular exactly when it is bipartite and
+the sum of the endpoint degrees is constant on edges. -/
+theorem Preconnected.isBipartiteSemiregular_iff (hG : G.Preconnected) :
+    G.IsBipartiteSemiregular ↔ G.IsBipartite ∧
+      ∃ k, ∀ x y, G.Adj x y → G.degree x + G.degree y = k := by
+  constructor
+  · intro h
+    refine ⟨h.isBipartite, ?_⟩
+    by_cases he : ∃ u v, G.Adj u v
+    · obtain ⟨u, v, huv⟩ := he
+      exact ⟨_, fun _ _ hxy ↦ h.degree_add_degree_eq hxy huv⟩
+    · exact ⟨0, fun x y hxy ↦ (he ⟨x, y, hxy⟩).elim⟩
+  · rintro ⟨hb, k, hsum⟩
+    let c : G.Coloring Bool := hb.toColoring (by simp)
+    refine SimpleGraph.isBipartiteSemiregular_iff.mpr ⟨c, fun x y hxy ↦ ?_⟩
+    have hy : if c y = c x then G.degree y = G.degree x else G.degree y + G.degree x = k := by
+      refine (hG x y).imp_of_adj (p := fun v ↦ if c v = c x then G.degree v = G.degree x
+        else G.degree v + G.degree x = k) (fun u v huv hu ↦ ?_) (by simp)
+      have hc := Bool.eq_not.mpr (c.valid huv.symm)
+      have := hsum u v huv
+      by_cases hu' : c u = c x
+      · simp [hc, hu'] at hu ⊢
+        omega
+      · simp [hc, Bool.eq_not.mpr hu'] at hu ⊢
+        omega
+    symm
+    simpa [hxy] using hy
 
 variable [Fintype G.edgeSet] [Fintype H.edgeSet]
 
@@ -98,45 +111,31 @@ theorem Iso.maxEdgeDegreeSum_eq (e : G ≃g H) : G.maxEdgeDegreeSum = H.maxEdgeD
   · simpa using (e.map_rel_iff.mpr h).degree_add_degree_le_maxEdgeDegreeSum
   · simpa using (e.symm.map_rel_iff.mpr h).degree_add_degree_le_maxEdgeDegreeSum
 
+/-- If the graph has an edge, some edge attains the maximum degree sum. -/
+theorem exists_adj_degree_add_degree_eq_maxEdgeDegreeSum (h : G ≠ ⊥) :
+    ∃ x y, G.Adj x y ∧ G.degree x + G.degree y = G.maxEdgeDegreeSum := by
+  obtain ⟨e, he, hmax⟩ := G.edgeFinset.exists_mem_eq_sup (edgeFinset_nonempty.mpr h)
+    (Sym2.lift ⟨fun x y ↦ G.degree x + G.degree y, fun _ _ ↦ Nat.add_comm _ _⟩)
+  induction e using Sym2.ind with
+  | _ x y => exact ⟨x, y, by simpa using he, by simpa [maxEdgeDegreeSum_def] using hmax.symm⟩
+
+/-- On a nonempty regular graph the maximum edge degree sum is twice the regular degree. -/
+theorem IsRegularOfDegree.maxEdgeDegreeSum_eq [Nonempty V] {d : ℕ}
+    (h : G.IsRegularOfDegree d) : G.maxEdgeDegreeSum = 2 * d := by
+  by_cases hG : G = ⊥
+  · obtain ⟨v⟩ := ‹Nonempty V›
+    have hv := (G.degree_eq_zero_iff_notMem_support v).mpr (by simp [hG])
+    rw [maxEdgeDegreeSum_eq_zero_iff.mpr hG, ← h v, hv, mul_zero]
+  obtain ⟨x, y, _, heq⟩ := exists_adj_degree_add_degree_eq_maxEdgeDegreeSum hG
+  rw [← heq, h x, h y, two_mul]
+
 /-- In a semiregular bipartite graph all edges attain the maximum degree sum. -/
 theorem IsBipartiteSemiregular.degree_add_degree_eq_maxEdgeDegreeSum
     (h : G.IsBipartiteSemiregular) {x y : V} (hxy : G.Adj x y) :
     G.degree x + G.degree y = G.maxEdgeDegreeSum := by
-  obtain ⟨c, hc⟩ := h
-  refine hxy.degree_add_degree_le_maxEdgeDegreeSum.antisymm
-    (maxEdgeDegreeSum_le_iff.mpr fun u v huv ↦ ?_)
-  have h₁ := Bool.eq_not.mpr (c.valid hxy.symm)
-  have h₂ := Bool.eq_not.mpr (c.valid huv.symm)
-  by_cases hux : c u = c x
-  · rw [hc u x hux, hc v y (by grind)]
-  · have h := Bool.eq_not.mpr hux
-    rw [hc u y (h.trans h₁.symm), hc v x (by simp [h₂, h]), add_comm]
-
-/-- On a preconnected bipartite graph a constant edge degree sum forces the degrees
-to alternate between two fixed values. -/
-theorem Preconnected.isBipartiteSemiregular_iff (hG : G.Preconnected) :
-    G.IsBipartiteSemiregular ↔ G.IsBipartite ∧
-      ∀ x y, G.Adj x y → G.degree x + G.degree y = G.maxEdgeDegreeSum := by
-  refine ⟨fun h ↦ ⟨h.isBipartite, fun _ _ ↦ h.degree_add_degree_eq_maxEdgeDegreeSum⟩, ?_⟩
-  rintro ⟨hb, hsum⟩
-  let c : G.Coloring Bool := hb.toColoring (by simp)
-  refine ⟨c, fun x y hxy ↦ ?_⟩
-  let S : Set V := {v | if c v = c x then G.degree v = G.degree x
-    else G.degree v + G.degree x = G.maxEdgeDegreeSum}
-  have hy : y ∈ S := by
-    by_contra hn
-    obtain ⟨u, hu, v, hv, huv⟩ :=
-      hG.exists_adj_of_mem_of_notMem (s := S) (a := x) (by simp [S]) hn
-    simp only [S, Set.mem_ofPred_eq] at hu hv
-    have hc := Bool.eq_not.mpr (c.valid huv.symm)
-    have := hsum u v huv
-    by_cases hu' : c u = c x
-    · simp [hc, hu'] at hu hv
-      omega
-    · simp [hc, Bool.eq_not.mpr hu'] at hu hv
-      omega
-  symm
-  simpa [S, hxy] using hy
+  obtain ⟨u, v, huv, heq⟩ := exists_adj_degree_add_degree_eq_maxEdgeDegreeSum
+    (ne_bot_iff_exists_adj.mpr ⟨x, y, hxy⟩)
+  exact (h.degree_add_degree_eq hxy huv).trans heq
 
 end LocallyFinite
 

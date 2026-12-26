@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Density
+public import TauCeti.Combinatorics.SimpleGraph.EdgeDegreeSum
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
@@ -21,7 +22,9 @@ For a finite simple graph `G` with at least one edge, the largest Laplacian eige
 * **Anderson–Morley.** Every Laplacian eigenvalue `μ` satisfies `μ ≤ d(x) + d(y)` for some edge
   `xy` (`SimpleGraph.exists_adj_le_degree_add_degree_of_lapMatrix_mulVec_eq_smul`); in
   particular `ν₁ ≤ d(x) + d(y)` for some edge `xy`
-  (`SimpleGraph.exists_adj_largestLapEigenvalue_le`).
+  (`SimpleGraph.exists_adj_largestLapEigenvalue_le`). The uniform bound
+  `ν₁ ≤ G.maxEdgeDegreeSum` (`SimpleGraph.largestLapEigenvalue_le_maxEdgeDegreeSum`)
+  also holds on edgeless graphs.
 * **Grone–Merris.** Every vertex `v` that is not isolated has `d(v) + 1 ≤ ν₁`
   (`SimpleGraph.degree_add_one_le_largestLapEigenvalue`), so `Δ + 1 ≤ ν₁` for the maximum
   degree `Δ` (`SimpleGraph.maxDegree_add_one_le`).
@@ -41,8 +44,9 @@ For the lower bound, the vector `x` equal to `d(v)` at `v`, to `-1` at the neigh
 counts edges leaving the closed neighbourhood of `v`. Keeping this term in the Rayleigh bound
 gives a strict inequality whenever such an edge exists.
 
-Both bounds need an edge: the graph without edges has `ν₁ = 0` and no edge to choose, and on a
-single vertex `ν₁ = 0 < 1 = Δ + 1`. The star `K_{1,Δ}` attains both, with `ν₁ = Δ + 1`.
+The existential upper bound and the lower bound need an edge: an edgeless graph has
+`ν₁ = 0` and no edge to choose, and on a single vertex `ν₁ = 0 < 1 = Δ + 1`. The star `K_{1,Δ}`
+attains both, with `ν₁ = Δ + 1`.
 
 ## References
 
@@ -117,6 +121,17 @@ theorem exists_adj_largestLapEigenvalue_le [Nonempty V] (hG : G ≠ ⊥) :
     simpa using congrFun h i
   · rw [largestLapEigenvalue_def, lapEigenvalues_def]
     simpa only [RCLike.ofReal_real_eq_id, id] using hu j
+
+/-- The Anderson–Morley bound, with both sides zero on edgeless graphs. -/
+theorem largestLapEigenvalue_le_maxEdgeDegreeSum [Nonempty V] :
+    G.largestLapEigenvalue ≤ G.maxEdgeDegreeSum := by
+  by_cases h : G = ⊥
+  · have hle := G.lapEigenvalues_le_two_mul_maxDegree ⟨0, Fintype.card_pos⟩
+    rw [(G.maxDegree_eq_zero_iff).mpr h, Nat.cast_zero, mul_zero] at hle
+    rw [largestLapEigenvalue_def]
+    exact hle.trans (Nat.cast_nonneg _)
+  obtain ⟨x, y, hxy, hle⟩ := G.exists_adj_largestLapEigenvalue_le h
+  exact hle.trans (by exact_mod_cast hxy.degree_add_degree_le_maxEdgeDegreeSum)
 
 /-! ### The Grone–Merris bound -/
 

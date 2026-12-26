@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.EdgeDegreeSum
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.LargestEigenvalue
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
@@ -42,8 +41,8 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
-/-- Equality in the Grone–Merris bound on a connected graph characterizes the presence
-of a universal vertex. -/
+/-- On a connected graph with at least two vertices, the largest Laplacian eigenvalue
+equals Δ + 1 (the Grone–Merris bound) exactly when some vertex is universal. -/
 theorem Connected.largestLapEigenvalue_eq_maxDegree_add_one_iff [Nontrivial V]
     (hG : G.Connected) :
     G.largestLapEigenvalue = G.maxDegree + 1 ↔ G.maxDegree = Fintype.card V - 1 := by
@@ -69,17 +68,6 @@ theorem Connected.largestLapEigenvalue_eq_maxDegree_add_one_iff [Nontrivial V]
     exact_mod_cast (show Fintype.card V ≤ G.degree v + 1 by omega)
 
 variable [Nonempty V]
-
-/-- The Anderson–Morley bound, with both sides zero on edgeless graphs. -/
-theorem largestLapEigenvalue_le_maxEdgeDegreeSum (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.largestLapEigenvalue ≤ G.maxEdgeDegreeSum := by
-  by_cases h : G = ⊥
-  · have hle := G.lapEigenvalues_le_two_mul_maxDegree ⟨0, Fintype.card_pos⟩
-    rw [(G.maxDegree_eq_zero_iff).mpr h, Nat.cast_zero, mul_zero] at hle
-    rw [largestLapEigenvalue_def]
-    exact hle.trans (Nat.cast_nonneg _)
-  obtain ⟨x, y, hxy, hle⟩ := G.exists_adj_largestLapEigenvalue_le h
-  exact hle.trans (by exact_mod_cast hxy.degree_add_degree_le_maxEdgeDegreeSum)
 
 /-- A semiregular bipartite graph attains the Anderson–Morley bound, even if disconnected. -/
 theorem IsBipartiteSemiregular.largestLapEigenvalue_eq_maxEdgeDegreeSum
@@ -184,18 +172,16 @@ theorem Connected.largestLapEigenvalue_eq_maxEdgeDegreeSum_iff (hG : G.Connected
   have hM : 0 < M := by
     obtain ⟨v, hv⟩ := Function.ne_iff.mp hf
     exact (div_pos (abs_pos.mpr hv) (hd v)).trans_le (ha v (mem_univ v))
-  -- The maximizers form a nonempty set with no edge leaving it.
-  have hall (v : V) : |f v| = M * G.degree v := by
-    by_contra hv
-    obtain ⟨x, hx, y, hy, hxy⟩ := hG.preconnected.exists_adj_of_mem_of_notMem
-      (s := {w | |f w| = M * G.degree w}) (a := a) (b := v)
-      (div_mul_cancel₀ _ (hd a).ne').symm hv
-    exact hy (abs_eq_and_degree_add_degree_eq_of_max_ratio hM hbound heig hx hxy).1
+  -- The maximum ratio propagates along edges from a to every vertex.
+  have hall (v : V) : |f v| = M * G.degree v :=
+    (hG.preconnected a v).imp_of_adj (p := fun w ↦ |f w| = M * G.degree w)
+      (fun _ _ hxy hx ↦ (abs_eq_and_degree_add_degree_eq_of_max_ratio hM hbound heig hx hxy).1)
+      (div_mul_cancel₀ _ (hd a).ne').symm
   have hedge (x y : V) (hxy : G.Adj x y) :=
     (abs_eq_and_degree_add_degree_eq_of_max_ratio hM hbound heig (hall x) hxy).2
   rw [hG.preconnected.isBipartiteSemiregular_iff]
   refine ⟨⟨Coloring.mk (fun v ↦ if 0 < f v then 0 else 1) fun {x y} hxy ↦ ?_⟩,
-    fun x y hxy ↦ (hedge x y hxy).2⟩
+    G.maxEdgeDegreeSum, fun x y hxy ↦ (hedge x y hxy).2⟩
   simp only [(hedge x y hxy).1]
   by_cases hy : 0 < f y <;> simp [hy]
 
@@ -223,12 +209,6 @@ theorem Connected.largestLapEigenvalue_eq_two_mul_maxDegree_iff (hG : G.Connecte
     omega
   · rintro ⟨hb, hr⟩
     rw [(hb.isBipartiteSemiregular hr).largestLapEigenvalue_eq_maxEdgeDegreeSum]
-    refine h₂.antisymm ?_
-    by_cases h : G = ⊥
-    · simp [(G.maxDegree_eq_zero_iff).mpr h]
-    obtain ⟨x, y, hxy⟩ := ne_bot_iff_exists_adj.mp h
-    have := hxy.degree_add_degree_le_maxEdgeDegreeSum
-    rw [hr x, hr y, ← two_mul] at this
-    exact_mod_cast this
+    exact_mod_cast hr.maxEdgeDegreeSum_eq
 
 end SimpleGraph
