@@ -44,11 +44,7 @@ example (π : R) (m : ℕ) {A B : Type*} [CommRing A] [Algebra R A] [CommRing B]
         .standard B[X] (AwayRing (X - C π) B) (Fin 1) := by
   let f := awayPolynomialMap (X - C π) φ
   have huv : Units.map (f : _ →* _) u = v := Units.ext <| by simp [f, hu, hv, hπ]
-  have hscalar (w : (AwayRing (X - C π) A)ˣ) :
-      GeneralLinearGroup.map f (GeneralLinearGroup.scalar (Fin 1) w) =
-        GeneralLinearGroup.scalar (Fin 1) (Units.map (f : _ →* _) w) := by
-    ext i j
-    simp [Subsingleton.elim i j]
-  rw [polynomialLatticeMap_GL_smul, polynomialLatticeMap_standard, hscalar, map_pow, huv]
+  rw [polynomialLatticeMap_GL_smul, polynomialLatticeMap_standard, GeneralLinearGroup.map_scalar,
+    map_pow, huv]
 
 end TauCeti.AffineGrassmannian.PolynomialLatticeExamples

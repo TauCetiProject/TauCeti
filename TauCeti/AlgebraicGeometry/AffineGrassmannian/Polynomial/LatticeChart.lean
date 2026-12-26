@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.Bounded
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Projective
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.VaryingRank
 public import TauCeti.RingTheory.AffineGrassmannian.Polynomial.Window
+import TauCeti.RingTheory.Polynomial.TensorProduct
 
 /-!
 # Charts for lattices with poles bounded by a monic polynomial
@@ -62,15 +63,6 @@ noncomputable abbrev polynomialLatticeChart : Scheme.{u} :=
 noncomputable abbrev polynomialLatticeChartToSpec : polynomialLatticeChart S n ⟶ Spec (.of R) :=
   schemeStableLocusCoproductToSpec _ _
 
-/-- The structure morphism of the chart over `Spec R`, descended from its summands, is
-`polynomialLatticeChartToSpec`. -/
-theorem over_polynomialLatticeChart :
-    polynomialLatticeChart S n ↘ Spec (.of R) = polynomialLatticeChartToSpec S n := by
-  rw [over_sigma]
-  exact Sigma.hom_ext _ _ fun r ↦ by
-    rw [Sigma.ι_comp_desc, ι_schemeStableLocusCoproductToSpec,
-      Scheme.IdealSheafData.over_eq_subschemeι_comp, over_scheme]
-
 variable {S n}
 
 /-- For `S` monic, the chart of lattices bounded by `S` is projective over `Spec R`. -/
@@ -86,7 +78,8 @@ theorem isProjectiveOver_overMk_polynomialLatticeChart (hS : S.Monic) :
   have := isProjectiveOver_polynomialLatticeChart (n := n) hS
   -- The identity of the chart compares the two descriptions of its structure morphism.
   let i : (Over.mk (polynomialLatticeChartToSpec S n)).left ⟶ polynomialLatticeChart S n := 𝟙 _
-  have : i.IsOver (Spec (.of R)) := ⟨(Category.id_comp _).trans (over_polynomialLatticeChart S n)⟩
+  have : i.IsOver (Spec (.of R)) :=
+    ⟨(Category.id_comp _).trans (over_schemeStableLocusCoproduct _ _)⟩
   have : IsClosedImmersion i := inferInstanceAs (IsClosedImmersion (𝟙 _))
   exact .of_isClosedImmersion R i
 
@@ -176,15 +169,13 @@ theorem polynomialLatticeChartEquiv_baseChange
         Spec.map (CommRingCat.ofHom (algebraMap R B)) :=
     specMap_comp_stableCoproduct_toSpec _ _ _ (polynomialLatticeChartEquiv n hS hs Λ).property
       (IsScalarTower.toAlgHom R A B)
-  have hAB : S.map (algebraMap R B) = algebraMap A[X] B[X] (S.map (algebraMap R A)) := by
-    simpa only [algebraMap_def, coe_mapRingHom] using
-      IsScalarTower.algebraMap_apply R[X] A[X] B[X] S
   rw [← stableCoproductKernel_inj _ _ _ (polynomialLatticeChartEquiv n hS hs' _).property hf,
     stableCoproductKernel_polynomialLatticeChartEquiv,
     stableCoproductKernel_specMap_comp _ _ _ (polynomialLatticeChartEquiv n hS hs Λ).property,
     stableCoproductKernel_polynomialLatticeChartEquiv, ker_baseChangeMkQ]
   dsimp only
-  rw [hAB, ProjectiveLattice.scaledSubmodule_baseChange T Λ.property]
+  rw [← algebraMap_map_algebraMap (A := A) B S,
+    ProjectiveLattice.scaledSubmodule_baseChange T Λ.property]
   exact map_windowMap_span _
 
 end BaseChange

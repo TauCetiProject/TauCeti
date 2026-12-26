@@ -21,8 +21,9 @@ import Mathlib.Tactic.Ring
 Let `B` be a commutative algebra over a commutative ring `R`, `z ∈ B` and `Q` a `B`-module. The
 `B`-linear map `z ⊗ 1 - 1 ⊗ z` on `B ⊗[R] Q` (`TauCeti.koszulDiff`) composes to zero with the
 multiplication map `B ⊗[R] Q → Q`. The resulting sequence `0 → B ⊗[R] Q → B ⊗[R] Q → Q → 0` is exact
-for `B = R[X]` and `z = X` (`Polynomial.koszulDiff_injective`, `Polynomial.range_koszulDiff`), and
-for `B = R⟦X⟧` and `z = X` when a power of `X` kills `Q`
+for `B = R[X]` and `z = X`
+(`TauCeti.Polynomial.koszulDiff_injective`, `TauCeti.Polynomial.range_koszulDiff`), and for
+`B = R⟦X⟧` and `z = X` when a power of `X` kills `Q`
 (`TauCeti.PowerSeries.koszulDiff_injective`, `TauCeti.PowerSeries.range_koszulDiff`). This file
 contains the part of these arguments that does not depend on `B`, and the consequence of exactness
 for projectivity of submodules.

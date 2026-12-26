@@ -38,7 +38,7 @@ Let `R` be a commutative ring and `Q` an `R[X]`-module. The sequence
 (`TauCeti.koszulDiff`) and whose second map is multiplication, is exact. So `Q` has a
 projective resolution of length one over `R[X]` when it is projective over `R`. By Schanuel's lemma,
 a submodule `Λ` of a projective `R[X]`-module `F` is projective over `R[X]` when `F ⧸ Λ` is
-projective over `R` (`Polynomial.projective_of_projective_quotient`). By the first part the
+projective over `R` (`TauCeti.Polynomial.projective_of_projective_quotient`). By the first part the
 converse holds when a monic polynomial kills `F ⧸ Λ`.
 
 ## References
@@ -103,9 +103,9 @@ theorem projective_of_monic_annihilator [Module.Projective A[X] P₀] [Module.Pr
 
 end LinearMap
 
-namespace Polynomial
+namespace TauCeti.Polynomial
 
-open TensorProduct TauCeti
+open _root_.Polynomial TensorProduct
 
 variable {R : Type*} [CommRing R] {Q : Type*} [AddCommGroup Q] [Module R[X] Q] [Module R Q]
   [IsScalarTower R R[X] Q]
@@ -157,4 +157,4 @@ theorem projective_of_projective_quotient {F : Type*} [AddCommGroup F] [Module R
     [Module.Projective R (F ⧸ Λ)] : Module.Projective R[X] Λ :=
   projective_of_koszulDiff_injective koszulDiff_injective range_koszulDiff
 
-end Polynomial
+end TauCeti.Polynomial

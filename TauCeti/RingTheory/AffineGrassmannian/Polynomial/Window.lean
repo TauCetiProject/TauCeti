@@ -206,6 +206,20 @@ noncomputable def quotientWindowEquiv (hL : ∀ x, Q.map (algebraMap R A) • x 
         windowMap Q ι A).quotKerEquivOfSurjective
           ((Submodule.mkQ_surjective _).comp (windowMap_surjective Q ι A))
 
+/-- The class of `x` goes to the class of its image in the window. -/
+@[simp]
+theorem quotientWindowEquiv_mk (hL : ∀ x, Q.map (algebraMap R A) • x ∈ L) (x : ι → A[X]) :
+    quotientWindowEquiv hL (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (windowMap Q ι A x) := by
+  simp [quotientWindowEquiv]
+
+/-- The class of the image of `x` in the window goes back to the class of `x`. -/
+@[simp]
+theorem quotientWindowEquiv_symm_mk (hL : ∀ x, Q.map (algebraMap R A) • x ∈ L) (x : ι → A[X]) :
+    (quotientWindowEquiv hL).symm (Submodule.Quotient.mk (windowMap Q ι A x)) =
+      Submodule.Quotient.mk x :=
+  (LinearEquiv.symm_apply_eq _).mpr (quotientWindowEquiv_mk hL x).symm
+
 /-- **Finite projectivity of submodules containing a monic multiple.** Let `Q` be monic and let
 `L ⊆ A[X] ^ ι` contain `Q A[X] ^ ι`. Then `L` is finitely generated and projective over `A[X]`
 exactly when `A[X] ^ ι ⧸ L` is projective over `A`. -/
@@ -224,7 +238,7 @@ theorem fg_and_projective_iff_projective_quotient (hQ : Q.Monic)
     have : Module.Finite A ((ι → A[X]) ⧸ L) := .equiv (quotientWindowEquiv hL).symm
     have := Module.finitePresentation_of_projective A ((ι → A[X]) ⧸ L)
     have := Module.FinitePresentation.polynomial_of_finitePresentation A ((ι → A[X]) ⧸ L)
-    refine ⟨?_, projective_of_projective_quotient L⟩
+    refine ⟨?_, Polynomial.projective_of_projective_quotient L⟩
     simpa using Module.FinitePresentation.fg_ker L.mkQ L.mkQ_surjective
 
 end Quotient

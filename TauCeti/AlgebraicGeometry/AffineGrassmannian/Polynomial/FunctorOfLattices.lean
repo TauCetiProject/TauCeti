@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Polynomial.LatticeChart
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.IndScheme.Basic
 import TauCeti.LinearAlgebra.Span.ScalarTower
-import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
+import TauCeti.RingTheory.Polynomial.TensorProduct
 
 /-!
 # The polynomial Beilinson–Drinfeld Grassmannian of `GL_n`
@@ -125,13 +125,6 @@ attribute [local instance] Polynomial.algebra
 
 variable (A B) [Algebra A B] [IsScalarTower R A B]
 
-/-- The image in `B[X]` of a polynomial over `R` does not depend on whether it is computed through
-`A[X]`. -/
-private theorem algebraMap_map_eq_map (S : R[X]) :
-    algebraMap A[X] B[X] (S.map (algebraMap R A)) = S.map (algebraMap R B) := by
-  simpa only [algebraMap_def, coe_mapRingHom] using
-    (IsScalarTower.algebraMap_apply R[X] A[X] B[X] S).symm
-
 /-- The algebra structure of `B[X][1/P]` over `A[X][1/P]`, for an `A`-algebra `B`. -/
 private noncomputable abbrev algebraAway : Algebra (AwayRing P A) (AwayRing P B) :=
   (awayPolynomialMap P (IsScalarTower.toAlgHom R A B)).toAlgebra
@@ -146,7 +139,7 @@ private theorem isScalarTower_away :
 private theorem isLocalization_away :
     IsLocalization (Algebra.algebraMapSubmonoid B[X] (.powers (P.map (algebraMap R A))))
       (AwayRing P B) := by
-  rw [Algebra.algebraMapSubmonoid_powers, algebraMap_map_eq_map]
+  rw [Algebra.algebraMapSubmonoid_powers, algebraMap_map_algebraMap]
   infer_instance
 
 end Instances
@@ -198,7 +191,7 @@ theorem isBoundedBy_polynomialLatticeMap {S : R[X]} (h : Λ.IsBoundedBy (S.map (
     (polynomialLatticeMap φ Λ).IsBoundedBy (S.map (algebraMap R B)) := by
   let := φ.toRingHom.toAlgebra
   have : IsScalarTower R A B := .of_algHom φ
-  rw [← algebraMap_map_eq_map A B S]
+  rw [← algebraMap_map_algebraMap (A := A) B S]
   exact h.baseChange (.powers (P.map (algebraMap R A)))
 
 variable (φ)
@@ -321,17 +314,9 @@ noncomputable def boundedPolynomialLatticeSubfunctorIso (N : ℕ) :
     (boundedPolynomialLatticeSubfunctor P n N).toFunctor ≅
       opOp (CommAlgCat.{u} R) ⋙ (CommAlgCat.pointsFunctor R).obj
         (Over.mk (polynomialLatticeChartToSpec (P ^ N) n)) :=
-  NatIso.ofComponents
-    (fun A ↦ ((polynomialLatticeChartEquiv n (hP.out.pow N)
-      (isUnit_algebraMap_awayRing_pow P A N)).trans (SchemePointTopology.overHomEquiv A
-        (Over.mk (polynomialLatticeChartToSpec (P ^ N) n))).symm).toIso)
-    fun f ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦ Over.OverMorphism.ext <|
-      (SchemePointTopology.overHomEquiv_symm_apply_left
-        (X := Over.mk (polynomialLatticeChartToSpec (P ^ N) n)) _).trans <|
-      (polynomialLatticeChartEquiv_polynomialLatticeMap P n f.hom _ _ _ Λ).trans <|
-        congrArg (_ ≫ ·) (SchemePointTopology.overHomEquiv_symm_apply_left
-          (X := Over.mk (polynomialLatticeChartToSpec (P ^ N) n)) (polynomialLatticeChartEquiv n
-            (hP.out.pow N) (isUnit_algebraMap_awayRing_pow P _ N) Λ)).symm
+  CommAlgCat.isoPointsFunctorOfEquiv _
+    (fun A ↦ polynomialLatticeChartEquiv n (hP.out.pow N) (isUnit_algebraMap_awayRing_pow P A N))
+    fun f Λ ↦ polynomialLatticeChartEquiv_polynomialLatticeMap P n f.hom _ _ _ Λ
 
 /-- The morphism of schemes underlying the point of a bounded lattice is its chart point. -/
 @[simp]
@@ -339,8 +324,8 @@ theorem boundedPolynomialLatticeSubfunctorIso_hom_app_left {N : ℕ} {A : CommAl
     (Λ : (boundedPolynomialLatticeSubfunctor P n N).toFunctor.obj A) :
     dsimp% Over.Hom.left ((boundedPolynomialLatticeSubfunctorIso P n N).hom.app A Λ) =
       (polynomialLatticeChartEquiv n (hP.out.pow N) (isUnit_algebraMap_awayRing_pow P A N) Λ).val :=
-  SchemePointTopology.overHomEquiv_symm_apply_left
-    (X := Over.mk (polynomialLatticeChartToSpec (P ^ N) n)) _
+  CommAlgCat.isoPointsFunctorOfEquiv_hom_app_left _ _
+    (fun f Λ ↦ polynomialLatticeChartEquiv_polynomialLatticeMap P n f.hom _ _ _ Λ) Λ
 
 /-- The bounded lattice of a point of the chart is the one given by the inverse of
 `polynomialLatticeChartEquiv`. -/
@@ -350,10 +335,8 @@ theorem boundedPolynomialLatticeSubfunctorIso_inv_app {N : ℕ} {A : CommAlgCat.
     dsimp% (boundedPolynomialLatticeSubfunctorIso P n N).inv.app A x =
       (polynomialLatticeChartEquiv n (hP.out.pow N) (isUnit_algebraMap_awayRing_pow P A N)).symm
         ⟨x.left, Over.w x⟩ :=
-  congrArg (polynomialLatticeChartEquiv n _ _).symm <| Subtype.ext
-    (a1 := SchemePointTopology.overHomEquiv A
-      (Over.mk (polynomialLatticeChartToSpec (P ^ N) n)) x)
-    (SchemePointTopology.overHomEquiv_apply_val x)
+  CommAlgCat.isoPointsFunctorOfEquiv_inv_app _ _
+    (fun f Λ ↦ polynomialLatticeChartEquiv_polynomialLatticeMap P n f.hom _ _ _ Λ) x
 
 /-- **The polynomial Beilinson–Drinfeld Grassmannian of `GL_n` is ind-projective.** For `P` monic
 over an arbitrary commutative ring `R`, the functor `A ↦ {Λ ⊆ A[X][1/P] ^ n}` of finite projective
