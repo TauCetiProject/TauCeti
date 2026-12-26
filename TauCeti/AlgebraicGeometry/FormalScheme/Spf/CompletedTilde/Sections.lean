@@ -577,36 +577,49 @@ elements of `M`. The ring `A` need not be noetherian. -/
 theorem hom_ext {M : ModuleCat.{u} A} {F : (ofSpf A).Modules} {φ ψ : (pullbackTilde A).obj M ⟶ F}
     (h : ∀ m : M, (Modules.sectionsFunctor (ofSpf A) ⊤).map φ (toGlobalSections M m) =
       (Modules.sectionsFunctor (ofSpf A) ⊤).map ψ (toGlobalSections M m)) : φ = ψ := by
-  have hs (p : carrier A) (t : (Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M)) :
-      (Modules.stalkFunctor (ofSpf A) p).map φ t = (Modules.stalkFunctor (ofSpf A) p).map ψ t := by
-    obtain ⟨t, rfl⟩ := (stalkEquiv p M).surjective t
-    induction t using TensorProduct.inductionOn with
-    | tmul r m =>
-      rw [stalkEquiv_tmul, map_smul, map_smul]
-      exact congrArg (r • ·) ((SheafOfModules.stalkFunctor_map_germ φ _ _).trans
-        ((congrArg _ (h m)).trans (SheafOfModules.stalkFunctor_map_germ ψ _ _).symm))
-    | add x y hx hy => simp only [map_add, hx, hy]
-  refine SheafOfModules.hom_ext (PresheafOfModules.hom_ext fun U ↦ ModuleCat.hom_ext <|
-    LinearMap.ext fun s ↦ ?_)
-  refine SheafOfModules.section_ext (F := F) (U := U.unop) fun p hp ↦ ?_
-  exact (SheafOfModules.stalkFunctor_map_germ φ hp s).symm.trans
-    ((hs p _).trans (SheafOfModules.stalkFunctor_map_germ ψ hp s))
+  let adj := SheafOfModules.pullbackPushforwardAdjunction (toRingCatSheafHom (ofSpfToSpec A))
+  let G := (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)
+  -- The adjoint `M~ ⟶ i_* F` of `χ` sends the section of `M~` given by `m` to the value of `χ` on
+  -- the section of `i^* M~` given by `m`. By definition, `i^* M~` is the inverse image of `G`, and
+  -- sections of `i_* F` over `⊤` are sections of `F` over `⊤`.
+  have key (χ : (pullbackTilde A).obj M ⟶ F) (m : M) :
+      (adj.homEquiv G F χ).val.app (op ⊤) (tilde.toOpen (R := .of A) M ⊤ m) =
+        (Modules.sectionsFunctor (ofSpf A) ⊤).map χ (toGlobalSections M m) := by
+    refine (congrArg (fun k ↦ k.val.app (op ⊤) (tilde.toOpen (R := .of A) M ⊤ m))
+      (adj.homEquiv_unit G F χ)).trans ?_
+    rw [toGlobalSections_apply, unitApp_apply]
+    exact (SheafOfModules.openSectionsFunctor_map_apply (U := ⊤) χ _).symm
+  exact (adj.homEquiv G F).injective <| AlgebraicGeometry.tilde_hom_ext (R := .of A) fun m ↦
+    (key φ m).trans ((h m).trans (key ψ m).symm)
+
+/-- The linear map `M → N` given by the effect of a morphism `i^* M~ ⟶ i^* N~` on global
+sections. -/
+private noncomputable def preimage [IsNoetherianRing A] {M N : ModuleCat.{u} A}
+    (φ : (pullbackTilde A).obj M ⟶ (pullbackTilde A).obj N) : M ⟶ N :=
+  toGlobalSections M ≫ (ModuleCat.restrictScalars (topSectionsIso A).inv.hom).map
+    ((Modules.sectionsFunctor (ofSpf A) ⊤).map φ) ≫ (globalSectionsEquiv N).symm.toModuleIso.hom
+
+private theorem toGlobalSections_preimage [IsNoetherianRing A] {M N : ModuleCat.{u} A}
+    (φ : (pullbackTilde A).obj M ⟶ (pullbackTilde A).obj N) (m : M) :
+    toGlobalSections N (preimage φ m) =
+      (Modules.sectionsFunctor (ofSpf A) ⊤).map φ (toGlobalSections M m) := by
+  rw [← globalSectionsEquiv_apply]
+  -- by definition, `preimage φ m` is the image under `(globalSectionsEquiv N).symm` of the
+  -- right-hand side, because composition and restriction of scalars do not change values
+  exact (globalSectionsEquiv N).apply_symm_apply _
 
 variable (A) in
 /-- **The functor `M ↦ i^* M~` is fully faithful** for a noetherian adic ring `A`: a morphism
 `i^* M~ ⟶ i^* N~` is determined by its effect on global sections, which is an arbitrary linear map
 `M → N` (compare EGA I, Ch. I, 10.10.2, for `M` and `N` finite). -/
 noncomputable def fullyFaithful [IsNoetherianRing A] : (pullbackTilde A).FullyFaithful where
-  preimage {M N} φ := toGlobalSections M ≫
-    (ModuleCat.restrictScalars (topSectionsIso A).inv.hom).map
-      ((Modules.sectionsFunctor (ofSpf A) ⊤).map φ) ≫ (globalSectionsEquiv N).symm.toModuleIso.hom
-  map_preimage {M N} φ := hom_ext fun m ↦ by
-    refine (sectionsFunctor_map_toGlobalSections _ m).trans ?_
-    exact (globalSectionsEquiv_apply N _).symm.trans ((globalSectionsEquiv N).apply_symm_apply _)
+  preimage := preimage
+  map_preimage φ := hom_ext fun m ↦ by
+    rw [sectionsFunctor_map_toGlobalSections, toGlobalSections_preimage]
   preimage_map {M N} g := by
     ext m
-    exact (congrArg (globalSectionsEquiv N).symm (sectionsFunctor_map_toGlobalSections g m)).trans
-      (globalSectionsEquiv_symm_toGlobalSections N (g m))
+    apply (toGlobalSections_bijective N).1
+    rw [toGlobalSections_preimage, sectionsFunctor_map_toGlobalSections]
 
 /-- The linear map `M → N` underlying a morphism `φ : i^* M~ ⟶ i^* N~` is the effect of `φ` on
 global sections. -/
@@ -614,10 +627,8 @@ global sections. -/
 theorem toGlobalSections_fullyFaithful_preimage [IsNoetherianRing A] {M N : ModuleCat.{u} A}
     (φ : (pullbackTilde A).obj M ⟶ (pullbackTilde A).obj N) (m : M) :
     toGlobalSections N ((fullyFaithful A).preimage φ m) =
-      (Modules.sectionsFunctor (ofSpf A) ⊤).map φ (toGlobalSections M m) :=
-  (sectionsFunctor_map_toGlobalSections _ m).symm.trans
-    (congrArg (fun ψ ↦ (Modules.sectionsFunctor (ofSpf A) ⊤).map ψ (toGlobalSections M m))
-      ((fullyFaithful A).map_preimage φ))
+      (Modules.sectionsFunctor (ofSpf A) ⊤).map φ (toGlobalSections M m) := by
+  rw [← sectionsFunctor_map_toGlobalSections, (fullyFaithful A).map_preimage]
 
 instance [IsNoetherianRing A] : (pullbackTilde A).Full := (fullyFaithful A).full
 

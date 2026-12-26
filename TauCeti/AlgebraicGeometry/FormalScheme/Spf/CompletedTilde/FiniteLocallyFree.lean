@@ -37,6 +37,8 @@ is flat, and a finitely presented flat module is projective.
 * `TauCeti.FormalScheme.Spf.isFiniteType_pullbackTilde_obj_iff`,
   `TauCeti.FormalScheme.Spf.isFinitePresentation_pullbackTilde_obj_iff`: the criteria for finite
   type and finite presentation.
+* `TauCeti.FormalScheme.Spf.isFiniteLocallyFree_pullbackTilde_obj`: `i^* M~` is finite locally free
+  for `M` finitely generated and projective, over any adic ring `A`.
 * `TauCeti.FormalScheme.Spf.isFiniteLocallyFree_pullbackTilde_obj_iff`,
   `TauCeti.FormalScheme.Spf.isFiniteLocallyFree_completedTilde_obj_iff`: the criteria for finite
   local freeness.
@@ -126,6 +128,14 @@ private theorem finite_of_isFiniteType [IsNoetherianRing A]
     exact (congrArg (fun y ↦ (stalkEquiv q M).symm y ∈ N.baseChange _)
       ((SheafOfModules.germ_res _ hfU hq _).trans (SheafOfModules.germ_apply _ _ _))).mp h1
 
+/-- If `M` is a finitely generated projective `A`-module, then the module `i^* M~` on `Spf A` is
+finite locally free. The ring `A` need not be noetherian. -/
+theorem isFiniteLocallyFree_pullbackTilde_obj [Module.Finite A M] [Module.Projective A M] :
+    SheafOfModules.isFiniteLocallyFree (ofSpf A).ringCatSheaf ((pullbackTilde A).obj M) := by
+  rw [pullbackTilde_obj]
+  exact Modules.isFiniteLocallyFree_pullback (ofSpfToSpec A)
+    (AlgebraicGeometry.isFiniteLocallyFree_tilde (R := .of A) M)
+
 variable [IsNoetherianRing A]
 
 /-- For a module `M` over a noetherian adic ring `A`, the module `i^* M~` on `Spf A` is of finite
@@ -151,20 +161,17 @@ locally free if and only if `M` is finitely generated and projective. -/
 theorem isFiniteLocallyFree_pullbackTilde_obj_iff :
     SheafOfModules.isFiniteLocallyFree (ofSpf A).ringCatSheaf ((pullbackTilde A).obj M) ↔
       Module.Finite A M ∧ Module.Projective A M := by
-  refine ⟨fun h ↦ ?_, fun ⟨_, _⟩ ↦ ?_⟩
-  · have hM : Module.Finite A M := (isFinitePresentation_pullbackTilde_obj_iff M).mp h.2
-    have : Module.FinitePresentation A M := Module.finitePresentation_of_finite A M
-    have hp (p : carrier A) : Module.Flat ((ofSpf A).presheaf.stalk p)
-        ((ofSpf A).presheaf.stalk p ⊗[A] M) := by
-      have : Module.Free ((ofSpf A).presheaf.stalk p)
-          ((Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M)) :=
-        _root_.SheafOfModules.free_stalk_of_isFiniteLocallyFree (R := (ofSpf A).sheaf) h p
-      exact .of_linearEquiv (stalkEquiv p M)
-    have : Module.Flat A M := flat_iff_forall_flat_stalk_tensorProduct.mpr hp
-    exact ⟨hM, Module.Flat.projective_of_finitePresentation⟩
-  · rw [pullbackTilde_obj]
-    exact Modules.isFiniteLocallyFree_pullback (ofSpfToSpec A)
-      (AlgebraicGeometry.isFiniteLocallyFree_tilde (R := .of A) M)
+  refine ⟨fun h ↦ ?_, fun ⟨_, _⟩ ↦ isFiniteLocallyFree_pullbackTilde_obj M⟩
+  have hM : Module.Finite A M := (isFinitePresentation_pullbackTilde_obj_iff M).mp h.2
+  have : Module.FinitePresentation A M := Module.finitePresentation_of_finite A M
+  have hp (p : carrier A) : Module.Flat ((ofSpf A).presheaf.stalk p)
+      ((ofSpf A).presheaf.stalk p ⊗[A] M) := by
+    have : Module.Free ((ofSpf A).presheaf.stalk p)
+        ((Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M)) :=
+      _root_.SheafOfModules.free_stalk_of_isFiniteLocallyFree (R := (ofSpf A).sheaf) h p
+    exact .of_linearEquiv (stalkEquiv p M)
+  have : Module.Flat A M := flat_iff_forall_flat_stalk_tensorProduct.mpr hp
+  exact ⟨hM, Module.Flat.projective_of_finitePresentation⟩
 
 /-- **The affine criterion for local freeness.** For a finite module `M` over a noetherian adic ring
 `A`, the coherent module `M^Δ` on `Spf A` is locally free of finite rank if and only if `M` is
