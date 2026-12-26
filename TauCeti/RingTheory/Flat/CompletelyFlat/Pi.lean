@@ -34,8 +34,6 @@ theorem IsCompletelyFlatModule.of_pi {ι : Type u} {B : ι → Type u}
   let r : Retract (ModuleCat.of A (B i)) (ModuleCat.of A (∀ i, B i)) :=
     ⟨ModuleCat.ofHom (LinearMap.single A B i), ModuleCat.ofHom (LinearMap.proj i),
       by ext; simp⟩
-  refine isCompletelyFlatModule_iff_forall_isTorsionBySet.2 fun N hN n hn ↦ ?_
-  exact (isCompletelyFlatModule_iff_forall_isTorsionBySet.1 h N hN n hn).of_mono
-    ((r.map (Tor (ModuleCat.{u} A) n)).app N).i
+  exact h.of_retract r
 
 end TauCeti.DerivedDeRham

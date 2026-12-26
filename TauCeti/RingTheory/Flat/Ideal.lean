@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.TensorProduct.Quotient
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.Algebra.Divisibility.Basic
@@ -276,3 +277,78 @@ theorem mem_annihilator_smul_top_of_smul_eq_zero {m : ℕ} [CharP A m] [Module (
 end CharP
 
 end Module.Flat
+
+open scoped TensorProduct
+
+variable {A T : Type*} [CommRing A] [CommRing T] [Algebra A T] {r d : A}
+
+/-- Flatness modulo `I` preserves a bound `(I : d) ≤ K` on the kernel of multiplication
+by `d` modulo `I`. -/
+theorem Ideal.mem_map_of_mul_mem_map_of_flat_quotient {I K : Ideal A}
+    [Module.Flat (A ⧸ I) ((A ⧸ I) ⊗[A] T)] (h : ∀ a : A, d * a ∈ I → a ∈ K)
+    {x : T} (hx : algebraMap A T d * x ∈ I.map (algebraMap A T)) :
+    x ∈ K.map (algebraMap A T) := by
+  let S := T ⧸ I.map (algebraMap A T)
+  have : Module.Flat (A ⧸ I) S := Module.Flat.of_linearEquiv
+    (Algebra.TensorProduct.quotIdealMapEquivQuotTensor T I).toLinearEquiv
+  have hdx : Ideal.Quotient.mk I d • (Ideal.Quotient.mk (I.map (algebraMap A T)) x) = 0 := by
+    rw [Algebra.smul_def, Ideal.Quotient.algebraMap_quotient_map_quotient, ← map_mul,
+      Ideal.Quotient.eq_zero_iff_mem]
+    exact hx
+  have ht : Ideal.Quotient.mk (I.map (algebraMap A T)) x ∈
+      Submodule.torsionBy (A ⧸ I) S (Ideal.Quotient.mk I d) := hdx
+  rw [Module.Flat.torsionBy_eq_annihilator_smul_top] at ht
+  have ha : (Ideal.span {Ideal.Quotient.mk I d}).annihilator ≤ K.map (Ideal.Quotient.mk I) := by
+    intro y hy
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
+    rw [Submodule.mem_annihilator_span_singleton, smul_eq_mul, mul_comm, ← map_mul,
+      Ideal.Quotient.eq_zero_iff_mem] at hy
+    exact Ideal.mem_map_of_mem _ (h a hy)
+  have hm := Submodule.smul_mono_left ha ht
+  have hle : I ≤ K := fun a ha ↦ h a (I.mul_mem_left d ha)
+  rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.map_map] at hm
+  have he : (algebraMap (A ⧸ I) S).comp (Ideal.Quotient.mk I) =
+      (Ideal.Quotient.mk (I.map (algebraMap A T))).comp (algebraMap A T) := by
+    ext a
+    exact Ideal.Quotient.algebraMap_quotient_map_quotient a
+  rw [he, ← Ideal.map_map, Ideal.mem_quotient_iff_mem_sup, sup_eq_left.mpr (Ideal.map_mono hle)]
+    at hm
+  exact hm
+
+/-- In a flat reduction modulo `(r^(m+n)) + I`, the bound on `r`-power torsion modulo `I`
+gives a bound on the kernel of multiplication by `r^m` after projection to level `n`. -/
+theorem Ideal.pow_mul_mem_sup_map {I : Ideal A} {k m n : ℕ}
+    (hb : ∀ a : A, r ^ m * a ∈ I → r ^ k * a ∈ I)
+    [Module.Flat (A ⧸ (Ideal.span {r} ^ (m + n) ⊔ I))
+      ((A ⧸ (Ideal.span {r} ^ (m + n) ⊔ I)) ⊗[A] T)]
+    {x : T} (hx : algebraMap A T r ^ m * x ∈
+      Ideal.span {algebraMap A T r} ^ (m + n) ⊔ I.map (algebraMap A T)) :
+    algebraMap A T r ^ k * x ∈ Ideal.span {algebraMap A T r} ^ n ⊔ I.map (algebraMap A T) := by
+  let L := Ideal.span {r} ^ n ⊔ I
+  let K := L.colon {r ^ k}
+  have hx' : algebraMap A T (r ^ m) * x ∈ (Ideal.span {r} ^ (m + n) ⊔ I).map
+      (algebraMap A T) := by
+    simpa only [map_pow, Ideal.map_sup, Ideal.map_pow, Ideal.map_span, Set.image_singleton]
+      using hx
+  have ht : x ∈ K.map (algebraMap A T) := by
+    refine Ideal.mem_map_of_mul_mem_map_of_flat_quotient (fun a ha ↦ ?_) hx'
+    obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp ha
+    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hu
+    obtain ⟨c, rfl⟩ := hu
+    have hv' : r ^ m * (a - r ^ n * c) ∈ I := by
+      rw [mul_sub, ← mul_assoc, ← pow_add, ← huv, add_sub_cancel_left]
+      exact hv
+    rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm, ← sub_add_cancel a (r ^ n * c),
+      mul_add]
+    refine add_mem (Submodule.mem_sup_right (hb _ hv')) (Submodule.mem_sup_left ?_)
+    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+    exact dvd_mul_of_dvd_right (dvd_mul_right _ _) _
+  have hle : Ideal.span {r ^ k} * K ≤ L := by
+    rw [Ideal.span_singleton_mul_le_iff]
+    intro z hz
+    rw [mul_comm]
+    exact Submodule.mem_colon_singleton.mp hz
+  have hm := Ideal.map_mono (f := algebraMap A T) hle
+  rw [Ideal.map_mul, Ideal.map_span, Set.image_singleton, map_pow,
+    Ideal.span_singleton_mul_le_iff] at hm
+  simpa only [L, Ideal.map_sup, Ideal.map_pow, Ideal.map_span, Set.image_singleton] using hm x ht

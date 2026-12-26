@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
-import Mathlib.RingTheory.Flat.EquationalCriterion
+import TauCeti.RingTheory.Flat.Ideal
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BoundedTorsion
 
@@ -23,6 +23,10 @@ More generally, bounded `r`-power torsion modulo an ideal `I` passes to an algeb
 modulo all powers of `(r) + I` provided its quotient by `I` is derived `r`-complete.
 First pass the bound to the separated quotient. Its kernel is then `r`-divisible and
 vanishes by derived completeness.
+
+## References
+
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Lemma 3.7(2)–(3).
 -/
 
 public section
@@ -31,37 +35,8 @@ open scoped TensorProduct
 
 variable {A T : Type*} [CommRing A] [CommRing T] [Algebra A T] {r d : A}
 
-/-- Flatness modulo `I` preserves a bound `(I : d) ≤ K` on the kernel of multiplication
-by `d` modulo `I`. -/
-theorem Ideal.mem_map_of_mul_mem_map_of_flat_quotient {I K : Ideal A}
-    [Module.Flat (A ⧸ I) ((A ⧸ I) ⊗[A] T)] (h : ∀ a : A, d * a ∈ I → a ∈ K)
-    {x : T} (hx : algebraMap A T d * x ∈ I.map (algebraMap A T)) :
-    x ∈ K.map (algebraMap A T) := by
-  let S := T ⧸ I.map (algebraMap A T)
-  have : Module.Flat (A ⧸ I) S := Module.Flat.of_linearEquiv
-    (Algebra.TensorProduct.quotIdealMapEquivQuotTensor T I).toLinearEquiv
-  have hdx : Ideal.Quotient.mk I d • (Ideal.Quotient.mk (I.map (algebraMap A T)) x) = 0 := by
-    rw [Algebra.smul_def, Ideal.Quotient.algebraMap_quotient_map_quotient, ← map_mul,
-      Ideal.Quotient.eq_zero_iff_mem]
-    exact hx
-  obtain ⟨k, a, y, hy, ha⟩ := Module.Flat.isTrivialRelation_of_sum_smul_eq_zero
-    (f := fun _ : Unit ↦ Ideal.Quotient.mk I d)
-    (x := fun _ : Unit ↦ Ideal.Quotient.mk (I.map (algebraMap A T)) x) (by simpa using hdx)
-  dsimp only at hy ha
-  have hle : I ≤ K := fun a ha ↦ h a (I.mul_mem_left d ha)
-  rw [← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.factor_mk (Ideal.map_mono hle),
-    hy (), map_sum]
-  refine Finset.sum_eq_zero fun j _ ↦ ?_
-  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (a () j)
-  have hdb : d * b ∈ I := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_mul, hb]
-    simpa using ha j
-  rw [← hb, Algebra.smul_def, Ideal.Quotient.algebraMap_quotient_map_quotient, map_mul,
-    Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem.mpr
-      (Ideal.mem_map_of_mem _ (h b hdb)), zero_mul]
-
-/-- Bounded torsion modulo a regular element controls its kernel at finite levels
-of the two-generator adic filtration. -/
+/-- If `d` is regular and `r ^ k` kills the `r ^ (n+k)`-torsion modulo `d`,
+then `d * a ∈ (r,d) ^ (n+k+(n+1))` implies `a ∈ (r,d) ^ n`. -/
 theorem IsRegular.mem_pow_of_mul_mem_pow {k : ℕ} (hd : IsRegular d) (n : ℕ)
     (hb : ∀ x : A, d ∣ r ^ (n + k) * x → d ∣ r ^ k * x) (a : A)
     (ha : d * a ∈ (Ideal.span {r} ⊔ Ideal.span {d}) ^ (n + k + (n + 1))) :
@@ -86,7 +61,7 @@ theorem IsRegular.mem_pow_of_mul_mem_pow {k : ℕ} (hd : IsRegular d) (n : ℕ)
 /-- If `d` is regular and the quotient by `d` has bounded `r`-power torsion, then `d`
 is regular on the `(r, d)`-adic completion of every algebra flat modulo all powers
 of `(r, d)`. -/
-theorem IsRegular.adicCompletion_map_of_flat_quotient {k : ℕ} (hd : IsRegular d)
+theorem IsRegular.algebraMap_adicCompletion_of_flat_quotient {k : ℕ} (hd : IsRegular d)
     (hb : ∀ m (x : A), d ∣ r ^ m * x → d ∣ r ^ k * x)
     (hflat : ∀ n : ℕ, Module.Flat (A ⧸ (Ideal.span {r} ⊔ Ideal.span {d}) ^ n)
       ((A ⧸ (Ideal.span {r} ⊔ Ideal.span {d}) ^ n) ⊗[A] T)) :
@@ -114,44 +89,6 @@ theorem IsRegular.adicCompletion_map_of_flat_quotient {k : ℕ} (hd : IsRegular 
     (hd.mem_pow_of_mul_mem_pow n (hb (n + k))) hm
 
 open scoped Pointwise
-
-/-- In a flat reduction modulo `(r^(m+n)) + I`, the bound on `r`-power torsion modulo `I`
-gives a bound on the kernel of multiplication by `r^m` after projection to level `n`. -/
-theorem Ideal.pow_mul_mem_sup_map {I : Ideal A} {k m n : ℕ}
-    (hb : ∀ a : A, r ^ m * a ∈ I → r ^ k * a ∈ I)
-    [Module.Flat (A ⧸ (Ideal.span {r} ^ (m + n) ⊔ I))
-      ((A ⧸ (Ideal.span {r} ^ (m + n) ⊔ I)) ⊗[A] T)]
-    {x : T} (hx : algebraMap A T r ^ m * x ∈
-      Ideal.span {algebraMap A T r} ^ (m + n) ⊔ I.map (algebraMap A T)) :
-    algebraMap A T r ^ k * x ∈ Ideal.span {algebraMap A T r} ^ n ⊔ I.map (algebraMap A T) := by
-  let L := Ideal.span {r} ^ n ⊔ I
-  let K := L.colon {r ^ k}
-  have hx' : algebraMap A T (r ^ m) * x ∈ (Ideal.span {r} ^ (m + n) ⊔ I).map
-      (algebraMap A T) := by
-    simpa only [map_pow, Ideal.map_sup, Ideal.map_pow, Ideal.map_span, Set.image_singleton]
-      using hx
-  have ht : x ∈ K.map (algebraMap A T) := by
-    refine Ideal.mem_map_of_mul_mem_map_of_flat_quotient (fun a ha ↦ ?_) hx'
-    obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp ha
-    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hu
-    obtain ⟨c, rfl⟩ := hu
-    have hv' : r ^ m * (a - r ^ n * c) ∈ I := by
-      rw [mul_sub, ← mul_assoc, ← pow_add, ← huv, add_sub_cancel_left]
-      exact hv
-    rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm, ← sub_add_cancel a (r ^ n * c),
-      mul_add]
-    refine add_mem (Submodule.mem_sup_right (hb _ hv')) (Submodule.mem_sup_left ?_)
-    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-    exact dvd_mul_of_dvd_right (dvd_mul_right _ _) _
-  have hle : Ideal.span {r ^ k} * K ≤ L := by
-    rw [Ideal.span_singleton_mul_le_iff]
-    intro z hz
-    rw [mul_comm]
-    exact Submodule.mem_colon_singleton.mp hz
-  have hm := Ideal.map_mono (f := algebraMap A T) hle
-  rw [Ideal.map_mul, Ideal.map_span, Set.image_singleton, map_pow,
-    Ideal.span_singleton_mul_le_iff] at hm
-  simpa only [L, Ideal.map_sup, Ideal.map_pow, Ideal.map_span, Set.image_singleton] using hm x ht
 
 /-- Bounded `r`-power torsion modulo `I` passes to an algebra flat modulo every power of
 `(r) + I` if its quotient by `I` is derived `r`-complete. -/
@@ -184,6 +121,7 @@ theorem Ideal.bounded_torsion_of_flat_quotient {I : Ideal A} {k : ℕ}
       (Ideal.mem_span_singleton_self p) g ?_ ?_
     · intro z hz
       obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
+      -- Evaluate the linear map of the quotient factor on a representative.
       change Ideal.Quotient.mk K x = 0 at hz
       obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp
         (Ideal.mem_iInf.mp (Ideal.Quotient.eq_zero_iff_mem.mp hz) (k + 1))
@@ -192,6 +130,7 @@ theorem Ideal.bounded_torsion_of_flat_quotient {I : Ideal A} {k : ℕ}
       refine (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr
         ⟨Ideal.Quotient.mk L y, Submodule.mem_top, ?_⟩
       rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr hv, add_zero]
+      -- The scalar action on the quotient is multiplication on representatives.
       rfl
     · intro z hz
       obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
@@ -201,15 +140,3 @@ theorem Ideal.bounded_torsion_of_flat_quotient {I : Ideal A} {k : ℕ}
   apply hinj
   rw [map_zero]
   exact Ideal.Quotient.eq_zero_iff_mem.mpr (hK m x (hL hx))
-
-/-- Completing along a finitely generated ideal preserves flatness of the reductions
-modulo its powers, since these reductions do not change. -/
-theorem AdicCompletion.flat_quotient_of_flat_quotient {I : Ideal A} (hI : I.FG)
-    {n : ℕ} (hflat : Module.Flat (A ⧸ I ^ n) ((A ⧸ I ^ n) ⊗[A] T)) :
-    Module.Flat (A ⧸ I ^ n)
-      ((A ⧸ I ^ n) ⊗[A] AdicCompletion (I.map (algebraMap A T)) T) := by
-  exact Module.Flat.of_linearEquiv (LinearEquiv.extendScalarsOfSurjective
-    (Ideal.Quotient.mk_surjective (I := I ^ n))
-    ((TensorProduct.quotTensorEquivQuotSMul _ _).trans
-      ((AdicCompletion.quotientPowSMulTopEquiv hI n).trans
-        (TensorProduct.quotTensorEquivQuotSMul T _).symm)))

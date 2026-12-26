@@ -8,10 +8,10 @@ module
 public import Mathlib.Probability.Process.Stopping
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Topology.Order.Cadlag.Modulus
-import TauCeti.Algebra.Order.Monoid.GapCount
-import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Order.Filter.Cofinite.Basic
+import TauCeti.Probability.Process.CadlagModulus
 import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.Probability.Process.Filtration.RightCont
 import TauCeti.Probability.Process.OscillationExit
@@ -45,8 +45,6 @@ times are stopping times for the raw filtrations.
   increment between these two times is small in probability on the event that they are close.
 * `MeasureTheory.StronglyAdapted.measure_oscillationExitAfter_le_add_le`: a stopping time is rarely
   followed quickly by an oscillation exit.
-* `TauCeti.measure_le_two_mul_of_forall_measure_le_add_le`: a nondecreasing sequence of random times
-  whose gaps are rarely short has few terms in `[0, T]`, except with small measure.
 
 ## Proof
 
@@ -56,9 +54,8 @@ theorem the mean time spent this way is controlled by the condition at the deter
 `u ≤ 2 δ`. This is applied to a stopping time `S` and to the first time `R` at which the process is
 more than some `c > 2 ε` away from `X S`. That time is a stopping time for the right-continuation
 only, so it is first delayed by a small constant. Hence short gaps between successive oscillation
-exits are rare. If the exit number `2 (k + 1)` happens by time `T ≤ (k + 1) δ`, more than `k` of the
-gaps before it are at most `δ`, which is rare by Markov's inequality. With few exits, and no short
-gap between them, the partition by the exits bounds `w'`.
+exits are rare, and this bounds `w'`
+(`TauCeti.exists_eventually_measure_le_cadlagModulus_le_of_oscillationExit`).
 
 ## References
 
@@ -208,25 +205,19 @@ theorem _root_.MeasureTheory.StronglyAdapted.measure_two_mul_lt_dist_le_four_mul
       (fun u hu ↦ h _ (hRstop k) (fun ω ↦ (add_le_add le_rfl (haδ k)).trans (hRN ω)) u
         (hu.trans_eq (by ring)))
   -- By right-continuity every point of the event is in `A k` for all large `k`.
-  have hsub : {ω | S ω ≤ R ω ∧ R ω ≤ S ω + δ ∧ 2 * ε < dist (X (R ω) ω) (X (S ω) ω)} ⊆
-      ⋃ K, ⋂ k ≥ K, A k := by
-    rintro ω ⟨hSR, hRS, hdist⟩
-    have hdelay : Tendsto (fun k ↦ R ω + a k) atTop (𝓝[>] R ω) :=
-      tendsto_nhdsWithin_iff.2 ⟨by simpa using tendsto_const_nhds.add ha,
-        Eventually.of_forall fun k ↦ lt_add_of_pos_right _ (ha0 k)⟩
-    have hlim : Tendsto (fun k ↦ dist (X (R ω + a k) ω) (X (S ω) ω)) atTop
-        (𝓝 (dist (X (R ω) ω) (X (S ω) ω))) :=
-      ((hc ω (R ω)).tendsto.comp hdelay).dist tendsto_const_nhds
-    obtain ⟨K, hK⟩ := eventually_atTop.1 (hlim.eventually (lt_mem_nhds hdist))
-    refine mem_iUnion.2 ⟨K, mem_iInter₂.2 fun k hk ↦ ⟨hSR.trans le_self_add, ?_, (hK k hk).le⟩⟩
-    rw [two_mul, ← add_assoc]
-    exact add_le_add hRS (haδ k)
-  have hmono : Monotone fun K ↦ ⋂ k ≥ K, A k := fun K K' hK ↦
-    iInter₂_mono' fun k hk ↦ ⟨k, hK.trans hk, subset_rfl⟩
-  calc μ {ω | S ω ≤ R ω ∧ R ω ≤ S ω + δ ∧ 2 * ε < dist (X (R ω) ω) (X (S ω) ω)}
-      ≤ μ (⋃ K, ⋂ k ≥ K, A k) := measure_mono hsub
-    _ = ⨆ K, μ (⋂ k ≥ K, A k) := hmono.measure_iUnion
-    _ ≤ 4 * η := iSup_le fun K ↦ (measure_mono (iInter₂_subset K le_rfl)).trans (hA K)
+  refine measure_le_of_eventually_mem_of_frequently_measure_le (l := atTop) (G := A)
+    (.of_forall ?_) (Frequently.of_forall hA)
+  rintro ω ⟨hSR, hRS, hdist⟩
+  have hdelay : Tendsto (fun k ↦ R ω + a k) atTop (𝓝[>] R ω) :=
+    tendsto_nhdsWithin_iff.2 ⟨by simpa using tendsto_const_nhds.add ha,
+      Eventually.of_forall fun k ↦ lt_add_of_pos_right _ (ha0 k)⟩
+  have hlim : Tendsto (fun k ↦ dist (X (R ω + a k) ω) (X (S ω) ω)) atTop
+      (𝓝 (dist (X (R ω) ω) (X (S ω) ω))) :=
+    ((hc ω (R ω)).tendsto.comp hdelay).dist tendsto_const_nhds
+  filter_upwards [hlim.eventually (lt_mem_nhds hdist)] with k hk
+  refine ⟨hSR.trans le_self_add, ?_, hk.le⟩
+  rw [two_mul, ← add_assoc]
+  exact add_le_add hRS (haδ k)
 
 /-- **Oscillation exits are rarely early.** Suppose that `X` has càdlàg paths and that, for every
 stopping time `τ ≤ N` and every `u ≤ 4 δ`, the increment of `X` over `[τ, τ + u]` is at least `ε`
@@ -240,101 +231,21 @@ theorem _root_.MeasureTheory.StronglyAdapted.measure_oscillationExitAfter_le_add
       ∀ u ≤ 4 * δ, μ {ω | ε ≤ dist (X (τ ω + u) ω) (X (τ ω) ω)} ≤ η)
     {σ : Ω → WithTop ℝ≥0} (hσ : IsStoppingTime F σ) :
     μ {ω | σ ω ≤ T ∧ oscillationExitAfter (X · ω) r (σ ω) ≤ σ ω + δ} ≤ 4 * η := by
-  obtain hr | hr := le_or_gt r 0
-  -- If `r ≤ 0`, then `ε < 0`, and the hypothesis at the time `0` bounds the measure of the space.
-  · refine (measure_mono fun ω _ ↦ ?_).trans ((h (fun _ ↦ 0) (isStoppingTime_const F 0)
-      (fun _ ↦ zero_le) 0 zero_le).trans (le_mul_of_one_le_left' (by norm_num)))
-    simpa using (by linarith : ε ≤ 0)
-  have hrc (ω : Ω) := (hc ω).isRightContinuous
-  obtain ⟨c, hεc, hcr⟩ := exists_between (max_lt hεr hr)
-  obtain ⟨ρ, hρ, hρspec⟩ := hX.exists_isStoppingTime_rightCont_le_dist hrc hσ c
-  -- `S` and `R` are the stopping times `σ` and `ρ` cut off at finite horizons.
-  choose S hS hST using fun ω ↦ WithTop.le_coe_iff.1 (min_le_right (σ ω) (T : WithTop ℝ≥0))
-  choose R hR hRT using fun ω ↦
-    WithTop.le_coe_iff.1 (min_le_right (ρ ω) ((T + δ : ℝ≥0) : WithTop ℝ≥0))
+  obtain ⟨c, hεc, hcr⟩ := exists_between hεr
+  obtain ⟨S, R, hS, hR, hST, hRT, hSR⟩ :=
+    hX.exists_isStoppingTime_rightCont_of_oscillationExitAfter_le hc hcr hσ T (T + δ)
   refine (measure_mono ?_).trans <| hX.measure_two_mul_lt_dist_le_four_mul_of_isStoppingTime
-    (S := S) (R := R) hrc (by simpa only [← hS] using hσ.min_const T)
-    (by simpa only [← hR] using hρ.min_const (T + δ))
-    (fun ω ↦ (hST ω).trans (le_self_add.trans hN)) (fun ω ↦ ?_) h
+    (fun ω ↦ (hc ω).isRightContinuous) hS hR (fun ω ↦ (hST ω).trans (le_self_add.trans hN))
+    (fun ω ↦ ?_) h
   · rintro ω ⟨hσT, hexit⟩
-    obtain ⟨s, hs, -⟩ := WithTop.le_coe_iff.1 hσT
-    have hSs : S ω = s := WithTop.coe_injective (by rw [← hS, min_eq_left hσT, hs])
+    obtain ⟨s, hs, hsT⟩ := WithTop.le_coe_iff.1 hσT
     rw [hs, ← WithTop.coe_add] at hexit
-    obtain ⟨t, ht, hdist⟩ := (hc ω).exists_lt_dist_of_oscillationExitAfter_le_coe hr hcr hexit
-    obtain ⟨p, hp, hρp, hpc⟩ := hρspec ω s t hs ht.1.le hdist
-    have hps : p ≤ s + δ := hp.2.trans ht.2
-    have hRp : R ω = p := WithTop.coe_injective <| by
-      rw [← hR, hρp, min_eq_left (WithTop.coe_le_coe.2 (hps.trans (by grw [← hSs, hST])))]
-    rw [mem_ofPred_eq, hSs, hRp]
-    exact ⟨hp.1, hps, ((le_max_left _ _).trans_lt hεc).trans_le hpc⟩
+    obtain ⟨hSs, hsR, hRs, hdist⟩ := hSR ω s (s + δ) hs hsT (by gcongr) hexit
+    rw [mem_ofPred_eq, hSs]
+    exact ⟨hsR, hRs, hεc.trans_le hdist⟩
   · calc R ω + δ ≤ T + δ + δ := add_le_add (hRT ω) le_rfl
       _ = T + 2 * δ := by ring
       _ ≤ N := hN
-
-/-- **A sequence of random times with rare short gaps leaves `[0, T]` quickly.** Let `τ` be a
-nondecreasing sequence of random times such that, for each `n`, the event that `τ n ≤ T` and that
-the next time comes by `τ n + δ` has measure at most `η`. If `δ > 0` and `T ≤ (k + 1) δ`, then
-`τ (2 (k + 1)) ≤ T` with measure at most `2 η`. -/
-theorem measure_le_two_mul_of_forall_measure_le_add_le {τ : ℕ → Ω → WithTop ℝ≥0}
-    (hτ : ∀ ω, Monotone (τ · ω)) {δ T : ℝ≥0} (hδ : 0 < δ) {k : ℕ} (hk : T ≤ (k + 1) * δ)
-    {η : ℝ≥0∞} (h : ∀ n, μ {ω | τ n ω ≤ T ∧ τ (n + 1) ω ≤ τ n ω + δ} ≤ η) :
-    μ {ω | τ (2 * (k + 1)) ω ≤ T} ≤ 2 * η := by
-  classical
-  let s (n : ℕ) : Set Ω := {ω | τ n ω ≤ T ∧ τ (n + 1) ω ≤ τ n ω + δ}
-  -- If `τ (2 (k + 1)) ≤ T`, then more than `k` of the first `2 (k + 1)` gaps are at most `δ`.
-  have hsub : {ω | τ (2 * (k + 1)) ω ≤ T} ⊆
-      {ω | k < ((Finset.range (2 * (k + 1))).filter fun n ↦ ω ∈ s n).card} := by
-    intro ω hω
-    have hfilter : ((Finset.range (2 * (k + 1))).filter fun n ↦ ω ∈ s n) =
-        (Finset.range (2 * (k + 1))).filter fun n ↦ τ (n + 1) ω ≤ τ n ω + δ :=
-      Finset.filter_congr fun n hn ↦
-        and_iff_right (((hτ ω) (Finset.mem_range.1 hn).le).trans hω)
-    rw [mem_ofPred_eq, hfilter]
-    have hcount := (le_add_of_nonneg_left zero_le).trans <|
-      ((hτ ω).add_nsmul_le_add_card_filter_nsmul (δ : WithTop ℝ≥0) (2 * (k + 1))).trans
-        (add_le_add hω le_rfl)
-    generalize ((Finset.range (2 * (k + 1))).filter fun n ↦ τ (n + 1) ω ≤ τ n ω + δ).card = c
-      at hcount ⊢
-    have hcount' : ((2 * (k + 1) : ℕ) : ℝ≥0) * δ ≤ ((k + 1 + c : ℕ) : ℝ≥0) * δ := by
-      rw [← WithTop.coe_nsmul, ← WithTop.coe_nsmul, ← WithTop.coe_add, WithTop.coe_le_coe,
-        nsmul_eq_mul, nsmul_eq_mul] at hcount
-      grw [hcount, hk]
-      push_cast
-      rw [add_mul _ (c : ℝ≥0)]
-    have := Nat.cast_le.1 (le_of_mul_le_mul_right hcount' hδ)
-    omega
-  have hk0 : ((k : ℝ≥0∞) + 1) ≠ 0 := by positivity
-  calc μ {ω | τ (2 * (k + 1)) ω ≤ T}
-      ≤ (∑ n ∈ Finset.range (2 * (k + 1)), μ (s n)) / (k + 1) :=
-        (measure_mono hsub).trans (measure_lt_card_filter_le _ s k)
-    _ ≤ (∑ _n ∈ Finset.range (2 * (k + 1)), η) / (k + 1) := by
-        gcongr
-        exact h _
-    _ = 2 * η := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-        push_cast
-        rw [mul_right_comm, ENNReal.mul_div_cancel_right hk0 (by finiteness)]
-
-/-- The càdlàg modulus on `[0, T]` is large only if one of the first `q` oscillation exits up to `T`
-is followed by a short gap, or if the exit number `q` happens by time `T`. -/
-private theorem measure_le_cadlagModulus_le {T : ℝ≥0} (hT : 0 < T) {r : ℝ} {ε : ℝ≥0∞}
-    (hrε : ENNReal.ofReal (2 * r) < ε) (δ : ℝ≥0) (q : ℕ) :
-    μ {ω | ε ≤ cadlagModulus (X · ω) δ T} ≤ μ {ω | oscillationExit (X · ω) r q ≤ T} +
-      ∑ n ∈ Finset.range q, μ {ω | oscillationExit (X · ω) r n ≤ T ∧
-        oscillationExit (X · ω) r (n + 1) ≤ oscillationExit (X · ω) r n + δ} := by
-  have hsub : {ω | ε ≤ cadlagModulus (X · ω) δ T} ⊆ {ω | oscillationExit (X · ω) r q ≤ T} ∪
-      ⋃ n ∈ Finset.range q, {ω | oscillationExit (X · ω) r n ≤ T ∧
-        oscillationExit (X · ω) r (n + 1) ≤ oscillationExit (X · ω) r n + δ} := by
-    intro ω hω
-    by_contra hnot
-    simp only [mem_union, mem_iUnion, mem_ofPred_eq, Finset.mem_range, not_or, not_exists, not_and,
-      not_le] at hnot
-    refine (hrε.trans_le hω).not_ge (cadlagModulus_le_of_le_oscillationExit hT hnot.1.le
-      fun n hn ↦ hnot.2 n ?_ hn.le)
-    by_contra! hqn
-    exact (hnot.1.trans_le (oscillationExit_mono _ r hqn)).not_gt hn
-  exact (measure_mono hsub).trans <| (measure_union_le _ _).trans <|
-    add_le_add le_rfl (measure_biUnion_finset_le _ _)
 
 end SingleProcess
 
@@ -382,29 +293,13 @@ theorem exists_eventually_measure_le_cadlagModulus_le [∀ i, SFinite (μ i)]
         ∀ u ≤ δ, μ i {ω | ε ≤ dist (X i (τ ω + u) ω) (X i (τ ω) ω)} ≤ η)
     {T : ℝ≥0} (hT : 0 < T) {ε η : ℝ≥0∞} (hε : 0 < ε) (hη : 0 < η) :
     ∃ δ : ℝ≥0, 0 < δ ∧ ∀ᶠ i in l, μ i {ω | ε ≤ cadlagModulus (X i · ω) δ T} ≤ η := by
-  obtain ⟨r', -, hr'0, hr'ε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
-  obtain ⟨r, rfl⟩ : ∃ r, r' = 2 * r := ⟨r' / 2, by ring⟩
-  have hr : 0 < r := by simpa using hr'0
-  -- Outside an event of small measure the exit number `q` happens after `T`. Then `δ₂` is chosen so
-  -- small that, outside another such event, none of the first `q` gaps is short.
-  obtain ⟨δ₁, hδ₁, hev₁⟩ := exists_eventually_forall_measure_oscillationExit_le hX hc h T hr
-    (η := η / 2 / 2) (by simp [hη.ne', pos_iff_ne_zero])
-  obtain ⟨k, hk⟩ := exists_nat_ge (T / δ₁)
-  let q := 2 * (k + 1)
-  obtain ⟨δ₂, hδ₂, hev₂⟩ := exists_eventually_forall_measure_oscillationExit_le hX hc h T hr
-    (η := η / 2 / q) (ENNReal.div_pos (by simp [hη.ne']) (by finiteness))
-  refine ⟨δ₂, hδ₂, (hev₁.and hev₂).mono fun i ⟨hi₁, hi₂⟩ ↦ ?_⟩
-  have hq : μ i {ω | oscillationExit (X i · ω) r q ≤ T} ≤ 2 * (η / 2 / 2) :=
-    measure_le_two_mul_of_forall_measure_le_add_le (fun ω ↦ oscillationExit_mono _ r) hδ₁
-      (((div_le_iff₀ hδ₁).1 hk).trans (by gcongr; simp)) hi₁
-  calc μ i {ω | ε ≤ cadlagModulus (X i · ω) δ₂ T}
-      ≤ 2 * (η / 2 / 2) + ∑ _n ∈ Finset.range q, η / 2 / q :=
-        (measure_le_cadlagModulus_le hT hr'ε δ₂ q).trans <|
-          add_le_add hq (Finset.sum_le_sum fun n _ ↦ hi₂ n)
-    _ = η := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-          ENNReal.mul_div_cancel (by simp) (by finiteness),
-          ENNReal.mul_div_cancel (by norm_num) (by finiteness), ENNReal.add_halves]
+  refine exists_eventually_measure_le_cadlagModulus_le_of_oscillationExit hc
+    (fun N r hr η hη ↦ ?_) hT hε hη
+  obtain ⟨δ, hδ, hev⟩ := exists_eventually_forall_measure_oscillationExit_le hX hc h N hr hη
+  refine ⟨δ, hδ, hev.mono fun i hi n ↦ (measure_mono ?_).trans (hi n)⟩
+  rintro ω ⟨t, ht, htN, hnext, -⟩
+  simpa only [mem_ofPred_eq, ht, WithTop.coe_le_coe, WithTop.coe_add] using
+    And.intro htN hnext
 
 end Family
 

@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors, Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 -/
 module
 
+public import Mathlib.LinearAlgebra.SModEq.Basic
 public import Mathlib.RingTheory.Congruence.Hom
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Module.SpanRank
 
 import TauCeti.RingTheory.Congruence.Ring
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Operations on ideal quotients
@@ -539,3 +541,13 @@ theorem algHomEquivOfLeKer_symm_apply_mk (R : Type*) {A B : Type*} [CommSemiring
   simp [algHomEquivOfLeKer]
 
 end Ideal.Quotient
+
+/-- Congruence of residue classes modulo an extended ideal is membership of their
+difference in the sum of the two ideals. -/
+theorem Ideal.Quotient.smodEq_mk_iff {A : Type*} [CommRing A] {T : Type*} [CommRing T] [Algebra A T]
+    (J : Ideal A) (K : Ideal T) (x y : T) :
+    Ideal.Quotient.mk K x ≡ Ideal.Quotient.mk K y [SMOD (J • ⊤ : Submodule A (T ⧸ K))] ↔
+      x - y ∈ J.map (algebraMap A T) ⊔ K := by
+  rw [SModEq.sub_mem, ← map_sub, Ideal.smul_top_eq_map, Submodule.restrictScalars_mem,
+    IsScalarTower.algebraMap_eq A T (T ⧸ K), Ideal.Quotient.algebraMap_eq, ← Ideal.map_map,
+    Ideal.mem_quotient_iff_mem_sup]

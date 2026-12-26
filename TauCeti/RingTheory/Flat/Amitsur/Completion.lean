@@ -8,19 +8,18 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.AdicCompletion.Flat.Reduction
 import TauCeti.RingTheory.TensorProduct.IncludeLeftSubRightPi
 
 /-!
 # Descent for the completed Amitsur equalizer
 
-After reduction modulo each power of the ideal of definition, faithful flatness gives
-a unique residue by the ordinary Amitsur equalizer. Uniqueness makes these residues
-compatible, so completeness gives the desired section. The same argument works after
-quotienting by an ideal `K`, using the levels `J ^ n ⊔ K`. In particular it does not
-require completion to commute with taking this quotient.
-
-For a finite family the ordinary Amitsur equalizer is applied to the product. The
-matching condition on sections always uses the individual completed tensor products.
+Let `A` be `J`-adically complete and `B` a `J`-adically separated algebra faithfully flat
+modulo every power of `J`. An element of `B` whose two images in the completed tensor
+square agree comes from a unique element of `A`. The analogue modulo `K` uses the
+levels `J ^ n ⊔ K`, without commuting completion with quotient. Finite families satisfy
+the corresponding equalizers with pairwise completed overlaps.
 -/
 
 public section
@@ -34,7 +33,7 @@ variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
 
 /-- If the base change to `A/K` is faithfully flat, an element whose Amitsur difference
 vanishes modulo `K` descends to a unique residue class modulo `K`. -/
-theorem exists_modEq_of_includeLeftSubRight_mem_smul (K : Ideal A)
+theorem exists_forall_sub_mem_smul_iff_of_includeLeftSubRight_mem_smul (K : Ideal A)
     [Module.FaithfullyFlat (A ⧸ K) ((A ⧸ K) ⊗[A] B)] {b : B}
     (h : includeLeftSubRight A B b ∈ (K • ⊤ : Submodule A _)) :
     ∃ a : A, ∀ c : A, algebraMap A B c - b ∈ (K • ⊤ : Submodule A B) ↔ c - a ∈ K := by
@@ -44,7 +43,7 @@ theorem exists_modEq_of_includeLeftSubRight_mem_smul (K : Ideal A)
     rw [← _root_.TensorProduct.quotTensorEquivQuotSMul_symm_mk, hz, map_zero, map_zero]
   obtain ⟨x, hx⟩ := (Algebra.IsEffective.of_faithfullyFlat _ _ _).mp he
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  change algebraMap (A ⧸ K) ((A ⧸ K) ⊗[A] B) (Ideal.Quotient.mk K a) = _ at hx
+  rw [Algebra.linearMap_apply] at hx
   refine ⟨a, fun c ↦ ?_⟩
   rw [← Ideal.Quotient.eq, ← (FaithfulSMul.algebraMap_injective (A ⧸ K)
     ((A ⧸ K) ⊗[A] B)).eq_iff, hx,
@@ -65,7 +64,7 @@ private theorem existsUnique_of_mem_smul {M : Type*} [AddCommGroup M] [Module A 
       ∀ n, algebraMap A B x - b ∈ ((J ^ n ⊔ K) • ⊤ : Submodule A B)) :
     ∃! x, P x := by
   choose a ha using fun n ↦
-    exists_modEq_of_includeLeftSubRight_mem_smul (J ^ n ⊔ K) (hb n)
+    exists_forall_sub_mem_smul_iff_of_includeLeftSubRight_mem_smul (J ^ n ⊔ K) (hb n)
   have hc : ∀ {m n : ℕ}, m ≤ n → q (a m) ≡ q (a n) [SMOD (J ^ m • ⊤ : Submodule A M)] := by
     intro m n hmn
     apply SModEq.symm
@@ -80,31 +79,6 @@ private theorem existsUnique_of_mem_smul {M : Type*} [AddCommGroup M] [Module A 
   rw [hP, IsHausdorff.eq_iff_smodEq (I := J)]
   exact forall_congr' fun n ↦ ((ha n c).trans (hq' n c (a n)).symm).trans
     ⟨fun h ↦ h.trans (hx n), fun h ↦ h.trans (hx n).symm⟩
-
-/-- Reduction of a congruence in the completed algebra to a finite level. -/
-private theorem mem_sup_of_of_mem_map {T : Type*} [CommRing T] [Algebra A T] (J K : Ideal A) {x : T}
-    (h : of (J.map (algebraMap A T)) T x ∈
-      K.map (algebraMap A (AdicCompletion (J.map (algebraMap A T)) T))) (n : ℕ) :
-    x ∈ ((J ^ n ⊔ K) • ⊤ : Submodule A T) := by
-  let L := J.map (algebraMap A T)
-  have hm := Ideal.mem_map_of_mem (evalₐ L n).toRingHom h
-  rw [Ideal.map_map] at hm
-  have he : (evalₐ L n).toRingHom.comp (algebraMap A (AdicCompletion L T)) =
-      (Ideal.Quotient.mk (L ^ n)).comp (algebraMap A T) := by
-    ext a
-    exact evalₐ_of L n _
-  rw [he, ← Ideal.map_map] at hm
-  rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.map_sup,
-    Ideal.map_pow, sup_comm]
-  exact Ideal.mem_quotient_iff_mem_sup.mp hm
-
-private theorem smodEq_quotient_mk_iff {T : Type*} [CommRing T] [Algebra A T]
-    (J : Ideal A) (K : Ideal T) (x y : T) :
-    Ideal.Quotient.mk K x ≡ Ideal.Quotient.mk K y [SMOD (J • ⊤ : Submodule A (T ⧸ K))] ↔
-      x - y ∈ J.map (algebraMap A T) ⊔ K := by
-  rw [SModEq.sub_mem, ← map_sub, Ideal.smul_top_eq_map, Submodule.restrictScalars_mem,
-    IsScalarTower.algebraMap_eq A T (T ⧸ K), Ideal.Quotient.algebraMap_eq, ← Ideal.map_map,
-    Ideal.mem_quotient_iff_mem_sup]
 
 /-- The completion of the tensor product with respect to the extension of `J`. -/
 abbrev adicCompletion (J : Ideal A) (B C : Type*) [CommRing B] [CommRing C]
@@ -156,7 +130,7 @@ theorem existsUnique_quotient_of_adicCompletion_eq_pi (J K : Ideal A)
   apply existsUnique_of_mem_smul J K (Ideal.Quotient.mk K) Ideal.Quotient.mk_surjective
     _ hflat b _ _ _
   · intro n x y
-    simpa using smodEq_quotient_mk_iff (J ^ n) K x y
+    simpa using Ideal.Quotient.smodEq_mk_iff (J ^ n) K x y
   · intro n
     apply includeLeftSubRight_pi_mem_smul
     intro i j
@@ -166,7 +140,7 @@ theorem existsUnique_quotient_of_adicCompletion_eq_pi (J K : Ideal A)
   · intro x
     simp only [Ideal.Quotient.algebraMap_quotient_map_quotient, Ideal.mem_smul_top_pi_iff,
       Pi.sub_apply, Pi.algebraMap_apply, IsHausdorff.eq_iff_smodEq (I := J)]
-    simp only [smodEq_quotient_mk_iff]
+    simp only [Ideal.Quotient.smodEq_mk_iff]
     simp only [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.map_sup]
     exact forall_comm
 

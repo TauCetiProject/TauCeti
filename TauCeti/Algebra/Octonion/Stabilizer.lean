@@ -61,6 +61,8 @@ nontrivial. The restriction of `graphAut` to `R × R` is its conjugation `(a, b)
   induces the pinned graph automorphism of `SL₃`.
 * `TauCeti.Octonion.graphAut_mul_specialLinearAut`: moving `graphAut` past the long-root `SL₃`
   applies the pinned graph automorphism.
+* `TauCeti.Octonion.graphAut_notMem_range_specialLinearAut`: over a nontrivial ring, `graphAut`
+  lies outside the long-root `SL₃`.
 * `TauCeti.Octonion.range_specialLinearSemidirectAut_le_stabilizer`: over every commutative ring,
   the image of `SL₃(R) ⋊ C₂` preserves `R × R`.
 * `TauCeti.Octonion.range_specialLinearSemidirectAut_eq_stabilizer`: over a ring without zero
@@ -351,6 +353,15 @@ theorem graphAut_mul_specialLinearAut (A : SpecialLinearGroup (Fin 3) R) :
     graphAut * specialLinearAut A =
       specialLinearAut (SpecialLinearGroup.typeAGraphAutomorphism 2 R A) * graphAut := by
   rw [← graphAut_mul_specialLinearAut_mul_graphAut, mul_assoc, graphAut_mul_self, mul_one]
+
+/-- **The pinned involution lies outside the long-root `SL₃`**: it exchanges the diagonal entries
+`a` and `b`, which the long-root `SL₃` fixes. -/
+theorem graphAut_notMem_range_specialLinearAut [Nontrivial R] :
+    (graphAut : automorphismGroup R (Octonion R)) ∉ (specialLinearAut (R := R)).range := by
+  rintro ⟨A, hA⟩
+  have := congrArg Octonion.a
+    (LinearEquiv.congr_fun (congrArg Subtype.val hA) (⟨0, 1, 0, 0⟩ : Octonion R))
+  simp at this
 
 /-! ### The setwise stabilizer -/
 

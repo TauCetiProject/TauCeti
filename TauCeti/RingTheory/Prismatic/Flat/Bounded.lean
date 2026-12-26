@@ -16,6 +16,10 @@ import TauCeti.RingTheory.Flat.CompletelyFlat.Quotient
 
 Flatness modulo each power of the ideal of definition suffices for the target to
 be bounded. This applies both to flat maps of prisms and to completed tensor products.
+
+## References
+
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Lemma 3.7(2)–(3).
 -/
 
 public section
@@ -46,7 +50,7 @@ theorem isBounded_of_flat_quotient {A B : Type*} [CommRing A] [CommRing B] [Alge
   rw [hI, map_natCast] at ht
   exact ht
 
-/-- The target of a flat map from a bounded prism is bounded. -/
+/-- The target of a flat map from a bounded prism is bounded (Bhatt–Scholze, Lemma 3.7). -/
 theorem Hom.IsFlat.isBounded {A B : Type u} [CommRing A] [CommRing B] [DeltaRing p A]
     [DeltaRing p B] {P : Prism p A} {Q : Prism p B} {f : Hom P Q}
     (hf : f.IsFlat) (hp : P.IsBounded) : Q.IsBounded := by

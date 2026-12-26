@@ -50,6 +50,7 @@ theorem IsCompletelyFaithfullyFlatModule.of_pow_le (h : IsCompletelyFaithfullyFl
   have hk : Module.IsTorsionBySet A k I := by
     intro x a
     have ha : Ideal.Quotient.mk J a.val ∈ m := hI a.property
+    -- Both quotient actions are multiplication by the corresponding residue class.
     change Ideal.Quotient.mk m (Ideal.Quotient.mk J a.val) * x = 0
     rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha, zero_mul]
   let := hk.module

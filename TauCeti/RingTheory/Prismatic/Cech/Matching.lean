@@ -40,12 +40,6 @@ variable {p : ℕ} [Fact p.Prime] {A B C : Type u} [CommRing A] [CommRing B] [Co
   [DeltaRing p A] [DeltaRing p B] [DeltaRing p C]
   {P : Prism p A} {Q : Prism p B} {R : Prism p C}
 
-/-- Orientability passes along a map of prisms. -/
-theorem isOrientable (f : Hom P Q) (ho : P.IsOrientable) : Q.IsOrientable := by
-  rw [Q.isOrientable_iff, ← f.map_ideal_eq]
-  have := P.isOrientable_iff.mp ho
-  infer_instance
-
 section Family
 
 variable {ι : Type u} {S : ι → Type u} [∀ i, CommRing (S i)] [∀ i, DeltaRing p (S i)]
@@ -60,7 +54,7 @@ theorem IsCover.existsUnique_of_compatible (hf : IsCover f) (hP : P.IsBounded)
     ∃! a : A, ∀ i, f i a = b i := by
   refine (hf.cech_eq_iff hP b).mp fun i j ↦ ?_
   obtain ⟨_, V, l, r, hb, _, _, hl, hr, he, -⟩ :=
-    (f i).exists_bounded_pushout.{u,u} (f j) ((hf.isFlat i).isBounded hP)
+    (f i).exists_bounded_pushout.{u,u,u} (f j) ((hf.isFlat i).isBounded hP)
       ((f i).isOrientable ho) (hf.isFlat j)
   have hh := h i j hb l r he
   rw [← coe_toRingHom, ← coe_toRingHom, hl, hr] at hh
@@ -75,7 +69,7 @@ theorem IsCover.existsUnique_quotient_of_compatible (hf : IsCover f) (hP : P.IsB
     ∃! a : A ⧸ P.ideal, ∀ i, (f i).quotientMap a = b i := by
   refine (hf.cech_quotient_eq_iff hP b).mp fun i j ↦ ?_
   obtain ⟨_, V, l, r, hb, _, hI, hl, hr, he, -⟩ :=
-    (f i).exists_bounded_pushout.{u,u} (f j) ((hf.isFlat i).isBounded hP)
+    (f i).exists_bounded_pushout.{u,u,u} (f j) ((hf.isFlat i).isBounded hP)
       ((f i).isOrientable ho) (hf.isFlat j)
   have hh := h i j hb l r he
   obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (b i)
@@ -83,13 +77,15 @@ theorem IsCover.existsUnique_quotient_of_compatible (hf : IsCover f) (hP : P.IsB
   rw [← hx, ← hy] at hh ⊢
   rw [quotientMap_mk, quotientMap_mk, Ideal.Quotient.eq, ← coe_toRingHom, ← coe_toRingHom,
     hl, hr, hI] at hh
+  rw [quotientTo_mk, quotientTo_mk]
   exact Ideal.Quotient.eq.mpr hh
 
 end Family
 
 /-- An envelope of the ordinary tensor product maps to the bounded Čech overlap.
 The comparison is made under the tensor product and respects the prism ideals. -/
-theorem exists_cech_envelope (f : Hom P Q) (g : Hom P R) (hb : Q.IsBounded)
+theorem exists_isEnvelope_tensorProduct_hom_adicCompletion
+    (f : Hom P Q) (g : Hom P R) (hb : Q.IsBounded)
     (ho : Q.IsOrientable) (hg : g.IsFlat) :
     letI := f.toRingHom.toAlgebra
     letI := g.toRingHom.toAlgebra
@@ -118,13 +114,15 @@ theorem exists_cech_envelope (f : Hom P Q) (g : Hom P R) (hb : Q.IsBounded)
     rw [W.isOrientable_iff, hI]
     have := Q.isOrientable_iff.mp ho
     infer_instance
-  obtain ⟨_, V, l, r, hv, _, hvI, hl, hr, he, -⟩ := f.exists_bounded_pushout.{u,u} g hb ho hg
+  obtain ⟨_, V, l, r, hv, _, hvI, hl, hr, he, -⟩ := f.exists_bounded_pushout.{u,u,u} g hb ho hg
   have ht : IsDeltaMap p (algebraMap T D) := by
     obtain ⟨q, ⟨hq, hql, hqr⟩, -⟩ := existsUnique_isDeltaMap_tensorProduct hf' hg'
       l.isDeltaMap r.isDeltaMap (by
         simpa only [comp_toRingHom, RingHom.algebraMap_toAlgebra] using congrArg toRingHom he)
     have hq' : q = algebraMap T D :=
-      Algebra.TensorProduct.ringHom_ext (hql.trans hl) (hqr.trans hr)
+      Algebra.TensorProduct.ringHom_ext
+        ((hql.trans hl).trans (RingHom.ext fun b ↦ cechLeft_apply f g b))
+        ((hqr.trans hr).trans (RingHom.ext fun c ↦ cechRight_apply f g c))
     exact hq' ▸ hq
   have hle : (P.ideal.map (algebraMap A T)).map (algebraMap T D) ≤ V.ideal := by
     rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq, hvI]

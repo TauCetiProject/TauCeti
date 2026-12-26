@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Prismatic.Cech
 public import TauCeti.RingTheory.Prismatic.Flat
 import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Regular.Flat
+import TauCeti.RingTheory.AdicCompletion.Flat.Reduction
 import TauCeti.RingTheory.DeltaRing.DerivedComplete
 import TauCeti.RingTheory.DeltaRing.TensorProduct
 import TauCeti.RingTheory.Flat.CompletelyFlat.Quotient
@@ -70,7 +71,7 @@ private theorem exists_bounded_prism {B T : Type*} [CommRing B] [CommRing T] [Al
       Ideal.span {algebraMap B D d.gen} := by
     simp only [L, Ideal.map_sup, Ideal.map_span, Set.image_singleton, map_natCast]
   rw [he] at hc
-  have hr := d.isRegular.adicCompletion_map_of_flat_quotient hk hflat
+  have hr := d.isRegular.algebraMap_adicCompletion_of_flat_quotient hk hflat
   let U := ofIsDistinguished hr (d.isDistinguished.map hδ) .of_isAdicComplete
   have hI : U.ideal = Q.ideal.map (algebraMap B D) := by
     unfold U
@@ -80,7 +81,7 @@ private theorem exists_bounded_prism {B T : Type*} [CommRing B] [CommRing T] [Al
   rw [d.ideal_eq]
   exact fun n ↦ AdicCompletion.flat_quotient_of_flat_quotient hfg (hflat n)
 
-variable {A B C : Type u} [CommRing A] [CommRing B] [CommRing C] [DeltaRing p A]
+variable {A C : Type u} {B : Type*} [CommRing A] [CommRing B] [CommRing C] [DeltaRing p A]
   [DeltaRing p B] [DeltaRing p C] {P : Prism p A} {Q : Prism p B} {R : Prism p C}
 
 namespace Hom
@@ -191,14 +192,15 @@ theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
   let j : Hom R U := ⟨r, hc.comp (isDeltaMap_includeRight_tensorProduct hf' hg'), by
     rw [← g.map_ideal_eq, Ideal.map_map, ← hcomm, hI']
     exact le_rfl⟩
-  refine ⟨inferInstance, U, i, j, hu, hou, hI', rfl, rfl, Hom.ext ?_, ?_⟩
+  refine ⟨inferInstance, U, i, j, hu, hou, hI', RingHom.ext ?_, RingHom.ext ?_, Hom.ext ?_, ?_⟩
+  · exact fun b ↦ (cechLeft_apply f g b).symm
+  · exact fun c ↦ (cechRight_apply f g c).symm
   · exact ((comp_toRingHom i f).trans hcomm).trans (comp_toRingHom j g).symm
   intro E _ _ V hV a b hab
   have := hV.isAdicComplete
   have hfg : J.FG := (Submodule.fg_span_singleton _).sup P.fg_ideal
   have hle : J.map (a.toRingHom.comp f.toRingHom) ≤ Ideal.span {(p : E)} ⊔ V.ideal := by
-    unfold J idealOfDefinition
-    rw [Ideal.map_sup, Ideal.map_span_natCast, ← Ideal.map_map, f.map_ideal_eq, a.map_ideal_eq]
+    rw [← Ideal.map_map, f.map_idealOfDefinition, a.map_idealOfDefinition]
   obtain ⟨q, ⟨hq, hqa, hqb⟩, huniq⟩ := existsUnique_tensor_lift hf' hg' hfg hp
     a.isDeltaMap b.isDeltaMap (by
       simpa only [comp_toRingHom, RingHom.algebraMap_toAlgebra] using congrArg toRingHom hab) hle

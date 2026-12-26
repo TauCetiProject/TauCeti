@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
-public import TauCeti.MeasureTheory.Measure.Doubling
 import TauCeti.Data.Real.Supremum
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 import TauCeti.MeasureTheory.Integral.Average.Oscillation

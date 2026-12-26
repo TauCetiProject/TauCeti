@@ -83,7 +83,7 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ
 
 /-- If `σ(γ)` lies in the exponential disc and `γ ^ k = β ^ N ζ ^ r`, then so does
 `σ(β) ^ N σ(ζ) ^ r = σ(γ) ^ k`. -/
-private theorem norm_map_pow_mul_map_pow_sub_one_lt {F : Type*} [Field F] (σ : F →+* K)
+theorem norm_map_pow_mul_map_pow_sub_one_lt {F : Type*} [Field F] (σ : F →+* K)
     {β ζ γ : F} {N k r : ℕ} (hγ : ‖σ γ - 1‖ < amiceRadius p 0) (hγk : γ ^ k = β ^ N * ζ ^ r) :
     ‖σ β ^ N * σ ζ ^ r - 1‖ < amiceRadius p 0 := by
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)

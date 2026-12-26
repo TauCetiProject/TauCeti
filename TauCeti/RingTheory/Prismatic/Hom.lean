@@ -151,6 +151,41 @@ theorem comp_frobenius (f : Hom P Q) :
     f.toRingHom.comp (frobenius p A) = (frobenius p B).comp f.toRingHom :=
   f.isDeltaMap.comp_frobenius
 
+/-- Orientability passes along a map of prisms. -/
+theorem isOrientable (f : Hom P Q) (ho : P.IsOrientable) : Q.IsOrientable := by
+  rw [Q.isOrientable_iff, ← f.map_ideal_eq]
+  have := P.isOrientable_iff.mp ho
+  infer_instance
+
+@[simp]
+theorem map_idealOfDefinition (f : Hom P Q) :
+    P.idealOfDefinition.map f.toRingHom = Q.idealOfDefinition := by
+  rw [idealOfDefinition, Ideal.map_sup, Ideal.map_span_natCast, f.map_ideal_eq]
+
+/-- The morphism of Hodge–Tate structure rings induced by a map of prisms. -/
+def quotientMap (f : Hom P Q) : (A ⧸ P.ideal) →+* (B ⧸ Q.ideal) :=
+  Ideal.quotientMap _ f.toRingHom (Ideal.map_le_iff_le_comap.mp f.map_ideal_le)
+
+@[simp]
+theorem quotientMap_mk (f : Hom P Q) (a : A) :
+    f.quotientMap (Ideal.Quotient.mk P.ideal a) = Ideal.Quotient.mk Q.ideal (f a) :=
+  (rfl)
+
+@[simp]
+theorem quotientMap_id (P : Prism p A) : (Hom.id P).quotientMap = RingHom.id _ := by
+  apply RingHom.ext
+  intro a
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
+  rfl
+
+@[simp]
+theorem quotientMap_comp (g : Hom Q R) (f : Hom P Q) :
+    (g.comp f).quotientMap = g.quotientMap.comp f.quotientMap := by
+  apply RingHom.ext
+  intro a
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
+  rfl
+
 end Hom
 
 end TauCeti.Prism
