@@ -25,6 +25,10 @@ sending a tangent vector `d` of `𝔾ₘ` to `singleSubSingle i.castSucc i.succ 
 `TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Cocharacter.lean` specializes `r = 1, i = 0`
 to attach the neutral cocharacter `𝔾ₘ ⟶ G` to an integrated `sl₂` triple.
 
+Included in `GL_{r+1}`, the `i`-th simple coroot is a weight cocharacter
+(`simpleCorootCocharacter_comp_coordinateMap`), and it pairs with the character of exponent vector
+`μ` to `μ i` (`pairing_weightCharacter_simpleCoroot`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Ch. 12, 21; J. E. Humphreys, *Linear Algebraic Groups*,
@@ -72,6 +76,27 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
   · subst h1; exact weight_castSucc r i
   · subst h2; exact weight_succ r i
   · exact weight_of_ne h1 h2
+
+/-- The `i`-th simple-coroot cocharacter of `SL_{r+1}`, included in `GL_{r+1}`, is the diagonal
+cocharacter whose weights are the `i`-th coordinates of the weights of the standard
+representation: `1` at `i`, `-1` at `i + 1` and `0` elsewhere. -/
+theorem simpleCorootCocharacter_comp_coordinateMap (i : Fin r) :
+    (simpleCorootCocharacter r R i).comp (coordinateMap R (r + 1)).hom =
+      GeneralLinear.weightCocharacter fun a ↦ SlStd.weight r a i := by
+  refine GeneralLinear.coordinateHopfAlgebra_bialgHom_ext R (r + 1) fun a b ↦ ?_
+  rw [GeneralLinear.weightCocharacter_apply_X, BialgHom.comp_apply, simpleCorootCocharacter,
+    GeneralLinear.cocharacter_comp_apply_X_of_weightTorus (coordinateMap R (r + 1)).hom
+      (diagonalTorusCoordinateMap r R).hom (diagonalTorusWeight.{u} r)
+      (hom_diagonalTorusCoordinateMap_comp_hom_coordinateMap r R)]
+  simp
+
+/-- The character of the diagonal torus with exponent vector `μ` pairs with the `i`-th simple coroot
+to `μ i`. -/
+theorem pairing_weightCharacter_simpleCoroot (μ : ULift.{u} (Fin r) → ℤ) (i : Fin r) :
+    DiagonalizableGroup.pairing (SplitTorus.weightCharacter μ)
+      (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) (ULift.up i)).toMultiplicative =
+        μ (ULift.up i) := by
+  simp [DiagonalizableGroup.pairing_def, SplitTorus.weightCharacter_def]
 
 /-- On `A`-points, `simpleCorootCocharacter r R i` sends `u : Aˣ` to `diag2nUnit _ u`. -/
 @[simp] theorem pointsMulEquiv_pointsHom_simpleCorootCocharacter {A : Type v} [CommRing A]

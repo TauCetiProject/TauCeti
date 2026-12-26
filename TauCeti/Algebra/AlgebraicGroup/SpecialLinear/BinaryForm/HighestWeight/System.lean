@@ -13,7 +13,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 public import TauCeti.CategoryTheory.HighestWeight.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Dual
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.WeightSpace
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Iso
 
 /-!
 # The highest weight system of `SL₂`
@@ -59,37 +58,6 @@ attribute [local instance] polynomialComodule Comodule.dual
 
 variable {k : Type u} [Field k]
 
-/-- The weight `d` occurs in the socle of the binary forms of degree `d`: it is the weight of
-`yᵈ`. -/
-theorem torusWeightSpace_binaryFormsSocle_ne_bot (d : ℕ) :
-    torusWeightSpace (R := k) (binaryFormsSocle k d) d ≠ ⊥ := by
-  refine (Submodule.ne_bot_iff _).mpr ⟨⟨_, X_one_pow_mem_binaryFormsSocle⟩, ?_,
-    mk_X_one_pow_ne_zero X_one_pow_mem_binaryFormsSocle⟩
-  rw [torusWeightSpace, DiagonalizableGroup.weightSpace_subcomodule]
-  refine Submodule.mem_comap.mpr (mem_torusWeightSpace_mvPolynomial_iff.mpr fun s hs ↦ ?_)
-  classical
-  rw [SMulMemClass.subtype_apply, MvPolynomial.support_X_pow, Finset.mem_singleton] at hs
-  simp [hs]
-
-/-- A subobject has no weights besides those of the object. -/
-private theorem torusWeightSpace_eq_bot_of_mono
-    {M N : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)} (f : M ⟶ N) [Mono f] {n : ℤ}
-    (h : torusWeightSpace (R := k) N n = ⊥) : torusWeightSpace (R := k) M n = ⊥ := by
-  rw [torusWeightSpace, DiagonalizableGroup.weightSpace_eq_comap_of_injective _ f.hom
-    (FGComoduleCat.injective_of_mono f)]
-  rw [torusWeightSpace] at h
-  rw [h]
-  exact LinearMap.ker_eq_bot.mpr (FGComoduleCat.injective_of_mono f)
-
-/-- A quotient has no weights besides those of the object. -/
-private theorem torusWeightSpace_eq_bot_of_epi
-    {M N : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)} (f : M ⟶ N) [Epi f] {n : ℤ}
-    (h : torusWeightSpace (R := k) M n = ⊥) : torusWeightSpace (R := k) N n = ⊥ := by
-  rw [torusWeightSpace, DiagonalizableGroup.weightSpace_eq_map_of_surjective _ f.hom
-    (FGComoduleCat.surjective_of_epi f)]
-  rw [torusWeightSpace] at h
-  rw [h, Submodule.map_bot]
-
 /-- **Composition factors are bounded by the weights.** If no integer `n ≥ d` is a weight of a
 finite-dimensional representation `M` of `SL₂`, then `M` has a finite filtration whose factors are
 simple representations `L(e)`, the socles of the binary forms of degree `e`, with `e < d`. -/
@@ -119,14 +87,16 @@ theorem hasFiniteFlag_binaryFormsSocle_of_torusWeightSpace_eq_bot {d : ℕ}
   have he : e < d := by
     by_contra hde
     exact torusWeightSpace_binaryFormsSocle_ne_bot (k := k) e
-      (torusWeightSpace_eq_bot_of_mono t.inv
-        (torusWeightSpace_eq_bot_of_mono i (hM e (mod_cast not_lt.mp hde))))
+      (torusWeightSpace_eq_bot_of_injective (FGComoduleCat.injective_of_mono t.inv)
+        (torusWeightSpace_eq_bot_of_injective (FGComoduleCat.injective_of_mono i)
+          (hM e (mod_cast not_lt.mp hde))))
   refine (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂
     (ExactStructure.abelian_conflation_of_mono i) ?_ ?_
   · exact ObjectProperty.prop_of_iso _ t.symm
       (ExactStructure.le_hasFiniteFlag _ _ _ (ObjectProperty.ofObjOn_apply _ he))
   · refine ih _ ?_ (cokernel i)
-      (fun n hn ↦ torusWeightSpace_eq_bot_of_epi (cokernel.π i) (hM n hn)) rfl
+      (fun n hn ↦ torusWeightSpace_eq_bot_of_surjective
+        (FGComoduleCat.surjective_of_epi (cokernel.π i)) (hM n hn)) rfl
     let π := (cokernel.π i).hom.toLinearMap
     have hπ : LinearMap.range π = ⊤ :=
       LinearMap.range_eq_top.mpr (FGComoduleCat.surjective_of_epi (cokernel.π i))
@@ -158,8 +128,8 @@ theorem isEssentialEpi_dualBinaryFormsSocleHom (d : ℕ) :
       rw [← ker_dualBinaryFormsHom, ← ker_dualBinaryFormsSocleHom] at hle
       refine absurd (@IsZero.of_epi_eq_zero _ _ _ _ _ _ hg
         (ConcreteCategory.hom_ext _ _ fun x ↦ ?_)) (Simple.not_isZero _)
-      have hx := Comodule.Hom.mem_ker.mp (hle (Comodule.Hom.mem_range_self g.hom x))
-      exact hx
+      rw [ConcreteCategory.comp_apply, FGComoduleCat.ofHom_apply]
+      exact Comodule.Hom.mem_ker.mp (hle (Comodule.Hom.mem_range_self g.hom x))
 
 /-- **The simple socle of the binary forms.** The inclusion `L(d) → R_d` is an essential
 monomorphism: a morphism from `R_d` is a monomorphism if its restriction to `L(d)` is. -/
@@ -179,10 +149,10 @@ theorem isEssentialMono_inclusion_binaryFormsSocle (d : ℕ) :
       have hle := comap_binaryFormsSocle_le_of_ne_bot h
       refine absurd (@IsZero.of_mono_eq_zero _ _ _ _ _ _ hg
         (ConcreteCategory.hom_ext _ _ fun x ↦ ?_)) (Simple.not_isZero _)
-      have hx := Comodule.Hom.mem_ker.mp
+      rw [ConcreteCategory.comp_apply, FGComoduleCat.ofHom_apply]
+      exact Comodule.Hom.mem_ker.mp
         (hle (x := Subcomodule.inclusion binaryFormsSocle_le_binaryForms x)
           (Subcomodule.mem_comap.mpr (by simp [Subcomodule.subtype_apply])))
-      exact hx
 
 /-- The kernel of `R_d* → L(d)` has a filtration with factors `L(e)`, `e < d`. -/
 private theorem hasFiniteFlag_kernel (d : ℕ) :
@@ -199,7 +169,7 @@ private theorem hasFiniteFlag_kernel (d : ℕ) :
   · -- A functional of weight `d` in the kernel vanishes at `xᵈ`.
     refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
     refine FGComoduleCat.injective_of_mono i (Eq.trans ?_ (map_zero (ConcreteCategory.hom i)).symm)
-    refine eq_zero_of_mem_torusWeightSpace_dual_of_apply_eq_zero
+    refine eq_zero_of_mem_torusWeightSpace_dual_binaryForms_of_apply_X_zero_pow_eq_zero
       (DiagonalizableGroup.map_mem_weightSpace _ i.hom hv) ?_
     have hker : i v ∈ (dualBinaryFormsSocleHom k d).ker := Comodule.Hom.mem_ker.mpr
       (ConcreteCategory.congr_hom (kernel.condition
@@ -207,8 +177,8 @@ private theorem hasFiniteFlag_kernel (d : ℕ) :
     rw [ker_dualBinaryFormsSocleHom, ker_dualBinaryFormsHom] at hker
     refine Subcomodule.mem_dualAnnihilator.mp hker _ ?_
     simpa [Subcomodule.subtype_apply] using X_zero_pow_mem_binaryFormsSocle
-  · refine torusWeightSpace_eq_bot_of_mono i (torusWeightSpace_dual_eq_bot_iff.mpr
-      (torusWeightSpace_binaryForms_eq_bot ?_))
+  · refine torusWeightSpace_eq_bot_of_injective (FGComoduleCat.injective_of_mono i)
+      (torusWeightSpace_dual_eq_bot_iff.mpr (torusWeightSpace_binaryForms_eq_bot ?_))
     rw [abs_neg]
     exact hn.trans_le (le_abs_self n)
 
@@ -227,27 +197,33 @@ private theorem hasFiniteFlag_cokernel (d : ℕ) :
   let π := cokernel.π j
   rcases hn.eq_or_lt with rfl | hn
   · -- The vectors of weight `d` are the multiples of `yᵈ`, which lies in the socle.
-    rw [torusWeightSpace, DiagonalizableGroup.weightSpace_eq_map_of_surjective _ π.hom
-      (FGComoduleCat.surjective_of_epi π), Submodule.eq_bot_iff]
+    rw [torusWeightSpace_eq_map_of_surjective (FGComoduleCat.surjective_of_epi π),
+      Submodule.eq_bot_iff]
     rintro _ ⟨f, hf, rfl⟩
-    obtain ⟨c, rfl⟩ := exists_eq_smul_X_one_pow_of_mem_torusWeightSpace hf
-    have h := ConcreteCategory.congr_hom (cokernel.condition j)
-      (⟨_, X_one_pow_mem_binaryFormsSocle⟩ : binaryFormsSocle k d)
+    obtain ⟨c, rfl⟩ := mem_torusWeightSpace_binaryForms_natCast_iff.mp hf
+    have h : π (j (⟨_, X_one_pow_mem_binaryFormsSocle⟩ : binaryFormsSocle k d)) = 0 := by
+      rw [← ConcreteCategory.comp_apply, cokernel.condition]
+      exact FGComoduleCat.zero_apply _
     rw [map_smul]
     refine (congrArg (c • ·) ?_).trans (smul_zero c)
     -- `j` sends `yᵈ` to `yᵈ`.
     have hj : j (⟨_, X_one_pow_mem_binaryFormsSocle⟩ : binaryFormsSocle k d) =
-        ⟨_, X_one_pow_mem_binaryForms⟩ :=
-      Subtype.ext (congrArg Subtype.val (Subcomodule.inclusion_apply _ _))
-    exact (congrArg π.hom hj).symm.trans h
-  · exact torusWeightSpace_eq_bot_of_epi π
+        ⟨_, X_one_pow_mem_binaryForms⟩ := by
+      rw [FGComoduleCat.ofHom_apply]
+      exact Subtype.ext (congrArg Subtype.val (Subcomodule.inclusion_apply _ _))
+    rwa [hj] at h
+  · exact torusWeightSpace_eq_bot_of_surjective (FGComoduleCat.surjective_of_epi π)
       (torusWeightSpace_binaryForms_eq_bot (hn.trans_le (le_abs_self n)))
 
 variable (k) in
 /-- **The highest weight system of `SL₂`** over a field `k` of any characteristic, on the
 finite-dimensional representations and indexed by `ℕ`: the costandard object `∇(d)` is the
 representation on the binary forms of degree `d`, the simple object `L(d)` is its socle, and the
-standard object `Δ(d)` is its dual. -/
+standard object `Δ(d)` is its dual.
+
+The definition is exposed because the types of `head` and `socle` contain `simple`, `standard` and
+`costandard`: other modules can only identify `head d` and `socle d` with the morphisms given here
+if the three families unfold. -/
 @[expose, simps! simple standard costandard head socle]
 noncomputable def highestWeightSystem :
     HighestWeightSystem (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) ℕ where

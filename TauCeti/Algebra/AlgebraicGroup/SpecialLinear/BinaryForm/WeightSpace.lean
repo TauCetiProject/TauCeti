@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Character
 import TauCeti.Algebra.MvPolynomial.Fin.Two
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # The weight spaces of the binary forms
@@ -29,11 +30,13 @@ All of the following are in the namespace `TauCeti.SpecialLinear`.
 * `mem_torusWeightSpace_mvPolynomial_iff`: a polynomial has weight `n` exactly when `j - i = n` for
   each of its monomials `xⁱ yʲ`.
 * `torusWeightSpace_binaryForms_eq_bot`: the integers `n` with `d < |n|` are not weights of `R_d`.
-* `exists_eq_smul_X_one_pow_of_mem_torusWeightSpace` and
-  `exists_eq_smul_X_zero_pow_of_mem_torusWeightSpace`: the binary forms of weights `d` and `-d`.
+* `mem_torusWeightSpace_binaryForms_iff`: the same description for the binary forms of degree `d`.
+* `mem_torusWeightSpace_binaryForms_natCast_iff` and
+  `mem_torusWeightSpace_binaryForms_neg_natCast_iff`: the binary forms of weights `d` and `-d`.
 * `lcoeff_comp_subtype_mem_torusWeightSpace`: the functional `δ_{xᵈ}` has weight `d`.
-* `eq_zero_of_mem_torusWeightSpace_dual_of_apply_eq_zero`: a functional of weight `d` on `R_d` which
-  vanishes at `xᵈ` is zero.
+* `eq_zero_of_mem_torusWeightSpace_dual_binaryForms_of_apply_X_zero_pow_eq_zero`: a functional of
+  weight `d` on `R_d` which vanishes at `xᵈ` is zero.
+* `torusWeightSpace_binaryFormsSocle_ne_bot`: over a field, `d` is a weight of the socle of `R_d`.
 
 ## References
 
@@ -64,13 +67,14 @@ theorem mem_torusWeightSpace_mvPolynomial_iff {f : MvPolynomial (Fin 2) R} :
   refine forall_congr' fun s ↦ imp_congr (by simp) ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
   exact congrFun (SplitTorus.weightCharacter_injective h) ⟨0⟩
 
-/-- In a binary form of weight `n`, each monomial `xⁱ yʲ` has `j - i = n`. -/
-theorem sub_eq_of_mem_support_of_mem_torusWeightSpace {f : binaryForms R d}
-    (hf : f ∈ torusWeightSpace (R := R) (binaryForms R d) n) {s : Fin 2 →₀ ℕ}
-    (hs : s ∈ (f : MvPolynomial (Fin 2) R).support) : (s 1 : ℤ) - s 0 = n := by
-  have h := DiagonalizableGroup.map_mem_weightSpace _ (Subcomodule.subtype (binaryForms R d)) hf
-  rw [Subcomodule.subtype_apply] at h
-  exact mem_torusWeightSpace_mvPolynomial_iff.mp h s hs
+/-- **The weights of the binary forms.** A binary form of degree `d` has weight `n` exactly when
+`j - i = n` for each of its monomials `xⁱ yʲ`. -/
+theorem mem_torusWeightSpace_binaryForms_iff {f : binaryForms R d} :
+    f ∈ torusWeightSpace (R := R) (binaryForms R d) n ↔
+      ∀ s ∈ (f : MvPolynomial (Fin 2) R).support, (s 1 : ℤ) - s 0 = n := by
+  rw [torusWeightSpace_eq_comap_of_injective (Subcomodule.subtype_injective (binaryForms R d)),
+    Submodule.mem_comap, Comodule.Hom.coe_toLinearMap, Subcomodule.subtype_apply]
+  exact mem_torusWeightSpace_mvPolynomial_iff
 
 /-- The monomials `xⁱ yʲ` of a binary form of degree `d` have `i + j = d`. -/
 private theorem add_eq_of_mem_support {f : binaryForms R d} {s : Fin 2 →₀ ℕ}
@@ -96,29 +100,39 @@ theorem torusWeightSpace_binaryForms_eq_bot (hn : (d : ℤ) < |n|) :
   refine (Submodule.eq_bot_iff _).mpr fun f hf ↦ ?_
   by_contra hf₀
   obtain ⟨s, hs⟩ := MvPolynomial.support_nonempty.mpr fun h ↦ hf₀ (Subtype.ext h)
-  have h₁ := sub_eq_of_mem_support_of_mem_torusWeightSpace hf hs
+  have h₁ := mem_torusWeightSpace_binaryForms_iff.mp hf s hs
   have h₂ := add_eq_of_mem_support hs
   rcases abs_cases n with h | h <;> omega
 
-/-- A binary form of degree `d` and weight `d` is a multiple of `yᵈ`. -/
-theorem exists_eq_smul_X_one_pow_of_mem_torusWeightSpace {f : binaryForms R d}
-    (hf : f ∈ torusWeightSpace (R := R) (binaryForms R d) d) :
-    ∃ c : R, f = c • ⟨MvPolynomial.X 1 ^ d, X_one_pow_mem_binaryForms⟩ := by
-  refine ⟨_, eq_smul_X_pow (i := 1) fun s hs ↦ ?_⟩
-  have h₁ := sub_eq_of_mem_support_of_mem_torusWeightSpace hf hs
-  have h₂ := add_eq_of_mem_support hs
-  refine Finsupp.ext fun j ↦ ?_
-  fin_cases j <;> simp <;> omega
+/-- The vectors of weight `d` in the binary forms of degree `d` are the multiples of `yᵈ`. -/
+theorem mem_torusWeightSpace_binaryForms_natCast_iff {f : binaryForms R d} :
+    f ∈ torusWeightSpace (R := R) (binaryForms R d) d ↔
+      ∃ c : R, f = c • ⟨MvPolynomial.X 1 ^ d, X_one_pow_mem_binaryForms⟩ := by
+  refine ⟨fun hf ↦ ⟨_, eq_smul_X_pow (i := 1) fun s hs ↦ ?_⟩, ?_⟩
+  · have h₁ := mem_torusWeightSpace_binaryForms_iff.mp hf s hs
+    have h₂ := add_eq_of_mem_support hs
+    refine Finsupp.ext fun j ↦ ?_
+    fin_cases j <;> simp <;> omega
+  · rintro ⟨c, rfl⟩
+    refine Submodule.smul_mem _ c (mem_torusWeightSpace_binaryForms_iff.mpr fun s hs ↦ ?_)
+    simp only [MvPolynomial.X_pow_eq_monomial] at hs
+    rw [Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hs)]
+    simp
 
-/-- A binary form of degree `d` and weight `-d` is a multiple of `xᵈ`. -/
-theorem exists_eq_smul_X_zero_pow_of_mem_torusWeightSpace {f : binaryForms R d}
-    (hf : f ∈ torusWeightSpace (R := R) (binaryForms R d) (-d)) :
-    ∃ c : R, f = c • ⟨MvPolynomial.X 0 ^ d, X_zero_pow_mem_binaryForms⟩ := by
-  refine ⟨_, eq_smul_X_pow (i := 0) fun s hs ↦ ?_⟩
-  have h₁ := sub_eq_of_mem_support_of_mem_torusWeightSpace hf hs
-  have h₂ := add_eq_of_mem_support hs
-  refine Finsupp.ext fun j ↦ ?_
-  fin_cases j <;> simp <;> omega
+/-- The vectors of weight `-d` in the binary forms of degree `d` are the multiples of `xᵈ`. -/
+theorem mem_torusWeightSpace_binaryForms_neg_natCast_iff {f : binaryForms R d} :
+    f ∈ torusWeightSpace (R := R) (binaryForms R d) (-d) ↔
+      ∃ c : R, f = c • ⟨MvPolynomial.X 0 ^ d, X_zero_pow_mem_binaryForms⟩ := by
+  refine ⟨fun hf ↦ ⟨_, eq_smul_X_pow (i := 0) fun s hs ↦ ?_⟩, ?_⟩
+  · have h₁ := mem_torusWeightSpace_binaryForms_iff.mp hf s hs
+    have h₂ := add_eq_of_mem_support hs
+    refine Finsupp.ext fun j ↦ ?_
+    fin_cases j <;> simp <;> omega
+  · rintro ⟨c, rfl⟩
+    refine Submodule.smul_mem _ c (mem_torusWeightSpace_binaryForms_iff.mpr fun s hs ↦ ?_)
+    simp only [MvPolynomial.X_pow_eq_monomial] at hs
+    rw [Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hs)]
+    simp
 
 /-- **The functional `δ_{xᵈ}` has weight `d`.** The functional on the binary forms of degree `d`
 which reads off the coefficient of `xᵈ` is a vector of weight `d` of the dual representation. -/
@@ -128,23 +142,40 @@ theorem lcoeff_comp_subtype_mem_torusWeightSpace (d : ℕ) :
   rw [mem_torusWeightSpace_dual_iff]
   intro m hm f hf
   by_contra h
-  exact hm (by simpa using (sub_eq_of_mem_support_of_mem_torusWeightSpace hf
+  exact hm (by simpa using (mem_torusWeightSpace_binaryForms_iff.mp hf _
     (MvPolynomial.mem_support_iff.mpr h)).symm)
 
 /-- A functional of weight `d` on the binary forms of degree `d` which vanishes at `xᵈ` is zero. -/
-theorem eq_zero_of_mem_torusWeightSpace_dual_of_apply_eq_zero {φ : Dual R (binaryForms R d)}
+theorem eq_zero_of_mem_torusWeightSpace_dual_binaryForms_of_apply_X_zero_pow_eq_zero
+    {φ : Dual R (binaryForms R d)}
     (hφ : φ ∈ torusWeightSpace (R := R) (Dual R (binaryForms R d)) d)
     (h : φ ⟨MvPolynomial.X 0 ^ d, X_zero_pow_mem_binaryForms⟩ = 0) : φ = 0 := by
-  refine LinearMap.ext fun f ↦ ?_
-  have hf : f ∈ ⨆ n, torusWeightSpace (R := R) (binaryForms R d) n :=
-    iSup_torusWeightSpace_eq_top (R := R) (binaryForms R d) ▸ Submodule.mem_top
-  induction hf using Submodule.iSup_induction' with
-  | zero => simp
-  | add f g _ _ hf hg => rw [map_add, hf, hg, map_add]
-  | mem n f hf =>
-    by_cases hn : n = -d
-    · obtain ⟨c, rfl⟩ := exists_eq_smul_X_zero_pow_of_mem_torusWeightSpace (hn ▸ hf)
-      rw [map_smul, h, smul_zero, LinearMap.zero_apply]
-    · exact mem_torusWeightSpace_dual_iff.mp hφ n hn f hf
+  refine Submodule.hom_ext_of_iSup_eq_top (iSup_torusWeightSpace_eq_top (R := R) (binaryForms R d))
+    fun n f hf ↦ ?_
+  rw [LinearMap.zero_apply]
+  by_cases hn : n = -d
+  · obtain ⟨c, rfl⟩ := mem_torusWeightSpace_binaryForms_neg_natCast_iff.mp (hn ▸ hf)
+    rw [map_smul, h, smul_zero]
+  · exact mem_torusWeightSpace_dual_iff.mp hφ n hn f hf
+
+section Field
+
+variable {k : Type u} [Field k]
+
+/-- The weight `d` occurs in the socle of the binary forms of degree `d`: it is the weight of
+`yᵈ`. -/
+theorem torusWeightSpace_binaryFormsSocle_ne_bot (d : ℕ) :
+    torusWeightSpace (R := k) (binaryFormsSocle k d) d ≠ ⊥ := by
+  refine (Submodule.ne_bot_iff _).mpr ⟨⟨_, X_one_pow_mem_binaryFormsSocle⟩, ?_,
+    mk_X_one_pow_ne_zero X_one_pow_mem_binaryFormsSocle⟩
+  rw [torusWeightSpace_eq_comap_of_injective (Subcomodule.subtype_injective (binaryFormsSocle k d)),
+    Submodule.mem_comap, Comodule.Hom.coe_toLinearMap, Subcomodule.subtype_apply,
+    mem_torusWeightSpace_mvPolynomial_iff]
+  intro s hs
+  rw [MvPolynomial.support_X_pow, Finset.mem_singleton] at hs
+  rw [hs]
+  simp
+
+end Field
 
 end TauCeti.SpecialLinear

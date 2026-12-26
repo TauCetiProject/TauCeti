@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Character
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.HighestWeight.Vector
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.WeightSpace
@@ -55,11 +54,10 @@ variable {k : Type u} [Field k]
 section Extension
 
 variable {E : Type*} [AddCommGroup E] [Module k E] [Comodule k (coordinateHopfAlgebra k 2) E]
-  [FiniteDimensional k E] {a b : ℕ}
+  {a b : ℕ}
   {f : Comodule.Hom k (coordinateHopfAlgebra k 2) (binaryForms k b) E}
   {g : Comodule.Hom k (coordinateHopfAlgebra k 2) E (Dual k (binaryForms k a))}
 
-omit [FiniteDimensional k E] in
 /-- The weights of an extension of `R_a*` by `R_b` have absolute value at most `max a b`. -/
 private theorem weight_extension (hfg : Function.Exact f g) {n : ℤ}
     (hn : (max a b : ℤ) < |n|) : torusWeightSpace (R := k) E n = ⊥ :=
@@ -74,7 +72,7 @@ private theorem exists_section_of_le (hfg : Function.Exact f g)
     ∃ s : Comodule.Hom k (coordinateHopfAlgebra k 2) (Dual k (binaryForms k a)) E,
       g.comp s = Comodule.Hom.id k _ _ := by
   have hδ := lcoeff_comp_subtype_mem_torusWeightSpace (R := k) a
-  rw [torusWeightSpace, DiagonalizableGroup.weightSpace_eq_map_of_surjective _ g hg] at hδ
+  rw [torusWeightSpace_eq_map_of_surjective hg] at hδ
   obtain ⟨v, hv, hgv⟩ := hδ
   obtain ⟨s, hs⟩ := exists_hom_dual_binaryForms_apply_eq hv fun n hn ↦
     weight_extension hfg (by rw [max_eq_left (mod_cast hba)]; exact hn.trans_le (le_abs_self n))
@@ -83,14 +81,16 @@ private theorem exists_section_of_le (hfg : Function.Exact f g)
 
 /-- An extension of `R_a*` by `R_b` has a retraction if `a ≤ b`. -/
 private theorem exists_retraction_of_le (hf : Function.Injective f) (hfg : Function.Exact f g)
-    (hab : a ≤ b) :
+    (hg : Function.Surjective g) (hab : a ≤ b) :
     ∃ r : Comodule.Hom k (coordinateHopfAlgebra k 2) E (binaryForms k b),
       r.comp f = Comodule.Hom.id k _ _ := by
+  have : FiniteDimensional k E :=
+    Module.Finite.of_exact (f := f.toLinearMap) (g := g.toLinearMap) hfg hg
   have hδ := lcoeff_comp_subtype_mem_torusWeightSpace (R := k) b
   have hf' : Function.Surjective f.dualMap := by
     rw [← Comodule.Hom.coe_toLinearMap, Comodule.Hom.dualMap_toLinearMap]
     exact LinearMap.dualMap_surjective_of_injective hf
-  rw [torusWeightSpace, DiagonalizableGroup.weightSpace_eq_map_of_surjective _ f.dualMap hf'] at hδ
+  rw [torusWeightSpace_eq_map_of_surjective hf'] at hδ
   obtain ⟨φ, hφ, hfφ⟩ := hδ
   obtain ⟨r, hr⟩ := exists_hom_binaryForms_coeff_eq hφ fun n hn ↦
     torusWeightSpace_dual_eq_bot_iff.mpr <| weight_extension hfg (by
@@ -122,6 +122,8 @@ theorem ext_one_dual_binaryForms_binaryForms_eq_zero
   rw [hT.extClass_eq_zero_iff_exists_section]
   have hf : Function.Injective i.hom := have := hT.mono_f; FGComoduleCat.injective_of_mono i
   have hg : Function.Surjective p.hom := have := hT.epi_g; FGComoduleCat.surjective_of_epi p
+  -- The forgetful functor to `k`-modules does not change the underlying functions, so exactness of
+  -- its image is by definition exactness of the functions `i` and `p`.
   have hfg : Function.Exact i.hom p.hom :=
     ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _ |>.mp
       (hT.map_of_exact (forget₂ (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))
@@ -129,7 +131,7 @@ theorem ext_one_dual_binaryForms_binaryForms_eq_zero
   rcases le_total b a with h | h
   · obtain ⟨s, hs⟩ := exists_section_of_le hfg hg h
     exact ⟨FGComoduleCat.ofHom s, ConcreteCategory.hom_ext _ _ (DFunLike.congr_fun hs)⟩
-  · obtain ⟨r, hr⟩ := exists_retraction_of_le hf hfg h
+  · obtain ⟨r, hr⟩ := exists_retraction_of_le hf hfg hg h
     let sp := ShortComplex.Splitting.ofExactOfRetraction _ hT.exact (FGComoduleCat.ofHom r)
       (ConcreteCategory.hom_ext _ _ (DFunLike.congr_fun hr)) hT.epi_g
     exact ⟨sp.s, sp.s_g⟩

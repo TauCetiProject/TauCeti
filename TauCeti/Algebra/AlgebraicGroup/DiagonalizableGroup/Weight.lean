@@ -92,6 +92,10 @@ specialization to the adjoint representation.
 * `TauCeti.DiagonalizableGroup.weightSpace_eq_map_of_surjective`: a surjective comodule morphism
   maps the weight submodules of its source onto those of its target; for a quotient by a
   subcomodule this is `TauCeti.DiagonalizableGroup.weightSpace_quotient`.
+* `TauCeti.DiagonalizableGroup.weightSpace_eq_bot_of_exact`: a weight of the middle term of an exact
+  sequence of comodules is a weight of one of the outer terms. The versions for injective and
+  surjective morphisms are `TauCeti.DiagonalizableGroup.weightSpace_eq_bot_of_injective` and
+  `TauCeti.DiagonalizableGroup.weightSpace_eq_bot_of_surjective`.
 * `TauCeti.DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace`: a monoid-algebra point acts on
   the `x`-weight submodule by multiplication by its value on `x`; for a commutative group `X`,
   this is the corresponding action of a point of `D(X)`.
@@ -507,6 +511,34 @@ theorem weightSpace_eq_map_of_surjective (π : C →ₗc[R] MonoidAlgebra R X)
     (f : Comodule.Hom R C V W) (hf : Function.Surjective f) (x : X) :
     weightSpace W π x = (weightSpace V π x).map f.toLinearMap :=
   ((isStrict_weightSpace π f).map_eq_of_surjective hf x).symm
+
+/-- A character with zero weight submodule in the target of an injective comodule morphism has zero
+weight submodule in its source. -/
+theorem weightSpace_eq_bot_of_injective (π : C →ₗc[R] MonoidAlgebra R X)
+    {f : Comodule.Hom R C V W} (hf : Function.Injective f) {x : X}
+    (hW : weightSpace W π x = ⊥) : weightSpace V π x = ⊥ :=
+  (Submodule.eq_bot_iff _).mpr fun _ hv ↦ hf <|
+    ((Submodule.eq_bot_iff _).mp hW _ (map_mem_weightSpace π f hv)).trans (map_zero f).symm
+
+/-- A character with zero weight submodule in the source of a surjective comodule morphism has zero
+weight submodule in its target. -/
+theorem weightSpace_eq_bot_of_surjective (π : C →ₗc[R] MonoidAlgebra R X)
+    {f : Comodule.Hom R C V W} (hf : Function.Surjective f) {x : X}
+    (hV : weightSpace V π x = ⊥) : weightSpace W π x = ⊥ := by
+  rw [weightSpace_eq_map_of_surjective π f hf, hV, Submodule.map_bot]
+
+/-- **Weights of an extension.** For an exact sequence `U → V → W` of comodules, a character with
+zero weight submodules in `U` and in `W` has zero weight submodule in `V`. -/
+theorem weightSpace_eq_bot_of_exact {U : Type*} [AddCommMonoid U] [Module R U] [Comodule R C U]
+    (π : C →ₗc[R] MonoidAlgebra R X) {f : Comodule.Hom R C U V} {g : Comodule.Hom R C V W}
+    (hfg : Function.Exact f g) {x : X} (hU : weightSpace U π x = ⊥)
+    (hW : weightSpace W π x = ⊥) : weightSpace V π x = ⊥ := by
+  refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
+  have hr : v ∈ LinearMap.range f.toLinearMap := (hfg v).mp <|
+    (Submodule.eq_bot_iff _).mp hW _ <| map_mem_weightSpace π g hv
+  -- A vector of weight `x` in the range of `f` is the image of a vector of weight `x`.
+  have hv' := (LinearMap.isStrict_iff.mp (isStrict_weightSpace π f) x).ge ⟨hr, hv⟩
+  rwa [hU, Submodule.map_bot, Submodule.mem_bot] at hv'
 
 variable [Module.Flat R C]
 

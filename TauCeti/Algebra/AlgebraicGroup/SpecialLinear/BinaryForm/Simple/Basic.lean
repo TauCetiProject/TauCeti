@@ -67,6 +67,8 @@ Let `L` be a nonzero finite-dimensional representation and `N⁺` the upper unip
 
 All of the following are in the namespace `TauCeti.SpecialLinear`.
 
+* `exists_hom_polynomial_eval_eq`: a functional invariant under the upper unipotent subgroup gives a
+  morphism to the polynomial functions.
 * `exists_hom_polynomial_ne_zero`: a nonzero finite-dimensional representation has a nonzero
   morphism to the polynomial functions.
 * `exists_hom_binaryFormsSocle_bijective_of_isSimpleOrder`: a simple representation is isomorphic
@@ -140,6 +142,30 @@ theorem antipode_matrixCoefficient_mem_range_columnOrbitHom {φ : Module.Dual k 
     HopfIdeal.mem_coinvariants_ker_iff, ← AlgHom.lTensor_toLinearMap_apply]
   exact h
 
+/-- **The morphism to the polynomial functions of an invariant functional.** Let `φ` be a linear
+functional on a representation `L` of `SL₂` which is invariant under the upper unipotent subgroup
+`N⁺`. The functions `g ↦ φ(g⁻¹ m)` are polynomials in the first column of `g`, which gives a
+morphism of representations `p : L → k[x, y]`. The value of `p m` at `(1, 0)`, the first column of
+the identity, is `φ m`. -/
+theorem exists_hom_polynomial_eval_eq {φ : Module.Dual k L}
+    (hφ : ∀ m, (rootSubgroupCoordinateMap (R := k) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
+      (Comodule.matrixCoefficient (C := coordinateHopfAlgebra k 2) φ m) =
+        φ m • (1 : AdditiveGroup.coordinateHopfAlgebra k)) :
+    ∃ p : Comodule.Hom k (coordinateHopfAlgebra k 2) L (MvPolynomial (Fin 2) k),
+      ∀ m, MvPolynomial.eval (Pi.single 0 1) (p m) = φ m := by
+  let F := (Comodule.matrixCoefficientHom (C := coordinateHopfAlgebra k 2) φ).antipodeToLeftRegular
+  let _ := Comodule.leftRegular k (coordinateHopfAlgebra k 2)
+  have hFm (m : L) : F m = HopfAlgebra.antipode k
+      (Comodule.matrixCoefficient (C := coordinateHopfAlgebra k 2) φ m) := by
+    rw [Comodule.Hom.antipodeToLeftRegular_apply, Comodule.matrixCoefficientHom_apply]
+  -- The morphism `F` factors through the injective evaluation at the first column.
+  refine ⟨F.codRestrictOfInjective (columnOrbitHom k 2 0) columnOrbitHom_two_zero_injective
+    fun m ↦ ?_, fun m ↦ ?_⟩
+  · rw [hFm]
+    exact antipode_matrixCoefficient_mem_range_columnOrbitHom hφ m
+  · rw [← counit_columnOrbitHom, Comodule.Hom.codRestrictOfInjective_comp_apply, hFm,
+      HopfAlgebra.counit_antipode, Comodule.counit_matrixCoefficient]
+
 /-- **Every nonzero finite-dimensional representation of `SL₂` has a nonzero morphism to the
 polynomial functions on the standard representation.** A nonzero functional `φ` invariant under
 the upper unipotent subgroup `N⁺` gives the functions `g ↦ φ(g⁻¹ m)`, which are polynomials in
@@ -149,24 +175,9 @@ theorem exists_hom_polynomial_ne_zero [FiniteDimensional k L] [Nontrivial L] :
   obtain ⟨φ, hφ₀, hφ⟩ := (AdditiveGroup.unipotentCommHopfAlgProperty_coordinateHopfAlgebra
     k).exists_dual_ne_zero_map_matrixCoefficient_eq_smul_one
       (rootSubgroupCoordinateMap (R := k) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom.toCoalgHom (M := L)
-  let F := (Comodule.matrixCoefficientHom (C := coordinateHopfAlgebra k 2) φ).antipodeToLeftRegular
-  let _ := Comodule.leftRegular k (coordinateHopfAlgebra k 2)
-  have hFm (m : L) : F m = HopfAlgebra.antipode k
-      (Comodule.matrixCoefficient (C := coordinateHopfAlgebra k 2) φ m) := by
-    rw [Comodule.Hom.antipodeToLeftRegular_apply, Comodule.matrixCoefficientHom_apply]
-  -- The morphism `F` factors through the injective evaluation at the first column.
-  let p := F.codRestrictOfInjective (columnOrbitHom k 2 0) columnOrbitHom_two_zero_injective
-    fun m ↦ by
-      rw [hFm]
-      exact antipode_matrixCoefficient_mem_range_columnOrbitHom hφ m
-  refine ⟨p, fun hp ↦ hφ₀ (LinearMap.ext fun m ↦ ?_)⟩
-  -- The value of `φ` at `m` is the value at the identity of the function `F m`.
-  have hm : F m = 0 := by
-    rw [← Comodule.Hom.codRestrictOfInjective_comp_apply F (columnOrbitHom k 2 0)
-      columnOrbitHom_two_zero_injective _ m]
-    exact (congrArg (columnOrbitHom k 2 0) (DFunLike.congr_fun hp m)).trans (map_zero _)
-  rw [LinearMap.zero_apply, ← Comodule.counit_matrixCoefficient (C := coordinateHopfAlgebra k 2),
-    ← HopfAlgebra.counit_antipode, ← hFm, hm, map_zero]
+  obtain ⟨p, hp⟩ := exists_hom_polynomial_eval_eq hφ
+  refine ⟨p, fun h ↦ hφ₀ (LinearMap.ext fun m ↦ ?_)⟩
+  rw [← hp, h, Comodule.Hom.zero_apply, map_zero, LinearMap.zero_apply]
 
 end Polynomial
 
