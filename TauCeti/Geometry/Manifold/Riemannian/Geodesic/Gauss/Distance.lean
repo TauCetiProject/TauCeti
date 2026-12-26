@@ -135,7 +135,7 @@ theorem mvfderiv_norm_riemannianLog_sq_riemannianExp_apply (h : IsNormalDomain I
     (w : TangentSpace I (riemannianExp I M p v)) :
     mvfderiv I (fun x ↦ ‖riemannianLog I M p U x‖ ^ 2) (riemannianExp I M p v) w =
       2 * inner ℝ (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v) w := by
-  obtain ⟨hU, hinv⟩ := isNormalDomain_iff_leviCivitaConnection.1 h
+  obtain ⟨hU, hinv⟩ := isNormalDomain_iff_leviCivitaConnection_and_isInvertible.1 h
   have hexp := congrFun (riemannianExp_eq_exp_leviCivitaConnection (I := I) (M := M) p) v
   let g := ContMDiffNondegenerateMetric.ofRiemannianBundle I M
   have hg : g.IsLeviCivitaConnection (leviCivitaConnection I M) :=

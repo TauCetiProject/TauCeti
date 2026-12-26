@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Flat.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Flat.Exponential
 
 /-!
 # Geodesics and the exponential map in inner-product spaces
@@ -80,18 +81,7 @@ noncomputable section
 
 namespace TauCeti.Manifold
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-/-- The identification `NormedSpace.fromTangentSpace p`, typed with the instances that the
-Riemannian metric induces on `T_p F`, so that it can be differentiated. -/
-private def tangentSpaceEquivModel (p : F) : TangentSpace 𝓘(ℝ, F) p ≃L[ℝ] F :=
-  ContinuousLinearEquiv.refl ℝ F
-
--- Both maps are the identity of `F`; they differ only in the instances elaborated on `T_p F`.
-private theorem tangentSpaceEquivModel_apply (p : F) (v : TangentSpace 𝓘(ℝ, F) p) :
-    tangentSpaceEquivModel p v = NormedSpace.fromTangentSpace p v := (rfl)
-
-variable [FiniteDimensional ℝ F]
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
 /-- **The covariant acceleration in an inner-product space is the second derivative.** Since the
 Christoffel map of the standard Riemannian metric vanishes, the acceleration at `t` of a curve
@@ -111,21 +101,13 @@ theorem acceleration_model_space {γ : ℝ → F} {t : ℝ} (hγ : ContDiffAt �
     derivWithin_of_isOpen hs ht, hderiv.deriv_eq]
   rfl
 
-/-- The Levi-Civita connection of an inner-product space is the Fréchet derivative on differentiable
-vector fields. -/
-private theorem leviCivitaConnection_apply_eq_fderiv (V : Π x : F, TangentSpace 𝓘(ℝ, F) x) (x : F)
-    (v : TangentSpace 𝓘(ℝ, F) x) (hV : DifferentiableAt ℝ V x) :
-    leviCivitaConnection 𝓘(ℝ, F) F V x v = fderiv ℝ V x v :=
-  -- `tangentSpaceCastModel` is the identity on a model space.
-  leviCivitaConnection_eq_fderiv_model_space hV v
-
 /-- Every affine line in a finite-dimensional real inner-product space is a geodesic for the
 standard Riemannian metric, with its evident initial point and velocity. -/
 theorem isGeodesicCurveOnFrom_add_smul (p v : F) :
     IsGeodesicCurveOnFrom 𝓘(ℝ, F) (fun t : ℝ ↦ p + t • v) univ p v := by
   refine ⟨isGeodesicCurveOn_iff_isGeodesicOn.2
     (CovariantDerivative.isGeodesicOn_add_smul_of_eq_fderiv
-      leviCivitaConnection_apply_eq_fderiv p v),
+      (fun _ _ v hV ↦ leviCivitaConnection_eq_fderiv_model_space hV v) p v),
     mem_univ 0, ?_⟩
   rw [curveVelocityWithin_univ]
   exact (curveVelocityLift_apply (I := 𝓘(ℝ, F)) _ _).symm.trans
@@ -143,8 +125,9 @@ theorem isGeodesicCurve_add_smul (p v : F) :
 theorem geodesicInterval_model_space (p v : F) :
     geodesicInterval 𝓘(ℝ, F) F p v = univ :=
   (geodesicInterval_eq_geodesicInterval_leviCivitaConnection p v).trans
-    ((CovariantDerivative.isGeodesicOn_add_smul_of_eq_fderiv leviCivitaConnection_apply_eq_fderiv
-      p v).geodesicInterval_eq_univ (curveVelocityLift_add_smul_zero p v))
+    ((CovariantDerivative.isGeodesicOn_add_smul_of_eq_fderiv
+      (fun _ _ v hV ↦ leviCivitaConnection_eq_fderiv_model_space hV v) p v).geodesicInterval_eq_univ
+        (curveVelocityLift_add_smul_zero p v))
 
 /-- The chosen maximal geodesic in an inner-product space is its affine line. -/
 @[simp]
@@ -259,29 +242,20 @@ theorem isGeodesicallyCompleteAt_model_space (p : F) : IsGeodesicallyCompleteAt 
 @[simp]
 theorem riemannianExp_model_space (p : F) (v : TangentSpace 𝓘(ℝ, F) p) :
     riemannianExp 𝓘(ℝ, F) F p v = p + NormedSpace.fromTangentSpace p v :=
-  (riemannianExp_def p v).trans <| (maximalGeodesic_model_space p v 1).trans <|
-    congrArg (p + ·) (one_smul ℝ (NormedSpace.fromTangentSpace p v))
-
-private theorem hasFDerivAt_riemannianExp_model_space (p : F) (v : TangentSpace 𝓘(ℝ, F) p) :
-    HasFDerivAt (riemannianExp 𝓘(ℝ, F) F p)
-      (tangentSpaceEquivModel p : TangentSpace 𝓘(ℝ, F) p →L[ℝ] F) v := by
-  have hexp : riemannianExp 𝓘(ℝ, F) F p = fun u ↦ p + tangentSpaceEquivModel p u :=
-    funext fun u ↦ by rw [riemannianExp_model_space, tangentSpaceEquivModel_apply]
-  rw [hexp]
-  exact (tangentSpaceEquivModel p).hasFDerivAt.const_add p
-
-private theorem hasMFDerivAt_riemannianExp_model_space (p : F) (v : TangentSpace 𝓘(ℝ, F) p) :
-    HasMFDerivAt 𝓘(ℝ, TangentSpace 𝓘(ℝ, F) p) 𝓘(ℝ, F) (riemannianExp 𝓘(ℝ, F) F p) v
-      (tangentSpaceEquivModel p : TangentSpace 𝓘(ℝ, F) p →L[ℝ] F) :=
-  hasMFDerivAt_iff_hasFDerivAt.2 (hasFDerivAt_riemannianExp_model_space p v)
+  -- `NormedSpace.fromTangentSpace p` is the identity of `F`.
+  (congrFun (riemannianExp_eq_exp_leviCivitaConnection p) v).trans
+    (exp_eq_add_of_eq_fderiv
+      (fun _ _ v hV ↦ leviCivitaConnection_eq_fderiv_model_space hV v) p v)
 
 /-- The differential of the exponential map of a finite-dimensional inner-product space is the
 identity at every tangent vector. -/
 theorem mfderiv_riemannianExp_apply_model_space (p : F) (v w : TangentSpace 𝓘(ℝ, F) p) :
     mfderiv 𝓘(ℝ, TangentSpace 𝓘(ℝ, F) p) 𝓘(ℝ, F) (riemannianExp 𝓘(ℝ, F) F p) v w =
-      NormedSpace.fromTangentSpace p w := by
-  rw [← tangentSpaceEquivModel_apply]
-  exact DFunLike.congr_fun (hasMFDerivAt_riemannianExp_model_space p v).mfderiv w
+      NormedSpace.fromTangentSpace p w :=
+  -- `NormedSpace.fromTangentSpace p` is the identity of `F`.
+  (mfderiv_riemannianExp_eq_mfderivExp (by simp) w).trans
+    (mfderivExp_apply_of_eq_fderiv
+      (fun _ _ v hV ↦ leviCivitaConnection_eq_fderiv_model_space hV v) p v w)
 
 /-- The Fréchet derivative of the exponential map of a finite-dimensional inner-product space is
 the identity at every tangent vector. This is the simp-normal form of
@@ -289,8 +263,8 @@ the identity at every tangent vector. This is the simp-normal form of
 @[simp]
 theorem fderiv_riemannianExp_apply_model_space (p : F) (v w : TangentSpace 𝓘(ℝ, F) p) :
     fderiv ℝ (riemannianExp 𝓘(ℝ, F) F p) v w = NormedSpace.fromTangentSpace p w := by
-  rw [← tangentSpaceEquivModel_apply]
-  exact DFunLike.congr_fun (hasFDerivAt_riemannianExp_model_space p v).fderiv w
+  rw [← mfderiv_eq_fderiv]
+  exact mfderiv_riemannianExp_apply_model_space p v w
 
 /-- **The Gauss lemma in an inner-product space.** The differential of the exponential map of a
 finite-dimensional inner-product space at every tangent vector `v` preserves inner products. Taking
@@ -328,15 +302,12 @@ theorem image_riemannianExp_ball_model_space (p : F) (r : ℝ) :
 star-shaped at the origin is a normal domain. -/
 theorem isNormalDomain_model_space (p : F) {U : Set (TangentSpace 𝓘(ℝ, F) p)} (hU : IsOpen U)
     (h0 : 0 ∈ U) (hstar : StarConvex ℝ 0 U) : IsNormalDomain 𝓘(ℝ, F) F p U := by
-  refine ⟨hU, h0, hstar, (expDomain_model_space p).symm ▸ subset_univ U, fun v _ w _ h ↦ ?_,
-    fun v ↦ ?_⟩
-  · simp only [riemannianExp_model_space, add_right_inj] at h
-    exact (NormedSpace.fromTangentSpace p).injective h
-  · have hsmooth := contMDiffOn_riemannianExp (I := 𝓘(ℝ, F)) (M := F) p
-    rw [expDomain_model_space] at hsmooth
-    exact isLocalDiffeomorphAt_of_mfderiv_eq hsmooth isOpen_univ (mem_univ _)
-      BoundarylessManifold.isInteriorPoint (by simp)
-      (hasMFDerivAt_riemannianExp_model_space p v.val).mfderiv.symm
+  have hcov (V : Π x : F, TangentSpace 𝓘(ℝ, F) x) (x : F) (v : TangentSpace 𝓘(ℝ, F) x)
+      (hV : DifferentiableAt ℝ V x) : leviCivitaConnection 𝓘(ℝ, F) F V x v = fderiv ℝ V x v :=
+    leviCivitaConnection_eq_fderiv_model_space hV v
+  exact isNormalDomain_iff_leviCivitaConnection_and_isInvertible.2
+    ⟨(isNormalDomain_univ_of_eq_fderiv hcov p).mono (subset_univ U) hU h0 hstar,
+      fun v _ ↦ isInvertible_mfderivExp_of_eq_fderiv hcov p v⟩
 
 /-- In a finite-dimensional inner-product space, every tangent ball of positive radius is a
 normal domain; its normal neighbourhood is the ball of the same radius about the base point

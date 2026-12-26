@@ -29,7 +29,7 @@ values outside the normal neighbourhood. The *position vector field* of a normal
 
 For the Levi-Civita connection of a Riemannian metric, `TauCeti.Manifold.IsNormalDomain` is the
 notion with the exponential map a diffeomorphism; the comparison is
-`TauCeti.Manifold.isNormalDomain_iff_leviCivitaConnection`.
+`TauCeti.Manifold.isNormalDomain_iff_leviCivitaConnection_and_isInvertible`.
 
 ## Main definitions
 

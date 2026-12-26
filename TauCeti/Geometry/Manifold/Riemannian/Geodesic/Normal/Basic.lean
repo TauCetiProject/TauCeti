@@ -45,8 +45,9 @@ map may lose injectivity or local invertibility, so no canonical smooth global i
   is a partial diffeomorphism with that open set as source.
 * `TauCeti.Manifold.IsNormalDomain.image_of_isLocalDiffeomorph`: transport of a normal domain along
   a local diffeomorphism and a tangent linear equivalence intertwining `exp`.
-* `TauCeti.Manifold.isNormalDomain_iff_leviCivitaConnection`: Riemannian normal domains are the
-  normal domains of the Levi-Civita connection on which every differential is invertible.
+* `TauCeti.Manifold.isNormalDomain_iff_leviCivitaConnection_and_isInvertible`: Riemannian normal
+  domains are the normal domains of the Levi-Civita connection on which every differential is
+  invertible.
 * `TauCeti.Manifold.exists_isNormalDomain_ball`: balls of small enough radius are normal domains.
 * `TauCeti.Manifold.exists_pos_maximalGeodesic_eq_iff_of_not_sameRay`: radial geodesics in
   directions on no common ray meet for small nonnegative parameters only at zero parameters.
@@ -354,7 +355,8 @@ variable [I.Boundaryless] [T2Space M]
 
 /-- **Riemannian normal domains** are the normal domains of the Levi-Civita connection on which the
 differential of the exponential map is everywhere invertible. -/
-theorem isNormalDomain_iff_leviCivitaConnection {p : M} {U : Set (TangentSpace I p)} :
+theorem isNormalDomain_iff_leviCivitaConnection_and_isInvertible {p : M}
+    {U : Set (TangentSpace I p)} :
     IsNormalDomain I M p U ↔ (leviCivitaConnection I M).IsNormalDomain p U ∧
       ∀ v ∈ U, ((leviCivitaConnection I M).mfderivExp p v).IsInvertible := by
   let L := tangentSpaceCastModel I p
@@ -396,7 +398,7 @@ theorem exists_isNormalDomain_ball (p : M) :
     ∃ r : ℝ, 0 < r ∧ IsNormalDomain I M p (Metric.ball 0 r) := by
   obtain ⟨U, -, hU, hinv⟩ :=
     (leviCivitaConnection I M).exists_isNormalDomain_subset (p := p) Filter.univ_mem
-  have h := isNormalDomain_iff_leviCivitaConnection.2 ⟨hU, hinv⟩
+  have h := isNormalDomain_iff_leviCivitaConnection_and_isInvertible.2 ⟨hU, hinv⟩
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 h.isOpen 0 h.zero_mem
   exact ⟨r, hr, h.ball hball hr⟩
 
