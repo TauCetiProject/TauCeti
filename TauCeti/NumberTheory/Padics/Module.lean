@@ -83,6 +83,11 @@ additive isomorphism between two such modules preserves `Module.finrank`, and `�
   `ℚ_p`-basis with continuous coordinate functionals is open.
 * `Module.Basis.isOpen_span_padicInt`: the `ℤ_p`-span of a `ℚ_p`-basis of a finite-dimensional
   Hausdorff topological vector space is open.
+* `TauCeti.smul_comm_padic`: a continuous distributive action on a Hausdorff topological
+  `ℚ_p`-module commutes with `ℚ_p`.
+* `TauCeti.padicInt_smul_eq_padic_smul`, `TauCeti.norm_padicInt_smul`: a continuous `ℤ_p`-action
+  on a Hausdorff topological `ℚ_p`-module is the restriction of the `ℚ_p`-action, so on a normed
+  `ℚ_p`-space it multiplies norms.
 -/
 
 public section
@@ -552,3 +557,50 @@ theorem isOpen_span_padicInt [TopologicalSpace V] [IsTopologicalAddGroup V]
 end Module.Basis
 
 end RationalLattices
+
+section ContinuousActions
+
+namespace TauCeti
+
+variable {p : ℕ} [Fact p.Prime] {V : Type*} [AddCommGroup V] [TopologicalSpace V] [T2Space V]
+  [Module ℚ_[p] V] [ContinuousSMul ℚ_[p] V]
+
+/-- A continuous action on a Hausdorff topological `ℚ_[p]`-module that distributes over addition
+commutes with `ℚ_[p]`: `c • ·` is additive, hence `ℚ`-linear, and by continuity and density of
+`ℚ` in `ℚ_[p]` it is `ℚ_[p]`-linear. -/
+theorem smul_comm_padic {S : Type*} [DistribSMul S V] [ContinuousConstSMul S V] (c : S)
+    (q : ℚ_[p]) (v : V) : c • q • v = q • c • v :=
+  congrFun ((Padic.denseRange_ratCast p).equalizer
+    ((continuous_const_smul c).comp (continuous_id.smul continuous_const))
+    (continuous_id.smul continuous_const)
+    (funext fun q ↦ map_ratCast_smul (DistribSMul.toAddMonoidHom V c) ℚ_[p] ℚ_[p] q v)) q
+
+/-- A continuous `ℤ_[p]`-action on a Hausdorff topological `ℚ_[p]`-module is the restriction of
+the `ℚ_[p]`-action: the two agree on `ℕ`, which is dense in `ℤ_[p]`. -/
+theorem padicInt_smul_eq_padic_smul [Module ℤ_[p] V] [ContinuousSMul ℤ_[p] V] (c : ℤ_[p])
+    (v : V) : c • v = (c : ℚ_[p]) • v := by
+  have h₁ : Continuous fun c : ℤ_[p] ↦ c • v := continuous_id.smul continuous_const
+  have h₂ : Continuous fun c : ℤ_[p] ↦ (c : ℚ_[p]) • v :=
+    continuous_subtypeVal.smul continuous_const
+  refine congrFun (PadicInt.denseRange_natCast.equalizer h₁ h₂ (funext fun n ↦ ?_)) c
+  simp only [Function.comp_apply, PadicInt.coe_natCast, Nat.cast_smul_eq_nsmul]
+
+end TauCeti
+
+end ContinuousActions
+
+section NormedActions
+
+namespace TauCeti
+
+variable {p : ℕ} [Fact p.Prime] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℚ_[p] V]
+  [Module ℤ_[p] V] [ContinuousSMul ℤ_[p] V]
+
+/-- A continuous `ℤ_[p]`-action on a normed `ℚ_[p]`-space is multiplicative in the norm, since it
+is the restriction of the `ℚ_[p]`-action. -/
+theorem norm_padicInt_smul (c : ℤ_[p]) (v : V) : ‖c • v‖ = ‖c‖ * ‖v‖ := by
+  rw [padicInt_smul_eq_padic_smul, norm_smul, PadicInt.norm_coe]
+
+end TauCeti
+
+end NormedActions

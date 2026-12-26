@@ -53,9 +53,7 @@ theorem norm_choose_succ_sub_le (y : ℤ_[p]) (j : ℕ) :
     ‖((Ring.choose y (j + 1) : ℤ_[p]) : ℚ_[p]) - (-1) ^ j / (j + 1) * y‖ ≤
       ‖((j + 1 : ℚ_[p]))⁻¹‖ * ‖y‖ := by
   have hj : 0 < ‖(j + 1 : ℚ_[p])‖ := norm_pos_iff.2 (Nat.cast_add_one_ne_zero j)
-  have hc : ‖((-1) ^ j / (j + 1) : ℚ_[p])‖ = ‖((j + 1 : ℚ_[p]))⁻¹‖ := by
-    rw [norm_div, norm_inv, norm_pow, norm_neg, norm_one, one_pow, one_div]
-  refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ (by rw [norm_mul, hc, norm_coe]))
+  refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ (by simp))
   -- `‖j + 1‖ ‖binom(y, j + 1)‖ ≤ ‖y‖`.
   have h := norm_natCast_mul_norm_choose_le y (j + 1)
   have hnorm : ‖((j + 1 : ℕ) : ℤ_[p])‖ = ‖(j + 1 : ℚ_[p])‖ := by simp [norm_def]

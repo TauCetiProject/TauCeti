@@ -134,6 +134,20 @@ theorem weight_add (r s : ℝ≥0) (n : ℕ) : weight p (r + s) n = weight p r n
   rw [weight, weight, weight, NNReal.coe_add, add_mul,
     Real.rpow_add (by exact_mod_cast hp.out.pos)]
 
+/-- Dividing by `m` costs at most `p ^ (ℓ(m) - 1)`: `p ‖1 / m‖ ≤ p ^ ℓ(m)`. -/
+theorem natCast_mul_norm_inv_natCast_le_weight_one (m : ℕ) :
+    (p : ℝ) * ‖(m : ℚ_[p])⁻¹‖ ≤ weight p 1 m := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  obtain ⟨v, u, hu, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm p hp.out.ne_one
+  have hu' : ‖(u : ℚ_[p])‖ = 1 :=
+    Padic.norm_natCast_eq_one_iff.2 ((Nat.Prime.coprime_iff_not_dvd hp.out).2 hu)
+  have hv : v + 1 ≤ (p.digits (p ^ v * u)).length :=
+    (Nat.lt_digits_length_iff hp.out.one_lt _).2
+      (Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero fun h ↦ hu (h ▸ dvd_zero p)))
+  simpa [hu', ← pow_succ'] using
+    pow_le_pow_right₀ (by exact_mod_cast hp.out.one_lt.le : (1 : ℝ) ≤ p) hv
+
 end Weight
 
 end ClassC

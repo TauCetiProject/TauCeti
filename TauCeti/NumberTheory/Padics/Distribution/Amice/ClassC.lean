@@ -238,22 +238,16 @@ theorem toClassC_derivative (f : LocallyAnalytic p 𝕜 E) :
     toClassC 𝕜 r (derivative 𝕜 f) = ClassC.derivative ℚ_[p] (toClassC 𝕜 (r + 1) f) := by
   ext x
   symm
-  refine ClassC.derivative_apply_eq_of_isLittleO ℚ_[p] _ (IsLittleO.of_bound fun c hc ↦ ?_)
+  refine ClassC.derivative_apply_eq_of_isLittleO ℚ_[p] _ ?_
   simp only [← ClassC.coe_toContinuousMap, toContinuousMap_toClassC]
-  -- The quadratic remainder of `f` on the discs of some level `h` is `o(y - x)`.
+  -- The remainder of `f` is quadratic on the discs of some level `h`, hence `o(y - x)`.
   obtain ⟨h, C, hC⟩ := exists_norm_eval_sub_sub_smul_eval_derivative_le 𝕜 f
-  have hδ : 0 < min ((p : ℝ) ^ (-(h : ℤ))) (c / (|C| + 1)) := by
-    have : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
-    positivity
-  filter_upwards [Metric.ball_mem_nhds x hδ] with y hy
-  rw [Metric.mem_ball, dist_eq_norm] at hy
-  have hc' : (|C| + 1) * ‖y - x‖ ≤ c := by
-    have := hy.trans_le (min_le_right _ _)
-    rw [lt_div_iff₀ (by positivity)] at this
-    linarith
-  calc _ ≤ C * ‖y - x‖ ^ 2 := hC x y (hy.le.trans (min_le_left _ _))
-    _ ≤ (|C| + 1) * ‖y - x‖ * ‖y - x‖ := by nlinarith [le_abs_self C, norm_nonneg (y - x)]
-    _ ≤ c * ‖y - x‖ := mul_le_mul_of_nonneg_right hc' (norm_nonneg _)
+  have hp : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
+  refine (IsBigO.of_bound C ?_).trans_isLittleO (isLittleO_pow_sub_sub x one_lt_two)
+  filter_upwards [Metric.closedBall_mem_nhds x (by positivity : (0 : ℝ) < p ^ (-(h : ℤ)))]
+    with y hy
+  rw [Metric.mem_closedBall, dist_eq_norm] at hy
+  simpa using hC x y hy
 
 end Derivative
 

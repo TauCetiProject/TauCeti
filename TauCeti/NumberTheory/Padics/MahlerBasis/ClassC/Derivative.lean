@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.Padics.MahlerBasis.ClassC
 public import Mathlib.Topology.LocallyConstant.Basic
-import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.Choose.Norm
+import TauCeti.NumberTheory.Padics.Module
 
 /-!
 # The derivative of functions of class `C^r`
@@ -45,6 +45,8 @@ constant functions, and therefore on their closure in `C^(r + 1)`.
 ## Main definitions
 
 * `TauCeti.ClassC.derivative S`: the derivative `C^(r + 1)(ℤ_p, E) →L[S] C^r(ℤ_p, E)`.
+  Its underlying function `TauCeti.ClassC.deriv` does not depend on `S`
+  (`TauCeti.ClassC.derivative_apply`).
 
 ## Main results
 
@@ -73,28 +75,11 @@ namespace ClassC
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
-/-- Dividing by `m` costs at most `p ^ (ℓ(m) - 1)`: `p ‖1 / m‖ ≤ p ^ ℓ(m)`. -/
-private theorem natCast_mul_norm_inv_natCast_le_weight_one (m : ℕ) :
-    (p : ℝ) * ‖(m : ℚ_[p])⁻¹‖ ≤ weight p 1 m := by
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  obtain ⟨v, u, hu, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm p hp.out.ne_one
-  have hu' : ‖(u : ℚ_[p])‖ = 1 :=
-    Padic.norm_natCast_eq_one_iff.2 ((Nat.Prime.coprime_iff_not_dvd hp.out).2 hu)
-  have hv : v + 1 ≤ (p.digits (p ^ v * u)).length :=
-    (Nat.lt_digits_length_iff hp.out.one_lt _).2
-      (Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero fun h ↦ hu (h ▸ dvd_zero p)))
-  rw [weight_one_left, Nat.cast_mul, Nat.cast_pow, norm_inv, norm_mul, hu', mul_one,
-    Padic.norm_p_pow, zpow_neg, inv_inv, zpow_natCast, ← pow_succ']
-  exact pow_le_pow_right₀ (by exact_mod_cast hp.out.one_lt.le) hv
-
 /-- The coefficient `(-1)ᵏ / (k + 1)` of `Δ ^ (k + 1)` in `log (1 + Δ)` has norm at most
 `p ^ (ℓ(k + 1) - 1)`. -/
 private theorem natCast_mul_norm_neg_one_pow_div_le (k : ℕ) :
     (p : ℝ) * ‖((-1) ^ k / (k + 1) : ℚ_[p])‖ ≤ weight p 1 (k + 1) := by
-  have := natCast_mul_norm_inv_natCast_le_weight_one (p := p) (k + 1)
-  rw [Nat.cast_succ, norm_inv] at this
-  rwa [norm_div, norm_pow, norm_neg, norm_one, one_pow, one_div]
+  simpa using natCast_mul_norm_inv_natCast_le_weight_one (p := p) (k + 1)
 
 variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
   [IsUltrametricDist E] [CompleteSpace E] [NormedSpace ℚ_[p] E] {r : ℝ≥0}
@@ -190,35 +175,27 @@ private theorem mahlerEquiv_symm_derivSeq (f : ClassC p E (r + 1)) (m : ℕ) :
       derivCoeff f.toContinuousMap m := by
   rw [LinearIsometryEquiv.apply_symm_apply, derivSeq, ZeroAtInftyContinuousMap.coe_mkOfDiscrete]
 
-/-- The derivative of `f`, the function of class `C^r` with Mahler coefficients
-`derivCoeff f`. -/
-private def derivFun (f : ClassC p E (r + 1)) : ClassC p E r :=
+/-- The derivative of `f`, the function of class `C^r` whose `m`-th Mahler coefficient is
+`∑_{k ≥ 0} (-1)ᵏ / (k + 1) • a_{m + k + 1}(f)`. It is the underlying function of
+`TauCeti.ClassC.derivative S` for every ring of scalars `S` (`TauCeti.ClassC.derivative_apply`). -/
+protected def deriv (f : ClassC p E (r + 1)) : ClassC p E r :=
   ⟨(mahlerEquiv E).symm (derivSeq f), by
     simpa only [mahlerEquiv_symm_derivSeq] using tendsto_weight_mul_norm_derivCoeff f⟩
 
-private theorem mahlerEquiv_derivFun (f : ClassC p E (r + 1)) (m : ℕ) :
-    mahlerEquiv E (derivFun f).toContinuousMap m = derivCoeff f.toContinuousMap m :=
+private theorem mahlerEquiv_deriv (f : ClassC p E (r + 1)) (m : ℕ) :
+    mahlerEquiv E (ClassC.deriv f).toContinuousMap m = derivCoeff f.toContinuousMap m :=
   mahlerEquiv_symm_derivSeq f m
 
-private theorem norm_derivFun_le (f : ClassC p E (r + 1)) :
-    ‖derivFun f‖ ≤ (p : ℝ)⁻¹ * ‖f‖ :=
+private theorem norm_deriv_le (f : ClassC p E (r + 1)) :
+    ‖ClassC.deriv f‖ ≤ (p : ℝ)⁻¹ * ‖f‖ :=
   norm_le_iff.2 fun m ↦ by
-    rw [mahlerEquiv_derivFun]
+    rw [mahlerEquiv_deriv]
     exact weight_mul_norm_derivCoeff_le _ m (norm_nonneg f) fun n _ ↦
       weight_mul_norm_mahlerEquiv_le_norm f n
 
 section Scalar
 
 variable (S : Type*) [SeminormedRing S] [Module S E] [IsBoundedSMul S E]
-
-omit [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] in
-/-- A bounded action on `E` commutes with `ℚ_p`: `c • ·` is additive and continuous, hence
-`ℚ`-linear and, by density, `ℚ_p`-linear. -/
-private theorem smul_comm_padic (c : S) (q : ℚ_[p]) (a : E) : c • q • a = q • c • a :=
-  congrFun ((Padic.denseRange_ratCast p).equalizer
-    ((continuous_const_smul c).comp (continuous_id.smul continuous_const))
-    (continuous_id.smul continuous_const)
-    (funext fun q ↦ map_ratCast_smul (DistribSMul.toAddMonoidHom E c) ℚ_[p] ℚ_[p] q a)) q
 
 private theorem derivCoeff_smul (c : S) (f : ClassC p E (r + 1)) (m : ℕ) :
     derivCoeff (c • f).toContinuousMap m = c • derivCoeff f.toContinuousMap m := by
@@ -234,24 +211,29 @@ and it differentiates `f` (`TauCeti.ClassC.exists_norm_sub_sub_smul_derivative_l
 `S`-linear for every seminormed ring `S` acting boundedly on `E`, and has norm at most `p⁻¹`. -/
 def derivative : ClassC p E (r + 1) →L[S] ClassC p E r :=
   LinearMap.mkContinuous
-    { toFun := derivFun
+    { toFun := ClassC.deriv
       map_add' f g := toContinuousMap_injective <| (mahlerEquiv E).injective <|
         ZeroAtInftyContinuousMap.ext fun m ↦ by
-          rw [toContinuousMap_add, map_add, add_apply, mahlerEquiv_derivFun,
-            mahlerEquiv_derivFun, mahlerEquiv_derivFun, derivCoeff_add]
+          rw [toContinuousMap_add, map_add, add_apply, mahlerEquiv_deriv,
+            mahlerEquiv_deriv, mahlerEquiv_deriv, derivCoeff_add]
       map_smul' c f := toContinuousMap_injective <| (mahlerEquiv E).injective <|
         ZeroAtInftyContinuousMap.ext fun m ↦ by
           rw [RingHom.id_apply, toContinuousMap_smul, mahlerEquiv_smul,
-            smul_apply, mahlerEquiv_derivFun, mahlerEquiv_derivFun,
+            smul_apply, mahlerEquiv_deriv, mahlerEquiv_deriv,
             derivCoeff_smul] }
-    (p : ℝ)⁻¹ norm_derivFun_le
+    (p : ℝ)⁻¹ norm_deriv_le
+
+/-- The derivative does not depend on the ring of scalars: it is `TauCeti.ClassC.deriv`. -/
+@[simp]
+theorem derivative_apply (f : ClassC p E (r + 1)) : derivative S f = ClassC.deriv f :=
+  LinearMap.mkContinuous_apply _ _ _ f
 
 /-- **The Mahler coefficients of the derivative**: the `m`-th Mahler coefficient of `f'` is the sum
 of the series `∑_{k ≥ 0} (-1)ᵏ / (k + 1) • a_{m + k + 1}(f)`. -/
 theorem hasSum_mahlerEquiv_derivative (f : ClassC p E (r + 1)) (m : ℕ) :
     HasSum (fun k : ℕ ↦ ((-1) ^ k / (k + 1) : ℚ_[p]) • mahlerEquiv E f.toContinuousMap (m + k + 1))
       (mahlerEquiv E (derivative S f).toContinuousMap m) := by
-  rw [show derivative S f = derivFun f from (rfl), mahlerEquiv_derivFun]
+  rw [derivative_apply, mahlerEquiv_deriv]
   exact (summable_derivTerm f m).hasSum
 
 theorem mahlerEquiv_derivative (f : ClassC p E (r + 1)) (m : ℕ) :
@@ -264,7 +246,7 @@ theorem mahlerEquiv_derivative (f : ClassC p E (r + 1)) (m : ℕ) :
 For `r = 0` the bound is attained by `f(x) = x`. -/
 theorem norm_derivative_le (f : ClassC p E (r + 1)) :
     ‖derivative S f‖ ≤ (p : ℝ)⁻¹ * ‖f‖ :=
-  norm_derivFun_le f
+  derivative_apply S f ▸ norm_deriv_le f
 
 /-- **The derivative of a Mahler function**:
 `d/dx (binom(x, n) • a) = ∑_{j < n} (-1)ʲ / (j + 1) • binom(x, n - (j + 1)) • a`. -/
@@ -298,23 +280,10 @@ private theorem derivative_mahlerTerm_apply (a : E) (n : ℕ) (x : ℤ_[p]) :
       ∑ j ∈ Finset.range n, ((-1) ^ j / (j + 1) : ℚ_[p]) • Ring.choose x (n - (j + 1)) • a := by
   have hsum (s : Finset ℕ) (g : ℕ → ClassC p E r) : (∑ j ∈ s, g j) x = ∑ j ∈ s, g j x :=
     map_sum (FunLike.evalAddMonoidHom (ClassC p E r) x) g s
-  simp [derivative_mahlerTerm, hsum]
+  rw [derivative_mahlerTerm]
+  simp [hsum]
 
 /-! ### The derivative differentiates -/
-
-omit [IsUltrametricDist E] [CompleteSpace E] in
-/-- The bounded `ℤ_p`-action on `E` is the restriction of the `ℚ_p`-action: the two agree on `ℕ`,
-which is dense in `ℤ_p`. -/
-private theorem padicInt_smul_eq (c : ℤ_[p]) (v : E) : c • v = (c : ℚ_[p]) • v := by
-  have h₁ : Continuous fun c : ℤ_[p] ↦ c • v := continuous_id.smul continuous_const
-  have h₂ : Continuous fun c : ℤ_[p] ↦ (c : ℚ_[p]) • v :=
-    continuous_subtypeVal.smul continuous_const
-  refine congrFun (PadicInt.denseRange_natCast.equalizer h₁ h₂ (funext fun n ↦ ?_)) c
-  simp only [Function.comp_apply, PadicInt.coe_natCast, Nat.cast_smul_eq_nsmul]
-
-omit [IsUltrametricDist E] [CompleteSpace E] in
-private theorem norm_padicInt_smul (c : ℤ_[p]) (v : E) : ‖c • v‖ = ‖c‖ * ‖v‖ := by
-  rw [padicInt_smul_eq, norm_smul, norm_coe]
 
 /-- The first-order remainder of a Mahler function, by the Chu–Vandermonde identity. -/
 private theorem mahlerTerm_sub_sub_smul_derivative (a : E) (n : ℕ) (x d : ℤ_[p]) :
@@ -330,7 +299,8 @@ private theorem mahlerTerm_sub_sub_smul_derivative (a : E) (n : ℕ) (x d : ℤ_
   rw [derivative_mahlerTerm_apply, mahlerTerm_apply, mahlerTerm_apply, ← sub_smul, hV,
     Finset.sum_smul, Finset.smul_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [mul_smul, sub_smul, padicInt_smul_eq (Ring.choose d (j + 1)), padicInt_smul_eq d, smul_smul,
+  rw [mul_smul, sub_smul, padicInt_smul_eq_padic_smul (Ring.choose d (j + 1)),
+    padicInt_smul_eq_padic_smul d, smul_smul,
     mul_comm]
 
 /-- The first-order remainder of the Mahler function `x ↦ binom(x, n) • a` is at most `C ‖a‖` if
