@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
 public import TauCeti.CategoryTheory.Yoneda
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Lifts
 import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Basic
+import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Smooth
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 
 /-!
