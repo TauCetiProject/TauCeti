@@ -153,7 +153,7 @@ function is `0`. -/
 theorem _root_.ProbabilityTheory.HasLaw.integral_compoundPoissonMeasure
     (hX : HasLaw X (compoundPoissonMeasure r μ) P) :
     ∫ ω, X ω ∂P = (r : ℝ) • ∫ x, x ∂μ := by
-  rw [hX.integral_eq_of_opensMeasurableSpace, integral_id_compoundPoissonMeasure]
+  rw [hX.integral_eq', integral_id_compoundPoissonMeasure]
 
 end Normed
 

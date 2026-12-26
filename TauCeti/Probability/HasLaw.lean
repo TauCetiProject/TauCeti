@@ -66,7 +66,7 @@ representations.
   equivalence;
 * `ProbabilityTheory.HasLaw.ae` — almost-everywhere properties of a law transfer to any random
   variable with that law, without requiring the property to be measurable;
-* `ProbabilityTheory.HasLaw.integral_eq_of_opensMeasurableSpace` — the integral of a random
+* `ProbabilityTheory.HasLaw.integral_eq'` — the integral of a random
   variable is the integral of the identity against its law, with no second countability assumed;
 * `ProbabilityTheory.HasLaw.integrable_comp_iff` — integrability of a measurable observable is
   equivalent under a random variable and its law;
@@ -207,7 +207,7 @@ theorem _root_.ProbabilityTheory.HasLaw.measureReal_le_eq_cdf
 /-- The integral of a random variable is the integral of the identity against its law. Unlike
 `ProbabilityTheory.HasLaw.integral_eq`, this needs no second countability of the codomain. If the
 random variable is not integrable, both sides are `0`. -/
-theorem _root_.ProbabilityTheory.HasLaw.integral_eq_of_opensMeasurableSpace {Ω E : Type*}
+theorem _root_.ProbabilityTheory.HasLaw.integral_eq' {Ω E : Type*}
     [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
     [OpensMeasurableSpace E] {P : Measure Ω} {μ : Measure E} {X : Ω → E} (hX : HasLaw X μ P) :
     ∫ ω, X ω ∂P = ∫ x, x ∂μ :=
