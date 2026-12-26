@@ -156,7 +156,7 @@ end YoungTableau
 
 section OneRow
 
-variable (k : Type) [CommRing k] [Algebra ℚ k] (n : ℕ) {μ : YoungDiagram}
+variable (k : Type u) [CommRing k] [Algebra ℚ k] (n : ℕ) {μ : YoungDiagram}
 
 /-- The symmetrization, as an intertwining map of the symmetric power of the standard
 representation with its tensor power. -/

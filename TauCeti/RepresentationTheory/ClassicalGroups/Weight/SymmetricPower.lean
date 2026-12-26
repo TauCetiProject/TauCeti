@@ -91,11 +91,13 @@ public section
 open Matrix
 open scoped TensorProduct
 
+universe u
+
 namespace TauCeti
 
 section CommRing
 
-variable {k : Type} [CommRing k] {n d : ℕ}
+variable {k : Type u} [CommRing k] {n d : ℕ}
 
 /-! ### The products of standard basis vectors are weight vectors -/
 
@@ -142,7 +144,7 @@ Here the coefficients must separate weights, in the sense that `l ↦ weightChar
 
 section IsCancelMulZero
 
-variable {k : Type} [CommRing k] [IsCancelMulZero k] {n d : ℕ}
+variable {k : Type u} [CommRing k] [IsCancelMulZero k] {n d : ℕ}
 
 /-- **The weight spaces of a symmetric power of the standard representation are the coordinate
 lines of the symmetric-power basis**: the weight-`l` space of `Symᵈ(kⁿ)`, for `l` the multiplicity
@@ -188,7 +190,7 @@ end IsCancelMulZero
 
 section Field
 
-variable {k : Type} [Field k] {n d : ℕ}
+variable {k : Type u} [Field k] {n d : ℕ}
 
 /-- **A symmetric power of the standard representation is the internal direct sum of its weight
 spaces.** -/
