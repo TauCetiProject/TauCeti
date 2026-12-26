@@ -138,7 +138,7 @@ theorem isFreeGroup_of_forall_disjoint_conj (U : Subgroup (CoprodI M))
   rw [GTree.stabilizer_comap_vertex]
   rcases hV y with h | ⟨i, g, hg⟩
   · rw [h, MonoidHom.comap_bot, U.ker_subtype]
-  · rw [← hg, stabilizer_smul_eq_stabilizer_map_conj, ht, ← subgroupOf, subgroupOf_eq_bot]
+  · rw [← hg, stabilizer_smul_eq_stabilizer_map_conj, ht, comap_subtype, subgroupOf_eq_bot]
     exact (hU i g).symm
 
 /-- **A torsion-free subgroup of a free product of torsion groups is free.** -/

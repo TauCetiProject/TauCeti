@@ -50,7 +50,7 @@ index.
 * `Matrix.SpecialLinearGroup.index_map_mk'_of_neg_one_mem` and
   `Matrix.SpecialLinearGroup.two_mul_index_map_mk'_of_neg_one_notMem`: the index of the image in
   `PSL(2, R)` of a subgroup of `SL(2, R)`.
-* `Matrix.SpecialLinearGroup.injective_domRestrict_mk'_of_neg_one_notMem`: a subgroup of
+* `Matrix.SpecialLinearGroup.domRestrict_mk'_injective_of_neg_one_notMem`: a subgroup of
   `SL(2, R)` not containing `-I` maps isomorphically onto its image in `PSL(2, R)`.
 * `Matrix.SpecialLinearGroup.finiteIndex_map_mk'_center_iff`: that image has finite index exactly
   when the subgroup does.
@@ -343,7 +343,7 @@ theorem two_mul_index_map_mk'_of_neg_one_notMem
 /-- The projection `SL(2, R) → PSL(2, R)` is injective on a subgroup `Γ` not containing `-I`: its
 kernel is the centre `{±I}`. So `Γ` is isomorphic to its image, by `MonoidHom.ofInjective` and
 `MonoidHom.domRestrict_range`. -/
-theorem injective_domRestrict_mk'_of_neg_one_notMem
+theorem domRestrict_mk'_injective_of_neg_one_notMem
     (h : (-1 : SpecialLinearGroup (Fin 2) R) ∉ Γ) :
     Function.Injective
       ((QuotientGroup.mk' (center (SpecialLinearGroup (Fin 2) R))).domRestrict Γ) := by

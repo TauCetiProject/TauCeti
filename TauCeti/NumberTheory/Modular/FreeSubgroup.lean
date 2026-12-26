@@ -42,7 +42,7 @@ well.
 ## Main results
 
 * `Subgroup.isFreeGroup_of_isMulTorsionFree_psl2z`: a torsion-free subgroup of `PSL(2, ℤ)` is
-  free.
+  free (an instance).
 * `Subgroup.six_mul_rank_eq_index_add_six_psl2z`: its rank `r` and finite index `n` satisfy
   `6 r = n + 6`.
 * `Subgroup.nonempty_freeGroupBasis_of_isMulTorsionFree_psl2z`: it has a free basis indexed by
@@ -67,7 +67,7 @@ open TauCeti TauCeti.ModularGroup TauCeti.CongruenceSubgroup
 /-- **A torsion-free subgroup of `PSL(2, ℤ)` is free.** The modular group is the free product
 `ℤ/2 ∗ ℤ/3` of two finite groups (`TauCeti.ModularGroup.psl2zEquivCoprodI`), and a torsion-free
 subgroup of a free product of torsion groups is free. No finiteness of the index is needed. -/
-theorem isFreeGroup_of_isMulTorsionFree_psl2z (Γ : Subgroup PSL(2, ℤ)) [IsMulTorsionFree Γ] :
+instance isFreeGroup_of_isMulTorsionFree_psl2z (Γ : Subgroup PSL(2, ℤ)) [IsMulTorsionFree Γ] :
     IsFreeGroup Γ := by
   let f : PSL(2, ℤ) →* _ := psl2zEquivCoprodI.toMonoidHom
   let e := (Γ.equivMapOfInjective f psl2zEquivCoprodI.injective).symm
@@ -82,7 +82,6 @@ theorem isFreeGroup_of_isMulTorsionFree_psl2z (Γ : Subgroup PSL(2, ℤ)) [IsMul
 `n` is free of rank `r` with `6 r = n + 6`, that is, `r = 1 + n / 6`; in particular `6 ∣ n`. -/
 theorem six_mul_rank_eq_index_add_six_psl2z (Γ : Subgroup PSL(2, ℤ)) [Γ.FiniteIndex]
     [IsMulTorsionFree Γ] : 6 * Group.rank Γ = Γ.index + 6 := by
-  have := Γ.isFreeGroup_of_isMulTorsionFree_psl2z
   have h := Γ.rank_sub_one_mul_index_eq_rank_sub_one_mul_index (GammaProjective 2)
   rw [rank_GammaProjective_two, GammaProjective_index_two] at h
   omega
@@ -92,7 +91,6 @@ of finite index `n` has a free basis indexed by `Fin (1 + n / 6)`. -/
 theorem nonempty_freeGroupBasis_of_isMulTorsionFree_psl2z (Γ : Subgroup PSL(2, ℤ))
     [Γ.FiniteIndex] [IsMulTorsionFree Γ] :
     Nonempty (FreeGroupBasis (Fin (1 + Γ.index / 6)) Γ) := by
-  have := Γ.isFreeGroup_of_isMulTorsionFree_psl2z
   let b := IsFreeGroup.basis Γ
   have := b.finite_of_fg
   have hcard : Nat.card (IsFreeGroup.Generators Γ) = 1 + Γ.index / 6 := by
@@ -104,10 +102,6 @@ theorem nonempty_freeGroupBasis_of_isMulTorsionFree_psl2z (Γ : Subgroup PSL(2, 
 end Subgroup
 
 namespace TauCeti.ModularGroup
-
-/-- The commutator subgroup of `PSL(2, ℤ)` is a free group. -/
-instance isFreeGroup_commutator : IsFreeGroup (commutator PSL(2, ℤ)) :=
-  (commutator PSL(2, ℤ)).isFreeGroup_of_isMulTorsionFree_psl2z
 
 /-- The commutator subgroup of `PSL(2, ℤ)`, torsion-free of index `6`, is free of rank two. -/
 theorem rank_commutator : Group.rank (commutator PSL(2, ℤ)) = 2 := by

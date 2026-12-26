@@ -240,7 +240,7 @@ theorem GammaProjective_two_eq_map_sanovSubgroup :
 /-- `GammaProjective 2` is isomorphic to Sanov's subgroup, through the projection
 `SL(2, ℤ) → PSL(2, ℤ)`, which is injective on Sanov's subgroup since it does not contain `-I`. -/
 noncomputable def sanovSubgroupEquivGammaProjectiveTwo : sanovSubgroup ≃* GammaProjective 2 :=
-  (MonoidHom.ofInjective (Matrix.SpecialLinearGroup.injective_domRestrict_mk'_of_neg_one_notMem
+  (MonoidHom.ofInjective (Matrix.SpecialLinearGroup.domRestrict_mk'_injective_of_neg_one_notMem
     neg_one_notMem_sanovSubgroup)).trans
     (MulEquiv.subgroupCongr ((MonoidHom.domRestrict_range _ _).trans
       GammaProjective_two_eq_map_sanovSubgroup.symm))
