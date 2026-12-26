@@ -67,8 +67,8 @@ theorem heightLe_inv_rpow_mul_prod_quotientRatio {c : ℝ} {θ : PrimePadicIso �
             else 1 : ℝ) : ℂ))⁻¹)
       ((2 ^ D.e) ^ 2 * (5 * 3 ^ D.e') * c) := by
   set A := (Finset.Icc 1 (2 ^ D.e) ×ˢ Finset.Icc 1 (2 ^ D.e)).filter (fun p : ℕ × ℕ ↦ p.1 < p.2)
-  let F (p : ℕ × ℕ) : Twists → ℝ :=
-    if hp : p.1 < p.2 ∧ p.2 ≤ 2 ^ D.e then D.quotientRatio W ϖ hp.1 hp.2 else fun _ ↦ 1
+  let F (p : ℕ × ℕ) (y : Twists) : ℝ :=
+    if hp : p.1 < p.2 ∧ p.2 ≤ 2 ^ D.e then D.quotientRatio W ϖ hp.1 hp.2 y else 1
   have hF : ∀ p ∈ A, CriticalPair.IsRamifiedRatio (P.hostCMType (22 * D.e))
       D.auxiliaryPrimePlaces (5 * 3 ^ D.e') (4 * D.b) ϖ (F p) := by
     intro p hp
@@ -83,12 +83,8 @@ theorem heightLe_inv_rpow_mul_prod_quotientRatio {c : ℝ} {θ : PrimePadicIso �
   · push_cast
     gcongr
     exact_mod_cast hA
-  · congr 4
-    · push_cast
-      rfl
-    · refine Finset.prod_congr rfl fun p _ ↦ ?_
-      simp only [F]
-      split_ifs <;> rfl
+  · push_cast
+    simp only [F]
 
 /-- **Heights of the inverse turn ratio product.** For a family `θ` of `m`-fold twists with small
 ratios of height at most `c ≥ 0`, `m = 2 ^ D.e`, and an integer `e`, the family
@@ -110,6 +106,6 @@ theorem heightLe_inv_rpow_mul_prod_turnRatio {c : ℝ} {θ : PrimePadicIso → T
     fun ι ↦ le_of_eq ?_
   · simp [Finset.card_univ, sq]
   · push_cast
-    rfl
+    simp
 
 end TauCeti.OneSidedBound.AdmissibleData
