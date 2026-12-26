@@ -213,8 +213,9 @@ theorem continuous_zpow {X : Type*} [TopologicalSpace X]
       continuousAt_of_comp_eq_id hc.continuousAt (.of_forall hl) (hr x₀)
   cases k with
   | ofNat j =>
-    simpa using continuous_mk_congr (m' := ((Int.ofNat j : ℤ) : ℝ) * m) (by simp)
-      (continuous_pow hA hc j)
+    simpa only [Int.ofNat_eq_natCast, zpow_natCast, Units.val_pow_eq_pow_val] using
+      continuous_mk_congr (m' := ((Int.ofNat j : ℤ) : ℝ) * m)
+        (by rw [Int.ofNat_eq_natCast, Int.cast_natCast]) (continuous_pow hA hc j)
   | negSucc j =>
     simpa only [zpow_negSucc, ← inv_pow, Units.val_pow_eq_pow_val] using
       continuous_mk_congr (m' := ((Int.negSucc j : ℤ) : ℝ) * m) (by push_cast; ring)

@@ -134,6 +134,15 @@ private theorem exists_seq_tendsto_prod {M : Type*} [Monoid M] [TopologicalSpace
       (fun j ↦ (dist_comm _ _).trans_le (hz1 j)) ?_)
     exact tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
 
+/-- The product of the first `j + k` terms of a sequence is the product of the first `j` terms times
+the product of the next `k` terms. -/
+private theorem prod_map_range_add {M : Type*} [Monoid M] (f : ℕ → M) (j k : ℕ) :
+    ((List.range (j + k)).map f).prod =
+      ((List.range j).map f).prod * ((List.range k).map fun i ↦ f (j + i)).prod := by
+  induction k with
+  | zero => rw [add_zero, List.range_zero, List.map_nil, List.prod_nil, mul_one]
+  | succ k ih => rw [← add_assoc, List.prod_range_succ, ih, List.prod_range_succ, mul_assoc]
+
 /-- If the units of a completely metrizable monoid form a neighbourhood of `1`, then inversion is
 continuous at `1`. -/
 private theorem eventually_forall_units_val_eq_inv_mem {M : Type*} [Monoid M] [TopologicalSpace M]
@@ -146,21 +155,24 @@ private theorem eventually_forall_units_val_eq_inv_mem {M : Type*} [Monoid M] [T
     (S := {x | ∃ u : Mˣ, ↑u = x ∧ ↑u⁻¹ ∉ U}) h hS
   choose u hux huU using hxS
   let v (j : ℕ) : Mˣ := ((List.range j).map u).prod
-  have hv (j : ℕ) : ((List.range j).map fun i ↦ x (0 + i)).prod = v j := by
-    simp [v, ← hux, ← Units.coeHom_apply, map_list_prod, Function.comp_def]
-  have hvw : Tendsto (fun j ↦ (v j : M)) atTop (𝓝 w) := by simpa only [hv, hw] using hz 0
+  have hv (j : ℕ) : ((List.range j).map x).prod = v j := by
+    simpa only [List.map_map, Function.comp_def, Units.coeHom_apply, hux] using
+      (map_list_prod (Units.coeHom M) ((List.range j).map u)).symm
+  have hz0 : Tendsto (fun j ↦ ((List.range j).map x).prod) atTop (𝓝 w) := by
+    simpa only [zero_add, hw] using hz 0
+  have hvw : Tendsto (fun j ↦ (v j : M)) atTop (𝓝 w) := hz0.congr hv
   -- As `w = u 0 * ⋯ * u (j - 1) * u j * z (j + 1)`, the inverses `(u j)⁻¹` tend to `1`.
   have hvz (j : ℕ) : (v j * u j : M) * z (j + 1) = w := by
-    have := ((tendsto_add_atTop_iff_nat (j + 1)).2 (hz 0))
-    rw [← hw] at this
-    refine tendsto_nhds_unique (((hz (j + 1)).const_mul _).congr fun k ↦ ?_) this
-    rw [add_comm k, List.range_add, List.map_append, List.prod_append, hv, List.map_map]
-    simp [v, List.range_succ, Function.comp_def]
+    refine tendsto_nhds_unique (((hz (j + 1)).const_mul _).congr fun k ↦ ?_)
+      ((tendsto_add_atTop_iff_nat (j + 1)).2 hz0)
+    rw [add_comm k, prod_map_range_add, List.prod_range_succ, hv, hux]
   have hu (j : ℕ) : z (j + 1) * ↑w⁻¹ * v j = ↑(u j)⁻¹ := by
     rw [← Units.mul_right_inj (v j * u j), Units.val_mul, ← mul_assoc, ← mul_assoc, hvz]
     simp
+  have hw1 : (1 : M) * ↑w⁻¹ * w = 1 := by rw [one_mul, Units.inv_mul]
   have : Tendsto (fun j ↦ (↑(u j)⁻¹ : M)) atTop (𝓝 1) := by
-    simpa [hu] using ((hz1.comp (tendsto_add_atTop_nat 1)).mul_const ↑w⁻¹).mul hvw
+    rw [← hw1]
+    exact (((hz1.comp (tendsto_add_atTop_nat 1)).mul_const ↑w⁻¹).mul hvw).congr hu
   obtain ⟨j, hj⟩ := (this.eventually_mem hU).exists
   exact huU j hj
 
@@ -187,7 +199,8 @@ theorem IsOpenUnits.of_isUnit_mem_nhds_one {M : Type*} [Monoid M] [TopologicalSp
       refine mem_inf_principal.2 ?_
       filter_upwards [(hu u).eventually (eventually_forall_units_val_eq_inv_mem h hWu)] with x hx
       rintro ⟨w, rfl⟩
-      simpa [hf, ← Units.val_mul] using hx (u⁻¹ * w) (Units.val_mul _ _)
+      have hxw : (↑(u⁻¹ * w)⁻¹ : M) * ↑u⁻¹ ∈ W := hx (u⁻¹ * w) (Units.val_mul _ _)
+      rwa [← Units.val_mul, mul_inv_rev, inv_inv, mul_inv_cancel_right, ← hf] at hxw
     · rintro _ ⟨u, rfl⟩
       filter_upwards [hu u h] with x hx
       exact (Units.isUnit_units_mul u⁻¹ x).1 hx
