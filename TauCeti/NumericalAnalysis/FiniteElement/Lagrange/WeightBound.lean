@@ -8,7 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.TraceEstimate
-import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.NumericalAnalysis.FiniteElement.FacetTrace
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
@@ -37,7 +37,7 @@ weight:
   moments are bounded by `C h_K^(-d/p) (‖u‖_{Lᵖ(K)} + h_K ‖∇u‖_{Lᵖ(K)})` in dimension `d`;
 * `TauCeti.SimplicialMesh.exists_abs_le_of_isScottZhangNodeFunctional`: for each Scott–Zhang
   nodal functional, some cell containing the node satisfies this bound whenever that cell
-meets the shape condition.
+  meets the shape condition; in dimension one every cell containing the node does.
 
 The weight bound uses `g` itself as a test polynomial. Writing `ĝ = g ∘ F_K` and `M = max |ĝ|` on
 `S`, the reference estimate gives `M² ≤ C ∫_S ĝ²`, the cell map changes `∫ ĝ²` (the squared `L²`
@@ -349,28 +349,21 @@ theorem exists_abs_setIntegral_cellOpen_mul_le {d : ℕ} [NeZero d] (k : ℕ) (�
     (w := v) (hμ ▸ Lp.memLp v)
   rwa [← hμ, ← Lp.norm_def] at hm
 
-/-- A polynomial is, on every open simplex, the value of a first-order Sobolev function. -/
-private theorem exists_value_ae_eq_of_mem_polynomialsDegLE {d k : ℕ}
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) {f : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hf : f ∈ polynomialsDegLE (Fin d) k) :
-    ∃ w : W1p volume K.cellOpen p,
-      W1p.value w =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f :=
-  (W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact isOpen_univ
-    (contDiff_of_mem_polynomialsDegLE hf).contDiffOn K.isCompact_closedInterior
-    K.cellOpen_subset_closedInterior (subset_univ _)).imp fun _ h ↦ h.1
-
 namespace SimplicialMesh
 
 /-- **Stability of the Scott–Zhang degrees of freedom.** Let `1 ≤ p < ∞`, `k` and `σ` be given.
 There is `C ≥ 0` such that on every mesh of `ℝⁿ⁺¹`, each Scott–Zhang nodal functional `L`
 at a node `a` admits a cell `K` containing `a` such that, whenever `K` satisfies the shape
 bound, `|L u| ≤ C h_K^(-(n + 1)/p) (‖u‖_{Lᵖ(K)} + h_K ‖∇u‖_{Lᵖ(K)})` for every
-`u ∈ W^{1,p}`. -/
+`u ∈ W^{1,p}`. In dimension one every cell `K` containing `a` has this property: a facet is a
+point, the traces of `u` at `a` from the two cells containing it agree, and a node on no facet lies
+in one cell only. -/
 theorem exists_abs_le_of_isScottZhangNodeFunctional (hp : p ≠ ⊤) (k : ℕ) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh (n + 1),
       ∀ {a : M.globalNodes k} {L : StrongDual ℝ (W1p volume M.domainOpens p)},
-        M.IsScottZhangNodeFunctional hp a L → ∃ i, a.val ∈ (M.cell i).closedInterior ∧
-          ∀ (_ : (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) (u : W1p volume M.domainOpens p),
+        M.IsScottZhangNodeFunctional hp a L → ∃ i₀, a.val ∈ (M.cell i₀).closedInterior ∧
+          ∀ i, a.val ∈ (M.cell i).closedInterior → i = i₀ ∨ n = 0 →
+          (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball → ∀ u : W1p volume M.domainOpens p,
             let v := W1p.restrictL (M.cellOpen_le_domainOpens i) u
             let h := (M.cell i).cellDiam
             |L u| ≤ C * h ^ (-((n + 1) * (1 / p).toReal)) *
@@ -378,37 +371,36 @@ theorem exists_abs_le_of_isScottZhangNodeFunctional (hp : p ≠ ⊤) (k : ℕ) (
   obtain ⟨Cf, hCf, hfacet⟩ := exists_abs_setIntegral_mul_facetTrace_le (n := n) hp k σ
   obtain ⟨Cc, hCc, hcell⟩ := exists_abs_setIntegral_cellOpen_mul_le (d := n + 1) (p := p) k σ
   refine ⟨Cf + Cc, by positivity, fun M a L hL ↦ ?_⟩
-  cases hL with
-  | facet i j ha _ g T hT hrep =>
-    refine ⟨i, (M.cell i).closedInterior_faceOpposite_subset_closedInterior j ha, fun hshape u ↦ ?_⟩
-    set F := ((M.cell i).faceOpposite j).closedInterior
-    have hrep' := (a.val.integral_moment_eq_eval_iff
-      (R := fun (w : W1p volume (M.cell i).cellOpen p) (f : polynomialsDegLE (Fin (n + 1)) k) ↦
-        W1p.value w =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
-      g.val hT
-      (fun _ f hf ↦ (M.cell i).facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp j
-        (contDiff_of_mem_polynomialsDegLE (n := 0) f.property).continuous.continuousOn hf)
-      (fun f ↦ exists_value_ae_eq_of_mem_polynomialsDegLE (M.cell i) f.property)).mpr hrep
-    rw [ContinuousLinearMap.comp_apply, hT]
-    refine (hfacet _ hshape j ha g.property (fun f hf ↦ hrep' ⟨f, hf⟩) _).trans ?_
+  obtain ⟨i₀, j, ha, g, hg, hrep, hLu⟩ | ⟨i₀, ha, hface, g, hg, hrep, hLu⟩ := hL.exists_moment
+  · refine ⟨i₀, (M.cell i₀).closedInterior_faceOpposite_subset_closedInterior j ha,
+      fun i hai hi hshape u ↦ ?_⟩
+    -- The facet is also a facet of `i`, and the moment may be taken from `i`.
+    obtain ⟨b, hb, hu⟩ : ∃ b, ((M.cell i).faceOpposite b).closedInterior =
+        ((M.cell i₀).faceOpposite j).closedInterior ∧
+        L u = ∫ x in ((M.cell i).faceOpposite b).closedInterior, g x *
+          (M.cell i).facetTrace finrank_euclideanSpace_fin hp b
+            (W1p.restrictL (M.cellOpen_le_domainOpens i) u) x ∂μHE[n] := by
+      by_cases hii : i = i₀
+      · subst hii
+        exact ⟨j, rfl, hLu u⟩
+      obtain ⟨b, hb⟩ := M.exists_neighborFacet_eq_some_of_mem (hi.resolve_left hii) hii ha hai
+      exact ⟨b, M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hb,
+        (hLu u).trans (M.setIntegral_mul_facetTrace_eq_of_neighborFacet_eq_some hp hb u g)⟩
+    rw [hu]
+    refine (hfacet _ hshape b (hb ▸ ha) hg (hb ▸ hrep) _).trans ?_
     have hh := (M.cell i).cellDiam_nonneg
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (by linarith)
       (Real.rpow_nonneg hh _)) (by positivity)
-  | cell i ha _ g T hT hrep =>
-    refine ⟨i, ha, fun hshape u ↦ ?_⟩
-    have hrep' := (a.val.integral_moment_eq_eval_iff
-      (μ := volume.restrict ((M.cell i).cellOpen : Set _)) (v := fun v x ↦ v x)
-      (R := fun (v : Lp ℝ p (volume.restrict ((M.cell i).cellOpen : Set _)))
-          (f : polynomialsDegLE (Fin (n + 1)) k) ↦
-        v =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
-      g.val hT (fun _ _ h ↦ h) (fun f ↦ by
-        obtain ⟨w, hw⟩ := exists_value_ae_eq_of_mem_polynomialsDegLE (p := p) (M.cell i) f.property
-        exact ⟨W1p.value w, hw⟩)).mpr hrep
+  · refine ⟨i₀, ha, fun i hai _ hshape u ↦ ?_⟩
+    -- A point on no facet lies in one cell only.
+    obtain rfl : i = i₀ := by
+      by_contra hii
+      obtain ⟨b, hb⟩ := M.exists_closedInterior_inter_subset_faceOpposite hii
+      exact hface i b (hb ⟨hai, ha⟩)
     set v := W1p.restrictL (M.cellOpen_le_domainOpens i) u
-    simp only [ContinuousLinearMap.comp_apply]
-    rw [hT]
-    have h := hcell _ hshape ha g.property (fun f hf ↦ hrep' ⟨f, hf⟩) (W1p.value v)
+    have h := hcell _ hshape ha hg hrep (W1p.value v)
     push_cast at h
+    rw [hLu]
     refine h.trans ?_
     have hh := (M.cell i).cellDiam_nonneg
     have : 0 ≤ (M.cell i).cellDiam ^ (-((n + 1) * (1 / p).toReal)) := Real.rpow_nonneg hh _

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Cube
 public import TauCeti.Analysis.Sobolev.Wkp.BrambleHilbert
-public import TauCeti.NumericalAnalysis.FiniteElement.Cell
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 
 /-!
 # The Bramble–Hilbert lemma on cubes and simplices
