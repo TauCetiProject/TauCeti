@@ -23,7 +23,9 @@ nonreduced algebras, not just on field-valued points.
 The open carries a canonical map from the ambient block-big-cell coordinate algebra. This
 restricts the regular matrix LDU coordinates to the Chevalley open. It does not assert that
 these matrix factors lie in the negative-root-generated subgroup, the weight torus, and the
-positive-root-generated subgroup: that is an additional group-theoretic assertion. The construction
+positive-root-generated subgroup: that is an additional group-theoretic assertion, proved for the
+ranking by decreasing height in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism`. The construction
 permits tied ranks; for the usual big cell one uses an injective ranking compatible with dominance.
 
 The matrix open and its localization API are those of
