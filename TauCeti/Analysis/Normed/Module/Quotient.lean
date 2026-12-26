@@ -30,7 +30,10 @@ exactly the maps whose `toNormedAddGroupHom` is a normed quotient map
 (`ContinuousLinearMap.isMetricSurjection_iff_isQuotient`); precomposition with these maps preserves
 the operator norm (`ContinuousLinearMap.opNorm_comp_of_isQuotient`). Postcomposing a map
 with the quotient projection by a larger submodule does not increase its operator norm
-(`Submodule.norm_mkQL_comp_le_of_le`). A closed-subspace
+(`Submodule.norm_mkQL_comp_le_of_le`). If the norm of the composition of a map with the quotient
+projection by `S` is less than `c`, then the values of the map on the closed unit ball are at
+distance less than `c` from vectors of `S`
+(`Submodule.exists_mem_norm_sub_lt_of_norm_mkQL_comp_lt`). A closed-subspace
 quotient has a chosen bounded nonlinear right inverse with public bound constant two
 (`Submodule.quotientRightInverse`, `Submodule.quotientRightInverse_nnnorm`).
 
@@ -121,6 +124,15 @@ theorem norm_mkQL_comp_le (S : Submodule 𝕜₂ F) (f : E →SL[σ] F) :
 theorem nnnorm_mkQL_comp_le (S : Submodule 𝕜₂ F) (f : E →SL[σ] F) :
     ‖S.mkQL.comp f‖₊ ≤ ‖f‖₊ := by
   exact_mod_cast S.norm_mkQL_comp_le f
+
+/-- If a map followed by the quotient projection by `S` has operator norm less than `c`, then each
+of its values on the closed unit ball is at distance less than `c` from some vector of `S`. -/
+theorem exists_mem_norm_sub_lt_of_norm_mkQL_comp_lt {S : Submodule 𝕜₂ F} {f : E →SL[σ] F} {c : ℝ}
+    (h : ‖S.mkQL.comp f‖ < c) {x : E} (hx : ‖x‖ ≤ 1) : ∃ y ∈ S, ‖f x - y‖ < c := by
+  have hlt : Metric.infDist (f x) (S : Set F) < c := by
+    rw [← S.norm_mkQL_apply]
+    exact ((S.mkQL.comp f).unit_le_opNorm x hx).trans_lt h
+  simpa only [SetLike.mem_coe, dist_eq_norm] using (Metric.infDist_lt_iff ⟨0, S.zero_mem⟩).1 hlt
 
 /-- Postcomposing with the quotient projection by a larger submodule does not increase the
 operator norm: the larger quotient projection factors through the smaller one by a contraction. -/

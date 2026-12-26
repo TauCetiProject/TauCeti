@@ -324,13 +324,14 @@ theorem card_avoids_231 (n : ℕ) :
 
 end Avoids231
 
-/-- Exactly `Cₙ` permutations of `Fin n` avoid the pattern `132`, the reversal
-`finRotate 3 * Fin.revPerm` of `231`. -/
+/-- Exactly `Cₙ` permutations of `Fin n` avoid the pattern `132`, the transposition `Equiv.swap 1 2`
+of `Fin 3`, which is the reversal of `231`. -/
 theorem card_avoids_132 (n : ℕ) :
-    Nat.card {σ : Equiv.Perm (Fin n) // ¬σ.ContainsPattern (finRotate 3 * Fin.revPerm)} =
+    Nat.card {σ : Equiv.Perm (Fin n) // ¬σ.ContainsPattern (Equiv.swap (1 : Fin 3) 2)} =
       catalan n := by
-  rw [← card_avoids_231, Nat.card_congr ((Equiv.mulRight Fin.revPerm).subtypeEquiv fun σ =>
-    not_congr Equiv.Perm.containsPattern_mul_revPerm_iff.symm).symm]
+  rw [← card_avoids_231, ← Equiv.Perm.finRotate_three_mul_revPerm,
+    Nat.card_congr ((Equiv.mulRight Fin.revPerm).subtypeEquiv fun σ =>
+      not_congr Equiv.Perm.containsPattern_mul_revPerm_iff.symm).symm]
 
 /-- Exactly `Cₙ` permutations of `Fin n` avoid the pattern `213`, the complement
 `Fin.revPerm * finRotate 3` of `231`. -/

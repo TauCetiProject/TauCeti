@@ -195,11 +195,15 @@ theorem HasLocallyFiniteMass.mass_cone_ne_top (x₀ : E)
 variable [CompleteSpace F]
 
 /-- **Degree-zero cone boundary mass bound.** For a `0`-current `T` with compact support in `Ω`,
-`∂ (cone x₀ T) = T - (ev_{x₀})^* (augmentation T)` has mass at most `2 * mass T`. -/
+`∂ (cone x₀ T) = T - (ev_{x₀})^* (augmentation T)` has mass at most `2 * mass T`. Otherwise
+`cone x₀ T` is `0` by convention. -/
 theorem mass_cone_finZero_comp_extDerivCLM_le (x₀ : E)
-    {T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] V}
-    (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω) :
+    (T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] V) :
     mass ((cone x₀ T) ∘L TestFunction.extDerivCLM) ≤ 2 * mass T := by
+  by_cases hc : IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
+  swap
+  · simp [cone_of_not_isCompact_and_subset hc]
+  obtain ⟨hT, hTΩ⟩ := hc
   rw [two_mul]
   refine mass_le_iff.2 fun ω hω ↦ ?_
   rw [comp_apply, cone_extDerivCLM_finZero T hT hTΩ ω]
@@ -208,21 +212,19 @@ theorem mass_cone_finZero_comp_extDerivCLM_le (x₀ : E)
   have hωx₀ : ‖ω x₀‖ₑ ≤ 1 := by simpa [← ofReal_norm] using hω x₀
   exact haug.trans (mul_le_of_le_one_right zero_le hωx₀)
 
-/-- **Positive-degree cone boundary mass bound.** For a `(k + 1)`-current `T` with compact support
-in `Ω` and `dsupport T ⊆ Metric.ball x₀ r`,
+/-- **Positive-degree cone boundary mass bound.** For a `(k + 1)`-current `T` with
+`dsupport (∂ T) ⊆ Metric.ball x₀ r`,
 `mass (∂ (cone x₀ T)) ≤ mass T + ENNReal.ofReal (r / (k + 1)) * mass (∂ T)`. -/
 theorem mass_cone_comp_extDerivCLM_le_of_subset_ball (x₀ : E) {r : ℝ}
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] V}
-    (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω)
-    (hball : dsupport T ⊆ Metric.ball x₀ r) :
+    (hball : dsupport (T ∘L TestFunction.extDerivCLM) ⊆ Metric.ball x₀ r) :
     mass ((cone x₀ T) ∘L TestFunction.extDerivCLM) ≤
       mass T + ENNReal.ofReal (r / (k + 1)) * mass (T ∘L TestFunction.extDerivCLM) := by
-  rw [cone_comp_extDerivCLM T hT hTΩ, FunLike.coe_sub]
-  refine mass_sub_le.trans (add_le_add le_rfl ?_)
-  have hsub : dsupport (T ∘L TestFunction.extDerivCLM) ⊆ Metric.ball x₀ r := by
-    rw [coe_comp]
-    exact (dsupport_comp_extDerivCLM_subset T).trans hball
-  exact mass_cone_le_of_subset_ball x₀ hsub
+  by_cases hc : IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
+  swap
+  · simp [cone_of_not_isCompact_and_subset hc]
+  rw [cone_comp_extDerivCLM T hc.1 hc.2, FunLike.coe_sub]
+  exact mass_sub_le.trans (add_le_add le_rfl (mass_cone_le_of_subset_ball x₀ hball))
 
 /-- **The Euclidean cone over a locally normal current is normal**, with no geometric assumption on
 `Ω` or compactness hypothesis on `dsupport T`. -/
@@ -235,7 +237,7 @@ theorem IsLocallyNormal.isNormal_cone (x₀ : E) {T : 𝓓(Ω, E [⋀^Fin k]→L
     cases k with
     | zero =>
       exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hTN.mass_ne_top)
-        (mass_cone_finZero_comp_extDerivCLM_le x₀ hc.1 hc.2)
+        (mass_cone_finZero_comp_extDerivCLM_le x₀ T)
     | succ j =>
       obtain ⟨hM1, hM2⟩ := isNormal_succ_iff.1 hTN
       rw [cone_comp_extDerivCLM T hc.1 hc.2, FunLike.coe_sub]

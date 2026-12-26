@@ -117,7 +117,7 @@ theorem IsQuadraticTwistBy.hasSplitMultiplicativeReduction_minimal_iff [Henselia
     have h1 : W.IsQuadraticTwistBy E 1 :=
       (isQuadraticTwistBy_one_iff h2).mpr ⟨C₀⁻¹ * C⁻¹, by rw [mul_smul, ← hC, inv_smul_smul,
         ← hC₀, inv_smul_smul]⟩
-    exact h.unique (hW.j_ne_zero R) (hW.j_ne_1728 R) h1
+    exact h.unique (hW.j_ne_1728 R) h1
   · rintro rfl
     obtain ⟨C, hC⟩ := (isQuadraticTwistBy_one_iff h2).mp h
     exact HasSplitMultiplicativeReduction.of_isMinimal_smul R (C₀ * C)
@@ -155,7 +155,7 @@ private theorem IsQuadraticTwistBy.forall_mem_inertiaSubgroup_eq_one
   obtain ⟨C₁, hC₁⟩ := W.exists_smul_quadraticTwistOf_zero_neg_discrim_eq (-E₁.a₁) n
     (isUnit_iff_ne_zero.mpr h2)
   rw [neg_sq] at hC₁
-  obtain rfl : η' = η := IsQuadraticTwistBy.unique (hW.j_ne_zero 𝒪[K]) (hW.j_ne_1728 𝒪[K])
+  obtain rfl : η' = η := IsQuadraticTwistBy.unique (hW.j_ne_1728 𝒪[K])
     (.intro (Units.mk0 _ hc) ha hη' (C₀⁻¹ * C⁻¹ * C₁)
       (by rw [mul_smul, mul_smul, Units.val_mk0, hC₁, ← hC, inv_smul_smul, ← hC₀,
         inv_smul_smul])) h

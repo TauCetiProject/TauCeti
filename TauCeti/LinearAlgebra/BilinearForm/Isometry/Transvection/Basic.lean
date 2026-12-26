@@ -46,6 +46,12 @@ For the standard form `ω(x, y) = xᵀ J y` on `Fin (m + m) → R`, both this `T
 `TauCeti.GLSymplecticFin.toLin'_symplecticTransvection`), so the coordinate laws proved there are
 the laws below written in a symplectic basis.
 
+Let `h`, `h'` and `z` be pairwise orthogonal and let `c` be a scalar. The maps
+`S : x ↦ x + ω(x, z) h + (ω(x, h') + c ω(x, z)) z` and
+`S' : y ↦ y + ω(y, z) h' + (ω(y, h) + c ω(y, z)) z` satisfy `ω(S x, S' y) = ω(x, y)`
+(`LinearMap.BilinForm.IsAlt.apply_add_add_smul`). For `h = h'` they agree, and the map is an
+isometry, known as a Siegel transformation or Eichler transvection.
+
 ## Main declarations
 
 * `LinearMap.BilinForm.IsAlt.symplecticTransvection`: the transvection `T_v^r` as an isometry of
@@ -58,6 +64,7 @@ the laws below written in a symplectic basis.
   displacement line.
 * `LinearMap.BilinForm.IsAlt.exists_eq_symplecticTransvection`: the isometries with a
   fixed hyperplane are the symplectic transvections.
+* `LinearMap.BilinForm.IsAlt.apply_add_add_smul`: the identity `ω(S x, S' y) = ω(x, y)`.
 
 ## References
 
@@ -228,6 +235,19 @@ theorem symplecticTransvection_sub_one_sq_eq_zero (v : M) (r : R) :
     (((hω.symplecticTransvection v r : M ≃ₗ[R] M) : Module.End R M) - 1) ^ 2 = 0 :=
   LinearEquiv.sub_one_sq_eq_zero_of_mem_transvections
     (hω.symplecticTransvection_mem_transvections v r)
+
+include hω in
+/-- **Siegel transformations in pairs.** Let `h`, `h'` and `z` be pairwise orthogonal for the
+alternating form `ω`, and let `c` be a scalar. Then
+`x ↦ x + ω(x, z) h + (ω(x, h') + c ω(x, z)) z` in the first argument and the same map with `h` and
+`h'` exchanged in the second argument preserve `ω`. -/
+theorem apply_add_add_smul {h h' z : M} (hz : ω h z = 0) (hz' : ω h' z = 0) (hh : ω h h' = 0)
+    (c : R) (x y : M) :
+    ω (x + ω x z • h + (ω x h' + c * ω x z) • z) (y + ω y z • h' + (ω y h + c * ω y z) • z) =
+      ω x y := by
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, hz, hh,
+    hω.self_eq_zero z, ← hω.neg_eq y h, ← hω.neg_eq y z, ← hω.neg_eq h' z, hz']
+  ring
 
 end CommRing
 

@@ -23,6 +23,9 @@ This file records that factorization and the truncation bound it yields.
 
 * `MeasureTheory.Measure.pi_restrict_eq_pow_smul_pi_cond`: for `μ S ≠ ∞`, the product of copies
   of `μ` restricted to `S` is `μ S ^ card ι` times the product of copies of `μ[|S]`.
+* `MeasureTheory.Measure.pi_eq_pow_mul_pi_cond_of_subset_univ_pi`: for a σ-finite measure `μ`,
+  `μ S ≠ ∞`, and a set `B ⊆ univ.pi fun _ ↦ S`, the product measure of `B` under `μ`
+  equals `μ S ^ card ι` times its product measure under `μ[|S]`.
 * `MeasureTheory.Measure.pi_inter_setOf_forall_mem_iff_eq_mul`: for an event `A` that does not
   depend on the coordinates in `T`, the product measure of `A` together with the configuration
   "the coordinates outside `S` are exactly those in `T`" is the measure of the configuration
@@ -41,6 +44,8 @@ This file records that factorization and the truncation bound it yields.
 * `ProbabilityTheory.cond_pi_real_singleton`: the real mass of a point under a finite product
   measure conditioned on an event `s` is the product of the masses of the coordinates divided by
   the mass of `s` when the point is in `s`, and `0` otherwise.
+* `ProbabilityTheory.cond_pi_univ_pi`: a finite product measure conditioned on a box is the product
+  of the conditioned factors.
 
 ## Implementation notes
 
@@ -75,6 +80,21 @@ theorem pi_restrict_eq_pow_smul_pi_cond (μ : Measure α) (S : Set α) (hμS : �
     rw [ENNReal.smul_def, ENNReal.coe_toNNReal hμS, ProbabilityTheory.measure_smul_cond hμS]
   rw [hrestrict, Measure.pi_smul, Finset.prod_const, Finset.card_univ, ENNReal.smul_def,
     ENNReal.coe_pow, ENNReal.coe_toNNReal hμS]
+
+/-- For a σ-finite measure `μ`, a set `S` of finite measure, and a set
+`B ⊆ univ.pi fun _ ↦ S`, the product measure of `B` under `μ` equals `μ S ^ card ι` times its
+product measure under the conditional law `μ[|S]`. -/
+theorem pi_eq_pow_mul_pi_cond_of_subset_univ_pi (μ : Measure α) [SigmaFinite μ]
+    {S : Set α} (hμS : μ S ≠ ∞) {B : Set (ι → α)}
+    (hBS : B ⊆ univ.pi fun _ : ι ↦ S) :
+    Measure.pi (fun _ : ι ↦ μ) B =
+      μ S ^ Fintype.card ι * Measure.pi (fun _ : ι ↦ μ[|S]) B := by
+  calc Measure.pi (fun _ : ι ↦ μ) B
+      = (Measure.pi fun _ : ι ↦ μ).restrict (univ.pi fun _ : ι ↦ S) B :=
+        (Measure.restrict_eq_self _ hBS).symm
+    _ = μ S ^ Fintype.card ι * Measure.pi (fun _ : ι ↦ μ[|S]) B := by
+        rw [Measure.restrict_pi_pi, pi_restrict_eq_pow_smul_pi_cond μ S hμS, smul_apply,
+          smul_eq_mul]
 
 /-- Conditioning a product of copies of `μ` on the exact set `T` of coordinates outside `S`:
 for an event `A` that does not depend on the coordinates in `T`, the product measure of
@@ -283,5 +303,17 @@ theorem cond_pi_real_singleton {ι : Type*} [Fintype ι] {α : ι → Type*}
       if w ∈ s then (∏ i, (μ i).real {w i}) / (Measure.pi μ).real s else 0 := by
   rw [cond_real_singleton]
   simp only [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
+
+/-- Conditioning a finite product of finite measures on a measurable box `univ.pi s` conditions
+each factor on its side: the conditional law is the product of the laws `(μ i)[|s i]`. If some side
+is null, both measures are zero. -/
+theorem cond_pi_univ_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsFiniteMeasure (μ i)]
+    {s : ∀ i, Set (α i)} (hs : ∀ i, MeasurableSet (s i)) :
+    (Measure.pi μ)[|univ.pi s] = Measure.pi fun i ↦ (μ i)[|s i] := by
+  refine (Measure.pi_eq fun t _ ↦ ?_).symm
+  rw [cond_apply (.univ_pi hs), ← pi_inter_distrib, Measure.pi_pi, Measure.pi_pi,
+    ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ .inr (measure_ne_top _ _), ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun i _ ↦ (cond_apply (hs i) _ _).symm
 
 end ProbabilityTheory
