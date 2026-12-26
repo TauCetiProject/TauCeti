@@ -319,22 +319,29 @@ theorem vanishingAtLowFrequencies_eq_of_subsingleton [Subsingleton E]
   ext u
   simp only [mem_vanishingAtLowFrequencies_iff, h]
 
-/-- Where one low-pass symbol equals `1` on the support of another, composing the two truncations
-gives the second one. -/
-private theorem fourierMultiplierCLM_two_zpow_comp {φ φ' : ContDiffBump (0 : E)} {a b : ℤ}
-    (h : (2 : ℝ) ^ a * φ'.rOut ≤ 2 ^ b * φ.rIn) (u : 𝓢'(E, F)) :
-    fourierMultiplierCLM F (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ))
-      (fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ b)⁻¹ • ξ) : ℂ)) u) =
-        fourierMultiplierCLM F (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u := by
-  rw [← φ'.coe_lowPassSchwartz (zpow_ne_zero a two_ne_zero),
-    ← φ.coe_lowPassSchwartz (zpow_ne_zero b two_ne_zero),
-    fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _)
-      (SchwartzMap.hasTemperateGrowth _), mul_comm,
-    φ.mul_lowPassSchwartz_of_support_subset (zpow_pos two_pos b)]
-  rw [φ'.coe_lowPassSchwartz]
-  exact (Function.support_subset_iff'.2
-    (φ'.ofReal_apply_inv_smul_eq_zero (zpow_pos two_pos a))).trans
-      (Metric.closedBall_subset_closedBall h)
+/-- The truncation by `φ'` at frequency `2^a` is the one by `φ` at frequency `2^(a-M)` plus the
+truncations by `φ'` of the finitely many homogeneous blocks of `φ` with indices in
+`(a - M, a + L]`. -/
+private theorem fourierMultiplierCLM_two_zpow_eq_add_sum {φ φ' : ContDiffBump (0 : E)} {a : ℤ}
+    {L M : ℕ} (h1 : (2 : ℝ) ^ a * φ'.rOut ≤ 2 ^ (a + L) * φ.rIn)
+    (h2 : (2 : ℝ) ^ (a - M) * φ.rOut ≤ 2 ^ a * φ'.rIn) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u =
+      fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ (a - M))⁻¹ • ξ) : ℂ)) u +
+        ∑ j ∈ Finset.Ioc (-M : ℤ) L,
+          fourierMultiplierCLM F (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ))
+            (homogeneousLittlewoodPaleyBlock F φ (a + j) u) := by
+  have h3 := congr(fourierMultiplierCLM F (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ))
+    ($(sum_homogeneousLittlewoodPaleyBlock_Ioc (F := F) φ
+      (show a + -(M : ℤ) ≤ a + L by omega)) u))
+  rw [← Finset.map_add_left_Ioc, Finset.sum_map, _root_.sum_apply, map_sum,
+    _root_.sub_apply, map_sub, ← sub_eq_add_neg,
+    fourierMultiplierCLM_inv_smul_fourierMultiplierCLM_inv_smul_of_mul_rOut_le φ
+      (zpow_pos two_pos a) h1,
+    fourierMultiplierCLM_fourierMultiplierCLM_comm,
+    fourierMultiplierCLM_inv_smul_fourierMultiplierCLM_inv_smul_of_mul_rOut_le φ'
+      (zpow_pos two_pos (a - M)) h2,
+    eq_sub_iff_add_eq'] at h3
+  exact h3.symm
 
 /-- **Low-frequency blocks tending to `0` in `Lᵖ`.** If `u` lies in the space `𝓢'_h` of `φ` and its
 homogeneous blocks `Pⱼ u` built from `φ` are, for `j` small enough, `Lᵖ` functions `g j`,
@@ -369,17 +376,10 @@ theorem mem_vanishingAtLowFrequencies_of_tendsto_block [CompleteSpace F]
         mul_assoc]
       gcongr
       rwa [mul_comm]
-    have h3 := congr(fourierMultiplierCLM F (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ))
-      ($(sum_homogeneousLittlewoodPaleyBlock_Ioc (F := F) φ
-        (show -(M : ℤ) + a ≤ L + a by omega)) u))
-    rw [_root_.sub_apply, map_sub, add_comm (L : ℤ), neg_add_eq_sub,
-      fourierMultiplierCLM_two_zpow_comp h1,
-      fourierMultiplierCLM_fourierMultiplierCLM_comm, fourierMultiplierCLM_two_zpow_comp h2,
-      eq_sub_iff_add_eq'] at h3
-    rw [← h3, ← neg_add_eq_sub, add_comm (a : ℤ) L, ← Finset.map_add_right_Ioc, Finset.sum_map,
-      ← Lp.toTemperedDistributionCLM_apply, map_sum, _root_.sum_apply, map_sum]
+    rw [fourierMultiplierCLM_two_zpow_eq_add_sum h1 h2, ← Lp.toTemperedDistributionCLM_apply,
+      map_sum]
     refine congrArg _ (Finset.sum_congr rfl fun j hj ↦ ?_)
-    rw [addRightEmbedding_apply, add_comm j a, ha j hj, hh, Lp.toTemperedDistributionCLM_apply]
+    rw [ha j hj, hh, Lp.toTemperedDistributionCLM_apply]
   have hz : Tendsto (fun a : ℤ ↦ ∑ j ∈ Finset.Ioc (-M : ℤ) L, h a j) atBot (𝓝 0) := by
     rw [← Finset.sum_const_zero (s := Finset.Ioc (-M : ℤ) L)]
     refine tendsto_finsetSum _ fun j _ ↦ squeeze_zero_norm (hhn · j) ?_
@@ -413,9 +413,7 @@ theorem mem_vanishingAtLowFrequencies_of_tendsto_Lp [CompleteSpace F]
     have h := congr($(sum_homogeneousLittlewoodPaleyBlock_Ioc (F := F) φ
       (show j + -1 ≤ j by omega)) u)
     have hI : Finset.Ioc (j + -1) j = {j} := by
-      ext i
-      simp only [Finset.mem_Ioc, Finset.mem_singleton]
-      omega
+      rw [← sub_eq_add_neg, Finset.Ioc_sub_one_left_eq_Icc, Finset.Icc_self]
     rw [hI, Finset.sum_singleton, _root_.sub_apply, hj] at h
     rw [h, Lp.toTemperedDistribution_sub]
     exact congrArg _ hj'

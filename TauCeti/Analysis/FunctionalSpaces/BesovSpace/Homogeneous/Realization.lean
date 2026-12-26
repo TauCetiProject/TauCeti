@@ -90,10 +90,9 @@ theorem MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_bump {u : 𝓢'(E, 
     (hs : s < Module.finrank ℝ E * p.toReal⁻¹ ∨ (s = Module.finrank ℝ E * p.toReal⁻¹ ∧ q ≠ ∞))
     (hu' : u ∈ vanishingAtLowFrequencies F φ) (φ' : ContDiffBump (0 : E)) :
     u ∈ vanishingAtLowFrequencies F φ' := by
-  obtain ⟨C, b, hb, g, hg, hgb⟩ := hu.exists_eq_and_norm_le
-  refine mem_vanishingAtLowFrequencies_of_tendsto_block hu' (.of_forall hg)
-    (squeeze_zero_norm hgb ?_) φ'
-  simpa using (hb.tendsto_two_rpow_mul_atBot hs).const_mul C
+  obtain ⟨b, hb, g, hg, hgb⟩ := hu.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_eq
+  exact mem_vanishingAtLowFrequencies_of_tendsto_block hu' (.of_forall hg)
+    (squeeze_zero_norm (fun j ↦ (hgb j).le) (hb.tendsto_two_rpow_mul_atBot hs)) φ'
 
 end TemperedDistribution
 
@@ -181,8 +180,8 @@ theorem realization_mem (u : HomogeneousBesovSpace F φ s p q) (φ' : ContDiffBu
     (hs.imp_right (.imp_right fun hq ↦ ne_top_of_le_ne_top ENNReal.one_ne_top hq))
     (realizationFun_spec hs u).1 φ'
 
-/-- The realisation is characterised by the two properties `realization_mem` and
-`isVanishingOn_fourier_toDistr_sub_realization`. -/
+/-- The realisation of `u` is the only `v` in the space `𝓢'_h` of `φ`, the bump function of the
+Besov space, such that `u - v` has spectrum at the origin. -/
 theorem realization_eq_iff (u : HomogeneousBesovSpace F φ s p q) (v : 𝓢'(E, F)) :
     realization hs u = v ↔ v ∈ vanishingAtLowFrequencies F φ ∧
       IsVanishingOn (𝓕 (u.toDistr - v) : 𝓢'(E, F)) {0}ᶜ :=

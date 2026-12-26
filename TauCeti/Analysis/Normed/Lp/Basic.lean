@@ -15,6 +15,7 @@ import Mathlib.Analysis.Real.Cardinality
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Analysis.Normed.Lp.Holder
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 
 /-!
@@ -178,9 +179,8 @@ theorem Memℓp.tendsto_norm_cofinite_zero {ι : Type*} {E : ι → Type*}
     filter_upwards [(memℓp_zero_iff.1 hf).compl_mem_cofinite] with i hi
     simpa [eq_comm] using hi
   · have hp' := ENNReal.toReal_pos hp0 hp
-    have h := (hf.summable hp').tendsto_cofinite_zero.rpow_const
-      (p := p.toReal⁻¹) (.inr (by positivity))
-    simpa [Real.rpow_rpow_inv (norm_nonneg _) hp'.ne', Real.zero_rpow (inv_ne_zero hp'.ne')] using h
+    exact TauCeti.tendsto_cofinite_zero_of_summable_rpow hp' (fun _ ↦ norm_nonneg _)
+      (hf.summable hp')
 
 namespace lp
 
