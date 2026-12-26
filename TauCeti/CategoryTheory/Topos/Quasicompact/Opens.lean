@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Spaces
-public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.CategoryTheory.Topos.Quasicompact.Sheaf
 
 /-!
@@ -51,22 +50,19 @@ theorem isQuasicompact_sheafify_uliftYoneda_opens_iff {X : Type u} [TopologicalS
       obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hU hx)
       exact ⟨U ⊓ ⟨W i, hW i⟩, homOfLE inf_le_left,
         (Sieve.mem_ofObjects_iff _ _).2 ⟨i, ⟨homOfLE inf_le_right⟩⟩, ⟨hx, hi⟩⟩
-    obtain ⟨s, hs, hcov⟩ := h S hS
-    choose i hi using fun g : s ↦ (Sieve.mem_ofObjects_iff _ _).1 (hs _ g.property)
+    obtain ⟨s, hcov⟩ := h S hS
+    choose i hi using fun g : s ↦ (Sieve.mem_ofObjects_iff _ _).1 g.val.property
     refine ⟨s.attach.image i, fun x hx ↦ ?_⟩
     obtain ⟨V, f, ⟨_, k, _, ⟨g⟩, rfl⟩, hxV⟩ := hcov x hx
     exact Set.mem_iUnion₂.2 ⟨i g, Finset.mem_image_of_mem _ (Finset.mem_attach _ _),
       leOfHom (hi g).some ((leOfHom k : _ ≤ _) hxV)⟩
-  · obtain ⟨t, ht⟩ := h.elim_finite_subcover
-      (fun g : Σ V : Opens X, {f : V ⟶ U // S f} ↦ (g.1 : Set X)) (fun g ↦ g.1.isOpen) fun x hx ↦ by
+  · obtain ⟨s, hs⟩ := h.elim_finite_subcover (fun g : S.arrows.category ↦ (g.obj.left : Set X))
+      (fun g ↦ g.obj.left.isOpen) fun x hx ↦ by
         obtain ⟨V, f, hf, hxV⟩ := hS x hx
-        exact Set.mem_iUnion.2 ⟨⟨V, f, hf⟩, hxV⟩
-    refine ⟨t.image fun g ↦ ⟨g.fst, g.snd.val⟩, fun g hg ↦ ?_, fun x hx ↦ ?_⟩
-    · obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 hg
-      exact a.snd.property
-    · obtain ⟨g, hg, hxg⟩ := Set.mem_iUnion₂.1 (ht hx)
-      exact ⟨g.fst, g.snd.val, Sieve.ofArrows_mk _ _
-        (⟨⟨g.fst, g.snd.val⟩, Finset.mem_image_of_mem _ hg⟩ :
-          t.image fun g ↦ (⟨g.fst, g.snd.val⟩ : Σ V : Opens X, V ⟶ U)), hxg⟩
+        exact Set.mem_iUnion.2 ⟨⟨Over.mk f, hf⟩, hxV⟩
+    refine ⟨s, fun x hx ↦ ?_⟩
+    obtain ⟨g, hg, hxg⟩ := Set.mem_iUnion₂.1 (hs hx)
+    exact ⟨g.obj.left, g.obj.hom, Sieve.ofArrows_mk (fun g : s ↦ g.val.obj.left)
+      (fun g ↦ g.val.obj.hom) ⟨g, hg⟩, hxg⟩
 
 end TauCeti.Topos

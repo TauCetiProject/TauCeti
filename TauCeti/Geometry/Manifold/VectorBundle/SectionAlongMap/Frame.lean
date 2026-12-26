@@ -10,10 +10,14 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.ApproximateInverse
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Topology.VectorBundle.Trivialization
@@ -33,6 +37,11 @@ to the given one near a closed set where the given frame is already `C^n`:
   `‖φ₀(y)⁻¹ ∘ φ(y) - 1‖ < ε` at every `y`;
 * `TauCeti.exists_contMDiff_frame_eventuallyEq_of_frame`: if moreover `φ₀` is `C^n` over an open
   set `U` containing a closed set `S`, then `φ` can be taken equal to `φ₀` near `S`.
+
+Two `C^n` frames along `f` differ by a `C^n` family of automorphisms of `G`
+(`TauCeti.contMDiffAt_trans_symm_of_contMDiffAt_frame`). A `C^n` frame along `f` over an open
+subset of `Y`, as a manifold, extends to a frame along `f` which is `C^n` over that subset
+(`TauCeti.exists_contMDiffOn_frame_extension`).
 
 For `ε ≤ 1` the segment from `1` to `φ₀(y)⁻¹ ∘ φ(y)` stays in the ball of radius one about the
 identity, where every endomorphism is invertible, so composing it with `φ₀(y)` gives a homotopy of
@@ -81,6 +90,65 @@ variable
   {n : ℕ∞} [ContMDiffVectorBundle n F E IB]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   {f : Y → B}
+
+omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
+  [ContMDiffVectorBundle n F E IB] in
+/-- **Two `C^n` frames differ by a `C^n` family of automorphisms.** If the values of the frames `φ`
+and `ψ` of `E` along `f` at every fixed vector are `C^n` at `y₀`, so is the transition
+`y ↦ (ψ y)⁻¹ ∘ φ y`, as a map into the endomorphisms of the model of the frames. -/
+theorem contMDiffAt_trans_symm_of_contMDiffAt_frame {φ ψ : ∀ y, G ≃L[ℝ] E (f y)} {y₀ : Y}
+    (hφ : ∀ v, ContMDiffAt IY (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y) (φ y v)) y₀)
+    (hψ : ∀ v, ContMDiffAt IY (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y) (ψ y v)) y₀) :
+    ContMDiffAt IY 𝓘(ℝ, G →L[ℝ] G) n (fun y ↦ ((φ y).trans (ψ y).symm : G →L[ℝ] G)) y₀ := by
+  have : CompleteSpace G := FiniteDimensional.completeSpace ℝ G
+  have := VectorBundle.isTopologicalAddGroup ℝ F E
+  have := VectorBundle.continuousSMul ℝ F E
+  have hf : ContMDiffAt IY IB n f y₀ := (contMDiffAt_totalSpace_iff.1 (hφ 0)).1
+  -- The frame `ψ` is a `C^n` section along `f` of the Hom bundle from the trivial bundle to `E`.
+  have hψ' : ContMDiffAt IY (IB.prod 𝓘(ℝ, G →L[ℝ] F)) n (fun y ↦ TotalSpace.mk' (G →L[ℝ] F)
+      (E := fun b ↦ Trivial B G b →L[ℝ] E b) (f y) (ψ y : G →L[ℝ] E (f y))) y₀ := by
+    refine (contMDiffAt_hom_bundle _).2 ⟨hf, contMDiffAt_clm_apply.2 fun v ↦ ?_⟩
+    refine (contMDiffAt_totalSpace_iff.1 (hψ v)).2.congr_of_eventuallyEq ?_
+    filter_upwards [hf.continuousAt.eventually ((trivializationAt F E (f y₀)).open_baseSet.mem_nhds
+      (FiberBundle.mem_baseSet_trivializationAt' (f y₀)))] with y hy
+    simp [ContinuousLinearMap.inCoordinates,
+      Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hy]
+  have hinv := ContMDiffAt.clm_bundle_inverse (E₁ := Trivial B G)
+    (ϕ := fun y ↦ (ψ y : G →L[ℝ] E (f y))) hψ' ContinuousLinearMap.isInvertible_equiv
+  refine contMDiffAt_clm_apply.2 fun v ↦ ?_
+  simpa using (Bundle.Trivial.contMDiffAt_mk_iff.1 (hinv.clm_bundle_apply (hφ v))).2
+
+omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
+  [VectorBundle ℝ F E] [ContMDiffVectorBundle n F E IB] [FiniteDimensional ℝ G] in
+/-- **Extending a frame from an open subset.** A `C^n` frame `χ` of `E` along `f` over an open
+subset `U` of `Y`, regarded as a manifold, is the restriction to `U` of a frame along `f` which is
+`C^n` over `U`; off `U` it takes the values of any given frame `φ₀`. -/
+theorem exists_contMDiffOn_frame_extension (φ₀ : ∀ y, G ≃L[ℝ] E (f y))
+    {U : TopologicalSpace.Opens Y} {χ : ∀ y : U, G ≃L[ℝ] E (f y)}
+    (hχ : ContMDiff (IY.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
+      fun q : U × G ↦ TotalSpace.mk' F (f q.1) (χ q.1 q.2)) :
+    ∃ φ : ∀ y, G ≃L[ℝ] E (f y),
+      ContMDiffOn (IY.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
+        (fun q : Y × G ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) ((U : Set Y) ×ˢ univ) ∧
+      (∀ y : U, φ y = χ y) ∧ ∀ y ∉ U, φ y = φ₀ y := by
+  classical
+  let φ (y : Y) : G ≃L[ℝ] E (f y) := if hy : y ∈ U then χ ⟨y, hy⟩ else φ₀ y
+  have hφ {y : Y} (hy : y ∈ U) : φ y = χ ⟨y, hy⟩ := dite_eq_left hy
+  refine ⟨φ, ?_, fun y ↦ hφ y.property, fun y hy ↦ dite_eq_right hy⟩
+  rintro ⟨y, v⟩ ⟨hy, -⟩
+  -- Near `y`, `φ` is `χ` read through the inverse `s` of the inclusion of `U`, which is `C^n`.
+  let Φ := PartialDiffeomorph.subtypeVal IY n U ⟨⟨y, hy⟩⟩
+  have hs : ContMDiffAt IY IY n Φ.toPartialEquiv.symm y :=
+    Φ.contMDiffOn_invFun.contMDiffAt (by
+      rw [PartialDiffeomorph.subtypeVal_target]
+      exact U.isOpen.mem_nhds hy)
+  refine ContMDiffAt.contMDiffWithinAt (((hχ (Φ.toPartialEquiv.symm y, v)).comp (y, v)
+    ((hs.comp (y, v) contMDiffAt_fst).prodMk contMDiffAt_snd)).congr_of_eventuallyEq ?_)
+  filter_upwards [(U.isOpen.prod isOpen_univ).mem_nhds
+    (⟨hy, mem_univ v⟩ : (y, v) ∈ (U : Set Y) ×ˢ univ)] with p hp
+  simp only [Function.comp_apply, hφ hp.1]
+  exact congrArg (fun y : U ↦ TotalSpace.mk' F (f y) (χ y p.2))
+    (PartialDiffeomorph.subtypeVal_symm_apply U _ hp.1).symm
 
 omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y] in
 /-- **The local frames of the proof.** Near every point `y₀`, the frame `φ₀ y₀` read in the

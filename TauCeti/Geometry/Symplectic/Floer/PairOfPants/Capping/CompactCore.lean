@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capping
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 
 /-!
 # Core perturbations of the capping families
@@ -72,16 +73,14 @@ theorem plumbedPerturbation_single_inf_add_eq_smul_endAngularForm (hq : q ≠ in
     (hcore : ∀ z ∈ D, (positiveEndCoord r z).1 ≤ 1)
     (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) {w : ℂ}
     (hw : L ≤ r.endSign * (r.endCoord w).re) (x : M) :
-    plumbedPerturbation (Pi.single inf (H q)) H q L w x +
-        (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-          δt (Complex.equivRealProdCLM w) x • Complex.imCLM) =
+    plumbedPerturbation (Pi.single inf (H q)) H q L w x + perturbationOfComponents δs δt w x =
       update H q 0 r (r.endCoord w).im x • r.endAngularForm w := by
   have hwD : Complex.equivRealProdCLM w ∉ D := fun hwD ↦ by
     have := hcore _ hwD
     rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply] at this
     linarith
-  simp only [congrFun (hs _ hwD) x, congrFun (ht _ hwD) x, Pi.zero_apply, zero_smul, add_zero,
-    plumbedPerturbation_single_inf_eq_smul_endAngularForm hq hL r hw x]
+  rw [perturbationOfComponents_eq (L := 0) (congrFun (hs _ hwD) x) (congrFun (ht _ hwD) x),
+    add_zero, plumbedPerturbation_single_inf_eq_smul_endAngularForm hq hL r hw x]
 
 /-- **A core-perturbed capping datum is smooth.** For a neck length `L > 4`, period-one
 Hamiltonians which are `C^n` on `ℝ × M` and a perturbation `δ = δ_s ds + δ_t dt` whose components
@@ -96,14 +95,9 @@ theorem contMDiffAt_plumbedPerturbation_single_inf_add {E G : Type*} [NormedAddC
     (w : ThricePuncturedSphere) (x : M) :
     ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
       (fun p : ℂ × M ↦ plumbedPerturbation (Pi.single inf (H q)) H q L p.1 p.2 +
-        (δs (Complex.equivRealProdCLM p.1) p.2 • Complex.reCLM +
-          δt (Complex.equivRealProdCLM p.1) p.2 • Complex.imCLM)) ((w : ℂ), x) := by
-  have he : ContMDiff (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) n
-      (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2)) :=
-    (Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  exact (contMDiffAt_plumbedPerturbation_single_inf hq hH hHs hL (Or.inr w.property) x).add
-    (((hδs.comp he).contMDiffAt.smul contMDiffAt_const).add
-      ((hδt.comp he).contMDiffAt.smul contMDiffAt_const))
+        perturbationOfComponents δs δt p.1 p.2) ((w : ℂ), x) :=
+  (contMDiffAt_plumbedPerturbation_single_inf hq hH hHs hL (Or.inr w.property) x).add
+    (contMDiff_perturbationOfComponents hδs hδt).contMDiffAt
 
 end TauCeti.Floer
 
