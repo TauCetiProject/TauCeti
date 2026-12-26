@@ -40,7 +40,8 @@ connecting maps of short exact sequences restricted to `N`
 (`TauCeti.groupHomology.δ_comp_conjNormalMap`).
 
 With trivial coefficients, two homomorphisms conjugate by an element of the target induce the same
-map on homology (`TauCeti.groupHomology.map_trivial_eq_of_conj`).
+map on homology (`TauCeti.groupHomology.map_trivial_eq_of_conj`). This is the case of trivial
+coefficients of `TauCeti.groupHomology.map_eq_of_conj`.
 
 ## References
 
@@ -417,17 +418,11 @@ followed by the map to `Hₙ(G, A)` induced by the inclusion is that map, becaus
 theorem conjNormalMap_comp_map_subtype (g : G) (n : ℕ) :
     conjNormalMap N A g n ≫ map N.subtype (𝟙 (res N.subtype A)) n =
       map N.subtype (𝟙 (res N.subtype A)) n := by
-  let φ := (MulAut.conj g).toMonoidHom
-  have hφ : ∀ x, φ x = g⁻¹⁻¹ * x * g⁻¹ := fun x ↦ by simp [φ]
-  have hinner : map φ (innerConjCoeff g⁻¹ φ hφ A) n = 𝟙 _ :=
-    map_eq_id_of_inner g⁻¹ φ hφ _ _ (innerConjCoeff_hom_apply g⁻¹ φ hφ _) n
-  conv_rhs => rw [← Category.comp_id (map N.subtype (𝟙 (res N.subtype A)) n), ← hinner]
-  rw [conjNormalMap_def, ← map_comp, ← map_comp]
-  refine map_congr (MonoidHom.ext fun m ↦ ?_) ?_ n
-  · simp [φ, MulAut.conjNormal_apply]
-  · simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, Rep.hom_id,
-      conjNormalCoeff_hom_toLinearMap, innerConjCoeff_hom_toLinearMap, inv_inv,
-      Representation.IntertwiningMap.toLinearMap_id, LinearMap.id_comp, LinearMap.comp_id]
+  rw [conjNormalMap_def, ← map_comp]
+  refine (map_eq_of_conj g⁻¹ _ _ (fun x ↦ by simp [MulAut.conjNormal_apply]) ?_ n).symm
+  simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, Rep.hom_id,
+    conjNormalCoeff_hom_toLinearMap, inv_inv, Representation.IntertwiningMap.toLinearMap_id,
+    LinearMap.id_comp, LinearMap.comp_id]
 
 variable {N} in
 /-- The coefficient morphisms of conjugation by `g` are natural in the representation. -/
@@ -500,15 +495,10 @@ section Trivial
 theorem map_trivial_eq_of_conj {k G H : Type u} [CommRing k] [Group G] [Group H] (V : Type u)
     [AddCommGroup V] [Module k V] {φ ψ : H →* G} (g : G) (h : ∀ x, ψ x = g⁻¹ * φ x * g) (n : ℕ) :
     map φ (isIntertwiningMap_trivial (R := k) V φ).toRes n =
-      map ψ (isIntertwiningMap_trivial (R := k) V ψ).toRes n := by
-  let c : G →* G := (MulAut.conj g⁻¹).toMonoidHom
-  have hc (x : G) : c x = g⁻¹ * x * g := by simp [c]
-  have hid : map c (isIntertwiningMap_trivial (R := k) V c).toRes n = 𝟙 _ :=
-    map_eq_id_of_inner g c hc _ _ (fun v ↦
-      (LinearMap.congr_fun (Representation.IsIntertwiningMap.toRes_hom_toLinearMap _) v).trans
-        (by simp)) n
-  rw [← Category.comp_id (map φ _ n), ← hid, map_trivial_comp_map]
-  exact map_trivial_congr V (MonoidHom.ext fun x ↦ by simp [hc, h]) n
+      map ψ (isIntertwiningMap_trivial (R := k) V ψ).toRes n :=
+  map_eq_of_conj g _ _ h (by
+    ext
+    simp) n
 
 end Trivial
 

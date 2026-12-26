@@ -286,20 +286,12 @@ private theorem frameSpectralSequenceFirstPageXIso_inv_comp_d_comp_hom
     (-1 : ℤ) ^ q • ((groupHomologyFrameSystemIso k R h q).inv ≫
         groupHomology.map (MonoidHom.id (GL (Fin n) R)) ((frameSystem R (Fin n)).d k p) q ≫
         (groupHomologyFrameSystemIso k R (Nat.le_of_succ_le h) q).hom) := by
-  let C := (frameSystem R (Fin n)).chainComplex k
-  have hd := C.groupHyperhomologySpectralSequence_page_two_d p q
-  have hC : (groupHomology.functor k _ q).map
-        ((frameSystem R (Fin n)).chainComplexXIso k (p + 1)).inv ≫
-      groupHomology.map (MonoidHom.id _) (C.d (p + 1) p) q ≫
-        (groupHomology.functor k _ q).map ((frameSystem R (Fin n)).chainComplexXIso k p).hom =
-      groupHomology.map (MonoidHom.id _) ((frameSystem R (Fin n)).d k p) q := by
-    rw [← groupHomology.functor_map, ← groupHomology.functor_map, ← Functor.map_comp,
-      ← Functor.map_comp, ColumnSystem.chainComplex_d]
-    simp
-  simp only [frameSpectralSequenceFirstPageXIso, Iso.trans_inv, Iso.trans_hom, Functor.mapIso_inv,
-    Functor.mapIso_hom, Category.assoc]
-  rw [reassoc_of% hd, Preadditive.zsmul_comp, Preadditive.comp_zsmul, Preadditive.comp_zsmul,
-    reassoc_of% hC]
+  let F := frameSystem R (Fin n)
+  have hd := (F.chainComplex k).groupHyperhomologySpectralSequence_page_two_d_of_iso
+    (F.chainComplexXIso k (p + 1)) (F.chainComplexXIso k p) (F.d k p) (F.chainComplex_d k p) q
+  rw [frameSpectralSequenceFirstPageXIso, frameSpectralSequenceFirstPageXIso, ← Iso.trans_assoc,
+    ← Iso.trans_assoc, Iso.trans_inv, Iso.trans_hom, Category.assoc, reassoc_of% hd,
+    Preadditive.zsmul_comp, Preadditive.comp_zsmul]
 
 /-- **The first differential on the homology of the general linear groups.** Over a semilocal ring,
 the differential `d¹ : H_q(A_{n-p-1,p+1}(R)) → H_q(A_{n-p,p}(R))` of the frame spectral sequence,
