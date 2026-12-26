@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.LocalIsometry
 
 /-!
 # Curvature under Riemannian isometries
@@ -34,10 +34,9 @@ tensor, so the differential of an isometry preserves the product splitting of ea
 Combined with the determination of isometries by their first-order data, this is the input for
 identifying the full isometry groups of such model spaces.
 
-The curvature identity follows from the naturality of the Levi-Civita connection
-(`TauCeti.IsLocalRiemannianIsometry.mfderiv_leviCivitaConnection_mpullback`) and of the Lie
-bracket (`VectorField.mpullback_mlieBracket`): pulling back three smooth vector fields along `f`
-pulls back each of the three terms in `R(X, Y) Z = ∇_X ∇_Y Z - ∇_Y ∇_X Z - ∇_[X, Y] Z`.
+For the curvature operator, the curvature tensor and the Ricci tensor this is a case of the
+statements for nondegenerate metrics of any signature in
+`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.LocalIsometry`.
 
 ## Main results
 
@@ -71,6 +70,7 @@ isometries preserve pointwise and constant sectional curvature.
 public section
 
 open Bundle FiberBundle Manifold VectorField CovariantDerivative
+  TauCeti.Manifold.ContMDiffNondegenerateMetric
 open scoped ContDiff Manifold
 
 noncomputable section
@@ -101,32 +101,10 @@ theorem mfderiv_curvatureOperator_mpullback (hf : IsLocalRiemannianIsometry I J 
     (hZ : CMDiff ∞ (T% Z)) (x : M) :
     mfderiv I J f x ((leviCivitaConnection I M).curvatureOperator
         (mpullback I J f X) (mpullback I J f Y) (mpullback I J f Z) x) =
-      (leviCivitaConnection J N).curvatureOperator X Y Z (f x) := by
-  have hZd : MDiff (T% Z) := hZ.mdifferentiable (by simp)
-  -- The inner covariant derivatives `∇_Y Z` and `∇_X Z` are pullbacks of smooth fields.
-  have hpull : ∀ {W : Π y : N, TangentSpace J y},
-      (fun y ↦ leviCivitaConnection I M (mpullback I J f Z) y (mpullback I J f W y)) =
-        mpullback I J f (fun y ↦ leviCivitaConnection J N Z y (W y)) := fun {W} ↦
-    funext fun y ↦ hf.leviCivitaConnection_mpullback_apply_mpullback (hZd (f y))
-  have hsmooth : ∀ {W : Π y : N, TangentSpace J y}, CMDiff ∞ (T% W) →
-      MDiff (T% (fun y ↦ leviCivitaConnection J N Z y (W y))) := fun hW ↦
-    -- `simpa` turns `C^∞` into `C^(∞ + 1)`, the regularity `contMDiff_apply` asks of `Z`.
-    ((leviCivitaConnection J N).contMDiff_apply hW (by simpa using hZ)).mdifferentiable
-      (by simp)
-  -- The Lie bracket of pullbacks is the pullback of the Lie bracket.
-  have hbracket : mlieBracket I (mpullback I J f X) (mpullback I J f Y) x =
-      mpullback I J f (mlieBracket J X Y) x := by
-    let _ : IsManifold I (minSmoothness ℝ 2) M := by
-      rw [minSmoothness_of_isRCLikeNormedField]; infer_instance
-    let _ : IsManifold J (minSmoothness ℝ 2) N := by
-      rw [minSmoothness_of_isRCLikeNormedField]; infer_instance
-    exact (mpullback_mlieBracket (hX.mdifferentiable (by simp) (f x))
-      (hY.mdifferentiable (by simp) (f x)) hf.contMDiff.contMDiffAt (by simp)).symm
-  rw [curvatureOperator_apply, curvatureOperator_apply, hpull, hpull, hbracket, map_sub, map_sub,
-    hf.mfderiv_leviCivitaConnection_mpullback (hsmooth hY (f x)),
-    hf.mfderiv_leviCivitaConnection_mpullback (hsmooth hX (f x)),
-    hf.mfderiv_leviCivitaConnection_mpullback (hZd (f x)),
-    hf.mfderiv_apply_mpullback, hf.mfderiv_apply_mpullback, hf.mfderiv_apply_mpullback]
+      (leviCivitaConnection J N).curvatureOperator X Y Z (f x) :=
+  (isLocalIsometry_ofRiemannianBundle_iff.mpr hf).mfderiv_curvatureOperator_mpullback
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) hX hY hZ x
 
 /-- The vector-field form of the naturality of the curvature operator: for smooth vector fields
 `X`, `Y`, `Z` on `N`, `R(f^* X, f^* Y) (f^* Z) = f^* (R(X, Y) Z)`. -/
@@ -148,34 +126,19 @@ theorem mfderiv_curvatureTensor (hf : IsLocalRiemannianIsometry I J f) (x : M)
     (u v w : TangentSpace I x) :
     mfderiv I J f x ((leviCivitaConnection I M).curvatureTensor x u v w) =
       (leviCivitaConnection J N).curvatureTensor (f x) (mfderiv I J f x u)
-        (mfderiv I J f x v) (mfderiv I J f x w) := by
-  -- Extend the images of `u`, `v`, `w` to smooth vector fields on `N` and pull them back.
-  obtain ⟨X, hX, hXu, hXf⟩ := hf.exists_contMDiff_mpullback_apply_eq u
-  obtain ⟨Y, hY, hYv, hYf⟩ := hf.exists_contMDiff_mpullback_apply_eq v
-  obtain ⟨Z, hZ, hZw, hZf⟩ := hf.exists_contMDiff_mpullback_apply_eq w
-  rw [← hXf, ← hYf, ← hZf, curvatureTensor_apply _ _ hX hY hZ, ← hXu, ← hYv, ← hZw,
-    curvatureTensor_apply _ _ (hf.contMDiff_mpullback hX) (hf.contMDiff_mpullback hY)
-      (hf.contMDiff_mpullback hZ)]
-  exact hf.mfderiv_curvatureOperator_mpullback hX hY hZ x
+        (mfderiv I J f x v) (mfderiv I J f x w) :=
+  (isLocalIsometry_ofRiemannianBundle_iff.mpr hf).mfderiv_curvatureTensor
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) x u v w
 
 /-- Vanishing of the Riemann curvature tensor is preserved and reflected by a local Riemannian
 isometry. -/
 theorem curvatureTensor_eq_zero_iff (hf : IsLocalRiemannianIsometry I J f) (x : M) :
     (leviCivitaConnection J N).curvatureTensor (f x) = 0 ↔
-      (leviCivitaConnection I M).curvatureTensor x = 0 := by
-  constructor
-  · intro h
-    ext u v w
-    apply hf.mfderiv_injective x
-    rw [hf.mfderiv_curvatureTensor, h]
-    simp
-  · intro h
-    ext u v w
-    obtain ⟨u', rfl⟩ := hf.mfderiv_surjective x u
-    obtain ⟨v', rfl⟩ := hf.mfderiv_surjective x v
-    obtain ⟨w', rfl⟩ := hf.mfderiv_surjective x w
-    rw [← hf.mfderiv_curvatureTensor, h]
-    simp
+      (leviCivitaConnection I M).curvatureTensor x = 0 :=
+  (isLocalIsometry_ofRiemannianBundle_iff.mpr hf).curvatureTensor_eq_zero_iff
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) x
 
 /-- A surjective local Riemannian isometry preserves and reflects the constant-curvature
 equation for the installed metrics. -/
@@ -233,12 +196,10 @@ theorem sectionalCurvature_mfderiv (hf : IsLocalRiemannianIsometry I J f) (x : M
 theorem ricciTensor_mfderiv (hf : IsLocalRiemannianIsometry I J f) (x : M)
     (u v : TangentSpace I x) :
     (leviCivitaConnection J N).ricciTensor (f x) (mfderiv I J f x u) (mfderiv I J f x v) =
-      (leviCivitaConnection I M).ricciTensor x u v := by
-  obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv x
-  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [ricciTensor_eq_sum_inner _ x b, ricciTensor_eq_sum_inner _ (f x) (b.map e)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [OrthonormalBasis.map_apply, he, ← hf.mfderiv_curvatureTensor, hf.inner_mfderiv]
+      (leviCivitaConnection I M).ricciTensor x u v :=
+  (isLocalIsometry_ofRiemannianBundle_iff.mpr hf).ricciTensor_mfderiv
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) x u v
 
 /-- A local Riemannian isometry preserves scalar curvature. -/
 theorem scalarCurvature_map (hf : IsLocalRiemannianIsometry I J f) (x : M) :
