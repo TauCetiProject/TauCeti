@@ -14,7 +14,6 @@ import TauCeti.AlgebraicGeometry.Modules.Derived.GluingTwoOpens
 import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
 import TauCeti.AlgebraicGeometry.Modules.Perfect.DirectImage
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Extension
-import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
 # A perfect generator of `D_QCoh` on a quasi-compact quasi-separated scheme
@@ -77,24 +76,6 @@ private noncomputable def derivedRestrictBiprodShiftIso [HasDerivedCategory.{w�
   f.derivedRestrict.mapBiprod _ _ ≪≫
     biprod.mapIso (Iso.refl _) ((f.derivedRestrict.commShiftIso (1 : ℤ)).app A)
 
-/-- An object of `D(𝒪_X)` whose restrictions to the two opens of a cover are perfect is perfect. -/
-private theorem isPerfect_of_sup_eq_top [HasDerivedCategory.{w₁} X.Modules] {U V : X.Opens}
-    (hUV : U ⊔ V = ⊤)
-    [HasDerivedCategory.{w₂} U.toScheme.Modules] [HasDerivedCategory.{w₃} V.toScheme.Modules]
-    {K : DerivedCategory X.Modules} (hU : isPerfect U (U.ι.derivedRestrict.obj K))
-    (hV : isPerfect V (V.ι.derivedRestrict.obj K)) : isPerfect X K := by
-  refine (isPerfect_iff_exists_isOpenImmersion K).2 fun x ↦ ?_
-  obtain hx | hx : x ∈ U ∨ x ∈ V := by
-    simpa using (hUV ▸ TopologicalSpace.Opens.mem_top x : x ∈ U ⊔ V)
-  · obtain ⟨W, hW, P, hP, ⟨f⟩⟩ := (isPerfect_iff _).1 hU ⟨x, hx⟩
-    let := HasDerivedCategory.standard W.toScheme.Modules
-    exact ⟨W, W.ι ≫ U.ι, inferInstance, ⟨⟨⟨x, hx⟩, hW⟩, rfl⟩, P, hP,
-      ⟨f ≪≫ (Scheme.Hom.derivedRestrictComp W.ι U.ι _ rfl).app K⟩⟩
-  · obtain ⟨W, hW, P, hP, ⟨f⟩⟩ := (isPerfect_iff _).1 hV ⟨x, hx⟩
-    let := HasDerivedCategory.standard W.toScheme.Modules
-    exact ⟨W, W.ι ≫ V.ι, inferInstance, ⟨⟨⟨x, hx⟩, hW⟩, rfl⟩, P, hP,
-      ⟨f ≪≫ (Scheme.Hom.derivedRestrictComp W.ι V.ι _ rfl).app K⟩⟩
-
 end Lemmas
 
 variable {X : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules] {U V : X.Opens}
@@ -130,8 +111,8 @@ theorem exists_isPerfect_nonempty_derivedRestrict_iso_biprod_shift_of_isAffineOp
     (Scheme.Hom.derivedRestrictComp c W.ι _
       (Scheme.Opens.isoOfLE_inv_preimage_ι inf_le_right)).app P
   obtain ⟨K, -, -, α, β, -⟩ := exists_derivedGluing_two_opens U V _ P φ
-  refine ⟨K, isPerfect_of_sup_eq_top hUV ((isPerfect U).prop_of_iso α.symm ?_)
-    ((isPerfect V).prop_of_iso β.symm hP), ⟨α⟩⟩
+  refine ⟨K, (isPerfect_iff_of_sup_eq_top hUV K).2
+    ⟨(isPerfect U).prop_of_iso α.symm ?_, (isPerfect V).prop_of_iso β.symm hP⟩, ⟨α⟩⟩
   exact (isPerfect U).prop_biprod_of_isClosedUnderBinaryProducts hF
     ((isPerfect U).le_shift 1 F hF)
 

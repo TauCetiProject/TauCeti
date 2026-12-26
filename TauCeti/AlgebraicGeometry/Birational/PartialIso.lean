@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Birational.Birational
 public import Mathlib.AlgebraicGeometry.Birational.Composition
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Inverses and composites of partial isomorphisms
@@ -184,10 +185,10 @@ theorem transSourceRestrict_iso_hom (φ : X.PartialIso Y) (ψ : Y.PartialIso Z) 
     transSourceRestrict φ ψ ≫ ψ.iso.hom ≫ ψ.target.ι =
       (φ.trans ψ).iso.hom ≫ (φ.trans ψ).target.ι := by
   have : Y.homOfLE (inf_le_right : φ.target ⊓ ψ.source ≤ ψ.source) =
-      (Opens.isoOfLE inf_le_right).inv ≫ (ψ.source.ι ⁻¹ᵁ (φ.target ⊓ ψ.source)).ι := by
-    rw [← cancel_mono ψ.source.ι]
-    simp
-  simp [transSourceRestrict, this]
+      (Opens.isoOfLE inf_le_right).inv ≫ (ψ.source.ι ⁻¹ᵁ (φ.target ⊓ ψ.source)).ι :=
+    (Opens.isoOfLE_inv_preimage_ι inf_le_right).symm
+  simp only [transSourceRestrict, this]
+  simp [trans_iso, restrictSource_iso]
 
 end Trans
 

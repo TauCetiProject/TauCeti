@@ -152,9 +152,7 @@ theorem isZero_iff_forall_shift_hom_eq_zero_singleFunctor_unit
 /-- **Koszul objects of quasi-compact opens** (affine case of Stacks, Lemma 36.15.2, Tag 09IR). For
 a quasi-compact open `W` of an affine scheme `X`, some perfect object `K` of `D(𝒪_X)` vanishes on
 `W` and detects zero among the objects of `D_QCoh(𝒪_X)` vanishing on `W`: such an object receiving
-no nonzero morphism from a shift of `K` is zero. On `Spec Γ(X, ⊤)` the object `K` is the derived
-tilde of the Koszul complex of a finite family whose basic opens cover `W`; it is transported to
-`X` along `X.isoSpec`. -/
+no nonzero morphism from a shift of `K` is zero. -/
 theorem exists_isPerfect_isZero_derivedRestrict_of_isCompact {X : Scheme.{u}} [IsAffine X]
     [HasDerivedCategory.{w} X.Modules] (W : X.Opens) (hW : IsCompact (W : Set X))
     [HasDerivedCategory.{w''} W.toScheme.Modules] :
@@ -163,9 +161,7 @@ theorem exists_isPerfect_isZero_derivedRestrict_of_isCompact {X : Scheme.{u}} [I
         (∀ (n : ℤ) (a : K⟦n⟧ ⟶ N), a = 0) → IsZero N := by
   let e := X.isoSpec.hom
   obtain ⟨W₀, rfl⟩ : ∃ W₀, e ⁻¹ᵁ W₀ = W := ⟨e ''ᵁ W, e.preimage_image_eq W⟩
-  have hW₀ : IsCompact (W₀ : Set (Spec Γ(X, ⊤))) := by
-    convert hW.image e.continuous
-    exact (Set.image_preimage_eq _ e.surjective).symm
+  have hW₀ : IsCompact (W₀ : Set (Spec Γ(X, ⊤))) := e.homeomorph.isCompact_preimage.1 hW
   obtain ⟨r, f, rfl⟩ := W₀.exists_fin_iSup_basicOpen_eq_of_isCompact hW₀
   let := HasDerivedCategory.standard (ModuleCat.{u} Γ(X, ⊤))
   let := HasDerivedCategory.standard (Spec Γ(X, ⊤)).Modules
@@ -175,7 +171,7 @@ theorem exists_isPerfect_isZero_derivedRestrict_of_isCompact {X : Scheme.{u}} [I
   let K := (tilde.functor Γ(X, ⊤)).mapDerivedCategory.obj (koszulDerived f)
   refine ⟨e.derivedRestrict.obj K, Scheme.Modules.isPerfect_derivedRestrict e
     (Scheme.Modules.isPerfect_mapDerivedCategory_tilde_obj (koszulDerived.isPerfect f)), ?_,
-    fun _ hN hNW h ↦ e.isZero_of_forall_shift_derivedRestrict_hom_eq_zero_of_isIso W₀
+    fun _ hN hNW h ↦ e.isZero_of_forall_shift_derivedRestrict_hom_eq_zero_of_isZero W₀
       (fun _ hN hNW h ↦ isZero_of_forall_shift_hom_eq_zero_tilde_koszulDerived f hN hNW h)
       hN hNW h⟩
   exact ((e ∣_ W₀).derivedRestrict.map_isZero (isZero_derivedRestrict_tilde_koszulDerived f)).of_iso

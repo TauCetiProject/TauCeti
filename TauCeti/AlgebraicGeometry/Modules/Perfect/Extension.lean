@@ -285,9 +285,7 @@ theorem exists_isPerfect_derivedRestrict_map_eq_comp_of_isCompact
 
 /-- **Extension of perfect objects from a quasi-compact open of an affine scheme** (Stacks,
 Lemma 36.13.8, Tag 08EI). For a quasi-compact open `W` of an affine scheme `X` and a perfect object
-`F` of `D(𝒪_W)`, the object `F ⊞ F⟦1⟧` is the restriction of a perfect object of `D(𝒪_X)`. The
-generator of `D_QCoh(𝒪_X)` is the structure sheaf of `Spec Γ(X, ⊤)` in degree zero, pulled back
-along `X.isoSpec`. -/
+`F` of `D(𝒪_W)`, the object `F ⊞ F⟦1⟧` is the restriction of a perfect object of `D(𝒪_X)`. -/
 theorem exists_isPerfect_nonempty_derivedRestrict_iso_biprod_shift_of_isCompact
     (hW : IsCompact (W : Set X)) [HasDerivedCategory.{u} W.toScheme.Modules]
     {F : DerivedCategory W.toScheme.Modules} (hF : isPerfect W F) :
