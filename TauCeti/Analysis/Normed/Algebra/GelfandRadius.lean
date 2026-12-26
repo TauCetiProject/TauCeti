@@ -60,6 +60,11 @@ whenever `spectrum ℂ a ⊆ Metric.eball z₀ r` for some `r ≤ p.radius`.
   its spectrum, is less than `r`.
 * `TauCeti.min_mul_norm_le_gelfandRadius_of_mul_norm_sq_le`: a square bound
   `c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖` gives `min c 1 * ‖x‖ ≤ gelfandRadius x`.
+* `TauCeti.isBoundedUnder_rpow_inv_of_le_mul_norm_pow`,
+  `TauCeti.limsup_rpow_inv_le_gelfandRadius_of_le_mul_norm_pow`: a nonnegative sequence with
+  `u s ≤ M * ‖a ^ s‖` has bounded `s`-th roots, with `limsup` at most `gelfandRadius a`.
+* `TauCeti.exists_le_mul_pow_of_limsup_lt`: if `limsup (u s) ^ (1 / s) < r`, then
+  `u s ≤ C * r ^ s` for some `C`.
 * `TauCeti.summable_norm_smul_sub_pow_of_le_radius`: absolute convergence of a formal power series
   evaluated at `a - z₀` whenever `spectrum ℂ a` lies in `Metric.eball z₀ r` with `r ≤ p.radius`.
 * `TauCeti.spectralRadius_eq_gelfandRadius_toLp_inr`: Gelfand's formula for a nonunital complex
@@ -296,6 +301,55 @@ theorem min_mul_norm_le_gelfandRadius_of_mul_norm_sq_le {A : Type*} [SeminormedR
         gcongr
         exact (mul_norm_pow_two_pow_le hc' h' x k).trans
           (mul_le_of_le_one_left (norm_nonneg _) (min_le_right c 1))
+
+/-- If `0 ≤ u s ≤ M * ‖a ^ s‖`, then `u s ^ (1 / s)` is eventually bounded by a sequence that
+tends to `gelfandRadius a`. -/
+private theorem exists_tendsto_gelfandRadius_of_le_mul_norm_pow {A : Type*} [SeminormedRing A]
+    {a : A} {u : ℕ → ℝ} {M : ℝ} (hu0 : ∀ s, 0 ≤ u s) (hu : ∀ s, u s ≤ M * ‖a ^ s‖) :
+    ∃ v : ℕ → ℝ, Tendsto v atTop (𝓝 (gelfandRadius a)) ∧
+      ∀ s, u s ^ (s : ℝ)⁻¹ ≤ v s := by
+  have hM : 0 < max M 1 := by positivity
+  refine ⟨fun s ↦ max M 1 ^ (s : ℝ)⁻¹ * ‖a ^ s‖ ^ (s : ℝ)⁻¹, ?_, fun s ↦ ?_⟩
+  · simpa using (((Real.continuous_const_rpow hM.ne').tendsto' 0 1 (Real.rpow_zero _)).comp
+      tendsto_inv_atTop_nhds_zero_nat).mul (tendsto_gelfandRadius a)
+  · dsimp only
+    rw [← Real.mul_rpow hM.le (norm_nonneg _)]
+    gcongr
+    · exact hu0 s
+    · exact (hu s).trans (by gcongr; exact le_max_left _ _)
+
+/-- If `0 ≤ u s ≤ M * ‖a ^ s‖` for every `s`, then the `s`-th roots of `u s` are bounded above. -/
+theorem isBoundedUnder_rpow_inv_of_le_mul_norm_pow {A : Type*} [SeminormedRing A] {a : A}
+    {u : ℕ → ℝ} {M : ℝ} (hu0 : ∀ s, 0 ≤ u s) (hu : ∀ s, u s ≤ M * ‖a ^ s‖) :
+    IsBoundedUnder (· ≤ ·) atTop (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹) := by
+  obtain ⟨v, hv, hle⟩ := exists_tendsto_gelfandRadius_of_le_mul_norm_pow hu0 hu
+  exact hv.isBoundedUnder_le.mono_le (.of_forall hle)
+
+/-- If `0 ≤ u s ≤ M * ‖a ^ s‖` for every `s`, then the `limsup` of the `s`-th roots of `u s` is at
+most the Gelfand radius of `a`. -/
+theorem limsup_rpow_inv_le_gelfandRadius_of_le_mul_norm_pow {A : Type*} [SeminormedRing A]
+    {a : A} {u : ℕ → ℝ} {M : ℝ} (hu0 : ∀ s, 0 ≤ u s) (hu : ∀ s, u s ≤ M * ‖a ^ s‖) :
+    limsup (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹) atTop ≤ gelfandRadius a := by
+  obtain ⟨v, hv, hle⟩ := exists_tendsto_gelfandRadius_of_le_mul_norm_pow hu0 hu
+  rw [← hv.limsup_eq]
+  exact limsup_le_limsup (.of_forall hle) (isCoboundedUnder_le_of_le atTop fun s ↦
+    Real.rpow_nonneg (hu0 s) _) hv.isBoundedUnder_le
+
+/-- **The root test, quantitatively.** If the `limsup` of the `s`-th roots of a nonnegative
+sequence `u` is less than `r`, then `u s ≤ C * r ^ s` for some `C` and all `s`. -/
+theorem exists_le_mul_pow_of_limsup_lt {u : ℕ → ℝ} {r : ℝ} (hu0 : ∀ s, 0 ≤ u s)
+    (hbdd : IsBoundedUnder (· ≤ ·) atTop (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹))
+    (hr : limsup (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹) atTop < r) :
+    ∃ C, ∀ s, u s ≤ C * r ^ s := by
+  have hr0 : 0 < r := (le_limsup_of_frequently_le (.of_forall fun s ↦
+    Real.rpow_nonneg (hu0 s) _) hbdd).trans_lt hr
+  have h : ∀ᶠ s : ℕ in atTop, u s / r ^ s ≤ 1 := by
+    filter_upwards [eventually_lt_of_limsup_lt hr hbdd, eventually_ne_atTop 0] with s hs hs0
+    rw [div_le_one (by positivity), ← Real.rpow_natCast,
+      ← Real.rpow_inv_le_iff_of_pos (hu0 s) hr0.le (by positivity)]
+    exact hs.le
+  obtain ⟨C, hC⟩ := (isBoundedUnder_of_eventually_le h).bddAbove_range
+  exact ⟨C, fun s ↦ by rw [← div_le_iff₀ (by positivity)]; exact hC ⟨s, rfl⟩⟩
 
 variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℂ A] [IsScalarTower ℂ A A]
   [SMulCommClass ℂ A A] [CompleteSpace A]

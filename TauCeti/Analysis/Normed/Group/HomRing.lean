@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Group.Hom
 public import Mathlib.Algebra.Group.Hom.End
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Algebra.Group.PowIterate
+import Mathlib.Analysis.Normed.Operator.Basic
 
 /-!
 # The ring of bounded additive endomorphisms
@@ -34,6 +35,8 @@ over the constants, is defined.
   intertwines `f` with `g`, then `gelfandRadius f ≤ gelfandRadius g`. In particular conjugate
   endomorphisms have the same Gelfand radius, and the Gelfand radius does not change when the norm
   of `V` is replaced by an equivalent one.
+* `NormedAddGroupHom.gelfandRadius_eq_of_conj`: endomorphisms conjugate by a continuous linear
+  equivalence have the same Gelfand radius.
 * `NormedAddGroupHom.gelfandRadius_eq_of_forall_norm_apply_eq`: if `‖f v‖ = r * ‖v‖` for every
   `v` in a nontrivial normed group, then `gelfandRadius f = r`.
 -/
@@ -117,6 +120,24 @@ theorem gelfandRadius_le_of_semiconj {W : Type*} [SeminormedAddCommGroup W]
       gcongr
       exact (le_opNorm _ _).trans (by gcongr; exact (hC v).trans (by gcongr; exact le_max_left _ _))
     _ = max c 0 * max C 0 * ‖g ^ n‖ * ‖v‖ := by ring
+
+/-- Conjugate bounded additive endomorphisms have the same Gelfand radius: if a continuous linear
+equivalence `e : V ≃L[𝕜] W` intertwines `f` with `g`, then `gelfandRadius f = gelfandRadius g`.
+Taking `W` to be `V` with an equivalent norm, and `e` the identity, shows that the Gelfand radius
+only depends on the norm up to equivalence. -/
+theorem gelfandRadius_eq_of_conj {𝕜 W : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 V]
+    [SeminormedAddCommGroup W] [NormedSpace 𝕜 W] {f : NormedAddGroupHom V V}
+    {g : NormedAddGroupHom W W} (e : V ≃L[𝕜] W) (h : ∀ v, e (f v) = g (e v)) :
+    gelfandRadius f = gelfandRadius g := by
+  refine le_antisymm (gelfandRadius_le_of_semiconj (e := e) (c := ‖(e.symm : W →L[𝕜] V)‖)
+      (C := ‖(e : V →L[𝕜] W)‖) (fun v ↦ ?_) (fun v ↦ (e : V →L[𝕜] W).le_opNorm v) h)
+    (gelfandRadius_le_of_semiconj (e := e.symm) (c := ‖(e : V →L[𝕜] W)‖)
+      (C := ‖(e.symm : W →L[𝕜] V)‖) (fun w ↦ ?_) (fun w ↦ (e.symm : W →L[𝕜] V).le_opNorm w)
+      fun w ↦ ?_)
+  · simpa using (e.symm : W →L[𝕜] V).le_opNorm (e v)
+  · simpa using (e : V →L[𝕜] W).le_opNorm (e.symm w)
+  · apply e.injective
+    simp [h]
 
 /-- An endomorphism that scales every norm by the same factor, `‖f v‖ = r * ‖v‖`, has Gelfand
 radius `r`, provided some vector has nonzero norm. -/

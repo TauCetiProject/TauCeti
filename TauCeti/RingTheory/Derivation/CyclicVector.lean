@@ -8,11 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Derivation.DifferentialRing
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
-import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.LinearIndependent.Perturbation
 import TauCeti.RingTheory.Derivation.Leibniz
+import TauCeti.RingTheory.Derivation.PPow
 
 /-!
 # The cyclic-vector theorem for differential modules
@@ -152,36 +152,22 @@ Equivalently, multiplication by `a⁽ˢ⁾` is the `s`-fold commutator of `D` wi
 theorem iterate_deriv_smul_eq_sum (s : ℕ) (a : R) (v : V) :
     (⇑(Differential.deriv : Derivation ℤ R R))^[s] a • v =
       ∑ ij ∈ antidiagonal s, ((-1 : ℤ) ^ ij.2 * s.choose ij.1) • D^[ij.1] (a • D^[ij.2] v) := by
-  -- Work in `End (End V)`: `ad = mulLeft E + mulRight (-E)` is the commutator with `E = D`,
-  -- and it sends multiplication by `a` to multiplication by `a′`.
-  set E : Module.End ℤ V := D.toIntLinearMap
-  let M : R → Module.End ℤ V := fun a ↦ DistribSMul.toLinearMap ℤ V a
-  set ad : Module.End ℤ (Module.End ℤ V) := LinearMap.mulLeft ℤ E + LinearMap.mulRight ℤ (-E)
-  have h1 (a : R) : ad (M a) = M a′ := by
-    ext v
-    simp [ad, M, E, hD.leibniz]
-  have h2 (s : ℕ) (a : R) :
-      (ad ^ s) (M a) = M ((⇑(Differential.deriv : Derivation ℤ R R))^[s] a) := by
-    induction s generalizing a with
-    | zero => rfl
-    | succ s ih => rw [pow_succ, mul_apply_eq_comp, h1, ih, Function.iterate_succ_apply]
-  have h3 := congrArg (fun T : Module.End ℤ (Module.End ℤ V) ↦ T (M a) v)
-    ((LinearMap.commute_mulLeft_right E (-E)).add_pow' s)
-  simp only [ad] at h2
-  rw [h2] at h3
-  simp only [M, DistribSMul.toLinearMap_apply] at h3
-  rw [h3, LinearMap.sum_apply, LinearMap.sum_apply]
-  refine sum_congr rfl fun ij _ ↦ ?_
-  have hneg (j : ℕ) (w : V) : ((-E) ^ j) w = (-1 : ℤ) ^ j • D^[j] w := by
-    induction j generalizing w with
-    | zero => simp
-    | succ j ih =>
-      rw [pow_succ, mul_apply_eq_comp, ih, pow_succ, mul_smul, Function.iterate_succ_apply]
-      simp [E]
-  simp only [LinearMap.pow_mulLeft, LinearMap.pow_mulRight, LinearMap.smul_apply,
-    mul_apply_eq_comp, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
-    DistribSMul.toLinearMap_apply, hneg]
-  rw [smul_comm a, map_zsmul, pow_apply_eq_iterate, mul_smul, natCast_zsmul]
+  -- `D` is a Leibniz operator, so its `s`-fold commutator with multiplication by `a` is
+  -- multiplication by `a⁽ˢ⁾`; expand that commutator by the binomial theorem.
+  set X : Module.End ℤ V := D.toIntLinearMap
+  have h := LinearMap.congr_fun ((Derivation.ad_pow_apply_smul_one_of_leibniz
+    (Differential.deriv : Derivation ℤ R R) (X := X)
+    (fun c m ↦ by simp [X, hD.leibniz, add_comm]) s a).symm.trans
+    (TauCeti.LieAlgebra.ad_pow_apply X _ s)) v
+  rw [LinearMap.smul_apply, one_apply_eq_self, LinearMap.sum_apply] at h
+  rw [h, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine sum_congr rfl fun m _ ↦ ?_
+  -- The `m`-th summand: with `(-X) ^ k = (-1) ^ k • X ^ k`, both sides are
+  -- `(s choose m) • (-1) ^ (s - m) • Dᵐ (a • Dˢ⁻ᵐ v)`, with the two scalars in either order.
+  rw [← neg_one_zsmul X, smul_pow]
+  simp only [LinearMap.smul_apply, mul_apply_eq_comp, one_apply_eq_self, map_zsmul,
+    pow_apply_eq_iterate, mul_smul]
+  rw [natCast_zsmul]
   exact smul_comm _ _ _
 
 end IsDifferentialModuleMap

@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Analysis.Normed.Group.HomRing
 public import TauCeti.RingTheory.Derivation.CyclicVector
+import TauCeti.Analysis.Normed.Algebra.GelfandRadius
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 
 /-!
 # The spectral norm of a differential module
@@ -42,8 +44,11 @@ case:
 * In rank one, if `D e = f • e` and `‖a′‖ ≤ c * ‖a‖` with `c < ‖f‖`, then `|D|_sp = ‖f‖`
   (`TauCeti.IsDifferentialModuleMap.gelfandRadius_eq_norm_of_apply_eq_smul`).
 
-The spectral norm and the operator norm differ: on the completion of `K(t)` for the `ρ`-Gauss
-norm, `d/dt` has operator norm `ρ⁻¹` and spectral norm `p ^ (-1 / (p - 1)) * ρ⁻¹`.
+The spectral norm and the operator norm differ: if `K` is a complete nonarchimedean field of
+characteristic `0` and residue characteristic `p > 0`, then on the completion of `K(t)` for the
+`ρ`-Gauss norm, `d/dt` has operator norm `ρ⁻¹` and spectral norm `p ^ (-1 / (p - 1)) * ρ⁻¹`
+(see Kedlaya's *p-adic Differential Equations* below). When the residue characteristic is `0`,
+the two agree.
 
 ## Main definitions
 
@@ -141,12 +146,6 @@ section Complete
 variable {F V : Type*} [NontriviallyNormedField F] [CompleteSpace F] [Differential F]
   [NormedAddCommGroup V] [NormedSpace F V]
 
-omit [Differential F] in
-/-- The coordinates of a vector in a finite basis are bounded by its norm, uniformly. -/
-private theorem norm_repr_le {ι : Type*} [Fintype ι] (b : Basis ι F V) (i : ι) (v : V) :
-    ‖b.repr v i‖ ≤ ‖(b.equivFunL : V →L[F] ι → F)‖ * ‖v‖ :=
-  (norm_le_pi_norm (b.equivFunL v) i).trans ((b.equivFunL : V →L[F] ι → F).le_opNorm v)
-
 /-- **A differential operator on a finite-dimensional space is bounded.** Over a complete field
 whose derivation is bounded, `‖a′‖ ≤ c * ‖a‖`, every differential operator on a
 finite-dimensional normed space is bounded, whatever the norm. -/
@@ -169,7 +168,7 @@ theorem exists_norm_le [FiniteDimensional F V] {D : V →+ V} (hD : IsDifferenti
         exact hc _
     _ ≤ K * ‖v‖ * (c * ‖b i‖ + ‖D (b i)‖) := by
         gcongr
-        exact norm_repr_le b i v
+        exact b.norm_repr_le_opNorm_equivFunL_mul i v
     _ = _ := by ring
 
 variable [FiniteDimensional F V] {D : V →+ V}
@@ -198,61 +197,14 @@ theorem gelfandRadius_toNormedAddGroupHom_eq {W : Type*} [NormedAddCommGroup W] 
     [FiniteDimensional F W] {E : W →+ W} (hD : IsDifferentialModuleMap F D)
     (hE : IsDifferentialModuleMap F E) (hF : ∃ c, ∀ a : F, ‖a′‖ ≤ c * ‖a‖) (e : V ≃ₗ[F] W)
     (he : ∀ v, e (D v) = E (e v)) :
-    gelfandRadius (hD.toNormedAddGroupHom hF) = gelfandRadius (hE.toNormedAddGroupHom hF) := by
-  let e' := e.toContinuousLinearEquiv
-  refine le_antisymm (NormedAddGroupHom.gelfandRadius_le_of_semiconj (e := e')
-      (c := ‖(e'.symm : W →L[F] V)‖) (C := ‖(e' : V →L[F] W)‖) (fun v ↦ ?_)
-      (fun v ↦ (e' : V →L[F] W).le_opNorm v) fun v ↦ by simpa [e'] using he v)
-    (NormedAddGroupHom.gelfandRadius_le_of_semiconj (e := e'.symm)
-      (c := ‖(e' : V →L[F] W)‖) (C := ‖(e'.symm : W →L[F] V)‖) (fun w ↦ ?_)
-      (fun w ↦ (e'.symm : W →L[F] V).le_opNorm w) fun w ↦ ?_)
-  · simpa using (e'.symm : W →L[F] V).le_opNorm (e' v)
-  · simpa using (e' : V →L[F] W).le_opNorm (e'.symm w)
-  · apply e'.injective
-    simp [e', he]
+    gelfandRadius (hD.toNormedAddGroupHom hF) = gelfandRadius (hE.toNormedAddGroupHom hF) :=
+  NormedAddGroupHom.gelfandRadius_eq_of_conj e.toContinuousLinearEquiv he
 
 end Complete
 
 section Matrix
 
 /-! ### The spectral norm from the matrices of the iterates -/
-
-/-- If `0 ≤ u s ≤ M * ‖aˢ‖` for every `s`, then the `s`-th roots of `u s` are bounded above, and
-their `limsup` is at most the Gelfand radius of `a`. -/
-private theorem limsup_rpow_inv_le_gelfandRadius {A : Type*} [SeminormedRing A] {a : A}
-    {u : ℕ → ℝ} {M : ℝ} (hu0 : ∀ s, 0 ≤ u s) (hu : ∀ s, u s ≤ M * ‖a ^ s‖) :
-    IsBoundedUnder (· ≤ ·) atTop (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹) ∧
-      limsup (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹) atTop ≤ gelfandRadius a := by
-  have hM : 0 < max M 1 := by positivity
-  have hlim : Tendsto (fun s : ℕ ↦ max M 1 ^ (s : ℝ)⁻¹ * ‖a ^ s‖ ^ (s : ℝ)⁻¹) atTop
-      (𝓝 (gelfandRadius a)) := by
-    simpa using (((Real.continuous_const_rpow hM.ne').tendsto' 0 1 (Real.rpow_zero _)).comp
-      tendsto_inv_atTop_nhds_zero_nat).mul (tendsto_gelfandRadius a)
-  have hle : ∀ᶠ s : ℕ in atTop,
-      u s ^ (s : ℝ)⁻¹ ≤ max M 1 ^ (s : ℝ)⁻¹ * ‖a ^ s‖ ^ (s : ℝ)⁻¹ := .of_forall fun s ↦ by
-    rw [← Real.mul_rpow hM.le (norm_nonneg _)]
-    gcongr
-    · exact hu0 s
-    · exact (hu s).trans (by gcongr; exact le_max_left _ _)
-  have hbdd := hlim.isBoundedUnder_le.mono_le hle
-  refine ⟨hbdd, ?_⟩
-  rw [← hlim.limsup_eq]
-  exact limsup_le_limsup hle (isCoboundedUnder_le_of_le atTop fun s ↦
-    Real.rpow_nonneg (hu0 s) _) hlim.isBoundedUnder_le
-
-/-- If the `limsup` of the `s`-th roots of a nonnegative sequence `u` is less than `r`, then
-`u s ≤ C * r ^ s` for some `C` and all `s`. -/
-private theorem exists_le_mul_pow_of_limsup_lt {u : ℕ → ℝ} {r : ℝ} (hu0 : ∀ s, 0 ≤ u s)
-    (hbdd : IsBoundedUnder (· ≤ ·) atTop (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹))
-    (hr : limsup (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹) atTop < r) (hr0 : 0 < r) :
-    ∃ C, ∀ s, u s ≤ C * r ^ s := by
-  have h : ∀ᶠ s : ℕ in atTop, u s / r ^ s ≤ 1 := by
-    filter_upwards [eventually_lt_of_limsup_lt hr hbdd, eventually_ne_atTop 0] with s hs hs0
-    rw [div_le_one (by positivity), ← Real.rpow_natCast,
-      ← Real.rpow_inv_le_iff_of_pos (hu0 s) hr0.le (by positivity)]
-    exact hs.le
-  obtain ⟨C, hC⟩ := (isBoundedUnder_of_eventually_le h).bddAbove_range
-  exact ⟨C, fun s ↦ by rw [← div_le_iff₀ (by positivity)]; exact hC ⟨s, rfl⟩⟩
 
 variable {F V ι : Type*} [NontriviallyNormedField F] [CompleteSpace F] [Differential F]
   [NormedAddCommGroup V] [NormedSpace F V] [Finite ι] (b : Basis ι F V)
@@ -264,10 +216,10 @@ omit [Differential F] in
 private theorem iSup_norm_repr_le [Fintype ι] (s : ℕ) :
     ⨆ i, ⨆ j, ‖b.repr ((D ^ s) (b j)) i‖ ≤
       ‖(b.equivFunL : V →L[F] ι → F)‖ * (∑ j, ‖b j‖) * ‖D ^ s‖ := by
-  have hB : 0 ≤ ∑ j, ‖b j‖ := sum_nonneg fun _ _ ↦ norm_nonneg _
   refine Real.iSup_le (fun i ↦ Real.iSup_le (fun j ↦ ?_) (by positivity)) (by positivity)
   calc ‖b.repr ((D ^ s) (b j)) i‖ ≤ ‖(b.equivFunL : V →L[F] ι → F)‖ * (‖D ^ s‖ * ‖b j‖) :=
-        (norm_repr_le b i _).trans (by gcongr; exact NormedAddGroupHom.le_opNorm _ _)
+        (b.norm_repr_le_opNorm_equivFunL_mul i _).trans
+          (by gcongr; exact NormedAddGroupHom.le_opNorm _ _)
     _ ≤ ‖(b.equivFunL : V →L[F] ι → F)‖ * (‖D ^ s‖ * ∑ j, ‖b j‖) := by
         gcongr
         exact single_le_sum (f := fun j ↦ ‖b j‖) (fun _ _ ↦ norm_nonneg _) (mem_univ j)
@@ -288,7 +240,6 @@ private theorem exists_norm_pow_le_mul_pow [IsUltrametricDist V]
   have := Fintype.ofFinite ι
   set K := ‖(b.equivFunL : V →L[F] ι → F)‖
   set B := ∑ i, ‖b i‖ with hB_def
-  have hB : 0 ≤ B := sum_nonneg fun _ _ ↦ norm_nonneg _
   have hC₁ : 0 ≤ C₁ := by simpa using (iSup_norm_repr_nonneg b (D := D) 0).trans (h₁ 0)
   -- the columns of the matrices: `‖Dˡ (b j)‖ ≤ C₁ * B * rˡ`
   have hcol (l : ℕ) (j : ι) : ‖(D ^ l) (b j)‖ ≤ C₁ * r ^ l * B := by
@@ -318,7 +269,7 @@ private theorem exists_norm_pow_le_mul_pow [IsUltrametricDist V]
             ≤ (C₂ * r ^ kl.1 * (K * ‖v‖)) * (C₁ * r ^ kl.2 * B) := by
               gcongr
               · exact (NormedAddGroupHom.le_opNorm _ _).trans
-                  (by gcongr; exacts [h₂ _, norm_repr_le b j v])
+                  (by gcongr; exacts [h₂ _, b.norm_repr_le_opNorm_equivFunL_mul j v])
               · exact hcol _ _
           _ = C₂ * K * (C₁ * B) * r ^ s * ‖v‖ := by
               rw [← mem_antidiagonal.1 hkl, pow_add]; ring
@@ -334,13 +285,15 @@ theorem max_gelfandRadius_eq_max_limsup [IsUltrametricDist V]
     max (gelfandRadius d) (gelfandRadius D) = max (gelfandRadius d)
       (limsup (fun s : ℕ ↦ (⨆ i, ⨆ j, ‖b.repr ((D ^ s) (b j)) i‖) ^ (s : ℝ)⁻¹) atTop) := by
   have := Fintype.ofFinite ι
-  obtain ⟨hbdd, hle⟩ := limsup_rpow_inv_le_gelfandRadius (iSup_norm_repr_nonneg b)
-    (iSup_norm_repr_le b)
+  have hbdd := isBoundedUnder_rpow_inv_of_le_mul_norm_pow (iSup_norm_repr_nonneg b)
+    (iSup_norm_repr_le b (D := D))
+  have hle := limsup_rpow_inv_le_gelfandRadius_of_le_mul_norm_pow (iSup_norm_repr_nonneg b)
+    (iSup_norm_repr_le b (D := D))
   refine le_antisymm (max_le (le_max_left _ _) ?_) (max_le_max le_rfl hle)
   refine le_of_forall_gt_imp_ge_of_dense fun r hr ↦ ?_
   have hr0 : 0 < r := (gelfandRadius_nonneg d).trans_lt ((le_max_left _ _).trans_lt hr)
   obtain ⟨C₁, hC₁⟩ := exists_le_mul_pow_of_limsup_lt (iSup_norm_repr_nonneg b) hbdd
-    ((le_max_right _ _).trans_lt hr) hr0
+    ((le_max_right _ _).trans_lt hr)
   obtain ⟨C₂, hC₂, h₂⟩ :=
     norm_pow_le_mul_pow_of_gelfandRadius_lt d ((le_max_left _ _).trans_lt hr)
   obtain ⟨C, hC⟩ := exists_norm_pow_le_mul_pow b hD hd hr0.le hC₂.le hC₁ h₂
