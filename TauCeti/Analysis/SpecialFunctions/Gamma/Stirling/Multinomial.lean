@@ -15,8 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 
 A multinomial coefficient with `d` parts and total `n` is at most `C_d d ^ n / n ^ ((d - 1) / 2)`:
 the largest point probability of the uniform multinomial distribution on `d` cells with `n` trials
-is at most of order `n ^ (-(d - 1) / 2)`. This is the order of the central coefficient, so the
-exponent is the right one.
+is at most of order `n ^ (-(d - 1) / 2)`. By Stirling's formula the central coefficient has the same
+order, so the exponent is the right one; this lower bound is not proved here.
 
 ## Main results
 
@@ -81,8 +81,7 @@ theorem div_exp_one_mul_card_pow_le_prod_factorial_sq {ι : Type*} (s : Finset �
 end Stirling
 
 /-- **An upper bound for the multinomial coefficients.** With `d = #s` parts and total
-`n = ∑ i ∈ s, m i ≠ 0`, the ratio of the multinomial coefficient to `d ^ n`, which is a point
-probability of the uniform multinomial distribution, satisfies
+`n = ∑ i ∈ s, m i ≠ 0`, the ratio of the multinomial coefficient to `d ^ n` satisfies
 `(multinomial s m / d ^ n) ^ 2 ≤ e ^ 2 n (e d / n) ^ d`. -/
 theorem Nat.multinomial_sq_le {ι : Type*} {s : Finset ι} {m : ι → ℕ} (hm : ∑ i ∈ s, m i ≠ 0) :
     (Nat.multinomial s m : ℝ) ^ 2 ≤

@@ -5,8 +5,8 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 public import TauCeti.Probability.RandomWalk.Lattice
-import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
@@ -18,18 +18,21 @@ The Green sum `∑ₙ P(Sₙ = 0)` of the simple random walk on `ℤ^d` is the m
 the origin. This file writes it as an integral in which the dimension enters only as an exponent
 and a factor:
 
-`∑ₙ P(Sₙ = 0) = d ∫₀^∞ q(t) ^ d dt`, where `q(t) = e⁻ᵗ ∑ₖ ((t/2) ^ k / k!) ²`.
+`∑ₙ P(Sₙ = 0) = d ∫₀^∞ (e⁻ᵗ I₀(t)) ^ d dt`,
 
-Here `q(t)` is the probability that the simple random walk on `ℤ` in continuous time, jumping at
-rate one, is at the origin at time `t`: the numbers of its jumps to the right and to the left are
-independent Poisson variables of mean `t/2`. If the walk on `ℤ^d` jumps at rate `d`, then its
-coordinates are independent and each of them jumps at rate one, so it is at the origin at time `t`
-with probability `q(t) ^ d`; the factor `d` is the reciprocal of its mean holding time. The proof
-does not construct this process. It only uses the formula for `P(S₂ₙ = 0)` and Euler's integral.
-The series `∑ₖ ((t/2) ^ k / k!) ²` is the modified Bessel function `I₀(t)`, so this is the classical
-Bessel function representation of the lattice Green function at the origin (Montroll).
+where `I₀` is the modified Bessel function `Real.besselI 0`. This is the classical Bessel function
+representation of the lattice Green function at the origin (Montroll). The proof expands the
+`d`-th power of the series `I₀(t) = ∑ₖ ((t/2) ^ k / k!) ²`, integrates term by term with Euler's
+integral, and compares with the formula for `P(S₂ₙ = 0)`.
 
-Since `q(t) ≤ 1`, the integral decreases with `d`, so the Green sums `G_d` satisfy
+The formula has a probabilistic explanation, which is not formalized here. The factor `e⁻ᵗ I₀(t)` is
+the probability that the simple random walk on `ℤ` in continuous time, jumping at rate one, is at
+the origin at time `t`: the numbers of its jumps to the right and to the left are independent
+Poisson variables of mean `t/2`. If the walk on `ℤ^d` jumps at rate `d`, then its coordinates are
+independent and each of them jumps at rate one; the factor `d` is the reciprocal of its mean holding
+time.
+
+Since `e⁻ᵗ I₀(t) ≤ 1` for `t ≥ 0`, the integral decreases with `d`, so the Green sums `G_d` satisfy
 `G_e / e ≤ G_d / d` for `d ≤ e`.
 
 ## Main results
@@ -55,24 +58,6 @@ open MeasureTheory ProbabilityTheory Finset Set
 open scoped ENNReal Nat
 
 namespace TauCeti.Probability
-
-/-- The probability `e⁻ᵗ ∑ₖ ((t/2) ^ k / k!) ²` that two independent Poisson variables of mean
-`t/2` are equal is at most one. -/
-private theorem ofReal_exp_neg_mul_tsum_sq_le_one {t : ℝ} (ht : 0 ≤ t) :
-    ENNReal.ofReal (Real.exp (-t)) * ∑' k : ℕ, (ENNReal.ofReal (t / 2) ^ k / k !) ^ 2 ≤ 1 := by
-  have hsum := ENNReal.tsum_ofReal_pow_div_factorial (div_nonneg ht zero_le_two)
-  calc ENNReal.ofReal (Real.exp (-t)) * ∑' k : ℕ, (ENNReal.ofReal (t / 2) ^ k / k !) ^ 2
-      ≤ ENNReal.ofReal (Real.exp (-t)) * (∑' k : ℕ, ENNReal.ofReal (t / 2) ^ k / k !) ^ 2 := by
-        gcongr
-        rw [sq, ← ENNReal.tsum_mul_right]
-        refine tsum_le_tsum fun k ↦ ?_
-        rw [sq]
-        gcongr
-        exact le_tsum (fun k : ℕ ↦ ENNReal.ofReal (t / 2) ^ k / (k ! : ℝ≥0∞)) k
-    _ = 1 := by
-        rw [hsum, ← ENNReal.ofReal_pow (Real.exp_nonneg _),
-          ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_natCast_mul, ← Real.exp_add]
-        simp [mul_div_cancel₀]
 
 /-- The part of total degree `2 n` of the `d`-th power of `∑ₖ (x ^ k / k!) ²`. -/
 private theorem sum_piAntidiag_prod_sq_eq (d n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
@@ -129,7 +114,8 @@ namespace IsLatticeWalk
 
 variable {d : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → Fin d → ℤ}
 
-/-- The return probability at time `2 n` as an integral over continuous time. -/
+/-- The return probability at time `2 n` is `d` times the integral of `e^(-d t)` times the part of
+total degree `2 n` of the `d`-th power of the series `∑ₖ ((t/2) ^ k / k!) ²`. -/
 private theorem measure_partialSum_two_mul_eq_zero_eq_mul_lintegral (h : IsLatticeWalk d P ξ)
     (n : ℕ) :
     P {ω | partialSum ξ (2 * n) ω = 0} =
@@ -155,22 +141,37 @@ private theorem measure_partialSum_two_mul_eq_zero_eq_mul_lintegral (h : IsLatti
   field_simp
   ring
 
-/-- **The Green sum as an integral over continuous time.** The mean number `∑ₙ P(Sₙ = 0)` of
-visits of the simple random walk on `ℤ^d` to the origin is `d ∫₀^∞ q(t) ^ d dt`, where
-`q(t) = e⁻ᵗ ∑ₖ ((t/2) ^ k / k!) ²` is the probability that the simple random walk on `ℤ` in
-continuous time, jumping at rate one, is at the origin at time `t`. Since
-`∑ₖ ((t/2) ^ k / k!) ² = I₀(t)`, this is the Bessel function representation of the lattice Green
-function at the origin (Montroll, *Random walks in multidimensional spaces, especially on periodic
-lattices*, 1956). -/
+/-- **Bessel function representation of the Green sum.** The mean number `∑ₙ P(Sₙ = 0)` of visits
+of the simple random walk on `ℤ^d` to the origin is `d ∫₀^∞ (e⁻ᵗ I₀(t)) ^ d dt`, where `I₀` is the
+modified Bessel function of the first kind of order zero (Montroll, *Random walks in
+multidimensional spaces, especially on periodic lattices*, 1956). -/
 theorem tsum_measure_partialSum_eq_zero_eq_mul_lintegral (h : IsLatticeWalk d P ξ) :
     ∑' n, P {ω | partialSum ξ n ω = 0} =
-      d * ∫⁻ t in Ioi (0 : ℝ), (ENNReal.ofReal (Real.exp (-t)) *
-        ∑' k : ℕ, (ENNReal.ofReal (t / 2) ^ k / k !) ^ 2) ^ d := by
-  simp_rw [h.tsum_measure_partialSum_eq_zero_eq_tsum_two_mul,
-    h.measure_partialSum_two_mul_eq_zero_eq_mul_lintegral, ENNReal.tsum_mul_left, mul_pow,
-    ENNReal.tsum_pow_eq_tsum_sum_piAntidiag]
-  rw [← lintegral_tsum fun n ↦ by fun_prop]
-  simp_rw [ENNReal.tsum_mul_left]
+      d * ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-t) * Real.besselI 0 t) ^ d := by
+  -- The power series of `I₀`, with terms in `ℝ≥0∞`.
+  have hseries {t : ℝ} (ht : 0 ≤ t) :
+      ∑' k : ℕ, (ENNReal.ofReal (t / 2) ^ k / k !) ^ 2 = ENNReal.ofReal (Real.besselI 0 t) := by
+    have hI := Real.hasSum_besselI_natCast 0 t
+    rw [Nat.cast_zero] at hI
+    rw [← hI.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity) hI.summable]
+    refine tsum_congr fun k ↦ ?_
+    rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_natCast,
+      ← ENNReal.ofReal_div_of_pos (by positivity), ← ENNReal.ofReal_pow (by positivity)]
+    congr 1
+    simp only [add_zero]
+    ring
+  -- The integrand, grouped by total degree.
+  have hpow {t : ℝ} (ht : 0 ≤ t) :
+      ENNReal.ofReal (Real.exp (-t) * Real.besselI 0 t) ^ d =
+        ∑' n, ENNReal.ofReal (Real.exp (-t)) ^ d *
+          ∑ m ∈ (univ : Finset (Fin d)).piAntidiag n,
+            ∏ i, (ENNReal.ofReal (t / 2) ^ m i / (m i)!) ^ 2 := by
+    rw [ENNReal.ofReal_mul (Real.exp_nonneg _), ← hseries ht, mul_pow,
+      ENNReal.tsum_pow_eq_tsum_sum_piAntidiag, ← ENNReal.tsum_mul_left]
+  rw [h.tsum_measure_partialSum_eq_zero_eq_tsum_two_mul,
+    setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ hpow (le_of_lt ht),
+    lintegral_tsum fun n ↦ by fun_prop, ← ENNReal.tsum_mul_left]
+  exact tsum_congr fun n ↦ h.measure_partialSum_two_mul_eq_zero_eq_mul_lintegral n
 
 /-- **Comparison of Green sums.** For `d ≤ e`, the mean number of visits to the origin of the
 simple random walk on `ℤ^e` is at most `e / d` times that of the simple random walk on `ℤ^d`. -/
@@ -178,11 +179,17 @@ theorem tsum_measure_partialSum_eq_zero_le_div_mul {e : ℕ} {Ω' : Type*} [Meas
     {Q : Measure Ω'} {η : ℕ → Ω' → Fin e → ℤ} (h : IsLatticeWalk d P ξ) (h' : IsLatticeWalk e Q η)
     (hde : d ≤ e) :
     ∑' n, Q {ω | partialSum η n ω = 0} ≤ (e / d : ℝ≥0∞) * ∑' n, P {ω | partialSum ξ n ω = 0} := by
+  have hle {t : ℝ} (ht : 0 ≤ t) : ENNReal.ofReal (Real.exp (-t) * Real.besselI 0 t) ≤ 1 := by
+    have hI := Real.besselI_zero_left_le_exp_abs t
+    rw [abs_of_nonneg ht] at hI
+    rw [ENNReal.ofReal_le_one]
+    calc Real.exp (-t) * Real.besselI 0 t ≤ Real.exp (-t) * Real.exp t := by gcongr
+      _ = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
   rw [h.tsum_measure_partialSum_eq_zero_eq_mul_lintegral,
     h'.tsum_measure_partialSum_eq_zero_eq_mul_lintegral, ← mul_assoc,
     ENNReal.div_mul_cancel (mod_cast h.dim_ne_zero) (ENNReal.natCast_ne_top d)]
   exact mul_le_mul_right (setLIntegral_mono' measurableSet_Ioi fun t ht ↦
-    pow_le_pow_right_of_le_one (ofReal_exp_neg_mul_tsum_sq_le_one (le_of_lt ht)) hde) _
+    pow_le_pow_right_of_le_one (hle (le_of_lt ht)) hde) _
 
 end IsLatticeWalk
 
