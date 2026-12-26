@@ -21,8 +21,8 @@ rank two, three and four, this is the inductive structure of the Hasse–Minkows
 ## Main results
 
 * `QuadraticForm.not_anisotropic_prod_of_isLocallyIsotropic`: if `U ⊥ W` is locally isotropic,
-  with `U` on a nonzero space and `W` of rank at least three, and every locally
-  isotropic form `⟨c⟩ ⊥ W` is isotropic over `K`, then `U ⊥ W` is isotropic over `K`.
+  with `U` on a nonzero finite-dimensional space and `W` of rank at least
+  three, and every locally isotropic form `⟨c⟩ ⊥ W` is isotropic over `K`, then `U ⊥ W` is isotropic over `K`.
 * `QuadraticForm.not_anisotropic_of_isLocallyIsotropic_of_five_le_finrank`: the induction step
   from rank `n - 1` to rank `n ≥ 5`, with the induction hypothesis stated for diagonal forms.
 
@@ -33,15 +33,17 @@ rank two, three and four, this is the inductive structure of the Hasse–Minkows
 * J.-P. Serre, *A Course in Arithmetic*, Chapter IV, §3.2, Theorem 8, the case `n ≥ 5`.
 -/
 
-/- Write `Q ≅ U ⊥ W` with `U` binary and `W` of rank `n - 2 ≥ 3`. The form `W` is anisotropic
+/- A form that is not regular is isotropic, so assume `Q` is regular. Write `Q ≅ U ⊥ W` with `U`
+binary and `W` of rank `n - 2 ≥ 3`; then `U` and `W` are regular too. The form `W` is anisotropic
 at only finitely many finite places, and at each finite or real place where it is anisotropic,
 local isotropy of `Q` gives vectors `x_v` of `U` and `y_v` of `W` with
 `U(x_v) = -W(y_v) ≠ 0`. Weak approximation of vectors then produces a global vector `x` of `U`
 with `b := U(x) ≠ 0` such that `-b` is represented by `W` at every finite and real place.
 Thus `⟨b⟩ ⊥ W` is locally isotropic; the induction hypothesis makes it isotropic over `K`,
 hence `W` represents `-b` over `K`, and the two global vectors give an isotropic vector of
-`U ⊥ W`. The summand `U` need not be binary for this argument: any form on a nonzero
-space works, as in `QuadraticForm.not_anisotropic_prod_of_isLocallyIsotropic`. -/
+`U ⊥ W`. The summand `U` need not be binary for this argument: any regular form on a nonzero
+finite-dimensional space works, and the non-regular case is immediate, as in
+`QuadraticForm.not_anisotropic_prod_of_isLocallyIsotropic`. -/
 
 public section
 
@@ -53,8 +55,8 @@ namespace QuadraticForm
 variable {K : Type*} [Field K] [NumberField K]
   {X Y : Type*} [AddCommGroup X] [Module K X] [AddCommGroup Y] [Module K Y]
 
-/-- Let `U` be a quadratic form on a nonzero space and `W` a quadratic form of rank at least three
-over a number field, such that `U ⊥ W` is isotropic at every finite and real place. If every form
+/-- Let `U` be a quadratic form on a nonzero finite-dimensional space and `W` a quadratic form of
+rank at least three over a number field, such that `U ⊥ W` is isotropic at every finite and real place. If every form
 `⟨c⟩ ⊥ W` with `c ≠ 0` that is isotropic at every finite and real place is isotropic over `K`, then
 `U ⊥ W` is isotropic over `K`. Regularity is not assumed: if `U` or `W` is not regular, then it is
 isotropic, and so is `U ⊥ W`. -/
