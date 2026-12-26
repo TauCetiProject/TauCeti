@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.NumberTheory.NumberField.Units.Signature.Integer
 public import TauCeti.RingTheory.Norm.Units
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
@@ -18,7 +19,8 @@ is positive at every real place of `F`, so the signs at the real places are defi
 `Fˣ / N_{L/F}(Lˣ)`. If `L/F` is quadratic, this quotient is the first Galois cohomology group of the
 norm-one torus of `L/F`, and the signs are the localizations of a class at the real places.
 
-The signs take every value, by weak approximation. The classes with trivial signs are those of the
+The signs take every value, by weak approximation. By
+`TauCeti.GlobalNumberFields.signHom_eq_one_iff`, the classes with trivial signs are those of the
 totally positive elements `a`. If `F` is totally real and `L/F` is quadratic, such a class dies in a
 totally real extension: `K = F(√a)` is totally real, and `a = (√a)²` is the norm of `√a` from the
 base change `K ⊗ L`.
@@ -33,8 +35,6 @@ base change `K ⊗ L`.
 * `TauCeti.GlobalNumberFields.normGroup_le_totallyPositiveUnits`: norms from a totally complex
   field are totally positive.
 * `TauCeti.GlobalNumberFields.normQuotientSignHom_surjective`: every pattern of signs is attained.
-* `TauCeti.GlobalNumberFields.normQuotientSignHom_mk_eq_one_iff`: the signs of the class of `a` are
-  trivial exactly when `a` is totally positive.
 * `TauCeti.GlobalNumberFields.exists_isTotallyReal_map_mem_normGroup`: a totally positive element
   becomes a norm over a totally real extension.
 
@@ -51,23 +51,13 @@ open scoped TensorProduct IntermediateField
 
 namespace TauCeti
 
-/-- For a free algebra `S` of rank `2` over `R`, an element of `Rˣ` with a square root in a
-commutative `R`-algebra `K` is a norm from the base change `K ⊗ S`. -/
-theorem map_mem_normGroup_baseChange_of_sq_eq {R : Type*} (S : Type*) {K : Type*} [CommRing R]
-    [Ring S] [Algebra R S] [Module.Free R S] (h2 : Module.finrank R S = 2) [CommRing K]
-    [Algebra R K] {a : Rˣ} {x : K} (hx : x ^ 2 = algebraMap R K a) :
-    Units.map (algebraMap R K : R →* K) a ∈ normGroup K (K ⊗[R] S) := by
-  have hu : IsUnit x := (isUnit_pow_iff two_ne_zero).mp (hx ▸ a.isUnit.map (algebraMap R K))
-  refine range_powMonoidHom_le_normGroup_baseChange R S K ⟨hu.unit, Units.ext ?_⟩
-  simpa [h2] using hx
-
 namespace GlobalNumberFields
 
-variable (F L : Type*) [Field F] [Field L] [NumberField L] [Algebra F L]
+variable (F L : Type*) [Field F] [Field L] [Algebra F L]
 
 section TotallyComplex
 
-variable [IsTotallyComplex L]
+variable [NumberField L] [IsTotallyComplex L]
 
 /-- **Norms from a totally complex field are totally positive.** -/
 theorem normGroup_le_totallyPositiveUnits : normGroup F L ≤ totallyPositiveUnits := by
@@ -90,15 +80,11 @@ theorem normQuotientSignHom_mk (a : Fˣ) :
   (rfl)
 
 /-- **Every pattern of signs at the real places is the pattern of a norm class.** -/
-theorem normQuotientSignHom_surjective [NumberField F] :
-    Function.Surjective (normQuotientSignHom F L) := fun s ↦
-  let ⟨a, ha⟩ := signHom_surjective s
-  ⟨a, ha⟩
-
-/-- The class of `a` has trivial signs exactly when `a` is totally positive. -/
-theorem normQuotientSignHom_mk_eq_one_iff (a : Fˣ) :
-    normQuotientSignHom F L (a : Fˣ ⧸ normGroup F L) = 1 ↔ IsTotallyPositive (a : F) := by
-  rw [normQuotientSignHom_mk, signHom_eq_one_iff]
+theorem normQuotientSignHom_surjective : Function.Surjective (normQuotientSignHom F L) := by
+  -- a subfield of a number field is a number field
+  have : CharZero F := (algebraMap F L).charZero
+  have : NumberField F := .of_tower ℚ L F
+  exact QuotientGroup.lift_surjective_of_surjective _ _ signHom_surjective _
 
 variable {F}
 
@@ -114,8 +100,9 @@ end TotallyComplex
 variable {F}
 
 /-- **A totally positive element becomes a norm over a totally real extension.** Let `L/F` be a
-quadratic extension of a totally real field `F`, and let `a` be totally positive. Then `K = F(√a)`
-is totally real, and `a` is a norm from `K ⊗ L` to `K`. -/
+quadratic extension of a totally real field `F`, and let `a` be totally positive. Then there
+is a totally real number field `K`, an intermediate field of `AlgebraicClosure F / F`, that contains
+a square root of `a` and such that `a` is a norm from `K ⊗ L` to `K`. -/
 theorem exists_isTotallyReal_map_mem_normGroup [NumberField F] [IsTotallyReal F]
     [Algebra.IsQuadraticExtension F L] {a : Fˣ} (ha : IsTotallyPositive (a : F)) :
     ∃ (K : IntermediateField F (AlgebraicClosure F)) (_ : NumberField K), IsTotallyReal K ∧
@@ -124,14 +111,15 @@ theorem exists_isTotallyReal_map_mem_normGroup [NumberField F] [IsTotallyReal F]
   obtain ⟨x, hx⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap F (AlgebraicClosure F) a) two_pos
   have hint : IsIntegral F x := Algebra.IsIntegral.isIntegral x
   have := IntermediateField.adjoin.finiteDimensional hint
-  have hgen : Algebra.adjoin F {IntermediateField.AdjoinSimple.gen F x} = ⊤ := by
-    rw [← IntermediateField.adjoin.powerBasis_gen hint]
-    exact (IntermediateField.adjoin.powerBasis hint).adjoin_gen_eq_top
-  have hy : IntermediateField.AdjoinSimple.gen F x ^ 2 = algebraMap F F⟮x⟯ a := Subtype.ext hx
+  have hgen : Algebra.adjoin F {IntermediateField.AdjoinSimple.gen F x} = ⊤ :=
+    IntermediateField.adjoin_eq_top_iff.mp (IntermediateField.adjoin_adjoinSimple_gen_eq_top x)
+  have hy : IntermediateField.AdjoinSimple.gen F x ^ 2 = algebraMap F F⟮x⟯ a :=
+    IntermediateField.AdjoinSimple.gen_pow_eq_algebraMap_iff.mpr hx
   exact ⟨F⟮x⟯, .of_module_finite F _,
     isTotallyReal_of_sq_eq_of_nonneg hy hgen fun w hw ↦ (isTotallyPositive_iff.mp ha w hw).le,
     ⟨_, hy⟩,
-    map_mem_normGroup_baseChange_of_sq_eq L (Algebra.IsQuadraticExtension.finrank_eq_two F L) hy⟩
+    map_mem_normGroup_baseChange_of_pow_eq F L
+      (Algebra.IsQuadraticExtension.finrank_eq_two F L) hy⟩
 
 end GlobalNumberFields
 

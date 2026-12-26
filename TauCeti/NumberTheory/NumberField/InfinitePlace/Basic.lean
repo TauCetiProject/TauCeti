@@ -243,7 +243,8 @@ theorem isTotallyReal_of_adjoin_eq_top {k : Type*} [Field k] [IsTotallyReal k] [
     (h : ∀ x ∈ S, ∀ φ : K →+* ℂ, (φ x).im = 0) : IsTotallyReal K := by
   refine ⟨fun w ↦ InfinitePlace.isReal_iff.mpr (ComplexEmbedding.isReal_iff.mpr ?_)⟩
   refine TauCeti.IntermediateField.ringHom_ext_of_adjoin_eq_top hS ?_ fun y hy ↦ ?_
-  · exact ComplexEmbedding.isReal_iff.mp
+  · rw [ComplexEmbedding.conjugate_comp]
+    exact ComplexEmbedding.isReal_iff.mp
       (IsTotallyReal.complexEmbedding_isReal (w.embedding.comp (algebraMap k K)))
   · rw [ComplexEmbedding.conjugate_coe_eq, Complex.conj_eq_iff_im]
     exact h y hy _
