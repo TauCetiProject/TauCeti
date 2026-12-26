@@ -26,10 +26,10 @@ On `M_n(ℂ) = CStarMatrix n n ℂ`, with matrix units `E_ij`:
 * the completely depolarising map `a ↦ (tr a / n) • 1` is the normalised trace
   `CStarMatrix.normalizedTrace` followed by `ℂ → M_n(ℂ)` (`depolarizing_apply`), and it is the
   Kraus map of the `n²` operators `E_ij / √n` (`krausMap_depolarizingKraus`). It is unital and
-  trace preserving, and so is its trace dual (`depolarizing_one`, `trace_depolarizing`,
-  `trace_krausTraceDual_depolarizingKraus`). Its Choi matrix is `n⁻¹ • 1`, of rank `n²`
-  (`choiMatrix_depolarizing`, `rank_choiMatrix_depolarizing`), so every Kraus decomposition of it
-  has at least `n²` operators (`sq_card_le_of_krausMap_eq_depolarizing`).
+  trace preserving, and its trace dual preserves the trace (`depolarizing_one`,
+  `trace_depolarizing`, `trace_krausTraceDual_depolarizingKraus`). Its Choi matrix is `n⁻¹ • 1`,
+  of rank `n²` (`choiMatrix_depolarizing`, `rank_choiMatrix_depolarizing`), so every Kraus
+  decomposition of it has at least `n²` operators (`sq_card_le_of_krausMap_eq_depolarizing`).
 
 The Choi matrix of the transpose is computed in the module
 `TauCeti.Examples.Analysis.CStarAlgebra.CompletelyPositiveMap`.

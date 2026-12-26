@@ -24,7 +24,7 @@ in place of `2`-positivity.
 Choi's criterion gives a second route. The Choi matrix of the transpose on `M_m(ℂ)` is
 `∑ i j, E_ij ⊗ E_ji`, the permutation matrix of the flip `(i, a) ↦ (a, i)`
 (`choiMatrix_transposeₗ`). For `i ≠ j` it has the eigenvector `e_(i,j) - e_(j,i)` with
-eigenvalue `-1` (`TauCeti.permMatrix_prodComm_mulVec_single_sub_single`), so it is not positive
+eigenvalue `-1` (`Matrix.permMatrix_prodComm_mulVec_single_sub_single`), so it is not positive
 semidefinite (`not_posSemidef_choiMatrix_transposeₗ`), and by Choi's criterion the transpose is
 not `card m`-positive, hence not completely positive (the `example` at the end of the file).
 
