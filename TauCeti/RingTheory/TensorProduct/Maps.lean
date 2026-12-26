@@ -11,6 +11,7 @@ public import TauCeti.Algebra.GroupAction.AlgHom
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
@@ -245,11 +246,10 @@ theorem Subalgebra.baseChange_adjoin {R S : Type*} [CommSemiring R] [Semiring S]
       Algebra.adjoin T (Algebra.TensorProduct.includeRight '' s) := by
   have htop := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (R := R) (A := T)
     _ (Algebra.adjoin_adjoin_coe_preimage (R := R) (s := s))
-  rw [Subalgebra.baseChange, ← Algebra.map_top, ← htop, AlgHom.map_adjoin, Set.image_image]
+  rw [Subalgebra.baseChange, ← Algebra.adjoin_image_eq_range _ htop, Set.image_image]
   simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Subalgebra.coe_val]
   simp only [← Algebra.TensorProduct.includeRight_apply, ← Set.image_image (f := Subtype.val)]
-  rw [Set.image_preimage_eq_inter_range, Subtype.range_coe,
-    Set.inter_eq_left.mpr Algebra.subset_adjoin]
+  rw [Set.image_preimage_eq_of_subset (by simp)]
 
 /-- Base change of the underlying linear map of an algebra map is the base change of the
 algebra map. -/

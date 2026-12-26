@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -69,11 +70,8 @@ multiplication, every element is a sum `∑ rᵢ • aᵢ ^ p`. -/
 theorem toSubmodule_frobeniusImage (p : ℕ) :
     Subalgebra.toSubmodule (frobeniusImage R A p) =
       Submodule.span R (Set.range fun a : A => a ^ p) := by
-  have h : Set.range (fun a : A => a ^ p) =
-      (MonoidHom.mrange (powMonoidHom p : A →* A) : Set A) := by
-    ext
-    simp
-  rw [frobeniusImage_def, Algebra.adjoin_eq_span, h, Submonoid.closure_eq]
+  rw [frobeniusImage_def]
+  exact Algebra.adjoin_coe_eq_span R (MonoidHom.mrange (powMonoidHom p : A →* A))
 
 section Functoriality
 
