@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.Moments.Chebyshev
 
@@ -75,8 +76,11 @@ with families converging in measure
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
   implies convergence in measure for any measure and filter.
 * `MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem`: on a finite measure space, the
-  complements of measurable events containing almost every point eventually along a countably
+  complements of null-measurable events containing almost every point eventually along a countably
   generated filter have measure tending to zero.
+* `MeasureTheory.tendsto_measure_ge_of_ae_tendsto_zero`: on a finite measure space, almost
+  everywhere measurable `ℝ≥0∞`-valued functions tending to `0` almost everywhere along a countably
+  generated filter tend to `0` in measure.
 * `MeasureTheory.tendsto_measure_ge_of_ae_eventually_le`: fixed-threshold tail convergence to
   zero of measurable `ℝ≥0∞`-valued errors transfers along a countably generated filter on a
   finite measure space to a measurable family dominated eventually in the filter for almost every
@@ -110,6 +114,8 @@ with families converging in measure
 * `Topology.IsInducing.tendsto_measure_notMem_nhds_iff`: convergence in measure to a constant
   can be checked on a family of metric-valued tests inducing the topology, even when the
   measure spaces vary with the index.
+* `IsCompact.exists_mem_uniformity_forall_measure_le_edist_le`: a process continuous in measure at
+  the times of a compact set is uniformly continuous in measure there.
 * `TauCeti.tendstoInMeasure_of_tendsto_measure_rate_lt_edist`: the `edist`
   form, for an `ℝ≥0∞`-valued rate and a target with an extended distance.
 * `TauCeti.tendstoInMeasure_of_tendsto_measure_rate_lt_dist`: the `dist`
@@ -144,8 +150,6 @@ with families converging in measure
 * `MeasureTheory.TendstoInMeasure.uniformContinuous_comp` and
   `MeasureTheory.TendstoInMeasure.uniformContinuous₂_comp`: post-composition with uniformly
   continuous unary and binary maps on arbitrary measure spaces.
-* `MeasureTheory.TendstoInMeasure.tendsto_measure_dist_ge_prod`: a family converging in measure
-  is Cauchy in measure, by composing with the distance.
 * `MeasureTheory.TendstoInMeasure.add`, `neg`, `sub`, `const_smul`: uniform-group and constant
   scalar operations on arbitrary measure spaces.
 * `MeasureTheory.tendsto_measure_dist_ge_atTop`: distance tightness of almost-everywhere strongly
@@ -155,11 +159,18 @@ with families converging in measure
   `MeasureTheory.TendstoInMeasure.mul`: joint bounded scalar multiplication and multiplication on
   finite measure spaces.
 
-## Source
+## Provenance
 
 The high-probability rate lemmas in `namespace TauCeti` are adapted from the Davis--Kahan/DKPS
 formalization, `ForMathlib/MeasureTheory/Function/ConvergenceInMeasure.lean` at `fc38eb4`,
 by Claude Fable 5 (Kitware, Inc., Apache-2.0).
+
+`MeasureTheory.tendsto_measure_ge_of_ae_tendsto_zero` is adapted from
+`BrownianMotion/SemimartingaleIntegral/Closedness.lean` in
+<https://github.com/RemyDegenne/brownian-motion> at commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5` (Copyright (c) 2026 Rémy Degenne, Apache 2.0), where it
+is proved for double sequences of measurable functions. The generalization and its proof are not
+from there.
 -/
 
 public section
@@ -688,18 +699,6 @@ theorem TendstoInMeasure.uniformContinuous₂_comp [PseudoEMetricSpace E₁] [Ps
     TendstoInMeasure μ (fun i x ↦ Ψ (f₁ i x) (f₂ i x)) l (fun x ↦ Ψ (g₁ x) (g₂ x)) :=
   (hf₁.prodMk hf₂).uniformContinuous_comp hΨ
 
-/-- A family converging in measure is Cauchy in measure: for every `ε > 0`, the measure of the
-set where two of its members are at least `ε` apart tends to `0` as both indices tend along `l`.
-No measurability or finiteness assumption is needed. -/
-theorem TendstoInMeasure.tendsto_measure_dist_ge_prod [PseudoMetricSpace E] {f : ι → α → E}
-    {g : α → E} (h : TendstoInMeasure μ f l g) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun p : ι × ι ↦ μ {x | ε ≤ dist (f p.1 x) (f p.2 x)}) (l ×ˢ l) (𝓝 0) := by
-  have hd : TendstoInMeasure μ (fun p x ↦ dist (f p.1 x) (f p.2 x)) (l ×ˢ l)
-      (fun x ↦ dist (g x) (g x)) :=
-    TendstoInMeasure.uniformContinuous₂_comp (Ψ := fun a b : E ↦ dist a b) uniformContinuous_dist
-      (h.comp tendsto_fst) (h.comp tendsto_snd)
-  simpa only [dist_self, Real.dist_0_eq_abs, abs_dist] using tendstoInMeasure_iff_dist.1 hd ε hε
-
 /-- Pointwise addition preserves convergence in measure in any uniform additive group and on
 any measure space. -/
 theorem TendstoInMeasure.add [AddGroup E] [PseudoEMetricSpace E] [IsUniformAddGroup E]
@@ -956,16 +955,31 @@ theorem TendstoInMeasure.mul [Zero R] [Mul R] [PseudoMetricSpace R] [IsBoundedSM
 
 end Algebra
 
-/-- On a finite measure space, the complements of measurable events containing almost every point
-eventually along a countably generated filter have measure tending to `0`. -/
+/-- On a finite measure space, the complements of events that are eventually null-measurable and
+contain almost every point eventually along a countably generated filter have measure tending to
+`0`. -/
 theorem tendsto_measure_compl_of_ae_eventually_mem {α ι : Type*} {mα : MeasurableSpace α}
     {μ : Measure α} [IsFiniteMeasure μ] {l : Filter ι} [l.IsCountablyGenerated]
-    {G : ι → Set α} (hG : ∀ i, MeasurableSet (G i))
+    {G : ι → Set α} (hG : ∀ᶠ i in l, NullMeasurableSet (G i) μ)
     (hmem : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ G i) :
     Tendsto (fun i ↦ μ (G i)ᶜ) l (𝓝 0) := by
-  simpa using tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure (As := fun i ↦ (G i)ᶜ) l
-    MeasurableSet.empty (fun i ↦ (hG i).compl) <| hmem.mono fun x hx ↦ hx.mono fun i hi ↦ by
-      simp [hi]
+  have hlim := ENNReal.Tendsto.sub tendsto_const_nhds
+    (TauCeti.tendsto_measure_of_ae_eventually_mem hmem) (.inl (measure_ne_top μ Set.univ))
+  rw [tsub_self] at hlim
+  exact hlim.congr' <| hG.mono fun i hi ↦ (measure_compl₀ hi (measure_ne_top μ _)).symm
+
+/-- **Almost everywhere convergence implies convergence in measure**, for `ℝ≥0∞`-valued
+functions on a finite measure space tending to `0` along any countably generated filter, such as
+`atTop` on `ℕ × ℕ`. They need only be almost everywhere measurable eventually along the filter. -/
+theorem tendsto_measure_ge_of_ae_tendsto_zero {α ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [IsFiniteMeasure μ] {l : Filter ι} [l.IsCountablyGenerated]
+    {f : ι → α → ℝ≥0∞} (hf : ∀ᶠ i in l, AEMeasurable (f i) μ)
+    (h : ∀ᵐ x ∂μ, Tendsto (fun i ↦ f i x) l (𝓝 0)) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    Tendsto (fun i ↦ μ {x | ε ≤ f i x}) l (𝓝 0) := by
+  simpa only [Set.compl_ofPred, not_lt] using
+    tendsto_measure_compl_of_ae_eventually_mem (G := fun i ↦ {x | f i x < ε})
+      (hf.mono fun i hi ↦ nullMeasurableSet_lt hi aemeasurable_const)
+      (h.mono fun x hx ↦ hx.eventually_lt_const (pos_iff_ne_zero.2 hε))
 
 /-- On a finite measure space, fixed-threshold tail convergence to `0` of measurable `ℝ≥0∞`-valued
 errors transfers along any countably generated filter to another measurable error family that is
@@ -1203,3 +1217,36 @@ theorem tendsto_measure_notMem_nhds_iff {X J E ι : Type*} [TopologicalSpace X]
     exact hω (hVU (hWV fun j hj ↦ hδW j (hgood j hj)))
 
 end Topology.IsInducing
+
+namespace IsCompact
+
+open Filter MeasureTheory Set
+open scoped ENNReal Topology Uniformity
+
+/-- **Continuity in measure is uniform on compact sets.** If `X s` tends to `X t` in measure as
+`s → t`, for every time `t` in the compact set `K`, then for all `ε, η > 0` there is an entourage
+`V` of the space of times such that `X s` and `X t` are at distance at least `ε` with measure at
+most `η` whenever `s ∈ K` and `(t, s) ∈ V`. The time `t` need not lie in `K`, and no measurability
+is assumed. -/
+theorem exists_mem_uniformity_forall_measure_le_edist_le {T Ω E : Type*}
+    [UniformSpace T] {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [PseudoEMetricSpace E]
+    {X : T → Ω → E} {K : Set T} (hK : IsCompact K)
+    (hX : ∀ t ∈ K, TendstoInMeasure μ X (𝓝 t) (X t)) {ε η : ℝ≥0∞} (hε : 0 < ε) (hη : 0 < η) :
+    ∃ V ∈ 𝓤 T, ∀ s ∈ K, ∀ t, (t, s) ∈ V → μ {ω | ε ≤ edist (X s ω) (X t ω)} ≤ η := by
+  have hU (r) (hr : r ∈ K) : {t | μ {ω | ε / 2 ≤ edist (X t ω) (X r ω)} ≤ η / 2} ∈ 𝓝 r :=
+    (hX r hr _ (ENNReal.half_pos hε.ne')).eventually_le_const (ENNReal.half_pos hη.ne')
+  obtain ⟨V, hV, hball⟩ := lebesgue_number_lemma_nhds hK hU
+  refine ⟨V, hV, fun s hs t hst ↦ ?_⟩
+  obtain ⟨r, hr⟩ := hball s hs
+  calc μ {ω | ε ≤ edist (X s ω) (X t ω)}
+      ≤ μ ({ω | ε / 2 ≤ edist (X s ω) (X r ω)} ∪ {ω | ε / 2 ≤ edist (X t ω) (X r ω)}) := by
+        refine measure_mono fun ω hω ↦ ?_
+        by_contra hnot
+        simp only [mem_union, mem_ofPred_eq, not_or, not_le] at hnot hω
+        refine (hω.trans (edist_triangle_right _ _ (X r ω))).not_gt ?_
+        simpa using ENNReal.add_lt_add hnot.1 hnot.2
+    _ ≤ η / 2 + η / 2 :=
+        (measure_union_le _ _).trans (add_le_add (hr (refl_mem_uniformity hV)) (hr hst))
+    _ = η := ENNReal.add_halves η
+
+end IsCompact

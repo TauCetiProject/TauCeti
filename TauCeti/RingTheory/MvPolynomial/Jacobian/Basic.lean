@@ -85,6 +85,8 @@ products, as the multiplicativity of evaluation then replaces the Leibniz rule.
   than the number of variables, so full rank needs fewer equations than variables.
 * `TauCeti.mulVec_surjective_jacobiMatrixAt_iff_exists_eval_pderiv_ne_zero`: a single equation
   has full rank exactly where some partial derivative does not vanish.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_sub_C`: the level set `f = c` of a homogeneous `f`
+  of degree `d` is smooth when `d * c` is a unit.
 * `TauCeti.jacobiMatrixAt_sumElim`, `TauCeti.jacobiMatrixAt_toMvPolynomial`: the Jacobian
   matrix of a joined family is stacked, and that of a family of linear forms is its matrix
   by `Matrix.pderiv_toMvPolynomial`.
@@ -411,6 +413,23 @@ theorem rank_jacobiMatrixAt_dehomogenize {n : ℕ} (i : Fin (n + 1))
       (jacobiMatrixAt p (i.insertNth 1 a)).rank := by
   rw [← finrank_range_mulVecLin, ← finrank_range_mulVecLin,
     range_mulVecLin_jacobiMatrixAt_dehomogenize i hp ha]
+
+/-- **The level set `f = c` of a homogeneous polynomial is smooth when `d * c` is a unit.** Let
+`f` be homogeneous of degree `d`, and let `d * c` be a unit. At every point `v` where `f v = c`,
+the Jacobian matrix of the single equation `f - c` is onto: by Euler's identity it sends `v` to
+`d * f v = d * c`. For instance the affine quadric `∑ i, X i ^ 2 = 1` is smooth when `2` is a
+unit. -/
+theorem mulVec_surjective_jacobiMatrixAt_sub_C [Fintype σ] {f : MvPolynomial σ R} {d : ℕ}
+    (hf : f.IsHomogeneous d) {c : R} (hc : IsUnit ((d : R) * c)) {v : σ → R}
+    (hv : eval v f = c) :
+    (jacobiMatrixAt (fun _ : Unit ↦ f - C c) v).mulVec.Surjective := by
+  obtain ⟨u, hu⟩ := hc
+  refine fun w ↦ ⟨(w () * ↑u⁻¹) • v, funext fun i ↦ ?_⟩
+  have hJ : jacobiMatrixAt (fun _ : Unit ↦ f - C c) v = jacobiMatrixAt (fun _ ↦ f) v := by
+    ext
+    simp
+  rw [hJ, mulVec_smul, Pi.smul_apply, jacobiMatrixAt_mulVec_self (fun _ ↦ hf), hv]
+  simp [← hu, mul_assoc]
 
 end CommRing
 

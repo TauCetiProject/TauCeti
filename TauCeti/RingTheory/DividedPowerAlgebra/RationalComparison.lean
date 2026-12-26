@@ -19,13 +19,22 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Powers
 # Rational comparison of divided and symmetric powers
 
 Over a commutative `ℚ`-algebra, the divided-power algebra is isomorphic to the symmetric
-algebra, with `dp R n m` corresponding to `ι(m)^n / n!`. The comparison preserves degree,
-commutes with scalar extension, and identifies Roby's homogeneous tensor map with unnormalized
-symmetrization. The equivalence from invariant tensors to the symmetric power sends a tensor to
-its quotient divided by `n!`; its inverse is full symmetrization.
+algebra, with `dp R n m` corresponding to `ι(m)^n / n!`. The comparison preserves degree and
+commutes with scalar extension.
 
-The normalization is the one in Kings–Loeffler–Zerbes,
-*Rankin–Eisenstein classes and explicit reciprocity laws*, §2.2, Remark 2.2.1.
+In degree `n` it is the equivalence `dividedPowerEquivSymmetricPower n` from the degree-`n` part of
+the divided-power algebra to `Sym[R]^n M`. Roby's map `symmetricTensorMap R M n` goes from this
+degree-`n` part to the symmetric tensors, and sends `dp R n m` to `m ⊗ ⋯ ⊗ m`. The two are related
+as follows.
+
+* The equivalence sends `x` to the class of the tensor `symmetricTensorMap R M n x`, divided by
+  `n!`.
+* Roby's map is the equivalence followed by the symmetrization `SymmetricPower.toTensorPower`,
+  which is the sum over all `n!` permutations and is not divided by `n!`.
+
+This symmetrization is the natural map from symmetric powers to symmetric tensors in
+Kings–Loeffler–Zerbes, *Rankin–Eisenstein classes and explicit reciprocity laws*, §2.2,
+Remark 2.2.1.
 The constructions use Mathlib's rational divided powers and Tau Ceti's Roby comparison.
 -/
 
@@ -281,42 +290,5 @@ theorem dividedPowerEquivSymmetricPower_eq_inverse_factorial_smul_symmetricPower
     ← LinearMap.congr_fun (symmetricPowerToTensorPower_comp_dividedPowerEquivSymmetricPower n) x,
     LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
     inverse_factorial_smul_factorial_nsmul (IsUnit.natCast_factorial_of_algebra ℚ n)]
-
-/-- Invariant tensors over a rational algebra identify with the symmetric quotient by
-projecting and dividing by the degree factorial. Its inverse is full symmetrization. -/
-noncomputable def symmetricTensorsEquivSymmetricPowerOfRatAlgebra (n : ℕ) :
-    TensorPower.symmetricTensors R M n ≃ₗ[R] Sym[R]^n M :=
-  LinearEquiv.ofLinearMap
-    (Ring.inverse (n.factorial : R) •
-      (SymmetricPower.mk R (Fin n) M ∘ₗ (TensorPower.symmetricTensors R M n).subtype))
-    (symmetricTensorMap R M n ∘ₗ (dividedPowerEquivSymmetricPower n).symm.toLinearMap)
-    (LinearMap.ext fun y ↦ by
-      simpa using (dividedPowerEquivSymmetricPower_eq_inverse_factorial_smul_symmetricPowerMk n
-        ((dividedPowerEquivSymmetricPower n).symm y)).symm)
-    (LinearMap.ext fun x ↦ by
-      apply Subtype.ext
-      have h := LinearMap.congr_fun
-        (symmetricPowerToTensorPower_comp_dividedPowerEquivSymmetricPower n)
-        ((dividedPowerEquivSymmetricPower n).symm (SymmetricPower.mk R (Fin n) M x))
-      have hx := TensorPower.mem_symmetricTensors.mp x.property
-      simp [← h, hx, Fintype.card_perm,
-        inverse_factorial_smul_factorial_nsmul (IsUnit.natCast_factorial_of_algebra ℚ n)])
-
-/-- The comparison on invariant tensors is the quotient map divided by the degree factorial. -/
-@[simp]
-theorem symmetricTensorsEquivSymmetricPowerOfRatAlgebra_apply (n : ℕ)
-    (x : TensorPower.symmetricTensors R M n) :
-    symmetricTensorsEquivSymmetricPowerOfRatAlgebra n x =
-      Ring.inverse (n.factorial : R) • SymmetricPower.mk R (Fin n) M x :=
-  (rfl)
-
-/-- The inverse comparison on the symmetric quotient is full symmetrization. -/
-@[simp]
-theorem coe_symmetricTensorsEquivSymmetricPowerOfRatAlgebra_symm_apply (n : ℕ) (y : Sym[R]^n M) :
-    ((symmetricTensorsEquivSymmetricPowerOfRatAlgebra n).symm y : ⨂[R]^n M) =
-      SymmetricPower.toTensorPower R (Fin n) M y := by
-  have h := LinearMap.congr_fun (symmetricPowerToTensorPower_comp_dividedPowerEquivSymmetricPower n)
-    ((dividedPowerEquivSymmetricPower n).symm y)
-  simpa [symmetricTensorsEquivSymmetricPowerOfRatAlgebra] using h.symm
 
 end TauCeti

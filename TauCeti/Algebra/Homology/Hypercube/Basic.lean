@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Pi.Blocks
 public import TauCeti.LinearAlgebra.Pi.Idempotent
 public import TauCeti.RingTheory.Idempotents.Triangular
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
 # Hypercubes of chain complexes
@@ -170,11 +171,7 @@ theorem sum_Icc_arrow_comp_arrow [DecidableEq ι] (S T : Finset ι) :
 the vertices `S ∪ V` with `V ⊆ T \ S` of `D_{S ∪ V, T} ∘ D_{S, S ∪ V}` vanishes. -/
 theorem sum_powerset_arrow_comp_arrow [DecidableEq ι] {S T : Finset ι} (hST : S ⊆ T) :
     ∑ V ∈ (T \ S).powerset, H.arrow (S ∪ V) T ∘ₗ H.arrow S (S ∪ V) = 0 := by
-  rw [← H.sum_Icc_arrow_comp_arrow S T, Icc_eq_image_powerset hST, sum_image]
-  intro V hV W hW hVW
-  simp only [coe_powerset, Set.mem_preimage, Set.mem_powerset_iff, coe_subset] at hV hW hVW
-  rw [← union_sdiff_cancel_left (disjoint_sdiff.mono_right hV), hVW,
-    union_sdiff_cancel_left (disjoint_sdiff.mono_right hW)]
+  rw [← H.sum_Icc_arrow_comp_arrow S T, sum_Icc_eq_sum_powerset_sdiff hST]
 
 /-- **Vertices are chain complexes**: the diagonal arrow `D_{S,S}` squares to zero. -/
 @[simp]

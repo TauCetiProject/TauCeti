@@ -85,6 +85,8 @@ is.
   along unitaries is read from `D` through the splitting followed by `U ⊕ U'`.
 * `HilbertBasis.isFredholm_graphSnd_arrowCongr_externalProductBlock`: `K` and its unitary
   transports are Fredholm on their graph spaces when `D` is.
+* `HilbertBasis.isClosed_range_arrowCongr_externalProductBlock`: `K` and its unitary transports have
+  closed range when `T` and `S` do.
 
 ## References
 
@@ -449,6 +451,37 @@ theorem isFredholm_graphSnd_arrowCongr_externalProductBlock [CompleteSpace V₀]
     (mem_graph_arrowCongr_externalProductBlock_iff U U' hΓb hΓ'c)
     (isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
       ContinuousLinearMap.withLpProdMap_id_neg_mul_self hΓb) hF
+
+/-- **The external product block has closed range** when `T` and `S` are closed and densely defined
+with closed range, and so does its transport `U' K U⁻¹` along unitaries `U` and `U'`: the Hermitian
+dilations `D_T` and `D_S` then have closed range, and so does the graded tensor sum
+`D = D_T ⊗ 1 + Γ ⊗ D_S`. The kernels may be infinite-dimensional. -/
+theorem isClosed_range_arrowCongr_externalProductBlock [CompleteSpace V₀] [CompleteSpace V₁]
+    [CompleteSpace W₀] [CompleteSpace W₁]
+    (hT : T.IsClosed) (hTd : Dense (T.domain : Set V₀)) (hS : S.IsClosed)
+    (hSd : Dense (S.domain : Set W₀))
+    (hb : ∀ i, ∃ hi : b i ∈ T.hermitianDilation.domain,
+      T.hermitianDilation ⟨b i, hi⟩ = (lam i : 𝕜) • b i)
+    (hc : ∀ j, ∃ hj : c j ∈ S.hermitianDilation.domain,
+      S.hermitianDilation ⟨c j, hj⟩ = (mu j : 𝕜) • c j)
+    (hRT : _root_.IsClosed (LinearMap.range T.toFun : Set V₁))
+    (hRS : _root_.IsClosed (LinearMap.range S.toFun : Set W₁)) :
+    _root_.IsClosed (LinearMap.range ((b.externalProductBlock c lam mu).arrowCongr
+      U.toContinuousLinearEquiv.toLinearEquiv
+      U'.toContinuousLinearEquiv.toLinearEquiv).toFun : Set X₁) := by
+  have hΓb := eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hTd hb
+  have hΓ'c := eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hSd hc
+  rw [← isClosed_range_hermitianDilation_iff hT hTd,
+    (isSelfAdjoint_hermitianDilation hT hTd).eq_diagonalPMap hb] at hRT
+  rw [← isClosed_range_hermitianDilation_iff hS hSd,
+    (isSelfAdjoint_hermitianDilation hS hSd).eq_diagonalPMap hc] at hRS
+  exact isClosed_range_of_forall_mem_graph_iff
+    (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum hΓb hΓ'c)
+    (LinearIsometryEquiv.trans_withLpProdCongr_apply_eq_toLp_neg
+      evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg U U')
+    (mem_graph_arrowCongr_externalProductBlock_iff U U' hΓb hΓ'c)
+    (isClosed_range_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+      ContinuousLinearMap.withLpProdMap_id_neg_mul_self hΓb hRT hRS)
 
 end ArrowCongr
 

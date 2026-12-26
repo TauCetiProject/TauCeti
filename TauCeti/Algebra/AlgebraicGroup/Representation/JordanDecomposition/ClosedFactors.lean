@@ -195,20 +195,16 @@ private theorem mapDomain_semisimplePart_mapDomain_unipotentPart
     BialgHom.mapDomain (semisimplePartBialgHom k H)
         (BialgHom.mapDomain (unipotentPartBialgHom k H) g) = 1 := by
   rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    unipotentPartBialgHom_comp_semisimplePartBialgHom]
-  apply ofConv_injective
-  ext x
-  simp [Bialgebra.unitBialgHom, AlgHom.convOne_apply]
+    unipotentPartBialgHom_comp_semisimplePartBialgHom,
+    BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
 
 private theorem mapDomain_unipotentPart_mapDomain_semisimplePart
     (g : WithConv (H →ₐ[k] A)) :
     BialgHom.mapDomain (unipotentPartBialgHom k H)
         (BialgHom.mapDomain (semisimplePartBialgHom k H) g) = 1 := by
   rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    semisimplePartBialgHom_comp_unipotentPartBialgHom]
-  apply ofConv_injective
-  ext x
-  simp [Bialgebra.unitBialgHom, AlgHom.convOne_apply]
+    semisimplePartBialgHom_comp_unipotentPartBialgHom,
+    BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
 
 /-- Multiplication identifies ambient points with the product of the two closed Jordan
 factor subgroups over every commutative test algebra. The forward map applies the two

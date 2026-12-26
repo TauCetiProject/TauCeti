@@ -281,17 +281,10 @@ theorem exists_homotopyEquiv_of_isIdempotentComplete [IsIdempotentComplete A]
     (dom : FiniteChainDomination F V) :
     ∃ (E : CochainComplex A ℤ) (s : Finset ℤ), (∀ n, n ∉ s → IsZero (E.X n)) ∧
       Nonempty (HomotopyEquiv V ((F.mapHomologicalComplex (.up ℤ)).obj E)) := by
-  have hD : CochainComplex.bounded A dom.model :=
-    (CochainComplex.bounded_iff_exists_finset_isZero_X A _).2 ⟨_, dom.isZeroOutside⟩
-  obtain ⟨E, ⟨e⟩⟩ := (F.mapHomotopyCategoryBounded ⋙ HomotopyCategory.Bounded.ι U).essImage
-    |>.prop_of_retract dom.retract
-      ⟨HomotopyCategory.Bounded.mk _ hD, ⟨F.mapHomotopyCategoryBoundedCompι.app _⟩⟩
-  obtain ⟨E, rfl⟩ := HomotopyCategory.Bounded.quotient_obj_surjective E
-  obtain ⟨s, hs⟩ := (CochainComplex.bounded_iff_exists_finset_isZero_X A _).1 E.property
-  exact ⟨E.obj, s, hs, ⟨_root_.HomotopyCategory.homotopyEquivOfIso
-    (e.symm ≪≫ (HomotopyCategory.Bounded.ι U).mapIso
-      (F.mapHomotopyCategoryBoundedQuotientObjIso E) ≪≫
-        eqToIso (HomotopyCategory.Bounded.quotient_obj_obj U _))⟩⟩
+  rw [← F.essImage_mapHomotopyCategoryBounded_comp_ι_quotient_obj_iff]
+  exact ObjectProperty.prop_of_retract _ dom.retract
+    ((F.essImage_mapHomotopyCategoryBounded_comp_ι_quotient_obj_iff _).2
+      ⟨dom.model, dom.support, dom.isZeroOutside, ⟨.refl _⟩⟩)
 
 /-- **Ranicki's theorem on finitely dominated complexes.** Let `F : A ⥤ U` be a fully faithful
 additive functor, where `A` has binary biproducts. A complex over `U` finitely dominated along `F`
