@@ -41,6 +41,8 @@ flat `R → S`; flatness is not needed here.
 
 * `TauCeti.FormalGlueData.isLocalizedModule_sectionsChart`: the projection `H⁰(D) → Mₖ` is a
   localization away from `fₖ`.
+* `TauCeti.FormalGlueData.canAdjunction_counit_app_chart`: the chart components of the counit are
+  the base changes of the projections `H⁰(D) → Mₖ`.
 * `TauCeti.FormalGlueData.bijective_canAdjunction_counit_app_chart`: the chart components of the
   counit are bijective.
 * `TauCeti.FormalGlueData.isIso_canAdjunction_counit_app_iff`: the counit at `D` is an isomorphism
@@ -168,7 +170,7 @@ private theorem exists_pow_smul_eq_sectionsChart [Finite ι] (x : D.chart k) :
 `H⁰(D) → Mₖ` onto the `k`-th chart of a glueing datum is a localization away from `fₖ`. No
 hypothesis on `R → S` is needed. -/
 @[stacks 05EQ]
-theorem isLocalizedModule_sectionsChart [Finite ι] :
+instance isLocalizedModule_sectionsChart [Finite ι] :
     IsLocalizedModule.Away (f k) (D.sectionsChart k) := by
   have : IsLocalizedModule (.powers (f k)) (LinearMap.id : D.chart k →ₗ[R] D.chart k) :=
     isLocalizedModule_id _ _ (Localization.Away (f k))
@@ -180,15 +182,25 @@ end Chart
 
 section Counit
 
+/-- The `k`-th chart component `R[1/fₖ] ⊗[R] H⁰(D) → Mₖ` of the counit `Can(H⁰(D)) ⟶ D` is the
+base change of the projection `H⁰(D) → Mₖ`. -/
+theorem canAdjunction_counit_app_chart
+    (D : FormalGlueData.{max u₁ u₂ v w, max u₁ u₂ v w} R S f) (k : ι) :
+    ((canAdjunction.{v} R S f).counit.app D).chart k =
+      (D.sectionsChart k).liftBaseChange (Localization.Away (f k)) := by
+  -- `canAdjunction` is not exposed, so unfold the counit by its lemmas; the rest is the definition
+  -- of `sectionsChart`.
+  rw [canAdjunction_counit_app, homOfSections_chart, LinearMap.comp_id]
+  rfl
+
 /-- **The chart components of the counit are bijective.** For a finite family `f`, the counit
 `Can(H⁰(D)) ⟶ D` is bijective on each chart: `R[1/fₖ] ⊗[R] H⁰(D) ≃ Mₖ`. -/
 theorem bijective_canAdjunction_counit_app_chart [Finite ι]
     (D : FormalGlueData.{max u₁ u₂ v w, max u₁ u₂ v w} R S f) (k : ι) :
     Function.Bijective (((canAdjunction.{v} R S f).counit.app D).chart k) := by
-  have := D.isLocalizedModule_sectionsChart k
-  rw [canAdjunction_counit_app, homOfSections_chart, LinearMap.comp_id]
+  rw [canAdjunction_counit_app_chart]
   exact ((isLocalizedModule_iff_isBaseChange (.powers (f k)) (Localization.Away (f k))
-    (D.sectionsChart k)).mp this).liftBaseChange_bijective
+    (D.sectionsChart k)).mp inferInstance).liftBaseChange_bijective
 
 /-- For a finite family `f`, the counit `Can(H⁰(D)) ⟶ D` is an isomorphism if and only if its
 component `S ⊗[R] H⁰(D) → M'` over `S` is bijective. -/
@@ -206,33 +218,41 @@ section Zariski
 variable (hf : Ideal.span (Set.range f) = ⊤)
 
 include hf in
+/-- If the `fᵢ` generate the unit ideal, a linear map `g : M → N` is bijective as soon as, for each
+`k`, localizations `φₖ : M → Pₖ` and `ψₖ : N → Pₖ` away from `fₖ` with a common target satisfy
+`ψₖ ∘ g = φₖ`. -/
+private theorem bijective_of_comp_eq_of_span_eq_top {M N : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] {P : ι → Type*} [∀ k, AddCommMonoid (P k)] [∀ k, Module R (P k)]
+    (φ : ∀ k, M →ₗ[R] P k) (ψ : ∀ k, N →ₗ[R] P k) [∀ k, IsLocalizedModule.Away (f k) (φ k)]
+    [∀ k, IsLocalizedModule.Away (f k) (ψ k)] (g : M →ₗ[R] N) (hcomp : ∀ k, ψ k ∘ₗ g = φ k) :
+    Function.Bijective g := by
+  let i (r : Set.range f) : ι := r.property.choose
+  have hi (r : Set.range f) : f (i r) = r.val := r.property.choose_spec
+  have hφ (r : Set.range f) : IsLocalizedModule.Away r.val (φ (i r)) := by
+    rw [← hi r]
+    infer_instance
+  have hψ (r : Set.range f) : IsLocalizedModule.Away r.val (ψ (i r)) := by
+    rw [← hi r]
+    infer_instance
+  refine bijective_of_isLocalized_span (Set.range f) hf (fun r ↦ P (i r)) (fun r ↦ φ (i r))
+    (fun r ↦ P (i r)) (fun r ↦ ψ (i r)) g fun r ↦ ?_
+  rw [IsLocalizedModule.map_eq_id_of_comp_eq _ _ _ (hcomp (i r))]
+  exact Function.bijective_id
+
+include hf in
 /-- **Zariski glueing, unit.** If the `fᵢ` generate the unit ideal, an `R`-module is the module of
 compatible families of its canonical glueing datum. Unlike `bijective_toSections`, this needs no
 hypothesis on `R → S`. -/
 theorem bijective_toSections_of_span_eq_top [Finite ι] (M : Type v) [AddCommGroup M]
     [Module R M] : Function.Bijective (toSections S f M) := by
   -- Check bijectivity after inverting each `fᵢ`, where both sides become `R[1/fᵢ] ⊗[R] M`.
-  let i (r : Set.range f) : ι := r.property.choose
-  have hi (r : Set.range f) : f (i r) = r.val := r.property.choose_spec
-  have hM (r : Set.range f) : IsLocalizedModule.Away r.val
-      (TensorProduct.mk R (Localization.Away (f (i r))) M 1) := by
-    rw [← hi r]
-    infer_instance
-  have hH (r : Set.range f) : IsLocalizedModule.Away r.val
-      ((ofModule S f M).sectionsChart (i r)) := by
-    rw [← hi r]
-    exact (ofModule S f M).isLocalizedModule_sectionsChart (i r)
-  have hcomp (k : ι) : (ofModule S f M).sectionsChart k ∘ₗ toSections S f M =
-      TensorProduct.mk R (Localization.Away (f k)) M 1 :=
-    LinearMap.ext fun m ↦ by
-      rw [LinearMap.comp_apply, sectionsChart_apply, toSections_snd, TensorProduct.mk_apply]
-  refine bijective_of_isLocalized_span (Set.range f) hf
-    (fun r ↦ Localization.Away (f (i r)) ⊗[R] M)
-    (fun r ↦ TensorProduct.mk R (Localization.Away (f (i r))) M 1)
-    (fun r ↦ Localization.Away (f (i r)) ⊗[R] M)
-    (fun r ↦ (ofModule S f M).sectionsChart (i r)) (toSections S f M) fun r ↦ ?_
-  rw [IsLocalizedModule.map_eq_id_of_comp_eq _ _ _ (hcomp (i r))]
-  exact Function.bijective_id
+  -- `ofModule` is reducible, so instance search does not find `isLocalizedModule_sectionsChart`.
+  have (k : ι) : IsLocalizedModule.Away (f k) ((ofModule S f M).sectionsChart k) :=
+    (ofModule S f M).isLocalizedModule_sectionsChart k
+  refine bijective_of_comp_eq_of_span_eq_top hf
+    (fun k ↦ TensorProduct.mk R (Localization.Away (f k)) M 1)
+    (fun k ↦ (ofModule S f M).sectionsChart k) _ fun k ↦ LinearMap.ext fun m ↦ ?_
+  rw [LinearMap.comp_apply, sectionsChart_apply, toSections_snd, TensorProduct.mk_apply]
 
 include hf in
 /-- **Zariski glueing, counit.** If the `fᵢ` generate the unit ideal, the component
@@ -244,19 +264,8 @@ theorem bijective_canAdjunction_counit_app_formal_of_span_eq_top [Finite ι]
   rw [canAdjunction_counit_app, homOfSections_formal, LinearMap.comp_id]
   -- Check bijectivity after inverting each `fᵢ`, where both sides become `S ⊗[R] Mᵢ`: the target
   -- through `αᵢ`, the source through the projection `H⁰(D) → Mᵢ`.
-  let i (r : Set.range f) : ι := r.property.choose
-  have hi (r : Set.range f) : f (i r) = r.val := r.property.choose_spec
   let e (k : ι) : Localization.Away (f k) ⊗[R] D.formal ≃ₗ[R] S ⊗[R] D.chart k :=
     TensorProduct.comm R _ _ ≪≫ₗ (D.formalIso k).restrictScalars R
-  have hsrc (r : Set.range f) : IsLocalizedModule.Away r.val
-      ((D.sectionsChart (i r)).lTensor S) := by
-    have := D.isLocalizedModule_sectionsChart (i r)
-    rw [← hi r]
-    infer_instance
-  have htgt (r : Set.range f) : IsLocalizedModule.Away r.val
-      ((e (i r)).toLinearMap ∘ₗ TensorProduct.mk R (Localization.Away (f (i r))) D.formal 1) := by
-    rw [← hi r]
-    infer_instance
   have hcomp (k : ι) :
       ((e k).toLinearMap ∘ₗ TensorProduct.mk R (Localization.Away (f k)) D.formal 1) ∘ₗ
         ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S).restrictScalars R =
@@ -265,12 +274,8 @@ theorem bijective_canAdjunction_counit_app_formal_of_span_eq_top [Finite ι]
     have h := congr(s • $((mem_sections.mp p.property).1 k))
     rw [← (D.formalIso k).map_smul, smul_tmul', smul_tmul', smul_eq_mul, mul_one] at h
     simpa [e] using h
-  exact (bijective_of_isLocalized_span (Set.range f) hf (fun r ↦ S ⊗[R] D.chart (i r))
-    (fun r ↦ (D.sectionsChart (i r)).lTensor S) (fun r ↦ S ⊗[R] D.chart (i r))
-    (fun r ↦ (e (i r)).toLinearMap ∘ₗ TensorProduct.mk R (Localization.Away (f (i r))) D.formal 1)
-    _ fun r ↦ by
-      rw [IsLocalizedModule.map_eq_id_of_comp_eq _ _ _ (hcomp (i r))]
-      exact Function.bijective_id :)
+  exact bijective_of_comp_eq_of_span_eq_top hf (fun k ↦ (D.sectionsChart k).lTensor S)
+    (fun k ↦ (e k).toLinearMap ∘ₗ TensorProduct.mk R (Localization.Away (f k)) D.formal 1) _ hcomp
 
 include hf in
 /-- If the `fᵢ` generate the unit ideal, the unit `M → H⁰(Can M)` of `Can ⊣ H⁰` is an

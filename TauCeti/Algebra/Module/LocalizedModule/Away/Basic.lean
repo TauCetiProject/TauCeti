@@ -33,8 +33,9 @@ particular, for `R = ℤ` it turns a uniquely `r`-divisible abelian group into a
   then `gⁿ σ = 0`.
 * `IsLocalizedModule.Away.eq_zero_iff`: `φ x = 0` exactly when a power of `f` kills `x`.
 * `IsLocalizedModule.Away.eventually_pow_smul_eq_zero`,
-  `IsLocalizedModule.Away.eventually_exists_pow_smul_eq`: the same two facts for all large enough
-  powers of `f`, so that a common power can be chosen for finitely many elements.
+  `IsLocalizedModule.Away.eventually_exists_pow_smul_eq`: the eventual forms of `eq_zero_iff` and
+  of `IsLocalizedModule.Away.surj`: they hold for all large enough powers of `f`, so that a common
+  power can be chosen for finitely many elements.
 * `IsLocalizedModule.injective_of_isSMulRegular_powers`: `l : M →ₗ[R] Mᵣ` is injective when `r` is
   `M`-regular.
 * `TauCeti.isLocalizedModule_id_of_bijective_smul` (in `LocalizedModule/Basic.lean`): if every
