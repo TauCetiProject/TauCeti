@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.SpectralSequen
 public import TauCeti.AlgebraicTopology.Singular.Fibration.ZeroColumn.Coinvariants
 public import TauCeti.AlgebraicTopology.Singular.Sphere
 public import TauCeti.Geometry.Sphere.Connected
-public import TauCeti.Topology.Circle.PowerCover
+public import TauCeti.Topology.Circle.Power.Cover
 
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 
