@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Basic
+import Mathlib.Algebra.CharP.Algebra
 
 /-!
 # The integral tilt of a complete uniform Tate ring
@@ -45,6 +46,8 @@ one; for `I = (p)` the target is Mathlib's `PreTilt B⁺ p = Perfection (ModP B�
 * `TauCeti.Perfectoid.uniformTilt.plusSubring_le_powerBoundedSubring`: `B♭⁺ ⊆ B♭°`.
 * `TauCeti.Perfectoid.uniformTilt.instPerfectRingPlusSubring`: `B♭⁺` is a perfect ring of
   characteristic `p`.
+* `TauCeti.Perfectoid.uniformTilt.coeff_zero_iterateFrobeniusEquiv_symm`: the sharp of the
+  `p ^ n`-th root of `x ∈ B♭⁺` is `x⁽ⁿ⁾`.
 * `TauCeti.Perfectoid.uniformTilt.map_mem_plusSubring`: `g♭` carries `B♭⁺` into `C♭⁺` when `g`
   carries `B⁺` into `C⁺`.
 * `TauCeti.Perfectoid.uniformTilt.plusSharp_add_sub_mem`: `(x + y)♯ - x♯ - y♯ ∈ p B⁺`.
@@ -172,6 +175,19 @@ instance instPerfectRingPlusSubring (h : IsRingOfIntegralElements Bplus) :
       h.mem_of_pow_mem hp.out.pos ?_⟩, Subtype.ext hy⟩
     rw [← map_pow, hy]
     exact mem_plusSubring_iff_coeff_zero.mp x.property
+
+/-- The integral tilt of a nontrivial ring has characteristic `p`. -/
+instance instCharPPlusSubring [Nontrivial B] (h : IsRingOfIntegralElements Bplus) :
+    CharP (plusSubring p h) p :=
+  (plusSubring p h).subtype.charP Subtype.val_injective p
+
+/-- The zeroth coordinate of the `p ^ n`-th root of `x` is the `n`-th coordinate of `x`. -/
+theorem coeff_zero_iterateFrobeniusEquiv_symm [Nontrivial B] (h : IsRingOfIntegralElements Bplus)
+    (n : ℕ) (x : plusSubring p h) :
+    coeff p B 0 ((iterateFrobeniusEquiv (plusSubring p h) p n).symm x) = coeff p B n x := by
+  obtain ⟨y, rfl⟩ := (iterateFrobeniusEquiv (plusSubring p h) p n).surjective x
+  rw [RingEquiv.symm_apply_apply, iterateFrobeniusEquiv_def, Subring.coe_pow, map_pow]
+  simpa using (coeff_pow_p_pow (y : uniformTilt p B) 0 n).symm
 
 section Map
 
