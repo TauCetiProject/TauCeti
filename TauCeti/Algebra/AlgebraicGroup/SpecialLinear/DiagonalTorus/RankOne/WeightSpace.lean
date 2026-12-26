@@ -130,6 +130,7 @@ dual of `V` exactly when `-n` is a weight of `V`. -/
 theorem torusWeightSpace_dual_eq_bot_iff {n : ℤ} :
     torusWeightSpace (R := R) (Dual R V) n = ⊥ ↔ torusWeightSpace (R := R) V (-n) = ⊥ := by
   rw [DiagonalizableGroup.weightSpace_dual_eq_bot_iff, ← SplitTorus.weightCharacter_neg]
+  -- The opposite of a constant function is the constant function at the opposite, by definition.
   rfl
 
 end Dual

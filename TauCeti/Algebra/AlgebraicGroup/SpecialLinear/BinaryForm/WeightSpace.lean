@@ -36,6 +36,8 @@ All of the following are in the namespace `TauCeti.SpecialLinear`.
 * `lcoeff_comp_subtype_mem_torusWeightSpace`: the functional `δ_{xᵈ}` has weight `d`.
 * `eq_zero_of_mem_torusWeightSpace_dual_binaryForms_of_apply_X_zero_pow_eq_zero`: a functional of
   weight `d` on `R_d` which vanishes at `xᵈ` is zero.
+* `mem_torusWeightSpace_dual_binaryForms_natCast_iff`: the functionals of weight `d` on `R_d` are
+  the multiples of `δ_{xᵈ}`.
 * `torusWeightSpace_binaryFormsSocle_ne_bot`: over a field, `d` is a weight of the socle of `R_d`.
 
 ## References
@@ -157,6 +159,21 @@ theorem eq_zero_of_mem_torusWeightSpace_dual_binaryForms_of_apply_X_zero_pow_eq_
   · obtain ⟨c, rfl⟩ := mem_torusWeightSpace_binaryForms_neg_natCast_iff.mp (hn ▸ hf)
     rw [map_smul, h, smul_zero]
   · exact mem_torusWeightSpace_dual_iff.mp hφ n hn f hf
+
+/-- The functionals of weight `d` on the binary forms of degree `d` are the multiples of the
+functional `δ_{xᵈ}` which reads off the coefficient of `xᵈ`. -/
+theorem mem_torusWeightSpace_dual_binaryForms_natCast_iff {φ : Dual R (binaryForms R d)} :
+    φ ∈ torusWeightSpace (R := R) (Dual R (binaryForms R d)) d ↔
+      ∃ c : R, φ = c • (MvPolynomial.lcoeff R (Finsupp.single 0 d)).comp
+        (SMulMemClass.subtype (binaryForms R d)) := by
+  classical
+  have hδ := lcoeff_comp_subtype_mem_torusWeightSpace (R := R) d
+  refine ⟨fun hφ ↦ ⟨φ ⟨MvPolynomial.X 0 ^ d, X_zero_pow_mem_binaryForms⟩, sub_eq_zero.mp <|
+    eq_zero_of_mem_torusWeightSpace_dual_binaryForms_of_apply_X_zero_pow_eq_zero
+      (Submodule.sub_mem _ hφ (Submodule.smul_mem _ _ hδ)) ?_⟩, ?_⟩
+  · simp [MvPolynomial.coeff_X_pow]
+  · rintro ⟨c, rfl⟩
+    exact Submodule.smul_mem _ c hδ
 
 section Field
 

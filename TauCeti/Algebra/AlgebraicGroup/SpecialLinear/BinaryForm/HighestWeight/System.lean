@@ -97,15 +97,16 @@ theorem hasFiniteFlag_binaryFormsSocle_of_torusWeightSpace_eq_bot {d : ℕ}
   · refine ih _ ?_ (cokernel i)
       (fun n hn ↦ torusWeightSpace_eq_bot_of_surjective
         (FGComoduleCat.surjective_of_epi (cokernel.π i)) (hM n hn)) rfl
+    -- The linear map underlying `cokernel.π i` has the same values, by definition.
     let π := (cokernel.π i).hom.toLinearMap
     have hπ : LinearMap.range π = ⊤ :=
       LinearMap.range_eq_top.mpr (FGComoduleCat.surjective_of_epi (cokernel.π i))
     have hker : LinearMap.ker π ≠ ⊥ := by
       obtain ⟨m, hmN, hm⟩ := Subcomodule.ne_bot_iff.mp hN.1
-      exact (Submodule.ne_bot_iff _).mpr ⟨i ⟨m, hmN⟩, LinearMap.mem_ker.mpr <|
-        ConcreteCategory.congr_hom (cokernel.condition i) ⟨m, hmN⟩, fun h ↦
-          hm (congrArg Subtype.val (FGComoduleCat.injective_of_mono i
-            (h.trans (map_zero (ConcreteCategory.hom i)).symm)))⟩
+      refine (Submodule.ne_bot_iff _).mpr ⟨i ⟨m, hmN⟩, LinearMap.mem_ker.mpr ?_, fun h ↦ hm ?_⟩
+      · exact (cokernel.condition_apply i _).trans (FGComoduleCat.zero_apply _)
+      · exact ((FGComoduleCat.ofHom_apply N.subtype ⟨m, hmN⟩).trans
+          (Subcomodule.subtype_apply N ⟨m, hmN⟩)).symm.trans h
     have h₁ := π.finrank_range_add_finrank_ker
     rw [hπ, finrank_top] at h₁
     have h₂ := Module.finrank_pos_iff (R := k).mpr (Submodule.nontrivial_iff_ne_bot.mpr hker)
@@ -121,14 +122,16 @@ theorem isEssentialEpi_dualBinaryFormsSocleHom (d : ℕ) :
   epi := ConcreteCategory.epi_of_surjective _ (dualBinaryFormsSocleHom_surjective k d)
   epi_of_epi_comp g hg := by
     by_cases h : Comodule.Hom.range g.hom = ⊤
-    · exact ConcreteCategory.epi_of_surjective g fun φ ↦
+    · -- The morphism `g` and its underlying comodule morphism `g.hom` have the same values, by
+      -- definition.
+      exact ConcreteCategory.epi_of_surjective g fun φ ↦
         Comodule.Hom.mem_range.mp (h ▸ Subcomodule.mem_top φ)
     · -- A proper subrepresentation is contained in the kernel of the projection.
       have hle := le_dualAnnihilator_comap_binaryFormsSocle h
       rw [← ker_dualBinaryFormsHom, ← ker_dualBinaryFormsSocleHom] at hle
       refine absurd (@IsZero.of_epi_eq_zero _ _ _ _ _ _ hg
         (ConcreteCategory.hom_ext _ _ fun x ↦ ?_)) (Simple.not_isZero _)
-      rw [ConcreteCategory.comp_apply, FGComoduleCat.ofHom_apply]
+      rw [ConcreteCategory.comp_apply, FGComoduleCat.ofHom_apply, FGComoduleCat.zero_apply]
       exact Comodule.Hom.mem_ker.mp (hle (Comodule.Hom.mem_range_self g.hom x))
 
 /-- **The simple socle of the binary forms.** The inclusion `L(d) → R_d` is an essential
@@ -142,14 +145,16 @@ theorem isEssentialMono_inclusion_binaryFormsSocle (d : ℕ) :
   mono := ConcreteCategory.mono_of_injective _ (Subcomodule.inclusion_injective _)
   mono_of_mono_comp {X} g hg := by
     by_cases h : Comodule.Hom.ker g.hom = ⊥
-    · refine ConcreteCategory.mono_of_injective g
+    · -- The morphism `g` and its underlying comodule morphism `g.hom` have the same values, by
+      -- definition.
+      refine ConcreteCategory.mono_of_injective g
         ((injective_iff_map_eq_zero (ConcreteCategory.hom g)).mpr fun f hf ↦ ?_)
       exact Subcomodule.mem_bot.mp (h ▸ Comodule.Hom.mem_ker.mpr hf)
     · -- A nonzero subrepresentation contains the socle.
       have hle := comap_binaryFormsSocle_le_of_ne_bot h
       refine absurd (@IsZero.of_mono_eq_zero _ _ _ _ _ _ hg
         (ConcreteCategory.hom_ext _ _ fun x ↦ ?_)) (Simple.not_isZero _)
-      rw [ConcreteCategory.comp_apply, FGComoduleCat.ofHom_apply]
+      rw [ConcreteCategory.comp_apply, FGComoduleCat.ofHom_apply, FGComoduleCat.zero_apply]
       exact Comodule.Hom.mem_ker.mp
         (hle (x := Subcomodule.inclusion binaryFormsSocle_le_binaryForms x)
           (Subcomodule.mem_comap.mpr (by simp [Subcomodule.subtype_apply])))
@@ -169,11 +174,13 @@ private theorem hasFiniteFlag_kernel (d : ℕ) :
   · -- A functional of weight `d` in the kernel vanishes at `xᵈ`.
     refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
     refine FGComoduleCat.injective_of_mono i (Eq.trans ?_ (map_zero (ConcreteCategory.hom i)).symm)
+    -- The morphism `i` and its underlying comodule morphism `i.hom` have the same values, by
+    -- definition.
     refine eq_zero_of_mem_torusWeightSpace_dual_binaryForms_of_apply_X_zero_pow_eq_zero
       (DiagonalizableGroup.map_mem_weightSpace _ i.hom hv) ?_
-    have hker : i v ∈ (dualBinaryFormsSocleHom k d).ker := Comodule.Hom.mem_ker.mpr
-      (ConcreteCategory.congr_hom (kernel.condition
-        (FGComoduleCat.ofHom (dualBinaryFormsSocleHom k d))) v)
+    have hker : i v ∈ (dualBinaryFormsSocleHom k d).ker := by
+      rw [Comodule.Hom.mem_ker, ← FGComoduleCat.ofHom_apply]
+      exact (kernel.condition_apply _ v).trans (FGComoduleCat.zero_apply _)
     rw [ker_dualBinaryFormsSocleHom, ker_dualBinaryFormsHom] at hker
     refine Subcomodule.mem_dualAnnihilator.mp hker _ ?_
     simpa [Subcomodule.subtype_apply] using X_zero_pow_mem_binaryFormsSocle
@@ -206,7 +213,8 @@ private theorem hasFiniteFlag_cokernel (d : ℕ) :
       exact FGComoduleCat.zero_apply _
     rw [map_smul]
     refine (congrArg (c • ·) ?_).trans (smul_zero c)
-    -- `j` sends `yᵈ` to `yᵈ`.
+    -- The linear map underlying `π` has the same values as `π`, by definition, so it is enough to
+    -- rewrite `h` with the fact that `j` sends `yᵈ` to `yᵈ`.
     have hj : j (⟨_, X_one_pow_mem_binaryFormsSocle⟩ : binaryFormsSocle k d) =
         ⟨_, X_one_pow_mem_binaryForms⟩ := by
       rw [FGComoduleCat.ofHom_apply]

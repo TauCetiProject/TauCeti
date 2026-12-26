@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.HighestWeight.Vec
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.WeightSpace
 import TauCeti.Algebra.Homology.Ext.Realization
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # `Ext¹` from the duals of the binary forms to the binary forms vanishes
@@ -74,18 +75,22 @@ private theorem exists_section_of_le (hfg : Function.Exact f g)
   have hδ := lcoeff_comp_subtype_mem_torusWeightSpace (R := k) a
   rw [torusWeightSpace_eq_map_of_surjective hg] at hδ
   obtain ⟨v, hv, hgv⟩ := hδ
+  rw [Comodule.Hom.coe_toLinearMap] at hgv
   obtain ⟨s, hs⟩ := exists_hom_dual_binaryForms_apply_eq hv fun n hn ↦
     weight_extension hfg (by rw [max_eq_left (mod_cast hba)]; exact hn.trans_le (le_abs_self n))
   exact ⟨s, dual_binaryForms_hom_ext (by
-    rw [Comodule.Hom.comp_apply, hs, Comodule.Hom.id_apply]; exact hgv)⟩
+    rw [Comodule.Hom.comp_apply, hs, Comodule.Hom.id_apply, hgv])⟩
 
 /-- An extension of `R_a*` by `R_b` has a retraction if `a ≤ b`. -/
 private theorem exists_retraction_of_le (hf : Function.Injective f) (hfg : Function.Exact f g)
-    (hg : Function.Surjective g) (hab : a ≤ b) :
+    (hab : a ≤ b) :
     ∃ r : Comodule.Hom k (coordinateHopfAlgebra k 2) E (binaryForms k b),
       r.comp f = Comodule.Hom.id k _ _ := by
   have : FiniteDimensional k E :=
-    Module.Finite.of_exact (f := f.toLinearMap) (g := g.toLinearMap) hfg hg
+    Module.Finite.of_exact (P := LinearMap.range g.toLinearMap) (f := f.toLinearMap)
+      (g := g.toLinearMap.rangeRestrict)
+      (Function.Exact.rangeRestrict (f := f.toLinearMap) (g := g.toLinearMap) hfg)
+      g.toLinearMap.surjective_rangeRestrict
   have hδ := lcoeff_comp_subtype_mem_torusWeightSpace (R := k) b
   have hf' : Function.Surjective f.dualMap := by
     rw [← Comodule.Hom.coe_toLinearMap, Comodule.Hom.dualMap_toLinearMap]
@@ -95,17 +100,10 @@ private theorem exists_retraction_of_le (hf : Function.Injective f) (hfg : Funct
   obtain ⟨r, hr⟩ := exists_hom_binaryForms_coeff_eq hφ fun n hn ↦
     torusWeightSpace_dual_eq_bot_iff.mpr <| weight_extension hfg (by
       rw [max_eq_right (mod_cast hab), abs_neg]; exact hn.trans_le (le_abs_self n))
-  have h : (r.comp f).dualMap =
-      Comodule.Hom.id k (coordinateHopfAlgebra k 2) (Dual k (binaryForms k b)) := by
-    refine dual_binaryForms_hom_ext (LinearMap.ext fun x ↦ ?_)
-    rw [Comodule.Hom.id_apply, Comodule.Hom.dualMap_apply]
-    rw [Comodule.Hom.coe_toLinearMap, Comodule.Hom.dualMap_apply] at hfφ
-    exact (hr (f x)).trans (LinearMap.congr_fun hfφ x)
-  refine ⟨r, Comodule.Hom.ext fun x ↦ (Module.bijective_dual_eval k (binaryForms k b)).1 ?_⟩
-  refine LinearMap.ext fun ψ ↦ ?_
-  have hψ := DFunLike.congr_fun h ψ
-  rw [Comodule.Hom.dualMap_apply, Comodule.Hom.id_apply] at hψ
-  exact LinearMap.congr_fun hψ x
+  refine ⟨r, binaryForms_hom_ext fun x ↦ ?_⟩
+  rw [Comodule.Hom.comp_apply, Comodule.Hom.id_apply, hr]
+  rw [Comodule.Hom.coe_toLinearMap] at hfφ
+  simpa using LinearMap.congr_fun hfφ x
 
 end Extension
 
@@ -120,6 +118,7 @@ theorem ext_one_dual_binaryForms_binaryForms_eq_zero
       (FGComoduleCat.of (binaryForms k b)) 1) : x = 0 := by
   obtain ⟨E, i, p, hip, hT, rfl⟩ := x.exists_extClass_eq
   rw [hT.extClass_eq_zero_iff_exists_section]
+  -- The comodule morphisms `i.hom` and `p.hom` have the same values as `i` and `p`, by definition.
   have hf : Function.Injective i.hom := have := hT.mono_f; FGComoduleCat.injective_of_mono i
   have hg : Function.Surjective p.hom := have := hT.epi_g; FGComoduleCat.surjective_of_epi p
   -- The forgetful functor to `k`-modules does not change the underlying functions, so exactness of
@@ -130,10 +129,20 @@ theorem ext_one_dual_binaryForms_binaryForms_eq_zero
         (ModuleCat.{u} k))).exact
   rcases le_total b a with h | h
   · obtain ⟨s, hs⟩ := exists_section_of_le hfg hg h
-    exact ⟨FGComoduleCat.ofHom s, ConcreteCategory.hom_ext _ _ (DFunLike.congr_fun hs)⟩
-  · obtain ⟨r, hr⟩ := exists_retraction_of_le hf hfg hg h
+    have hs' (y) : p.hom (s y) = y := by
+      rw [← Comodule.Hom.comp_apply, hs, Comodule.Hom.id_apply]
+    exact ⟨FGComoduleCat.ofHom s, ConcreteCategory.hom_ext _ _ fun y ↦
+      (ConcreteCategory.comp_apply _ _ y).trans <|
+        (congrArg p (FGComoduleCat.ofHom_apply s y)).trans <|
+          (hs' y).trans (ConcreteCategory.id_apply y).symm⟩
+  · obtain ⟨r, hr⟩ := exists_retraction_of_le hf hfg h
+    have hr' (y) : r (i.hom y) = y := by
+      rw [← Comodule.Hom.comp_apply, hr, Comodule.Hom.id_apply]
     let sp := ShortComplex.Splitting.ofExactOfRetraction _ hT.exact (FGComoduleCat.ofHom r)
-      (ConcreteCategory.hom_ext _ _ (DFunLike.congr_fun hr)) hT.epi_g
+      (ConcreteCategory.hom_ext _ _ fun y ↦
+        (ConcreteCategory.comp_apply _ _ y).trans <|
+          (FGComoduleCat.ofHom_apply r (i y)).trans <|
+            (hr' y).trans (ConcreteCategory.id_apply y).symm) hT.epi_g
     exact ⟨sp.s, sp.s_g⟩
 
 end TauCeti.SpecialLinear
