@@ -37,8 +37,8 @@ number of triples of `n` elements with the number of injective ones;
 `Nat.factorial_le_pow_sub_one`, `n ! ≤ n ^ (n - 1)`;
 `Nat.pow_dvd_factorial_of_mul_le`, the elementary divisibility `p ^ m ∣ j!` whenever `p * m ≤ j`
 and `0 < p`;
-`Nat.factorial_add_mul_factorial_add_le`, `(s + j)! * (s + j)! ≤ (2 * s + j)! * j !`, which bounds
-products of factorials in double hypergeometric series;
+`Nat.factorial_add_mul_factorial_add_le`, `(a + d)! * (a + e)! ≤ a ! * (a + d + e)!`, the
+log-concavity of `k ↦ 1 / k !`, which bounds products of factorials in double hypergeometric series;
 `Nat.factorial_add_le_two_pow_mul_factorial_mul_factorial`, `(k + n)! ≤ 2 ^ (k + n) * k ! * n !`,
 which splits the factorial of a sum at the cost of a geometric factor;
 `Nat.ascFactorial_two_mul_le_pow_add`, `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, the inequality
@@ -144,20 +144,19 @@ theorem factorial_succ_sq_le_four_pow_mul_factorial_two_mul (n : ℕ) :
   rw [factorial_succ, Nat.mul_pow, Nat.pow_two n !]
   exact Nat.mul_le_mul hn hc
 
-/-- `(s + j)! * (s + j)! ≤ (2 * s + j)! * j !`, with equality at `s = 0`: equivalently,
-`C(s + j, s) ≤ C(2 * s + j, s)`. -/
-theorem factorial_add_mul_factorial_add_le (s j : ℕ) :
-    (s + j)! * (s + j)! ≤ (2 * s + j)! * j ! := by
-  have e₁ := add_choose_mul_factorial_mul_factorial j s
-  have e₂ := add_choose_mul_factorial_mul_factorial (s + j) s
-  have e₃ : (j + s).choose s ≤ (s + j + s).choose s := choose_le_choose s (by omega)
-  rw [Nat.add_comm j s] at e₁ e₃
-  rw [show 2 * s + j = s + j + s by omega]
-  calc (s + j)! * (s + j)! = (s + j).choose s * j ! * s ! * (s + j)! := by rw [e₁]
-    _ ≤ (s + j + s).choose s * j ! * s ! * (s + j)! :=
+/-- `(a + d)! * (a + e)! ≤ a ! * (a + d + e)!`, with equality at `d = 0` and at `e = 0`:
+equivalently, `C(a + d, d) ≤ C(a + e + d, d)`. This is the log-concavity of `k ↦ 1 / k !`. -/
+theorem factorial_add_mul_factorial_add_le (a d e : ℕ) :
+    (a + d)! * (a + e)! ≤ a ! * (a + d + e)! := by
+  have e₁ := add_choose_mul_factorial_mul_factorial a d
+  have e₂ := add_choose_mul_factorial_mul_factorial (a + e) d
+  have e₃ : (a + d).choose d ≤ (a + e + d).choose d := choose_le_choose d (by omega)
+  rw [Nat.add_right_comm a d e]
+  calc (a + d)! * (a + e)! = (a + d).choose d * a ! * d ! * (a + e)! := by rw [e₁]
+    _ ≤ (a + e + d).choose d * a ! * d ! * (a + e)! :=
         Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ e₃))
-    _ = (s + j + s).choose s * (s + j)! * s ! * j ! := by ac_rfl
-    _ = (s + j + s)! * j ! := by rw [e₂]
+    _ = a ! * ((a + e + d).choose d * (a + e)! * d !) := by ac_rfl
+    _ = a ! * (a + e + d)! := by rw [e₂]
 
 /-- The factorial of a sum splits at the cost of a geometric factor:
 `(k + n)! ≤ 2 ^ (k + n) * k ! * n !`. -/

@@ -319,6 +319,18 @@ theorem integrable_natCast_rpow_poissonMeasure (r : ℝ≥0) (p : ℝ) :
       (MeasurableEmbedding.natCast (α := ℝ)).integrable_map_iff.1 h
   · exact MeasureTheory.integrable_natCast_rpow_of_nonpos hp
 
+/-- The native Poisson count is integrable. -/
+@[simp]
+theorem integrable_natCast_poissonMeasure (r : ℝ≥0) :
+    Integrable (fun n : ℕ ↦ (n : ℝ)) (poissonMeasure r) := by
+  simpa using integrable_natCast_rpow_poissonMeasure r 1
+
+/-- The square of the native Poisson count is integrable. -/
+@[simp]
+theorem integrable_natCast_sq_poissonMeasure (r : ℝ≥0) :
+    Integrable (fun n : ℕ ↦ (n : ℝ) ^ 2) (poissonMeasure r) := by
+  simpa using integrable_natCast_rpow_poissonMeasure r 2
+
 /-- Every real power of the identity is integrable under the real-valued Poisson law, using Lean's
 totalized `Real.rpow` at zero. -/
 @[simp]

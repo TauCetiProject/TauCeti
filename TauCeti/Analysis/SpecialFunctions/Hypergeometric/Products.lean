@@ -611,8 +611,9 @@ private theorem norm_bcCoeff_mul_coeff_le (a b c : ℂ) {M N : ℕ} {G R : ℝ} 
         field_simp
     _ ≤ G ^ 2 * Y ^ (4 * M + 2 * N) * 1 := by
         gcongr
-        exact (div_le_one (by positivity)).2
-          (mod_cast Nat.factorial_add_mul_factorial_add_le s j)
+        have h := Nat.factorial_add_mul_factorial_add_le j s s
+        rw [show j + s + s = 2 * s + j by ring, Nat.add_comm j s, Nat.mul_comm j !] at h
+        exact (div_le_one (by positivity)).2 (mod_cast h)
     _ = _ := by simp only [Y, mul_pow]; ring
 
 /-- The terms of the Burchnall–Chaundy double series grow at most polynomially. -/

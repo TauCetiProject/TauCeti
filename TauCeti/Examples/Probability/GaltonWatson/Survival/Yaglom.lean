@@ -48,8 +48,7 @@ example (h : IsGaltonWatson (poissonMeasure 1) Z μ) (g : ℝ →ᵇ ℝ) :
     Tendsto (fun n : ℕ ↦ ∫ ω, g ((Z n ω : ℝ) / n) ∂μ[|{ω | 0 < Z n ω}]) atTop
       (𝓝 (∫ x, g x ∂expMeasure 2)) := by
   have hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 (poissonMeasure 1) :=
-    (memLp_two_iff_integrable_sq (by fun_prop)).mpr
-      (by exact_mod_cast integrable_natCast_rpow_poissonMeasure 1 2)
+    (memLp_two_iff_integrable_sq (by fun_prop)).mpr (integrable_natCast_sq_poissonMeasure 1)
   simpa using h.yaglom offspringMean_poissonMeasure_one hL2
     poissonMeasure_one_singleton_one_ne_one g
 

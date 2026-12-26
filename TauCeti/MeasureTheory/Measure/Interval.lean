@@ -72,6 +72,8 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
   `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
   `k` to `k + 1` adds the mass at `k`.
+* `MeasureTheory.Measure.measure_Ici_eq_measure_singleton_add`: for a measure on `ℕ`, the upper
+  half-line `{n ≥ k}` splits into its first point and the rest.
 -/
 
 public section
@@ -471,6 +473,15 @@ theorem measureReal_inter_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (A
 theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ) :
     μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
   simpa using measureReal_inter_Iio_add_one μ univ k
+
+/-- For a measure on `ℕ`, the upper half-line `{n ≥ k}` splits off its first point. -/
+theorem measure_Ici_eq_measure_singleton_add (μ : Measure ℕ) (k : ℕ) :
+    μ (Ici k) = μ {k} + μ (Ici (k + 1)) := by
+  rw [← measure_union (disjoint_singleton_left.2 (by simp)) measurableSet_Ici]
+  congr 1
+  ext n
+  simp only [mem_Ici, mem_union, mem_singleton_iff]
+  omega
 
 end Measure
 
