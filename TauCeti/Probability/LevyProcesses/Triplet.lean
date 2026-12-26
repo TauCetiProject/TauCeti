@@ -71,8 +71,7 @@ theorem isInfinitelyDivisible_map (hX : IsLevyProcessInLaw X P) (t : ℝ≥0) :
     (Measure.isProbabilityMeasure_map_iff (hX.aemeasurable s)).2 ‹_›
   refine isInfinitelyDivisible_of_forall_iidSumLaw_eq (ν := fun n ↦ P.map (X (t / n)))
     fun n hn ↦ Measure.ext_of_charFun (funext fun u ↦ ?_)
-  rw [charFun_iidSumLaw, ← Pi.pow_apply, ← hX.charFun_map_nsmul, nsmul_eq_mul,
-    mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn.ne')]
+  rw [charFun_iidSumLaw, ← Pi.pow_apply, hX.charFun_map_div_pow t hn.ne']
 
 /-- **Every Lévy process has a triplet.** The law of `X 1` has a Lévy–Khintchine triplet. -/
 theorem exists_hasLevyTriplet (hX : IsLevyProcessInLaw X P) :
