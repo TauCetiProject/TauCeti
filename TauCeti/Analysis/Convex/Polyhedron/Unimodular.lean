@@ -27,7 +27,7 @@ real rank `r`, all its `r × r` column minors lie in `{0, 1, -1}` exactly when, 
 vector `b`, every vertex of `partitionPolyhedron A b` has integer coordinates.
 
 The forward direction extends the support columns of a vertex to `r` columns with a nonzero minor
-(`Matrix.exists_det_submatrix_ne_zero_of_linearIndepOn`) and solves the square system by
+(`LinearIndependent.exists_subset_range_det_submatrix_ne_zero`) and solves the square system by
 Cramer's rule. The converse direction does not use the rank: for a nonsingular minor `B` and an
 integer vector `v`, an integer shift of `B⁻¹ v` is a nonnegative vertex of a polyhedron, so `B⁻¹ v`
 is integral, and `det B` is a unit.
@@ -113,7 +113,7 @@ theorem integral_of_mem_extremePoints_partitionPolyhedron {A : Matrix (Fin r) ι
     rw [Subtype.val_injective.extend_apply] at hk
     exact sub_eq_zero.1 hk
   -- They extend to `r` columns `e` with a nonzero minor, which is then `1` or `-1`.
-  obtain ⟨e, hse, hdet⟩ := exists_det_submatrix_ne_zero_of_linearIndepOn hrow hs
+  obtain ⟨e, hse, hdet⟩ := hrow.exists_subset_range_det_submatrix_ne_zero hs
   have hdet' : (A.submatrix id e).det ≠ 0 := det_submatrix_ne_zero_of_map (Int.castRingHom ℝ) hdet
   have hunit : IsUnit (A.submatrix id e).det :=
     SignType.isUnit_of_mem_range_cast (hA e e.injective) hdet'

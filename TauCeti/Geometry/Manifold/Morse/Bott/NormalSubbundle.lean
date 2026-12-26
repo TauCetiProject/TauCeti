@@ -821,7 +821,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 of a nondegenerate critical submanifold relative to a fibre metric `g` have continuous local frames
 indexed by a finite type `κ`, then the Morse index of `f` is the cardinality of `κ` all along the
 submanifold, since every negative normal space has the dimension of the index
-(`finrank_negativeNormalSpace`). -/
+(`IsCriticalSubmanifold.finrank_negativeNormalSpace`). -/
 theorem manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames
     (h : i.IsNondegenerateCriticalSubmanifold f)
         (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn)

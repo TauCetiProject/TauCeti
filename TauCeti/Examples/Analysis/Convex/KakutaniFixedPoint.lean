@@ -9,17 +9,23 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Convex.Topology
 import Mathlib.Tactic.Linarith
+import TauCeti.Topology.Order.RegionBetween
 
 /-!
-# The hypotheses of Kakutani's fixed-point theorem are needed
+# Examples and counterexamples for Kakutani's fixed-point theorem
 
 Kakutani's fixed-point theorem (`TauCeti.kakutani_fixedPoint`) says: if `K` is a nonempty compact
 convex subset of a real normed space `E` and `φ` assigns to each point of `K` a nonempty convex
 subset of `K`, with closed graph `{p | p.1 ∈ K ∧ p.2 ∈ φ p.1}` over `K`, then `x ∈ φ x` for some
-`x ∈ K`. This file shows that none of the four hypotheses on the convexity of the values, on the
-graph, and on the convexity and compactness of `K` can be dropped, in any nontrivial real normed
-space. Each theorem states that Kakutani's theorem with that one hypothesis removed fails. Fix
-`v ≠ 0` in `E`.
+`x ∈ K`.
+
+We verify the hypotheses on the values and graph for two correspondences and compute all
+their fixed points. On the unit interval, `intervalCorr` fixes exactly the points of `[1/2, 1]`
+(`setOf_mem_intervalCorr`). On the unit square, `squareCorr` fixes exactly the diagonal segment
+from the origin to the centre (`setOf_mem_squareCorr`).
+
+In any nontrivial real normed space, none of the following four hypotheses can be dropped.
+For the counterexamples fix `v ≠ 0` in `E`.
 
 * *Convex values.* On the segment `K = [0, v]`, the correspondence with `φ x = {v}` for
   `‖x‖ < ‖v‖ / 2`, `φ x = {0, v}` for `‖x‖ = ‖v‖ / 2` and `φ x = {0}` for `‖x‖ > ‖v‖ / 2` has a
@@ -50,6 +56,68 @@ public section
 open Set
 
 namespace TauCeti.Examples.KakutaniFixedPoint
+
+/-- The correspondence `x ↦ [1 - x, 1]` on the real line. -/
+def intervalCorr (x : ℝ) : Set ℝ := Icc (1 - x) 1
+
+@[simp] theorem intervalCorr_apply (x : ℝ) : intervalCorr x = Icc (1 - x) 1 := (rfl)
+
+theorem nonempty_intervalCorr {x : ℝ} (hx : 0 ≤ x) : (intervalCorr x).Nonempty := by
+  rw [intervalCorr_apply, nonempty_Icc]
+  exact sub_le_self _ hx
+
+theorem intervalCorr_subset {x : ℝ} (hx : x ≤ 1) : intervalCorr x ⊆ Icc 0 1 := by
+  rw [intervalCorr_apply]
+  exact Icc_subset_Icc_left (sub_nonneg.mpr hx)
+
+theorem convex_intervalCorr (x : ℝ) : Convex ℝ (intervalCorr x) := by simp [convex_Icc]
+
+/-- The graph of `x ↦ [1 - x, 1]` over the unit interval is closed. -/
+theorem isClosed_graph_intervalCorr :
+    IsClosed {p : ℝ × ℝ | p.1 ∈ Icc 0 1 ∧ p.2 ∈ intervalCorr p.1} := by
+  simp_rw [intervalCorr_apply,
+    ← mem_closedRegionBetween (f := fun x : ℝ ↦ 1 - x) (g := fun _ ↦ 1), ofPred_mem_eq]
+  exact isClosed_closedRegionBetween isClosed_Icc (continuousOn_const.sub continuousOn_id)
+    continuousOn_const
+
+/-- The fixed points of `x ↦ [1 - x, 1]` on the unit interval form its upper half. -/
+theorem setOf_mem_intervalCorr : {x ∈ Icc 0 1 | x ∈ intervalCorr x} = Icc (1 / 2) 1 := by
+  ext x
+  grind [intervalCorr_apply]
+
+/-- The correspondence `(x, y) ↦ [0, 1 - y] × {x}` on the real plane. -/
+def squareCorr (p : ℝ × ℝ) : Set (ℝ × ℝ) := Icc 0 (1 - p.2) ×ˢ {p.1}
+
+@[simp] theorem squareCorr_apply (p : ℝ × ℝ) : squareCorr p = Icc 0 (1 - p.2) ×ˢ {p.1} := (rfl)
+
+theorem nonempty_squareCorr {p : ℝ × ℝ} (hy : p.2 ≤ 1) : (squareCorr p).Nonempty := by
+  simp [nonempty_Icc, hy]
+
+theorem squareCorr_subset {p : ℝ × ℝ} (hx : p.1 ∈ Icc 0 1) (hy : 0 ≤ p.2) :
+    squareCorr p ⊆ Icc 0 1 ×ˢ Icc 0 1 := by
+  rw [squareCorr_apply]
+  exact prod_mono (Icc_subset_Icc_right (sub_le_self _ hy)) (singleton_subset_iff.mpr hx)
+
+theorem convex_squareCorr (p : ℝ × ℝ) : Convex ℝ (squareCorr p) := by
+  simp [Convex.prod, convex_Icc, convex_singleton]
+
+/-- The graph of `(x, y) ↦ [0, 1 - y] × {x}` over the unit square is closed. -/
+theorem isClosed_graph_squareCorr :
+    IsClosed {q : (ℝ × ℝ) × (ℝ × ℝ) | q.1 ∈ Icc 0 1 ×ˢ Icc 0 1 ∧ q.2 ∈ squareCorr q.1} := by
+  have hband := isClosed_closedRegionBetween (s := (Icc 0 1 ×ˢ Icc 0 1 : Set (ℝ × ℝ)))
+    (f := fun _ ↦ 0) (g := fun p ↦ 1 - p.2) (isClosed_Icc.prod isClosed_Icc)
+    continuousOn_const (by fun_prop)
+  convert (hband.preimage (f := fun q : (ℝ × ℝ) × (ℝ × ℝ) ↦ (q.1, q.2.1)) (by fun_prop)).inter
+    (isClosed_eq continuous_snd.snd continuous_fst.fst) using 1
+  ext q
+  simp [and_assoc]
+
+/-- The fixed points in the unit square form the segment from the origin to the centre. -/
+theorem setOf_mem_squareCorr :
+    {p ∈ (Icc 0 1 ×ˢ Icc 0 1 : Set (ℝ × ℝ)) | p ∈ squareCorr p} =
+      {p | p.1 = p.2 ∧ p.1 ∈ Icc 0 (1 / 2)} := by
+  ext p
+  grind [squareCorr_apply]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E]
 

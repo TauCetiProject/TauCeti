@@ -16,12 +16,16 @@ scalar action with `‖r • m‖ ≤ C * ‖r‖ * ‖m‖` (`TauCeti.continuou
 For an `R`-algebra `S`, a bound on the action makes the structure map bounded
 (`TauCeti.exists_norm_algebraMap_le_of_norm_smul_le`), and conversely a bound on the structure map
 makes the action bounded (`TauCeti.exists_norm_smul_le_of_norm_algebraMap_le`).
+A bounded scalar action on the target that commutes with its base field induces a bounded
+action on continuous semilinear maps (`ContinuousLinearMap.instIsBoundedSMul`).
 The evaluation action of bounded operators on a seminormed space is bounded
 (`ContinuousLinearMap.isBoundedSMul_apply`) and hence jointly continuous
 (`IsBoundedSMul.continuousSMul`), as is every submonoid such as the unitary group.
 
 A fibrewise linear change of coordinates `(x, v) ↦ (x, e x v)`, with `e` continuous at `a`, tends
-to `(a, 0)` at `(a, 0)` (`ContinuousAt.tendsto_prodMk_clm_apply`).
+to `(a, 0)` at `(a, 0)` (`ContinuousAt.tendsto_prodMk_clm_apply`). Along a bounded family of
+vectors, operators whose difference tends to zero in norm have the same limits of evaluations
+(`ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub`).
 
 Bounded operators act jointly continuously on their domain for the operator norm topology
 (`IsBoundedSMul.continuousSMul`), and so does every submonoid of them, such as a
@@ -53,6 +57,25 @@ theorem TauCeti.continuousSMul_of_norm_smul_le {M : Type*} [SeminormedAddCommGro
     [Module R M]
     (h : ∃ C : ℝ≥0, ∀ (r : R) (m : M), ‖r • m‖ ≤ C * ‖r‖ * ‖m‖) : ContinuousSMul R M :=
   h.elim fun C hC ↦ ⟨(LinearMap.lsmul R M).continuous₂_of_bound C hC⟩
+
+/-- A bounded scalar action on the target that commutes with its base field induces a
+bounded action on continuous semilinear maps for the operator norm. -/
+instance ContinuousLinearMap.instIsBoundedSMul {𝕜 𝕜₂ R E F : Type*}
+    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+    {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ] [Zero R] [PseudoMetricSpace R] [DistribSMul R F]
+    [IsBoundedSMul R F] [SMulCommClass 𝕜₂ R F] : IsBoundedSMul R (E →SL[σ] F) where
+  dist_smul_pair' r f g := by
+    rw [dist_eq_norm, dist_eq_norm f g]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
+    rw [sub_apply, smul_apply, smul_apply, ← dist_eq_norm, mul_assoc]
+    grw [dist_smul_pair, dist_eq_norm (f x), ← sub_apply, (f - g).le_opNorm]
+  dist_pair_smul' r s f := by
+    rw [dist_eq_norm, dist_zero_right]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
+    rw [sub_apply, smul_apply, smul_apply, ← dist_eq_norm, mul_assoc]
+    grw [dist_pair_smul, dist_zero_right, f.le_opNorm]
 
 /-- The action of bounded operators on a seminormed space by evaluation is bounded:
 `‖f v‖ ≤ ‖f‖ * ‖v‖`. In particular it is jointly continuous, and so are the actions of the units
@@ -87,5 +110,18 @@ theorem ContinuousAt.tendsto_prodMk_clm_apply {𝕜 X E F : Type*} [Nontrivially
   have h : ContinuousAt (fun z : X × E ↦ e z.1 z.2) (a, 0) :=
     (he.comp (f := Prod.fst) (x := (a, (0 : E))) continuousAt_fst).clm_apply continuousAt_snd
   simpa using continuousAt_fst.tendsto.prodMk_nhds h.tendsto
+
+/-- If `‖D i - T i‖ → 0` and the vectors `a i` are eventually bounded, then `D i (a i)` tends to
+every limit of `T i (a i)`. Neither family of operators need converge or be bounded. -/
+theorem ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub {𝕜 ι E F : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {l : Filter ι} {D T : ι → E →L[𝕜] F}
+    (hDT : Tendsto (fun i ↦ ‖D i - T i‖) l (𝓝 0)) {a : ι → E} {m : ℝ}
+    (ha : ∀ᶠ i in l, ‖a i‖ ≤ m) {y : F} (hT : Tendsto (fun i ↦ T i (a i)) l (𝓝 y)) :
+    Tendsto (fun i ↦ D i (a i)) l (𝓝 y) := by
+  have h : Tendsto (fun i ↦ (D i - T i) (a i)) l (𝓝 0) :=
+    squeeze_zero_norm' (ha.mono fun i hi ↦ (D i - T i).le_opNorm_of_le hi)
+      (by simpa using hDT.mul_const m)
+  simpa using h.add hT
 
 end

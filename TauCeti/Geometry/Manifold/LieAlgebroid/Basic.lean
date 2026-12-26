@@ -198,6 +198,19 @@ theorem anchorDeriv_const_smul_right (a : Cₛ^∞⟮I; F, V⟯) (c : ℝ) (f : 
   simp only [anchorDeriv_apply, ContMDiffMap.coe_smul, Pi.smul_apply,
     mvfderiv_const_smul_field, _root_.smul_apply]
 
+/-- The derivative along the anchor commutes with negation of the function. -/
+@[simp]
+theorem anchorDeriv_neg_right (a : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ⟯) :
+    A.anchorDeriv a (-f) = -A.anchorDeriv a f :=
+  eq_neg_of_add_eq_zero_left <| by
+    rw [← anchorDeriv_add_right, neg_add_cancel, anchorDeriv_zero_right]
+
+/-- The derivative along the anchor is subtractive in the function. -/
+@[simp]
+theorem anchorDeriv_sub_right (a : Cₛ^∞⟮I; F, V⟯) (f g : C^∞⟮I, M; ℝ⟯) :
+    A.anchorDeriv a (f - g) = A.anchorDeriv a f - A.anchorDeriv a g := by
+  rw [sub_eq_add_neg, anchorDeriv_add_right, anchorDeriv_neg_right, ← sub_eq_add_neg]
+
 /-- The product rule `ρ(a) (f * g) = f * ρ(a) g + ρ(a) f * g`. -/
 @[simp]
 theorem anchorDeriv_mul_right (a : Cₛ^∞⟮I; F, V⟯) (f g : C^∞⟮I, M; ℝ⟯) :

@@ -614,6 +614,12 @@ noncomputable instance : Algebra k P.integers :=
 instance : IsScalarTower k P.integers F :=
   .of_algebraMap_eq fun _ => rfl
 
+/-- A module over the function field that is compatible with the constants is compatible with them
+as a module over the valuation ring of a place. -/
+instance isScalarTower_integers_module {V : Type*} [AddCommGroup V] [Module F V] [Module k V]
+    [IsScalarTower k F V] : IsScalarTower k P.integers V :=
+  IsScalarTower.to₁₂₄ k P.integers F V
+
 /-- A constant, viewed in `𝒪_P` and then back in `F`, is that constant.  The name says
 `constants` rather than `integers` because `TauCeti.Place.coe_algebraMap_integers` is the
 corresponding statement for the algebra map between the valuation rings of two places. -/

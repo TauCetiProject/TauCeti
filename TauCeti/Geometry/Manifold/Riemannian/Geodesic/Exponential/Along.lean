@@ -33,8 +33,9 @@ Over an open set `S` of `M` on which `ν` is continuous, the part of the domain 
 (`TauCeti.Manifold.isOpen_inter_riemannianExpAlongDomain`), and `E` is `C^m` on it when `ν` is `C^m`
 on `S` (`TauCeti.Manifold.contMDiffOn_riemannianExpAlong_of_contMDiffOn`).
 
-The curves `r ↦ E (x, r)` are geodesics with initial velocity `ν x`, so `dE(∂_r)` has the norm of
-`ν x` (`TauCeti.Manifold.norm_mfderiv_riemannianExpAlong_inr`). The **Gauss lemma** along `f` is
+The curves `r ↦ E (x, r)` are geodesics with initial velocity `ν x`
+(`TauCeti.Manifold.totalSpaceMk_curveVelocity_riemannianExpAlong_zero`), so `dE(∂_r)` has the norm
+of `ν x` (`TauCeti.Manifold.norm_mfderiv_riemannianExpAlong_inr`). The **Gauss lemma** along `f` is
 
 `⟪dE(∂_r), dE(u, 0)⟫ = ⟪ν x, df u⟫` for `u ∈ T_x M`,
 
@@ -121,6 +122,19 @@ theorem riemannianExpAlong_mk (x : M) :
 @[simp]
 theorem riemannianExpAlong_mk_zero (x : M) : riemannianExpAlong J f ν (x, 0) = f x := by
   simp [riemannianExpAlong_def]
+
+/-- The geodesic `r ↦ E (x, r)` starts at `f x` with velocity `ν x`. The equality is in the tangent
+bundle, since the velocity is a tangent vector at `E (x, 0)`, which equals `f x` only
+propositionally. -/
+theorem totalSpaceMk_curveVelocity_riemannianExpAlong_zero (x : M) :
+    (⟨riemannianExpAlong J f ν (x, 0),
+      curveVelocity J (fun r ↦ riemannianExpAlong J f ν (x, r)) 0⟩ : TangentBundle J N) =
+      ⟨f x, ν x⟩ := by
+  have h := (isGeodesicCurveOnFrom_riemannianExp_smul (f x) (ν x)).initial_eq
+  rw [curveVelocityWithin_of_mem_nhds
+    (isOpen_geodesicInterval.mem_nhds zero_mem_geodesicInterval)] at h
+  exact (congrArg (fun γ : ℝ → N ↦ (⟨γ 0, curveVelocity J γ 0⟩ : TangentBundle J N))
+    (funext fun r ↦ riemannianExpAlong_def (x, r))).trans h
 
 variable [TopologicalSpace M]
 
@@ -279,10 +293,6 @@ theorem inner_mfderiv_riemannianExpAlong {x : M} {r : ℝ} (hx : I.IsInteriorPoi
   -- At `r = 0` the velocity is `ν x` and the variation field is `df u`.
   have hf : MDifferentiableAt I J f (σ 0) :=
     ((contMDiff_proj (TangentSpace J)).comp hν1).mdifferentiable one_ne_zero (σ 0)
-  have h0 (γ : ℝ → N) (hγ : γ = maximalGeodesic J N (f (σ 0)) (ν (σ 0))) :
-      (curveVelocity J γ 0 : V) = ν (σ 0) := by
-    subst hγ
-    exact curveVelocity_maximalGeodesic_zero _ _
   have h1 (γ : ℝ → N) (hγ : γ = f ∘ σ) :
       (curveVelocity J γ 0 : V) = mfderiv I J f (σ 0) (curveVelocity I σ 0) := by
     subst hγ
@@ -290,8 +300,7 @@ theorem inner_mfderiv_riemannianExpAlong {x : M} {r : ℝ} (hx : I.IsInteriorPoi
   have hbase := riemannianExpAlong_mk_zero (J := J) (ν := ν) (σ 0)
   rw [variationField_def]
   exact inner_eq_of_totalSpaceMk_eq (F := V)
-    (congrArg₂ (fun (y : N) (v : V) ↦ (⟨y, v⟩ : TangentBundle J N)) hbase
-      (h0 _ (riemannianExpAlong_mk (σ 0))))
+    (totalSpaceMk_curveVelocity_riemannianExpAlong_zero (σ 0))
     (congrArg₂ (fun (y : N) (v : V) ↦ (⟨y, v⟩ : TangentBundle J N)) hbase
       (h1 _ (funext fun s ↦ riemannianExpAlong_mk_zero (σ s))))
 

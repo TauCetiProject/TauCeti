@@ -6,7 +6,7 @@ Authors: Giada Franz, The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Restrict
-public import Mathlib.Topology.Bases
+public import Mathlib.Topology.Compactness.Lindelof
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.MeasureTheory.Measure.OpenPos
 public import TauCeti.Topology.MetricSpace.Holder
@@ -23,11 +23,13 @@ When the functions need not agree on overlaps, one can still choose between them
 countable family of measurable functions, each with a measurable set, has a measurable selector on
 the union of the sets, whose value at each point is that of a function whose set contains the point.
 
-In a second-countable space, a property holding almost everywhere on each member of an open cover
-of a set holds almost everywhere on that set, even if the cover is uncountable: Mathlib's
-`TopologicalSpace.isOpen_iUnion_countable` extracts a countable subcover. Likewise, continuous
-local representatives of one function on the neighbourhoods of a Lindelöf set agree on overlaps and
-glue to one representative on the set.
+In a hereditarily Lindelöf space, for instance a second-countable one, a property holding almost
+everywhere on each member of an open cover of a set holds almost everywhere on that set, even if the
+cover is uncountable: Mathlib's `eq_open_union_countable` extracts a countable subcover. For the
+same reason, functions on the members of an open cover which agree almost everywhere on the overlaps
+come from a single function, with no measurability required. Likewise, continuous local
+representatives of one function on the neighbourhoods of a Lindelöf set agree on overlaps and glue
+to one representative on the set.
 
 Pieces that are continuous up to the boundary are determined by their almost-everywhere values:
 for a measure charging every nonempty open set, two functions continuous on `closure U ∩ V`, for
@@ -51,6 +53,10 @@ interior and up to the boundary, into global ones.
   the members of an open cover glue to one field on the union.
 * `TauCeti.ae_restrict_of_subset_iUnion_isOpen`: almost-everywhere statements on the members of an
   open cover hold almost everywhere on the covered set.
+* `TauCeti.ae_mem_iSup_iff`: a property holds almost everywhere on a union of open sets exactly when
+  it does on each of them.
+* `TauCeti.exists_forall_ae_mem_eq`: functions on the members of an open cover which agree almost
+  everywhere on the overlaps glue to a single function.
 * `IsLindelof.exists_ae_eq_and_eqOn_of_forall_ae_eq_continuousOn`: continuous local
   representatives of a function near the points of a Lindelöf set glue to a single representative
   agreeing with each of them on its domain within the set.
@@ -111,13 +117,13 @@ theorem exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter {Y : X → Type*} {
   rw [dite_eq_left h]
   exact hy _ (Nat.find_spec h)
 
-/-- **Gluing fields characterized locally on an open cover.** In a second-countable space, let
+/-- **Gluing fields characterized locally on an open cover.** In a hereditarily Lindelöf space, let
 `P Ω w` be a property of fields `w` on open sets `Ω` that restricts to smaller open sets,
 determines the field almost everywhere, respects changes on null sets, and satisfies the
 open-cover locality law for a fixed field. Then fields satisfying `P` on the members of an open
 cover glue to one field satisfying `P` on the union, agreeing almost everywhere with each of them.
 The cover may be uncountable or empty. -/
-theorem exists_ae_eq_restrict_iSup_of_local [TopologicalSpace X] [SecondCountableTopology X]
+theorem exists_ae_eq_restrict_iSup_of_local [TopologicalSpace X] [HereditarilyLindelofSpace X]
     [OpensMeasurableSpace X] {G : Type*} [Zero G] (P : TopologicalSpace.Opens X → (X → G) → Prop)
     (mono : ∀ {Ω Ω' : TopologicalSpace.Opens X} {w : X → G}, P Ω w → Ω' ≤ Ω → P Ω' w)
     (ae_eq : ∀ {Ω : TopologicalSpace.Opens X} {w w' : X → G}, P Ω w → P Ω w' →
@@ -129,7 +135,7 @@ theorem exists_ae_eq_restrict_iSup_of_local [TopologicalSpace X] [SecondCountabl
     {ι : Type*} (V : ι → TopologicalSpace.Opens X) (w : ι → X → G) (h : ∀ i, P (V i) (w i)) :
     ∃ w' : X → G, P (⨆ i, V i) w' ∧ ∀ i, w' =ᵐ[μ.restrict (V i)] w i := by
   classical
-  obtain ⟨T, hTc, hT⟩ := TopologicalSpace.isOpen_iUnion_countable (fun i ↦ (V i : Set X))
+  obtain ⟨T, hTc, hT⟩ := eq_open_union_countable (fun i ↦ (V i : Set X))
     (fun i ↦ (V i).isOpen)
   have hex : ∃ w' : X → G, P (⨆ i, V i) w' := by
     by_cases hne : T.Nonempty
@@ -150,16 +156,55 @@ theorem exists_ae_eq_restrict_iSup_of_local [TopologicalSpace X] [SecondCountabl
   obtain ⟨w', hw'⟩ := hex
   exact ⟨w', hw', fun i ↦ ae_eq (mono hw' (le_iSup V i)) (h i)⟩
 
-/-- **Almost everywhere along an open cover.** In a second-countable space, a property holding
-almost everywhere on each member of a family of open sets covering `s` holds almost everywhere on
-`s`. The family may be uncountable. -/
-theorem ae_restrict_of_subset_iUnion_isOpen [TopologicalSpace X] [SecondCountableTopology X]
+/-- **Almost everywhere along an open cover.** In a hereditarily Lindelöf space, a property
+holding almost everywhere on each member of a family of open sets covering `s` holds almost
+everywhere on `s`. The family may be uncountable. -/
+theorem ae_restrict_of_subset_iUnion_isOpen [TopologicalSpace X] [HereditarilyLindelofSpace X]
     {ι : Type*} {s : Set X} {t : ι → Set X} (ht : ∀ i, IsOpen (t i)) (hs : s ⊆ ⋃ i, t i)
     {P : X → Prop} (h : ∀ i, ∀ᵐ x ∂μ.restrict (t i), P x) : ∀ᵐ x ∂μ.restrict s, P x := by
-  obtain ⟨T, hTc, hT⟩ := TopologicalSpace.isOpen_iUnion_countable t ht
+  obtain ⟨T, hTc, hT⟩ := eq_open_union_countable t ht
   have : Countable T := hTc.to_subtype
   rw [← hT, Set.biUnion_eq_iUnion] at hs
   exact ae_mono (Measure.restrict_mono_set μ hs) ((ae_restrict_iUnion_iff _ _).2 fun i => h i)
+
+/-- In a hereditarily Lindelöf space, a property holds almost everywhere on the union of a family of
+open sets, possibly uncountable, exactly when it holds almost everywhere on each of them. No
+measurability is required; when open sets are measurable, `MeasureTheory.ae_restrict_iff'`
+translates to the measures `μ.restrict (V i)`, as in
+`TauCeti.ae_restrict_of_subset_iUnion_isOpen`. -/
+theorem ae_mem_iSup_iff [TopologicalSpace X] [HereditarilyLindelofSpace X] {ι : Type*}
+    {V : ι → TopologicalSpace.Opens X} {p : X → Prop} :
+    (∀ᵐ x ∂μ, x ∈ ⨆ i, V i → p x) ↔ ∀ i, ∀ᵐ x ∂μ, x ∈ V i → p x := by
+  refine ⟨fun h i => h.mono fun x hx hxi => hx (TopologicalSpace.Opens.mem_iSup.2 ⟨i, hxi⟩),
+    fun h => ?_⟩
+  obtain ⟨T, hTc, hT⟩ := eq_open_union_countable (fun i => (V i : Set X)) fun i => (V i).isOpen
+  have := hTc.to_subtype
+  filter_upwards [ae_all_iff.2 fun i : T => h i] with x hx hxV
+  rw [← SetLike.mem_coe, TopologicalSpace.Opens.coe_iSup, ← hT] at hxV
+  obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.1 hxV
+  exact hx ⟨i, hi⟩ hxi
+
+/-- **Gluing along an open cover.** In a hereditarily Lindelöf space, let the functions `w i`
+agree almost everywhere on the overlaps `V i ∩ V j` of a family of open sets, possibly uncountable.
+Then a single function agrees almost everywhere on each `V i` with `w i`. The functions may be
+dependent, such as sections of a bundle. -/
+theorem exists_forall_ae_mem_eq [TopologicalSpace X] [HereditarilyLindelofSpace X] {ι : Type*}
+    {Y : X → Type*} [∀ x, Nonempty (Y x)] (V : ι → TopologicalSpace.Opens X)
+    (w : ι → ∀ x, Y x)
+    (h : ∀ i j, ∀ᵐ x ∂μ, x ∈ V i → x ∈ V j → w i x = w j x) :
+    ∃ w' : ∀ x, Y x, ∀ i, ∀ᵐ x ∂μ, x ∈ V i → w' x = w i x := by
+  classical
+  obtain ⟨T, hTc, hT⟩ := eq_open_union_countable (fun i => (V i : Set X)) fun i => (V i).isOpen
+  have := hTc.to_subtype
+  -- At `x`, take the value of some `w i` with `i` in the countable subcover `T` and `x ∈ V i`.
+  refine ⟨fun x => if hx : ∃ i : T, x ∈ V i then w hx.choose x else Classical.arbitrary (Y x),
+    fun j => ?_⟩
+  filter_upwards [ae_all_iff.2 fun i : T => h i j] with x hx hxj
+  have hxT : x ∈ ⋃ i ∈ T, (V i : Set X) := hT ▸ Set.mem_iUnion.2 ⟨j, hxj⟩
+  obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.1 hxT
+  have hex : ∃ i : T, x ∈ V i := ⟨⟨i, hi⟩, hxi⟩
+  rw [dite_eq_left hex]
+  exact hx _ hex.choose_spec hxj
 
 /-- **Continuous local representatives glue.** Let `μ` charge every nonempty open set, and let
 every point `x` of a Lindelöf set `s` have an open neighbourhood `U x` on which `f` agrees
