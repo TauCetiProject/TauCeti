@@ -6,6 +6,7 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Chord
 
 /-!
 # Ball bounds for orthogonal cylinders
@@ -31,10 +32,8 @@ theorem preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball
     S.orthogonalProjectionOnto ⁻¹' ball (0 : S) R ∩ Sᗮ.orthogonalProjectionOnto ⁻¹' D ⊆
       ball (0 : V) (R + B) := by
   intro z hz
-  have hp := mem_ball_zero_iff.mp hz.1
-  have hq := mem_closedBall_zero_iff.mp (hD hz.2)
-  apply mem_ball_zero_iff.mpr
-  rw [← S.starProjection_add_starProjection_orthogonal z]
-  exact (norm_add_le _ _).trans_lt (add_lt_add_of_lt_of_le hp hq)
+  exact mem_ball.mpr ((S.dist_le_dist_orthogonalProjectionOnto_add_dist z 0).trans_lt (by
+    simpa only [map_zero] using
+      add_lt_add_of_lt_of_le (mem_ball.mp hz.1) (mem_closedBall.mp (hD hz.2))))
 
 end Submodule
