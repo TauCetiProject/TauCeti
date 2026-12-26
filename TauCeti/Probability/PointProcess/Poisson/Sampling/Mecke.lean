@@ -11,6 +11,7 @@ public import TauCeti.Probability.Independence.RandomPrefix
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Mecke's identity for Poisson sampling
@@ -53,33 +54,22 @@ theorem lintegral_finsetSum_dirac_pi_succ [SigmaFinite Q] (hg : Measurable g) (n
       (n + 1 : ℝ≥0∞) * ∫⁻ y, ∫⁻ x : Fin n → X,
         g (y, Measure.dirac y + ∑ i, Measure.dirac (x i))
           ∂Measure.pi (fun _ ↦ Q) ∂Q := by
-  have hi (i : Fin (n + 1)) :
-      (∫⁻ x : Fin (n + 1) → X, g (x i, ∑ j, Measure.dirac (x j))
-        ∂Measure.pi (fun _ ↦ Q)) =
-        ∫⁻ y, ∫⁻ x : Fin n → X,
-          g (y, Measure.dirac y + ∑ j, Measure.dirac (x j))
-            ∂Measure.pi (fun _ ↦ Q) ∂Q := by
-    let h : X × (Fin n → X) → ℝ≥0∞ :=
-      fun p ↦ g (p.1, Measure.dirac p.1 + ∑ j, Measure.dirac (p.2 j))
-    have hh : Measurable h := hg.comp (by fun_prop)
-    rw [← lintegral_prod _ hh.aemeasurable,
-      ← (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ Q) i).lintegral_comp hh]
-    apply lintegral_congr
-    intro x
-    have hsplit : Measure.dirac (x i) +
-        ∑ j, Measure.dirac (Fin.removeNth i x j) = ∑ j, Measure.dirac (x j) := by
-      simpa only [Fin.removeNth_apply] using
-        (Fin.sum_univ_succAbove (fun j ↦ Measure.dirac (x j)) i).symm
-    simp only [h, MeasurableEquiv.piFinSuccAbove_apply,
-      Fin.insertNthEquiv_symm_apply, hsplit]
+  let h : X × (Fin n → X) → ℝ≥0∞ :=
+    fun p ↦ g (p.1, Measure.dirac p.1 + ∑ j, Measure.dirac (p.2 j))
+  have hh : Measurable h := hg.comp (by fun_prop)
+  -- Singling out the `i`-th location writes the configuration as its atom plus the others.
+  have hsplit (i : Fin (n + 1)) (x : Fin (n + 1) → X) :
+      g (x i, ∑ j, Measure.dirac (x j)) = h (x i, i.removeNth x) := by
+    simp only [h, Fin.removeNth_apply,
+      ← Fin.sum_univ_succAbove (fun j ↦ Measure.dirac (x j)) i]
   simp_rw [lintegral_finsetSum_dirac (f := fun y ↦ g (y, _)) _ _
     (hg.comp (measurable_id.prodMk measurable_const))]
   rw [lintegral_finsetSum Finset.univ
     (f := fun (i : Fin (n + 1)) (x : Fin (n + 1) → X) ↦
       g (x i, ∑ j, Measure.dirac (x j)))
     (fun i _ ↦ hg.comp (by fun_prop))]
-  simp_rw [hi]
-  simp
+  simp_rw [hsplit]
+  rw [TauCeti.sum_lintegral_eval_removeNth Q h, lintegral_prod _ hh.aemeasurable]
 
 /-- Mecke's identity for a Poisson mixture of independent finite samples. The left side
 selects an occurrence of the sample, whereas the right side inserts an independent location.

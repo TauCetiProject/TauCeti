@@ -313,6 +313,31 @@ theorem subword_congr {n m : ℕ} (x : Fin n → M) (y : Fin m → M) {a a' b : 
   · rw [subword_eq_of_tprod R x hb hab, subword_eq_of_tprod R y hb hab']
     exact of_tprod_congr R M _ rfl fun j ↦ h j.val j.isLt
 
+/-- **Evaluation on blocks from evaluation on whole words.**  Let `F b S` be an expression in the
+blocks `S c d` of a word of length `b` that only uses the blocks inside the word (`c + d ≤ b`) and
+vanishes when every block `S c (b - c)` reaching the end of the word vanishes.  If a linear map
+`Φ` sends every nonempty word `x` to `F n (subword R x)`, then it sends the block of `x` of length
+`b` starting at `a` to the same expression in the blocks of that block. -/
+theorem map_subword_eq_of_map_subword_zero {W : Type*} [AddCommMonoid W] [Module R W]
+    (Φ : ReducedTensorWords R M →ₗ[R] W) (F : ℕ → (ℕ → ℕ → ReducedTensorWords R M) → W)
+    (hF : ∀ b S S', (∀ c d, c + d ≤ b → S c d = S' c d) → F b S = F b S')
+    (hF0 : ∀ b S, (∀ c ≤ b, S c (b - c) = 0) → F b S = 0)
+    (hΦ : ∀ {n : ℕ} (x : Fin n → M), 0 < n → Φ (subword R x 0 n) = F n (subword R x))
+    {n : ℕ} (x : Fin n → M) (a b : ℕ) :
+    Φ (subword R x a b) = F b fun c d ↦ subword R x (a + c) d := by
+  by_cases hab : 0 < b ∧ a + b ≤ n
+  · obtain ⟨hb, hab⟩ := hab
+    rw [subword_eq_of_tprod R x hb hab, of_tprod_eq_subword R hb, hΦ _ hb]
+    exact hF b _ _ fun c d hcd ↦
+      subword_congr R _ x hcd (by omega) fun j hj ↦ congrArg x (Fin.ext (by simp only; omega))
+  · have hzero : ∀ c ≤ b, subword R x (a + c) (b - c) = 0 := fun c hc ↦ by
+      rcases not_and_or.1 hab with hb | hab
+      · rw [show b - c = 0 by omega, subword_length_zero]
+      · exact subword_eq_zero_of_lt_add R x (by omega)
+    have h0 := hzero 0 (Nat.zero_le b)
+    rw [Nat.add_zero, Nat.sub_zero] at h0
+    rw [h0, map_zero, hF0 b _ hzero]
+
 /-- A block of the tail of a tuple is the block one position further along the tuple. -/
 theorem subword_tail {n : ℕ} (z : Fin (n + 1) → M) (a b : ℕ) :
     subword R (Fin.tail z) a b = subword R z (a + 1) b :=

@@ -154,15 +154,11 @@ theorem completedRationalForm_tmul (a b : ℚ_[p]) (x y : V) :
 
 /-- The localized integral form is symmetric. -/
 theorem isSymm_localIntegralForm : (L.localIntegralForm p).IsSymm :=
-  LinearMap.BilinForm.isSymm_iff.mpr
-    (LinearMap.BilinForm.IsSymm.baseChange ℤ_[p]
-      (LinearMap.BilinForm.isSymm_iff.mp L.isSymm_integralForm))
+  LinearMap.BilinForm.isSymm_baseChange ℤ_[p] L.isSymm_integralForm
 
 /-- The completed rational form is symmetric. -/
 theorem isSymm_completedRationalForm : (L.completedRationalForm p).IsSymm :=
-  LinearMap.BilinForm.isSymm_iff.mpr
-    (LinearMap.BilinForm.IsSymm.baseChange ℚ_[p]
-      (LinearMap.BilinForm.isSymm_iff.mp L.isSymm))
+  LinearMap.BilinForm.isSymm_baseChange ℚ_[p] L.isSymm
 
 /-- The completed norm form is the norm form of the completed rational form. -/
 theorem norm_baseChange :

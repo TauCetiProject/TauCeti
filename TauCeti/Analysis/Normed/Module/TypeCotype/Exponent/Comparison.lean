@@ -157,8 +157,7 @@ theorem iSup_card_rpow_mul_typeAt_two_le (hp : p ≠ 0) (hp2 : p ≤ 2)
     (hK : MomentBound ν E 2 p K) :
     (⨆ n : ℕ+, (n : ℝ≥0∞) ^ (1 / 2 - 1 / p.toReal) * typeAt E ν 2 2 n) ≤
       K * tau E ν p p := by
-  refine (iSup_le fun n ↦ ?_).trans (tau_le_mul_of_lawNorm_le fun n x ↦ by
-    simpa only [lawNorm_def] using momentBound_iff.mp hK n x)
+  refine (iSup_le fun n ↦ ?_).trans (tau_le_mul_of_momentBound hK)
   refine le_trans ?_ (typeAt_le_tau n)
   simpa only [ENNReal.toReal_ofNat] using card_rpow_mul_typeAt_le (s := 2) (n := n) hp hp2
 
@@ -168,8 +167,7 @@ theorem iSup_card_rpow_mul_cotypeAt_two_le (hq : 2 ≤ q) (hK₀ : K ≠ 0)
     (hK : MomentBound ν E q 2 K) :
     (⨆ n : ℕ+, (n : ℝ≥0∞) ^ (1 / q.toReal - 1 / 2) * cotypeAt E ν 2 2 n) ≤
       K * cot E ν q q := by
-  refine (iSup_le fun n ↦ ?_).trans (cot_le_mul_of_lawNorm_le (by exact_mod_cast hK₀)
-    ENNReal.coe_ne_top fun n x ↦ by simpa only [lawNorm_def] using momentBound_iff.mp hK n x)
+  refine (iSup_le fun n ↦ ?_).trans (cot_le_mul_of_momentBound hK₀ hK)
   refine le_trans ?_ (cotypeAt_le_cot n)
   simpa only [ENNReal.toReal_ofNat] using card_rpow_mul_cotypeAt_le (s := 2) (n := n) two_ne_zero hq
 

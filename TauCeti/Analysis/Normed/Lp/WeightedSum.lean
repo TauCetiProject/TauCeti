@@ -12,6 +12,7 @@ import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.PSeries.Tail
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Sums weighted by `(1 + ‖x‖) ^ s`
@@ -39,6 +40,9 @@ that are powers of `|k|`.
   the integers with finite weighted sum of squares `∑ |k| ^ (2 m) a k ^ 2` is summable.
 * `TauCeti.exists_sq_tsum_ite_abs_ge_add_mul_le`: over one residue class modulo `2N`, the
   corresponding bound for terms with absolute index at least `N` has rate `N ^ (-2 m)`.
+* `TauCeti.exists_sum_Icc_sq_tsum_ite_abs_ge_add_mul_le`: summed over the frequencies
+  `k ∈ [-N, N]`, these squared residue-class sums are at most `2 C N ^ (-2 m)` times the full
+  weighted sum of squares `∑ |j| ^ (2 m) a j ^ 2`.
 -/
 
 public section
@@ -224,5 +228,27 @@ theorem exists_sq_tsum_ite_abs_ge_add_mul_le {m : ℝ} (hm : 1 / 2 < m) :
   rw [hshift fun j ↦ if (N : ℤ) ≤ |j| then a j else 0,
     hshift fun j ↦ ENNReal.ofReal (|(j : ℝ)| ^ (2 * m)) * a j ^ 2]
   exact hbound a hN hk₀
+
+/-- For `m > 1 / 2` there is `C ≥ 0`, depending only on `m`, such that for `N ≥ 1`, summed over
+`k ∈ [-N, N]`, the squares of the sums of a nonnegative family over the indices `k + l * (2N)` of
+absolute value at least `N` are at most `C N ^ (-2 m)` times twice its weighted sum of squares
+`∑ |j| ^ (2 m) a j ^ 2`: every integer lies in at most two of these residue classes. -/
+theorem exists_sum_Icc_sq_tsum_ite_abs_ge_add_mul_le {m : ℝ} (hm : 1 / 2 < m) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (a : ℤ → ℝ≥0∞) {N : ℕ}, 0 < N →
+      ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
+          (∑' l : ℤ, if (N : ℤ) ≤ |k + l * (2 * N)| then a (k + l * (2 * N)) else 0) ^ 2 ≤
+        ENNReal.ofReal (C * (N : ℝ) ^ (-(2 * m))) *
+          (2 * ∑' j : ℤ, ENNReal.ofReal (|(j : ℝ)| ^ (2 * m)) * a j ^ 2) := by
+  obtain ⟨C, hC, hbound⟩ := exists_sq_tsum_ite_abs_ge_add_mul_le hm
+  refine ⟨C, hC, fun a N hN ↦ ?_⟩
+  have : NeZero (2 * N) := ⟨by omega⟩
+  have htop : -(N : ℤ) + ↑(2 * N) = (N : ℤ) := by omega
+  have hcount := sum_Icc_tsum_add_mul_le
+    (fun j ↦ ENNReal.ofReal (|(j : ℝ)| ^ (2 * m)) * a j ^ 2) (-(N : ℤ)) (2 * N)
+  rw [htop] at hcount
+  simp only [Nat.cast_mul, Nat.cast_ofNat] at hcount
+  refine (Finset.sum_le_sum fun k _ ↦ hbound a hN k).trans ?_
+  rw [← Finset.mul_sum]
+  gcongr
 
 end TauCeti

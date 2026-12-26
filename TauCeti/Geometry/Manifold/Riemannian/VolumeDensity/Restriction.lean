@@ -16,7 +16,9 @@ Transporting two metrics through a tangent-space linear equivalence preserves th
 volume density. In particular, pulling back by a map whose differential is bijective preserves
 the density, as does restricting both metrics to an open submanifold or a closed time interval.
 For the restricted metric on an open submanifold, the Riemannian volume of a measurable set
-equals the ambient volume of its image.
+equals the ambient volume of its image. For the scoped instance metric on an open submanifold `U`,
+the inclusion carries the Riemannian volume of `U` to the ambient volume restricted to `U`
+(`TauCeti.riemannianVolume_map_subtypeVal`).
 
 ## References
 
@@ -148,6 +150,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+
+open scoped TauCeti in
+/-- The inclusion of an open submanifold `U` with the inherited metric carries its Riemannian volume
+to the ambient Riemannian volume restricted to `U`. -/
+theorem riemannianVolume_map_subtypeVal (U : Opens M) :
+    (riemannianVolume I U).map (Subtype.val : U → M) =
+      (riemannianVolume I M).restrict (U : Set M) := by
+  rw [(IsLocalRiemannianIsometry.subtype_val (I := I) U).riemannianVolume_map_eq_restrict_range
+    Subtype.val_injective, Subtype.range_val]
 
 /-- A measurable set in an open submanifold with the restricted metric has the same
 Riemannian volume as its image in the ambient manifold. -/
