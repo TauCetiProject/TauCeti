@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Topology
 public import TauCeti.RepresentationTheory.Langlands.Classical.EnhancementGroup
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 import TauCeti.Topology.Instances.Matrix
@@ -36,8 +37,9 @@ special orthogonal group of `J` when `J` is symmetric. -/
 abbrev detOneIsometryGroup (J : GL n ℂ) : Subgroup (GL n ℂ) :=
   ConstantForm.pointsSubgroup (J : Matrix n n ℂ) ⊓ (GeneralLinearGroup.det : GL n ℂ →* ℂˣ).ker
 
-/-- Enhancement groups for groups of isometries of determinant one, such as special orthogonal
-groups, have exponent dividing two. -/
+/-- For a continuous action by conjugations by invertible matrices on a group of isometries of
+determinant one, such as a special orthogonal group, enhancement groups have exponent dividing
+two. -/
 theorem enhancementGroup_detOneIsometryGroup_sq_eq_one {J : GL n ℂ}
     {α : W →* MulAut (detOneIsometryGroup J)}
     (hα : ∀ w, ∃ x : GL n ℂ, ∀ g : detOneIsometryGroup J, (α w g : GL n ℂ) = x * g * x⁻¹)
@@ -46,10 +48,13 @@ theorem enhancementGroup_detOneIsometryGroup_sq_eq_one {J : GL n ℂ}
     have := isTopologicalGroup_of_continuous_action hcont
     ∀ g : ψ.EnhancementGroup rightHom, g ^ 2 = 1 :=
   have := isTopologicalGroup_of_continuous_action hcont
-  ((isClassical_pointsSubgroup_inf_ker_det J).isClassicalAction_subtype
-    hα).enhancementGroup_sq_eq_one .subtypeVal continuous_inl ψ
+  ((ConstantForm.isClassical_pointsSubgroup_inf_ker_det J).isClassicalAction_subtype
+    hα).enhancementGroup_sq_eq_one (by simpa only [Subgroup.coe_subtype] using .subtypeVal)
+      continuous_inl ψ
 
-/-- Enhancement groups for unitary groups have exponent dividing two. -/
+/-- For a continuous action on `GL n ℂ` in which each element acts trivially or by
+`g ↦ J (gᵀ)⁻¹ J⁻¹`, as in the L-group of a unitary group, enhancement groups have exponent dividing
+two. -/
 theorem enhancementGroup_unitary_sq_eq_one (J : GL n ℂ) {α : W →* MulAut (GL n ℂ)}
     (hα : ∀ w, α w = 1 ∨ ∀ g : GL n ℂ,
       (α w g : Matrix n n ℂ) = J * (↑g⁻¹ : Matrix n n ℂ)ᵀ * (↑J⁻¹ : Matrix n n ℂ))
@@ -57,6 +62,7 @@ theorem enhancementGroup_unitary_sq_eq_one (J : GL n ℂ) {α : W →* MulAut (G
     have := isTopologicalGroup_of_continuous_action hcont
     ∀ g : ψ.EnhancementGroup rightHom, g ^ 2 = 1 :=
   have := isTopologicalGroup_of_continuous_action hcont
-  (isClassicalAction_generalLinearGroup J hα).enhancementGroup_sq_eq_one .id continuous_inl ψ
+  (isClassicalAction_generalLinearGroup J hα).enhancementGroup_sq_eq_one
+    (by simpa only [MonoidHom.coe_id] using .id) continuous_inl ψ
 
 end TauCeti.Examples.ClassicalEnhancementGroup

@@ -16,11 +16,13 @@ import TauCeti.RepresentationTheory.Irreducible.PairwiseCommute
 
 Let `H` be a complex classical group with an action `α` of a group `W`, for instance the L-group
 `H ⋊[α] W` of a quasi-split classical group over a local field, and let `ψ : D →* H ⋊[α] W` be a
-homomorphism, for instance a Langlands parameter. Precisely, `H` is embedded in the units of a
-complex algebra and `α` is of classical type (`MonoidHom.IsClassicalAction`). This file proves that
-the enhancement group `S_ψ` has exponent dividing two. So `S_ψ` is commutative, every irreducible
-enhancement of `ψ` is one-dimensional, and its restriction to the wild enhancement group `S_ρ` of a
-wild inertial parameter `ρ` is again irreducible.
+homomorphism, for instance a Langlands parameter. Precisely, `H` is topologically embedded in the
+units of a complex topological algebra all of whose elements are algebraic over `ℂ`, for instance a
+finite-dimensional one, and `α` is of classical type (`MonoidHom.IsClassicalAction`). This file
+proves that the enhancement group `S_ψ` has exponent dividing two. So `S_ψ` is commutative and every
+irreducible enhancement of `ψ` is one-dimensional. If `W` has trivial centre and `ψ` takes values in
+the twisted centralizer of a wild inertial parameter `ρ`, the restriction of the enhancement to the
+wild enhancement group `S_ρ` is again irreducible.
 
 The usual proof decomposes the standard representation under `ψ` into isotypic parts and writes the
 centralizer of `ψ` through general linear, orthogonal and symplectic groups, whose component groups
@@ -108,8 +110,9 @@ variable [ContinuousSMul ℂ A] [Algebra.IsIntegral ℂ A] [TopologicalSpace H]
   [TopologicalSpace (H ⋊[α] W)] [IsTopologicalGroup (H ⋊[α] W)]
 
 /-- **Squares in centralizers for classical groups.** Let `α` be an action of classical type of `W`
-on `H` and let `ψ` be a homomorphism to `H ⋊[α] W`. The square of every element of the centralizer
-of `ψ` in `H` lies in the identity component of the centralizer. -/
+on `H`, where `H` is topologically embedded in the units of a complex algebra all of whose elements
+are algebraic over `ℂ`, and let `ψ` be a homomorphism to `H ⋊[α] W`. The square of every element of
+the centralizer of `ψ` in `H` lies in the identity component of the centralizer. -/
 theorem sq_mem_connectedComponentOfOne (hα : ι.IsClassicalAction α) (hι : IsEmbedding ι)
     (hinl : Continuous (SemidirectProduct.inl : H →* H ⋊[α] W)) (ψ : D →* H ⋊[α] W)
     (c : ↥(Subgroup.centralizer (Set.range ψ) ⊓ (rightHom : H ⋊[α] W →* W).ker)) :
@@ -143,25 +146,29 @@ theorem sq_mem_connectedComponentOfOne (hα : ι.IsClassicalAction α) (hι : Is
   simpa using hxe.symm
 
 /-- **Enhancement groups for classical groups have exponent two.** Every element of the enhancement
-group of a homomorphism `ψ` to `H ⋊[α] W` has square one, if `α` is of classical type. -/
+group of a homomorphism `ψ` to `H ⋊[α] W` has square one, if `α` is of classical type and `H` is
+topologically embedded in the units of a complex algebra all of whose elements are algebraic over
+`ℂ`. -/
 theorem enhancementGroup_sq_eq_one (hα : ι.IsClassicalAction α) (hι : IsEmbedding ι)
     (hinl : Continuous (SemidirectProduct.inl : H →* H ⋊[α] W)) (ψ : D →* H ⋊[α] W)
     (g : ψ.EnhancementGroup rightHom) : g ^ 2 = 1 := by
   induction g using QuotientGroup.induction_on with
   | H c =>
-    exact (QuotientGroup.eq_one_iff _).mpr <|
-      ψ.connectedComponentOfOne_le_enhancementKernel rightHom <|
-        hα.sq_mem_connectedComponentOfOne hι hinl ψ c
+    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
+    exact ψ.connectedComponentOfOne_le_enhancementKernel rightHom
+      (hα.sq_mem_connectedComponentOfOne hι hinl ψ c)
 
-/-- For an action of classical type, enhancement groups are commutative. -/
+/-- For an action of classical type on a group topologically embedded in the units of a complex
+algebra all of whose elements are algebraic over `ℂ`, enhancement groups are commutative. -/
 theorem isMulCommutative_enhancementGroup (hα : ι.IsClassicalAction α) (hι : IsEmbedding ι)
     (hinl : Continuous (SemidirectProduct.inl : H →* H ⋊[α] W)) (ψ : D →* H ⋊[α] W) :
     IsMulCommutative (ψ.EnhancementGroup rightHom) :=
   ⟨⟨fun a b ↦ Commute.of_orderOf_dvd_two (fun g ↦ orderOf_dvd_of_pow_eq_one
     (hα.enhancementGroup_sq_eq_one hι hinl ψ g)) a b⟩⟩
 
-/-- **Enhancements for classical groups are one-dimensional.** For an action of classical type,
-every irreducible representation of an enhancement group, over any field, is a line. -/
+/-- **Enhancements for classical groups are one-dimensional.** For an action of classical type on a
+group topologically embedded in the units of a complex algebra all of whose elements are algebraic
+over `ℂ`, every irreducible representation of an enhancement group, over any field, is a line. -/
 theorem finrank_enhancement_eq_one (hα : ι.IsClassicalAction α) (hι : IsEmbedding ι)
     (hinl : Continuous (SemidirectProduct.inl : H →* H ⋊[α] W)) {ψ : D →* H ⋊[α] W}
     {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
@@ -169,10 +176,11 @@ theorem finrank_enhancement_eq_one (hα : ι.IsClassicalAction α) (hι : IsEmbe
     (hχ : χ.IsIrreducible) : Module.finrank k V = 1 :=
   hχ.finrank_eq_one_of_sq_eq_one (hα.enhancementGroup_sq_eq_one hι hinl ψ)
 
-/-- **Restricted enhancements for classical groups are irreducible.** For an action of classical
-type, the restriction to the wild enhancement group `S_ρ` of an irreducible enhancement of a
-parameter `ψ` with values in the twisted centralizer of `ρ` is irreducible. By
-`MonoidHom.IsClassicalAction.finrank_enhancement_eq_one` it is a line. -/
+/-- **Restricted enhancements for classical groups are irreducible.** Let `W`, with trivial centre,
+act by an action of classical type on a group topologically embedded in the units of a complex
+algebra all of whose elements are algebraic over `ℂ`. The restriction to the wild enhancement group
+`S_ρ` of an irreducible enhancement of a parameter `ψ` with values in the twisted centralizer of `ρ`
+is irreducible. By `MonoidHom.IsClassicalAction.finrank_enhancement_eq_one` it is a line. -/
 theorem isIrreducible_restrictEnhancement (hα : ι.IsClassicalAction α) (hι : IsEmbedding ι)
     (hinl : Continuous (SemidirectProduct.inl : H →* H ⋊[α] W)) {P : Subgroup W} [P.Normal]
     (ρ : WildInertialParameter (rightHom : H ⋊[α] W →* W) P.subtype)
@@ -180,6 +188,7 @@ theorem isIrreducible_restrictEnhancement (hα : ι.IsClassicalAction α) (hι :
     (hψ : ψ.range ≤ ρ.toMonoidHom.twistedCentralizer rightHom) {k : Type*} [Field k]
     (χ : Rep k (ψ.EnhancementGroup rightHom)) (hχ : χ.ρ.IsIrreducible) :
     ((ρ.restrictEnhancement hW hψ k).obj χ).ρ.IsIrreducible :=
+  -- The restricted representation has the same underlying space as `χ`, by definition.
   Representation.isIrreducible_of_finrank_eq_one _ (hα.finrank_enhancement_eq_one hι hinl hχ)
 
 end MonoidHom.IsClassicalAction

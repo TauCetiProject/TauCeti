@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.PointsSubgroup
 public import TauCeti.Topology.Algebra.Algebra.FixedInvertedUnits
 import Mathlib.Algebra.Ring.Action.ConjAct
-import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Topology
+import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 
 /-!
 # Actions of classical type
@@ -28,11 +27,9 @@ anti-endomorphism `ψ`.
 
 ## Main results
 
-* `TauCeti.isClassical_pointsSubgroup`, `TauCeti.isClassical_pointsSubgroup_inf_ker_det`: the
-  isometry group of an invertible matrix, orthogonal or symplectic when the matrix is symmetric or
-  alternating, and its subgroup of matrices of determinant one are of classical type.
 * `Subgroup.IsClassical.isClassicalAction_subtype`: an action by conjugations on a group of
-  classical type is of classical type.
+  classical type is of classical type. The isometry groups of matrices are of classical type by
+  `TauCeti.ConstantForm.isClassical_pointsSubgroup`.
 * `TauCeti.isClassicalAction_generalLinearGroup`: the actions on `GL n ℂ` through
   `g ↦ J (gᵀ)⁻¹ J⁻¹` are of classical type.
 
@@ -73,9 +70,9 @@ theorem _root_.MonoidHom.isClassicalAction_id_iff {α : W →* MulAut Aˣ} :
     (MonoidHom.id Aˣ).IsClassicalAction α ↔ ∀ w,
       (∃ φ : A →ₐ[ℂ] A, ∀ u : Aˣ, φ u = α w u) ∨
         ∃ ψ : A →ₐ[ℂ] Aᵐᵒᵖ, ∀ u : Aˣ, ψ u = op (↑(α w u)⁻¹ : A) :=
-  ⟨fun h ↦ h.exists_algHom_or, fun h ↦
+  ⟨fun h ↦ by simpa only [MonoidHom.id_apply] using h.exists_algHom_or, fun h ↦
     ⟨by simpa [MonoidHom.range_eq_top.mpr fun u : Aˣ ↦ ⟨u, MonoidHom.id_apply _ u⟩]
-      using Subgroup.isClassical_top, h⟩⟩
+      using Subgroup.isClassical_top, by simpa only [MonoidHom.id_apply] using h⟩⟩
 
 /-- The trivial action on a group is of classical type exactly when the group is. -/
 theorem _root_.MonoidHom.isClassicalAction_one_iff {ι : H →* Aˣ} :
@@ -111,32 +108,6 @@ theorem isClassicalAction_generalLinearGroup {α : W →* MulAut (GL n ℂ)} (J 
     fun h ↦ ⟨transposeConjAlgHom _ J⁻¹.isUnit, fun g ↦ ?_⟩
   rw [← map_inv, h, inv_inv, transposeConjAlgHom_apply, transposeConj_apply, ← coe_units_inv,
     inv_inv]
-
-/-- A group of matrices lying between the isometry group of an invertible matrix `J` and its
-identity component is of classical type. -/
-theorem isClassical_of_le_pointsSubgroup {J : GL n ℂ} {H : Subgroup (GL n ℂ)}
-    (hH : H ≤ ConstantForm.pointsSubgroup (J : Matrix n n ℂ))
-    (hH' : (ConstantForm.pointsSubgroup (J : Matrix n n ℂ)).ambientConnectedComponentOfOne ≤ H) :
-    H.IsClassical := by
-  have hJ := ConstantForm.fixedInvertedUnits_transposeConjAlgHom_eq_pointsSubgroup J
-  exact Subgroup.isClassical_iff.mpr
-    ⟨∅, {transposeConjAlgHom _ J⁻¹.isUnit}, by rwa [hJ], by rwa [hJ]⟩
-
-/-- **Isometry groups.** The isometry group of an invertible matrix `J`, orthogonal or symplectic
-when `J` is symmetric or alternating, is of classical type. -/
-theorem isClassical_pointsSubgroup (J : GL n ℂ) :
-    (ConstantForm.pointsSubgroup (J : Matrix n n ℂ)).IsClassical :=
-  isClassical_of_le_pointsSubgroup le_rfl (Subgroup.ambientConnectedComponentOfOne_le _)
-
-/-- **Isometry groups of determinant one.** The group of isometries of determinant one of an
-invertible matrix `J`, special orthogonal when `J` is symmetric, is of classical type. -/
-theorem isClassical_pointsSubgroup_inf_ker_det (J : GL n ℂ) :
-    (ConstantForm.pointsSubgroup (J : Matrix n n ℂ) ⊓
-      (GeneralLinearGroup.det : GL n ℂ →* ℂˣ).ker).IsClassical :=
-  isClassical_of_le_pointsSubgroup inf_le_left
-    (le_inf (Subgroup.ambientConnectedComponentOfOne_le _)
-      (ConstantForm.ambientConnectedComponentOfOne_pointsSubgroup_le_ker_det
-        (isUnits_det_units J)))
 
 end Matrix
 

@@ -14,8 +14,9 @@ import Mathlib.Algebra.Group.Units.Opposite
 Let `A` be an algebra over a commutative ring `k`, let `Φ` be a set of algebra endomorphisms of `A`
 and let `Ψ` be a set of algebra anti-endomorphisms of `A`, written as homomorphisms
 `A →ₐ[k] Aᵐᵒᵖ`. The units `u` of `A` with `φ u = u` for all `φ ∈ Φ` and `ψ u = u⁻¹` for all
-`ψ ∈ Ψ` form a subgroup of `Aˣ`. For a matrix algebra and the adjoint anti-involution
-`a ↦ J aᵀ J⁻¹` of a bilinear form this is the isometry group of the form
+`ψ ∈ Ψ` form a subgroup of `Aˣ`. For a matrix algebra and the adjoint
+anti-endomorphism `a ↦ J aᵀ J⁻¹` of a nondegenerate bilinear form this is the isometry group of the
+form
 (`TauCeti.ConstantForm.fixedInvertedUnits_transposeConjAlgHom_eq_pointsSubgroup`); adding the inner
 automorphisms by a set of units to `Φ` gives the centralizer of that set in the isometry group.
 

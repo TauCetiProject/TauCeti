@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.PointsSubgroup
+public import TauCeti.Topology.Algebra.Algebra.FixedInvertedUnits
 public import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
@@ -19,10 +20,18 @@ topological group. If `det C` is invertible and `R` is a `T₁` space without ze
 determinant takes only the values `1` and `-1` on this group, so it is constant on the identity
 component.
 
+Over `ℂ`, the group is of classical type (`Subgroup.IsClassical`) for invertible `C`, and so is
+every group between it and its identity component, such as the subgroup of matrices of determinant
+one.
+
 ## Main results
 
 * `TauCeti.ConstantForm.ambientConnectedComponentOfOne_pointsSubgroup_le_ker_det`: the identity
   component of the group preserving `C` consists of matrices of determinant one.
+* `TauCeti.ConstantForm.isClassical_pointsSubgroup`,
+  `TauCeti.ConstantForm.isClassical_pointsSubgroup_inf_ker_det`: the isometry group of an invertible
+  complex matrix, orthogonal or symplectic when the matrix is symmetric or alternating, and its
+  subgroup of matrices of determinant one are of classical type.
 -/
 
 public section
@@ -46,5 +55,36 @@ theorem ambientConnectedComponentOfOne_pointsSubgroup_le_ker_det {ι R : Type*}
   ext
   simpa using (Subgroup.isPreconnected_ambientConnectedComponentOfOne _).constant_of_mapsTo
     (Set.toFinite {1, -1}).isDiscrete (by fun_prop) hdet hg (one_mem _)
+
+section IsClassical
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- A group of matrices lying between the isometry group of an invertible matrix `J` and its
+identity component is of classical type. -/
+theorem isClassical_of_le_pointsSubgroup {J : GL n ℂ} {H : Subgroup (GL n ℂ)}
+    (hH : H ≤ pointsSubgroup (J : Matrix n n ℂ))
+    (hH' : (pointsSubgroup (J : Matrix n n ℂ)).ambientConnectedComponentOfOne ≤ H) :
+    H.IsClassical := by
+  have hJ := fixedInvertedUnits_transposeConjAlgHom_eq_pointsSubgroup J
+  exact Subgroup.isClassical_iff.mpr
+    ⟨∅, {transposeConjAlgHom _ J⁻¹.isUnit}, by rwa [hJ], by rwa [hJ]⟩
+
+/-- **Isometry groups.** The isometry group of an invertible matrix `J`, orthogonal or symplectic
+when `J` is symmetric or alternating, is of classical type. -/
+theorem isClassical_pointsSubgroup (J : GL n ℂ) :
+    (pointsSubgroup (J : Matrix n n ℂ)).IsClassical :=
+  isClassical_of_le_pointsSubgroup le_rfl (Subgroup.ambientConnectedComponentOfOne_le _)
+
+/-- **Isometry groups of determinant one.** The group of isometries of determinant one of an
+invertible matrix `J`, special orthogonal when `J` is symmetric, is of classical type. -/
+theorem isClassical_pointsSubgroup_inf_ker_det (J : GL n ℂ) :
+    (pointsSubgroup (J : Matrix n n ℂ) ⊓
+      (GeneralLinearGroup.det : GL n ℂ →* ℂˣ).ker).IsClassical :=
+  isClassical_of_le_pointsSubgroup inf_le_left
+    (le_inf (Subgroup.ambientConnectedComponentOfOne_le _)
+      (ambientConnectedComponentOfOne_pointsSubgroup_le_ker_det (isUnits_det_units J)))
+
+end IsClassical
 
 end TauCeti.ConstantForm

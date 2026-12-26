@@ -31,10 +31,10 @@ extending characters from dense homomorphic images of Banach algebras.
 
 Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum of
 `a` (`spectrum.isUnit_one_add_smul_iff`): for `k ≠ 0` the spectrum of `1 + k a` is the image of
-that of `a` under `x ↦ 1 + k x`. So `1 + k a` is invertible for all but countably many `k` if `a`
-has countable spectrum (`spectrum.countable_setOf_not_isUnit_one_add_smul`). In particular
-`1 + t b` is invertible for a nonnegative `b` and `t ≥ 0` over `ℝ`
-(`spectrum.isUnit_one_add_smul_of_nonneg`).
+that of `a` under `x ↦ 1 + k x`. In particular `1 + t b` is invertible for a nonnegative `b` and
+`t ≥ 0` over `ℝ` (`spectrum.isUnit_one_add_smul_of_nonneg`). If `a` has countable spectrum, then
+`1 + k a` is invertible for all but countably many `k`
+(`spectrum.countable_setOf_not_isUnit_one_add_smul`).
 
 Over a linearly ordered field, if nonnegative elements have nonnegative spectrum,
 `0 ≤ c` and `0 ≤ a (c - a)`, then the spectrum of `a` lies in `[0, c]`
