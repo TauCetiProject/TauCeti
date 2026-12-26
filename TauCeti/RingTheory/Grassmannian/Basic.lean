@@ -194,6 +194,7 @@ theorem eq_of_le {N₁ N₂ : G(k, M; R)} (h : N₁.toSubmodule ≤ N₂.toSubmo
   simpa using hbij.1 hx'
 
 /-- Transport of a point along an equality of quotient ranks leaves the kernel unchanged. -/
+@[simp]
 theorem toSubmodule_cast {k' : ℕ} (h : k = k') (N : G(k, M; R)) :
     (cast (congrArg (fun n ↦ G(n, M; R)) h) N).toSubmodule = N.toSubmodule := by
   subst h
@@ -367,6 +368,7 @@ section BaseChange
 variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 
 /-- Transport along an equality of quotient ranks commutes with base change of points. -/
+@[simp]
 theorem map_cast (f : A →ₐ[R] B) {k' : ℕ} (h : k = k') (N : G(k, A ⊗[R] M; A)) :
     map f (cast (congrArg (fun n ↦ G(n, A ⊗[R] M; A)) h) N) =
       cast (congrArg (fun n ↦ G(n, B ⊗[R] M; B)) h) (map f N) := by

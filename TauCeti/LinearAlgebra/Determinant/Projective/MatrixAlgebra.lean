@@ -11,13 +11,16 @@ public import TauCeti.LinearAlgebra.Determinant.Projective.DetPoly
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.LinearAlgebra.Determinant.Projective.Operations
 import TauCeti.LinearAlgebra.Determinant.Projective.TensorProduct
+import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 
 /-!
 # The determinant polynomial of a module over a product of matrix algebras
 
-Let `S = ∏ i, Mₘ(R)` be a finite product of matrix algebras of the same size over a commutative
-ring `R`. By Morita equivalence every `S ⊗[R] A`-module, for an `R`-algebra `A`, is of the form
-`∏ i, Q i ^ m` for `A`-modules `Q i`, on which a family `x` of matrices acts by
+Let `S = ∏ i, M_{m i}(R)` be a finite product of matrix algebras over a commutative ring `R`, of
+sizes `m i` which may differ. By Morita equivalence, if no `m i` is empty, every `S ⊗[R] A`-module,
+for an `R`-algebra `A`, is of the form `∏ i, Q i ^ m i` for `A`-modules `Q i`, on which a family `x`
+of matrices acts by
 `(x v) i a = ∑ b, x i a b • v i b`. In this file the modules `Q i` are finite projective, and we
 compute the determinant polynomial (`LinearMap.projectiveDetPoly`) of the action of a finite family
 `ρ k` of elements of `S`: if `Q i` has constant rank `d i`, it is the image in `A` of
@@ -34,7 +37,7 @@ the determinant polynomial `X ^ d 0 * 0 ^ d 1`, which is zero as soon as `d 1` i
 
 * `LinearMap.projectiveDet_lsmul_matrix`: the determinant of a matrix acting on `Q ^ m`.
 * `LinearMap.projectiveDetPoly_lsmul_pi_matrix`: the determinant polynomial of a family of elements
-  of `∏ i, Mₘ(R)` acting on `∏ i, Q i ^ m`.
+  of `∏ i, M_{m i}(R)` acting on `∏ i, Q i ^ m i`.
 * `LinearMap.projectiveDetPoly_lsmul_pi_matrix_eq_iff`: for a spanning family it determines the
   ranks of the `Q i`.
 
@@ -53,12 +56,13 @@ open scoped Matrix.Module
 
 namespace LinearMap
 
-variable {A m : Type*} [CommRing A] [Fintype m] [DecidableEq m]
+variable {A : Type*} [CommRing A]
 
 /-- **The determinant of a matrix acting on `Q ^ m`** is the `d`-th power of the determinant of the
 matrix when `Q` is a finite projective module of constant rank `d`. -/
-theorem projectiveDet_lsmul_matrix {Q : Type*} [AddCommGroup Q] [Module A Q] [Module.Finite A Q]
-    [Module.Projective A Q] {d : ℕ} (hd : ∀ p, rankAtStalk (R := A) Q p = d) (B : Matrix m m A) :
+theorem projectiveDet_lsmul_matrix {m Q : Type*} [Fintype m] [DecidableEq m] [AddCommGroup Q]
+    [Module A Q] [Module.Finite A Q] [Module.Projective A Q] {d : ℕ}
+    (hd : ∀ p, rankAtStalk (R := A) Q p = d) (B : Matrix m m A) :
     projectiveDet (Algebra.lsmul A A (m → Q) B) = B.det ^ d := by
   have h : (Algebra.lsmul A A (m → Q) B : Module.End A (m → Q)) =
       (TensorProduct.piScalarRight A A Q m).toLinearMap ∘ₗ
@@ -73,32 +77,33 @@ theorem projectiveDet_lsmul_matrix {Q : Type*} [AddCommGroup Q] [Module A Q] [Mo
       simp [rankAtStalk_eq_finrank_of_free]), projectiveDet_id, one_pow, one_mul,
     projectiveDet_eq_det, Matrix.toLin'_apply', Matrix.det_mulVecLin]
 
-variable {ι κ : Type*} [Fintype ι] [Fintype κ] {Q : ι → Type*} [∀ i, AddCommGroup (Q i)]
-  [∀ i, Module A (Q i)] [∀ i, Module.Finite A (Q i)] [∀ i, Module.Projective A (Q i)]
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] {m : ι → Type*} [∀ i, Fintype (m i)]
+  [∀ i, DecidableEq (m i)] {Q : ι → Type*} [∀ i, AddCommGroup (Q i)] [∀ i, Module A (Q i)]
+  [∀ i, Module.Finite A (Q i)] [∀ i, Module.Projective A (Q i)]
 
-/-- The determinant of a family of matrices `B i` acting on `∏ i, Q i ^ m`, for finite projective
-modules `Q i` of constant ranks `d i`, is `∏ i, det (B i) ^ d i`. -/
+/-- The determinant of a family of matrices `B i` acting on `∏ i, Q i ^ m i`, for finite
+projective modules `Q i` of constant ranks `d i`, is `∏ i, det (B i) ^ d i`. -/
 theorem projectiveDet_lsmul_pi_matrix {d : ι → ℕ}
-    (hd : ∀ i p, rankAtStalk (R := A) (Q i) p = d i) (B : ι → Matrix m m A) :
-    projectiveDet (Algebra.lsmul A A (∀ i, m → Q i) B) = ∏ i, (B i).det ^ d i := by
-  have h : (Algebra.lsmul A A (∀ i, m → Q i) B : Module.End A (∀ i, m → Q i)) =
-      piMap fun i ↦ Algebra.lsmul A A (m → Q i) (B i) := rfl
+    (hd : ∀ i p, rankAtStalk (R := A) (Q i) p = d i) (B : ∀ i, Matrix (m i) (m i) A) :
+    projectiveDet (Algebra.lsmul A A (∀ i, m i → Q i) B) = ∏ i, (B i).det ^ d i := by
+  have h : (Algebra.lsmul A A (∀ i, m i → Q i) B : Module.End A (∀ i, m i → Q i)) =
+      piMap fun i ↦ Algebra.lsmul A A (m i → Q i) (B i) := rfl
   rw [h, projectiveDet_piMap]
   exact Finset.prod_congr rfl fun i _ ↦ projectiveDet_lsmul_matrix (hd i) (B i)
 
 /-- The determinant of a linear combination `∑ k, c k • ρ k` of families of matrices, with
 coefficients in an algebra `S` over `A`, acting on the extension of scalars to `S` of
-`∏ i, Q i ^ m`. The modules `Q i` need to have constant rank only over `S`. -/
+`∏ i, Q i ^ m i`. The modules `Q i` need to have constant rank only over `S`. -/
 theorem projectiveDet_sum_smul_baseChange_lsmul_pi_matrix (S : Type*) [CommRing S] [Algebra A S]
     {d : ι → ℕ} (hd : ∀ i p, rankAtStalk (R := S) (S ⊗[A] Q i) p = d i)
-    (ρ : κ → ι → Matrix m m A) (c : κ → S) :
-    projectiveDet (∑ k, c k • (Algebra.lsmul A A (∀ i, m → Q i) (ρ k)).baseChange S) =
+    (ρ : κ → ∀ i, Matrix (m i) (m i) A) (c : κ → S) :
+    projectiveDet (∑ k, c k • (Algebra.lsmul A A (∀ i, m i → Q i) (ρ k)).baseChange S) =
       ∏ i, (∑ k, c k • (ρ k i).map (algebraMap A S)).det ^ d i := by
   classical
-  let e : S ⊗[A] (∀ i, m → Q i) ≃ₗ[S] ∀ i, m → S ⊗[A] Q i :=
-    (piRight A S S fun i ↦ m → Q i).trans
+  let e : S ⊗[A] (∀ i, m i → Q i) ≃ₗ[S] ∀ i, m i → S ⊗[A] Q i :=
+    (piRight A S S fun i ↦ m i → Q i).trans
       (LinearEquiv.piCongrRight fun i ↦ piRight A S S fun _ ↦ Q i)
-  have he (x : S) (v : ∀ i, m → Q i) : e (x ⊗ₜ v) = fun i a ↦ x ⊗ₜ v i a := by
+  have he (x : S) (v : ∀ i, m i → Q i) : e (x ⊗ₜ v) = fun i a ↦ x ⊗ₜ v i a := by
     ext i a
     simp [e]
   rw [← projectiveDet_lsmul_pi_matrix hd (fun i ↦ ∑ k, c k • (ρ k i).map (algebraMap A S)),
@@ -114,32 +119,15 @@ theorem projectiveDet_sum_smul_baseChange_lsmul_pi_matrix (S : Type*) [CommRing 
     algebraMap_smul, tmul_smul]
   exact Finset.sum_comm
 
-variable {R : Type*} [CommRing R] [Algebra R A] (ρ : κ → ι → Matrix m m R)
-
-omit [Fintype m] [DecidableEq m] [Fintype ι] in
-private theorem sum_algebraMap_smul_map (w : κ → R) (i : ι) :
-    ∑ k, algebraMap R A (w k) • (ρ k i).map (algebraMap R A) =
-      ((∑ k, w k • ρ k) i).map (algebraMap R A) := by
-  ext a b
-  simp only [Matrix.sum_apply, Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, Finset.sum_apply,
-    Pi.smul_apply, map_sum, map_mul]
-
-omit [Fintype ι] in
-private theorem aeval_det_sum_X_smul (c : κ → A) (i : ι) :
-    aeval c (∑ k, (X k : MvPolynomial κ R) • (ρ k i).map C).det =
-      (∑ k, c k • (ρ k i).map (algebraMap R A)).det := by
-  rw [AlgHom.map_det]
-  congr 1
-  ext a b
-  simp [Matrix.sum_apply]
+variable {R : Type*} [CommRing R] [Algebra R A] (ρ : κ → ∀ i, Matrix (m i) (m i) R)
 
 /-- **The determinant polynomial of a module over a product of matrix algebras.** Let `ρ k` be a
-finite family of elements of `∏ i, Mₘ(R)`, acting on `∏ i, Q i ^ m` for finite projective modules
-`Q i` of constant ranks `d i` over an `R`-algebra `A`. Its determinant polynomial is the image of
-the polynomial `∏ i, det (∑ k, X k • ρ k i) ^ d i` over `R`. -/
+finite family of elements of `∏ i, M_{m i}(R)`, acting on `∏ i, Q i ^ m i` for finite projective
+modules `Q i` of constant ranks `d i` over an `R`-algebra `A`. Its determinant polynomial is the
+image of the polynomial `∏ i, det (∑ k, X k • ρ k i) ^ d i` over `R`. -/
 theorem projectiveDetPoly_lsmul_pi_matrix {d : ι → ℕ}
     (hd : ∀ i p, rankAtStalk (R := A) (Q i) p = d i) :
-    projectiveDetPoly (fun k ↦ Algebra.lsmul A A (∀ i, m → Q i)
+    projectiveDetPoly (fun k ↦ Algebra.lsmul A A (∀ i, m i → Q i)
         fun i ↦ (ρ k i).map (algebraMap R A)) =
       MvPolynomial.map (algebraMap R A)
         (∏ i, (∑ k, (X k : MvPolynomial κ R) • (ρ k i).map C).det ^ d i) := by
@@ -152,13 +140,13 @@ theorem projectiveDetPoly_lsmul_pi_matrix {d : ι → ℕ}
   ext1 a b
   simp [Matrix.sum_apply]
 
-/-- **The determinant condition prescribes ranks.** Let the finite family `ρ` span `∏ i, Mₘ(R)`,
-with `m` nonempty. The determinant polynomial of its action on `∏ i, Q i ^ m`, for finite projective
-modules `Q i` over an `R`-algebra `A`, is the image of `∏ i, det (∑ k, X k • ρ k i) ^ d i` exactly
-when every `Q i` has constant rank `d i`. -/
-theorem projectiveDetPoly_lsmul_pi_matrix_eq_iff [Nonempty m] {d : ι → ℕ}
+/-- **The determinant condition prescribes ranks.** Let the finite family `ρ` span
+`∏ i, M_{m i}(R)`, with all `m i` nonempty. The determinant polynomial of its action on
+`∏ i, Q i ^ m i`, for finite projective modules `Q i` over an `R`-algebra `A`, is the image of
+`∏ i, det (∑ k, X k • ρ k i) ^ d i` exactly when every `Q i` has constant rank `d i`. -/
+theorem projectiveDetPoly_lsmul_pi_matrix_eq_iff [∀ i, Nonempty (m i)] {d : ι → ℕ}
     (hρ : Submodule.span R (Set.range ρ) = ⊤) :
-    projectiveDetPoly (fun k ↦ Algebra.lsmul A A (∀ i, m → Q i)
+    projectiveDetPoly (fun k ↦ Algebra.lsmul A A (∀ i, m i → Q i)
         fun i ↦ (ρ k i).map (algebraMap R A)) =
       MvPolynomial.map (algebraMap R A)
         (∏ i, (∑ k, (X k : MvPolynomial κ R) • (ρ k i).map C).det ^ d i) ↔
@@ -176,14 +164,18 @@ theorem projectiveDetPoly_lsmul_pi_matrix_eq_iff [Nonempty m] {d : ι → ℕ}
       ← RingHom.ker_eq_comap_bot, Ideal.ker_algebraMap_residueField]
   -- a combination of the family that is `X` on the `j`th factor and `1` on the others
   obtain ⟨u, hu⟩ := (Submodule.mem_span_range_iff_exists_fun R).1
-    (hρ ▸ Submodule.mem_top : (1 : ι → Matrix m m R) ∈ Submodule.span R (Set.range ρ))
+    (hρ ▸ Submodule.mem_top (x := 1))
   obtain ⟨v, hv⟩ := (Submodule.mem_span_range_iff_exists_fun R).1
-    (hρ ▸ Submodule.mem_top : (Pi.single j 1 : ι → Matrix m m R) ∈ Submodule.span R (Set.range ρ))
+    (hρ ▸ Submodule.mem_top (x := Pi.single j 1))
   let c (k : κ) : Polynomial K := algebraMap R _ (u k) + algebraMap R _ (v k) * (Polynomial.X - 1)
+  have hsum (w : κ → R) (i : ι) :
+      ∑ k, algebraMap R (Polynomial K) (w k) • (ρ k i).map (algebraMap R (Polynomial K)) =
+        ((∑ k, w k • ρ k) i).map (algebraMap R (Polynomial K)) := by
+    simp only [Finset.sum_apply, Pi.smul_apply, Matrix.map_sum_smul]
   have hc (i : ι) : (∑ k, c k • (ρ k i).map (algebraMap R (Polynomial K))) =
       (if i = j then Polynomial.X else 1 : Polynomial K) • 1 := by
     simp only [c, add_smul, mul_comm _ (Polynomial.X - 1 : Polynomial K), mul_smul,
-      Finset.sum_add_distrib, ← Finset.smul_sum, sum_algebraMap_smul_map, hu, hv]
+      Finset.sum_add_distrib, ← Finset.smul_sum, hsum, hu, hv]
     rcases eq_or_ne i j with rfl | hij
     · rw [Pi.single_eq_same, Pi.one_apply, Matrix.map_one _ (map_zero _) (map_one _),
         ite_eq_left rfl, sub_smul, one_smul, add_sub_cancel]
@@ -195,8 +187,8 @@ theorem projectiveDetPoly_lsmul_pi_matrix_eq_iff [Nonempty m] {d : ι → ℕ}
     rw [Matrix.map_map, ← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq]
   rw [aeval_projectiveDetPoly, projectiveDet_sum_smul_baseChange_lsmul_pi_matrix _ hr,
     aeval_def, eval₂_map, ← IsScalarTower.algebraMap_eq, ← aeval_def] at h'
-  simp only [map_prod, map_pow, aeval_det_sum_X_smul, hmap, hc, Matrix.det_smul, Matrix.det_one,
-    mul_one, ← pow_mul] at h'
+  simp only [map_prod, map_pow, Matrix.aeval_det_sum_X_smul_map_C, hmap, hc, Matrix.det_smul,
+    Matrix.det_one, mul_one, ← pow_mul] at h'
   rw [Finset.prod_eq_single j (fun i _ hi ↦ by simp [hi]) (by simp),
     Finset.prod_eq_single j (fun i _ hi ↦ by simp [hi]) (by simp), ite_eq_left rfl] at h'
   simpa using congrArg Polynomial.natDegree h'

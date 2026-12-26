@@ -31,13 +31,16 @@ All the matrix algebras in `IsSplit` have the same size `m` and all their summan
 multiplicity space `W`. So data for a semisimple algebra whose simple factors become matrix algebras
 of different sizes, or act with different multiplicities, are not covered.
 
-The naive local model of a split datum is a flag variety. By Morita equivalence a stable submodule
-of a step of the chain is a family of submodules of `W`; the determinant condition says that their
-quotients have the ranks `d i`; and the transitions force the families at the different steps to
-agree. So the naive local model is the product over `i` of the Grassmannians of quotients of `W` of
-rank `d i` (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.flagGrassmannianProductIso`).
-In particular the determinant condition is what singles out this one flag variety among those with
-the same total rank.
+The naive local model of a split datum is a product of Grassmannians. By Morita equivalence a stable
+submodule of a step of the chain is a family of submodules of `W`; the determinant condition says
+that their quotients have the ranks `d i`; and the transitions force the families at the different
+steps to agree. So the naive local model is the product over `i` of the Grassmannians of quotients
+of `W` of rank `d i`
+(`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.flagGrassmannianProductIso`).
+In particular the determinant condition is what singles out this one product among those with the
+same total rank. Here `W` can be any module over any base ring. If `W` is a finite-dimensional
+vector space over a field, the product is a flag variety: a partial flag variety of a product of
+general linear groups.
 
 If a datum over `R` becomes split over an `R`-algebra `K`, the fibre product of its naive local
 model with `Spec K` is that product of Grassmannians
@@ -102,7 +105,7 @@ structure IsSplit (D : NaiveModelDatum R M n κ τ β) (e : Fin n → M ≃ₗ[R
   /-- Any two steps are joined by transitions. -/
   connected (i j : Fin n) : Relation.EqvGen (fun i j ↦ ∃ a, D.src a = i ∧ D.tgt a = j) i j
   /-- The rank of the quotients. -/
-  rank_eq : D.rank = Fintype.card m * ∑ j, d j
+  rank_eq : D.rank = ∑ j, Fintype.card m * d j
   /-- The prescribed determinant polynomial. -/
   detPoly_eq : D.detPoly = ∏ j, (∑ k, (X k : MvPolynomial κ R) • (ρ k j).map C).det ^ d j
 
@@ -191,8 +194,8 @@ private theorem isIso_hom [NeZero n] [Nonempty m] (h : D.IsSplit e ρ d) : IsIso
     refine ⟨flagGrassmannianProductHomEquiv.symm P, ?_⟩
     simp only [comp_hom, Equiv.apply_symm_apply, ← hP, Subtype.coe_eta, Equiv.symm_apply_apply]
 
-/-- **The naive local model of a split datum without forms is a flag variety**: the product of the
-Grassmannians of quotients of `W` of ranks `d j`. A family of points of these Grassmannians is sent
+/-- **The naive local model of a split datum without forms is a product of Grassmannians**, those of
+the quotients of `W` of ranks `d j`. A family of points of these Grassmannians is sent
 to its isotypic point in each step of the chain (`homEquiv_comp_flagGrassmannianProductIso_hom`). -/
 noncomputable def flagGrassmannianProductIso [NeZero n] [Nonempty m] (h : D.IsSplit e ρ d) :
     flagGrassmannianProduct R W d ≅ D.scheme :=

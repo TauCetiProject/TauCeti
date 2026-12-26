@@ -33,7 +33,7 @@ determining segment of the chain, and bases of these lattices identify all of th
 `ℤ_p`-module `O` becomes a family `act i k` of endomorphisms, and the pairings of the lattices with
 their duals become bilinear forms `form b`. An EL datum is the case without forms. The
 coordinate-free lattice chains are not treated here. For the comparison of the generic fibre with a
-flag variety see `TauCeti.AlgebraicGeometry.LocalModel.Naive.GenericFiber`.
+product of Grassmannians see `TauCeti.AlgebraicGeometry.LocalModel.Naive.GenericFiber`.
 
 The quotients are represented by their kernels `N i`, points of the Grassmannian of `M`. All
 conditions except the determinant condition cut out a pairing scheme

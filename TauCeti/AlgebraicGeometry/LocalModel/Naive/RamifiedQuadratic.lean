@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.LocalModel.Naive.GenericFiber
 
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
 import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
@@ -31,9 +32,9 @@ two on which `T` acts by `a`. Its naive local model classifies the `T`-stable su
   Cayley--Hamilton theorem `(T - a) ^ 2 = 0` on `Q`, and `(T - a)(T - b) = 0`. So `0 × A²` is the
   only point (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsPoint.eq_ramifiedQuadraticPoint`): the
   generic fibre is a point. This is an instance of the general description of the generic fibre as a
-  flag variety: over an algebra `K` in which `a - b` is invertible the datum is split
-  (`TauCeti.AlgebraicGeometry.exists_isSplit_baseChange_ramifiedQuadraticDatum`), and the flag
-  variety is the product of the Grassmannians of quotients of `K²` of ranks `2` and `0`.
+  product of Grassmannians: over an algebra `K` in which `a - b` is invertible the datum is split
+  (`TauCeti.AlgebraicGeometry.exists_isSplit_baseChange_ramifiedQuadraticDatum`), and the
+  Grassmannians are those of quotients of `K²` of ranks `2` and `0`.
 * Where `a = b`, the kernel of `(u, v) ↦ (u 0, v 0)` is a second point
   (`TauCeti.AlgebraicGeometry.isPoint_ramifiedQuadraticPoint'`), on whose quotient `T - a` is
   nilpotent but not zero.
@@ -395,29 +396,16 @@ section Split
 /-- The coordinates on `R² × R²` in which `T` is diagonal, with eigenvalues `a` and `b`, when
 `a - b` is the unit `c`: they send `(u, v)` to `u` and `u - c v`. -/
 private def ramifiedQuadraticCoords (c : Rˣ) :
-    ((Fin 2 → R) × (Fin 2 → R)) ≃ₗ[R] (Fin 2 → Fin 1 → Fin 2 → R) where
-  toFun x := ![fun _ ↦ x.1, fun _ ↦ x.1 - (c : R) • x.2]
-  map_add' x y := by
-    ext i j k
-    fin_cases i
-    · simp
-    · simp
-      ring
-  map_smul' r x := by
-    ext i j k
-    fin_cases i
-    · simp
-    · simp
-      ring
-  invFun y := (y 0 0, (↑c⁻¹ : R) • (y 0 0 - y 1 0))
-  left_inv x := by ext <;> simp
-  right_inv y := by
-    ext i j k
-    fin_cases i <;> fin_cases j <;> simp
+    ((Fin 2 → R) × (Fin 2 → R)) ≃ₗ[R] (Fin 2 → Fin 1 → Fin 2 → R) :=
+  ((LinearEquiv.refl R _).skewProd (.smulOfUnit (-c)) .id).trans <|
+    (LinearEquiv.finTwoArrow R _).symm.trans <|
+      .piCongrRight fun _ ↦ (LinearEquiv.funUnique (Fin 1) R _).symm
 
 private theorem ramifiedQuadraticCoords_apply (c : Rˣ) (x : (Fin 2 → R) × (Fin 2 → R)) :
-    ramifiedQuadraticCoords c x = ![fun _ ↦ x.1, fun _ ↦ x.1 - (c : R) • x.2] :=
-  rfl
+    ramifiedQuadraticCoords c x = ![fun _ ↦ x.1, fun _ ↦ x.1 - (c : R) • x.2] := by
+  ext i j k
+  fin_cases i <;>
+    simp [ramifiedQuadraticCoords, LinearEquiv.smulOfUnit_apply, neg_add_eq_sub]
 
 /-- If `a - b` is a unit, `1` and `T` span the algebra `R × R` of diagonal operators. -/
 private theorem span_ramifiedQuadratic {a b : R} (hab : IsUnit (a - b)) :
