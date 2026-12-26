@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Submonoid.Basic
-public import Mathlib.Algebra.Order.Monoid.Submonoid
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Defs
 import Mathlib.Algebra.Group.Submonoid.Operations
 import TauCeti.Algebra.Order.Monoid.Submonoid
 
