@@ -18,6 +18,8 @@ with rows `v` and `w`, and its determinant is the area form `v₀ w₁ - v₁ w�
 (`Matrix.det_fin_two`). This file records how that determinant changes when the two rows are
 rescaled, or are both moved by the same matrix, as for representatives of points of the projective
 line. The second statement is `Matrix.mulVec_area_fin_two` read through `Matrix.det_fin_two`.
+Since `(-v₁, v₀) ⬝ᵥ w` is the determinant of the rows `v` and `w`, it also has a form in the single
+vector `v`, for its quarter turn `(-v₁, v₀)`.
 Over a linearly ordered ring, scaling a whole `2 × 2` matrix by the sign of a nonzero element keeps
 its determinant, since the sign squares to one.
 
@@ -31,6 +33,8 @@ its determinant, since the sign squares to one.
   `s t`.
 * `Matrix.det_of_mulVec_mulVec`: applying a matrix `A` to both rows multiplies the determinant by
   `det A`.
+* `Matrix.transpose_mulVec_quarterTurn_mulVec`: the transpose of a matrix `A` sends the quarter turn
+  of `A v` to `det A` times the quarter turn of `v`.
 * `Matrix.det_sign_smul_fin_two`: scaling a `2 × 2` matrix by the sign of a nonzero element,
   such as its trace, keeps its determinant.
 -/
@@ -53,6 +57,14 @@ open scoped Matrix in
 theorem det_of_mulVec_mulVec (A : Matrix (Fin 2) (Fin 2) R) (v w : Fin 2 → R) :
     (of ![A *ᵥ v, A *ᵥ w]).det = A.det * (of ![v, w]).det := by
   simpa only [det_fin_two, of_apply, cons_val_zero, cons_val_one] using mulVec_area_fin_two A v w
+
+open scoped Matrix in
+/-- For the quarter turn `(-v₁, v₀)` of a vector `v` of the plane, `Aᵀ` sends the quarter turn of
+`A v` to `det A` times the quarter turn of `v`. -/
+theorem transpose_mulVec_quarterTurn_mulVec (A : Matrix (Fin 2) (Fin 2) R) (v : Fin 2 → R) :
+    Aᵀ *ᵥ ![-(A *ᵥ v) 1, (A *ᵥ v) 0] = A.det • ![-v 1, v 0] := by
+  ext i
+  fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two, det_fin_two] <;> ring
 
 /-- Scaling a `2 × 2` matrix by the sign of a nonzero element does not change its determinant. -/
 theorem det_sign_smul_fin_two [LinearOrder R] {a : R} (ha : a ≠ 0)
