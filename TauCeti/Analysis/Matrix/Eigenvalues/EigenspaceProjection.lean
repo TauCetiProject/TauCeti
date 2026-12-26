@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Eigenbasis
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
@@ -19,16 +22,23 @@ components of a vector along the vectors of Mathlib's orthonormal eigenvector ba
 `hA.eigenvectorBasis` with eigenvalue `μ`. The projections onto the eigenspaces of the distinct
 eigenvalues sum to the identity, and `Aʰ = ∑_μ μʰ P_μ`.
 
+The matrix `Matrix.IsHermitian.eigenspaceProjection` also gives the resolvent expansion
+`(t I - A)⁻¹ = ∑_μ (t - μ)⁻¹ P_μ` off the spectrum.
+
 ## Main results
 
 * `Matrix.IsHermitian.starProjection_eigenspace_toEuclideanLin_apply`: the projection onto the
   eigenspace of `μ`, in the orthonormal eigenvector basis.
-* `Matrix.IsHermitian.toEuclideanLin_sum_vecMulVec_eigenvectorBasis`: the matrix `∑ vᵢ vᵢᴴ`, over
-  the eigenvector basis vectors with eigenvalue `μ`, is the matrix of the projection.
 * `Matrix.IsHermitian.sum_starProjection_eigenspace_toEuclideanLin_apply`: resolution of the
   identity, `∑_μ P_μ v = v`, over any finset containing every eigenvalue.
 * `Matrix.IsHermitian.toEuclideanLin_pow_apply_eq_sum`: spectral decomposition of the powers,
   `Aʰ v = ∑_μ μʰ P_μ v`, over any finset containing every eigenvalue.
+* `Matrix.IsHermitian.toEuclideanLin_eigenspaceProjection`: the matrix `∑ vᵢ vᵢᴴ`, over the
+  eigenvector basis vectors with eigenvalue `μ`, is the matrix of the projection.
+* `Matrix.IsHermitian.sum_eigenspaceProjection`,
+  `Matrix.IsHermitian.pow_eq_sum_eigenspaceProjection`: the resolution of the identity and the
+  decomposition of the powers, as identities of matrices.
+* `Matrix.IsHermitian.inv_smul_one_sub_eq_sum_eigenspaceProjection`: the resolvent expansion.
 -/
 
 public section
@@ -53,22 +63,6 @@ theorem starProjection_eigenspace_toEuclideanLin_apply (hA : A.IsHermitian) (μ 
       hA.toEuclideanLin_eigenvectorBasis, RCLike.ofReal_inj, ite_smul, zero_smul,
     OrthonormalBasis.repr_apply_apply]
 
-/-- The matrix `∑ vᵢ vᵢᴴ`, over the vectors `vᵢ` of the orthonormal eigenvector basis with
-eigenvalue `μ`, is the matrix of the orthogonal projection onto the eigenspace of `μ`. -/
-theorem toEuclideanLin_sum_vecMulVec_eigenvectorBasis (hA : A.IsHermitian) (μ : ℝ) :
-    toEuclideanLin (∑ i with hA.eigenvalues i = μ,
-        vecMulVec ⇑(hA.eigenvectorBasis i) (star ⇑(hA.eigenvectorBasis i))) =
-      ((eigenspace (toEuclideanLin A) (μ : 𝕜)).starProjection :
-        EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι) := by
-  refine LinearMap.ext fun v ↦ ?_
-  rw [ContinuousLinearMap.coe_coe, hA.starProjection_eigenspace_toEuclideanLin_apply]
-  ext x
-  simp only [toLpLin_apply, mulVec, dotProduct, Matrix.sum_apply, vecMulVec_apply,
-    EuclideanSpace.inner_eq_star_dotProduct, WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply,
-    Pi.smul_apply, smul_eq_mul, Pi.star_apply, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
-
 /-- **Resolution of the identity.** A vector is the sum of its orthogonal projections onto the
 eigenspaces of a Hermitian matrix, over any finset of reals containing every eigenvalue. -/
 theorem sum_starProjection_eigenspace_toEuclideanLin_apply (hA : A.IsHermitian) {s : Finset ℝ}
@@ -88,5 +82,125 @@ theorem toEuclideanLin_pow_apply_eq_sum (hA : A.IsHermitian) {s : Finset ℝ}
   simpa [toLpLin_pow, Finset.sum_image fun _ _ _ _ h ↦ RCLike.ofReal_injective h] using
     hA.eigenvectorBasis.pow_apply_eq_sum_starProjection_eigenspace_of_eigenbasis
       hA.toEuclideanLin_eigenvectorBasis (fun i ↦ Finset.mem_image_of_mem _ (hs i)) h v
+
+/-- The matrix of the orthogonal projection onto the eigenspace of `μ`. -/
+noncomputable def eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) : Matrix ι ι 𝕜 :=
+  ∑ i with hA.eigenvalues i = μ,
+    vecMulVec ⇑(hA.eigenvectorBasis i) (star ⇑(hA.eigenvectorBasis i))
+
+/-- The spectral projection is the sum of the rank-one projections for `μ`. -/
+theorem eigenspaceProjection_def (hA : A.IsHermitian) (μ : ℝ) :
+    hA.eigenspaceProjection μ = ∑ i with hA.eigenvalues i = μ,
+      vecMulVec ⇑(hA.eigenvectorBasis i) (star ⇑(hA.eigenvectorBasis i)) := (rfl)
+
+/-- Each entry of the spectral projection is a sum over the eigenvectors for `μ`. -/
+theorem eigenspaceProjection_apply (hA : A.IsHermitian) (μ : ℝ) (x y : ι) :
+    hA.eigenspaceProjection μ x y =
+      ∑ i with hA.eigenvalues i = μ,
+        hA.eigenvectorBasis i x * star (hA.eigenvectorBasis i y) := by
+  simp only [eigenspaceProjection_def, Matrix.sum_apply, vecMulVec_apply, Pi.star_apply]
+
+/-- The eigenspace projection is the spectral projector for the singleton `{μ}`. -/
+theorem eigenspaceProjection_eq_cfc_indicator (hA : A.IsHermitian) (μ : ℝ) :
+    hA.eigenspaceProjection μ = _root_.cfc (Set.indicator {μ} (1 : ℝ → ℝ)) A := by
+  ext x y
+  rw [hA.eigenspaceProjection_apply, hA.cfc_apply, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  by_cases hi : hA.eigenvalues i = μ <;> simp [hi, eigenvectorUnitary_apply]
+
+/-- Each eigenspace projection is self-adjoint and idempotent. -/
+theorem isStarProjection_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
+    IsStarProjection (hA.eigenspaceProjection μ) := by
+  rw [hA.eigenspaceProjection_eq_cfc_indicator]
+  exact TauCeti.isStarProjection_cfc_indicator A _
+
+/-- Projections onto distinct eigenspaces are orthogonal. -/
+theorem eigenspaceProjection_mul_eigenspaceProjection_of_ne (hA : A.IsHermitian)
+    {μ ν : ℝ} (h : μ ≠ ν) : hA.eigenspaceProjection μ * hA.eigenspaceProjection ν = 0 := by
+  rw [hA.eigenspaceProjection_eq_cfc_indicator, hA.eigenspaceProjection_eq_cfc_indicator,
+    TauCeti.cfc_indicator_mul_cfc_indicator A (A.finite_real_spectrum.continuousOn _)
+      (A.finite_real_spectrum.continuousOn _), Set.singleton_inter_of_notMem h]
+  simp
+
+/-- The spectral projection represents the orthogonal projection onto the `μ`-eigenspace. -/
+theorem toEuclideanLin_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
+    toEuclideanLin (hA.eigenspaceProjection μ) =
+      ((eigenspace (toEuclideanLin A) (μ : 𝕜)).starProjection :
+        EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι) := by
+  refine LinearMap.ext fun v ↦ ?_
+  rw [ContinuousLinearMap.coe_coe, hA.starProjection_eigenspace_toEuclideanLin_apply]
+  ext x
+  simp only [eigenspaceProjection_def, toLpLin_apply, mulVec, dotProduct, Matrix.sum_apply,
+    vecMulVec_apply, EuclideanSpace.inner_eq_star_dotProduct, WithLp.ofLp_sum, WithLp.ofLp_smul,
+    Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.star_apply, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+
+/-- The spectral projection vanishes outside the real spectrum. -/
+theorem eigenspaceProjection_eq_zero_of_notMem_spectrum (hA : A.IsHermitian) {μ : ℝ}
+    (hμ : μ ∉ spectrum ℝ A) : hA.eigenspaceProjection μ = 0 := by
+  rw [hA.spectrum_real_eq_range_eigenvalues] at hμ
+  have h : ∀ i, hA.eigenvalues i ≠ μ := fun i hi ↦ hμ ⟨i, hi⟩
+  simp [eigenspaceProjection_def, h]
+
+/-- A Hermitian matrix acts by `μ` on the range of its spectral projection at `μ`. -/
+@[simp]
+theorem mul_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
+    A * hA.eigenspaceProjection μ = (μ : 𝕜) • hA.eigenspaceProjection μ := by
+  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
+  rw [toLpLin_mul_same, map_smul, LinearMap.comp_apply, LinearMap.smul_apply,
+    hA.toEuclideanLin_eigenspaceProjection, ContinuousLinearMap.coe_coe]
+  exact mem_eigenspace_iff.mp (Submodule.starProjection_apply_mem _ v)
+
+/-- Right multiplication by the Hermitian matrix scales its spectral projection by `μ`. -/
+@[simp]
+theorem eigenspaceProjection_mul (hA : A.IsHermitian) (μ : ℝ) :
+    hA.eigenspaceProjection μ * A = (μ : 𝕜) • hA.eigenspaceProjection μ := by
+  rw [← hA.mul_eigenspaceProjection, hA.eigenspaceProjection_eq_cfc_indicator]
+  exact ((Commute.refl A).cfc_real _).eq
+
+/-- The spectral projections sum to the identity over any finite set containing every
+eigenvalue of a Hermitian matrix. -/
+theorem sum_eigenspaceProjection (hA : A.IsHermitian) {s : Finset ℝ}
+    (hs : ∀ i, hA.eigenvalues i ∈ s) :
+    ∑ μ ∈ s, hA.eigenspaceProjection μ = 1 := by
+  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
+  simp_rw [map_sum, LinearMap.sum_apply, hA.toEuclideanLin_eigenspaceProjection,
+    ContinuousLinearMap.coe_coe, toLpLin_one, LinearMap.id_apply]
+  exact hA.sum_starProjection_eigenspace_toEuclideanLin_apply hs v
+
+/-- **Spectral decomposition of the powers of a Hermitian matrix**, as an identity of matrices:
+`Aʰ = ∑ μʰ • P_μ`, over any finset of reals containing every eigenvalue. -/
+theorem pow_eq_sum_eigenspaceProjection (hA : A.IsHermitian) {s : Finset ℝ}
+    (hs : ∀ i, hA.eigenvalues i ∈ s) (h : ℕ) :
+    A ^ h = ∑ μ ∈ s, (μ : 𝕜) ^ h • hA.eigenspaceProjection μ := by
+  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
+  simp_rw [hA.toEuclideanLin_pow_apply_eq_sum hs, map_sum, LinearMap.sum_apply, map_smul,
+    LinearMap.smul_apply, hA.toEuclideanLin_eigenspaceProjection, ContinuousLinearMap.coe_coe]
+
+/-- The weighted sum of spectral projections is a right inverse of `t I - A`. -/
+theorem smul_one_sub_mul_sum_eigenspaceProjection (hA : A.IsHermitian) {t : 𝕜}
+    (ht : t ∉ spectrum 𝕜 A) :
+    (t • 1 - A) * ∑ μ ∈ univ.image hA.eigenvalues,
+      (t - μ)⁻¹ • hA.eigenspaceProjection μ = 1 := by
+  rw [Finset.mul_sum]
+  calc
+    _ = ∑ μ ∈ univ.image hA.eigenvalues, hA.eigenspaceProjection μ := by
+      refine Finset.sum_congr rfl fun μ hμ ↦ ?_
+      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hμ
+      have h : t - (hA.eigenvalues i : 𝕜) ≠ 0 := by
+        apply sub_ne_zero.mpr
+        rintro rfl
+        exact ht (hA.spectrum_eq_image_range ▸ Set.mem_image_of_mem _ (Set.mem_range_self i))
+      rw [Matrix.mul_smul, Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul,
+        hA.mul_eigenspaceProjection, ← sub_smul, inv_smul_smul₀ h]
+    _ = 1 := hA.sum_eigenspaceProjection fun i ↦ mem_image_of_mem _ (mem_univ i)
+
+/-- The resolvent of a Hermitian matrix as a sum over its distinct eigenvalues. -/
+theorem inv_smul_one_sub_eq_sum_eigenspaceProjection (hA : A.IsHermitian) {t : 𝕜}
+    (ht : t ∉ spectrum 𝕜 A) :
+    (t • 1 - A)⁻¹ = ∑ μ ∈ univ.image hA.eigenvalues,
+      (t - μ)⁻¹ • hA.eigenspaceProjection μ :=
+  inv_eq_right_inv (hA.smul_one_sub_mul_sum_eigenspaceProjection ht)
 
 end Matrix.IsHermitian

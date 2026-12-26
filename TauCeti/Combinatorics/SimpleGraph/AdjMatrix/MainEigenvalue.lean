@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Constant
-import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Automorphism
 import TauCeti.Order.RelIso.Basic
@@ -182,9 +181,11 @@ the real adjacency matrix whose eigenvalue is `θ` (the zero matrix when `θ` is
 eigenvalue). By `SimpleGraph.toEuclideanLin_adjEigenspaceProjection` it is the matrix of the
 orthogonal projection `P_θ` onto the `θ`-eigenspace. -/
 noncomputable def adjEigenspaceProjection (θ : ℝ) : Matrix V V ℝ :=
-  ∑ i with (G.isHermitian_adjMatrix ℝ).eigenvalues i = θ,
-    vecMulVec ⇑((G.isHermitian_adjMatrix ℝ).eigenvectorBasis i)
-      ⇑((G.isHermitian_adjMatrix ℝ).eigenvectorBasis i)
+  (G.isHermitian_adjMatrix ℝ).eigenspaceProjection θ
+
+/-- The graph projection is the spectral projection of the real adjacency matrix. -/
+theorem adjEigenspaceProjection_def (θ : ℝ) :
+    G.adjEigenspaceProjection θ = (G.isHermitian_adjMatrix ℝ).eigenspaceProjection θ := (rfl)
 
 /-- The entries of `SimpleGraph.adjEigenspaceProjection`. -/
 theorem adjEigenspaceProjection_apply (θ : ℝ) (x y : V) :
@@ -192,52 +193,41 @@ theorem adjEigenspaceProjection_apply (θ : ℝ) (x y : V) :
       ∑ i with (G.isHermitian_adjMatrix ℝ).eigenvalues i = θ,
         (G.isHermitian_adjMatrix ℝ).eigenvectorBasis i x *
           (G.isHermitian_adjMatrix ℝ).eigenvectorBasis i y := by
-  simp [adjEigenspaceProjection, Matrix.sum_apply, vecMulVec_apply]
+  simp only [adjEigenspaceProjection_def, IsHermitian.eigenspaceProjection_apply, star_trivial]
 
 /-- **The eigenspace projection.** `adjEigenspaceProjection θ` is the matrix of the orthogonal
 projection onto `adjEigenspace θ`, a map that involves no choice of eigenvector basis. -/
 theorem toEuclideanLin_adjEigenspaceProjection (θ : ℝ) :
     toEuclideanLin (G.adjEigenspaceProjection θ) =
-      ((G.adjEigenspace θ).starProjection : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V) := by
-  rw [adjEigenspaceProjection, adjEigenspace_def]
-  simpa only [star_trivial, RCLike.ofReal_real_eq_id, id_eq] using
-    (G.isHermitian_adjMatrix ℝ).toEuclideanLin_sum_vecMulVec_eigenvectorBasis θ
+      ((G.adjEigenspace θ).starProjection : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V) :=
+  (G.isHermitian_adjMatrix ℝ).toEuclideanLin_eigenspaceProjection θ
 
 /-- The matrix `adjEigenspaceProjection θ` is zero when `θ` is not an adjacency eigenvalue. -/
 theorem adjEigenspaceProjection_eq_zero_of_notMem_adjSpectrum {θ : ℝ} (hθ : θ ∉ G.adjSpectrum) :
-    G.adjEigenspaceProjection θ = 0 := by
-  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
-  rw [toEuclideanLin_adjEigenspaceProjection, ContinuousLinearMap.coe_coe, map_zero,
-    LinearMap.zero_apply]
-  exact (Submodule.eq_bot_iff _).mp (not_not.mp (mt G.adjEigenspace_ne_bot_iff.mp hθ)) _
-    ((G.adjEigenspace θ).starProjection_apply_mem v)
+    G.adjEigenspaceProjection θ = 0 :=
+  (G.isHermitian_adjMatrix ℝ).eigenspaceProjection_eq_zero_of_notMem_spectrum
+    (mt G.mem_adjSpectrum_iff.mpr hθ)
 
 /-- The columns of `adjEigenspaceProjection θ` are `θ`-eigenvectors: `A P_θ = θ P_θ`. -/
+@[simp]
 theorem adjMatrix_mul_adjEigenspaceProjection (θ : ℝ) :
-    G.adjMatrix ℝ * G.adjEigenspaceProjection θ = θ • G.adjEigenspaceProjection θ := by
-  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
-  rw [toLpLin_mul_same, LinearMap.comp_apply, map_smul, LinearMap.smul_apply,
-    toEuclideanLin_adjEigenspaceProjection, ContinuousLinearMap.coe_coe]
-  have hv := (G.adjEigenspace θ).starProjection_apply_mem v
-  rw [adjEigenspace_def] at hv ⊢
-  exact Module.End.mem_eigenspace_iff.mp hv
+    G.adjMatrix ℝ * G.adjEigenspaceProjection θ = θ • G.adjEigenspaceProjection θ :=
+  (G.isHermitian_adjMatrix ℝ).mul_eigenspaceProjection θ
 
 /-- The matrices `adjEigenspaceProjection θ`, over the distinct eigenvalues `θ`, sum to the
 identity matrix. -/
 theorem sum_adjEigenspaceProjection :
     ∑ θ ∈ G.adjSpectrum.toFinset, G.adjEigenspaceProjection θ = 1 := by
-  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
-  simp_rw [map_sum, LinearMap.sum_apply, toEuclideanLin_adjEigenspaceProjection,
-    ContinuousLinearMap.coe_coe, sum_starProjection_adjEigenspace_apply, toLpLin_one,
-    LinearMap.id_apply]
+  rw [adjSpectrum_toFinset_eq_image_eigenvalues]
+  exact (G.isHermitian_adjMatrix ℝ).sum_eigenspaceProjection fun i ↦
+    mem_image_of_mem _ (mem_univ i)
 
 /-- **Spectral decomposition of the powers of the adjacency matrix.** `Aʰ = ∑ θʰ • P_θ`, the sum
 over the distinct eigenvalues `θ`, where `P_θ = adjEigenspaceProjection θ`. -/
 theorem adjMatrix_pow_eq_sum_adjEigenspaceProjection (h : ℕ) :
-    G.adjMatrix ℝ ^ h = ∑ θ ∈ G.adjSpectrum.toFinset, θ ^ h • G.adjEigenspaceProjection θ := by
-  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
-  simp_rw [toEuclideanLin_adjMatrix_pow_apply_eq_sum, map_sum, LinearMap.sum_apply, map_smul,
-    LinearMap.smul_apply, toEuclideanLin_adjEigenspaceProjection, ContinuousLinearMap.coe_coe]
+    G.adjMatrix ℝ ^ h = ∑ θ ∈ G.adjSpectrum.toFinset, θ ^ h • G.adjEigenspaceProjection θ :=
+  (G.isHermitian_adjMatrix ℝ).pow_eq_sum_eigenspaceProjection
+    (fun x ↦ Multiset.mem_toFinset.mpr (G.eigenvalues_mem_adjSpectrum x)) h
 
 /-! ### Main eigenvalues and main angles -/
 
