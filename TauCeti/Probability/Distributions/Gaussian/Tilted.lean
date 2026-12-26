@@ -100,7 +100,7 @@ theorem tilted {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurabl
   refine ⟨hX, isGaussian_of_isGaussian_map fun L ↦ ?_⟩
   -- Every continuous linear form of `X` is jointly Gaussian with `ψ`.
   have hL : HasGaussianLaw (L ∘ X) (P.tilted ψ) :=
-    (h.map_fun ((L.comp (.fst ℝ E ℝ)).prod (.snd ℝ E ℝ))).hasLaw_tilted.hasGaussianLaw
+    (h.map_fun (L.prodMap (ContinuousLinearMap.id ℝ ℝ))).hasLaw_tilted.hasGaussianLaw
   rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
   exact hL.isGaussian_map
 
@@ -125,7 +125,7 @@ theorem covariance_tilted (h : HasGaussianLaw (fun ω ↦ ((X ω, Y ω), ψ ω))
   have := h.isProbabilityMeasure
   have := h.tilted.isProbabilityMeasure
   have hL (L : ℝ × ℝ →L[ℝ] ℝ) : HasGaussianLaw (fun ω ↦ (L (X ω, Y ω), ψ ω)) P :=
-    h.map_fun ((L.comp (.fst ℝ (ℝ × ℝ) ℝ)).prod (.snd ℝ (ℝ × ℝ) ℝ))
+    h.map_fun (L.prodMap (ContinuousLinearMap.id ℝ ℝ))
   have hX : HasGaussianLaw (fun ω ↦ (X ω, ψ ω)) P := hL (.fst ℝ ℝ ℝ)
   have hY : HasGaussianLaw (fun ω ↦ (Y ω, ψ ω)) P := hL (.snd ℝ ℝ ℝ)
   have hXY : HasGaussianLaw (fun ω ↦ ((X + Y) ω, ψ ω)) P := hL (.fst ℝ ℝ ℝ + .snd ℝ ℝ ℝ)

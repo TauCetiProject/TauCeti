@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.Covariance
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Tilted
+import TauCeti.Topology.Algebra.Module.ExtendByZero
 
 /-!
 # Exponential tilting of Gaussian processes
@@ -75,10 +76,9 @@ variable {X : T → Ω → ℝ}
 theorem tilted (hX : IsGaussianProcess X P) (t₀ : T) : IsGaussianProcess X (P.tilted (X t₀)) := by
   classical
   refine tilted_of_prodMk fun I ↦ ?_
-  let J := insert t₀ I
-  exact (hX.hasGaussianLaw J).map_fun
-    ((ContinuousLinearMap.pi fun i : I ↦
-      .proj (R := ℝ) (φ := fun _ : J ↦ ℝ) ⟨i, Finset.mem_insert_of_mem i.property⟩).prod
+  simpa only [ContinuousLinearMap.prod_apply, Finset.restrict₂L_apply] using!
+    (hX.hasGaussianLaw (insert t₀ I)).map_fun
+      ((Finset.restrict₂L (M := fun _ : T ↦ ℝ) ℝ (Finset.subset_insert t₀ I)).prod
         (.proj ⟨t₀, Finset.mem_insert_self t₀ I⟩))
 
 /-- **Exponential tilting shifts the mean of a Gaussian process by its covariance**: under the
