@@ -137,10 +137,11 @@ private theorem inFrame_apply [∀ x, Nonempty (P x)] (x : M) (w : CoordinateSpa
     (X : TangentSpace I₀ x) :
     inFrame P IG x w X = mk G ((trivializationAt G P x).symm x 1)
       (AdjointModule.of (I := IG) (G := G) (w X)) :=
-  -- Mathlib has no evaluation lemma for `ContinuousLinearMap.postcomp`: by definition the left side
-  -- is the coercion of the composite `ContinuousLinearEquiv.trans` applied to `w X`, that is
-  -- `mkContinuousLinearEquiv ℝ G p (AdjointModule.of (w X))` for the point
-  -- `p = (trivializationAt G P x).symm x 1`.
+  -- `ContinuousLinearMap.postcomp_apply` does not rewrite here, not even with `simp`: `inFrame`
+  -- postcomposes maps out of the type synonym `TangentSpace I₀ x`, while `w` is a map out of
+  -- `CoordinateSpace n`, so the instances in the lemma and in the goal do not match. By
+  -- definition the left side is `mkContinuousLinearEquiv ℝ G p (AdjointModule.of (w X))` for the
+  -- point `p = (trivializationAt G P x).symm x 1`.
   mkContinuousLinearEquiv_apply _ _
 
 /-- The one-form on `M` of a tensorial one-form `α` is `X ↦ [p, α(ds X)]` at `x`, for the preferred
@@ -165,8 +166,10 @@ private theorem oneFormAction_inFrame [∀ x, Nonempty (P x)] {β : EG →L[ℝ]
   refine ContinuousLinearMap.ext fun X ↦ ?_
   rw [adTensorialZeroFormsEquivSection_apply_eq_mk ξ ((trivializationAt G P x).symm x 1)]
   refine (oneFormAction_apply x _ _ X).trans ?_
-  rw [inFrame_apply, inFrame_apply, preferredSection_def]
-  -- The composite `β.flip z ∘ w` takes the value `β (w X) z` at `X` by definition.
+  rw [inFrame_apply, inFrame_apply, preferredSection_def, ContinuousLinearMap.compL_apply]
+  -- `ContinuousLinearMap.comp_apply` does not rewrite `(β.flip z ∘ w) X`, not even with `simp`,
+  -- since `X` lies in the type synonym `TangentSpace I₀ x` while `w` is a map out of
+  -- `CoordinateSpace n`. By definition this value is `β (w X) z`.
   exact (infinitesimalAction_mk _ _ _).trans
     (congrArg (mk G _) (AdjointModule.fundamentalLinearMap_of hβ _ _))
 
@@ -246,7 +249,9 @@ private theorem localPotential_expGaugeTransform
   have hX := ContinuousLinearMap.map_affineExp (ContinuousLinearMap.apply ℝ EG X)
     (T := ContinuousLinearMap.compL ℝ (CoordinateSpace n) EG EG (β.flip (ξ.val.val
       (preferredSection G P x x) 0)))
-    (T' := β.flip (ξ.val.val (preferredSection G P x x) 0)) (fun _ ↦ rfl)
+    (T' := β.flip (ξ.val.val (preferredSection G P x x) 0))
+    (fun _ ↦ by simp only [ContinuousLinearMap.apply_apply, ContinuousLinearMap.compL_apply,
+      ContinuousLinearMap.comp_apply])
     (localPotential (mextDerivₗ (𝓘(ℝ, CoordinateSpace n).prod IG) 0 ξ.val) x)
     (localPotential Θ x + localPotential η.val x)
   simp only [ContinuousLinearMap.apply_apply, add_apply, localPotential_apply_model,

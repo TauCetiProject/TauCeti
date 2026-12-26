@@ -26,10 +26,10 @@ flow
 `∇` is induced by a connection `Θ` and `Q(a, ξ) = [a, ξ]`, then `∇_a ξ` is the infinitesimal
 action of the gauge transformation `ξ` on the connection `Θ + a`. For smooth `ξ` and `a`,
 `Θ + exp(ξ) · a` is the transform of `Θ + a` by the gauge transformation `exp ξ`
-(`TauCeti.AssociatedBundle.sobolevGaugeExp_ofContMDiffSection_eq_expGaugeTransform`). The present
-definition also makes sense for `ξ` of class `H^(s + 1)`, for which the library defines no gauge
-transformation `exp ξ`, and needs no manifold structure on the group of gauge transformations of
-that class.
+(`TauCeti.AssociatedBundle.sobolevGaugeExp_ofContMDiffSection_eq_expGaugeTransform`). The
+definition applies to every `ξ` of class `H^(s + 1)`, not only smooth ones: it uses only the flow on
+`H^s(T*M ⊗ V)`, and needs neither a gauge transformation `exp ξ` of that class nor a manifold
+structure on the group of such transformations.
 
 The map `(ξ, a) ↦ exp(ξ) · a` is analytic, has derivative `(ξ, b) ↦ ∇_{a₀} ξ + b` at `(0, a₀)`, and
 `exp(-ξ)` inverts `exp(ξ)`. For smooth `ξ` and `a` it is computed fibrewise by the same series

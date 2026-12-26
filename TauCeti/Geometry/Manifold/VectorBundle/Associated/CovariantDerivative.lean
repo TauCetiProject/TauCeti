@@ -97,8 +97,6 @@ by any one-form with values in the Lie algebra.
 
 ## Main definitions
 
-* `TauCeti.AssociatedBundle.localPotential A x`: the pullback of a one-form `A` along the preferred
-  section of `P` at `x`, at the point `x`.
 * `TauCeti.AssociatedBundle.covariantDerivative A`: the covariant derivative on `P ×_G F` induced
   by the connection form `A`.
 
@@ -139,6 +137,8 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti.AssociatedBundle
 
+open PrincipalBundle (localPotential localPotential_apply)
+
 variable {B G F : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
@@ -151,24 +151,6 @@ variable {B G F : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
 
 /-! ### The local data in the preferred charts -/
-
-/-- The local potential of a `𝔤`-valued one-form `A` along the preferred section of `P` at `x`,
-at the point `x`, as a linear map on the tangent space. -/
-def localPotential (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) :
-    EB →L[ℝ] EG :=
-  (SmoothForm.degreeOneEquiv A (PrincipalBundle.preferredSection G P x x)).comp
-    (mfderiv IB (IB.prod IG) (PrincipalBundle.preferredSection G P x) x)
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-/-- The local potential of `A` at `x` is the value at `x` of the pullback of `A` along the preferred
-section of `P` at `x`. -/
-theorem localPotential_apply (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-    (x : B) (v : TangentSpace IB x) :
-    localPotential A x v =
-      mpullback (F := EG) IB (IB.prod IG) (PrincipalBundle.preferredSection G P x) A.val x
-        ![v] := by
-  rw [mpullback_apply_one]
-  exact SmoothForm.degreeOneEquiv_apply_apply_vec A _ _
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [DistribMulAction G F] [SMulCommClass G ℝ F] [ContinuousSMul G F]
