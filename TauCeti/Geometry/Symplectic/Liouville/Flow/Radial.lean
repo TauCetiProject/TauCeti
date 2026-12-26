@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Flow.BoundaryTime
 import TauCeti.Geometry.Contact.Flat
-import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Geometry.Manifold.Flow.SetFlowOut
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.Liouville
@@ -98,7 +98,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- The **flow-out** of the boundary of `V` under the Liouville field `Z`: the points whose
 trajectory meets the boundary of `V`. -/
 def liouvilleFlowOut (Z : (x : M) → TangentSpace I x) (V : Set M) : Set M :=
-  {x | ∃ t : ℝ, flowOf Z t x ∈ frontier V}
+  flowOut Z (frontier V)
 
 /-- The **radial function** `ρ = e^τ` of the flow-out of the boundary of `V` under the Liouville
 field `Z`, where `τ` is the boundary time `TauCeti.liouvilleBoundaryTime Z V`: it is `eᵗ` at the
@@ -111,7 +111,7 @@ noncomputable def liouvilleFlowOutRadius (Z : (x : M) → TangentSpace I x) (V :
 variable {Z : (x : M) → TangentSpace I x} {V : Set M} {x : M}
 
 theorem mem_liouvilleFlowOut : x ∈ liouvilleFlowOut Z V ↔ ∃ t : ℝ, flowOf Z t x ∈ frontier V :=
-  Iff.rfl
+  mem_flowOut
 
 /-- The radial function is the exponential of the boundary time. -/
 theorem liouvilleFlowOutRadius_def (x : M) :
@@ -123,7 +123,7 @@ theorem liouvilleFlowOutRadius_pos (x : M) : 0 < liouvilleFlowOutRadius Z V x :=
 
 /-- The boundary of `V` lies in its flow-out. -/
 theorem frontier_subset_liouvilleFlowOut : frontier V ⊆ liouvilleFlowOut Z V :=
-  fun x hx ↦ ⟨0, by rwa [flowOf_zero Z x]⟩
+  subset_flowOut
 
 section Complete
 
@@ -134,17 +134,13 @@ include hZ hc
 /-- For a complete `C¹` field, the flow-out consists of the points reached from the boundary by the
 flow. -/
 theorem mem_liouvilleFlowOut_iff :
-    x ∈ liouvilleFlowOut Z V ↔ ∃ t : ℝ, ∃ y ∈ frontier V, flowOf Z t y = x := by
-  refine ⟨fun ⟨t, ht⟩ ↦ ⟨-t, _, ht, ?_⟩, ?_⟩
-  · rw [flowOf_flowOf hZ hc, neg_add_cancel, flowOf_zero Z]
-  · rintro ⟨t, y, hy, rfl⟩
-    exact ⟨-t, by rwa [flowOf_flowOf hZ hc, neg_add_cancel, flowOf_zero Z]⟩
+    x ∈ liouvilleFlowOut Z V ↔ ∃ t : ℝ, ∃ y ∈ frontier V, flowOf Z t y = x :=
+  mem_flowOut_iff (flowOf_flowOf hZ hc)
 
 /-- The flow-out is invariant under the flow of a complete `C¹` field. -/
 theorem flowOf_mem_liouvilleFlowOut_iff (s : ℝ) :
-    flowOf Z s x ∈ liouvilleFlowOut Z V ↔ x ∈ liouvilleFlowOut Z V := by
-  refine ⟨fun ⟨t, ht⟩ ↦ ⟨t + s, by rwa [← flowOf_flowOf hZ hc]⟩, fun ⟨t, ht⟩ ↦ ⟨t - s, ?_⟩⟩
-  rwa [flowOf_flowOf hZ hc, sub_add_cancel]
+    flowOf Z s x ∈ liouvilleFlowOut Z V ↔ x ∈ liouvilleFlowOut Z V :=
+  flowOf_mem_flowOut_iff (flowOf_flowOf hZ hc) s
 
 end Complete
 
