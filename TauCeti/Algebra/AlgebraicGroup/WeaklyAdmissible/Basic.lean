@@ -197,6 +197,7 @@ theorem isWeaklyAdmissiblePair_conj_iff (hv : ∀ x, v (σ x) = v x) (g : WithCo
 
 /-- Weak admissibility of `(b, l)` depends only on the filtration defined by `l`: it does not change
 if `l` is conjugated by a point of its parabolic subgroup `P(l)`. -/
+@[simp]
 theorem isWeaklyAdmissiblePair_conjCocharacter_iff_of_mem_parabolic
     {p : WithConv (K ⊗[E] H →ₐ[K] K)} (hp : p ∈ Cocharacter.parabolic K l) :
     IsWeaklyAdmissiblePair v σ b (l.conjCocharacter p) ↔ IsWeaklyAdmissiblePair v σ b l := by

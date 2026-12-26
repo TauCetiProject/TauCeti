@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Pairing
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Basic
+public import TauCeti.RingTheory.Valuation.Discrete.Order
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.NewtonSlopes
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
@@ -16,6 +17,7 @@ import TauCeti.LinearAlgebra.Basis.LinearMap
 import TauCeti.LinearAlgebra.Contraction.FractionRing
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.WeightBasis
+import TauCeti.RingTheory.Valuation.Discrete.AddVal
 
 /-!
 # Weakly admissible pairs for tori
@@ -80,14 +82,8 @@ variable {E L K H : Type*} [Field E] [Field L] [Algebra E L] [Field K]
   {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
 
 variable (hsplit : SplitsOver E L H) (hv : ∀ x, v (σ x) = v x) {o : Lˣ →* Multiplicative ℤ}
-  (ho : ∀ u : Lˣ, (o u).toAdd = -WithZero.log (v u))
+  (ho : ∀ u : Lˣ, (o u).toAdd = v.ord u)
 include hv ho
-
-omit [Group.FG (CharacterGroup E L H)] in
-/-- As `σ` preserves `v`, it preserves `v` written additively. -/
-private theorem comp_unitsMap_eq : o.comp (Units.map (σ : L →* L)) = o :=
-  MonoidHom.ext fun u ↦ Multiplicative.toAdd.injective <| by
-    rw [MonoidHom.comp_apply, ho, ho, Units.coe_map, MonoidHom.coe_ofClass, hv]
 
 /-- **Sufficiency, for one representation.** Let `σ` preserve the valuation `v`, and let `o` be `v`
 written additively on `Lˣ`. Let `V` be a finite-dimensional representation of `T`. If the
@@ -105,8 +101,8 @@ theorem isWeaklyAdmissible_of_cocharacterAverage_eq
     (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hsplit) (σ := σ ^ n)
     fun χ ↦ MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mp (hσ χ)
   choose N hN hΦ using fun i ↦
-    exists_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit (comp_unitsMap_eq hv ho) b
-      (χ i) n
+    exists_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit
+      (Valuation.comp_unitsMap_eq_self ho hv) b (χ i) n
   have hΦ' (j : s) : (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[n] (e j) =
       (N j : L) • e j := by rw [hΦ j _ (he j).1, (he j).2]
   have hfun := Comodule.coe_semilinearEndOfPoint V σ b
@@ -121,7 +117,7 @@ theorem isWeaklyAdmissible_of_cocharacterAverage_eq
     rw [rationalCocharacterRepresentation_cocharacterAverage, inv_smul_smul,
       dualTensorHom_cocharacterAverage_apply hn (isPeriodicPt_cocharacterAut hσ _), h,
       dualTensorHom_cocharacterAverage_apply hn (isPeriodicPt_cocharacterAut hσ _)] at hinv
-    rw [← ho, hN, ← Int.cast_sum, ← hinv]
+    rw [← Valuation.ord_def, ← ho, hN, ← Int.cast_sum, ← hinv]
     simp only [smul_smul, ← pow_succ]
   · obtain ⟨e', he'⟩ := LinearMap.exists_basis_iterate_apply_eq_of_iterate_eq_smul e hn
       (fun j ↦ (N j).ne_zero) hΦ' m
@@ -142,7 +138,7 @@ private theorem sum_cocharacterOfBialgHom_le (h : IsWeaklyAdmissiblePair v (σ :
   obtain ⟨N, hN, y, hy, hy0, hσy⟩ :=
     Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq hχ
   obtain ⟨D, hD, hΦ⟩ := exists_iterate_endOfPoint_semilinearMap_eq_smul (V := N) hsplit
-    (comp_unitsMap_eq hv ho) b χ p
+    (Valuation.comp_unitsMap_eq_self ho hv) b χ p
   replace hΦ := hΦ y hy
   rw [hσy, ← Comodule.coe_semilinearEndOfPoint] at hΦ
   have hmem (i : ℕ) :=
@@ -166,7 +162,7 @@ private theorem sum_cocharacterOfBialgHom_le (h : IsWeaklyAdmissiblePair v (σ :
   · have h₁ := Finset.sum_range_succ
       (fun i ↦ (cocharacterOfPoint hsplit o b).toAdd (.ofMul (σ ^ i • χ))) p
     rw [Finset.sum_range_succ', hχ, pow_zero, one_smul] at h₁
-    rw [← ho, hD, add_right_cancel h₁]
+    rw [← Valuation.ord_def, ← ho, hD, add_right_cancel h₁]
 
 /-- **Weak admissibility for tori.** Let `T = Spec H` be an affine group over `E` which splits over
 `L`, with finitely generated group of characters over `L`. Let `σ` be an automorphism of `L` over

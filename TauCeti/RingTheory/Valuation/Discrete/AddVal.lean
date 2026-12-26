@@ -49,6 +49,8 @@ normalized by giving uniformizers the value `1`.
   `Valuation.normalizedRealAddVal_eq_intCast_iff`, `Valuation.isUniformizer_iff_intAddVal_eq_one`,
   and `Valuation.isUniformizer_iff_normalizedRealAddVal_eq_one`: characterizations by generator
   powers and uniformizers.
+* `Valuation.comp_unitsMap_eq_self`: a homomorphism `Rˣ →* Multiplicative ℤ` given by the order of
+  a valuation is invariant under the maps that preserve the valuation.
 * `Valuation.normalizedValuation_eq_one_iff` and `Valuation.normalizedValuation_eq_ofAdd_one_iff`:
   the normalized valuation of a unit is `0` exactly if its valuation is `1`, and is `1` exactly if
   it is a uniformizer.
@@ -219,6 +221,15 @@ noncomputable def normalizedValuation : Rˣ →* Multiplicative ℤ :=
 theorem toAdd_normalizedValuation_apply (u : Rˣ) :
     (v.normalizedValuation u).toAdd = ord v.discreteNormalization (u : R) := by
   simp [normalizedValuation, ord_def]
+
+/-- Let the homomorphism `o` on the units be the order of a `ℤᵐ⁰`-valued valuation `w`. If `σ`
+preserves `w`, then it preserves `o`. For `o = v.normalizedValuation` take
+`w = v.discreteNormalization`. -/
+theorem comp_unitsMap_eq_self {w : _root_.Valuation R ℤᵐ⁰} {o : Rˣ →* Multiplicative ℤ}
+    (ho : ∀ u : Rˣ, (o u).toAdd = ord w u) {σ : R →* R} (hσ : ∀ x, w (σ x) = w x) :
+    o.comp (Units.map σ) = o :=
+  MonoidHom.ext fun u ↦ Multiplicative.toAdd.injective <| by
+    rw [MonoidHom.comp_apply, ho, ho, Units.coe_map, ord_def, ord_def, hσ]
 
 /-- The normalized valuation of a unit is `0` exactly when its valuation is `1`. -/
 @[simp]

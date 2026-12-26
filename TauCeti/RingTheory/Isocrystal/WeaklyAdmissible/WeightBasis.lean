@@ -81,10 +81,7 @@ theorem IsWeaklyAdmissible.sum_range_le_of_iterate_eq_smul [FiniteDimensional L 
     · rw [hi, hx]
       exact W.smul_mem _ (hxW 0 (Nat.pos_of_ne_zero hp))
   -- `Φ ^ p` acts on `Φ ^ i x` by `σ ^ i d`, so the Newton number of `W` is the valuation of `d`.
-  have hvσ (i : ℕ) : v (σ^[i] d) = v d := by
-    induction i with
-    | zero => rfl
-    | succ i ih => rw [iterate_succ_apply', hv, ih]
+  have hvσ (i : ℕ) : v (σ^[i] d) = v d := congrFun (iterate_invariant (funext hv) i) d
   have hdet := v.map_det_toMatrix_pow_eq_prod hv (Φ := Φ.restrict hW) (e := b) (r := p)
     (d := fun i ↦ σ^[i] d) fun i ↦ Subtype.ext <| by
       refine ((semiconj_subtype_restrict hW).iterate_right p (b i)).trans ?_
@@ -120,7 +117,7 @@ private theorem hodgeNumber_comap_le_of_iterate {W : Submodule L N} (hW : ∀ x 
       (W.subtype.baseChange K)) ≤ ∑ j : s, w j := by
   have hσ : (σ : L → L)^[m] = (σ ^ m : L →+* L) := (RingHom.coe_pow σ m).symm
   have hrepr := repr_eq_repr_apply_of_forall_eq (Φ := Φ.semilinearIterate hσ)
-    (Ψ := (Φ.restrict hW).semilinearIterate hσ) (f := W.subtype) (e := e) (e' := e') (b := b)
+    (Ψ := (Φ.restrict hW).semilinearIterate hσ) (f := W.subtype) (f' := W.subtype) (e := e) (e' := e') (b := b)
     (b' := b') (fun x ↦ by
       simpa only [coe_semilinearIterate] using
         ((semiconj_subtype_restrict hW).iterate_right m).eq x)

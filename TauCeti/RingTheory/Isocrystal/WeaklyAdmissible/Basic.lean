@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Module.Filtration.HodgeNumber
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.LinearAlgebra.Matrix.Valuation.TwistedDet
+import TauCeti.RingTheory.Valuation.Discrete.Order
 
 /-!
 # Weakly admissible filtrations on isocrystals
@@ -98,17 +99,9 @@ theorem mul_newtonNumber_eq_sum {ι : Type*} [Fintype ι] {Φ : N →ₛₗ[σ] 
     {d : ι → L} (hd : ∀ i, d i ≠ 0) (he : ∀ i, Φ^[r] (e i) = d i • e i) :
     r * Φ.newtonNumber v = ∑ i, -WithZero.log (v (d i)) := by
   classical
-  have hv0 (i : ι) : v (d i) ≠ 0 := v.ne_zero_iff.2 (hd i)
-  have hlog (s : Finset ι) :
-      WithZero.log (∏ i ∈ s, v (d i)) = ∑ i ∈ s, WithZero.log (v (d i)) := by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert j s hj ih =>
-      rw [Finset.prod_insert hj, Finset.sum_insert hj,
-        WithZero.log_mul (hv0 j) (Finset.prod_ne_zero_iff.2 fun i _ ↦ hv0 i), ih]
-  have hdet := congrArg WithZero.log (v.map_det_toMatrix_pow_eq_prod hv he)
-  rw [WithZero.log_pow, hlog, nsmul_eq_mul] at hdet
-  rw [newtonNumber_eq_neg_log hv Φ e, mul_neg, hdet, Finset.sum_neg_distrib]
+  simp only [newtonNumber_eq_neg_log hv Φ e, ← Valuation.ord_def]
+  rw [← v.ord_prod _ fun i _ ↦ v.ne_zero_iff.2 (hd i), ← v.ord_pow, v.ord_def, v.ord_def, map_pow,
+    v.map_det_toMatrix_pow_eq_prod hv he, map_prod]
 
 /-- **The Newton number is the sum of the Newton slopes.** Here `σ` preserves the valuation `v`, and
 the slopes are taken with respect to an element `π` of `L` with additive valuation `1`. -/

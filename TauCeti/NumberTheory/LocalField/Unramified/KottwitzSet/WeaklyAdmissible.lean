@@ -91,7 +91,7 @@ theorem isWeaklyAdmissiblePair_iff_torusNewtonPoint_eq :
         cocharacterAverage (frobenius E) (cocharacterOfBialgHom (Breve E) l) := by
   rw [torusNewtonPoint_mk]
   exact isWeaklyAdmissiblePair_iff_cocharacterAverage_eq hsplit (discreteNormalization_frobenius E)
-    fun u ↦ by rw [Valuation.toAdd_normalizedValuation_apply, Valuation.ord_def]
+    (Valuation.toAdd_normalizedValuation_apply _)
 
 variable (b l) in
 include hsplit in

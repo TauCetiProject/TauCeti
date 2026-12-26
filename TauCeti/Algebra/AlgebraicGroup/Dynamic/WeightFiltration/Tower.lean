@@ -15,10 +15,10 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
-# The weight filtration of a conjugate cocharacter in a tower of fields
+# The weight filtration of a conjugate cocharacter in a tower of scalar extensions
 
-Let `G = Spec H` be an affine group over a field `E`, let `K / L / E` be a tower of fields, let `l`
-be a cocharacter of `G` over `K` and let `V` be a representation of `G`. This file describes the
+Let `G = Spec H` be an affine group over `E`, let `K / L / E` be a tower of commutative rings, let
+`l` be a cocharacter of `G` over `K` and let `V` be a representation of `G`. This file describes the
 filtration of `K ⊗[L] (L ⊗[E] V)` by the weights (`BialgHom.towerWeightFiltration`) of the
 conjugates of `l`.
 
@@ -39,11 +39,11 @@ attribute [local instance] Comodule.baseChange
 
 namespace BialgHom
 
-variable {E L K H : Type*} [Field E] [Field L] [Algebra E L] [Field K]
+variable {E L K H : Type*} [CommSemiring E] [CommSemiring L] [Algebra E L] [CommSemiring K]
   [Algebra E K] [Algebra L K] [IsScalarTower E L K]
 
 variable {V : Type*} [CommSemiring H] [HopfAlgebra E H]
-  (l : K ⊗[E] H →ₐc[K] LaurentPolynomial K) [AddCommGroup V] [Module E V] [Comodule E H V]
+  (l : K ⊗[E] H →ₐc[K] LaurentPolynomial K) [AddCommMonoid V] [Module E V] [Comodule E H V]
 
 /-- **The filtration of a conjugate cocharacter.** For `g ∈ G(L)`, step `i` of the filtration of the
 conjugate of `l` by `g` is the image under `g` of step `i` of the filtration of `l`. It is written
@@ -84,6 +84,7 @@ theorem towerWeightFiltration_conjCocharacter (g : WithConv (H →ₐ[E] L)) (i 
   exact ⟨fun ⟨_, hz, h⟩ ↦ hinj h ▸ hz, fun hz ↦ ⟨_, hz, rfl⟩⟩
 
 /-- Conjugating `l` by a point of its parabolic subgroup `P(l)` does not change the filtration. -/
+@[simp]
 theorem towerWeightFiltration_conjCocharacter_of_mem_parabolic
     {p : WithConv (K ⊗[E] H →ₐ[K] K)} (hp : p ∈ Cocharacter.parabolic K l) (i : ℤ) :
     (l.conjCocharacter p).towerWeightFiltration L V i = l.towerWeightFiltration L V i := by
