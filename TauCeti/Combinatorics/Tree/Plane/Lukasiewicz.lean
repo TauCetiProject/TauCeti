@@ -690,6 +690,27 @@ theorem forestHeight_le (x : ℕ → ℕ) (k : ℕ) : forestHeight x k ≤ k := 
   rw [forestHeight_def]
   exact (card_filter_le _ _).trans (card_range k).le
 
+/-- The vertex `k` has height `k`, the largest possible value, exactly when each of the previous
+vertices has a child. -/
+theorem forestHeight_eq_self_iff {x : ℕ → ℕ} {k : ℕ} :
+    forestHeight x k = k ↔ ∀ i < k, x i ≠ 0 := by
+  have hcard := card_filter_eq_iff (s := range k)
+    (p := fun j ↦ ∀ l ∈ Icc j k, forestWalk x j ≤ forestWalk x l)
+  rw [card_range, ← forestHeight_def] at hcard
+  simp only [hcard, mem_range, mem_Icc, and_imp]
+  refine ⟨fun h i hi ↦ ?_, fun h j _ l hjl ↦ ?_⟩
+  · have := h i hi (i + 1) i.le_succ hi
+    rw [forestWalk_succ] at this
+    omega
+  · induction l, hjl using Nat.le_induction with
+    | base => exact fun _ ↦ le_rfl
+    | succ l _ ih =>
+      intro hl
+      have := h l hl
+      have := ih (Nat.le_of_succ_le hl)
+      rw [forestWalk_succ]
+      omega
+
 /-- The height can rise by at most one generation in one step. -/
 theorem forestHeight_succ_le (x : ℕ → ℕ) (k : ℕ) :
     forestHeight x (k + 1) ≤ forestHeight x k + 1 := by
