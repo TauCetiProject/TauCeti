@@ -78,7 +78,7 @@ private theorem continuousOn_chart_conj {Z : Type*} [TopologicalSpace Z] (f : C(
   refine continuous_pi_clm_iff_apply_single_one.2 fun k ↦ ?_
   -- Apply `a` to the section of `A` that is the `k`th basis vector in the chart at `z`.
   have hA := continuousOn_iff_continuous_domRestrict.1 <|
-    (A.continuousOn_mk_pullback_chartSymmCLM f z (Pi.single k 1)).mono
+    (A.continuousOn_mk_pullback_chartSymmCLM_const f z (Pi.single k 1)).mono
       (t := f ⁻¹' (A.chartBaseSet z ∩ D.chartBaseSet z)) fun _ hy ↦ hy.1
   have hD : Continuous fun y : ↥(f ⁻¹' (A.chartBaseSet z ∩ D.chartBaseSet z)) ↦
       (⟨f y, φ (f y) (A.chartSymmCLM z (f y) (Pi.single k 1))⟩ : TotalSpace Unit D.Fiber) :=

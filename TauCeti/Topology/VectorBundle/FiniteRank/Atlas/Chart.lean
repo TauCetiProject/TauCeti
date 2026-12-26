@@ -471,7 +471,7 @@ original atlas at the image points. -/
 
 /-- The vector with constant coordinates `v` in the chart of `A` at `z` is a continuous section of
 the pullback of `A` along `f`, over the points that `f` maps to the chart domain. -/
-theorem continuousOn_mk_pullback_chartSymmCLM (A : FiniteRankAtlas 𝕜 Y) (f : C(X, Y)) (z : Y)
+theorem continuousOn_mk_pullback_chartSymmCLM_const (A : FiniteRankAtlas 𝕜 Y) (f : C(X, Y)) (z : Y)
     (v : Fin (A.rank z) → 𝕜) :
     ContinuousOn (fun x ↦ (⟨x, A.chartSymmCLM z (f x) v⟩ : TotalSpace Unit (A.pullback f).Fiber))
       (f ⁻¹' A.chartBaseSet z) := by

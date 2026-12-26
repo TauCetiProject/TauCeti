@@ -38,8 +38,8 @@ bundles by an invertible matrix of functions is described by `TauCeti.ClutchingF
 
 ## Main declarations
 
-* `FiniteRankAtlas.exists_hom_of_isPushout`: bundle maps over a pushout are glued from bundle maps
-  over the two sides.
+* `FiniteRankAtlas.exists_hom_pullbackMap_eq_of_isPushout`: bundle maps over a pushout are glued
+  from bundle maps over the two sides.
 * `FiniteRankAtlas.fullyFaithfulPatchingFunctorOfIsPushout`: the functor from bundles over a pushout
   to clutching data is fully faithful.
 
@@ -68,7 +68,7 @@ variable {D D' : FiniteRankAtlas 𝕜 X}
 Bundle maps between their pullbacks to the two sides that agree over the attaching space, where the
 two pullbacks of each bundle are identified by `pullbackFunctorCompIsoOfCommSq`, come from a bundle
 map `D ⟶ D'`. -/
-theorem exists_hom_of_isPushout (sq : IsPushout m g i j)
+theorem exists_hom_pullbackMap_eq_of_isPushout (sq : IsPushout m g i j)
     (α : D.pullback i.hom ⟶ D'.pullback i.hom) (β : D.pullback j.hom ⟶ D'.pullback j.hom)
     (h : pullbackMap m.hom α ≫
         (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app D' =
@@ -114,7 +114,7 @@ theorem full_patchingFunctor_of_isPushout (sq : IsPushout m g i j) :
     (CategoricalPullback.patchingFunctor
       (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).Full where
   map_surjective {D D'} c := by
-    obtain ⟨u, hi, hj⟩ := exists_hom_of_isPushout sq c.fst c.snd c.w
+    obtain ⟨u, hi, hj⟩ := exists_hom_pullbackMap_eq_of_isPushout sq c.fst c.snd c.w
     exact ⟨u, CategoricalPullback.hom_ext
       ((CategoricalPullback.patchingFunctor_map_fst _ u).trans <|
         (pullbackFunctor_map _ _ u).trans hi)

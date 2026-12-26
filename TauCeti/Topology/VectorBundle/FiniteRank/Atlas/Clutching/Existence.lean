@@ -237,7 +237,7 @@ private theorem nonempty_frameAt_inr [NormalSpace A] [ParacompactSpace A] [Regul
     rw [hm.isInducing.continuousOn_image_iff]
     refine ((E.continuous_pullbackLift m.hom).comp_continuousOn
       (φ.inv.continuous_totalSpaceMap.comp_continuousOn
-        ((F.continuousOn_mk_pullback_chartSymmCLM g.hom b₀ (Pi.single k 1)).mono
+        ((F.continuousOn_mk_pullback_chartSymmCLM_const g.hom b₀ (Pi.single k 1)).mono
           (preimage_mono hKU)))).congr fun s _ ↦ ?_
     refine Eq.trans (congrArg (TotalSpace.mk (m s)) ?_) (E.pullbackLift_mk m.hom _ _).symm
     exact (DFunLike.congr_fun (hα₀ s) _).trans (φ.inv.fiberCLM_apply s _)
@@ -315,10 +315,11 @@ variable (𝕜) in
 /-- **Clutching.** Let `X` be the pushout of `m : S ⟶ A` and `g : S ⟶ B`, where `m` is a closed
 embedding, `A` is normal and paracompact and `B` is regular. Then real or complex bundles over `X`
 are equivalent to clutching data: triples of a bundle over `A`, a bundle over `B` and an isomorphism
-of their pullbacks to `S`. The inverse functor sends a clutching datum to the clutched bundle, whose
-pullbacks to `A` and `B` are identified with the given ones by `clutchingInverseCompPatchingIso`. -/
--- Expose the body, so that the functor is the patching functor by definition. The types in
--- `clutchingInverseCompPatchingIso_hom_app` and `clutchingInverseCompPatchingIso_inv_app` need this.
+of their pullbacks to `S`. The inverse functor sends a clutching datum `(E, F, φ)` to the clutched
+bundle. The counit identifies the pullbacks of this bundle to `A` and `B` with `E` and `F`,
+compatibly with `φ` over `S` and naturally in the datum. -/
+-- Expose the body, so that the functor is the patching functor by definition and the counit is a
+-- family of isomorphisms from the pullbacks of the clutched bundles.
 @[expose] noncomputable def clutchingEquivalence [NormalSpace A] [ParacompactSpace A]
     [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     FiniteRankAtlas 𝕜 X ≌ (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom) :=
@@ -336,33 +337,6 @@ pullbacks to `A` and `B` are identified with the given ones by `clutchingInverse
     (clutchingEquivalence 𝕜 sq hm).functor =
       CategoricalPullback.patchingFunctor
         (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq) := (rfl)
-
-variable (𝕜) in
-/-- **The pullbacks of a clutched bundle.** The bundle that the inverse of `clutchingEquivalence`
-assigns to a clutching datum `(E, F, φ)` has pullbacks to the two sides that are isomorphic to `E`
-and `F`, compatibly with `φ` over the attaching space and naturally in the datum. This is the counit
-of `clutchingEquivalence`. -/
-noncomputable def clutchingInverseCompPatchingIso [NormalSpace A] [ParacompactSpace A]
-    [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
-    (clutchingEquivalence 𝕜 sq hm).inverse ⋙ CategoricalPullback.patchingFunctor
-      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq) ≅ 𝟭 _ :=
-  (clutchingEquivalence 𝕜 sq hm).counitIso
-
-/-- The components of `clutchingInverseCompPatchingIso` are those of the counit of
-`clutchingEquivalence`. -/
-theorem clutchingInverseCompPatchingIso_hom_app [NormalSpace A] [ParacompactSpace A]
-    [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
-    (P : (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom)) :
-    (clutchingInverseCompPatchingIso 𝕜 sq hm).hom.app P =
-      (clutchingEquivalence 𝕜 sq hm).counit.app P := (rfl)
-
-/-- The components of the inverse of `clutchingInverseCompPatchingIso` are those of the inverse of
-the counit of `clutchingEquivalence`. -/
-theorem clutchingInverseCompPatchingIso_inv_app [NormalSpace A] [ParacompactSpace A]
-    [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
-    (P : (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom)) :
-    (clutchingInverseCompPatchingIso 𝕜 sq hm).inv.app P =
-      (clutchingEquivalence 𝕜 sq hm).counitInv.app P := (rfl)
 
 end RCLike
 
