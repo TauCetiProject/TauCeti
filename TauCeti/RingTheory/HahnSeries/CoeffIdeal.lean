@@ -13,8 +13,9 @@ public import Mathlib.RingTheory.Nilpotent.Basic
 /-!
 # Coefficient ideals of Hahn series
 
-Reduction of coefficients modulo an ideal has kernel the series supported in that
-ideal. The construction respects product bounds and preserves nilpotence.
+The kernel of any coefficientwise ring map is the coefficient ideal of the original
+kernel (`HahnSeries.ker_mapRingHom`). Coefficient ideals respect product bounds and
+preserve nilpotence.
 -/
 
 public section
@@ -30,13 +31,16 @@ noncomputable def coeffIdeal (I : Ideal R) : Ideal R⟦Γ⟧ :=
 
 theorem mem_coeffIdeal_iff {f : R⟦Γ⟧} :
     f ∈ coeffIdeal I ↔ ∀ k, f.coeff k ∈ I := by
-  rw [coeffIdeal, RingHom.mem_ker]
-  constructor
-  · intro h k
-    simpa [Ideal.Quotient.eq_zero_iff_mem] using congrArg (fun x ↦ x.coeff k) h
-  · intro h
-    ext k
-    simp [Ideal.Quotient.eq_zero_iff_mem, h]
+  simp only [coeffIdeal, RingHom.mem_ker, HahnSeries.ext_iff, funext_iff,
+    coeff_mapRingHom, coeff_zero, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- The kernel of a coefficientwise map consists of series with coefficients in the
+kernel of the original map. For a quotient map this recovers the coefficient ideal. -/
+theorem ker_mapRingHom {S : Type*} [Semiring S] (f : R →+* S) :
+    RingHom.ker (mapRingHom (Γ := Γ) f) = coeffIdeal (RingHom.ker f) := by
+  ext x
+  simp only [mem_coeffIdeal_iff, RingHom.mem_ker, HahnSeries.ext_iff, funext_iff,
+    coeff_mapRingHom, coeff_zero]
 
 theorem coeffIdeal_mono (h : I ≤ J) : coeffIdeal (Γ := Γ) I ≤ coeffIdeal J :=
   fun _ hf ↦ mem_coeffIdeal_iff.mpr fun k ↦ h (mem_coeffIdeal_iff.mp hf k)
@@ -76,7 +80,7 @@ theorem coeffIdeal_mul_eq_bot (h : I * J = ⊥) :
     coeffIdeal (Γ := Γ) I * coeffIdeal J = ⊥ :=
   eq_bot_iff.mpr ((coeffIdeal_mul_le I J).trans (by rw [h, coeffIdeal_bot]))
 
-theorem coeffIdeal_isNilpotent (h : IsNilpotent I) :
+theorem isNilpotent_coeffIdeal (h : IsNilpotent I) :
     IsNilpotent (coeffIdeal (Γ := Γ) I) := by
   obtain ⟨d, hd⟩ := h
   refine ⟨d, eq_bot_iff.mpr ((coeffIdeal_pow_le I d).trans ?_)⟩

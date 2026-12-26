@@ -186,7 +186,7 @@ variable [Fintype n] [DecidableEq n] {A G : Matrix n n R⸨X⸩}
 
 /-- A Laurent matrix with coefficients in a nilpotent ideal is nilpotent. -/
 theorem CoeffsIn.isNilpotent (ha : CoeffsIn I A) (hI : IsNilpotent I) : IsNilpotent A := by
-  exact Matrix.isNilpotent_of_forall_apply_mem (coeffIdeal_isNilpotent hI)
+  exact Matrix.isNilpotent_of_forall_apply_mem (isNilpotent_coeffIdeal hI)
     (coeffsIn_iff_mem_coeffIdeal.mp ha)
 
 /-- Adding a matrix with coefficients in a nilpotent ideal preserves and reflects invertibility. -/

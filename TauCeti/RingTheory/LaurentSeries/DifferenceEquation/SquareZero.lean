@@ -51,7 +51,7 @@ theorem coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul (q : Rˣ) (a b : R⸨X
     (g : (R⸨X⸩)[ε]) (hu : IsUnit g)
     (h : (rescale q).toAlgHom.dualNumberMap g * dualNumberUnit a = dualNumberUnit b * g) :
     a.coeff 0 = b.coeff 0 := by
-  exact AlgHom.eq_of_dualNumberMap_mul_eq_mul (rescale q).toAlgHom
+  exact AlgHom.map_eq_map_of_dualNumberMap_mul_eq_mul (rescale q).toAlgHom
     (HahnSeries.coeff.addMonoidHom 0) (fun x ↦ by
       rw [HahnSeries.coeff.addMonoidHom_apply, AlgEquiv.toAlgHom_apply]
       exact coeff_zero_rescale_sub_self q x) g hu h

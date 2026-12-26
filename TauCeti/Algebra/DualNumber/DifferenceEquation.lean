@@ -63,7 +63,7 @@ theorem exists_dualNumberMap_mul_eq_mul_iff (σ : S →ₐ[R] S) (a b : S) :
 
 /-- Every additive map killing coboundaries is invariant under infinitesimal gauge
 equivalence. In particular this applies to invariant coefficient functionals. -/
-theorem eq_of_dualNumberMap_mul_eq_mul {T : Type*} [AddGroup T] (σ : S →ₐ[R] S)
+theorem map_eq_map_of_dualNumberMap_mul_eq_mul {T : Type*} [AddGroup T] (σ : S →ₐ[R] S)
     (φ : S →+ T) (hφ : ∀ x, φ (σ x - x) = 0) {a b : S} (g : S[ε]) (hu : IsUnit g)
     (h : σ.dualNumberMap g * dualNumberUnit a = dualNumberUnit b * g) : φ a = φ b := by
   obtain ⟨x, hx⟩ := (σ.exists_dualNumberMap_mul_eq_mul_iff a b).mp ⟨g, hu, h⟩

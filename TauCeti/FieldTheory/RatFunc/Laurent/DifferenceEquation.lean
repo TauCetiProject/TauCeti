@@ -31,7 +31,7 @@ theorem coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul {q : Kˣ} (a b : RatFu
     (g : (RatFunc K)[ε]) (hu : IsUnit g)
     (h : (rescale q).toAlgHom.dualNumberMap g * dualNumberUnit a = dualNumberUnit b * g) :
     (algebraMap (RatFunc K) K⸨X⸩ a).coeff 0 = (algebraMap (RatFunc K) K⸨X⸩ b).coeff 0 := by
-  refine AlgHom.eq_of_dualNumberMap_mul_eq_mul (rescale q).toAlgHom
+  refine AlgHom.map_eq_map_of_dualNumberMap_mul_eq_mul (rescale q).toAlgHom
     ((HahnSeries.coeff.addMonoidHom 0).comp
       (algebraMap (RatFunc K) K⸨X⸩).toAddMonoidHom) ?_ g hu h
   intro f
