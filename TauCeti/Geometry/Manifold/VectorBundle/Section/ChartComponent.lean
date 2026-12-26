@@ -14,15 +14,16 @@ import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Components of a functional on bundle tests in a chart and a frame
 
 Let `V → M` be a smooth real vector bundle over a smooth manifold modelled on a
-finite-dimensional real inner product space `E`, and let `T` be a real continuous linear functional
-on the bundle tests `TauCeti.BundleTest I F V`. In a smooth chart `c` and a bundle frame `t` over
-its source, `T` has a local representative on the chart target
+finite-dimensional real inner product space `E`, and let `T` be a continuous real-linear functional
+on the bundle tests `TauCeti.BundleTest I F V`, with real or complex values. In a smooth chart `c`
+and a bundle frame `t` over its source, `T` has a local representative on the chart target
 (`Bundle.Trivialization.chartDistributionCLM`). Its **component along** `v : F`
 (`Bundle.Trivialization.chartComponent`) is the complex distribution `φ ↦ T (φ • v)` on the chart
 target, the test function `φ • v` being extended to a bundle test through the chart and the frame.
@@ -57,8 +58,12 @@ which carries the Jacobian `|det Dκ⁻¹|` (`TestFunction.pushforwardCLM`), giv
 ## Main declarations
 
 * `Bundle.Trivialization.chartComponent`: the component along `v` of the local representative of
-  `T` in a chart and a frame, as a complex distribution on the chart target. It is a real
-  distribution, fixed by complex conjugation (`Bundle.Trivialization.mapCLM_conj_chartComponent`).
+  `T` in a chart and a frame, as a complex distribution on the chart target. The values of `T` lie
+  in a field `𝕜` between `ℝ` and `ℂ`, and the components are those of `T` read as a complex
+  functional (`Bundle.Trivialization.chartComponent_algebraMap_postcomp`). The components of the
+  conjugate of `T` are the conjugates of those of `T`
+  (`Bundle.Trivialization.chartComponent_conj_postcomp`), so for real `T` they are fixed by complex
+  conjugation (`Bundle.Trivialization.mapCLM_conj_chartComponent`).
 * `Bundle.Trivialization.isVanishingOn_chartComponent`,
   `Bundle.Trivialization.dsupport_chartComponent_inter_target_subset`: the components of `T`
   vanish where `T` does, so over the chart target they are supported in the chart image of the
@@ -187,58 +192,61 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
   (t : Trivialization F (π F V)) [MemTrivializationAtlas t]
   (c : OpenPartialHomeomorph M E)
   (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hct : c.source ⊆ t.baseSet)
 
-/-- The **component along `v`** of the local representative of a real functional `T` on bundle
-tests in the chart `c` and the frame `t`: the complex distribution `φ ↦ T (φ • v)` on the chart
-target, the test function `φ • v` being extended to a bundle test through the chart and the
-frame. -/
-def chartComponent (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F) :
+/-- The **component along `v`** of the local representative of a real or complex functional `T` on
+bundle tests in the chart `c` and the frame `t`: the complex distribution `φ ↦ T (φ • v)` on the
+chart target, the test function `φ • v` being extended to a bundle test through the chart and the
+frame. The values of `T` lie in a field `𝕜` between `ℝ` and `ℂ`. -/
+def chartComponent (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
     𝓓'(⟨c.target, c.open_target⟩, ℂ) :=
-  mapCLM (ofRealCLM ∘L ContinuousLinearMap.apply ℝ ℝ v) (t.chartDistributionCLM c hc hct T)
+  mapCLM ((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ ∘L ContinuousLinearMap.apply ℝ 𝕜 v)
+    (t.chartDistributionCLM c hc hct T)
 
-theorem chartComponent_def (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F) :
+theorem chartComponent_def (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
     t.chartComponent c hc hct T v =
-      mapCLM (ofRealCLM ∘L ContinuousLinearMap.apply ℝ ℝ v)
+      mapCLM ((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ ∘L ContinuousLinearMap.apply ℝ 𝕜 v)
         (t.chartDistributionCLM c hc hct T) := by
   rfl
 
 @[simp]
-theorem chartComponent_apply (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F)
+theorem chartComponent_apply (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F)
     (φ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) :
     t.chartComponent c hc hct T v φ =
-      (T (t.chartTestCLM c hc hct (TestFunction.postcompCLM (toSpanSingleton ℝ v) φ)) : ℂ) := by
+      algebraMap 𝕜 ℂ
+        (T (t.chartTestCLM c hc hct (TestFunction.postcompCLM (toSpanSingleton ℝ v) φ))) := by
   simp [chartComponent]
 
 @[simp]
 theorem chartComponent_zero (v : F) :
-    t.chartComponent c hc hct (0 : BundleTest I F V →L_c[ℝ] ℝ) v = 0 := by
+    t.chartComponent c hc hct (0 : BundleTest I F V →L_c[ℝ] 𝕜) v = 0 := by
   ext φ
   simp
 
 @[simp]
-theorem chartComponent_add (T T' : BundleTest I F V →L_c[ℝ] ℝ) (v : F) :
+theorem chartComponent_add (T T' : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
     t.chartComponent c hc hct (T + T') v =
       t.chartComponent c hc hct T v + t.chartComponent c hc hct T' v := by
   ext φ
   simp
 
 @[simp]
-theorem chartComponent_smul (a : ℝ) (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F) :
-    t.chartComponent c hc hct (a • T) v = (a : ℂ) • t.chartComponent c hc hct T v := by
+theorem chartComponent_smul (a : 𝕜) (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
+    t.chartComponent c hc hct (a • T) v = algebraMap 𝕜 ℂ a • t.chartComponent c hc hct T v := by
   ext φ
   simp
 
 @[simp]
-theorem chartComponent_neg (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F) :
+theorem chartComponent_neg (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
     t.chartComponent c hc hct (-T) v = -t.chartComponent c hc hct T v := by
   ext φ
   simp
 
 @[simp]
-theorem chartComponent_sub (T T' : BundleTest I F V →L_c[ℝ] ℝ) (v : F) :
+theorem chartComponent_sub (T T' : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
     t.chartComponent c hc hct (T - T') v =
       t.chartComponent c hc hct T v - t.chartComponent c hc hct T' v := by
   ext φ
@@ -253,11 +261,31 @@ theorem mapCLM_conj_chartComponent (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F
   ext φ
   simp
 
+/-- The components of `T` do not depend on the field `T` is taken to have values in: they are
+those of `T` read as a complex functional. -/
+theorem chartComponent_algebraMap_postcomp (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
+    t.chartComponent c hc hct
+        (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) v =
+      t.chartComponent c hc hct T v := by
+  ext φ
+  simp only [chartComponent_apply, postcompCompactConvergenceCLM_apply_apply,
+    coe_restrictScalars', algebraMapCLM_apply, Algebra.algebraMap_self, RingHom.id_apply]
+
+/-- The components of the conjugate `s ↦ conj (T s)` of a complex functional are the conjugates of
+its components. -/
+theorem chartComponent_conj_postcomp (T : BundleTest I F V →L_c[ℝ] ℂ) (v : F) :
+    t.chartComponent c hc hct
+        (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) v =
+      mapCLM conjCLE.toContinuousLinearMap (t.chartComponent c hc hct T v) := by
+  ext φ
+  simp only [chartComponent_apply, mapCLM_apply, postcompCompactConvergenceCLM_apply_apply,
+    ContinuousLinearEquiv.coe_coe, conjCLE_apply, Algebra.algebraMap_self, RingHom.id_apply]
+
 /-- The component along `v` of the local representative of the point mass `δ_x ℓ`, in a chart
 whose source contains `x`, is the Euclidean point mass at `c x` times `ℓ (t⁻¹ v)`. -/
-theorem chartComponent_delta_of_mem {x : M} (hx : x ∈ c.source) (ℓ : V x →L[ℝ] ℝ) (v : F) :
+theorem chartComponent_delta_of_mem {x : M} (hx : x ∈ c.source) (ℓ : V x →L[ℝ] 𝕜) (v : F) :
     t.chartComponent c hc hct (BundleTest.delta x ℓ) v =
-      ((ℓ (t.symmL ℝ x v) : ℝ) : ℂ) •
+      algebraMap 𝕜 ℂ (ℓ (t.symmL ℝ x v)) •
         mapCLM ofRealCLM (Distribution.delta (c x) : 𝓓'(⟨c.target, c.open_target⟩, ℝ)) := by
   rw [chartComponent_def, chartDistributionCLM_delta_of_mem _ _ _ _ hx]
   ext φ
@@ -265,27 +293,27 @@ theorem chartComponent_delta_of_mem {x : M} (hx : x ∈ c.source) (ℓ : V x →
 
 /-- In a chart whose source does not contain `x`, every component of the local representative of a
 point mass at `x` vanishes. -/
-theorem chartComponent_delta_of_notMem {x : M} (hx : x ∉ c.source) (ℓ : V x →L[ℝ] ℝ) (v : F) :
+theorem chartComponent_delta_of_notMem {x : M} (hx : x ∉ c.source) (ℓ : V x →L[ℝ] 𝕜) (v : F) :
     t.chartComponent c hc hct (BundleTest.delta x ℓ) v = 0 := by
   rw [chartComponent_def, chartDistributionCLM_delta_of_notMem _ _ _ _ hx, map_zero]
 
 /-- The components along a basis of the model fibre determine all components: the component along
 `v` is the combination of those along `b i` with the coordinates of `v`. -/
 theorem chartComponent_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ F)
-    (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F) :
+    (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
     t.chartComponent c hc hct T v = ∑ i, (b.repr v i : ℂ) • t.chartComponent c hc hct T (b i) := by
   ext φ
-  simp only [chartComponent_apply, sum_apply, smul_apply, smul_eq_mul,
-    ← chartDistributionCLM_apply_apply]
+  simp only [chartComponent_def, mapCLM_apply, sum_apply, smul_apply, smul_eq_mul,
+    ← Complex.real_smul, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
   conv_lhs => rw [← b.sum_repr v]
-  simp only [map_sum, map_smul, smul_eq_mul, ofReal_sum, ofReal_mul]
+  simp only [map_sum, map_smul]
 
 variable {t c hc hct} in
 /-- If over an open set `B` the local representative of `S` is `g` times that of `T`, then so are
 its components. -/
-theorem restrictCLM_chartComponent_eq_smulLeftCLM {S T : BundleTest I F V →L_c[ℝ] ℝ} {B : Opens E}
+theorem restrictCLM_chartComponent_eq_smulLeftCLM {S T : BundleTest I F V →L_c[ℝ] 𝕜} {B : Opens E}
     {g : E → ℝ} (_hg : ContDiff ℝ ∞ g)
-    (h : (restrictCLM (t.chartDistributionCLM c hc hct S) : 𝓓'(B, F →L[ℝ] ℝ)) =
+    (h : (restrictCLM (t.chartDistributionCLM c hc hct S) : 𝓓'(B, F →L[ℝ] 𝕜)) =
       Distribution.smulLeftCLM _ _ _ g (restrictCLM (t.chartDistributionCLM c hc hct T))) (v : F) :
     (restrictCLM (t.chartComponent c hc hct S v) : 𝓓'(B, ℂ)) =
       Distribution.smulLeftCLM _ _ _ g (restrictCLM (t.chartComponent c hc hct T v)) := by
@@ -297,11 +325,11 @@ theorem restrictCLM_chartComponent_eq_smulLeftCLM {S T : BundleTest I F V →L_c
 
 /-- If a functional `T` on bundle tests vanishes on a set `U`, then its components in a chart `c`
 and a frame `t` vanish on the part `c.target ∩ c⁻¹ ⁻¹' U` of the chart target read from `U`. -/
-theorem isVanishingOn_chartComponent {T : BundleTest I F V →L_c[ℝ] ℝ} {U : Set M}
+theorem isVanishingOn_chartComponent {T : BundleTest I F V →L_c[ℝ] 𝕜} {U : Set M}
     (hTU : BundleTest.IsVanishingOn ⇑T U) (v : F) :
     IsVanishingOn (t.chartComponent c hc hct T v) (c.target ∩ c.symm ⁻¹' U) := by
   intro φ hφ
-  rw [chartComponent_apply, BundleTest.isVanishingOn_iff.1 hTU _ ?_, Complex.ofReal_zero]
+  rw [chartComponent_apply, BundleTest.isVanishingOn_iff.1 hTU _ ?_, map_zero]
   have h := tsupport_chartTestSection (n := ⊤) t c hc hct
     (TestFunction.postcompCLM (toSpanSingleton ℝ v) φ)
   rw [ContMDiffSection.tsupport_def] at h
@@ -311,7 +339,7 @@ theorem isVanishingOn_chartComponent {T : BundleTest I F V →L_c[ℝ] ℝ} {U :
 
 /-- Over the chart target, the support of a component of `T` lies in the image under the chart of
 the support of `T`. -/
-theorem dsupport_chartComponent_inter_target_subset (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F) :
+theorem dsupport_chartComponent_inter_target_subset (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
     Distribution.dsupport (t.chartComponent c hc hct T v) ∩ c.target ⊆
       c.symm ⁻¹' BundleTest.dsupport T := by
   rintro z ⟨hzT, hzc⟩
@@ -334,7 +362,7 @@ chart transition `κ = c ∘ c'⁻¹`, and `gⱼ` smooth functions equal on `B` 
 `|det Dκ| · bⱼ*(G(c'⁻¹ ·) v)`, where `G = t ∘ t'⁻¹` is the change of frame and `(bⱼ)` the basis
 `Module.finBasis ℝ F`. Then on `B` the component along `v` in `(t', c')` is `∑ⱼ gⱼ κ^* S_{bⱼ}`,
 where `S_{bⱼ}` are the components in `(t, c)` and `κ^*` is the pullback of distributions. -/
-theorem restrictCLM_chartComponent_eq_sum (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F)
+theorem restrictCLM_chartComponent_eq_sum (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F)
     (he : ContDiffOn ℝ (⊤ : ℕ∞) (c'.symm.trans c) (c'.symm.trans c).source)
     (he' : ContDiffOn ℝ (⊤ : ℕ∞) (c'.symm.trans c).symm (c'.symm.trans c).target)
     {B : Opens E} (hB : (B : Set E) ⊆ (c'.symm.trans c).source)
@@ -348,7 +376,7 @@ theorem restrictCLM_chartComponent_eq_sum (T : BundleTest I F V →L_c[ℝ] ℝ)
   ext φ
   simp only [restrictCLM_apply, chartComponent_apply, _root_.sum_apply, smulLeftCLM_apply_apply,
     compCLMOfOpenPartialHomeomorph_apply]
-  rw [← Complex.ofReal_sum, ← map_sum,
+  rw [← map_sum, ← map_sum,
     chartTestCLM_eq_sum_chartTestCLM (hc := hc) (hct := hct) v (Module.finBasis ℝ F) he he' hB hBc
       hg (fun y hy ↦ by
         simp only [hgB _ y hy, mul_smul, ← Finset.smul_sum, Module.Basis.coord_apply,
@@ -386,7 +414,7 @@ theorem exists_restrictCLM_chartComponent_eq_sum
     (hcs' : ContMDiffOn 𝓘(ℝ, E) I ∞ c'.symm c'.target)
     (he : ContDiffOn ℝ (⊤ : ℕ∞) (c'.symm.trans c) (c'.symm.trans c).source)
     (he' : ContDiffOn ℝ (⊤ : ℕ∞) (c'.symm.trans c).symm (c'.symm.trans c).target)
-    (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F) {y : E} (hy : y ∈ (c'.symm.trans c).source) :
+    (T : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) {y : E} (hy : y ∈ (c'.symm.trans c).source) :
     ∃ (B : Opens E) (hB : (B : Set E) ⊆ (c'.symm.trans c).source)
       (hBc : MapsTo (c'.symm.trans c) B (⟨c.target, c.open_target⟩ : Opens E))
       (g : Fin (Module.finrank ℝ F) → E → ℝ) (_ : ∀ j, ContDiff ℝ ∞ (g j)), y ∈ B ∧
@@ -466,6 +494,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
   (t : Trivialization F (π F V)) [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M E}
   (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hct : c.source ⊆ t.baseSet)
 
@@ -473,10 +502,11 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
 the component of `T` along some vector `b i` of a basis of the model fibre. This is the converse of
 `Bundle.Trivialization.dsupport_chartComponent_inter_target_subset`: over the chart target, the
 union of the supports of the components along a basis is the chart image of the support of `T`. -/
-theorem exists_mem_dsupport_chartComponent {ι : Type*} [Finite ι] (b : Module.Basis ι ℝ F)
-    (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target) {T : BundleTest I F V →L_c[ℝ] ℝ} {x : M}
+theorem exists_mem_dsupport_chartComponent {ι : Type*} (b : Module.Basis ι ℝ F)
+    (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target) {T : BundleTest I F V →L_c[ℝ] 𝕜} {x : M}
     (hx : x ∈ c.source) (hT : x ∈ BundleTest.dsupport T) :
     ∃ i, c x ∈ Distribution.dsupport (t.chartComponent c hc hct T (b i)) := by
+  have := Module.Finite.finite_basis b
   by_contra! h
   choose B hB hBo hxB using fun i ↦ (Distribution.notMem_dsupport_iff _).1 (h i)
   -- All components vanish on the open neighbourhood `⋂ i, B i` of `c x`, hence so does `T`.
@@ -485,10 +515,10 @@ theorem exists_mem_dsupport_chartComponent {ι : Type*} [Finite ι] (b : Module.
     t.isVanishingOn_of_isVanishingOn_chartDistributionCLM hc hct hcs
       (isOpen_iInter_of_finite hBo) fun φ hφ ↦ coe_injective (b.ext fun i ↦ ?_)⟩ hT
   have hφ' := hB i φ (hφ.trans (iInter_subset _ i))
-  rw [chartComponent_apply] at hφ'
+  rw [chartComponent_apply, map_eq_zero] at hφ'
   rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, chartDistributionCLM_apply_apply,
     zero_apply]
-  exact_mod_cast hφ'
+  exact hφ'
 
 end Bundle.Trivialization
 

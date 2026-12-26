@@ -32,6 +32,8 @@ those results can be read for `volume`.
 * `TauCeti.UnitAddCircle.map_coe_restrict_Ioc` and `TauCeti.UnitAddTorus.map_coe_restrict_pi_Ioc`:
   an interval of length `n` covers the circle evenly, and a cube of side `n` the torus: Lebesgue
   measure on it, pushed forward, is `n`, or `nᵈ`, times the Haar probability measure.
+* `TauCeti.UnitAddTorus.measurePreserving_coe_pi_Ioc`: the covering map of the torus carries
+  Lebesgue measure on any half-open unit cube to the volume.
 * `TauCeti.UnitAddCircle.measurePreserving_coe_Icc` and
   `TauCeti.UnitAddCircle.measurePreserving_equivIoc`: the covering map restricted to the
   fundamental domain `[0, 1]`, and its inverse reading a point of the circle in `(0, 1]`,
@@ -165,6 +167,15 @@ theorem map_coe_restrict_pi_Ioc (a : d → ℝ) (n : ℕ) :
   refine Measure.pi_eq fun s _ ↦ ?_
   simp only [smul_apply, Measure.pi_pi, ENNReal.smul_def, smul_eq_mul,
     Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ENNReal.coe_pow]
+
+/-- Reducing coordinates modulo `1` carries Lebesgue measure on the half-open unit cube
+`∏ᵢ (aᵢ, aᵢ + 1]` with any lower corner `a` to the volume of the torus `(ℝ / ℤ)^d`. -/
+theorem measurePreserving_coe_pi_Ioc (a : d → ℝ) :
+    MeasurePreserving (fun (t : d → ℝ) i ↦ (t i : UnitAddCircle))
+      (volume.restrict (univ.pi fun i ↦ Ioc (a i) (a i + 1))) volume := by
+  refine ⟨by fun_prop, ?_⟩
+  rw [volume_eq_pi_haarAddCircle]
+  simpa only [Nat.cast_one, one_pow, one_smul] using map_coe_restrict_pi_Ioc a 1
 
 /-- Reducing the angles modulo `1` carries the uniform measure on `[0,1]^d` to the Haar measure of
 the torus `(ℝ / ℤ)^d`. -/

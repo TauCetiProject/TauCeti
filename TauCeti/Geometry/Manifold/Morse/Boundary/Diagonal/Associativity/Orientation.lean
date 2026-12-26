@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Si
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Orientation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.Orientation
 import TauCeti.Analysis.Normed.Module.Orientation
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Orientations of the tree slices
@@ -50,14 +51,18 @@ manifolds of the three leaves, each at the vertex where its leaf starts.
   component is the comparison map of the pair `(X₀, X₁)` and the last two are those of the family
   `(t, v) ↦ Φ_{Y'}^t(v)` (`morseTreeComparison_eq_prod_of_nonneg`). So the comparison maps vary
   continuously along the trees of nonzero length
-  (`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_morseTreeComparison`).
+  (`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_morseTreeComparison`). At length zero they
+  jump in the direction of the length, but their restrictions to `0 × Vp` vary continuously along
+  all trees, across length zero
+  (`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_morseTreeComparison_comp_inr`): in the limit
+  both shapes give the normal coordinates of the three leaves at the four-valent vertex.
 * Its kernel is the tree tangent space `TauCeti.treeTangent` of the shape of `x`, read through the
   unstable frame (`mem_ker_morseTreeComparison_iff_of_neg`,
   `mem_ker_morseTreeComparison_iff_of_nonneg`), and for data that are Morse–Smale for trees it is
   the tangent space of the tree slice at every tree of nonzero length
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.mem_ker_morseTreeComparison_iff`).
 
-For data that are Morse–Smale for trees, `C` is onto at every tree of nonzero length
+For data that are Morse–Smale for trees, `C` is onto at every tree
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.surjective_morseTreeComparison`). So
 `0 → ker C → ℝ × Vp → Vq × Vr × Vs → 0` is a short exact sequence, and the standard orientation of
 `ℝ` followed by `o₀`, together with the ordered product orientation `o₁ × o₂ × o₃`, induces an
@@ -67,7 +72,9 @@ when any one of `o₀`, `o₁`, `o₂` and `o₃` does, it does not depend on th
 (`TauCeti.IsAdaptedPseudoGradient.morseTreeSliceOrientation_map_negativeChange`), and it is locally
 constant along the trees of nonzero length
 (`TauCeti.IsAdaptedPseudoGradient.eventually_morseTreeSliceOrientation_eq_iff`), which makes the
-pointwise orientations an orientation of the arcs of the one-dimensional tree slices.
+pointwise orientations an orientation of the arcs of the one-dimensional tree slices. That these
+orientations agree across the trees of length zero is shown in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.OrientingCoordinates`.
 
 ## Main definitions
 
@@ -80,6 +87,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `morseTreeComparison_eq_prod_of_neg`, `morseTreeComparison_eq_prod_of_nonneg`: the comparison
   map of a tree through the comparison maps of its edges.
+* `morseTreeComparison_apply_zero_mk_of_fst_eq_zero`: at a tree of length zero, the comparison map
+  on `(0, w)` consists of the normal coordinates of the three leaves at the four-valent vertex.
 * `mem_ker_morseTreeComparison_iff_of_neg`, `mem_ker_morseTreeComparison_iff_of_nonneg`: the kernel
   of the comparison map is the tree tangent space.
 * `IsMorseSmaleTree.mem_ker_morseTreeComparison_iff`: for data that are Morse–Smale for trees, it
@@ -88,6 +97,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   dimension `ind p - ind q - ind r - ind s + 1`.
 * `continuousWithinAt_morseTreeComparison`: the comparison maps vary continuously along the trees
   of nonzero length.
+* `continuousWithinAt_morseTreeComparison_comp_inr`: their restrictions to `0 × Vp` vary
+  continuously along all trees.
 * `shortExact_morseTreeSliceOrientation`, `morseTreeSliceOrientation_eq_iff`: the orientation is
   the unique one inducing the orientation `[ℝ][o₀]` with the subspace first.
 * `morseTreeSliceOrientation_eq_orientation_iff`: its positive bases.
@@ -166,6 +177,50 @@ theorem morseTreeComparison_eq_prod_of_nonneg (hx : 0 ≤ x.1) :
     parametrizedPairComparison_apply, pairComparison_apply]
   -- The family `(t, v) ↦ Φ_{Y'}^t(v)` is uncurried to `y ↦ Φ_{Y'}^{y.1}(y.2)` by definition.
   rfl
+
+/-- **The comparison map at a four-valent vertex, at fixed length.** At `x = (0, v)` the comparison
+map on `(0, w)` consists of the normal coordinates of the three leaves of the vector `Fp w` of the
+unstable frame, all at the vertex `v`. -/
+theorem morseTreeComparison_apply_zero_mk_of_fst_eq_zero (hx : x.1 = 0)
+    (w : {i // φp.weight i < 0} → ℝ) :
+    hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x (0, w) =
+      (hX₀.pairComparison hX₁ φp φq x.2 w, hX₀.pairComparison hX₂ φp φr x.2 w,
+        hX₀.pairComparison hX₃ φp φs x.2 w) := by
+  obtain ⟨t, v⟩ := x
+  obtain rfl : t = 0 := hx
+  have hd := MDifferentiableAt.mfderiv_apply_zero_mk_of_forall_eq
+    (τ := fun y : ℝ × M ↦ hY'.flow y.1 y.2)
+    ((hY'.contMDiff_flow_uncurry.mdifferentiable (by simp)) (0, v)) (by simp)
+    (hX₀.unstableFrame φp v w)
+  rw [morseTreeComparison_apply_of_nonneg _ _ _ _ _ _ _ _ _ _ le_rfl, pairComparison_apply,
+    pairComparison_apply, pairComparison_apply]
+  dsimp only
+  rw [hd, Flow.map_zero_apply]
+
+/-- The first shape's formula for the comparison map, read at length zero on `(0, w)`, also gives
+the comparison map at the four-valent vertex. -/
+private theorem prod_apply_zero_mk_eq_of_nonpos (hx : x.1 ≤ 0)
+    (w : {i // φp.weight i < 0} → ℝ) :
+    ((hX₀.parametrizedPairComparison hX₁ φp φq (fun t v ↦ hY.flow (-t) v) x).prod
+      ((hX₀.parametrizedPairComparison hX₂ φp φr (fun t v ↦ hY.flow (-t) v) x).prod
+        ((hX₀.pairComparison hX₃ φp φs x.2).comp
+          (ContinuousLinearMap.snd ℝ ℝ ({i // φp.weight i < 0} → ℝ))))) (0, w) =
+      hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x (0, w) := by
+  rcases hx.lt_or_eq with hx | hx
+  · rw [morseTreeComparison_eq_prod_of_neg hx]
+  · rw [morseTreeComparison_apply_zero_mk_of_fst_eq_zero hx]
+    obtain ⟨t, v⟩ := x
+    obtain rfl : t = 0 := hx
+    have hd := MDifferentiableAt.mfderiv_apply_zero_mk_of_forall_eq
+      (τ := uncurry fun (t : ℝ) (v : M) ↦ hY.flow (-t) v)
+      ((hY.contMDiff_flow_neg_fst.mdifferentiable (by simp)) (0, v)) (by simp [uncurry])
+      (hX₀.unstableFrame φp v w)
+    rw [ContinuousLinearMap.prod_apply, ContinuousLinearMap.prod_apply,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd',
+      parametrizedPairComparison_apply, parametrizedPairComparison_apply]
+    dsimp only
+    rw [hd, neg_zero, Flow.map_zero_apply, pairComparison_apply, pairComparison_apply,
+      pairComparison_apply]
 
 /-! ### The kernel of the comparison map -/
 
@@ -314,69 +369,72 @@ variable (hφp : ∀ y ∈ φp.toChart.source,
       fun i ↦ -(φs.weight i * φs.coord (φs.toChart y) i))
 include hφp hφq hφr hφs
 
-/-- The comparison maps vary continuously along the trees of negative length: near such a tree its
-three components are comparison maps of the family `(t, v) ↦ Φ_Y^{-t}(v)` and of the pair
-`(X₀, X₃)`. -/
-private theorem continuousWithinAt_morseTreeComparison_of_neg (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    {x₀ : ℝ × M} (hx₀ : x₀ ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) (ht : x₀.1 < 0) :
-    ContinuousWithinAt (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs)
-      (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | y.1 < 0}) x₀ := by
+/-- The first shape's formula for the comparison map varies continuously along the trees of
+nonpositive length: its three components are comparison maps of the family `(t, v) ↦ Φ_Y^{-t}(v)`
+and of the pair `(X₀, X₃)`. -/
+private theorem continuousWithinAt_prod_of_nonpos (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    {x₀ : ℝ × M} (hx₀ : x₀ ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) (ht : x₀.1 ≤ 0) :
+    ContinuousWithinAt (fun x ↦
+      (hX₀.parametrizedPairComparison hX₁ φp φq (fun t v ↦ hY.flow (-t) v) x).prod
+        ((hX₀.parametrizedPairComparison hX₂ φp φr (fun t v ↦ hY.flow (-t) v) x).prod
+          ((hX₀.pairComparison hX₃ φp φs x.2).comp
+            (ContinuousLinearMap.snd ℝ ℝ ({i // φp.weight i < 0} → ℝ)))))
+      (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | y.1 ≤ 0}) x₀ := by
   have hmem {y : ℝ × M} (hy : y ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩
-      {y : ℝ × M | y.1 < 0}) := (hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY'
-    (t := y.1) (v := y.2) (le_of_lt hy.2)).1 hy.1
+      {y : ℝ × M | y.1 ≤ 0}) := (hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY'
+    (t := y.1) (v := y.2) hy.2).1 hy.1
   have hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry fun t v ↦ hY.flow (-t) v) :=
     hY.contMDiff_flow_neg_fst.of_le (by simp)
   obtain ⟨hp, hs, hq, hr⟩ := hmem ⟨hx₀, ht⟩
   have h₁ := (continuousWithinAt_parametrizedPairComparison hφp hφq hf₀ hΦ
     (z₀ := x₀) ⟨⟨mem_univ _, hp⟩, hq⟩).mono
-    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | y.1 < 0})
+    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | y.1 ≤ 0})
     fun y hy ↦ ⟨⟨mem_univ _, (hmem hy).1⟩, (hmem hy).2.2.1⟩
   have h₂ := (continuousWithinAt_parametrizedPairComparison hφp hφr hf₀ hΦ
     (z₀ := x₀) ⟨⟨mem_univ _, hp⟩, hr⟩).mono
-    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | y.1 < 0})
+    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | y.1 ≤ 0})
     fun y hy ↦ ⟨⟨mem_univ _, (hmem hy).1⟩, (hmem hy).2.2.2⟩
   have h₃ := (continuousWithinAt_pairComparison hφp hφs hf₀ ⟨hp, hs⟩).comp
     continuousWithinAt_snd
-    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | y.1 < 0})
+    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | y.1 ≤ 0})
     fun y hy ↦ ⟨(hmem hy).1, (hmem hy).2.1⟩
   refine continuousWithinAt_clm_apply.2 fun z ↦ ?_
   refine ((continuousWithinAt_clm_apply.1 h₁ z).prodMk
     ((continuousWithinAt_clm_apply.1 h₂ z).prodMk
-      (continuousWithinAt_clm_apply.1 h₃ z.2))).congr_of_mem (fun y hy ↦ ?_) ⟨hx₀, ht⟩
-  rw [morseTreeComparison_eq_prod_of_neg hy.2, ContinuousLinearMap.prod_apply,
-    ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd',
-    Function.comp_apply]
+      (continuousWithinAt_clm_apply.1 h₃ z.2))).congr_of_mem (fun y _ ↦ ?_) ⟨hx₀, ht⟩
+  rw [ContinuousLinearMap.prod_apply, ContinuousLinearMap.prod_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', Function.comp_apply]
 
-/-- The comparison maps vary continuously along the trees of positive length: near such a tree its
-three components are comparison maps of the pair `(X₀, X₁)` and of the family
+/-- The comparison maps vary continuously along the trees of nonnegative length: their three
+components are comparison maps of the pair `(X₀, X₁)` and of the family
 `(t, v) ↦ Φ_{Y'}^t(v)`. -/
-private theorem continuousWithinAt_morseTreeComparison_of_pos (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    {x₀ : ℝ × M} (hx₀ : x₀ ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) (ht : 0 < x₀.1) :
+private theorem continuousWithinAt_morseTreeComparison_of_nonneg (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    {x₀ : ℝ × M} (hx₀ : x₀ ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) (ht : 0 ≤ x₀.1) :
     ContinuousWithinAt (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs)
-      (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | 0 < y.1}) x₀ := by
+      (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | 0 ≤ y.1}) x₀ := by
   have hmem {y : ℝ × M} (hy : y ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩
-      {y : ℝ × M | 0 < y.1}) := (hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY'
-    (t := y.1) (v := y.2) (le_of_lt hy.2)).1 hy.1
+      {y : ℝ × M | 0 ≤ y.1}) := (hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY'
+    (t := y.1) (v := y.2) hy.2).1 hy.1
   have hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry fun t v ↦ hY'.flow t v) :=
     hY'.contMDiff_flow_uncurry.of_le (by simp)
   obtain ⟨hp, hq, hr, hs⟩ := hmem ⟨hx₀, ht⟩
   have h₁ := (continuousWithinAt_pairComparison hφp hφq hf₀ ⟨hp, hq⟩).comp
     continuousWithinAt_snd
-    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | 0 < y.1})
+    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | 0 ≤ y.1})
     fun y hy ↦ ⟨(hmem hy).1, (hmem hy).2.1⟩
   have h₂ := (continuousWithinAt_parametrizedPairComparison hφp hφr hf₀ hΦ
     (z₀ := x₀) ⟨⟨mem_univ _, hp⟩, hr⟩).mono
-    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | 0 < y.1})
+    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | 0 ≤ y.1})
     fun y hy ↦ ⟨⟨mem_univ _, (hmem hy).1⟩, (hmem hy).2.2.1⟩
   have h₃ := (continuousWithinAt_parametrizedPairComparison hφp hφs hf₀ hΦ
     (z₀ := x₀) ⟨⟨mem_univ _, hp⟩, hs⟩).mono
-    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | 0 < y.1})
+    (s := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y : ℝ × M | 0 ≤ y.1})
     fun y hy ↦ ⟨⟨mem_univ _, (hmem hy).1⟩, (hmem hy).2.2.2⟩
   refine continuousWithinAt_clm_apply.2 fun z ↦ ?_
   refine ((continuousWithinAt_clm_apply.1 h₁ z.2).prodMk
     ((continuousWithinAt_clm_apply.1 h₂ z).prodMk
       (continuousWithinAt_clm_apply.1 h₃ z))).congr_of_mem (fun y hy ↦ ?_) ⟨hx₀, ht⟩
-  rw [morseTreeComparison_eq_prod_of_nonneg (le_of_lt hy.2), ContinuousLinearMap.prod_apply,
+  rw [morseTreeComparison_eq_prod_of_nonneg hy.2, ContinuousLinearMap.prod_apply,
     ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd',
     Function.comp_apply]
 
@@ -390,10 +448,44 @@ theorem continuousWithinAt_morseTreeComparison (hf₀ : IsMorse 𝓘(ℝ, E) f�
       (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) x₀ := by
   -- Near `x₀` the trees have the sign of length of `x₀`.
   rcases ht.lt_or_gt with ht | ht
-  · exact (continuousWithinAt_inter ((isOpen_lt continuous_fst continuous_const).mem_nhds ht)).1
-      (continuousWithinAt_morseTreeComparison_of_neg hφp hφq hφr hφs hf₀ hx₀ ht)
-  · exact (continuousWithinAt_inter ((isOpen_lt continuous_const continuous_fst).mem_nhds ht)).1
-      (continuousWithinAt_morseTreeComparison_of_pos hφp hφq hφr hφs hf₀ hx₀ ht)
+  · refine (continuousWithinAt_inter ((isOpen_lt continuous_fst continuous_const).mem_nhds ht)).1 ?_
+    have hsub : {y : ℝ × M | y.1 < 0} ⊆ {y : ℝ × M | y.1 ≤ 0} :=
+      fun y (hy : y.1 < 0) ↦ mem_ofPred.2 hy.le
+    exact ((continuousWithinAt_prod_of_nonpos hφp hφq hφr hφs hf₀ hx₀ ht.le).mono
+      (inter_subset_inter_right _ hsub)).congr_of_mem
+        (fun y hy ↦ morseTreeComparison_eq_prod_of_neg hy.2) ⟨hx₀, ht⟩
+  · refine (continuousWithinAt_inter ((isOpen_lt continuous_const continuous_fst).mem_nhds ht)).1 ?_
+    have hsub : {y : ℝ × M | 0 < y.1} ⊆ {y : ℝ × M | 0 ≤ y.1} :=
+      fun y (hy : 0 < y.1) ↦ mem_ofPred.2 hy.le
+    exact (continuousWithinAt_morseTreeComparison_of_nonneg hφp hφq hφr hφs hf₀ hx₀ ht.le).mono
+      (inter_subset_inter_right _ hsub)
+
+/-- **At fixed length the comparison maps vary continuously along all trees**, those of length zero
+included: the restriction of the comparison map at `x` to `0 × Vp` is continuous at every tree `x₀`,
+within the tree slice. At a tree of length zero the comparison map itself jumps in the direction of
+the length, as the internal edge changes from a trajectory of `Y` to one of `Y'`, but on `0 × Vp`
+the two shapes have the same limit, the normal coordinates of the three leaves at the four-valent
+vertex. No index or transversality condition is needed. -/
+theorem continuousWithinAt_morseTreeComparison_comp_inr (hf₀ : IsMorse 𝓘(ℝ, E) f₀) {x₀ : ℝ × M}
+    (hx₀ : x₀ ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) :
+    ContinuousWithinAt (fun x ↦ (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x).comp
+        (ContinuousLinearMap.inr ℝ ℝ ({i // φp.weight i < 0} → ℝ)))
+      (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) x₀ := by
+  by_cases ht : x₀.1 = 0
+  · -- The trees near `x₀` have nonpositive or nonnegative length.
+    rw [← inter_union_compl (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s)
+      {y : ℝ × M | y.1 ≤ 0}]
+    refine ContinuousWithinAt.union ?_ ?_
+    · refine ((continuousWithinAt_prod_of_nonpos hφp hφq hφr hφs hf₀ hx₀ ht.le).clm_comp
+        (continuousWithinAt_const (b := ContinuousLinearMap.inr ℝ ℝ _))).congr_of_mem
+          (fun y hy ↦ ?_) ⟨hx₀, ht.le⟩
+      exact ContinuousLinearMap.ext fun w ↦ (prod_apply_zero_mk_eq_of_nonpos hy.2 w).symm
+    · have hsub : {y : ℝ × M | y.1 ≤ 0}ᶜ ⊆ {y : ℝ × M | 0 ≤ y.1} :=
+        fun y (hy : ¬y.1 ≤ 0) ↦ mem_ofPred.2 (not_le.1 hy).le
+      exact ((continuousWithinAt_morseTreeComparison_of_nonneg hφp hφq hφr hφs hf₀ hx₀ ht.ge).mono
+        (inter_subset_inter_right _ hsub)).clm_comp continuousWithinAt_const
+  · exact (continuousWithinAt_morseTreeComparison hφp hφq hφr hφs hf₀ hx₀ ht).clm_comp
+      continuousWithinAt_const
 
 end Continuity
 
@@ -409,9 +501,9 @@ orientation of the kernel of the comparison map `C : ℝ × Vp → Vq × Vr × V
 by the standard orientation of the line of signed lengths followed by the orientation `o₀` of `Vp`,
 and by the ordered product orientation `o₁ × o₂ × o₃` of `Vq × Vr × Vs`. This is the convention
 `ℝ ⊕ T W^u_{X₀}(p) = T (tree slice) ⊕ T W^u_{X₁}(q) ⊕ T W^u_{X₂}(r) ⊕ T W^u_{X₃}(s)`. It is
-defined when `C` is onto, which holds at every tree of nonzero length for data that are Morse–Smale
-for trees (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.surjective_morseTreeComparison`), and
-`k` is the dimension `ind p - ind q - ind r - ind s + 1` of the tree slice. -/
+defined when `C` is onto, which holds at every tree for data that are Morse–Smale for trees
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.surjective_morseTreeComparison`), and `k` is
+the dimension `ind p - ind q - ind r - ind s + 1` of the tree slice. -/
 noncomputable def morseTreeSliceOrientation
     (o₀ : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)))
     (o₁ : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ q)))

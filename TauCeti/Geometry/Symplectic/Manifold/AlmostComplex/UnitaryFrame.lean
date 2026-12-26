@@ -14,10 +14,11 @@ import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.SmoothFrame
 import TauCeti.LinearAlgebra.Complex.LinearPart
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.UnitInterval.Contractible
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Unitary trivializations of the tangent bundle along maps from contractible spaces
@@ -38,9 +39,10 @@ constructs a **unitary frame** of `TM`
 So `f^* TM` has a symplectic trivialization, compatible with `J`. In Hamiltonian Floer theory this
 is the trivialization of the tangent bundle over a cap of a contractible orbit in which the
 linearized flow along the orbit becomes a path of symplectic matrices, the path whose
-Conley–Zehnder index grades the capped orbit. Any two unitary frames along the same map differ by
-a family of unitary automorphisms of `G`
-(`TauCeti.SymplecticForm.inner_symm_apply_symm_apply_of_unitary`).
+Conley–Zehnder index grades the capped orbit. Any two unitary frames of a tangent space differ by
+a unitary automorphism of `G` (`TauCeti.exists_unitary_frame_change`), and two `Cⁿ` unitary frames
+along a map from a manifold differ by a `Cⁿ` family of them
+(`TauCeti.SmoothTwoForm.exists_contMDiffAt_unitary_frame_change`).
 
 More generally every frame of the complex vector bundle `(TM, J)` along a continuous map from any
 space is normalized fibrewise to a unitary frame, which only depends on the frame at each point
@@ -77,7 +79,11 @@ tangent bundle as a function of `(y, v) ∈ Y × G`, `n ≤ ∞`, then so is its
 `TauCeti.SmoothTwoForm.Compatible.exists_contMDiff_unitary_frame_of_frame`). The metric pulled back
 by `φ₀` is `σ` evaluated on the `Cⁿ` families `φ₀ y v` and `φ₀ y (i w)`
 (`TauCeti.SmoothBundleForm.contMDiffAt_eval₂`), and the transport depends smoothly on the metric
-(`ContinuousLinearMap.contDiffOn_metricChangeTransport`). These frames are intended as input to
+(`ContinuousLinearMap.contDiffOn_metricChangeTransport`). A continuous complex frame which is
+already `Cⁿ` near a closed set, and unitary on it, can be replaced by a `Cⁿ` unitary frame without
+changing it on that set
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiff_unitary_frame_eqOn_of_frame`).
+These frames are intended as input to
 the frame readings of the linearized Floer operator, although those results do not take a frame
 along `f` as stated here. At a stationary cylinder the operator is read as `∂s + i (∂t - S_t)` in
 any family `Ψ : ℝ → (F →L[ℝ] E)` that is differentiable and invertible at the time considered and
@@ -472,6 +478,86 @@ theorem Compatible.exists_contMDiff_unitary_frame_of_frame (hJ : σ.Compatible J
   exact ⟨φ, hφc, hφJ, hφg, hφσ, fun y y' hy hφy v ↦ by
     rw [hφ, hφ]
     exact unitarization_apply_congr hJ hy hφy v⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- **Two `Cⁿ` unitary frames differ by a `Cⁿ` family of unitary automorphisms.** Let `σ` be a
+two-form on `M`, `f : Y → M` a map from a manifold, and `K y` complex structures on `T_(f y) M`.
+Two frames `φ` and `ψ` along `f` which are `Cⁿ` over an open set `V` of `Y`, complex linear for `K`
+and carry `Im ⟪·, ·⟫` to `σ` there differ over `V` by unitary automorphisms `k y` of `G`,
+`φ y = ψ y ∘ k y`, which depend in a `Cⁿ` way on `y ∈ V`. -/
+theorem exists_contMDiffAt_unitary_frame_change {n : ℕ∞}
+    {K : ∀ y, AlmostComplexStructure (TangentSpace I (f y))} {V : Set Y} (hV : IsOpen V)
+    {φ ψ : ∀ y, G ≃L[ℝ] TangentSpace I (f y)}
+    (hφ : ContMDiffOn (IY.prod 𝓘(ℝ, G)) I.tangent n
+      (fun q : Y × G ↦ (⟨f q.1, φ q.1 q.2⟩ : TangentBundle I M)) (V ×ˢ Set.univ))
+    (hφK : ∀ y ∈ V, ∀ v, φ y (Complex.I • v) = K y (φ y v))
+    (hφσ : ∀ y ∈ V, ∀ v w, σ.eval₂ (f y) (φ y v) (φ y w) = (inner ℂ v w).im)
+    (hψ : ContMDiffOn (IY.prod 𝓘(ℝ, G)) I.tangent n
+      (fun q : Y × G ↦ (⟨f q.1, ψ q.1 q.2⟩ : TangentBundle I M)) (V ×ˢ Set.univ))
+    (hψK : ∀ y ∈ V, ∀ v, ψ y (Complex.I • v) = K y (ψ y v))
+    (hψσ : ∀ y ∈ V, ∀ v w, σ.eval₂ (f y) (ψ y v) (ψ y w) = (inner ℂ v w).im) :
+    ∃ k : Y → G ≃ₗᵢ[ℂ] G, (∀ y ∈ V, ∀ v, φ y v = ψ y (k y v)) ∧
+      ∀ y ∈ V, ∀ v, ContMDiffAt IY 𝓘(ℝ, G) n (fun y ↦ k y v) y := by
+  have hk (y : Y) : ∃ k : G ≃ₗᵢ[ℂ] G, y ∈ V → ∀ v, φ y v = ψ y (k v) := by
+    by_cases hy : y ∈ V
+    · obtain ⟨k, hk⟩ := exists_unitary_frame_change (φ := (φ y).toLinearEquiv)
+        (ψ := (ψ y).toLinearEquiv) (hφK y hy) (hψK y hy) (hφσ y hy) (hψσ y hy)
+      exact ⟨k, fun _ ↦ hk⟩
+    · exact ⟨.refl ℂ G, fun h ↦ absurd h hy⟩
+  choose k hk using hk
+  refine ⟨k, hk, fun y hy v ↦ ?_⟩
+  -- Near `y`, `k` is the transition `ψ⁻¹ ∘ φ` between the two `Cⁿ` frames.
+  have hframe {χ : ∀ y, G ≃L[ℝ] TangentSpace I (f y)} (hχ : ContMDiffOn (IY.prod 𝓘(ℝ, G))
+      I.tangent n (fun q : Y × G ↦ (⟨f q.1, χ q.1 q.2⟩ : TangentBundle I M)) (V ×ˢ Set.univ))
+      (v : G) : ContMDiffAt IY I.tangent n (fun y ↦ (⟨f y, χ y v⟩ : TangentBundle I M)) y :=
+    (hχ.contMDiffAt ((hV.prod isOpen_univ).mem_nhds ⟨hy, Set.mem_univ v⟩)).comp y
+      (contMDiffAt_id.prodMk contMDiffAt_const)
+  have hK := contMDiffAt_trans_symm_of_contMDiffAt_frame (F := E)
+    (E := (TangentSpace I : M → Type _)) (f := f) (φ := φ) (ψ := ψ) (hframe hφ) (hframe hψ)
+  refine (hK.clm_apply (contMDiffAt_const (c := v))).congr_of_eventuallyEq ?_
+  filter_upwards [hV.mem_nhds hy] with y' hy'
+  exact ((ψ y').symm_apply_eq.2 (hk y' hy' v)).symm
+
+/-- **Smoothing a unitary frame for a family of complex structures, relative to a closed set.** Let
+`σ` be a smooth fiberwise nondegenerate two-form on `M`, `f : Y → M` a map from a σ-compact
+Hausdorff manifold with finite-dimensional model, and `K y` complex structures on `T_(f y) M`
+compatible with `σ` which form a `Cⁿ` map into the endomorphism bundle, so that `f` is `Cⁿ`. Let
+`φ₀` be a frame along `f`, continuous into the tangent bundle and complex linear for `K`, which is
+`Cⁿ` over an open set `U` and carries `Im ⟪·, ·⟫` to `σ` over a closed subset `S` of `U`. Then there
+is a `Cⁿ` frame `φ` along `f` which is complex linear for `K`, carries `Im ⟪·, ·⟫` to `σ`
+everywhere, and agrees with `φ₀` over `S`. -/
+theorem IsNondegenerate.exists_contMDiff_unitary_frame_eqOn_of_frame {n : ℕ∞}
+    [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
+    (h : σ.IsNondegenerate) {K : ∀ y, AlmostComplexStructure (TangentSpace I (f y))}
+    (hK : ∀ y, (h.symplecticFormAt (f y)).Compatible (K y))
+    (hKs : ContMDiff IY (I.prod 𝓘(ℝ, E →L[ℝ] E)) n fun y ↦
+      TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        (f y) (K y).toLinearMap.toContinuousLinearMap)
+    {φ₀ : ∀ y, G ≃L[ℝ] TangentSpace I (f y)}
+    (hφ₀ : Continuous fun q : Y × G ↦ (⟨f q.1, φ₀ q.1 q.2⟩ : TangentBundle I M))
+    (hφ₀K : ∀ y v, φ₀ y (Complex.I • v) = K y (φ₀ y v))
+    {U S : Set Y} (hU : IsOpen U) (hS : IsClosed S) (hSU : S ⊆ U)
+    (hφ₀U : ContMDiffOn (IY.prod 𝓘(ℝ, G)) I.tangent n
+      (fun q : Y × G ↦ (⟨f q.1, φ₀ q.1 q.2⟩ : TangentBundle I M)) (U ×ˢ Set.univ))
+    (hφ₀σ : ∀ y ∈ S, ∀ v w, σ.eval₂ (f y) (φ₀ y v) (φ₀ y w) = (inner ℂ v w).im) :
+    ∃ φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y),
+      ContMDiff (IY.prod 𝓘(ℝ, G)) I.tangent n
+        (fun q : Y × G ↦ (⟨f q.1, φ q.1 q.2⟩ : TangentBundle I M)) ∧
+      (∀ y v, φ y (Complex.I • v) = K y (φ y v)) ∧
+      (∀ y v w, σ.eval₂ (f y) (φ y v) (φ y w) = (inner ℂ v w).im) ∧
+      ∀ y ∈ S, φ y = φ₀ y := by
+  obtain ⟨φ₁, hφ₁, hφ₁K, -, hφ₁S⟩ := exists_contMDiff_complex_frame_eventuallyEq_of_frame hKs hφ₀
+    hφ₀K hU hS hSU hφ₀U one_pos
+  obtain ⟨φ, hφ, hφK, -, hφσ, hφu⟩ := h.exists_contMDiff_unitary_frame_of_frame hK hφ₁ hφ₁K
+  refine ⟨φ, hφ, hφK, hφσ, fun y hy ↦ ContinuousLinearEquiv.ext (funext fun v ↦ ?_)⟩
+  -- Over `S` the smoothed frame `φ₁` is `φ₀`, which is unitary, hence its own unitarization.
+  have h₁ : φ₁ y = φ₀ y := hφ₁S.self_of_nhdsSet y hy
+  rw [hφu, h₁, SymplecticForm.unitarization_eq_self fun v w ↦ ?_]
+  · rw [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
+  · have hw : K y (φ₀ y w) = φ₀ y (Complex.I • w) := (hφ₀K y w).symm
+    rw [IsNondegenerate.symplecticFormAt_apply]
+    refine (congrArg (σ.eval₂ (f y) (φ₀ y v)) hw).trans ((hφ₀σ y hy v _).trans ?_)
+    rw [inner_smul_right, Complex.I_mul_im]
 
 end Smooth
 

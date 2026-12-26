@@ -26,6 +26,8 @@ nerve of a category it is the idempotent completeness of the category.
 ## Main declarations
 
 * `SSet.IsIdempotentComplete`: idempotent complete simplicial sets, used for quasicategories.
+* `CategoryTheory.Retract.isIdempotentComplete`: a retract of an idempotent complete simplicial set
+  is idempotent complete.
 * `SSet.QCat.isIdempotentComplete_iff_nonempty_iso`: an extension up to equivalence is enough.
 * `SSet.QCat.IsCategoricalEquivalence.isIdempotentComplete_iff`: invariance under categorical
   equivalences.
@@ -54,6 +56,14 @@ class IsIdempotentComplete (X : SSet.{u}) : Prop where
   /-- Every homotopy-coherent idempotent splits. -/
   exists_nerveMap_toKaroubi_comp_eq (F : nerve WalkingIdempotent.{u} ⟶ X) :
     ∃ G : nerve (Karoubi WalkingIdempotent.{u}) ⟶ X, nerveMap (toKaroubi _) ≫ G = F
+
+/-- A retract of an idempotent complete simplicial set is idempotent complete. For retracts up to
+equivalence of quasicategories, see `SSet.QCat.isIdempotentComplete_of_iso_id`. -/
+theorem _root_.CategoryTheory.Retract.isIdempotentComplete {X Y : SSet.{u}} (h : Retract X Y)
+    [Y.IsIdempotentComplete] : X.IsIdempotentComplete where
+  exists_nerveMap_toKaroubi_comp_eq F := by
+    obtain ⟨G, hG⟩ := IsIdempotentComplete.exists_nerveMap_toKaroubi_comp_eq (F ≫ h.i)
+    exact ⟨G ≫ h.r, by rw [reassoc_of% hG, h.retract, Category.comp_id]⟩
 
 /-- The nerve of the inclusion of a category into its Karoubi envelope is a monomorphism. -/
 instance mono_nerveMap_toKaroubi (C : Type u) [Category.{u} C] : Mono (nerveMap (toKaroubi C)) :=

@@ -86,18 +86,15 @@ private theorem isEmbedding_pointsMulEquiv :
     rw [Set.Sum.elim_range]
     exact adjoin_coordinateHopfAlgebra_X_union_antipode_X k n
   -- Their values are the entries of the matrix and of its inverse.
-  let g (M : Matrix.GeneralLinearGroup (Fin n) R) : (Fin n × Fin n) ⊕ (Fin n × Fin n) → R :=
-    Sum.elim (fun ij ↦ (M : Matrix (Fin n) (Fin n) R) ij.1 ij.2)
-      fun ij ↦ (↑M⁻¹ : Matrix (Fin n) (Fin n) R) ij.1 ij.2
-  have hg : Continuous g := continuous_pi fun
-    | .inl ij => Units.continuous_val.matrix_elem ij.1 ij.2
-    | .inr ij => Units.continuous_coe_inv.matrix_elem ij.1 ij.2
-  have hcomp : g ∘ pointsMulEquiv n = (fun x i ↦ x (a i)) ∘ WithConv.ofConv := by
+  have hcomp : Matrix.GeneralLinearGroup.entriesAndInv ∘ pointsMulEquiv (R := k) (A := R) n =
+      (fun x i ↦ x (a i)) ∘ WithConv.ofConv := by
     funext x i
     cases i with
-    | inl ij => simp [g, a]
-    | inr ij => simp only [Function.comp_apply, g, a, Sum.elim_inr, coe_inv_pointsMulEquiv_apply]
-  refine .of_comp (continuous_pointsMulEquiv n) hg ?_
+    | inl ij => simp [a]
+    | inr ij => simp only [Function.comp_apply, Matrix.GeneralLinearGroup.entriesAndInv_inr, a,
+        Sum.elim_inr, coe_inv_pointsMulEquiv_apply]
+  refine .of_comp (continuous_pointsMulEquiv n)
+    Matrix.GeneralLinearGroup.continuous_entriesAndInv ?_
   rw [hcomp]
   exact (isEmbedding_eval_generators ha).comp isHomeomorph_ofConv.isEmbedding
 

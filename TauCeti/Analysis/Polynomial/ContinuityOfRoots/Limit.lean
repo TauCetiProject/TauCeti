@@ -10,13 +10,28 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
+public import Mathlib.Order.Filter.Ultrafilter.Defs
+import Mathlib.Order.Filter.Ultrafilter.Basic
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.Polynomial.AtInfinity
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
+import TauCeti.Analysis.Polynomial.RootLocation
 import TauCeti.Topology.Algebra.Polynomial.Basic
 import TauCeti.Topology.Algebra.Polynomial.Root.Extension
 
 /-!
-# Roots at a puncture
+# Limits of roots
+
+## Roots along an ultrafilter
+
+Over any normed field, choose roots of polynomials whose coefficients converge along an ultrafilter
+to those of a nonzero split polynomial `f`, and whose degrees are at most that of `f`. The roots
+then converge along the ultrafilter to a root of `f`
+(`Polynomial.Splits.exists_mem_roots_tendsto_of_ultrafilter`): the values of `f` at them tend to
+zero, and so do their distances to the nearest root of `f`, which is the same root along the
+ultrafilter. The field need not be complete or locally compact.
+
+## Roots at a puncture
 
 Let `F y` be polynomials over a proper algebraically closed normed field, such as `ℂ`, whose
 coefficients are continuous at a point `c`. If `F y` has degree exactly `d` near `c`, a root of
@@ -33,6 +48,52 @@ of `F c` (`TauCeti.subsingleton_clusterSetOn_of_polynomial_root`). Taking these 
 public section
 
 open Filter Metric Polynomial Set Topology
+
+namespace Polynomial
+
+/-- **Continuity of roots along an ultrafilter.** Let `f` be a nonzero split polynomial over a
+normed field, and let `F x` be polynomials of degree at most that of `f` whose coefficients converge
+to those of `f` along an ultrafilter. Then any choice of roots `a x` of the `F x` converges along
+the ultrafilter to a root of `f`. -/
+theorem Splits.exists_mem_roots_tendsto_of_ultrafilter {X K : Type*} [NormedField K]
+    {𝒰 : Ultrafilter X} {f : K[X]} (hs : f.Splits) (hf : f ≠ 0) {F : X → K[X]} {a : X → K}
+    (hdeg : ∀ᶠ x in 𝒰, (F x).natDegree ≤ f.natDegree)
+    (hF : ∀ i ≤ f.natDegree, Tendsto (fun x ↦ (F x).coeff i) 𝒰 (𝓝 (f.coeff i)))
+    (ha : ∀ᶠ x in 𝒰, (F x).IsRoot (a x)) :
+    ∃ b ∈ f.roots, Tendsto a 𝒰 (𝓝 b) := by
+  have hcoeff (i : ℕ) : Tendsto (fun x ↦ (F x).coeff i) 𝒰 (𝓝 (f.coeff i)) := by
+    obtain hi | hi := le_or_gt i f.natDegree
+    · exact hF i hi
+    · rw [coeff_eq_zero_of_natDegree_lt hi]
+      exact tendsto_const_nhds.congr' <|
+        hdeg.mono fun x hx ↦ (coeff_eq_zero_of_natDegree_lt (hx.trans_lt hi)).symm
+  -- the values of `f` at the roots of the `F x` tend to zero
+  have hfa : Tendsto (fun x ↦ f.eval (a x)) 𝒰 (𝓝 0) := by
+    obtain ⟨δ, -, hδ, hle⟩ := exists_tendsto_eventually_norm_eval_sub_le hdeg hcoeff
+    refine squeeze_zero_norm' ?_ (by simpa using hδ.const_mul 2)
+    filter_upwards [hle, ha, hδ.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 2)]
+      with x hx hax hδx
+    have h := (hx (a x)).1
+    rw [hax.eq_zero, zero_sub, norm_neg] at h
+    nlinarith [norm_nonneg (f.eval (a x))]
+  have hn : f.natDegree ≠ 0 := fun h ↦ hf <| by
+    rw [eq_C_of_natDegree_eq_zero h] at hfa ⊢
+    simp only [eval_C] at hfa
+    rw [tendsto_nhds_unique tendsto_const_nhds hfa, C_0]
+  -- a root of `f` nearest to `a x` is the same root `b` for all `x` in a set of the ultrafilter
+  obtain ⟨b, hb, hab⟩ := (Ultrafilter.eventually_exists_mem_iff
+    (P := fun b x ↦ ‖f.leadingCoeff‖ * ‖a x - b‖ ^ f.natDegree ≤ ‖f.eval (a x)‖)
+    (Multiset.finite_toSet f.roots)).1
+      (.of_forall fun x ↦ hs.exists_mem_roots_norm_sub_pow_le hn (a x))
+  have hlc : 0 < ‖f.leadingCoeff‖ := norm_pos_iff.2 (leadingCoeff_ne_zero.2 hf)
+  refine ⟨b, hb, Metric.tendsto_nhds.2 fun ε hε ↦ ?_⟩
+  filter_upwards [hab, Metric.tendsto_nhds.1 hfa _ (mul_pos hlc (pow_pos hε f.natDegree))]
+    with x hx hxε
+  rw [dist_zero_right] at hxε
+  rw [dist_eq_norm]
+  exact lt_of_pow_lt_pow_left₀ _ hε.le (lt_of_mul_lt_mul_left (hx.trans_lt hxε) hlc.le)
+
+end Polynomial
 
 namespace TauCeti.Polynomial
 

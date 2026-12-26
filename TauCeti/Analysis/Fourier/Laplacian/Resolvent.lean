@@ -33,6 +33,8 @@ resolvent `TemperedDistribution.laplacianResolvent F c` on tempered distribution
 
 ## Main declarations
 
+* `TauCeti.tendsto_laplacianResolventSymbol_cobounded`: the symbol of the resolvent tends to zero at
+  infinity.
 * `MeasureTheory.Lp.laplacianResolventCLM`: the resolvent `(c - Δ)⁻¹` on `L²`.
 * `MeasureTheory.Lp.laplacianMulResolventCLM`: the bounded operator `Δ (c - Δ)⁻¹` on `L²`.
 * `MeasureTheory.Lp.coeFn_fourier_laplacianResolventCLM`,
@@ -43,6 +45,8 @@ resolvent `TemperedDistribution.laplacianResolvent F c` on tempered distribution
   so `(c - Δ) P_c χ = χ`.
 * `MeasureTheory.Lp.laplacianResolvent_toTemperedDistribution_eq`: `P_c` is the restriction to
   `L²` of the resolvent `TemperedDistribution.laplacianResolvent F c`.
+* `MeasureTheory.Lp.laplacianResolventCLM_smul_sub`: `P_c (c u - h) = u` for `u ∈ L²` with
+  distributional Laplacian `h ∈ L²`.
 * `MeasureTheory.Lp.isSelfAdjoint_laplacianResolventCLM`,
   `MeasureTheory.Lp.isSelfAdjoint_laplacianMulResolventCLM`: both are self-adjoint.
 * `MeasureTheory.Lp.laplacianResolventCLM_injective`: the resolvent is injective.
@@ -52,7 +56,7 @@ public section
 
 noncomputable section
 
-open scoped FourierTransform ENNReal SchwartzMap Laplacian
+open scoped FourierTransform ENNReal SchwartzMap Laplacian Topology
 open MeasureTheory Filter Real
 
 namespace TauCeti
@@ -95,6 +99,13 @@ theorem continuous_laplacianResolventSymbol {c : ℝ} (hc : 0 < c) :
     Continuous (laplacianResolventSymbol (E := E) c) :=
   (continuous_const.sub laplacianSymbol.continuous).inv₀ fun ξ ↦
     (by linarith [laplacianSymbol_nonpos ξ] : (0 : ℝ) < c - laplacianSymbol ξ).ne'
+
+/-- The symbol `(c + 4π² ‖ξ‖²)⁻¹` of the resolvent `(c - Δ)⁻¹` tends to zero at infinity. -/
+theorem tendsto_laplacianResolventSymbol_cobounded (c : ℝ) :
+    Tendsto (laplacianResolventSymbol (E := E) c) (Bornology.cobounded E) (𝓝 0) := by
+  simp only [funext (laplacianResolventSymbol_apply (E := E) c)]
+  exact (tendsto_atTop_add_const_left _ c (((tendsto_pow_atTop two_ne_zero).comp
+    tendsto_norm_cobounded_atTop).const_mul_atTop (by positivity))).inv_tendsto_atTop
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -211,6 +222,17 @@ theorem laplacianResolvent_toTemperedDistribution_eq (hc : 0 < c)
   conv_lhs => rw [← smul_laplacianResolventCLM_apply_sub_laplacianMulResolventCLM_apply hc χ,
     toTemperedDistribution_sub, toTemperedDistribution_smul,
     ← laplacian_laplacianResolventCLM_apply hc, sub_eq_neg_add, Complex.coe_smul]
+  exact TemperedDistribution.laplacianResolvent_neg_laplacian_add_smul hc _
+
+/-- **The resolvent inverts `c - Δ` on its domain**: if the distributional Laplacian of `u ∈ L²` is
+the `L²` function `h`, then `(c - Δ)⁻¹ (c u - h) = u`. -/
+theorem laplacianResolventCLM_smul_sub (hc : 0 < c) {u h : Lp F 2 (volume : Measure E)}
+    (hu : Δ (u : 𝓢'(E, F)) = (h : 𝓢'(E, F))) :
+    laplacianResolventCLM F hc ((c : ℂ) • u - h) = u := by
+  apply toTemperedDistribution_injective
+  beta_reduce
+  rw [← laplacianResolvent_toTemperedDistribution_eq hc, toTemperedDistribution_sub,
+    toTemperedDistribution_smul, ← hu, Complex.coe_smul, sub_eq_neg_add]
   exact TemperedDistribution.laplacianResolvent_neg_laplacian_add_smul hc _
 
 /-- The resolvent `(c - Δ)⁻¹` is self-adjoint, since its symbol is real. -/

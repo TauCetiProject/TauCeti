@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.Data.Fin.Basic
+public import TauCeti.RepresentationTheory.KLR.Grading
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.Data.Matrix.Lift
 
 /-!
-# Two disconnected colours
+# Crossings of disconnected colours
 
 Let `c ≠ d` be colours with Cartan entry `a_cd = 0`, so that `Q_cd = t_cd` is a constant unit
 (and `t_cd = t_dc`). On two strands, the idempotent `e(cd) + e(dc)` is central in the
@@ -35,6 +37,9 @@ universal property of matrix algebras (`Matrix.liftOfMatrixUnits`): the elements
 because `ψ₁² e(cd) = t_cd e(cd)` and `ψ₁² e(dc) = t_cd e(dc)`; these are instances of
 `TauCeti.KLR.QuiverHeckeAlgebra.psi_mul_self_mul_e_of_cartan_eq_zero`.
 
+For arbitrary reduced words whose inversions only cross disconnected colours, the reversed
+word gives an inverse up to a unit scalar between the two sequence idempotents.
+
 ## Main definitions
 
 * `TauCeti.KLR.QuiverHeckeAlgebra.toMatrix`: the map `R₂ → M₂(k[y₁, y₂])` above.
@@ -42,6 +47,9 @@ because `ψ₁² e(cd) = t_cd e(cd)` and `ψ₁² e(dc) = t_cd e(dc)`; these are
   `(e(cd) + e(dc)) R₂ (e(cd) + e(dc)) ≃ₐ M₂(k[y₁, y₂])`.
 
 ## Main results
+
+* `TauCeti.KLR.QuiverHeckeAlgebra.exists_unit_psi_prod_mul_psi_prod_reverse`: reduced crossing
+  words of disconnected colours are invertible between the corresponding sequence idempotents.
 
 * `TauCeti.KLR.QuiverHeckeAlgebra.isMulCentral_e_add_e`: `e(cd) + e(dc)` is central.
 * `TauCeti.KLR.QuiverHeckeAlgebra.val_cornerMatrixEquiv_symm_single_zero_zero` and
@@ -68,6 +76,95 @@ namespace TauCeti.KLR.QuiverHeckeAlgebra
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k)
+
+/-! ### Crossing words of disconnected colours are invertible -/
+
+section Crossings
+
+open BraidGroup
+
+variable {n : ℕ}
+
+/-- For disconnected neighbouring colours, `ψᵣ²` acts by one and the same unit of `k` on the
+sequence `l` and on the sequence obtained by swapping these colours. -/
+private theorem exists_unit_psi_mul_self_mul_e {r : Fin (n - 1)} {l : Fin n → I}
+    (hA : A.cartan (l ⟨r, by omega⟩) (l ⟨r + 1, by omega⟩) = 0) :
+    ∃ t : kˣ, psi r * psi r * e (P := P) l = (t : k) • e l ∧
+      psi r * psi r * e (P := P) (l ∘ transposition r) = (t : k) • e (l ∘ transposition r) := by
+  have h₁ : (l ∘ transposition r) ⟨r, by omega⟩ = l ⟨r + 1, by omega⟩ := by
+    simp [mk_eq_strand, mk_eq_strandSucc]
+  have h₂ : (l ∘ transposition r) ⟨r + 1, by omega⟩ = l ⟨r, by omega⟩ := by
+    simp [mk_eq_strand, mk_eq_strandSucc]
+  have hA' : A.cartan ((l ∘ transposition r) ⟨r, by omega⟩)
+      ((l ∘ transposition r) ⟨r + 1, by omega⟩) = 0 := by
+    rw [h₁, h₂]
+    exact (A.isGeneralizedCartan.zero_comm _ _).mp hA
+  have ht := psi_mul_self_mul_e_of_cartan_eq_zero (P := P) r l (A.ne_of_cartan_eq_zero hA) hA
+  have ht' := psi_mul_self_mul_e_of_cartan_eq_zero (P := P) r (l ∘ transposition r)
+    (A.ne_of_cartan_eq_zero hA') hA'
+  rw [← Algebra.smul_def] at ht ht'
+  refine ⟨P.t _ _ (A.ne_of_cartan_eq_zero hA), ht, ?_⟩
+  rw [P.t_symm _ _ _ hA]
+  simpa only [h₁, h₂] using ht'
+
+/-- **Crossing words of disconnected colours are invertible.** Let `ω` be a reduced word of `w` and
+`l` a sequence such that `w` only crosses strands of disconnected colours: `A.cartan (l a) (l b)`
+vanishes for every inversion `a < b`, `w b < w a`. Then `ψ_(ωʳᵉᵛ) ψ_ω e(l) = c e(l)` and
+`ψ_ω ψ_(ωʳᵉᵛ) e(l ∘ w⁻¹) = c e(l ∘ w⁻¹)` for a unit `c` of `k`, so that `ψ_ω e(l)` and
+`c⁻¹ e(l) ψ_(ωʳᵉᵛ)` are mutually inverse. -/
+theorem exists_unit_psi_prod_mul_psi_prod_reverse {ω : List (Fin (n - 1))}
+    (hω : (permCoxeterSystem n).IsReduced ω) {l : Fin n → I}
+    (hl : ∀ a b, a < b → (permCoxeterSystem n).wordProd ω b < (permCoxeterSystem n).wordProd ω a →
+      A.cartan (l a) (l b) = 0) :
+    ∃ c : kˣ, (ω.map psi).reverse.prod * (ω.map psi).prod * e (P := P) l = (c : k) • e l ∧
+      (ω.map psi).prod * (ω.map psi).reverse.prod *
+        e (P := P) (l ∘ ((permCoxeterSystem n).wordProd ω).symm) =
+          (c : k) • e (l ∘ ((permCoxeterSystem n).wordProd ω).symm) := by
+  induction ω with
+  | nil => exact ⟨1, by simp, by simp⟩
+  | cons r ω ih =>
+    have hinversions := inversions_permCoxeterSystem_wordProd_cons hω
+    simp only [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple] at hl hinversions ⊢
+    set w := (permCoxeterSystem n).wordProd ω with hw
+    have hcartan (a b) (hm : (a, b) ∈ Finset.univ.inversions (transposition r * w)) :
+        A.cartan (l a) (l b) = 0 := by
+      simp only [Finset.mem_inversions, Finset.mem_univ, true_and] at hm
+      exact hl a b hm.1 hm.2
+    obtain ⟨c, hc, hc'⟩ := ih (by simpa using hω.drop 1) fun a b hlt hinv ↦ hcartan a b (by
+      rw [hinversions]
+      exact Finset.mem_insert_of_mem
+        (by simpa only [Finset.mem_inversions, Finset.mem_univ, true_and] using And.intro hlt hinv))
+    have hA := hcartan _ _ (by rw [hinversions]; exact Finset.mem_insert_self _ _)
+    -- On either side of the crossing at `r`, the square of `ψ_r` is the same unit.
+    obtain ⟨t, ht, ht'⟩ := exists_unit_psi_mul_self_mul_e P (l := l ∘ w.symm)
+      (by simpa only [mk_eq_strand, mk_eq_strandSucc, Function.comp_apply] using hA)
+    have hsymm : l ∘ (transposition r * w).symm = (l ∘ w.symm) ∘ transposition r := by
+      rw [Function.comp_assoc, Equiv.Perm.mul_def, Equiv.symm_trans, symm_transposition,
+        Equiv.coe_trans]
+    have hcomm : e (P := P) (l ∘ w.symm) * (ω.map psi).prod = (ω.map psi).prod * e l := by
+      rw [e_mul_psi_prod_wordProd, Function.comp_assoc, ← hw, Equiv.symm_comp_self,
+        Function.comp_id]
+    have hcomm' : e (P := P) (l ∘ w.symm) * psi r =
+        psi r * e ((l ∘ w.symm) ∘ transposition r) := by
+      rw [e_mul_psi, transposition_eq_swap, mk_eq_strand, mk_eq_strandSucc]
+    refine ⟨t * c, ?_, ?_⟩
+    · calc _ = (ω.map psi).reverse.prod *
+            (psi r * psi r * (e (l ∘ w.symm) * (ω.map psi).prod)) := by
+            simp only [hcomm, List.map_cons, List.reverse_cons, List.prod_append, List.prod_cons,
+              List.prod_nil, mul_one, mul_assoc]
+        _ = (t : k) • ((ω.map psi).reverse.prod * (ω.map psi).prod * e l) := by
+            rw [← mul_assoc (psi r * psi r), ht]
+            simp only [smul_mul_assoc, mul_smul_comm, hcomm, mul_assoc]
+        _ = _ := by rw [hc, smul_smul, Units.val_mul]
+    · rw [hsymm]
+      calc _ = psi r * ((ω.map psi).prod * (ω.map psi).reverse.prod * e (l ∘ w.symm)) * psi r := by
+            simp only [hcomm', List.map_cons, List.reverse_cons, List.prod_append, List.prod_cons,
+              List.prod_nil, mul_one, mul_assoc]
+        _ = (c : k) • (psi r * psi r * e ((l ∘ w.symm) ∘ transposition r)) := by
+            simp only [hc', mul_smul_comm, smul_mul_assoc, hcomm', mul_assoc]
+        _ = _ := by rw [ht', smul_smul, Units.val_mul, mul_comm (c : k)]
+
+end Crossings
 
 variable {c d : I}
 
@@ -672,7 +769,6 @@ theorem ker_toMatrix :
     (cornerMatrixEquiv P hcd hA).injective
 
 end Corner
-
 
 
 end TauCeti.KLR.QuiverHeckeAlgebra

@@ -79,6 +79,8 @@ objects only that it vanishes on zero objects and satisfies the degreewise homol
   `TauCeti.AbelianK0.eulerChar_eq_homologyEulerChar`: the two statements above in abelian `K₀`.
 * `TauCeti.AbelianK0.of_kernel_add_of_kernel_of_exact`: for an exact sequence
   `X₁ ⟶ X₂ ⟶ X₃`, `[ker S.g] + [ker S.f] = [X₁]` in abelian `K₀`.
+* `TauCeti.AbelianK0.map_le_add_of_exact`: a homomorphism from abelian `K₀` which is nonnegative on
+  the classes of objects is subadditive on exact sequences `X₁ ⟶ X₂ ⟶ X₃`.
 * `TauCeti.AbelianK0.homologyEulerChar_eq_homologyEulerChar`: the alternating class of the
   cohomology does not depend on the summation range as soon as the cohomology is bounded; the
   terms of the complex need not be.
@@ -299,6 +301,18 @@ kernels. -/
 theorem of_kernel_add_of_kernel_of_exact {S : ShortComplex A} (hS : S.Exact) :
     (of (kernel S.g) : AbelianK0 A) + of (kernel S.f) = of S.X₁ := by
   rw [of_kernel_add_of_kernel, of_eq_zero_of_isZero (S.exact_iff_isZero_homology.1 hS), zero_add]
+
+/-- A homomorphism from abelian `K₀` to an ordered additive monoid which is nonnegative on the
+classes of objects is subadditive on exact sequences `X₁ ⟶ X₂ ⟶ X₃`. The first map need not be a
+monomorphism, nor the second an epimorphism; for a short exact sequence it is additive
+(`TauCeti.AbelianK0.map_of_shortExact`). -/
+theorem map_le_add_of_exact {G : Type*} [AddCommMonoid G] [Preorder G] [IsOrderedAddMonoid G]
+    (f : AbelianK0 A →+ G) (hf : ∀ X : A, 0 ≤ f (of X)) {S : ShortComplex A} (hS : S.Exact) :
+    f (of S.X₂) ≤ f (of S.X₁) + f (of S.X₃) := by
+  rw [← of_kernel_add_of_kernel_of_exact hS, of_eq_of_kernel_add_of_coimage S.g,
+    of_congr (Abelian.coimageIsoImage S.g), of_eq_of_image_add_of_cokernel S.g]
+  simp only [map_add]
+  exact add_le_add (le_add_of_nonneg_right (hf _)) (le_add_of_nonneg_right (hf _))
 
 section CochainComplex
 

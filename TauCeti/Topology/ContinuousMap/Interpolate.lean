@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Monoid
-public import Mathlib.Topology.CompactOpen
+public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
-public import Mathlib.Topology.UnitInterval
 public import TauCeti.Analysis.Convex.Sequence.Interpolation
 public import TauCeti.Analysis.SpecialFunctions.Hat
 import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.Topology.ContinuousMap.Compact
 import TauCeti.Topology.UnitInterval
 
 /-!
@@ -29,6 +27,10 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
   point `k / n`.
 * `TauCeti.le_interpolate_apply`: a lower bound for `f j, …, f k` bounds the interpolation from
   below between `j / n` and `k / n`.
+* `Convex.interpolate_apply_mem`: a convex set that contains the values `f k`, `k ≤ n`, with
+  `|n s - k| < 1` contains the value at `s`.
+* `TauCeti.norm_interpolate_le`: a bound for `|f 0|, …, |f n|` bounds the interpolation.
+* `TauCeti.interpolate_comp_symm`: reversing the sequence reverses the interpolation.
 * `TauCeti.abs_interpolate_apply_sub_eq`: the distance between the interpolation and the step
   function `s ↦ f ⌊n s⌋`.
 * `TauCeti.abs_interpolate_apply_sub_le`: the interpolation is within the largest increment
@@ -39,6 +41,9 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
   converge to it uniformly.
 * `TauCeti.interpolate_apply_eq_linearInterpolate`: the interpolation at speed `n` is the
   interpolation `TauCeti.linearInterpolate` of the sequence on the real line, at the time `n s`.
+* `TauCeti.interpolate_apply_congr`: the value at `s` depends only on the `f k` with `k ≤ ⌈n s⌉`.
+* `TauCeti.abs_interpolate_apply_sub_ceil_le`: the interpolation at `s` is within one increment of
+  the value at the first grid point from `s` on.
 * `TauCeti.interpolate_congr`, `TauCeti.interpolate_mono`: the interpolation depends only on
   `f 0, …, f n`, and is monotone in these values.
 -/
@@ -141,6 +146,40 @@ theorem le_interpolate_apply {n j k : ℕ} {f : ℕ → ℝ} {c : ℝ} (h : ∀ 
     -- the value is an average of two consecutive terms of `f`
     nlinarith [h _ ⟨hjl.trans (Nat.le_succ _), hlk⟩]
 
+/-- The value of the interpolation at `s` belongs to every convex set that contains the values
+`f k`, `k ≤ n`, with `|n s - k| < 1`: for `n ≥ 1`, those at the grid points `k / n` at distance less
+than `1 / n` from `s`, and for `n = 0`, only `f 0`. -/
+theorem _root_.Convex.interpolate_apply_mem {n : ℕ} {f : ℕ → ℝ} {S : Set ℝ}
+    (hS : Convex ℝ S) {s : I} (h : ∀ k ≤ n, |(n : ℝ) * s - k| < 1 → f k ∈ S) :
+    interpolate n f s ∈ S := by
+  -- The value is an average of the terms whose hat function does not vanish at `n s`.
+  have hsum := sum_range_hatFunction_sub_natCast (n := n) (mul_nonneg n.cast_nonneg s.property.1)
+    (mul_le_of_le_one_right n.cast_nonneg s.property.2)
+  rw [← Finset.sum_filter_ne_zero] at hsum
+  have hmem := hS.sum_mem (z := f) (fun _ _ ↦ hatFunction_nonneg _) hsum fun k hk ↦
+    h k (Finset.mem_range_succ_iff.1 (Finset.mem_filter.1 hk).1)
+      (not_le.1 (mt hatFunction_eq_zero_iff.2 (Finset.mem_filter.1 hk).2))
+  rw [Finset.sum_filter_of_ne fun k _ h ↦ left_ne_zero_of_smul h] at hmem
+  simpa only [interpolate_apply, smul_eq_mul, mul_comm] using hmem
+
+/-- A bound for the absolute values of `f 0, …, f n` bounds the norm of the interpolation. -/
+theorem norm_interpolate_le {n : ℕ} {f : ℕ → ℝ} {M : ℝ} (h : ∀ k ≤ n, |f k| ≤ M) :
+    ‖interpolate n f‖ ≤ M := by
+  refine (ContinuousMap.norm_le _ ((abs_nonneg _).trans (h 0 n.zero_le))).2 fun s ↦ ?_
+  rw [← mem_closedBall_zero_iff]
+  exact (convex_closedBall 0 M).interpolate_apply_mem fun k hk _ ↦
+    mem_closedBall_zero_iff.2 (h k hk)
+
+/-- The interpolation of `f 0, …, f n` run backwards is the interpolation of `f n, …, f 0`. -/
+theorem interpolate_comp_symm (n : ℕ) (f : ℕ → ℝ) :
+    (interpolate n f).comp ⟨σ, continuous_symm⟩ = interpolate n fun k ↦ f (n - k) := by
+  ext s
+  rw [ContinuousMap.comp_apply, interpolate_apply, interpolate_apply, ← Finset.sum_range_reflect]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk : k ≤ n := Finset.mem_range_succ_iff.1 hk
+  rw [Nat.add_sub_cancel, ← hatFunction_neg, ContinuousMap.coe_mk, coe_symm_eq, Nat.cast_sub hk]
+  ring_nf
+
 /-- The interpolation at `s` differs from the term `f ⌊n s⌋` at the last grid point up to `s` by the
 fraction `n s - ⌊n s⌋` of the next increment `|f (⌊n s⌋ + 1) - f ⌊n s⌋|`. -/
 theorem abs_interpolate_apply_sub_eq (n : ℕ) (f : ℕ → ℝ) (s : I) :
@@ -190,24 +229,16 @@ theorem tendsto_interpolate (x : C(I, ℝ)) :
   obtain ⟨N, hN, hNδ⟩ := Real.exists_nat_pos_inv_lt hδ
   refine ⟨N, fun n hn ↦ ((ContinuousMap.dist_le (half_pos hε).le).2 fun t ↦ ?_).trans_lt
     (half_lt_self hε)⟩
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
   -- The value at `t` is an average of values of `x` at points at distance less than `1 / n`.
-  have hsum := sum_range_hatFunction_sub_natCast (n := n) (mul_nonneg n.cast_nonneg t.property.1)
-    (mul_le_of_le_one_right n.cast_nonneg t.property.2)
-  rw [← Finset.sum_filter_ne_zero] at hsum
-  have hmem := (convex_closedBall (x t) (ε / 2)).sum_mem
-    (z := fun k : ℕ ↦ x (projIcc 0 1 zero_le_one ((k : ℝ) / n)))
-    (fun _ _ ↦ hatFunction_nonneg _) hsum fun k hk ↦ by
-      refine (hx ?_).le
-      rw [dist_comm]
-      calc _ < 1 / (n : ℝ) := dist_projIcc_div_lt_of_hatFunction_ne_zero (hN.trans_le hn)
-            (Finset.mem_filter.1 hk).2
-        _ ≤ (N : ℝ)⁻¹ := by
-          rw [one_div]
-          exact inv_anti₀ hN0 (by exact_mod_cast hn)
-        _ < δ := hNδ
-  rw [Finset.sum_filter_of_ne fun k _ h ↦ left_ne_zero_of_smul h] at hmem
-  simpa only [interpolate_apply, smul_eq_mul, mul_comm, Metric.mem_closedBall] using hmem
+  refine (convex_closedBall (x t) (ε / 2)).interpolate_apply_mem fun k _ hk ↦
+    Metric.mem_closedBall.2 (hx ?_).le
+  rw [dist_comm]
+  calc _ < 1 / (n : ℝ) := dist_projIcc_div_lt_of_hatFunction_ne_zero (hN.trans_le hn)
+        (mt hatFunction_eq_zero_iff.1 hk.not_ge)
+    _ ≤ (N : ℝ)⁻¹ := by
+      rw [one_div]
+      exact inv_anti₀ (by exact_mod_cast hN) (by exact_mod_cast hn)
+    _ < δ := hNδ
 
 /-- The interpolation starts at `f 0`. -/
 @[simp] theorem interpolate_apply_zero (n : ℕ) (f : ℕ → ℝ) : interpolate n f 0 = f 0 :=
@@ -224,12 +255,30 @@ theorem interpolate_apply_eq_linearInterpolate (n : ℕ) (f : ℕ → ℝ) (s : 
   rw [linearInterpolate_def]
   exact interpolate_apply_of_mem_Icc f (Ico_subset_Icc_self (natCast_mul_mem_Ico_floor n s))
 
+/-- The value of the interpolation at `s` depends only on the values `f k` at the grid points
+`k ≤ ⌈n s⌉`. -/
+theorem interpolate_apply_congr {n : ℕ} {f g : ℕ → ℝ} {s : I}
+    (h : ∀ k ≤ ⌈(n : ℝ) * s⌉₊, f k = g k) : interpolate n f s = interpolate n g s := by
+  have hs : 0 ≤ (n : ℝ) * s := mul_nonneg n.cast_nonneg s.property.1
+  have hfloor := h _ (Nat.floor_le_ceil _)
+  have hceil := h _ le_rfl
+  rw [interpolate_apply_eq_linearInterpolate, interpolate_apply_eq_linearInterpolate]
+  exact (linearInterpolate_le_linearInterpolate hs hfloor.le hceil.le).antisymm
+    (linearInterpolate_le_linearInterpolate hs hfloor.ge hceil.ge)
+
+/-- The interpolation at `s` differs from the value `f ⌈n s⌉` at the first grid point from `s` on by
+at most the increment of `f` between `⌊n s⌋` and `⌈n s⌉`. At a grid point both sides are `0`. -/
+theorem abs_interpolate_apply_sub_ceil_le (n : ℕ) (f : ℕ → ℝ) (s : I) :
+    |interpolate n f s - f ⌈(n : ℝ) * s⌉₊| ≤ |f ⌈(n : ℝ) * s⌉₊ - f ⌊(n : ℝ) * s⌋₊| := by
+  rw [interpolate_apply_eq_linearInterpolate]
+  exact abs_linearInterpolate_sub_le (mul_nonneg n.cast_nonneg s.property.1)
+    (abs_sub_comm _ _).le (by simp)
+
 /-- The interpolation at speed `n` depends only on the values `f 0, …, f n`. -/
 theorem interpolate_congr {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k = g k) :
-    interpolate n f = interpolate n g := by
-  ext s
-  simp only [interpolate_apply]
-  exact Finset.sum_congr rfl fun k hk ↦ by rw [h k (Finset.mem_range_succ_iff.1 hk)]
+    interpolate n f = interpolate n g :=
+  ContinuousMap.ext fun s ↦ interpolate_apply_congr fun k hk ↦
+    h k (hk.trans (Nat.ceil_le.2 (mul_le_of_le_one_right n.cast_nonneg s.property.2)))
 
 /-- The interpolation at speed `n` is monotone in the values `f 0, …, f n`. -/
 theorem interpolate_mono {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k ≤ g k) :
@@ -244,6 +293,12 @@ theorem interpolate_mono {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k ≤
     interpolate 0 f = ContinuousMap.const I (f 0) := by
   ext s
   exact interpolate_apply_of_mul_eq f (by simp)
+
+/-- The interpolation of the negated sequence is the negated interpolation. -/
+@[simp] theorem interpolate_neg (n : ℕ) (f : ℕ → ℝ) :
+    interpolate n (fun k ↦ -f k) = -interpolate n f := by
+  ext s
+  simp only [interpolate_apply, neg_apply, neg_mul, Finset.sum_neg_distrib]
 
 /-- The interpolation of a constant sequence is constant. -/
 @[simp] theorem interpolate_const (n : ℕ) (a : ℝ) :

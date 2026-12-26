@@ -99,7 +99,7 @@ theorem StrictlyDominates.sum_cells_fst_lt {lam μ : n.Partition} (h : lam.Stric
   have hlt := TauCeti.Dominates.twoRhoPairing_lt
     (a := fun i : Fin n ↦ ((ofPartition μ).rowLen i : ℤ))
     (g := fun i : Fin n ↦ ((ofPartition lam).rowLen i : ℤ))
-    (TauCeti.dominates_def.2 (mod_cast TauCeti.dominates_def.1 (hrow.1 hdom))) fun heq ↦
+    (TauCeti.dominates_natCast_iff.2 (hrow.1 hdom)) fun heq ↦
       hne (hdom.antisymm (hrow.2 (Nat.cast_injective.comp_left heq ▸ .refl _)))
   have hlam := twoRhoPairing_rowLen_add lam
   have hμ := twoRhoPairing_rowLen_add μ
