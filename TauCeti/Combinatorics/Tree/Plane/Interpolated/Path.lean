@@ -10,7 +10,7 @@ public import TauCeti.Topology.ContinuousMap.Vervaat
 import TauCeti.Topology.UnitInterval
 
 /-!
-# The Vervaat transform of an interpolated Łukasiewicz path
+# Interpolated Łukasiewicz paths: the Vervaat transform and the reversed word
 
 The Łukasiewicz path `W_0, …, W_n` of a word `w` of length `n`, divided by a scale `c` and
 interpolated linearly, is a continuous path on `[0, 1]`. This file shows that the continuous
@@ -25,6 +25,9 @@ paths whose drift-corrected path has a unique minimum over `[0, 1)`, it can be u
 limits of the interpolated paths of words with `w.sum + 1 = w.length` to limits of the interpolated
 Łukasiewicz paths of plane trees.
 
+The interpolated path of the reversed word is also computed: it reads the increments of the path
+backwards from the time `1`.
+
 ## Main results
 
 * `TauCeti.cyclicShift_interpolate_lukasiewiczPath`: for every word, the cyclic shift by `m / n`
@@ -36,6 +39,8 @@ limits of the interpolated paths of words with `w.sum + 1 = w.length` to limits 
   `w.sum + 1 = w.length` and `0 ≤ c`.
 * `TauCeti.dist_interpolate_lukasiewiczPath_rotate_vervaatIndex_vervaat`: their uniform distance
   is then `c⁻¹`.
+* `TauCeti.interpolate_lukasiewiczPath_reverse_apply`: for every word, the interpolated path of the
+  reversed word in terms of that of the word.
 
 ## References
 
@@ -183,5 +188,19 @@ theorem dist_interpolate_lukasiewiczPath_rotate_vervaatIndex_vervaat
       (by simpa using (ContinuousMap.subtypeVal I).norm_coe_le_norm 1)
   rw [vervaat_interpolate_lukasiewiczPath hsum hc, List.rotate_mod, dist_self_add_right, norm_smul,
     hid, mul_one, Real.norm_of_nonneg (inv_nonneg.2 hc)]
+
+/-- The interpolated path of the reversed word, divided by `c`, at time `s` is the increment of the
+interpolated path of the word, divided by `c`, between the times `1 - s` and `1`. -/
+theorem interpolate_lukasiewiczPath_reverse_apply (w : List ℕ) (c : ℝ) (s : I) :
+    interpolate w.length (fun k ↦ (w.reverse.lukasiewiczPath k : ℝ) / c) s =
+      interpolate w.length (fun k ↦ (w.lukasiewiczPath k : ℝ) / c) 1 -
+        interpolate w.length (fun k ↦ (w.lukasiewiczPath k : ℝ) / c) (σ s) := by
+  have hrev : interpolate w.length (fun k ↦ (w.lukasiewiczPath (w.length - k) : ℝ) / c) s =
+      interpolate w.length (fun k ↦ (w.lukasiewiczPath k : ℝ) / c) (σ s) :=
+    (DFunLike.congr_fun (interpolate_comp_symm w.length fun k ↦ (w.lukasiewiczPath k : ℝ) / c)
+      s).symm
+  simp only [List.lukasiewiczPath_reverse, Int.cast_sub, sub_div]
+  rw [interpolate_sub, interpolate_const, sub_apply, ContinuousMap.const_apply,
+    interpolate_apply_one, hrev]
 
 end TauCeti

@@ -300,6 +300,13 @@ theorem interpolate_mono {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k ≤
   ext s
   simp only [interpolate_apply, neg_apply, neg_mul, Finset.sum_neg_distrib]
 
+/-- The interpolation of the difference of two sequences is the difference of their
+interpolations. -/
+@[simp] theorem interpolate_sub (n : ℕ) (f g : ℕ → ℝ) :
+    interpolate n (fun k ↦ f k - g k) = interpolate n f - interpolate n g := by
+  ext s
+  simp only [interpolate_apply, sub_apply, sub_mul, Finset.sum_sub_distrib]
+
 /-- The interpolation of a constant sequence is constant. -/
 @[simp] theorem interpolate_const (n : ℕ) (a : ℝ) :
     interpolate n (fun _ ↦ a) = ContinuousMap.const I a := by
