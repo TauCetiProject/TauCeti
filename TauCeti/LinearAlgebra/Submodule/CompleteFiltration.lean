@@ -34,6 +34,8 @@ perturbation lemma for complete filtered contractions, where the series need not
 
 ## Main results
 
+* `TauCeti.IsCompleteFiltration.bijOn_of_unit_scalar`: unit scalar action on graded pieces
+  gives a bijection on the initial submodule of a complete separated filtration.
 * `TauCeti.IsCompleteFiltration.bijOn_one_sub`: if `T` raises a complete separated filtration,
   then `1 - T` is bijective on its initial submodule, which may be proper.
 
@@ -273,7 +275,8 @@ theorem mem_succ_of_unit_scalar (n : ℕ) (x : V) (hx : x ∈ J n)
   simpa [smul_smul] using (J (n + 1)).smul_mem (↑(c n)⁻¹ : A) h
 
 include hB in
-/-- Multiplication by the inverse scalar lifts each class on a successive quotient. -/
+/-- If `B` acts by a unit scalar on each successive quotient, it is surjective there:
+every `y ∈ J n` agrees with some `B x` modulo `J (n + 1)` for `x ∈ J n`. -/
 theorem exists_sub_mem_of_unit_scalar (n : ℕ) (y : V) (hy : y ∈ J n) :
     ∃ x ∈ J n, B x - y ∈ J (n + 1) := by
   have h := (J n).smul_mem (↑(c n)⁻¹ : A) hy
@@ -326,27 +329,35 @@ namespace TauCeti.IsCompleteFiltration
 
 variable {F : ℕ → Submodule R M} (hF : IsCompleteFiltration F) (hF0 : F 0 = ⊤)
   {T : Module.End R M} (hT : ∀ n, (F n).map T ≤ F (n + 1))
-include hF hT
+include hF
+
+/-- An endomorphism acting by a unit scalar on each graded piece of a complete separated
+filtration is bijective on its initial submodule, which may be proper. -/
+theorem bijOn_of_unit_scalar (B : Module.End R M) (c : ℕ → Rˣ)
+    (hB : ∀ n, ∀ x ∈ F n, B x - (c n : R) • x ∈ F (n + 1)) :
+    Set.BijOn B (F 0) (F 0) := by
+  have hle := le_comap_of_scalar hF.antitone B (fun n ↦ (c n : R)) hB
+  refine ⟨fun _ hx ↦ hle 0 hx, ?_, hF.surjOn hF.eq_zero_of_forall_mem B hle ?_⟩
+  · rw [Set.injOn_iff_map_eq_zero]
+    intro x hx he
+    apply hF.eq_zero_of_forall_mem
+    intro n
+    induction n with
+    | zero => exact hx
+    | succ n ih =>
+      exact mem_succ_of_unit_scalar B c hB n x ih (by rw [he]; exact (F _).zero_mem)
+  · intro n y hy
+    obtain ⟨x, hx, hxy⟩ := exists_sub_mem_of_unit_scalar B c hB n y hy
+    exact ⟨x, hx, by simpa only [neg_sub] using (F (n + 1)).neg_mem hxy⟩
+
+include hT
 
 /-- If `T` raises a complete separated filtration, then `1 - T` is bijective on `F 0`,
 even when this initial submodule is proper. -/
 theorem bijOn_one_sub : Set.BijOn ⇑(1 - T) (F 0) (F 0) := by
-  have hle (n : ℕ) : (F n).map (1 - T) ≤ F n := by
-    rintro _ ⟨x, hx, rfl⟩
-    rw [LinearMap.sub_apply, one_apply_eq_self]
-    exact (F n).sub_mem hx (hF.antitone n.le_succ (hT n ⟨_, hx, rfl⟩))
-  refine ⟨fun x hx ↦ hle 0 ⟨x, hx, rfl⟩, ?_, hF.surjOn hF.eq_zero_of_forall_mem (1 - T)
-    (fun n ↦ Submodule.map_le_iff_le_comap.mp (hle n)) ?_⟩
-  · rw [Set.injOn_iff_map_eq_zero]
-    intro x hx he
-    have hh : T x = x := (sub_eq_zero.mp he).symm
-    apply hF.eq_zero_of_forall_mem
-    intro n
-    simpa [pow_apply_eq_iterate, Function.iterate_fixed hh] using
-      Module.End.pow_apply_mem_of_map_le hT hx n
-  · intro n z hz
-    refine ⟨z, hz, ?_⟩
-    simpa using hT n ⟨z, hz, rfl⟩
+  apply hF.bijOn_of_unit_scalar (1 - T) (fun _ ↦ 1)
+  intro n x hx
+  simpa [sub_right_comm] using (F (n + 1)).neg_mem (hT n ⟨x, hx, rfl⟩)
 
 include hF0
 /-- **Inverting `1 + T` on a complete filtered module.**  If `T` raises a complete separated
