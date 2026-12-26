@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Unitary
+public import TauCeti.RepresentationTheory.DiscreteSeries.DoubledParameter
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 
 import TauCeti.Algebra.Ring.Int.Units
@@ -23,7 +24,7 @@ a signature, and `l : n → ℤ` an injective ordering map. The structure
    holding for all vectors `v w : H` (restricted to noncompact lowering pairs
    `ε a ≠ ε b ∧ l b < l a`);
 2. the full-Casimir lower bound at the vector `x : H`:
-   `(∑ a, ((l a : ℝ) ^ 2 - (twoRhoOn l (fun _ _ ↦ True) a : ℝ) ^ 2) / 4) * ‖x‖ ^ 2 ≤
+   `(TauCeti.DiscreteSeries.casimirValue l : ℝ) * ‖x‖ ^ 2 ≤
      (⟪x, glRelationCasimir ρ (fun _ _ ↦ True) x⟫_ℂ).re`.
 
 If `Λ : n → ℤ` satisfies the root-count shift identity
@@ -81,10 +82,9 @@ structure IsSignatureAdjointWithCasimirLowerBoundAt (ρ : Matrix n n ℂ →ₗ�
   /-- On noncompact lowering pairs (`ε a ≠ ε b ∧ l b < l a`), `ρ (E a b)` pairs with `ρ (E b a)`
   with sign `-1` for all `v w : H`. -/
   isSignatureAdjointOn : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a ≠ ε b ∧ l b < l a)
-  /-- Full-Casimir lower bound at `x` in terms of `l` and the full signed root-count weight
-  `twoRhoOn l (fun _ _ ↦ True)`. -/
+  /-- Full-Casimir lower bound at `x` in terms of `TauCeti.DiscreteSeries.casimirValue l`. -/
   casimir_le :
-    (∑ a : n, ((l a : ℝ) ^ 2 - (twoRhoOn l (fun _ _ ↦ True) a : ℝ) ^ 2) / 4) * ‖x‖ ^ 2 ≤
+    (DiscreteSeries.casimirValue l : ℝ) * ‖x‖ ^ 2 ≤
       (⟪x, glRelationCasimir ρ (fun _ _ ↦ True) x⟫_ℂ).re
 
 /-- Build `IsSignatureAdjointWithCasimirLowerBoundAt ρ ε l x` from global signature adjointness
@@ -92,7 +92,7 @@ structure IsSignatureAdjointWithCasimirLowerBoundAt (ρ : Matrix n n ℂ →ₗ�
 theorem IsSignatureAdjointWithCasimirLowerBoundAt.of_isSignatureAdjointOn_top
     {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H} {ε : n → Bool} {l : n → ℤ} {x : H}
     (hinner : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True))
-    (hcas : (∑ a : n, ((l a : ℝ) ^ 2 - (twoRhoOn l (fun _ _ ↦ True) a : ℝ) ^ 2) / 4) * ‖x‖ ^ 2 ≤
+    (hcas : (DiscreteSeries.casimirValue l : ℝ) * ‖x‖ ^ 2 ≤
       (⟪x, glRelationCasimir ρ (fun _ _ ↦ True) x⟫_ℂ).re) :
     IsSignatureAdjointWithCasimirLowerBoundAt ρ ε l x :=
   ⟨hinner.mono fun _ _ _ ↦ trivial, hcas⟩
@@ -148,9 +148,7 @@ theorem IsKHighest.sum_card_sq_add_mul_nonneg {ρ : Matrix n n ℂ →ₗ⁅ℂ�
   have hrem_nonpos : (⟪x, rem x⟫_ℂ).re ≤ 0 := by
     simpa only [RCLike.re_to_complex] using
       re_inner_glRelationCasimir_nonpos hbound.isSignatureAdjointOn (fun _ _ h ↦ h.1) x
-  have hval_le :
-      (∑ a : n, ((l a : ℝ) ^ 2 - (twoRhoOn l (fun _ _ ↦ True) a : ℝ) ^ 2) / 4) ≤
-        ∑ a : n, (c a : ℝ) := by
+  have hval_le : (DiscreteSeries.casimirValue l : ℝ) ≤ ∑ a : n, (c a : ℝ) := by
     have hinner_eq : (⟪x, glRelationCasimir ρ (fun _ _ ↦ True) x⟫_ℂ).re =
         (∑ a : n, (c a : ℝ)) * ‖x‖ ^ 2 + 2 * (⟪x, rem x⟫_ℂ).re := by
       rw [hcas_x, inner_add_right, inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K,
@@ -169,6 +167,8 @@ theorem IsKHighest.sum_card_sq_add_mul_nonneg {ρ : Matrix n n ℂ →ₗ⁅ℂ�
       linear_combination (Λ a + ν a) * (hΛ a) + (Λ a + ν a) * (twoRhoOn_top_eq_add l ε a)
     nlinarith [abs_le.mp (abs_twoRhoOn_le l (fun _ _ ↦ True) a), sq_nonneg (l a - 2 * Λ a)]
   have hreal : (0 : ℝ) ≤ ∑ a : n, ((Fintype.card n : ℝ) ^ 2 + (ν a : ℝ) * ((ν a : ℝ) + l a)) := by
+    rw [DiscreteSeries.casimirValue_def] at hval_le
+    push_cast at hval_le
     refine le_trans (sub_nonneg.mpr hval_le) ?_
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_le_sum fun a _ ↦ ?_

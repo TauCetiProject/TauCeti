@@ -48,6 +48,12 @@ positive correspond to the positive vectors satisfying the strict inequalities.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, 2nd ed., Cambridge University Press, 2012,
   §4.5.
 * M. Beck and S. Robins, *Computing the Continuous Discretely*, 2nd ed., Springer, 2015, §§3.2–3.3.
+* C. Defant, the repository `AxiomMath/EnumerativeCombinatorics`
+  (<https://github.com/AxiomMath/EnumerativeCombinatorics>), commit `21382f1`, Apache-2.0. Its file
+  `EnumerativeCombinatorics/Polyhedral/SolutionMonoid.lean` also proves that some coordinate
+  vanishes on all solutions when there is no positive one, and the bijection given by slack
+  variables (`exists_forall_solMonoid_eq_zero_of_not_isPositiveMonoid`,
+  `bijOn_solMonoid_slackMatrix`).
 -/
 
 public section

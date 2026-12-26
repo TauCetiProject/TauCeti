@@ -57,6 +57,11 @@ the elements of `E_Φ`.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, 2nd ed., Cambridge University Press, 2012,
   §4.5.
 * M. Beck and S. Robins, *Computing the Continuous Discretely*, 2nd ed., Springer, 2015, §§3.2–3.3.
+* C. Defant, the repository `AxiomMath/EnumerativeCombinatorics`
+  (<https://github.com/AxiomMath/EnumerativeCombinatorics>), commit `21382f1`, Apache-2.0. Its file
+  `EnumerativeCombinatorics/Polyhedral/SolutionMonoid.lean` also proves the dimension formula and
+  the correspondence between faces and supports, for the cone of rational solutions
+  (`solDim_eq_card_sub_rank`, `exists_orderIso_faces_solCone`).
 -/
 
 public section
@@ -139,16 +144,17 @@ theorem isToricCone_solutionCone [Finite κ] (Φ : Matrix κ ι ℤ) :
       (LinearMap.congr_fun (h.eq_realCharacter
         (φ := LinearMap.proj k ∘ₗ (Φ.map (Int.cast : ℤ → ℝ)).mulVecLin) fun n => by
           simp [r, mulVec, dotProduct]) x).symm
-    refine h.isLatticeRational_iff_exists_dual_image.2 ⟨Finset.univ.image c ∪
-      (Finset.univ.image r ∪ Finset.univ.image fun k => -r k), ?_⟩
+    let s : Finset ((ι → ℤ) →+ ℤ) :=
+      Finset.univ.image c ∪ (Finset.univ.image r ∪ Finset.univ.image fun k => -r k)
+    have hdual (x : ι → ℝ) :
+        x ∈ PointedCone.dual (LinearMap.id : Module.Dual ℝ (ι → ℝ) →ₗ[ℝ] Module.Dual ℝ (ι → ℝ))
+            (h.realCharacter '' (s : Set ((ι → ℤ) →+ ℤ))) ↔
+          (∀ i, 0 ≤ x i) ∧ ∀ k, (Φ.map (Int.cast : ℤ → ℝ) *ᵥ x) k = 0 := by
+      simp [s, or_imp, forall_and, hc, hr]
+      grind
+    refine h.isLatticeRational_iff_exists_dual_image.2 ⟨s, ?_⟩
     ext x
-    simp only [mem_solutionCone, PointedCone.mem_dual, Finset.coe_union, Finset.coe_image,
-      Finset.coe_univ, Set.image_univ, Set.image_union, Set.mem_union, or_imp, forall_and,
-      Set.forall_mem_image, Set.forall_mem_range, map_neg, LinearMap.id_apply,
-      LinearMap.neg_apply, hc, hr, Left.nonneg_neg_iff]
-    refine and_congr Pi.le_def ?_
-    rw [← forall_and, funext_iff]
-    exact forall_congr' fun k => ⟨fun hk => ⟨hk.ge, hk.le⟩, fun hk => le_antisymm hk.2 hk.1⟩
+    simp only [mem_solutionCone, hdual, Pi.le_def, funext_iff, Pi.zero_apply]
   · exact le_antisymm (neg_nonneg.1 (mem_solutionCone.1 hx').1) (mem_solutionCone.1 hx).1
 
 /-- A point `x` of the solution cone can be moved a little inside the cone in the direction of any

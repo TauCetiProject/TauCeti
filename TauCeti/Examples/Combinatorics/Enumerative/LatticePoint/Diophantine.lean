@@ -30,12 +30,13 @@ example (α : Fin 2 → ℕ) :
 -- The solution cone of `a - b = 0` is the ray through `(1, 1)`.
 example (x : Fin 2 → ℝ) :
     x ∈ (!![1, -1] : Matrix (Fin 1) (Fin 2) ℤ).solutionCone ↔ ∃ c : ℝ, 0 ≤ c ∧ x = c • ![1, 1] := by
-  simp only [mem_solutionCone, Pi.le_def, funext_iff, Fin.forall_fin_one, Fin.forall_fin_two]
-  simp only [mulVec, dotProduct, Fin.sum_univ_two]
-  simp only [map_apply, of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one,
-    Pi.zero_apply, Pi.smul_apply, smul_eq_mul, Int.cast_one, Int.cast_neg]
-  exact ⟨fun h => ⟨x 0, h.1.1, by ring, by linarith [h.2]⟩,
-    fun ⟨c, hc, h0, h1⟩ => ⟨⟨by linarith, by linarith⟩, by linarith⟩⟩
+  have key : x ∈ (!![1, -1] : Matrix (Fin 1) (Fin 2) ℤ).solutionCone ↔
+      (0 ≤ x 0 ∧ 0 ≤ x 1) ∧ x 0 = x 1 := by
+    simp [Pi.le_def, funext_iff, Fin.forall_fin_two, mulVec, dotProduct, add_neg_eq_zero]
+  rw [key]
+  refine ⟨fun ⟨⟨h0, _⟩, h⟩ => ⟨x 0, h0, funext (Fin.forall_fin_two.2 ⟨by simp, by simp [h]⟩)⟩, ?_⟩
+  rintro ⟨c, hc, rfl⟩
+  simp [hc]
 
 -- The solution cone of `a - b = 0` has dimension one.
 example : Module.finrank ℝ (Submodule.span ℝ

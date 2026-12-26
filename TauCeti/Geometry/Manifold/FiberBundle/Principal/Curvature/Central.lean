@@ -79,6 +79,8 @@ curvatures of the connections on `P` are exactly the forms `c_L(A) + η` with `�
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing_apply_eq_mpullback`: along a local
+  section `s` of `P`, `c_L(A) = L ∘ s^* F_A`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isClosed_curvaturePairing`: `c_L(A)` is closed.
 * `TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing_add`:
   `c_L(A + a) = c_L(A) + d ⟨L, a⟩_B`.
@@ -179,6 +181,26 @@ theorem curvaturePairing_apply_mfderiv (hA : IsConnectionForm A) (x : ManifoldTo
         (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) =
       L ((gaugeCurvature β A).val x v) :=
   descendedPairing_apply_mfderiv x v
+
+/-- **The central curvature form along a local section.** For a local section `s` of `P`
+differentiable at `x`, `c_L(A)(v₁, v₂) = L ((s^* F_A)(v₁, v₂))` at `x`. -/
+theorem curvaturePairing_apply_eq_mpullback (hA : IsConnectionForm A) {s : ∀ y, P y} {x : B}
+    (hs : MDifferentiableAt IB (IB.prod IG)
+      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) x)
+    (v : Fin 2 → TangentSpace IB x) :
+    (hA.curvaturePairing hβ hL).val x v =
+      L (TauCeti.mpullback (F := EG) IB (IB.prod IG)
+        (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩)
+        (gaugeCurvature β A).val x v) := by
+  -- The projection carries the lifts `ds(v₁)`, `ds(v₂)` back to `v₁`, `v₂`; the base point of `s x`
+  -- is `x` only propositionally, so the form is transported along that equality.
+  have hpt : ∀ (y : B), y = x → ∀ w : Fin 2 → EB,
+      (hA.curvaturePairing hβ hL).val y w = (hA.curvaturePairing hβ hL).val x w := by
+    rintro _ rfl w
+    rfl
+  rw [TauCeti.mpullback_apply, ← curvaturePairing_apply_mfderiv (hβ := hβ) (hL := hL) hA]
+  refine .symm ((hpt _ (ManifoldTotalSpace.proj_homeomorph G x _) _).trans ?_)
+  exact congrArg _ (funext fun i ↦ ManifoldTotalSpace.mfderiv_proj_mfderiv_homeomorph_mk hs _)
 
 /-- **The central curvature form pulls back to an exact form.** Since `L` kills brackets, the
 pullback of `c_L(A)` to the total space is `d(L ∘ A)`. The one-form `L ∘ A` is in general not

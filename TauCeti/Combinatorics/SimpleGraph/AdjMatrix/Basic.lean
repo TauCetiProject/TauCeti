@@ -90,6 +90,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
   the minors of the adjacency matrix along a family of two or three vertices.
+* `SimpleGraph.det_submatrix_adjMatrix`: a principal minor of the adjacency matrix is the signed
+  number of the permutations that move exactly the given vertices, each to a neighbour.
 * `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
   `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_two`,
   `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_three`: the principal minors of the adjacency
@@ -512,6 +514,31 @@ theorem det_submatrix_adjMatrix_of_card_eq_three {s : Finset V} (hs : #s = 3) :
   simp [pairwise_fin_succ_iff, Fin.forall_fin_succ, G.adj_comm (f 1) (f 0),
     G.adj_comm (f 2) (f 0), G.adj_comm (f 2) (f 1)]
   tauto
+
+open Equiv.Perm in
+/-- A principal minor of the adjacency matrix is the signed number of the permutations that move
+exactly the given vertices, each to a neighbour. -/
+theorem det_submatrix_adjMatrix [Fintype V] (s : Finset V) :
+    ((G.adjMatrix R).submatrix ((↑) : s → V) (↑)).det =
+      ∑ σ : Equiv.Perm V with (∀ x, σ x ≠ x → G.Adj x (σ x)) ∧ σ.supportFinset = s,
+        ((sign σ : ℤ) : R) := by
+  simp only [det_apply', submatrix_apply, adjMatrix_apply, Fintype.prod_boole, mul_ite, mul_one,
+    mul_zero, ← sum_filter]
+  -- Extend a permutation of `s` to the vertices outside `s` by the identity.
+  refine sum_bij (fun τ _ ↦ ofSubtype τ) (fun τ hτ ↦ ?_)
+    (fun _ _ _ _ h ↦ ofSubtype_injective h) (fun σ hσ ↦ ?_) fun τ _ ↦ by rw [sign_ofSubtype]
+  · have hτ (x : s) : G.Adj (τ x) x := (mem_filter.mp hτ).2 x
+    have hne (x : V) (hx : x ∈ s) : G.Adj x (ofSubtype τ x) := by
+      rw [ofSubtype_apply_of_mem τ hx]
+      exact (hτ ⟨x, hx⟩).symm
+    have hmem (x : V) (hx : x ∈ (ofSubtype τ).supportFinset) : x ∈ s :=
+      ((mem_supportFinset_ofSubtype x τ).mp hx).1
+    exact mem_filter.mpr ⟨mem_univ _, fun x hx ↦ hne x (hmem x (mem_supportFinset_iff.mpr hx)),
+      Subset.antisymm hmem fun x hx ↦ mem_supportFinset_iff.mpr (hne x hx).ne'⟩
+  · obtain ⟨-, hσG, rfl⟩ := mem_filter.mp hσ
+    refine ⟨σ.subtypePermOfSupportFinset, mem_filter.mpr ⟨mem_univ _, fun x ↦ ?_⟩,
+      ofSubtype_subtypePerm _ fun _ ↦ mem_supportFinset_iff.mpr⟩
+    exact (hσG x (mem_supportFinset_iff.mp x.property)).symm
 
 end Principal
 

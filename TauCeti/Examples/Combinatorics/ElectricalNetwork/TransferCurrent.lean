@@ -10,9 +10,9 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Tactic.FinCases
+public import TauCeti.Combinatorics.ElectricalNetwork.Complete
 public import TauCeti.Combinatorics.ElectricalNetwork.TransferCurrent
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.CommuteTime
-public import TauCeti.Examples.Combinatorics.ElectricalNetwork.EdgeResistance
 
 /-!
 # Transfer currents on small networks
@@ -21,11 +21,10 @@ The transfer current `Y(e, f) = c(f) (v_e(f.1) - v_e(f.2))`
 (`TauCeti.ElectricalNetwork.transferCurrent`), computed on complete graphs, on a weighted
 triangle and on a triangle with a pendant edge.
 
-* On the unit complete graph on `n` vertices
-  (`TauCeti.Examples.ElectricalNetworkEdgeResistance.complete`), the voltage of the unit current
-  from `a` to `b ≠ a` is `2/n` at `a`, `0` at `b` and `1/n` elsewhere. Hence `Y(e, e) = 2/n` for
-  every edge `e`, `Y(e, f) = ± 1/n` for edges sharing one vertex, and `Y(e, f) = 0` for disjoint
-  edges.
+* On the unit complete graph on `n` vertices, the network `(⊤ : SimpleGraph V).unitNetwork`, the
+  voltage of the unit current from `a` to `b ≠ a` is `2/n` at `a`, `0` at `b` and `1/n` elsewhere.
+  Hence `Y(e, e) = 2/n` for every edge `e`, `Y(e, f) = ± 1/n` for edges sharing one vertex, and
+  `Y(e, f) = 0` for disjoint edges.
 * Unit triangle, the complete graph on three vertices: `Y((0, 1), (0, 1)) = 2/3`, which is
   `R(0 ↔ 1)` by `TauCeti.ElectricalNetwork.transferCurrent_self`, `Y((0, 1), (1, 2)) = -1/3` and
   `Y((0, 1), (1, 0)) = -2/3`. The projection identity at `e = (0, 1)`, `f = (1, 2)`, written over
@@ -58,7 +57,7 @@ open Finset
 
 namespace TauCeti.Examples.ElectricalNetworkTransferCurrent
 
-open TauCeti ElectricalNetwork ElectricalNetworkCommuteTime ElectricalNetworkEdgeResistance
+open TauCeti ElectricalNetwork ElectricalNetworkCommuteTime
 
 /-! ### Unit complete graphs -/
 
@@ -69,18 +68,17 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- On the unit complete graph the conductance-weighted sum of differences at `x` is the plain sum
 of the differences, since the term `y = x` vanishes. -/
 private theorem sum_cond_complete_mul (f : V → ℝ) (x : V) :
-    ∑ y, (complete V).cond x y * (f y - f x) = ∑ y, (f y - f x) := by
+    ∑ y, (⊤ : SimpleGraph V).unitNetwork.cond x y * (f y - f x) = ∑ y, (f y - f x) := by
   refine Finset.sum_congr rfl fun y _ => ?_
   rcases eq_or_ne x y with rfl | hxy
   · simp
-  · simp [complete_cond, hxy]
+  · simp [SimpleGraph.unitNetwork_cond, hxy]
 
-/-- **Voltages of the unit complete graph.** On the unit complete graph on `n` vertices
-  (`TauCeti.Examples.ElectricalNetworkEdgeResistance.complete`), the
+/-- **Voltages of the unit complete graph.** On the unit complete graph on `n` vertices, the
 voltage of the unit current from `a` to `b ≠ a` is `2/n` at `a`, `0` at `b` and `1/n` at every
 other vertex. -/
 theorem voltage_complete {a b : V} (hab : a ≠ b) (x : V) :
-    (complete V).voltage a b x =
+    (⊤ : SimpleGraph V).unitNetwork.voltage a b x =
       (1 + (if x = a then 1 else 0) - (if x = b then 1 else 0)) / Fintype.card V := by
   have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨a⟩).ne'
   set W : V → ℝ := fun x => (1 + (if x = a then 1 else 0) - (if x = b then 1 else 0)) /
@@ -92,8 +90,8 @@ theorem voltage_complete {a b : V} (hab : a ≠ b) (x : V) :
       Finset.card_univ, nsmul_eq_mul, mul_one]
     field_simp
     ring
-  refine congrFun ((complete V).voltage_eq_of_harmonicAt (W := W)
-    preconnected_complete (fun x hx => ?_) ?_ ?_) x
+  refine congrFun ((⊤ : SimpleGraph V).unitNetwork.voltage_eq_of_harmonicAt (W := W)
+    (by simp) (fun x hx => ?_) ?_ ?_) x
   · simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hx
     rw [harmonicAt_def, sum_cond_complete_mul, Finset.sum_sub_distrib, hsum]
     simp only [W, hx.1, hx.2, ite_false, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
@@ -107,12 +105,11 @@ theorem voltage_complete {a b : V} (hab : a ≠ b) (x : V) :
     field_simp
     ring
 
-/-- **Transfer currents of the unit complete graph.** On the unit complete graph on `n` vertices
-  (`TauCeti.Examples.ElectricalNetworkEdgeResistance.complete`),
+/-- **Transfer currents of the unit complete graph.** On the unit complete graph on `n` vertices,
 `Y((a, b), (x, y)) = ([x = a] - [x = b] - [y = a] + [y = b]) / n`. Both sides vanish when `a = b` or
 `x = y`. -/
 theorem transferCurrent_complete (a b x y : V) :
-    (complete V).transferCurrent (a, b) (x, y) =
+    (⊤ : SimpleGraph V).unitNetwork.transferCurrent (a, b) (x, y) =
       ((if x = a then 1 else 0) - (if x = b then 1 else 0) - (if y = a then 1 else 0) +
         (if y = b then 1 else 0)) / Fintype.card V := by
   rcases eq_or_ne a b with rfl | hab
@@ -120,23 +117,24 @@ theorem transferCurrent_complete (a b x y : V) :
   rcases eq_or_ne x y with rfl | hxy
   · simp
   rw [transferCurrent_apply, voltage_complete hab, voltage_complete hab]
-  simp only [complete_cond, hxy, ite_false, one_mul]
+  simp only [SimpleGraph.unitNetwork_cond, SimpleGraph.top_adj, ne_eq, hxy, not_false_eq_true,
+    ite_true, one_mul]
   ring
 
 /-- On the unit complete graph on `n` vertices every edge has `Y(e, e) = R(a ↔ b) = 2/n`. -/
 theorem transferCurrent_complete_self {a b : V} (hab : a ≠ b) :
-    (complete V).transferCurrent (a, b) (a, b) = 2 / Fintype.card V := by
-  rw [transferCurrent_self, effResistance_complete hab]
-  simp [complete_cond, hab]
+    (⊤ : SimpleGraph V).unitNetwork.transferCurrent (a, b) (a, b) = 2 / Fintype.card V := by
+  rw [transferCurrent_self, SimpleGraph.effResistance_unitNetwork_top hab]
+  simp [SimpleGraph.unitNetwork_cond, hab]
 
 end Complete
 
 /-! ### The unit triangle -/
 
 /-- The unit triangle is the unit complete graph on three vertices. -/
-theorem unitTriangle_eq_complete : unitTriangle = complete (Fin 3) := by
+theorem unitTriangle_eq_complete : unitTriangle = (⊤ : SimpleGraph (Fin 3)).unitNetwork := by
   ext i j
-  fin_cases i <;> fin_cases j <;> norm_num [unitTriangle_cond, complete_cond]
+  fin_cases i <;> fin_cases j <;> norm_num [unitTriangle_cond, SimpleGraph.unitNetwork_cond]
 
 /-- The unit triangle has `Y((0, 1), (0, 1)) = 2/3`. -/
 theorem transferCurrent_unitTriangle_zero_one_zero_one :
@@ -170,19 +168,19 @@ theorem sum_transferCurrent_mul_transferCurrent_unitTriangle :
 
 /-- Every edge of the unit `K₄` has `Y(e, e) = 1/2`. -/
 theorem transferCurrent_complete_fin_four_self {a b : Fin 4} (hab : a ≠ b) :
-    (complete (Fin 4)).transferCurrent (a, b) (a, b) = 1 / 2 := by
+    (⊤ : SimpleGraph (Fin 4)).unitNetwork.transferCurrent (a, b) (a, b) = 1 / 2 := by
   rw [transferCurrent_complete_self hab]
   norm_num
 
 /-- Two edges of the unit `K₄` sharing the vertex `0`: `Y((0, 1), (0, 2)) = 1/4`. -/
 theorem transferCurrent_complete_fin_four_zero_one_zero_two :
-    (complete (Fin 4)).transferCurrent (0, 1) (0, 2) = 1 / 4 := by
+    (⊤ : SimpleGraph (Fin 4)).unitNetwork.transferCurrent (0, 1) (0, 2) = 1 / 4 := by
   rw [transferCurrent_complete]
   norm_num
 
 /-- Two disjoint edges of the unit `K₄`: `Y((0, 1), (2, 3)) = 0`. -/
 theorem transferCurrent_complete_fin_four_zero_one_two_three :
-    (complete (Fin 4)).transferCurrent (0, 1) (2, 3) = 0 := by
+    (⊤ : SimpleGraph (Fin 4)).unitNetwork.transferCurrent (0, 1) (2, 3) = 0 := by
   rw [transferCurrent_complete]
   norm_num
 
@@ -194,8 +192,8 @@ def edgesK4 : Fin 6 → Fin 4 × Fin 4 :=
 edges meeting `01` in one vertex give `4 · (1/4)² = 1/4`, the edge `23` gives `0` and the edge `01`
 itself gives `(1/2)² = 1/4`, for a total of `1/2 = Y(e, e)`. -/
 theorem sum_transferCurrent_mul_transferCurrent_complete_fin_four :
-    ∑ i, (complete (Fin 4)).transferCurrent (0, 1) (edgesK4 i) *
-        (complete (Fin 4)).transferCurrent (edgesK4 i) (0, 1) = 1 / 2 := by
+    ∑ i, (⊤ : SimpleGraph (Fin 4)).unitNetwork.transferCurrent (0, 1) (edgesK4 i) *
+        (⊤ : SimpleGraph (Fin 4)).unitNetwork.transferCurrent (edgesK4 i) (0, 1) = 1 / 2 := by
   norm_num [Fin.sum_univ_six, edgesK4, transferCurrent_complete]
 
 /-! ### A weighted triangle -/
