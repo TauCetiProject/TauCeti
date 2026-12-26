@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.Coxeter.Parabolic.RightCoset
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
 import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
 
 /-!
@@ -95,32 +94,27 @@ theorem weylChamber_subset_leviDominantChamber_iff {w : P.weylGroup} :
 
 /-- **The cone of weights dominant for the Levi subgroup is the union of the Weyl chambers of
 Kostant's representatives**, `X^{+,M} = ⋃_{w ∈ ^MW} w C`, boundary weights included. A weight `x`
-dominant for the Levi subgroup is `w λ` for a dominant weight `λ` and the minimal representative
-`w` of a coset of the stabilizer of `λ`. The inversions of `w⁻¹` are then the positive roots
-pairing negatively with `x`, so `w⁻¹` keeps the simple roots of `J` positive: `w` is a Kostant
-representative. -/
+dominant for the Levi subgroup lies in `w C` for the element `w` such that the inversions of `w⁻¹`
+are the positive roots pairing negatively with `x`
+(`TauCeti.existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg`). So `w⁻¹` keeps the simple roots
+of `J` positive: `w` is a Kostant representative. -/
 theorem biUnion_weylChamber_eq_leviDominantChamber :
     ⋃ w ∈ {w : P.weylGroup | (weylCoxeterSystem P b).IsMinimalCosetRep J w⁻¹},
       weylChamber P b w = P.leviDominantChamber b J := by
   refine subset_antisymm
     (iUnion₂_subset fun w hw ↦ weylChamber_subset_leviDominantChamber_iff.mpr hw) fun x hx ↦ ?_
-  have := P.finite_weylGroup_of_base b
-  have := P.flip_isReduced
-  obtain ⟨v, hv⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b x
-  -- `x = w λ` for the dominant weight `λ = v x`, with `w` the minimal element of `v⁻¹ W_λ`.
-  obtain ⟨w, ⟨hw, hwx⟩, -⟩ := existsUnique_isMinimalCosetRep_smul_eq hv v⁻¹
-  rw [inv_smul_smul] at hwx
-  have hinv := setOf_isPos_and_coroot'_smul_neg_eq_inversions_inv hv hw
-  rw [hwx] at hinv
-  refine mem_iUnion₂.mpr ⟨w, isMinimalCosetRep_iff_forall_mem_isPos.mpr fun j hj ↦ ?_, ?_⟩
-  · -- A simple root of `J` pairs nonnegatively with `x`, so it is not an inversion of `w⁻¹`.
+  -- The positive roots pairing negatively with `x` are the inversions of `u`; `u x` is dominant.
+  obtain ⟨u, hu, -⟩ := existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg P b x
+  refine mem_iUnion₂.mpr ⟨u⁻¹, isMinimalCosetRep_iff_forall_mem_isPos.mpr fun j hj ↦ ?_, ?_⟩
+  · -- A simple root of `J` pairs nonnegatively with `x`, so it is not an inversion of `u`.
+    rw [inv_inv]
     by_contra hneg
-    have hmem : (j : ι) ∈ inversions P b w⁻¹ :=
+    have hmem : (j : ι) ∈ inversions P b u :=
       (mem_inversions P b _ _).mpr ⟨b.isPos_of_mem_support j.property, hneg⟩
-    rw [← hinv, mem_ofPred_eq] at hmem
+    rw [hu, mem_ofPred_eq] at hmem
     exact (mem_leviDominantChamber.mp hx j hj).not_gt hmem.2
-  · rw [mem_weylChamber, ← hwx, inv_smul_smul]
-    exact hv
+  · rw [mem_weylChamber, inv_inv]
+    exact (inversions_eq_setOf_isPos_and_coroot'_neg_iff.mp hu).1
 
 end Criterion
 

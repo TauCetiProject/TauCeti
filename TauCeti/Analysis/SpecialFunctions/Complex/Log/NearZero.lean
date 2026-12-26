@@ -21,6 +21,8 @@ cut. This is the estimate that makes a logarithmic singularity `log z · f(z)` n
 
 * `Complex.norm_log_le_abs_log_norm_add_pi`: `‖log z‖ ≤ |Real.log ‖z‖| + π`.
 * `Complex.tendsto_mul_log_nhds_zero`: `z log z → 0` as `z → 0`.
+* `Complex.eq_zero_of_tendsto_mul_log_nhdsGT_zero`: if `c log t` converges as `t → 0⁺`, then
+  `c = 0`.
 -/
 
 public section
@@ -46,5 +48,14 @@ theorem tendsto_mul_log_nhds_zero : Tendsto (fun z : ℂ ↦ z * log z) (𝓝 0)
   refine squeeze_zero_norm (fun z ↦ ?_) hlim
   rw [norm_mul, abs_mul, abs_norm, mul_comm Real.pi, ← mul_add]
   exact mul_le_mul_of_nonneg_left (norm_log_le_abs_log_norm_add_pi z) (norm_nonneg z)
+
+/-- A logarithmic singularity cannot be cancelled by a constant factor: if `c log t` converges as
+`t → 0⁺`, then `c = 0`. -/
+theorem eq_zero_of_tendsto_mul_log_nhdsGT_zero {c d : ℂ}
+    (h : Tendsto (fun t : ℝ ↦ c * (Real.log t : ℂ)) (𝓝[>] 0) (𝓝 d)) : c = 0 := by
+  by_contra hne
+  have h := (continuous_re.tendsto _).comp (h.const_mul c⁻¹)
+  refine not_tendsto_nhds_of_tendsto_atBot Real.tendsto_log_nhdsGT_zero _ (h.congr fun t ↦ ?_)
+  simp [← mul_assoc, inv_mul_cancel₀ hne]
 
 end Complex

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.WeightIdeal
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
@@ -37,7 +38,8 @@ every weight `λ` and every `q`.
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_mem_span_vermaRelations_iff`: for `q ≠ 0` the
-  negative half embeds into `M(λ)`.
+  negative half embeds into `M(λ)`, and so does the negative part `U_A⁻` of the integral form
+  (`mem_span_vermaRelations_iff_of_mem_integralFormNegative`).
 * `TauCeti.QuantizedEnvelopingAlgebra.vermaVector_ne_zero`: the highest vector of `M(λ)` is nonzero,
   for `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.finrank_weightSpace`:
@@ -274,6 +276,23 @@ theorem negativeHalf_mem_span_vermaRelations_iff (hq : q ≠ 0) (x : H) :
   refine ⟨fun h => ?_, fun h => by rw [h, map_zero]; exact zero_mem _⟩
   have h0 := highestProj_mul_eq_zero (lam := lam) hq h 1
   rwa [one_mul, highestProj_negativeHalf] at h0
+
+open scoped LaurentPolynomial in
+/-- The negative part `U_A⁻` of the integral form embeds into the Verma module over a field `K` with
+an algebra structure over `ℤ[v, v⁻¹]`: an element of `U_A⁻` lies in the left ideal of the Verma
+relations only when it is zero. -/
+theorem mem_span_vermaRelations_iff_of_mem_integralFormNegative [Algebra ℤ[T;T⁻¹] K]
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralFormNegative D K) :
+    x ∈ Submodule.span (QuantizedEnvelopingAlgebra D (laurentParameter K))
+        (vermaRelations D (laurentParameter K) lam) ↔ x = 0 := by
+  have hle : integralFormNegative D K ≤
+      (negativeHalf D (laurentParameter K)).range.restrictScalars ℤ[T;T⁻¹] := by
+    rw [range_negativeHalf]
+    exact integralFormNegative_le_adjoin_f D K
+  obtain ⟨z, rfl⟩ := hle hx
+  refine ⟨fun h => ?_, fun h => h ▸ zero_mem _⟩
+  exact (congrArg _ ((negativeHalf_mem_span_vermaRelations_iff
+    (laurentParameter_ne_zero K) z).mp h)).trans (map_zero (negativeHalf D (laurentParameter K)))
 
 namespace VermaModule
 

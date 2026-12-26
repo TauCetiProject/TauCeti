@@ -286,6 +286,12 @@ theorem extDeriv_smul (s : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
       ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) * x + s • extDeriv R S x := by
   simp [extDeriv]
 
+/-- The exterior derivative commutes with multiplication by a scalar whose Kähler differential
+vanishes. -/
+theorem extDeriv_smul_of_D_eq_zero {s : S} (hs : KaehlerDifferential.D R S s = 0)
+    (x : ExteriorAlgebra S Ω[S⁄R]) : extDeriv R S (s • x) = s • extDeriv R S x := by
+  rw [extDeriv_smul, hs, map_zero, zero_mul, zero_add]
+
 /-- The logarithmic differential `u⁻¹ du` of a unit `u` is closed: its exterior derivative is
 `du⁻¹ ∧ du = -u⁻² du ∧ du = 0`. -/
 theorem extDeriv_units_inv_smul_ι_D (u : Sˣ) :

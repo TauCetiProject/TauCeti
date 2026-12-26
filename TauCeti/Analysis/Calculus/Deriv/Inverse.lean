@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
@@ -102,10 +101,7 @@ theorem Function.LeftInverse.deriv_pos {f g : ℝ → ℝ} (hgf : LeftInverse g 
     intro h0
     rw [h0, mul_zero] at hcomp
     exact zero_ne_one (hcomp.unique hid)
-  rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne convex_univ
-    (fun u _ ↦ (hf u).hasDerivAt.hasDerivWithinAt) (fun u _ ↦ hne u) with h | h
-  · exact absurd h₀ (h x₀ (mem_univ _)).not_gt
-  · exact h x (mem_univ _)
+  exact TauCeti.deriv_pos_of_deriv_ne_zero hne h₀ x
 
 /-- If `x ↦ x + d x` is inverted on the left by `x ↦ x + d' x`, for differentiable real functions
 `d` and `d'`, then `0 < 1 + deriv d x` everywhere as soon as this holds at one point. -/

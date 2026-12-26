@@ -81,6 +81,8 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   `TauCeti.InternalGrading.koszulTwist_one_eq_negOnePow_smul`, and
   `TauCeti.InternalGrading.koszulTwist_one_smul_eq_negOnePow_smul`: the twist acts by the Koszul
   scalar (or unit sign on an additive group or module action) on each homogeneous piece.
+* `TauCeti.InternalGrading.koszulTwist_mem_of_isHomogeneous`: the twist preserves every
+  homogeneous submodule.
 * `TauCeti.InternalGrading.koszulTwist_comp` and
   `TauCeti.InternalGrading.koszulTwist_koszulTwist_add`: twists compose by adding the twist
   parameters.
@@ -107,7 +109,9 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   `LinearMap.IsHomogeneous.isHomogeneous_range`: the kernel and the image of a homogeneous
   map are homogeneous submodules.
 * `LinearMap.IsHomogeneous.map_piece_eq_inf_range`: a homogeneous map of degree `r` carries the
-  degree-`p` piece onto the degree-`(p + r)` part of its image.
+  degree-`p` piece onto the degree-`(p + r)` part of its image. Without cancellation of
+  degrees, use `LinearMap.IsHomogeneous.map_piece_eq_inf_range_of_injective` or
+  `LinearMap.IsHomogeneous.map_piece_eq_inf_range_of_degree_zero`.
 * `LinearMap.IsHomogeneous.exists_mem_range_eq_of_comp_eq`: a homogeneous element of the image of
   a homogeneous map, fixed by a projection compatible with the map, lifts to a homogeneous element
   of the image of the matching projection.
@@ -579,6 +583,33 @@ theorem _root_.LinearMap.IsHomogeneous.coe_pieceEquiv_symm_apply
     ((he.pieceEquiv p).symm x : M) = e.symm x.val := by
   rw [LinearMap.IsHomogeneous.pieceEquiv, LinearEquiv.ofSubmodules_symm_apply]
 
+/-- A homogeneous linear map whose degree `r` shifts degrees injectively carries the degree-`p`
+piece onto the elements of its image of degree `p + r`. When addition of degrees is cancellative,
+this is `LinearMap.IsHomogeneous.map_piece_eq_inf_range`. -/
+theorem _root_.LinearMap.IsHomogeneous.map_piece_eq_inf_range_of_injective
+    {ι : Type*} [DecidableEq ι] [Add ι]
+    {ℳ : ι → Submodule R M} {𝓝 : ι → Submodule R N}
+    [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝓝] {g : M →ₗ[R] N} {r : ι}
+    (hg : LinearMap.IsHomogeneous g ℳ 𝓝 r) (hr : Function.Injective (· + r)) (p : ι) :
+    (ℳ p).map g = 𝓝 (p + r) ⊓ _root_.LinearMap.range g := by
+  refine le_antisymm (fun _ ⟨x, hx, hgx⟩ ↦ ⟨hgx ▸ hg.map_mem hx, x, hgx⟩) ?_
+  rintro y ⟨hy, x, rfl⟩
+  refine ⟨DirectSum.decompose ℳ x p, SetLike.coe_mem _, ?_⟩
+  have h := DirectSum.map_decompose_shift ℳ 𝓝 g.toAddMonoidHom (· + r) hr
+    (fun _ _ hx ↦ hg.map_mem hx) p x
+  exact h.trans (DirectSum.decompose_of_mem_same 𝓝 hy)
+
+/-- A homogeneous linear map of degree zero carries the degree-`p` piece onto the elements of its
+image of degree `p`. Addition of degrees need be neither associative nor cancellative. -/
+theorem _root_.LinearMap.IsHomogeneous.map_piece_eq_inf_range_of_degree_zero
+    {ι : Type*} [DecidableEq ι] [AddZeroClass ι]
+    {ℳ : ι → Submodule R M} {𝓝 : ι → Submodule R N}
+    [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝓝] {g : M →ₗ[R] N}
+    (hg : LinearMap.IsHomogeneous g ℳ 𝓝 0) (p : ι) :
+    (ℳ p).map g = 𝓝 p ⊓ _root_.LinearMap.range g := by
+  simpa only [add_zero] using hg.map_piece_eq_inf_range_of_injective
+    (fun _ _ h ↦ by simpa only [add_zero] using h) p
+
 section Decompose
 
 variable {ι : Type*} [DecidableEq ι] [AddRightCancelMonoid ι]
@@ -618,11 +649,8 @@ theorem _root_.LinearMap.IsHomogeneous.map_piece_eq_inf_range {g : M →ₗ[R] N
     {ℳ : ι → Submodule R M} [DirectSum.Decomposition ℳ]
     {𝓝 : ι → Submodule R N} [DirectSum.Decomposition 𝓝]
     (hg : LinearMap.IsHomogeneous g ℳ 𝓝 r) (p : ι) :
-    (ℳ p).map g = 𝓝 (p + r) ⊓ _root_.LinearMap.range g := by
-  refine le_antisymm (fun _ ⟨x, hx, hgx⟩ ↦ ⟨hgx ▸ hg.map_mem hx, x, hgx⟩) ?_
-  rintro y ⟨hy, x, rfl⟩
-  exact ⟨DirectSum.decompose ℳ x p, SetLike.coe_mem _, by
-    rw [hg.map_decompose, DirectSum.decompose_of_mem_same 𝓝 hy]⟩
+    (ℳ p).map g = 𝓝 (p + r) ⊓ _root_.LinearMap.range g :=
+  hg.map_piece_eq_inf_range_of_injective (add_left_injective r) p
 
 /-- **Homogeneous lifts through a map compatible with projections.** Let `f` be homogeneous of
 degree `r`, and let `P` and `Q` be degree-zero homogeneous endomorphisms with
@@ -1014,6 +1042,16 @@ theorem InternalGrading.koszulTwist_mem_piece (G : InternalGrading R M ℤ) {x :
     koszulTwist G q x ∈ G.piece e := by
   rw [InternalGrading.koszulTwist_apply_of_mem G hx q]
   exact Submodule.smul_mem _ _ hx
+
+/-- The Koszul twist preserves every homogeneous submodule. -/
+theorem InternalGrading.koszulTwist_mem_of_isHomogeneous (G : InternalGrading R M ℤ)
+    {p : Submodule R M} (hp : DirectSum.SetLike.IsHomogeneous G.piece p) (q : ℤ) {x : M}
+    (hx : x ∈ p) : koszulTwist G q x ∈ p := by
+  classical
+  rw [← DirectSum.sum_support_decompose G.piece x, map_sum]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  rw [koszulTwist_apply_of_mem G (DirectSum.decompose G.piece x i).property q]
+  exact Submodule.smul_mem _ _ (hp i hx)
 
 /-- The Koszul twist of the grading of a decomposition `ℳ` preserves each piece `ℳ k`. -/
 theorem InternalGrading.koszulTwist_mem_ofDecomposition (ℳ : ℤ → Submodule R M)

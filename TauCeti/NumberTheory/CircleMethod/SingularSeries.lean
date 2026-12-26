@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.EulerProduct.Summable
 public import Mathlib.Analysis.PSeries
 import TauCeti.Algebra.Order.BigOperators.OneSubOneDivSq
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Data.Int.MulPred
 
 /-!
 # The singular series of the three-primes problem
@@ -25,6 +26,15 @@ The `q`-th term is multiplicative in `q`, vanishes off the squarefree integers, 
 `φ(q)⁻²` uniformly in `N`, so the series converges absolutely and has an Euler product whose factor
 at `p` is `1 - (p - 1)⁻²` if `p ∣ N` and `1 + (p - 1)⁻³` otherwise.
 
+For nonzero `N` the distinct prime divisors of `|N|` determine the series. Each such prime
+multiplies `𝔖(1)` by a correction `1 - 1/(p² - 3p + 3)` in `[0, 1)`. Thus `𝔖(1)` is the sharp
+uniform upper bound and is attained precisely at `±1`. The correction at `2` vanishes
+for even nonzero `N`. At `N = 0`, every prime divides `N`, so the finite product does not apply.
+
+The finite formula recasts the classical Euler product of Davenport and Vaughan as a
+modification of the product at `1`. The denominators in the local quotients are the
+strictly positive factors at `1`, so the formula also covers even nonzero `N`.
+
 ## Main definitions
 
 * `TauCeti.singularSeriesTerm N q`: the term `μ(q) c_q(N) / φ(q)³`.
@@ -35,11 +45,27 @@ at `p` is `1 - (p - 1)⁻²` if `p ∣ N` and `1 + (p - 1)⁻³` otherwise.
 
 * `TauCeti.ofReal_singularSeriesTerm`: the term in `ℂ` is `μ(q) c_q(N) / φ(q)³`.
 * `TauCeti.abs_singularSeriesTerm_le`: `|μ(q) c_q(N) / φ(q)³| ≤ φ(q)⁻²`.
-* `TauCeti.singularSeries_hasProd`: the Euler product of `𝔖(N)`.
+* `TauCeti.abs_singularSeriesTerm_of_squarefree`: for squarefree `q` the absolute term
+  equals `φ(gcd(N, q)) / φ(q)³`.
+* `TauCeti.abs_singularSeriesTerm_le_abs_singularSeriesTerm_zero_left`: the absolute terms
+  are largest at `N = 0`, where `TauCeti.abs_singularSeriesTerm_zero_left` evaluates them
+  as `μ(q)² / φ(q)²`.
+* `TauCeti.sum_abs_singularSeriesTerm_le_tsum_abs_singularSeriesTerm_zero_left`,
+  `TauCeti.tendstoUniformly_sum_abs_singularSeriesTerm`: a common bound for finite sums
+  of absolute values and uniform convergence of the absolute series in `N`.
+* `TauCeti.singularSeries_hasProd`: the Euler product of `𝔖(N)`. At `N = 1`,
+  `TauCeti.singularSeriesEulerFactor_one_left` gives the factor `1 + (p - 1)⁻³`.
 * `TauCeti.singularSeries_eq_zero_of_even`: `𝔖(N) = 0` for even `N`, the factor at `2` being `0`.
 * `TauCeti.one_le_singularSeries_of_odd`, `TauCeti.singularSeries_lower_bound_of_odd`:
   `1 ≤ 𝔖(N)` for odd `N`, so `𝔖` is bounded below by a positive constant on the odd integers.
-* `TauCeti.exists_abs_singularSeries_le`: `𝔖(N)` is bounded uniformly in `N`.
+* `TauCeti.singularSeries_eq_singularSeries_one_mul_prod_primeFactors`: the finite correction to
+  `𝔖(1)` for `N ≠ 0`.
+* `TauCeti.singularSeries_nonneg`, `TauCeti.singularSeries_le_singularSeries_one`,
+  `TauCeti.singularSeries_lt_singularSeries_one_of_natAbs_ne_one`,
+  `TauCeti.singularSeries_eq_singularSeries_one_iff`: the sharp bounds and the maximizers.
+* `TauCeti.singularSeries_div_two_hasProd_of_odd`: the product over odd primes for `𝔖(N)/2`
+  with `N` odd.
+* `TauCeti.singularSeries_three`: the value `𝔖(3) = (2/3) 𝔖(1)`.
 * `TauCeti.exists_abs_sum_singularSeriesTerm_sub_le`: truncating the series at `q ≤ Q` costs
   `O(Q^{-1/2})`, uniformly in `N` and in the real cutoff `Q > 0`.
 
@@ -211,6 +237,60 @@ theorem summable_norm_singularSeriesTerm (N : ℤ) :
 theorem summable_singularSeriesTerm (N : ℤ) : Summable (singularSeriesTerm N) :=
   (summable_abs_singularSeriesTerm N).of_abs
 
+/-! ### Uniform absolute convergence
+
+At `N = 0` the signed terms sum to zero and each squarefree modulus contributes its
+largest possible absolute term. The sum of these absolute values controls every finite
+subsum for every integer, independently of the order of the moduli.
+-/
+
+/-- At squarefree moduli the absolute value of the term is exactly
+`φ(gcd(N, q)) / φ(q)³`. In particular it is insensitive to the signs of the Möbius values. -/
+theorem abs_singularSeriesTerm_of_squarefree (N : ℤ) {q : ℕ} (hq : Squarefree q) :
+    |singularSeriesTerm N q| = ((Int.gcd N q).totient : ℝ) / (q.totient : ℝ) ^ 3 := by
+  rw [← Real.norm_eq_abs, ← Complex.norm_real, ofReal_singularSeriesTerm, norm_mul, norm_div]
+  -- Both numerator factors are Ramanujan sums, at 1 and at N.
+  rw [← ramanujanSum_one_right]
+  simp only [norm_ramanujanSum_of_squarefree hq, Int.one_gcd, Nat.totient_one, Nat.cast_one,
+    norm_pow, Complex.norm_natCast, div_mul_eq_mul_div, one_mul]
+
+/-- The absolute term at zero is `1 / φ(q)²` on squarefree moduli and zero elsewhere.
+The formula also holds at `q = 0` with the convention that division by zero gives zero. -/
+theorem abs_singularSeriesTerm_zero_left (q : ℕ) :
+    |singularSeriesTerm 0 q| = (μ q : ℝ) ^ 2 / (q.totient : ℝ) ^ 2 := by
+  rw [← Int.cast_pow, ArithmeticFunction.moebius_sq]
+  split_ifs with hq
+  · have hφ : (0 : ℝ) < q.totient := by
+      exact_mod_cast Nat.totient_pos.mpr (Nat.pos_of_ne_zero hq.ne_zero)
+    rw [abs_singularSeriesTerm_of_squarefree 0 hq, Int.gcd_zero_left, Int.natAbs_natCast,
+      Int.cast_one]
+    field_simp
+  · simp [singularSeriesTerm_eq_zero_of_not_squarefree 0 hq]
+
+/-- For every modulus `q`, the absolute term at an integer `N` is at most the absolute term
+at `0`. These bounds are summable over `q` by `summable_abs_singularSeriesTerm`. -/
+theorem abs_singularSeriesTerm_le_abs_singularSeriesTerm_zero_left (N : ℤ) (q : ℕ) :
+    |singularSeriesTerm N q| ≤ |singularSeriesTerm 0 q| := by
+  rw [abs_singularSeriesTerm_zero_left]
+  exact abs_singularSeriesTerm_le_moebius_sq_div N q
+
+/-- The sum of absolute values over any finite set of moduli is bounded by the full
+absolute sum at zero, independently of the integer and of the set of moduli. -/
+theorem sum_abs_singularSeriesTerm_le_tsum_abs_singularSeriesTerm_zero_left (N : ℤ)
+    (s : Finset ℕ) : ∑ q ∈ s, |singularSeriesTerm N q| ≤ ∑' q, |singularSeriesTerm 0 q| :=
+  (sum_le_sum fun q _ ↦ abs_singularSeriesTerm_le_abs_singularSeriesTerm_zero_left N q).trans
+    ((summable_abs_singularSeriesTerm 0).sum_le_tsum s fun _ _ ↦ abs_nonneg _)
+
+/-- The series of absolute values converges uniformly over the integers as the finite set
+of moduli increases to include every natural number. -/
+theorem tendstoUniformly_sum_abs_singularSeriesTerm :
+    TendstoUniformly (fun (s : Finset ℕ) (N : ℤ) ↦ ∑ q ∈ s, |singularSeriesTerm N q|)
+      (fun N ↦ ∑' q, |singularSeriesTerm N q|) atTop := by
+  refine tendstoUniformly_tsum (f := fun q N ↦ |singularSeriesTerm N q|)
+    (summable_abs_singularSeriesTerm 0) fun q N ↦ ?_
+  rw [Real.norm_eq_abs, abs_abs]
+  exact abs_singularSeriesTerm_le_abs_singularSeriesTerm_zero_left N q
+
 /-! ### The singular series -/
 
 /-- The singular series `𝔖(N) = ∑_{q ≥ 1} μ(q) c_q(N) / φ(q)³` of the three-primes problem. -/
@@ -320,15 +400,161 @@ theorem singularSeries_lower_bound_of_odd :
     ∃ c : ℝ, 0 < c ∧ ∀ N : ℤ, Odd N → c ≤ singularSeries N :=
   ⟨1, one_pos, fun _ ↦ one_le_singularSeries_of_odd⟩
 
-/-! ### Uniform bounds -/
+/-! ### The finite correction at the prime divisors
 
-/-- `𝔖(N)` is bounded uniformly in `N`. -/
-theorem exists_abs_singularSeries_le : ∃ C : ℝ, ∀ N : ℤ, |singularSeries N| ≤ C := by
-  refine ⟨∑' q, weight q, fun N ↦ ?_⟩
-  rw [singularSeries_def, ← Real.norm_eq_abs]
-  exact (norm_tsum_le_tsum_norm (summable_norm_singularSeriesTerm N)).trans
-    ((summable_norm_singularSeriesTerm N).tsum_le_tsum (abs_singularSeriesTerm_le_weight N)
-      summable_weight)
+For a prime `p ∣ N`, the quotient of the factors at `N` and at `1` is
+`(1 - 1/(p - 1)²) / (1 + 1/(p - 1)³)`. Multiplying top and bottom by `(p - 1)³`
+gives `p(p - 1)(p - 2) / (p(p² - 3p + 3))`. After cancelling `p` the numerator
+is one less than the denominator. In particular the quotient at `2` is zero.
+-/
+
+/-- At `N = 1` the Euler factor is `1 + (p - 1)⁻³`. This identity extends to all natural
+`p`, since at `p = 1` both branches of the definition give `1`. -/
+@[simp]
+theorem singularSeriesEulerFactor_one_left (p : ℕ) :
+    singularSeriesEulerFactor 1 p = 1 + 1 / ((p : ℝ) - 1) ^ 3 := by
+  by_cases hp : p = 1 <;> simp [singularSeriesEulerFactor_def, Int.natCast_dvd, hp]
+
+private theorem singularSeriesEulerFactor_one_left_pos (p : Nat.Primes) :
+    0 < singularSeriesEulerFactor 1 p := by
+  have hp : (1 : ℝ) < (p : ℕ) := by exact_mod_cast p.prop.one_lt
+  rw [singularSeriesEulerFactor_one_left]
+  positivity
+
+/-- The multiplier that replaces the factor at a prime not dividing the argument by
+the factor at a prime dividing it. -/
+private def singularSeriesCorrection (p : ℕ) : ℝ :=
+  1 - 1 / ((p : ℝ) ^ 2 - 3 * p + 3)
+
+private theorem singularSeriesCorrection_def (p : ℕ) :
+    singularSeriesCorrection p = 1 - 1 / ((p : ℝ) ^ 2 - 3 * p + 3) :=
+  (rfl)
+
+private theorem singularSeriesCorrection_mem_Ico (p : ℕ) :
+    singularSeriesCorrection p ∈ Set.Ico (0 : ℝ) 1 := by
+  have h : (1 : ℝ) ≤ (p : ℝ) ^ 2 - 3 * p + 3 := by
+    exact_mod_cast Int.one_le_sq_sub_three_mul_add_three p
+  have hpos := zero_lt_one.trans_le h
+  rw [singularSeriesCorrection_def]
+  exact ⟨sub_nonneg.mpr ((div_le_one hpos).mpr h), sub_lt_self _ (one_div_pos.mpr hpos)⟩
+
+private theorem singularSeriesEulerFactor_div_of_dvd {N : ℤ} (p : Nat.Primes)
+    (hp : ((p : ℕ) : ℤ) ∣ N) :
+    singularSeriesEulerFactor N p / singularSeriesEulerFactor 1 p = singularSeriesCorrection p := by
+  have hsub : (0 : ℝ) < (p : ℕ) - 1 := sub_pos.mpr (by exact_mod_cast p.prop.one_lt)
+  have hden : (0 : ℝ) < (p : ℝ) ^ 2 - 3 * p + 3 := by
+    exact_mod_cast zero_lt_one.trans_le (Int.one_le_sq_sub_three_mul_add_three p)
+  rw [singularSeriesCorrection_def, one_sub_div hden.ne',
+    div_eq_div_iff (singularSeriesEulerFactor_one_left_pos p).ne' hden.ne']
+  rw [singularSeriesEulerFactor_one_left, singularSeriesEulerFactor_def, ite_eq_left hp]
+  field_simp
+  ring
+
+/-- For an integer `N ≠ 0`, `𝔖(N) = 𝔖(1) ∏_{p ∣ N} (1 - 1 / (p² - 3p + 3))`, where the product
+runs over the distinct prime divisors of `|N|`. At `N = 0` the set of prime factors is empty but
+the series vanishes, so the formula would give the wrong value. -/
+theorem singularSeries_eq_singularSeries_one_mul_prod_primeFactors {N : ℤ} (hN : N ≠ 0) :
+    singularSeries N = singularSeries 1 *
+      ∏ p ∈ N.natAbs.primeFactors, (1 - 1 / ((p : ℝ) ^ 2 - 3 * p + 3)) := by
+  -- Identify the exceptional primes in the index type of the Euler product.
+  -- Nat.Primes is defined as the subtype of naturals satisfying Nat.Prime.
+  let s : Finset Nat.Primes := N.natAbs.primeFactors.subtype Nat.Prime
+  have hmem (p : Nat.Primes) : p ∈ s ↔ ((p : ℕ) : ℤ) ∣ N := by
+    refine mem_subtype.trans ?_
+    rw [Nat.mem_primeFactors_of_ne_zero (Int.natAbs_ne_zero.mpr hN),
+      Int.natCast_dvd, and_iff_right p.prop]
+  -- Only the factors at 1 must be nonzero on this set.
+  have hprod := (singularSeries_hasProd 1).congr_cofinite₀ (s := s)
+    (g := fun p : Nat.Primes ↦ singularSeriesEulerFactor N p)
+    (fun p _ ↦ (singularSeriesEulerFactor_one_left_pos p).ne') (fun p hp ↦ by
+      rw [singularSeriesEulerFactor_one_left, singularSeriesEulerFactor_def,
+        ite_eq_right (mt (hmem p).mpr hp)])
+  -- Write the quotient of finite products as a product of local quotients.
+  rw [(singularSeries_hasProd N).unique hprod, ← prod_div_distrib]
+  refine congrArg (singularSeries 1 * ·) ?_
+  simp_rw [← singularSeriesCorrection_def]
+  calc
+    _ = ∏ p ∈ s, singularSeriesCorrection p :=
+      prod_congr rfl fun p hp ↦ singularSeriesEulerFactor_div_of_dvd p ((hmem p).mp hp)
+    _ = _ := prod_subtype_of_mem singularSeriesCorrection
+      fun _ hp ↦ Nat.prime_of_mem_primeFactors hp
+
+/-! ### Sharp bounds -/
+
+/-- The singular series is nonnegative on all integers, including zero. -/
+theorem singularSeries_nonneg (N : ℤ) : 0 ≤ singularSeries N := by
+  rcases Int.even_or_odd N with hN | hN
+  · exact (singularSeries_eq_zero_of_even hN).ge
+  · exact zero_le_one.trans (one_le_singularSeries_of_odd hN)
+
+/-- Away from the two units, the singular series is strictly below its value at `1`. -/
+theorem singularSeries_lt_singularSeries_one_of_natAbs_ne_one {N : ℤ} (hN : N.natAbs ≠ 1) :
+    singularSeries N < singularSeries 1 := by
+  have hpos : 0 < singularSeries 1 :=
+    zero_lt_one.trans_le (one_le_singularSeries_of_odd odd_one)
+  rcases eq_or_ne N 0 with rfl | h0
+  · rwa [singularSeries_zero]
+  have hne := Int.natAbs_ne_zero.mpr h0
+  have hlarge : 1 < N.natAbs := by omega
+  obtain ⟨p, hp⟩ := Nat.nonempty_primeFactors.mpr hlarge
+  rw [singularSeries_eq_singularSeries_one_mul_prod_primeFactors h0]
+  simp_rw [← singularSeriesCorrection_def]
+  apply mul_lt_of_lt_one_right hpos
+  -- The whole product is at most the single correction at p, even if that correction is zero.
+  have hanti := prod_anti_set_of_le_one₀ (fun q ↦ (singularSeriesCorrection_mem_Ico q).1)
+    (fun q ↦ (singularSeriesCorrection_mem_Ico q).2.le)
+  exact (hanti (singleton_subset_iff.mpr hp)).trans_lt
+    (by simpa only [prod_singleton] using (singularSeriesCorrection_mem_Ico p).2)
+
+/-- The singular series takes its value at `1` precisely at `1` and `-1`. -/
+@[simp]
+theorem singularSeries_eq_singularSeries_one_iff {N : ℤ} :
+    singularSeries N = singularSeries 1 ↔ N.natAbs = 1 := by
+  constructor
+  · intro h
+    by_contra hn
+    exact (singularSeries_lt_singularSeries_one_of_natAbs_ne_one hn).ne h
+  intro h
+  have h0 : N ≠ 0 := Int.natAbs_ne_zero.mp (by omega)
+  rw [singularSeries_eq_singularSeries_one_mul_prod_primeFactors h0, h, Nat.primeFactors_one,
+    prod_empty, mul_one]
+
+/-- The value at `1` is a sharp upper bound for the singular series on all integers. -/
+theorem singularSeries_le_singularSeries_one (N : ℤ) : singularSeries N ≤ singularSeries 1 := by
+  rcases eq_or_ne N.natAbs 1 with h | h
+  · exact (singularSeries_eq_singularSeries_one_iff.mpr h).le
+  · exact (singularSeries_lt_singularSeries_one_of_natAbs_ne_one h).le
+
+/-! ### The product over odd primes and the value at 3 -/
+
+/-- For odd `N`, the product of the Euler factors at the primes `p ≥ 3` converges to `𝔖(N) / 2`.
+The omitted factor at `2` equals `2`. -/
+theorem singularSeries_div_two_hasProd_of_odd {N : ℤ} (hN : Odd N) :
+    HasProd (fun p : {p : Nat.Primes // 3 ≤ (p : ℕ)} ↦ singularSeriesEulerFactor N p.val)
+      (singularSeries N / 2) := by
+  let two : Nat.Primes := ⟨2, Nat.prime_two⟩
+  -- Divide out the factor at 2, leaving the odd prime factors unchanged.
+  have hprod := (singularSeries_hasProd N).div₀ (hasProd_ite_eq two (2 : ℝ)) two_ne_zero
+  apply (hasProd_subtype_iff_mulIndicator (s := {p : Nat.Primes | 3 ≤ (p : ℕ)})
+    (f := fun p : Nat.Primes ↦ singularSeriesEulerFactor N p)).mpr
+  refine hprod.congr_fun fun p ↦ ?_
+  by_cases hp : p = two
+  · subst p
+    have htwo : two ∉ {p : Nat.Primes | 3 ≤ (p : ℕ)} := by decide
+    rw [Set.mulIndicator_of_notMem htwo, ite_eq_left rfl]
+    norm_num [two, singularSeriesEulerFactor_two_of_odd hN]
+  · have hp2 : (p : ℕ) ≠ 2 := mt (Nat.Primes.coe_nat_inj p two).mp hp
+    have hp3 := p.prop.odd_iff.mp (p.prop.odd_of_ne_two hp2)
+    simp [hp3, hp]
+
+/-- `𝔖(3) = (2/3) 𝔖(1)`: the Euler factor at the prime `3` is `3/4` instead of `9/8`, and all
+the others agree. -/
+theorem singularSeries_three : singularSeries 3 = 2 / 3 * singularSeries 1 := by
+  rw [singularSeries_eq_singularSeries_one_mul_prod_primeFactors (by decide : (3 : ℤ) ≠ 0)]
+  norm_num [Nat.prime_three.primeFactors]
+  ring
+
+/-! ### Uniform bounds -/
 
 /-- Truncating the singular series at `q ≤ Q` costs `O(Q^{-1/2})`, uniformly in `N` and in the real
 cutoff `Q > 0`. -/
@@ -372,5 +598,19 @@ example : singularSeriesTerm 1 2 = 1 := by
 example : singularSeriesTerm 6 3 = -1 / 4 := by
   rw [singularSeriesTerm_prime 6 Nat.prime_three]
   norm_num
+
+-- The usual normalization puts the factor at 2 outside the infinite product.
+example : singularSeries 1 =
+    2 * ∏' p : {p : Nat.Primes // 3 ≤ (p : ℕ)}, (1 + 1 / ((p.val : ℝ) - 1) ^ 3) := by
+  have h := (singularSeries_div_two_hasProd_of_odd odd_one).tprod_eq
+  simp only [singularSeriesEulerFactor_one_left] at h
+  rw [h, mul_div_cancel₀ _ two_ne_zero]
+
+-- Neither the sign nor the multiplicity of the prime divisor changes the series.
+example : singularSeries (-9) = singularSeries 3 := by
+  rw [singularSeries_eq_singularSeries_one_mul_prod_primeFactors (by decide : (-9 : ℤ) ≠ 0),
+    singularSeries_eq_singularSeries_one_mul_prod_primeFactors (by decide : (3 : ℤ) ≠ 0)]
+  have h : (-9 : ℤ).natAbs = (3 : ℤ).natAbs ^ 2 := by decide
+  rw [h, Nat.primeFactors_pow _ two_ne_zero]
 
 end TauCeti

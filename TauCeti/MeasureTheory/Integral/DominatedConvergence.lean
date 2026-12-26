@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import TauCeti.Topology.Algebra.Indicator
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -18,7 +19,8 @@ measure zero, the pointwise hypotheses supply the almost-everywhere hypotheses o
 convergence theorem. It also records the convergence of integrals against cutoffs
 which equal one on a closed ball and are supported in shrinking larger balls, and against cutoffs
 which equal one on balls exhausting a normed space, the vanishing of the integral of an
-integrable function outside growing balls or over growing superlevel sets, as well as
+integrable function outside growing balls or over growing superlevel sets, the convergence of
+integrals over sets converging pointwise almost everywhere, as well as
 convergence after removing a shrinking neighbourhood of zero from an integrable function
 vanishing at zero, and the convergence
 of interval integrals `∫ Φ(t, y_i(t)) dt` of a continuous function along maps `y_i` which converge
@@ -51,10 +53,18 @@ the integral of the paired sum.
   to one on `ball 0 (R i)` with `R i → ∞` tend to the integral over the whole space.
 * `TauCeti.tendsto_setIntegral_compl_ball`: the integral of an integrable function outside
   `ball x R` tends to zero as `R → ∞`.
+* `TauCeti.exists_pos_eventually_setIntegral_compl_ball_lt`: if integrals converge in total and on
+  every ball to those of an integrable function, then for every `ε > 0` they are eventually less
+  than `ε` outside some ball. For nonnegative functions this says that no mass escapes to infinity.
 * `TauCeti.tendsto_setIntegral_setOf_le`: the integral of an integrable function over the
   superlevel set `{R ≤ ν}` of a measurable function `ν` tends to zero as `R → ∞`.
 * `TauCeti.tendsto_integral_abs_gt`: removing a shrinking neighbourhood of zero recovers the
   integral of an integrable function vanishing at zero.
+* `MeasureTheory.tendsto_setIntegral_of_eventually_mem_iff`: if the sets `S u` eventually lie in
+  a measurable set on which `g` is integrable, and almost every point eventually lies in `S u`
+  exactly when it lies in `S₀`, the integrals of `g` over `S u` tend to the integral over `S₀`.
+* `TauCeti.tendsto_integral_min_one_abs_div_mul_atTop`: the integrals of `min 1 (|t| / L) * f t`
+  over the real line tend to `0` as `L → ∞`.
 * `TauCeti.tendsto_intervalIntegral_comp_of_tendsto_of_norm_le`,
   `TauCeti.tendsto_intervalIntegral_comp_of_tendsto`: for continuous `Φ`, the integrals
   `∫_{t₁}^{t₂} Φ(t, y_i(t)) dt` converge when the `y_i` converge pointwise and `Φ` is bounded
@@ -392,6 +402,41 @@ theorem tendsto_integral_abs_gt {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     filter_upwards [eventually_lt_nhds (abs_pos.mpr hx)] with ε hε
     simp only [indicator_apply, mem_ofPred_eq, ite_eq_left hε]
 
+/-- The integral of `min 1 (|t| / L) * f t` tends to `0` as `L → ∞`. For `f = ‖ψ ·‖` this is the
+part of `ψ` removed by the triangular cutoff `(1 - |t| / L)⁺`. No integrability is needed: if
+`min 1 |t| * f t` is not integrable, then by convention the integrals are `0` for all `L ≥ 1`. -/
+theorem tendsto_integral_min_one_abs_div_mul_atTop (f : ℝ → ℝ) (μ : Measure ℝ) :
+    Tendsto (fun L ↦ ∫ t, min 1 (|t| / L) * f t ∂μ) atTop (𝓝 0) := by
+  by_cases hf : Integrable (fun t ↦ min 1 |t| * f t) μ
+  · -- For `L ≥ 1` the integrand is dominated by the one at `L = 1`.
+    refine tendsto_integral_zero_of_dominated_convergence hf.norm ?_ (.of_forall fun t ↦ ?_)
+    · filter_upwards [eventually_ge_atTop 1] with L hL
+      refine .of_forall fun t ↦ ?_
+      rw [norm_mul, norm_mul]
+      refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+      rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+      exact min_le_min_left _ (div_le_self (abs_nonneg t) hL)
+    · have h : Tendsto (fun L : ℝ ↦ |t| / L) atTop (𝓝 0) :=
+        tendsto_const_nhds.div_atTop tendsto_id
+      simpa using ((tendsto_const_nhds (x := (1 : ℝ))).min h).mul_const (f t)
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with L hL
+    refine (integral_undef fun h ↦ hf ?_).symm
+    have hL₀ : 0 < L := one_pos.trans_le hL
+    -- The quotient `min 1 |t| / min 1 (|t| / L)` is at most `L`.
+    refine (h.bdd_mul (f := fun t ↦ min 1 |t| / min 1 (|t| / L)) (c := L)
+      (by fun_prop : Measurable fun t : ℝ ↦
+        min 1 |t| / min 1 (|t| / L)).aestronglyMeasurable (.of_forall fun t ↦ ?_)).congr
+      (.of_forall fun t ↦ ?_)
+    · rw [Real.norm_of_nonneg (by positivity)]
+      refine div_le_of_le_mul₀ (by positivity) hL₀.le ?_
+      rw [mul_min_of_nonneg _ _ hL₀.le, mul_one, mul_div_cancel₀ _ hL₀.ne']
+      exact min_le_min_right _ hL
+    · rcases eq_or_ne t 0 with rfl | ht
+      · simp
+      · have : min 1 (|t| / L) ≠ 0 := (lt_min one_pos (by positivity)).ne'
+        field_simp
+
 /-- **Dominated convergence for shrinking cutoffs.** Let `f : α → E` be measurable, and let the
 cutoffs `ψ h : E → ℝ`, for `h > 0`, be measurable with absolute value at most one, equal to one
 on `closedBall x r` and vanishing off `ball x (r + h)`. If `g` is integrable on
@@ -482,6 +527,47 @@ theorem tendsto_setIntegral_compl_ball {X F : Type*} [PseudoMetricSpace X] [Meas
     simp
   simpa only [hset] using tendsto_setIntegral_setOf_le (ν := fun y ↦ dist y x) hg
     (continuous_id.dist continuous_const).measurable
+
+/-- **Set integrals over pointwise converging sets.** If the sets `S u` are eventually measurable
+and lie in a measurable set `T` on which `g` is integrable, and almost every point eventually lies
+in `S u` exactly when it lies in `S₀`, then the integrals of `g` over `S u` tend to the integral
+over `S₀`. -/
+theorem _root_.MeasureTheory.tendsto_setIntegral_of_eventually_mem_iff {ι X F : Type*}
+    [MeasurableSpace X] [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure X} {l : Filter ι}
+    [l.IsCountablyGenerated] {S : ι → Set X} {S₀ T : Set X} {g : X → F}
+    (hS : ∀ᶠ u in l, MeasurableSet (S u)) (hS₀ : MeasurableSet S₀) (hT : MeasurableSet T)
+    (hg : IntegrableOn g T μ) (hST : ∀ᶠ u in l, S u ⊆ T)
+    (h : ∀ᵐ p ∂μ, ∀ᶠ u in l, (p ∈ S u ↔ p ∈ S₀)) :
+    Tendsto (fun u ↦ ∫ p in S u, g p ∂μ) l (𝓝 (∫ p in S₀, g p ∂μ)) := by
+  rw [← integral_indicator hS₀]
+  refine (tendsto_integral_filter_of_dominated_convergence (fun p ↦ ‖T.indicator g p‖)
+    ((hS.and hST).mono fun u hu ↦
+      ((hg.mono_set hu.2).integrable_indicator hu.1).aestronglyMeasurable)
+    (hST.mono fun u hu ↦ .of_forall fun p ↦ norm_indicator_le_of_subset hu g p)
+    (hg.integrable_indicator hT).norm
+    (h.mono fun p hp ↦ tendsto_indicator_apply_of_eventually_mem_iff hp)).congr' ?_
+  filter_upwards [hS] with u hu using integral_indicator hu
+
+/-- **Integrals outside a large ball.** Let `f i` be integrable real functions whose integrals tend
+to that of an integrable `ρ`, and whose integrals over every ball `ball x R` tend to that of `ρ`.
+Then for every `ε > 0` there is a ball about `x` outside which the integrals of the `f i` are
+eventually less than `ε`. For nonnegative `f i` this says that no mass escapes to infinity. -/
+theorem exists_pos_eventually_setIntegral_compl_ball_lt {X ι : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {l : Filter ι} {f : ι → X → ℝ}
+    {ρ : X → ℝ} (hf : ∀ i, Integrable (f i) μ) (hρ : Integrable ρ μ)
+    (hfρ : Tendsto (fun i ↦ ∫ y, f i y ∂μ) l (𝓝 (∫ y, ρ y ∂μ))) (x : X)
+    (hball : ∀ R, Tendsto (fun i ↦ ∫ y in ball x R, f i y ∂μ) l (𝓝 (∫ y in ball x R, ρ y ∂μ)))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ R > 0, ∀ᶠ i in l, ∫ y in (ball x R)ᶜ, f i y ∂μ < ε := by
+  -- Outside a large ball `ρ` has integral less than `ε / 2`.
+  obtain ⟨R, hR, hR0⟩ := (((tendsto_setIntegral_compl_ball hρ x).eventually
+    (gt_mem_nhds (half_pos hε))).and (eventually_gt_atTop 0)).exists
+  have hρR := integral_add_compl (measurableSet_ball (x := x) (ε := R)) hρ
+  refine ⟨R, hR0, ?_⟩
+  filter_upwards [(hball R).eventually (lt_mem_nhds (by linarith :
+      ∫ y, ρ y ∂μ - ε / 2 < ∫ y in ball x R, ρ y ∂μ)),
+    hfρ.eventually (gt_mem_nhds (by linarith : ∫ y, ρ y ∂μ < ∫ y, ρ y ∂μ + ε / 2))] with i h1 h2
+  linarith [integral_add_compl (measurableSet_ball (x := x) (ε := R)) (hf i)]
 
 /-- **Dominated convergence for bounded continuous functions of converging maps.** Let
 `Φ : ℝ × V → E` be continuous, and let the maps `y i : ℝ → V` be eventually continuous on

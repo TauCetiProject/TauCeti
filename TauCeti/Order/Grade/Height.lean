@@ -25,6 +25,8 @@ grading from a function that rises by one along covers is `GradeMinOrder.ofCovBy
 * `GradeOrder.isCatenary`: an order graded by `ℕ` is catenary.
 * `TauCeti.krullDim_Icc_eq_grade_sub_grade`: the length of the interval `[a, b]` is the difference
   of the grades.
+* `TauCeti.grade_top_sub_grade_eq_coheight`: in an order with a greatest element, the grade of `⊤`
+  minus the grade of `a` is the coheight of `a`.
 * `TauCeti.grade_eq_height`: the grade is the height.
 * `GradeMinOrder.grade_eq_grade`, `GradeMinOrder.subsingleton_nat`: gradings are unique.
 
@@ -63,6 +65,14 @@ theorem krullDim_Icc_eq_grade_sub_grade {P : Type*} [PartialOrder P] [GradeOrder
     Order.krullDim (Set.Icc a b) = ((grade ℕ b - grade ℕ a : ℕ) : WithBot ℕ∞) := by
   obtain ⟨s, rfl, rfl⟩ := Order.IsCatenary.exists_covBy_series hab
   rw [Order.IsCatenary.krullDim_Icc_eq_length, s.length_eq_grade_last_sub_grade_head]
+
+/-- In a partial order graded by `ℕ` with a greatest element, the difference between the grade of
+`⊤` and the grade of `a` is the coheight of `a`. In particular it does not depend on the grading. -/
+theorem grade_top_sub_grade_eq_coheight {P : Type*} [PartialOrder P] [OrderTop P] [GradeOrder ℕ P]
+    (a : P) : ((grade ℕ (⊤ : P) - grade ℕ a : ℕ) : ℕ∞) = Order.coheight a := by
+  have h := krullDim_Icc_eq_grade_sub_grade (le_top : a ≤ ⊤)
+  rw [Set.Icc_top, ← Order.coheight_eq_krullDim_Ici] at h
+  exact WithBot.coe_injective (by rw [h, WithBot.coe_natCast])
 
 /-- The grade of an element of an order graded by `ℕ`, with minimal elements in grade zero, is its
 height. -/
