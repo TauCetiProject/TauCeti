@@ -93,8 +93,9 @@ private lemma homologyCoefficients_of_isSMulRegular {N : ModuleCat.{u} A} (hr : 
       IsSMulRegular ((P.homologyCoefficients 0).obj N) r := by
   have hS := hr.smulShortComplex_shortExact
   have hmap (n : ℤ) (y : (P.homologyCoefficients n).obj N) :
-      (P.homologyCoefficients n).map (ModuleCat.smulShortComplex N r).f y = r • y :=
-    HomologicalComplex.homologyCoefficients_map_smul_id _ r y
+      (P.homologyCoefficients n).map (ModuleCat.smulShortComplex N r).f y = r • y := by
+    rw [ModuleCat.smulShortComplex_f_eq_smul_id]
+    exact HomologicalComplex.homologyCoefficients_map_smul_id _ r y
   refine ⟨fun n hn ↦ ?_, fun y z hyz ↦ P.injective_homologyCoefficients_map_f hP hS
     (i := -1) (by simp) (h (-1) (by simp)) (by rw [hmap, hmap]; exact hyz)⟩
   -- `r` acts surjectively on `Hⁿ(N ⊗ P)`, which is therefore zero.

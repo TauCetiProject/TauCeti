@@ -78,13 +78,21 @@ noncomputable def moduleIso (f : Hom P Q) (h : f.toRingHom = algebraMap A B) :
 @[simp]
 theorem moduleIso_hom_apply (f : Hom P Q) (h : f.toRingHom = algebraMap A B) (b : B) :
     (f.moduleIso h).hom b = b :=
-  ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := A) (S := B) B b
+  -- both factors of `moduleIso` are the identity on elements
+  (ModuleCat.comp_apply _ _ _).trans <|
+    (congrArg (ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := B) B).hom
+      (ModuleCat.restrictScalarsCongr_hom_app h (.of B B) b)).trans
+      (ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := A) (S := B) B b)
 
 /-- The inverse of `moduleIso` is the identity on elements. -/
 @[simp]
 theorem moduleIso_inv_apply (f : Hom P Q) (h : f.toRingHom = algebraMap A B) (b : B) :
     (f.moduleIso h).inv b = b :=
-  ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := A) (S := B) B b
+  -- both factors of `moduleIso` are the identity on elements
+  (ModuleCat.comp_apply _ _ _).trans <|
+    (congrArg ((ModuleCat.restrictScalarsCongr h).inv.app (.of B B))
+      (ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := A) (S := B) B b)).trans
+      (ModuleCat.restrictScalarsCongr_inv_app h (.of B B) b)
 
 end Algebra
 

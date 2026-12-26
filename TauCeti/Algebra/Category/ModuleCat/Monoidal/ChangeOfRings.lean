@@ -106,6 +106,34 @@ theorem extendScalarsCompTensorLeftIso_inv_app_tmul (M : ModuleCat.{u} P) (X : M
       TensorProduct.tmul P (M := M) (N := (extendScalars f).obj X) m ((1 : P) ⊗ₜ[A, f] x) :=
   (rfl)
 
+/-- The inverse of `extendScalarsCompTensorLeftIso` is natural in the `P`-module. -/
+@[reassoc]
+theorem extendScalarsCompTensorLeftIso_inv_app_naturality {M M' : ModuleCat.{u} P} (g : M ⟶ M')
+    (X : ModuleCat.{u} A) :
+    (restrictScalars f).map g ▷ X ≫ (extendScalarsCompTensorLeftIso f M').inv.app X =
+      (extendScalarsCompTensorLeftIso f M).inv.app X ≫
+        (restrictScalars f).map (g ▷ (extendScalars f).obj X) := by
+  -- both composites send `m ⊗ x` to `g m ⊗ (1 ⊗ x)`
+  apply MonoidalCategory.tensor_ext
+  intros
+  rfl
+
+/-- The isomorphism `extendScalarsCompTensorLeftIso` is natural in the `P`-module. -/
+@[reassoc]
+theorem extendScalarsCompTensorLeftIso_hom_app_naturality {M M' : ModuleCat.{u} P} (g : M ⟶ M')
+    (X : ModuleCat.{u} A) :
+    (extendScalarsCompTensorLeftIso f M).hom.app X ≫ (restrictScalars f).map g ▷ X =
+      (restrictScalars f).map (g ▷ (extendScalars f).obj X) ≫
+        (extendScalarsCompTensorLeftIso f M').hom.app X := by
+  let e (M : ModuleCat.{u} P) : (restrictScalars f).obj (M ⊗ (extendScalars f).obj X) ≅
+      (restrictScalars f).obj M ⊗ X := (extendScalarsCompTensorLeftIso f M).app X
+  have h : (restrictScalars f).map g ▷ X ≫ (e M').inv =
+      (e M).inv ≫ (restrictScalars f).map (g ▷ (extendScalars f).obj X) :=
+    extendScalarsCompTensorLeftIso_inv_app_naturality f g X
+  have h' := (Iso.inv_comp_eq _).1 h.symm
+  rw [← Category.assoc, Iso.eq_comp_inv] at h'
+  exact h'.symm
+
 /-- The isomorphism `X ⊗[A] N ≅ (P ⊗[A] X) ⊗[P] N` for fixed `X` and `N`: the inverse of
 `extendScalarsCompTensorLeftIso`, with the factors swapped by the braidings. -/
 private noncomputable def tensorIsoExtendScalarsTensor (X : ModuleCat.{u} A) (N : ModuleCat.{u} P) :

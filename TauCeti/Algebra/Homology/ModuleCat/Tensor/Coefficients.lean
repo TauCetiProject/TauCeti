@@ -80,6 +80,7 @@ theorem shortExact_map_tensorCoefficients (hP : ∀ i, Module.Flat A (P.X i))
     (S.map P.tensorCoefficients).ShortExact := by
   refine shortExact_of_degreewise_shortExact _ fun i ↦ ?_
   have := hP i
+  -- evaluating the functor `N ↦ N ⊗ P` in degree `i` gives `tensorRight (P.X i)`, by definition
   exact hS.map_of_exact (tensorRight (P.X i))
 
 /-- **Change of rings.** For a homomorphism `f : A → S` of commutative rings and an `S`-module `N`,
@@ -110,6 +111,38 @@ theorem tensorCoefficientsRestrictScalarsIso_inv_f {S : Type u} [CommRing S] (f 
     (P.tensorCoefficientsRestrictScalarsIso f N).inv.f i =
       (ModuleCat.extendScalarsCompTensorLeftIso f N).inv.app (P.X i) :=
   (rfl)
+
+/-- `tensorCoefficientsRestrictScalarsIso` is natural in the module of coefficients. -/
+@[reassoc]
+theorem tensorCoefficientsRestrictScalarsIso_hom_naturality_left {S : Type u} [CommRing S]
+    (f : A →+* S) {N N' : ModuleCat.{u} S} (g : N ⟶ N') :
+    (P.tensorCoefficientsRestrictScalarsIso f N).hom ≫
+        P.tensorCoefficients.map ((ModuleCat.restrictScalars f).map g) =
+      ((ModuleCat.restrictScalars.{u} f).mapHomologicalComplex c).map
+          ((((ModuleCat.extendScalars.{u, u, u} f).mapHomologicalComplex c).obj
+            P).tensorCoefficients.map g) ≫
+        (P.tensorCoefficientsRestrictScalarsIso f N').hom := by
+  refine hom_ext _ _ fun i ↦ ?_
+  simp only [comp_f, tensorCoefficientsRestrictScalarsIso_hom_f, tensorCoefficients_map_f,
+    Functor.mapHomologicalComplex_map_f]
+  exact ModuleCat.extendScalarsCompTensorLeftIso_hom_app_naturality f g (P.X i)
+
+variable {P} in
+/-- `tensorCoefficientsRestrictScalarsIso` is natural in the complex. -/
+@[reassoc]
+theorem tensorCoefficientsRestrictScalarsIso_hom_naturality_right {S : Type u} [CommRing S]
+    (f : A →+* S) (N : ModuleCat.{u} S) {P' : HomologicalComplex (ModuleCat.{u} A) c}
+    (φ : P ⟶ P') :
+    (P.tensorCoefficientsRestrictScalarsIso f N).hom ≫
+        (tensorCoefficientsMap φ).app ((ModuleCat.restrictScalars f).obj N) =
+      ((ModuleCat.restrictScalars.{u} f).mapHomologicalComplex c).map
+          ((tensorCoefficientsMap
+            (((ModuleCat.extendScalars.{u, u, u} f).mapHomologicalComplex c).map φ)).app N) ≫
+        (P'.tensorCoefficientsRestrictScalarsIso f N).hom := by
+  refine hom_ext _ _ fun i ↦ ?_
+  simp only [comp_f, tensorCoefficientsRestrictScalarsIso_hom_f, tensorCoefficientsMap_app_f,
+    Functor.mapHomologicalComplex_map_f]
+  exact ((ModuleCat.extendScalarsCompTensorLeftIso f N).hom.naturality (φ.f i)).symm
 
 /-- **Exactness under change of rings.** For a homomorphism `f : A → S` of commutative rings and an
 `S`-module `N`, the complex `N ⊗_A P` is exact in degree `i` if and only if `N ⊗_S (S ⊗_A P)` is. -/

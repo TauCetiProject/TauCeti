@@ -23,6 +23,8 @@ homology of `N ⊗ P` is `Tor(N, M)`.
 ## Main definitions
 
 * `HomologicalComplex.tensorCoefficients P`: the functor `N ↦ N ⊗ P`.
+* `HomologicalComplex.tensorCoefficientsMap φ`: the natural map `N ⊗ P ⟶ N ⊗ P'` induced by a
+  morphism of complexes `φ : P ⟶ P'`.
 * `HomologicalComplex.tensorCoefficientsUnitIso P`: the complex `𝟙_ C ⊗ P` is `P`.
 * `HomologicalComplex.homologyCoefficients P i`: the functor `N ↦ Hᵢ(N ⊗ P)`.
 * `HomologicalComplex.homologyCoefficientsUnitIso P i`: `Hᵢ(𝟙_ C ⊗ P) ≅ Hᵢ(P)`.
@@ -67,6 +69,36 @@ instance additive_tensorCoefficients : P.tensorCoefficients.Additive where
 instance linear_tensorCoefficients (R : Type*) [Semiring R] [Linear R C] [MonoidalLinear R C] :
     P.tensorCoefficients.Linear R where
 
+section Map
+
+variable {P} {P' P'' : HomologicalComplex C c}
+
+/-- A morphism of complexes `φ : P ⟶ P'` induces maps `N ⊗ P ⟶ N ⊗ P'`, natural in `N`. -/
+def tensorCoefficientsMap (φ : P ⟶ P') : P.tensorCoefficients ⟶ P'.tensorCoefficients where
+  app N := (((tensoringLeft C).obj N).mapHomologicalComplex c).map φ
+  naturality _ _ f := ((NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) c).naturality φ).symm
+
+/-- In each degree, `tensorCoefficientsMap φ` is `φ` tensored with the coefficients. -/
+@[simp]
+theorem tensorCoefficientsMap_app_f (φ : P ⟶ P') (N : C) (i : ι) :
+    ((tensorCoefficientsMap φ).app N).f i = N ◁ φ.f i :=
+  (rfl)
+
+@[simp]
+theorem tensorCoefficientsMap_id : tensorCoefficientsMap (𝟙 P) = 𝟙 P.tensorCoefficients := by
+  ext N i
+  simp [tensorCoefficients_obj_X]
+
+@[reassoc]
+theorem tensorCoefficientsMap_comp (φ : P ⟶ P') (ψ : P' ⟶ P'') :
+    tensorCoefficientsMap (φ ≫ ψ) = tensorCoefficientsMap φ ≫ tensorCoefficientsMap ψ := by
+  ext N i
+  rw [NatTrans.comp_app, comp_f, tensorCoefficientsMap_app_f, tensorCoefficientsMap_app_f,
+    tensorCoefficientsMap_app_f, comp_f]
+  exact whiskerLeft_comp ..
+
+end Map
+
 /-- The complex `𝟙_ C ⊗ P` is `P`. -/
 def tensorCoefficientsUnitIso : P.tensorCoefficients.obj (𝟙_ C) ≅ P :=
   Hom.isoOfComponents (fun i ↦ λ_ (P.X i)) fun i j _ ↦ (leftUnitor_naturality (P.d i j)).symm
@@ -80,6 +112,16 @@ theorem tensorCoefficientsUnitIso_hom_f (i : ι) :
 theorem tensorCoefficientsUnitIso_inv_f (i : ι) :
     P.tensorCoefficientsUnitIso.inv.f i = (λ_ (P.X i)).inv :=
   (rfl)
+
+/-- `tensorCoefficientsUnitIso` is natural in the complex. -/
+@[reassoc]
+theorem tensorCoefficientsUnitIso_hom_naturality {P P' : HomologicalComplex C c} (φ : P ⟶ P') :
+    (tensorCoefficientsMap φ).app (𝟙_ C) ≫ P'.tensorCoefficientsUnitIso.hom =
+      P.tensorCoefficientsUnitIso.hom ≫ φ := by
+  refine hom_ext _ _ fun i ↦ ?_
+  rw [comp_f, comp_f, tensorCoefficientsMap_app_f, tensorCoefficientsUnitIso_hom_f,
+    tensorCoefficientsUnitIso_hom_f]
+  exact leftUnitor_naturality (φ.f i)
 
 section Homology
 
