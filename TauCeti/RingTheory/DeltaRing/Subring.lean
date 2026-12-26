@@ -20,8 +20,6 @@ injective.
 
 ## Main results
 
-* `TauCeti.DeltaRing.addCorrection_mem`: subrings are closed under
-  `TauCeti.DeltaRing.addCorrection`.
 * `TauCeti.DeltaRing.coe_delta_subring`: `δ` on `S` is the restriction of `δ` on `A`.
 * `TauCeti.DeltaRing.isDeltaMap_subtype_subring`: the inclusion is a `δ`-map.
 * `TauCeti.DeltaRing.IsDeltaMap.codRestrict`: a `δ`-map landing in a `δ`-stable subring is a
@@ -34,15 +32,6 @@ namespace TauCeti.DeltaRing
 
 variable {p : ℕ} {A : Type*} [CommRing A] [DeltaRing p A] (S : Subring A)
   (hS : ∀ x ∈ S, delta p x ∈ S)
-
-omit [DeltaRing p A] in
-/-- A subring is closed under `TauCeti.DeltaRing.addCorrection p`, a polynomial with integral
-coefficients. -/
-theorem addCorrection_mem {σ : Type*} [SetLike σ A] [SubringClass σ A] {s : σ} {x y : A}
-    (hx : x ∈ s) (hy : y ∈ s) : addCorrection p x y ∈ s := by
-  have h := map_addCorrection (p := p) (SubringClass.subtype s) ⟨x, hx⟩ ⟨y, hy⟩
-  simp only [SubringClass.subtype_apply] at h
-  exact h ▸ SetLike.coe_mem _
 
 /-- The `δ`-structure on a subring of a `δ`-ring closed under `δ`, restricting that of the
 ambient ring. -/

@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.DeltaRing.QDividedPower.Denominators
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Group.Submonoid.Membership
 import TauCeti.Algebra.Module.Rat
 import TauCeti.RingTheory.DeltaRing.PowerSeries
-import TauCeti.RingTheory.DeltaRing.Subring
 import TauCeti.RingTheory.Polynomial.QInteger
 import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.QInteger
@@ -99,8 +99,8 @@ private theorem exponent_add_le (hp : 2 ≤ p) (i j : ℕ) :
   (denominatorExponent_add_denominatorExponent_le (by omega) _ _).trans
     (denominatorExponent_mono p (by omega))
 
-/-- One more factor `X` in degree at least `p - 1` pays for a `p`-fold denominator and one
-more `p`. -/
+/-- If `n ≥ m + (p - 1)`, then `p e_{m + 2 - p} + 1 ≤ e_{n + 2 - p}`: raising the degree by `p - 1`
+pays for a `p`-fold denominator and one more `p`. -/
 private theorem mul_exponent_add_one_le {m n : ℕ} (hp : 2 ≤ p) (h : m + p ≤ n + 1) :
     p * denominatorExponent p (m + 2 - p) + 1 ≤ denominatorExponent p (n + 2 - p) := by
   have := denominatorExponent_succ p (m + 2 - p)
@@ -115,15 +115,6 @@ section Subalgebra
 
 variable (p : ℕ) [hp : Fact p.Prime] (D K : Type*) [CommRing D] [CommRing K] [Algebra D K]
 
-variable {D K} in
-omit hp in
-/-- If `p ^ a z ∈ D`, then `p ^ b z ∈ D` for `b ≥ a`. -/
-private theorem pow_mul_mem_range {a b : ℕ} (hab : a ≤ b) {z : K}
-    (hz : (p : K) ^ a * z ∈ (algebraMap D K).range) : (p : K) ^ b * z ∈ (algebraMap D K).range := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hab
-  rw [pow_add, mul_assoc]
-  exact mul_mem (pow_mem (natCast_mem _ p) k) hz
-
 /-- The `D`-subalgebra `B` of `K⟦X⟧` of the power series whose coefficient of `X ^ n` lies in `D`
 for `n ≤ p - 2`, and in `p ^ (-e_i) D` for `n = p - 2 + i` with `i ≥ 1`, where
 `e_i = 2 (1 + p + ⋯ + p ^ (i - 1))` is `TauCeti.QCrys.denominatorExponent p i`. Here `D` stands for
@@ -137,7 +128,7 @@ def denominatorSeriesSubalgebra : Subalgebra D K⟦X⟧ where
     refine sum_mem fun x hx ↦ ?_
     have hle := exponent_add_le hp.out.two_le x.1 x.2
     rw [mem_antidiagonal.1 hx] at hle
-    refine pow_mul_mem_range p hle ?_
+    refine pow_mul_mem_of_le (natCast_mem _ p) hle ?_
     rw [pow_add, mul_mul_mul_comm]
     exact mul_mem (hf _) (hg _)
   add_mem' {f g} hf hg n := by
@@ -174,7 +165,8 @@ theorem constantCoeff_mem_range_of_mem_denominatorSeriesSubalgebra {f : K⟦X⟧
 theorem monomial_mem_denominatorSeriesSubalgebra_iff {n : ℕ} {z : K} :
     monomial n z ∈ denominatorSeriesSubalgebra p D K ↔
       (p : K) ^ denominatorExponent p (n + 2 - p) * z ∈ (algebraMap D K).range := by
-  refine ⟨fun h ↦ by simpa using mem_denominatorSeriesSubalgebra_iff.1 h n, fun h ↦ mem_denominatorSeriesSubalgebra_iff.2 fun m ↦ ?_⟩
+  refine ⟨fun h ↦ by simpa using mem_denominatorSeriesSubalgebra_iff.1 h n,
+    fun h ↦ mem_denominatorSeriesSubalgebra_iff.2 fun m ↦ ?_⟩
   rw [coeff_monomial]
   split_ifs with hm
   · exact hm ▸ h
@@ -238,12 +230,13 @@ theorem mem_denominatorSeriesSubalgebra_of_mul_eq_one {f g : K⟦X⟧}
       g * geom_sum_mul_neg (1 - c * f) n
   exact this ▸ (pow_dvd_pow_of_dvd hX n).mul_right g
 
-/-- For `t ∈ B` without constant term, the coefficient of `X ^ n` in `t ^ (k + 1)` is a sum of
-products of `k + 1` coefficients of `t` of degree at most `n - k`. -/
+/-- For `t ∈ B` without constant term, `p ^ ((k + 1) e_{n - k + 2 - p})` times the coefficient of
+`X ^ n` in `t ^ (k + 1)` lies in `D`. -/
 private theorem pow_mul_coeff_pow_mem_range {t : K⟦X⟧} (ht : t ∈ denominatorSeriesSubalgebra p D K)
     (h0 : constantCoeff t = 0) (k n : ℕ) :
     (p : K) ^ ((k + 1) * denominatorExponent p (n - k + 2 - p)) * coeff n (t ^ (k + 1)) ∈
       (algebraMap D K).range := by
+  -- The coefficient is a sum of products of `k + 1` coefficients of `t` of degree at most `n - k`.
   induction k generalizing n with
   | zero => simpa using mem_denominatorSeriesSubalgebra_iff.1 ht n
   | succ k ih =>
@@ -254,8 +247,8 @@ private theorem pow_mul_coeff_pow_mem_range {t : K⟦X⟧} (ht : t ∈ denominat
     · simp [h2, h0]
     rcases lt_or_ge x.1 (k + 1) with h1 | h1
     · simp [coeff_pow_eq_zero_of_lt h0 h1]
-    refine pow_mul_mem_range p (a := (k + 1) * denominatorExponent p (x.1 - k + 2 - p) +
-      denominatorExponent p (x.2 + 2 - p)) ?_ ?_
+    refine pow_mul_mem_of_le (natCast_mem _ p) (a := (k + 1) *
+      denominatorExponent p (x.1 - k + 2 - p) + denominatorExponent p (x.2 + 2 - p)) ?_ ?_
     · rw [add_one_mul (k + 1)]
       exact add_le_add (Nat.mul_le_mul_left _ (denominatorExponent_mono p (by omega)))
         (denominatorExponent_mono p (by omega))
@@ -273,7 +266,8 @@ private theorem inv_smul_pow_mem_of_constantCoeff_eq_zero {t : K⟦X⟧}
   rw [map_rat_smul]
   rcases lt_or_ge n p with hn | hn
   · simp [coeff_pow_eq_zero_of_lt h0 hn]
-  refine pow_mul_mem_range p (mul_exponent_add_one_le (m := n - k) hp.out.two_le (by omega)) ?_
+  refine pow_mul_mem_of_le (natCast_mem _ p)
+    (mul_exponent_add_one_le (m := n - k) hp.out.two_le (by omega)) ?_
   rw [pow_succ, mul_assoc, mul_smul_comm, inv_natCast_smul_natCast_mul hp.out.ne_zero]
   simpa only [← hk] using pow_mul_coeff_pow_mem_range ht h0 k n
 
@@ -381,7 +375,7 @@ theorem exists_natCast_pow_mul_eq_add_of_mem_denominatorSeriesSubalgebra {f : K�
   have h (i : ℕ) : ∃ d : D, i < n → algebraMap D K d =
       (p : K) ^ denominatorExponent p (n + 1 - p) * coeff i f := by
     by_cases hi : i < n
-    · obtain ⟨d, hd⟩ := pow_mul_mem_range p (denominatorExponent_mono p
+    · obtain ⟨d, hd⟩ := pow_mul_mem_of_le (natCast_mem _ p) (denominatorExponent_mono p
         (show i + 2 - p ≤ n + 1 - p by omega)) (mem_denominatorSeriesSubalgebra_iff.1 hf i)
       exact ⟨d, fun _ ↦ hd⟩
     · exact ⟨0, fun h ↦ absurd h hi⟩
@@ -419,7 +413,8 @@ private theorem frobenius_C_mul_X_pow_mem {n : ℕ} {z : K}
   refine mem_denominatorSeriesSubalgebra_iff.2 fun m ↦ ?_
   rw [coeff_mul_X_pow']
   split_ifs with hm
-  · refine pow_mul_mem_range p (denominatorExponent_mono p (by omega : n + 2 - p ≤ m + 2 - p)) ?_
+  · refine pow_mul_mem_of_le (natCast_mem _ p)
+      (denominatorExponent_mono p (by omega : n + 2 - p ≤ m + 2 - p)) ?_
     rw [← coeff_C_mul, ← h, coeff_C]
     split_ifs
     exacts [⟨_, rfl⟩, zero_mem _]
@@ -450,7 +445,8 @@ theorem inv_smul_frobenius_mem_denominatorSeriesSubalgebra {f : K⟦X⟧}
   rcases n with - | n
   · simp [h0]
   have hw := frobenius_C_mul_X_pow_mem hE
-    (monomial_mem_denominatorSeriesSubalgebra_iff.2 (mem_denominatorSeriesSubalgebra_iff.1 hf (n + 1)))
+    (monomial_mem_denominatorSeriesSubalgebra_iff.2
+      (mem_denominatorSeriesSubalgebra_iff.1 hf (n + 1)))
   have h : (p : ℚ)⁻¹ • frobenius p K⟦X⟧ (monomial (n + 1) (coeff (n + 1) f)) =
       frobenius p K⟦X⟧ (C (coeff (n + 1) f)) * X ^ (n + 1) * qInteger (1 + X) p ^ n *
         ((p : ℚ)⁻¹ • qInteger (1 + X) p) := by
@@ -493,6 +489,7 @@ private theorem inv_smul_qInteger_mul_gamma_add (f : K⟦X⟧) :
 
 omit hE hq [DeltaRing p D] [Algebra D K] in
 /-- Modulo `X`, that is at `q = 1`, the operation `γ_q` is `a ↦ a ^ p / p`. -/
+@[simp]
 theorem constantCoeff_gamma_one_add_X (f : K⟦X⟧) :
     constantCoeff (gamma p (1 + X) f) = (p : ℚ)⁻¹ • constantCoeff f ^ p := by
   have h := congrArg constantCoeff (inv_smul_qInteger_mul_gamma_add (p := p) f)
