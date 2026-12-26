@@ -118,18 +118,9 @@ def add : (pi fun _ : Fin 2 ↦ F) ⟶ F where
         (pi.mapComp_hom_app_apply _ f g x 0).symm (pi.mapComp_hom_app_apply _ f g x 1).symm))
 
 /-- The zero section `terminal ⟶ F` of a strictly commutative Picard structure. -/
-def zero : terminal ⟶ F where
-  app X := ((Functor.const _).obj (𝟙_ (F.obj X))).toCatHom
-  naturality f := Cat.Hom.isoMk (εConstNatIso (F.map f).toFunctor _)
-  naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete
-    (terminal (C := C)) F (fun X ↦ ((Functor.const _).obj (𝟙_ (F.obj X))).toCatHom)
-    (fun f ↦ Cat.Hom.isoMk (εConstNatIso (F.map f).toFunctor _)) η
-  naturality_id X :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _ fun _ ↦
-      ε_comp_mapId_hom_app X
-  naturality_comp f g :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun _ ↦
-      (ε_comp_mapComp_hom_app f g).trans (Category.id_comp _).symm
+def zero : terminal ⟶ F :=
+  terminal.point (fun X ↦ 𝟙_ (F.obj X)) (fun f ↦ Functor.Monoidal.εIso (F.map f).toFunctor)
+    (fun X ↦ ε_comp_mapId_hom_app X) (fun f g ↦ ε_comp_mapComp_hom_app f g)
 
 /-- The component of `add F` over `X` is the addition of the fibre. -/
 @[simp]
