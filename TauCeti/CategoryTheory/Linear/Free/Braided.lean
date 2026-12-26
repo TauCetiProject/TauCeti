@@ -40,6 +40,8 @@ variable [BraidedCategory C]
 /-- The braiding of the linearization consists of the images of the original crossings. -/
 instance instBraidedCategory : BraidedCategory (Free R C) where
   braiding := fun (X Y : C) => (embedding R C).mapIso (β_ X Y)
+  -- Across the Free type synonym the braiding and associator are definitionally
+  -- the embedded ones. Rewrite the mapped equations where the embedding is explicit.
   braiding_naturality_right := fun (X : C) {_ _} f => by
     refine naturality_of_embedding R (F := tensorLeft ((embedding R C).obj X))
       (G := tensorRight ((embedding R C).obj X))
@@ -89,6 +91,8 @@ variable {D : Type u} [Category.{v} D] [Preadditive D] [Linear R D] [MonoidalCat
 /-- Linear extension preserves lax braided functors. -/
 instance instLaxBraidedLift [F.LaxBraided] : (lift R F).LaxBraided where
   braided := fun (X Y : C) => by
+    -- The lift has the object map and tensorator of F, and the crossing is the
+    -- single term with coefficient one. Only its image under the lift needs computing.
     have h := (lift_map_single R F (β_ X Y).hom 1).trans (one_smul R _)
     exact (congrArg (Functor.LaxMonoidal.μ F X Y ≫ ·) h).trans
       (Functor.LaxBraided.braided (F := F) X Y)
@@ -105,6 +109,7 @@ instance instSymmetricCategory [SymmetricCategory C] : SymmetricCategory (Free R
   symmetry := fun (X Y : C) => by
     have h := congrArg (embedding R C).map (SymmetricCategory.symmetry X Y)
     rw [Functor.map_comp, Functor.map_id] at h
+    -- Each embedded crossing is definitionally the braiding of Free R C.
     exact h
 
 end CategoryTheory.Free
