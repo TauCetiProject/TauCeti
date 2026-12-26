@@ -48,6 +48,9 @@ unity `ζ`, the root identifies the trivial coefficients `ℤ/n` with `μₙ`, a
 * `range_invMap_comp_h2MuToBr`: the Kummer classes have precisely the `n`-torsion invariants.
 * `toRatAddCircle_h2MuEquivZMod`, `toRatAddCircle_explicitH2MuEquivZMod`: the forward
   identifications respect the Brauer invariant.
+* `explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow`: in the units, the power map `μₙ → μₘ` is
+  multiplication by `n / m`.
+* `explicitH2MuEquivZMod_kummerCoeffPow`: the power map `μₙ → μₘ` is the reduction `ℤ/n → ℤ/m`.
 * `invMap_h2MuToBr_h2MuEquivZMod_symm`: the inverse has the prescribed Brauer invariant.
 * `h2MuEquivZMod_eq_iff`: the invariant characterizes each residue.
 * `h2MuEquivZMod_mixed`: the identification exists for every nonzero exponent in
@@ -171,6 +174,54 @@ theorem toRatAddCircle_explicitH2MuEquivZMod (hn : IsUnit (n : F))
     ZMod.toRatAddCircle n (explicitH2MuEquivZMod F hn x) =
       invMap F (h2MuToBr n F (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n) x)) := by
   rw [explicitH2MuEquivZMod_apply, toRatAddCircle_h2MuEquivZMod]
+
+omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
+/-- In the units of the separable closure, the power map `μₙ → μₘ` is multiplication by `n / m`
+on second cohomology classes, for `m ∣ n`. -/
+theorem explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow {m : ℕ} (h : m ∣ n)
+    (x : ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
+    ContCohomology.explicitCoeff2 _ _ (kummerCoeffInclHom F m) continuous_of_discreteTopology
+        (ContCohomology.explicitCoeff2 _ _ (kummerCoeffPow F h) continuous_of_discreteTopology x) =
+      (n / m) • ContCohomology.explicitCoeff2 _ _ (kummerCoeffInclHom F n)
+        continuous_of_discreteTopology x := by
+  induction x using QuotientAddGroup.induction_on with
+  | H c =>
+    rw [ContCohomology.explicitCoeff2_mk, ContCohomology.explicitCoeff2_mk,
+      ContCohomology.explicitCoeff2_mk, ← QuotientAddGroup.mk_nsmul]
+    refine congrArg _ (Subtype.ext (funext fun ⟨g, g'⟩ ↦ Additive.toMul.injective ?_))
+    rw [AddSubgroup.coe_nsmul, Pi.smul_apply]
+    refine ((congrArg Additive.toMul
+      (ContCohomology.cocyclesMap2_apply _ _ _ _ _ _ _ _ _ g g')).trans ?_).trans
+        (congrArg (fun u ↦ Additive.toMul ((n / m) • u))
+          (ContCohomology.cocyclesMap2_apply _ _ _ _ _ _ _ _ c g g')).symm
+    refine (congrArg (fun u ↦ Additive.toMul (kummerCoeffInclHom F m u))
+      (ContCohomology.cocyclesMap2_apply _ _ _ _ _ _ _ _ c g g')).trans ?_
+    -- both sides are values at `c (g, g')`, up to the identity homomorphism of the group
+    change Additive.toMul (kummerCoeffInclHom F m (kummerCoeffPow F h _)) =
+      Additive.toMul ((n / m) • kummerCoeffInclHom F n _)
+    rw [kummerCoeffInclHom_apply, kummerCoeffInclHom_apply, toMul_nsmul, toMul_kummerCoeffIncl,
+      toMul_kummerCoeffIncl]
+    exact coe_toMul_kummerCoeffPow h _
+
+/-- **The power map `μₙ → μₘ` is the reduction `ℤ/n → ℤ/m` on invariants**, for `m ∣ n`. -/
+theorem explicitH2MuEquivZMod_kummerCoeffPow {m : ℕ} (hm : IsUnit (m : F)) (hn : IsUnit (n : F))
+    (h : m ∣ n) (x : ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
+    explicitH2MuEquivZMod F hm (ContCohomology.explicitCoeff2 _ _ (kummerCoeffPow F h)
+      continuous_of_discreteTopology x) =
+        ZMod.castHom h (ZMod m) (explicitH2MuEquivZMod F hn x) := by
+  have hm0 : NeZero m := ⟨fun h0 ↦ hm.ne_zero (by rw [h0, Nat.cast_zero])⟩
+  have hn0 : NeZero n := ⟨fun h0 ↦ hn.ne_zero (by rw [h0, Nat.cast_zero])⟩
+  refine ZMod.toRatAddCircle_injective m ?_
+  rw [toRatAddCircle_explicitH2MuEquivZMod, h2MuToBr_galRepOfModuleH2Equiv_eq_explicitCoeff2,
+    explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow, map_nsmul, map_nsmul,
+    ← h2MuToBr_galRepOfModuleH2Equiv_eq_explicitCoeff2, ← toRatAddCircle_explicitH2MuEquivZMod F hn]
+  obtain ⟨k, hk⟩ := ZMod.intCast_surjective (explicitH2MuEquivZMod F hn x)
+  have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm0.out
+  have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hn0.out
+  rw [← hk, map_intCast (ZMod.castHom h (ZMod m)), ZMod.toRatAddCircle_intCast,
+    ZMod.toRatAddCircle_intCast, ← AddCircle.coe_nsmul, nsmul_eq_mul, Nat.cast_div h hm']
+  congr 1
+  field_simp
 
 /-! ### Coefficients identified with roots of unity -/
 
