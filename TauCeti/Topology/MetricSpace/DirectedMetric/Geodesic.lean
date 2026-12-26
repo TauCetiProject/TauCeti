@@ -88,17 +88,6 @@ theorem directedPathLength_le {X : Type*} (e : X × ℝ → X × ℝ → EReal)
   have hm : StrictMono (![s, t] : Fin 2 → ℝ) := strictMono_vecEmpty.vecCons hst
   simpa using (directedPathLength_le_sum (e := e) (γ := γ) (n := 0) (τ := ![s, t]) hm rfl rfl)
 
-/-- Iterating the reverse triangle inequality bounds the value of any nonempty chain
-by its endpoint value, even when some steps have infinite value. -/
-theorem sum_le_of_reverse_triangle {X : Type*} {e : X → X → EReal}
-    (h : ∀ x y z, e x y + e y z ≤ e x z) {n : ℕ} (p : Fin (n + 2) → X) :
-    ∑ i : Fin (n + 1), e (p i.castSucc) (p i.succ) ≤ e (p 0) (p (Fin.last (n + 1))) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Fin.sum_univ_succ]
-    exact (add_le_add le_rfl (ih fun i ↦ p i.succ)).trans (h _ _ _)
-
 /-- Under the reverse triangle inequality, a path is a geodesic precisely when every
 partition realizes the endpoint value. No continuity or finiteness is required. -/
 theorem isDirectedGeodesic_iff_forall_sum_eq {X : Type*} {e : X × ℝ → X × ℝ → EReal}

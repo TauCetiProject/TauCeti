@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.EReal.Operations
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
@@ -24,6 +25,18 @@ cost on increasing pairs by this convention and apply it to the Dirichlet metric
 public section
 
 namespace TauCeti
+
+/-- Iterating the reverse triangle inequality bounds the value of any nonempty chain
+by its endpoint value. -/
+theorem sum_le_of_reverse_triangle {X M : Type*} [AddCommMonoid M] [Preorder M]
+    [IsOrderedAddMonoid M] {e : X → X → M}
+    (h : ∀ x y z, e x y + e y z ≤ e x z) {n : ℕ} (p : Fin (n + 2) → X) :
+    ∑ i : Fin (n + 1), e (p i.castSucc) (p i.succ) ≤ e (p 0) (p (Fin.last (n + 1))) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Fin.sum_univ_succ]
+    exact (add_le_add le_rfl (ih fun i ↦ p i.succ)).trans (h _ _ _)
 
 /-- A negative directed metric allows `⊥` and finite values of either sign.
 It need not be symmetric. -/
