@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.DividedDifference
 public import TauCeti.Algebra.Lie.Derivation.Center
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
@@ -30,7 +31,9 @@ ring homomorphism, equivariant for actions of `H`, and let `t : B` be central, l
 fixed by `H`; for instance `A = B / t B`. Let `z : B` be such that all commutators `z * x - x * z`
 and all differences `h • z - z` are divisible by `t`. If a derivation `δ` of `A` satisfies
 `δ (π x) = π ((z * x - x * z) / t)` for all `x`, and `b h = π ((h • z - z) / t)` for all `h`, then
-`δ` and `b` form such a pair.
+`δ` and `b` form such a pair. For actions by `R`-algebra automorphisms, `b h` is the divided
+difference `AlgHom.dividedDifference` at `z` of the action of `h`
+(`isInnerCorrection_dividedDifference`).
 
 ## References
 
@@ -200,5 +203,28 @@ theorem isInnerCorrection_of_mul_eq {B : Type*} [Ring B] {a : H →* RingAut A}
       simp only [mul_add, hs, hp, hq, map_mul, RingAut.mul_apply]
       abel
     rw [hbs, key, hbp, hbq, map_add, hequiv]
+
+/-- **The divided differences of an action are an inner correction of the divided commutator.** Let
+`π : B → A` be a surjective homomorphism of `R`-algebras whose kernel consists of multiples of a
+central left regular element `t`. Let a monoid `H` act on `B` by algebra automorphisms `ρ h` which
+fix `t` and induce automorphisms `ρ' h` of `A`. Let `z : B` be a lift of an element of `A` fixed by
+`H`, and let `δ` be the derivation `π x ↦ π ((z * x - x * z) / t)` of `A`. Then
+`ρ' h ∘ δ ∘ (ρ' h)⁻¹ = δ + ad (b h)` for the divided differences `b h = π ((ρ h z - z) / t)`, and
+`b (g * h) = b g + ρ' g (b h)`. -/
+theorem isInnerCorrection_dividedDifference {B : Type*} [Ring B] [Algebra R B]
+    {π : B →ₐ[R] A} (hπ : Function.Surjective π) {t : B} (hcentral : t ∈ Subalgebra.center R B)
+    (hregular : IsLeftRegular t) (hkernel : ∀ y, π y = 0 → ∃ q, t * q = y)
+    {ρ : H →* (B ≃ₐ[R] B)} {ρ' : H →* (A ≃ₐ[R] A)} (hfix : ∀ h, ρ h t = t)
+    (hequiv : ∀ h x, π (ρ h x) = ρ' h (π x)) {z : B}
+    (hz : ∀ h, z ∈ AlgHom.equalizer (π.comp (ρ h).toAlgHom) π) {δ : derivationLieAlgebra R A}
+    (hδ : ∀ x, ∃ q, t * q = z * x - x * z ∧ (δ : Module.End R A) (π x) = π q) :
+    IsInnerCorrection ((MulSemiringAction.toRingAut (A ≃ₐ[R] A) A).comp ρ') δ
+      fun h ↦ π.dividedDifference t hregular hkernel (ρ h).toAlgHom ⟨z, hz h⟩ :=
+  isInnerCorrection_of_mul_eq (a' := (MulSemiringAction.toRingAut (B ≃ₐ[R] B) B).comp ρ)
+    (π := (π : B →+* A)) hπ (fun h x ↦ by simpa using hequiv h x)
+    (fun x ↦ (Subalgebra.mem_center_iff.1 hcentral x).symm) hregular
+    (fun h ↦ by simpa using hfix h) hδ fun h ↦
+      (π.exists_mul_eq_sub_of_mem_equalizer t hkernel (hz h)).imp fun _ hq ↦
+        ⟨by simpa using hq, π.dividedDifference_eq_of_mul_eq t hregular hkernel hq⟩
 
 end TauCeti.derivationLieAlgebra
