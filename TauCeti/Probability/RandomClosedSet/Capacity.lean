@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
 import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.MeasureTheory.Measure.AESubset
 
 /-!
 # Capacity functionals of random closed sets
@@ -81,6 +82,34 @@ theorem capacity_mono (P : Measure Ω) [IsFiniteMeasure P] (Z : Ω → Closeds E
     (h : C ⊆ D) : capacity P Z C ≤ capacity P Z D :=
   ENNReal.toReal_mono (measure_ne_top _ _)
     (measure_mono fun _ hω ↦ hω.mono (inter_subset_inter_right _ h))
+
+/-- Capacity is additive on a pair of compact sets exactly when almost surely hitting both
+implies hitting their intersection. -/
+theorem capacity_union_add_inter_eq_iff [T2Space E] {P : Measure Ω} [IsFiniteMeasure P]
+    {Z : Ω → Closeds E} (hZ : AEMeasurable Z P) {K L : Set E} (hK : IsCompact K)
+    (hL : IsCompact L) :
+    capacity P Z (K ∪ L) + capacity P Z (K ∩ L) = capacity P Z K + capacity P Z L ↔
+      ∀ᵐ ω ∂P, ((Z ω : Set E) ∩ K).Nonempty → ((Z ω : Set E) ∩ L).Nonempty →
+        ((Z ω : Set E) ∩ (K ∩ L)).Nonempty := by
+  let H := fun C : Set E ↦ {ω | ((Z ω : Set E) ∩ C).Nonempty}
+  have hm {C : Set E} (hC : IsCompact C) : NullMeasurableSet (H C) P :=
+    hZ.nullMeasurableSet_preimage (measurableSet_setOf_inter_nonempty_of_isCompact
+      (Z := id) measurable_id hC)
+  have hu : H (K ∪ L) = H K ∪ H L := by
+    ext
+    simp only [H, mem_ofPred_eq, inter_union_distrib_left, union_nonempty, mem_union]
+  have hi : H (K ∩ L) ⊆ H K ∩ H L := fun _ h ↦
+    ⟨h.mono (inter_subset_inter_right _ inter_subset_left),
+      h.mono (inter_subset_inter_right _ inter_subset_right)⟩
+  have hc (C : Set E) : capacity P Z C = P.real (H C) := by
+    rw [capacity_def, measureReal_def]
+  simp only [hc]
+  rw [hu, ← measureReal_union_add_inter₀ (s := H K) (hm hL), add_right_inj,
+    measureReal_eq_measureReal_iff]
+  have he := ae_subset_iff_measure_inter_eq (hm (hK.inter hL)) (measure_ne_top P (H K ∩ H L))
+  rw [inter_eq_right.mpr hi] at he
+  rw [← he]
+  exact Filter.eventually_congr (Filter.Eventually.of_forall fun _ ↦ and_imp)
 
 /-- The **successive differences** of a set function `T`: `S_0(C_0) = 1 − T(C_0)` and
 `S_k(C_0; C_1, …, C_k) = S_{k−1}(C_0; C_1, …, C_{k−1}) − S_{k−1}(C_0 ∪ C_k; C_1, …, C_{k−1})`. -/
