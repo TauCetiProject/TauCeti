@@ -108,6 +108,29 @@ private theorem eNorm_le_lawNorm [TopologicalSpace ι]
   rw [hT, mul_comm]
   exact lawNorm_smul_le_of_forall_norm_le hsymm hs (M := ‖g‖₊) (fun i ↦ g.norm_coe_le_norm i) x
 
+/-- **Pisier domination with a separate random moment.** The moment `s` of the random
+sum can differ from the exponent `q` of the tail integral when the Bochner space of
+the product law has cotype `q`. This allows one to improve the cotype exponent used for
+domination without changing the random norm being estimated. -/
+theorem exists_isProbabilityMeasure_lawNorm_smul_le_of_cot_Lp [Nonempty ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [Fact (1 ≤ s)] (hsymm : SymmetricLaw 𝕜 id ν)
+    (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) (hq : 1 ≤ q)
+    (hC : cot (Lp E s (Measure.pi fun _ : ι ↦ ν)) ν (.ofReal q) (.ofReal q) ≤ C)
+    (x : ι → E) :
+    ∃ μ : Measure ι, IsProbabilityMeasure μ ∧ ∀ a : ι → 𝕜,
+      lawNorm ν s (fun i ↦ a i • x i) ≤ ENNReal.ofReal (q ^ (1 / q)) * C * lawNorm ν s x *
+        ∫⁻ t in Ioi (0 : ℝ), μ {i | ENNReal.ofReal t < ‖a i‖ₑ} ^ (1 / q) := by
+  let : TopologicalSpace ι := ⊥
+  have : DiscreteTopology ι := ⟨rfl⟩
+  have hmem : MemLp id s ν := MemLp.of_bound aestronglyMeasurable_id 1 (by simpa using hν)
+  obtain ⟨T, hT⟩ := exists_synthesis hmem x
+  obtain ⟨μ, hμ, -, hdom⟩ :=
+    T.exists_isProbabilityMeasure_setLIntegral_bound_of_cot_le hν hq hC
+  refine ⟨μ, hμ, fun a ↦ ?_⟩
+  have h := hdom ⟨a, continuous_of_discreteTopology⟩
+  simp only [hT, ContinuousMap.coe_mk] at h
+  exact h.trans (by gcongr; exact eNorm_le_lawNorm hsymm Fact.out x T hT)
+
 /-- **Pisier's domination for random sums.** Let the coefficient law `ν` be invariant under all
 scalars of modulus one and supported in the closed unit ball, and let `E` have cotype `q` with
 constant `C` for `ν`, where `1 ≤ q < ∞`. Then for every tuple `x` on a nonempty finite index set,
@@ -120,21 +143,13 @@ theorem exists_isProbabilityMeasure_lawNorm_smul_le [Nonempty ι] [MeasurableSpa
       lawNorm ν (.ofReal q) (fun i ↦ a i • x i) ≤
         ENNReal.ofReal (q ^ (1 / q)) * C * lawNorm ν (.ofReal q) x *
           ∫⁻ t in Ioi (0 : ℝ), μ {i | ENNReal.ofReal t < ‖a i‖ₑ} ^ (1 / q) := by
-  let : TopologicalSpace ι := ⊥
-  have : DiscreteTopology ι := ⟨rfl⟩
   have : Fact (1 ≤ ENNReal.ofReal q) := ⟨by simpa using ENNReal.ofReal_le_ofReal hq⟩
   have hmem : MemLp id (.ofReal q) ν := MemLp.of_bound aestronglyMeasurable_id 1 (by simpa using hν)
-  obtain ⟨T, hT⟩ := exists_synthesis hmem x
   -- The Bochner space of the product law inherits the cotype of `E`.
   have hCLp := hmem.cot_Lp_le (E := E) (μ := Measure.pi fun _ : ι ↦ ν) (q := .ofReal q)
     ENNReal.ofReal_ne_top le_rfl
   rw [max_self] at hCLp
-  obtain ⟨μ, hμ, -, hdom⟩ :=
-    T.exists_isProbabilityMeasure_setLIntegral_bound_of_cot_le hν hq (hCLp.trans hC)
-  refine ⟨μ, hμ, fun a ↦ ?_⟩
-  have h := hdom ⟨a, continuous_of_discreteTopology⟩
-  simp only [hT, ContinuousMap.coe_mk] at h
-  exact h.trans (by gcongr; exact eNorm_le_lawNorm hsymm Fact.out x T hT)
+  exact exists_isProbabilityMeasure_lawNorm_smul_le_of_cot_Lp hsymm hν hq (hCLp.trans hC) x
 
 section FunctionCoefficients
 
