@@ -14,9 +14,17 @@ import TauCeti.Topology.Order.LeftRight
 # Cumulative Bochner integrals on ordered spaces
 
 An integrable function has a bounded-variation cumulative integral. If the measure has no
-atoms at singletons, this cumulative integral is continuous. In general it is right-continuous, and
-its limit from the left at `t` is the integral over the points strictly before `t`. These statements
-apply in particular to nonnegative real time, without extending the integrand to negative times.
+atoms at singletons and the order topology is first countable, this cumulative integral is
+continuous.
+
+The one-sided limits at a point `t` allow atoms. If the right neighbourhoods `𝓝[>] t` are countably
+generated and the function is integrable up to some point after `t`, then the cumulative integral is
+right-continuous at `t`. If the left neighbourhoods `𝓝[<] t` are countably generated and the
+function is integrable over the points strictly before `t`, then the limit from the left at `t` is
+the integral over these points.
+
+These statements apply in particular to nonnegative real time, without extending the integrand to
+negative times.
 
 ## Provenance
 
