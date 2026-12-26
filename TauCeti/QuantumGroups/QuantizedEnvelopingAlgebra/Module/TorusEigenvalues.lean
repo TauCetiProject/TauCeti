@@ -153,36 +153,31 @@ private theorem toralBinomial_eq_smul (u : K) (y : Y) (c : ℤ) (m : ℕ) :
 
 variable {i : ι}
 
+/-- Rescaling by `u^n` shifts the factor `u^c T - u^(-c) T⁻¹` by `n`. -/
+private theorem rescale_toralFactor {u : K} (hu : u ≠ 0) (n c : ℤ) :
+    LaurentPolynomial.rescale K (Units.mk0 u hu ^ n) (toralFactor u c) = toralFactor u (c + n) := by
+  simp only [toralFactor, map_sub, map_mul, LaurentPolynomial.rescale_C,
+    LaurentPolynomial.rescale_T, ← zpow_mul, Units.val_zpow_eq_zpow_val, Units.val_mk0, ← mul_assoc]
+  simp only [← map_mul, ← zpow_add₀ hu, mul_one, mul_neg_one, neg_add]
+
 /-- `Eᵢ^(a)` moves past the value of `toralProd qᵢ S` at `Kᵢ` by shifting `S` by `-2a`. -/
-private theorem quantumDividedPower_e_mul_toralProd
-    (hu : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0) (a : ℕ) (b c : ℤ) :
+private theorem quantumDividedPower_e_mul_toralProd (hu : q ^ D.symmetrizer i ≠ 0) (a : ℕ)
+    (b c : ℤ) :
     quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a *
         toralProd D q (q ^ D.symmetrizer i) (D.simpleTorus i) (Ioc b c) =
       toralProd D q (q ^ D.symmetrizer i) (D.simpleTorus i) (Ioc (b - 2 * a) (c - 2 * a)) *
         quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a := by
-  set u := q ^ D.symmetrizer i
-  have hone (j : ℤ) : laurentEval (kUnitsHom D q (.ofAdd (D.simpleTorus i))) (toralFactor u j) =
-      (u - u⁻¹) • toralBinomial D q u (D.simpleTorus i) j 1 := by
-    rw [toralBinomial_one, smul_inv_smul₀ hu]
-    simp [toralFactor, Algebra.smul_def]
-  have hS : Ioc (b - 2 * a) (c - 2 * a) =
-      (Ioc b c).map (Equiv.subRight (2 * (a : ℤ))).toEmbedding := by
-    ext j; simp only [mem_Ioc, mem_map_equiv, Equiv.subRight_symm_apply]; omega
-  rw [hS, toralProd, toralProd, prod_map]
-  generalize Ioc b c = S
-  induction S using Finset.induction_on with
-  | empty => simp
-  | insert j S hj ih =>
-    rw [prod_insert hj, prod_insert hj, map_mul, map_mul, ← mul_assoc, hone, mul_smul_comm,
-      quantumDividedPower_e_mul_toralBinomial_simpleTorus, D.cartan_apply_self, ← smul_mul_assoc,
-      mul_assoc, ih, ← mul_assoc]
-    congr 2
-    rw [Equiv.coe_toEmbedding, Equiv.subRight_apply, hone, mul_comm (a : ℤ)]
+  rw [toralProd, mul_laurentEval (c := Units.mk0 _ hu ^ (-2 * a : ℤ)), map_prod, toralProd]
+  · simp only [rescale_toralFactor, sub_eq_add_neg, ← neg_mul, ← map_add_right_Ioc, prod_map,
+      addRightEmbedding_apply]
+  · simpa only [val_kUnitsHom, simpleK_def, Units.val_zpow_eq_zpow_val, Units.val_mk0, zpow_mul,
+      zpow_natCast, Units.val_pow_eq_pow_val] using
+        quantumDividedPower_e_mul_simpleK (D := D) (q := q) _ i a
 
 /-- The action of the `t`-th summand of Lusztig's formula for `Eᵢ^(r) Fᵢ^(s)` on `h(r-s, 2r-s-1) M`:
 the toral binomial and the shifted product combine to the product over `(t-r-s, 2t-s-1]`. -/
 private theorem lusztig_summand_smul {r s t : ℕ}
-    (hu : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0) (hr : 0 < r) (ht : t ≤ r) (m : M) :
+    (hu : q ^ D.symmetrizer i ≠ 0) (hr : 0 < r) (ht : t ≤ r) (m : M) :
     (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (s - t) *
       toralBinomial D q (q ^ D.symmetrizer i) (D.simpleTorus i) (2 * t - r - s) t *
         quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (r - t)) •
@@ -196,8 +191,7 @@ private theorem lusztig_summand_smul {r s t : ℕ}
       Ioc ((t : ℤ) - r - s) (2 * t - r - s) ∪ Ioc (2 * t - r - s) (2 * t - s - 1) := by
     rw [Ioc_union_Ioc_eq_Ioc] <;> omega
   have hd : Disjoint (Ioc ((t : ℤ) - r - s) (2 * t - r - s))
-      (Ioc (2 * t - r - s) (2 * t - s - 1)) :=
-    disjoint_left.mpr fun j hj hj' => by simp only [mem_Ioc] at hj hj'; omega
+      (Ioc (2 * t - r - s) (2 * t - s - 1)) := Ioc_disjoint_Ioc_of_le le_rfl
   rw [hU, toralProd_union _ _ hd, ← mul_smul, mul_assoc, quantumDividedPower_e_mul_toralProd hu,
     toralBinomial_eq_smul, show (2 * t - r - s : ℤ) - t = t - r - s by ring,
     show (r - s : ℤ) - 2 * ((r - t : ℕ) : ℤ) = 2 * t - r - s by omega,
@@ -218,7 +212,7 @@ private theorem quantumDividedPower_f_smul_toralProd_smul {s : ℕ}
   rcases r.eq_zero_or_pos with rfl | hr0
   · rw [Nat.sub_zero, hF]
   set u := q ^ D.symmetrizer i
-  have hu : u - u⁻¹ ≠ 0 := sub_inv_ne_zero_of_quantumFactorial_ne_zero (by omega) hs
+  have hu : u ≠ 0 := ne_zero_of_quantumFactorial_ne_zero (by omega) hs
   have h0 : (quantumDividedPower u (e D q i) r * quantumDividedPower u (f D q i) s) •
       toralProd D q u (D.simpleTorus i) (Ioc (r - s) (2 * r - s - 1)) • m = 0 := by
     rw [mul_smul, hF, smul_zero]
@@ -275,11 +269,9 @@ theorem aeval_simpleK_smul_eq_zero_of_f_pow_smul_eq_zero {s : ℕ}
   set u := q ^ D.symmetrizer i
   have hu : u ≠ 0 := ne_zero_of_quantumFactorial_ne_zero hs0.ne' hs
   have hneg : ∏ c ∈ Ioc (-s : ℤ) (2 * s - s - 1), toralFactor u c =
-      ∏ c ∈ Ioo (-(s : ℤ)) s, toralFactor u (-c) := by
-    refine prod_nbij' (fun j => -j) (fun j => -j) ?_ ?_ ?_ ?_ ?_
-    · intro j hj; simp only [mem_Ioc, mem_Ioo] at hj ⊢; omega
-    · intro j hj; simp only [mem_Ioc, mem_Ioo] at hj ⊢; omega
-    all_goals intros; simp
+      ∏ c ∈ Ioo (-(s : ℤ)) s, toralFactor u (-c) :=
+    prod_equiv (Equiv.neg ℤ) (fun j => by simp only [mem_Ioc, mem_Ioo, Equiv.neg_apply]; omega)
+      (by simp)
   have hP : (∏ c ∈ Ioo (-(s : ℤ)) s, (Polynomial.X ^ 2 - C (u ^ (2 * c)))).toLaurent =
       (∏ c ∈ Ioo (-(s : ℤ)) s, LaurentPolynomial.C (u ^ c) * LaurentPolynomial.T 1) *
         ∏ c ∈ Ioc (-s : ℤ) (2 * s - s - 1), toralFactor u c := by
