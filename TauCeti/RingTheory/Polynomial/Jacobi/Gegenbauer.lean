@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Algebra.Polynomial.Taylor
+import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
@@ -401,5 +402,32 @@ theorem gegenbauer_eq_smul_jacobi {K : Type*} [Field K] [CharZero K] (lam : K) (
   rw [div_eq_inv_mul, mul_smul, eq_inv_smul_iff₀ hne]
   simpa only [← eval_eq_smeval, map_div₀, map_one, map_ofNat] using
     ascPochhammer_smeval_smul_gegenbauer lam n
+
+/-- The Legendre polynomial `Pₙ = Pₙ^{(0,0)}` is the Gegenbauer polynomial `Cₙ^{(1/2)}`, over every
+commutative `ℚ`-algebra. -/
+theorem jacobi_zero_zero_eq_gegenbauer (n : ℕ) :
+    jacobi (0 : R) 0 n = gegenbauer (algebraMap ℚ R (1 / 2)) n := by
+  have h := ascPochhammer_smeval_smul_gegenbauer (algebraMap ℚ R (1 / 2)) n
+  have h1 : algebraMap ℚ R (1 / 2) + algebraMap ℚ R (1 / 2) = 1 := by
+    rw [← map_add, add_halves, map_one]
+  -- both normalizing factors are `(1)ₙ = n!`, which is invertible
+  rw [h1, two_mul, h1, sub_self, ← eval_eq_smeval, ascPochhammer_eval_one] at h
+  exact (IsUnit.natCast_factorial_of_algebra (A := R) ℚ n).smul_left_cancel.mp h.symm
+
+/-- The coefficient of `Xʲ`, `j ≤ n`, in the Legendre polynomial `Pₙ = Pₙ^{(0,0)}` is nonzero when
+`n − j` is even, over every nontrivial commutative `ℚ`-algebra. -/
+theorem coeff_jacobi_zero_zero_ne_zero [Nontrivial R]
+    {n j : ℕ} (hj : j ≤ n) (h : Even (n - j)) : (jacobi (0 : R) 0 n).coeff j ≠ 0 := by
+  obtain ⟨k, hk⟩ := h
+  have hjk : j = n - 2 * k := by omega
+  have hpos : 0 < (ascPochhammer ℚ (n - k)).eval (1 / 2 : ℚ) :=
+    ascPochhammer_pos _ _ (by norm_num)
+  -- the coefficient of `Cₙ^{(1/2)}` is `(-1)ᵏ 2ⁿ⁻²ᵏ (1/2)ₙ₋ₖ / (k! (n − 2k)!)`, the image of a
+  -- positive rational number up to the unit `(-1)ᵏ`
+  rw [jacobi_zero_zero_eq_gegenbauer, hjk, coeff_gegenbauer _ (by omega), ← eval_eq_smeval,
+    ← ascPochhammer_map (algebraMap ℚ R), eval_map_algebraMap,
+    aeval_algebraMap_apply_eq_algebraMap_eval, Algebra.smul_def, ← map_mul,
+    (isUnit_one.neg.pow k).mul_right_eq_zero.ne, _root_.map_ne_zero]
+  positivity
 
 end Polynomial

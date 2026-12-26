@@ -12,12 +12,14 @@ public import Mathlib.Algebra.Polynomial.Eval.SMul
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Binomial
 
+import Mathlib.Algebra.Module.Rat
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Polynomial.Comp.NegX
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Algebra.Module.Rat
 import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -377,20 +379,16 @@ theorem jacobi_comp_neg_X (α β : R) (n : ℕ) :
 
 /-- The coefficient of `Xʲ` in a symmetric Jacobi polynomial `Pₙ^{(α,α)}` vanishes when `n + j` is
 odd: `Pₙ^{(α,α)}` has the parity of `n`. -/
+@[simp]
 theorem coeff_jacobi_eq_zero_of_odd (α : R) {n j : ℕ} (h : Odd (n + j)) :
     (jacobi α α n).coeff j = 0 := by
   have hc := congrArg (·.coeff j) (jacobi_comp_neg_X α α n)
   simp only [coeff_comp_neg_X, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul] at hc
-  have hodd : (-1 : R) ^ n * (-1) ^ j = -1 := by rw [← pow_add, h.neg_one_pow]
-  have hpow : (-1 : R) ^ n * (-1) ^ n = 1 := by rw [← pow_add, Even.neg_one_pow ⟨n, rfl⟩]
-  have hs : (-1 : R) ^ j = -(-1) ^ n := by
-    linear_combination (-1 : R) ^ n * hodd - (-1 : R) ^ j * hpow
-  have h2 : algebraMap ℚ R 2⁻¹ * 2 = 1 := by
-    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul, inv_mul_cancel₀ two_ne_zero, map_one]
-  set c := (jacobi α α n).coeff j
-  -- `(-1)ʲ c = (-1)ⁿ c` with `(-1)ʲ = -(-1)ⁿ` gives `2 c = 0`
-  linear_combination (-c) * h2 + algebraMap ℚ R 2⁻¹ *
-    (-2 * c * hpow + (-1 : R) ^ n * (-hc + c * hs))
+  have he := congrArg ((-1 : R) ^ n * ·) hc
+  rw [TauCeti.neg_one_pow_mul_neg_one_pow_mul, ← mul_assoc, ← pow_add, h.neg_one_pow,
+    neg_one_mul] at he
+  have := HasUniqueDiv.of_module_rat R
+  exact neg_eq_self.mp he
 
 /-- The value of `Pₙ^{(α,β)}` at `-1` is `(-1)ⁿ (β + 1)_n / n!` (DLMF Table 18.6.1). -/
 @[simp]

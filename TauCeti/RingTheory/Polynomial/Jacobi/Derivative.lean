@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 public import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
+import Mathlib.Data.Nat.Factorial.Cast
 import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -278,6 +279,18 @@ theorem coeff_one_sub_X_sq_mul_derivative_derivative_add_of_natDegree_le (α β 
   simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_X_mul_derivative, coeff_derivative, h₁, h₂,
     zero_mul]
   ring
+
+/-- Two-step coefficient recurrence for symmetric Jacobi polynomials, obtained by
+taking the coefficient of `X ^ i` in the Jacobi differential equation. -/
+theorem coeff_jacobi_self_add_two (α : R) (n i : ℕ) :
+    ((i : R) + 2) * (i + 1) * (jacobi α α n).coeff (i + 2) =
+      ((i : R) * (i + 2 * α + 1) - n * (n + 2 * α + 1)) * (jacobi α α n).coeff i := by
+  have h := congrArg (·.coeff i) (one_sub_X_sq_mul_derivative_derivative_jacobi α α n)
+  simp only [sub_self, map_zero, zero_sub, neg_mul, sub_mul, one_mul,
+    coeff_add, coeff_sub, coeff_neg, coeff_zero, coeff_C_mul, mul_assoc,
+    coeff_X_sq_mul_derivative_derivative, coeff_X_mul_derivative, coeff_derivative_derivative,
+    Nat.cast_descFactorial_two] at h
+  linear_combination h
 
 variable {K : Type*} [Field K] [CharZero K]
 

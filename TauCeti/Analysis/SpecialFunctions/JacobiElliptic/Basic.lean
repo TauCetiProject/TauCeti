@@ -419,6 +419,17 @@ theorem jacobiCn_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiCn k (legendreK k)
 theorem jacobiSn_two_mul_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiSn k (2 * legendreK k) = 0 := by
   simpa using jacobiSn_antiperiodic hk 0
 
+/-- `cn(2K) = -1`. -/
+@[simp]
+theorem jacobiCn_two_mul_legendreK {k : ℝ} (hk : k ^ 2 < 1) :
+    jacobiCn k (2 * legendreK k) = -1 := by
+  simpa using jacobiCn_antiperiodic hk 0
+
+/-- `dn(2K) = 1`. -/
+@[simp]
+theorem jacobiDn_two_mul_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiDn k (2 * legendreK k) = 1 := by
+  simpa using jacobiDn_periodic hk 0
+
 /-- `dn(K, k) = √(1 - k²)`, the complementary modulus. -/
 @[simp]
 theorem jacobiDn_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiDn k (legendreK k) = √(1 - k ^ 2) := by

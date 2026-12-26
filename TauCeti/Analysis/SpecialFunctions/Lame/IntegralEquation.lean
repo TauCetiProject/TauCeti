@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.SpecialFunctions.Lame.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Algebra.Polynomial.Expand
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
+import TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer
 
 /-!
 # Whittaker's integral equation for the Lamé polynomials
@@ -99,8 +99,7 @@ private lemma hasDerivAt_eval_jacobiSn_deriv (hk : k ^ 2 < 1) (n : ℕ) (A : ℝ
     (Real.hasDerivAt_jacobiCn_mul_jacobiDn hk x) using 1
   simp only [lameSnOperator, eval_sub, eval_add, eval_mul, eval_C, eval_pow, eval_X]
   linear_combination (-(eval (jacobiSn k x) (derivative (derivative A)))) *
-    (jacobiDn k x ^ 2 * Real.jacobiSn_sq_add_jacobiCn_sq k x +
-      (1 - jacobiSn k x ^ 2) * Real.jacobiDn_sq_add_sq_mul_jacobiSn_sq hk.le x)
+    Real.jacobiCn_mul_jacobiDn_sq hk.le x
 
 /-- A polynomial `A` with `A(sn z) = 0` for `z ∈ (0, K)` is zero. -/
 private lemma eq_zero_of_eval_jacobiSn (hk : k ^ 2 < 1) {A : ℝ[X]}
@@ -305,15 +304,14 @@ private lemma integral_aeval_shiftedLegendre_mul (n : ℕ) (k : ℝ) (R : ℝ[X]
         aeval ((1 - k * jacobiSn k α * jacobiSn k θ) / 2) (shiftedLegendre n) *
           R.eval (jacobiSn k θ) =
       (lameKernelPoly n k R).eval (jacobiSn k α) := by
-  simp_rw [aeval_shiftedLegendre,
-    eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_jacobi_le _ _ n)), Finset.sum_mul]
-  have := Real.continuous_jacobiSn k
-  have := continuous_eval_jacobiSn k R
-  rw [intervalIntegral.integral_finsetSum fun i _ ↦ Continuous.intervalIntegrable (by fun_prop) _ _,
-    lameKernelPoly, eval_finsetSum]
+  have h := integral_eval_mul_eq_sum k
+    ((jacobi (0 : ℝ) 0 n).comp (C (k * jacobiSn k α) * X)) R (N := n + 1)
+    ((natDegree_comp_C_mul_X_le _ _).trans_lt (Nat.lt_succ_of_le (natDegree_jacobi_le _ _ _)))
+  simp only [eval_comp, eval_mul, eval_C, eval_X, comp_C_mul_X_coeff] at h
+  simp_rw [aeval_shiftedLegendre]
+  rw [h, lameKernelPoly, eval_finsetSum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [eval_monomial, lameMoment, mul_right_comm, ← intervalIntegral.integral_const_mul]
-  congr 1 with θ
+  rw [eval_monomial, mul_pow]
   ring
 
 /-- The integral solves Lamé's equation: `L Q = −h Q` for `Q = lameKernelPoly n k R`, from the
@@ -322,7 +320,7 @@ private lemma lameSnOperator_lameKernelPoly (hk : k ^ 2 < 1) {R : ℝ[X]}
     (hR : lameSnOperator n k R = -(C h * R)) :
     lameSnOperator n k (lameKernelPoly n k R) = -(C h * lameKernelPoly n k R) := by
   have hμ := lameMoment_rec hk hR
-  have hL := coeff_jacobi_zero_zero_add_two (R := ℝ) n
+  have hL := coeff_jacobi_self_add_two (0 : ℝ) n
   ext i
   simp only [lameSnOperator, coeff_add, coeff_sub, coeff_neg, coeff_C_mul,
     coeff_derivative_derivative, coeff_X_mul_derivative, coeff_X_sq_mul_derivative_derivative,
@@ -429,9 +427,9 @@ theorem lame_integral_equation {k : ℝ} (hk0 : k ≠ 0) (hk : k ^ 2 < 1) {n : �
   have hR0 : R ≠ 0 := mul_ne_zero (pow_ne_zero _ X_ne_zero)
     ((expand_eq_zero two_pos).not.2 hP.ne_zero)
   have hQ0 : Q ≠ 0 := lameKernelPoly_ne_zero hk0 hk hn hR0
-  have hEne : (fun z ↦ ((R.eval (jacobiSn k z) : ℝ) : ℂ)) ≠ 0 := fun h0 ↦
-    hR0 (eq_zero_of_eval_jacobiSn hk fun x _ ↦ by
-      simpa using congrFun h0 x)
+  have hEne : (fun z ↦ ((R.eval (jacobiSn k z) : ℝ) : ℂ)) ≠ 0 := by
+    simpa only [lameTypeFactor_mul_eval_eq] using
+      ofReal_lameTypeFactor_mul_eval_ne_zero hk (s := s) (c := false) (d := false) hP.ne_zero
   -- the Wronskian at `0` vanishes, since `E` and the integral have the parity of `n`
   have hW : ((R.eval (jacobiSn k 0) : ℝ) : ℂ) *
       deriv (fun z ↦ ((Q.eval (jacobiSn k z) : ℝ) : ℂ)) 0 -
