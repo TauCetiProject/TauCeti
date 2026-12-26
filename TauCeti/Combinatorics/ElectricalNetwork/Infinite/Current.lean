@@ -37,9 +37,11 @@ driven by the limit of the voltages of the wired networks (`isUnitFlowToInfty_iS
 has energy equal to the resistance to infinity, so the infimum is attained, and the wired currents
 converge to it along every increasing exhaustion by finite sets.
 
-A unit flow to infinity in an induced network extends by `0` to the whole network with the same
-energy (`IsUnitFlowToInfty.exists_of_induce`). Unit flows of finite energy restrict to a set of
-vertices that no edge leaves, such as a connected component (`exists_isUnitFlowToInfty_induce_iff`).
+If an induced network has a unit flow to infinity, the whole network has one of the same energy
+(`IsUnitFlowToInfty.exists_of_induce`). If no edge leaves the set of vertices, as for a connected
+component, the induced network has a unit flow to infinity of energy below a given bound exactly
+when the whole network has one
+(`exists_isUnitFlowToInfty_induce_and_flowEnergyToInfty_lt_iff`).
 
 Net outflow at a vertex `x` is the finite sum `∑ᶠ y, θ x y` (`finsum`), which takes the junk value
 `0` when the row `θ x` has infinite support. Consequently every vertex `x ≠ a` whose row has
@@ -223,12 +225,13 @@ theorem IsUnitFlowToInfty.flowEnergyToInfty_pos {N : ElectricalNetwork V} {a : V
   have hθ0 : θ = 0 := (flowEnergyToInfty_eq_zero_iff hθ.support).1 h0
   simpa [hθ0] using hθ.strength
 
-/-- A unit flow from `a` to infinity in an induced network `N.induce S`, extended by `0`, is a unit
-flow from `a` to infinity in `N` of the same energy. -/
+/-- If the induced network `N.induce S` has a unit flow `η` from `a` to infinity, then `N` has a
+unit flow from `a` to infinity of the same energy. -/
 theorem IsUnitFlowToInfty.exists_of_induce {N : ElectricalNetwork V} {S : Set V} {a : S}
     {η : S → S → ℝ} (hη : (N.induce S).IsUnitFlowToInfty a η) :
     ∃ θ, N.IsUnitFlowToInfty a θ ∧ N.flowEnergyToInfty θ = (N.induce S).flowEnergyToInfty η := by
   classical
+  -- Extend `η` by `0`.
   obtain ⟨θ, hθ, hout⟩ : ∃ θ : V → V → ℝ, (∀ x y : S, θ x y = η x y) ∧
       ∀ x y, ¬(x ∈ S ∧ y ∈ S) → θ x y = 0 :=
     ⟨fun x y => if h : x ∈ S ∧ y ∈ S then η ⟨x, h.1⟩ ⟨y, h.2⟩ else 0,
@@ -262,7 +265,7 @@ theorem IsUnitFlowToInfty.exists_of_induce {N : ElectricalNetwork V} {S : Set V}
 /-- If no edge of positive conductance leaves the set of vertices `S`, then for `a ∈ S` the induced
 network `N.induce S` has a unit flow from `a` to infinity of energy less than `E` exactly when `N`
 has one. -/
-theorem exists_isUnitFlowToInfty_induce_iff {S : Set V}
+theorem exists_isUnitFlowToInfty_induce_and_flowEnergyToInfty_lt_iff {S : Set V}
     (hS : ∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S) (a : S) (E : ℝ≥0∞) :
     (∃ η, (N.induce S).IsUnitFlowToInfty a η ∧ (N.induce S).flowEnergyToInfty η < E) ↔
       ∃ θ, N.IsUnitFlowToInfty a θ ∧ N.flowEnergyToInfty θ < E := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
 public import TauCeti.Data.ENNReal.Weights
+public import TauCeti.MeasureTheory.MeasurableSpace.Discrete
 public import TauCeti.Probability.Kernel.ClosedClass.Basic
 public import TauCeti.Probability.Kernel.Invariance
 
@@ -258,8 +259,7 @@ theorem isClosedSet_walk_setOf_reachable (x : V) :
 
 /-- If no edge of positive conductance leaves the set of vertices `S`, the walk of the induced
 network `N.induce S` is the restriction of the walk of `N` to `S`. -/
-theorem walk_induce {S : Set V} [DiscreteMeasurableSpace S]
-    (hS : ∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S) :
+theorem walk_induce {S : Set V} (hS : ∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S) :
     (N.induce S).walk = N.walk.subtype (.of_discrete : MeasurableSet S) := by
   -- Pushed forward along the inclusion, the transition laws agree.
   have hmap (x : S) : ((N.induce S).walkPMF x).map Subtype.val = N.walkPMF x := by

@@ -34,7 +34,7 @@ a null event the walk leaves every finite `S` before it returns exactly when it 
   probability of never returning.
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isTransient_walk_iff_resistanceToInfty_lt_top`:
   the walk is transient exactly when the resistance to infinity is finite.
-* `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isTransient_walk_iff_exists_isUnitFlowToInfty`:
+* `isTransient_walk_iff_exists_isUnitFlowToInfty_and_flowEnergyToInfty_lt_top`:
   on every locally finite network, the walk is transient exactly when there is a unit flow to
   infinity of finite energy.
 
@@ -120,7 +120,8 @@ omit [Infinite V] in
 /-- **Lyons's criterion, flow form** (Lyons–Peres, Theorem 2.11). On a locally finite network, the
 walk is transient at `a` exactly when there is a unit flow from `a` to infinity of finite energy.
 The network need not be connected or infinite. -/
-theorem isTransient_walk_iff_exists_isUnitFlowToInfty (hlf : N.IsLocallyFiniteNetwork) (a : V) :
+theorem isTransient_walk_iff_exists_isUnitFlowToInfty_and_flowEnergyToInfty_lt_top
+    (hlf : N.IsLocallyFiniteNetwork) (a : V) :
     N.walk.IsTransient a ↔ ∃ θ, N.IsUnitFlowToInfty a θ ∧ N.flowEnergyToInfty θ < ∞ := by
   -- Pass to the network induced on the connected component `K` of `a`.
   let K : Set V := (N.graph.connectedComponentMk a).supp
@@ -129,15 +130,13 @@ theorem isTransient_walk_iff_exists_isUnitFlowToInfty (hlf : N.IsLocallyFiniteNe
       (SimpleGraph.ConnectedComponent.sound (N.reachable_of_cond_pos h)).symm.trans
         ((SimpleGraph.ConnectedComponent.mem_supp_iff _ x).1 hx)
   let b : K := ⟨a, (SimpleGraph.ConnectedComponent.mem_supp_iff _ a).2 rfl⟩
-  have : DiscreteMeasurableSpace K :=
-    ⟨fun t => ⟨Subtype.val '' t, .of_discrete, Set.preimage_image_eq t Subtype.val_injective⟩⟩
   have hwalk := N.walk_induce hK
   have : IsMarkovKernel (N.walk.subtype (.of_discrete : MeasurableSet K)) := by
     rw [← hwalk]
     infer_instance
   refine (N.walk.isTransient_subtype_iff .of_discrete b).symm.trans <|
     ((Kernel.isTransient_congr hwalk b).symm.trans ?_).trans <|
-      N.exists_isUnitFlowToInfty_induce_iff hK b ∞
+      N.exists_isUnitFlowToInfty_induce_and_flowEnergyToInfty_lt_iff hK b ∞
   have hlfK := hlf.induce K
   have hN : (N.induce K).graph.Preconnected := by
     rw [graph_induce]
