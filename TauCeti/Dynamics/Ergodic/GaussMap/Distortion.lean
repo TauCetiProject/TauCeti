@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.GaussMap.Cylinder
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecificLimits.Fibonacci
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 
 /-!
@@ -41,7 +42,8 @@ ergodicity of the Gauss measure.
   `TauCeti.abs_log_abs_deriv_gaussInverseWord_sub_le`: bounded distortion of inverse words.
 * `TauCeti.abs_gaussInverseWord_sub_le`, `TauCeti.abs_sub_le_of_mem_gaussCylinder`: inverse words
   and cylinders of length `n` have diameter at most `1 / fib (n + 1) ^ 2`.
-* `TauCeti.tendsto_inv_fib_add_one_sq_atTop`: the bound `1 / fib (n + 1) ^ 2` tends to zero.
+* `TauCeti.tendsto_inv_fib_add_one_sq_atTop`: the bound `1 / fib (n + 1) ^ 2` tends to zero, by
+  `Nat.tendsto_fib_atTop`.
 * `TauCeti.volume_image_gaussInverseWord`: the change of variables formula for inverse words.
 * `TauCeti.volume_restrict_gaussCylinder_inter_preimage_le`,
   `TauCeti.volume_restrict_gaussCylinder_mul_le`: the constant-four comparison of
@@ -120,13 +122,12 @@ private theorem gaussWordMatrix_one_one_le_denom {w : List ℕ} {y : ℝ} (hy : 
   have := gaussWordMatrix_nonneg w 1 0
   nlinarith
 
-/-- **Bounded distortion of inverse words.** For a word of positive letters, the absolute
-derivative of the inverse word at a point of `[0, ∞)` is at most four times its value at a point
-of `[0, 1]`. -/
-theorem abs_deriv_gaussInverseWord_le_four_mul {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {x y : ℝ}
+/-- For a word of positive letters, `(r x + q)⁻²` is at most `4 (r y + q)⁻²` for `x ≥ 0` and
+`y ∈ [0, 1]`, since `r y + q ≤ r + q ≤ 2 q ≤ 2 (r x + q)`. -/
+private theorem inv_sq_denom_le_four_mul {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {x y : ℝ}
     (hx : 0 ≤ x) (hy : y ∈ Icc 0 1) :
-    |deriv (gaussInverseWord w) x| ≤ 4 * |deriv (gaussInverseWord w) y| := by
-  rw [abs_deriv_gaussInverseWord hw hx, abs_deriv_gaussInverseWord hw hy.1]
+    ((gaussWordMatrix w 1 0 * x + gaussWordMatrix w 1 1) ^ 2)⁻¹ ≤
+      4 * ((gaussWordMatrix w 1 0 * y + gaussWordMatrix w 1 1) ^ 2)⁻¹ := by
   have hr := gaussWordMatrix_nonneg w 1 0
   have hrq := gaussWordMatrix_one_zero_le_one_one hw
   have hdy := gaussWordMatrix_one_zero_mul_add_one_one_pos hw hy.1
@@ -141,6 +142,15 @@ theorem abs_deriv_gaussInverseWord_le_four_mul {w : List ℕ} (hw : ∀ a ∈ w,
     _ = 4 * ((gaussWordMatrix w 1 0 * y + gaussWordMatrix w 1 1) ^ 2)⁻¹ := by
         rw [div_pow, inv_div]
         ring
+
+/-- **Bounded distortion of inverse words.** For a word of positive letters, the absolute
+derivative of the inverse word at a point of `[0, ∞)` is at most four times its value at a point
+of `[0, 1]`. -/
+theorem abs_deriv_gaussInverseWord_le_four_mul {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {x y : ℝ}
+    (hx : 0 ≤ x) (hy : y ∈ Icc 0 1) :
+    |deriv (gaussInverseWord w) x| ≤ 4 * |deriv (gaussInverseWord w) y| := by
+  rw [abs_deriv_gaussInverseWord hw hx, abs_deriv_gaussInverseWord hw hy.1]
+  exact inv_sq_denom_le_four_mul hw hx hy
 
 /-- The logarithm of the denominator `r y + q` of an inverse word of positive letters is
 `1`-Lipschitz on `[0, ∞)`, in one direction. -/
@@ -219,12 +229,9 @@ theorem abs_sub_le_of_mem_gaussCylinder {w : List ℕ} {x y : ℝ} (hx : x ∈ g
 /-- The uniform shrinking bound `1 / fib (n + 1) ^ 2` for cylinders of length `n` tends to zero as
 `n → ∞`. -/
 theorem tendsto_inv_fib_add_one_sq_atTop :
-    Tendsto (fun n : ℕ => ((Nat.fib (n + 1) : ℝ) ^ 2)⁻¹) atTop (𝓝 0) := by
-  refine tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp
-    (tendsto_natCast_atTop_atTop.comp (tendsto_atTop_mono (fun n => ?_) tendsto_id)))
-  have := Nat.le_fib_add_one (n + 1)
-  simp only [id]
-  omega
+    Tendsto (fun n : ℕ => ((Nat.fib (n + 1) : ℝ) ^ 2)⁻¹) atTop (𝓝 0) :=
+  tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp
+    (tendsto_natCast_atTop_atTop.comp (Nat.tendsto_fib_atTop.comp (tendsto_add_atTop_nat 1))))
 
 /-! ### Distortion of Lebesgue measure -/
 
@@ -315,8 +322,7 @@ private theorem ofReal_inv_sq_le_four_mul {w : List ℕ} (hw : ∀ a ∈ w, 0 < 
       4 * ENNReal.ofReal ((gaussWordMatrix w 1 0 + gaussWordMatrix w 1 1) ^ 2)⁻¹ := by
   rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num)]
   refine ENNReal.ofReal_le_ofReal ?_
-  simpa [abs_deriv_gaussInverseWord hw, zero_le_one] using
-    abs_deriv_gaussInverseWord_le_four_mul hw le_rfl ⟨zero_le_one, le_rfl⟩
+  simpa using inv_sq_denom_le_four_mul hw le_rfl ⟨zero_le_one, le_rfl⟩
 
 /-- **Cylinder distortion, upper bound.** For every word `w` and every set `B`, with `m` the
 Lebesgue measure on `(0, 1)` and `T` the Gauss map,
@@ -367,7 +373,7 @@ theorem volume_restrict_gaussCylinder_mul_le (w : List ℕ) {B : Set ℝ} (hB : 
 
 /-! ### Examples -/
 
-/-- The single branch `y ↦ (1 + y)⁻¹` is decreasing, with derivative `-1` at `0`. -/
+/-- The single branch `y ↦ (1 + y)⁻¹` has derivative `-1` at `0`. -/
 example : deriv (gaussInverseWord [1]) 0 = -1 := by
   rw [deriv_gaussInverseWord (by simp) le_rfl, gaussWordMatrix_cons_apply_one_zero,
     gaussWordMatrix_cons_apply_one_one]

@@ -51,8 +51,8 @@ are the bounds behind the cylinder geometry in the metric theory of continued fr
   length `n`, the continuant `q` is at least the Fibonacci number `fib (n + 1)`.
 * `TauCeti.gaussInverseWord_eq_div`: for a word of positive letters and `0 ≤ y`, the inverse word
   is the fractional linear map `y ↦ (W₀₀ y + W₀₁) / (W₁₀ y + W₁₁)` of its word matrix `W`.
-* `TauCeti.gaussInverseWord_sub`: the exact difference
-  `v_w x - v_w y = (-1) ^ n (x - y) / ((r x + q) (r y + q))`.
+* `TauCeti.gaussInverseWord_sub`: for a word of positive letters of length `n` and `x, y ≥ 0`,
+  the exact difference `v_w x - v_w y = (-1) ^ n (x - y) / ((r x + q) (r y + q))`.
 
 ## References
 
