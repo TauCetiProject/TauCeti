@@ -29,9 +29,10 @@ equal (`CategoryTheory.GrothendieckTopology.hom_ext_of_mem`), and their restrict
 are sheaves for the induced topology
 (`CategoryTheory.GrothendieckTopology.isSheaf_over_forget_op_comp_yoneda_obj`).
 
-Conversely, a separated presheaf `Q` every section of which is locally a pull-back of one section
-`c ∈ Q(Y)` is represented by a quotient `Y ⟶ Z` which identifies two points of `Y` exactly when they
-have the same pull-back of `c`, provided `c` descends to `Z`
+Conversely, let `Q` be a separated presheaf every section of which is locally a pull-back of one
+section `c ∈ Q(Y)`. Let `π : Y ⟶ Z` be a covering arrow for which `Q` satisfies the sheaf condition,
+and suppose that `π` identifies two points of `Y` exactly when they have the same pull-back of `c`.
+Then `Z` represents `Q`, and `π` corresponds to `c`
 (`CategoryTheory.GrothendieckTopology.exists_representableBy_of_isSheafFor_singleton`).
 -/
 
