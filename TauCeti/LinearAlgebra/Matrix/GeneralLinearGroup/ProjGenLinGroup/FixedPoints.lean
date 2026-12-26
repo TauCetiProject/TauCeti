@@ -8,7 +8,10 @@ module
 public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 public import Mathlib.GroupTheory.Sylow
 public import Mathlib.FieldTheory.Perfect
-import Mathlib.LinearAlgebra.Matrix.CharP
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+import Mathlib.GroupTheory.GroupAction.SubMulAction.OfFixingSubgroup
+import Mathlib.RingTheory.RootsOfUnity.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.PrimePower
 import TauCeti.Topology.Compactification.OnePoint.Stabilizer
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.GroupTheory.SpecificGroups.Affine.Sylow
@@ -17,10 +20,10 @@ import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.OneDimensional
 /-!
 # Projective fixed points in defining characteristic
 
-Over a perfect field of characteristic `p`, a nontrivial finite
+Over a perfect field of characteristic `p`, a nontrivial
 `p`-subgroup of `PGL₂` fixes exactly one point of the projective line. Indeed a
-nonidentity central element has a fixed point and cannot fix two, since the
-pointwise stabilizer of a pair is a copy of the multiplicative group.
+nonidentity element fixes a unique point. Moving it to infinity, the vanishing
+discriminants of lifts of group elements force all of them to be upper triangular.
 
 Consequently a finite subgroup of order divisible by `p` fixes a point exactly
 when its Sylow `p`-subgroup is normal. For the reverse passage from a fixed point
@@ -35,7 +38,7 @@ elliptiques*, §2.3 (1972), p. 280.
 public section
 
 open Matrix OnePoint MulAction
-open scoped MatrixGroups
+open scoped MatrixGroups Pointwise
 
 variable {K : Type*} [Field K] [DecidableEq K] {p : ℕ} [Fact p.Prime] [CharP K p]
 
@@ -47,27 +50,21 @@ theorem Matrix.ProjGenLinGroup.subsingleton_fixedBy_of_pow_pow_eq_one {g : PGL(2
   intro x hx y hy
   by_contra hxy
   obtain ⟨a, -, ha, hb⟩ := exists_smul_zero_infty_eq hxy
-  let c := MulAut.conj (ProjGenLinGroup.mk a)⁻¹
-  have hc : c g ∈ fixingSubgroup PGL(2, K) {((0 : K) : OnePoint K), ∞} := by
+  have h : (ProjGenLinGroup.mk a)⁻¹ • ({x, y} : Set (OnePoint K)) =
+      {((0 : K) : OnePoint K), ∞} := by
+    rw [inv_smul_eq_iff, Set.smul_set_insert, Set.smul_set_singleton, pglMk_smul, pglMk_smul,
+      ha, hb]
+  let u := (SubMulAction.fixingSubgroupEquivFixingSubgroup h).trans pglFixingZeroInftyEquiv
+  have hg' : g ∈ fixingSubgroup PGL(2, K) ({x, y} : Set (OnePoint K)) := by
     rw [mem_fixedBy] at hx hy
-    simp only [mem_fixingSubgroup_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
-      forall_eq_or_imp, forall_eq, c, MulAut.conj_apply, inv_inv, mul_smul,
-      inv_smul_eq_iff, pglMk_smul, ha, hb, hx, hy, and_self]
-  let u := pglFixingZeroInftyEquiv (K := K)
-  have hu : u ⟨c g, hc⟩ ^ p ^ n = 1 := by
-    rw [← map_pow, map_eq_one_iff u u.injective]
-    exact Subtype.ext (by rw [Subgroup.coe_pow, Subgroup.coe_one, ← map_pow, hn, map_one])
+    simp [mem_fixingSubgroup_iff, hx, hy]
   apply hg
-  apply c.injective
-  rw [map_one]
-  suffices (⟨c g, hc⟩ : fixingSubgroup PGL(2, K) {((0 : K) : OnePoint K), ∞}) = 1 from
+  suffices (⟨g, hg'⟩ : fixingSubgroup PGL(2, K) ({x, y} : Set (OnePoint K))) = 1 from
     congrArg Subtype.val this
   apply u.injective
-  rw [map_one]
-  apply Units.ext
-  have h := (ExpChar.pow_prime_pow_mul_eq_one_iff p n 1 ((u ⟨c g, hc⟩ : Kˣ) : K)).mp (by
-    rw [mul_one, ← Units.val_pow_eq_pow_val, hu, Units.val_one])
-  simpa using h
+  rw [map_one, ← Subgroup.mem_bot, ← rootsOfUnity_one, ← mem_rootsOfUnity_prime_pow_mul_iff' K p n,
+    mul_one, ← map_pow, map_eq_one_iff u u.injective]
+  exact Subtype.ext hn
 
 open Subgroup
 
@@ -93,14 +90,8 @@ variable [PerfectRing K p]
 `p`-power order fixes a point of the projective line. -/
 theorem Matrix.ProjGenLinGroup.exists_smul_eq_self_of_pow_pow_eq_one {g : PGL(2, K)}
     {n : ℕ} (hn : g ^ p ^ n = 1) : ∃ x : OnePoint K, g • x = x := by
-  obtain ⟨a, rfl⟩ := mk_surjective g
-  rw [← map_pow, mk_eq_one, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar] at hn
-  obtain ⟨c, hc⟩ := hn
-  -- Taking the Frobenius root of the scalar makes the difference nilpotent.
-  obtain ⟨μ, rfl⟩ := (iterateFrobeniusEquiv K p n).surjective c
-  have hpow : ((a : Matrix (Fin 2) (Fin 2) K) - scalar (Fin 2) μ) ^ p ^ n = 0 := by
-    rw [sub_pow_expChar_pow_of_commute p n (scalar_commute μ (Commute.all μ) _).symm,
-      ← map_pow, ← iterateFrobeniusEquiv_def, hc, Units.val_pow_eq_pow_val, sub_self]
+  obtain ⟨a, rfl⟩ := ProjGenLinGroup.mk_surjective g
+  obtain ⟨μ, hpow⟩ := ProjGenLinGroup.exists_sub_scalar_pow_pow_eq_zero_of_mk_pow_pow_eq_one hn
   have hdet := congrArg Matrix.det hpow
   rw [det_pow, det_zero, pow_eq_zero_iff (pow_ne_zero n (Fact.out : p.Prime).ne_zero)] at hdet
   obtain ⟨v, hv, hav⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
@@ -113,35 +104,86 @@ theorem Matrix.ProjGenLinGroup.exists_smul_eq_self_of_pow_pow_eq_one {g : PGL(2,
   ext i
   simp [scalar_apply, mulVec_diagonal]
 
-/-- Over a perfect field of characteristic `p`, a nontrivial finite `p`-subgroup
-of `PGL₂` has a unique common fixed point on the projective line. -/
-theorem IsPGroup.existsUnique_mem_fixedPoints_onePoint [Finite H] (hH : IsPGroup p H)
-    (hne : H ≠ ⊥) : ∃! x : OnePoint K, x ∈ fixedPoints H (OnePoint K) := by
-  obtain ⟨z, hzH, hz, hcent⟩ := hH.exists_ne_one_le_centralizer hne
-  obtain ⟨n, hn⟩ := hH.exists_pow_pow_eq_one_map H.subtype ⟨z, hzH⟩
-  have hu := ProjGenLinGroup.subsingleton_fixedBy_of_pow_pow_eq_one hz hn
-  obtain ⟨x, hfix⟩ := ProjGenLinGroup.exists_smul_eq_self_of_pow_pow_eq_one hn
-  refine ⟨x, fun g ↦ hu ?_ hfix, fun y hy ↦ hu (hy ⟨z, hzH⟩) hfix⟩
-  have comm := (mem_centralizer_singleton_iff.mp (hcent g.property)).symm
-  exact (smul_mem_of_set_mem_fixedBy (fixedBy_mem_fixedBy_of_commute comm)).mpr hfix
+omit [DecidableEq K] in
+private theorem discr_eq_zero_of_mem (hH : IsPGroup p H) {a : GL (Fin 2) K}
+    (ha : ProjGenLinGroup.mk a ∈ H) : a.val.discr = 0 := by
+  obtain ⟨n, hn⟩ := hH.exists_pow_pow_eq_one_map H.subtype ⟨_, ha⟩
+  obtain ⟨μ, hpow⟩ := ProjGenLinGroup.exists_sub_scalar_pow_pow_eq_zero_of_mk_pow_pow_eq_one hn
+  have ht := (Matrix.isNilpotent_trace_of_isNilpotent ⟨_, hpow⟩).eq_zero
+  have hd := congrArg Matrix.det hpow
+  rw [det_pow, det_zero, pow_eq_zero_iff (pow_ne_zero n (Fact.out : p.Prime).ne_zero)] at hd
+  simp [discr_fin_two, trace_fin_two, det_fin_two, scalar_apply] at ht hd ⊢
+  grind
 
-/-- Over a perfect field of characteristic `p`, a nontrivial finite normal `p`-subgroup
-forces a unique fixed point for the whole projective group. -/
-theorem Subgroup.existsUnique_mem_fixedPoints_onePoint_of_normal (N : Subgroup H) [Finite N]
+-- For upper triangular A with equal diagonal entries, the discriminants of B, AB
+-- and A²B force the lower left entry of B to vanish, even in characteristic two.
+omit [DecidableEq K] in
+private theorem lowerLeft_eq_zero {a b : GL (Fin 2) K} (ha : a 1 0 = 0)
+    (hd : a 0 0 = a 1 1) (hu : a 0 1 ≠ 0) (hb : b.val.discr = 0)
+    (h₁ : (a.val * b.val).discr = 0) (h₂ : (a.val * (a.val * b.val)).discr = 0) :
+    b 1 0 = 0 := by
+  have hn := GeneralLinearGroup.d_ne_zero_of_c_eq_zero ha
+  simp only [discr_fin_two, det_mul, trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two,
+    det_fin_two, ha, hd, zero_mul, mul_zero, zero_add, sub_zero] at hb h₁ h₂
+  by_cases h : (2 : K) = 0
+  · have he : (a 0 1 * b 1 0) ^ 2 = 0 := by
+      linear_combination h₁ - (a 1 1) ^ 2 * hb - a 1 1 * a 0 1 * b 1 0 * (b 0 0 + b 1 1) * h
+    exact (mul_eq_zero.mp (sq_eq_zero_iff.mp he)).resolve_left hu
+  have he : 2 * (a 1 1) ^ 2 * (a 0 1 * b 1 0) ^ 2 = 0 := by
+    linear_combination h₂ - 2 * (a 1 1) ^ 2 * h₁ + (a 1 1) ^ 4 * hb
+  simpa [h, hn, hu] using he
+
+private theorem smul_infty_of_isPGroup (hH : IsPGroup p H) {z g : PGL(2, K)}
+    (hzH : z ∈ H) (hz : z ≠ 1) (hx : z • (∞ : OnePoint K) = ∞) (hg : g ∈ H) :
+    g • (∞ : OnePoint K) = ∞ := by
+  obtain ⟨a, rfl⟩ := ProjGenLinGroup.mk_surjective z
+  obtain ⟨b, rfl⟩ := ProjGenLinGroup.mk_surjective g
+  rw [pglMk_smul, smul_infty_eq_self_iff] at hx ⊢
+  rw [Ne, ProjGenLinGroup.mk_eq_one, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar] at hz
+  obtain ⟨hd, hu⟩ := (Matrix.isParabolic_iff_of_upperTriangular hx).mp
+    ⟨hz, discr_eq_zero_of_mem hH hzH⟩
+  exact lowerLeft_eq_zero hx hd hu (discr_eq_zero_of_mem hH hg)
+    (discr_eq_zero_of_mem hH (a := a * b) (by rw [map_mul]; exact H.mul_mem hzH hg))
+    (discr_eq_zero_of_mem hH (a := a * (a * b))
+      (by rw [map_mul, map_mul]; exact H.mul_mem hzH (H.mul_mem hzH hg)))
+
+/-- Over a perfect field of characteristic `p`, a nontrivial `p`-subgroup
+of `PGL₂` has a unique common fixed point on the projective line. -/
+theorem IsPGroup.existsUnique_mem_fixedPoints_onePoint (hH : IsPGroup p H)
+    (hne : H ≠ ⊥) : ∃! x : OnePoint K, x ∈ fixedPoints H (OnePoint K) := by
+  obtain ⟨⟨z, hzH⟩, hz⟩ := Subgroup.ne_bot_iff_exists_ne_one.mp hne
+  have hz' : z ≠ 1 := fun h ↦ hz (Subtype.ext h)
+  obtain ⟨n, hn⟩ := hH.exists_pow_pow_eq_one_map H.subtype ⟨z, hzH⟩
+  have hu := ProjGenLinGroup.subsingleton_fixedBy_of_pow_pow_eq_one hz' hn
+  obtain ⟨x, hfix⟩ := ProjGenLinGroup.exists_smul_eq_self_of_pow_pow_eq_one hn
+  refine ⟨x, fun g ↦ ?_, fun y hy ↦ hu (hy ⟨z, hzH⟩) hfix⟩
+  obtain ⟨b, hb⟩ := MulAction.exists_smul_eq PSL(2, K) x (∞ : OnePoint K)
+  let a := ProjectiveSpecialLinearGroup.toPGL b
+  have ha : a • x = ∞ := by rw [ProjectiveSpecialLinearGroup.toPGL_smul, hb]
+  let c := MulAut.conj a
+  have h := smul_infty_of_isPGroup (hH.map c.toMonoidHom) (mem_map_of_mem c.toMonoidHom hzH)
+    ((map_ne_one_iff c c.injective).mpr hz') (by
+      simpa [c, MulAut.conj_apply, mul_smul, ← ha] using (hfix : z • x = x))
+    (mem_map_of_mem c.toMonoidHom g.property)
+  suffices (g : PGL(2, K)) • x = x from this
+  simpa [c, MulAut.conj_apply, mul_smul, ← ha] using h
+
+/-- Over a perfect field of characteristic `p`, if a subgroup `H` of `PGL₂` has a
+nontrivial normal `p`-subgroup, then `H` fixes exactly one point of the projective line. -/
+theorem Subgroup.existsUnique_mem_fixedPoints_onePoint_of_normal (N : Subgroup H)
     [N.Normal] (hN : IsPGroup p N) (hne : N ≠ ⊥) :
     ∃! x : OnePoint K, x ∈ fixedPoints H (OnePoint K) := by
-  have := Finite.of_equiv N (N.equivMapOfInjective H.subtype H.subtype_injective).toEquiv
   have hfix : ∃! x : OnePoint K, x ∈ fixedPoints N (OnePoint K) := by
     simpa using (hN.map H.subtype).existsUnique_mem_fixedPoints_onePoint
       ((N.map_eq_bot_iff_of_injective H.subtype_injective).not.mpr hne)
   obtain ⟨x, hx, hu⟩ := hfix
   exact ⟨x, fun g ↦ hu _ (smul_mem_fixedPoints_of_normal g hx), fun y hy ↦ hu y fun n ↦ hy n⟩
 
-/-- Over a perfect field of characteristic `p`, a finite projective subgroup of order
-divisible by `p` fixes a point exactly when its Sylow `p`-subgroup is normal. -/
-theorem Sylow.normal_iff_nonempty_fixedPoints_onePoint [Finite H] (P : Sylow p H)
-    (hd : p ∣ Nat.card H) :
+/-- Over a perfect field of characteristic `p`, a projective subgroup with a nontrivial
+Sylow `p`-subgroup fixes a point exactly when that Sylow subgroup is normal. For finite `H`,
+apply this to `P.ne_bot_of_dvd_card hd` given `hd : p ∣ Nat.card H`. -/
+theorem Sylow.normal_iff_nonempty_fixedPoints_onePoint (P : Sylow p H)
+    (hP : P.toSubgroup ≠ ⊥) :
     P.toSubgroup.Normal ↔ (fixedPoints H (OnePoint K)).Nonempty := by
   refine ⟨fun h ↦ ?_, fun ⟨_, hx⟩ ↦ P.normal_of_mem_fixedPoints_onePoint hx⟩
-  exact (existsUnique_mem_fixedPoints_onePoint_of_normal P.toSubgroup P.isPGroup
-    (P.ne_bot_of_dvd_card hd)).exists
+  exact (existsUnique_mem_fixedPoints_onePoint_of_normal P.toSubgroup P.isPGroup hP).exists

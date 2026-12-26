@@ -11,7 +11,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
 import Mathlib.Algebra.CharP.Reduced
-import Mathlib.LinearAlgebra.Matrix.CharP
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.PrimePower
 import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.KleinFour
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
@@ -54,8 +54,7 @@ projective image of order two but no invariant line, since `s` has no square roo
   `Matrix.ProjGenLinGroup.isEmpty_mulEquiv_perm_fin_four` exclude elements of order four and
   subgroups isomorphic to `S₄`.
 * `Matrix.ProjGenLinGroup.commute_of_commute_mk`: lifts of commuting elements of `PGL(2, R)`
-  commute, and `Matrix.ProjGenLinGroup.exists_sub_scalar_sq_eq_zero_of_mk_sq_eq_one`: over a
-  perfect ring, a lift of an element of order at most two is a scalar plus a square-zero matrix.
+  commute.
 * `MonoidHom.hasInvariantLine_of_le_normalizer`: over a perfect field of characteristic two, a
   representation whose projective image normalises a nontrivial `2`-subgroup of `PGL(2, K)` has
   an invariant line.
@@ -143,19 +142,6 @@ theorem commute_of_commute_mk {R : Type*} [CommRing R] [IsReduced R] [CharP R 2]
   rw [hu1, map_one, mul_one] at hu
   exact hu.symm
 
-/-- Over a perfect ring of characteristic two, a lift `a` of an element of `PGL(2, R)` of order
-at most two is a scalar `μ • 1` plus a matrix of square zero. -/
-theorem exists_sub_scalar_sq_eq_zero_of_mk_sq_eq_one {R : Type*} [CommRing R] [CharP R 2]
-    [PerfectRing R 2] {a : GL (Fin 2) R} (h : mk a ^ 2 = 1) :
-    ∃ μ : R, ((a : Matrix (Fin 2) (Fin 2) R) - scalar (Fin 2) μ) ^ 2 = 0 := by
-  -- `a ^ 2` is a scalar `c`, and `c = μ ^ 2` has a square root `μ`.
-  rw [← map_pow, mk_eq_one, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar] at h
-  obtain ⟨c, hc⟩ := h
-  obtain ⟨μ, rfl⟩ := surjective_frobenius R 2 c
-  refine ⟨μ, ?_⟩
-  rw [sub_pow_char_of_commute (p := 2) (scalar_commute μ (Commute.all μ) _).symm, ← map_pow,
-    ← frobenius_def, hc, Units.val_pow_eq_pow_val, sub_self]
-
 end Matrix.ProjGenLinGroup
 
 namespace MonoidHom
@@ -172,8 +158,9 @@ theorem hasInvariantLine_of_le_normalizer {Q : Subgroup PGL(2, K)} (hQ : IsPGrou
   induction x using ProjGenLinGroup.induction_on with | mk a =>
   replace hx₁ : ProjGenLinGroup.mk a ≠ 1 := fun h ↦ hx₁ (Subtype.ext h)
   -- The lift `a` is `μ • 1 + N` with `N ^ 2 = 0` and `N ≠ 0`; take `v ≠ 0` with `N v = 0`.
-  obtain ⟨μ, hN2⟩ := ProjGenLinGroup.exists_sub_scalar_sq_eq_zero_of_mk_sq_eq_one
-    (ProjGenLinGroup.sq_eq_one_of_isPGroup hQ hxQ)
+  obtain ⟨μ, hN2⟩ := ProjGenLinGroup.exists_sub_scalar_pow_pow_eq_zero_of_mk_pow_pow_eq_one
+    (p := 2) (n := 1) (a := a) (by simpa using ProjGenLinGroup.sq_eq_one_of_isPGroup hQ hxQ)
+  rw [pow_one] at hN2
   set N : Matrix (Fin 2) (Fin 2) K := (a : Matrix (Fin 2) (Fin 2) K) - scalar (Fin 2) μ with hN
   have hN0 : N ≠ 0 := fun h ↦ hx₁ (ProjGenLinGroup.mk_eq_one.2
     (GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.2 ⟨μ, (sub_eq_zero.1 h).symm⟩))

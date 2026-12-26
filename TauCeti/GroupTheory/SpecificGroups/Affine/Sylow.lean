@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 public import Mathlib.GroupTheory.Sylow
 public import Mathlib.Algebra.CharP.Reduced
+import Mathlib.RingTheory.RootsOfUnity.Basic
 import TauCeti.GroupTheory.PGroup.Basic
 
 /-!
@@ -41,10 +42,8 @@ theorem mem_affineTranslationSubgroup_iff_exists_pow_pow_eq_one (g : AffineGroup
     exact ⟨1, by rw [pow_one, ← map_pow, hv, map_one]⟩
   · rintro ⟨n, hn⟩
     rw [mem_affineTranslationSubgroup_iff, ← rightHom_eq_right]
-    apply Units.ext
-    have h := (ExpChar.pow_prime_pow_mul_eq_one_iff p n 1 ((rightHom g : Kˣ) : K)).mp (by
-      rw [mul_one, ← Units.val_pow_eq_pow_val, ← map_pow, hn, map_one, Units.val_one])
-    simpa using h
+    rw [← Subgroup.mem_bot, ← rootsOfUnity_one, ← mem_rootsOfUnity_prime_pow_mul_iff' K p n,
+      mul_one, ← map_pow, hn, map_one]
 
 end TauCeti
 
@@ -56,10 +55,11 @@ theorem MonoidHom.sylow_eq_comap_affineTranslationSubgroup {K G : Type*}
     (P : Sylow p G) :
     P.toSubgroup = (affineTranslationSubgroup K).comap f := by
   refine (P.maximal_isPGroup.eq_of_ge ?_ ?_).symm
-  · intro g
-    obtain ⟨n, hn⟩ := (mem_affineTranslationSubgroup_iff_exists_pow_pow_eq_one (p := p) (f g)).mp
+  · apply IsPGroup.comap_of_injective _ f hf
+    intro g
+    obtain ⟨n, hn⟩ := (mem_affineTranslationSubgroup_iff_exists_pow_pow_eq_one (p := p) g.val).mp
       g.property
-    exact ⟨n, Subtype.ext (hf (by rw [Subgroup.coe_pow, Subgroup.coe_one, map_pow, hn, map_one]))⟩
+    exact ⟨n, Subtype.ext hn⟩
   · intro g hg
     exact (mem_affineTranslationSubgroup_iff_exists_pow_pow_eq_one (p := p) (f g)).mpr
       (P.isPGroup.exists_pow_pow_eq_one_map (f.comp P.toSubgroup.subtype) ⟨g, hg⟩)
