@@ -64,7 +64,8 @@ convention, and they would converge.
 * W. Arendt, C. J. K. Batty, M. Hieber, F. Neubrander, *Vector-valued Laplace Transforms and Cauchy
   Problems*, 2nd ed., Birkhäuser (2011), §1.4, Proposition 1.4.1, p. 28.
 * Adapted from B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>), files
-  `SFIT/Laplace/Basic/Defs.lean` and `SFIT/Laplace/Basic/Primitive.lean`.
+  `SFIT/Laplace/Basic/Defs.lean`, `SFIT/Laplace/Basic/Primitive.lean` and
+  `SFIT/Laplace/Basic/Abscissa.lean`.
 -/
 
 public section
@@ -249,6 +250,28 @@ theorem hasLaplace_iff_hasImproperLaplace_and_integrableOn :
       HasImproperLaplace f s F ∧ IntegrableOn (fun t : ℝ ↦ cexp (-s * t) • f t) (Ioi 0) := by
   refine ⟨fun h ↦ ⟨h.hasImproperLaplace, h.integrable⟩, fun ⟨h, hint⟩ ↦ ?_⟩
   exact h.unique hint.hasLaplace.hasImproperLaplace ▸ hint.hasLaplace
+
+/-- For a real function that is nonnegative almost everywhere on `(0, ∞)`, convergence of the
+improper Laplace integral at a real point is absolute convergence. -/
+theorem ImproperLaplaceConvergent.integrableOn_of_nonneg {f : ℝ → ℝ}
+    (hf : 0 ≤ᵐ[volume.restrict (Ioi 0)] f) {x : ℝ}
+    (h : ImproperLaplaceConvergent (fun t : ℝ ↦ (f t : ℂ)) x) :
+    IntegrableOn (fun t : ℝ ↦ cexp (-(x : ℂ) * t) • (f t : ℂ)) (Ioi 0) := by
+  obtain ⟨F, hF⟩ := improperLaplaceConvergent_iff.mp h
+  have hreal (t : ℝ) : cexp (-(x : ℂ) * t) • (f t : ℂ) = ((Real.exp (-x * t) * f t : ℝ) : ℂ) := by
+    simp
+  have hloc := hF.locallyIntegrableOn.continuousOn_smul isClosed_Ici.isLocallyClosed
+    (by fun_prop : ContinuousOn (fun t : ℝ ↦ cexp (-(x : ℂ) * t)) (Ici 0))
+  refine integrableOn_Ioi_of_intervalIntegral_norm_tendsto ‖F‖ 0
+    (fun T ↦ hloc.integrableOn_Ioc_of_Ici T) tendsto_id (hF.tendsto.norm.congr' ?_)
+  filter_upwards [eventually_ge_atTop 0] with T hT
+  have hnonneg : ∀ᵐ t ∂volume.restrict (Ioc 0 T), 0 ≤ Real.exp (-x * t) * f t :=
+    (ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self hf).mono fun t ht ↦
+      mul_nonneg (Real.exp_nonneg _) ht
+  simp only [hreal, intervalIntegral.integral_ofReal, norm_real]
+  rw [intervalIntegral.integral_of_le hT, intervalIntegral.integral_of_le hT,
+    Real.norm_of_nonneg (integral_nonneg_of_ae hnonneg)]
+  exact integral_congr_ae (hnonneg.mono fun t ht ↦ (Real.norm_of_nonneg ht).symm)
 
 /-! ### The representation through the primitive -/
 

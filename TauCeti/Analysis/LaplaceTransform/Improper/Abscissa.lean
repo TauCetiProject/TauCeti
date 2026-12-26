@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Improper.Basic
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The abscissae of convergence of a Laplace integral
@@ -167,28 +165,6 @@ theorem laplaceAbscissaOfConv_le_laplaceAbscissaOfAbsConv [CompleteSpace E] (f :
     laplaceAbscissaOfConv f ≤ laplaceAbscissaOfAbsConv f :=
   le_laplaceAbscissaOfAbsConv_iff.mpr fun _ hx ↦ by
     simpa using hx.hasLaplace.hasImproperLaplace.improperLaplaceConvergent.laplaceAbscissaOfConv_le
-
-/-- For a real function that is nonnegative almost everywhere on `(0, ∞)`, convergence of the
-improper Laplace integral at a real point is absolute convergence. -/
-theorem ImproperLaplaceConvergent.integrableOn_of_nonneg {f : ℝ → ℝ}
-    (hf : 0 ≤ᵐ[volume.restrict (Ioi 0)] f) {x : ℝ}
-    (h : ImproperLaplaceConvergent (fun t : ℝ ↦ (f t : ℂ)) x) :
-    IntegrableOn (fun t : ℝ ↦ cexp (-(x : ℂ) * t) • (f t : ℂ)) (Ioi 0) := by
-  obtain ⟨F, hF⟩ := improperLaplaceConvergent_iff.mp h
-  have hreal (t : ℝ) : cexp (-(x : ℂ) * t) • (f t : ℂ) = ((Real.exp (-x * t) * f t : ℝ) : ℂ) := by
-    simp
-  have hloc := hF.locallyIntegrableOn.continuousOn_smul isClosed_Ici.isLocallyClosed
-    (by fun_prop : ContinuousOn (fun t : ℝ ↦ cexp (-(x : ℂ) * t)) (Ici 0))
-  refine integrableOn_Ioi_of_intervalIntegral_norm_tendsto ‖F‖ 0
-    (fun T ↦ hloc.integrableOn_Ioc_of_Ici T) tendsto_id (hF.tendsto.norm.congr' ?_)
-  filter_upwards [eventually_ge_atTop 0] with T hT
-  have hnonneg : ∀ᵐ t ∂volume.restrict (Ioc 0 T), 0 ≤ Real.exp (-x * t) * f t :=
-    (ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self hf).mono fun t ht ↦
-      mul_nonneg (Real.exp_nonneg _) ht
-  simp only [hreal, intervalIntegral.integral_ofReal, norm_real]
-  rw [intervalIntegral.integral_of_le hT, intervalIntegral.integral_of_le hT,
-    Real.norm_of_nonneg (integral_nonneg_of_ae hnonneg)]
-  exact integral_congr_ae (hnonneg.mono fun t ht ↦ (Real.norm_of_nonneg ht).symm)
 
 /-- **Comparison of the abscissae**: `σ_c(f) = σ_a(f)` for a real function that is nonnegative
 almost everywhere on `(0, ∞)`. -/
