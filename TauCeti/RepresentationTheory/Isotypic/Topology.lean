@@ -348,8 +348,10 @@ private theorem piIsotypicComponentEquiv_apply [∀ i, (σ i).IsIrreducible]
     (x : ∀ i, ρ.isotypicComponent (σ i)) :
     ρ.piIsotypicComponentEquiv hσσ hρ x = ∑ i, (x i : V) := by
   classical
-  simp [piIsotypicComponentEquiv, DFinsupp.sumAddHom_apply, DFinsupp.sum_eq_sum_fintype]
-  rfl
+  have hx (i : ι) : DFinsupp.equivFunOnFintype.symm x i = x i := by
+    simpa only [DFinsupp.equivFunOnFintype_apply] using
+      congr_fun (DFinsupp.equivFunOnFintype.apply_symm_apply x) i
+  simp [piIsotypicComponentEquiv, DFinsupp.sumAddHom_apply, DFinsupp.sum_eq_sum_fintype, hx]
 
 variable [TopologicalSpace V] [ContinuousAdd V] [ContinuousConstSMul k V]
 

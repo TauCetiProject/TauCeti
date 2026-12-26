@@ -304,8 +304,9 @@ open scoped MonoidAlgebra in
 inequivalent finite-dimensional irreducible representations `σ j`, some element of `k[G]` acts as
 the identity on `σ i` and as zero on every other `σ j`
 (`IsSemisimpleModule.exists_forall_smul_eq_ite_of_pairwise` for the `k[G]`-modules `σ j`). By
-`Representation.asAlgebraHom_apply_of_mem_isotypicComponent`, it then acts on every representation
-as the projection onto the `σ i`-isotypic component along the other `σ j`-isotypic components. -/
+`Representation.asAlgebraHom_apply_of_mem_isotypicComponent`, it then acts on any representation `ρ`
+as the identity on the `σ i`-isotypic component and as zero on the other `σ j`-isotypic components,
+so as the projection onto the `σ i`-isotypic component when `ρ` is the sum of these components. -/
 theorem exists_asAlgebraHom_eq_ite [Finite ι] [DecidableEq ι] [∀ i, (σ i).IsIrreducible]
     [∀ i, FiniteDimensional k (W i)] (hσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j) (i : ι) :
     ∃ e : k[G], ∀ j, (σ j).asAlgebraHom e = if i = j then 1 else 0 := by

@@ -72,8 +72,8 @@ nonzero maps from only finitely many of a family of pairwise non-isomorphic simp
   simple module embedded in the semisimple module.
 
 * `IsSemisimpleModule.exists_forall_smul_eq_ite_of_pairwise`: for finitely many pairwise
-  non-isomorphic simple modules, an element of the ring acts as the identity on one of them and as
-  zero on the others.
+  non-isomorphic simple modules whose product is finite over its endomorphism ring, an element of
+  the ring acts as the identity on one of them and as zero on the others.
 
 * `IsIsotypic.isotypicComponents_eq_singleton_top`: a nonzero isotypic semisimple module is its
   only isotypic component.
