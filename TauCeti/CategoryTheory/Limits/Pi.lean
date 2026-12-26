@@ -22,7 +22,11 @@ without universe restrictions on the index type or diagram category (complementi
 `Mathlib.CategoryTheory.Limits.Pi`), the evaluation functors are jointly faithful
 (`CategoryTheory.Pi.jointlyFaithful_eval`), and epimorphisms in `∀ i, C i` are characterized
 componentwise (`CategoryTheory.Pi.epi_iff`). The evaluation functors also jointly reflect colimits,
-again without universe restrictions (`CategoryTheory.Limits.Cocone.isColimitOfPiEval`).
+again without universe restrictions (`CategoryTheory.Limits.Cocone.isColimitOfPiEval`). So a diagram
+in `∀ i, C i` has a colimit when all its components do
+(`CategoryTheory.Pi.hasColimit_of_forall_hasColimit_comp_eval`), and a functor into `∀ i, C i`
+preserves the colimits that all its components preserve
+(`CategoryTheory.Functor.preservesColimitsOfShape_pi'`).
 -/
 
 public section
@@ -44,7 +48,7 @@ theorem jointlyFaithful_eval : JointlyFaithful (Pi.eval C) :=
 
 /-- Splitting off coordinate `i` identifies `Pi.eval C i` with a composite of equivalences and
 `Prod.fst`. -/
-private noncomputable def evalIso (i : I) :
+noncomputable def evalIso (i : I) :
     letI := Classical.decEq I
     ((Pi.equivalenceOfEquiv C (Equiv.optionSubtypeNe i)).inverse ⋙
         (Pi.optionEquivalence _).functor ⋙ Prod.fst _ _) ⋙
@@ -97,5 +101,49 @@ def Limits.Cocone.isColimitOfPiEval {I : Type w} {C : I → Type u} [∀ i, Cate
   fac s j := funext fun i ↦ (t i).fac ((Pi.eval C i).mapCocone s) j
   uniq s m w := funext fun i ↦
     (t i).uniq ((Pi.eval C i).mapCocone s) (m i) fun j ↦ congrFun (w j) i
+
+namespace Pi
+
+variable {I : Type w} {C : I → Type u} [∀ i, Category.{v} (C i)]
+variable {J : Type*} [Category* J] {F : J ⥤ ∀ i, C i}
+
+/-- Assemble componentwise cocones into a cocone in a product category. This is
+`CategoryTheory.pi.coconeOfCoconeCompEval` from `Mathlib.CategoryTheory.Limits.Pi`, with the family
+index and the diagram shape in independent universes. -/
+@[expose] def coconeOfComponents (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) : Cocone F where
+  pt i := (c i).pt
+  ι :=
+    { app := fun j i => (c i).ι.app j
+      naturality := fun j j' f => by
+        funext i
+        exact (c i).ι.naturality f }
+
+@[simp] lemma coconeOfComponents_pt (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) (i : I) :
+    (coconeOfComponents c).pt i = (c i).pt := rfl
+
+@[simp] lemma coconeOfComponents_ι_app (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) (j : J) (i : I) :
+    (coconeOfComponents c).ι.app j i = (c i).ι.app j := rfl
+
+/-- A diagram in a product category has a colimit if each of its components does; the colimit is
+computed componentwise, see `CategoryTheory.Limits.Cocone.isColimitOfPiEval`. This is
+`CategoryTheory.pi.hasColimit_of_hasColimit_comp_eval` from `Mathlib.CategoryTheory.Limits.Pi`, with
+the family index and the diagram shape in independent universes. -/
+theorem hasColimit_of_forall_hasColimit_comp_eval [∀ i, HasColimit (F ⋙ Pi.eval C i)] :
+    HasColimit F :=
+  HasColimit.mk
+    { cocone := coconeOfComponents fun _ => colimit.cocone _
+      -- The component at `i` of the assembled cocone is by definition the chosen cocone at `i`.
+      isColimit := (coconeOfComponents _).isColimitOfPiEval fun _ => colimit.isColimit _ }
+
+end Pi
+
+/-- A functor into a product category preserves colimits of a given shape when every component
+does. -/
+instance Functor.preservesColimitsOfShape_pi' {I : Type w} {C : I → Type u}
+    [∀ i, Category.{v} (C i)] {A : Type*} [Category* A] (F : ∀ i, A ⥤ C i)
+    (J : Type*) [Category* J] [∀ i, PreservesColimitsOfShape J (F i)] :
+    PreservesColimitsOfShape J (Functor.pi' F) := by
+  refine ⟨fun {D} => ⟨fun {c} hc => ?_⟩⟩
+  exact ⟨((Functor.pi' F).mapCocone c).isColimitOfPiEval fun i => isColimitOfPreserves (F i) hc⟩
 
 end CategoryTheory

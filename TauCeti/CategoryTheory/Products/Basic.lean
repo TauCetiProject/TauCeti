@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Countable
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.EssentiallySmall
+public import Mathlib.CategoryTheory.Limits.Preserves.Limits
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
@@ -29,7 +30,9 @@ projected squares are (`CategoryTheory.IsPushout.fst`, `CategoryTheory.IsPushout
 in `C × D` are likewise characterized componentwise (`CategoryTheory.Prod.epi_iff`,
 `CategoryTheory.Prod.mono_iff`), and the projections `Prod.fst C D` and `Prod.snd C D` preserve
 epimorphisms, monomorphisms, limits of arbitrary size, and colimits of arbitrary size. They also
-jointly reflect colimits (`CategoryTheory.Limits.Cocone.isColimitOfProd`).
+jointly reflect colimits (`CategoryTheory.Limits.Cocone.isColimitOfProd`), so a product category has
+the colimits that both factors have, and a functor into `C × D` preserves the colimits that both of
+its components preserve (`CategoryTheory.Functor.preservesColimitsOfShape_prod'`).
 
 Products of natural transformations compose componentwise
 (`CategoryTheory.NatTrans.prod_comp_prod`).
@@ -275,6 +278,45 @@ def Limits.Cocone.isColimitOfProd {J : Type*} [Category* J] {F : J ⥤ C × D} (
   uniq s m hm := Prod.hom_ext
     (h₁.uniq ((Prod.fst C D).mapCocone s) m.1 fun j ↦ congrArg _root_.Prod.fst (hm j))
     (h₂.uniq ((Prod.snd C D).mapCocone s) m.2 fun j ↦ congrArg _root_.Prod.snd (hm j))
+
+section Colimits
+
+open Limits
+
+/-- A diagram in a binary product of categories has a colimit if both of its components do; the
+colimit is computed componentwise, see `CategoryTheory.Limits.Cocone.isColimitOfProd`. -/
+theorem hasColimit_prod {A C : Type*} [Category* A] [Category* C]
+    {J : Type*} [Category* J] (D : J ⥤ A × C)
+    [HasColimit (D ⋙ Prod.fst A C)] [HasColimit (D ⋙ Prod.snd A C)] : HasColimit D := by
+  let c : Cocone D :=
+    { pt := (colimit (D ⋙ Prod.fst A C), colimit (D ⋙ Prod.snd A C))
+      ι :=
+        { app := fun j => Prod.mkHom (colimit.ι (D ⋙ Prod.fst A C) j)
+            (colimit.ι (D ⋙ Prod.snd A C) j)
+          naturality := fun _ _ f => Prod.hom_ext
+            ((colimit.cocone (D ⋙ Prod.fst A C)).ι.naturality f)
+            ((colimit.cocone (D ⋙ Prod.snd A C)).ι.naturality f) } }
+  -- Both projections of `c` are by definition the chosen colimit cocones.
+  exact HasColimit.mk ⟨c, c.isColimitOfProd (colimit.isColimit (D ⋙ Prod.fst A C))
+    (colimit.isColimit (D ⋙ Prod.snd A C))⟩
+
+/-- A binary product of categories with colimits of shape `J` has such colimits. -/
+instance hasColimitsOfShape_prod {A C : Type*} [Category* A] [Category* C]
+    (J : Type*) [Category* J] [HasColimitsOfShape J A] [HasColimitsOfShape J C] :
+    HasColimitsOfShape J (A × C) := ⟨fun D => hasColimit_prod D⟩
+
+/-- A functor into a binary product preserves colimits of a given shape when both components
+do. -/
+instance Functor.preservesColimitsOfShape_prod'
+    {K A C : Type*} [Category* K] [Category* A] [Category* C]
+    (F : K ⥤ A) (G : K ⥤ C) (J : Type*) [Category* J]
+    [PreservesColimitsOfShape J F] [PreservesColimitsOfShape J G] :
+    PreservesColimitsOfShape J (F.prod' G) := by
+  refine ⟨fun {D} => ⟨fun {c} hc => ?_⟩⟩
+  exact ⟨((F.prod' G).mapCocone c).isColimitOfProd (isColimitOfPreserves F hc)
+    (isColimitOfPreserves G hc)⟩
+
+end Colimits
 
 end CategoryTheory
 
