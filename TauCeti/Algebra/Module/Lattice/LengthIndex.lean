@@ -426,6 +426,36 @@ theorem lengthIndex_map_right_self_eq_log_ordFrac_det [Nontrivial O] (L : Submod
     LinearMap.det_comp, map_mul, WithZero.log_mul (by simpa using hψ) (by simpa using hg)] at h₁
   linarith
 
+/-- For an isomorphism between two spaces with full lattices, the index of the image
+in the target is the order of the determinant in any pair of lattice bases. -/
+theorem lengthIndex_map_eq_log_ordFrac_det_toMatrix [Nontrivial O] {W : Type*}
+    [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
+    {L : Submodule O V} {M : Submodule O W} [L.IsFullLattice K] [M.IsFullLattice K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι O L) (c : Basis ι O M)
+    (e : V ≃ₗ[K] W) :
+    M.lengthIndex (L.map (e.toLinearMap.restrictScalars O)) =
+      WithZero.log (Ring.ordFrac O (LinearMap.toMatrix
+        (b.extendOfIsFullLattice K) (c.extendOfIsFullLattice K) e.toLinearMap).det) := by
+  let B := b.extendOfIsFullLattice K
+  let C := c.extendOfIsFullLattice K
+  -- Identify the target frame with the source frame so the composite acts on one lattice.
+  let f := C.equiv B (Equiv.refl ι)
+  have hf : M.map (f.toLinearMap.restrictScalars O) = L := by
+    rw [← c.span_range_extendOfIsFullLattice (K := K), map_span, ← Set.range_comp,
+      ← b.span_range_extendOfIsFullLattice (K := K)]
+    refine congrArg (fun w ↦ span O (Set.range w)) (funext fun i ↦ ?_)
+    change f (C i) = B i
+    simp [f]
+  have h := lengthIndex_map_right_self_eq_log_ordFrac_det K M
+    (f.trans e).isUnit_det'.ne_zero
+  have he : LinearMap.toMatrix C C (f.trans e).toLinearMap =
+      LinearMap.toMatrix B C e.toLinearMap := by
+    ext i j
+    simp [LinearMap.toMatrix_apply, f]
+  rw [← LinearMap.det_toMatrix C, he, LinearEquiv.coe_trans, LinearMap.restrictScalars_comp,
+    map_comp, hf] at h
+  exact h
+
 /-- **The index of a homothety.** For a full lattice `L` and `a ∈ Kˣ`,
 `idx(L, aL) = v(a) · dim V`, with `v = log ∘ Ring.ordFrac O`. -/
 theorem lengthIndex_smul_right_self [Nontrivial O] (L : Submodule O V) [L.IsFullLattice K]
