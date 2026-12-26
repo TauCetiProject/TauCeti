@@ -174,7 +174,10 @@ private theorem restrictAddEquiv_restrictIso (Y : EquivariantModuleCat.{v} A H)
       ((restrictCompIso hφ).inv.app Y).hom (ofModuleAddEquiv (M := (ModuleCat.restrictScalars
         (SkewMonoidAlgebra.mapDomainRingHom hφ)).obj (.of _ Y)) m) := by
     simp only [restrictIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
-      Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, unitNatIso_inv_app]
+      Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, unitNatIso_inv_app,
+      Functor.associator_hom_app, Functor.associator_inv_app, Functor.rightUnitor_hom_app,
+      Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Category.id_comp,
+      comp_hom]
     exact (unitIso_inv_hom_apply _ _).trans
       (ofModuleSkewMonoidAlgebra_map_hom_apply ((restrictCompIso hφ).inv.app Y) m)
   exact (congrArg _ h).trans (restrictCompIso_inv_app_apply hφ Y _)
@@ -296,7 +299,9 @@ private theorem induceAdjunction_unit_app (X : EquivariantModuleCat.{max v u w�
             ((adjunctionOfModuleSkewMonoidAlgebra A H).unit.app
               (.of _ (BalancedExtension (SkewMonoidAlgebra.mapDomainRingHom hφ) X))))) ≫
         (restrictIso hφ).hom.app ((induce hφ).obj X) := by
-  simp [induceAdjunction, Adjunction.ofNatIsoRight]
+  simp only [induceAdjunction, Adjunction.ofNatIsoRight_unit, NatTrans.comp_app,
+    Functor.whiskerLeft_app, Adjunction.comp_unit_app, Functor.map_comp]
+  -- The two sides differ only in that `induce hφ` is the composite of the three functors.
   rfl
 
 /-- The unit of Frobenius reciprocity is `x ↦ 1 ⊗ x`. -/
@@ -354,7 +359,8 @@ theorem induceAdjunction_counit_app_induceMk (Y : EquivariantModuleCat.{max v u 
     dsimp% ((induceAdjunction.{v} hφ).counit.app Y).hom (induceMk hφ _ y) =
       restrictAddEquiv hφ Y y := by
   rw [← Adjunction.homEquiv_symm_id, induceAdjunction_homEquiv_symm_induceMk]
-  rfl
+  -- What is left is the identity morphism of the restriction of `Y`, applied to `y`.
+  rw [id_hom, LinearMap.id_apply]
 
 /-- The induction of `X` is generated over `A` by the products `t • (1 ⊗ x)`, where `x` runs through
 generators of `X` and `t` through elements whose translates of the image of `φ` cover `H`. -/
