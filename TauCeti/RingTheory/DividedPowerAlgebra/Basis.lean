@@ -35,10 +35,10 @@ the coefficient of `b^[0] = 1` is the augmentation. The divided power `dp R n m`
   monomials.
 * `DividedPowerAlgebra.linearIndependent_dpMonomial`: divided monomials in a basis are linearly
   independent.
-* `DividedPowerAlgebra.basis b`: the basis `e ↦ b^[e]` of `Γ_R(M)`, and the instance
+* `Module.Basis.dividedPowerAlgebra b`: the basis `e ↦ b^[e]` of `Γ_R(M)`, and the instance
   `DividedPowerAlgebra.instFree` that `Γ_R(M)` is free whenever `M` is.
-* `DividedPowerAlgebra.basis_repr_apply_zero_eq_augmentation`: the coefficient of `1` is the
-  augmentation.
+* `Module.Basis.dividedPowerAlgebra_repr_apply_zero_eq_augmentation`: the coefficient of `1` is
+  the augmentation.
 
 ## Implementation notes
 
@@ -231,46 +231,50 @@ theorem linearIndependent_dpMonomial (b : Basis ι R M) :
 
 /-- The divided monomial basis `e ↦ b^[e] = ∏ᵢ dp R (e i) (b i)` of the divided power algebra of a
 module with basis `b`. -/
-def basis (b : Basis ι R M) : Basis (ι →₀ ℕ) R (DividedPowerAlgebra R M) :=
+def _root_.Module.Basis.dividedPowerAlgebra (b : Basis ι R M) :
+    Basis (ι →₀ ℕ) R (DividedPowerAlgebra R M) :=
   .mk (linearIndependent_dpMonomial b) (submodule_span_prod_dp_eq_top b.span_eq).ge
 
 @[simp]
-theorem basis_apply (b : Basis ι R M) (e : ι →₀ ℕ) : basis b e = dpMonomial R b e :=
+theorem _root_.Module.Basis.dividedPowerAlgebra_apply (b : Basis ι R M) (e : ι →₀ ℕ) :
+    b.dividedPowerAlgebra e = dpMonomial R b e :=
   Basis.mk_apply _ _ e
 
 /-- The coordinates of a basis vector `b^[e]` in the divided monomial basis. -/
 @[simp]
-theorem basis_repr_dpMonomial (b : Basis ι R M) (e : ι →₀ ℕ) :
-    (basis b).repr (dpMonomial R b e) = single e 1 := by
-  rw [← basis_apply, Basis.repr_self]
+theorem _root_.Module.Basis.dividedPowerAlgebra_repr_dpMonomial (b : Basis ι R M) (e : ι →₀ ℕ) :
+    b.dividedPowerAlgebra.repr (dpMonomial R b e) = single e 1 := by
+  rw [← Basis.dividedPowerAlgebra_apply, Basis.repr_self]
 
 /-- The divided power algebra of a free module is free. -/
 instance instFree [Module.Free R M] : Module.Free R (DividedPowerAlgebra R M) :=
-  .of_basis (basis (Module.Free.chooseBasis R M))
+  .of_basis (Module.Free.chooseBasis R M).dividedPowerAlgebra
 
 /-- The coefficient of the basis vector `b^[0] = 1` is the augmentation. -/
 @[simp]
-theorem basis_repr_apply_zero_eq_augmentation (b : Basis ι R M) (z : DividedPowerAlgebra R M) :
-    (basis b).repr z 0 = augmentation R M z := by
+theorem _root_.Module.Basis.dividedPowerAlgebra_repr_apply_zero_eq_augmentation (b : Basis ι R M)
+    (z : DividedPowerAlgebra R M) :
+    b.dividedPowerAlgebra.repr z 0 = augmentation R M z := by
   classical
-  have h : (basis b).coord 0 = (augmentation R M).toLinearMap :=
-    (basis b).ext fun e ↦ by
+  have h : b.dividedPowerAlgebra.coord 0 = (augmentation R M).toLinearMap :=
+    b.dividedPowerAlgebra.ext fun e ↦ by
       simp [augmentation_dpMonomial, single_apply, eq_comm]
   simpa using LinearMap.congr_fun h z
 
 /-- The coordinates of a divided power in the divided monomial basis: the coefficient of `b^[e]`
 in `dp R n m` is `∏ᵢ mᵢ ^ (e i)` if `e` has degree `n`, and `0` otherwise, where `mᵢ` are the
 coordinates of `m` in the basis `b`. -/
-theorem basis_repr_dp (b : Basis ι R M) (n : ℕ) (m : M) (e : ι →₀ ℕ) :
-    (basis b).repr (dp R n m) e =
+theorem _root_.Module.Basis.dividedPowerAlgebra_repr_dp (b : Basis ι R M) (n : ℕ) (m : M)
+    (e : ι →₀ ℕ) :
+    b.dividedPowerAlgebra.repr (dp R n m) e =
       if e.degree = n then e.prod fun i k ↦ b.repr m i ^ k else 0 := by
   classical
   have hdeg : ∀ f : ι →₀ ℕ, f.support ⊆ (b.repr m).support →
       ∑ i ∈ (b.repr m).support, f i = f.degree := fun f hf ↦
     (Finset.sum_subset hf fun i _ hi ↦ notMem_support_iff.mp hi).symm
   conv_lhs => rw [← b.linearCombination_repr m, dp_linearCombination, map_sum, _root_.sum_apply]
-  simp only [map_smul, basis_repr_dpMonomial, _root_.smul_apply, single_apply, smul_eq_mul, mul_ite,
-    mul_one, mul_zero]
+  simp only [map_smul, Basis.dividedPowerAlgebra_repr_dpMonomial, _root_.smul_apply, single_apply,
+    smul_eq_mul, mul_ite, mul_one, mul_zero]
   by_cases hs : e.support ⊆ (b.repr m).support
   · simp [hs, hdeg e hs]
   · -- some coordinate of `m` on the support of `e` vanishes, so the product is zero
