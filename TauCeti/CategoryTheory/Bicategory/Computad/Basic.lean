@@ -270,6 +270,11 @@ abbrev ofPath {a b : S.Obj} (p : Path a b) : (⟨a⟩ : S.Free) ⟶ ⟨b⟩ := p
 def cell {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) : ofPath p ⟶ ofPath q :=
   homMk (x := ⟨a⟩) (y := ⟨b⟩) (.of α)
 
+/-- A generating `2`-morphism is the class of the formal expression consisting of that generator. -/
+theorem cell_def {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) :
+    cell α = Quot.mk (Rel (p := ofPath p) (q := ofPath q)) (.of α) :=
+  (rfl)
+
 /-- To prove a property of all `2`-morphisms of the free strict `2`-category, it suffices to prove
 it for equalities of paths and generating `2`-morphisms, and to prove that it is preserved by
 vertical composition and whiskering. -/

@@ -18,10 +18,10 @@ finite families of objects of `C` and whose morphisms are matrices of morphisms 
 preadditive structure only. This file shows that an `R`-linear structure on `C` also passes to
 `Mat_ C`, with scalars acting entrywise on matrices.
 
-The embedding `Mat_.embedding C` is then `R`-linear, and so are the functor
-`F.mapMat_ : Mat_ C ⥤ Mat_ D` and, when `D` has finite biproducts, the extensions
-`Mat_.lift F : Mat_ C ⥤ D` and `F.liftToBiproducts : Mat_ C ⥤ D` of an `R`-linear functor
-`F : C ⥤ D`.
+The embedding `Mat_.embedding C` is then `R`-linear, and so are the functors
+`F.mapMat_ : Mat_ C ⥤ Mat_ D` and `F.mapMatOfUniverse : Mat_ C ⥤ Mat_ D` and, when `D` has finite
+biproducts, the extensions `Mat_.lift F : Mat_ C ⥤ D` and `F.liftToBiproducts : Mat_ C ⥤ D` of an
+`R`-linear functor `F : C ⥤ D`.
 
 Together with the linear structure on `Karoubi C` (`TauCeti/CategoryTheory/Linear/Karoubi.lean`),
 this makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-linear category
@@ -37,8 +37,9 @@ For an algebra `A` over a commutative semiring `S`, the endomorphism algebra of 
   linear in their entry (`CategoryTheory.Mat_.single_smul`).
 * The instance `CategoryTheory.Linear R (Mat_ C)`.
 * The instance `Module.Finite R (M ⟶ N)` in `Mat_ C` when the Hom modules of `C` are finite.
-* The instances `(Mat_.embedding C).Linear R`, `F.mapMat_.Linear R`, `(Mat_.lift F).Linear R`
-  and `F.liftToBiproducts.Linear R` for an `R`-linear functor `F`.
+* The instances `(Mat_.embedding C).Linear R`, `F.mapMat_.Linear R`,
+  `F.mapMatOfUniverse.Linear R`, `(Mat_.lift F).Linear R` and `F.liftToBiproducts.Linear R` for an
+  `R`-linear functor `F`.
 * `CategoryTheory.Mat_.singleObjEndAlgEquiv : End X ≃ₐ[S] Matrix X.ι X.ι A` for an object `X` of
   `Mat_ (SingleObj A)`.
 -/
@@ -49,10 +50,10 @@ namespace CategoryTheory
 
 open Limits
 
-universe w v₁ u₁ u₂
+universe w v₁ v₂ u₁ u₂
 
 variable {C : Type u₁} [Category.{v₁} C] [Preadditive C]
-  {R : Type w} [Semiring R] [Linear R C]
+  {R : Type w} [Semiring R] [CategoryTheory.Linear R C]
 
 namespace Mat_
 
@@ -91,16 +92,29 @@ instance : Linear R (Mat_ C) where
 /-- The embedding of `C` into `Mat_ C` as one-by-one matrices is `R`-linear. -/
 instance : (embedding C).Linear R where
 
-variable {D : Type u₂} [Category.{v₁} D] [Preadditive D] [Linear R D]
+end Mat_
 
-/-- The functor induced on matrix categories by an `R`-linear functor is `R`-linear. -/
-instance (F : C ⥤ D) [F.Additive] [F.Linear R] : F.mapMat_.Linear R where
+/-- The functor `F.mapMatOfUniverse : Mat_ C ⥤ Mat_ D` induced by an `R`-linear functor `F`, which
+allows independent morphism universes for `C` and `D`, is `R`-linear. -/
+instance Functor.mapMatOfUniverse_linear {D : Type u₂} [Category.{v₂} D] [Preadditive D]
+    [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Additive] [F.Linear R] :
+    F.mapMatOfUniverse.Linear R where
   map_smul f r := by
     ext i j
-    -- `F.mapMat_` applies `F.map` entrywise (`Functor.mapMat__map`), and scalars act entrywise
-    -- (`Mat_.smul_apply`). Neither lemma rewrites here, since the types of `i` and `j` mention
-    -- `F.mapMat_.obj`, so the goal is closed up to these two definitional unfoldings.
+    -- `F.mapMatOfUniverse` applies `F.map` entrywise (`Functor.mapMatOfUniverse_map`), and scalars
+    -- act entrywise (`Mat_.smul_apply`). Neither lemma rewrites here, since the types of `i` and
+    -- `j` mention `F.mapMatOfUniverse.obj`, so the goal is closed up to these two definitional
+    -- unfoldings.
     exact (F.map_smul r (f i j) :)
+
+/-- The functor induced on matrix categories by an `R`-linear functor is `R`-linear. This is the
+case of `Functor.mapMatOfUniverse_linear` with equal morphism universes, since `F.mapMat_` and
+`F.mapMatOfUniverse` act in the same way on objects and morphisms. -/
+instance {D : Type u₂} [Category.{v₁} D] [Preadditive D] [Linear R D] (F : C ⥤ D) [F.Additive]
+    [F.Linear R] : F.mapMat_.Linear R :=
+  inferInstanceAs (F.mapMatOfUniverse.Linear R)
+
+namespace Mat_
 
 variable {E : Type u₁} [Category.{v₁} E] [Preadditive E] [Linear R E]
 

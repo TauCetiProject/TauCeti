@@ -56,6 +56,8 @@ corresponding equivalence for contravariant additive functors.
 * `CategoryTheory.Mat_.isoOfEquiv_refl`, `CategoryTheory.Mat_.isoOfEquiv_trans`,
   `CategoryTheory.Mat_.isoOfEquiv_symm`: monomial isomorphisms over the identity, a composite and
   an inverse equivalence.
+* `CategoryTheory.Functor.mapMatOfUniverse`: the entrywise action `Mat_ C ⥤ Mat_ D` of an additive
+  functor `C ⥤ D`, with independent universes for `C` and `D`.
 * `CategoryTheory.Functor.liftToBiproducts`: the extension of an additive functor to matrices.
 * `CategoryTheory.Functor.embeddingLiftToBiproductsIso`: the restriction of the extension to
   one-term families recovers the original functor.
@@ -68,13 +70,15 @@ corresponding equivalence for contravariant additive functors.
   retract of an object in the essential image of the extension of `F ⋙ Mat_.embedding C`.
 * `CategoryTheory.Mat_.objIsoBiproductEmbedding`: the biproduct decomposition of the image
   of a matrix object under an additive functor.
+* `CategoryTheory.Mat_.isIso_iff_isIso_biproduct_matrix`: if `E` has finite biproducts, a matrix
+  is invertible in `Mat_ E` exactly when it is invertible as a morphism of biproducts.
 * `CategoryTheory.Mat_.opFunctor`: transposition gives an equivalence from the opposite
   matrix category to the matrix category of the opposite.
 
-The file also records the entries of the zero matrix (`Mat_.zero_apply`), of finite sums of
-matrices (`Mat_.sum_apply`) and of the one-by-one matrices `(Mat_.embedding C).map f`
-(`Mat_.embedding_map_apply`), with the indices typed as those of the one-term families
-`(Mat_.embedding C).obj X`, whose index types are singletons.
+The file also records the entries of the zero matrix (`Mat_.zero_apply`), of differences
+(`Mat_.sub_apply`) and finite sums (`Mat_.sum_apply`) of matrices, and of the one-by-one matrices
+`(Mat_.embedding C).map f` (`Mat_.embedding_map_apply`), with the indices typed as those of the
+one-term families `(Mat_.embedding C).obj X`, whose index types are singletons.
 
 `CategoryTheory.Mat_.ext_hom_app` gives the components of the isomorphism `Mat_.ext α` of
 additive functors out of `Mat_ C`.
@@ -99,6 +103,11 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 @[simp]
 theorem zero_apply {M N : Mat_ C} (i : M.ι) (j : N.ι) : (0 : M ⟶ N) i j = 0 := rfl
+
+/-- The entries of a difference of matrices are the differences of the entries. -/
+@[simp]
+theorem sub_apply {M N : Mat_ C} (f g : M ⟶ N) (i : M.ι) (j : N.ι) :
+    (f - g) i j = f i j - g i j := rfl
 
 /-- A one-term family is indexed by a singleton. -/
 instance (X : C) : Unique ((embedding C).obj X).ι := inferInstanceAs (Unique PUnit)
@@ -491,6 +500,54 @@ end Biproduct
 end CategoryTheory.Mat_
 
 namespace CategoryTheory.Functor
+
+section MapMat
+
+variable {C D E : Type*} [Category* C] [Preadditive C] [Category* D] [Preadditive D]
+  [Category* E] [Preadditive E]
+
+/-- An additive functor induces a functor of matrix categories, applying `F.obj` to each object of a
+finite family and `F.map` to each entry of a matrix. This version of
+`CategoryTheory.Functor.mapMat_` allows the source and target to have independent morphism
+universes. -/
+@[expose, simps]
+def mapMatOfUniverse (F : C ⥤ D) [F.Additive] : Mat_ C ⥤ Mat_ D where
+  obj M := ⟨M.ι, fun i ↦ F.obj (M.X i)⟩
+  map f i j := F.map (f i j)
+  map_id M := by
+    ext i j
+    by_cases h : i = j
+    · subst h
+      simp
+    · exact (congrArg F.map (Mat_.id_apply_of_ne M i j h)).trans
+        ((F.map_zero _ _).trans (Mat_.id_apply_of_ne _ i j h).symm)
+  map_comp f g := by
+    ext i k
+    -- Both sides are sums over the index type of the middle family (`Mat_.comp_apply`), which is
+    -- unchanged by the functor.
+    refine (congrArg F.map (Mat_.comp_apply f g i k)).trans ((F.map_sum _ _).trans ?_)
+    exact Finset.sum_congr rfl fun j _ ↦ F.map_comp (f i j) (g j k)
+
+/-- The functor of matrix categories induced by an additive functor is additive. -/
+instance mapMatOfUniverse_additive (F : C ⥤ D) [F.Additive] : F.mapMatOfUniverse.Additive where
+  map_add {_ _ f g} := by
+    ext i j
+    exact F.map_add (f := f i j) (g := g i j)
+
+/-- The identity functor acts on matrices as the identity. -/
+@[simp]
+theorem mapMatOfUniverse_id_map {M N : Mat_ C} (f : M ⟶ N) :
+    (𝟭 C).mapMatOfUniverse.map f = f :=
+  rfl
+
+/-- A composite of additive functors acts on matrices by the composite of the actions. -/
+@[simp]
+theorem mapMatOfUniverse_comp_map (F : C ⥤ D) [F.Additive] (G : D ⥤ E) [G.Additive]
+    {M N : Mat_ C} (f : M ⟶ N) :
+    (F ⋙ G).mapMatOfUniverse.map f = G.mapMatOfUniverse.map (F.mapMatOfUniverse.map f) :=
+  rfl
+
+end MapMat
 
 open Limits
 
@@ -968,6 +1025,23 @@ theorem natIsoOfEmbeddingBifunctor_inv_app_embedding_embedding
 end Bifunctor
 
 variable [HasFiniteBiproducts E]
+
+/-- If `E` has finite biproducts, a matrix is an isomorphism of `Mat_ E` exactly when the
+corresponding morphism of biproducts is an isomorphism of `E`. -/
+theorem isIso_iff_isIso_biproduct_matrix {X Y : Mat_ E} (g : X ⟶ Y) :
+    IsIso g ↔ IsIso (biproduct.matrix g) := by
+  -- The extension of the identity functor of `E` to matrices is fully faithful, so it reflects
+  -- isomorphisms; up to the isomorphisms `liftToBiproductsObjIso`, it sends a matrix to the
+  -- corresponding morphism of biproducts (`liftToBiproducts_map`).
+  have := (Functor.FullyFaithful.id E).liftToBiproducts.full
+  have := (Functor.FullyFaithful.id E).liftToBiproducts.faithful
+  rw [← isIso_iff_of_reflects_iso g (𝟭 E).liftToBiproducts,
+    ← isIso_comp_left_iff ((𝟭 E).liftToBiproductsObjIso _).inv,
+    ← isIso_comp_right_iff _ ((𝟭 E).liftToBiproductsObjIso _).hom, Category.assoc,
+    Functor.liftToBiproducts_map]
+  -- The entries `(𝟭 E).map (g i j)` are `g i j` by definition; `Functor.id_map` cannot rewrite
+  -- them, since `X ⟶ Y` is a function type only after unfolding the matrix category.
+  exact Iff.rfl
 
 /-- An additive functor on the matrix category is determined by its restriction to the one-term
 families, and every additive functor into a category with finite biproducts extends. -/
