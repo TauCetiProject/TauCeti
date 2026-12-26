@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
-import Mathlib.Analysis.LocallyConvex.WeakSpace
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Order.Lattice.Basic
