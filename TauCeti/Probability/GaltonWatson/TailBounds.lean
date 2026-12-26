@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.GaltonWatson.Forest
 public import TauCeti.Probability.GaltonWatson.Kernel
 import TauCeti.Analysis.PSeries.Tail
+import TauCeti.Analysis.Real.SumInvSqrt
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
@@ -31,7 +32,8 @@ for every `r` and every `n ≥ 1`, not only in the limit, with constants that de
 The last two compare conditioning a forest on having exactly `n` vertices with conditioning it on
 having at least `n`. Except for the converse, criticality can be weakened to a mean at least `1`.
 For one tree, `P(|T| = n) ≤ C / (n √n)` holds for every offspring law, and
-`P(|T| ≥ n) ≤ C / √n` for every offspring law of mean at most `1` other than `δ₁`.
+`P(|T| ≥ n) ≤ C / √n` for every offspring law of mean at most `1` other than `δ₁`. For finite
+variance and mean at least `1`, the mean of `min |T| n` is at most `C n P(|T| ≥ n)`.
 
 ## Main results
 
@@ -42,6 +44,8 @@ For one tree, `P(|T| = n) ≤ C / (n √n)` holds for every offspring law, and
 * `MeasureTheory.Measure.exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount` and
   `MeasureTheory.Measure.exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le`: the lower and upper
   bounds for `P(|T| ≥ n)`.
+* `MeasureTheory.Measure.exists_sum_range_bgwLaw_setOf_le_vertexCount_le`: for mean at least `1` and
+  finite variance, the mean of `min |T| n` is at most `C n P(|T| ≥ n)`.
 * `MeasureTheory.Measure.exists_natCast_mul_bgwForestLaw_sum_vertexCount_le`: exactly `n` vertices
   against at least `n` vertices, for a forest of any number of trees.
 * `MeasureTheory.Measure.exists_bgwLaw_setOf_le_vertexCount_le`: at least `n` vertices against
@@ -363,6 +367,60 @@ theorem exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le (hmean : ν.offsprin
       ≤ 2 * √((n + 1 : ℕ) : ℝ) * (C * (√((n + 1 : ℕ) : ℝ))⁻¹) :=
         mul_le_mul hroot h measureReal_nonneg (by positivity)
     _ = 2 * C := by field_simp
+
+omit [IsProbabilityMeasure ν] in
+/-- **The truncated mean size against the tail of the size.** For an offspring law of mean at least
+`1` and finite variance there is a constant `C` such that, for every `n`, the mean of `min |T| n`,
+which is the sum of `P(|T| ≥ k + 1)` over `k < n`, is at most `C n P(|T| ≥ n)`, where `|T|` is the
+number of vertices, possibly infinite, of the BGW tree. -/
+theorem exists_sum_range_bgwLaw_setOf_le_vertexCount_le (hmean : 1 ≤ ν.offspringMean)
+    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
+    ∃ C : ℝ≥0, ∀ n : ℕ, ∑ k ∈ range n, bgwLaw ν {T | ((k + 1 : ℕ) : ℕ∞) ≤ T.vertexCount} ≤
+      C * (n * bgwLaw ν {T | (n : ℕ∞) ≤ T.vertexCount}) := by
+  by_cases hP : IsProbabilityMeasure ν
+  swap
+  · exact ⟨0, fun n ↦ by simp [bgwLaw_of_not_isProbabilityMeasure hP]⟩
+  by_cases h1 : ν.offspringMean ≤ 1 ∧ ν {1} ≠ 1
+  swap
+  · -- The tree is infinite with positive probability, and each term of the sum is at most `1`.
+    have hinf : bgwLaw ν {T | ¬T.IsFinite} ≠ 0 :=
+      fun h ↦ h1 ((ae_isFinite_bgwLaw_iff ν).1 (ae_iff.2 h))
+    refine ⟨(bgwLaw ν {T | ¬T.IsFinite}).toNNReal⁻¹, fun n ↦ ?_⟩
+    rw [ENNReal.coe_inv (ENNReal.toNNReal_ne_zero.2 ⟨hinf, measure_ne_top _ _⟩),
+      ENNReal.coe_toNNReal (measure_ne_top _ _), mul_left_comm]
+    calc _ ≤ ∑ _k ∈ range n, 1 := sum_le_sum fun _ _ ↦ prob_le_one
+      _ = n * ((bgwLaw ν {T | ¬T.IsFinite})⁻¹ * bgwLaw ν {T | ¬T.IsFinite}) := by
+          rw [ENNReal.inv_mul_cancel hinf (measure_ne_top _ _)]
+          simp
+      _ ≤ _ := by
+          gcongr with T
+          intro hT
+          rw [← LocallyFiniteTree.vertexCount_ne_top_iff, not_not] at hT
+          simp [hT]
+  obtain ⟨K, hK⟩ := exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le h1.1 h1.2
+  obtain ⟨c, hc0, hc⟩ := exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount hmean hν
+  have hK0 : 0 ≤ K := by simpa using hK 0
+  set q : ℕ → ℝ := fun n ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}
+  refine ⟨(2 * K / c).toNNReal, fun n ↦ ?_⟩
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  have hreal : ∑ k ∈ range n, q (k + 1) ≤ 2 * K / c * (n * q n) := by
+    calc _ ≤ ∑ k ∈ range n, K * (√((k : ℝ) + 1))⁻¹ := sum_le_sum fun k _ ↦ by
+          rw [← div_eq_mul_inv, le_div_iff₀' (by positivity)]
+          exact_mod_cast hK (k + 1)
+      _ = K * ∑ k ∈ range n, (√((k : ℝ) + 1))⁻¹ := (mul_sum ..).symm
+      _ ≤ K * (2 * √(n : ℝ)) := by gcongr; exact Real.sum_range_inv_sqrt_succ_le n
+      _ = 2 * K / c * (√(n : ℝ) * c) := by field_simp
+      _ ≤ 2 * K / c * (√(n : ℝ) * (√(n : ℝ) * q n)) := by
+          gcongr
+          exact hc n hn.ne'
+      _ = _ := by rw [← mul_assoc (√(n : ℝ)), Real.mul_self_sqrt n.cast_nonneg]
+  have := ENNReal.ofReal_le_ofReal hreal
+  rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ measureReal_nonneg,
+    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul n.cast_nonneg, ofReal_measureReal,
+    ENNReal.ofReal_natCast] at this
+  simp only [ofReal_measureReal (measure_ne_top _ _)] at this
+  exact this
 
 /-! ### Forests -/
 
