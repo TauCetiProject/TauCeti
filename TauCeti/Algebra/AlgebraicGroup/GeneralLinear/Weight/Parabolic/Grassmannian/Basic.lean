@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.GrassmannianOrbit.Basic
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
+public import TauCeti.RingTheory.Grassmannian.CoordinateSubspace
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
@@ -63,7 +64,6 @@ used are those at the vectors `g e_(σ i)` with `σ i ∉ U`.
 
 Unless qualified, the declarations below are in the `TauCeti.GeneralLinear` namespace.
 
-* `coordinateSubspacePoint R S`: the coordinate subspace `F_S`, as an `R`-point of the Grassmannian.
 * `grassmannianOrbitPoint R S g`: the point `g · F_S` of the Grassmannian over `A`.
 * `grassmannianOrbitPoint_eq_iff`: `g · F_S = g' · F_S` exactly when `g⁻¹ g'` stabilizes `F_S`.
 * `map_grassmannianOrbitPoint`: naturality in the value algebra.
@@ -104,46 +104,6 @@ section OrbitPoint
 
 variable (R : Type u) [CommRing R] {N : ℕ} (S : Finset (Fin N)) {A B : Type v} [CommRing A]
   [Algebra R A] [CommRing B] [Algebra R B]
-
-private theorem rankAtStalk_fun_compl (p : PrimeSpectrum R) :
-    rankAtStalk (R := R) ({i // i ∉ S} → R) p = Sᶜ.card := by
-  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp ⟨p⟩
-  rw [rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Module.finrank_fintype_fun_eq_card,
-    Fintype.card_subtype_compl, Fintype.card_coe, Finset.card_compl, Nat.cast_id]
-
-/-- The coordinate subspace `F_S ⊆ Rᴺ` of the vectors supported on `S`, as a point of the
-Grassmannian of quotients of rank `#Sᶜ` of `Rᴺ`: the kernel of the restriction to `Sᶜ`. -/
-noncomputable def coordinateSubspacePoint : G(Sᶜ.card, Fin N → R; R) :=
-  ofSurjective (LinearMap.funLeft R R (Subtype.val : {i // i ∉ S} → Fin N))
-    (LinearMap.funLeft_surjective_of_injective R R _ Subtype.val_injective)
-    (rankAtStalk_fun_compl R S)
-
-variable {R S} in
-/-- A vector lies in `F_S` exactly when it is supported on `S`. -/
-@[simp]
-theorem mem_coordinateSubspacePoint_iff (v : Fin N → R) :
-    v ∈ (coordinateSubspacePoint R S).toSubmodule ↔ ∀ i ∉ S, v i = 0 := by
-  simp [coordinateSubspacePoint, funext_iff]
-
-variable {R S} in
-/-- A vector of `A ⊗[R] Rᴺ ≅ Aᴺ` lies in the base change of `F_S` exactly when it is supported on
-`S`. -/
-theorem mem_baseChange_coordinateSubspacePoint_iff (x : A ⊗[R] (Fin N → R)) :
-    x ∈ (coordinateSubspacePoint R S).toSubmodule.baseChange A ↔
-      ∀ i ∉ S, TensorProduct.piScalarRight R A A (Fin N) x i = 0 := by
-  -- restriction to `Sᶜ` commutes with the identifications of `A ⊗[R] Rᴺ` and
-  -- `A ⊗[R] R^(Sᶜ)` with `Aᴺ` and `A^(Sᶜ)`
-  have h (i : {i // i ∉ S}) : TensorProduct.piScalarRight R A A _
-      ((LinearMap.funLeft R R (Subtype.val : {i // i ∉ S} → Fin N)).baseChange A x) i =
-        TensorProduct.piScalarRight R A A (Fin N) x i := by
-    induction x with
-    | tmul a v => simp
-    | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-  rw [coordinateSubspacePoint, toSubmodule_ofSurjective,
-    ← LinearMap.ker_baseChange_of_surjective A _
-      (LinearMap.funLeft_surjective_of_injective R R _ Subtype.val_injective), LinearMap.mem_ker,
-    ← (TensorProduct.piScalarRight R A A {i // i ∉ S}).map_eq_zero_iff, funext_iff, Subtype.forall]
-  exact forall₂_congr fun i hi ↦ by rw [h, Pi.zero_apply]
 
 /-- **The orbit point `g · F_S`.** For an invertible matrix `g` over `A` and a set `S` of
 coordinates, the image under `g` of the coordinate subspace `F_S ⊆ Aᴺ` of the vectors supported on

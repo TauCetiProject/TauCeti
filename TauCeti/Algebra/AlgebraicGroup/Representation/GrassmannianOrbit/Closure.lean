@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Basic
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Orbit closures in Grassmannian schemes
@@ -226,17 +227,14 @@ theorem flat_grassmannianOrbitClosureToSpec [IsDomain R]
     rw [Spec.fromSpecStalk_eq]
     -- the algebra structure on the function field is the germ map from the global sections
     rfl
-  have hcomp : (Algebra.TensorProduct.includeRight : H →ₐ[R] K ⊗[R] H).toRingHom.comp
-      (algebraMap R H) = (algebraMap K (K ⊗[R] H)).comp (algebraMap R K) :=
-    (Algebra.TensorProduct.includeRight : H →ₐ[R] K ⊗[R] H).comp_algebraMap.trans
-      (IsScalarTower.algebraMap_eq R K (K ⊗[R] H))
   have h : Flat ((j ≫ grassmannianOrbitMap H W).ker.subschemeι ≫ toSpec R M k) :=
     Scheme.Hom.flat_imageι_comp_of_valuationRing (p := toSpec R M k) hR
     (j ≫ grassmannianOrbitMap H W)
     (Spec.map (CommRingCat.ofHom (algebraMap K (K ⊗[R] H)))) (by
       rw [Category.assoc, grassmannianOrbitMap_toSpec, hK]
-      exact (Spec.map_comp _ _).symm.trans
-        ((congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) hcomp).trans (Spec.map_comp _ _)))
+      -- this is the cartesian square of the tensor product
+      exact (isPullback_SpecMap_of_isPushout _ _ _ _
+        (CommRingCat.isPushout_tensorProduct R K H)).w.symm)
   -- Since `H` embeds into `K ⊗[R] H`, the two orbit morphisms have the same ideal sheaf.
   rwa [j.ker_comp_of_isSchemeTheoreticallyDominant] at h
 
@@ -249,9 +247,7 @@ theorem isIso_grassmannianOrbitClosureToSpec (W : G(k, M; R))
   let σ : Spec (.of R) ⟶ scheme R M k := toSchemeHom (W.baseChange R)
   have hσ : σ ≫ toSpec R M k = 𝟙 _ := by
     rw [toSchemeHom_toSpec, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-  have hσc : IsClosedImmersion σ := by
-    have : IsClosedImmersion (σ ≫ toSpec R M k) := hσ ▸ inferInstance
-    exact .of_comp σ (toSpec R M k)
+  have hσc : IsClosedImmersion σ := σ.isClosedImmersion_of_comp_eq_id hσ
   let j : Spec (.of H) ⟶ Spec (.of R) := Spec.map (CommRingCat.ofHom (algebraMap R H))
   have hj : j ≫ σ = grassmannianOrbitMap H W := by
     have h : grassmannianOrbitPoint W (toConv (AlgHom.id R H)) = W.baseChange H :=
@@ -261,14 +257,11 @@ theorem isIso_grassmannianOrbitClosureToSpec (W : G(k, M; R))
   have : IsSchemeTheoreticallyDominant j :=
     (AlgebraicGeometry.isSchemeTheoreticallyDominant_SpecMap_iff _).2
       (Bialgebra.algebraMap_injective H)
-  have hker : (grassmannianOrbitClosureι H W).ker = σ.ker := by
-    rw [ker_grassmannianOrbitClosureι, ← hj, j.ker_comp_of_isSchemeTheoreticallyDominant]
-  have := IsClosedImmersion.isIso_lift _ _ hker
-  have h : IsClosedImmersion.lift _ _ hker.le ≫ grassmannianOrbitClosureToSpec H W = 𝟙 _ := by
-    rw [IsClosedImmersion.lift_fac_assoc, hσ]
-  have : IsIso (IsClosedImmersion.lift _ _ hker.le ≫ grassmannianOrbitClosureToSpec H W) :=
-    h ▸ inferInstance
-  exact IsIso.of_isIso_comp_left (IsClosedImmersion.lift _ _ hker.le) _
+  -- `σ` carries the image of `j`, which is `Spec R`, isomorphically onto the orbit closure.
+  have h : (j.imageCompIso σ _ hj).inv ≫ j.imageι = grassmannianOrbitClosureToSpec H W := by
+    rw [grassmannianOrbitClosureToSpec, grassmannianOrbitClosureι,
+      ← j.imageCompIso_inv_imageι_comp σ _ hj, Category.assoc, Category.assoc, hσ, Category.comp_id]
+  exact h ▸ inferInstance
 
 /-- If `W` is stable under an endomorphism `t` of the representation `M`, then the orbit morphism of
 `W` factors through the closed subscheme of `t`-stable submodules: the ideal sheaf of that

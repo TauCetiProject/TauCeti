@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.WeilRestriction
-public import TauCeti.RingTheory.TensorProduct.PiRightComm
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.RightComm
 
 /-!
 # The action of `Res_{B/R} GLₙ` on `Bⁿ`

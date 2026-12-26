@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.GrassmannianOrbit.Closure
+public import TauCeti.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.UnitGroup
 
 /-!

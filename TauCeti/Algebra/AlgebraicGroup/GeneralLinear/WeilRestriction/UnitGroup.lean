@@ -60,7 +60,7 @@ private noncomputable def unitPoints (T : Type*) [CommRing T] [Algebra A T] :
     (WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n) →ₐ[A] T) ≃
       (UnitGroup.CoordinateRing b →ₐ[A] T) :=
   (WithConv.equiv _).symm.trans <| (generalLinearPoints A B n T).toEquiv.trans <|
-    (Units.mapEquiv (matrixCoeffTensorAlgEquiv A T (Fin n) B).toMulEquiv).symm.toEquiv.trans
+    (Units.mapEquiv (matrixCoeffTensorAlgEquiv A (Fin n) B T).toMulEquiv).symm.toEquiv.trans
       (UnitGroup.pointsEquiv b T).symm
 
 /-- `unitPoints` matches the matrix of a point of `Res_{B/A} GLₙ` with the unit of a point of the
@@ -68,11 +68,11 @@ unit group. -/
 private theorem coe_generalLinearPoints_unitPoints {T : Type*} [CommRing T] [Algebra A T]
     (f : WeilRestriction A B (GeneralLinear.coordinateHopfAlgebra B n) →ₐ[A] T) :
     (generalLinearPoints A B n T (toConv f) : Matrix (Fin n) (Fin n) (B ⊗[A] T)) =
-      matrixCoeffTensorAlgEquiv A T (Fin n) B (UnitGroup.pointsEquiv b T (unitPoints b T f)) := by
+      matrixCoeffTensorAlgEquiv A (Fin n) B T (UnitGroup.pointsEquiv b T (unitPoints b T f)) := by
   rw [unitPoints, Equiv.trans_apply, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
     MulEquiv.toEquiv_eq_coe, MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, EquivLike.coe_coe,
     Units.mapEquiv_symm, Units.coe_mapEquiv]
-  exact ((matrixCoeffTensorAlgEquiv A T (Fin n) B).apply_symm_apply _).symm
+  exact ((matrixCoeffTensorAlgEquiv A (Fin n) B T).apply_symm_apply _).symm
 
 private theorem unitPoints_comp {T T' : Type*} [CommRing T] [Algebra A T] [CommRing T']
     [Algebra A T'] (g : T →ₐ[A] T')
@@ -80,7 +80,7 @@ private theorem unitPoints_comp {T T' : Type*} [CommRing T] [Algebra A T] [CommR
     unitPoints b T' (g.comp f) = g.comp (unitPoints b T f) := by
   apply (UnitGroup.pointsEquiv b T').injective
   ext1
-  apply (matrixCoeffTensorAlgEquiv A T' (Fin n) B).injective
+  apply (matrixCoeffTensorAlgEquiv A (Fin n) B T').injective
   rw [← coe_generalLinearPoints_unitPoints, UnitGroup.pointsEquiv_comp]
   have h := congrArg Units.val (generalLinearPoints_naturality g (toConv f))
   rw [ofConv_toConv] at h
@@ -115,7 +115,7 @@ theorem generalLinearPoints_comp_generalLinearUnitEquiv {T : Type*} [CommRing T]
   induction (UnitGroup.pointsEquiv b T f : Matrix (Fin n) (Fin n) B ⊗[A] T)
     using TensorProduct.inductionOn with
   | add x y hx hy => rw [map_add, Matrix.add_apply, hx, hy, map_add]
-  | tmul M t => simp [matrixCoeffTensorAlgEquiv_tmul_apply]
+  | tmul M t => simp
 
 end Equiv
 
