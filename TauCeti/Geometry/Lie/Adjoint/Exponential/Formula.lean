@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 public import TauCeti.Analysis.Normed.Operator.Exponential
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Algebra.Lie.Derivation.NormedExp
+public import TauCeti.Algebra.Lie.Solvable.Basic
 import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Geometry.Lie.Exponential.Trotter
@@ -386,5 +387,22 @@ theorem _root_.LeftInvariantDerivation.Ad_lieExp_eq_normedExp [T2Space G]
   refine LieEquiv.ext fun Y ↦ (X.Ad_lieExp_apply Y).trans ?_
   exact ((LieDerivation.ad ℝ (LeftInvariantDerivation I G) X).linearEquiv_normedExp_apply
     (.refl ℝ _) (by simp) Y).symm
+
+/-- On any term of the derived series, the adjoint action of the exponential of an
+element of that term is the exponential of its inner derivation there. -/
+theorem _root_.LeftInvariantDerivation.derivedSeriesCongr_Ad_lieExp [T2Space G] {k : ℕ}
+    (X : LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) k) :
+    let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+      finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+    (Ad (I := I) (lieExp X.val)).derivedSeriesCongr k =
+      (LieDerivation.ad ℝ _ X).normedExp := by
+  intro
+  let J := LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) k
+  refine LieEquiv.ext fun Y ↦ Subtype.ext ?_
+  rw [LieEquiv.coe_derivedSeriesCongr, LeftInvariantDerivation.Ad_lieExp_eq_normedExp]
+  refine ((LieDerivation.ad ℝ _ X).linearMap_normedExp_apply
+    (D' := LieDerivation.ad ℝ _ X.val) J.incl.toLinearMap (fun Z ↦ ?_) Y).symm
+  simp only [LieHom.coe_toLinearMap, LieDerivation.ad_apply_apply, LieHom.map_lie,
+    LieIdeal.incl_apply]
 
 end TauCeti.Lie
