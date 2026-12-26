@@ -88,34 +88,7 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
     (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ : TangentBundle I M)))
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
 
-include hX' in
-/-- The flow of the end Hamiltonian of a positive end is defined at all times. -/
-private theorem mem_timeDependentFlowDomain_positiveEndHamiltonian (p : (ℝ × ℝ) × M) :
-    p ∈ timeDependentFlowDomain
-      fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t) :=
-  mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
-    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX') _ _
-
 include hX hX'
-
-/-- The trajectory of the end Hamiltonian of a positive end through the starting point of a
-one-periodic orbit `x` of `H_q` is `t ↦ x(±t)`. -/
-private theorem timeDependentFlowOf_positiveEndHamiltonian_apply (t : ℝ) :
-    timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 t
-      (x.val 0) = x.val (q.endSign * t) := by
-  rw [timeDependentFlowOf_positiveEndHamiltonian hX hX'
-    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX)]
-  exact timeDependentFlowOf_contractiblePeriodicSolutions_apply hX x 0 _
-
-/-- The starting point of a one-periodic orbit of `H_q` is fixed by the time-one map of the end
-Hamiltonian of the positive end. -/
-private theorem isFixedPt_timeDependentFlowOf_positiveEndHamiltonian :
-    IsFixedPt (timeDependentFlowOf
-      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 (0 + 1)) (x.val 0) := by
-  have h := periodic_comp_endSign_mul (q := q)
-    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0
-  dsimp only at h
-  rw [IsFixedPt, timeDependentFlowOf_positiveEndHamiltonian_apply hX hX', h, mul_zero]
 
 omit [FiniteDimensional ℂ F] in
 /-- In a unitary frame near a one-periodic orbit of `H_q`, the coefficient of the orbit is
