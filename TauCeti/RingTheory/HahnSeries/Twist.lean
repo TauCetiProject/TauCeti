@@ -41,6 +41,7 @@ gives the coefficientwise Galois action on Puiseux series, `t ^ (k / n) ↦ ζ�
 
 * `HahnSeries.coeff_twist`, `HahnSeries.coeff_twistEquiv`, `HahnSeries.coeff_twistEquiv_symm`:
   the twisted coefficients.
+* `HahnSeries.of_twistLinearMap_smul`: twisting module-valued series is semilinear for convolution.
 * `HahnSeries.twistEquiv_symm`: the inverse of the twist by `χ` is the twist by `χ⁻¹`.
 * `HahnSeries.twist_one`, `HahnSeries.twist_mul`: twisting is a monoid action of the characters.
 * `HahnSeries.twist_single`, `HahnSeries.twistEquiv_single`: the twist of a monomial.
@@ -151,6 +152,30 @@ theorem support_twistLinearEquiv (χ : Multiplicative Γ →* Rˣ) (x : HahnSeri
 
 variable [IsOrderedCancelAddMonoid Γ]
 
+open HahnModule in
+/-- Twisting both factors of a convolution twists its value, even when some
+character values are zero divisors and the supports shrink. -/
+private theorem twistLinearMap_smul [Module A V] [IsScalarTower R A V]
+    (χ : Multiplicative Γ →* R) (c : HahnSeries Γ A) (x : HahnModule Γ A V) :
+    twistLinearMap χ ((of A).symm (c • x)) =
+      (of A).symm (twistLinearMap χ c • of A (twistLinearMap χ ((of A).symm x))) := by
+  ext a
+  rw [coeff_twistLinearMap, HahnModule.coeff_smul, smul_sum,
+    HahnModule.coeff_smul_left c.isPWO_support (support_twistLinearMap_subset χ c),
+    Equiv.symm_apply_apply]
+  -- Use the original supports in both sums, with zero summands off the twisted support.
+  refine Eq.symm (sum_subset (vaddAntidiagonal_mono_right a
+    (Set.VAddAntidiagonal.finite_of_isPWO c.isPWO_support ((of A).symm x).isPWO_support a) _
+    (support_twistLinearMap_subset χ ((of A).symm x))) ?_ |>.trans ?_)
+  · intro ij hij hij'
+    simp only [mem_vaddAntidiagonal, mem_support, ne_eq, not_and] at hij hij'
+    rw [not_not.1 fun h ↦ hij' hij.1 h hij.2.2, smul_zero]
+  · refine sum_congr rfl fun ij hij ↦ ?_
+    rw [mem_vaddAntidiagonal] at hij
+    have he : ij.1 + ij.2 = a := hij.2.2
+    rw [coeff_twistLinearMap, coeff_twistLinearMap, ← he, ofAdd_add, map_mul, mul_smul,
+      smul_assoc, smul_comm (χ (Multiplicative.ofAdd ij.2))]
+
 /-- The **twist** of Hahn series by a character `χ` of the exponent monoid: the `R`-algebra
 endomorphism multiplying the coefficient of `t ^ g` by `χ g`. -/
 noncomputable def twist (χ : Multiplicative Γ →* R) : HahnSeries Γ A →ₐ[R] HahnSeries Γ A where
@@ -158,24 +183,21 @@ noncomputable def twist (χ : Multiplicative Γ →* R) : HahnSeries Γ A →ₐ
   map_one' := by
     rw [← single_zero_one, twistLinearMap_single, ofAdd_zero, map_one, one_smul]
   map_mul' x y := by
-    ext a
-    -- Sum both products over the antidiagonal of the untwisted supports: the extra pairs have a
-    -- vanishing twisted coefficient.
-    have hsub := antidiagonal_mono_right (hs := x.isPWO_support) (a := a)
-      (support_twistLinearMap_subset χ y) (hu := (twistLinearMap χ y).isPWO_support)
-      (ht := y.isPWO_support)
-    rw [coeff_twistLinearMap, coeff_mul,
-      coeff_mul_left' x.isPWO_support (support_twistLinearMap_subset χ x),
-      smul_sum, sum_subset hsub fun ij hij hij' ↦ ?_]
-    · refine sum_congr rfl fun ij hij ↦ ?_
-      rw [coeff_twistLinearMap, coeff_twistLinearMap, ← (mem_antidiagonal.1 hij).2.2,
-        ofAdd_add, map_mul, smul_mul_smul_comm]
-    · simp only [Finset.mem_antidiagonal, mem_support, ne_eq, not_and] at hij hij'
-      rw [not_not.1 fun h ↦ hij' hij.1 h hij.2.2, mul_zero]
+    simpa only [of_symm_smul_of_eq_mul, Equiv.symm_apply_apply] using
+      twistLinearMap_smul χ x (HahnModule.of A y)
   map_zero' := (twistLinearMap χ).map_zero
   map_add' := (twistLinearMap χ).map_add
   commutes' r := by
     rw [algebraMap_apply, C_apply, twistLinearMap_single, ofAdd_zero, map_one, one_smul]
+
+open HahnModule in
+/-- The Hahn module twist is semilinear over the algebra twist. -/
+theorem of_twistLinearMap_smul [Module A V] [IsScalarTower R A V]
+    (χ : Multiplicative Γ →* R) (c : HahnSeries Γ A) (x : HahnModule Γ A V) :
+    of A (twistLinearMap χ ((of A).symm (c • x))) =
+      twist χ c • of A (twistLinearMap χ ((of A).symm x)) := by
+  rw [twistLinearMap_smul, Equiv.apply_symm_apply]
+  rfl
 
 /-- The underlying linear map of the algebra twist is the module twist. -/
 @[simp]

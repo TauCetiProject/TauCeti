@@ -80,17 +80,12 @@ theorem support_rescale (q : Rˣ) (x : HahnModule ℤ R V) :
 @[simp]
 theorem rescale_smul (q : Rˣ) (p : R⸨X⸩) (x : HahnModule ℤ R V) :
     rescale V q (p • x) = TauCeti.LaurentSeries.rescale q p • rescale V q x := by
-  apply HahnModule.ext
-  funext i
-  rw [coeff_rescale, HahnModule.coeff_smul, HahnModule.coeff_smul, Finset.smul_sum]
-  apply Finset.sum_congr
-  · ext ij
-    simp only [Finset.mem_vaddAntidiagonal, TauCeti.LaurentSeries.support_rescale, support_rescale]
-  intro ij hij
-  rw [Finset.mem_vaddAntidiagonal] at hij
-  have he : ij.1 + ij.2 = i := hij.2.2
-  rw [TauCeti.LaurentSeries.coeff_rescale, coeff_rescale, ← he, zpow_add, Units.val_mul,
-    mul_smul, mul_smul, smul_comm (↑(q ^ ij.2) : R)]
+  have he : HahnSeries.twist ((Units.coeHom R).comp (zpowersHom Rˣ q)) p =
+      TauCeti.LaurentSeries.rescale q p := by
+    ext i
+    simp [TauCeti.LaurentSeries.coeff_rescale]
+  simp only [rescale_apply, HahnSeries.twistLinearEquiv_apply, HahnSeries.of_twistLinearMap_smul,
+    he]
 
 /-- Dilation intertwines the power series action with substitution `X ↦ qX`. -/
 @[simp]
