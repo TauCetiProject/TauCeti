@@ -170,6 +170,8 @@ private theorem baseChange_induction {P : FrobeniusTorsor H σ} {σ' : L' →ₐ
     (mul : ∀ (l : L') (a : P.carrier),
       p (algebraMap L' _ l * (P.toBaseChange σ' h).toAlgHom a))
     (add : ∀ x y, p x → p y → p (x + y)) (x : (P.baseChange σ' h).carrier) : p x := by
+  -- The ring of `P.baseChange σ' h` is by definition `L' ⊗[L] P.carrier`, so the induction principle
+  -- of the tensor product applies. There is no lemma to rewrite with, as the two are types.
   refine TensorProduct.inductionOn x (fun l a ↦ ?_) add
   rw [← algebraMap_mul_toBaseChange]
   exact mul l a
@@ -185,6 +187,8 @@ private noncomputable def baseChangeDescAlgHom {P : FrobeniusTorsor H σ} {σ' :
     have : Algebra.TensorProduct.liftRingHom u.toRingHom v.toRingHom (RingHom.ext huv)
         (algebraMap k (L' ⊗[L] P.carrier) r) = algebraMap k B r := by
       simp [Algebra.TensorProduct.algebraMap_apply]
+    -- The goal is this equation for the ring of `P.baseChange σ' h`, which is by definition
+    -- `L' ⊗[L] P.carrier`. The lemmas used by `simp` are only stated for the tensor product.
     exact this
 
 private theorem baseChangeDescAlgHom_mul {P : FrobeniusTorsor H σ} {σ' : L' →ₐ[k] L'}
@@ -370,10 +374,13 @@ theorem frobeniusIso_hom_toPullback (a : P.carrier) :
   simp [frobeniusIso]
 
 variable (P) in
-/-- The inverse of the isomorphism `P ≅ σ^* P` on the values of the Frobenius of `P`. -/
-theorem frobeniusIso_inv_frob (a : P.carrier) :
-    P.frobeniusIso.inv.comorphism.toAlgHom (P.frob a) = (P.toPullback σ rfl).toAlgHom a := by
-  rw [← frobeniusIso_hom_toPullback, inv_comorphism_hom_comorphism_apply]
+/-- The inverse of the isomorphism `P ≅ σ^* P` on coordinate rings, followed by the Frobenius of
+`σ^* P`, is the map to the coordinate ring of `σ^* P`. -/
+@[simp]
+theorem frob_frobeniusIso_inv (a : P.carrier) :
+    (P.pullback σ rfl).frob (P.frobeniusIso.inv.comorphism.toAlgHom a) =
+      (P.toPullback σ rfl).toAlgHom a := by
+  rw [← SemilinearHom.map_frob, ← frobeniusIso_hom_toPullback, inv_comorphism_hom_comorphism_apply]
 
 end Universal
 
@@ -502,15 +509,10 @@ theorem pullbackComp_assoc {L₃ : Type u} [CommRing L₃] [Algebra k L₃] {σ�
     (e : θ₃.comp θ'' = θ₁₂₃) (e' : θ₂₃.comp θ = θ₁₂₃) :
     (P.pullbackComp h₁₂ h₃ h₁₂₃ e).hom ≫ pullbackMap (P.pullbackComp h h' h₁₂ e₁₂).hom θ₃ h₃ =
       (P.pullbackComp h h₂₃ h₁₂₃ e').hom ≫ ((P.pullback θ h).pullbackComp h' h₃ h₂₃ e₂₃).hom := by
-  refine Hom.ext (SemilinearHom.pullback_ext fun x ↦ ?_)
+  refine hom_pullback_pullback_ext fun x ↦ ?_
   induction x using pullback_induction with
+  | mul l a => simp
   | add x y hx hy => simp only [map_add, hx, hy]
-  | mul l x =>
-    simp only [map_mul, SemilinearHom.map_algebraMap]
-    congr 1
-    induction x using pullback_induction with
-    | mul l a => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- **Left unit coherence.** The isomorphism of the pullback along `θ` with the pullback along the
 identity followed by `θ`, composed with the pullback along `θ` of the isomorphism `pullbackId`, is
