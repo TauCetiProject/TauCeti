@@ -52,6 +52,8 @@ proved in `TauCeti.AlgebraicGeometry.GroupScheme.Lang.Surjective`.
 * `TauCeti.GroupScheme.langKernel k a ha G`: the scheme-theoretic kernel of the Lang map, with
   inclusion `TauCeti.GroupScheme.langKernelι k a ha G`; a point of `G` fixed by Frobenius lifts to
   it by `TauCeti.GroupScheme.langKernelLift`.
+* `TauCeti.GroupScheme.langKernelMap k a ha φ`: the homomorphism between the kernels of the Lang
+  maps of `G` and `H` induced by a homomorphism `φ : G ⟶ H`.
 * `TauCeti.GroupScheme.frobeniusNorm k a ha G n`: the norm `1 + F + ⋯ + F^{n-1}`.
 
 ## Main results
@@ -68,6 +70,9 @@ proved in `TauCeti.AlgebraicGeometry.GroupScheme.Lang.Surjective`.
   the Lang map are the `k`-rational points of `G`.
 * `TauCeti.GroupScheme.isPullback_langMap`: the kernel pair of the Lang map is the product of the
   kernel with `G`, through `(x, g) ↦ (x · g, g)`.
+* `TauCeti.GroupScheme.isPullback_langMap_comp`: for `φ : G ⟶ H`, the pullback of the Lang torsor of
+  `H` along `φ` is trivial over the Lang torsor of `G`, through `(x, g) ↦ x · φ(g)`.
+* `TauCeti.GroupScheme.frobeniusNorm_naturality`: homomorphisms commute with the norms.
 * `TauCeti.GroupScheme.frobeniusNorm_comp_langMap` and
   `TauCeti.GroupScheme.langMap_comp_frobeniusNorm`: `N ∘ L = L ∘ N = F ^ n − 1`.
 * `TauCeti.GroupScheme.comp_frobeniusNorm_hom_hom_hom`: on a point `x : T ⟶ G`, the norm is the
@@ -197,6 +202,23 @@ theorem isPullback_langMap :
       (langMap k a ha G).hom.hom.hom :=
   isPullback_mul_of_isPullback_one _ _ (isPullback_langKernelι k a ha G)
 
+/-- **Functoriality of the Lang torsor.** For a homomorphism `φ : G ⟶ H` of commutative group
+schemes over `k`, the pullback of the Lang map of `H` along `φ` becomes the trivial `ker L_H`-torsor
+after pullback along the Lang map of `G`, through the section `φ`: the square with upper map
+`(x, g) ↦ x · φ(g)` from `ker L_H × G` to `H` is cartesian. The group `ker L_G` acts on
+`ker L_H × G` through `TauCeti.GroupScheme.langKernelMap`, so the pullback of the Lang torsor of `H`
+along `φ` is the push-out of the Lang torsor of `G` along `ker L_G ⟶ ker L_H`. -/
+theorem isPullback_langMap_comp {H : CommGrp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H) :
+    IsPullback
+      ((fst (langKernel k a ha H).X G.X ≫ langKernelι k a ha H) * (snd _ G.X ≫ φ.hom.hom.hom))
+      (snd (langKernel k a ha H).X G.X) (langMap k a ha H).hom.hom.hom
+      ((langMap k a ha G).hom.hom.hom ≫ φ.hom.hom.hom) := by
+  have h : (langMap k a ha G).hom.hom.hom ≫ φ.hom.hom.hom =
+      φ.hom.hom.hom ≫ (langMap k a ha H).hom.hom.hom :=
+    congrArg (fun f : G ⟶ H ↦ f.hom.hom.hom) (langMap_naturality k a ha φ)
+  rw [h]
+  exact isPullback_mul_comp_of_isPullback_one _ _ (isPullback_langKernelι k a ha H) _
+
 variable {G}
 
 /-- A point `x : T ⟶ G` is killed by the Lang map viewed as a homomorphism of group schemes if and
@@ -268,6 +290,31 @@ theorem langKernel_hom_ext {T : Over (Spec (CommRingCat.of k))}
     (h : y ≫ langKernelι k a ha G = y' ≫ langKernelι k a ha G) : y = y' :=
   (cancel_mono _).1 h
 
+/-- The homomorphism `ker L_G ⟶ ker L_H` between the kernels of the Lang maps which a homomorphism
+`φ : G ⟶ H` of commutative group schemes over `k` induces. -/
+noncomputable def langKernelMap {H : CommGrp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H) :
+    langKernel k a ha G ⟶ langKernel k a ha H :=
+  kernel.map _ _ ((CommGrp.forget₂Grp _).map φ) ((CommGrp.forget₂Grp _).map φ) <| by
+    rw [← Functor.map_comp, ← Functor.map_comp, langMap_naturality]
+
+/-- The map between the kernels of the Lang maps is the restriction of the homomorphism. -/
+@[reassoc (attr := simp)]
+theorem langKernelMap_ι {H : CommGrp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H) :
+    (langKernelMap k a ha φ).hom.hom ≫ langKernelι k a ha H =
+      langKernelι k a ha G ≫ φ.hom.hom.hom :=
+  congrArg (fun f : langKernel k a ha G ⟶ (CommGrp.forget₂Grp _).obj H ↦ f.hom.hom)
+    (kernel.lift_ι _ _ _)
+
+@[simp]
+theorem langKernelMap_id : langKernelMap k a ha (𝟙 G) = 𝟙 (langKernel k a ha G) :=
+  Grp.hom_ext _ _ <| langKernel_hom_ext k a ha <| by simp
+
+@[simp]
+theorem langKernelMap_comp {H K : CommGrp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H)
+    (ψ : H ⟶ K) :
+    langKernelMap k a ha (φ ≫ ψ) = langKernelMap k a ha φ ≫ langKernelMap k a ha ψ :=
+  Grp.hom_ext _ _ <| langKernel_hom_ext k a ha <| by simp
+
 variable (G)
 
 /-- **The `k`-rational points of the kernel of the Lang map** are the `k`-rational points of `G`:
@@ -284,6 +331,15 @@ theorem langKernelRationalPointsMulEquiv_apply
     (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ (langKernel k a ha G).X) :
     langKernelRationalPointsMulEquiv k a ha G y = y ≫ langKernelι k a ha G :=
   (rfl)
+
+variable {G} in
+/-- On rational points, the map between the kernels of the Lang maps is the homomorphism itself. -/
+theorem langKernelRationalPointsMulEquiv_comp_langKernelMap
+    {H : CommGrp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H)
+    (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ (langKernel k a ha G).X) :
+    langKernelRationalPointsMulEquiv k a ha H (y ≫ (langKernelMap k a ha φ).hom.hom) =
+      langKernelRationalPointsMulEquiv k a ha G y ≫ φ.hom.hom.hom := by
+  simp
 
 end LangKernel
 
@@ -311,6 +367,19 @@ theorem frobeniusNorm_succ (n : ℕ) :
     frobeniusNorm k a ha G (n + 1) =
       frobeniusNorm k a ha G n + (End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ n).asHom := by
   simp [frobeniusNorm, Finset.sum_range_succ]
+
+variable {G} in
+/-- Homomorphisms of commutative group schemes over `k` commute with the norms. -/
+@[reassoc]
+theorem frobeniusNorm_naturality {H : CommGrp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H)
+    (n : ℕ) : frobeniusNorm k a ha G n ≫ φ = φ ≫ frobeniusNorm k a ha H n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [frobeniusNorm_succ, frobeniusNorm_succ, Preadditive.add_comp, Preadditive.comp_add, ih]
+    congr 1
+    apply CommGrp.hom_ext
+    simp [comp_qPowerFrobeniusOver_pow]
 
 variable {G} in
 /-- **The norm on points.** For a point `x : T ⟶ G` over `k`, the norm sends `x` to the product of

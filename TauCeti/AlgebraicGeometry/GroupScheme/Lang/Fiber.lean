@@ -92,6 +92,27 @@ noncomputable def rationalPointsNorm :
       x ≫ (frobeniusNorm k a ha G (Module.finrank k E)).hom.hom.hom :=
   (exists_toUnit_comp_eq_comp_frobeniusNorm k a ha E x).choose_spec
 
+/-- The norm `G(E) → G(k)` is natural in the commutative group scheme `G`. -/
+theorem rationalPointsNorm_comp {H : CommGrp (Over (Spec (.of k)))} (φ : G ⟶ H)
+    (x : Over.mk (Spec.algebraMap k E) ⟶ G.X) :
+    rationalPointsNorm k a ha H E (x ≫ φ.hom.hom.hom) =
+      rationalPointsNorm k a ha G E x ≫ φ.hom.hom.hom := by
+  have : Epi (toUnit (Over.mk (Spec.algebraMap k E))) := Over.epi_of_epi_left _
+  have h : (frobeniusNorm k a ha G (Module.finrank k E)).hom.hom.hom ≫ φ.hom.hom.hom =
+      φ.hom.hom.hom ≫ (frobeniusNorm k a ha H (Module.finrank k E)).hom.hom.hom :=
+    congrArg (fun f : G ⟶ H ↦ f.hom.hom.hom) (frobeniusNorm_naturality k a ha φ _)
+  rw [← cancel_epi (toUnit (Over.mk (Spec.algebraMap k E))), toUnit_comp_rationalPointsNorm,
+    Category.assoc, ← h, ← Category.assoc, ← toUnit_comp_rationalPointsNorm, Category.assoc]
+
+/-- The norm of a point which is defined over `k` is its power with exponent `[E : k]`. -/
+@[simp]
+theorem rationalPointsNorm_toUnit_comp (y : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
+    rationalPointsNorm k a ha G E (toUnit _ ≫ y) = y ^ Module.finrank k E := by
+  have : Epi (toUnit (Over.mk (Spec.algebraMap k E))) := Over.epi_of_epi_left _
+  rw [← cancel_epi (toUnit (Over.mk (Spec.algebraMap k E))), toUnit_comp_rationalPointsNorm,
+    comp_frobeniusNorm_hom_hom_hom, MonObj.comp_pow]
+  simp [← Category.assoc]
+
 /-- Over a point `x ∈ G(E)`, arithmetic Frobenius of degree `[E : k]` translates every
 Lang lift by the base-field point `N(x)`, pulled back to the test scheme. -/
 theorem qPowerFrobeniusOver_pow_comp_eq_mul_rationalPointsNorm {T : Over (Spec (.of k))}
