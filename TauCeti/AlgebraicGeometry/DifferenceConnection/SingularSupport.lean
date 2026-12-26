@@ -6,14 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Modification
-import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # Singular support under modification
 
-Changing a lattice at a point can affect the connection there and at its predecessor.
-We compute the new singular support when each singularity being moved has a regular
-predecessor. There is no restriction on the other points in the chosen set.
+The singular support `D` consists of points `x` where Frobenius does not carry the
+lattice at `σ x` onto the lattice at `x`. It is closed, finite on Noetherian curves,
+and invariant under regular horizontal isomorphisms.
+
+Replace each lattice on `S` by the inverse image of the target lattice under the
+original connection. A point `x` has predecessor `σ⁻¹ x`. If every predecessor
+of a point in `D ∩ S` is either in `S` or nonsingular, the new support is
+`(D \ S) ∪ σ⁻¹(D ∩ S)`. This allows adjacent singularities to move simultaneously.
+
+## References
+
+* A. Knizel, *Moduli spaces of q-connections and gap probabilities*, IMRN **2016**,
+  6921–6954, Definitions 1.6 and 1.7 and Remark 1.8 (arXiv:1506.06718v2).
+  Here the support formula is generalized to arbitrary sets of replacement points.
 -/
 
 public section
@@ -35,16 +46,19 @@ def singularSupport : Set X :=
   {x | A.toFrobeniusModule.obj.frobenius '' (A.bundle.localLattice (σ.hom x) : Set _) ≠
     (A.bundle.localLattice x : Set _)}
 
+/-- Singularity means that the shifted lattice has the wrong Frobenius image. -/
+theorem mem_singularSupport_iff (x : X) :
+    x ∈ A.singularSupport ↔
+      A.toFrobeniusModule.obj.frobenius '' (A.bundle.localLattice (σ.hom x) : Set _) ≠
+        (A.bundle.localLattice x : Set _) :=
+  Iff.rfl
+
 /-- Off the singular support, Frobenius carries the shifted lattice onto the local one. -/
 theorem notMem_singularSupport_iff (x : X) :
     x ∉ A.singularSupport ↔
       A.toFrobeniusModule.obj.frobenius '' (A.bundle.localLattice (σ.hom x) : Set _) =
         (A.bundle.localLattice x : Set _) :=
   not_not
-
-theorem finite_preimage_singularSupport [NoetherianSpace X] :
-    ((Subtype.val : CodimensionOnePoint X → X) ⁻¹' A.singularSupport).Finite :=
-  A.finite_setOfPred_image_frobenius_ne
 
 /-- Test the modified connection using only the two replacement lattices in the
 original generic fibre. -/
@@ -54,32 +68,30 @@ theorem mem_singularSupport_modify_iff (x : X) :
         (modifiedLattice g x : Set _) := by
   have hi : Function.Injective g.inv.hom :=
     (show Function.LeftInverse g.hom.hom g.inv.hom from Iso.inv_hom_id_apply g).injective
-  have he : g.inv.hom ∘ (A.modify g).toFrobeniusModule.obj.frobenius =
-      A.toFrobeniusModule.obj.frobenius ∘ g.inv.hom := by
+  -- The carrier of the modified Frobenius module is the generic fiber of F.
+  -- State both image sets over F before composing their underlying functions.
+  let φ : ((genericFiber X).obj F).obj → ((genericFiber X).obj F).obj :=
+    (A.modify g).toFrobeniusModule.obj.frobenius
+  have he : g.inv.hom ∘ φ = A.toFrobeniusModule.obj.frobenius ∘ g.inv.hom := by
     funext v
     have h := FrobeniusModuleCat.map_frobenius (A.modifyIso g).inv.hom.hom v
     rw [← WithRationalHom.fiberMap_hom, ← WithRationalHom.fiberIso_inv, fiberIso_modifyIso] at h
     exact h
+  rw [mem_singularSupport_iff, coe_modifiedLattice, coe_modifiedLattice]
   apply not_congr
   refine (Set.image_injective.mpr hi).eq_iff.symm.trans ?_
-  erw [← Set.image_comp, he, Set.image_comp, modifiedLattice_def,
-    modifiedLattice_def, Submodule.map_coe, Submodule.map_coe]
-  rfl
+  change g.inv.hom '' (φ ''
+      (F.localLattice (σ.hom x) : Set _)) = g.inv.hom '' (F.localLattice x : Set _) ↔ _
+  rw [← Set.image_comp, he, Set.image_comp]
 
-/-- The shift is an automorphism, so the semilinear action is bijective. -/
-theorem frobenius_bijective :
-    Function.Bijective A.toFrobeniusModule.obj.frobenius := by
-  suffices ∀ M : FrobeniusModuleCat σ.hom.functionFieldMap.hom,
-      Function.Bijective M.frobenius from this _
-  rw [show σ.hom.functionFieldMap.hom = σ.hom.functionFieldEquiv.toRingHom from
-    RingHom.ext fun x ↦ (σ.hom.functionFieldEquiv_apply x).symm]
-  exact FrobeniusModuleCat.frobenius_bijective
-
-theorem mem_singularSupport_iff (x : X) :
+/-- At a singular point the inverse image of the pullback lattice under the
+connection differs from the original lattice. -/
+theorem mem_singularSupport_iff_modifiedLattice_ne (x : X) :
     x ∈ A.singularSupport ↔ modifiedLattice A.connectionIso x ≠ A.bundle.localLattice x := by
   apply not_congr
   rw [← A.coe_modifiedLattice_connectionIso, SetLike.coe_set_eq]
 
+/-- Singular support is closed on any integral scheme. -/
 theorem isClosed_singularSupport : IsClosed A.singularSupport := by
   let F := (FiniteLocallyFreeSheaf.pullback σ.hom).obj A.bundle
   let e := ((finiteProjectiveModules _).ι.mapIso A.connectionIso.symm).toLinearEquiv
@@ -88,24 +100,30 @@ theorem isClosed_singularSupport : IsClosed A.singularSupport := by
     rw [Iso.toLinearEquiv_apply, Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map]
   convert (F.isOpen_setOfPred_image_localLattice_eq A.bundle e).isClosed_compl using 1
   ext x
-  rw [mem_singularSupport_iff, Set.mem_compl_iff, Set.mem_ofPred, modifiedLattice_def]
+  rw [mem_singularSupport_iff_modifiedLattice_ne, Set.mem_compl_iff, Set.mem_ofPred]
   apply not_congr
-  rw [← SetLike.coe_set_eq, Submodule.map_coe, LinearMap.coe_restrictScalars, he]
+  rw [← SetLike.coe_set_eq, coe_modifiedLattice, he]
+
+/-- The connection identifies the two generic lattices. -/
+theorem genericPoint_notMem_singularSupport : genericPoint X ∉ A.singularSupport := by
+  have h := Order.coheight_eq_zero.mpr (Scheme.isMax_genericPoint (X := X))
+  rw [notMem_singularSupport_iff, ← connectionIso_map_localLattice_eq_iff_image_frobenius_eq,
+    localLattice_eq_top_of_coheight_eq_zero _ h, localLattice_eq_top_of_coheight_eq_zero _ h,
+    Submodule.map_top, LinearMap.range_eq_top]
+  exact fun y ↦ ⟨A.connectionIso.inv.hom y, Iso.inv_hom_id_apply A.connectionIso y⟩
+
+/-- Only finitely many codimension-one points of a Noetherian space are singular. -/
+theorem finite_preimage_singularSupport [NoetherianSpace X] :
+    ((Subtype.val : CodimensionOnePoint X → X) ⁻¹' A.singularSupport).Finite := by
+  simpa only [not_not] using! CodimensionOnePoint.finite_setOfPred_not_of_isOpen
+    (p := fun x ↦ x ∉ A.singularSupport) A.isClosed_singularSupport.isOpen_compl
+    A.genericPoint_notMem_singularSupport
 
 /-- On a Noetherian integral curve the singular support is finite. -/
-theorem finite_singularSupport [NoetherianSpace X] (hX : ∀ x : X, Order.coheight x ≤ 1) :
-    A.singularSupport.Finite := by
-  refine (A.finite_preimage_singularSupport.image Subtype.val).subset ?_
-  intro x hx
-  rcases eq_or_lt_of_le (hX x) with h | h
-  · exact ⟨⟨x, h⟩, hx, rfl⟩
-  exfalso
-  apply hx
-  rw [← connectionIso_map_localLattice_eq_iff_image_frobenius_eq,
-    localLattice_eq_top_of_coheight_eq_zero _ (Order.lt_one_iff.mp h),
-    localLattice_eq_top_of_coheight_eq_zero _ (Order.lt_one_iff.mp h)]
-  rw [Submodule.map_top, LinearMap.range_eq_top]
-  exact fun y ↦ ⟨A.connectionIso.inv.hom y, Iso.inv_hom_id_apply A.connectionIso y⟩
+theorem finite_singularSupport [NoetherianSpace X] (hX : topologicalKrullDim X ≤ 1) :
+    A.singularSupport.Finite :=
+  Scheme.finite_of_isClosed_of_genericPoint_notMem hX A.isClosed_singularSupport
+    A.genericPoint_notMem_singularSupport
 
 /-- Away from the changed lattices and their predecessors, singularity is unchanged. -/
 theorem mem_singularSupport_modify_iff_of_eq (x : X)
@@ -127,30 +145,31 @@ theorem singularSupport_eq_of_iso {E B : RationalDifferenceConnection σ} (e : E
   exact (E.mem_singularSupport_modify_iff_of_eq _ x (modifiedLattice_mapIso i x)
     (modifiedLattice_mapIso i _)).symm
 
-/-- At a point whose successor is unchanged, there is a unique replacement lattice
-that makes the modified connection a regular isomorphism. -/
-theorem notMem_singularSupport_modify_iff (x : X)
+/-- If the lattice at `σ x` is unchanged, the modified connection is nonsingular at
+`x` exactly when the new lattice there is the inverse image under the original
+connection of the pullback lattice at `x`. -/
+theorem notMem_singularSupport_modify_iff_modifiedLattice_eq_of_eq (x : X)
     (hy : modifiedLattice g (σ.hom x) = A.bundle.localLattice (σ.hom x)) :
     x ∉ (A.modify g).singularSupport ↔
       modifiedLattice g x = modifiedLattice A.connectionIso x := by
   rw [mem_singularSupport_modify_iff, hy, not_ne_iff, ← coe_modifiedLattice_connectionIso,
     SetLike.coe_set_eq, eq_comm]
 
-/-- At an unchanged regular predecessor a singularity appears precisely when the
-lattice at the successor changes. -/
-theorem mem_singularSupport_modify_iff_of_notMem (x : X) (h : x ∉ A.singularSupport)
-    (hx : modifiedLattice g x = A.bundle.localLattice x) :
+/-- After replacing the lattice at `x` by the inverse image of the target lattice,
+the modified connection is singular there exactly when the successor lattice changes. -/
+theorem mem_singularSupport_modify_iff_of_eq_modifiedLattice (x : X)
+    (hx : modifiedLattice g x = modifiedLattice A.connectionIso x) :
     x ∈ (A.modify g).singularSupport ↔
       modifiedLattice g (σ.hom x) ≠ A.bundle.localLattice (σ.hom x) := by
-  rw [mem_singularSupport_modify_iff, hx, ← (A.notMem_singularSupport_iff x).mp h]
+  rw [mem_singularSupport_modify_iff, hx, coe_modifiedLattice_connectionIso]
   exact ((Set.image_injective.mpr A.frobenius_bijective.injective).eq_iff.trans
     SetLike.coe_set_eq).not
 
 /-- Replacing lattices on `S` by the inverse images of their target lattices moves
-the singularities in `S` to their predecessors, provided the latter were regular.
-The set `S` can include regular points, even ones adjacent to a singularity. -/
+the singularities in `S` to their predecessors, provided every such predecessor outside
+`S` was nonsingular. Predecessors in `S` may themselves be singular. -/
 theorem singularSupport_modify {S : Set X}
-    (hr : ∀ x : X, σ.hom x ∈ A.singularSupport ∩ S → x ∉ A.singularSupport)
+    (hr : ∀ x ∉ S, σ.hom x ∈ A.singularSupport ∩ S → x ∉ A.singularSupport)
     (hon : ∀ x ∈ S, modifiedLattice g x = modifiedLattice A.connectionIso x)
     (hoff : ∀ x ∉ S, modifiedLattice g x = A.bundle.localLattice x) :
     (A.modify g).singularSupport =
@@ -158,19 +177,24 @@ theorem singularSupport_modify {S : Set X}
   have unchanged (x : X) (hx : x ∉ A.singularSupport ∩ S) :
       modifiedLattice g x = A.bundle.localLattice x := by
     by_cases h : x ∈ S
-    · rw [hon x h, ← not_ne_iff, ← mem_singularSupport_iff]
+    · rw [hon x h, ← not_ne_iff, ← mem_singularSupport_iff_modifiedLattice_ne]
       exact fun he ↦ hx ⟨he, h⟩
     exact hoff x h
   ext x
   rw [Set.mem_union, Set.mem_preimage]
   by_cases hy : σ.hom x ∈ A.singularSupport ∩ S
-  · have h := hr x hy
-    rw [mem_singularSupport_modify_iff_of_notMem _ _ _ h
-      (unchanged x fun he ↦ h he.1), hon _ hy.2, ← mem_singularSupport_iff]
+  · have hx : modifiedLattice g x = modifiedLattice A.connectionIso x := by
+      by_cases h : x ∈ S
+      · exact hon x h
+      rw [hoff x h, eq_comm, ← not_ne_iff, ← mem_singularSupport_iff_modifiedLattice_ne]
+      exact hr x h hy
+    rw [mem_singularSupport_modify_iff_of_eq_modifiedLattice _ _ _ hx, hon _ hy.2,
+      ← mem_singularSupport_iff_modifiedLattice_ne]
     exact iff_of_true hy.1 (.inr hy)
   rw [or_iff_left hy]
   by_cases hx : x ∈ S
-  · have h := (A.notMem_singularSupport_modify_iff g x (unchanged _ hy)).mpr (hon x hx)
+  · have h := (A.notMem_singularSupport_modify_iff_modifiedLattice_eq_of_eq g x
+      (unchanged _ hy)).mpr (hon x hx)
     simp [h, hx]
   rw [mem_singularSupport_modify_iff_of_eq _ _ _ (hoff _ hx) (unchanged _ hy)]
   simp [hx]
