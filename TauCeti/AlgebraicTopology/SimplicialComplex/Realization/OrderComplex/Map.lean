@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Homeomorph
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OrderComplex.Basic
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL.Coords
 
 /-!
 # Realizations of monotone maps of order complexes
@@ -21,7 +21,10 @@ bijections, inverse. On a finite poset the realization of `f` is PL in barycentr
 (`PreAbstractSimplicialComplex.SimplicialMap.isPLOnCoords_realizationMap`). An order isomorphism
 `e` realizes to a homeomorphism (`orderComplexRealizationHomeomorph`) that is bi-PL, with no
 finiteness assumption (`isPLHomeomorph_orderComplexRealizationHomeomorph`), and carries cells
-along `e` (`carriesCells_orderComplexRealizationHomeomorph`).
+along `e` (`carriesCells_orderComplexRealizationHomeomorph`). For linear embeddings with one image
+of the realizations of two finite posets, the homeomorphism `linearExtensionHomeomorph` they
+induce carries cells along `g` exactly when any two points with one image have least vertices
+related by `g` (`carriesCells_linearExtensionHomeomorph_iff`).
 
 The source may be a preorder, but the target is a partial order wherever a least vertex is
 identified: in a preorder the least vertex is a choice among possibly several least elements of the
@@ -39,6 +42,7 @@ All in the namespace `TauCeti.AbstractSimplicialComplex`:
 * `orderComplexRealizationHomeomorph`, `orderComplexRealizationHomeomorph_symm`,
   `isPLHomeomorph_orderComplexRealizationHomeomorph`,
   `carriesCells_orderComplexRealizationHomeomorph`.
+* `carriesCells_linearExtensionHomeomorph_iff`.
 
 ## References
 
@@ -209,5 +213,28 @@ theorem carriesCells_orderComplexRealizationHomeomorph (e : P ≃o Q) :
     OrderIso.coe_toOrderHom]
 
 end PartialOrder
+
+/-! ### Linear embeddings with one image -/
+
+section LinearExtension
+
+variable {P Q E : Type*} [Preorder P] [Preorder Q] [Finite P] [Finite Q] [AddCommGroup E]
+  [Module ℝ E] [TopologicalSpace E] [T2Space E] [ContinuousAdd E] [ContinuousSMul ℝ E]
+  {p : P → E} {q : Q → E} (hp : Function.Injective ((orderComplex P).linearExtension p))
+  (hq : Function.Injective ((orderComplex Q).linearExtension q))
+  (h : range ((orderComplex P).linearExtension p) = range ((orderComplex Q).linearExtension q))
+
+/-- The homeomorphism of linear embeddings with one image carries cells along `g` exactly when
+any two points with one image have least vertices related by `g`. -/
+theorem carriesCells_linearExtensionHomeomorph_iff {g : P → Q} :
+    CarriesCells g (linearExtensionHomeomorph hp hq h) ↔
+      ∀ (x : Realization (orderComplex P)) (y : Realization (orderComplex Q)),
+        (orderComplex Q).linearExtension q y = (orderComplex P).linearExtension p x →
+          y.leastVertex = g x.leastVertex := by
+  refine ⟨fun hg x y hxy => ?_, fun hg x => hg x _ (linearExtension_linearExtensionHomeomorph ..)⟩
+  rw [← (linearExtensionHomeomorph_eq_iff hp hq h).mpr hxy]
+  exact hg x
+
+end LinearExtension
 
 end TauCeti.AbstractSimplicialComplex
