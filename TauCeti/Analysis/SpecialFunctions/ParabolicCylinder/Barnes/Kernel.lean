@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.Contour.Residue.Basic
+import Mathlib.Analysis.Meromorphic.Complex
+import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.Contour.Residue.SimplePole
+import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.SpecialFunctions.Gamma.Residue
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
@@ -48,11 +54,15 @@ regular factor `Γ(t) 2^t z^(2t)`; where the two poles collide the kernel can ha
   uniformly for `Re t` in a compact interval `[c₁, c₂]`.
 * `Complex.integrable_barnes_kernel`, `Complex.integrable_barnes_kernel_mul_cos`: integrability on
   admissible lines.
+* `Complex.analyticOnNhd_integral_barnes_kernel`,
+  `Complex.analyticOnNhd_integral_barnes_kernel_mul_cos`: the integrals over admissible lines are
+  holomorphic in `z` on the sectors `|arg z| < 3π/4` and `|arg z| < π/4`.
 * `Complex.tendsto_intervalIntegral_barnes_kernel`,
   `Complex.tendsto_intervalIntegral_barnes_kernel_mul_cos`: the horizontal connectors vanish.
 * `Complex.tendsto_sub_mul_barnes_kernel`: the residue
   `(-1)^(n+1) Γ((A + n)/2) 2^((A + n)/2) z^(A + n) / (2 n!)` of the kernel at `t = (A + n) / 2`,
-  when `(A + n) / 2` is not a nonpositive integer.
+  when `(A + n) / 2` is not a nonpositive integer, as a limit;
+  `Complex.residue_barnes_kernel` is the same value for `TauCeti.Contour.residue`.
 
 ## References
 
@@ -323,6 +333,64 @@ theorem integrable_barnes_kernel_mul_cos {A z : ℂ} (hz : |arg z| < π / 4) {c 
   rw [Real.rpow_natCast, neg_mul]
   ring
 
+/-- If `g` is continuous and `‖g y‖ ≤ C (1 + |y|)^K exp (-2α|y|)` with `α ≤ π`, then the integral of
+`g(y) z^(2t)`, `t = c + iy`, over `ℝ` is holomorphic in `z` on the sector `|arg z| < α`, `z ≠ 0`.
+This is `TauCeti.analyticOnNhd_integral_cpow_smul` after the substitution `u = 2y`. -/
+private theorem analyticOnNhd_integral_mul_cpow_two_mul {g : ℝ → ℂ} {α : ℝ} (c : ℝ) (hα : α ≤ π)
+    (hg : Continuous g)
+    (hbound : ∃ C : ℝ, 0 < C ∧ ∃ K : ℕ, ∀ y : ℝ,
+      ‖g y‖ ≤ C * (1 + |y|) ^ K * Real.exp (-(2 * α) * |y|)) :
+    AnalyticOnNhd ℂ (fun z : ℂ ↦ ∫ y : ℝ, g y * z ^ (2 * ((c : ℂ) + y * I)))
+      {z : ℂ | |arg z| < α ∧ 0 < ‖z‖} := by
+  obtain ⟨C, hC, K, h⟩ := hbound
+  have habs (u : ℝ) : |u / 2| = |u| / 2 := by rw [abs_div, abs_two]
+  have hF := analyticOnNhd_integral_cpow_smul (g := fun u ↦ g (u / 2)) (α := α)
+    (by fun_prop : Continuous fun u ↦ g (u / 2)).aestronglyMeasurable
+    ⟨C, K, .of_forall fun u ↦ (h (u / 2)).trans (by
+      rw [Real.rpow_natCast, habs, show -(2 * α) * (|u| / 2) = -α * |u| by ring]
+      gcongr
+      linarith [abs_nonneg u])⟩ (2 * c)
+  have hscale (z : ℂ) : ∫ y : ℝ, g y * z ^ (2 * ((c : ℂ) + y * I)) =
+      (2⁻¹ : ℝ) • ∫ u : ℝ, z ^ (((2 * c : ℝ) : ℂ) + u * I) • g (u / 2) := by
+    rw [← abs_of_pos (inv_pos.mpr (zero_lt_two (α := ℝ))), ← Measure.integral_comp_mul_left]
+    refine integral_congr_ae (.of_forall fun y ↦ ?_)
+    simp only [smul_eq_mul, mul_div_cancel_left₀ y (two_ne_zero (α := ℝ))]
+    push_cast
+    ring_nf
+  simp only [hscale]
+  have hsub : {z : ℂ | |arg z| < α ∧ 0 < ‖z‖} ⊆ {z : ℂ | z ∈ slitPlane ∧ |arg z| < α} :=
+    fun z hz ↦ ⟨mem_slitPlane_of_abs_arg_lt (hz.1.trans_le hα) (norm_pos_iff.mp hz.2), hz.1⟩
+  exact (hF.mono hsub).const_smul (c := (2⁻¹ : ℝ))
+
+/-- On a line `Re t = c` that avoids the poles of `Γ(t)` and of `Γ(A - 2t)`, the integral of the
+Barnes kernel of `U` is holomorphic in `z` on the sector `|arg z| < 3π/4`, `z ≠ 0`. -/
+theorem analyticOnNhd_integral_barnes_kernel (A : ℂ) {c : ℝ} (hc : ∀ n : ℕ, c ≠ -n)
+    (havoid : ∀ n : ℕ, 2 * c ≠ A.re + n) :
+    AnalyticOnNhd ℂ (fun z : ℂ ↦ ∫ y : ℝ, Gamma ((c : ℂ) + y * I) *
+      Gamma (A - 2 * ((c : ℂ) + y * I)) * 2 ^ ((c : ℂ) + y * I) * z ^ (2 * ((c : ℂ) + y * I)))
+      {z : ℂ | |arg z| < 3 * π / 4 ∧ 0 < ‖z‖} :=
+  analyticOnNhd_integral_mul_cpow_two_mul c (by linarith [Real.pi_pos])
+    (by simpa using continuous_barnes_kernel A 1 hc havoid)
+    (by simpa [show 2 * (3 * π / 4) = 3 * π / 2 by ring] using
+      TauCeti.exists_norm_barnes_kernel_le (z := 1) hc havoid)
+
+/-- On a line `Re t = c` that avoids the poles of `Γ(t)` and of `Γ(A - 2t)`, the integral of the
+Barnes kernel of `V` (with the factor `cos (π t)`) is holomorphic in `z` on the sector
+`|arg z| < π/4`, `z ≠ 0`. -/
+theorem analyticOnNhd_integral_barnes_kernel_mul_cos (A : ℂ) {c : ℝ} (hc : ∀ n : ℕ, c ≠ -n)
+    (havoid : ∀ n : ℕ, 2 * c ≠ A.re + n) :
+    AnalyticOnNhd ℂ (fun z : ℂ ↦ ∫ y : ℝ, Gamma ((c : ℂ) + y * I) *
+      Gamma (A - 2 * ((c : ℂ) + y * I)) * 2 ^ ((c : ℂ) + y * I) * z ^ (2 * ((c : ℂ) + y * I)) *
+        cos (π * ((c : ℂ) + y * I))) {z : ℂ | |arg z| < π / 4 ∧ 0 < ‖z‖} := by
+  have h := analyticOnNhd_integral_mul_cpow_two_mul c (α := π / 4)
+    (g := fun y ↦ Gamma ((c : ℂ) + y * I) * Gamma (A - 2 * ((c : ℂ) + y * I)) *
+      2 ^ ((c : ℂ) + y * I) * cos (π * ((c : ℂ) + y * I)))
+    (by linarith [Real.pi_pos])
+    (.mul (by simpa using continuous_barnes_kernel A 1 hc havoid) (by fun_prop))
+    (by simpa [show 2 * (π / 4) = π / 2 by ring] using
+      TauCeti.exists_norm_barnes_kernel_mul_cos_le (z := 1) hc havoid)
+  simpa only [mul_right_comm _ (cos _)] using h
+
 /-- **Horizontal connectors for the Barnes kernel of `U`.** For `|arg z| < 3π/4`,
 `∫ x in c₁..c₂, Γ(t) Γ(A - 2t) 2^t z^(2t)` at `t = x + iT` tends to `0` as
 `|T| → ∞`, in particular along `atTop` and `atBot`. -/
@@ -377,5 +445,19 @@ theorem tendsto_sub_mul_barnes_kernel (A z : ℂ) (n : ℕ) (hA : ∀ m : ℕ, (
   convert h using 2
   · ring
   · ring
+
+/-- **The residue of the Barnes kernel**, in the sense of `TauCeti.Contour.residue`, at a pole
+`t = (A + n) / 2` of `Γ(A - 2t)` that is not a pole of `Γ(t)`. -/
+theorem residue_barnes_kernel (A z : ℂ) (n : ℕ) (hA : ∀ m : ℕ, (A + n) / 2 ≠ -m) :
+    Contour.residue (fun t ↦ Gamma t * Gamma (A - 2 * t) * 2 ^ t * z ^ (2 * t)) ((A + n) / 2) =
+      (-1) ^ (n + 1) * Gamma ((A + n) / 2) * 2 ^ ((A + n) / 2) * z ^ (A + n) /
+        (2 * (n ! : ℂ)) := by
+  refine Contour.residue_eq_of_tendsto_sub_mul ?_ (tendsto_sub_mul_barnes_kernel A z n hA)
+  have h₂ : MeromorphicAt (fun t ↦ Gamma (A - 2 * t)) ((A + n) / 2) :=
+    (Meromorphic.Gamma _).comp_analyticAt (by fun_prop)
+  exact (((Meromorphic.Gamma _).mul h₂).mul
+    (analyticAt_const.cpow analyticAt_id (by simp)).meromorphicAt).mul
+      (AnalyticAt.const_cpow (by fun_prop)
+        (.inr (mul_ne_zero two_ne_zero (by simpa using hA 0)))).meromorphicAt
 
 end Complex
