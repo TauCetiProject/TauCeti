@@ -12,7 +12,8 @@ public import Mathlib.Algebra.Polynomial.Sequence
 
 This file generalizes Mathlib's `Polynomial.Sequence.linearIndependent` from domains to additive
 cancellation semirings where the sequence elements have right-regular leading coefficients, and
-constructs a basis over rings when those coefficients are units.
+constructs a basis over rings when those coefficients are units. It also records the finite
+versions used to write a polynomial of degree `< n` in the first `n` elements of a sequence.
 
 ## Main statements
 
@@ -20,6 +21,10 @@ constructs a basis over rings when those coefficients are units.
   whose elements have right-regular leading coefficients is linearly independent over any additive
   cancellation semiring.
 * `Polynomial.Sequence.basisOfIsUnitLeadingCoeff`: the corresponding basis of `R[X]`.
+* `Polynomial.Sequence.injective_sum_fin_smul`: the coefficients `A i` are determined by
+  `∑ i < n, A i • S i` when the leading coefficients are right-regular.
+* `Polynomial.Sequence.exists_sum_fin_smul_eq`: every polynomial of degree `< n` is such a
+  combination when the leading coefficients of the first `n` elements are units.
 -/
 
 public section
@@ -64,6 +69,16 @@ theorem linearIndependent_of_isRightRegular_leadingCoeff
       simpa only [hfg, Polynomial.coeff_add] using
         congrArg (fun p : R[X] ↦ p.coeff n) hsum
 
+/-- The first `n` polynomials of a polynomial sequence whose leading coefficients are right-regular
+are linearly independent: the coefficients `A i` are determined by `∑ i < n, A i • S i`. -/
+theorem injective_sum_fin_smul [IsRightCancelAdd R]
+    (hCoeff : ∀ i, IsRightRegular (S i).leadingCoeff) (n : ℕ) :
+    Function.Injective fun A : Fin n → R ↦ ∑ i, A i • S i := by
+  have hli := (S.linearIndependent_of_isRightRegular_leadingCoeff hCoeff).comp
+    ((↑) : Fin n → ℕ) Fin.val_injective
+  intro A B hAB
+  exact hli.fintypeLinearCombination_injective (by simpa [Fintype.linearCombination_apply])
+
 end Semiring
 
 section Ring
@@ -84,6 +99,17 @@ theorem basisOfIsUnitLeadingCoeff_apply
     (hCoeff : ∀ i, IsUnit (S i).leadingCoeff) (i : ℕ) :
     S.basisOfIsUnitLeadingCoeff hCoeff i = S i :=
   Basis.mk_apply _ _ _
+
+/-- Every polynomial of degree `< n` is a combination `∑ i < n, A i • S i` of the first `n`
+polynomials of a polynomial sequence whose leading coefficients are units. -/
+theorem exists_sum_fin_smul_eq {n : ℕ} (hCoeff : ∀ i < n, IsUnit (S i).leadingCoeff) {P : R[X]}
+    (hP : P.degree < n) : ∃ A : Fin n → R, ∑ i, A i • S i = P := by
+  have hrange : (Set.range fun i : Fin n ↦ S i) = S '' Set.Iio n := by
+    rw [← Fin.range_val, ← Set.range_comp, Function.comp_def]
+  have hmem : P ∈ span R (Set.range fun i : Fin n ↦ S i) := by
+    rw [hrange, S.span_degreeLT hCoeff]
+    exact mem_degreeLT.2 hP
+  exact (mem_span_range_iff_exists_fun R).1 hmem
 
 end Ring
 

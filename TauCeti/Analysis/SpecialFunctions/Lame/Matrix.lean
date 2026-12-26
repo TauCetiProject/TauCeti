@@ -8,10 +8,10 @@ module
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.Analysis.SpecialFunctions.Lame.Polynomial
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
-import Mathlib.Algebra.Polynomial.Sequence
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
+import TauCeti.Algebra.Polynomial.Sequence
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.RingTheory.Polynomial.DegreeLT
+import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence.LinearMap
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
@@ -267,85 +267,26 @@ private theorem lameUSum_apply (n : ℕ) (A : Fin (n + 1) → ℝ) :
   Fintype.linearCombination_apply ℝ _ A
 
 private theorem injective_lameUSum (n : ℕ) : Function.Injective (lameUSum n) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro A hA
-  have hli := lameUSeq.linearIndependent.comp ((↑) : Fin (n + 1) → ℕ) Fin.val_injective
-  refine funext (Fintype.linearIndependent_iff.1 hli A ?_)
-  simpa only [Function.comp_apply, lameUSeq_apply, lameUSum_apply] using hA
+  intro A B hAB
+  refine lameUSeq.injective_sum_fin_smul
+    (fun i ↦ (IsRegular.of_ne_zero (leadingCoeff_lameUBasis_ne_zero i)).right) (n + 1) ?_
+  simpa only [lameUSeq_apply, lameUSum_apply] using hAB
 
 /-- Every polynomial of degree at most `n` is `½A₀ + Σ_{p=1}^{n} A_{2p} T_p(2ξ − 1)`. -/
 private theorem exists_lameUSum_eq {n : ℕ} {P : ℝ[X]} (hP : P.natDegree ≤ n) :
     ∃ A, lameUSum n A = P := by
-  have hspan := lameUSeq.span_degreeLT (m := n + 1)
-    fun i _ ↦ isUnit_iff_ne_zero.2 (leadingCoeff_lameUBasis_ne_zero i)
-  have hmem : P ∈ Submodule.span ℝ (Set.range fun i : Fin (n + 1) ↦ lameUBasis i) := by
-    have hrange :
-        (Set.range fun i : Fin (n + 1) ↦ lameUBasis i) = lameUSeq '' Set.Iio (n + 1) := by
-      rw [← Fin.range_val, ← Set.range_comp]
-      simp only [Function.comp_def, lameUSeq_apply]
-    rw [hrange, hspan]
-    exact mem_degreeLT_succ_iff_natDegree_le.2 hP
-  rw [← Fintype.range_linearCombination] at hmem
-  exact hmem
-
-/-- The column `q` of the matrix `M` lists the coordinates of the image of the `q`-th basis vector,
-provided `γ_{n+1} = 0`. -/
-private theorem sum_lameUMatrix_smul_lameUBasis {ν k : ℝ} {n : ℕ} (hγ : lameGamma ν k (n + 1) = 0)
-    (q : Fin (n + 1)) :
-    ∑ p, lameUMatrix ν k n p q • lameUBasis p = lameUOperator ν k (lameUBasis q) := by
-  rw [lameUOperator_lameUBasis, Finset.sum_fin_eq_sum_range]
-  -- Only the entries in rows `q - 1`, `q` and `q + 1` of column `q` survive.
-  trans ∑ p ∈ Finset.range (n + 1),
-    ((if p = (q : ℕ) then lameBeta k q • lameUBasis q else 0) +
-      (if p + 1 = (q : ℕ) then lameAlpha ν k p • lameUBasis p else 0) +
-      (if p = (q : ℕ) + 1 then lameGamma ν k ((q : ℕ) + 1) • lameUBasis ((q : ℕ) + 1) else 0))
-  · refine Finset.sum_congr rfl fun p hp ↦ ?_
-    rw [dite_eq_left (Finset.mem_range.1 hp), lameUMatrix_def]
-    obtain rfl | h | h | h : p = (q : ℕ) ∨ (q : ℕ) = p + 1 ∨ p = (q : ℕ) + 1 ∨
-        (p + 1 < (q : ℕ) ∨ (q : ℕ) + 1 < p) := by omega
-    · rw [Fin.eta, jacobiMatrix_apply_self]
-      simp
-    · rw [jacobiMatrix_apply_superdiag _ _ _ h]
-      have h₁ : p ≠ (q : ℕ) := by omega
-      have h₃ : p ≠ (q : ℕ) + 1 := by omega
-      rw [ite_eq_right h₁, ite_eq_left h.symm, ite_eq_right h₃, zero_add, add_zero]
-    · rw [jacobiMatrix_apply_subdiag _ _ _ h]
-      have h₁ : p ≠ (q : ℕ) := by omega
-      have h₂ : p + 1 ≠ (q : ℕ) := by omega
-      rw [ite_eq_right h₁, ite_eq_right h₂, ite_eq_left h, zero_add, zero_add]
-      subst h
-      rfl
-    · rw [jacobiMatrix_apply_eq_zero _ _ _ h]
-      have h₁ : p ≠ (q : ℕ) := by omega
-      have h₂ : p + 1 ≠ (q : ℕ) := by omega
-      have h₃ : p ≠ (q : ℕ) + 1 := by omega
-      simp [h₁, h₂, h₃]
-  simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_range, q.isLt, ite_true]
-  obtain ⟨q, hq⟩ := q
-  have hγ' : (if q + 1 < n + 1 then lameGamma ν k (q + 1) • lameUBasis (q + 1) else 0) =
-      lameGamma ν k (q + 1) • lameUBasis (q + 1) := by
-    split_ifs with h
-    · rfl
-    · rw [show q = n by omega, hγ, zero_smul]
-  rcases q with _ | q
-  · simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false, Finset.sum_const_zero,
-      ite_true] at hγ' ⊢
-    rw [hγ']
-    abel
-  · simp only [Nat.add_right_cancel_iff, Finset.sum_ite_eq', Finset.mem_range,
-      Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false, Nat.add_sub_cancel] at hγ' ⊢
-    rw [ite_eq_left (by omega), hγ']
-    abel
+  simpa only [lameUSeq_apply, lameUSum_apply] using lameUSeq.exists_sum_fin_smul_eq
+    (fun i _ ↦ isUnit_iff_ne_zero.2 (leadingCoeff_lameUBasis_ne_zero i))
+    (degree_le_natDegree.trans_lt (by exact_mod_cast Nat.lt_succ_of_le hP))
 
 /-- **`M` is the matrix of `2L − ν(ν + 1)k²` in the basis `½, T₁(2ξ − 1), …, T_n(2ξ − 1)`**,
 provided `γ_{n+1} = 0`. -/
 private theorem lameUOperator_lameUSum {ν k : ℝ} {n : ℕ} (hγ : lameGamma ν k (n + 1) = 0)
     (A : Fin (n + 1) → ℝ) :
     lameUOperator ν k (lameUSum n A) = lameUSum n (lameUMatrix ν k n *ᵥ A) := by
-  simp only [lameUSum_apply, map_sum, map_smul, Matrix.mulVec, dotProduct, Finset.sum_smul,
-    ← sum_lameUMatrix_smul_lameUBasis hγ, Finset.smul_sum, smul_smul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm]
+  simpa only [lameUSum_apply, lameUMatrix_def] using
+    map_sum_smul_eq_sum_jacobiMatrix_mulVec_smul _ _ _ (v := fun j : ℕ ↦ lameUBasis j)
+      (lameUOperator_lameUBasis ν k) hγ A
 
 /-- The value at `ξ = sn²(z)` of `lameUSum n A`, in Chebyshev form (DLMF 29.15.43). -/
 private theorem eval_lameUSum (n : ℕ) (A : Fin (n + 1) → ℝ) (x : ℝ) :
