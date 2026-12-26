@@ -54,6 +54,8 @@ Restriction is compatible with the rest of the structure:
 * `TauCeti.GroupFiltration.restrict_of_nonpos`, `TauCeti.GroupFiltration.restrict_eq_subgroupOf`,
   `TauCeti.GroupFiltration.restrict_top`: `H(w) = G(w) ∩ H` for `w ≤ 0`, for every `w` when the
   index `[G : G(t)·H]` is constant, and for `H = G`.
+* `TauCeti.GroupFiltration.isFiltered_restrict_top`: `F.restrict ⊤` is `F`, read through the
+  identification `⊤ ≃ₜ* G`.
 * `TauCeti.IsFiltered.restrict`: an isomorphism filtered on `S ⊇ [0, ∞)` and carrying `H` onto
   `H'` restricts to an isomorphism `H ≃ₜ* H'` filtered on `ψ_H(S)`, and in particular on
   `[0, ∞)` (`TauCeti.IsFiltered.restrict_Ici_zero`).
@@ -131,6 +133,13 @@ variable (F) in
 @[simp]
 theorem restrict_top (w : ℝ) : F.restrict ⊤ w = (F w).subgroupOf ⊤ := by
   rw [restrict_apply, herbrandPsiOrderIso_top, OrderIso.symm_refl, OrderIso.refl_apply]
+
+/-- The restriction of a filtration to the whole group is the filtration itself: the
+identification `⊤ ≃ₜ* G` is filtered on every set of indices. -/
+theorem isFiltered_restrict_top {S : Set ℝ} :
+    IsFiltered (F.restrict ⊤) F S Subgroup.topContinuousMulEquiv :=
+  isFiltered_iff.mpr fun u _ x ↦ by
+    rw [restrict_top, Subgroup.mem_subgroupOf, Subgroup.topContinuousMulEquiv_apply]
 
 end GroupFiltration
 
