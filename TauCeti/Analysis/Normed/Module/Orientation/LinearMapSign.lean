@@ -126,16 +126,21 @@ theorem eventually_linearMapSign_prod_eq_mul_right (o : Orientation ℝ V (Fin k
   have := FiniteDimensional.of_injective (A.prod A').toLinearMap hA.1
   have hV : finrank ℝ V = k := (LinearEquiv.ofBijective (A.prod A').toLinearMap hA).finrank_eq.trans
     (by rw [finrank_prod, hF, hG, hk])
-  have hb : Bijective (A.prod (B.comp A')) :=
-    (Prod.map_bijective.2 ⟨bijective_id, hB⟩).comp hA
+  have he : ⇑(A.prod (B.comp A')) = Prod.map id B ∘ A.prod A' := by
+    funext v
+    simp
+  have hb : Bijective (A.prod (B.comp A')) := by
+    rw [he]
+    exact (Prod.map_bijective.2 ⟨bijective_id, hB⟩).comp hA
   filter_upwards [eventually_bijective_and_linearMapSign_prod_eq_of_tendsto
     (by rw [Fintype.card_fin, hV]) o
     (reindex ℝ _ (finCongr ((congrArg (m + ·) hn).trans hk)) (o₁.prod o' hF hG')) hb
     (a := fun _ ↦ 1) (fun _ ↦ one_pos) hc
     (((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp
       (Tendsto.prodMk_nhds (by simpa only [one_smul] using hAₙ) hBₙ))] with i ⟨hi, hsign⟩
-  exact ⟨hi, hsign.trans (linearMapSign_prod_comp_right o o₁ oₑ o' hF hG hG' hk hn
-    A.toLinearMap A'.toLinearMap (B := B.toLinearMap) hB)⟩
+  refine ⟨hi, hsign.trans ?_⟩
+  simp only [ContinuousLinearMap.coe_prod, ContinuousLinearMap.toLinearMap_comp]
+  exact linearMapSign_prod_comp_right o o₁ oₑ o' hF hG hG' hk hn A.toLinearMap A'.toLinearMap hB
 
 /-- If `Aₙ → A'` and `cₙ Bₙ → B ∘ A` with `cₙ > 0`, and `(A, A')` and `B` are isomorphisms, then
 `(Bₙ, Aₙ)` is eventually an isomorphism, with the product of the signs of `(A, A')` and `B`. -/
@@ -155,16 +160,21 @@ theorem eventually_linearMapSign_prod_eq_mul_left (o : Orientation ℝ V (Fin k)
   have := FiniteDimensional.of_injective (A.prod A').toLinearMap hA.1
   have hV : finrank ℝ V = k := (LinearEquiv.ofBijective (A.prod A').toLinearMap hA).finrank_eq.trans
     (by rw [finrank_prod, hF, hG, hk])
-  have hb : Bijective ((B.comp A).prod A') :=
-    (Prod.map_bijective.2 ⟨hB, bijective_id⟩).comp hA
+  have he : ⇑((B.comp A).prod A') = Prod.map B id ∘ A.prod A' := by
+    funext v
+    simp
+  have hb : Bijective ((B.comp A).prod A') := by
+    rw [he]
+    exact (Prod.map_bijective.2 ⟨hB, bijective_id⟩).comp hA
   filter_upwards [eventually_bijective_and_linearMapSign_prod_eq_of_tendsto
     (by rw [Fintype.card_fin, hV]) o
     (reindex ℝ _ (finCongr ((congrArg (· + n) hm).trans hk)) (o'.prod o₃ hF' hG)) hb
     (b := fun _ ↦ 1) hc (fun _ ↦ one_pos)
     (((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp
       (Tendsto.prodMk_nhds hBₙ (by simpa only [one_smul] using hAₙ)))] with i ⟨hi, hsign⟩
-  exact ⟨hi, hsign.trans (linearMapSign_prod_comp_left o oₑ o' o₃ hF hF' hG hk hm
-    A.toLinearMap A'.toLinearMap (B := B.toLinearMap) hB)⟩
+  refine ⟨hi, hsign.trans ?_⟩
+  simp only [ContinuousLinearMap.coe_prod, ContinuousLinearMap.toLinearMap_comp]
+  exact linearMapSign_prod_comp_left o oₑ o' o₃ hF hF' hG hk hm A.toLinearMap A'.toLinearMap hB
 
 end Factor
 

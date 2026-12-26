@@ -123,12 +123,12 @@ vertex along the image of the unstable frame under the flow of `Y'` for the leng
 private theorem morseTreeComparison_comp_inr_of_nonneg {x : ℝ × M} (hx : 0 ≤ x.1) :
     (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x).toLinearMap ∘ₗ
         LinearMap.inr ℝ ℝ ({i // φp.weight i < 0} → ℝ) =
-      (hX₀.pairComparison hX₁ φp φq x.2).toLinearMap.prod
+      ((hX₀.pairComparison hX₁ φp φq x.2).prod
         (((hX₂.stableNormal φr (hY'.flow x.1 x.2)).comp
             ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (hY'.flow x.1) x.2).comp (hX₀.unstableFrame φp x.2))).prod
           ((hX₃.stableNormal φs (hY'.flow x.1 x.2)).comp
             ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (hY'.flow x.1) x.2).comp
-              (hX₀.unstableFrame φp x.2)))).toLinearMap := by
+              (hX₀.unstableFrame φp x.2))))).toLinearMap := by
   refine LinearMap.ext fun v ↦ ?_
   have hd := MDifferentiableAt.mfderiv_apply_inr_eq_of_eventuallyEq
     (τ := fun y : ℝ × M ↦ hY'.flow y.1 y.2) (g := hY'.flow x.1)
@@ -147,12 +147,12 @@ private theorem morseTreeComparison_comp_inr_of_neg {x : ℝ × M} (hx : x.1 < 0
     (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x).toLinearMap ∘ₗ
         LinearMap.inr ℝ ℝ ({i // φp.weight i < 0} → ℝ) =
       (LinearEquiv.prodAssoc ℝ _ _ _).toLinearMap ∘ₗ
-        (((hX₁.stableNormal φq (hY.flow (-x.1) x.2)).comp
+        ((((hX₁.stableNormal φq (hY.flow (-x.1) x.2)).comp
             ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (hY.flow (-x.1)) x.2).comp (hX₀.unstableFrame φp x.2))).prod
           ((hX₂.stableNormal φr (hY.flow (-x.1) x.2)).comp
             ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (hY.flow (-x.1)) x.2).comp
-              (hX₀.unstableFrame φp x.2)))).toLinearMap.prod
-          (hX₀.pairComparison hX₃ φp φs x.2).toLinearMap := by
+              (hX₀.unstableFrame φp x.2)))).prod
+          (hX₀.pairComparison hX₃ φp φs x.2)).toLinearMap := by
   refine LinearMap.ext fun v ↦ ?_
   have hd := MDifferentiableAt.mfderiv_apply_inr_eq_of_eventuallyEq
     (τ := fun y : ℝ × M ↦ hY.flow (-y.1) y.2) (g := hY.flow (-x.1))
@@ -275,7 +275,7 @@ theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atTop {φe : MorseC
     (φr.finrank_negativeWeight_fun_prod φs) hpe.symm her.symm hbv hbw
     (fun n ↦ Real.exp_pos (-(x n).1)) hA hB, hx₀] with n ⟨hn, hsign⟩ hn₀
   rw [morseTreeFixedLengthSign_def, morseTreeComparison_comp_inr_of_nonneg hn₀, morseYSign_def,
-    morseYSign_def, morseYComparison_eq_prod]
+    morseYSign_def, morseYComparison_eq_prod, ContinuousLinearMap.coe_coe]
   exact ⟨hn, hsign⟩
 
 /-- **The sign of a long tree of the first shape.** Let `(X₀; Y, X₃)` and `(Y; X₁, X₂)` be
@@ -327,7 +327,7 @@ theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atBot {φe : MorseC
     (continuousWithinAt_pairComparison hφp hφs hf₀ ⟨hvp, hvs⟩).tendsto.comp
       (tendsto_nhdsWithin_iff.2 ⟨hxv, hmem.mono fun _ hn ↦ ⟨hn.1, hn.2.1⟩⟩)
   have hB := tendsto_exp_smul_prod_stableNormal_comp hφp hφq hφr hφe hf₀ hg ⟨hvp, hve⟩ hw
-    (tendsto_neg_atBot_atTop.comp hT) hxv hxw (hmem.mono fun _ hn ↦ hn.1)
+    (T := fun n ↦ -(x n).1) (tendsto_neg_atBot_atTop.comp hT) hxv hxw (hmem.mono fun _ hn ↦ hn.1)
     (hmem.mono fun _ hn ↦ hn.2.2.1) (hmem.mono fun _ hn ↦ hn.2.2.2)
   have hbv := hL.bijective_morseYComparison hφp hφe hφs hf₀ hpe hv
   have hbw := hL'.bijective_morseYComparison hφe hφq hφr hg heq hw
@@ -338,9 +338,9 @@ theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atBot {φe : MorseC
     φs.finrank_negativeWeight_fun hpe.symm heq.symm hbv hbw (fun n ↦ Real.exp_pos (- -(x n).1)) hA
     hB, hx₀] with n ⟨hn, hsign⟩ hn₀
   rw [morseTreeFixedLengthSign_def, morseTreeComparison_comp_inr_of_neg hn₀, morseYSign_def,
-    morseYSign_def, morseYComparison_eq_prod]
-  exact ⟨(LinearEquiv.prodAssoc ℝ _ _ _).bijective.comp hn,
-    (Orientation.linearMapSign_prodAssoc_comp o₀ o₁ o₂ o₃ _ _ _ _ _).trans hsign⟩
+    morseYSign_def, morseYComparison_eq_prod, Orientation.linearMapSign_prodAssoc_comp,
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe]
+  exact ⟨(LinearEquiv.prodAssoc ℝ _ _ _).bijective.comp hn, hsign⟩
 
 end Sign
 
@@ -403,6 +403,7 @@ theorem morseLeftBrokenTreeSign_of_morseIndex_eq
 
 /-- The sign of a tree broken along the internal edge of the first shape is `0` unless
 `ind p = ind e + ind s` and `ind e = ind q + ind r`. -/
+@[simp]
 theorem morseLeftBrokenTreeSign_of_not_morseIndex_eq
     (h : ¬(manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
         manifoldMorseIndex 𝓘(ℝ, E) g x.1 + manifoldMorseIndex 𝓘(ℝ, E) f₃ s ∧
@@ -427,6 +428,7 @@ theorem morseRightBrokenTreeSign_of_morseIndex_eq
 
 /-- The sign of a tree broken along the internal edge of the second shape is `0` unless
 `ind p = ind q + ind e` and `ind e = ind r + ind s`. -/
+@[simp]
 theorem morseRightBrokenTreeSign_of_not_morseIndex_eq
     (h : ¬(manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
         manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) g x.1 ∧

@@ -102,8 +102,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `eventually_forall_mk_mem_morseTreeSlice_exists_mem_morseRightBrokenTreeSet` and
   `eventually_forall_mk_mem_morseTreeSlice_exists_mem_morseLeftBrokenTreeSet`: every tree of the
   tree slice of a large positive or negative length is near a broken tree.
-* `injOn_snd_morseRightBrokenTreeSet`, `injOn_snd_morseLeftBrokenTreeSet`: a broken tree is
-  determined by its two vertices.
 * `exists_tendsto_eventually_eq_singleton_of_mem_morseRightBrokenTreeSet` and
   `exists_tendsto_eventually_eq_singleton_of_mem_morseLeftBrokenTreeSet`: every tree broken along
   its internal edge is a limit of trees of the tree slice, which near it form one point of each
@@ -138,32 +136,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {hZ : IsAdaptedPseudoGradient g Z}
 
 namespace IsAdaptedPseudoGradient
-
-/-- **A tree broken along the internal edge of the second shape is determined by its two vertices**:
-the critical point `e` is the limit of the forward orbit of the root vertex. -/
-theorem injOn_snd_morseRightBrokenTreeSet {p : criticalPoints 𝓘(ℝ, E) f₀}
-    {q : criticalPoints 𝓘(ℝ, E) f₁} {r : criticalPoints 𝓘(ℝ, E) f₂}
-    {s : criticalPoints 𝓘(ℝ, E) f₃} :
-    InjOn Prod.snd (morseRightBrokenTreeSet f₀ f₁ f₂ f₃ g (hX₀.morseYSlice hX₁ hZ)
-      (hZ.morseYSlice hX₂ hX₃) p q r s) := by
-  intro b hb b' hb' hbb'
-  have he := ((hX₀.mem_morseYSlice hX₁ hZ).1 (mem_morseRightBrokenTreeSet.1 hb).2.2.1).2.2
-  have he' := ((hX₀.mem_morseYSlice hX₁ hZ).1 (mem_morseRightBrokenTreeSet.1 hb').2.2.1).2.2
-  rw [show b.2.1 = b'.2.1 from congrArg Prod.fst hbb'] at he
-  exact Prod.ext (Subtype.ext (tendsto_nhds_unique (Flow.mem_stableSet.1 he)
-    (Flow.mem_stableSet.1 he'))) hbb'
-
-/-- **A tree broken along the internal edge of the first shape is determined by its two vertices**:
-the critical point `e` is the limit of the forward orbit of the root vertex. -/
-theorem injOn_snd_morseLeftBrokenTreeSet {p : criticalPoints 𝓘(ℝ, E) f₀}
-    {q : criticalPoints 𝓘(ℝ, E) f₁} {r : criticalPoints 𝓘(ℝ, E) f₂}
-    {s : criticalPoints 𝓘(ℝ, E) f₃} :
-    InjOn Prod.snd (morseLeftBrokenTreeSet f₀ f₁ f₂ f₃ g (hX₀.morseYSlice hZ hX₃)
-      (hZ.morseYSlice hX₁ hX₂) p q r s) := by
-  have hS : hX₀.morseYSlice hX₃ hZ = fun a e b ↦ hX₀.morseYSlice hZ hX₃ a b e :=
-    funext₃ fun a e b ↦ hX₀.morseYSlice_comm hZ hX₃ a b e
-  rw [← morseRightBrokenTreeSet_eq_morseLeftBrokenTreeSet, ← hS]
-  exact injOn_snd_morseRightBrokenTreeSet
 
 namespace IsMorseSmaleTriple
 
