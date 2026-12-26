@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 public import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
 # Ordered-pair contractions on the exterior square
@@ -27,6 +29,10 @@ and the inner product `∑ₚ ∑_q ⟪x, bₚ ∧ b_q⟫ ⟪y, bₚ ∧ b_q⟫ 
 `A_X = TauCeti.twoVectorContraction X`, the latter says that the inner product of `⋀² E` is the
 trace form `-½ tr (A_X A_Y)` of the orthogonal Lie algebra
 (`TauCeti.trace_twoVectorContraction_mul_twoVectorContraction`).
+
+The same coordinates diagonalize `⋀² f` when `f` is diagonal in `b` with eigenvalues `μₚ`:
+`⟪(⋀² f) x, y⟫ = ½ ∑ₚ ∑_q μₚ μ_q ⟪x, bₚ ∧ b_q⟫ ⟪y, bₚ ∧ b_q⟫`
+(`OrthonormalBasis.inner_map_two_of_forall_apply_eq_smul`).
 -/
 
 public section
@@ -101,11 +107,35 @@ theorem sum_sum_inner_ιMulti_two_mul_inner_ιMulti_two (b : OrthonormalBasis ι
   rw [← h]
   simp only [real_inner_comm _ y]
 
+/-- **`⋀² f` in an eigenbasis.** If `f` is diagonal in the orthonormal basis `(bₚ)` with
+eigenvalues `μₚ`, then `⟪(⋀² f) x, y⟫ = ½ ∑ₚ ∑_q μₚ μ_q ⟪x, bₚ ∧ b_q⟫ ⟪y, bₚ ∧ b_q⟫`. -/
+theorem inner_map_two_of_forall_apply_eq_smul (b : OrthonormalBasis ι ℝ E)
+    {f : Module.End ℝ E} {μ : ι → ℝ} (hf : ∀ p, f (b p) = μ p • b p) (x y : ⋀[ℝ]^2 E) :
+    ⟪map 2 f x, y⟫ = (1 / 2 : ℝ) * ∑ p, ∑ q,
+      μ p * μ q * (⟪x, ιMulti ℝ 2 ![b p, b q]⟫ * ⟪y, ιMulti ℝ 2 ![b p, b q]⟫) := by
+  have hsmul (p q : ι) : ιMulti ℝ 2 ![μ p • b p, μ q • b q] =
+      (μ p * μ q) • ιMulti ℝ 2 ![b p, b q] := by
+    rw [ιMulti_two_smul_left, ιMulti_two_smul_right, smul_smul]
+  have hx : (2 : ℝ) • map 2 f x = ∑ p, ∑ q,
+      ⟪x, ιMulti ℝ 2 ![b p, b q]⟫ • (μ p * μ q) • ιMulti ℝ 2 ![b p, b q] := by
+    rw [← map_smul, ← b.sum_sum_inner_smul_ιMulti_two x]
+    simp only [map_sum, map_smul, map_apply_ιMulti_two, hf, hsmul]
+  have h := congrArg (⟪·, y⟫) hx
+  simp only [sum_inner, real_inner_smul_left] at h
+  have key : ∑ p, ∑ q, μ p * μ q *
+      (⟪x, ιMulti ℝ 2 ![b p, b q]⟫ * ⟪y, ιMulti ℝ 2 ![b p, b q]⟫) = 2 * ⟪map 2 f x, y⟫ := by
+    rw [h]
+    refine sum_congr rfl fun p _ ↦ sum_congr rfl fun q _ ↦ ?_
+    rw [real_inner_comm y]
+    ring
+  rw [key]
+  ring
+
 end OrthonormalBasis
 
 namespace TauCeti
 
-open exteriorPower
+open _root_.exteriorPower
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 

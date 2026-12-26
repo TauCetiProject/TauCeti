@@ -13,6 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Bracket
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Adjoint
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Trace
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
 # The sharp product and the operator form of the curvature reaction
@@ -45,6 +46,15 @@ and its polarization `curvatureEndomorphism (Q(r, s)) = R S + S R + 2 R # S`. On
 curvature operator `I`, the curvature operator of the unit sphere, this pins the normalization
 `I# = (n - 2) I` (`TauCeti.bivectorSharp_id_id`).
 
+In an orthonormal eigenbasis `(φₚ)` of `R` with eigenvalues `μₚ`, the sharp product is a sum over
+the structure constants of `so(V)`,
+`⟪R# ω, η⟫ = ½ ∑ₚ ∑_q μₚ μ_q ⟪ω, [φₚ, φ_q]⟫ ⟪η, [φₚ, φ_q]⟫`
+(`TauCeti.inner_bivectorSharp_self_of_forall_apply_eq_smul`). Since the structure constants
+`⟪φ_k, [φₚ, φ_q]⟫` are antisymmetric in all three indices, this gives Hamilton's eigenvalue
+inequality for the reaction term: `⟪R# φᵢ, φᵢ⟫ + ⟪R# φⱼ, φⱼ⟫ ≥ 0` when `μᵢ + μⱼ ≥ 0` and all
+other eigenvalues are nonnegative, as for the two smallest eigenvalues of a 2-nonnegative
+operator.
+
 ## Main definitions
 
 * `TauCeti.bivectorSharp`: the sharp product `R # S = ad ∘ (R ∧ S) ∘ ad*`.
@@ -60,6 +70,11 @@ curvature operator `I`, the curvature operator of the unit sphere, this pins the
   `Q(r, s) = R S + S R + 2 R # S` and `Q(r) = 2 (R² + R#)` on the operator side.
 * `TauCeti.bivectorSharp_id_id`: `I# = (n - 2) I`.
 * `LinearMap.IsPositive.bivectorSharp_self`: `R# ≥ 0` for `R ≥ 0`.
+* `TauCeti.inner_bivectorSharp_self_of_forall_apply_eq_smul`: the sharp product in an eigenbasis.
+* `TauCeti.inner_bivectorSharp_self_add_nonneg`: the eigenvalue inequality for `R#` at the two
+  smallest eigenvalues of a 2-nonnegative operator.
+* `TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_add_nonneg`:
+  the same inequality for the reaction tensor `Q(r)`.
 
 ## References
 
@@ -162,6 +177,119 @@ theorem inner_bivectorSharp_ιMulti {ι : Type*} [Fintype ι] (b : OrthonormalBa
   simp only [LinearMap.add_apply, inner_add_left]
   ring
 
+/-! ### The sharp product in an eigenbasis -/
+
+/-- **The sharp product in an eigenbasis.** If `R` is diagonal in the orthonormal basis `(φₚ)` of
+`⋀² V` with eigenvalues `μₚ`, then
+`⟪R# ω, η⟫ = ½ ∑ₚ ∑_q μₚ μ_q ⟪ω, [φₚ, φ_q]⟫ ⟪η, [φₚ, φ_q]⟫`. -/
+theorem inner_bivectorSharp_self_of_forall_apply_eq_smul {ι : Type*} [Fintype ι]
+    (φ : OrthonormalBasis ι ℝ (⋀[ℝ]^2 V)) {R : Module.End ℝ (⋀[ℝ]^2 V)} {μ : ι → ℝ}
+    (hR : ∀ p, R (φ p) = μ p • φ p) (ω η : ⋀[ℝ]^2 V) :
+    ⟪bivectorSharp R R ω, η⟫ = (1 / 2 : ℝ) * ∑ p, ∑ q, μ p * μ q *
+      (⟪ω, bivectorAd (ιMulti ℝ 2 ![φ p, φ q])⟫ * ⟪η, bivectorAd (ιMulti ℝ 2 ![φ p, φ q])⟫) := by
+  rw [bivectorSharp_self, LinearMap.comp_apply, LinearMap.comp_apply,
+    ← LinearMap.adjoint_inner_right, φ.inner_map_two_of_forall_apply_eq_smul hR]
+  simp only [LinearMap.adjoint_inner_left]
+
+/-- The inequality behind Hamilton's eigenvalue inequality for the sharp product. Let `c` be an
+array antisymmetric in all three indices, and let `i ≠ j` be two indices with `μᵢ + μⱼ ≥ 0` such
+that `μₖ ≥ 0` for every other `k`. Then `∑ₚ ∑_q μₚ μ_q (c p q i ^ 2 + c p q j ^ 2) ≥ 0`: the
+terms with `p, q ∉ {i, j}` are nonnegative, and the remaining ones combine, by antisymmetry, into
+multiples of `(μᵢ + μⱼ) μₖ (c i j k) ^ 2`. -/
+private theorem sum_sum_mul_mul_sq_add_sq_nonneg {ι : Type*} [Fintype ι] {c : ι → ι → ι → ℝ}
+    {μ : ι → ℝ} (hanti : ∀ p q k, c p q k = -c q p k) (hswap : ∀ p q k, c p q k = -c p k q)
+    {i j : ι} (hij : i ≠ j) (hsum : 0 ≤ μ i + μ j) (hμ : ∀ k, k ≠ i → k ≠ j → 0 ≤ μ k) :
+    0 ≤ ∑ p, ∑ q, μ p * μ q * (c p q i ^ 2 + c p q j ^ 2) := by
+  classical
+  have hself (p k : ι) : c p p k = 0 := by linarith [hanti p p k]
+  -- The two rows `i` and `j` of the array are governed by `d p = c i j p`.
+  set d : ι → ℝ := fun p ↦ c i j p with hd
+  set G : ι → ι → ℝ := fun p q ↦ c p q i ^ 2 + c p q j ^ 2 with hG
+  have hGi (q : ι) : G i q = d q ^ 2 := by
+    have h₁ : c i q i = 0 := by rw [hswap, hself, neg_zero]
+    have h₂ : c i q j = -d q := hswap i q j
+    simp only [hG, h₁, h₂]
+    ring
+  have hGj (q : ι) : G j q = d q ^ 2 := by
+    have h₁ : c j q j = 0 := by rw [hswap, hself, neg_zero]
+    have h₂ : c j q i = d q := by rw [hswap, hanti, neg_neg]
+    simp only [hG, h₁, h₂]
+    ring
+  have hGsymm (p q : ι) : G p q = G q p := by
+    simp only [hG, hanti p q]
+    ring
+  have hdi : d i = 0 := by simp only [hd]; rw [hswap, hself, neg_zero]
+  have hdj : d j = 0 := by simp only [hd]; rw [hanti, hswap, hself, neg_zero, neg_zero]
+  have hG0 (p q : ι) : 0 ≤ G p q := by positivity
+  -- Split every sum over the indices into `i`, `j` and the rest.
+  set s : Finset ι := (Finset.univ.erase i).erase j with hs
+  have hsplit (F : ι → ℝ) : ∑ p, F p = F i + F j + ∑ p ∈ s, F p := by
+    rw [← Finset.add_sum_erase Finset.univ F (Finset.mem_univ i),
+      ← Finset.add_sum_erase (Finset.univ.erase i) F
+        (Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ j⟩), add_assoc]
+  have hμs {k : ι} (hk : k ∈ s) : 0 ≤ μ k := by
+    rw [hs, Finset.mem_erase, Finset.mem_erase] at hk
+    exact hμ k hk.2.1 hk.1
+  have hrow (p : ι) : ∑ q, μ p * μ q * G p q =
+      μ p * μ i * G p i + μ p * μ j * G p j + ∑ q ∈ s, μ p * μ q * G p q := hsplit _
+  simp only [← show ∀ p q, G p q = c p q i ^ 2 + c p q j ^ 2 from fun _ _ ↦ rfl]
+  rw [hsplit, hrow i, hrow j]
+  simp only [hGi, hGj, hdi, hdj]
+  have h₁ : (∑ q ∈ s, μ i * μ q * d q ^ 2) + ∑ q ∈ s, μ j * μ q * d q ^ 2 =
+      ∑ q ∈ s, (μ i + μ j) * (μ q * d q ^ 2) := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun q _ ↦ by ring
+  have h₂ : 0 ≤ ∑ q ∈ s, (μ i + μ j) * (μ q * d q ^ 2) :=
+    Finset.sum_nonneg fun q hq ↦ mul_nonneg hsum (mul_nonneg (hμs hq) (sq_nonneg _))
+  have h₃ : 0 ≤ ∑ p ∈ s, ∑ q, μ p * μ q * G p q := by
+    refine Finset.sum_nonneg fun p hp ↦ ?_
+    rw [hrow p, hGsymm p i, hGsymm p j, hGi, hGj]
+    have h₄ : 0 ≤ ∑ q ∈ s, μ p * μ q * G p q :=
+      Finset.sum_nonneg fun q hq ↦ mul_nonneg (mul_nonneg (hμs hp) (hμs hq)) (hG0 p q)
+    have h₅ : 0 ≤ μ p * ((μ i + μ j) * d p ^ 2) :=
+      mul_nonneg (hμs hp) (mul_nonneg hsum (sq_nonneg _))
+    linarith
+  linarith
+
+/-- **Hamilton's eigenvalue inequality for the sharp product.** Let `R` be diagonal in the
+orthonormal basis `(φₚ)` of `⋀² V` with eigenvalues `μₚ`, and let `i`, `j` be two indices with
+`μᵢ + μⱼ ≥ 0` such that every other eigenvalue is nonnegative. Then
+`⟪R# φᵢ, φᵢ⟫ + ⟪R# φⱼ, φⱼ⟫ ≥ 0`. -/
+theorem inner_bivectorSharp_self_add_nonneg {ι : Type*} [Fintype ι]
+    (φ : OrthonormalBasis ι ℝ (⋀[ℝ]^2 V)) {R : Module.End ℝ (⋀[ℝ]^2 V)} {μ : ι → ℝ}
+    (hR : ∀ p, R (φ p) = μ p • φ p) {i j : ι} (hsum : 0 ≤ μ i + μ j)
+    (hμ : ∀ k, k ≠ i → k ≠ j → 0 ≤ μ k) :
+    0 ≤ ⟪bivectorSharp R R (φ i), φ i⟫ + ⟪bivectorSharp R R (φ j), φ j⟫ := by
+  -- If `i = j` every eigenvalue is nonnegative, and so is `R#`.
+  rcases eq_or_ne i j with rfl | hij
+  · have hμ' (k : ι) : 0 ≤ μ k := by
+      by_cases hk : k = i
+      · rw [hk]
+        linarith
+      · exact hμ k hk hk
+    rw [inner_bivectorSharp_self_of_forall_apply_eq_smul φ hR, ← two_mul]
+    exact mul_nonneg zero_le_two (mul_nonneg (by norm_num) (Finset.sum_nonneg fun p _ ↦
+      Finset.sum_nonneg fun q _ ↦ mul_nonneg (mul_nonneg (hμ' p) (hμ' q)) (mul_self_nonneg _)))
+  -- The structure constants `c p q k = ⟪φ k, [φ p, φ q]⟫`, antisymmetric in all three indices.
+  set c : ι → ι → ι → ℝ := fun p q k ↦ ⟪φ k, bivectorAd (ιMulti ℝ 2 ![φ p, φ q])⟫ with hc
+  have hswap (p q k : ι) : c p q k = -c p k q := by
+    simp only [hc]
+    rw [real_inner_comm, inner_bivectorAd_ιMulti_swap_right, real_inner_comm]
+  have hanti (p q k : ι) : c p q k = -c q p k := by
+    simp only [hc]
+    rw [ιMulti_two_swap, map_neg, inner_neg_right]
+  have key := sum_sum_mul_mul_sq_add_sq_nonneg hanti hswap hij hsum hμ
+  rw [inner_bivectorSharp_self_of_forall_apply_eq_smul φ hR,
+    inner_bivectorSharp_self_of_forall_apply_eq_smul φ hR]
+  have hsum' : (∑ p, ∑ q, μ p * μ q * (c p q i * c p q i)) +
+      ∑ p, ∑ q, μ p * μ q * (c p q j * c p q j) =
+      ∑ p, ∑ q, μ p * μ q * (c p q i ^ 2 + c p q j ^ 2) := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun p _ ↦ ?_
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun q _ ↦ by ring
+  linarith
+
 namespace FourTensor
 
 /-- **The product of two bivector operators in coordinates.** Let `R` and `S` be the bivector
@@ -213,6 +341,27 @@ theorem IsBivectorSymmetric.curvatureEndomorphism_reactionTensor {r : FourTensor
         bivectorSharp (curvatureEndomorphism r) (curvatureEndomorphism r)) := by
   rw [← reactionBilinear_self, hr.curvatureEndomorphism_reactionBilinear hr]
   module
+
+/-- **Hamilton's eigenvalue inequality for the reaction term.** Let the bivector operator `R` of
+a bivector-symmetric four-tensor `r` be diagonal in the orthonormal basis `(φₚ)` of `⋀² V` with
+eigenvalues `μₚ`, and let `i`, `j` be two indices with `μᵢ + μⱼ ≥ 0` such that every other
+eigenvalue is nonnegative, as for the two smallest eigenvalues of a 2-nonnegative curvature
+operator. Then the bivector operator of the reaction tensor `Q(r)` satisfies
+`⟪Q(R) φᵢ, φᵢ⟫ + ⟪Q(R) φⱼ, φⱼ⟫ ≥ 0`. -/
+theorem IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_add_nonneg
+    {r : FourTensor V} (hr : IsBivectorSymmetric r) {ι : Type*} [Fintype ι]
+    (φ : OrthonormalBasis ι ℝ (⋀[ℝ]^2 V)) {μ : ι → ℝ}
+    (hR : ∀ p, curvatureEndomorphism r (φ p) = μ p • φ p) {i j : ι}
+    (hsum : 0 ≤ μ i + μ j) (hμ : ∀ k, k ≠ i → k ≠ j → 0 ≤ μ k) :
+    0 ≤ ⟪curvatureEndomorphism (reactionTensor r) (φ i), φ i⟫ +
+      ⟪curvatureEndomorphism (reactionTensor r) (φ j), φ j⟫ := by
+  have hsq (p : ι) : 0 ≤ ⟪(curvatureEndomorphism r * curvatureEndomorphism r) (φ p), φ p⟫ := by
+    rw [mul_apply_eq_comp, hr.isSymmetric_curvatureEndomorphism]
+    exact real_inner_self_nonneg
+  have hsharp := inner_bivectorSharp_self_add_nonneg φ hR hsum hμ
+  simp only [hr.curvatureEndomorphism_reactionTensor, LinearMap.smul_apply, LinearMap.add_apply,
+    real_inner_smul_left, inner_add_left]
+  linarith [hsq i, hsq j]
 
 end FourTensor
 
