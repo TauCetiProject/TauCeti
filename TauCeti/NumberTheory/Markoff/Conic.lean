@@ -10,6 +10,7 @@ public import Mathlib.Data.Set.Card
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
@@ -404,15 +405,12 @@ theorem ncard_markoffHurwitzConic_of_zero_or_sq_eq_four [Finite K] (hK : ringCha
   let := Fintype.ofFinite K
   rw [ncard_exceptional_conic h, Nat.card_eq_fintype_card, Set.ncard_eq_toFinset_card']
   have hs := quadraticChar_card_sqrts hK (-1)
+  rw [quadraticChar_neg_one_eq_ite] at hs
   by_cases hq : Fintype.card K % 4 = 3
-  · rw [ite_eq_left hq]
-    rw [quadraticChar_neg_one_iff_not_isSquare.mpr (by
-      rw [_root_.FiniteField.isSquare_neg_one_iff]; exact not_not.mpr hq)] at hs
+  · rw [ite_eq_left hq] at hs ⊢
     have hz : {s : K | s ^ 2 = -1}.toFinset.card = 0 := by omega
     rw [hz, zero_mul]
-  · rw [ite_eq_right hq]
-    rw [(quadraticChar_one_iff_isSquare (neg_ne_zero.mpr (one_ne_zero (α := K)))).mpr
-      (_root_.FiniteField.isSquare_neg_one_iff.mpr hq)] at hs
+  · rw [ite_eq_right hq] at hs ⊢
     congr 1
     omega
 

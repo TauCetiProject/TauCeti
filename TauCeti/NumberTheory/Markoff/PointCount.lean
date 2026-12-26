@@ -57,15 +57,6 @@ section Fintype
 
 variable [Fintype K] [DecidableEq K]
 
-/-- The value `χ(-1)` of the quadratic character, split by `q mod 4`. -/
-private theorem quadraticChar_neg_one_eq_ite :
-    quadraticChar K (-1) = if Fintype.card K % 4 = 3 then -1 else 1 := by
-  split_ifs with h
-  · exact quadraticChar_neg_one_iff_not_isSquare.mpr
-      (FiniteField.isSquare_neg_one_iff.not.mpr (not_not.mpr h))
-  · exact (quadraticChar_one_iff_isSquare (neg_ne_zero.mpr one_ne_zero)).mpr
-      (FiniteField.isSquare_neg_one_iff.mpr h)
-
 /-- The slice sizes of the level-zero surface in one formula: with `t = c a`, the slice has
 `q - χ(t² - 4)` points, corrected at `t = 0` and at `t = ±2`. -/
 private theorem natCast_ncard_markoffHurwitzConic_zero (hK : ringChar K ≠ 2) {c : K}
@@ -79,7 +70,7 @@ private theorem natCast_ncard_markoffHurwitzConic_zero (hK : ringChar K ≠ 2) {
   have hq : 1 ≤ Fintype.card K := Fintype.card_pos
   by_cases hex : a = 0 ∨ (c * a) ^ 2 = 4
   · -- The zero and parabolic slices: two lines each if `-1` is a square, empty otherwise.
-    have hχ := quadraticChar_neg_one_eq_ite (K := K)
+    have hχ := quadraticChar_neg_one_eq_ite (F := K)
     rw [ncard_markoffHurwitzConic_of_zero_or_sq_eq_four hK hex i, Nat.card_eq_fintype_card, hχ]
     rcases hex with rfl | ht
     · have hm4 : quadraticChar K (-4) = quadraticChar K (-1) := by
