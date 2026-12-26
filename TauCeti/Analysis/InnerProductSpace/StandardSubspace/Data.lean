@@ -180,6 +180,16 @@ public theorem modularGroup_eq_borelCalculus (t : ℝ)
     S.modularGroup (s + t) v = S.modularGroup s (S.modularGroup t v) :=
   S.hasBorelPhase_modularGroup.map_add_apply s t v
 
+/-- The modular group as a unitary representation of additive real time. -/
+public noncomputable def modularGroupHom : Multiplicative ℝ →* (H ≃ₗᵢ[ℂ] H) :=
+  MonoidHom.mk' (fun t : Multiplicative ℝ => S.modularGroup t.toAdd)
+    fun s t => LinearIsometryEquiv.ext (S.modularGroup_add_apply s.toAdd t.toAdd)
+
+/-- Evaluating the representation gives the modular unitary at the corresponding time. -/
+@[simp] public theorem modularGroupHom_apply (t : Multiplicative ℝ) :
+    S.modularGroupHom t = S.modularGroup t.toAdd :=
+  (rfl)
+
 /-- The inverse of the modular unitary at time `t` is the unitary at time `-t`. -/
 @[simp] public theorem modularGroup_symm (t : ℝ) :
     (S.modularGroup t).symm = S.modularGroup (-t) :=
