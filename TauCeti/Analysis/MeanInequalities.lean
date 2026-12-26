@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Data.Multiset.Fintype
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonMaclaurin
@@ -125,6 +126,9 @@ inequality of arithmetic and geometric means.
   `σ i` agree).
 * `Real.prod_le_sum_div_card_pow`: AM-GM with natural powers,
   `∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / #s) ^ #s` for nonnegative `a i`.
+* `Finset.sum_div_card_pow_sum_le_prod_pow_self`: the exponential form, for natural
+  numbers, of the entropy bound `Real.sum_negMulLog_le`: `(S / #s) ^ S ≤ ∏ i ∈ s, a i ^ a i` with
+  `S = ∑ i ∈ s, a i`.
 * `Multiset.esymm_div_choose_rpow_le_rpow`,
   `Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg`: Maclaurin's inequalities in root form, on
   the cone `σ_1, …, σ_l > 0` and for nonnegative reals.
@@ -792,6 +796,30 @@ theorem prod_le_sum_div_card_pow {ι : Type*} (s : Finset ι) (a : ι → ℝ)
           div_pow, sq_sqrt (Finset.sum_nonneg ha), sq_sqrt (Nat.cast_nonneg _)]
 
 end Real
+
+namespace Finset
+
+open Real
+
+/-- By convexity of `x log x`, a product `∏ i ∈ s, a i ^ a i` of natural numbers is at least its
+value at the balanced point: `(S / #s) ^ S ≤ ∏ i ∈ s, a i ^ a i` with `S = ∑ i ∈ s, a i`. -/
+theorem sum_div_card_pow_sum_le_prod_pow_self {ι : Type*} (s : Finset ι) (a : ι → ℕ) :
+    ((∑ i ∈ s, a i : ℕ) / #s : ℝ) ^ (∑ i ∈ s, a i) ≤ ∏ i ∈ s, (a i : ℝ) ^ a i := by
+  rcases Nat.eq_zero_or_pos (∑ i ∈ s, a i) with hS | hS
+  · rw [hS, pow_zero]
+    exact (prod_eq_one fun i hi ↦ by rw [sum_eq_zero_iff.1 hS i hi, pow_zero]).ge
+  have hS' : (0 : ℝ) < (∑ i ∈ s, a i : ℕ) := mod_cast hS
+  have hcard : (0 : ℝ) < #s := mod_cast (nonempty_of_sum_ne_zero hS.ne').card_pos
+  have hpos : 0 < ∏ i ∈ s, (a i : ℝ) ^ a i := prod_pos fun i _ ↦ mod_cast Nat.pow_self_pos
+  -- The logarithm of the claim is the entropy bound `∑ negMulLog (a i) ≤ negMulLog S + S * log #s`.
+  have h := sum_negMulLog_le (s := s) (x := fun i ↦ (a i : ℝ)) fun _ _ ↦ Nat.cast_nonneg _
+  simp only [negMulLog, neg_mul, sum_neg_distrib] at h
+  rw [← log_le_log_iff (pow_pos (div_pos hS' hcard) _) hpos, log_pow, log_div hS'.ne' hcard.ne',
+    log_prod fun i _ ↦ (mod_cast Nat.pow_self_pos.ne' : (a i : ℝ) ^ a i ≠ 0),
+    sum_congr rfl fun i _ ↦ log_pow (a i : ℝ) (a i), Nat.cast_sum]
+  linarith
+
+end Finset
 
 namespace Multiset
 
