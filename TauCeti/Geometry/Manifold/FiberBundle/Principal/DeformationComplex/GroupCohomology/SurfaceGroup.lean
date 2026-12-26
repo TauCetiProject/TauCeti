@@ -10,16 +10,18 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
 public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Flat
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.FirstCohomology
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.SurfaceGroup
 
 /-!
-# The Euler formula for flat connections over a surface
+# The Euler formula for connections with central curvature over a surface
 
-Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤`,
-over a connected σ-compact Hausdorff base without boundary whose fundamental group is that of the
+Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤`, whose
+curvature is central: every bracket `[F_A(v, w), z]` vanishes. Flat connections are an example, and
+so are the projectively flat connections on a unitary bundle of nonzero degree. Let `B` be
+connected, σ-compact, Hausdorff and without boundary, and let its fundamental group be that of the
 closed orientable surface of genus `g`, given by an isomorphism
 `TauCeti.SurfaceGroup.Orientable g 0 ≃* π₁(B, b₀)`. This file computes the dimensions of the first
 cohomology `H¹_A(B; ad P)` of the deformation complex of `A`
@@ -33,13 +35,13 @@ written without subtraction. The Lie algebra is assumed to carry a nondegenerate
 bilinear form, which makes the adjoint representation self-dual. For compact `G` such a form is
 obtained by averaging.
 
-The framed deformation space is the space of one-cocycles of `π₁(B, b₀)` with values in `𝔤_(Ad ρ)`,
-where `ρ` is the holonomy representation
-(`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁`), and `H⁰_A` is
-the space of invariants of `𝔤_(Ad ρ)`. So the formula for `T_fr` is the count of cocycles of a
-surface group
-(`Representation.finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm`), and the
-formula for `H¹_A` follows from the exact sequence `0 → 𝔤 / ev(H⁰_A) → T_fr → H¹_A → 0`.
+The framed deformation space is isomorphic to the space of one-cocycles of `π₁(B, b₀)` with values
+in the adjoint holonomy representation `σ` of `A`
+(`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁`),
+which for a flat connection is `Ad ∘ ρ` for the holonomy representation `ρ`, and `H⁰_A` is
+isomorphic to the space of invariants of `σ`. So the formula for `T_fr` is the count of cocycles of
+a surface group (`Representation.finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm`), and
+the formula for `H¹_A` follows from the exact sequence `0 → 𝔤 / ev(H⁰_A) → T_fr → H¹_A → 0`.
 
 ## Main results
 
@@ -53,7 +55,8 @@ formula for `H¹_A` follows from the exact sequence `0 → 𝔤 / ev(H⁰_A) →
 ## References
 
 * M. F. Atiyah and R. Bott, *The Yang–Mills equations over Riemann surfaces*, Philos. Trans.
-  Roy. Soc. London Ser. A 308 (1983), 523–615 (the deformation complex of a flat connection).
+  Roy. Soc. London Ser. A 308 (1983), 523–615 (the deformation complex and connections with
+  central curvature).
 * W. M. Goldman, *The symplectic nature of fundamental groups of surfaces*, Adv. Math. 54 (1984),
   200–225, §1 (the dimension of the space of cocycles of a surface group).
 -/
@@ -81,7 +84,7 @@ variable {B : Type} {G : Type*}
   [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
   [T2Space B] [PathConnectedSpace B] [SigmaCompactSpace B]
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-  (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0)
+  (hA : IsConnectionForm A) (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
   {b₀ : B} {g : ℕ} (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup B b₀)
   {Φ : LinearMap.BilinForm ℝ (GroupLieAlgebra IG G)}
 
@@ -94,7 +97,8 @@ include e
 /-- **The dimension of the framed deformation space over a surface**, for an invariant form: if the
 fundamental group of the base is that of the closed orientable surface of genus `g` and the Lie
 algebra `𝔤` carries a nondegenerate `Ad`-invariant bilinear form, then
-`dim T_fr + dim 𝔤 = 2g dim 𝔤 + dim H⁰_A(B; ad P)` for a flat connection `A`. -/
+`dim T_fr + dim 𝔤 = 2g dim 𝔤 + dim H⁰_A(B; ad P)` for a connection `A` with central
+curvature. -/
 theorem finrank_add_finrank_of_orientable_of_isInvariantForm
     (hΦ : Representation.IsInvariantForm (Lie.adjointRepresentation ℝ IG G) Φ)
     (hΦ' : Φ.Nondegenerate) (x₀ : ManifoldTotalSpace G P)
@@ -103,24 +107,24 @@ theorem finrank_add_finrank_of_orientable_of_isInvariantForm
       2 * g * finrank ℝ EG + finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra IG G) := inferInstanceAs (FiniteDimensional ℝ EG)
   have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have : LocallyPathConnectedSpace B := IB.locallyPathConnectedSpace_of_chartedSpace B
-  have : SemilocallySimplyConnectedSpace B := IB.semilocallySimplyConnectedSpace B
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
-  let σ : Representation ℝ (FundamentalGroup B b₀) (GroupLieAlgebra IG G) :=
-    (Lie.adjointRepresentation ℝ IG G).comp (WithHorizontalLeafTopology.holonomy hp x₀ hx₀)
+  let σ := IsConnectionForm.adHolonomyRepresentation hβ hA hF x₀ hx₀
   have h := Representation.finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm
-    (σ.comp (e : SurfaceGroup.Orientable g 0 →* FundamentalGroup B b₀)) ((hΦ.comp _).comp _) hΦ'
+    (σ.comp (e : SurfaceGroup.Orientable g 0 →* FundamentalGroup B b₀))
+    ((IsConnectionForm.isInvariantForm_adHolonomyRepresentation hβ hA hF x₀ hx₀ hΦ).comp _) hΦ'
   rw [Representation.invariants_comp_of_surjective σ _ e.surjective,
-    ← hA.finrank_ker_adCovariantDeriv_eq_finrank_invariants hβ hF hp x₀ hx₀,
+    IsConnectionForm.invariants_adHolonomyRepresentation,
+    ← hA.finrank_ker_adCovariantDeriv_eq hβ x₀,
     ← (groupCohomology.cocycles₁CompEquiv σ e).finrank_eq,
-    ← (hA.adFramedDeformationSpaceEquivCocycles₁ hβ hF hp x₀ hx₀).finrank_eq] at h
+    ← (IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF x₀
+      hx₀).finrank_eq] at h
   -- The Lie algebra is the tangent space at `1`, which is the model space `EG` by definition.
   have hdim : finrank ℝ (GroupLieAlgebra IG G) = finrank ℝ EG := rfl
   rwa [hdim] at h
 
 /-- **The dimension of the framed deformation space over a surface**, for a compact structure
 group: if the fundamental group of the base is that of the closed orientable surface of genus `g`,
-then `dim T_fr + dim 𝔤 = 2g dim 𝔤 + dim H⁰_A(B; ad P)` for a flat connection `A`. -/
+then `dim T_fr + dim 𝔤 = 2g dim 𝔤 + dim H⁰_A(B; ad P)` for a connection `A` with central
+curvature. -/
 theorem finrank_add_finrank_of_orientable_of_compactSpace [CompactSpace G]
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀) :
     finrank ℝ (adFramedDeformationSpace hβ hA x₀) + finrank ℝ EG =
@@ -137,9 +141,9 @@ namespace adCohomologyOne
 
 include e
 
-/-- **The Euler formula for a flat connection over a surface**, for an invariant form: if the
-fundamental group of the base is that of the closed orientable surface of genus `g` and the Lie
-algebra `𝔤` carries a nondegenerate `Ad`-invariant bilinear form, then
+/-- **The Euler formula for a connection with central curvature over a surface**, for an invariant
+form: if the fundamental group of the base is that of the closed orientable surface of genus `g` and
+the Lie algebra `𝔤` carries a nondegenerate `Ad`-invariant bilinear form, then
 `dim H¹_A(B; ad P) + 2 dim 𝔤 = 2g dim 𝔤 + 2 dim H⁰_A(B; ad P)`, that is,
 `dim H¹_A = (2g - 2) dim 𝔤 + 2 dim H⁰_A`. -/
 theorem finrank_add_two_mul_finrank_of_orientable_of_isInvariantForm
@@ -157,9 +161,9 @@ theorem finrank_add_two_mul_finrank_of_orientable_of_isInvariantForm
   have h' := adFramedDeformationSpace.finrank_add_finrank_ker_adCovariantDeriv_eq hβ hA x₀ hF
   omega
 
-/-- **The Euler formula for a flat connection over a surface**, for a compact structure group: if
-the fundamental group of the base is that of the closed orientable surface of genus `g`, then
-`dim H¹_A(B; ad P) + 2 dim 𝔤 = 2g dim 𝔤 + 2 dim H⁰_A(B; ad P)`, that is,
+/-- **The Euler formula for a connection with central curvature over a surface**, for a compact
+structure group: if the fundamental group of the base is that of the closed orientable surface of
+genus `g`, then `dim H¹_A(B; ad P) + 2 dim 𝔤 = 2g dim 𝔤 + 2 dim H⁰_A(B; ad P)`, that is,
 `dim H¹_A = (2g - 2) dim 𝔤 + 2 dim H⁰_A`. -/
 theorem finrank_add_two_mul_finrank_of_orientable_of_compactSpace [CompactSpace G] :
     finrank ℝ (adCohomologyOne hβ hA) + 2 * finrank ℝ EG =

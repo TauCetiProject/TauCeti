@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Integrality
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Hom
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Displacement
 import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.BaseChange
@@ -47,6 +49,13 @@ that last sum.
   based `g`, the dominant Newton point of every `w` satisfies the condition above.
 * `RootPairing.IsInnerFrobenius.exists_dominantNewtonPoint_eq`: for a based `g`, every dominant `ν`
   with `g ν = ν` that satisfies the condition is the dominant Newton point of some `w`.
+* `RootPairing.IsInnerFrobenius.map_apply_zero_sub_mem_corootSpan`: `σ` acts on the translation
+  parts modulo `ℤΦ^∨` as `g`.
+* `RootPairing.IsInnerFrobenius.extendedAffineWeylGroupToCoinvariants_map`: the Kottwitz
+  homomorphism is invariant under `σ`.
+* `RootPairing.IsInnerFrobenius.dominantNewtonPoint_eq_of_mem_corootKer`: if `Γ` acts through the
+  powers of `g`, a dominant Newton point on which all roots vanish is determined by the Kottwitz
+  class in `(N ⧸ ℤΦ^∨)_Γ`.
 
 ## References
 
@@ -119,6 +128,13 @@ theorem of_eq_conjExtendedAffineWeylGroup (hg : IsOfFinOrder g)
   exists_linear_eq := ⟨1, fun y ↦ by simp⟩
   exists_coroot'_eq i := ⟨0, by simp⟩
 
+/-- Every element of the Iwahori–Weyl group is periodic under `σ`. -/
+theorem mem_periodicPts (h : P.IsInnerFrobenius g σ F) (w : P.extendedAffineWeylGroup) :
+    w ∈ periodicPts σ := by
+  have : Module.IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
+  have := HasUniqueDiv.of_isTorsionFree ℤ N
+  exact h.toIsAffineFrobenius.mem_periodicPts Subtype.val_injective w
+
 /-- Every element `w` of the Iwahori–Weyl group has an admissible exponent: for some `n ≠ 0` with
 `σⁿ w = w`, the `n`-th twisted norm of `w` is a translation. -/
 theorem exists_isNormTranslation [Finite ι] (h : P.IsInnerFrobenius g σ F)
@@ -126,9 +142,40 @@ theorem exists_isNormTranslation [Finite ι] (h : P.IsInnerFrobenius g σ F)
     ∃ n x, P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x := by
   cases nonempty_fintype ι
   have := P.finite_weylGroup_of_isAnisotropic
-  have : Module.IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
-  have := HasUniqueDiv.of_isTorsionFree ℤ N
-  exact RootPairing.exists_isNormTranslation (h.mem_periodicPts Subtype.val_injective w)
+  exact RootPairing.exists_isNormTranslation (h.mem_periodicPts w)
+
+/-- **The endomorphism `σ` acts on the translation parts modulo the coroot lattice as `g`**, for
+every inner form `F` of `g`. -/
+theorem map_apply_zero_sub_mem_corootSpan (h : P.IsInnerFrobenius g σ F)
+    (w : P.extendedAffineWeylGroup) :
+    (σ w).val 0 - g.coweightEquiv.symm (w.val 0) ∈ P.corootSpan ℤ := by
+  obtain ⟨v, hv⟩ := h.exists_linear_eq
+  obtain ⟨w', hw'⟩ := P.exists_baseChange_linear_eq_weylGroup_smul ℚ (σ w).property
+  -- Compare the values at the origin of the two sides of `σ(w) F = F w`.
+  have h0 : w' • F 0 + 1 ⊗ₜ (σ w).val 0 = v • 1 ⊗ₜ g.coweightEquiv.symm (w.val 0) + F 0 := by
+    have h0 := h.map_apply w 0
+    rw [AffineMap.baseChange_apply,
+      F.apply_eq_linear_add_apply_zero (AffineMap.baseChange _ _ _), hv] at h0
+    simpa [hw'] using h0
+  -- The Weyl group moves the integral vectors `F 0` and `1 ⊗ g w(0)` by elements of `ℤΦ^∨`.
+  have h₁ := weylGroup.smul_sub_mem_rootSpan_int h.exists_coroot'_eq w'
+  have h₂ := weylGroup.smul_sub_mem_rootSpan_int (x := 1 ⊗ₜ g.coweightEquiv.symm (w.val 0))
+    (fun i ↦ ⟨P.flip.coroot' i (g.coweightEquiv.symm (w.val 0)), by simp⟩) v
+  obtain ⟨q, hq, hqw⟩ := mem_rootSpan_baseChange_iff.mp (sub_mem h₂ h₁)
+  have hqw' : q = (σ w).val 0 - g.coweightEquiv.symm (w.val 0) := by
+    refine P.flip.tensorProduct_mk_injective ℚ ?_
+    rw [TensorProduct.mk_apply, TensorProduct.mk_apply, hqw, tmul_sub, eq_sub_of_add_eq' h0]
+    abel
+  exact hqw' ▸ hq
+
+/-- **The Kottwitz homomorphism is invariant under the action `σ` of an inner form** of an element
+`φ` of `Γ`. So the Kottwitz class is defined on the `σ`-conjugacy classes, by
+`RootPairing.twistedConjClassesToCoinvariants`. -/
+theorem extendedAffineWeylGroupToCoinvariants_map {Γ : Type*} [Monoid Γ] {μ : Γ →* P.Aut} {φ : Γ}
+    (h : P.IsInnerFrobenius (μ φ) σ F) (f : P.extendedAffineWeylGroup) :
+    P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
+      P.extendedAffineWeylGroupToCoinvariants μ f :=
+  extendedAffineWeylGroupToCoinvariants_map_of_sub_mem (h.map_apply_zero_sub_mem_corootSpan f)
 
 /-- The characterization of the Newton point of `w` by the axis of `w F`, in terms of the Weyl
 group: if the linear parts of `F` and of `w` are `v g` and `w'`, then `w F` is the affine map
@@ -149,7 +196,97 @@ private theorem newtonPoint_eq_iff_smul (h : P.IsInnerFrobenius g σ F)
   rw [h.newtonPoint_eq_iff hw]
   simp only [Subgroup.subtype_apply, hwF, hw', hv]
 
-variable [Finite ι] [P.flip.IsReduced] {b : P.Base}
+variable [Finite ι]
+
+/-- A vector `d` orthogonal to all roots and fixed by `g` is zero if it is of the form `e - g e`
+modulo the span of the coroots. -/
+private theorem eq_zero_of_sub_mem_rootSpan (h : P.IsInnerFrobenius g σ F) {d e : ℚ ⊗[ℤ] N}
+    (hd : d ∈ (P.flip.baseChange ℚ).corootKer) (hgd : gQ • d = d)
+    (hde : d - (e - gQ • e) ∈ (P.flip.baseChange ℚ).rootSpan ℚ) : d = 0 := by
+  let π := (P.flip.baseChange ℚ).rootSpanProj
+  -- The component `c` of `e` orthogonal to the roots satisfies `d = c - g c`.
+  let c := e - (π e : ℚ ⊗[ℤ] N)
+  have hc : c ∈ (P.flip.baseChange ℚ).corootKer := sub_coe_rootSpanProj_mem_corootKer _ e
+  -- The action of `gQ` is its weight map by definition.
+  have hgc {x : ℚ ⊗[ℤ] N} (hx : x ∈ (P.flip.baseChange ℚ).corootKer) :
+      gQ • x ∈ (P.flip.baseChange ℚ).corootKer := (Equiv.weightMap_mem_corootKer_iff gQ).mpr hx
+  have hdc : gQ • c = c - d := by
+    refine (sub_eq_zero.mp (disjoint_def.mp (isCompl_rootSpan_corootKer _).disjoint _ ?_
+      (sub_mem (sub_mem hc hd) (hgc hc)))).symm
+    convert neg_mem (add_mem hde (sub_mem (π e).property (π (gQ • e)).property)) using 1
+    simp only [c, π, coe_rootSpanProj_smul, smul_sub]
+    abel
+  -- On the vectors orthogonal to the roots, `F` acts about a fixed point `p` as `g`.
+  obtain ⟨p, hp⟩ := h.exists_isFixedPt
+  obtain ⟨v, hv⟩ := h.exists_linear_eq
+  have hF {x : ℚ ⊗[ℤ] N} (hx : x ∈ (P.flip.baseChange ℚ).corootKer) : F (x + p) = gQ • x + p := by
+    have hFx := F.map_vadd p x
+    rwa [vadd_eq_add, vadd_eq_add, hp.eq, hv,
+      weylGroup_smul_eq_self_of_mem_corootKer (hgc hx)] at hFx
+  have hiter (k : ℕ) : F^[k] (c + p) = c - (k : ℚ) • d + p := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [iterate_succ_apply', ih, hF (sub_mem hc (Submodule.smul_mem _ _ hd)), smul_sub, hdc,
+        smul_comm gQ (k : ℚ) d, hgd]
+      push_cast
+      module
+  obtain ⟨r, hr, hFr⟩ := h.exists_iterate_eq_id
+  have hrd := hiter r
+  rw [hFr, id_eq, add_left_inj, eq_comm, sub_eq_self] at hrd
+  exact (smul_eq_zero_iff_right (Nat.cast_ne_zero.mpr hr)).mp hrd
+
+variable [P.flip.IsReduced] {b : P.Base}
+
+/-- If all roots vanish on the dominant Newton point `ν` of `w`, then `ν` is fixed by `g`, and
+`w(0) + F(0) - ν` is of the form `e - g e` modulo the span of the coroots. -/
+private theorem exists_sub_mem_rootSpan (h : P.IsInnerFrobenius g σ F)
+    {w : P.extendedAffineWeylGroup}
+    (hw : b.dominantNewtonPoint σ w ∈ (P.flip.baseChange ℚ).corootKer) :
+    gQ • b.dominantNewtonPoint σ w = b.dominantNewtonPoint σ w ∧
+      ∃ e, 1 ⊗ₜ w.val 0 + F 0 - b.dominantNewtonPoint σ w - (e - gQ • e) ∈
+        (P.flip.baseChange ℚ).rootSpan ℚ := by
+  obtain ⟨v, hv⟩ := h.exists_linear_eq
+  obtain ⟨w', hw'⟩ := P.exists_baseChange_linear_eq_weylGroup_smul ℚ w.property
+  -- The Newton point is orthogonal to the roots, so it agrees with the dominant one.
+  have hν : P.extendedAffineWeylGroup.subtype.newtonPoint σ w = b.dominantNewtonPoint σ w := by
+    obtain ⟨u, hu⟩ := (P.flip.baseChange ℚ).dominantRepresentative_mem_orbit (b.flip.baseChange ℚ)
+      (P.extendedAffineWeylGroup.subtype.newtonPoint σ w)
+    rw [← Base.dominantNewtonPoint_def] at hu
+    exact (eq_inv_smul_iff.mpr hu).trans (weylGroup_smul_eq_self_of_mem_corootKer hw u⁻¹)
+  obtain ⟨hfix, y, hy⟩ := (h.newtonPoint_eq_iff_smul (h.exists_isNormTranslation w) hv hw').mp hν
+  -- The action of `gQ` is its weight map by definition.
+  have hgν : gQ • b.dominantNewtonPoint σ w ∈ (P.flip.baseChange ℚ).corootKer :=
+    (Equiv.weightMap_mem_corootKer_iff gQ).mpr hw
+  rw [weylGroup_smul_eq_self_of_mem_corootKer hgν, weylGroup_smul_eq_self_of_mem_corootKer hgν]
+    at hfix
+  refine ⟨hfix, y, ?_⟩
+  convert neg_mem (add_mem (weylGroup.smul_sub_mem_rootSpan (w' * v) (gQ • y))
+    (weylGroup.smul_sub_mem_rootSpan w' (F 0))) using 1
+  rw [mul_smul, eq_sub_of_add_eq hy]
+  abel
+
+/-- **The Newton point of a basic element is determined by the Kottwitz class.** Let `F` be an inner
+form of `g = μ φ`, and let `Γ` act through the powers of `μ φ`. If all roots vanish on the dominant
+Newton points of `v` and `w`, and `v` and `w` have the same Kottwitz class, then `v` and `w` have
+the same dominant Newton point. -/
+theorem dominantNewtonPoint_eq_of_mem_corootKer {Γ : Type*} [Monoid Γ] {μ : Γ →* P.Aut} {φ : Γ}
+    (h : P.IsInnerFrobenius (μ φ) σ F) (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
+    {v w : P.extendedAffineWeylGroup}
+    (hv : b.dominantNewtonPoint σ v ∈ (P.flip.baseChange ℚ).corootKer)
+    (hw : b.dominantNewtonPoint σ w ∈ (P.flip.baseChange ℚ).corootKer)
+    (hvw : P.hodgeSharp μ (v.val 0) = P.hodgeSharp μ (w.val 0)) :
+    b.dominantNewtonPoint σ v = b.dominantNewtonPoint σ w := by
+  obtain ⟨hgv, e, he⟩ := h.exists_sub_mem_rootSpan hv
+  obtain ⟨hgw, e', he'⟩ := h.exists_sub_mem_rootSpan hw
+  obtain ⟨q, hq, z, s, hs, hz⟩ := mem_displacementSubgroup.mp
+    (P.one_tmul_sub_one_tmul_mem_displacementSubgroup μ ℚ hφ ∅ hvw)
+  obtain rfl : s = 0 := by simpa using hs
+  refine sub_eq_zero.mp (h.eq_zero_of_sub_mem_rootSpan (e := e' - e + z) (sub_mem hv hw)
+    (by rw [smul_sub, hgv, hgw]) ?_)
+  convert add_mem (sub_mem he' he) (span_subset_span ℤ ℚ _ hq) using 1
+  rw [eq_sub_of_add_eq hz, smul_add, smul_sub]
+  abel
 
 /-- **The Newton point is constrained by the Kottwitz class.** For an inner form `F` of the based
 automorphism `g`, the dominant Newton point `ν` of `w` is fixed by `g`, and `w(0) + F(0) - ν` lies
