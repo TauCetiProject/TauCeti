@@ -49,6 +49,8 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
 
 ## Main results
 
+* `IsAddTorsion.of_natCast_eq_zero`: a semiring in which a positive integer maps to `0` has
+  torsion underlying additive monoid.
 * `TauCeti.periodicSequences.evalAt_apply`, `TauCeti.periodicSequences.evalAt_comp_const`,
   `TauCeti.periodicSequences.evalAt_comp_shift`: coordinate evaluation and compatibility with
   `const` and `shift`.
@@ -97,6 +99,12 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
 public section
 
 open Finset
+
+/-- A semiring in which a positive integer `p` maps to `0` has torsion underlying additive monoid:
+every element is killed by `p`. -/
+theorem IsAddTorsion.of_natCast_eq_zero {S : Type*} [NonAssocSemiring S] {p : ℕ} (hp : 0 < p)
+    (h : (p : S) = 0) : IsAddTorsion S :=
+  fun z ↦ isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨p, hp, by rw [nsmul_eq_mul, h, zero_mul]⟩
 
 namespace TauCeti.periodicSequences
 
