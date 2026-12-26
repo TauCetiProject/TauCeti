@@ -36,7 +36,8 @@ All are in the namespace `TauCeti.AlgebraicGeometry.StackInGroupoids.automorphis
   `f : X ⟶ Y`. It is an isomorphism exactly when `f` induces an isomorphism of automorphism groups
   at `x` (`isIso_groupSpaceMap_iff`), for instance when `f` is a monomorphism.
   It is compatible with base change (`groupSpaceMap_comp_baseChangeIso_hom`).
-* `groupSpaceIso h e`: the isomorphism `G_x ≅ G_y`, conjugation by an isomorphism `e : x ≅ y`.
+* `groupSpaceIso h e`: the isomorphism `G_x ≅ G_y`, conjugation by an isomorphism `e : x ≅ y`. It
+  respects identities and composition.
 * `isIso_toUnit_groupSpace_iff`: `G_x` is the trivial group algebraic space exactly when its
   structure morphism is an isomorphism.
 
@@ -224,6 +225,18 @@ lemma pointsMulEquiv_comp_groupSpaceIso_hom {U : Scheme.{u}} (f : U ⟶ T)
     (Over.sigmaPointsMulEquiv_comp_map
       (X.toSchPseudofunctor.automorphismPresheafIso e).hom p)).trans
       (X.toSchPseudofunctor.automorphismPresheafIso_hom_app_hom e (op (Over.mk f)) _)
+
+/-- Conjugation by the identity of `x` is the identity of `G_x`. -/
+@[simp]
+lemma groupSpaceIso_refl : groupSpaceIso h (.refl x) = .refl _ :=
+  (congrArg (Over.sigmaGrp T).mapIso (X.toSchPseudofunctor.automorphismPresheafIso_refl x)).trans
+    ((Over.sigmaGrp T).mapIso_refl _)
+
+/-- Conjugation by a composite of isomorphisms is the composite of the conjugations. -/
+lemma groupSpaceIso_trans : groupSpaceIso h (e ≪≫ e') = groupSpaceIso h e ≪≫ groupSpaceIso h e' :=
+  (congrArg (Over.sigmaGrp T).mapIso
+    (X.toSchPseudofunctor.automorphismPresheafIso_trans e e')).trans
+      ((Over.sigmaGrp T).mapIso_trans _ _)
 
 /-- The homomorphism of automorphism groups induced by a morphism of stacks `f` is natural in the
 object: conjugation by `e` and by `f e` intertwine the homomorphisms at `x` and at `y`. -/

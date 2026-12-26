@@ -187,6 +187,25 @@ theorem automorphismPresheafIso_inv_app_hom (e : x ≅ y) (T : (Over U)ᵒᵖ)
         (F.map T.unop.hom.op.toLoc).toFunctor.map e.inv :=
   (rfl)
 
+/-- Conjugation by the identity is the identity. -/
+@[simp]
+theorem automorphismPresheafIso_refl (x : F.obj (.mk (op U))) :
+    F.automorphismPresheafIso (.refl x) = .refl _ := by
+  refine Iso.ext (automorphismPresheaf_hom_ext fun T a ↦ ?_)
+  refine (F.automorphismPresheafIso_hom_app_hom (.refl x) T a).trans ?_
+  simp
+
+/-- Conjugation by a composite is the composite of the conjugations. -/
+theorem automorphismPresheafIso_trans {z : F.obj (.mk (op U))} (e : x ≅ y) (e' : y ≅ z) :
+    F.automorphismPresheafIso (e ≪≫ e') =
+      F.automorphismPresheafIso e ≪≫ F.automorphismPresheafIso e' := by
+  refine Iso.ext (automorphismPresheaf_hom_ext fun T a ↦ ?_)
+  refine (F.automorphismPresheafIso_hom_app_hom (e ≪≫ e') T a).trans
+    (.trans ?_ (F.automorphismPresheafIso_hom_app_hom e' T _).symm)
+  refine .trans ?_ (congrArg (fun b ↦ _ ≫ b ≫ _)
+    (F.automorphismPresheafIso_hom_app_hom e T a).symm)
+  simp
+
 variable {F} in
 /-- **The map of automorphism groups is natural in the object.** For `e : x ≅ y`, conjugation by
 `e` and by `η e` intertwine the morphisms induced by `η` at `x` and `y`. -/
