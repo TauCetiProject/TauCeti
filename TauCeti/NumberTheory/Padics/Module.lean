@@ -580,8 +580,8 @@ theorem padicInt_smul_eq_padic_smul [Module ℤ_[p] V] [ContinuousSMul ℤ_[p] V
     (v : V) : c • v = (c : ℚ_[p]) • v := by
   simpa using (map_padicInt_smul (((smulAddHom ℚ_[p] V).flip v).comp
     (PadicInt.Coe.ringHom (p := p)).toAddMonoidHom)
-    (show Continuous fun c : ℤ_[p] ↦ (c : ℚ_[p]) • v from
-      continuous_subtypeVal.smul continuous_const) c 1).symm
+    (Continuous.congr (f := fun c : ℤ_[p] ↦ (c : ℚ_[p]) • v)
+      (continuous_subtypeVal.smul continuous_const) fun c ↦ by simp) c 1).symm
 
 end TauCeti
 
