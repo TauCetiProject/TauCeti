@@ -49,6 +49,7 @@ whether the image of a cocycle is a coboundary, and `explicitCoeff1_rightInverse
 a coefficient-map right inverse induces a right inverse on `H¹`.
 The lemmas `explicitCoeff1_eq_nsmul` and
 `explicitCoeff2_eq_nsmul` identify coefficient maps given by multiplication by a natural number,
+`explicitCoeff1_eq_zero` and `explicitCoeff2_eq_zero` those that vanish on the coefficients,
 while `explicitCoeff2_eq_card_nsmul` records that the norm of a finite normal subgroup `N`, as a
 coefficient map, acts on `H²` as multiplication by `#N`.
 
@@ -963,6 +964,18 @@ theorem explicitCoeff1_comp {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
     (fun g n => q.map_smul g n) (fun g m => (q.comp f).map_smul g m) using 1 <;>
     ext <;> rfl
 
+/-- **Successive coefficient maps on explicit `H¹`**: if `q ∘ f = r` on coefficients, then
+applying the map of `f` and then the map of `q` is applying the map of `r`. -/
+theorem explicitCoeff1_explicitCoeff1 {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    {P : Type uP} [AddCommGroup P] [TopologicalSpace P] [IsTopologicalAddGroup P]
+    [DistribMulAction G P] [ContinuousSMul G P]
+    (f : M →+[G] N) (q : N →+[G] P) (r : M →+[G] P) (hf : Continuous f) (hq : Continuous q)
+    (hr : Continuous r) (hqf : ∀ m, q (f m) = r m) (x : H1 G M) :
+    explicitCoeff1 G N q hq (explicitCoeff1 G M f hf x) = explicitCoeff1 G M r hr x := by
+  obtain rfl : q.comp f = r := DistribMulActionHom.ext hqf
+  rw [explicitCoeff1_comp G M f q hf hq, AddMonoidHom.comp_apply]
+
 /-- A right inverse of an equivariant coefficient map induces a right inverse on explicit `H¹`. -/
 theorem explicitCoeff1_rightInverse {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
     [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
@@ -1079,6 +1092,17 @@ theorem explicitCoeff2_eq_nsmul [ContinuousMul G] (f : M →+[G] M) (hf : Contin
     rw [explicitCoeff2_mk, ← QuotientAddGroup.mk_nsmul]
     exact congrArg (fun z : Z2 G M ↦ (z : H2 G M))
       (Subtype.ext (funext fun ⟨g, h⟩ ↦ (cocyclesMap2_apply _ _ _ _ _ _ _ _ c g h).trans (hk _)))
+
+/-- A coefficient map which vanishes pointwise induces zero on explicit `H²`. -/
+theorem explicitCoeff2_eq_zero [ContinuousMul G] {N : Type uN} [AddCommGroup N]
+    [TopologicalSpace N] [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    (f : M →+[G] N) (hf : Continuous f) (hf₀ : ∀ m, f m = 0) : explicitCoeff2 G M f hf = 0 := by
+  refine AddMonoidHom.ext fun x ↦ ?_
+  induction x using QuotientAddGroup.induction_on with
+  | _ c =>
+    rw [zero_apply, explicitCoeff2_mk, ← QuotientAddGroup.mk_zero]
+    exact congrArg (fun z : Z2 G N ↦ (z : H2 G N)) (Subtype.ext
+      (funext fun ⟨g, h⟩ ↦ (cocyclesMap2_apply _ _ _ _ _ _ _ _ c g h).trans (hf₀ _)))
 
 /-- Coefficient maps on explicit `H²` respect composition. -/
 theorem explicitCoeff2_comp [ContinuousMul G]

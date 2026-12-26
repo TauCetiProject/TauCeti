@@ -11,7 +11,7 @@ public import TauCeti.Probability.Distributions.Levy.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.FirstPassage
 
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
-import TauCeti.Probability.BrownianMotion.LevelHit
+import TauCeti.Probability.BrownianMotion.Level.Hit
 import TauCeti.Probability.BrownianMotion.Reflection
 
 /-!

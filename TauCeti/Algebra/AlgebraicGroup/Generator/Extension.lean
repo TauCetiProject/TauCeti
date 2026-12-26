@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Generator.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tensor
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.RingTheory.Norm.Projective
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Generators of an extension of finite flat group schemes
@@ -74,10 +76,11 @@ private theorem apply_sectionBaseChange_map_comul (f : G →ₐ[R] R) (s : N →
     f (s.sectionBaseChange G
         (Algebra.TensorProduct.map (AlgHom.id R G) i.hom.toAlgHom (Coalgebra.comul (R := R) b))) =
       (toConv f * toConv (s.comp i.hom.toAlgHom)).ofConv b := by
-  rw [AlgHom.convMul_apply]
-  induction Coalgebra.comul (R := R) b using TensorProduct.inductionOn with
-  | tmul x y => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  have h : f.comp ((s.sectionBaseChange G).restrictScalars R) =
+      Algebra.TensorProduct.lift f s (fun _ _ ↦ .all _ _) :=
+    Algebra.TensorProduct.ext' fun x y ↦ by simp
+  rw [AlgHom.convMul_toConv_comp_apply, ← h, AlgHom.lTensor_toLinearMap_apply, AlgHom.comp_apply,
+    AlgHom.restrictScalars_apply]
 
 variable {A₁ A A₂ : Type*} [Group A₁] [Group A] [Group A₂] [Fintype A₁] [Fintype A] [Fintype A₂]
   {j : A₁ →* A} {q : A →* A₂} {φ₁ : A₁ →* WithConv (N →ₐ[R] R)} {φ : A →* WithConv (G →ₐ[R] R)}

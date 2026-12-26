@@ -41,6 +41,7 @@ attribute [local instance] Abelian.hasFiniteBiproducts
 
 open CategoryTheory.Center
 
+omit [MonoidalLinear k C] in
 -- Give this rule priority over frobeniusPerronDim_biproduct since inductionObj is an abbrev.
 /-- The underlying object of centre induction has Frobenius–Perron dimension equal to that of
 the original object times the Frobenius–Perron dimension of the category. -/
