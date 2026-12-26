@@ -90,42 +90,42 @@ theorem expansion_single_eq_zero {d m : ℤ} (h : ∀ n : ℕ, m ≠ d - c * n) 
 
 /-- The coefficient of `t_(d - c n)` in the expansion of `t_d ⊗ a`. -/
 @[simp]
-theorem expansion_single_sub (hc : c ≠ 0) (d : ℤ) (n : ℕ) (a : M) :
+theorem expansion_single_apply_sub (hc : c ≠ 0) (d : ℤ) (n : ℕ) (a : M) :
     expansion c T (single d a) (d - c * n) = (-1 : ℤ) ^ n • T n a := by
   have hn : (d - (d - c * n)) / c = (n : ℤ) := by
     rw [sub_sub_cancel, Int.mul_ediv_cancel_left _ (by exact_mod_cast hc)]
   rw [expansion_single, hn, Int.toNat_natCast, ite_eq_left ⟨sub_le_self _ (by positivity), by simp⟩]
 
 /-- The expansion of `t_d ⊗ a` has no terms in degrees `d + c n` for `n > 0`. -/
-theorem expansion_single_add (hc : c ≠ 0) (d : ℤ) {n : ℕ} (hn : 0 < n) (a : M) :
+theorem expansion_single_apply_add_eq_zero (hc : c ≠ 0) (d : ℤ) {n : ℕ} (hn : 0 < n) (a : M) :
     expansion c T (single d a) (d + c * n) = 0 := by
   rw [expansion_single, ite_eq_right]
   have : (0 : ℤ) < c * n := by positivity
   exact fun h ↦ by lia
 
 /-- The coefficient of `t_(e - c n)` in the expansion of `t_(e - c j) ⊗ a`. -/
-theorem expansion_single_sub_sub (hc : c ≠ 0) (e : ℤ) (j n : ℕ) (a : M) :
+theorem expansion_single_sub_apply_sub (hc : c ≠ 0) (e : ℤ) (j n : ℕ) (a : M) :
     expansion c T (single (e - c * j) a) (e - c * n) =
       if j ≤ n then (-1 : ℤ) ^ (n - j) • T (n - j) a else 0 := by
   split_ifs with h
   · rw [show e - c * n = e - c * j - c * (n - j : ℕ) by rw [Nat.cast_sub h]; ring,
-      expansion_single_sub T hc]
+      expansion_single_apply_sub T hc]
   · refine expansion_single_eq_zero T (fun i hi ↦ h ?_) a
     have : (c : ℤ) * n = c * (j + i) := by linear_combination -hi
     have := mul_left_cancel₀ (by exact_mod_cast hc) this
     lia
 
 /-- The coefficient of `t_(e - c n)` in the expansion of a sum with the coefficients of Singer's
-formula, `∑_{j ≤ s / p} (r - (p - 1) j choose s - p j) t_(e - c j) ⊗ S j`. It is the sum of the terms
-`(-1)^i (r - (p - 1) j choose s - p j) T_i (S j)` with `i + j = n` and `p j ≤ s`. -/
-theorem expansion_sum_choose_smul_single {p : ℕ} (hp : 0 < p) (hc : c ≠ 0) (S : ℕ → M) (r e : ℤ)
+formula, `∑_{j ≤ s / p} (r - (p - 1) j choose s - p j) t_(e - c j) ⊗ S j`. It is the sum of the
+terms `(-1)^i (r - (p - 1) j choose s - p j) T_i (S j)` with `i + j = n` and `p j ≤ s`. -/
+theorem expansion_sum_choose_smul_single_apply_sub {p : ℕ} (hp : 0 < p) (hc : c ≠ 0) (S : ℕ → M) (r e : ℤ)
     (s n : ℕ) :
     expansion c T (∑ j ∈ range (s / p + 1),
         Ring.choose (r - (p - 1) * j) (s - p * j) • single (e - c * j) (S j)) (e - c * n) =
       ∑ kl ∈ antidiagonal n, (if p * kl.2 ≤ s then
         (-1) ^ kl.1 * Ring.choose (r - (p - 1) * kl.2) (s - p * kl.2) else 0) •
           T kl.1 (S kl.2) := by
-  simp only [map_sum, map_zsmul, Finset.sum_apply, Pi.smul_apply, expansion_single_sub_sub T hc]
+  simp only [map_sum, map_zsmul, Finset.sum_apply, Pi.smul_apply, expansion_single_sub_apply_sub T hc]
   have hle (j : ℕ) : j ∈ range (s / p + 1) ↔ p * j ≤ s := by
     rw [mem_range, Nat.lt_succ_iff, Nat.le_div_iff_mul_le hp, mul_comm]
   rw [← sum_filter_of_ne (p := (· ≤ n)) fun j _ hj ↦ by
@@ -240,11 +240,11 @@ theorem cartanHom_congr {s : ℕ} {F G : ℤ → M} {m : ℤ}
   simp only [cartanHom_apply, h]
 
 /-- Let `F` be a series and let `m` be a degree such that the exponent `⌊m / k⌋` of `y` is one more
-than `⌊(m - e) / k⌋`. The coefficient of `t_m` in the operator of degree `s + 1`, given by the Cartan
-formula, on the series `F` shifted by the degree `e` is the sum of two coefficients for `F` itself:
-the one of `t_(m - e)` in the operator of degree `s + 1`, and the one of `t_(m - e - k (p - 1))` in
-the operator of degree `s`. -/
-theorem cartanHom_succ_sub (hp : 0 < p) {e m : ℤ} (hm : m / k = (m - e) / k + 1)
+than `⌊(m - e) / k⌋`. For the operator of degree `s + 1` given by the Cartan formula, applied to the
+shift of `F` by the degree `e`, the coefficient of `t_m` is the sum of the coefficient of
+`t_(m - e)` for the operator of degree `s + 1` applied to `F` and the coefficient of
+`t_(m - e - k (p - 1))` for the operator of degree `s` applied to `F`. -/
+theorem cartanHom_succ_comp_sub_apply (hp : 0 < p) {e m : ℤ} (hm : m / k = (m - e) / k + 1)
     (s : ℕ) (F : ℤ → M) :
     cartanHom p k T (s + 1) (fun m ↦ F (m - e)) m = cartanHom p k T (s + 1) F (m - e) +
       cartanHom p k T s F (m - e - (k * (p - 1) : ℕ)) := by
@@ -261,6 +261,22 @@ theorem cartanHom_succ_sub (hp : 0 < p) {e m : ℤ} (hm : m / k = (m - e) / k + 
       add_comm]
     congr 3 <;> push_cast <;> ring_nf
 
+/-- The coefficients of a sum of terms `t_(d + k (p - 1) (s' - j)) ⊗ S j` with the binomial
+coefficients of Singer's formula, in terms of the exponent `⌊t / k⌋` instead of `⌊d / k⌋`. -/
+theorem coeff_sum_choose_smul_single (hp : 0 < p) (hk : k ≠ 0) (S : ℕ → M) (d t : ℤ) (s s' : ℕ) :
+    coeff t (∑ j ∈ range (s / p + 1), Ring.choose (d / k - (p - 1) * j : ℤ) (s - p * j) •
+        single (d + (k * (p - 1) : ℕ) * s' - (k * (p - 1) : ℕ) * j) (S j)) =
+      ∑ j ∈ range (s / p + 1), Ring.choose (t / k - (p - 1) * s' : ℤ) (s - p * j) •
+        if d = t - (k * (p - 1) : ℕ) * s' + (k * (p - 1) : ℕ) * j then S j else 0 := by
+  simp only [map_sum, map_zsmul, coeff_single]
+  refine sum_congr rfl fun j _ ↦ ?_
+  by_cases h : d + (k * (p - 1) : ℕ) * s' - (k * (p - 1) : ℕ) * j = t
+  · rw [ite_eq_left h, ite_eq_left (by linear_combination h), ← h, add_sub_assoc, ← mul_sub,
+      add_mul_ediv hp hk]
+    congr 2
+    ring
+  · rw [ite_eq_right h, ite_eq_right fun h' ↦ h (by linear_combination h'), smul_zero, smul_zero]
+
 /-- The coefficients of the operator given by Singer's formula. -/
 theorem coeff_singerHom (hp : 0 < p) (hk : k ≠ 0) (s : ℕ) (t : ℤ) (v : SingerModule M) :
     coeff t (singerHom p k T s v) = ∑ j ∈ range (s / p + 1),
@@ -270,21 +286,14 @@ theorem coeff_singerHom (hp : 0 < p) (hk : k ≠ 0) (s : ℕ) (t : ℤ) (v : Sin
   | zero => simp
   | add v w hv hw => simp only [map_add, hv, hw, smul_add, sum_add_distrib]
   | single d a =>
-    simp only [singerHom_single, map_sum, map_zsmul, coeff_single]
-    refine sum_congr rfl fun j _ ↦ ?_
-    by_cases h : d + (k * (p - 1) : ℕ) * s - (k * (p - 1) : ℕ) * j = t
-    · rw [ite_eq_left h, ite_eq_left (by linear_combination h), ← h, add_sub_assoc, ← mul_sub,
-        add_mul_ediv hp hk]
-      congr 2
-      ring
-    · rw [ite_eq_right h, ite_eq_right fun h' ↦ h (by linear_combination h'), map_zero,
-        smul_zero, smul_zero]
+    simp only [singerHom_single, coeff_sum_choose_smul_single hp hk, coeff_single, apply_ite (T _),
+      map_zero]
 
 /-- The Cartan formula for a series such as `∑_l (-1)^l t_(e - k (p - 1) l) ⊗ S l`: the coefficient
 of `t_(e - k (p - 1) l)` is `(-1)^l S l` for `l ≥ 0`, and the one of `t_(e + k (p - 1) l)` is zero
-for `l > 0`. In the operator of degree `s`, the coefficient of `t_(e + k (p - 1) s - k (p - 1) n)` is
-the sum of the terms `(-1)^l (⌊e / k⌋ - (p - 1) l choose s - j) T_j (S l)` with `j + l = n` and
-`j ≤ s`. -/
+for `l > 0`. After the operator of degree `s` is applied, the coefficient of
+`t_(e + k (p - 1) s - k (p - 1) n)` is the sum of the terms
+`(-1)^l (⌊e / k⌋ - (p - 1) l choose s - j) T_j (S l)` with `j + l = n` and `j ≤ s`. -/
 theorem cartanHom_apply_add_sub {F : ℤ → M} {S : ℕ → M} {e : ℤ}
     (hF : ∀ l : ℕ, F (e - (k * (p - 1) : ℕ) * l) = (-1 : ℤ) ^ l • S l)
     (hF' : ∀ l : ℕ, 0 < l → F (e + (k * (p - 1) : ℕ) * l) = 0) (s n : ℕ) :
@@ -352,8 +361,8 @@ theorem cartanHom_apply_eq_zero {F : ℤ → M} {e m : ℤ} {s : ℕ}
   linear_combination hl
 
 /-- If `N` is killed by `p`, then taking the coefficient of `t_m` for `⌊m / k⌋ = -1` commutes with
-the operators given by the Cartan formula. This is the property of the residue which makes the augmentation of the Singer construction
-linear. -/
+the operators given by the Cartan formula. This is the property of the residue which makes the
+augmentation of the Singer construction linear. -/
 theorem cartanHom_apply_of_ediv_eq_neg_one {m : ℤ} (hm : m / k = -1) (s : ℕ)
     (hN : ∀ x : N, p • x = 0) (F : ℤ → M) : cartanHom p k T s F m = T s (F m) := by
   rw [cartanHom_apply, sum_eq_single (0, s)]
@@ -421,9 +430,9 @@ theorem expansion_singerHom (hk : k ≠ 0) (hM : ∀ x : M, p • x = 0) {T : �
     funext m
     by_cases hm : ∃ n : ℕ, m = e + (k * (p - 1) : ℕ) * s - (k * (p - 1) : ℕ) * n
     · obtain ⟨n, rfl⟩ := hm
-      rw [expansion_sum_choose_smul_single T hp hc,
-        cartanHom_apply_add_sub T (fun l ↦ expansion_single_sub T hc e l a)
-          (fun l hl ↦ expansion_single_add T hc e hl a),
+      rw [expansion_sum_choose_smul_single_apply_sub T hp hc,
+        cartanHom_apply_add_sub T (fun l ↦ expansion_single_apply_sub T hc e l a)
+          (fun l hl ↦ expansion_single_apply_add_eq_zero T hc e hl a),
         (hT a).sum_antidiagonal_choose_smul_eq n s]
     · push Not at hm
       rw [cartanHom_apply_eq_zero T (fun m hm ↦ expansion_single_eq_zero T hm a) hm]

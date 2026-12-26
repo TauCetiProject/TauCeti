@@ -123,6 +123,11 @@ theorem of_forall_apply {R : Type*} [Semiring R] [Module R M] [Module R N]
   fun i j hij ↦ LinearMap.ext fun x ↦ by
     simp only [hf x i j hij, LinearMap.sum_apply, LinearMap.smul_apply]
 
+/-- A family is an Adem family if its image under an injective additive map is one. -/
+theorem of_map_injective {a : ℕ → ℕ → M} {f : M →+ N} (hf : Function.Injective f)
+    (h : IsAdemFamily p fun i j ↦ f (a i j)) : IsAdemFamily p a :=
+  fun i j hij ↦ hf <| by simpa only [map_sum, map_zsmul] using h i j hij
+
 /-- A family of functions is an Adem family if its values at every point form one. -/
 theorem pi {ι : Type*} {f : ℕ → ℕ → ι → M} (hf : ∀ x, IsAdemFamily p fun i j ↦ f i j x) :
     IsAdemFamily p f :=

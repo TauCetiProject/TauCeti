@@ -31,12 +31,12 @@ an isomorphism on `𝔽₂ ⊗_A -` and a surjection on `Tor₁^A(𝔽₂, -)`.
 
 ## Main results
 
-* `TauCeti.SingerModule.ModTwo.augmentation_mem_augmentationIdeal_smul_top_iff`: an element `v` of `R₊(M)`
-  is decomposable, that is, lies in `I • R₊(M)`, if and only if `ε v` is decomposable.
+* `TauCeti.SingerModule.ModTwo.augmentation_mem_augmentationIdeal_smul_top_iff`: an element `v`
+  of `R₊(M)` is decomposable, that is, lies in `I • R₊(M)`, if and only if `ε v` is decomposable.
 * `TauCeti.SingerModule.ModTwo.coinvariantsEquiv`: `ε` induces an isomorphism on coinvariants.
 * `TauCeti.SingerModule.ModTwo.augmentationIdeal_smul_ker_augmentation`: `I • ker ε = ker ε`.
-* `TauCeti.SingerModule.ModTwo.existsUnique_comp_augmentation_eq_of_forall_lt_eq_bot`: every linear map
-  from `R₊(M)` to a module which is bounded below factors uniquely through `ε`.
+* `TauCeti.SingerModule.ModTwo.existsUnique_comp_augmentation_eq_of_forall_lt_eq_bot`: every
+  linear map from `R₊(M)` to a module which is bounded below factors uniquely through `ε`.
 
 ## The proof
 

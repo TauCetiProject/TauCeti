@@ -164,7 +164,7 @@ private theorem cartanHom_seriesBockstein_sub [Fact p.Prime] (s : ℕ) (F : ℤ 
     seriesBockstein_apply]
   split_ifs with hm
   · have hm' : m / (2 : ℕ) = (m - 1) / (2 : ℕ) + 1 := by have := hm.two_dvd; lia
-    have h := cartanHom_succ_sub (powerAddHom p M) (Fact.out : p.Prime).pos hm' s F
+    have h := cartanHom_succ_comp_sub_apply (powerAddHom p M) (Fact.out : p.Prime).pos hm' s F
     rw [← sub_eq_iff_eq_add'] at h
     rw [← h]
     simp only [cartanHom_apply, seriesBockstein_apply, hE, hm, ite_true, commutatorAddHom_apply,
@@ -331,8 +331,10 @@ variable [Fact p.Prime]
 private theorem step_ne_zero (p : ℕ) [Fact p.Prime] : 2 * (p - 1) ≠ 0 :=
   mul_ne_zero two_ne_zero (Nat.sub_pos_of_lt (Fact.out : p.Prime).one_lt).ne'
 
-/-- The comparison of the coefficients of `x y^i` in `P^(s + 1) (y^r ⊗ a)`. -/
-private theorem expansion_powerBocksteinHom_add {d m : ℤ} (hd : Even d) (hm : ¬Even m) (s : ℕ)
+/-- The second Adem relation in terms of the expansion of `t_d ⊗ a`, for even `d`. For odd `m` it
+compares the coefficients of `t_m` in the two expressions for `P^(s + 1) (t_d ⊗ a)`; for even `m` all
+terms vanish. -/
+private theorem expansion_powerBocksteinHom_add {d : ℤ} (hd : Even d) (m : ℤ) (s : ℕ)
     (a : M) :
     expansion (2 * (p - 1)) (powerAddHom p M) (powerBocksteinHom p s (single d a)) m +
         cartanHom p 2 (powerAddHom p M) (s + 1) (fun i ↦ bocksteinAddHom p M
@@ -350,13 +352,13 @@ private theorem expansion_powerBocksteinHom_add {d m : ℤ} (hd : Even d) (hm : 
       d + (2 * (p - 1) : ℕ) * (s + 1 : ℕ) - (2 * (p - 1) : ℕ) * n := by ring
     have h₁ (l : ℕ) : d - 1 - (2 * (p - 1) : ℕ) * l + 1 = d - (2 * (p - 1) : ℕ) * l := by ring
     have h₂ (l : ℕ) : d - 1 + (2 * (p - 1) : ℕ) * l + 1 = d + (2 * (p - 1) : ℕ) * l := by ring
-    rw [he, expansion_sum_choose_smul_single _ hp hc
+    rw [he, expansion_sum_choose_smul_single_apply_sub _ hp hc
         (fun j ↦ bocksteinAddHom p M (powerAddHom p M j a)),
       cartanHom_apply_add_sub (S := fun l ↦ bocksteinAddHom p M (powerAddHom p M l a)) _
-        (fun l ↦ by rw [h₁, expansion_single_sub _ hc, map_zsmul])
-        (fun l hl ↦ by rw [h₂, expansion_single_add _ hc _ hl, map_zero]),
-      cartanHom_apply_add_sub _ (fun l ↦ expansion_single_sub _ hc d l a)
-        (fun l hl ↦ expansion_single_add _ hc d hl a), hd', map_sum]
+        (fun l ↦ by rw [h₁, expansion_single_apply_sub _ hc, map_zsmul])
+        (fun l hl ↦ by rw [h₂, expansion_single_apply_add_eq_zero _ hc _ hl, map_zero]),
+      cartanHom_apply_add_sub _ (fun l ↦ expansion_single_apply_sub _ hc d l a)
+        (fun l hl ↦ expansion_single_apply_add_eq_zero _ hc d hl a), hd', map_sum]
     simp only [map_zsmul]
     exact IsAdemFamily.sum_antidiagonal_choose_smul_add_eq
       ((isAdemFamily_powerAddHom a).map (bocksteinAddHom p M))
@@ -401,7 +403,7 @@ private theorem toSeries_powerHom (s : ℕ) (v : SingerModule M) :
         exact cartanHom_congr _ fun i ↦ by
           rw [shear_apply, ite_eq_right (by rwa [hE]), expansion_single_of_parity (by simp_all)]
           simp
-      rw [h, ← expansion_powerBocksteinHom_add hd hm,
+      rw [h, ← expansion_powerBocksteinHom_add hd,
         cartanHom_eq_zero_of_parity _ fun i hi ↦ expansion_single_of_parity (by simp_all) a]
       abel
     · rw [powerBocksteinHom_single, ite_eq_right hd, map_zero, Pi.zero_apply, add_zero,
@@ -413,17 +415,16 @@ private theorem toSeries_powerHom (s : ℕ) (v : SingerModule M) :
 
 private theorem isAdemFamily_powerHom (v : SingerModule M) :
     IsAdemFamily p fun i j ↦ powerHom p i (powerHom p j v) :=
-  isAdemFamily_iff.2 fun i j hij ↦ toSeries_injective (p := p) <| by
-    simp only [map_sum, map_zsmul, toSeries_powerHom]
-    exact isAdemFamily_iff.1 (isAdemFamily_cartanHom two_ne_zero
-      (OddPrimeSteenrodAlgebra.nsmul_eq_zero p) isAdemFamily_powerAddHom (toSeries p v)) i j hij
+  .of_map_injective (toSeries_injective (p := p)) <| by
+    simpa only [toSeries_powerHom] using isAdemFamily_cartanHom two_ne_zero
+      (OddPrimeSteenrodAlgebra.nsmul_eq_zero p) isAdemFamily_powerAddHom (toSeries p v)
 
 private theorem isAdemFamily_powerHom_bocksteinHom_sub (v : SingerModule M) :
     IsAdemFamily p fun i j ↦ powerHom p (i + 1) (bocksteinHom (powerHom p j v)) -
       bocksteinHom (powerHom p (i + 1) (powerHom p j v)) :=
-  isAdemFamily_iff.2 fun i j hij ↦ toSeries_injective (p := p) <| by
-    simp only [map_sum, map_sub, map_zsmul, toSeries_powerHom, toSeries_bocksteinHom]
-    exact isAdemFamily_iff.1 (isAdemFamily_cartanHom_seriesBockstein (toSeries p v)) i j hij
+  .of_map_injective (toSeries_injective (p := p)) <| by
+    simpa only [map_sub, toSeries_powerHom, toSeries_bocksteinHom] using
+      isAdemFamily_cartanHom_seriesBockstein (toSeries p v)
 
 /-- The Singer construction of a module over the mod `p` Steenrod algebra at an odd prime `p` is a
 module over this algebra. The action is given by
@@ -574,31 +575,27 @@ private theorem coeff_powerBocksteinHom (s : ℕ) (t : ℤ) (v : SingerModule M)
     rw [map_add, map_add, hv, hw]
     split_ifs <;> simp [sum_add_distrib]
   | single d a =>
-    have hE (j : ℕ) (h : d - 1 + 2 * (p - 1) * (s + 1 : ℕ) - 2 * (p - 1) * j = t) :
-        Even t ↔ ¬Even d := by
-      rw [← h]
+    have hE (j : ℕ) (h : d = t + 1 - 2 * (p - 1) * (s + 1 : ℕ) + 2 * (p - 1) * j) :
+        Even d ↔ ¬Even t := by
+      rw [h]
       simp [Int.even_sub, Int.even_add]
-    rw [powerBocksteinHom_single, natCast_step]
+    have hd' (j : ℕ) : d - 1 = t - 2 * (p - 1) * (s + 1 : ℕ) + 2 * (p - 1) * j ↔
+        d = t + 1 - 2 * (p - 1) * (s + 1 : ℕ) + 2 * (p - 1) * j :=
+      ⟨fun h ↦ by linear_combination h, fun h ↦ by linear_combination h⟩
+    rw [powerBocksteinHom_single]
     by_cases hd : Even d
-    · rw [ite_eq_left hd, map_sum]
+    · rw [ite_eq_left hd, coeff_sum_choose_smul_single (Fact.out : p.Prime).pos two_ne_zero]
+      simp only [natCast_step, hd']
       split_ifs with ht
       · refine sum_eq_zero fun j _ ↦ ?_
-        rw [map_zsmul, coeff_single_of_ne fun h ↦ (hE j h).1 ht hd, smul_zero]
-      · refine sum_congr rfl fun j _ ↦ ?_
-        rw [map_zsmul, coeff_single, coeff_single]
-        by_cases h : d - 1 + 2 * (p - 1) * (s + 1 : ℕ) - 2 * (p - 1) * j = t
-        · rw [ite_eq_left h, ite_eq_left (by linear_combination h)]
-          congr 2
-          have : t = d - 1 + 2 * ((p - 1) * ((s + 1 : ℕ) - j)) := by linear_combination -h
-          rw [this, Nat.cast_ofNat, Int.add_mul_ediv_left _ _ two_ne_zero]
-          ring
-        · rw [ite_eq_right h, ite_eq_right fun h' ↦ h (by linear_combination h')]
-          simp
+        rw [ite_eq_right fun h ↦ (hE j h).1 hd ht, smul_zero]
+      · simp only [coeff_single, apply_ite (powerAddHom p M _), apply_ite (bocksteinAddHom p M),
+          map_zero]
     · rw [ite_eq_right hd, map_zero]
       split_ifs with ht
       · rfl
       · refine (sum_eq_zero fun j _ ↦ ?_).symm
-        rw [coeff_single_of_ne fun h ↦ ht ((hE j (by linear_combination h)).2 hd)]
+        rw [coeff_single_of_ne fun h ↦ hd ((hE j h).2 ht)]
         simp
 
 private theorem coeff_singerHom_powerAddHom (s : ℕ) (t : ℤ) (v : SingerModule M) :
@@ -728,7 +725,7 @@ private theorem augmentation_single (d : ℤ) (a : M) : augmentation p (single d
 theorem augmentation_single_two_mul_sub_one (n : ℕ) (a : M) :
     augmentation p (single (2 * ((p - 1) * n) - 1) a) =
       (-1 : ℤ) ^ n • (reducedPower n : OddPrimeSteenrodAlgebra p) • a := by
-  have h := expansion_single_sub (powerAddHom p M) (step_ne_zero p) (2 * ((p - 1) * n) - 1) n a
+  have h := expansion_single_apply_sub (powerAddHom p M) (step_ne_zero p) (2 * ((p - 1) * n) - 1) n a
   rw [show 2 * (((p : ℤ) - 1) * n) - 1 - (2 * (p - 1) : ℕ) * n = -1 by
     rw [natCast_step]; ring] at h
   rw [augmentation_single, h, expansion_single_of_parity (by simp), map_zero,
@@ -741,7 +738,7 @@ theorem augmentation_single_two_mul (n : ℕ) (a : M) :
     augmentation p (single (2 * ((p - 1) * n)) a) =
       -((-1 : ℤ) ^ n • (bockstein : OddPrimeSteenrodAlgebra p) •
         (reducedPower n : OddPrimeSteenrodAlgebra p) • a) := by
-  have h := expansion_single_sub (powerAddHom p M) (step_ne_zero p) (2 * ((p - 1) * n)) n a
+  have h := expansion_single_apply_sub (powerAddHom p M) (step_ne_zero p) (2 * ((p - 1) * n)) n a
   rw [show 2 * (((p : ℤ) - 1) * n) - (2 * (p - 1) : ℕ) * n = 0 by rw [natCast_step]; ring] at h
   rw [augmentation_single, h, expansion_single_of_parity (by simp), zero_sub, map_zsmul]
   simp [powerAddHom, bocksteinAddHom]

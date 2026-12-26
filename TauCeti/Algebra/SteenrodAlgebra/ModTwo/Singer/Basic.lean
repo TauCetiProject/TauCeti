@@ -120,10 +120,9 @@ private theorem sqHom_zero (v : SingerModule M) : sqHom 0 v = v := by
 
 private theorem isAdemFamily_sqHom (v : SingerModule M) :
     IsAdemFamily 2 fun i j ↦ sqHom i (sqHom j v) :=
-  isAdemFamily_iff.2 fun i j hij ↦ toSeries_injective <| by
-    simp only [map_sum, map_zsmul, toSeries_sqHom]
-    exact isAdemFamily_iff.1 (isAdemFamily_cartanHom one_ne_zero
-      ModTwoSteenrodAlgebra.two_nsmul_eq_zero isAdemFamily_sqAddHom (toSeries v)) i j hij
+  .of_map_injective toSeries_injective <| by
+    simpa only [toSeries_sqHom] using isAdemFamily_cartanHom one_ne_zero
+      ModTwoSteenrodAlgebra.two_nsmul_eq_zero isAdemFamily_sqAddHom (toSeries v)
 
 /-- The Singer construction of a module over the mod 2 Steenrod algebra is a module over the mod 2
 Steenrod algebra. The action is given by `TauCeti.SingerModule.ModTwo.steenrodSq_smul_single`. -/
