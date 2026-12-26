@@ -18,8 +18,8 @@ Let `f : X ⟶ S` be a morphism of schemes and `L` an invertible sheaf on `X`. F
 `S` write `X_s` for the fibre of `f` at `s` and `L_s` for the pullback of `L` to it.
 
 If `L` is relatively globally generated for `f`, then every `L_s` is globally generated: the fibre
-lies over an affine open of `S`, and a pullback of a globally generated sheaf is globally
-generated (`LineBundleClass.IsRelativelyGloballyGenerated.pullback_fiberι`).
+lies over an affine open of `S`, and a pullback of a globally generated sheaf is globally generated
+(`LineBundleClass.IsRelativelyGloballyGenerated.isGloballyGenerated_pullback_fiberι`).
 
 The converse needs that the sections of `L_s` come from sections of `L` near the fibre. Let `f` be
 proper and flat and `S` locally Noetherian. If `H¹(X_s, L_s) = 0` for every `s`, then the formation
@@ -36,9 +36,10 @@ The hypotheses of the statement over one affine open `U` are asked only at the p
 
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isGloballyGenerated_pullback_preimage_ι_of_fiber`:
   over an affine open of the base, global generation from the fibres over its closed points.
-* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isRelativelyGloballyGenerated_of_fiber` and
-  `TauCeti.AlgebraicGeometry.InvertibleSheaf.isRelativelyGloballyGenerated_iff_fiber`: for `f`
-  proper and flat over a locally Noetherian base and `H¹(X_s, L_s) = 0` for all `s`, the sheaf
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isRelativelyGloballyGenerated_of_fiber` and, in the
+  same namespace,
+  `isRelativelyGloballyGenerated_iff_forall_isGloballyGenerated_pullback_fiberι`: for `f` proper
+  and flat over a locally Noetherian base and `H¹(X_s, L_s) = 0` for all `s`, the sheaf
   `L` is relatively globally generated exactly when every `L_s` is globally generated.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isRelativelySemiample_of_fiber`: if a positive power
   of `L` satisfies these hypotheses, then `L` is relatively semiample.
@@ -128,14 +129,14 @@ theorem isRelativelyGloballyGenerated_of_fiber
 /-- **Relative global generation is global generation on the fibres**, for a proper flat morphism
 `f : X ⟶ S` to a locally Noetherian scheme and an invertible sheaf `L` on `X` with
 `H¹(X_s, L_s) = 0` on the fibre at every point `s` of `S`. -/
-theorem isRelativelyGloballyGenerated_iff_fiber
+theorem isRelativelyGloballyGenerated_iff_forall_isGloballyGenerated_pullback_fiberι
     (h₁ : ∀ s : S,
       Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj L.obj) 1)) :
     (LineBundleClass.mk L).IsRelativelyGloballyGenerated f ↔
       ∀ s : S, ((pullback (f.fiberι s)).obj L).IsGloballyGenerated := by
   refine ⟨fun h s ↦ ?_, fun h ↦ L.isRelativelyGloballyGenerated_of_fiber f h h₁⟩
   rw [← LineBundleClass.isGloballyGenerated_mk_iff, ← LineBundleClass.pullback_mk]
-  exact h.pullback_fiberι s
+  exact h.isGloballyGenerated_pullback_fiberι s
 
 /-- **Relative semiampleness from the fibres.** Let `f : X ⟶ S` be a proper flat morphism to a
 locally Noetherian scheme, `L` an invertible sheaf on `X` and `n` a positive integer. If for every

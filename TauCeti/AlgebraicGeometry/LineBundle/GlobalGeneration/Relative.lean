@@ -44,8 +44,8 @@ quasi-compact quasi-separated open `f⁻¹ V`, some section of `L` over `f⁻¹ 
 
 * `LineBundleClass.IsRelativelyGloballyGenerated.pullback`: relative
   global generation is preserved by pullback along any morphism.
-* `LineBundleClass.IsRelativelyGloballyGenerated.pullback_fiberι`: a relatively globally
-  generated class is globally generated on every fibre.
+* `LineBundleClass.IsRelativelyGloballyGenerated.isGloballyGenerated_pullback_fiberι`: a relatively
+  globally generated class is globally generated on every fibre.
 * `LineBundleClass.isRelativelyGloballyGenerated_pullback`: pullbacks
   of classes on the base are relatively globally generated.
 * `LineBundleClass.isRelativelyGloballyGenerated_iff_isGloballyGenerated`:
@@ -146,8 +146,8 @@ theorem IsRelativelyGloballyGenerated.pullback {f : X ⟶ S} {a : LineBundleClas
 
 /-- **A relatively globally generated class is globally generated on every fibre.** No hypothesis
 on the morphism is needed: the fibre at `s` lies over an affine open neighbourhood of `s`. -/
-theorem IsRelativelyGloballyGenerated.pullback_fiberι {f : X ⟶ S} {a : LineBundleClass X}
-    (h : a.IsRelativelyGloballyGenerated f) (s : S) :
+theorem IsRelativelyGloballyGenerated.isGloballyGenerated_pullback_fiberι {f : X ⟶ S}
+    {a : LineBundleClass X} (h : a.IsRelativelyGloballyGenerated f) (s : S) :
     (LineBundleClass.pullback (f.fiberι s) a).IsGloballyGenerated := by
   obtain ⟨U, hU, hsU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top s)
   have hr : Set.range (f.fiberι s) ⊆ Set.range (f ⁻¹ᵁ U).ι := by

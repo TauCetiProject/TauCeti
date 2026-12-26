@@ -45,8 +45,8 @@ needed.
 * `LineBundleClass.isRelativelySemiample_of_pow_eq_pullback`: if `aⁿ = f^* b` for some `n > 0`,
   then `a` is relatively semiample.
 * `LineBundleClass.IsRelativelySemiample.pullback`: relative semiampleness is preserved by pullback.
-* `LineBundleClass.IsRelativelySemiample.pullback_fiberι`: a relatively semiample class is semiample
-  on every fibre.
+* `LineBundleClass.IsRelativelySemiample.isSemiample_pullback_fiberι`: a relatively semiample class
+  is semiample on every fibre.
 * `LineBundleClass.IsRelativelySemiample.isRelNef`: relatively semiample classes are relatively
   nef, so `relativelySemiampleClasses f ≤ relNefClasses f`.
 * `projectiveLine.isRelativelySemiample_picardDegreeEquiv_symm_iff`: `𝒪(n)` on `ℙ¹_k` is
@@ -182,11 +182,12 @@ theorem IsRelativelySemiample.pullback {f : X ⟶ S} {a : LineBundleClass X}
 
 /-- **A relatively semiample class is semiample on every fibre.** No hypothesis on the morphism is
 needed. -/
-theorem IsRelativelySemiample.pullback_fiberι {f : X ⟶ S} {a : LineBundleClass X}
+theorem IsRelativelySemiample.isSemiample_pullback_fiberι {f : X ⟶ S} {a : LineBundleClass X}
     (h : a.IsRelativelySemiample f) (s : S) :
     (LineBundleClass.pullback (f.fiberι s) a).IsSemiample := by
   obtain ⟨n, hn, hgen⟩ := h
-  exact isSemiample_iff.mpr ⟨n, hn, by simpa only [pullback_pow] using hgen.pullback_fiberι s⟩
+  exact isSemiample_iff.mpr
+    ⟨n, hn, by simpa only [pullback_pow] using hgen.isGloballyGenerated_pullback_fiberι s⟩
 
 /-- **Relative semiampleness restricts to open subschemes of the base.** If `a` is relatively
 semiample for `f`, then for every open `U` of `S` the restriction of `a` to `f⁻¹ U` is relatively
@@ -202,7 +203,7 @@ then for every point `s` of `S`, closed or not, the pullback of `a` to the schem
 `X_s` is nef over `κ(s)`. No hypothesis on `f` or on `S` is needed. -/
 theorem IsRelativelySemiample.isRelNef {f : X ⟶ S} {a : LineBundleClass X}
     (h : a.IsRelativelySemiample f) : IsRelNef f a :=
-  (isRelNef_iff f a).mpr fun s ↦ (h.pullback_fiberι s).isNef _ _
+  (isRelNef_iff f a).mpr fun s ↦ (h.isSemiample_pullback_fiberι s).isNef _ _
 
 /-- The relatively semiample classes are contained in the relatively nef classes. -/
 theorem relativelySemiampleClasses_le_relNefClasses (f : X ⟶ S) :
