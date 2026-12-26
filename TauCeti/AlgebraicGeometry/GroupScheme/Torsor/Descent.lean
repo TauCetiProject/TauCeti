@@ -26,9 +26,9 @@ If `X` is affine over `S'`, then `X` descends to a scheme `X₀` affine over `S`
 descends to an action of `G` on `X₀` for which the comparison `X₀ ×_S S' ≅ X` is equivariant
 (`TauCeti.DescentDatum.exists_modObj_baseChange_hom_isIso_isModHom`). The descended action is the
 only one with this property, and the isomorphism between two descents of `X` is equivariant
-(`TauCeti.DescentDatum.Hom.modObj_eq_of_isModHom` and
-`TauCeti.DescentDatum.Hom.isModHom_descendIso_hom`, which hold along any morphism all of whose base
-changes are effective epimorphisms).
+(`CategoryTheory.Functor.modObj_eq_of_isModHom`, which holds along any faithful monoidal functor,
+and `TauCeti.DescentDatum.Hom.isModHom_descendIso_hom`, which holds along any morphism all of whose
+base changes are effective epimorphisms).
 
 For a group scheme `G` affine over `S`, every fppf `G'`-torsor is affine over `S'`
 (`TauCeti.GroupScheme.isAffineHom_of_isTorsor`), so a `G'`-torsor with a compatible descent datum
@@ -119,8 +119,13 @@ private theorem exists_isIso_leftSMul [IsAffineHom G.X.hom]
   have : IsAffineHom ((Over.pullback p).mapGrp.obj G).X.hom :=
     MorphismProperty.of_isPullback (IsPullback.of_hasPullback G.X.hom p) ‹_›
   have : IsAffineHom X.hom := GroupScheme.isAffineHom_of_isTorsor h
-  obtain ⟨X₀, _, f, -, hf, hmod⟩ := @exists_modObj_baseChange_hom_isIso_isModHom _ _ p _ G.X _ X
-    (inferInstanceAs (ModObj ((Over.pullback p).mapGrp.obj G).X X)) D _ a ha
+  -- `((Over.pullback p).mapGrp.obj G).X` is `(Over.pullback p).obj G.X` by definition
+  -- (`Functor.mapGrp_obj_X`), so the action on `X`, `ha` and the conclusion `hmod` are used
+  -- unchanged for the monoid object `(Over.pullback p).obj G.X` of the general statement.
+  let : ModObj ((Over.pullback p).obj G.X) X :=
+    inferInstanceAs (ModObj ((Over.pullback p).mapGrp.obj G).X X)
+  obtain ⟨X₀, _, f, -, hf, hmod⟩ :=
+    exists_modObj_baseChange_hom_isIso_isModHom (G := G.X) (D := D) a ha
   let : ModObj ((Over.pullback p).mapGrp.obj G).X ((Over.pullback p).obj X₀) :=
     (Over.pullback p).modObjObj G.X X₀
   have hmod' : IsModHom ((Over.pullback p).mapGrp.obj G).X f.hom := hmod
@@ -156,7 +161,7 @@ theorem exists_isTorsor_baseChange_hom_isIso [IsAffineHom G.X.hom] [Flat G.X.hom
   have : LocallyOfFinitePresentation ((Over.pullback p).mapGrp.obj G).X.hom :=
     MorphismProperty.of_isPullback (IsPullback.of_hasPullback G.X.hom p) ‹_›
   -- The structure morphism of `X₀` is flat, surjective and locally of finite presentation, as
-  -- that of `X` is.
+  -- that of `X` is. Instance search does not apply Mathlib's locality of these two properties.
   have : IsZariskiLocalAtTarget @Flat.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtTarget @Flat.{u} (Q := @RingHom.Flat)
   have : IsZariskiLocalAtTarget @LocallyOfFinitePresentation.{u} :=
@@ -172,8 +177,7 @@ theorem exists_isTorsor_baseChange_hom_isIso [IsAffineHom G.X.hom] [Flat G.X.hom
 finite presentation and `G` a group scheme affine over `S`. A torsor `X` over `S'` under
 `G ×_S S'`, with a descent datum `D` relative to `p` with which the action is compatible, descends
 to a `G`-torsor `X₀` over `S`, through an isomorphism of descent data `f : X₀ ×_S S' ≅ X` which is
-equivariant. If `X` has a section over an fppf cover `Z ⟶ S'`, then `X₀` has one over the
-composite fppf cover `Z ⟶ S`. -/
+equivariant. -/
 theorem exists_isTorsor_baseChange_hom_isIso_of_locallyOfFinitePresentation
     [LocallyOfFinitePresentation p] [IsAffineHom G.X.hom]
     (h : (Scheme.fppfTopology.over S').IsTorsor ((Over.pullback p).mapGrp.obj G) X)

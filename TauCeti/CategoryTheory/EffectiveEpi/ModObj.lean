@@ -38,9 +38,9 @@ when the action is *compatible* with `D`, that is, when the action morphism `G' 
 morphism of descent data from the fibre product `(baseChange p G).tensor D`
 (`TauCeti.DescentDatum.tensor`). If `D` is effective, through an isomorphism of descent data
 `f : X' ≅ Y`, then the action descends to an action of `G` on `X` for which `f` is equivariant
-(`TauCeti.DescentDatum.Hom.exists_modObj_isModHom`); this action is unique
-(`TauCeti.DescentDatum.Hom.modObj_eq_of_isModHom`), and so is `X` with its action up to equivariant
-isomorphism (`TauCeti.DescentDatum.Hom.isModHom_descendIso_hom`).
+(`TauCeti.DescentDatum.Hom.exists_modObj_isModHom`); this action is unique, since base change is
+faithful (`CategoryTheory.Functor.modObj_eq_of_isModHom`), and so is `X` with its action up to
+equivariant isomorphism (`TauCeti.DescentDatum.Hom.isModHom_descendIso_hom`).
 
 The base change functor is faithful and monoidal, so the action axioms on `X` follow from those on
 `X'` (`CategoryTheory.Functor.modObjOfFaithful`); descent of morphisms supplies the action
@@ -64,9 +64,8 @@ apply to fpqc and fppf descent of actions of group schemes and of finite groups.
   pseudo-torsor condition exactly when the given one does.
 * `TauCeti.DescentDatum.Hom.exists_modObj_isModHom`: an action compatible with an effective descent
   datum descends.
-* `TauCeti.DescentDatum.Hom.modObj_eq_of_isModHom`,
-  `TauCeti.DescentDatum.Hom.isModHom_descendIso_hom`: uniqueness of the descended action and of the
-  descended object with its action.
+* `TauCeti.DescentDatum.Hom.isModHom_descendIso_hom`: uniqueness of the descended object with its
+  action.
 
 ## References
 
@@ -199,23 +198,6 @@ theorem Hom.exists_modObj_isModHom (f : Hom (baseChange p X) D) [IsIso f.hom]
   refine ⟨(Over.pullback p).modObjOfFaithful G X φ.descend hφ, ?_⟩
   rw [Functor.modObjObj_modObjOfFaithful (h_smul := hφ)]
   exact ModObj.isModHom_ofMono _ _ _
-
-/-- **Uniqueness of descended actions.** For an isomorphism of descent data `f : X ×_S S' ≅ Y`,
-at most one action of `G` on `X` makes `f` equivariant for the base-changed action on
-`X ×_S S'`. -/
-theorem Hom.modObj_eq_of_isModHom (f : Hom (baseChange p X) D) [IsIso f.hom]
-    (m₁ m₂ : ModObj G X)
-    (h₁ : letI := m₁
-      letI := (Over.pullback p).modObjObj G X
-      IsModHom ((Over.pullback p).obj G) f.hom)
-    (h₂ : letI := m₂
-      letI := (Over.pullback p).modObjObj G X
-      IsModHom ((Over.pullback p).obj G) f.hom) : m₁ = m₂ := by
-  refine (Over.pullback p).modObjObj_injective G X ?_
-  beta_reduce
-  refine ModObj.ext _ _ ?_
-  rw [← cancel_mono f.hom]
-  exact h₁.smul_hom.trans h₂.smul_hom.symm
 
 /-- **Uniqueness of the descended object with its action.** Let `X` and `X₁` be objects over `S`
 with actions of `G`, and `f : X ×_S S' ≅ Y` and `g : X₁ ×_S S' ≅ Y` isomorphisms of descent data,

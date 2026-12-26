@@ -54,11 +54,6 @@ universe v u
 variable {C : Type u} [Category.{v} C] [HasPullbacks C] {S S' : C} {p : S' ⟶ S}
   {X Y : Over S'}
 
-/-- The action of a descent datum is the action of the universal point of its action space. -/
-private theorem act_eq_smul (D : DescentDatum p X) :
-    D.act = D.smul (pullback.fst _ _) (pullback.snd _ _) pullback.condition := by
-  rw [smul_def, pullback.lift_fst_snd, Category.id_comp]
-
 section Tensor
 
 variable (D : DescentDatum p X) (E : DescentDatum p Y)
