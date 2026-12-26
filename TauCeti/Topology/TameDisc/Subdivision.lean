@@ -233,7 +233,7 @@ theorem exists_insert_arcs (h𝒯 : 𝒯.Finite) (h : IsDiscSubdivision 𝓕 D)
         ∀ A ∈ 𝓕', HasFiniteBoundaryIn (frontier A) G := by
   induction 𝒯, h𝒯 using Set.Finite.induction_on generalizing 𝓕 with
   | empty => exact ⟨𝓕, h, by simp, fun _ _ h ↦ h⟩
-  | @insert τ 𝒯 hτ h𝒯 ih =>
+  | @insert τ 𝒯 hτ _ ih =>
     obtain ⟨a, b, hab, hg⟩ := harc τ (mem_insert τ 𝒯)
     obtain ⟨𝓕₁, h₁, hg₁, hG₁⟩ := h.exists_insert_arc hab (hD τ (mem_insert τ 𝒯)) hg
     have harc₁ : ∀ τ' ∈ 𝒯, ∃ a b, IsArcBetween a b τ' ∧ τ' ∩ discGrid 𝓕₁ = {a, b} := fun τ' hτ' ↦ by
@@ -298,7 +298,7 @@ theorem exists_insert_curves (h𝓑 : 𝓑.Finite) (h : IsDiscSubdivision 𝓕 D
         ∀ A ∈ 𝓕', HasFiniteBoundaryIn (frontier A) G := by
   induction 𝓑, h𝓑 using Set.Finite.induction_on generalizing 𝓕 with
   | empty => exact ⟨𝓕, h, subset_rfl, by simp, by simp, fun _ _ h ↦ h⟩
-  | @insert B 𝓑 hB h𝓑 ih =>
+  | @insert B 𝓑 hB _ ih =>
     have hB' := mem_insert B 𝓑
     obtain ⟨𝒯, h𝒯⟩ := hcut B hB' _ (hfin B hB') subset_rfl
     obtain ⟨𝓕₁, h₁, hg₁, hg₁', hB₁, hG₁⟩ := h.exists_insert_curve (hfin B hB') h𝒯

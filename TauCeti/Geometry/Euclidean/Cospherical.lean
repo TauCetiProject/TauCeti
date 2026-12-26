@@ -40,7 +40,7 @@ namespace TauCeti
 theorem finite_segment_inter_sphere {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (a b c : E) (r : ℝ) : (segment ℝ a b ∩ sphere c r).Finite := by
   refine EuclideanGeometry.Cospherical.finite_of_collinear ⟨c, r, fun _ hz ↦ hz.2⟩
-    ((collinear_iff_exists_forall_eq_smul_vadd ℝ _).2 ⟨a, b - a, ?_⟩)
+    ((collinear_iff_exists_forall_eq_smul_vadd _).2 ⟨a, b - a, ?_⟩)
   rintro z ⟨hz, -⟩
   rw [segment_eq_image'] at hz
   obtain ⟨t, -, rfl⟩ := hz

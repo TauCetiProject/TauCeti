@@ -200,7 +200,6 @@ theorem HasFiniteCrossings.exists_isJordanCurve (h : HasFiniteCrossings G) (hG :
     (hd.inter_of_isOpen_left hd' hG.isOpen_compl).inter_open_nonempty _ hA
       ⟨(3 / 2 : ℝ), by rw [mem_ofPred_eq, Complex.norm_real]; norm_num⟩
   replace huG' : -u ∉ G := huG'
-  have hu : u ≠ 0 := norm_pos_iff.1 (by linarith)
   -- Join `u` and `-u` in the two halves of the annulus.
   obtain ⟨σ, hσ, hσG, hσs⟩ := exists_isArcBetween_halfAnnulus h hG hu1 hu2 huG huG'
   obtain ⟨τ, hτ, hτG, hτs⟩ := exists_isArcBetween_halfAnnulus (u := -u) h hG (by rwa [norm_neg])
