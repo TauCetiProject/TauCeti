@@ -80,6 +80,24 @@ abbrev quotientFunctor : FreeSelfDualityCat ⥤ CircleCentralSelfDualityCat :=
 abbrev generator : CircleCentralSelfDualityCat :=
   quotientFunctor.obj FreeSelfDualityCat.generator
 
+/-- The object of `CircleCentralSelfDualityCat` given by a bracketed word in the generator. -/
+abbrev ofWord (X : FreeMonoidalCategory Unit) : CircleCentralSelfDualityCat :=
+  quotientFunctor.obj
+    ((TensorSignature.Presented.quotientFunctor FreeSelfDualityCat.Rel).obj ⟨X⟩)
+
+/-- The object of the word with one letter is the generator. -/
+@[simp]
+theorem ofWord_of (u : Unit) : ofWord (.of u) = generator := (rfl)
+
+/-- The object of the unit word is the unit. -/
+@[simp]
+theorem ofWord_unit : ofWord (𝟙_ _) = 𝟙_ _ := (rfl)
+
+/-- The object of a tensor product of words is the tensor product of the objects. -/
+@[simp]
+theorem ofWord_tensor (X Y : FreeMonoidalCategory Unit) :
+    ofWord (X ⊗ Y) = ofWord X ⊗ ofWord Y := (rfl)
+
 /-- The self-duality descends along the strong monoidal quotient functor. -/
 instance : ExactPairing generator generator where
   coevaluation' :=
