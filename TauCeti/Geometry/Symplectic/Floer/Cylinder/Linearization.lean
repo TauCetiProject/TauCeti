@@ -17,6 +17,7 @@ import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Instances.AddCircle.Coe.Uniform
 import TauCeti.Topology.Order.AtTopInterior
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # The index of the linearized Floer operator along a cylinder in a symplectic manifold
@@ -91,15 +92,6 @@ local notation "𝕀" => unitInterval
 attribute [local instance] InnerProductSpace.complexToReal
 
 /-! ### The coefficients -/
-
-/-- A Hamiltonian which is the `dt` component of a periodic perturbation far out is periodic. -/
-private theorem periodic_of_eventually_eq {M : Type*} {Kt : ℝ × ℝ → M → ℝ} {H : ℝ → M → ℝ}
-    {l : Filter ℝ} [l.NeBot] (hKtp : ∀ z, Kt (z + (0, 1)) = Kt z)
-    (h : ∀ᶠ s in l, ∀ t, Kt (s, t) = H t) :
-    Periodic H 1 := by
-  obtain ⟨s, hs⟩ := h.exists
-  intro t
-  rw [← hs, ← hs, ← hKtp (s, t), Prod.mk_add_mk, add_zero]
 
 section Coeff
 
@@ -454,8 +446,7 @@ theorem index_jetOperator_floerFrameConformalJetCoeff_transportAlong (κ₁ : Or
   refine (hχ.index_jetOperator_floerFrameConformalJetCoeff hσ hc cov htor hJ hKs hKt hJp hKsp hKtp
     hH₀ hH₁ hx₀ hx₁ h₀ h₁ (OrbitCapClass.transportAlong _ κ₁) κ₁).trans (add_eq_left.2 ?_)
   have h (q : OrbitCapClass ω c x₀) : 2 * PeriodGroup.chern _ _ (q -ᵥ q) = 0 := by
-    rw [OrbitCapClass.vsub_def, SphericalCapClass.vsub_eq_zero_iff_eq.2 rfl, neg_zero, map_zero,
-      mul_zero]
+    rw [OrbitCapClass.vsub_self, map_zero, mul_zero]
   exact h _
 
 end Index
