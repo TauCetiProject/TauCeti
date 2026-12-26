@@ -26,8 +26,8 @@ algebra `L` the bracket is jointly continuous, because brackets of currents of o
 `M` and `N` have order at least `M + N` and every current has a finite lower order. Truncations
 of a current converge to it, so polynomial currents are dense.
 
-When `L` is a free `R`-module, the topology is Hausdorff. When `L` is finitely generated, it is
-complete: a Cauchy sequence has eventually constant coefficients below every order and a common
+When `L` is a projective `R`-module, the topology is Hausdorff. When `L` is finitely generated, it
+is complete: a Cauchy sequence has eventually constant coefficients below every order and a common
 lower order, and every such coefficient family is the coefficient family of a formal current. The
 finiteness assumption cannot be dropped: for infinitely many basis vectors `bᵢ`, the partial sums
 of `∑ᵢ Xⁱ ⊗ bᵢ` form a Cauchy sequence without a limit in the tensor product.
@@ -41,7 +41,7 @@ of `∑ᵢ Xⁱ ⊗ bᵢ` form a Cauchy sequence without a limit in the tensor p
   continuous when the source has finitely generated coefficients.
 * `TauCeti.CurrentAlgebra.continuous_lie`: the bracket of formal currents is continuous.
 * `TauCeti.CurrentAlgebra.instT2Space`, `TauCeti.CurrentAlgebra.instCompleteSpace`: the topology is
-  Hausdorff over a free coefficient module, and complete over a finitely generated one.
+  Hausdorff over a projective coefficient module, and complete over a finitely generated one.
 * `TauCeti.CurrentAlgebra.denseRange_ofLoop`: polynomial currents are dense.
 
 ## References

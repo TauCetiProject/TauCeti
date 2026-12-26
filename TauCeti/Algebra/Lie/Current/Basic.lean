@@ -31,13 +31,13 @@ currents of a perfect Lie algebra are perfect.
 Every current has a finite lower bound. The coefficient, order and truncation API
 also applies to any coefficient module, without a Lie structure.
 
-When `L` is free, coefficients determine a current. For any coefficient module, membership
+When `L` is projective, coefficients determine a current. For any coefficient module, membership
 in an order submodule is equivalent to vanishing of all lower coefficients. These descriptions
 make the filtration independent of a choice of basis. A power-series current that vanishes modulo
 `Xⁿ` has order at least `n`, again for any coefficient module. No finite-dimensionality is
 needed for these statements: in infinite dimension, the tensor product still only
 contains finite sums of scalar series times vectors. It need not contain every
-`L`-valued Laurent series. When `L` is finite, free or not, every coefficient family vanishing
+`L`-valued Laurent series. When `L` is finite, projective or not, every coefficient family vanishing
 below some order is the coefficient family of a current. The coefficients also detect the currents
 `W((t))` in a submodule `W` with projective quotient `L ⧸ W`.
 
