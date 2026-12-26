@@ -5,10 +5,9 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Stirling
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.Nat.Choose.Multinomial
-import Mathlib.Analysis.MeanInequalities
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 
 /-!
@@ -16,22 +15,23 @@ import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 
 A multinomial coefficient with `d` parts and total `n` is at most `C_d d ^ n / n ^ ((d - 1) / 2)`:
 the largest point probability of the uniform multinomial distribution on `d` cells with `n` trials
-decays like `n ^ (-(d - 1) / 2)`. This is the order of the central coefficient, so the exponent
-is the right one.
+is at most of order `n ^ (-(d - 1) / 2)`. This is the order of the central coefficient, so the
+exponent is the right one.
 
 ## Main results
 
-* `Stirling.add_half_div_exp_one_pow_le_factorial_sq`: the lower bound
-  `((m + 1/2) / e) ^ (2 m + 1) ≤ (m!) ^ 2`, valid for every `m`, including `m = 0`.
+* `Stirling.div_exp_one_mul_card_pow_le_prod_factorial_sq`: for `n = ∑ i ∈ s, m i` and `d = #s`,
+  `(n / (e d)) ^ (2 n + d) ≤ (∏ i ∈ s, (m i)!) ^ 2`.
 * `Nat.multinomial_sq_le`: for `n = ∑ i ∈ s, m i ≠ 0` and `d = #s`,
   `multinomial s m ^ 2 ≤ e ^ 2 n (e d / n) ^ d (d ^ n) ^ 2`.
 * `Nat.sum_piAntidiag_multinomial_sq_le`: for `n ≠ 0`, the sum of the squares of all multinomial
   coefficients with `d` parts and total `n` is at most `e √n (e d / n) ^ (d / 2) (d ^ n) ^ 2`.
 
-The factorial bound is Stirling's formula up to a constant, with `m` replaced by `m + 1/2` in the
-base and in the exponent. In this form it is the exponential of a convex function of `m`, so the
-product of the factorials `(m i)!` is bounded below by its value at the balanced real point
-`m i = n / d`, with no rounding and no separate treatment of vanishing parts.
+The bound for a single factorial, `Stirling.add_half_div_exp_one_pow_le_factorial_sq`, is
+Stirling's formula up to a constant, with `m` replaced by `m + 1/2` in the base and in the exponent.
+In this form it is the exponential of a convex function of `m`, so the product of the factorials
+`(m i)!` is bounded below by its value at the balanced real point `m i = n / d`, with no rounding
+and no separate treatment of vanishing parts.
 -/
 
 public section
@@ -41,79 +41,21 @@ open scoped Nat
 
 namespace Stirling
 
-/-- A lower bound for the squared factorial, valid for every natural `m`:
-`((m + 1/2) / e) ^ (2 m + 1) ≤ (m!) ^ 2`. -/
-theorem add_half_div_exp_one_pow_le_factorial_sq (m : ℕ) :
-    ((m + 1 / 2) / exp 1) ^ (2 * m + 1) ≤ (m ! : ℝ) ^ 2 := by
-  rcases eq_or_ne m 0 with rfl | hm
-  · have : (1 : ℝ) ≤ exp 1 := one_le_exp zero_le_one
-    norm_num
-    rw [div_le_one (exp_pos 1)]
-    linarith
-  have hm' : (1 : ℝ) ≤ m := mod_cast Nat.one_le_iff_ne_zero.2 hm
-  -- `(1 + 1 / (2 m)) ^ (2 m) ≤ e` replaces `m + 1/2` by `m` in the base.
-  have hbase : ((m : ℝ) + 1 / 2) ^ (2 * m) ≤ m ^ (2 * m) * exp 1 := by
-    have h : (m : ℝ) + 1 / 2 ≤ m * exp (1 / (2 * m)) := by
-      have := mul_le_mul_of_nonneg_left (add_one_le_exp (1 / (2 * m : ℝ))) m.cast_nonneg
-      refine le_trans (le_of_eq ?_) this
-      field_simp
-      ring
-    calc ((m : ℝ) + 1 / 2) ^ (2 * m) ≤ (m * exp (1 / (2 * m))) ^ (2 * m) := by gcongr
-      _ = m ^ (2 * m) * exp 1 := by
-        rw [mul_pow, ← exp_natCast_mul]
-        congr 2
-        push_cast
-        field_simp
-  calc ((m + 1 / 2) / exp 1) ^ (2 * m + 1)
-      = ((m : ℝ) + 1 / 2) ^ (2 * m) * (m + 1 / 2) / exp 1 ^ (2 * m + 1) := by
-        rw [div_pow, pow_succ ((m : ℝ) + 1 / 2)]
-    _ ≤ m ^ (2 * m) * exp 1 * (2 * π * m) / exp 1 ^ (2 * m + 1) := by
-        gcongr
-        nlinarith [two_le_pi]
-    _ = (√(2 * π * m) * (m / exp 1) ^ m) ^ 2 := by
-        rw [mul_pow, sq_sqrt (by positivity), div_pow, div_pow, ← pow_mul, ← pow_mul, pow_succ,
-          mul_comm m 2]
-        field_simp
-    _ ≤ (m ! : ℝ) ^ 2 := by
-        gcongr
-        exact le_factorial_stirling m
-
-end Stirling
-
-/-- By convexity of `x log x`, a product `∏ i ∈ s, a i ^ a i` of positive numbers is at least its
-value at the balanced point: `(S / #s) ^ S ≤ ∏ i ∈ s, a i ^ a i` with `S = ∑ i ∈ s, a i`. -/
-private theorem sum_div_card_pow_sum_le_prod_pow_self {ι : Type*} {s : Finset ι} {a : ι → ℕ}
-    (hs : s.Nonempty) (ha : ∀ i ∈ s, a i ≠ 0) :
-    ((∑ i ∈ s, a i : ℕ) / #s : ℝ) ^ (∑ i ∈ s, a i) ≤ ∏ i ∈ s, (a i : ℝ) ^ a i := by
-  have hS : 0 < ∑ i ∈ s, a i := sum_pos (fun i hi ↦ Nat.pos_of_ne_zero (ha i hi)) hs
-  have hS' : (0 : ℝ) < (∑ i ∈ s, a i : ℕ) := mod_cast hS
-  have hpos : 0 < ∏ i ∈ s, (a i : ℝ) ^ a i :=
-    prod_pos fun i hi ↦ pow_pos (mod_cast Nat.pos_of_ne_zero (ha i hi)) _
-  -- The weighted arithmetic–geometric mean inequality for the values `1 / a i` with weights `a i`.
-  have h := geom_mean_le_arith_mean s (fun i ↦ (a i : ℝ)) (fun i ↦ (a i : ℝ)⁻¹)
-    (fun _ _ ↦ by positivity) (mod_cast hS) (fun _ _ ↦ by positivity)
-  have hone : ∑ i ∈ s, (a i : ℝ) * (a i : ℝ)⁻¹ = #s := by
-    rw [sum_congr rfl fun i hi ↦ mul_inv_cancel₀ (Nat.cast_ne_zero.2 (ha i hi))]
-    simp
-  simp only [rpow_natCast, inv_pow, prod_inv_distrib, hone, ← Nat.cast_sum] at h
-  rw [rpow_inv_le_iff_of_pos (by positivity) (by positivity) hS', rpow_natCast,
-    inv_le_comm₀ hpos (by positivity), ← inv_pow, inv_div] at h
-  exact h
-
 /-- A lower bound for a product of factorials: with `d = #s` and `n = ∑ i ∈ s, m i`,
 `(n / (e d)) ^ (2 n + d) ≤ (∏ i ∈ s, (m i)!) ^ 2`. -/
-private theorem div_exp_one_mul_card_pow_le_prod_factorial_sq {ι : Type*} {s : Finset ι}
-    {m : ι → ℕ} (hs : s.Nonempty) :
+theorem div_exp_one_mul_card_pow_le_prod_factorial_sq {ι : Type*} (s : Finset ι)
+    (m : ι → ℕ) :
     ((∑ i ∈ s, m i : ℕ) / (exp 1 * #s) : ℝ) ^ (2 * ∑ i ∈ s, m i + #s) ≤
       (∏ i ∈ s, ((m i)! : ℝ)) ^ 2 := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
   have he := exp_pos 1
   have hcard : (0 : ℝ) < #s := mod_cast hs.card_pos
   set n := ∑ i ∈ s, m i
   set d := #s
   have hsum : ∑ i ∈ s, (2 * m i + 1) = 2 * n + d := by
     rw [sum_add_distrib, ← mul_sum, sum_const, smul_eq_mul, mul_one]
-  have hconv := sum_div_card_pow_sum_le_prod_pow_self (a := fun i ↦ 2 * m i + 1) hs
-    fun i _ ↦ Nat.succ_ne_zero _
+  have hconv := sum_div_card_pow_sum_le_prod_pow_self s fun i ↦ 2 * m i + 1
   rw [hsum] at hconv
   calc (n / (exp 1 * d) : ℝ) ^ (2 * n + d)
       ≤ ((2 * n + d : ℕ) / d / (2 * exp 1) : ℝ) ^ (2 * n + d) := by
@@ -134,7 +76,9 @@ private theorem div_exp_one_mul_card_pow_le_prod_factorial_sq {ι : Type*} {s : 
     _ ≤ (∏ i ∈ s, ((m i)! : ℝ)) ^ 2 := by
         rw [← prod_pow]
         exact Finset.prod_le_prod₀ (fun _ _ ↦ by positivity)
-          fun i _ ↦ Stirling.add_half_div_exp_one_pow_le_factorial_sq (m i)
+          fun i _ ↦ add_half_div_exp_one_pow_le_factorial_sq (m i)
+
+end Stirling
 
 /-- **An upper bound for the multinomial coefficients.** With `d = #s` parts and total
 `n = ∑ i ∈ s, m i ≠ 0`, the ratio of the multinomial coefficient to `d ^ n`, which is a point
@@ -149,7 +93,7 @@ theorem Nat.multinomial_sq_le {ι : Type*} {s : Finset ι} {m : ι → ℕ} (hm 
   set d := #s
   have hd0 : (0 : ℝ) < d := mod_cast hs.card_pos
   have hprod : (n / (exp 1 * d) : ℝ) ^ (2 * n + d) ≤ (∏ i ∈ s, ((m i)! : ℝ)) ^ 2 :=
-    div_exp_one_mul_card_pow_le_prod_factorial_sq hs
+    Stirling.div_exp_one_mul_card_pow_le_prod_factorial_sq s m
   have hfac : (n ! : ℝ) ^ 2 ≤ exp 1 ^ 2 * n * (n / exp 1) ^ (2 * n) :=
     (pow_le_pow_left₀ (by positivity) (TauCeti.factorial_le_exp_one_mul_sqrt_mul_pow hm) 2).trans_eq
       (by rw [mul_pow, mul_pow, sq_sqrt n.cast_nonneg, ← pow_mul, mul_comm n 2])

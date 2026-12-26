@@ -19,14 +19,17 @@ import Mathlib.Analysis.PSeries
 # Pólya's theorem
 
 The simple random walk on `ℤ^d = Fin d → ℤ` returns to the origin almost surely if `d ≤ 2`, and
-with probability less than one if `d ≥ 3`. In the first case it is at the origin at infinitely
-many times almost surely, in the second at only finitely many.
+with probability less than one if `d ≥ 3`. For `d = 2` it is at the origin at infinitely many times
+almost surely, for `d ≥ 3` at only finitely many. For `d = 1` the former follows in the same way
+from the infinite Green sum, by `TauCeti.Probability.ae_infinite_setOf_partialSum_eq_zero_iff`.
 
 By the return criterion for random walks, both cases are statements about the Green sum
 `∑ₙ P(Sₙ = 0)`, the mean number of visits to the origin. At time `2 n` the walk is at the origin
 with probability `(2 d)⁻²ⁿ centralBinom n ∑ₘ multinomial(m)²`, summed over the `m : Fin d → ℕ` with
 `∑ⱼ mⱼ = n`.
 
+* In dimension one, the only `m` is `n` itself, with multinomial coefficient one, so
+  `P(S₂ₙ = 0) = centralBinom n / 4ⁿ`, whose sum over `n` is infinite.
 * In dimension two, Vandermonde's identity `Nat.sum_piAntidiag_fin_two_multinomial_sq` turns the
   sum into `centralBinom n`, so the return probability is `u₂ₙ²`, where `u₂ₙ = centralBinom n / 4ⁿ`
   is the return probability of the simple random walk on `ℤ`. Since `u₂ₙ² ≥ 1 / (4 n)`, the Green
@@ -38,6 +41,8 @@ with probability `(2 d)⁻²ⁿ centralBinom n ∑ₘ multinomial(m)²`, summed 
 
 ## Main results
 
+* `TauCeti.Probability.IsLatticeWalk.tsum_measure_partialSum_eq_zero_eq_top_one`: in `ℤ¹`, the
+  Green sum `∑ₙ P(Sₙ = 0)` is infinite.
 * `TauCeti.Probability.IsLatticeWalk.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div_sq`:
   in `ℤ²`, `P(S₂ₙ = 0) = (centralBinom n / 4ⁿ)²`.
 * `TauCeti.Probability.IsLatticeWalk.tsum_measure_partialSum_eq_zero_eq_top_two`: in `ℤ²`, the
@@ -122,7 +127,7 @@ section Transience
 
 variable {d : ℕ} {ξ : ℕ → Ω → Fin d → ℤ}
 
-/-- **The return probabilities decay like `n ^ (-d / 2)`.** At time `2 n`, for `n ≠ 0`, the simple
+/-- **The return probabilities are `O(n ^ (-d / 2))`.** At time `2 n`, for `n ≠ 0`, the simple
 random walk on `ℤ^d` is at the origin with probability at most `e (e d / n) ^ (d / 2)`. -/
 theorem measureReal_partialSum_two_mul_eq_zero_le (h : IsLatticeWalk d P ξ) {n : ℕ} (hn : n ≠ 0) :
     P.real {ω | partialSum ξ (2 * n) ω = 0} ≤
@@ -147,8 +152,8 @@ theorem measureReal_partialSum_two_mul_eq_zero_le (h : IsLatticeWalk d P ξ) {n 
         ring
     _ ≤ 4 ^ n * (Real.exp 1 * (Real.exp 1 * d / n) ^ (d / 2 : ℝ) * (d ^ n) ^ 2) := by gcongr
     _ = _ := by
-        rw [mul_pow, pow_mul 2 2 n, pow_mul' (d : ℝ) 2 n]
-        norm_num
+        have h4 : (4 : ℝ) ^ n = 2 ^ (2 * n) := by rw [pow_mul, show (2 : ℝ) ^ 2 = 4 by norm_num]
+        rw [h4]
         ring
 
 /-- **The Green sum is finite in dimensions three and more.** For `d ≥ 3`, the mean number

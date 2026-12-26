@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.RandomWalk.Lattice
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
-import TauCeti.Topology.Algebra.InfiniteSum.PiAntidiag
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Green sums of lattice walks in different dimensions
@@ -26,6 +26,8 @@ independent Poisson variables of mean `t/2`. If the walk on `ℤ^d` jumps at rat
 coordinates are independent and each of them jumps at rate one, so it is at the origin at time `t`
 with probability `q(t) ^ d`; the factor `d` is the reciprocal of its mean holding time. The proof
 does not construct this process. It only uses the formula for `P(S₂ₙ = 0)` and Euler's integral.
+The series `∑ₖ ((t/2) ^ k / k!) ²` is the modified Bessel function `I₀(t)`, so this is the classical
+Bessel function representation of the lattice Green function at the origin (Montroll).
 
 Since `q(t) ≤ 1`, the integral decreases with `d`, so the Green sums `G_d` satisfy
 `G_e / e ≤ G_d / d` for `d ≤ e`.
@@ -39,9 +41,12 @@ Since `q(t) ≤ 1`, the integral decreases with `d`, so the Green sums `G_d` sat
 
 ## References
 
+* E. W. Montroll, *Random walks in multidimensional spaces, especially on periodic lattices*,
+  J. Soc. Indust. Appl. Math. 4 (1956), 241–260, for the integral formula.
 * R. Durrett, *Probability: Theory and Examples*, fifth edition, Cambridge University Press,
   2019, proof of Theorem 5.4.4, p. 290, where dimensions above three are reduced to dimension
-  three by watching the walk only when one of its first three coordinates moves.
+  three by watching the walk only when one of its first three coordinates moves. This is an
+  alternative route to the comparison, not the one followed here.
 -/
 
 public section
@@ -153,7 +158,10 @@ private theorem measure_partialSum_two_mul_eq_zero_eq_mul_lintegral (h : IsLatti
 /-- **The Green sum as an integral over continuous time.** The mean number `∑ₙ P(Sₙ = 0)` of
 visits of the simple random walk on `ℤ^d` to the origin is `d ∫₀^∞ q(t) ^ d dt`, where
 `q(t) = e⁻ᵗ ∑ₖ ((t/2) ^ k / k!) ²` is the probability that the simple random walk on `ℤ` in
-continuous time, jumping at rate one, is at the origin at time `t`. -/
+continuous time, jumping at rate one, is at the origin at time `t`. Since
+`∑ₖ ((t/2) ^ k / k!) ² = I₀(t)`, this is the Bessel function representation of the lattice Green
+function at the origin (Montroll, *Random walks in multidimensional spaces, especially on periodic
+lattices*, 1956). -/
 theorem tsum_measure_partialSum_eq_zero_eq_mul_lintegral (h : IsLatticeWalk d P ξ) :
     ∑' n, P {ω | partialSum ξ n ω = 0} =
       d * ∫⁻ t in Ioi (0 : ℝ), (ENNReal.ofReal (Real.exp (-t)) *

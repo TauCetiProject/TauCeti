@@ -125,6 +125,8 @@ inequality of arithmetic and geometric means.
   `σ i` agree).
 * `Real.prod_le_sum_div_card_pow`: AM-GM with natural powers,
   `∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / #s) ^ #s` for nonnegative `a i`.
+* `Finset.sum_div_card_pow_sum_le_prod_pow_self`: AM-GM for natural numbers weighted by
+  themselves, `(S / #s) ^ S ≤ ∏ i ∈ s, a i ^ a i` with `S = ∑ i ∈ s, a i`.
 * `Multiset.esymm_div_choose_rpow_le_rpow`,
   `Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg`: Maclaurin's inequalities in root form, on
   the cone `σ_1, …, σ_l > 0` and for nonnegative reals.
@@ -792,6 +794,41 @@ theorem prod_le_sum_div_card_pow {ι : Type*} (s : Finset ι) (a : ι → ℝ)
           div_pow, sq_sqrt (Finset.sum_nonneg ha), sq_sqrt (Nat.cast_nonneg _)]
 
 end Real
+
+namespace Finset
+
+open Real
+
+/-- By convexity of `x log x`, a product `∏ i ∈ s, a i ^ a i` of natural numbers is at least its
+value at the balanced point: `(S / #s) ^ S ≤ ∏ i ∈ s, a i ^ a i` with `S = ∑ i ∈ s, a i`. -/
+theorem sum_div_card_pow_sum_le_prod_pow_self {ι : Type*} (s : Finset ι) (a : ι → ℕ) :
+    ((∑ i ∈ s, a i : ℕ) / #s : ℝ) ^ (∑ i ∈ s, a i) ≤ ∏ i ∈ s, (a i : ℝ) ^ a i := by
+  rcases Nat.eq_zero_or_pos (∑ i ∈ s, a i) with hS | hS
+  · rw [hS, pow_zero]
+    exact (prod_eq_one fun i hi ↦ by rw [sum_eq_zero_iff.1 hS i hi, pow_zero]).ge
+  have hS' : (0 : ℝ) < (∑ i ∈ s, a i : ℕ) := mod_cast hS
+  have hcard : (0 : ℝ) < #s := mod_cast (nonempty_of_sum_ne_zero hS.ne').card_pos
+  have hpos : 0 < ∏ i ∈ s, (a i : ℝ) ^ a i := prod_pos fun i _ ↦ mod_cast Nat.pow_self_pos
+  -- The weighted arithmetic–geometric mean inequality for the values `1 / a i` with weights `a i`.
+  have hmean : ((∏ i ∈ s, (a i : ℝ) ^ a i)⁻¹) ^ ((∑ i ∈ s, a i : ℕ) : ℝ)⁻¹ ≤
+      #s / (∑ i ∈ s, a i : ℕ) := by
+    calc ((∏ i ∈ s, (a i : ℝ) ^ a i)⁻¹) ^ ((∑ i ∈ s, a i : ℕ) : ℝ)⁻¹
+        = (∏ i ∈ s, (a i : ℝ)⁻¹ ^ (a i : ℝ)) ^ (∑ i ∈ s, (a i : ℝ))⁻¹ := by
+          simp only [rpow_natCast, inv_pow, prod_inv_distrib, Nat.cast_sum]
+      _ ≤ (∑ i ∈ s, (a i : ℝ) * (a i : ℝ)⁻¹) / ∑ i ∈ s, (a i : ℝ) :=
+          geom_mean_le_arith_mean s _ _ (fun _ _ ↦ by positivity) (mod_cast hS)
+            fun _ _ ↦ by positivity
+      _ ≤ #s / (∑ i ∈ s, a i : ℕ) := by
+          rw [Nat.cast_sum]
+          refine div_le_div_of_nonneg_right ?_ (sum_nonneg fun _ _ ↦ Nat.cast_nonneg _)
+          simpa using sum_le_card_nsmul s _ 1 fun i _ ↦ mul_inv_le_one (a := (a i : ℝ))
+  have hinv : (∏ i ∈ s, (a i : ℝ) ^ a i)⁻¹ ≤ (#s / (∑ i ∈ s, a i : ℕ) : ℝ) ^ ∑ i ∈ s, a i := by
+    rwa [← rpow_natCast, ← rpow_inv_le_iff_of_pos (by positivity) (by positivity) hS']
+  calc ((∑ i ∈ s, a i : ℕ) / #s : ℝ) ^ (∑ i ∈ s, a i)
+      = ((#s / (∑ i ∈ s, a i : ℕ) : ℝ) ^ ∑ i ∈ s, a i)⁻¹ := by rw [← inv_pow, inv_div]
+    _ ≤ ∏ i ∈ s, (a i : ℝ) ^ a i := inv_le_of_inv_le₀ hpos hinv
+
+end Finset
 
 namespace Multiset
 
