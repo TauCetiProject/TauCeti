@@ -76,7 +76,7 @@ arbitrary initial time is recovered by translating the parameter with
   forward ray at any time in that ray. No solution at the excluded endpoint is needed.
 * `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_Ici_zero` compares the two curves after
   restart, requiring C¹ regularity along the prescribed curve only from the restart time on.
-  `IsMIntegralCurveOn.mapsTo_maximalIntegralCurve_of_Ioi` transfers forward trapping sets, and
+  `IsMIntegralCurveOn.mapsTo_maximalIntegralCurve_Ici_zero` transfers forward trapping sets, and
   `IsMIntegralCurveOn.tendsto_maximalIntegralCurve_iff` transfers limits at positive infinity.
 * `exists_Ioo_subset_maximalIntegralCurveInterval_of_isLUB` and its `IsGLB` counterpart: a finite
   endpoint of the maximal interval is reached by an open subinterval straddling `0`.
@@ -419,7 +419,7 @@ theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_Ici_zero
 
 /-- A set containing a solution on an open forward ray from time `b` onwards also contains
 the forward maximal curve through `γ b` if the field is C¹ along that tail. -/
-theorem IsMIntegralCurveOn.mapsTo_maximalIntegralCurve_of_Ioi
+theorem IsMIntegralCurveOn.mapsTo_maximalIntegralCurve_Ici_zero
     (hγ : IsMIntegralCurveOn γ v (Ioi a))
     (hv : ∀ u ∈ Ici b, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u))
     (hb : a < b)
