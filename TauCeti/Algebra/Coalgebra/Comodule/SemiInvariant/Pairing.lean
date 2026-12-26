@@ -136,24 +136,22 @@ private theorem exists_pairing_eq_pairing_of_comp_eq [Module.Flat R C]
     (Hom.codRestrict_apply _ _ _ v).trans (matrixCoefficientHom_apply _ v)
   have : Small.{w} E := small_subset (s := Set.range (matrixCoefficientHom (C := C) χ.val))
     fun _ hx ↦ Hom.mem_range.mp hx
-  let e : E ≃ₗ[R] Shrink.{w} E := (Shrink.linearEquiv R E).symm
-  let : Comodule R C (Shrink.{w} E) := Transport (R := R) (C := C) e
   let U := FGComoduleCat.of (R := R) (C := C) (Shrink.{w} E)
-  have hU : P U := hC U (E.subtype.comp (transportInvHom (R := R) (C := C) e))
-    ((Subcomodule.subtype_injective E).comp (transportInvHom_injective (R := R) (C := C) e))
-  let q : Hom R C T U := (transportToHom (R := R) (C := C) e).comp r
+  have hU : P U := hC U (E.subtype.comp (ofShrink R C E))
+    ((Subcomodule.subtype_injective E).comp (ofShrink_bijective R C E).injective)
+  let q : Hom R C T U := (toShrink R C E).comp r
   let ε : f.semiInvariantFunctionals h U :=
-    ⟨_, Hom.comp_mem_semiInvariantFunctionals (transportInvHom (R := R) (C := C) e)
+    ⟨_, Hom.comp_mem_semiInvariantFunctionals (ofShrink R C E)
       (counit_comp_subtype_range_matrixCoefficientHom_mem_semiInvariantFunctionals χ.property)⟩
   have hε : ε.val ∘ₗ q.toLinearMap = χ.val := by
-    simp only [ε, q, Hom.comp_toLinearMap, transportInvHom_toLinearMap, transportToHom_toLinearMap,
-      LinearMap.comp_assoc, LinearEquiv.symm_comp_assoc]
+    simp only [ε, q, Hom.comp_toLinearMap, ofShrink_toLinearMap, toShrink_toLinearMap,
+      LinearMap.comp_assoc, LinearEquiv.comp_symm_assoc]
     rw [← Hom.comp_toLinearMap, Hom.subtype_comp_codRestrict,
       Module.Dual.counit_comp_matrixCoefficientHom]
   refine ⟨U, hU, q, ε, ?_, ?_⟩
   · intro x y hxy
     have heq : r x = r y := Subtype.ext (by rw [hr, hr, hxy])
-    exact congrArg (transportToHom (R := R) (C := C) e) heq
+    exact congrArg (toShrink R C E) heq
   · intro V hV i m φ hφ
     have hpull : ε.val ∘ₗ (q.comp i).toLinearMap = φ.val := by
       rw [Hom.comp_toLinearMap, ← LinearMap.comp_assoc, hε, hφ]
