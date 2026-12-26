@@ -162,6 +162,22 @@ theorem IsGalerkinSolution.energyFormH1_sub_eq_zero
   rw [energyFormH1_sub_left hcoeff, hu.energyFormH1_eq_dirichletForcing v,
     huh.energyFormH1_eq v hv, sub_self]
 
+/-- **Pythagoras for the Poisson problem.** For any trial function `v`, its squared energy
+error splits into the squared Galerkin error and the squared distance to the Galerkin solution.
+This separates the discretization error from the error of an iterative solver. -/
+theorem IsGalerkinSolution.norm_gradient_sub_sq_eq [DecidableEq ι]
+    (huh : IsGalerkinSolution (fun _ ↦ 1) 0 0 f Vh uh)
+    (hu : IsWeakSolutionDirichlet (fun _ ↦ 1) 0 0 f u)
+    {v : W1p0 mu Omega 2} (hv : v ∈ Vh) :
+    ‖W1p.gradient ((u : W1p mu Omega 2) - (v : W1p mu Omega 2))‖ ^ 2 =
+      ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ^ 2 +
+      ‖W1p.gradient ((uh : W1p mu Omega 2) - (v : W1p mu Omega 2))‖ ^ 2 := by
+  have h := huh.energyFormH1_sub_eq_zero (memLp_energyIntegrand_const_zero_zero 1) hu
+    (Vh.sub_mem huh.mem hv)
+  rw [energyFormH1_one_zero_zero_eq_inner, Submodule.coe_sub] at h
+  simpa only [← map_add, sub_add_sub_cancel, sq] using
+    norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h
+
 /-- **Uniqueness of the Galerkin solution.** If `a(w, v) = 0` for all `v ∈ V_h` forces `w = 0`
 for `w ∈ V_h`, the Galerkin problem in `V_h` has at most one solution. -/
 theorem IsGalerkinSolution.unique
