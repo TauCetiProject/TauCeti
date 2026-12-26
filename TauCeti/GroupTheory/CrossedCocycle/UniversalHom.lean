@@ -31,6 +31,7 @@ the coaction, see `TauCeti.ComoduleAlgebra.tensorCoact_endOfPoint_of_mem_equivar
 ## Main results
 
 * `TauCeti.crossedCocycleFunctor.coe_equivariantPointsHom_apply`: the point of `δ`.
+* `TauCeti.crossedCocycleFunctor.coe_equivariantPointsPiHom_apply`: the point of a tuple.
 * `TauCeti.crossedCocycleFunctor.iteratedTensorProductPointsMulEquiv_equivariantPointsPiHom`: the
   factors of the point of a tuple.
 
@@ -75,18 +76,10 @@ noncomputable def equivariantPointsHom :
     letI := (gaugeAction _ φ hφ (𝟙 _) η e).toComoduleAlgebra
     Δ →* ComoduleAlgebra.equivariantPoints (A := A) (π : K →ₐ[k] H) :=
   letI := (gaugeAction _ φ hφ (𝟙 _) η e).toComoduleAlgebra
-  { toFun δ := ⟨BialgHom.mapDomain π (c δ) * HopfAlgebra.extendPoint K A (s (η δ)),
-      mapDomain_mul_extendPoint_mem_equivariantPoints φ hφ η e π s hs hc δ⟩
-    -- `show` states the two laws for the underlying points, without the subtype coercion.
-    map_one' := Subtype.ext <| show
-        BialgHom.mapDomain π (c 1) * HopfAlgebra.extendPoint K A (s (η 1)) = 1 by
-      simp only [c.apply_one, map_one, mul_one]
-    map_mul' γ δ := Subtype.ext <| show
-        BialgHom.mapDomain π (c (γ * δ)) * HopfAlgebra.extendPoint K A (s (η (γ * δ))) =
-          BialgHom.mapDomain π (c γ) * HopfAlgebra.extendPoint K A (s (η γ)) *
-            (BialgHom.mapDomain π (c δ) * HopfAlgebra.extendPoint K A (s (η δ))) by
-      simp only [c.apply_mul, MonoidHom.comp_apply, map_mul, mul_assoc]
-      rw [← mul_assoc (BialgHom.mapDomain π (φ A (η γ) (c δ))), ← hs A, mul_assoc] }
+  (c.toMonoidHom (BialgHom.mapDomain π) ((HopfAlgebra.extendPoint K A).comp (s.comp η))
+    fun δ n ↦ hs A (η δ) n).codRestrict _ fun δ ↦ by
+      rw [CrossedCocycle.toMonoidHom_apply]
+      exact mapDomain_mul_extendPoint_mem_equivariantPoints φ hφ η e π s hs hc δ
 
 /-- The point of `δ` is `π (c δ) * s (η δ)`. -/
 @[simp]
@@ -94,7 +87,7 @@ theorem coe_equivariantPointsHom_apply (δ : Δ) :
     letI := (gaugeAction _ φ hφ (𝟙 _) η e).toComoduleAlgebra
     (equivariantPointsHom φ hφ η e π s hs hc δ : WithConv (K →ₐ[k] A)) =
       BialgHom.mapDomain π (c δ) * HopfAlgebra.extendPoint K A (s (η δ)) :=
-  (rfl)
+  c.toMonoidHom_apply _ _ _ δ
 
 end
 
@@ -116,7 +109,7 @@ variable {k : Type u} [CommRing k] {H K : Type max u b} [CommRing H] [_root_.Hop
       BialgHom.mapDomain π (φ R q n) * HopfAlgebra.extendPoint K R (s q))
   {c : CrossedCocycle ((φ A).comp η)} (hc : (e.homEquiv (Y := A)).symm c = 𝟙 A)
 
-variable (ι : Type b) [Finite ι]
+variable (ι : Type*) [Finite ι]
 
 /-- For a finite type `ι`, the tuple of points `π (c (γ i)) * s (η (γ i))` of the universal crossed
 cocycle `c` is an equivariant point of the power of `Spec K`, and depends multiplicatively on the
@@ -128,18 +121,27 @@ noncomputable def equivariantPointsPiHom :
         fun _ ↦ _root_.CommHopfAlgCat.ofHom π).hom :
           iteratedTensorProduct k (fun _ : ι ↦ _root_.CommHopfAlgCat.of k K) →ₐ[k] H) :=
   letI := (gaugeAction _ φ hφ (𝟙 _) η e).toComoduleAlgebra
-  ((iteratedTensorProductPointsMulEquiv k (CommAlgCat.of k A)
-      fun _ : ι ↦ _root_.CommHopfAlgCat.of k K).symm.toMonoidHom.comp
-    (MonoidHom.pi fun i ↦ ((ComoduleAlgebra.equivariantPoints (π : K →ₐ[k] H)).subtype.comp
-      (equivariantPointsHom φ hφ η e π s hs hc)).comp (Pi.evalMonoidHom _ i))).codRestrict _
-        fun γ ↦
-          TauCeti.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_symm_mem_equivariantPoints
-          (H := _root_.CommHopfAlgCat.of k H) (fun _ : ι ↦ _root_.CommHopfAlgCat.of k K)
-          (fun _ ↦ _root_.CommHopfAlgCat.ofHom π) _
-          fun i ↦ (equivariantPointsHom φ hφ η e π s hs hc (γ i)).property
+  (TauCeti.CommHopfAlgCat.iteratedTensorProductEquivariantPointsHom
+    (H := _root_.CommHopfAlgCat.of k H)
+    (fun _ : ι ↦ _root_.CommHopfAlgCat.of k K) fun _ ↦ _root_.CommHopfAlgCat.ofHom π).comp
+      ((equivariantPointsHom φ hφ η e π s hs hc).compLeft ι)
+
+/-- The point of a tuple `γ` is the point of the power of `Spec K` with the components
+`π (c (γ i)) * s (η (γ i))`. -/
+@[simp]
+theorem coe_equivariantPointsPiHom_apply (γ : ι → Δ) :
+    letI := (gaugeAction _ φ hφ (𝟙 _) η e).toComoduleAlgebra
+    (equivariantPointsPiHom φ hφ η e π s hs hc ι γ :
+        WithConv (iteratedTensorProduct k (fun _ : ι ↦ _root_.CommHopfAlgCat.of k K) →ₐ[k] A)) =
+      (iteratedTensorProductPointsMulEquiv k (CommAlgCat.of k A)
+        fun _ : ι ↦ _root_.CommHopfAlgCat.of k K).symm fun i ↦
+          BialgHom.mapDomain π (c (γ i)) * HopfAlgebra.extendPoint K A (s (η (γ i))) := by
+  let := (gaugeAction _ φ hφ (𝟙 _) η e).toComoduleAlgebra
+  rw [equivariantPointsPiHom, MonoidHom.comp_apply,
+    TauCeti.CommHopfAlgCat.coe_iteratedTensorProductEquivariantPointsHom_apply]
+  simp only [MonoidHom.compLeft_apply, Function.comp_apply, coe_equivariantPointsHom_apply]
 
 /-- The factor `i` of the point of a tuple `γ` is the point of `γ i`. -/
-@[simp]
 theorem iteratedTensorProductPointsMulEquiv_equivariantPointsPiHom (γ : ι → Δ) (i : ι) :
     letI := (gaugeAction _ φ hφ (𝟙 _) η e).toComoduleAlgebra
     iteratedTensorProductPointsMulEquiv k (CommAlgCat.of k A)
@@ -147,9 +149,7 @@ theorem iteratedTensorProductPointsMulEquiv_equivariantPointsPiHom (γ : ι → 
         (equivariantPointsPiHom φ hφ η e π s hs hc ι γ :
           WithConv (iteratedTensorProduct k (fun _ : ι ↦ _root_.CommHopfAlgCat.of k K) →ₐ[k] A)) i =
       BialgHom.mapDomain π (c (γ i)) * HopfAlgebra.extendPoint K A (s (η (γ i))) := by
-  let := (gaugeAction _ φ hφ (𝟙 _) η e).toComoduleAlgebra
-  exact congrFun (MulEquiv.apply_symm_apply (iteratedTensorProductPointsMulEquiv k
-    (CommAlgCat.of k A) fun _ : ι ↦ _root_.CommHopfAlgCat.of k K) _) i
+  rw [coe_equivariantPointsPiHom_apply, MulEquiv.apply_symm_apply]
 
 end
 
