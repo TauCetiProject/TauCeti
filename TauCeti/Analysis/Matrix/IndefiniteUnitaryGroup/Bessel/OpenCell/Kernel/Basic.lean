@@ -156,7 +156,8 @@ theorem isL2Contraction_of_setLIntegral_eNorm_integral_smul_sq_le
       Set.mem_of_indicator_ne_zero (left_ne_zero_of_mul hy)
   have h_weight : ∑ j, ∫⁻ y, ‖β j y‖ₑ ^ 2 ∂ν =
       ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂ν.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
-    sum_lintegral_eNorm_indicator_mul_star_sq hA_meas hφ hW.stronglyMeasurable
+    sum_lintegral_eNorm_indicator_mul_star_sq hA_meas.nullMeasurableSet hφ.aemeasurable
+      hW.stronglyMeasurable.aestronglyMeasurable
   have h_col_meas (j : I) : Measurable fun x ↦ ‖∫ y, β j y • W (g x * y) ∂ν‖ₑ ^ 2 := by
     have h : StronglyMeasurable (Function.uncurry fun x y ↦ β j y • W (g x * y)) :=
       (((hβ_meas j).comp measurable_snd).smul (hW.stronglyMeasurable.measurable.comp

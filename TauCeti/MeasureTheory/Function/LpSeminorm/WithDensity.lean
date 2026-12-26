@@ -78,20 +78,20 @@ theorem lintegral_rpow_enorm_mul_eq_eLpNorm_withDensity_rpow {w : α → ℝ≥0
   rw [← h, lintegral_withDensity_eq_lintegral_mul₀' hw (hf.eNorm.pow_const r)]
   exact lintegral_congr fun x ↦ mul_comm _ _
 
-/-- For measurable `A` and `φ` and strongly measurable `W`, the sum over `j` of
-`∫ ‖1_A φ conj W_j‖²` is `∫ ‖φ‖²` for the measure of density `1_A ‖W‖²`. -/
+/-- For null measurable `A`, a.e. measurable `φ` and a.e. strongly measurable `W`, the sum over `j`
+of `∫ ‖1_A φ conj W_j‖²` is `∫ ‖φ‖²` for the measure of density `1_A ‖W‖²`. -/
 theorem sum_lintegral_eNorm_indicator_mul_star_sq {𝕜 I : Type*} [RCLike 𝕜] [Fintype I]
-    {A : Set α} (hA : MeasurableSet A) {φ : α → 𝕜} (hφ : Measurable φ)
-    {W : α → EuclideanSpace 𝕜 I} (hW : StronglyMeasurable W) :
+    {A : Set α} (hA : NullMeasurableSet A μ) {φ : α → 𝕜} (hφ : AEMeasurable φ μ)
+    {W : α → EuclideanSpace 𝕜 I} (hW : AEStronglyMeasurable W μ) :
     ∑ j : I, ∫⁻ y, ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 ∂μ =
       ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂μ.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 := by
-  have h_dens : Measurable fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
-    (measurable_one.indicator hA).mul (hW.eNorm.pow_const 2)
-  have h_term (j : I) : Measurable fun y ↦ ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 :=
-    ((hφ.indicator hA).mul (continuous_star.comp_stronglyMeasurable
-      ((PiLp.continuous_apply 2 _ j).comp_stronglyMeasurable hW)).measurable).eNorm.pow_const 2
-  rw [← lintegral_finsetSum _ fun j _ ↦ h_term j,
-    lintegral_withDensity_eq_lintegral_mul _ h_dens (hφ.eNorm.pow_const 2)]
+  have h_dens : AEMeasurable (fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2) μ :=
+    (aemeasurable_one.indicator₀ hA).mul (hW.eNorm.pow_const 2)
+  have h_term (j : I) : AEMeasurable (fun y ↦ ‖A.indicator φ y * star (W y j)‖ₑ ^ 2) μ :=
+    ((hφ.indicator₀ hA).mul (continuous_star.comp_aestronglyMeasurable
+      ((PiLp.continuous_apply 2 _ j).comp_aestronglyMeasurable hW)).aemeasurable).eNorm.pow_const 2
+  rw [← lintegral_finsetSum' _ fun j _ ↦ h_term j,
+    lintegral_withDensity_eq_lintegral_mul₀ h_dens (hφ.eNorm.pow_const 2)]
   refine lintegral_congr fun y ↦ ?_
   simp only [Pi.mul_apply, eNorm_mul, mul_pow, RCLike.star_def, RCLike.eNorm_conj,
     ← Finset.mul_sum, ← PiLp.eNorm_sq_eq_of_L2]

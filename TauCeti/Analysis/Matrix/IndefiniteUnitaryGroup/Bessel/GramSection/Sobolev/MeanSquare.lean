@@ -204,9 +204,9 @@ theorem setLIntegral_lintegral_besselGramSection_le {N : ℕ} (e : BesselIndex �
         fun y hy u hu huy a b ↦ ?_
       · exact (lintegral_mono fun u ↦ indicator_le_self _ χ _).trans_eq (hχ_orbit y)
       · exact (norm_apply_le_l2_opNorm (mat(u).submatrix besselFrame besselFrame) a b).trans
-          (norm_submatrix_besselFrame_le_sq hu (hcell _ (show y ∈ S from
-            mem_of_indicator_ne_zero hy)) (hcell _ (show u * y ∈ S from
-              mem_of_indicator_ne_zero huy)))
+          (norm_submatrix_besselFrame_le_sq (besselU_le_partialUnitriangularSubgroup (ϱ + 1) hu)
+            (hcell _ (show y ∈ S from mem_of_indicator_ne_zero hy))
+            (hcell _ (show u * y ∈ S from mem_of_indicator_ne_zero huy)))
     _ = _ := by rw [one_mul]
 
 end TauCeti
