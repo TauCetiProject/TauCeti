@@ -204,24 +204,9 @@ theorem exists_selfDualPart_curvaturePairing_eq_iff_of_finrank_eq_one (hA : IsCo
         ((η - hA.curvaturePairing hβ hL).val x) (γ₀.val x) • riemannianVolumeForm o x) = 0 := by
   rw [exists_selfDualPart_curvaturePairing_eq_iff hβ hL hξ hLξ o hA hη]
   refine ⟨fun h ↦ h γ₀ hγ₀ hγ₀', fun h γ hγ hγ' ↦ ?_⟩
-  let v : deRhamCohomology.selfDualClasses o := ⟨deRhamCohomology.mk _ 2 ⟨γ₀, hγ₀⟩,
-    deRhamCohomology.mem_selfDualClasses.2 ⟨_, hγ₀', rfl⟩⟩
-  let w : deRhamCohomology.selfDualClasses o := ⟨deRhamCohomology.mk _ 2 ⟨γ, hγ⟩,
-    deRhamCohomology.mem_selfDualClasses.2 ⟨_, hγ', rfl⟩⟩
-  -- An exact self-dual form vanishes, so `γ` is a multiple of `γ₀`.
-  have hv : v ≠ 0 := fun hv ↦ hne <| SmoothForm.eq_zero_of_mem_exactForms_of_mem_selfDualForms o
-    ((deRhamCohomology.mk_eq_zero_iff _ _ _).1 (congrArg Subtype.val hv))
-    (by simp [compactlySupportedForms_eq_top]) hγ₀'
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' v hv).1 hb w
-  have hγγ₀ : γ = c • γ₀ := by
-    let φ : closedForms 𝓘(ℝ, CoordinateSpace n) M 2 := ⟨γ, hγ⟩
-    let φ₀ : closedForms 𝓘(ℝ, CoordinateSpace n) M 2 := ⟨γ₀, hγ₀⟩
-    have hc' := congrArg Subtype.val hc
-    simp only [v, w, Submodule.coe_smul, ← map_smul] at hc'
-    have h' := (deRhamCohomology.mk_eq_mk_iff _ _ φ (c • φ₀)).1 hc'.symm
-    rw [Submodule.coe_smul] at h'
-    exact sub_eq_zero.1 (SmoothForm.eq_zero_of_mem_exactForms_of_mem_selfDualForms o h'
-      (by simp [compactlySupportedForms_eq_top]) (sub_mem hγ' (Submodule.smul_mem _ c hγ₀')))
+  obtain ⟨c, hc⟩ := deRhamCohomology.exists_eq_smul_of_finrank_selfDualClasses_eq_one o hb
+    (γ₀ := ⟨γ₀, hγ₀⟩) (γ := ⟨γ, hγ⟩) hγ₀' (fun h₀ ↦ hne (congrArg Subtype.val h₀)) hγ'
+  have hγγ₀ : γ = c • γ₀ := congrArg Subtype.val hc
   rw [RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm, hγγ₀,
     SmoothForm.integralTopForm_inner_smul_left,
     RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm, h, mul_zero]
