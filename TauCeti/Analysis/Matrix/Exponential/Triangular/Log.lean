@@ -36,6 +36,8 @@ real analytic wherever the real parts of the input diagonal entries are nonzero.
 * `Matrix.triangularLog_apply_castSucc_last`: the last column is recovered by solving the
   exponential column equation.
 * `Matrix.triangularLog_exp` and `Matrix.exp_triangularLog`: the two inverse equations.
+* `Matrix.exp_triangularLog_apply_lt`: above the diagonal, exponentiating the logarithm recovers
+  the entries of any matrix.
 * `Matrix.bijOn_exp_upperTriangular_realDiagonal`: the exponential bijection on these matrices.
 * `Matrix.contDiffAt_triangularLog` and `Matrix.contDiffOn_triangularLog`: real regularity,
   including analyticity, on the open nonzero-real-diagonal domain.
@@ -163,35 +165,40 @@ theorem triangularLog_exp {n : ℕ} {X : Matrix (Fin n) (Fin n) 𝕜}
     rw [Matrix.nonsing_inv_mul_cancel_left _ _ hk]
     exact hX.assembleLastBlock_submatrix (hreal (Fin.last n))
 
+/-- Exponentiating the triangular logarithm recovers the entries above the diagonal of any
+matrix. -/
+theorem exp_triangularLog_apply_lt {n : ℕ} (g : Matrix (Fin n) (Fin n) 𝕜) {i j : Fin n}
+    (hij : i < j) : exp (triangularLog n g) i j = g i j := by
+  induction n with
+  | zero => exact Fin.elim0 i
+  | succ n ih =>
+    have hk : IsUnit (expColumnCoefficient (triangularLog n (leadingBlock g))
+        (Real.log (RCLike.re (g (Fin.last n) (Fin.last n))))).det :=
+      (Matrix.isUnit_iff_isUnit_det _).mp
+        ((isUpperTriangular_triangularLog n (leadingBlock g)).isUnit_expColumnCoefficient
+          (im_triangularLog_apply_diag n (leadingBlock g)) _)
+    rw [triangularLog_succ, exp_assembleLastBlock, Matrix.mul_nonsing_inv_cancel_left _ _ hk]
+    induction i using Fin.lastCases with
+    | last => exact absurd hij (Fin.le_last j).not_gt
+    | cast i =>
+      induction j using Fin.lastCases with
+      | last => simp only [assembleLastBlock_apply_castSucc_last, lastColumn, submatrix_apply]
+      | cast j =>
+        rw [assembleLastBlock_apply_castSucc_castSucc, ih _ (Fin.castSucc_lt_castSucc_iff.1 hij),
+          leadingBlock, submatrix_apply]
+
 /-- Exponentiating the triangular logarithm recovers an upper-triangular matrix with positive
 real diagonal. -/
 theorem exp_triangularLog {n : ℕ} {g : Matrix (Fin n) (Fin n) 𝕜}
     (hg : g.IsUpperTriangular) (hreal : ∀ i, RCLike.im (g i i) = 0)
     (hpos : ∀ i, 0 < RCLike.re (g i i)) : exp (triangularLog n g) = g := by
-  induction n with
-  | zero => exact Subsingleton.elim _ _
-  | succ n ih =>
-    let A := triangularLog n (leadingBlock g)
-    let d := Real.log (RCLike.re (g (Fin.last n) (Fin.last n)))
-    have hk : IsUnit (expColumnCoefficient A d).det :=
-      (Matrix.isUnit_iff_isUnit_det _).mp
-        ((isUpperTriangular_triangularLog n (leadingBlock g)).isUnit_expColumnCoefficient
-          (im_triangularLog_apply_diag n (leadingBlock g)) d)
-    have heA : exp A = leadingBlock g :=
-      ih (hg.submatrix_of_strictMono Fin.strictMono_castSucc) (fun i ↦ hreal i.castSucc)
-        (fun i ↦ hpos i.castSucc)
-    have hd : Real.exp d = RCLike.re (g (Fin.last n) (Fin.last n)) :=
-      Real.exp_log (hpos (Fin.last n))
-    rw [triangularLog_succ]
-    calc
-      exp (assembleLastBlock A ((expColumnCoefficient A d)⁻¹ * lastColumn g) d) =
-          assembleLastBlock (exp A)
-            (expColumnCoefficient A d * ((expColumnCoefficient A d)⁻¹ * lastColumn g))
-            (Real.exp d) := exp_assembleLastBlock _ _ _
-      _ = assembleLastBlock (leadingBlock g) (lastColumn g)
-          (RCLike.re (g (Fin.last n) (Fin.last n))) := by
-        rw [heA, Matrix.mul_nonsing_inv_cancel_left _ _ hk, hd]
-      _ = g := hg.assembleLastBlock_submatrix (hreal (Fin.last n))
+  have hlog := isUpperTriangular_triangularLog n g
+  ext i j
+  obtain hij | rfl | hij := lt_trichotomy i j
+  · exact exp_triangularLog_apply_lt g hij
+  · rw [hlog.exp_apply_diag, triangularLog_apply_diag, RCLike.exp_ofReal, Real.exp_log (hpos i),
+      RCLike.re_eq_self_of_im_eq_zero (hreal i)]
+  · exact (hlog.exp hij).trans (hg hij).symm
 
 /-- The matrix exponential is a bijection between upper-triangular matrices with real diagonal
 and upper-triangular matrices with positive real diagonal. -/
@@ -317,19 +324,18 @@ theorem contDiffOn_triangularLog (m : ℕ∞ω) (n : ℕ) :
     ContDiffOn ℝ m (triangularLog (𝕜 := 𝕜) n) {g | ∀ i, RCLike.re (g i i) ≠ 0} :=
   fun _ hg ↦ (contDiffAt_triangularLog m hg).contDiffWithinAt
 
-/-- A positive triangular matrix's logarithm is recovered in increasing gap order. Each
-entry is obtained by subtracting the smaller-gap remainder and dividing by the positive
-exponential divided difference, which includes its equal-diagonal value. -/
-theorem triangularLog_apply_lt {m : ℕ} {g : Matrix (Fin m) (Fin m) 𝕜}
-    (hg : g.IsUpperTriangular) (hreal : ∀ k, RCLike.im (g k k) = 0)
-    (hpos : ∀ k, 0 < RCLike.re (g k k)) (i j : Fin m) (hij : i < j) :
+/-- The triangular logarithm of any matrix is recovered in increasing gap order. Each
+entry above the diagonal is obtained by subtracting the smaller-gap remainder and dividing by the
+positive exponential divided difference, which includes its equal-diagonal value. -/
+theorem triangularLog_apply_lt {m : ℕ} (g : Matrix (Fin m) (Fin m) 𝕜) (i j : Fin m)
+    (hij : i < j) :
     triangularLog m g i j =
       (g i j - triangularExpRemainder (triangularLog m g) i j hij) /
         ((dslope Real.exp (Real.log (RCLike.re (g i i)))
           (Real.log (RCLike.re (g j j))) : ℝ) : 𝕜) := by
   have h := (isUpperTriangular_triangularLog m g).exp_apply_eq_dslope_mul_add
-    i j hij (fun k _ ↦ im_triangularLog_apply_diag m g k)
-  rw [exp_triangularLog hg hreal hpos, triangularLog_apply_diag, triangularLog_apply_diag,
+    i j hij (im_triangularLog_apply_diag m g i) (im_triangularLog_apply_diag m g j)
+  rw [exp_triangularLog_apply_lt g hij, triangularLog_apply_diag, triangularLog_apply_diag,
     RCLike.ofReal_re, RCLike.ofReal_re] at h
   have hq : ((dslope Real.exp (Real.log (RCLike.re (g i i)))
       (Real.log (RCLike.re (g j j))) : ℝ) : 𝕜) ≠ 0 :=
