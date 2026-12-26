@@ -60,21 +60,6 @@ namespace TauCeti
 
 variable {ι K : Type*} [Fintype ι] [Field K] [Algebra ℚ K]
 
-/-- The logarithmic derivatives of the shift ratios commute with coefficient homomorphisms. -/
-private theorem coeff_logDeriv_nahmShiftRatioUnit_map {ι R S : Type*} [Finite ι] [CommRing R]
-    [CommRing S] {A : Matrix ι ι ℤ} (hA : A.IsSymm) (φ : R →+* S) (q : Rˣ) (a : ι → ℤ) (j : ι)
-    (n : ι →₀ ℕ) :
-    coeff n (((X j : MvPowerSeries ι S) • pderiv j).logDeriv
-        (.ofMul (hA.nahmShiftRatioUnit (Units.map (φ : R →* S) q) a))) =
-      φ (coeff n (((X j : MvPowerSeries ι R) • pderiv j).logDeriv
-        (.ofMul (hA.nahmShiftRatioUnit q a)))) := by
-  have h : Units.map (map (σ := ι) φ : MvPowerSeries ι R →* MvPowerSeries ι S)
-      (hA.nahmShiftRatioUnit q a) = hA.nahmShiftRatioUnit (Units.map (φ : R →* S) q) a :=
-    Units.ext (by simp)
-  rw [← h, ← coeff_map, Derivation.logDeriv_map ((X j : MvPowerSeries ι R) • pderiv j) _
-    (T := (map φ).toSemilinearMap) (by simp [_root_.smul_apply, ← pderiv_map]),
-    RingHom.coe_toSemilinearMap]
-
 /-- The logarithmic derivative of `R_{e_j}(t, ζ)` in the variable `t j`, in terms of the residue
 potential, at the exponents `n` for which `m` divides `n j`. -/
 private theorem natCast_sq_mul_coeff_logDeriv [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.IsSymm)
@@ -162,8 +147,9 @@ private theorem exists_coeff_subst_log_formalNahmSeries_eq {A : Matrix ι ι ℤ
     rw [Polynomial.coe_pow, Polynomial.coe_add, Polynomial.coe_X, Polynomial.coe_C, add_comm,
       map_pow, ← hq, ← h, Polynomial.coe_one, map_one]
   have hj' : (n j : K) ≠ 0 := Nat.cast_ne_zero.2 hj
-  have h := (hA.coeff_logDeriv_nahmShiftRatioUnit_single hunit j n).symm
-  rw [← hpq, coeff_logDeriv_nahmShiftRatioUnit_map, hpq, hq] at h
+  have h := (hA.coeff_logDeriv_nahmShiftRatioUnit hunit (Pi.single j 1) j n).symm
+  rw [single_one_dotProduct, zpow_natCast, Units.val_pow_eq_pow_val] at h
+  rw [← hpq, ← hA.map_coeff_logDeriv_nahmShiftRatioUnit, hpq, hq] at h
   rw [← map_pow, ← map_one (HahnSeries.ofPowerSeries ℤ K), ← map_sub] at h
   -- Compare coefficients, and divide by `n j`.
   have hc := LaurentSeries.exists_eq_single_add_ofPowerSeries_iff.1
@@ -176,7 +162,7 @@ private theorem exists_coeff_subst_log_formalNahmSeries_eq {A : Matrix ι ι ℤ
   split_ifs with hdvd
   · have hm' : (m : K) ≠ 0 := Nat.cast_ne_zero.2 hm
     have h' := natCast_sq_mul_coeff_logDeriv hA hm (ζ := Units.mk0 ζ hζ0) (by simpa using hζ) hdvd
-    rw [← hpζ, coeff_logDeriv_nahmShiftRatioUnit_map] at h'
+    rw [← hpζ, ← hA.map_coeff_logDeriv_nahmShiftRatioUnit] at h'
     field_simp
     linear_combination h'
   · rw [coeff_expand_of_not_dvd m hm _ hdvd, mul_zero, mul_zero]

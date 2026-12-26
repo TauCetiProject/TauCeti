@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 
-import TauCeti.RingTheory.MvPowerSeries.Inverse
 import TauCeti.RingTheory.MvPowerSeries.Units
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
@@ -54,7 +53,6 @@ be substituted into `q_k`. The composites satisfy `w ∂ᵢ (q_k(w)) = q_{k-1}(w
 * `TauCeti.rationalPolylogSeries_zero`, `TauCeti.rationalPolylogSeries_neg_one`,
   `TauCeti.rationalPolylogSeries_one`: the closed forms in weights `0`, `-1` and `1`.
 * `TauCeti.mul_pderiv_subst_rationalPolylogSeries`: the partial derivatives of `q_k(w)`.
-* `TauCeti.map_subst_rationalPolylogSeries`: `q_k(w)` commutes with coefficient homomorphisms.
 * `TauCeti.subst_rationalPolylogSeries_one_one_sub`: `q_1(1 - f) = -log f`.
 * `TauCeti.one_sub_mul_pderiv_subst_rationalPolylogSeries_two`: the partial derivatives of
   `q_2(1 - f)`.
@@ -174,17 +172,6 @@ theorem mul_pderiv_subst_rationalPolylogSeries (k : ℤ) {w : MvPowerSeries σ A
     ← X_mul_derivative_rationalPolylogSeries, map_mul, map_X, PowerSeries.subst_mul hw,
     PowerSeries.subst_X hw, mul_assoc]
 
-/-- The composites `q_k(w)` commute with coefficient homomorphisms between `ℚ`-algebras. -/
-theorem map_subst_rationalPolylogSeries {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B)
-    (k : ℤ) {w : MvPowerSeries σ A} (hw : PowerSeries.HasSubst w) :
-    MvPowerSeries.map φ ((rationalPolylogSeries k).subst w) =
-      (rationalPolylogSeries k).subst (MvPowerSeries.map φ w) := by
-  have hw' : PowerSeries.HasSubst (MvPowerSeries.map φ w) := by
-    simpa only [PowerSeries.HasSubst, MvPowerSeries.constantCoeff_map] using hw.map φ
-  rw [← PowerSeries.subst_map_algebraMap hw, ← PowerSeries.subst_map_algebraMap hw',
-    PowerSeries.map_subst hw,
-    map_map_rationalPolylogSeries]
-
 /-- **Weight one after a substitution**: `q_1(1 - f) = -log f` for a power series `f` in several
 variables with constant coefficient `1`. -/
 theorem subst_rationalPolylogSeries_one_one_sub {f : MvPowerSeries σ A}
@@ -254,32 +241,30 @@ theorem subst_rationalPolylogSeries_two_one_sub_val_inv {u : (MvPowerSeries σ A
       -(rationalPolylogSeries 2).subst (1 - (u : MvPowerSeries σ A)) -
         (2⁻¹ : ℚ) • ((PowerSeries.log A).subst ((u : MvPowerSeries σ A) - 1)) ^ 2 := by
   -- Substitute `u - 1` for the variable in the identity for the unit `1 + X`.
-  let v : (MvPowerSeries Unit A)ˣ := MvPowerSeries.oneAddX A ()
-  have hv : (v : MvPowerSeries Unit A) = 1 + X := by
-    rw [PowerSeries.X_apply]
-    exact MvPowerSeries.val_oneAddX ()
-  have hv1 : MvPowerSeries.constantCoeff (v : MvPowerSeries Unit A) = 1 := by
-    simp [v]
+  let v : A⟦X⟧ˣ := (isUnit_iff_constantCoeff.2 (by simp) : IsUnit (1 + X : A⟦X⟧)).unit
+  have hv : (v : A⟦X⟧) = 1 + X := IsUnit.unit_spec _
+  have hv1 : constantCoeff (v : A⟦X⟧) = 1 := by simp [hv]
   have hs : PowerSeries.HasSubst ((u : MvPowerSeries σ A) - 1) :=
     .of_constantCoeff_zero (by simp [hu])
-  have hreg : 1 - (v : MvPowerSeries Unit A) ∈ nonZeroDivisors (MvPowerSeries Unit A) := by
+  have hreg : 1 - (v : A⟦X⟧) ∈ nonZeroDivisors A⟦X⟧ := by
     rw [hv, sub_add_cancel_left, ← neg_one_mul, PowerSeries.X_apply]
     exact mul_mem isUnit_one.neg.mem_nonZeroDivisors MvPowerSeries.X_mem_nonZeroDivisors
   let Φ : A⟦X⟧ →ₐ[A] MvPowerSeries σ A := PowerSeries.substAlgHom hs
   have hΦv : Φ v = u := by
     rw [hv, map_add, map_one, PowerSeries.substAlgHom_X, add_sub_cancel]
-  have hΦv' : Φ ((v⁻¹ : (MvPowerSeries Unit A)ˣ) : MvPowerSeries Unit A) =
-      ((u⁻¹ : (MvPowerSeries σ A)ˣ) : MvPowerSeries σ A) := by
+  have hΦv' : Φ ((v⁻¹ : A⟦X⟧ˣ) : A⟦X⟧) = ((u⁻¹ : (MvPowerSeries σ A)ˣ) : MvPowerSeries σ A) := by
     rw [PowerSeries.coe_substAlgHom, PowerSeries.coe_inv_eq_subst_of_coe_eq_subst hs
-      (f := v) (by simpa only [Φ, PowerSeries.coe_substAlgHom] using hΦv.symm)]
-  have hLi {w : A⟦X⟧} (hw : MvPowerSeries.constantCoeff w = 1) :
+      (by simpa only [Φ, PowerSeries.coe_substAlgHom] using hΦv.symm)]
+  have hLi {w : A⟦X⟧} (hw : constantCoeff w = 1) :
       Φ ((rationalPolylogSeries 2).subst (1 - w)) = (rationalPolylogSeries 2).subst (1 - Φ w) := by
     rw [← map_one Φ, ← map_sub, PowerSeries.coe_substAlgHom, PowerSeries.subst_comp_subst_apply
-      (.of_constantCoeff_zero (by simp [hw])) hs]
-  have hlog : Φ ((PowerSeries.log A).subst ((v : MvPowerSeries Unit A) - 1)) =
+      (.of_constantCoeff_zero' (by simp [hw])) hs]
+  have hlog : Φ ((PowerSeries.log A).subst ((v : A⟦X⟧) - 1)) =
       (PowerSeries.log A).subst ((u : MvPowerSeries σ A) - 1) := by
     rw [← hΦv, ← map_one Φ, ← map_sub, PowerSeries.coe_substAlgHom,
-      PowerSeries.subst_comp_subst_apply (.of_constantCoeff_zero (by simp [hv1])) hs]
+      PowerSeries.subst_comp_subst_apply (.of_constantCoeff_zero' (by simp [hv1])) hs]
+  -- The identity for `v` is an instance of the one in several variables: `A⟦X⟧` and its constant
+  -- coefficient are by definition those of `MvPowerSeries Unit A`.
   have h := congrArg Φ
     (subst_rationalPolylogSeries_two_one_sub_val_inv_of_mem_nonZeroDivisors hv1 hreg)
   rwa [hLi (MvPowerSeries.constantCoeff_val_inv_eq_one hv1), hΦv', map_sub, map_neg, hLi hv1, hΦv,

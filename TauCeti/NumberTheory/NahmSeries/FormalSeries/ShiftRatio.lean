@@ -58,8 +58,8 @@ solution `z` (`TauCeti.deformedNahmSolution`).
 
 * `Matrix.IsSymm.nahmShiftRatio_mul_formalNahmSeries`: `R_a * F_A = σ^a F_A`, when every `1 - q ^ n`
   with `n > 0` is a unit.
-* `Matrix.IsSymm.coeff_logDeriv_nahmShiftRatioUnit_single`: the logarithmic form of this equation
-  for the unit vectors, `Θ_j R_{e_j} / R_{e_j} = (σ_j - 1) Θ_j log F_A` with `Θ_j = t j * ∂/∂t j`.
+* `Matrix.IsSymm.coeff_logDeriv_nahmShiftRatioUnit`: the logarithmic form of this equation,
+  `Θ_i R_a / R_a = (σ^a - 1) Θ_i log F_A` with `Θ_i = t i * ∂/∂t i`.
 * `Matrix.IsSymm.eq_nahmShiftRatio_iff`: the characterization by the equations above.
 * `Matrix.IsSymm.coeff_nahmShiftRatio_mem`, `Matrix.IsSymm.map_nahmShiftRatio`: integrality, and
   specialization along ring homomorphisms.
@@ -418,6 +418,20 @@ theorem val_inv_nahmShiftRatioUnit (a : ι → ℤ) :
       torusScale q a (hA.nahmShiftRatio q (-a)) :=
   (rfl)
 
+/-- The logarithmic derivatives of the shift ratios for the Euler operators `X i * ∂ i` commute with
+coefficient homomorphisms. -/
+theorem map_coeff_logDeriv_nahmShiftRatioUnit (φ : R →+* S) (a : ι → ℤ) (i : ι) (n : ι →₀ ℕ) :
+    φ (coeff n (((X i : MvPowerSeries ι R) • pderiv i).logDeriv
+        (.ofMul (hA.nahmShiftRatioUnit q a)))) =
+      coeff n (((X i : MvPowerSeries ι S) • pderiv i).logDeriv
+        (.ofMul (hA.nahmShiftRatioUnit (Units.map (φ : R →* S) q) a))) := by
+  have h : Units.map (MvPowerSeries.map (σ := ι) φ : MvPowerSeries ι R →* MvPowerSeries ι S)
+      (hA.nahmShiftRatioUnit q a) = hA.nahmShiftRatioUnit (Units.map (φ : R →* S) q) a :=
+    Units.ext (by simp)
+  rw [← h, ← coeff_map, Derivation.logDeriv_map ((X i : MvPowerSeries ι R) • pderiv i) _
+    (T := (MvPowerSeries.map φ).toSemilinearMap) (by simp [_root_.smul_apply, ← pderiv_map]),
+    RingHom.coe_toSemilinearMap]
+
 variable {q} in
 /-- If `q ^ m = 1`, then `a ↦ R_{m a}` is multiplicative with values in the units. -/
 theorem nahmShiftRatioUnit_nsmul_add {m : ℕ} (hq : q ^ m = 1) (a b : ι → ℤ) :
@@ -443,24 +457,24 @@ theorem nahmShiftRatio_mul_formalNahmSeries (hq : ∀ n, IsUnit (1 - (q : R) ^ (
       (quotient_system hA hq hG)) a
   rw [← h, mul_assoc, mul_comm _ (formalNahmSeries A q), hG, mul_one]
 
-/-- **The logarithmic form of the first order `q`-difference equation** `σ_j F_A = R_{e_j} F_A`: the
-coefficients of the logarithmic derivative of `R_{e_j}` for the Euler operator `X j * ∂ j`, in terms
-of those of `log F_A`. -/
-theorem coeff_logDeriv_nahmShiftRatioUnit_single [DecidableEq ι] [Algebra ℚ R]
-    (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1))) (j : ι) (n : ι →₀ ℕ) :
-    coeff n (((X j : MvPowerSeries ι R) • pderiv j).logDeriv
-        (.ofMul (hA.nahmShiftRatioUnit q (Pi.single j 1)))) =
-      ((q : R) ^ n j - 1) *
-        (n j * coeff n ((PowerSeries.log R).subst (formalNahmSeries A q - 1))) := by
+/-- **The logarithmic form of the `q`-difference equation** `σ^a F_A = R_a F_A`: the coefficients of
+the logarithmic derivative of `R_a` for the Euler operator `X i * ∂ i`, in terms of those of
+`log F_A`. -/
+theorem coeff_logDeriv_nahmShiftRatioUnit [Algebra ℚ R]
+    (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1))) (a : ι → ℤ) (i : ι) (n : ι →₀ ℕ) :
+    coeff n (((X i : MvPowerSeries ι R) • pderiv i).logDeriv
+        (.ofMul (hA.nahmShiftRatioUnit q a))) =
+      (((q ^ (a ⬝ᵥ fun k ↦ (n k : ℤ)) : Rˣ) : R) - 1) *
+        (n i * coeff n ((PowerSeries.log R).subst (formalNahmSeries A q - 1))) := by
   obtain ⟨F, hF⟩ : IsUnit (formalNahmSeries A q) := isUnit_iff_constantCoeff.2 (by simp)
-  have hσ : Units.map (torusScale q (Pi.single j 1) : MvPowerSeries ι R →* MvPowerSeries ι R) F =
-      hA.nahmShiftRatioUnit q (Pi.single j 1) * F :=
+  have hσ : Units.map (torusScale q a : MvPowerSeries ι R →* MvPowerSeries ι R) F =
+      hA.nahmShiftRatioUnit q a * F :=
     Units.ext (by simp [hF, hA.nahmShiftRatio_mul_formalNahmSeries hq])
-  have hn := congrArg (coeff n) (logDeriv_map_torusScale q (Pi.single j 1) j F)
-  have hlog : coeff n (((X j : MvPowerSeries ι R) • pderiv j).logDeriv (.ofMul F)) =
-      n j * coeff n ((PowerSeries.log R).subst (formalNahmSeries A q - 1)) := by
+  have hn := congrArg (coeff n) (logDeriv_map_torusScale q a i F)
+  have hlog : coeff n (((X i : MvPowerSeries ι R) • pderiv i).logDeriv (.ofMul F)) =
+      n i * coeff n ((PowerSeries.log R).subst (formalNahmSeries A q - 1)) := by
     rw [PowerSeries.smul_pderiv_logDeriv_ofMul _ (by simp [hF]), coeff_X_mul_pderiv, hF]
-  rw [hσ, ofMul_mul, map_add, map_add, coeff_torusScale_single, hlog] at hn
+  rw [hσ, ofMul_mul, map_add, map_add, coeff_torusScale_eq_zpow_dotProduct, hlog] at hn
   linear_combination hn
 
 /-- If `q ^ m = 1`, then `R_{m a}` is the product of the integer powers `R_{m e_i} ^ a i`. -/

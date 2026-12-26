@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NahmSeries.DeformedSolution
 public import TauCeti.RingTheory.PowerSeries.Polylog
+import Mathlib.Algebra.Algebra.Hom.Rat
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
@@ -399,7 +400,9 @@ private theorem ringHom_nahmResiduePotential (Φ : MvPowerSeries ι R →+* MvPo
 theorem map_nahmResiduePotential (φ : R →+* S) (A : Matrix ι ι ℤ) :
     map φ (nahmResiduePotential R A) = nahmResiduePotential S A := by
   rw [ringHom_nahmResiduePotential (map φ)
-    (fun w hw ↦ map_subst_rationalPolylogSeries φ 2 (.of_constantCoeff_zero hw))
+    (fun w hw ↦ PowerSeries.algHom_subst (mapAlgHom (σ := ι) φ.toRatAlgHom)
+      (.of_constantCoeff_zero hw)
+      (.of_constantCoeff_zero ((constantCoeff_map φ w).trans (by simp [hw]))) _)
     (fun w hw ↦ by rw [PowerSeries.map_subst (.of_constantCoeff_zero hw), PowerSeries.map_log]),
     nahmResiduePotential_def]
   simp only [map_deformedNahmSolution]
