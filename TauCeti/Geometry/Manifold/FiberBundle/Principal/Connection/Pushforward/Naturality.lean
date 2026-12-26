@@ -92,10 +92,10 @@ variable {B G H : Type*}
 
 section Lift
 
-variable [CompleteSpace EG] [CompleteSpace EH] {γ : ℝ → B} {s t : ℝ}
+variable [CompleteSpace EG] {γ : ℝ → B} {s t : ℝ}
   {p : ManifoldTotalSpace G P}
 
-omit [CompleteSpace EG] [CompleteSpace EH] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+omit [CompleteSpace EG] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] in
 /-- If `f^* A' = dφ ∘ A`, then `f` carries the horizontal vectors of `A` to horizontal vectors of
 `A'`. -/
@@ -122,7 +122,8 @@ theorem fiberwiseMap_horizontalLift (hA : IsConnectionForm A) (hA' : IsConnectio
     fiberwiseMap f (horizontalLift A γ s p t) =
       horizontalLift A' γ s (fiberwiseMap (F := G) (F' := H) f p) t :=
   -- `f` lies over the identity of `B`, and `id ∘ γ` is `γ` by definition.
-  hA.apply_horizontalLift_of_mfderiv_mem (h := id) hA' hf (proj_fiberwiseMap f)
+  hA.apply_horizontalLift_of_mfderiv_mem (h := id) hA' (hf.mdifferentiable (by simp))
+    (proj_fiberwiseMap f)
     (mfderiv_fiberwiseMap_mem_horizontalDistribution hAA') hγ hp t
 
 /-- **Holonomy along an equivariant map**: if `f` is equivariant along `φ` and `f^* A' = dφ ∘ A`,
@@ -135,7 +136,7 @@ theorem holonomy_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm 
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (hts : γ t = γ s) :
     holonomy A' γ s t (fiberwiseMap (F := G) (F' := H) f p) = φ (holonomy A γ s t p) :=
   -- As above, `f` lies over the identity of `B`.
-  hA.holonomy_apply_of_mfderiv_mem (h := id) hA' hf
+  hA.holonomy_apply_of_mfderiv_mem (h := id) hA' (hf.mdifferentiable (by simp))
     (fun g x ↦ ManifoldTotalSpace.fiberwiseMap_smul (fun b p a ↦ hfφ b p a.unop) (op g) x)
     (proj_fiberwiseMap f) (mfderiv_fiberwiseMap_mem_horizontalDistribution hAA') hγ hp hts
 
@@ -143,7 +144,8 @@ theorem holonomy_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm 
 one-forms on `P` and `Q` with `f^* η = L ∘ b` for a linear map `L : 𝔤 → 𝔥`. The horizontal period of
 `η` along a `C²` path, based at `f(p)`, is the image under `L` of the horizontal period of `b` based
 at `p`. -/
-theorem horizontalPeriod_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+theorem horizontalPeriod_fiberwiseMap [CompleteSpace EH]
+    (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hAA' : SmoothForm.mpullback _ hf A' =
       SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
     {L : EG →L[ℝ] EH} {b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
@@ -159,7 +161,7 @@ theorem horizontalPeriod_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnect
     (hA.contMDiff_horizontalLift le_rfl (hγ.of_le (by norm_cast)) hp) s t
   rw [horizontalPeriod_def, horizontalPeriod_def, hlift, ← pathIntegral_mpullback _
     (fun _ _ ↦ (hf _).mdifferentiableAt (by simp))
-    (fun _ _ ↦ hA.mdifferentiable_horizontalLift hγ hp _), pathIntegral_def, pathIntegral_def,
+    (fun _ _ ↦ mdifferentiable_horizontalLift A γ s p _), pathIntegral_def, pathIntegral_def,
     ← L.intervalIntegral_comp_comm hint]
   refine intervalIntegral.integral_congr fun τ _ ↦ ?_
   rw [mpullback_apply, ← SmoothForm.mpullback_apply _ hf, hη, SmoothForm.coe_mapCoeff,

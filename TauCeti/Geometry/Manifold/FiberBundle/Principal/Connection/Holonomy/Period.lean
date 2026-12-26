@@ -233,10 +233,10 @@ theorem horizontalPeriod_gaugeCovariantDeriv (hA : IsConnectionForm A)
       pathIntegral (mextDeriv ξ.val) (horizontalLift A γ s p) s t := by
     rw [horizontalPeriod_def, pathIntegral_def, pathIntegral_def]
     refine intervalIntegral.integral_congr fun τ _ ↦ ?_
-    rw [gaugeCovariantDeriv_val, hA.apply_curveVelocity_horizontalLift_eq_zero hγ hp τ, map_zero]
+    rw [gaugeCovariantDeriv_val, apply_curveVelocity_horizontalLift_eq_zero A γ s p τ, map_zero]
     exact add_zero _
   rw [hd, pathIntegral_mextDeriv (ξ.isSmoothForm.of_le (by simp))
-    (hA.contMDiff_one_horizontalLift hγ hp), hA.horizontalLift_self hγ hp]
+    (hA.contMDiff_one_horizontalLift hγ hp), horizontalLift_self]
 
 /-- **Horizontal periods of covariant derivatives along loops are group coboundaries.** For a
 `C²` path with `γ t = γ s` and a tensorial zero-form `ξ`, a section of the adjoint bundle, the

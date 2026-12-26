@@ -118,9 +118,9 @@ private theorem exists_continuousAt_horizontalLift_eq_op_smul (hA : ∀ x, IsCon
     have h₀ : ContinuousAt (fun q : X × ℝ ↦ a x₀ q.2) (x₀, u) :=
       ((ha x₀).continuous.comp continuous_snd).continuousAt
     exact (h₀.dist (hac u)).eventually_lt continuousAt_const (by simpa using hε)
-  · have h := (hA x).horizontalLift_op_smul_eq_op_rightEvolution_smul hγ₂
-      (hσ.of_le (by norm_num)) hσγ (ha x) (fun _ ↦ rfl) s 1
-    rw [op_one, one_smul, show σ s = p₀ from (hA x₀).horizontalLift_self hγ₂ hp₀] at h
+  · have h := (hA x).horizontalLift_op_smul_eq_op_rightEvolution_smul
+      (hσ.mdifferentiable (by norm_num)) hσγ (ha x) (fun _ ↦ rfl) s 1
+    rw [op_one, one_smul, show σ s = p₀ from horizontalLift_self _ _ _ _] at h
     simpa using congrFun h t
 
 /-- **Parallel transport depends continuously on the connection.** Let `A x` be connection forms

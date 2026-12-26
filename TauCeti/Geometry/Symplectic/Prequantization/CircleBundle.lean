@@ -43,7 +43,7 @@ by a form from the base, and it is a connection form
   `σ / ℏ` (`TauCeti.curvaturePairing_exactPrequantumConnectionForm`). This is `da = π^* (σ / ℏ)`.
 * **Change of primitive.** Replacing `θ` by `θ + β` translates `a` by `-π^* β / ℏ`
   (`TauCeti.exactPrequantumConnectionForm_add`).
-* **Parallel transport and holonomy.** The horizontal lift of a `C²` path `γ` through
+* **Parallel transport and holonomy.** The horizontal lift of a `C¹` path `γ` through
   `(γ s, z)` is `t ↦ (γ t, z exp (i ∫_s^t θ / ℏ))`
   (`TauCeti.horizontalLift_exactPrequantumConnectionForm`). Its fibre coordinate is `z` times the
   inverse of the transport phase `exp (-i ∫_s^t θ / ℏ)` of the exact prequantum line
@@ -281,30 +281,29 @@ private theorem isHorizontalMap_exactPrequantumConnectionForm {γ : ℝ → M} {
     (mapCoeff_smul_apply_mfderiv θ ℏ v _ _ (congrFun hproj u) rfl).symm
 
 variable {θ ℏ} in
-/-- **Horizontal lifts on the exact prequantum circle bundle.** The horizontal lift of a `C²` path
+/-- **Horizontal lifts on the exact prequantum circle bundle.** The horizontal lift of a `C¹` path
 `γ` through `(γ s, z)` is `t ↦ (γ t, z exp (i ∫_s^t θ / ℏ))`: the fibre coordinate is multiplied by
 the inverse of the transport phase of the exact prequantum line. -/
 theorem horizontalLift_exactPrequantumConnectionForm {γ : ℝ → M}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) I 2 γ) (s : ℝ) (z : Circle) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (s : ℝ) (z : Circle) (t : ℝ) :
     PrincipalBundle.horizontalLift (exactPrequantumConnectionForm θ ℏ) γ s ((D).symm (γ s, z)) t =
       (D).symm (γ t, z * (exactPrequantumTransport θ ℏ γ s t)⁻¹) := by
   set φ : ℝ → ℝ := fun u ↦ pathIntegral θ.val γ s u / ℏ
-  have hγ1 : ContMDiff 𝓘(ℝ, ℝ) I 1 γ := hγ.of_le (by norm_num)
   have hφ (u : ℝ) : HasDerivAt φ (θ.val (γ u) ![Manifold.curveVelocity I γ u] / ℏ) u := by
-    have h := (θ.isSmoothForm.of_le (m := 0) bot_le).continuous_apply_curveVelocity hγ1
+    have h := (θ.isSmoothForm.of_le (m := 0) bot_le).continuous_apply_curveVelocity hγ
     simpa only [φ, pathIntegral_def, Matrix.vec_single_eq_const] using
       (h.integral_hasStrictDerivAt s u).hasDerivAt.div_const ℏ
   have hp : MDifferentiable 𝓘(ℝ, ℝ) (I.prod (𝓡 1))
       fun u ↦ (D).symm (γ u, z * Circle.exp (φ u)) := fun u ↦
     ((D).symm.contMDiff.mdifferentiableAt (by simp)).comp u
-      (((hγ1 u).mdifferentiableAt one_ne_zero).prodMk
+      (((hγ u).mdifferentiableAt one_ne_zero).prodMk
         ((mdifferentiable_mul_left (I := 𝓡 1) _).comp u
           (((contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero).comp u
             (hφ u).differentiableAt.mdifferentiableAt)))
   have hproj (u : ℝ) : ManifoldTotalSpace.proj Circle (Bundle.Trivial M Circle)
       ((D).symm (γ u, z * Circle.exp (φ u))) = γ u :=
     ManifoldTotalSpace.proj_diffeomorphProd_symm ∞ I (𝓡 1) _
-  have hlift := (isConnectionForm_exactPrequantumConnectionForm θ ℏ).eq_horizontalLift hγ hp
+  have hlift := (isConnectionForm_exactPrequantumConnectionForm θ ℏ).eq_horizontalLift hp
     (isHorizontalMap_exactPrequantumConnectionForm θ ℏ hφ z hp) hproj s
   have hs : z * Circle.exp (φ s) = z := by simp [φ]
   rw [hs] at hlift
@@ -314,7 +313,7 @@ variable {θ ℏ} in
 /-- **Holonomy of the exact prequantum connection.** On a loop, the holonomy of the principal
 connection is the inverse `exp (i ∮ θ / ℏ)` of the line holonomy `exp (-i ∮ θ / ℏ)` of the exact
 prequantum line. -/
-theorem holonomy_exactPrequantumConnectionForm {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 2 γ)
+theorem holonomy_exactPrequantumConnectionForm {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ)
     {s t : ℝ} (hts : γ t = γ s) (z : Circle) :
     PrincipalBundle.holonomy (exactPrequantumConnectionForm θ ℏ) γ s t ((D).symm (γ s, z)) =
       (exactPrequantumTransport θ ℏ γ s t)⁻¹ := by

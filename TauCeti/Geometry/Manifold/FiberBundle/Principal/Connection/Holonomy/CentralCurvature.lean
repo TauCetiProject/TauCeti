@@ -147,7 +147,7 @@ structure IsFlatCompanion (β : EG →L[ℝ] EG →L[ℝ] EG) (β' : EH →L[ℝ
 
 namespace IsFlatCompanion
 
-variable [PrincipalBundle G P] [PrincipalBundle H Q] [CompleteSpace EG] [CompleteSpace EH]
+variable [PrincipalBundle G P] [PrincipalBundle H Q] [CompleteSpace EH]
   (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A')) Hᵐᵒᵖ) {b₀ : B}
   {x₀ : ManifoldTotalSpace G P} (hx₀ : proj H Q (fiberwiseMap f x₀) = b₀)
 
@@ -157,6 +157,8 @@ theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ 
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
     WithHorizontalLeafTopology.holonomy hp _ hx₀ (FundamentalGroup.ofCurve hc.continuous hs ht) =
       φ (holonomy A c s t x₀) := by
+  have : CompleteSpace EG :=
+    ContinuousLinearMap.HasLeftInverse.completeSpace (L := N) ⟨r, h.retract⟩
   rw [WithHorizontalLeafTopology.holonomy_ofCurve h.isConnectionForm' hp hx₀ hc hs ht]
   exact h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul
     hc (by rw [hs, ← hx₀, proj_fiberwiseMap]) (ht.trans hs.symm)

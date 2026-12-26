@@ -23,7 +23,7 @@ compares the two connections.
   this way from exactly one section, which gives a complex linear equivalence between sections
   and equivariant functions (`TauCeti.circleEquivariantFunctionEquiv`). It preserves smoothness
   in both directions, at every order (`TauCeti.contMDiff_circleEquivariantFunction_iff`).
-* **Parallel transport.** Along the horizontal lift of a `C²` path `γ` through `(γ t₀, z)`, the
+* **Parallel transport.** Along the horizontal lift of a `C¹` path `γ` through `(γ t₀, z)`, the
   equivariant function of `s` is `z τ⁻¹ s(γ t)`, where `τ` is the transport phase of the line
   along `γ` (`TauCeti.circleEquivariantFunction_horizontalLift`). So `s♯` takes the same value at
   the two ends of the lift exactly when `s(γ t)` is the transport of `s(γ t₀)`
@@ -270,12 +270,12 @@ variable [IsManifold I ∞ M]
 /-- The identification of the trivial circle bundle with the product `M × U(1)`. -/
 local notation "D" => ManifoldTotalSpace.diffeomorphProd ∞ M Circle I (𝓡 1)
 
-/-- **Equivariant functions along horizontal lifts.** Along the horizontal lift of a `C²` path `γ`
+/-- **Equivariant functions along horizontal lifts.** Along the horizontal lift of a `C¹` path `γ`
 through `(γ t₀, z)` for the exact prequantum connection `a = dt - π^* θ / ℏ`, the equivariant
 function of a section `s` is `z τ⁻¹ s(γ t)`, where `τ = exp (-i ∫_{t₀}^t θ / ℏ)` is the transport
 phase of the exact prequantum line along `γ` (`TauCeti.exactPrequantumTransport`). -/
 theorem circleEquivariantFunction_horizontalLift (θ : SmoothForm I M ℝ 1) (ℏ : ℝ) (s : M → ℂ)
-    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 2 γ) (t₀ : ℝ) (z : Circle) (t : ℝ) :
+    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (t₀ : ℝ) (z : Circle) (t : ℝ) :
     circleEquivariantFunction s
         (PrincipalBundle.horizontalLift (exactPrequantumConnectionForm θ ℏ) γ t₀
           ((D).symm (γ t₀, z)) t) =
@@ -285,11 +285,11 @@ theorem circleEquivariantFunction_horizontalLift (θ : SmoothForm I M ℝ 1) (�
     Circle.coe_mul]
 
 /-- **Parallel transport as constancy along horizontal lifts.** The equivariant function of a
-section `s` takes the same value at the two ends of the horizontal lift of a `C²` path `γ`, from
+section `s` takes the same value at the two ends of the horizontal lift of a `C¹` path `γ`, from
 `t₀` to `t`, exactly when `s(γ t)` is the transport `τ s(γ t₀)` of `s(γ t₀)` along `γ` in the exact
 prequantum line. -/
 theorem circleEquivariantFunction_horizontalLift_eq_iff (θ : SmoothForm I M ℝ 1) (ℏ : ℝ)
-    (s : M → ℂ) {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 2 γ) (t₀ : ℝ) (z : Circle) (t : ℝ) :
+    (s : M → ℂ) {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (t₀ : ℝ) (z : Circle) (t : ℝ) :
     circleEquivariantFunction s
         (PrincipalBundle.horizontalLift (exactPrequantumConnectionForm θ ℏ) γ t₀
           ((D).symm (γ t₀, z)) t) = circleEquivariantFunction s ((D).symm (γ t₀, z)) ↔

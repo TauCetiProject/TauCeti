@@ -399,11 +399,11 @@ theorem liftPath_apply_eq_mk_horizontalLift (hA : IsConnectionForm A)
   have hx₀c : ManifoldTotalSpace.proj G P x₀ = c 0 := by simpa [hγc] using hx₀.symm
   have hcont :
       Continuous fun t : I ↦ (⟨horizontalLift A c 0 x₀ t⟩ : WithHorizontalLeafTopology A) :=
-    (continuous_mk_of_isHorizontalMap hA (hA.mdifferentiable_horizontalLift hc hx₀c)
-      (hA.isHorizontalMap_horizontalLift hc hx₀c)).comp continuous_subtypeVal
+    (continuous_mk_of_isHorizontalMap hA (mdifferentiable_horizontalLift A c 0 x₀)
+      (isHorizontalMap_horizontalLift A c 0 x₀)).comp continuous_subtypeVal
   have h := (hp.eq_liftPath_iff hx₀ (Γ := fun t : I ↦ ⟨horizontalLift A c 0 x₀ t⟩)).2
     ⟨hcont, funext fun t ↦ by simp [hA.proj_horizontalLift hc hx₀c, hγc],
-      by simp [hA.horizontalLift_self hc hx₀c]⟩
+      by simp⟩
   exact (congrFun h t).symm
 
 end Transport
@@ -533,7 +533,7 @@ theorem holonomy_ofCurve (hA : IsConnectionForm A)
   have h₁ : φ 1 = t := by simp [hφ]
   rw [FundamentalGroup.ofCurve_eq_fromPath, holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀
       (hγ.comp hφs.contMDiff) fun _ ↦ rfl,
-    hA.holonomy_comp hγ hφs (by rw [h₀, hs, hx₀]), h₀, h₁]
+    hA.holonomy_comp hγ (hφs.differentiable (by simp)) (by rw [h₀, hs, hx₀]), h₀, h₁]
 
 /-- **Every holonomy of a `C²` loop is a value of the holonomy representation.** Every element
 of the holonomy set `holonomySet A x₀` of `C²` loops based at `x₀` lies in the range of the

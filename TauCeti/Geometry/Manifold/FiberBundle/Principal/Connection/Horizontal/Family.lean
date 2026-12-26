@@ -148,10 +148,8 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
     have hi := contDiff_prodMk_right (𝕜 := ℝ) (n := ∞) (F := ℝ) c
     have hσc : ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) ∞ fun u ↦ σ (c, u) :=
       hσ.comp_contMDiff hi.contMDiff fun u ↦ ⟨hcW, mem_univ u⟩
-    have hΓc : ContMDiff 𝓘(ℝ, ℝ) IB 2 (Γ c) :=
-      (hΓ.comp_contMDiff hi.contMDiff fun u ↦ ⟨hcW, mem_univ u⟩).of_le (by norm_cast)
-    rw [hSk c hcW, hA.horizontalLift_op_smul_eq_op_rightEvolution_smul (a := a c) hΓc
-      (hσc.of_le (by norm_cast)) (fun u ↦ proj_preferredSection (hΓe c hcW u))
+    rw [hSk c hcW, hA.horizontalLift_op_smul_eq_op_rightEvolution_smul (a := a c)
+      (hσc.mdifferentiable (by simp)) (fun u ↦ proj_preferredSection (hΓe c hcW u))
       ((ha'.comp hi).of_le (by norm_cast))
       (fun u ↦ haα ⟨hc, mem_univ u⟩)]
   exact (((hL (c₀, t₀) ⟨hc₀, mem_univ _⟩).contMDiffAt (hWU.mem_nhds ⟨hc₀, mem_univ _⟩)

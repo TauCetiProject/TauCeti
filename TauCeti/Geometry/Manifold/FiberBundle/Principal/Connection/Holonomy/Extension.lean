@@ -205,7 +205,7 @@ theorem horizontalExtension_op_smul_self (k : G) :
     horizontalExtension A x₀ c (op k • x₀) = c k :=
   -- Use the constant path, along which `x₀` is its own transport.
   horizontalExtension_eq_of_rest hA hc (γ := fun _ ↦ proj G P x₀) contMDiff_const (fun _ _ ↦ rfl)
-    (fun _ _ ↦ by rw [ManifoldTotalSpace.proj_smul]) (by rw [hA.horizontalLift_const rfl])
+    (fun _ _ ↦ by rw [ManifoldTotalSpace.proj_smul]) (by rw [hA.horizontalLift_const])
 
 /-- **The horizontal extension at `x₀`** is `c 1`. -/
 theorem horizontalExtension_self : horizontalExtension A x₀ c x₀ = c 1 := by
@@ -316,8 +316,8 @@ theorem mfderiv_horizontalExtension_apply_eq_zero (hc₁ : ContMDiff IG IF 1 c)
   have hγ2 : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_cast)
   have hx : proj G P x = γ 0 := hγ0.symm
   set L := horizontalLift A γ 0 x
-  have hLd := hA.mdifferentiable_horizontalLift hγ2 hx
-  have hL0 : L 0 = x := hA.horizontalLift_self hγ2 hx
+  have hLd := mdifferentiable_horizontalLift A γ 0 x
+  have hL0 : L 0 = x := horizontalLift_self _ _ _ _
   -- The velocity of `L` at `0` is `v`, the horizontal vector over `dπ v`.
   have hLv : mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1 = v :=
     hA.mfderiv_horizontalLift_self_apply_one hγ2 hx hv hvel

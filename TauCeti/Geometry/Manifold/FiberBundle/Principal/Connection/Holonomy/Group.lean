@@ -185,7 +185,7 @@ private theorem exists_rest (hA : IsConnectionForm A) {γ : ℝ → B} {s t : �
   refine ⟨_, hγ.comp_smoothTransition s t,
     fun τ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hs,
     fun τ hτ ↦ (comp_smoothTransition_of_one_le γ s t hτ).trans ht, fun p hp ↦ ?_, ?_⟩
-  · rw [hA.holonomy_comp hγ hφ (by simpa [hs] using hp)]
+  · rw [hA.holonomy_comp hγ (hφ.differentiable (by simp)) (by simpa [hs] using hp)]
     simp
   · rw [FundamentalGroup.ofCurve_comp hγ.continuous hφ.continuous]
     congr 1 <;> simp
@@ -229,7 +229,7 @@ theorem coe_holonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G
           (curveConcat_eq_of_one_le h₁₁ le_rfl).trans
             (curveConcat_eq_of_nonpos h₂₀ le_rfl).symm, rfl⟩
       one_mem' := mem_holonomySet.2 ⟨fun _ ↦ proj G P x₀, 0, 0, contMDiff_const, rfl, rfl,
-        hA.holonomy_self contMDiff_const rfl⟩
+        holonomy_self _ _ _ _⟩
       inv_mem' := fun {a} ha ↦ by
         obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 ha
         exact mem_holonomySet.2 ⟨γ, t, s, hγ, hts.trans hs, hts.symm,
@@ -258,7 +258,7 @@ theorem coe_restrictedHolonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTo
         rw [FundamentalGroup.ofCurve_curveConcat hγ₂.continuous hγ₁.continuous h₂₁ h₁₀
           (h₂₀ 0 le_rfl) (h₁₁ 1 le_rfl), hcl₁, hcl₂, mul_one]
       one_mem' := ⟨fun _ ↦ proj G P x₀, 0, 0, contMDiff_const, rfl, rfl,
-        FundamentalGroup.ofCurve_self _ _, hA.holonomy_self contMDiff_const rfl⟩
+        FundamentalGroup.ofCurve_self _ _, holonomy_self _ _ _ _⟩
       inv_mem' := fun {a} ha ↦ by
         obtain ⟨γ, s, t, hγ, hs, ht, hcl, rfl⟩ := ha
         exact ⟨γ, t, s, hγ, ht, hs, by rw [FundamentalGroup.ofCurve_symm _ hs ht, hcl, inv_one],
@@ -402,7 +402,7 @@ theorem holonomyGroup_horizontalLift (hA : IsConnectionForm A) {γ : ℝ → B}
       fun τ hτ ↦ comp_smoothTransition_of_one_le γ s t hτ
   refine congrArg Subgroup.closure (subset_antisymm (key hx₀ t) ?_)
   have h := key (hA.proj_horizontalLift hγ hx₀ t) s
-  rwa [hA.horizontalLift_horizontalLift hγ hx₀ t, hA.horizontalLift_self hγ hx₀] at h
+  rwa [hA.horizontalLift_horizontalLift hγ hx₀ t, horizontalLift_self] at h
 
 /-- **Over a connected base the holonomy groups are conjugate**: for any two points `x₀` and `y` of
 the total space, the holonomy group at `y` is a conjugate `g Hol(x₀) g⁻¹` of the holonomy group at
@@ -419,6 +419,7 @@ theorem exists_holonomyGroup_eq_smul [PreconnectedSpace B] (hA : IsConnectionFor
 
 end IsConnectionForm
 
+omit [CompleteSpace EG] in
 /-- **A global horizontal section has trivial holonomy**: if `A` has a horizontal section over the
 whole base, its holonomy group at every point is trivial. -/
 theorem IsHorizontalSectionOn.holonomyGroup_eq_bot
@@ -428,7 +429,8 @@ theorem IsHorizontalSectionOn.holonomyGroup_eq_bot
   rw [holonomyGroup_def, Subgroup.closure_eq_bot_iff]
   intro _ hh
   obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
-  exact mem_singleton_iff.2 (hσ.holonomy_eq_one hA isOpen_univ hγ (fun _ ↦ mem_univ _) hts hs.symm)
+  exact mem_singleton_iff.2 (hσ.holonomy_eq_one hA isOpen_univ
+    (hγ.mdifferentiable (by simp)) (fun _ ↦ mem_univ _) hts hs.symm)
 
 section Flat
 

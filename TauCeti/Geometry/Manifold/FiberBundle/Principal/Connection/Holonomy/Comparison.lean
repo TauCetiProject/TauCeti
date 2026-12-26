@@ -237,8 +237,8 @@ private theorem holonomyComparison_horizontalLift {y : ManifoldTotalSpace G P'} 
 private theorem holonomyComparison_self : holonomyComparison A A' x₀ x₀' g x₀' = op g • x₀ := by
   have h := holonomyComparison_eq hA hA' hx hhol (γ := fun _ ↦ proj G P' x₀') (y := x₀') (k := 1)
     contMDiff_const (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-    (by rw [hA'.horizontalLift_const rfl, op_one, one_smul])
-  rwa [mul_one, hA.horizontalLift_const hx] at h
+    (by rw [hA'.horizontalLift_const, op_one, one_smul])
+  rwa [mul_one, hA.horizontalLift_const] at h
 
 /-- **The comparison map in the opposite direction is its inverse.** -/
 private theorem holonomyComparison_holonomyComparison (y : ManifoldTotalSpace G P') :
@@ -310,10 +310,8 @@ private theorem mfderiv_holonomyComparison_mem {x : ManifoldTotalSpace G P'}
   rw [Manifold.curveVelocity_apply] at hvel
   have hγ2 : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_cast)
   have hx' : proj G P' x = γ 0 := hγ0.symm
-  have hΦx : proj G P (holonomyComparison A A' x₀ x₀' g x) = γ 0 :=
-    (proj_holonomyComparison hA hA' hx x).trans hx'
   set L := horizontalLift A' γ 0 x
-  have hL0 : L 0 = x := hA'.horizontalLift_self hγ2 hx'
+  have hL0 : L 0 = x := horizontalLift_self _ _ _ _
   -- The velocity of `L` at `0` is `v`, and `Φ ∘ L` is the `A`-horizontal lift through `Φ x`.
   have hLv : mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1 = v :=
     hA'.mfderiv_horizontalLift_self_apply_one hγ2 hx' hv hvel
@@ -323,12 +321,13 @@ private theorem mfderiv_holonomyComparison_mem {x : ManifoldTotalSpace G P'}
   have hΦd : MDifferentiableAt (IB.prod IG) (IB.prod IG) (holonomyComparison A A' x₀ x₀' g)
       (L 0) :=
     (contMDiff_holonomyComparison hA hA' hx hhol (L 0)).mdifferentiableAt (by simp)
-  have hchain := mfderiv_comp_apply 0 hΦd (hA'.mdifferentiable_horizontalLift hγ2 hx' 0) 1
+  have hchain := mfderiv_comp_apply 0 hΦd (mdifferentiable_horizontalLift A' γ 0 x 0) 1
   rw [hΦL, hLv, hL0] at hchain
-  have hmem := (hA.isHorizontalMap_horizontalLift hγ2 hΦx).mfderiv_mem 0 1
+  have hmem := (isHorizontalMap_horizontalLift A γ 0
+    (holonomyComparison A A' x₀ x₀' g x)).mfderiv_mem 0 1
   -- Tangent spaces at all points are the model space, so the velocity of the lift at its starting
   -- point `Φ x` is a vector at `Φ x`.
-  rw [hA.horizontalLift_self hγ2 hΦx] at hmem
+  rw [horizontalLift_self] at hmem
   rw [← hchain]
   exact hmem
 

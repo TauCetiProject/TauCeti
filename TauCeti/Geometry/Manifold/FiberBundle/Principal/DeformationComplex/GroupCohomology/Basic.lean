@@ -355,7 +355,7 @@ theorem periodCocycle_ofCurve (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {
       (UniversalCover.proj ∘ C) s t x₀ =
         f.val (γ⁻¹ • (basepointLift b₀ : UniversalCover b₀)) 0 := by
     have hlift := WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift hA hF hp x₀
-      hx₀ hC s
+      hx₀ (hC.mdifferentiable (by simp)) s
     rw [hCs, universalCoverLift_basepointLift] at hlift
     rw [horizontalPeriod_def, ← hlift, ← pathIntegral_mpullback _
       (fun _ _ ↦ hsm.mdifferentiable (by simp) _) (fun _ _ ↦ hC.mdifferentiable (by simp) _),

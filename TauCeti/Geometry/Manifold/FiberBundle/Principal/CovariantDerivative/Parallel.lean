@@ -31,7 +31,7 @@ and a section whose derivative kills all horizontal vectors is parallel
 section is constant along horizontal curves
 (`TauCeti.PrincipalBundle.apply_eq_of_gaugeCovariantDeriv_eq_zero_of_isHorizontalMap`), and in
 particular invariant under parallel transport
-(`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero`).
+(`TauCeti.PrincipalBundle.apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero`).
 
 **Holonomy.** Transport around a loop based at `γ s` takes `p` to `p · hol_p(γ)`, so
 `ξ(p) = ξ(p · hol_p(γ)) = Ad(hol_p(γ)⁻¹) ξ(p)`: the value of a parallel section at `p` is fixed by
@@ -63,7 +63,7 @@ Lie algebra `𝔤` is finite-dimensional.
   `d_A ξ` vanishes at a point where the derivative of `ξ` vanishes on horizontal vectors.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCovariantDeriv_eq_zero_iff`: a section of the
   adjoint bundle is parallel exactly when its derivative vanishes on horizontal vectors.
-* `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero`:
+* `TauCeti.PrincipalBundle.apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero`:
   parallel sections are invariant under parallel transport.
 * `IsConnectionForm.adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero`, in
   the namespace `TauCeti.PrincipalBundle`: the value of a parallel section at `p` is fixed by every
@@ -192,19 +192,19 @@ end IsConnectionForm
 
 /-! ### Invariance under parallel transport and holonomy -/
 
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- **A parallel section of the adjoint bundle is invariant under parallel transport**: its value
+at the horizontal lift through `p₀` is its value at `p₀`. -/
+theorem apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero (hd : gaugeCovariantDeriv β A ξ = 0)
+    (γ : ℝ → B) (s : ℝ) (p₀ : ManifoldTotalSpace G P) (t : ℝ) :
+    ξ.val (horizontalLift A γ s p₀ t) 0 = ξ.val p₀ 0 :=
+  apply_horizontalLift_of_mfderiv_apply_eq_zero A γ s p₀ (IM := 𝓘(ℝ, EG))
+    (f := fun y ↦ ξ.val y 0) (ξ.contMDiff_apply_zero.mdifferentiable (by simp))
+    (fun _ _ ↦ mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hd) t
+
 namespace IsConnectionForm
 
 variable [CompleteSpace EG]
-
-/-- **A parallel section of the adjoint bundle is invariant under parallel transport**: its value
-at the horizontal lift through `p₀` of a `C²` path is its value at `p₀`. -/
-theorem apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero (hA : IsConnectionForm A)
-    (hd : gaugeCovariantDeriv β A ξ = 0) {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ}
-    {p₀ : ManifoldTotalSpace G P} (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
-    ξ.val (horizontalLift A γ s p₀ t) 0 = ξ.val p₀ 0 :=
-  hA.apply_horizontalLift_of_mfderiv_apply_eq_zero (IM := 𝓘(ℝ, EG))
-    (f := fun y ↦ ξ.val y 0) (ξ.contMDiff_apply_zero.mdifferentiable (by simp))
-    (fun _ _ ↦ mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hd) hγ hp₀ t
 
 /-- **The value of a parallel section is fixed by the holonomy**: for a parallel section `ξ` of
 the adjoint bundle, a `C²` loop `γ` with `γ t = γ s` and a point `p` over `γ s`,
@@ -216,7 +216,7 @@ theorem adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero
     (hp : proj G P p = γ s) (hts : γ t = γ s) :
     Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t p)
       (ξ.val p 0 : GroupLieAlgebra IG G) = ξ.val p 0 := by
-  have h := hA.apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero hd hγ hp t
+  have h := apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero hd γ s p t
   rw [hA.horizontalLift_eq_op_holonomy_smul hγ hp hts, hξ.apply_op_smul_zero] at h
   conv_lhs => rw [← h]
   exact Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv _ _
@@ -231,8 +231,8 @@ theorem eq_zero_of_gaugeCovariantDeriv_eq_zero_of_apply_eq_zero [PreconnectedSpa
   refine Subtype.ext (funext fun y ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
   rw [Subsingleton.elim v 0]
   -- Transport `x₀` along a smooth path to the fibre of `y`, and compare in that fibre.
-  obtain ⟨γ, hγ, hp₀, g, hg⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
-  rw [← hg, hξ.apply_op_smul_zero, hA.apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero hd hγ hp₀,
+  obtain ⟨γ, -, -, g, hg⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
+  rw [← hg, hξ.apply_op_smul_zero, apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero hd,
     h]
   exact map_zero _
 
