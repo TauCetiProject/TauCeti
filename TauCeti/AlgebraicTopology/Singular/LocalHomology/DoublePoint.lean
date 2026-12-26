@@ -32,8 +32,9 @@ The invariant that computes it is the local index at `(z₀, z₀)` of the *divi
 
 `D (z, w) = (u w - u z) / (w - z)`, with `D (z, z) = u' z`,
 
-that is of `(z, w) ↦ dslope u z w`. It is holomorphic on `ℂ²`, and its zeros are the pairs `z ≠ w`
-with `u z = u w` and the diagonal pairs `(z, z)` with `u' z = 0`.
+that is of `(z, w) ↦ dslope u z w`. It is holomorphic at `(z, w)` wherever `u` is holomorphic at
+`z` and at `w` (`AnalyticAt.dslope_uncurry`), in particular near `(z₀, z₀)`, and its zeros are the
+pairs `z ≠ w` with `u z = u w` and the diagonal pairs `(z, z)` with `u' z = 0`.
 
 * At a double point `(z, w)`, `z ≠ w`, the difference `F (z, w) = u z - u w`, whose local index is
   the local intersection number of the two sheets, is `D` times the nonzero complex number `z - w`.

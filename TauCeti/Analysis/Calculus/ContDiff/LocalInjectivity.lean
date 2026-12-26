@@ -19,19 +19,30 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Compactness.Injectivity
 
 /-!
-# Local injectivity from an injective derivative within a convex set
+# Local injectivity from an injective derivative
 
 A map on a finite-dimensional normed space over `ℝ` or `ℂ` (more generally, over a field `𝕜`
 with `IsRCLikeNormedField 𝕜`) whose derivative at `x` is injective, and whose derivative is
-continuous at `x`, is injective near `x`. This file proves this *within* a convex
-set `s`, using only derivatives within `s`. The inverse function theorem is not available there,
-since `s` need not be open, but the mean value inequality is: near `x` within `s`, the map
-differs from its derivative `L` at `x` by a map with small Lipschitz constant, while `L` is
-antilipschitz.
+continuous at `x`, is injective near `x`. This file proves this in two settings.
+
+First, *within* a convex set `s`, using only derivatives within `s`. The inverse function theorem
+is not available there, since `s` need not be open, but the mean value inequality is: near `x`
+within `s`, the map differs from its derivative `L` at `x` by a map with small Lipschitz constant,
+while `L` is antilipschitz.
 
 The relative form is what applies to a manifold with boundary or corners, read in an extended
 chart, where the coordinate expression of a `C¹` map is only `C¹` within the convex range of the
 model with corners.
+
+Second, uniformly in a parameter: for a family `u x` of maps that is `C^n`, `n ≠ 0`, jointly in
+the parameter `x` and the point, with the derivative of `u x₀` at `z₀` injective, the maps `u x`
+with `x` near `x₀` are injective on a common neighbourhood of `z₀`. The parameter ranges over any
+normed space, possibly of infinite dimension. Here no convex set is involved: the proof uses the
+strict derivative of `(x, z) ↦ u x z` at `(x₀, z₀)`, whose increments in `z` are close to those of
+the derivative of `u x₀`. A compactness argument then shows that a perturbation `u x` acquires no
+new double points on a compact set `Q` of pairs `(z, w)` on which the only coincidences of `u x₀`
+are diagonal pairs at which `u x₀` is immersed. This is what confines the double points of a
+perturbed holomorphic curve near a critical point to a small bidisc, where they are counted.
 
 ## Main results
 
