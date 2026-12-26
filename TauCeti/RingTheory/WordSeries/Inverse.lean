@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WordSeries.Filtration
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.RingTheory.WordSeries.LeftQuotient
 
 /-!
 # Units and inverses of word series
@@ -27,6 +28,8 @@ Inverses are written with Mathlib's `Ring.inverse`, which is `0` on non-units.
 * `TauCeti.WordSeries.constantCoeff_inverse`: the constant coefficient of an inverse.
 * `TauCeti.WordSeries.inverse_eq_inverse_one_sub_mul_C` and `TauCeti.WordSeries.coeff_inverse`: the
   inverse of a general series.
+* `TauCeti.WordSeries.inverse_one_sub_sum_smul_X`: the inverse of `1 - ∑ aᵢ xᵢ`, for finitely many
+  letters `xᵢ`, has at each word the product of the coefficients `aᵢ` of its letters.
 
 ## References
 
@@ -42,6 +45,9 @@ Inverses are written with Mathlib's `Ring.inverse`, which is `0` on non-units.
   `NCPowerSeries.one_sub_mul_geomLimit`, `NCPowerSeries.geomLimit_mul_one_sub`,
   `NCPowerSeries.exists_converges_geom_mul_eq_one` and
   `NCPowerSeries.isUnit_iff_constantCoeff_ne_zero`.
+* `TauCeti.WordSeries.inverse_one_sub_sum_smul_X` generalizes `NCPowerSeries.row_series_system` of
+  `EnumerativeCombinatorics/NoncommutativeSeries/Schutzenberger.lean` in the same commit, which is
+  the case where the `aᵢ` are matrices.
 -/
 
 public section
@@ -162,6 +168,24 @@ theorem coeff_inverse (f : WordSeries ι R) (w : FreeMonoid ι) :
   by_cases hf : IsUnit (constantCoeff f)
   · rw [coeff_inverse_one_sub (constantCoeff_one_sub_C_inverse_mul hf) (Nat.lt_succ_self _)]
   · simp [Ring.inverse_non_unit _ hf]
+
+/-- Let `a` be a family of elements of `R` indexed by the letters, zero outside a finite set `s` of
+letters. The inverse of `1 - ∑ aᵢ xᵢ` is the series whose coefficient at a word `i₁ ⋯ iₙ` is the
+product `a_{i₁} ⋯ a_{iₙ}`. -/
+theorem inverse_one_sub_sum_smul_X (a : ι → R) {s : Finset ι} (ha : ∀ i ∉ s, a i = 0) :
+    (1 - ∑ i ∈ s, a i • X i)⁻¹ʳ = (mk (FreeMonoid.lift a) : WordSeries ι R) := by
+  classical
+  have h₁ : constantCoeff (1 - ∑ i ∈ s, a i • X i : WordSeries ι R) = 1 := by
+    simp [constantCoeff_apply]
+  have hquot (i : ι) : leftQuotient (.of i) (1 - ∑ i ∈ s, a i • X i)⁻¹ʳ =
+      a i • (1 - ∑ i ∈ s, a i • X i : WordSeries ι R)⁻¹ʳ := by
+    have hi : (if i ∈ s then a i • (1 : WordSeries ι R) else 0) = a i • 1 := by
+      split_ifs with h <;> simp [ha, h]
+    simp [leftQuotient_of_inverse, h₁, hi]
+  ext w
+  induction w using FreeMonoid.inductionOn' with
+  | one => simp [← constantCoeff_apply, h₁]
+  | of_mul i w ih => simp [← coeff_leftQuotient, hquot, ih]
 
 end Ring
 
