@@ -45,6 +45,10 @@ truncation functors act on cohomology and identifies the objects of the heart wi
   (`DerivedCategory.truncGETruncLTIsoSingleFunctor_hom_naturality`). This is the identification of
   the `t`-cohomology objects of `X` with its cohomology, which computes the first page of the
   spectral sequence of the truncations of `X`.
+* For an object `Y` which is `≤ q` and an object `B` of `C`, morphisms `Y ⟶ B[-q]` are the
+  morphisms `Hᵠ(Y) ⟶ B` (`DerivedCategory.homAddEquivOfIsLE`). Hence if `f : Y ⟶ B₀[-q]` induces
+  an isomorphism on `Hᵠ`, every morphism `Y ⟶ B[-q]` factors uniquely through `f`
+  (`DerivedCategory.homAddEquivOfIsIsoHomologyMap`).
 * For a property `P` of objects of `C` invariant under isomorphism, an object `Y` is isomorphic to
   an object with `P` placed in degree `q` exactly when its cohomology vanishes outside degree `q`
   and `Hᵠ(Y)` has `P` (`DerivedCategory.exists_iso_singleFunctor_iff`).
@@ -277,6 +281,72 @@ lemma hom_ext_of_isLE {Y : DerivedCategory C} {q : ℤ} [Y.IsLE q] {B : C}
     rw [← cancel_epi ((homologyFunctor C q).map ((t.truncGEπ q).app Y)), ← Functor.map_comp,
       ← Functor.map_comp, t.π_descTruncGE, t.π_descTruncGE, h])
   rw [← t.π_descTruncGE f q, ← t.π_descTruncGE g q, hfg]
+
+section HomEquiv
+
+variable {Y : DerivedCategory C} {q : ℤ} [Y.IsLE q]
+
+/-- For an object `Y` which is `≤ q`, morphisms from `Y` to an object `B` placed in degree `q` are
+the morphisms `Hᵠ(Y) ⟶ B`: the bijection sends a morphism to the morphism it induces on `Hᵠ`. -/
+noncomputable def homAddEquivOfIsLE (B : C) :
+    (Y ⟶ (singleFunctor C q).obj B) ≃+ ((homologyFunctor C q).obj Y ⟶ B) where
+  toFun f := (homologyFunctor C q).map f ≫ (singleFunctorCompHomologyFunctorIso C q).hom.app B
+  invFun φ :=
+    have := isIso_homologyFunctor_map_truncGEπ_app Y (le_refl q)
+    (t.truncGEπ q).app Y ≫ (isoSingleFunctorHomology _ q).hom ≫
+      (singleFunctor C q).map (inv ((homologyFunctor C q).map ((t.truncGEπ q).app Y)) ≫ φ)
+  left_inv f := by
+    have := isIso_homologyFunctor_map_truncGEπ_app Y (le_refl q)
+    apply hom_ext_of_isLE
+    rw [← cancel_mono ((singleFunctorCompHomologyFunctorIso C q).hom.app B), Functor.map_comp,
+      Category.assoc, homologyFunctor_map_isoSingleFunctorHomology_hom_comp, IsIso.hom_inv_id_assoc]
+  right_inv φ := by
+    have := isIso_homologyFunctor_map_truncGEπ_app Y (le_refl q)
+    dsimp only
+    rw [Functor.map_comp, Category.assoc, homologyFunctor_map_isoSingleFunctorHomology_hom_comp,
+      IsIso.hom_inv_id_assoc]
+  map_add' f g := by simp
+
+/-- The bijection `homAddEquivOfIsLE` takes the morphism induced on `Hᵠ`. -/
+@[simp]
+lemma homAddEquivOfIsLE_apply {B : C} (f : Y ⟶ (singleFunctor C q).obj B) :
+    homAddEquivOfIsLE B f =
+      (homologyFunctor C q).map f ≫ (singleFunctorCompHomologyFunctorIso C q).hom.app B := (rfl)
+
+/-- The bijection `homAddEquivOfIsLE` is natural in the target. -/
+lemma homAddEquivOfIsLE_comp {B B' : C} (f : Y ⟶ (singleFunctor C q).obj B) (g : B ⟶ B') :
+    homAddEquivOfIsLE B' (f ≫ (singleFunctor C q).map g) = homAddEquivOfIsLE B f ≫ g := by
+  have := (singleFunctorCompHomologyFunctorIso C q).hom.naturality g
+  dsimp at this
+  simp [this]
+
+variable {B₀ : C} (f : Y ⟶ (singleFunctor C q).obj B₀)
+
+/-- Let `Y` be `≤ q` and let `f : Y ⟶ B₀[-q]` induce an isomorphism on `Hᵠ`. Then every morphism
+from `Y` to an object `B` placed in degree `q` factors uniquely through `f`, as `f ≫ φ[-q]` for a
+morphism `φ : B₀ ⟶ B`. -/
+noncomputable def homAddEquivOfIsIsoHomologyMap [IsIso ((homologyFunctor C q).map f)] (B : C) :
+    (B₀ ⟶ B) ≃+ (Y ⟶ (singleFunctor C q).obj B) where
+  toFun φ := f ≫ (singleFunctor C q).map φ
+  invFun g := (singleFunctorCompHomologyFunctorIso C q).inv.app B₀ ≫
+    inv ((homologyFunctor C q).map f) ≫ homAddEquivOfIsLE B g
+  left_inv φ := by
+    dsimp only
+    rw [homAddEquivOfIsLE_comp]
+    simp
+  right_inv g := by
+    apply (homAddEquivOfIsLE B).injective
+    dsimp only
+    rw [homAddEquivOfIsLE_comp]
+    simp
+  map_add' φ ψ := by simp
+
+/-- The bijection `homAddEquivOfIsIsoHomologyMap` composes with `f`. -/
+@[simp]
+lemma homAddEquivOfIsIsoHomologyMap_apply [IsIso ((homologyFunctor C q).map f)] {B : C}
+    (φ : B₀ ⟶ B) : homAddEquivOfIsIsoHomologyMap f B φ = f ≫ (singleFunctor C q).map φ := (rfl)
+
+end HomEquiv
 
 /-- The cohomology `Hᵠ(τ_{≥q} τ_{<q+1} X)` is `Hᵠ(X)`, through the maps
 `τ_{≥q} τ_{<q+1} X ⟵ τ_{<q+1} X ⟶ X`

@@ -175,6 +175,8 @@ theory of operators extended by finitely many constraints
   bijective.
 * `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_incidenceSign_ne_zero`: at points of nonzero
   incidence sign, a `C¹` solution of `D ξ = 0` vanishing at the points is zero.
+* `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_of_incidenceSign_ne_zero`: at points of
+  nonzero incidence sign, the index of the operator is the real rank times the number of points.
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_comp_equiv`: the incidence sign does not
   depend on the labelling of the points.
 * `TauCeti.IsRealCauchyRiemannOperator.complexAugmentationSign_canonicalDetLineOrientation_prodMap`:
@@ -692,6 +694,17 @@ theorem eq_zero_of_incidenceSign_ne_zero (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hs0 : D s = 0) (hx : ∀ i, s (x i) = 0) : s = 0 :=
   eq_zero_of_sobolevLIncidence_injective A hD hDs hc
     (not_not.1 ((incidenceSign_eq_zero_iff A hD hDs hp hp_top hc).not.1 h)).injective hs hs0 hx
+
+/-- **A nonzero incidence sign fixes the index.** If the incidence sign at finitely many points
+`x i` is nonzero, the index of `D_p` is `2 n · #ι`, where `n` is the complex rank of `V`: the
+incidence operator is then bijective, so its index `ind D_p - 2 n · #ι` is zero. -/
+theorem index_sobolevL_eq_of_incidenceSign_ne_zero (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    {x : ι → M} (h : hD.incidenceSign A hDs hp hp_top hc x ≠ 0) :
+    (hD.sobolevL A hDs volume p).index = 2 * finrank ℂ F * Nat.card ι := by
+  rw [← sub_eq_zero, ← index_sobolevLIncidence A hD hDs hp hp_top hc x]
+  exact ContinuousLinearMap.index_eq_zero_of_bijective _
+    (not_not.1 ((incidenceSign_eq_zero_iff A hD hDs hp hp_top hc).not.1 h))
 
 /-- **The incidence sign does not depend on the labelling of the points.** -/
 @[simp]

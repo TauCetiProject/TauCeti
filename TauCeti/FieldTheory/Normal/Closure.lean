@@ -39,7 +39,9 @@ Whenever an algebraic extension `K / F` has every minimal polynomial splitting i
 typeclass instances when `E` is algebraically closed), `normalClosure F K E` is normal over `F`
 (`normal_normalClosure_of_splits`, `normal_normalClosure_of_isAlgClosed`), Galois when `K / F` is
 separable (`isGalois_normalClosure_of_splits`, `isGalois_normalClosure_of_isAlgClosed`), and
-monotone in `K` (`normalClosure_mono_of_splits`).
+contains `normalClosure F K' E` for every `K'` with an `F`-algebra homomorphism `K' → K`
+(`normalClosure_le_normalClosure_of_algHom`), in particular for `K' ≤ K`
+(`normalClosure_mono_of_splits`).
 Moreover, the normal closure of `F(S)` for a set `S` of separable elements whose minimal polynomials
 split in the ambient field is Galois; in particular finitely many algebraic numbers lie in a finite
 Galois subfield of `ℂ / ℚ`, which is how statements about algebraic numbers are reduced to
@@ -54,8 +56,9 @@ Galois over the first of them (`exists_isGalois_tower`).
 -/
 
 /- The root-generation identity uses `normalClosure_le_iff` and
-`TauCeti.rootSetEquivAlgHomAdjoin`; the splitting-field and monotonicity results combine this
-with `adjoin_rootSet_isSplittingField` and `normalClosure_le_iff_le_of_normal`. -/
+`TauCeti.rootSetEquivAlgHomAdjoin`; the splitting-field results combine this with
+`adjoin_rootSet_isSplittingField`. The monotonicity results compare the roots of minimal
+polynomials. -/
 
 public section
 
@@ -181,6 +184,19 @@ instance isGalois_normalClosure_of_isAlgClosed {K : Type*} [Field K] [Algebra F 
     IsGalois F (normalClosure F K E) :=
   isGalois_normalClosure_of_splits fun _ ↦ IsAlgClosed.splits _
 
+/-- **Normal closures along an embedding.** Let `K₂ / F` be algebraic, with every minimal polynomial
+splitting in `E`. If there is an `F`-algebra homomorphism `K₁ → K₂`, then the normal closure of
+`K₁` in `E` is contained in that of `K₂`. The fields `K₁` and `K₂` need not lie in `E`. -/
+theorem normalClosure_le_normalClosure_of_algHom {K₁ K₂ : Type*} [Field K₁] [Field K₂]
+    [Algebra F K₁] [Algebra F K₂] [Algebra.IsAlgebraic F K₂]
+    (splits : ∀ x : K₂, ((minpoly F x).map (algebraMap F E)).Splits) (j : K₁ →ₐ[F] K₂) :
+    normalClosure F K₁ E ≤ normalClosure F K₂ E := by
+  have : Algebra.IsAlgebraic F K₁ := .of_injective j j.injective
+  rw [Algebra.IsAlgebraic.normalClosure_eq_iSup_adjoin_of_splits splits]
+  refine Algebra.IsAlgebraic.normalClosure_le_iSup_adjoin.trans (iSup_le fun x ↦ ?_)
+  refine le_iSup_of_le (j x) ?_
+  rw [minpoly.algHom_eq j j.injective]
+
 /-- **Monotonicity of `normalClosure` under splitting.** Replacing `[Normal F E]` in
 `IntermediateField.normalClosure_mono` with `[Algebra.IsAlgebraic F K₂]` and splitting of all
 minimal polynomials of `K₂ / F` in `E`, if `K₁ ≤ K₂` are intermediate fields of `E / F` then
@@ -188,9 +204,8 @@ minimal polynomials of `K₂ / F` in `E`, if `K₁ ≤ K₂` are intermediate fi
 theorem normalClosure_mono_of_splits {K₁ K₂ : IntermediateField F E}
     [Algebra.IsAlgebraic F K₂]
     (splits : ∀ x : K₂, ((minpoly F x).map (algebraMap F E)).Splits) (h : K₁ ≤ K₂) :
-    normalClosure F K₁ E ≤ normalClosure F K₂ E := by
-  have : Normal F (normalClosure F K₂ E) := normal_normalClosure_of_splits splits
-  exact normalClosure_le_iff_le_of_normal.mpr (h.trans (le_normalClosure K₂))
+    normalClosure F K₁ E ≤ normalClosure F K₂ E :=
+  normalClosure_le_normalClosure_of_algHom splits (IntermediateField.inclusion h)
 
 /-- The normal closure of `F(S)` in `E` is Galois over `F` when every element of `S` is
 separable over `F` with minimal polynomial splitting in `E`. The ambient field `E` need not be

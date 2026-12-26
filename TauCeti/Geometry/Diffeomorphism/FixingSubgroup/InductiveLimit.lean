@@ -64,6 +64,15 @@ The properties expected of an inductive limit topology hold.
   one making the inclusions of the stages continuous
   (`Diffeomorph.compactSupportGroupTopology_le_iff`, `Diffeomorph.compactSupportTopology_le_iff`).
 
+## Main results
+
+* `Diffeomorph.isHomeomorph_compactSupportStage_univ`: on a compact manifold the stage at the whole
+  manifold is `G` with its weak Whitney topology.
+* `Diffeomorph.continuous_inclusion_compactSupportTopology`: the inclusion of a smaller group of
+  diffeomorphisms is continuous for the inductive limit topologies.
+* `Diffeomorph.exists_path_subgroupOf_fixingSubgroup`: a path of compactly supported diffeomorphisms
+  from the identity is a path in the stage at some compact set.
+
 ## References
 
 * N. Tatsuuma, H. Shimomura and T. Hirai, *On group topologies and unitary representations of
@@ -106,6 +115,20 @@ theorem mem_range_compactSupportStage {G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)} {K
   ⟨by rintro ⟨g, rfl⟩; exact g.val.property, fun hf ↦ ⟨⟨⟨f, hf⟩, f.property⟩, rfl⟩⟩
 
 variable [IsManifold I n M]
+
+open scoped TauCeti.DiffeomorphWeakWhitney in
+/-- For compact `M`, the stage at the whole manifold is all of `G`, and its inclusion is a
+homeomorphism onto `G` with its weak Whitney topology. So statements about a single stage apply to
+`G` itself. -/
+theorem isHomeomorph_compactSupportStage_univ [CompactSpace M] (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) :
+    IsHomeomorph (compactSupportStage G univ) := by
+  have hG : IsEmbedding fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
+    isEmbedding_toContMDiffMap.comp .subtypeVal
+  have hstage : IsEmbedding ((fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) ∘
+      compactSupportStage G univ) :=
+    isEmbedding_subgroupOf_fixingSubgroup_toContMDiffMap G univᶜ
+  exact isHomeomorph_iff_isEmbedding_surjective.2
+    ⟨hG.of_comp_iff.1 hstage, fun f ↦ ⟨⟨⟨f, by simp⟩, f.property⟩, rfl⟩⟩
 
 /-- The inductive limit topology on a group `G` of diffeomorphisms, bundled with the proof that it
 is a group topology: the finest group topology for which the inclusions of the stages are continuous
@@ -194,6 +217,20 @@ theorem continuous_compactSupportTopology_iff_of_cofinal {ι : Type*} {K : ι �
     ((isEmbedding_inclusion_fixingSubgroup (I := I) (n := n) hle).continuous.comp
       continuous_subtypeVal) fun f ↦ f.property)
 
+/-- The inclusion of a smaller group of diffeomorphisms into a larger one is continuous for the
+inductive limit topologies. -/
+theorem continuous_inclusion_compactSupportTopology {G' : Subgroup (M ≃ₘ^n⟮I, I⟯ M)}
+    (h : G ≤ G') : Continuous (Subgroup.inclusion h) := by
+  refine (continuous_compactSupportTopology_iff _).2 fun K hK ↦ ?_
+  -- On the stage at `K`, the inclusion factors through the stage of `G'` at `K`.
+  have hcomp : Subgroup.inclusion h ∘ compactSupportStage G K =
+      compactSupportStage G' K ∘ fun f ↦ ⟨f.val, h f.property⟩ := by
+    funext f
+    ext
+    simp
+  rw [hcomp]
+  exact (continuous_compactSupportStage G' hK).comp (continuous_subtypeVal.subtype_mk _)
+
 /-- A family of elements of `G` which are all the identity outside one compact set `K` is continuous
 for the inductive limit topology if it is continuous for the weak Whitney topology. -/
 theorem continuous_compactSupportTopology_of_forall_mem_fixingSubgroup {Y : Type*}
@@ -235,7 +272,7 @@ theorem isEmbedding_compactSupportStage {K : Set M} (hK : IsCompact K) :
     IsEmbedding (compactSupportStage G K) := by
   have hc : IsEmbedding ((fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) ∘
       compactSupportStage G K) :=
-    (isEmbedding_fixingSubgroup_toContMDiffMap Kᶜ).comp .subtypeVal
+    isEmbedding_subgroupOf_fixingSubgroup_toContMDiffMap G Kᶜ
   exact .of_comp (continuous_compactSupportStage G hK)
     continuous_compactSupportTopology_toContMDiffMap hc
 
@@ -345,5 +382,22 @@ theorem continuous_compactSupportTopology_iff_exists_isCompact [SigmaCompactSpac
     exact ⟨K, hK, fun y ↦ hKu _ (mem_range_self y)⟩
   · rintro ⟨⟨K, hK, hKu⟩, h⟩
     exact continuous_compactSupportTopology_of_forall_mem_fixingSubgroup hK hKu h
+
+/-- **Paths of compactly supported diffeomorphisms run in a stage.** Let `M` be σ-compact, and let
+`G` be a group of compactly supported diffeomorphisms contained in a group `G'`, for instance
+`G' = G`. A path from the identity in `G`, continuous for the inductive limit topology, is a path in
+the stage of `G'` at some compact set `K`, with its weak Whitney topology. -/
+theorem exists_path_subgroupOf_fixingSubgroup [SigmaCompactSpace M]
+    {G' : Subgroup (M ≃ₘ^n⟮I, I⟯ M)} (hG : G ≤ compactSupportSubgroup I M n) (hGG' : G ≤ G')
+    {g : G} (γ : Path 1 g) :
+    ∃ K, IsCompact K ∧ ∃ (g' : G'.subgroupOf (fixingSubgroup (I := I) (n := n) Kᶜ))
+      (γ' : Path 1 g'), g'.val.val = g ∧ ∀ t, (γ' t).val.val = γ t := by
+  obtain ⟨⟨K, hK, hγK⟩, hγ⟩ := (continuous_compactSupportTopology_iff_exists_isCompact
+    fun t ↦ mem_compactSupportSubgroup.1 (hG (γ t).property)).1 γ.continuous
+  exact ⟨K, hK, ⟨⟨g, γ.target ▸ hγK 1⟩, hGG' g.property⟩,
+    { toFun := fun t ↦ ⟨⟨γ t, hγK t⟩, hGG' (γ t).property⟩
+      continuous_toFun := (continuous_fixingSubgroup_iff.2 hγ).subtype_mk _
+      source' := by ext; simp
+      target' := by ext; simp }, rfl, fun _ ↦ rfl⟩
 
 end Diffeomorph

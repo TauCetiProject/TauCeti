@@ -8,8 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Algebra.LinearTopology
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Module.Quotient
@@ -75,6 +77,8 @@ over itself.
   quotients by closed submodules, and the self-module witness.
 * `TauCeti.IsCompactModule.of_finite`: a finitely generated Hausdorff topological module over a
   compact totally disconnected ring is a compact module.
+* `TauCeti.IsCompactModule.of_isModuleTopology`: a finitely generated module with the module
+  topology over a noetherian compact totally disconnected ring is a compact module.
 * `TauCeti.IsCompactModule.pi`: a product of compact modules is a compact module.
 * `TotallyBounded.span`: over a compact ring, the span of a totally bounded subset of a
   nonarchimedean module is totally bounded.
@@ -331,6 +335,15 @@ theorem of_finite [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpa
     (eq_moduleTopology R M).symm ▸ nonarchimedeanAddGroup_moduleTopology (A := R)
   refine ⟨inferInstance, inferInstance, ⟨?_⟩, inferInstance⟩
   simpa using (Module.Finite.fg_top (R := R) (M := M)).isCompact
+
+/-- **Finitely generated modules over noetherian rings are compact modules for the module
+topology.** Over a noetherian compact totally disconnected ring the module topology of a finitely
+generated module is Hausdorff. -/
+theorem of_isModuleTopology [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpace R]
+    [IsNoetherianRing R] [Module.Finite R M] [IsModuleTopology R M] : IsCompactModule R M :=
+  have := IsModuleTopology.toContinuousAdd R M
+  have := t2Space_of_isModuleTopology_of_isNoetherianRing R (M := M)
+  .of_finite
 
 /-- **Products of compact modules are compact modules.** By Tychonoff's theorem, the product of
 any family of compact modules, with the product topology, is a compact module. -/

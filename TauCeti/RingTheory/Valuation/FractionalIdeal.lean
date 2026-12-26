@@ -40,4 +40,22 @@ theorem spanSingleton_le_spanSingleton_iff_valuation_le {x y : K} :
       exact div_le_one_of_le₀ h zero_le
     · rw [Subring.smul_def, smul_eq_mul, div_mul_cancel₀ x hy]
 
+/-- Membership in a principal submodule over a valuation ring is determined by
+the valuations, including when the generator vanishes. -/
+theorem mem_span_singleton_iff_valuation_le {x y : K} :
+    x ∈ Submodule.span v.valuationSubring.toSubring {y} ↔ v x ≤ v y := by
+  rw [← v.spanSingleton_le_spanSingleton_iff_valuation_le, FractionalIdeal.spanSingleton_le_iff_mem,
+    FractionalIdeal.mem_spanSingleton, Submodule.mem_span_singleton]
+  -- The carrier of the valuation subring is unchanged by toSubring. Both scalar actions
+  -- are multiplication by the same element of K.
+  rfl
+
+/-- Two elements span the same submodule over the valuation ring exactly when
+their valuations agree. -/
+theorem span_singleton_eq_iff_valuation_eq {x y : K} :
+    Submodule.span v.valuationSubring.toSubring {x} =
+      Submodule.span v.valuationSubring.toSubring {y} ↔ v x = v y := by
+  simp only [le_antisymm_iff, Submodule.span_singleton_le_iff_mem,
+    v.mem_span_singleton_iff_valuation_le]
+
 end Valuation
