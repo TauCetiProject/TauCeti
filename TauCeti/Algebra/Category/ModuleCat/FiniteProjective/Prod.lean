@@ -126,8 +126,8 @@ instance essSurj_prodFunctor : (prodFunctor R S).EssSurj where
       existsUnique_fst_eq_and_snd_eq R S r s
     have hπ := Or.inl (b := Function.Surjective (toPUnit S))
       (Function.surjective_to_subsingleton (toPUnit R))
-    -- The comparison maps start at `BalancedExtension _ (PatchedModule _ _)`, the module underlying the
-    -- extension of the patched module, see above.
+    -- The comparison maps start at `BalancedExtension _ (PatchedModule _ _)`, the module underlying
+    -- the extension of the patched module, see above.
     exact ⟨⟨ModuleCat.of _ (PatchedModule (toPUnit_comp_fst R S) α.toLinearMap),
       finiteProjectiveModules_iff.2 ⟨finite_patchedModule _ α hD hπ,
         projective_patchedModule _ α hD hπ⟩⟩,
