@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Exact.Ladder
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
@@ -116,17 +117,10 @@ theorem comp_prod {R U' U V B A : Type*} [Semiring R] [AddCommMonoid U']
     [Module R U] [Module R V] [Module R B] [Module R A] {f' : U' →ₗ[R] U} {g' : U →ₗ[R] B}
     {f : U →ₗ[R] V} {g : V →ₗ[R] A} {h : V →ₗ[R] B} (hfg' : Exact f' g')
     (hfg : Exact f g) (hhf : h ∘ₗ f = g') :
-    Exact (f ∘ₗ f') (h.prod g) := by
-  have hhf' (u : U) : h (f u) = g' u := LinearMap.congr_fun hhf u
-  intro v
-  rw [LinearMap.prod_apply, Function.prod, Prod.mk_eq_zero]
-  constructor
-  · rintro ⟨hv₁, hv₂⟩
-    obtain ⟨u, rfl⟩ := (hfg v).1 hv₂
-    obtain ⟨u', rfl⟩ := (hfg' u).1 (by rw [← hhf']; exact hv₁)
-    exact ⟨u', rfl⟩
-  · rintro ⟨u', rfl⟩
-    exact ⟨by simp [hhf', hfg'.apply_apply_eq_zero], hfg.apply_apply_eq_zero _⟩
+    Exact (f ∘ₗ f') (h.prod g) :=
+  addMonoidHom_comp_prod (δ := f'.toAddMonoidHom) (i' := f.toAddMonoidHom)
+    (j' := g'.toAddMonoidHom) (p₁' := h.toAddMonoidHom) (p₂' := g.toAddMonoidHom) hfg' hfg
+    (congrArg LinearMap.toAddMonoidHom hhf)
 
 section ProdMapId
 

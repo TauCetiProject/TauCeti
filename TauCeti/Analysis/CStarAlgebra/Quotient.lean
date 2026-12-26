@@ -454,6 +454,10 @@ namespace NonUnitalStarAlgHom
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] (φ : A →⋆ₙₐ[ℂ] B)
 
+/-- The sequence `ker φ → A → B` of a `⋆`-homomorphism `φ : A →⋆ₙₐ[ℂ] B` is exact. -/
+theorem exact_starAlgHom_ker : Function.Exact (TwoSidedIdeal.ker φ).starAlgHom φ := fun a ↦ by
+  simp [TwoSidedIdeal.mem_ker]
+
 /-- The injective `⋆`-homomorphism `A ⧸ ker φ →⋆ₙₐ[ℂ] B` factored from `φ : A →⋆ₙₐ[ℂ] B`. -/
 def quotientKerHom : A ⧸ TwoSidedIdeal.ker φ →⋆ₙₐ[ℂ] B :=
   TwoSidedIdeal.Quotient.liftStarAlgHom (TwoSidedIdeal.ker φ) φ fun _ ha =>
