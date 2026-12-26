@@ -34,7 +34,7 @@ Developments of the same data are ordered by extension: `(D₁, U₁) ≤ (D₂,
 * `TauCeti.CompressibleEuler.EquationOfState.IsDevelopment.isInitialData`: data which have a
   development are initial data in the above sense.
 * `TauCeti.CompressibleEuler.EquationOfState.isDevelopment_empty_iff`: the only development of data
-  on the empty set is the empty one.
+  on the empty set is the empty one; `IsDevelopment.eq_empty_iff`: only these data have it.
 * `TauCeti.CompressibleEuler.EquationOfState.IsDevelopment.comp_add`: spacetime translates of
   developments.
 * `TauCeti.CompressibleEuler.EquationOfState.Development`: the type of developments of given data,
@@ -138,6 +138,12 @@ theorem mem_initial_iff (h : e.IsDevelopment t₀ Λ S Ubar D U) {x : EuclideanS
     (t₀, x) ∈ D ↔ x ∈ S := by
   simpa using Set.ext_iff.1 h.inter_initialSlice (t₀, x)
 
+/-- Each point of a development depends on the data. -/
+theorem mem_futureDomainOfDependence (h : e.IsDevelopment t₀ Λ S Ubar D U)
+    {p : ℝ × EuclideanSpace ℝ (Fin n)} (hp : p ∈ D) :
+    p ∈ futureDomainOfDependence (e.acousticalCone U) D ({t₀} ×ˢ S) :=
+  h.futureDomainOfDependence_eq.symm ▸ hp
+
 /-- A development only depends on the values of its field on its domain. -/
 theorem congr {U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (h : e.IsDevelopment t₀ Λ S Ubar D U) (hU : EqOn U' U D) :
@@ -211,6 +217,15 @@ theorem isDevelopment_empty_iff : e.IsDevelopment t₀ Λ ∅ Ubar D U ↔ D = �
   rintro rfl
   refine ⟨isHalfSpaceDomain_empty t₀, by simp, by simp, ?_, by simp, by simp, by simp⟩
   exact ⟨uniqueDiffOn_empty, contDiffOn_empty, by simp, by simp, by simp, by simp⟩
+
+/-- The domain of a development is empty exactly when its set of data is. In particular the union of
+the empty family of developments is a development only of the empty data. -/
+theorem IsDevelopment.eq_empty_iff (h : e.IsDevelopment t₀ Λ S Ubar D U) : D = ∅ ↔ S = ∅ := by
+  refine ⟨?_, ?_⟩
+  · rintro rfl
+    simpa using h.inter_initialSlice.symm
+  · rintro rfl
+    exact isDevelopment_empty_iff.1 h
 
 /-- The developments of the data `Ū` on `S` at the time `t₀`, for the equation of state `e` and the
 group `Λ` of periods. The field is a function on the whole spacetime; it is normalised to vanish off
@@ -332,11 +347,17 @@ theorem compatible_toDevelopment_iff {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ
 @[refl, simp]
 theorem Compatible.refl (d : e.Development t₀ Λ S Ubar) : d.Compatible d := eqOn_refl _ _
 
+instance instReflCompatible : Std.Refl (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
+    (Ubar := Ubar)) := ⟨Compatible.refl⟩
+
 /-- Compatibility is symmetric. -/
 @[symm]
 theorem Compatible.symm (h : d₁.Compatible d₂) : d₂.Compatible d₁ := by
   rw [compatible_def, inter_comm]
   exact EqOn.symm h
+
+instance instSymmCompatible : Std.Symm (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
+    (Ubar := Ubar)) := ⟨fun _ _ ↦ Compatible.symm⟩
 
 /-- Compatibility passes to smaller developments. -/
 theorem Compatible.mono {d₁' d₂' : e.Development t₀ Λ S Ubar} (h : d₁.Compatible d₂)
@@ -347,11 +368,6 @@ theorem Compatible.mono {d₁' d₂' : e.Development t₀ Λ S Ubar} (h : d₁.C
 /-- Two developments with a common extension are compatible. -/
 theorem compatible_of_le_of_le (h₁ : d₁ ≤ d) (h₂ : d₂ ≤ d) : d₁.Compatible d₂ :=
   (Compatible.refl d).mono h₁ h₂
-
-/-- Among compatible developments, one extends another exactly when its domain is larger. -/
-theorem Compatible.le_iff_domain_subset (h : d₁.Compatible d₂) :
-    d₁ ≤ d₂ ↔ d₁.domain ⊆ d₂.domain :=
-  ⟨fun hle ↦ hle.1, fun hsub ↦ ⟨hsub, fun _ hq ↦ (h ⟨hq, hsub hq⟩).symm⟩⟩
 
 /-- The data on the empty set have exactly one development, the empty one. -/
 noncomputable instance instUniqueEmpty : Unique (e.Development t₀ Λ ∅ Ubar) where
