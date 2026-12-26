@@ -87,13 +87,20 @@ theorem mem_serreFibrations_mappingSpace_map (hp : serreFibrations p) (n : Simpl
 
 /-! ### Evaluation of the lifts of a simplex -/
 
-/-- If postcomposition by a Serre fibration on maps out of a contractible space is
-also a Serre fibration, evaluation identifies the two fibres up to weak equivalence. -/
-theorem isWeakHomotopyEquivalence_liftEval_of_serreFibrations (hp : serreFibrations p)
+/-- If postcomposition by `p` on maps out of a contractible space is a Serre fibration,
+evaluation identifies the two fibres up to weak equivalence. -/
+theorem isWeakHomotopyEquivalence_liftEval_of_serreFibrations
     {K : _root_.TopCat.{u}} [ContractibleSpace K]
     (hmap : serreFibrations ((_root_.TopCat.mappingSpace K).map p))
     (g : C(K, B)) {v : K} {b : B} (h : g v = b) :
     (p.liftEval g h).hom.IsWeakHomotopyEquivalence := by
+  -- Constant maps split evaluation at v, so p is a retract of postcomposition by p.
+  have hp : serreFibrations p := by
+    refine MorphismProperty.of_retract ?_ hmap
+    refine ⟨Arrow.homMk (TopCat.ofHom ContinuousMap.const') (TopCat.ofHom ContinuousMap.const')
+      (by rfl), Arrow.homMk _ _ (p.commSq_mappingSpaceEval v).w, ?_⟩
+    exact Arrow.hom_ext _ _ (TopCat.ext (leftInverse_mappingSpaceEval_const (X := E) v))
+      (TopCat.ext (leftInverse_mappingSpaceEval_const (X := B) v))
   obtain rfl : mappingSpaceEval v g = b := (mappingSpaceEval_apply v g).trans h
   have := isWeakHomotopyEquivalence_fiberMap hmap hp
     (p.commSq_mappingSpaceEval v)
@@ -106,7 +113,7 @@ lifts of `g` along `p` to the fibre of `p` over `g v`. -/
 theorem isWeakHomotopyEquivalence_liftEval (hp : serreFibrations p) {n : SimplexCategory}
     (g : C(SimplexCategory.toTop.{u}.obj n, B)) {v : SimplexCategory.toTop.{u}.obj n} {b : B}
     (h : g v = b) : (p.liftEval g h).hom.IsWeakHomotopyEquivalence :=
-  isWeakHomotopyEquivalence_liftEval_of_serreFibrations hp
+  isWeakHomotopyEquivalence_liftEval_of_serreFibrations
     (mem_serreFibrations_mappingSpace_map hp n) g h
 
 end TauCeti.TopCat
