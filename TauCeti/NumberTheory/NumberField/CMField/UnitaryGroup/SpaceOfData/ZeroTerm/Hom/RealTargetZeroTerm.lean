@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.MixedModel
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.RealZeroTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Target.Adapted
-import TauCeti.Analysis.HeisenbergModel.Fock.PrescribedSlices
 
 /-!
 # Real zero terms of base-adapted splittings on spaces of maps into them
@@ -20,7 +18,10 @@ zero term** of `D` on `Hom(T, V)` (`TauCeti.IsotropicSplitting.realTargetZeroTer
 `Hom(T, V)` over `Hom(T, V₀)` induced by `D` (`TauCeti.IsotropicSplitting.homTarget`): a continuous
 linear map from the Fock space of the real coordinates of `Hom(T, V)` to that of `Hom(T, V₀)`. It
 is the analogue for maps into `V` of the real zero term `TauCeti.IsotropicSplitting.realZeroTerm`
-for maps out of `V`. On real insertions `v ⊗ f` the zero term `ev` of the induced splitting is
+for maps out of `V`. Both are the real zero term
+`TauCeti.IsotropicSplitting.IsAdapted.realZeroTerm` of a splitting adapted at `1`, here at
+`TauCeti.IsotropicSplitting.isAdapted_homTarget`, and their results below are those of that
+construction. On real insertions `v ⊗ f` the zero term `ev` of the induced splitting is
 `ev(v ⊗ f) = v[0] ⊗ ev(pr_∞ f)`, with `v[0]` the real target zero term of `v` and `pr_∞` the real
 projection (`TauCeti.WeilData.projReal`).
 
@@ -82,9 +83,7 @@ against the right-invariant probability measure `μ`. -/
 def realTargetZeroTerm :
     Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s t)) →L[ℂ]
       Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s₀ t)) :=
-  ((isAdapted_homTarget D T hD).mixedModel W h₄ h₇
-    ((D.homTarget T).isMixedLaw_slice W μ hθ hθ₀)
-    ((D.homTarget T).slice_zero_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne)).slice 0
+  (isAdapted_homTarget D T hD).realZeroTerm W h₄ h₇ μ hθ h_ne hθ₀
 
 /-- The real target zero term is the value at `0` in the real mixed model of the induced
 splitting. -/
@@ -93,16 +92,15 @@ theorem realTargetZeroTerm_def :
       ((isAdapted_homTarget D T hD).mixedModel W h₄ h₇
         ((D.homTarget T).isMixedLaw_slice W μ hθ hθ₀)
         ((D.homTarget T).slice_zero_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne)).slice 0 :=
-  (rfl)
+  (isAdapted_homTarget D T hD).realZeroTerm_def W h₄ h₇ μ hθ h_ne hθ₀
 
 /-- **The real target zero term keeps finite moments**: the real target zero term of a Fock vector
 with finite moments has finite moments. -/
 theorem hasFiniteMoments_realTargetZeroTerm
     {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s t))}
     (hv : Fock.HasFiniteMoments v) :
-    Fock.HasFiniteMoments (realTargetZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ v) := by
-  rw [realTargetZeroTerm_def]
-  exact Fock.MixedModel.hasFiniteMoments_slice _ 0 hv
+    Fock.HasFiniteMoments (realTargetZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ v) :=
+  (isAdapted_homTarget D T hD).hasFiniteMoments_realZeroTerm W h₄ h₇ μ hθ h_ne hθ₀ hv
 
 /-- **The zero term on real insertions**: the zero term `ev` of the splitting of `Hom(T, V)`
 induced by `D` satisfies `ev(v ⊗ f) = v[0] ⊗ ev(pr_∞ f)`, where `v[0]` is the real target zero
@@ -112,21 +110,15 @@ theorem zeroTerm_homTarget_realIntegrated
     (f : W.spaceOfData (pairSigns s t)) :
     (D.homTarget T).zeroTerm W μ θ θ₀ (W.realIntegrated _ v f) =
       W.realIntegrated _ (realTargetZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ v)
-        ((D.homTarget T).zeroTerm W μ θ θ₀ (W.projReal _ f)) := by
-  have h := (isAdapted_homTarget D T hD).apply_zero_dataWeilRep_realIntegrated W h₄ h₇
-    ((D.homTarget T).isMixedLaw_slice W μ hθ hθ₀)
-    ((D.homTarget T).slice_zero_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne) v f
-  rw [map_one, one_apply_eq_self, one_apply_eq_self] at h
-  rw [← slice_zero, realTargetZeroTerm_def]
-  exact h
+        ((D.homTarget T).zeroTerm W μ θ θ₀ (W.projReal _ f)) :=
+  (isAdapted_homTarget D T hD).zeroTerm_realIntegrated W h₄ h₇ μ hθ h_ne hθ₀ v f
 
 /-- **The real target zero term fixes the vacuum.** -/
 @[simp]
 theorem realTargetZeroTerm_vacuum :
     realTargetZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ ReproducingModel.vacuum =
-      ReproducingModel.vacuum := by
-  rw [realTargetZeroTerm_def, Fock.MixedModel.slice_vacuum, dotProduct_zero, neg_zero,
-    Complex.exp_zero, one_smul]
+      ReproducingModel.vacuum :=
+  (isAdapted_homTarget D T hD).realZeroTerm_vacuum W h₄ h₇ μ hθ h_ne hθ₀
 
 /-- **Real target zero terms are onto on vectors of finite moments**: every Fock vector of finite
 moments of `Hom(T, V₀)` is the real target zero term along `D` of a Fock vector of finite moments
@@ -134,9 +126,8 @@ of `Hom(T, V)`. -/
 theorem exists_hasFiniteMoments_realTargetZeroTerm_eq
     {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s₀ t))}
     (hv : Fock.HasFiniteMoments v) :
-    ∃ w, Fock.HasFiniteMoments w ∧ realTargetZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ w = v := by
-  rw [realTargetZeroTerm_def]
-  exact Fock.MixedModel.exists_hasFiniteMoments_slice_eq_of_hasFiniteMoments _ 0 hv
+    ∃ w, Fock.HasFiniteMoments w ∧ realTargetZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ w = v :=
+  (isAdapted_homTarget D T hD).exists_hasFiniteMoments_realZeroTerm_eq W h₄ h₇ μ hθ h_ne hθ₀ hv
 
 end IsotropicSplitting
 
