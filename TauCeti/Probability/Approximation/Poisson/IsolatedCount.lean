@@ -36,14 +36,14 @@ Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measur
 ## Main results
 
 * `TauCeti.Probability.tvDist_isolatedCount_le`: the Poisson approximation;
-* `TauCeti.Probability.abs_binomialRandom_real_forall_not_isIsolated_sub_exp_le`: the probability
-  that `G(V, p)` has no isolated vertex is within half the bound of `e^(-λ)`.
+* `TauCeti.Probability.abs_binomialRandom_real_setOf_forall_not_isIsolated_sub_exp_le`: the
+  probability that `G(V, p)` has no isolated vertex is within half the bound of `e^(-λ)`.
 
 ## References
 
 * N. Ross, *Fundamentals of Stein's method*, Probability Surveys 8 (2011), 210–293,
-  Example 4.5, Corollary 4.12 and Proposition 4.13, pp. 45–46. There the bound has the factor
-  `min(1, λ)` in place of `1 - e^(-λ)`.
+  Example 4.5, Corollary 4.12 and Proposition 4.13, pp. 45–46 of arXiv:1109.1880v1. There the
+  bound has the factor `min(1, λ)` in place of `1 - e^(-λ)`.
 -/
 
 public section
@@ -81,7 +81,7 @@ theorem tvDist_isolatedCount_le {lam : ℝ≥0}
 /-- **The probability of no isolated vertex.** With `λ = n (1 - p)^(n - 1)`, the probability that
 `G(V, p)` on `n` vertices has no isolated vertex is within
 `(1 - e^(-λ)) ((1 - p)^(n - 1) + (n - 1) p (1 - p)^(n - 2))` of `e^(-λ)`. -/
-theorem abs_binomialRandom_real_forall_not_isIsolated_sub_exp_le {lam : ℝ≥0}
+theorem abs_binomialRandom_real_setOf_forall_not_isIsolated_sub_exp_le {lam : ℝ≥0}
     (hlam : (lam : ℝ) = Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1)) :
     |G(V, p).real {G | ∀ v, ¬ G.IsIsolated v} - Real.exp (-lam)| ≤
       (1 - Real.exp (-lam)) * ((1 - p : ℝ) ^ (Fintype.card V - 1) +
