@@ -392,43 +392,25 @@ private theorem isCoded_image_prodOrderIso_setOf_forcesMem_decodeName_checkCode 
     {τ : PName.{u + 1, u} P.Cond} (hτ : τ ∈ P.groundNames) :
     (P.prod Q hM).IsCoded (P.prodOrderIso Q hM ''
       {x | (P.decodeName (checkCode o.val x.2.val)).ForcesMem τ x.1}) := by
-  obtain ⟨t, ht, -, rfl⟩ := mem_groundNames_iff.1 hτ
-  have hoM := o.val_mem hM
-  have hcheck {γ : Type} (a b : γ) : (Set.univ : Set M).Definable Language.set
-      {w : γ → M | (w b : ZFSet.{u}) = checkCode o.val (w a)} := by
-    simpa using (definable_eq_checkCode hM hoM).preimage_comp ![a, b]
-  have hF₃ {γ : Type} (a b c : γ) : (Set.univ : Set M).Definable Language.set {w : γ → M |
-      ∃ h : (w a : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-        (P.decodeName (w b)).ForcesMem (P.decodeName (w c)) ⟨w a, h⟩} := by
-    simpa using (definable_forcesMem hM).preimage_comp ![a, b, c]
-  -- The code `t` of `τ` is a parameter.
-  have hF {γ : Type} (a b : γ) : (Set.univ : Set M).Definable Language.set {w : γ → M |
-      ∃ h : (w a : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-        (P.decodeName (w b)).ForcesMem (P.decodeName t) ⟨w a, h⟩} :=
-    Set.Definable.ofPred_const (L := Language.set) (p := fun (w : γ → M) (T : M) ↦
-        ∃ h : (w a : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-          (P.decodeName (w b)).ForcesMem (P.decodeName T) ⟨w a, h⟩)
-      (hF₃ (Sum.inl a) (Sum.inl b) (Sum.inr ())) (Set.mem_univ ⟨t, ht⟩)
-  -- The condition `⟨a, b⟩` of the product, with `c` the check code of `b`.
-  have hdef : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | ∃ a b c : M,
+  -- The condition `⟨a, b⟩` of the product.
+  have hdef : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | ∃ a b : M,
       (v 0 : ZFSet.{u}) = pair (a : ZFSet.{u}) b ∧ (b : ZFSet.{u}) ∈ (Q.carrier : ZFSet.{u}) ∧
-        (c : ZFSet.{u}) = checkCode o.val b ∧ ∃ h : (a : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-          (P.decodeName c).ForcesMem (P.decodeName t) ⟨a, h⟩} :=
-    .ofPred_exists <| .ofPred_exists <| .ofPred_exists <| (hM.definable_eq_pair _ _ _ _).inter <|
-      (Q.definable_mem_carrier _).inter <| (hcheck _ _).inter (hF _ _)
+        ∃ h : (a : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
+          (P.decodeName (checkCode o.val b)).ForcesMem τ ⟨a, h⟩} :=
+    .ofPred_exists <| .ofPred_exists <| (hM.definable_eq_pair _ _ _ _).inter <|
+      (Q.definable_mem_carrier _).inter <| definable_decodeName_checkCode hM (o := o)
+        (R := fun π σ q ↦ π.ForcesMem σ q) (definable_forcesMem hM) hτ _ _
   refine isCoded_of_definable hM ?_
   convert hdef using 1
   ext v
   simp only [Set.mem_ofPred_eq]
   constructor
   · rintro ⟨_, ⟨p, q⟩, hpq, he⟩
-    have hv : (v 0 : ZFSet.{u}) = pair p.val q.val := (congrArg Cond.val he).symm
-    exact ⟨⟨_, p.val_mem hM⟩, ⟨_, q.val_mem hM⟩, ⟨_, checkCode_mem hM hoM (q.val_mem hM)⟩, hv,
-      q.mem_carrier, rfl, p.mem_carrier, hpq⟩
-  · rintro ⟨a, b, c, hv, hb, hc, ha, hpF⟩
-    refine ⟨coe_prod_carrier P Q hM ▸ hv ▸ pair_mem_prod.2 ⟨ha, hb⟩, (⟨a, ha⟩, ⟨b, hb⟩), ?_,
+    exact ⟨⟨_, p.val_mem hM⟩, ⟨_, q.val_mem hM⟩, (congrArg Cond.val he).symm, q.mem_carrier,
+      p.mem_carrier, hpq⟩
+  · rintro ⟨a, b, hv, hb, ha, hpF⟩
+    exact ⟨coe_prod_carrier P Q hM ▸ hv ▸ pair_mem_prod.2 ⟨ha, hb⟩, (⟨a, ha⟩, ⟨b, hb⟩), hpF,
       Cond.ext hv.symm⟩
-    simpa only [Set.mem_ofPred_eq, ← hc] using hpF
 
 /-- **The converse of the product lemma over a ground model.** Let `P` and `Q` be preorders coded
 in a transitive model `M` of ZF. If the product filter `G.prod H`, carried to the coded product by
