@@ -46,8 +46,15 @@ converges in the positive end charts to its asymptotic frames
 `S_q` is the linearized flow along `x_q` in the asymptotic frame, and at the output it is the
 linearized flow run backwards from the time `1`.
 
+The first Chern class enters only in the index. That the coefficient field of `D_u` is bounded and
+that `D_u` is Fredholm are stated separately, for a closed manifold with a nondegenerate two-form.
+
 ## Main results
 
+* `TauCeti.Floer.IsComplexPairOfPantsFrame.memLp_top_floerFrameConformalJetCoeff`: the coefficient
+  field on conformal jets of the linearized Floer operator is essentially bounded.
+* `TauCeti.Floer.IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff`: the
+  linearized Floer operator is Fredholm.
 * `isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq`, in the namespace
   `TauCeti.Floer.IsPairOfPantsFrame`: the linearized Floer operator along a pair of pants in a
   closed symplectic manifold, read in a frame as the operator on conformal jets of the coefficient
@@ -206,6 +213,182 @@ private theorem apply_dysonSeriesLeft_of_output (hH : Periodic (H q) 1)
 
 end Propagator
 
+/-! ### The coefficient field and the Fredholm property -/
+
+section Fredholm
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+  {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] [BoundarylessManifold I M] [CompactSpace M]
+  {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
+  {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
+  {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
+  {Jq : Puncture → ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
+  {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+  {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
+  {Θ : Puncture → ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y} {Ψ : Puncture → ℝ → F →L[ℝ] E}
+  (hΘ : ∀ q, σ.IsUnitaryOrbitFrame (fun t y ↦ (Jq q t y).toLinearMap.toContinuousLinearMap)
+    (positiveEndHamiltonian H q) ((x q).val 0) (Θ q) (Ψ q))
+  (hχe : ∀ q s t, T₀ ≤ s → ∀ v, χ (positiveEndChart q (s, t)) v =
+    Θ q t (u (positiveEndChart q (s, t))) v)
+
+include hΘ hχe
+
+/-- The asymptotic frames of a frame which far out on every end is a unitary frame near the orbit
+carry the propagators of the coefficients of the orbits to the linearized flows, run backwards from
+the time `1` at the output. -/
+private theorem IsPairOfPantsFrame.apply_dysonSeriesLeft_trivializedCoeff
+    {ρ : ∀ q t, F ≃L[ℝ] TangentSpace I (orbitLoop (x q) t)}
+    (hχ : IsPairOfPantsFrame σ (imInnerSymplecticForm F) u (fun q ↦ orbitLoop (x q)) χ ρ)
+    (hH : Periodic (H .inf) 1)
+    (hX : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H q p.1) p.2⟩ : TangentBundle I M)))
+    (hX' : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
+      (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ :
+        TangentBundle I M))) :
+    (∀ q, q ≠ .inf → ∀ (t : 𝕀) v,
+      ρ q t (dysonSeriesLeft (trivializedCoeff (Ψ q) fun _ ↦ 0) t v) =
+        orbitLinearizedFlow (hX q) (x q) t (ρ q 0 v)) ∧
+    ∀ (t : 𝕀) v w, ρ .inf 1 v = orbitLinearizedFlow (hX .inf) (x .inf) 1 w →
+      ρ .inf (unitInterval.symm t) (dysonSeriesLeft (trivializedCoeff (Ψ .inf) fun _ ↦ 0) t v) =
+        orbitLinearizedFlow (hX .inf) (x .inf) (unitInterval.symm t) w := by
+  -- The asymptotic frames are the unitary frames of the orbits.
+  have hρ (q : Puncture) (t : 𝕀) (v : F) := apply_eq_mfderiv_of_tendsto (hX q) (hX' q) (hΘ q)
+    (u := u ∘ positiveEndChart q) (ξ := fun z ↦ χ (positiveEndChart q z) v) t
+    (fun z hz ↦ hχe q z.1 z.2 hz v) (hχ.tendsto_positiveEndChart q t v)
+  refine ⟨fun q hq t v ↦ ?_, fun t v w hw ↦ ?_⟩
+  · refine apply_dysonSeriesLeft_of_input (hX q) (hΘ q) (fun t v ↦ (hρ q t v).trans ?_) t v
+    rw [Puncture.endSign_eq_one hq, one_mul]
+  · refine apply_dysonSeriesLeft_of_output (hX .inf) (hX' .inf) hH (hΘ .inf)
+      (fun t v ↦ (hρ .inf t v).trans ?_) t hw
+    rw [endSign_inf, neg_one_mul]
+
+variable (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+  [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)] (htor : cov.IsTorsionFree)
+  (hH : ∀ q, Periodic (H q) 1)
+  (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
+  (hKH : ∀ q w y, T₀ ≤ q.endSign * (q.endCoord w).re →
+    K w y = H q (q.endCoord w).im y • q.endAngularForm w)
+  (hJe : ∀ q s t y, T₀ ≤ s → J (positiveEndChart q (s, t)) y = Jq q t y)
+  (hJq : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 1
+    (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
+        (Jq q p.1 p.2).toLinearMap.toContinuousLinearMap))
+  (hJ : ∀ z ∈ thricePuncturedSphereReal,
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 1
+      (fun p : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
+          (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+  (hK : ∀ v : ℂ, ∀ z ∈ thricePuncturedSphereReal,
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
+      (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) (z, u z))
+  (hfl : ∀ z ∈ thricePuncturedSphereReal,
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (σ.perturbedMFDeriv (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u z).toLinearMap)
+  (hus : ∀ q, ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦ (⟨u (positiveEndChart q z),
+      curveVelocity I (fun s ↦ u (positiveEndChart q (s, z.2))) z.1⟩ : TangentBundle I M))
+    (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨(x q).val (q.endSign * t), 0⟩))
+  (hχJ : IsComplexPairOfPantsFrame J u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))
+
+include hσ htor hH hHs hKH hJe hJq hJ hK hfl hus hχJ
+
+/-- The coefficient field of the linearized operator on conformal jets approaches in every positive
+end chart the end model of the coefficient of the orbit. -/
+private theorem IsComplexPairOfPantsFrame.eventually_norm_comp_transferCoeff_sub_lt (q : Puncture)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(σ.floerFrameConformalJetCoeff cov cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) (positiveEndChart q (s, t))).comp
+            ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)) -
+        endModelCoeff q (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+          (trivializedCoeff (Ψ q) fun _ ↦ 0) (s, t)‖ < ε := by
+  have hX := (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)).of_le (m := 1) (by simp)
+  have hX' := (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl
+    (contMDiff_uncurry_positiveEndHamiltonian (q := q) (hHs q))).of_le (m := 1) (by simp)
+  exact hχJ.eventually_forall_norm_floerFrameConformalJetCoeff_comp_transferCoeff_sub_lt hσ cov htor
+    hJ hK hfl (hKH q) (hH q) ((hHs q).of_le (by simp)) (hJe q) (hJq q) (hχe q) (hΘ q)
+    (fun t ↦ mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
+      (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX') _ _)
+    (fun t ht ↦ (hus q t ht).trans_eq (congrArg (fun y ↦ 𝓝 (⟨y, 0⟩ : TangentBundle I M))
+      (timeDependentFlowOf_positiveEndHamiltonian_apply hX hX' t).symm)) hε
+
+/-- **The coefficient field of the linearized Floer operator along a pair of pants is bounded.** Let
+`u` be a pair of pants in a closed manifold with a nondegenerate two-form, as in
+`isFredholm_jetOperator_floerFrameConformalJetCoeff`: a solution of the Floer equation, for data
+which are cylindrical far out on the ends, whose ends converge to contractible one-periodic orbits
+`x_q`. Let `χ` be a `C¹` complex frame along `u` which far out on each end is a unitary frame near
+the orbit. Then the coefficient field on conformal jets of the linearized Floer operator along `u`
+for a torsion-free connection, read in the frame `χ`, is essentially bounded on the pair of pants
+for its cylindrical weight. The orbits need not be nondegenerate. -/
+theorem IsComplexPairOfPantsFrame.memLp_top_floerFrameConformalJetCoeff :
+    MemLp (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+      fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) ∞
+        (volume.restrict thricePuncturedSphereReal) :=
+  memLp_top_of_continuousOn_of_forall_norm_comp_transferCoeff_sub_lt
+    (hχJ.continuousOn_floerFrameConformalJetCoeff hσ cov hJ hK) (fun _ ↦ continuous_const)
+    (fun q ↦ (hΘ q).contDiff_trivializedCoeff.continuous) fun q _ ↦
+      hχJ.eventually_norm_comp_transferCoeff_sub_lt hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl
+        hus q
+
+/-- **The linearized Floer operator along a pair of pants is Fredholm.** Let `M` be a closed
+manifold with a nondegenerate two-form `σ`. Let `K` be a perturbation on the pair of pants `S`,
+equal to `H_q(t) dt` beyond the height `T₀` on every end `q` for smooth one-periodic Hamiltonians
+`H_q`, let `J` be almost complex structures which there are `J_q(t)` in the positive end chart, and
+suppose that near the graph of `u` the `J` are `C¹` and `K` is `C²`. Let `u` solve the Floer
+equation `(du - X_K)^{0,1} = 0` on `S`, and let its derivative `∂_s (u ∘ φ'_q)` in every positive
+end chart tend to `0` over a contractible one-periodic orbit `x_q` of `H_q`, nondegenerate as a
+fixed point of the time-one map.
+
+Let `χ` be a frame along `u` modelled on a complex inner product space `F`, which is `C¹` on `S`,
+carries `i` to `J` and `Im ⟪·, ·⟫` to `σ`, and converges along the ends to frames along the loops of
+the `x_q`. Suppose that beyond `T₀` on the end `q` it is `Θ_q(t)(u)` for a unitary frame `Θ_q` near
+the orbit `x_q` (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`).
+
+Then the linearized Floer operator along `u` for a torsion-free connection, read in the frame `χ` on
+conformal jets for the cylindrical weight of `S`, is a Fredholm operator
+`W^{1,2}_0(S, F) → L²(S, F)`. Its index is computed in
+`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq`, for a closed form `σ` and a
+homomorphism on `H₂(M; ℤ)` representing its first Chern class. -/
+theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff
+    (hx : ∀ q, IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) ((x q).val 0))
+    {ρ : ∀ q t, F ≃L[ℝ] TangentSpace I (orbitLoop (x q) t)}
+    (hχ : IsPairOfPantsFrame σ (imInnerSymplecticForm F) u (fun q ↦ orbitLoop (x q)) χ ρ) :
+    ((jetOperator 2 (volume.restrict thricePuncturedSphereReal)
+        (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (H1 F thricePuncturedSphereReal cylindricalWeight).subtypeL).IsFredholm := by
+  have hX (q : Puncture) := (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)).of_le
+    (m := 1) (by simp)
+  have hX' (q : Puncture) := (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl
+    (contMDiff_uncurry_positiveEndHamiltonian (q := q) (hHs q))).of_le (m := 1) (by simp)
+  obtain ⟨hSi, hSo⟩ := hχ.apply_dysonSeriesLeft_trivializedCoeff hΘ hχe (hH .inf) hX hX'
+  refine hχ.isFredholm_jetOperator (fun q ↦ orbitLinearizedFlow_zero (hX q) (x q))
+    (fun q ↦ (isNondegenerateFixedPt_iff_orbitLinearizedFlow (hX q) (x q)).1 (hx q))
+    (fun q ↦ (hΘ q).contDiff_trivializedCoeff) (fun q ↦ ?_)
+    (fun q ↦ (hΘ q).im_inner_trivializedCoeff_add_eq_zero hσ) hSi hSo
+    (hχJ.memLp_top_floerFrameConformalJetCoeff hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl hus)
+    (.of_forall fun z b d ↦ by simp [floerFrameConformalJetCoeff_apply])
+    fun q _ ↦ hχJ.eventually_norm_comp_transferCoeff_sub_lt hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ
+      hK hfl hus q
+  exact (hΘ q).periodic_trivializedCoeff (hX' q) (periodic_positiveEndHamiltonian (hH q))
+    (mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
+      (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace (hX' q)) _ _)
+    (isFixedPt_timeDependentFlowOf_positiveEndHamiltonian (hX q) (hX' q))
+
+end Fredholm
+
 /-! ### The index formula -/
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
@@ -321,18 +504,11 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff_an
     mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
       (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace (hX' q)) _ _
   -- The coefficient field approaches the end models of the orbits, and it is bounded.
-  have hend (q : Puncture) (ε : ℝ) (hε : 0 < ε) :=
-    hχJ.eventually_forall_norm_floerFrameConformalJetCoeff_comp_transferCoeff_sub_lt hω cov htor
-      hJ hK hfl (hKH q) (hH q) ((hHs q).of_le (by simp)) (hJe q) (hJq q) (hχe q) (hΘ q) (hdom q)
-      (fun t ht ↦ (hus q t ht).trans_eq (congrArg (fun y ↦ 𝓝 (⟨y, 0⟩ : TangentBundle I M))
-        (timeDependentFlowOf_positiveEndHamiltonian_apply (hX₁ q) (hX' q) t).symm)) hε
-  have hC := memLp_top_of_continuousOn_of_forall_norm_comp_transferCoeff_sub_lt
-    (hχJ.continuousOn_floerFrameConformalJetCoeff hω cov hJ hK) (fun _ ↦ continuous_const)
-    (fun q ↦ (hΘ q).contDiff_trivializedCoeff.continuous) hend
-  -- The asymptotic frames are the unitary frames of the orbits.
-  have hρ (q : Puncture) (t : 𝕀) (v : F) := apply_eq_mfderiv_of_tendsto (hX₁ q) (hX' q) (hΘ q)
-    (u := u ∘ positiveEndChart q) (ξ := fun z ↦ χ (positiveEndChart q z) v) t
-    (fun z hz ↦ hχe q z.1 z.2 hz v) (hχ.tendsto_positiveEndChart q t v)
+  have hC := hχJ.memLp_top_floerFrameConformalJetCoeff hω hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK
+    hfl hus
+  have hend (q : Puncture) (ε : ℝ) (hε : 0 < ε) := hχJ.eventually_norm_comp_transferCoeff_sub_lt hω
+    hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl hus q hε
+  obtain ⟨hSi, hSo⟩ := hχ.apply_dysonSeriesLeft_trivializedCoeff hΘ hχe (hH .inf) hX₁ hX'
   intro D μ
   have hμ (q : Puncture) : μ q = _ := CappedOrbit.grading_def _ _ _ _ _ _
   rw [hμ, hμ, hμ]
@@ -345,17 +521,12 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff_an
     (fun q ↦ orbitLinearizedFlow_zero (hX₁ q) (x q))
     (fun q ↦ (isNondegenerateFixedPt_iff_orbitLinearizedFlow (hX₁ q) (x q)).1 (hx q))
     (fun q ↦ (hΘ q).contDiff_trivializedCoeff) (fun q ↦ ?_)
-    (fun q ↦ (hΘ q).im_inner_trivializedCoeff_add_eq_zero hω) (fun q hq t v ↦ ?_)
-    (fun t v w hw ↦ ?_) hC (.of_forall fun z b d ↦ ?_) hend
+    (fun q ↦ (hΘ q).im_inner_trivializedCoeff_add_eq_zero hω) hSi hSo hC
+    (.of_forall fun z b d ↦ ?_) hend
     (OrbitCapClass.toSphericalCapClass (κ .zero)) (OrbitCapClass.toSphericalCapClass (κ .one))
     (OrbitCapClass.toSphericalCapClass (κ .inf))
   · exact (hΘ q).periodic_trivializedCoeff (hX' q) (periodic_positiveEndHamiltonian (hH q))
       (hdom q _) (isFixedPt_timeDependentFlowOf_positiveEndHamiltonian (hX₁ q) (hX' q))
-  · refine apply_dysonSeriesLeft_of_input (hX₁ q) (hΘ q) (fun t v ↦ (hρ q t v).trans ?_) t v
-    rw [Puncture.endSign_eq_one hq, one_mul]
-  · refine apply_dysonSeriesLeft_of_output (hX₁ .inf) (hX' .inf) (hH .inf) (hΘ .inf)
-      (fun t v ↦ (hρ .inf t v).trans ?_) t hw
-    rw [endSign_inf, neg_one_mul]
   · simp [floerFrameConformalJetCoeff_apply]
 
 end TauCeti.Floer

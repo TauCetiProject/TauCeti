@@ -51,6 +51,8 @@ The loops `S_q` are asked to be `C³`, as in the index formula in terms of propa
 
 ## Main results
 
+* `TauCeti.Floer.IsPairOfPantsFrame.isFredholm_jetOperator`: the Fredholm property, which needs
+  neither caps nor the first Chern class.
 * `TauCeti.Floer.IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading`: the
   index formula.
 
@@ -97,15 +99,15 @@ private theorem imInnerSymplecticForm_propagatorPath_apply {S : ℝ → F →L[�
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
-  {σ : SmoothTwoForm I M}
 
 /-! ### Trivialized families at the inputs and at the output -/
 
 section Loop
 
-variable {x : M} {γ : Path x x} {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (γ t)}
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  {σ : SmoothTwoForm I M}
+  {x : M} {γ : Path x x} {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (γ t)}
   {Φ : ∀ t, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)} {S : ℝ → F →L[ℝ] F}
 
 omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
@@ -178,9 +180,85 @@ private theorem conleyZehnderIndex_propagatorPath_of_output (hSc : Continuous S)
 
 end Loop
 
+/-! ### The Fredholm property -/
+
+section Fredholm
+
+omit [FiniteDimensional ℝ E]
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  {σ : SmoothTwoForm I M}
+  [T2Space M] {u : ℝ × ℝ → M} {y : Puncture → M} {γ : ∀ q, Path (y q) (y q)}
+  {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)} {ρ : ∀ q t, F ≃L[ℝ] TangentSpace I (γ q t)}
+  {Φ : ∀ q t, TangentSpace I (γ q 0) ≃L[ℝ] TangentSpace I (γ q t)} {S : Puncture → ℝ → F →L[ℝ] F}
+
+omit [FiniteDimensional ℂ F] in
+/-- If the asymptotic frames of a frame along a pair of pants carry the propagators of the `S_q` to
+families `Φ_q` along the asymptotic loops whose ends `Φ_q(1)` fix no nonzero vector, read backwards
+at the output, the return maps of the `S_q` do not have the eigenvalue `1`. -/
+private theorem IsPairOfPantsFrame.not_hasEigenvalue_dysonSeriesLeft
+    (hχ : IsPairOfPantsFrame σ (imInnerSymplecticForm F) u γ χ ρ)
+    (hΦ₀ : ∀ q v, Φ q 0 v = v) (hΦ₁ : ∀ q v, Φ q 1 v = v → v = 0)
+    (hSi : ∀ q, q ≠ .inf → ∀ (t : 𝕀) v, ρ q t (dysonSeriesLeft (S q) t v) = Φ q t (ρ q 0 v))
+    (hSo : ∀ (t : 𝕀) v w, ρ .inf 1 v = Φ .inf 1 w →
+      ρ .inf (unitInterval.symm t) (dysonSeriesLeft (S .inf) t v) =
+        Φ .inf (unitInterval.symm t) w) (q : Puncture) :
+    ¬ Module.End.HasEigenvalue ((dysonSeriesLeft (S q) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
+  rcases eq_or_ne q .inf with rfl | hq
+  · exact not_hasEigenvalue_dysonSeriesLeft_of_output (hχ.apply_zero_eq_apply_one _)
+      hSo (hΦ₀ _) (hΦ₁ _)
+  · exact not_hasEigenvalue_dysonSeriesLeft_of_input (hχ.apply_zero_eq_apply_one _)
+      (hSi q hq) (hΦ₁ _)
+
+/-- **A Cauchy–Riemann operator along a pair of pants with nondegenerate ends is Fredholm.** Let `u`
+be a map of the pair of pants `S` into a manifold with asymptotic loops `γ_q`, and let `χ` be a
+symplectic frame along `u`, modelled on a complex inner product space `F` with the form
+`Im ⟪·, ·⟫`, with asymptotic frames `ρ_q`. Let `Φ_q` be families of linear isomorphisms along the
+`γ_q` which start at the identity and whose ends `Φ_q(1)` fix no nonzero vector. Let `S_q` be
+one-periodic `C³` loops of infinitesimally symplectic maps of `F` whose propagators are carried by
+`ρ_q` to `Φ_q` at the inputs, and to the reversal of `Φ_∞` at the output.
+
+Let `C` be an essentially bounded field of operators on the conformal jets `(√w ξ, ∂s ξ, ∂t ξ)` over
+`S`, for the cylindrical weight `w`, with principal part `∂s + i ∂t`, which in the positive end
+chart of every end `q` approaches the model of `∂s + i (∂t - S_q(t))`. Then its realization
+`W^{1,2}_0(S, F) → L²(S, F)` is Fredholm.
+
+The index is computed in
+`TauCeti.Floer.IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading`, for loops with
+caps and a homomorphism on `H₂(M; ℤ)` representing the first Chern class; neither is needed here. -/
+theorem IsPairOfPantsFrame.isFredholm_jetOperator
+    (hχ : IsPairOfPantsFrame σ (imInnerSymplecticForm F) u γ χ ρ)
+    (hΦ₀ : ∀ q v, Φ q 0 v = v) (hΦ₁ : ∀ q v, Φ q 1 v = v → v = 0)
+    (hSs : ∀ q, ContDiff ℝ 3 (S q)) (hSp : ∀ q, Periodic (S q) 1)
+    (hSω : ∀ q t v w, (⟪S q t v, w⟫_ℂ).im + (⟪v, S q t w⟫_ℂ).im = 0)
+    (hSi : ∀ q, q ≠ .inf → ∀ (t : 𝕀) v, ρ q t (dysonSeriesLeft (S q) t v) = Φ q t (ρ q 0 v))
+    (hSo : ∀ (t : 𝕀) v w, ρ .inf 1 v = Φ .inf 1 w →
+      ρ .inf (unitInterval.symm t) (dysonSeriesLeft (S .inf) t v) =
+        Φ .inf (unitInterval.symm t) w)
+    {C : ℝ × ℝ → F × F × F →L[ℝ] F}
+    (hC : MemLp C ∞ (volume.restrict thricePuncturedSphereReal))
+    (hprin : ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal, ∀ b d : F,
+      C z (0, b, d) = b + Complex.I • d)
+    (hend : ∀ q, ∀ ε > 0, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(C (positiveEndChart q (s, t))).comp
+          ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)) -
+        endModelCoeff q (fun _ ↦ AlmostComplexStructure.ofComplexModule F) (S q) (s, t)‖ < ε) :
+    ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) C).comp
+      (H1 F thricePuncturedSphereReal cylindricalWeight).subtypeL).IsFredholm :=
+  (isFredholm_jetOperator_comp_subtypeL_and_index_eq_sum_conleyZehnderIndex_sub hC hprin hSs hSp hSω
+    (hχ.not_hasEigenvalue_dysonSeriesLeft hΦ₀ hΦ₁ hSi hSo) hend
+    (fun q ↦ propagatorPath (hSs q).continuous)
+    (fun q ↦ imInnerSymplecticForm_propagatorPath_apply (hSs q).continuous (hSω q))
+    fun _ t ↦ propagatorPath_apply _ t).1
+
+end Fredholm
+
 /-! ### The index formula -/
 
-variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
+variable {M : Type} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] {σ : SmoothTwoForm I M}
+  [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
   {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
@@ -247,13 +325,7 @@ theorem IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading
         SphericalCapClass.grading hσ (hc _) (hcap .one) (hΦ .one) (hΦσ .one) κ₁ -
         SphericalCapClass.grading hσ (hc _) (hcap .inf) (hΦ .inf) (hΦσ .inf) κ -
         Module.finrank ℂ F := by
-  have hnd (q : Puncture) : ¬ Module.End.HasEigenvalue
-      ((dysonSeriesLeft (S q) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
-    rcases eq_or_ne q .inf with rfl | hq
-    · exact not_hasEigenvalue_dysonSeriesLeft_of_output (hχ.apply_zero_eq_apply_one _)
-        hSo (hΦ₀ _) (hΦ₁ _)
-    · exact not_hasEigenvalue_dysonSeriesLeft_of_input (hχ.apply_zero_eq_apply_one _)
-        (hSi q hq) (hΦ₁ _)
+  have hnd := hχ.not_hasEigenvalue_dysonSeriesLeft hΦ₀ hΦ₁ hSi hSo
   obtain ⟨hF, hind⟩ := isFredholm_jetOperator_comp_subtypeL_and_index_eq_sum_conleyZehnderIndex_sub
     hC hprin hSs hSp hSω hnd hend (fun q ↦ propagatorPath (hSs q).continuous)
     (fun q ↦ imInnerSymplecticForm_propagatorPath_apply (hSs q).continuous (hSω q))
