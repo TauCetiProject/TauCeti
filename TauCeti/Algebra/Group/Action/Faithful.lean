@@ -57,7 +57,8 @@ theorem subsingleton (M α : Type*) [SMul M α] [Subsingleton α] [FaithfulSMul 
 /-- For a faithful group action, elements with disjoint supports commute. -/
 theorem commute_of_smul_eq_self_or_smul_eq_self {G α : Type*} [Group G] [MulAction G α]
     [FaithfulSMul G α] {g h : G} (hgh : ∀ x : α, g • x = x ∨ h • x = x) : Commute g h := by
-  have hd : (MulAction.toPerm g : Equiv.Perm α).Disjoint (MulAction.toPerm h) := hgh
+  have hd : (MulAction.toPerm g : Equiv.Perm α).Disjoint (MulAction.toPerm h) := fun x ↦ by
+    simpa only [MulAction.toPerm_apply] using hgh x
   refine eq_of_smul_eq_smul (α := α) fun x ↦ ?_
   simpa [mul_smul] using congr($(hd.commute.eq) x)
 
