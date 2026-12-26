@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.Basic
 import TauCeti.Algebra.Polynomial.Div
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # The truncated polynomial algebra `R[X]/(Xⁿ)`
@@ -114,21 +115,24 @@ linear over every `S` of which `R` is an algebra, in particular over `R` itself.
 noncomputable def gradedCoeff (S R : Type*) [CommSemiring S] [CommRing R] [Algebra S R] (n : ℕ) :
     (Ideal.span {(X : R[X]) ^ n}).map
       (Ideal.Quotient.mk (Ideal.span {(X : R[X]) ^ (n + 1)})) →ₗ[S] R where
-  toFun z := lastCoeff (monic_X_pow (n + 1)) (z : R[X] ⧸ Ideal.span {(X : R[X]) ^ (n + 1)})
-  map_add' _ _ := map_add (lastCoeff (monic_X_pow (n + 1))) _ _
+  toFun z := lastCoeff (monic_X_pow (n + 1))
+    (Polynomial.quotientSpanAlgEquivAdjoinRoot _ (z : R[X] ⧸ Ideal.span {(X : R[X]) ^ (n + 1)}))
+  map_add' _ _ := by simp only [Submodule.coe_add, map_add]
   map_smul' s z := by
-    refine (congrArg (lastCoeff (monic_X_pow (n + 1))) (algebraMap_smul R s
-      (z : R[X] ⧸ Ideal.span {(X : R[X]) ^ (n + 1)})).symm).trans ?_
-    exact (map_smul (lastCoeff (monic_X_pow (n + 1))) (algebraMap S R s) _).trans
-      (algebraMap_smul R s _)
+    rw [RingHom.id_apply, Submodule.coe_smul_of_tower,
+      ← algebraMap_smul R s (z : R[X] ⧸ Ideal.span {(X : R[X]) ^ (n + 1)}), map_smul, map_smul,
+      algebraMap_smul]
 
 /-- `AdjoinRoot.gradedCoeff` sends the class of `p` to the coefficient of `Xⁿ` in `p`. -/
 theorem gradedCoeff_apply {S R : Type*} [CommSemiring S] [CommRing R] [Algebra S R] {n : ℕ}
     {z : (Ideal.span {(X : R[X]) ^ n}).map
       (Ideal.Quotient.mk (Ideal.span {(X : R[X]) ^ (n + 1)}))} {p : R[X]}
     (h : (z : R[X] ⧸ Ideal.span {(X : R[X]) ^ (n + 1)}) = Ideal.Quotient.mk _ p) :
-    gradedCoeff S R n z = p.coeff n :=
-  (congrArg (lastCoeff (monic_X_pow (n + 1))) h).trans (lastCoeff_X_pow_mk n.succ_pos p)
+    gradedCoeff S R n z = p.coeff n := by
+  change lastCoeff (monic_X_pow (n + 1))
+    (Polynomial.quotientSpanAlgEquivAdjoinRoot _ (z : R[X] ⧸ Ideal.span {(X : R[X]) ^ (n + 1)})) = _
+  rw [h, Polynomial.quotientSpanAlgEquivAdjoinRoot_mk]
+  exact lastCoeff_X_pow_mk n.succ_pos p
 
 /-- The coefficient of `Xⁿ` determines an element of `(Xⁿ)/(Xⁿ⁺¹)`. -/
 theorem gradedCoeff_injective (S R : Type*) [CommSemiring S] [CommRing R] [Algebra S R] (n : ℕ) :
