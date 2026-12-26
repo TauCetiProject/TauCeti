@@ -98,7 +98,7 @@ private theorem IsStronglyStable.mem_of_toLex_le (hC : IsStronglyStable e C)
     have hvb := mem_boxMonomials.1 hv
     -- write `v` as `X q * w` with `q` before `z` and `u ≤ X z * w`
     obtain ⟨w, q, hqz, hwv, hw⟩ := exists_add_single_eq_and_toLex_le_add_single (z := z)
-      (hub.1.trans hvb.1.symm) huv (by omega)
+      (hub.1.trans hvb.1.symm).le huv (by omega)
     subst hwv
     have hwz : (w + single q 1 : σ →₀ ℕ) z = w z := by simp [single_eq_of_ne hqz.symm]
     rw [hwz] at hn
@@ -290,12 +290,10 @@ private theorem slice_subset_slice_filter_monomialUpShadow
     slice A z j ⊆ slice {v ∈ A.monomialUpShadow | ∀ i, (v i : ℕ∞) < e i} z (j + 1) := by
   intro w hw
   obtain ⟨hwz, hw⟩ := mem_slice.1 hw
-  refine mem_slice.2 ⟨hwz, mem_filter.2 ⟨?_, fun k ↦ ?_⟩⟩
-  · rw [single_add, ← add_assoc]
-    exact add_single_mem_monomialUpShadow hw z
-  · rcases eq_or_ne k z with rfl | hk
-    · simpa [hwz] using hj
-    · simpa [single_eq_of_ne hk] using (mem_boxMonomials.1 (hA hw)).2 k
+  refine mem_slice.2 ⟨hwz, ?_⟩
+  rw [single_add, ← add_assoc]
+  exact add_single_mem_filter_monomialUpShadow hw (mem_boxMonomials.1 (hA hw)).2
+    (by simpa [hwz] using hj)
 
 end Slice
 
@@ -565,20 +563,15 @@ private theorem card_filter_lt_card_filter_monomialUpShadow {i j : σ} (hij : i 
     (hA : (A : Set (σ →₀ ℕ)) ⊆ boxMonomials e d) {w : σ →₀ ℕ} (hw : w + single j 1 ∈ A)
     (hi : (w i : ℕ∞) + 1 < e i) (hwA : w + single i 1 ∉ A) :
     #{u ∈ A | (u j : ℕ∞) + 1 < e j} < #{v ∈ A.monomialUpShadow | ∀ i, (v i : ℕ∞) < e i} := by
-  have hmem {u : σ →₀ ℕ} {k : σ} (hu : u ∈ A) (hk : (u k : ℕ∞) + 1 < e k) :
-      u + single k 1 ∈
-        ({v ∈ A.monomialUpShadow | ∀ i, (v i : ℕ∞) < e i} : Finset (σ →₀ ℕ)) := by
-    refine mem_filter.2 ⟨add_single_mem_monomialUpShadow hu k, fun l ↦ ?_⟩
-    rcases eq_or_ne l k with rfl | hl
-    · simpa using hk
-    · simpa [single_eq_of_ne hl] using (mem_boxMonomials.1 (hA hu)).2 l
+  have hbox {u : σ →₀ ℕ} (hu : u ∈ A) := (mem_boxMonomials.1 (hA hu)).2
   -- `X i * X j * w` is not the product of `X j` and a member of `A`
   rw [← card_image_of_injective _ (add_left_injective (single j 1))]
   refine card_lt_card ((ssubset_iff_of_subset fun v hv ↦ ?_).2
-    ⟨w + single j 1 + single i 1, hmem hw (by simpa [single_eq_of_ne hij.ne] using hi), fun h ↦ ?_⟩)
+    ⟨w + single j 1 + single i 1, add_single_mem_filter_monomialUpShadow hw (hbox hw)
+      (by simpa [single_eq_of_ne hij.ne] using hi), fun h ↦ ?_⟩)
   · obtain ⟨u, hu, rfl⟩ := mem_image.1 hv
     rw [mem_filter] at hu
-    exact hmem hu.1 hu.2
+    exact add_single_mem_filter_monomialUpShadow hu.1 (hbox hu.1) hu.2
   · obtain ⟨u, hu, h⟩ := mem_image.1 h
     rw [add_right_comm] at h
     exact hwA (add_right_cancel h ▸ (mem_filter.1 hu).1)

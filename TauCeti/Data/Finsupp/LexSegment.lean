@@ -39,6 +39,9 @@ below the bounds of the upper shadow of a lex segment of degree `d` form a lex s
 ## Main declarations
 
 * `Finset.monomialUpShadow A`: the monomials `u + single i 1` with `u ∈ A`.
+* `Finset.add_single_mem_filter_monomialUpShadow`: the products of a member of `A` below given
+  bounds with a variable whose exponent stays below its bound are members of the upper shadow below
+  the bounds.
 * `TauCeti.boxMonomials e d`: the monomials of degree `d` with exponents below the bounds `e`.
 * `TauCeti.add_single_mem_boxMonomials`: `boxMonomials e d` is closed under replacing a variable by
   another one whose exponent stays below its bound.
@@ -63,9 +66,9 @@ below the bounds of the upper shadow of a lex segment of degree `d` form a lex s
   `Finsupp.exists_forall_le_tsub_single_add_single_eq`: every monomial `v ≠ 0` is `X q * u` for
   exactly one pair with `q` at least every variable of `u`, namely with `q` the last variable of
   `v`.
-* `Finsupp.exists_add_single_eq_and_toLex_le_add_single`: if `u ≤ v` have the same degree and `X z`
-  has a smaller exponent in `v` than in `u`, then another variable of `v` can be exchanged for `X z`
-  so that the result is still at least `u`.
+* `Finsupp.exists_add_single_eq_and_toLex_le_add_single`: if `u ≤ v`, the degree of `u` is at
+  most that of `v`, and `X z` has a smaller exponent in `v` than in `u`, then another variable of
+  `v` can be exchanged for `X z` so that the result is still at least `u`.
 
 ## References
 
@@ -95,6 +98,17 @@ theorem mem_monomialUpShadow {A : Finset (σ →₀ ℕ)} {v : σ →₀ ℕ} :
 theorem add_single_mem_monomialUpShadow {A : Finset (σ →₀ ℕ)} {u : σ →₀ ℕ} (hu : u ∈ A)
     (i : σ) : u + Finsupp.single i 1 ∈ A.monomialUpShadow :=
   mem_monomialUpShadow.2 ⟨u, hu, i, rfl⟩
+
+/-- Let `u` be a member of `A` with exponents below the bounds `e`. If the exponent of `X k` in
+`X k * u` is still below its bound, then `X k * u` is a member below the bounds of the upper shadow
+of `A`. -/
+theorem add_single_mem_filter_monomialUpShadow {A : Finset (σ →₀ ℕ)} {e : σ → ℕ∞} {u : σ →₀ ℕ}
+    {k : σ} (hu : u ∈ A) (hbox : ∀ i, (u i : ℕ∞) < e i) (hk : (u k : ℕ∞) + 1 < e k) :
+    u + Finsupp.single k 1 ∈ {v ∈ A.monomialUpShadow | ∀ i, (v i : ℕ∞) < e i} := by
+  refine mem_filter.2 ⟨add_single_mem_monomialUpShadow hu k, fun i ↦ ?_⟩
+  rcases eq_or_ne i k with rfl | hi
+  · simpa using hk
+  · simpa [Finsupp.single_eq_of_ne hi] using hbox i
 
 @[simp]
 theorem monomialUpShadow_empty : (∅ : Finset (σ →₀ ℕ)).monomialUpShadow = ∅ := by
@@ -262,12 +276,11 @@ theorem exists_forall_le_tsub_single_add_single_eq {v : σ →₀ ℕ} (hv : v �
   exact ⟨_, fun j hj ↦ le_max' _ _ (support_mono tsub_le_self hj),
     sub_add_single_one_cancel (mem_support_iff.1 (v.support.max'_mem hne))⟩
 
-/-- An exchange of variables between two monomials of the same degree. If `u ≤ v`
-lexicographically and `X z` has a smaller exponent in `v` than in `u`, then `v = X q * w` for a
-variable `q ≠ z` such that still `u ≤ X z * w`. (Here `X q` is the last variable of `v` other than
-`X z`.) -/
+/-- An exchange of variables between two monomials. If `u ≤ v` lexicographically, the degree of `u`
+is at most that of `v`, and `X z` has a smaller exponent in `v` than in `u`, then `v = X q * w` for
+a variable `q ≠ z` such that still `u ≤ X z * w`. -/
 theorem exists_add_single_eq_and_toLex_le_add_single {u v : σ →₀ ℕ} {z : σ}
-    (hdeg : u.degree = v.degree) (huv : toLex u ≤ toLex v) (hz : v z < u z) :
+    (hdeg : u.degree ≤ v.degree) (huv : toLex u ≤ toLex v) (hz : v z < u z) :
     ∃ w q, q ≠ z ∧ w + single q 1 = v ∧ toLex u ≤ toLex (w + single z 1) := by
   -- compare `u / X z ^ (v z + 1)` with `v / X z ^ v z`, which does not involve `X z`
   have hv1 : v.erase z + single z (v z) = v := erase_add_single z v
@@ -280,6 +293,7 @@ theorem exists_add_single_eq_and_toLex_le_add_single {u v : σ →₀ ℕ} {z : 
   have hne : v.erase z ≠ 0 := fun h ↦ by
     rw [h, map_zero] at hdv
     omega
+  -- exchange the last variable `X q` of `v` other than `X z`
   obtain ⟨q, hq, hqv⟩ := exists_forall_le_tsub_single_add_single_eq hne
   refine ⟨v.erase z - single q 1 + single z (v z), q, ?_, ?_, ?_⟩
   · rintro rfl

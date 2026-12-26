@@ -130,10 +130,7 @@ theorem card_filter_monomialUpShadow (hA : IsStronglyStable e A) :
     (fun v hv ↦ ?_)
   · obtain ⟨i, u⟩ := x
     simp only [mem_sigma, mem_univ, mem_filter, true_and] at hx
-    refine mem_filter.2 ⟨add_single_mem_monomialUpShadow hx.1 i, fun k ↦ ?_⟩
-    rcases eq_or_ne k i with rfl | hk
-    · simpa using hx.2.2
-    · simpa [single_eq_of_ne hk] using hA.apply_lt hx.1 k
+    exact add_single_mem_filter_monomialUpShadow hx.1 (hA.apply_lt hx.1) hx.2.2
   · obtain ⟨i, u⟩ := x
     obtain ⟨i', u'⟩ := y
     simp only [mem_sigma, mem_univ, mem_filter, true_and] at hx hy
