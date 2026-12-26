@@ -128,6 +128,12 @@ theorem ext {T T' : F.Trace}
   funext K L hKL
   exact LinearMap.ext (h hKL)
 
+/-- The trace from a level to itself is the identity. -/
+@[simp]
+theorem tr_self (h : K ≤ K) : T.tr h = .id := by
+  ext x
+  simpa using T.tr_pull h x
+
 /-- When `[L : K]` is invertible, its inverse times the trace retracts the pullback. -/
 theorem inverse_relIndex_smul_tr_pull (h : K ≤ L)
     (hu : IsUnit (K.toSubgroup.relIndex L.toSubgroup : A)) (x : F.level L) :

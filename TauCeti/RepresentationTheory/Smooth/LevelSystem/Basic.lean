@@ -77,6 +77,7 @@ abbrev pull (h : K ≤ L) : F.level L →ₗ[A] F.level K :=
   F.res 1 fun k hk ↦ by simpa using h hk
 
 /-- The value of a level system on the morphism `x K ↦ x g L` is the map given by `g`. -/
+@[simp]
 theorem map_homMk_op (g : G) (h : ∀ k ∈ K, g⁻¹ * k * g ∈ L) :
     (F.map (CosetSpaceCat.homMk (K := ⟨K⟩) (L := ⟨L⟩) g h).op).hom = F.res g h :=
   (rfl)
