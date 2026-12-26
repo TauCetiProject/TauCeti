@@ -343,7 +343,7 @@ end BorelMonotone
 
 section LowerBound
 
-variable [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜] {ν : Measure 𝕜}
+variable [MeasurableSpace 𝕜] {ν : Measure 𝕜}
 
 /-- If the dual test at the conjugate exponent is at most the random norm at `p` for every tuple
 of a positive length, then the projection constant of a nonzero space at that length is at least
@@ -357,7 +357,7 @@ theorem one_le_projectionAt_of_forall_dualTest_le [Nontrivial E] [IsProbabilityM
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   set x : Fin n → E := Pi.single ⟨0, Nat.pos_of_ne_zero hn⟩ v
   have hL₀ : lawNorm ν p x ≠ 0 := by
-    rw [lawNorm_single]
+    rw [hpν.aestronglyMeasurable.lawNorm_single]
     exact mul_ne_zero hν₀ (by simpa using hv)
   calc
     1 = lawNorm ν p x / lawNorm ν p x := (ENNReal.div_self hL₀ (hpν.lawNorm_ne_top x)).symm
