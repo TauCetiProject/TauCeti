@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Analysis.InnerProductSpace.KyFan
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Trace.SpecialOrthogonal
@@ -142,7 +143,9 @@ theorem procrustesCos_eq (Z₁ Z₂ : Matrix k m ℝ)
   let e : m ≃ Fin (Fintype.card m) := (Fintype.equivOfCardEq (Fintype.card_fin _)).symm
   have hσ (i : m) : √(hA.eigenvalues i) = (Z₂ᵀ * Z₁).toEuclideanLin.singularValues (e i) := by
     have h : hA.eigenvalues₀ (e i) = (Z₂ᵀ * Z₁).toEuclideanLin.singularValues (e i) ^ 2 :=
-      eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues (Z₂ᵀ * Z₁) (e i)
+      (congrFun (hA.eigenvalues₀_congr (by rw [conjTranspose_eq_transpose_of_trivial])
+        (isHermitian_conjTranspose_mul_self _)) (e i)).trans
+        (eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues (Z₂ᵀ * Z₁) (e i))
     rw [← hA.eigenvalues₀_equivOfCardEq_symm i, h,
       Real.sqrt_sq (LinearMap.singularValues_nonneg _ _)]
   have hsum : ∑ i, √(hA.eigenvalues i) =
