@@ -34,11 +34,11 @@ In degree one the Leray edge map is injective, the first map of the five-term ex
 (`AlgebraicGeometry.Scheme.Hom.cohomologyPullback_one_injective`). For the structure sheaves this
 applies when `𝒪_X ≅ g_* 𝒪_Y`, that is, when `g` induces isomorphisms on functions over every open
 of `X` (`AlgebraicGeometry.Scheme.Hom.cohomologyPullback_unit_one_injective`), for instance for a
-modification of a normal integral scheme
+modification with reduced source of a normal integral scheme
 (`TauCeti.AlgebraicGeometry.IsModification.cohomologyPullback_unit_one_injective`): pullback
 `H¹(X, 𝒪_X) ⟶ H¹(Y, g^* 𝒪_X) ≅ H¹(Y, 𝒪_Y)` is then injective. This is the monotonicity on which
 Lipman's resolution of two-dimensional schemes rests: the first cohomology of the structure sheaf
-can only grow along modifications of a normal surface.
+can only grow along modifications with reduced source of a normal surface.
 
 ## Main results
 
@@ -126,12 +126,8 @@ theorem cohomologyPullback_one_injective {M : X.Modules} {N : Y.Modules}
   simp only [cohomologyMap_homEquiv_symm_cohomologyPullback] at h
   -- `α` is an isomorphism, so it induces an injective map on cohomology.
   have hα : Function.Injective (cohomologyMap α 1) := by
-    have h := (cohomologyAddEquivOfIso (asIso α) 1).injective
-    have he : ⇑(cohomologyAddEquivOfIso (asIso α) 1) = cohomologyMap α 1 := funext fun z ↦ by
-      simp only [cohomologyAddEquivOfIso_apply, cohomologyFunctor_map, asIso_hom]
-      -- The bundled `AddCommGrpCat.ofHom` of an additive map applies as that map.
-      rfl
-    rwa [he] at h
+    rw [cohomologyMap_eq]
+    exact (CategoryTheory.Sheaf.H.map_bijective_of_isIso ((toSheaf X).map α) 1).injective
   exact hα (CategoryTheory.Sheaf.H.lerayEdge_one_injective _ _ _ h)
 
 /-- **Pullback is injective on the first cohomology of the structure sheaf when `𝒪_X ≅ g_* 𝒪_Y`.**

@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Birational.Irreducible
-public import TauCeti.AlgebraicGeometry.Morphisms.Integral.Normal
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
-public import TauCeti.AlgebraicGeometry.Restrict
+public import TauCeti.AlgebraicGeometry.Scheme.Normal
 
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Contraction
 

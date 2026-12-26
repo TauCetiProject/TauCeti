@@ -48,6 +48,8 @@ over the open lift along the same inclusion.
   `coprod.desc f g` when it holds for `f` and for `g`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_of_le_opensRange`: an open immersion
   restricts to an isomorphism over every open contained in its range.
+* `AlgebraicGeometry.Scheme.Hom.isIso_appTop_morphismRestrict_iff`: `f ∣_ U` is an isomorphism
+  on global sections iff `f` is an isomorphism on sections over `U`.
 * `AlgebraicGeometry.Scheme.Hom.opensRange_preimage_ι_comp_of_le`: the inverse image under an
   open immersion of an open `W` in its range maps onto `W`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_resLE_of_eq`: the restriction of `f` to an open `U`
@@ -215,6 +217,16 @@ theorem Scheme.Hom.isIso_morphismRestrict_of_le_opensRange [IsOpenImmersion f] {
   obtain ⟨z, hz⟩ := hV y.property
   exact ⟨⟨z, (Scheme.Hom.mem_preimage _).mpr (hz ▸ y.property)⟩,
     Subtype.ext ((morphismRestrict_base_coe _ _ _).trans hz)⟩
+
+/-- The restriction `f ∣_ U` is an isomorphism on global sections iff `f` is an isomorphism on
+sections over `U`. -/
+theorem Scheme.Hom.isIso_appTop_morphismRestrict_iff (U : Y.Opens) :
+    IsIso (f ∣_ U).appTop ↔ IsIso (f.app U) := by
+  -- Transport along `U.ι ''ᵁ ⊤ = U`, which changes the type of `f.app`.
+  rw [Scheme.Hom.appTop, morphismRestrict_app', Scheme.Hom.app_eq_appLE]
+  exact f.appLE_congr _ U.ι_image_top
+    ((image_morphismRestrict_preimage _ _ _).trans (congrArg _ U.ι_image_top))
+    (fun {_ _} a ↦ IsIso a)
 
 /-- Restricting `f` over an open `U` of the target, with source the open `V = f ⁻¹ᵁ U` (up to a
 propositional equality), gives a pullback of `f` along the inclusion of `U`. -/

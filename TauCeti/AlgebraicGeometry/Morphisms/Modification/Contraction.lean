@@ -21,9 +21,9 @@ Let `Y` be a normal integral scheme and `f : X ⟶ Y` a modification, a proper m
 isomorphism over a dense open of `Y` with dense preimage, from a reduced scheme `X`. Then
 `𝒪_Y ≅ f_* 𝒪_X`: the map `Γ(Y, U) → Γ(X, f ⁻¹ U)` is bijective for every open `U` of `Y`, so `f`
 is a contraction (`TauCeti.AlgebraicGeometry.IsModification.isContraction`). This is the form of
-Zariski's main theorem used in the resolution of singularities of surfaces: a normal scheme is not
-changed by modifications, and so its structure sheaf is the direct image of the structure sheaf of
-any modification.
+Zariski's main theorem used in the resolution of singularities of surfaces: modifications with
+reduced source do not change the functions on a normal integral scheme, whose structure sheaf is
+the direct image of theirs.
 
 The source `X` is birational to `Y`, hence irreducible, and so integral since it is reduced. Over a
 nonempty affine open `V` of `Y`, the ring map `Γ(Y, V) → Γ(X, f ⁻¹ V)` is integral since `f` is
@@ -59,9 +59,10 @@ universe u
 
 variable {X Y : Scheme.{u}}
 
-/-- **A modification of a normal integral scheme is a contraction** (Zariski's main theorem). If
-`Y` is a normal integral scheme, `X` is reduced and `f : X ⟶ Y` is a modification, then the map
-`Γ(Y, U) → Γ(X, f ⁻¹ U)` is an isomorphism for every open `U` of `Y`, so `𝒪_Y ≅ f_* 𝒪_X`. -/
+/-- **A modification with reduced source of a normal integral scheme is a contraction** (Zariski's
+main theorem). If `Y` is a normal integral scheme, `X` is reduced and `f : X ⟶ Y` is a
+modification, then the map `Γ(Y, U) → Γ(X, f ⁻¹ U)` is an isomorphism for every open `U` of `Y`,
+so `𝒪_Y ≅ f_* 𝒪_X`. -/
 theorem isContraction [IsReduced X] [IsIntegral Y] [IsNormalScheme Y] (f : X ⟶ Y)
     [IsModification f] : IsContraction f where
   isIso_app U := by
@@ -73,26 +74,17 @@ theorem isContraction [IsReduced X] [IsIntegral Y] [IsNormalScheme Y] (f : X ⟶
     rw [ConcreteCategory.isIso_iff_bijective]
     obtain hVe | hVne := (V : Set Y).eq_empty_or_nonempty
     · -- Over the empty open both rings of sections are zero.
-      have hV' : V = ⊥ := SetLike.ext' hVe
-      have : Subsingleton Γ(Y, V) := CommRingCat.subsingleton_of_isTerminal
-        (Y.sheaf.isTerminalOfEqEmpty hV')
-      have : Subsingleton Γ(X, f ⁻¹ᵁ V) := CommRingCat.subsingleton_of_isTerminal
-        (X.sheaf.isTerminalOfEqEmpty (by rw [hV']; rfl))
+      obtain rfl : V = ⊥ := SetLike.ext' hVe
+      have : Subsingleton Γ(X, f ⁻¹ᵁ ⊥) := by rw [Scheme.Hom.preimage_bot]; infer_instance
       exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun b ↦ ⟨0, Subsingleton.elim _ _⟩⟩
     -- A nonempty basic open `D(g)` of `V` inside `W`, over which `f` is an isomorphism.
     obtain ⟨y, hyV, hyW⟩ := hW.inter_open_nonempty V V.isOpen hVne
     obtain ⟨g, hgW, hyg⟩ := hV.exists_basicOpen_le (V := W) ⟨y, hyW⟩ hyV
     have : IsIso (f ∣_ Y.basicOpen g) :=
       IsZariskiLocalAtTarget.restrict_of_le (isomorphisms Scheme) hfW hgW
-    have : IsIso (f.app (Y.basicOpen g)) := by
-      have hT : IsIso (f ∣_ Y.basicOpen g).appTop :=
-        inferInstanceAs (IsIso ((f ∣_ Y.basicOpen g).app ⊤))
-      -- Transport along `D(g).ι ''ᵁ ⊤ = D(g)`, which changes the type of `f.app`.
-      rw [Scheme.Hom.appTop, morphismRestrict_app'] at hT
-      rw [Scheme.Hom.app_eq_appLE]
-      exact (f.appLE_congr _ (Y.basicOpen g).ι_image_top
-        ((image_morphismRestrict_preimage _ _ _).trans
-          (congrArg _ (Y.basicOpen g).ι_image_top)) (fun {_ _} a ↦ IsIso a)).mp hT
+    have : IsIso (f.app (Y.basicOpen g)) :=
+      (f.isIso_appTop_morphismRestrict_iff _).mp
+        (inferInstanceAs (IsIso ((f ∣_ Y.basicOpen g).app ⊤)))
     have : Nonempty (Y.basicOpen g) := ⟨⟨y, hyg⟩⟩
     exact f.bijective_app_of_universallyClosed_of_isIso_app hV (Y.basicOpen_le g)
 

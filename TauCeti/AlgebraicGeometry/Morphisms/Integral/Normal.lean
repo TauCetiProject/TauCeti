@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.FunctionField
-public import Mathlib.AlgebraicGeometry.Morphisms.Integral
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
@@ -23,9 +23,9 @@ map `Γ(Y, V) → Γ(X, f ⁻¹ V)` is integral because `f` is universally close
 of `Y`, the fraction field of `Γ(Y, V)`, as an integral extension of the integrally closed domain
 `Γ(Y, V)`, and such an extension is trivial.
 
-This is the affine step in the proofs that a finite modification of a normal integral scheme is an
-isomorphism (Stacks, Lemma 29.54.8 (0AB1)) and that a modification of a normal integral scheme is
-a contraction.
+This is the affine step in the proofs that a finite modification with reduced source of a normal
+integral scheme is an isomorphism (Stacks, Lemma 29.54.8 (0AB1)) and that a modification with
+reduced source of a normal integral scheme is a contraction.
 
 ## References
 
