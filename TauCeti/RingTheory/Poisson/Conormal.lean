@@ -43,7 +43,7 @@ bracket with `da`, `a ∈ I`. This induces the action of the conormal Lie–Rine
 
 * `TauCeti.PoissonBracket.toConormal_lie_toConormal`, `TauCeti.PoissonBracket.toConormal_lie_mk`:
   the bracket and the action on classes.
-* `TauCeti.PoissonBracket.mapSemilinear_koszulBracket_D`: the projection `Ω[A⁄R] → Ω[A ⧸ I⁄R]`
+* `TauCeti.PoissonBracket.mapSemilinear_koszulBracket_D_left`: the projection `Ω[A⁄R] → Ω[A ⧸ I⁄R]`
   carries the bracket with `da` to the Lie derivative along the anchor of `[a]`.
 
 ## References
@@ -239,7 +239,7 @@ instance : LieRinehartAlgebra R (A ⧸ I) (π.Conormal hI) where
 
 /-- **The action on differentials is induced by the Koszul bracket**: the projection
 `Ω[A⁄R] → Ω[A ⧸ I⁄R]` carries `ω ↦ [da, ω]`, for `a ∈ I`, to the action of the class of `a`. -/
-theorem mapSemilinear_koszulBracket_D (a : I) (ω : Ω[A⁄R]) :
+theorem mapSemilinear_koszulBracket_D_left (a : I) (ω : Ω[A⁄R]) :
     mapSemilinear (Ideal.Quotient.mkₐ R I) (π.koszulBracket (D R A a) ω) =
       LieRinehartAlgebra.kaehlerLieDeriv R (A ⧸ I) (π.Conormal hI) (π.toConormal hI a)
         (mapSemilinear (Ideal.Quotient.mkₐ R I) ω) := by

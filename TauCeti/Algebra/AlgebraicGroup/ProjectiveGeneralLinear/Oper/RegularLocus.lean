@@ -38,7 +38,7 @@ change of coordinate `a ∂_X`.
 
 ## Main definitions
 
-* `TauCeti.ProjectiveGeneralLinear.operCompletion R`: the inclusion of the polynomials in the
+* `TauCeti.ProjectiveGeneralLinear.toOperCompletion R`: the inclusion of the polynomials in the
   coefficients of `q` into the topological algebra of functions on opers.
 * `TauCeti.ProjectiveGeneralLinear.completedOperPoisson R`: the Poisson bracket on this algebra.
 * `TauCeti.ProjectiveGeneralLinear.regularOperIdeal R`: the ideal of regular opers.
@@ -50,7 +50,7 @@ change of coordinate `a ∂_X`.
 ## Main results
 
 * `TauCeti.ProjectiveGeneralLinear.continuous_completedOperPoisson`,
-  `TauCeti.ProjectiveGeneralLinear.isPoissonHom_operCompletion`: the bracket is jointly continuous
+  `TauCeti.ProjectiveGeneralLinear.isPoissonHom_toOperCompletion`: the bracket is jointly continuous
   and extends the bracket of the polynomials.
 * `TauCeti.ProjectiveGeneralLinear.forall_mem_regularOperIdeal_eval_eq_zero_iff`: the ideal cuts out
   the regular opers.
@@ -86,25 +86,25 @@ variable (R : Type*) [CommRing R]
 
 /-- The inclusion of the polynomials in the coefficients `q_j` of the coordinate of a `PGL₂`-oper
 into the topological algebra of functions on opers. -/
-noncomputable def operCompletion : MvPolynomial ℤ R →ₐ[R] LaurentCoordinateAlgebra Unit R :=
+noncomputable def toOperCompletion : MvPolynomial ℤ R →ₐ[R] LaurentCoordinateAlgebra Unit R :=
   (ofMvPolynomial Unit R).comp (renameEquiv R (Equiv.punitProd ℤ).symm).toAlgHom
 
 /-- The inclusion sends the variable `X j` to the coordinate `q_j`. -/
 @[simp]
-theorem operCompletion_X (j : ℤ) : operCompletion R (X j) = coord () j := by
-  simp [operCompletion]
+theorem toOperCompletion_X (j : ℤ) : toOperCompletion R (X j) = coord () j := by
+  simp [toOperCompletion]
 
 /-- The polynomials in the coefficients embed in the algebra of functions on opers. -/
-theorem operCompletion_injective : Function.Injective (operCompletion R) :=
+theorem toOperCompletion_injective : Function.Injective (toOperCompletion R) :=
   ofMvPolynomial_injective.comp (renameEquiv R (Equiv.punitProd ℤ).symm).injective
 
 variable {R} in
 /-- The value at `q` of a polynomial in the coefficients. -/
 @[simp]
-theorem eval_operCompletion {S : Type*} [CommRing S] [Algebra R S] {q : S⸨X⸩}
+theorem eval_toOperCompletion {S : Type*} [CommRing S] [Algebra R S] {q : S⸨X⸩}
     (hq : ∃ N, IsPoleBound (fun _ : Unit ↦ q) N) (f : MvPolynomial ℤ R) :
-    eval (fun _ ↦ q) hq (operCompletion R f) = aeval q.coeff f := by
-  refine AlgHom.congr_fun (algHom_ext (f := (eval (fun _ ↦ q) hq).comp (operCompletion R))
+    eval (fun _ ↦ q) hq (toOperCompletion R f) = aeval q.coeff f := by
+  refine AlgHom.congr_fun (algHom_ext (f := (eval (fun _ ↦ q) hq).comp (toOperCompletion R))
     fun j ↦ ?_) f
   simp
 
@@ -146,13 +146,13 @@ theorem closure_span_coord_eq_regularOperIdeal :
     exact ⟨j, by simpa using hj, rfl⟩
 
 /-- For a polynomial `a`, the function `H_a = Res(a q dX)` vanishes on regular opers. -/
-theorem operCompletion_operFunctional_mem_regularOperIdeal (a : R[X]) :
-    operCompletion R (operFunctional R (Polynomial.toLaurent a)) ∈ regularOperIdeal R := by
+theorem toOperCompletion_operFunctional_mem_regularOperIdeal (a : R[X]) :
+    toOperCompletion R (operFunctional R (Polynomial.toLaurent a)) ∈ regularOperIdeal R := by
   induction a using Polynomial.induction_on' with
   | add a b ha hb => simpa only [map_add] using add_mem ha hb
   | monomial n r =>
     rw [← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.toLaurent_C_mul_X_pow,
-      operFunctional_C_mul_T, map_mul, operCompletion_X]
+      operFunctional_C_mul_T, map_mul, toOperCompletion_X]
     exact Ideal.mul_mem_left _ _ (coord_mem_regularOperIdeal (by omega))
 
 section Eval
@@ -200,12 +200,12 @@ private noncomputable def operPoissonTuple : PoissonBracket R (MvPolynomial (Uni
 
 private theorem ofMvPolynomial_operPoissonTuple_X_X (p q : Unit × ℤ) :
     ofMvPolynomial Unit R (operPoissonTuple R (X p) (X q)) =
-      operCompletion R (operPoisson R (X p.2) (X q.2)) := by
-  simp [operPoissonTuple, operCompletion]
+      toOperCompletion R (operPoisson R (X p.2) (X q.2)) := by
+  simp [operPoissonTuple, toOperCompletion]
 
 /-- The image in a stage of the bracket of two coefficients. -/
-private theorem proj_operCompletion_operPoisson_X_X (N : ℕ) (i j : ℤ) :
-    proj N (operCompletion R (operPoisson R (X i) (X j))) =
+private theorem proj_toOperCompletion_operPoisson_X_X (N : ℕ) (i j : ℤ) :
+    proj N (toOperCompletion R (operPoisson R (X i) (X j))) =
       C ((j - i : ℤ) : R) * proj N (coord () (i + j + 2)) +
         if i + j + 4 = 0 then C (⅟(2 : R) * ((i + 1) * (i + 2) * (i + 3) : ℤ)) else 0 := by
   rw [operPoisson_X_X, ← algebraMap_eq, ← algebraMap_eq]
@@ -213,10 +213,10 @@ private theorem proj_operCompletion_operPoisson_X_X (N : ℕ) (i j : ℤ) :
 
 private theorem hasPolarDecay_operPoissonTuple : HasPolarDecay (operPoissonTuple R) where
   exists_proj_X_X_eq_zero N := ⟨N + 2, fun p q hp hq ↦ by
-    rw [ofMvPolynomial_operPoissonTuple_X_X, proj_operCompletion_operPoisson_X_X,
+    rw [ofMvPolynomial_operPoissonTuple_X_X, proj_toOperCompletion_operPoisson_X_X,
       proj_coord_of_lt () (by omega), ite_eq_right (by omega), mul_zero, add_zero]⟩
   exists_proj_X_eq_zero p N := ⟨N + p.2.natAbs + 4, fun q hq ↦ by
-    rw [ofMvPolynomial_operPoissonTuple_X_X, proj_operCompletion_operPoisson_X_X,
+    rw [ofMvPolynomial_operPoissonTuple_X_X, proj_toOperCompletion_operPoisson_X_X,
       proj_coord_of_lt () (by omega), ite_eq_right (by omega), mul_zero, add_zero]⟩
 
 /-- The **Poisson bracket on the functions of `PGL₂`-opers** on the punctured disc: the jointly
@@ -232,24 +232,24 @@ theorem continuous_completedOperPoisson :
   continuous_extendPoisson _
 
 /-- The inclusion of the polynomials in the coefficients is a Poisson homomorphism. -/
-theorem isPoissonHom_operCompletion :
-    PoissonBracket.IsPoissonHom (operPoisson R) (completedOperPoisson R) (operCompletion R) :=
+theorem isPoissonHom_toOperCompletion :
+    PoissonBracket.IsPoissonHom (operPoisson R) (completedOperPoisson R) (toOperCompletion R) :=
   (isPoissonHom_ofMvPolynomial _).comp (PoissonBracket.isPoissonHom_congr _ _)
 
 variable {R} in
 /-- The bracket of two polynomials in the coefficients. -/
 @[simp]
-theorem completedOperPoisson_operCompletion (f g : MvPolynomial ℤ R) :
-    completedOperPoisson R (operCompletion R f) (operCompletion R g) =
-      operCompletion R (operPoisson R f g) :=
-  ((isPoissonHom_operCompletion R).map_apply f g).symm
+theorem completedOperPoisson_toOperCompletion (f g : MvPolynomial ℤ R) :
+    completedOperPoisson R (toOperCompletion R f) (toOperCompletion R g) =
+      toOperCompletion R (operPoisson R f g) :=
+  ((isPoissonHom_toOperCompletion R).map_apply f g).symm
 
 /-- The bracket of two coordinates. -/
 @[simp]
 theorem completedOperPoisson_coord_coord (i j : ℤ) :
     completedOperPoisson R (coord () i) (coord () j) =
-      operCompletion R (operPoisson R (X i) (X j)) := by
-  simpa only [operCompletion_X] using completedOperPoisson_operCompletion (R := R) (X i) (X j)
+      toOperCompletion R (operPoisson R (X i) (X j)) := by
+  simpa only [toOperCompletion_X] using completedOperPoisson_toOperCompletion (R := R) (X i) (X j)
 
 variable {R}
 
@@ -263,7 +263,7 @@ theorem completedOperPoisson_mem_regularOperIdeal {f g : LaurentCoordinateAlgebr
   rw [mem_regularOperIdeal_iff] at hf hg ⊢
   refine (forall_proj_extendPoisson_eq_zero_iff (hasPolarDecay_operPoissonTuple R) 0).2
     (fun ⟨_, i⟩ ⟨_, j⟩ hi hj ↦ ?_) f g hf hg
-  rw [ofMvPolynomial_operPoissonTuple_X_X, proj_operCompletion_operPoisson_X_X]
+  rw [ofMvPolynomial_operPoissonTuple_X_X, proj_toOperCompletion_operPoisson_X_X]
   simp only [Nat.cast_zero, neg_zero] at hi hj ⊢
   -- the coefficient of `q_(i+j+2)` vanishes unless `i + j + 2 < 0`
   have h₁ : C ((j - i : ℤ) : R) * proj 0 (coord () (i + j + 2)) = 0 := by
@@ -303,15 +303,16 @@ variable (R) in
 /-- The conormal vector `[H_a]` of the vector field `a ∂_X`, for a polynomial `a`. -/
 noncomputable def conormalVectorField : R[X] →ₗ[R] RegularOperConormal R :=
   ((completedOperPoisson R).toConormal _).restrictScalars R ∘ₗ
-    ((operCompletion R).toLinearMap ∘ₗ operFunctional R ∘ₗ
+    ((toOperCompletion R).toLinearMap ∘ₗ operFunctional R ∘ₗ
       Polynomial.toLaurentAlg.toLinearMap).codRestrict
-        ((regularOperIdeal R).restrictScalars R) operCompletion_operFunctional_mem_regularOperIdeal
+        ((regularOperIdeal R).restrictScalars R)
+        toOperCompletion_operFunctional_mem_regularOperIdeal
 
 /-- The conormal vector of `a ∂_X` is the class of `H_a`. -/
 theorem conormalVectorField_apply (a : R[X]) :
     conormalVectorField R a = (completedOperPoisson R).toConormal _
-      ⟨operCompletion R (operFunctional R (Polynomial.toLaurent a)),
-        operCompletion_operFunctional_mem_regularOperIdeal a⟩ := (rfl)
+      ⟨toOperCompletion R (operFunctional R (Polynomial.toLaurent a)),
+        toOperCompletion_operFunctional_mem_regularOperIdeal a⟩ := (rfl)
 
 /-- **The bracket of conormal vectors** is `⁅[H_a], [H_b]⁆ = [H_(a' b - a b')]`. The cocycle
 `(1/2) Res(b a''' dX)` in the bracket of `H_a` and `H_b` vanishes for polynomials. -/
@@ -327,7 +328,7 @@ theorem conormalVectorField_lie_conormalVectorField (a b : R[X]) :
   rw [conormalVectorField_apply, conormalVectorField_apply, conormalVectorField_apply,
     PoissonBracket.toConormal_lie_toConormal]
   refine congrArg _ (Subtype.ext ?_)
-  simp only [completedOperPoisson_operCompletion, operPoisson_operFunctional_operFunctional, h,
+  simp only [completedOperPoisson_toOperCompletion, operPoisson_operFunctional_operFunctional, h,
     mul_zero, map_zero, sub_zero, map_sub, map_mul, LaurentPolynomial.derivative_toLaurent]
 
 /-- **The action of conormal vectors on regular opers**: at the regular oper `q`, the value of
@@ -339,7 +340,7 @@ theorem regularOperEval_conormalVectorField_lie_coord {S : Type*} [CommRing S] [
         ⁅conormalVectorField R a, Ideal.Quotient.mk (regularOperIdeal R) (coord () j)⁆ =
       (operLieDeriv (((a.map (algebraMap R S) : S[X]) : S⟦X⟧) : S⸨X⸩) q).coeff j := by
   rw [conormalVectorField_apply, PoissonBracket.toConormal_lie_mk, regularOperEval_mk,
-    ← operCompletion_X, completedOperPoisson_operCompletion, eval_operCompletion,
+    ← toOperCompletion_X, completedOperPoisson_toOperCompletion, eval_toOperCompletion,
     aeval_operPoisson_operFunctional_X]
   simp [LaurentPolynomial.toLaurentSeries_toLaurent, HahnSeries.mapRingHom_apply]
 
