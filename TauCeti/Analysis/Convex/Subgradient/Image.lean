@@ -17,6 +17,7 @@ import TauCeti.Analysis.Convex.Separation
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+import TauCeti.Analysis.Convex.SupportFunction
 import TauCeti.Topology.Frontier
 
 /-!
@@ -62,6 +63,9 @@ therefore remain inside `ball x₀ δ`.
 
 * `TauCeti.mul_norm_le_of_forall_add_inner_le` — a subgradient of `u` at `x` relative to `Ω` is
   bounded in terms of a bound for `|u|` on a ball about `x` inside `Ω`;
+* `TauCeti.mul_norm_le_of_mem_subdifferential_add_smul` — the subgradients of `f` along a segment
+  from a point with a subgradient to the centre of a ball on which `f` is bounded above are
+  bounded, uniformly along the segment;
 * `TauCeti.exists_norm_le_of_mem_subdifferential` — the subgradients of `f` are bounded over
   compact subsets of `D`;
 * `ConvexOn.exists_norm_le_of_forall_add_inner_le` — the supporting slopes of a real convex
@@ -86,8 +90,8 @@ therefore remain inside `ball x₀ δ`.
 * `TauCeti.mem_interior_of_subsingleton_subdifferential` — a point with exactly one subgradient is
   an interior point of the effective domain;
 * `TauCeti.ne_top_of_tendsto_of_mem_subdifferential` and
-  `TauCeti.nonempty_subdifferential_of_tendsto` — a lower semicontinuous function is finite and has
-  a subgradient at the limit of a sequence with uniformly bounded subgradients;
+  `TauCeti.nonempty_subdifferential_of_tendsto` — a function that is lower semicontinuous at
+  the limit of a sequence with uniformly bounded subgradients is finite and has a subgradient there;
 * `TauCeti.interior_nonempty_of_forall_norm_le_of_mem_subdifferential` — a nonempty effective
   domain has nonempty interior when all subgradients are bounded;
 * `TauCeti.ne_top_of_forall_norm_le_of_mem_subdifferential` — a lower semicontinuous `f` with
@@ -164,6 +168,37 @@ theorem mul_norm_le_of_forall_add_inner_le {Ω : Set E} {u : E → ℝ} {x y : E
   have h := hy x' (hΩ hx')
   rw [hinner] at h
   linarith [(abs_le.1 (hM x' hx')).2]
+
+open RealInnerProductSpace in
+/-- **Subgradients along a segment into a ball are uniformly bounded.** Let `u` be a subgradient of
+`f` at `x`, and let `f ≤ M` on the closed ball of radius `r ≥ 0` about `x₀`. For `0 < t ≤ 1`, every
+subgradient `q` of `f` at `x + t • (x₀ - x)` satisfies `r * ‖q‖ ≤ M - f x - ⟪x₀ - x, u⟫`, a bound
+that does not depend on `t`. -/
+theorem mul_norm_le_of_mem_subdifferential_add_smul {f : E → EReal} {x x₀ u q : E} {r t M : ℝ}
+    (hu : u ∈ subdifferential (innerₗ E) f x)
+    (hq : q ∈ subdifferential (innerₗ E) f (x + t • (x₀ - x))) (hr : 0 ≤ r) (ht : 0 < t)
+    (ht1 : t ≤ 1) (hM : ∀ w ∈ closedBall x₀ r, f w ≤ M) :
+    r * ‖q‖ ≤ M - (f x).toReal - ⟪x₀ - x, u⟫ := by
+  have h₂ := toReal_add_le_toReal_of_mem_subdifferential _ hu
+    (ne_top_of_mem_subdifferential _ hq)
+  have h₃ := apply_le_apply_of_mem_subdifferential _ hu hq
+  simp only [innerₗ_apply_apply, add_sub_cancel_left, real_inner_smul_left] at h₂ h₃
+  have h₅ : ⟪x₀ - x, u⟫ ≤ ⟪x₀ - x, q⟫ := le_of_mul_le_mul_left h₃ ht
+  -- The subgradient inequality at `x + t • (x₀ - x)` bounds the support function of the ball.
+  have h₁ : (closedBall x₀ r).realSupportFunction q ≤
+      M - (f (x + t • (x₀ - x))).toReal + ⟪x + t • (x₀ - x), q⟫ := by
+    refine (realSupportFunction_le_iff (nonempty_closedBall.2 hr)
+      (isBounded_closedBall.image_inner q).bddAbove).2 fun w hw => ?_
+    have h := toReal_add_le_toReal_of_mem_subdifferential _ hq
+      (ne_top_of_le_ne_top (EReal.coe_ne_top M) (hM w hw))
+    have h' := EReal.toReal_le_toReal (hM w hw) (apply_ne_bot_of_mem_subdifferential _ hu _)
+      (EReal.coe_ne_top M)
+    rw [innerₗ_apply_apply, inner_sub_left] at h
+    rw [EReal.toReal_coe] at h'
+    linarith
+  rw [realSupportFunction_closedBall x₀ q hr, inner_add_left, real_inner_smul_left] at h₁
+  have h₆ : ⟪x₀, q⟫ = ⟪x, q⟫ + ⟪x₀ - x, q⟫ := by rw [inner_sub_left]; ring
+  nlinarith [mul_le_mul_of_nonneg_left h₅ (sub_nonneg.2 ht1)]
 
 /-- The graph of the subdifferential of `f : E → EReal`, never `⊥`, over a closed set `K` is
 closed if `f` is finite on `K` and its real representative is continuous there. -/
@@ -361,9 +396,9 @@ theorem mem_interior_of_subsingleton_subdifferential {x : E}
 
 omit [FiniteDimensional ℝ E] hf hbot in
 open Filter Topology RealInnerProductSpace in
-/-- If `f` is lower semicontinuous, and the points of a sequence converging to `z` admit uniformly
-bounded subgradients, then `f` is finite at `z`. -/
-theorem ne_top_of_tendsto_of_mem_subdifferential (hlsc : LowerSemicontinuous f) {z : E}
+/-- If `f` is lower semicontinuous at `z`, and the points of a sequence converging to `z` admit
+uniformly bounded subgradients, then `f` is finite at `z`. -/
+theorem ne_top_of_tendsto_of_mem_subdifferential {z : E} (hlsc : LowerSemicontinuousAt f z)
     {y q : ℕ → E} (hy : Tendsto y atTop (𝓝 z))
     (hq : ∀ n, q n ∈ subdifferential (innerₗ E) f (y n)) {R : ℝ} (hR : ∀ n, ‖q n‖ ≤ R) :
     f z ≠ ⊤ := by
@@ -371,7 +406,7 @@ theorem ne_top_of_tendsto_of_mem_subdifferential (hlsc : LowerSemicontinuous f) 
   -- The subgradient inequality at `y 0` bounds `f (y n)` above.
   have h1 : ∀ᶠ n in atTop,
       (((f (y 0)).toReal + (‖y 0 - z‖ + 1) * R : ℝ) : EReal) < f (y n) :=
-    hy.eventually (hlsc z _ (by beta_reduce; rw [hz]; exact EReal.coe_lt_top _))
+    hy.eventually (hlsc _ (by beta_reduce; rw [hz]; exact EReal.coe_lt_top _))
   have h2 : ∀ᶠ n in atTop, ‖y 0 - y n‖ < ‖y 0 - z‖ + 1 :=
     (tendsto_const_nhds.sub hy).norm.eventually (gt_mem_nhds (lt_add_one _))
   obtain ⟨n, hn1, hn2⟩ := (h1.and h2).exists
@@ -385,9 +420,9 @@ theorem ne_top_of_tendsto_of_mem_subdifferential (hlsc : LowerSemicontinuous f) 
 
 omit hf hbot in
 open Filter Topology RealInnerProductSpace in
-/-- If `f` is lower semicontinuous, and the points of a sequence converging to `z` admit uniformly
-bounded subgradients, then `f` has a subgradient at `z`. -/
-theorem nonempty_subdifferential_of_tendsto (hlsc : LowerSemicontinuous f) {z : E}
+/-- If `f` is lower semicontinuous at `z`, and the points of a sequence converging to `z` admit
+uniformly bounded subgradients, then `f` has a subgradient at `z`. -/
+theorem nonempty_subdifferential_of_tendsto {z : E} (hlsc : LowerSemicontinuousAt f z)
     {y q : ℕ → E} (hy : Tendsto y atTop (𝓝 z))
     (hq : ∀ n, q n ∈ subdifferential (innerₗ E) f (y n)) {R : ℝ} (hR : ∀ n, ‖q n‖ ≤ R) :
     (subdifferential (innerₗ E) f z).Nonempty := by
@@ -403,7 +438,7 @@ theorem nonempty_subdifferential_of_tendsto (hlsc : LowerSemicontinuous f) {z : 
   have hyφ := hy.comp hφ.tendsto_atTop
   -- Eventually `f (y (φ n)) > f z - ε` and `⟪x' - y (φ n), q (φ n)⟫ > ⟪x' - z, q₀⟫ - ε`.
   have h1 : ∀ᶠ n in atTop, (((f z).toReal - ε : ℝ) : EReal) < f (y (φ n)) :=
-    hyφ.eventually (hlsc z _ ((EReal.coe_lt_coe_iff.2 (sub_lt_self _ hε)).trans_eq
+    hyφ.eventually (hlsc _ ((EReal.coe_lt_coe_iff.2 (sub_lt_self _ hε)).trans_eq
       (EReal.coe_toReal hz (hbot z))))
   have h2 : ∀ᶠ n in atTop, ⟪x' - z, q₀⟫ - ε < ⟪x' - y (φ n), q (φ n)⟫ :=
     ((tendsto_const_nhds.sub hyφ).inner hlim).eventually (lt_mem_nhds (by linarith))
@@ -467,7 +502,7 @@ theorem ne_top_of_forall_norm_le_of_mem_subdifferential (hlsc : LowerSemicontinu
     obtain ⟨y, hyD, hyz⟩ := mem_closure_iff_seq_limit.1 hz
     choose q hq using fun n => nonempty_subdifferential_of_mem_intrinsicInterior hf (hbot _)
       (interior_subset_intrinsicInterior (hyD n))
-    obtain ⟨q₀, hq₀⟩ := nonempty_subdifferential_of_tendsto hlsc hyz hq
+    obtain ⟨q₀, hq₀⟩ := nonempty_subdifferential_of_tendsto (hlsc z) hyz hq
       fun n => hR _ _ (hq n)
     by_contra hzD
     obtain ⟨v, hv0, hv⟩ :=

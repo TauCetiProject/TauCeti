@@ -295,6 +295,8 @@ theorem ClosedProperConvex.fenchelConjugate_innerₗ {G : Type*} [NormedAddCommG
 /-- **Subgradient reciprocity on a complete real inner product space.** For a lower semicontinuous
 function `f` with convex real epigraph that is never `⊥`, the graph of the subdifferential of the
 conjugate is the transpose of the graph of the subdifferential of `f`. -/
+-- High priority: `simp` must use this before `mem_subdifferential_iff` unfolds the left-hand side.
+@[simp high]
 theorem mem_subdifferential_fenchelConjugate_innerₗ_iff {G : Type*} [NormedAddCommGroup G]
     [InnerProductSpace ℝ G] [CompleteSpace G] {f : G → EReal}
     (hf : Convex ℝ {p : G × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)

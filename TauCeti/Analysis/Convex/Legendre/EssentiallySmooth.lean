@@ -16,7 +16,6 @@ import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
 import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 import TauCeti.Analysis.Convex.Subgradient.Image
-import TauCeti.Analysis.Convex.SupportFunction
 
 /-!
 # Convex functions of Legendre type
@@ -164,8 +163,9 @@ section Complete
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {f : E → EReal}
 
-/-- For an essentially smooth convex function, `y` is a subgradient at `x` if and only if `x` is an
-interior point of the effective domain and `y` is the gradient at `x`. -/
+/-- For an essentially smooth convex function that never takes the value `⊥`, `y` is a subgradient
+at `x` if and only if `x` is an interior point of the effective domain and `y` is the gradient at
+`x`. -/
 theorem IsEssentiallySmooth.mem_subdifferential_iff (hs : IsEssentiallySmooth f)
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {x y : E} :
     y ∈ subdifferential (innerₗ E) f x ↔
@@ -177,35 +177,6 @@ theorem IsEssentiallySmooth.mem_subdifferential_iff (hs : IsEssentiallySmooth f)
   · rintro ⟨hx, rfl⟩
     exact gradient_toReal_mem_subdifferential hf hbot (interior_subset hx)
       (hs.differentiableAt x hx)
-
-omit [CompleteSpace E] in
-/-- Subgradients of `f` along the segment from a point `x` with a subgradient `u` to the centre of a
-ball on which `f` is bounded above by `M` are bounded, uniformly along the segment. -/
-private theorem mul_norm_le_of_mem_subdifferential_add_smul {x x₀ u q : E} {r t M : ℝ}
-    (hu : u ∈ subdifferential (innerₗ E) f x)
-    (hq : q ∈ subdifferential (innerₗ E) f (x + t • (x₀ - x))) (hr : 0 ≤ r) (ht : 0 < t)
-    (ht1 : t ≤ 1) (hM : ∀ w ∈ closedBall x₀ r, f w ≤ M) :
-    r * ‖q‖ ≤ M - (f x).toReal - ⟪x₀ - x, u⟫ := by
-  have h₂ := toReal_add_le_toReal_of_mem_subdifferential _ hu
-    (ne_top_of_mem_subdifferential _ hq)
-  have h₃ := apply_le_apply_of_mem_subdifferential _ hu hq
-  simp only [innerₗ_apply_apply, add_sub_cancel_left, real_inner_smul_left] at h₂ h₃
-  have h₅ : ⟪x₀ - x, u⟫ ≤ ⟪x₀ - x, q⟫ := le_of_mul_le_mul_left h₃ ht
-  -- The subgradient inequality at `x + t • (x₀ - x)` bounds the support function of the ball.
-  have h₁ : (closedBall x₀ r).realSupportFunction q ≤
-      M - (f (x + t • (x₀ - x))).toReal + ⟪x + t • (x₀ - x), q⟫ := by
-    refine (realSupportFunction_le_iff (nonempty_closedBall.2 hr)
-      (isBounded_closedBall.image_inner q).bddAbove).2 fun w hw => ?_
-    have h := toReal_add_le_toReal_of_mem_subdifferential _ hq
-      (ne_top_of_le_ne_top (EReal.coe_ne_top M) (hM w hw))
-    have h' := EReal.toReal_le_toReal (hM w hw) (apply_ne_bot_of_mem_subdifferential _ hu _)
-      (EReal.coe_ne_top M)
-    rw [innerₗ_apply_apply, inner_sub_left] at h
-    rw [EReal.toReal_coe] at h'
-    linarith
-  rw [realSupportFunction_closedBall x₀ q hr, inner_add_left, real_inner_smul_left] at h₁
-  have h₆ : ⟪x₀, q⟫ = ⟪x, q⟫ + ⟪x₀ - x, q⟫ := by rw [inner_sub_left]; ring
-  nlinarith [mul_le_mul_of_nonneg_left h₅ (sub_nonneg.2 ht1)]
 
 /-- **Steep convex functions have subgradients only at interior points.** Let `f` be convex and
 differentiable on the nonempty interior of its effective domain, and let the norm of its gradient
@@ -287,6 +258,7 @@ theorem isEssentiallySmooth_iff_isEssentiallyStrictlyConvex_fenchelConjugate
 
 /-- **Strict–smooth duality**, for the conjugate. The conjugate of a closed proper convex function
 is essentially smooth if and only if the function is essentially strictly convex. -/
+@[simp]
 theorem isEssentiallySmooth_fenchelConjugate_iff (hf : ClosedProperConvex f) :
     IsEssentiallySmooth (fenchelConjugate (innerₗ E) f) ↔ IsEssentiallyStrictlyConvex f := by
   rw [isEssentiallySmooth_iff_isEssentiallyStrictlyConvex_fenchelConjugate
@@ -296,6 +268,7 @@ theorem isEssentiallySmooth_fenchelConjugate_iff (hf : ClosedProperConvex f) :
 
 /-- The conjugate of a closed proper convex function is of Legendre type if and only if the function
 is. -/
+@[simp]
 theorem isLegendre_fenchelConjugate_iff (hf : ClosedProperConvex f) :
     IsLegendre (fenchelConjugate (innerₗ E) f) ↔ IsLegendre f :=
   ⟨fun ⟨hs, hc⟩ => ⟨(isEssentiallySmooth_iff_isEssentiallyStrictlyConvex_fenchelConjugate hf).2 hc,
@@ -324,6 +297,7 @@ theorem IsLegendre.gradient_eq_iff (hL : IsLegendre f) (hf : ClosedProperConvex 
 
 /-- **The Legendre transform inverts the gradient.** For a closed proper convex function `f` of
 Legendre type, `∇f⋆(∇f(x)) = x` at every interior point `x` of the effective domain. -/
+@[simp]
 theorem IsLegendre.gradient_fenchelConjugate_gradient (hL : IsLegendre f)
     (hf : ClosedProperConvex f) {x : E} (hx : x ∈ interior {x | f x ≠ ⊤}) :
     gradient (fun z => (TauCeti.fenchelConjugate (innerₗ E) f z).toReal)
@@ -357,12 +331,12 @@ theorem IsLegendre.fenchelConjugate_and_bijOn_gradient (hL : IsLegendre f)
 
 /-! ### Steepness -/
 
-/-- **Essentially smooth functions are steep.** The norm of the gradient of an essentially smooth,
-lower semicontinuous convex function tends to infinity at every frontier point of the interior of
-the effective domain. -/
+/-- **Essentially smooth functions are steep.** Let `f` be an essentially smooth convex function
+that never takes the value `⊥`. The norm of its gradient tends to infinity at every frontier point
+of the interior of the effective domain at which `f` is lower semicontinuous. -/
 theorem IsEssentiallySmooth.tendsto_norm_gradient (hs : IsEssentiallySmooth f)
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥)
-    (hlsc : LowerSemicontinuous f) {x : E} (hx : x ∈ frontier (interior {x | f x ≠ ⊤})) :
+    {x : E} (hlsc : LowerSemicontinuousAt f x) (hx : x ∈ frontier (interior {x | f x ≠ ⊤})) :
     Tendsto (fun y => ‖gradient (fun z => (f z).toReal) y‖) (𝓝[interior {x | f x ≠ ⊤}] x)
       atTop := by
   by_contra h
@@ -390,7 +364,7 @@ theorem isEssentiallySmooth_iff_tendsto_norm_gradient
         Tendsto (fun y => ‖gradient (fun z => (f z).toReal) y‖) (𝓝[interior {x | f x ≠ ⊤}] x)
           atTop := by
   refine ⟨fun hs => ⟨hs.nonempty_interior, hs.differentiableAt,
-      fun _ hx => hs.tendsto_norm_gradient hf hbot hlsc hx⟩,
+      fun x hx => hs.tendsto_norm_gradient hf hbot (hlsc x) hx⟩,
     fun ⟨hne, hd, hsteep⟩ => ⟨hne, hd, fun _ hx => eq_empty_of_forall_notMem fun _ hu =>
       hx (mem_interior_of_mem_subdifferential_of_tendsto_norm_gradient hf hne hd hsteep hu)⟩⟩
 

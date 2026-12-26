@@ -138,7 +138,7 @@ theorem isEssentiallySmoothSteep_iff_isEssentiallySmooth [FiniteDimensional ℝ 
   constructor <;> simp only [lt_top_iff_ne_top]
   · exact hs.nonempty_interior
   · exact hs.differentiableAt
-  · exact fun _ ↦ hs.tendsto_norm_gradient hconv hbot hlsc
+  · exact fun x ↦ hs.tendsto_norm_gradient hconv hbot (hlsc x)
 
 /-- **Steep convex functions have subgradients only at interior points.** If `Λ` has convex
 real epigraph, is essentially smooth, and has a subgradient `x` at `η`, then `η` is an interior
