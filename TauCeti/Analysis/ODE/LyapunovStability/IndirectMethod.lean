@@ -11,7 +11,6 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 import Mathlib.Algebra.Order.Star.Real
-import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Matrix.ContinuousBilinearForm
 import TauCeti.Analysis.Matrix.Exponential.Lyapunov.Criteria
 import TauCeti.Analysis.Matrix.Exponential.Lyapunov.Indefinite
@@ -65,37 +64,6 @@ namespace TauCeti
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- **The derivative of a quadratic function along a field.** Let `f x₀ = 0` and let `A` be the
-derivative of `f` at `x₀`. Near `x₀` the derivative of `V x = (x - x₀) ⬝ᵥ P *ᵥ (x - x₀)` along `f`
-differs from its value `w ⬝ᵥ (Aᵀ P + P A) *ᵥ w` for the linearization, where `w = x - x₀`, by at
-most `ε ∑ i, w i ^ 2`. -/
-private theorem eventually_abs_fderiv_sub_le {f : (n → ℝ) → n → ℝ} {x₀ : n → ℝ} {A : Matrix n n ℝ}
-    (hA : HasFDerivAt f A.mulVecLin.toContinuousLinearMap x₀) (hf₀ : f x₀ = 0) (P : Matrix n n ℝ)
-    {ε : ℝ} (hε : 0 < ε) : ∀ᶠ x in 𝓝 x₀,
-      |fderiv ℝ (fun x ↦ P.toContinuousLinearMap₂' (x - x₀) (x - x₀)) x (f x) -
-        (x - x₀) ⬝ᵥ (Aᵀ * P + P * A) *ᵥ (x - x₀)| ≤ ε * ∑ i, (x - x₀) i ^ 2 := by
-  set B := P.toContinuousLinearMap₂'
-  filter_upwards [hA.isLittleO.def (by positivity : (0 : ℝ) < ε / (2 * (‖B‖ + 1)))] with x hx
-  have hVd : HasFDerivAt (fun x ↦ B (x - x₀) (x - x₀)) (B.flip (x - x₀) + B (x - x₀)) x :=
-    (hasFDerivAt_comp_sub (f := fun z ↦ B z z) x₀).2 (B.hasFDerivAt_apply_self (x - x₀))
-  rw [hf₀, sub_zero, LinearMap.coe_toContinuousLinearMap', mulVecLin_apply] at hx
-  rw [hVd.fderiv, add_apply, ContinuousLinearMap.flip_apply, ← toContinuousLinearMap₂'_mulVec_add]
-  set w := x - x₀
-  set g := f x - A *ᵥ w
-  have hsplit : B (f x) w + B w (f x) - (B w (A *ᵥ w) + B (A *ᵥ w) w) = B w g + B g w := by
-    simp only [g, map_sub, _root_.sub_apply]
-    ring
-  have h₁ : |B w g| ≤ ‖B‖ * ‖w‖ * ‖g‖ := B.le_opNorm₂ _ _
-  have h₂ : |B g w| ≤ ‖B‖ * ‖g‖ * ‖w‖ := B.le_opNorm₂ _ _
-  have h₃ : ‖w‖ ^ 2 ≤ ∑ i, w i ^ 2 := by
-    simpa only [Real.norm_eq_abs, sq_abs] using Pi.norm_pow_le_sum_norm_pow w two_ne_zero
-  rw [hsplit]
-  calc |B w g + B g w| ≤ 2 * (‖B‖ + 1) * ‖w‖ * ‖g‖ := by
-        linarith [abs_add_le (B w g) (B g w), mul_nonneg (norm_nonneg w) (norm_nonneg g)]
-    _ ≤ 2 * (‖B‖ + 1) * ‖w‖ * (ε / (2 * (‖B‖ + 1)) * ‖w‖) := by gcongr
-    _ = ε * ‖w‖ ^ 2 := by field_simp
-    _ ≤ ε * ∑ i, w i ^ 2 := by gcongr
-
 /-- **Lyapunov's indirect method for exponential stability.** Let `f : (n → ℝ) → n → ℝ` be
 continuously differentiable with `f x₀ = 0`, and let its derivative at `x₀` be the matrix `A`:
 `fderiv ℝ f x₀ v = A *ᵥ v` for all `v`. If every complex eigenvalue of `A` has negative real
@@ -121,16 +89,18 @@ theorem isExponentiallyStable_of_re_neg {f : (n → ℝ) → n → ℝ} {x₀ : 
       Pi.norm_pow_le_sum_norm_pow (x - x₀) two_ne_zero
   have hVup : ∀ x, V x ≤ ‖B‖ * dist x x₀ ^ 2 := fun x ↦
     (le_abs_self _).trans (by simpa [V, dist_eq_norm] using B.abs_re_apply_self_le (x - x₀))
-  obtain ⟨r, hr, hrem⟩ := Metric.eventually_nhds_iff.1 (eventually_abs_fderiv_sub_le
-    (((hf.differentiable one_ne_zero) x₀).hasFDerivAt.congr_fderiv
-      (ContinuousLinearMap.ext hA)) hf₀ P one_half_pos)
+  obtain ⟨r, hr, hrem⟩ := Metric.eventually_nhds_iff.1
+    (((((hf.differentiable one_ne_zero) x₀).hasFDerivAt.congr_fderiv
+      (ContinuousLinearMap.ext hA)).isLittleO_fderiv_toContinuousLinearMap₂'_sub hf₀ P).def
+        one_half_pos)
   refine isExponentiallyStable_of_lyapunov hf hr (V := V) (by fun_prop) (a := c) (b := ‖B‖)
     (κ := 1 / (2 * (‖B‖ + 1))) hc (by positivity) (fun x _ ↦ ?_) (fun x _ ↦ hVup x)
     fun x hx ↦ ?_
   · exact (mul_le_mul_of_nonneg_left (hsq x) hc.le).trans ((hlow _).trans_eq (hB _ _).symm)
   · -- Near `x₀` the derivative of `V` along `f` is at most `-(dist x x₀ ^ 2 / 2)`.
     have hfd := (abs_le.1 (hrem (mem_ball.1 hx))).2
-    rw [hPA, neg_mulVec, one_mulVec, dotProduct_neg, dotProduct_self_eq_sum_sq] at hfd
+    rw [norm_pow, norm_norm, ← dist_eq_norm, hPA, neg_mulVec, one_mulVec,
+      dotProduct_neg, dotProduct_self_eq_sum_sq] at hfd
     have hκV : 1 / (2 * (‖B‖ + 1)) * V x ≤ dist x x₀ ^ 2 / 2 := by
       rw [div_mul_eq_mul_div, one_mul, div_le_div_iff₀ (by positivity) two_pos]
       nlinarith [sq_nonneg (dist x x₀), norm_nonneg B, hVup x]
@@ -163,8 +133,10 @@ theorem not_isLyapunovStable_of_re_pos {f : (n → ℝ) → n → ℝ} {x₀ : n
   set V : (n → ℝ) → ℝ := fun x ↦ B (x - x₀) (x - x₀)
   obtain ⟨a, ha, hlow⟩ := exists_pos_mul_sum_sq_le_dotProduct_mulVec (S := Q) fun x hx ↦ by
     simpa using hQ.dotProduct_mulVec_pos hx
-  obtain ⟨r, hr, hrem⟩ := Metric.eventually_nhds_iff.1 (eventually_abs_fderiv_sub_le
-    (hf.hasFDerivAt.congr_fderiv (ContinuousLinearMap.ext hA)) hst.eq_zero P ha)
+  obtain ⟨r, hr, hrem⟩ := Metric.eventually_nhds_iff.1
+    (((hf.hasFDerivAt.congr_fderiv
+      (ContinuousLinearMap.ext hA)).isLittleO_fderiv_toContinuousLinearMap₂'_sub
+        hst.eq_zero P).def ha)
   refine not_isLyapunovStable_of_forall_exists_le_fderiv (V := V) hr (by fun_prop)
     ?_ (fun ε hε ↦ ⟨c * ε, by positivity, fun x hx hVx ↦ ?_⟩) hst
   · -- `V` is positive at the points `x₀ + s y` for `s ≠ 0`.
@@ -178,7 +150,12 @@ theorem not_isLyapunovStable_of_re_pos {f : (n → ℝ) → n → ℝ} {x₀ : n
     positivity
   · -- Near `x₀` the derivative of `V` along `f` is at least `c V`.
     have h := (abs_le.1 (hrem (mem_ball.1 hx))).1
-    rw [hPA, add_mulVec, dotProduct_add, smul_mulVec, dotProduct_smul, ← hB, smul_eq_mul] at h
-    linarith [hlow (x - x₀), mul_le_mul_of_nonneg_left hVx hc.le]
+    have hsq : ‖x - x₀‖ ^ 2 ≤ ∑ i, (x - x₀) i ^ 2 := by
+      simpa only [Real.norm_eq_abs, sq_abs] using
+        Pi.norm_pow_le_sum_norm_pow (x - x₀) two_ne_zero
+    rw [norm_pow, norm_norm, hPA, add_mulVec, dotProduct_add, smul_mulVec, dotProduct_smul,
+      ← hB, smul_eq_mul] at h
+    linarith [hlow (x - x₀), mul_le_mul_of_nonneg_left hVx hc.le,
+      mul_le_mul_of_nonneg_left hsq ha.le]
 
 end TauCeti

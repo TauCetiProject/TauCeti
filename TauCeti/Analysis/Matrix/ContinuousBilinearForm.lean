@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Calculus.Bilinear
 
 /-!
 # Matrices as continuous bilinear forms
@@ -45,9 +46,14 @@ of continuous bilinear forms applies to paths of matrices.
   that of `P`.
 * `Matrix.hasDerivWithinAt_toContinuousLinearMap₂'`: entrywise derivatives of a path of matrices
   give the derivative of its bilinear forms.
+* `HasFDerivAt.isLittleO_fderiv_toContinuousLinearMap₂'_sub`: near a zero `x₀` of a map `f` with
+  derivative `A`, the derivative of `x ↦ (x - x₀) ⬝ᵥ P *ᵥ (x - x₀)` in the direction `f x` is
+  `(x - x₀) ⬝ᵥ (Aᵀ * P + P * A) *ᵥ (x - x₀)` up to `o(‖x - x₀‖ ^ 2)`.
 -/
 
 public section
+
+open Asymptotics Topology
 
 namespace Matrix
 
@@ -151,6 +157,33 @@ theorem continuousOn_toContinuousLinearMap₂' {X : Type*} [TopologicalSpace X]
     continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦
       (continuous_id.matrix_elem i j).comp_continuousOn hA
   exact toContinuousLinearMap₂'CLM.continuous.comp_continuousOn h
+
+/-- **The derivative of a quadratic function along a map.** Let `f x₀ = 0` and let the matrix `A` be
+the derivative of `f` at `x₀`. As `x → x₀`, the derivative at `x` of
+`x ↦ (x - x₀) ⬝ᵥ P *ᵥ (x - x₀)` in the direction `f x` differs from its value
+`(x - x₀) ⬝ᵥ (Aᵀ * P + P * A) *ᵥ (x - x₀)` for the linear map `x ↦ A *ᵥ (x - x₀)` by
+`o(‖x - x₀‖ ^ 2)`. -/
+theorem _root_.HasFDerivAt.isLittleO_fderiv_toContinuousLinearMap₂'_sub
+    {f : (n → 𝕜) → n → 𝕜} {x₀ : n → 𝕜} {A : Matrix n n 𝕜}
+    (hA : HasFDerivAt f A.mulVecLin.toContinuousLinearMap x₀) (hf₀ : f x₀ = 0)
+    (P : Matrix n n 𝕜) :
+    (fun x ↦ fderiv 𝕜 (fun x ↦ P.toContinuousLinearMap₂' (x - x₀) (x - x₀)) x (f x) -
+      (x - x₀) ⬝ᵥ (Aᵀ * P + P * A) *ᵥ (x - x₀)) =o[𝓝 x₀] fun x ↦ ‖x - x₀‖ ^ 2 := by
+  set B := P.toContinuousLinearMap₂'
+  have hg : (fun x ↦ ‖f x - A *ᵥ (x - x₀)‖) =o[𝓝 x₀] fun x ↦ ‖x - x₀‖ := by
+    simpa only [hf₀, sub_zero, LinearMap.coe_toContinuousLinearMap', mulVecLin_apply] using
+      hA.isLittleO.norm_norm
+  have h₁ := (B.isBoundedBilinearMap.isBigO_comp (l := 𝓝 x₀) (g := fun x ↦ x - x₀)
+    (h := fun x ↦ f x - A *ᵥ (x - x₀))).trans_isLittleO ((isBigO_refl _ _).mul_isLittleO hg)
+  have h₂ := (B.isBoundedBilinearMap.isBigO_comp (l := 𝓝 x₀) (g := fun x ↦ f x - A *ᵥ (x - x₀))
+    (h := fun x ↦ x - x₀)).trans_isLittleO (hg.mul_isBigO (isBigO_refl _ _))
+  refine (h₁.add h₂).congr (fun x ↦ ?_) fun x ↦ (sq _).symm
+  have hVd : HasFDerivAt (fun x ↦ B (x - x₀) (x - x₀)) (B.flip (x - x₀) + B (x - x₀)) x :=
+    (hasFDerivAt_comp_sub (f := fun z ↦ B z z) x₀).2 (B.hasFDerivAt_apply_self (x - x₀))
+  rw [hVd.fderiv, _root_.add_apply, ContinuousLinearMap.flip_apply,
+    ← toContinuousLinearMap₂'_mulVec_add]
+  simp only [map_sub, _root_.sub_apply]
+  ring
 
 end ContinuousBilinearForm
 
