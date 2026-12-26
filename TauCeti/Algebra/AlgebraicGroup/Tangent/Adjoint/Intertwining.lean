@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
+import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Morphism
+
+/-!
+# The differential as an intertwining map for the adjoint action
+
+For a homomorphism of affine groups, the differential is a morphism of adjoint comodules
+after corestricting the target. If the source coordinate algebra is flat, the kernel of
+this morphism is a subcomodule. In particular for a parabolic and its projection to a Levi factor
+one can use this kernel as a representation of the parabolic to compute the
+determinant on the Lie algebra of the unipotent radical.
+-/
+
+public noncomputable section
+
+namespace BialgHom
+
+open TauCeti Derivation
+
+attribute [local instance] adjointComodule
+
+universe u v w
+
+variable {R : Type u} {H : Type v} {K : Type w} [CommRing R] [CommRing H] [CommRing K]
+  [HopfAlgebra R H] [HopfAlgebra R K]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  [Module.Finite R (Bialgebra.CotangentSpace R K)]
+  [Module.Projective R (Bialgebra.CotangentSpace R K)]
+  (φ : H →ₐc[R] K)
+
+/-- The differential of a group homomorphism is equivariant for the adjoint coactions.
+The target action is pulled back along the group homomorphism. If `K` is flat over `R`,
+`φ.dualCotangentComoduleHom.ker` is the corresponding adjoint subcomodule. -/
+def dualCotangentComoduleHom :
+    letI := Comodule.Corestrict (M := Module.Dual R (Bialgebra.CotangentSpace R H)) φ.toCoalgHom
+    Comodule.Hom R K (Module.Dual R (Bialgebra.CotangentSpace R K))
+      (Module.Dual R (Bialgebra.CotangentSpace R H)) := by
+  letI := Comodule.Corestrict (M := Module.Dual R (Bialgebra.CotangentSpace R H)) φ.toCoalgHom
+  refine ⟨dualCotangentMap φ, ?_⟩
+  refine (HopfAlgebra.PointRepresentation.map_coact_iff_baseChange_comp_endOfPoint
+    _ _ _).mpr fun A g ↦ LinearMap.ext fun x ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_eq_lTensor,
+    Comodule.endOfPoint_corestrict φ]
+  simpa only [mapDomain_apply, WithConv.ofConv_toConv] using
+    φ.lTensor_dualCotangentMap_endOfPoint g x
+
+@[simp]
+theorem toLinearMap_dualCotangentComoduleHom :
+    letI := Comodule.Corestrict (M := Module.Dual R (Bialgebra.CotangentSpace R H)) φ.toCoalgHom
+    φ.dualCotangentComoduleHom.toLinearMap = dualCotangentMap φ :=
+  (rfl)
+
+@[simp]
+theorem dualCotangentComoduleHom_apply (x : Module.Dual R (Bialgebra.CotangentSpace R K)) :
+    φ.dualCotangentComoduleHom x = dualCotangentMap φ x :=
+  (rfl)
+
+/-- The differential intertwines the action of the base points of the source group
+with the adjoint action through their images in the target. Its kernel
+`φ.dualCotangentIntertwiner.ker` is a subrepresentation without a flatness hypothesis. -/
+def dualCotangentIntertwiner :
+    Representation.IntertwiningMap
+      (Comodule.basePointsRepresentation (H := K) (Module.Dual R (Bialgebra.CotangentSpace R K)))
+      ((Comodule.basePointsRepresentation (H := H)
+        (Module.Dual R (Bialgebra.CotangentSpace R H))).comp (mapDomain φ)) :=
+  (dualCotangentMap φ).intertwiningMap_of_isIntertwiningMap _ _
+    φ.dualCotangentMap_basePointsRepresentation
+
+@[simp]
+theorem toLinearMap_dualCotangentIntertwiner :
+    φ.dualCotangentIntertwiner.toLinearMap = dualCotangentMap φ :=
+  (rfl)
+
+@[simp]
+theorem dualCotangentIntertwiner_apply (x : Module.Dual R (Bialgebra.CotangentSpace R K)) :
+    φ.dualCotangentIntertwiner x = dualCotangentMap φ x :=
+  (rfl)
+
+end BialgHom
