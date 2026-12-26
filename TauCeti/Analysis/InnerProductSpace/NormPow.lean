@@ -119,6 +119,7 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
 * `harmonicOnNhd_norm_sub_rpow_two_sub_finrank`: the radial power with a pole at `a` is harmonic
   away from `a`.
 * `hasFDerivAt_log_norm_of_ne`: the derivative of `x ↦ log ‖x‖` away from zero.
+* `contDiffAt_log_norm_sub`: `x ↦ log ‖x - a‖` is smooth away from `a`.
 * `fderiv_log_norm`, `norm_fderiv_log_norm`, `laplacian_log_norm`: the value of `fderiv` for
   `x ↦ log ‖x‖`, its norm, and the Laplacian, at every point.
 * `norm_gradient_comp_log_norm_sub_log_norm`: the norm of the gradient of
@@ -578,6 +579,12 @@ theorem hasFDerivAt_log_norm_of_ne {x : E} (hx : x ≠ 0) :
   · ext v
     simp only [smul_apply, coe_innerSL_apply, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
     ring
+
+/-- The function `x ↦ log ‖x - a‖` is smooth away from `a`. -/
+theorem contDiffAt_log_norm_sub {n : WithTop ℕ∞} {a x : E} (hx : x ≠ a) :
+    ContDiffAt ℝ n (fun y : E ↦ Real.log ‖y - a‖) x :=
+  (Real.contDiffAt_log.2 (norm_ne_zero_iff.2 (sub_ne_zero.2 hx))).comp x
+    ((contDiffAt_norm ℝ (sub_ne_zero.2 hx)).comp x (contDiffAt_id.sub contDiffAt_const))
 
 /-- The Fréchet derivative of `x ↦ log ‖x‖` is `‖x‖⁻² ⟨x, ·⟩`. At the origin both sides are `0`: the
 function is even, and not differentiable there unless `E` is trivial. -/

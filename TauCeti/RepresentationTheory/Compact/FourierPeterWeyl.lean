@@ -107,13 +107,12 @@ theorem isIrrepSkeleton_fourierIrrepModel : IsIrrepSkeleton (fourierIrrepModel T
       ((fourierRep T m).congrEquiv IrrepModel.oneDimensionalEquiv.toContinuousLinearEquiv).trans <|
         φ.trans ((fourierRep T n).congrEquiv
           IrrepModel.oneDimensionalEquiv.toContinuousLinearEquiv).symm⟩⟩
-  exists_congr_eq n π hπ hu hirr := by
+  exists_unitarilyEquivalent n π hπ hu hirr := by
     obtain ⟨k, ⟨φ⟩⟩ := ContRepresentation.exists_nonempty_equiv_fourierRep π hπ hirr
     let ψ := φ.trans
       ((fourierRep T k).congrEquiv IrrepModel.oneDimensionalEquiv.toContinuousLinearEquiv)
-    obtain ⟨e, he⟩ := ContRepresentation.exists_linearIsometryEquiv_congr_eq hu
-      (fourierIrrepModel T k).isUnitary hirr ψ
-    exact ⟨k, e, he⟩
+    exact ⟨k, ContRepresentation.unitarilyEquivalent_of_equiv hu
+      (fourierIrrepModel T k).isUnitary hirr ψ⟩
 
 /-! ### The matrix coefficients -/
 

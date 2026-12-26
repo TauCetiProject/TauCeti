@@ -17,8 +17,8 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 Multiplying a map by a scalar function separates its derivative into a principal part and an
 error involving the derivative of the scalar function. For a real scalar function, the estimate
 below bounds the sum of the squared derivative norms in two arbitrary directions, as used in
-cutoff energy estimates. It requires differentiability only at the point where the estimate is
-evaluated.
+cutoff energy estimates. It requires differentiability only of the scalar function, and only at the
+point where the estimate is evaluated.
 
 A product `c • f` of two factors that vanish at a point and are Lipschitz near it, in the sense
 of the difference estimate satisfied by strictly differentiable maps, is strictly differentiable
@@ -182,12 +182,18 @@ variable {E V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The squared derivative energy in two directions, weighted by a real scalar function, is
 bounded by the energy of the scalar multiple and the scalar derivative error. No compact support
-or normalization of the directions is needed. -/
+or normalization of the directions is needed. If `u` is not differentiable at `z`, the left side is
+`0` by convention. -/
 theorem cutoff_sq_mul_norm_fderiv_sq_le {u : E → V} {χ : E → ℝ} {z : E}
-    (hu : DifferentiableAt ℝ u z) (hχ : DifferentiableAt ℝ χ z) (e₁ e₂ : E) :
+    (hχ : DifferentiableAt ℝ χ z) (e₁ e₂ : E) :
     χ z ^ 2 * (‖fderiv ℝ u z e₁‖ ^ 2 + ‖fderiv ℝ u z e₂‖ ^ 2) ≤
       2 * (‖fderiv ℝ (χ • u) z e₁‖ ^ 2 + ‖fderiv ℝ (χ • u) z e₂‖ ^ 2) +
       2 * (fderiv ℝ χ z e₁ ^ 2 + fderiv ℝ χ z e₂ ^ 2) * ‖u z‖ ^ 2 := by
+  by_cases hu : DifferentiableAt ℝ u z
+  swap
+  · simp only [fderiv_zero_of_not_differentiableAt hu, zero_apply, norm_zero,
+      zero_pow two_ne_zero, add_zero, mul_zero]
+    positivity
   have hdir (e : E) :
       χ z ^ 2 * ‖fderiv ℝ u z e‖ ^ 2 ≤
         2 * ‖fderiv ℝ (χ • u) z e‖ ^ 2 + 2 * fderiv ℝ χ z e ^ 2 * ‖u z‖ ^ 2 := by

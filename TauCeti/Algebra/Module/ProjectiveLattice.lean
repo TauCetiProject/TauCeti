@@ -80,11 +80,22 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
 * `TauCeti.ProjectiveLattice.baseChange_map` and `TauCeti.ProjectiveLattice.baseChange_GL_smul`:
   base change commutes with compatible linear equivalences, such as the action of the general
   linear group.
+* `TauCeti.ProjectiveLattice.exists_le_baseChange`: every lattice is contained in the base change of
+  a lattice.
+* `TauCeti.ProjectiveLattice.scalar_smul_le_iff`: `ξ^m Λ ⊆ Λ'` exactly when `ξ ^ m` multiplies `Λ`
+  into `Λ'`.
+* `TauCeti.ProjectiveLattice.smul_standard_le_standard_iff`: `g • standard` is contained in the
+  standard lattice exactly when `g` has entries in `B`.
+* `TauCeti.ProjectiveLattice.piEquivGLSmulStandard`: multiplication by `g ∈ GL ι K` as an
+  equivalence of `ι → B` with the lattice `g • standard`.
 * `TauCeti.ProjectiveLattice.stabilizer_standard`: the stabilizer of the standard lattice in
   `GL ι K` is the image of `GL ι B`.
 * `TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff`: two elements of `GL ι K` send
   the standard lattice to the same lattice exactly when they lie in the same left coset of the
   image of `GL ι B`.
+* `TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff_exists_mul_eq`: two lattices given
+  by matrices over `B` agree exactly when the matrices differ by an element of `GL ι B` on the
+  right.
 * `TauCeti.ProjectiveLattice.exists_GL_smul_standard_eq_iff`: over a localization, a lattice is
   a translate of the standard lattice exactly when it is free.
 * `TauCeti.ProjectiveLattice.quotientEquivFree`: over a localization, the left cosets of the
@@ -562,6 +573,27 @@ theorem baseChange_map {f : V →ₗ[K] V'} (hf : IsBaseChange K' f) {g : W →�
 
 end Map
 
+/-- **Base changes of lattices are cofinal.** If `V` contains a lattice `Λ`, then every lattice in
+the base change `V'` of `V` is contained in the base change of a lattice in `V`, namely of `s⁻¹ • Λ`
+for some `s ∈ S`. -/
+theorem exists_le_baseChange {f : V →ₗ[K] V'} (hf : IsBaseChange K' f) (Λ : ProjectiveLattice B K V)
+    (Λ' : ProjectiveLattice B' K' V') :
+    ∃ Λ₁ : ProjectiveLattice B K V, Λ' ≤ Λ₁.baseChange B' S hf := by
+  obtain ⟨_, ⟨s, hs, rfl⟩, h⟩ :=
+    exists_smul_mem (Algebra.algebraMapSubmonoid B' S) Λ' (Λ.baseChange B' S hf)
+  obtain ⟨c, hc⟩ := IsLocalization.map_units K (⟨s, hs⟩ : S)
+  let e : V ≃ₗ[K] V := .smulOfUnit c
+  let e' : V' ≃ₗ[K'] V' := .smulOfUnit (Units.map (algebraMap K K').toMonoidHom c)
+  -- Both equivalences are multiplication by `s`.
+  have he (v : V) : e v = (c : K) • v := rfl
+  have he' (w : V') : e' w = algebraMap K K' c • w := rfl
+  have hee' (v : V) : f (e.symm v) = e'.symm (f v) := by
+    rw [LinearEquiv.eq_symm_apply, he', algebraMap_smul, ← map_smul, ← he, e.apply_symm_apply]
+  refine ⟨Λ.map e.symm, fun w hw ↦ ?_⟩
+  rw [baseChange_map S hf hf e.symm e'.symm hee', mem_map, LinearEquiv.symm_symm, he', hc,
+    ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply B B' K', algebraMap_smul]
+  exact h w hw
+
 end BaseChange
 
 section GeneralLinearGroup
@@ -598,6 +630,20 @@ protected theorem smul_le_smul_iff (g : GL ι K) {Λ Λ' : ProjectiveLattice B K
     g • Λ ≤ g • Λ' ↔ Λ ≤ Λ' :=
   map_le_map_iff _
 
+/-- For a natural number `m`, the lattice `ξ^m Λ` lies in a lattice `Λ'` exactly when `ξ ^ m`
+multiplies `Λ` into `Λ'`. -/
+theorem scalar_smul_le_iff {ξ : B} (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))
+    {Λ Λ' : ProjectiveLattice B K (ι → K)} :
+    GeneralLinearGroup.scalar ι (hξ.unit ^ (m : ℤ)) • Λ ≤ Λ' ↔ ∀ v ∈ Λ, ξ ^ m • v ∈ Λ' := by
+  have hsmul (v : ι → K) :
+      (GeneralLinearGroup.scalar ι (hξ.unit ^ (m : ℤ))).val *ᵥ v = ξ ^ m • v := by
+    ext i
+    simp [Algebra.smul_def, diagonal_pow, mulVec_diagonal]
+  rw [← toSubmodule_le_toSubmodule, toSubmodule_GL_smul, Submodule.map_le_iff_le_comap]
+  exact forall₂_congr fun v _ ↦ by
+    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, mulVecLin_apply, hsmul,
+      mem_toSubmodule]
+
 variable [FaithfulSMul B K]
 
 omit [DecidableEq ι] in
@@ -618,17 +664,23 @@ private theorem exists_map_eq_of_forall_mulVec_mem_standard {M : Matrix ι ι K}
   exact ⟨Matrix.of A, Matrix.ext fun i j ↦ by
     rw [Matrix.map_apply, Matrix.of_apply]; simpa [mulVec_single_one] using hA i j⟩
 
+/-- The lattice `g • B^ι` is contained in the standard lattice `B^ι` exactly when `g` is the image
+of a matrix over `B`. -/
+theorem smul_standard_le_standard_iff {g : GL ι K} :
+    g • standard B K ι ≤ standard B K ι ↔ ∃ A : Matrix ι ι B, A.map (algebraMap B K) = g := by
+  refine ⟨fun h ↦ exists_map_eq_of_forall_mulVec_mem_standard fun y hy ↦ h ?_, ?_⟩
+  · rwa [mem_GL_smul, mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
+  · rintro ⟨A, hA⟩ y hy
+    have h := map_mulVec_mem_standard A (mem_GL_smul.mp hy)
+    rwa [hA, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec] at h
+
 /-- The image of `GL ι B` in `GL ι K` fixes the standard lattice. -/
 @[simp]
 theorem map_smul_standard (A : GL ι B) :
     GeneralLinearGroup.map (algebraMap B K) A • standard B K ι = standard B K ι := by
-  refine le_antisymm (fun y hy ↦ ?_) fun y hy ↦ ?_
-  · rw [mem_GL_smul, ← map_inv, GeneralLinearGroup.val_map_apply] at hy
-    have h := map_mulVec_mem_standard (A : Matrix ι ι B) hy
-    rwa [mulVec_mulVec, ← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero _) (map_one _),
-      one_mulVec] at h
-  · rw [mem_GL_smul, ← map_inv, GeneralLinearGroup.val_map_apply]
-    exact map_mulVec_mem_standard _ hy
+  refine le_antisymm (smul_standard_le_standard_iff.mpr ⟨A, by ext; simp⟩) fun y hy ↦ ?_
+  rw [mem_GL_smul, ← map_inv, GeneralLinearGroup.val_map_apply]
+  exact map_mulVec_mem_standard _ hy
 
 /-- **The stabilizer of the standard lattice.** If `B → K` is injective, the elements of `GL ι K`
 fixing the standard lattice are exactly those of `GL ι B`. -/
@@ -637,14 +689,9 @@ theorem stabilizer_standard :
       (GeneralLinearGroup.map (algebraMap B K)).range := by
   refine le_antisymm (fun g hg ↦ ?_) ?_
   · -- `g` and `g⁻¹` preserve the standard lattice, so both have integral entries.
-    have key {h : GL ι K} (hh : h • standard B K ι = standard B K ι) :
-        ∃ A : Matrix ι ι B, A.map (algebraMap B K) = h := by
-      refine exists_map_eq_of_forall_mulVec_mem_standard fun y hy ↦ ?_
-      rw [← hh, mem_GL_smul, mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-        one_mulVec]
-      exact hy
-    obtain ⟨A, hA⟩ := key hg
-    obtain ⟨A', hA'⟩ := key (inv_mem hg : g⁻¹ ∈ MulAction.stabilizer _ _)
+    obtain ⟨A, hA⟩ := smul_standard_le_standard_iff.mp (MulAction.mem_stabilizer_iff.mp hg).le
+    obtain ⟨A', hA'⟩ := smul_standard_le_standard_iff.mp
+      (MulAction.mem_stabilizer_iff.mp (inv_mem hg)).le
     have hinj : Function.Injective (Matrix.map · (algebraMap B K) : Matrix ι ι B → _) :=
       Matrix.map_injective (FaithfulSMul.algebraMap_injective B K)
     refine ⟨⟨A, A', hinj ?_, hinj ?_⟩, Units.ext ?_⟩
@@ -668,6 +715,33 @@ theorem smul_standard_eq_smul_standard_iff {g g' : GL ι K} :
       g⁻¹ * g' ∈ (GeneralLinearGroup.map (algebraMap B K)).range := by
   rw [← stabilizer_standard, MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff, eq_comm]
 
+/-- If `g, g' ∈ GL ι K` are the images of matrices `A, A'` over `B`, the lattices `g • B^ι` and
+`g' • B^ι` agree exactly when `A * γ = A'` for some `γ ∈ GL ι B`. -/
+theorem smul_standard_eq_smul_standard_iff_exists_mul_eq {A A' : Matrix ι ι B} {g g' : GL ι K}
+    (hA : A.map (algebraMap B K) = g) (hA' : A'.map (algebraMap B K) = g') :
+    g • standard B K ι = g' • standard B K ι ↔ ∃ γ : GL ι B, A * γ = A' := by
+  rw [smul_standard_eq_smul_standard_iff, MonoidHom.mem_range]
+  refine exists_congr fun γ ↦ ?_
+  rw [eq_inv_mul_iff_mul_eq, Units.ext_iff, Units.val_mul, ← hA, ← hA',
+    GeneralLinearGroup.val_map_apply, ← Matrix.map_mul,
+    (Matrix.map_injective (FaithfulSMul.algebraMap_injective B K)).eq_iff]
+
+/-- The `B`-linear equivalence from `ι → B` to the lattice `g • standard B K ι` given by an
+invertible matrix `g` over `K`. -/
+noncomputable def piEquivGLSmulStandard (g : GL ι K) :
+    (ι → B) ≃ₗ[B] (g • standard B K ι).toSubmodule :=
+  (LinearEquiv.ofInjective (((g : Matrix ι ι K).mulVecLin.restrictScalars B) ∘ₗ
+      (Algebra.linearMap B K).compLeft ι)
+    ((mulVec_injective_of_isUnit g.isUnit).comp
+      (FaithfulSMul.algebraMap_injective B K).comp_left)).trans
+    (LinearEquiv.ofEq _ _ (by rw [toSubmodule_GL_smul, toSubmodule_standard, LinearMap.range_comp]))
+
+/-- The equivalence `piEquivGLSmulStandard g` is multiplication by `g`. -/
+@[simp]
+theorem coe_piEquivGLSmulStandard (g : GL ι K) (v : ι → B) :
+    (piEquivGLSmulStandard g v : ι → K) = (g : Matrix ι ι K) *ᵥ (algebraMap B K ∘ v) :=
+  (rfl)
+
 variable (S : Submonoid B) [IsLocalization S K]
 include S
 
@@ -678,10 +752,7 @@ theorem exists_GL_smul_standard_eq_iff (Λ : ProjectiveLattice B K (ι → K)) :
     (∃ g : GL ι K, g • standard B K ι = Λ) ↔ Module.Free B Λ.toSubmodule := by
   constructor
   · rintro ⟨g, rfl⟩
-    rw [GL_smul_def, toSubmodule_map, toSubmodule_standard]
-    exact Module.Free.of_equiv ((LinearEquiv.ofInjective _
-      (FaithfulSMul.algebraMap_injective B K).comp_left).trans
-      (Submodule.equivMapOfInjective _ (LinearEquiv.injective _) _))
+    exact Module.Free.of_equiv (piEquivGLSmulStandard g)
   · intro hfree
     rcases subsingleton_or_nontrivial K with hK | hK
     · exact ⟨1, Subsingleton.elim _ _⟩

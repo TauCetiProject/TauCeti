@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Malliavin.Chaos
+public import TauCeti.Probability.Malliavin.Chaos.Basic
 public import TauCeti.Probability.Malliavin.Kernel
 public import TauCeti.Analysis.InnerProductSpace.L2.Pi
 import TauCeti.Analysis.InnerProductSpace.Gram.Factor

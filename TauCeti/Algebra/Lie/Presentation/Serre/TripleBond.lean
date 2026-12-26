@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Sl2.Weyl.WeightThree
 import TauCeti.Algebra.Lie.Presentation.Serre.Braid
 import TauCeti.Algebra.Lie.Presentation.Serre.SingleBond
 import Mathlib.Algebra.Ring.Action.ConjAct
+import TauCeti.Algebra.Lie.Sl2.WeightString
 
 /-!
 # Triple-bond Weyl normalization and braid relations for Serre systems

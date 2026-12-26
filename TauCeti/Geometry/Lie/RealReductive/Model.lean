@@ -8,9 +8,10 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
 public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
+public import TauCeti.Geometry.Lie.Adjoint.Units.LieMap
 public import TauCeti.Geometry.Lie.ContinuousFunctor
 import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Matrix
-import TauCeti.Geometry.Lie.Subgroup.Kernel
+import TauCeti.Geometry.Lie.Adjoint.Units.StarInverse
 
 /-!
 # The Lie algebra of a Lie group with a global matrix-cover model
@@ -66,8 +67,12 @@ variable (I) in
 /-- The differential `dπ` of the covering homomorphism of a model, as a homomorphism from the Lie
 algebra of `G` to `N × N` matrices. -/
 def lieHom : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ Matrix (Fin M.N) (Fin M.N) ℝ :=
-  (Lie.unitsLieAlgebraLieEquiv (R := Matrix (Fin M.N) (Fin M.N) ℝ)).toLieHom.comp
-    (ContinuousMonoidHom.lieMap M.toGL)
+  M.toGL.unitsLieMap I
+
+variable (I) in
+/-- `lieHom` is `ContinuousMonoidHom.unitsLieMap` of the homomorphism `G → GL(N, ℝ)`. -/
+theorem lieHom_eq_unitsLieMap : M.lieHom I = M.toGL.unitsLieMap I :=
+  (rfl)
 
 section Exponential
 
@@ -77,10 +82,7 @@ variable [T2Space G] [BoundarylessManifold I G]
 theorem exp_lieHom (X : LeftInvariantDerivation I G) :
     NormedSpace.exp (M.lieHom I X) =
       ((M.π (lieExp X) : GL (Fin M.N) ℝ) : Matrix (Fin M.N) (Fin M.N) ℝ) := by
-  have h := congrArg Units.val (ContinuousMonoidHom.map_lieExp
-    (I' := 𝓘(ℝ, Matrix (Fin M.N) (Fin M.N) ℝ)) M.toGL X)
-  rw [lieExp_eq_expUnit, expUnit_coe, toGL_apply] at h
-  rw [h, lieHom, LieHom.comp_apply, LieEquiv.coe_toLieHom, Lie.unitsLieAlgebraLieEquiv_apply]
+  rw [lieHom, ContinuousMonoidHom.exp_unitsLieMap, toGL_apply]
 
 /-- `exp (t dπ X) = π (exp (t X))`. -/
 theorem exp_smul_lieHom (t : ℝ) (X : LeftInvariantDerivation I G) :
@@ -110,10 +112,8 @@ end Exponential
 
 /-- `dπ X` lies in the Lie algebra of `H`. -/
 theorem lieHom_mem_linearLieSubalgebra (X : LeftInvariantDerivation I G) :
-    M.lieHom I X ∈ M.H.linearLieSubalgebra := by
-  have := I.t2Space_of_lieGroup (G := G) ∞
-  exact (Subgroup.forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra _).1
-    fun t ↦ ⟨M.π (lieExp (t • X)), SetLike.coe_mem _, (M.exp_smul_lieHom t X).symm⟩
+    M.lieHom I X ∈ M.H.linearLieSubalgebra :=
+  M.toGL.unitsLieMap_mem_linearLieSubalgebra (fun g ↦ M.toGL_apply g ▸ SetLike.coe_mem _) X
 
 /-- **`dπ` is injective**, since the kernel of `G → GL(N, ℝ)` is the finite kernel of `π`. -/
 theorem lieHom_injective : Function.Injective (M.lieHom I) := by
@@ -124,27 +124,22 @@ theorem lieHom_injective : Function.Injective (M.lieHom I) := by
       ext g
       simp [MonoidHom.mem_ker]
     rwa [hker]
-  exact Lie.unitsLieAlgebraLieEquiv.injective.comp
-    (ContinuousMonoidHom.lieMap_injective_of_discreteTopology_ker (I := I) M.toGL)
+  exact M.toGL.unitsLieMap_injective_of_discreteTopology_ker
 
 section Involution
 
 variable {M} {θ : G ≃ₜ* G} (hθ : ∀ g, M.π (θ g) = M.H.restrictStarInv M.star_mem (M.π g))
 include hθ
 
+/-- If `θ` lifts `h ↦ (hᵀ)⁻¹`, then the homomorphism `G → GL(N, ℝ)` carries `θ` to the
+transpose-inverse. -/
+theorem toGL_apply_eq_inv_star (g : G) : M.toGL (θ g) = (star (M.toGL g))⁻¹ := by
+  rw [toGL_apply, toGL_apply, hθ, Subgroup.coe_restrictStarInv_apply]
+
 /-- If `θ` lifts `h ↦ (hᵀ)⁻¹`, then `dπ (dθ X) = -(dπ X)ᵀ`. -/
 theorem lieHom_lieEquiv (X : LeftInvariantDerivation I G) :
-    M.lieHom I (θ.lieEquiv I I X) = -(M.lieHom I X)ᴴ := by
-  have := I.t2Space_of_lieGroup (G := G) ∞
-  refine eq_of_forall_exp_smul_eq fun t ↦ ?_
-  -- the matrix identity `exp (t • -Aᴴ) = (exp (t • A)ᴴ)⁻¹`
-  have hA : NormedSpace.exp (t • -(M.lieHom I X)ᴴ) =
-      (star (NormedSpace.exp (t • M.lieHom I X)))⁻¹ := by
-    rw [star_eq_conjTranspose, ← Matrix.exp_conjTranspose, ← Matrix.exp_neg, conjTranspose_smul,
-      star_trivial, smul_neg]
-  -- the group-level step: `π (θ g) = (π gᵀ)⁻¹` for `g = exp (t X)`
-  rw [hA, exp_smul_lieHom, exp_smul_lieHom, ← map_smul, ← ContinuousMulEquiv.map_lieExp, hθ,
-    Subgroup.coe_restrictStarInv_apply, Matrix.coe_units_inv, Units.coe_star]
+    M.lieHom I (θ.lieEquiv I I X) = -(M.lieHom I X)ᴴ :=
+  ContinuousMonoidHom.unitsLieMap_lieEquiv (toGL_apply_eq_inv_star hθ) X
 
 /-- **The differential of a lift of `h ↦ (hᵀ)⁻¹` is a reductive Cartan involution** of the Lie
 algebra of `G`: through `dπ` it is `X ↦ -Xᵀ` on a Lie algebra of real matrices closed under
@@ -162,9 +157,8 @@ theorem isReductiveCartanInvolution_lieEquiv :
 
 /-- `X` is in the `-1`-eigenspace `𝔭` of `dθ` exactly when the matrix `dπ X` is symmetric. -/
 theorem mem_cartanP_lieEquiv_iff_isSelfAdjoint {X : LeftInvariantDerivation I G} :
-    X ∈ (θ.lieEquiv I I).cartanP ↔ IsSelfAdjoint (M.lieHom I X) := by
-  rw [LieEquiv.mem_cartanP, ← M.lieHom_injective.eq_iff, lieHom_lieEquiv hθ, map_neg, neg_inj,
-    isSelfAdjoint_iff, star_eq_conjTranspose]
+    X ∈ (θ.lieEquiv I I).cartanP ↔ IsSelfAdjoint (M.lieHom I X) :=
+  ContinuousMonoidHom.mem_cartanP_lieEquiv_iff (toGL_apply_eq_inv_star hθ) M.lieHom_injective
 
 /-- `X` is in the `-1`-eigenspace `𝔭` of `dθ` exactly when `dπ X` lies in the symmetric part
 `𝔭_H` of the Lie algebra of `H`. -/

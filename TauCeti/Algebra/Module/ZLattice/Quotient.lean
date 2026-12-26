@@ -45,6 +45,8 @@ for `c ≠ 0` a `ℤ`-basis of `L` identifies it with `(ℤ / c)^n` by reducing 
 ## Main results
 
 * `Submodule.instCompactSpaceOrbitRelQuotient`: the translation orbit space is compact.
+* `Submodule.bijOn_orbitRelQuotient_mk_fundamentalDomain`: the projection maps the half-open
+  fundamental parallelepiped of a lattice basis bijectively onto the orbit space.
 * `QuotientAddGroup.instCompactSpaceOfIsZLattice`,
   `Submodule.instCompactSpaceQuotientToAddSubgroup`: the additive quotient is compact.
 * `Module.Basis.latticeCircleCoordinates`: the continuous homomorphism of circle coordinates.
@@ -77,6 +79,29 @@ instance Submodule.instCompactSpaceOrbitRelQuotient {E : Type*} [NormedAddCommGr
   rw [← Set.range_eq_univ.2 _root_.Quotient.mk_surjective]
   refine IsZLattice.isCompact_range_of_periodic L _ continuous_quotient_mk' fun z w hw ↦ ?_
   rw [Submodule.orbitRelQuotient_mk_add, (L.orbitRelQuotient_mk_eq_zero_iff).2 hw, add_zero]
+
+/-- The projection to the orbit space of a full lattice maps the half-open fundamental
+parallelepiped of a lattice basis bijectively onto the orbit space. -/
+theorem Submodule.bijOn_orbitRelQuotient_mk_fundamentalDomain {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] (L : Submodule ℤ E) [DiscreteTopology L]
+    [IsZLattice ℝ L] {ι : Type*} (b : Module.Basis ι ℤ L) :
+    Set.BijOn (_root_.Quotient.mk (AddAction.orbitRel L E))
+      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) Set.univ := by
+  have : Finite ι := Module.Finite.finite_basis b
+  let := Fintype.ofFinite ι
+  let B := b.ofZLatticeBasis ℝ
+  refine ⟨Set.mapsTo_univ _ _, ?_, ?_⟩
+  · intro x hx y hy hxy
+    have hL := L.orbitRelQuotient_mk_eq_mk_iff.1 hxy
+    have heq : ZSpan.fract B y = ZSpan.fract B x := (ZSpan.fract_eq_fract B y x).2 (by
+      simpa only [B, b.ofZLatticeBasis_span ℝ, neg_add_eq_sub] using hL)
+    exact (ZSpan.fract_eq_self.2 hx).symm.trans (heq.symm.trans (ZSpan.fract_eq_self.2 hy))
+  · intro y _
+    obtain ⟨x, rfl⟩ := _root_.Quotient.mk_surjective y
+    refine ⟨ZSpan.fract B x, ZSpan.fract_mem_fundamentalDomain B x, ?_⟩
+    apply L.orbitRelQuotient_mk_eq_mk_iff.2
+    rw [ZSpan.fract_apply, sub_right_comm, sub_self, zero_sub]
+    exact L.neg_mem (b.ofZLatticeBasis_span ℝ ▸ (ZSpan.floor B x).property)
 
 /-- The additive quotient of a finite-dimensional real normed space by a full lattice is compact. -/
 instance QuotientAddGroup.instCompactSpaceOfIsZLattice {E : Type*} [NormedAddCommGroup E]

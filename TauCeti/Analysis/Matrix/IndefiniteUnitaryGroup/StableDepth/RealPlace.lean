@@ -22,7 +22,8 @@ for all `b ≤ a`, `c < a`, and `e_a` has a dual `ζ` (orthogonal to `e_b`, `b <
 (`TauCeti.stableProducts_euclideanClosePairs`), and over `ℂ` its inverse Lebesgue area is
 `realDepth / π` (`TauCeti.stableDepth_euclideanClosePairs`). The set of close pairs is open
 (`TauCeti.isOpen_euclideanClosePairs`) and has compact closure
-(`TauCeti.isCompact_closure_euclideanClosePairs`).
+(`TauCeti.isCompact_closure_euclideanClosePairs`); the entries of the vectors of a close pair have
+norm at most `1` (`TauCeti.norm_apply_le_one_of_mem_euclideanClosePairs`).
 
 ## Provenance
 
@@ -55,6 +56,15 @@ def euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAddCommGroup �
     {p : (ι → 𝕜) × (ι → 𝕜)} :
     p ∈ euclideanClosePairs ι 𝕜 ↔ ‖toLp 2 p.1‖ ^ 2 + ‖toLp 2 p.2‖ ^ 2 < 1 := Iff.rfl
 
+/-- The entries of the vectors of a close pair have norm at most `1`. -/
+theorem norm_apply_le_one_of_mem_euclideanClosePairs {ι 𝕜 : Type*} [Fintype ι]
+    [SeminormedAddCommGroup 𝕜] {p : (ι → 𝕜) × (ι → 𝕜)} (hp : p ∈ euclideanClosePairs ι 𝕜)
+    (i : ι) : ‖p.1 i‖ ≤ 1 ∧ ‖p.2 i‖ ≤ 1 := by
+  rw [mem_euclideanClosePairs_iff] at hp
+  have h₁ : ‖toLp 2 p.1‖ ≤ 1 := by nlinarith [sq_nonneg ‖toLp 2 p.2‖]
+  have h₂ : ‖toLp 2 p.2‖ ≤ 1 := by nlinarith [sq_nonneg ‖toLp 2 p.1‖]
+  exact ⟨(PiLp.norm_apply_le (toLp 2 p.1) i).trans h₁, (PiLp.norm_apply_le (toLp 2 p.2) i).trans h₂⟩
+
 /-- The set of close pairs is open. -/
 theorem isOpen_euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAddCommGroup 𝕜] :
     IsOpen (euclideanClosePairs ι 𝕜) :=
@@ -65,13 +75,10 @@ theorem isOpen_euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAdd
 theorem isCompact_closure_euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAddCommGroup 𝕜]
     [ProperSpace 𝕜] : IsCompact (closure (euclideanClosePairs ι 𝕜)) := by
   refine ((isBounded_closedBall (x := 0) (r := 1)).subset fun p hp ↦ ?_).isCompact_closure
-  rw [mem_euclideanClosePairs_iff] at hp
-  have h₁ (i : ι) := PiLp.norm_apply_le (toLp 2 p.1) i
-  have h₂ (i : ι) := PiLp.norm_apply_le (toLp 2 p.2) i
   simp only [mem_closedBall_zero_iff, Prod.norm_def, sup_le_iff,
     pi_norm_le_iff_of_nonneg zero_le_one]
-  exact ⟨fun i ↦ (h₁ i).trans (by nlinarith [sq_nonneg ‖toLp 2 p.2‖]),
-    fun i ↦ (h₂ i).trans (by nlinarith [sq_nonneg ‖toLp 2 p.1‖])⟩
+  exact ⟨fun i ↦ (norm_apply_le_one_of_mem_euclideanClosePairs hp i).1,
+    fun i ↦ (norm_apply_le_one_of_mem_euclideanClosePairs hp i).2⟩
 
 section
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.LogCanonical
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+public import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
@@ -27,14 +28,17 @@ These modules carry the operations needed to compare the plurigenera of differen
 * in degree zero they are the regular functions on `X` (`pluriformSectionsZeroEquiv`), and in
   degree one the global sections of `ω_{X/R}(E)` (`pluriformSectionsOneEquiv`);
 * pluriforms of degrees `m` and `n` multiply to a pluriform of degree `n + m`
-  (`pluriformMul`), the product vanishes nowhere exactly where both factors vanish nowhere
-  (`nonvanishingLocus_pluriformMul`), and on a reduced irreducible scheme a product of nonzero
-  pluriforms is nonzero (`pluriformMul_ne_zero`);
+  (`pluriformMul`). The product is the product of sections of tensor powers
+  (`pluriformMul_apply`), so it vanishes nowhere exactly where both factors vanish nowhere
+  (`Scheme.Modules.nonvanishingLocus_mulTensorPowSections`), and on a reduced irreducible scheme a
+  product of nonzero pluriforms is nonzero (`Scheme.Modules.mulTensorPowSections_ne_zero`);
 * pluriforms pull back along every morphism `f : X ⟶ Y` over `Spec R` whose cotangent map is an
   isomorphism, such as an open immersion or an isomorphism, once `f⁻¹ E` is effective Cartier
-  (`pluriformPullback`). The nonvanishing locus of a pulled-back pluriform is the preimage
-  (`nonvanishingLocus_pluriformPullback`), so pullback is injective when `f` is dominant and
-  `Y` is reduced (`injective_pluriformPullback`), and bijective when `f` is an isomorphism
+  (`pluriformPullback`), an instance of the pullback of sections of tensor powers along an
+  identification `f^* L ≅ M` of line bundles (`pullbackTensorPowSectionsOfIso`). The
+  nonvanishing locus of a pulled-back pluriform is the preimage
+  (`nonvanishingLocus_pluriformPullback`), so pullback is injective when `f` is dominant and `Y`
+  is reduced (`injective_pluriformPullback`), and bijective when `f` is an isomorphism
   (`pluriformPullbackEquivOfIsIso`).
 
 The pair `(X, E)` satisfies `NegLogKodaira` when it has no nonzero `m`-pluriform for any `m > 0`.
@@ -143,49 +147,22 @@ functions on `X`. -/
 def pluriformMul (m n : ℕ) :
     pluriformSections R X hE m →ₗ[Γ(X, ⊤)] pluriformSections R X hE n →ₗ[Γ(X, ⊤)]
       pluriformSections R X hE (n + m) :=
-  (TensorProduct.mk Γ(X, ⊤) _ _).compr₂
-    ((TauCeti.tensorPowAddIso (logCanonical R X hE).obj m n).hom.appₗ ⊤ ∘ₗ
-      (Functor.LaxMonoidal.μ (sectionsFunctor ⊤) _ _).hom)
+  ((sectionsFunctor ⊤ ⋙ ModuleCat.equivalenceSemimoduleCat.functor).tensorMk
+    (TauCeti.tensorPow (logCanonical R X hE).obj m)
+    (TauCeti.tensorPow (logCanonical R X hE).obj n)).compr₂
+      ((TauCeti.tensorPowAddIso (logCanonical R X hE).obj m n).hom.appₗ ⊤)
 
 variable {R X hE}
 
-/-- The product of pluriforms is the image of `s ⊗ t` under the block decomposition. -/
+/-- The product of pluriforms is the product of sections of tensor powers
+(`AlgebraicGeometry.Scheme.Modules.mulTensorPowSections`), the image of `s ⊗ t` under the block
+decomposition. -/
+@[simp]
 lemma pluriformMul_apply {m n : ℕ} (s : pluriformSections R X hE m)
     (t : pluriformSections R X hE n) :
-    pluriformMul R X hE m n s t =
-      (TauCeti.tensorPowAddIso (logCanonical R X hE).obj m n).hom.app ⊤
-        (tmulRight (TauCeti.tensorPow (logCanonical R X hE).obj m) t s) := by
-  rw [tmulRight_apply, pluriformMul, LinearMap.compr₂_apply, TensorProduct.mk_apply]
-  exact Hom.appₗ_apply _ _ _
-
-/-- Multiplying by a pluriform of degree zero is multiplication by the corresponding regular
-function. -/
-lemma pluriformMul_pluriformSectionsZeroEquiv_symm {n : ℕ} (r : Γ(X, ⊤))
-    (t : pluriformSections R X hE n) :
-    pluriformMul R X hE 0 n ((pluriformSectionsZeroEquiv R X hE).symm r) t = r • t := by
-  rw [pluriformMul_apply, pluriformSectionsZeroEquiv_symm_apply, TauCeti.tensorPowAddIso_zero]
-  -- The zeroth tensor power `TauCeti.tensorPow ω 0` is the monoidal unit by definition, so `r`
-  -- is a section of `𝟙_ X.Modules` and the left unitor applies.
-  exact leftUnitor_hom_app_tmulRight r t
-
-/-- **The product vanishes nowhere exactly where both factors vanish nowhere.** -/
-@[simp]
-theorem nonvanishingLocus_pluriformMul {m n : ℕ} (s : pluriformSections R X hE m)
-    (t : pluriformSections R X hE n) :
-    (TauCeti.tensorPow (logCanonical R X hE).obj (n + m)).nonvanishingLocus
-        (pluriformMul R X hE m n s t) =
-      (TauCeti.tensorPow (logCanonical R X hE).obj m).nonvanishingLocus s ⊓
-        (TauCeti.tensorPow (logCanonical R X hE).obj n).nonvanishingLocus t := by
-  rw [pluriformMul_apply, nonvanishingLocus_hom_app, nonvanishingLocus_tmulRight]
-
-/-- **Pluriforms on a reduced irreducible scheme have no zero divisors**: the product of two
-nonzero pluriforms is nonzero, as for sections of any invertible sheaves (`tmulRight_ne_zero`). -/
-theorem pluriformMul_ne_zero [IsReduced X] [IrreducibleSpace X] {m n : ℕ}
-    {s : pluriformSections R X hE m} {t : pluriformSections R X hE n} (hs : s ≠ 0) (ht : t ≠ 0) :
-    pluriformMul R X hE m n s t ≠ 0 := by
-  rw [pluriformMul_apply, Ne, ← nonvanishingLocus_eq_bot_iff, nonvanishingLocus_hom_app,
-    nonvanishingLocus_eq_bot_iff]
-  exact tmulRight_ne_zero hs ht
+    pluriformMul R X hE m n s t = mulTensorPowSections s t := by
+  rw [mulTensorPowSections_def, tmulRight_eq_tensorMk, pluriformMul]
+  exact (LinearMap.compr₂_apply _ _ s t).trans (Hom.appₗ_apply _ _ _)
 
 end Sections
 
@@ -198,46 +175,23 @@ variable {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
   (f : X ⟶ Y) [f.IsOver (Spec (.of R))] [IsIso (cotangentMap R f)]
   {E : Y.IdealSheafData} (hE : E.IsEffectiveCartier) (hE' : (E.comap f).IsEffectiveCartier)
 
-/-- The comparison `f^* (ω_{Y/R}(E)^{⊗m}) ≅ ω_{X/R}(f⁻¹ E)^{⊗m}` for a morphism with invertible
-cotangent map: pullback of line bundles commutes with tensor powers
-(`CategoryTheory.Functor.mapTensorPowIso`), and carries the twisted canonical line of `Y` to that
-of `X` (`pullbackLogCanonicalIso`). -/
-def pullbackTensorPowLogCanonicalIso (m : ℕ) :
-    (Scheme.Modules.pullback f).obj (TauCeti.tensorPow (logCanonical R Y hE).obj m) ≅
-      TauCeti.tensorPow (logCanonical R X hE').obj m :=
-  (SheafOfModules.isInvertible X).ι.mapIso
-    ((InvertibleSheaf.pullback f).mapIso (InvertibleSheaf.objTensorPowIso _ m) ≪≫
-      (InvertibleSheaf.pullback f).mapTensorPowIso _ m ≪≫
-      TauCeti.tensorPowMapIso (pullbackLogCanonicalIso R f hE hE') m ≪≫
-      (InvertibleSheaf.objTensorPowIso _ m).symm)
-
 /-- **Pullback of pluriforms** along a morphism `f : X ⟶ Y` over `Spec R` whose cotangent map is an
 isomorphism, such as an open immersion or an isomorphism, when `f⁻¹ E` is effective Cartier: the
-pullback of sections of `ω_{Y/R}(E)^{⊗m}`, followed by `pullbackTensorPowLogCanonicalIso`. For
-an open immersion this is restriction of pluriforms to an open subscheme. -/
+pullback of sections of `ω_{Y/R}(E)^{⊗m}` along the comparison `pullbackLogCanonicalIso` of
+twisted canonical lines (`pullbackTensorPowSectionsOfIso`). For an open immersion this is
+restriction of pluriforms to an open subscheme. -/
 def pluriformPullback (m : ℕ) :
-    pluriformSections R Y hE m →ₗ[R] pluriformSections R X hE' m where
-  toFun s := (pullbackTensorPowLogCanonicalIso R f hE hE' m).hom.app ⊤
-    (f.pullbackSectionsLE (TauCeti.tensorPow (logCanonical R Y hE).obj m) ⊤ ⊤ f.preimage_top.ge s)
-  map_add' s t := by
-    rw [map_add, map_add]
-  map_smul' r s := by
-    rw [base_smul_globalSections, map_smulₛₗ, Hom.app_smul, RingHom.id_apply,
-      base_smul_globalSections]
-    -- Pullback to `⊤` acts on scalars through `f.appLE ⊤ ⊤`, which is `f.appTop` as the inverse
-    -- image of `⊤` is `⊤`.
-    have h : f.appLE ⊤ ⊤ f.preimage_top.ge = f.appTop := f.appLE_eq_app
-    congr 1
-    rw [h, f.appTop_baseRingToGlobalSections]
+    pluriformSections R Y hE m →ₗ[R] pluriformSections R X hE' m :=
+  pullbackTensorPowSectionsOfIso R f (pullbackLogCanonicalIso R f hE hE') m
 
 /-- The pullback of a pluriform is its pullback as a section, transported by
-`pullbackTensorPowLogCanonicalIso`. -/
+`pullbackTensorPowIsoOfIso` for `pullbackLogCanonicalIso`. -/
 lemma pluriformPullback_apply {m : ℕ} (s : pluriformSections R Y hE m) :
     pluriformPullback R f hE hE' m s =
-      (pullbackTensorPowLogCanonicalIso R f hE hE' m).hom.app ⊤
+      (pullbackTensorPowIsoOfIso f (pullbackLogCanonicalIso R f hE hE') m).hom.app ⊤
         (f.pullbackSectionsLE (TauCeti.tensorPow (logCanonical R Y hE).obj m) ⊤ ⊤
           f.preimage_top.ge s) :=
-  (rfl)
+  pullbackTensorPowSectionsOfIso_apply R f _ s
 
 /-- **The nonvanishing locus of a pulled-back pluriform is the preimage** of the nonvanishing
 locus of the pluriform. -/
@@ -245,9 +199,8 @@ locus of the pluriform. -/
 theorem nonvanishingLocus_pluriformPullback {m : ℕ} (s : pluriformSections R Y hE m) :
     (TauCeti.tensorPow (logCanonical R X hE').obj m).nonvanishingLocus
         (pluriformPullback R f hE hE' m s) =
-      f ⁻¹ᵁ (TauCeti.tensorPow (logCanonical R Y hE).obj m).nonvanishingLocus s := by
-  rw [pluriformPullback_apply, nonvanishingLocus_hom_app,
-    Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
+      f ⁻¹ᵁ (TauCeti.tensorPow (logCanonical R Y hE).obj m).nonvanishingLocus s :=
+  nonvanishingLocus_pullbackTensorPowSectionsOfIso R f _ s
 
 /-- **Pullback to a dense open is injective.** If `f` is dominant and `Y` is reduced, a nonzero
 pluriform on `Y` pulls back to a nonzero pluriform on `X`, as for sections of any invertible sheaf
@@ -255,8 +208,10 @@ pluriform on `Y` pulls back to a nonzero pluriform on `X`, as for sections of an
 scheme, restriction of pluriforms to a nonempty open subscheme is injective. -/
 theorem injective_pluriformPullback [IsReduced Y] [IsDominant f] (m : ℕ) :
     Function.Injective (pluriformPullback R f hE hE' m) := by
+  rw [funext (pluriformPullback_apply R f hE hE' (m := m))]
   refine (ConcreteCategory.bijective_of_isIso
-    ((pullbackTensorPowLogCanonicalIso R f hE hE' m).hom.app ⊤)).injective.comp ?_
+    ((pullbackTensorPowIsoOfIso f (pullbackLogCanonicalIso R f hE hE') m).hom.app
+      ⊤)).injective.comp ?_
   rw [funext (f.pullbackSectionsLE_top _)]
   exact f.pullbackSections_injective_of_isDominant ⊤
 
@@ -264,8 +219,9 @@ theorem injective_pluriformPullback [IsReduced Y] [IsDominant f] (m : ℕ) :
 whole target, over which pulling back sections is bijective. -/
 theorem bijective_pluriformPullback [IsIso f] (m : ℕ) :
     Function.Bijective (pluriformPullback R f hE hE' m) := by
+  rw [funext (pluriformPullback_apply R f hE hE' (m := m))]
   refine (ConcreteCategory.bijective_of_isIso
-    ((pullbackTensorPowLogCanonicalIso R f hE hE' m).hom.app ⊤)).comp ?_
+    ((pullbackTensorPowIsoOfIso f (pullbackLogCanonicalIso R f hE hE') m).hom.app ⊤)).comp ?_
   rw [funext (f.pullbackSectionsLE_top _)]
   exact f.bijective_pullbackSections_of_le_opensRange _ ⊤ (Scheme.Hom.opensRange_of_isIso f).ge
 

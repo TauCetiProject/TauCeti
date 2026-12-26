@@ -22,7 +22,8 @@ displacements from a point `x` is recentred into a chart around `x`.
 
 Since translations commute with derivatives, the mean value inequality bounds the `k`th
 derivative of the difference `y ↦ f (y + a) - f y` of a `C^{k+1}` function by
-`‖a‖ * sup ‖D^{k+1} f‖`.
+`‖a‖ * sup ‖D^{k+1} f‖`. In the same way, if `g` is uniformly within `η` of a map `f` with
+derivative bounded by `M`, then `y ↦ g (y + a)` is uniformly within `η + M ‖a‖` of `f`.
 
 ## Main declarations
 
@@ -31,6 +32,8 @@ derivative of the difference `y ↦ f (y + a) - f y` of a `C^{k+1}` function by
   `w ↦ w - x`, is a `C^n` chart around `x` with the same derivative.
 * `ContDiff.norm_iteratedFDeriv_sub_comp_add_right_le`: the derivative bound for the difference of
   a function and its translate.
+* `Differentiable.norm_comp_add_sub_le`: a translate of a map uniformly close to a map with bounded
+  derivative is uniformly close to it.
 -/
 
 public section
@@ -72,6 +75,24 @@ theorem norm_iteratedFDeriv_sub_comp_add_right_le {k : ℕ} {f : E → F}
     (Set.mem_univ x) (Set.mem_univ (x + a))
 
 end ContDiff
+
+namespace Differentiable
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- **A translate of a nearby map.** If `‖fderiv 𝕜 f‖ ≤ M` everywhere and `g` is uniformly within
+`η` of `f`, then the translate `y ↦ g (y + a)` is uniformly within `η + M ‖a‖` of `f`. -/
+theorem norm_comp_add_sub_le {f g : E → F} (hf : Differentiable 𝕜 f) {M η : ℝ}
+    (hM : ∀ x, ‖fderiv 𝕜 f x‖ ≤ M) (hgf : ∀ x, ‖g x - f x‖ ≤ η) (a x : E) :
+    ‖g (x + a) - f x‖ ≤ η + M * ‖a‖ := by
+  let := NormedSpace.restrictScalars ℝ 𝕜 E
+  have hshift := Convex.norm_image_sub_le_of_norm_fderiv_le (s := Set.univ) (fun y _ ↦ hf y)
+    (fun y _ ↦ hM y) convex_univ (Set.mem_univ x) (Set.mem_univ (x + a))
+  rw [add_sub_cancel_left] at hshift
+  exact (norm_sub_le_norm_sub_add_norm_sub _ (f (x + a)) _).trans (add_le_add (hgf _) hshift)
+
+end Differentiable
 
 namespace TauCeti
 
