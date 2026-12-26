@@ -12,10 +12,13 @@ public import TauCeti.Topology.Algebra.Group.Connected
 /-!
 # Simply connected groups over discrete quotients
 
-Let `D` be a discrete normal subgroup of a topological group `G`. A continuous homomorphism
-from a simply connected, locally path connected group `P` to `G ⧸ D` lifts uniquely to `G`.
-If the original map is a local homeomorphism, so is the lift, and its range is the identity
-component of `G`. In particular that component is open, and the lift has discrete kernel.
+Let `D` be a discrete normal subgroup of a topological group `G`, and let `P` be a simply
+connected, locally path connected group. If a continuous homomorphism `P → G ⧸ D` is a local
+homeomorphism, then it has a lift `P → G` that is again a local homeomorphism, and the range of
+this lift is the identity component of `G`. In particular that component is open. Uniqueness of
+the lift is `IsCoveringMap.existsUnique_continuousMonoidHom_lifts`, and discreteness of its kernel
+follows from `MonoidHom.discreteTopology_ker_of_isLocalHomeomorph`. The additive version is
+`AddSubgroup.exists_lift_isLocalHomeomorph`.
 
 Taking `P` to be a real vector group gives the covering presentation used to classify groups
 locally isomorphic to a vector group, before classifying discrete subgroups of that vector group.
@@ -39,6 +42,10 @@ variable {G P : Type*} [Group G] [Group P] [TopologicalSpace G] [TopologicalSpac
 /-- A local-homeomorphism homomorphism from a simply connected, locally path connected group
 to a quotient by a discrete normal subgroup lifts to a local-homeomorphism homomorphism.
 The lifted homomorphism is onto the identity component, which is therefore open. -/
+@[to_additive /-- A local-homeomorphism additive homomorphism from a simply connected, locally
+path connected additive group to a quotient by a discrete subgroup lifts to a local-homeomorphism
+additive homomorphism. The lifted homomorphism is onto the identity component, which is therefore
+open. -/]
 theorem exists_lift_isLocalHomeomorph (D : Subgroup G) [D.Normal] [DiscreteTopology D]
     (f : P →ₜ* G ⧸ D) (hf : IsLocalHomeomorph f) :
     ∃ F : P →ₜ* G, (QuotientTopGroup.mk D).comp F = f ∧ IsLocalHomeomorph F ∧

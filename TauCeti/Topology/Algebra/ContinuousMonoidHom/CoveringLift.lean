@@ -14,7 +14,9 @@ public import Mathlib.Topology.Homotopy.Lifting
 A continuous homomorphism from a simply connected, locally path connected topological monoid
 lifts uniquely through a covering homomorphism. The lift sends the identity to the identity.
 Uniqueness of lifts on the product of the source with itself then forces multiplicativity.
-Neither commutativity nor separation is needed.
+Neither commutativity nor separation is needed. The additive version
+`IsCoveringMap.existsUnique_continuousAddMonoidHom_lifts` covers lifts through covers such as
+`ℝ → AddCircle`.
 
 For topological groups, this is the homomorphism lifting theorem for covering groups. In
 particular it applies to real vector groups and to quotient maps by discrete normal subgroups.
@@ -35,6 +37,8 @@ variable {G H P : Type*} [Monoid G] [Monoid H] [Monoid P]
 
 /-- A continuous homomorphism from a simply connected, locally path connected topological monoid
 lifts uniquely through a covering homomorphism. -/
+@[to_additive /-- A continuous additive homomorphism from a simply connected, locally path connected
+additive topological monoid lifts uniquely through a covering additive homomorphism. -/]
 theorem existsUnique_continuousMonoidHom_lifts (hp : IsCoveringMap p)
     [SimplyConnectedSpace P] [LocallyPathConnectedSpace P] (f : P →ₜ* H) :
     ∃! F : P →ₜ* G, p.comp F = f := by

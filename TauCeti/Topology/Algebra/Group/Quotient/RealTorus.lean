@@ -18,8 +18,9 @@ import TauCeti.Topology.Covering.Prod
 
 If a topological group `G` has a discrete normal subgroup `D` with quotient `ℝ^p × 𝕋^q`, the
 standard covering `(x, y) ↦ (x, exp y)` lifts to a homomorphism `ℝ^p × ℝ^q → G`. This lift is a
-local homeomorphism onto the identity component of `G`, which is therefore open. Its kernel
-is discrete. No commutativity or separation hypothesis on `G` is necessary.
+local homeomorphism onto the identity component of `G`, which is therefore open. Its kernel is
+then discrete by `MonoidHom.discreteTopology_ker_of_isLocalHomeomorph`. No commutativity or
+separation hypothesis on `G` is necessary.
 
 This is the covering step in the classification of groups locally isomorphic to a real vector
 group: classifying the discrete kernel identifies the open identity component, after which
@@ -40,7 +41,7 @@ namespace Subgroup
 /-- If `G ⧸ D ≃ₜ* ℝ^p × 𝕋^q` for a discrete normal subgroup `D`, the standard vector covering
 of the quotient lifts to a local-homeomorphism homomorphism onto the identity component of `G`.
 The displayed formula specifies the lift's composition with the quotient map. -/
-theorem exists_lift_real_torus {G : Type*} [Group G] [TopologicalSpace G]
+theorem exists_lift_circleExp {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (D : Subgroup G) [D.Normal] [DiscreteTopology D]
     (p q : ℕ) (e : G ⧸ D ≃ₜ* Multiplicative (Fin p → ℝ) × (Fin q → Circle)) :
     ∃ F : Multiplicative ((Fin p → ℝ) × (Fin q → ℝ)) →ₜ* G,
@@ -59,9 +60,15 @@ theorem exists_lift_real_torus {G : Type*} [Group G] [TopologicalSpace G]
   have hf : IsLocalHomeomorph f := by
     have hc := ((Homeomorph.refl (Fin p → ℝ)).isCoveringMap.prodMap
       (IsCoveringMap.piMap fun _ : Fin q ↦ Circle.isCoveringMap_exp)).isLocalHomeomorph
-    -- The type tags are transported by their canonical homeomorphisms.
+    -- The type tags are transported by their canonical homeomorphisms. `f` unfolds, pointwise,
+    -- to the product map in the middle, conjugated by the `Multiplicative` tag homeomorphisms.
     let h := (Homeomorph.ofAdd : (Fin p → ℝ) ≃ₜ Multiplicative (Fin p → ℝ)).prodCongr
       (Homeomorph.refl (Fin q → Circle))
+    have hfeq : ⇑f = ⇑h ∘ Prod.map ⇑(Homeomorph.refl _) (Pi.map fun _ ↦ ⇑Circle.exp) ∘
+        ⇑Homeomorph.ofAdd.symm := by
+      funext x
+      rfl
+    rw [hfeq]
     exact (h.isLocalHomeomorph.comp hc).comp Homeomorph.ofAdd.symm.isLocalHomeomorph
   obtain ⟨F, hF, hlocal, hrange⟩ := D.exists_lift_isLocalHomeomorph
     (e.symm.toContinuousMonoidHom.comp f) (e.symm.toHomeomorph.isLocalHomeomorph.comp hf)
