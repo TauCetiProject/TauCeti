@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Comple
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleMap
 
 /-!
-# `WF(P u) ⊆ WF(u) ⊆ WF(P u) ∪ Char(P)` for distributional sections of complex bundles
+# `WF((P u)_ℂ) ⊆ WF(u_ℂ) ⊆ WF((P u)_ℂ) ∪ Char(P)` for complex distributional sections
 
 Let `M` be a σ-compact manifold modelled on `ℝⁿ`, `n ≠ 0`, let `E`, `F` be smooth complex vector
 bundles over `M`, and let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order `m`,
@@ -79,28 +79,6 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M]
 namespace BundleTest
 
 open BundleDistribution
-
-omit [NeZero n] [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℂ V] in
-/-- A conjugate-linear isomorphism `ϕ` of `E` with its dual-density bundle turns multiplication of
-tests by `i` into minus the complex structure `τ ↦ τ ∘ i` of dual-density tests. -/
-private theorem mapCLM_I_smul_eq_neg
-    {ϕ : ∀ x, E x ≃L[ℝ] (E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)}
-    (hϕ : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V))
-      (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V →L[ℝ] ℝ)) ∞ fun p : TotalSpace V E ↦
-        TotalSpace.mk' (V →L[ℝ] ℝ)
-          (E := fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) p.proj
-          (ϕ p.proj p.snd))
-    (hϕI : ∀ x v w, ϕ x (Complex.I • v) w = -ϕ x v (Complex.I • w))
-    (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
-    mapCLM (fun x ↦ (ϕ x).toLinearMap) hϕ (Complex.I • s) =
-      -precompCLM (contMDiff_fiberSMulCLM V E Complex.I)
-        (mapCLM (fun x ↦ (ϕ x).toLinearMap) hϕ s) := by
-  refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun w ↦ ?_
-  rw [mapCLM_apply, smul_apply_of_normedAlgebra, BundleTest.neg_apply, precompCLM_apply,
-    mapCLM_apply]
-  refine (hϕI x (s x) w).trans ?_
-  rw [_root_.neg_apply, ContinuousLinearMap.comp_apply, fiberSMulCLM_apply]
-  rfl
 
 /-- **The action of `P` on complex-linear extensions.** There are a classical pseudodifferential
 operator `Q : Γ(F) → Γ(E)` of the order and with the characteristic set of `P`, and an assignment

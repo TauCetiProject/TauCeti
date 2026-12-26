@@ -33,8 +33,10 @@ and the same with a gain of `m` derivatives on the `H^s` scale. All are in the n
 sets. A complex-valued functional which is only real-linear is the sum of a complex-linear and a
 conjugate-linear one, and for it both sets are needed.
 
-The conjugate-linear statement is the one that gives `WF(u) ⊆ WF(P u) ∪ Char(P)` for distributional
-sections, in `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.WaveFrontSet.ComplexLinear`.
+The conjugate-linear statement is the one that gives `WF(u_ℂ) ⊆ WF((P u)_ℂ) ∪ Char(P)` for the
+complex-linear extension `u_ℂ` of a distributional section `u`
+(`TauCeti.BundleDistribution.extendComplexCLM`), in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.WaveFrontSet.ComplexLinear`.
 
 ## The argument
 
@@ -85,52 +87,6 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
 namespace BundleTest
 
 open Bundle.Trivialization
-
-/-! ### The reading of a conjugate-linear functional in a chart -/
-
-/-- The action of a pseudodifferential operator on bundle tests is complex-linear. -/
-theorem sectionPseudodifferentialCLM_smul [SigmaCompactSpace M]
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (a : ℂ) (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
-    sectionPseudodifferentialCLM P hP (a • s) = a • sectionPseudodifferentialCLM P hP s := by
-  refine BundleTest.ext fun x ↦ ?_
-  have hs : ((ofCompactlySupported _ V E).symm (a • s)).val =
-      a • ((ofCompactlySupported _ V E).symm s).val :=
-    ContMDiffSection.ext fun y ↦ smul_apply_of_normedAlgebra a s y
-  rw [smul_apply_of_normedAlgebra, sectionPseudodifferentialCLM_apply,
-    sectionPseudodifferentialCLM_apply, hs, map_smul, ContMDiffSection.coe_smul_of_normedAlgebra,
-    Pi.smul_apply]
-
-omit [∀ x, IsScalarTower ℝ ℂ (F x)] in
-/-- **Real parts determine the reading of a conjugate-linear functional.** Let `T` be a
-conjugate-linear functional and `S` a distribution on `ℝⁿ` with values in a complex inner product
-space `W'`, identified with the model fibre by `e`. If over an open set `B` of the chart target the
-real parts `Re ⟪w, S⟫` are the chart components of `Re T` along `e⁻¹ w`, then the components
-`⟪w, S⟫` themselves are the chart components of `T`. -/
-private theorem restrictCLM_inner_eq_of_re_eq {W' : Type*} [NormedAddCommGroup W']
-    [InnerProductSpace ℂ W'] (e : W ≃L[ℂ] W')
-    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (hc : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c c.source)
-    {t : Trivialization W (π W F)} [MemTrivializationAtlas t] (hct : c.source ⊆ t.baseSet)
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℂ}
-    (hT : ∀ s, T (I • s) = -(I * T s)) {B : Opens (CoordinateSpace n)}
-    {S : 𝓓'((⊤ : Opens (CoordinateSpace n)), W')}
-    (h : ∀ w, (Distribution.restrictCLM (Distribution.mapCLM (ofRealCLM ∘L reCLM)
-        (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) S)) : 𝓓'(B, ℂ)) =
-      Distribution.restrictCLM (t.chartComponent c hc hct
-        (reCLM.postcompCompactConvergenceCLM _ T) (e.symm w))) (w : W') :
-    (Distribution.restrictCLM (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) S) :
-        𝓓'(B, ℂ)) =
-      Distribution.restrictCLM (t.chartComponent c hc hct T (e.symm w)) := by
-  ext φ
-  have h₁ := congr($(h w) φ)
-  have h₂ := congr($(h (I • w)) φ)
-  simp only [Distribution.restrictCLM_apply, Distribution.mapCLM_apply, chartComponent_apply,
-    ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply, map_smul,
-    chartTestCLM_toSpanSingleton_smul, hT, coe_algebraMap, ContinuousLinearMap.comp_apply,
-    ofRealCLM_apply, reCLM_apply, ofReal_inj, ContinuousLinearMap.coe_restrictScalars',
-    innerSL_apply_apply, inner_smul_left] at h₁ h₂ ⊢
-  exact Complex.ext h₁ (by simpa using h₂)
 
 /-! ### Elliptic regularity for an invariant notion of regularity -/
 
@@ -347,18 +303,6 @@ private theorem conj_postcomp_I_smul (hT : ∀ s, T (I • s) = I * T s)
   simp only [ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply, hT]
   simp
 
-/-- Transposition commutes with conjugating the values of a functional. -/
-private theorem sectionPseudodifferentialDualCLM_conj_postcomp [SigmaCompactSpace M]
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℂ) :
-    sectionPseudodifferentialDualCLM P hP
-        (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) =
-      conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _
-        (sectionPseudodifferentialDualCLM P hP T) := by
-  ext s
-  simp only [sectionPseudodifferentialDualCLM_apply,
-    ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply]
-
 /-- **Microlocal elliptic regularity for complex-linear functionals** (Hörmander III, §18.1). For a
 classical pseudodifferential operator `P : Γ(E) → Γ(F)` and a functional `T` on the bundle tests of
 `F` with `T (i s) = i T s`, `WF(T) ⊆ WF(T ∘ P) ∪ -Char(P)`, where `-Char(P)` consists of the
@@ -374,7 +318,7 @@ theorem waveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_complexLi
   have h := waveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_conjLinear
     hP (conj_postcomp_I_smul hT) (a := TotalSpace.mk p.proj (-p.snd))
     (mem_waveFrontSet_conj_postcomp_iff.2 (by simpa using hp))
-  rw [sectionPseudodifferentialDualCLM_conj_postcomp] at h
+  rw [sectionPseudodifferentialDualCLM_postcomp] at h
   exact h.imp (fun h ↦ by simpa using mem_waveFrontSet_conj_postcomp_iff.1 h) id
 
 /-- **Microlocal Sobolev elliptic regularity for complex-linear functionals** (Hörmander III,
@@ -392,7 +336,7 @@ theorem sobolevWaveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_co
   have h := sobolevWaveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_conjLinear
     hP s (conj_postcomp_I_smul hT) (a := TotalSpace.mk p.proj (-p.snd))
     (mem_sobolevWaveFrontSet_conj_postcomp_iff.2 (by simpa using hp))
-  rw [sectionPseudodifferentialDualCLM_conj_postcomp] at h
+  rw [sectionPseudodifferentialDualCLM_postcomp] at h
   exact h.imp (fun h ↦ by simpa using mem_sobolevWaveFrontSet_conj_postcomp_iff.1 h) id
 
 end BundleTest

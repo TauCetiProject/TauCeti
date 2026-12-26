@@ -11,7 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart.Frequency
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
@@ -455,16 +455,6 @@ theorem exists_chartComponent_eq_re_inner [SigmaCompactSpace M]
     fun w ↦ ?_⟩
   rw [hU, restrictCLM_cutoffCLM_chartComponent_smulLeftDualCLM hcd hcF Θ.contDiff hΘs hΘ1]
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- The covector `-ξ` reads in a chart as the negative of the reading of `ξ`. -/
-private theorem toDual_symm_neg_comp_mfderiv_symm (c : OpenPartialHomeomorph M (CoordinateSpace n))
-    {x : M} (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
-    (toDual ℝ (CoordinateSpace n)).symm
-        ((-ξ) ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x)) =
-      -(toDual ℝ (CoordinateSpace n)).symm
-        (ξ ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x)) :=
-  (congrArg _ (ContinuousLinearMap.neg_comp _ _)).trans (map_neg _ _)
-
 /-- **Microlocal elliptic regularity in a chart.** Let `c` be a chart at `x` over which `E` and
 `F` are trivial, and `ρ` a smooth function with compact support in the chart source not vanishing
 at `x`. If the transpose of `ρ T` is microlocally smooth at a nonzero covector `ξ` at `x`, and
@@ -492,7 +482,7 @@ private theorem isMicrolocallySmoothAt_smulLeftDualCLM_of_sectionPseudodifferent
   -- which are the chart components of `ρ T` and, near `c x`, of its transpose.
   have hreg := Symbol.isMicrolocallySmoothAt_re_inner_of_quantizeDistribution hb U
     ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hcd hcs hxc).not.2 hξ)
-    (hbc ξ hPξ) (toDual_symm_neg_comp_mfderiv_symm c ξ ▸ hbc (-ξ) hPξ') fun v ↦ by
+    (hbc ξ hPξ) (c.toDual_symm_neg_comp_mfderiv_symm ξ ▸ hbc (-ξ) hPξ') fun v ↦ by
       rw [← Distribution.isMicrolocallySmoothAt_restrictCLM_iff (Ω' := B) le_top hyB, hY v,
         Distribution.isMicrolocallySmoothAt_restrictCLM_iff hBt hyB]
       exact (isMicrolocallySmoothAt_iff _ hcd hcs hcE hxc ξ).1 h _
@@ -530,7 +520,7 @@ private theorem isMicrolocallySobolevAt_smulLeftDualCLM_of_sectionPseudodifferen
   -- `Op(b) U`, which are the chart components of `ρ T` and, near `c x`, of its transpose.
   have hreg := Symbol.isMicrolocallySobolevAt_re_inner_of_quantizeDistribution hb U
     ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hcd hcs hxc).not.2 hξ)
-    (hbc ξ hPξ) (toDual_symm_neg_comp_mfderiv_symm c ξ ▸ hbc (-ξ) hPξ') (s := s)
+    (hbc ξ hPξ) (c.toDual_symm_neg_comp_mfderiv_symm ξ ▸ hbc (-ξ) hPξ') (s := s)
     fun v ↦ by
       rw [← Distribution.isMicrolocallySobolevAt_restrictCLM_iff (Ω' := B) le_top hyB, hY v,
         Distribution.isMicrolocallySobolevAt_restrictCLM_iff hBt hyB]
@@ -539,28 +529,6 @@ private theorem isMicrolocallySobolevAt_smulLeftDualCLM_of_sectionPseudodifferen
   rw [← eW.symm_apply_apply w, ← hU, Distribution.isMicrolocallySobolevAt_restrictCLM_iff le_top
     (c.map_source hxc)]
   exact hreg _
-
-omit [FiniteDimensional ℂ W] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
-  [VectorBundle ℂ W F] in
-/-- A smooth function `ρ` with compact support in an open set `O ∋ x`, equal to `1` near `x`: then
-`ρ T` and `T` differ by `(1 - ρ) T`, and `x` lies outside the support of `1 - ρ`. -/
-theorem exists_smulLeftDualCLM_eq_sub {G : Type*} [AddCommGroup G] [Module ℝ G]
-    [TopologicalSpace G] [IsTopologicalAddGroup G] [ContinuousConstSMul ℝ G]
-    {O : Set M} (hO : IsOpen O) {x : M} (hx : x ∈ O)
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] G) :
-    ∃ ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯, IsCompact (tsupport ρ) ∧ tsupport ρ ⊆ O ∧
-      ρ x ≠ 0 ∧ x ∉ tsupport ⇑(1 - ρ) ∧ smulLeftDualCLM ρ T = T - smulLeftDualCLM (1 - ρ) T := by
-  obtain ⟨ρ, hρ, hρ1, hρc, hρs, -⟩ :=
-    isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset 𝓘(ℝ, CoordinateSpace n) hO
-      (singleton_subset_iff.2 hx)
-  rw [nhdsSet_singleton] at hρ1
-  let ρ' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ := ⟨ρ, hρ⟩
-  refine ⟨ρ', hρc.isCompact, hρs, by simp [ρ', hρ1.self_of_nhds],
-    notMem_tsupport_iff_eventuallyEq.2 (hρ1.mono fun y hy ↦ ?_), ?_⟩
-  · rw [ContMDiffMap.coe_sub]
-    simp [ρ', hy]
-  · rw [eq_sub_iff_add_eq, ← _root_.add_apply, ← smulLeftDualCLM_add, add_sub_cancel,
-      smulLeftDualCLM_one]
 
 /-- **Microlocal elliptic regularity for pseudodifferential operators between bundles**
 (Hörmander III, §18.1). Let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator and `ξ` a
