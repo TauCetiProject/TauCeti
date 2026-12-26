@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Analysis.MellinInversion
 public import Mathlib.Analysis.Convolution
+public import Mathlib.MeasureTheory.Group.Convolution
 public import TauCeti.Analysis.MellinTransform.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
 # Mellin convolution and the Parseval formula (DLMF 2.5.3–2.5.5)
@@ -29,6 +32,9 @@ from `MeasureTheory.Integrable.integrable_convolution` and `MeasureTheory.integr
 commutativity on `(0, ∞)` comes from `MeasureTheory.convolution_symm`, and smoothness comes from
 `HasCompactSupport.contDiff_convolution_left`. The raw logarithmic-coordinate identity is stated
 for continuous real-bilinear maps before imposing convergence.
+
+The file also treats the Mellin transform `∫ t^{-s} dμ(t)` of a measure `μ` on `ℝ`: it turns the
+multiplicative convolution `μ ∗ₘ ν` of measures into a product.
 
 ## Main definitions
 
@@ -71,6 +77,9 @@ for continuous real-bilinear maps before imposing convergence.
   the case of `∫₀^∞ conj (h t) g(xt) dt`.
 * `TauCeti.integral_mul_comp_mul_eq_mellinInv`: the Parseval formula (DLMF 2.5.5), under the
   hypotheses above.
+* `TauCeti.integral_cpow_neg_mconv`: the Mellin transform `∫ z^{-s} d(μ ∗ₘ ν)` of a multiplicative
+  convolution of measures is the product of the transforms of `μ` and `ν`;
+  `TauCeti.integrable_rpow_neg_mconv` gives its absolute convergence.
 
 ## References
 
@@ -429,5 +438,37 @@ theorem integral_mul_comp_mul_eq_mellinInv {f h : ℝ → ℂ} {c x : ℝ} (hx :
     _ = _ := by
       unfold mellinInv
       simp only [hline]
+
+/-! ### Multiplicative convolution of measures -/
+
+/-- If `∫ |t^{-σ}| dμ < ∞` and `∫ |t^{-σ}| dν < ∞`, and `μ` is carried by `[0, ∞)`, then
+`∫ |z^{-σ}| d(μ ∗ₘ ν)(z) < ∞`. -/
+theorem integrable_rpow_neg_mconv {σ : ℝ} {μ ν : Measure ℝ} (hμ : μ (Iio 0) = 0)
+    (hμσ : Integrable (fun t ↦ t ^ (-σ)) μ) (hνσ : Integrable (fun t ↦ t ^ (-σ)) ν) :
+    Integrable (fun z ↦ z ^ (-σ)) (μ ∗ₘ ν) := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [Measure.mconv_eq_zero_of_not_sfinite_right μ hν]
+  rw [Measure.mconv, integrable_map_measure (by fun_prop) (by fun_prop)]
+  refine (hμσ.mul_prod hνσ).congr ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (measure_eq_zero_iff_ae_notMem.mp hμ)]
+    with p hp
+  have hp : 0 ≤ p.1 := not_lt.mp hp
+  -- `(x y)^r = x^r y^r` for `x ≥ 0` and every real `y`, through the complex power
+  rw [Function.comp_apply, Real.rpow_def (p.1 * p.2), ofReal_mul, ofReal_mul_cpow hp,
+    ← ofReal_cpow hp, re_ofReal_mul, ← Real.rpow_def]
+
+/-- **The Mellin transform of a multiplicative convolution.** For s-finite measures `μ`, `ν` on `ℝ`
+with `μ` carried by `[0, ∞)`, and every `s : ℂ`,
+`∫ z^{-s} d(μ ∗ₘ ν)(z) = ∫ t^{-s} dμ(t) · ∫ t^{-s} dν(t)`. No convergence is assumed. -/
+theorem integral_cpow_neg_mconv {μ ν : Measure ℝ} [SFinite μ] [SFinite ν] (hμ : μ (Iio 0) = 0)
+    (s : ℂ) :
+    ∫ z, (z : ℂ) ^ (-s) ∂(μ ∗ₘ ν) = (∫ t, (t : ℂ) ^ (-s) ∂μ) * ∫ t, (t : ℂ) ^ (-s) ∂ν := by
+  rw [Measure.mconv, integral_map (by fun_prop)
+    (measurable_ofReal.pow_const (-s)).aestronglyMeasurable, ← integral_prod_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (measure_eq_zero_iff_ae_notMem.mp hμ)]
+    with p hp
+  rw [ofReal_mul, ofReal_mul_cpow (not_lt.mp hp)]
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.Segment
@@ -19,6 +20,9 @@ import Mathlib.Tactic.Linarith
 Cutting off a convex function of one variable from below at a level `d` above its value at a point
 `c ∈ s` produces a nondecreasing function on `s ∩ Ici c`: for `c ≤ a ≤ b` with `b ∈ s`, convexity
 on the segment `[c, b]` bounds `Φ a ≤ max (Φ c) (Φ b) ≤ max (Φ b) d` via `ConvexOn.le_on_segment`.
+
+A function convex on an upper set of `ℝ` with a finite limit at `+∞` is nonincreasing there: beyond
+an increase between two points it would lie above a line of positive slope.
 
 A concave function that is bounded below on a set unbounded above is nondecreasing there: a
 decrease between two points would continue with at least the same negative slope to the right,
@@ -35,6 +39,8 @@ decreases in `t > 0`.
 
 * `ConvexOn.monotoneOn_max_const`: if `Φ` is convex on `s` and `c ∈ s` with `Φ c ≤ d`, then
   `x ↦ max (Φ x) d` is nondecreasing on `s ∩ Ici c`.
+* `ConvexOn.antitoneOn_of_tendsto`: a function convex on an upper set of `ℝ` with a finite limit at
+  `+∞` is nonincreasing there.
 * `ConcaveOn.monotoneOn_of_bddBelow`: a function concave on a set `s` that is not bounded above,
   and bounded below on `s`, is nondecreasing on `s`; `ConcaveOn.monotoneOn_Ioi_of_nonneg` is the
   case of a function nonnegative on `(0, ∞)`.
@@ -47,7 +53,8 @@ decreases in `t > 0`.
 
 public section
 
-open Set
+open Filter Set
+open scoped Topology
 
 namespace ConvexOn
 
@@ -62,6 +69,27 @@ theorem monotoneOn_max_const {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜] [
     ((hΦ.le_on_segment hc hb.1 (Icc_subset_segment ⟨ha.2, hab⟩)).trans
       (max_le (hd.trans (le_max_right _ _)) (le_max_left _ _)))
     (le_max_right _ _)
+
+/-- A function that is convex on an upper set of `ℝ` and has a finite limit at `+∞` is
+nonincreasing there. -/
+theorem antitoneOn_of_tendsto {f : ℝ → ℝ} {S : Set ℝ} {c : ℝ} (hS : IsUpperSet S)
+    (hf : ConvexOn ℝ S f) (hlim : Tendsto f atTop (𝓝 c)) : AntitoneOn f S := by
+  intro x hx y hy hxy
+  by_contra hlt
+  rw [not_le] at hlt
+  have hxy' : x < y := hxy.lt_of_ne (by rintro rfl; exact lt_irrefl _ hlt)
+  -- beyond `y`, `f` lies above the secant line through `(x, f x)` and `(y, f y)`
+  set s := (f y - f x) / (y - x)
+  have hs : 0 < s := div_pos (sub_pos.mpr hlt) (sub_pos.mpr hxy')
+  have hgrow : ∀ᶠ z in atTop, f y + s * (z - y) ≤ f z := by
+    filter_upwards [eventually_gt_atTop y] with z hz
+    have := hf.slope_mono_adjacent hx (hS hz.le hy) hxy' hz
+    rw [le_div_iff₀ (sub_pos.mpr hz)] at this
+    linarith
+  have htop : Tendsto (fun z ↦ f y + s * (z - y)) atTop atTop :=
+    tendsto_atTop_add_const_left _ _
+      ((tendsto_atTop_add_const_right _ _ tendsto_id).const_mul_atTop hs)
+  exact not_tendsto_nhds_of_tendsto_atTop (tendsto_atTop_mono' _ hgrow htop) c hlim
 
 end ConvexOn
 
