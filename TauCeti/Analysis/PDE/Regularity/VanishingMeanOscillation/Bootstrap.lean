@@ -70,7 +70,8 @@ estimate at the exponent `r = p`
   by the Sobolev–Poincaré inequality for `u - m`. With the shift `κ = (4 / R)²` every term scales
   as in the estimate above.
 * **Iteration.** The gap `1/p - 1/r` is divided into finitely many steps of size less than
-  `1/(n + 1)`, on concentric balls whose radii are in a fixed ratio.
+  `1/(n + 1)`, on concentric balls: at each step the remaining ratio `θ` of the radii is split as
+  `√θ · √θ`, one factor for the last step and one for the steps before it.
 
 ## Main declarations
 
@@ -400,90 +401,6 @@ private theorem memLp_value_sub_and_eLpNorm_le {p r : ℝ≥0∞} [Fact (1 ≤ p
     finrank_euclideanSpace_fin] at h
   exact ⟨memLp_iff_eLpNorm_of_isFiniteMeasure.2 (h.trans_lt (by finiteness)), h⟩
 
-/-- **The localized problem.** Let `p ≤ r`, let `u ∈ W^{1,p}(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G`
-weakly in `Ω`, and let `f`, `G` and `u - m` lie in `Lʳ(V)`, `V = B(x₀, R) ⊆ Ω`. For a cutoff `ζ`
-supported in `V`, with `|ζ| ≤ 1`, `‖∇ζ‖ ≤ L` and `ζ = 1` on `B(x₀, s)`, the function `w = ζ (u - m)`
-solves `-∂ᵢ(aⁱʲ ∂ⱼw) + κ w = f₁ + f₂ - div H` on the whole space, where
-
-`f₁ = ζ f + κ ζ (u - m) + ⟪G, ∇ζ⟫`, `f₂ = -⟨∇ζ, a ∇u⟩` and `H = ζ G + (u - m) a ∇ζ`.
-
-The data `f₁` and `H` are bounded in `Lʳ`; only `f₂`, which contains `∇u`, is merely in `Lᵖ`. -/
-private theorem exists_localized_problem {p r : ℝ≥0∞} [Fact (1 ≤ p)] (hpr : p ≤ r)
-    (hp_top : p ≠ ⊤) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (ham : AEStronglyMeasurable a volume) {Λ : ℝ} (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Λ)
-    {Ω : Opens E} {x₀ : E} {R s : ℝ} (hsR : s ≤ R) (hball : ball x₀ R ⊆ (Ω : Set E))
-    {u : W1p volume Ω p} {G : E → E} {f : E → ℝ} (hG : MemLp G r (volume.restrict (ball x₀ R)))
-    (hf : MemLp f r (volume.restrict (ball x₀ R))) {m : ℝ}
-    (hv : MemLp (fun x => W1p.value u x - m) r (volume.restrict (ball x₀ R)))
-    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
-      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ)
-    {ζ : E → ℝ} (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ) (hts : tsupport ζ ⊆ ball x₀ R)
-    (hζabs : ∀ x, |ζ x| ≤ 1) (hζ1 : EqOn ζ 1 (closedBall x₀ s)) {L : ℝ} (hL : ∀ x, ‖∇ ζ x‖ ≤ L)
-    {κ : ℝ} (hκ : 0 ≤ κ) :
-    ∃ (w : W1p volume (⊤ : Opens E) p) (H : E → E) (f₁ f₂ : E → ℝ),
-      MemLp H p volume ∧ MemLp f₁ p volume ∧ MemLp f₂ p volume ∧ (∀ x ∉ ball x₀ R, f₂ x = 0) ∧
-      (∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ φ x) (W1p.gradient w x) +
-          κ * W1p.value w x * φ x) =
-        (∫ x, (f₁ x + f₂ x) * φ x) + ∫ x, ⟪H x, ∇ φ x⟫_ℝ) ∧
-      eLpNorm (W1p.gradient u) r (volume.restrict (ball x₀ s)) ≤
-        eLpNorm (W1p.gradient w : E → E) r volume ∧
-      eLpNorm H r volume ≤ eLpNorm G r (volume.restrict (ball x₀ R)) + ENNReal.ofReal (Λ * L) *
-        eLpNorm (fun x => W1p.value u x - m) r (volume.restrict (ball x₀ R)) ∧
-      eLpNorm f₁ r volume ≤ (eLpNorm f r (volume.restrict (ball x₀ R)) + ENNReal.ofReal κ *
-          eLpNorm (fun x => W1p.value u x - m) r (volume.restrict (ball x₀ R))) +
-        ENNReal.ofReal L * eLpNorm G r (volume.restrict (ball x₀ R)) ∧
-      eLpNorm f₂ p volume ≤ ENNReal.ofReal (Λ * L) *
-        eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ R)) := by
-  set V := ball x₀ R
-  have hVm : MeasurableSet V := measurableSet_ball
-  have : IsFiniteMeasure (volume.restrict V) := isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
-  have : Fact (1 ≤ r) := ⟨hp1.trans hpr⟩
-  have hgu : MemLp (W1p.gradient u : E → E) p (volume.restrict V) :=
-    (Lp.memLp (W1p.gradient u)).mono_measure (Measure.restrict_mono hball le_rfl)
-  have hgζ := ContDiff.continuous_gradient hζ (by simp)
-  have hGp := hG.mono_exponent hpr
-  have hfp := hf.mono_exponent hpr
-  have hvp := hv.mono_exponent hpr
-  obtain ⟨w, hwv, hwg⟩ := exists_w1p_top_ae_eq_indicator_cutoff hp_top u hball hζ hζc hts m
-  -- The scalar datum of the cutoff equation, without and with only its term in `∇u`.
-  set f₁ : E → ℝ := V.indicator fun y => ζ y * f y + κ * (ζ y * (W1p.value u y - m)) +
-    (⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) 0)
-  set f₂ : E → ℝ := V.indicator fun y =>
-    ⟪(0 : E), ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (W1p.gradient u y)
-  have hf₁le {q : ℝ≥0∞} [Fact (1 ≤ q)] (hfq : MemLp f q (volume.restrict V))
-      (hvq : MemLp (fun x => W1p.value u x - m) q (volume.restrict V))
-      (hGq : MemLp G q (volume.restrict V)) :=
-    eLpNorm_indicator_cutoff_scalar_datum_le (p := q) (g := fun _ => 0) ham hbd hVm hζ hζabs hL hκ
-      hfq.aestronglyMeasurable hvq.aestronglyMeasurable hGq.aestronglyMeasurable
-      aestronglyMeasurable_const
-  have hf₂le := eLpNorm_indicator_inner_sub_matrixBilinearForm_le (q := p) (G := fun _ => 0) ham
-    hbd hVm hgζ hL aestronglyMeasurable_const hgu.aestronglyMeasurable
-  simp only [eLpNorm_fun_zero, mul_zero, add_zero, zero_add] at hf₁le hf₂le
-  have hf₁p : MemLp f₁ p volume := (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne').2
-    ((hf₁le hfp hvp hGp).trans_lt (by finiteness))
-  have hf₂p : MemLp f₂ p volume :=
-    memLp_indicator_inner_sub_matrixBilinearForm ham hbd hVm hgζ hL (memLp_const 0) hgu
-  have hHp := memLp_indicator_smul_add_smul_toEuclideanCLM ham hbd hVm hζ.continuous hζabs hgζ hL
-    hGp hvp
-  have hadd : (V.indicator fun y => ζ y * f y + κ * (ζ y * (W1p.value u y - m)) +
-      (⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (W1p.gradient u y))) =
-      fun x => f₁ x + f₂ x := by
-    ext x
-    by_cases hx : x ∈ V
-    · simp only [f₁, f₂, indicator_of_mem hx, map_zero, inner_zero_left]
-      ring
-    · simp only [f₁, f₂, indicator_of_notMem hx, add_zero]
-  have heq := integral_matrixBilinearForm_add_mul_cutoff_eq ham hbd hVm hball hGp hfp hu hζ hζc hts
-    m κ (hadd ▸ hf₁p.add hf₂p) hHp hwv hwg
-  rw [hadd] at heq
-  have hlow := eLpNorm_indicator_le_of_ae_eq_indicator_cutoff (p := r) (S := univ) (V := V)
-    (by rw [univ_inter, inter_eq_right.2 (ball_subset_ball hsR)]) u hζ1 m hwg
-  rw [indicator_univ] at hlow
-  exact ⟨w, _, f₁, f₂, hHp, hf₁p, hf₂p, fun x hx => indicator_of_notMem hx _, heq, hlow,
-    eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le ham hbd hVm hζ.continuous hζabs hgζ hL
-      hG.aestronglyMeasurable hv.aestronglyMeasurable, hf₁le hf hv hG, hf₂le⟩
-
 /-- **One step of the bootstrap.** If `1 < p ≤ r < ∞` and `1/p - 1/r < 1/(n + 1)`, the gradient of
 a `W^{1,p}` solution gains integrability from `p` to `r` on every smaller concentric ball. -/
 private theorem interiorGain_of_sub_lt {p r : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hpr : p ≤ r)
@@ -517,8 +434,8 @@ private theorem interiorGain_of_sub_lt {p r : ℝ≥0∞} [Fact (1 ≤ p)] (hp :
   obtain ⟨hv, hU⟩ := memLp_value_sub_and_eLpNorm_le hpr hr_top hgap hR hball u
   obtain ⟨ζ, hζ, hζc, hζr, hζ1, hts, hgrad⟩ := hcut x₀ (by positivity) hθR
   obtain ⟨w, H, f₁, f₂, hHp, hf₁p, hf₂p, hsupp, heq, hlow, hH, hf₁, hf₂⟩ :=
-    exists_localized_problem hpr (ne_top_of_le_ne_top hr_top hpr) ham hbd hθR.le hball hG hf hv hu
-      hζ hζc hts (fun x => abs_le.2 ⟨by linarith [(hζr ⟨x, rfl⟩).1], (hζr ⟨x, rfl⟩).2⟩) hζ1
+    exists_shifted_wholeSpace_cutoff hpr (ne_top_of_le_ne_top hr_top hpr) ham hbd hθR.le hball hG hf
+      hv hu hζ hζc hts (fun x => abs_le.2 ⟨by linarith [(hζr ⟨x, rfl⟩).1], (hζr ⟨x, rfl⟩).2⟩) hζ1
       (L := c / R) (fun x => (hgrad x).trans_eq (by rw [div_div]; ring_nf)) (sq_nonneg (4 / R))
   have hKw := hW hR hRr (by rw [div_pow]; norm_num) ham hell hη w H f₁ f₂ hHp hf₁p hf₂p hsupp heq
   have hle := (hlow.trans (le_self_add.trans hKw)).trans (mul_le_mul_right
