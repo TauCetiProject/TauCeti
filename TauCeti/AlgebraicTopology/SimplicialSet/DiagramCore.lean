@@ -78,7 +78,7 @@ instance kanComplex (Q : SSet.{u}) [Q.Quasicategory] (m : SimplexCategoryᵒᵖ)
 
 /-- Glue compatible faces by adjunction. Each vertex lies in a face, so equivalences are
 detected by the restrictions to the faces. -/
-private lemma exists_boundary [Q.Quasicategory]
+private lemma exists_boundary_of_isCompatible [Q.Quasicategory]
     (b : Fin (n + 2) → (Y ⟶ ((ihom Δ[n]).obj Q).core))
     (hb : boundary.IsCompatible (fun j ↦
       ihomSwapEquiv Δ[n] Y Q (b j ≫ ((ihom Δ[n]).obj Q).core.ι))) :
@@ -104,6 +104,50 @@ private lemma exists_boundary [Q.Quasicategory]
   rw [← cancel_mono ((ihom Δ[n]).obj Q).core.ι, Category.assoc,
     core.map_ι, Subcomplex.lift_ι_assoc, hψ]
 
+/-- Restriction to a prescribed boundary is equivalent to agreement on every face. -/
+lemma restriction_eq_iff {u : X ⟶ ((ihom Δ[n + 1]).obj Q).core}
+    {v : X ⟶ ((ihom (∂Δ[n + 1] : SSet)).obj Q).core} :
+    u ≫ core.map ((pre ∂Δ[n + 1].ι).app Q) = v ↔ ∀ j : Fin (n + 2),
+      u ≫ core.map ((pre (stdSimplex.δ j)).app Q) = v ≫ core.map ((pre (boundary.ι j)).app Q) := by
+  constructor
+  · rintro rfl j
+    rw [Category.assoc, restriction_comp_face]
+  · intro h
+    apply boundary_ext
+    intro j
+    rw [Category.assoc, restriction_comp_face, h]
+
+/-- Compatible face diagrams glue to a boundary diagram. If the faces agree with a given
+simplex after precomposition with `i`, the glued diagram agrees with its boundary. -/
+lemma exists_boundary [Q.Quasicategory] (i : X ⟶ Y) (u : X ⟶ (diagramCore Q) _⦋n + 1⦌)
+    (b : Fin (n + 2) → (Y ⟶ (diagramCore Q) _⦋n⦌))
+    (h : ∀ k : ℕ, k ≤ n → ∀ (s t : ⦋k⦌ ⟶ ⦋n⦌) (j l : Fin (n + 2)),
+      s ≫ SimplexCategory.δ j = t ≫ SimplexCategory.δ l →
+      b j ≫ (diagramCore Q).map s.op = b l ≫ (diagramCore Q).map t.op)
+    (e : ∀ j, i ≫ b j = u ≫ (diagramCore Q).δ j) :
+    ∃ v : Y ⟶ ((ihom (∂Δ[n + 1] : SSet)).obj Q).core,
+      u ≫ core.map ((pre ∂Δ[n + 1].ι).app Q) = i ≫ v ∧
+      ∀ j : Fin (n + 2), v ≫ core.map ((pre (boundary.ι j)).app Q) = b j := by
+  change Fin (n + 2) → (Y ⟶ ((ihom Δ[n]).obj Q).core) at b
+  change X ⟶ ((ihom Δ[n + 1]).obj Q).core at u
+  have hb : boundary.IsCompatible (fun j ↦
+      ihomSwapEquiv Δ[n] Y Q (b j ≫ ((ihom Δ[n]).obj Q).core.ι)) := by
+    cases n with
+    | zero => simp
+    | succ n =>
+      rw [boundary.isCompatible_iff]
+      intro j k hjk
+      obtain ⟨j, rfl⟩ := j.eq_castSucc_of_ne_last (Fin.ne_last_of_lt hjk)
+      have hh := h n (Nat.le_succ _) _ _ _ _ (SimplexCategory.δ_comp_δ' hjk).symm
+      change b j.castSucc ≫ core.map ((pre (stdSimplex.δ (k.pred _))).app Q) =
+        b k ≫ core.map ((pre (stdSimplex.δ j)).app Q) at hh
+      rw [Fin.castPred_castSucc, comp_ihomSwapEquiv_core_ι, comp_ihomSwapEquiv_core_ι, hh]
+  obtain ⟨v, hv⟩ := exists_boundary_of_isCompatible b hb
+  refine ⟨v, restriction_eq_iff.mpr ?_, hv⟩
+  intro j
+  rw [Category.assoc, hv]
+  exact (e j).symm
+
 open modelCategoryQuillen
 
 /-- The simplicial space of diagrams in a quasicategory has matching lifts. -/
@@ -111,33 +155,13 @@ theorem hasMatchingLifts (Q : SSet.{u}) [Q.Quasicategory] :
     (diagramCore Q).HasMatchingLifts where
   kan := inferInstance
   lift {X Y} i _ _ n u b h e := by
+    obtain ⟨v, huv, hv⟩ := exists_boundary i u b h e
     change X ⟶ ((ihom Δ[n + 1]).obj Q).core at u
-    change Fin (n + 2) → (Y ⟶ ((ihom Δ[n]).obj Q).core) at b
-    have hb : boundary.IsCompatible (fun j ↦
-        ihomSwapEquiv Δ[n] Y Q (b j ≫ ((ihom Δ[n]).obj Q).core.ι)) := by
-      cases n with
-      | zero => simp
-      | succ n =>
-        rw [boundary.isCompatible_iff]
-        intro j k hjk
-        obtain ⟨j, rfl⟩ := j.eq_castSucc_of_ne_last (Fin.ne_last_of_lt hjk)
-        have hh := h n (Nat.le_succ _) _ _ _ _ (SimplexCategory.δ_comp_δ' hjk).symm
-        change b j.castSucc ≫ core.map ((pre (stdSimplex.δ (k.pred _))).app Q) =
-          b k ≫ core.map ((pre (stdSimplex.δ j)).app Q) at hh
-        rw [Fin.castPred_castSucc, comp_ihomSwapEquiv_core_ι, comp_ihomSwapEquiv_core_ι, hh]
-    obtain ⟨v, hv⟩ := exists_boundary b hb
-    have sq : CommSq u i (core.map ((pre ∂Δ[n + 1].ι).app Q)) v := by
-      constructor
-      apply boundary_ext
-      intro j
-      rw [Category.assoc, Category.assoc, restriction_comp_face, hv]
-      exact (e j).symm
+    have sq : CommSq u i (core.map ((pre ∂Δ[n + 1].ι).app Q)) v := ⟨huv⟩
     have := SimplicialObject.hasLiftingProperty_of_weakHomotopyEquivalence i
       (core.map ((pre ∂Δ[n + 1].ι).app Q))
     refine ⟨sq.lift, sq.fac_left, fun j ↦ ?_⟩
-    have eq := sq.fac_right_assoc (core.map ((pre (boundary.ι j)).app Q))
-    rw [restriction_comp_face, hv] at eq
-    exact eq
+    exact (restriction_eq_iff.mp sq.fac_right j).trans (hv j)
 
 end diagramCore
 

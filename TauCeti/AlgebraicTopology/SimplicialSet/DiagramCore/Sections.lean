@@ -128,10 +128,10 @@ private lemma glue_comp {B : SSet.{u}} (f : A ⟶ B)
   rw [Category.assoc, glue_comp_pre, ← Category.assoc, he]
 
 /-- Every diagram is a vertex of the core of the functor simplicial set. -/
-private def vertex (f : K ⟶ Q) : Δ[0] ⟶ ((ihom K).obj Q).core :=
+def vertex (f : K ⟶ Q) : Δ[0] ⟶ ((ihom K).obj Q).core :=
   yonedaEquiv.symm ⟨(ihomObj₀Equiv K Q).symm f, mem_core_obj_zero _⟩
 
-private lemma vertex_ι (f : K ⟶ Q) :
+lemma vertex_ι (f : K ⟶ Q) :
     vertex f ≫ ((ihom K).obj Q).core.ι = yonedaEquiv.symm ((ihomObj₀Equiv K Q).symm f) := by
   rw [vertex, yonedaEquiv_symm_comp]
   rfl
@@ -213,6 +213,23 @@ def sectionsCoreEquiv (K Q A : SSet.{u}) [Q.Quasicategory] :
   right_inv v := by
     rw [← cancel_mono ((ihom K).obj Q).core.ι]
     simp only [Subcomplex.lift_ι, glue_restrict]
+
+/-- Changing parameters acts on the associated family by precomposition. -/
+lemma sectionsCoreEquiv_comp [Q.Quasicategory] {B : SSet.{u}} (f : A ⟶ B)
+    (s : (Functor.const K.Elements).obj A ⟶ Functor.Elements.π K ⋙ diagramCore Q)
+    (t : (Functor.const K.Elements).obj B ⟶ Functor.Elements.π K ⋙ diagramCore Q)
+    (h : ∀ x, f ≫ t.app x = s.app x) :
+    f ≫ sectionsCoreEquiv K Q B t = sectionsCoreEquiv K Q A s := by
+  rw [← cancel_mono ((ihom K).obj Q).core.ι, Category.assoc]
+  simp only [sectionsCoreEquiv, Equiv.coe_fn_mk, Subcomplex.lift_ι, glue_comp f s t h]
+
+/-- At a point the two descriptions of sections agree. -/
+lemma sectionsCoreEquiv_vertex [Q.Quasicategory]
+    (s : (Functor.const K.Elements).obj Δ[0] ⟶ Functor.Elements.π K ⋙ diagramCore Q) :
+    sectionsCoreEquiv K Q Δ[0] s = vertex (sectionsEquiv K Q s) := by
+  rw [← cancel_mono ((ihom K).obj Q).core.ι, vertex_ι, ihomObj₀Equiv_symm_sectionsEquiv,
+    Equiv.symm_apply_apply]
+  exact Subcomplex.lift_ι _ (range_glue_le_core s)
 
 /-- The family associated to a map into the core is given by restriction. -/
 lemma sectionsCoreEquiv_symm_app [Q.Quasicategory] (v : A ⟶ ((ihom K).obj Q).core)
