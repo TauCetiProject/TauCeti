@@ -18,17 +18,15 @@ nerve of the category of compactifications of each arrow is weakly contractible.
 ## References
 
 * Y. Liu, W. Zheng, *Gluing restricted nerves of ∞-categories*, arXiv:1211.5294,
-  Section 5.
+  Theorem 4.21, for a single morphism of an ordinary category.
 -/
-
-open CategoryTheory.Limits
 
 universe u v
 
 namespace CategoryTheory.MorphismProperty.MapFactorizationData
 
-variable {C : Type u} [Category.{v} C] [HasPullbacks C] {E₁ E₂ : MorphismProperty C}
-  [E₁.IsStableUnderBaseChange]
+variable {C : Type u} [Category.{v} C] {E₁ E₂ : MorphismProperty C}
+  [E₁.HasPullbacks] [E₁.IsStableUnderBaseChange]
   (h₁ : ∀ ⦃X Y Z : C⦄ (q : X ⟶ Y) (p : Y ⟶ Z), E₁ p → (E₁ (q ≫ p) ↔ E₁ q))
   (hfac : ∀ ⦃X Y : C⦄ (f : X ⟶ Y),
     ∃ (Z : C) (q : X ⟶ Z) (p : Z ⟶ Y), E₂ q ∧ E₁ p ∧ q ≫ p = f)

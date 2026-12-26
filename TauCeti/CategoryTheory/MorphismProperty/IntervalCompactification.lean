@@ -81,13 +81,13 @@ lemma forget_map_diag {A B : IntervalCompactification E₂ E₁ F} (f : A ⟶ B)
 
 /-- All components of a comparison belong to the vertical class by cancellation
 against the arrow from their position to the diagonal in the same column. -/
-lemma comparison_mem (h₁ : ∀ ⦃X Y Z : C⦄ (q : X ⟶ Y) (p : Y ⟶ Z),
-    E₁ p → (E₁ (q ≫ p) ↔ E₁ q)) {A B : IntervalCompactification E₂ E₁ F} (f : A ⟶ B)
+lemma comparison_mem [E₁.HasOfPostcompProperty E₁]
+    {A B : IntervalCompactification E₂ E₁ F} (f : A ⟶ B)
     (p : {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2}) :
     E₁ (((forget E₂ E₁ F).map f).app p) := by
   let g : p ⟶ (UpperTriangularGrid.diagonal n).obj p.val.2 := homOfLE ⟨p.property, le_rfl⟩
   change E₁ (f.val.app p)
-  apply (h₁ _ _ (B.vert g rfl)).mp
+  apply E₁.of_postcomp _ _ (B.vert g rfl)
   rw [← f.val.naturality, f.property]
   have aux {X Y Z : C} (a : X ⟶ Y) (e : Y = Z) (ha : E₁ a) : E₁ (a ≫ eqToHom e) := by
     subst Z

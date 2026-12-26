@@ -31,13 +31,15 @@ universe u v
 
 namespace SSet
 
-/-- A functor from the homotopy category of a finite simplicial set to a filtered
-category admits a cocone. Only the vertices and edges are used to find the vertex
-and legs of the cocone. -/
-public theorem HomotopyCategory.cocone_nonempty_of_finite {K : SSet.{u}} [K.Finite]
+/-- A functor from the homotopy category of a simplicial set with finitely many edges
+to a filtered category admits a cocone. Degenerate edges account for all vertices. -/
+public theorem HomotopyCategory.cocone_nonempty_of_finite {K : SSet.{u}}
+    [Finite (K _⦋1⦌)]
     {C : Type*} [Category* C] [IsFiltered C] (F : K.HomotopyCategory ⥤ C) :
     Nonempty (Limits.Cocone F) := by
   classical
+  have : Finite (K _⦋0⦌) := Finite.of_injective (K.σ 0)
+    (Function.LeftInverse.injective (g := K.δ 0) (K.δ_comp_σ_self_apply 0))
   let : Fintype (K _⦋0⦌) := Fintype.ofFinite _
   let : Fintype (K _⦋1⦌) := Fintype.ofFinite _
   let O := Finset.univ.image fun x : K _⦋0⦌ ↦ F.obj (mk x)

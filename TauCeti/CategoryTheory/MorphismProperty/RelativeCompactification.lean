@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Whiskering
 public import TauCeti.CategoryTheory.MorphismProperty.Compactification
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 
 /-!
 # Compactifications over a category of indices
@@ -116,8 +115,7 @@ def ofFiberHom {d : D} {A B : MapFactorizationData E₂ E₁ (η.app d)} (f : A 
 
 variable (h₁ : ∀ ⦃X Y Z : C⦄ (q : X ⟶ Y) (p : Y ⟶ Z), E₁ p → (E₁ (q ≫ p) ↔ E₁ q))
 
-include h₁
-
+include h₁ in
 /-- If the change of index acts on the target by a map in the second class, so does
 the induced change of intermediate object. -/
 lemma Hom.mid_mem {A B : RelativeCompactification E₂ E₁ η} (f : A ⟶ B)
@@ -125,18 +123,21 @@ lemma Hom.mid_mem {A B : RelativeCompactification E₂ E₁ η} (f : A ⟶ B)
   rw [← h₁ _ _ B.data.hp, f.mid_p, h₁ _ _ hb]
   exact A.data.hp
 
-variable [HasPullbacks C] [E₁.IsStableUnderBaseChange]
+variable [E₁.HasPullbacks] [E₁.IsStableUnderBaseChange]
   (hfac : ∀ ⦃U V : C⦄ (g : U ⟶ V),
     ∃ (Z : C) (q : U ⟶ Z) (p : Z ⟶ V), E₂ q ∧ E₁ p ∧ q ≫ p = g)
 
 include hfac
 
 /-- A compactification admits a refinement along any morphism of indices. -/
-theorem exists_hom_over (B : RelativeCompactification E₂ E₁ η) {d : D} (b : d ⟶ B.index) :
+theorem exists_hom_over [E₁.IsStableUnderComposition]
+    (B : RelativeCompactification E₂ E₁ η) {d : D} (b : d ⟶ B.index) :
     ∃ (A : MapFactorizationData E₂ E₁ (η.app d))
       (f : (⟨d, A⟩ : RelativeCompactification E₂ E₁ η) ⟶ B), f.base = b := by
   have w : η.app d ≫ Y.map b = (X.map b ≫ B.data.i) ≫ B.data.p := by
     rw [Category.assoc, B.data.fac, η.naturality]
+  have := E₁.hasPullback (Y.map b) B.data.hp
+  have := hasPullback_symmetry B.data.p (Y.map b)
   obtain ⟨Z, i, p, hi, hp, e⟩ := hfac (pullback.lift _ _ w)
   let a := p ≫ pullback.fst (Y.map b) B.data.p
   let k := p ≫ pullback.snd (Y.map b) B.data.p
@@ -144,7 +145,9 @@ theorem exists_hom_over (B : RelativeCompactification E₂ E₁ η) {d : D} (b :
   have hk : i ≫ k = X.map b ≫ B.data.i := by rw [← Category.assoc, e, pullback.lift_snd]
   have h : k ≫ B.data.p = a ≫ Y.map b := by
     simp only [a, k, Category.assoc, pullback.condition]
-  exact ⟨⟨Z, i, a, ha, hi, (h₁ _ _ (pullback_fst _ _ B.data.hp)).mpr hp⟩, ⟨b, k, hk, h⟩, rfl⟩
+  exact ⟨⟨Z, i, a, ha, hi, E₁.comp_mem _ _ hp (pullback_fst _ _ B.data.hp)⟩, ⟨b, k, hk, h⟩, rfl⟩
+
+include h₁
 
 /-- Parallel maps lying over the same change of index can be equalized without
 changing the source index. -/
@@ -154,44 +157,33 @@ theorem exists_equalizing_refinement {A B : RelativeCompactification E₂ E₁ �
       ofFiberHom k ≫ f = ofFiberHom k ≫ g := by
   have e : f.mid ≫ B.data.p = g.mid ≫ B.data.p := by rw [f.mid_p, g.mid_p, h]
   have e' : A.data.i ≫ f.mid = A.data.i ≫ g.mid := by rw [f.i_mid, g.i_mid, h]
-  have := hasEqualizer_of_hasPullback_diagonal B.data.p e
-  have hd : E₁ (pullback.diagonal B.data.p) :=
-    (h₁ _ _ (pullback_fst _ _ B.data.hp)).mp (by
-      apply (h₁ _ _ B.data.hp).mp
-      simpa using B.data.hp)
-  have he := of_isPullback (isPullback_equalizer_diagonal B.data.p e).flip hd
-  obtain ⟨Z, i, p, hi, hp, w⟩ := hfac (equalizer.lift A.data.i e')
-  let k := p ≫ equalizer.ι f.mid g.mid
-  have hk : i ≫ k = A.data.i := by rw [← Category.assoc, w, equalizer.lift_ι]
-  let T : MapFactorizationData E₂ E₁ (η.app A.index) :=
-    ⟨Z, i, k ≫ A.data.p, by rw [← Category.assoc, hk, A.data.fac], hi,
-      (h₁ _ _ A.data.hp).mpr ((h₁ _ _ he).mpr hp)⟩
-  refine ⟨T, ⟨⟨k, hk, rfl⟩⟩, ?_⟩
+  obtain ⟨T, k, hk⟩ := A.data.exists_equalizing_refinement h₁ hfac B.data.hp e e'
+  refine ⟨T, k, ?_⟩
   apply Hom.ext
   · simp only [comp_base, h]
-  · change k ≫ f.mid = k ≫ g.mid
-    rw [Category.assoc, Category.assoc, equalizer.condition f.mid g.mid]
+  · exact hk
 
 /-- Compactification of a component at a varying index preserves cofilteredness. -/
 theorem isCofiltered [IsCofiltered D] (η : X ⟶ Y) :
-    IsCofiltered (RelativeCompactification E₂ E₁ η) where
-  nonempty := by
-    obtain ⟨d⟩ := IsCofiltered.nonempty (C := D)
-    obtain ⟨Z, i, p, hi, hp, w⟩ := hfac (η.app d)
-    exact ⟨⟨d, Z, i, p, w, hi, hp⟩⟩
-  cone_objs A B := by
+    IsCofiltered (RelativeCompactification E₂ E₁ η) := by
+  have : E₁.IsStableUnderComposition := ⟨fun f g hf hg ↦ (h₁ f g hg).mpr hf⟩
+  refine { cone_objs := ?_, cone_maps := ?_, nonempty := ?_ }
+  · intro A B
     obtain ⟨d, a, b, _⟩ := IsCofilteredOrEmpty.cone_objs A.index B.index
-    obtain ⟨U, f, _⟩ := exists_hom_over h₁ hfac A a
-    obtain ⟨V, g, _⟩ := exists_hom_over h₁ hfac B b
+    obtain ⟨U, f, _⟩ := exists_hom_over hfac A a
+    obtain ⟨V, g, _⟩ := exists_hom_over hfac B b
     have := MapFactorizationData.isCofiltered h₁ hfac (η.app d)
     obtain ⟨T, k, l, _⟩ := IsCofilteredOrEmpty.cone_objs U V
     exact ⟨⟨d, T⟩, ofFiberHom k ≫ f, ofFiberHom l ≫ g, trivial⟩
-  cone_maps A B f g := by
+  · intro A B f g
     obtain ⟨d, b, hb⟩ := IsCofilteredOrEmpty.cone_maps f.base g.base
-    obtain ⟨U, u, hu⟩ := exists_hom_over h₁ hfac A b
+    obtain ⟨U, u, hu⟩ := exists_hom_over hfac A b
     obtain ⟨T, k, hk⟩ := exists_equalizing_refinement h₁ hfac (u ≫ f) (u ≫ g)
       (by rw [comp_base, comp_base, hu, hb])
     exact ⟨⟨d, T⟩, ofFiberHom k ≫ u, by rw [Category.assoc, Category.assoc]; exact hk⟩
+  · obtain ⟨d⟩ := IsCofiltered.nonempty (C := D)
+    obtain ⟨Z, i, p, hi, hp, w⟩ := hfac (η.app d)
+    exact ⟨⟨d, Z, i, p, w, hi, hp⟩⟩
 
 end RelativeCompactification
 
