@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.DirichletDensity
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
 import TauCeti.NumberTheory.Chebotarev.Density.Abelian
 import TauCeti.Algebra.Group.ConjFinite
 import TauCeti.NumberTheory.Chebotarev.Density.FixedField
+import TauCeti.NumberTheory.NumberField.Frobenius
+import TauCeti.NumberTheory.NumberField.SplittingField
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
 /-!
 # The Chebotarev density theorem
@@ -26,6 +31,14 @@ density `#C / #G`.
   `L` have Dirichlet density `1 / #Gal(L/K)`.
 * `NumberField.Chebotarev.infinite_frobeniusPrimeSet`: every conjugacy class of `Gal(L/K)` is the
   Frobenius class of infinitely many primes of `𝓞 K`.
+* `NumberField.Chebotarev.infinite_setOf_isArithFrobAt`: every element of `Gal(L/K)` occurs as
+  arithmetic Frobenius at infinitely many primes of `𝓞 L`.
+* `NumberField.Chebotarev.infinite_image_absNorm_frobeniusPrimeSet_sdiff`: over `ℚ`, the norms of
+  the primes in a Frobenius fibre are infinitely many rational primes, also outside a finite set.
+* `NumberField.Chebotarev.infinite_setOf_of_forall_mem_frobeniusPrimeSet`: infinitely many natural
+  numbers satisfy `P` if, for every finite Galois extension `N / ℚ` containing a given number field
+  and a primitive `ℓ`-th root of unity and every Frobenius element `σ` of `N` above a fixed prime
+  `p`, the norms other than `ℓ` of the primes in the Frobenius fibre of `σ` satisfy `P`.
 * `NumberField.Chebotarev.hasDirichletDensity_biUnion_frobeniusPrimeSet_mk`: for a subset `X` of
   `Gal(L/K)` closed under conjugation, the primes whose Frobenius lies in `X` have Dirichlet density
   `#X / #G`.
@@ -75,6 +88,58 @@ theorem infinite_frobeniusPrimeSet (C : ConjClasses (L ≃ₐ[K] L)) :
     (frobeniusPrimeSet K L C).Infinite :=
   (hasDirichletDensity_frobeniusPrimeSet K L C).infinite
     (C.card_carrier_div_card_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
+
+open IsDedekindDomain in
+variable {K L} in
+omit [NumberField K] in
+/-- Each element of a finite Galois group occurs as arithmetic Frobenius at infinitely
+many primes of the extension field. -/
+theorem infinite_setOf_isArithFrobAt (σ : Gal(L/K)) :
+    {Q : HeightOneSpectrum (𝓞 L) | IsArithFrobAt (𝓞 K) σ Q.asIdeal}.Infinite := by
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := NumberField.of_tower ℚ L K
+  apply Set.Infinite.of_image (f := HeightOneSpectrum.under (𝓞 K))
+  refine (infinite_frobeniusPrimeSet K L (ConjClasses.mk σ)).mono ?_
+  intro v hv
+  obtain ⟨⟨Q, hQ, hQv⟩, hσ⟩ := exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hv
+  exact ⟨⟨Q, hQ, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q⟩, hσ,
+    HeightOneSpectrum.under_eq_iff_liesOver.mpr hQv⟩
+
+/-- **Every Frobenius class over `ℚ` occurs at infinitely many rational primes.** For a finite
+Galois extension `N / ℚ` and a conjugacy class `C` of `Gal(N/ℚ)`, infinitely many natural numbers
+outside a given finite set are norms of primes with Frobenius class `C`. -/
+theorem infinite_image_absNorm_frobeniusPrimeSet_sdiff {N : Type*} [Field N] [NumberField N]
+    [IsGalois ℚ N] (C : ConjClasses (N ≃ₐ[ℚ] N)) {s : Set ℕ} (hs : s.Finite) :
+    ((fun v ↦ Ideal.absNorm v.asIdeal) '' frobeniusPrimeSet ℚ N C \ s).Infinite :=
+  ((infinite_frobeniusPrimeSet ℚ N C).image
+    Rat.HeightOneSpectrum.absNorm_asIdeal_injective.injOn).sdiff hs
+
+/-- **Transfer along Frobenius fibres.** Let `L` be a number field, `ℓ > 0` and `p` a prime.
+Suppose that, for every finite Galois extension `N / ℚ` containing `L` and a primitive `ℓ`-th root
+of unity and every Frobenius element `σ` at a prime of `N` above `p`, the norms other than `ℓ` of
+the primes in the Frobenius fibre of `σ` satisfy `P`. Then infinitely many natural numbers satisfy
+`P`. -/
+theorem infinite_setOf_of_forall_mem_frobeniusPrimeSet (L : Type*) [Field L] [NumberField L]
+    {P : ℕ → Prop} {p : ℕ} (hp : p.Prime) (ℓ : ℕ) [NeZero ℓ]
+    (h : ∀ (N : Type) [Field N] [NumberField N] [IsGalois ℚ N] [Algebra L N] {ζ : N},
+      IsPrimitiveRoot ζ ℓ → ∀ (Q₀ : Ideal (𝓞 N)) [Q₀.IsPrime] [Q₀.LiesOver (Ideal.span {(p : ℤ)})]
+      {σ : N ≃ₐ[ℚ] N}, IsArithFrobAt ℤ σ Q₀ →
+      ∀ v ∈ frobeniusPrimeSet ℚ N (ConjClasses.mk σ), Ideal.absNorm v.asIdeal ≠ ℓ →
+        P (Ideal.absNorm v.asIdeal)) :
+    {q | P q}.Infinite := by
+  -- Embed `L` in a finite Galois extension `N / ℚ` containing a primitive `ℓ`-th root of unity.
+  obtain ⟨N, _, _, _, i, ζ, hζ⟩ := exists_isGalois_algHom_isPrimitiveRoot L ℓ
+  let _ : Algebra L N := i.toRingHom.toAlgebra
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨Q₀, hQ₀⟩ : ((Ideal.span {(p : ℤ)}).primesOver (𝓞 N)).Nonempty :=
+    Set.nonempty_coe_sort.mp inferInstance
+  have := hQ₀.1
+  have := hQ₀.2
+  obtain ⟨σ, hσ⟩ := exists_isArithFrobAt_int_of_liesOver (K := N) (p := p) Q₀
+  refine (infinite_image_absNorm_frobeniusPrimeSet_sdiff (ConjClasses.mk σ)
+    (Set.finite_singleton ℓ)).mono ?_
+  rintro _ ⟨⟨v, hv, rfl⟩, hvℓ⟩
+  exact h N hζ Q₀ hσ v hv hvℓ
 
 variable {K L} in
 open scoped Classical in

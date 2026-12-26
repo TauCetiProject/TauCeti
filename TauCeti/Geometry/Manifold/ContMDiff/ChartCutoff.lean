@@ -49,6 +49,9 @@ space to a manifold.
   another manifold, such as a chart to a vector space other than the model space; its support
   lies in the compact set `κ⁻¹ (supp w)`
   (`OpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport`).
+* `PartialDiffeomorph.exists_contDiff_hasCompactSupport_apply_eq`: conversely, a `C^n` function on
+  the manifold with compact support in the source of a partial diffeomorphism to a normed space is,
+  on that source, a compactly supported `C^n` function on the normed space read through it.
 * `TauCeti.Manifold.exists_contMDiff_comp_extChartAt_symm_eq`: a `C^n` function on the model
   space with compact support in the chart target is the coordinate expression of a compactly
   supported `C^n` function on the manifold, and
@@ -239,6 +242,25 @@ theorem contMDiff_indicator_comp (hw : ContMDiff J 𝓘(𝕜, F) n w) (hwc : Has
   exact (hw.contMDiffAt.comp _ (κ.contMDiffOn.contMDiffAt (κ.open_source.mem_nhds hs)))
     |>.congr_of_eventuallyEq (Filter.eventually_of_mem (κ.open_source.mem_nhds hs)
       fun y hy ↦ indicator_of_mem hy _)
+
+omit [T2Space M] in
+/-- **Reading a compactly supported function in a chart.** For a partial diffeomorphism `κ` of
+regularity `n` from a manifold `M` to a normed space `E'`, such as a chart, a `C^n` function `w` on
+`M` whose support is a compact subset of the source of `κ` is, on that source, of the form `b ∘ κ`
+for a compactly supported `C^n` function `b` on `E'`. -/
+theorem exists_contDiff_hasCompactSupport_apply_eq {κ : PartialDiffeomorph I 𝓘(𝕜, E') M E' n}
+    {w : M → F} (hw : ContMDiff I 𝓘(𝕜, F) n w) (hwc : HasCompactSupport w)
+    (hws : tsupport w ⊆ κ.source) :
+    ∃ b : E' → F, ContDiff 𝕜 n b ∧ HasCompactSupport b ∧ ∀ x ∈ κ.source, b (κ x) = w x := by
+  refine ⟨κ.target.indicator (w ∘ κ.symm), (κ.symm.contMDiff_indicator_comp hw hwc hws).contDiff,
+    .intro (hwc.isCompact.image_of_continuousOn (κ.contMDiffOn.continuousOn.mono hws))
+      fun y hy ↦ ?_, fun x hx ↦ ?_⟩
+  · by_cases hyt : y ∈ κ.target
+    · have : κ.symm y ∉ tsupport w := fun h ↦ hy ⟨_, h, κ.right_inv hyt⟩
+      rw [indicator_of_mem hyt, comp_apply, image_eq_zero_of_notMem_tsupport this]
+    · exact indicator_of_notMem hyt _
+  · rw [indicator_of_mem (κ.map_source hx), comp_apply]
+    exact congrArg w (κ.left_inv hx)
 
 end PartialDiffeomorph
 

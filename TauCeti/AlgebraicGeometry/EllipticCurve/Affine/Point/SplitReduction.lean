@@ -883,11 +883,9 @@ variable {F Γ₀ : Type*} [Field F] [LinearOrderedCommGroupWithZero Γ₀]
 
 /-- A root `α` of the monic quadratic `T² + a₁ T - a₂` is integral, as `a₁` and `a₂` are. -/
 private theorem valuation_le_one_of_isRoot {α : F} (hαr : α ^ 2 + W.a₁ * α - W.a₂ = 0) :
-    v α ≤ 1 := not_lt.1 fun h ↦ by
-  have := v.map_quadratic_eq_of_one_lt (valuation_a₁_le_one (W := W) v)
-    ((v.map_neg _).trans_le (valuation_a₂_le_one (W := W) v)) h
-  rw [← sub_eq_add_neg, hαr, map_zero] at this
-  exact pow_ne_zero 2 (zero_lt_one.trans h).ne' this.symm
+    v α ≤ 1 :=
+  v.le_one_of_root_quadratic (valuation_a₁_le_one (W := W) v)
+    ((v.map_neg _).trans_le (valuation_a₂_le_one (W := W) v)) (by rw [← sub_eq_add_neg, hαr])
 
 /-- The hypotheses of the main theorem put `W` in split nodal normal form, with `β = -a₁ - α`. -/
 private theorem splitNodal_of_isRoot [W.IsElliptic] (h₃ : W.a₃ = 0) (h₄ : W.a₄ = 0)

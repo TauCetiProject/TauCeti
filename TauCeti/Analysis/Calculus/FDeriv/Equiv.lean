@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.Trace
@@ -23,6 +24,7 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Congr
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
@@ -774,6 +776,20 @@ theorem IsCompact.finite_inter_preimage_of_isInvertible_fderiv
   obtain ⟨L, hL⟩ := hinv x hx
   rw [← hL]
   exact ⟨_, L.antilipschitzWith⟩
+
+/-- A fibre of a curve in a compact set is finite when the curve is continuous on the set
+and its derivative is nonzero at every point of the fibre. -/
+theorem IsCompact.finite_inter_preimage_of_deriv_ne_zero {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : 𝕜 → F} {K : Set 𝕜} {y : F}
+    (hK : IsCompact K) (hc : ContinuousOn f K)
+    (hne : ∀ x ∈ K ∩ f ⁻¹' {y}, deriv f x ≠ 0) : (K ∩ f ⁻¹' {y}).Finite := by
+  have hclosed := hc.preimage_isClosed_of_isClosed hK.isClosed (isClosed_singleton (x := y))
+  refine (hK.of_isClosed_subset hclosed inter_subset_left).finite (isDiscrete_iff_nhdsNE.2 ?_)
+  intro x hx
+  exact inf_principal_eq_bot.2
+    (((differentiableAt_of_deriv_ne_zero (hne x hx)).hasDerivAt.eventually_ne (c := y)
+      (hne x hx)).mono fun _ hz hzK ↦ hz hzK.2)
 
 /-- **A compact fibre of regular points is finite.** If every point of the fibre of `f` over `y`
 is a point where `f` has an antilipschitz derivative, for instance an invertible derivative between

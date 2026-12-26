@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.Data.ZMod.TwoPowerCharacter
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
 import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 
 /-!
 # Imaginary cyclic subextensions of prime-power cyclotomic extensions
@@ -95,10 +96,9 @@ theorem exists_isTotallyComplex_isCyclic_subextension_two_pow (n : ℕ)
     isCyclic_of_surjective (IsGalois.normalAutEquivQuotient f.ker).toMonoidHom
       (IsGalois.normalAutEquivQuotient f.ker).surjective
   -- A real place of E would make complex conjugation belong to the kernel, contradicting χ(-1).
-  have : IsTotallyComplex L := nrRealPlaces_eq_zero_iff.mp
-    (hζ.nrRealPlaces_eq_zero_of_two_lt (by
-      have : 2 ^ 3 ≤ 2 ^ (n + 3) := Nat.pow_le_pow_right (by decide) (by omega)
-      omega))
+  have : IsTotallyComplex L := hζ.isTotallyComplex <| by
+    have : 2 ^ 3 ≤ 2 ^ (n + 3) := Nat.pow_le_pow_right (by decide) (by omega)
+    omega
   have hcomplex : IsTotallyComplex E :=
     isTotallyComplex_fixedField_of_complexConjugationAt_notMem K f.ker fun w hram hc ↦ by
       have hzero : χ (Additive.ofMul (hζ.autToPow K (complexConjugationAt K w hram))) = 0 := by
@@ -133,8 +133,8 @@ theorem exists_isTotallyComplex_isCyclic_subextension_prime_pow {ℓ r : ℕ} (h
   have : NumberField L := IsCyclotomicExtension.numberField {ℓ ^ r} K L
   have : IsGalois K L := IsCyclotomicExtension.isGalois {ℓ ^ r} K L
   have : IsCyclic Gal(L/K) := IsCyclotomicExtension.isCyclic_aut (n := ℓ ^ r) K L
-  have : IsTotallyComplex L := nrRealPlaces_eq_zero_iff.mp
-    ((IsCyclotomicExtension.zeta_spec (ℓ ^ r) K L).nrRealPlaces_eq_zero_of_two_lt hr)
+  have : IsTotallyComplex L :=
+    (IsCyclotomicExtension.zeta_spec (ℓ ^ r) K L).isTotallyComplex hr
   -- `⊤` is `L` itself, read through `IntermediateField.topEquiv`.
   let e : (⊤ : IntermediateField K L) ≃ₐ[K] L := IntermediateField.topEquiv
   let : Algebra L (⊤ : IntermediateField K L) := e.symm.toRingHom.toAlgebra

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.StandardLinear
 public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
@@ -46,6 +47,8 @@ mirroring `TauCeti.isIso_singularHomologyMap_compl_of_starConvex`.
   `n ≠ d`.
 * `TauCeti.singularCohomologyComplSingletonFinrankEquiv`:
   `Hᵈ(M, M ∖ {x}; R, N) ≃ₗ[k] (R ⟶ N)`.
+* `TauCeti.bijective_singularKronecker_apply_of_span_eq_top`: for `R` free of rank one, pairing
+  with a generator of `H_d(M, M ∖ {x}; R)` is a bijection `Hᵈ(M, M ∖ {x}; R, N) → N`.
 * `TauCeti.singularCohomologyComplSingletonFinrankEquivSelf`:
   `Hᵈ(M, M ∖ {x}; k, N) ≃ₗ[k] N`.
 * `TauCeti.exists_span_singularCohomology_complSingleton_eq_top`: `Hᵈ(M, M ∖ {x}; k, k)` is
@@ -137,6 +140,32 @@ lemma singularCohomologyComplSingletonKroneckerEquiv_apply (n : ℕ)
       (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularKronecker k n α :=
   haveI := projective_singularHomology_complSingleton R φ hx
   TopPair.singularKroneckerEquivOfProjectiveHomology_apply _ R N n α
+
+omit [Module.Projective k R] in
+include hx in
+/-- **The Kronecker pairing with a generator of local homology** identifies the top local
+cohomology with the coefficients: at a point `x` with a chart to a finite-dimensional real normed
+space `E`, for coefficients `R` free of rank one and a generator `g` of `H_d(M, M ∖ {x}; R)`,
+`d = finrank ℝ E`, the map `α ↦ ⟨α, g⟩` is a bijection `Hᵈ(M, M ∖ {x}; R, N) → N`. The
+cohomology may be formed with any standard `k`-linear structure on `ModuleCat k`
+(`ModuleCat.IsStandardLinear`), such as the `ℤ`-linear structure of a preadditive category. -/
+theorem bijective_singularKronecker_apply_of_span_eq_top [Linear k (ModuleCat.{w} k)]
+    [ModuleCat.IsStandardLinear.{w} k] (e : R ≃ₗ[k] k)
+    {g : (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomology (C := ModuleCat.{w} k) R
+      (finrank ℝ E)} (hg : Submodule.span k {g} = ⊤) :
+    Function.Bijective fun α : (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularCohomology
+        R k N (finrank ℝ E) ↦
+      ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularKronecker k (finrank ℝ E) α).hom
+        g := by
+  obtain rfl := ModuleCat.IsStandardLinear.eq_instLinear.{w} k
+  have : Module.Projective k R := .of_equiv e.symm
+  have h₁ := ((singularCohomologyComplSingletonKroneckerEquiv R N φ hx (finrank ℝ E)).trans
+    ModuleCat.homLinearEquiv).bijective
+  convert (((singularHomologyComplSingletonFinrankIso R φ hx).toLinearEquiv.trans
+    e).bijective_apply_of_span_eq_top N hg).comp h₁ using 1
+  funext α
+  exact congrArg (fun f ↦ f.hom g)
+    (singularCohomologyComplSingletonKroneckerEquiv_apply R N φ hx (finrank ℝ E) α).symm
 
 include hx in
 /-- **Local cohomology vanishes outside the dimension**: at a point with a chart to a real normed

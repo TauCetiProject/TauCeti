@@ -29,7 +29,8 @@ the smooth Lie functor.
   bijective exactly when its differential at the identity is.
 * `ContinuousMulEquiv.lieEquiv`: an isomorphism `e : G ≃ₜ* G'` of Lie groups is smooth in both
   directions, so its Lie map is an isomorphism `Lie(G) ≃ₗ⁅ℝ⁆ Lie(G')`, with inverse the Lie map of
-  `e.symm`; `ContinuousMulEquiv.map_lieExp` gives `e (exp X) = exp (de X)`.
+  `e.symm`; `ContinuousMulEquiv.map_lieExp` gives `e (exp X) = exp (de X)`, and
+  `ContinuousMulEquiv.lieEquiv_involutive` says that the Lie map of an involution is an involution.
 -/
 
 public section
@@ -222,6 +223,13 @@ theorem lieEquiv_apply (e : G ≃ₜ* G') (X : LeftInvariantDerivation I G) :
 @[simp]
 theorem lieEquiv_symm (e : G ≃ₜ* G') : (e.lieEquiv I I').symm = e.symm.lieEquiv I' I :=
   LieEquiv.ext fun _ ↦ rfl
+
+/-- The Lie algebra isomorphism of an involutive automorphism is an involution. -/
+theorem lieEquiv_involutive {e : G ≃ₜ* G} (he : Function.Involutive e) :
+    Function.Involutive (e.lieEquiv I I) := fun X ↦ by
+  have h : e.symm = e := ContinuousMulEquiv.ext fun g ↦ e.symm_apply_eq.2 (he g).symm
+  have hd : (e.lieEquiv I I).symm = e.lieEquiv I I := by rw [e.lieEquiv_symm, h]
+  exact (DFunLike.congr_fun hd _).symm.trans (LieEquiv.symm_apply_apply _ X)
 
 /-- The Lie algebra isomorphism of the identity is the identity. -/
 @[simp]

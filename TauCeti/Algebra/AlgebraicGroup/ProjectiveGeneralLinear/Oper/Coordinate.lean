@@ -22,10 +22,10 @@ pullback of an oper is an oper, and its coordinate is
 
 `q^φ = (φ')² q(φ) - (1/2) {φ, X}`,
 
-where `{φ, X}` is the Schwarzian (`TauCeti.ProjectiveGeneralLinear.operPullback`,
-`TauCeti.ProjectiveGeneralLinear.exists_pointGauge_eq_operTangent_operPullback`). So `q` transforms
-as a projective connection, not as a quadratic differential. To first order, along the vector field
-`a ∂_X`, this is
+where `{φ, X}` is the Schwarzian (`TauCeti.ProjectiveGeneralLinear.operCoordChange`,
+`TauCeti.ProjectiveGeneralLinear.exists_pointGauge_eq_operTangent_operCoordChange`). So `q`
+transforms as a projective connection, not as a quadratic differential. To first order, along the
+vector field `a ∂_X`, this is
 
 `δ_a q = a q' + 2 a' q - (1/2) a'''`
 
@@ -34,19 +34,19 @@ the last term contributes `-3`.
 
 ## Main definitions
 
-* `TauCeti.ProjectiveGeneralLinear.operPullback φ`: the map `q ↦ q^φ`, a permutation of `R⸨X⸩`.
-* `TauCeti.ProjectiveGeneralLinear.operPullbackHom`: these maps as a right action of the group of
+* `TauCeti.ProjectiveGeneralLinear.operCoordChange φ`: the map `q ↦ q^φ`, a permutation of `R⸨X⸩`.
+* `TauCeti.ProjectiveGeneralLinear.operCoordChangeHom`: these maps as a right action of the group of
   formal coordinates.
 * `TauCeti.ProjectiveGeneralLinear.operLieDeriv a`: the map `q ↦ δ_a q`.
 
 ## Main results
 
-* `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_eq_operTangent_operPullback`: if an oper has
+* `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_eq_operTangent_operCoordChange`: if an oper has
   coordinate `q`, its pullback along `φ` has coordinate `q^φ`.
-* `TauCeti.ProjectiveGeneralLinear.operPullback_mul`: `q^(φ ∘ ψ) = (q^φ)^ψ`.
-* `TauCeti.ProjectiveGeneralLinear.operPullback_mem_range_iff`: changes of coordinate preserve the
-  opers without a pole.
-* `TauCeti.ProjectiveGeneralLinear.operPullback_infinitesimal_apply`: `q ↦ q + e δ_a q` is the
+* `TauCeti.ProjectiveGeneralLinear.operCoordChange_mul`: `q^(φ ∘ ψ) = (q^φ)^ψ`.
+* `TauCeti.ProjectiveGeneralLinear.operCoordChange_mem_range_iff`: changes of coordinate preserve
+  the opers without a pole.
+* `TauCeti.ProjectiveGeneralLinear.operCoordChange_infinitesimal_apply`: `q ↦ q + e δ_a q` is the
   change of coordinate along `X + e a`, `e² = 0`.
 * `TauCeti.ProjectiveGeneralLinear.operLieDeriv_commutator`: compatibility with the bracket of
   vector fields.
@@ -70,86 +70,81 @@ variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
 /-- The change of coordinate `q ↦ q^φ = (φ')² q(φ) - (1/2) {φ, X}` of `PGL₂`-opers in canonical
 form, where `{φ, X}` is the Schwarzian. Its inverse is the change of coordinate along the
-compositional inverse of `φ` (`TauCeti.ProjectiveGeneralLinear.operPullback_symm`). -/
-noncomputable def operPullback (φ : FormalCoordinate R) : R⸨X⸩ ≃ R⸨X⸩ :=
+compositional inverse of `φ` (`TauCeti.ProjectiveGeneralLinear.operCoordChange_symm`). -/
+noncomputable def operCoordChange (φ : FormalCoordinate R) : R⸨X⸩ ≃ R⸨X⸩ :=
   (LaurentSeries.substFormEquiv 2 φ).toEquiv.trans
     (Equiv.subRight (HahnSeries.C ⅟(2 : R) * φ.schwarzian))
 
-theorem operPullback_apply (φ : FormalCoordinate R) (q : R⸨X⸩) :
-    operPullback φ q =
+theorem operCoordChange_apply (φ : FormalCoordinate R) (q : R⸨X⸩) :
+    operCoordChange φ q =
       LaurentSeries.substFormEquiv 2 φ q - HahnSeries.C ⅟(2 : R) * φ.schwarzian := (rfl)
 
 @[simp]
-theorem operPullback_one : operPullback (1 : FormalCoordinate R) = .refl _ :=
-  Equiv.ext fun q ↦ by simp [operPullback_apply]
+theorem operCoordChange_one : operCoordChange (1 : FormalCoordinate R) = .refl _ :=
+  Equiv.ext fun q ↦ by simp [operCoordChange_apply]
 
 /-- **Changes of coordinate compose contravariantly**: `q^(φ ∘ ψ) = (q^φ)^ψ`. -/
 @[simp]
-theorem operPullback_mul (φ ψ : FormalCoordinate R) :
-    operPullback (φ * ψ) = (operPullback φ).trans (operPullback ψ) := Equiv.ext fun q ↦ by
+theorem operCoordChange_mul (φ ψ : FormalCoordinate R) :
+    operCoordChange (φ * ψ) = (operCoordChange φ).trans (operCoordChange ψ) := Equiv.ext fun q ↦ by
   have hC : LaurentSeries.substFormEquiv 2 ψ (HahnSeries.C ⅟(2 : R) * φ.schwarzian) =
       HahnSeries.C ⅟(2 : R) * LaurentSeries.substFormEquiv 2 ψ φ.schwarzian := by
     rw [C_mul_eq_smul, C_mul_eq_smul, map_smul]
-  rw [Equiv.trans_apply, operPullback_apply, operPullback_apply, operPullback_apply, map_sub, hC,
-    LaurentSeries.substFormEquiv_mul, LinearEquiv.trans_apply, FormalCoordinate.schwarzian_mul]
+  rw [Equiv.trans_apply, operCoordChange_apply, operCoordChange_apply, operCoordChange_apply,
+    map_sub, hC, LaurentSeries.substFormEquiv_mul, LinearEquiv.trans_apply,
+    FormalCoordinate.schwarzian_mul]
   ring
 
 @[simp]
-theorem operPullback_symm (φ : FormalCoordinate R) :
-    (operPullback φ).symm = operPullback φ⁻¹ := Equiv.ext fun q ↦ by
-  rw [Equiv.symm_apply_eq, ← Equiv.trans_apply, ← operPullback_mul, inv_mul_cancel,
-    operPullback_one, Equiv.refl_apply]
+theorem operCoordChange_symm (φ : FormalCoordinate R) :
+    (operCoordChange φ).symm = operCoordChange φ⁻¹ := Equiv.ext fun q ↦ by
+  rw [Equiv.symm_apply_eq, ← Equiv.trans_apply, ← operCoordChange_mul, inv_mul_cancel,
+    operCoordChange_one, Equiv.refl_apply]
 
 /-- The changes of coordinate of `PGL₂`-opers form a right action of the group of formal
 coordinates, recorded as a homomorphism to the opposite of the permutation group of `R⸨X⸩`. -/
-noncomputable def operPullbackHom : FormalCoordinate R →* (Equiv.Perm R⸨X⸩)ᵐᵒᵖ where
-  toFun φ := .op (operPullback φ)
-  map_one' := by rw [operPullback_one, ← Equiv.Perm.one_def, MulOpposite.op_one]
-  map_mul' φ ψ := by rw [operPullback_mul, ← MulOpposite.op_mul, Equiv.Perm.mul_def]
+noncomputable def operCoordChangeHom : FormalCoordinate R →* (Equiv.Perm R⸨X⸩)ᵐᵒᵖ where
+  toFun φ := .op (operCoordChange φ)
+  map_one' := by rw [operCoordChange_one, ← Equiv.Perm.one_def, MulOpposite.op_one]
+  map_mul' φ ψ := by rw [operCoordChange_mul, ← MulOpposite.op_mul, Equiv.Perm.mul_def]
 
 @[simp]
-theorem operPullbackHom_apply (φ : FormalCoordinate R) :
-    operPullbackHom φ = .op (operPullback φ) := (rfl)
+theorem operCoordChangeHom_apply (φ : FormalCoordinate R) :
+    operCoordChangeHom φ = .op (operCoordChange φ) := (rfl)
 
 /-- The change of coordinate is natural in the coefficient ring. -/
-theorem mapRingHom_operPullback {S : Type*} [CommRing S] [Invertible (2 : S)] (σ : R →+* S)
+theorem mapRingHom_operCoordChange {S : Type*} [CommRing S] [Invertible (2 : S)] (σ : R →+* S)
     (φ : FormalCoordinate R) (q : R⸨X⸩) :
-    mapRingHom σ (operPullback φ q) =
-      operPullback (FormalCoordinate.map σ φ) (mapRingHom σ q) := by
-  have h2 : σ ⅟(2 : R) = ⅟(2 : S) :=
-    (invOf_eq_right_inv (two_mul_map_invOf_two σ)).symm
-  rw [operPullback_apply, operPullback_apply, map_sub, map_mul,
+    mapRingHom σ (operCoordChange φ q) =
+      operCoordChange (FormalCoordinate.map σ φ) (mapRingHom σ q) := by
+  rw [operCoordChange_apply, operCoordChange_apply, map_sub, map_mul,
     LaurentSeries.mapRingHom_substFormEquiv, FormalCoordinate.mapRingHom_schwarzian,
-    mapRingHom_apply _ (HahnSeries.C _), HahnSeries.map_C, h2]
+    mapRingHom_apply _ (HahnSeries.C _), HahnSeries.map_C, map_invOf_ofNat]
 
 /-- For the coordinate `a X` the Schwarzian vanishes, and `q^φ = a² q(a X)`. -/
 @[simp]
-theorem operPullback_homothety_apply (a : Rˣ) (q : R⸨X⸩) :
-    operPullback (FormalCoordinate.homothety a) q =
+theorem operCoordChange_homothety_apply (a : Rˣ) (q : R⸨X⸩) :
+    operCoordChange (FormalCoordinate.homothety a) q =
       HahnSeries.C ((a : R) ^ 2) * LaurentSeries.rescale a q := by
-  have h : ((FormalCoordinate.homothety a).derivativeUnit : R⸨X⸩) = HahnSeries.C (a : R) := by
-    rw [FormalCoordinate.val_derivativeUnit, ← PowerSeries.coe_derivative,
-      FormalCoordinate.toPowerSeries_homothety]
-    simp [← HahnSeries.C_mul_eq_smul]
-  rw [operPullback_apply, FormalCoordinate.schwarzian_homothety, mul_zero, sub_zero,
+  rw [operCoordChange_apply, FormalCoordinate.schwarzian_homothety, mul_zero, sub_zero,
     LaurentSeries.substFormEquiv_apply, LaurentSeries.substAlgEquiv_homothety, zpow_ofNat,
-    Units.val_pow_eq_pow_val, h, map_pow, mul_comm]
+    Units.val_pow_eq_pow_val, FormalCoordinate.val_derivativeUnit_homothety, map_pow, mul_comm]
 
-private theorem operPullback_mem_range (φ : FormalCoordinate R) {q : R⸨X⸩}
-    (hq : q ∈ (ofPowerSeries ℤ R).range) : operPullback φ q ∈ (ofPowerSeries ℤ R).range := by
+private theorem operCoordChange_mem_range (φ : FormalCoordinate R) {q : R⸨X⸩}
+    (hq : q ∈ (ofPowerSeries ℤ R).range) : operCoordChange φ q ∈ (ofPowerSeries ℤ R).range := by
   obtain ⟨f, rfl⟩ := hq
-  rw [operPullback_apply, LaurentSeries.substFormEquiv_apply, zpow_ofNat, Units.val_pow_eq_pow_val,
-    FormalCoordinate.val_derivativeUnit, LaurentSeries.substAlgEquiv_coe,
+  rw [operCoordChange_apply, LaurentSeries.substFormEquiv_apply, zpow_ofNat,
+    Units.val_pow_eq_pow_val, FormalCoordinate.val_derivativeUnit, LaurentSeries.substAlgEquiv_coe,
     ← PowerSeries.coe_derivative, ← ofPowerSeries_C]
   exact sub_mem (mul_mem (RingHom.mem_range_self _ _) (pow_mem (RingHom.mem_range_self _ _) 2))
     (mul_mem (RingHom.mem_range_self _ _) φ.schwarzian_mem_range)
 
 /-- **Changes of coordinate preserve regular opers**: `q^φ` is a power series exactly when `q`
 is. -/
-theorem operPullback_mem_range_iff {φ : FormalCoordinate R} {q : R⸨X⸩} :
-    operPullback φ q ∈ (ofPowerSeries ℤ R).range ↔ q ∈ (ofPowerSeries ℤ R).range := by
-  refine ⟨fun h ↦ ?_, operPullback_mem_range φ⟩
-  simpa [← operPullback_symm] using operPullback_mem_range φ⁻¹ h
+theorem operCoordChange_mem_range_iff {φ : FormalCoordinate R} {q : R⸨X⸩} :
+    operCoordChange φ q ∈ (ofPowerSeries ℤ R).range ↔ q ∈ (ofPowerSeries ℤ R).range := by
+  refine ⟨fun h ↦ ?_, operCoordChange_mem_range φ⟩
+  simpa [← operCoordChange_symm] using operCoordChange_mem_range φ⁻¹ h
 
 /-! ### Comparison with the pullback of connections -/
 
@@ -158,21 +153,21 @@ brings the connection `d + A dX` to the canonical form with coordinate `q`, then
 pullback `d + φ' A(φ) dX` along the coordinate `φ` to the canonical form with coordinate `q^φ`. By
 `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operTangent`, `q^φ` is the only coordinate with
 this property. -/
-theorem exists_pointGauge_eq_operTangent_operPullback (φ : FormalCoordinate R)
+theorem exists_pointGauge_eq_operTangent_operCoordChange (φ : FormalCoordinate R)
     {A : Matrix (Fin 2) (Fin 2) R⸨X⸩} {q : R⸨X⸩}
     (hA : ∃ g ∈ GL2Borel R⸨X⸩, (laurentSeriesAlgebraDerivation R).pointGauge (pointOfMatrix 2 g)
       (tangentOfMatrix 2 A) = operTangent R q) :
     ∃ g ∈ GL2Borel R⸨X⸩, (laurentSeriesAlgebraDerivation R).pointGauge (pointOfMatrix 2 g)
       (tangentOfMatrix 2 ((φ.derivativeUnit : R⸨X⸩) • A.map (LaurentSeries.substAlgEquiv φ))) =
-        operTangent R (operPullback φ q) := by
+        operTangent R (operCoordChange φ q) := by
   have h := exists_pointGauge_smul_map_eq_operTangent (laurentSeriesAlgebraDerivation R)
     (laurentSeriesAlgebraDerivation R) (σ := (LaurentSeries.substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩))
     (v := φ.derivativeUnit)
     (fun f ↦ by rw [RingHom.coe_coe, φ.laurentSeriesAlgebraDerivation_substAlgEquiv]) hA
   have hq : (φ.derivativeUnit : R⸨X⸩) ^ 2 * LaurentSeries.substAlgEquiv φ q -
       ⅟(2 : R⸨X⸩) * (laurentSeriesAlgebraDerivation R).schwarzian φ.derivativeUnit =
-        operPullback φ q := by
-    rw [operPullback_apply, LaurentSeries.substFormEquiv_apply, FormalCoordinate.schwarzian_def,
+        operCoordChange φ q := by
+    rw [operCoordChange_apply, LaurentSeries.substFormEquiv_apply, FormalCoordinate.schwarzian_def,
       HahnSeries.invOf_ofNat, zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm (_ ^ 2)]
   simpa only [RingHom.coe_coe, hq] using h
 
@@ -188,14 +183,53 @@ theorem operLieDeriv_def (a q : R⸨X⸩) :
     operLieDeriv a q = LaurentSeries.lieDerivForm 2 a q -
       HahnSeries.C ⅟(2 : R) * (_root_.LaurentSeries.derivative R)^[3] a := (rfl)
 
+/-- The infinitesimal change of coordinate `δ_a q = a q' + 2 a' q - (1/2) a'''`, written with the
+derivation of Laurent series. -/
+theorem operLieDeriv_eq (a q : R⸨X⸩) :
+    operLieDeriv a q =
+      a * laurentSeriesAlgebraDerivation R q + 2 * (laurentSeriesAlgebraDerivation R a * q) -
+        ⅟(2 : R⸨X⸩) * laurentSeriesAlgebraDerivation R (laurentSeriesAlgebraDerivation R
+          (laurentSeriesAlgebraDerivation R a)) := by
+  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply,
+    laurentSeriesAlgebraDerivation_apply, Function.iterate_succ, Function.iterate_zero,
+    Function.comp_apply, id_eq, HahnSeries.invOf_ofNat, map_ofNat]
+
+@[simp]
+theorem operLieDeriv_zero (q : R⸨X⸩) : operLieDeriv 0 q = 0 := by
+  simp [operLieDeriv_def]
+
+/-- `δ_a q` is additive in the vector field. -/
+@[simp]
+theorem operLieDeriv_add (a b q : R⸨X⸩) :
+    operLieDeriv (a + b) q = operLieDeriv a q + operLieDeriv b q := by
+  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply, iterate_map_add, map_add]
+  ring
+
+/-- `δ_a q` is homogeneous in the vector field. -/
+@[simp]
+theorem operLieDeriv_smul (r : R) (a q : R⸨X⸩) :
+    operLieDeriv (r • a) q = r • operLieDeriv a q := by
+  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply, Function.iterate_succ,
+    Function.iterate_zero, Function.comp_apply, id_eq, map_smul, smul_mul_assoc,
+    mul_smul_comm, smul_add, smul_sub]
+
+@[simp]
+theorem operLieDeriv_neg (a q : R⸨X⸩) : operLieDeriv (-a) q = -operLieDeriv a q := by
+  rw [← neg_one_smul R a, operLieDeriv_smul, neg_one_smul]
+
+@[simp]
+theorem operLieDeriv_sub (a b q : R⸨X⸩) :
+    operLieDeriv (a - b) q = operLieDeriv a q - operLieDeriv b q := by
+  rw [sub_eq_add_neg, operLieDeriv_add, operLieDeriv_neg, sub_eq_add_neg]
+
 /-- **`δ_a` is the first-order part of the change of coordinate**: along `X + e a`, `e² = 0`, it is
 `q ↦ q + e δ_a q`. -/
 @[simp]
-theorem operPullback_infinitesimal_apply {e : R} (he : e ^ 2 = 0) {a : R⟦X⟧}
+theorem operCoordChange_infinitesimal_apply {e : R} (he : e ^ 2 = 0) {a : R⟦X⟧}
     (ha : e * constantCoeff a = 0) (q : R⸨X⸩) :
-    operPullback (FormalCoordinate.infinitesimal e he a ha) q =
+    operCoordChange (FormalCoordinate.infinitesimal e he a ha) q =
       q + HahnSeries.C e * operLieDeriv (a : R⸨X⸩) q := by
-  rw [operPullback_apply, FormalCoordinate.schwarzian_infinitesimal,
+  rw [operCoordChange_apply, FormalCoordinate.schwarzian_infinitesimal,
     LaurentSeries.substFormEquiv_infinitesimal_apply, operLieDeriv_def, Int.cast_ofNat]
   ring
 

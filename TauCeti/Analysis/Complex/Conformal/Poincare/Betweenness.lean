@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Conformal.Poincare.Geodesic
-public import TauCeti.Analysis.Convex.Segment
+public import TauCeti.Analysis.Convex.Segment.Basic
 
 /-!
 # Betweenness in the Poincaré disc: the hyperbolic geodesic is unique
@@ -39,7 +39,7 @@ Both of those last identifications are Euclidean, not hyperbolic, and hold in an
 product space: `(z * conj w).re` is the real inner product of `ℂ` (`Complex.inner`), and the
 criteria are `TauCeti.mem_segment_zero_left_iff_real_inner_eq_norm_mul_and_norm_le` and
 `TauCeti.zero_mem_segment_iff_real_inner_eq_neg_norm_mul` of
-`TauCeti/Analysis/Convex/Segment.lean`, consumed here through that one translation.
+`TauCeti/Analysis/Convex/Segment/Basic.lean`, consumed here through that one translation.
 
 Three geometric consequences follow, in increasing strength:
 
@@ -79,8 +79,8 @@ at the origin: it is the origin statement applied to
 
 This completes the description of the geodesics that `Poincare/Geodesic.lean` began. It reuses
 Tau Ceti's pseudo-hyperbolic, hyperbolic-distance and disc-automorphism API throughout, and
-`TauCeti/Analysis/Convex/Segment.lean` — itself built on Mathlib's `segment` and `SameRay` — for
-the Euclidean side. Mathlib's hyperbolic geometry on the upper half-plane
+`TauCeti/Analysis/Convex/Segment/Basic.lean` — itself built on Mathlib's `segment` and
+`SameRay` — for the Euclidean side. Mathlib's hyperbolic geometry on the upper half-plane
 (`Analysis/Complex/UpperHalfPlane`) has no geodesics, so nothing here duplicates it.
 -/
 
@@ -94,10 +94,10 @@ variable {m w z : ℂ}
 
 /-! ### Euclidean segments through the origin, in terms of `(z * conj w).re`
 
-The two criteria of this section are the statements of `TauCeti/Analysis/Convex/Segment.lean` —
-which hold in any real inner product space — transcribed into the Hermitian language `ℂ` supplies
-for its own inner product. They stay private: the exported statements of this file are the
-hyperbolic ones below. -/
+The two criteria of this section are the statements of
+`TauCeti/Analysis/Convex/Segment/Basic.lean` — which hold in any real inner product space —
+transcribed into the Hermitian language `ℂ` supplies for its own inner product. They stay private:
+the exported statements of this file are the hyperbolic ones below. -/
 
 /-- The real part of the Hermitian product of two complex numbers is their real inner product: `ℂ`
 carries the real inner product `⟪w, z⟫ = (z * conj w).re` (`Complex.inner`), which is symmetric.

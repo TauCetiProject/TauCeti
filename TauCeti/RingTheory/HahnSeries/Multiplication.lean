@@ -69,12 +69,14 @@ and `HahnSeries.coeff_pow_nsmul_of_forall_le` give the corresponding bound and c
 `HahnSeries.zero_le_orderTop_single` and `HahnSeries.zero_le_orderTop_one` record that monomials
 of nonnegative exponent, and in particular the constant `1`, have nonnegative order.
 `HahnSeries.commute_C_iff` characterizes when a Hahn series commutes with a constant series `C c`:
-each coefficient commutes with `c`. Over coefficients of characteristic zero, Hahn series have
-characteristic zero (`HahnSeries.charZero`), since the constant series embed the coefficients; this
-is a theorem rather than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`. In the
-same way Hahn series inherit the characteristic exponent of their coefficients
-(`HahnSeries.expChar`), and a numeral that is invertible in the coefficients is invertible in the
-Hahn series (`HahnSeries.invertibleOfNat`), with the constant series of its inverse as inverse
+each coefficient commutes with `c`. The constant series embed a commutative algebra `A` into its
+Hahn series, as algebras over any base ring of `A` (`HahnSeries.isScalarTower_toAlgHom_injective`).
+Over coefficients of characteristic zero, Hahn series have characteristic zero
+(`HahnSeries.charZero`), since the constant series embed the coefficients; this is a theorem rather
+than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`. In the same way Hahn series
+inherit the characteristic of their coefficients (`HahnSeries.charP`) and their characteristic
+exponent (`HahnSeries.expChar`). A numeral that is invertible in the coefficients is invertible in
+the Hahn series (`HahnSeries.invertibleOfNat`), with the constant series of its inverse as inverse
 (`HahnSeries.invOf_ofNat`).
 -/
 
@@ -218,6 +220,17 @@ open HahnSeries
 variable {Γ R V : Type*} [AddCommMonoid Γ] [PartialOrder Γ]
   [IsOrderedCancelAddMonoid Γ]
 
+/-- Applying a linear map coefficientwise commutes with the convolution action of a scalar
+Hahn series. -/
+theorem map_smul_linearMap {W : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    [AddCommMonoid W] [Module R W] (f : V →ₗ[R] W) (c : HahnSeries Γ R) (x : HahnModule Γ R V) :
+    of R (((of R).symm (c • x)).map f) = c • of R (((of R).symm x).map f) := by
+  have hs : ((of R).symm (of R (((of R).symm x).map f))).support ⊆ ((of R).symm x).support :=
+    HahnSeries.support_map_subset _ (f : ZeroHom V W)
+  ext a
+  rw [coeff_smul_right ((of R).symm x).isPWO_support hs]
+  simp [coeff_smul, map_sum]
+
 /-- Multiplying a constant module-valued series by a scalar series multiplies each coefficient
 by the constant vector. -/
 @[simp]
@@ -282,6 +295,13 @@ theorem support_one_subset_Ici_zero [One R] :
   exact support_single_subset.trans (by simp)
 
 end OrderTop
+
+/-- Hahn series over coefficients of characteristic `p` have characteristic `p`, since the constant
+series embed the coefficients. -/
+instance charP {Γ R : Type*} [Zero Γ] [PartialOrder Γ] [AddCommMonoidWithOne R] (p : ℕ)
+    [CharP R p] : CharP (HahnSeries Γ R) p where
+  cast_eq_zero_iff n := by
+    rw [← single_zero_natCast, single_eq_zero_iff, CharP.cast_eq_zero_iff R p]
 
 variable {Γ R : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
 
@@ -372,6 +392,13 @@ theorem commute_C_iff [NonAssocSemiring R] {x : HahnSeries Γ R} {c : R} :
     Commute x (C c) ↔ ∀ g, Commute (x.coeff g) c := by
   simp only [commute_iff_eq, HahnSeries.ext_iff, funext_iff, C_apply, coeff_mul_single_zero,
     coeff_single_zero_mul]
+
+/-- The constant series embed `A` into its Hahn series, as algebras over any base ring of `A`. -/
+theorem isScalarTower_toAlgHom_injective (R A : Type*) [CommSemiring R] [CommSemiring A]
+    [Algebra R A] :
+    Function.Injective (IsScalarTower.toAlgHom R A (HahnSeries Γ A)) := by
+  rw [IsScalarTower.coe_toAlgHom', ← C_eq_algebraMap]
+  exact C_injective
 
 /-- Hahn series over coefficients of characteristic zero have characteristic zero, since the
 constant series `C` embed the coefficients.

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjun
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic
 import Mathlib.CategoryTheory.Monad.Adjunction
+import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Shift
 import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
@@ -22,15 +23,15 @@ compatible with shifts, and its counit is invertible for the full open subscheme
 
 Restricting to an open and extending by zero is also computed termwise, as the endofunctor
 `Scheme.Modules.derivedRestrictExtendByZero` of the ambient derived category. For nested opens the
-comparison maps of module sheaves induce comparison maps of these endofunctors, and for the full
-open the endofunctor is isomorphic to the identity.
+comparison maps of module sheaves induce comparison maps of these endofunctors, for the full
+open the endofunctor is isomorphic to the identity, and for the empty open its values are zero.
 
 * [Stacks, Lemma 20.32.8](https://stacks.math.columbia.edu/tag/08BT).
 -/
 
 public noncomputable section
 
-open CategoryTheory DerivedCategory
+open CategoryTheory Limits DerivedCategory
 
 universe u w w'
 
@@ -147,6 +148,12 @@ lemma derivedRestrictCompDerivedExtendByZeroIso_hom_app_Q_obj
     NatTrans.congr_app (NatTrans.mapHomologicalComplex_id (.up ℤ) _) K
   simp [derivedRestrictCompDerivedExtendByZeroIso,
     Functor.mapDerivedCategoryCompIso_hom_app_Q_obj, this]
+
+/-- Restriction to the empty open followed by extension by zero is zero. -/
+lemma isZero_derivedRestrictExtendByZero_bot_obj (E : DerivedCategory X.Modules) :
+    IsZero ((derivedRestrictExtendByZero (⊥ : X.Opens)).obj E) :=
+  (Functor.isZero_mapDerivedCategory_obj_iff (restrictExtendByZero (⊥ : X.Opens)) E).2
+    fun _ ↦ (extendByZero _).map_isZero (isZero_restrict_bot _)
 
 /-- Restriction to the full open followed by extension by zero recovers the original object. -/
 def derivedRestrictExtendByZeroTopIso :

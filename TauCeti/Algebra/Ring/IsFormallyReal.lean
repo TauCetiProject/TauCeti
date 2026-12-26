@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.IsFormallyReal
+public import Mathlib.RingTheory.NonUnitalSubsemiring.Defs
 import TauCeti.Algebra.Ring.Semireal
 
 /-!
@@ -18,7 +19,8 @@ Indeed, the map is strictly positive on every nonempty sum of such squares
 of nonzero elements witnesses formal reality.
 
 Formal reality pulls back along an injective ring homomorphism, even if it does not preserve
-the unit. In particular this applies to individual factors of a product of rings.
+the unit. In particular this applies to individual factors of a product of rings, and to
+subsemirings without unit (`NonUnitalSubsemiringClass.instIsFormallyReal`).
 
 In a formally real ring, an element with vanishing square is zero, and so is `a` whenever
 `a * a + s = 0` for a sum of squares `s`. If `n • a = 0` for a positive
@@ -81,6 +83,12 @@ theorem of_injective {S F : Type*} [NonUnitalNonAssocSemiring S] [FunLike F S R]
   exact eq_zero_of_mul_self_add (hs.map f) (by simpa using congrArg f h)
 
 end IsFormallyReal
+
+/-- A subsemiring without unit of a formally real ring is formally real. -/
+instance NonUnitalSubsemiringClass.instIsFormallyReal {S R : Type*} [NonUnitalNonAssocSemiring R]
+    [IsFormallyReal R] [SetLike S R] [NonUnitalSubsemiringClass S R] (s : S) :
+    IsFormallyReal s :=
+  .of_injective (NonUnitalSubsemiringClass.subtype s) Subtype.val_injective
 
 /-- A formally real ring has unique division by positive natural numbers. -/
 instance HasUniqueDiv.of_isFormallyReal {R : Type*} [NonUnitalNonAssocRing R]

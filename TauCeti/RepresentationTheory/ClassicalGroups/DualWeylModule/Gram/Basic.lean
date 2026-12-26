@@ -54,6 +54,9 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec` and
   `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel and is the
   only matrix that expands the Weyl kernel over an infinite integral domain.
+* `TauCeti.DualWeylModule.star_evalVector_dotProduct_gramMatrix_mulVec_eq_weylKernel`: over a
+  commutative star ring, the star-Gram pairing of `ev_x` and `ev_y` is the Weyl kernel
+  `K(conj x, y)`.
 * `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral.
 * `TauCeti.DualWeylModule.isSymm_gramMatrix` and `TauCeti.DualWeylModule.transpose_gramMatrix`:
   the Gram matrix is symmetric.
@@ -195,6 +198,28 @@ theorem weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ : μ.colLen 0 ≤ n)
   rw [weylKernel_eq_sum, gramMatrix_def, ← mulVec_mulVec, dotProduct_mulVec,
     vecMul_transpose]
   simp only [← tensorEmbedding_mulVec_evalVector_apply hμ, dotProduct]
+
+/-- **The star-Gram pairing of evaluation vectors**: over a commutative star ring,
+`star ev_x ⬝ᵥ (G *ᵥ ev_y)` is the Weyl kernel `K(conj x, y)`, with `conj` applied entrywise. -/
+theorem star_evalVector_dotProduct_gramMatrix_mulVec_eq_weylKernel [StarRing R]
+    (hμ : μ.colLen 0 ≤ n) (x y : Matrix (Fin N) (Fin n) R) :
+    star (evalVector μ hμ x) ⬝ᵥ (gramMatrix R N μ *ᵥ evalVector μ hμ y) =
+      weylKernel μ hμ (x.map (starRingEnd R)) y := by
+  rw [weylKernel_eq_dotProduct_gramMatrix_mulVec, evalVector_map]
+  -- Star on a function is pointwise application of `starRingEnd`.
+  rfl
+
+variable (R N) in
+/-- The Gram matrix of the empty shape is the `1 × 1` identity matrix. -/
+@[simp]
+theorem gramMatrix_bot : gramMatrix R N ⊥ = 1 := by
+  -- Both tableaux are the unique one of the empty shape; evaluate the kernel identity there.
+  ext T U
+  rw [Unique.eq_default T, Unique.eq_default U, one_apply_eq]
+  have hm : (⊥ : YoungDiagram).colLen 0 ≤ 0 := by simp [YoungDiagram.colLen_bot]
+  have hk := weylKernel_eq_dotProduct_gramMatrix_mulVec (R := R) (N := N) hm 0 0
+  simpa [weylKernel_def, YoungDiagram.rowLen_bot, YoungDiagram.colLen_bot, evalVector_apply,
+    bideterminant_eq_one_of_colLen_eq_zero, dotProduct, mulVec] using hk.symm
 
 /-- **Uniqueness of the Gram matrix.** Over an infinite integral domain, for instance `ℤ`, the
 Gram matrix is the only matrix `A` with `K(x, y) = ev_x ⬝ᵥ (A *ᵥ ev_y)` for all `N × n` matrices

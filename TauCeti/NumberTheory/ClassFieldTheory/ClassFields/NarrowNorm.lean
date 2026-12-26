@@ -22,6 +22,8 @@ Madapusi Pera, *Faltings heights of abelian varieties with complex multiplicatio
 * `AlgHom.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm` identifies this fixed field
   for every extension. If there are no proper intermediate fields, ramification at a
   finite prime forces surjectivity.
+* `AlgHom.range_narrowClassGroup_relNorm_eq_bot_iff` shows that the norm image on narrow
+  classes is trivial exactly when the extension contains the narrow Hilbert class field.
 * `AlgHom.range_relNormToNarrow_eq_ker_quadraticCharacter` gives the character kernel for a totally
   complex quadratic extension unramified at finite primes. The index is two by
   `ClassGroup.range_relNormToNarrow` and `index_range_narrowClassGroup_relNorm_of_unramified`.
@@ -49,9 +51,7 @@ theorem range_rayClassArtinMap_comp_narrowEquivNarrowClassGroup_symm_comp_relNor
     ((rayClassArtinMap _ h).comp (narrowEquivNarrowClassGroup.symm.toMonoidHom.comp
       (NarrowClassGroup.relNorm K (L := L)))).range =
         (restrictRestrictAlgEquivMapHom K H L M).range := by
-  have : IsMulCommutative Gal(M/L) :=
-    ⟨⟨fun σ τ ↦ (algEquiv_commute_of_isAbelianGalois _ _).of_map hinj⟩⟩
-  have : IsAbelianGalois L M := ⟨⟩
+  have : IsAbelianGalois L M := hinj.isAbelianGalois_of_restrictRestrictAlgEquivMapHom
   have hs : ∀ w : HeightOneSpectrum (𝓞 L),
       w.under (𝓞 K) ∈ (narrowModulus K).support → w ∈ (narrowModulus L).support := by simp
   have hM : IsAdmissibleModulus L M (narrowModulus L) :=
@@ -149,6 +149,19 @@ theorem _root_.AlgHom.range_narrowClassGroup_relNorm_eq_ker [Normal K L]
   rw [← MonoidHom.comap_ker, ← he, Subgroup.comap_map_eq_self_of_injective
     (narrowHilbertClassArtinEquiv K).injective]
 
+/-- Every narrow ideal class of `L` has trivial norm in the narrow class group of `K` exactly
+when `L` contains the narrow Hilbert class field of `K`. -/
+theorem _root_.AlgHom.range_narrowClassGroup_relNorm_eq_bot_iff
+    (ι : L →ₐ[K] SeparableClosure K) :
+    (NarrowClassGroup.relNorm K (L := L)).range = ⊥ ↔
+      narrowHilbertClassField K ≤ ι.fieldRange := by
+  have h := ι.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
+  rw [MonoidHom.range_comp] at h
+  rw [← Subgroup.map_eq_bot_iff_of_injective (f := (narrowHilbertClassArtinEquiv K).toMonoidHom) _
+    (narrowHilbertClassArtinEquiv K).injective]
+  rw [← comap_val_eq_top, ← h, IsGalois.fixedField_eq_iff_fixingSubgroup_eq, fixingSubgroup_top,
+    eq_comm]
+
 /-- If there are no proper intermediate fields and a finite prime ramifies, the norm
 on narrow classes is surjective. -/
 theorem narrowClassGroup_relNorm_surjective_of_isSimpleOrder_of_ramified
@@ -199,11 +212,8 @@ theorem range_narrowClassGroup_relNorm_eq_ker_rayClassArtinMap
   refine MonoidHom.ext fun c ↦ ?_
   obtain ⟨a, rfl⟩ := narrowEquivNarrowClassGroup.surjective c
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    narrowHilbertClassArtinEquiv_narrowEquivNarrowClassGroup, rayClassArtinEquiv_apply,
-    MulEquiv.symm_apply_apply]
-  simpa only [classMap_refl, MonoidHom.id_apply] using
-    algHom_restrictNormalHom_rayClassArtinMap (Modulus.dvd_refl _) h
-      (isAdmissibleModulus_rayClassField _) j a
+    narrowHilbertClassArtinEquiv_narrowEquivNarrowClassGroup, MulEquiv.symm_apply_apply]
+  exact j.restrictNormalHom_rayClassArtinEquiv h a
 
 /-- For an abelian extension unramified at finite primes, the narrow class of a prime
 ideal is a norm precisely when the prime splits completely. -/
@@ -237,24 +247,5 @@ theorem _root_.AlgHom.range_relNormToNarrow_eq_ker_quadraticCharacter [IsTotally
       ((Algebra.IsQuadraticExtension.quadraticCharacter K L).comp
         (j.restrictNormalHom.comp (narrowHilbertClassArtinEquiv K).toMonoidHom)).ker := by
   rw [ClassGroup.range_relNormToNarrow, j.range_narrowClassGroup_relNorm_eq_ker_quadraticCharacter]
-
-open Algebra.IsQuadraticExtension in
-/-- The quadratic character of the restricted narrow Artin symbol takes value one at
-split primes and minus one at inert primes. -/
-theorem _root_.AlgHom.quadraticCharacter_restrictNormalHom_narrowHilbertClassArtinEquiv_idealClass
-    [Algebra.IsQuadraticExtension K L] (j : L →ₐ[K] narrowHilbertClassField K)
-    (I : integralIdealsPrimeTo (narrowModulus K)) [(I : Ideal (𝓞 K)).IsMaximal] :
-    quadraticCharacter K L (j.restrictNormalHom
-      (narrowHilbertClassArtinEquiv K (narrowEquivNarrowClassGroup (idealClass _ I)))) =
-      if ((I : Ideal (𝓞 K)).primesOver (𝓞 L)).ncard = 2 then 1 else -1 := by
-  have h : IsAdmissibleModulus K L (narrowModulus K) :=
-    (isAdmissibleModulus_iff_le_rayClassField _ ((narrowHilbertClassField K).val.comp j)).mpr
-      (fun _ ⟨x, hx⟩ ↦ hx ▸ (j x).property)
-  have he := narrowEquivNarrowClassGroup_idealClass_mem_range_relNorm_iff h I
-  rw [j.range_narrowClassGroup_relNorm_eq_ker, MonoidHom.mem_ker, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, finrank_eq_two K L] at he
-  split
-  · exact (quadraticCharacter_eq_one_iff K L).mpr (he.mpr ‹_›)
-  · exact (quadraticCharacter_eq_neg_one_iff K L).mpr (he.not.mpr ‹_›)
 
 end TauCeti.ClassFieldTheory

@@ -8,11 +8,14 @@ module
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Basic
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+import TauCeti.LinearAlgebra.Eigenspace.Trace
 
 /-!
 # Riesz idempotents and generalized eigenspaces
@@ -30,12 +33,15 @@ and every point `ν` of `K` is an eigenvalue of the restriction of `T` to it: ot
 the sum of the generalized eigenspaces of `T` for the points of `K`
 (`ContinuousLinearMap.range_rieszIdempotent_eq_iSup_maxGenEigenspace`), and its dimension is the
 sum of their dimensions, the algebraic multiplicities of these eigenvalues
-(`ContinuousLinearMap.finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace`).
+(`ContinuousLinearMap.finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace`). The
+trace of `T` on the range is the sum of the eigenvalues in `K`, counted with these multiplicities
+(`ContinuousLinearMap.trace_restrict_range_rieszIdempotent_eq_finsum_finrank_mul`).
 
 No compactness of `T` is assumed. These facts turn statements about the rank of Riesz
 idempotents into statements about eigenvalues counted with algebraic multiplicity: this is how
 the conservation of the rank of the spectral projection under norm perturbation gives the
-conservation of algebraic multiplicity in the spectral approximation of compact operators.
+conservation of algebraic multiplicity in the spectral approximation of compact operators, and how
+the continuity of the trace controls the mean of a cluster of eigenvalues.
 
 ## References
 
@@ -102,21 +108,16 @@ theorem maxGenEigenspace_le_ker_rieszIdempotent {ν : ℂ}
 
 section FiniteDimensional
 
-/-- The range of a Riesz idempotent of `T` is invariant under `T`. -/
-private theorem mapsTo_range_rieszIdempotent :
-    ∀ x ∈ (rieszIdempotent T K).range, T x ∈ (rieszIdempotent T K).range :=
-  (mem_invtSubmodule_iff_forall_mem_of_mem _).mp
-    ((Commute.refl T).range_rieszIdempotent_mem_invtSubmodule K)
-
 variable [FiniteDimensional ℂ (rieszIdempotent T K).range]
 
 /-- On a finite-dimensional range of the Riesz idempotent of `K`, every point of `K` is an
-eigenvalue of `T`: otherwise `(x - T) P + (1 - P)` would be bijective, hence a unit, which by
-`TauCeti.isUnit_sub_mul_rieszIdempotent_add_iff` happens only for `x` outside `K`. -/
-private theorem hasEigenvalue_restrict_range_rieszIdempotent {x : spectrum ℂ T} (hx : x ∈ K) :
+eigenvalue of the restriction of `T` to it. -/
+theorem hasEigenvalue_restrict_range_rieszIdempotent {x : spectrum ℂ T} (hx : x ∈ K) :
     HasEigenvalue ((T : E →ₗ[ℂ] E).restrict (mapsTo_range_rieszIdempotent T K)) (x : ℂ) := by
   set P := rieszIdempotent T K
   set f := (T : E →ₗ[ℂ] E).restrict (mapsTo_range_rieszIdempotent T K)
+  -- Otherwise `(x - T) P + (1 - P)` would be bijective, hence a unit, which happens only for `x`
+  -- outside `K`.
   by_contra hne
   rw [hasEigenvalue_iff_mem_spectrum, spectrum.mem_iff, not_not, Module.End.isUnit_iff] at hne
   refine (isUnit_sub_mul_rieszIdempotent_add_iff T K x).mp ?_ ⟨x, hx, rfl⟩
@@ -179,6 +180,17 @@ theorem range_rieszIdempotent_eq_iSup_maxGenEigenspace :
   · rintro _ ⟨x, hx, rfl⟩
     exact maxGenEigenspace_le_range_rieszIdempotent T K fun y hy ↦ Subtype.ext hy ▸ hx
 
+/-- If the Riesz idempotent of the part `{μ}` of the spectrum of `T` has finite rank, its range is
+the generalized eigenspace of `T` for `μ`. -/
+theorem range_rieszIdempotent_eq_maxGenEigenspace {μ : ℂ}
+    (hK : ∀ x : spectrum ℂ T, x ∈ K ↔ (x : ℂ) = μ) :
+    (rieszIdempotent T K).range = maxGenEigenspace (T : E →ₗ[ℂ] E) μ := by
+  refine le_antisymm ?_ (maxGenEigenspace_le_range_rieszIdempotent T K fun x hx ↦ (hK x).2 hx)
+  rw [range_rieszIdempotent_eq_iSup_maxGenEigenspace]
+  refine iSup₂_le ?_
+  rintro _ ⟨x, hx, rfl⟩
+  rw [(hK x).1 hx]
+
 /-- **The rank of a finite-rank Riesz idempotent is a sum of algebraic multiplicities.** If the
 Riesz idempotent of the part `K` of the spectrum of `T` has finite rank, this rank is the sum,
 over the points `ν` of `K`, of the dimensions of the generalized eigenspaces of `T` for `ν`. -/
@@ -196,6 +208,36 @@ theorem finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace :
       ((independent_maxGenEigenspace _).comp Subtype.val_injective),
     ← finsum_eq_sum_of_fintype]
   exact finsum_set_coe_eq_finsum_mem (f := fun ν ↦ finrank ℂ (maxGenEigenspace (T : E →ₗ[ℂ] E) ν)) s
+
+/-- **The trace on the range of a finite-rank Riesz idempotent is a sum of eigenvalues.** If the
+Riesz idempotent of the part `K` of the spectrum of `T` has finite rank, the trace of `T` on its
+range is the sum of the points `ν` of `K`, each counted with its algebraic multiplicity, the
+dimension of the generalized eigenspace of `T` for `ν`. -/
+theorem trace_restrict_range_rieszIdempotent_eq_finsum_finrank_mul :
+    LinearMap.trace ℂ (rieszIdempotent T K).range
+        ((T : E →ₗ[ℂ] E).restrict (mapsTo_range_rieszIdempotent T K)) =
+      ∑ᶠ ν ∈ ((↑) '' (K : Set (spectrum ℂ T)) : Set ℂ),
+        (finrank ℂ (maxGenEigenspace (T : E →ₗ[ℂ] E) ν) : ℂ) * ν := by
+  set f : End ℂ (rieszIdempotent T K).range :=
+    (T : E →ₗ[ℂ] E).restrict (mapsTo_range_rieszIdempotent T K)
+  have hfin := (finite_of_finiteDimensional_range_rieszIdempotent T K).image
+    (Subtype.val : spectrum ℂ T → ℂ)
+  have hmap (ν : ℂ) : (f.maxGenEigenspace ν).map (rieszIdempotent T K).range.subtype =
+      (rieszIdempotent T K).range ⊓ maxGenEigenspace (T : E →ₗ[ℂ] E) ν :=
+    (Submodule.inf_genEigenspace _ _ (mapsTo_range_rieszIdempotent T K)).symm
+  -- The eigenvalues of the restriction lie in `K`.
+  have hs (h : ∀ x ∈ (rieszIdempotent T K).range, (T : E →ₗ[ℂ] E) x ∈ (rieszIdempotent T K).range)
+      (ν : ℂ) (hν : HasEigenvalue ((T : E →ₗ[ℂ] E).restrict h) ν) : ν ∈ hfin.toFinset := by
+    rw [Set.Finite.mem_toFinset]
+    revert h
+    rw [range_rieszIdempotent_eq_iSup_maxGenEigenspace]
+    exact fun _ hν ↦ hν.of_restrict_biSup_maxGenEigenspace.2
+  rw [← pow_one f, trace_pow_eq_sum_finrank f hfin.toFinset (hs _) 1,
+    finsum_mem_eq_finite_toFinset_sum _ hfin]
+  refine Finset.sum_congr rfl fun ν hν ↦ ?_
+  obtain ⟨x, hx, rfl⟩ := hfin.mem_toFinset.mp hν
+  rw [pow_one, mul_comm, ← Submodule.finrank_map_subtype_eq, hmap, inf_eq_right.mpr
+    (maxGenEigenspace_le_range_rieszIdempotent T K fun y hy ↦ Subtype.ext hy ▸ hx)]
 
 end FiniteDimensional
 

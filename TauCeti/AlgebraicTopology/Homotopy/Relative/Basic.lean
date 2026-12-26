@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Category.Pointed
 public import TauCeti.Topology.Category.BasedTopPair
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Map
+import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Relative homotopy sets of based pairs
@@ -118,6 +119,12 @@ theorem apply_zero_mem_range (p : RelGenLoop N X) (t : I^N) :
 @[simp]
 theorem apply_one (p : RelGenLoop N X) (t : I^N) : p (1, t) = X.pair.map X.basepoint :=
   p.property.2 1 t (Or.inl rfl)
+
+/-- Every value of a relative cube is joined to the basepoint by a path in the ambient space. -/
+theorem joined_apply (p : RelGenLoop N X) (y : I × (I^N)) :
+    Joined (p y) (X.pair.map X.basepoint) := by
+  simpa using (PathConnectedSpace.joined y (1, 0)).map
+    (map_continuous (p : C(I × (I^N), X.pair.fst)))
 
 /-- A relative cube sends the sides `I × ∂I^N` to the basepoint. -/
 theorem apply_of_mem_boundary (p : RelGenLoop N X) (s : I) {t : I^N}
@@ -439,5 +446,20 @@ theorem subsingleton_of_surjective (h : Function.Surjective X.pair.map) :
   rw [mk_eq_default_of_mem_range p fun y => h _, mk_eq_default_of_mem_range q fun y => h _]
 
 end RelHomotopyGroup
+
+/-- A map of based pairs and its underlying map of pairs, based at the image of the base point,
+induce bijections of relative homotopy sets simultaneously. The two targets have equal base points,
+though not by definition. -/
+theorem BasedTopPair.Hom.bijective_relHomotopyGroupMap_toBased_iff {X Y : BasedTopPair.{u}}
+    (g : X ⟶ Y) {N : Type v} :
+    Function.Bijective (RelHomotopyGroup.map (N := N)
+      (TopPair.Hom.toBased g.toTopPairHom X.basepoint)) ↔
+      Function.Bijective (RelHomotopyGroup.map (N := N) g) := by
+  have key {Q : TopPair.{u}} (f : X.pair ⟶ Q) {y : Q.snd} (hy : TopPair.Hom.snd f X.basepoint = y) :
+      Function.Bijective (RelHomotopyGroup.map (N := N) (TopPair.Hom.toBased f X.basepoint)) ↔
+        Function.Bijective (RelHomotopyGroup.map (N := N) (⟨f, hy⟩ : X ⟶ ⟨Q, y⟩)) := by
+    subst hy
+    rfl
+  exact key g.toTopPairHom g.map_basepoint
 
 end TauCeti

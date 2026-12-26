@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CharacterFormula
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.CyclicClass
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
+import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame.Basic
 import TauCeti.RingTheory.RootsOfUnity.ZMod
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.Kummer.Cyclic
@@ -56,6 +57,11 @@ the Galois extension `K(β)/K`, the cup product of the Kummer classes is minus t
 character formula (`TauCeti.ClassFieldTheory.invMap_characterCarryCocycle_of_mk_eq_artinMap`)
 gives `inv_K (a ∪ δχ_b) = χ_b (Art_K(a))`, which is `k / n` for `(a, b)_{K, n} = ζ ^ k`.
 
+When `n` is prime to the residue characteristic, `β_ζ{u, π}`, for a unit `u` and a uniformizer
+`π`, is split by the unramified extension `K(ⁿ√u)`. Its local invariant is `k / n` exactly when
+`ζ ^ k` is congruent to `u ^ ((q - 1) / n)` modulo the maximal ideal, where `q` is the cardinality
+of the residue field (`invMap_kummerBrauerClass_uniformizer_eq_iff_residue_eq`).
+
 ## Main results
 
 * `TauCeti.invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow`: `inv_K β_ζ{a, b} = -k / n`
@@ -63,22 +69,28 @@ gives `inv_K (a ∪ δχ_b) = χ_b (Art_K(a))`, which is `k / n` for `(a, b)_{K,
 * `TauCeti.normResidueSymbol_eq_zpow_neg_of_invMap_kummerBrauerClass`,
   `TauCeti.normResidueSymbol_swap_eq_zpow_of_invMap_kummerBrauerClass`: `(a, b)_{K, n} = ζ ^ (-k)`
   and `(b, a)_{K, n} = ζ ^ k` when `inv_K β_ζ{a, b} = k / n`.
+* `TauCeti.invMap_kummerBrauerClass_eq_iff`: `inv_K β_ζ{a, b} = k / n` if and only if
+  `(b, a)_{K, n} = ζ ^ k`.
+* `TauCeti.invMap_kummerBrauerClass_uniformizer_eq_iff_residue_eq`: the invariant of `β_ζ{u, π}`
+  for a unit `u` and a uniformizer `π`, read off the residues of `ζ` and `u`.
 * `TauCeti.localSymbol_kummerClass_eq_neg_of_normResidueSymbol_eq_zpow`: the same formula in the
   normalized coordinate of `H²(G_K, μₙ)`.
+* `TauCeti.SymbolGroup.rootsOfUnityToRatAddCircle_normResidueHom`: the formula on `K₂(K)` as an
+  identity of homomorphisms to `ℚ/ℤ`.
 * `TauCeti.SymbolGroup.normResidueHom_eq_zpow_neg_of_invMap_brauerSymbol`: the formula on `K₂(K)`.
 
 ## References
 
 * J. S. Milne, *Class Field Theory*, Chapter III, Proposition 3.6 and §4, Remark 4.5.
 * J.-P. Serre, *Local Fields*, Graduate Texts in Mathematics 67, Springer (1979), Chapter XIV, §1,
-  Proposition 2 and §2.
+  Proposition 2 and §§2–3.
 -/
 
 public section
 
 noncomputable section
 
-open IntermediateField Module
+open IntermediateField IsLocalRing Module ValuativeRel
 
 namespace TauCeti
 
@@ -124,15 +136,6 @@ private theorem isOpen_ker_kummerRatCharacter {b : Kˣ} {β : (SeparableClosure 
 
 variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   [HasEnoughRootsOfUnity K n]
-
-include hζ in
-/-- The norm-residue symbol is a power of the primitive root `ζ`. -/
-private theorem exists_normResidueSymbol_eq_zpow (a b : Kˣ) :
-    ∃ k : ℤ, ((normResidueSymbol K n a b : Kˣ) : K) = ζ ^ k := by
-  obtain ⟨k, -, hk⟩ := hζ.eq_pow_of_pow_eq_one (ξ := ((normResidueSymbol K n a b : Kˣ) : K)) <| by
-    rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity _ _).1 (normResidueSymbol K n a b).prop,
-      Units.val_one]
-  exact ⟨k, by rw [zpow_natCast, hk]⟩
 
 /-- **The signed invariant formula.** Let `K` be a nonarchimedean local field, `ζ ∈ K` a primitive
 `n`-th root of unity and `a, b ∈ Kˣ`. If the norm-residue symbol `(a, b)_{K, n}` is `ζ ^ k`, then
@@ -196,31 +199,37 @@ theorem localSymbol_kummerClass_eq_neg_of_normResidueSymbol_eq_zpow (hn : IsUnit
 
 namespace SymbolGroup
 
+/-- **The signed invariant formula as an identity of homomorphisms** `K₂(K) → ℚ/ℤ`. For a primitive
+`n`-th root of unity `u ∈ K`, the logarithm to the base `u` of the norm-residue map,
+`u ^ k ↦ k / n`, is minus the local invariant of the Brauer symbol `β_u`. -/
+theorem rootsOfUnityToRatAddCircle_normResidueHom {u : Kˣ} (hu : IsPrimitiveRoot u n)
+    (x : SymbolGroup K) :
+    hu.rootsOfUnityToRatAddCircle (normResidueHom K n x) =
+      -invMap K (brauerSymbol (u : K) (IsPrimitiveRoot.coe_units_iff.2 hu) x) := by
+  have hu' := IsPrimitiveRoot.coe_units_iff.2 hu
+  suffices h : hu.rootsOfUnityToRatAddCircle.comp (normResidueHom K n) =
+      -(invMap K).toAddMonoidHom.comp (brauerSymbol (u : K) hu') from DFunLike.congr_fun h x
+  refine addMonoidHom_ext fun a b ↦ ?_
+  rw [AddMonoidHom.comp_apply, normResidueHom_symbol, neg_apply,
+    AddMonoidHom.comp_apply, brauerSymbol_symbol, AddEquiv.coe_toAddMonoidHom]
+  obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1
+    (hu.zpowers_eq_of_isCyclic.ge (normResidueSymbol K n a b).property)
+  rw [(hu.rootsOfUnityToRatAddCircle_eq_iff (.ofMul _) j).2 hj.symm,
+    invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow hu' a b
+      ((congrArg Units.val hj.symm).trans (Units.val_zpow_eq_zpow_val u j)), neg_neg]
+
 /-- **The signed invariant formula on `K₂`.** Let `K` be a nonarchimedean local field and `ζ ∈ K`
 a primitive `n`-th root of unity. For every `x ∈ K₂(K)`, if the local invariant of the Brauer symbol
 `β_ζ(x)` is `k / n`, then the norm-residue map sends `x` to `ζ ^ (-k)`. -/
 theorem normResidueHom_eq_zpow_neg_of_invMap_brauerSymbol (x : SymbolGroup K) {k : ℤ}
     (hk : invMap K (brauerSymbol ζ hζ x) = ((k / n : ℚ) : AddCircle (1 : ℚ))) :
     (((normResidueHom K n x).toMul : Kˣ) : K) = ζ ^ (-k) := by
-  -- on every class, the norm-residue map is a power `ζ ^ j` and the invariant is `-j / n`
-  have key (x : SymbolGroup K) : ∃ j : ℤ, (((normResidueHom K n x).toMul : Kˣ) : K) = ζ ^ j ∧
-      invMap K (brauerSymbol ζ hζ x) = -((j / n : ℚ) : AddCircle (1 : ℚ)) := by
-    induction x using induction_on with
-    | symbol a b =>
-      obtain ⟨j, hj⟩ := exists_normResidueSymbol_eq_zpow hζ a b
-      refine ⟨j, ?_, ?_⟩
-      · rwa [normResidueHom_symbol, toMul_ofMul]
-      · rw [brauerSymbol_symbol, invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow hζ a b hj]
-    | add x y hx hy =>
-      obtain ⟨i, hxi, hix⟩ := hx
-      obtain ⟨j, hyj, hjy⟩ := hy
-      refine ⟨i + j, ?_, ?_⟩
-      · rw [map_add, toMul_add, Subgroup.coe_mul, Units.val_mul, hxi, hyj,
-          zpow_add₀ (hζ.ne_zero (NeZero.ne n))]
-      · rw [map_add, map_add, hix, hjy, ← neg_add, ← AddCircle.coe_add, Int.cast_add, add_div]
-  obtain ⟨j, hj, hjx⟩ := key x
-  rw [hjx, neg_eq_iff_eq_neg, ← AddCircle.coe_neg, ← neg_div, ← Int.cast_neg] at hk
-  rw [hj, hζ.zpow_eq_zpow_iff_ratAddCircle (NeZero.ne n), hk]
+  obtain ⟨u, rfl⟩ := hζ.isUnit (NeZero.ne n)
+  have hu := IsPrimitiveRoot.coe_units_iff.1 hζ
+  have h := rootsOfUnityToRatAddCircle_normResidueHom hu x
+  rw [hk, ← AddCircle.coe_neg, ← neg_div, ← Int.cast_neg,
+    hu.rootsOfUnityToRatAddCircle_eq_iff] at h
+  rw [h, Units.val_zpow_eq_zpow_val]
 
 end SymbolGroup
 
@@ -240,5 +249,35 @@ theorem normResidueSymbol_swap_eq_zpow_of_invMap_kummerBrauerClass (a b : Kˣ) {
     ((normResidueSymbol K n b a : Kˣ) : K) = ζ ^ k := by
   rw [normResidueSymbol_swap, InvMemClass.coe_inv, Units.val_inv_eq_inv_val,
     normResidueSymbol_eq_zpow_neg_of_invMap_kummerBrauerClass hζ a b hk, zpow_neg, inv_inv]
+
+/-- **The invariant formula as an equivalence**: the local invariant of the Brauer symbol
+`β_ζ{a, b}` is `k / n` exactly when the transposed norm-residue symbol `(b, a)_{K, n}` is
+`ζ ^ k`. -/
+theorem invMap_kummerBrauerClass_eq_iff (a b : Kˣ) (k : ℤ) :
+    invMap K (kummerBrauerClass ζ hζ a b) = ((k / n : ℚ) : AddCircle (1 : ℚ)) ↔
+      ((normResidueSymbol K n b a : Kˣ) : K) = ζ ^ k := by
+  refine ⟨normResidueSymbol_swap_eq_zpow_of_invMap_kummerBrauerClass hζ a b, fun h ↦ ?_⟩
+  have h' : ((normResidueSymbol K n a b : Kˣ) : K) = ζ ^ (-k) := by
+    rw [normResidueSymbol_swap, InvMemClass.coe_inv, Units.val_inv_eq_inv_val, h, zpow_neg]
+  rw [invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow hζ a b h', Int.cast_neg, neg_div,
+    AddCircle.coe_neg, neg_neg]
+
+omit [HasEnoughRootsOfUnity K n] in
+/-- **The invariant of an unramified symbol.** Let `n` be prime to the residue characteristic, `u` a
+unit of `𝒪[K]` and `π` a uniformizer. The local invariant of the Brauer symbol `β_ζ{u, π}` is
+`k / n` exactly when `ζ ^ k` and `u ^ ((q - 1) / n)` have the same residue, where `q` is the
+cardinality of the residue field. The root `ζ` enters through the integer `z` underlying it. -/
+theorem invMap_kummerBrauerClass_uniformizer_eq_iff_residue_eq (hp : ¬ ringChar 𝓀[K] ∣ n)
+    (u : 𝒪[K]ˣ) {π : Kˣ} (hπ : IsUniformizer K π) {z : 𝒪[K]} (hz : (z : K) = ζ) (k : ℕ) :
+    invMap K (kummerBrauerClass ζ hζ (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u) π) =
+        ((k / n : ℚ) : AddCircle (1 : ℚ)) ↔
+      residue 𝒪[K] z ^ k = residue 𝒪[K] u ^ ((Nat.card 𝓀[K] - 1) / n) := by
+  have : HasEnoughRootsOfUnity K n := ⟨⟨ζ, hζ⟩, rootsOfUnity.isCyclic K n⟩
+  have h := invMap_kummerBrauerClass_eq_iff hζ (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u) π k
+  rw [Int.cast_natCast] at h
+  rw [h, zpow_natCast, ← map_pow,
+    ← normResidueSymbol_uniformizer_eq_iff_residue_eq hp hπ u (z := z ^ k)
+      (η := hζ.toRootsOfUnity ^ k) (by simp [hz])]
+  simp [Subtype.ext_iff, Units.ext_iff]
 
 end TauCeti
