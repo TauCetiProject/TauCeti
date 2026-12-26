@@ -9,8 +9,8 @@ public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.PowMonoidHom
 
 /-!
 # Perfect fraction fields, simple roots and imperfect fields
@@ -90,13 +90,8 @@ theorem perfectField_of_finite_quotient_range_powMonoidHom {k : Type*} [Field k]
   have hinj : Function.Injective fun c : k ↦
       (Units.mk0 (a + c ^ p) (hne c) : kˣ ⧸ (powMonoidHom p : kˣ →* kˣ).range) := by
     intro c d hcd
-    obtain ⟨z, hz⟩ := QuotientGroup.eq.1 hcd
-    have hz' : (z : k) ^ p * (a + c ^ p) = a + d ^ p := by
-      have := congrArg Units.val hz
-      simp only [powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mul,
-        Units.val_inv_eq_inv_val, Units.val_mk0] at this
-      rw [this]
-      field_simp [hne c]
+    obtain ⟨z, hz'⟩ := powMonoidHom_range_mk_eq_mk_iff_exists_pow_mul.1 hcd
+    rw [Units.val_mk0, Units.val_mk0] at hz'
     -- If `z ≠ 1`, then `a = ((d - z c) / (z - 1)) ^ p`.
     have hz1 : (z : k) = 1 := by
       by_contra hz1

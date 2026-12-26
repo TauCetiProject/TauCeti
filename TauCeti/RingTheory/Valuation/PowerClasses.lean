@@ -9,12 +9,14 @@ public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.GroupTheory.QuotientGroup.Basic
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Group
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.FieldTheory.Perfect
+import TauCeti.RingTheory.Valuation.PowSubPow
 import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 import TauCeti.RingTheory.Valuation.UnitGroup
 
 /-!
@@ -44,7 +46,7 @@ of a unit of `A`, so that the residue field inherits finitely many classes of `p
 characteristic `p` with this property is perfect
 (`TauCeti.perfectField_of_finite_quotient_range_powMonoidHom`).
 The other two compare `y ^ p - 1` with `(y - 1) ^ p`: they differ by a multiple of `p (y - 1)`
-(`ValuationSubring.valuation_pow_sub_one_sub_pow_le`), so a principal unit that is a `p`-th power
+(`Valuation.map_pow_sub_one_sub_pow_le`), so a principal unit that is a `p`-th power
 is either very close to `1` or has a `p`-th power as its distance to `1`. For a generator `π` of
 the maximal ideal, the units `1 + c π`, with `c` running through representatives of the residue
 field, therefore lie in pairwise distinct classes. For the archimedean dichotomy, a finite set of
@@ -55,10 +57,6 @@ representatives of the classes meeting `1 + 𝔪` bounds the values below `1` th
 
 * `ValuationSubring.finite_quotient_range_powMonoidHom_residueField`: finitely many classes of
   `n`-th powers in `Kˣ` give finitely many in the units of the residue field.
-* `ValuationSubring.valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one`: if `y ^ p` is a
-  principal unit, so is `y`.
-* `ValuationSubring.valuation_pow_sub_one_sub_pow_le`: `|y ^ p - 1 - (y - 1) ^ p| ≤ |p| |y - 1|`
-  for a prime `p` and `|y - 1| ≤ 1`.
 * `ValuationSubring.perfectField_residueField_of_finite_quotient_range_powMonoidHom`,
   `ValuationSubring.isPrincipal_maximalIdeal_or_forall_exists_valuation_eq_pow`,
   `ValuationSubring.finite_residueField_of_finite_quotient_range_powMonoidHom`: Pop's lemma.
@@ -106,45 +104,6 @@ theorem finite_quotient_range_powMonoidHom_residueField (n : ℕ)
   refine Finite.of_surjective (QuotientGroup.lift φ.ker ψ hker) fun b ↦ ?_
   obtain ⟨u, rfl⟩ := hψ b
   exact ⟨u, rfl⟩
-
-variable (p) in
-/-- If the residue field has characteristic `p`, then `p` has value less than `1`. -/
-theorem valuation_natCast_lt_one [CharP (ResidueField A) p] : A.valuation (p : K) < 1 := by
-  have : (p : A) ∈ maximalIdeal A := by
-    rw [← residue_eq_zero_iff, map_natCast, CharP.cast_eq_zero]
-  simpa using (A.valuation_lt_one_iff _).1 this
-
-/-- If the residue field has exponential characteristic `p` and `y ^ p` is a principal unit, then
-so is `y`: its residue is a `p`-th root of `1`. -/
-theorem valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one [ExpChar (ResidueField A) p]
-    {y : K} (hy : A.valuation (y ^ p - 1) < 1) : A.valuation (y - 1) < 1 := by
-  have hp := expChar_ne_zero (ResidueField A) p
-  have h1 : A.valuation y = 1 := by
-    have := A.valuation.map_eq_of_sub_lt (x := 1) (y := y ^ p) (by simpa using hy)
-    rwa [map_pow, map_one, pow_eq_one_iff_left hp] at this
-  set ya : A := ⟨y, (A.valuation_le_one_iff y).1 h1.le⟩
-  have hm : ya ^ p - 1 ∈ maximalIdeal A := (A.valuation_lt_one_iff _).2 (by simpa [ya] using hy)
-  have : ya - 1 ∈ maximalIdeal A := by
-    rw [← residue_eq_zero_iff] at hm ⊢
-    rw [map_sub, map_one] at hm ⊢
-    rw [← pow_eq_zero_iff hp, sub_pow_expChar, one_pow, ← map_pow]
-    exact hm
-  simpa [ya] using (A.valuation_lt_one_iff _).1 this
-
-/-- For a prime `p` and `|y - 1| ≤ 1`, the binomial coefficients `p.choose i`, `0 < i < p`, are
-multiples of `p`, so `y ^ p - 1` and `(y - 1) ^ p` differ by at most `|p| |y - 1|`. -/
-theorem valuation_pow_sub_one_sub_pow_le (hp : p.Prime) {y : K} (hy : A.valuation (y - 1) ≤ 1) :
-    A.valuation (y ^ p - 1 - (y - 1) ^ p) ≤ A.valuation (p : K) * A.valuation (y - 1) := by
-  set w : A := ⟨y - 1, (A.valuation_le_one_iff _).1 hy⟩
-  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp (1 : A) w
-  have hr' : y ^ p - 1 - (y - 1) ^ p = p * (y - 1) * r := by
-    have := congrArg ((↑) : A → K) hr
-    simp only [w, one_pow, mul_one] at this
-    push_cast at this
-    rw [show y = 1 + (y - 1) by ring, this]
-    ring
-  rw [hr', map_mul, map_mul]
-  exact mul_le_of_le_one_right' ((A.valuation_le_one_iff _).2 r.property)
 
 /-- If the residue field has characteristic `p` and `Kˣ` has finitely many classes modulo `p`-th
 powers, then `p` is prime: for `p = 0` the field `K`, and with it the residue field, would be
@@ -204,14 +163,11 @@ private theorem exists_lt_one_forall_exists_valuation_eq_pow [CharP (ResidueFiel
     exact (this ▸ hq₀ _).trans_lt ((le_max_right _ _).trans_lt hθz)
   have hva : A.valuation (a : K) = 1 := by
     simpa using A.valuation.map_one_add_of_lt (x := (a : K) - 1) h.choose_spec.2
-  obtain ⟨y, hy⟩ := QuotientGroup.eq.1 h.choose_spec.1
+  obtain ⟨y, hy⟩ := TauCeti.powMonoidHom_range_mk_eq_mk_iff_exists_pow_mul.1 h.choose_spec.1
   have hy' : (y : K) ^ p - 1 = (z - ((a : K) - 1)) / a := by
-    have := congrArg Units.val hy
-    simp only [powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mul,
-      Units.val_inv_eq_inv_val, Units.val_mk0] at this
-    rw [this]
-    field_simp
-    ring
+    rw [Units.val_mk0] at hy
+    rw [eq_div_iff a.ne_zero]
+    linear_combination hy
   have hval : A.valuation ((y : K) ^ p - 1) = A.valuation z := by
     rw [hy', map_div₀, hva, div_one, A.valuation.map_sub_eq_of_lt_left ha1]
   have hy1 := A.valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one (hval ▸ hz1)
@@ -220,21 +176,25 @@ private theorem exists_lt_one_forall_exists_valuation_eq_pow [CharP (ResidueFiel
   refine (A.valuation.map_eq_of_sub_lt ?_).symm
   rw [Valuation.map_sub_swap]
   calc _ ≤ A.valuation (p : K) * A.valuation ((y : K) - 1) :=
-        A.valuation_pow_sub_one_sub_pow_le hp hy1.le
+        A.valuation.map_pow_sub_one_sub_pow_le hp hy1.le
     _ ≤ A.valuation (p : K) := mul_le_of_le_one_right' hy1.le
     _ ≤ _ := le_max_left _ _
     _ < A.valuation ((y : K) ^ p - 1) := hval ▸ hθz
 
 /-- In an archimedean value group, if `|e| < 1` is a `p`-th power and so is every value in
 `(|e|, 1)`, then every value is a `p`-th power: it is `|e| ^ k` times a value in `(|e|, 1]`. -/
-private theorem forall_exists_valuation_eq_pow_of_lt [MulArchimedean A.ValueGroupˣ] (hp : p ≠ 0)
+private theorem forall_exists_valuation_eq_pow_of_lt [MulArchimedean A.ValueGroupˣ]
     {e : K} (he0 : e ≠ 0) (he1 : A.valuation e < 1)
     (h : ∀ z : K, A.valuation e ≤ A.valuation z → A.valuation z < 1 →
       ∃ w : K, A.valuation z = A.valuation w ^ p) (x : K) :
     ∃ y : K, A.valuation x = A.valuation y ^ p := by
+  obtain ⟨we, hwe⟩ := h e le_rfl he1
+  -- `p ≠ 0`, as `|e| < 1` is not a `0`-th power.
+  have hp : p ≠ 0 := by
+    rintro rfl
+    simp [hwe] at he1
   rcases eq_or_ne x 0 with rfl | hx
   · exact ⟨0, by simp [hp]⟩
-  obtain ⟨we, hwe⟩ := h e le_rfl he1
   set ε := Units.mk0 (A.valuation e) (A.valuation.ne_zero_iff.2 he0)
   set γ := Units.mk0 (A.valuation x) (A.valuation.ne_zero_iff.2 hx)
   have hε : 1 < ε⁻¹ := one_lt_inv.2 (Units.val_lt_val.1 (by simpa [ε] using he1))
@@ -280,7 +240,7 @@ theorem isPrincipal_maximalIdeal_or_forall_exists_valuation_eq_pow [CharP (Resid
   have he0 : e ≠ 0 := by
     rintro rfl
     simp at hte
-  exact A.forall_exists_valuation_eq_pow_of_lt hp.ne_zero he0 he1 fun z hz hz1 ↦
+  exact A.forall_exists_valuation_eq_pow_of_lt he0 he1 fun z hz hz1 ↦
     key z (hte.trans_le hz) hz1
 
 /-- If `π ≠ 0` generates the maximal ideal and the residue characteristic is a prime `p`, then a
@@ -293,7 +253,7 @@ private theorem valuation_pow_sub_one_lt_of_span_eq_maximalIdeal [CharP (Residue
   have hy1 := A.valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one hy
   have hyπ := valuation_le_of_span_eq_maximalIdeal hπ hy1
   have h1 : A.valuation (y ^ p - 1 - (y - 1) ^ p) < A.valuation (π : K) :=
-    (A.valuation_pow_sub_one_sub_pow_le hp hy1.le).trans_lt
+    (A.valuation.map_pow_sub_one_sub_pow_le hp hy1.le).trans_lt
       ((mul_le_mul_right hyπ _).trans_lt
         (mul_lt_of_lt_one_left (pos_iff_ne_zero.2 hπ0) (A.valuation_natCast_lt_one p)))
   have h2 : A.valuation ((y - 1) ^ p) < A.valuation (π : K) := by
@@ -332,22 +292,17 @@ theorem finite_residueField_of_finite_quotient_range_powMonoidHom [CharP (Residu
   refine Finite.of_injective (fun a ↦ (Units.mk0 _ (hne a) :
     Kˣ ⧸ (powMonoidHom p : Kˣ →* Kˣ).range)) fun a b hab ↦ ?_
   by_contra hab'
-  obtain ⟨y, hy⟩ := QuotientGroup.eq.1 hab
+  obtain ⟨y, hy⟩ := TauCeti.powMonoidHom_range_mk_eq_mk_iff_exists_pow_mul.1 hab
   have hy' : (y : K) ^ p - 1 = ((c b : K) - c a) * π / (1 + (c a : K) * π) := by
-    have := congrArg Units.val hy
-    simp only [powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mul,
-      Units.val_inv_eq_inv_val, Units.val_mk0] at this
-    rw [this]
-    field_simp [hne a]
-    ring
+    rw [Units.val_mk0, Units.val_mk0] at hy
+    rw [eq_div_iff (hne a)]
+    linear_combination hy
   -- The two lifts differ by a unit, so `y ^ p - 1` has the value of `π`, which is too large.
   have hcb : A.valuation ((c b : K) - c a) = 1 := by
-    have : c b - c a ∉ maximalIdeal A := by
-      rw [← residue_eq_zero_iff, map_sub, hc, hc, sub_eq_zero]
-      exact Ne.symm hab'
-    have := (A.valuation_lt_one_iff _).not.1 this
-    exact le_antisymm ((A.valuation_le_one_iff _).2 (c b - c a).property)
-      (not_lt.1 (by simpa using this))
+    have : IsUnit (c b - c a) := by
+      rw [← residue_ne_zero_iff_isUnit, map_sub, hc, hc]
+      exact sub_ne_zero.2 (Ne.symm hab')
+    simpa using (A.valuation_eq_one_iff _).1 this
   have hval : A.valuation ((y : K) ^ p - 1) = A.valuation (π : K) := by
     rw [hy', map_div₀, map_mul, hcb, hunit, one_mul, div_one]
   exact (A.valuation_pow_sub_one_lt_of_span_eq_maximalIdeal hp hπ hπ0 (hval ▸ hπ1)).ne hval
