@@ -189,7 +189,7 @@ omit [ρ.IsIrreducible] in
 /-- **The coefficients of a complex primitive central idempotent are conjugate-symmetric**:
 inverting the group element conjugates the coefficient, because inversion conjugates character
 values (`TauCeti.Representation.conj_char`) and the degree `χ(1)` is real. -/
-theorem primitiveCentralIdempotent_coeff_inv [FiniteDimensional ℂ V] (g : G) :
+theorem primitiveCentralIdempotent_coeff_inv (g : G) :
     (primitiveCentralIdempotent ρ).coeff g⁻¹ = star ((primitiveCentralIdempotent ρ).coeff g) := by
   simp
 
@@ -197,9 +197,8 @@ theorem primitiveCentralIdempotent_coeff_inv [FiniteDimensional ℂ V] (g : G) :
 projection**, that is, by an orthogonal projection. -/
 theorem isSymmetricProjection_asAlgebraHom_primitiveCentralIdempotent
     (hσ : ∀ g v w, ⟪σ g v, σ g w⟫_ℂ = ⟪v, w⟫_ℂ) :
-    (σ.asAlgebraHom (primitiveCentralIdempotent ρ)).IsSymmetricProjection := by
-  have : FiniteDimensional ℂ V := ρ.asModuleEquiv.finiteDimensional
-  exact σ.isSymmetricProjection_asAlgebraHom hσ (primitiveCentralIdempotent_coeff_inv ρ)
+    (σ.asAlgebraHom (primitiveCentralIdempotent ρ)).IsSymmetricProjection :=
+  σ.isSymmetricProjection_asAlgebraHom hσ (primitiveCentralIdempotent_coeff_inv ρ)
     (isIdempotentElem_primitiveCentralIdempotent ρ)
 
 omit [Fintype G] in

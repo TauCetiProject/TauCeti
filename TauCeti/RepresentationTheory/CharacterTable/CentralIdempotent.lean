@@ -41,9 +41,11 @@ which acts as the identity on `ρ` and as zero on every irreducible representati
 The multiplicative identities are obtained coefficient by coefficient rather than through a
 Wedderburn decomposition. The coefficient of `x` in `(∑_g χ(g⁻¹) g) · (∑_g ψ(g⁻¹) g)` is
 `∑_g χ(g⁻¹) ψ(x⁻¹ g)`, which is exactly the trace of `σ(x⁻¹)` composed with the action of
-`∑_g χ(g⁻¹) g` on `σ`; that action is a scalar when `σ` is irreducible, so the trace collapses to a
-multiple of `ψ(x⁻¹)`, the coefficient of `x` in `∑_g ψ(g⁻¹) g`. Orthogonality of the idempotents,
-and `e_ρ² = e_ρ`, are then read off from the values of the central character.
+`∑_g χ(g⁻¹) g` on `σ`. Over any field, that action is zero when `ρ` and `σ` are irreducible and not
+isomorphic, so the two character sums are orthogonal, and with them `e_ρ` and `e_σ`. Over an
+algebraically closed field, that action is a scalar when `σ` is irreducible, so the trace collapses
+to a multiple of `ψ(x⁻¹)`, the coefficient of `x` in `∑_g ψ(g⁻¹) g`; the identity `e_ρ² = e_ρ` is
+then read off from the value of the central character.
 
 That the `e_ρ` sum to `1` needs the classification of the irreducible representations indexing that
 sum, so it is not proved here but in
@@ -77,6 +79,8 @@ completeness of the irreducible characters.
 * `Representation.IsIrreducible.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero`: over any
   field, an irreducible representation on which the character sum of an irreducible `ρ` is not zero
   is equivalent to `ρ`.
+* `Representation.characterSum_mul_characterSum_eq_zero`: over any field, the character sums of
+  non-isomorphic irreducible representations are orthogonal.
 * `TauCeti.Representation.characterSum_mul_characterSum`: multiplying by `∑_g χ(g⁻¹) g` rescales the
   character sum of an irreducible representation by the scalar its central character records.
 * `TauCeti.Representation.centralCharacter_characterSumCenter_mul_character_one`: that scalar,
