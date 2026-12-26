@@ -63,9 +63,9 @@ theorem smul_ker_le_range_of_quotSMulTop (hI : IsIdempotentElem I) (ϖ : V)
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ ybar
     rw [QuotSMulTop.map_apply_mk, ← Submodule.Quotient.mk_smul, Submodule.Quotient.eq] at hy
     obtain ⟨w, -, hw⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hy
+    have hgf' : g (f y) = 0 := LinearMap.congr_fun hgf y
     have hgw : g w = 0 := IsSMulRegular.right_eq_zero_of_smul hC <| by
-      rw [← map_smul, hw, map_sub, map_smul, mem_ker.1 hx, ← comp_apply, hgf]
-      simp
+      simpa [hgf', mem_ker.1 hx] using congrArg g hw
     refine mem_sup.2 ⟨f y, mem_range_self f y, -(ϖ • w), ?_, by rw [hw]; abel⟩
     exact neg_mem (smul_mem_smul (Ideal.mem_span_singleton_self ϖ) (mem_ker.2 hgw))
   refine f.le_range_of_le_range_sup_smul (Ideal.span {ϖ}) ?_
@@ -85,18 +85,17 @@ theorem smul_ker_quotSMulTop_le_range (hI : IsIdempotentElem I) (ϖ : V) (hD : I
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ xbar
   rw [mem_ker, QuotSMulTop.map_apply_mk, Submodule.Quotient.mk_eq_zero] at hxbar
   obtain ⟨w, -, hw⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hxbar
+  have hkg' : k (g x) = 0 := LinearMap.congr_fun hkg x
   have hkw : k w = 0 := IsSMulRegular.right_eq_zero_of_smul hD <| by
-    rw [← map_smul, hw, ← comp_apply, hkg, LinearMap.zero_apply]
+    simpa [hkg'] using congrArg k hw
   rw [← hI.eq] at hr
   refine Submodule.mul_induction_on hr (fun d hd e he ↦ ?_) fun r s hr hs ↦ ?_
   · obtain ⟨v, hv⟩ := hC (smul_mem_smul he (mem_ker.2 hkw))
-    have hcycle : g (e • x - ϖ • v) = 0 := by
-      rw [map_sub, map_smul, map_smul, hv, ← hw, smul_comm, sub_self]
+    have hcycle : g (e • x - ϖ • v) = 0 := by simp [hv, ← hw, smul_comm e ϖ]
     obtain ⟨u, hu⟩ := hB (smul_mem_smul hd (mem_ker.2 hcycle))
     refine ⟨Submodule.Quotient.mk u, ?_⟩
-    rw [QuotSMulTop.map_apply_mk, ← Submodule.Quotient.mk_smul, Submodule.Quotient.eq, hu,
-      smul_sub, mul_smul, sub_sub_cancel_left, smul_comm]
-    exact neg_mem (smul_mem_pointwise_smul _ _ _ mem_top)
+    have hϖ := Module.mem_annihilator.mp (QuotSMulTop.mem_annihilator B ϖ)
+    simp [hu, smul_sub, mul_smul, hϖ]
   · rw [add_smul]
     exact add_mem hr hs
 
@@ -116,9 +115,9 @@ theorem isAlmostZero_homology_moduleCatQuotSMulTop_iff (ϖ : V)
     (K : HomologicalComplex (ModuleCat.{v} V) c) (i : ι) :
     S.IsAlmostZero ((K.moduleCatQuotSMulTop ϖ).homology i) ↔
       S.ideal • ker (QuotSMulTop.map ϖ (K.d i (c.next i)).hom) ≤
-        range (QuotSMulTop.map ϖ (K.d (c.prev i) i).hom) := by
-  rw [S.isAlmostZero_homology_iff, K.moduleCatQuotSMulTop_d, K.moduleCatQuotSMulTop_d]
-  rfl
+        range (QuotSMulTop.map ϖ (K.d (c.prev i) i).hom) :=
+  S.isAlmostZero_iff_le_annihilator.trans
+    (K.le_annihilator_homology_moduleCatQuotSMulTop_iff ϖ S.ideal i)
 
 /-- If the homology in degree `i` of the reduction of `K` modulo `ϖ` is almost zero, then so is that
 of `K`, when the term before is `ϖ`-adically precomplete, the term in degree `i` is `ϖ`-adically

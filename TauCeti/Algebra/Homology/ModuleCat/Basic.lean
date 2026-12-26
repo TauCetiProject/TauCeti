@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ConcreteCategory
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
@@ -137,6 +138,9 @@ unique up to boundaries and images of cycles of `X₁`
 (`CategoryTheory.ShortComplex.ShortExact.moduleCat_exists_sub_eq_d_add`). For the chains of a
 pair of spaces, this produces chains relative to a subspace with a prescribed boundary in the
 subspace, such as fundamental chains of a manifold with boundary.
+
+An ideal `I` kills the homology in one degree iff it multiplies the cycles into the boundaries
+(`HomologicalComplex.le_annihilator_homology_iff`).
 -/
 
 public section
@@ -1287,6 +1291,18 @@ theorem exactAt_iff_of_linearEquiv {i j k i' j' k' : ι} (hi : c.prev j = i) (hk
   rw [D.exactAt_iff_range_eq_ker hi' hk', C.exactAt_iff_range_eq_ker hi hk,
     range_d_eq_map_of_linearEquiv eⱼ eᵢ hu hij, ker_d_eq_map_of_linearEquiv eⱼ eₖ hv hjk]
   exact (Submodule.map_injective_of_injective eⱼ.injective).eq_iff
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+/-- An ideal `I` kills the homology in degree `i` of a complex of modules iff it multiplies the
+cycles into the boundaries. -/
+theorem le_annihilator_homology_iff {R : Type*} [CommRing R] {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat R) c) (I : Ideal R) (i : ι) :
+    I ≤ Module.annihilator R (K.homology i) ↔
+      I • LinearMap.ker (K.d i (c.next i)).hom ≤ LinearMap.range (K.d (c.prev i) i).hom :=
+  (K.sc i).le_annihilator_homology_iff I
 
 end HomologicalComplex
 

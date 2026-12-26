@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Abelian.SerreClass.MorphismProperty
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Category.ModuleCat.Annihilated
 public import TauCeti.RingTheory.Almost.BasicSetup
@@ -113,18 +114,8 @@ variable {ι : Type*} {c : ComplexShape ι}
 the cycles into the boundaries. -/
 theorem isAlmostZero_shortComplex_homology_iff (T : ShortComplex (ModuleCat.{v} V)) :
     S.IsAlmostZero T.homology ↔
-      S.ideal • LinearMap.ker T.g.hom ≤ LinearMap.range T.f.hom := by
-  rw [T.moduleCatHomologyIso.toLinearEquiv.isAlmostZero_iff S, S.isAlmostZero_iff,
-    Submodule.smul_le]
-  refine ⟨fun h r hr x hx ↦ ?_, fun h r hr q ↦ ?_⟩
-  · have hq := h r hr (T.moduleCatLeftHomologyData.π.hom ⟨x, hx⟩)
-    rw [← map_smul, ← map_zero T.moduleCatLeftHomologyData.π.hom,
-      T.moduleCatLeftHomologyData_π_hom_eq_iff] at hq
-    simpa using hq
-  · obtain ⟨⟨x, hx⟩, rfl⟩ := T.moduleCatLeftHomologyData_π_hom_surjective q
-    rw [← map_smul, ← map_zero T.moduleCatLeftHomologyData.π.hom,
-      T.moduleCatLeftHomologyData_π_hom_eq_iff]
-    simpa using h r hr x hx
+      S.ideal • LinearMap.ker T.g.hom ≤ LinearMap.range T.f.hom :=
+  S.isAlmostZero_iff_le_annihilator.trans (T.le_annihilator_homology_iff S.ideal)
 
 /-- The homology in degree `i` of a complex of modules is almost zero iff the ideal of the setup
 multiplies the cycles into the boundaries. -/
@@ -132,6 +123,6 @@ theorem isAlmostZero_homology_iff (K : HomologicalComplex (ModuleCat.{v} V) c) (
     S.IsAlmostZero (K.homology i) ↔
       S.ideal • LinearMap.ker (K.d i (c.next i)).hom ≤
         LinearMap.range (K.d (c.prev i) i).hom :=
-  S.isAlmostZero_shortComplex_homology_iff (K.sc i)
+  S.isAlmostZero_iff_le_annihilator.trans (K.le_annihilator_homology_iff S.ideal i)
 
 end TauCeti.Almost.BasicSetup
