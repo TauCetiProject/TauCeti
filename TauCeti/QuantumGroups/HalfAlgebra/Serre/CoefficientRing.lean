@@ -306,6 +306,19 @@ theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
   rw [f.map_laurentEval_laurentQuantumFactorial (u := parameter ^ d) (by
     rw [h]; exact ((isGenericQuantumParameter_apply_parameter f).pow hd).sub_inv_ne_zero), h]
 
+/-- At every positive power of the parameter, a divided power belongs to a submodule over
+the Serre coefficient ring exactly when the corresponding ordinary power does. -/
+theorem _root_.Submodule.quantumDividedPower_mem_iff
+    {K A : Type*} [Field K] [Algebra SerreCoefficientRing K] [Semiring A]
+    [Algebra K A] [Algebra SerreCoefficientRing A] [IsScalarTower SerreCoefficientRing K A]
+    (S : Submodule SerreCoefficientRing A) {d : ℕ} (hd : 0 < d) (x : A) (n : ℕ) :
+    quantumDividedPower (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ d)
+      x n ∈ S ↔ x ^ n ∈ S := by
+  rw [quantumDividedPower_def, ← map_laurentEval_laurentQuantumFactorial _ hd,
+    ← (isUnit_laurentEval_laurentQuantumFactorial hd n).unit_spec, ← map_units_inv,
+    algebraMap_smul]
+  exact S.smul_mem_iff_of_isUnit (Units.isUnit _)
+
 end SerreCoefficientRing
 
 end TauCeti
