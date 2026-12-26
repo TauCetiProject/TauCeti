@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.GeneralLinearGroup.Basic
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # The product decomposition of `GL ι ℤ̂`
@@ -53,7 +54,7 @@ interacts with the structure already present on `GL ι ℤ̂`.
 * `TauCeti.zHat.mem_congruenceSubgroup_iff_forall_component`,
   `TauCeti.zHat.map_congruenceSubgroup_generalLinearGroupMap_component`: `Γ(n)` is the product of
   the `ℓ`-adic congruence subgroups of level `ℓ ^ v_ℓ(n)`.
-* `TauCeti.zHat.ker_generalLinearGroupMap_toZModPow_le_map_component`,
+* `TauCeti.zHat.ker_generalLinearGroupMap_toZModPow_le_map_generalLinearGroupMap_component`,
   `TauCeti.zHat.map_generalLinearGroupMap_component_eq_top_of_not_dvd`: the projections of a
   subgroup containing `Γ(N)`.
 * `TauCeti.zHat.det_eq_one_iff_forall_component`, `TauCeti.zHat.ker_det_eq_comap_pi`: the kernel
@@ -83,30 +84,23 @@ variable (ι : Type*) [Fintype ι] [DecidableEq ι]
 
 /-- **The product decomposition of `GL ι ℤ̂`.** Applying the decomposition
 `zHat.ringEquivPiPadicInt : ℤ̂ ≃+* ∏_ℓ ℤ_ℓ` entrywise identifies `GL ι ℤ̂` with the product of
-the groups `GL ι ℤ_[ℓ]` over all primes `ℓ`, as topological groups. Its `ℓ`-th coordinate is the
-`ℓ`-adic projection `GeneralLinearGroup.map (zHat.component ℓ)`
+the groups `GL ι ℤ_[ℓ]` over all primes `ℓ`, as topological groups. It is the general splitting
+`Matrix.GeneralLinearGroup.piContinuousMulEquiv` along the homeomorphism `ringEquivPiPadicInt`.
+Its `ℓ`-th coordinate is the `ℓ`-adic projection `GeneralLinearGroup.map (zHat.component ℓ)`
 (`zHat.generalLinearGroupEquivPiPadicInt_apply`). -/
 noncomputable def generalLinearGroupEquivPiPadicInt :
     GL ι (Additive zHat.{u}) ≃ₜ* ∀ ℓ : Nat.Primes, GL ι ℤ_[ℓ] :=
-  let e : GL ι (Additive zHat.{u}) ≃* ∀ ℓ : Nat.Primes, GL ι ℤ_[ℓ] :=
-    (GeneralLinearGroup.mapEquiv ι ringEquivPiPadicInt.{u}).trans
-      (GeneralLinearGroup.piEquiv fun ℓ : Nat.Primes ↦ ℤ_[ℓ])
-  -- Each coordinate of `e` is the continuous map `GeneralLinearGroup.map (zHat.component ℓ)`, and
-  -- a continuous bijection from the compact `GL ι ℤ̂` onto a Hausdorff group is a homeomorphism.
-  have he : Continuous e := continuous_pi fun ℓ ↦
-    ((continuous_component.{u} ℓ).generalLinearGroup_map (n := ι)).congr fun g ↦ by
-      ext i j
-      simp [e, GeneralLinearGroup.piEquiv_apply]
-  { toMulEquiv := e
-    continuous_toFun := he
-    continuous_invFun := he.continuous_symm_of_equiv_compact_to_t2 (f := e.toEquiv) }
+  GeneralLinearGroup.piContinuousMulEquiv (K := ℤ)
+    { ringEquivPiPadicInt.{u}.toIntAlgEquiv with
+      continuous_toFun := continuous_ringEquivPiPadicInt
+      continuous_invFun := continuous_ringEquivPiPadicInt_symm }
 
 /-- The `ℓ`-th coordinate of the product decomposition is the `ℓ`-adic projection. -/
 @[simp]
 theorem generalLinearGroupEquivPiPadicInt_apply (g : GL ι (Additive zHat.{u})) (ℓ : Nat.Primes) :
     generalLinearGroupEquivPiPadicInt ι g ℓ = GeneralLinearGroup.map (component ℓ) g := by
-  ext i j
-  simp [generalLinearGroupEquivPiPadicInt, GeneralLinearGroup.piEquiv_apply]
+  rw [generalLinearGroupEquivPiPadicInt, GeneralLinearGroup.piContinuousMulEquiv_apply]
+  exact congrArg (GeneralLinearGroup.map · g) (RingHom.ext fun a ↦ ringEquivPiPadicInt_apply a ℓ)
 
 /-- The `ℓ`-adic projection of the element with prescribed projections is the prescribed one. -/
 @[simp]
@@ -191,6 +185,8 @@ theorem mem_congruenceSubgroup_iff_forall_component {n : ℕ+} {g : GL ι (Addit
       ← generalLinearGroupMap_castHom_generalLinearGroupMap_toZMod ι
         (m := ⟨_, pow_pos ℓ.property.pos ((n : ℕ).factorization ℓ)⟩) (Nat.ordProj_dvd n ℓ), hg,
       map_one]
+    -- The reduction lands in `GL ι (ZMod ↑⟨ℓ ^ v, _⟩)`, which unfolding the `ℕ+` coercion
+    -- identifies with `GL ι (ZMod (ℓ ^ v))`.
     rfl
   · -- A residue modulo `n` is determined by its reductions modulo the prime powers `p ^ k` dividing
     -- `n`, and these factor through the reductions of the `p`-adic projection modulo `p ^ v_p(n)`.
@@ -198,14 +194,16 @@ theorem mem_congruenceSubgroup_iff_forall_component {n : ℕ+} {g : GL ι (Addit
       fun p k hp _ hpk ↦ ?_
     have := Fact.mk hp
     have hk : k ≤ (n : ℕ).factorization p := (hp.pow_dvd_iff_le_factorization n.ne_zero).mp hpk
-    have h := congrArg (fun x : GL ι (ZMod (p ^ (n : ℕ).factorization p)) ↦
-      ZMod.castHom (pow_dvd_pow p hk) (ZMod (p ^ k)) (x i j)) (hg ⟨p, hp⟩)
-    simp only [GeneralLinearGroup.map_apply, ZMod.castHom_apply, PadicInt.cast_toZModPow _ _ hk,
-      Units.val_one, Matrix.one_apply, apply_ite (ZMod.cast : ZMod _ → ZMod (p ^ k)),
-      ZMod.cast_zero, ZMod.cast_one (pow_dvd_pow p hk)] at h
-    rw [GeneralLinearGroup.map_apply, cast_toZMod_eq_toZModPow_component n hpk, h, Units.val_one,
-      Matrix.one_apply, apply_ite (ZMod.cast : ZMod _ → ZMod (p ^ k)), ZMod.cast_zero,
-      ZMod.cast_one hpk]
+    -- Reducing `hg` at `p` further modulo `p ^ k` gives the reduction of `g` modulo `p ^ k`.
+    have h := congrArg (GeneralLinearGroup.map (ZMod.castHom (pow_dvd_pow p hk) (ZMod (p ^ k))))
+      (hg ⟨p, hp⟩)
+    rw [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp,
+      PadicInt.zmod_cast_comp_toZModPow _ _ hk, map_one] at h
+    replace h := congrArg (fun x : GL ι (ZMod (p ^ k)) ↦ (x : Matrix ι ι (ZMod (p ^ k))) i j) h
+    -- Compare the entries once: both sides are the reductions modulo `p ^ k`.
+    rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply] at h
+    rw [GeneralLinearGroup.map_apply, cast_toZMod_eq_toZModPow_component n hpk, h,
+      ← ZMod.castHom_apply (h := hpk) (R := ZMod (p ^ k)), ← GeneralLinearGroup.map_apply, map_one]
 
 /-- **`Γ(n)` is the product of `ℓ`-adic congruence subgroups,** as subgroups: under the product
 decomposition `GL ι ℤ̂ ≃ ∏_ℓ GL ι ℤ_ℓ` it corresponds to the product over all primes `ℓ` of the
@@ -249,7 +247,7 @@ variable {ι}
 `Γ(N)`, its `ℓ`-adic projection contains the `ℓ`-adic congruence subgroup of level `ℓ ^ v_ℓ(N)`.
 Applied with `N` the level of an open subgroup, it says that the `ℓ`-adic projection contains the
 kernel of reduction modulo `ℓ ^ v_ℓ(N)`. -/
-theorem ker_generalLinearGroupMap_toZModPow_le_map_component
+theorem ker_generalLinearGroupMap_toZModPow_le_map_generalLinearGroupMap_component
     {H : Subgroup (GL ι (Additive zHat.{u}))} {N : ℕ+}
     (hN : (congruenceSubgroup ι N).toSubgroup ≤ H) (ℓ : ℕ) [Fact ℓ.Prime] :
     (GeneralLinearGroup.map (n := ι)
@@ -263,7 +261,7 @@ theorem map_generalLinearGroupMap_component_eq_top_of_not_dvd
     (hN : (congruenceSubgroup ι N).toSubgroup ≤ H) {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ¬ ℓ ∣ N) :
     H.map (GeneralLinearGroup.map (component ℓ)) = ⊤ := by
   refine top_le_iff.mp (le_trans (fun x _ ↦ ?_)
-    (ker_generalLinearGroupMap_toZModPow_le_map_component hN ℓ))
+    (ker_generalLinearGroupMap_toZModPow_le_map_generalLinearGroupMap_component hN ℓ))
   -- At `v_ℓ(N) = 0` the reduction lands in `GL ι (ZMod 1)`, which is trivial.
   have : Subsingleton (ZMod (ℓ ^ (N : ℕ).factorization ℓ)) := by
     rw [Nat.factorization_eq_zero_of_not_dvd hℓ, pow_zero]
