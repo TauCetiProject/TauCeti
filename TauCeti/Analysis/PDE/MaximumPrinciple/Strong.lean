@@ -159,7 +159,7 @@ private theorem UniformlyEllipticOn.ae_ball_value_eq_of_frequently_sub_lt_lowerO
     ((hwp.integrable_rpow hp₀).mono_measure (Measure.restrict_mono h2U le_rfl))
     (ae_restrict_of_ae_restrict_of_subset h2U hw0) hHw fun ε hε =>
       ((hfreq ε hε).and_eventually hwv').mono fun x ⟨h1, h2⟩ => by rw [h2]; linarith [h1]
-  filter_upwards [hzero, hwv'] with x h1 h2
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hr2 hzero, hwv'] with x h1 h2
   linarith
 
 omit [DecidableEq ι] in

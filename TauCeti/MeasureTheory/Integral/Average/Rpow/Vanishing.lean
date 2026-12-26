@@ -14,14 +14,14 @@ import TauCeti.MeasureTheory.Integral.Average.Rpow.Basic
 Let `s ⊆ t` with `μ t < ∞`, and let `w ≥ 0` have integrable `p`-th power on `t`. Suppose the `p`-th
 power average of `w` over `t` is controlled by `w` pointwise on `s`: `(⨍_t w^p)^{1/p} ≤ C w(x)` for
 almost every `x ∈ s`. If `w` is below every `ε > 0` on subsets of `s` of positive measure, then the
-average vanishes, and so `w = 0` almost everywhere on `s`. This is the step of the strong maximum
+average vanishes, and so `w = 0` almost everywhere on `t`. This is the step of the strong maximum
 principle that turns a weak Harnack inequality into vanishing on a ball.
 
 ## Main results
 
 * `TauCeti.ae_eq_zero_of_frequently_lt_of_ae_setAverage_rpow_le`: under the bound above, a
   nonnegative function that is essentially arbitrarily small on `s` vanishes almost everywhere on
-  `s`.
+  `t`.
 -/
 
 public section
@@ -34,14 +34,14 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- If `w ≥ 0` has integrable `p`-th power on a set `t` of finite measure and satisfies the bound
 `(⨍_t w^p)^{1/p} ≤ C w(x)` for almost every `x` in a subset `s ⊆ t`, and `w` is below every `ε > 0`
-on a subset of `s` of positive measure, then `w = 0` almost everywhere on `s`. The exponent `p` is
+on a subset of `s` of positive measure, then `w = 0` almost everywhere on `t`. The exponent `p` is
 any real number. -/
 theorem ae_eq_zero_of_frequently_lt_of_ae_setAverage_rpow_le {s t : Set α} {p C : ℝ}
     {w : α → ℝ} (hst : s ⊆ t) (ht : μ t ≠ ⊤) (hw : IntegrableOn (fun x => w x ^ p) t μ)
     (hw0 : ∀ᵐ x ∂μ.restrict t, 0 ≤ w x)
     (hH : ∀ᵐ x ∂μ.restrict s, (⨍ z in t, w z ^ p ∂μ) ^ p⁻¹ ≤ C * w x)
     (hfreq : ∀ ε > 0, ∃ᵐ x ∂μ.restrict s, w x < ε) :
-    ∀ᵐ x ∂μ.restrict s, w x = 0 := by
+    ∀ᵐ x ∂μ.restrict t, w x = 0 := by
   have hA0 : 0 ≤ ⨍ x in t, w x ^ p ∂μ :=
     average_nonneg_of_ae (hw0.mono fun x hx => Real.rpow_nonneg hx _)
   -- Since `w` is essentially as small as we like on `s`, the average vanishes.
@@ -56,7 +56,6 @@ theorem ae_eq_zero_of_frequently_lt_of_ae_setAverage_rpow_le {s t : Set α} {p C
       _ = 0 + ε := by field_simp; ring
   have havg : ⨍ x in t, w x ^ p ∂μ = 0 :=
     ((Real.rpow_eq_zero_iff_of_nonneg hA0).1 (hA.antisymm (Real.rpow_nonneg hA0 _))).1
-  exact ae_restrict_of_ae_restrict_of_subset hst
-    (ae_eq_zero_of_setAverage_rpow_eq_zero ht hw hw0 havg)
+  exact ae_eq_zero_of_setAverage_rpow_eq_zero ht hw hw0 havg
 
 end TauCeti
