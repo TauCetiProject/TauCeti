@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.RegularValue.Open
+import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Analysis.Normed.Module.Orientation
 
 /-!
@@ -140,11 +141,8 @@ theorem eventually_mapOrientation_map_symm_eq {f : M → M'} {a : M}
   let c := inTangentCoordinates I I' id f (mfderiv I I' f) a
   have hc : ContinuousAt c a := (hf.mfderiv_const (m := 0) (by simp)).continuousAt
   have hcT (x : M) (hDx : (D x : TangentSpace I x →L[ℝ] TangentSpace I' (f x)) = mfderiv I I' f x)
-      (hx : x ∈ e.baseSet) (hfx : f x ∈ e'.baseSet) : c x = (T x hx hfx : E →L[ℝ] E') := by
-    simp only [c, inTangentCoordinates, id]
-    rw [ContinuousLinearMap.inCoordinates_eq hx hfx]
-    ext v
-    simp [T, ← hDx, e, e']
+      (hx : x ∈ e.baseSet) (hfx : f x ∈ e'.baseSet) : c x = (T x hx hfx : E →L[ℝ] E') :=
+    inTangentCoordinates_eq_continuousLinearEquivAt_trans (f := id) hx hfx (D x) hDx
   -- In the two trivializations the derivative varies continuously, so near `a` its readings
   -- transport orientations as its reading at `a` does.
   set ω' := e'.mapOrientation ι hfa (ω a)
@@ -439,11 +437,8 @@ theorem map_orientationAt_eq_of_mem_closure {f : M → M'} {s t : Set M} {a : M}
   have hcT (x : M) (hx : x ∈ e.baseSet) (hfx : f x ∈ e'.baseSet)
       (A : TangentSpace I x ≃L[ℝ] TangentSpace I' (f x))
       (hA : (A : TangentSpace I x →L[ℝ] TangentSpace I' (f x)) = mfderivWithin I I' f t x) :
-      c x = (T x hx hfx A : E →L[ℝ] E') := by
-    simp only [c, inTangentCoordinates, id]
-    rw [ContinuousLinearMap.inCoordinates_eq hx hfx]
-    ext v
-    simp [T, ← hA, e, e']
+      c x = (T x hx hfx A : E →L[ℝ] E') :=
+    inTangentCoordinates_eq_continuousLinearEquivAt_trans (f := id) hx hfx A hA
   -- So near `a` its readings transport orientations as its reading at `a` does.
   have hS := (hc.tendsto.mono_left (nhdsWithin_mono a hst)).eventually
     (_root_.Orientation.eventually_map_eq_map_of_continuousAt o.card_eq

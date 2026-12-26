@@ -156,67 +156,57 @@ variable (σ : Finset α) (f : α → β)
 /-- The vertex map from `σ` onto its image. -/
 private def vertexMap (a : σ) : σ.image f := ⟨f a, Finset.mem_image_of_mem f a.property⟩
 
-/-- The linear map adding the coordinates over the vertices with the same image under `f`. -/
-private def sumFibers : (σ → ℝ) →ₗ[ℝ] (σ.image f → ℝ) :=
-  Fintype.linearCombination ℝ fun a ↦ Pi.single (vertexMap σ f a) 1
-
 variable {σ f}
 
-private theorem sumFibers_apply (w : σ → ℝ) (b : σ.image f) :
-    sumFibers σ f w b = ∑ a : σ, if f a = b then w a else 0 := by
-  simp only [sumFibers, Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply,
-    Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
-  exact Finset.sum_congr rfl fun a _ ↦ by
-    simp only [vertexMap, Subtype.ext_iff, eq_comm]
-
-/-- In barycentric coordinates, the affine map of closed simplices is `sumFibers`. -/
-private theorem sumFibers_coordinates (x : StandardSimplex σ) :
-    sumFibers σ f (fun a : σ ↦ x.val a) = fun b : σ.image f ↦ (StandardSimplex.map x f).val b := by
+/-- In barycentric coordinates, the affine map of closed simplices adds the coordinates over the
+vertices with the same image. -/
+private theorem linearMap_vertexMap_coordinates (x : StandardSimplex σ) :
+    FunOnFinite.linearMap ℝ ℝ (vertexMap σ f) (fun a : σ ↦ x.val a) =
+      fun b : σ.image f ↦ (StandardSimplex.map x f).val b := by
   funext b
-  rw [sumFibers_apply, StandardSimplex.map_apply,
+  rw [FunOnFinite.linearMap_apply_apply, StandardSimplex.map_apply, Finset.sum_filter,
     ← Finset.sum_coe_sort σ fun a ↦ if f a = b then x.val a else 0]
-
-private theorem sum_sumFibers (w : σ → ℝ) : ∑ b, sumFibers σ f w b = ∑ a, w a := by
-  simp only [sumFibers, Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply,
-    smul_eq_mul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun a _ ↦ by simp [← Finset.mul_sum]
+  simp only [vertexMap, Subtype.ext_iff]
 
 /-- Adding coordinates over fibers maps the directions of a simplex onto those of its image. -/
-private theorem map_sumFibers_singleParityCheckCode :
-    (singleParityCheckCode ℝ σ).map (sumFibers σ f) = singleParityCheckCode ℝ (σ.image f) := by
+private theorem map_linearMap_vertexMap_singleParityCheckCode :
+    (singleParityCheckCode ℝ σ).map (FunOnFinite.linearMap ℝ ℝ (vertexMap σ f)) =
+      singleParityCheckCode ℝ (σ.image f) := by
   classical
+  have hsum (w : σ → ℝ) : ∑ b, FunOnFinite.linearMap ℝ ℝ (vertexMap σ f) w b = ∑ a, w a := by
+    simp only [FunOnFinite.linearMap_apply_apply]
+    exact Finset.sum_fiberwise _ _ _
   refine le_antisymm ?_ fun u hu ↦ ?_
   · rintro _ ⟨w, hw, rfl⟩
     rw [SetLike.mem_coe, mem_singleParityCheckCode] at hw
-    rw [mem_singleParityCheckCode, sum_sumFibers, hw]
+    rw [mem_singleParityCheckCode, hsum, hw]
   · -- Choose a vertex over each vertex of the image.
     have hsurj : Surjective (vertexMap σ f) := fun b ↦ by
       obtain ⟨a, ha, hab⟩ := Finset.mem_image.1 b.property
       exact ⟨⟨a, ha⟩, Subtype.ext hab⟩
     let c : σ.image f → σ := surjInv hsurj
     let w : σ → ℝ := ∑ b, u b • Pi.single (c b) 1
-    have hw : sumFibers σ f w = u := by
-      simp only [w, map_sum, map_smul, sumFibers, Fintype.linearCombination_apply_single, one_smul,
-        c, surjInv_eq hsurj]
+    have hw : FunOnFinite.linearMap ℝ ℝ (vertexMap σ f) w = u := by
+      simp only [w, map_sum, map_smul, FunOnFinite.linearMap_piSingle, c, surjInv_eq hsurj]
       exact (pi_eq_sum_univ' u).symm
     refine ⟨w, ?_, hw⟩
-    rw [SetLike.mem_coe, mem_singleParityCheckCode, ← sum_sumFibers (f := f), hw]
+    rw [SetLike.mem_coe, mem_singleParityCheckCode, ← hsum, hw]
     exact (mem_singleParityCheckCode ℝ _).1 hu
 
 /-- If `G'` maps onto the directions of the simplex on `σ` and `F'` is injective on those of its
-image, then the composite through `sumFibers` has the dimension of the image simplex as rank. -/
-private theorem finrank_range_comp_sumFibers {E E' : Type*} [NormedAddCommGroup E]
+image, then the composite through the map of coordinates has the dimension of the image simplex as
+rank. -/
+private theorem finrank_range_comp_linearMap_vertexMap {E E' : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup E'] [NormedSpace ℝ E'] {F' : (σ.image f → ℝ) →L[ℝ] E'}
     {G' : E →L[ℝ] (σ → ℝ)} (hF' : ∀ u, ∑ b, u b = 0 → F' u = 0 → u = 0)
     (hG' : G'.range = singleParityCheckCode ℝ σ) :
-    finrank ℝ (F' ∘L (sumFibers σ f).toContinuousLinearMap ∘L G').range =
-      (σ.image f).card - 1 := by
+    finrank ℝ (F' ∘L (FunOnFinite.linearMap ℝ ℝ (vertexMap σ f)).toContinuousLinearMap ∘L
+      G').range = (σ.image f).card - 1 := by
   -- The range is the image under `F'` of the directions of the image simplex.
-  have hrange : (F' ∘L (sumFibers σ f).toContinuousLinearMap ∘L G').range =
-      (F'.toLinearMap.domRestrict (singleParityCheckCode ℝ (σ.image f))).range := by
-    rw [LinearMap.range_domRestrict, ← map_sumFibers_singleParityCheckCode, ← hG',
-      ← LinearMap.range_comp, ← LinearMap.range_comp]
+  have hrange : (F' ∘L (FunOnFinite.linearMap ℝ ℝ (vertexMap σ f)).toContinuousLinearMap ∘L
+      G').range = (F'.toLinearMap.domRestrict (singleParityCheckCode ℝ (σ.image f))).range := by
+    rw [LinearMap.range_domRestrict, ← map_linearMap_vertexMap_singleParityCheckCode,
+      ← hG', ← LinearMap.range_comp, ← LinearMap.range_comp]
     exact congrArg LinearMap.range (LinearMap.ext fun _ ↦ rfl)
   rw [hrange, LinearMap.finrank_range_of_inj, finrank_singleParityCheckCode, Fintype.card_coe]
   exact injective_comp_subtypeL_singleParityCheckCode hF'
@@ -246,7 +236,8 @@ private theorem simplicialManifoldMap_aux (h₁ : IsSmoothTriangulation I n κ�
           (κ₁ '' range (faceInclusion K₁ σ)) y).range = (σ.val.image s).card - 1 := by
   set A := κ₁ '' range (faceInclusion K₁ σ)
   let G : M → σ.val → ℝ := fun y a ↦ (κ₁.symm y).val a
-  let L : (σ.val → ℝ) →L[ℝ] (σ.val.image s → ℝ) := (sumFibers σ.val s).toContinuousLinearMap
+  let L : (σ.val → ℝ) →L[ℝ] (σ.val.image s → ℝ) :=
+    (FunOnFinite.linearMap ℝ ℝ (vertexMap σ.val s)).toContinuousLinearMap
   obtain ⟨F, hFg, hF, hF'⟩ := isSimplexImmersion_iff.mp
     (isSmoothTriangulation_iff.mp h₂ ⟨σ.val.image s, s.map_face σ.property⟩)
   -- On `κ₁(σ)` the map is the coordinates of `κ₁⁻¹`, then `L`, then `F`.
@@ -256,7 +247,7 @@ private theorem simplicialManifoldMap_aux (h₁ : IsSmoothTriangulation I n κ�
     rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
     have hx : L (G (κ₁ (faceInclusion K₁ σ x))) =
         fun b : σ.val.image s ↦ (StandardSimplex.map x s).val b := by
-      rw [← sumFibers_coordinates]
+      rw [← linearMap_vertexMap_coordinates]
       simp only [G, L, Homeomorph.symm_apply_apply, faceInclusion_val,
         LinearMap.coe_toContinuousLinearMap']
     refine ⟨x, hx, ?_⟩
@@ -288,7 +279,7 @@ private theorem simplicialManifoldMap_aux (h₁ : IsSmoothTriangulation I n κ�
       (L.hasMFDerivAt.comp_hasMFDerivWithinAt y hGd) hmaps.subset_preimage).congr_mono heq
         (heq hy) subset_rfl
   rw [hd.mfderivWithin (h₁.uniqueMDiffOn_image_range_faceInclusion σ hcard y hy)]
-  exact finrank_range_comp_sumFibers (E := E) (E' := E') hF'inj hG'
+  exact finrank_range_comp_linearMap_vertexMap (E := E) (E' := E') hF'inj hG'
 
 /-- **A simplicial map of triangulated manifolds is as regular as the triangulations on every closed
 top simplex.** Let `κ₁` and `κ₂` be `Cⁿ` triangulations of `M` and `N`, `n ≤ ∞`, and `σ` a

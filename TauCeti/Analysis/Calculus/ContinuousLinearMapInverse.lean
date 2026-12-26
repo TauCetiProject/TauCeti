@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -203,30 +204,8 @@ namespace ContinuousLinearMap
 
 /-- Inversion is continuous on the set of invertible operators, also between incomplete spaces. -/
 theorem continuousOn_inverse :
-    ContinuousOn (inverse : (E →L[𝕜] F) → F →L[𝕜] E) {A | A.IsInvertible} := by
-  intro B hB
-  set c := ‖B.inverse‖
-  have hlim (C : ℝ) :
-      Tendsto (fun A : E →L[𝕜] F ↦ C * ‖A - B‖) (𝓝[{A | A.IsInvertible}] B) (𝓝 0) :=
-    tendsto_nhdsWithin_of_tendsto_nhds <| (Continuous.tendsto' (by fun_prop) _ _ (by simp))
-  -- Near `B` the inverses are bounded by `2 ‖B⁻¹‖`.
-  have hbound {A : E →L[𝕜] F} (hA : A.IsInvertible) :
-      ‖A.inverse - B.inverse‖ ≤ ‖A.inverse‖ * (c * ‖A - B‖) := by
-    rw [hA.inverse_sub_inverse hB, norm_sub_rev A B, mul_comm c]
-    exact (opNorm_comp_le _ _).trans
-      (mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _))
-  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ (hlim (2 * c * c))
-  filter_upwards [self_mem_nhdsWithin, (hlim c).eventually (gt_mem_nhds (one_half_pos (α := ℝ)))]
-    with A hA hAB
-  have h₁ := hbound hA
-  have h₂ : ‖A.inverse‖ ≤ 2 * c := by
-    have h₃ := mul_le_mul_of_nonneg_left hAB.le (norm_nonneg A.inverse)
-    have h₄ := norm_le_norm_sub_add A.inverse B.inverse
-    linarith
-  calc ‖A.inverse - B.inverse‖ ≤ ‖A.inverse‖ * (c * ‖A - B‖) := h₁
-    _ ≤ 2 * c * (c * ‖A - B‖) := by gcongr
-    _ = 2 * c * c * ‖A - B‖ := by ring
+    ContinuousOn (inverse : (E →L[𝕜] F) → F →L[𝕜] E) {A | A.IsInvertible} :=
+  fun _ hB ↦ continuousWithinAt_id.clm_inverse_of_eventually_isInvertible hB self_mem_nhdsWithin
 
 /-- Within the set of invertible operators, inversion has the derivative `H ↦ -B⁻¹ H B⁻¹` at `B`,
 also between incomplete spaces. -/

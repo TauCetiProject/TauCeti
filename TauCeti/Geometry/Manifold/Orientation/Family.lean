@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 
 /-!
 # Orientation behavior in smooth families
@@ -82,11 +83,8 @@ theorem isLocallyConstant_isOrientationPreservingAt
   have hc : ContinuousAt c a :=
     ((hF (a, x)).mfderiv (fun p y => F (p, y)) (fun _ => x)
       (m := 0) contMDiffAt_const (by simp)).continuousAt
-  have hcT (p : P) (hp : f p ∈ e'.baseSet) : c p = (T p hp : E →L[ℝ] E') := by
-    simp only [c, inTangentCoordinates]
-    rw [ContinuousLinearMap.inCoordinates_eq hx hp]
-    ext v
-    simp [T, ← hDc p, e, e']
+  have hcT (p : P) (hp : f p ∈ e'.baseSet) : c p = (T p hp : E →L[ℝ] E') :=
+    inTangentCoordinates_eq_continuousLinearEquivAt_trans (f := fun _ : P ↦ x) hx hp (D p) (hDc p)
   -- Relative to the derivative at `a`, the derivative starts at the identity,
   -- so its determinant stays positive near `a`.
   let K : P → E →L[ℝ] E := fun p => ((T a ha).symm : E' →L[ℝ] E).comp (c p)
