@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.WeilIndex.Signature
 public import TauCeti.NumberTheory.HilbertSymbol.Archimedean
-import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.BigOperators.Finset.Pairs.MapProd
 
 /-!
 # The real Weil index and the Hilbert symbol
@@ -145,33 +145,17 @@ theorem prod_normalizedWeilIndex {ι : Type*} [LinearOrder ι] (s : Finset ι)
     ∏ i ∈ s, normalizedWeilIndex c (a i) =
       normalizedWeilIndex c (∏ i ∈ s, a i) *
         ∏ i ∈ s, ∏ j ∈ s with i < j, ((TauCeti.hilbertSymbol (a i) (a j) : ℤ) : ℂ) := by
-  classical
-  -- Adding the largest index introduces just the Hilbert symbols pairing it with the old ones.
-  induction s using Finset.induction_on_max with
-  | empty => simp
-  | insert k s hmax ih =>
-    have hk : k ∉ s := fun h ↦ (lt_irrefl k) (hmax k h)
-    have hsymbol :
-        ((TauCeti.hilbertSymbol (∏ i ∈ s, a i) (a k) : ℤ) : ℂ) =
-          ∏ i ∈ s, ((TauCeti.hilbertSymbol (a i) (a k) : ℤ) : ℂ) := by
-      let f : ℝˣ →* ℤˣ :=
-        { toFun := fun x ↦ TauCeti.hilbertSymbol x (a k)
-          map_one' := by simp
-          map_mul' := fun x y ↦ by simp }
-      exact_mod_cast map_prod f a s
-    rw [Finset.prod_insert hk, Finset.prod_insert hk,
-      Finset.prod_prod_filter_lt_insert_of_forall_lt hmax,
-      mul_comm (a k), normalizedWeilIndex_mul_right, hsymbol, ih]
-    have hs : (∏ i ∈ s, ((TauCeti.hilbertSymbol (a i) (a k) : ℤ) : ℂ)) ^ 2 = 1 := by
-      rw [← Finset.prod_pow]
-      apply Finset.prod_eq_one
-      intro i _
-      rw [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]
-      simp
-    linear_combination -normalizedWeilIndex c (a k) *
-      normalizedWeilIndex c (∏ i ∈ s, a i) *
-      (∏ i ∈ s, ∏ j ∈ s with i < j,
-        ((TauCeti.hilbertSymbol (a i) (a j) : ℤ) : ℂ)) * hs
+  have h := Finset.map_prod_eq_prod_mul_prod_prod_lt (f := normalizedWeilIndex c)
+    (σ := fun a b ↦ ((TauCeti.hilbertSymbol a b : ℤ) : ℂ)) (by simp)
+    (normalizedWeilIndex_mul_right c) (fun b ↦ by simp) (fun a a' b ↦ by simp) s a
+  -- The Hasse product is a sign, so its square is `1`.
+  have hsign : (∏ i ∈ s, ∏ j ∈ s with i < j,
+      ((TauCeti.hilbertSymbol (a i) (a j) : ℤ) : ℂ)) ^ 2 = 1 := by
+    simp_rw [← Finset.prod_pow, ← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]
+    simp
+  linear_combination -(∏ i ∈ s, ∏ j ∈ s with i < j,
+    ((TauCeti.hilbertSymbol (a i) (a j) : ℤ) : ℂ)) * h -
+      (∏ i ∈ s, normalizedWeilIndex c (a i)) * hsign
 
 /-- Multiplying the normalized index by its denominator recovers the unnormalized index. -/
 theorem normalizedWeilIndex_mul_weilIndex (c a : ℝˣ) :

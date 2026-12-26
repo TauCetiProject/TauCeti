@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Quaternion.BrauerClass
 public import TauCeti.NumberTheory.HilbertSymbol.Pfister
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.Classification
 import Mathlib.NumberTheory.Padics.LocalField
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Cancellation
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 
@@ -41,6 +42,8 @@ Over `ℚ_2`, where `(-1, -1) = -1`, the anisotropic quaternary form is the sum 
   rank four is anisotropic exactly when it is the class of `<<a, b>>`.
 * `QuadraticForm.equivalent_of_finrank_eq_four_of_anisotropic`: two anisotropic quadratic forms on
   spaces of dimension four over `K` are isometric.
+* `QuadraticForm.equivalent_smul_of_finrank_eq_four_of_anisotropic`: an anisotropic quaternary form
+  is isometric to all its nonzero multiples.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_iff_hilbertSymbol_eq`: two quaternion algebras over
   `K` are isomorphic exactly when their Hilbert symbols agree.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_of_hilbertSymbol_eq_neg_one`: any two quaternion
@@ -178,6 +181,13 @@ theorem equivalent_of_finrank_eq_four_of_anisotropic {Q : QuadraticForm K V}
   exact RegularFormClass.eq_of_rank_eq_four_of_anisotropic (by rwa [rank_formClass])
     (by rwa [rank_formClass]) ((anisotropic_formClass Q _).mpr hQ)
     ((anisotropic_formClass R _).mpr hR)
+
+/-- **An anisotropic quaternary form is isometric to all its nonzero multiples.** -/
+theorem equivalent_smul_of_finrank_eq_four_of_anisotropic {Q : QuadraticForm K V}
+    (hV : Module.finrank K V = 4) (hQ : Q.Anisotropic) {t : K} (ht : t ≠ 0) :
+    Q.Equivalent (t • Q) :=
+  equivalent_of_finrank_eq_four_of_anisotropic hV hV hQ
+    ((QuadraticMap.anisotropic_smul_iff (IsUnit.mk0 t ht) Q).mpr hQ)
 
 end QuadraticForm
 
