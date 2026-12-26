@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Basic
+public import Mathlib.Analysis.RCLike.Lemmas
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
@@ -36,6 +38,9 @@ normed field, or a quaternionic module), pointwise scalar multiplication by `sta
 `MemLp` membership whenever `u : α → E` is almost-everywhere strongly measurable, without requiring
 any measurability hypothesis on `f` (`MeasureTheory.memLp_star_smul_of_memLp`,
 `MeasureTheory.memLp_star_smul_iff`).
+
+Over an `RCLike` field, a finite moment of a scalar measure is also a finite moment of its
+pushforward under conjugation (`MeasureTheory.Measure.memLp_id_map_star`).
 -/
 
 public section
@@ -206,5 +211,16 @@ theorem memLp_star_smul_iff {p : ℝ≥0∞} {f : α → 𝕜} {u : α → E}
     memLp_star_smul_of_memLp hu⟩
 
 end StarSMul
+
+namespace Measure
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ν : Measure 𝕜}
+
+/-- A finite scalar moment of a measure on `𝕜` is also a finite moment of its pushforward under
+conjugation. -/
+theorem memLp_id_map_star {r : ℝ≥0∞} (h : MemLp id r ν) : MemLp id r (ν.map star) :=
+  (memLp_map_measure_iff aestronglyMeasurable_id continuous_star.measurable.aemeasurable).2 h.star
+
+end Measure
 
 end MeasureTheory

@@ -12,6 +12,8 @@ public import TauCeti.Probability.RandomSums.Norm.Orthogonal
 public import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.Basic.Real.ConjExponents
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Star
+import TauCeti.MeasureTheory.Integral.Bochner.Star
 
 /-!
 # Finite first-order projection constants

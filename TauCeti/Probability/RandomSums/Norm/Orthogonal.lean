@@ -9,8 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.RandomSums.Norm
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.PiLp
+import TauCeti.MeasureTheory.Integral.Bochner.Star
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -28,10 +30,7 @@ same identity holds for repeated vectors in every normed space
 norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
 (`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`). Since the Euclidean norm does not see the
 phases of the coefficients, a centred law with finite second moment and its conjugate pushforward
-give the same random norm at moment two (`MeasureTheory.Measure.lawNorm_map_star_two`); the
-conjugate pushforward keeps the finite moments of the law
-(`MeasureTheory.Measure.memLp_id_map_star`) and conjugates its mean
-(`MeasureTheory.Measure.integral_map_star`).
+give the same random norm at moment two (`MeasureTheory.Measure.lawNorm_map_star_two`).
 With function coefficients, `MeasureTheory.eLpNorm_lawNorm_two_smul` identifies the spatial
 `L²` norm of this random `L²` norm with the `ℓ²` norm of the individual spatial `L²` norms,
 times the scalar law’s `L²` norm (the square root of its second moment).
@@ -97,20 +96,6 @@ theorem lawNorm_two_eq (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (x : ι �
     hν.eLpNorm_two_eq_ofReal_sqrt_integral, integral_norm_sum_smul_sq hν h0, PiLp.norm_eq_of_L2,
     Real.sqrt_mul (integral_nonneg fun _ ↦ sq_nonneg _), ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
   simp only [id_eq]
-
-omit [IsProbabilityMeasure ν] in
-/-- A finite scalar moment of a coefficient law is also a finite moment of its conjugate
-pushforward. -/
-theorem memLp_id_map_star {r : ℝ≥0∞} (h : MemLp id r ν) : MemLp id r (ν.map star) :=
-  (memLp_map_measure_iff aestronglyMeasurable_id continuous_star.measurable.aemeasurable).2 h.star
-
-omit [IsProbabilityMeasure ν] in
-/-- The mean of the conjugate pushforward of a coefficient law is the conjugate of its mean. -/
-theorem integral_map_star : ∫ z, z ∂(ν.map star) = conj (∫ z, z ∂ν) := by
-  rw [← Function.id_def, integral_map continuous_star.measurable.aemeasurable
-    aestronglyMeasurable_id]
-  simp only [id_eq, RCLike.star_def]
-  exact integral_conj
 
 /-- At moment two, a random sum in an inner product space has the same random norm for a
 centred coefficient law with finite second moment and for its conjugate pushforward. -/
