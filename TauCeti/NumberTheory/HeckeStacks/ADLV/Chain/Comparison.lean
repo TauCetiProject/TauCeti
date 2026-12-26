@@ -40,11 +40,11 @@ Iwahori–Weyl group, `d` is a translation, and `a` represents the Demazure prod
 ## Main results
 
 * `TauCeti.ADLV.bijOn_threeStepChains_affineDeligneLusztigPoints`: `X₁` and the points for `w₁AB`.
-* `TauCeti.ADLV.existsUnique_mem_threeStepChains_of_mem_right` and
+* `TauCeti.ADLV.existsUnique_mem_threeStepChains_of_mem_threeStepChainsRight` and
   `TauCeti.ADLV.exists_mem_threeStepChainsRight_of_mem`: the surjection `X₂ → X₃`.
 * `TauCeti.ADLV.image_threeStepChainsLeft`, in the file on chains: the surjection `X₄ → X₅`.
-* `TauCeti.ADLV.bijOn_twoStepChains_map_affineDeligneLusztigPoints`: `X₅` and the points for `ad`.
-* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_chains`: if there is a point for `ad`, then
+* `TauCeti.ADLV.bijOn_twoStepChains_affineDeligneLusztigPoints`: `X₅` and the points for `ad`.
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_nonempty`: if there is a point for `ad`, then
   there is one for `w₁AB`.
 
 ## References
@@ -83,8 +83,9 @@ theorem bijOn_threeStepChains_affineDeligneLusztigPoints (hAB : IsExactMul I A B
 `g₁ →_A g₃ → g₂ → F g₁` whose last two steps span the relative position of `cd` determines a unique
 chain `g₁ →_A g₃ →_c g₄ →_d F g₁` with the same `g₁` and `g₃`. For `X₂` and `X₃` this is applied to
 `σ(c)` and `σ(d)` in place of `c` and `d`. -/
-theorem existsUnique_mem_threeStepChains_of_mem_right {v w : H} (hcd : IsExactMul I c d)
-    {g₁ g₃ g₂ : H ⧸ I} (h : (g₁, g₃, g₂) ∈ threeStepChainsRight σ hI b A v w (c * d)) :
+theorem existsUnique_mem_threeStepChains_of_mem_threeStepChainsRight {v w : H}
+    (hcd : IsExactMul I c d) {g₁ g₃ g₂ : H ⧸ I}
+    (h : (g₁, g₃, g₂) ∈ threeStepChainsRight σ hI b A v w (c * d)) :
     ∃! g₄, (g₁, g₃, g₄) ∈ threeStepChains σ hI b A c d := by
   rw [mem_threeStepChainsRight_iff, mem_threeStepChains_iff] at h
   simpa only [mem_threeStepChains_iff, h.1.1, true_and] using hcd.existsUnique_relPosition_eq h.2
@@ -106,7 +107,7 @@ theorem exists_mem_threeStepChainsRight_of_mem {v w : H}
 
 /-- **The space `X₅`.** If the product `ad` is exact, then `(g₁, g₄) ↦ F⁻¹ g₁` is a bijection from
 the chains `g₁ →_{σ(a)} g₄ →_{σ(d)} F g₁` to the affine Deligne–Lusztig points for `ad`. -/
-theorem bijOn_twoStepChains_map_affineDeligneLusztigPoints (had : IsExactMul I a d) :
+theorem bijOn_twoStepChains_affineDeligneLusztigPoints (had : IsExactMul I a d) :
     Set.BijOn (fun x ↦ (F).symm x.1) (twoStepChains σ hI b (σ a) (σ d))
       (affineDeligneLusztigPoints (σ : H →* H) I b (a * d)) := by
   refine Set.BijOn.comp (t := affineDeligneLusztigPoints (σ : H →* H) I b (σ (a * d))) ?_
@@ -119,7 +120,7 @@ theorem bijOn_twoStepChains_map_affineDeligneLusztigPoints (had : IsExactMul I a
 `AB`, and of `c` and `d` be single double cosets. Let `σ(cd)` lie in the product of the double
 cosets of `B` and `σ(w₁)`, and let `σ(a)` lie in the product of those of `A` and `σ(c)`. If there is
 an affine Deligne–Lusztig point for `ad`, then there is one for `w₁AB`. -/
-theorem affineDeligneLusztigPoints_nonempty_of_chains (hI : I.map (σ : H →* H) = I)
+theorem affineDeligneLusztigPoints_nonempty_of_nonempty (hI : I.map (σ : H →* H) = I)
     (hAB : doubleCoset A I I * doubleCoset B I I ⊆ doubleCoset (A * B) I I)
     (hw : doubleCoset w₁ I I * doubleCoset (A * B) I I ⊆ doubleCoset (w₁ * (A * B)) I I)
     (hcd : doubleCoset c I I * doubleCoset d I I ⊆ doubleCoset (c * d) I I)

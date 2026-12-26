@@ -66,19 +66,21 @@ theorem relPosition_eq_mk_one_iff {p q : G ⧸ H} :
   induction q using QuotientGroup.induction_on with | _ g'
   rw [relPosition_mk_mk_eq_mk_iff, doubleCoset_one_self, SetLike.mem_coe, QuotientGroup.eq]
 
-/-- An isomorphism of groups carrying `H` onto `H'` carries cosets of `H` in the relative position
-of `w` to cosets of `H'` in the relative position of the image of `w`. -/
+/-- Let `e` be an isomorphism of groups carrying `H` onto `H'` and `K` onto `K'`. The images under
+`e` of a coset of `H` and a coset of `K` are in the relative position of `e w` exactly when the two
+cosets are in the relative position of `w`. -/
 @[simp]
 theorem relPosition_congrOfMapEq_eq_mk_iff {G' : Type*} [Group G'] (e : G ≃* G')
-    {H' : Subgroup G'} (h : H.map (e : G →* G') = H') {p q : G ⧸ H} {w : G} :
-    relPosition (QuotientGroup.congrOfMapEq e h p) (QuotientGroup.congrOfMapEq e h q) =
-      DoubleCoset.mk H' H' (e w) ↔ relPosition p q = DoubleCoset.mk H H w := by
-  subst h
+    {H' K' : Subgroup G'} (hH : H.map (e : G →* G') = H') (hK : K.map (e : G →* G') = K')
+    {p : G ⧸ H} {q : G ⧸ K} {w : G} :
+    relPosition (QuotientGroup.congrOfMapEq e hH p) (QuotientGroup.congrOfMapEq e hK q) =
+      DoubleCoset.mk H' K' (e w) ↔ relPosition p q = DoubleCoset.mk H K w := by
+  subst hH hK
   induction p using QuotientGroup.induction_on with | _ g
   induction q using QuotientGroup.induction_on with | _ g'
   rw [QuotientGroup.congrOfMapEq_mk, QuotientGroup.congrOfMapEq_mk, relPosition_mk_mk_eq_mk_iff,
-    relPosition_mk_mk_eq_mk_iff, ← map_inv, ← _root_.map_mul, Subgroup.coe_map]
-  exact mem_doubleCoset_image_iff e.injective w H H (g⁻¹ * g')
+    relPosition_mk_mk_eq_mk_iff, ← map_inv, ← _root_.map_mul, Subgroup.coe_map, Subgroup.coe_map]
+  exact mem_doubleCoset_image_iff e.injective w H K (g⁻¹ * g')
 
 /-- **Relative positions in a triangle.** Two cosets have an intermediate coset with prescribed
 relative positions `HuK` and `KvL` exactly when their own relative position is that of an element
@@ -219,11 +221,12 @@ theorem map_mul (h : IsExactMul I u v) {G' : Type*} [Group G'] {ι : G →* G'} 
       group]
     exact (Subgroup.mem_normalizer_iff''.mp hs _).mp (Subgroup.mem_map_of_mem ι hx')
 
-/-- An automorphism preserving `I` carries exact products to exact products. -/
-theorem map_mulEquiv (h : IsExactMul I u v) (σ : G ≃* G) (hσ : I.map (σ : G →* G) = I) :
-    IsExactMul I (σ u) (σ v) := by
-  simpa [hσ] using h.map_mul (ι := (σ : G →* G))
-    (((MonoidHom.ker_eq_bot_iff _).mpr σ.injective).trans_le bot_le) (one_mem _) (one_mem _)
+/-- An isomorphism of groups carrying `I` onto `I'` carries exact products with respect to `I` to
+exact products with respect to `I'`. -/
+theorem map_mulEquiv (h : IsExactMul I u v) {G' : Type*} [Group G'] (e : G ≃* G')
+    {I' : Subgroup G'} (he : I.map (e : G →* G') = I') : IsExactMul I' (e u) (e v) := by
+  simpa [he] using h.map_mul (ι := (e : G →* G'))
+    (((MonoidHom.ker_eq_bot_iff _).mpr e.injective).trans_le bot_le) (one_mem _) (one_mem _)
     (v' := v) (by simp)
 
 end IsExactMul

@@ -70,7 +70,7 @@ theorem affineDeligneLusztigPoints_nonempty_of_demazureMul {w₁ A B c d : T.Wey
   simp only [← QuotientGroup.mk_mul, affineDeligneLusztigPoints_mk, Subgroup.coe_mul] at h ⊢
   have hw' := (T.isExactMul_of_wordLength_mul (n := n₁) (m := nA * nB) hw).mul_subset
   rw [Subgroup.coe_mul] at hw'
-  refine ADLV.affineDeligneLusztigPoints_nonempty_of_chains hB
+  refine ADLV.affineDeligneLusztigPoints_nonempty_of_nonempty hB
     (T.isExactMul_of_wordLength_mul hAB).mul_subset hw'
     (T.isExactMul_of_wordLength_mul hcd).mul_subset ?_ ?_ h
   · -- The cell of `φ(cd) = Bφ(w₁)` occurs in the product of those of `B` and `φ(w₁)`.

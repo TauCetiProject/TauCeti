@@ -25,14 +25,16 @@ the space of triples and quadruples of flags with prescribed relative positions 
 There are two ways to change the labels of a chain. *Rotation* removes the first coset `q` and
 appends its image: from `q →ᵤ r →ᵥ F q` it makes `r →ᵥ F q →_{σ(u)} F r`. The last label is `σ(u)`,
 not `u`. *Forgetting* an intermediate coset between steps `u` and `v` leaves a single step, in the
-relative position of some element of `(IuI)(IvI)`; every such element occurs. If the product is
-exact in the sense of `DoubleCoset.IsExactMul`, for instance when `I` is an Iwahori subgroup and the
-lengths of `u` and `v` add, then the step is labelled by `u v` and nothing is lost.
+relative position of some element of `(IuI)(IvI)`; every such step arises in this way. If the
+product is exact in the sense of `DoubleCoset.IsExactMul`, for instance when `I` is an Iwahori
+subgroup and the lengths of `u` and `v` add, then the step is labelled by `u v` and nothing is lost.
 
 For chains with three steps whose first two or last two steps span a prescribed relative position
 `z`, there are the subsets `TauCeti.ADLV.threeStepChainsLeft` and
-`TauCeti.ADLV.threeStepChainsRight`. Forgetting the coset spanned maps them onto the chains with two
-steps, one of which is labelled by `z`.
+`TauCeti.ADLV.threeStepChainsRight`. If `z` lies in `(IuI)(IvI)`, forgetting the coset between the
+first two steps `u` and `v` maps the former onto the chains with two steps labelled by `z` and `w`.
+If `z` lies in `(IvI)(IwI)`, forgetting the coset between the last two steps `v` and `w` maps the
+latter onto those labelled by `u` and `z`. Without these conditions the subsets are empty.
 
 ## Main declarations
 
