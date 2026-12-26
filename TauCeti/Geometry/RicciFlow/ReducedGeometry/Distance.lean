@@ -271,6 +271,19 @@ theorem reducedDistance_eq_bot_iff {τ : ℝ} (hτ : 0 < τ) (hslab : Icc (T - �
         ((v.val / (2 * Real.sqrt τ) : ℝ) : EReal)) ⟨a, ha⟩
     exact EReal.coe_le_coe_iff.mp ((EReal.coe_toReal_le hne).trans hle)
 
+/-- A uniform scalar lower bound on the backward slab excludes negative infinite reduced
+distance, including when there is no competitor or the slab is invalid. -/
+theorem reducedDistance_ne_bot_of_scalar_lower_bound {τ R : ℝ}
+    (hR : ∀ t ∈ Icc (T - τ) T, ∀ z, R ≤ (g t).scalarCurvature z) :
+    reducedDistance I g S T p q τ ≠ ⊥ := by
+  by_cases hs : 0 < τ ∧ Icc (T - τ) T ⊆ S
+  swap
+  · rw [reducedDistance_eq_top_of_invalid_slab hs]
+    exact top_ne_bot
+  intro hbot
+  exact (reducedDistance_eq_bot_iff hs.1 hs.2).mp hbot
+    (bddBelow_reducedActionValues_of_scalar_lower_bound (Real.forall_Ioo_sub_sq_of_forall_Icc hR))
+
 /-- A nonempty action set with a real lower bound recovers the real normalized infimum. -/
 theorem reducedDistance_eq_coe_csInf_div {τ : ℝ} (hτ : 0 < τ)
     (hslab : Icc (T - τ) T ⊆ S)
