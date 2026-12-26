@@ -27,7 +27,8 @@ measurement gives a total operation `seqProd a b`, with `a` first.
   This includes ordered abelian groups. With ordered subtraction the supplement is `u - a`.
 * `TauCeti.SequentialEffectAlgebra` adds the Gudder–Greechie laws. The product is
   monotone in its second argument and bounded above by its first. The commutative
-  model `unitInterval` uses Mathlib's `Set.Icc.instCommMonoidWithZero` on `[0, 1]`.
+  model `SequentialEffectAlgebra.unitInterval` uses Mathlib's
+  `Set.Icc.instCommMonoidWithZero` on `[0, 1]`.
 
 ## References
 
@@ -123,7 +124,7 @@ noncomputable def orthocompl (a : E) : E :=
   (oplus_comm (orthocompl_orth a)).trans (oplus_orthocompl a)
 
 /-- A summand completes the other to one exactly when it is its orthocomplement. -/
-theorem oplus_eq_one_iff {a b : E} (h : Orth a b) : oplus h = 1 ↔ b = orthocompl a := by
+@[simp] theorem oplus_eq_one_iff {a b : E} (h : Orth a b) : oplus h = 1 ↔ b = orthocompl a := by
   constructor
   · exact fun heq ↦ (existsUnique_orthocompl a).choose_spec.2 b ⟨h, heq⟩
   · rintro rfl
@@ -136,6 +137,9 @@ theorem oplus_eq_one_iff {a b : E} (h : Orth a b) : oplus h = 1 ↔ b = orthocom
 /-- Orthocomplementation is injective. -/
 theorem orthocompl_injective : Function.Injective (orthocompl (E := E)) :=
   Function.Involutive.injective orthocompl_orthocompl
+
+@[simp] theorem orthocompl_inj {a b : E} : orthocompl a = orthocompl b ↔ a = b :=
+  orthocompl_injective.eq_iff
 
 @[simp] theorem orthocompl_one : orthocompl (1 : E) = 0 :=
   eq_zero_of_orth_one (orthocompl_orth 1)
@@ -164,6 +168,14 @@ theorem orthocompl_injective : Function.Injective (orthocompl (E := E)) :=
 /-- Zero can be added on the left. -/
 @[simp] theorem orth_zero_left (a : E) : Orth 0 a :=
   orth_symm (orth_zero_right a)
+
+@[simp] theorem orth_one_iff {a : E} : Orth a 1 ↔ a = 0 := by
+  refine ⟨eq_zero_of_orth_one, ?_⟩
+  rintro rfl
+  exact orth_zero_left 1
+
+@[simp] theorem one_orth_iff {a : E} : Orth 1 a ↔ a = 0 :=
+  Iff.trans ⟨orth_symm, orth_symm⟩ orth_one_iff
 
 /-- Zero is a right identity. -/
 @[simp] theorem oplus_zero (a : E) : oplus (orth_zero_right a) = a := by
@@ -195,6 +207,12 @@ theorem oplus_right_cancel {a b c : E} (hac : Orth a c) (hbc : Orth b c)
   rintro rfl
   exact oplus_zero a
 
+/-- A sum equals its second summand precisely when the first vanishes. -/
+@[simp] theorem oplus_eq_right {a b : E} (h : Orth a b) : oplus h = b ↔ a = 0 := by
+  refine ⟨fun heq ↦ oplus_right_cancel h (orth_zero_left b) (heq.trans (zero_oplus b).symm), ?_⟩
+  rintro rfl
+  exact zero_oplus b
+
 /-- An orthogonal sum vanishes precisely when both summands vanish. -/
 @[simp] theorem oplus_eq_zero_iff {a b : E} (h : Orth a b) :
     oplus h = 0 ↔ a = 0 ∧ b = 0 := by
@@ -214,33 +232,33 @@ def le (a b : E) : Prop :=
 theorem le_iff_exists_oplus {a b : E} : le a b ↔ ∃ c : E, ∃ h : Orth a c, oplus h = b :=
   (Iff.rfl)
 
-@[simp] theorem le_refl (a : E) : le a a :=
+@[simp] protected theorem le_refl (a : E) : le a a :=
   ⟨0, orth_zero_right a, oplus_zero a⟩
 
-theorem le_trans {a b c : E} (hab : le a b) (hbc : le b c) : le a c := by
+protected theorem le_trans {a b c : E} (hab : le a b) (hbc : le b c) : le a c := by
   obtain ⟨x, hax, rfl⟩ := hab
   obtain ⟨y, hby, rfl⟩ := hbc
   exact ⟨_, orth_oplus_of_oplus_orth hax hby, (oplus_assoc hax hby).symm⟩
 
-theorem le_antisymm {a b : E} (hab : le a b) (hba : le b a) : a = b := by
+protected theorem le_antisymm {a b : E} (hab : le a b) (hba : le b a) : a = b := by
   obtain ⟨x, hax, rfl⟩ := hab
   obtain ⟨y, hby, heq⟩ := hba
   have hxy := (oplus_eq_left _).mp ((oplus_assoc hax hby).symm.trans heq)
   exact ((oplus_eq_left hax).mpr ((oplus_eq_zero_iff _).mp hxy).1).symm
 
-@[simp] theorem zero_le (a : E) : le 0 a :=
+@[simp] protected theorem zero_le (a : E) : le 0 a :=
   ⟨a, orth_zero_left a, zero_oplus a⟩
 
-@[simp] theorem le_one (a : E) : le a 1 :=
+@[simp] protected theorem le_one (a : E) : le a 1 :=
   ⟨orthocompl a, orth_orthocompl a, oplus_orthocompl a⟩
 
 /-- The partial order by extension, available locally without overriding an existing order. -/
 @[instance_reducible]
 def toPartialOrder : PartialOrder E where
   le := le
-  le_refl := le_refl
-  le_trans _ _ _ := le_trans
-  le_antisymm _ _ := le_antisymm
+  le_refl := EffectAlgebra.le_refl
+  le_trans _ _ _ := EffectAlgebra.le_trans
+  le_antisymm _ _ := EffectAlgebra.le_antisymm
 
 /-- Order notation for the induced partial order denotes extension. -/
 theorem toPartialOrder_le {a b : E} : (letI : PartialOrder E := toPartialOrder; a ≤ b) ↔ le a b :=
@@ -252,16 +270,16 @@ def toBoundedOrder : @BoundedOrder E toPartialOrder.toLE :=
   letI : LE E := toPartialOrder.toLE
   { bot := 0
     top := 1
-    bot_le := zero_le
-    le_top := le_one }
+    bot_le := EffectAlgebra.zero_le
+    le_top := EffectAlgebra.le_one }
 
 section Bounds
 
 attribute [local instance] toPartialOrder toBoundedOrder
 
-@[simp] theorem bot_eq_zero : (⊥ : E) = 0 := (rfl)
+@[simp] protected theorem bot_eq_zero : (⊥ : E) = 0 := (rfl)
 
-@[simp] theorem top_eq_one : (⊤ : E) = 1 := (rfl)
+@[simp] protected theorem top_eq_one : (⊤ : E) = 1 := (rfl)
 
 end Bounds
 
@@ -297,6 +315,12 @@ theorem le_iff_orth_orthocompl {a b : E} : le a b ↔ Orth a (orthocompl b) := b
 theorem orthocompl_le_orthocompl {a b : E} (hab : le a b) :
     le (orthocompl b) (orthocompl a) :=
   orth_iff_le_orthocompl.mp (orth_of_le_right (orthocompl_orth b) hab)
+
+/-- Comparing two orthocomplements reverses the original inequality. -/
+@[simp] theorem orthocompl_le_orthocompl_iff {a b : E} :
+    le (orthocompl a) (orthocompl b) ↔ le b a :=
+  ⟨fun h ↦ by simpa only [orthocompl_orthocompl] using orthocompl_le_orthocompl h,
+    orthocompl_le_orthocompl⟩
 
 end Basic
 
@@ -440,7 +464,7 @@ theorem seqProd_right_mono (a : E) {b c : E} (hbc : le b c) :
 
 /-- The sequential product lies below the first effect. -/
 @[simp] theorem seqProd_le_left (a b : E) : le (seqProd a b) a := by
-  simpa only [seqProd_one] using seqProd_right_mono a (le_one b)
+  simpa only [seqProd_one] using seqProd_right_mono a (EffectAlgebra.le_one b)
 
 /-- For commuting effects the product also lies below the second effect. -/
 theorem seqProd_le_right_of_comm {a b : E} (h : seqProd a b = seqProd b a) :
@@ -458,7 +482,7 @@ variable (R : Type*) [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
 /-- On the unit interval of an ordered commutative semiring with order cancellation
 and additive differences for comparable elements, the sequential product is multiplication. -/
 @[instance_reducible]
-def unitInterval : SequentialEffectAlgebra (Set.Icc (0 : R) 1) where
+protected def unitInterval : SequentialEffectAlgebra (Set.Icc (0 : R) 1) where
   __ := interval (zero_le_one (α := R))
   seqProd := (· * ·)
   orth_seqProd a {b c} hbc := by
@@ -478,19 +502,19 @@ def unitInterval : SequentialEffectAlgebra (Set.Icc (0 : R) 1) where
 
 /-- The underlying effect algebra is the interval model with upper endpoint one. -/
 @[simp] theorem unitInterval_toEffectAlgebra :
-    (unitInterval R).toEffectAlgebra = interval (zero_le_one (α := R)) :=
+    (SequentialEffectAlgebra.unitInterval R).toEffectAlgebra = interval (zero_le_one (α := R)) :=
   (rfl)
 
 /-- The sequential product in the unit interval is its existing multiplication. -/
 @[simp] theorem unitInterval_seqProd (a b : Set.Icc (0 : R) 1) :
-    @seqProd _ (unitInterval R) a b = a * b :=
+    @seqProd _ (SequentialEffectAlgebra.unitInterval R) a b = a * b :=
   (rfl)
 
 end UnitInterval
 
 -- Ordinary addition can fail to give an effect even though the product is defined.
 example :
-    letI := unitInterval ℝ
+    letI := SequentialEffectAlgebra.unitInterval ℝ
     let a : Set.Icc (0 : ℝ) 1 := ⟨3 / 4, by norm_num, by norm_num⟩
     let b : Set.Icc (0 : ℝ) 1 := ⟨1 / 2, by norm_num, by norm_num⟩
     ¬ Orth a b ∧ (seqProd a b).val = 3 / 8 := by
