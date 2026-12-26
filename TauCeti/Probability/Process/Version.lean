@@ -7,13 +7,16 @@ module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Topology.Metrizable.Basic
+public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Sequences
 import TauCeti.Probability.Process.Indistinguishable
+import TauCeti.Topology.Order.Cadlag
 
 /-!
-# Everywhere-continuous measurable versions of stochastic processes
+# Measurable versions of stochastic processes with continuous or càdlàg paths
 
 Raw filtrations (`MeasureTheory.Filtration.natural`) and pathwise hitting-time arguments on
 incomplete measurable spaces need fixed-time evaluations that are strongly measurable everywhere
@@ -23,6 +26,12 @@ pseudometrizable state space, `TauCeti.Probability.exists_stronglyMeasurable_con
 indistinguishable versions (optionally pinning `Y t₀ ω = e₀` everywhere when `X t₀ =ᵐ[P] e₀`).
 Consequently (`TauCeti.Probability.aestronglyMeasurable_uncurry_of_ae_continuous`) a process with
 almost surely continuous paths is jointly almost everywhere strongly measurable in time and outcome.
+
+On a complete filtration, a strongly adapted process with almost surely càdlàg paths is
+indistinguishable from a strongly adapted process all of whose paths are càdlàg
+(`MeasureTheory.StronglyAdapted.exists_isCadlag_indist`). It is the original process set to a
+constant outside an almost sure event known at every time
+(`TauCeti.Probability.exists_measurableSet_isCadlag_indicator`).
 -/
 
 public section
@@ -108,3 +117,33 @@ theorem aestronglyMeasurable_uncurry_of_ae_continuous {T : Type*} [TopologicalSp
     hYm).aestronglyMeasurable.congr (hYX.uncurry_ae_eq_prod μ)
 
 end TauCeti.Probability
+
+section Cadlag
+
+variable {ι Ω E : Type*} {m : MeasurableSpace Ω} [Preorder ι] [TopologicalSpace ι]
+  [TopologicalSpace E] {P : Measure Ω} {ℱ : Filtration ι m} {X : ι → Ω → E}
+
+/-- On a complete filtration, the event that the path of a process is càdlàg is known at every time
+if it is almost sure, and the process set to `0` outside this event has càdlàg paths. -/
+theorem TauCeti.Probability.exists_measurableSet_isCadlag_indicator [ℱ.IsComplete P]
+    [Zero E] (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
+    ∃ G : Set Ω, (∀ t, MeasurableSet[ℱ t] G) ∧ (∀ ω, IsCadlag fun t ↦ G.indicator (X t) ω) ∧
+      (fun t ↦ G.indicator (X t)) ≡ᵐ[P] X := by
+  exact ⟨{ω | IsCadlag (X · ω)},
+    fun t ↦ .of_compl (Filtration.IsComplete.measurableSet_of_null hc t),
+    fun ω ↦ TauCeti.isCadlag_indicator fun hω ↦ hω,
+    hc.mono fun ω hω t ↦ indicator_of_mem hω _⟩
+
+/-- On a complete filtration, a strongly adapted process with almost surely càdlàg paths is
+indistinguishable from a strongly adapted process all of whose paths are càdlàg. -/
+theorem MeasureTheory.StronglyAdapted.exists_isCadlag_indist [ℱ.IsComplete P]
+    (hX : StronglyAdapted ℱ X) (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
+    ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧ Y ≡ᵐ[P] X := by
+  rcases isEmpty_or_nonempty E with hE | ⟨⟨e⟩⟩
+  · exact ⟨X, hX, fun ω ↦ (continuous_of_const fun _ _ ↦ Subsingleton.elim _ _).isCadlag, .rfl⟩
+  let : Zero E := ⟨e⟩
+  obtain ⟨G, hG, hGc, hGX⟩ :=
+    TauCeti.Probability.exists_measurableSet_isCadlag_indicator (ℱ := ℱ) hc
+  exact ⟨_, fun t ↦ (hX t).indicator (hG t), hGc, hGX⟩
+
+end Cadlag

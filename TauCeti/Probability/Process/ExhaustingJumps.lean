@@ -12,6 +12,7 @@ public import TauCeti.Topology.Order.Cadlag.LargeJumps
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Probability.Process.Version
 import TauCeti.Topology.Order.LeftStep
 
 /-!
