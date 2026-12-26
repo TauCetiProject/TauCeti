@@ -286,7 +286,8 @@ theorem exists_monic_monomial_sub_monomial_sub_C {σ : Type u} [Finite σ] [Comm
     exact Fin.zero_le _
   have : WellFoundedGT σ := Finite.to_wellFoundedGT
   let o : MonomialOrder σ := .lex
-  have hed : e ≺[o] d := Finsupp.Lex.lt_iff.2 ⟨i, fun j hj ↦ absurd (hi j) hj.not_ge, h⟩
+  have hed : e ≺[o] d :=
+    lex_lt_iff.2 (Finsupp.Lex.lt_iff.2 ⟨i, fun j hj ↦ absurd (hi j) hj.not_ge, h⟩)
   have hdeg := o.degree_monomial_sub_monomial_of_lt (one_ne_zero' R) b hed
   have hC : o.degree (C c) ≺[o] o.degree (monomial d 1 - monomial e b) := by
     rw [o.degree_C, hdeg, map_zero, o.toSyn_lt_iff_ne_zero]

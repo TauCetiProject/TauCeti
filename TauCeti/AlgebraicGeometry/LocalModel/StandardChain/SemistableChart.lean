@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Columns
-public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankOne
+public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Rank.One
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable
 import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget

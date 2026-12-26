@@ -30,6 +30,7 @@ the cycle are `π`, with coordinate ring `Matrix.CyclicCoordinateRing O r (Fin q
 
 ## The proof
 
+For the empty chain, `r = 0`, there is no condition, and the coordinate ring is `O`. Let `r ≥ 1`.
 Over a local `O`-algebra `A`, every `F_i` is the kernel of a map `A^h → A^q` with columns
 `U_i(k)`, and compatibility with the `i`th transition says that `D_i(k) U_i(k) = C_i U_{i+1}(k)` for
 a square matrix `C_i`, where `D_i(k)` is `π` if `i` is the unique step `s(k)` that rescales the

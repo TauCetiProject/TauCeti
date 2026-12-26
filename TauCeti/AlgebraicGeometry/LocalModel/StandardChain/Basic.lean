@@ -45,9 +45,9 @@ lattice chain and the minuscule cocharacter with weight-one subspaces of rank `h
 flatness over `O` is reduced to a statement about `r` matrices of size `q` in
 `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.CyclicMatrix`
 (`TauCeti.AlgebraicGeometry.flat_standardChainScheme_hom_of_flat`), and proved for `q = 1` in
-`TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankOne`
+`TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Rank.One`
 (`TauCeti.AlgebraicGeometry.flat_standardChainScheme_one_hom`) and for `q = r = 2` in
-`TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankTwo`
+`TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Rank.Two`
 (`TauCeti.AlgebraicGeometry.flat_standardChainScheme_two_hom_fin_two`). For every `q` the scheme is
 universally generalizing over `O`, and flat over a discrete valuation ring if its special fibre is
 reduced, by `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Generalizing`

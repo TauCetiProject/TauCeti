@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Dual
 import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Basic
-import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankOne
+import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Rank.One
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
