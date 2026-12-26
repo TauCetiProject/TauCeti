@@ -12,11 +12,14 @@ public import TauCeti.AlgebraicGeometry.RelativeSpec.Counit
 public import TauCeti.AlgebraicGeometry.RelativeSpec.MorphismProperties
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.RingTheory.Etale.Equalizer
+import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Sites.Canonical
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Quotients of finite étale schemes by finite groups
@@ -298,10 +301,8 @@ theorem comp_quotientπ_hom_left_eq_iff {T : Scheme.{u}}
           U.ι ≫ x₂ := by
   refine ⟨fun h t ↦ ?_, fun h ↦ ?_⟩
   · -- the two points differ by some `g` over a field-valued point `z` at `t`
-    obtain ⟨K, _, z, p, rfl⟩ : ∃ (K : Type u) (_ : Field K) (z : Spec (.of K) ⟶ T)
-        (p : Spec (.of K)), z p = t :=
-      ⟨T.residueField t, inferInstance, T.fromSpecResidueField t, default,
-        Scheme.fromSpecResidueField_apply _ _⟩
+    let z := T.fromSpecAlgebraicClosure t
+    obtain ⟨p⟩ : Nonempty (Spec (.of (AlgebraicClosure (T.residueField t)))) := inferInstance
     obtain ⟨g, hg⟩ := exists_comp_map_eq_of_comp_quotientπ_eq F
       (x₁ := z ≫ x₁) (x₂ := z ≫ x₂) (by rw [Category.assoc, Category.assoc, h])
     have hS : x₂ ≫ (F.obj (SingleObj.star G)).obj.hom =
@@ -316,11 +317,11 @@ theorem comp_quotientπ_hom_left_eq_iff {T : Scheme.{u}}
     have hv : v ≫ y₁ = v ≫ y₂ := by
       ext1
       simpa [v, y₁, y₂] using hg
-    refine ⟨(equalizer.ι y₁ y₂).left.opensRange, g, ⟨(equalizer.lift v hv).left p, ?_⟩, ?_⟩
-    · rw [← Scheme.Hom.comp_apply, ← Over.comp_left, equalizer.lift_ι]
-      simp [v]
-    · rw [← cancel_epi (equalizer.ι y₁ y₂).left.isoOpensRange.hom]
-      simpa [y₁, y₂] using congrArg (·.left) (equalizer.condition y₁ y₂)
+    obtain ⟨U, ht, hU⟩ := TauCeti.AlgebraicGeometry.exists_opens_ι_comp_left_eq y₁ y₂ (y := t)
+      ⟨(equalizer.lift v hv).left p, by
+        rw [← Scheme.Hom.comp_apply, ← Over.comp_left, equalizer.lift_ι]
+        exact T.fromSpecAlgebraicClosure_apply t p⟩
+    exact ⟨U, g, ht, by simpa [y₁, y₂] using hU⟩
   · refine Scheme.hom_ext_of_forall _ _ fun t ↦ ?_
     obtain ⟨U, g, ht, hg⟩ := h t
     have hπ : (F.map (X := SingleObj.star G) (Y := SingleObj.star G) g).hom.left ≫
@@ -412,9 +413,8 @@ theorem exists_representableBy_quotient {Q : (Over S)ᵒᵖ ⥤ Type w}
   have hU : (Sieve.overEquiv T).symm (Sieve.ofArrows _ fun t ↦ (U t).ι) ∈
       (Scheme.fppfTopology.over S) T :=
     Scheme.fppfTopology.overEquiv_symm_mem_over _ _ <|
-      Scheme.zariskiTopology_le_fppfTopology _ <| Scheme.Cover.mem_grothendieckTopology <|
-        T.left.openCoverOfIsOpenCover U <| .mk <| eq_top_iff.2 fun t _ ↦
-          TopologicalSpace.Opens.mem_iSup.2 ⟨t, ht t⟩
+      Scheme.ofArrows_opens_mem_fppfTopology U <|
+        (TopologicalSpace.Opens.iSup_eq_top_iff_forall_exists_mem U).2 fun t ↦ ⟨t, ht t⟩
   refine (hQ _ hU).ext fun V f hf ↦ ?_
   obtain ⟨t, a, ha⟩ := Sieve.ofArrows.exists ((Sieve.overEquiv_symm_iff _ f).1 hf)
   have hfg : f ≫ y₁ ≫ (F.map (X := SingleObj.star G) (Y := SingleObj.star G) (g t)).hom =

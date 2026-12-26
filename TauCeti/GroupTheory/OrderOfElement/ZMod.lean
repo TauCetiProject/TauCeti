@@ -30,7 +30,8 @@ subgroup `zmultiples p`. For elements of infinite order the counterpart is
 * `TauCeti.zmodEquivZMultiples`: `ZMod n ≃+ zmultiples p` for an element `p` of order `n`, sending
   `1` to `p`.
 * `Subgroup.zpowers_eq_zpowers_iff_exists_units`: for `x ^ n = 1` with `n ≠ 0`, the generators of
-  the subgroup of powers of `x` are the powers of `x` by the units of `ZMod n`.
+  the subgroup of powers of `x` are the powers of `x` by the units of `ZMod n`. The additive form is
+  `AddSubgroup.zmultiples_eq_zmultiples_iff_exists_units`.
 -/
 
 public section
@@ -83,7 +84,8 @@ end TauCeti
 /-- Let `x` be an element of a group with `x ^ n = 1`, where `n ≠ 0`. The elements generating the
 same subgroup as `x` are the powers of `x` by the units of `ZMod n`. Here `n` need not be the order
 of `x`. -/
-@[to_additive /-- Let `x` be an element of an additive group with `n • x = 0`, where `n ≠ 0`. The
+@[to_additive AddSubgroup.zmultiples_eq_zmultiples_iff_exists_units
+/-- Let `x` be an element of an additive group with `n • x = 0`, where `n ≠ 0`. The
 elements generating the same subgroup as `x` are the multiples of `x` by the units of `ZMod n`. Here
 `n` need not be the order of `x`. -/]
 theorem Subgroup.zpowers_eq_zpowers_iff_exists_units {G : Type*} [Group G] {n : ℕ} [NeZero n]

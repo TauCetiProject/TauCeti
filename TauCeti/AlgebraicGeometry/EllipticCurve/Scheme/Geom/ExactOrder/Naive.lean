@@ -168,10 +168,8 @@ theorem IsOfExactOrder.exists_opens_ι_comp_eq_zpow
       U.ι ≫ Q.left = U.ι ≫ (P ^ (a.val.cast : ℤ)).left := by
   -- on the fibre over `s` the two points are unit multiples of each other
   obtain ⟨a, ha⟩ : ∃ a : (ZMod N)ˣ, Q.left s = (P ^ (a.val.cast : ℤ)).left s := by
-    obtain ⟨K, _, t, p, rfl⟩ : ∃ (K : Type u) (_ : Field K) (t : Spec (.of K) ⟶ S)
-        (p : Spec (.of K)), t p = s :=
-      ⟨S.residueField s, inferInstance, S.fromSpecResidueField s, default,
-        Scheme.fromSpecResidueField_apply _ _⟩
+    let t := S.fromSpecAlgebraicClosure s
+    obtain ⟨p⟩ : Nonempty (Spec (.of (AlgebraicClosure (S.residueField s)))) := inferInstance
     have hg := E.isPullback_baseChange t
     have h0 : (E.baseChange t).zero ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _ =
         t ≫ E.zero := by simp
@@ -181,15 +179,15 @@ theorem IsOfExactOrder.exists_opens_ι_comp_eq_zpow
     refine ⟨a, ?_⟩
     rw [← map_zpow] at ha
     have hp := congrArg (fun R ↦ (R.left ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _) p) ha
-    simpa only [pointsPullback_left_comp, Scheme.Hom.comp_apply] using hp
+    simpa only [pointsPullback_left_comp, Scheme.Hom.comp_apply, t,
+      Scheme.fromSpecAlgebraicClosure_apply] using hp
   -- `Q` and `aP` are killed by `N`, so they agree on an open subscheme
   have hQN := (hP.of_multiplesDivisor_eq h).comp_mulBy_eq_one
   have hPN := (hP.zpow (m := a.val.cast) (by simp)).comp_mulBy_eq_one
   have := E.isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one (by exact_mod_cast hN) hQN hPN
-  refine ⟨(equalizer.ι Q (P ^ (a.val.cast : ℤ))).left.opensRange, a,
-    (range_equalizer_ι_left_of_section Q _).ge ha, ?_⟩
-  rw [← cancel_epi (equalizer.ι Q (P ^ (a.val.cast : ℤ))).left.isoOpensRange.hom]
-  simpa using congrArg (·.left) (equalizer.condition Q (P ^ (a.val.cast : ℤ)))
+  obtain ⟨U, hs, hU⟩ := exists_opens_ι_comp_left_eq Q (P ^ (a.val.cast : ℤ))
+    ((range_equalizer_ι_left_of_section Q _).ge ha)
+  exact ⟨U, a, hs, hU⟩
 
 end Base
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Quotient
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
-public import TauCeti.CategoryTheory.Aut.Representable
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
 
 /-!
@@ -31,12 +30,13 @@ finite group (`ModuliProblem.RelRepData.fppfQuotient`). The action of `G` need n
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsFppfQuotient ρ ψ`: `ψ` exhibits its target as the fppf
   quotient of its source by the action `ρ`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.autRep`: the action of the automorphisms of a
-  relatively representable moduli problem on the representing schemes.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.finiteEtaleAction`: the action of a group on
   the finite étale schemes representing a moduli problem.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.fppfQuotient`: the fppf quotient is
   represented by the quotients of the representing schemes.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.fppfQuotientπ`: the projection from
+  `𝒫_{E/S}` to its quotient. It is `FiniteEtaleScheme.quotientπ` (`fppfQuotientπ_comp_eqToHom`), so
+  it is invariant under `G` (`autRep_hom_comp_fppfQuotientπ`).
 
 ## References
 
@@ -80,20 +80,6 @@ namespace RelRepData
 
 variable (D : P.RelRepData)
 
-/-- **Automorphisms of a moduli problem act on the representing schemes.** An automorphism `σ` of a
-relatively representable problem `𝒫` induces the automorphism of the `S`-scheme `𝒫_{E/S}` which
-sends the point of a structure `α` to the point of `σ α` (`homEquiv_comp_autRep_hom`). -/
-noncomputable def autRep (X : EllObj B) : Aut P →* Aut (D.rep X) :=
-  (D.representableBy X).autMulEquiv.toMonoidHom.comp
-    (((Functor.whiskeringLeft _ _ _).obj X.baseChangeFunctor.op).mapAut P)
-
-/-- The automorphism of `𝒫_{E/S}` attached to `σ` acts on points as `σ` acts on structures. -/
-@[simp]
-theorem homEquiv_comp_autRep_hom (X : EllObj B) (σ : Aut P) {T : Over X.base} (y : T ⟶ D.rep X) :
-    (D.representableBy X).homEquiv (y ≫ (D.autRep X σ).asIso.hom) =
-      σ.asIso.hom.app _ ((D.representableBy X).homEquiv y) :=
-  (D.representableBy X).homEquiv_comp_autMulEquiv_hom _ y
-
 variable [∀ X, IsFinite (D.rep X).hom] [∀ X, Etale (D.rep X).hom] (ρ : G →* Aut P)
 
 /-- **The action of `G` on the representing scheme.** If `𝒫` is finite étale over `Ell/B`, an
@@ -136,10 +122,7 @@ private theorem exists_representableBy_quotient (h : IsFppfQuotient ρ ψ) (X : 
   -- `(P.fibre X).obj (op T)` is `P.obj` of the base change of `X` to `T` by definition, and in the
   -- same way for `Q` and for restriction maps; `hψ`, `hR` and `hρ` record the formulas for `P` and
   -- `Q` which are used below for the points `y` of the scheme representing `P`
-  have hψ {T : Over X.base} (y : T ⟶ D.rep X) :
-      (Q.fibre X).map y.op (ψ.app _ (D.universal X)) = ψ.app _ (R.homEquiv y) := by
-    rw [R.homEquiv_eq y, D.representableBy_homEquiv_id]
-    exact (NatTrans.naturality_apply ψ (X.baseChangeFunctor.map y).op (D.universal X)).symm
+  have hψ {T : Over X.base} (y : T ⟶ D.rep X) := D.fibre_map_app_universal ψ X y
   have hR {T T' : Over X.base} (f : T' ⟶ T) (y : T ⟶ D.rep X) :
       R.homEquiv (f ≫ y) = P.map (X.baseChangeFunctor.map f).op (R.homEquiv y) :=
     R.homEquiv_comp f y
@@ -194,6 +177,22 @@ noncomputable def fppfQuotientπ (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
     D.rep X ⟶ (D.fppfQuotient h).rep X :=
   (FiniteEtaleScheme.quotientπ (D.finiteEtaleAction ρ X)).hom
 
+/-- The projection `𝒫_{E/S} ⟶ 𝒫_{E/S} / G` is the quotient map `FiniteEtaleScheme.quotientπ` of
+finite étale `S`-schemes, under the identification `fppfQuotient_rep` of the targets. -/
+theorem fppfQuotientπ_comp_eqToHom (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
+    D.fppfQuotientπ h X ≫ eqToHom (D.fppfQuotient_rep h X) =
+      (FiniteEtaleScheme.quotientπ (D.finiteEtaleAction ρ X)).hom :=
+  -- `fppfQuotient_rep` holds by definition, so `eqToHom` is the identity
+  Category.comp_id _
+
+/-- **The projection to the quotient is invariant** under the action of `G` on `𝒫_{E/S}`. -/
+@[reassoc (attr := simp)]
+theorem autRep_hom_comp_fppfQuotientπ (h : IsFppfQuotient ρ ψ) (X : EllObj B) (g : G) :
+    (D.autRep X (ρ g)).asIso.hom ≫ D.fppfQuotientπ h X = D.fppfQuotientπ h X := by
+  rw [← cancel_mono (eqToHom (D.fppfQuotient_rep h X)), Category.assoc,
+    fppfQuotientπ_comp_eqToHom, ← finiteEtaleAction_map_hom]
+  exact congrArg (·.hom) (FiniteEtaleScheme.map_quotientπ (D.finiteEtaleAction ρ X) g)
+
 /-- **The projection to the quotient induces `ψ` on points**: if a point `y` of `𝒫_{E/S}`
 corresponds to a `𝒫`-structure `α`, its image in `𝒫_{E/S} / G` corresponds to `ψ α`. -/
 @[simp]
@@ -203,9 +202,8 @@ theorem fppfQuotient_homEquiv_comp_fppfQuotientπ (h : IsFppfQuotient ρ ψ) (X 
       ψ.app _ ((D.representableBy X).homEquiv y) := by
   have hc : ((D.fppfQuotient h).representableBy X).homEquiv (D.fppfQuotientπ h X) =
       ψ.app _ (D.universal X) := (D.exists_representableBy_quotient h X).choose_spec
-  rw [Functor.RepresentableBy.homEquiv_comp, hc, (D.representableBy X).homEquiv_eq y,
-    D.representableBy_homEquiv_id]
-  exact (NatTrans.naturality_apply ψ (X.baseChangeFunctor.map y).op (D.universal X)).symm
+  rw [Functor.RepresentableBy.homEquiv_comp, hc]
+  exact D.fibre_map_app_universal ψ X y
 
 instance isFinite_fppfQuotientπ_left (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
     IsFinite (D.fppfQuotientπ h X).left :=
@@ -263,8 +261,9 @@ theorem IsFppfQuotient.exists_isFinite_etale_surjective_app_eq [Finite G] {ρ : 
   · exact hb ▸ (inferInstance : Etale (pullback.fst z.left π.left))
   · exact hb ▸ (inferInstance : Surjective (pullback.fst z.left π.left))
   · refine (D.fppfQuotient_homEquiv_comp_fppfQuotientπ h X b).symm.trans ?_
-    rw [hab, R.homEquiv_comp, ← X.baseChangeFunctor_map_baseChangeFunctorHom a, op_comp,
+    rw [hab, R.homEquiv_comp, fibre_map, ← X.baseChangeFunctor_map_baseChangeFunctorHom a, op_comp,
       Functor.map_comp_apply]
+    -- `X.baseChangeFunctor.op.map a.op` is `(X.baseChangeFunctor.map a).op` by definition of `op`
     exact congrArg (Q.map (X.baseChangeFunctor.map a).op) (R.homEquiv.apply_symm_apply _)
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

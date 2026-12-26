@@ -82,21 +82,7 @@ theorem isSheafFor_gammaZero {X Y : EllObj B} (f : X ⟶ Y) [Surjective f.base] 
   have : QuasiCompact f.total := MorphismProperty.of_isPullback f.isPullback.flip ‹_›
   rw [Presieve.isSheafFor_singleton]
   intro c hc
-  -- the kernel pair of `f` in `Ell/B`
-  let w := Y.baseChangeFunctorHom (Over.mk (pullback.fst f.base f.base ≫ f.base))
-  let p₁ := EllObj.Hom.lift f w (pullback.fst _ _) (EllObj.baseChangeFunctorHom_base _).symm
-  let p₂ := EllObj.Hom.lift f w (pullback.snd _ _)
-    (pullback.condition.symm.trans (Y.baseChangeFunctorHom_base (Over.mk _)).symm)
-  have hp : p₁ ≫ f = p₂ ≫ f := (EllObj.Hom.lift_comp ..).trans (EllObj.Hom.lift_comp ..).symm
-  have H : IsPullback p₁.total p₂.total f.total f.total := by
-    have hb : IsPullback p₁.base p₂.base f.base f.base := by
-      rw [show p₁.base = pullback.fst f.base f.base from EllObj.Hom.lift_base ..,
-        show p₂.base = pullback.snd f.base f.base from EllObj.Hom.lift_base ..]
-      exact .of_hasPullback f.base f.base
-    have h₁ := p₁.isPullback.paste_vert hb
-    refine .of_bot (h₁₁ := p₁.total) ?_ (congrArg EllObj.Hom.total hp) f.isPullback
-    rw [f.total_structureMap, p₂.total_structureMap]
-    exact h₁
+  obtain ⟨_, p₁, p₂, hp, H⟩ := EllObj.exists_isPullback_total f f
   obtain ⟨I, hI⟩ := (Scheme.IdealSheafData.exists_comap_eq_iff_of_isPullback f.total H
     (J := (gammaZeroEquiv X c).val)).2 <| by
       rw [← gammaZeroEquiv_map p₁, ← gammaZeroEquiv_map p₂, hc p₁ p₂ hp]

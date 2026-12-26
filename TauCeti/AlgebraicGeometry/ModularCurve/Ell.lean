@@ -77,6 +77,8 @@ compatible with the group laws (`EllObj.Hom.addition_total` and `EllObj.Hom.neg_
 * `TauCeti.AlgebraicGeometry.EllObj.isFibered_forget`: `Ell/B` is a fibered category over `Sch/B`.
 * `TauCeti.AlgebraicGeometry.EllObj.isIso_iff_isIso_base`: an arrow of `Ell/B` is an isomorphism
   if and only if its morphism of bases is.
+* `TauCeti.AlgebraicGeometry.EllObj.exists_isPullback_total`: two arrows of `Ell/B` with the same
+  target complete to a commutative square whose square of total spaces is cartesian.
 
 ## References
 
@@ -491,6 +493,26 @@ theorem isoBaseChange_hom_comp {X Y : EllObj B} (g : X ⟶ Y) :
 theorem isoBaseChange_inv_comp {X Y : EllObj B} (g : X ⟶ Y) :
     (isoBaseChange g).inv ≫ g = Y.baseChangeFunctorHom (Over.mk g.base) := by
   rw [Iso.inv_comp_eq, isoBaseChange_hom_comp]
+
+/-- **Fibre products in `Ell/B`.** Two arrows `f : X ⟶ Z` and `g : Y ⟶ Z` of `Ell/B` complete to a
+commutative square of `Ell/B` whose square of total spaces is cartesian. Its corner is the base
+change of `Z` to the fibre product of the bases of `X` and `Y`. For `f = g` this is the kernel pair
+of `f`. -/
+theorem exists_isPullback_total {X Y Z : EllObj B} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    ∃ (W : EllObj B) (p : W ⟶ X) (q : W ⟶ Y),
+      p ≫ f = q ≫ g ∧ IsPullback p.total q.total f.total g.total := by
+  let w := Z.baseChangeFunctorHom (Over.mk (pullback.fst f.base g.base ≫ f.base))
+  let p := Hom.lift f w (pullback.fst _ _) (baseChangeFunctorHom_base _).symm
+  let q := Hom.lift g w (pullback.snd _ _)
+    (pullback.condition.symm.trans (Z.baseChangeFunctorHom_base (Over.mk _)).symm)
+  have hpq : p ≫ f = q ≫ g := (Hom.lift_comp ..).trans (Hom.lift_comp ..).symm
+  have hb : IsPullback p.base q.base f.base g.base := by
+    rw [show p.base = pullback.fst f.base g.base from Hom.lift_base ..,
+      show q.base = pullback.snd f.base g.base from Hom.lift_base ..]
+    exact .of_hasPullback f.base g.base
+  refine ⟨_, p, q, hpq, .of_bot (h₁₁ := p.total) ?_ (congrArg Hom.total hpq) g.isPullback⟩
+  rw [f.total_structureMap, q.total_structureMap]
+  exact p.isPullback.paste_vert hb
 
 /-! ### Points of base changes -/
 

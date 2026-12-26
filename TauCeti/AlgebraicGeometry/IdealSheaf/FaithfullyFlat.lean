@@ -20,9 +20,10 @@ half of faithfully flat descent of closed subschemes, and it needs neither quasi
 nor any finiteness hypothesis on the ideal sheaves. It holds more generally for a jointly surjective
 family of flat morphisms (`ext_of_forall_exists_flat_comap_eq`).
 
-For the existence half let `g` be quasi-compact. An ideal sheaf `J` on `Y` whose two inverse images
-on `Y ×_X Y` agree is the inverse image of its schematic image in `X`, because schematic images
-commute with flat base change (`exists_comap_eq_iff_of_isPullback`). Here `g` need not be
+For the existence half let `J` be an ideal sheaf on `Y` whose closed subscheme `V(J)` is
+quasi-compact over `X`, which is automatic if `g` is quasi-compact. If the two inverse images of `J`
+on `Y ×_X Y` agree, then `J` is the inverse image of its schematic image in `X`, because schematic
+images commute with flat base change (`exists_comap_eq_iff_of_isPullback`). Here `g` need not be
 surjective.
 
 Equalities of closed subschemes after a flat surjective base change, which is how scheme-theoretic
@@ -46,8 +47,8 @@ surjective morphisms are universally scheme-theoretically dominant
 * `AlgebraicGeometry.Scheme.IdealSheafData.ext_of_forall_exists_flat_comap_eq`: ideal sheaves are
   equal if they agree along flat morphisms whose images cover `X`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.exists_comap_eq_iff_of_isPullback`: along a flat
-  quasi-compact morphism, an ideal sheaf descends exactly when its inverse images on the kernel
-  pair agree.
+  morphism `Y ⟶ X`, an ideal sheaf whose closed subscheme is quasi-compact over `X` descends exactly
+  when its inverse images on the kernel pair agree.
 
 ## References
 
@@ -97,12 +98,13 @@ theorem ext_of_forall_exists_flat_comap_eq {I J : X.IdealSheafData}
   exact hIJ x
 
 omit [Surjective g] in
-/-- **Closed subschemes descend along flat quasi-compact morphisms.** Let `g : Y ⟶ X` be flat and
-quasi-compact, with kernel pair `a, b : W ⟶ Y`. An ideal sheaf `J` on `Y` is the inverse image of
-an ideal sheaf on `X` exactly when its two inverse images on `W` agree. If `g` is moreover
-surjective, the ideal sheaf on `X` is unique (`comap_inj_of_flat_of_surjective`). -/
-theorem exists_comap_eq_iff_of_isPullback [QuasiCompact g] {W : Scheme.{u}}
-    {a b : W ⟶ Y} (H : IsPullback a b g g) {J : Y.IdealSheafData} :
+/-- **Closed subschemes descend along flat morphisms.** Let `g : Y ⟶ X` be flat, with kernel pair
+`a, b : W ⟶ Y`, and let `J` be an ideal sheaf on `Y` whose closed subscheme `V(J)` is quasi-compact
+over `X`, as it is when `g` is quasi-compact. Then `J` is the inverse image of an ideal sheaf on `X`
+exactly when its two inverse images on `W` agree. If `g` is moreover surjective, the ideal sheaf on
+`X` is unique (`comap_inj_of_flat_of_surjective`). -/
+theorem exists_comap_eq_iff_of_isPullback {J : Y.IdealSheafData} [QuasiCompact (J.subschemeι ≫ g)]
+    {W : Scheme.{u}} {a b : W ⟶ Y} (H : IsPullback a b g g) :
     (∃ I : X.IdealSheafData, I.comap g = J) ↔ J.comap a = J.comap b := by
   refine ⟨?_, fun h ↦ ⟨J.map g, le_antisymm (comap_map_le _ _) ?_⟩⟩
   · rintro ⟨I, rfl⟩

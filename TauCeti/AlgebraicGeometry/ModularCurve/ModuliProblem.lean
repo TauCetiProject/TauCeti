@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
+public import TauCeti.CategoryTheory.Aut.Representable
 
 /-!
 # Moduli problems over `Ell/B`
@@ -51,6 +52,8 @@ and every problem representable by an object of `Ell/B` is rigid (`isRigid_of_re
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData`: relative-representability data.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.universal`: the universal level structure
   over the representing scheme `𝒫_{E/S}`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.autRep`: the action of the automorphisms of a
+  relatively representable moduli problem on the representing schemes.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.HasProperty`: a property of morphisms of
   schemes holds for every representing morphism.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid`: rigidity.
@@ -146,6 +149,40 @@ noncomputable def universal (X : EllObj B) : P.obj (op (X.baseChangeFunctor.obj 
 theorem representableBy_homEquiv_id (X : EllObj B) :
     (D.representableBy X).homEquiv (𝟙 (D.rep X)) = D.universal X :=
   (rfl)
+
+/-- Let `ψ : 𝒫 ⟶ 𝒬` be a morphism of moduli problems and `α` the `𝒫`-structure given by a point `y`
+of `𝒫_{E/S}`. Then `ψ α` is the pull-back along `y` of the image under `ψ` of the universal
+`𝒫`-structure. -/
+theorem fibre_map_app_universal (ψ : P ⟶ Q) (X : EllObj B) {T : Over X.base} (y : T ⟶ D.rep X) :
+    (Q.fibre X).map y.op (ψ.app _ (D.universal X)) =
+      ψ.app _ ((D.representableBy X).homEquiv y) := by
+  rw [(D.representableBy X).homEquiv_eq y, D.representableBy_homEquiv_id, fibre_map, fibre_map]
+  exact (NatTrans.naturality_apply ψ (X.baseChangeFunctor.map y).op (D.universal X)).symm
+
+/-- **Automorphisms of a moduli problem act on the representing schemes.** An automorphism `σ` of a
+relatively representable problem `𝒫` induces the automorphism of the `S`-scheme `𝒫_{E/S}` which
+sends the point of a structure `α` to the point of `σ α` (`homEquiv_comp_autRep_hom`). -/
+noncomputable def autRep (X : EllObj B) : Aut P →* Aut (D.rep X) :=
+  (D.representableBy X).autMulEquiv.toMonoidHom.comp
+    (((Functor.whiskeringLeft _ _ _).obj X.baseChangeFunctor.op).mapAut P)
+
+/-- The automorphism of `𝒫_{E/S}` attached to `σ` acts on points as `σ` acts on structures. -/
+@[simp]
+theorem homEquiv_comp_autRep_hom (X : EllObj B) (σ : Aut P) {T : Over X.base} (y : T ⟶ D.rep X) :
+    (D.representableBy X).homEquiv (y ≫ (D.autRep X σ).asIso.hom) =
+      σ.asIso.hom.app _ ((D.representableBy X).homEquiv y) :=
+  -- the component at `T` of the automorphism of the fibre induced by `σ` is, by definition of
+  -- whiskering, the component of `σ` at the base change of `X` to `T`
+  (D.representableBy X).homEquiv_comp_autMulEquiv_hom _ y
+
+/-- The inverse of the automorphism of `𝒫_{E/S}` attached to `σ` acts on points as the inverse of
+`σ` acts on structures. -/
+@[simp]
+theorem homEquiv_comp_autRep_inv (X : EllObj B) (σ : Aut P) {T : Over X.base} (y : T ⟶ D.rep X) :
+    (D.representableBy X).homEquiv (y ≫ (D.autRep X σ).asIso.inv) =
+      σ.asIso.inv.app _ ((D.representableBy X).homEquiv y) :=
+  -- as for `homEquiv_comp_autRep_hom`
+  (D.representableBy X).homEquiv_comp_autMulEquiv_inv _ y
 
 /-- Along an arrow `f : X ⟶ Y` of `Ell/B`, the base change of the representing scheme over `Y`
 along `f.base` represents the fibre of the problem over `X`. -/
