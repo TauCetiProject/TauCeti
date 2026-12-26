@@ -8,8 +8,9 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.Algebra.Jordan.Peirce
 public import TauCeti.Algebra.Jordan.Spectral
-import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Algebra.Order.Invertible
+import TauCeti.Algebra.Jordan.Quadratic
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Associative forms and the Peirce decomposition
@@ -57,19 +58,7 @@ section Peirce
 
 variable {R J M : Type*} [CommRing R] [NonUnitalNonAssocCommRing J] [Module R J]
   [SMulCommClass R J J] [AddCommGroup M] [Module R M] {B : J →ₗ[R] J →ₗ[R] M}
-
-/-- Two Peirce spaces pair to zero if their eigenvalue difference acts injectively on the
-target. In particular, distinct eigenvalues suffice for forms over a domain. -/
-theorem associativeForm_eq_zero_of_mem_peirceSpace
-    (hB : ∀ a b c, B (a * b) c = B b (a * c)) {p x y : J} {μ ν : R}
-    (hx : x ∈ peirceSpace R p μ) (hy : y ∈ peirceSpace R p ν)
-    (h : IsSMulRegular M (μ - ν)) : B x y = 0 := by
-  apply h.right_eq_zero_of_smul
-  rw [sub_smul, sub_eq_zero]
-  simpa only [mem_peirceSpace.mp hx, mem_peirceSpace.mp hy, map_smul,
-    LinearMap.smul_apply] using hB p x y
-
-variable [Invertible (2 : R)] [IsCommJordan J]
+  [Invertible (2 : R)] [IsCommJordan J]
 
 /-- Only the one and half components contribute to the pairing of an idempotent with a
 square. The identity holds with values in an arbitrary module. -/
@@ -80,15 +69,15 @@ theorem associativeForm_mul_self_of_isIdempotentElem
   have h₁ := peirceOne_mem_peirceSpace (R := R) hp.eq y
   have h₂ := peirceHalf_mem_peirceSpace (R := R) hp.eq y
   have h₀ := peirceZero_mem_peirceSpace (R := R) hp.eq y
+  rw [peirceSpace_def] at h₁ h₂ h₀
+  have hL : LinearMap.IsAdjointPair B B (LinearMap.mulLeft R p) (LinearMap.mulLeft R p) :=
+    isSelfAdjoint_mulLeft hB p
   have hu := isUnit_of_invertible (⅟(2 : R))
-  have h₁₂ := associativeForm_eq_zero_of_mem_peirceSpace hB h₁ h₂
-    (by rw [one_sub_invOf_two]; exact hu.isSMulRegular M)
-  have h₁₀ := associativeForm_eq_zero_of_mem_peirceSpace hB h₁ h₀
-    (by rw [sub_zero]; exact IsSMulRegular.one M)
-  have h₂₁ := associativeForm_eq_zero_of_mem_peirceSpace hB h₂ h₁
-    (by rw [← neg_sub, one_sub_invOf_two]; exact hu.neg.isSMulRegular M)
-  have h₂₀ := associativeForm_eq_zero_of_mem_peirceSpace hB h₂ h₀
-    (by rw [sub_zero]; exact hu.isSMulRegular M)
+  have h₁₂ := hL.apply_eq_zero_of_mem_genEigenspace (by rwa [one_sub_invOf_two]) h₁ h₂
+  have h₁₀ := hL.apply_eq_zero_of_mem_genEigenspace (by simp) h₁ h₀
+  have h₂₁ := hL.apply_eq_zero_of_mem_genEigenspace
+    (by rw [← neg_sub, one_sub_invOf_two]; exact hu.neg) h₂ h₁
+  have h₂₀ := hL.apply_eq_zero_of_mem_genEigenspace (by rwa [sub_zero]) h₂ h₀
   rw [associativeForm_mul_self hB]
   calc
     B (p * y) y = B (peirceOne R p y + ⅟(2 : R) • peirceHalf R p y)

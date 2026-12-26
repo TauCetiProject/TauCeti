@@ -130,9 +130,8 @@ theorem associativeForm_one_sub_eq_zero_iff_mem_peirceSpace_one
     (hpos : (LinearMap.BilinMap.toQuadraticMap B).PosDef)
     {p x : J} (hp : IsIdempotentElem p) (hx : x ∈ squareCone J) :
     B (1 - p) x = 0 ↔ x ∈ peirceSpace K p 1 := by
-  rw [associativeForm_eq_zero_iff_mem_peirceSpace_zero hB hpos hp.one_sub hx]
-  simp only [mem_peirceSpace, sub_mul, one_mul, zero_smul, one_smul, sub_eq_zero]
-  exact eq_comm
+  rw [associativeForm_eq_zero_iff_mem_peirceSpace_zero hB hpos hp.one_sub hx,
+    peirceSpace_one_sub, sub_zero]
 
 /-- If a sum of two squares belongs to the one space, both summands belong to it. -/
 theorem mem_peirceSpace_one_of_add_mem (hB : ∀ a b c, B (a * b) c = B b (a * c))
@@ -140,8 +139,9 @@ theorem mem_peirceSpace_one_of_add_mem (hB : ∀ a b c, B (a * b) c = B b (a * c
     {c x y : J} (hc : IsIdempotentElem c) (hx : x ∈ squareCone J) (hy : y ∈ squareCone J)
     (hxy : x + y ∈ peirceSpace K c 1) :
     x ∈ peirceSpace K c 1 ∧ y ∈ peirceSpace K c 1 := by
-  have hmul : (1 - c) * (x + y) = 0 := by
-    simp only [sub_mul, one_mul, mem_peirceSpace.mp hxy, one_smul, sub_self]
+  have hzero : x + y ∈ peirceSpace K (1 - c) 0 := by
+    rwa [peirceSpace_one_sub, sub_zero]
+  have hmul : (1 - c) * (x + y) = 0 := (mem_peirceSpace.mp hzero).trans (zero_smul K _)
   have hsum : B (1 - c) (x + y) = 0 := by
     simpa only [mul_one, hmul, map_zero] using hB (1 - c) 1 (x + y)
   have hn := fun {z : J} (hz : z ∈ squareCone J) ↦
