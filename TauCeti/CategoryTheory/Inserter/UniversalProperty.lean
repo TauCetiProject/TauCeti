@@ -51,11 +51,13 @@ theorem lift_map_hom (F G : K ⥤ L) (H : X ⥤ K) (η : H ⋙ F ⟶ H ⋙ G)
   rfl
 
 /-- The underlying functor of a lift is the given functor. -/
+@[simp]
 theorem lift_comp_proj (F G : K ⥤ L) (H : X ⥤ K) (η : H ⋙ F ⟶ H ⋙ G) :
     lift F G H η ⋙ proj F G = H :=
   rfl
 
 /-- The structure transformation of a lift is the given natural transformation. -/
+@[simp]
 theorem lift_whiskerLeft_τ (F G : K ⥤ L) (H : X ⥤ K) (η : H ⋙ F ⟶ H ⋙ G) :
     Functor.whiskerLeft (lift F G H η) (τ F G) = η :=
   rfl
@@ -130,6 +132,30 @@ theorem functorEquiv_inverse_map_app_hom
     {P Q : Inserter ((Functor.whiskeringRight X K L).obj F) ((Functor.whiskeringRight X K L).obj G)}
     (f : P ⟶ Q) (x : X) :
     (((functorEquiv F G).inverse.map f).app x).hom = f.hom.app x :=
+  rfl
+
+/-- The unit of `functorEquiv F G` is the identity on underlying objects. -/
+@[simp]
+theorem functorEquiv_unitIso_hom_app_app_hom (J : X ⥤ Inserter F G) (x : X) :
+    (((functorEquiv F G).unitIso.hom.app J).app x).hom = 𝟙 (J.obj x).obj :=
+  rfl
+
+@[simp]
+theorem functorEquiv_unitIso_inv_app_app_hom (J : X ⥤ Inserter F G) (x : X) :
+    (((functorEquiv F G).unitIso.inv.app J).app x).hom = 𝟙 (J.obj x).obj :=
+  rfl
+
+/-- The counit of `functorEquiv F G` is the identity on underlying functors. -/
+@[simp]
+theorem functorEquiv_counitIso_hom_app_hom
+    (P : Inserter ((Functor.whiskeringRight X K L).obj F) ((Functor.whiskeringRight X K L).obj G)) :
+    ((functorEquiv F G).counitIso.hom.app P).hom = 𝟙 P.obj :=
+  rfl
+
+@[simp]
+theorem functorEquiv_counitIso_inv_app_hom
+    (P : Inserter ((Functor.whiskeringRight X K L).obj F) ((Functor.whiskeringRight X K L).obj G)) :
+    ((functorEquiv F G).counitIso.inv.app P).hom = 𝟙 P.obj :=
   rfl
 
 end CategoryTheory.Inserter
