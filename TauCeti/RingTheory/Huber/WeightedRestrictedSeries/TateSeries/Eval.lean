@@ -85,7 +85,7 @@ theorem tateSeries.hasSum_of_monomials_self {A : Type*} [CommRing A] [Topologica
   have hcoe (ν) : (t ν : MvPowerSeries (Fin N) A) = MvPowerSeries.monomial ν (a ν) := by
     rw [← MvPolynomial.coe_monomial, MvPolynomial.monomial_eq,
       Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
-      ← MvPolynomial.coeToMvPowerSeries.ringHom_apply]
+      ← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_mul, map_prod]
     simp [ht, algebraMap_weightedRestrictedSubring, tateSeries.coe_X]
   rw [HasSum, SummationFilter.unconditional_filter, ← tendsto_sub_nhds_zero_iff]
   refine (hasBasis_nhds_zero_weightedTopology isWeightFamily_one_weight).tendsto_right_iff.mpr
@@ -97,7 +97,7 @@ theorem tateSeries.hasSum_of_monomials_self {A : Type*} [CommRing A] [Topologica
   have hsum : MvPowerSeries.coeff μ ((∑ ν ∈ S, t ν - f : tateSeries N A) :
       MvPowerSeries (Fin N) A) = (if μ ∈ S then a μ else 0) - a μ := by
     classical
-    rw [AddSubgroupClass.coe_sub, AddSubmonoidClass.coe_finset_sum, map_sub, map_sum]
+    rw [AddSubgroupClass.coe_sub, AddSubmonoidClass.coe_finsetSum, map_sub, map_sum]
     simp [hcoe, MvPowerSeries.coeff_monomial, ha]
   rw [weightMul_one_weight, hsum]
   split_ifs with hμ
