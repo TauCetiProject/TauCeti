@@ -79,7 +79,7 @@ structure Monad.IdentityAlgebras (R : Monad (Arrow C)) where
   map_comp_a {A B : C} (f : A ⟶ B) :
     R.map (Arrow.homMk' f f : Arrow.mk (𝟙 A) ⟶ Arrow.mk (𝟙 B)) ≫ a B = a A ≫ Arrow.homMk' f f
   /-- Every algebra has a map of algebras to the identity of its codomain. -/
-  algebra_map_comp_a (X : R.Algebra) :
+  map_toMkId_comp_a (X : R.Algebra) :
     R.map X.A.toMkId ≫ a X.A.right = X.a ≫ X.A.toMkId
 
 /-- An `IdentityCoalgebras` structure for a comonad `R` on the arrow category consists of
@@ -98,7 +98,7 @@ structure Comonad.IdentityCoalgebras (R : Comonad (Arrow C)) where
   a_comp_map {A B : C} (f : B ⟶ A) :
     a B ≫ R.map (Arrow.homMk' f f : Arrow.mk (𝟙 B) ⟶ Arrow.mk (𝟙 A)) = Arrow.homMk' f f ≫ a A
   /-- Every coalgebra has a map of coalgebras from the identity of its domain. -/
-  coalgebra_a_comp_map (X : R.Coalgebra) :
+  a_comp_map_ofMkId (X : R.Coalgebra) :
     a X.A.left ≫ R.map X.A.ofMkId = X.A.ofMkId ≫ X.a
 
 namespace Monad
@@ -208,21 +208,21 @@ def algebra (A : C) : R.Algebra where
   assoc := I.assoc A
 
 /-- The map of algebras `(f, f) : 𝟙 A ⟶ 𝟙 B` given by a map `f : A ⟶ B`. -/
-@[to_dual (reorder := A B) coalgebraMap
+@[to_dual (reorder := A B) coalgebraHom
 /-- The map of coalgebras `(f, f) : 𝟙 B ⟶ 𝟙 A` given by a map `f : B ⟶ A`. -/]
-def algebraMap {A B : C} (f : A ⟶ B) : I.algebra A ⟶ I.algebra B where
+def algebraHom {A B : C} (f : A ⟶ B) : I.algebra A ⟶ I.algebra B where
   f := Arrow.homMk' f f
   h := I.map_comp_a f
 
-@[to_dual (attr := simp) (reorder := A B) coalgebraMap_f]
-lemma algebraMap_f {A B : C} (f : A ⟶ B) : (I.algebraMap f).f = Arrow.homMk' f f := (rfl)
+@[to_dual (attr := simp) (reorder := A B) coalgebraHom_f]
+lemma algebraHom_f {A B : C} (f : A ⟶ B) : (I.algebraHom f).f = Arrow.homMk' f f := (rfl)
 
 /-- The map of algebras `(g, 𝟙 B) : g ⟶ 𝟙 B` given by an algebra `g : A ⟶ B`. -/
 @[to_dual ofCoalgebra
 /-- The map of coalgebras `(𝟙 A, g) : 𝟙 A ⟶ g` given by a coalgebra `g : A ⟶ B`. -/]
 def toAlgebra (X : R.Algebra) : X ⟶ I.algebra X.A.right where
   f := X.A.toMkId
-  h := I.algebra_map_comp_a X
+  h := I.map_toMkId_comp_a X
 
 @[to_dual (attr := simp) ofCoalgebra_f]
 lemma toAlgebra_f (X : R.Algebra) : (I.toAlgebra X).f = X.A.toMkId := (rfl)
@@ -243,7 +243,7 @@ lemma isIso_η_app_right (f : Arrow C) : IsIso (R.η.app f).right := by
         Arrow.homMk' (R.η.app f).right (R.η.app f).right = (R.obj f).toMkId := by
       rw [Category.assoc, ← I.map_comp_a, ← R.map_comp_assoc,
         ← Arrow.toMkId_naturality, R.map_comp_assoc]
-      have := I.algebra_map_comp_a (R.free.obj f)
+      have := I.map_toMkId_comp_a (R.free.obj f)
       dsimp only [free_obj_A, free_obj_a] at this
       rw [this, R.right_unit_assoc]
     simpa using! congr(($key).right)
@@ -276,7 +276,7 @@ lemma nonempty_identityAlgebras_of_isIso [∀ f, IsIso (R.η.app f).right] :
     map_comp_a := fun f => hom_ext_of_η_comp (by
       dsimp only [Functor.id_obj]
       rw [← R.unit_naturality_assoc, ha, reassoc_of% ha, Category.comp_id])
-    algebra_map_comp_a := fun X => hom_ext_of_η_comp (by
+    map_toMkId_comp_a := fun X => hom_ext_of_η_comp (by
       dsimp only [Functor.id_obj]
       rw [← R.unit_naturality_assoc, ha, X.unit_assoc, Category.comp_id]) }⟩
 
