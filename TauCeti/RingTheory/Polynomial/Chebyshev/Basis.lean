@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import Mathlib.LinearAlgebra.Basis.Defs
-import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.LinearAlgebra.Basis.Basic
 import TauCeti.Algebra.Polynomial.Sequence
 import TauCeti.RingTheory.Polynomial.Dickson
@@ -73,8 +72,8 @@ variable (R : Type*) [CommRing R]
 private theorem isMonicOfDegree_S [Nontrivial R] (n : ℕ) : IsMonicOfDegree (S R n) n := by
   obtain rfl | hn := eq_or_ne n 0
   · simp
-  · rw [← dickson_two_one_eq_chebyshev_S, isMonicOfDegree_iff]
-    exact ⟨natDegree_dickson_le 2 1 n, coeff_dickson_self 2 1 hn⟩
+  · rw [← dickson_two_one_eq_chebyshev_S]
+    exact isMonicOfDegree_dickson 2 1 hn
 
 /-- The polynomial `S R n` is monic for every natural number `n`. -/
 @[simp]
