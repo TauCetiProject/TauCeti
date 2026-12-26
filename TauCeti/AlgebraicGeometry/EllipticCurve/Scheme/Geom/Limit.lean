@@ -11,8 +11,8 @@ import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.AffineCover
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.FpqcLocal
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Universal
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 import TauCeti.AlgebraicGeometry.Limits.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.Descent
@@ -49,8 +49,9 @@ This is deduced from the recognition of elliptic curves on fpqc covers, as follo
   (`WeierstrassCurve.specializeElliptic`), which factors through some `Tₖ` (Stacks 01ZC,
   `CategoryTheory.Limits.IsLimit.exists_π_app_comp_eq_of_locallyOfFinitePresentation_terminal_from`).
   The base change of the universal elliptic curve along it is an elliptic curve over `Tₖ`.
-* Over `Spec B`, this curve and the base change of `Y` are both the projective model of `W`, so
-  they become isomorphic over a later `Tₗ` (Stacks 01ZM, 081E).
+* Over `Spec B`, this curve and the base change of `Y` are both the projective model of `W`
+  (`WeierstrassCurve.exists_isPullback_ellipticCurveULift`), so they become isomorphic over a later
+  `Tₗ` (Stacks 01ZM, 081E).
 * `Tₗ` is an fpqc cover of `Dₗ` over which `Y` becomes an elliptic curve, so `Y` is one over `Dₗ`
   (`TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_isFpqcCover`).
 
@@ -81,34 +82,6 @@ open CategoryTheory Limits AlgebraicGeometry
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
 
 variable {I : Type u} [Category.{u} I] {D : I ⥤ Scheme.{u}} {c : Cone D}
-
-/-- `ℤ[a₁, a₂, a₃, a₄, a₆, Δ⁻¹]`, the base of the universal elliptic Weierstrass curve, in
-universe `u`. -/
-private abbrev UnivRing : Type u := ULift.{u} WeierstrassCurve.Universal.EllipticRing
-
-/-- The universal elliptic Weierstrass curve over `UnivRing`. -/
-private noncomputable abbrev univCurve : WeierstrassCurve UnivRing.{u} :=
-  WeierstrassCurve.Universal.ellipticCurve.map ULift.ringEquiv.symm.toRingHom
-
--- The projective model of an elliptic Weierstrass curve `W` over `B` is the base change of the
--- universal elliptic curve along the morphism `Spec B ⟶ Spec ℤ[a₁, …, a₆, Δ⁻¹]` classifying `W`.
-private theorem exists_isPullback_univCurve {B : Type u} [CommRing B] (W : WeierstrassCurve B)
-    [W.IsElliptic] :
-    ∃ (ψ : Spec (.of B) ⟶ Spec (.of UnivRing.{u}))
-      (m : W.projModel ⟶ univCurve.{u}.toEllipticCurveGeom.carrier),
-      IsPullback m W.projModelOver univCurve.toEllipticCurveGeom.structureMap ψ := by
-  let φ : UnivRing.{u} →+* B := W.specializeElliptic.comp ULift.ringEquiv.toRingHom
-  have hφ : (1 : WeierstrassCurve.VariableChange B) • univCurve.map φ = W := by
-    rw [one_smul, WeierstrassCurve.map_map, RingHom.comp_assoc,
-      RingEquiv.toRingHom_comp_symm_toRingHom, RingHom.comp_id,
-      WeierstrassCurve.map_specializeElliptic]
-  have hF : IsPullback univCurve.toEllipticCurveGeomIso.inv univCurve.projModelOver
-      univCurve.toEllipticCurveGeom.structureMap (𝟙 _) :=
-    .of_horiz_isIso ⟨by
-      rw [Iso.inv_comp_eq, Category.comp_id,
-        WeierstrassCurve.toEllipticCurveGeomIso_hom_projModelOver]⟩
-  exact ⟨_, _, by simpa only [Category.comp_id] using
-    (WeierstrassCurve.isPullback_projModelHom φ 1 hφ).paste_horiz hF⟩
 
 -- Let `r : T ⟶ Dⱼ`, with base changes `Tₖ = Dₖ ×_{Dⱼ} T`, and let `t : l ⟶ k` over `j`. If the
 -- base change of `p : Y ⟶ Dᵢ` along `Tₖ ⟶ T ⟶ Dⱼ ⟶ Dᵢ` and the base change of an elliptic curve
@@ -177,10 +150,9 @@ private theorem exists_isFpqcCover_isPullback (hc : IsLimit c) {i : I} {Y : Sche
   let c' := c.pullbackOverOfIsPullback sq
   have hc' : IsLimit c' := hc.pullbackOverOfIsPullback sq
   -- The classifying morphism `ψ` of `W` factors through some `Tₖ`.
-  let F := univCurve.{u}.toEllipticCurveGeom
-  obtain ⟨ψ, m, hm⟩ := exists_isPullback_univCurve W
-  have : LocallyOfFinitePresentation (terminal.from (Spec (.of UnivRing.{u}))) :=
-    CommRingCat.locallyOfFinitePresentation_terminal_from_Spec_ulift
+  let F := WeierstrassCurve.Universal.ellipticCurveULift.{u}.toEllipticCurveGeom
+  let ψ := Spec.map (CommRingCat.ofHom (W.specializeElliptic.comp ULift.ringEquiv.toRingHom))
+  obtain ⟨m, hm⟩ := W.exists_isPullback_ellipticCurveULift
   obtain ⟨k, -, b, hb⟩ :=
     hc'.exists_π_app_comp_eq_of_locallyOfFinitePresentation_terminal_from (Over.mk (𝟙 j)) ψ
   -- Over `Tₖ`, the base change of `Y` and the base change of `F` along `b` have isomorphic base

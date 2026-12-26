@@ -109,7 +109,7 @@ attribute [local instance] isStableUnderBaseChange_surjective_inf_flat
 private theorem isLocalIso_inf_surjective_le :
     (@IsLocalIso.{u} ⊓ @Surjective.{u} : MorphismProperty Scheme.{u}) ≤
       (@Surjective ⊓ @Flat : MorphismProperty Scheme.{u}) :=
-  fun _ _ f ⟨_, hs⟩ ↦ ⟨hs, IsLocalIso.flat f⟩
+  fun _ _ _ ⟨_, hs⟩ ↦ ⟨hs, inferInstance⟩
 
 /-- The affine case of the descent of affineness: if `p : S' ⟶ S` is a flat surjective morphism of
 affine schemes and the base change `S' ×_S Y` of `g : Y ⟶ S` is affine, then `Y` is affine. -/

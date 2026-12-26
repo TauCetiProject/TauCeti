@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
-public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalIso
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Local isomorphisms
 
-A local isomorphism is flat and locally of finite presentation, since both properties are local on
-the source and hold for open immersions (`AlgebraicGeometry.IsLocalIso.flat` and
-`AlgebraicGeometry.IsLocalIso.locallyOfFinitePresentation`).
+A local isomorphism is étale, since being étale is local on the source and holds for open
+immersions (`AlgebraicGeometry.IsLocalIso.etale`). In particular, it is smooth, flat and locally of
+finite presentation.
 
 ## Local isomorphisms out of irreducible separated schemes
 
@@ -42,33 +41,23 @@ universe u
 
 namespace AlgebraicGeometry
 
-section FlatFinitePresentation
+section Etale
 
 variable {X Y : Scheme.{u}}
 
-/-- A local isomorphism is flat: flatness is local on the source and holds for open immersions. -/
-instance (priority := 100) IsLocalIso.flat (f : X ⟶ Y) [IsLocalIso f] : Flat f := by
+/-- A local isomorphism is étale: being étale is local on the source and holds for open
+immersions. In particular, a local isomorphism is smooth, flat and locally of finite
+presentation. -/
+instance (priority := 100) IsLocalIso.etale (f : X ⟶ Y) [IsLocalIso f] : Etale f := by
   -- Instance search does not find this instance of `HasRingHomProperty.instIsZariskiLocalAtSource`
   -- on its own.
-  have : IsZariskiLocalAtSource @Flat.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
-  have : MorphismProperty.ContainsIdentities @Flat.{u} :=
-    (inferInstance : MorphismProperty.IsMultiplicative @Flat.{u}).toContainsIdentities
-  exact IsLocalIso.le_of_isZariskiLocalAtSource @Flat _ _ f ‹_›
+  have : IsZariskiLocalAtSource @Etale.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Etale)
+  have : MorphismProperty.ContainsIdentities @Etale.{u} :=
+    (inferInstance : MorphismProperty.IsMultiplicative @Etale.{u}).toContainsIdentities
+  exact IsLocalIso.le_of_isZariskiLocalAtSource @Etale _ _ f ‹_›
 
-/-- A local isomorphism is locally of finite presentation: this property is local on the source and
-holds for open immersions. -/
-instance (priority := 100) IsLocalIso.locallyOfFinitePresentation (f : X ⟶ Y) [IsLocalIso f] :
-    LocallyOfFinitePresentation f := by
-  -- Instance search does not find this instance of `HasRingHomProperty.instIsZariskiLocalAtSource`
-  -- on its own.
-  have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
-  have : MorphismProperty.ContainsIdentities @LocallyOfFinitePresentation.{u} :=
-    ⟨fun X ↦ inferInstanceAs (LocallyOfFinitePresentation (𝟙 X))⟩
-  exact IsLocalIso.le_of_isZariskiLocalAtSource @LocallyOfFinitePresentation _ _ f ‹_›
-
-end FlatFinitePresentation
+end Etale
 
 variable {X Y : Scheme.{u}} [IrreducibleSpace X] [IsReduced X]
 

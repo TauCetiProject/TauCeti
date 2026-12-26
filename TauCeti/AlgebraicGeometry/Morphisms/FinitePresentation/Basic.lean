@@ -171,20 +171,21 @@ instance (R : CommRingCat.{u}) [Algebra.FiniteType ℤ R] :
     (Algebra.FinitePresentation.of_finiteType.mp inferInstance)
 
 /-- If a commutative ring `R` is of finite presentation over `ℤ`, for any `ℤ`-algebra structure,
-then `Spec (ULift R)` is locally of finite presentation over the terminal scheme. Unlike
-`locallyOfFinitePresentation_terminal_from_Spec_iff`, this does not require the `ℤ`-algebra
-structure of `ULift R` to be the canonical one, which instance search does not identify with the
-one lifted from `R`. -/
-theorem locallyOfFinitePresentation_terminal_from_Spec_ulift {R : Type v} [CommRing R]
+then `Spec (ULift R)` is locally of finite presentation over the terminal scheme. This is
+`locallyOfFinitePresentation_terminal_from_Spec_iff` for `ULift R`, whose hypothesis concerns the
+canonical `ℤ`-algebra structure of `ULift R`; instance search finds instead the one lifted from
+`R`, which agrees with it, but not by unfolding instances. -/
+instance locallyOfFinitePresentation_terminal_from_Spec_ulift {R : Type v} [CommRing R]
     [Algebra ℤ R] [Algebra.FinitePresentation ℤ R] :
     LocallyOfFinitePresentation (terminal.from (Spec (.of (ULift.{u} R)))) := by
-  let g : CommRingCat.of (ULift.{max u v} ℤ) ⟶ .of (ULift.{u} R) := CommRingCat.ofHom
-    (ULift.ringEquiv.symm.toRingHom.comp ((algebraMap ℤ R).comp ULift.ringEquiv.toRingHom))
-  have : LocallyOfFinitePresentation (Spec.map g) := HasRingHomProperty.Spec_iff.mpr <|
-    (RingHom.FinitePresentation.of_bijective ULift.ringEquiv.symm.bijective).comp <|
-      (RingHom.finitePresentation_algebraMap.mpr inferInstance).comp
-        (.of_bijective ULift.ringEquiv.bijective)
-  rw [← terminal.comp_from (Spec.map g)]
-  infer_instance
+  refine (locallyOfFinitePresentation_terminal_from_Spec_iff _).mpr <|
+    (@RingHom.finitePresentation_algebraMap ℤ _ _ _ (Ring.toIntAlgebra _)).mp ?_
+  have h : (ULift.ringEquiv.symm.toRingHom.comp (algebraMap ℤ R) :
+      ℤ →+* ULift.{u} R).FinitePresentation :=
+    (RingHom.FinitePresentation.of_bijective ULift.ringEquiv.symm.bijective).comp
+      (RingHom.finitePresentation_algebraMap.mpr inferInstance)
+  -- The homomorphism `ℤ →+* ULift R` lifted from `R` is the canonical one.
+  rwa [RingHom.ext_int (ULift.ringEquiv.symm.toRingHom.comp (algebraMap ℤ R))
+    (Int.castRingHom (ULift.{u} R))] at h
 
 end CommRingCat
