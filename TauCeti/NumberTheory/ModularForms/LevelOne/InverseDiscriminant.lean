@@ -187,7 +187,7 @@ theorem principalPart_inv_discriminant :
   rw [principalPart_apply]
   rcases n with _ | _ | n
   · simp
-  · simp
+  · simpa using laurentQExpansion_inv_discriminant_coeff_neg (N := 1)
   · rw [laurentQExpansion_one_inv_discriminant_coeff_of_lt (by omega)]
     simp
 
