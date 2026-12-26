@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.FieldTheory.Finiteness
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.LinearAlgebra.Matrix.Dual
 public import TauCeti.RepresentationTheory.ArthurParameter.DeterminantSignKernel
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Central signs for unitary Arthur parameters
@@ -53,24 +55,57 @@ public theorem card_unitarySignQuotient (m : I → ℕ) :
     rw [hr, Nat.add_zero, Nat.sub_zero]
   next he => rw [finrank_span_singleton (mt hz.mp he), Nat.add_sub_cancel]
 
-/-- A sign character with coefficients `s` descends through the central quotient precisely
-when it satisfies the determinant constraint weighted by the multiplicities. -/
-public theorem exists_unitarySignQuotient_character_iff (m : I → ℕ) (s : I → ZMod 2) :
-    (∃ χ : UnitarySignQuotient m →ₗ[ZMod 2] ZMod 2,
-      ∀ x : I → ZMod 2, χ (Submodule.Quotient.mk x) = ∑ i, x i * s i) ↔
-      s ∈ determinantSignKernel m := by
-  rw [mem_determinantSignKernel_iff]
-  let z : I → ZMod 2 := fun i ↦ m i
+private noncomputable def signCharacter (m : I → ℕ) (s : determinantSignKernel m) :
+    Module.Dual (ZMod 2) (UnitarySignQuotient m) :=
+  liftQSpanSingleton (fun i ↦ (m i : ZMod 2)) (Fintype.linearCombination (ZMod 2) s.val)
+    (by simpa only [Fintype.linearCombination_apply, smul_eq_mul] using
+      mem_determinantSignKernel_iff.mp s.property)
+
+private theorem signCharacter_mk (m : I → ℕ) (s : determinantSignKernel m) (x : I → ZMod 2) :
+    signCharacter m s (Submodule.Quotient.mk x) = ∑ i, x i * s.val i := by
+  simp only [signCharacter, liftQSpanSingleton_apply, Fintype.linearCombination_apply, smul_eq_mul]
+
+private theorem signCharacter_bijective (m : I → ℕ) :
+    Function.Bijective (signCharacter m) := by
+  classical
+  let e := dotProductEquiv (ZMod 2) I
+  have he (s : I → ZMod 2) (x : I → ZMod 2) : e s x = ∑ i, x i * s i := by
+    simp [e, dotProduct, mul_comm]
   constructor
-  · rintro ⟨χ, hχ⟩
-    have hz : (Submodule.Quotient.mk z : UnitarySignQuotient m) = 0 :=
-      Submodule.Quotient.mk_eq_zero _ |>.2 (subset_span (Set.mem_singleton z))
-    change ∑ i, z i * s i = 0
-    rw [← hχ, hz, map_zero]
-  · intro h
-    refine ⟨liftQSpanSingleton z (Fintype.linearCombination (ZMod 2) s) ?_, fun x ↦ ?_⟩
-    · simpa [Fintype.linearCombination_apply, z] using h
-    · rw [liftQSpanSingleton_apply, Fintype.linearCombination_apply]
-      rfl
+  · intro s t h
+    apply Subtype.ext
+    apply e.injective
+    apply LinearMap.ext
+    intro x
+    rw [he, he, ← signCharacter_mk, ← signCharacter_mk, h]
+  · intro χ
+    let z : I → ZMod 2 := fun i ↦ m i
+    obtain ⟨s, hs⟩ := e.surjective (χ.comp (span (ZMod 2) {z}).mkQ)
+    have hs' (x : I → ZMod 2) : ∑ i, x i * s i = χ (Submodule.Quotient.mk x) := by
+      rw [← he, hs, LinearMap.comp_apply, mkQ_apply]
+    have h : s ∈ determinantSignKernel m := by
+      rw [mem_determinantSignKernel_iff, hs', Submodule.Quotient.mk_span_singleton_self, map_zero]
+    refine ⟨⟨s, h⟩, ?_⟩
+    apply LinearMap.ext
+    intro q
+    induction q using Submodule.Quotient.induction_on with | _ x
+    rw [signCharacter_mk]
+    exact hs' x
+
+/-- Binary characters of the central quotient correspond to sign vectors satisfying
+the determinant constraint weighted by the multiplicities. -/
+public noncomputable def unitarySignCharacterEquiv (m : I → ℕ) :
+    determinantSignKernel m ≃+ Module.Dual (ZMod 2) (UnitarySignQuotient m) :=
+  ⟨Equiv.ofBijective _ (signCharacter_bijective m), fun s t ↦ by
+    apply LinearMap.ext
+    intro q
+    induction q using Submodule.Quotient.induction_on with | _ x
+    simp [signCharacter_mk, mul_add, Finset.sum_add_distrib]⟩
+
+/-- Evaluate the character on a representative by pairing its coordinates with the signs. -/
+@[simp] public theorem unitarySignCharacterEquiv_apply_mk (m : I → ℕ)
+    (s : determinantSignKernel m) (x : I → ZMod 2) :
+    unitarySignCharacterEquiv m s (Submodule.Quotient.mk x) = ∑ i, x i * s.val i :=
+  signCharacter_mk m s x
 
 end TauCeti
