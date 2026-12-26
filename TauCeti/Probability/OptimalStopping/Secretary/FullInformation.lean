@@ -11,6 +11,7 @@ public import Mathlib.Probability.Process.HittingTime
 import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Algebra.Order.Field.OneAddInvPow
 import TauCeti.Analysis.MeanInequalities.ProdOneAdd
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.OptimalStopping.Odds.LowerBound
@@ -270,18 +271,35 @@ theorem exists_stoppingTime_pow_le_bestChoice {Ω : Type*} {m0 : MeasurableSpace
 
 /-! ### Sharpness: the extremal laws -/
 
+/-- In the extremal family, `X 0, …, X n` are almost everywhere measurable: their laws have no
+atoms, so none is the Dirac mass that `Measure.map` returns for a map that is not. -/
+private lemma aemeasurable_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
+    {n : ℕ} {X : ℕ → Ω → ℝ}
+    (hlaw₀ : μ.map (X 0) = volume.restrict (Ioo 0 1))
+    (hlaw : ∀ i ∈ Finset.Icc 1 n, μ.map (X i) =
+      ((n : ℝ≥0∞) + 1)⁻¹ • volume.restrict (Ioo ((i : ℝ) + 1) (i + 2)) +
+        ((n : ℝ≥0∞) * ((n : ℝ≥0∞) + 1)⁻¹) • volume.restrict (Ioo (-(i : ℝ) - 1) (-i)))
+    {i : ℕ} (hi : i ≤ n) : AEMeasurable (X i) μ := by
+  refine Measure.aemeasurable_of_forall_map_ne_dirac fun b h ↦ ?_
+  have hb : μ.map (X i) {b} = 0 := by
+    rcases Nat.eq_zero_or_pos i with rfl | hi₀
+    · simp [hlaw₀]
+    · simp [hlaw i (Finset.mem_Icc.2 ⟨hi₀, hi⟩)]
+  simp [h] at hb
+
 /-- In the extremal family, almost surely `X 0` lies in `(0, 1)` and each `X i`, `1 ≤ i ≤ n`, in
 one of the two intervals carrying its law. -/
 private lemma ae_mem_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {n : ℕ}
-    {X : ℕ → Ω → ℝ} (hX : ∀ i, Measurable (X i))
+    {X : ℕ → Ω → ℝ}
     (hlaw₀ : μ.map (X 0) = volume.restrict (Ioo 0 1))
     (hlaw : ∀ i ∈ Finset.Icc 1 n, μ.map (X i) =
       ((n : ℝ≥0∞) + 1)⁻¹ • volume.restrict (Ioo ((i : ℝ) + 1) (i + 2)) +
         ((n : ℝ≥0∞) * ((n : ℝ≥0∞) + 1)⁻¹) • volume.restrict (Ioo (-(i : ℝ) - 1) (-i))) :
     ∀ᵐ ω ∂μ, X 0 ω ∈ Ioo 0 1 ∧ ∀ i ∈ Finset.Icc 1 n,
       X i ω ∈ Ioo ((i : ℝ) + 1) (i + 2) ∪ Ioo (-(i : ℝ) - 1) (-i) := by
-  refine (ae_of_ae_map (hX 0).aemeasurable ?_).and
-    ((Filter.eventually_all_finset _).2 fun i hi ↦ ae_of_ae_map (hX i).aemeasurable ?_)
+  refine (ae_of_ae_map (aemeasurable_of_extremal hlaw₀ hlaw n.zero_le) ?_).and
+    ((Filter.eventually_all_finset _).2 fun i hi ↦
+      ae_of_ae_map (aemeasurable_of_extremal hlaw₀ hlaw (Finset.mem_Icc.1 hi).2) ?_)
   · rw [hlaw₀]
     exact ae_restrict_mem measurableSet_Ioo
   · rw [hlaw i hi, ae_add_measure_iff]
@@ -291,7 +309,7 @@ private lemma ae_mem_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Me
 /-- In the extremal family, `X 0` is positive almost surely and `X i`, `1 ≤ i ≤ n`, is positive
 with probability `1 / (n + 1)`. -/
 private lemma measureReal_pos_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
-    {n : ℕ} {X : ℕ → Ω → ℝ} (hX : ∀ i, Measurable (X i))
+    {n : ℕ} {X : ℕ → Ω → ℝ}
     (hlaw₀ : μ.map (X 0) = volume.restrict (Ioo 0 1))
     (hlaw : ∀ i ∈ Finset.Icc 1 n, μ.map (X i) =
       ((n : ℝ≥0∞) + 1)⁻¹ • volume.restrict (Ioo ((i : ℝ) + 1) (i + 2)) +
@@ -299,7 +317,8 @@ private lemma measureReal_pos_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω}
     {j : ℕ} (hj : j < n + 1) :
     (if j = 0 then 1 else 1 / ((n : ℝ) + 1)) = μ.real {ω | X j ω ∈ Ioi (0 : ℝ)} := by
   have hmap : μ.real {ω | X j ω ∈ Ioi (0 : ℝ)} = (μ.map (X j)).real (Ioi 0) :=
-    (map_measureReal_apply (hX j) measurableSet_Ioi).symm
+    (map_measureReal_apply_of_aemeasurable (aemeasurable_of_extremal hlaw₀ hlaw (by omega))
+      measurableSet_Ioi).symm
   have hj₀ : (0 : ℝ) ≤ j := Nat.cast_nonneg j
   rw [hmap]
   rcases Nat.eq_zero_or_pos j with rfl | hj₁
@@ -322,18 +341,17 @@ and every later observation is not: the positive values of `X 0, …, X n` incre
 index. -/
 private lemma pos_and_forall_le_zero_of_extremal {n : ℕ} {x : ℕ → ℝ} (h₀ : x 0 ∈ Ioo 0 1)
     (h : ∀ i ∈ Finset.Icc 1 n, x i ∈ Ioo ((i : ℝ) + 1) (i + 2) ∪ Ioo (-(i : ℝ) - 1) (-i))
-    {k : ℕ} (hk : k ≤ n) (hmax : ∀ j ≤ n, x j ≤ x k) :
+    {k : ℕ} (hmax : ∀ j ≤ n, x j ≤ x k) :
     0 < x k ∧ ∀ l ∈ Finset.Ioo k (n + 1), ¬0 < x l := by
-  have hpos : 0 < x k := h₀.1.trans_le (hmax 0 (Nat.zero_le _))
+  refine ⟨h₀.1.trans_le (hmax 0 (Nat.zero_le _)), fun l hl hpos' ↦ ?_⟩
+  obtain ⟨hkl, hln⟩ := Finset.mem_Ioo.1 hl
   -- The largest observation lies below `k + 2`.
   have hub : x k < k + 2 := by
     rcases Nat.eq_zero_or_pos k with rfl | hk₀
     · simpa using h₀.2.trans one_lt_two
-    · rcases h k (Finset.mem_Icc.2 ⟨hk₀, hk⟩) with h' | h'
+    · rcases h k (Finset.mem_Icc.2 ⟨hk₀, by omega⟩) with h' | h'
       · exact h'.2
       · linarith [h'.2, (Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
-  refine ⟨hpos, fun l hl hpos' ↦ ?_⟩
-  obtain ⟨hkl, hln⟩ := Finset.mem_Ioo.1 hl
   -- A later positive observation lies above `l + 1 ≥ k + 2`.
   rcases h l (Finset.mem_Icc.2 ⟨by omega, by omega⟩) with h' | h'
   · have hkl' : (k : ℝ) + 2 ≤ l + 1 := by exact_mod_cast (by omega : k + 2 ≤ l + 1)
@@ -367,7 +385,7 @@ theorem bestChoice_le_pow_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ
   have hodds := integral_stoppedValue_lastSuccessReward_le
     (Filtration.stronglyAdapted_natural hX).adapted measurableSet_Ioi
     (fun i hi ↦ hindep.indep_comap_natural_of_lt_of_lt hX i.lt_succ_self hi)
-    (fun j hj ↦ measureReal_pos_of_extremal hXm hlaw₀ hlaw hj) hτ
+    (fun j hj ↦ measureReal_pos_of_extremal hlaw₀ hlaw hj) hτ
     (fun ω ↦ (hτn ω).trans_lt (Nat.cast_lt.2 n.lt_succ_self))
   -- The last `n` trials have success probability `1 / (n + 1)`, so the threshold is trial `1`.
   have hvalue := oneSuccessProb_oddsThreshold_add_of_eq_one_div_add_one (a := 1)
@@ -382,13 +400,13 @@ theorem bestChoice_le_pow_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ
     (fun l _ ↦ hXm l measurableSet_Ioi) hτ.measurable']
   -- Almost surely, selecting the largest observation is stopping on the last positive one.
   refine ENNReal.toReal_mono (measure_ne_top μ W) (measure_mono_ae ?_)
-  filter_upwards [ae_mem_of_extremal hXm hlaw₀ hlaw] with ω ⟨h₀, h⟩ hwin
+  filter_upwards [ae_mem_of_extremal hlaw₀ hlaw] with ω ⟨h₀, h⟩ hwin
   obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top (WithTop.natCast_ne_top n)
     (hτn ω))
   have hkn : k ≤ n := by simpa [← hk] using hτn ω
   replace hk : τ ω = k := by rw [← hk, Nat.cast_withTop]
   have hwin' : X k ω = _ := (stoppedValue_of_eq_natCast hk).symm.trans hwin
-  obtain ⟨hpos, hlater⟩ := pos_and_forall_le_zero_of_extremal (x := (X · ω)) h₀ h hkn
+  obtain ⟨hpos, hlater⟩ := pos_and_forall_le_zero_of_extremal (x := (X · ω)) (k := k) h₀ h
     fun j hj ↦ hwin' ▸ Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_range.2 (by omega))
   -- Membership in `W` is the equation defining it.
   change stoppedValue R τ ω = 1
