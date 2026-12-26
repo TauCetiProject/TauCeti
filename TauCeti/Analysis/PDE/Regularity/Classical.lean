@@ -31,12 +31,14 @@ equation has a smooth representative whose classical gradient agrees almost ever
 weak gradient. This allows classical interior estimates to be applied to weak solutions of the
 frozen coefficient equation.
 
-Conversely, without any regularity of the coefficients, a `C¹` function `u` satisfying the
-classical weak equation `∫ ⟨a ∇u, ∇φ⟩ = 0` against smooth compactly supported tests on an open set
-`V` with compact closure in its domain, on which `a` is bounded, is an `H¹` weak solution on `V`
-with weak gradient `∇u`
-(`ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero`,
-`exists_w1p_ball_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_contDiffOn`).
+Conversely, without any regularity of the coefficients, a `C¹` function `u` on an open set, square
+integrable together with `∇u` and satisfying the classical weak equation `∫ ⟨a ∇u, ∇φ⟩ = 0` against
+smooth compactly supported tests, is an `H¹` weak solution with weak gradient `∇u` as soon as `a` is
+bounded (`ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero`). The square
+integrability is automatic on an open set with compact closure in the domain of `u`
+(`ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_isCompact`), in
+particular on an interior ball
+(`exists_w1p_ball_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_contDiffOn`).
 De Giorgi–Nash–Moser estimates
 apply under uniform ellipticity and the other hypotheses of the respective estimates.
 
@@ -273,16 +275,17 @@ theorem exists_w1p_weak_ball {U : Opens (EuclideanSpace ℝ ι)}
 section ClassicalWeak
 
 variable {U V : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-  {u : EuclideanSpace ℝ ι → ℝ}
+  {u : EuclideanSpace ℝ ι → ℝ} {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
 
 omit [mu.IsAddHaarMeasure] in
-/-- The weak equation `∫_U ∇φ ⬝ᵥ (a ∇u) = 0` against test functions on `U` restricts to every open
-`V ⊆ U`: a test function on `V`, extended by zero, is a test function on `U`. -/
+/-- The weak equation `∫_U ∇φ ⬝ᵥ (a G) = 0` for a vector field `G`, against test functions on `U`,
+restricts to every open `V ⊆ U`: a test function on `V`, extended by zero, is a test function on
+`U`. The field `G` can be a classical or a weak gradient. -/
 theorem setIntegral_matrixBilinearForm_eq_zero_of_le (hVU : V ≤ U)
     (heq : ∀ φ : 𝓓(U, ℝ), ∫ x in U,
-      matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (∇ u x) ∂mu = 0)
+      matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (G x) ∂mu = 0)
     (φ : 𝓓(V, ℝ)) :
-    ∫ x in V, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (∇ u x) ∂mu = 0 := by
+    ∫ x in V, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (G x) ∂mu = 0 := by
   let ψ : 𝓓(U, ℝ) := TestFunction.monoCLM ℝ φ
   have hψ : (ψ : EuclideanSpace ℝ ι → ℝ) = φ := by simp [ψ, TestFunction.monoCLM_apply, hVU]
   have hzero (x : EuclideanSpace ℝ ι) (hx : x ∉ V) : ∇ (φ : EuclideanSpace ℝ ι → ℝ) x = 0 :=
@@ -293,14 +296,36 @@ theorem setIntegral_matrixBilinearForm_eq_zero_of_le (hVU : V ≤ U)
     (fun x hx ↦ by simp [hzero x hx.2])] at hh
   exact hh
 
-/-- **Classical weak solutions are `H¹` weak solutions.** Let `u` be `C¹` on the open set `U`,
-and let `V` be an open set with compact closure in `U` on which the energy density of `a` is
-essentially bounded. If `∫_V ∇φ ⬝ᵥ (a ∇u) = 0` for every test function `φ` on `V`, where `∇u` is the
-classical gradient, then `u` is represented by `w ∈ H¹(V)` with weak gradient `∇u`, and `w` solves
-the weak equation against every `H¹₀(V)` test. The equation is only needed on `V`; one known on `U`
-restricts to it by `TauCeti.PDE.setIntegral_matrixBilinearForm_eq_zero_of_le`. No ellipticity or
-symmetry of `a` is used. -/
+/-- **Classical weak solutions are `H¹` weak solutions.** Let `u` be `C¹` on the open set `V`, with
+`u` and its classical gradient `∇u` in `L²(V)`, and let the energy density of `a` be essentially
+bounded on `V`. If `∫_V ∇φ ⬝ᵥ (a ∇u) = 0` for every test function `φ` on `V`, then `u` is
+represented by `w ∈ H¹(V)` with weak gradient `∇u`, and `w` solves the weak equation against every
+`H¹₀(V)` test. Nothing is assumed about `u` at the boundary of `V`, and no ellipticity or symmetry
+of `a` is used. -/
 theorem _root_.ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
+    (hu : ContDiffOn ℝ 1 u V) (hv : MemLp u 2 (mu.restrict V))
+    (hg : MemLp (∇ u) 2 (mu.restrict V))
+    (heq : ∀ φ : 𝓓(V, ℝ), ∫ x in V,
+      matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (∇ u x) ∂mu = 0)
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) 0 0) ⊤ (mu.restrict V)) :
+    ∃ w : W1p mu V 2, W1p.value w =ᵐ[mu.restrict V] u ∧
+      W1p.gradient w =ᵐ[mu.restrict V] ∇ u ∧
+      ∀ v : W1p0 mu V 2, energyFormH1 a 0 0 w (v : W1p mu V 2) = 0 := by
+  obtain ⟨w, hw, hgrad⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn hu hv hg
+  refine ⟨w, hw, hgrad, forall_energyFormH1_eq_zero_of_forall_testFunction hcoeff fun φ ↦ ?_⟩
+  rw [energyFormH1_test_eq_setIntegral, ← heq φ]
+  refine integral_congr_ae ?_
+  filter_upwards [hgrad] with x hx
+  rw [hx]
+
+/-- **Classical weak solutions are `H¹` weak solutions on relatively compact subdomains.** Let `u`
+be `C¹` on the open set `U`, and let `V` be an open set with compact closure in `U` on which the
+energy density of `a` is essentially bounded. If `∫_V ∇φ ⬝ᵥ (a ∇u) = 0` for every test function `φ`
+on `V`, then `u` is represented by `w ∈ H¹(V)` with weak gradient `∇u`, and `w` solves the weak
+equation against every `H¹₀(V)` test. An equation known on `U` restricts to `V` by
+`TauCeti.PDE.setIntegral_matrixBilinearForm_eq_zero_of_le`. -/
+theorem
+    _root_.ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_isCompact
     (hu : ContDiffOn ℝ 1 u U)
     (heq : ∀ φ : 𝓓(V, ℝ), ∫ x in V,
       matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (∇ u x) ∂mu = 0)
@@ -312,20 +337,19 @@ theorem _root_.ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH
       ∀ v : W1p0 mu V 2, energyFormH1 a 0 0 w (v : W1p mu V 2) = 0 := by
   obtain ⟨w, hw, hgrad⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact
     (mu := mu) (p := 2) (Omega := V) U.isOpen hu hVc subset_closure hVU
-  refine ⟨w, hw, hgrad, forall_energyFormH1_eq_zero_of_forall_testFunction hcoeff fun φ ↦ ?_⟩
-  rw [energyFormH1_test_eq_setIntegral, ← heq φ]
-  refine integral_congr_ae ?_
-  filter_upwards [hgrad] with x hx
-  rw [hx]
+  exact (hu.mono (subset_closure.trans hVU))
+    |>.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
+      ((Lp.memLp _).ae_eq hw) ((Lp.memLp _).ae_eq hgrad) heq hcoeff
 
 omit [mu.IsAddHaarMeasure] in
-/-- The classical form `∫_U ⟨a ∇u, ∇φ⟩ = 0` of the weak equation, for smooth `φ` with compact
-support in `U`, gives its form `∫_U ∇φ ⬝ᵥ (a ∇u) = 0` against test functions on `U`. -/
+/-- The classical form `∫_U ⟨a G, ∇φ⟩ = 0` of the weak equation for a vector field `G`, for smooth
+`φ` with compact support in `U`, gives its form `∫_U ∇φ ⬝ᵥ (a G) = 0` against test functions on `U`.
+The field `G` can be a classical or a weak gradient. -/
 theorem setIntegral_matrixBilinearForm_eq_zero_of_forall_contDiff [DecidableEq ι]
     (heq : ∀ φ : EuclideanSpace ℝ ι → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
-      tsupport φ ⊆ U → ∫ x in U, ⟪Matrix.toEuclideanLin (a x) (∇ u x), ∇ φ x⟫_ℝ ∂mu = 0)
+      tsupport φ ⊆ U → ∫ x in U, ⟪Matrix.toEuclideanLin (a x) (G x), ∇ φ x⟫_ℝ ∂mu = 0)
     (φ : 𝓓(U, ℝ)) :
-    ∫ x in U, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (∇ u x) ∂mu = 0 := by
+    ∫ x in U, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (G x) ∂mu = 0 := by
   rw [← heq φ φ.contDiff φ.hasCompactSupport φ.tsupport_subset]
   congr 1 with x
   rw [matrixBilinearForm_apply, ← Matrix.inner_toEuclideanCLM, real_inner_comm,
@@ -356,7 +380,7 @@ theorem exists_w1p_ball_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_
     filter_upwards [ha_bound] with x hx η ξ
     exact (hx η ξ).trans (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (le_max_left Lam 0) (norm_nonneg η)) (norm_nonneg ξ))
-  exact hu.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
+  exact hu.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_isCompact
     (setIntegral_matrixBilinearForm_eq_zero_of_le (ball_subset_closedBall.trans hsub)
       (setIntegral_matrixBilinearForm_eq_zero_of_forall_contDiff heq))
     (memLp_energyIntegrand_of_ae_bounds (Omega := B) (b := 0) (c := 0) (beta := 0) (gamma := 0)
