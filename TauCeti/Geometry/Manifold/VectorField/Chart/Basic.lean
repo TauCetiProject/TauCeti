@@ -9,19 +9,23 @@ public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
+import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
 # Vector fields read in a chart
 
 A vector field `w` on the model space `E` of a manifold `M`, read in the extended chart at a point
-`x` and extended by zero outside the chart domain, is a vector field `chartField x w` on `M`. It is
-smooth when `w` is smooth and supported in a compact subset of the chart target, and a straight
-segment in the chart along which `w` is constant is an integral curve of it.
+`x` and extended by zero outside the chart domain, is a vector field `chartField x w` on `M`.
+On a smooth Hausdorff manifold with complete model space it is smooth when `w` is smooth and
+supported in a compact subset of the chart target. On a `C¹` manifold a straight segment in
+the chart along which `w` is constant is an integral curve of it.
 
-The basic case is a constant field `v` cut off by a bump function `ρ` in the chart at `x`: the
-field `bumpChartField x ρ v` is compactly supported, and near `x` its flow lines are the straight
-lines in direction `v`. These are the coordinate motions used to move points of a manifold, as in
+The basic case is a constant field `v` cut off by a bump function `ρ` in a chart at `x` on a
+finite-dimensional Hausdorff `C¹` manifold. When the closed outer ball lies in the chart target,
+`bumpChartField x ρ v` is compactly supported and its flow lines near `x` are the straight lines
+in direction `v`. Uniqueness holds in the chart because the model field is smooth. These are
+the coordinate motions used to move points of a manifold, as in
 Milnor's proof of the homogeneity lemma. The field is linear in `v`, so its value at a point `z` is
 a continuous linear map `bumpChartFieldL x ρ z : E →L[ℝ] T_z M`. A family given in this form
 satisfies the linearity hypothesis of
@@ -31,8 +35,8 @@ satisfies the linearity hypothesis of
 
 * `TauCeti.chartField`: a vector field on the model space, read in the extended chart at a point
   and extended by zero; `TauCeti.chartField_add` and `TauCeti.chartField_const_smul` show it is
-  linear in the field, `TauCeti.contMDiff_chartField` shows it is smooth when the field is
-  supported in a compact subset of the chart target, and
+  linear in the field, `TauCeti.contMDiff_chartField` gives `C^m` regularity for a `C^m` field
+  compactly supported in the chart target on a `C^(m+1)` manifold, and
   `TauCeti.isMIntegralCurveOn_chartField` that integral curves of the field in the chart target
   are carried by the inverse chart to integral curves of the chart field (by
   `TauCeti.Manifold.hasMFDerivWithinAt_extChartAt_symm_comp`), with
@@ -317,17 +321,15 @@ theorem isMIntegralCurveOn_bumpChartField
       simp only [ρ.one_of_mem_closedBall (ball_subset_closedBall (hJ s hs)), one_smul]
       rfl
 
-omit [IsManifold I 1 M] in
 /-- Near the centre of `ρ`, the maximal integral curve of the cut-off field `bumpChartField x ρ v`
 through `(extChartAt I x).symm c` is the straight line `t ↦ (extChartAt I x).symm (c + t • v)` in
 the chart, for every time `t` with `‖c - extChartAt I x x‖ + |t| * ‖v‖ < ρ.rIn` (so the segment
 from `c` to `c + t • v` stays in the inner ball of `ρ`). -/
-theorem maximalIntegralCurve_bumpChartField_extChartAt_symm [T2Space M] [IsManifold I 2 M]
+theorem maximalIntegralCurve_bumpChartField_extChartAt_symm [T2Space M]
     (hρ : closedBall (extChartAt I x x) ρ.rOut ⊆ (extChartAt I x).target) {c : E} {t : ℝ}
     (hct : ‖c - extChartAt I x x‖ + |t| * ‖v‖ < ρ.rIn) :
     maximalIntegralCurve (bumpChartField x ρ v) ((extChartAt I x).symm c) t =
       (extChartAt I x).symm (c + t • v) := by
-  have : IsManifold I 1 M := .of_le (n := 2) (by norm_num)
   -- The segment `s ↦ c + s • v` stays in the inner ball of `ρ` for `|s| < |t| + δ`.
   set δ := (ρ.rIn - ‖c - extChartAt I x x‖ - |t| * ‖v‖) / (‖v‖ + 1)
   have hv1 : 0 < ‖v‖ + 1 := by positivity
@@ -344,16 +346,29 @@ theorem maximalIntegralCurve_bumpChartField_extChartAt_symm [T2Space M] [IsManif
         _ < ρ.rIn := by nlinarith
   have h0 : (0 : ℝ) ∈ Ioo (-(|t| + δ)) (|t| + δ) :=
     ⟨by linarith [abs_nonneg t], by linarith [abs_nonneg t]⟩
-  exact (isMIntegralCurveOn_bumpChartField v hρ hseg).eqOn_maximalIntegralCurve
-    (fun _ _ ↦ contMDiff_bumpChartField v (m := 1) (n := 2)
-      (by rw [WithTop.coe_one, one_add_one_eq_two]) hρ _) h0 (by simp)
-    (abs_lt.1 (lt_add_of_pos_right _ hδ0))
+  -- The chart field need not be C¹. Transfer uniqueness to its smooth model field.
+  have ht := abs_lt.1 (lt_add_of_pos_right |t| hδ0)
+  have hsrc (s : ℝ) (hs : s ∈ uIcc 0 t) :
+      (extChartAt I x).symm (c + s • v) ∈ (extChartAt I x).source :=
+    (extChartAt I x).map_target (hρ (closedBall_subset_closedBall ρ.rIn_lt_rOut.le
+      (ball_subset_closedBall (hseg s (ordConnected_Ioo.uIcc_subset h0 ht hs)))))
+  let Y : (p : E) → TangentSpace 𝓘(ℝ, E) p := fun p ↦ ((ρ p : ℝ) • v : E)
+  have hY : CMDiff 1 (T% Y) :=
+    contMDiff_vectorSpace_iff_contDiff.2 (ρ.contDiff.smul contDiff_const)
+  rw [← flowOf_apply]
+  refine ((isMIntegralCurveOn_bumpChartField v hρ hseg).flowOf_eq_of_locallyInjective
+    (f := extChartAt I x) (Y := Y)
+    h0 (by simp) ht (isOpen_extChartAt_source x) (fun s hs ↦ hsrc s hs)
+    (fun s hs ↦ ⟨_, (isOpen_extChartAt_source x).mem_nhds (hsrc s hs), (extChartAt I x).injOn⟩)
+    (fun _ hz ↦ mdifferentiableAt_extChartAt (by simpa using hz)) ?_ (fun _ _ ↦ hY _)).2
+  intro z hz
+  rw [bumpChartField_def, chartField_of_mem (w := Y) hz, mpullback_apply]
+  exact (isInvertible_mfderiv_extChartAt hz).self_apply_inverse _
 
-omit [IsManifold I 1 M] in
 /-- For `z` in the chart at `x` with coordinates in the inner ball of `ρ`, the cut-off field in the
 direction of the coordinate difference of `z` and `x` moves `x` to `z` in time one. -/
 theorem maximalIntegralCurve_bumpChartField_extChartAt_sub [T2Space M]
-    [IsManifold I 2 M] (hρ : closedBall (extChartAt I x x) ρ.rOut ⊆ (extChartAt I x).target) {z : M}
+    (hρ : closedBall (extChartAt I x x) ρ.rOut ⊆ (extChartAt I x).target) {z : M}
     (hz : z ∈ (extChartAt I x).source)
     (hzρ : extChartAt I x z ∈ ball (extChartAt I x x) ρ.rIn) :
     maximalIntegralCurve (bumpChartField x ρ (extChartAt I x z - extChartAt I x x)) x 1 = z := by

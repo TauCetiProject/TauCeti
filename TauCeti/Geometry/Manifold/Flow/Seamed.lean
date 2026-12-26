@@ -35,11 +35,11 @@ identifies the seamed solutions with the points at which the time-one map agrees
 points of `f⁻¹ ∘ φ_1`, and a seamed solution is called nondegenerate when its start is a
 nondegenerate fixed point of `f⁻¹ ∘ φ_1`.
 
-Seamed solutions are sorted by the path component of their seamed path in `SeamedPath f`. On a
-manifold these components are clopen (`TauCeti.SeamedPath.isClopen_pathComponent`). If `M` is
-finite-dimensional and boundaryless and `f` is continuous, the seamed trajectory depends
-continuously on its start. So the starts of the seamed solutions in a given component form
-a clopen subset of the set where `φ_1 = f`
+Seamed solutions are sorted by the path component of their seamed path in `SeamedPath f`. For
+continuous `f` these components are clopen (`TauCeti.SeamedPath.isClopen_pathComponent`).
+On a finite-dimensional boundaryless manifold the seamed trajectory depends continuously on
+its start for any seam `f`. Thus for continuous `f` the starts of the seamed solutions in a given
+component form a clopen subset of the set where `φ_1 = f`
 (`TauCeti.isClopen_setOf_seamedSolutionPath_mem_pathComponent`). On a compact boundaryless
 manifold the suspension is automatically complete. When `f` is a homeomorphism this subset
 is compact, so if the seamed solutions in that component are nondegenerate there are only finitely
@@ -65,16 +65,16 @@ This is the seamed counterpart of `TauCeti.finite_contractiblePeriodicSolutions`
 * `TauCeti.comp_one_sub_mem_seamedSolutions`, `TauCeti.comp_one_sub_mem_seamedSolutions_iff`:
   reversing time turns the seamed solutions of `X` with seam `f` into those of the reversed field
   with seam an inverse of `f`.
-* `TauCeti.continuous_seamedSolutionPath_seamedSolutionsEquiv_symm`: the seamed path of the
-  trajectory of a point depends continuously on the point.
-* `TauCeti.isClopen_setOf_seamedSolutionPath_mem_pathComponent`: the starts of the seamed
-  solutions in a path component of `SeamedPath f` form a clopen subset of the set where the
-  time-one map agrees with the seam.
-* `TauCeti.finite_setOf_seamedSolutionPath_mem_pathComponent`: on a compact manifold, a path
-  component of `SeamedPath f` contains only finitely many seamed solutions if they are all
-  nondegenerate.
-* `TauCeti.finite_seamedSolutions`: on a compact manifold, there are only finitely many seamed
+* `TauCeti.continuous_seamedSolutionPath_seamedSolutionsEquiv_symm`: on a finite-dimensional
+  boundaryless manifold, the seamed trajectory depends continuously on its start.
+* `TauCeti.isClopen_setOf_seamedSolutionPath_mem_pathComponent`: in this setting, for a continuous
+  seam `f` the starts of the seamed solutions in a path component of `SeamedPath f` form a clopen
+  subset of the set where the time-one map agrees with the seam.
+* `TauCeti.finite_setOf_seamedSolutionPath_mem_pathComponent`: on a compact boundaryless manifold,
+  for a homeomorphism `f` a path component of `SeamedPath f` contains only finitely many seamed
   solutions if they are all nondegenerate.
+* `TauCeti.finite_seamedSolutions`: on a compact boundaryless manifold with seam a homeomorphism,
+  there are only finitely many seamed solutions if they are all nondegenerate.
 
 ## References
 
@@ -221,7 +221,7 @@ theorem continuous_seamedSolutionPath_seamedSolutionsEquiv_symm (f : M → M) :
       (((0 : ℝ), (p.2 : ℝ)), (p.1 : M)))
 
 /-- **The seamed solutions in a path component start in a clopen set.** For a jointly `C¹`
-time-dependent field with complete suspension on a manifold modelled on a finite-dimensional space,
+time-dependent field with complete suspension on a finite-dimensional boundaryless manifold,
 and a continuous seam `f`, the starts of the seamed solutions whose seamed path lies in the path
 component of a given `f`-seamed path `δ` form a clopen subset of the set where the time-one map
 agrees with `f`. -/

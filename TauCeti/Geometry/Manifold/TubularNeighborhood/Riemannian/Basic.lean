@@ -18,8 +18,8 @@ Its natural domain consists of the classes whose representatives lie in the doma
 ambient exponential map. This domain contains the zero section and is star-convex in each fibre.
 
 The definitions use only the individual normal spaces of a `C^n` embedding with `n ≠ 0`.
-The model fibre `P` of the total space is arbitrary. For a Hausdorff ambient
-manifold the normal exponential restricts to the original embedding on the zero section.
+The model fibre `P` of the total space is arbitrary. The normal exponential restricts to the
+original embedding on the zero section.
 
 The Riemannian tubular neighbourhood theorem uses a restriction of the normal exponential
 that maps a neighbourhood of the zero section diffeomorphically onto a neighbourhood of

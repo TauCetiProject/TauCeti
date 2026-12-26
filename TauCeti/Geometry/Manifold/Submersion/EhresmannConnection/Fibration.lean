@@ -119,10 +119,8 @@ private theorem exists_radialTransport [BoundarylessManifold I P] (hf : IsSubmer
       (by simpa only [bumpChartFieldL_apply] using hYc) t
   -- The flow at time one of `X (e y - e b)` moves `b` to `y`.
   have hbase {y : B} (hy : y ∈ e.source) (hyr : e y ∈ Metric.ball (e b) ρ.rIn) :
-      flowOf (X (e y - e b)) 1 b = y := by
-    have : IsManifold J 2 B := .of_le (n := ∞) (by simp)
-    rw [flowOf_apply]
-    exact maximalIntegralCurve_bumpChartField_extChartAt_sub hρ hy hyr
+      flowOf (X (e y - e b)) 1 b = y :=
+    (flowOf_apply _ _ _).trans (maximalIntegralCurve_bumpChartField_extChartAt_sub hρ hy hyr)
   let U := e.source ∩ e ⁻¹' Metric.ball (e b) ρ.rIn
   have hδ : ContMDiffOn (J.prod I) (𝓘(ℝ, F).prod I) ∞
       (fun z : B × P ↦ (e z.1 - e b, z.2)) (U ×ˢ univ) := by
