@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.KrullDimension
+public import Mathlib.Data.ENat.Lattice
 public import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Existence
 import TauCeti.ModelTheory.OMinimal.Cell.Chart
 import TauCeti.ModelTheory.OMinimal.Topology
@@ -115,7 +115,7 @@ theorem natCast_le_dim_iff :
     exact absurd (h.trans this) (by exact_mod_cast d.lt_succ_self.not_ge)
 
 /-- A nonempty set has dimension at least `0`. -/
-theorem zero_le_dim (h : A.Nonempty) : 0 ≤ S.dim A :=
+theorem dim_nonneg (h : A.Nonempty) : 0 ≤ S.dim A :=
   h.elim fun a ha => mod_cast (S.isCell_singleton a).le_dim (singleton_subset_iff.2 ha)
 
 /-- The dimension of a nonempty set is a natural number, and it is the dimension of a cell contained
@@ -123,7 +123,7 @@ in the set. -/
 theorem exists_dim_eq_natCast (h : A.Nonempty) :
     ∃ d : ℕ, S.dim A = d ∧ ∃ C ⊆ A, S.IsCell n d C := by
   obtain ⟨d, hd⟩ : ∃ d : ℕ, S.dim A = d := by
-    have h₀ : 0 ≤ S.dim A := zero_le_dim h
+    have h₀ : 0 ≤ S.dim A := dim_nonneg h
     have h₁ := S.dim_le A
     generalize S.dim A = x at h₀ h₁
     induction x with
@@ -287,6 +287,11 @@ theorem IsCell.dim_eq {C : Set (Fin n → R)} (h : S.IsCell n d C) : S.dim C = d
   have hC : g '' ((fun x => x ∘ ι) '' C) = C := LeftInvOn.image_image hgC
   exact (hC ▸ dim_image_le hg).trans (S.dim_le _)
 
+/-- A point has dimension `0`. -/
+@[simp]
+theorem dim_singleton (a : Fin n → R) : S.dim {a} = 0 :=
+  mod_cast (S.isCell_singleton a).dim_eq
+
 omit [OrderTopology R] in
 /-- The empty set has dimension `⊥`. -/
 @[simp]
@@ -298,7 +303,12 @@ omit [OrderTopology R] in
 @[simp]
 theorem dim_eq_bot_iff : S.dim A = ⊥ ↔ A = ∅ := by
   refine ⟨fun h => not_nonempty_iff_eq_empty.1 fun hA => ?_, fun h => h ▸ dim_empty⟩
-  simpa [h] using zero_le_dim (S := S) hA
+  simpa [h] using dim_nonneg (S := S) hA
+
+omit [OrderTopology R] in
+/-- A set has dimension different from `⊥` exactly when it is nonempty. -/
+theorem dim_ne_bot_iff : S.dim A ≠ ⊥ ↔ A.Nonempty :=
+  dim_eq_bot_iff.not.trans ne_empty_iff_nonempty
 
 /-- **Dimension of unions**: the dimension of the union of a definable set and any other set is the
 larger of their dimensions. -/
@@ -365,9 +375,9 @@ theorem dim_eq_iff_nonempty_interior : S.dim A = n ↔ (interior A).Nonempty := 
 
 /-- A nonempty finite set has dimension `0`. -/
 theorem dim_eq_zero_of_finite (hA : A.Finite) (hne : A.Nonempty) : S.dim A = 0 := by
-  refine le_antisymm ?_ (zero_le_dim hne)
+  refine le_antisymm ?_ (dim_nonneg hne)
   rw [← biUnion_of_singleton A, dim_biUnion hA fun a _ => S.definable_singleton a]
-  exact iSup₂_le fun a _ => (S.isCell_singleton a).dim_eq.le
+  exact iSup₂_le fun a _ => (dim_singleton a).le
 
 end Images
 

@@ -43,14 +43,6 @@ namespace TauCeti.OMinimalStructure
 
 variable {R : Type*} [LinearOrder R] {S : OMinimalStructure R} {m n d : ℕ}
 
-omit [LinearOrder R] in
-/-- Forgetting `n + 1` coordinates amounts to forgetting coordinate `0` and then `n` coordinates. -/
-private theorem image_comp_addNat_succ (C : Set (Fin (m + (n + 1)) → R)) :
-    (fun z => z ∘ (Fin.addNat · (n + 1))) '' C =
-      (fun z : Fin (m + n) → R => z ∘ (Fin.addNat · n)) '' (Fin.tail '' C) := by
-  rw [image_image]
-  rfl
-
 /-- The inclusion of a fibre `Rⁿ` into `Rᵐ⁺ⁿ` is a definable map. -/
 private theorem definableMapOn_append_comp_cast (S : OMinimalStructure R) (x : Fin m → R) :
     S.DefinableMapOn (fun y : Fin n → R => Fin.append y x ∘ Fin.cast (m.add_comm n)) univ := by

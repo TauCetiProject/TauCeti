@@ -56,8 +56,9 @@ nowhere dense set.
 The statements are proved together by induction on `n`, as in van den Dries. The arguments at a
 generic point of `Rⁿ` are organised here around nowhere dense sets. Assume decompositions exist in
 `Rⁿ` and definable functions on `Rⁿ` are piecewise continuous. Then definable subsets of `Rⁿ` with
-empty interior are nowhere dense. The main tool is an exchange of quantifiers
-(`Definable.isNowhereDense_setOf_infinite`): if `W ⊆ Rⁿ⁺¹` is definable and `{x | (t, x) ∈ W}` is
+empty interior are nowhere dense. The main tool is an exchange of quantifiers, proved here from
+these assumptions (it holds unconditionally once the induction is complete, which is
+`Definable.isNowhereDense_setOf_infinite`): if `W ⊆ Rⁿ⁺¹` is definable and `{x | (t, x) ∈ W}` is
 nowhere dense for each `t`, then `{t | (t, x) ∈ W}` is finite for all `x` off a nowhere dense set.
 So for generic `x` and all but finitely many `t`, a definable condition on `(t, x)` does not change
 when `x` varies a little. This gives in turn:

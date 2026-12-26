@@ -16,7 +16,7 @@ For an o-minimal structure on `ℝ`, the dimension of a definable set `A`, which
 the cells contained in `A`, agrees with its topological dimension `TauCeti.semialgebraicDim`: the
 supremum of the `d` for which `A` contains a nonempty subset homeomorphic to an open subset of `ℝᵈ`.
 So it does not depend on the o-minimal structure, and the results on `TauCeti.semialgebraicDim` for
-topological manifolds apply to all definable sets.
+topological manifolds apply to definable sets that are topological manifolds.
 
 ## Main results
 

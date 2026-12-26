@@ -24,11 +24,11 @@ the cell and of its projection.
 
 ## Main results
 
-* `TauCeti.OMinimalStructure.definable_setOf_dim_fibre_eq`: the set of points whose fibre has a
+* `TauCeti.OMinimalStructure.definable_setOf_dim_fiber_eq`: the set of points whose fibre has a
   given dimension is definable.
-* `TauCeti.OMinimalStructure.dim_inter_setOf_dim_fibre_eq`: the dimension of the part of `A` lying
+* `TauCeti.OMinimalStructure.dim_sep_dim_fiber_eq`: the dimension of the part of `A` lying
   over this set.
-* `TauCeti.OMinimalStructure.dim_eq_iSup_dim_setOf_dim_fibre_eq_add`: the dimension of `A` is the
+* `TauCeti.OMinimalStructure.dim_eq_iSup_dim_setOf_dim_fiber_eq_add`: the dimension of `A` is the
   largest of the numbers `dim A(d) + d`.
 * `TauCeti.OMinimalStructure.dim_image_appendEquiv_prod`: the dimension of a product is the sum of
   the dimensions of the factors.
@@ -52,7 +52,7 @@ variable {R : Type*} [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [Den
 /-- A definable subset `A` of `Rᵐ⁺ⁿ` is a finite union of definable sets `C` whose projections to
 `Rᵐ` belong to one cell decomposition of `Rᵐ`, whose fibres over their projections have constant
 dimension, and for which the dimension formula holds. -/
-private theorem Definable.exists_fibre_decomposition (hA : S.Definable (m + n) A) :
+private theorem Definable.exists_fiber_decomposition (hA : S.Definable (m + n) A) :
     ∃ (𝒟 : Set (Set (Fin m → R))) (𝒞 : Set (Set (Fin (m + n) → R))),
       S.IsCellDecomposition m 𝒟 ∧ 𝒞.Finite ∧ ⋃₀ 𝒞 = A ∧ ∀ C ∈ 𝒞, S.Definable (m + n) C ∧
         (fun z => z ∘ Fin.castAdd n) '' C ∈ 𝒟 ∧
@@ -67,7 +67,8 @@ private theorem Definable.exists_fibre_decomposition (hA : S.Definable (m + n) A
       ext i
       refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp
     rw [← this]
-    rfl
+    ext i
+    simp [σ]
   have hσa (z : Fin (m + n) → R) : (z ∘ σ) ∘ (Fin.addNat · n) = z ∘ Fin.castAdd n := by
     ext i
     simp [σ]
@@ -93,11 +94,11 @@ private theorem Definable.exists_fibre_decomposition (hA : S.Definable (m + n) A
       rw [hproj] at hx
       simpa only [← hσ, mem_preimage] using (hc x hx).dim_eq
 
-/-- The pieces `C` of `Definable.exists_fibre_decomposition`, with the dimension of their fibres
+/-- The pieces `C` of `Definable.exists_fiber_decomposition`, with the dimension of their fibres
 compared to the dimension of the fibres of `A`. The latter is constant on the cells `D` of the
 decomposition of `Rᵐ`. The dimension of `C` is at most the sum of the dimensions of its projection
 and of a fibre of `A`, and over each `D` with nonempty fibres equality holds for some `C`. -/
-private theorem Definable.exists_forall_dim_fibre_eq (hA : S.Definable (m + n) A) :
+private theorem Definable.exists_forall_dim_fiber_eq (hA : S.Definable (m + n) A) :
     ∃ (𝒟 : Set (Set (Fin m → R))) (𝒞 : Set (Set (Fin (m + n) → R))),
       S.IsCellDecomposition m 𝒟 ∧ 𝒞.Finite ∧ ⋃₀ 𝒞 = A ∧
       (∀ D ∈ 𝒟, ∀ x ∈ D, ∀ x' ∈ D, S.dim {y : Fin n → R | Fin.append x y ∈ A} =
@@ -109,7 +110,7 @@ private theorem Definable.exists_forall_dim_fibre_eq (hA : S.Definable (m + n) A
       ∀ D ∈ 𝒟, ∀ x ∈ D, {y : Fin n → R | Fin.append x y ∈ A}.Nonempty →
         ∃ C ∈ 𝒞, (fun z => z ∘ Fin.castAdd n) '' C = D ∧
           S.dim C = S.dim D + S.dim {y : Fin n → R | Fin.append x y ∈ A} := by
-  obtain ⟨𝒟, 𝒞, h𝒟, h𝒞, rfl, h⟩ := hA.exists_fibre_decomposition
+  obtain ⟨𝒟, 𝒞, h𝒟, h𝒞, rfl, h⟩ := hA.exists_fiber_decomposition
   have hunion (x : Fin m → R) : {y : Fin n → R | Fin.append x y ∈ ⋃₀ 𝒞} =
       ⋃ C ∈ 𝒞, {y : Fin n → R | Fin.append x y ∈ C} := by
     ext y
@@ -142,8 +143,7 @@ private theorem Definable.exists_forall_dim_fibre_eq (hA : S.Definable (m + n) A
     obtain ⟨C, hC, hdim⟩ := exists_dim_biUnion_eq h𝒞 (hdef x) h𝒞ne
     rw [hunion] at hne ⊢
     have hCne : {y : Fin n → R | Fin.append x y ∈ C}.Nonempty := by
-      rwa [← ne_empty_iff_nonempty, ne_eq, ← dim_eq_bot_iff (S := S), ← hdim, dim_eq_bot_iff,
-        ← ne_eq, ne_empty_iff_nonempty]
+      rwa [← dim_ne_bot_iff (S := S), ← hdim, dim_ne_bot_iff]
     have hxC := hmem hCne
     obtain ⟨-, -, c, hCdim, hc⟩ := h C hC
     refine ⟨C, hC, hproj hD hx hC hxC, ?_⟩
@@ -151,9 +151,9 @@ private theorem Definable.exists_forall_dim_fibre_eq (hA : S.Definable (m + n) A
 
 /-- **Definability of fibre dimension**: for a definable `A ⊆ Rᵐ⁺ⁿ`, the set of points of `Rᵐ` over
 which the fibre of `A` has dimension `d` is definable (van den Dries, Chapter 4, (1.5)). -/
-theorem definable_setOf_dim_fibre_eq (hA : S.Definable (m + n) A) (d : WithBot ℕ∞) :
+theorem definable_setOf_dim_fiber_eq (hA : S.Definable (m + n) A) (d : WithBot ℕ∞) :
     S.Definable m {x | S.dim {y : Fin n → R | Fin.append x y ∈ A} = d} := by
-  obtain ⟨𝒟, -, h𝒟, -, -, hconst, -⟩ := hA.exists_forall_dim_fibre_eq
+  obtain ⟨𝒟, -, h𝒟, -, -, hconst, -⟩ := hA.exists_forall_dim_fiber_eq
   refine h𝒟.definable_of_subset_or_disjoint fun D hD => ?_
   refine or_iff_not_imp_right.2 fun h x hx => ?_
   obtain ⟨x', hx', hd⟩ := not_disjoint_iff.1 h
@@ -162,25 +162,26 @@ theorem definable_setOf_dim_fibre_eq (hA : S.Definable (m + n) A) (d : WithBot �
 /-- **The fibre dimension formula**: the part of a definable set `A ⊆ Rᵐ⁺ⁿ` lying over the points
 whose fibre has dimension `d` has the dimension of the set of these points plus `d` (van den Dries,
 Chapter 4, (1.5)). For `d = ⊥`, both sides are `⊥`. -/
-theorem dim_inter_setOf_dim_fibre_eq (hA : S.Definable (m + n) A) (d : WithBot ℕ∞) :
+theorem dim_sep_dim_fiber_eq (hA : S.Definable (m + n) A) (d : WithBot ℕ∞) :
     S.dim {z ∈ A | S.dim {y : Fin n → R |
         Fin.append ((Fin.appendEquiv m n).symm z).1 y ∈ A} = d} =
       S.dim {x | S.dim {y : Fin n → R | Fin.append x y ∈ A} = d} + d := by
   set L : Set (Fin m → R) := {x | S.dim {y : Fin n → R | Fin.append x y ∈ A} = d} with hL
-  obtain ⟨𝒟, 𝒞, h𝒟, h𝒞, h𝒞A, hconst, hle, hge⟩ := hA.exists_forall_dim_fibre_eq
+  obtain ⟨𝒟, 𝒞, h𝒟, h𝒞, h𝒞A, hconst, hle, hge⟩ := hA.exists_forall_dim_fiber_eq
   have hP : {z ∈ A | S.dim {y : Fin n → R |
       Fin.append ((Fin.appendEquiv m n).symm z).1 y ∈ A} = d} =
       {z ∈ A | z ∘ Fin.castAdd n ∈ L} := by
     simp [hL, Function.comp_def]
   have hsub : ∀ D ∈ 𝒟, ∀ x ∈ D, x ∈ L → D ⊆ L := fun D hD x hx hxL x' hx' =>
     (hconst D hD x' hx' x hx).trans hxL
-  have hLdef : S.Definable m L := definable_setOf_dim_fibre_eq hA d
+  have hLdef : S.Definable m L := definable_setOf_dim_fiber_eq hA d
   rw [hP]
   refine le_antisymm ?_ ?_
   · have hcover : {z ∈ A | z ∘ Fin.castAdd n ∈ L} =
         ⋃ C ∈ 𝒞, C ∩ (fun z => z ∘ Fin.castAdd n) ⁻¹' L := by
       rw [← iUnion₂_inter, ← sUnion_eq_biUnion, h𝒞A]
-      rfl
+      ext z
+      simp
     rw [hcover, dim_biUnion h𝒞 fun C hC => (hle C hC).1.inter (hLdef.preimage_comp _)]
     refine iSup₂_le fun C hC => ?_
     obtain hemp | ⟨z, hz, hzL⟩ := (C ∩ (fun z => z ∘ Fin.castAdd n) ⁻¹' L).eq_empty_or_nonempty
@@ -206,18 +207,17 @@ theorem dim_inter_setOf_dim_fibre_eq (hA : S.Definable (m + n) A) (d : WithBot �
       simp only [id_eq] at hDdim
       obtain ⟨x, hx⟩ := h𝒟.nonempty hD
       have hxd : S.dim {y : Fin n → R | Fin.append x y ∈ A} = d := hDsub hx
-      obtain ⟨C, hC, rfl, hCdim⟩ := hge D hD x hx <| by
-        rwa [← ne_empty_iff_nonempty, ne_eq, ← dim_eq_bot_iff (S := S), hxd]
+      obtain ⟨C, hC, rfl, hCdim⟩ := hge D hD x hx (dim_ne_bot_iff.1 (hxd ▸ hd))
       have hLD : S.dim L = S.dim ((fun z => z ∘ Fin.castAdd n) '' C) := by rw [← hDdim, hDL]
       rw [hLD, ← hxd, ← hCdim]
       exact dim_mono fun z hz => ⟨h𝒞A ▸ ⟨C, hC, hz⟩, hDsub (mem_image_of_mem _ hz)⟩
 
 /-- The dimension of a definable set `A ⊆ Rᵐ⁺ⁿ` is the largest of the numbers `dim A(d) + d`, where
 `A(d) ⊆ Rᵐ` is the set of points whose fibre has dimension `d`. -/
-theorem dim_eq_iSup_dim_setOf_dim_fibre_eq_add (hA : S.Definable (m + n) A) :
+theorem dim_eq_iSup_dim_setOf_dim_fiber_eq_add (hA : S.Definable (m + n) A) :
     S.dim A = ⨆ d : WithBot ℕ∞,
       (S.dim {x | S.dim {y : Fin n → R | Fin.append x y ∈ A} = d} + d) := by
-  simp only [← dim_inter_setOf_dim_fibre_eq hA]
+  simp only [← dim_sep_dim_fiber_eq hA]
   refine le_antisymm ?_ (iSup_le fun d => dim_mono (sep_subset _ _))
   have hcover : A = ⋃ k ∈ Iic n, {z ∈ A | S.dim {y : Fin n → R |
       Fin.append ((Fin.appendEquiv m n).symm z).1 y ∈ A} = (k : WithBot ℕ∞)} := by
@@ -229,7 +229,7 @@ theorem dim_eq_iSup_dim_setOf_dim_fibre_eq_add (hA : S.Definable (m + n) A) :
   conv_lhs => rw [hcover]
   refine (dim_biUnion (finite_Iic n) fun k _ => ?_).trans_le
     (iSup₂_le fun k _ => le_iSup_of_le (k : WithBot ℕ∞) le_rfl)
-  exact hA.inter ((definable_setOf_dim_fibre_eq hA k).preimage_comp (Fin.castAdd n))
+  exact hA.inter ((definable_setOf_dim_fiber_eq hA k).preimage_comp (Fin.castAdd n))
 
 /-- The dimension of a product, for definable factors. -/
 private theorem Definable.dim_image_appendEquiv_prod {A : Set (Fin m → R)} {B : Set (Fin n → R)}
@@ -248,7 +248,7 @@ private theorem Definable.dim_image_appendEquiv_prod {A : Set (Fin m → R)} {B 
     by_cases hx : x ∈ A
     · simp [hx]
     · simpa [hx, eq_comm (a := (⊥ : WithBot ℕ∞))] using hBne.ne_empty
-  have h := dim_inter_setOf_dim_fibre_eq (hA.image_appendEquiv_prod hB) (S.dim B)
+  have h := dim_sep_dim_fiber_eq (hA.image_appendEquiv_prod hB) (S.dim B)
   rw [hbase] at h
   rw [← h]
   congr 1
@@ -258,6 +258,7 @@ private theorem Definable.dim_image_appendEquiv_prod {A : Set (Fin m → R)} {B 
 
 /-- **Dimension of products**: `dim (A × B) = dim A + dim B`, where the product is taken in
 `Fin.append` coordinates (van den Dries, Chapter 4, §1). The sets need not be definable. -/
+@[simp]
 theorem dim_image_appendEquiv_prod (A : Set (Fin m → R)) (B : Set (Fin n → R)) :
     S.dim (Fin.appendEquiv m n '' A ×ˢ B) = S.dim A + S.dim B := by
   refine le_antisymm (dim_le_iff.2 fun d C hC hd => ?_) ?_

@@ -160,9 +160,7 @@ theorem image_comp_addNat {m n : ℕ} {𝒟 : Set (Set (Fin (m + n) → R))}
   | succ n ih =>
     convert ih (image_tail h) using 1
     rw [image_image]
-    refine image_congr fun C _ => ?_
-    rw [image_image]
-    rfl
+    exact image_congr fun C _ => image_comp_addNat_succ C
 
 /-- A nonempty open subset of `Rⁿ` meets a cell of dimension `n` of each cell decomposition. -/
 theorem exists_isCell_inter_nonempty [DenselyOrdered R] [NoMinOrder R] [OrderTopology R]

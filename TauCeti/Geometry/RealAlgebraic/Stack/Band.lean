@@ -31,6 +31,8 @@ bound, each of which may be absent.
 * `Set.image_tail_graph`, `Set.image_tail_band`: a graph projects onto its base, and so does a band
   whose lower bound is smaller than its upper bound, over a nonempty dense linear order without
   endpoints.
+* `Set.image_comp_addNat_succ`: the projection forgetting the first `n + 1` coordinates, as a
+  composition.
 * `Set.image_comp_succ_graph`, `Set.image_comp_cons_band`: the images of a graph and of a band under
   projections to some of the coordinates.
 -/
@@ -51,6 +53,19 @@ theorem image_cylinder_sectionSet_domRestrict (D : Set (Fin n → α))
   ext x
   rw [mem_image_cylinder]
   simp [eq_comm]
+
+/-- Forgetting the first `n + 1` coordinates amounts to forgetting coordinate `0` and then the first
+`n` of the remaining coordinates. -/
+theorem image_comp_addNat_succ {m : ℕ} (C : Set (Fin (m + (n + 1)) → α)) :
+    (fun z ↦ z ∘ (Fin.addNat · (n + 1))) '' C =
+      (fun z : Fin (m + n) → α ↦ z ∘ (Fin.addNat · n)) '' (Fin.tail '' C) := by
+  rw [image_image]
+  refine image_congr fun z _ ↦ funext fun i ↦ ?_
+  have hi : i.addNat (n + 1) = (i.addNat n).succ := Fin.ext (by simp [add_assoc])
+  -- `Fin.tail` is stated for tuples of length `m + n + 1`, which is `m + (n + 1)` by definition.
+  have htail (w : Fin (m + n + 1) → α) (j : Fin (m + n)) : w j.succ = Fin.tail w j := by
+    rw [Fin.tail_def]
+  exact (congrArg z hi).trans (htail z _)
 
 /-- The graph of a function over `D` projects onto `D`. -/
 @[simp]
