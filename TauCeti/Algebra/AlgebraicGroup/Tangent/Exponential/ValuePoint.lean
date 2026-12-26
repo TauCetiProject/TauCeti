@@ -256,17 +256,12 @@ theorem _root_.TauCeti.HopfAlgebra.exists_expValuePoint_eq (g : WithConv (H →�
     (hg : ∀ x : A ⊗[R] H, ∃ n : ℕ, (((HopfAlgebra.rightTranslationAlgHom
       (AlgHom.baseChangePointsMulEquiv (K := A) g)).toLinearMap - 1) ^ n) x = 0) :
     ∃ (d : Derivation R H (CounitAlgebra R H A)) (hd : _), expValuePoint d hd = g := by
-  obtain ⟨d, hd⟩ := tangentBaseChangeLieEquiv.surjective (HopfAlgebra.logPoint _ hg)
-  have hnil := HopfAlgebra.exists_iterate_leftInvariantDerivation_logPoint_eq_zero _ hg
-  refine ⟨d, hd ▸ hnil, ?_⟩
+  obtain ⟨⟨e, he⟩, h⟩ := HopfAlgebra.expPointEquiv.surjective ⟨_, hg⟩
+  obtain ⟨d, rfl⟩ := tangentBaseChangeLieEquiv.surjective e
+  refine ⟨d, he, ?_⟩
   apply (AlgHom.baseChangePointsMulEquiv (k := R) (K := A) (A := H) (R := A)).injective
-  have hexp {e : Derivation A (A ⊗[R] H) (CounitAlgebra A (A ⊗[R] H) A)} (he)
-      (h : e = HopfAlgebra.logPoint _ hg) :
-      toConv (expPoint e he) = AlgHom.baseChangePointsMulEquiv (K := A) g := by
-    subst h
-    rw [HopfAlgebra.expPoint_logPoint, toConv_ofConv]
   rw [baseChangePointsMulEquiv_expValuePoint]
-  exact hexp _ hd
+  exact (HopfAlgebra.coe_expPointEquiv_apply _).symm.trans (congrArg Subtype.val h)
 
 end HopfAlgebra
 

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Semidirect
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.TangentPolynomial
+import TauCeti.Algebra.AlgebraicGroup.Tangent.TangentPolynomial
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
