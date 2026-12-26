@@ -428,8 +428,8 @@ private theorem hasStrictFDerivAt_bochnerAverage_comp_symm (χ : OpenPartialHome
 derivative `σ g` at `χ x`, where `σ` is a continuous representation of `G` on `E`. Then there is a
 chart `e` around `x` with `G`-invariant domain inside that of `χ`, sending `x` to `0`, with
 derivative the identity at `x` in the coordinates of `χ`, in which `g` acts linearly as `σ g`.
-The proof takes the Bochner chart of `y ↦ χ y - χ x`. When the conjugated maps are strictly
-differentiable at `χ x`, one can take `σ` to be `TauCeti.isotropyRepresentation`
+When the conjugated maps are strictly differentiable at `χ x`, one can take `σ` to be
+`TauCeti.isotropyRepresentation`
 (`TauCeti.hasStrictFDerivAt_conj_smul_isotropyRepresentation`). -/
 theorem exists_equivariant_chart (χ : OpenPartialHomeomorph X E) {x : X} (hxχ : x ∈ χ.source)
     (hx : ∀ g : G, g • x = x) (σ : ContRepresentation 𝕜 G E)
@@ -437,6 +437,7 @@ theorem exists_equivariant_chart (χ : OpenPartialHomeomorph X E) {x : X} (hxχ 
     ∃ e : OpenPartialHomeomorph X E, x ∈ e.source ∧ e x = 0 ∧ e.source ⊆ χ.source ∧
       (∀ g : G, ∀ y ∈ e.source, g • y ∈ e.source ∧ e (g • y) = σ g (e y)) ∧
       HasStrictFDerivAt (e ∘ χ.symm) (ContinuousLinearMap.id 𝕜 E) (χ x) := by
+  -- `e` is the Bochner chart of `y ↦ χ y - χ x`
   have hA := hasStrictFDerivAt_bochnerAverage_comp_symm χ σ hσ
   have hΘ : EqOn (hA.toOpenPartialHomeomorph _)
       (σ.bochnerAverage (fun y => χ y - χ x) ∘ χ.symm)
