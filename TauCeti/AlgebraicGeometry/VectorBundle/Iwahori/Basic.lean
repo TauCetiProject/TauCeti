@@ -298,6 +298,22 @@ theorem toFixedRankMap_comp (E : IwahoriBundle D n) {d'' : σ →₀ ℤ} (f : d
   -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
   exact (E.obj.map_comp f g).symm
 
+/-- The inclusion `E(d) ⟶ E(d)` is the identity. -/
+@[simp]
+theorem toFixedRankMap_id (E : IwahoriBundle D n) : E.toFixedRankMap (𝟙 d) = 𝟙 _ := by
+  ext : 2
+  -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
+  exact E.obj.map_id d
+
+/-- The inclusions of the members of Iwahori bundles are natural in the bundle. -/
+@[reassoc]
+theorem toFixedRankMap_naturality {E F : IwahoriBundle D n} (φ : E ⟶ F) (f : d ⟶ d') :
+    (toFixedRank D n d).map φ ≫ F.toFixedRankMap f =
+      E.toFixedRankMap f ≫ (toFixedRank D n d').map φ := by
+  ext : 2
+  -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
+  exact (φ.hom.naturality f).symm
+
 instance (E : IwahoriBundle D n) (f : d ⟶ d') : Mono (E.toFixedRankMap f).hom.hom :=
   -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
   inferInstanceAs (Mono (E.obj.map f))

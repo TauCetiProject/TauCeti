@@ -322,6 +322,7 @@ bundle. -/
 theorem isFiniteLocallyFree_cokernel_saturatedSubbundleι :
     Scheme.Modules.isFiniteLocallyFree X (Limits.cokernel (E.saturatedSubbundleι W hX).hom) := by
   rw [saturatedSubbundleι_hom]
+  -- The module underlying the saturated subbundle is the saturated subsheaf by definition.
   exact (Scheme.Modules.isFiniteLocallyFree X).prop_of_iso
     ((E.saturatedSubsheaf W).isColimit.coconePointUniqueUpToIso (Limits.colimit.isColimit _))
     ((Scheme.Modules.AffineSubmoduleData.isLocallySplit_iff_isFiniteLocallyFree_quotient
@@ -392,6 +393,7 @@ theorem exists_comp_saturatedSubbundleι_hom_eq_iff {M : X.Modules} (g : M ⟶ E
           exact zero_mem _
         · exact mem_submodule_saturatedSubsheaf_iff.mpr (h U s)
     rw [saturatedSubbundleι_hom]
+    -- The module underlying the saturated subbundle is the saturated subsheaf by definition.
     exact ⟨(E.saturatedSubsheaf W).exact_ι_π.lift g hg, ShortComplex.Exact.lift_f _ _ _⟩
 
 /-- The rank of a saturated subbundle is the dimension of its generic fiber. -/
@@ -487,6 +489,7 @@ instance : Epi (E.quotientSaturatedSubbundleπ W hX).hom := by
 theorem saturatedSubbundleι_comp_quotientSaturatedSubbundleπ :
     (E.saturatedSubbundleι W hX).hom ≫ (E.quotientSaturatedSubbundleπ W hX).hom = 0 := by
   rw [quotientSaturatedSubbundleπ_hom]
+  -- The module underlying `quotientSaturatedSubbundle` is the cokernel by definition.
   exact Limits.cokernel.condition _
 
 /-- The defining exact sequence `0 ⟶ E ∩ W ⟶ E ⟶ E / (E ∩ W) ⟶ 0` of the quotient by a saturated
@@ -494,6 +497,7 @@ subbundle. -/
 theorem shortExact_quotientSaturatedSubbundle : (ShortComplex.mk _ _
     (E.saturatedSubbundleι_comp_quotientSaturatedSubbundleπ W hX)).ShortExact := by
   simp only [quotientSaturatedSubbundleπ_hom]
+  -- The module underlying `quotientSaturatedSubbundle` is the cokernel by definition.
   exact TauCeti.cokernelSequence_shortExact _
 
 /-- The rank of `E / (E ∩ W)` is the rank of `E` minus the dimension of `W`. -/

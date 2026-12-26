@@ -76,6 +76,7 @@ theorem vectorBundleDegree_toFixedRank_obj (k : Type u) [Field k] [X.Over (Spec 
     t ≪≫ eqToIso (TauCeti.SheafOfModules.tensorUnit_eq (D i).subscheme.sheaf)
   let E₁ := (toFixedRank D n d).obj E
   let E₂ := (toFixedRank D n d').obj E
+  -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
   rw [FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one
     k hX (E₁ := E₁) (E₂ := E₂) (TauCeti.cokernelSequence_shortExact (E.obj.map (homOfLE hle)))]
   exact congrArg _ <| (Scheme.Modules.eulerCharBelow_congr k
@@ -119,6 +120,7 @@ theorem degree_saturatedSubbundle_add_degree_saturatedSubbundle (k : Type u) [Fi
   have h := degree_saturatedSubbundle_add_degree_saturatedSubbundle_of_commSq hX k sq (fun x ↦ ?_) W
   · rwa [← ObjectProperty.FullSubcategory.comp_hom, toFixedRankMap_comp] at h
   simp only [toFixedRankMap_hom_hom]
+  -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
   by_cases hx : x ∈ (D i).support
   · have hx' : x ∉ (D j).support := fun hx' ↦ hD.le_bot ⟨hx, hx'⟩
     exact .inr ⟨E.isIso_stalkFunctor_map j l h₃ hx', E.isIso_stalkFunctor_map j r (h₂ ▸ h₄) hx'⟩

@@ -81,11 +81,22 @@ def mapLine (f : d ⟶ d') :
     (genericFiber_map_injective _)
 
 /-- As subspaces, `mapLine` is the image under the map of generic fibers. -/
+@[simp]
 theorem submodule_mapLine (f : d ⟶ d')
     (L : ℙ X.functionField ((genericFiber X).obj ((toFixedRank D n d).obj E).obj).obj) :
     (E.mapLine f L).submodule =
       L.submodule.map ((genericFiber X).map (E.toFixedRankMap f).hom).hom.hom :=
   Projectivization.submodule_map _ _ _
+
+/-- The map of lines given by the inclusion `E(d) ⟶ E(d)` is the identity. -/
+@[simp]
+theorem mapLine_id
+    (L : ℙ X.functionField ((genericFiber X).obj ((toFixedRank D n d).obj E).obj).obj) :
+    E.mapLine (𝟙 d) L = L := by
+  apply Projectivization.submodule_injective
+  rw [submodule_mapLine, toFixedRankMap_id, ObjectProperty.FullSubcategory.id_hom,
+    CategoryTheory.Functor.map_id, ObjectProperty.FullSubcategory.id_hom, ModuleCat.hom_id,
+    Submodule.map_id]
 
 /-- The maps of lines compose. -/
 @[simp]
@@ -300,12 +311,21 @@ theorem existsUnique_line_instabilityAlong_eq [DecidableEq σ]
       ((existsUnique_instabilityAlong_eq h₀).unique (hL' S₀ _) hL)
 
 variable {k E} in
+/-- The half-twists of isomorphic Iwahori bundles have the same instability. -/
+theorem instability_halfTwist_congr {F : IwahoriBundle D 2} (e : E ≅ F) (S : Finset σ) :
+    instability k (E.halfTwist S) = instability k (F.halfTwist S) := by
+  rw [halfTwist_def, halfTwist_def]
+  exact instability_congr ((Scheme.Modules.isFiniteLocallyFree X).ι.mapIso
+    ((isConstantRank X 2).ι.mapIso ((toFixedRank D 2 _).mapIso e)))
+
+variable {k E} in
 /-- **Twisting by a line bundle does not change the instabilities of the half-twists.** -/
 @[simp]
 theorem instability_halfTwist_actionObj (N : InvertibleSheaf X) (S : Finset σ) :
     instability k ((N ⊙ₗ E : IwahoriBundle D 2).halfTwist S) = instability k (E.halfTwist S) := by
   let F := (toFixedRank D 2 (∑ i ∈ S, Finsupp.single i 1)).obj E
   rw [halfTwist_def, halfTwist_def, ← instability_twist F N]
+  -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
   exact instability_congr (eqToIso (actionObj_obj_obj N E _) ≪≫ β_ _ _ ≪≫
     eqToIso (twist_obj_obj F N).symm)
 
@@ -375,10 +395,7 @@ theorem existsUnique_instability_halfTwist_eq
 /-- Isomorphic Iwahori bundles have the same parabolic instability. -/
 theorem parabolicInstability_congr {F : IwahoriBundle D 2} (e : E ≅ F) :
     parabolicInstability k E = parabolicInstability k F :=
-  Finset.inf'_congr _ rfl fun _ _ ↦ by
-    rw [halfTwist_def, halfTwist_def]
-    exact instability_congr ((Scheme.Modules.isFiniteLocallyFree X).ι.mapIso
-      ((isConstantRank X 2).ι.mapIso ((toFixedRank D 2 _).mapIso e)))
+  Finset.inf'_congr _ rfl fun S _ ↦ instability_halfTwist_congr e S
 
 /-- **The parabolic instability is an invariant of the associated `PGL₂`-bundle**: twisting by a
 line bundle does not change it. -/
@@ -465,6 +482,21 @@ theorem instabilityIndex_eq_iff :
   · rintro rfl
     simp
   · exact (existsUnique_instability_halfTwist_eq hD hE).unique (by simp) (h'.trans h.symm)
+
+/-- Isomorphic Iwahori bundles have the same instability index. -/
+theorem instabilityIndex_congr {F : IwahoriBundle D 2} (e : E ≅ F)
+    (hF : 0 < parabolicInstability k F) : instabilityIndex hE = instabilityIndex hF :=
+  (instabilityIndex_eq_iff hD hE).mpr
+    ⟨parabolicInstability_congr e, by simp [instability_halfTwist_congr e]⟩
+
+omit hE in
+/-- **The instability index is an invariant of the associated `PGL₂`-bundle**: twisting by a line
+bundle does not change it. -/
+@[simp]
+theorem instabilityIndex_actionObj (N : InvertibleSheaf X)
+    (h : 0 < parabolicInstability k (N ⊙ₗ E : IwahoriBundle D 2)) :
+    instabilityIndex h = instabilityIndex (h.trans_eq (parabolicInstability_actionObj N)) :=
+  (instabilityIndex_eq_iff hD h).mpr (by simp)
 
 /-- The instability of any half-twist, in terms of the instability index. -/
 theorem instability_halfTwist_eq_value_add_card_symmDiff [DecidableEq σ] (S : Finset σ) :
