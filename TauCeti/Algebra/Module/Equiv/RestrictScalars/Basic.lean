@@ -37,6 +37,14 @@ public section
 
 namespace LinearEquiv
 
+/-- Inverting a linear equivalence commutes with restricting scalars. -/
+theorem restrictScalars_symm (R : Type*) {S M N : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module R N] [Module S M] [Module S N]
+    [LinearMap.CompatibleSMul M N R S] [LinearMap.CompatibleSMul N M R S] (e : M ≃ₗ[S] N) :
+    (e.restrictScalars R).symm = e.symm.restrictScalars R := by
+  ext
+  rw [restrictScalars_symm_apply, restrictScalars_apply]
+
 variable (R S M : Type*) [Semiring R] [Semiring S] [AddCommMonoid M] [Module R M] [Module S M]
   [LinearMap.CompatibleSMul M M R S] [LinearMap.CompatibleSMul M M S R]
 

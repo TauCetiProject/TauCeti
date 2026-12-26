@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Skyscraper
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
-import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.Algebra.Module.Equiv.RestrictScalars.Basic
 
 /-!
 # Gluing local lattices inside a fixed generic vector space
@@ -393,7 +392,9 @@ def ofLocalLatticesEquiv :
 theorem ofLocalLatticesEquiv_apply (v : ((genericFiber X).obj (ofLocalLattices L h)).obj) :
     ofLocalLatticesEquiv L h v =
       (ofLocalLattices L h).genericFiberDesc (V := V) (latticeSubmodule L).ι v := by
-  rfl
+  -- The inclusion of the lattice subsheaf is the map from the underlying glued bundle.
+  dsimp only [ofLocalLatticesEquiv]
+  erw [LinearEquiv.ofBijective_apply]
 
 /-- The generic identification recovers each prescribed lattice. -/
 @[simp]
@@ -431,7 +432,8 @@ theorem exists_forall_modelLattice_eq_of_locally
     rw [modelLattice_trans, ← hf y hy]
   refine ⟨ofLocalLattices L' h', (ofLocalLatticesEquiv L' h').trans e, fun x ↦ ?_⟩
   rw [modelLattice_trans, modelLattice_ofLocalLattices]
-  exact (Submodule.map_symm_eq_iff (e.restrictScalars (X.stalkSubring x))).mp rfl
+  apply (Submodule.map_symm_eq_iff (e.restrictScalars (X.stalkSubring x))).mp
+  rw [LinearEquiv.restrictScalars_symm]
 
 variable (E : FiniteLocallyFreeSheaf X)
   (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V)
