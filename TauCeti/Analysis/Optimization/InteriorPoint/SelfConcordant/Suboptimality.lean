@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.NewtonDecrement
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
 # Suboptimality of a self-concordant function in terms of the Newton decrement
@@ -20,9 +21,9 @@ So `f` is bounded below on `U`, and `f(x)` exceeds its infimum there by at most 
 It is not assumed that `f` attains its infimum, or that `f` tends to infinity at the frontier of
 `U`.
 
-For `f(x) = x - log x` on `(0, ∞)` the bound is an equality for `x ≤ 1` and `y = 1`. The function
-`-log` on `(0, ∞)` has `λ = 1` everywhere and is unbounded below, so `λ < 1` cannot be weakened to
-`λ ≤ 1`.
+For `f(x) = x - log x` on `(0, ∞)` the bound is an equality for `0 < x ≤ 1` and `y = 1`. The
+function `-log` on `(0, ∞)` has `λ = 1` everywhere and is unbounded below, so `λ < 1` cannot be
+weakened to `λ ≤ 1`.
 
 ## Main results
 
@@ -56,10 +57,8 @@ theorem SelfConcordantOn.sub_le_of_newtonDecrement_lt_one {E : Type*} [NormedAdd
   rw [add_sub_cancel] at hlow
   have hslope := neg_le_of_abs_le <|
     abs_fderiv_apply_le_newtonDecrement_mul_localNorm hH (hf.fderiv_fderiv_self_nonneg hx) (y - x)
-  -- The right side is largest at `(1 - λ) (1 + r) = 1`, by `log t ≤ t - 1`.
-  have hlog := Real.log_le_sub_one_of_pos
-    (mul_pos (sub_pos.2 hlam) (by linarith : 0 < 1 + localNorm f x (y - x)))
-  rw [Real.log_mul (by linarith) (by linarith)] at hlog
-  linarith
+  -- The tangent line of the logarithm with slope `1 - λ` bounds `log (1 + r)`.
+  linarith [Real.log_le_mul_sub_log_sub_one (by linarith : 0 < 1 + localNorm f x (y - x))
+    (sub_pos.2 hlam)]
 
 end TauCeti
