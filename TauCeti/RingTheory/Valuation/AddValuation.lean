@@ -40,6 +40,8 @@ they induce on the ring.
 
 ## Main results
 
+* `AddValuation.comap_apply`: the values of the pullback of an additive valuation along a ring
+  homomorphism.
 * `AddValuation.map_prod`, `AddValuation.map_multiset_prod`: finite and multiset products
   become sums of valuations.
 * `AddValuation.map_prod_castLE`: the valuation of the product of the first `k` entries of a
@@ -156,6 +158,12 @@ theorem exists_coe_of_map_prod_eq {Γ : Type*} [AddCancelCommMonoid Γ] [LinearO
   exact Finset.sum_congr rfl fun i hi => (hn i hi).symm
 
 section Ring
+
+/-- The additive valuation `v.comap f` takes the value `v (f s)` at `s`. -/
+@[simp]
+theorem comap_apply {R S : Type*} [Ring R] [Ring S] (f : S →+* R) (v : AddValuation R Γ₀) (s : S) :
+    v.comap f s = v (f s) :=
+  Valuation.comap_apply f v s
 
 /-- The additive valuation of a unit is finite. -/
 theorem ne_top_of_isUnit {R : Type*} [Ring R] [Nontrivial Γ₀]
