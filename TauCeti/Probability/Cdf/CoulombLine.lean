@@ -17,7 +17,7 @@ import TauCeti.Probability.Cdf
 
 For probability measures `μ` and `ν` on `ℝ` with a first moment, the Coulomb energy of `μ - ν`
 for the one-dimensional kernel `-|x - y|` is twice the squared `L²` distance of the distribution
-functions: `∬ -|x - y| d(μ - ν)(x) d(μ - ν)(y) = 2 ∫ (F_μ - F_ν)²`.
+functions: `∫∫ -|x - y| d(μ - ν)(x) d(μ - ν)(y) = 2 ∫ (F_μ - F_ν)²`.
 
 ## Main declarations
 
@@ -164,7 +164,7 @@ private lemma cdfCrossTerm_apply (α β : Measure ℝ) (t : ℝ) :
       ProbabilityTheory.cdf β t * (1 - ProbabilityTheory.cdf α t) := rfl
 
 /-- **The one-dimensional Coulomb kernel.** For probability measures `μ` and `ν` on `ℝ` with a
-first moment, `∬ -|x - y| d(μ - ν)^{⊗2} = 2 ∫ (F_μ - F_ν)²`, where `F_μ` and `F_ν` are the
+first moment, `∫∫ -|x - y| d(μ - ν)^{⊗2} = 2 ∫ (F_μ - F_ν)²`, where `F_μ` and `F_ν` are the
 distribution functions. -/
 theorem integral_neg_abs_sub_eq_integral_cdf_sub_sq (μ ν : Measure ℝ) [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (hμ : Integrable (fun x => |x|) μ) (hν : Integrable (fun x => |x|) ν) :
