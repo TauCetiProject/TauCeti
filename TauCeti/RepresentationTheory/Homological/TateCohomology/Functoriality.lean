@@ -69,6 +69,7 @@ invariants of its conjugate through the resulting map in degree two.
   a norm-zero element to the class of its image (`TauCeti.TateCohomology.mapKerNorm`).
 * `TauCeti.TateCohomology.H0π_comp_tateCohomologyFunctor_map`: in degree zero, Mathlib's
   coefficient functoriality sends the class of an invariant to the class of its image.
+  `TauCeti.TateCohomology.HNegOneπ_comp_tateCohomologyFunctor_map` is the statement in degree `-1`.
 * `TauCeti.TateCohomology.tateCohomologyFunctor_map_comp_map` and
   `TauCeti.TateCohomology.δ_comp_map`: the construction is natural in the coefficients and commutes
   with the connecting maps of short exact sequences;
@@ -574,6 +575,15 @@ theorem H0π_comp_tateCohomologyFunctor_map {M N : Rep R G} (f : M ⟶ N) :
   have h := H0π_comp_map (e := MulEquiv.refl G) f
   rw [map_refl] at h
   exact h
+
+/-- In degree `-1`, the map induced by a morphism `f` of representations of one finite group sends
+the class of a norm-zero element to the class of its image. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem HNegOneπ_comp_tateCohomologyFunctor_map {M N : Rep R G} (f : M ⟶ N) :
+    HNegOneπ M ≫ (tateCohomologyFunctor (-1)).map f =
+      ModuleCat.ofHom (mapKerNorm (e := MulEquiv.refl G) f) ≫ HNegOneπ N := by
+  rw [← map_refl]
+  exact HNegOneπ_comp_map (e := MulEquiv.refl G) f
 
 /-! ### Connecting maps -/
 

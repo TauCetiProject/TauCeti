@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.Nakayama
+public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.Nakayama.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
-import Mathlib.GroupTheory.FiniteAbelian.Basic
 public import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
+import TauCeti.RepresentationTheory.Homological.TateCohomology.FiniteGeneration
+public import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
 
 /-!
 # The first and second cohomology of a lattice tensored with a class formation
@@ -36,13 +36,13 @@ Galois extension `E/K`, the group `T(E)` is `M ⊗ Eˣ`. So this computes `H¹` 
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.ClassFormation.groupCohomologyOneIsoTorsion_naturality` and
+* `TauCeti.ClassFieldTheory.ClassFormation.coe_groupCohomologyOneIsoTorsion_naturality` and
   `TauCeti.ClassFieldTheory.ClassFormation.groupCohomologyTwoIsoNormQuotient_naturality`: the
   isomorphisms are natural in `M`.
-* `TauCeti.ClassFieldTheory.ClassFormation.finite_groupCohomology_one`: `H¹(Γ, M ⊗ C)` is finite
-  for a lattice `M`.
-* `TauCeti.ClassFieldTheory.ClassFormation.subsingleton_groupCohomology_two`: `H²(Γ, M ⊗ C) = 0`
-  if `M` has no invariants, as for an anisotropic torus.
+* `TauCeti.ClassFieldTheory.ClassFormation.finite_groupCohomology_tensor`: `Hⁿ(Γ, M ⊗ C)` is
+  finite for a lattice `M` and `n > 0`.
+* `ClassFormation.subsingleton_groupCohomology_two_tensor_of_invariants_eq_bot`:
+  `H²(Γ, M ⊗ C) = 0` if `M` has no invariants, as for an anisotropic torus.
 
 ## References
 
@@ -60,45 +60,6 @@ variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Compa
   [TotallyDisconnectedSpace G] {F : Formation G}
 
 variable (cf : ClassFormation F) (L : NormalLayer G) (M : Rep ℤ L.Gal) [Module.Flat ℤ M]
-
-/-- The bijectivity of the cup product with the fundamental class, with a free name for the target
-degree. -/
-private theorem cup_bijective (r n : ℤ) (h : r + 2 = n) :
-    Function.Bijective fun x : tateCohomology M r ↦
-      cup M (L.rep F) r 2 n h x ((L.tateHIsoH F 2).inv (cf.fundamentalClass L)) := by
-  subst h
-  exact cf.cup_fundamentalClass_bijective_of_lTensor_injective L M
-    (fun f _ hf _ _ ↦ Module.Flat.lTensor_preserves_injective_linearMap f hf) r
-
-/-- **The Tate–Nakayama isomorphism with values in ordinary cohomology.** In a positive degree
-`n = r + 2`, cup product with the fundamental class identifies the Tate cohomology of `M` in degree
-`r` with the ordinary cohomology of `M ⊗ C` in degree `n`. -/
-def tateNakayamaCohomologyIso (r : ℤ) (n : ℕ) [NeZero n] (h : r + 2 = n) :
-    tateCohomology M r ≅ groupCohomology (M ⊗ L.rep F) n :=
-  (LinearEquiv.ofBijective
-    ((LinearMap.applyₗ (R := ℤ) ((L.tateHIsoH F 2).inv (cf.fundamentalClass L))).comp
-      (cup M (L.rep F) r 2 n h))
-    (cf.cup_bijective L M r n h)).toModuleIso ≪≫
-    (_root_.TateCohomology.isoGroupCohomology n).app (M ⊗ L.rep F)
-
-/-- The isomorphism `tateNakayamaCohomologyIso` is cup product with the fundamental class. -/
-theorem tateNakayamaCohomologyIso_apply (r : ℤ) (n : ℕ) [NeZero n] (h : r + 2 = n)
-    (x : tateCohomology M r) :
-    (cf.tateNakayamaCohomologyIso L M r n h).hom x =
-      (_root_.TateCohomology.isoGroupCohomology n).hom.app (M ⊗ L.rep F)
-        (cup M (L.rep F) r 2 n h x ((L.tateHIsoH F 2).inv (cf.fundamentalClass L))) :=
-  (rfl)
-
-/-- The isomorphism `tateNakayamaCohomologyIso` is natural in the coefficients. -/
-theorem tateNakayamaCohomologyIso_naturality {M N : Rep ℤ L.Gal} [Module.Flat ℤ M]
-    [Module.Flat ℤ N] (f : M ⟶ N) (r : ℤ) (n : ℕ) [NeZero n] (h : r + 2 = n)
-    (x : tateCohomology M r) :
-    (cf.tateNakayamaCohomologyIso L N r n h).hom ((tateCohomologyFunctor r).map f x) =
-      (groupCohomology.functor ℤ L.Gal n).map (f ▷ L.rep F)
-        ((cf.tateNakayamaCohomologyIso L M r n h).hom x) := by
-  rw [tateNakayamaCohomologyIso_apply, tateNakayamaCohomologyIso_apply, cup_map_left]
-  exact NatTrans.naturality_apply (_root_.TateCohomology.isoGroupCohomology n).hom
-    (f ▷ L.rep F) _
 
 /-! ### Degree one -/
 
@@ -141,29 +102,10 @@ theorem coe_groupCohomologyOneIsoTorsion_naturality {M N : Rep ℤ L.Gal} [Modul
   obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective
     (cf.tateNakayamaCohomologyIso L M (-1) 1 rfl).hom).1 inferInstance x
   induction y using HNegOne_induction_on with | h y => ?_
-  have h := ConcreteCategory.congr_hom (HNegOneπ_comp_map (e := MulEquiv.refl L.Gal) f) y
-  rw [map_refl] at h
-  refine (congrArg (fun z ↦ ((cf.groupCohomologyOneIsoTorsion L N).hom z : N.ρ.Coinvariants))
-    (cf.tateNakayamaCohomologyIso_naturality L f (-1) 1 rfl (HNegOneπ M y)).symm).trans ?_
-  refine (congrArg (fun z ↦ ((cf.groupCohomologyOneIsoTorsion L N).hom
-    ((cf.tateNakayamaCohomologyIso L N (-1) 1 rfl).hom z) : N.ρ.Coinvariants)) h).trans ?_
-  refine (cf.coe_groupCohomologyOneIsoTorsion_tateNakayamaCohomologyIso L N _).trans ?_
-  exact (congrArg (Representation.Coinvariants.mk N.ρ)
-    (mapKerNorm_apply_coe (e := MulEquiv.refl L.Gal) f y)).trans
-    (congrArg (Representation.Coinvariants.map M.ρ N.ρ f.hom)
-      (cf.coe_groupCohomologyOneIsoTorsion_tateNakayamaCohomologyIso L M y)).symm
-
-include cf in
-/-- For a representation `M` on a finitely generated free abelian group, the first cohomology of
-`M ⊗ C` is finite. -/
-theorem finite_groupCohomology_one [Module.Finite ℤ M] :
-    Finite (groupCohomology (M ⊗ L.rep F) 1) :=
-  have : Module.Finite ℤ M.ρ.Coinvariants :=
-    Module.Finite.of_surjective (Representation.Coinvariants.mk M.ρ)
-      (Representation.Coinvariants.mk_surjective M.ρ)
-  have : Finite (Submodule.torsion ℤ M.ρ.Coinvariants) :=
-    Module.finite_of_fg_torsion _ Submodule.torsion_isTorsion
-  .of_equiv _ (cf.groupCohomologyOneIsoTorsion L M).toLinearEquiv.symm.toEquiv
+  rw [← tateNakayamaCohomologyIso_naturality, HNegOneπ_comp_tateCohomologyFunctor_map_apply,
+    coe_groupCohomologyOneIsoTorsion_tateNakayamaCohomologyIso,
+    coe_groupCohomologyOneIsoTorsion_tateNakayamaCohomologyIso, Representation.Coinvariants.map_mk]
+  exact congrArg _ (mapKerNorm_apply_coe (e := MulEquiv.refl L.Gal) f y)
 
 /-! ### Degree two -/
 
@@ -184,12 +126,40 @@ theorem groupCohomologyTwoIsoNormQuotient_tateNakayamaCohomologyIso (x : M.ρ.in
     Iso.hom_inv_id_apply]
   exact H0π_comp_H0IsoNormQuotient_hom_apply M x
 
+/-- The description of the second cohomology of `M ⊗ C` is natural in `M`. -/
+theorem groupCohomologyTwoIsoNormQuotient_naturality {M N : Rep ℤ L.Gal} [Module.Flat ℤ M]
+    [Module.Flat ℤ N] (f : M ⟶ N) (x : groupCohomology (M ⊗ L.rep F) 2) :
+    (cf.groupCohomologyTwoIsoNormQuotient L N).hom
+      ((groupCohomology.functor ℤ L.Gal 2).map (f ▷ L.rep F) x) =
+      mapNormQuotient (e := MulEquiv.refl L.Gal) f
+        ((cf.groupCohomologyTwoIsoNormQuotient L M).hom x) := by
+  obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective
+    (cf.tateNakayamaCohomologyIso L M 0 2 rfl).hom).1 inferInstance x
+  induction y using H0_induction_on with | h y => ?_
+  rw [← tateNakayamaCohomologyIso_naturality, H0π_comp_tateCohomologyFunctor_map_apply,
+    groupCohomologyTwoIsoNormQuotient_tateNakayamaCohomologyIso,
+    groupCohomologyTwoIsoNormQuotient_tateNakayamaCohomologyIso]
+  -- `Rep.res` along the identity is `N` only by unfolding, so the last two steps are terms.
+  exact (congrArg _ (Subtype.ext (mapInvariants_apply_coe
+    (f := (MulEquiv.refl L.Gal : L.Gal →* L.Gal)) (MulEquiv.refl L.Gal).surjective f y).symm)).trans
+      (mapNormQuotient_mk (e := MulEquiv.refl L.Gal) f y).symm
+
 include cf in
 /-- If `M` has no nonzero invariants, for example if `M` is the cocharacter lattice of an
 anisotropic torus, then the second cohomology of `M ⊗ C` vanishes. -/
-theorem subsingleton_groupCohomology_two (hM : M.ρ.invariants = ⊥) :
+theorem subsingleton_groupCohomology_two_tensor_of_invariants_eq_bot (hM : M.ρ.invariants = ⊥) :
     Subsingleton (groupCohomology (M ⊗ L.rep F) 2) :=
   have : Subsingleton M.ρ.invariants := (Submodule.subsingleton_iff_eq_bot).2 hM
   (cf.groupCohomologyTwoIsoNormQuotient L M).toLinearEquiv.toEquiv.subsingleton
+
+/-! ### Finiteness -/
+
+include cf in
+/-- For a representation `M` on a finitely generated free abelian group, the cohomology of `M ⊗ C`
+is finite in every positive degree. -/
+theorem finite_groupCohomology_tensor [Module.Finite ℤ M] (n : ℕ) [NeZero n] :
+    Finite (groupCohomology (M ⊗ L.rep F) n) :=
+  have := finite_tateCohomology_of_moduleFinite M (n - 2)
+  .of_equiv _ (cf.tateNakayamaCohomologyIso L M (n - 2) n (by ring)).toLinearEquiv.toEquiv
 
 end TauCeti.ClassFieldTheory.ClassFormation
