@@ -25,7 +25,11 @@ The spinor bundle enters as a Clifford module bundle `V` with a metric connectio
 with Clifford multiplication, whose curvature satisfies `R(∂ₛ, v) ψ = (1 / 2) f(∂ₛ, v) J ψ` on the
 section `ψ`, where `f` is the real curvature form of a unitary connection `A` on `U`. For the spinor
 bundle of the `Spinᶜ` structure, `J` is multiplication by `i` and `∇` is the connection induced by
-`A` and the Levi-Civita connection; the identity for its curvature is a hypothesis here. The
+`A` and the Levi-Civita connection; the identity for its curvature is a hypothesis here. It holds
+on the half-spinor bundles
+(`TauCeti.SpinCStructure.curvatureTensor_halfSpinorBundle_eq_circleCurvature_smul_of_cov_eq_zero`),
+for which the corresponding result has no curvature hypothesis
+(`TauCeti.SpinCStructure.not_exists_halfSpinorDiracOperator_eq_zero_of_notMem_range_snd`). The
 connection `A` and the section `ψ` are arbitrary, and no connection on `U` with curvature vanishing
 along `∂ₛ` is assumed to exist.
 
@@ -282,9 +286,9 @@ curvature equation and `D σ = 0`, as in `TauCeti.SeibergWitten.`
 `interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero`, then `t` is isomorphic to the
 pullback of a `Spinᶜ` structure on `W`.
 
-Suppose that the spin connection on the spinor bundle of `t` satisfies this curvature identity for
-the determinant line of `t`, which is not proved here. Then the unperturbed equations of a structure
-`t` that is not pulled back have no smooth solution. -/
+For the half-spinor bundle of the `Spinᶜ` structure itself the curvature identity is a theorem, and
+`TauCeti.SpinCStructure.exists_twist_pullback_snd_equiv_of_halfSpinorDiracOperator_eq_zero` needs no
+such hypothesis. -/
 theorem exists_equiv_pullback_snd_of_diracOperator_eq_zero [PathConnectedSpace Y]
     {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K] {n : ℕ} [NeZero n]
     {W : Y → Type} [∀ y, NormedAddCommGroup (W y)] [∀ y, InnerProductSpace ℝ (W y)]

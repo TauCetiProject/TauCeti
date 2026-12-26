@@ -92,6 +92,8 @@ So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same clas
   orientation of `P ×_χ ℂ` underlying its complex structure has orthonormal frames `(e, i e)`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_eq_extend`: the line of `χ` is the line of the
   extension of `P` along `χ`.
+* `TauCeti.PrincipalBundle.lineFirstChernClass_eq_characterFirstChernClass`: a line on which the
+  structure group acts through `χ` has the first Chern class of `χ`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_mul`: `c₁` is additive in the character.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_zpow`: the line of `χ ^ k` has first Chern
   class `k c₁(P ×_χ ℂ)`.
@@ -292,6 +294,20 @@ theorem characterFirstChernClass_eq_extend (χ : G →ₜ* Circle) :
   exact complexEulerClass_eq_of_fiberwise (finrank_self ℂ) (CharacterLine.finrank_eq_one χ)
     (Extend.continuous_associatedEquivOfEquivariant (P := P) (χ : G →* Circle) (map_continuous χ)
       (CharacterLine.toComplex χ) CharacterLine.toComplex_smul)
+
+/-- **A line on which the structure group acts through a character** has the first Chern class of
+that character: if `f : F ≃ ℂ` is complex linear and `f (g v) = χ(g) f v`, then
+`c₁(P ×_G F) = c₁(P ×_χ ℂ)`. -/
+theorem lineFirstChernClass_eq_characterFirstChernClass {F : Type} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [FiniteDimensional ℂ F]
+    [DistribMulAction G F] [SMulCommClass G ℝ F] [SMulCommClass G ℂ F] [ContinuousSMul G F]
+    (χ : G →ₜ* Circle) (hF : finrank ℂ F = 1) (f : F ≃L[ℂ] ℂ)
+    (hf : ∀ (g : G) (v : F), f (g • v) = χ g • f v) :
+    lineFirstChernClass F (AssociatedBundle G P F) hF = characterFirstChernClass P χ := by
+  rw [characterFirstChernClass_eq_extend, lineFirstChernClass_def, lineFirstChernClass_def]
+  exact complexEulerClass_eq_of_fiberwise (finrank_self ℂ) hF
+    (Extend.continuous_associatedEquivOfEquivariant (P := P) (χ : G →* Circle) (map_continuous χ)
+      f hf)
 
 /-- **The first Chern class of the line of a character is additive in the character**:
 `c₁(P ×_{χ ψ} ℂ) = c₁(P ×_χ ℂ) + c₁(P ×_ψ ℂ)`. -/
