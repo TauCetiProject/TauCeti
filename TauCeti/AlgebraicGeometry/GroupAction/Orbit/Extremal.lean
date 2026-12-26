@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
+import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Dimension
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer.Points
 
 /-!
@@ -109,18 +110,9 @@ theorem exists_smul_eq_of_topologicalKrullDim_orbit_le (y y' : 𝟙_ (Over (Spec
 
 end Closed
 
-/-- Let `x` lie in the closure of the orbit of the image of `y`, and let the orbit of `x` have at
-least the dimension of the orbit of this image. Then a translate of `y` lies above `x`. -/
-theorem exists_smul_comp_eq_of_mem_orbitClosure (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
-    (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) {a : (𝟙_ (Over (Spec (.of k)))).left}
-    (hx : x.left a ∈ orbitClosure G (y ≫ p))
-    (hdim : topologicalKrullDim (orbit G (y ≫ p)) ≤ topologicalKrullDim (orbit G x)) :
-    ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, (g • y) ≫ p = x := by
-  obtain ⟨g, hg⟩ := exists_smul_eq_of_mem_orbitClosure G x (y ≫ p) hx hdim
-  exact ⟨g, by rw [IsModHom.map_smul, hg]⟩
-
-/-- In the situation of `exists_smul_comp_eq_of_mem_orbitClosure`, let the stabilizer of `x` fix
-each translate of `y` above `x`. Then exactly one translate of `y` lies above `x`. -/
+/-- Let `x` lie in the closure of the orbit of the image of `y`, let the orbit of `x` have at least
+the dimension of the orbit of this image, and let the stabilizer of `x` fix each translate of `y`
+above `x`. Then exactly one translate of `y` lies above `x`. -/
 theorem existsUnique_comp_eq_and_smul_eq (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
     (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) {a : (𝟙_ (Over (Spec (.of k)))).left}
     (hx : x.left a ∈ orbitClosure G (y ≫ p))
@@ -129,7 +121,8 @@ theorem existsUnique_comp_eq_and_smul_eq (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
       ∀ h : 𝟙_ (Over (Spec (.of k))) ⟶ G, h • x = x → h • g • y = g • y) :
     ∃! w : 𝟙_ (Over (Spec (.of k))) ⟶ Y, w ≫ p = x ∧
       ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • y = w := by
-  obtain ⟨g, hg⟩ := exists_smul_comp_eq_of_mem_orbitClosure G p x y hx hdim
+  obtain ⟨g, hg⟩ := exists_smul_eq_of_mem_orbitClosure G x (y ≫ p) hx hdim
+  rw [← IsModHom.map_smul] at hg
   refine ⟨g • y, ⟨hg, g, rfl⟩, ?_⟩
   rintro _ ⟨hw, g', rfl⟩
   have := hstab g hg (g' * g⁻¹) (by
@@ -152,7 +145,7 @@ theorem exists_topologicalKrullDim_orbit_le_and_forall_smul_eq :
         ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • z i = z i → g • z j = z j := by
   have (i : I) : IsClosedImmersion (z i).left := isClosedImmersion_section (z i)
   let s (i : I) : TopologicalSpace.Closeds G.left :=
-    ⟨_, isClosed_range_orbitFiber_incl G (z i) (z i)⟩
+    ⟨_, (stabilizer.incl G (z i)).left.isClosedEmbedding.isClosed_range⟩
   have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
   have : IsNoetherian G.left := {}
   obtain ⟨i, hi⟩ := exists_minimalFor_of_wellFoundedLT (fun _ : I ↦ True)

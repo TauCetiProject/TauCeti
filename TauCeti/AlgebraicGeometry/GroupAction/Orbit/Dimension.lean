@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer.Basic
+import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer.Points
 import TauCeti.AlgebraicGeometry.Fibers.TotalDimension
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.Topology.KrullDimension.Basic
@@ -37,7 +38,9 @@ including passage to an algebraic closure.
 Over any field, a stabilizer of at most the same dimension gives an orbit of at least the same
 dimension (`topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le`), also for points on
 two different schemes. So an equivariant morphism does not increase the dimension of an orbit
-(`topologicalKrullDim_orbit_comp_le`).
+(`topologicalKrullDim_orbit_comp_le`). Over an algebraically closed field, if each rational point of
+`G` that fixes `x` also fixes `y`, then the orbit of `y` has at most the dimension of the orbit of
+`x` (`topologicalKrullDim_orbit_le_of_forall_smul_eq`).
 
 ## References
 
@@ -234,6 +237,15 @@ theorem topologicalKrullDim_orbit_comp_le (p : Y ⟶ X) [IsModHom G p]
   rw [range_orbitFiber_incl, range_orbitFiber_incl, ← orbitMap_comp]
   rintro c ⟨b, hb⟩
   exact ⟨b, by simp only [Over.comp_left, Scheme.Hom.comp_apply, hb]⟩
+
+/-- If each rational point of `G` that fixes `x` also fixes `y`, then the orbit of `y` has at most
+the dimension of the orbit of `x`. -/
+theorem topologicalKrullDim_orbit_le_of_forall_smul_eq [IsAlgClosed k]
+    (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
+    (h : ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = x → g • y = y) :
+    topologicalKrullDim (orbit G y) ≤ topologicalKrullDim (orbit G x) :=
+  topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le G x y (IsEmbedding.inclusion
+    ((range_stabilizer_incl_subset_iff G x y).mpr h)).isInducing.topologicalKrullDim_le
 
 end OrbitDimension
 

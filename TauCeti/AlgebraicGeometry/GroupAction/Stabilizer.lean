@@ -34,9 +34,7 @@ orbit map to the ambient scheme is smooth.
 
 Over any base scheme, the points of the orbit fibre of `x` over a section `y` are the points that
 the orbit morphism of `x` sends to the image of `y`
-(`TauCeti.SchemeAction.range_orbitFiber_incl`). The orbit fibre over a closed section is a closed
-subset of the monoid (`TauCeti.SchemeAction.isClosed_range_orbitFiber_incl`). The stabilizer of `x`
-is the orbit fibre over `x`.
+(`TauCeti.SchemeAction.range_orbitFiber_incl`). The stabilizer of `x` is the orbit fibre over `x`.
 
 ## References
 
@@ -90,11 +88,6 @@ sends to the image of `y`. For `y = x` these are the points of the stabilizer of
 theorem range_orbitFiber_incl :
     Set.range (orbitFiber.incl G x y).left = (orbitMap G x).left ⁻¹' Set.range y.left :=
   Scheme.Pullback.range_fst_of_isPullback ((orbitFiber.isPullback G x y).map (Over.forget S))
-
-/-- The orbit fibre over a closed section is a closed subset of the acting monoid. For `y = x` this
-is the stabilizer of `x`. -/
-theorem isClosed_range_orbitFiber_incl : IsClosed (Set.range (orbitFiber.incl G x y).left) :=
-  (orbitFiber.incl G x y).left.isClosedEmbedding.isClosed_range
 
 end Fibers
 

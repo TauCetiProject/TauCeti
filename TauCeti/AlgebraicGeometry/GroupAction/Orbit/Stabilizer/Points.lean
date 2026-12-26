@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Dimension
+public import TauCeti.AlgebraicGeometry.GroupAction.Stabilizer
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
-# Rational points of stabilizers and the dimension of orbits
+# Rational points of stabilizers
 
-Let a group scheme `G` of finite type over an algebraically closed field act on `X` and on `Y`, and
-let `x` and `y` be rational points of `X` and `Y`. The stabilizer of `x` is a closed subset of `G`,
-and its rational points determine it. So if each rational point of `G` that fixes `x` also fixes
-`y`, then the stabilizer of `x` lies in the stabilizer of `y`, and the orbit of `y` has at most the
-dimension of the orbit of `x`. The points `x` and `y` can lie on different schemes, and no
-equivariant morphism between these schemes is necessary.
+Let a group scheme `G` locally of finite type over an algebraically closed field act on `X` and on
+`Y`, and let `x` and `y` be rational points of `X` and `Y`. The stabilizer of `x` is a closed subset
+of `G`, and its rational points determine it. So if each rational point of `G` that fixes `x` also
+fixes `y`, then the stabilizer of `x` lies in the stabilizer of `y`. The points `x` and `y` can lie
+on different schemes, and no equivariant morphism between these schemes is necessary.
 
 The stabilizer is not assumed to be reduced: only its underlying closed subset is used.
 
@@ -28,8 +27,6 @@ The stabilizer is not assumed to be reduced: only its underlying closed subset i
   stabilizer of `x` exactly when it fixes `x`.
 * `TauCeti.SchemeAction.range_stabilizer_incl_subset_iff`: inclusions of stabilizers are tested on
   rational points.
-* `TauCeti.SchemeAction.topologicalKrullDim_orbit_le_of_forall_smul_eq`: if each rational point that
-  fixes `x` also fixes `y`, then the orbit of `y` has at most the dimension of the orbit of `x`.
 
 ## References
 
@@ -84,16 +81,6 @@ theorem range_stabilizer_incl_subset_iff (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
   let g : 𝟙_ (Over (Spec (.of k))) ⟶ G := Over.homMk p hp
   exact (left_apply_mem_range_orbitFiber_incl_iff G y y g _).mpr
     (h g ((left_apply_mem_range_orbitFiber_incl_iff G x x g _).mp hx))
-
-/-- If each rational point of `G` that fixes `x` also fixes `y`, then the orbit of `y` has at most
-the dimension of the orbit of `x`. -/
-theorem topologicalKrullDim_orbit_le_of_forall_smul_eq [CompactSpace G.left]
-    [LocallyOfFiniteType X.hom] [CompactSpace X.left] [LocallyOfFiniteType Y.hom]
-    [CompactSpace Y.left] (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
-    (h : ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = x → g • y = y) :
-    topologicalKrullDim (orbit G y) ≤ topologicalKrullDim (orbit G x) :=
-  topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le G x y (IsEmbedding.inclusion
-    ((range_stabilizer_incl_subset_iff G x y).mpr h)).isInducing.topologicalKrullDim_le
 
 end AlgClosed
 
