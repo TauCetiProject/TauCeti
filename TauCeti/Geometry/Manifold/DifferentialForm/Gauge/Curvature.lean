@@ -54,6 +54,7 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
 * `TauCeti.gaugeCovariantDeriv_val_eq_mextDeriv`: `d_A ξ = dξ` for a function `ξ` whose
   brackets all vanish, such as a function into the centre of `𝔨`.
 * `TauCeti.gaugeCurvature_add_smul`: the curvature along a line of connections.
+* `TauCeti.gaugeCurvature_smul`: `F_(t A) = t dA + ½ t² [A ∧ A]`.
 * `TauCeti.gaugeCovariantDeriv_add_of_apply_eq_zero`, `TauCeti.gaugeCurvature_add_of_apply_eq_zero`:
   adding a one-form `a` whose brackets all vanish leaves `d_A` on functions unchanged and adds
   `da` to the curvature.
@@ -204,6 +205,14 @@ theorem gaugeCurvature_add_smul (hβ : ∀ a b, β a b = -β b a) (A b : SmoothF
     LinearMap.add_apply, LinearMap.smul_apply,
     SmoothForm.wedgeWith_comm_one_one_of_antisymm β hβ A b]
   module
+
+/-- The curvature of `t A` is `t dA + ½ t² [A ∧ A]`. -/
+theorem gaugeCurvature_smul (t : ℝ) (A : SmoothForm I M 𝔨 1) :
+    gaugeCurvature β (t • A) =
+      t • mextDerivₗ I 1 A + (t ^ 2 / 2) • SmoothForm.wedgeWith β A A := by
+  rw [gaugeCurvature_def, map_smul, map_smul, map_smul, LinearMap.smul_apply, smul_smul, smul_smul]
+  congr 2
+  ring
 
 /-- The covariant derivative of the trivial connection `d` is the exterior derivative. -/
 @[simp]
