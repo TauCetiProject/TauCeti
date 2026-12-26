@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 /-!
@@ -26,7 +27,8 @@ The weight map need not be surjective: these results also apply when the target 
 directions outside the span of its roots. An equivalence of root pairings supplies the injectivity
 hypothesis through `g.bijective_weightMap.injective`. Coefficient-valuedness is transported by
 `RootPairing.Hom.isValuedIn`; the root-string results likewise derive target finiteness from the
-index bijection. Only the source coefficient-valuedness and finiteness instances are required.
+index bijection. Only the source coefficient-valuedness and finiteness instances are required. For
+the other direction there is `RootPairing.Hom.isValuedIn_source`.
 
 Mathlib's `RootPairing.Hom.pairing` gives the pairing in the coefficient ring. The invariance
 lemmas here also apply to combinatorial expressions in the index bijection, without introducing
@@ -39,10 +41,12 @@ weight-space vectors.
 * `RootPairing.Hom.weightMap_mem_rootSpan` and `RootPairing.Hom.coweightMap_mem_corootSpan`:
   the weight map carries the `S`-span of roots into that of the target, and the coweight map
   carries the `S`-span of target coroots into that of the source.
-* `RootPairing.Equiv.weightMap_mem_corootKer_iff` and `RootPairing.Equiv.map_corootKer`:
-  an equivalence of root pairings maps the central kernel onto the target central kernel.
+* `RootPairing.Hom.weightMap_mem_corootKer_iff` and `RootPairing.Hom.comap_corootKer`: the central
+  kernel is the preimage of the target central kernel under the weight map.
+* `RootPairing.Equiv.map_corootKer`: an equivalence of root pairings maps the central kernel onto
+  the target central kernel.
 * `RootPairing.Hom.isValuedIn`: the target root pairing takes values in any coefficient ring in
-  which the source root pairing takes values.
+  which the source root pairing takes values. `RootPairing.Hom.isValuedIn_source` is the converse.
 * `RootPairing.Hom.pairingIn_indexEquiv`: the index bijection preserves pairings valued in a
   coefficient ring.
 * `RootPairing.Base.map_equiv_cartanMatrixIn`: pushing a base forward along an equivalence of root
@@ -57,6 +61,8 @@ weight-space vectors.
 * `RootPairing.Hom.linearIndependent_root_indexEquiv_iff`: it preserves and reflects linear
   independence of a pair of roots; consequently `RootPairing.Hom.isReduced` and
   `RootPairing.Equiv.isReduced` transport reducedness to the target pairing.
+* `RootPairing.Hom.isReduced_source`: if the target of a homomorphism is reduced, then so is the
+  source. Here the weight map need not be injective.
 * `RootPairing.Hom.chainTopCoeff_indexEquiv` and `RootPairing.Hom.chainBotCoeff_indexEquiv`: it
   preserves the two root-string coefficients.
 * `RootPairing.Hom.coroot'_weightMap` and `RootPairing.Hom.weightMap_reflection`: the weight map
@@ -96,6 +102,14 @@ theorem isValuedIn (f : P.Hom P₂) (S : Type*) [CommRing S] [Algebra S R]
     obtain ⟨j, rfl⟩ := f.indexEquiv.surjective j
     rw [f.pairing]
     exact P.exists_value i j
+
+/-- If the target of a homomorphism of root pairings takes values in a given coefficient ring, then
+so does the source. For the other direction see `RootPairing.Hom.isValuedIn`. -/
+theorem isValuedIn_source (f : P.Hom P₂) (S : Type*) [CommRing S] [Algebra S R]
+    [P₂.IsValuedIn S] : P.IsValuedIn S where
+  exists_value i j := by
+    rw [← f.pairing]
+    exact P₂.exists_value _ _
 
 /-- The index bijection of a homomorphism of root pairings preserves the pairing valued in a
 coefficient ring. The map `S → R` need not be injective: `RootPairing.pairingIn` is chosen from
@@ -145,6 +159,18 @@ theorem coroot'_weightMap (f : P.Hom P₂) (i : ι) (x : M) :
     congrArg (fun g : Module.Dual R M ↦ g x)
       (f.weight_coweight_transpose_apply P P₂ (P₂.coroot (f.indexEquiv i)))
 
+/-- The weight map of a homomorphism of root pairings preserves and reflects membership in the
+central kernel. -/
+theorem weightMap_mem_corootKer_iff (f : P.Hom P₂) {x : M} :
+    f.weightMap x ∈ P₂.corootKer ↔ x ∈ P.corootKer := by
+  simp only [mem_corootKer, ← f.indexEquiv.forall_congr_right, coroot'_weightMap]
+
+/-- The central kernel of the source of a homomorphism of root pairings is the preimage of the
+central kernel of the target under the weight map. -/
+@[simp]
+theorem comap_corootKer (f : P.Hom P₂) : P₂.corootKer.comap f.weightMap = P.corootKer :=
+  Submodule.ext fun _ ↦ f.weightMap_mem_corootKer_iff
+
 /-- The weight map of a homomorphism of root pairings intertwines the reflection at a root with
 the reflection at its image. This generalises Mathlib's `RootPairing.Equiv.weightEquiv_reflection`
 from equivalences to morphisms, with the same proof. -/
@@ -152,6 +178,16 @@ theorem weightMap_reflection (f : P.Hom P₂) (i : ι) (x : M) :
     f.weightMap (P.reflection i x) = P₂.reflection (f.indexEquiv i) (f.weightMap x) := by
   rw [reflection_apply, reflection_apply, map_sub, map_smul, Hom.root_weightMap_apply,
     coroot'_weightMap]
+
+/-- If the target of a homomorphism of root pairings is reduced, then so is the source. The weight
+map need not be injective. For the other direction see `RootPairing.Hom.isReduced`. -/
+theorem isReduced_source (f : P.Hom P₂) [P₂.IsReduced] : P.IsReduced where
+  eq_or_eq_neg i j hij := by
+    have hdep : ¬LinearIndependent R ![P₂.root (f.indexEquiv i), P₂.root (f.indexEquiv j)] :=
+      fun hli ↦ hij <| .of_comp f.weightMap <| by
+        simpa only [Matrix.comp_vec2, Hom.root_weightMap_apply] using hli
+    simpa only [EmbeddingLike.apply_eq_iff_eq, root_eq_neg_iff, ← f.indexEquiv_reflectionPerm] using
+      IsReduced.eq_or_eq_neg _ _ hdep
 
 section Injective
 
@@ -237,28 +273,12 @@ theorem Equiv.isReduced (e : P.Equiv P₂) [P.IsReduced] : P₂.IsReduced :=
 
 section Equiv
 
-/-- An equivalence of root pairings preserves and reflects membership in the central kernel. -/
-theorem Equiv.weightMap_mem_corootKer_iff (e : P.Equiv P₂) {x : M} :
-    e.weightMap x ∈ P₂.corootKer ↔ x ∈ P.corootKer := by
-  simp only [mem_corootKer, ← e.weightEquiv_apply]
-  refine ⟨fun h i ↦ ?_, fun h j ↦ ?_⟩
-  · rw [← e.coroot'_weightEquiv i x]
-    exact h (e.indexEquiv i)
-  · obtain ⟨i, rfl⟩ := e.indexEquiv.surjective j
-    rw [e.coroot'_weightEquiv i x]
-    exact h i
-
 /-- An equivalence of root pairings maps the source central kernel onto the target central
 kernel. -/
 theorem Equiv.map_corootKer (e : P.Equiv P₂) :
     P.corootKer.map e.weightMap = P₂.corootKer := by
-  ext y
-  simp only [Submodule.mem_map]
-  refine ⟨?_, fun hy ↦ ⟨e.weightEquiv.symm y, ?_, e.weightMap_weightEquiv_symm y⟩⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact e.weightMap_mem_corootKer_iff.mpr hx
-  · rw [← e.weightMap_mem_corootKer_iff, e.weightMap_weightEquiv_symm]
-    exact hy
+  rw [← e.toHom.comap_corootKer,
+    Submodule.map_comap_eq_of_surjective e.bijective_weightMap.surjective]
 
 /-- Pushing a base forward along an equivalence of root pairings reindexes its `S`-valued Cartan
 matrix, without requiring `S → R` to be injective: `RootPairing.pairingIn` is chosen solely from

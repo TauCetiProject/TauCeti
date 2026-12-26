@@ -17,6 +17,7 @@ import TauCeti.Algebra.Lie.HighestWeight.CompleteReducibility
 import TauCeti.Algebra.Lie.HighestWeight.Decomposition
 import TauCeti.Algebra.Lie.HighestWeight.Existence
 import TauCeti.Algebra.Lie.Multiplicity.Dual
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # Duals of highest weight modules and self-duality
@@ -247,7 +248,9 @@ theorem nonempty_lieModuleEquiv_dual_iff_forall_opposition (hv : IsHighestWeight
       lam ((IsKilling.rootSystem H).coroot (opposition (IsKilling.rootSystem H) b i)) =
         lam ((IsKilling.rootSystem H).coroot i) := by
   rw [nonempty_lieModuleEquiv_dual_iff hv,
-    neg_longestElement_smul_eq_self_iff RootPairing.IsRootSystem.span_coroot_eq_top]
+    neg_longestElement_smul_eq_self_iff <|
+      RootPairing.corootKer_eq_bot_of_corootSpan_eq_top _
+        RootPairing.IsRootSystem.span_coroot_eq_top]
   simp only [rootSystem_coroot'_apply]
 
 /-- **If the opposition involution fixes every simple root, every finite-dimensional irreducible

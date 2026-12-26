@@ -57,11 +57,11 @@ alone.
   consequence of that permutation for nonnegative combinations of the simple roots;
   `TauCeti.neg_smul_mem_posRootCone_longestElement_iff` is the resulting `simp` normalisation, `-w₀`
   being an involution.
-* `TauCeti.neg_longestElement_smul_eq_self_iff`: when the coroots span, a weight is fixed by `-w₀`
-  exactly when its simple-coroot coordinates are constant on the orbits of the opposition
-  involution.
-* `TauCeti.two_smul_mem_rootSpan_of_forall_opposition_eq`: when the coroots span and the
-  opposition involution is trivial, twice every weight lies in the root span.
+* `TauCeti.neg_longestElement_smul_eq_self_iff`: when only `0` pairs to zero with every coroot, a
+  weight is fixed by `-w₀` exactly when its simple-coroot coordinates are constant on the orbits of
+  the opposition involution.
+* `TauCeti.two_smul_mem_rootSpan_of_forall_opposition_eq`: when only `0` pairs to zero with every
+  coroot and the opposition involution is trivial, twice every weight lies in the root span.
 
 ## Implementation notes
 
@@ -242,33 +242,32 @@ lemma _root_.RootPairing.Base.rootCoefficients_opposition (r : ι) (i : b.suppor
 variable {P b} in
 /-- **A weight is fixed by `-w₀` exactly when its simple-coroot coordinates are constant on the
 orbits of the opposition involution**: `-(w₀ • x) = x` exactly when `⟨x, α_{δ i}^∨⟩ = ⟨x, αᵢ^∨⟩`
-for every simple root `αᵢ`, where `δ` is the opposition involution. This needs the coroots to span
-the coweight space; without that, a weight is not determined by its coroot values. -/
-theorem neg_longestElement_smul_eq_self_iff (hspan : P.corootSpan R = ⊤) {x : M} :
+for every simple root `αᵢ`, where `δ` is the opposition involution. This needs that only `0` pairs
+to zero with every coroot; without that, a weight is not determined by its coroot values. -/
+theorem neg_longestElement_smul_eq_self_iff (hP : P.corootKer = ⊥) {x : M} :
     -(longestElement P b • x) = x ↔
       ∀ i ∈ b.support, P.coroot' (opposition P b i) x = P.coroot' i x := by
   have key (i : ι) :
       P.coroot' i (-(longestElement P b • x)) = P.coroot' (opposition P b i) x := by
     rw [map_neg, coroot'_opposition]
   refine ⟨fun h i _ ↦ by rw [← key, h], fun h ↦ ?_⟩
-  -- The difference `-(w₀ • x) - x` is killed by the simple coroots, hence by every coroot, and the
-  -- coroots span the coweight space.
-  rw [← sub_eq_zero]
-  have hker : -(longestElement P b • x) - x ∈ ⨅ j, LinearMap.ker (P.coroot' j) :=
-    Submodule.mem_iInf _ |>.mpr fun j ↦ P.coroot'_eq_zero_of_forall_mem_support b
-      (fun i hi ↦ by rw [map_sub, key, h i hi, sub_self]) j
-  simpa [← P.corootSpan_dualAnnihilator_map_eq_iInf_ker_coroot', hspan] using hker
+  -- The difference `-(w₀ • x) - x` is killed by the simple coroots, hence by every coroot, so
+  -- it is `0`.
+  rw [← sub_eq_zero, ← Submodule.mem_bot R, ← hP, RootPairing.mem_corootKer]
+  exact P.coroot'_eq_zero_of_forall_mem_support b fun i hi ↦ by
+    rw [map_sub, key, h i hi, sub_self]
 
 variable {P b} in
 /-- **A trivial opposition involution makes the quotient by the root span `2`-torsion.** If the
-opposition involution fixes every simple root and the coroots span the coweight space, then `w₀`
-acts as `-1`, while every element of the Weyl group moves a weight by an element of the root span;
-so twice every weight lies in the root span. Contrapositively, a weight whose double is not in the
-root span forces a nontrivial opposition involution. -/
-theorem two_smul_mem_rootSpan_of_forall_opposition_eq (hspan : P.corootSpan R = ⊤)
+opposition involution fixes every simple root and only `0` pairs to zero with every coroot, then
+`w₀` acts as `-1`, while every element of the Weyl group moves a weight by an element of the root
+span; so twice every weight lies in the root span. Contrapositively, under the same hypothesis on
+the coroots, a weight whose double is not in the root span forces a nontrivial opposition
+involution. -/
+theorem two_smul_mem_rootSpan_of_forall_opposition_eq (hP : P.corootKer = ⊥)
     (h : ∀ i ∈ b.support, opposition P b i = i) (x : M) : (2 : R) • x ∈ P.rootSpan R := by
   have hx : longestElement P b • x = -x :=
-    neg_eq_iff_eq_neg.mp <| (neg_longestElement_smul_eq_self_iff hspan).2 fun i hi ↦ by
+    neg_eq_iff_eq_neg.mp <| (neg_longestElement_smul_eq_self_iff hP).2 fun i hi ↦ by
       rw [h i hi]
   have hmem := RootPairing.weylGroup.smul_sub_mem_rootSpan (longestElement P b) x
   rw [hx] at hmem

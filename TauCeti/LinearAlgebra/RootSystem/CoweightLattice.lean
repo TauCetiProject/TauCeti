@@ -87,6 +87,8 @@ the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`)
 
 ## Main results
 
+* `RootPairing.corootKer_eq_bot_of_isTorsion`: if the coroots span `N` up to torsion, then only `0`
+  pairs to zero with every coroot.
 * `RootPairing.toDualRootSpan_injective`: if `M / Q` is torsion, the restriction map is injective.
 * `RootPairing.isTorsion_quotient_corootSpan_map`: if moreover `M` is finitely generated and
   `N / Q∨` is torsion, then the dual of the root span modulo the image of the coroot span is
@@ -171,6 +173,14 @@ theorem toDualRootSpan_injective (hM : IsTorsion R (M ⧸ P.rootSpan R)) :
   obtain ⟨a, ha⟩ := @hM (Submodule.Quotient.mk x)
   refine ⟨a.val, (isRegular_iff_mem_nonZeroDivisors.mpr a.property).left, ?_⟩
   exact (Submodule.Quotient.mk_eq_zero _).1 (by rwa [Submodule.Quotient.mk_smul])
+
+/-- **If the coroots span `N` up to torsion, then only `0` pairs to zero with every coroot.** -/
+theorem corootKer_eq_bot_of_isTorsion (hN : IsTorsion R (N ⧸ P.corootSpan R)) :
+    P.corootKer = ⊥ := by
+  refine (Submodule.eq_bot_iff _).mpr fun x hx ↦ P.flip.toDualRootSpan_injective hN ?_
+  ext y
+  rw [toDualRootSpan_apply, map_zero, LinearMap.zero_apply]
+  exact P.flip.toLinearMap_apply_eq_zero_of_mem_rootSpan hx y.property
 
 /-- **The coroot lattice has torsion cokernel in the dual of the root span**, when `M` is finitely
 generated and the roots and the coroots span `M` and `N` up to torsion. -/

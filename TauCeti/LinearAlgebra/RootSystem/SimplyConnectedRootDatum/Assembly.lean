@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E7.Datum
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E8.Datum
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.Basic
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # The pinned simply connected root datum of a Dynkin type
@@ -41,6 +42,8 @@ make this explicit data available without requiring downstream users to unfold t
   indexing Dynkin type.
 * `TauCeti.DynkinType.span_coroot_simplyConnectedRootDatum`: its coroots span the cocharacter
   lattice.
+* `TauCeti.DynkinType.corootKer_simplyConnectedRootDatum`: only the character `0` pairs to zero with
+  all its coroots.
 * `TauCeti.DynkinType.root_simpleIndex`, `coroot_simpleIndex`, and
   `mem_support_simplyConnectedBase`: the entrywise pinning of the simple roots and base.
 * `TauCeti.DynkinType.pairing_simpleIndex` and `TauCeti.DynkinType.pairingIn_simpleIndex`: the
@@ -528,6 +531,12 @@ lattice condition consumed by the pinned Chevalley--Demazure construction. -/
 theorem span_coroot_simplyConnectedRootDatum (t : DynkinType) (ht : t.Valid) :
     Submodule.span ℤ (Set.range (t.simplyConnectedRootDatum ht).coroot) = ⊤ :=
   corootSpan_eq_top_of_coroot_eq_single (coroot_simpleIndex t ht)
+
+/-- The pinned datum is semisimple: only the character `0` pairs to zero with all coroots. -/
+@[simp]
+theorem corootKer_simplyConnectedRootDatum (t : DynkinType) (ht : t.Valid) :
+    (t.simplyConnectedRootDatum ht).corootKer = ⊥ :=
+  RootPairing.corootKer_eq_bot_of_corootSpan_eq_top _ (t.span_coroot_simplyConnectedRootDatum ht)
 
 end
 
