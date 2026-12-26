@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Variational.OrderZero.Variation
 public import Mathlib.MeasureTheory.Measure.OpenPos
-import TauCeti.Geometry.Manifold.VectorBundle.Section.FundamentalLemma
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
-import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.FundamentalLemma
 
 /-!
 # Detecting the Euler covector from integral values
@@ -24,8 +22,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology Function Set
-open scoped ContDiff Manifold
-open Bundle
+open scoped ContDiff
 
 namespace TauCeti.OrderZero
 
@@ -42,9 +39,9 @@ variable [MeasurableSpace S] [OpensMeasurableSpace S] {μ : Measure S}
 theorem hasDerivAt_integralMap (h : densities b)
     (hs : s ∈ sections b) (hv : ContDiff ℝ ∞ v) (hk : HasCompactSupport v) :
     HasDerivAt (fun t : ℝ ↦ integralMap μ b h ⟨s + t • v, add_smul_mem hs hv hk t⟩)
-      (∫ x, vertical b h x (s x) (v x) ∂μ) 0 := by
+      (∫ x, verticalDeriv b h x (s x) (v x) ∂μ) 0 := by
   simp only [integralMap_apply, Pi.add_apply, Pi.smul_apply]
-  exact hasDerivAt_integral_add_smul μ h hs.1.continuous
+  exact hasDerivAt_integral_add_smul μ h (mem_sections.mp hs).1.continuous
     (mem_sections_iff.mp hs).2 hv.continuous hk
 
 end
@@ -52,27 +49,14 @@ end
 variable [FiniteDimensional ℝ S] [MeasurableSpace S] [OpensMeasurableSpace S]
   {μ : Measure S} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
 
-/-- Continuous covector fields are separated by smooth compactly supported test fields. -/
-theorem eq_of_integral_apply_eq {A B : S → StrongDual ℝ E} (ha : Continuous A)
-    (hb : Continuous B) (h : ∀ (v : S → E), ContDiff ℝ ∞ v → HasCompactSupport v →
-      (∫ x, A x (v x) ∂μ) = ∫ x, B x (v x) ∂μ) : A = B := by
-  have hπ : Continuous (fun p : TotalSpace E (Trivial S E) ↦ p.proj) :=
-    FiberBundle.continuous_proj E (Trivial S E)
-  have hw : Continuous (fun p : TotalSpace E (Trivial S E) ↦ (p.snd : E)) :=
-    (Trivial.contMDiff_snd (I := 𝓘(ℝ, S)) (B := S) (F := E) (n := ∞)).continuous
-  refine funext fun x ↦ isOpen_univ.eq_of_integral_clm_apply_contMDiffSection_eq
-    (I := 𝓘(ℝ, S)) (n := ∞) (μ := μ) (F := E) (V := Trivial S E)
-    (η := A) (ζ := B) ((ha.comp hπ).clm_apply hw).continuousOn
-    ((hb.comp hπ).clm_apply hw).continuousOn ?_ x (mem_univ _)
-  intro w hc _
-  rw [ContMDiffSection.tsupport_def] at hc
-  exact h (fun y ↦ (w y : E)) w.contMDiff_coe_trivial.contDiff hc
-
-/-- Testing both derivatives along an actual section identifies the covectors there. -/
-theorem vertical_eq_along (h : integralMap μ b f = integralMap μ b g) (u : sections b) :
-    (fun x ↦ vertical b f x (u.val x)) = fun x ↦ vertical b g x (u.val x) := by
-  have hc (k : densities b) : Continuous (fun x ↦ vertical b k x (u.val x)) :=
-    (contDiff_uncurry_vertical k).continuous.comp (continuous_id.prodMk u.property.1.continuous)
+/-- Densities with equal integrals have the same vertical derivative along
+every section in the domain. -/
+theorem verticalDeriv_apply_section_eq_of_integralMap_eq
+    (h : integralMap μ b f = integralMap μ b g) (u : sections b) :
+    (fun x ↦ verticalDeriv b f x (u.val x)) = fun x ↦ verticalDeriv b g x (u.val x) := by
+  have hc (k : densities b) : Continuous (fun x ↦ verticalDeriv b k x (u.val x)) :=
+    (contDiff_uncurry_verticalDeriv k).continuous.comp
+      (continuous_id.prodMk (mem_sections.mp u.property).1.continuous)
   refine eq_of_integral_apply_eq (μ := μ) (hc f) (hc g) fun v hv hk ↦ ?_
   have hf := hasDerivAt_integralMap (μ := μ) f u.property hv hk
   rw [h] at hf
@@ -80,11 +64,11 @@ theorem vertical_eq_along (h : integralMap μ b f = integralMap μ b g) (u : sec
 
 /-- Equality on the compact perturbation domain fixes the Euler covector on every
 zero-jet, without any choice of a representative of the functional. -/
-theorem vertical_eq_of_integralMap_eq (hne : (sections b).Nonempty)
-    (h : integralMap μ b f = integralMap μ b g) : vertical b f = vertical b g := by
+theorem verticalDeriv_eq_of_integralMap_eq (hne : (sections b).Nonempty)
+    (h : integralMap μ b f = integralMap μ b g) : verticalDeriv b f = verticalDeriv b g := by
   obtain ⟨t, ht⟩ := hne
   funext x y
   obtain ⟨u, hu, hux, _⟩ := exists_section_eq ht (x := x) univ_mem y
-  exact hux ▸ congr_fun (vertical_eq_along h ⟨u, hu⟩) x
+  exact hux ▸ congr_fun (verticalDeriv_apply_section_eq_of_integralMap_eq h ⟨u, hu⟩) x
 
 end TauCeti.OrderZero

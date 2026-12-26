@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
@@ -171,3 +173,29 @@ theorem eq_of_integral_clm_apply_contMDiffSection_eq {η ζ : ∀ x, V x →L[�
       (s.integrable_clm_apply_of_tsupport_subset hU hζ hsc hsU), h s hsc hsU, sub_self]
 
 end IsOpen
+
+namespace TauCeti
+
+variable {S E G : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℝ G]
+  [CompleteSpace G] [FiniteDimensional ℝ S] [MeasurableSpace S] [OpensMeasurableSpace S]
+  {μ : Measure S} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
+
+/-- Continuous operator fields on a normed space are determined by their integrals
+against all smooth compactly supported test fields. -/
+theorem eq_of_integral_apply_eq {A B : S → E →L[ℝ] G} (ha : Continuous A)
+    (hb : Continuous B) (h : ∀ (v : S → E), ContDiff ℝ ∞ v → HasCompactSupport v →
+      (∫ x, A x (v x) ∂μ) = ∫ x, B x (v x) ∂μ) : A = B := by
+  have hπ : Continuous (fun p : TotalSpace E (Trivial S E) ↦ p.proj) :=
+    FiberBundle.continuous_proj E (Trivial S E)
+  have hw : Continuous (fun p : TotalSpace E (Trivial S E) ↦ (p.snd : E)) :=
+    (Trivial.contMDiff_snd (I := 𝓘(ℝ, S)) (B := S) (F := E) (n := ∞)).continuous
+  refine funext fun x ↦ isOpen_univ.eq_of_integral_clm_apply_contMDiffSection_eq
+    (I := 𝓘(ℝ, S)) (n := ∞) (μ := μ) (F := E) (V := Trivial S E)
+    (η := A) (ζ := B) ((ha.comp hπ).clm_apply hw).continuousOn
+    ((hb.comp hπ).clm_apply hw).continuousOn ?_ x (mem_univ _)
+  intro w hc _
+  rw [ContMDiffSection.tsupport_def] at hc
+  exact h (fun y ↦ (w y : E)) w.contMDiff_coe_trivial.contDiff hc
+
+end TauCeti

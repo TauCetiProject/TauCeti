@@ -31,22 +31,19 @@ variable [FiniteDimensional ℝ S] [MeasurableSpace S] [OpensMeasurableSpace S]
   {μ : Measure S} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
 
 /-- Admissible integral functionals, defined by the reference Euler covector. -/
-@[expose] def admissible (μ : Measure S) [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
+def admissible (μ : Measure S) [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
     (hne : (sections b).Nonempty) : Submodule ℝ (LinearMap.range (integralMap μ b)) where
   carrier := {F | HasCompactSupport (fun x ↦ euler μ hne F x (b x))}
   zero_mem' := by
-    change HasCompactSupport (fun x ↦ euler μ hne 0 x (b x))
-    simp only [map_zero, Pi.zero_apply]
+    simp only [Set.mem_ofPred_eq, map_zero, Pi.zero_apply]
     exact HasCompactSupport.zero
   add_mem' := by
     intro F G hF hG
-    change HasCompactSupport (fun x ↦ euler μ hne (F + G) x (b x))
-    simp only [map_add, Pi.add_apply]
+    simp only [Set.mem_ofPred_eq, map_add, Pi.add_apply] at hF hG ⊢
     exact hF.add hG
   smul_mem' := by
     intro r F hF
-    change HasCompactSupport (fun x ↦ euler μ hne (r • F) x (b x))
-    simp only [map_smul, Pi.smul_apply]
+    simp only [Set.mem_ofPred_eq, map_smul, Pi.smul_apply] at hF ⊢
     exact hF.smul_left (f := fun _ ↦ r)
 
 variable {hne : (sections b).Nonempty}
@@ -57,21 +54,22 @@ theorem mem_admissible_iff {F : LinearMap.range (integralMap μ b)} :
 
 theorem integralMap_mem_admissible_iff (h : densities b) :
     (integralMap μ b).rangeRestrict h ∈ admissible μ hne ↔
-      HasCompactSupport (fun x ↦ vertical b h x (b x)) := by
+      HasCompactSupport (fun x ↦ verticalDeriv b h x (b x)) := by
   rw [mem_admissible_iff, euler_integralMap]
 
 /-- Realize a density with compactly supported Euler covector at the reference. -/
 def realize (μ : Measure S) [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
     (hne : (sections b).Nonempty) (h : densities b)
-    (hc : HasCompactSupport (fun x ↦ vertical b h x (b x))) : admissible μ hne :=
+    (hc : HasCompactSupport (fun x ↦ verticalDeriv b h x (b x))) : admissible μ hne :=
   ⟨(integralMap μ b).rangeRestrict h, (integralMap_mem_admissible_iff h).mpr hc⟩
 
-theorem realize_val (h : densities b) (hc : HasCompactSupport (fun x ↦ vertical b h x (b x))) :
+@[simp] theorem realize_val (h : densities b)
+    (hc : HasCompactSupport (fun x ↦ verticalDeriv b h x (b x))) :
     (realize μ hne h hc).val = (integralMap μ b).rangeRestrict h :=
   (rfl)
 
 theorem exists_realize (F : admissible μ hne) :
-    ∃ (h : densities b) (hc : HasCompactSupport (fun x ↦ vertical b h x (b x))),
+    ∃ (h : densities b) (hc : HasCompactSupport (fun x ↦ verticalDeriv b h x (b x))),
       realize μ hne h hc = F := by
   obtain ⟨h, he⟩ := (integralMap μ b).surjective_rangeRestrict F.val
   have hm : (integralMap μ b).rangeRestrict h ∈ admissible μ hne := he.symm ▸ F.property
@@ -79,13 +77,14 @@ theorem exists_realize (F : admissible μ hne) :
 
 variable [FiniteDimensional ℝ E] (σ : SymplecticForm E) (F : admissible μ hne)
 
-theorem hasCompactSupport_field (hs : s ∈ sections b) :
+theorem hasCompactSupport_hamiltonianField (hs : s ∈ sections b) :
     HasCompactSupport (hamiltonianField σ F.val hne s) :=
-  (hasCompactSupport_hamiltonianField_iff σ F.val hne hs.2).mpr F.property
+  (hasCompactSupport_hamiltonianField_iff σ F.val hne (mem_sections.mp hs).2).mpr
+    (mem_admissible_iff.mp F.property)
 
-theorem add_smul_field_mem (hs : s ∈ sections b) (t : ℝ) :
+theorem add_smul_hamiltonianField_mem (hs : s ∈ sections b) (t : ℝ) :
     s + t • hamiltonianField σ F.val hne s ∈ sections b :=
-  add_smul_mem hs (contDiff_hamiltonianField σ F.val _ hs.1)
-    (hasCompactSupport_field σ F hs) t
+  add_smul_mem hs (contDiff_hamiltonianField σ F.val _ (mem_sections.mp hs).1)
+    (hasCompactSupport_hamiltonianField σ F hs) t
 
 end TauCeti.OrderZero

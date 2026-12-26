@@ -32,7 +32,7 @@ variable {S E : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {b s : S → E}
 
 /-- Smooth order-zero densities vanishing off a compact set along the reference. -/
-@[expose] def densities (b : S → E) : Submodule ℝ (S → E → ℝ) where
+def densities (b : S → E) : Submodule ℝ (S → E → ℝ) where
   carrier := {h | ContDiff ℝ ∞ (uncurry h) ∧ HasCompactSupport (fun x ↦ h x (b x))}
   add_mem' := by
     intro f g hf hg
@@ -56,26 +56,22 @@ theorem contDiff_eval (h : densities b) (hs : ContDiff ℝ ∞ s) :
     ContDiff ℝ ∞ fun x ↦ h.val x (s x) :=
   h.property.1.comp (contDiff_id.prodMk hs)
 
-theorem contDiff_fibre (h : densities b) (x : S) : ContDiff ℝ ∞ (h.val x) :=
+theorem contDiff_fiber (h : densities b) (x : S) : ContDiff ℝ ∞ (h.val x) :=
   h.property.1.comp (contDiff_const.prodMk contDiff_id)
 
-theorem contDiff_vertical (h : densities b) (hs : ContDiff ℝ ∞ s) :
-    ContDiff ℝ ∞ fun x ↦ fderiv ℝ (h.val x) (s x) :=
-  h.property.1.fderiv hs (by simp)
-
 /-- The order-zero Euler covector at every spatial point and every field value. -/
-def vertical (b : S → E) : densities b →ₗ[ℝ] S → E → StrongDual ℝ E where
+def verticalDeriv (b : S → E) : densities b →ₗ[ℝ] S → E → StrongDual ℝ E where
   toFun h x y := fderiv ℝ (h.val x) y
   map_add' f g := by
     funext x y
-    exact fderiv_add ((contDiff_fibre f x).differentiable (by simp) y)
-      ((contDiff_fibre g x).differentiable (by simp) y)
+    exact fderiv_add ((contDiff_fiber f x).differentiable (by simp) y)
+      ((contDiff_fiber g x).differentiable (by simp) y)
   map_smul' r f := by
     funext x y
-    exact fderiv_const_smul ((contDiff_fibre f x).differentiable (by simp) y) r
+    exact fderiv_const_smul ((contDiff_fiber f x).differentiable (by simp) y) r
 
-theorem vertical_apply (h : densities b) (x : S) (y : E) :
-    vertical b h x y = fderiv ℝ (h.val x) y :=
+@[simp] theorem verticalDeriv_apply (h : densities b) (x : S) (y : E) :
+    verticalDeriv b h x y = fderiv ℝ (h.val x) y :=
   (rfl)
 
 /-- Subtract the reference inside the integrand, allowing the two terms to have
@@ -85,17 +81,17 @@ def subtractReference (hb : ContDiff ℝ ∞ b) {f : S → E → ℝ}
   ⟨fun x y ↦ f x y - f x (b x), hf.sub ((hf.comp (contDiff_id.prodMk hb)).comp
     contDiff_fst), by simp only [sub_self]; exact HasCompactSupport.zero⟩
 
-theorem subtractReference_apply (hb : ContDiff ℝ ∞ b) {f : S → E → ℝ}
+@[simp] theorem subtractReference_apply (hb : ContDiff ℝ ∞ b) {f : S → E → ℝ}
     (hf : ContDiff ℝ ∞ (uncurry f)) (x : S) (y : E) :
     (subtractReference hb hf).val x y = f x y - f x (b x) :=
   (rfl)
 
-theorem vertical_subtractReference (hb : ContDiff ℝ ∞ b) {f : S → E → ℝ}
+theorem verticalDeriv_subtractReference (hb : ContDiff ℝ ∞ b) {f : S → E → ℝ}
     (hf : ContDiff ℝ ∞ (uncurry f)) (x : S) (y : E) :
-    vertical b (subtractReference hb hf) x y = fderiv ℝ (f x) y := by
-  rw [vertical_apply]
-  change fderiv ℝ (fun z ↦ f x z - f x (b x)) y = _
-  rw [fderiv_sub_const]
+    verticalDeriv b (subtractReference hb hf) x y = fderiv ℝ (f x) y := by
+  rw [verticalDeriv_apply]
+  rw [show (subtractReference hb hf).val x = fun z ↦ f x z - f x (b x) from
+    funext (subtractReference_apply hb hf x), fderiv_sub_const]
 
 variable [MeasurableSpace S] [OpensMeasurableSpace S]
   (μ : Measure S) [IsFiniteMeasureOnCompacts μ]
@@ -112,13 +108,15 @@ def integralMap (b : S → E) : densities b →ₗ[ℝ] sections b → ℝ where
   toFun h t := ∫ x, h.val x (t.val x) ∂μ
   map_add' f g := by
     funext t
-    have hi (h : densities b) := integrable_eval μ h t.property.1.continuous t.property.2
+    have hi (h : densities b) :=
+      integrable_eval μ h (mem_sections.mp t.property).1.continuous
+      (mem_sections.mp t.property).2
     exact integral_add (hi f) (hi g)
   map_smul' r f := by
     funext t
     exact integral_smul r (fun x ↦ f.val x (t.val x))
 
-theorem integralMap_apply (h : densities b) (s : sections b) :
+@[simp] theorem integralMap_apply (h : densities b) (s : sections b) :
     integralMap μ b h s = ∫ x, h.val x (s.val x) ∂μ :=
   (rfl)
 

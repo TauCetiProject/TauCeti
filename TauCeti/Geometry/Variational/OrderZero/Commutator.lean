@@ -15,7 +15,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 At each spatial point use the line derivative with respect to the whole
 section. Along Hamiltonian directions the lines through admissible sections
-stay in the domain by `add_smul_field_mem`. The calculation therefore needs
+stay in the domain by `add_smul_hamiltonianField_mem`. The calculation therefore needs
 no choice of Banach norm on the space of sections.
 -/
 
@@ -41,9 +41,20 @@ theorem hasLineDerivAt_hamiltonianField (f : densities b) (v s : S → E) (x : S
       (fun u ↦ hamiltonianField σ ((integralMap μ b).rangeRestrict f) hne u x)
       (fderiv ℝ (σ.hamiltonianVectorField (f.val x)) (s x) (v x)) s v := by
   have hd := σ.contDiff_hamiltonianVectorField (n := 1)
-    ((contDiff_fibre f x).of_le (by simp))
+    ((contDiff_fiber f x).of_le (by simp))
   simp only [hamiltonianField_integralMap]
   exact ((hd.differentiable one_ne_zero (s x)).hasFDerivAt.hasLineDerivAt (v x))
+
+private theorem hamiltonianVectorField_poissonBracket {f g : E → ℝ}
+    (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g) :
+    σ.hamiltonianVectorField (σ.poissonBracket f g) =
+      -lieBracket ℝ (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) := by
+  have h := σ.isNondegenerate_constSmooth.hamiltonianVectorField_poissonBracket
+    σ.isClosed_constSmooth hf.contMDiff hg.contMDiff
+  rw [← mlieBracketWithin_univ, mlieBracketWithin_eq_lieBracketWithin] at h
+  simp only [SymplecticForm.poissonBracket_constSmooth,
+    SymplecticForm.hamiltonianVectorField_constSmooth, lieBracketWithin_univ] at h
+  exact h
 
 /-- With the convention `ι_X σ = dF`, the Hamiltonian of the bracket
 generates the negative of the usual vector-field commutator. -/
@@ -62,13 +73,7 @@ theorem hamiltonianField_bracket (s : S → E) (x : S) :
     (hasLineDerivAt_hamiltonianField σ f _ s x).lineDeriv,
     hamiltonianField_integralMap, hamiltonianField_integralMap]
   have hd (a : densities b) : ContDiff ℝ 2 (a.val x) :=
-    (contDiff_fibre a x).of_le (by simp)
-  have h := σ.isNondegenerate_constSmooth.hamiltonianVectorField_poissonBracket
-    σ.isClosed_constSmooth (hd f).contMDiff (hd g).contMDiff
-  rw [← mlieBracketWithin_univ, mlieBracketWithin_eq_lieBracketWithin] at h
-  simp only [SymplecticForm.poissonBracket_constSmooth,
-    SymplecticForm.hamiltonianVectorField_constSmooth] at h
-  rw [lieBracketWithin_univ] at h
-  exact congrFun h (s x)
+    (contDiff_fiber a x).of_le (by simp)
+  rw [hamiltonianVectorField_poissonBracket σ (hd f) (hd g), Pi.neg_apply, lieBracket]
 
 end TauCeti.OrderZero
