@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.Descent.Contraction.Section
 import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.Fibers.Basic
+import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.Specialization
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
@@ -69,16 +70,14 @@ private theorem fiber_comp_eq_comp_section_of_range_subset
     rw [Scheme.Hom.fiberPointOfSection_fiberι_assoc, ← Over.comp_left, ha]
   let g := IsOpenImmersion.lift V.ι (X.hom.fiberι s ≫ f.left) (by rwa [Scheme.Opens.range_ι])
   have hg : g ≫ V.ι = X.hom.fiberι s ≫ f.left := IsOpenImmersion.lift_fac _ _ _
-  let ov : (X.hom.fiber s).Over (Spec (.of (S.residueField s))) := ⟨p⟩
-  have hp : UniversallyClosed p :=
-    inferInstanceAs (UniversallyClosed (pullback.snd X.hom (S.fromSpecResidueField s)))
-  have hred : GeometricallyReduced p := inferInstanceAs
-    (GeometricallyReduced (X.hom.fiberToSpecResidueField s))
-  have hconn : GeometricallyConnected p := inferInstanceAs
-    (GeometricallyConnected (X.hom.fiberToSpecResidueField s))
-  have : IsIso p.appTop := (ConcreteCategory.isIso_iff_bijective _).mpr
-    (@Scheme.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected
-      (X.hom.fiber s) (S.residueField s) _ ov hp hred hconn)
+  -- Use the original fibre projection for typeclass search before viewing its base as
+  -- the spectrum of the underlying field of the bundled residue field.
+  have : IsIso p.appTop :=
+    @Scheme.Hom.isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
+      _ (S.residueField s) _ p
+      (inferInstanceAs (UniversallyClosed (X.hom.fiberToSpecResidueField s)))
+      (inferInstanceAs (GeometricallyReduced (X.hom.fiberToSpecResidueField s)))
+      (inferInstanceAs (GeometricallyConnected (X.hom.fiberToSpecResidueField s)))
   have hΓ : p.appTop ≫ j.appTop = 𝟙 _ := by
     rw [← Scheme.Hom.comp_appTop, X.hom.fiberPointOfSection_fiberToSpecResidueField,
       Scheme.Hom.id_appTop]
