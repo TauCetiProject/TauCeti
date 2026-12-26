@@ -154,9 +154,8 @@ example : IsCoprime (cyclotomic 1 (Localization.Away (2 : ℤ)))
 /-- Over the Noetherian domain `ℤ`, adjacent positive orders are those with non-coprime cyclotomic
 polynomials: `1` and `2`, but not `1` and `6`. -/
 example : CycloAdjacent ℤ 1 2 ∧ ¬CycloAdjacent ℤ 1 6 := by
-  have hR : ∀ p : ℕ, p.Prime → ¬IsUnit (p : ℤ) → IsHausdorff (Ideal.span {(p : ℤ)}) ℤ :=
-    fun _ hp _ ↦ hp.isHausdorff_int_span_singleton
-  exact ⟨(cycloAdjacent_iff_not_isCoprime_cyclotomic hR (by simp)).2
+  exact ⟨(cycloAdjacent_iff_not_isCoprime_cyclotomic
+      (fun _ hp _ _ ↦ hp.isHausdorff_int_span_singleton) (by simp)).2
       not_isCoprime_cyclotomic_one_two,
     fun h ↦ h.not_isCoprime_cyclotomic (by simp) isCoprime_cyclotomic_one_six⟩
 

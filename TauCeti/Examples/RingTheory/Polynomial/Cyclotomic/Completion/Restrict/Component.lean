@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Comaximal
-import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Component
 
 /-!
@@ -72,10 +71,10 @@ example : ¬Function.Injective
     rw [ker_map (hker ▸ Submodule.fg_span_singleton _), hker, Ideal.map_span, Set.image_singleton,
       Ideal.mem_span_singleton] at hmem
     obtain ⟨z, hz⟩ := hmem
-    rw [map_mul, hz, AlgHom.commutes, ← mul_assoc, ← map_mul, Prod.mk_mul_mk, zero_mul, mul_zero,
-      Prod.mk_zero_zero, map_zero, zero_mul]
-  have hx0 := congrArg (map (RingHom.snd ℤ ℚ) {1, 2}) (h (hx.trans (map_zero _).symm))
-  rw [map_mul, map_algebraMap, hy, map_zero, RingHom.coe_snd, map_one, one_mul] at hx0
+    simp [hz, ← Algebra.smul_def, smul_smul, Prod.mk_zero_zero]
+  have hx0 : e = 0 := by
+    simpa [map_algebraMap, hy] using
+      congrArg (map (RingHom.snd ℤ ℚ) {1, 2}) (h (hx.trans (map_zero _).symm))
   have := nontrivial_of_pos (R := ℚ) (Set.mem_singleton 2) two_pos
   exact one_ne_zero (he2.symm.trans (by rw [hx0, map_zero]))
 

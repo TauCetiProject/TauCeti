@@ -120,9 +120,9 @@ and `Φ_2` are not coprime.
   an order is alone in its class exactly when its cyclotomic polynomial is coprime to those of the
   other orders, as `0` is.
 * `TauCeti.CycloAdjacent.not_isCoprime_cyclotomic`,
-  `TauCeti.cycloAdjacent_iff_not_isCoprime_cyclotomic`: over a nonzero ring, adjacent orders have
-  non-coprime cyclotomic polynomials, and conversely if `R` is separated at every prime that is not
-  a unit.
+  `TauCeti.cycloAdjacent_iff_not_isCoprime_cyclotomic`: over a nonzero ring, adjacent orders that
+  are not both zero have non-coprime cyclotomic polynomials, and conversely if `R` is separated at
+  every prime that is not a unit.
 * `TauCeti.cycloComaximalSetoid_iff_reflTransGen`,
   `TauCeti.cycloComaximalSetoid_iff_reflTransGen_of_isNoetherianRing`,
   `TauCeti.cycloComaximalClass_mk_eq_setOf_reflTransGen`: for such `R`, the comaximal classes are
@@ -607,10 +607,12 @@ theorem CycloAdjacent.not_isCoprime_cyclotomic [Nontrivial R] {m n : ℕ} (h : C
   rw [isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex h0]
   exact (cycloAdjacent_iff_isHausdorff.1 h).not_isUnit_of_span_singleton
 
-/-- If `R` is `p`-adically separated for every prime `p` that is not a unit of `R`, for instance if
-`R` is a Noetherian domain, then orders with non-coprime cyclotomic polynomials are adjacent. -/
-theorem cycloAdjacent_of_not_isCoprime_cyclotomic
-    (hR : ∀ p : ℕ, p.Prime → ¬IsUnit (p : R) → IsHausdorff (Ideal.span {(p : R)}) R) {m n : ℕ}
+/-- If `R` is `p`-adically separated for every prime `p` that is not a unit of `R` and at which `m`
+and `n` have different multiplicities, for instance if `R` is a Noetherian domain, and if `Φ_m` and
+`Φ_n` are not coprime, then the orders `m` and `n` are adjacent. -/
+theorem cycloAdjacent_of_not_isCoprime_cyclotomic {m n : ℕ}
+    (hR : ∀ p : ℕ, p.Prime → ¬IsUnit (p : R) → m.factorization p ≠ n.factorization p →
+      IsHausdorff (Ideal.span {(p : R)}) R)
     (h : ¬IsCoprime (cyclotomic m R) (cyclotomic n R)) : CycloAdjacent R m n := by
   rcases eq_or_ne m n with rfl | hmn
   · exact cycloAdjacent_refl m
@@ -619,13 +621,15 @@ theorem cycloAdjacent_of_not_isCoprime_cyclotomic
   rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime m n with h0 | h1 | hp
   · exact absurd (cycloAdjIndex_eq_zero_iff.1 h0) hmn
   · simp [h1] at h
-  · exact hR _ hp h
+  · exact hR _ hp h (factorization_ne_of_cycloAdjIndex_eq_prime hp rfl)
 
-/-- If a nonzero ring `R` is `p`-adically separated for every prime `p` that is not a unit of `R`,
-for instance if `R` is a Noetherian domain, then two orders that are not both zero are adjacent
-exactly when their cyclotomic polynomials are not coprime. -/
-theorem cycloAdjacent_iff_not_isCoprime_cyclotomic [Nontrivial R]
-    (hR : ∀ p : ℕ, p.Prime → ¬IsUnit (p : R) → IsHausdorff (Ideal.span {(p : R)}) R) {m n : ℕ}
+/-- Let `m` and `n` be orders that are not both zero, and let `R` be a nonzero ring that is
+`p`-adically separated for every prime `p` that is not a unit of `R` and at which `m` and `n` have
+different multiplicities, for instance a Noetherian domain. Then `m` and `n` are adjacent exactly
+when their cyclotomic polynomials are not coprime. -/
+theorem cycloAdjacent_iff_not_isCoprime_cyclotomic [Nontrivial R] {m n : ℕ}
+    (hR : ∀ p : ℕ, p.Prime → ¬IsUnit (p : R) → m.factorization p ≠ n.factorization p →
+      IsHausdorff (Ideal.span {(p : R)}) R)
     (h0 : m ≠ 0 ∨ n ≠ 0) :
     CycloAdjacent R m n ↔ ¬IsCoprime (cyclotomic m R) (cyclotomic n R) :=
   ⟨fun h ↦ h.not_isCoprime_cyclotomic h0, cycloAdjacent_of_not_isCoprime_cyclotomic hR⟩
@@ -661,7 +665,7 @@ theorem cycloComaximalSetoid_iff_reflTransGen [Nontrivial R]
     cycloComaximalSetoid R S m n ↔
       Relation.ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) (m : ℕ) n :=
   ⟨reflTransGen_of_cycloComaximalSetoid
-    fun _ _ _ _ ↦ cycloAdjacent_of_not_isCoprime_cyclotomic hR,
+    fun _ _ _ _ ↦ cycloAdjacent_of_not_isCoprime_cyclotomic fun p hp hu _ ↦ hR p hp hu,
     cycloComaximalSetoid_of_reflTransGen⟩
 
 /-- Over a Noetherian domain, the comaximal component relation on `S` relates two orders exactly

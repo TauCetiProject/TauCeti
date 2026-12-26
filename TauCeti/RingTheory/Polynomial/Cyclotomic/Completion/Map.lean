@@ -547,8 +547,7 @@ theorem algebraMap_mul_mem_range_map {φ : R →+* R'} {a : R'} (ha : ∀ c, a *
   refine mem_range_map_iff.2 fun N ↦ ?_
   obtain ⟨p, hp⟩ : ∃ p : R[X], p.map φ = C a * approxPoly y N :=
     (mem_lifts _).1 <| (lifts_iff_coeff_lifts _).2 fun n ↦ by simpa [coeff_C_mul] using ha _
-  exact ⟨p, by rw [hp, map_mul, map_mul, mk_approxPoly, AlgHom.commutes, AdjoinRoot.algebraMap_eq,
-    AdjoinRoot.mk_C]⟩
+  exact ⟨p, by simp [hp, mk_approxPoly]⟩
 
 end InjectiveAndSurjective
 
