@@ -17,10 +17,11 @@ import TauCeti.Analysis.Normed.Algebra.RealField
 # `Lᵖ` norms of the iterated derivatives of a map and of its coordinates in a basis
 
 This is the `Lᵖ` form of the pointwise bound `Module.Basis.norm_iteratedFDeriv_le_sum`, against
-any measure. If the coordinates of a `Cⁱ` map `f` into a normed space in a finite basis `b`
-have `Lᵖ` derivatives of order `i`, so does `f`
-(`Module.Basis.memLp_iteratedFDeriv_of_memLp_coord`), and for `1 ≤ p` its `Lᵖ` norm is at most
-`∑ₗ ‖b l‖ ‖D^i (b.coord l ∘ f)‖_p` (`Module.Basis.lpNorm_iteratedFDeriv_le_sum`).
+any measure. Let `f` be a `Cⁱ` map into a normed space with a finite basis `b`. If the coordinates
+of `f` have derivatives of order `i` in `Lᵖ`, so does `f`
+(`Module.Basis.memLp_iteratedFDeriv_of_memLp_coord`). For `1 ≤ p`, with no integrability assumption
+on the coordinates, the `Lᵖ` norm of `D^i f` is at most `∑ₗ ‖b l‖ ‖D^i (b.coord l ∘ f)‖_p`
+(`Module.Basis.lpNorm_iteratedFDeriv_le_sum`).
 -/
 
 public section
