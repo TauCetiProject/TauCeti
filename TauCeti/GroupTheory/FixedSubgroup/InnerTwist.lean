@@ -62,6 +62,9 @@ algebraic group with values in a cyclic Galois algebra that is split.
 * `MonoidHom.mem_fixedSubgroup_conj_comp_iff`: `g` is fixed by the inner twist of `F` by `x`
   when `x * F g * x⁻¹ = g`; equivalently, by
   `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul`, when `x * F g = g * x`.
+* `MonoidHom.conj_mem_fixedSubgroup_conj_comp_iff`: for `g` fixed by `F`, the conjugate
+  `y * g * y⁻¹` is fixed by the inner twist of `F` by `b` exactly when `y⁻¹ * b * F y` commutes
+  with `g`.
 * `MonoidHom.stabilizer_twistedConjAction`: the stabilizer of `x` under `F`-twisted conjugation
   is the fixed subgroup of the inner twist of `F` by `x`.
 * `MonoidHom.twistedConjugate_eq_self_iff` and
@@ -130,6 +133,15 @@ theorem twistedConjugate_eq_twistedConjugate_iff (F : G →* G) (x g h : G) :
       g * h⁻¹ ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F) := by
   rw [← twistedConjugate_eq_self_iff, twistedConjugate_mul, inv_inv, map_inv,
     mul_inv_eq_iff_eq_mul, ← eq_inv_mul_iff_mul_eq, twistedConjugate_apply F x h, mul_assoc]
+
+/-- For `g` fixed by `F`, the conjugate `y * g * y⁻¹` is fixed by the inner twist of `F` by `b`
+exactly when `y⁻¹ * b * F y` commutes with `g`. -/
+theorem conj_mem_fixedSubgroup_conj_comp_iff {F : G →* G} {g : G} (hg : F g = g) (b y : G) :
+    y * g * y⁻¹ ∈ fixedSubgroup ((MulAut.conj b : G →* G).comp F) ↔
+      y⁻¹ * b * F y ∈ Subgroup.centralizer {g} := by
+  rw [← twistedConjugate_eq_twistedConjugate_iff, twistedConjugate_mul, hg, mul_assoc,
+    inv_mul_eq_iff_eq_mul, twistedConjugate_apply, Subgroup.mem_centralizer_singleton_iff,
+    commute_iff_eq]
 
 /-- If the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x` has finitely many fixed points, the
 orbit map `g ↦ g⁻¹ * x * F g` of `x` for `F`-twisted conjugation has finite fibres: each nonempty

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
+public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.GroupWithZero.Action.End
 public import Mathlib.Data.ZMod.Defs
@@ -102,6 +103,12 @@ value of `ρ`.
   stabilizer of `g • a` in `N` is the conjugate by `g` of the stabilizer of `a` in `N`.
 * `Subgroup.stabilizer_conjNormal_injective`: in a faithful action, the conjugation map
   from a point stabilizer to `MulAut N` is injective for every transitive normal subgroup `N`.
+* `ConjPoint`: the type `G` with the action of `G` itself by conjugation, and
+  `ConjPoint.toPoint` identifies `G` with it.
+* `ConjPoint.stabilizer_toPoint`: the stabilizer of a point is the centralizer of the element.
+* `ConjPoint.orbitRel_toPoint_iff`: two points lie in one orbit exactly when the elements are
+  conjugate.
+* `MonoidHom.conjPointMap`: a homomorphism as an equivariant map for the actions by conjugation.
 -/
 
 public section
@@ -722,3 +729,59 @@ theorem Subgroup.stabilizer_conjNormal_injective {G X : Type*} [Group G] [MulAct
     (Subgroup.mem_centralizer_iff.1 ((MulAut.ker_conjNormal N).le hh) n n.property).symm
   rw [OneMemClass.coe_one, subgroup_smul_def, ← mul_smul, hcomm, mul_smul,
     mem_stabilizer_iff.mp h.property, one_smul]
+
+/-- The type `G` with the action of `G` by conjugation. It is separate from `G`, on which `G`
+acts by multiplication, and from `ConjAct G`, which is the acting group. -/
+@[expose] def ConjPoint (G : Type*) : Type _ := G
+
+namespace ConjPoint
+
+variable {G : Type*}
+
+/-- An element of `G` as a point of the conjugation action. -/
+def toPoint : G ≃ ConjPoint G := Equiv.refl G
+
+variable [Group G]
+
+/-- The action of `G` on `ConjPoint G` by conjugation. -/
+instance instMulAction : MulAction G (ConjPoint G) :=
+  MulAction.compHom G (MulAut.conj (G := G))
+
+/-- An element acts on a point by conjugation. -/
+@[simp]
+theorem smul_toPoint (x y : G) : x • toPoint y = toPoint (x * y * x⁻¹) := (rfl)
+
+/-- The stabilizer of a point for the conjugation action is the centralizer of the element. -/
+@[simp]
+theorem stabilizer_toPoint (g : G) :
+    MulAction.stabilizer G (toPoint g) = Subgroup.centralizer {g} := by
+  ext x
+  rw [MulAction.mem_stabilizer_iff, smul_toPoint, toPoint.apply_eq_iff_eq, mul_inv_eq_iff_eq_mul,
+    Subgroup.mem_centralizer_singleton_iff, commute_iff_eq]
+
+/-- Two points lie in one orbit of the conjugation action exactly when the elements are
+conjugate. -/
+theorem orbitRel_toPoint_iff {x y : G} :
+    MulAction.orbitRel G (ConjPoint G) (toPoint x) (toPoint y) ↔ IsConj x y := by
+  rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, isConj_comm, isConj_iff]
+  exact exists_congr fun c ↦ by rw [smul_toPoint, toPoint.apply_eq_iff_eq]
+
+end ConjPoint
+
+namespace MonoidHom
+
+variable {G G' : Type*} [Group G] [Group G']
+
+/-- A homomorphism `f` is equivariant along itself for the actions by conjugation. -/
+def conjPointMap (f : G →* G') : ConjPoint G →ₑ[f] ConjPoint G' where
+  toFun p := ConjPoint.toPoint (f (ConjPoint.toPoint.symm p))
+  map_smul' x p := by
+    obtain ⟨y, rfl⟩ := ConjPoint.toPoint.surjective p
+    simp only [ConjPoint.smul_toPoint, Equiv.symm_apply_apply, map_mul, map_inv]
+
+/-- The value of `conjPointMap f` at an element. -/
+@[simp]
+theorem conjPointMap_toPoint (f : G →* G') (x : G) :
+    f.conjPointMap (ConjPoint.toPoint x) = ConjPoint.toPoint (f x) := (rfl)
+
+end MonoidHom
