@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.InfiniteSpine
 import TauCeti.AlgebraicTopology.Quasicategory.InitialVertex
 import TauCeti.AlgebraicTopology.Quasicategory.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 

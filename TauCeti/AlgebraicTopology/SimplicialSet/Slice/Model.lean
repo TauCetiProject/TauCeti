@@ -631,6 +631,14 @@ lemma const_cosliceModelVertex_cosliceModelπ {Z : SSet.{u}} :
   congr 1
   exact (map_map_const_zero X (SimplexCategory.δ (n := 0) 0) x).trans (by simp)
 
+/-- The vertex in the cone model of the coslice corresponding to the identity of `s`
+lies over `s`. -/
+@[simp]
+lemma cosliceModelπ_app_cosliceModelVertex (s : X _⦋0⦌) :
+    dsimp% (cosliceModelπ X s).app _ (cosliceModelVertex s) = s := by
+  rw [← yonedaEquiv_const (cosliceModelVertex s), ← yonedaEquiv_comp,
+    const_cosliceModelVertex_cosliceModelπ, yonedaEquiv_const]
+
 end cosliceModel
 
 end SSet

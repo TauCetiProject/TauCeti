@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice.Model
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.OneSided
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
 import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Component
@@ -39,6 +40,9 @@ homotopic initial endpoints (`SSet.Edge.exists_edge_of_hasLiftingProperty_horn�
   over it when their values at the identity of `y` are joined in the fibre.
 * `SSet.sliceModel.exists_comp_eq_of_mem_fiber`: every vertex of the fibre over the image of the
   identity of `y` is joined in the fibre to the value at the identity of a map over a given map.
+
+For a right fibration over the base of the slice, evaluation at the identity is a trivial
+Kan fibration onto the fibre, over any simplicial set.
 
 ## References
 
@@ -133,5 +137,22 @@ theorem exists_comp_eq_of_mem_fiber (u : (sliceModel X y : SSet.{u}) ⟶ B) (z :
   · rw [he, Homotopy.component_edge, yonedaEquiv_comp, yonedaEquiv_lift_const_id, hpe]
 
 end sliceModel
+
+namespace ihomOver
+
+open MorphismProperty
+
+variable {S : SSet.{u}}
+
+/-- **The right-fibration Yoneda lemma.** Evaluation on the identity of `s` is a
+trivial Kan fibration from the maps over `S` out of the slice to the fibre over `s`
+(cf. Kerodon Proposition 4.2.5.4 and Corollary 4.7.3.22). -/
+theorem rlp_evalAt_sliceModelVertex (p : E ⟶ S) [RightFibration p] (s : S _⦋0⦌) :
+    (monomorphisms SSet.{u}).rlp
+      (evalAt p (sliceModelπ S s) (sliceModelVertex s) (sliceModelπ_app_sliceModelVertex s)) := by
+  apply rlp_evalAt_of_rightAnodyneExtensions
+  rw [yonedaEquiv_symm_zero]
+  exact rightAnodyneExtensions_const_sliceModelVertex s
+end ihomOver
 
 end SSet
