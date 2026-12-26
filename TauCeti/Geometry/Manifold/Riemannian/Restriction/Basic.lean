@@ -382,6 +382,15 @@ theorem coe_tangentSpaceOpenLinearIsometryEquiv
     ⇑(tangentSpaceOpenLinearIsometryEquiv (I := I) U x) = tangentSpaceOpenEquiv (I := I) x :=
   (rfl)
 
+/-- As a linear equivalence, `tangentSpaceOpenLinearIsometryEquiv` is `tangentSpaceOpenEquiv`. -/
+@[simp]
+theorem toLinearEquiv_tangentSpaceOpenLinearIsometryEquiv
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (U : Opens M) (x : U) :
+    letI := instRiemannianBundleOpen (I := I) U
+    (tangentSpaceOpenLinearIsometryEquiv (I := I) U x).toLinearEquiv =
+      (tangentSpaceOpenEquiv (I := I) x).toLinearEquiv :=
+  (rfl)
+
 /-- For the Riemannian metric inherited by an open submanifold `U`, precomposition with the inverse
 of the identification `tangentSpaceOpenEquiv` preserves operator norms. -/
 theorem opNorm_comp_tangentSpaceOpenEquiv_symm
