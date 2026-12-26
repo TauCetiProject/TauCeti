@@ -29,6 +29,8 @@ support of a point of the valuation spectrum.
 ## Main results
 
 * `Valuation.onQuot_ne_zero`: on `R ⧸ supp w` the valuation has trivial support.
+* `Valuation.exists_mul_algebraMap_residueField_eq`: every element of `κ(supp w)` is a fraction of
+  elements of `R` whose denominator has nonzero value.
 * `Valuation.residueFieldValuation_algebraMap_quotient`,
   `Valuation.residueFieldValuation_algebraMap`: the residue-field valuation restricts to the
   quotient valuation along `R ⧸ 𝔭 → κ(𝔭)`, and to `w` along `R → κ(𝔭)`.
@@ -51,6 +53,15 @@ theorem onQuot_ne_zero (h : 𝔭 = w.supp) {x : R ⧸ 𝔭} (hx : x ≠ 0) : w.o
   rwa [Ne, ← mem_supp_iff, supp_quot_supp, Ideal.zero_eq_bot, Ideal.mem_bot]
 
 variable [𝔭.IsPrime]
+
+/-- Every element of the residue field `κ(𝔭)` at the support `𝔭` of `w` is a fraction `x / y` of
+elements of `R` with `w y ≠ 0`. -/
+theorem exists_mul_algebraMap_residueField_eq (h : 𝔭 = w.supp) (z : 𝔭.ResidueField) :
+    ∃ x y : R, w y ≠ 0 ∧ z * algebraMap R 𝔭.ResidueField y = algebraMap R 𝔭.ResidueField x := by
+  obtain ⟨⟨x, y, hy⟩, hxy⟩ := IsLocalization.surj (nonZeroDivisors (R ⧸ 𝔭)) z
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨x, y, w.onQuot_ne_zero h (nonZeroDivisors.ne_zero hy), hxy⟩
 
 /-- The **residue-field valuation** of `w`: for `𝔭 = supp w`, the valuation `w` descended to
 `R ⧸ 𝔭` and extended to its fraction field `κ(𝔭) = 𝔭.ResidueField`. -/

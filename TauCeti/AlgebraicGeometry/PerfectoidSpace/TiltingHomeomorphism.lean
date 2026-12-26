@@ -10,6 +10,7 @@ import TauCeti.RingTheory.Perfectoid.Integral.ValuationLift
 import TauCeti.RingTheory.Perfectoid.Pair
 import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Theta.Basic
 import TauCeti.RingTheory.Perfectoid.UniformTilt.Tate
+import TauCeti.RingTheory.Valuation.Continuous.ExtendOfPowMulMem
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 /-!
@@ -23,9 +24,9 @@ perfectoid base field, and `p` can be zero, invertible or neither in `B`.
 
 A point `y` of `Spa(B♭, B♭⁺)` restricts to a valuation `≤ 1` on `B♭⁺`, the tilt of the integral
 perfectoid ring `B⁺`. It lifts to a valuation on `B⁺`
-(`TauCeti.Perfectoid.exists_valuation_preTilt_isEquiv`). The lift extends to `B`, because `B` is a
-localisation of `B⁺`, and the extension is continuous, because the powers of a pseudouniformiser
-tend to zero for `y`.
+(`TauCeti.Perfectoid.exists_valuation_preTilt_isEquiv`). The lift extends to `B`, because the
+powers of a pseudouniformiser carry each element of `B` into `B⁺`, and the extension is continuous
+(`Valuation.isContinuous_extendOfPowMulMem`), because these powers tend to zero for `y`.
 
 ## Main results
 
@@ -46,44 +47,6 @@ open Filter Topology TauCeti.Huber TauCeti.Perfectoid TauCeti.ValuationSpectrum
 
 namespace TauCeti.PerfectoidSpace
 
-/-- A valuation `v ≤ 1` on the plus ring of a Tate pair for which the powers of a pseudouniformiser
-`ϖ` tend to zero extends to a continuous valuation of the ambient ring. -/
-private theorem exists_isContinuous_extension {B : Type*} [CommRing B]
-    [TopologicalSpace B] [IsTopologicalRing B] [IsTateRing B] (P : Pair B) {Γ : Type*}
-    [LinearOrderedCommGroupWithZero Γ] (v : Valuation P.plus Γ) (hle : ∀ a, v a ≤ 1) {ϖ : P.plus}
-    (hϖ : IsPseudoUniformizer (ϖ : B)) (h0 : v ϖ ≠ 0)
-    (hv : ∀ a, v a ≠ 0 → ∃ n : ℕ, v ϖ ^ n < v a) :
-    ∃ w : Valuation B Γ, w.IsContinuous ∧ ∀ a : P.plus, w a = v a := by
-  have hnhds : (P.plus : Set B) ∈ 𝓝 0 := P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem
-  have := P.isRingOfIntegralElements.isLocalization
-  have hS : (IsUnit.submonoid B).comap P.plus.subtype ≤ v.supp.primeCompl := by
-    intro s hs h
-    obtain ⟨u, hu⟩ := IsUnit.exists_right_inv (Submonoid.mem_comap.mp hs)
-    obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
-      hnhds u
-    have hmul : s * ⟨_, hn⟩ = ϖ ^ n := Subtype.ext (by
-      simpa [mul_assoc] using congrArg (· * (ϖ : B) ^ n) hu)
-    refine pow_ne_zero n h0 ?_
-    rw [← map_pow, ← hmul, map_mul, (v.mem_supp_iff s).mp h, zero_mul]
-  let w := v.extendToLocalization hS B
-  have hw (a : P.plus) : w a = v a := v.extendToLocalization_apply_map_apply hS B a
-  refine ⟨w, (Valuation.isContinuous_iff_forall_ne_zero w).mpr fun b hb ↦ ?_, hw⟩
-  obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
-    hnhds b
-  have hbk : v ⟨_, hk⟩ = w b * v ϖ ^ k := by rw [← hw, map_mul, map_pow, hw]
-  obtain ⟨n, hn⟩ := hv ⟨_, hk⟩ (by rw [hbk]; exact mul_ne_zero hb (pow_ne_zero k h0))
-  have hlt : v ϖ ^ n < w b :=
-    hn.trans_le (hbk.trans_le (mul_le_of_le_one_right' (pow_le_one₀ zero_le (hle ϖ))))
-  -- the open set `ϖ ^ n * B⁺` lies in the additive subgroup of elements of value `< w b`
-  refine AddSubgroup.isOpen_of_mem_nhds (w.ltAddSubgroup (Units.mk0 _ hb)) (g := 0)
-    (Filter.mem_of_superset
-      (((hϖ.isUnit.pow n).isOpenMap_smul _ P.isRingOfIntegralElements.isOpen).mem_nhds
-        ⟨0, P.plus.zero_mem, mul_zero _⟩) ?_)
-  rintro _ ⟨a, ha, rfl⟩
-  change w ((ϖ : B) ^ n * a) < w b
-  rw [map_mul, map_pow, hw, hw ⟨a, ha⟩]
-  exact (mul_le_of_le_one_right' (hle _)).trans_lt hlt
-
 variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [UniformSpace B]
   [IsUniformAddGroup B] [IsTopologicalRing B] [IsTateRing B] [CompleteSpace B] [T2Space B]
   [IsUniform B] [Fact (IsTopologicallyNilpotent (p : B))] [IsTateRing (uniformTilt p B)]
@@ -98,8 +61,7 @@ private theorem exists_pow_eq_mul_of_ker_fontaineTheta [Nontrivial B] (P : Pair 
       (((Pair.tiltPlusEquivPreTilt p P).symm (ξ.coeff 0) : (P.tilt (p := p)).plus) :
         uniformTilt p B) ^ n = ϖ * z := by
   have hdvd : (p : P.plus) ∣ (ξ.coeff 0).untilt := by
-    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem,
-      PreTilt.mk_untilt_eq_coeff_zero, ← WittVector.mk_fontaineTheta, hξ, map_zero]
+    simpa [hξ] using WittVector.natCast_dvd_fontaineTheta_sub_untilt ξ
   obtain ⟨c, hc⟩ := hdvd
   set x := (Pair.tiltPlusEquivPreTilt p P).symm (ξ.coeff 0) with hx
   have hx0 : uniformTilt.coeff p B 0 x = p * c := by
@@ -129,11 +91,8 @@ private theorem exists_valuation_coeff_zero_pow_lt [Nontrivial B] (P : Pair B)
   have hy := (isContinuous_def y.val).mp ((mem_spa_iff _ _).mp y.property).1
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
   obtain ⟨k, z, hz, hkz⟩ := exists_pow_eq_mul_of_ker_fontaineTheta P hξ hϖ
-  obtain ⟨n, hn⟩ := Valuation.exists_pow_lt_of_isTopologicallyNilpotent
-    ((Valuation.isContinuous_def.mp hy x).mem_nhds (by
-      rw [Set.mem_ofPred_eq, map_zero]
-      exact pos_iff_ne_zero.mpr hx))
-    hϖ.isTopologicallyNilpotent
+  obtain ⟨n, hn⟩ :=
+    (hy.cofinalValue_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent).exists_pow_lt hx
   refine ⟨k * n, (?_ : _ ≤ _).trans_lt hn⟩
   rw [pow_mul]
   refine pow_le_pow_left₀ zero_le ?_ n
@@ -167,15 +126,19 @@ private theorem exists_valuation_coeff_zero_le_iff [Nontrivial B] (P : Pair B)
     exact uniformTilt.isPseudoUniformizer_iff_coeff_zero.mp hϖ
   have h0 : v (e ϖ).untilt ≠ 0 := fun h ↦ (hϖ.isUnit.map y.val.valuation).ne_zero (by
     simpa using (hvy ϖ 0).mp (by rw [h]; exact zero_le))
-  obtain ⟨u, huc, hu⟩ := exists_isContinuous_extension P v hv1 hϖ' h0 fun a ha ↦ by
+  have hpow (b : B) : ∃ n : ℕ, ((e ϖ).untilt : B) ^ n * b ∈ P.plus := by
+    simpa only [mul_comm, SetLike.mem_coe] using exists_mul_pow_mem_of_isTopologicallyNilpotent
+      hϖ'.isTopologicallyNilpotent
+      (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) b
+  let u := v.extendOfPowMulMem (e ϖ).untilt.property (Commute.all _) hpow h0
+  have hu (a : P.plus) : u a = v a := v.extendOfPowMulMem_coe _ _ hpow h0 a
+  have huc : u.IsContinuous := v.isContinuous_extendOfPowMulMem P.isRingOfIntegralElements.isOpen
+      _ _ hpow h0 hϖ'.isUnit hv1 fun a ha ↦ by
     obtain ⟨x, hx, hxa⟩ := hbound a ha
     obtain ⟨b, rfl⟩ := e.surjective x
     replace hx : y.val.valuation b ≠ 0 := by simpa [w] using hx
-    obtain ⟨n, hn⟩ := Valuation.exists_pow_lt_of_isTopologicallyNilpotent
-      ((Valuation.isContinuous_def.mp hy b).mem_nhds (by
-      rw [Set.mem_ofPred_eq, map_zero]
-      exact pos_iff_ne_zero.mpr hx))
-      hϖ.isTopologicallyNilpotent
+    obtain ⟨n, hn⟩ :=
+      (hy.cofinalValue_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent).exists_pow_lt hx
     have h := (hvy b (ϖ ^ n)).not.mpr (by rwa [not_le, SubmonoidClass.coe_pow, map_pow])
     exact ⟨n, lt_of_lt_of_le (by simpa using h) hxa⟩
   refine ⟨⟨ofValuation u, (mem_spa_iff _ _).mpr ⟨(isContinuous_ofValuation_iff _).mpr huc,

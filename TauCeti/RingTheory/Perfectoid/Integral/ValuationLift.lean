@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Valuation
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.SpanSingleton
+import TauCeti.RingTheory.AdicCompletion.ValuationRing
 import TauCeti.RingTheory.Perfectoid.Integral.RelativeTilting
 import TauCeti.RingTheory.Perfectoid.Integral.ValuationRing
 import TauCeti.RingTheory.Valuation.Integral.Basic
@@ -104,25 +105,6 @@ private theorem exists_valuation_of_dvd_iff (hξ : RingHom.ker (fontaineTheta R 
     rw [huntilt]
     exact hb.dvd.trans (PreTilt.untilt_dvd_untilt_iff.mpr (map_dvd e hsx))
 
-/-- The residue field of the support of a valuation on a perfect ring of characteristic `p` is
-perfect. -/
-private theorem perfectRing_residueField_supp {A : Type*} [CommRing A] [CharP A p] [PerfectRing A p]
-    (w : Valuation A Γ₀) : PerfectRing w.supp.ResidueField p := by
-  have : CharP (A ⧸ w.supp) p := charP_of_ringHom_of_prime (Ideal.Quotient.mk w.supp) p
-  have : PerfectRing (A ⧸ w.supp) p :=
-    (inferInstance : w.supp.IsPrime).isRadical.perfectRing_quotient p
-  exact IsFractionRing.perfectRing (A ⧸ w.supp) p
-
-/-- Every element of the residue field of the support of a valuation `w` is a fraction `f x / f y`
-with `w y ≠ 0`. -/
-private theorem exists_mul_algebraMap_residueField_supp {A : Type*} [CommRing A]
-    (w : Valuation A Γ₀) (z : w.supp.ResidueField) :
-    ∃ x y, w y ≠ 0 ∧ z * algebraMap A _ y = algebraMap A _ x := by
-  obtain ⟨⟨x, y, hy⟩, h⟩ := IsLocalization.surj (nonZeroDivisors (A ⧸ w.supp)) z
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-  exact ⟨x, y, w.onQuot_ne_zero rfl (nonZeroDivisors.ne_zero hy), h⟩
-
 /-- **Valuations lift from the tilt.** Let `R` be an integral perfectoid ring, `ξ` a generator of
 the kernel of `θ : W(R♭) → R`, and `w ≤ 1` a valuation on `R♭` such that the powers of `ξ₀` tend to
 zero for `w`. Then there is a valuation `v ≤ 1` on `R` whose tilt `v♭ = v ∘ ♯` is equivalent to
@@ -138,7 +120,6 @@ theorem exists_valuation_preTilt_isEquiv (hξ : RingHom.ker (fontaineTheta R p) 
   let wK := w.residueFieldValuation rfl
   have hf (x : PreTilt R p) : wK (f x) = w x := w.residueFieldValuation_algebraMap rfl x
   have : CharP w.supp.ResidueField p := charP_of_ringHom_of_prime f p
-  have : PerfectRing w.supp.ResidueField p := perfectRing_residueField_supp w
   let V := wK.valuationSubring
   have : CharP V p := V.subtype.charP Subtype.val_injective p
   have : PerfectRing V p := inferInstanceAs (PerfectRing wK.integer p)
@@ -149,7 +130,7 @@ theorem exists_valuation_preTilt_isEquiv (hξ : RingHom.ker (fontaineTheta R p) 
     exact (Valuation.valuationSubring.integers wK).dvd_iff_le
   -- every nonzero element of `V` divides an element of `R♭` with nonzero value
   have hV (z : V) (hz : z ≠ 0) : ∃ x, w x ≠ 0 ∧ z ∣ g x := by
-    obtain ⟨x, y, hy, hxy⟩ := exists_mul_algebraMap_residueField_supp w z
+    obtain ⟨x, y, hy, hxy⟩ := w.exists_mul_algebraMap_residueField_eq rfl z
     refine ⟨x, fun hx ↦ hz ?_, ⟨g y, Subtype.ext hxy.symm⟩⟩
     have h0 : wK z * w y = 0 := by rw [← hf y, ← map_mul, hxy, hf, hx]
     exact Subtype.ext (wK.zero_iff.mp ((mul_eq_zero.mp h0).resolve_right hy))
