@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.RepresentationRing.Induction
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.GreenRing
-import TauCeti.RingTheory.Ideal.Quotient.Finite
 
 /-!
 # The augmentation ideal of the representation ring
@@ -39,9 +38,7 @@ compact, although `R(G)` and its completion, which surject onto `ℤ`, are not.
   to the augmentation ideal.
 * `TauCeti.natCard_mul_mem_repRingAugmentationIdeal_sq`: `|G| · I_G ⊆ I_G ^ 2`.
 * `TauCeti.finite_cotangent_repRingAugmentationIdeal`: `I_G / I_G ^ 2` is finite if `|G|` is
-  invertible in `k`.
-* `TauCeti.finite_map_mk_repRingAugmentationIdeal_pow`: `I_G / I_G ^ n` is finite if `|G|` is
-  invertible in `k`.
+  invertible in `k`, and hence so is `I_G / I_G ^ n` for every `n`, by `Ideal.finite_map_mk_pow`.
 
 ## References
 
@@ -138,8 +135,9 @@ theorem fg_repRingAugmentationIdeal : (repRingAugmentationIdeal k G).FG :=
   have := IsNoetherianRing.of_finite ℤ (repRing k G)
   IsNoetherian.noetherian _
 
-/-- **The quotient `I_G / I_G ^ 2` is finite** for a finite group whose order is invertible in `k`: it
-is a finitely generated abelian group killed by `|G|`. -/
+/-- **The quotient `I_G / I_G ^ 2` is finite** for a finite group whose order is invertible in `k`:
+it is a finitely generated abelian group killed by `|G|`. By `Ideal.finite_map_mk_pow`, all the
+quotients `I_G / I_G ^ n` are then finite. -/
 instance finite_cotangent_repRingAugmentationIdeal :
     Finite (repRingAugmentationIdeal k G).Cotangent := by
   have : Module.Finite ℤ (repRingAugmentationIdeal k G) :=
@@ -153,13 +151,6 @@ instance finite_cotangent_repRingAugmentationIdeal :
   refine ⟨⟨Nat.card G, mem_nonZeroDivisors_of_ne_zero (by exact_mod_cast hG)⟩, ?_⟩
   rw [Submonoid.mk_smul, ← map_zsmul, Ideal.toCotangent_eq_zero]
   simpa using natCard_mul_mem_repRingAugmentationIdeal_sq x.property
-
-/-- **The quotients `I_G / I_G ^ n` are finite** for a finite group whose order is invertible in
-`k`. Here `I_G / I_G ^ n` is the image of `I_G` in `R(G) / I_G ^ n`. -/
-instance finite_map_mk_repRingAugmentationIdeal_pow (n : ℕ) :
-    Finite ((repRingAugmentationIdeal k G).map
-      (Ideal.Quotient.mk (repRingAugmentationIdeal k G ^ n))) :=
-  Ideal.finite_map_mk_pow _ n
 
 end Group
 

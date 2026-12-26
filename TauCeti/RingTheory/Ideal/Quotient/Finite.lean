@@ -310,7 +310,7 @@ end Ideal
 
 /-- If `I / I ^ 2` is a finite module over a commutative semiring `A`, then so is the image
 `I / I ^ s` of `I` in `R ⧸ I ^ s` for every `s`. Neither `R ⧸ I` nor `I` need be finite over `A`. -/
-theorem Ideal.moduleFinite_map_mk_pow (A : Type*) {R : Type*} [CommSemiring A] [CommRing R]
+instance Ideal.moduleFinite_map_mk_pow (A : Type*) {R : Type*} [CommSemiring A] [CommRing R]
     [Algebra A R] (I : Ideal R) [Module.Finite A I.Cotangent] (s : ℕ) :
     Module.Finite A (I.map (Ideal.Quotient.mk (I ^ s))) := by
   let J : Submodule A R := I.restrictScalars A
@@ -363,9 +363,8 @@ theorem Ideal.moduleFinite_map_mk_pow (A : Type*) {R : Type*} [CommSemiring A] [
 
 /-- **Finiteness of `I / I ^ s`.** If `I / I ^ 2` is finite, then so is the image `I / I ^ s` of `I`
 in `R ⧸ I ^ s` for every `s`. The quotient `R ⧸ I` may be infinite. -/
-theorem Ideal.finite_map_mk_pow {R : Type*} [CommRing R] (I : Ideal R) [Finite I.Cotangent]
+instance Ideal.finite_map_mk_pow {R : Type*} [CommRing R] (I : Ideal R) [Finite I.Cotangent]
     (s : ℕ) : Finite (I.map (Ideal.Quotient.mk (I ^ s))) := by
-  have := I.moduleFinite_map_mk_pow ℤ s
   -- `n ^ s I ⊆ I * I ^ s` for `n = |I / I ^ 2|`.
   have key : Ideal.span {(Nat.card I.Cotangent : R)} ^ s * I ≤ I * I ^ s := by
     refine TauCeti.pow_mul_le_mul_pow ?_ s

@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.RepresentationRing.AugmentationIdeal
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.AdicCompletion.InitialTopology
 import Mathlib.RingTheory.AdicCompletion.Topology
+import TauCeti.RingTheory.Ideal.Quotient.Finite
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 
 /-!
@@ -363,7 +364,7 @@ instance compactSpace_completedRepRingAugmentationIdeal :
   have hK (n : ℕ) : (((repRingAugmentationIdeal k G).map
       (Ideal.Quotient.mk (repRingAugmentationIdeal k G ^ n)) : Ideal _) :
         Set (repRing k G ⧸ repRingAugmentationIdeal k G ^ n)).Finite :=
-    Set.finite_coe_iff.1 (finite_map_mk_repRingAugmentationIdeal_pow k G n)
+    Set.finite_coe_iff.1 (Ideal.finite_map_mk_pow _ n)
   convert isCompact_setOf_forall_evalₐ_mem (fg_repRingAugmentationIdeal k G) hK using 1
   ext x
   exact mem_completedRepRingAugmentationIdeal_iff_forall
