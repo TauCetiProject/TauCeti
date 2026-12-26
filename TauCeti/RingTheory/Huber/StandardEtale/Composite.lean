@@ -206,6 +206,7 @@ noncomputable def tateSeriesPairHom :
     exact tateSeries.mapRingHom_mem_tateSeriesPlus P.continuous_coe_π hπ
       (tateSeries.splitRingEquiv_mem_tateSeriesPlus_iff.mpr hf)
 
+/-- The ring homomorphism of the morphism of Huber pairs is `tateSeriesHom`. -/
 @[simp]
 theorem toRingHom_tateSeriesPairHom :
     (P.tateSeriesPairHom M).toRingHom = P.tateSeriesHom M :=

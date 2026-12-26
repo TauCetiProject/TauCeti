@@ -31,7 +31,8 @@ Finally, `Finsupp.ext_iff_of_fin_three` says that a finitely supported function 
 determined by its values at any three distinct points, in whatever order they are listed.
 
 `Finsupp.blockExponent` joins a pair of exponent vectors on `Fin N` and `Fin M` into one on
-`Fin (N + M)`, as an additive equivalence.
+`Fin (N + M)`, as an additive equivalence. `Finsupp.equivMapDomain_symm_trans_sumComm_sumElim` moves
+such a joined vector to `Fin M ⊕ Fin N`, where the last block comes first.
 
 A finitely supported function on `ℕ` lives on an initial segment: when its support lies in
 `Finset.range n`, it is the extension by zero along `Fin.valEmbedding` of a function on `Fin n`
@@ -192,10 +193,23 @@ section BlockExponent
 
 variable {N M : ℕ}
 
+/-- Two vectors `a` and `b` joined along `finSumFinEquiv`, and then moved along the equivalence
+`Fin (N + M) ≃ Fin M ⊕ Fin N` that puts the last block first, give `b` and `a` side by side. -/
+theorem equivMapDomain_symm_trans_sumComm_sumElim {R : Type*} [Zero R] (a : Fin N →₀ R)
+    (b : Fin M →₀ R) :
+    ((a.sumElim b).equivMapDomain finSumFinEquiv).equivMapDomain
+        (finSumFinEquiv.symm.trans (Equiv.sumComm (Fin N) (Fin M))) = b.sumElim a := by
+  ext (j | i) <;> simp [equivMapDomain_apply]
+
 /-- The exponent of the monomial `Xᵃ Yᵇ` in the variables `X₁, …, X_N, Y₁, …, Y_M`, as an additive
 equivalence in the pair `(a, b)`. -/
 noncomputable def blockExponent : (Fin N →₀ ℕ) × (Fin M →₀ ℕ) ≃+ (Fin (N + M) →₀ ℕ) :=
   Finsupp.sumFinsuppAddEquivProdFinsupp.symm.trans (Finsupp.domCongr finSumFinEquiv)
+
+/-- The joined exponent is the pair of exponents on `Fin N ⊕ Fin M`, moved along
+`finSumFinEquiv`. -/
+theorem blockExponent_apply (p : (Fin N →₀ ℕ) × (Fin M →₀ ℕ)) :
+    blockExponent p = (p.1.sumElim p.2).equivMapDomain finSumFinEquiv := (rfl)
 
 /-- The joined exponent at a variable of the first block. -/
 @[simp]

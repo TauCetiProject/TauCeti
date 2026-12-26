@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.Data.Finsupp.Fin
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # Equivalences and coefficient formulas for power series
@@ -322,14 +323,9 @@ image of `f` is the coefficient of `Xᵃ Yᵇ` in `f`. -/
 theorem coeff_coeff_finAddAlgEquiv (f : MvPowerSeries (Fin (N + M)) R) (a : Fin N →₀ ℕ)
     (b : Fin M →₀ ℕ) :
     coeff a (coeff b (finAddAlgEquiv R N M f)) = coeff (Finsupp.blockExponent (a, b)) f := by
-  let e : Fin (N + M) ≃ Fin M ⊕ Fin N := finSumFinEquiv.symm.trans (Equiv.sumComm (Fin N) (Fin M))
-  have hexp : b.sumElim a = (Finsupp.blockExponent (a, b)).embDomain e.toEmbedding := by
-    ext x
-    obtain ⟨l, rfl⟩ := e.surjective x
-    rw [← e.coe_toEmbedding, Finsupp.embDomain_apply_self]
-    refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l <;> simp [e]
-  rw [finAddAlgEquiv, AlgEquiv.trans_apply, coeff_coeff_sumAlgEquiv, hexp, renameEquiv_apply]
-  exact coeff_embDomain_rename e.toEmbedding f (Finsupp.blockExponent (a, b))
+  rw [finAddAlgEquiv, AlgEquiv.trans_apply, coeff_coeff_sumAlgEquiv, renameEquiv_apply,
+    Finsupp.blockExponent_apply, ← Finsupp.equivMapDomain_symm_trans_sumComm_sumElim a b]
+  exact coeff_equivMapDomain_rename _ f _
 
 /-- The coefficients of the inverse of `finAddAlgEquiv`. -/
 @[simp]

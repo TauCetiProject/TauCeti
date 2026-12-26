@@ -78,9 +78,6 @@ that the lemmas about `Subring.subtype` apply to it in this file. -/
 private noncomputable abbrev toFormal : tateSeries N A →+* MvPowerSeries (Fin N) A :=
   (weightedRestrictedSubring (fun _ : Fin N ↦ ({1} : Set A)) isWeightFamily_one_weight).subtype
 
-private theorem toFormal_apply (g : tateSeries N A) :
-    toFormal g = (g : MvPowerSeries (Fin N) A) := rfl
-
 /-- The coefficients of the splitting of `f`, as restricted series in the first block. -/
 private noncomputable def slices (f : tateSeries (N + M) A) :
     MvPowerSeries (Fin M) (tateSeries N A) :=
@@ -123,7 +120,7 @@ private theorem isWeightedRestricted_finAddAlgEquiv_symm (g : tateSeries M (tate
   obtain ⟨⟨a, b⟩, rfl⟩ := blockExponent.surjective ν
   simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, weightMul_one_weight] at hν
   rw [← coeff_coeff_finAddAlgEquiv, AlgEquiv.apply_symm_apply, MvPowerSeries.coeff_map,
-    toFormal_apply] at hν
+    Subring.subtype_apply] at hν
   simp only [Set.mem_iUnion]
   refine ⟨b, fun hb ↦ hν ?_, a, ?_, rfl⟩
   · simpa only [weightMul_one_weight] using mem_weightedNhd.mp hb a
@@ -268,14 +265,6 @@ theorem splitRingEquiv_X_castAdd (i : Fin N) :
     splitRingEquiv (X (N + M) A (Fin.castAdd M i)) =
       algebraMap (tateSeries N A) (tateSeries M (tateSeries N A)) (X N A i) := by
   rw [← splitRingEquiv_renameAlgHom_castAddEmb, renameAlgHom_X, Fin.castAddEmb_apply]
-
-/-- Joining the constant series at a variable gives that variable of the first block. This is not a
-`simp` lemma, because `simp` already rewrites `algebraMap` on its left-hand side. -/
-theorem splitRingEquiv_symm_algebraMap_X (i : Fin N) :
-    (splitRingEquiv : tateSeries (N + M) A ≃+* tateSeries M (tateSeries N A)).symm
-        (algebraMap (tateSeries N A) (tateSeries M (tateSeries N A)) (X N A i)) =
-      X (N + M) A (Fin.castAdd M i) := by
-  rw [← splitRingEquiv_X_castAdd, RingEquiv.symm_apply_apply]
 
 /-- A variable of the last block splits to the corresponding variable over `A⟨X₁, …, X_N⟩`. -/
 @[simp]
