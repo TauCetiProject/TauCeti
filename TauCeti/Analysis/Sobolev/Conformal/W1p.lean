@@ -10,10 +10,10 @@ public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 import Mathlib.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.WeightL2Isometry
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -41,7 +41,9 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   above and below by positive constants, so every function in `Lᵖ(U, ρ ds dt)` is locally `Lᵖ` on
   `U` for Lebesgue measure (`TauCeti.ConformalSobolev.memLpLoc_of_memLp_areaMeasure`), Lebesgue
   measure on `U` is absolutely continuous with respect to the area measure
-  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), and the Lebesgue
+  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), multiplication by
+  `√ρ` carries `L²(U, ρ ds dt)` norms to `L²(U)` norms
+  (`TauCeti.ConformalSobolev.eLpNorm_eq_of_eqOn_sqrt_smul`), and the Lebesgue
   integral of a function vanishing off `U` is the area integral of its product with `ρ⁻¹`
   (`TauCeti.ConformalSobolev.integral_inv_smul_areaMeasure`, with the scalar forms
   `TauCeti.ConformalSobolev.integral_inv_mul_smul_areaMeasure` and
@@ -215,21 +217,14 @@ theorem norm_orthonormalJet_le (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V)
     (h (0, 1) (by simp)))
 
 /-- The differential of a map at a point where `ρ` is positive is bounded by `2 √ρ` times its
-orthonormal jet: each of its two components is `√ρ` times a component of the jet. -/
+orthonormal jet: it is bounded by twice its conformal jet, which is `√ρ` times the orthonormal
+one. -/
 theorem norm_fderiv_le_two_mul_sqrt_mul_norm_orthonormalJet {z : ℝ × ℝ} (hz : 0 < ρ z) :
     ‖fderiv ℝ ξ z‖ ≤ 2 * √(ρ z) * ‖orthonormalJet ρ ξ z‖ := by
   have hs : 0 < √(ρ z) := Real.sqrt_pos.2 hz
-  -- Each component of the differential is `√ρ` times a component of the jet.
-  have key {v : V} (hv : ‖(√(ρ z))⁻¹ • v‖ ≤ ‖orthonormalJet ρ ξ z‖) :
-      ‖v‖ ≤ √(ρ z) * ‖orthonormalJet ρ ξ z‖ := by
-    rwa [norm_smul, norm_inv, Real.norm_of_nonneg hs.le, inv_mul_le_iff₀ hs] at hv
-  have h₁ := key (v := fderiv ℝ ξ z (1, 0)) <| by
-    simpa only [orthonormalJet_apply] using
-      (norm_fst_le _).trans (norm_snd_le (orthonormalJet ρ ξ z))
-  have h₂ := key (v := fderiv ℝ ξ z (0, 1)) <| by
-    simpa only [orthonormalJet_apply] using
-      (norm_snd_le _).trans (norm_snd_le (orthonormalJet ρ ξ z))
-  linarith [(fderiv ℝ ξ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one]
+  rw [orthonormalJet_eq_inv_sqrt_smul_jet hz, norm_smul, norm_inv, Real.norm_of_nonneg hs.le,
+    mul_assoc, mul_inv_cancel_left₀ hs.ne']
+  exact norm_fderiv_le_two_mul_norm_jet ρ ξ z
 
 /-! ### Orthonormal jets of test sections -/
 
@@ -365,6 +360,16 @@ theorem IsWeight.volume_restrict_absolutelyContinuous (hρ : IsWeight U ρ) :
   exact absolutelyContinuous_withDensity_ofReal
     (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)
     ((ae_restrict_iff' hρ.isOpen.measurableSet).2 (Eventually.of_forall hρ.pos))
+
+/-- Multiplication by `√ρ` carries the `L²(U, ρ ds dt)` norm to the `L²(U)` norm. -/
+theorem eLpNorm_eq_of_eqOn_sqrt_smul (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f g : ℝ × ℝ → E} (hg : AEStronglyMeasurable g (areaMeasure U ρ))
+    (h : ∀ z ∈ U, f z = √(ρ z) • g z) :
+    eLpNorm f 2 (volume.restrict U) = eLpNorm g 2 (areaMeasure U ρ) := by
+  have hU := hρ.isOpen.measurableSet
+  rw [areaMeasure_def, ← eLpNorm_sqrt_smul_eq_eLpNorm_withDensity _ _
+    (hρ.continuousOn.aemeasurable hU) (hg.mono_ac hρ.volume_restrict_absolutelyContinuous)]
+  exact eLpNorm_congr_ae ((ae_restrict_mem hU).mono h)
 
 /-- A map continuous on `U` whose orthonormal jet vanishes almost everywhere for the area measure
 vanishes on `U`. -/

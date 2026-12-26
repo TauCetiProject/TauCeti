@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
+import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+
+/-!
+# Chains of Floer trajectories broken off pairs of pants
+
+On the pair of pants `S = ℂ ∖ {0, 1}`, in the real coordinates `ℝ × ℝ ≃ ℂ`, let `K` be a smooth
+perturbation which is `H_r(t) dt` far out on the end `r`, and let `J(z, x)` be smooth almost complex
+structures on a symplectic vector space `V`, which far out on the end `r` depend only on `t` and `x`
+and are tamed by `ω` on a compact set `B`. Suppose that the one-periodic orbits in `B` of the end
+Hamiltonian `TauCeti.Floer.positiveEndHamiltonian` are nondegenerate, and that its suspended
+Hamiltonian vector field is globally Lipschitz, so that its evolution is defined.
+
+A sequence of solutions of the Floer equation `(du - X_K)^{0,1} = 0` in `B`, of bounded energy and
+with the same end `x` along `r`, may converge in `C¹`, locally uniformly on `S`, to a solution whose
+end `y` along `r` is not `x`. This file proves that then `y` and `x` are joined by a finite chain of
+connecting trajectories in `B` of the end data, along each of which the action increases strictly.
+Read in the end chart, the solutions are Floer half-cylinders, so this is the statement for
+half-cylinders of `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain`.
+
+The existence of convergent subsequences is
+`TauCeti.SymplecticForm.exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants`.
+
+## Main results
+
+* `TauCeti.SymplecticForm.reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants`: the
+  chain of connecting trajectories between the end of a limit of pairs of pants and their common
+  end.
+
+## References
+
+* M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
+  ETH Zürich (1995), on the compactness of the moduli spaces of pairs of pants up to breaking at the
+  ends.
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 3, on compactness up to breaking.
+-/
+
+public section
+
+open Filter Set Function Topology TauCeti.ThricePuncturedSphere TauCeti.Floer
+open scoped NNReal Manifold
+
+namespace TauCeti.SymplecticForm
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+  {J : ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V}
+
+/-- **Breaking at an end of a pair of pants.** Let `K` be equal to `H_r(t) dt` beyond `T₀` on the
+end `r`, for a `1`-periodic Hamiltonian `H_r`, and let the perturbation and `J(z, x)` be smooth on
+`S × V`, for `S = ℂ ∖ {0, 1}`. Suppose that beyond `T₀` the structures `J(z, x)` read in the
+positive end chart `φ'_r` are `J_r(t, x)`, tamed by `ω` for `x` in the compact set `B`, that the
+suspended Hamiltonian vector field of the end Hamiltonian `H'_r`
+(`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschitz, so that its evolution is defined,
+and that every `1`-periodic orbit in `B` of `H'_r` is nondegenerate.
+
+Let `u_n` be Floer pairs of pants in `B`, of energy at most `E`, whose loops along the end `r`
+converge uniformly to the same loop `x`. If they converge in `C¹`, locally uniformly on `S`, to a
+Floer pair of pants `v` whose loops along the end `r` converge uniformly to a loop `y`, then `y` and
+`x` are joined by a finite, possibly empty, chain of connecting trajectories in `B` for
+`(H'_r, J_r)`, along each of which the action increases strictly.
+
+It is not assumed that `x` and `y` are `1`-periodic orbits of `H'_r`. This is not part of the
+conclusion either: it is proved by `TauCeti.SymplecticForm.IsFloerHalfCylinder.end_periodic` and
+`TauCeti.SymplecticForm.IsFloerHalfCylinder.end_hasDerivAt`, applied to the half-cylinders of
+`isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants`. -/
+theorem reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants {r : Puncture}
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : Periodic (H r) 1) (hB : IsCompact B) (hJet : ∀ t, ∀ x ∈ B, ω.Tames (Je t x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je ζ.2) {L : ℝ≥0}
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
+      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
+        (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) hL 0 1) (y 0))
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    {E : ℝ} {a b : Puncture → ℝ} {u : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V} {x y : ℝ → V}
+    (hu : ∀ n, u n ∈ ω.floerPairsOfPants K J H B E a) (hv : v ∈ ω.floerPairsOfPants K J H B E b)
+    (huv : TendstoLocallyUniformlyOn u v atTop thricePuncturedSphereReal)
+    (hduv : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop
+      thricePuncturedSphereReal)
+    (hux : ∀ n, TendstoUniformly (fun s t ↦ (u n ∘ positiveEndChart r) (s, t)) x atTop)
+    (hvy : TendstoUniformly (fun s t ↦ (v ∘ positiveEndChart r) (s, t)) y atTop) :
+    Relation.ReflTransGen
+      (ω.IsActionIncreasingConnection (positiveEndHamiltonian H r) Je B) y x := by
+  have hHs := contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH hKs hKt
+  have hHe := contDiff_uncurry_positiveEndHamiltonian hHs
+  have hJe := contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq hJ hJeq
+  have hJeper := periodic_of_forall_positiveEndChart_eq r hJeq
+  have hHper := periodic_positiveEndHamiltonian (q := r) hH
+  -- Read in the end chart, a pair of pants is a Floer half-cylinder.
+  have hvc := isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants hKH hH hJeq hKs hKt
+    hJ hv hvy
+  have hlim {s : ℝ} (hs : max T₀ 0 < s) :=
+    ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hHe.continuous
+      isOpen_thricePuncturedSphereReal (contDiffOn_one_of_mem_floerPairsOfPants hv)
+      (fun n ↦ contDiffOn_one_of_mem_floerPairsOfPants (hu n)) huv hduv
+      (contDiff_positiveEndChart r 1) (fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal
+        ((le_max_right _ _).trans_lt hz.1)) hs
+  exact reflTransGen_isActionIncreasingConnection_of_tendsto hHe hHper hJe hJeper hB hJet hL hnd
+    (fun n ↦ isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants hKH hH hJeq hKs hKt
+      hJ (hu n) (hux n)) hvc.end_periodic
+    (hvc.end_hasDerivAt (hHe.of_le (by simp)) hHper hJe.continuous hB hJet hJeper)
+    (hvc.end_mem hB.isClosed)
+    (fun s hs ↦ (hlim hs).1) (fun s hs ↦ (hlim hs).2) (hvy.tendsto_at 0)
+    (hvc.tendsto_hamiltonianAction (hHe.of_le (by simp)) hHper hJe.continuous hB hJet hJeper)
+
+end TauCeti.SymplecticForm
