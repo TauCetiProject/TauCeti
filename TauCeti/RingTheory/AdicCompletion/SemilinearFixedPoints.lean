@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
+import TauCeti.FieldTheory.Frobenius.FixedPoints
 import TauCeti.FieldTheory.Frobenius.SepClosed
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration

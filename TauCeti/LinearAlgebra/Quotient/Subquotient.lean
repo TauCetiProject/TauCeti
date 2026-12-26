@@ -349,6 +349,29 @@ end Lift
 
 end Subquotient
 
+section Span
+
+variable {R : Type*} (A : Type*) [Ring R] [Ring A] [SMul R A]
+  {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
+  [Module A N] [IsScalarTower R A N] (f : M →ₗ[R] N) (P Q : Submodule R M)
+
+/-- Send the class of `x` to that of `f x` in the subquotient of the two scalar spans.
+The ambient module can be larger than the span of the image of `f`. -/
+noncomputable def toSpanSubquotient :
+    P.Subquotient Q →ₗ[R] (span A (f '' P)).Subquotient (span A (f '' Q)) :=
+  Subquotient.map f (p' := (span A (f '' P)).restrictScalars R)
+    (q' := (span A (f '' Q)).restrictScalars R)
+    (fun x hx ↦ subset_span ⟨x, hx, rfl⟩) (fun x hx ↦ subset_span ⟨x, hx, rfl⟩)
+
+@[simp]
+theorem toSpanSubquotient_mk (x : P) :
+    toSpanSubquotient A f P Q (Quotient.mk x) =
+      Quotient.mk (⟨f x, subset_span ⟨x, x.property, rfl⟩⟩ : span A (f '' P)) := by
+  unfold toSpanSubquotient
+  apply Subquotient.map_mk
+
+end Span
+
 /-- **The annihilator of a subquotient.** A scalar kills `p / q` exactly when it maps `p` into `q`:
 the annihilator is the colon ideal of `q` and `p`, as `Submodule.annihilator_quotient` says for a
 quotient. The scalars may be any ring acting compatibly with `R`, such as a central subring. -/

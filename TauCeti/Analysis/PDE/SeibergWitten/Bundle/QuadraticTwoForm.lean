@@ -88,7 +88,9 @@ smoothness of `C_x` and `q_x` along smooth sections is in
   `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`.
 * `TauCeti.SpinCStructure.sum_sum_inner_smul_cliffordMul_cliffordMul`:
   `i ∑ⱼ ∑ₖ ⟪α, eⱼ ∧ eₖ⟫ c(eⱼ) c(eₖ) ψ = 2 C_x(α) ψ` for an orthonormal basis `eᵢ` of `E x`.
-* `TauCeti.SpinCStructure.norm_cliffordRestriction_apply_le`: `‖C_x(α) ψ‖ ≤ √2 ‖α‖ ‖ψ‖`.
+* `TauCeti.SpinCStructure.norm_cliffordRestriction_apply_le`: `‖C_x(α) ψ‖ ≤ √2 ‖α‖ ‖ψ‖`, and
+  `TauCeti.SpinCStructure.abs_re_inner_cliffordRestriction_apply_self_le`:
+  `|Re⟪C_x(α) ψ, ψ⟫| ≤ √2 ‖α‖ ‖ψ‖²`.
 * `TauCeti.SpinCStructure.apply_cliffordRestriction_of_forall_apply_cliffordMul`: an endomorphism
   of `W⁺_x` commuting with all products `c(u) c(w)` commutes with every `C_x(α)`.
 * `TauCeti.SpinCStructure.eq_trace_div_two_smul_of_forall_apply_cliffordMul`: the commutant of
@@ -522,6 +524,17 @@ theorem norm_cliffordRestriction_apply_le (s : SpinCStructure F E 4) {x : X}
     LinearIsometryEquiv.norm_map, ← (toPositiveHalfSpinors o hQ b ρ hρ).norm_map ψ,
     ← exteriorPower.norm_map_linearIsometryEquiv (s.vectorFrame b p) α]
   exact SeibergWitten.norm_cliffordRestriction_apply_le o hQ hρ _ _
+
+/-- **The quadratic form of the action of a two-vector**: `|Re⟪C_x(α) ψ, ψ⟫| ≤ √2 ‖α‖ ‖ψ‖²`. -/
+theorem abs_re_inner_cliffordRestriction_apply_self_le (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] (α : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    |(⟪s.cliffordRestriction o hQ b ρ hρ x α ψ, ψ⟫_ℂ).re| ≤ √2 * ‖α‖ * ‖ψ‖ ^ 2 :=
+  calc _ ≤ ‖s.cliffordRestriction o hQ b ρ hρ x α ψ‖ * ‖ψ‖ :=
+        (Complex.abs_re_le_norm _).trans (norm_inner_le_norm _ _)
+    _ ≤ √2 * ‖α‖ * ‖ψ‖ * ‖ψ‖ := by
+        gcongr
+        exact s.norm_cliffordRestriction_apply_le _ _
+    _ = √2 * ‖α‖ * ‖ψ‖ ^ 2 := by ring
 
 /-- An endomorphism of `W⁺_x` commuting with all products `c(u) c(w)` commutes with the Clifford map
 `C_x` of every two-vector: the two-vectors `u ∧ w` with `u ⟂ w` span. -/

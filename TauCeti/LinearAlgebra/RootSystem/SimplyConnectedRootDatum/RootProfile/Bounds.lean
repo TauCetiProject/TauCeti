@@ -74,4 +74,19 @@ theorem forall_adjointRootProfile_add_two_le_iff (a : Fin t.rank → ℤ) {B : �
   · rw [hB (m + 2) (by rw [abs_of_nonneg (by omega)]; omega)]
     exact Nat.zero_le _
 
+/-- Beyond a common support bound, two profiles agree, and profiles are symmetric. Thus agreement
+above a degree `i` needs testing only in the finitely many degrees from zero through the bound. -/
+theorem forall_lt_adjointRootProfile_eq_iff (a a' : Fin t.rank → ℤ) (i : ℤ) {B : ℕ}
+    (hB : ∀ m : ℤ, (B : ℤ) < |m| → t.adjointRootProfile ht a m = 0)
+    (hB' : ∀ m : ℤ, (B : ℤ) < |m| → t.adjointRootProfile ht a' m = 0) :
+    (∀ m : ℤ, i < m → t.adjointRootProfile ht a m = t.adjointRootProfile ht a' m) ↔
+      ∀ m : Fin (B + 1), i < (m : ℤ) →
+        t.adjointRootProfile ht a (m : ℤ) = t.adjointRootProfile ht a' (m : ℤ) := by
+  refine ⟨fun h m ↦ h m, fun h m hm ↦ ?_⟩
+  by_cases hmB : |m| ≤ (B : ℤ)
+  · rw [Int.abs_eq_natAbs] at hmB
+    have h' := h ⟨m.natAbs, by omega⟩ (by simpa using hm.trans_le (le_abs_self m))
+    rcases Int.natAbs_eq m with h0 | h0 <;> rw [h0] <;> simpa using h'
+  · rw [hB m (not_le.mp hmB), hB' m (not_le.mp hmB)]
+
 end TauCeti.DynkinType

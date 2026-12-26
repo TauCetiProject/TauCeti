@@ -59,6 +59,9 @@ the moments and the extinction of the process.
   zero mass to positive offspring.
 * `MeasureTheory.Measure.offspringMean_add`, `MeasureTheory.Measure.offspringMean_smul`: the mean
   is linear in the law.
+* `MeasureTheory.Measure.integrable_natCast_of_offspringMean_eq_one`,
+  `MeasureTheory.Measure.integral_natCast_eq_one_of_offspringMean_eq_one`: for a critical law the
+  number of offspring is integrable, with real mean `1`.
 * `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
   mean zero is the point mass at zero.
 * `MeasureTheory.Measure.eq_dirac_one_of_offspringMean_le_one`: a probability offspring law of
@@ -187,11 +190,21 @@ theorem integral_natCast_eq_toReal_lintegral (ν : Measure ℕ) :
     (measurable_of_countable _).aestronglyMeasurable]
   simp
 
+/-- An offspring law of mean `1` has real mean `1`. -/
+theorem integral_natCast_eq_one_of_offspringMean_eq_one (h : ν.offspringMean = 1) :
+    ∫ k, (k : ℝ) ∂ν = 1 := by
+  rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, h, ENNReal.toReal_one]
+
 /-- The mean of an offspring law is finite exactly when the number of offspring is integrable. -/
 theorem offspringMean_lt_top_iff : ν.offspringMean < ∞ ↔ Integrable (fun k : ℕ => (k : ℝ)) ν := by
   rw [offspringMean_def, Integrable, hasFiniteIntegral_iff_ofReal
     (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)]
   simp [Measurable.aestronglyMeasurable (measurable_of_countable _)]
+
+/-- For an offspring law of mean `1` the number of offspring is integrable. -/
+theorem integrable_natCast_of_offspringMean_eq_one (h : ν.offspringMean = 1) :
+    Integrable (fun k : ℕ ↦ (k : ℝ)) ν :=
+  offspringMean_lt_top_iff.1 (h ▸ ENNReal.one_lt_top)
 
 /-- The span of an offspring law `ν` on `ℕ`: the largest `d` dividing every `k` with `ν {k} ≠ 0`.
 When `ν` charges no `k ≠ 0` (for instance `ν = δ₀`, or `ν = 0`), every `d` qualifies and the

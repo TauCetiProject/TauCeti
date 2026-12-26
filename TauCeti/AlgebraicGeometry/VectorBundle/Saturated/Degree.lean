@@ -23,6 +23,7 @@ lattice-theoretic Harder–Narasimhan theorem applies.
 ## Main declarations
 
 * `FiniteLocallyFreeSheaf.degree_subquotient`: `deg (E_B / E_A) = deg E_B - deg E_A`.
+* `FiniteLocallyFreeSheaf.degree_quotientSaturatedSubbundle`: `deg (E / E_A) = deg E - deg E_A`.
 * `FiniteLocallyFreeSheaf.degree_saturatedSubbundle_add_le`: the degree is supermodular.
 * `FiniteLocallyFreeSheaf.rankDegree`: the rank and the degree on the subspaces of the generic
   fiber.
@@ -63,6 +64,15 @@ theorem degree_subquotient (h : A ≤ B) :
       degree k (E.saturatedSubbundle B hX) - degree k (E.saturatedSubbundle A hX) := by
   rw [degree_add_of_shortExact k hX (E.shortExact_subquotient hX h)]
   ring
+
+/-- The degree of the quotient `E / E_A` by a saturated subbundle is `deg E - deg E_A`. -/
+@[simp]
+theorem degree_quotientSaturatedSubbundle
+    (A : Submodule X.functionField ((genericFiber X).obj E).obj) :
+    degree k (E.quotientSaturatedSubbundle A hX) =
+      degree k E - degree k (E.saturatedSubbundle A hX) := by
+  rw [degree_add_of_shortExact k hX (E.shortExact_quotientSaturatedSubbundle A hX),
+    add_sub_cancel_left]
 
 /-- **The degree of saturated subbundles is supermodular**:
 `deg E_A + deg E_B ≤ deg E_{A + B} + deg E_{A ∩ B}`. The map `E_A / E_{A ∩ B} ⟶ E_{A + B} / E_B` is
