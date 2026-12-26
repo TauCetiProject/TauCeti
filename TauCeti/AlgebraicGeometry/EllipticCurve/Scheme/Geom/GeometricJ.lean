@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 
@@ -14,6 +15,13 @@ import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 
 Over a separably closed field the j-invariant classifies elliptic curves up to pointed
 isomorphism. Every value is realized already over the field of definition.
+
+## References
+
+* Mathlib's `AlgebraicGeometry.EllipticCurve.ModelsWithJ` supplies `WeierstrassCurve.ofJ`
+  (Silverman, *The Arithmetic of Elliptic Curves*, III.1.4(c)).
+* Mathlib's `AlgebraicGeometry.EllipticCurve.IsomOfJ` supplies
+  `WeierstrassCurve.exists_variableChange_of_j_eq`.
 -/
 
 public section
@@ -28,7 +36,7 @@ variable {K : Type u} [Field K]
 
 /-- Over any field every global section of the affine point occurs as the geometric
 j-invariant of an elliptic curve. -/
-theorem surjective_j : Function.Surjective (j (S := Spec (.of K))) := by
+theorem j_surjective : Function.Surjective (j (S := Spec (.of K))) := by
   classical
   intro x
   refine ⟨(WeierstrassCurve.ofJ ((Scheme.ΓSpecIso (.of K)).hom x)).toEllipticCurveGeom, ?_⟩
@@ -48,17 +56,10 @@ theorem j_eq_iff_exists_iso [IsSepClosed K] (E F : EllipticCurveGeom (Spec (.of 
     simpa only [WeierstrassCurve.j_toEllipticCurveGeom] using
       (j_eq_of_iso e he hz).trans (h.trans (j_eq_of_iso f hf hw).symm)
   obtain ⟨C, rfl⟩ := U.exists_variableChange_of_j_eq W hW.symm
-  let m := (C • U).toEllipticCurveGeomIso ≪≫ U.projModelVariableChangeIso C ≪≫
-    U.toEllipticCurveGeomIso.symm
-  have hm : m.hom ≫ U.toEllipticCurveGeom.structureMap =
-      (C • U).toEllipticCurveGeom.structureMap := by
-    simp [m, ← WeierstrassCurve.toEllipticCurveGeomIso_hom_projModelOver]
-  have h0 : (C • U).toEllipticCurveGeom.zero ≫ m.hom = U.toEllipticCurveGeom.zero := by
-    apply (cancel_mono U.toEllipticCurveGeomIso.hom).mp
-    simp [m, reassoc_of% WeierstrassCurve.projModelZero_projModelVariableChangeIso_hom]
+  let m := WeierstrassCurve.toEllipticCurveGeomVariableChangeIso (W := U) (C := C) rfl
   refine ⟨e.symm ≪≫ m ≪≫ f, ?_, ?_⟩
-  · simp [hf, hm, ← he]
+  · simp [m, hf, ← he]
   · have hz' : E.zero ≫ e.inv = (C • U).toEllipticCurveGeom.zero := by rw [← hz]; simp
-    simp [reassoc_of% hz', reassoc_of% h0, hw]
+    simp [reassoc_of% hz', m, hw]
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

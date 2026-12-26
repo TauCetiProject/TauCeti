@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Stalk
+public import TauCeti.AlgebraicGeometry.ResidueField
+import Mathlib.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
 /-!
@@ -29,6 +32,10 @@ two morphisms through their restrictions to the spectra of the local rings of th
   composite.
 * `AlgebraicGeometry.Scheme.Hom.ext_of_forall_fromSpecStalk`: two morphisms agree if they
   agree on the spectrum of every local ring of the source.
+* `AlgebraicGeometry.Scheme.Hom.ext_of_fromSpecResidueField_eq` and
+  `AlgebraicGeometry.Scheme.Hom.ext_of_fromSpecAlgebraicClosure_eq` test equality on a reduced
+  source using residue fields or their algebraic closures. They remove the separatedness
+  assumption on the target in Mathlib's criterion, allowing arbitrary scheme-valued invariants.
 -/
 
 public section
@@ -79,5 +86,51 @@ theorem ext_of_forall_fromSpecStalk {X Y : Scheme.{u}} {f g : X ⟶ Y}
       Set.mem_iUnion.2 ⟨x, _, fromSpecStalk_closedPoint⟩
   have := Flat.epi_of_flat_of_surjective (Sigma.desc X.fromSpecStalk)
   exact (cancel_epi (Sigma.desc X.fromSpecStalk)).1 (Sigma.hom_ext _ _ fun x ↦ by simpa using h x)
+
+
+/-- Morphisms from a reduced scheme to an arbitrary scheme are determined by their composites
+with the spectra of all its residue fields. -/
+theorem ext_of_fromSpecResidueField_eq {X Y : Scheme.{u}} [IsReduced X] {f g : X ⟶ Y}
+    (h : ∀ x : X, X.fromSpecResidueField x ≫ f = X.fromSpecResidueField x ≫ g) : f = g := by
+  have hfg (x : X) : f x = g x := by
+    have hx := congrArg (fun m : Spec (X.residueField x) ⟶ Y ↦ m default) (h x)
+    simpa only [Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply] using hx
+  apply Scheme.Cover.hom_ext (Y.affineCover.pullback₁ f)
+  intro i
+  let j := Y.affineCover.f i
+  have : IsOpenImmersion j := Y.affineCover.map_prop i
+  let p := pullback.fst f j
+  let q := pullback.snd f j
+  -- The map of the pulled-back affine cover is the first projection.
+  change p ≫ f = p ≫ g
+  have hp : p ≫ f = q ≫ j := pullback.condition
+  let g' := IsOpenImmersion.lift j (p ≫ g) (by
+    rintro _ ⟨a, rfl⟩
+    exact ⟨q a, (congrArg (fun m : pullback f j ⟶ Y ↦ m a) hp.symm).trans (hfg (p a))⟩)
+  have hg : g' ≫ j = p ≫ g := IsOpenImmersion.lift_fac j (p ≫ g) _
+  rw [hp, ← hg]
+  apply congrArg (· ≫ j)
+  have : IsReduced (pullback f j) := isReduced_of_isOpenImmersion p
+  have : IsAffine (Y.affineCover.X i) := Scheme.isAffine_affineCover Y i
+  apply AlgebraicGeometry.ext_of_fromSpecResidueField_eq q g' (terminal.from _)
+    Set.univ dense_univ _
+    (terminal.hom_ext _ _)
+  intro z _
+  apply (cancel_mono j).mp
+  have hz : (fromSpecResidueField _ z ≫ p) ≫ f = (fromSpecResidueField _ z ≫ p) ≫ g := by
+    rw [← SpecMap_residueFieldMap_fromSpecResidueField p, Category.assoc, Category.assoc, h]
+  simpa only [Category.assoc, ← hp, hg] using hz
+
+/-- Geometric points above the points of a reduced scheme detect equality of morphisms. -/
+theorem ext_of_fromSpecAlgebraicClosure_eq {X Y : Scheme.{u}} [IsReduced X] {f g : X ⟶ Y}
+    (h : ∀ x : X, X.fromSpecAlgebraicClosure x ≫ f = X.fromSpecAlgebraicClosure x ≫ g) :
+    f = g := by
+  apply ext_of_fromSpecResidueField_eq
+  intro x
+  let v := Spec.map (CommRingCat.ofHom (algebraMap (X.residueField x)
+    (AlgebraicClosure (X.residueField x))))
+  have := epi_of_codomain_Spec_field v
+  apply (cancel_epi v).mp
+  simpa only [Scheme.fromSpecAlgebraicClosure_def, Category.assoc] using h x
 
 end AlgebraicGeometry.Scheme.Hom

@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GeometricJ
-public import TauCeti.AlgebraicGeometry.Scheme.ResidueFieldExt
+public import TauCeti.AlgebraicGeometry.Scheme.HomExt
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
-import TauCeti.AlgebraicGeometry.Morphisms.Epi
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
 # Natural invariants of elliptic curves over reduced schemes
@@ -36,21 +34,11 @@ theorem invariant_eq_of_j_eq {S : Scheme.{u}} [IsReduced S]
     t ⟨S, s, E⟩ = t ⟨S, s, F⟩ := by
   let X : EllObj B := ⟨S, s, E⟩
   let Y : EllObj B := ⟨S, s, F⟩
-  apply Scheme.Hom.ext_of_residueField
+  apply Scheme.Hom.ext_of_fromSpecAlgebraicClosure_eq
   intro x
-  let K := S.residueField x
-  let L := AlgebraicClosure K
-  let v : Spec (.of L) ⟶ Spec K := Spec.map (CommRingCat.ofHom (algebraMap K L))
-  have : Epi v := Scheme.Hom.epi_of_codomain_Spec_field v
-  apply (cancel_epi v).mp
-  let g := v ≫ S.fromSpecResidueField x
-  let Z (C : EllipticCurveGeom S) : EllObj B := ⟨Spec (.of L), g ≫ s, C.baseChange g⟩
-  let ρ (C : EllipticCurveGeom S) : Z C ⟶ (⟨S, s, C⟩ : EllObj B) :=
-    { base := g
-      base_structureMap := rfl
-      total := (C.baseChangeIso g).hom ≫ pullback.fst _ _
-      isPullback := C.isPullback_baseChange g
-      zero_total := (C.zero_baseChangeIso_hom_assoc g _).trans (pullbackSection_fst _ _ _ _) }
+  let g := S.fromSpecAlgebraicClosure x
+  let Z (C : EllipticCurveGeom S) : EllObj B :=
+    ⟨_, g ≫ s, C.baseChange g⟩
   have hJ : (E.baseChange g).j = (F.baseChange g).j := by simp [hj]
   obtain ⟨e, he, h0⟩ := (EllipticCurveGeom.j_eq_iff_exists_iso _ _).mp hJ
   let m : Z E ⟶ Z F :=
@@ -61,8 +49,9 @@ theorem invariant_eq_of_j_eq {S : Scheme.{u}} [IsReduced S]
       zero_total := by simpa using h0 }
   have hXY : t (Z F) = t (Z E) := by
     simpa only [m, Category.id_comp] using ht m
-  change v ≫ S.fromSpecResidueField x ≫ t X = v ≫ S.fromSpecResidueField x ≫ t Y
-  rw [← Category.assoc, ← Category.assoc]
-  exact (ht (ρ E)).trans (hXY.symm.trans (ht (ρ F)).symm)
+  have hx := ht (X.baseChangeFunctorHom (Over.mk g))
+  have hy := ht (Y.baseChangeFunctorHom (Over.mk g))
+  rw [baseChangeFunctorHom_base] at hx hy
+  exact hx.trans (hXY.symm.trans hy.symm)
 
 end TauCeti.AlgebraicGeometry.EllObj

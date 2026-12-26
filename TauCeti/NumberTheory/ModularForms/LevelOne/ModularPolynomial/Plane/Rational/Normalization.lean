@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Projection
+public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.LevelOne.Normalization
 public import TauCeti.AlgebraicGeometry.Normalization.Modification
 public import TauCeti.AlgebraicGeometry.Normalization.Regular
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import Mathlib.Algebra.Algebra.Hom.Rat
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Finite
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
@@ -91,13 +90,5 @@ on pullbacks of rational functions. -/
       ((η).fromNormalization.functionFieldMap x) =
       modularPolynomialPlaneFunctionFieldEquiv n ℚ x := by
   simp [rationalModularPolynomialNormalizationFunctionFieldEquiv]
-
-/-- At level one the normalization of the rational modular equation is already an isomorphism. -/
-instance : IsIso ((modularPolynomialPlane 1 ℚ).fromSpecStalk
-    (genericPoint (modularPolynomialPlane 1 ℚ))).fromNormalization := by
-  have : IsNormalScheme (modularPolynomialPlane 1 ℚ) :=
-    (isNormalScheme_Spec_iff _).mpr
-      (.of_equiv (modularPolynomialCoordinateRingOneEquiv ℚ).symm.toRingEquiv)
-  exact AlgebraicGeometry.IsModification.isIso_of_isFinite _
 
 end TauCeti.ModularForm
