@@ -19,10 +19,11 @@ Let `E` be a real inner product space of finite dimension `d`. The mixed Lebesgu
 `2 / q + d / r = 1`, `2 < q < ∞`, `d < r < ∞`,
 
 are invariant under the scaling of the Navier–Stokes equations. They are the spaces of Prodi and
-Serrin, without the endpoints. This file proves that the bilinear Duhamel term of the
-Navier–Stokes equations is bounded on `L^q(0, T; Lʳ)`, and that mild solutions in this class are
-determined by their initial datum. For `d = 3` and `(q, r) = (4, 6)`, the class contains
-`L⁴(0, T; H¹)`, in which Fujita–Kato solutions are constructed.
+Serrin, without the endpoints. For `r ≥ 2`, which is automatic for `d ≥ 2`, this file proves that
+the bilinear Duhamel term of the Navier–Stokes equations is bounded on `L^q(0, T; Lʳ)`, and that
+mild solutions in this class are determined by their initial datum. For `d = 3` and
+`(q, r) = (4, 6)`, the class contains `L⁴(0, T; H¹)`, in which Fujita–Kato solutions are
+constructed.
 
 The operator `e^{νtΔ} ℙ div` maps `L^{r/2}` to `Lʳ` with norm at most `C (νt)^(-(1 - 1/q))`, so the
 abstract theory of `TauCeti.Analysis.ODE.WeaklySingular.Lp` applies. The constants do not depend on
@@ -124,9 +125,8 @@ theorem exists_eLpNorm_oseenDuhamel_le (hq : 2 < q)
 
 /-- **The Duhamel integral converges in the Prodi–Serrin class.** Let `2 < q < ∞` and
 `2/q + d/r = 1` with `r ≥ 2` (automatic for `d ≥ 2`), where `d` is the dimension of `E`, and let
-`ν > 0`. For `u, v ∈ L^q(0, T; Lʳ)`,
-the integral `∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ v)(s) ds` defining `TauCeti.oseenDuhamel` converges in
-`Lʳ` at almost every time `t ∈ (0, T)`. -/
+`ν > 0`. For `u, v ∈ L^q(0, T; Lʳ)`, the integral `∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ v)(s) ds` defining
+`TauCeti.oseenDuhamel` converges in `Lʳ` at almost every time `t ∈ (0, T)`. -/
 theorem ae_intervalIntegrable_oseenConvolutionL (hq : 2 < q)
     (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) (hν : 0 < ν)
     {u v : ℝ → Lp E r (volume : Measure E)} (hu : MemLp u q (volume.restrict (Ioo 0 T)))

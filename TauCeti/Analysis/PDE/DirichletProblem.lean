@@ -22,11 +22,11 @@ For a divergence-form operator
 
 `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`
 
-whose energy form is coercive on `H¹₀(Ω)`, the homogeneous Dirichlet problem `L u = f` in `Ω`,
-`u = 0` on `∂Ω`, has a unique weak solution. This file assembles that theorem out of pieces
-that are already in place: the bundled energy form `TauCeti.PDE.energyFormH1L0` from
-`TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean`, its lower bounds from
-`TauCeti/Analysis/PDE/EnergyForm/Garding.lean`, and the variational form of
+whose energy density is essentially bounded and whose energy form is coercive on `H¹₀(Ω)`, the
+homogeneous Dirichlet problem `L u = f` in `Ω`, `u = 0` on `∂Ω`, has a unique weak solution. This
+file assembles that theorem out of pieces that are already in place: the bundled energy form
+`TauCeti.PDE.energyFormH1L0` from `TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean`, its lower
+bounds from `TauCeti/Analysis/PDE/EnergyForm/Garding.lean`, and the variational form of
 Lax--Milgram `IsCoercive.existsUnique_forall_eq` from
 `TauCeti/Analysis/InnerProductSpace/LaxMilgram.lean`.
 
@@ -50,7 +50,7 @@ Lax--Milgram needs `IsCoercive`, that is `∃ C > 0, ∀ u, C‖u‖‖u‖ ≤ 
 file supplies exactly such diagonal lower bounds without packaging them.
 `TauCeti.PDE.isCoercive_energyFormH1L0` packages such a bound as coercivity.
 
-On any open domain, a lower bound `δ` on the potential can absorb the drift. When the drift
+On any open domain, a lower bound `δ` on a bounded potential can absorb the drift. When the drift
 bound `β` satisfies `β² < 4λδ`, one can choose `0 < ε < λ` with `β² < 4εδ`. This gives the
 coercivity constant `min (λ - ε) (δ - β²/(4ε))`, even on all of Euclidean space, in
 `TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_mass_lower_bound`.
@@ -71,7 +71,8 @@ The inhomogeneous boundary condition `u = g` on `∂Ω`, for boundary values giv
 `TauCeti.PDE.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq` solves the resulting
 problem for a forcing `ℓ ∈ H⁻¹(Ω) = (H¹₀(Ω))*` by applying Lax--Milgram to `u - g`, with
 right-hand side `v ↦ ℓ v - a(g, v)`. The reduction itself, for existence and for unique
-existence, holds for every bounded form and is, in the namespace `TauCeti.PDE`,
+existence, holds whenever the energy density is essentially bounded, without coercivity, and is, in
+the namespace `TauCeti.PDE`,
 `exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff_exists_w1p0` and
 `existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff_existsUnique_w1p0`.
 The solution obeys the estimate `‖u - g‖ ≤ (‖ℓ‖ + ‖a‖ ‖g‖) / C`, and for a symmetric form it
@@ -645,8 +646,9 @@ theorem existsUnique_isWeakSolutionDirichlet
     isWeakSolutionDirichlet_weakSolutionDirichlet hcoeff hcoercive f,
     fun _ hu => eq_weakSolutionDirichlet hcoeff hcoercive hu⟩
 
-/-- Existence and uniqueness of the weak solution, stated from a diagonal lower bound on the
-energy form instead of a packaged `IsCoercive` hypothesis. -/
+/-- Existence and uniqueness of the weak solution when the energy density is essentially bounded,
+stated from a diagonal lower bound on the energy form instead of a packaged `IsCoercive`
+hypothesis. -/
 theorem existsUnique_isWeakSolutionDirichlet_of_mul_norm_sq_le
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hC : 0 < C)
@@ -658,9 +660,9 @@ theorem existsUnique_isWeakSolutionDirichlet_of_mul_norm_sq_le
 
 /-! ### Prescribed boundary values -/
 
-/-- **Reduction to zero boundary values.** For `u, g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)`, the function `u`
-satisfies `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)` exactly when `u - g` satisfies
-`a(u - g, v) = ℓ v - a(g, v)` for every `v ∈ H¹₀(Ω)`. -/
+/-- **Reduction to zero boundary values.** Let the energy density be essentially bounded. For
+`u, g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)`, the function `u` satisfies `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`
+exactly when `u - g` satisfies `a(u - g, v) = ℓ v - a(g, v)` for every `v ∈ H¹₀(Ω)`. -/
 theorem forall_energyFormH1_eq_iff_forall_energyFormH1_sub_eq
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (u g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
@@ -675,10 +677,10 @@ private theorem add_coe_sub_mem_w1p0Submodule (g : W1p mu Omega 2) (w : W1p0 mu 
   rw [add_sub_cancel_left, ← ClosedSubmodule.mem_toSubmodule_iff]
   exact w.property
 
-/-- **The Dirichlet problem with boundary values `g` as a problem in `H¹₀(Ω)`.** For `g ∈ H¹(Ω)` and
-`ℓ ∈ H⁻¹(Ω)`, the problem `a(u, ·) = ℓ` on `H¹₀(Ω)` with `u - g ∈ H¹₀(Ω)` has a solution `u` exactly
-when the problem `a(w, ·) = ℓ - a(g, ·)` has a solution `w ∈ H¹₀(Ω)`; the two are related by
-`u = g + w`. -/
+/-- **The Dirichlet problem with boundary values `g` as a problem in `H¹₀(Ω)`.** Let the energy
+density be essentially bounded. For `g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)`, the problem `a(u, ·) = ℓ` on
+`H¹₀(Ω)` with `u - g ∈ H¹₀(Ω)` has a solution `u` exactly when the problem `a(w, ·) = ℓ - a(g, ·)`
+has a solution `w ∈ H¹₀(Ω)`; the two are related by `u = g + w`. -/
 theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff_exists_w1p0
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
@@ -697,9 +699,10 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff_exists_w1p0
     · exact add_coe_sub_mem_w1p0Submodule g w
     · rw [add_sub_cancel_left, ← hw v, energyFormH1L0_apply]
 
-/-- **Unique solvability with boundary values `g`, reduced to `H¹₀(Ω)`.** For `g ∈ H¹(Ω)` and
-`ℓ ∈ H⁻¹(Ω)`, the problem `a(u, ·) = ℓ` on `H¹₀(Ω)` with `u - g ∈ H¹₀(Ω)` has exactly one solution
-`u` exactly when the problem `a(w, ·) = ℓ - a(g, ·)` has exactly one solution `w ∈ H¹₀(Ω)`. -/
+/-- **Unique solvability with boundary values `g`, reduced to `H¹₀(Ω)`.** Let the energy density
+be essentially bounded. For `g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)`, the problem `a(u, ·) = ℓ` on `H¹₀(Ω)` with
+`u - g ∈ H¹₀(Ω)` has exactly one solution `u` exactly when the problem `a(w, ·) = ℓ - a(g, ·)` has
+exactly one solution `w ∈ H¹₀(Ω)`. -/
 theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff_existsUnique_w1p0
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
@@ -747,11 +750,11 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq
       (ℓ - (energyFormH1L hcoeff g).comp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL)
 
 /-- **The energy estimate for two problems.** Let `u ∈ H¹(Ω)` satisfy `B(u, v) = ℓ(v)` for every
-`v ∈ H¹₀(Ω)`, where `B` is the energy form of the coefficients `(a, b, c)` and satisfies
-`C ‖w‖² ≤ B(w, w)` on `H¹₀(Ω)` with `0 < C`, and let `u' ∈ H¹(Ω)` satisfy `B'(u', v) = ℓ'(v)` for
-the energy form `B'` of `(a', b', c')`. Let `u - u' - h ∈ H¹₀(Ω)` for some `h ∈ H¹(Ω)`. If `N ≥ 0`
-bounds the functional `B(h, ·)` and `D ≥ 0` bounds the functional `B(u', ·) - B'(u', ·)` on
-`H¹₀(Ω)`, then
+`v ∈ H¹₀(Ω)`, where `B` is the energy form of the coefficients `(a, b, c)`, has essentially bounded
+energy density and satisfies `C ‖w‖² ≤ B(w, w)` on `H¹₀(Ω)` with `0 < C`, and let `u' ∈ H¹(Ω)`
+satisfy `B'(u', v) = ℓ'(v)` for the energy form `B'` of `(a', b', c')`. Let `u - u' - h ∈ H¹₀(Ω)`
+for some `h ∈ H¹(Ω)`. If `N ≥ 0` bounds the functional `B(h, ·)` and `D ≥ 0` bounds the functional
+`B(u', ·) - B'(u', ·)` on `H¹₀(Ω)`, then
 
 `‖u - u' - h‖ ≤ (‖ℓ - ℓ'‖ + N + D) / C`.
 
@@ -804,8 +807,9 @@ theorem norm_sub_sub_le_of_sub_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq
   calc ‖u - u' - h‖ = ‖w‖ := by rw [← hwu, hnorm]
     _ ≤ (‖ℓ - ℓ'‖ + N + D) / C := hdiv _ _ hw0 hK0 hkey
 
-/-- **The energy estimate with boundary values.** Let the energy form satisfy `C ‖w‖² ≤ a(w, w)`
-on `H¹₀(Ω)` with `C > 0`. If `u - g ∈ H¹₀(Ω)` and `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`, then
+/-- **The energy estimate with boundary values.** Let the energy density be essentially bounded
+and let the energy form satisfy `C ‖w‖² ≤ a(w, w)` on `H¹₀(Ω)` with `C > 0`. If
+`u - g ∈ H¹₀(Ω)` and `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`, then
 
 `‖u - g‖ ≤ (‖ℓ‖ + ‖a‖ ‖g‖) / C`,
 
@@ -838,9 +842,9 @@ theorem norm_sub_le_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq
 
 /-- **Coercivity under the mass-floor condition** `β² < 4λδ`. A Young parameter between
 `β²/(4δ)` and `λ` makes the gradient and value coefficients of Gårding's inequality positive, so
-the energy form of a uniformly elliptic operator whose potential is at least `δ` is coercive on
-`H¹₀(Ω)`. No domain boundedness, Poincaré inequality, or symmetry of the principal coefficient
-is required. -/
+the energy form of a uniformly elliptic operator with measurable coefficients, drift bounded by `β`
+and bounded potential at least `δ` is coercive on `H¹₀(Ω)`. No domain boundedness, Poincaré
+inequality, or symmetry of the principal coefficient is required. -/
 theorem UniformlyEllipticOn.isCoercive_energyFormH1L0_of_mass_lower_bound
     [DecidableEq ι] {lam Lam beta gamma delta : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
@@ -869,8 +873,9 @@ theorem UniformlyEllipticOn.isCoercive_energyFormH1L0_of_mass_lower_bound
     (fun w => h.min_mul_norm_sq_le_energyFormH1_self_of_mass_lower_bound_with_parameter ha hb hc
       hb_bound hc_bound hc_lower heps w)
 
-/-- Existence and uniqueness on an arbitrary open domain under the mass-floor condition
-`β² < 4λδ`, which makes the energy form coercive
+/-- Existence and uniqueness on an arbitrary open domain, for a uniformly elliptic operator with
+measurable coefficients, drift bounded by `β` and bounded potential at least `δ`, under the
+mass-floor condition `β² < 4λδ`, which makes the energy form coercive
 (`TauCeti.PDE.UniformlyEllipticOn.isCoercive_energyFormH1L0_of_mass_lower_bound`). No domain
 boundedness, Poincaré inequality, or symmetry of the principal coefficient is required. -/
 theorem UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_mass_lower_bound
