@@ -238,10 +238,16 @@ end T2Space
 multiplicative**: `|x y|_ϖ = |x|_ϖ |y|_ϖ` (Kedlaya, *On commutative nonarchimedean Banach fields*,
 proof of Theorem 4.2). If `R` is not Hausdorff, the gauge vanishes identically. -/
 @[simp]
-theorem gauge_mul [CompleteSpace R] [NeZero p] [CharP R p] (x y : R) :
+theorem gauge_mul [CompleteSpace R] [CharP R p] (x y : R) :
     ϖ.gauge (x * y) = ϖ.gauge x * ϖ.gauge y := by
   by_cases hR : T1Space R
-  · have : Fact p.Prime := ⟨CharP.char_prime_of_ne_zero R (NeZero.ne p)⟩
+  · -- For `p = 0` the pseudouniformiser `ϖ.root 0` would be `1`, of gauge `1 ≠ 1 / 2`.
+    have hp : p ≠ 0 := by
+      rintro rfl
+      have h := ϖ.gauge_root_zero
+      rw [← ϖ.root_succ_pow 0, pow_zero, gauge_one] at h
+      norm_num at h
+    have : Fact p.Prime := ⟨CharP.char_prime_of_ne_zero R hp⟩
     exact ϖ.gauge_mul_of_t2Space x y
   -- Otherwise the topology is indiscrete, so the closure of zero, on which the gauge vanishes, is
   -- all of `R`.
