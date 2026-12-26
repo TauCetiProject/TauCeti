@@ -97,7 +97,7 @@ induced by a map `ι : K →+* L` of valued fields with dense image. -/
 noncomputable def completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
     v.Completion ≃+* w.Completion :=
-  (isUniformInducing_withValMap v w ι h (exists_ne_zero_le_of_dense v w ι hd)).completionRingEquiv
+  (isUniformInducing_withValMap v w ι h (exists_ne_zero_le_of_dense w ι hd)).completionRingEquiv
     (denseRange_withValMap_of_dense v w ι hd)
 
 variable {v w ι}
@@ -170,7 +170,7 @@ theorem isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
       (Valued.v : Valuation v.Completion Γ₀) := by
   have hι : Continuous (WithVal.map v w ι) :=
     (isUniformInducing_withValMap v w ι h
-      (exists_ne_zero_le_of_dense v w ι hd)).uniformContinuous.continuous
+      (exists_ne_zero_le_of_dense w ι hd)).uniformContinuous.continuous
   have he : (completionRingEquivOfDense v w ι h hd).toRingHom =
       Completion.mapRingHom (WithVal.map v w ι) hι := by
     refine DFunLike.coe_injective (Completion.ext (continuous_completionRingEquivOfDense h hd)
