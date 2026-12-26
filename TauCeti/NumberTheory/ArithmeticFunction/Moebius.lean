@@ -115,6 +115,8 @@ the Dirichlet inverse of `1 / n` (`ArithmeticFunction.moebiusDivId_mul_invId`).
   `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius_prime_pow`: both sides of
   `μ(n)² = ∑_{d² ∣ n} μ(d)` at prime powers.
 * `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius`: `∑_{d² ∣ n} μ(d) = μ(n)²`.
+* `Nat.divisors_filter_sq_dvd_eq_Icc_filter`: for `0 < n ≤ N`, the `d` with `d² ∣ n` range over
+  `1 ≤ d ≤ √N`.
 * `ArithmeticFunction.coe_zeta_mul_dilateSq_moebius_apply`: the convolution form
   `(ζ * μ_□)(n) = μ(n)²`, with `μ_□` the dilation `ArithmeticFunction.dilateSq` of `μ` by squares.
 * `Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient`:
@@ -555,6 +557,18 @@ theorem sum_divisors_filter_sq_dvd_moebius [Ring R] (n : ℕ) :
     simp only [intCoe_apply] at hf
     rw [hf, hm, hn, isMultiplicative_moebius.map_mul_of_coprime hmn, Int.cast_mul,
       (Int.cast_commute _ _).mul_pow]
+
+/-- For `0 < n ≤ N`, the divisors `d` of `n` with `d² ∣ n` are the `d` with `1 ≤ d ≤ √N` and
+`d² ∣ n`, so the sum `∑_{d² ∣ n} μ(d)` can be taken over a range that does not depend on `n`. -/
+theorem _root_.Nat.divisors_filter_sq_dvd_eq_Icc_filter {N n : ℕ} (hn : n ≠ 0) (hnN : n ≤ N) :
+    {d ∈ n.divisors | d ^ 2 ∣ n} = {d ∈ Icc 1 N.sqrt | d ^ 2 ∣ n} := by
+  ext d
+  simp only [mem_filter, Nat.mem_divisors, mem_Icc, and_congr_left_iff]
+  intro hd
+  have hdd : d ∣ n := (dvd_pow_self d two_ne_zero).trans hd
+  have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.1 hdd)
+  refine ⟨fun _ ↦ ⟨Nat.one_le_iff_ne_zero.2 hd0, Nat.le_sqrt'.2 ?_⟩, fun _ ↦ ⟨hdd, hn⟩⟩
+  exact (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hd).trans hnN
 
 /-- **`μ² = ζ * μ_□`**: the convolution of `ζ` with the dilation of `μ` by squares is `μ²`,
 `(ζ * μ_□)(n) = ∑_{d² ∣ n} μ(d) = μ(n)²`, in any ring. -/
