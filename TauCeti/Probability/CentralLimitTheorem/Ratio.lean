@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.CentralLimitTheorem
-import Mathlib.Probability.StrongLaw
+import TauCeti.Probability.StrongLaw
 
 /-!
 # Central limit theorem for a ratio of sample sums
@@ -16,6 +16,10 @@ limiting average weight. Its variance is the variance of the centered numerator 
 square of that average weight. Only the centered numerator requires a second moment. Sample
 denominators may vanish at finite sample sizes. This includes self-normalized importance
 sampling with an unnormalized target measure.
+
+With unit weights the ratio is the sample mean, and the theorem is the central limit theorem for
+the mean of a square-integrable statistic
+(`MeasureTheory.MemLp.tendstoInDistribution_sqrt_mul_mean_sub`).
 
 ## References
 
@@ -113,17 +117,30 @@ theorem tendstoInDistribution_sqrt_mul_sum_div_sum_sub
     ((hX 0).memLp_comp hg) (hind.comp₀ (fun _ ↦ g) (fun i ↦ (hX i).aemeasurable) hgm)
     (fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hgm i))
   have hm : (∫ ω, g (X 0 ω) ∂P) = 0 := ((hX 0).integral_comp hg.aestronglyMeasurable).trans hc
-  have hbm (i : ℕ) : AEMeasurable b (P.map (X i)) := by
-    rw [(hX i).map_eq]
-    exact hb.aemeasurable
-  have hden := strong_law_ae_real (fun i ↦ b ∘ X i) ((hX 0).integrable_comp hb)
-    (fun i j hij ↦ (hind.indepFun hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable (hbm i)
-      (hbm j)) (fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hbm i))
   have hd : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ B n ω / n) atTop (𝓝 (∫ x, b x ∂q)) := by
-    rw [← (hX 0).integral_comp hb.aestronglyMeasurable]
-    simpa only [B, Function.comp_apply] using hden
+    simpa only [B, smul_eq_mul, div_eq_inv_mul] using
+      ae_tendsto_sampleMean_of_hasLaw hX (fun _ _ hij ↦ hind.indepFun hij) hb
   apply tendstoInDistribution_sqrt_mul_div_sub_of_tendsto hb0 hA hB
     (tendstoInMeasure_of_tendsto_ae (fun n ↦ ((hB n).div_const _).aestronglyMeasurable) hd)
   simpa only [he, Function.comp_apply, hm, mul_zero, sub_zero] using h
+
+/-- **The central limit theorem for a sample mean**: for a square-integrable statistic `g` of
+independent samples of law `q`, the error of the sample mean, multiplied by `√n`, converges in
+distribution to the centered Gaussian of variance `Var g`. This is the case of unit weights of
+`TauCeti.tendstoInDistribution_sqrt_mul_sum_div_sum_sub`. -/
+theorem _root_.MeasureTheory.MemLp.tendstoInDistribution_sqrt_mul_mean_sub
+    [IsProbabilityMeasure P] [IsProbabilityMeasure P'] {g : α → ℝ} (hg : MemLp g 2 q)
+    (hX : ∀ i, HasLaw (X i) q P) (hind : iIndepFun X P)
+    (hY : HasLaw Y (gaussianReal 0 (variance g q).toNNReal) P') :
+    TendstoInDistribution
+      (fun (n : ℕ) ω ↦ √n * ((n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, g (X i ω) - ∫ x, g x ∂q)) atTop Y
+      (fun _ ↦ P) P' := by
+  have : IsProbabilityMeasure q := (hX 0).isProbabilityMeasure_iff.1 inferInstance
+  have h := tendstoInDistribution_sqrt_mul_sum_div_sum_sub (a := g) (b := fun _ ↦ 1)
+    (μ := ∫ x, g x ∂q) (Y := Y) (P' := P') (integrable_const 1) (by simp)
+    (by simpa only [mul_one, Pi.sub_def] using hg.sub (memLp_const (∫ x, g x ∂q)))
+    (by simp [integral_sub (hg.integrable one_le_two) (integrable_const _)]) hX hind
+    (by simpa only [mul_one, variance_sub_const hg.aestronglyMeasurable] using hY)
+  simpa [div_eq_inv_mul] using h
 
 end TauCeti
