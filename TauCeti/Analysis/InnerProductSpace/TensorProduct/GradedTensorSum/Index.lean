@@ -10,7 +10,6 @@ public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.B
 import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
 import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Kernel
 import TauCeti.LinearAlgebra.LinearPMap.Basic
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The graded index of the graded tensor sum
@@ -24,7 +23,8 @@ The graded tensor sum `D = S ⊗ 1 + Γ ⊗ T` (`HilbertBasis.gradedTensorSum`) 
 total grading `Γ ⊗ Γ'` of `E ⊗̂ F`: if `D u = w` then `D ((Γ ⊗ Γ') u) = -(Γ ⊗ Γ') w`
 (`HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum`). So `D` exchanges the even and odd
 parts of `E ⊗̂ F`, and the even and odd parts of `ker D` are the kernels of its even-to-odd block
-`D⁺` and of its odd-to-even block, the adjoint of `D⁺`. This file counts these parts directly;
+`D⁺` and of its odd-to-even block, which is the adjoint of `D⁺` when `Γ` and `Γ'` are
+self-adjoint. This file counts these parts directly;
 the operator `D⁺` and its index are in
 `TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.EvenToOdd`.
 

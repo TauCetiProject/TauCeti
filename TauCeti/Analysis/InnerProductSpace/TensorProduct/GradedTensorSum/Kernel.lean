@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HermitianDilation
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Basic
-import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
+import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.Basic
+import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.Involution
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
@@ -179,55 +180,6 @@ private theorem kerOddIncl_injective :
   rw [← LinearMap.ker_eq_bot, kerOddIncl, LinearMap.ker_codRestrict, LinearMap.ker_eq_bot]
   exact coprodMapIncl_injective Γ (by norm_num : (-1 : 𝕜) ≠ 1) inf_le_right inf_le_right
 
-/-- A tensor in `p ⊗ q` on which `1 ⊗ g` acts by `β` is a tensor of `p` and of the vectors of `q` on
-which `g` acts by `β`. -/
-private theorem exists_mapIncl_inf_eigenspace_eq {p : Submodule 𝕜 E} {q : Submodule 𝕜 F}
-    {g : End 𝕜 F} {β : 𝕜} {s : p ⊗[𝕜] q}
-    (hs : TensorProduct.map LinearMap.id g (mapIncl p q s) = β • mapIncl p q s) :
-    ∃ t : p ⊗[𝕜] ↥(q ⊓ End.eigenspace g β), mapIncl _ _ t = mapIncl p q s := by
-  have hex : Function.Exact (Submodule.inclusion (inf_le_left : q ⊓ End.eigenspace g β ≤ q))
-      ((g - β • 1) ∘ₗ q.subtype) := fun y ↦ by
-    simp [sub_eq_zero, Subtype.ext_iff]
-  have h : p.subtype.rTensor F ∘ₗ ((g - β • 1) ∘ₗ q.subtype).lTensor p =
-      TensorProduct.map LinearMap.id g ∘ₗ mapIncl p q - β • mapIncl p q := by
-    ext x y
-    simp [tmul_sub]
-  obtain ⟨t, rfl⟩ := (Module.Flat.lTensor_exact p hex s).1 <|
-    Module.Flat.rTensor_preserves_injective_linearMap _ p.subtype_injective <|
-      (LinearMap.congr_fun h s).trans (by simp [hs])
-  exact ⟨t, by rw [mapIncl, mapIncl, LinearMap.lTensor, ← LinearMap.comp_apply, ← map_comp]; rfl⟩
-
-/-- For an involution `f` preserving `p`, let `s` be a tensor in `p ⊗ q` on which `f ⊗ g` acts by
-`ε`, and let `α = ±1`. The projection of `s` to the `α`-eigenspace of `f` in the first factor is a
-tensor of `α`-eigenvectors of `f` and `α * ε`-eigenvectors of `g`. -/
-private theorem exists_mapIncl_inf_eigenspace_eq_projection {p : Submodule 𝕜 E}
-    {q : Submodule 𝕜 F} {f : End 𝕜 E} {g : End 𝕜 F} {α β ε : 𝕜} (hf : f * f = 1)
-    (hp : ∀ x ∈ p, f x ∈ p) (hα : α * α = 1) (hβ : α * ε = β) {s : p ⊗[𝕜] q}
-    (hs : TensorProduct.map f g (mapIncl p q s) = ε • mapIncl p q s) :
-    ∃ t : ↥(p ⊓ End.eigenspace f α) ⊗[𝕜] ↥(q ⊓ End.eigenspace g β), mapIncl _ _ t =
-      TensorProduct.map ((2 : 𝕜)⁻¹ • (1 + α • f)) LinearMap.id (mapIncl p q s) := by
-  let P : End 𝕜 E := (2 : 𝕜)⁻¹ • (1 + α • f)
-  have hα' : α * (α * 2⁻¹) = 2⁻¹ := by rw [← mul_assoc, hα, one_mul]
-  have hfP : P * f = α • P := by
-    simp [P, add_mul, hf, smul_smul, mul_comm _ α, hα', add_comm]
-  have hf2 (x) : f (f x) = x := LinearMap.congr_fun hf x
-  let P' : p →ₗ[𝕜] ↥(p ⊓ End.eigenspace f α) := (P ∘ₗ p.subtype).codRestrict _ fun x ↦
-    ⟨p.smul_mem _ (p.add_mem x.property (p.smul_mem _ (hp x x.property))), by
-      simp [P, hf2, smul_smul, mul_comm _ α, hα', add_comm]⟩
-  have hP' : mapIncl _ q (P'.rTensor q s) =
-      TensorProduct.map P LinearMap.id (mapIncl p q s) := by
-    rw [mapIncl, mapIncl, LinearMap.rTensor, ← LinearMap.comp_apply, ← map_comp,
-      ← LinearMap.comp_apply, ← map_comp]
-    rfl
-  rw [← hP']
-  refine exists_mapIncl_inf_eigenspace_eq ?_
-  have h1 : TensorProduct.map LinearMap.id g ∘ₗ TensorProduct.map P LinearMap.id =
-      α • (TensorProduct.map P LinearMap.id ∘ₗ TensorProduct.map f g) := by
-    rw [← map_comp, ← map_comp, ← map_smul_left, show P ∘ₗ f = α • P from hfP, smul_smul, hα]
-    simp
-  rw [hP']
-  simpa [hs, smul_smul, hβ] using LinearMap.congr_fun h1 (mapIncl p q s)
-
 variable (hΓ2 : Γ * Γ = 1)
   (hΓb : ∀ i k, ⟪b k, Γ (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
 
@@ -280,19 +232,23 @@ private theorem exists_coprodMapIncl_eq {α₁ α₂ β₁ β₂ ε : 𝕜} (hα
   have hs : TensorProduct.map (Γ : End 𝕜 E) (Γ' : End 𝕜 F) (mapIncl _ _ s) = ε • mapIncl _ _ s :=
     Completion.coe_injective _ <| by
       simpa [mapLCompletion_coe] using End.mem_eigenspace_iff.1 hu.2
-  have hf : (Γ : End 𝕜 E) * (Γ : End 𝕜 E) = 1 := congrArg ContinuousLinearMap.toLinearMap hΓ2
+  have : Invertible (2 : 𝕜) := invertibleOfNonzero two_ne_zero
+  have hf : Function.Involutive (Γ : End 𝕜 E) :=
+    ContinuousLinearMap.involutive_of_mul_self_eq_one hΓ2
+  have hα₂ : -α₁ * -α₁ = 1 := by simpa using hα₁
   have hp : ∀ x ∈ (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker,
       (Γ : End 𝕜 E) x ∈ (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker := fun _ ↦
     apply_mem_ker_diagonalPMap_of_eq_neg (c := fun i ↦ (lam i : 𝕜)) Γ fun i k h ↦ by
       rw [hΓb k i h, RCLike.ofReal_neg]
-  obtain ⟨t₁, ht₁⟩ := exists_mapIncl_inf_eigenspace_eq_projection hf hp hα₁ hβ₁ hs
-  obtain ⟨t₂, ht₂⟩ :=
-    exists_mapIncl_inf_eigenspace_eq_projection hf hp (by simpa using hα₁) hβ₂ hs
+  obtain ⟨t₁, ht₁⟩ := End.exists_mapIncl_inf_eigenspace_eq_projection hf hp hα₁ hβ₁ hs
+  obtain ⟨t₂, ht₂⟩ := End.exists_mapIncl_inf_eigenspace_eq_projection hf hp hα₂ hβ₂ hs
+  have hP : (End.eigenspace (Γ : End 𝕜 E) α₁).subtype ∘ₗ End.eigenProjOfInvolutive hf hα₁ +
+      (End.eigenspace (Γ : End 𝕜 E) (-α₁)).subtype ∘ₗ End.eigenProjOfInvolutive hf hα₂ =
+        LinearMap.id :=
+    LinearMap.ext fun x ↦ End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg hf hα₁ hα₂ x
   refine ⟨(t₁, t₂), ?_⟩
-  rw [coprodMapIncl_apply, ← Completion.coe_add, ht₁, ht₂, ← LinearMap.add_apply, ← map_add_left,
-    ← smul_add, _root_.neg_smul, add_add_add_comm, add_neg_cancel, add_zero, ← two_smul 𝕜,
-    inv_smul_smul₀ two_ne_zero, End.one_eq_id, TensorProduct.map_id,
-    LinearMap.id_apply]
+  rw [coprodMapIncl_apply, ← Completion.coe_add, ht₁, ht₂, ← LinearMap.add_apply,
+    ← TensorProduct.map_add_left, hP, TensorProduct.map_id, LinearMap.id_apply]
 
 /-- **The even part of the kernel of the graded tensor sum.** Let `Γ` be a grading anticommuting
 with `S` and `Γ'` a bounded operator, and let `S` and `T` have finite-dimensional kernels. The
