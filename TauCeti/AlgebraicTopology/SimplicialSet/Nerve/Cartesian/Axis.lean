@@ -199,6 +199,20 @@ public lemma horiz_comp (f : X ⟶ Y) (g : Y ⟶ Z) (hf : E₂ f) (hg : E₂ g) 
   · exact Subtype.ext (congrArg (CategoryTheory.Prod.snd (Fin 2) (Fin 2) ⋙ ·)
       (nerve.δ₁_mk₂_eq f g))
 
+variable (E₂) in
+/-- The diagonal of a vertical edge is the original morphism of `E₁`. -/
+public lemma vertEdge_map (f : X ⟶ Y) (hf : E₁ f) :
+    ((vertEdge E₂ f hf).map (cartesianNerveToNerve C E₁ E₂)).edge = (nerve.edgeMk f).edge := by
+  rw [Edge.map_edge, cartesianNerveToNerve_app_apply, vertEdge_edge_coe, nerve.edgeMk_edge]
+  rfl
+
+variable (E₁) in
+/-- The diagonal of a horizontal edge is the original morphism of `E₂`. -/
+public lemma horizEdge_map (f : X ⟶ Y) (hf : E₂ f) :
+    ((horizEdge E₁ f hf).map (cartesianNerveToNerve C E₁ E₂)).edge = (nerve.edgeMk f).edge := by
+  rw [Edge.map_edge, cartesianNerveToNerve_app_apply, horizEdge_edge_coe, nerve.edgeMk_edge]
+  rfl
+
 end cartesianNerve
 
 end TauCeti

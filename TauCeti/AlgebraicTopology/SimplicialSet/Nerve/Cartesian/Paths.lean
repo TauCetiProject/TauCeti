@@ -65,11 +65,15 @@ variable [E₁.ContainsIdentities] [E₂.ContainsIdentities]
 
 /-- The edge of the cartesian nerve from the top left corner of the grid to its bottom
 right corner, with endpoints expressed through the vertex equivalence. -/
-@[expose, simps!]
+@[expose]
 public def ofGridEdge : Edge (X := cartesianNerve C E₁ E₂)
     (vertexEquiv.symm (square F).X₁) (vertexEquiv.symm (square F).X₄) :=
   Edge.mk F (vertexEquiv.eq_symm_apply.mpr (vertexEquiv_δ_one F))
     (vertexEquiv.eq_symm_apply.mpr (vertexEquiv_δ_zero F))
+
+/-- The underlying one-simplex is the original grid. -/
+@[simp]
+public lemma ofGridEdge_edge : (ofGridEdge F).edge = F := (rfl)
 
 /-- Repeating the top row and the right column exhibits the grid edge as the composite of
 the horizontal edge of its top side and the vertical edge of its right side. -/
