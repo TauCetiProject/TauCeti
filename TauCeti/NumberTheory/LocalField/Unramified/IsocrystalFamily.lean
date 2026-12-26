@@ -169,6 +169,11 @@ theorem geometricPointResidueEquiv_apply (a : 𝓀[Breve E]) :
     geometricPointResidueEquiv E a = a :=
   (rfl)
 
+@[simp]
+theorem geometricPointResidueEquiv_symm_apply (a : 𝓀[Breve E]) :
+    (geometricPointResidueEquiv E).symm a = a :=
+  (rfl)
+
 /-- For the residue field `R` of `Breve E`, the ring `W_π(R)` is a strict lift of that field through
 the zeroth coordinate. -/
 theorem isStrictLift_geometricPoint :
