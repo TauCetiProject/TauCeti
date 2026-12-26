@@ -53,8 +53,7 @@ shift of `m` copies of a group `Q`, they are isomorphic to the centralizer of th
 
 * `MonoidHom.mem_fixedSubgroup_conj_comp_iff`: `g` is fixed by the inner twist of `F` by `x`
   when `x * F g * x⁻¹ = g`; equivalently, by
-  `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul`, when `x * F g = g * x`, and by
-  `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_mul_inv_eq`, when `g * x * (F g)⁻¹ = x`.
+  `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul`, when `x * F g = g * x`.
 * `MonoidHom.stabilizer_twistedConjAction`: the stabilizer of `x` under `F`-twisted conjugation
   is the fixed subgroup of the inner twist of `F` by `x`.
 * `MonoidHom.twistedConjugate_eq_self_iff` and
@@ -98,12 +97,6 @@ theorem mem_fixedSubgroup_conj_comp_iff (F : G →* G) (x g : G) :
 theorem mem_fixedSubgroup_conj_comp_iff_mul_eq_mul (F : G →* G) (x g : G) :
     g ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F) ↔ x * F g = g * x := by
   rw [mem_fixedSubgroup_conj_comp_iff, mul_inv_eq_iff_eq_mul]
-
-/-- An element `g` is fixed by the inner twist of `F` by `x` when `F`-twisted conjugation by `g`
-fixes `x`. -/
-theorem mem_fixedSubgroup_conj_comp_iff_mul_mul_inv_eq (F : G →* G) (x g : G) :
-    g ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F) ↔ g * x * (F g)⁻¹ = x := by
-  rw [mem_fixedSubgroup_conj_comp_iff_mul_eq_mul, mul_inv_eq_iff_eq_mul, eq_comm]
 
 /-- The stabilizer of `x` under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹` is the fixed
 subgroup of the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. -/
