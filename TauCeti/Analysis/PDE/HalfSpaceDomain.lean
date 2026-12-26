@@ -27,6 +27,8 @@ derivatives within it are meaningful up to the initial slice.
 * `TauCeti.IsHalfSpaceDomain.uniqueDiffOn`: half-space domains are uniquely differentiable.
 * `TauCeti.IsHalfSpaceDomain.sUnion` and `TauCeti.IsHalfSpaceDomain.inter`: unions and finite
   intersections of half-space domains are half-space domains.
+* `TauCeti.IsHalfSpaceDomain.exists_isOpen_superset`: open neighbourhoods in spacetime of subsets of
+  a half-space domain.
 * `TauCeti.IsHalfSpaceDomain.isOpen_slice`: the time slices of a half-space domain are open in `E`.
 -/
 
@@ -100,6 +102,18 @@ half-space. -/
 theorem IsHalfSpaceDomain.isLocallyClosed (hD : IsHalfSpaceDomain t₀ D) : IsLocallyClosed D := by
   obtain ⟨W, hW, rfl⟩ := hD
   exact ⟨W, _, hW, isClosed_Ici.prod isClosed_univ, rfl⟩
+
+/-- A subset `K` of a half-space domain `D` whose points on the initial slice lie above an open set
+`S` has an open neighbourhood `W` in `ℝ × E` whose points at times at least `t₀` lie in `D`, and
+above `S` if they are on the initial slice. -/
+theorem IsHalfSpaceDomain.exists_isOpen_superset (hD : IsHalfSpaceDomain t₀ D) {K : Set (ℝ × E)}
+    {S : Set E} (hS : IsOpen S) (hK : K ⊆ D) (hKS : ∀ q ∈ K, q.1 = t₀ → q.2 ∈ S) :
+    ∃ W, IsOpen W ∧ K ⊆ W ∧ ∀ q ∈ W, t₀ ≤ q.1 → q ∈ D ∧ (q.1 = t₀ → q.2 ∈ S) := by
+  obtain ⟨V, hV, rfl⟩ := hD
+  refine ⟨V ∩ ({q | q.1 ≠ t₀} ∪ Prod.snd ⁻¹' S), hV.inter
+    ((isOpen_ne_fun continuous_fst continuous_const).union (hS.preimage continuous_snd)),
+    fun q hq ↦ ⟨(hK hq).1, or_iff_not_imp_left.2 fun h ↦ hKS q hq (not_not.1 h)⟩,
+    fun q hq ht ↦ ⟨⟨hq.1, ht, mem_univ _⟩, fun h ↦ hq.2.resolve_left (· h)⟩⟩
 
 /-- The empty set is a half-space domain. -/
 @[simp]
