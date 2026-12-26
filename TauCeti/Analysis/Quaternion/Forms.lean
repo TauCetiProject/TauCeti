@@ -148,6 +148,13 @@ theorem norm_dq (x : Fin 4 → ℝ) : ‖dq x‖ = ‖WithLp.toLp 2 x‖ := by
   rw [_root_.Quaternion.equivTuple, ← QuaternionAlgebra.coe_linearEquivTuple]
   exact linearEquivTuple_dq x
 
+/-- The real inner product of quaternions is the Euclidean inner product of their coordinates. -/
+theorem inner_dq_dq (x y : Fin 4 → ℝ) :
+    ⟪dq x, dq y⟫ = ⟪WithLp.toLp 2 x, WithLp.toLp 2 y⟫ := by
+  simpa only [_root_.Quaternion.linearIsometryEquivTuple_symm_apply, PiLp.toLp_apply, dq_apply]
+    using _root_.Quaternion.linearIsometryEquivTuple.symm.inner_map_map
+      (WithLp.toLp 2 x) (WithLp.toLp 2 y)
+
 /-- Each coordinate of `x` is bounded in absolute value by the Euclidean norm of `dq x`. -/
 theorem abs_apply_le_norm_dq (x : Fin 4 → ℝ) (i : Fin 4) : |x i| ≤ ‖dq x‖ := by
   rw [norm_dq, ← Real.norm_eq_abs]
@@ -464,6 +471,16 @@ end TauCeti.Quaternion
 
 open TauCeti.Quaternion
 
+/-- Applying a linear map to the test vector and the three tangents scales their signed
+volume by its determinant, including when the map is singular. -/
+theorem ContinuousLinearMap.inner_dq_Dq_map (L : (Fin 4 → ℝ) →L[ℝ] (Fin 4 → ℝ))
+    (w : Fin 4 → ℝ) (v : Fin 3 → Fin 4 → ℝ) :
+    ⟪dq (L w), Dq (fun r ↦ L (v r))⟫ = LinearMap.det L.toLinearMap * ⟪dq w, Dq v⟫ := by
+  rw [inner_dq_Dq, inner_dq_Dq]
+  have h := (Pi.basisFun ℝ (Fin 4)).det_comp L.toLinearMap (Fin.cons w v)
+  rw [Fin.comp_cons] at h
+  simpa only [Pi.basisFun_det_apply, ContinuousLinearMap.coe_coe, Function.comp_def] using h
+
 namespace ContinuousLinearEquiv
 
 /-- Under an invertible real linear change of tangent coordinates, the interior-product
@@ -472,13 +489,8 @@ theorem inner_dq_Dq_map (L : (Fin 4 → ℝ) ≃L[ℝ] (Fin 4 → ℝ))
     (w : Fin 4 → ℝ) (v : Fin 3 → Fin 4 → ℝ) :
     ⟪dq w, Dq (fun r ↦ L (v r))⟫ =
       LinearMap.det L.toLinearMap * ⟪dq (L.symm w), Dq v⟫ := by
-  rw [inner_dq_Dq, inner_dq_Dq]
-  have h := (Pi.basisFun ℝ (Fin 4)).det_comp L.toLinearMap (Fin.cons (L.symm w) v)
-  simp only [Pi.basisFun_det_apply] at h
-  convert h using 1
-  congr 1
-  ext i
-  refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp
+  simpa only [coe_coe, apply_symm_apply, toLinearMap_toContinuousLinearMap] using
+    L.toContinuousLinearMap.inner_dq_Dq_map (L.symm w) v
 
 /-- The oriented tangent coefficient of an affine front face is the corresponding row
 of the cofactor transform. The inverse is not transposed: its entry here is `(j,i)`. -/
@@ -500,8 +512,8 @@ theorem Dq_map_succAbove (L : (Fin 4 → ℝ) ≃L[ℝ] (Fin 4 → ℝ)) (j : Fi
         ⟪dq x, QuaternionAlgebra.basisOneIJK (-1 : ℝ) 0 (-1) j⟫ = x j := by
       have he := dq_single j 1
       simp only [one_smul] at he
-      rw [← he]
-      fin_cases j <;> simp [Quaternion.inner_def, dq_apply]
+      rw [← he, inner_dq_dq, PiLp.toLp_single, EuclideanSpace.inner_single_right]
+      simp
     rw [hb]
     calc
       _ = ((-1 : ℝ) ^ (j : ℕ) * (-1 : ℝ) ^ (j : ℕ)) *
