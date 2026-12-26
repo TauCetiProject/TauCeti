@@ -8,7 +8,11 @@ module
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Absolute
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Sphere
 public import TauCeti.AlgebraicTopology.Singular.Sphere
+public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.AbelianSpace
+import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 
 /-!
 # Hurewicz classes as images of the sphere generator
@@ -42,6 +46,8 @@ when the image of the tautological class freely generates `πₙ₊₂(Z)`
 (`TopCat.Hom.isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom`). If integral
 homology vanishes above degree `n + 2` in `Z`, the same test detects isomorphisms in every
 degree (`TopCat.Hom.forall_isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom`).
+By the homological Whitehead theorem, it therefore detects weak homotopy equivalences
+(`TopCat.Hom.isWeakHomotopyEquivalence_sphere_iff_bijective_zmultiplesHom`).
 
 ## References
 
@@ -228,5 +234,31 @@ theorem forall_isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom
     · exact isZero_singularHomologyFunctor_ulift_of_subsingleton_homotopyGroup hX ℤ
         k.succ_ne_zero hlt
     · exact hgt _ hgt'
+
+/-- A based map from `Sⁿ⁺²` into an `(n + 1)`-connected space with no integral homology above
+degree `n + 2` is a weak homotopy equivalence exactly when its class freely generates
+`πₙ₊₂(X, x)`. -/
+theorem isWeakHomotopyEquivalence_sphere_iff_bijective_zmultiplesHom
+    (f : TopCat.sphere (n + 2) ⟶ X) (hf : f (diskBoundaryNorthPole (n + 2)) = x)
+    (hX : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin k) X x))
+    (hgt : ∀ k > n + 2, IsZero (((singularHomologyFunctor (ModuleCat.{u} ℤ) k).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X)) :
+    f.hom.IsWeakHomotopyEquivalence ↔
+      Function.Bijective (zmultiplesHom (Additive (HomotopyGroup (Fin (n + 2)) X x))
+        (Additive.ofMul (HomotopyGroup.map f.hom hf ⟦diskBoundaryGenLoop (n + 2)⟧))) := by
+  have : PathConnectedSpace X :=
+    (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero x).2 (hX 0 (by omega))
+  have := hX 1 (by omega)
+  have : Subsingleton (FundamentalGroup X x) :=
+    HomotopyGroup.pi1MulEquivFundamentalGroup.symm.toEquiv.subsingleton
+  have : SimplyConnectedSpace X := simplyConnectedSpace_of_subsingleton_fundamentalGroup x
+  let e : TopCat.sphere.{u} (n + 2) ≃ₜ Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1 :=
+    Homeomorph.ulift
+  have : SimplyConnectedSpace (TopCat.sphere.{u} (n + 2)) :=
+    e.toHomotopyEquiv.simplyConnectedSpace_of_sphere_euclideanSpace (n := n + 2) (by omega)
+  rw [← f.forall_isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom hf hX hgt,
+    ContinuousMap.isWeakHomotopyEquivalence_iff_isIso_singularHomologyMap
+      (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ), TopCat.ofHom_hom]
+  exact (forall_congr' (TopCat.isIso_singularHomologyMap_ulift_iff ℤ f)).symm
 
 end TopCat.Hom
