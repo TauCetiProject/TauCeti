@@ -98,6 +98,20 @@ theorem fourierSobolevNorm_eq_rpow_tsum (l : ℕ) (u : ℝ → ℂ) :
   simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_add, ENNReal.ofReal_one,
     ENNReal.ofReal_pow, ← Complex.norm_intCast, ofReal_norm, eNorm_eq_nnNorm]
 
+/-- The squared periodic Sobolev seminorm as a sum of real summands embedded in `ℝ≥0∞`. -/
+theorem fourierSobolevSeminorm_sq_eq_tsum_ofReal (m : ℕ) (u : ℝ → ℂ) :
+    fourierSobolevSeminorm m u ^ 2 = ∑' k : ℤ, ENNReal.ofReal (|(k : ℝ)| ^ (2 * m) *
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖ ^ 2) := by
+  rw [fourierSobolevSeminorm_eq_rpow_tsum, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
+
+/-- The squared periodic Sobolev norm as a sum of real summands embedded in `ℝ≥0∞`. -/
+theorem fourierSobolevNorm_sq_eq_tsum_ofReal (l : ℕ) (u : ℝ → ℂ) :
+    fourierSobolevNorm l u ^ 2 = ∑' k : ℤ, ENNReal.ofReal ((1 + |(k : ℝ)| ^ (2 * l)) *
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖ ^ 2) := by
+  rw [fourierSobolevNorm_eq_rpow_tsum, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
+
 /-- **The seminorm on the physical side.** For a `2π`-periodic `u` of class `C^m`,
 `|u|_m² = (2π)⁻¹ ∫₀^{2π} |u⁽ᵐ⁾|²`. -/
 theorem fourierSobolevSeminorm_sq_eq_integral (m : ℕ) (u : ℝ → ℂ) (hu : ContDiff ℝ m u)
