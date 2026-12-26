@@ -109,6 +109,7 @@ theorem shortExact_iff_forall_shortExact_map_stalkFunctor {S : ShortComplex X.Mo
       TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
         TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x :=
     ⟨fun f hf ↦ (TopCat.Presheaf.isIso_iff_stalkFunctor_map_iso f).2 hf⟩
+  -- `stalkFunctor x` is by definition the composite of `toSheaf X` with the `x`-th functor of `h`.
   exact (h.shortExact_iff _).2 hS
 
 /-- A commutative square of `𝒪_X`-modules gives a short exact sequence, and so is bicartesian, if on

@@ -148,9 +148,6 @@ theorem isIso_stalkFunctor_map_saturatedSubbundleMap
     (hW : W = W'.comap ((genericFiber X).map f).hom.hom) (x : X)
     [IsIso ((Scheme.Modules.stalkFunctor x).map f.hom)] :
     IsIso ((Scheme.Modules.stalkFunctor x).map (saturatedSubbundleMap hX f hW.le).hom) :=
-  have : PreservesFiniteLimits (Scheme.Modules.stalkFunctor x) := by
-    unfold Scheme.Modules.stalkFunctor
-    infer_instance
   have sq := (isPullback_saturatedSubbundleMap hX f hW).map (Scheme.Modules.stalkFunctor x)
   sq.isIso_fst_of_isIso
 
@@ -220,6 +217,7 @@ theorem degree_saturatedSubbundle_map_add_degree_le [Mono f.hom]
   have sq := (isPullback_saturatedSubbundleMap hX f hW).flip
   let q : E.quotientSaturatedSubbundle W hX ⟶ F.quotientSaturatedSubbundle W' hX :=
     ObjectProperty.homMk (cokernel.map _ _ _ _ sq.w.symm)
+  -- The modules underlying the quotients are the cokernels by definition.
   have : Mono q.hom := Abelian.mono_cokernel_map_of_isPullback sq
   have hle := degree_le_of_mono k hX q <| by
     rw [rank_quotientSaturatedSubbundle, rank_quotientSaturatedSubbundle, hr,

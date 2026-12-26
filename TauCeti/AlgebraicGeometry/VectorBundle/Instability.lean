@@ -162,7 +162,8 @@ theorem even_instability_add_vectorBundleDegree :
     Even (instability k E + vectorBundleDegree k E) := by
   obtain ⟨L, hL⟩ := exists_instabilityAlong_eq k E
   have := Scheme.IsCurveOver.isNoetherian k X
-  rw [← hL, instabilityAlong, sub_add_cancel]
+  have hX := (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
+  rw [← hL, instabilityAlong_def k hX, sub_add_cancel]
   exact even_two_mul _
 
 /-- **Instability measures the failure of semistability**: a vector bundle of rank two is semistable
@@ -233,7 +234,9 @@ theorem instability_congr (e : E.obj.obj ≅ F.obj.obj) : instability k E = inst
   intro E F e
   obtain ⟨M, f, _, hf⟩ := exists_mono_two_mul_vectorBundleDegree_sub_eq_instability k E
   let g : M.obj ⟶ F.obj := ObjectProperty.homMk (f.hom ≫ e.hom)
-  have : Mono g.hom := inferInstanceAs (Mono (f.hom ≫ e.hom))
+  have : Mono g.hom := by
+    rw [ObjectProperty.homMk_hom]
+    infer_instance
   rw [← hf, vectorBundleDegree_congr k e]
   exact two_mul_vectorBundleDegree_sub_le_instability g
 

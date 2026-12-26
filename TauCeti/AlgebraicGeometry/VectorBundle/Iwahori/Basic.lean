@@ -299,6 +299,7 @@ theorem toFixedRankMap_comp (E : IwahoriBundle D n) {d'' : σ →₀ ℤ} (f : d
   exact (E.obj.map_comp f g).symm
 
 instance (E : IwahoriBundle D n) (f : d ⟶ d') : Mono (E.toFixedRankMap f).hom.hom :=
+  -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
   inferInstanceAs (Mono (E.obj.map f))
 
 section Period

@@ -479,6 +479,7 @@ theorem quotientSaturatedSubbundleπ_hom : (E.quotientSaturatedSubbundleπ W hX)
 
 instance : Epi (E.quotientSaturatedSubbundleπ W hX).hom := by
   rw [quotientSaturatedSubbundleπ_hom]
+  -- The module underlying `quotientSaturatedSubbundle` is the cokernel by definition.
   exact inferInstanceAs (Epi (Limits.cokernel.π _))
 
 /-- The saturated subbundle of `W` maps to zero in the quotient by it. -/
