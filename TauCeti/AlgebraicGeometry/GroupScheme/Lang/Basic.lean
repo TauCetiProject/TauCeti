@@ -162,6 +162,11 @@ Frobenius. -/
 noncomputable def langKernel : Grp (Over (Spec (CommRingCat.of k))) :=
   kernel ((CommGrp.forget₂Grp _).map (langMap k a ha G))
 
+/-- The kernel of the Lang map is the kernel of the Lang map as a homomorphism of group objects. -/
+theorem langKernel_eq_kernel :
+    langKernel k a ha G = kernel ((CommGrp.forget₂Grp _).map (langMap k a ha G)) :=
+  (rfl)
+
 /-- The inclusion of the kernel of the Lang map into `G`, a morphism of `Over (Spec k)`. -/
 noncomputable def langKernelι : (langKernel k a ha G).X ⟶ G.X :=
   (kernel.ι ((CommGrp.forget₂Grp _).map (langMap k a ha G))).hom.hom
