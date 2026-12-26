@@ -17,7 +17,8 @@ Let `H` be a commutative bialgebra over `R`, let `A` be a commutative `H`-comodu
 coactions.
 
 For the affine monoid scheme `G = Spec H` that acts on `X = Spec A`, this says that the
-passage from representations of `G` to equivariant bundles on `X` commutes with tensor products.
+passage from representations of `G` to `G`-equivariant quasi-coherent modules on `X` commutes with
+tensor products.
 
 ## Main definitions
 

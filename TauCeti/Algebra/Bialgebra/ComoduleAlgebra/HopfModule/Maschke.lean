@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Free
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Free.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Integral
 public import TauCeti.Algebra.HopfAlgebra.Integral.Sweedler
 
