@@ -1077,21 +1077,6 @@ theorem isZero_reducedSingularHomologyFunctor_two_sphere_euclideanSpace_fin_four
 
 end ThreeSphere
 
-section UnitCircle
-
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{0} C] [Abelian C] (R : C)
-
-/-- The unit circle `Circle` of `ℂ` has no singular homology in degrees `k ≥ 2`. -/
-theorem isZero_singularHomology_circle_of_two_le {k : ℕ} (hk : 2 ≤ k) :
-    IsZero (((AlgebraicTopology.singularHomologyFunctor C k).obj R).obj (TopCat.of Circle)) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have h := isZero_reducedSingularHomologyFunctor_sphere_of_ne R (E := ℂ) (n := 1) (k := k + 2)
-    Complex.finrank_real_complex (by lia)
-  exact (h.of_iso ((reducedSingularHomologySuccIso R (k + 1)).app _).symm).of_iso
-    (Circle.homeomorphSphere.toHomotopyEquiv.singularHomologyIso R (k + 2))
-
-end UnitCircle
-
 end TauCeti
 
 namespace ModuleCat
@@ -1267,16 +1252,30 @@ end ContinuousMap.HomotopyEquiv
 
 namespace TauCeti
 
-/-- The homology of the circle in the degrees `0` and `1` is the coefficient ring. -/
-lemma nonempty_singularHomology_circle_iso (R : Type) [Ring R] {q : ℕ} (hq : q ≤ 1) :
-    Nonempty (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) q).obj
-      (ModuleCat.of R R)).obj (_root_.TopCat.of (sphere (0 : ℂ) 1)) ≅ ModuleCat.of R R) := by
-  have : PathConnectedSpace (sphere (0 : ℂ) 1) :=
-    pathConnectedSpace_sphere_of_finrank_eq (n := 0) Complex.finrank_real_complex 0 zero_le_one
+section UnitCircle
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{0} C] [Abelian C] (R : C)
+
+/-- The unit circle `Circle` of `ℂ` has no singular homology in degrees `k ≥ 2`. -/
+theorem isZero_singularHomology_circle_of_two_le {k : ℕ} (hk : 2 ≤ k) :
+    IsZero (((AlgebraicTopology.singularHomologyFunctor C k).obj R).obj (TopCat.of Circle)) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  have h := isZero_reducedSingularHomologyFunctor_sphere_of_ne R (E := ℂ) (n := 1) (k := k + 2)
+    Complex.finrank_real_complex (by lia)
+  exact (h.of_iso ((reducedSingularHomologySuccIso R (k + 1)).app _).symm).of_iso
+    (Circle.homeomorphSphere.toHomotopyEquiv.singularHomologyIso R (k + 2))
+
+/-- The singular homology of the unit circle in degrees zero and one is isomorphic to the
+coefficient object. -/
+lemma nonempty_singularHomology_circle_iso {q : ℕ} (hq : q ≤ 1) :
+    Nonempty (((AlgebraicTopology.singularHomologyFunctor C q).obj R).obj
+      (TopCat.of Circle) ≅ R) := by
   interval_cases q
-  · exact ⟨asIso ((_root_.TopCat.of (sphere (0 : ℂ) 1)).singularHomology₀ε (ModuleCat.of R R))⟩
-  · exact ⟨(ContinuousMap.HomotopyEquiv.refl _).singularHomologySphereIso (ModuleCat.of R R)
+  · exact ⟨asIso ((TopCat.of Circle).singularHomology₀ε R)⟩
+  · exact ⟨Circle.homeomorphSphere.toHomotopyEquiv.singularHomologySphereIso R
       Complex.finrank_real_complex le_rfl⟩
+
+end UnitCircle
 
 section BettiNumber
 

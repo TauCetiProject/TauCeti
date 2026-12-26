@@ -24,6 +24,9 @@ indexing `E^r_{k,q}`, with `E¹_{k,q} = Hq+k(p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹); R)
   `E¹_{0,q} ≅ Hq(p⁻¹(x₀); R)` (`TauCeti.TopCat.sphereSerreSpectralSequenceFirstPageXIsoPole`) while,
   for a Serre fibration, `E¹_{n,q} ≅ Hq(p⁻¹(x₁); R)`
   (`TauCeti.TopCat.sphereSerreSpectralSequenceFirstPageXIsoTopCell`);
+* for a Serre fibration over `S²` whose fibres at the two cell centres have no homology in
+  degrees `≥ 2`, every page is supported at the four positions `(0,0)`, `(0,1)`, `(2,0)`, `(2,1)`
+  (`TauCeti.TopCat.isZero_sphereTwoSerreSpectralSequence_page_X_of_fiber`);
 * a differential `d^r` moves `r` columns to the left (`ComplexShape.snd_eq_of_up'_rel`), so before
   the page `n + 1` the differentials join the two columns only to empty columns
   (`TauCeti.TopCat.isZero_sphereSerreSpectralSequence_page_two_X_of_rel`), and the two columns
@@ -451,8 +454,9 @@ section SphereTwo
 variable {Y : _root_.TopCat.{0}}
   {g : Y ⟶ _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)}
 
-/-- Over the two-sphere only four positions can survive if the fibres over the two
-cell centres have no homology above degree one. -/
+/-- For a Serre fibration over `S²` whose fibres over the two cell centres have no homology
+in degrees `≥ 2`, every page vanishes away from the classical positions `(0,0)`, `(0,1)`,
+`(2,0)`, `(2,1)`, which are `(1,-1)`, `(0,-1)`, `(-3,1)`, `(-4,1)` in Mathlib's indexing. -/
 theorem isZero_sphereTwoSerreSpectralSequence_page_X_of_fiber (K : Type) [Ring K]
     (hg : serreFibrations g)
     (hzero : ∀ x ∈ ({spherePolePoint (rfl : Fintype.card (Fin 3) = 2 + 1),

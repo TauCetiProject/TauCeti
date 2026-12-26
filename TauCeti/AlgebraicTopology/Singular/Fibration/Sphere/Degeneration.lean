@@ -11,8 +11,9 @@ import TauCeti.AlgebraicTopology.Singular.FilteredSpace.PermanentCycle
 /-!
 # Degeneration of the Serre spectral sequence over a sphere
 
-Let `p : E ⟶ Sⁿ` be a map, and `F = p⁻¹(x₀)` its fibre over the pole. The Serre spectral sequence of
-For `n ≥ 1`, `p` over the CW structure of `Sⁿ` with one `0`-cell and one `n`-cell has
+Let `p : E ⟶ Sⁿ` be a map, and `F = p⁻¹(x₀)` its fibre over the pole.
+For `n ≥ 1`, the Serre spectral sequence of `p` over the CW structure of `Sⁿ` with one `0`-cell
+and one `n`-cell has
 the two columns `0` and `n`, so its only differentials that can be nonzero are the transgressions
 `dⁿ : Eⁿ_{n,q} ⟶ Eⁿ_{0,q+n-1}` (in the classical homological indexing). If the inclusion of `F` in
 `E` is injective on homology, these vanish too, and the spectral sequence degenerates at the first

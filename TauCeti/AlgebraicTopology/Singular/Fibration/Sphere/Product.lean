@@ -178,8 +178,9 @@ in Mathlib's indexing, every page is the coefficient ring. The second page is th
 theorem nonempty_sphere2ProdCircleSerreSpectralSequence_page_X_iso (r : ℤ) (hr : 2 ≤ r)
     (pq : ℤ × ℤ) (hpq : pq ∈ ({(1, -1), (0, -1), (-3, 1), (-4, 1)} : Set (ℤ × ℤ))) :
     Nonempty (((sphere2ProdCircleSerreSpectralSequence R).page r).X pq ≅ ModuleCat.of R R) := by
-  have h₀ := nonempty_singularHomology_circle_iso R zero_le_one
-  have h₁ := nonempty_singularHomology_circle_iso R le_rfl
+  let e := Circle.homeomorphSphere.symm.toHomotopyEquiv.singularHomologyIso (ModuleCat.of R R)
+  have h₀ := (nonempty_singularHomology_circle_iso (ModuleCat.of R R) zero_le_one).map (e 0 ≪≫ ·)
+  have h₁ := (nonempty_singularHomology_circle_iso (ModuleCat.of R R) le_rfl).map (e 1 ≪≫ ·)
   simp only [mem_insert_iff, mem_singleton_iff] at hpq
   rcases hpq with rfl | rfl | rfl | rfl
   · exact h₀.map (sphereProdSerreSpectralSequencePageXIsoPole (n := 2) rfl _ R (by lia)
