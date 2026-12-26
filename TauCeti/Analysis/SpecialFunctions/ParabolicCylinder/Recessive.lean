@@ -74,28 +74,19 @@ private theorem exists_norm_parabolicCylinderU_le {a : ℂ} (ha : -1 / 2 < a.re)
     rw [← norm_exp_ofReal]
     push_cast
     rfl
-  rw [parabolicCylinderU_eq_integral ha, norm_mul, norm_div, hexp, div_eq_mul_inv, mul_comm,
-    mul_comm (Real.exp _), ← mul_assoc, mul_comm (‖Gamma _‖⁻¹)]
-  gcongr
-  refine norm_integral_le_of_norm_le hint ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-  have h := norm_cpow_mul_cexp_neg_mul_sq_sub_mul (1 / 2) (a - 1 / 2) x ht
-  rw [show -(t : ℂ) ^ 2 / 2 - x * t = -(1 / 2) * (t : ℂ) ^ 2 - x * t by ring, h]
-  have : 0 ≤ x * t := by positivity
-  norm_num
-  gcongr
-  linarith
-
-/-- `x e^{−d x²} = O(e^{−c x²})` as `x → +∞`, for `c < d`. -/
-private theorem isBigO_mul_exp_neg_mul_sq {c d : ℝ} (hcd : c < d) :
-    (fun x : ℝ => x * Real.exp (-d * x ^ 2)) =O[atTop] fun x => Real.exp (-c * x ^ 2) := by
-  have h : (fun x : ℝ => x * Real.exp (-(d - c) * x ^ 2)) =O[atTop] (1 : ℝ → ℝ) :=
-    .of_bound _ (.of_forall fun x => by
-      simpa using abs_pow_mul_exp_neg_mul_sq_le (sub_pos.2 hcd) 1 x)
-  refine (h.mul (isBigO_refl (fun x : ℝ => Real.exp (-c * x ^ 2)) atTop)).congr
-    (fun x => ?_) fun x => one_mul _
-  rw [mul_assoc, ← Real.exp_add]
-  ring_nf
+  have hle : ‖∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (a - 1 / 2) * cexp (-(t : ℂ) ^ 2 / 2 - x * t)‖ ≤
+      ∫ t in Ioi (0 : ℝ), t ^ (a.re - 1 / 2) * Real.exp (-(1 / 2) * t ^ 2 - 0 * t) := by
+    refine norm_integral_le_of_norm_le hint ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+    have hhalf : (1 / 2 : ℂ).re = 1 / 2 := by norm_num
+    rw [show -(t : ℂ) ^ 2 / 2 - x * t = -(1 / 2) * (t : ℂ) ^ 2 - x * t by ring,
+      norm_cpow_mul_cexp_neg_mul_sq_sub_mul (1 / 2) (a - 1 / 2) x ht, sub_re, hhalf, ofReal_re]
+    gcongr
+  rw [parabolicCylinderU_eq_integral ha, norm_mul, norm_div, hexp]
+  calc Real.exp (-x ^ 2 / 4) / ‖Gamma (1 / 2 + a)‖ * _
+      ≤ Real.exp (-x ^ 2 / 4) / ‖Gamma (1 / 2 + a)‖ *
+          ∫ t in Ioi (0 : ℝ), t ^ (a.re - 1 / 2) * Real.exp (-(1 / 2) * t ^ 2 - 0 * t) := by gcongr
+    _ = _ := by ring
 
 /-- **Gaussian decay of `U`**: for every complex `a` and every `c < ¼`,
 `U(a, x) = o(e^{−c x²})` as `x → +∞` along the real axis. -/
@@ -123,7 +114,10 @@ theorem isLittleO_parabolicCylinderU_exp_neg_mul_sq (a : ℂ) {c : ℝ} (hc : c 
       linear_combination -h
     have hx : (fun x : ℝ => (x : ℂ)) =O[atTop] fun x : ℝ => x :=
       isBigO_of_le _ fun x => by simp
-    exact (((hx.mul_isLittleO h₁).trans_isBigO (isBigO_mul_exp_neg_mul_sq hcd)).add
+    have hexp : (fun x : ℝ => x * Real.exp (-d * x ^ 2)) =O[atTop]
+        fun x => Real.exp (-c * x ^ 2) := by
+      simpa using isBigO_pow_mul_exp_neg_mul_sq hcd 1 atTop
+    exact (((hx.mul_isLittleO h₁).trans_isBigO hexp).add
       (h₂.const_mul_left _)).congr_left fun x => (hrec x).symm
 
 /-- `U(a, x) → 0` as `x → +∞` along the real axis, for every complex `a`. -/

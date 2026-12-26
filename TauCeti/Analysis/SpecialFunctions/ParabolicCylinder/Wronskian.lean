@@ -30,6 +30,8 @@ parameter `∓ i a` (Whittaker–Watson §16.51, p. 347).
 ## Main results
 
 * `TauCeti.wronskian_eq_of_weber_ode`: the Wronskian of two entire solutions is constant.
+* `TauCeti.wronskian_mul_eq_add_of_weber_ode`: the linear relation between three entire solutions,
+  with their Wronskians as coefficients.
 * `TauCeti.parabolicCylinderEven_mul_deriv_sub`: `u₁ u₂' − u₁' u₂ = 1`.
 * `TauCeti.eq_parabolicCylinderEven_add_parabolicCylinderOdd_of_wronskian`: a solution in terms
   of its Wronskians with `u₂` and `u₁` at any point.
@@ -65,7 +67,7 @@ open scoped Real
 
 namespace TauCeti
 
-variable {a : ℂ} {f g : ℂ → ℂ}
+variable {a : ℂ} {f g h : ℂ → ℂ}
 
 /-- **Abel's identity** for Weber's equation (DLMF 12.2.2): the Wronskian `f g' − f' g` of two
 entire solutions with the same parameter `a` takes the same value at any two points. -/
@@ -76,6 +78,21 @@ theorem wronskian_eq_of_weber_ode (hf : Differentiable ℂ f) (hg : Differentiab
   wronskian_eq_of_iteratedDeriv_eq_mul (q := fun z => z ^ 2 / 4 + a) isOpen_univ
     isPreconnected_univ hf.contDiff.contDiffOn (fun x _ => by rw [iteratedDeriv_eq_iterate, hf'])
     hg.contDiff.contDiffOn (fun x _ => by rw [iteratedDeriv_eq_iterate, hg']) (Set.mem_univ z)
+    (Set.mem_univ w)
+
+/-- Three entire solutions `f`, `g`, `h` of Weber's equation (DLMF 12.2.2) with the same parameter
+`a` satisfy `𝒲{g, h}(w) f(z) = 𝒲{f, h}(w) g(z) + 𝒲{g, f}(w) h(z)`, with the Wronskians
+`𝒲{f, g} = f g' − f' g` taken at any one point `w`. -/
+theorem wronskian_mul_eq_add_of_weber_ode (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
+    (hh : Differentiable ℂ h) (hf' : ∀ z, deriv^[2] f z = (z ^ 2 / 4 + a) * f z)
+    (hg' : ∀ z, deriv^[2] g z = (z ^ 2 / 4 + a) * g z)
+    (hh' : ∀ z, deriv^[2] h z = (z ^ 2 / 4 + a) * h z) (w z : ℂ) :
+    (g w * deriv h w - deriv g w * h w) * f z =
+      (f w * deriv h w - deriv f w * h w) * g z + (g w * deriv f w - deriv g w * f w) * h z :=
+  wronskian_mul_eq_add_of_iteratedDeriv_eq_mul (q := fun z => z ^ 2 / 4 + a) isOpen_univ
+    isPreconnected_univ hf.contDiff.contDiffOn (fun x _ => by rw [iteratedDeriv_eq_iterate, hf'])
+    hg.contDiff.contDiffOn (fun x _ => by rw [iteratedDeriv_eq_iterate, hg'])
+    hh.contDiff.contDiffOn (fun x _ => by rw [iteratedDeriv_eq_iterate, hh']) (Set.mem_univ z)
     (Set.mem_univ w)
 
 /-- **The Wronskian of the even and odd solutions** (Temme §7.3.3):
@@ -97,12 +114,9 @@ theorem eq_parabolicCylinderEven_add_parabolicCylinderOdd_of_wronskian (hf : Dif
         parabolicCylinderEven a z +
       (parabolicCylinderEven a w * deriv f w - deriv (parabolicCylinderEven a) w * f w) *
         parabolicCylinderOdd a z := by
-  have h₁ := wronskian_eq_of_weber_ode hf (differentiable_parabolicCylinderOdd a) hode
-    (deriv_deriv_parabolicCylinderOdd a) z w
-  have h₂ := wronskian_eq_of_weber_ode (differentiable_parabolicCylinderEven a) hf
-    (deriv_deriv_parabolicCylinderEven a) hode z w
-  linear_combination parabolicCylinderEven a z * h₁ + parabolicCylinderOdd a z * h₂ -
-    f z * parabolicCylinderEven_mul_deriv_sub a z
+  rw [← wronskian_mul_eq_add_of_weber_ode hf (differentiable_parabolicCylinderEven a)
+    (differentiable_parabolicCylinderOdd a) hode (deriv_deriv_parabolicCylinderEven a)
+    (deriv_deriv_parabolicCylinderOdd a) w z, parabolicCylinderEven_mul_deriv_sub, one_mul]
 
 /-- **Uniqueness** for Weber's equation (DLMF 12.2.2): every entire solution `f` with parameter
 `a` is `f(0) u₁(a, ·) + f'(0) u₂(a, ·)`. -/

@@ -137,13 +137,12 @@ theorem eq_parabolicCylinderU_add_parabolicCylinderV_of_wronskian {a : ℂ} {f :
         (parabolicCylinderU a w * deriv f w - deriv (parabolicCylinderU a) w * f w) /
           Real.sqrt (2 / π) * parabolicCylinderV a z := by
   have h : (Real.sqrt (2 / π) : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
-  have h₁ := wronskian_eq_of_weber_ode hf (differentiable_parabolicCylinderV a) hode
-    (deriv_deriv_parabolicCylinderV a) z w
-  have h₂ := wronskian_eq_of_weber_ode (differentiable_parabolicCylinderU a) hf
-    (deriv_deriv_parabolicCylinderU a) hode z w
-  rw [← h₁, ← h₂]
+  have hW := wronskian_mul_eq_add_of_weber_ode hf (differentiable_parabolicCylinderU a)
+    (differentiable_parabolicCylinderV a) hode (deriv_deriv_parabolicCylinderU a)
+    (deriv_deriv_parabolicCylinderV a) w z
+  rw [parabolicCylinderU_mul_deriv_parabolicCylinderV_sub] at hW
   field_simp
-  linear_combination -f z * parabolicCylinderU_mul_deriv_parabolicCylinderV_sub a z
+  linear_combination hW
 
 /-- **DLMF 12.2.11**: the Wronskian of `U(a, z)` and `U(a, −z)` is
 `𝒲{U(a, z), U(a, −z)} = √(2π)/Γ(½ + a)`, for all complex `a` and `z`; at the poles of

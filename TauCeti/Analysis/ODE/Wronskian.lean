@@ -44,6 +44,9 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
   preconnected open set is constant.
 * `TauCeti.wronskian_eq_of_iteratedDeriv_eq_mul`: the same for `C²` solutions, with the equation
   written with `iteratedDeriv 2` and the Wronskian with `deriv`.
+* `TauCeti.wronskian_mul_eq_add_of_iteratedDeriv_eq_mul`: for three `C²` solutions,
+  `𝒲{g, h} f = 𝒲{f, h} g + 𝒲{g, f} h` with the Wronskians `𝒲{u, w} = u w' - u' w` taken at any one
+  point, so two solutions with invertible Wronskian span all solutions.
 * `TauCeti.wronskian_eq_one_of_hasDerivAt`: the Wronskian of the fundamental pair is one.
 * `HasDerivAt.mul_wronskian`: Lagrange's identity `(p (f g' - f' g))' = f (p g')' - (p f')' g` at a
   point, for arbitrary twice differentiable `f` and `g`.
@@ -144,7 +147,7 @@ end FirstOrderTerm
 section RCLike
 
 variable {𝔸 : Type*} [RCLike 𝕜] [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸]
-  {q φ φ' ψ ψ' u w : 𝕜 → 𝔸} {s : Set 𝕜}
+  {q φ φ' ψ ψ' u w f g h : 𝕜 → 𝔸} {s : Set 𝕜}
 
 /-- The Wronskian `ψ φ' - φ ψ'` of two solutions of `f'' = q f` on a preconnected open set `s`
 of `ℝ` or `ℂ` is constant on `s`. -/
@@ -172,6 +175,21 @@ theorem wronskian_eq_of_iteratedDeriv_eq_mul (hs : IsOpen s) (hs' : IsPreconnect
     (fun t ht ↦ hwq t ht ▸ (hw.hasDerivAt_and_hasDerivAt_deriv hs ht).2)
     (fun t ht ↦ (hu.hasDerivAt_and_hasDerivAt_deriv hs ht).1)
     (fun t ht ↦ huq t ht ▸ (hu.hasDerivAt_and_hasDerivAt_deriv hs ht).2) hx hy
+
+/-- **Three solutions are linearly dependent, with Wronskians as coefficients.** For three solutions
+`f`, `g`, `h` of `w'' = q w`, `C²` on a preconnected open set `s`, and `x, y ∈ s`,
+`𝒲{g, h}(y) f(x) = 𝒲{f, h}(y) g(x) + 𝒲{g, f}(y) h(x)`, where `𝒲{u, w} = u w' - u' w`. -/
+theorem wronskian_mul_eq_add_of_iteratedDeriv_eq_mul (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hf : ContDiffOn 𝕜 2 f s) (hfq : ∀ x ∈ s, iteratedDeriv 2 f x = q x * f x)
+    (hg : ContDiffOn 𝕜 2 g s) (hgq : ∀ x ∈ s, iteratedDeriv 2 g x = q x * g x)
+    (hh : ContDiffOn 𝕜 2 h s) (hhq : ∀ x ∈ s, iteratedDeriv 2 h x = q x * h x) {x y : 𝕜}
+    (hx : x ∈ s) (hy : y ∈ s) :
+    (g y * deriv h y - deriv g y * h y) * f x =
+      (f y * deriv h y - deriv f y * h y) * g x + (g y * deriv f y - deriv g y * f y) * h x := by
+  rw [← wronskian_eq_of_iteratedDeriv_eq_mul hs hs' hg hgq hh hhq hx hy,
+    ← wronskian_eq_of_iteratedDeriv_eq_mul hs hs' hf hfq hh hhq hx hy,
+    ← wronskian_eq_of_iteratedDeriv_eq_mul hs hs' hg hgq hf hfq hx hy]
+  ring
 
 /-- The Wronskian `ψ φ' - φ ψ'` of the fundamental pair of solutions of `f'' = q f` at `a`, with
 `φ(a) = 0`, `φ'(a) = 1` and `ψ(a) = 1`, is identically one. The value `ψ'(a)` is irrelevant,

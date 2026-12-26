@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.ODE.Wronskian
 
 /-!
@@ -110,20 +111,15 @@ section Scalar
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q u u' v v' : ℝ → 𝕜}
 
-/-- For `Re c ≥ 0`, multiplication by `c` is accretive. -/
-private theorem inner_mul_self_nonneg {c : 𝕜} (hc : 0 ≤ RCLike.re c) (z : 𝕜) :
-    0 ≤ ⟪z, c * z⟫_ℝ := by
-  rw [real_inner_eq_re_inner 𝕜, ← smul_eq_mul, inner_smul_right, inner_self_eq_norm_sq_to_K,
-    ← RCLike.ofReal_pow, RCLike.re_mul_ofReal]
-  positivity
-
 /-- If `Re q ≥ 0` near `+∞`, then a solution `u` of `w'' = q w` is either bounded near `+∞` or
 satisfies `‖u‖ → +∞`. -/
 theorem isBigO_one_or_tendsto_norm_atTop_of_hasDerivAt_mul
     (hq : ∀ᶠ x in atTop, 0 ≤ RCLike.re (q x)) (hu : ∀ᶠ x in atTop, HasDerivAt u (u' x) x)
     (hu' : ∀ᶠ x in atTop, HasDerivAt u' (q x * u x) x) :
     u =O[atTop] (1 : ℝ → ℝ) ∨ Tendsto (fun x => ‖u x‖) atTop atTop :=
-  isBigO_one_or_tendsto_norm_atTop hu hu' (hq.mono fun x hx => inner_mul_self_nonneg hx (u x))
+  isBigO_one_or_tendsto_norm_atTop hu hu' <| hq.mono fun x hx => by
+    rw [RCLike.real_inner_mul_self_right]
+    positivity
 
 /-- The Cauchy–Schwarz bound for a Wronskian. -/
 private theorem norm_mul_sub_mul_sq_le {a b : 𝕜} {C D : ℝ} (ha : ‖a‖ ≤ C) (hb : ‖b‖ ≤ D)
@@ -171,7 +167,8 @@ theorem eventually_wronskian_eq_zero_of_isBigO_one (hq : ∀ᶠ x in atTop, 0 �
       (.of_forall fun x => by simpa using (hasDerivAt_id x).const_mul c) ?_
       (tendsto_id.const_mul_atTop hc)
     filter_upwards [hlow, hq] with x hx hqx
-    linarith [inner_mul_self_nonneg hqx (u x), inner_mul_self_nonneg hqx (v x)]
+    rw [RCLike.real_inner_mul_self_right, RCLike.real_inner_mul_self_right]
+    linarith [mul_nonneg hqx (sq_nonneg ‖u x‖), mul_nonneg hqx (sq_nonneg ‖v x‖)]
   have hsum : Tendsto (fun x => ‖u x‖ ^ 2 + ‖v x‖ ^ 2) atTop atTop :=
     tendsto_atTop_atTop_of_hasDerivAt_le
       ((hu.and hv).mono fun x hx => hx.1.norm_sq.add hx.2.norm_sq) (.of_forall hasDerivAt_id)

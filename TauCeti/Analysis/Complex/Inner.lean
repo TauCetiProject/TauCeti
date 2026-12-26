@@ -31,11 +31,19 @@ read in the rotated coordinate `w = conj ζ * z`.
   `⟪i x, y⟫_ℝ = -⟪x, i y⟫_ℝ`.
 * `Complex.real_inner_mul_self_left`, `Complex.real_inner_mul_self_right` --
   `⟪z u, u⟫_ℝ = ⟪u, z u⟫_ℝ = Re z ‖u‖²`.
+* `RCLike.real_inner_mul_self_right` -- the same identity `⟪u, z u⟫_ℝ = re z ‖u‖²` over any
+  `RCLike` field.
 * `Real.inner_ofReal_I_mul_ofReal` -- `⟪x, i y⟫_ℝ = 0` for real `x`, `y`: the real line is
   orthogonal to its rotation by `i`.
 -/
 
 public section
+
+/-- In an `RCLike` field, the real inner product of `u` with `z * u` is `re z * ‖u‖ ^ 2`. -/
+theorem RCLike.real_inner_mul_self_right {𝕜 : Type*} [RCLike 𝕜] (z u : 𝕜) :
+    inner ℝ u (z * u) = RCLike.re z * ‖u‖ ^ 2 := by
+  rw [real_inner_eq_re_inner 𝕜, ← smul_eq_mul, inner_smul_right, inner_self_eq_norm_sq_to_K,
+    ← RCLike.ofReal_pow, RCLike.re_mul_ofReal]
 
 namespace Complex
 
