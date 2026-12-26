@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Distribution.Graph
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Hom
 public import TauCeti.Analysis.ODE.Maximal
+import TauCeti.Geometry.Manifold.Distribution.Transverse
 import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
@@ -18,10 +19,13 @@ the first projection. A family `A : E × F → (E →L[𝕜] F)` of linear maps 
 distribution `p ↦ {(v, A p v) | v : E}` (`TauCeti.graphDistribution`). It is a complement of the
 vertical space `0 × F` at every point, so for a `C^n` family `A` it is a `C^n` Ehresmann
 connection on the first projection (`TauCeti.isEhresmannConnection_graphDistribution`), and its
-horizontal lift of `v` at `p` is `(v, A p v)` (`TauCeti.horizontalLift_graphDistribution`). A
-tangent vector `w` at `p` is horizontal exactly when `w.2 = A p w.1`, so a curve `t ↦ (γ t, y t)`
-is horizontal exactly when `y' = A (γ, y) γ'`: this is the coordinate form `dy = A (x, y) dx` of a
-connection on a fibred manifold.
+horizontal lift of `v` at `p` is `(v, A p v)` (`TauCeti.horizontalLift_graphDistribution`). For
+`E` finite-dimensional these are all the Ehresmann connections on the first projection: a
+distribution of rank `dim E` meeting `0 × F` only in `0` is a graph distribution, of a `C^n` family
+when it is `C^n` (`TauCeti.isEhresmannConnection_fst_iff`). A tangent vector `w` at `p` is
+horizontal exactly when `w.2 = A p w.1`, so a curve `t ↦ (γ t, y t)` is horizontal exactly when
+`y' = A (γ, y) γ'`: this is the coordinate form `dy = A (x, y) dx` of a connection on a fibred
+manifold.
 
 The family `A = 0` gives the **product connection**, with horizontal spaces `E × 0`: its
 horizontal lifts keep the fibre coordinate fixed. Products `(b, y) ↦ (g b, ψ y)` of differentiable
@@ -46,6 +50,9 @@ product connection the maximal lift is constant.
 
 * `TauCeti.isEhresmannConnection_graphDistribution`: a `C^n` graph distribution is a `C^n`
   Ehresmann connection on the first projection `E × F → E`.
+* `TauCeti.isEhresmannConnection_fst_iff`: for `E` finite-dimensional, the `C^n` Ehresmann
+  connections on the first projection `E × F → E` are the graph distributions of the `C^n`
+  families `E × F → (E →L[𝕜] F)`.
 * `TauCeti.horizontalLift_graphDistribution`: its horizontal lift of `v` at `p` is `(v, A p v)`.
 * `TauCeti.isEhresmannConnectionHom_prodMap_graphDistribution_zero`: product maps are morphisms
   of product connections.
@@ -110,6 +117,22 @@ theorem isEhresmannConnection_graphDistribution [FiniteDimensional 𝕜 E] {n : 
     rw [mfderiv_fst_eq]
     exact Prod.fst_surjective
   isContMDiffDistribution := isContMDiffDistribution_graphDistribution hA
+
+/-- **Ehresmann connections on a product are graph connections.** For `E` finite-dimensional, a
+distribution `D` on `E × F` is a `C^n` Ehresmann connection on the first projection `E × F → E`
+exactly when it is the graph distribution `p ↦ {(v, A p v) | v : E}` of a `C^n` family
+`A : E × F → (E →L[𝕜] F)`. -/
+theorem isEhresmannConnection_fst_iff [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] {n : ℕ∞ω}
+    {D : E × F → Submodule 𝕜 (E × F)} :
+    IsEhresmannConnection 𝓘(𝕜, E × F) 𝓘(𝕜, E) n Prod.fst D ↔
+      ∃ A : E × F → E →L[𝕜] F, ContDiff 𝕜 n A ∧ D = graphDistribution A := by
+  refine ⟨fun hD ↦ ?_, fun ⟨A, hA, hDA⟩ ↦ hDA ▸ isEhresmannConnection_graphDistribution hA⟩
+  obtain ⟨A, hA, hDA⟩ := exists_contDiffOn_eq_graphDistribution (V := univ)
+    (fun p _ ↦ by
+      obtain ⟨U, hU, hpU, X, hX⟩ := isContMDiffDistribution_iff.1 hD.isContMDiffDistribution p
+      exact ⟨U, hU.mem_nhds hpU, X, hX⟩)
+    (fun (p : E × F) _ ↦ mfderiv_fst_eq (𝕜 := 𝕜) p ▸ (hD.isCompl_ker p).disjoint)
+  exact ⟨A, contDiffOn_univ.1 hA, funext fun p ↦ hDA p (mem_univ p)⟩
 
 /-- The horizontal lift of the graph connection of `A` sends `v` at `p` to `(v, A p v)`. -/
 @[simp]
