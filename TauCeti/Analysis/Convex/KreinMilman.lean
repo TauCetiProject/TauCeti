@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.KreinMilman
+public import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.Convex.Extreme
+import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -30,6 +33,11 @@ extreme points; the converse says that the closure of the extreme points is the 
 whose closed convex hull is the given set. In representation theory it shows that an extreme point
 of a compact convex set of positive-definite functions, approximated by convex combinations of a
 family of such functions, is approximated by single members of the family.
+
+An upper semicontinuous function on a compact convex set has continuous affine majorants whose
+values at a given extreme point are arbitrarily close to that of the function
+(`IsCompact.exists_affine_ge_of_mem_extremePoints`). At a point that is not extreme this fails for
+every strictly convex function.
 
 ## References
 
@@ -125,5 +133,50 @@ theorem extremePoints_closure_convexHull_subset_closure {F : Set E}
   obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (extremePoints_convexHull_subset
     (inter_extremePoints_subset_extremePoints_of_subset hDC' ⟨hxD, hx⟩))
   exact hUW (hDT y hxy) (by simpa using htK y hy)
+
+/-- **Affine majorants at an extreme point.** Let `f` be an upper semicontinuous function on a
+compact convex set `s` and `x` an extreme point of `s`. For every `a > f x` there is a continuous
+affine function `l + c` with `f ≤ l + c` on `s` and `l x + c = a`. In other words the upper envelope
+of `f`, the infimum of its continuous affine majorants, agrees with `f` at the extreme points of
+`s`. -/
+theorem _root_.IsCompact.exists_affine_ge_of_mem_extremePoints (hs : IsCompact s)
+    (hsc : Convex ℝ s) {f : E → ℝ} (hf : UpperSemicontinuousOn f s) {x : E}
+    (hx : x ∈ s.extremePoints ℝ) {a : ℝ} (ha : f x < a) :
+    ∃ (l : StrongDual ℝ E) (c : ℝ), (∀ y ∈ s, f y ≤ l y + c) ∧ l x + c = a := by
+  have hxs : x ∈ s := hx.1
+  obtain ⟨z, -, hz⟩ := hf.exists_isMaxOn ⟨x, hxs⟩ hs
+  -- `G` is the part of the hypograph of `max f (f x)` above the height `f x`. It is compact.
+  set G : Set (E × ℝ) := {p | p.1 ∈ s ∧ f x ≤ p.2 ∧ (p.2 ≤ f p.1 ∨ p.2 ≤ f x)}
+  have hGs : G ⊆ s ×ˢ Icc (f x) (f z) := by
+    rintro ⟨y, r⟩ ⟨hy, hr, h⟩
+    exact ⟨hy, hr, h.elim (fun h ↦ h.trans (hz hy)) (fun h ↦ h.trans (hz hxs))⟩
+  have hcomp : IsCompact (s ×ˢ Icc (f x) (f z)) := hs.prod isCompact_Icc
+  have hGclosed : IsClosed G := by
+    have h₁ := (upperSemicontinuousOn_iff_isClosed_hypograph hs.isClosed).1 hf
+    have h₂ : IsClosed (s ×ˢ Iic (f x)) := hs.isClosed.prod isClosed_Iic
+    have h₃ : IsClosed {p : E × ℝ | f x ≤ p.2} := isClosed_le continuous_const continuous_snd
+    convert (h₁.union h₂).inter h₃ using 1
+    ext p
+    simp only [G, mem_ofPred_eq, mem_inter_iff, mem_union, mem_prod, mem_Iic]
+    tauto
+  have hCs : closure (convexHull ℝ G) ⊆ s ×ˢ Icc (f x) (f z) :=
+    closure_minimal (convexHull_min hGs (hsc.prod (convex_Icc _ _))) hcomp.isClosed
+  have hC : IsCompact (closure (convexHull ℝ G)) := hcomp.of_isClosed_subset isClosed_closure hCs
+  have hxG : (x, f x) ∈ G := ⟨hxs, le_rfl, Or.inr le_rfl⟩
+  -- The highest point `(x, r)` of the closed convex hull over `x` is extreme, so it lies in `G`.
+  obtain ⟨⟨x', r⟩, ⟨hrC, rfl⟩, hr⟩ := (hC.inter_right
+    (isClosed_singleton.preimage continuous_fst : IsClosed {p : E × ℝ | p.1 = x})).exists_isMaxOn
+      ⟨(x, f x), subset_closure (subset_convexHull ℝ G hxG), rfl⟩ continuousOn_snd
+  have hrG : (x', r) ∈ G := by
+    have h := extremePoints_closure_convexHull_subset_closure hC
+      (mk_mem_extremePoints_of_forall_le hx (fun p hp ↦ (hCs hp).1) hrC fun t ht ↦ hr ⟨ht, rfl⟩)
+    rwa [hGclosed.closure_eq] at h
+  have hrle : r ≤ f x' := hrG.2.2.elim id id
+  -- So `(x, a)` is not in the closed convex hull.
+  have hGC : G ⊆ closure (convexHull ℝ G) := (subset_convexHull ℝ G).trans subset_closure
+  obtain ⟨l, c, hl, hlx⟩ := (convex_convexHull ℝ G).closure.exists_forall_snd_le_of_notMem
+    isClosed_closure (hGC hxG) ha fun h ↦ (ha.trans_le (hr ⟨h, rfl⟩ : a ≤ r)).not_ge hrle
+  exact ⟨l, c, fun y hy ↦ (le_max_left _ (f x')).trans
+    (hl (y, max (f y) (f x')) (hGC ⟨hy, le_max_right _ _, le_max_iff.1 le_rfl⟩)), hlx⟩
 
 end TauCeti

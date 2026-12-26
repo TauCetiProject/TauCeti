@@ -81,6 +81,9 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 * `Convex.exists_pos_weights_of_isUpperSet`: a closed convex upper set of vectors `ι → ℝ`, `ι`
   finite, that is bounded below is strictly separated from each point outside it by a functional
   with positive coefficients.
+* `Convex.exists_forall_snd_le_of_notMem`: a closed convex set `C ⊆ E × ℝ`, with `E` a real locally
+  convex space, lies below the graph of a continuous affine function through any point `(x, a) ∉ C`
+  that is above some point `(x, b)` of `C`.
 
 ## References
 
@@ -495,3 +498,32 @@ theorem Convex.exists_pos_weights_of_isUpperSet {ι : Type*} [Fintype ι] {U : S
     have h₂ : η * M ≤ η * ∑ i, v i :=
       mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hm hv i) hη.le
     linarith [hφU v hv]
+
+/-- **Non-vertical separation.** Let `C` be a closed convex subset of `E × ℝ`, for a real locally
+convex space `E`. If `(x, a) ∉ C` lies above a point `(x, b)` of `C`, then some continuous affine
+function `l + c` with value `a` at `x` lies above `C`. -/
+theorem Convex.exists_forall_snd_le_of_notMem {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
+    {C : Set (E × ℝ)} (hC : Convex ℝ C) (hCc : IsClosed C) {x : E} {a b : ℝ} (hb : (x, b) ∈ C)
+    (hba : b < a) (ha : (x, a) ∉ C) :
+    ∃ (l : StrongDual ℝ E) (c : ℝ), (∀ p ∈ C, p.2 ≤ l p.1 + c) ∧ l x + c = a := by
+  obtain ⟨L, u, hLC, hLa⟩ := geometric_hahn_banach_closed_point hC hCc ha
+  replace hLC (p : E × ℝ) (hp : p ∈ C) : L p < L (x, a) := (hLC p hp).trans hLa
+  set m : ℝ := L (0, 1)
+  have hL (y : E) (t : ℝ) : L (y, t) = L (y, 0) + t * m := by
+    rw [show (y, t) = (y, (0 : ℝ)) + t • ((0 : E), (1 : ℝ)) by simp, map_add, map_smul, smul_eq_mul]
+  -- The separating hyperplane is not vertical.
+  have hm : 0 < m := by
+    have h := hLC _ hb
+    rw [hL x b, hL x a] at h
+    nlinarith
+  refine ⟨-(m⁻¹ • L.comp (.inl ℝ E ℝ)), a + m⁻¹ * L (x, 0), fun ⟨y, t⟩ hp ↦ ?_, by simp⟩
+  have h := hLC _ hp
+  rw [hL y t, hL x a] at h
+  have key : t ≤ m⁻¹ * (L (x, 0) + a * m - L (y, 0)) := by
+    rw [le_inv_mul_iff₀ hm]
+    linarith
+  have hexp : m⁻¹ * (L (x, 0) + a * m - L (y, 0)) = -(m⁻¹ * L (y, 0)) + (a + m⁻¹ * L (x, 0)) := by
+    field_simp
+    ring
+  simpa [hexp] using key
