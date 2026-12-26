@@ -11,6 +11,7 @@ import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ComplexEmbed
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Cardinality
 import TauCeti.NumberTheory.Padics.RatCast
 
@@ -115,10 +116,9 @@ theorem exists_isIntegral_pow_mul_iff_forall_norm_algHom_le_one {l : ℕ} (hl : 
   constructor
   · rintro ⟨n, hn⟩ p _ hp ι
     -- `ι (lⁿ x)` is integral, so has norm at most `1`, and `l` has norm `1` away from `l`.
-    have hl1 : ‖(l : PadicAlgCl p)‖ = 1 := by
-      rw [← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)), PadicAlgCl.norm_extends,
-        Padic.norm_natCast_eq_one_iff, Nat.coprime_primes Fact.out hl]
-      exact hp
+    have hl1 : ‖(l : PadicAlgCl p)‖ = 1 :=
+      norm_natCast_eq_one_of_not_dvd (p := p) fun h ↦
+        hp ((Nat.prime_dvd_prime_iff_eq Fact.out hl).mp h)
     simpa [hl1] using IsUltrametricDist.norm_le_one_of_isIntegral (fun y k _ ↦ norm_pow y k)
       (hn.map (ι.restrictScalars ℤ))
   · intro h
