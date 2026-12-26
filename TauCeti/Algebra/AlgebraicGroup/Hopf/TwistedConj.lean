@@ -39,6 +39,8 @@ the induced maps are homomorphisms.
   cocommutative, with the projection `AlgHom.TwistedConjClasses.mkHom σ` and the induced
   homomorphisms `AlgHom.TwistedConjClasses.mapDomainHom σ φ`.
 * `AlgHom.TwistedConjGroupoid.mapDomain σ φ`: the functor on groupoids induced by `φ`.
+* `AlgHom.TwistedConjGroupoid.congrValue e he`: the equivalence of groupoids induced by an
+  isomorphism `e` of value algebras.
 
 ## References
 
@@ -183,6 +185,38 @@ a faithful functor. -/
 theorem faithful_mapDomain {φ : H →ₐc[R] H'} (hφ : Function.Surjective φ) :
     (mapDomain σ φ).Faithful :=
   faithful_map _ _ (BialgHom.mapDomain_injective_of_surjective φ hφ)
+
+variable {σ} {B : Type*} [CommSemiring B] [Algebra R B] {τ : B →ₐ[R] B}
+
+/-- An isomorphism `e : A ≃ₐ[R] B` of value algebras that intertwines `σ` with `τ` induces an
+equivalence from the groupoid of `σ`-twisted conjugation of the `A`-valued points to that of
+`τ`-twisted conjugation of the `B`-valued points. -/
+noncomputable def congrValue (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) :
+    σ.TwistedConjGroupoid H ≌ τ.TwistedConjGroupoid H :=
+  congr e.mapValueMulEquiv <| MonoidHom.ext fun b ↦ by
+    simpa only [mapValue_comp, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+      AlgEquiv.mapValueMulEquiv_apply] using DFunLike.congr_fun (congrArg (mapValue (H := H)) he) b
+
+/-- The equivalence induced by an isomorphism of value algebras is the functor induced by its
+action on points. -/
+@[simp]
+theorem congrValue_functor (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) :
+    (congrValue (H := H) e he).functor = map (mapValue (H := H) (e : A →ₐ[R] B))
+      (by rw [← mapValue_comp, he, mapValue_comp]) :=
+  (congr_functor _ _).trans <|
+    map_congr (MonoidHom.ext e.mapValueMulEquiv_apply) _ _
+
+/-- The inverse of the equivalence induced by an isomorphism of value algebras is the functor
+induced by the action of the inverse isomorphism on points. -/
+@[simp]
+theorem congrValue_inverse (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) :
+    (congrValue (H := H) e he).inverse = map (mapValue (H := H) (e.symm : B →ₐ[R] A))
+      (by rw [← mapValue_comp, e.symm_comp_eq_comp_symm_iff.2 he, mapValue_comp]) :=
+  (congr_inverse _ _).trans <|
+    map_congr (MonoidHom.ext e.mapValueMulEquiv_symm_apply) _ _
 
 end TwistedConjGroupoid
 
