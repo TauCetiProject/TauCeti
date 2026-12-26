@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.AdicCompletion.PolynomialApproximation
 public import TauCeti.RingTheory.Ideal.IsAugmentation
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.RingTheory.Ideal.Quotient.Defs
-import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Evaluation of jets along a principal ideal

@@ -14,6 +14,7 @@ import TauCeti.RingTheory.AdicCompletion.SaturatedExtension
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 import TauCeti.RingTheory.Ideal.ApproxKernel
 import TauCeti.RingTheory.Regular.PrimePair
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Fontaine's map `θ` on `B⁺_max`: surjectivity and kernel
@@ -294,8 +295,8 @@ theorem theta_surjective (hsurj : Function.Surjective (fontaineTheta A p)) :
 theorem ker_theta (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε}) :
     RingHom.ker (theta p ε hξ hθ) =
       Ideal.span {algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (xi p ε)} := by
-  have hker' (a : WittVector p (PreTilt A p)) : fontaineTheta A p a = 0 ↔ xi p ε ∣ a := by
-    rw [← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker]
+  have hker' (a : WittVector p (PreTilt A p)) :=
+    (RingHom.dvd_iff_of_ker_eq_span _ hker a).symm
   refine RingHom.ker_eq_span_singleton_of_approx _ _
     ((algebraMap A (Localization.Away (p : A))).comp (fontaineTheta A p))
     (theta_algebraMap_wittVector p ε hξ hθ) (p := (p : WittVector p (PreTilt A p))) ?_ ?_

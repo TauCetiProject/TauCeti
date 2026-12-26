@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.MvPowerSeries
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Expansion along a split principal ideal
@@ -169,9 +170,8 @@ theorem expansionOfKer_injective_iff :
 @[simp]
 theorem constantCoeff_expansionOfKer (x : A) :
     constantCoeff (expansionOfKer ε h ht x) = ε x := by
-  have hd : t ∣ x - algebraMap R A (ε x) := by
-    rw [← Ideal.mem_span_singleton, ← h]
-    exact ε.sub_algebraMap_apply_mem_ker x
+  have hd : t ∣ x - algebraMap R A (ε x) :=
+    (RingHom.dvd_iff_of_ker_eq_span _ h _).mpr (by simp)
   have he := (X_dvd_expansionOfKer_iff ε h ht _).mpr hd
   simpa [X_dvd_iff, PowerSeries.algebraMap_apply, sub_eq_zero] using he
 

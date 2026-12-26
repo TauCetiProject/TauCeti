@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.Ideal.Quotient.Operations
-import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Polynomial approximation along a principal ideal
