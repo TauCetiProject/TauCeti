@@ -160,6 +160,12 @@ theorem mem_range_sectionsToGenericFiber_iff (E : FiniteLocallyFreeSheaf X) (U :
     (fun V _ ↦ sectionsToGenericFiber E V) (fun x ↦ stalkToGenericFiber E x)
     (fun V _ ↦ sectionsToGenericFiber_injective E V) (stalkToGenericFiber_germ E) v
 
+/-- The generic fiber is torsion-free over the image of each stalk. -/
+instance isTorsionFree_genericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
+    Module.IsTorsionFree (X.stalkSubring x) ((genericFiber X).obj E).obj :=
+  Module.IsTorsionFree.trans_faithfulSMul (X.stalkSubring x) X.functionField
+    ((genericFiber X).obj E).obj
+
 /-- Every local lattice of a finite locally free sheaf is a full lattice in the generic fiber. -/
 instance isFullLattice_localLattice (E : FiniteLocallyFreeSheaf X) (x : X) :
     (localLattice E x).IsFullLattice X.functionField := by
@@ -525,6 +531,13 @@ instance isFullLattice_modifiedLattice (x : X) :
   simp only [LinearEquiv.restrictScalars_symm_apply, Iso.toLinearEquiv_symm,
     Iso.toLinearEquiv_apply, Iso.symm_hom, Functor.mapIso_inv, Iso.symm_inv,
     ObjectProperty.ι_map]
+
+/-- The modified lattice is the inverse image of the target lattice. -/
+theorem modifiedLattice_eq_comap (x : X) :
+    modifiedLattice g x =
+      (F.localLattice x).comap (g.hom.hom.hom.restrictScalars (X.stalkSubring x)) := by
+  ext v
+  rw [mem_modifiedLattice_iff, Submodule.mem_comap, LinearMap.restrictScalars_apply]
 
 @[simp] theorem modifiedLattice_mapIso (φ : E ≅ F) (x : X) :
     modifiedLattice ((genericFiber X).mapIso φ) x = E.localLattice x := by
