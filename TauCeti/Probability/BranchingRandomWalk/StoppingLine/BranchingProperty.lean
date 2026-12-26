@@ -438,10 +438,19 @@ theorem setLIntegral_tsum_stoppingLine_path_subtree
         (fun u ↦ F u.length (path u.length ω u) (subtree ω u)) u ∂fieldLaw L =
       ∫⁻ ω in A, ∑' u : Address, (stoppingLine B ω).indicator
         (fun u ↦ ∫⁻ η, F u.length (path u.length ω u) η ∂fieldLaw L) u ∂fieldLaw L := by
-  convert setLIntegral_tsum_stoppingLine_subtree B L hA
-    (measurable_uncurry_indicator_path B hF) using 5 with ω u ω u <;>
-  · refine congrFun (indicator_congr fun v hv ↦ ?_) u
-    rw [indicator_of_mem (show ω ∈ {ω | v ∈ stoppingLine B ω} from hv)]
+  -- On the line, the path extended by zero is the path itself.
+  have hpath (G : (u : Address) → (Fin (u.length + 1) → ℝ) → ℝ≥0∞) (ω : Environment) :
+      (stoppingLine B ω).indicator (fun u ↦ G u (path u.length ω u)) =
+        (stoppingLine B ω).indicator fun u ↦
+          G u ({ω | u ∈ stoppingLine B ω}.indicator (fun ω ↦ path u.length ω u) ω) :=
+    indicator_congr fun u hu ↦ by
+      rw [indicator_of_mem (show ω ∈ {ω | u ∈ stoppingLine B ω} from hu)]
+  have h := setLIntegral_tsum_stoppingLine_subtree B L hA
+    (measurable_uncurry_indicator_path B hF)
+  refine (lintegral_congr fun ω ↦ tsum_congr fun u ↦ ?_).trans
+    (h.trans (lintegral_congr fun ω ↦ tsum_congr fun u ↦ ?_))
+  · exact congrFun (hpath (fun u x ↦ F u.length x (subtree ω u)) ω) u
+  · exact (congrFun (hpath (fun u x ↦ ∫⁻ η, F u.length x η ∂fieldLaw L) ω) u).symm
 
 /-- The product over a stopping line of an observable with values in `[0, 1]` of the time and the
 path at which each member `u` is stopped and of the field rooted at `u`: each subtree field may be
@@ -453,10 +462,19 @@ theorem setLIntegral_tprod_stoppingLine_path_subtree
         (fun u ↦ F u.length (path u.length ω u) (subtree ω u)) u ∂fieldLaw L =
       ∫⁻ ω in A, ∏' u : Address, (stoppingLine B ω).mulIndicator
         (fun u ↦ ∫⁻ η, F u.length (path u.length ω u) η ∂fieldLaw L) u ∂fieldLaw L := by
-  convert setLIntegral_tprod_stoppingLine_subtree B L hA
-    (measurable_uncurry_indicator_path B hF) (fun _ _ _ ↦ hF1 _ _ _) using 5 with ω u ω u <;>
-  · refine congrFun (mulIndicator_congr fun v hv ↦ ?_) u
-    rw [indicator_of_mem (show ω ∈ {ω | v ∈ stoppingLine B ω} from hv)]
+  -- On the line, the path extended by zero is the path itself.
+  have hpath (G : (u : Address) → (Fin (u.length + 1) → ℝ) → ℝ≥0∞) (ω : Environment) :
+      (stoppingLine B ω).mulIndicator (fun u ↦ G u (path u.length ω u)) =
+        (stoppingLine B ω).mulIndicator fun u ↦
+          G u ({ω | u ∈ stoppingLine B ω}.indicator (fun ω ↦ path u.length ω u) ω) :=
+    mulIndicator_congr fun u hu ↦ by
+      rw [indicator_of_mem (show ω ∈ {ω | u ∈ stoppingLine B ω} from hu)]
+  have h := setLIntegral_tprod_stoppingLine_subtree B L hA
+    (measurable_uncurry_indicator_path B hF) (fun _ _ _ ↦ hF1 _ _ _)
+  refine (lintegral_congr fun ω ↦ tprod_congr fun u ↦ ?_).trans
+    (h.trans (lintegral_congr fun ω ↦ tprod_congr fun u ↦ ?_))
+  · exact congrFun (hpath (fun u x ↦ F u.length x (subtree ω u)) ω) u
+  · exact (congrFun (hpath (fun u x ↦ ∫⁻ η, F u.length x η ∂fieldLaw L) ω) u).symm
 
 end Line
 
