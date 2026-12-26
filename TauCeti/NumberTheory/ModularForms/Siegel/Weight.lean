@@ -78,6 +78,7 @@ Multiplying binary forms gives an equivariant bilinear map from `ρ_{k,j} × ρ_
 * `TauCeti.SiegelModularForm.rho_rep_of_coe_eq_smul_one`,
   `TauCeti.SiegelModularForm.rho_rep_neg_one`: `c • 1` acts by `c ^ (2k + j)` and `-1` by
   `(-1) ^ j`.
+* `TauCeti.SiegelModularForm.detWeight_rep_neg_one`: `det ^ k` acts at `-1` by `(-1) ^ (k g)`.
 * `TauCeti.SiegelModularForm.rho_zero_rep_apply`: `ρ_{k,0}` acts by `(det A) ^ k`.
 * `TauCeti.SiegelModularForm.rho_rep_rhoMul`: the product of binary forms is equivariant from
   `ρ_{k,j} ⊗ ρ_{k',j'}` to `ρ_{k+k',j+j'}`.
@@ -169,6 +170,12 @@ theorem detWeight_rep (g : ℕ) (k : ℤ) : (detWeight g k).rep = detPowerRep �
 theorem detWeight_rep_apply (g : ℕ) (k : ℤ) (A : GL (Fin g) ℂ) (z : ℂ) :
     (detWeight g k).rep A z = (A : Matrix (Fin g) (Fin g) ℂ).det ^ k * z := by
   simp [Units.val_zpow_eq_zpow_val]
+
+/-- **`det^k(-1_g) = (-1) ^ (k g)`**: the scalar weight `det ^ k` acts at `-1` by `(-1) ^ (k g)`. -/
+theorem detWeight_rep_neg_one (g : ℕ) (k : ℤ) :
+    (detWeight g k).rep (-1) = ((-1 : ℂ) ^ (k * g)) • LinearMap.id := by
+  ext
+  simp [det_neg, mul_comm k, _root_.zpow_mul]
 
 /-! ### The weights `ρ_{k,j}` of degree two -/
 
