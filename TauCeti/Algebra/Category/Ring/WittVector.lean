@@ -39,6 +39,9 @@ for every sheaf of rings `𝒪`, the sheaf `W(𝒪)` is the limit of the sheaves
 
 * `CommRingCat.wittVector`, `CommRingCat.truncatedWittVector`: the functors `W` and `Wₙ`, with
   `PreservesLimitsOfSize` instances.
+* `CommRingCat.isSheaf_comp_wittVector_comp_forget`,
+  `CommRingCat.isSheaf_comp_truncatedWittVector_comp_forget`: `W(𝒪)` and `Wₙ(𝒪)` are sheaves of sets
+  if `𝒪` is, on an arbitrary site.
 * `CommRingCat.wittVectorFrobenius`, `CommRingCat.wittVectorTruncate`,
   `CommRingCat.truncatedWittVectorTruncate`: Frobenius and the truncations, as natural
   transformations.
@@ -136,6 +139,33 @@ instance (n : ℕ) [UnivLE.{v, u}] : PreservesLimitsOfSize.{w, v} (truncatedWitt
     have : ReflectsLimitsOfShape J (forget CommRingCat.{u}) :=
       reflectsLimitsOfShape_of_reflectsIsomorphisms
     preservesLimitsOfShape_of_reflects_of_preserves _ (forget CommRingCat)
+
+section Sheaf
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C} {𝒪 : Cᵒᵖ ⥤ CommRingCat.{u}}
+  (h𝒪 : Presheaf.IsSheaf J (𝒪 ⋙ forget CommRingCat))
+
+include h𝒪
+
+/-- If the presheaf of sets underlying a presheaf of commutative rings `𝒪` is a sheaf, then so is
+the one underlying `W(𝒪)`. The site is arbitrary: unlike for sheaves of rings, no smallness is
+needed. -/
+theorem isSheaf_comp_wittVector_comp_forget :
+    Presheaf.IsSheaf J (𝒪 ⋙ wittVector p ⋙ forget CommRingCat) :=
+  (Presheaf.isSheaf_of_iso_iff (Functor.isoWhiskerLeft 𝒪 (wittVectorForgetIso p))).2
+    (Presheaf.isSheaf_comp_of_isSheaf J (𝒪 ⋙ forget CommRingCat)
+      (CategoryTheory.coyoneda.obj (op (ULift.{u} ℕ))) h𝒪)
+
+/-- If the presheaf of sets underlying a presheaf of commutative rings `𝒪` is a sheaf, then so is
+the one underlying `Wₙ(𝒪)`. The site is arbitrary: unlike for sheaves of rings, no smallness is
+needed. -/
+theorem isSheaf_comp_truncatedWittVector_comp_forget (n : ℕ) :
+    Presheaf.IsSheaf J (𝒪 ⋙ truncatedWittVector p n ⋙ forget CommRingCat) :=
+  (Presheaf.isSheaf_of_iso_iff (Functor.isoWhiskerLeft 𝒪 (truncatedWittVectorForgetIso p n))).2
+    (Presheaf.isSheaf_comp_of_isSheaf J (𝒪 ⋙ forget CommRingCat)
+      (CategoryTheory.coyoneda.obj (op (ULift.{u} (Fin n)))) h𝒪)
+
+end Sheaf
 
 -- The body is exposed: the `@[simps]` lemmas are proved by `rfl`, which needs it.
 /-- The Witt vector Frobenius `F : W(A) → W(A)`, natural in `A`. -/
