@@ -32,7 +32,7 @@ import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.NormTrace.Pi
 import TauCeti.RingTheory.QuotSMulTop
-import TauCeti.Topology.Algebra.Algebra.Norm
+import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
