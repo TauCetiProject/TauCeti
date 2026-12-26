@@ -101,7 +101,7 @@ theorem ContMDiffAt.exists_contMDiffAt_leftInverse {A : M → G →L[𝕜'] F} {
     (hA : ContMDiffAt I 𝓘(𝕜, G →L[𝕜'] F) n A x₀) (h : (A x₀).HasLeftInverse) :
     ∃ L : M → F →L[𝕜'] G, ContMDiffAt I 𝓘(𝕜, F →L[𝕜'] G) n L x₀ ∧
       ∀ᶠ x in 𝓝 x₀, LeftInverse (L x) (A x) := by
-  simpa only [insert_univ, nhdsWithin_univ, contMDiffWithinAt_univ] using
+  simpa only [insert_eq_of_mem (mem_univ _), nhdsWithin_univ, contMDiffWithinAt_univ] using
     hA.contMDiffWithinAt.exists_contMDiffWithinAt_leftInverse (s := univ) h
 
 omit [CompleteSpace G] in
