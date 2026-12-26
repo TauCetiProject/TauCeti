@@ -73,8 +73,9 @@ the Gram matrix of Jiang–Zhang.
 * `TauCeti.OrthogonalBesselDatum.exists_specialOrthogonal_apply_w_eq_add_smul`: the normal form
   of the anisotropic vector. If the middle space contains a hyperbolic pair `x, y`, with
   `B x y = 1`, then such a transformation carries `w` to `y_κ = x + (κ / 2) y`, where `κ = Q w`.
-* `TauCeti.OrthogonalBesselDatum.besselSubgroupEquiv`: over a field, extension by the identity
-  identifies the special orthogonal group of the Bessel space with the Bessel subgroup.
+* `TauCeti.OrthogonalBesselDatum.besselSubgroupEquiv`: when `Q w` is a unit and the Bessel space
+  is free of finite rank, extension by the identity identifies the special orthogonal group of the
+  Bessel space with the Bessel subgroup.
 
 ## References
 
@@ -239,8 +240,8 @@ theorem middleSpace_eq_orthogonal_polarBilin :
   rw [middleSpace, orthogonal_associated_eq_orthogonal_polarBilin]
 
 /-- The *Bessel space* `V_ℓ ∩ w^⊥` of a Bessel datum: the orthogonal complement of the vectors
-`e₋ℓ, …, e₋₁, e₁, …, e_ℓ` and `w`. Over a field, in finite dimension, its special orthogonal
-group is the Bessel subgroup of the datum (`besselSubgroupEquiv`). -/
+`e₋ℓ, …, e₋₁, e₁, …, e_ℓ` and `w`. When `Q w` is a unit and it is free of finite rank, its
+special orthogonal group is the Bessel subgroup of the datum (`besselSubgroupEquiv`). -/
 def besselSpace : Submodule R M :=
   LinearMap.BilinForm.orthogonal (associated Q)
     (Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w}))
@@ -284,6 +285,23 @@ theorem isCompl_span_besselSpace (hw : IsUnit (Q D.w)) :
   convert h using 1
   ext x
   simp [Submodule.mem_iInf, Sum.forall, and_comm]
+
+/-- The vectors `eᵢ`, `e₋ᵢ` and `w` of a Bessel datum are linearly independent when `Q w` is a
+non-zero-divisor. -/
+theorem linearIndependent_of_isRegular (hw : IsRegular (Q D.w)) :
+    LinearIndependent R (Sum.elim (Sum.elim D.e D.f) fun _ : Unit ↦ D.w) := by
+  -- Pairing with `w` detects multiples of `w`, and `w` lies in the middle space, which meets the
+  -- span of the `e±ᵢ` trivially.
+  refine D.linearIndependent_e_f.sum_type ?_ ?_
+  · refine Fintype.linearIndependent_iff.mpr fun g hg _ ↦ ?_
+    have h := congrArg (associated Q D.w) hg
+    simp only [Finset.univ_unique, Finset.sum_singleton, map_smul, smul_eq_mul, map_zero,
+      associated_eq_self_apply] at h
+    simpa using hw.right.mul_right_eq_zero_iff.mp h
+  rw [Set.Sum.elim_range]
+  refine D.isCompl_span_middleSpace.disjoint.mono_right (Submodule.span_le.mpr ?_)
+  rintro _ ⟨_, rfl⟩
+  exact D.w_mem_middleSpace
 
 /-- The Bessel space in a regular quadratic space is regular when `Q w` is a non-zero-divisor. -/
 theorem nondegenerate_restrict_besselSpace (hQ : Q.Nondegenerate) (hw : IsRegular (Q D.w)) :
@@ -384,13 +402,15 @@ theorem spanFlag_map_e {Q' : QuadraticForm R N} (φ : Q →qᵢ Q') (j : ℕ) :
 the Bessel space of the transported datum. -/
 theorem besselSpace_map_isometryEquiv {Q' : QuadraticForm R N} (φ : Q.IsometryEquiv Q') :
     (D.map φ.toIsometry).besselSpace = D.besselSpace.map φ.toLinearEquiv.toLinearMap := by
-  ext x
-  obtain ⟨y, rfl⟩ := φ.toLinearEquiv.surjective x
-  have h (a b : M) : associated Q' (φ.toIsometry a) (φ b) = associated Q a b :=
-    φ.toIsometry.associated_apply a b
-  rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
-  simp only [mem_besselSpace_iff, mem_middleSpace_iff, map_e, map_f, map_w,
-    IsometryEquiv.coe_toLinearEquiv, h]
+  rw [besselSpace_eq_orthogonal_polarBilin, besselSpace_eq_orthogonal_polarBilin,
+    φ.map_orthogonal_polarBilin, Submodule.map_span, Set.image_union, Set.image_union,
+    ← Set.range_comp, ← Set.range_comp, Set.image_singleton]
+  have he : (D.map φ.toIsometry).e = φ.toLinearEquiv.toLinearMap ∘ D.e :=
+    funext fun k ↦ by simp
+  have hf : (D.map φ.toIsometry).f = φ.toLinearEquiv.toLinearMap ∘ D.f :=
+    funext fun k ↦ by simp
+  simp only [he, hf, map_w, LinearEquiv.coe_toLinearMap, IsometryEquiv.coe_toLinearEquiv,
+    IsometryEquiv.toIsometry_apply]
 
 /-! ### Extension of scalars -/
 
@@ -438,9 +458,10 @@ theorem besselSpace_baseChange (hw : IsUnit (Q D.w)) :
   set S := Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w})
   have hS : Submodule.span A (Set.range (D.baseChange A).e ∪ Set.range (D.baseChange A).f ∪
       {(D.baseChange A).w}) = S.baseChange A := by
+    have he : (D.baseChange A).e = TensorProduct.mk R A M 1 ∘ D.e := funext fun k ↦ by simp
+    have hf : (D.baseChange A).f = TensorProduct.mk R A M 1 ∘ D.f := funext fun k ↦ by simp
     simp only [S, Submodule.baseChange_span, Set.image_union, Set.image_singleton,
-      ← Set.range_comp]
-    rfl
+      ← Set.range_comp, he, hf, baseChange_w, TensorProduct.mk_apply]
   -- Both Bessel spaces are complements of `S.baseChange A`, and one contains the other.
   have hc := (D.baseChange A).isCompl_span_besselSpace
     (by rw [baseChange_w, QuadraticForm.baseChange_one_tmul]; exact hw.map (algebraMap R A))
@@ -470,13 +491,8 @@ variable {K : Type u} {V : Type v} [Field K] [Invertible (2 : K)] [AddCommGroup 
 
 /-- The vectors `eᵢ`, `e₋ᵢ` and `w` of a Bessel datum are linearly independent. -/
 theorem linearIndependent :
-    LinearIndependent K (Sum.elim (Sum.elim D.e D.f) fun _ : Unit ↦ D.w) := by
-  -- `w` is a nonzero vector of the middle space, which meets the span of the `e±ᵢ` trivially.
-  refine D.linearIndependent_e_f.sum_type (linearIndependent_unique_iff.mpr D.w_ne_zero) ?_
-  rw [Set.Sum.elim_range]
-  refine D.isCompl_span_middleSpace.disjoint.mono_right (Submodule.span_le.mpr ?_)
-  rintro _ ⟨_, rfl⟩
-  exact D.w_mem_middleSpace
+    LinearIndependent K (Sum.elim (Sum.elim D.e D.f) fun _ : Unit ↦ D.w) :=
+  D.linearIndependent_of_isRegular (isUnit_iff_ne_zero.mpr D.apply_w_ne_zero).isRegular
 
 /-- The `j`-th subspace `⟨e₁, …, e_j⟩` of the isotropic flag has dimension `j` for `j ≤ ℓ`. -/
 theorem finrank_spanFlag {j : ℕ} (hj : j ≤ ℓ) : finrank K (spanFlag K D.e j) = j :=
@@ -786,9 +802,9 @@ variable {R : Type u} {M : Type v} {N : Type w} [CommRing R] [Invertible (2 : R)
 
 /-- The *Bessel subgroup* of a Bessel datum: the special orthogonal transformations fixing every
 `eᵢ`, every `e₋ᵢ` and `w`. In particular it fixes the isotropic flag pointwise. Fixing the dual
-vectors `e₋ᵢ` as well, not only the `eᵢ` and `w`, is what makes it, over a field, the special
-orthogonal group of the Bessel space `V_ℓ ∩ w^⊥` extended by the identity
-(`besselSubgroupEquiv`). -/
+vectors `e₋ᵢ` as well, not only the `eᵢ` and `w`, is what makes it, when `Q w` is a unit and the
+Bessel space is free of finite rank (for instance over a field), the special orthogonal group of
+the Bessel space `V_ℓ ∩ w^⊥` extended by the identity (`besselSubgroupEquiv`). -/
 noncomputable def besselSubgroup : Subgroup (specialOrthogonalGroup Q) :=
   fixingSubgroup (specialOrthogonalGroup Q) (Set.range D.e ∪ Set.range D.f ∪ {D.w})
 
@@ -827,17 +843,21 @@ theorem besselSubgroup_map_isometryEquiv {Q' : QuadraticForm R N} (φ : Q.Isomet
   rw [Subgroup.mem_map_equiv]
   simp [φ.symm_apply_eq]
 
-section Field
-
-variable {K : Type u} {V : Type v} [Field K] [Invertible (2 : K)] [AddCommGroup V] [Module K V]
-  [FiniteDimensional K V] {Q : QuadraticForm K V} {ℓ : ℕ} (D : OrthogonalBesselDatum Q ℓ)
-
-/-- **The Bessel subgroup is the special orthogonal group of the Bessel space.** Extension by the
-identity of the span of the `e±ᵢ` and `w` identifies `SO(V_ℓ ∩ w^⊥)` with the Bessel subgroup. -/
-noncomputable def besselSubgroupEquiv :
+/-- **The Bessel subgroup is the special orthogonal group of the Bessel space.** When `Q w` is a
+unit and the Bessel space is free of finite rank, extension by the identity of the span of the
+`e±ᵢ` and `w` identifies `SO(V_ℓ ∩ w^⊥)` with the Bessel subgroup. -/
+noncomputable def besselSubgroupEquiv (hw : IsUnit (Q D.w)) [Module.Free R D.besselSpace]
+    [Module.Finite R D.besselSpace] :
     specialOrthogonalGroup (Q.restrict D.besselSpace) ≃* D.besselSubgroup :=
-  (QuadraticMap.specialOrthogonalGroupEquivFixingSubgroup
-    (D.isCompl_span_besselSpace (isUnit_iff_ne_zero.mpr D.apply_w_ne_zero)).symm
+  -- The span of the `e±ᵢ` and `w` is free of finite rank, with basis the `e±ᵢ` and `w`.
+  have hS : Submodule.span R (Set.range (Sum.elim (Sum.elim D.e D.f) fun _ : Unit ↦ D.w)) =
+      Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w}) := by
+    rw [Set.Sum.elim_range, Set.Sum.elim_range, Set.range_const]
+  haveI : Module.Free R (Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w})) :=
+    hS ▸ Module.Free.of_basis (Basis.span (D.linearIndependent_of_isRegular hw.isRegular))
+  haveI : Module.Finite R (Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w})) :=
+    hS ▸ Module.Finite.span_of_finite R (Set.finite_range _)
+  (QuadraticMap.specialOrthogonalGroupEquivFixingSubgroup (D.isCompl_span_besselSpace hw).symm
     (fun u hu c hc ↦ by
       rw [D.besselSpace_eq_orthogonal_polarBilin, LinearMap.BilinForm.mem_orthogonal_iff] at hu
       rw [polar_comm, ← polarBilin_apply_apply]
@@ -845,25 +865,29 @@ noncomputable def besselSubgroupEquiv :
     D.besselSpace_eq_orthogonal_polarBilin.ge).trans
     (MulEquiv.subgroupCongr D.besselSubgroup_eq_fixingSubgroup_span.symm)
 
+section BesselSubgroupEquiv
+
+variable (hw : IsUnit (Q D.w)) [Module.Free R D.besselSpace] [Module.Finite R D.besselSpace]
+
 /-- The element of the Bessel subgroup attached to `g ∈ SO(V_ℓ ∩ w^⊥)` acts as `g` on the Bessel
 space. -/
 @[simp]
 theorem besselSubgroupEquiv_apply_coe (g : specialOrthogonalGroup (Q.restrict D.besselSpace))
     (u : D.besselSpace) :
-    ((D.besselSubgroupEquiv g : specialOrthogonalGroup Q) : V ≃ₗ[K] V) u =
-      ((g : D.besselSpace ≃ₗ[K] D.besselSpace) u : V) := by
+    ((D.besselSubgroupEquiv hw g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) u =
+      ((g : D.besselSpace ≃ₗ[R] D.besselSpace) u : M) := by
   simp [besselSubgroupEquiv]
 
 /-- The element of `SO(V_ℓ ∩ w^⊥)` attached to an element `g` of the Bessel subgroup is the
 restriction of `g` to the Bessel space. -/
 @[simp]
 theorem coe_besselSubgroupEquiv_symm_apply (g : D.besselSubgroup) (u : D.besselSpace) :
-    ((D.besselSubgroupEquiv.symm g : D.besselSpace ≃ₗ[K] D.besselSpace) u : V) =
-      ((g : specialOrthogonalGroup Q) : V ≃ₗ[K] V) u :=
-  QuadraticMap.coe_specialOrthogonalGroupEquivFixingSubgroup_symm_apply _ _ _
-    (MulEquiv.subgroupCongr D.besselSubgroup_eq_fixingSubgroup_span g) u
+    (((D.besselSubgroupEquiv hw).symm g : D.besselSpace ≃ₗ[R] D.besselSpace) u : M) =
+      ((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) u := by
+  conv_rhs => rw [← (D.besselSubgroupEquiv hw).apply_symm_apply g]
+  rw [besselSubgroupEquiv_apply_coe]
 
-end Field
+end BesselSubgroupEquiv
 
 end BesselSubgroup
 

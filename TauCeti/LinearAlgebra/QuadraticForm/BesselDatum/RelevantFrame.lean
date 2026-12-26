@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.BesselDatum
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 
 /-!
@@ -19,25 +20,36 @@ This is the configuration of the restriction problem for `SO(W) ⊂ SO(V)` of Ga
 and of the Bessel coefficients of automorphic forms on `SO(V)` that Jiang and Zhang attach to `W`.
 
 A *frame* of such a pair chooses the complement explicitly: vectors `e₁, …, e_ℓ`, `e₋₁, …, e₋ℓ`
-with `B eᵢ eₖ = B e₋ᵢ e₋ₖ = 0` and `B eᵢ e₋ₖ = δᵢₖ`, and a vector `w` with `Q w` a unit, all
-orthogonal to each other and to `i W`, which together with `i W` span `V`. Equivalently, it is an
-orthogonal Bessel datum of index `ℓ` (`TauCeti.OrthogonalBesselDatum`) with `Q w` a unit whose
-Bessel space `V_ℓ ∩ w^⊥` is the image of `i`; this is how a frame is defined here. The isotropic
-flag, the Bessel unipotent subgroup and the Bessel character of the datum are then those of the
-framed pair, and its Bessel subgroup is `SO(W)`, embedded in `SO(V)` by extension by the identity
-of `(i W)^⊥` (`TauCeti.OrthogonalRelevantFrame.specialOrthogonalEmbedding`).
+with `B eᵢ eₖ = B e₋ᵢ e₋ₖ = 0` and `B eᵢ e₋ₖ = δᵢₖ`, and a vector `w` orthogonal to every `e±ᵢ`
+with `Q w` a unit, such that all these vectors are orthogonal to `i W` and together with `i W`
+span `V`. Equivalently, it is an orthogonal Bessel datum of index `ℓ`
+(`TauCeti.OrthogonalBesselDatum`) with `Q w` a unit whose Bessel space `V_ℓ ∩ w^⊥` is the image of
+`i`; this is how a frame is defined here. The isotropic flag, the Bessel unipotent subgroup and the
+Bessel character of the datum are then those of the framed pair, and its Bessel subgroup is
+`SO(W)`, embedded in `SO(V)` by extension by the identity of the span of the frame vectors
+(`TauCeti.OrthogonalRelevantFrame.specialOrthogonalEmbedding`). This span is `(i W)^⊥` when `Q_W`
+is regular (`TauCeti.OrthogonalRelevantFrame.orthogonal_range_eq_span`).
+
+This is the orthogonal counterpart of `TauCeti.SignedHermitianSpace.RelevantFrame`
+(`TauCeti/LinearAlgebra/SesquilinearForm/SignedHermitianSpace/RelevantPair/Basic.lean`), whose
+design and transport API it follows.
 
 ## Main definitions
 
 * `TauCeti.OrthogonalRelevantFrame i ℓ`: a frame of the relevant pair given by the isometry `i`,
   of codimension `2ℓ + 1`.
+* `TauCeti.OrthogonalRelevantFrame.ofBesselDatum`: the frame given by a Bessel datum with `Q w` a
+  unit and an injective isometry onto a complement of its vectors inside the Bessel space;
+  `TauCeti.OrthogonalBesselDatum.toRelevantFrame` is the frame of the inclusion of the Bessel
+  space.
 * `TauCeti.OrthogonalRelevantFrame.isometryEquivBesselSpace`: `i` identifies `W` with the Bessel
   space of the frame.
 * `TauCeti.OrthogonalRelevantFrame.map`: transport of frames along isometric equivalences
   intertwining the embeddings.
 * `TauCeti.OrthogonalRelevantFrame.baseChange`: extension of scalars.
-* `TauCeti.OrthogonalRelevantFrame.specialOrthogonalEmbedding`: over a field, in finite
-  dimension, the embedding `SO(W) → SO(V)` extending each element by the identity of `(i W)^⊥`.
+* `TauCeti.OrthogonalRelevantFrame.specialOrthogonalEmbedding`: when `W` is free of finite rank,
+  the embedding `SO(W) → SO(V)` extending each element by the identity of the span of the frame
+  vectors.
 
 ## Main statements
 
@@ -158,6 +170,14 @@ theorem coe_isometryEquivBesselSpace_apply (u : W) :
     (f.isometryEquivBesselSpace u : M) = i u :=
   (rfl)
 
+/-- The Bessel space of a frame is free when the smaller space is. -/
+instance [Module.Free R W] : Module.Free R f.besselSpace :=
+  Module.Free.of_equiv f.isometryEquivBesselSpace.toLinearEquiv
+
+/-- The Bessel space of a frame is finite when the smaller space is. -/
+instance [Module.Finite R W] : Module.Finite R f.besselSpace :=
+  Module.Finite.equiv f.isometryEquivBesselSpace.toLinearEquiv
+
 include f in
 /-- The smaller space of a frame in a regular space is regular. -/
 theorem nondegenerate (hQ : Q.Nondegenerate) : QW.Nondegenerate :=
@@ -175,25 +195,17 @@ of its image is the span of the frame vectors `e±ᵢ` and `w`. -/
 theorem orthogonal_range_eq_span (hW : QW.Nondegenerate) :
     LinearMap.BilinForm.orthogonal (associated Q) (LinearMap.range i.toLinearMap) =
       Submodule.span R (Set.range f.e ∪ Set.range f.f ∪ {f.w}) := by
-  refine le_antisymm (fun x hx ↦ ?_) ?_
-  · -- Write `x = s + i u`; pairing with `i W` shows that `u` lies in the radical of `Q_W`.
-    obtain ⟨s, hs, _, ⟨u, rfl⟩, rfl⟩ :=
-      Submodule.mem_sup.mp (f.isCompl_span_range.sup_eq_top ▸ Submodule.mem_top (x := x))
-    simp only [Isometry.coe_toLinearMap] at hx ⊢
-    have hu : u ∈ QW.radical := by
-      rw [radical_eq_ker_associated, LinearMap.mem_ker]
-      ext u'
-      -- `i u'` is orthogonal to `x = s + i u` and to `s`, hence to `i u`.
-      have hx' := LinearMap.BilinForm.mem_orthogonal_iff.mp hx _ (LinearMap.mem_range_self _ u')
-      have hs' := LinearMap.BilinForm.mem_orthogonal_iff.mp (f.span_le_orthogonal_range hs) _
-        (LinearMap.mem_range_self _ u')
-      simp only [Isometry.coe_toLinearMap] at hs' hx'
-      rw [map_add, hs', zero_add, i.associated_apply] at hx'
-      rw [LinearMap.zero_apply, associated_isSymm]
-      exact hx'
-    rw [hW.radical_eq_bot, Submodule.mem_bot] at hu
-    simpa [hu] using hs
-  · exact f.span_le_orthogonal_range
+  -- `i W` is regular, so it meets its orthogonal complement trivially.
+  have h : (Q.restrict (LinearMap.range i.toLinearMap)).Nondegenerate :=
+    f.range_eq_besselSpace ▸ (IsometryEquiv.nondegenerate_iff f.isometryEquivBesselSpace).mp hW
+  rw [← nondegenerate_associated_iff] at h
+  -- `associated (Q.restrict U)` is definitionally `(associated Q).restrict U`.
+  have hd := (LinearMap.BilinForm.restrict_nondegenerate_iff_disjoint_orthogonal
+    (QuadraticForm.associated_isSymm R Q).isRefl).mp h
+  refine (eq_of_le_of_inf_le_of_le_sup (z := LinearMap.range i.toLinearMap)
+    f.span_le_orthogonal_range (hd.symm.le_bot.trans bot_le) ?_).symm
+  rw [f.isCompl_span_range.sup_eq_top]
+  exact le_top
 
 include f in
 /-- **Dimension of a relevant pair.** Over an integral domain, a frame of codimension `2ℓ + 1`
@@ -202,6 +214,52 @@ theorem finrank_eq [IsDomain R] (hM : Module.rank R M < Cardinal.aleph0) :
     finrank R M = finrank R W + 2 * ℓ + 1 := by
   rw [f.isometryEquivBesselSpace.toLinearEquiv.finrank_eq, ← f.finrank_besselSpace hM]
   ring
+
+/-! ### Constructing frames -/
+
+/-- **Frames from Bessel data.** A Bessel datum `D` of index `ℓ` with `Q w` a unit is a frame of
+an injective isometry `i` whose image lies in the Bessel space of `D` (that is, is orthogonal to
+the `e±ᵢ` and `w`) and together with the `e±ᵢ` and `w` spans `V`. -/
+def ofBesselDatum (D : OrthogonalBesselDatum Q ℓ) (hw : IsUnit (Q D.w))
+    (hi : Function.Injective i) (hle : LinearMap.range i.toLinearMap ≤ D.besselSpace)
+    (hsup : Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w}) ⊔
+      LinearMap.range i.toLinearMap = ⊤) :
+    OrthogonalRelevantFrame i ℓ where
+  toOrthogonalBesselDatum := D
+  injective := hi
+  isUnit_apply_w := hw
+  -- The Bessel space is a complement of the span of the `e±ᵢ` and `w` containing `i W`.
+  range_eq_besselSpace := by
+    have hc := D.isCompl_span_besselSpace hw
+    refine eq_of_le_of_inf_le_of_sup_le
+      (z := Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w})) hle ?_ ?_
+    · rw [hc.symm.inf_eq_bot]
+      exact bot_le
+    · rw [hc.symm.sup_eq_top, sup_comm, hsup]
+
+@[simp]
+theorem toOrthogonalBesselDatum_ofBesselDatum (D : OrthogonalBesselDatum Q ℓ)
+    (hw : IsUnit (Q D.w)) (hi : Function.Injective i)
+    (hle : LinearMap.range i.toLinearMap ≤ D.besselSpace)
+    (hsup : Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w}) ⊔
+      LinearMap.range i.toLinearMap = ⊤) :
+    (ofBesselDatum D hw hi hle hsup).toOrthogonalBesselDatum = D :=
+  (rfl)
+
+/-- **The frame of a Bessel datum.** A Bessel datum `D` with `Q w` a unit is a frame of the
+inclusion of its Bessel space `V_ℓ ∩ w^⊥`. -/
+def _root_.TauCeti.OrthogonalBesselDatum.toRelevantFrame (D : OrthogonalBesselDatum Q ℓ)
+    (hw : IsUnit (Q D.w)) : OrthogonalRelevantFrame (Q.subtypeIsometry D.besselSpace) ℓ where
+  toOrthogonalBesselDatum := D
+  injective := Q.subtypeIsometry_injective D.besselSpace
+  isUnit_apply_w := hw
+  range_eq_besselSpace := by rw [subtypeIsometry_toLinearMap, Submodule.range_subtype]
+
+@[simp]
+theorem _root_.TauCeti.OrthogonalBesselDatum.toOrthogonalBesselDatum_toRelevantFrame
+    (D : OrthogonalBesselDatum Q ℓ) (hw : IsUnit (Q D.w)) :
+    (D.toRelevantFrame hw).toOrthogonalBesselDatum = D :=
+  (rfl)
 
 /-! ### Transport along isometries -/
 
@@ -258,10 +316,9 @@ noncomputable def baseChange : OrthogonalRelevantFrame (i.baseChange A) ℓ wher
     let p := LinearMap.linearProjOfIsCompl _ i.toLinearMap f.injective f.isCompl_span_range.symm
     have hp : p ∘ₗ i.toLinearMap = LinearMap.id :=
       LinearMap.ext (LinearMap.linearProjOfIsCompl_apply_left _ _ f.injective _)
-    refine Function.LeftInverse.injective (g := p.baseChange A) fun x ↦ ?_
-    have h := LinearMap.congr_fun (congrArg (LinearMap.baseChange A) hp) x
-    rwa [LinearMap.baseChange_comp, LinearMap.baseChange_id, LinearMap.comp_apply,
-      LinearMap.id_apply, ← Isometry.baseChange_toLinearMap, Isometry.coe_toLinearMap] at h
+    rw [← Isometry.coe_toLinearMap, Isometry.baseChange_toLinearMap]
+    exact LinearMap.injective_of_comp_eq_id _ (p.baseChange A)
+      (by rw [← LinearMap.baseChange_comp, hp, LinearMap.baseChange_id])
   isUnit_apply_w := by
     rw [OrthogonalBesselDatum.baseChange_w, QuadraticForm.baseChange_one_tmul]
     exact f.isUnit_apply_w.map (algebraMap R A)
@@ -276,19 +333,128 @@ theorem toOrthogonalBesselDatum_baseChange :
 
 end BaseChange
 
+/-! ### The embedding of special orthogonal groups -/
+
+section Embedding
+
+variable [Module.Free R W] [Module.Finite R W] [Module.Free R W'] [Module.Finite R W']
+
+/-- **The stabilizer embedding of a framed pair.** The embedding `SO(W) → SO(V)` of a frame, for
+`W` free of finite rank: an element `g` acts as `i ∘ g ∘ i⁻¹` on `i W` and as the identity on the
+span of the frame vectors `e±ᵢ` and `w`, which is `(i W)^⊥` when `Q_W` is regular
+(`specialOrthogonalEmbedding_apply_of_mem_orthogonal`). It is injective
+(`specialOrthogonalEmbedding_injective`) with image the Bessel subgroup of the frame
+(`range_specialOrthogonalEmbedding`). -/
+noncomputable def specialOrthogonalEmbedding :
+    specialOrthogonalGroup QW →* specialOrthogonalGroup Q :=
+  f.besselSubgroup.subtype.comp
+    (f.isometryEquivBesselSpace.specialOrthogonalGroupCongr.trans
+      (f.besselSubgroupEquiv f.isUnit_apply_w)).toMonoidHom
+
+/-- The embedding extends `g` along `i`. -/
+@[simp]
+theorem specialOrthogonalEmbedding_apply_apply (g : specialOrthogonalGroup QW) (u : W) :
+    (f.specialOrthogonalEmbedding g : M ≃ₗ[R] M) (i u) = i ((g : W ≃ₗ[R] W) u) := by
+  have h := f.besselSubgroupEquiv_apply_coe f.isUnit_apply_w
+    (f.isometryEquivBesselSpace.specialOrthogonalGroupCongr g) (f.isometryEquivBesselSpace u)
+  simpa [specialOrthogonalEmbedding] using h
+
+/-- The image of the embedding lies in the Bessel subgroup: it fixes every `e±ᵢ` and `w`. -/
+theorem specialOrthogonalEmbedding_mem_besselSubgroup (g : specialOrthogonalGroup QW) :
+    f.specialOrthogonalEmbedding g ∈ f.besselSubgroup :=
+  (f.besselSubgroupEquiv f.isUnit_apply_w
+    (f.isometryEquivBesselSpace.specialOrthogonalGroupCongr g)).property
+
+/-- The embedding is the identity on the span of the frame vectors `e±ᵢ` and `w`. -/
+theorem specialOrthogonalEmbedding_apply_of_mem_span (g : specialOrthogonalGroup QW) {x : M}
+    (hx : x ∈ Submodule.span R (Set.range f.e ∪ Set.range f.f ∪ {f.w})) :
+    (f.specialOrthogonalEmbedding g : M ≃ₗ[R] M) x = x :=
+  f.apply_eq_self_of_mem_besselSubgroup (f.specialOrthogonalEmbedding_mem_besselSubgroup g) hx
+
+@[simp]
+theorem specialOrthogonalEmbedding_apply_e (g : specialOrthogonalGroup QW) (k : Fin ℓ) :
+    (f.specialOrthogonalEmbedding g : M ≃ₗ[R] M) (f.e k) = f.e k :=
+  f.specialOrthogonalEmbedding_apply_of_mem_span g
+    (Submodule.subset_span (Or.inl (Or.inl (Set.mem_range_self k))))
+
+@[simp]
+theorem specialOrthogonalEmbedding_apply_f (g : specialOrthogonalGroup QW) (k : Fin ℓ) :
+    (f.specialOrthogonalEmbedding g : M ≃ₗ[R] M) (f.f k) = f.f k :=
+  f.specialOrthogonalEmbedding_apply_of_mem_span g
+    (Submodule.subset_span (Or.inl (Or.inr (Set.mem_range_self k))))
+
+@[simp]
+theorem specialOrthogonalEmbedding_apply_w (g : specialOrthogonalGroup QW) :
+    (f.specialOrthogonalEmbedding g : M ≃ₗ[R] M) f.w = f.w :=
+  f.specialOrthogonalEmbedding_apply_of_mem_span g
+    (Submodule.subset_span (Or.inr (Set.mem_singleton _)))
+
+/-- When the smaller space is regular, the embedding is the identity on the orthogonal complement
+`(i W)^⊥` of its image. -/
+theorem specialOrthogonalEmbedding_apply_of_mem_orthogonal (hW : QW.Nondegenerate)
+    (g : specialOrthogonalGroup QW) {x : M}
+    (hx : x ∈ LinearMap.BilinForm.orthogonal (associated Q) (LinearMap.range i.toLinearMap)) :
+    (f.specialOrthogonalEmbedding g : M ≃ₗ[R] M) x = x :=
+  f.specialOrthogonalEmbedding_apply_of_mem_span g (f.orthogonal_range_eq_span hW ▸ hx)
+
+/-- The embedding `SO(W) → SO(V)` of a frame is injective. -/
+theorem specialOrthogonalEmbedding_injective : Function.Injective f.specialOrthogonalEmbedding :=
+  Subtype.val_injective.comp (MulEquiv.injective _)
+
+/-- **The Bessel subgroup of a framed pair is `SO(W)`.** The image of the embedding is the
+Bessel subgroup of the frame, the special orthogonal transformations fixing every `e±ᵢ` and `w`. -/
+theorem range_specialOrthogonalEmbedding :
+    f.specialOrthogonalEmbedding.range = f.besselSubgroup := by
+  rw [specialOrthogonalEmbedding, MonoidHom.range_comp, MonoidHom.range_eq_top.mpr
+    (MulEquiv.surjective _), Subgroup.map_top, Subgroup.range_subtype]
+
+/-- An element of `SO(V)` is the image of `h ∈ SO(W)` under the embedding exactly when it extends
+`h` along `i` and lies in the Bessel subgroup. -/
+theorem eq_specialOrthogonalEmbedding_iff {g : specialOrthogonalGroup Q}
+    {h : specialOrthogonalGroup QW} :
+    g = f.specialOrthogonalEmbedding h ↔
+      (∀ u, (g : M ≃ₗ[R] M) (i u) = i ((h : W ≃ₗ[R] W) u)) ∧ g ∈ f.besselSubgroup := by
+  refine ⟨?_, fun ⟨hi, hg⟩ ↦ ?_⟩
+  · rintro rfl
+    exact ⟨f.specialOrthogonalEmbedding_apply_apply h,
+      f.specialOrthogonalEmbedding_mem_besselSubgroup h⟩
+  -- Both sides agree on `i W` and fix the span of the frame vectors, which together span `V`.
+  refine Subtype.ext (LinearEquiv.toLinearMap_injective ?_)
+  refine LinearMap.ext fun x ↦ ?_
+  obtain ⟨s, hs, _, ⟨u, rfl⟩, rfl⟩ :=
+    Submodule.mem_sup.mp (f.isCompl_span_range.sup_eq_top ▸ Submodule.mem_top (x := x))
+  simp only [LinearEquiv.coe_toLinearMap, map_add, Isometry.coe_toLinearMap,
+    f.apply_eq_self_of_mem_besselSubgroup hg hs,
+    f.specialOrthogonalEmbedding_apply_of_mem_span h hs, hi,
+    f.specialOrthogonalEmbedding_apply_apply]
+
+/-- **Transport of the stabilizer embedding.** Isometries `φ : W ≅ W'` and `ψ : V ≅ V'`
+intertwining the embeddings intertwine the embeddings `SO(W) → SO(V)` and `SO(W') → SO(V')` of a
+frame and of its transport. -/
+theorem specialOrthogonalEmbedding_map (φ : QW.IsometryEquiv QW') (ψ : Q.IsometryEquiv Q')
+    (hi : ∀ u, ψ (i u) = i' (φ u)) (g : specialOrthogonalGroup QW) :
+    (f.map φ ψ hi).specialOrthogonalEmbedding (φ.specialOrthogonalGroupCongr g) =
+      ψ.specialOrthogonalGroupCongr (f.specialOrthogonalEmbedding g) := by
+  have hi' (u : W') : i' u = ψ (i (φ.symm u)) := by rw [hi, IsometryEquiv.apply_symm_apply]
+  refine ((f.map φ ψ hi).eq_specialOrthogonalEmbedding_iff.mpr ⟨fun u ↦ ?_, ?_⟩).symm
+  · simp [hi']
+  · rw [toOrthogonalBesselDatum_map,
+      OrthogonalBesselDatum.besselSubgroup_map_isometryEquiv]
+    exact Subgroup.mem_map_of_mem _ (f.specialOrthogonalEmbedding_mem_besselSubgroup g)
+
+end Embedding
+
 end CommRing
 
-/-! ### The complement and the embedding of special orthogonal groups -/
+/-! ### The complement over a field -/
 
 section Field
 
 open RegularFormClass
 
-variable {K : Type u} {W V W' V' : Type*} [Field K] [Invertible (2 : K)]
+variable {K : Type u} {W V : Type*} [Field K] [Invertible (2 : K)]
   [AddCommGroup W] [Module K W] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-  [AddCommGroup W'] [Module K W'] [AddCommGroup V'] [Module K V'] [FiniteDimensional K V']
-  {QW : QuadraticForm K W} {Q : QuadraticForm K V} {QW' : QuadraticForm K W'}
-  {Q' : QuadraticForm K V'} {i : QW →qᵢ Q} {i' : QW' →qᵢ Q'} {ℓ : ℕ}
+  {QW : QuadraticForm K W} {Q : QuadraticForm K V} {i : QW →qᵢ Q} {ℓ : ℕ}
   (f : OrthogonalRelevantFrame i ℓ)
 
 /-- **A frame forgets to a relevant pair.** In a regular space, the orthogonal complement of the
@@ -311,73 +477,6 @@ theorem formClass_restrict_orthogonal_range (hQ : Q.Nondegenerate) :
   rw [f.formClass_eq_nsmul_hyperbolicClass_add_formClass_restrict_middleSpace hQ,
     f.formClass_restrict_middleSpace hQ, hB, ← add_assoc, add_comm] at h
   exact add_right_cancel h
-
-/-- **The stabilizer embedding of a framed pair.** The embedding `SO(W) → SO(V)` of a frame:
-an element `g` acts as `i ∘ g ∘ i⁻¹` on `i W` and as the identity on `(i W)^⊥`, the span of the
-frame vectors. It is injective (`specialOrthogonalEmbedding_injective`) with image the Bessel
-subgroup of the frame (`range_specialOrthogonalEmbedding`). -/
-noncomputable def specialOrthogonalEmbedding :
-    specialOrthogonalGroup QW →* specialOrthogonalGroup Q :=
-  f.besselSubgroup.subtype.comp
-    (f.isometryEquivBesselSpace.specialOrthogonalGroupCongr.trans f.besselSubgroupEquiv).toMonoidHom
-
-/-- The embedding extends `g` along `i`. -/
-@[simp]
-theorem specialOrthogonalEmbedding_apply_apply (g : specialOrthogonalGroup QW) (u : W) :
-    (f.specialOrthogonalEmbedding g : V ≃ₗ[K] V) (i u) = i ((g : W ≃ₗ[K] W) u) := by
-  have h := f.besselSubgroupEquiv_apply_coe
-    (f.isometryEquivBesselSpace.specialOrthogonalGroupCongr g) (f.isometryEquivBesselSpace u)
-  simpa [specialOrthogonalEmbedding] using h
-
-/-- The image of the embedding lies in the Bessel subgroup: it fixes every `e±ᵢ` and `w`. -/
-theorem specialOrthogonalEmbedding_mem_besselSubgroup (g : specialOrthogonalGroup QW) :
-    f.specialOrthogonalEmbedding g ∈ f.besselSubgroup :=
-  (f.besselSubgroupEquiv (f.isometryEquivBesselSpace.specialOrthogonalGroupCongr g)).property
-
-/-- The embedding `SO(W) → SO(V)` of a frame is injective. -/
-theorem specialOrthogonalEmbedding_injective : Function.Injective f.specialOrthogonalEmbedding :=
-  Subtype.val_injective.comp (MulEquiv.injective _)
-
-/-- **The Bessel subgroup of a framed pair is `SO(W)`.** The image of the embedding is the
-Bessel subgroup of the frame, the special orthogonal transformations fixing every `e±ᵢ` and `w`. -/
-theorem range_specialOrthogonalEmbedding :
-    f.specialOrthogonalEmbedding.range = f.besselSubgroup := by
-  rw [specialOrthogonalEmbedding, MonoidHom.range_comp, MonoidHom.range_eq_top.mpr
-    (MulEquiv.surjective _), Subgroup.map_top, Subgroup.range_subtype]
-
-/-- An element of `SO(V)` is the image of `h ∈ SO(W)` under the embedding exactly when it extends
-`h` along `i` and lies in the Bessel subgroup. -/
-theorem eq_specialOrthogonalEmbedding_iff {g : specialOrthogonalGroup Q}
-    {h : specialOrthogonalGroup QW} :
-    g = f.specialOrthogonalEmbedding h ↔
-      (∀ u, (g : V ≃ₗ[K] V) (i u) = i ((h : W ≃ₗ[K] W) u)) ∧ g ∈ f.besselSubgroup := by
-  refine ⟨?_, fun ⟨hi, hg⟩ ↦ ?_⟩
-  · rintro rfl
-    exact ⟨f.specialOrthogonalEmbedding_apply_apply h,
-      f.specialOrthogonalEmbedding_mem_besselSubgroup h⟩
-  -- Both sides agree on `i W` and fix the span of the frame vectors, which together span `V`.
-  refine Subtype.ext (LinearEquiv.toLinearMap_injective ?_)
-  refine LinearMap.ext fun x ↦ ?_
-  obtain ⟨s, hs, _, ⟨u, rfl⟩, rfl⟩ :=
-    Submodule.mem_sup.mp (f.isCompl_span_range.sup_eq_top ▸ Submodule.mem_top (x := x))
-  simp only [LinearEquiv.coe_toLinearMap, map_add, Isometry.coe_toLinearMap,
-    f.apply_eq_self_of_mem_besselSubgroup hg hs, f.apply_eq_self_of_mem_besselSubgroup
-      (f.specialOrthogonalEmbedding_mem_besselSubgroup h) hs, hi,
-    f.specialOrthogonalEmbedding_apply_apply]
-
-/-- **Transport of the stabilizer embedding.** Isometries `φ : W ≅ W'` and `ψ : V ≅ V'`
-intertwining the embeddings intertwine the embeddings `SO(W) → SO(V)` and `SO(W') → SO(V')` of a
-frame and of its transport. -/
-theorem specialOrthogonalEmbedding_map (φ : QW.IsometryEquiv QW') (ψ : Q.IsometryEquiv Q')
-    (hi : ∀ u, ψ (i u) = i' (φ u)) (g : specialOrthogonalGroup QW) :
-    (f.map φ ψ hi).specialOrthogonalEmbedding (φ.specialOrthogonalGroupCongr g) =
-      ψ.specialOrthogonalGroupCongr (f.specialOrthogonalEmbedding g) := by
-  have hi' (u : W') : i' u = ψ (i (φ.symm u)) := by rw [hi, IsometryEquiv.apply_symm_apply]
-  refine ((f.map φ ψ hi).eq_specialOrthogonalEmbedding_iff.mpr ⟨fun u ↦ ?_, ?_⟩).symm
-  · simp [hi']
-  · rw [toOrthogonalBesselDatum_map,
-      OrthogonalBesselDatum.besselSubgroup_map_isometryEquiv]
-    exact Subgroup.mem_map_of_mem _ (f.specialOrthogonalEmbedding_mem_besselSubgroup g)
 
 end Field
 
