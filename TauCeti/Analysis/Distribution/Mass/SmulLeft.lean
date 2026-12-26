@@ -94,9 +94,7 @@ variable [NormedSpace ℝ V] {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F) V]
 theorem localMass_comp_smulLeftCLM_le (T : 𝓕) (hf : ContDiff ℝ n f)
     (hfc : ∀ x ∈ U ∩ Ω, ‖f x‖ₑ ≤ c) :
     localMass (T ∘ TestFunction.smulLeftCLM _ _ _ f) U ≤ c * localMass T U :=
-  localMass_comp_le_of_enorm_apply_le T
-    (fun ψ => (tsupport_smulLeftCLM_subset _ ψ).trans inter_subset_right)
-    (fun ψ x => by simp [hf, eNorm_smul]) hfc
+  localMass_comp_le_of_enorm_apply_le T (fun ψ x => by simp [hf, eNorm_smul]) hfc
 
 /-- **Mass of a smooth multiple.** If `|f| ≤ c` on `Ω`, then `M(fT) ≤ c M(T)`. -/
 theorem mass_comp_smulLeftCLM_le (T : 𝓕) (hf : ContDiff ℝ n f) (hfc : ∀ x ∈ Ω, ‖f x‖ₑ ≤ c) :
@@ -125,9 +123,8 @@ variable [NormedSpace ℝ V] {𝓕 : Type*}
 theorem localMass_comp_oneFormWedgeCLM_le (T : 𝓕) (hα : ContDiff ℝ n α)
     (hαc : ∀ x ∈ U ∩ Ω, ‖α x‖ₑ ≤ c) :
     localMass (T ∘ oneFormWedgeCLM (k := k) hα) U ≤ (k + 1) * c * localMass T U :=
-  localMass_comp_le_of_enorm_apply_le T
-    (fun ω => (tsupport_oneFormWedgeCLM_subset hα ω).trans inter_subset_right)
-    (enorm_oneFormWedgeCLM_apply_le hα) fun x hx => by gcongr; exact hαc x hx
+  localMass_comp_le_of_enorm_apply_le T (enorm_oneFormWedgeCLM_apply_le hα)
+    fun x hx => by gcongr; exact hαc x hx
 
 /-- **Mass of a contraction.** If `‖α‖ ≤ c` on `Ω`, then `M(T ⌞ α) ≤ (k + 1) c M(T)`. -/
 theorem mass_comp_oneFormWedgeCLM_le (T : 𝓕) (hα : ContDiff ℝ n α)
