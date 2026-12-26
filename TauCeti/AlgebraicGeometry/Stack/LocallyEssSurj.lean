@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
-# Surjective, flat and locally finitely presented morphisms lift objects fppf-locally
+# Fppf-local essential surjectivity and surjectivity on points
 
 Let `g : Y' ⟶ Y` be a morphism of pseudofunctors on schemes, for instance of stacks in groupoids,
 which is representable by algebraic spaces, flat and locally of finite presentation, and surjective
@@ -24,17 +24,19 @@ over `T`, surjects onto `T`, and carries a lift of the object. The argument is t
 Lemma 101.27.13. There `Y'` and `Y` are algebraic stacks and `g` need not be representable; here
 `Y'` and `Y` need not be stacks, but `g` is representable by algebraic spaces.
 
-Conversely, a morphism which is fppf-locally essentially surjective is surjective on points.
-
 So properties of morphisms which descend along locally essentially surjective base changes descend
 along such `g`. For gerbes see `TauCeti.AlgebraicGeometry.Stack.Gerbe.Flat`.
+
+In the other direction, a morphism which is locally essentially surjective for a topology contained
+in the fpqc topology, for instance the fppf topology, is surjective on points.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.isLocallyEssSurj_of_flat_of_surjective`: such a
   morphism is fppf-locally essentially surjective.
-* `TauCeti.AlgebraicGeometry.SchPseudofunctor.pointSetMap_surjective_of_isLocallyEssSurj`: an
-  fppf-locally essentially surjective morphism is surjective on points.
+* `TauCeti.AlgebraicGeometry.SchPseudofunctor.pointSetMap_surjective_of_isLocallyEssSurj`: a
+  morphism which is locally essentially surjective for a topology contained in the fpqc topology is
+  surjective on points.
 
 ## References
 
@@ -195,17 +197,19 @@ theorem isLocallyEssSurj_of_flat_of_surjective (g : Y' ⟶ Y)
     exact (g.mem_localImageSieve_iff z _).1
       ((g.localImageSieve z).downward_closed (localImageSieve_of_comp_eq hα hr) m)
 
-/-- A morphism of pseudofunctors on schemes which is fppf-locally essentially surjective is
-surjective on points. -/
-theorem pointSetMap_surjective_of_isLocallyEssSurj (g : Y' ⟶ Y)
-    [g.IsLocallyEssSurj Scheme.fppfTopology] : Function.Surjective (pointSetMap g) := by
+/-- A morphism of pseudofunctors on schemes which is locally essentially surjective for a topology
+contained in the fpqc topology, for instance the Zariski, étale or fppf topology, is surjective on
+points. -/
+theorem pointSetMap_surjective_of_isLocallyEssSurj {J : GrothendieckTopology Scheme.{u}}
+    (hJ : J ≤ Scheme.fpqcTopology) (g : Y' ⟶ Y) [g.IsLocallyEssSurj J] :
+    Function.Surjective (pointSetMap g) := by
   intro p
   obtain ⟨y, rfl⟩ := FieldValuedObject.toPoint_surjective _ p
   obtain ⟨S, hS, h⟩ := Pseudofunctor.StrongTrans.IsLocallyEssSurj.exists_covering_lift
-    (η := g) (J := Scheme.fppfTopology) y.obj
-  -- The object lifts over some member of an fppf covering of the spectrum of the field, and hence
+    (η := g) (J := J) y.obj
+  -- The object lifts over some member of a covering of the spectrum of the field, and hence
   -- over the residue field of a point of that member.
-  obtain ⟨V, f, hf, v, -⟩ := Scheme.exists_mem_range_of_mem_fppfTopology hS default
+  obtain ⟨V, f, hf, v, -⟩ := Scheme.exists_mem_range_of_mem_fpqcTopology (hJ _ hS) default
   obtain ⟨x, ⟨a⟩⟩ := h (V.fromSpecResidueField v ≫ f) (S.downward_closed hf _)
   let k : y.K →+* V.residueField v := (Spec.preimage (V.fromSpecResidueField v ≫ f)).hom
   have hk : V.fromSpecResidueField v ≫ f = Spec.map (CommRingCat.ofHom k) :=

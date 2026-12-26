@@ -96,10 +96,11 @@ theorem isEquivalence_isomDesc_app_iff [(quotient J (isom h)).IsStack J] :
     (fullyFaithfulIsomDescApp J h)⟩
   have : (isomDesc J h).IsLocallyEssSurj J :=
     StrongTrans.isLocallyEssSurj_of_essSurj _ fun U ↦ (hU U).essSurj
-  -- the presheaf of objects of `isom h` is `P` by definition
   have : (π J (isom h) ≫ isomDesc J h).IsLocallyEssSurj J :=
     StrongTrans.isLocallyEssSurj_comp (π J (isom h)) (isomDesc J h)
-  exact @StrongTrans.isLocallyEssSurj_of_iso _ _ _ _ _ _ _ (πCompIsomDescIso J h) this
+  -- the source of `h` is `P`, which is the presheaf of objects of `isom h` by definition
+  exact StrongTrans.isLocallyEssSurj_of_iso (F := ofPresheaf.{max (w + 1) u v} (isom h).X)
+    (J := J) (η := π J (isom h) ≫ isomDesc J h) (η' := h) (πCompIsomDescIso J h)
 
 variable [(quotient J (isom h)).IsStack J] [h.IsLocallyEssSurj J]
 

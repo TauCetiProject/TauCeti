@@ -26,8 +26,9 @@ Lemma 94.16.1 (04T4)). It is the groupoid of the site-level construction
   and if `x` is a section of a morphism `X ⟶ U`, then its source and target agree
   (`TauCeti.CategoryTheory.GroupoidObject.isom.s_eq_t`).
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isAlgebraicSpace_isomGroupoid_R`: the presheaf of
-  arrows is an algebraic space if `U` is one and the diagonal of `X` is representable by algebraic
-  spaces.
+  arrows is an algebraic space if `U` is one and `x` is representable by algebraic spaces. This
+  holds for every `x` if the diagonal of `X` is representable by algebraic spaces
+  (`TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isAlgebraicSpace_isomGroupoid_R_of_diagonal`).
 
 ## References
 
@@ -52,24 +53,37 @@ stack in groupoids: its arrows from `a` to `b` are the isomorphisms `x a ≅ x b
 abbrev isomGroupoid (x : (ofSheaf U).Hom X) : GroupoidObject.{u} Scheme.{u} :=
   GroupoidObject.isom.{u + 1} (P := U.obj) x
 
-/-- **The space of isomorphisms is an algebraic space**: if `U` is an algebraic space and the
-diagonal of `X` is representable by algebraic spaces, for instance if `X` is an algebraic stack,
-then the presheaf of arrows of the groupoid of isomorphisms of `x : U ⟶ X`, which is `U ×_X U`,
-is an algebraic space. -/
-theorem isAlgebraicSpace_isomGroupoid_R (h : IsRepresentableBySpaces (diagonal X))
-    (hU : Spaces.IsAlgebraicSpace U.obj) (x : (ofSheaf U).Hom X) :
-    Spaces.IsAlgebraicSpace (isomGroupoid x).R := by
+/-- **The space of isomorphisms is an algebraic space**: if `U` is an algebraic space and
+`x : U ⟶ X` is representable by algebraic spaces, then the presheaf of arrows of the groupoid of
+isomorphisms of `x`, which is `U ×_X U`, is an algebraic space. -/
+theorem isAlgebraicSpace_isomGroupoid_R {x : (ofSheaf U).Hom X} (hx : IsRepresentableBySpaces x)
+    (hU : Spaces.IsAlgebraicSpace U.obj) : Spaces.IsAlgebraicSpace (isomGroupoid x).R := by
   -- `x` is a strong transformation from the discrete pseudofunctor of `U.obj` by definition.
   let x' : ofPresheaf.{u + 1} U.obj ⟶ X.toSchPseudofunctor := x
   have hU' : IsRepresentableBySpace (ofPresheaf.{u + 1} (isomGroupoid x).X) :=
     (isRepresentableBySpace_ofPresheaf_iff _).2 hU
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :=
     GroupoidObject.isEquivalence_toTwoFiberProduct_app (GroupoidObject.isom.toStrongTrans x') S
-  exact (isRepresentableBySpace_ofPresheaf_iff _).1
-    ((isRepresentableBySpace_iff_of_isEquivalence
-      (GroupoidObject.toTwoFiberProduct (GroupoidObject.isom.toStrongTrans x'))).2
-        ((h.of_diagonal_of_isRepresentableBySpace hU' _).isRepresentableBySpace_twoFiberProduct
-          hU' _))
+  -- The 2-fibre product which compares with `R` is formed along `x''`, which is isomorphic to `x'`.
+  let x'' : ofPresheaf.{u + 1} (isomGroupoid x).X ⟶ X.toSchPseudofunctor :=
+    GroupoidObject.ofObjects (isomGroupoid x) ≫ GroupoidObject.isom.toStrongTrans x'
+  have hx'' : IsRepresentableBySpace (Stack.twoFiberProduct.{u + 1, u} x'' x'') :=
+    (isRepresentableBySpace_twoFiberProduct_iff_of_iso
+      (GroupoidObject.isom.ofObjectsCompToStrongTransIso x') x'').2
+        ((isRepresentableBySpace_iff_of_isEquivalence
+          (Stack.twoFiberProduct.swap.{u + 1, u} x' x'')).2
+            (hx.isRepresentableBySpace_twoFiberProduct hU' x''))
+  exact (isRepresentableBySpace_ofPresheaf_iff _).1 ((isRepresentableBySpace_iff_of_isEquivalence
+    (GroupoidObject.toTwoFiberProduct (GroupoidObject.isom.toStrongTrans x'))).2 hx'')
+
+/-- If `U` is an algebraic space and the diagonal of `X` is representable by algebraic spaces, for
+instance if `X` is an algebraic stack, then the presheaf of arrows of the groupoid of isomorphisms
+of every `x : U ⟶ X` is an algebraic space. -/
+theorem isAlgebraicSpace_isomGroupoid_R_of_diagonal (h : IsRepresentableBySpaces (diagonal X))
+    (hU : Spaces.IsAlgebraicSpace U.obj) (x : (ofSheaf U).Hom X) :
+    Spaces.IsAlgebraicSpace (isomGroupoid x).R :=
+  isAlgebraicSpace_isomGroupoid_R
+    (h.of_diagonal_of_isRepresentableBySpace ((isRepresentableBySpace_ofPresheaf_iff _).2 hU) x) hU
 
 /-- The pseudofunctor of the groupoid of isomorphisms of a morphism to a stack in groupoids is a
 prestack. -/
