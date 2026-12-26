@@ -185,8 +185,8 @@ theorem mem_supportedSubmodule_tilde_of_mem_primaryComponent
   rw [Sheaf.mem_supportedSubmodule_iff_sectionSupport_subset]
   intro x hx
   by_contra hxZ
-  have hxI : ¬ (I : Set A) ⊆ (show PrimeSpectrum A from x).asIdeal := fun h ↦
-    hxZ (show x ∈ (Z : Set (Spec A)) by rw [hZ]; exact h)
+  have hxI : ¬ (I : Set A) ⊆ x.asIdeal := fun h ↦
+    hxZ (by rw [hZ]; exact (PrimeSpectrum.mem_zeroLocus x _).mpr h)
   obtain ⟨a, ha, hax⟩ := Set.not_subset.mp hxI
   obtain ⟨k, hk⟩ := (I.primaryComponent_mem _ _).mp hs
   -- the section is supported in `V(a)`, by the finitely generated case for the ideal `(a)`
@@ -196,7 +196,7 @@ theorem mem_supportedSubmodule_tilde_of_mem_primaryComponent
       (Ideal.mem_primaryComponent_span_singleton_iff a).mpr
         ⟨k, (Submodule.mem_torsionBySet_iff _ _).mp hk ⟨a ^ k, Ideal.pow_mem_pow ha k⟩⟩
   rw [Sheaf.mem_supportedSubmodule_iff_sectionSupport_subset] at hsa
-  exact hax (Set.singleton_subset_iff.mp (hsa hx))
+  exact hax (Set.singleton_subset_iff.mp ((PrimeSpectrum.mem_zeroLocus _ _).mp (hsa hx)))
 
 /-- For a finitely generated ideal `I`, the `A`-linear equivalence between the `I`-power torsion
 `Γ_I(M)` of `M` and the global sections of `M~` supported in `V(I)`, sending `m` to the section it
@@ -284,7 +284,7 @@ lemma coe_supportedFreeModuleSheafHomEquiv_supportedFreeModuleSheafToTildeQuotie
         ((tildeSheafFunctor A).obj (ModuleCat.of A (A ⧸ I ^ n))).obj.obj (op ⊤)) =
       tilde.toOpen (ModuleCat.of A (A ⧸ I ^ n)) ⊤ 1 := by
   rw [supportedFreeModuleSheafToTildeQuotientPow, LinearEquiv.apply_symm_apply]
-  rfl
+  exact congr($(tilde.isoTop_hom (ModuleCat.of A (A ⧸ I ^ n))) 1)
 
 /-- Composed with the image `u~ : (A ⧸ Iⁿ)~ ⟶ N~` of a map `u : A ⧸ Iⁿ ⟶ N`, the morphism
 `supportedFreeModuleSheafToTildeQuotientPow` corresponds to the global section of `N~` defined by
