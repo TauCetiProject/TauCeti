@@ -23,6 +23,8 @@ the `v i`. Both conditions on the right are about `M` and do not mention the quo
 
 * `Submodule.linearIndependent_mk_smul_top_iff`, `Submodule.top_le_span_mk_smul_top_iff`: the two
   equivalences.
+* `Module.linearIndependent_mk_smul_top_iff`: the first equivalence for a family in `M` and the
+  quotient `M / I M`.
 * `Submodule.top_le_span_mk_smul_top_iff_top_le`: the second equivalence for a family in `M` and the
   quotient `M / I M`.
 -/
@@ -34,25 +36,19 @@ namespace Submodule
 variable {R M ι : Type*} [Ring R] [AddCommGroup M] [Module R M] {I : Ideal R} [I.IsTwoSided]
   {L : Submodule R M} {v : ι → M}
 
-/-- The classes of a family in `L / I L` are linearly independent over `R / I` if and only if a
-linear combination of the family is in `I L` only when its coefficients are in `I`. -/
-theorem linearIndependent_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
-    LinearIndependent (R ⧸ I)
-        (fun i => (Quotient.mk ⟨v i, hv i⟩ : L ⧸ (I • ⊤ : Submodule R L))) ↔
-      ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ I • L → ∀ i, c i ∈ I := by
-  have hsum (c : ι →₀ R) :
-      (Finsupp.linearCombination R (fun i => (⟨v i, hv i⟩ : L)) c : M) =
-        c.sum fun i a => a • v i := by
-    simpa only [subtype_apply, Function.comp_def, Finsupp.linearCombination_apply] using
-      Finsupp.apply_linearCombination R L.subtype (fun i => (⟨v i, hv i⟩ : L)) c
+/-- The classes of a family in `M / I M` are linearly independent over `R / I` if and only if a
+linear combination of the family is in `I M` only when its coefficients are in `I`. For a family in
+a submodule `L` and the quotient `L / I L`, see `Submodule.linearIndependent_mk_smul_top_iff`. -/
+theorem _root_.Module.linearIndependent_mk_smul_top_iff :
+    LinearIndependent (R ⧸ I) (fun i => (Quotient.mk (v i) : M ⧸ (I • ⊤ : Submodule R M))) ↔
+      ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ (I • ⊤ : Submodule R M) → ∀ i, c i ∈ I := by
   have key (c : ι →₀ R) :
       Finsupp.linearCombination (R ⧸ I)
-          (fun i => (Quotient.mk ⟨v i, hv i⟩ : L ⧸ (I • ⊤ : Submodule R L)))
+          (fun i => (Quotient.mk (v i) : M ⧸ (I • ⊤ : Submodule R M)))
           (c.mapRange (Ideal.Quotient.mk I) (map_zero _)) = 0 ↔
-        (c.sum fun i a => a • v i) ∈ I • L := by
-    rw [← Quotient.mk_linearCombination_eq_linearCombination_mapRange
-        (v := fun i => (⟨v i, hv i⟩ : L)) (fun _ => rfl), Quotient.mk_eq_zero, mem_smul_top_iff,
-      hsum]
+        (c.sum fun i a => a • v i) ∈ (I • ⊤ : Submodule R M) := by
+    rw [← Quotient.mk_linearCombination_eq_linearCombination_mapRange (J := I) (v := v)
+      (fun _ => rfl), Quotient.mk_eq_zero, Finsupp.linearCombination_apply]
   rw [linearIndependent_iff]
   constructor
   · intro h c hc i
@@ -62,6 +58,16 @@ theorem linearIndependent_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
       Ideal.Quotient.mk_surjective c
     ext i
     simpa [Ideal.Quotient.eq_zero_iff_mem] using h c ((key c).mp hc) i
+
+/-- The classes of a family in `L / I L` are linearly independent over `R / I` if and only if a
+linear combination of the family is in `I L` only when its coefficients are in `I`. -/
+theorem linearIndependent_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
+    LinearIndependent (R ⧸ I)
+        (fun i => (Quotient.mk ⟨v i, hv i⟩ : L ⧸ (I • ⊤ : Submodule R L))) ↔
+      ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ I • L → ∀ i, c i ∈ I := by
+  refine Module.linearIndependent_mk_smul_top_iff.trans (forall_congr' fun c => ?_)
+  rw [mem_smul_top_iff, ← L.subtype_apply, map_finsuppSum]
+  simp only [map_smul, subtype_apply]
 
 /-- The classes of a family in `M / I M` span it over `R / I` if and only if the family and `I M`
 together span `M`. For a family in a submodule `L` and the quotient `L / I L`, see

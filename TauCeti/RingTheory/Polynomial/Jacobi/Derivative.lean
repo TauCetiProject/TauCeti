@@ -262,22 +262,10 @@ theorem coeff_one_sub_X_sq_mul_derivative_derivative_add_of_natDegree_le (α β 
         C (n * (n + α + β + 1)) * p).coeff k =
       ((n : R) - k) * (n + k + α + β + 1) * p.coeff k := by
   have h₁ : p.coeff (k + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
-  have h₂ : p.coeff (k + 1 + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
-  -- `X² p''` in terms of the Euler operator `p ↦ X p'`, whose action on coefficients is known.
-  have hX : X ^ 2 * derivative (derivative p) =
-      X * derivative (X * derivative p) - X * derivative p := by
-    simp only [derivative_mul, derivative_X, one_mul]
-    ring
-  have e : (1 - X ^ 2) * derivative (derivative p) + (C (β - α) - C (α + β + 2) * X) *
-      derivative p + C (n * (n + α + β + 1)) * p =
-      derivative (derivative p) - (X * derivative (X * derivative p) - X * derivative p) +
-        C (β - α) * derivative p - C (α + β + 2) * (X * derivative p) +
-        C (n * (n + α + β + 1)) * p := by
-    rw [← hX]
-    ring
-  rw [e]
-  simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_X_mul_derivative, coeff_derivative, h₁, h₂,
-    zero_mul]
+  have h₂ : p.coeff (k + 2) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  simp only [sub_mul, one_mul, mul_assoc, coeff_add, coeff_sub, coeff_C_mul,
+    coeff_X_sq_mul_derivative_derivative, coeff_X_mul_derivative, coeff_derivative,
+    Nat.cast_descFactorial_two, h₁, h₂]
   ring
 
 /-- Two-step coefficient recurrence for symmetric Jacobi polynomials, obtained by

@@ -351,20 +351,12 @@ private lemma lameSnOperator_lameKernelPoly (hk : k ^ 2 < 1) {R : ℝ[X]}
 
 /-- `Q ≠ 0`: the moment `∫ E²` is positive and is a combination of moments `μⱼ` whose Legendre
 coefficients `pⱼ` do not vanish. -/
-private lemma lameKernelPoly_ne_zero {n : ℕ} {s : Bool} {P : ℝ[X]} (hk0 : k ≠ 0) (hk : k ^ 2 < 1)
-    (hn : 2 * P.natDegree + s.toNat = n) (hR0 : lameSnPoly s P ≠ 0) :
+private lemma lameKernelPoly_ne_zero {n : ℕ} {s : Bool} {P : ℝ[X]} (hk0 : k ≠ 0)
+    (hn : 2 * P.natDegree + s.toNat = n)
+    (hpos : 0 < ∫ θ in (-2 * legendreK k)..(2 * legendreK k),
+      (lameSnPoly s P).eval (jacobiSn k θ) * (lameSnPoly s P).eval (jacobiSn k θ)) :
     lameKernelPoly n k (lameSnPoly s P) ≠ 0 := by
   set R := lameSnPoly s P
-  obtain ⟨x, hx, hRx⟩ : ∃ x ∈ Ioo 0 (legendreK k), R.eval (jacobiSn k x) ≠ 0 := by
-    by_contra! H
-    exact hR0 (eq_zero_of_eval_jacobiSn hk H)
-  have hK := Real.legendreK_pos hk
-  have hpos : 0 < ∫ θ in (-2 * legendreK k)..(2 * legendreK k),
-      R.eval (jacobiSn k θ) * R.eval (jacobiSn k θ) :=
-    intervalIntegral.integral_pos (by linarith)
-      ((continuous_eval_jacobiSn k R).mul (continuous_eval_jacobiSn k R)).continuousOn
-      (fun _ _ ↦ mul_self_nonneg _)
-      ⟨x, ⟨by linarith [hx.1], by linarith [hx.2]⟩, mul_self_pos.2 hRx⟩
   rw [integral_eval_mul_eq_sum k R R (Nat.lt_succ_self _)] at hpos
   obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero hpos.ne'
   obtain ⟨hjn, hev⟩ := le_and_even_of_coeff_lameSnPoly_ne_zero (left_ne_zero_of_mul hj)
@@ -424,12 +416,14 @@ theorem lame_integral_equation {k : ℝ} (hk0 : k ≠ 0) (hk : k ^ 2 < 1) {n : �
     simpa only [lameTypeFactor_mul_eval_eq] using hP.isHillSolution
   have hMR := lameSnOperator_eq_of_isHillSolution hk hEsol
   have hF := isHillSolution_of_lameSnOperator_eq hk (lameSnOperator_lameKernelPoly hk hMR)
-  have hR0 : R ≠ 0 := mul_ne_zero (pow_ne_zero _ X_ne_zero)
-    ((expand_eq_zero two_pos).not.2 hP.ne_zero)
-  have hQ0 : Q ≠ 0 := lameKernelPoly_ne_zero hk0 hk hn hR0
   have hEne : (fun z ↦ ((R.eval (jacobiSn k z) : ℝ) : ℂ)) ≠ 0 := by
     simpa only [lameTypeFactor_mul_eval_eq] using
       ofReal_lameTypeFactor_mul_eval_ne_zero hk (s := s) (c := false) (d := false) hP.ne_zero
+  have hQ0 : Q ≠ 0 := by
+    apply lameKernelPoly_ne_zero hk0 hn
+    simpa only [Complex.norm_real, Real.norm_eq_abs, sq_abs, ← sq] using
+      hEsol.integral_norm_sq_pos (continuous_lamePotential n k) hEne
+        (a := -2 * legendreK k) (b := 2 * legendreK k) (by linarith [Real.legendreK_pos hk])
   -- the Wronskian at `0` vanishes, since `E` and the integral have the parity of `n`
   have hW : ((R.eval (jacobiSn k 0) : ℝ) : ℂ) *
       deriv (fun z ↦ ((Q.eval (jacobiSn k z) : ℝ) : ℂ)) 0 -
