@@ -15,8 +15,9 @@ public import TauCeti.RepresentationTheory.Smooth.Basic
 A finitely generated Galois module over a field `k` is a finitely generated abelian group with an
 action of the absolute Galois group of `k` for which every element has an open stabilizer, that
 is, a smooth representation (`Representation.IsSmooth`). This is continuity of the action for the
-discrete topology on the group. Torsion is allowed. The torsion
-free objects are the Galois lattices of `TauCeti.RepresentationTheory.GaloisLattice.Basic`.
+discrete topology on the group. Torsion is allowed. The Galois lattices of
+`TauCeti.RepresentationTheory.GaloisLattice.Basic` are the objects whose underlying group is
+free.
 
 ## Main declarations
 
@@ -85,6 +86,7 @@ instance (k : Type u) [Field k] :
 
 /-- The category of finitely generated integral representations of the absolute Galois group whose
 representation is smooth. -/
+-- An `abbrev`, so that the instances and lemmas for full subcategories apply to it.
 abbrev FGGaloisModuleCat (k : Type u) [Field k] : Type _ :=
   (fgGaloisModuleProperty k).FullSubcategory
 

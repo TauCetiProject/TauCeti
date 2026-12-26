@@ -41,6 +41,27 @@ noncomputable def characterLatticeFunctorCompιIso :
       simp [characterLatticeFunctor_map_hom,
         MultiplicativeTypeCommHopfAlgCat.characterFunctor_map_hom]
 
+/-- The components of `characterLatticeFunctorCompιIso` identify the two descriptions of the
+geometric character representation of a torus: they are `eqToHom` of the equality of objects. -/
+@[simp]
+theorem characterLatticeFunctorCompιIso_hom_app (T : TorusCommHopfAlgCat k) :
+    characterLatticeFunctorCompιIso.hom.app T =
+      eqToHom ((characterLatticeFunctor_obj_obj T).trans
+        (MultiplicativeTypeCommHopfAlgCat.characterFunctor_obj_obj
+          ((ObjectProperty.ιOfLE (torusCommHopfAlgProperty.multiplicativeType k)).obj T)).symm) :=
+  (rfl)
+
+/-- The inverse components of `characterLatticeFunctorCompιIso` are `eqToHom` of the reverse
+equality of objects. -/
+@[simp]
+theorem characterLatticeFunctorCompιIso_inv_app (T : TorusCommHopfAlgCat k) :
+    characterLatticeFunctorCompιIso.inv.app T =
+      eqToHom ((characterLatticeFunctor_obj_obj T).trans
+        (MultiplicativeTypeCommHopfAlgCat.characterFunctor_obj_obj
+          ((ObjectProperty.ιOfLE
+            (torusCommHopfAlgProperty.multiplicativeType k)).obj T)).symm).symm :=
+  (rfl)
+
 /-- The geometric character-lattice functor is faithful over every field. -/
 instance characterLatticeFunctor_faithful :
     (characterLatticeFunctor (k := k)).Faithful :=

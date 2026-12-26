@@ -37,12 +37,8 @@ of a torus. This is the essential-surjectivity half of the classification of tor
 noncomputable instance TorusCommHopfAlgCat.characterLatticeFunctor_essSurj :
     (TorusCommHopfAlgCat.characterLatticeFunctor (k := k)).EssSurj where
   mem_essImage M := by
-    have hM : fgGaloisModuleProperty k M.obj :=
-      (fgGaloisModuleProperty_iff k _).mpr ⟨GaloisLatticeCat.instModuleFinite k M,
-        (Representation.isSmooth_iff _).mpr fun x ↦ by
-          simpa only [Representation.coe_stabilizer] using
-            ((galoisLatticeProperty_iff k _).mp M.property).2 x⟩
-    let N : FGGaloisModuleCat k := ⟨M.obj, hM⟩
+    let N : FGGaloisModuleCat k :=
+      ⟨M.obj, galoisLatticeProperty_le_fgGaloisModuleProperty k _ M.property⟩
     let S := (MultiplicativeTypeCommHopfAlgCat.characterFunctor (k := k)).objPreimage N
     let i : CommHopfAlgCat.geometricCharacterRepresentation S.obj.obj ≅ M.obj :=
       eqToIso (MultiplicativeTypeCommHopfAlgCat.characterFunctor_obj_obj S).symm ≪≫

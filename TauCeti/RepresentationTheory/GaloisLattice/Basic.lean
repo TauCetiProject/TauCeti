@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.AbsoluteGaloisGroup
-public import Mathlib.RepresentationTheory.Rep.Basic
-import TauCeti.RepresentationTheory.GaloisModule.Basic
+public import TauCeti.RepresentationTheory.GaloisModule.Basic
 
 /-!
 # Integral Galois lattices
@@ -22,6 +20,8 @@ These lattices encode the character and cocharacter groups of tori over arbitrar
 * `TauCeti.galoisLatticeProperty`: integral representations that are finite free and have open
   stabilizers.
 * `TauCeti.GaloisLatticeCat`: the corresponding full subcategory of integral representations.
+* `TauCeti.galoisLatticeProperty_iff_free_and_fgGaloisModuleProperty`: the Galois lattices are the
+  finitely generated Galois modules whose underlying group is free.
 
 ## References
 
@@ -52,6 +52,21 @@ theorem galoisLatticeProperty_iff (k : Type u) [Field k]
         ∀ x : M, IsOpen {sigma | M.ρ sigma x = x} :=
   Iff.rfl
 
+/-- An integral representation of the absolute Galois group is a Galois lattice exactly when it is
+a finitely generated Galois module whose underlying group is free. -/
+theorem galoisLatticeProperty_iff_free_and_fgGaloisModuleProperty (k : Type u) [Field k]
+    (M : Rep.{u} ℤ (Field.absoluteGaloisGroup k)) :
+    galoisLatticeProperty k M ↔
+      @Module.Free ℤ M _ _ M.hV2 ∧ fgGaloisModuleProperty k M := by
+  rw [galoisLatticeProperty_iff, fgGaloisModuleProperty_iff, Representation.isSmooth_iff,
+    and_assoc]
+  simp only [Representation.coe_stabilizer]
+
+/-- Every Galois lattice is a finitely generated Galois module. -/
+theorem galoisLatticeProperty_le_fgGaloisModuleProperty (k : Type u) [Field k] :
+    galoisLatticeProperty k ≤ fgGaloisModuleProperty k :=
+  fun M hM ↦ ((galoisLatticeProperty_iff_free_and_fgGaloisModuleProperty k M).mp hM).2
+
 /-- The representation of the absolute Galois group induced on the additive carrier of a
 commutative group is an integral Galois lattice exactly when the group is finitely generated free
 abelian and each of its elements has an open stabilizer. -/
@@ -61,28 +76,18 @@ theorem galoisLatticeProperty_ofMulDistribMulAction_iff (k : Type u) [Field k]
       (Module.Free ℤ (Additive G) ∧ Module.Finite ℤ (Additive G)) ∧
         ∀ x : G, IsOpen (MulAction.stabilizer (Field.absoluteGaloisGroup k) x :
           Set (Field.absoluteGaloisGroup k)) := by
-  rw [galoisLatticeProperty_iff, Module.Free.iff_of_equiv Rep.toAdditive.toIntLinearEquiv,
-    and_assoc, and_assoc]
-  refine and_congr_right fun _ ↦
-    Iff.trans ?_ (fgGaloisModuleProperty_ofMulDistribMulAction_iff k G)
-  rw [fgGaloisModuleProperty_iff, Representation.isSmooth_iff]
-  simp only [Representation.coe_stabilizer]
+  rw [galoisLatticeProperty_iff_free_and_fgGaloisModuleProperty,
+    fgGaloisModuleProperty_ofMulDistribMulAction_iff,
+    Module.Free.iff_of_equiv Rep.toAdditive.toIntLinearEquiv, and_assoc]
 
 /-- Being a Galois lattice is invariant under equivariant integral-linear isomorphisms. -/
 instance (k : Type u) [Field k] :
     (galoisLatticeProperty k).IsClosedUnderIsomorphisms where
   of_iso {X Y} e hX := by
-    rw [galoisLatticeProperty_iff] at hX ⊢
-    let _ : Module.Free ℤ X := hX.1.1
-    let _ : Module.Finite ℤ X := hX.1.2
-    let f := Representation.equivOfIso e
-    have hsmooth : X.ρ.IsSmooth := (Representation.isSmooth_iff _).mpr fun x ↦ by
-      simpa only [Representation.coe_stabilizer] using hX.2 x
-    have hY := (fgGaloisModuleProperty k).prop_of_iso e
-      ((fgGaloisModuleProperty_iff k X).mpr ⟨hX.1.2, hsmooth⟩)
-    rw [fgGaloisModuleProperty_iff, Representation.isSmooth_iff] at hY
-    simp only [Representation.coe_stabilizer] at hY
-    exact ⟨⟨Module.Free.of_equiv f.toLinearEquiv, hY.1⟩, hY.2⟩
+    rw [galoisLatticeProperty_iff_free_and_fgGaloisModuleProperty] at hX ⊢
+    let _ : Module.Free ℤ X := hX.1
+    exact ⟨Module.Free.of_equiv (Representation.equivOfIso e).toLinearEquiv,
+      (fgGaloisModuleProperty k).prop_of_iso e hX.2⟩
 
 /-- The category of finite free integral representations of the absolute Galois group whose
 vectors have open stabilizers. -/
