@@ -20,9 +20,11 @@ from an object of `P` to an object of `Q` vanishes. The objects `X` with a disti
 `CategoryTheory.ObjectProperty.extensionProduct P Q`. This class is again a triangulated
 subcategory.
 
-So such triangles exist for all objects as soon as they exist for a class of objects that generates
-the category under triangles and coproducts. For `P = Q.leftOrthogonal` this gives a left adjoint
-of the inclusion of `Q`, without a presentability or compactness assumption.
+Suppose moreover that the category has coproducts and that `P` and `Q` are closed under them. Then
+such triangles exist for all objects as soon as they exist for a class of objects that generates the
+category under triangles and coproducts. For `P = Q.leftOrthogonal`, where `Q` is a triangulated
+subcategory closed under coproducts, this gives a left adjoint of the inclusion of `Q`, without a
+presentability or compactness assumption.
 
 ## Main results
 
