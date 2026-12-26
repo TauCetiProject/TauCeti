@@ -8,14 +8,19 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Topology.UniformSpace.Ascoli
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
+import Mathlib.Analysis.LocallyConvex.Barrelled
+import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 
 /-!
 # Strong convergence after a compact operator
 
 A uniformly norm-bounded family of operators converging strongly converges uniformly on every
 compact set (`ContinuousLinearMap.tendstoUniformlyOn_of_isCompact`): the family is equicontinuous,
-and Arzelà–Ascoli upgrades pointwise to uniform convergence on compact sets. For a strongly null
+and Arzelà–Ascoli upgrades pointwise to uniform convergence on compact sets. On a Banach space no
+bound has to be assumed for strong convergence along a countably generated filter, for instance of
+a sequence (`ContinuousLinearMap.tendstoUniformlyOn_of_tendsto_pointwise`). For a strongly null
 family an eventual bound suffices, and then the norms tend to zero uniformly on compact sets
 (`ContinuousLinearMap.tendstoUniformlyOn_norm_apply_of_isCompact`). Consequently a
 uniformly norm-bounded family converging strongly to zero converges in operator norm after
@@ -55,6 +60,22 @@ theorem tendstoUniformlyOn_of_isCompact {l : Filter ι} {A : ι → F →L[𝕜]
     (tendsto_pi_nhds.mpr fun x ↦ hlim x)
   rw [tendstoUniformlyOn_iff_tendstoUniformly_comp_coe]
   exact UniformFun.tendsto_iff_tendstoUniformly.mp hu
+
+/-- **Banach–Steinhaus on compact sets.** On a Banach space, continuous linear maps that converge
+pointwise along a countably generated filter, for instance a sequence, converge uniformly on every
+compact set. The limit `f` need not be assumed linear or continuous. -/
+theorem tendstoUniformlyOn_of_tendsto_pointwise [CompleteSpace F] {l : Filter ι}
+    [l.IsCountablyGenerated] {A : ι → F →L[𝕜] G} {f : F → G}
+    (hlim : ∀ x, Tendsto (fun i ↦ A i x) l (𝓝 (f x))) {s : Set F} (hs : IsCompact s) :
+    TendstoUniformlyOn (fun i ↦ ⇑(A i)) f l s := by
+  -- Along each sequence tending to `l` the Banach–Steinhaus theorem makes the limit a continuous
+  -- linear map and gives a common norm bound.
+  refine tendstoUniformlyOn_of_seq_tendstoUniformlyOn fun u hu ↦ ?_
+  have hu' (x : F) : Tendsto (fun n ↦ A (u n) x) atTop (𝓝 (f x)) := (hlim x).comp hu
+  obtain ⟨A₀, rfl⟩ : ∃ A₀ : F →L[𝕜] G, ⇑A₀ = f :=
+    ⟨continuousLinearMapOfTendsto (fun n ↦ A (u n)) (tendsto_pi_nhds.2 hu'), rfl⟩
+  obtain ⟨C, hC⟩ := exists_norm_le_of_tendsto_pointwise hu'
+  exact tendstoUniformlyOn_of_isCompact hC hu' hs
 
 /-- Operators that are eventually norm-bounded and strongly null, `‖A i x‖ → 0` for every `x`,
 are null uniformly on every compact set: `‖A i x‖ → 0` uniformly for `x` in the set. -/

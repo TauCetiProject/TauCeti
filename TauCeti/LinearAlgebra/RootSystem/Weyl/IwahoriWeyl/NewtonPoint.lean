@@ -59,6 +59,9 @@ fixed by that element.
   invariants** of an element, if the Kottwitz homomorphism is `σ`-invariant;
   `RootPairing.Base.baseChange_hodgeSharp_twistedConjClassesNewtonPoint` is the version for
   `σ`-conjugacy classes, if moreover every element is periodic.
+* `RootPairing.fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoinvariants`:
+  for a normal subgroup `I` of `Γ`, the Kottwitz homomorphism with values in `(N ⧸ ℤΦ^∨)_I` is
+  equivariant for `Γ`.
 * `RootPairing.Base.baseChange_dualGaloisRepresentation_dominantNewtonPoint`: the dominant Newton
   point is fixed by Frobenius.
 
@@ -243,11 +246,27 @@ theorem extendedAffineWeylGroupToCoinvariants_conj (γ : Γ) (f : P.extendedAffi
     P.extendedAffineWeylGroupToCoinvariants μ (P.conjExtendedAffineWeylGroup (μ γ) f) =
       P.extendedAffineWeylGroupToCoinvariants μ f := by
   rw [extendedAffineWeylGroupToCoinvariants_apply, conjExtendedAffineWeylGroup_apply_zero,
-    ← Equiv.autFlip_smul_coweight, ← dualGaloisAction_apply, ← dualGaloisRepresentation_apply,
-    hodgeSharp_dualGaloisRepresentation, extendedAffineWeylGroupToCoinvariants_apply]
+    ← dualGaloisRepresentation_apply_eq_coweightEquiv_symm, hodgeSharp_dualGaloisRepresentation,
+    extendedAffineWeylGroupToCoinvariants_apply]
 
 variable {μ} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
-  (hσ : ∀ f, P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
+
+/-- The Kottwitz homomorphism is invariant under every endomorphism `σ` which acts on the
+translation parts modulo the coroot lattice as an element `γ` of `Γ`, such as the action of
+Frobenius for an inner form
+(`RootPairing.IsInnerFrobenius.map_apply_zero_sub_mem_corootSpan`). -/
+theorem extendedAffineWeylGroupToCoinvariants_map_of_sub_mem {γ : Γ} {f : P.extendedAffineWeylGroup}
+    (hσ : (σ f).val 0 - (μ γ).coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ) :
+    P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
+      P.extendedAffineWeylGroupToCoinvariants μ f := by
+  have h : P.hodgeSharp μ ((σ f).val 0 - (μ γ).coweightEquiv.symm (f.val 0)) = 0 := by
+    rw [← LinearMap.mem_ker, ker_hodgeSharp]
+    exact Submodule.mem_sup_left hσ
+  rw [← extendedAffineWeylGroupToCoinvariants_conj μ γ f,
+    extendedAffineWeylGroupToCoinvariants_apply, extendedAffineWeylGroupToCoinvariants_apply,
+    conjExtendedAffineWeylGroup_apply_zero, sub_eq_zero.mp ((map_sub _ _ _).symm.trans h)]
+
+variable (hσ : ∀ f, P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
     P.extendedAffineWeylGroupToCoinvariants μ f)
 
 /-- **The Kottwitz class of a `σ`-conjugacy class** of the Iwahori–Weyl group, for an endomorphism
@@ -325,6 +344,25 @@ end Base
 
 end Kottwitz
 
+section KottwitzNormal
+
+variable {Γ : Type*} [Group Γ] (P) (μ : Γ →* P.Aut) (I : Subgroup Γ) [I.Normal]
+
+/-- **The Kottwitz homomorphism of `N ⋊ W` is equivariant**: with values in the coinvariants of a
+normal subgroup `I` of `Γ`, it intertwines the action of `Γ` on `N ⋊ W` by conjugation with the
+action on `(N ⧸ ℤΦ^∨)_I`. -/
+theorem fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoinvariants (γ : Γ)
+    (f : P.extendedAffineWeylGroup) :
+    P.fundamentalGroupCoinvariantsRepresentation μ I γ
+        (P.extendedAffineWeylGroupToCoinvariants (μ.comp I.subtype) f).toAdd =
+      (P.extendedAffineWeylGroupToCoinvariants (μ.comp I.subtype)
+        (P.conjExtendedAffineWeylGroup (μ γ) f)).toAdd := by
+  rw [extendedAffineWeylGroupToCoinvariants_apply, extendedAffineWeylGroupToCoinvariants_apply,
+    toAdd_ofAdd, toAdd_ofAdd, fundamentalGroupCoinvariantsRepresentation_hodgeSharp,
+    conjExtendedAffineWeylGroup_apply_zero, dualGaloisRepresentation_apply_eq_coweightEquiv_symm]
+
+end KottwitzNormal
+
 /-! ### The action of Frobenius -/
 
 section Frobenius
@@ -343,7 +381,7 @@ theorem newtonPoint_map_of_eq_conjExtendedAffineWeylGroup
     rw [funext hσ]
     exact MulEquiv.injective _
   have he : (μ γ).coweightEquiv.symm.toLinearMap = P.dualGaloisRepresentation μ γ :=
-    LinearMap.ext fun x ↦ by simp
+    LinearMap.ext fun x ↦ (P.dualGaloisRepresentation_apply_eq_coweightEquiv_symm μ γ x).symm
   rw [← he]
   refine MonoidHom.newtonPoint_map_of_injective _ σ w hinj (fun _ ↦ rfl) fun g y ↦ ?_
   rw [Subgroup.subtype_apply, Subgroup.subtype_apply, hσ,

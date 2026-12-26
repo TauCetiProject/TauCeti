@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.Distribution.Annihilator
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
+import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -112,27 +113,27 @@ theorem apply_eq_mextDeriv_of_mkQ_eq_distributionLeviForm (hX : IsDistributionFr
     (hDα : ∀ᶠ y in 𝓝 x, D y ≤ α.ker y) {u v : D x} {w : TangentSpace I x}
     (hw : (D x).mkQ w = distributionLeviForm D x u v) :
     α x ![w] = mextDeriv α x ![u, v] := by
-  have := Fintype.ofFinite ι
   have hxU := mem_of_mem_nhds hU
+  let hF := hX.isSubbundleFrameOn
   -- Extend `u` and `v` to vector fields tangent to `D` near `x`, using the frame.
-  have hd (u : D x) : MDiffAt (T% (hX.extend hxU u)) x :=
-    ((hX.contMDiffOn_extend hxU u).contMDiffAt hU).mdifferentiableAt one_ne_zero
-  have hD (u : D x) : ∀ᶠ y in 𝓝 x, hX.extend hxU u y ∈ D y :=
-    eventually_of_mem hU fun _ hy ↦ hX.extend_mem hxU u hy
-  have hval (u : D x) : (⟨hX.extend hxU u x, (hD u).self_of_nhds⟩ : D x) = u :=
-    Subtype.ext (hX.extend_apply_self hxU u)
+  have hd (u : D x) : MDiffAt (T% (hF.extend hxU u)) x :=
+    ((hF.contMDiffOn_extend hX.contMDiffOn hxU u).contMDiffAt hU).mdifferentiableAt one_ne_zero
+  have hD (u : D x) : ∀ᶠ y in 𝓝 x, hF.extend hxU u y ∈ D y :=
+    eventually_of_mem hU fun _ hy ↦ hF.extend_mem hxU u hy
+  have hval (u : D x) : (⟨hF.extend hxU u x, (hD u).self_of_nhds⟩ : D x) = u :=
+    Subtype.ext (hF.extend_apply_self hxU u)
   have hL := hX.distributionLeviForm_apply le_rfl hU (hd u) (hd v) (hD u) (hD v)
   rw [hval, hval, ← hw, ← map_neg, Submodule.mkQ_apply, Submodule.mkQ_apply,
     Submodule.Quotient.eq, sub_neg_eq_add] at hL
   -- The difference of the two representatives lies in `D x`, on which `α_x` vanishes.
   have h0 := mem_ker.1 (hDα.self_of_nhds hL)
   -- Cartan's formula for vector fields tangent to `ker α`.
-  have hK (u : D x) : ∀ᶠ y in 𝓝 x, hX.extend hxU u y ∈ α.ker y :=
+  have hK (u : D x) : ∀ᶠ y in 𝓝 x, hF.extend hxU u y ∈ α.ker y :=
     (hD u).and hDα |>.mono fun _ hy ↦ hy.2 hy.1
   have hC := apply_mlieBracket_eq_neg_mextDeriv hα (hd u) (hd v) (hK u) (hK v)
-  rw [hX.extend_apply_self, hX.extend_apply_self] at hC
+  rw [hF.extend_apply_self, hF.extend_apply_self] at hC
   have hadd := (α x).toAlternatingMap.map_vecCons_add ![] w
-    (VectorField.mlieBracket I (hX.extend hxU u) (hX.extend hxU v) x)
+    (VectorField.mlieBracket I (hF.extend hxU u) (hF.extend hxU v) x)
   simp only [ContinuousAlternatingMap.coe_toAlternatingMap] at hadd
   linarith [hadd, h0, hC]
 

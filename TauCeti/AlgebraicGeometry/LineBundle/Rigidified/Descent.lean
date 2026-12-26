@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.Descent.DescentDataPrime
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Trivialization
 public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Automorphisms
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
 import TauCeti.CategoryTheory.Sites.Descent.DescentData
 
 /-!
@@ -353,8 +354,7 @@ theorem _root_.TauCeti.AlgebraicGeometry.RigidifiedLineBundleClass.mk_eq_mk_of_c
     (SheafOfModules.isQuasicoherent Z.ringCatSheaf).ι.mapIso (hD.preimageIso δ)
   refine RigidifiedLineBundleClass.mk_eq_mk_iff.mpr ⟨⟨e₀, ?_⟩⟩
   let A : QuasicoherentSheaf B := (qcohPseudofunctor.map s.op.toLoc).toFunctor.obj (Q L)
-  apply pullback_hom_ext_of_mem_fpqcTopology (M := A) (N := qcohUnit B) g hg
-  intro i
+  refine Scheme.Modules.Hom.ext_of_fpqc (M := A.obj) (N := (qcohUnit B).obj) _ _ g hg fun i ↦ ?_
   have hm : (Scheme.Modules.pullback (d i)).map e₀.hom = (e i).iso.hom := by
     have h := congrArg InducedCategory.Hom.hom (DescentData.toDescentData_preimage_hom hD δ.hom i)
     have h' := congrArg (fun φ ↦ (φ.hom i).hom) (hE.map_preimage η.hom)

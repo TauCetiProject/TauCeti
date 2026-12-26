@@ -44,6 +44,7 @@ Mathlib's `QuotientGroup.quotientMapSubgroupOfOfLe`.
 ## Main results
 
 * `TauCeti.HopfAlgebra.congruenceLoopExpEquiv_congruenceLoopBCH`: the BCH law.
+* `TauCeti.HopfAlgebra.congruenceLoopExpEquiv_neg`: the exponential of `-d` is the inverse loop.
 * `TauCeti.HopfAlgebra.congruenceLoopExpEquiv_mem_congruenceSubgroup_iff`: the exponential matches
   the levels.
 * `TauCeti.HopfAlgebra.coe_congruenceLoopExpMulEquiv_map`: naturality in `R` and `N`.
@@ -207,6 +208,13 @@ theorem coe_congruenceLoopExpMulEquiv_map_id {N' : ℕ} [NeZero N'] (h : N ≤ N
     congruenceLoopExpEquiv_apply_of_le (NeZero.ne N) h]
   congr 3
   exact Subtype.ext (CongruenceBCHGroup.coe_log_map_id h a)
+
+/-- The exponential of `-d` is the inverse of the loop `exp d`. -/
+@[simp]
+theorem congruenceLoopExpEquiv_neg (d : 𝔩[N]) :
+    congruenceLoopExpEquiv k H R (NeZero.ne N) (-d) =
+      (congruenceLoopExpEquiv k H R (NeZero.ne N) d)⁻¹ := by
+  simpa using map_inv (congruenceLoopExpMulEquiv k H R N) (CongruenceBCHGroup.exp d)
 
 /-- The logarithm of a loop in `K_N(R)` has level `t ^ M` exactly when the loop lies in `K_M(R)`:
 the kernel of the logarithm followed by the projection to the finite jets is `K_M(R) ∩ K_N(R)`, as a
