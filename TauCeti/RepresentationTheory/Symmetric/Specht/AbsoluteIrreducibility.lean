@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Specht.FormRadical
-import TauCeti.RepresentationTheory.Irreducible.Absolute
 
 /-!
 # Absolute irreducibility of Specht modules
@@ -22,8 +21,9 @@ complex representations.
 
 The proof uses the same column-antisymmetrizer calculation as James's submodule theorem.  For a
 tableau `t`, the antisymmetrizer `b_t` maps `S^μ` into the line spanned by the polytabloid `e_t`,
-and it does not act by zero.  Since `S^μ` is irreducible, its equivariant endomorphisms are scalar
-by `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul`.
+by the rule `v ↦ ⟨v, e_t⟩ e_t`.  Since `S^μ` is irreducible and the form on it is not zero, its
+equivariant endomorphisms are scalar by the general statement for invariant forms,
+`TauCeti.Representation.IsInvariantForm.algebraMap_intertwiningMap_bijective`.
 
 ## Main results
 
@@ -50,8 +50,8 @@ open YoungTableau
 
 variable {k : Type*} [Field k]
 
-/-- **Every equivariant endomorphism of the diagram-indexed Specht representation is scalar**, over
-any field over which it meets its orthogonal complement only in zero. -/
+/-- **The equivariant endomorphisms of the diagram-indexed Specht representation are the scalars**,
+over any field over which it meets its orthogonal complement only in zero. -/
 theorem algebraMap_intertwiningMap_spechtSubrepresentation_bijective {μ : YoungDiagram}
     (h : Disjoint (spechtSubrepresentation (R := k) μ)
       (orthogonalSubrepresentation (spechtSubrepresentation (R := k) μ))) :
@@ -69,22 +69,24 @@ theorem algebraMap_intertwiningMap_spechtSubrepresentation_bijective {μ : Young
     Subtype.ext <| by
       rw [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply]
       exact asAlgebraHom_columnAntisymmetrizer_eq_tabloidForm_smul t v.val
-  refine (isIrreducible_spechtSubrepresentation h)
-    |>.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul
-      (fun v ↦ ⟨_, ha v⟩) fun h0 ↦ polytabloid_ne_zero (R := k) t ?_
-  -- If `b_t` acted by zero, then `e_t` would be orthogonal to all of `S^μ`.
-  have hmem : polytabloid (R := k) t ∈
-      orthogonalSubrepresentation (spechtSubrepresentation (R := k) μ) := by
-    rw [← Subrepresentation.mem_toSubmodule, toSubmodule_orthogonalSubrepresentation,
-      LinearMap.BilinForm.mem_orthogonal_iff]
-    exact fun w hw ↦
-      (smul_eq_zero.mp ((ha ⟨w, hw⟩).symm.trans (DFunLike.congr_fun h0 _))).resolve_right he
-  exact (Submodule.mem_bot k).mp (h.le_bot ⟨polytabloid_mem_spechtSubrepresentation t, hmem⟩)
+  have hB : Representation.IsInvariantForm (permutationModule (R := k) (shapePartition μ)).ρ
+      (tabloidForm (R := k) (shapePartition μ)) :=
+    Representation.isInvariantForm_iff.mpr (tabloidForm_invariant _)
+  -- By definition the restricted form takes the value of the tabloid form at the underlying
+  -- vectors, both in `ha` and in the last line.
+  refine (hB.restrict (spechtSubrepresentation (R := k) μ)).algebraMap_intertwiningMap_bijective
+    (isIrreducible_spechtSubrepresentation h) ha he fun h0 ↦ ?_
+  -- If the restricted form were zero, then `S^μ` would lie in its orthogonal complement.
+  refine spechtSubrepresentation_ne_bot (R := k) μ (h.eq_bot_of_le ?_)
+  rw [← Subrepresentation.toSubmodule_le_toSubmodule, toSubmodule_orthogonalSubrepresentation]
+  intro v hv
+  rw [LinearMap.BilinForm.mem_orthogonal_iff]
+  exact fun w hw ↦ LinearMap.congr_fun₂ h0 ⟨w, hw⟩ ⟨v, hv⟩
 
 variable {n : ℕ} {μ : n.Partition}
 
-/-- **Every equivariant endomorphism of a Specht module is scalar**, over any field over which its
-form radical is zero. -/
+/-- **The equivariant endomorphisms of a Specht module are the scalars**, over any field over which
+its form radical is zero. -/
 theorem algebraMap_intertwiningMap_spechtModule_bijective
     (h : spechtFormRadical (R := k) μ = ⊥) :
     Function.Bijective (algebraMap k (Representation.IntertwiningMap (spechtModule (R := k) μ).ρ
@@ -94,16 +96,10 @@ theorem algebraMap_intertwiningMap_spechtModule_bijective
   let e : spechtModule (R := k) μ := ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩
   have he : e ≠ 0 := fun h0 ↦ polytabloid_ne_zero (R := k) t (congrArg Subtype.val h0)
   have : Nontrivial (spechtModule (R := k) μ) := ⟨e, 0, he⟩
-  have hirr := (isIrreducible_spechtModule_iff_spechtFormRadical_eq_bot
-    (h ▸ bot_ne_top)).mpr h
-  refine hirr.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul
-    (fun v ↦ ⟨_, ha v⟩) fun h0 ↦ he ?_
-  -- If `a` acted by zero, then `e` would be orthogonal to all of `S^μ`.
-  have hmem : e ∈ spechtFormRadical (R := k) μ := mem_spechtFormRadical_iff.mpr fun w ↦
-    ((isSymm_spechtModuleForm μ).eq w e).symm.trans <|
-      (smul_eq_zero.mp ((ha w).symm.trans (DFunLike.congr_fun h0 w))).resolve_right he
-  rw [h] at hmem
-  exact (Submodule.mem_bot k).mp hmem
+  have hne : spechtFormRadical (R := k) μ ≠ ⊤ := h ▸ bot_ne_top
+  exact (isInvariantForm_spechtModuleForm μ).algebraMap_intertwiningMap_bijective
+    ((isIrreducible_spechtModule_iff_spechtFormRadical_eq_bot hne).mpr h) ha he
+    (spechtFormRadical_eq_top_iff_spechtModuleForm_eq_zero.not.mp hne)
 
 /-- The algebra of intertwining endomorphisms of a Specht module is the field, when its form radical
 is zero. -/

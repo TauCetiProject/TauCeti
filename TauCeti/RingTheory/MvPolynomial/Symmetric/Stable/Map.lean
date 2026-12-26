@@ -251,6 +251,13 @@ theorem map_of (x : stableSymmetricSubmodule R n) :
     map f (DirectSum.of _ n x) = DirectSum.of _ n (stableSymmetricMap f n x) :=
   DirectSum.map_of (fun n => (stableSymmetricMap f n).toAddMonoidHom) n x
 
+/-- Changing coefficients fixes the power sums `TauCeti.SymmetricFunction.psumOrZero`. -/
+@[simp]
+theorem map_psumOrZero (n : ℕ) : map f (psumOrZero R n) = psumOrZero S n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · simp [hn]
+
 /-- **Changing coefficients commutes with specialization**: in `d` variables, the change of
 coefficients of a symmetric function is the change of coefficients of the polynomial. -/
 @[simp]

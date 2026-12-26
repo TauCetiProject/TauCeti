@@ -20,11 +20,11 @@ Over any field, every subrepresentation `U` of the Young permutation module `M^�
 the Specht module `S^μ` in a very strong sense: either `S^μ ≤ U`, or `U` is orthogonal to `S^μ` for
 the tabloid form.  This dichotomy is **James's submodule theorem**, and it is proved here
 (`TauCeti.spechtSubrepresentation_le_or_le_orthogonal`).  When `S^μ` meets its orthogonal complement
-only in zero, the two alternatives overlap only on the zero subrepresentation, and the theorem makes
-`S^μ` an atom of the lattice of subrepresentations of `M^μ`, hence irreducible.  This happens over
-an ordered field, where the tabloid form is positive definite, and over every field in which `n!` is
-not zero.  Over a field of small positive characteristic `S^μ` can meet its orthogonal complement;
-that intersection is studied in
+only in zero, a subrepresentation strictly inside `S^μ` is orthogonal to `S^μ` and therefore zero,
+so `S^μ` is an atom of the lattice of subrepresentations of `M^μ`, hence irreducible.  This happens
+over an ordered field, where the tabloid form is positive definite, and over every field in which
+`n!` is not zero.  Over a field of small positive characteristic `S^μ` can meet its orthogonal
+complement; that intersection is studied in
 `TauCeti/RepresentationTheory/Symmetric/Specht/FormRadical.lean`.
 
 The engine is the behaviour of the column antisymmetrizer `b_t` on a single tabloid, which is
@@ -82,7 +82,7 @@ factorization but not the tabloid form.
 ## References
 
 * [G. D. James, *The Representation Theory of the Symmetric Groups*][james1978], Chapter 4:
-  Lemma 4.6, the submodule theorem 4.8, and Corollary 4.9.
+  Lemma 4.6, the submodule theorem 4.8, and the case `S^μ ∩ (S^μ)^⊥ = 0` of Theorem 4.9.
 * B. E. Sagan, *The Symmetric Group*, 2nd ed. (2001), Section 2.4.
 -/
 
@@ -153,9 +153,8 @@ theorem exists_eq_smul_polytabloid_single (t : YoungTableau μ)
 
 /-! ### The column antisymmetrizer and the tabloid form -/
 
-/-- **The column antisymmetrizer is self-adjoint for the tabloid form.**  The symmetric group acts
-on `M^μ` by isometries, so moving a permutation across the form inverts it, and inversion is a
-sign-preserving involution of the column group. -/
+/-- **The column antisymmetrizer is self-adjoint for the tabloid form**, over any commutative
+ring: `⟨b_t v, w⟩ = ⟨v, b_t w⟩` for all `v` and `w` in the Young permutation module. -/
 theorem tabloidForm_asAlgebraHom_columnAntisymmetrizer (t : YoungTableau μ)
     (v w : (permutationModule (R := R) (shapePartition μ)).V) :
     tabloidForm (R := R) (shapePartition μ)
@@ -164,6 +163,8 @@ theorem tabloidForm_asAlgebraHom_columnAntisymmetrizer (t : YoungTableau μ)
       tabloidForm (R := R) (shapePartition μ) v
         ((permutationModule (R := R) (shapePartition μ)).ρ.asAlgebraHom
           (columnAntisymmetrizer (R := R) t) w) := by
+  -- The symmetric group acts by isometries, so moving a permutation across the form inverts it, and
+  -- inversion is a sign-preserving involution of the column group.
   rw [asAlgebraHom_columnAntisymmetrizer_apply, asAlgebraHom_columnAntisymmetrizer_apply,
     map_sum, LinearMap.sum_apply, map_sum]
   refine Fintype.sum_equiv (Equiv.inv (colSubgroup t)) _ _ fun q => ?_
@@ -229,22 +230,24 @@ section Field
 variable {k : Type*} [Field k]
 
 /-- **The tabloid form is nondegenerate on the Specht module when the order of the symmetric group
-is not zero in the field**: `S^μ` meets its orthogonal complement only in zero. By Maschke's theorem
-the intersection has an invariant complement `W`. If `W` contains `S^μ`, it contains the
-intersection, which is then zero. Otherwise `W` is orthogonal to `S^μ` by the submodule theorem,
-hence so is all of `M^μ`; but `e_t` and `{t}` pair to `1`. -/
+is not zero in the field**: over a field in which `(μ.card)!` is not zero, `S^μ` meets its
+orthogonal complement for the tabloid form only in zero. -/
 theorem disjoint_orthogonalSubrepresentation_spechtSubrepresentation (μ : YoungDiagram)
     (h : (μ.card.factorial : k) ≠ 0) :
     Disjoint (spechtSubrepresentation (R := k) μ)
       (orthogonalSubrepresentation (spechtSubrepresentation (R := k) μ)) := by
   have : NeZero (Nat.card (Equiv.Perm (Fin μ.card)) : k) :=
     ⟨by rwa [Nat.card_perm, Nat.card_fin]⟩
+  -- By Maschke's theorem the intersection has an invariant complement `W`.
   obtain ⟨W, hW⟩ := exists_isCompl (spechtSubrepresentation (R := k) μ ⊓
     orthogonalSubrepresentation (spechtSubrepresentation (R := k) μ))
   rw [disjoint_iff]
   rcases spechtSubrepresentation_le_or_le_orthogonal μ W with hle | hle
-  · exact hW.disjoint.eq_bot_of_le (inf_le_left.trans hle)
-  · have htop : orthogonalSubrepresentation (spechtSubrepresentation (R := k) μ) = ⊤ :=
+  · -- If `W` contains `S^μ`, then it contains the intersection, which is therefore zero.
+    exact hW.disjoint.eq_bot_of_le (inf_le_left.trans hle)
+  · -- Otherwise `W` is orthogonal to `S^μ`, hence so is all of `M^μ`; but `e_t` and `{t}` pair to
+    -- `1`.
+    have htop : orthogonalSubrepresentation (spechtSubrepresentation (R := k) μ) = ⊤ :=
       top_le_iff.mp (hW.sup_eq_top.ge.trans (sup_le inf_le_right hle))
     obtain ⟨t⟩ := YoungTableau.nonempty μ
     have hmem : MonoidAlgebra.single (tabloid t) (1 : k) ∈
@@ -259,8 +262,7 @@ theorem disjoint_orthogonalSubrepresentation_spechtSubrepresentation (μ : Young
     exact absurd h0 one_ne_zero
 
 /-- **The Specht module is a minimal subrepresentation of `M^μ`** as soon as it meets its orthogonal
-complement only in zero.  A nonzero subrepresentation strictly inside `S^μ` would, by the submodule
-theorem, be orthogonal to `S^μ` while lying in it.  The hypothesis holds over an ordered field
+complement only in zero.  The hypothesis holds over an ordered field
 (`TauCeti.isCompl_orthogonalSubrepresentation`) and over a field in which `(μ.card)!` is not zero
 (`TauCeti.disjoint_orthogonalSubrepresentation_spechtSubrepresentation`). -/
 theorem isAtom_spechtSubrepresentation {μ : YoungDiagram}
@@ -268,26 +270,28 @@ theorem isAtom_spechtSubrepresentation {μ : YoungDiagram}
       (orthogonalSubrepresentation (spechtSubrepresentation (R := k) μ))) :
     IsAtom (spechtSubrepresentation (R := k) μ) := by
   refine ⟨spechtSubrepresentation_ne_bot μ, fun U hU => ?_⟩
+  -- By the submodule theorem, a subrepresentation strictly inside `S^μ` is orthogonal to `S^μ`.
   rcases spechtSubrepresentation_le_or_le_orthogonal μ U with hle | hle
   · exact absurd (le_antisymm hU.le hle) hU.ne
   · exact le_bot_iff.mp (h hU.le hle)
 
 /-- **The Specht module is irreducible** as soon as it meets its orthogonal complement only in zero.
-This is James's Corollary 4.9, in the concrete presentation of `S^μ` as the span of the polytabloids
-inside the Young permutation module. -/
+This is the irreducibility statement in the case `S^μ ∩ (S^μ)^⊥ = 0` of James's Theorem 4.9, for
+`S^μ` as the span of the polytabloids inside the Young permutation module. -/
 theorem isIrreducible_spechtSubrepresentation {μ : YoungDiagram}
     (h : Disjoint (spechtSubrepresentation (R := k) μ)
       (orthogonalSubrepresentation (spechtSubrepresentation (R := k) μ))) :
     (spechtSubrepresentation (R := k) μ).toRepresentation.IsIrreducible :=
   Representation.isIrreducible_toRepresentation_of_isAtom (isAtom_spechtSubrepresentation h)
 
-/-- **Specht modules are irreducible over every field in which `n!` is not zero**, that is, over a
-field of characteristic zero or of characteristic larger than `n`.  This is the partition-indexed
-packaging `TauCeti.spechtModule`: restriction along the isomorphism of groups given by the
-relabelling `Fin n ≃ Fin (YoungDiagram.ofPartition μ).card` preserves irreducibility. -/
+/-- **Specht modules are irreducible over every field in which `n!` is not zero**, that is, over
+every field of characteristic zero or of characteristic larger than `n`.  The statement is for the
+Specht module `TauCeti.spechtModule μ` of a partition `μ` of `n`, a representation of `Sₙ`. -/
 theorem isIrreducible_spechtModule_of_natCast_factorial_ne_zero {n : ℕ} (μ : n.Partition)
     (h : (n.factorial : k) ≠ 0) :
     _root_.Representation.IsIrreducible (spechtModule (R := k) μ).ρ :=
+  -- `spechtModule μ` is the diagram-indexed Specht representation restricted along the isomorphism
+  -- of groups given by the relabelling `Fin n ≃ Fin (YoungDiagram.ofPartition μ).card`.
   (MulEquiv.isIrreducible_comp_equiv_iff (finCongr (card_ofPartition μ).symm).permCongrHom
     (spechtSubrepresentation (R := k) (ofPartition μ)).toRepresentation).mpr
     (isIrreducible_spechtSubrepresentation

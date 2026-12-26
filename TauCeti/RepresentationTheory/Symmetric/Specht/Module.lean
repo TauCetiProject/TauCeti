@@ -42,10 +42,12 @@ appearing in `e_t` are pairwise distinct and the coefficient of `{t}` itself is 
 
 The rational specialization is identified with the left ideal `ℚ[Sₙ] c_t` in
 `TauCeti/RepresentationTheory/Symmetric/Specht/Comparison.lean`. James's submodule theorem
-and the rational irreducibility result live in
-`TauCeti/RepresentationTheory/Symmetric/Specht/SubmoduleTheorem.lean`. In positive characteristic
-Specht modules need not be irreducible; their construction and the nonzero coefficient argument
-here do not require characteristic zero.
+over every field, and the irreducibility of `S^μ` over every field in which `n!` is not zero, are in
+`TauCeti/RepresentationTheory/Symmetric/Specht/SubmoduleTheorem.lean`. In small positive
+characteristic Specht modules need not be irreducible; the radical of the form on `S^μ` and the
+quotient `D^μ` by it are studied over a general field in
+`TauCeti/RepresentationTheory/Symmetric/Specht/FormRadical.lean`. The construction of `S^μ` and the
+nonzero coefficient argument here do not require characteristic zero.
 
 ## Main definitions
 
@@ -369,6 +371,15 @@ theorem spechtSubrepresentation_toSubmodule (μ : YoungDiagram) :
     (spechtSubrepresentation (R := R) μ).toSubmodule =
       Submodule.span R (Set.range (polytabloid (R := R) (μ := μ))) :=
   (rfl)
+
+/-- A linear map on the Young permutation module `M^μ` vanishes on the Specht module `S^μ` exactly
+when it vanishes on every polytabloid. -/
+theorem spechtSubrepresentation_le_ker_iff {N : Type*} [AddCommMonoid N] [Module R N]
+    {f : (permutationModule (R := R) (shapePartition μ)).V →ₗ[R] N} :
+    (spechtSubrepresentation (R := R) μ).toSubmodule ≤ LinearMap.ker f ↔
+      ∀ t : YoungTableau μ, f (polytabloid (R := R) t) = 0 := by
+  rw [spechtSubrepresentation_toSubmodule, Submodule.span_le]
+  exact Set.range_subset_iff.trans (forall_congr' fun _ ↦ LinearMap.mem_ker)
 
 /-- Every polytabloid lies in the Specht module. -/
 theorem polytabloid_mem_spechtSubrepresentation (t : YoungTableau μ) :
