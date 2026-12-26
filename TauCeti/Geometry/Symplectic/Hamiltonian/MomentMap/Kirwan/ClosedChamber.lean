@@ -45,12 +45,11 @@ Suppose now that every point of a dense preconnected set `P ⊆ M` lies in a con
   preconnected (`isPreconnected_preimage_chamberMap_singleton_of_isConvexChart`).
 
 The points of the principal orbit type form a dense set (`ProperSMul.dense_principalPoints`), which
-is preconnected when `M` is (`ProperSMul.isPreconnected_principalPoints`). Lerman–Meinrenken–
-Tolman–Woodward show, from the local normal form near a principal orbit, that `μ₊` is locally
-convex around every principal point (the local content of their Lemma 3.8). This is not formalized
-here, so the theorems below take the convexity charts on `P` as a hypothesis. At the points
-near which `μ₊` stays on one face, for instance over the open chamber, the charts are known
-(`exists_isConvexChart_coe_chamberMap_of_eventually_apply_eq_zero`).
+is preconnected when `M` is (`ProperSMul.isPreconnected_principalPoints`), and `μ₊` is locally
+convex around every principal point
+(`exists_isConvexChart_coe_chamberMap_of_mem_principalPoints`, the local content of Lemma 3.8 of
+Lerman–Meinrenken–Tolman–Woodward). With this choice of `P` the theorems below give Kirwan's theorem
+without a hypothesis on charts (`convex_range_chamberMap`).
 
 For a nonzero coadjoint orbit of `SU(2)`, a sphere, the chamber map is constant
 (`TauCeti.IsRootPlaneDecomposition.chamberMap_orbitMap`), so the whole sphere is a convexity chart,

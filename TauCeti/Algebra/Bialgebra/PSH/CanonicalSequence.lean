@@ -87,7 +87,7 @@ private theorem exists_basis_mul_basis_eq_add (hρ : Bialgebra.IsPrimitiveElem �
     {β γ : Ω} (h : P.adjoint (P.basis ρ) (P.basis β) = P.basis γ) :
     ∃ α α', α ≠ α' ∧ P.basis ρ * P.basis β = P.basis α + P.basis α' := by
   classical
-  refine (P.basis.toDual_self_eq_two_iff_of_repr_nonneg (P.mul_repr_nonneg ρ β)).1 ?_
+  refine (P.basis.toDual_self_eq_two_iff_of_nonneg (P.mul_repr_nonneg ρ β)).1 ?_
   -- `⟪ρ * β, ρ * β⟫ = ⟪ρ* (ρ * β), β⟫ = ⟪ρ * γ + β, β⟫ = ⟪γ, ρ* β⟫ + 1`.
   rw [Module.Basis.toDual_apply_eq_finsuppSum, ← inner_apply, ← inner_adjoint,
     P.adjoint_basis_basis_mul_self hρ, h, map_add, LinearMap.add_apply,
