@@ -11,9 +11,9 @@ public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Decomposition
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.ScalarAut
 public import TauCeti.Algebra.Coalgebra.GroupLike.ScalarAut
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.BaseChange
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
@@ -55,10 +55,6 @@ lie in `L`.
   `σᵐ χ`.
 * `TauCeti.Comodule.exists_liftEquiv_eq_of_hasEigenvalue_endOfPoint`: over a group-like-spanned
   base change, every eigenvalue of a point is a character value.
-* `TauCeti.Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace`: every group-like element
-  of `K ⊗[k] H` is a weight vector of a finite-dimensional subcomodule of the regular comodule.
-* `TauCeti.Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq`: if an automorphism
-  of `K` fixes the group-like element, this weight vector is fixed too.
 * `TauCeti.Comodule.exists_hasEigenvalue_endOfPoint_liftEquiv`: every character value is an
   eigenvalue on a finite-dimensional subcomodule of the regular comodule.
 * `TauCeti.Comodule.exists_algebraMap_liftEquiv_eq_of_hasEigenvalue_endOfPoint`: over a
@@ -157,56 +153,6 @@ theorem exists_liftEquiv_eq_of_hasEigenvalue_endOfPoint
     (hle Submodule.mem_top))
 
 end Field
-
-section Regular
-
-variable {k C K : Type*} [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C] [CommRing K]
-  [Algebra k K]
-
-/-- **Characters occur in finite-dimensional representations.** For a group-like element `χ` of
-`K ⊗[k] C` there is a finite-dimensional subcomodule `N` of the regular comodule `C` such that `χ`
-is the image of an element of `K ⊗[k] N`, and this element has weight `χ`. -/
-theorem exists_finite_subcomodule_mem_groupLikeWeightSpace (χ : GroupLike K (K ⊗[k] C)) :
-    ∃ N : Subcomodule k C C, Module.Finite k N ∧
-      letI := baseChange (R := k) (H := C) (M := N) K
-      ∃ x ∈ GroupLike.weightSpace (M := K ⊗[k] N) χ, N.subtype.toLinearMap.baseChange K x = χ := by
-  obtain ⟨N, hN, hχ⟩ := Subcomodule.exists_finite_subcomodule_subset_range (R := k) (C := C)
-    {(χ : K ⊗[k] C)} (Set.finite_singleton _)
-  obtain ⟨x, hx⟩ := hχ rfl
-  refine ⟨N, hN, x, ?_, hx⟩
-  let _ := baseChange (R := k) (H := C) (M := N) K
-  let _ := baseChange (R := k) (H := C) (M := C) K
-  have hι : Function.Injective (N.subtype.baseChange K).toLinearMap := by
-    rw [Hom.baseChange_toLinearMap]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ N.subtype_injective
-  have hcoact : baseChangeCoact (R := k) (H := C) (M := C) K = Coalgebra.comul := by
-    rw [← baseChange_coact, baseChange_self, instSelf_coact]
-  rw [GroupLike.mem_weightSpace]
-  apply Module.Flat.rTensor_preserves_injective_linearMap (M := K ⊗[k] C) _ hι
-  rw [LinearMap.rTensor_def, Hom.map_coact_apply, baseChange_coact, hcoact,
-    ← Hom.coe_toLinearMap, Hom.baseChange_toLinearMap, TensorProduct.map_tmul, hx,
-    χ.isGroupLikeElem_val.comul_eq_tmul_self, LinearMap.id_apply]
-
-/-- If an automorphism `σ` of `K` over `k` fixes the group-like element `χ` of `K ⊗[k] C`, there is
-a finite-dimensional subcomodule `N` of the regular comodule `C` such that `K ⊗[k] N` contains a
-nonzero vector of weight `χ` which is fixed by `σ`. -/
-theorem exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq [Nontrivial K] {σ : K ≃ₐ[k] K}
-    {χ : GroupLike K (K ⊗[k] C)} (hχ : σ • χ = χ) :
-    ∃ N : Subcomodule k C C, Module.Finite k N ∧
-      letI := baseChange (R := k) (H := C) (M := N) K
-      ∃ x ∈ GroupLike.weightSpace (M := K ⊗[k] N) χ, x ≠ 0 ∧ σ • x = x := by
-  obtain ⟨N, hN, x, hx, hxχ⟩ := exists_finite_subcomodule_mem_groupLikeWeightSpace χ
-  refine ⟨N, hN, x, hx, ?_, ?_⟩
-  · rintro rfl
-    exact χ.isGroupLikeElem_val.ne_zero (by rw [← hxχ, map_zero])
-  · refine Module.Flat.lTensor_preserves_injective_linearMap _ N.subtype_injective ?_
-    rw [← LinearMap.baseChange_eq_lTensor,
-      ScalarAut.map_smul_eq_of_forall_one_tmul σ _ (ScalarAut.semilinearMap σ) (fun _ ↦ by
-        rw [LinearMap.baseChange_tmul, ScalarAut.semilinearMap_apply, ScalarAut.smul_tmul,
-          map_one]),
-      hxχ, ScalarAut.semilinearMap_apply, ← ScalarAut.val_smul, hχ]
-
-end Regular
 
 section Ring
 

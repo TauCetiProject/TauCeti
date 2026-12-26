@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Decomposition
 public import TauCeti.Algebra.Coalgebra.GroupLike.ScalarAut
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.BaseChange
 import TauCeti.Algebra.DirectSum.Internal
 
 /-!
@@ -22,14 +23,8 @@ elements, so that `L ⊗[k] M` is the direct sum of its weight spaces. If `σ` f
 element, then the weight components of the vectors `1 ⊗ m` are fixed by `σ`. So the weight vectors
 which are fixed by `σ` span `L ⊗[k] M`, and they contain a basis if `L` is a field.
 
-For an extension `K` of `L`, the map `L ⊗[k] M → K ⊗[k] M` carries weight vectors to weight vectors
-in the same way.
-
 ## Main results
 
-* `TauCeti.Comodule.baseChangeCoact_rTensor`, `TauCeti.Comodule.rTensor_mem_groupLikeWeightSpace`:
-  the base-changed coaction and the weight spaces are compatible with an extension of scalars from
-  `L` to `K`.
 * `TauCeti.Comodule.baseChangeCoact_smul`: the base-changed coaction is equivariant.
 * `TauCeti.Comodule.smul_mem_groupLikeWeightSpace`: `σ` maps the weight space of `χ` into that of
   `σ • χ`.
@@ -37,6 +32,9 @@ in the same way.
   fixed by `σ` span.
 * `TauCeti.Comodule.exists_basis_mem_groupLikeWeightSpace_smul_eq`: a basis of weight vectors which
   are fixed by `σ`.
+* `TauCeti.Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq`: a group-like
+  element fixed by `σ` is the weight of a nonzero vector, fixed by `σ`, of the scalar extension of a
+  finite-dimensional subcomodule of the regular comodule.
 -/
 
 public section
@@ -49,44 +47,6 @@ section CommSemiring
 
 variable {k L C M : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [AddCommMonoid C]
   [Module k C] [Coalgebra k C] [AddCommMonoid M] [Module k M] [Comodule k C M]
-
-section Tower
-
-variable {K : Type*} [CommSemiring K] [Algebra k K] [Algebra L K] [IsScalarTower k L K]
-
-/-- The base-changed coaction is compatible with a further extension of scalars `L → K`. -/
-theorem baseChangeCoact_rTensor (x : L ⊗[k] M) :
-    baseChangeCoact (R := k) (H := C) K ((IsScalarTower.toAlgHom k L K).toLinearMap.rTensor M x) =
-      TensorProduct.map
-        ((LinearMap.id : M →ₗ[k] M).baseChangeₛₗ (τ := algebraMap L K)
-          fun r ↦ (IsScalarTower.algebraMap_apply k L K r).symm)
-        ((LinearMap.id : C →ₗ[k] C).baseChangeₛₗ (τ := algebraMap L K)
-          fun r ↦ (IsScalarTower.algebraMap_apply k L K r).symm)
-        (baseChangeCoact (R := k) (H := C) L x) := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a m =>
-    rw [LinearMap.rTensor_tmul, baseChangeCoact_tmul, baseChangeCoact_tmul]
-    induction coact (R := k) (C := C) m with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-    | tmul m c => simp
-
-/-- Extending the scalars of a weight vector from `L` to `K` gives a weight vector, of weight the
-extension of the group-like element. -/
-theorem rTensor_mem_groupLikeWeightSpace {χ : GroupLike L (L ⊗[k] C)} {ψ : GroupLike K (K ⊗[k] C)}
-    (hψ : ψ.val = (IsScalarTower.toAlgHom k L K).toLinearMap.rTensor C χ.val) {x : L ⊗[k] M}
-    (hx : letI := baseChange (R := k) (H := C) (M := M) L
-      x ∈ GroupLike.weightSpace (M := L ⊗[k] M) χ) :
-    letI := baseChange (R := k) (H := C) (M := M) K
-    (IsScalarTower.toAlgHom k L K).toLinearMap.rTensor M x ∈
-      GroupLike.weightSpace (M := K ⊗[k] M) ψ := by
-  let _ := baseChange (R := k) (H := C) (M := M) L
-  let _ := baseChange (R := k) (H := C) (M := M) K
-  rw [GroupLike.mem_weightSpace, baseChange_coact] at hx ⊢
-  rw [baseChangeCoact_rTensor, hx, TensorProduct.map_tmul, hψ]
-  congr 1 <;> exact congrFun (LinearMap.coe_baseChangeₛₗ_id (IsScalarTower.toAlgHom k L K)) _
-
-end Tower
 
 /-- The base-changed coaction is equivariant for the scalar action of an automorphism of `L`. -/
 theorem baseChangeCoact_smul (σ : L ≃ₐ[k] L) (x : L ⊗[k] M) :
@@ -176,5 +136,31 @@ theorem exists_basis_mem_groupLikeWeightSpace_smul_eq
   exact ⟨_, .ofSpan hspan, χ, fun i ↦ ⟨hχ i, (h i).2⟩⟩
 
 end Field
+
+section Regular
+
+variable {k C K : Type*} [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C] [CommRing K]
+  [Algebra k K]
+
+/-- If an automorphism `σ` of `K` over `k` fixes the group-like element `χ` of `K ⊗[k] C`, there is
+a finite-dimensional subcomodule `N` of the regular comodule `C` such that `K ⊗[k] N` contains a
+nonzero vector of weight `χ` which is fixed by `σ`. -/
+theorem exists_finite_subcomodule_mem_groupLikeWeightSpace_smul_eq [Nontrivial K] {σ : K ≃ₐ[k] K}
+    {χ : GroupLike K (K ⊗[k] C)} (hχ : σ • χ = χ) :
+    ∃ N : Subcomodule k C C, Module.Finite k N ∧
+      letI := baseChange (R := k) (H := C) (M := N) K
+      ∃ x ∈ GroupLike.weightSpace (M := K ⊗[k] N) χ, x ≠ 0 ∧ σ • x = x := by
+  obtain ⟨N, hN, x, hx, hxχ⟩ := exists_finite_subcomodule_mem_groupLikeWeightSpace χ
+  refine ⟨N, hN, x, hx, ?_, ?_⟩
+  · rintro rfl
+    exact χ.isGroupLikeElem_val.ne_zero (by rw [← hxχ, map_zero])
+  · refine Module.Flat.lTensor_preserves_injective_linearMap _ N.subtype_injective ?_
+    rw [← LinearMap.baseChange_eq_lTensor,
+      ScalarAut.map_smul_eq_of_forall_one_tmul σ _ (ScalarAut.semilinearMap σ) (fun _ ↦ by
+        rw [LinearMap.baseChange_tmul, ScalarAut.semilinearMap_apply, ScalarAut.smul_tmul,
+          map_one]),
+      hxχ, ScalarAut.semilinearMap_apply, ← ScalarAut.val_smul, hχ]
+
+end Regular
 
 end TauCeti.Comodule

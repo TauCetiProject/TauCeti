@@ -40,6 +40,8 @@ needed to compare geometric unipotence before and after a field extension.
 * `TauCeti.Comodule.baseChange`: the induced comodule structure over the base-changed
   coefficient coalgebra, selected explicitly as a local instance.
 * `TauCeti.Comodule.baseChangeCoact_tmul`: the coaction formula on pure tensors.
+* `TauCeti.Comodule.baseChangeCoact_rTensor`: compatibility of the base-changed coaction with a
+  further extension of scalars.
 * `TauCeti.Comodule.baseChange_self`: base change of the regular comodule agrees with the
   regular comodule of the base-changed coalgebra.
 * `TauCeti.Comodule.baseChange_corestrict`: base change commutes with corestriction along a
@@ -99,6 +101,25 @@ theorem baseChangeCoact_apply (x : A ⊗[R] M) :
     baseChangeCoact (R := R) (H := H) A x =
       TensorProduct.AlgebraTensorModule.distribBaseChange R A M H
         ((coact (R := R) (C := H) (M := M)).baseChange A x) := (rfl)
+
+variable {A} in
+/-- The base-changed coaction is compatible with a further extension of scalars `A → B`. -/
+theorem baseChangeCoact_rTensor {B : Type*} [CommSemiring B] [Algebra R B] [Algebra A B]
+    [IsScalarTower R A B] (x : A ⊗[R] M) :
+    baseChangeCoact (R := R) (H := H) B ((IsScalarTower.toAlgHom R A B).toLinearMap.rTensor M x) =
+      TensorProduct.map
+        ((LinearMap.id : M →ₗ[R] M).baseChangeₛₗ (τ := algebraMap A B)
+          fun r ↦ (IsScalarTower.algebraMap_apply R A B r).symm)
+        ((LinearMap.id : H →ₗ[R] H).baseChangeₛₗ (τ := algebraMap A B)
+          fun r ↦ (IsScalarTower.algebraMap_apply R A B r).symm)
+        (baseChangeCoact (R := R) (H := H) A x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a m =>
+    rw [LinearMap.rTensor_tmul, baseChangeCoact_tmul, baseChangeCoact_tmul]
+    induction coact (R := R) (C := H) m with
+    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+    | tmul m h => simp
 
 /-- Collapse a threefold tensor product of scalar extensions to the scalar extension of the
 original threefold tensor product. -/

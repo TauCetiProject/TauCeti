@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
-import TauCeti.Algebra.Coalgebra.Comodule.Weight.ScalarAut
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.BaseChange
 
 /-!
 # The cocharacter of a morphism from the multiplicative group
