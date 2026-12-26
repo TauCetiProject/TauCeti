@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Circle.RotationNumber.TranslationNumber
 import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # Displacement signs of circle lifts and their translation numbers
@@ -39,6 +40,8 @@ map read through the chosen lift.
   `CircleDeg1Lift.translationNumber_eq_zero_iff`). For a non-integer `z` the displacement of a
   lift with `z < τ f` may still drop below `z` at some points, so the integer hypothesis cannot be
   dropped.
+* By the same periodicity, a continuous lift is uniformly continuous
+  (`CircleDeg1Lift.uniformContinuous_of_continuous`).
 * An invertible lift moves `x` to the right exactly when its inverse moves `x` to the left
   (`CircleDeg1Lift.lt_units_inv_apply_iff`, `CircleDeg1Lift.units_inv_apply_lt_iff`).
 
@@ -119,6 +122,24 @@ theorem exists_isMaxOn_map_sub (hf : Continuous f) :
   obtain ⟨x₀, -, hx₀⟩ := isCompact_Icc.exists_isMaxOn (Set.nonempty_Icc.2 zero_le_one)
     (hf.sub continuous_id).continuousOn
   exact ⟨x₀, isMaxOn_univ_iff.2 <| f.forall_map_sub_of_Icc (· ≤ f x₀ - x₀) fun y hy ↦ hx₀ hy⟩
+
+/-- **A continuous lift is uniformly continuous**: it commutes with the translation by `1`, so it
+is determined by its values on a compact interval. -/
+theorem uniformContinuous_of_continuous (hf : Continuous f) : UniformContinuous f := by
+  have hK := Metric.uniformContinuousOn_iff.1 <|
+    (isCompact_Icc (a := (-1 : ℝ)) (b := 2)).uniformContinuousOn_of_continuous hf.continuousOn
+  refine Metric.uniformContinuous_iff.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, h⟩ := hK ε hε
+  refine ⟨min δ 1, lt_min hδ one_pos, fun {a b} hab ↦ ?_⟩
+  have hab1 := abs_sub_lt_iff.1 (Real.dist_eq a b ▸ hab.trans_le (min_le_right _ _))
+  have h₁ := Int.floor_le a
+  have h₂ := Int.lt_floor_add_one a
+  -- translate `a` into `[0, 1)` and `b` by the same integer, into `(-1, 2)`
+  have e (y : ℝ) : f y = f (y - ⌊a⌋) + ⌊a⌋ := by rw [map_sub_int, sub_add_cancel]
+  rw [e a, e b, Real.dist_eq, add_sub_add_right_eq_sub, ← Real.dist_eq]
+  refine h _ ⟨by linarith, by linarith⟩ _ ⟨by linarith, by linarith⟩ ?_
+  rw [Real.dist_eq, sub_sub_sub_cancel_right, ← Real.dist_eq]
+  exact hab.trans_le (min_le_left _ _)
 
 /-- **Uniform margin.** If a continuous lift moves every point `x` strictly beyond `x + z`, then
 it moves every point at least to `x + z'` for a single `z' > z`. -/

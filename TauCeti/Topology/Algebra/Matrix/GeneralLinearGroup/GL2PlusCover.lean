@@ -43,6 +43,7 @@ group `TauCeti.UniversalCover (1 : GL⁺(2, ℝ))`.
   projection and the embedding of `ℂ` are continuous.
 * `TauCeti.GL2PlusCover.continuous_of_continuous_proj_phaseMap`: a map into `GL2PlusCover` is
   continuous when its projection and its phase map, as a function of the point and the phase, are.
+* `TauCeti.GL2PlusCover.tendstoUniformly_phaseMap`: the phase maps converge uniformly on `ℝ`.
 * `TauCeti.GL2PlusCover.instIsTopologicalGroup`: `GL2PlusCover` is a topological group.
 * `TauCeti.GL2PlusCover.isCoveringMap_projHom`: the projection is a covering map.
 * `TauCeti.GL2PlusCover.instContractibleSpace`: `GL2PlusCover` is contractible, hence simply
@@ -103,6 +104,23 @@ theorem continuous_of_continuous_proj_phaseMap {X : Type*} [TopologicalSpace X]
   simp only [Function.comp_def, toProd_def]
   refine h₁.prodMk (ContinuousMap.continuous_of_continuous_uncurry _ ?_)
   simpa only [Function.uncurry_def, ContinuousMap.coe_mk] using h₂
+
+/-- **The phase maps converge uniformly on `ℝ`**: as `h → g` in `GL2PlusCover`, `h.phaseMap`
+converges to `g.phaseMap` uniformly. The topology of `GL2PlusCover` gives uniform convergence on
+`[0, 1]`, and the difference of two phase maps is `1`-periodic. -/
+theorem tendstoUniformly_phaseMap (g : GL2PlusCover) :
+    TendstoUniformly (fun h : GL2PlusCover ↦ ⇑h.phaseMap) g.phaseMap (𝓝 g) := by
+  let Φ : C(GL2PlusCover, C(ℝ, ℝ)) :=
+    ContinuousMap.curry ⟨fun p : GL2PlusCover × ℝ ↦ p.1.phaseMap p.2, continuous_phaseMap_apply⟩
+  have hK := Metric.tendstoUniformlyOn_iff.1 <|
+    ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.1 (Φ.continuous.tendsto g)
+      (Set.Icc 0 1) isCompact_Icc
+  -- the value at `x` is the value at `x - ⌊x⌋ ∈ [0, 1)`, shifted by `⌊x⌋`
+  have e (k : GL2PlusCover) (x : ℝ) : k.phaseMap x = k.phaseMap (x - ⌊x⌋) + ⌊x⌋ := by
+    rw [CircleDeg1Lift.map_sub_int, sub_add_cancel]
+  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ (hK ε hε).mono fun h hh x ↦ ?_
+  rw [e g x, e h x, dist_add_right]
+  exact hh _ ⟨sub_nonneg.2 (Int.floor_le x), by linarith [Int.lt_floor_add_one x]⟩
 
 /-- The projection as a continuous homomorphism. -/
 def projContinuousHom : GL2PlusCover →ₜ* Matrix.GLPos (Fin 2) ℝ where

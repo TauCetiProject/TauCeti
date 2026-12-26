@@ -29,6 +29,8 @@ metric space, the one from which Bridgeland builds the topology on stability con
 * `TauCeti.Slicing.edist_eq_iSup`: Bridgeland's Lemma 6.1. The same supremum, taken over all
   objects of `C`.
 * `TauCeti.Slicing.instEMetricSpace`: the extended metric space of slicings.
+* `TauCeti.Slicing.edist_smul_smul_le`: the distance between slicings relabelled by two invertible
+  lifts `F` and `G` is at most the largest distance between the relabelled extreme phases.
 * `TauCeti.Slicing.lipschitzWith_phiPlus`, `TauCeti.Slicing.lipschitzWith_phiMinus`: at every
   object, the extreme phases are `1`-Lipschitz functions of the slicing.
 * `TauCeti.Slicing.interval_le_interval_of_edist_le`: within distance `ε`, an interval subcategory
@@ -217,6 +219,22 @@ theorem edist_phiPlus_le_edist : edist (s.phiPlus E) (t.phiPlus E) ≤ edist s t
 /-- The values of `φ⁻` at one object for two slicings are at most their distance apart. -/
 theorem edist_phiMinus_le_edist : edist (s.phiMinus E) (t.phiMinus E) ≤ edist s t :=
   (s.edist_eq_iSup t).ge.trans' (le_iSup_of_le E (le_max_right _ _))
+
+variable {s t} in
+/-- **The distance between relabelled slicings.** If, at every nonzero object `E`, `F` and `G`
+move the extreme phases of `E` for `s` and for `t` to within `ε` of each other, then `F • s` and
+`G • t` are at distance at most `ε`. -/
+theorem edist_smul_smul_le {F G : CircleDeg1Liftˣ} {ε : ℝ}
+    (h : ∀ E : C, ¬ IsZero E → dist (F (s.phiPlus E)) (G (t.phiPlus E)) ≤ ε ∧
+      dist (F (s.phiMinus E)) (G (t.phiMinus E)) ≤ ε) :
+    edist (F • s) (G • t) ≤ ENNReal.ofReal ε := by
+  rw [edist_eq_iSup]
+  refine iSup_le fun E ↦ ?_
+  by_cases hE : IsZero E
+  · simp [phiPlus_eq_zero_of_isZero _ hE, phiMinus_eq_zero_of_isZero _ hE]
+  have hε : 0 ≤ ε := dist_nonneg.trans (h E hE).1
+  rw [phiPlus_smul _ _ hE, phiPlus_smul _ _ hE, phiMinus_smul _ _ hE, phiMinus_smul _ _ hE]
+  exact max_le ((edist_le_ofReal hε).2 (h E hE).1) ((edist_le_ofReal hε).2 (h E hE).2)
 
 /-- The slicings of `C` form an extended metric space under Bridgeland's generalised distance
 `edist`. -/

@@ -13,10 +13,10 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
 # The action of `GL⁺(2, ℝ)` on `ℂ` is continuous
 
 The image of a point of `ℂ` under the action of `T ∈ GL⁺(2, ℝ)` (`Matrix.GLPos.toComplexEnd`)
-depends continuously on `T`, and a map into `GL⁺(2, ℝ)` is continuous when the images of `1` and
-`i` are. Writing the action of `T` as `z ↦ a (z + μ conj z)`, the coefficients `(a, μ)` identify
-`GL⁺(2, ℝ)` with `ℂ^× × 𝔻`, where `ℂ^×` stands for the subtype `{z : ℂ // z ≠ 0}` and `𝔻` for the
-open unit disc `Metric.ball (0 : ℂ) 1`.
+depends continuously on `T` and on the point together, and a map into `GL⁺(2, ℝ)` is continuous
+when the images of `1` and `i` are. Writing the action of `T` as `z ↦ a (z + μ conj z)`, the
+coefficients `(a, μ)` identify `GL⁺(2, ℝ)` with `ℂ^× × 𝔻`, where `ℂ^×` stands for the subtype
+`{z : ℂ // z ≠ 0}` and `𝔻` for the open unit disc `Metric.ball (0 : ℂ) 1`.
 
 ## Main definitions
 
@@ -29,6 +29,7 @@ open unit disc `Metric.ball (0 : ℂ) 1`.
   `T`.
 * `Matrix.GLPos.continuous_of_continuous_toComplexEnd_apply`: a map into `GL⁺(2, ℝ)` is continuous
   when the images of `1` and `i` are.
+* `Continuous.toComplexEnd_apply`: the image `T z` depends continuously on `T` and `z` together.
 * `Continuous.complexCoeff_toComplexEnd`, `Continuous.conjCoeff_toComplexEnd`,
   `Continuous.beltramiCoeff_toComplexEnd`: the coefficients of the action depend continuously on
   `T`.
@@ -69,6 +70,19 @@ theorem continuous_of_continuous_toComplexEnd_apply {X : Type*} [TopologicalSpac
   · exact continuous_re.comp' hI -- entry `(0, 1)`: `(L I).re`
   · exact continuous_im.comp' h1 -- entry `(1, 0)`: `(L 1).im`
   · exact continuous_im.comp' hI -- entry `(1, 1)`: `(L I).im`
+
+/-- The image `T z` of `z ∈ ℂ` under `T ∈ GL⁺(2, ℝ)` depends continuously on `T` and `z`
+together. -/
+@[continuity, fun_prop]
+theorem _root_.Continuous.toComplexEnd_apply {X : Type*} [TopologicalSpace X]
+    {T : X → GLPos (Fin 2) ℝ} {z : X → ℂ} (hT : Continuous T) (hz : Continuous z) :
+    Continuous fun x ↦ toComplexEnd (T x) (z x) := by
+  have e (x : X) : toComplexEnd (T x) (z x) =
+      (z x).re • toComplexEnd (T x) 1 + (z x).im • toComplexEnd (T x) I := by
+    rw [← map_smul, ← map_smul, ← map_add, real_smul, real_smul, mul_one, re_add_im]
+  simp_rw [e]
+  exact ((continuous_re.comp hz).smul ((continuous_toComplexEnd_apply 1).comp hT)).add
+    ((continuous_im.comp hz).smul ((continuous_toComplexEnd_apply I).comp hT))
 
 /-- The coefficient `a` of `T z = a z + b conj z` depends continuously on `T`. -/
 @[continuity, fun_prop]
