@@ -39,6 +39,8 @@ chains of an interval `[a, b]` are recognized by covers alone.
   `Set.Ici t` together form a maximal chain.
 * `IsMaxChain.insert_image_inclusion`: if `s ⋖ t`, adding `t` to a maximal chain of `Set.Iic s`
   gives a maximal chain of `Set.Iic t`.
+* `TauCeti.wellFoundedGT_of_forall_isMaxChain_finite`: `>` is well-founded if all maximal chains
+  are finite.
 * `TauCeti.isStronglyCoatomic_of_forall_isMaxChain_finite`: an order is strongly coatomic if the
   maximal chains of its principal ideals are finite.
 
@@ -96,6 +98,15 @@ theorem IsMaxChain.image_val_union_image_val {t : α} {C : Set (Iic t)} {D : Set
         hx y (.inl ⟨y, hy, rfl⟩), rfl⟩
     · exact .inr ⟨⟨x, h⟩, (isMaxChain_le_iff_forall.1 hD).2 _ fun y hy =>
         hx y (.inr ⟨y, hy, rfl⟩), rfl⟩
+
+/-- If all maximal chains of an order are finite, then `>` is well-founded. -/
+theorem TauCeti.wellFoundedGT_of_forall_isMaxChain_finite
+    (h : ∀ C : Set α, IsMaxChain (· ≤ ·) C → C.Finite) : WellFoundedGT α := by
+  refine wellFounded_iff_isEmpty_descending_chain.2 ⟨fun ⟨f, hf⟩ => ?_⟩
+  -- the range of an infinite ascending sequence extends to an infinite maximal chain
+  have hmono : StrictMono f := strictMono_nat_of_lt_succ hf
+  obtain ⟨C, hC, hsub⟩ := hmono.monotone.isChain_range.exists_maxChain
+  exact infinite_range_of_injective hmono.injective ((h C hC).subset hsub)
 
 /-- If the maximal chains of all principal ideals are finite, then the order is strongly
 coatomic: some `u` with `a ≤ u` is covered by `t` whenever `a < t`. -/

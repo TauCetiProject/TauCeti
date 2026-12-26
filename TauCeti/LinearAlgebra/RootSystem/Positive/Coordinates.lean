@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Positive
-import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
 
 /-!
@@ -68,21 +67,12 @@ variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 /-- A nonzero natural combination of the simple roots pairs positively with some simple coroot. -/
 theorem exists_mem_support_pos_coroot'_of_mem_posRootCone {b : P.Base} {x : M}
     (hx : x ∈ TauCeti.posRootCone P b) (h0 : x ≠ 0) : ∃ j ∈ b.support, 0 < P.coroot' j x := by
-  classical
-  let _ : Fintype ι := Fintype.ofFinite ι
   by_contra! hle
   obtain ⟨f, hf⟩ := (TauCeti.mem_posRootCone P b).mp hx
-  have hpos : 0 < P.RootForm x x := P.rootForm_pos_of_ne_zero
-    (hf ▸ Submodule.sum_mem _ fun k _ ↦ Submodule.smul_of_tower_mem _ _
-      (Submodule.subset_span ⟨k, rfl⟩)) h0
-  -- Each `(αₖ, x)` has the sign of `⟨x, αₖ∨⟩`, so `(x, x) = ∑ₖ fₖ (αₖ, x) ≤ 0`.
-  refine hpos.not_ge ?_
-  rw [congrArg (fun y ↦ P.RootForm y x) hf, map_sum, LinearMap.sum_apply]
-  refine Finset.sum_nonpos fun k hk ↦ ?_
-  rw [map_nsmul, LinearMap.smul_apply]
-  refine nsmul_nonpos ?_ _
-  have hlen : 0 < P.RootForm (P.root k) (P.root k) :=
-    P.rootForm_pos_of_ne_zero (Submodule.subset_span ⟨k, rfl⟩) (P.ne_zero k)
-  nlinarith [hle k hk, P.rootForm_root_self_mul_coroot' k x]
+  have hx' : x = ∑ j ∈ b.support, (f j : R) • P.root j := by
+    simpa only [Nat.cast_smul_eq_nsmul] using hf
+  rw [hx'] at h0 hle
+  exact h0 (P.sum_smul_root_eq_zero_of_forall_mul_coroot'_nonpos fun j hj ↦
+    mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) (hle j hj))
 
 end RootPairing

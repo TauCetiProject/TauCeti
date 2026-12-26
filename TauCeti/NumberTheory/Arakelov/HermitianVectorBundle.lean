@@ -12,7 +12,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.Arakelov.SectionDegree
 
-import Mathlib.Analysis.InnerProductSpace.Basic
+import TauCeti.Analysis.InnerProductSpace.CoreTransport
 import Mathlib.RingTheory.Flat.Basic
 
 /-!
@@ -281,14 +281,13 @@ theorem trivialFiberEquiv_one_tmul (a : 𝓞 K) :
 inner product of `ℂ` pulled back along `trivialFiberEquiv σ`. -/
 @[instance_reducible]
 def trivialCore : InnerProductSpace.Core ℂ (ComplexFiber σ (𝓞 K)) :=
-  letI := NormedAddCommGroup.induced _ ℂ (trivialFiberEquiv σ) (trivialFiberEquiv σ).injective
-  letI := InnerProductSpace.induced (𝕜 := ℂ) (trivialFiberEquiv σ)
-  InnerProductSpace.toCore
+  InnerProductSpace.toCore.comap (trivialFiberEquiv σ).toLinearMap (trivialFiberEquiv σ).injective
 
 /-- The standard inner product on the complex fibre of `𝓞 K` is `conj (v) * w`. -/
 theorem trivialCore_inner (v w : ComplexFiber σ (𝓞 K)) :
-    (trivialCore σ).inner v w = conj (trivialFiberEquiv σ v) * trivialFiberEquiv σ w :=
-  RCLike.inner_apply' _ _
+    (trivialCore σ).inner v w = conj (trivialFiberEquiv σ v) * trivialFiberEquiv σ w := by
+  rw [trivialCore, InnerProductSpace.Core.comap_inner, LinearEquiv.coe_toLinearMap]
+  exact RCLike.inner_apply' _ _
 
 variable (K) in
 /-- The trivial hermitian line bundle `Ō_K = (𝓞 K, |·|_σ)`, with `h_σ(1, 1) = 1` for every
@@ -298,7 +297,7 @@ abbrev trivial : HermitianVectorBundle K where
   metric :=
     { core := trivialCore
       inner_conjugate σ x y := by
-        simp [trivialCore_inner, ComplexEmbedding.conjugate_coe_eq] }
+        simp [ComplexEmbedding.conjugate_coe_eq] }
 
 /-- The inner product of `Ō_K` at `σ` on integral elements is `conj (σ x) * σ y`. -/
 @[simp]
@@ -332,16 +331,15 @@ that is, multiplied by `e^{-2c}`. -/
 def rescaleCore (c : ℝ) (σ : K →+* ℂ) : InnerProductSpace.Core ℂ (ComplexFiber σ E) :=
   let f := LinearEquiv.smulOfNeZero ℂ (ComplexFiber σ E) (Real.exp (-c) : ℂ)
     (Complex.ofReal_ne_zero.2 (Real.exp_pos _).ne')
-  letI : NormedAddCommGroup (ComplexFiber σ E) := (E.metric.core σ).toNormedAddCommGroup
-  letI : InnerProductSpace ℂ (ComplexFiber σ E) := .ofCore (E.metric.core σ).toCore
-  @InnerProductSpace.toCore ℂ _ _ (NormedAddCommGroup.induced _ _ f f.injective)
-    (InnerProductSpace.induced (𝕜 := ℂ) f)
+  (E.metric.core σ).comap f.toLinearMap f.injective
 
 /-- The inner products of `Ē(c)` are those of `Ē` multiplied by `e^{-2c}`. -/
 theorem rescaleCore_inner (c : ℝ) (σ : K →+* ℂ) (v w : ComplexFiber σ E) :
     (E.rescaleCore c σ).inner v w = ((Real.exp (-c) ^ 2 : ℝ) : ℂ) * E.inner σ v w := by
   set a : ℂ := ((Real.exp (-c) : ℝ) : ℂ)
-  have h : (E.rescaleCore c σ).inner v w = (E.metric.core σ).inner (a • v) (a • w) := rfl
+  have h : (E.rescaleCore c σ).inner v w = (E.metric.core σ).inner (a • v) (a • w) := by
+    simp only [InnerProductSpace.Core.comap_inner, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.smulOfNeZero_apply, a]
   have hr : (E.metric.core σ).inner v (a • w) = a * (E.metric.core σ).inner v w :=
     InnerProductSpace.Core.inner_smul_right (c := (E.metric.core σ).toCore) v w
   rw [h, (E.metric.core σ).smul_left, hr, Complex.conj_ofReal, ← mul_assoc, ← Complex.ofReal_mul,

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 /-!
@@ -44,6 +45,9 @@ base is needed.
 * `TauCeti.PrincipalBundle.adPairing_baseFormSMul`: the pairing with a product `(π^* c) ξ`.
 * `TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`: the integrated pairing of
   tensorial forms of complementary degrees is nondegenerate.
+* `eq_zero_of_integralTopFormₗ_adPairing_baseFormSMul_self_eq_zero`, in the namespace
+  `TauCeti.PrincipalBundle`: for a positive definite `κ` and a positive volume form `vol` on a
+  closed manifold, a section `ξ` of `ad P` with `∫_B κ(ξ, ξ) vol = 0` vanishes.
 
 ## References
 
@@ -169,5 +173,45 @@ theorem exists_integralTopForm_adPairing_ne_zero [FiniteDimensional ℝ EB] [T2S
       rw [Subsingleton.elim v 0, hξK y (hy ▸ hbK), zero_apply]))
   obtain ⟨c, hc⟩ := SmoothForm.exists_integralTopForm_wedge_ne_zero o hkl hαc hα
   exact ⟨baseFormSMul c ξ, by rwa [adPairing_baseFormSMul]⟩
+
+/-- **Positivity of the `L²` pairing of sections**: for a positive definite `Ad`-invariant `κ` and a
+volume form `vol` on a closed manifold of dimension `n + 1`, positive on the positively oriented
+bases, a section `ξ` of the adjoint bundle with `∫_B κ(vol ξ, ξ) = ∫_B κ(ξ, ξ) vol = 0`
+vanishes. -/
+theorem eq_zero_of_integralTopFormₗ_adPairing_baseFormSMul_self_eq_zero
+    [FiniteDimensional ℝ EB] [CompactSpace B] {n : ℕ} (hκpos : ∀ a, a ≠ 0 → 0 < κ a a)
+    (o : Manifold.Orientation IB B (Fin (n + 1)))
+    {vol : SmoothForm IB B ℝ (n + 1)}
+    (hvol : ∀ b (c : Module.Basis (Fin (n + 1)) ℝ (TangentSpace IB b)),
+      c.orientation = o.orientationAt b → 0 < vol.val b c)
+    {ξ : adTensorialForms G P IB IG 0}
+    (hint : SmoothForm.integralTopFormₗ o (adPairing κ hκ (baseFormSMul vol ξ) ξ) = 0) :
+    ξ = 0 := by
+  have hB : Module.finrank ℝ EB = n + 1 := by simpa using o.card_eq.symm
+  by_contra hne
+  -- The section takes a nonzero value `ξ(x₀)` at some point `x₀` of the total space.
+  obtain ⟨x₀, hx₀⟩ :
+      ∃ x, (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 ≠ 0 := by
+    by_contra! h0
+    exact hne (adTensorialForms_ext fun x v ↦ by rw [Subsingleton.elim v 0, h0]; simp)
+  have hκnn (z : EG) : 0 ≤ κ z z := by
+    rcases eq_or_ne z 0 with rfl | hz
+    · simp
+    · exact (hκpos z hz).le
+  rw [SmoothForm.integralTopFormₗ_apply] at hint
+  -- `κ(vol ξ ∧ ξ)_B = κ(ξ, ξ) vol` is a nonnegative top form, positive over `x₀`.
+  refine (integralTopForm_pos o ((adPairing κ hκ (baseFormSMul vol ξ) ξ).isSmoothForm.of_le
+    (by simp)) (isClosed_tsupport _).isCompact (fun b c hc ↦ ?_) ?_).ne' hint
+  · obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
+    rw [adPairing_baseFormSMul_left_apply]
+    exact mul_nonneg (hvol _ c hc).le (hκnn _)
+  · let c : Module.Basis (Fin (n + 1)) ℝ (TangentSpace IB (proj G P x₀)) :=
+      Module.Basis.adjustToOrientation (R := ℝ) (M := EB) (Module.finBasisOfFinrankEq ℝ EB hB)
+        (o.orientationAt (proj G P x₀))
+    have hc : c.orientation = o.orientationAt (proj G P x₀) :=
+      Module.Basis.orientation_adjustToOrientation (R := ℝ) (M := EB) _ _
+    refine ⟨proj G P x₀, c, hc, ?_⟩
+    rw [adPairing_baseFormSMul_left_apply]
+    exact mul_pos (hvol _ c hc) (hκpos _ hx₀)
 
 end TauCeti.PrincipalBundle

@@ -32,6 +32,8 @@ branches agree under the condition.
   `t ^ n = t ^ (s + n⁺) / t ^ (s + n⁻)`.
 * `TauCeti.zpow_mul_pow_toNat_sub`: in a group with zero, for `t ≠ 0` and integers `a ≤ b`,
   `t ^ a * t ^ (b - a).toNat = t ^ b`.
+* `TauCeti.zpow_add_natCast_mul`, `TauCeti.zpow_sub_natCast_mul`: in a group with zero, for
+  `t ≠ 0`, `t ^ (m + k * d) = t ^ m * (t ^ d) ^ k` and `t ^ (m - k * d) = t ^ m * (t ^ d)⁻¹ ^ k`.
 * `TauCeti.pow_sub_one_eq_one_of_pow_eq_self`: in a right-cancellative monoid with zero, if
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
 * `TauCeti.ne_zero_of_pow_eq`: in a monoid with zero, an element with a power equal to some
@@ -99,6 +101,18 @@ theorem zpow_eq_pow_toNat_div {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht
 theorem zpow_mul_pow_toNat_sub {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0)
     {a b : ℤ} (hab : a ≤ b) : t ^ a * t ^ (b - a).toNat = t ^ b := by
   rw [← zpow_natCast, ← zpow_add₀ ht, Int.toNat_of_nonneg (sub_nonneg.mpr hab), add_sub_cancel]
+
+/-- In a group with zero, adding `k` steps of length `d` to the exponent of `t ≠ 0` multiplies the
+power by `(t ^ d) ^ k`. -/
+theorem zpow_add_natCast_mul {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0) (m d : ℤ)
+    (k : ℕ) : t ^ (m + k * d) = t ^ m * (t ^ d) ^ k := by
+  rw [zpow_add₀ ht, mul_comm, zpow_mul, zpow_natCast]
+
+/-- In a group with zero, subtracting `k` steps of length `d` from the exponent of `t ≠ 0`
+multiplies the power by `(t ^ d)⁻¹ ^ k`. -/
+theorem zpow_sub_natCast_mul {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0) (m d : ℤ)
+    (k : ℕ) : t ^ (m - k * d) = t ^ m * (t ^ d)⁻¹ ^ k := by
+  rw [sub_eq_add_neg, ← mul_neg, zpow_add_natCast_mul ht, zpow_neg]
 
 /-- In a right-cancellative monoid with zero, if `z ≠ 0` and `z ^ m = z`, then
 `z ^ (m - 1) = 1`. -/

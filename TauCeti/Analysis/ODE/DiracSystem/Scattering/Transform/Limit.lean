@@ -99,7 +99,7 @@ theorem diracScatteringALimit_indicator_comp_sub :
     diracScatteringALimit ((Ici t₀).indicator fun u ↦ q (u - t₀)) z =
       diracScatteringALimit q z := by
   refine tendsto_nhds_unique (tendsto_comp_add t₀ <| tendsto_diracScatteringA
-    (hq.restrict_Ici_indicator_comp_sub ht₀) hz) ((tendsto_diracScatteringA hq hz).congr' ?_)
+    (hq.restrict_Ici_indicator_comp_sub t₀) hz) ((tendsto_diracScatteringA hq hz).congr' ?_)
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   exact (diracScatteringA_indicator_comp_sub (hq.integrableOn_Icc_of_Ici one_le_two) ht ht₀
     z).symm
@@ -110,7 +110,7 @@ theorem diracScatteringRhoLimit_indicator_comp_sub :
     diracScatteringRhoLimit ((Ici t₀).indicator fun u ↦ q (u - t₀)) z =
       exp (2 * I * (t₀ * z)) * diracScatteringRhoLimit q z := by
   refine tendsto_nhds_unique (tendsto_comp_add t₀ <| tendsto_diracScatteringRho
-    (hq.restrict_Ici_indicator_comp_sub ht₀) hz)
+    (hq.restrict_Ici_indicator_comp_sub t₀) hz)
     (((tendsto_diracScatteringRho hq hz).const_mul _).congr' ?_)
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   rw [diracScatteringRho_def, diracScatteringRho_def,

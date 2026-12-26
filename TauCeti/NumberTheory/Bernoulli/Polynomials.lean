@@ -51,6 +51,8 @@ polylogarithms.
 * `Polynomial.coeff_taylor_bernoulli`, `Polynomial.bernoulli_eval_add_eq_sum`: Taylor
   coefficients and the addition formula for Bernoulli polynomials.
 * `Polynomial.bernoulli_comp_one_add`: `Bₙ(1 + p) = Bₙ(p) + n p^(n - 1)` for `p ∈ ℚ[X]`.
+* `Polynomial.exists_eval_add_one_sub_eval_eq_pow`: `xᵐ` has a polynomial antidifference of
+  degree at most `m + 1`.
 * `TauCeti.succ_mul_sum_range_add_pow_eq_bernoulli_sub`: Faulhaber's identity for a shifted range.
 * `TauCeti.pow_mul_bernoulli_eval_div`: `Mᵏ Bₖ(x / M) = ∑ᵢ (k choose i) Bᵢ xᵏ⁻ⁱ Mⁱ`.
   Both the primorial `Pₖ₊₁` and the factorial `(k + 1)!` clear its denominators at integer
@@ -126,6 +128,20 @@ theorem bernoulli_comp_one_add (n : ℕ) (p : ℚ[X]) :
     (bernoulli n).comp (1 + p) = (bernoulli n).comp p + n • p ^ (n - 1) := by
   simpa only [comp_assoc, add_comp, one_comp, X_comp, smul_comp, pow_comp] using
     congrArg (·.comp p) (bernoulli_comp_one_add_X n)
+
+/-- **An antidifference of a power.** For each `m` there is a rational polynomial `B` of degree at
+most `m + 1` with `B(x + 1) - B(x) = xᵐ` for all rational `x`. -/
+theorem exists_eval_add_one_sub_eval_eq_pow (m : ℕ) :
+    ∃ B : ℚ[X], B.natDegree ≤ m + 1 ∧ ∀ x : ℚ, B.eval (x + 1) - B.eval x = x ^ m := by
+  refine ⟨C ((m + 1 : ℚ)⁻¹) * bernoulli (m + 1), ?_, fun x ↦ ?_⟩
+  · refine (natDegree_C_mul_le _ _).trans (natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ ?_)
+    rw [coeff_bernoulli, ite_eq_right (by omega)]
+  · have h := bernoulli_eval_one_add (m + 1) x
+    rw [add_comm x 1, eval_C_mul, eval_C_mul, h]
+    have : (m + 1 : ℚ) ≠ 0 := by positivity
+    field_simp
+    push_cast
+    simp
 
 end Polynomial
 

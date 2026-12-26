@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.RingTheory.Derivation.Basic
 
@@ -23,6 +24,9 @@ one-forms `φ : Ω → Ω'` and connections relative to derivations `d : A → �
 (`TauCeti.ModuleConnection.IsSemilinearHorizontal`). This covers maps over a change of base ring,
 such as a comparison map from algebraic to overconvergent coefficients, and Frobenius structures,
 which are semilinear over a Frobenius lift `σ : A → A`.
+
+Every projective module has a connection, relative to any derivation
+(`TauCeti.ModuleConnection.instNonemptyOfProjective`).
 
 ## References
 
@@ -190,6 +194,23 @@ theorem isSemilinearHorizontal_moduleConnection_iff (φ : Ω →ₛₗ[g] Ω') :
   exact (TensorProduct.lid B Ω').symm.injective.eq_iff
 
 end Semilinear
+
+/-- **Projective modules have connections**, relative to any derivation `d`: if `s : P → (P →₀ A)`
+is an `A`-linear section of the canonical map from the free module on `P`, then
+`p ↦ ∑ q, q ⊗ d (s p q)` is one. Some hypothesis on `P` is needed: over `ℚ[X]` the module
+`ℚ[X] ⧸ (X)` has no connection relative to the universal derivation, since `X • m = 0` would force
+`m ⊗ dX = 0`. -/
+instance instNonemptyOfProjective [Module.Projective A P] : Nonempty (ModuleConnection d P) := by
+  obtain ⟨s, hs⟩ := Module.projective_def.1 ‹Module.Projective A P›
+  let D : (P →₀ A) →+ P ⊗[A] Ω := Finsupp.liftAddHom fun q ↦
+    (TensorProduct.mk A P Ω q).toAddMonoidHom.comp d.toLinearMap.toAddMonoidHom
+  have hD (a : A) (f : P →₀ A) :
+      D (a • f) = a • D f + Finsupp.linearCombination A id f ⊗ₜ[A] d a := by
+    induction f using Finsupp.induction_linear with
+    | zero => simp
+    | add f g hf hg => simp only [smul_add, map_add, hf, hg, TensorProduct.add_tmul]; abel
+    | single q b => simp [D, TensorProduct.tmul_add, TensorProduct.smul_tmul']
+  exact ⟨{ toAddMonoidHom := D.comp s.toAddMonoidHom, leibniz' a p := by simp [hD, hs p] }⟩
 
 end ModuleConnection
 

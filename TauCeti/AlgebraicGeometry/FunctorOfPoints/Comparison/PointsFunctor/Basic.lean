@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 
 /-!
 # The points functor of an LRS-scheme
@@ -31,6 +32,8 @@ though some native results do, such as the restriction of étale charts in
 * `TauCeti.CommAlgCat.pointsFunctor_preservesLimits`: the points functor preserves limits.
 * `TauCeti.CommAlgCat.algebraPointsFunctor`: the points functor with values in functors on
   `CommAlgCat R` instead of its double opposite.
+* `TauCeti.CommAlgCat.isoPointsFunctorOfEquiv`: a functor on `CommAlgCat R` whose values are
+  identified, naturally, with the morphisms `Spec A ⟶ X` over `Spec R` is the points functor of `X`.
 * `TauCeti.CommAlgCat.pointsFunctorAlgSpecIso`: the points functor of `Spec B` is the functor
   represented by `B`, naturally in `B`; pointwise this is
   `TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom`.
@@ -135,6 +138,43 @@ value at `X` and `A` is the type of morphisms `Spec A ⟶ X` over `Spec R`. -/
 noncomputable abbrev algebraPointsFunctor :
     Over (Spec (CommRingCat.of R)) ⥤ CommAlgCat.{u} R ⥤ Type u :=
   pointsFunctor R ⋙ (Functor.whiskeringLeft _ _ _).obj (opOp _)
+
+section OfEquiv
+
+variable {R} (X : Over (Spec (CommRingCat.of R))) {F : CommAlgCat.{u} R ⥤ Type u}
+  (e : ∀ A : CommAlgCat.{u} R, F.obj A ≃ {f : Spec (.of A) ⟶ X.left //
+    f ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap R A))})
+  (he : ∀ {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (x : F.obj A),
+    (e B (F.map φ x)).val = Spec.map (CommRingCat.ofHom φ.hom.toRingHom) ≫ (e A x).val)
+
+/-- **Recognizing a points functor.** Let `F` be a functor on commutative `R`-algebras and `X` a
+scheme over `Spec R`. Bijections `e A` between `F.obj A` and the morphisms `Spec A ⟶ X` over
+`Spec R` that are natural in `A` give an isomorphism of `F` with the points functor of `X`. -/
+noncomputable def isoPointsFunctorOfEquiv : F ≅ opOp _ ⋙ (pointsFunctor R).obj X :=
+  NatIso.ofComponents
+    (fun A ↦ ((e A).trans (SchemePointTopology.overHomEquiv A X).symm).toIso)
+    -- By definition `pointsFunctor` acts on `φ` by composition with `Spec.map φ`, and `Equiv.toIso`
+    -- and composition in `Type` are those of functions. So on underlying morphisms of schemes the
+    -- two sides are the points of `F.map φ x` and of `x`, the latter composed with `Spec.map φ`.
+    fun φ ↦ ConcreteCategory.hom_ext _ _ fun x ↦ Over.OverMorphism.ext <|
+      (SchemePointTopology.overHomEquiv_symm_apply_left (X := X) _).trans <| (he φ x).trans <|
+        congrArg (_ ≫ ·) (SchemePointTopology.overHomEquiv_symm_apply_left (e _ x)).symm
+
+/-- The morphism of schemes underlying the point attached to `x` is `e A x`. -/
+@[simp]
+theorem isoPointsFunctorOfEquiv_hom_app_left {A : CommAlgCat.{u} R} (x : F.obj A) :
+    dsimp% Over.Hom.left ((isoPointsFunctorOfEquiv X e he).hom.app A x) = (e A x).val :=
+  SchemePointTopology.overHomEquiv_symm_apply_left (e A x)
+
+/-- The element of `F.obj A` attached to a point of `X` is given by the inverse of `e A`. -/
+@[simp]
+theorem isoPointsFunctorOfEquiv_inv_app {A : CommAlgCat.{u} R}
+    (x : (algSpec (.of R)).obj (.op A) ⟶ X) :
+    dsimp% (isoPointsFunctorOfEquiv X e he).inv.app A x = (e A).symm ⟨x.left, Over.w x⟩ :=
+  congrArg (e A).symm <| Subtype.ext (a1 := SchemePointTopology.overHomEquiv A X x)
+    (SchemePointTopology.overHomEquiv_apply_val x)
+
+end OfEquiv
 
 /-- **The points functor preserves limits.** Limits in `Over (Spec R)` are sent to pointwise
 limits of presheaves: evaluated at an `R`-algebra `A`, the points functor is the corepresentable

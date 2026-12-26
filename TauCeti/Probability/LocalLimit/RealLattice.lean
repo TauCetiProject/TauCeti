@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LocalLimit.Lattice
+public import TauCeti.Probability.LocalLimit.Lattice.Basic
 import Mathlib.MeasureTheory.Function.Floor
 
 /-!
@@ -46,6 +46,11 @@ at the points `n c + d k` (`TauCeti.Probability.localLimit_lattice_of_hasMaximal
   carried by `b + hℤ` and by no `b' + h'ℤ` with `h' > h` has `h > 0`.
 * `MeasureTheory.Measure.hasMaximalSpanOne_map_floor_sub_div`: a law on `ℝ` with maximal span
   `h` on the coset `b + hℤ` is sent by `x ↦ ⌊(x - b) / h⌋` to an integer law of maximal span one.
+* `AEMeasurable.ae_eq_add_mul_floor_sub_div`: a random variable `X` whose law is carried by
+  `b + hℤ` is almost surely `b + h ⌊(X - b) / h⌋`.
+* `TauCeti.Probability.measureReal_sum_eq_add_mul_eq`: if `X i = b + h Y i` almost surely for
+  integer variables `Y i` and `h ≠ 0`, the partial sum of the `X i` is `n b + h k` with the same
+  probability as that of the `Y i` is `k`.
 * `TauCeti.Probability.abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq`: if
   `X i = b + h Y i` almost surely for integer variables `Y i`, the absolute error of the local
   approximation for `X` at `n b + h k` is `h⁻¹` times that for `Y` at `k`.
@@ -113,10 +118,18 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- If `X i = b + h Y i` almost surely with `h ≠ 0`, the partial sum of the `X i` equals
-`n b + h k` exactly when the partial sum of the `Y i` equals `k`, up to a null set. -/
-private theorem measureReal_sum_eq_add_mul_eq {X : ℕ → Ω → ℝ} {Y : ℕ → Ω → ℤ} {b h : ℝ}
-    (hh : h ≠ 0) (hXY : ∀ i, X i =ᵐ[P] fun ω ↦ b + h * Y i ω) (n : ℕ) (k : ℤ) :
+/-- **Integer coordinates on a lattice.** If the law of `X` is carried by the coset `b + hℤ`, then
+`X = b + h ⌊(X - b) / h⌋` almost surely. For `h = 0` this says that `X = b` almost surely. -/
+theorem _root_.AEMeasurable.ae_eq_add_mul_floor_sub_div {X : Ω → ℝ} (hX : AEMeasurable X P)
+    {b h : ℝ} (hcarrier : P.map X {x | ¬ ∃ j : ℤ, x = b + h * j} = 0) :
+    X =ᵐ[P] fun ω ↦ b + h * ⌊(X ω - b) / h⌋ := by
+  filter_upwards [ae_of_ae_map hX (ae_iff.2 hcarrier)] with ω ⟨j, hj⟩
+  rcases eq_or_ne h 0 with rfl | hh <;> simp_all
+
+/-- If `X i = b + h Y i` almost surely with `h ≠ 0`, then the partial sum of the `X i` equals
+`n b + h k` with the same probability as the partial sum of the `Y i` equals `k`. -/
+theorem measureReal_sum_eq_add_mul_eq {X : ℕ → Ω → ℝ} {Y : ℕ → Ω → ℤ} {b h : ℝ}
+    (hXY : ∀ i, X i =ᵐ[P] fun ω ↦ b + h * Y i ω) (hh : h ≠ 0) (n : ℕ) (k : ℤ) :
     P.real {ω | ∑ i ∈ Finset.range n, X i ω = n * b + h * k} =
       P.real {ω | ∑ i ∈ Finset.range n, Y i ω = k} := by
   refine measureReal_congr (eventuallyEqSet_iff.2 ?_)
@@ -147,7 +160,7 @@ theorem abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq [IsProbabilityMe
     rw [variance_congr (hXY 0), variance_const_add (hY₀.const_mul h), variance_const_mul]
   rcases hh.eq_or_lt with rfl | hh
   · simp [hVar]
-  rw [measureReal_sum_eq_add_mul_eq hh.ne' hXY, hVar]
+  rw [measureReal_sum_eq_add_mul_eq hXY hh.ne', hVar]
   by_cases hmem : MemLp (fun ω ↦ (Y 0 ω : ℝ)) 2 P
   · have hmean : P[X 0] = b + h * P[fun ω ↦ (Y 0 ω : ℝ)] := by
       rw [integral_congr_ae (hXY 0),
@@ -176,15 +189,11 @@ theorem localLimit_lattice_real [IsProbabilityMeasure P] (X : ℕ → Ω → ℝ
           gaussianPDFReal 0 (Var[X 0; P]).toNNReal
             ((n * b + h * k - n * P[X 0]) / √(n : ℝ))| ≤ ε := by
   have hh := Measure.pos_of_measure_setOf_not_exists_eq_add_mul_eq_zero hcarrier hspan
-  set f : ℝ → ℤ := fun x ↦ ⌊(x - b) / h⌋ with hf_def
+  set f : ℝ → ℤ := fun x ↦ ⌊(x - b) / h⌋
   have hf : Measurable f := ((measurable_id.sub_const b).div_const h).floor
   -- The integer variables `Y i = ⌊(X i - b) / h⌋` satisfy `X i = b + h Y i` almost surely.
-  have hXY (i : ℕ) : X i =ᵐ[P] fun ω ↦ b + h * (f ∘ X i) ω := by
-    have hlat : ∀ᵐ x ∂P.map (X i), ∃ j : ℤ, x = b + h * j := by
-      rw [(hident i).map_eq]
-      exact ae_iff.2 hcarrier
-    filter_upwards [ae_of_ae_map (hident i).aemeasurable_fst hlat] with ω ⟨j, hj⟩
-    simp [hf_def, hj, hh.ne']
+  have hXY (i : ℕ) : X i =ᵐ[P] fun ω ↦ b + h * (f ∘ X i) ω :=
+    (hident i).aemeasurable_fst.ae_eq_add_mul_floor_sub_div ((hident i).map_eq ▸ hcarrier)
   have hspanY : (P.map (f ∘ X 0)).HasMaximalSpanOne := by
     rw [← AEMeasurable.map_map_of_aemeasurable hf.aemeasurable (hident 0).aemeasurable_fst]
     exact Measure.hasMaximalSpanOne_map_floor_sub_div hcarrier hspan

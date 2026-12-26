@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -24,9 +25,16 @@ rational points. The construction works over any commutative ring; smoothness an
 are not required. It supplies a represented normalizer for the character action and for
 normalizer quotients of split tori.
 
+By `BialgHom.ConjugatesBy.mem_universalNormalizerPoints` a point of `G` that acts on `D(X)` through
+an automorphism of `X` normalizes `D(X)` in this sense.
+
 The coefficient argument follows `TauCeti.Algebra.AlgebraicGroup.Center.Basic`, using the
 canonical basis of the group algebra in place of a chosen vector-space basis. The Hopf-ideal
 structure comes from `HopfIdeal.ofIdealOfPointsSubgroup`.
+
+Over a field, `BialgHom.normalizerHopfIdeal_eq_normalizer` identifies this explicit normalizer
+with the normalizer `TauCeti.HopfIdeal.normalizer` of an arbitrary closed subgroup, applied to
+`TauCeti.HopfIdeal.kerOfSurjective π`, the Hopf ideal cutting out `D(X)` in `G`.
 
 ## References
 
@@ -36,7 +44,7 @@ structure comes from `HopfIdeal.ofIdealOfPointsSubgroup`.
 
 public section
 
-open WithConv TensorProduct
+open TauCeti.DiagonalizableGroup WithConv TensorProduct
 
 namespace BialgHom
 
@@ -80,6 +88,22 @@ theorem mapDomain_mem_universalNormalizerPoints (A : CommAlgCat.{u} R)
   intro B φ
   rw [← MonoidHom.comp_apply, ← BialgHom.mapValue_mapDomain, MonoidHom.comp_apply]
   exact Subgroup.le_normalizer ⟨AlgHom.mapValue φ t, rfl⟩
+
+variable {π} in
+/-- A point that acts on `D(X)` through an automorphism of the characters is a point of the
+normalizer of `D(X)`. Here `D(X) → G` need not be a closed immersion. -/
+theorem ConjugatesBy.mem_universalNormalizerPoints {A : CommAlgCat.{u} R}
+    {n : WithConv (H →ₐ[R] A)} {w : X ≃* X} (h : π.ConjugatesBy n w.toMonoidHom) :
+    n ∈ π.universalNormalizerPoints A := by
+  refine (π.mem_universalNormalizerPoints A n).mpr fun B φ ↦
+    Subgroup.mem_normalizer_iff.mpr fun g ↦ ⟨?_, ?_⟩
+  · rintro ⟨t, rfl⟩
+    exact ⟨pointsMap w.toMonoidHom t, by
+      rw [eq_mul_inv_iff_mul_eq, h.mapValue_mul_mapDomain]⟩
+  · rintro ⟨t, ht⟩
+    exact ⟨pointsMap w.symm.toMonoidHom t, by
+      rw [← mul_right_inj (AlgHom.mapValue φ n), ← (h.mapValue φ).mapDomain_mul, ht,
+        inv_mul_cancel_right]⟩
 
 /-- On base-valued points, universal normalization agrees with stabilization of the defining
 Hopf ideal, the existing rational normalizer interface. -/
@@ -330,5 +354,26 @@ theorem normalizerHopfIdeal_le_kerOfSurjective :
     using RingHom.mem_ker.mp (hker (HopfIdeal.mem_toIdeal.mpr hx))
 
 end
+
+/-- **The diagonalizable normalizer is the normalizer of a closed subgroup.** Over a field, the
+explicit closed normalizer of `D(X) → G` is the normalizer `TauCeti.HopfIdeal.normalizer` of
+the closed subgroup cut out by the kernel of `π`, constructed as a stabilizer under conjugation. -/
+theorem normalizerHopfIdeal_eq_normalizer {k H X : Type u} [Field k] [CommRing H]
+    [HopfAlgebra k H] [CommGroup X] (π : H →ₐc[k] MonoidAlgebra k X) (hπ : Function.Surjective π) :
+    normalizerHopfIdeal π hπ =
+      (HopfIdeal.kerOfSurjective π hπ :
+        HopfIdeal k (_root_.CommHopfAlgCat.of k H)).normalizer := by
+  refine HopfIdeal.eq_normalizer_of_forall_mem_iff (k := k) (H := _root_.CommHopfAlgCat.of k H)
+    fun A g ↦ ?_
+  rw [quotientPointsSubgroup_normalizerHopfIdeal, mem_universalNormalizerPoints]
+  simp only [← Subgroup.mem_normalizer_iff]
+  -- Both sides ask the image of `g` to normalize the points of `D(X)` over every extension.
+  refine ⟨fun h C φ ↦ ?_, fun h B φ ↦ ?_⟩
+  · rw [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range, HopfAlgebra.mapPoints_apply,
+      ← AlgHom.mapValue_apply]
+    exact h C φ.hom
+  · have := h B (CommAlgCat.ofHom φ)
+    rwa [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range, HopfAlgebra.mapPoints_apply,
+      ← AlgHom.mapValue_apply, CommAlgCat.hom_ofHom] at this
 
 end BialgHom

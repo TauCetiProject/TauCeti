@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Catalan
 
 /-!
 # An integral square root of `1 + 4X`
@@ -54,11 +55,8 @@ theorem coeff_succ_sqrtOneAddFour (n : ℕ) :
 /-- The Catalan series gives a square root of `1 + 4X` over the integers. -/
 @[simp]
 theorem sqrtOneAddFour_sq : sqrtOneAddFour ^ 2 = 1 + 4 * X := by
-  have h := congrArg (PowerSeries.map (Nat.castRingHom ℤ))
-    catalanSeries_sq_mul_X_add_one
-  simp only [map_add, map_mul, map_pow, map_one, map_X] at h
-  have hneg := congrArg (rescale (-1 : ℤ)) h
-  simp only [map_add, map_mul, map_pow, map_one, rescale_neg_one_X] at hneg
+  have hneg := congrArg (rescale (-1 : ℤ)) (X_mul_map_catalanSeries_sq_sub_add_one ℤ)
+  simp only [map_add, map_sub, map_mul, map_pow, map_one, map_zero, rescale_neg_one_X] at hneg
   rw [sqrtOneAddFour]
   linear_combination -4 * X * hneg
 

@@ -49,6 +49,12 @@ by `g`.
   are the images of its roots in `A` under any algebra homomorphism `A →ₐ B`.
 * `Polynomial.Splits.eq_of_roots_eq_of_leadingCoeff_eq`: split polynomials over a domain with the
   same roots and leading coefficient are equal.
+* `Polynomial.Splits.eq_X_sub_C_pow_of_forall_mem_roots`: a split monic polynomial over a domain
+  whose roots are all `a` is `(X - a) ^ natDegree`.
+* `Polynomial.Splits.card_aroots_eq_natDegree_of_leadingCoeff_ne_zero`,
+  `Polynomial.Splits.sum_aroots_of_monic`: a polynomial over `R` which splits over a domain `A` has
+  `natDegree` roots in `A` if its leading coefficient does not vanish in `A`; if it is monic, their
+  sum is the image of `-nextCoeff`.
 * `Polynomial.Splits.exists_eq_C_leadingCoeff_mul_prod_and_card_eq_natDegree`: over a
   commutative semiring, a split polynomial is its leading coefficient times `natDegree` linear
   factors `X + C x`.
@@ -203,6 +209,29 @@ theorem Splits.eq_of_roots_eq_of_leadingCoeff_eq {R : Type*} [CommRing R] [IsDom
     {f g : R[X]} (hf : f.Splits) (hg : g.Splits) (hr : f.roots = g.roots)
     (hl : f.leadingCoeff = g.leadingCoeff) : f = g := by
   rw [hf.eq_prod_roots, hg.eq_prod_roots, hr, hl]
+
+/-- **A split monic polynomial with a single root**: if every root of `f` is `a`, then `f` is
+`(X - a) ^ f.natDegree`. -/
+theorem Splits.eq_X_sub_C_pow_of_forall_mem_roots {R : Type*} [CommRing R] [IsDomain R]
+    {f : R[X]} (hf : f.Splits) (hm : f.Monic) {a : R} (h : ∀ x ∈ f.roots, x = a) :
+    f = (X - C a) ^ f.natDegree := by
+  conv_lhs => rw [hf.eq_prod_roots_of_monic hm, Multiset.eq_replicate_card.2 h,
+    Multiset.map_replicate, Multiset.prod_replicate, ← hf.natDegree_eq_card_roots]
+
+/-- If `f` splits over a domain `A` in which its leading coefficient does not vanish, then `f` has
+`f.natDegree` roots in `A`, counted with multiplicity. -/
+theorem Splits.card_aroots_eq_natDegree_of_leadingCoeff_ne_zero {R A : Type*} [CommRing R]
+    [CommRing A] [IsDomain A] [Algebra R A] {f : R[X]} (hf : (f.map (algebraMap R A)).Splits)
+    (hlc : algebraMap R A f.leadingCoeff ≠ 0) : (f.aroots A).card = f.natDegree := by
+  rw [aroots_def, ← hf.natDegree_eq_card_roots, natDegree_map_of_leadingCoeff_ne_zero _ hlc]
+
+/-- If a monic polynomial `f` splits over a domain `A`, then the sum of its roots in `A`, counted
+with multiplicity, is the image of `-f.nextCoeff`. -/
+theorem Splits.sum_aroots_of_monic {R A : Type*} [CommRing R] [CommRing A] [IsDomain A]
+    [Algebra R A] {f : R[X]} (hf : (f.map (algebraMap R A)).Splits) (hm : f.Monic) :
+    (f.aroots A).sum = -algebraMap R A f.nextCoeff := by
+  rw [← nextCoeff_map_of_leadingCoeff_ne_zero (p := f) (algebraMap R A) (by simp [hm.leadingCoeff]),
+    hf.nextCoeff_eq_neg_sum_roots_of_monic (hm.map _), neg_neg, aroots_def]
 
 /-- A product of linear factors `X + C x` over a multiset `m` splits and has degree at most
 the cardinality of `m`. -/

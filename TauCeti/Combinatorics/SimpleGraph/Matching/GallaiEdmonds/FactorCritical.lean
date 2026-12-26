@@ -60,10 +60,8 @@ theorem isFactorCriticalOn_of_subset_gallaiEdmondsD [Finite V]
     have hclosedM (u : S) (w : V) (huw : M.Adj (f u) w) : w ∈ range f := by
       simp only [f, Embedding.coe_induce] at huw
       simp only [f, Embedding.range_induce]
-      refine hclosed u.property ?_ huw.adj_sub
-      by_contra hw
-      have hwA := mem_gallaiEdmondsA_iff.mpr ⟨hw, u, hS u.property, huw.adj_sub.symm⟩
-      simp [hA] at hwA
+      exact hclosed u.property
+        (mem_gallaiEdmondsD_of_adj (hS u.property) huw.adj_sub (by simp [hA])) huw.adj_sub
     exact ⟨M.comap f.toHom, hM.comap f hclosedM (toFinite _), by
       simpa only [Subgraph.comap_verts, mem_preimage, Embedding.coe_toHom, f,
         Embedding.coe_induce] using hv⟩
