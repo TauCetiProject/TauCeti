@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.Ext.AcyclicResolution
 public import TauCeti.CategoryTheory.Abelian.Injective.Ext
 
+import TauCeti.Algebra.Ring.NegOnePow
+
 /-!
 # Comparing cocycle classes of injective resolutions
 
@@ -62,12 +64,9 @@ private lemma resolutionExtClass_eq (n : ℕ) :
           Int.negOnePow_even _ ⟨n + 1, by ring⟩
         have hs : (((n + 2) * (n + 3) / 2 : ℕ) : ℤ).negOnePow =
             (n : ℤ).negOnePow * (((n + 1) * (n + 2) / 2 : ℕ) : ℤ).negOnePow := by
-          have hn : (n + 2) * (n + 3) / 2 = (n + 1) * (n + 2) / 2 + (n + 2) := by
-            have h : (n + 2) * (n + 3) = (n + 1) * (n + 2) + (n + 2) * 2 := by ring
-            rw [h, Nat.add_mul_div_right _ _ (by decide)]
-          rw [hn, Nat.cast_add, Int.negOnePow_add]
-          have htwo : (2 : ℤ).negOnePow = 1 := Int.negOnePow_even _ ⟨1, rfl⟩
-          simp [Int.negOnePow_add, htwo, mul_comm]
+          push_cast [Int.natCast_div]
+          rw [show (n : ℤ) + 2 = n + 1 + 1 by ring, show (n : ℤ) + 3 = n + 1 + 1 + 1 by ring,
+            Int.negOnePow_mul_succ_div_two_succ, Int.negOnePow_succ, Int.negOnePow_succ, neg_neg]
         rw [hs]
         simp only [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul,
           Category.id_comp, HomologicalComplex.toCycles_i, Nat.cast_add, Nat.cast_ofNat]

@@ -63,7 +63,8 @@ The Noetherian hypothesis cannot be dropped: for the non-Noetherian ring
 
 * `TauCeti.AlgebraicGeometry.mem_supportedSubmodule_tilde_iff`: a global section of `M~` is
   supported in `V(I)` exactly when the corresponding element of `M` is `I`-power torsion, for `I`
-  finitely generated.
+  finitely generated; the direction from torsion to support holds for every ideal
+  (`TauCeti.AlgebraicGeometry.mem_supportedSubmodule_tilde_of_mem_primaryComponent`).
 * `TauCeti.AlgebraicGeometry.torsionFunctorIsoSupportedSections`: `Γ_I(M) ≅ Γ_{V(I)}(Spec A, M~)`,
   naturally in `M`.
 * `TauCeti.AlgebraicGeometry.rightDerivedTorsionFunctorIsoSupportedSections`: for Noetherian `A`,
@@ -173,6 +174,30 @@ theorem mem_supportedSubmodule_tilde_iff (hI : I.FG)
     from congr($(tilde.toOpen_res M ⊤ _ (homOfLE inf_le_left)) m)]
   exact (toOpen_compl_eq_zero_iff Z G hZ m).trans (Ideal.mem_primaryComponent_span_iff G).symm
 
+/-- For any ideal `I`, a global section of `M~` whose corresponding element of `M` is `I`-power
+torsion is supported in `V(I)`: this direction of `mem_supportedSubmodule_tilde_iff` needs no
+finite generation, since every point outside `V(I)` lies in a basic open `D(a)` with `a ∈ I`. -/
+theorem mem_supportedSubmodule_tilde_of_mem_primaryComponent
+    (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) {M : ModuleCat.{u} A}
+    {s : ((tildeSheafFunctor A).obj M).obj.obj (op ⊤)}
+    (hs : (tilde.isoTop M).inv s ∈ I.primaryComponent M) :
+    s ∈ ((tildeSheafFunctor A).obj M).supportedSubmodule Z ⊤ := by
+  rw [Sheaf.mem_supportedSubmodule_iff_sectionSupport_subset]
+  intro x hx
+  by_contra hxZ
+  have hxI : ¬ (I : Set A) ⊆ (show PrimeSpectrum A from x).asIdeal := fun h ↦
+    hxZ (show x ∈ (Z : Set (Spec A)) by rw [hZ]; exact h)
+  obtain ⟨a, ha, hax⟩ := Set.not_subset.mp hxI
+  obtain ⟨k, hk⟩ := (I.primaryComponent_mem _ _).mp hs
+  -- the section is supported in `V(a)`, by the finitely generated case for the ideal `(a)`
+  have hsa := (mem_supportedSubmodule_tilde_iff (Ideal.span {a})
+    ⟨PrimeSpectrum.zeroLocus {a}, PrimeSpectrum.isClosed_zeroLocus _⟩
+    (Submodule.fg_span_singleton a) (PrimeSpectrum.zeroLocus_span _).symm s).2 <|
+      (Ideal.mem_primaryComponent_span_singleton_iff a).mpr
+        ⟨k, (Submodule.mem_torsionBySet_iff _ _).mp hk ⟨a ^ k, Ideal.pow_mem_pow ha k⟩⟩
+  rw [Sheaf.mem_supportedSubmodule_iff_sectionSupport_subset] at hsa
+  exact hax (Set.singleton_subset_iff.mp (hsa hx))
+
 /-- For a finitely generated ideal `I`, the `A`-linear equivalence between the `I`-power torsion
 `Γ_I(M)` of `M` and the global sections of `M~` supported in `V(I)`, sending `m` to the section it
 defines. The sheaf `(tildeSheafFunctor A).obj M` is written in its `simp`-normal form
@@ -239,25 +264,27 @@ lemma coe_torsionFunctorIsoSupportedSections_hom_app_apply (hI : I.FG)
 relative free module sheaf `Q_Z(Spec A)` representing global sections supported in `Z = V(I)`
 (`TopologicalSpace.Closeds.supportedFreeModuleSheafHomEquiv`), corresponding to the global section
 `1` of `(A ⧸ Iⁿ)~`, which is supported in `Z` because `Iⁿ` kills it. -/
-def supportedFreeModuleSheafToTildeQuotientPow (hI : I.FG)
+def supportedFreeModuleSheafToTildeQuotientPow
     (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (n : ℕ) :
     (Z.supportedFreeModuleSheafFunctor A).obj ⊤ ⟶
       (tildeSheafFunctor A).obj (ModuleCat.of A (A ⧸ I ^ n)) :=
   (Z.supportedFreeModuleSheafHomEquiv A ⊤ _).symm
-    (torsionLinearEquivSupportedSubmodule I Z hI hZ _
-      ⟨1, by simp⟩)
+    ⟨(tilde.isoTop (ModuleCat.of A (A ⧸ I ^ n))).hom 1,
+      mem_supportedSubmodule_tilde_of_mem_primaryComponent I Z hZ (by simp)⟩
 
 /-- The morphism `supportedFreeModuleSheafToTildeQuotientPow` corresponds to the global section of
-`(A ⧸ Iⁿ)~` defined by `1`. -/
--- Not `@[simp]`: `simp` first unfolds `Closeds.coe_supportedFreeModuleSheafHomEquiv_apply`.
+`(A ⧸ Iⁿ)~` defined by `1`. It is a pre-`simp` lemma (`simp↓`), so that it fires before
+`Closeds.coe_supportedFreeModuleSheafHomEquiv_apply` unfolds the supported-section
+representation. -/
+@[simp↓]
 lemma coe_supportedFreeModuleSheafHomEquiv_supportedFreeModuleSheafToTildeQuotientPow
-    (hI : I.FG) (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (n : ℕ) :
+    (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (n : ℕ) :
     (Z.supportedFreeModuleSheafHomEquiv A ⊤ _
-        (supportedFreeModuleSheafToTildeQuotientPow I Z hI hZ n) :
+        (supportedFreeModuleSheafToTildeQuotientPow I Z hZ n) :
         ((tildeSheafFunctor A).obj (ModuleCat.of A (A ⧸ I ^ n))).obj.obj (op ⊤)) =
       tilde.toOpen (ModuleCat.of A (A ⧸ I ^ n)) ⊤ 1 := by
   rw [supportedFreeModuleSheafToTildeQuotientPow, LinearEquiv.apply_symm_apply]
-  exact coe_torsionLinearEquivSupportedSubmodule_apply I Z hI hZ _ _
+  rfl
 
 /-- Composed with the image `u~ : (A ⧸ Iⁿ)~ ⟶ N~` of a map `u : A ⧸ Iⁿ ⟶ N`, the morphism
 `supportedFreeModuleSheafToTildeQuotientPow` corresponds to the global section of `N~` defined by
@@ -266,7 +293,7 @@ lemma supportedFreeModuleSheafHomEquiv_supportedFreeModuleSheafToTildeQuotientPo
     (hI : I.FG) (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (n : ℕ)
     {N : ModuleCat.{u} A} (u : ModuleCat.of A (A ⧸ I ^ n) ⟶ N) :
     Z.supportedFreeModuleSheafHomEquiv A ⊤ _
-        (supportedFreeModuleSheafToTildeQuotientPow I Z hI hZ n ≫ (tildeSheafFunctor A).map u) =
+        (supportedFreeModuleSheafToTildeQuotientPow I Z hZ n ≫ (tildeSheafFunctor A).map u) =
       (torsionFunctorIsoSupportedSections I Z hI hZ).hom.app N
         ((localCohomology.homToTorsionFunctor I n).app N u) := by
   apply Subtype.ext
@@ -447,9 +474,8 @@ theorem localCohomologyIsoSupportedModuleH_hom_app_ιApp
     (e : Abelian.Ext (ModuleCat.of A (A ⧸ I ^ n)) M q) :
     (localCohomologyIsoSupportedModuleH I Z hZ q).hom.app M
         (localCohomology.ιApp I q (op (op n)) M e) =
-      (Abelian.Ext.mk₀ (supportedFreeModuleSheafToTildeQuotientPow I Z
-        (IsNoetherian.noetherian I) hZ n)).comp (e.mapExactFunctor (tildeSheafFunctor A))
-          (zero_add q) := by
+      (Abelian.Ext.mk₀ (supportedFreeModuleSheafToTildeQuotientPow I Z hZ n)).comp
+        (e.mapExactFunctor (tildeSheafFunctor A)) (zero_add q) := by
   let J := injectiveResolution M
   let J' := injectiveResolution ((tildeSheafFunctor A).obj M)
   obtain ⟨u, hu, rfl⟩ := J.extMk_surjective e (q + 1) rfl
@@ -494,10 +520,10 @@ theorem localCohomologyIsoSupportedModuleH_hom_app_ιApp
   refine (Z.supportedFreeModuleSheafHomEquiv A ⊤ _).injective (Subtype.ext ?_)
   rw [← Category.assoc, Closeds.coe_supportedFreeModuleSheafHomEquiv_comp]
   simp only [NatTrans.mapHomologicalComplex_app_f, Functor.mapHomologicalComplex_map_f]
-  -- `erw`: the supported sections of `J'^q` occur both as elements of the evaluated
-  -- `supportedSubmoduleSectionsFunctor` and of the subtype `supportedSubmodule`, and the cocycle
-  -- as an element of the evaluated `linearCoyoneda` and of the sheaf Hom module
-  erw [supportedFreeModuleSheafHomEquiv_supportedFreeModuleSheafToTildeQuotientPow_comp,
+  -- `erw`: sections of `J'^q` lie in `supportedSubmoduleSectionsFunctor` and `supportedSubmodule`,
+  -- and the cocycle in the evaluated `linearCoyoneda` and the sheaf Hom module
+  erw [supportedFreeModuleSheafHomEquiv_supportedFreeModuleSheafToTildeQuotientPow_comp I Z
+      (IsNoetherian.noetherian I),
     Sheaf.supportedSubmoduleSectionsRepresentableIso_inv_app_apply,
     LinearEquiv.apply_symm_apply, Sheaf.coe_supportedSubmoduleFunctor_map_hom_app_apply]
 
