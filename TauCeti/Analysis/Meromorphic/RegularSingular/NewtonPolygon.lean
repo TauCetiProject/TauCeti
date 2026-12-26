@@ -31,7 +31,7 @@ to a constant system or requiring a contracting dilation.
 
 public noncomputable section
 
-open CategoryTheory Module Multiplicative
+open CategoryTheory Module
 open scoped ChangeOfRings ModuleCat.Algebra Manifold
 
 namespace TauCeti
@@ -58,13 +58,15 @@ theorem isRegularSingular_of_slopeMultiplicity_zero_eq (q : ℂˣ) :
     rw [algebraMap_meromorphicGerms]
     apply mem_range_toMeromorphicGerms_iff_order_nonneg.mpr
     exact (meromorphicGerms.orderValuation_nonneg_iff q z).mp hz
-  refine hasInvariantLattice_iff.mpr ⟨Submodule.span O (Set.range h.basis), inferInstance, ?_⟩
-  let v := meromorphicGerms.orderValuation q
-  obtain ⟨hd, hf⟩ :=
-    (slopeMultiplicity_zero_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_nonneg
-      v (M := M) h).mp hm
-  exact invariant_span_of_nonneg_valuation (τ := (meromorphicGerms.rescale q).toRingEquiv)
-    (M := M) v.val (v.prop (ofAdd 1)) hr h.basis hd.ge hf
+  obtain ⟨hf, hi⟩ := invariant_span_of_slopeMultiplicity_zero_eq
+    (meromorphicGerms.orderValuation q) (M := M) h hr hm
+  refine hasInvariantLattice_iff.mpr ⟨Submodule.span O (Set.range h.basis), inferInstance, hf, ?_⟩
+  -- The action of the generator and rescaling give the same Frobenius, hence the same inverse.
+  convert! hi using 1
+  exact Function.LeftInverse.eq_rightInverse
+    (frobeniusEquiv_symm_frobenius (σ := (meromorphicGerms.rescale q).toRingEquiv) M)
+    (frobenius_frobeniusEquiv_symm (σ := MulSemiringAction.toRingEquiv (Multiplicative ℤ) K
+      (Multiplicative.ofAdd 1)) M)
 
 end FrobeniusModuleCat
 end TauCeti
