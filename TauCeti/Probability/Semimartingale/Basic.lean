@@ -47,11 +47,13 @@ definition of He, Wang and Yan rather than the one of Métivier.
   semimartingale is a semimartingale (`TauCeti.IsSemimartingale.of_indist`).
 * `TauCeti.isSemimartingale_of_locallyBoundedVariationOn`,
   `TauCeti.isSemimartingale_of_locally_martingale` and `MeasureTheory.Martingale.isSemimartingale`:
-  adapted processes with right-continuous paths of locally bounded variation, local martingales and
-  martingales are semimartingales. In the first case the decomposition with zero local martingale
-  part is given by `TauCeti.isSemimartingaleDecomposition_of_locallyBoundedVariationOn`.
-* `TauCeti.isSemimartingale_of_locallyFiniteOrder`: in discrete time every adapted process is a
-  semimartingale.
+  for processes with values in a Banach space, adapted processes with right-continuous paths of
+  locally bounded variation, adapted processes with càdlàg paths which are locally martingales, and
+  martingales with càdlàg paths are semimartingales. In the first case the decomposition with zero
+  local martingale part is given by
+  `TauCeti.isSemimartingaleDecomposition_of_locallyBoundedVariationOn`.
+* `TauCeti.isSemimartingale_of_locallyFiniteOrder`: if the time set is locally finite, for example
+  `ℕ`, every adapted process is a semimartingale.
 
 ## References
 

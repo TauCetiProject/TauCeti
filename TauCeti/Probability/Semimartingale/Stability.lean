@@ -46,8 +46,8 @@ part `A`.
 * `TauCeti.IsSemimartingale.stopIndicator`, `TauCeti.IsSemimartingale.stoppedProcess`: stopped
   semimartingales are semimartingales. Hence semimartingales form a stable class
   (`TauCeti.isStable_isSemimartingale`).
-* `TauCeti.locally_isSemimartingale_iff`: an adapted process with càdlàg paths is locally a
-  semimartingale iff it is a semimartingale.
+* `TauCeti.locally_isSemimartingale_iff`: on a complete right-continuous filtration, an adapted
+  process with càdlàg paths is locally a semimartingale iff it is a semimartingale.
 
 ## Implementation notes
 
