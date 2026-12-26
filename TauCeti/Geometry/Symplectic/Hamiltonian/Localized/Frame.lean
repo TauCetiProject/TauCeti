@@ -22,8 +22,6 @@ over an open set `Ω`. A Hamiltonian `K : P → M → ℝ` depending on the para
 This is how a variation of the Hamiltonian perturbation enters a linearized Floer operator read in a
 frame.
 
-* The Hamiltonian field of a family vanishes at the points off the support of the family
-  (`TauCeti.SmoothTwoForm.hamiltonianVectorField_eq_zero_of_notMem_tsupport_uncurry`).
 * The Hamiltonian field of a jointly `C¹` family is continuous when read in the frame
   (`TauCeti.SmoothTwoForm.IsNondegenerate.continuousOn_inverse_apply_hamiltonianVectorField`).
 * It is in every `Lᵖ` when the family has compact support over `Ω`
@@ -34,7 +32,7 @@ frame.
   (`ae_eq_zero_of_forall_integral_apply_inverse_hamiltonianVectorField_eq_zero`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`).
 
-The second statement is the counterpart in a manifold of
+The last statement is the counterpart in a manifold of
 `TauCeti.SymplecticForm.ae_eq_zero_of_forall_integral_apply_hamiltonianVectorField_eq_zero`. The
 covector field is only locally integrable and the map and frame are only defined over `Ω`; for
 covector fields that are continuous on the whole parameter space there is the pointwise statement
@@ -64,14 +62,6 @@ namespace TauCeti.SmoothTwoForm
 variable {E H M P F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
-
-/-- The Hamiltonian vector field `X_{K z}` of a family `K` of Hamiltonians vanishes at every point
-`(z, x)` off the topological support of the family. -/
-theorem hamiltonianVectorField_eq_zero_of_notMem_tsupport_uncurry (σ : SmoothTwoForm I M)
-    [TopologicalSpace P] {K : P → M → ℝ} {z : P} {x : M}
-    (h : (z, x) ∉ tsupport (Function.uncurry K)) : σ.hamiltonianVectorField (K z) x = 0 :=
-  hamiltonianVectorField_eq_zero_of_eventuallyEq (c := 0) <|
-    (Continuous.prodMk_right z).continuousAt.eventually (notMem_tsupport_iff_eventuallyEq.1 h)
 
 namespace IsNondegenerate
 
@@ -158,9 +148,9 @@ theorem ae_eq_zero_of_forall_integral_apply_inverse_hamiltonianVectorField_eq_ze
     have hnull : μ {z | ¬(z ∈ Ω → η z = 0)} = 0 := measure_null_of_locally_null _ fun z₀ hz₀ ↦ by
       obtain ⟨N, hN, hNη⟩ := hloc z₀ (Classical.not_imp.1 hz₀).1
       refine ⟨_, inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds hN),
-        measure_mono_null (fun z hz ↦ ?_) hNη⟩
+        measure_mono_null (fun z hz ↦ ?_) (ae_iff.1 hNη)⟩
       exact fun h' ↦ hz.1 fun hzΩ ↦ h' hzΩ hz.2
-    exact hnull
+    exact ae_iff.2 hnull
   intro z₀ hz₀
   -- Hamiltonians realizing at `z₀` the vectors of the frame at a basis `b` of `F`.
   let b := Module.finBasis ℝ F

@@ -27,8 +27,8 @@ near the graph of `u` over any nonempty open subset of `U`, detect the whole cok
 
 * `TauCeti.SmoothTwoForm.frameHamiltonianVariationsOn ω U Φ W` is the set of `L²` classes on `U` of
   the fields `-X_{δK}(u)`, read in the frame `Φ`, for smooth `δK` with compact support in
-  `W ⊆ (ℝ × ℝ) × M`. Every `δK` supported over a set on which the frame is continuous has its
-  class in the set
+  `W ⊆ (ℝ × ℝ) × M`. When `ω` is nondegenerate, every `δK` supported over a set on which the frame
+  is continuous and invertible has its class in the set
   (`TauCeti.SmoothTwoForm.IsNondegenerate.toLp_mem_frameHamiltonianVariationsOn`), and the elements
   of the set are the directions in which the Floer operator moves
   (`TauCeti.SmoothTwoForm.exists_floerOperator_add_smul_eq_of_mem_frameHamiltonianVariationsOn`).
@@ -46,7 +46,8 @@ The last three are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`. The
 counterparts in a manifold of the statements of
 `TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal` for symplectic vector spaces. No
 hypothesis is placed on `u` over `O`: it may be constant there. The data enter only through the
-essential boundedness of the coefficient field, and the frame only through its continuity over `O`.
+essential boundedness of the coefficient field, and the frame only through its continuity and
+invertibility over `O`.
 
 **Proof.** Testing against the variations shows that a cokernel element vanishes almost everywhere
 on `O`

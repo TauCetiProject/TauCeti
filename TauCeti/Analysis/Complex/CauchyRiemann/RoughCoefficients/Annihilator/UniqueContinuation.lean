@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Annihilator.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.Similarity.Weak
-import TauCeti.Analysis.Distribution.LinearEquiv
+import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 import TauCeti.Analysis.Sobolev.Local.Morrey.Higher
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex

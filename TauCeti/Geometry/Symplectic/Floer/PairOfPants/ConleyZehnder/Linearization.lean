@@ -106,6 +106,30 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
     (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ : TangentBundle I M)))
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+
+omit [T2Space M] [BoundarylessManifold I M] [CompactSpace M] in
+/-- The Hamiltonian fields of a smooth Hamiltonian `H_q` and of its end Hamiltonian at the positive
+end are jointly `C¹`. -/
+private theorem contMDiff_one_hamiltonianVectorField_and_positiveEndHamiltonian
+    (hσ : σ.IsNondegenerate)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q))) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H q p.1) p.2⟩ : TangentBundle I M)) ∧
+    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
+      (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ :
+        TangentBundle I M)) :=
+  ⟨(hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs).of_le (by simp),
+    (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl
+      (contMDiff_uncurry_positiveEndHamiltonian hHs)).of_le (by simp)⟩
+
+include hX' in
+/-- The flow of the end Hamiltonian of a positive end is defined at all times. -/
+private theorem mem_timeDependentFlowDomain_positiveEndHamiltonian (p : (ℝ × ℝ) × M) :
+    p ∈ timeDependentFlowDomain
+      fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t) :=
+  mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX') _ _
+
 include hX hX'
 
 /-- The trajectory of the end Hamiltonian of a positive end through the starting point of a
@@ -127,6 +151,16 @@ private theorem isFixedPt_timeDependentFlowOf_positiveEndHamiltonian :
     (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0
   dsimp only at h
   rw [IsFixedPt, timeDependentFlowOf_positiveEndHamiltonian_apply hX hX', h, mul_zero]
+
+omit [FiniteDimensional ℂ F] in
+/-- In a unitary frame near a one-periodic orbit of `H_q`, the coefficient of the orbit is
+one-periodic. -/
+private theorem periodic_trivializedCoeff_of_isUnitaryOrbitFrame (hH : Periodic (H q) 1)
+    (hΘ : σ.IsUnitaryOrbitFrame J (positiveEndHamiltonian H q) (x.val 0) Θ Ψ) :
+    Periodic (trivializedCoeff Ψ fun _ ↦ 0) 1 :=
+  hΘ.periodic_trivializedCoeff hX' (periodic_positiveEndHamiltonian hH)
+    (mem_timeDependentFlowDomain_positiveEndHamiltonian hX' _)
+    (isFixedPt_timeDependentFlowOf_positiveEndHamiltonian hX hX')
 
 omit [FiniteDimensional ℂ F] in
 /-- If a family of maps along the end `q`, equal to `Θ_t(u)` far out on the end for a unitary frame
@@ -195,9 +229,6 @@ private theorem apply_dysonSeriesLeft_of_output (hH : Periodic (H q) 1)
   have hcX : IsCompleteVectorField
       (timeDependentSuspensionField fun t ↦ σ.hamiltonianVectorField (H q t)) :=
     isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX
-  have hcX' : IsCompleteVectorField (timeDependentSuspensionField
-      fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) :=
-    isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX'
   -- The linearized flow is injective, so `w = Ψ_{-1} v`.
   have hv : Ψ (-1) v = w := by
     have h := (hρ 1 v).symm.trans (hw.trans (orbitLinearizedFlow_apply hX x 1 w))
@@ -207,7 +238,7 @@ private theorem apply_dysonSeriesLeft_of_output (hH : Periodic (H q) 1)
   have h := hρ (unitInterval.symm t) (dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t v)
   rw [unitInterval.coe_symm_eq, neg_sub, hΘ.apply_sub_one_dysonSeriesLeft hX'
     (periodic_positiveEndHamiltonian hH)
-    (mem_timeDependentFlowDomain.2 (hcX'.mem_flowDomain _ _))
+    (mem_timeDependentFlowDomain_positiveEndHamiltonian hX' _)
     (isFixedPt_timeDependentFlowOf_positiveEndHamiltonian hX hX'), hv] at h
   exact h.trans (orbitLinearizedFlow_apply hX x (unitInterval.symm t) w).symm
 
@@ -307,13 +338,10 @@ private theorem IsComplexPairOfPantsFrame.eventually_norm_comp_transferCoeff_sub
             ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)) -
         endModelCoeff q (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
           (trivializedCoeff (Ψ q) fun _ ↦ 0) (s, t)‖ < ε := by
-  have hX := (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)).of_le (m := 1) (by simp)
-  have hX' := (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl
-    (contMDiff_uncurry_positiveEndHamiltonian (q := q) (hHs q))).of_le (m := 1) (by simp)
+  obtain ⟨hX, hX'⟩ := contMDiff_one_hamiltonianVectorField_and_positiveEndHamiltonian hσ (hHs q)
   exact hχJ.eventually_forall_norm_floerFrameConformalJetCoeff_comp_transferCoeff_sub_lt hσ cov htor
     hJ hK hfl (hKH q) (hH q) ((hHs q).of_le (by simp)) (hJe q) (hJq q) (hχe q) (hΘ q)
-    (fun t ↦ mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
-      (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX') _ _)
+    (fun t ↦ mem_timeDependentFlowDomain_positiveEndHamiltonian hX' _)
     (fun t ht ↦ (hus q t ht).trans_eq (congrArg (fun y ↦ 𝓝 (⟨y, 0⟩ : TangentBundle I M))
       (timeDependentFlowOf_positiveEndHamiltonian_apply hX hX' t).symm)) hε
 
@@ -369,23 +397,18 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff
           (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
           fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
       (H1 F thricePuncturedSphereReal cylindricalWeight).subtypeL).IsFredholm := by
-  have hX (q : Puncture) := (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)).of_le
-    (m := 1) (by simp)
-  have hX' (q : Puncture) := (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl
-    (contMDiff_uncurry_positiveEndHamiltonian (q := q) (hHs q))).of_le (m := 1) (by simp)
+  choose hX hX' using fun q ↦
+    contMDiff_one_hamiltonianVectorField_and_positiveEndHamiltonian hσ (hHs q)
   obtain ⟨hSi, hSo⟩ := hχ.apply_dysonSeriesLeft_trivializedCoeff hΘ hχe (hH .inf) hX hX'
-  refine hχ.isFredholm_jetOperator (fun q ↦ orbitLinearizedFlow_zero (hX q) (x q))
+  exact hχ.isFredholm_jetOperator (fun q ↦ orbitLinearizedFlow_zero (hX q) (x q))
     (fun q ↦ (isNondegenerateFixedPt_iff_orbitLinearizedFlow (hX q) (x q)).1 (hx q))
-    (fun q ↦ (hΘ q).contDiff_trivializedCoeff) (fun q ↦ ?_)
+    (fun q ↦ (hΘ q).contDiff_trivializedCoeff)
+    (fun q ↦ periodic_trivializedCoeff_of_isUnitaryOrbitFrame (hX q) (hX' q) (hH q) (hΘ q))
     (fun q ↦ (hΘ q).im_inner_trivializedCoeff_add_eq_zero hσ) hSi hSo
     (hχJ.memLp_top_floerFrameConformalJetCoeff hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl hus)
     (.of_forall fun z b d ↦ by simp [floerFrameConformalJetCoeff_apply])
     fun q _ ↦ hχJ.eventually_norm_comp_transferCoeff_sub_lt hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ
       hK hfl hus q
-  exact (hΘ q).periodic_trivializedCoeff (hX' q) (periodic_positiveEndHamiltonian (hH q))
-    (mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
-      (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace (hX' q)) _ _)
-    (isFixedPt_timeDependentFlowOf_positiveEndHamiltonian (hX q) (hX' q))
 
 end Fredholm
 
@@ -494,15 +517,10 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff_an
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   have hω := hσ.isNondegenerate
   have hX (q : Puncture) := hω.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)
-  have hX₁ (q : Puncture) := (hX q).of_le (m := 1) (by simp)
-  have hX' (q : Puncture) := (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl
-    (contMDiff_uncurry_positiveEndHamiltonian (q := q) (hHs q))).of_le (m := 1) (by simp)
+  choose hX₁ hX' using fun q ↦
+    contMDiff_one_hamiltonianVectorField_and_positiveEndHamiltonian hω (hHs q)
   have hHam (q : Puncture) (t : ℝ) : ContMDiff I 𝓘(ℝ) 2 (H q t) :=
     ((hHs q).comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp)
-  have hdom (q : Puncture) (t : ℝ) : ((0, t), (x q).val 0) ∈ timeDependentFlowDomain
-      fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t) :=
-    mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
-      (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace (hX' q)) _ _
   -- The coefficient field approaches the end models of the orbits, and it is bounded.
   have hC := hχJ.memLp_top_floerFrameConformalJetCoeff hω hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK
     hfl hus
@@ -520,13 +538,12 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff_an
       ((hX q).of_le (by simp)) (x q))
     (fun q ↦ orbitLinearizedFlow_zero (hX₁ q) (x q))
     (fun q ↦ (isNondegenerateFixedPt_iff_orbitLinearizedFlow (hX₁ q) (x q)).1 (hx q))
-    (fun q ↦ (hΘ q).contDiff_trivializedCoeff) (fun q ↦ ?_)
+    (fun q ↦ (hΘ q).contDiff_trivializedCoeff)
+    (fun q ↦ periodic_trivializedCoeff_of_isUnitaryOrbitFrame (hX₁ q) (hX' q) (hH q) (hΘ q))
     (fun q ↦ (hΘ q).im_inner_trivializedCoeff_add_eq_zero hω) hSi hSo hC
     (.of_forall fun z b d ↦ ?_) hend
     (OrbitCapClass.toSphericalCapClass (κ .zero)) (OrbitCapClass.toSphericalCapClass (κ .one))
     (OrbitCapClass.toSphericalCapClass (κ .inf))
-  · exact (hΘ q).periodic_trivializedCoeff (hX' q) (periodic_positiveEndHamiltonian (hH q))
-      (hdom q _) (isFixedPt_timeDependentFlowOf_positiveEndHamiltonian (hX₁ q) (hX' q))
-  · simp [floerFrameConformalJetCoeff_apply]
+  simp [floerFrameConformalJetCoeff_apply]
 
 end TauCeti.Floer
