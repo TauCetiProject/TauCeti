@@ -254,7 +254,8 @@ theorem isQuotientMapping_tateSeriesPairHom : (P.tateSeriesPairHom M).IsQuotient
 
 /-- The Jacobian determinant of the equations of `P` and of lifts of multiples of series over `C`
 maps to the product of the Jacobian determinants, up to the multiples. -/
-private theorem tateSeriesHom_jacobian_append {M : ℕ} {m : Fin M → ℕ} {H : Fin M → tateSeries (P.N + M) A}
+private theorem tateSeriesHom_jacobian_append {M : ℕ} {m : Fin M → ℕ}
+    {H : Fin M → tateSeries (P.N + M) A}
     (G : Fin M → tateSeries M C)
     (hH : ∀ j, P.tateSeriesHom M (H j) = algebraMap A C ϖ ^ m j • G j) :
     P.tateSeriesHom M (tateSeries.jacobian (Fin.append
