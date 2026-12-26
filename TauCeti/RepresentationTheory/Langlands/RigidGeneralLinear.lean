@@ -40,7 +40,7 @@ section Algebra
 variable (ι R : Type*) [Fintype ι] [DecidableEq ι] [CommRing R]
 
 /-- The inverse image of the scalar centralizer under the multiplication map. -/
-abbrev rigidScalarCentralizer :=
+def rigidScalarCentralizer :=
   (Subgroup.center _).comap (GeneralLinearGroup.scalarCover ι R)
 
 /-- Membership depends only on the special linear coordinate. -/
