@@ -19,7 +19,10 @@ with multiplication `μ_R : R ⊗ R ⟶ R`, for instance the unit `𝟙_ C`, whi
 `Hₚ(G; R) ⊗ H_q(G; R) ⟶ Hₙ(G; R)`, for `p + q = n`,
 
 sending `a ⊗ b` to `(μ_G)_* (a × b)`, the homology cross product followed by the maps induced by
-the two multiplications.  This file proves:
+the two multiplications.  It is a special case of `TopCat.singularHomologyCrossPairing`, the product
+`Hₚ(X; R) ⊗ H_q(Y; S) ⟶ Hₙ(Z; T)` given by arbitrary pairings `X × Y ⟶ Z` and `R ⊗ S ⟶ T`; this
+more general product also gives the Pontryagin product of an H-space, see
+`TauCeti.AlgebraicTopology.Singular.Pontryagin.HSpace`.  This file proves:
 
 * naturality in morphisms of monoid objects `G ⟶ G'`, for instance continuous monoid
   homomorphisms (`TopCat.pontryaginProduct_naturality`), and in morphisms of monoid objects of
@@ -37,6 +40,8 @@ associativity assumes that tensoring with any object preserves cokernels, as in 
 
 ## Main definitions and results
 
+* `TopCat.singularHomologyCrossPairing`: the product `Hₚ(X; R) ⊗ H_q(Y; S) ⟶ Hₙ(Z; T)` of a pairing
+  of spaces and a pairing of coefficients, natural in all of them.
 * `TopCat.pontryaginProduct`: the Pontryagin product `Hₚ(G; R) ⊗ H_q(G; R) ⟶ Hₙ(G; R)`.
 * `TopCat.homologyπ_tensorHom_pontryaginProduct`: its value on classes of cycles.
 * `TopCat.map_tensorHom_map_pontryaginProduct`: the Pontryagin product of classes pushed forward
@@ -78,6 +83,89 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [CategoryWithHomology C]
   [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorLeft T)]
   [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorRight T)]
 
+section CrossPairing
+
+variable {X Y Z : TopCat.{w}} (m : X ⊗ Y ⟶ Z) {R S T : C} (c : R ⊗ S ⟶ T) (p q n : ℕ)
+  (h : p + q = n)
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorLeft (((toSSet.obj X).chainComplex R).homology p))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((toSSet.obj Y).chainComplex S).cycles q))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((toSSet.obj Y).chainComplex S).X ((ComplexShape.down ℕ).prev q)))]
+
+/-- **The product on homology of a pairing of spaces** `m : X × Y ⟶ Z` **and a pairing of
+coefficients** `c : R ⊗ S ⟶ T`: the morphism `Hₚ(X; R) ⊗ H_q(Y; S) ⟶ Hₙ(Z; T)`, for `p + q = n`,
+which is the homology cross product followed by the maps induced by `c` and `m`. No condition is
+imposed on `m` and `c`; for the multiplications of a monoid object of `TopCat` and of a monoid
+object of coefficients this is `TopCat.pontryaginProduct`. -/
+def singularHomologyCrossPairing :
+    ((singularHomologyFunctor C p).obj R).obj X ⊗ ((singularHomologyFunctor C q).obj S).obj Y ⟶
+      ((singularHomologyFunctor C n).obj T).obj Z :=
+  singularHomologyCross X Y R S p q n h ≫ ((singularHomologyFunctor C n).map c).app (X ⊗ Y) ≫
+    ((singularHomologyFunctor C n).obj T).map m
+
+/-- The product of a pairing of spaces and a pairing of coefficients is the homology cross product
+followed by the maps induced by the two pairings. -/
+lemma singularHomologyCrossPairing_def :
+    singularHomologyCrossPairing m c p q n h =
+      singularHomologyCross X Y R S p q n h ≫
+        ((singularHomologyFunctor C n).map c).app (X ⊗ Y) ≫
+          ((singularHomologyFunctor C n).obj T).map m :=
+  (rfl)
+
+/-- A map out of the target of a pairing of spaces can be moved into the pairing. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyCrossPairing_comp_map {Z' : TopCat.{w}} (f : Z ⟶ Z') :
+    singularHomologyCrossPairing m c p q n h ≫ ((singularHomologyFunctor C n).obj T).map f =
+      singularHomologyCrossPairing (m ≫ f) c p q n h := by
+  simp only [singularHomologyCrossPairing_def, Functor.map_comp, Category.assoc]
+
+/-- A coefficient map out of the target of a pairing of coefficients can be moved into the
+pairing. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyCrossPairing_comp_map_app {T' : C} (φ : T ⟶ T') :
+    singularHomologyCrossPairing m c p q n h ≫ ((singularHomologyFunctor C n).map φ).app Z =
+      singularHomologyCrossPairing m (c ≫ φ) p q n h := by
+  simp only [singularHomologyCrossPairing_def, Functor.map_comp, NatTrans.comp_app, Category.assoc,
+    NatTrans.naturality]
+
+/-- **Naturality in the spaces**: maps into the factors of a pairing of spaces can be moved into
+the pairing. -/
+@[reassoc (attr := simp)]
+lemma map_tensorHom_map_singularHomologyCrossPairing {X' Y' : TopCat.{w}} (f : X' ⟶ X)
+    (g : Y' ⟶ Y)
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorLeft (((toSSet.obj X').chainComplex R).homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y').chainComplex S).cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y').chainComplex S).X ((ComplexShape.down ℕ).prev q)))] :
+    (((singularHomologyFunctor C p).obj R).map f ⊗ₘ ((singularHomologyFunctor C q).obj S).map g) ≫
+        singularHomologyCrossPairing m c p q n h =
+      singularHomologyCrossPairing ((f ⊗ₘ g) ≫ m) c p q n h := by
+  rw [singularHomologyCrossPairing_def, singularHomologyCross_naturality_assoc,
+    NatTrans.naturality_assoc, ← Functor.map_comp, singularHomologyCrossPairing_def]
+
+/-- **Naturality in the coefficients**: maps into the factors of a pairing of coefficients can be
+moved into the pairing. -/
+@[reassoc (attr := simp)]
+lemma map_app_tensorHom_map_app_singularHomologyCrossPairing {R' S' : C} (φ : R' ⟶ R)
+    (ψ : S' ⟶ S)
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorLeft (((toSSet.obj X).chainComplex R').homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y).chainComplex S').cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y).chainComplex S').X ((ComplexShape.down ℕ).prev q)))] :
+    (((singularHomologyFunctor C p).map φ).app X ⊗ₘ ((singularHomologyFunctor C q).map ψ).app Y) ≫
+        singularHomologyCrossPairing m c p q n h =
+      singularHomologyCrossPairing m ((φ ⊗ₘ ψ) ≫ c) p q n h := by
+  rw [singularHomologyCrossPairing_def, singularHomologyCross_coefficient_naturality_assoc,
+    ← NatTrans.comp_app_assoc, ← Functor.map_comp, singularHomologyCrossPairing_def]
+
+end CrossPairing
+
 section Product
 
 variable (G : TopCat.{w}) [MonObj G] (R : C) [MonObj R] (p q n : ℕ) (h : p + q = n)
@@ -95,8 +183,13 @@ coefficients and of `G`. -/
 def pontryaginProduct :
     ((singularHomologyFunctor C p).obj R).obj G ⊗ ((singularHomologyFunctor C q).obj R).obj G ⟶
       ((singularHomologyFunctor C n).obj R).obj G :=
-  singularHomologyCross G G R R p q n h ≫ ((singularHomologyFunctor C n).map μ[R]).app (G ⊗ G) ≫
-    ((singularHomologyFunctor C n).obj R).map μ[G]
+  singularHomologyCrossPairing μ[G] μ[R] p q n h
+
+/-- The Pontryagin product is the product `TopCat.singularHomologyCrossPairing` of the
+multiplications of `G` and of the coefficients. -/
+lemma pontryaginProduct_eq_singularHomologyCrossPairing :
+    pontryaginProduct G R p q n h = singularHomologyCrossPairing μ[G] μ[R] p q n h :=
+  (rfl)
 
 /-- The Pontryagin product is the homology cross product followed by the maps induced by the
 multiplications of the coefficients and of `G`. -/
@@ -104,8 +197,8 @@ lemma pontryaginProduct_def :
     pontryaginProduct G R p q n h =
       singularHomologyCross G G R R p q n h ≫
         ((singularHomologyFunctor C n).map μ[R]).app (G ⊗ G) ≫
-          ((singularHomologyFunctor C n).obj R).map μ[G] :=
-  (rfl)
+          ((singularHomologyFunctor C n).obj R).map μ[G] := by
+  rw [pontryaginProduct_eq_singularHomologyCrossPairing, singularHomologyCrossPairing_def]
 
 /-- The Pontryagin product of the classes of two singular cycles is the class of the image of
 their shuffle product under the chain maps induced by the two multiplications. -/
@@ -154,8 +247,8 @@ lemma map_tensorHom_map_pontryaginProduct :
       singularHomologyCross A B R R p q n h ≫
         ((singularHomologyFunctor C n).map μ[R]).app (A ⊗ B) ≫
           ((singularHomologyFunctor C n).obj R).map ((f ⊗ₘ g) ≫ μ[G]) := by
-  rw [pontryaginProduct_def, singularHomologyCross_naturality_assoc, NatTrans.naturality_assoc,
-    ← Functor.map_comp]
+  rw [pontryaginProduct_eq_singularHomologyCrossPairing,
+    map_tensorHom_map_singularHomologyCrossPairing, singularHomologyCrossPairing_def]
 
 end Pushforward
 
@@ -184,9 +277,9 @@ lemma pontryaginProduct_naturality :
     (((singularHomologyFunctor C p).obj R).map f ⊗ₘ ((singularHomologyFunctor C q).obj R).map f) ≫
         pontryaginProduct G' R p q n h =
       pontryaginProduct G R p q n h ≫ ((singularHomologyFunctor C n).obj R).map f := by
-  rw [map_tensorHom_map_pontryaginProduct, pontryaginProduct_def, ← IsMonHom.mul_hom,
-    Functor.map_comp]
-  simp only [Category.assoc]
+  simp only [pontryaginProduct_eq_singularHomologyCrossPairing,
+    map_tensorHom_map_singularHomologyCrossPairing, singularHomologyCrossPairing_comp_map,
+    IsMonHom.mul_hom]
 
 end Naturality
 
@@ -214,10 +307,9 @@ lemma pontryaginProduct_coefficient_naturality :
     (((singularHomologyFunctor C p).map φ).app G ⊗ₘ ((singularHomologyFunctor C q).map φ).app G) ≫
         pontryaginProduct G R' p q n h =
       pontryaginProduct G R p q n h ≫ ((singularHomologyFunctor C n).map φ).app G := by
-  rw [pontryaginProduct_def, pontryaginProduct_def,
-    singularHomologyCross_coefficient_naturality_assoc, ← NatTrans.comp_app_assoc,
-    ← Functor.map_comp, ← IsMonHom.mul_hom, Functor.map_comp, NatTrans.comp_app_assoc]
-  simp only [Category.assoc, NatTrans.naturality]
+  simp only [pontryaginProduct_eq_singularHomologyCrossPairing,
+    map_app_tensorHom_map_app_singularHomologyCrossPairing,
+    singularHomologyCrossPairing_comp_map_app, IsMonHom.mul_hom]
 
 end CoefficientNaturality
 

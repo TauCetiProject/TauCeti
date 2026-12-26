@@ -16,15 +16,17 @@ import Mathlib.RingTheory.Flat.TorsionFree
 Let `X` be an H-space, `k` a commutative ring and `ϖ ∈ k` an element that is not a zero divisor. The
 main example is `k = ℤ_p` and `ϖ = p`, for which `k/ϖ^s` is `ℤ/p^s`. Let `I ⊆ H_*(X; k)` and
 `I_s ⊆ H_*(X; k/ϖ^s)` be the classes of positive degree, with the Pontryagin products
-`HSpace.pontryaginMul`, and let `β_s : Hₙ₊₁(X; k/ϖ^s) → Hₙ(X; k)` be the Bockstein homomorphism of
-`0 → k → k → k/ϖ^s → 0`. The **integral decomposables** are
+`TauCeti.HSpace.pontryaginMul`, and let `β_s : Hₙ₊₁(X; k/ϖ^s) → Hₙ(X; k)` be the Bockstein
+homomorphism `TopCat.singularHomologyBocksteinPow` of `0 → k → k → k/ϖ^s → 0`. The
+**integral decomposables** are
 
 `D = I² + ∑ₛ β_s (I_s²) ⊆ I`
 
-(`HSpace.integralDecomposables`), and the **integral indecomposables** are the graded `k`-module
-`Q_*(X) = I / D` (`HSpace.IntegralIndecomposables`). The usual indecomposables `I / I²` are too
-large to be additive in `X` when the homology has torsion: a class of `H_*(X × Y; k)` coming from
-the torsion product of `H_*(X; k)` and `H_*(Y; k)` is not a product, but it is a Bockstein of one.
+(`TauCeti.HSpace.integralDecomposables`), and the **integral indecomposables** are the graded
+`k`-module `Q_*(X) = I / D` (`TauCeti.HSpace.IntegralIndecomposables`). The usual indecomposables
+`I / I²` are too large to be additive in `X` when the homology has torsion: a class of
+`H_*(X × Y; k)` coming from the torsion product of `H_*(X; k)` and `H_*(Y; k)` is not a product, but
+it is a Bockstein of one.
 
 For `k = ℤ_p` and `ϖ = p` the hypothesis `IsSMulRegular k ϖ` is `IsSMulRegular.of_ne_zero`, and the
 map `PadicInt.toZModPow s` identifies `k/ϖ^s` with `ℤ/p^s` (`PadicInt.ker_toZModPow`).
@@ -32,23 +34,24 @@ The sum defining `D` runs over all `s ≥ 0`; the term `s = 0` is zero, because 
 
 ## Main definitions
 
-* `HSpace.positiveProducts`: the span of the products of two classes of positive degree.
-* `HSpace.integralDecomposables`: the submodule `D`, in each degree.
-* `HSpace.IntegralIndecomposables`: the quotient `Qₙ(X)`, with projection
-  `HSpace.toIndecomposables`. It is zero for `n = 0`.
-* `HSpace.mapIndecomposables`: the map `Qₙ(X) → Qₙ(Y)` induced by an H-map.
-* `HSpace.primitiveCohomology`: the primitive cohomology classes, and
-  `HSpace.indecomposablesPairing`, their pairing with `Qₙ(X)`.
-* `HSpace.hurewiczIndecomposables`: the Hurewicz map `πₙ₊₁(X, x) → Qₙ₊₁(X)`, with `k`-linear
-  extensions `HSpace.hurewiczIndecomposablesBaseChange` in degrees at least two and
-  `HSpace.hurewiczIndecomposablesOneBaseChange` in degree one.
+* `TauCeti.HSpace.positiveProducts`: the span of the products of two classes of positive degree.
+* `TauCeti.HSpace.integralDecomposables`: the submodule `D`, in each degree.
+* `TauCeti.HSpace.IntegralIndecomposables`: the quotient `Qₙ(X)`, with projection
+  `TauCeti.HSpace.toIntegralIndecomposables`. It is zero for `n = 0`.
+* `TauCeti.HSpace.mapIntegralIndecomposables`: the map `Qₙ(X) → Qₙ(Y)` induced by an H-map.
+* `TauCeti.HSpace.primitiveCohomology`: the primitive cohomology classes, and
+  `TauCeti.HSpace.integralIndecomposablesPairing`, their pairing with `Qₙ(X)`.
+* `TauCeti.HSpace.hurewiczIntegralIndecomposables`: the Hurewicz map
+  `πₙ₊₁(X, x) → Qₙ₊₁(X)`, with `k`-linear extensions
+  `TauCeti.HSpace.hurewiczIntegralIndecomposablesBaseChange` in degrees at least two and
+  `TauCeti.HSpace.hurewiczIntegralIndecomposablesOneBaseChange` in degree one.
 
 ## Main results
 
-* `HSpace.map_integralDecomposables_le`: H-maps send decomposables to decomposables.
-* `HSpace.homologyOneEquivIndecomposables`: `H₁(X; k) → Q₁(X)` is an isomorphism.
-* `HSpace.liftIndecomposables`: a linear map from `Hₙ(X; k)`, `n ≠ 0`, to a module without
-  `ϖ`-torsion that vanishes on `I²` factors through `Qₙ(X)`.
+* `TauCeti.HSpace.map_integralDecomposables_le`: H-maps send decomposables to decomposables.
+* `TauCeti.HSpace.homologyOneEquivIntegralIndecomposables`: `H₁(X; k) → Q₁(X)` is an isomorphism.
+* `TauCeti.HSpace.liftIntegralIndecomposables`: a linear map from `Hₙ(X; k)`, `n ≠ 0`, to a
+  module without `ϖ`-torsion that vanishes on `I²` factors through `Qₙ(X)`.
 
 ## References
 
@@ -66,7 +69,7 @@ open scoped Pointwise
 
 universe w
 
-namespace HSpace
+namespace TauCeti.HSpace
 
 /-! ### Products of classes of positive degree -/
 
@@ -75,25 +78,26 @@ section PositiveProducts
 variable (k : Type w) [CommRing k] (A : Type w) [Ring A] [Algebra k A]
   (X : Type w) [TopologicalSpace X] [HSpace X]
 
-/-- The degree-`n` part of the square of the augmentation ideal of `H_*(X; A)`: the `k`-submodule of
-`Hₙ(X; A)` spanned by the Pontryagin products of two classes of positive degree. -/
-def positiveProducts (n : ℕ) : Submodule k (Homology k A X n) :=
-  Submodule.span k {z | ∃ (p q : ℕ) (h : p + q = n) (a : Homology k A X p) (b : Homology k A X q),
-    p ≠ 0 ∧ q ≠ 0 ∧ pontryaginMul k A X p q n h a b = z}
+/-- The degree-`n` part of `I²`, where `I` is the positive-degree part of `H_*(X; A)`: the
+`k`-submodule of `Hₙ(X; A)` spanned by the Pontryagin products of two classes of positive degree. -/
+def positiveProducts (n : ℕ) : Submodule k (singularHomologyModule k A X n) :=
+  Submodule.span k {z | ∃ (p q : ℕ) (h : p + q = n) (a : singularHomologyModule k A X p)
+    (b : singularHomologyModule k A X q), p ≠ 0 ∧ q ≠ 0 ∧ pontryaginMul k A X p q n h a b = z}
 
 variable {k A X}
 
-/-- A product of two classes of positive degree is in `HSpace.positiveProducts`. -/
+/-- A product of two classes of positive degree is in `TauCeti.HSpace.positiveProducts`. -/
 theorem pontryaginMul_mem_positiveProducts {p q n : ℕ} (h : p + q = n) (hp : p ≠ 0) (hq : q ≠ 0)
-    (a : Homology k A X p) (b : Homology k A X q) :
+    (a : singularHomologyModule k A X p) (b : singularHomologyModule k A X q) :
     pontryaginMul k A X p q n h a b ∈ positiveProducts k A X n :=
   Submodule.subset_span ⟨p, q, h, a, b, hp, hq, rfl⟩
 
-/-- A submodule contains `HSpace.positiveProducts` exactly when it contains every product of two
-classes of positive degree. -/
-theorem positiveProducts_le_iff {n : ℕ} {N : Submodule k (Homology k A X n)} :
+/-- A submodule contains `TauCeti.HSpace.positiveProducts` exactly when it contains every product of
+two classes of positive degree. -/
+theorem positiveProducts_le_iff {n : ℕ} {N : Submodule k (singularHomologyModule k A X n)} :
     positiveProducts k A X n ≤ N ↔ ∀ (p q : ℕ) (h : p + q = n), p ≠ 0 → q ≠ 0 →
-      ∀ (a : Homology k A X p) (b : Homology k A X q), pontryaginMul k A X p q n h a b ∈ N := by
+      ∀ (a : singularHomologyModule k A X p) (b : singularHomologyModule k A X q),
+        pontryaginMul k A X p q n h a b ∈ N := by
   refine ⟨fun hN p q h hp hq a b ↦ hN (pontryaginMul_mem_positiveProducts h hp hq a b),
     fun hN ↦ Submodule.span_le.2 ?_⟩
   rintro _ ⟨p, q, h, a, b, hp, hq, rfl⟩
@@ -121,46 +125,43 @@ section Decomposables
 variable {k : Type w} [CommRing k] {ϖ : k} (hϖ : IsSMulRegular k ϖ)
   (X : Type w) [TopologicalSpace X] [HSpace X]
 
-/-- The Bockstein homomorphism `β_s : Hₙ₊₁(X; k/ϖ^s) → Hₙ(X; k)` of the power `ϖ ^ s` of an element
-`ϖ` of `k` that is not a zero divisor. -/
-abbrev bocksteinPow (s n : ℕ) :
-    Homology k (QuotSMulTop (ϖ ^ s) k) X (n + 1) →ₗ[k] Homology k k X n :=
-  (TopCat.of X).singularHomologyBocksteinOfRegular (M := ModuleCat.of k k) (hϖ.pow s) (n + 1) n rfl
-
 /-- **The integral decomposables** `D = I² + ∑ₛ β_s (I_s²)` in degree `n`: the submodule of
 `Hₙ(X; k)` spanned by the products of two classes of positive degree and by the Bocksteins of such
 products with coefficients in the rings `k/ϖ^s`. -/
-def integralDecomposables (n : ℕ) : Submodule k (Homology k k X n) :=
+def integralDecomposables (n : ℕ) : Submodule k (singularHomologyModule k k X n) :=
   positiveProducts k k X n ⊔
-    ⨆ s : ℕ, (positiveProducts k (QuotSMulTop (ϖ ^ s) k) X (n + 1)).map (bocksteinPow hϖ X s n)
+    ⨆ s : ℕ, (positiveProducts k (QuotSMulTop (ϖ ^ s) k) X (n + 1)).map
+      ((TopCat.of X).singularHomologyBocksteinPow (M := ModuleCat.of k k) hϖ s n)
 
 variable {X}
 
 /-- A submodule contains the integral decomposables exactly when it contains the products of two
 classes of positive degree and the Bocksteins of such products. -/
-theorem integralDecomposables_le_iff {n : ℕ} {N : Submodule k (Homology k k X n)} :
+theorem integralDecomposables_le_iff {n : ℕ} {N : Submodule k (singularHomologyModule k k X n)} :
     integralDecomposables hϖ X n ≤ N ↔
-      (∀ (p q : ℕ) (h : p + q = n), p ≠ 0 → q ≠ 0 → ∀ (a : Homology k k X p)
-        (b : Homology k k X q), pontryaginMul k k X p q n h a b ∈ N) ∧
+      (∀ (p q : ℕ) (h : p + q = n), p ≠ 0 → q ≠ 0 → ∀ (a : singularHomologyModule k k X p)
+        (b : singularHomologyModule k k X q), pontryaginMul k k X p q n h a b ∈ N) ∧
       ∀ (s p q : ℕ) (h : p + q = n + 1), p ≠ 0 → q ≠ 0 →
-        ∀ (a : Homology k (QuotSMulTop (ϖ ^ s) k) X p)
-          (b : Homology k (QuotSMulTop (ϖ ^ s) k) X q),
-          bocksteinPow hϖ X s n (pontryaginMul k _ X p q (n + 1) h a b) ∈ N := by
+        ∀ (a : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X p)
+          (b : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X q),
+          (TopCat.of X).singularHomologyBocksteinPow (M := ModuleCat.of k k) hϖ s n
+            (pontryaginMul k _ X p q (n + 1) h a b) ∈ N := by
   simp only [integralDecomposables, sup_le_iff, iSup_le_iff, Submodule.map_le_iff_le_comap,
     positiveProducts_le_iff, Submodule.mem_comap]
 
 /-- A product of two classes of positive degree is decomposable. -/
 theorem pontryaginMul_mem_integralDecomposables {p q n : ℕ} (h : p + q = n) (hp : p ≠ 0)
-    (hq : q ≠ 0) (a : Homology k k X p) (b : Homology k k X q) :
+    (hq : q ≠ 0) (a : singularHomologyModule k k X p) (b : singularHomologyModule k k X q) :
     pontryaginMul k k X p q n h a b ∈ integralDecomposables hϖ X n :=
   ((integralDecomposables_le_iff hϖ).1 le_rfl).1 p q h hp hq a b
 
 /-- The Bockstein of a product of two classes of positive degree is decomposable. -/
-theorem bocksteinPow_pontryaginMul_mem_integralDecomposables {s p q n : ℕ} (h : p + q = n + 1)
-    (hp : p ≠ 0) (hq : q ≠ 0) (a : Homology k (QuotSMulTop (ϖ ^ s) k) X p)
-    (b : Homology k (QuotSMulTop (ϖ ^ s) k) X q) :
-    bocksteinPow hϖ X s n (pontryaginMul k _ X p q (n + 1) h a b) ∈
-      integralDecomposables hϖ X n :=
+theorem singularHomologyBocksteinPow_pontryaginMul_mem_integralDecomposables {s p q n : ℕ}
+    (h : p + q = n + 1) (hp : p ≠ 0) (hq : q ≠ 0)
+    (a : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X p)
+    (b : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X q) :
+    (TopCat.of X).singularHomologyBocksteinPow (M := ModuleCat.of k k) hϖ s n
+        (pontryaginMul k _ X p q (n + 1) h a b) ∈ integralDecomposables hϖ X n :=
   ((integralDecomposables_le_iff hϖ).1 le_rfl).2 s p q h hp hq a b
 
 /-- An H-map sends integral decomposables to integral decomposables. -/
@@ -174,7 +175,7 @@ theorem map_integralDecomposables_le {Y : Type w} [TopologicalSpace Y] [HSpace Y
   · rw [map_pontryaginMul hf]
     exact pontryaginMul_mem_integralDecomposables hϖ h hp hq _ _
   · rw [TopCat.map_singularHomologyBocksteinOfRegular, map_pontryaginMul hf]
-    exact bocksteinPow_pontryaginMul_mem_integralDecomposables hϖ h hp hq _ _
+    exact singularHomologyBocksteinPow_pontryaginMul_mem_integralDecomposables hϖ h hp hq _ _
 
 variable (X)
 
@@ -193,7 +194,8 @@ theorem integralDecomposables_one : integralDecomposables hϖ X 1 = ⊥ := by
   refine le_bot_iff.1 <| (integralDecomposables_le_iff hϖ).2
     ⟨fun _ _ _ _ _ ↦ by omega, fun s p q h hp hq a b ↦ ?_⟩
   obtain ⟨rfl, rfl⟩ : p = 1 ∧ q = 1 := by omega
-  have hβ (a : Homology k (QuotSMulTop (ϖ ^ s) k) X 1) : bocksteinPow hϖ X s 0 a = 0 :=
+  have hβ (a : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X 1) :
+      (TopCat.of X).singularHomologyBocksteinPow (M := ModuleCat.of k k) hϖ s 0 a = 0 :=
     Module.Flat.isSMulRegular_of_isRegular
       ((Commute.isRegular_iff (Commute.all _)).2 (hϖ.pow s).isLeftRegular)
       ((TopCat.smul_singularHomologyBocksteinOfRegular _ _ _ _ _ _).trans (smul_zero _).symm)
@@ -210,53 +212,64 @@ variable {k : Type w} [CommRing k] {ϖ : k} (hϖ : IsSMulRegular k ϖ)
   (X : Type w) [TopologicalSpace X] [HSpace X]
 
 /-- The classes of `Hₙ(X; k)` that vanish in the integral indecomposables: the integral
-decomposables if `n ≠ 0`, and every class if `n = 0`, since the augmentation ideal is zero in degree
-zero. -/
-def indecomposablesRelations (n : ℕ) : Submodule k (Homology k k X n) :=
+decomposables if `n ≠ 0`, and every class if `n = 0`, since `I`, the positive-degree part, is zero
+in degree zero. -/
+def integralIndecomposablesRelations (n : ℕ) : Submodule k (singularHomologyModule k k X n) :=
   integralDecomposables hϖ X n ⊔ ⨆ _ : n = 0, ⊤
 
 /-- In degree zero every class vanishes in the integral indecomposables. -/
 @[simp]
-theorem indecomposablesRelations_zero : indecomposablesRelations hϖ X 0 = ⊤ := by
-  simp [indecomposablesRelations]
+theorem integralIndecomposablesRelations_zero : integralIndecomposablesRelations hϖ X 0 = ⊤ := by
+  simp [integralIndecomposablesRelations]
 
 /-- In positive degree the classes that vanish in the integral indecomposables are the integral
 decomposables. -/
-theorem indecomposablesRelations_of_ne_zero {n : ℕ} (hn : n ≠ 0) :
-    indecomposablesRelations hϖ X n = integralDecomposables hϖ X n := by
-  simp [indecomposablesRelations, hn]
+theorem integralIndecomposablesRelations_of_ne_zero {n : ℕ} (hn : n ≠ 0) :
+    integralIndecomposablesRelations hϖ X n = integralDecomposables hϖ X n := by
+  simp [integralIndecomposablesRelations, hn]
 
 /-- **The integral indecomposables** `Qₙ(X) = I / D` in degree `n`: the classes of positive degree
 modulo the integral decomposables. It is `Hₙ(X; k) / D` for `n ≠ 0`, and zero for `n = 0`. -/
 abbrev IntegralIndecomposables (n : ℕ) : Type w :=
-  Homology k k X n ⧸ indecomposablesRelations hϖ X n
+  singularHomologyModule k k X n ⧸ integralIndecomposablesRelations hϖ X n
 
 /-- The projection `Hₙ(X; k) → Qₙ(X)`. -/
-def toIndecomposables (n : ℕ) : Homology k k X n →ₗ[k] IntegralIndecomposables hϖ X n :=
-  (indecomposablesRelations hϖ X n).mkQ
+def toIntegralIndecomposables (n : ℕ) :
+    singularHomologyModule k k X n →ₗ[k] IntegralIndecomposables hϖ X n :=
+  (integralIndecomposablesRelations hϖ X n).mkQ
 
 /-- Every element of `Qₙ(X)` is the class of a homology class. -/
-theorem toIndecomposables_surjective (n : ℕ) :
-    Function.Surjective (toIndecomposables hϖ X n) :=
+theorem toIntegralIndecomposables_surjective (n : ℕ) :
+    Function.Surjective (toIntegralIndecomposables hϖ X n) :=
   Submodule.mkQ_surjective _
 
 /-- The kernel of the projection `Hₙ(X; k) → Qₙ(X)`. -/
 @[simp]
-theorem ker_toIndecomposables (n : ℕ) :
-    LinearMap.ker (toIndecomposables hϖ X n) = indecomposablesRelations hϖ X n :=
+theorem ker_toIntegralIndecomposables (n : ℕ) :
+    LinearMap.ker (toIntegralIndecomposables hϖ X n) = integralIndecomposablesRelations hϖ X n :=
   Submodule.ker_mkQ _
 
 variable {X} in
-/-- Two linear maps out of `Qₙ(X)` are equal if they agree on the classes of homology classes. -/
+/-- The projection `Hₙ(X; k) → Qₙ(X)` is the simp normal form for the class of a homology class. -/
+@[simp]
+theorem mk_eq_toIntegralIndecomposables {n : ℕ} (x : singularHomologyModule k k X n) :
+    (Submodule.Quotient.mk x : IntegralIndecomposables hϖ X n) =
+      toIntegralIndecomposables hϖ X n x :=
+  (rfl)
+
+variable {X} in
+/-- Two linear maps out of `Qₙ(X)` are equal if their composites with the projection
+`Hₙ(X; k) → Qₙ(X)` are equal. -/
+@[ext high + 1]
 theorem integralIndecomposables_linearMap_ext {n : ℕ} {M : Type*} [AddCommMonoid M] [Module k M]
     {φ ψ : IntegralIndecomposables hϖ X n →ₗ[k] M}
-    (h : ∀ x, φ (toIndecomposables hϖ X n x) = ψ (toIndecomposables hϖ X n x)) : φ = ψ :=
-  LinearMap.ext <| (toIndecomposables_surjective hϖ X n).forall.2 h
+    (h : φ ∘ₗ toIntegralIndecomposables hϖ X n = ψ ∘ₗ toIntegralIndecomposables hϖ X n) : φ = ψ :=
+  (LinearMap.cancel_right (toIntegralIndecomposables_surjective hϖ X n)).1 h
 
 /-- The integral indecomposables vanish in degree zero. -/
 instance subsingleton_integralIndecomposables_zero :
     Subsingleton (IntegralIndecomposables hϖ X 0) :=
-  Submodule.Quotient.subsingleton_iff.2 (indecomposablesRelations_zero hϖ X)
+  Submodule.Quotient.subsingleton_iff.2 (integralIndecomposablesRelations_zero hϖ X)
 
 /-- The integral indecomposables of a contractible H-space, such as a point, are zero in every
 degree. -/
@@ -264,46 +277,52 @@ instance subsingleton_integralIndecomposables_of_contractibleSpace [Contractible
     Subsingleton (IntegralIndecomposables hϖ X n) :=
   match n with
   | 0 => inferInstance
-  | n + 1 => (toIndecomposables_surjective hϖ X (n + 1)).subsingleton
+  | n + 1 => (toIntegralIndecomposables_surjective hϖ X (n + 1)).subsingleton
 
 variable {X}
 
 /-- In positive degree a class vanishes in the indecomposables exactly when it is decomposable. -/
-theorem toIndecomposables_eq_zero_iff {n : ℕ} (hn : n ≠ 0) (x : Homology k k X n) :
-    toIndecomposables hϖ X n x = 0 ↔ x ∈ integralDecomposables hϖ X n := by
-  rw [← indecomposablesRelations_of_ne_zero hϖ X hn, ← LinearMap.mem_ker, ker_toIndecomposables]
+theorem toIntegralIndecomposables_eq_zero_iff {n : ℕ} (hn : n ≠ 0)
+    (x : singularHomologyModule k k X n) :
+    toIntegralIndecomposables hϖ X n x = 0 ↔ x ∈ integralDecomposables hϖ X n := by
+  rw [← integralIndecomposablesRelations_of_ne_zero hϖ X hn, ← LinearMap.mem_ker,
+    ker_toIntegralIndecomposables]
 
 /-- Products of classes of positive degree vanish in the integral indecomposables. -/
 @[simp]
-theorem toIndecomposables_pontryaginMul {p q n : ℕ} (h : p + q = n) (hp : p ≠ 0) (hq : q ≠ 0)
-    (a : Homology k k X p) (b : Homology k k X q) :
-    toIndecomposables hϖ X n (pontryaginMul k k X p q n h a b) = 0 :=
-  (toIndecomposables_eq_zero_iff hϖ (by omega) _).2
+theorem toIntegralIndecomposables_pontryaginMul {p q n : ℕ} (h : p + q = n) (hp : p ≠ 0)
+    (hq : q ≠ 0) (a : singularHomologyModule k k X p) (b : singularHomologyModule k k X q) :
+    toIntegralIndecomposables hϖ X n (pontryaginMul k k X p q n h a b) = 0 :=
+  (toIntegralIndecomposables_eq_zero_iff hϖ (by omega) _).2
     (pontryaginMul_mem_integralDecomposables hϖ h hp hq a b)
 
 /-- Bocksteins of products of classes of positive degree vanish in the integral indecomposables. -/
 @[simp]
-theorem toIndecomposables_bocksteinPow_pontryaginMul {s p q n : ℕ} (h : p + q = n + 1)
-    (hp : p ≠ 0) (hq : q ≠ 0) (a : Homology k (QuotSMulTop (ϖ ^ s) k) X p)
-    (b : Homology k (QuotSMulTop (ϖ ^ s) k) X q) :
-    toIndecomposables hϖ X n (bocksteinPow hϖ X s n (pontryaginMul k _ X p q (n + 1) h a b)) = 0 :=
-  (toIndecomposables_eq_zero_iff hϖ (by omega) _).2
-    (bocksteinPow_pontryaginMul_mem_integralDecomposables hϖ h hp hq a b)
+theorem toIntegralIndecomposables_singularHomologyBocksteinPow_pontryaginMul {s p q n : ℕ}
+    (h : p + q = n + 1) (hp : p ≠ 0) (hq : q ≠ 0)
+    (a : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X p)
+    (b : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X q) :
+    toIntegralIndecomposables hϖ X n
+      ((TopCat.of X).singularHomologyBocksteinPow (M := ModuleCat.of k k) hϖ s n
+        (pontryaginMul k _ X p q (n + 1) h a b)) = 0 :=
+  (toIntegralIndecomposables_eq_zero_iff hϖ (by omega) _).2
+    (singularHomologyBocksteinPow_pontryaginMul_mem_integralDecomposables hϖ h hp hq a b)
 
 variable (X) in
 /-- **In degree one every homology class is indecomposable**: the projection
 `H₁(X; k) → Q₁(X)` is an isomorphism. -/
-def homologyOneEquivIndecomposables :
-    Homology k k X 1 ≃ₗ[k] IntegralIndecomposables hϖ X 1 :=
-  LinearEquiv.ofBijective (toIndecomposables hϖ X 1)
+def homologyOneEquivIntegralIndecomposables :
+    singularHomologyModule k k X 1 ≃ₗ[k] IntegralIndecomposables hϖ X 1 :=
+  LinearEquiv.ofBijective (toIntegralIndecomposables hϖ X 1)
     ⟨LinearMap.ker_eq_bot.1 (by
-      rw [ker_toIndecomposables, indecomposablesRelations_of_ne_zero hϖ X one_ne_zero,
-        integralDecomposables_one]), toIndecomposables_surjective hϖ X 1⟩
+      rw [ker_toIntegralIndecomposables,
+        integralIndecomposablesRelations_of_ne_zero hϖ X one_ne_zero, integralDecomposables_one]),
+      toIntegralIndecomposables_surjective hϖ X 1⟩
 
 /-- The isomorphism `H₁(X; k) ≃ Q₁(X)` is the projection. -/
 @[simp]
-theorem homologyOneEquivIndecomposables_apply (x : Homology k k X 1) :
-    homologyOneEquivIndecomposables hϖ X x = toIndecomposables hϖ X 1 x :=
+theorem homologyOneEquivIntegralIndecomposables_apply (x : singularHomologyModule k k X 1) :
+    homologyOneEquivIntegralIndecomposables hϖ X x = toIntegralIndecomposables hϖ X 1 x :=
   (rfl)
 
 /-! ### Functoriality -/
@@ -313,52 +332,56 @@ section Map
 variable {Y Z : Type w} [TopologicalSpace Y] [HSpace Y] [TopologicalSpace Z] [HSpace Z]
 
 /-- The map `Qₙ(X) → Qₙ(Y)` induced by an H-map `f : X → Y`. -/
-def mapIndecomposables {f : C(X, Y)} (hf : f.IsHMap) (n : ℕ) :
+def mapIntegralIndecomposables {f : C(X, Y)} (hf : f.IsHMap) (n : ℕ) :
     IntegralIndecomposables hϖ X n →ₗ[k] IntegralIndecomposables hϖ Y n :=
   Submodule.mapQ _ _ (((singularHomologyFunctor (ModuleCat.{w} k) n).obj
       (ModuleCat.of k k)).map (TopCat.ofHom f)).hom <| by
     obtain rfl | hn := eq_or_ne n 0
-    · rw [indecomposablesRelations_zero hϖ Y, Submodule.comap_top]
+    · rw [integralIndecomposablesRelations_zero hϖ Y, Submodule.comap_top]
       exact le_top
-    · rw [indecomposablesRelations_of_ne_zero hϖ X hn, indecomposablesRelations_of_ne_zero hϖ Y hn]
+    · rw [integralIndecomposablesRelations_of_ne_zero hϖ X hn,
+        integralIndecomposablesRelations_of_ne_zero hϖ Y hn]
       exact Submodule.map_le_iff_le_comap.1 (map_integralDecomposables_le hϖ hf n)
 
 /-- The induced map on integral indecomposables sends the class of `x` to the class of `f_* x`. -/
 @[simp]
-theorem mapIndecomposables_toIndecomposables {f : C(X, Y)} (hf : f.IsHMap) (n : ℕ)
-    (x : Homology k k X n) :
-    mapIndecomposables hϖ hf n (toIndecomposables hϖ X n x) =
-      toIndecomposables hϖ Y n (((singularHomologyFunctor (ModuleCat.{w} k) n).obj
+theorem mapIntegralIndecomposables_toIntegralIndecomposables {f : C(X, Y)} (hf : f.IsHMap) (n : ℕ)
+    (x : singularHomologyModule k k X n) :
+    mapIntegralIndecomposables hϖ hf n (toIntegralIndecomposables hϖ X n x) =
+      toIntegralIndecomposables hϖ Y n (((singularHomologyFunctor (ModuleCat.{w} k) n).obj
         (ModuleCat.of k k)).map (TopCat.ofHom f) x) :=
   (rfl)
 
 /-- The identity induces the identity on integral indecomposables. -/
 @[simp]
-theorem mapIndecomposables_id (n : ℕ) :
-    mapIndecomposables hϖ (ContinuousMap.isHMap_id X) n = LinearMap.id := by
-  refine integralIndecomposables_linearMap_ext hϖ fun x ↦ ?_
-  refine (mapIndecomposables_toIndecomposables hϖ (ContinuousMap.isHMap_id X) n x).trans ?_
-  rw [TopCat.ofHom_id, CategoryTheory.Functor.map_id]
-  rfl
+theorem mapIntegralIndecomposables_id (n : ℕ) :
+    mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_id X) n = LinearMap.id := by
+  refine integralIndecomposables_linearMap_ext hϖ <| LinearMap.ext fun x ↦ ?_
+  refine (mapIntegralIndecomposables_toIntegralIndecomposables hϖ (ContinuousMap.isHMap_id X) n
+    x).trans ?_
+  rw [TopCat.ofHom_id, CategoryTheory.Functor.map_id, ModuleCat.id_apply, LinearMap.comp_apply,
+    LinearMap.id_apply]
 
 /-- The map induced on integral indecomposables by a composite is the composite of the induced
 maps. -/
-theorem mapIndecomposables_comp {g : C(Y, Z)} {f : C(X, Y)} (hg : g.IsHMap) (hf : f.IsHMap)
+theorem mapIntegralIndecomposables_comp {g : C(Y, Z)} {f : C(X, Y)} (hg : g.IsHMap) (hf : f.IsHMap)
     (n : ℕ) :
-    mapIndecomposables hϖ (hg.comp hf) n =
-      mapIndecomposables hϖ hg n ∘ₗ mapIndecomposables hϖ hf n := by
-  refine integralIndecomposables_linearMap_ext hϖ fun x ↦ ?_
-  refine (mapIndecomposables_toIndecomposables hϖ (hg.comp hf) n x).trans ?_
-  rw [TopCat.ofHom_comp, Functor.map_comp]
-  rfl
+    mapIntegralIndecomposables hϖ (hg.comp hf) n =
+      mapIntegralIndecomposables hϖ hg n ∘ₗ mapIntegralIndecomposables hϖ hf n := by
+  refine integralIndecomposables_linearMap_ext hϖ <| LinearMap.ext fun x ↦ ?_
+  refine (mapIntegralIndecomposables_toIntegralIndecomposables hϖ (hg.comp hf) n x).trans ?_
+  rw [TopCat.ofHom_comp, Functor.map_comp, ModuleCat.comp_apply, LinearMap.comp_apply,
+    LinearMap.comp_apply, mapIntegralIndecomposables_toIntegralIndecomposables,
+    mapIntegralIndecomposables_toIntegralIndecomposables]
 
 /-- Homotopic H-maps induce the same map on integral indecomposables. -/
-theorem mapIndecomposables_eq_of_homotopic {f g : C(X, Y)} (hf : f.IsHMap) (hg : g.IsHMap)
-    (h : f.Homotopic g) (n : ℕ) : mapIndecomposables hϖ hf n = mapIndecomposables hϖ hg n := by
-  refine integralIndecomposables_linearMap_ext hϖ fun x ↦ ?_
-  refine (mapIndecomposables_toIndecomposables hϖ hf n x).trans ?_
+theorem mapIntegralIndecomposables_eq_of_homotopic {f g : C(X, Y)} (hf : f.IsHMap) (hg : g.IsHMap)
+    (h : f.Homotopic g) (n : ℕ) :
+    mapIntegralIndecomposables hϖ hf n = mapIntegralIndecomposables hϖ hg n := by
+  refine integralIndecomposables_linearMap_ext hϖ <| LinearMap.ext fun x ↦ ?_
+  refine (mapIntegralIndecomposables_toIntegralIndecomposables hϖ hf n x).trans ?_
   rw [ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k k) n h]
-  rfl
+  exact (mapIntegralIndecomposables_toIntegralIndecomposables hϖ hg n x).symm
 
 end Map
 
@@ -371,12 +394,12 @@ variable {M : Type*} [AddCommGroup M] [Module k M] (hM : IsSMulRegular M ϖ) {n 
 /-- A linear map from `Hₙ(X; k)`, `n ≠ 0`, to a module without `ϖ`-torsion which vanishes on the
 products of two classes of positive degree descends to the integral indecomposables: it vanishes on
 Bocksteins because they are killed by a power of `ϖ`. -/
-def liftIndecomposables (φ : Homology k k X n →ₗ[k] M)
-    (hφ : ∀ (p q : ℕ) (h : p + q = n), p ≠ 0 → q ≠ 0 → ∀ (a : Homology k k X p)
-      (b : Homology k k X q), φ (pontryaginMul k k X p q n h a b) = 0) :
+def liftIntegralIndecomposables (φ : singularHomologyModule k k X n →ₗ[k] M)
+    (hφ : ∀ (p q : ℕ) (h : p + q = n), p ≠ 0 → q ≠ 0 → ∀ (a : singularHomologyModule k k X p)
+      (b : singularHomologyModule k k X q), φ (pontryaginMul k k X p q n h a b) = 0) :
     IntegralIndecomposables hϖ X n →ₗ[k] M :=
   Submodule.liftQ _ φ <| by
-    rw [indecomposablesRelations_of_ne_zero hϖ X hn, integralDecomposables_le_iff]
+    rw [integralIndecomposablesRelations_of_ne_zero hϖ X hn, integralDecomposables_le_iff]
     refine ⟨hφ, fun s p q h _ _ a b ↦ LinearMap.mem_ker.2 <| hM.pow s ?_⟩
     exact ((map_smul φ _ _).symm.trans ((congrArg φ
       (TopCat.smul_singularHomologyBocksteinOfRegular _ _ _ _ _ _)).trans (map_zero φ))).trans
@@ -384,9 +407,9 @@ def liftIndecomposables (φ : Homology k k X n →ₗ[k] M)
 
 /-- The descended map sends the class of `x` to `φ x`. -/
 @[simp]
-theorem liftIndecomposables_toIndecomposables (φ : Homology k k X n →ₗ[k] M) (hφ)
-    (x : Homology k k X n) :
-    liftIndecomposables hϖ hM hn φ hφ (toIndecomposables hϖ X n x) = φ x :=
+theorem liftIntegralIndecomposables_toIntegralIndecomposables
+    (φ : singularHomologyModule k k X n →ₗ[k] M) (hφ) (x : singularHomologyModule k k X n) :
+    liftIntegralIndecomposables hϖ hM hn φ hφ (toIntegralIndecomposables hϖ X n x) = φ x :=
   (rfl)
 
 end Lift
@@ -411,13 +434,12 @@ theorem mem_primitiveCohomology_iff :
     c ∈ primitiveCohomology X M n ↔ TopCat.singularCohomologyMap (hmulHom X) n c =
       TopCat.singularCohomologyMap (fst (TopCat.of X) (TopCat.of X)) n c +
         TopCat.singularCohomologyMap (snd (TopCat.of X) (TopCat.of X)) n c := by
-  rw [primitiveCohomology, LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero]
-  rfl
+  rw [primitiveCohomology, LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero, LinearMap.add_apply]
 
 /-- **A primitive class pairs to zero with products** of two classes of positive degree. -/
 theorem singularKronecker_pontryaginMul_eq_zero (hc : c ∈ primitiveCohomology X M n) {p q : ℕ}
     (h : p + q = n) (hp : p ≠ 0) (hq : q ≠ 0)
-    (a : Homology k k X p) (b : Homology k k X q) :
+    (a : singularHomologyModule k k X p) (b : singularHomologyModule k k X q) :
     (TopCat.of X).singularKronecker k n c (pontryaginMul k k X p q n h a b) = 0 := by
   have hnat (f : TopCat.of X ⊗ TopCat.of X ⟶ TopCat.of X) := ConcreteCategory.congr_hom
     (TopCat.singularKronecker_naturality f k n c)
@@ -426,8 +448,8 @@ theorem singularKronecker_pontryaginMul_eq_zero (hc : c ∈ primitiveCohomology 
   have hsnd := TopCat.singularHomologyMap_snd_singularHomologyCrossBilinear_eq_zero k h hp a b
   have hμ := hnat (hmulHom X)
   rw [mem_primitiveCohomology_iff.1 hc, map_add] at hμ
-  rw [pontryaginMul_self_eq]
-  let κ : Homology k k X n →ₗ[k] M := ((TopCat.of X).singularKronecker k n c).hom
+  rw [pontryaginMul_eq_map_singularHomologyCrossBilinear]
+  let κ : singularHomologyModule k k X n →ₗ[k] M := ((TopCat.of X).singularKronecker k n c).hom
   exact hμ.symm.trans <| (congrArg₂ (fun u v : M ↦ u + v)
     ((hnat _).trans ((congrArg κ hfst).trans κ.map_zero))
     ((hnat _).trans ((congrArg κ hsnd).trans κ.map_zero))).trans (add_zero _)
@@ -435,22 +457,22 @@ theorem singularKronecker_pontryaginMul_eq_zero (hc : c ∈ primitiveCohomology 
 /-- **The pairing of primitive cohomology classes with the integral indecomposables**, for `n ≠ 0`
 and values in a module `M` without `ϖ`-torsion: the Kronecker pairing `Hⁿ(X; M) → Hom(Hₙ(X; k), M)`
 of a primitive class descends to `Qₙ(X)`. -/
-def indecomposablesPairing (hM : IsSMulRegular M ϖ) (hn : n ≠ 0) :
+def integralIndecomposablesPairing (hM : IsSMulRegular M ϖ) (hn : n ≠ 0) :
     primitiveCohomology X M n →ₗ[k] IntegralIndecomposables hϖ X n →ₗ[k] M where
-  toFun c := liftIndecomposables hϖ hM hn ((TopCat.of X).singularKronecker k n c.val).hom
+  toFun c := liftIntegralIndecomposables hϖ hM hn ((TopCat.of X).singularKronecker k n c.val).hom
     fun _ _ h hp hq a b ↦ singularKronecker_pontryaginMul_eq_zero c.property h hp hq a b
   map_add' c d := by
-    refine integralIndecomposables_linearMap_ext hϖ fun x ↦ ?_
+    refine integralIndecomposables_linearMap_ext hϖ <| LinearMap.ext fun x ↦ ?_
     exact ConcreteCategory.congr_hom (map_add ((TopCat.of X).singularKronecker k n) c.val d.val) x
   map_smul' r c := by
-    refine integralIndecomposables_linearMap_ext hϖ fun x ↦ ?_
+    refine integralIndecomposables_linearMap_ext hϖ <| LinearMap.ext fun x ↦ ?_
     exact ConcreteCategory.congr_hom (map_smul ((TopCat.of X).singularKronecker k n) r c.val) x
 
 /-- The pairing of a primitive class `c` with the class of `x` is the Kronecker pairing `⟨c, x⟩`. -/
 @[simp]
-theorem indecomposablesPairing_toIndecomposables (hM : IsSMulRegular M ϖ) (hn : n ≠ 0)
-    (c : primitiveCohomology X M n) (x : Homology k k X n) :
-    indecomposablesPairing hϖ hM hn c (toIndecomposables hϖ X n x) =
+theorem integralIndecomposablesPairing_toIntegralIndecomposables (hM : IsSMulRegular M ϖ)
+    (hn : n ≠ 0) (c : primitiveCohomology X M n) (x : singularHomologyModule k k X n) :
+    integralIndecomposablesPairing hϖ hM hn c (toIntegralIndecomposables hϖ X n x) =
       (TopCat.of X).singularKronecker k n c.val x :=
   (rfl)
 
@@ -467,66 +489,67 @@ variable (x : X) (n : ℕ)
 /-- **The Hurewicz map to the integral indecomposables** `πₙ₊₁(X, x) → Qₙ₊₁(X)`: the Hurewicz
 homomorphism with coefficients in `k`, evaluated at `1 : k`, followed by the projection from
 homology. -/
-def hurewiczIndecomposables :
+def hurewiczIntegralIndecomposables :
     Additive (HomotopyGroup (Fin (n + 1)) X x) →+ IntegralIndecomposables hϖ X (n + 1) where
-  toFun a := toIndecomposables hϖ X (n + 1)
+  toFun a := toIntegralIndecomposables hϖ X (n + 1)
     ((HomotopyGroup.hurewiczHom (ModuleCat.of k k) n a).hom (1 : k))
   map_zero' := by rw [map_zero, ModuleCat.hom_zero, LinearMap.zero_apply, map_zero]
   map_add' a b := by rw [map_add, ModuleCat.hom_add, LinearMap.add_apply, map_add]
 
 /-- The Hurewicz map to the integral indecomposables sends `a` to the class of its Hurewicz
 class. -/
-theorem hurewiczIndecomposables_apply (a : Additive (HomotopyGroup (Fin (n + 1)) X x)) :
-    hurewiczIndecomposables hϖ x n a = toIndecomposables hϖ X (n + 1)
+theorem hurewiczIntegralIndecomposables_apply (a : Additive (HomotopyGroup (Fin (n + 1)) X x)) :
+    hurewiczIntegralIndecomposables hϖ x n a = toIntegralIndecomposables hϖ X (n + 1)
       ((HomotopyGroup.hurewicz (ModuleCat.of k k) n a.toMul).hom (1 : k)) :=
-  congrArg (fun f ↦ toIndecomposables hϖ X (n + 1) (ModuleCat.Hom.hom f (1 : k)))
+  congrArg (fun f ↦ toIntegralIndecomposables hϖ X (n + 1) (ModuleCat.Hom.hom f (1 : k)))
     (HomotopyGroup.hurewiczHom_apply (ModuleCat.of k k) n a)
 
 /-- **Naturality of the Hurewicz map to the integral indecomposables** in based H-maps. -/
-theorem mapIndecomposables_hurewiczIndecomposables {Y : Type w} [TopologicalSpace Y] [HSpace Y]
-    {f : C(X, Y)} (hf : f.IsHMap) {y : Y} (hy : f x = y) (a : HomotopyGroup (Fin (n + 1)) X x) :
-    mapIndecomposables hϖ hf (n + 1) (hurewiczIndecomposables hϖ x n (.ofMul a)) =
-      hurewiczIndecomposables hϖ y n (.ofMul (HomotopyGroup.map f hy a)) := by
-  rw [hurewiczIndecomposables_apply, hurewiczIndecomposables_apply, toMul_ofMul, toMul_ofMul,
-    HomotopyGroup.hurewicz_map, mapIndecomposables_toIndecomposables]
-  rfl
+theorem mapIntegralIndecomposables_hurewiczIntegralIndecomposables {Y : Type w}
+    [TopologicalSpace Y] [HSpace Y] {f : C(X, Y)} (hf : f.IsHMap) {y : Y} (hy : f x = y)
+    (a : HomotopyGroup (Fin (n + 1)) X x) :
+    mapIntegralIndecomposables hϖ hf (n + 1) (hurewiczIntegralIndecomposables hϖ x n (.ofMul a)) =
+      hurewiczIntegralIndecomposables hϖ y n (.ofMul (HomotopyGroup.map f hy a)) := by
+  rw [hurewiczIntegralIndecomposables_apply, hurewiczIntegralIndecomposables_apply, toMul_ofMul,
+    toMul_ofMul, HomotopyGroup.hurewicz_map, mapIntegralIndecomposables_toIntegralIndecomposables,
+    ModuleCat.comp_apply]
 
 /-- The Hurewicz map to the integral indecomposables in degree `n + 2`, extended `k`-linearly:
 `k ⊗ πₙ₊₂(X, x) → Qₙ₊₂(X)`. -/
-def hurewiczIndecomposablesBaseChange :
+def hurewiczIntegralIndecomposablesBaseChange :
     k ⊗[ℤ] Additive (HomotopyGroup (Fin (n + 2)) X x) →ₗ[k]
       IntegralIndecomposables hϖ X (n + 2) :=
-  (hurewiczIndecomposables hϖ x (n + 1)).toIntLinearMap.liftBaseChange k
+  (hurewiczIntegralIndecomposables hϖ x (n + 1)).toIntLinearMap.liftBaseChange k
 
 /-- The `k`-linear extension sends `r ⊗ a` to `r` times the Hurewicz class of `a`. -/
 @[simp]
-theorem hurewiczIndecomposablesBaseChange_tmul (r : k)
+theorem hurewiczIntegralIndecomposablesBaseChange_tmul (r : k)
     (a : Additive (HomotopyGroup (Fin (n + 2)) X x)) :
-    hurewiczIndecomposablesBaseChange hϖ x n (r ⊗ₜ a) =
-      r • hurewiczIndecomposables hϖ x (n + 1) a :=
+    hurewiczIntegralIndecomposablesBaseChange hϖ x n (r ⊗ₜ a) =
+      r • hurewiczIntegralIndecomposables hϖ x (n + 1) a :=
   LinearMap.liftBaseChange_tmul _ _ _ _
 
 /-- The Hurewicz map to the integral indecomposables in degree one, extended `k`-linearly to
 `k ⊗ π₁(X, x)ᵃᵇ → Q₁(X)`. When `X` is path-connected its fundamental group is commutative, by the
 Eckmann–Hilton argument, so the abelianization is `π₁(X, x)` itself; it is needed for the tensor
 product over `ℤ` because away from the component of the unit `π₁(X, x)` can be any group. -/
-def hurewiczIndecomposablesOneBaseChange :
+def hurewiczIntegralIndecomposablesOneBaseChange :
     k ⊗[ℤ] Additive (Group.Abelianization (HomotopyGroup (Fin 1) X x)) →ₗ[k]
       IntegralIndecomposables hϖ X 1 :=
   (MonoidHom.toAdditiveLeft (Group.Abelianization.lift
     (AddMonoidHom.toMultiplicativeRight
-      (hurewiczIndecomposables hϖ x 0)))).toIntLinearMap.liftBaseChange k
+      (hurewiczIntegralIndecomposables hϖ x 0)))).toIntLinearMap.liftBaseChange k
 
 /-- The `k`-linear extension in degree one sends `r ⊗ [a]` to `r` times the Hurewicz class of
 `a`. -/
 @[simp]
-theorem hurewiczIndecomposablesOneBaseChange_tmul (r : k) (a : HomotopyGroup (Fin 1) X x) :
-    hurewiczIndecomposablesOneBaseChange hϖ x (r ⊗ₜ .ofMul (Group.Abelianization.of a)) =
-      r • hurewiczIndecomposables hϖ x 0 (.ofMul a) :=
+theorem hurewiczIntegralIndecomposablesOneBaseChange_tmul (r : k) (a : HomotopyGroup (Fin 1) X x) :
+    hurewiczIntegralIndecomposablesOneBaseChange hϖ x (r ⊗ₜ .ofMul (Group.Abelianization.of a)) =
+      r • hurewiczIntegralIndecomposables hϖ x 0 (.ofMul a) :=
   LinearMap.liftBaseChange_tmul k _ _ _
 
 end Hurewicz
 
 end Indecomposables
 
-end HSpace
+end TauCeti.HSpace

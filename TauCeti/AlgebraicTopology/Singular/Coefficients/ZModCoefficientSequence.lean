@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ZModCoefficientSequence
-import TauCeti.AlgebraicTopology.Singular.Coefficients.Bockstein
+import TauCeti.AlgebraicTopology.Singular.Basic
 
 /-!
 # Singular homology and the mod-`m` coefficient sequence
@@ -37,7 +37,7 @@ theorem singularHomologyFunctor_map_zmodCoefficientSequence_f_app (X : TopCat.{u
         (TauCeti.zmodCoefficientSequence.{u} m).f).app X).hom =
       LinearMap.lsmul ℤ (((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) m := by
-  rw [TauCeti.zmodCoefficientSequence_f, singularHomologyFunctor_map_smul_app,
+  rw [TauCeti.zmodCoefficientSequence_f, Functor.map_smul, NatTrans.app_smul,
     CategoryTheory.Functor.map_id, NatTrans.id_app]
   ext x
   simp [Nat.cast_smul_eq_nsmul]

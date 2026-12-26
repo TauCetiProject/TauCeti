@@ -10,8 +10,7 @@ public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import Mathlib.RingTheory.Regular.Category
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coefficients
-import TauCeti.Algebra.Homology.Linear
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
+import TauCeti.AlgebraicTopology.Singular.Basic
 
 /-!
 # The coefficient long exact sequence in singular homology
@@ -39,10 +38,10 @@ integral and mod-two homology; see `TauCeti.AlgebraicTopology.Singular.Coefficie
 The cohomological counterpart is `TopCat.singularCohomologyBockstein`.
 
 Singular homology is linear in the coefficient map
-(`TopCat.singularHomologyFunctor_map_smul_app`). So for an element `r` of a commutative ring that is
-regular on a module `M`, the Bockstein homomorphism `Hₙ(X; M/rM) ⟶ Hₘ(X; M)` of the sequence
-`0 ⟶ M ⟶ M ⟶ M/rM ⟶ 0`, with first map multiplication by `r`, takes values in the classes killed
-by `r` (`TopCat.smul_singularHomologyBockstein_smulShortComplex`).
+(`AlgebraicTopology.singularHomologyFunctor_linear`). So for an element `r` of a commutative ring
+that is regular on a module `M`, the Bockstein homomorphism `Hₙ(X; M/rM) ⟶ Hₘ(X; M)` of the
+sequence `0 ⟶ M ⟶ M ⟶ M/rM ⟶ 0`, with first map multiplication by `r`, takes values in the classes
+killed by `r` (`TopCat.smul_singularHomologyBockstein_smulShortComplex`).
 
 ## Main declarations
 
@@ -54,14 +53,14 @@ by `r` (`TopCat.smul_singularHomologyBockstein_smulShortComplex`).
   `TopCat.singularHomology_exact_coefficient₃`: exactness at the three kinds of terms.
 * `TopCat.singularHomologyBockstein_naturality`,
   `TopCat.singularHomologyBockstein_naturality_coefficients`: naturality.
-* `TopCat.singularHomologyFunctor_map_smul_app`: a scalar multiple of a coefficient map induces the
-  scalar multiple of the induced map on singular homology.
 * `TopCat.smul_singularHomologyBockstein_smulShortComplex`: the Bockstein homomorphism of
   multiplication by `r` is killed by `r`.
 * `TopCat.singularHomologyBocksteinOfRegular`: the Bockstein homomorphism of a regular element as a
   linear map; it vanishes exactly on the reductions of classes with coefficients in `M`
   (`TopCat.singularHomologyBocksteinOfRegular_eq_zero_iff`) and is natural in the space
   (`TopCat.map_singularHomologyBocksteinOfRegular`).
+* `TopCat.singularHomologyBocksteinPow`: the Bockstein homomorphism `Hₙ₊₁(X; M/ϖ^s M) → Hₙ(X; M)` of
+  a power of a regular element.
 
 ## References
 
@@ -192,21 +191,6 @@ end Naturality
 
 section Smul
 
-/-- Singular homology is linear in the coefficient map: `r • φ` induces `r` times the map induced
-by `φ`. -/
-lemma singularHomologyFunctor_map_smul_app {R : Type*} [Semiring R] {D : Type u} [Category.{v} D]
-    [Preadditive D] [Linear R D] [HasCoproducts.{w} D] [CategoryWithHomology D] {M N : D} (r : R)
-    (φ : M ⟶ N) (n : ℕ) (X : TopCat.{w}) :
-    ((singularHomologyFunctor D n).map (r • φ)).app X =
-      r • ((singularHomologyFunctor D n).map φ).app X := by
-  have h : ((SSet.chainComplexFunctor D).map (r • φ)).app (toSSet.obj X) =
-      r • ((SSet.chainComplexFunctor D).map φ).app (toSSet.obj X) := by
-    ext m x
-    simp [Linear.comp_smul, HomologicalComplex.smul_f_apply]
-  -- singular homology is by definition the homology of the simplicial chains of `toSSet.obj X`
-  exact (congrArg (HomologicalComplex.homologyMap · n) h).trans
-    (HomologicalComplex.homologyMap_smul _ _ _)
-
 /-- The Bockstein homomorphism `Hₙ(X; M/rM) ⟶ Hₘ(X; M)` of `0 ⟶ M ⟶ M ⟶ M/rM ⟶ 0`, with first map
 multiplication by an element `r` that is regular on `M`, takes values in the classes killed
 by `r`. -/
@@ -216,7 +200,7 @@ theorem smul_singularHomologyBockstein_smulShortComplex {k : Type u} [CommRing k
     (h : m + 1 = n := by lia) :
     r • X.singularHomologyBockstein hr.smulShortComplex_shortExact n m h = 0 := by
   have hz := X.singularHomologyBockstein_comp hr.smulShortComplex_shortExact n m h
-  rw [ModuleCat.smulShortComplex_f_eq_smul_id, singularHomologyFunctor_map_smul_app,
+  rw [ModuleCat.smulShortComplex_f_eq_smul_id, Functor.map_smul, NatTrans.app_smul,
     Linear.comp_smul] at hz
   have hid : ((singularHomologyFunctor (ModuleCat.{w} k) m).map (𝟙 M)).app X = 𝟙 _ := by
     rw [CategoryTheory.Functor.map_id, NatTrans.id_app]
@@ -239,6 +223,21 @@ def singularHomologyBocksteinOfRegular (X : TopCat.{w}) (n m : ℕ) (h : m + 1 =
     ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k (QuotSMulTop r M))).obj X
       →ₗ[k] ((singularHomologyFunctor (ModuleCat.{w} k) m).obj M).obj X :=
   (X.singularHomologyBockstein hr.smulShortComplex_shortExact n m h).hom
+
+/-- The Bockstein homomorphism of a regular element `r` is the linear map underlying the Bockstein
+homomorphism `TopCat.singularHomologyBockstein` of `0 ⟶ M ⟶ M ⟶ M/rM ⟶ 0`. -/
+lemma singularHomologyBocksteinOfRegular_def (X : TopCat.{w}) (n m : ℕ) (h : m + 1 = n := by lia) :
+    X.singularHomologyBocksteinOfRegular hr n m h =
+      (X.singularHomologyBockstein hr.smulShortComplex_shortExact n m h).hom :=
+  (rfl)
+
+/-- The Bockstein homomorphism `Hₙ₊₁(X; M/ϖ^s M) → Hₙ(X; M)` of the power `ϖ ^ s` of an element `ϖ`
+that is regular on `M`. -/
+abbrev singularHomologyBocksteinPow {ϖ : k} (hϖ : IsSMulRegular M ϖ) (X : TopCat.{w}) (s n : ℕ) :
+    ((singularHomologyFunctor (ModuleCat.{w} k) (n + 1)).obj
+        (ModuleCat.of k (QuotSMulTop (ϖ ^ s) M))).obj X →ₗ[k]
+      ((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj X :=
+  X.singularHomologyBocksteinOfRegular (hϖ.pow s) (n + 1) n rfl
 
 /-- The reduction `Hₙ(X; M) → Hₙ(X; M/rM)` of coefficients. -/
 abbrev singularHomologyReduction (X : TopCat.{w}) (M : ModuleCat.{w} k) (r : k) (n : ℕ) :
