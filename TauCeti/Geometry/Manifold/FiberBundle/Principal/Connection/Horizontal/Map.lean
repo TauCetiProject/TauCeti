@@ -38,6 +38,10 @@ curve `s ∘ γ` through a local section `s` this is the time-dependent group eq
 `g' = -d(R_g) (A (γ'))` for the local potential `s^* A`, whose solutions in local trivializations
 are the horizontal lifts of `γ`.
 
+**Local form.** If `t` maps the total space to itself with horizontal differential at `x`, and
+`y = t y · h y` for `y` near `x`, then `A` is at `x` the pullback `h^* θ` of the left Maurer–Cartan
+form (`TauCeti.PrincipalBundle.IsConnectionForm.apply_eq_mpullback_leftMaurerCartanForm`).
+
 **Uniqueness.** When `s` itself is horizontal along `v`, the right-hand side vanishes, so `s · g`
 is horizontal along `v` exactly when `dg v = 0`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_mem_horizontalDistribution_iff_of_mem`).
@@ -65,6 +69,10 @@ horizontal lift through `p₀ · g` is the right translate by `g` of the horizon
   for `s` horizontal along `v`, `s · g` is horizontal along `v` exactly when `dg v = 0`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isHorizontalMap_op_smul_iff`: `p · g` is horizontal
   exactly when `p` is, for a constant `g`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_op_smul_eq_mpullback_leftMaurerCartanForm`:
+  `(s · g)^* A = g^* θ` for `s` horizontal.
+* `TauCeti.PrincipalBundle.IsConnectionForm.apply_eq_mpullback_leftMaurerCartanForm`: the local form
+  of a connection along a horizontal map.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eqOn_op_smul_of_mfderiv_mem_horizontalDistribution`:
   two horizontal maps over the same map to the base, related by `g` at one point of a preconnected
   open set, are related by `g` on the whole set.
@@ -191,6 +199,41 @@ theorem isHorizontalMap_op_smul_iff (hA : IsConnectionForm A) {s : M → Manifol
   simpa [smul_smul, ← op_mul] using key g⁻¹
     (fun y ↦ (contMDiff_const_smul (I := IB.prod IG) (n := 1) (op g)).mdifferentiableAt
       one_ne_zero |>.comp y (hs y)) hsg
+
+/-! ### The local form of a connection -/
+
+/-- **The local potential of a translate of a horizontal map.** Let `A` be a connection form, `s` a
+map from a manifold into the total space whose differential at `x` takes horizontal values, and `g`
+a map into the structure group. Then `(s · g)^* A = g^* θ` at `x`, for the left Maurer–Cartan form
+`θ`. -/
+theorem mpullback_op_smul_eq_mpullback_leftMaurerCartanForm (hA : IsConnectionForm A)
+    {s : M → ManifoldTotalSpace G P} {g : M → G} {x : M}
+    (hs : MDifferentiableAt IM (IB.prod IG) s x) (hg : MDifferentiableAt IM IG g x)
+    (hor : ∀ v, mfderiv IM (IB.prod IG) s x v ∈ horizontalDistribution A (s x)) :
+    mpullback (F := EG) IM (IB.prod IG) (fun y ↦ op (g y) • s y) A.val x =
+      mpullback IM IG g (leftMaurerCartanForm IG G).val x := by
+  refine ContinuousAlternatingMap.ext fun w ↦ ?_
+  have hw : w = ![w 0] := (FinVec.etaExpand_eq w).symm
+  -- The difference of the two sides is `Ad(g⁻¹) (s^* A)`, which vanishes at `x`.
+  have key := hA.mpullback_op_smul_apply_sub_mpullback_apply hs hg (w 0)
+  have h₀ := (mpullback_apply_one (F := EG) s A.val x (w 0)).trans
+    (mem_horizontalDistribution.1 (hor (w 0)))
+  rw [hw]
+  exact sub_eq_zero.1 (key.trans ((congrArg _ h₀).trans (map_zero _)))
+
+/-- **Local form of a connection along a horizontal map.** Let `A` be a connection form and `t` a
+map of the total space to itself whose differential at `x` takes horizontal values. If
+`y = t y · h y` for `y` near `x`, then `A` is at `x` the pullback `h^* θ` of the left Maurer–Cartan
+form. The main case is `t = σ ∘ π` for a horizontal local section `σ`. -/
+theorem apply_eq_mpullback_leftMaurerCartanForm (hA : IsConnectionForm A)
+    {t : ManifoldTotalSpace G P → ManifoldTotalSpace G P} {h : ManifoldTotalSpace G P → G}
+    {x : ManifoldTotalSpace G P} (ht : MDifferentiableAt (IB.prod IG) (IB.prod IG) t x)
+    (hh : MDifferentiableAt (IB.prod IG) IG h x) (hth : ∀ᶠ y in 𝓝 x, op (h y) • t y = y)
+    (hor : ∀ v, mfderiv (IB.prod IG) (IB.prod IG) t x v ∈ horizontalDistribution A (t x)) :
+    A.val x = mpullback (IB.prod IG) IG h (leftMaurerCartanForm IG G).val x := by
+  have hid : (fun y ↦ op (h y) • t y) =ᶠ[𝓝 x] id := hth
+  rw [← hA.mpullback_op_smul_eq_mpullback_leftMaurerCartanForm ht hh hor, hid.mpullback_eq,
+    mpullback_id]
 
 /-! ### Uniqueness of horizontal maps -/
 

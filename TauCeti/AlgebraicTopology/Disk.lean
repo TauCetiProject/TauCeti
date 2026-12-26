@@ -17,7 +17,7 @@ import TauCeti.Topology.ContinuousMap.CodRestrict
 
 import TauCeti.AlgebraicTopology.Sphere.Puncture
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.Convex.Contractible
 import TauCeti.Topology.Homotopy.Contractible
 import TauCeti.Topology.UnitInterval.OpenSquare

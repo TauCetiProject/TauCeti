@@ -18,6 +18,9 @@ enveloping algebra. On any stable quotient that is finitely generated as a modul
 coefficient ring, the induced derivation is nilpotent with a uniform bound. In particular this
 applies to finite-dimensional stable quotients over a field.
 
+An element of the Lie algebra with locally nilpotent adjoint action also has locally nilpotent
+adjoint action on the enveloping algebra.
+
 The enveloping algebra itself need not have a uniform bound: in characteristic zero,
 the lift of `x ↦ y, y ↦ 0` on a two-dimensional abelian Lie algebra is `y ∂/∂x`
 on the polynomial algebra and has no uniform nilpotence bound.
@@ -74,6 +77,22 @@ theorem exists_envelopingDerivation_pow_apply_eq_zero (D : LieDerivation R L L)
     exact ⟨n, by rw [envelopingDerivation_pow_apply_ι, hn, map_zero]⟩
   · rw [adjoin_range_ι]
     exact Algebra.mem_top
+
+section Ad
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R L} in
+/-- If the adjoint action of `x` on the Lie algebra is locally nilpotent, then so is its adjoint
+action on the enveloping algebra. -/
+theorem exists_ad_ι_pow_apply_eq_zero {x : L} (hx : ∀ y, ∃ n, (LieAlgebra.ad R L x ^ n) y = 0)
+    (u : U) :
+    ∃ n, (LieAlgebra.ad R U (_root_.UniversalEnvelopingAlgebra.ι R x) ^ n) u = 0 := by
+  have h := exists_envelopingDerivation_pow_apply_eq_zero R L (LieDerivation.ad R L x)
+    (by rwa [LieDerivation.coe_ad_apply_eq_ad_apply]) u
+  rwa [envelopingDerivation_ad, coe_innerDerivation] at h
+
+end Ad
 
 /-- A locally nilpotent Lie derivation induces a nilpotent operator on every stable enveloping
 quotient that is finitely generated as a module over the coefficient ring. -/

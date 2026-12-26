@@ -69,8 +69,7 @@ those of `L ⊗[k] k[N]` are the elements of `N`. -/
 noncomputable def splitCharacterMap (F : H →ₐc[k] MonoidAlgebra k N) :
     GroupLike L (L ⊗[k] H) →* N :=
   (TauCeti.MonoidAlgebra.groupLikeEquiv L).toMonoidHom.comp
-    ((MonoidAlgebra.scalarTensorBialgEquiv k L (G := N)).toBialgHom.comp
-      (Bialgebra.TensorProduct.map (BialgHom.id L L) F)).mapGroupLike
+    (F.monoidAlgebraBaseChange L).mapGroupLike
 
 variable {L}
 
@@ -81,7 +80,8 @@ theorem splitCharacterMap_apply_eq_iff {F : H →ₐc[k] MonoidAlgebra k N}
     F.splitCharacterMap L χ = n ↔
       Bialgebra.TensorProduct.map (BialgHom.id L L) F χ.val = 1 ⊗ₜ MonoidAlgebra.single n 1 := by
   rw [splitCharacterMap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    TauCeti.MonoidAlgebra.groupLikeEquiv_apply_eq_iff, val_mapGroupLike, comp_apply,
+    TauCeti.MonoidAlgebra.groupLikeEquiv_apply_eq_iff, val_mapGroupLike,
+    monoidAlgebraBaseChange_def, comp_apply,
     BialgEquiv.coe_toBialgHom, ← MonoidAlgebra.scalarTensorBialgEquiv_symm_single k L (G := N)]
   exact (MonoidAlgebra.scalarTensorBialgEquiv k L (G := N)).toEquiv.eq_symm_apply.symm
 
