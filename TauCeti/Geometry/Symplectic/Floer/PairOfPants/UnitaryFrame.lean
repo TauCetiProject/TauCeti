@@ -128,8 +128,8 @@ private theorem exists_continuous_complex_frame_eq_on_discs {f : ThricePunctured
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] in
 /-- **Frames on `ℂ ∖ {0, 1}` as frames in real coordinates.** A continuous frame of `u^* TM` over
 `ℂ ∖ {0, 1}`, whose values have a property `P`, gives a family of frames at the points of the plane
-which is continuous on `S` and has the property `P` there. The family `φ₀` gives the values off
-`S`. -/
+which is continuous on `S` and has the property `P` there. The family `φ₀` only shows that there are
+frames off `S`. -/
 private theorem exists_continuousOn_of_continuous_comp_equivRealProdCLM
     {P : ∀ z, (F ≃L[ℝ] TangentSpace I (u z)) → Prop} (φ₀ : ∀ z, F ≃L[ℝ] TangentSpace I (u z))
     {χ : ∀ w : ThricePuncturedSphere, F ≃L[ℝ] TangentSpace I (u (Complex.equivRealProdCLM w))}
@@ -302,7 +302,7 @@ private theorem exists_contMDiffOn_unitary_frame_eq_input [T2Space M] [SigmaComp
       obtain ⟨q, hq, hy⟩ := mem_iUnion₂.1 hy
       rw [hφψ q hq y (hT₁'.le.trans hy)]
       exact hψσ q y (hTT'.trans_le hy) v w
-  obtain ⟨X, hX, hXχ⟩ := exists_contMDiffOn_frame_extension φ hχ
+  obtain ⟨X, hX, hXχ, -⟩ := exists_contMDiffOn_frame_extension φ hχ
   refine ⟨X, hX, fun z hz ↦ hXχ ⟨z, hz⟩ ▸ hχJ ⟨z, hz⟩, fun z hz ↦ hXχ ⟨z, hz⟩ ▸ hχσ ⟨z, hz⟩,
     fun q hq z hz ↦ ?_⟩
   have hzS := mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord

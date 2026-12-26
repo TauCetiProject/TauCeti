@@ -12,10 +12,12 @@ import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Topology.VectorBundle.Trivialization
@@ -99,33 +101,22 @@ theorem contMDiffAt_trans_symm_of_contMDiffAt_frame {φ ψ : ∀ y, G ≃L[ℝ] 
     (hψ : ∀ v, ContMDiffAt IY (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y) (ψ y v)) y₀) :
     ContMDiffAt IY 𝓘(ℝ, G →L[ℝ] G) n (fun y ↦ ((φ y).trans (ψ y).symm : G →L[ℝ] G)) y₀ := by
   have : CompleteSpace G := FiniteDimensional.completeSpace ℝ G
-  set e := trivializationAt F E (f y₀)
-  have hy₀ : f y₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' (f y₀)
-  have hbase : ∀ᶠ y in 𝓝 y₀, f y ∈ e.baseSet :=
-    (contMDiffAt_totalSpace_iff.1 (hφ 0)).1.continuousAt.eventually (e.open_baseSet.mem_nhds hy₀)
-  -- The reading of a frame in the trivialization `e` is `C^n` at `y₀`.
-  have hread {χ : ∀ y, G ≃L[ℝ] E (f y)}
-      (hχ : ∀ v, ContMDiffAt IY (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y) (χ y v)) y₀) :
-      ContMDiffAt IY 𝓘(ℝ, G →L[ℝ] F) n
-        (fun y ↦ (e.continuousLinearMapAt ℝ (f y)).comp (χ y : G →L[ℝ] E (f y))) y₀ :=
-    contMDiffAt_clm_apply.2 fun v ↦
-      (contMDiffAt_totalSpace_iff.1 (hχ v)).2.congr_of_eventuallyEq
-        (hbase.mono fun y hy ↦ e.continuousLinearMapAt_apply_of_mem ℝ hy (χ y v))
-  -- Over the base set the reading of `ψ` is invertible, and its inverse is `C^n` at `y₀`.
-  have hcoe {y : Y} (hy : f y ∈ e.baseSet) :
-      (e.continuousLinearMapAt ℝ (f y)).comp (ψ y : G →L[ℝ] E (f y)) =
-        ((ψ y).trans (e.continuousLinearEquivAt ℝ (f y) hy) : G →L[ℝ] F) := by
-    rw [← ContinuousLinearEquiv.comp_coe, e.coe_continuousLinearEquivAt_eq' (R := ℝ) hy]
-  have hinv := (contDiffAt_map_inverse (𝕜 := ℝ) (n := n)
-    ((ψ y₀).trans (e.continuousLinearEquivAt ℝ (f y₀) hy₀))).contMDiffAt.comp_of_eq
-      (hread hψ) (hcoe hy₀)
-  refine (hinv.clm_comp (hread hφ)).congr_of_eventuallyEq (hbase.mono fun y hy ↦ ?_)
-  ext v
-  simp only [Function.comp_apply, hcoe hy, ContinuousLinearMap.inverse_equiv,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_trans_apply]
-  rw [← e.coe_continuousLinearEquivAt_eq' (R := ℝ) hy, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.symm_apply_apply]
+  have := VectorBundle.isTopologicalAddGroup ℝ F E
+  have := VectorBundle.continuousSMul ℝ F E
+  have hf : ContMDiffAt IY IB n f y₀ := (contMDiffAt_totalSpace_iff.1 (hφ 0)).1
+  -- The frame `ψ` is a `C^n` section along `f` of the Hom bundle from the trivial bundle to `E`.
+  have hψ' : ContMDiffAt IY (IB.prod 𝓘(ℝ, G →L[ℝ] F)) n (fun y ↦ TotalSpace.mk' (G →L[ℝ] F)
+      (E := fun b ↦ Trivial B G b →L[ℝ] E b) (f y) (ψ y : G →L[ℝ] E (f y))) y₀ := by
+    refine (contMDiffAt_hom_bundle _).2 ⟨hf, contMDiffAt_clm_apply.2 fun v ↦ ?_⟩
+    refine (contMDiffAt_totalSpace_iff.1 (hψ v)).2.congr_of_eventuallyEq ?_
+    filter_upwards [hf.continuousAt.eventually ((trivializationAt F E (f y₀)).open_baseSet.mem_nhds
+      (FiberBundle.mem_baseSet_trivializationAt' (f y₀)))] with y hy
+    simp [ContinuousLinearMap.inCoordinates,
+      Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hy]
+  have hinv := ContMDiffAt.clm_bundle_inverse (E₁ := Trivial B G)
+    (ϕ := fun y ↦ (ψ y : G →L[ℝ] E (f y))) hψ' ContinuousLinearMap.isInvertible_equiv
+  refine contMDiffAt_clm_apply.2 fun v ↦ ?_
+  simpa using (Bundle.Trivial.contMDiffAt_mk_iff.1 (hinv.clm_bundle_apply (hφ v))).2
 
 omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
   [VectorBundle ℝ F E] [ContMDiffVectorBundle n F E IB] [FiniteDimensional ℝ G] in
@@ -139,11 +130,11 @@ theorem exists_contMDiffOn_frame_extension (φ₀ : ∀ y, G ≃L[ℝ] E (f y))
     ∃ φ : ∀ y, G ≃L[ℝ] E (f y),
       ContMDiffOn (IY.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
         (fun q : Y × G ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) ((U : Set Y) ×ˢ univ) ∧
-      ∀ y : U, φ y = χ y := by
+      (∀ y : U, φ y = χ y) ∧ ∀ y ∉ U, φ y = φ₀ y := by
   classical
   let φ (y : Y) : G ≃L[ℝ] E (f y) := if hy : y ∈ U then χ ⟨y, hy⟩ else φ₀ y
   have hφ {y : Y} (hy : y ∈ U) : φ y = χ ⟨y, hy⟩ := dite_eq_left hy
-  refine ⟨φ, ?_, fun y ↦ hφ y.property⟩
+  refine ⟨φ, ?_, fun y ↦ hφ y.property, fun y hy ↦ dite_eq_right hy⟩
   rintro ⟨y, v⟩ ⟨hy, -⟩
   -- Near `y`, `φ` is `χ` read through the inverse `s` of the inclusion of `U`, which is `C^n`.
   let Φ := PartialDiffeomorph.subtypeVal IY n U ⟨⟨y, hy⟩⟩

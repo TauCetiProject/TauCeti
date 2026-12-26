@@ -149,7 +149,7 @@ theorem exists_unitary_frame_change {x : M}
     (hψσ : ∀ v w, σ.eval₂ x (ψ v) (ψ w) = (inner ℂ v w).im) :
     ∃ k : G ≃ₗᵢ[ℂ] G, ∀ v, φ v = ψ (k v) := by
   have hcomm (v : G) : φ.trans ψ.symm (Complex.I • v) = Complex.I • φ.trans ψ.symm v :=
-    ψ.injective (by simp [hφK, hψK])
+    trans_symm_apply_map_of_intertwine rfl (K := fun _ ↦ K) hφK hψK v
   let k : G ≃L[ℂ] G := (φ.trans ψ.symm).complexOfMapISmul hcomm
   have hk (v : G) : k v = ψ.symm (φ v) := ContinuousLinearEquiv.complexOfMapISmul_apply _ hcomm v
   -- The imaginary part of `⟪k v, k w⟫` is read through `σ`, and its real part is the imaginary
