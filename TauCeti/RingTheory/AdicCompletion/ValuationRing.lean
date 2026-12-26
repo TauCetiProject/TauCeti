@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Pi
-import TauCeti.RingTheory.AdicCompletion.SpanSingleton
 
 /-!
 # Adic completions of pre-valuation rings

@@ -8,10 +8,11 @@ module
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Valuation
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.RingTheory.AdicCompletion.SpanSingleton
+import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.AdicCompletion.Perfect
 import TauCeti.RingTheory.AdicCompletion.ValuationRing
 import TauCeti.RingTheory.Perfectoid.Integral.RelativeTilting
-import TauCeti.RingTheory.Perfectoid.Integral.ValuationRing
+import TauCeti.RingTheory.Perfectoid.Integral.Valuation.Ring
 import TauCeti.RingTheory.Valuation.Integral.Basic
 import TauCeti.RingTheory.Valuation.ResidueField
 import TauCeti.FieldTheory.Perfect

@@ -14,18 +14,14 @@ import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
-# Adic completions at a principal ideal
+# Perfectness of adic completions at a principal ideal
 
-Let `t` be an element of a commutative ring `R`, and let `S` be the `(t)`-adic completion of `R`.
-Every element of `S` is a sum of an element of `R` and a multiple of `t ^ n`, and a divisor of a
-power of `t` divides an element of `R` in `S` if and only if it does so in `R`. It follows that
-the completion inherits perfectness from `R`, for every `t` and without finiteness of `R`. That it
-also inherits total divisibility is in `TauCeti.RingTheory.AdicCompletion.ValuationRing`.
+Let `t` be an element of a perfect commutative ring `R` of prime characteristic, and let `S` be the
+`(t)`-adic completion of `R`. This file shows that `S` is perfect, for every `t` and without
+finiteness of `R`.
 
 ## Main results
 
-* `AdicCompletion.algebraMap_dvd_algebraMap_iff`: divisibility by a divisor of a power of `t` is
-  the same in `R` and in `S`.
 * `AdicCompletion.perfectRing_span_singleton`: the completion of a perfect ring of prime
   characteristic is perfect, hence reduced.
 -/
@@ -37,24 +33,6 @@ open Ideal
 namespace AdicCompletion
 
 variable {R : Type*} [CommRing R] {t : R}
-
-/-- Every element of the `(t)`-adic completion is congruent to an element of `R` modulo `t ^ n`. -/
-theorem exists_algebraMap_pow_dvd_sub (x : AdicCompletion (span {t}) R) (n : ℕ) :
-    ∃ a : R, algebraMap R (AdicCompletion (span {t}) R) t ^ n ∣ x - algebraMap R _ a := by
-  simpa only [span_singleton_pow, map_span, Set.image_singleton, map_pow, mem_span_singleton]
-    using exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton t) n x
-
-/-- If `a` divides a power of `t`, then it divides an element of `R` in the `(t)`-adic completion if
-and only if it does so in `R`. -/
-theorem algebraMap_dvd_algebraMap_iff {a b : R} (ha : ∃ n : ℕ, a ∣ t ^ n) :
-    algebraMap R (AdicCompletion (span {t}) R) a ∣ algebraMap R _ b ↔ a ∣ b := by
-  refine ⟨fun ⟨s, hs⟩ ↦ ?_, map_dvd _⟩
-  obtain ⟨n, hn⟩ := ha
-  obtain ⟨c, hc⟩ := exists_algebraMap_pow_dvd_sub s n
-  have h : t ^ n ∣ b - a * c := by
-    rw [← algebraMap_pow_dvd_algebraMap_iff, map_sub, map_mul, hs, ← mul_sub]
-    exact hc.mul_left _
-  simpa using dvd_add (hn.trans h) (dvd_mul_right a c)
 
 section PerfectRing
 

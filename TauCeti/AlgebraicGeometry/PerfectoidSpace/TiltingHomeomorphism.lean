@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.PerfectoidSpace.SpaTilt
-import TauCeti.RingTheory.Perfectoid.Integral.ValuationLift
+import TauCeti.RingTheory.Perfectoid.Integral.Valuation.Lift
 import TauCeti.RingTheory.Perfectoid.Pair
 import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Theta.Basic
 import TauCeti.RingTheory.Perfectoid.UniformTilt.Tate
