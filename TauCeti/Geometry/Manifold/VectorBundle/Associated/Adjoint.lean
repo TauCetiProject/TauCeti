@@ -9,8 +9,10 @@ public import TauCeti.Geometry.Lie.Adjoint.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.BilinMap
 public import Mathlib.Algebra.Lie.Abelian
+public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import TauCeti.Geometry.Lie.Subgroup.Commutative
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.Algebra.Lie.Bracket
 
 /-!
@@ -28,9 +30,11 @@ Since `G` acts on `𝔤` by Lie algebra automorphisms, the bracket of `𝔤` rea
 does not depend on the frame. So every fibre of `ad(P)` is a Lie algebra, with
 `⁅[p, X], [p, Y]⁆ = [p, ⁅X, Y⁆]` (`TauCeti.AdjointBundle.lie_mk`), and every associated chart is a
 Lie algebra isomorphism onto `𝔤` (`TauCeti.AdjointBundle.trivializationAt_lie_snd`). The pointwise
-bracket of two smooth sections of `ad(P)` is smooth (`ContMDiff.lie_adjointBundle`). For a
-commutative Lie group the adjoint action is trivial, so the class `[p, X]` does not depend on the
-frame `p` (`TauCeti.AdjointBundle.mk_eq_mk_of_isMulCommutative`), and the bracket of `ad(P)`
+bracket of two smooth sections of `ad(P)` is smooth (`ContMDiff.lie_adjointBundle`), and
+the bracket is itself a smooth section of the bundle of bilinear maps of `ad(P)`
+(`TauCeti.AdjointBundle.lieSection`). For a commutative Lie group the adjoint action is trivial, so
+the class `[p, X]` does not depend on the frame `p`
+(`TauCeti.AdjointBundle.mk_eq_mk_of_isMulCommutative`), and the bracket of `ad(P)`
 vanishes (`TauCeti.AdjointBundle.instIsLieAbelian`).
 
 An `Ad`-invariant bilinear form `β` on `𝔤`, such as minus the Killing form of a compact semisimple
@@ -212,6 +216,26 @@ theorem _root_.ContMDiff.lie_adjointBundle
     ContMDiff IM (IB.prod 𝓘(ℝ, AdjointModule I G)) n
       (fun m ↦ (⟨b m, ⁅v m, w m⁆⟩ : TotalSpace (AdjointModule I G) (AdjointBundle I G P))) :=
   fun x ↦ (hv x).lie_adjointBundle (hw x)
+
+variable (I G P IB) in
+/-- **The bracket of the adjoint bundle as a smooth section** of `Hom(ad(P), Hom(ad(P), ad(P)))`:
+at each point it is the bracket of the fibre. -/
+def AdjointBundle.lieSection [FiniteDimensional ℝ EB] [T2Space B] [IsManifold IB ∞ B]
+    [ContMDiffVectorBundle ∞ (AdjointModule I G) (AdjointBundle I G P) IB] :
+    Cₛ^∞⟮IB; AdjointModule I G →L[ℝ] AdjointModule I G →L[ℝ] AdjointModule I G,
+      fun b : B ↦ AdjointBundle I G P b →L[ℝ] AdjointBundle I G P b →L[ℝ] AdjointBundle I G P b⟯ :=
+  have (b : B) := FiberBundle.t2Space (AdjointModule I G) (AdjointBundle I G P) b
+  ⟨fun b ↦ lieL ℝ (AdjointBundle I G P b) (AdjointBundle I G P b),
+    (Manifold.contMDiff_hom_iff _).2 fun _ hv ↦ (Manifold.contMDiff_hom_iff _).2 fun _ hw ↦ by
+      simpa only [lieL_apply] using hv.lie_adjointBundle hw⟩
+
+/-- The value of `TauCeti.AdjointBundle.lieSection` on two points of a fibre is their bracket. -/
+@[simp]
+theorem AdjointBundle.lieSection_apply_apply [FiniteDimensional ℝ EB] [T2Space B]
+    [IsManifold IB ∞ B] [ContMDiffVectorBundle ∞ (AdjointModule I G) (AdjointBundle I G P) IB]
+    (b : B) (x y : AdjointBundle I G P b) : lieSection I G P IB b x y = ⁅x, y⁆ := by
+  have (b : B) := FiberBundle.t2Space (AdjointModule I G) (AdjointBundle I G P) b
+  exact lieL_apply x y
 
 end Smooth
 
