@@ -10,10 +10,14 @@ public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.Kernel.OfFunOfCountable
 public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
+public import TauCeti.Probability.RandomWalk.Group.Speed
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.InformationTheory.PartitionEntropy.CompProd
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.PartitionEntropy.Mixture
+import TauCeti.MeasureTheory.Group.Convolution.Integrable
+import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.Binomial.LIntegral
 import TauCeti.Topology.Instances.ENNReal
 
@@ -36,6 +40,11 @@ equality can fail: in the monoid `{1, 0} ∪ A` in which every product of two el
 is `0`, a step law `μ` on `A` of infinite entropy has `h(μ) = 0`, while its lazy version has
 infinite Avez entropy.
 
+For a nonnegative subadditive length `ℓ` with finite first moment, the same mixture gives the
+expected length of the lazy walk at time `n` as the average of the expected lengths `E ℓ(X_k)` of
+the walk over `k ∼ Bin(n, 1/2)`. As `E ℓ(X_k)` grows like `k l(μ, ℓ)` and the mean of `Bin(n, 1/2)`
+is `n / 2`, the lazy walk has half the speed. This needs neither cancellation nor countability.
+
 ## Main definitions and results
 
 * `MeasureTheory.Measure.lazyStep`: the lazy step law `(δ₁ + μ) / 2`.
@@ -53,6 +62,10 @@ infinite Avez entropy.
   countable discrete monoid.
 * `MeasureTheory.Measure.avezEntropy_lazyStep`: `h(ν) = h(μ) / 2` on a countable discrete
   left-cancellative monoid.
+* `MeasureTheory.Measure.integral_mconvolutionPower_lazyStep`: integrals against `ν^{*n}` are the
+  averages over `k ∼ Bin(n, 1/2)` of the integrals against `μ^{*k}`.
+* `MeasureTheory.Measure.walkSpeed_lazyStep`: `l(ν, ℓ) = l(μ, ℓ) / 2` for a measurable,
+  nonnegative, subadditive, `μ`-integrable length `ℓ`.
 
 ## References
 
@@ -90,6 +103,29 @@ instance sfinite_lazyStep (μ : Measure M) [SFinite μ] : SFinite μ.lazyStep :=
 instance isProbabilityMeasure_lazyStep (μ : Measure M) [IsProbabilityMeasure μ] :
     IsProbabilityMeasure μ.lazyStep :=
   ⟨by simp [lazyStep_apply, one_add_one_eq_two, ENNReal.inv_mul_cancel]⟩
+
+section Integral
+
+variable {E : Type*} [NormedAddCommGroup E] {μ : Measure M} {f : M → E}
+
+/-- A strongly measurable function is integrable for the lazy step law exactly when it is
+integrable for the step law. -/
+@[simp]
+theorem integrable_lazyStep_iff (hf : StronglyMeasurable f) :
+    Integrable f μ.lazyStep ↔ Integrable f μ := by
+  rw [lazyStep_def, integrable_smul_measure (by simp) (by simp), integrable_add_measure,
+    and_iff_right (integrable_dirac' hf (by simp))]
+
+/-- The mean of a function over a lazy step is the average of its value at `1` and its mean over a
+step. -/
+theorem integral_lazyStep [NormedSpace ℝ E] [CompleteSpace E] (hf : StronglyMeasurable f)
+    (hint : Integrable f μ) :
+    ∫ x, f x ∂μ.lazyStep = (2 : ℝ)⁻¹ • (f 1 + ∫ x, f x ∂μ) := by
+  rw [lazyStep_def, integral_smul_measure,
+    integral_add_measure (integrable_dirac' hf (by simp)) hint, integral_dirac' _ _ hf]
+  simp
+
+end Integral
 
 section MeasurableMul
 
@@ -143,6 +179,72 @@ theorem mconvolutionPower_lazyStep_eq_comp_binomial (μ : Measure M) [SFinite μ
   ext s hs
   rw [bind_apply hs (Kernel.aemeasurable _), lintegral_binomial_half, mconvolutionPower_lazyStep]
   simp
+
+section Integral
+
+variable {E : Type*} [NormedAddCommGroup E] {μ : Measure M} [SFinite μ] {f : M → E} {n : ℕ}
+
+/-- A function is integrable for the `n`-th convolution power of the lazy step law exactly when it
+is integrable for the convolution powers `μ^{*k}` with `k ≤ n`. -/
+theorem integrable_mconvolutionPower_lazyStep_iff :
+    Integrable f (μ.lazyStep.mconvolutionPower n) ↔
+      ∀ k ≤ n, Integrable f (μ.mconvolutionPower k) := by
+  rw [mconvolutionPower_lazyStep, integrable_smul_measure (by simp) (by simp),
+    integrable_finsetSum_measure]
+  refine forall_congr' fun k ↦ ?_
+  rw [mem_range_succ_iff]
+  refine imp_congr_right fun hk ↦ ?_
+  rw [← Nat.cast_smul_eq_nsmul ℝ≥0∞]
+  exact integrable_smul_measure (by exact_mod_cast (Nat.choose_pos hk).ne')
+    (ENNReal.natCast_ne_top _)
+
+/-- **Integrals against the lazy walk.** The integral of a function against the `n`-th convolution
+power of the lazy step law is the average over `k ∼ Bin(n, 1/2)` of its integrals against the
+convolution powers `μ^{*k}`. -/
+theorem integral_mconvolutionPower_lazyStep [NormedSpace ℝ E]
+    (hf : ∀ k ≤ n, Integrable f (μ.mconvolutionPower k)) :
+    ∫ x, f x ∂μ.lazyStep.mconvolutionPower n =
+      ∫ k, ∫ x, f x ∂μ.mconvolutionPower k ∂binomial n unitInterval.half := by
+  have hint := integrable_mconvolutionPower_lazyStep_iff.2 hf
+  rw [mconvolutionPower_lazyStep_eq_comp_binomial] at hint ⊢
+  simp_rw [integral_bind (Kernel.aemeasurable _) hint, Kernel.ofFunOfCountable_apply]
+
+end Integral
+
+section Speed
+
+variable {μ : Measure M} [IsZeroOrProbabilityMeasure μ] {ℓ : M → ℝ}
+
+/-- **Lazy halving of the speed.** For a probability measure `μ` (or the zero measure) and a
+measurable, nonnegative, subadditive, `μ`-integrable length `ℓ`, the lazy step law `(δ₁ + μ) / 2`
+has half the speed of `μ`. -/
+theorem walkSpeed_lazyStep (hℓm : Measurable ℓ) (hℓ0 : ∀ x, 0 ≤ ℓ x)
+    (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hint : Integrable ℓ μ) :
+    μ.lazyStep.walkSpeed ℓ = μ.walkSpeed ℓ / 2 := by
+  have hmix (n : ℕ) := integral_mconvolutionPower_lazyStep (n := n)
+    fun k _ ↦ integrable_mconvolutionPower_of_le_add hℓm hℓ0 hℓ hint k
+  refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_)
+    ((le_walkSpeed_iff hℓ0).2 fun n hn ↦ ?_)
+  · -- For `l(μ, ℓ) < η = 2 c`, the lazy expected length at time `n` is at most `c n + C`.
+    obtain ⟨C, hC⟩ := exists_integral_mconvolutionPower_le_mul_add hℓm hℓ0 hℓ hint
+      (η := 2 * c) (by linarith)
+    have hlim : Tendsto (fun n : ℕ ↦ c + C / n) atTop (𝓝 c) := by
+      simpa using (tendsto_const_div_atTop_nhds_zero_nat C).const_add c
+    refine ge_of_tendsto hlim ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
+    have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
+    refine (walkSpeed_le_div hℓ0 hn).trans ?_
+    rw [hmix, div_le_iff₀ hn0, add_mul, div_mul_cancel₀ _ hn0.ne']
+    refine (integral_mono (integrable_binomial _) (integrable_binomial _) hC).trans_eq ?_
+    rw [integral_mul_natCast_add_const_binomial, unitInterval.coe_half]
+    ring
+  · -- `E ℓ(X_k) ≥ k l(μ, ℓ)` for every `k`, and the mean of `k` is `n / 2`.
+    rw [hmix, le_div_iff₀ (by exact_mod_cast Nat.pos_of_ne_zero hn)]
+    refine le_trans (le_of_eq ?_) (integral_mono (integrable_binomial _) (integrable_binomial _)
+      (walkSpeed_mul_le_integral hℓ0))
+    rw [integral_const_mul, integral_natCast_binomial, unitInterval.coe_half]
+    ring
+
+end Speed
 
 end MeasurableMul
 
