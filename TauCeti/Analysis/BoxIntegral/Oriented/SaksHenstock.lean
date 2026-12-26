@@ -27,6 +27,11 @@ every Henstock tagged prepartition `π` subordinate to `r`, with intervals `Jⱼ
   `∑ᵢ |F(yᵢ) - F(xᵢ) - f(xᵢ) (yᵢ - xᵢ)| ≤ ε`
   (`TauCeti.BoxIntegral.exists_pos_sum_abs_sub_le_of_hasHenstockIntervalIntegral`).
 
+Bounds of this last kind can be expressed by one function of a real variable: if the sums of
+`g(xᵢ, yᵢ)` over such families are at most `ε`, there is a function `V` with `V b - V a ≤ ε` whose
+increments dominate `g` on every interval of this kind
+(`TauCeti.BoxIntegral.exists_sub_le_and_forall_le_sub_of_forall_sum_le`).
+
 The normed space `E` need not be complete. The estimates say that the Riemann sums of a
 Henstock–Kurzweil integrable function are close to the increments of its primitive uniformly over
 all fine tagged families of intervals, not only over partitions of `[a, b]`. They are used to show
@@ -235,5 +240,64 @@ theorem exists_pos_sum_abs_sub_le_of_hasHenstockIntervalIntegral {f F : ℝ → 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [(hJ i).2, (hJ i).1]
   exact (abs_sub_eq_of_intervalBox_inf_sup _).symm
+
+/-- **Fine interval sums are dominated by increments.** Let `g` be a function of two real variables
+whose sums `∑ g(x, y)` over the finite families of nonoverlapping intervals with endpoints `x`, `y`
+in `[a, b]` (in either order) and `|y - x| ≤ δ(x)` are at most `ε`. Then there is a function `V`
+with `V b - V a ≤ ε` whose increment `V d - V c` over a subinterval `[c, d]` of `[a, b]` is at least
+`g c d` if `d - c ≤ δ c`, and at least `g d c` if `d - c ≤ δ d`. For `a ≤ b`, the proof takes for
+`V x` the supremum of these sums over the families in `[a, x]`. -/
+theorem exists_sub_le_and_forall_le_sub_of_forall_sum_le {δ : ℝ → ℝ} {g : ℝ → ℝ → ℝ}
+    {ε : ℝ} (hg : ∀ s : Finset (ℝ × ℝ),
+      (∀ p ∈ s, p.1 ∈ Icc a b ∧ p.2 ∈ Icc a b ∧ |p.2 - p.1| ≤ δ p.1) →
+      (s : Set (ℝ × ℝ)).PairwiseDisjoint (fun p ↦ uIoo p.1 p.2) → ∑ p ∈ s, g p.1 p.2 ≤ ε) :
+    ∃ V : ℝ → ℝ, V b - V a ≤ ε ∧ ∀ c d, a ≤ c → c < d → d ≤ b →
+      (d - c ≤ δ c → g c d ≤ V d - V c) ∧ (d - c ≤ δ d → g d c ≤ V d - V c) := by
+  classical
+  rcases lt_or_ge b a with hba | hab
+  · exact ⟨0, by simpa using hg ∅ (by simp) (by simp),
+      fun c d hac hcd hdb ↦ (hba.not_ge (hac.trans (hcd.le.trans hdb))).elim⟩
+  let P (x : ℝ) : Set (Finset (ℝ × ℝ)) :=
+    {s | (∀ p ∈ s, p.1 ∈ Icc a x ∧ p.2 ∈ Icc a x ∧ |p.2 - p.1| ≤ δ p.1) ∧
+      (s : Set (ℝ × ℝ)).PairwiseDisjoint fun p ↦ uIoo p.1 p.2}
+  let S (s : Finset (ℝ × ℝ)) : ℝ := ∑ p ∈ s, g p.1 p.2
+  have hne (x : ℝ) : (S '' P x).Nonempty := ⟨S ∅, ∅, by simp [P], rfl⟩
+  have hbdd {x : ℝ} (hx : x ≤ b) : ε ∈ upperBounds (S '' P x) := by
+    rintro _ ⟨s, hs, rfl⟩
+    have hsub : Icc a x ⊆ Icc a b := Icc_subset_Icc_right hx
+    exact hg s (fun p hp ↦ ⟨hsub (hs.1 p hp).1, hsub (hs.1 p hp).2.1, (hs.1 p hp).2.2⟩) hs.2
+  -- a family in `[a, c]` extends by an interval with endpoints `c` and `d`
+  have hstep {c d : ℝ} (hac : a ≤ c) (hcd : c < d) (hdb : d ≤ b) {q : ℝ × ℝ}
+      (hq : q = (c, d) ∨ q = (d, c)) (hδ : d - c ≤ δ q.1) :
+      g q.1 q.2 ≤ sSup (S '' P d) - sSup (S '' P c) := by
+    rw [le_sub_comm]
+    refine csSup_le (hne c) ?_
+    rintro _ ⟨s, hs, rfl⟩
+    have hsub : Icc a c ⊆ Icc a d := Icc_subset_Icc_right hcd.le
+    have hqs : q ∉ s := fun h ↦ by
+      rcases hq with rfl | rfl
+      · exact hcd.not_ge (hs.1 _ h).2.1.2
+      · exact hcd.not_ge (hs.1 _ h).1.2
+    have hqI : uIoo q.1 q.2 = Ioo c d := by
+      rcases hq with rfl | rfl <;> simp [hcd.le]
+    have hmem : insert q s ∈ P d := by
+      refine ⟨Finset.forall_mem_insert _ _ _ |>.2 ⟨?_, fun p hp ↦
+        ⟨hsub (hs.1 p hp).1, hsub (hs.1 p hp).2.1, (hs.1 p hp).2.2⟩⟩, ?_⟩
+      · have hc : c ∈ Icc a d := ⟨hac, hcd.le⟩
+        have hd : d ∈ Icc a d := ⟨hac.trans hcd.le, le_rfl⟩
+        rcases hq with rfl | rfl
+        · exact ⟨hc, hd, by rwa [abs_of_pos (sub_pos.2 hcd)]⟩
+        · exact ⟨hd, hc, by rwa [abs_sub_comm, abs_of_pos (sub_pos.2 hcd)]⟩
+      · rw [Finset.coe_insert]
+        refine hs.2.insert fun p hp _ ↦ disjoint_left.2 fun z hz hz' ↦ ?_
+        rw [hqI] at hz
+        exact (hz'.2.trans_le (sup_le (hs.1 p hp).1.2 (hs.1 p hp).2.1.2)).not_ge hz.1.le
+    have := le_csSup ⟨ε, hbdd hdb⟩ (mem_image_of_mem S hmem)
+    simp only [S, Finset.sum_insert hqs] at this ⊢
+    linarith
+  refine ⟨fun x ↦ sSup (S '' P x), ?_, fun c d hac hcd hdb ↦
+    ⟨hstep hac hcd hdb (.inl rfl), hstep hac hcd hdb (.inr rfl)⟩⟩
+  have h₀ : 0 ≤ sSup (S '' P a) := le_csSup ⟨ε, hbdd hab⟩ ⟨∅, by simp [P], by simp [S]⟩
+  linarith [csSup_le (hne b) (hbdd le_rfl)]
 
 end TauCeti.BoxIntegral

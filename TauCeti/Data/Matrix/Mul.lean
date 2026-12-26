@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Matrix products: positivity of powers, nonvanishing of factors and opposite rings
@@ -30,6 +31,9 @@ part. If no nonzero entry of a square matrix leaves a set of indices, the diagon
 set of each power is the power of the diagonal block. Products of matrices respect gradings of
 their indices: the identity matrix and a product of degree-preserving matrices are
 degree-preserving, and a product of matrices intertwining square matrices intertwines them.
+More generally, relations `A' * V = U * A` between rectangular matrices, such as those given by
+changes of basis `U` and `V`, compose along products, and for invertible `U` and `V` they preserve
+and reflect equality.
 
 Submatrices of an outer product `vecMulVec u v` are outer products of the reindexed vectors.
 The outer product of two constant vectors is the constant matrix of their product.
@@ -92,6 +96,13 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.eq_of_one_apply_ne_zero`: the identity matrix is degree-preserving.
 * `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul`: if `D₁ * X = X * D₂` and `D₂ * Y = Y * D₃`, then
   `D₁ * (X * Y) = X * Y * D₃`.
+* `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul`,
+  `Matrix.mul_mul_mul_eq_mul_mul_mul_of_mul_eq_mul`: relations `A' * V = U * A` between rectangular
+  matrices compose along products of two and of three factors.
+* `Matrix.eq_iff_eq_of_mul_units_eq_units_mul`: for invertible `U` and `V`, two matrices are equal
+  exactly when the matrices related to them by `A' * V = U * A` are.
+* `Matrix.mul_mul_mul_mul_mul_eq_one`: if `A * B = 1`, then `U * A * V'` has the right inverse
+  `V * B * U'`, for `U * U' = 1` and `V' * V = 1`.
 * `Matrix.mul_mul_of_mul_eq`: if `M * F = E` for rectangular matrices, then
   `M * (F * X) = E * X`.
 * `Matrix.vecMulVec_single_one_smul`: `vecMulVec (Pi.single i 1) (r • v) = r • vecMulVec
@@ -353,16 +364,57 @@ section NonUnitalSemiring
 
 variable {R ν₁ ν₂ ν₃ : Type*} [NonUnitalSemiring R]
 
+/-- If `A' * V = U * A` and `B' * W = V * B`, then `A' * B' * W = U * (A * B)`. This is how
+relations between rectangular matrices compose along a product. -/
+theorem mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul {l l' m m' n n' : Type*}
+    [Fintype l] [Fintype m] [Fintype m'] [Fintype n'] {A : Matrix l m R}
+    {A' : Matrix l' m' R} {B : Matrix m n R} {B' : Matrix m' n' R} {U : Matrix l' l R}
+    {V : Matrix m' m R} {W : Matrix n' n R} (hA : A' * V = U * A) (hB : B' * W = V * B) :
+    A' * B' * W = U * (A * B) := by
+  rw [Matrix.mul_assoc, hB, ← Matrix.mul_assoc, hA, Matrix.mul_assoc]
+
 /-- A product of matrices intertwining square matrices intertwines them: if `D₁ * X = X * D₂` and
 `D₂ * Y = Y * D₃`, then `D₁ * (X * Y) = X * Y * D₃`. This is the analogue of `SemiconjBy.mul_left`
-for rectangular matrices. -/
+for rectangular matrices, and the case `A' = A`, `B' = B` of
+`Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul`. -/
 theorem mul_mul_eq_mul_mul_of_mul_eq_mul [Fintype ν₁] [Fintype ν₂] [Fintype ν₃]
     {D₁ : Matrix ν₁ ν₁ R} {D₂ : Matrix ν₂ ν₂ R} {D₃ : Matrix ν₃ ν₃ R} {X : Matrix ν₁ ν₂ R}
     {Y : Matrix ν₂ ν₃ R} (hX : D₁ * X = X * D₂) (hY : D₂ * Y = Y * D₃) :
-    D₁ * (X * Y) = X * Y * D₃ := by
-  rw [← Matrix.mul_assoc, hX, Matrix.mul_assoc, hY, Matrix.mul_assoc]
+    D₁ * (X * Y) = X * Y * D₃ :=
+  (mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul hX.symm hY.symm).symm
+
+/-- If `A' * V = U * A`, `B' * W = V * B` and `C' * T = W * C`, then
+`A' * B' * C' * T = U * (A * B * C)`. This is
+`Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul` for three factors. -/
+theorem mul_mul_mul_eq_mul_mul_mul_of_mul_eq_mul {k k' l l' m m' n n' : Type*} [Fintype k]
+    [Fintype l] [Fintype l'] [Fintype m] [Fintype m'] [Fintype n'] {A : Matrix k l R}
+    {A' : Matrix k' l' R} {B : Matrix l m R} {B' : Matrix l' m' R} {C : Matrix m n R}
+    {C' : Matrix m' n' R} {U : Matrix k' k R} {V : Matrix l' l R} {W : Matrix m' m R}
+    {T : Matrix n' n R} (hA : A' * V = U * A) (hB : B' * W = V * B) (hC : C' * T = W * C) :
+    A' * B' * C' * T = U * (A * B * C) :=
+  mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul
+    (mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul hA hB) hC
 
 end NonUnitalSemiring
+
+/-- If `A' * V = U * A` and `B' * V = U * B` with `U` and `V` invertible, then `A' = B'` exactly
+when `A = B`. -/
+theorem eq_iff_eq_of_mul_units_eq_units_mul {R l m : Type*} [Semiring R] [Fintype l] [Fintype m]
+    [DecidableEq l] [DecidableEq m]
+    {A A' B B' : Matrix l m R} (U : (Matrix l l R)ˣ) (V : (Matrix m m R)ˣ)
+    (hA : A' * V.val = U.val * A) (hB : B' * V.val = U.val * B) : A' = B' ↔ A = B := by
+  rw [← (mul_left_injective_of_inv V.val V.inv V.val_inv).eq_iff, hA, hB]
+  exact (mul_right_injective_of_inv U.inv U.val U.inv_val).eq_iff
+
+/-- Changing rows and columns by invertible matrices preserves one-sided inverses: if `A * B = 1`,
+then `U * A * V'` has the right inverse `V * B * U'`, where `V' * V = 1` and `U * U' = 1`. -/
+theorem mul_mul_mul_mul_mul_eq_one {R k l m n : Type*} [Semiring R] [Fintype k] [Fintype l]
+    [Fintype m] [DecidableEq k] [DecidableEq l] [DecidableEq n] {U : Matrix n k R}
+    {U' : Matrix k n R} {V : Matrix m l R} {V' : Matrix l m R} {A : Matrix k l R}
+    {B : Matrix l k R} (hU : U * U' = 1) (hV : V' * V = 1) (hAB : A * B = 1) :
+    U * A * V' * (V * B * U') = 1 := by
+  calc U * A * V' * (V * B * U') = U * (A * (V' * V) * B) * U' := by simp only [Matrix.mul_assoc]
+    _ = 1 := by rw [hV, Matrix.mul_one, hAB, Matrix.mul_one, hU]
 
 section MulZeroOneClass
 

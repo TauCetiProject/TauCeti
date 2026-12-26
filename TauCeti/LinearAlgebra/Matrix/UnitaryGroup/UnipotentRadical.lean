@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
@@ -30,6 +31,10 @@ is only the subgroup cut out by these matrix conditions.
 * `Matrix.unipotentRadical J A`: the subgroup, inside `Matrix.unitaryGroupOf J`, of the `g` with
   `(g, 1) ∈ dilationGroup J A` (`Matrix.mk_one_mem_dilationGroup_iff`).
 * `Matrix.mem_unipotentRadical_iff`, `Matrix.unipotentRadical_le_unitaryGroupOf`.
+* `Matrix.mulVec_eq_of_mem_unipotentRadical` and
+  `Matrix.mulVec_mem_span_range_col_iff_of_mem_unipotentRadical`: over a commutative semiring, an
+  element `u` of the radical fixes the column span `W` of `A` pointwise, and `u v ∈ W` exactly when
+  `v ∈ W`.
 
 Closedness is `Matrix.isClosed_unipotentRadical` in
 `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Unipotent.Radical`.
@@ -136,5 +141,31 @@ theorem conjTranspose_mul_mul_mul_eq_of_mem_unipotentRadical {l : Type*}
 /-- `unipotentRadical J A` lies in the unitary group of the form. -/
 theorem unipotentRadical_le_unitaryGroupOf : unipotentRadical J A ≤ unitaryGroupOf J :=
   fun _ hg ↦ (mem_unipotentRadical_iff.1 hg).1
+
+section CommSemiring
+
+variable {S : Type*} [CommSemiring S] [StarRing S] {J : Matrix n n S} {A : Matrix n m S}
+  {u : GL n S}
+
+/-- An element `u` of the unipotent radical of `A` fixes the span of the columns of `A`
+pointwise. -/
+theorem mulVec_eq_of_mem_unipotentRadical [Finite m] (hu : u ∈ unipotentRadical J A) {v : n → S}
+    (hv : v ∈ Submodule.span S (Set.range A.col)) : (u : Matrix n n S) *ᵥ v = v := by
+  have := Fintype.ofFinite m
+  rw [← range_mulVecLin] at hv
+  obtain ⟨c, rfl⟩ := hv
+  rw [mulVecLin_apply, mulVec_mulVec, (mem_unipotentRadical_iff.1 hu).2.1]
+
+/-- An element `u` of the unipotent radical of `A` maps `v` into the span of the columns of `A`
+exactly when `v` lies in it. -/
+theorem mulVec_mem_span_range_col_iff_of_mem_unipotentRadical [Finite m]
+    (hu : u ∈ unipotentRadical J A) {v : n → S} :
+    (u : Matrix n n S) *ᵥ v ∈ Submodule.span S (Set.range A.col) ↔
+      v ∈ Submodule.span S (Set.range A.col) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rwa [mulVec_eq_of_mem_unipotentRadical hu h]⟩
+  -- `u (u v) = u v`, so `u v = v`.
+  rwa [mulVec_injective_of_isUnit u.isUnit (mulVec_eq_of_mem_unipotentRadical hu h)] at h
+
+end CommSemiring
 
 end Matrix

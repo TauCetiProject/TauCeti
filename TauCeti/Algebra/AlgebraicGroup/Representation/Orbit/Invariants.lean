@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.ClosureOrder
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Dual
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
+import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.HopfAlgebra.Antipode
 
 /-!
@@ -34,6 +35,9 @@ polynomial algebra `Sym(M*)` an `H`-comodule algebra
   through the contragredient symmetric-algebra coaction and the antipode.
 * `TauCeti.Comodule.orbitCoordinates_of_mem_coinvariants`: coinvariant polynomials have scalar orbit
   coordinates.
+* `TauCeti.Comodule.mem_coinvariants_iff_lift_flip_baseChange_endOfPoint`: coinvariant polynomials
+  are the ones that are invariant under the points of the group with values in all commutative
+  algebras.
 * `TauCeti.Comodule.lift_eval_basePointsRepresentation_of_mem_coinvariants`: coinvariant polynomials
   are invariant on rational orbits.
 * `TauCeti.Comodule.VectorOrbit.lift_eval_eq_of_mk_le_mk_of_mem_coinvariants`: coinvariant
@@ -103,6 +107,37 @@ theorem orbitCoordinates_of_mem_coinvariants (m : M)
     simpa [ComoduleAlgebra.mem_coinvariants, ComoduleAlgebra.symmetricAlgebra_coact] using hp
   rw [orbitCoordinates_eq_lift_symmetricAlgebraCoact m p, hcoact]
   simp
+
+/-- **Coinvariant polynomials are invariant under all group points.** A coinvariant polynomial
+function `p ∈ Sym(M*)^H` takes the same value at a vector `z` of a scalar extension `A ⊗[R] M` and
+at its translate by an `A`-valued point `g`. The value of `p` at `z` is the value at `p` of the
+algebra map that extends the coordinates `φ ↦ φ(z)`. -/
+theorem lift_flip_baseChange_endOfPoint_of_mem_coinvariants {A : Type*} [CommSemiring A]
+    [Algebra R A] (g : WithConv (H →ₐ[R] A)) (z : A ⊗[R] M)
+    {p : SymmetricAlgebra R (Module.Dual R M)}
+    (hp : p ∈ ComoduleAlgebra.coinvariants R H (SymmetricAlgebra R (Module.Dual R M))) :
+    SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip (endOfPoint M g.ofConv z)) p =
+      SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z) p := by
+  rw [flip_baseChange_endOfPoint]
+  exact ComoduleAlgebra.lift_liftBaseChange_endOfPoint_of_mem_coinvariants hp (g⁻¹).ofConv _
+
+/-- **Coinvariant polynomials are the functions invariant under all group points.** A polynomial
+function `p` on `M` is coinvariant if and only if, for every commutative algebra `A`, it takes the
+same value at each vector of `A ⊗[R] M` and at its translates by the `A`-valued points. -/
+theorem mem_coinvariants_iff_lift_flip_baseChange_endOfPoint
+    {p : SymmetricAlgebra R (Module.Dual R M)} :
+    p ∈ ComoduleAlgebra.coinvariants R H (SymmetricAlgebra R (Module.Dual R M)) ↔
+      ∀ (A : Type (max u v w)) [CommSemiring A] [Algebra R A] (g : WithConv (H →ₐ[R] A))
+        (z : A ⊗[R] M),
+        SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip (endOfPoint M g.ofConv z)) p =
+          SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z) p := by
+  refine ⟨fun hp A _ _ g z ↦ lift_flip_baseChange_endOfPoint_of_mem_coinvariants g z hp,
+    fun h ↦ ComoduleAlgebra.mem_coinvariants_symmetricAlgebra_iff_lift_liftBaseChange_endOfPoint.mpr
+      fun A _ _ g ψ ↦ ?_⟩
+  obtain ⟨z, rfl⟩ := LinearMap.tensorComponentEquiv.surjective ψ
+  have hz := h A (toConv g)⁻¹ z
+  rwa [flip_baseChange_endOfPoint, inv_inv, ofConv_toConv,
+    ← LinearMap.tensorComponentEquiv_eq_flip_baseChange] at hz
 
 /-- **Coinvariant polynomials are invariant under rational group points.** -/
 theorem lift_eval_basePointsRepresentation_of_mem_coinvariants (m : M)

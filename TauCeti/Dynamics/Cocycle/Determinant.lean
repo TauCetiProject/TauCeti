@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.BirkhoffSum.Basic
+public import Mathlib.Dynamics.BirkhoffSum.Average
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
 public import TauCeti.Dynamics.Cocycle.LyapunovExponent
@@ -26,6 +26,8 @@ conditional expectation of `log |det A|` on the σ-algebra of `T`-invariant sets
 
 * `TauCeti.log_abs_det_cocycle_eq_birkhoffSum`: `log |det A_n(x)|` is the `n`-th Birkhoff sum of
   `log |det A|` along an orbit of units.
+* `TauCeti.lyapunovSum_finrank_eq_of_tendsto`: a pointwise limit of the determinant averages
+  gives the sum of all exponents along an orbit of units.
 * `MeasureTheory.MeasurePreserving.sum_range_lyapunovExponent_ae_eq_condExp`: the sum of the
   Lyapunov exponents is almost everywhere `E[log |det A| | invariant σ-algebra]`.
 
@@ -62,6 +64,19 @@ theorem log_abs_det_cocycle_eq_birkhoffSum {F : Type*} [AddCommGroup F] [Module 
       Real.log_mul (hdet (hx n n.lt_succ_self)) (hdet (isUnit_cocycle fun j hj ↦ hx j
         (hj.trans n.lt_succ_self))), ih fun j hj ↦ hx j (hj.trans n.lt_succ_self), add_comm]
 
+/-- At a point whose orbit meets only invertible generators, if the Birkhoff averages of
+`log |det A|` converge to `l`, then the sum `lyapunovSum A T (dim E) x` of all the exponents
+is `l`. -/
+theorem lyapunovSum_finrank_eq_of_tendsto {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Ω → E →L[ℝ] E} {x : Ω}
+    (hx : ∀ j, IsUnit (A (T^[j] x))) {l : ℝ}
+    (h : Tendsto (fun n ↦ birkhoffAverage ℝ T
+      (fun y ↦ Real.log |LinearMap.det (A y : E →ₗ[ℝ] E)|) n x) atTop (𝓝 l)) :
+    lyapunovSum A T (finrank ℝ E) x = l :=
+  lyapunovSum_eq_of_tendsto <| h.congr fun n ↦ by
+    rw [birkhoffAverage, smul_eq_mul, wedgeNorm_finrank,
+      log_abs_det_cocycle_eq_birkhoffSum fun j _ ↦ hx j]
+
 end TauCeti
 
 open TauCeti
@@ -85,8 +100,6 @@ theorem sum_range_lyapunovExponent_ae_eq_condExp [IsFiniteMeasure μ]
   filter_upwards [hT.ae_tendsto_birkhoffAverage_condExp hdet,
     ae_all_iff.2 fun j ↦ (hT.quasiMeasurePreserving.iterate j).ae hinv] with x hx hunit
   rw [sum_range_lyapunovExponent]
-  refine lyapunovSum_eq_of_tendsto (hx.congr fun n ↦ ?_)
-  rw [birkhoffAverage, ← log_abs_det_cocycle_eq_birkhoffSum fun j _ ↦ hunit j, wedgeNorm_finrank,
-    smul_eq_mul]
+  exact lyapunovSum_finrank_eq_of_tendsto hunit hx
 
 end MeasureTheory.MeasurePreserving

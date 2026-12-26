@@ -11,10 +11,11 @@ public import TauCeti.Probability.Process.Filtration.Measurable
 public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Topology.Order.Cadlag.Modulus
-public import Mathlib.MeasureTheory.Measure.Tight
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import Mathlib.Probability.Process.Stopping
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Tight
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Process.Poisson.Stopping
 import TauCeti.Probability.Process.SkorokhodSpace.Aldous
@@ -33,11 +34,17 @@ bound and all constants `δ n → 0`. We examine it for the paths `c 1_{[s, ∞)
   jump satisfy the condition for all heights `c n`
   (`TauCeti.Examples.Aldous.tendstoInProbability_dist_jumpPath`), because a stopping time takes a
   single value on the event that the jump comes after it
-  (`TauCeti.Examples.Aldous.eq_of_isStoppingTime`). For `c n = n` their càdlàg modulus is therefore
-  small in probability, uniformly in `n`. Their values at time `0` vanish almost surely, but their
+  (`TauCeti.Examples.Aldous.eq_of_isStoppingTime`). If the heights are bounded, the laws of
+  these paths are therefore tight, by Aldous's criterion. For `c n = n` the càdlàg modulus is still
+  small in probability, uniformly in `n`. The values at time `0` vanish almost surely, but their
   laws at time `1 / 2` are not tight. The condition thus does not control the size of the values.
+* If the heights `c n` tend to `c₀`, these paths converge in law to `c₀ 1_{[U, ∞)}`
+  (`TauCeti.Examples.Aldous.tendstoInDistribution_jumpPath`), because they satisfy the condition and
+  their finite-dimensional laws converge. For `c₀ = 0` the limit is continuous, so the condition
+  holds for every filtration to which the paths are adapted.
 * The single path `1_{[1/2, ∞)}` violates the condition for every filtration, although a single law
-  on the Skorokhod space of the real line is tight. The condition is not necessary for tightness.
+  on the Skorokhod space of the real line is tight and a constant sequence converges in law. The
+  condition is necessary neither for tightness nor for convergence in law to a limit with jumps.
 * The path `1_{[U, ∞)}` violates the condition when the filtration reveals `U` from the start. The
   condition depends on the filtration.
 * A Poisson process satisfies the condition for its natural filtration, because the number of points
@@ -179,8 +186,22 @@ example {T : ℝ≥0} (hT : 0 < T) {ε η : ℝ≥0∞} (hε : 0 < ε) (hη : 0 
     (fun n ↦ adapted_jumpPath n) (fun _ _ _ hτ _ hδ ↦ tendstoInProbability_dist_jumpPath _ hτ hδ) hT
     hε hη
 
--- Their values at time `0` vanish almost surely, but their values at time `1 / 2` are not tight.
--- Aldous's condition alone thus does not give tightness, even with tight initial values.
+-- **Aldous's criterion** gives tightness if the heights `c n` are bounded.
+example {c : ℕ → ℝ} {C : ℝ} (hc : ∀ n, |c n| ≤ C) :
+    IsTightMeasureSet (range fun n ↦ uniformLaw.map (jumpPath (c n))) := by
+  refine Cadlag.isTightMeasureSet_of_aldous (μ := fun _ ↦ uniformLaw) (F := fun _ ↦ jumpFiltration)
+    (fun n ↦ adapted_jumpPath (c n)) dense_univ (fun t _ ↦ ?_)
+    (fun _ _ _ hτ _ hδ ↦ tendstoInProbability_dist_jumpPath c hτ hδ)
+  refine (isBoundedInProbabilityAlong_of_norm_le (C := C) <| .of_forall fun n ↦
+    .of_forall fun s ↦ ?_).isTightMeasureSet_range_map
+  rw [jumpPath_apply, Real.norm_eq_abs]
+  split_ifs
+  · exact hc n
+  · simpa using (abs_nonneg _).trans (hc n)
+
+-- Without this bound tightness can fail. The values of the paths `n 1_{[U, ∞)}` at time `0` vanish
+-- almost surely, but their values at time `1 / 2` are not tight. Aldous's condition alone thus
+-- does not give tightness, even with tight initial values.
 example : (∀ n : ℕ, ∀ᵐ s ∂uniformLaw, jumpPath n s 0 = 0) ∧
     ¬ IsTightMeasureSet (range fun n : ℕ ↦ uniformLaw.map fun s ↦ jumpPath n s (1 / 2)) := by
   refine ⟨fun n ↦ ?_, fun htight ↦ ?_⟩
@@ -206,16 +227,51 @@ example : (∀ n : ℕ, ∀ᵐ s ∂uniformLaw, jumpPath n s 0 = 0) ∧
     have := (ENNReal.toReal_le_toReal (by simp) (by simp)).2 hle
     norm_num at this
 
--- The condition is not necessary: the single path `1_{[1/2, ∞)}` violates it for every filtration,
--- with the constant times `τ n = 1 / 2 - δ n`, although one law on a Polish space is tight.
+/-- **Convergence in law from Aldous's condition.** If the heights `c n` tend to `c₀`, then the
+paths `c n 1_{[U, ∞)}` converge in distribution to `c₀ 1_{[U, ∞)}`. The limit jumps if `c₀ ≠ 0`. -/
+theorem tendstoInDistribution_jumpPath {c : ℕ → ℝ} {c₀ : ℝ} (hc : Tendsto c atTop (𝓝 c₀)) :
+    TendstoInDistribution (fun n ↦ jumpPath (c n)) atTop (jumpPath c₀) (fun _ ↦ uniformLaw)
+      uniformLaw := by
+  refine Cadlag.tendstoInDistribution_of_aldous (F := fun _ ↦ jumpFiltration)
+    (fun n ↦ adapted_jumpPath (c n)) dense_univ (fun J _ ↦ ?_) fun _ _ _ hτ _ hδ ↦
+      tendstoInProbability_dist_jumpPath c hτ hδ
+  -- The values at the times of `J` converge for every jump time.
+  have hm (a : ℝ) : Measurable fun s (t : J) ↦ jumpPath a s t :=
+    (Cadlag.measurable_finsetRestrict_eval J).comp (measurable_jumpPath a)
+  refine tendstoInDistribution_of_ae_tendsto (fun n ↦ (hm (c n)).aemeasurable)
+    (hm c₀).aemeasurable (ae_of_all _ fun s ↦ tendsto_pi_nhds.2 fun t ↦ ?_)
+  simp only [jumpPath_apply]
+  split_ifs
+  exacts [hc, tendsto_const_nhds]
+
+-- If the heights `c n` tend to `0`, the limit is the zero path, which is continuous. Aldous's
+-- condition then holds for every filtration to which the paths are adapted, even for the one that
+-- reveals the jump time `U` from the start.
+example {c : ℕ → ℝ} (hc : Tendsto c atTop (𝓝 0)) {N : ℝ≥0} {τ : ℕ → ℝ≥0 → ℝ≥0} {δ : ℕ → ℝ≥0}
+    (hτ : ∀ n, IsStoppingTime (⊤ : Filtration ℝ≥0 (inferInstance : MeasurableSpace ℝ≥0))
+      fun s ↦ (τ n s : WithTop ℝ≥0)) (hτN : ∀ n s, τ n s ≤ N) (hδ : Tendsto δ atTop (𝓝 0)) :
+    TendstoInProbability (fun _ ↦ uniformLaw)
+      (fun n s ↦ dist (jumpPath (c n) s (τ n s + δ n)) (jumpPath (c n) s (τ n s))) atTop 0 := by
+  have hzero (s : ℝ≥0) : Continuous (jumpPath 0 s) :=
+    continuous_const.congr (f := fun _ ↦ 0) fun t ↦ by simp
+  exact ((Cadlag.tendstoInDistribution_iff_aldous (F := fun _ ↦ ⊤)
+    (fun n t ↦ measurable_jumpPath_apply (c n) t) (ae_of_all _ hzero) dense_univ).1
+    (tendstoInDistribution_jumpPath hc)).2 N τ δ hτ hτN hδ
+
+-- The condition is not necessary for limits with jumps: the single path `1_{[1/2, ∞)}` violates it
+-- for every filtration, with the constant times `τ n = 1 / 2 - δ n`, although one law on a Polish
+-- space is tight and a constant sequence converges in law.
 example {Ω : Type*} {m : MeasurableSpace Ω} (P : Measure Ω) [IsProbabilityMeasure P]
     (F : Filtration ℝ≥0 m) :
     IsTightMeasureSet {P.map fun _ ↦ jumpPath 1 (1 / 2)} ∧
+    TendstoInDistribution (fun (_ : ℕ) (_ : Ω) ↦ jumpPath 1 (1 / 2)) atTop
+      (fun _ : Ω ↦ jumpPath 1 (1 / 2)) (fun _ ↦ P) P ∧
     ∃ (τ : ℕ → Ω → ℝ≥0) (δ : ℕ → ℝ≥0), (∀ n, IsStoppingTime F fun ω ↦ (τ n ω : WithTop ℝ≥0)) ∧
       (∀ n ω, τ n ω ≤ 1 / 2) ∧ Tendsto δ atTop (𝓝 0) ∧ ∀ n, P {ω |
         1 ≤ dist (jumpPath 1 (1 / 2) (τ n ω + δ n)) (jumpPath 1 (1 / 2) (τ n ω))} = 1 := by
-  refine ⟨isTightMeasureSet_singleton, fun n _ ↦ 1 / 2 - 1 / ((n : ℝ≥0) + 1),
-    fun n ↦ 1 / ((n : ℝ≥0) + 1), fun n ↦ isStoppingTime_const F _, fun _ _ ↦ tsub_le_self,
+  refine ⟨isTightMeasureSet_singleton, .const_const,
+    fun n _ ↦ 1 / 2 - 1 / ((n : ℝ≥0) + 1), fun n ↦ 1 / ((n : ℝ≥0) + 1),
+    fun n ↦ isStoppingTime_const F _, fun _ _ ↦ tsub_le_self,
     tendsto_one_div_add_atTop_nhds_zero_nat, fun n ↦ ?_⟩
   have hmove : (1 / 2 - 1 / ((n : ℝ≥0) + 1) : ℝ≥0) < 1 / 2 ∧
       (1 / 2 : ℝ≥0) ≤ 1 / 2 - 1 / ((n : ℝ≥0) + 1) + 1 / ((n : ℝ≥0) + 1) :=

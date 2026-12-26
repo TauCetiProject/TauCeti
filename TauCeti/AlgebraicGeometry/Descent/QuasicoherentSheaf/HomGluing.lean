@@ -7,7 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Cover.Directed
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Prestack
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
 
 /-!
 # Gluing morphisms of quasi-coherent modules along a covering family
@@ -90,8 +92,7 @@ theorem existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology [M.IsQuasicohe
         (Pseudofunctor.DescentData.toDescentData_preimage_hom hF _ i)).trans
         (congrArg InducedCategory.Hom.hom
           (Pseudofunctor.DescentData.homMkOfIsPullback_hom _ _ _ i)))
-  exact ⟨_, key, fun ψ hψ ↦ pullback_hom_ext_of_mem_fpqcTopology (M := ⟨M, inferInstance⟩)
-    (N := ⟨N, inferInstance⟩) g hg fun i ↦ (hψ i).trans (key i).symm⟩
+  exact ⟨_, key, fun _ hψ ↦ Hom.ext_of_fpqc _ _ g hg fun i ↦ (hψ i).trans (key i).symm⟩
 
 section LocallyDirected
 
@@ -133,9 +134,8 @@ theorem existsUnique_pullback_map_eq_of_locallyDirected [M.IsQuasicoherent] [N.I
     ∃! ψ : M ⟶ N, ∀ i, (Scheme.Modules.pullback (𝒰.f i)).map ψ = φ i := by
   -- `hφ` says that the restriction `pullHom` of `φ j` along a transition map is `φ i`.
   have hφ' {i j : 𝒰.I₀} (h : i ⟶ j) :
-      modulesPullHom (φ j) (𝒰.trans h) (𝒰.f i) (𝒰.f i) (𝒰.trans_map h) (𝒰.trans_map h) = φ i := by
-    rw [modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom, hφ h]
-    simp
+      modulesPullHom (φ j) (𝒰.trans h) (𝒰.f i) (𝒰.f i) (𝒰.trans_map h) (𝒰.trans_map h) = φ i :=
+    (modulesPullHom_eq_iff _ _ _ _ _ _ _).mpr (hφ h)
   refine existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology 𝒰.f
     (Scheme.zariskiTopology_le_fpqcTopology _ 𝒰.mem_grothendieckTopology) φ fun i j ↦ ?_
   -- The restrictions of `φ i` and `φ j` to `𝒰.X i ×_X 𝒰.X j` agree on its cover by the `𝒰.X k`

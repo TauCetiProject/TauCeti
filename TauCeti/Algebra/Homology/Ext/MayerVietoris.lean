@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Order.SupClosed
-public import TauCeti.Algebra.Homology.Ext.EquivFor
+public import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 public import TauCeti.CategoryTheory.Preorder.CommSq
 
 import TauCeti.Algebra.Homology.Ext.Preorder

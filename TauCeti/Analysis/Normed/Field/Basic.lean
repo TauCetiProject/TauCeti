@@ -21,10 +21,11 @@ In a nontrivially normed field `𝕜` the norms need not be dense, so two radii 
 be separated by the norm of an element of `𝕜`. They are separated after raising to a power:
 `NormedField.exists_pow_lt_norm_lt_pow` gives `m : ℕ` and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`, also for
 `r = 0`. Compare `NormedField.exists_lt_norm_lt`, which separates the radii themselves in a densely
-normed field.
+normed field. Iterating, the norms of a sequence in a densely normed field decrease strictly inside
+any interval `(r, s)`: `NormedField.exists_strictAnti_norm_mem_Ioo`.
 Over an algebraically closed field `m`-th roots exist, so the radii themselves are separated:
-`NormedField.exists_lt_norm_lt_of_isAlgClosed`. Iterating, the norms of a sequence decrease
-strictly inside any interval `(r, s)`: `NormedField.exists_strictAnti_norm_mem_Ioo_of_isAlgClosed`.
+`NormedField.exists_lt_norm_lt_of_isAlgClosed`. So such a sequence exists there too:
+`NormedField.exists_strictAnti_norm_mem_Ioo_of_isAlgClosed`.
 If instead the norms accumulate at `1`, then for `r < 1` and any `n` some `ϖ` with `‖ϖ‖ < 1` has
 `r < ‖ϖ‖ ^ n`: `NormedField.exists_lt_norm_pow_of_forall_exists_one_lt_norm_lt`.
 
@@ -42,6 +43,7 @@ Finally, `NormedField.iSup_eNorm_eq_top` records that the extended norms of a no
 field have supremum `⊤`, `TauCeti.norm_sub_div_le_of_dist_inv_mul_le` turns a bound on the
 ratio `w⁻¹ * F` near `c⁻¹` into a relative error bound for `F - w / c`,
 `TauCeti.norm_pow_div_le_norm_inv` bounds `‖z ^ m / a‖` by `‖a⁻¹‖` when `‖z‖ ≤ 1`,
+`TauCeti.norm_div_sub_one_le` bounds `‖D / x - 1‖` by `(‖D - 1‖ + ‖x - 1‖) / (1 - ‖x - 1‖)`,
 `TauCeti.norm_zpow_le_max_of_norm_le` bounds `‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for
 `‖z₀‖ ≤ ‖z‖ ≤ ‖z₁‖` (`z₀ ≠ 0`) and `m : ℤ`, and
 `TauCeti.norm_inv_sub_inv_of_norm_eq_one` (with `b = 1` specialization
@@ -118,18 +120,18 @@ theorem exists_lt_norm_lt_of_isAlgClosed [IsAlgClosed 𝕜] {r s : ℝ} (hr₀ :
   exact ⟨d, (pow_lt_pow_iff_left₀ hr₀ (norm_nonneg d) hm₀).mp hm,
     (pow_lt_pow_iff_left₀ (norm_nonneg d) (hr₀.trans hlt.le) hm₀).mp hc⟩
 
-/-- **The norms of an algebraically closed nontrivially normed field contain a strictly decreasing
-sequence in any interval** `(r, s)` with `0 ≤ r < s`. -/
-theorem exists_strictAnti_norm_mem_Ioo_of_isAlgClosed [IsAlgClosed 𝕜] {r s : ℝ} (hr₀ : 0 ≤ r)
+/-- **The norms of a densely normed field contain a strictly decreasing sequence in any interval**
+`(r, s)` with `0 ≤ r < s`. -/
+theorem exists_strictAnti_norm_mem_Ioo (𝕜 : Type*) [DenselyNormedField 𝕜] {r s : ℝ} (hr₀ : 0 ≤ r)
     (hlt : r < s) : ∃ c : ℕ → 𝕜, StrictAnti (fun n ↦ ‖c n‖) ∧ ∀ n, ‖c n‖ ∈ Set.Ioo r s := by
   -- `next y` has norm strictly between `r` and `‖y‖` whenever `r < ‖y‖`
   have hnext (y : 𝕜) : ∃ z : 𝕜, r < ‖y‖ → r < ‖z‖ ∧ ‖z‖ < ‖y‖ := by
     by_cases hy : r < ‖y‖
-    · obtain ⟨z, hz⟩ := exists_lt_norm_lt_of_isAlgClosed 𝕜 hr₀ hy
+    · obtain ⟨z, hz⟩ := exists_lt_norm_lt 𝕜 hr₀ hy
       exact ⟨z, fun _ ↦ hz⟩
     · exact ⟨0, fun h ↦ (hy h).elim⟩
   choose next hnext using hnext
-  obtain ⟨c₀, hc₀⟩ := exists_lt_norm_lt_of_isAlgClosed 𝕜 hr₀ hlt
+  obtain ⟨c₀, hc₀⟩ := exists_lt_norm_lt 𝕜 hr₀ hlt
   have hmem (n : ℕ) : r < ‖next^[n] c₀‖ ∧ ‖next^[n] c₀‖ < s := by
     induction n with
     | zero => exact hc₀
@@ -138,6 +140,15 @@ theorem exists_strictAnti_norm_mem_Ioo_of_isAlgClosed [IsAlgClosed 𝕜] {r s : 
       exact ⟨(hnext _ ih.1).1, (hnext _ ih.1).2.trans ih.2⟩
   refine ⟨fun n ↦ next^[n] c₀, strictAnti_nat_of_succ_lt fun n ↦ ?_, hmem⟩
   simpa only [Function.iterate_succ_apply'] using (hnext _ (hmem n).1).2
+
+/-- **The norms of an algebraically closed nontrivially normed field contain a strictly decreasing
+sequence in any interval** `(r, s)` with `0 ≤ r < s`. -/
+theorem exists_strictAnti_norm_mem_Ioo_of_isAlgClosed [IsAlgClosed 𝕜] {r s : ℝ} (hr₀ : 0 ≤ r)
+    (hlt : r < s) : ∃ c : ℕ → 𝕜, StrictAnti (fun n ↦ ‖c n‖) ∧ ∀ n, ‖c n‖ ∈ Set.Ioo r s :=
+  let _ : DenselyNormedField 𝕜 :=
+    { (inferInstance : NormedField 𝕜) with
+      lt_norm_lt := fun _ _ ↦ exists_lt_norm_lt_of_isAlgClosed 𝕜 }
+  exists_strictAnti_norm_mem_Ioo 𝕜 hr₀ hlt
 
 /-- **If the norms of `𝕜` accumulate at `1`, some element of norm less than one has `n`-th power
 of norm above any `r < 1`**: for every `n` some `ϖ` with `0 < ‖ϖ‖ < 1` has `r < ‖ϖ‖ ^ n`. The
@@ -270,6 +281,19 @@ theorem norm_div_sub_div_le_of_one_le_norm {𝕜 : Type*} [NormedDivisionRing �
   refine (div_le_self (norm_nonneg _) ha).trans ((norm_sub_le _ _).trans ?_)
   rw [norm_mul]
   exact add_le_add le_rfl (mul_le_of_le_one_left (norm_nonneg _) hdc)
+
+/-- A quotient of two elements near `1` is near `1`: if `‖x - 1‖ < 1`, then
+`‖D / x - 1‖ ≤ (‖D - 1‖ + ‖x - 1‖) / (1 - ‖x - 1‖)`. -/
+theorem norm_div_sub_one_le {𝕜 : Type*} [NormedDivisionRing 𝕜] {x D : 𝕜} (hx : ‖x - 1‖ < 1) :
+    ‖D / x - 1‖ ≤ (‖D - 1‖ + ‖x - 1‖) / (1 - ‖x - 1‖) := by
+  have hx1 : 1 - ‖x - 1‖ ≤ ‖x‖ := by
+    have := norm_sub_norm_le (1 : 𝕜) x
+    rw [norm_one, norm_sub_rev] at this
+    linarith
+  have hx0 : 0 < ‖x‖ := by linarith
+  rw [div_sub_one (norm_pos_iff.1 hx0), norm_div]
+  refine div_le_div₀ (by positivity) ?_ (by linarith) hx1
+  linarith [norm_sub_le_norm_sub_add_norm_sub D 1 x, norm_sub_rev (1 : 𝕜) x]
 
 /-- In a normed division ring, if `z₀ ≠ 0` and `‖z₀‖ ≤ ‖z‖ ≤ ‖z₁‖`, then
 `‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for every integer `m`. -/

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.Ring
 
 /-!
 # Lowest `K`-type parameter combinatorics for discrete series
@@ -28,6 +30,8 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
 
 * `TauCeti.paramAddRho_def`, `TauCeti.lowestKType_def`: unfolding lemmas for `paramAddRho` and
   `lowestKType`.
+* `TauCeti.lowestKType_of_forall_eq`: for signs that are all equal, the lowest `K`-type is
+  `λ - ρ`.
 * `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestKType`,
   `TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType`: exact doubled identities for `paramAddRho`
   and `lowestKType` under injectivity and parity (`HasGap`).
@@ -37,6 +41,10 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
   parameter renumbers `λ + ρ` and the lowest `K`-type.
 * `TauCeti.lowestKType_congr_sign`: the lowest `K`-type at an index `a` depends on a signature
   only through the set of indices of the sign of `a`, so it is unchanged by a sign relabelling.
+* `TauCeti.two_mul_sum_lowestKType`: since the entries of `2ρ_r` sum to zero for a symmetric
+  relation (`TauCeti.sum_twoRhoOn_eq_zero`), the lowest `K`-type and `l / 2` have the same sum.
+* `TauCeti.lowestKType_two_mul_sub`: reflecting `l` to `2 c - l` reflects its lowest `K`-type to
+  `c - Λ`.
 * `TauCeti.neg_lowestKType_one`: `-(λ - ρ) = -(λ + ρ) + 2ρ` for the lowest `K`-type `λ - ρ` of the
   sign vector `1`.
 * `TauCeti.abs_lowestKType_le_abs_add`: `|lowestKType s l a| ≤ |l a| + 2 card n`.
@@ -47,6 +55,11 @@ Adapted from `New.paramAddRho`, `New.HCParam.lowestKType`, `New.two_mul_paramAdd
 `New.two_mul_lowestKType` (`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`) of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over
 `TauCeti.twoRhoOn` and `TauCeti.DiscreteSeries.HasGap`.
+
+`TauCeti.two_mul_sum_lowestKType` is adapted from `New.HCParam.HasGap.two_mul_sum_lowestKType` in
+`src/Lib/DiscreteSeries/Theta/CasimirComparison.lean` of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
+Apache 2.0).
 
 `TauCeti.DiscreteSeries.HasGap.le_abs_paramAddRho_sub` is adapted from a step of
 `New.norm_dsCoeff_sq_mul_det_pow_le_one`
@@ -85,6 +98,13 @@ theorem lowestKType_def {α : Type*} [DecidableEq α] (s : n → α) (l : n → 
     lowestKType s l a = paramAddRho l a - twoRhoOn l (fun i j ↦ s i = s j) a :=
   (rfl)
 
+/-- For a signature whose signs are all equal (the compact form), the lowest `K`-type is
+`λ - ρ = paramAddRho l - 2ρ`. -/
+theorem lowestKType_of_forall_eq {α : Type*} [DecidableEq α] {s : n → α} (hs : ∀ a b, s a = s b)
+    (l : n → ℤ) (a : n) :
+    lowestKType s l a = paramAddRho l a - twoRhoOn l (fun _ _ ↦ True) a := by
+  rw [lowestKType_def, twoRhoOn_congr_rel (r' := fun _ _ ↦ True) l fun b ↦ iff_true_intro (hs a b)]
+
 /-- When `l : n → ℤ` is injective and `Even (l a + Fintype.card n - 1)`, the division by `2` in
 `paramAddRho l a` is exact: `2 * paramAddRho l a = l a + twoRhoOn l (fun _ _ ↦ True) a`. -/
 theorem two_mul_paramAddRho {l : n → ℤ} (hl : Function.Injective l) (a : n)
@@ -122,7 +142,8 @@ theorem lowestKType_congr_sign {α β : Type*} [DecidableEq α] [DecidableEq β]
 theorem neg_lowestKType_one (l : n → ℤ) :
     -lowestKType (1 : n → ℤˣ) l = -paramAddRho l + twoRhoOn l fun _ _ ↦ True := by
   ext a
-  simp [lowestKType_def, sub_eq_neg_add, add_comm]
+  rw [Pi.neg_apply, Pi.add_apply, Pi.neg_apply,
+    lowestKType_of_forall_eq (s := (1 : n → ℤˣ)) (fun _ _ ↦ rfl) l a, neg_sub, sub_eq_neg_add]
 
 /-- Exact doubled identity for `lowestKType s l` on any `HasGap` parameter `(s, l)`. -/
 theorem DiscreteSeries.HasGap.two_mul_lowestKType {gap : ℕ} {s : n → ℤˣ} {l : n → ℤ}
@@ -181,5 +202,34 @@ theorem lowestKType_comp_equiv {α : Type*} [DecidableEq α] (s : n → α) (l :
       fun c _ ↦ e.surjective c, Function.comp_apply]
 
 end Reindex
+
+/-- For an injective `l` with entries of the parity of `card n - 1`, the lowest `K`-type and
+`l / 2` have the same sum of entries: `2 ∑ Λ_a = ∑ l_a`. -/
+theorem two_mul_sum_lowestKType {α : Type*} [DecidableEq α] (s : n → α) {l : n → ℤ}
+    (hl : l.Injective) (hpar : ∀ a, Even (l a + Fintype.card n - 1)) :
+    2 * ∑ a, lowestKType s l a = ∑ a, l a := by
+  have h₀ := sum_twoRhoOn_eq_zero l (fun _ _ : n ↦ True) fun _ _ _ ↦ trivial
+  have h₁ := sum_twoRhoOn_eq_zero l (fun i j ↦ s i = s j) fun _ _ h ↦ h.symm
+  rw [mul_sum, sum_congr rfl fun a _ ↦ two_mul_lowestKType s hl a (hpar a), sum_sub_distrib,
+    sum_add_distrib, ← mul_sum, h₀, h₁]
+  ring
+
+/-- Reflecting an injective `l` to `2 c - l` reflects its lowest `K`-type `Λ` to `c - Λ` at every
+index `a` where `l a` has the parity of `card n - 1`. -/
+theorem lowestKType_two_mul_sub {α : Type*} [DecidableEq α] (s : n → α) {l : n → ℤ}
+    (hl : l.Injective) (c : ℤ) (a : n) (hpar : Even (l a + Fintype.card n - 1)) :
+    lowestKType s (fun i ↦ 2 * c - l i) a = c - lowestKType s l a := by
+  have hl' : (fun i ↦ 2 * c - l i).Injective := fun i j h ↦ hl (by simpa using h)
+  have hpar' : Even (2 * c - l a + Fintype.card n - 1) := by
+    obtain ⟨k, hk⟩ := hpar
+    exact ⟨c - l a + k, by omega⟩
+  have hrho (r : n → n → Prop) [DecidableRel r] :
+      twoRhoOn (fun i ↦ 2 * c - l i) r a = -twoRhoOn l r a := by
+    rw [← twoRhoOn_neg]
+    exact twoRhoOn_eq_of_lt_iff (fun b _ ↦ by simp) (fun b _ ↦ by simp)
+  have h₁ := two_mul_lowestKType s hl' a hpar'
+  have h₂ := two_mul_lowestKType s hl a hpar
+  rw [hrho, hrho] at h₁
+  omega
 
 end TauCeti

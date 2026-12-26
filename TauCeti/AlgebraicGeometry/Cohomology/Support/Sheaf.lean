@@ -185,7 +185,7 @@ def toSheafSupportedSubsheafIso (M : X.Modules) :
     have (W : X.Opensᵒᵖ) :
         IsIso (((sheafToPresheaf _ _).map (Sheaf.supportedSectionsLift ψ h)).app W) := by
       refine (ConcreteCategory.isIso_iff_bijective _).2
-        ⟨fun a b hab ↦ supportedKernelι_app_injective M _ W.unop
+        ⟨fun a b hab ↦ Hom.app_injective_of_mono (M.supportedKernelι _) W.unop
           ((hval W a).symm.trans (congr(Subtype.val $hab).trans (hval W b))), fun ⟨t, ht⟩ ↦ ?_⟩
       obtain ⟨s, hs⟩ := mem_range_supportedSubsheafι_app_app_iff.2
         ((Sheaf.mem_supportedSections_iff _).1 ht)
@@ -206,7 +206,7 @@ variable (Z) in
 def supportedSubsheafGlobalSectionsLinearEquiv (M : X.Modules) :
     Γ((supportedSubsheafFunctor Z).obj M, ⊤) ≃ₗ[Γ(X, ⊤)] M.sectionsWithSupport Z :=
   (LinearEquiv.ofInjective (Hom.appₗ ((supportedSubsheafι Z).app M) ⊤)
-      (by rw [Hom.coe_appₗ]; exact supportedKernelι_app_injective M _ ⊤)).trans
+      (by rw [Hom.coe_appₗ]; exact Hom.app_injective_of_mono (M.supportedKernelι _) ⊤)).trans
     (LinearEquiv.ofEq _ _ (by
       ext s
       rw [LinearMap.mem_range, M.mem_sectionsWithSupport_iff Z]

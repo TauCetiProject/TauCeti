@@ -146,7 +146,6 @@ theorem IsExtreme.eq_setOf_active [Finite ι] (g : ι → (V →ᵃ[ℝ] ℝ)) {
   classical
   let := Fintype.ofFinite ι
   obtain ⟨p, hp, hpoint⟩ := hconv.exists_mem_zero_iff_forall hne g
-    (fun j x hx => hF.subset hx j)
   let I := Finset.univ.filter (fun j => g j p = 0)
   refine ⟨I, Set.ext fun x => ⟨?_, ?_⟩⟩
   · intro hx

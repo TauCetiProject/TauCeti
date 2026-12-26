@@ -24,6 +24,8 @@ For a point `x : σ → R` of a normed commutative ring with `‖1‖ = 1` and a
   at most its weight `cᵗ`.
 * `Finsupp.norm_mul_prod_pow_le`: the bound `‖b xᵗ‖ ≤ ‖b‖ cᵗ` for a monomial with a coefficient,
   with no condition on `‖1‖`.
+* `Finsupp.norm_mul_prod_pow_le_mul_pow`: the bound `‖b xᵗ‖ ≤ ‖b‖ B ^ N` when every `‖xᵢ‖` is at
+  most `B`, where `B ≥ 1`, and `t` has degree at most `N`.
 * `Finsupp.norm_prod_pow_le_of_ne_zero` and `Finsupp.norm_prod_pow_smul_le`: the same bound with
   no condition on `‖1‖`, for a nonconstant monomial, and for the monomial acting on a vector of a
   module with a bounded scalar action, where the constant monomial acts as the identity.
@@ -53,6 +55,15 @@ theorem norm_mul_prod_pow_le {σ R : Type*} [SeminormedCommRing R] {x : σ → R
   exact (Finset.norm_mul_prod_pow_le t.support x t b).trans <| mul_le_mul_of_nonneg_left
     (Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦
       pow_le_pow_left₀ (norm_nonneg _) (hx i) _) (norm_nonneg _)
+
+/-- If every coordinate of `x` has norm at most `B`, where `B ≥ 1`, then a monomial `b xᵗ` of degree
+at most `N` has norm at most `‖b‖ B ^ N`, with no condition on `‖1‖`. -/
+theorem norm_mul_prod_pow_le_mul_pow {σ R : Type*} [SeminormedCommRing R] {x : σ → R} {B : ℝ}
+    (hB : 1 ≤ B) (hx : ∀ i, ‖x i‖ ≤ B) {t : σ →₀ ℕ} {N : ℕ} (ht : (t.sum fun _ e ↦ e) ≤ N)
+    (b : R) : ‖b * t.prod (x · ^ ·)‖ ≤ ‖b‖ * B ^ N := by
+  refine (norm_mul_prod_pow_le hx t b).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+  rw [Finsupp.prod, Finset.prod_pow_eq_pow_sum]
+  exact pow_le_pow_right₀ hB ht
 
 /-- On the closed polydisc `‖xᵢ‖ ≤ cᵢ`, a nonconstant monomial `xᵗ` has norm at most `cᵗ`, with
 no condition on `‖1‖`: every factor `xᵢ ^ tᵢ` of the product over the support of `t` has a

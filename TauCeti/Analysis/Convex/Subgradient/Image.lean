@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -79,6 +79,10 @@ therefore remain inside `ball x₀ δ`.
 * `TauCeti.differentiableAt_toReal_iff_subsingleton_subdifferential` — **Rockafellar's
   differentiability criterion**: on `D`, `(f ·).toReal` is differentiable at `x` if and only if
   `(subdifferential (innerₗ E) f x).Subsingleton`;
+* `TauCeti.hasGradientAt_toReal_iff_subdifferential_eq_singleton` and
+  `TauCeti.differentiableAt_toReal_iff_exists_subdifferential_eq_singleton` — on `D`,
+  `(f ·).toReal` has gradient `y` at `x` if and only if `y` is the only subgradient of `f` at `x`,
+  and is differentiable at `x` if and only if `f` has exactly one subgradient there;
 * `TauCeti.nonempty_subdifferential_of_tendsto` — a limit point of a sequence with uniformly
   bounded subgradients has a subgradient if the function is lower semicontinuous and finite there;
 * `TauCeti.interior_nonempty_of_forall_norm_le_of_mem_subdifferential` — a nonempty effective
@@ -307,6 +311,36 @@ theorem differentiableAt_toReal_iff_subsingleton_subdifferential {x : E}
     exact hz.choose_spec
   exact (hasGradientAt_toReal_of_continuousAt_subgradient
     (continuousAt_of_subsingleton_subdifferential hf hbot hx hsub hT) hT).differentiableAt
+
+/-- **The gradient is the only subgradient.** Let `f : E → EReal` have convex real epigraph and
+never take the value `⊥` on a finite-dimensional real inner product space `E`. At an interior point
+`x` of `{x | f x ≠ ⊤}`, the real representative `x' ↦ (f x').toReal` has gradient `y` if and only
+if the subdifferential `subdifferential (innerₗ E) f x` is `{y}`. -/
+theorem hasGradientAt_toReal_iff_subdifferential_eq_singleton {x y : E}
+    (hx : x ∈ interior {x | f x ≠ ⊤}) :
+    HasGradientAt (fun x' => (f x').toReal) y x ↔ subdifferential (innerₗ E) f x = {y} := by
+  constructor
+  · intro h
+    have hmem := gradient_toReal_mem_subdifferential hf hbot (interior_subset hx) h.differentiableAt
+    rw [h.gradient] at hmem
+    exact ((differentiableAt_toReal_iff_subsingleton_subdifferential hf hbot hx).1
+      h.differentiableAt).eq_singleton_of_mem hmem
+  · intro h
+    have hsub : (subdifferential (innerₗ E) f x).Subsingleton := h ▸ subsingleton_singleton
+    exact hasGradientAt_toReal_of_mem_subdifferential (h ▸ mem_singleton y)
+      (mem_interior_iff_mem_nhds.1 hx)
+      ((differentiableAt_toReal_iff_subsingleton_subdifferential hf hbot hx).2 hsub)
+
+/-- **Differentiability is a singleton subdifferential.** Let `f : E → EReal` have convex real
+epigraph and never take the value `⊥` on a finite-dimensional real inner product space `E`. At an
+interior point `x` of `{x | f x ≠ ⊤}`, the real representative `x' ↦ (f x').toReal` is
+differentiable if and only if `f` has exactly one subgradient at `x`. -/
+theorem differentiableAt_toReal_iff_exists_subdifferential_eq_singleton {x : E}
+    (hx : x ∈ interior {x | f x ≠ ⊤}) :
+    DifferentiableAt ℝ (fun x' => (f x').toReal) x ↔
+      ∃ y, subdifferential (innerₗ E) f x = {y} := by
+  simp only [← hasGradientAt_toReal_iff_subdifferential_eq_singleton hf hbot hx]
+  exact ⟨fun h => ⟨_, h.hasGradientAt⟩, fun ⟨_, h⟩ => h.differentiableAt⟩
 
 omit hf in
 open Filter Topology RealInnerProductSpace in

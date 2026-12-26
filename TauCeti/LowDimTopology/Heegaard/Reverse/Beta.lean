@@ -191,6 +191,20 @@ theorem reverseBeta_reverseBeta : H.reverseBeta.reverseBeta = H := by
   obtain ⟨_, _, _, b, _, _, _, bl, br, _, _, _, _⟩ := H
   simp [reverseBeta, Function.comp_def]
 
+variable {H} in
+/-- Regions of a common component of `Σ - α` stay so when the `β`-curves are reversed. -/
+theorem SameAlphaComponent.reverseBeta {r r' : Region} (h : H.SameAlphaComponent r r') :
+    H.reverseBeta.SameAlphaComponent r r' := by
+  refine h.map (f := id) fun p => ?_
+  simpa using (H.reverseBeta.sameAlphaComponent_betaLeft_betaRight (H.betaNext p)).symm
+
+variable {H} in
+/-- The components of `Σ - α` do not depend on the orientations of the `β`-curves. -/
+@[simp]
+theorem sameAlphaComponent_reverseBeta_iff {r r' : Region} :
+    H.reverseBeta.SameAlphaComponent r r' ↔ H.SameAlphaComponent r r' :=
+  ⟨fun h => by simpa using h.reverseBeta, fun h => h.reverseBeta⟩
+
 /-! ### Generators -/
 
 /-- **The generators of the reversed diagram** are those of the original one: the curve labels of

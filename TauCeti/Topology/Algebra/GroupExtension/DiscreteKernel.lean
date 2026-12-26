@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Algebra.GroupExtension.CohomFp
+import TauCeti.Topology.Algebra.Group.Covering
 
 /-!
 # Continuous `H²` classifies extensions of nonarchimedean groups with discrete kernel
@@ -94,13 +95,7 @@ theorem exists_isOpen_injOn_rightHom (hinl : IsEmbedding S.inl) :
   have hdisc : IsDiscrete (S.rightHom.ker : Set E) := by
     rw [← S.range_inl_eq_ker_rightHom, MonoidHom.coe_range, isDiscrete_iff_discreteTopology]
     exact hinl.toHomeomorph.discreteTopology
-  obtain ⟨U, hU, -, hUS⟩ := IsDiscrete.exists_nhds_eq_one_of_image_mulLeft_inter_nonempty _ hdisc
-  refine ⟨interior U, isOpen_interior, mem_interior_iff_mem_nhds.2 hU, fun x hx y hy hxy => ?_⟩
-  -- `y * x⁻¹` lies in the kernel and translates `x ∈ U` to `y ∈ U`
-  have h1 : y * x⁻¹ = 1 :=
-    hUS _ (by rw [MonoidHom.mem_ker, map_mul, map_inv, hxy, mul_inv_cancel])
-      ⟨y, ⟨x, interior_subset hx, inv_mul_cancel_right y x⟩, interior_subset hy⟩
-  exact (mul_inv_eq_one.1 h1).symm
+  exact S.rightHom.isLocallyInjective_of_isDiscrete_ker hdisc 1
 
 /-- **An extension of a nonarchimedean group with discrete kernel and open projection has a
 continuous normalized section.** The inclusion of the discrete group `M` is assumed to be an

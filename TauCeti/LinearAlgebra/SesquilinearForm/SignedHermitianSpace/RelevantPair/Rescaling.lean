@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.RelevantPair.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.SkewHermitian
+import TauCeti.Algebra.Ring.Hom
 
 /-!
 # Rescaling relevant pairs of hermitian spaces

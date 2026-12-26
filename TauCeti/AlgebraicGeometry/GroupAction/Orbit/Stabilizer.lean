@@ -23,11 +23,12 @@ theorem, so its orbit projections are smooth. The target here is the locally clo
 rather than the possibly larger ambient scheme.
 
 The actual relation over the orbit is `G × Stab(x) ≅ G ×_O G`, with maps
-`(g,h) ↦ g` and `(g,h) ↦ gh`. It is obtained from `stabilizer.isPullback_rightMul` by
-cancelling the orbit immersion. The projection from this product is smooth when the
-stabilizer is; smoothness descends along the faithfully flat orbit projection. Conversely,
-the stabilizer is the fibre over the base point. All these squares are scheme-theoretic,
-so the criterion retains infinitesimal stabilizers in positive characteristic.
+`(g,h) ↦ g` and `(g,h) ↦ gh`. It is obtained from
+`stabilizer.isPullback_rightTranslationAlong_incl` by cancelling the orbit immersion. The projection
+from this product is smooth when the stabilizer is; smoothness descends along the faithfully flat
+orbit projection. Conversely, the stabilizer is the fibre over the base point. All these squares
+are scheme-theoretic, so the criterion retains infinitesimal stabilizers in positive
+characteristic.
 
 ## References
 
@@ -50,18 +51,15 @@ variable {k : Type u} [Field k]
 
 /-- The kernel pair of the orbit projection is right multiplication by the
 scheme-theoretic stabilizer, on arbitrary test schemes. -/
-theorem isPullback_toOrbit_rightMul :
-    IsPullback (fst G (stabilizer G x)).left (stabilizer.rightMul G x).left
+theorem isPullback_toOrbit_rightTranslationAlong_incl :
+    IsPullback (fst G (stabilizer G x)).left (rightTranslationAlong (stabilizer.incl G x)).left
       (toOrbit G x) (toOrbit G x) := by
-  have h := stabilizer.isPullback_rightMul G x
-  have h' := PullbackCone.isLimitOfFactors _ _ (orbitInclusion G x)
-    (orbitProjection G x) (orbitProjection G x)
-    (orbitProjection_inclusion G x) (orbitProjection_inclusion G x) h.cone h.isLimit
-  have hh : IsPullback (fst G (stabilizer G x)) (stabilizer.rightMul G x)
-      (orbitProjection G x) (orbitProjection G x) :=
-    IsPullback.of_isLimit' ⟨(cancel_mono (orbitInclusion G x)).mp (by
-      simpa only [Category.assoc, orbitProjection_inclusion] using h.w)⟩ h'
-  simpa only [Over.forget_map, orbitProjection_left] using hh.map (Over.forget _)
+  have h : IsKernelPair (orbitProjection G x ≫ orbitInclusion G x) (fst G (stabilizer G x))
+      (rightTranslationAlong (stabilizer.incl G x)) := by
+    simpa only [orbitProjection_inclusion] using
+      stabilizer.isPullback_rightTranslationAlong_incl G x
+  simpa only [Over.forget_map, orbitProjection_left] using
+    (IsKernelPair.cancel_right_of_mono h).map (Over.forget _)
 
 /-- The fibre of the orbit projection over its base point is the actual stabilizer. -/
 theorem isPullback_toOrbit_stabilizer :
@@ -97,7 +95,7 @@ theorem smooth_toOrbit_iff [Flat (toOrbit G x)] :
     rw [Over.fst_left]
     infer_instance
   exact MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact
-    (isPullback_toOrbit_rightMul G x) hp
+    (isPullback_toOrbit_rightTranslationAlong_incl G x) hp
 
 /-- Over any field of characteristic zero, orbit projections for affine finite-type groups are
 smooth. No algebraic closedness, connectedness or reducedness hypothesis on the acting group is
