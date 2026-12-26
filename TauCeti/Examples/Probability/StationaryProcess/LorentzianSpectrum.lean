@@ -88,20 +88,11 @@ theorem autocov_expLp_cauchyMeasure (α : ℝ≥0) :
     autocov (fun t : ℝ ↦ (cauchyMeasure 0 (α / (2 * NNReal.pi))).expLp (2 * π * t)) =
       fun τ ↦ (Real.exp (-(α * |τ|)) : ℂ) := by
   funext τ
-  have h := Probability.charFun_cauchyMeasure 0 (α / (2 * NNReal.pi)) (2 * π * τ)
-  rw [charFun_apply_real] at h
-  rw [autocov_def, Measure.inner_expLp_two_pi_mul, sub_zero]
-  convert h using 1
-  · refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
-    dsimp only
-    congr 1
-    push_cast
-    ring
-  · rw [abs_mul, abs_of_pos Real.two_pi_pos]
-    push_cast
-    simp only [mul_zero, zero_mul, zero_sub, NNReal.coe_real_pi]
-    congr 1
-    field_simp
+  rw [autocov_def, Measure.inner_expLp_expLp, mul_zero, sub_zero, Probability.charFun_cauchyMeasure,
+    abs_mul, abs_of_pos Real.two_pi_pos, ofReal_zero, mul_zero, zero_mul, zero_sub, ofReal_exp]
+  congr 1
+  push_cast [NNReal.coe_real_pi]
+  field_simp
 
 -- The hypotheses of the two theorems above are satisfied by this family, with `σ = 1`.
 example {α : ℝ≥0} (hα : 0 < α) (ξ : ℝ) :

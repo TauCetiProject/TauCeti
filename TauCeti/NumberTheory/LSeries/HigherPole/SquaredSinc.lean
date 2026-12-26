@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convolution
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Hat
+import TauCeti.Analysis.SpecialFunctions.Integrability.Hat
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Fejer
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
@@ -69,7 +70,6 @@ controlled by boundary values of a Laplace transform on a compact segment only.
   `1 - 2 / (π λ h)`.
 * `tendsto_integral_squaredSinc_smul`: the kernel is an approximate identity: its averages of a
   bounded function continuous at the origin tend to the value there as `λ → ∞`.
-* `integrable_triangle`: the triangle `max 0 (1 - |y| / L)` is integrable for `L > 0`.
 * `fourier_triangle`: Mathlib's Fourier transform `𝓕` of the triangle `max 0 (1 - |y| / (2λ))` is
   `2π K_λ(2π ·)`.
 * `integral_exp_mul_I_mul_squaredSinc`: `∫ v, e^{i t v} K_λ(v) dv = max 0 (1 - |t| / (2λ))`.
@@ -397,13 +397,6 @@ theorem fourierIntegral_probChar_triangle (hell : 0 ≤ ell) (t : ℝ) :
   push_cast
   ring
 
-/-- The triangle `max 0 (1 - |y| / L)` of positive width `L` is integrable. -/
-theorem integrable_triangle {L : ℝ} (hL : 0 < L) :
-    Integrable fun y : ℝ ↦ max 0 (1 - |y| / L) :=
-  Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
-    HasCompactSupport.intro (isCompact_Icc (a := -L) (b := L)) fun _ hy ↦
-      max_zero_one_sub_abs_div_eq_zero_of_le hL (not_le.1 fun h ↦ hy (abs_le.1 h)).le
-
 /-- **The Fourier transform of the clipped triangle.** For `λ ≥ 0`, in Mathlib's normalisation
 `𝓕 f ξ = ∫ y, e^(-2π i y ξ) f y`, the triangle `max 0 (1 - |y| / (2λ))` has Fourier transform
 `2π K_λ(2π ξ)`. This is `fourierIntegral_probChar_triangle` at `t = 2π ξ`. At `λ = 0` the
@@ -444,7 +437,7 @@ theorem integral_exp_mul_I_mul_squaredSinc (hell : 0 < ell) (t : ℝ) :
       ((max 0 (1 - |t| / (2 * ell)) : ℝ) : ℂ) := by
   set f : ℝ → ℂ := fun y ↦ ((max 0 (1 - |y| / (2 * ell)) : ℝ) : ℂ)
   have hfc : Continuous f := by fun_prop
-  have hfi : Integrable f := (integrable_triangle (by positivity)).ofReal
+  have hfi : Integrable f := (integrable_max_zero_one_sub_abs_div (by positivity)).ofReal
   have hFf : 𝓕 f = fun ξ ↦ ((2 * π * squaredSinc ell (2 * π * ξ) : ℝ) : ℂ) :=
     funext (fourier_triangle hell.le)
   have hFi : Integrable (𝓕 f) := by

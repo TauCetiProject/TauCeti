@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.StationaryProcess.SpectralMeasure
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
 import TauCeti.Analysis.Fourier.PeriodicSinc
+import TauCeti.Analysis.SpecialFunctions.Integrability.Hat
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
@@ -256,7 +257,7 @@ theorem periodogram_eq_fourier (hX : IsInnerStationary ℂ X) (hc : ContinuousAt
       𝓕 (fun τ : ℝ ↦ ((max 0 (1 - |τ| / T) : ℝ) : ℂ) * autocov X τ) ξ := by
   set w : ℝ → ℂ := fun τ ↦ ((max 0 (1 - |τ| / T) : ℝ) : ℂ)
   have hwc : Continuous w := by fun_prop
-  have hwi : Integrable w := (integrable_triangle hT).ofReal
+  have hwi : Integrable w := (integrable_max_zero_one_sub_abs_div hT).ofReal
   -- The Fejér kernel is the Fourier transform of the triangle.
   have hK (η : ℝ) : (squaredSinc (π * T) (η - ξ) : ℂ) =
       ∫ τ : ℝ, cexp (↑(-2 * π * τ * (ξ - η)) * I) • w τ := by
