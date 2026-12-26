@@ -25,6 +25,9 @@ uniform convergence. In particular, maps on `ℝ × α` that converge at the rat
 `s → +∞` and `C e^{κ s}` as `s → -∞`, `κ > 0`, converge uniformly in the second variable
 (`TauCeti.tendstoUniformly_ends_of_exp`), and uniformly on any set of values of the second
 variable at whose points they converge at these rates (`TauCeti.tendstoUniformlyOn_ends_of_exp`).
+
+The distance to the limit may also be bounded by a multiple of that of another uniformly convergent
+family (`TendstoUniformlyOn.of_dist_le_mul_dist`, `TendstoUniformlyOn.of_norm_sub_le_mul_norm_sub`).
 -/
 
 public section
@@ -51,6 +54,33 @@ theorem tendstoUniformly_of_eventually_norm_sub_le {ι α β : Type*} [Seminorme
   tendstoUniformly_of_eventually_dist_le hr (h.mono fun _ hi a ↦ by
     rw [dist_comm, dist_eq_norm]
     exact hi a)
+
+/-- **Uniform convergence by comparison.** If `G` converges uniformly to `g` on `s` and, eventually
+along `l`, the distance from `F i` to `f` on `s` is at most `K` times that from `G i` to `g`, then
+`F` converges uniformly to `f` on `s`. -/
+theorem _root_.TendstoUniformlyOn.of_dist_le_mul_dist {ι α β γ : Type*} [PseudoMetricSpace β]
+    [PseudoMetricSpace γ] {l : Filter ι} {s : Set α} {F : ι → α → β} {f : α → β} {G : ι → α → γ}
+    {g : α → γ} {K : ℝ} (h : TendstoUniformlyOn G g l s)
+    (hle : ∀ᶠ i in l, ∀ a ∈ s, dist (F i a) (f a) ≤ K * dist (G i a) (g a)) :
+    TendstoUniformlyOn F f l s := by
+  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+  have hK : 0 < max K 1 := lt_max_of_lt_right one_pos
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h _ (div_pos hε hK), hle] with i hi hi' a ha
+  rw [dist_comm]
+  refine (hi' a ha).trans_lt ?_
+  calc K * dist (G i a) (g a) ≤ max K 1 * dist (G i a) (g a) := by gcongr; exact le_max_left _ _
+    _ < ε := by simpa [dist_comm, lt_div_iff₀' hK] using hi a ha
+
+/-- **Uniform convergence by comparison, in seminormed commutative groups.** If `G` converges
+uniformly to `g` on `s` and, eventually along `l`, `‖F i a - f a‖ ≤ K * ‖G i a - g a‖` on `s`, then
+`F` converges uniformly to `f` on `s`. -/
+theorem _root_.TendstoUniformlyOn.of_norm_sub_le_mul_norm_sub {ι α β γ : Type*}
+    [SeminormedAddCommGroup β] [SeminormedAddCommGroup γ] {l : Filter ι} {s : Set α}
+    {F : ι → α → β} {f : α → β} {G : ι → α → γ} {g : α → γ} {K : ℝ}
+    (h : TendstoUniformlyOn G g l s)
+    (hle : ∀ᶠ i in l, ∀ a ∈ s, ‖F i a - f a‖ ≤ K * ‖G i a - g a‖) :
+    TendstoUniformlyOn F f l s :=
+  h.of_dist_le_mul_dist (by simpa only [dist_eq_norm] using hle)
 
 /-- **Uniform convergence at the ends at an exponential rate.** Maps `u` and `du` on `ℝ × α` that
 converge to `x` and `L` at the rate `C e^{-κ s}` as `s → +∞`, and maps `v` and `dv` that converge

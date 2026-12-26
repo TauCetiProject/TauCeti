@@ -7,7 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Tensor-product basis coordinates
@@ -41,9 +45,18 @@ consists of pure tensors.
   when it kills every coordinate.
 * `Module.Basis.mem_range_lTensor_subtype_iff`: an element of `M ⊗ N` lies in `M ⊗ W` exactly
   when its coordinates in a basis of `M` lie in `W`.
+* `Module.Basis.mem_span_rTensor_of_forall_rTensor_coord_mem`: for a basis of `B` over `A`, an
+  element of `B ⊗[R] M` whose coordinates in `A ⊗[R] M` lie in a submodule `W` lies in the span of
+  the image of `W`.
+* `TauCeti.exists_basis_forall_eq_one_tmul`: a scalar extension to a division ring has a basis
+  of elements `1 ⊗ m`.
 * `TensorProduct.forall_lTensor_eq_zero_iff_mem_range`: for projective `M`, the common kernel of
   the maps `1 ⊗ f_j` is `M ⊗ ⋂ ker f_j`.
 * `Module.Basis.baseChange_reindex`: scalar extension of a basis commutes with reindexing it.
+* `Module.Basis.baseChange_prod`: scalar extension of a product basis is transported to
+  the product of the scalar-extended bases by `TensorProduct.prodRight`.
+* `Module.Basis.baseChange_tensorProduct`: scalar extension of a tensor product basis is
+  transported to the tensor product of the scalar-extended bases.
 * `Module.Basis.baseChange_repr_tmul_basis`, `Module.Basis.baseChange_repr_tmul_eq_smul_mapRange`,
   `Module.Basis.baseChange_repr_one_tmul`, `Module.Basis.baseChange_equivFun_one_tmul`,
   `Module.Basis.baseChange_equivFun_symm_algebraMap`, and
@@ -210,6 +223,34 @@ theorem coord_tensorProduct {ι κ : Type*} (b : Basis ι R M) (c : Basis κ R N
   ext m n
   simp [mul_comm]
 
+/-- Let `B` be an algebra over an `R`-algebra `A` with an `A`-basis `e`. If the coordinates in
+`A ⊗[R] M` of an element `y` of `B ⊗[R] M` lie in an `A`-submodule `W`, then `y` is a
+`B`-linear combination of images of elements of `W`. -/
+theorem mem_span_rTensor_of_forall_rTensor_coord_mem {R A B M ι : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B] [Algebra A B]
+    [IsScalarTower R A B] [AddCommMonoid M] [Module R M] (e : Module.Basis ι A B)
+    {W : Submodule A (A ⊗[R] M)} {y : B ⊗[R] M}
+    (hy : ∀ i, AlgebraTensorModule.rTensor R M (e.coord i) y ∈ W) :
+    y ∈ Submodule.span B ((IsScalarTower.toAlgHom R A B).toLinearMap.rTensor M '' W) := by
+  classical
+  let κ := AlgebraTensorModule.cancelBaseChange R A B B M
+  -- The coordinates of `κ x` are those of `x` as an element of `B ⊗[A] (A ⊗[R] M)`.
+  have hκ (i : ι) (x : B ⊗[A] (A ⊗[R] M)) :
+      AlgebraTensorModule.rTensor R M (e.coord i) (κ x) = equivFinsuppOfBasisLeft e x i := by
+    induction x with
+    | add x y hx hy => simp only [map_add, add_apply, hx, hy]
+    | tmul b z =>
+      rw [equivFinsuppOfBasisLeft_apply_tmul_apply]
+      induction z with
+      | add x y hx hy => simp only [tmul_add, map_add, smul_add, hx, hy]
+      | tmul a m => simp [κ, smul_tmul', mul_comm]
+  rw [← Submodule.map_cancelBaseChange_baseChange]
+  refine ⟨κ.symm y, ?_, κ.apply_symm_apply y⟩
+  obtain ⟨x, hx⟩ := (e.mem_range_lTensor_subtype_iff W (κ.symm y)).2 fun i ↦ by
+    rw [← hκ, κ.apply_symm_apply]
+    exact hy i
+  exact ⟨x, hx⟩
+
 section DualBasis
 
 variable {ι κ : Type*} [Finite ι] [DecidableEq ι] [Finite κ] [DecidableEq κ]
@@ -281,6 +322,21 @@ theorem forall_lTensor_eq_zero_iff_mem_range [Module.Projective R M] (f : ι →
 
 end TensorProduct
 
+namespace TauCeti
+
+/-- **The scalar extension of a module to a division ring `K` has a basis of elements `1 ⊗ m`**,
+since these elements span it. -/
+theorem exists_basis_forall_eq_one_tmul (R K M : Type*) [CommSemiring R] [DivisionRing K]
+    [Algebra R K] [AddCommMonoid M] [Module R M] :
+    ∃ (s : Set (K ⊗[R] M)) (b : Module.Basis s K (K ⊗[R] M)), ∀ i, ∃ m : M, b i = 1 ⊗ₜ m := by
+  let := Module.addCommMonoidToAddCommGroup K (M := K ⊗[R] M)
+  have hspan := (span_one_tmul_eq_top (R := R) (A := K) (X := (id : M → M))
+    (by rw [Set.range_id, Submodule.span_univ])).ge
+  exact ⟨_, .ofSpan hspan, fun i ↦
+    (Module.Basis.ofSpan_subset hspan ⟨i, rfl⟩).imp fun _ ↦ Eq.symm⟩
+
+end TauCeti
+
 namespace Submodule
 
 variable {R M N : Type*} [CommSemiring R]
@@ -332,6 +388,24 @@ variable {T : Type w} [Semiring T] [Algebra R T]
 theorem baseChange_reindex {ι' : Type*} (b : Basis ι R M) (e : ι ≃ ι') :
     (b.reindex e).baseChange S = (b.baseChange S).reindex e :=
   eq_of_apply_eq fun i => by simp
+
+/-- Scalar extension of a product basis is transported to the product of the extended bases
+by the tensor-product distributivity equivalence. -/
+theorem baseChange_prod {κ N : Type*} [AddCommMonoid N] [Module R N]
+    (b : Basis ι R M) (c : Basis κ R N) :
+    ((b.prod c).baseChange S).map (TensorProduct.prodRight R S S M N) =
+      (b.baseChange S).prod (c.baseChange S) := by
+  ext i <;> cases i <;> simp
+
+/-- Scalar extension of a tensor product basis is transported to the tensor product of the
+extended bases by the canonical distributivity equivalence. -/
+theorem baseChange_tensorProduct {A κ N : Type*} [CommSemiring A] [Algebra R A]
+    [AddCommMonoid N] [Module R N] (b : Basis ι R M) (c : Basis κ R N) :
+    ((b.tensorProduct c).baseChange A).map (AlgebraTensorModule.distribBaseChange R A M N) =
+      (b.baseChange A).tensorProduct (c.baseChange A) := by
+  apply Basis.eq_of_apply_eq
+  rintro ⟨i, j⟩
+  simp [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul]
 
 /-- In a base-changed basis, the coordinate vector of `s ⊗ₜ b i` is `Finsupp.single i s`. -/
 theorem baseChange_repr_tmul_basis (b : Basis ι R M) (s : S) (i : ι) :

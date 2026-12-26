@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Algebra.Group.Quotient
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Selection
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Quotient
@@ -17,8 +16,6 @@ import TauCeti.Topology.Algebra.GroupAction.Quotient
 /-!
 # Borel sections and measurable embeddings of orbit maps
 
-`IsOpenQuotientMap.measurableEmbedding_of_injective` applies to continuous injections
-from open quotients of Polish spaces into Hausdorff spaces.
 For a Polish group and a continuous orbit map,
 `MulAction.measurableEmbedding_ofQuotientStabilizer` gives a measurable embedding
 from the quotient by the stabilizer into the ambient Hausdorff space.
@@ -27,8 +24,8 @@ Both spaces carry their Borel σ-algebras.
 Let a Polish group act on a Hausdorff space. The group is Hausdorff,
 and the ambient space can carry any σ-algebra that contains its open sets. A continuous
 orbit map admits a Borel section even if the orbit is not closed.
-We restrict the orbit map to a Borel set of representatives for the
-quotient by the stabilizer and invert this measurable embedding.
+To obtain the section, invert the measurable embedding of the stabilizer quotient
+on the orbit. Then apply a Borel section of the quotient map.
 The group topology makes the quotient map open. Continuity of the orbit
 map alone need not give a Borel orbit.
 -/
@@ -36,35 +33,6 @@ map alone need not give a Borel orbit.
 public section
 
 open Set Topology MulAction
-
-/-- A continuous injection from an open quotient of a Polish space into a Hausdorff
-space is a measurable embedding for the Borel measurable spaces. -/
-theorem IsOpenQuotientMap.measurableEmbedding_of_injective
-    {E Z X : Type*} [TopologicalSpace E] [PolishSpace E] [TopologicalSpace Z]
-    [MeasurableSpace Z] [BorelSpace Z] [TopologicalSpace X] [T2Space X]
-    [MeasurableSpace X] [BorelSpace X] {q : E → Z} (hq : IsOpenQuotientMap q)
-    {f : Z → X} (hf : Continuous f) (hi : Function.Injective f) : MeasurableEmbedding f := by
-  have := T2Space.of_injective_continuous hi hf
-  let _ : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
-  obtain ⟨r, hr, hri⟩ := hq.exists_measurable_rightInverse
-  refine ⟨hi, hf.measurable, ?_⟩
-  intro B hB
-  let T := {e : E | r (q e) = e}
-  have hT : MeasurableSet T :=
-    measurableSet_eq_fun (hr.comp hq.continuous.measurable) measurable_id
-  have he : f '' B = (f ∘ q) '' (q ⁻¹' B ∩ T) := by
-    ext x
-    constructor
-    · rintro ⟨a, ha, rfl⟩
-      exact ⟨r a, ⟨show q (r a) ∈ B from (hri a).symm ▸ ha, congrArg r (hri a)⟩, congrArg f (hri a)⟩
-    · rintro ⟨e, ⟨he, -⟩, rfl⟩
-      exact ⟨q e, he, rfl⟩
-  rw [he]
-  apply ((hq.continuous.measurable hB).inter hT).image_of_continuousOn_injOn
-    (hf.comp hq.continuous).continuousOn
-  intro a ha b hb hab
-  exact (show r (q a) = a from ha.2).symm.trans ((congrArg r (hi hab)).trans hb.2)
 
 namespace MulAction
 

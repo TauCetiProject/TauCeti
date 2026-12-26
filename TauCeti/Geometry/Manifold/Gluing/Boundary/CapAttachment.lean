@@ -25,7 +25,8 @@ the pieces that agree at the attaching points descend uniquely to the capped spa
 A supplied smooth collar on the retained manifold, together with the standard radial
 collars on the balls, defines the atlas used for the smooth embedding results.
 The inclusions of the retained piece and each labelled cap are the two pushout legs,
-with the cap inclusion restricted to its labelled summand.
+with the cap inclusion restricted to its labelled summand. Every point lies in the
+image of at least one of these inclusions.
 
 A comparison of retained manifolds that preserves their collars near the boundary extends across
 the caps when it matches the attaching parametrizations by relabelling and linear isometries.
@@ -217,6 +218,15 @@ theorem image_retainedInclusion_interior :
     Set.range_sigma_eq_iUnion_range (capsInclusion p)
   rw [← h]
   exact BoundaryPushout.image_inl_interior (boundaryIdentification p).toHomeomorph
+
+/-- Every point of the capped space comes from the retained piece or from a labelled cap. -/
+theorem exists_retainedInclusion_or_capInclusion (y : Capped p) :
+    (∃ x, retainedInclusion p x = y) ∨ ∃ i v, capInclusion p i v = y := by
+  obtain ⟨x, hx⟩ | ⟨⟨i, v⟩, hv⟩ :=
+    (BoundaryPushout.range_inl_union_range_inr (boundaryIdentification p).toHomeomorph).symm ▸
+      mem_univ y
+  · exact Or.inl ⟨x, hx⟩
+  · exact Or.inr ⟨i, v, hv⟩
 
 /-- A point of the retained piece coincides with a point of a cap exactly when they
 are identified by the boundary parametrization. -/

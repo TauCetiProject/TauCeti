@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
 
+import TauCeti.Algebra.Polynomial.Coeff.List
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
@@ -23,15 +25,20 @@ at every root of `Φ_5` and `F(ζ) = 17 - 13ζ` at every root of `Φ_6`
 `evalRoot_kontsevich_of_cyclotomic_five` and `evalRoot_kontsevich_of_cyclotomic_six`). Each value
 is a sum over the first `n` terms at a root of `Φ_n`.
 
-Its Taylor expansion at `1` begins `1 - X + 2 X ^ 2 - 5 X ^ 3 + 15 X ^ 4`, with the Fishburn numbers
-`1, 1, 2, 5, 15` up to sign as coefficients
-(`TauCeti.CycloCompletion.trunc_taylorAt_one_kontsevich`; the coefficients in degrees `2` through
-`4` are `TauCeti.CycloCompletion.coeff_two_taylorAt_one_kontsevich` and its two siblings), and at
-`-1` it begins `3 + 11 X + 72 X ^ 2`. Summing the terms `P_m` with `m ≤ k` suffices to compute the
-`k`th coefficient at `1`. Summing the terms `P_m` with `m < 2 (k + 1)` suffices to compute the `k`th
-coefficient at `-1`. The truncation at `6` gives all three coefficients, beyond the bounds `2` and
-`4` of the first two; the check computes them modulo `X ^ 3`. In characteristic two a shorter
-truncation can suffice, as `Φ_2 = q + 1` divides `P_1 = 1 - q` over `𝔽_2`.
+Its Taylor expansion at `1` has the coefficients `1, -1, 2, -5, 15, -53, 217, -1014, 5335, -31240`
+below degree `10`, the Fishburn numbers up to sign
+(`TauCeti.CycloCompletion.trunc_taylorAt_one_kontsevich`), at `-1` the coefficients
+`3, 11, 72, 635, 7085, 95911, 1528541` below degree `7`
+(`TauCeti.CycloCompletion.trunc_taylorAt_neg_one_kontsevich`), and at a root `ζ` of `Φ_3` the
+coefficients `5 - ζ`, `49 + 40 ζ`, `128 + 693 ζ` below degree `3`
+(`TauCeti.CycloCompletion.trunc_taylorAt_kontsevich_of_cyclotomic_three`). The terms `P_m` with
+`m < n (k + 1)` suffice for the `k`th coefficient at a root of `Φ_n`: `m ≤ k` at `1` and
+`m ≤ 2 k + 1` at `-1`. In characteristic two a shorter truncation can suffice, as `Φ_2 = q + 1`
+divides `P_1 = 1 - q` over `𝔽_2`.
+
+These coefficients are computed by a recursion on lists,
+`TauCeti.factorialTaylorList`, which also admits coefficients that are not constant: at `-1` the
+expansion of `∑ q ^ m P_m = q⁻¹` begins `-1 - X - X ^ 2 - X ^ 3`.
 
 Zagier tabulates these values at the roots of unity of orders one to four (§5). He gives the
 expansions of `F(ζ (1 - x))` at `ζ = 1` (§2, (24)) and at `ζ = -1` (§5). At `-1` his `x` is our
@@ -46,7 +53,7 @@ expansions of `F(ζ (1 - x))` at `ζ = 1` (§2, (24)) and at `ζ = -1` (§5). At
 
 public section
 
-open Finset Polynomial
+open Polynomial
 
 namespace TauCeti.Examples
 
@@ -67,22 +74,18 @@ example : cyclotomic 2 (ZMod 2) ∣ factorialPoly (ZMod 2) 1 := by
   simpa only [cyclotomic_two, factorialPoly_one, CharTwo.sub_eq_add, add_comm] using
     (dvd_rfl : (X + 1 : (ZMod 2)[X]) ∣ X + 1)
 
-/-- The Taylor expansion of `F` at `1` begins `1 - X`: the first two coefficients of
-`TauCeti.CycloCompletion.trunc_taylorAt_one_kontsevich`. -/
+/-- The Taylor coefficients of `F` at `1` in degrees `0`, `1` and `9`. -/
 example :
     PowerSeries.coeff 0
         (taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) = 1 ∧
       PowerSeries.coeff 1
-        (taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) = -1 := by
-  have h := trunc_taylorAt_one_kontsevich (R := ℤ) (B := ℤ)
-  exact ⟨by simpa [PowerSeries.coeff_trunc] using congrArg (fun p : ℤ[X] ↦ p.coeff 0) h,
-    by simpa [PowerSeries.coeff_trunc, coeff_X, coeff_one] using
-      congrArg (fun p : ℤ[X] ↦ p.coeff 1) h⟩
+        (taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) = -1 ∧
+      PowerSeries.coeff 9
+        (taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) =
+          -31240 := by
+  simp
 
-/-- The Taylor expansion of `F` at `-1` begins `3 + 11 X + 72 X ^ 2`. The truncation `∑_{n < 6} P_n`
-gives all three coefficients. Taylor expansion at `-1` turns the factor `1 - q ^ i` of `P_n` into
-`1 - (X - 1) ^ i`, and the coefficients below `X ^ 3` of the products come from those of the
-factors. -/
+/-- The Taylor expansion of `F` at `-1` begins `3 + 11 X + 72 X ^ 2`. -/
 example :
     PowerSeries.coeff 0
         (taylorAt (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp) (kontsevich ℤ)) = 3 ∧
@@ -91,20 +94,27 @@ example :
       PowerSeries.coeff 2
           (taylorAt (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp) (kontsevich ℤ)) =
         72 := by
-  have hc (i k : ℕ) : ((X + -1 : ℤ[X]) ^ i).coeff k = (-1) ^ (i - k) * (i.choose k : ℤ) := by
-    simpa using coeff_X_add_C_pow (-1 : ℤ) i k
-  -- The coefficients below `X ^ 3` are those of the truncation `∑_{n < 6} P_n`, shifted at `-1`.
-  have h := trunc_taylorAt_factorialSeries_of_le (R := ℤ) (n := 2) (by simp) (-1 : ℤ) (by simp)
-    (fun _ ↦ 1) (k := 3) (N := 6) (by norm_num)
-  rw [← kontsevich_def, Algebra.algebraMap_self, Polynomial.map_id] at h
-  have hF (k : ℕ) (hk : k < 3) :
-      PowerSeries.coeff k
-          (taylorAt (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp) (kontsevich ℤ)) =
-        (taylor (-1) (∑ m ∈ range 6, 1 * factorialPoly ℤ m)).coeff k := by
-    simpa [PowerSeries.coeff_trunc, hk] using congrArg (fun p : ℤ[X] ↦ p.coeff k) h
-  rw [hF 0 (by norm_num), hF 1 (by norm_num), hF 2 (by norm_num)]
-  simp only [sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero, one_mul,
-    zero_add, map_add, taylor_mul, taylor_one, map_sub, taylor_X_pow, coeff_add]
-  refine ⟨?_, ?_, ?_⟩ <;> simp [coeff_mul, Finset.Nat.antidiagonal_succ, hc, coeff_one, coeff_X]
+  simp
+
+/-- At the universal root `z` of `Φ_3`, the coefficient of `X` in the Taylor expansion of `F` is
+`49 + 40 z`. -/
+example :
+    PowerSeries.coeff 1 (taylorAt (S := {n | 0 < n}) (n := 3) (by simp) _
+      (aeval_root_cyclotomic ℤ ℤ 3) (kontsevich ℤ)) =
+        49 + 40 * AdjoinRoot.root (cyclotomic 3 ℤ) := by
+  simp
+
+/-- Coefficients that are not constant: at `-1` the factorial series `∑ q ^ m P_m`, the inverse of
+`q = -(1 - X)`, has the Taylor expansion `-1 - X - X ^ 2 - X ^ 3` below degree `4`. -/
+example :
+    PowerSeries.trunc 4 (taylorAt (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp)
+      (factorialSeries fun m ↦ (X ^ m : ℤ[X]))) = -1 - X - X ^ 2 - X ^ 3 := by
+  rw [trunc_taylorAt_factorialSeries_eq_map_ofCoeffList (RingHom.id ℤ) (z := -1) (ζ := -1)
+      (RingHom.id_apply _) (N := 8) (l := fun m ↦ List.replicate m 0 ++ [1]) _ _
+      (cyclotomic_pow_dvd_factorialPoly (by norm_num)) fun m _ ↦ by simp [ofCoeffList_cons],
+    (by decide +kernel : factorialTaylorList (-1 : ℤ) 4 8 (fun m ↦ List.replicate m 0 ++ [1]) =
+      [-1, -1, -1, -1])]
+  simp [ofCoeffList_cons]
+  ring
 
 end TauCeti.Examples

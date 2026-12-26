@@ -55,6 +55,8 @@ sequence, compatible maps out of its members glue to a map out of the simplicial
 * `SSet.Subcomplex.image_injective`: subcomplexes with the same image under a monomorphism are
   equal.
 * `SSet.Subcomplex.not_nonempty_bot`: the empty subcomplex `⊥` is not nonempty.
+* `SSet.Subcomplex.isColimitιCocone`: a simplicial set covered by a directed family of subcomplexes
+  is the colimit of the family.
 * `SSet.Subcomplex.hom_ext_of_iSup_eq_top`, `SSet.Subcomplex.exists_ι_comp_eq_of_iSup_eq_top`:
   maps out of a simplicial set covered by subcomplexes, respectively by an increasing sequence of
   subcomplexes, are determined by, respectively glued from, their restrictions.
@@ -229,6 +231,21 @@ lemma isPushout_of_sup_eq_top {A B : X.Subcomplex} (h : A ⊔ B = ⊤) :
   (BicartSq.isPushout ⟨h, rfl⟩).of_iso (.refl _) (.refl _) (.refl _) (topIso X)
     (by simp) (by simp) (by simp) (by simp)
 
+/-- The inclusions of a monotone family of subcomplexes of `X`, as a cocone with apex `X`. -/
+@[expose, simps]
+def ιCocone {J : Type*} [Preorder J] (A : J →o X.Subcomplex) :
+    Limits.Cocone (A.monotone.functor ⋙ toSSetFunctor) where
+  pt := X
+  ι := { app j := (A j).ι }
+
+/-- A simplicial set covered by a directed family of subcomplexes is the colimit of the family. -/
+noncomputable def isColimitιCocone {J : Type*} [Preorder J] [IsDirectedOrder J]
+    {A : J →o X.Subcomplex} (hA : ⨆ j, A j = ⊤) : Limits.IsColimit (ιCocone A) :=
+  let c := Preorder.colimitCoconeOfIsLUB A.monotone.functor (pt := ⊤)
+    (by rw [← hA]; exact isLUB_iSup)
+  (Limits.isColimitOfPreserves toSSetFunctor c.isColimit).ofIsoColimit
+    (Limits.Cocone.ext (topIso X))
+
 /-- Maps out of the members of an increasing sequence of subcomplexes covering a simplicial set,
 compatible with the inclusions, glue to a map out of the simplicial set. -/
 lemma exists_ι_comp_eq_of_iSup_eq_top {A : ℕ →o X.Subcomplex} (hA : ⨆ n, A n = ⊤)
@@ -239,24 +256,12 @@ lemma exists_ι_comp_eq_of_iSup_eq_top {A : ℕ →o X.Subcomplex} (hA : ⨆ n, 
     induction b, hab using Nat.le_induction with
     | base => rw [homOfLE_refl, Category.id_comp]
     | succ b hab ih => rw [← ih, ← hf b, homOfLE_comp_assoc]
-  -- The sequence is a filtered diagram of subcomplexes with union `⊤`, a colimit in `SSet`.
-  let c := Preorder.colimitCoconeOfIsLUB A.monotone.functor (pt := ⊤)
-    (by rw [← hA]; exact isLUB_iSup)
-  let hc := Limits.isColimitOfPreserves Subcomplex.toSSetFunctor c.isColimit
-  let s : Limits.Cocone (A.monotone.functor ⋙ Subcomplex.toSSetFunctor) :=
+  let s : Limits.Cocone (A.monotone.functor ⋙ toSSetFunctor) :=
     { pt := Y
       ι := { app := f
              naturality := fun a b φ ↦ by
                rw [Functor.comp_map, toSSetFunctor_map, Functor.const_obj_map]
                exact (hf' a b (leOfHom φ)).trans (Category.comp_id _).symm } }
-  refine ⟨(topIso X).inv ≫ hc.desc s, fun n ↦ ?_⟩
-  -- The leg of the image of `c` at `n` is the inclusion of `A n` into `⊤`, which is `(A n).ι`
-  -- followed by the inverse of `topIso X`.
-  have hι : (A n).ι ≫ (topIso X).inv = homOfLE le_top := by
-    rw [← cancel_mono (⊤ : X.Subcomplex).ι, Category.assoc, topIso_inv_ι, Category.comp_id,
-      homOfLE_ι]
-  have h := hc.fac s n
-  rw [Functor.mapCocone_ι_app, toSSetFunctor_map] at h
-  exact (Category.assoc _ _ _).symm.trans ((hι =≫ hc.desc s).trans h)
+  exact ⟨(isColimitιCocone hA).desc s, (isColimitιCocone hA).fac s⟩
 
 end SSet.Subcomplex

@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.CategoryTheory.EffectiveEpi.Comp
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.StrictInitial
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.EffectiveEpi.Types
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
@@ -44,7 +45,9 @@ an object whose map to it is quasicompact is itself quasicompact
 
 ## Main results
 
-* `TauCeti.Topos.isQuasicompact_of_isInitial`: an initial object is quasicompact.
+* `TauCeti.Topos.isQuasicompact_of_isInitial`: an initial object is quasicompact. When initial
+  objects are strict, as in a topos, it is also quasiseparated
+  (`TauCeti.Topos.isQuasiseparated_of_isInitial`).
 * Quasicompact morphisms contain the identities and are stable under composition and base change;
   hence so are quasiseparated morphisms, through Mathlib's `MorphismProperty.diagonal`. Every
   monomorphism is quasiseparated (`TauCeti.Topos.monomorphisms_le_quasiseparated`).
@@ -135,6 +138,12 @@ theorem isQuasicompact_of_isInitial {X : C} (hX : IsInitial X) : IsQuasicompact 
   refine ⟨∅, ⟨⟨{ desc := fun _ _ ↦ hX.to _, fac := fun _ _ i ↦ ?_, uniq := ?_ }⟩⟩⟩
   · exact (Finset.notMem_empty _ i.property).elim
   · exact fun _ _ _ _ ↦ hX.hom_ext _ _
+
+/-- In a category with strict initial objects, an initial object is quasiseparated. -/
+theorem isQuasiseparated_of_isInitial [HasStrictInitialObjects C] {X : C} (hX : IsInitial X) :
+    IsQuasiseparated X :=
+  -- A fibre product over `X` maps to `X`, so it is initial too.
+  fun _ _ _ f _ fst _ _ _ _ ↦ isQuasicompact_of_isInitial (IsInitial.ofStrict (fst ≫ f) hX)
 
 /-- A subobject of a quasiseparated object is quasiseparated: a fibre product over the subobject
 is also a fibre product over the ambient object. -/
