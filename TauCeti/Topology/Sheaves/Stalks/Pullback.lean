@@ -17,7 +17,8 @@ sheafification on `X`. The stalk at `x` of the inverse image sheaf `f⁻¹ F` is
 the presheaf inverse image, and `TopCat.Sheaf.pullback` is the sheafification of that presheaf
 (`TopCat.Sheaf.pullbackIso`), which does not change stalks
 (`TopCat.Presheaf.isIso_stalkFunctor_map_toSheafify`). In particular the stalks of the restriction
-of a sheaf to a subspace are its stalks at the points of the subspace.
+of a sheaf to a subspace are its stalks at the points of the subspace, and every germ of a section
+of `f⁻¹ F` is defined by a section of `F` (`TopCat.Sheaf.exists_germ_pullback_eq`).
 
 The unit `F ⟶ f_* f⁻¹ F` of the adjunction between inverse and direct images of sheaves is the unit
 of the presheaf adjunction followed by the sheafification of the presheaf inverse image
@@ -57,6 +58,16 @@ def stalkPullbackIso (f : X ⟶ Y) (F : Y.Sheaf A) (x : X) :
     @asIso _ _ _ _ _
       (isIso_stalkFunctor_map_toSheafify x ((Presheaf.pullback A f).obj F.presheaf)) ≪≫
     (stalkFunctor A x).mapIso ((sheafToPresheaf _ A).mapIso ((pullbackIso A f).app F)).symm
+
+/-- Every germ of a section of `f⁻¹ F` is the germ that a section of `F` defines. -/
+theorem exists_germ_pullback_eq (f : X ⟶ Y) (F : Y.Sheaf A) {M : Opens X}
+    (s : ToType (((pullback A f).obj F).presheaf.obj (op M))) {x : X} (hx : x ∈ M) :
+    ∃ (W : Opens Y) (hW : f x ∈ W) (σ : ToType (F.presheaf.obj (op W))),
+      ((pullback A f).obj F).presheaf.germ M x hx s =
+        (stalkPullbackIso A f F x).hom (F.presheaf.germ W (f x) hW σ) := by
+  obtain ⟨W, hW, σ, hσ⟩ := TopCat.Presheaf.exists_germ_eq F.presheaf
+    ((stalkPullbackIso A f F x).inv (((pullback A f).obj F).presheaf.germ M x hx s))
+  exact ⟨W, hW, σ, by rw [hσ, Iso.inv_hom_id_apply]⟩
 
 /-- `TopCat.Sheaf.stalkPullbackIso` is Mathlib's stalk map `TopCat.Presheaf.stalkPullbackHom` for
 the presheaf inverse image, followed by the stalk maps of the sheafification unit and of the
