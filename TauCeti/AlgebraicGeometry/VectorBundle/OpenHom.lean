@@ -333,6 +333,18 @@ lemma pullbackOpenHom_id_base (f : (pullback (ι U)).obj E ⟶ (pullback (ι U))
   simp only [toModuleHom_comp, toModuleHom_map, pullbackId_app_hom_hom, pullbackId_inv_app_hom,
     Functor.map_comp, Category.assoc]
 
+/-- Pulling an open morphism back along the identity to a smaller open is restricting it, up to the
+unit comparison. -/
+@[reassoc]
+lemma pullbackOpenHom_id_comp_pullbackId_hom_app {V : X.Opens} (h : V ≤ U) (h' : V ≤ 𝟙 X ⁻¹ᵁ U)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    pullbackOpenHom (𝟙 X) h' f ≫ (pullback (ι V)).map ((pullbackId X).hom.app F) =
+      (pullback (ι V)).map ((pullbackId X).hom.app E) ≫ restrictOpenHom h f := by
+  have hf := congrArg (restrictOpenHom h) (pullbackOpenHom_id_base f)
+  simp only [restrictOpenHom_pullbackOpenHom, restrictOpenHom_comp, restrictOpenHom_map] at hf
+  rw [hf, Category.assoc, Category.assoc, ← Functor.map_comp, Iso.inv_hom_id_app]
+  exact congrArg (_ ≫ ·) ((congrArg (restrictOpenHom h f ≫ ·)
+    ((pullback (ι V)).map_id F)).trans (Category.comp_id _))
 
 /-- Iterated pullback on opens commutes with the comparison for a square of schemes. -/
 lemma _root_.CategoryTheory.CommSq.pullbackOpenHom_pullbackOpenHom {Y Z W : Scheme.{u}}
