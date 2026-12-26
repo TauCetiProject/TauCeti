@@ -135,8 +135,8 @@ theorem isocrystalEquivalenceStandardBlockIso_hom_hom_apply (hπ : algebraMap E 
       (hρ.breveEquiv F).symm
         (restrictScalarsOfRingEquivSemilinearEquiv (hρ.breveEquiv F).toRingEquiv hτ _ x i) := by
   rw [isocrystalEquivalenceStandardBlockIso, Iso.symm_hom]
-  -- By definition `(hρ.breveEquiv F).toRingEquiv` and its inverse are the maps `hρ.breveEquiv F` and
-  -- `(hρ.breveEquiv F).symm`, and the carrier of a standard block is `Fin r → _`.
+  -- By definition `(hρ.breveEquiv F).toRingEquiv.symm` is the map `(hρ.breveEquiv F).symm`, and the
+  -- carrier of a standard block is `Fin r → _`.
   exact standardBlockIsoRestrictScalarsOfRingEquiv_inv_hom_apply _ hτ hπF hπ
     (hρ.breveEquiv_algebraMap_integer π) s r x i
 
@@ -151,8 +151,8 @@ theorem isocrystalEquivalenceStandardBlockIso_inv_hom_apply
         ((hρ.isocrystalEquivalenceStandardBlockIso hτ hπ hπF s r).inv.hom x) i =
       hρ.breveEquiv F (x i) := by
   rw [isocrystalEquivalenceStandardBlockIso, Iso.symm_inv]
-  -- By definition `(hρ.breveEquiv F).toRingEquiv` is the map `hρ.breveEquiv F`, and the carrier of a
-  -- standard block is `Fin r → _`.
+  -- By definition `(hρ.breveEquiv F).toRingEquiv` is the map `hρ.breveEquiv F`, and the carrier of
+  -- a standard block is `Fin r → _`.
   exact standardBlockIsoRestrictScalarsOfRingEquiv_hom_hom_apply _ hτ hπF hπ
     (hρ.breveEquiv_algebraMap_integer π) s r x i
 

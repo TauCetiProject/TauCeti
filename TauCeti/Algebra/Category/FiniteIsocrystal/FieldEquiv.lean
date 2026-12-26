@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.ExtendScalars
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Finite isocrystals along an isomorphism of fields
@@ -356,84 +357,38 @@ instance : (restrictScalarsOfRingEquiv e he : FiniteIsocrystal.{w} σ' ⥤ _).Is
 section ExtendScalars
 
 variable [Algebra L L'] (hal : ∀ a, algebraMap L L' a = e a)
+  (hσ : ∀ a, σ' (algebraMap L L' a) = algebraMap L L' (σ a))
 
-/-- The map `a ⊗ x ↦ e⁻¹ a • x` of `extendScalarsSemilinearEquiv`, as an `L`-linear equivalence. -/
-private noncomputable def extendScalarsLinearEquiv (D : FiniteIsocrystal.{w} σ) :
-    L' ⊗[L] D ≃ₗ[L] D :=
-  (TensorProduct.congr (AlgEquiv.ofCommutes e fun a => (hal a).symm).symm.toLinearEquiv
-    (.refl L D)).trans (TensorProduct.lid L D)
-
-private theorem extendScalarsLinearEquiv_tmul (D : FiniteIsocrystal.{w} σ) (a : L') (x : D) :
-    extendScalarsLinearEquiv e hal D (a ⊗ₜ x) = e.symm a • x := by
-  simp only [extendScalarsLinearEquiv, LinearEquiv.trans_apply, congr_tmul, TensorProduct.lid_tmul,
-    LinearEquiv.refl_apply, AlgEquiv.toLinearEquiv_apply]
-  -- The inverse of `AlgEquiv.ofCommutes e _` is `e.symm` by definition.
-  rfl
-
-/-- If the algebra map `L → L'` is the isomorphism `e`, then `a ⊗ x ↦ e⁻¹ a • x` is an
-`e⁻¹`-semilinear equivalence from `L' ⊗[L] D` to `D`. -/
-noncomputable def extendScalarsSemilinearEquiv (D : FiniteIsocrystal.{w} σ) :
-    L' ⊗[L] D ≃ₛₗ[(e.symm : L' →+* L)] D :=
-  { extendScalarsLinearEquiv e hal D with
-    map_smul' a x := by
-      induction x with
-      | tmul b x => simp [extendScalarsLinearEquiv_tmul, mul_smul, smul_tmul']
-      | add x y hx hy => simp_all }
-
-@[simp]
-theorem extendScalarsSemilinearEquiv_tmul (D : FiniteIsocrystal.{w} σ) (a : L') (x : D) :
-    extendScalarsSemilinearEquiv e hal D (a ⊗ₜ x) = e.symm a • x :=
-  -- The underlying map is that of `extendScalarsLinearEquiv` by definition.
-  extendScalarsLinearEquiv_tmul e hal D a x
-
-@[simp]
-theorem extendScalarsSemilinearEquiv_symm_apply (D : FiniteIsocrystal.{w} σ) (x : D) :
-    (extendScalarsSemilinearEquiv e hal D).symm x = 1 ⊗ₜ x := by
-  rw [LinearEquiv.symm_apply_eq, extendScalarsSemilinearEquiv_tmul, map_one, one_smul]
-
-/-- `extendScalarsSemilinearEquiv` is natural. -/
-theorem extendScalarsSemilinearEquiv_baseChange {D₁ D₂ : FiniteIsocrystal.{w} σ} (f : D₁ ⟶ D₂)
-    (x : L' ⊗[L] D₁) : extendScalarsSemilinearEquiv e hal D₂ (f.hom.baseChange L' x) =
-      f.hom (extendScalarsSemilinearEquiv e hal D₁ x) := by
-  induction x with
-  | tmul a x => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-variable (hσ : ∀ a, σ' (algebraMap L L' a) = algebraMap L L' (σ a))
-
-/-- `extendScalarsSemilinearEquiv` intertwines the Frobenii. -/
-theorem extendScalarsSemilinearEquiv_frobenius (D : FiniteIsocrystal.{w} σ) (x : L' ⊗[L] D) :
-    extendScalarsSemilinearEquiv e hal D (extendScalarsFrobenius hσ D x) =
-      D.frobenius (extendScalarsSemilinearEquiv e hal D x) := by
-  induction x with
-  | tmul a x =>
-    have he : Semiconj e σ σ' := fun a => by rw [← hal, ← hσ, hal]
-    simp [(he.inverse_left e.symm_apply_apply e.apply_symm_apply).eq]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-/-- The components of `extendScalarsIsoRestrictScalarsOfRingEquiv`. -/
+/-- The components of `extendScalarsIsoRestrictScalarsOfRingEquiv`, given by the `e⁻¹`-semilinear
+equivalence `a ⊗ x ↦ e⁻¹ a • x` from `L' ⊗[L] D` to `D`. -/
 private noncomputable def extendScalarsObjIso (D : FiniteIsocrystal.{max v w} σ) :
     (extendScalars hσ).obj D ≅ (restrictScalarsOfRingEquiv e.symm
       (Semiconj.inverse_left (fun a => by rw [← hal, ← hσ, hal]) e.symm_apply_apply
         e.apply_symm_apply).eq).obj D :=
-  -- The extension of scalars of `D` is `L' ⊗[L] D` with `extendScalarsFrobenius` by definition.
-  isoRestrictScalarsOfRingEquiv (extendScalarsSemilinearEquiv e hal D)
-    (extendScalarsSemilinearEquiv_frobenius e hal hσ D)
+  isoRestrictScalarsOfRingEquiv
+    (((LinearEquiv.refl L D).baseChangeₛₗ (A := L') (B := L) (τ := (e.symm : L' →+* L))
+      fun a => by simp [hal]).trans (TensorProduct.lid L D)) fun x => by
+    induction x using TensorProduct.inductionOn with
+    | tmul a x =>
+      have he : Semiconj e σ σ' := fun a => by rw [← hal, ← hσ, hal]
+      simp [(he.inverse_left e.symm_apply_apply e.apply_symm_apply).eq]
+    | add x y hx hy => simp only [map_add, hx, hy]
 
-private theorem extendScalarsObjIso_hom_hom_apply (D : FiniteIsocrystal.{max v w} σ)
-    (x : (extendScalars hσ).obj D) :
+private theorem extendScalarsObjIso_hom_hom_tmul (D : FiniteIsocrystal.{max v w} σ) (a : L')
+    (x : D) :
     restrictScalarsOfRingEquivSemilinearEquiv e.symm _ D
-        ((extendScalarsObjIso.{v, w} e hal hσ D).hom.hom x) =
-      extendScalarsSemilinearEquiv e hal D x := by
+        ((extendScalarsObjIso.{v, w} e hal hσ D).hom.hom (a ⊗ₜ x)) = e.symm a • x := by
   rw [extendScalarsObjIso, isoRestrictScalarsOfRingEquiv_hom_hom_apply]
+  simp
 
 private theorem extendScalarsObjIso_inv_hom_apply (D : FiniteIsocrystal.{max v w} σ)
     (x : (restrictScalarsOfRingEquiv e.symm _).obj D) :
     (extendScalarsObjIso.{v, w} e hal hσ D).inv.hom x =
-      (extendScalarsSemilinearEquiv e hal D).symm (restrictScalarsOfRingEquivSemilinearEquiv e.symm
+      1 ⊗ₜ restrictScalarsOfRingEquivSemilinearEquiv e.symm
         (Semiconj.inverse_left (fun a => by rw [← hal, ← hσ, hal]) e.symm_apply_apply
-          e.apply_symm_apply).eq D x) := by
+          e.apply_symm_apply).eq D x := by
   rw [extendScalarsObjIso, isoRestrictScalarsOfRingEquiv_inv_hom_apply]
+  simp
 
 /-- **Extension of scalars along an isomorphism of fields `e`** is isomorphic to restriction of
 scalars along `e⁻¹`, through `a ⊗ x ↦ e⁻¹ a • x`. -/
@@ -444,8 +399,12 @@ noncomputable def extendScalarsIsoRestrictScalarsOfRingEquiv :
           e.apply_symm_apply).eq :=
   NatIso.ofComponents (extendScalarsObjIso.{v, w} e hal hσ) fun f =>
     hom_restrictScalarsOfRingEquiv_ext fun x => by
-      simp only [hom_comp, LinearMap.comp_apply, extendScalarsObjIso_hom_hom_apply.{v, w},
-        restrictScalarsOfRingEquivSemilinearEquiv_map, extendScalarsSemilinearEquiv_baseChange]
+      induction x using TensorProduct.inductionOn with
+      | tmul a x =>
+        simp only [hom_comp, LinearMap.comp_apply, LinearMap.baseChange_tmul,
+          extendScalarsObjIso_hom_hom_tmul.{v, w}, restrictScalarsOfRingEquivSemilinearEquiv_map,
+          map_smul]
+      | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The isomorphism `extendScalarsIsoRestrictScalarsOfRingEquiv` sends `a ⊗ x` to `e⁻¹ a • x`. -/
 @[simp]
@@ -455,8 +414,7 @@ theorem extendScalarsIsoRestrictScalarsOfRingEquiv_hom_app_hom_tmul
       (((extendScalarsIsoRestrictScalarsOfRingEquiv.{v, w} e hal hσ).hom.app D).hom (a ⊗ₜ x)) =
         e.symm a • x := by
   rw [extendScalarsIsoRestrictScalarsOfRingEquiv]
-  simp only [NatIso.ofComponents_hom_app, extendScalarsObjIso_hom_hom_apply.{v, w},
-    extendScalarsSemilinearEquiv_tmul]
+  simp only [NatIso.ofComponents_hom_app, extendScalarsObjIso_hom_hom_tmul.{v, w}]
 
 /-- The inverse of `extendScalarsIsoRestrictScalarsOfRingEquiv` sends `x` to `1 ⊗ x`. -/
 @[simp]
@@ -467,8 +425,7 @@ theorem extendScalarsIsoRestrictScalarsOfRingEquiv_inv_app_hom_apply
         (Semiconj.inverse_left (fun a => by rw [← hal, ← hσ, hal]) e.symm_apply_apply
           e.apply_symm_apply).eq D x := by
   rw [extendScalarsIsoRestrictScalarsOfRingEquiv]
-  simp only [NatIso.ofComponents_inv_app, extendScalarsObjIso_inv_hom_apply.{v, w},
-    extendScalarsSemilinearEquiv_symm_apply]
+  simp only [NatIso.ofComponents_inv_app, extendScalarsObjIso_inv_hom_apply.{v, w}]
 
 /-- Extension of scalars is an equivalence of categories if the algebra map `L → L'` is
 bijective. -/

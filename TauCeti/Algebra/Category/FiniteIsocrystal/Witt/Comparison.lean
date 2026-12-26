@@ -315,10 +315,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [CommRing k] [IsDomain k] [CharP 
   [PerfectRing k p] {E : Type*} [CommRing E] [Algebra E K(p, k)] (σ : K(p, k) ≃ₐ[E] K(p, k))
   (hσ : (σ : K(p, k) →+* K(p, k)) = φ(p, k))
 
-instance (m : ℤ) : Module.Finite K(p, k) (WittVector.StandardOneDimIsocrystal p k m) :=
-  -- `StandardOneDimIsocrystal p k m` is a type synonym for `K(p, k)`.
-  inferInstanceAs (Module.Finite K(p, k) K(p, k))
-
 include hσ in
 private theorem standardBlockFrobenius_one_apply_zero (m : ℤ) (x : Fin 1 → K(p, k)) :
     standardBlockFrobenius σ.toRingEquiv (p : K(p, k)) m 1 x 0 =

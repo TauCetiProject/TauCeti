@@ -340,6 +340,12 @@ theorem eq_zero_of_intertwines_standardBlock {Γ₀ : Type*} [LinearOrderedCommG
 
 open WittVector Isocrystal
 
+/-- Mathlib's standard one-dimensional isocrystal is a finite `K(p, k)`-module. -/
+instance (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [IsDomain k] [CharP k p] [PerfectRing k p]
+    (m : ℤ) : Module.Finite K(p, k) (StandardOneDimIsocrystal p k m) :=
+  -- `StandardOneDimIsocrystal p k m` is a type synonym for `K(p, k)`.
+  inferInstanceAs (Module.Finite K(p, k) K(p, k))
+
 /-- Over the fraction field of the Witt vectors of a perfect field `k` of characteristic `p`,
 with `σ` the Witt vector Frobenius and `π = p`, the rank-one block `D(m, 1)` is Mathlib's standard
 one-dimensional isocrystal `StandardOneDimIsocrystal p k m`: the identification `L^1 ≅ L` given by
