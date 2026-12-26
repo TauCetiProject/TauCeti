@@ -13,7 +13,7 @@ import TauCeti.Topology.Algebra.UniformRing
 /-!
 # Completion of a valued field along a dense subfield
 
-Let `ι : K →+* L` be a map of valued division rings such that the valuation of `L` restricts to a
+Let `ι : K →+* L` be a map of valued fields such that the valuation of `L` restricts to a
 valuation equivalent to that of `K`, and such that every `l : L` is approximated by `ι a` to any
 precision `w r` with `r ≠ 0`. Then `ι` induces an isomorphism of the completions of `K` and `L`.
 
@@ -33,14 +33,12 @@ open UniformSpace
 
 namespace Valuation
 
-variable {K L : Type*} [DivisionRing K] [DivisionRing L] {Γ₀ Λ₀ : Type*}
-  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
-
-variable (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L)
-
-/-- A map of valued fields whose image approximates every element to any precision has dense
-range for the valuation topologies. -/
-theorem denseRange_withValMap_of_dense (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
+/-- A ring map to a valued division ring whose image approximates every element to any precision
+has dense range for the valuation topologies. -/
+theorem denseRange_withValMap_of_dense {K L Γ₀ Λ₀ : Type*} [Ring K] [DivisionRing L]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
+    (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L)
+    (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
     DenseRange (WithVal.map v w ι) := by
   intro l
   refine (mem_closure_iff_nhds_basis ((hasBasis_nhds_zero_withVal w).nhds_of_zero l)).mpr
@@ -48,6 +46,11 @@ theorem denseRange_withValMap_of_dense (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (
   obtain ⟨a, ha⟩ := hd l.ofVal r.ofVal ((WithVal.ofVal_eq_zero w r).not.mpr hr)
   refine ⟨_, Set.mem_range_self (WithVal.toVal v a), ?_⟩
   simpa only [Set.mem_ofPred_eq, WithVal.ofVal_sub, WithVal.map_apply, WithVal.ofVal_toVal] using ha
+
+variable {K L : Type*} [Field K] [Field L] {Γ₀ Λ₀ : Type*}
+  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
+
+variable (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L)
 
 /-- **A dense valued subfield has the same completion.** The ring isomorphism of completions
 induced by a map `ι : K →+* L` of valued fields with dense image. -/
@@ -81,15 +84,6 @@ theorem continuous_completionRingEquivOfDense_symm (h : (w.comap ι).IsEquiv v)
     IsUniformInducing.isUniformInducing_completionRingEquiv _ _
   exact ((completionRingEquivOfDense v w ι h hd).toEquiv.toHomeomorphOfIsInducing
     hΦ.isInducing).continuous_symm
-
-end Valuation
-
-namespace Valuation
-
--- the valuation of a completion is available for fields only
-variable {K L : Type*} [Field K] [Field L] {Γ₀ Λ₀ : Type*}
-  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
-  {v : Valuation K Γ₀} {w : Valuation L Λ₀} {ι : K →+* L}
 
 /-- The isomorphism of completions is compatible with the extended valuations. -/
 theorem isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)

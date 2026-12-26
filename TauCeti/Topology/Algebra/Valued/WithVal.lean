@@ -11,6 +11,7 @@ public import TauCeti.Algebra.GroupWithZero.Range
 public import TauCeti.RingTheory.Valuation.Integers
 public import TauCeti.RingTheory.Valuation.RingEquiv
 public import TauCeti.Topology.Algebra.UniformRing
+import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
 # Valued rings and their completions
@@ -57,8 +58,8 @@ The uniform-continuity and completion-transport arguments are extracted and gene
 * `Valuation.exists_ne_zero_le_of_dense`: if `ι : K →+* L` approximates every nonzero `r : L` to
   precision `w r`, then the values of `ι` at nonzero elements are coinitial among the nonzero
   values of `w`.
-* `Valuation.isUniformInducing_withValMap`: a map of valued division rings with compatible
-  valuations and coinitial values is uniformly inducing.
+* `Valuation.isUniformInducing_withValMap`: a map of valued fields with compatible valuations
+  and coinitial values is uniformly inducing.
 * `Valuation.isEquiv_comap_completionMapRingHom`: a continuous map of valued fields with compatible
   valuations induces a map of completions compatible with the extended valuations.
 * `Valuation.Completion.congr_refl`, `Valuation.Completion.congr_trans` and
@@ -185,28 +186,24 @@ theorem hasBasis_nhds_zero_withVal (v : Valuation K Γ₀) :
     rw [Set.mem_ofPred_eq, Units.val_mk0, Valuation.restrict_lt_iff] at hx
     rwa [Set.mem_ofPred_eq, WithVal.apply_ofVal, WithVal.apply_ofVal]
 
-variable {L Λ₀ : Type*} [DivisionRing L] [LinearOrderedCommGroupWithZero Λ₀]
-
-/-- A map of valued division rings with compatible valuations is uniformly inducing when every
-nonzero value of `w` bounds the value of some nonzero element of `K` from above. -/
-theorem isUniformInducing_withValMap (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L)
-    (h : (w.comap ι).IsEquiv v)
+/-- A map of valued fields with compatible valuations is uniformly inducing when every nonzero
+value of `w` bounds the value of some nonzero element of `K` from above. This is
+`TauCeti.isUniformEmbedding_algebraMap_of_coinitial` for the valuative relations of `WithVal v`
+and `WithVal w`. -/
+theorem isUniformInducing_withValMap {K L Γ₀ Λ₀ : Type*} [Field K] [Field L]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
+    (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L) (h : (w.comap ι).IsEquiv v)
     (hc : ∀ r : L, r ≠ 0 → ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r) :
     IsUniformInducing (WithVal.map v w ι) := by
-  refine AddMonoidHom.isUniformInducing_of_isInducing (f := WithVal.map v w ι)
-    (IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr ?_)
-  refine (hasBasis_nhds_zero_withVal v).eq_of_same_basis ?_
-  refine ((hasBasis_nhds_zero_withVal w).comap _).to_hasBasis (fun y hy ↦ ?_) fun a ha ↦ ?_
-  · obtain ⟨a, ha0, hwa⟩ := hc y.ofVal ((WithVal.ofVal_eq_zero w y).not.mpr hy)
-    refine ⟨WithVal.toVal v a, (WithVal.toVal_eq_zero v a).not.mpr ha0, fun x hx ↦ ?_⟩
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply]
-    exact (h.lt_iff_lt.mpr hx).trans_le hwa
-  · have ha' : a.ofVal ≠ 0 := (WithVal.ofVal_eq_zero v a).not.mpr ha
-    refine ⟨WithVal.toVal w (ι a.ofVal),
-      (WithVal.toVal_eq_zero w _).not.mpr ((map_ne_zero ι).mpr ha'), fun x hx ↦ ?_⟩
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply,
-      ← Valuation.comap_apply] at hx
-    exact h.lt_iff_lt.mp hx
+  let := (WithVal.map v w ι).toAlgebra
+  have : ValuativeExtension (WithVal v) (WithVal w) := ⟨fun {a b} ↦
+    (WithVal.valuation w).vle_iff_le.trans <|
+      (h a.ofVal b.ofVal).trans (WithVal.valuation v).vle_iff_le.symm⟩
+  refine (TauCeti.isUniformEmbedding_algebraMap_of_coinitial (WithVal v) (WithVal w)
+    fun r hr ↦ ?_).isUniformInducing
+  obtain ⟨a, ha, hwa⟩ := hc r.ofVal ((WithVal.ofVal_eq_zero w r).not.mpr hr)
+  exact ⟨WithVal.toVal v a, (WithVal.toVal_eq_zero v a).not.mpr ha,
+    (WithVal.valuation w).vle_iff_le.mpr hwa⟩
 
 end Valuation
 
