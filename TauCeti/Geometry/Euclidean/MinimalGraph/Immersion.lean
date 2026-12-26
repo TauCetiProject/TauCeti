@@ -68,23 +68,7 @@ local notation "P" => WithLp 2 (E × ℝ)
 local notation "I" => 𝓘(ℝ, E)
 local notation "J" => 𝓘(ℝ, P)
 
-variable [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- A normal vector to the graph of a map between inner product spaces is determined by its
-vertical component. -/
-theorem eq_zero_of_forall_inner_fderiv_graph_eq_zero_of_snd_eq_zero {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] {φ : E → F} {x : E}
-    (hφ : DifferentiableAt ℝ φ x) (a : WithLp 2 (E × F))
-    (ha : ∀ v : E, ⟪fderiv ℝ (fun y ↦ WithLp.toLp 2 (y, φ y)) x v, a⟫_ℝ = 0)
-    (hz : a.snd = 0) : a = 0 := by
-  have h := ha a.fst
-  rw [hφ.fderiv_graph, ContinuousLinearMap.graphL_apply, WithLp.prod_inner_apply,
-    WithLp.ofLp_snd a, hz, inner_zero_right, add_zero] at h
-  have hf : a.fst = 0 := (inner_self_eq_zero (𝕜 := ℝ)).mp h
-  apply WithLp.ofLp_injective 2
-  exact Prod.ext hf hz
-
-variable [FiniteDimensional ℝ E] {Ω : Opens E}
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {Ω : Opens E}
 
 /-- The pullback of the Euclidean product metric along the graph over `Ω` of a function that is
 `C^(n+1)` on `Ω`. It is a `C^n` metric on `Ω`. -/
@@ -259,6 +243,6 @@ theorem isMinimalImmersion_inclusion_iff (hn : 1 ≤ n) (hu : ContDiffOn ℝ (n 
         hΔ.resolve_left (by exact_mod_cast h0)
       rwa [WithLp.inner_toLp_zero_one_right] at hT
     exact (NormedSpace.fromTangentSpace (inclusion hu x)).map_eq_zero_iff.mp
-      (eq_zero_of_forall_inner_fderiv_graph_eq_zero_of_snd_eq_zero hd _ horth hv)
+      (hd.eq_zero_of_forall_inner_fderiv_graph_eq_zero_of_snd_eq_zero _ horth hv)
 
 end TauCeti.MinimalGraph
