@@ -61,8 +61,9 @@ of a Noetherian local ring.
 * `Ideal.IsReductionOf.trans`: reductions compose.
 * `Ideal.IsReductionOf.exists_fg_le`: every reduction of a finitely generated ideal contains a
   finitely generated one.
-* `Ideal.IsReductionOf.of_le_sup_mul`: over a local ring, or modulo any ideal `𝔞` in the Jacobson
-  radical, being a reduction of `I` only depends on the ideal modulo `𝔞 * I`.
+* `Ideal.IsReductionOf.of_le_sup_mul`: for finitely generated `I` and an ideal `𝔞` in the Jacobson
+  radical (such as the maximal ideal of a local ring), whether an ideal contained in `I` is a
+  reduction of `I` only depends on it modulo `𝔞 * I`.
 * `Ideal.isReductionOf_sup_span_singleton_iff`: `J` is a reduction of `J ⊔ span {r}` if and only
   if `r` is integral over `J`.
 * `Ideal.isReductionOf_sup_span`: if `s` is a finite set contained in `J‾`, then `J` is a

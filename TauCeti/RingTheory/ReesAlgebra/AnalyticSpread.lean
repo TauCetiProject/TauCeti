@@ -13,7 +13,7 @@ import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.Algebra.Module.SpanRank
 import TauCeti.RingTheory.Finiteness.Range
 import TauCeti.RingTheory.KrullDimension.Integral
-import TauCeti.RingTheory.LocalRing.Generators
+import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.NoetherNormalization
 
 /-!
@@ -61,6 +61,15 @@ Minimality of a reduction is expressed by `Minimal`, for the order on ideals.
   and Proposition 8.3.7.
 * D. G. Northcott and D. Rees, *Reductions of ideals in local rings*, Proc. Cambridge Philos. Soc.
   50 (1954), 145–158.
+
+## Related formalizations
+
+PaperLib, in [google-deepmind/formal-papers](https://github.com/google-deepmind/formal-papers)
+(Apache-2.0) at commit `91adefe6461210c45db016e24d90cbff62062886`, defines `Ideal.analyticSpread` in
+the same way in `PaperLib/RingTheory/ReesAlgebra/AssociatedGraded.lean`, and proves in
+`PaperLib/RingTheory/Filtration/MinimalReduction.lean` that every reduction over a Noetherian local
+ring contains a minimal one (`Ideal.exists_isMinimalReduction_le_of_isReductionOn`), over any
+residue field. No code is taken from it; the proofs here follow Huneke–Swanson.
 -/
 
 public section
