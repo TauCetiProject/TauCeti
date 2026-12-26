@@ -14,6 +14,8 @@ public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -61,6 +63,8 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_eLpNorm_rpow`: for a translation-invariant measure, the
   energy is `∫ ‖f(· + h) - f‖ₚᵖ / ‖h‖ ^ (d + s p) dh`.
 * `TauCeti.slobodeckijEnergy_add_rpow_le`: Minkowski's inequality for the seminorm `[f]_{s,p}`.
+* `TauCeti.enorm_add_slobodeckijEnergy_rpow_le_of_le`: bounds for the `Lᵖ` norm and the energy
+  give a bound for `‖f‖ₚ + [f]_{s,p}`.
 * `TauCeti.FractionalSobolev.mem_range_toLp_iff`: the image of the fractional Sobolev space in
   `Lᵖ(μ; X)` consists of the classes of finite energy.
 * `TauCeti.FractionalSobolev.norm_eq`: the norm is `‖f‖ₚ + [f]_{s,p}`, so the inclusion in `Lᵖ`
@@ -160,6 +164,28 @@ theorem slobodeckijEnergy_eq_zero_of_subsingleton [Subsingleton E] (hp : 0 < p.t
   rw [slobodeckijEnergy_def]
   refine lintegral_eq_zero_of_ae_eq_zero (ae_of_all _ fun z ↦ ?_)
   simp [Subsingleton.elim z.1 z.2, ENNReal.zero_rpow_of_pos hp]
+
+/-- **From an `Lᵖ` bound and an energy bound to a fractional Sobolev bound.** For `1 ≤ p` and
+`1 ≤ C`, if `‖v‖ₚ ≤ C D ^ (1 / p) ‖u‖ₚ` and `[v]ᵖ_{s,p} ≤ C D [u]ᵖ_{s,p}`, then
+`‖v‖ₚ + [v]_{s,p} ≤ C D ^ (1 / p) (‖u‖ₚ + [u]_{s,p})`. This turns the bounds for the `Lᵖ` norm
+and the energy of an extension operator into its bound on fractional Sobolev norms. -/
+theorem enorm_add_slobodeckijEnergy_rpow_le_of_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [MeasurableSpace F] {ν : Measure F} [Fact (1 ≤ p)] {u : Lp X p μ}
+    {v : Lp X p ν} {C D : ℝ≥0∞} (hC : 1 ≤ C) (hnorm : ‖v‖ₑ ≤ C * D ^ (1 / p.toReal) * ‖u‖ₑ)
+    (henergy : slobodeckijEnergy ν s p v ≤ C * D * slobodeckijEnergy μ s p u) :
+    ‖v‖ₑ + slobodeckijEnergy ν s p v ^ (1 / p.toReal) ≤
+      C * D ^ (1 / p.toReal) * (‖u‖ₑ + slobodeckijEnergy μ s p u ^ (1 / p.toReal)) := by
+  have hq : 0 ≤ 1 / p.toReal := one_div_nonneg.2 ENNReal.toReal_nonneg
+  have hq1 : 1 / p.toReal ≤ 1 :=
+    sub_nonneg.mp (ENNReal.one_sub_one_div_toReal_nonneg (Fact.out : 1 ≤ p))
+  have henergy' : slobodeckijEnergy ν s p v ^ (1 / p.toReal) ≤
+      C * D ^ (1 / p.toReal) * slobodeckijEnergy μ s p u ^ (1 / p.toReal) := by
+    refine (ENNReal.rpow_le_rpow henergy hq).trans ?_
+    rw [ENNReal.mul_rpow_of_nonneg _ _ hq, ENNReal.mul_rpow_of_nonneg _ _ hq]
+    gcongr
+    exact ENNReal.rpow_le_self_of_one_le hC hq1
+  rw [mul_add]
+  exact add_le_add hnorm henergy'
 
 variable [OpensMeasurableSpace E] [SecondCountableTopology E]
 

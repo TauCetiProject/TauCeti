@@ -35,8 +35,12 @@ of functors to Karoubi envelopes is compatible with identities and composites:
 `CategoryTheory.Idempotents.functorExtension₂Id` identifies the extension of
 `𝟭 C` with `𝟭 (Karoubi C)`, and `CategoryTheory.Idempotents.functorExtension₂Comp` identifies
 the extension of `F ⋙ G` with the composite of the extensions. Both have identity components.
-The extensions `(functorExtension₁ C D).obj F` and `(functorExtension₂ C D).obj F` of an additive
-functor `F` between preadditive categories are additive.
+The extensions `(functorExtension₁ C D).obj F`, `(functorExtension₂ C D).obj F` and, for `D`
+idempotent complete, `(functorExtension C D).obj F` of an additive functor `F` between preadditive
+categories are additive.
+
+The idempotent completion of an essentially small category is essentially small
+(`CategoryTheory.Idempotents.essentiallySmall_karoubi`).
 
 ## References
 
@@ -48,6 +52,8 @@ public section
 namespace CategoryTheory
 
 open Idempotents CategoryTheory.Functor
+
+universe w
 
 variable {C D : Type*} [Category* C] [Category* D] {F : C ⥤ D}
 
@@ -181,6 +187,17 @@ end Functor.FullyFaithful
 
 namespace Idempotents
 
+/-- The idempotent completion of an essentially small category is essentially small: it embeds in
+the idempotent completion of a small model. -/
+instance essentiallySmall_karoubi [EssentiallySmall.{w} C] : EssentiallySmall.{w} (Karoubi C) :=
+  have : EssentiallySmall.{w} (Karoubi (SmallModel.{w} C)) := essentiallySmallSelf _
+  have hF := (Functor.FullyFaithful.ofFullyFaithful
+    (equivSmallModel.{w} C).functor).functorExtension₂
+  have := hF.full
+  have := hF.faithful
+  essentiallySmall_of_fully_faithful
+    ((functorExtension₂ C (SmallModel.{w} C)).obj (equivSmallModel.{w} C).functor)
+
 variable {E : Type*} [Category* E]
 
 /-- A natural transformation between functors out of `Karoubi C` is determined by its components
@@ -238,6 +255,14 @@ instance (F : C ⥤ Karoubi D) [F.Additive] : ((functorExtension₁ C D).obj F).
 /-- The extension to the idempotent completions of an additive functor `C ⥤ D` is additive. -/
 instance (F : C ⥤ D) [F.Additive] : ((functorExtension₂ C D).obj F).Additive :=
   inferInstanceAs (((functorExtension₁ C D).obj (F ⋙ toKaroubi D)).Additive)
+
+/-- The extension to `Karoubi C` of an additive functor to an idempotent complete category is
+additive. -/
+instance [IsIdempotentComplete D] (F : C ⥤ D) [F.Additive] :
+    ((functorExtension C D).obj F).Additive :=
+  -- By definition, `functorExtension` is `functorExtension₂` followed by the inverse of
+  -- `toKaroubiEquivalence D`.
+  inferInstanceAs (((functorExtension₂ C D).obj F ⋙ (toKaroubiEquivalence D).inverse).Additive)
 
 end Additive
 

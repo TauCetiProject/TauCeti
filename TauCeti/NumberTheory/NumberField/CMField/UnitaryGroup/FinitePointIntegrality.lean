@@ -111,6 +111,16 @@ underlying function values of a reproducing-model vector. -/
   rw [ρ.apply_apply, ← W.finVec_add, map_smul]
   simp only [smul_eq_mul, map_mul, W.valuation_adelicHeisenbergDatum_finVec_finVec, one_mul]
 
+/-- The translate by `x`, signed by `semichar x`, of a translate `ρ (finVec z) f` is a multiple of
+the translate by `x + z`, by a scalar of valuation one. -/
+theorem exists_semichar_smul_apply_finVec_apply_finVec_eq_smul (f : M) (x z : n → 𝔸ᶠ[E]) :
+    ∃ a : ℂ, v a = 1 ∧ (W.semichar x : ℂ) • ρ (W.finVec x) (ρ (W.finVec z) f) =
+      a • ρ (W.finVec (x + z)) f :=
+  ⟨(W.semichar x : ℂ) *
+      adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s (W.finVec x) (W.finVec z),
+    by rw [map_mul, W.valuation_semichar, W.valuation_adelicHeisenbergDatum_finVec_finVec, one_mul],
+    by rw [ρ.apply_apply, ← W.finVec_add, smul_smul]⟩
+
 /-- An unnormalized finite sum of signed Heisenberg translates of a vector with integral
 finite-point theta values again has integral finite-point theta values. In particular, if the
 sum is a scalar multiple of the vacuum, its finite-point theta values are integral. The

@@ -27,10 +27,16 @@ This file computes the Hilbert function of the coset ideals
 `J(u, a) = (L(z) - L(u) : L ∈ U^⊥) + (Y^N - a^N)` (`Submodule.waldschmidtCosetIdeal`) over a
 field `K`, and the degree and leading coefficient of the Hilbert–Samuel polynomial of their finite
 intersections (W00, Lemma 5.10 for one torus factor). When `K` is algebraically closed of
-characteristic zero and `a ≠ 0`, `J(u, a)` is the vanishing ideal of the coset `(u, a) · (U × μ_N)`
-and these intersections are the ideals of the finite unions `Σ + G*` of translates of the
-algebraic subgroup `G* = U × μ_N`; as in `Coset.lean`, this geometric reading is not proved here
-and is not used. With `e = dim U`,
+characteristic zero and `a ≠ 0`, `J(u, a)` is the vanishing ideal of its zero locus, and an
+intersection of such ideals is the vanishing ideal of the union of their zero loci
+(`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal` and
+`Submodule.vanishingIdeal_iUnion_zeroLocus_waldschmidtCosetIdeal`, in
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.VanishingIdeal`). For `N ≥ 1` the
+zero locus is the coset `(u, a) · (U × μ_N)`, so these intersections are the ideals of the finite
+unions `Σ + G*` of translates of the algebraic subgroup `G* = U × μ_N`; for `N = 0` it is
+`(u + U) × K`, larger than the coset `(u + U) × 𝔾ₘ` (as `K` is infinite, both have the same
+vanishing ideal, which is not proved here). This geometric reading is not used here. With
+`e = dim U`,
 
 `H(J(u, a); D) = (D₀ + e choose e) · M`, with `M = D₁ + 1` if `N = 0` and `M = min (D₁ + 1) N`
 otherwise
@@ -66,6 +72,8 @@ interpolation matrix are not treated here.
 
 ## Main results
 
+* `TauCeti.exists_waldschmidtCosetIdeal_eq_comap`: in affine coordinates on `u + U`, the coset
+  ideal is the preimage of `(Y^N - a^N)`.
 * `TauCeti.multiWeightHilbertFunction_waldschmidtCosetIdeal`: the Hilbert function of a coset
   ideal.
 * `TauCeti.natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`,
@@ -311,7 +319,11 @@ section Coset
 
 variable {K : Type*} [Field K] {n : ℕ}
 
-private theorem exists_waldschmidtCosetIdeal_eq_comap (U : Submodule K (Fin (n + 1) → K)) (N : ℕ)
+/-- **Affine coordinates on a coset ideal.** For `e = dim U`, there is a `K`-algebra map
+`Ψ : K[z₀, …, zₙ, Y] → K[x₁, …, xₑ, Y]` which maps the polynomials of bidegree at most `D` onto
+those of bidegree at most `D`, and along which the coset ideal `J(u, a)` of `U × μ_N` is the
+preimage of the ideal `(Y^N - a^N)`. -/
+theorem exists_waldschmidtCosetIdeal_eq_comap (U : Submodule K (Fin (n + 1) → K)) (N : ℕ)
     (u : Fin (n + 1) → K) (a : K) :
     ∃ Ψ : _root_.MvPolynomial (Option (Fin (n + 1))) K →ₐ[K]
         _root_.MvPolynomial (Option (Fin (finrank K U))) K,

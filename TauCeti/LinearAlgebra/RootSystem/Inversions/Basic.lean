@@ -42,6 +42,10 @@ to be the set of roots of a subgroup of `U⁺` normalized by the torus.
 * `TauCeti.ncard_inversions_inv` and `TauCeti.ncard_inversions_ofIdx_mul`: the inversion count is
   invariant under inversion, and left multiplication by a reflection corresponds to right
   multiplication on the inverse.
+* `TauCeti.ncard_inversions_mul_inv`: `v w⁻¹` has as many inversions as there are positive roots
+  inverted by exactly one of `v` and `w`. In particular the inversion counts of `v w` and `w` add
+  up to that of `v` if `v` inverts every inversion of `w⁻¹`
+  (`TauCeti.ncard_inversions_mul_add_ncard_inversions`).
 * `TauCeti.ncard_setOf_isPos_and_coroot'_smul_ne_zero`: the number of positive roots not
   orthogonal to a weight is invariant under the Weyl group.
 * `TauCeti.inversionsFinset`: the inversion set as a finset. Sums and products over it and over
@@ -203,18 +207,52 @@ theorem neg_weylGroupToPerm_mem_inversions_inv_iff (i : ι) :
     Equiv.symm_apply_apply, RootPairing.Base.IsPos.neg_iff_not,
     RootPairing.Base.IsPos.neg_iff_not, not_not, and_comm]
 
-/-- **The inversion count is invariant under inversion**: `w` followed by root negation is a
-bijection from the inversions of `w` onto those of `w⁻¹`. -/
+open scoped symmDiff in
+/-- **The inversion count of a quotient**: `v w⁻¹` has as many inversions as there are positive
+roots inverted by exactly one of `v` and `w`. -/
+theorem ncard_inversions_mul_inv (v w : P.weylGroup) :
+    (inversions P b (v * w⁻¹)).ncard = (inversions P b v ∆ inversions P b w).ncard := by
+  classical
+  let := P.indexNeg
+  have hneg (u : P.weylGroup) (i : ι) :
+      b.IsPos (P.weylGroupToPerm u (-i)) ↔ ¬ b.IsPos (P.weylGroupToPerm u i) := by
+    rw [P.weylGroupToPerm_neg, RootPairing.Base.IsPos.neg_iff_not]
+  have hv (i : ι) : P.weylGroupToPerm (v * w⁻¹) (P.weylGroupToPerm w i) =
+      P.weylGroupToPerm v i := by
+    rw [← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel_right]
+  -- The bijection sends a positive root `α` to whichever of `w α` and `-w α` is positive.
+  refine (ncard_congr (fun i _ ↦ if b.IsPos (P.weylGroupToPerm w i) then P.weylGroupToPerm w i
+    else P.weylGroupToPerm w (-i)) (fun i hi ↦ ?_) (fun i j hi hj h ↦ ?_) fun j hj ↦ ?_).symm
+  · simp only [mem_symmDiff, mem_inversions] at hi
+    split_ifs with h
+    · rw [mem_inversions, hv]
+      tauto
+    · rw [mem_inversions, hv, hneg, hneg]
+      tauto
+  · have hij (h : i = -j) : False := by
+      simp only [mem_symmDiff, mem_inversions, h, RootPairing.Base.IsPos.neg_iff_not] at hi hj
+      tauto
+    split_ifs at h with h₁ h₂ h₂ <;> replace h := (P.weylGroupToPerm w).injective h
+    · exact h
+    · exact (hij h).elim
+    · exact (hij (by rw [← h, neg_neg])).elim
+    · exact neg_injective h
+  · obtain ⟨i, rfl⟩ := (P.weylGroupToPerm w).surjective j
+    rw [mem_inversions, hv] at hj
+    by_cases hi : b.IsPos i
+    · refine ⟨i, ?_, ite_eq_left hj.1⟩
+      simp only [mem_symmDiff, mem_inversions]
+      tauto
+    · refine ⟨-i, ?_, ?_⟩
+      · simp only [mem_symmDiff, mem_inversions, hneg, RootPairing.Base.IsPos.neg_iff_not]
+        tauto
+      · rw [ite_eq_right (by rw [hneg]; tauto), neg_neg]
+
+/-- **The inversion count is invariant under inversion.** -/
 @[simp]
 theorem ncard_inversions_inv :
     (inversions P b w⁻¹).ncard = (inversions P b w).ncard := by
-  let := P.indexNeg
-  let e := (P.weylGroupToPerm w).trans (Equiv.neg ι)
-  have hmem : ∀ i, e i ∈ inversions P b w⁻¹ ↔ i ∈ inversions P b w :=
-    neg_weylGroupToPerm_mem_inversions_inv_iff P b w
-  exact (Set.ncard_congr (fun i _ ↦ e i) (fun i hi ↦ (hmem i).mpr hi)
-    (fun _ _ _ _ h ↦ e.injective h)
-    (fun j hj ↦ ⟨e.symm j, (hmem _).mp (by simpa using hj), by simp⟩)).symm
+  rw [← one_mul w⁻¹, ncard_inversions_mul_inv, inversions_one, ← bot_eq_empty, bot_symmDiff]
 
 /-- Left multiplication by a reflection has the same inversion count as right multiplication by it
 on the inverse element; this is what turns the left criteria into the right ones. -/
@@ -223,6 +261,16 @@ theorem ncard_inversions_ofIdx_mul (i : ι) :
       (inversions P b (w⁻¹ * RootPairing.weylGroup.ofIdx P i)).ncard := by
   rw [← ncard_inversions_inv P b (w⁻¹ * RootPairing.weylGroup.ofIdx P i), mul_inv_rev,
     RootPairing.weylGroup.ofIdx_inv_eq, inv_inv]
+
+variable {P b} in
+/-- **The inversion counts of `v w` and `w` add up to that of `v`** if `v` inverts every
+inversion of `w⁻¹`. -/
+theorem ncard_inversions_mul_add_ncard_inversions [Finite ι] {v w : P.weylGroup}
+    (h : inversions P b w⁻¹ ⊆ inversions P b v) :
+    (inversions P b (v * w)).ncard + (inversions P b w).ncard = (inversions P b v).ncard := by
+  have hquot := ncard_inversions_mul_inv P b v w⁻¹
+  rw [inv_inv, symmDiff_of_ge h] at hquot
+  rw [hquot, ← ncard_inversions_inv P b w, ncard_sdiff_add_ncard_of_subset h]
 
 /-! ### Positive roots not orthogonal to a weight -/
 

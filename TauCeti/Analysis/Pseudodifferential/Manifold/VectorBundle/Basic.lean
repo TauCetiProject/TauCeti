@@ -81,6 +81,8 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 * `TauCeti.IsSectionProperlySupported`: proper support of an operator between bundles.
 * `TauCeti.sectionClassicalPseudodifferentialOperators m`: the classical pseudodifferential
   operators of order `m` from `Γ(E)` to `Γ(F)`, a complex submodule.
+* `TauCeti.sectionClassicalPseudodifferentialOperators.entry`: the matrix entry as a linear map from
+  the operators of order `m` between bundles to those on functions.
 
 ## Main results
 
@@ -621,6 +623,31 @@ theorem mem_sectionClassicalPseudodifferentialOperators_iff :
         (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ),
         sectionEntry t ψ hψ v t' χ hχ ℓ P ∈ classicalPseudodifferentialOperators m :=
   Iff.rfl
+
+namespace sectionClassicalPseudodifferentialOperators
+
+variable (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+  (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+  (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+  (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ)
+
+/-- The matrix entry `f ↦ χ ℓ(t' (P (f ψ t⁻¹ v)))` of a classical pseudodifferential operator `P`
+of order `m` between bundles, as a linear map to the classical pseudodifferential operators of order
+`m` on functions. -/
+def entry :
+    sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m
+      →ₗ[ℂ] classicalPseudodifferentialOperators (n := n) (M := M) m :=
+  (sectionEntry t ψ hψ v t' χ hχ ℓ).restrict fun _ hP ↦
+    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 t ψ hψ v t' χ hχ ℓ
+
+@[simp]
+theorem coe_entry_apply
+    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+      m) :
+    (entry t ψ hψ v t' χ hχ ℓ P).val = sectionEntry t ψ hψ v t' χ hχ ℓ P.val :=
+  (rfl)
+
+end sectionClassicalPseudodifferentialOperators
 
 /-- **Inclusion of orders.** A classical pseudodifferential operator between bundles of order
 `m' = m - k`, `k ∈ ℕ`, has order `m`. -/

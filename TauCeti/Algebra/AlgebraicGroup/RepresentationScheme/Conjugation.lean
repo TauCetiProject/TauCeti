@@ -169,6 +169,23 @@ theorem homEquiv_pointAct (f : RepresentationAlgebra k A s →ₐ[k] R) (g : Wit
     toConv_ofConv]
   simp [homEquiv_apply]
 
+/-- Functoriality in the group and affine group scheme intertwines the right conjugation
+actions on points. -/
+theorem pointAct_comp_map {A' : Type*} [CommRing A'] [_root_.HopfAlgebra k A']
+    {Γ' S' : Type*} [Group Γ'] [Fintype S'] [DecidableEq S'] {s' : S' → Γ'}
+    (hs' : Subgroup.closure (Set.range s') = ⊤) (α : Γ' →* Γ) (φ : A' →ₐc[k] A)
+    (p : RepresentationAlgebra k A s →ₐ[k] R) (g : WithConv (A →ₐ[k] R)) :
+    letI := conjugationComoduleAlgebra (k := k) (A := A) hs
+    letI := conjugationComoduleAlgebra (k := k) (A := A') hs'
+    (p.comp (map hs s' α φ)).pointAct (BialgHom.mapDomain φ g) =
+      (p.pointAct g).comp (map hs s' α φ) := by
+  let := conjugationComoduleAlgebra (k := k) (A := A) hs
+  let := conjugationComoduleAlgebra (k := k) (A := A') hs'
+  apply (homEquiv hs').injective
+  rw [homEquiv_pointAct, homEquiv_comp_map, homEquiv_comp_map, homEquiv_pointAct]
+  ext γ a
+  simp [map_mul, map_inv]
+
 /-- **Class functions give invariant functions on the representation scheme.** If `a` is a
 conjugation-invariant function on `G`, then `ρ ↦ a (ρ γ)` is invariant under conjugation for every
 `γ : Γ`. -/

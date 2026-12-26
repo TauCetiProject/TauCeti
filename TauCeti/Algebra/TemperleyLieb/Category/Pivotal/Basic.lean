@@ -39,6 +39,9 @@ automorphism in `TLDiagCat` is. Compatibility with the unit comparison then foll
   functor of `TLCat R δ` are identities.
 * `TauCeti.TLCat.instPivotalCategory`: the identities form a pivotal structure on `TLCat R δ`,
   with components `TauCeti.TLCat.pivotalIsoApp_hom` and `TauCeti.TLCat.pivotalIsoApp_inv`.
+* `TauCeti.TLCat.pivotalExactPairing_coevaluation_eq`,
+  `TauCeti.TLCat.pivotalExactPairing_evaluation_eq`: the pivotal pairing has the coevaluation and
+  the evaluation of the self-duality.
 
 ## References
 
@@ -162,6 +165,23 @@ theorem pivotalIsoApp_hom (X : TLCat R δ) : (pivotalIsoApp X).hom = 𝟙 X := b
 theorem pivotalIsoApp_inv (X : TLCat R δ) : (pivotalIsoApp X).inv = 𝟙 X := by
   rw [← pivotalIso_inv_app]
   rfl
+
+/-- The coevaluation of the pivotal pairing of `TLCat R δ` is the coevaluation of the
+self-duality. -/
+@[simp]
+theorem pivotalExactPairing_coevaluation_eq (X : TLCat R δ) :
+    @ExactPairing.coevaluation _ _ _ Xᘁ X (pivotalExactPairing X) = η_ X X := by
+  rw [pivotalExactPairing_coevaluation, pivotalIsoApp_inv]
+  -- `exact` closes the goal because `Xᘁ` is `X` by definition (`TauCeti.TLCat.rightDual_eq`).
+  exact (congrArg (η_ X X ≫ ·) (MonoidalCategory.whiskerLeft_id X X)).trans (Category.comp_id _)
+
+/-- The evaluation of the pivotal pairing of `TLCat R δ` is the evaluation of the self-duality. -/
+@[simp]
+theorem pivotalExactPairing_evaluation_eq (X : TLCat R δ) :
+    @ExactPairing.evaluation _ _ _ Xᘁ X (pivotalExactPairing X) = ε_ X X := by
+  rw [pivotalExactPairing_evaluation, pivotalIsoApp_hom]
+  -- `exact` closes the goal because `Xᘁ` is `X` by definition (`TauCeti.TLCat.rightDual_eq`).
+  exact (congrArg (· ≫ ε_ X X) (MonoidalCategory.id_whiskerRight X X)).trans (Category.id_comp _)
 
 end TLCat
 

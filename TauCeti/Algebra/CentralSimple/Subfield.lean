@@ -21,20 +21,17 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Algebra.Quaternion
 -- Non-public: none of these appears in the type of an exported declaration. The tower law and the
 -- dimension of an endomorphism algebra, the injective-implies-surjective criterion, the matrix
--- form of an endomorphism algebra, the faithfulness of a module over a simple ring, the descent of
--- simplicity along a scalar extension and the classification of modules over a simple algebra are
--- used only inside proofs, and the complex numbers, the real quaternions and the central simplicity
--- of quaternion symbols only by the worked examples.
+-- form of an endomorphism algebra, the faithfulness of a module over a simple ring and the
+-- classification of modules over a simple algebra are used only inside proofs, and the complex
+-- numbers, the real quaternions and the central simplicity of quaternion symbols only by the worked
+-- examples.
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import Mathlib.RingTheory.SimpleRing.Congr
-import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Central.Quaternion
-import TauCeti.Algebra.CentralSimple.BaseChange
 import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RingTheory.Semisimple.DoubleCentralizer
@@ -355,10 +352,8 @@ theorem IsSplittingField.nonempty_algHom_of_finrank_eq_deg [Nontrivial A]
   have := h.finiteDimensional
   have : FiniteDimensional K L :=
     Module.finite_of_finrank_pos (by rw [hL]; exact deg_pos K A)
-  have : NeZero (deg K A) := ⟨deg_ne_zero K A⟩
+  have := h.isSimpleRing
   obtain ⟨e⟩ := h.nonempty_algEquiv_matrix_deg
-  have : IsSimpleRing (L ⊗[K] A) := IsSimpleRing.of_ringEquiv e.symm.toRingEquiv inferInstance
-  have : IsSimpleRing A := IsSimpleRing.of_baseChange (K := K) (L := L)
   -- `A` and `L` act on `V = Lⁿ` by commuting `K`-linear maps, where `n = deg K A = [L : K]`.
   let V := Fin (deg K A) → L
   let f : A →ₐ[K] Module.End L V := h.nonempty_algHom_end.some

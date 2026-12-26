@@ -46,6 +46,8 @@ the convex functions `t ↦ max (t - c) 0` detect it.
   direction only needs an ordered additive monoid.
 * `TauCeti.maxSubsetSum_mono`, `TauCeti.maxSubsetSum_add_le`: in an ordered additive monoid,
   `maxSubsetSum i` is monotone and subadditive.
+* `TauCeti.maxSubsetSum_add_const`: in an ordered additive monoid, adding `c` to every coordinate
+  adds `i • c`.
 * `TauCeti.nsmul_sum_le_card_nsmul_maxSubsetSum`: in an ordered additive monoid,
   `i • ∑ j, a j ≤ card ι • maxSubsetSum i a`.
 * `TauCeti.sum_max_sub_eq_of_le`: at a level `c` below every summand, the stop-loss sum
@@ -222,6 +224,14 @@ theorem maxSubsetSum_add_le (i : Fin (Fintype.card ι)) (a b : ι → M) :
   maxSubsetSum_le_iff.mpr fun _ hs ↦ by
     simpa only [Pi.add_apply, sum_add_distrib] using
       add_le_add (sum_le_maxSubsetSum hs) (sum_le_maxSubsetSum hs)
+
+/-- Adding a constant `c` to every coordinate adds `i • c` to the largest sum of `i` coordinates. -/
+theorem maxSubsetSum_add_const (i : Fin (Fintype.card ι)) (a : ι → M) (c : M) :
+    maxSubsetSum i (fun j ↦ a j + c) = maxSubsetSum i a + (i : ℕ) • c := by
+  refine le_antisymm ((maxSubsetSum_add_le i a fun _ ↦ c).trans_eq (by rw [maxSubsetSum_const])) ?_
+  obtain ⟨s, hs, h⟩ := exists_sum_eq_maxSubsetSum i a
+  rw [← h, ← hs, ← sum_const, ← sum_add_distrib]
+  exact sum_le_maxSubsetSum hs
 
 /-- The largest sum of `i` coordinates is at least `i / card ι` times the total:
 `i • ∑ j, a j ≤ card ι • maxSubsetSum i a`. -/

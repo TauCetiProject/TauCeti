@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.Grp.TateSection
-public import TauCeti.Algebra.Homology.Ext.EquivFor
+public import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision
-import TauCeti.Algebra.Category.Grp.Preadditive
 
 /-!
 # Tensoring torsion coefficients with a cyclotomic Tate section is an `Ext`-equivalence
@@ -79,33 +78,20 @@ theorem isExtEquivFor_tensorSectionNatTrans_tateSectionOfCyclotomic
   set α := (tensorSectionNatTrans (ι.tateSectionOfCyclotomic ε hε_root)
     (ι.tateSectionOfCyclotomic_naturality ε hε_nat hε_root)).app S
   refine isExtEquivFor_of_isZariskiLocallyZero ι hF α
-    ((isZariskiLocallyZero_def ι _).mpr fun c k m hm ↦ ?_)
-    ((isZariskiLocallyZero_def ι _).mpr fun c x m hm ↦ ?_)
+    (isZariskiLocallyZero_kernel_of_app_eq_zero ι α fun c x hx m hm ↦ ?_)
+    (isZariskiLocallyZero_cokernel_of_mem_range ι α fun c y m hm ↦ ?_)
   · -- The kernel vanishes: `S ⟶ S ⊗ 𝕋` is injective at `c`, through the localization at `m`.
     have := hdom c m
     have : NeZero (n : Localization.AtPrime m) := ⟨hn c m⟩
-    have hk : (kernel.ι α).app c k = 0 :=
+    obtain rfl : x = 0 :=
       ι.tensorSectionNatTrans_tateSectionOfCyclotomic_app_app_injective ε hε_nat hε_root (hS c)
-        (algebraMap (ι.obj c) (Localization.AtPrime m))
-        ((NatTrans.app_apply_eq_zero_of_comp_eq_zero (kernel.condition α) c k).trans
-          (map_zero _).symm)
-    obtain rfl : k = 0 :=
-      (AddCommGrpCat.mono_iff_injective ((kernel.ι α).app c)).mp inferInstance
-        (hk.trans (map_zero _).symm)
+        (algebraMap (ι.obj c) (Localization.AtPrime m)) (hx.trans (map_zero _).symm)
     exact ⟨1, (Ideal.ne_top_iff_one m).mp hm.ne_top, fun d f _ ↦ map_zero _⟩
   · -- The cokernel is Zariski-locally zero, by local surjectivity of `S ⟶ S ⊗ 𝕋` at `m`.
     have := hdom c m
     have : NeZero (n : Localization.AtPrime m) := ⟨hn c m⟩
-    obtain ⟨y, rfl⟩ :=
-      (AddCommGrpCat.epi_iff_surjective ((cokernel.π α).app c)).mp inferInstance x
-    obtain ⟨a, ha, hsurj⟩ :=
-      ι.exists_notMem_mem_range_tensorSectionNatTrans_tateSectionOfCyclotomic_app_app
-        ε hε_nat hε_root (hS c) y m
-    refine ⟨a, ha, fun d f hfa ↦ ?_⟩
-    obtain ⟨s, hs⟩ := hsurj d f hfa
-    rw [← NatTrans.naturality_apply (cokernel.π α)]
-    exact (congrArg ((cokernel.π α).app d) hs).symm.trans
-      (NatTrans.app_apply_eq_zero_of_comp_eq_zero (cokernel.condition α) d s)
+    exact ι.exists_notMem_mem_range_tensorSectionNatTrans_tateSectionOfCyclotomic_app_app
+      ε hε_nat hε_root (hS c) y m
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
   (hdom : ∀ (c : C) (m : Ideal (ι.obj c)) [m.IsMaximal], IsDomain (Localization.AtPrime m))

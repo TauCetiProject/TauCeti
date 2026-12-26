@@ -65,6 +65,12 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
   complex representation of a finite group carries a positive definite invariant Hermitian
   form.**  This is the unitarian trick for a finite group, with the undivided sum in
   place of the average.
+* `Representation.IsInvariantSesqForm.comp_compl₂`: an invariant sesquilinear form pulls back to
+  an invariant form along an intertwining map, and
+  `Representation.Equiv.isInvariantSesqForm_comp_compl₂_iff`: along an equivalence of
+  representations, invariance of the pullback is equivalent to invariance of the form. Together
+  with `LinearMap.IsPosSemidef.comp_compl₂` this transports an invariant positive semidefinite
+  Hermitian form to new coordinates.
 * `Representation.IsInvariantSesqForm.charTwist`: an invariant sesquilinear form stays invariant
   under the twist by a character with `conj (χ g) * χ g = 1`.
 * `Representation.IsInvariantSesqForm.apply_left`: the adjoint of `ρ g` for an invariant
@@ -167,6 +173,33 @@ theorem IsInvariantSesqForm.charTwist (hH : IsInvariantSesqForm ρ H) {χ : G �
   isInvariantSesqForm_iff.mpr fun g x y ↦ by
     rw [charTwist_apply_apply, charTwist_apply_apply, LinearMap.map_smulₛₗ₂, map_smul, hH.apply,
       smul_smul, hχ, one_smul]
+
+/-- **Invariant sesquilinear forms pull back along intertwining maps.** If `f` intertwines `ρ` with
+`σ` and `H` is `σ`-invariant, then `(x, y) ↦ H (f x) (f y)` is `ρ`-invariant. The map `f` need not
+be injective; for the inclusion of a subrepresentation this is the restriction of `H`. -/
+theorem IsInvariantSesqForm.comp_compl₂ {W : Type*} [AddCommMonoid W] [Module R W]
+    {σ : Representation R G W} {H : W →ₗ⋆[R] W →ₗ[R] R} (hH : IsInvariantSesqForm σ H)
+    (f : ρ.IntertwiningMap σ) :
+    IsInvariantSesqForm ρ ((H.comp f.toLinearMap).compl₂ f.toLinearMap) :=
+  isInvariantSesqForm_iff.mpr fun g x y ↦ by
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply,
+      f.isIntertwining, hH.apply]
+
+/-- **Invariant sesquilinear forms transport along equivalences of representations.** For an
+equivalence `φ` from `ρ` to `σ`, the pullback `(x, y) ↦ H (φ x) (φ y)` of a sesquilinear form `H`
+on the space of `σ` is `ρ`-invariant exactly when `H` is `σ`-invariant. Applied to `φ.symm`, this
+says that a `ρ`-invariant form `K` gives the `σ`-invariant form `(x, y) ↦ K (φ⁻¹ x) (φ⁻¹ y)`. -/
+theorem Equiv.isInvariantSesqForm_comp_compl₂_iff {W : Type*} [AddCommMonoid W] [Module R W]
+    {σ : Representation R G W} {H : W →ₗ⋆[R] W →ₗ[R] R} (φ : ρ.Equiv σ) :
+    IsInvariantSesqForm ρ ((H.comp φ.toLinearMap).compl₂ φ.toLinearMap) ↔
+      IsInvariantSesqForm σ H := by
+  refine ⟨fun hH ↦ isInvariantSesqForm_iff.mpr fun g x y ↦ ?_, fun hH ↦ hH.comp_compl₂ _⟩
+  obtain ⟨x, rfl⟩ := φ.surjective x
+  obtain ⟨y, rfl⟩ := φ.surjective y
+  have h := hH.apply g x y
+  simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply,
+    φ.toIntertwiningMap.isIntertwining, coe_toIntertwiningMap] at h
+  exact h
 
 variable [Fintype G]
 

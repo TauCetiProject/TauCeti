@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
-public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Kernels
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 
 /-!
@@ -19,6 +17,12 @@ sheaf expresses its internal Hom as a kernel between internal Homs from finite f
 
 The construction uses Mathlib's preservation of limits by
 `MonoidalClosed.internalHom.flip.obj` and the opposite of a cokernel cofork.
+
+For a short complex `S`, the precompositions form a short complex
+`CategoryTheory.ShortComplex.ihomShortComplex`. In an abelian category, if `S` is exact and its
+second map is an epimorphism, then this complex is short exact as soon as precomposition with the
+first map of `S` is an epimorphism
+(`CategoryTheory.ShortComplex.Exact.ihomShortComplex_shortExact`).
 -/
 
 public section
@@ -61,6 +65,26 @@ theorem ihomIsoKernelOfIsColimit_hom_ι [HasKernel ((pre f).app N)] :
   (isLimitKernelForkPreOfIsColimit f g w h N).conePointUniqueUpToIso_hom_comp
     (limit.isLimit _) WalkingParallelPair.zero
 
+-- The body is exposed so that the terms of the sequence are visible to its users.
+/-- The complex `[X₃, N] ⟶ [X₂, N] ⟶ [X₁, N]` of precompositions with the maps of a short complex
+`X₁ ⟶ X₂ ⟶ X₃`. -/
+@[expose, implicit_reducible, simps X₁ X₂ X₃ f g]
+def _root_.CategoryTheory.ShortComplex.ihomShortComplex (S : ShortComplex C) (N : C) :
+    ShortComplex C :=
+  ShortComplex.mk ((pre S.g).app N) ((pre S.f).app N)
+    (pre_app_comp_pre_app_eq_zero S.f S.g S.zero N)
+
 end
+
+/-- In an abelian category, if `X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is exact and precomposition `[X₂, N] ⟶ [X₁, N]`
+with `X₁ ⟶ X₂` is an epimorphism, then `0 ⟶ [X₃, N] ⟶ [X₂, N] ⟶ [X₁, N] ⟶ 0` is short exact. -/
+theorem _root_.CategoryTheory.ShortComplex.Exact.ihomShortComplex_shortExact
+    {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [BraidedCategory C]
+    [MonoidalClosed C] {S : ShortComplex C} (hS : S.Exact) [Epi S.g] (N : C)
+    [Epi ((pre S.f).app N)] : (S.ihomShortComplex N).ShortExact where
+  exact := ShortComplex.exact_of_f_is_kernel _
+    (isLimitKernelForkPreOfIsColimit S.f S.g S.zero hS.gIsCokernel N)
+  mono_f := MonoidalClosed.mono_pre_app S.g N
+  epi_g := inferInstanceAs (Epi ((pre S.f).app N))
 
 end TauCeti

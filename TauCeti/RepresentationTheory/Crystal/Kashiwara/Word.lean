@@ -229,14 +229,9 @@ include hc
 /-- In a seminormal crystal `y = fᵢᵐ z` for some `z`, with `m = εᵢ y`. -/
 theorem exists_fWord_replicate_eq_some (i : ι) (y : B) :
     ∃ (m : ℕ) (z : B), c.ε i y = m ∧ c.fWord (List.replicate m i) z = some y := by
-  obtain ⟨a, ha⟩ := WithBot.ne_bot_iff_exists.1
-    (ne_bot_of_le_ne_bot WithBot.zero_ne_bot (hc.zero_le_ε i y))
-  have h0 := hc.zero_le_ε i y
-  rw [← ha] at h0
-  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le (WithBot.coe_le_coe.1 h0)
-  have hm : c.ε i y = (m : WithBot ℤ) := ha.symm
-  obtain ⟨z, hz⟩ := Option.isSome_iff_exists.1 ((hc.isSome_iterate_e_iff i m y).2 hm.ge)
-  refine ⟨m, z, hm, ?_⟩
+  obtain ⟨m, hm⟩ := hc.isUpperSeminormal.exists_natCast_eq_ε i y
+  obtain ⟨z, hz⟩ := Option.isSome_iff_exists.1 ((hc.isSome_iterate_e_iff i m y).2 hm.le)
+  refine ⟨m, z, hm.symm, ?_⟩
   rw [fWord_eq_some_iff, List.reverse_replicate, eWord_replicate, hz]
 
 /-- In a seminormal crystal, if `y = fᵢᵐ z` then `m ≤ εᵢ y`. -/

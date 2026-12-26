@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
+import Mathlib.Topology.Instances.Matrix
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -23,7 +25,9 @@ wraps around, the relation `Y ^ p = φ Y` contributes one factor of `Y` in the b
 In particular every diagonal entry of the multiplication matrix of a series is its zeroth
 coordinate. Thus the native algebra trace is `p` times that coordinate, integrally, even
 at `p = 2`. Continuity of the coordinates lets us compare the trace with bounded averaging
-by testing on powers of `Y`.
+by testing on powers of `Y`. It also makes the determinant norm, Coleman's norm, continuous
+for coefficientwise convergence, since the entries of the multiplication matrix are coordinates
+times powers of `Y`.
 
 ## References
 
@@ -138,6 +142,19 @@ theorem continuous_trace_frobeniusAlgebra : Continuous τ := by
   have h := (continuous_apply (0 : Fin p)).comp (continuous_frobeniusBasis_repr p hp)
   exact (continuous_const.mul h).congr fun f ↦
     (trace_frobeniusAlgebra_eq_mul_repr_zero p hp f).symm
+
+include hp in
+/-- **Continuity of Coleman's norm.** The determinant norm of `R⟦X⟧` as an algebra over itself
+through Frobenius substitution is continuous for coefficientwise convergence. -/
+theorem continuous_norm_frobeniusAlgebra :
+    Continuous (@Algebra.norm R⟦X⟧ R⟦X⟧ _ _ (frobeniusAlgebra R p)) := by
+  let := frobeniusAlgebra R p
+  have hc := continuous_frobeniusBasis_repr p hp
+  refine (Continuous.matrix_det (continuous_matrix fun i j ↦ ?_)).congr
+    fun f ↦ (Algebra.norm_eq_matrix_det (frobeniusBasis R p hp) f).symm
+  simp_rw [leftMulMatrix_frobeniusBasis_apply]
+  exact continuous_finsetSum _ fun k _ ↦ continuous_if_const _
+    (fun _ ↦ ((continuous_apply k).comp hc).mul continuous_const) fun _ ↦ continuous_const
 
 end Topology
 

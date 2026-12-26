@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.GaltonWatson.Kernel
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.GiryMonad
+import TauCeti.Probability.Distributions.Binomial.LIntegral
 
 /-!
 # The binomial thinning of an offspring law
@@ -118,12 +119,7 @@ theorem thinLaw_zero : thinLaw 0 ν = ν Set.univ • Measure.dirac 0 := by
 @[simp]
 theorem offspringMean_binomial (n : ℕ) :
     (binomial n p).offspringMean = n * ENNReal.ofReal p := by
-  have hreal : ∫ k, (k : ℝ) ∂binomial n p = p * n := by
-    rw [← integral_of_hasLaw_binomial (X := id) HasLaw.id,
-      integral_map Measurable.of_discrete.aemeasurable (by fun_prop)]
-    simp
-  rw [Measure.offspringMean_eq_ofReal_integral (integrable_binomial _), hreal,
-    ENNReal.ofReal_mul (nonneg p), ENNReal.ofReal_natCast, mul_comm]
+  rw [Measure.offspringMean_def, lintegral_natCast_binomial, mul_comm]
 
 /-- The mean of the thinned law is `p m`, in `[0, ∞]`, where `m` is the mean of `ν`. No moment
 assumption is needed: when `m = ∞` the mean of the thinned law is `∞` for `p > 0` and `0` for

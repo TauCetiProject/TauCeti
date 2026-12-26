@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.Analysis.Normed.Lp.Infty
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 public import TauCeti.Statistics.Asymptotic.EmpiricalProcess.BrownianBridge
-import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.CentralLimitTheorem.Multivariate
 
@@ -139,22 +138,10 @@ theorem tendstoInOuterDistribution_marginal_empiricalProcess [IsProbabilityMeasu
     TendstoInOuterDistribution (fun n x ↦ BoundedFn.marginal t (empiricalProcess P f n x)) atTop
       (multivariateGaussian 0 (Matrix.of fun a b ↦ cov[f (t a), f (t b); P]))
       (fun n ↦ Measure.pi fun _ : Fin n ↦ P) := by
-  -- The vector of values at `t`, a square-integrable statistic.
-  let s : X → EuclideanSpace ℝ (Fin m) := fun y ↦ WithLp.toLp 2 fun a ↦ f (t a) y
-  have hs : MemLp s 2 P := MemLp.of_eval_piLp fun a ↦ hf (t a)
-  have hmean : ∫ y, s y ∂P = WithLp.toLp 2 fun a ↦ ∫ y, f (t a) y ∂P := by
-    ext a
-    exact eval_integral_piLp (fun a ↦ (hf (t a)).integrable one_le_two) a
-  have hcov : covMatrix (P.map s) = Matrix.of fun a b ↦ cov[f (t a), f (t b); P] := by
-    ext a b
-    rw [covMatrix_apply, covariance_map_fun (by fun_prop) (by fun_prop)
-      hs.aestronglyMeasurable.aemeasurable]
-    simp [s]
-  -- The marginals are the normalized sums of the multivariate central limit theorem.
-  have hclt := (tendstoInDistribution_inv_sqrt_smul_sum_sub_pi s hs
-    (HasLaw.id (μ := multivariateGaussian 0 (covMatrix (P.map s))))).tendstoInOuterDistribution
-  rw [hmean, hcov] at hclt
-  simpa only [marginal_empiricalProcess hbdd] using hclt
+  simpa only [marginal_empiricalProcess hbdd] using
+    (tendstoInDistribution_inv_sqrt_smul_sum_toLp_sub_pi (fun a ↦ f (t a))
+      (fun a ↦ hf (t a)) (HasLaw.id (μ := multivariateGaussian 0
+        (Matrix.of fun a b ↦ cov[f (t a), f (t b); P])))).tendstoInOuterDistribution
 
 /-- **The limit of a Donsker class is its Brownian bridge.** If `f` is a Donsker class of
 square-integrable functions, then every weak limit of its empirical process is the `P`-Brownian

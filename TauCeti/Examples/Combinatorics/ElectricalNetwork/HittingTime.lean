@@ -34,7 +34,8 @@ edges follow from the path distance formula `SimpleGraph.effResistance_unitNetwo
 * Tetali's formula on the unit path
   (`TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum_effResistance`): with `R(0 ↔ 2) = 2` and
   `R(0 ↔ 1) = R(1 ↔ 2) = 1`, the terms `c x * (R(1 ↔ 2) + R(2 ↔ x) - R(x ↔ 1))` for `x = 0, 1, 2`
-  are `2, 4, 0`, so `E_1 τ_2 = 3`.
+  are `2, 4, 0`, so `E_1 τ_2 = 3`. For the first step, from `0` to `1`, they are `2, 0, 0`, so
+  `E_0 τ_1 = 1`.
 * A loop counts in the weight: on the unit edge `01` with a unit loop at `0`, the voltage from `0`
   to `1` is `(1, 0)` and the weight of `0` is `2`, so `E_0 τ_1 = 2`. Without the loop the weight
   of `0` would be `1`.
@@ -96,6 +97,15 @@ theorem meanHittingTime_unitPath_one_two :
     effResistance_unitPath_one_two]
   simp [weight_eq_sum, Fin.sum_univ_three, unitPath_cond]
   norm_num
+
+/-- **Tetali's formula for the first step on the unit path**: from `0` the walk always moves to `1`,
+and `E_0 τ_1 = (1 · 2 + 2 · 0 + 1 · 0) / 2 = 1`. -/
+theorem meanHittingTime_unitPath_zero_one :
+    unitPath.walk.meanHittingTime (Measure.dirac 0) {1} = 1 := by
+  rw [unitPath.meanHittingTime_walk_eq_sum_effResistance unitPath_preconnected,
+    Fin.sum_univ_three, unitPath.effResistance_comm 1 0, unitPath.effResistance_comm 2 0,
+    effResistance_unitPath, effResistance_unitPath_zero_one, effResistance_unitPath_one_two]
+  norm_num [weight_eq_sum, Fin.sum_univ_three, unitPath_cond]
 
 /-- The voltage of the unit current from `0` to `1` across the unit edge with a loop is `(1, 0)`:
 the loop carries no current. -/
