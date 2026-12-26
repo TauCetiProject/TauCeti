@@ -74,6 +74,7 @@ theorem intCast_det_num [DecidableEq n] (A : Matrix n n ℚ) :
   simp
 
 /-- The numerator of a rational square matrix is singular exactly when the matrix is. -/
+@[simp]
 theorem det_num_eq_zero_iff [DecidableEq n] {A : Matrix n n ℚ} : A.num.det = 0 ↔ A.det = 0 := by
   rw [← Int.cast_eq_zero (α := ℚ), intCast_det_num, mul_eq_zero_iff_left
     (pow_ne_zero _ (Nat.cast_ne_zero.2 A.den_ne_zero))]

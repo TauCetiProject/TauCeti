@@ -44,7 +44,8 @@ identities used for that purpose.
 The span `TauCeti.ConvolutionDual.matrixCoefficientSubmodule R A M` of all matrix coefficients of
 `M` depends only on `M` up to isomorphism. A quotient of `M`, and over a field a submodule of `M`,
 has no matrix coefficients beyond those of `M`. The span for a product of modules is the sum of the
-spans of the factors, and, for a bialgebra, the product of the spans for two modules lies in the
+spans of the factors, the span for `M` lies in the sum of the spans for any family of submodules
+spanning `M`, and, for a bialgebra, the product of the spans for two modules lies in the
 span for their coproduct tensor product, while the trivial module contributes the scalars. These are
 the closure properties making the span of the matrix coefficients of a family of modules closed
 under finite products and tensor products, and containing the trivial module, a subalgebra of the
@@ -286,6 +287,23 @@ theorem matrixCoefficientSubmodule_prod :
   rw [h]
   exact Submodule.add_mem_sup (matrixCoefficient_mem_submodule A _ _)
     (matrixCoefficient_mem_submodule A _ _)
+
+/-- If submodules `p k` span `M`, every matrix coefficient of `M` is a sum of matrix coefficients
+of the `p k`. -/
+theorem matrixCoefficientSubmodule_le_iSup_of_iSup_eq_top {κ : Sort*} {p : κ → Submodule A M}
+    (hp : ⨆ k, p k = ⊤) :
+    matrixCoefficientSubmodule R A M ≤ ⨆ k, matrixCoefficientSubmodule R A (p k) := by
+  refine matrixCoefficientSubmodule_le A fun φ m => ?_
+  have hm : m ∈ ⨆ k, p k := hp ▸ Submodule.mem_top
+  induction hm using Submodule.iSup_induction' with
+  | mem k m hm =>
+    have h := matrixCoefficient_comp A (p k).subtype φ ⟨m, hm⟩
+    simp only [Submodule.subtype_apply] at h
+    rw [← h]
+    exact (le_iSup (fun k => matrixCoefficientSubmodule R A (p k)) k)
+      (matrixCoefficient_mem_submodule A _ _)
+  | zero => simp
+  | add m n _ _ hm hn => simpa using Submodule.add_mem _ hm hn
 
 /-- The matrix coefficients of a finite free module span a subcoalgebra of the finite dual: over a
 finite basis `b`, the transposed product of `c_{φ,m}` is the pairing of
