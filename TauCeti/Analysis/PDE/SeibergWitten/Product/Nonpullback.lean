@@ -29,9 +29,10 @@ bundle of the `Spinᶜ` structure, `J` is multiplication by `i` and `∇` is the
 on the half-spinor bundles
 (`TauCeti.SpinCStructure.curvatureTensor_halfSpinorBundle_eq_circleCurvature_smul_of_cov_eq_zero`),
 for which the corresponding result has no curvature hypothesis
-(`TauCeti.SpinCStructure.not_exists_halfSpinorDiracOperator_eq_zero_of_notMem_range_snd`). The
-connection `A` and the section `ψ` are arbitrary, and no connection on `U` with curvature vanishing
-along `∂ₛ` is assumed to exist.
+(`TauCeti.SpinCStructure.`
+`not_exists_halfSpinorDiracOperator_eq_zero_and_selfDualPart_eq_of_notMem_range_snd`).
+The connection `A` and the section `ψ` are arbitrary, and no connection on `U` with curvature
+vanishing along `∂ₛ` is assumed to exist.
 
 This file shows that a solution `(A, ψ)` of the unperturbed Seiberg–Witten equations satisfying this
 curvature identity, with `A` any unitary connection on `U`, forces the `Spinᶜ` structure to be

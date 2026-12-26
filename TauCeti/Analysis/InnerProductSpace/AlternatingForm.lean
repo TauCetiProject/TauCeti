@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
@@ -634,14 +635,14 @@ theorem _root_.ContinuousAlternatingMap.sum_apply_mul_eq_alternatingFormInner_we
   -- The vector `v = ∑ᵢ F(t, eᵢ) eᵢ` is the metric dual of `ι_t F`, which is orthogonal to `t`.
   obtain ⟨L, hL⟩ := (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1)).surjective
     (F.curryLeft t)
-  obtain ⟨v, rfl⟩ := (InnerProductSpace.toDual ℝ V).surjective L
+  obtain ⟨v, hv'⟩ : ∃ v : V, ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1)
+      (innerSL ℝ v) = F.curryLeft t :=
+    ⟨(InnerProductSpace.toDual ℝ V).symm L, by rw [InnerProductSpace.innerSL_toDual_symm, hL]⟩
   have hv (u : V) : ⟪v, u⟫ = F ![t, u] := by
-    simpa using congr($hL ![u])
+    simpa using congr($hv' ![u])
   have hvt : ⟪v, t⟫ = 0 := by
     rw [hv]
     exact F.map_eq_zero_of_eq ![t, t] (i := 0) (j := 1) rfl (by decide)
-  have hv' : ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ v) =
-      F.curryLeft t := hL
   rw [← hv', ← hℓ v hvt, ← b.sum_repr v, map_sum]
   simp only [map_smul, smul_eq_mul, b.repr_apply_apply, real_inner_comm, hv]
 

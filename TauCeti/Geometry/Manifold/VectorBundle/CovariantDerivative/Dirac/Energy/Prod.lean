@@ -43,8 +43,8 @@ metrics on the two summands, and not one on `V₁ ⊕ V₂`.
 * `CovariantDerivative.IsCliffordCompatible.diracOperator_clifford_eq_of_prod`: the
   anticommutation of Clifford multiplication by a parallel field with the chiral Dirac operators.
 * `CovariantDerivative.IsCliffordCompatible.`
-  `two_mul_integral_norm_sq_eq_neg_integral_curvatureTensor_of_prod`: the energy identity of a
-  section with `D⁺ σ = 0`.
+  `two_mul_integral_norm_covariantDerivative_sq_eq_neg_integral_curvatureTensor_of_prod`: the
+  energy identity of a section with `D⁺ σ = 0`.
 
 ## References
 
@@ -178,9 +178,7 @@ variable {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)]
   {c₂ : Π x : M, TangentSpace I x →L[ℝ] V₁ x →L[ℝ] V₂ x}
   [I.Boundaryless] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
 
-local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- **The energy identity of a chiral harmonic section along a parallel field.** Let
 `c(v) (s₁, s₂) = (c₁(v) s₂, c₂(v) s₁)` with `c₁` and `c₂` smooth be a Clifford multiplication of
@@ -193,7 +191,7 @@ need not vary continuously. Then for a compactly supported smooth section `σ` o
 `2 ∫ ‖∇¹_T σ‖² dV = -∫ ⟪σ, c₁(T) ∑ᵢ c₂(eᵢ) R¹(T, eᵢ) σ⟫ dV`
 
 for the Riemannian volume, where `R¹` is the curvature of `∇¹`. -/
-theorem two_mul_integral_norm_sq_eq_neg_integral_curvatureTensor_of_prod
+theorem two_mul_integral_norm_covariantDerivative_sq_eq_neg_integral_curvatureTensor_of_prod
     (h : (cov₁.prod cov₂).IsCliffordCompatible (leviCivitaConnection I M) c)
     (hc : ∀ x v s, c x v s = (c₁ x v s.2, c₂ x v s.1))
     (hc₁ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F₂ →L[ℝ] F₁)) ∞ (fun y ↦ TotalSpace.mk'

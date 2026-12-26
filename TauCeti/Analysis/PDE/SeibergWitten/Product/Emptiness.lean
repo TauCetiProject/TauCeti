@@ -30,10 +30,11 @@ Seiberg–Witten equations
 `D_A⁺ ψ = 0`, `F⁺ = q(ψ)`, `F_A = i F`,
 
 have no smooth solution `(A, ψ)`, reducible or not
-(`TauCeti.SpinCStructure.not_exists_halfSpinorDiracOperator_eq_zero_of_notMem_range_snd`). Here `A`
-is any smooth connection on the determinant circle bundle of `s`, `ψ` is a section of the positive
-half-spinor bundle of `s`, and `D_A⁺` is the Dirac operator of `A` and the Levi-Civita connection.
-No assumption is made on the curvature of the spinor bundle.
+(`TauCeti.SpinCStructure.`
+`not_exists_halfSpinorDiracOperator_eq_zero_and_selfDualPart_eq_of_notMem_range_snd`).
+Here `A` is any smooth connection on the determinant circle bundle of `s`, `ψ` is a section of the
+positive half-spinor bundle of `s`, and `D_A⁺` is the Dirac operator of `A` and the Levi-Civita
+connection. No assumption is made on the curvature of the spinor bundle.
 
 **Orientations.** The self-dual part `F⁺` is taken for the product orientation of `X`, the circle
 direction followed by the orientation of `Y`. The equations are the Seiberg–Witten equations of `s`
@@ -60,7 +61,8 @@ the circles can be nontrivial.
   `Y`.
 * `TauCeti.SpinCStructure.mem_range_snd_of_halfSpinorDiracOperator_eq_zero`: the label `e` of a
   solution with `d(e) ≥ 0` is pulled back from `Y`.
-* `TauCeti.SpinCStructure.not_exists_halfSpinorDiracOperator_eq_zero_of_notMem_range_snd`: the
+* `TauCeti.SpinCStructure.`
+  `not_exists_halfSpinorDiracOperator_eq_zero_and_selfDualPart_eq_of_notMem_range_snd`: the
   unperturbed equations of a label that is not pulled back, with `d(e) ≥ 0`, have no solution.
 * `TauCeti.SpinCStructure.exists_twist_pullback_snd_equiv_of_halfSpinorDiracOperator_eq_zero`: the
   `Spinᶜ` structure of a solution with `d(e) ≥ 0` is `s₀ ⊗ pr₂^* Q` for any reference `s₀` with
@@ -235,7 +237,7 @@ parallel, and let `s` be a smooth `Spinᶜ` structure on `TX` with `c₁(s) = 2e
 pulled back from `Y` and `d(e) = ⟨e ⌣ e - κ ⌣ e, [X]⟩ ≥ 0`. If `e` is not pulled back from `Y`, then
 no connection form `A'` on the determinant circle bundle of `s`, with curvature `F_{A'} = i F`, and
 smooth positive half-spinor `ψ` satisfy `D_A⁺ ψ = 0` and `F⁺ = q(ψ)`. -/
-theorem not_exists_halfSpinorDiracOperator_eq_zero_of_notMem_range_snd
+theorem not_exists_halfSpinorDiracOperator_eq_zero_and_selfDualPart_eq_of_notMem_range_snd
     (hE : finrank ℝ (ℝ × E) = 3 + 1) (oY : Manifold.Orientation I Y (Fin 3))
     (hT : ∀ x, T x = ((1 : ℝ), (0 : E)))
     (hTpar : ∀ x, leviCivitaConnection (𝓘(ℝ).prod I) (AddCircle p × Y) T x = 0)

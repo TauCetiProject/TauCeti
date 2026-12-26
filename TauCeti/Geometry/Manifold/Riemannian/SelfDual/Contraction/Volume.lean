@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
-import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 
 /-!
@@ -63,10 +62,7 @@ namespace SmoothForm
 variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [T2Space M] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
 
-local instance contractionVolumeIsContinuousRiemannianBundle :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- `contMDiff_alternatingFormInner` needs `C^(∞ + 1)` charts. -/
 local instance contractionVolumeIsManifoldTopAddOne : IsManifold I (∞ + 1) M := by

@@ -40,7 +40,8 @@ The identification of the real class of `-F / 2π` with the real image of `l` (C
 hypothesis here. The argument through the Euler class of the determinant line does not need it; for
 the half-spinor bundle of a `Spinᶜ` structure on `X` it gives that a label that is not pulled back
 from `Y` and has `d(e) ≥ 0` admits no smooth solution of the unperturbed equations
-(`TauCeti.SpinCStructure.not_exists_halfSpinorDiracOperator_eq_zero_of_notMem_range_snd`).
+(`TauCeti.SpinCStructure.`
+`not_exists_halfSpinorDiracOperator_eq_zero_and_selfDualPart_eq_of_notMem_range_snd`).
 
 ## Main results
 
