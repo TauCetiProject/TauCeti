@@ -13,6 +13,7 @@ public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Topology.Sets.Opens.SubtypeVal
+import Mathlib.Topology.Compactness.NhdsKer
 import TauCeti.Topology.Maps.IsInducing
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -647,10 +648,10 @@ theorem _root_.IsCompact.exists_forall_specializes {K : Set X} (hK : IsCompact K
 /-- A set is compact if one of its points is a specialization of every point of the set.
 No comparability among the other points is required. -/
 theorem _root_.IsCompact.of_forall_specializes {K : Set X} {y : X} (hy : y ∈ K)
-    (h : ∀ z ∈ K, z ⤳ y) : IsCompact K := by
-  intro f _ hf
-  have hfy : f ≤ 𝓝 y := hf.trans fun _ hs z hz ↦ mem_of_mem_nhds (h z hz hs)
-  exact ⟨y, hy, ClusterPt.of_le_nhds hfy⟩
+    (h : ∀ z ∈ K, z ⤳ y) : IsCompact K :=
+  isCompact_singleton.nhdsKer.of_subset_of_specializes
+    (fun _ hz ↦ mem_nhdsKer_singleton.2 (h _ hz))
+    fun _ hz ↦ ⟨y, hy, mem_nhdsKer_singleton.1 hz⟩
 
 /-- A nonempty specialization chain is compact exactly when it has a last point. -/
 theorem isCompact_iff_exists_forall_specializes {K : Set X} (hne : K.Nonempty)
