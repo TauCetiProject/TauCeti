@@ -14,6 +14,7 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.Order.Fin.Tuple
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Order.Interval.Set.Subdivision
 
@@ -101,7 +102,8 @@ theorem isDirectedGeodesic_iff_forall_sum_eq {X : Type*} {e : X × ℝ → X × 
   constructor
   · intro hg n τ hτ hs ht
     refine le_antisymm ?_ (hg ▸ directedPathLength_le_sum hτ hs ht)
-    simpa only [hs, ht] using sum_le_of_reverse_triangle h (fun i ↦ (γ (τ i), τ i))
+    simpa only [hs, ht] using
+      Fin.sum_le_of_reverse_triangle h (fun i ↦ (γ (τ i), τ i))
   · intro hp
     exact le_antisymm (directedPathLength_le _ _ hst)
       (le_directedPathLength_iff.mpr fun n τ hτ hs ht ↦ (hp n τ hτ hs ht).ge)
