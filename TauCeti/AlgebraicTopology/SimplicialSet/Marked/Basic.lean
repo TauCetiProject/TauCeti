@@ -157,6 +157,16 @@ lemma map_σ_mem_marked {X : SSet.{u}} (f : X ⟶ Y.toSSet) (x : X _⦋0⦌) :
   rw [SSet.σ_naturality_apply]
   exact Y.σ_mem_marked _
 
+/-- Reparametrizing a marked edge by an endomorphism of the interval gives
+a marked edge. -/
+lemma toSSet_map_mem_marked {a : X.toSSet _⦋1⦌} (ha : a ∈ X.marked) (f : ⦋1⦌ ⟶ ⦋1⦌) :
+    X.toSSet.map f.op a ∈ X.marked := by
+  obtain ⟨k, hk⟩ | rfl := SimplexCategory.eq_of_one_to_one f
+  · have h : ⦋1⦌.const ⦋0⦌ 0 = SimplexCategory.σ 0 := Subsingleton.elim _ _
+    rw [hk, SimplexCategory.const_fac_thru_zero, h, op_comp, Functor.map_comp]
+    exact X.σ_mem_marked _
+  · simpa
+
 /-- A morphism of simplicial sets `X ⟶ Y` is a morphism of marked simplicial sets `X♭ ⟶ Y`:
 it sends degenerate edges to degenerate, hence marked, edges. -/
 def fromFlat {X : SSet.{u}} (f : X ⟶ Y.toSSet) : flat.obj X ⟶ Y :=
