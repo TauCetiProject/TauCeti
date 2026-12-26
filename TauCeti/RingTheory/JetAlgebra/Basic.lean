@@ -108,7 +108,19 @@ relations of order `n`. Its `R`-algebra maps to `T` are the Hasse–Schmidt deri
 from `A` to `T`, see `TauCeti.HasseSchmidtAlgebra.homEquiv`. -/
 def HasseSchmidtAlgebra (n : ℕ∞) : Type _ :=
   MvPolynomial (A × ℕ) R ⧸ Ideal.span (hasseSchmidtRelations R A n)
-deriving CommRing, Algebra R
+deriving CommRing
+
+/-- The algebra of Hasse–Schmidt derivations of `A` over `R` is an algebra over every ring `R₀`
+below `R`, as needed to compare it with the algebra of Hasse–Schmidt derivations of a base change
+`R' ⊗[R₀] A`. -/
+instance HasseSchmidtAlgebra.instAlgebra {R₀ : Type*} [CommSemiring R₀] [Algebra R₀ R]
+    (n : ℕ∞) : Algebra R₀ (HasseSchmidtAlgebra R A n) :=
+  inferInstanceAs (Algebra R₀ (MvPolynomial (A × ℕ) R ⧸ Ideal.span (hasseSchmidtRelations R A n)))
+
+instance HasseSchmidtAlgebra.instIsScalarTower {R₀ : Type*} [CommSemiring R₀] [Algebra R₀ R]
+    (n : ℕ∞) : IsScalarTower R₀ R (HasseSchmidtAlgebra R A n) :=
+  inferInstanceAs
+    (IsScalarTower R₀ R (MvPolynomial (A × ℕ) R ⧸ Ideal.span (hasseSchmidtRelations R A n)))
 
 /-- The **jet algebra of order `m`** of `A` over `R`, the coordinate ring of the jet scheme
 `J_m(Spec A / Spec R)`: its `T`-points are the `T[u]/(u^{m+1})`-points of `Spec A`, see
