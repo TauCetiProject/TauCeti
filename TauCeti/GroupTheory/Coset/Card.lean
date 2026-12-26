@@ -24,7 +24,6 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
 
 * `Subgroup.mk_mem_image_iff_of_forall_mul_mem`: for a union `K` of left cosets of `W`, the coset
   of `g` lies in the image of `K` exactly when `g ∈ K`.
-* `Subgroup.encard_Ici_le_two_pow_index`: at most `2 ^ n` overgroups for finite index `n`.
 * `Subgroup.ncard_image_mk_of_le`: for `W' ≤ W`, a union of left cosets of `W` meets `[W : W']`
   times as many left cosets of `W'` as of `W`.
 * `Subgroup.ncard_image_mk_eq_relIndex`: a subgroup `U ≥ W` meets `[U : W]` left cosets of `W`.
@@ -72,28 +71,6 @@ theorem mk_mem_image_iff_of_forall_mul_mem (hKW : ∀ k ∈ K, ∀ w ∈ W, k * 
     (g : G ⧸ W) ∈ ((↑) : G → G ⧸ W) '' K ↔ g ∈ K := by
   refine ⟨fun ⟨k, hk, hkg⟩ ↦ ?_, fun hg ↦ ⟨g, hg, rfl⟩⟩
   simpa using hKW k hk _ (QuotientGroup.eq.1 hkg)
-
-/-- A subgroup of finite index `n` has at most `2 ^ n` overgroups.
-Each is determined by the left cosets it contains, even without normality. -/
-@[to_additive AddSubgroup.encard_Ici_le_two_pow_index
-  /-- An additive subgroup of finite index `n` has at most `2 ^ n`
-overgroups, each determined by the cosets it contains. -/]
-theorem encard_Ici_le_two_pow_index (H : Subgroup G) [H.FiniteIndex] :
-    (Ici H).encard ≤ ↑(2 ^ H.index : ℕ) := by
-  classical
-  let f (U : Ici H) : Set (G ⧸ H) := ((↑) : G → G ⧸ H) '' (U.val : Set G)
-  have hmem (U : Ici H) (g : G) : (g : G ⧸ H) ∈ f U ↔ g ∈ U.val :=
-    mk_mem_image_iff_of_forall_mul_mem (K := (U.val : Set G))
-      fun _ hk _ hw ↦ U.val.mul_mem hk (U.property hw)
-  have hinj : Function.Injective f := by
-    intro U V h
-    apply Subtype.ext
-    ext g
-    rw [← hmem, h, hmem]
-  let := Fintype.ofFinite (G ⧸ H)
-  rw [← ENat.card_coe_set_eq]
-  refine (ENat.card_le_card_of_injective hinj).trans_eq ?_
-  rw [ENat.card_eq_coe_fintype_card, Fintype.card_set, index_eq_card, Nat.card_eq_fintype_card]
 
 /-- **Counting cosets along a refinement.** If `K` is a union of left cosets of `W` and `W' ≤ W`,
 then `K` meets `[W : W']` times as many left cosets of `W'` as of `W`. -/

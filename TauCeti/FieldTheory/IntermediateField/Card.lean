@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.Data.Set.Card
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.FieldTheory.Galois.SubfieldDictionary
-import TauCeti.GroupTheory.Coset.Card
+import TauCeti.GroupTheory.Index.Bounded
 
 /-!
 # Counting intermediate fields
