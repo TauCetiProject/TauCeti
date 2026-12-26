@@ -71,10 +71,10 @@ lemma relativeLatchingMap_mem_iff (L : MorphismProperty A)
   constructor
   · intro h
     simpa [e] using RespectsLeft.precomp (P := L) (Q := isomorphisms A)
-      e.hom.left (by change IsIso _; infer_instance) _ h
+      e.hom.left (isomorphisms.infer_property _) _ h
   · intro h
     have hcomp := RespectsLeft.precomp (P := L) (Q := isomorphisms A)
-      e.inv.left (by change IsIso _; infer_instance) _ h
+      e.inv.left (isomorphisms.infer_property _) _ h
     have w := e.inv.w
     simp only [Arrow.mk_hom] at w
     rw [w] at hcomp
@@ -154,10 +154,10 @@ lemma relativeMatchingMap_mem_iff (R : MorphismProperty A)
   constructor
   · intro h
     simpa [e] using RespectsRight.postcomp (P := R) (Q := isomorphisms A)
-      e.hom.right (by change IsIso _; infer_instance) _ h
+      e.hom.right (isomorphisms.infer_property _) _ h
   · intro h
     have hcomp := RespectsRight.postcomp (P := R) (Q := isomorphisms A)
-      e.inv.right (by change IsIso _; infer_instance) _ h
+      e.inv.right (isomorphisms.infer_property _) _ h
     have w := e.inv.w.symm
     simp only [Arrow.mk_hom] at w
     rw [w] at hcomp

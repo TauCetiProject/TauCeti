@@ -285,51 +285,29 @@ lemma relativeLatchingFunctor_map_right [HasPushouts A]
     {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
     ((relativeLatchingFunctor A W j).map φ).right = φ.right.app j := rfl
 
-@[simp]
-lemma relativeLatchingFunctor_map_inl [HasPushouts A]
+@[reassoc, simp]
+lemma inl_relativeLatchingFunctor_map_left [HasPushouts A]
     [HasColimitsOfShape (latchingIndex W j).FullSubcategory A]
     {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
     pushout.inl (latchingMap W f.left j) (latchingObjMap W j f.hom) ≫
         ((relativeLatchingFunctor A W j).map φ).left =
       φ.left.app j ≫
         pushout.inl (latchingMap W g.left j) (latchingObjMap W j g.hom) := by
+  -- Unfolding the Leibniz pushout and mapArrowRight identifies the left component
+  -- with the desc chosen by ofHasPushout.
   apply IsPushout.inl_desc
 
-/-- The inl formula for the relative latching functor followed by a morphism. -/
-@[simp]
-lemma relativeLatchingFunctor_map_inl_assoc [HasPushouts A]
-    [HasColimitsOfShape (latchingIndex W j).FullSubcategory A]
-    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g)
-    {Z : A} (h : ((relativeLatchingFunctor A W j).obj g).left ⟶ Z) :
-    pushout.inl (latchingMap W f.left j) (latchingObjMap W j f.hom) ≫
-        ((relativeLatchingFunctor A W j).map φ).left ≫ h =
-      φ.left.app j ≫
-        pushout.inl (latchingMap W g.left j) (latchingObjMap W j g.hom) ≫ h := by
-  exact (Category.assoc _ _ h).symm.trans
-    ((congrArg (· ≫ h) (relativeLatchingFunctor_map_inl W j φ)).trans (Category.assoc _ _ h))
-
-@[simp]
-lemma relativeLatchingFunctor_map_inr [HasPushouts A]
+@[reassoc, simp]
+lemma inr_relativeLatchingFunctor_map_left [HasPushouts A]
     [HasColimitsOfShape (latchingIndex W j).FullSubcategory A]
     {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
     pushout.inr (latchingMap W f.left j) (latchingObjMap W j f.hom) ≫
         ((relativeLatchingFunctor A W j).map φ).left =
       latchingObjMap W j φ.right ≫
         pushout.inr (latchingMap W g.left j) (latchingObjMap W j g.hom) := by
+  -- Unfolding the Leibniz pushout and mapArrowRight identifies the left component
+  -- with the desc chosen by ofHasPushout.
   apply IsPushout.inr_desc
-
-/-- The inr formula for the relative latching functor followed by a morphism. -/
-@[simp]
-lemma relativeLatchingFunctor_map_inr_assoc [HasPushouts A]
-    [HasColimitsOfShape (latchingIndex W j).FullSubcategory A]
-    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g)
-    {Z : A} (h : ((relativeLatchingFunctor A W j).obj g).left ⟶ Z) :
-    pushout.inr (latchingMap W f.left j) (latchingObjMap W j f.hom) ≫
-        ((relativeLatchingFunctor A W j).map φ).left ≫ h =
-      latchingObjMap W j φ.right ≫
-        pushout.inr (latchingMap W g.left j) (latchingObjMap W j g.hom) ≫ h := by
-  exact (Category.assoc _ _ h).symm.trans
-    ((congrArg (· ≫ h) (relativeLatchingFunctor_map_inr W j φ)).trans (Category.assoc _ _ h))
 
 end Latching
 
@@ -494,28 +472,18 @@ lemma relativeMatchingFunctor_map_left [HasPullbacks A]
     {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
     ((relativeMatchingFunctor A W j).map φ).left = φ.left.app j := rfl
 
-@[simp]
+@[reassoc, simp]
 lemma relativeMatchingFunctor_map_fst [HasPullbacks A]
     [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
     {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
     ((relativeMatchingFunctor A W j).map φ).right ≫
         pullback.fst (matchingMap W g.right j) (matchingObjMap W j g.hom) =
       pullback.fst (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫ φ.right.app j := by
+  -- Unfolding the Leibniz pullback and mapArrowLeft identifies the right component
+  -- with the lift chosen by ofHasPullback.
   apply IsPullback.lift_fst
 
-/-- The fst formula for the relative matching functor followed by a morphism. -/
-@[simp]
-lemma relativeMatchingFunctor_map_fst_assoc [HasPullbacks A]
-    [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
-    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g)
-    {Z : A} (h : g.right.obj j ⟶ Z) :
-    ((relativeMatchingFunctor A W j).map φ).right ≫
-        pullback.fst (matchingMap W g.right j) (matchingObjMap W j g.hom) ≫ h =
-      pullback.fst (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫ φ.right.app j ≫ h := by
-  exact (Category.assoc _ _ h).symm.trans
-    ((congrArg (· ≫ h) (relativeMatchingFunctor_map_fst W j φ)).trans (Category.assoc _ _ h))
-
-@[simp]
+@[reassoc, simp]
 lemma relativeMatchingFunctor_map_snd [HasPullbacks A]
     [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
     {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
@@ -523,20 +491,9 @@ lemma relativeMatchingFunctor_map_snd [HasPullbacks A]
         pullback.snd (matchingMap W g.right j) (matchingObjMap W j g.hom) =
       pullback.snd (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫
         matchingObjMap W j φ.left := by
+  -- Unfolding the Leibniz pullback and mapArrowLeft identifies the right component
+  -- with the lift chosen by ofHasPullback.
   apply IsPullback.lift_snd
-
-/-- The snd formula for the relative matching functor followed by a morphism. -/
-@[simp]
-lemma relativeMatchingFunctor_map_snd_assoc [HasPullbacks A]
-    [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
-    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g)
-    {Z : A} (h : matchingObj W g.left j ⟶ Z) :
-    ((relativeMatchingFunctor A W j).map φ).right ≫
-        pullback.snd (matchingMap W g.right j) (matchingObjMap W j g.hom) ≫ h =
-      pullback.snd (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫
-        matchingObjMap W j φ.left ≫ h := by
-  exact (Category.assoc _ _ h).symm.trans
-    ((congrArg (· ≫ h) (relativeMatchingFunctor_map_snd W j φ)).trans (Category.assoc _ _ h))
 
 end Matching
 
