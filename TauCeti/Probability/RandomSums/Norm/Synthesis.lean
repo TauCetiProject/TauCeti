@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 public import TauCeti.Probability.RandomSums.Norm.Symmetric
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.Probability.RandomSums.FiniteSpace
 
 /-!
@@ -51,8 +52,7 @@ theorem lawNorm_synthesisLp_single (hν : SymmetricLaw 𝕜 id ν) (hm : MemLp i
     rw [hsum]
     exact (eNorm_synthesisLp_coordinates hm _).trans (lawNorm_smul_of_forall_norm_eq_one hν hz x)
   rw [lawNorm_def, ← eLpNorm_eNorm _ (by
-    exact (by fun_prop : Continuous _).aestronglyMeasurable), eLpNorm_congr_ae heq]
-  simpa using eLpNorm_const (lawNorm ν p x) hs
-    (IsProbabilityMeasure.ne_zero (Measure.pi fun _ : ι ↦ u))
+    exact (by fun_prop : Continuous _).aestronglyMeasurable), eLpNorm_congr_ae heq,
+    eLpNorm_const_of_isProbabilityMeasure _ hs, eNorm_eq_self]
 
 end MeasureTheory.Measure

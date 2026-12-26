@@ -12,7 +12,6 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.Bochner
 import TauCeti.Analysis.Normed.Module.TypeCotype.Coefficients
 import TauCeti.Analysis.Normed.Module.TypeCotype.LargerCotype
 import TauCeti.Analysis.Normed.Module.TypeCotype.Symmetric
-import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.RandomSums.UnitRandomization
 
 /-!
@@ -94,12 +93,8 @@ theorem lawNorm_le_twentyFour_mul_of_sixfold {ι : Type*} [Fintype ι]
       24 * C * eLpNorm id (.ofReal (6 * q)) ν ^ 2 * lawNorm u (.ofReal q) x := by
   have : 0 < q := by linarith
   rcases eq_or_ne (eLpNorm id (.ofReal (6 * q)) ν) 0 with h0 | h0
-  · -- A law with vanishing moment is concentrated at zero, so every random sum vanishes.
-    have hz : ∀ᵐ z ∂Measure.pi (fun _ : ι ↦ ν), ∀ i, z i = 0 := Measure.ae_pi_of_ae fun _ ↦
-      (eLpNorm_eq_zero_iff (ENNReal.ofReal_pos.mpr (by positivity)).ne').mp h0
-    have hx : (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) =ᵐ[Measure.pi fun _ : ι ↦ ν] 0 :=
-      hz.mono fun z h ↦ by simp [h]
-    simp [lawNorm_def ν, eLpNorm_congr_ae hx]
+  · rw [lawNorm_eq_zero_of_eLpNorm_eq_zero (by positivity) h0]
+    exact zero_le
   have : Fact (1 ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.mpr hq⟩
   have h2 : ENNReal.ofReal (2 * q) = 2 * .ofReal q := by
     rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
