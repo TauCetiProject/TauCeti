@@ -26,6 +26,7 @@ l'Hôpital's rule compares `∫₀ᵗ e^{u²} du` with `e^{t²}/(2t)`.
 ## Main results
 
 * `TauCeti.Real.isEquivalent_erfc_atTop`: `erfc t ∼ e^{−t²}/(t√π)`.
+* `TauCeti.Real.isEquivalent_integral_exp_sq_atTop`: `∫₀ᵗ e^{u²} du ∼ e^{t²}/(2t)`.
 * `TauCeti.isEquivalent_dawson_atTop`: `F(t) ∼ 1/(2t)`.
 
 ## References
@@ -71,9 +72,15 @@ theorem Real.isEquivalent_erfc_atTop :
     linear_combination -Real.erfc t * h
 
 /-- `∫₀ᵗ e^{u²} du ∼ e^{t²}/(2t)` as `t → +∞`, by comparing derivatives. -/
-private theorem isEquivalent_integral_exp_sq_atTop :
+theorem Real.isEquivalent_integral_exp_sq_atTop :
     (fun t : ℝ => ∫ u in (0 : ℝ)..t, Real.exp (u ^ 2)) ~[atTop]
-      fun t : ℝ => 1 / 2 * (t ^ (-1 : ℝ) * Real.exp (1 * t ^ 2)) := by
+      fun t : ℝ => Real.exp (t ^ 2) / (2 * t) := by
+  -- write the right side in the form of the general lemmas on `t ^ s * exp (b * t ^ 2)`
+  suffices h : (fun t : ℝ => ∫ u in (0 : ℝ)..t, Real.exp (u ^ 2)) ~[atTop]
+      fun t : ℝ => 1 / 2 * (t ^ (-1 : ℝ) * Real.exp (1 * t ^ 2)) by
+    refine h.congr_right (.of_forall fun t => ?_)
+    simp only [Real.rpow_neg_one, one_mul]
+    ring
   have hinv : Tendsto (fun t : ℝ => (t ^ 2)⁻¹) atTop (𝓝 0) :=
     RCLike.tendsto_inv_ofReal_pow_atTop_zero (K := ℝ) two_ne_zero
   have hg : ∀ᶠ t : ℝ in atTop, HasDerivAt
@@ -103,11 +110,10 @@ theorem isEquivalent_dawson_atTop :
     (fun t : ℝ => dawson t) ~[atTop] fun t : ℝ => 1 / (2 * (t : ℂ)) := by
   have h : (fun t : ℝ => Real.exp (-t ^ 2) * ∫ u in (0 : ℝ)..t, Real.exp (u ^ 2)) ~[atTop]
       fun t : ℝ => 1 / (2 * t) := by
-    refine (IsEquivalent.refl.mul isEquivalent_integral_exp_sq_atTop).congr_right
+    refine (IsEquivalent.refl.mul Real.isEquivalent_integral_exp_sq_atTop).congr_right
       (.of_forall fun t => ?_)
     have he : Real.exp (-t ^ 2) * Real.exp (t ^ 2) = 1 := by rw [← Real.exp_add]; simp
-    simp only [Pi.mul_apply, Real.rpow_neg_one, one_mul]
-    linear_combination (1 / 2 * t⁻¹) * he
+    rw [Pi.mul_apply, ← mul_div_assoc, he]
   have h' := isLittleO_ofReal_left.2 (isLittleO_ofReal_right.2 h.isLittleO)
   refine (h'.congr_left fun t => ?_).congr_right fun t => ?_
   · simp [dawson_ofReal]
