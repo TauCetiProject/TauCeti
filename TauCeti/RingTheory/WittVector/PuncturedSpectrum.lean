@@ -94,9 +94,16 @@ theorem isUnit_algebraMap_atPrime_span_p_iff {x : 𝕎 R} :
   (IsLocalization.AtPrime.isUnit_to_map_iff S (Ideal.span {(p : 𝕎 R)}) x).trans
     (mem_span_p_iff_coeff_zero_eq_zero x).not
 
+/-- The prime `p` is nonzero in the localization of `𝕎 R` at `(p)`. -/
+private theorem algebraMap_p_ne_zero : algebraMap (𝕎 R) S p ≠ 0 :=
+  (map_ne_zero_iff _ (IsLocalization.injective S
+    (Ideal.span {(p : 𝕎 R)}).primeCompl_le_nonZeroDivisors)).mpr (p_ne_zero p R)
+
 /-- The prime `p` is irreducible in the localization of `𝕎 R` at `(p)`. -/
 theorem irreducible_algebraMap_p_of_atPrime_span_p : Irreducible (algebraMap (𝕎 R) S p) :=
-  IsLocalization.AtPrime.irreducible_algebraMap_of_prime S (p_ne_zero p R)
+  have : IsDomain S := IsLocalization.isDomain_of_le_nonZeroDivisors S
+    (Ideal.span {(p : 𝕎 R)}).primeCompl_le_nonZeroDivisors
+  IsLocalization.AtPrime.irreducible_algebraMap_of_span_singleton S (algebraMap_p_ne_zero S)
 
 /-- **The Witt vectors at `(p)`.** For a perfect domain `R` of characteristic `p`, the localization
 of `𝕎 R` at the prime ideal `(p)` is a discrete valuation ring. -/
@@ -104,7 +111,8 @@ theorem isDiscreteValuationRing_of_atPrime_span_p (p : ℕ) [Fact p.Prime] (R : 
     [CharP R p] [PerfectRing R p] [IsDomain R] (S : Type*) [CommRing S] [IsDomain S]
     [Algebra (WittVector p R) S]
     [IsLocalization.AtPrime S (Ideal.span {(p : WittVector p R)})] : IsDiscreteValuationRing S :=
-  IsLocalization.AtPrime.isDiscreteValuationRing_of_prime S (p_ne_zero p R)
+  IsLocalization.AtPrime.isDiscreteValuationRing_of_span_singleton S
+    (algebraMap_p_ne_zero (p := p) (R := R) S)
     fun _ ↦ finiteMultiplicity_p_iff.mpr
 
 variable (p R) in
@@ -124,7 +132,7 @@ variable {M : Type*} [AddCommGroup M] [Module (WittVector p R) M]
 theorem free_localizedModule_span_p (hM : IsSMulRegular M (p : 𝕎 R)) :
     Module.Free (Localization.AtPrime (Ideal.span {(p : 𝕎 R)}))
       (LocalizedModule (Ideal.span {(p : 𝕎 R)}).primeCompl M) :=
-  IsLocalizedModule.free_of_isSMulRegular_of_prime _ (LocalizedModule.mkLinearMap _ M)
+  IsLocalizedModule.free_of_isSMulRegular_of_span_singleton _ (LocalizedModule.mkLinearMap _ M)
     (fun _ ↦ finiteMultiplicity_p_iff.mpr) hM
 
 variable [IsLocalRing R] [Ring.KrullDimLE 1 R]
