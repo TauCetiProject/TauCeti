@@ -41,7 +41,8 @@ This file provides `Lᵖ` completeness in that setting for every measure `μ`; t
 4. `TauCeti.ae_tendsto_of_tsum_eLpNorm_sub_ne_top` turns summable `Lᵖ` distances to a function
    into almost-everywhere convergence to it, for every `1 ≤ p`.
 5. `TauCeti.eLpNorm_le_of_ae_tendsto_of_frequently_le` is Fatou's lemma for `Lᵖ` seminorms with no
-   measurability assumption, and `TauCeti.ae_eq_zero_of_tendsto_of_eLpNorm_le` deduces from it that
+   measurability assumption. `TauCeti.eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add` allows the bound
+   `Y + ε k` with `ε k → 0`, and `TauCeti.ae_eq_zero_of_tendsto_of_eLpNorm_le` is the case `Y = 0`:
    an almost-everywhere limit of functions whose `Lᵖ` seminorms tend to zero is `0`.
 
 ## Main results
@@ -57,6 +58,9 @@ This file provides `Lᵖ` completeness in that setting for every measure `μ`; t
   almost-everywhere convergence to `g`.
 * `TauCeti.eLpNorm_le_of_ae_tendsto_of_frequently_le` — if `Φ k → g` almost everywhere and
   frequently `‖Φ k‖_{Lᵖ} ≤ C`, then `‖g‖_{Lᵖ} ≤ C`, without measurability assumptions.
+* `TauCeti.eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add` — if `Φ k → g` almost everywhere and
+  frequently `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then `‖g‖_{Lᵖ} ≤ Y`; this turns estimates for
+  approximations of a function into an estimate for the function.
 * `TauCeti.ae_eq_zero_of_tendsto_of_eLpNorm_le` — Fatou's lemma for `Lᵖ` approximation: an
   almost-everywhere limit of `Lᵖ`-null sequences vanishes almost everywhere.
 -/
@@ -295,18 +299,29 @@ theorem eLpNorm_le_of_ae_tendsto_of_frequently_le {ι F : Type*} [SeminormedAddG
   exact Lp.eLpNorm_le_of_ae_tendsto (.of_forall hvb) hm
     (aestronglyMeasurable_of_tendsto_ae atTop hm hlim) hlim
 
-/-- **Fatou's lemma for `Lᵖ` approximation.** For `p ≠ 0`, if `g n → g₀` almost everywhere and the
-`Lᵖ` seminorms of `g n` are bounded by a sequence tending to `0`, then `g₀ = 0` almost everywhere.
-No measurability is assumed. -/
-theorem ae_eq_zero_of_tendsto_of_eLpNorm_le [NormedAddGroup E] {g : ℕ → α → E} {g₀ : α → E}
-    {c : ℕ → ℝ≥0∞} (hp : p ≠ 0) (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ g n x) atTop (𝓝 (g₀ x)))
-    (hgc : ∀ n, eLpNorm (g n) p μ ≤ c n) (hc : Tendsto c atTop (𝓝 0)) :
-    g₀ =ᵐ[μ] 0 := by
-  refine (eLpNorm_eq_zero_iff hp).1 (nonpos_iff_eq_zero.1
-    (ENNReal.le_of_forall_pos_le_add fun η hη _ ↦ ?_))
-  rw [zero_add]
-  exact eLpNorm_le_of_ae_tendsto_of_frequently_le hlim
-    ((hc.eventually (Iic_mem_nhds (ENNReal.coe_pos.2 hη))).mono fun n hn ↦
-      (hgc n).trans hn).frequently
+/-- **An `Lᵖ` bound through approximants.** If functions `Φ k` converge to `g` almost everywhere
+along a countably generated filter `u` and frequently `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then
+`‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma. No measurability is assumed. -/
+theorem eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add [SeminormedAddGroup F]
+    {u : Filter ι} [IsCountablyGenerated u] {g : α → F} {Φ : ι → α → F}
+    (hΦ : ∀ᵐ x ∂μ, Tendsto (fun k => Φ k x) u (𝓝 (g x)))
+    {Y : ℝ≥0∞} {ε : ι → ℝ≥0∞} (hε : Tendsto ε u (𝓝 0))
+    (hb : ∃ᶠ k in u, eLpNorm (Φ k) p μ ≤ Y + ε k) :
+    eLpNorm g p μ ≤ Y := by
+  refine ENNReal.le_of_forall_pos_le_add fun η hη _ => ?_
+  exact eLpNorm_le_of_ae_tendsto_of_frequently_le hΦ
+    ((hb.and_eventually (hε.eventually (Iic_mem_nhds (ENNReal.coe_pos.2 hη)))).mono
+      fun _ h => h.1.trans (add_le_add_right h.2 _))
+
+/-- **Fatou's lemma for `Lᵖ` approximation.** For `p ≠ 0`, if `g n → g₀` almost everywhere along a
+countably generated filter, frequently the `Lᵖ` seminorm of `g n` is at most `c n`, and `c n → 0`,
+then `g₀ = 0` almost everywhere. No measurability is assumed. -/
+theorem ae_eq_zero_of_tendsto_of_eLpNorm_le [NormedAddGroup E] {ι : Type*} {u : Filter ι}
+    [IsCountablyGenerated u] {g : ι → α → E} {g₀ : α → E} {c : ι → ℝ≥0∞} (hp : p ≠ 0)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ g n x) u (𝓝 (g₀ x)))
+    (hgc : ∃ᶠ n in u, eLpNorm (g n) p μ ≤ c n) (hc : Tendsto c u (𝓝 0)) :
+    g₀ =ᵐ[μ] 0 :=
+  (eLpNorm_eq_zero_iff hp).1 (nonpos_iff_eq_zero.1
+    (eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add hlim hc (by simpa only [zero_add] using hgc)))
 
 end TauCeti

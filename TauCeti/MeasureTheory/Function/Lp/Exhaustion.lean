@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -27,10 +26,6 @@ these arguments share, for `1 ≤ p < ∞` where needed.
   `g k → 0` in `Lᵖ` along a filter, then `∫ F k → ∫ F₀`
   (`TauCeti.tendsto_integral_of_norm_sub_le_of_isCompact`). This passes an integral identity
   against a test function to an `Lᵖ` limit.
-* If functions `Φ k` converge to `g` almost everywhere along a countably generated filter and
-  frequently `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma
-  (`TauCeti.eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add`). This turns estimates for the cutoffs
-  of a function into an estimate for the function.
 * For `g ∈ Lᵖ`, `p < ∞`, the restrictions of `g` to the closed balls `B(x₀, k)` converge to `g`
   in `Lᵖ` (`TauCeti.tendsto_eLpNorm_indicator_closedBall_sub`).
 -/
@@ -119,23 +114,7 @@ end Compact
 
 section Exhaustion
 
-variable {ι α F : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞}
-
-/-- **An `Lᵖ` bound through approximants.** If functions `Φ k` converge to `g` almost everywhere
-along a countably generated filter `u` and frequently `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then
-`‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma. No measurability is assumed. -/
-theorem eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add [SeminormedAddGroup F]
-    {u : Filter ι} [IsCountablyGenerated u] {g : α → F} {Φ : ι → α → F}
-    (hΦ : ∀ᵐ x ∂μ, Tendsto (fun k => Φ k x) u (𝓝 (g x)))
-    {Y : ℝ≥0∞} {ε : ι → ℝ≥0∞} (hε : Tendsto ε u (𝓝 0))
-    (hb : ∃ᶠ k in u, eLpNorm (Φ k) p μ ≤ Y + ε k) :
-    eLpNorm g p μ ≤ Y := by
-  refine ENNReal.le_of_forall_pos_le_add fun η hη _ => ?_
-  exact eLpNorm_le_of_ae_tendsto_of_frequently_le hΦ
-    ((hb.and_eventually (hε.eventually (Iic_mem_nhds (ENNReal.coe_pos.2 hη)))).mono
-      fun _ h => h.1.trans (add_le_add_right h.2 _))
-
-variable [NormedAddCommGroup F]
+variable {α F : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup F]
 
 /-- **Cutting off to balls converges in `Lᵖ`.** For `g ∈ Lᵖ`, `p < ∞`, the restrictions of `g`
 to the closed balls `B(x₀, k)` converge to `g` in `Lᵖ`. -/
