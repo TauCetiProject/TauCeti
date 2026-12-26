@@ -349,6 +349,18 @@ noncomputable def derivation : Derivation R A A :=
 theorem derivation_apply (a : A) : φ.derivation a = φ.coeff 1 a := by
   rw [derivation, HasseSchmidtDerivation.toDerivation_apply, toHasseSchmidtDerivation_apply]
 
+/-- Iterating the derivation gives the factorial multiple of the corresponding component. -/
+theorem iterate_derivation_apply (n : ℕ) (a : A) :
+    φ.derivation^[n] a = n.factorial • φ.coeff n a := by
+  have h : ⇑φ.derivation = ⇑(φ.coeff 1) := funext φ.derivation_apply
+  rw [h, ← pow_apply_eq_iterate, coeff_one_pow, LinearMap.smul_apply]
+
+/-- The derivation of an exponential map is locally nilpotent in every characteristic. -/
+theorem exists_iterate_derivation_eq_zero (a : A) : ∃ n, φ.derivation^[n] a = 0 := by
+  refine ⟨(φ a).natDegree + 1, ?_⟩
+  rw [iterate_derivation_apply, coeff_apply, coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_self _),
+    smul_zero]
+
 end ExponentialMap
 
 end TauCeti
