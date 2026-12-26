@@ -66,12 +66,6 @@ namespace TauCeti.finiteAdelicUnitaryGroup
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {w : HeightOneSpectrum (𝓞 E)}
 
-/-- Removing the components at `w` and its conjugate. -/
-private abbrev off (E ι : Type*) [Field E] [NumberField E] [IsCMField E] [Fintype ι]
-    [DecidableEq ι] (w : HeightOneSpectrum (𝓞 E)) :
-    finiteAdelicUnitaryGroup E ι →* finiteAdelicUnitaryGroup E ι :=
-  cut E ι ({w, w.conjPlace}ᶜ : Set (HeightOneSpectrum (𝓞 E))) (preimage_conjPlace_compl_pair w)
-
 section Module
 
 variable {M : Type*} [AddCommGroup M] [Module ℂ M]
@@ -81,9 +75,9 @@ variable {M : Type*} [AddCommGroup M] [Module ℂ M]
 removed, as a subrepresentation of the representation of `GL_n(E_w)`. -/
 private def offFixed (hw : w.conjPlace ≠ w) (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
     Subrepresentation (ρ.atSplitPlace w hw) where
-  toSubmodule := invariants ((ρ.comp (off E ι w)).comp K.subtype)
+  toSubmodule := invariants ((ρ.comp (cutComplPair E ι w)).comp K.subtype)
   apply_mem_toSubmodule x y hy := (mem_invariants _ _).2 fun k ↦ by
-    have hy' : ρ (off E ι w k) y = y := (mem_invariants _ _).1 hy k
+    have hy' : ρ (cutComplPair E ι w k) y = y := (mem_invariants _ _).1 hy k
     simpa [hy'] using ρ.apply_ofSplitPlace_comm hw (cut_mem_supportedOn _ (k : _)) x y
 
 /-- A vector is fixed by the elements of `K` with component at `w` in `H` exactly when it is fixed
@@ -96,17 +90,17 @@ private theorem mem_invariants_inf_comap_iff (hw : w.conjPlace ≠ w)
   subst hL
   have h_mul (k : finiteAdelicUnitaryGroup E ι) := ofSplitPlace_proj_mul_cut_compl hw k
   refine ⟨fun hy ↦ ⟨(mem_invariants _ _).2 fun k ↦ ?_, fun x hx ↦ ?_⟩, fun hy ↦ ?_⟩
-  · have hk : off E ι w k ∈ K := by
-      have h_off : off E ι w k = (ofSplitPlace E ι w hw (proj E ι w k))⁻¹ * k :=
+  · have hk : cutComplPair E ι w k ∈ K := by
+      have h_off : cutComplPair E ι w k = (ofSplitPlace E ι w hw (proj E ι w k))⁻¹ * k :=
         eq_inv_mul_of_mul_eq (h_mul k)
       rw [h_off]
       exact K.mul_mem (K.inv_mem (hK _ (hK' _ k.property))) k.property
-    refine (mem_invariants _ _).1 hy ⟨off E ι w k, hk, ?_⟩
-    simp [off]
+    refine (mem_invariants _ _).1 hy ⟨cutComplPair E ι w k, hk, ?_⟩
+    simp [cutComplPair]
   · exact (mem_invariants _ _).1 hy ⟨_, hK x (hH hx), by simpa using hx⟩
   · refine (mem_invariants _ _).2 fun ⟨k, hk, hkH⟩ ↦ ?_
-    have h_off : ρ (off E ι w k) y = y := (mem_invariants _ _).1 hy.1 ⟨k, hk⟩
-    calc ρ k y = ρ (ofSplitPlace E ι w hw (proj E ι w k)) (ρ (off E ι w k) y) := by
+    have h_off : ρ (cutComplPair E ι w k) y = y := (mem_invariants _ _).1 hy.1 ⟨k, hk⟩
+    calc ρ k y = ρ (ofSplitPlace E ι w hw (proj E ι w k)) (ρ (cutComplPair E ι w k) y) := by
           rw [← mul_apply_eq_comp, ← map_mul, h_mul]
       _ = y := by rw [h_off, hy.2 _ hkH]
 
@@ -151,11 +145,12 @@ private theorem asAlgebraHom_off_apply (hw : w.conjPlace ≠ w)
     {I : Subgroup (GL ι (w.adicCompletion E))} {a : ℂ[finiteAdelicUnitaryGroup E ι]}
     (ha : ∀ b ∈ a.coeff.support, proj E ι w b ∈ I) {y : M}
     (hy : ∀ x ∈ I, ρ (ofSplitPlace E ι w hw x) y = y) :
-    Representation.asAlgebraHom (ρ.comp (off E ι w)) a y = ρ.asAlgebraHom a y := by
+    Representation.asAlgebraHom (ρ.comp (cutComplPair E ι w)) a y = ρ.asAlgebraHom a y := by
   simp only [asAlgebraHom_def, lift_apply, Finsupp.sum, LinearMap.sum_apply,
     LinearMap.smul_apply]
   refine Finset.sum_congr rfl fun b hb ↦ congrArg _ ?_
-  calc ρ (off E ι w b) y = ρ (off E ι w b) (ρ (ofSplitPlace E ι w hw (proj E ι w b)) y) := by
+  calc ρ (cutComplPair E ι w b) y =
+        ρ (cutComplPair E ι w b) (ρ (ofSplitPlace E ι w hw (proj E ι w b)) y) := by
         rw [hy _ (ha b hb)]
     _ = ρ b y := by
         rw [ρ.apply_ofSplitPlace_comm hw (cut_mem_supportedOn _ _), ← mul_apply_eq_comp, ← map_mul,
@@ -176,9 +171,9 @@ private def offOperator (hw : w.conjPlace ≠ w)
     {a : ℂ[finiteAdelicUnitaryGroup E ι]}
     (ha : a ∈ K.toSubmonoid.universalLevelAlgebra ℂ) :
     Module.End ℂ (offFixed ρ hw K).toSubmodule :=
-  (Representation.asAlgebraHom (ρ.comp (off E ι w)) a).restrict fun y hy ↦ by
+  (Representation.asAlgebraHom (ρ.comp (cutComplPair E ι w)) a).restrict fun y hy ↦ by
     have h := mem_levelAlgebra.1
-      (Submonoid.universalLevelAlgebra_le _ (ρ.comp (off E ι w)) ha) y
+      (Submonoid.universalLevelAlgebra_le _ (ρ.comp (cutComplPair E ι w)) ha) y
     exact (mem_invariants _ _).2 fun k ↦ mem_weightSpace_comp_subgroup_subtype_one_iff.1
       (h (mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun u hu ↦
         (mem_invariants _ _).1 hy ⟨u, hu⟩)) k k.property
@@ -191,11 +186,12 @@ private theorem commute_offOperator (hw : w.conjPlace ≠ w)
     (g : GL ι (w.adicCompletion E)) :
     Commute (offOperator ρ hw ha) ((offFixed ρ hw K).toRepresentation g) := by
   have h : Commute (ρ (ofSplitPlace E ι w hw g))
-      (Representation.asAlgebraHom (ρ.comp (off E ι w)) a) :=
+      (Representation.asAlgebraHom (ρ.comp (cutComplPair E ι w)) a) :=
     commute_asAlgebraHom_of_forall_commute _ (fun x ↦
       (commute_ofSplitPlace hw (cut_mem_supportedOn _ x) g).symm.map ρ) a
   have h_coe (y) : (offOperator ρ hw ha y : M) =
-      Representation.asAlgebraHom (ρ.comp (off E ι w)) a y := LinearMap.coe_restrict_apply _ _
+      Representation.asAlgebraHom (ρ.comp (cutComplPair E ι w)) a y :=
+    LinearMap.coe_restrict_apply _ _
   refine LinearMap.ext fun y ↦ Subtype.ext ?_
   rw [mul_apply_eq_comp, mul_apply_eq_comp, h_coe]
   simpa [h_coe] using (LinearMap.congr_fun h.eq (y : M)).symm
@@ -239,7 +235,7 @@ private theorem exists_local_operators (hw : w.conjPlace ≠ w)
           (invariants (ρ.comp (K ⊓ J.comap (proj E ι w)).subtype)),
         (∀ y, (S y : M) = ρ.asAlgebraHom
           (mapDomain (ofSplitPlace E ι w hw) ((∑ c, single (r c) 1) ^ m) *
-            mapDomain (off E ι w) (a ^ l)) y) ∧
+            mapDomain (cutComplPair E ι w) (a ^ l)) y) ∧
         LinearMap.trace ℂ _ (A₁ ^ l * T ^ m) = LinearMap.trace ℂ _ S := by
   let σ := (offFixed ρ hw K).toRepresentation
   let A := offOperator ρ hw ha
@@ -249,7 +245,8 @@ private theorem exists_local_operators (hw : w.conjPlace ≠ w)
     (mem_invariants _ _).2 fun h ↦ (LinearMap.congr_fun (hA h).eq y).symm.trans
       (congrArg A ((mem_invariants _ _).1 hy h))
   have hAC (H) (y) : ((A.restrict (hA_inv H) y : (offFixed ρ hw K).toSubmodule) : M) =
-      Representation.asAlgebraHom (ρ.comp (off E ι w)) a (y : (offFixed ρ hw K).toSubmodule) := by
+      Representation.asAlgebraHom (ρ.comp (cutComplPair E ι w)) a
+        (y : (offFixed ρ hw K).toSubmodule) := by
     rw [LinearMap.coe_restrict_apply]
     exact LinearMap.coe_restrict_apply _ _
   let T := (σ.doubleCosetOperator J t).restrict (p := invariants (σ.comp J.subtype))
@@ -330,7 +327,7 @@ theorem trace_eq_of_trace_cut_eq (hw : w.conjPlace ≠ w)
       ∀ (S : Module.End ℂ (invariants (ρ.comp K'.subtype)))
         (S' : Module.End ℂ (invariants (ρ'.comp K'.subtype))),
         let b := mapDomain (ofSplitPlace E ι w hw) ((∑ c, single (r c) (1 : ℂ)) ^ m) *
-          mapDomain (cut E ι {w, w.conjPlace}ᶜ (preimage_conjPlace_compl_pair w)) (a ^ l)
+          mapDomain (cutComplPair E ι w) (a ^ l)
         (∀ y, (S y : M) = ρ.asAlgebraHom b y) → (∀ y, (S' y : M') = ρ'.asAlgebraHom b y) →
           LinearMap.trace ℂ _ S = LinearMap.trace ℂ _ S')
     {T : Module.End ℂ (invariants (ρ.comp K.subtype))}

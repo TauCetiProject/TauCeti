@@ -18,7 +18,9 @@ second defines scalar multiplication on `D P`. Evaluation into `D (D P)` therefo
 
 When the second action identifies `R` with `End_R(M)`, `formDualEvalEquiv` identifies a
 finite projective with its coefficient bidual, using `TauCeti.exists_sum_dual_smul_eq`.
-The transpose `formTranspose` exchanges the arguments of a pairing and applies `J`.
+The transpose `formTranspose` exchanges the arguments of a pairing and applies `J`;
+its fixed points are the symmetric pairings `symmetricPairings`. On free modules,
+`pairingBasisEquiv` describes the pairings by their values on basis vectors.
 These constructions allow comparison with duality over the opposite ring. For the identity
 involution on a commutative semiring, the coefficient dual is the ordinary dual
 (`formDualTrivialEquiv`).
@@ -310,6 +312,41 @@ theorem formTranspose_symm :
 theorem formTranspose_formTranspose (B : P →ₗ[R] J.FormDual Q) :
     J.formTranspose (J.formTranspose B) = B := by
   ext; simp
+
+/-- The group of symmetric pairings on `P`: those equal to their transpose. -/
+def symmetricPairings {N : Type*} [AddCommGroup N] [Module R N] (K : ModuleWithInvolution R N)
+    (P : Type*) [AddCommMonoid P] [Module R P] : AddSubgroup (P →ₗ[R] K.FormDual P) :=
+  (K.formTranspose (P := P) (Q := P)).toAddMonoidHom.eqLocus (AddMonoidHom.id _)
+
+@[simp]
+theorem mem_symmetricPairings {N : Type*} [AddCommGroup N] [Module R N]
+    {K : ModuleWithInvolution R N} {B : P →ₗ[R] K.FormDual P} :
+    B ∈ K.symmetricPairings P ↔ K.formTranspose B = B :=
+  Iff.rfl
+
+/-- A pairing is freely determined by its values on pairs of basis vectors. -/
+noncomputable def pairingBasisEquiv {ι κ : Type*} (b : Module.Basis ι R P)
+    (c : Module.Basis κ R Q) : (ι → κ → M) ≃+ (P →ₗ[R] J.FormDual Q) :=
+  (AddEquiv.piCongrRight fun _ ↦ (c.constr ℕ).toAddEquiv.trans (ofLinearMap J)).trans
+    (b.constr ℕ).toAddEquiv
+
+@[simp]
+theorem pairingBasisEquiv_basis {ι κ : Type*} (b : Module.Basis ι R P) (c : Module.Basis κ R Q)
+    (m : ι → κ → M) (i : ι) (j : κ) : J.pairingBasisEquiv b c m (b i) (c j) = m i j := by
+  simp [pairingBasisEquiv]
+
+/-- The inverse of `pairingBasisEquiv` reads off the values on pairs of basis vectors. -/
+@[simp]
+theorem pairingBasisEquiv_symm_apply {ι κ : Type*} (b : Module.Basis ι R P)
+    (c : Module.Basis κ R Q) (φ : P →ₗ[R] J.FormDual Q) (i : ι) (j : κ) :
+    (J.pairingBasisEquiv b c).symm φ i j = φ (b i) (c j) := by
+  obtain ⟨m, rfl⟩ := (J.pairingBasisEquiv b c).surjective φ
+  simp
+
+/-- Two pairings which agree on pairs of basis vectors are equal. -/
+theorem pairing_ext_basis {ι κ : Type*} (b : Module.Basis ι R P) (c : Module.Basis κ R Q)
+    {φ ψ : P →ₗ[R] J.FormDual Q} (h : ∀ i j, φ (b i) (c j) = ψ (b i) (c j)) : φ = ψ :=
+  b.ext fun i ↦ (ofLinearMap J).symm.injective <| c.ext fun j ↦ by simpa using h i j
 
 /-- Full faithfulness of coefficient duality on maps into a reflexive module. -/
 theorem formDualMap_bijective (he : Function.Bijective (J.formDualEval Q)) :

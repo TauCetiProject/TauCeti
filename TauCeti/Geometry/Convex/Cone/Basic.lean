@@ -32,10 +32,19 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
 * `ConvexCone.Salient.map`: the image of a salient convex cone under an injective linear map is
   salient.
 * `ConvexCone.Salient.prod`: a product of salient pointed cones is salient.
+* `ConvexCone.Salient.nonneg_of_smul_mem`: a nonzero element of a salient cone has no negative
+  multiple in the cone.
+* `ConvexCone.Salient.eq_of_sub_mem_of_sub_mem`: in a salient cone, `x ≤ y ≤ x` in the cone
+  order forces `y = x`.
+* `ConvexCone.Salient.le_of_sub_mem_of_sub_mem`: in a salient cone, `a • x ≤ y ≤ b • x` with `x`
+  a nonzero element of the cone forces `a ≤ b`.
 * `PointedCone.map_comap_eq_of_le_range`: mapping a preimage recovers a cone in the range.
 * `PointedCone.map_le_map_iff_of_injective`: injective maps reflect cone inclusions.
 * `PointedCone.map_comap_span_subtype`: inclusion of the span recovers the original cone.
 * `PointedCone.salient_hull_singleton`: the cone hull of a single vector is salient.
+* `PointedCone.mem_hull_of_convex`: the cone hull of a convex set containing `0` consists of the
+  positive multiples of its points; `PointedCone.mem_hull_image_sub_of_convex` is the form based at
+  an arbitrary point of the set.
 * `PointedCone.apply_nonneg_of_mem_hull`: a linear functional nonnegative on a set is nonnegative
   on its cone hull.
 * `PointedCone.apply_pos_of_mem_hull` and `PointedCone.salient_hull_of_forall_pos`: a linear
@@ -84,6 +93,35 @@ theorem prod [IsOrderedRing R] {σ : PointedCone R V} {τ : PointedCone R V'}
   · exact hτ y hy (fun h ↦ hne (by simp [h])) hny
   · exact hσ x hx hx0 hnx
 
+/-- In a salient convex cone over a linearly ordered field, a nonzero element `x` has no negative
+multiple in the cone: if `s • x` lies in the cone, then `0 ≤ s`. -/
+theorem nonneg_of_smul_mem {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Module 𝕜 V] {C : ConvexCone 𝕜 V} (hC : C.Salient) {x : V} (hx : x ∈ C) (hx₀ : x ≠ 0)
+    {s : 𝕜} (hs : s • x ∈ C) : 0 ≤ s := by
+  by_contra! hneg
+  refine hC _ hs (smul_ne_zero hneg.ne hx₀) ?_
+  rw [← neg_smul]
+  exact C.smul_mem (neg_pos.2 hneg) hx
+
+/-- In a salient convex cone, if `y - x` and `x - y` both lie in the cone, then `y = x`: the order
+defined by the cone is antisymmetric. -/
+theorem eq_of_sub_mem_of_sub_mem {C : ConvexCone R V} (hC : C.Salient) {x y : V}
+    (h₁ : y - x ∈ C) (h₂ : x - y ∈ C) : y = x := by
+  by_contra hne
+  exact hC _ h₁ (sub_ne_zero.2 hne) (by rwa [neg_sub])
+
+/-- In a salient convex cone over a linearly ordered field, if `x` is a nonzero element of the
+cone and `y - a • x` and `b • x - y` lie in the cone, then `a ≤ b`: the lower constant of a
+comparison `a • x ≤ y ≤ b • x` never exceeds the upper one. -/
+theorem le_of_sub_mem_of_sub_mem {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Module 𝕜 V] {C : ConvexCone 𝕜 V} (hC : C.Salient) {x y : V} (hx : x ∈ C) (hx₀ : x ≠ 0)
+    {a b : 𝕜} (h₁ : y - a • x ∈ C) (h₂ : b • x - y ∈ C) : a ≤ b := by
+  have h : (b - a) • x ∈ C := by
+    convert C.add_mem h₁ h₂ using 1
+    rw [sub_smul]
+    abel
+  exact sub_nonneg.1 (hC.nonneg_of_smul_mem hx hx₀ h)
+
 end ConvexCone.Salient
 
 namespace PointedCone
@@ -131,6 +169,41 @@ theorem salient_hull_singleton (x : V) : (hull R {x} : ConvexCone R V).Salient :
   · simp at hy0
 
 end HullSalient
+
+section HullConvex
+
+variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup V]
+  [Module 𝕜 V] {s : Set V} {x y : V}
+
+open scoped Pointwise in
+/-- The cone hull of a convex set containing `0` is the union of the positive multiples of that
+set. The hypothesis `0 ∈ s` cannot be dropped: the cone hull always contains `0`. -/
+theorem mem_hull_of_convex (hs : Convex 𝕜 s) (h0 : (0 : V) ∈ s) :
+    x ∈ hull 𝕜 s ↔ ∃ r : 𝕜, 0 < r ∧ x ∈ r • s := by
+  rw [← ConvexCone.mem_hull_of_convex hs]
+  have hpointed : (ConvexCone.hull 𝕜 s).Pointed := ConvexCone.subset_hull h0
+  constructor
+  · intro hx
+    have hle : hull 𝕜 s ≤ (ConvexCone.hull 𝕜 s).toPointedCone hpointed :=
+      Submodule.span_le.2 fun y hy ↦
+        (ConvexCone.mem_toPointedCone hpointed y).2 (ConvexCone.subset_hull hy)
+    exact (ConvexCone.mem_toPointedCone hpointed x).1 (hle hx)
+  · intro hx
+    have hle : ConvexCone.hull 𝕜 s ≤ (hull 𝕜 s : ConvexCone 𝕜 V) :=
+      ConvexCone.hull_min fun _ hy ↦ mem_toConvexCone.2 (subset_hull hy)
+    exact mem_toConvexCone.1 (hle hx)
+
+/-- For a convex set `s` and a point `y ∈ s`, the cone hull of the differences `c - y`, `c ∈ s`,
+consists of the positive multiples of these differences. The hypothesis `y ∈ s` cannot be dropped:
+the cone hull always contains `0`. -/
+theorem mem_hull_image_sub_of_convex (hs : Convex 𝕜 s) (hy : y ∈ s) :
+    x ∈ hull 𝕜 ((· - y) '' s) ↔ ∃ r : 𝕜, 0 < r ∧ ∃ c ∈ s, r • (c - y) = x := by
+  have hconv : Convex 𝕜 ((· - y) '' s) := by
+    simpa only [sub_eq_neg_add] using hs.translate (-y)
+  simp only [mem_hull_of_convex hconv ⟨y, hy, sub_self y⟩, Set.mem_smul_set,
+    Set.exists_mem_image]
+
+end HullConvex
 
 section HullPos
 

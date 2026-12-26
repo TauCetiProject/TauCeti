@@ -66,8 +66,9 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
 * `SimpleGraph.exists_walk_of_adjMatrix_pow_apply_pos`, `SimpleGraph.adjMatrix_pow_apply_pos_iff`:
   an entry of the `k`-th power of the adjacency matrix is positive exactly when a walk of length
   `k` joins the two vertices.
-* `SimpleGraph.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal`: a function `ε` with
-  `ε v = -ε w` on every edge makes `diagonal ε` anticommute with the adjacency matrix.
+* `SimpleGraph.diagonal_mul_eq_neg_mul_diagonal_of_forall_not_adj`: a function `ε` with
+  `ε v = -ε w` on every edge makes `diagonal ε` anticommute with every matrix that vanishes off
+  the edges and whose entries commute with the values of `ε`.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
 * `SimpleGraph.trace_adjMatrix_pow_three`: `tr A³ = 6t`, where `t` is the number of triangles.
@@ -90,6 +91,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
   the minors of the adjacency matrix along a family of two or three vertices.
+* `SimpleGraph.det_submatrix_adjMatrix`: a principal minor of the adjacency matrix is the signed
+  number of the permutations that move exactly the given vertices, each to a neighbour.
 * `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
   `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_two`,
   `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_three`: the principal minors of the adjacency
@@ -292,18 +295,20 @@ theorem adjMatrix_pow_apply_pos_iff [Fintype V] [DecidableEq V] [Semiring R] [Pa
   rw [adjMatrix_pow_apply_eq_card_walk, Nat.cast_pos', Fintype.card_pos_iff]
   exact ⟨⟨p, hp⟩⟩
 
-variable (G) in
+omit [DecidableRel G.Adj] in
 /-- If a function `ε` with values in a ring satisfies `ε v = -ε w` on every edge `v w`, then
-`diagonal ε` anticommutes with the adjacency matrix. -/
-theorem diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal [Fintype V] [DecidableEq V]
-    [NonAssocRing R] {ε : V → R}
-    (hε : ∀ ⦃v w⦄, G.Adj v w → ε v = -ε w) :
-    diagonal ε * G.adjMatrix R = -(G.adjMatrix R * diagonal ε) := by
+`diagonal ε` anticommutes with every matrix `M` that vanishes off the edges, for instance a weighted
+or signed adjacency matrix, provided that the entries of `M` commute with the values of `ε`. -/
+theorem diagonal_mul_eq_neg_mul_diagonal_of_forall_not_adj [Fintype V] [DecidableEq V]
+    [NonUnitalNonAssocRing R] {ε : V → R} {M : Matrix V V R}
+    (hε : ∀ ⦃v w⦄, G.Adj v w → ε v = -ε w) (hM : ∀ v w, ¬G.Adj v w → M v w = 0)
+    (hcomm : ∀ v w, Commute (ε w) (M v w)) :
+    diagonal ε * M = -(M * diagonal ε) := by
   ext u v
   rw [diagonal_mul, Matrix.neg_apply, mul_diagonal]
   by_cases hadj : G.Adj u v
-  · simp [adjMatrix_apply, hadj, hε hadj]
-  · simp [adjMatrix_apply, hadj]
+  · rw [hε hadj, neg_mul, (hcomm u v).eq]
+  · simp [hM u v hadj]
 
 /-- The `(v, w)` entry of the square of the adjacency matrix is the number of common neighbours
 of `v` and `w`; on the diagonal this is the degree of `v`. -/
@@ -512,6 +517,31 @@ theorem det_submatrix_adjMatrix_of_card_eq_three {s : Finset V} (hs : #s = 3) :
   simp [pairwise_fin_succ_iff, Fin.forall_fin_succ, G.adj_comm (f 1) (f 0),
     G.adj_comm (f 2) (f 0), G.adj_comm (f 2) (f 1)]
   tauto
+
+open Equiv.Perm in
+/-- A principal minor of the adjacency matrix is the signed number of the permutations that move
+exactly the given vertices, each to a neighbour. -/
+theorem det_submatrix_adjMatrix [Fintype V] (s : Finset V) :
+    ((G.adjMatrix R).submatrix ((↑) : s → V) (↑)).det =
+      ∑ σ : Equiv.Perm V with (∀ x, σ x ≠ x → G.Adj x (σ x)) ∧ σ.supportFinset = s,
+        ((sign σ : ℤ) : R) := by
+  simp only [det_apply', submatrix_apply, adjMatrix_apply, Fintype.prod_boole, mul_ite, mul_one,
+    mul_zero, ← sum_filter]
+  -- Extend a permutation of `s` to the vertices outside `s` by the identity.
+  refine sum_bij (fun τ _ ↦ ofSubtype τ) (fun τ hτ ↦ ?_)
+    (fun _ _ _ _ h ↦ ofSubtype_injective h) (fun σ hσ ↦ ?_) fun τ _ ↦ by rw [sign_ofSubtype]
+  · have hτ (x : s) : G.Adj (τ x) x := (mem_filter.mp hτ).2 x
+    have hne (x : V) (hx : x ∈ s) : G.Adj x (ofSubtype τ x) := by
+      rw [ofSubtype_apply_of_mem τ hx]
+      exact (hτ ⟨x, hx⟩).symm
+    have hmem (x : V) (hx : x ∈ (ofSubtype τ).supportFinset) : x ∈ s :=
+      ((mem_supportFinset_ofSubtype x τ).mp hx).1
+    exact mem_filter.mpr ⟨mem_univ _, fun x hx ↦ hne x (hmem x (mem_supportFinset_iff.mpr hx)),
+      Subset.antisymm hmem fun x hx ↦ mem_supportFinset_iff.mpr (hne x hx).ne'⟩
+  · obtain ⟨-, hσG, rfl⟩ := mem_filter.mp hσ
+    refine ⟨σ.subtypePermOfSupportFinset, mem_filter.mpr ⟨mem_univ _, fun x ↦ ?_⟩,
+      ofSubtype_subtypePerm _ fun _ ↦ mem_supportFinset_iff.mpr⟩
+    exact (hσG x (mem_supportFinset_iff.mp x.property)).symm
 
 end Principal
 

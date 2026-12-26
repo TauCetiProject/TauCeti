@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 
@@ -31,6 +32,9 @@ homomorphism from `ℤ^p` (`TauCeti.dyadicDiagonal_zero`, `TauCeti.dyadicDiagona
   `δ_{-x} = δ_x⁻¹`.
 * `TauCeti.norm_coe_dyadicDiagonal_fst_apply_le`: at an infinite place the entries of the row `i` of
   `δ_x` have absolute value at most `2 ^ x i`.
+* `TauCeti.norm_coe_inv_dyadicDiagonal_fst_apply_le`: the entries of `δ_x⁻¹` are bounded at the
+  infinite places when `x` is bounded below.
+* `TauCeti.star_dyadicDiagonal_fst`: `δ_x` is self-adjoint at the infinite places.
 
 ## Provenance
 
@@ -105,5 +109,28 @@ theorem norm_coe_dyadicDiagonal_fst_apply_le (x : p → ℤ) (i j : p) (w : Infi
     rw [diagonal_apply_eq, InfiniteAdeleRing.norm_algebraMap_apply, map_zpow₀, h2]
   · rw [diagonal_apply_ne _ h, Pi.zero_apply, norm_zero]
     positivity
+
+/-- If `d ≤ 2 x i`, then at every infinite place the entries of the row `i` of `δ_x⁻¹` have
+absolute value at most `2 ^ (-(d / 2))`. -/
+theorem norm_coe_inv_dyadicDiagonal_fst_apply_le {d : ℤ} {x : p → ℤ} {i : p} (h : d ≤ 2 * x i)
+    (j : p) (w : InfinitePlace E) :
+    ‖(((dyadicDiagonal E x).1⁻¹ : GL p (InfiniteAdeleRing E)) :
+      Matrix p p (InfiniteAdeleRing E)) i j w‖ ≤ 2 ^ (-(d / 2)) := by
+  have h_entry := norm_coe_dyadicDiagonal_fst_apply_le (E := E) (-x) i j w
+  rw [dyadicDiagonal_neg, Prod.fst_inv] at h_entry
+  refine h_entry.trans (zpow_le_zpow_right₀ (one_le_two (α := ℝ)) ?_)
+  simp only [Pi.neg_apply]
+  omega
+
+/-- The archimedean component of a dyadic diagonal is self-adjoint, for any star structures on `E`
+and `E_∞` compatible with `algebraMap`. -/
+theorem star_dyadicDiagonal_fst [StarRing E] [StarRing (InfiniteAdeleRing E)]
+    [StarModule E (InfiniteAdeleRing E)] (x : p → ℤ) :
+    star (dyadicDiagonal E x).1 = (dyadicDiagonal E x).1 := by
+  refine Units.ext ?_
+  simp only [Units.coe_star, star_eq_conjTranspose, coe_dyadicDiagonal_fst,
+    diagonal_conjTranspose]
+  refine congrArg _ (funext fun i ↦ ?_)
+  simp only [Pi.star_apply, ← algebraMap_star_comm, star_zpow₀, star_ofNat]
 
 end TauCeti

@@ -93,6 +93,8 @@ carries PEL data, and the prime factors of `r ^ i #T` divide `r N(κ)`.
   imaginary, `conj ξ = -ξ`, so its image in the finite adeles is skew-adjoint.
 * `TauCeti.PELData.IsGoodAt.level_notMem`: the level does not lie in an ideal at which `D` is
   good.
+* `TauCeti.PELData.IsGoodAt.prime_ringChar_and_exists_isCoprime`: goodness at the kernel of a
+  map `ρ` from `𝓞_E` to a nontrivial ring, read in the characteristic of the ring.
 * `TauCeti.PELData.IsGoodOver.isUnit_of_forall_notMem`: if `D` is good over `R`, an element of
   `𝓞_E` lying in no ideal at which `D` is good is a unit of `R`.
 * `TauCeti.PELData.IsGoodOver.isUnit_level`, `TauCeti.PELData.IsGoodOver.isUnit_paddedNorm`,
@@ -121,6 +123,12 @@ carries PEL data, and the prime factors of `r ^ i #T` divide `r N(κ)`.
   `New.Variety.ψf_xiForm_eq_one_of_torsionClass_eq_zero`, `New.Variety.dualOfIntegral` and
   `New.Variety.map_dualOfIntegral_le_torsionBySet`; the order of `T` is controlled here by the
   norm of `κ` rather than by its residue modulo an integer `s`.
+* `TauCeti.PELData.IsGoodAt.prime_ringChar_and_exists_isCoprime` is adapted from part of
+  `New.Variety.ringChar_prime_and_exists_isCoprime_of_isGoodAt_ker` in
+  `src/Lib/Shimura/CongruenceRelation/KernelReduction.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`
+  (Apache 2.0); the rest of that lemma is
+  `IsDedekindDomain.exists_ne_zero_and_exists_sub_one_mem_and_smul_le_span`.
 -/
 
 public section
@@ -415,6 +423,43 @@ data is alternating. -/
 theorem algebraMap_xi_mem_skewAdjoint : algebraMap E 𝔸ᶠ[E] D.xi ∈ skewAdjoint 𝔸ᶠ[E] := by
   rw [skewAdjoint.mem_iff, ← algebraMap_star_comm, D.star_xi, map_neg]
 
+open GlobalNumberFields in
+/-- `ψ_f (ξ wᴴ v) = 1` for integral vectors `w` and `v`. -/
+theorem finiteAdeleAddChar_xi_mul_dotProduct_eq_one {w v : n → 𝔸ᶠ[E]}
+    (hw : ∀ k, w k ∈ integralAdeles (𝓞 E) E) (hv : ∀ k, v k ∈ integralAdeles (𝓞 E) E) :
+    finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] D.xi * (star w ⬝ᵥ v)) = 1 := by
+  refine (D.mem_dualTorsion_iff v).1 ?_ w hw
+  convert D.dualTorsion.zero_mem
+  ext k
+  exact (Submodule.Quotient.mk_eq_zero _).2 (hv k)
+
+open GlobalNumberFields in
+/-- **Changing representatives in the pairing.** For an integral `u`, vectors `y`, `z` with
+`m • y` and `m • z` integral, and integral `p`, `q`, the value `ψ_f (u m ξ zᴴ y)` does not change
+when `y` and `z` are replaced by `y + p` and `z + q`. -/
+theorem finiteAdeleAddChar_mul_xi_dotProduct_add {u : 𝔸ᶠ[E]} (hu : u ∈ integralAdeles (𝓞 E) E)
+    (m : ℕ) {y z p q : n → 𝔸ᶠ[E]} (hy : ∀ k, m • y k ∈ integralAdeles (𝓞 E) E)
+    (hz : ∀ k, m • z k ∈ integralAdeles (𝓞 E) E) (hp : ∀ k, p k ∈ integralAdeles (𝓞 E) E)
+    (hq : ∀ k, q k ∈ integralAdeles (𝓞 E) E) :
+    finiteAdeleAddChar E (u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star (z + q) ⬝ᵥ (y + p))))) =
+      finiteAdeleAddChar E (u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star z ⬝ᵥ y)))) := by
+  have key : u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star (z + q) ⬝ᵥ (y + p)))) =
+      u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star z ⬝ᵥ y))) +
+        algebraMap E 𝔸ᶠ[E] D.xi * (star (m • z) ⬝ᵥ u • p) +
+        algebraMap E 𝔸ᶠ[E] D.xi * (star q ⬝ᵥ u • (m • y)) +
+        algebraMap E 𝔸ᶠ[E] D.xi * (star q ⬝ᵥ (m • u) • p) := by
+    simp only [star_add, star_nsmul, add_dotProduct, dotProduct_add, smul_dotProduct,
+      dotProduct_smul, smul_eq_mul]
+    simp only [nsmul_eq_mul]
+    ring
+  have hint {u' : 𝔸ᶠ[E]} (hu' : u' ∈ integralAdeles (𝓞 E) E) {w v : n → 𝔸ᶠ[E]}
+      (hw : ∀ k, w k ∈ integralAdeles (𝓞 E) E) (hv : ∀ k, v k ∈ integralAdeles (𝓞 E) E) :
+      finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] D.xi * (star w ⬝ᵥ u' • v)) = 1 :=
+    D.finiteAdeleAddChar_xi_mul_dotProduct_eq_one hw fun k ↦ mul_mem hu' (hv k)
+  rw [key]
+  simp only [AddChar.map_add_eq_mul, hint hu (w := m • z) hz hp, hint hu (v := m • y) hq hy,
+    hint (nsmul_mem hu m) hq hp, mul_one]
+
 /-! ### Good ideals -/
 
 /-- PEL data `D` are **good** at an ideal `w` of `𝓞_E` if neither `r` nor `#T` lies in `w`, and
@@ -446,6 +491,26 @@ theorem IsGoodAt.level_notMem {w : Ideal (𝓞 E)} (h : D.IsGoodAt w) : D.level 
   obtain ⟨p, b, -, -, -, -, htop, -⟩ := h.exists_prime
   refine h.ne_top (top_le_iff.1 (htop ▸ sup_le ?_ Ideal.mul_le_left))
   exact (Ideal.span_singleton_le_iff_mem w).2 hl
+
+/-- An ideal at which `D` is good is nonzero: it contains a prime number. -/
+theorem IsGoodAt.ne_bot {w : Ideal (𝓞 E)} (h : D.IsGoodAt w) : w ≠ ⊥ := by
+  obtain ⟨p, b, hp, hpw, -⟩ := h.exists_prime
+  rintro rfl
+  exact hp.ne_zero (by simpa using hpw)
+
+/-- **Goodness at the kernel of a map to a nontrivial ring.** Let `ρ : 𝓞_E → k` be a map to a
+nontrivial ring whose kernel is good for `D`. Then the characteristic `p` of `k` is prime, and for
+some `b ∈ ℤ` the element `β - b` lies in the kernel, `β - b` and `conj β - b` are coprime, and
+`(𝔑) + ker ρ · (p, conj β - b) = 𝓞_E`. -/
+theorem IsGoodAt.prime_ringChar_and_exists_isCoprime {k : Type*} [CommRing k] [Nontrivial k]
+    {ρ : 𝓞 E →+* k} (h : D.IsGoodAt (RingHom.ker ρ)) :
+    (ringChar k).Prime ∧ ∃ b : ℤ, ρ (D.beta - b) = 0 ∧
+      IsCoprime (D.beta - b) (ringOfIntegersComplexConj E D.beta - b) ∧
+      Ideal.span {D.level} ⊔ RingHom.ker ρ *
+        Ideal.span {((ringChar k : ℕ) : 𝓞 E), ringOfIntegersComplexConj E D.beta - b} = ⊤ := by
+  obtain ⟨p, b, hp, hpw, hβ, h_coprime, h_level, -⟩ := h.exists_prime
+  obtain rfl : ringChar k = p := CharP.ringChar_of_prime_eq_zero hp (by simpa using hpw)
+  exact ⟨hp, b, hβ, h_coprime, h_level⟩
 
 variable (D) in
 /-- PEL data `D` are **good over** a subring `R` of `E` containing `𝓞_E` (an `𝓞_E`-subalgebra) if

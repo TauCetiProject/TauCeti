@@ -31,6 +31,8 @@ of the pieces (`TauCeti.MihlinBound.of_isMihlinFamily`).
   derivatives lie in Rademacher-bounded families.
 * `TauCeti.mihlinBound_smul_id_of_forall_mem_interior`: gluing scalar pieces with uniform bounds
   on their weighted derivatives.
+* `TauCeti.mihlinBound_of_constant_on_whitneyCubes`: step symbols with Rademacher-bounded
+  coefficients on the Whitney cubes, with no derivative loss.
 
 ## References
 
@@ -163,5 +165,36 @@ theorem mihlinBound_smul_id_of_forall_mem_interior (X : Type*) [NormedAddCommGro
       Real.norm_of_nonneg (pow_nonneg (norm_nonneg _) _)]
     exact hbound k s hs ξ hξ hcut A
   · simp only [mul_smul, Complex.coe_smul]
+
+/-- A symbol constant on each open Whitney cube has Mihlin bound given by any common
+Rademacher bound of its cube coefficients. Values on the faces are unrestricted. -/
+theorem mihlinBound_of_constant_on_whitneyCubes (hp : 0 < p)
+    {m : EuclideanSpace ℝ ι → X →L[ℂ] Y} (T : ℤ → (ι → Fin 4) → X →L[ℂ] Y)
+    {B : ℝ≥0} (hT : RadBound p {A | ∃ k, ∃ s ∈ dyadicWhitneyShapes, A = T k s} B)
+    (hm : ∀ k, ∀ s ∈ dyadicWhitneyShapes,
+      EqOn m (fun _ ↦ T k s)
+        (WithLp.ofLp ⁻¹' interior (dyadicCube k (dyadicWhitneyPosition s)))) :
+    MihlinBound p m B := by
+  classical
+  have hsum : (∑ A : Finset ι, if A = ∅ then B else 0) = B := by simp
+  rw [← hsum]
+  refine mihlinBound_of_forall_mem_interior (cuts := fun _ _ _ ↦ ∅)
+    (D := fun k s A _ ↦ if A = ∅ then T k s else 0)
+    (S := fun A ↦ if A = ∅ then
+      {M | ∃ k, ∃ s ∈ dyadicWhitneyShapes, M = T k s} else {0}) hp
+    (fun k s hs ↦ continuousOn_const.congr (hm k s hs))
+    (fun k s hs ξ hξ _ ↦ by simpa using (hm k s hs hξ).symm)
+    (fun _ _ _ _ _ _ _ ↦ continuousAt_const)
+    (fun _ _ _ _ _ _ A i _ ↦ by
+      simpa only [(Finset.insert_nonempty i A).ne_empty, ↓reduceIte] using
+        hasDerivAt_const (0 : ℝ) (if A = ∅ then T _ _ else 0))
+    (fun k s hs ξ _ _ A ↦ ?_) (fun A ↦ ?_)
+  · by_cases hA : A = ∅
+    · simp only [hA, Finset.card_empty, pow_zero, one_smul, ↓reduceIte, mem_ofPred_eq]
+      exact ⟨k, s, hs, rfl⟩
+    · simp [hA]
+  · split_ifs
+    · exact hT
+    · simpa using radBound_singleton p (0 : X →L[ℂ] Y)
 
 end TauCeti
