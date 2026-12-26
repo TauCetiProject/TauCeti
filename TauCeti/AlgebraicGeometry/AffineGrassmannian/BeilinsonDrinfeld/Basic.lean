@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Graph
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Framed
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
+import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 
 /-!
 # Beilinson–Drinfeld Grassmannians of the general linear group
@@ -137,13 +138,9 @@ instance pullback_legsCompl_faithful [IsSeparated f] [SmoothOfRelativeDimension 
     (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
     (FiniteLocallyFreeSheaf.pullback (legsCompl p x j).ι).Faithful := by
   classical
-  have h : (∏ i with p i = j, (graphSection (x i)).ker).IsEffectiveCartier :=
-    isEffectiveCartier_prod fun i _ ↦ ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
-      (ker_graphSection_mem_relativeEffectiveCartierSubfunctor_obj (x i))).isEffectiveCartier
-  have := h.isSchemeTheoreticallyDominant_support_compl_ι
-  have := Scheme.IdealSheafData.isAffineHom_support_compl_ι_of_locallyPrincipal _ h.locallyPrincipal
   rw [legsCompl_def]
-  infer_instance
+  exact FiniteLocallyFreeSheaf.pullback_ι_faithful_of_isEffectiveCartier (isRelativeEffectiveCartier_prod_ker_finset
+    (f := pullback.fst T.hom f) fun i _ ↦ graphSection_fst (x i)).isEffectiveCartier
 
 end LegsCompl
 
@@ -422,7 +419,7 @@ def bdGrassmannianUnit :
 lemma bdGrassmannianUnit_comp_bdGrassmannianLegs :
     bdGrassmannianUnit f p n ≫ bdGrassmannianLegs f p n = 𝟙 _ := by
   ext T x
-  rfl
+  exact congrArg ULift.up (Point.legs_unit x.down)
 
 end Functor
 

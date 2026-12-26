@@ -349,6 +349,8 @@ def pullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
     FramedModificationChain n U ⥤ FramedModificationChain n W where
   obj C := {
     toModificationChain := (ModificationChain.pullback g h).obj C.toModificationChain
+    -- By definition of `FixedRank.pullback`, the last bundle of the pulled-back chain is the ordinary
+    -- pullback of the last bundle of `C`, and below its morphisms are the ordinary pulled-back ones.
     frame i := FiniteLocallyFreeSheaf.pullbackSections g _ (C.frame i)
     isIso_frame := isIso_sectionEvaluation_pullbackSections g C.isIso_frame }
   map f := {
@@ -368,6 +370,8 @@ trivialization, under `g^* 𝒪_X^n ≅ 𝒪_Y^n`. -/
   simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackFreeIso_hom_hom,
     trivialization_hom_hom, Functor.mapIso_hom, pullback_map_hom]
   -- By definition of `pullback`, the frame on the left is the family of pulled-back sections.
+  -- Associativity enters as a term, because `rw` does not see the composite with
+  -- `pullbackObjFreeIso`, which lives in `SheafOfModules`, as a composite in `Y.Modules`.
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) hC.symm)
 
 /-- Restricting the modifications of a pulled-back framed chain is pulling back to the smaller

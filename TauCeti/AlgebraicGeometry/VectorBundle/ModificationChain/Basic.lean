@@ -321,7 +321,7 @@ def pullbackId (h : ∀ j, V j ≤ U j) :
     pullback (n := n) (𝟙 X) (W := V) (U := U) h ≅ restrict h :=
   NatIso.ofComponents (fun C ↦ isoMk
     (fun j ↦ (FiniteLocallyFreeSheaf.pullbackId X).app (C.bundle j).obj) fun j ↦
-      pullbackOpenHom_id_comp_pullbackId_hom_app (h j) (h j) (C.modification j).hom)
+      pullbackOpenHom_id_comp_pullbackId_hom_app (h j) (C.modification j).hom)
     fun f ↦ hom_ext fun j ↦ by
       rw [comp_app, comp_app]
       -- `rw` cannot use `pullback_map_app` here, because `V j ≤ 𝟙 X ⁻¹ᵁ U j` is `h j` only up to
