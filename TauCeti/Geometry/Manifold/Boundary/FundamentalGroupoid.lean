@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Topology.Homotopy.Path
 
@@ -39,6 +39,8 @@ a collar.
   homotopic in the interior if and only if they are homotopic in `M`.
 * `ModelWithCorners.isEquivalence_fundamentalGroupoidMap_subtypeVal_interior`: the inclusion of the
   interior is an equivalence of fundamental groupoids.
+* `ModelWithCorners.simplyConnectedSpace_interior_inter_opens`: a simply connected open set
+  remains simply connected upon intersection with the manifold interior.
 
 ## Main definitions
 
@@ -512,5 +514,17 @@ theorem interiorFundamentalGroupoidEquivalence_functor_obj_mk (x : I.interior M)
     (I.interiorFundamentalGroupoidEquivalence M).functor.obj (FundamentalGroupoid.mk x) =
       FundamentalGroupoid.mk (x : M) :=
   (rfl)
+
+/-- The intersection of a simply connected open set with the manifold interior is simply
+connected. -/
+theorem simplyConnectedSpace_interior_inter_opens (u : TopologicalSpace.Opens M)
+    [SimplyConnectedSpace u] : SimplyConnectedSpace ↥(I.interior M ∩ (u : Set M)) := by
+  have hInterior : SimplyConnectedSpace (I.interior u) :=
+    ⟨(SimplyConnectedSpace.equiv_unit (X := u)).map
+      (fun e ↦ (I.interiorFundamentalGroupoidEquivalence u).trans e)⟩
+  have hImage : Subtype.val '' I.interior u = I.interior M ∩ (u : Set M) := by
+    rw [I.interior_open (u := u), image_preimage_eq_inter_range, Subtype.range_coe]
+  rw [← hImage]
+  exact (Topology.IsEmbedding.subtypeVal.isSimplyConnected_image.mpr hInterior).simplyConnectedSpace
 
 end ModelWithCorners
