@@ -65,6 +65,14 @@ theorem toContinuousLinearMap₂'_apply (M : Matrix n n 𝕜) (x y : n → 𝕜)
     M.toContinuousLinearMap₂' x y = x ⬝ᵥ M *ᵥ y := by
   simp [toContinuousLinearMap₂', toLinearMap₂'_apply']
 
+/-- The derivative of the quadratic form `w ↦ w ⬝ᵥ P *ᵥ w` at `w` in the direction `A *ᵥ w` is the
+value at `w` of the quadratic form of the Lyapunov matrix `Aᵀ * P + P * A`. -/
+theorem toContinuousLinearMap₂'_mulVec_add (A P : Matrix n n 𝕜) (w : n → 𝕜) :
+    P.toContinuousLinearMap₂' w (A *ᵥ w) + P.toContinuousLinearMap₂' (A *ᵥ w) w =
+      w ⬝ᵥ (Aᵀ * P + P * A) *ᵥ w := by
+  simp only [toContinuousLinearMap₂'_apply, add_mulVec, dotProduct_add, ← mulVec_mulVec]
+  rw [dotProduct_mulVec w Aᵀ, vecMul_transpose, add_comm]
+
 /-- Forgetting continuity of the bilinear form of `M` gives `Matrix.toLinearMap₂'`. -/
 @[simp]
 theorem toBilinForm_toContinuousLinearMap₂' (M : Matrix n n 𝕜) :
