@@ -9,6 +9,7 @@ public import Mathlib.Order.Setoid.Partition
 public import TauCeti.Geometry.RealAlgebraic.Stack.Basic
 public import TauCeti.ModelTheory.OMinimal.Cell.Basic
 import Mathlib.Order.Fin.Tuple
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Set.Lattice
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
 import TauCeti.Topology.LocallyClosed

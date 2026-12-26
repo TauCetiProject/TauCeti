@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.OMinimal.Cell.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
 
 /-!

@@ -75,6 +75,7 @@ set of the earlier ones.
 * `Fin.comp_append`, `Fin.comp_append_comp_cast`, `Fin.comp_cast_comp_cast`: postcomposing an
   appended (or casted appended) tuple with a function, and collapsing nested `Fin.cast`
   precompositions.
+* `Fin.append_comp_finAddFlip`: exchanging the two blocks of an appended tuple.
 * `Fin.append_apply_cast`: the entries of an appended tuple read through a cast of the index.
 * `Fin.append_comp_finSumFinEquiv`, `Fin.sumElim_comp_finSumFinEquiv_symm`: converting between
   `Fin.append` and `Sum.elim` across `finSumFinEquiv`.
@@ -121,6 +122,8 @@ set of the earlier ones.
   inserting at `i` after deleting entry `i.predAbove j`.
 * `Fin.contractNth_contractNth`: for an associative operation, two contractions of adjacent
   entries commute, up to reindexing.
+* `Set.image_comp_addNat_succ`: on sets of tuples, dropping the first `n + 1` entries is dropping
+  the first entry and then the first `n` of the remaining ones.
 * `Fin.insertNth_one_ne_zero`: inserting the entry `1` gives a nonzero tuple.
 * `Fin.injective_apply_zero_one_two`: a tuple of length three is determined by its entries.
 * `Fin.injective_comp_succAbove_of_eq` and `Fin.range_comp_succAbove_of_eq`: if `b p = b q`,
@@ -343,6 +346,13 @@ theorem append_apply_cast {n k : ℕ} (u : Fin m → α) (v : Fin n → α) (h :
 theorem comp_cast_comp_cast {k n : ℕ} (u : Fin n → α) (h₁ : k = m) (h₂ : m = n) :
     (u ∘ Fin.cast h₂) ∘ Fin.cast h₁ = u ∘ Fin.cast (h₁.trans h₂) :=
   rfl
+
+/-- Exchanging the two blocks of an appended tuple appends the tuples in the opposite order. -/
+@[simp]
+theorem append_comp_finAddFlip {n : ℕ} (u : Fin m → α) (v : Fin n → α) :
+    Fin.append u v ∘ finAddFlip = Fin.append v u := by
+  ext i
+  refine addCases (fun i ↦ ?_) (fun i ↦ ?_) i <;> simp
 
 /-- Reindexing `Fin.append u v` along `finSumFinEquiv` gives `Sum.elim u v`. -/
 theorem append_comp_finSumFinEquiv {n : ℕ} (u : Fin m → α) (v : Fin n → α) :
@@ -725,6 +735,19 @@ theorem image_cons_le_eq_insert {α : Type*} {n : ℕ} (x : α) (p : Fin m → �
       insert x (p '' {index | (index : ℕ) < n}) := by
   ext element
   simp [Set.mem_image, Fin.exists_fin_succ, eq_comm, Nat.add_one_le_iff]
+
+/-- Forgetting the first `n + 1` coordinates amounts to forgetting coordinate `0` and then the first
+`n` of the remaining coordinates. -/
+theorem _root_.Set.image_comp_addNat_succ {α : Type*} {n : ℕ} (C : Set (Fin (m + (n + 1)) → α)) :
+    (fun z ↦ z ∘ (addNat · (n + 1))) '' C =
+      (fun z : Fin (m + n) → α ↦ z ∘ (addNat · n)) '' (tail '' C) := by
+  rw [Set.image_image]
+  refine Set.image_congr fun z _ ↦ funext fun i ↦ ?_
+  have hi : i.addNat (n + 1) = (i.addNat n).succ := Fin.ext (by simp [Nat.add_assoc])
+  -- `Fin.tail` is stated for tuples of length `m + n + 1`, which is `m + (n + 1)` by definition.
+  have htail (w : Fin (m + n + 1) → α) (j : Fin (m + n)) : w j.succ = tail w j := by
+    rw [tail_def]
+  exact (congrArg z hi).trans (htail z _)
 
 /-- Inserting the entry `1` into a tuple gives a tuple that does not vanish. -/
 theorem insertNth_one_ne_zero {α : Type*} [Zero α] [One α] [NeZero (1 : α)] {n : ℕ}

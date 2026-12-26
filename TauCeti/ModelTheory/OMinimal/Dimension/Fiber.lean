@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.OMinimal.Dimension.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.ModelTheory.OMinimal.Cell.Fiber
 
 /-!
@@ -63,12 +64,9 @@ private theorem Definable.exists_fiber_decomposition (hA : S.Definable (m + n) A
   let σ : Fin (m + n) ≃ Fin (m + n) := (finCongr (m.add_comm n)).trans finAddFlip
   have hσ (x : Fin m → R) (y : Fin n → R) :
       Fin.append x y ∘ σ = Fin.append y x ∘ Fin.cast (m.add_comm n) := by
-    have : Fin.append x y ∘ (finAddFlip : Fin (n + m) → Fin (m + n)) = Fin.append y x := by
-      ext i
-      refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp
-    rw [← this]
+    rw [Equiv.coe_trans, ← Function.comp_assoc, Fin.append_comp_finAddFlip]
     ext i
-    simp [σ]
+    simp
   have hσa (z : Fin (m + n) → R) : (z ∘ σ) ∘ (Fin.addNat · n) = z ∘ Fin.castAdd n := by
     ext i
     simp [σ]

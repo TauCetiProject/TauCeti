@@ -15,20 +15,20 @@ import TauCeti.Topology.LocallyClosed
 # Definable dimension
 
 Let `S` be an o-minimal structure on `R`. The *dimension* of `A ⊆ Rⁿ` is the supremum of the
-dimensions of the cells contained in `A`. It takes values in `WithBot ℕ∞`, with `dim ∅ = ⊥`, so that
-the dimension of a product is the sum of the dimensions also when a factor is empty. The definition
-makes sense for every subset of `Rⁿ`, but it is only meaningful for definable ones: `ℚ ⊆ ℝ` and its
+dimensions of the cells contained in `A`. It takes values in `WithBot ℕ∞`. The definition makes
+sense for every subset of `Rⁿ`, but it is only meaningful for definable ones: `ℚ ⊆ ℝ` and its
 complement have dimension `0`, while their union has dimension `1`.
 
-Let `R` be a nonempty dense linear order without endpoints, with its order topology. Definable maps
-do not raise dimension, so dimension is invariant under definable bijections, continuous or not.
-This rests on the fact that a definable map from a subset of `Rᵉ` to `Rᵈ` has nowhere dense image
-when `e < d`. The proof is by induction on `e`. If the image had an interior point, some vertical
-line would contain infinitely many points `f x` of the image. But for each `i`, fixing the value of
-`x i` leaves a map in `e - 1` variables. By induction and the exchange of quantifiers
-(`TauCeti.OMinimalStructure.Definable.isNowhereDense_setOf_infinite`), over a generic point of
-`Rᵈ⁻¹` each coordinate `x i` takes only finitely many values on the preimage of the vertical line.
-So the preimage is finite.
+Let `R` be a nonempty dense linear order without endpoints, with its order topology. Then cells are
+nonempty, so `dim ∅ = ⊥`, and the dimension of a product is the sum of the dimensions also when a
+factor is empty. Definable maps do not raise dimension, so dimension is invariant under definable
+bijections, continuous or not. This rests on the fact that a definable map from a subset of `Rᵉ` to
+`Rᵈ` has nowhere dense image when `e < d`. The proof is by induction on `e`. If the image had an
+interior point, some vertical line would contain infinitely many points `f x` of the image. But for
+each `i`, fixing the value of `x i` leaves a map in `e - 1` variables. By induction and the exchange
+of quantifiers (`TauCeti.OMinimalStructure.Definable.isNowhereDense_setOf_infinite`), over a generic
+point of `Rᵈ⁻¹` each coordinate `x i` takes only finitely many values on the preimage of the
+vertical line. So the preimage is finite.
 
 ## Main definitions
 
@@ -64,7 +64,8 @@ namespace TauCeti.OMinimalStructure
 variable {R : Type*} [LinearOrder R] [TopologicalSpace R] {S : OMinimalStructure R} {m n d : ℕ}
 
 /-- The **dimension** of a subset `A` of `Rⁿ`: the supremum of the dimensions of the cells contained
-in `A`. The empty set has dimension `⊥` (van den Dries, Chapter 4, §1). -/
+in `A` (van den Dries, Chapter 4, §1). If `R` is nonempty and densely ordered without endpoints,
+then the empty set has dimension `⊥` (`TauCeti.OMinimalStructure.dim_empty`). -/
 noncomputable def dim (S : OMinimalStructure R) {n : ℕ} (A : Set (Fin n → R)) : WithBot ℕ∞ :=
   ⨆ (d : ℕ) (C : Set (Fin n → R)) (_ : C ⊆ A) (_ : S.IsCell n d C), (d : WithBot ℕ∞)
 
@@ -215,9 +216,7 @@ theorem DefinableMapOn.natCast_le_dim {f : (Fin n → R) → Fin d → R} (hf : 
     rintro C ⟨hC, hCA⟩
     obtain ⟨e, he⟩ := h𝒟.exists_isCell hC
     obtain ⟨ι, -, -, -, g, hg, -, hgC⟩ := he.exists_isOpen_image_comp
-    have hmaps : MapsTo g ((fun x => x ∘ ι) '' C) C := by
-      rintro _ ⟨x, hx, rfl⟩
-      rwa [hgC x hx]
+    have hmaps : MapsTo g ((fun x => x ∘ ι) '' C) C := LeftInvOn.mapsTo hgC (surjOn_image _ _)
     refine (((hf.mono he.definable hCA).comp hg hmaps).isNowhereDense_image
       (by exact_mod_cast (he.le_dim hCA).trans_lt hlt)).mono ?_
     rintro _ ⟨x, hx, rfl⟩

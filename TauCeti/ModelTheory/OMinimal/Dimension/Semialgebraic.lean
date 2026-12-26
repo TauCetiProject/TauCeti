@@ -37,9 +37,7 @@ variable {S : OMinimalStructure ℝ} {n d : ℕ}
 theorem IsCell.semialgebraicDim_eq {C : Set (Fin n → ℝ)} (h : S.IsCell n d C) :
     semialgebraicDim C = d := by
   obtain ⟨ι, -, -, hopen, g, -, hg, hgC⟩ := h.exists_isOpen_image_comp
-  have hmaps : MapsTo g ((fun x => x ∘ ι) '' C) C := by
-    rintro _ ⟨x, hx, rfl⟩
-    rwa [hgC x hx]
+  have hmaps : MapsTo g ((fun x => x ∘ ι) '' C) C := LeftInvOn.mapsTo hgC (surjOn_image _ _)
   -- The coordinate projection of the cell is a homeomorphism onto an open subset of `ℝᵈ`.
   let e : C ≃ₜ (fun x => x ∘ ι) '' C :=
     { toFun := fun x => ⟨x.val ∘ ι, mem_image_of_mem _ x.property⟩
