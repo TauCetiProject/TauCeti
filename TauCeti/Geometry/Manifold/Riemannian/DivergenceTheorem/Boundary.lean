@@ -50,7 +50,7 @@ Substituting `f X` and `f grad g` yields boundary integration by parts and Green
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer GTM 218 (2013), Proposition
-  15.33, Theorem 16.32, and Proposition 16.34.
+  15.33, Theorem 16.32, and Problem 16-14(a).
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 2
   (the Riemannian density and divergence on manifolds with boundary).
 -/
@@ -205,7 +205,7 @@ theorem integral_mul_laplaceBeltrami_eq_boundaryFlux_of_hasCompactSupport_right 
   congr 2; exact integral_congr_ae (Filter.Eventually.of_forall fun x ↦
     (inner_mgradient (I := 𝓡∂ (n + 1)) (f := f) (x := x) _).symm)
 
-/-- **Green's second identity** on a manifold with boundary [Lee, Proposition 16.34(b)]: for a
+/-- **Green's second identity** on a manifold with boundary [cf. Lee, Problem 16-14(a)]: for a
 compactly supported `C²` function `f` and a `C²` function `g`,
 `∫ (f Δg - (Δf) g) dV = ∫_{∂M} (f ⟪grad g, N⟫ - g ⟪grad f, N⟫) dS`. -/
 theorem integral_mul_laplaceBeltrami_sub_eq_boundaryFlux {f g : M → ℝ}
