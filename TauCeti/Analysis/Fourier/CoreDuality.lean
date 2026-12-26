@@ -31,8 +31,8 @@ pairings, `MeasureTheory.Integrable.integral_bilin_fourierInv_fourierInv_eq` giv
 identity `∫ M (𝓕⁻ w x) (𝓕⁻ a x) dx = ∫ M (w ξ) (a (-ξ)) dξ` for integrable data whose inverse
 transforms lie in conjugate Lebesgue spaces, with `w` essentially bounded. Neither inverse
 transform need be integrable; the proof approximates `a` by Schwartz data. A bounded scalar
-frequency weight moves to the dual test with reflected frequency under this pairing
-(`MeasureTheory.Integrable.integral_fourierInv_apply_smul_eq`).
+frequency weight moves from the second argument to the first with reflected frequency
+(`MeasureTheory.Integrable.integral_bilin_fourierInv_smul_eq`).
 
 ## References
 
@@ -171,33 +171,32 @@ theorem integral_bilin_fourierInv_fourierInv_eq {E F G : Type*}
   conv_rhs => rw [← integral_neg_eq_self]
   simpa only [neg_neg] using tendsto_nhds_unique (hL.congr heq) hR
 
-/-- A bounded scalar frequency weight moves to the dual test with reflected frequency under
-the bilinear pairing:
-`∫ x, (𝓕⁻ v x) (𝓕⁻ (w • a) x) = ∫ x, (𝓕⁻ (w(-·) • v) x) (𝓕⁻ a x)`.
-Here `a` is integrable, `v` is integrable and essentially bounded, and `w` is essentially
-bounded. The inverse transforms of `v` and `w(-·) • v` lie in `L^q`, and those of `a` and
-`w • a` lie in the conjugate space `Lᵖ`; none of these inverse transforms need be integrable. -/
-theorem integral_fourierInv_apply_smul_eq {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℂ X] [CompleteSpace X] {p q : ℝ≥0∞} [q.HolderConjugate p]
-    {v : V → StrongDual ℂ X} (hv : Integrable v) {K : ℝ} (hvK : ∀ᵐ ξ, ‖v ξ‖ ≤ K)
-    (hvq : MemLp (𝓕⁻ v) q volume) {w : V → ℂ} (hw : MemLp w ∞ volume)
+/-- A bounded scalar frequency weight moves across a bounded bilinear pairing `M` with
+reflected frequency. For integrable `v` and `a` with `v` and `w` essentially bounded,
+`∫ x, M (𝓕⁻ v x) (𝓕⁻ (w • a) x) = ∫ x, M (𝓕⁻ (w(-·) • v) x) (𝓕⁻ a x)`.
+The two inverse transforms on each side must lie in conjugate Lebesgue spaces. The exponents
+`q', p'` on the left may differ from `q, p` on the right. -/
+theorem integral_bilin_fourierInv_smul_eq {E F G : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+    [NormedAddCommGroup G] [NormedSpace ℂ G]
+    {p q p' q' : ℝ≥0∞} [q.HolderConjugate p] [q'.HolderConjugate p']
+    {v : V → E} (hv : Integrable v) {K : ℝ} (hvK : ∀ᵐ ξ, ‖v ξ‖ ≤ K)
+    (hvq : MemLp (𝓕⁻ v) q' volume) {w : V → ℂ} (hw : MemLp w ∞ volume)
     (hwvq : MemLp (𝓕⁻ (fun ξ ↦ w (-ξ) • v ξ)) q volume)
-    {a : V → X} (ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume)
-    (hwap : MemLp (𝓕⁻ (fun ξ ↦ w ξ • a ξ)) p volume) :
-    ∫ x, 𝓕⁻ v x (𝓕⁻ (fun ξ ↦ w ξ • a ξ) x) =
-      ∫ x, 𝓕⁻ (fun ξ ↦ w (-ξ) • v ξ) x (𝓕⁻ a x) := by
+    {a : V → F} (ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume)
+    (hwap : MemLp (𝓕⁻ (fun ξ ↦ w ξ • a ξ)) p' volume) (M : E →L[ℂ] F →L[ℂ] G) :
+    ∫ x, M (𝓕⁻ v x) (𝓕⁻ (fun ξ ↦ w ξ • a ξ) x) =
+      ∫ x, M (𝓕⁻ (fun ξ ↦ w (-ξ) • v ξ) x) (𝓕⁻ a x) := by
   have hwneg := hw.comp_measurePreserving (Measure.measurePreserving_neg volume)
   have hwv : Integrable (fun ξ ↦ w (-ξ) • v ξ) := hv.smul_of_top_right hwneg
   have hwvtop : MemLp (fun ξ ↦ w (-ξ) • v ξ) ∞ volume :=
     hwneg.smul (memLp_top_of_bound hv.aestronglyMeasurable K hvK)
   have hwvK : ∀ᵐ ξ, ‖w (-ξ) • v ξ‖ ≤ lpNorm (fun ξ ↦ w (-ξ) • v ξ) ∞ volume :=
     ae_le_lpNorm_exponent_top hwvtop
-  have h₁ := hv.integral_bilin_fourierInv_fourierInv_eq hvK hvq
-    (ha.smul_of_top_right hw) hwap (ContinuousLinearMap.id ℂ (StrongDual ℂ X))
-  have h₂ := hwv.integral_bilin_fourierInv_fourierInv_eq hwvK hwvq ha hap
-    (ContinuousLinearMap.id ℂ (StrongDual ℂ X))
-  simp only [ContinuousLinearMap.id_apply, Pi.smul_def'] at h₁ h₂
-  rw [h₁, h₂]
+  have hwa : Integrable (fun ξ ↦ w ξ • a ξ) := ha.smul_of_top_right hw
+  rw [hv.integral_bilin_fourierInv_fourierInv_eq hvK hvq hwa hwap M,
+    hwv.integral_bilin_fourierInv_fourierInv_eq hwvK hwvq ha hap M]
   simp only [map_smul, FunLike.coe_smul, Pi.smul_apply]
 
 end MeasureTheory.Integrable

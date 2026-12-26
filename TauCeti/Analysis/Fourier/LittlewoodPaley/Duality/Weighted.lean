@@ -10,7 +10,9 @@ public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.RandomSums.Duality
 
 /-!
@@ -27,8 +29,10 @@ weights recover the lower Littlewood–Paley inequality for frequency bands.
 
 The pairing is complex bilinear, so the dual weight is reflected without conjugation.
 No reflexivity or representation of the full Bochner dual is needed. The argument uses
-`MeasureTheory.Integrable.integral_fourierInv_apply_smul_eq` for the weighted pairing and
-`MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_fourierInv_apply_le` for norming.
+`MeasureTheory.Integrable.integral_bilin_fourierInv_smul_eq` for the weighted pairing and
+`MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_fourierInv_le`
+to norm the bounded sum in the double dual. Thus only the unweighted inverse transforms
+need to be known to lie in `Lᵖ` in advance.
 
 ## References
 
@@ -50,7 +54,7 @@ private theorem enorm_pairing_sum_weighted_fourierInv_le
     {p q : ℝ} (hpq : p.HolderConjugate q) {n : ℕ} {w : Fin n → V → ℂ}
     (hw : ∀ j, MemLp (w j) ∞ volume) {a : Fin n → V → X}
     (ha : ∀ j, Integrable (a j)) (hap : ∀ j, MemLp (𝓕⁻ (a j)) (.ofReal p) volume)
-    (hwap : ∀ j, MemLp (𝓕⁻ (fun ξ ↦ w j ξ • a j ξ)) (.ofReal p) volume)
+    (hbound : ∀ j, MemLp (𝓕⁻ (fun ξ ↦ w j ξ • a j ξ)) ∞ volume)
     {v : V → StrongDual ℂ X} (hv : Integrable v) (hvi : Integrable (𝓕⁻ v))
     (hvq : MemLp (𝓕⁻ v) (.ofReal q) volume) {C : ℝ≥0}
     (hdual : eLpNorm (fun x ↦ steinhausMoment q
@@ -83,11 +87,12 @@ private theorem enorm_pairing_sum_weighted_fourierInv_le
   -- Move each frequency weight onto the reflected dual test.
   have hsplit : ∫ x, 𝓕⁻ v x (∑ j, 𝓕⁻ (fun ξ ↦ w j ξ • a j ξ) x) =
       ∫ x, ∑ j, 𝓕⁻ (fun ξ ↦ w j (-ξ) • v ξ) x (𝓕⁻ (a j) x) := by
+    have hv1 := memLp_one_iff_integrable.2 hvi
     simp only [map_sum]
-    rw [integral_finsetSum _ fun j _ ↦ hvq.integrable_apply (hwap j),
+    rw [integral_finsetSum _ fun j _ ↦ hv1.integrable_apply (hbound j),
       integral_finsetSum _ fun j _ ↦ (hBq j).integrable_apply (hap j)]
-    exact Finset.sum_congr rfl fun j _ ↦ hv.integral_fourierInv_apply_smul_eq
-      hvK hvq (hw j) (hBq j) (ha j) (hap j) (hwap j)
+    exact Finset.sum_congr rfl fun j _ ↦ hv.integral_bilin_fourierInv_smul_eq
+      hvK hv1 (hw j) (hBq j) (ha j) (hap j) (hbound j) (ContinuousLinearMap.id ℂ (StrongDual ℂ X))
   rw [hsplit]
   calc ‖∫ x, ∑ j, 𝓕⁻ (fun ξ ↦ w j (-ξ) • v ξ) x (𝓕⁻ (a j) x)‖ₑ
       ≤ ∫⁻ x, ‖steinhausMoment q (fun j ↦ 𝓕⁻ (fun ξ ↦ w j (-ξ) • v ξ) x)‖ₑ *
@@ -109,9 +114,10 @@ private theorem enorm_pairing_sum_weighted_fourierInv_le
 
 /-- **Weighted lower Littlewood–Paley estimate.** An upper randomized estimate with
 constant `C` for the reflected weights `wⱼ(-ξ)` on dual-valued inverse Fourier tests gives
-`‖∑ⱼ 𝓕⁻(wⱼ aⱼ)‖ₚ ≤ C ‖steinhausMoment p (𝓕⁻ aⱼ)‖ₚ`. Each weight is essentially bounded;
-the pieces before and after weighting must have inverse transforms in `Lᵖ`. Neither disjoint
-supports nor a partition of unity is required. -/
+`‖∑ⱼ 𝓕⁻(wⱼ aⱼ)‖ₚ ≤ C ‖steinhausMoment p (𝓕⁻ aⱼ)‖ₚ` for conjugate exponents `p, q`.
+Each weight is essentially bounded and each `aⱼ` is integrable with `𝓕⁻ aⱼ ∈ Lᵖ`. No `Lᵖ`
+hypothesis on the weighted inverse transforms, disjointness of supports or partition of
+unity is required. -/
 theorem eLpNorm_sum_fourierInv_smul_le_of_dual_randomized_bound
     {p q : ℝ} (hpq : p.HolderConjugate q) {n : ℕ} {w : Fin n → V → ℂ}
     (hw : ∀ j, MemLp (w j) ∞ volume) {C : ℝ≥0}
@@ -121,17 +127,28 @@ theorem eLpNorm_sum_fourierInv_smul_le_of_dual_randomized_bound
         (fun j ↦ 𝓕⁻ (fun ξ ↦ w j (-ξ) • v ξ) x)) (.ofReal q) volume ≤
           C * eLpNorm (𝓕⁻ v) (.ofReal q) volume)
     {a : Fin n → V → X} (ha : ∀ j, Integrable (a j))
-    (hap : ∀ j, MemLp (𝓕⁻ (a j)) (.ofReal p) volume)
-    (hwap : ∀ j, MemLp (𝓕⁻ (fun ξ ↦ w j ξ • a j ξ)) (.ofReal p) volume) :
+    (hap : ∀ j, MemLp (𝓕⁻ (a j)) (.ofReal p) volume) :
     eLpNorm (fun x ↦ ∑ j, 𝓕⁻ (fun ξ ↦ w j ξ • a j ξ) x) (.ofReal p) volume ≤
       C * eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) (.ofReal p) volume := by
   have : (ENNReal.ofReal p).HolderConjugate (.ofReal q) := hpq.ennrealOfReal
-  have hF : MemLp (fun x ↦ ∑ j, 𝓕⁻ (fun ξ ↦ w j ξ • a j ξ) x) (.ofReal p) volume :=
-    memLp_finsetSum _ fun j _ ↦ hwap j
-  refine hF.eLpNorm_le_of_forall_enorm_integral_fourierInv_apply_le (q := .ofReal q)
-    ENNReal.ofReal_ne_top
-    fun v hv hvi hvq ↦ ?_
-  exact enorm_pairing_sum_weighted_fourierInv_le hpq hw ha hap hwap hv hvi hvq
-    (hdual v hv hvi hvq)
+  have : Fact (1 ≤ ENNReal.ofReal q) := ⟨ENNReal.HolderConjugate.one_le _ (.ofReal p)⟩
+  have hbound (j : Fin n) : MemLp (𝓕⁻ (fun ξ ↦ w j ξ • a j ξ)) ∞ volume := by
+    have hi : Integrable (fun ξ ↦ w j ξ • a j ξ) := (ha j).smul_of_top_right (hw j)
+    refine memLp_top_of_bound hi.continuous_fourierInv.aestronglyMeasurable
+      (∫ ξ, ‖w j ξ • a j ξ‖) (.of_forall fun x ↦ ?_)
+    rw [Real.fourierInv_eq_fourier_neg]
+    exact Real.norm_fourier_le_integral_norm _ _
+  -- Norm the bounded sum in the double dual before knowing that it belongs to Lᵖ.
+  let J := NormedSpace.inclusionInDoubleDualLi ℂ (E := X)
+  let F := fun x ↦ ∑ j, 𝓕⁻ (fun ξ ↦ w j ξ • a j ξ) x
+  have hF : MemLp F ∞ volume := memLp_finsetSum _ fun j _ ↦ hbound j
+  rw [← J.eLpNorm_comp F]
+  have hJF := J.continuous.comp_aestronglyMeasurable hF.aestronglyMeasurable
+  refine hJF.eLpNorm_le_of_forall_enorm_integral_apply_fourierInv_le (p := .ofReal q)
+    ENNReal.ofReal_ne_top (B := lpNorm F ∞ volume) ?_ fun v hv hvi hvq ↦ ?_
+  · simpa only [J.norm_map] using ae_le_lpNorm_exponent_top hF
+  · -- The canonical embedding evaluates each test functional at the sum.
+    exact enorm_pairing_sum_weighted_fourierInv_le hpq hw ha hap hbound hv hvi hvq
+      (hdual v hv hvi hvq)
 
 end TauCeti

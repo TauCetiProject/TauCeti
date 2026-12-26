@@ -62,19 +62,18 @@ theorem eLpNorm_sum_fourierInv_le_of_dual_randomized_bound {p q : ℝ} (hpq : p.
     (memLp_top_const (1 : ℂ)).indicator (hB j).nullMeasurableSet
   have heq (j : Fin n) : (fun ξ ↦ w j ξ • a j ξ) =ᵐ[volume] a j := by
     filter_upwards [hs j] with ξ hξ
-    by_cases hmem : ξ ∈ B j <;> simp [w, hmem, hξ]
+    simpa only [w, ← Set.indicator_smul_apply_left, one_smul, Set.indicator_apply_eq_self] using hξ
   have hF (j : Fin n) : 𝓕⁻ (fun ξ ↦ w j ξ • a j ξ) = 𝓕⁻ (a j) :=
     funext (Real.fourierInv_congr_ae (heq j))
   have hdual' (j : Fin n) (v : V → StrongDual ℂ X) :
       (fun ξ ↦ w j (-ξ) • v ξ) = (-B j).indicator v := by
-    funext ξ
-    by_cases hmem : -ξ ∈ B j
-    · simp [w, Set.mem_neg, hmem]
-    · have hnot : ξ ∉ -B j := by simpa only [Set.mem_neg] using hmem
-      simp only [w, Set.indicator_of_notMem hmem, Set.indicator_of_notMem hnot]
-      exact zero_smul ℂ (v ξ)
+    have hreflect (ξ : V) : w j (-ξ) = (-B j).indicator (fun _ ↦ (1 : ℂ)) ξ := by
+      rw [← Set.neg_preimage]
+      exact (Set.indicator_comp_right Neg.neg (s := B j) (g := fun _ ↦ (1 : ℂ))).symm
+    simpa only [hreflect, one_smul] using
+      (Set.indicator_smul_left (-B j) (fun _ ↦ (1 : ℂ)) v).symm
   simpa only [hF] using eLpNorm_sum_fourierInv_smul_le_of_dual_randomized_bound hpq hw
     (fun v hv hvi hvq ↦ by simpa only [hdual'] using hdual v hv hvi hvq)
-    ha hap (fun j ↦ by rw [hF]; exact hap j)
+    ha hap
 
 end TauCeti
