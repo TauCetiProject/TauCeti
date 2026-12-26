@@ -29,10 +29,11 @@ Since the ramification ideal sheaf is compatible with every base change `R → S
 
 If moreover `g_X` is surjective, for instance when `Spec S ⟶ Spec R` is, then `f'` is formally
 unramified exactly when `f` is
-(`CategoryTheory.IsPullback.formallyUnramified_iff`). Unramifiedness thus descends along every
-surjective base change, flat or not; Mathlib's descent of formal unramifiedness
-(`AlgebraicGeometry.FormallyUnramified` along `@Surjective ⊓ @Flat ⊓ @QuasiCompact`) asks for
-flatness.
+(`CategoryTheory.IsPullback.formallyUnramified_iff`). Formal unramifiedness thus descends along
+every surjective base change, flat or not, for morphisms whose relative differentials are of
+finite type. Mathlib's descent of formal unramifiedness (`AlgebraicGeometry.FormallyUnramified`
+along `@Surjective ⊓ @Flat ⊓ @QuasiCompact`) makes the opposite trade-off: it places no finiteness
+hypothesis on `f`, but asks for a flat, quasi-compact base change.
 
 For a field extension `K / k` and a morphism `f` of `k`-schemes locally of finite type, this says
 that extending the constants to `K` creates no new branch points and loses none: the branch locus
@@ -109,12 +110,14 @@ theorem branchLocus_eq_preimage [(cokernel (cotangentMap R f)).IsFiniteType]
   rw [Scheme.Hom.branchLocus_def, Scheme.Hom.branchLocus_def,
     H_X.ramificationLocus_eq_preimage H_Y w, Scheme.image_preimage_eq_of_isPullback H]
 
-/-- **Unramifiedness descends along surjective base changes.** Let `X' = X ×_R S` and
+/-- **Formal unramifiedness descends along surjective base changes, for morphisms with relative
+differentials of finite type.** Let `X' = X ×_R S` and
 `Y' = Y ×_R S` be the base changes of `R`-schemes `X` and `Y` along `R → S`, with the projection
 `g_X : X' ⟶ X` surjective (for instance when `Spec S ⟶ Spec R` is surjective, as for a field
 extension), and let `f' : X' ⟶ Y'` be an `S`-morphism lying over `f : X ⟶ Y`, whose relative
 differentials are of finite type (for instance `f` locally of finite type). Then `f'` is formally
-unramified iff `f` is. No flatness of `S` over `R` is needed. -/
+unramified iff `f` is. No flatness of `S` over `R` is needed, in exchange for the finiteness
+hypothesis on the relative differentials of `f`. -/
 theorem formallyUnramified_iff [(cokernel (cotangentMap R f)).IsFiniteType] [Surjective g_X]
     (H_X : IsPullback g_X (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R S))))

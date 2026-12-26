@@ -254,8 +254,10 @@ theorem nonEtaleLocus_eq_empty_iff : f.nonEtaleLocus = ∅ ↔ Etale f := by
 can be checked on stalks. -/
 theorem ramificationLocus_eq_empty_iff : f.ramificationLocus = ∅ ↔ FormallyUnramified f :=
   ⟨fun h ↦ HasRingHomProperty.of_stalkMap RingHom.FormallyUnramified.ofLocalizationPrime
-    fun x ↦ not_not.mp fun hx ↦ (h ▸ hx : x ∈ (∅ : Set X)),
-    fun _ ↦ Set.eq_empty_of_forall_notMem fun x hx ↦ hx (FormallyUnramified.stalkMap f x)⟩
+    fun x ↦ not_not.mp fun hx ↦
+      Set.eq_empty_iff_forall_notMem.mp h x (mem_ramificationLocus_iff.mpr hx),
+    fun _ ↦ Set.eq_empty_of_forall_notMem fun x hx ↦
+      mem_ramificationLocus_iff.mp hx (FormallyUnramified.stalkMap f x)⟩
 
 /-- An étale point is unramified: the ramification locus is contained in the non-étale locus. -/
 theorem ramificationLocus_subset_nonEtaleLocus : f.ramificationLocus ⊆ f.nonEtaleLocus := by
