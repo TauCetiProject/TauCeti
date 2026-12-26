@@ -27,15 +27,15 @@ base change.
 Conversely, if `K → S` is injective and the Laurent polynomials `l (1 ⊗ h)` of a cocharacter `l` of
 `Spec (S ⊗[R] H)` have coefficients in `K`, then `l` is the base change of a cocharacter of
 `Spec (K ⊗[R] H)` (`BialgHom.exists_baseChangeCocharacter_comp_eq`), which is unique
-(`BialgHom.baseChangeCocharacter_tower_injective`).
+(`BialgHom.baseChangeCocharacter_tower_injective`). The base change from `K` to `S` is compatible
+with automorphisms of `K` that extend to `S`, for the action described next
+(`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`).
 
 An automorphism `σ` of `S` over `R` acts on the cocharacters of `Spec (S ⊗[R] H)` through the
 coefficients of the Laurent polynomials (`BialgHom.scalarConjCocharacter`). This is an action
 (`BialgHom.scalarConjCocharacter_one`, `BialgHom.scalarConjCocharacter_mul`), it is compatible with
 homomorphisms of groups over `S` (`BialgHom.scalarConjCocharacter_comp`), and it fixes the
-cocharacters defined over `R` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter`). If `σ`
-extends an automorphism of a subalgebra, then base change to `S` carries the action of the latter to
-that of `σ` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`).
+cocharacters defined over `R` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter`).
 
 ## References
 
