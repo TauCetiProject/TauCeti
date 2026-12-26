@@ -110,8 +110,8 @@ theorem isPoint_baseChange_iff {A : Type u} [CommRing A] [Algebra R A] [Algebra 
     refine h.form_eq_zero b _ ?_ _ ?_ <;> rw [toSubmodule_baseChangeEquiv]
     exacts [Submodule.mem_map_of_mem hx, Submodule.mem_map_of_mem hy]
 
-/-- The bijection of `isPoint_baseChange_iff` between the points of `D.baseChange K` and those of `D`
-over a `K`-algebra `A`. -/
+/-- The bijection of `isPoint_baseChange_iff` between the points of `D.baseChange K` and those of
+`D` over a `K`-algebra `A`. -/
 private noncomputable def pointsBaseChangeEquiv (A : Type u) [CommRing A] [Algebra R A]
     [Algebra K A] [IsScalarTower R K A] :
     {N : Fin n → G(D.rank, A ⊗[K] (K ⊗[R] M); A) // (D.baseChange K).IsPoint N} ≃

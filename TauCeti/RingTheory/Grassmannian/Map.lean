@@ -155,8 +155,8 @@ theorem mapOfInjective_comp {L : Type*} [AddCommGroup L] [Module R L] {d' : ℕ}
       ((S.mapOfInjective i hi P hP).mapOfInjective j hj P' hP') =
       S.mapOfInjective (j ∘ₗ i) (hj.comp hi) Q hQ := by
   apply Grassmannian.ext
-  rw [toSubmodule_cast (Nat.add_assoc r d d'), toSubmodule_mapOfInjective, toSubmodule_mapOfInjective,
-    toSubmodule_mapOfInjective, Submodule.map_comp]
+  rw [toSubmodule_cast (Nat.add_assoc r d d'), toSubmodule_mapOfInjective,
+    toSubmodule_mapOfInjective, toSubmodule_mapOfInjective, Submodule.map_comp]
 
 /-- The forward image equivalence takes the image kernel. -/
 @[simp]
