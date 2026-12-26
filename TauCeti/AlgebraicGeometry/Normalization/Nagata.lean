@@ -14,12 +14,12 @@ import TauCeti.RingTheory.IntegralClosure.Pi
 /-!
 # Finiteness of relative normalization over Nagata schemes
 
-For a reduced source, a section is determined by its values at a dense set of points. If the
-set is finite and the corresponding residue field extensions are finitely generated, we can
-therefore bound the integral closure on each affine open by a finite product of integral
-closures in fields. Over a Nagata ring these are finite, by
-`TauCeti.Ring.IsNagata.finite_integralClosure` (Stacks, Tag 03GH). We adapt its product
-argument, using evaluations of sections in place of projections to minimal-prime quotients.
+For a reduced source, a section is determined by its values at a dense set of points. If only
+finitely many points of the set lie over each affine open of the target, and the corresponding
+residue field extensions are finitely generated, we can therefore bound the integral closure on each
+affine open by a finite product of integral closures in fields. Over a Nagata ring these are finite,
+by `TauCeti.Ring.IsNagata.finite_integralClosure` (Stacks, Tag 03GH). We adapt its product argument,
+using evaluations of sections in place of projections to minimal-prime quotients.
 
 This applies in particular to normalization in the disjoint union of the spectra of the
 generic residue fields. The base need not be reduced or irreducible.
@@ -36,17 +36,19 @@ universe u
 variable {X Y : Scheme.{u}}
 
 /-- Over a scheme with Nagata affine coordinate rings, normalization in a reduced scheme is
-finite if a finite dense set of source points has finitely generated residue field extensions.
-No finite type hypothesis on the morphism itself is required. -/
+finite if a dense set of source points, finite over each affine open of the target, has finitely
+generated residue field extensions. No finite type hypothesis on the morphism itself is
+required. -/
 theorem isFinite_fromNormalization_of_isNagata (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
     [IsReduced X] (hY : ∀ U : Y.Opens, IsAffineOpen U → TauCeti.Ring.IsNagata Γ(Y, U))
-    {s : Set X} (hs : s.Finite) (hd : Dense s)
+    {s : Set X} (hs : ∀ U : Y.Opens, IsAffineOpen U → (s ∩ (f ⁻¹ᵁ U : Set X)).Finite)
+    (hd : Dense s)
     (hf : ∀ x ∈ s, (f.residueFieldMap x).hom.EssFiniteType) : IsFinite f.fromNormalization := by
   refine f.isFinite_fromNormalization_iff.mpr fun U hU ↦ ?_
   have := hY U hU
   let := (f.app U).hom.toAlgebra
   let t := s ∩ (f ⁻¹ᵁ U : Set X)
-  have : Finite t := (hs.inter_of_left _).to_subtype
+  have : Finite t := (hs U hU).to_subtype
   let K (x : t) : Type u := X.residueField x
   let (x : t) : Algebra Γ(Y, U) (K x) :=
     (Y.evaluation U (f x) x.property.2 ≫ f.residueFieldMap x).hom.toAlgebra

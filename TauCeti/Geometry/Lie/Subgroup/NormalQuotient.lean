@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.Quotient
 import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
+import TauCeti.Geometry.Lie.Subgroup.Quotient.LieAlgebra
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -59,7 +60,11 @@ of `G ⧸ N` is smooth, and describes its Lie algebra and its actions.
   (`Subgroup.ker_groupLieAlgebraMap_mk'`) and `dπ` is surjective
   (`Subgroup.surjective_groupLieAlgebraMap_mk'`). The same holds for any surjective smooth
   homomorphism `φ` with surjective Lie map and kernel `N` in place of `π`: `ker dφ = range dι`
-  (`Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype`). Consequently `N` acts
+  (`Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype`). Surjectivity of the Lie
+  map is surjectivity of `dφ`
+  (`ContMDiffMonoidMorphism.surjective_lieMap_of_surjective_groupLieAlgebraMap`), and then the
+  models of `G'` and of `N` have dimensions adding up to `dim G`
+  (`Subgroup.finrank_add_finrank_of_ker_eq`). Consequently `N` acts
   trivially on `𝔤 ⧸ 𝔫`: `Ad_n ξ - ξ ∈ 𝔫` for `n ∈ N`
   (`Subgroup.adjointContinuousLinearMap_sub_self_mem_range_groupLieAlgebraMap_subtype`).
 * **The residual action.** Let `G` act smoothly on a boundaryless manifold `M`, with `N` acting
@@ -222,51 +227,18 @@ theorem lieMap_quotientMkSmoothHom_eq_zero_iff [N.Normal] (hN : IsClosed (N : Se
   let _ := quotientChartedSpaceOfIsClosed I hN
   have := lieGroup_quotientOfIsClosed (I := I) hN
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have := FiniteDimensional.completeSpace ℝ E
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
-  let _ := d.chartedSpace
-  let _ := d.lieGroup
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra
-    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
+  let _ : T2Space (G ⧸ N) := 𝓘(ℝ, QuotientModelSpace I N).t2Space_of_lieGroup ∞
   let e' := leftInvariantDerivationLieEquivGroupLieAlgebra
     (ContMDiffMul.isInteriorPoint (I := 𝓘(ℝ, QuotientModelSpace I N)) (n := ∞) (by simp)
       (1 : G ⧸ N))
-  let eN := leftInvariantDerivationLieEquivGroupLieAlgebra
-    (ContMDiffMul.isInteriorPoint
-      (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule)) (n := ∞) (by simp)
-      (1 : N))
-  -- Read at the identity, the Lie maps of `π` and of the inclusion `N → G` are differentials.
+  -- Read at the identity, the Lie map of `π` is the differential of `π`.
   have hπ : e' (lieMap (quotientMkSmoothHom I hN) D) =
-      mfderiv I 𝓘(ℝ, QuotientModelSpace I N) (QuotientGroup.mk : G → G ⧸ N) 1 (e D) :=
+      mfderiv I 𝓘(ℝ, QuotientModelSpace I N) (QuotientGroup.mk : G → G ⧸ N) 1
+        (leftInvariantDerivationLieEquivGroupLieAlgebra
+          BoundarylessManifold.isInteriorPoint D) :=
     leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap (quotientMkSmoothHom I hN) D
-  have hι (Y : LeftInvariantDerivation
-      𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) N) :
-      e (lieMap d.subtypeVal Y) =
-        mfderiv 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I
-          (fun k : N ↦ 1 * (k : G)) 1 (eN Y) := by
-    -- At the identity, `k ↦ 1 * k` is the inclusion of `N`.
-    rw [mfderiv_congr (funext fun k : N ↦ (one_mul (k : G)).trans (d.subtypeVal_apply k).symm)]
-    exact leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap d.subtypeVal Y
-  -- The kernel of the differential of `π` at the identity is the tangent space of `N`.
-  have hker : mfderiv I 𝓘(ℝ, QuotientModelSpace I N) (QuotientGroup.mk : G → G ⧸ N) 1 (e D) = 0 ↔
-      ∃ w, mfderiv 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I
-        (fun k : N ↦ 1 * (k : G)) 1 w = e D :=
-    SetLike.ext_iff.1 (ker_mfderiv_quotientMk (I := I) hN 1) (e D)
-  calc lieMap (quotientMkSmoothHom I hN) D = 0
-      ↔ e' (lieMap (quotientMkSmoothHom I hN) D) = 0 := (map_eq_zero_iff e' e'.injective).symm
-    _ ↔ ∃ w, mfderiv 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I
-          (fun k : N ↦ 1 * (k : G)) 1 w = e D := by rw [hπ]; exact hker
-    _ ↔ ∃ Y, d.lieMapSubtypeVal Y = D := by
-        constructor
-        · rintro ⟨w, hw⟩
-          have h := hι (eN.symm w)
-          rw [LieEquiv.apply_symm_apply, hw] at h
-          exact ⟨eN.symm w, e.injective ((congrArg e (d.lieMapSubtypeVal_apply _)).trans h)⟩
-        · rintro ⟨Y, rfl⟩
-          refine ⟨eN Y, ?_⟩
-          rw [d.lieMapSubtypeVal_apply, hι]
-    _ ↔ D ∈ Lie.lieSubalgebraOfSubgroup (I := I) N :=
-        (LieHom.mem_range _ _).symm.trans (SetLike.ext_iff.1 d.range_lieMapSubtypeVal_eq D)
+  rw [← map_eq_zero_iff e' e'.injective, hπ, leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
+  exact mfderiv_quotientMk_one_eq_zero_iff hN
 
 /-- **The kernel of the Lie map of the projection onto `G ⧸ N` is the Lie algebra of `N`**, as an
 equality of Lie subalgebras of the Lie algebra of `G`. -/
@@ -562,6 +534,33 @@ theorem ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype [N.Normal]
     MonoidHom.groupLieAlgebraMap_apply, hψ, ← Ψ.mfderivToContinuousLinearEquiv_coe (by simp),
     ContinuousLinearEquiv.coe_coe] at hab
   exact (Ψ.mfderivToContinuousLinearEquiv (by simp) 1).injective hab
+
+/-- **Dimensions of the kernel of a submersive homomorphism.** If `N` is the kernel of a surjective
+smooth homomorphism `φ : G → G'` of finite-dimensional Lie groups with surjective differential
+`dφ : 𝔤 → Lie(G')` at the identity, then `dim G' + dim N = dim G`, where `G'` and `N` have models
+`F` and `E'`, for any embedded-Lie-subgroup structure `d` on `N`. This is rank-nullity for `dφ`, as
+`ker dφ` is the image of the injective differential `dι` of the inclusion of `N`
+(`Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype`). -/
+theorem finrank_add_finrank_of_ker_eq
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ F H'}
+    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N)
+    (hsurj : Surjective φ) (hdφ : Surjective (φ.toMonoidHom.groupLieAlgebraMap I I'))
+    (d : Lie.EmbeddedLieSubgroupData I N E') :
+    Module.finrank ℝ F + Module.finrank ℝ E' = Module.finrank ℝ E := by
+  subst hφ
+  -- `F`, the tangent space of `G'` at the identity, is the image of `𝔤` under `dφ`.
+  have : FiniteDimensional ℝ F :=
+    Module.Finite.of_surjective (φ.toMonoidHom.groupLieAlgebraMap I I').toLinearMap hdφ
+  let _ := d.chartedSpace
+  have h := (φ.toMonoidHom.groupLieAlgebraMap I I').toLinearMap.finrank_range_add_finrank_ker
+  rw [LinearMap.range_eq_top.2 hdφ, finrank_top,
+    ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype φ rfl hsurj
+      (φ.surjective_lieMap_of_surjective_groupLieAlgebraMap hdφ) d,
+    LinearMap.finrank_range_of_inj d.injective_groupLieAlgebraMap_subtype] at h
+  -- The tangent Lie algebras are the model spaces by definition.
+  exact h
 
 /-- **A normal subgroup acts trivially on `𝔤 ⧸ 𝔫`.** For `n ∈ N` and `ξ ∈ 𝔤`, the difference
 `Ad_n ξ - ξ` lies in the image `𝔫` of the differential `dι` of the inclusion of `N`, for any

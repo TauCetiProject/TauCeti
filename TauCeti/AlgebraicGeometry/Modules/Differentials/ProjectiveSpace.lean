@@ -13,11 +13,12 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Hom
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Canonical
 import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Picard
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.Alternating.RowOperation
 import Mathlib.RingTheory.Etale.Kaehler
@@ -54,6 +55,8 @@ other charts, these local generators change exactly as the standard generators `
   `exteriorPowerRelativeDifferentialsIsoTwistingSheaf_inv_app_chartGenerator`;
 * `Module.Basis.differentialFormsIsoTwistingSheaf`: `Ωⁿ_{ℙ/R} ≅ 𝒪(-n-1)`;
 * `Module.Basis.lineBundleClassMk_differentialForms`: the canonical class is `[𝒪(-n-1)]`;
+* `Module.Basis.lineBundleClassMk_det_relativeDifferentials_proj`: the class of `det Ω_{ℙ/R}` is
+  `[𝒪(-n-1)]`;
 * `Module.Basis.picardTwistEquiv_mk_differentialForms`: over a field and for `n ≥ 1`, under
   `Pic ℙ ≃ ℤ` the canonical class is `-(n + 1)`.
 
@@ -448,12 +451,6 @@ private theorem bijective_smul_chartForm (a : Fin (n + 1)) :
       n).comp e.bijective)
 
 private instance isIso_fromTwist : IsIso (fromTwist b) := by
-  have : Module.Free R M := Module.Free.of_basis b
-  have : Module.Finite R M := Module.Finite.of_basis b
-  have : (Ωₙ).IsQuasicoherent :=
-    ((FiniteLocallyFreeSheaf.differentialForms_obj R ℙ n).trans
-      (differentialForms_def R ℙ n)) ▸ inferInstanceAs
-        ((FiniteLocallyFreeSheaf.differentialForms R ℙ n).obj.IsQuasicoherent)
   refine Scheme.Modules.Hom.isIso_of_bijective_app (fromTwist b) (isAffineOpen_chart b)
     (iSup_chart b) fun a ↦ ?_
   have h := (bijective_smul_chartForm b a).comp
@@ -528,6 +525,17 @@ theorem lineBundleClassMk_canonicalBundle [SmoothOfRelativeDimension n ((ℙ) �
       LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 (-((n : ℤ) + 1)), inferInstance⟩ :=
   LineBundleClass.mk_eq_mk_iff.mpr
     ⟨eqToIso ((ℙ).canonicalBundle_obj R n) ≪≫ b.differentialFormsIsoTwistingSheaf⟩
+
+include b in
+/-- The determinant of the relative differentials of projective space has the class of
+`𝒪(-n-1)`. -/
+theorem lineBundleClassMk_det_relativeDifferentials_proj [Module.Free R M] [Module.Finite R M] :
+    LineBundleClass.mk (FiniteLocallyFreeSheaf.relativeDifferentials R ℙ).det =
+      LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 (-((n : ℤ) + 1)), inferInstance⟩ := by
+  have : SmoothOfRelativeDimension n (ℙ ↘ Spec (.of R)) := by
+    rw [over_eq_projToSpec]
+    simpa using smoothOfRelativeDimension_projToSpec R b
+  rw [← LineBundleClass.mk_canonicalBundle_eq_mk_det R n, b.lineBundleClassMk_canonicalBundle]
 
 /-- **The degree of the canonical class of projective space.** Over a field, under the
 identification `Pic ℙ ≃ ℤ` by the twisting degree, the canonical class of `ℙ = Proj (Sym V)` with

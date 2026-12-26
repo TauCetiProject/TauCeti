@@ -13,7 +13,8 @@ public import TauCeti.RingTheory.Subring.ResidueClass
 # Topology of residue classes over a subring
 
 Compactness passes from a subring `R` of a topological ring to each class
-`R.residueClass g x₀ = x₀ + g R^ι`; for finite `ι`, openness passes as well.
+`R.residueClass g x₀ = x₀ + g R^ι`; for finite `ι`, openness passes as well. The same holds for the
+set `R.congruentPairs g n` of congruent pairs.
 
 For a compact subring and a topologically nilpotent unit `ϖ`, the lattices `ϖ^k R^ι` are small:
 every neighbourhood of `0` contains one of them (`Subring.exists_latticeMultiple_pow_subset`).
@@ -71,5 +72,34 @@ theorem exists_latticeMultiple_pow_subset (hR : IsCompact (R : Set A)) {ϖ : Aˣ
     ext i
     simpa using (ϖ ^ k).mul_inv_cancel_left (x i)
   exact hy ▸ hk _ fun i _ ↦ hx i
+
+/-- The set of congruent pairs is open when the subring is, for finite `n`. -/
+theorem isOpen_congruentPairs {g : Aˣ} {n : Type*} [Finite n] (hR : IsOpen (R : Set A)) :
+    IsOpen (R.congruentPairs g n) := by
+  have heq : R.congruentPairs g n =
+      {ω | ∀ i, ω.1 i ∈ R} ∩ {ω | ∀ i, (↑g⁻¹ : A) * (ω.1 i - ω.2 i) ∈ R} := by
+    ext ω
+    exact R.mem_congruentPairs
+  rw [heq]
+  have h (f : (n → A) × (n → A) → n → A) (hf : Continuous f) : IsOpen {ω | ∀ i, f ω i ∈ R} := by
+    simp only [Set.ofPred_forall]
+    exact isOpen_iInter_of_finite fun i ↦ hR.preimage ((continuous_apply i).comp hf)
+  exact (h (fun ω ↦ ω.1) continuous_fst).inter
+    (h (fun ω i ↦ ↑g⁻¹ * (ω.1 i - ω.2 i)) (by fun_prop))
+
+/-- The set of congruent pairs is compact when the subring is. -/
+theorem isCompact_congruentPairs {g : Aˣ} {n : Type*} (hR : IsCompact (R : Set A)) :
+    IsCompact (R.congruentPairs g n) := by
+  have h_box : IsCompact {x : n → A | ∀ i, x i ∈ R} := by
+    simpa [Set.pi] using isCompact_univ_pi fun _ : n ↦ hR
+  -- The set is the image of the pairs of integral vectors under `(ω, δ) ↦ (ω, ω - g δ)`.
+  convert (h_box.prod h_box).image
+    (f := fun ω : (n → A) × (n → A) ↦ (ω.1, fun i ↦ ω.1 i - g * ω.2 i)) (by fun_prop) using 1
+  ext ⟨x, y⟩
+  simp only [mem_congruentPairs, Set.mem_image, Set.mem_prod, Set.mem_ofPred_eq, Prod.exists,
+    Prod.mk.injEq]
+  refine ⟨fun h ↦ ⟨x, fun i ↦ ↑g⁻¹ * (x i - y i), h, rfl, by simp⟩, ?_⟩
+  rintro ⟨x', δ, ⟨hx, hδ⟩, rfl, rfl⟩
+  exact ⟨hx, by simpa using hδ⟩
 
 end Subring

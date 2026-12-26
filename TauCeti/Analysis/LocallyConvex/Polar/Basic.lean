@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Dual
+public import Mathlib.Analysis.Normed.Module.WeakDual
 import Mathlib.Topology.Algebra.Equicontinuity
 import Mathlib.Topology.MetricSpace.Equicontinuity
+import TauCeti.Analysis.LocallyConvex.IsWeak
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -32,7 +33,10 @@ In addition, the polar of any neighborhood of zero in a topological module over 
 normed field is von Neumann bounded in the strong dual
 (`StrongDual.isVonNBounded_polar`), extending `NormedSpace.isBounded_polar_of_mem_nhds_zero`
 beyond normed spaces: every bounded subset of the primal space is absorbed by the
-neighborhood, so functionals in the polar are uniformly bounded on it.
+neighborhood, so functionals in the polar are uniformly bounded on it. Dually, the polar of an
+absorbent set is von Neumann bounded for any weak topology
+(`LinearMap.IsWeak.isVonNBounded_flip_polar`), in particular in the weak-star dual
+(`Absorbent.isVonNBounded_weakDual_polar`).
 
 The polars of neighborhoods of zero are exactly the equicontinuous sets of continuous linear
 functionals, up to taking subsets (`StrongDual.equicontinuous_iff_exists_range_subset_polar`). The
@@ -164,6 +168,48 @@ theorem isVonNBounded_range_of_equicontinuousAt [NormedField 𝕜] [AddCommGroup
 end Equicontinuous
 
 end StrongDual
+
+namespace LinearMap.IsWeak
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace E] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [hB : B.IsWeak]
+
+include hB in
+/-- For a weak topology `σ(E, F)`, the polar in `E` of an absorbent subset `s` of `F` is von
+Neumann bounded: if `y ∈ c • s`, then `‖B x y‖ ≤ ‖c‖` for every `x` in the polar. -/
+theorem isVonNBounded_flip_polar {s : Set F} (hs : Absorbent 𝕜 s) :
+    Bornology.IsVonNBounded 𝕜 (B.flip.polar s) := by
+  rw [isVonNBounded_iff B]
+  intro y
+  obtain ⟨c, hc⟩ := (hs y).eventually.exists
+  obtain ⟨t, ht, rfl⟩ := hc (Set.mem_singleton y)
+  refine ⟨‖c‖, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  rw [LinearMap.polar_mem_iff] at hx
+  have hxt := hx t ht
+  rw [LinearMap.flip_apply] at hxt
+  simp only [map_smul, smul_eq_mul, norm_mul]
+  exact mul_le_of_le_one_right (norm_nonneg c) hxt
+
+end LinearMap.IsWeak
+
+section WeakDual
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [TopologicalSpace E]
+
+/-- The weak-star polar of an absorbent set is von Neumann bounded
+(`LinearMap.IsWeak.isVonNBounded_flip_polar` for the pairing `WeakDual.pairing 𝕜 E`). -/
+theorem Absorbent.isVonNBounded_weakDual_polar {s : Set E} (hs : Absorbent 𝕜 s) :
+    Bornology.IsVonNBounded 𝕜 (WeakDual.polar 𝕜 s) := by
+  have h : WeakDual.polar 𝕜 s = (WeakDual.pairing 𝕜 E).flip.polar s := by
+    ext f
+    simp only [WeakDual.polar_def, Set.mem_ofPred_eq, LinearMap.polar_mem_iff,
+      LinearMap.flip_apply, WeakDual.pairing_apply_apply]
+  rw [h]
+  exact LinearMap.IsWeak.isVonNBounded_flip_polar (WeakDual.pairing 𝕜 E) hs
+
+end WeakDual
 
 namespace StrongDual
 

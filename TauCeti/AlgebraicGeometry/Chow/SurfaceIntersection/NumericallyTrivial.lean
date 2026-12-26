@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalClassGroup
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.ClassGroup
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
@@ -34,7 +34,7 @@ degree of its restriction to `C` (Hartshorne, *Algebraic Geometry*, V.1, Lemma 1
 Proposition 1.4). The classes `𝒪_X(C)` of prime divisors generate the Picard group, on which the
 surface pairing is bilinear. Consequently the quotient `Chow.Num k X` of line-bundle classes by
 numerical equivalence is the numerical group `Num(X/k)` of
-`TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalClassGroup`, and inherits its
+`TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.ClassGroup`, and inherits its
 torsion-freeness.
 
 ## Main results

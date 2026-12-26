@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 import TauCeti.RingTheory.Localization.Colon
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
+import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 
 /-!
 # Colon ideal sheaves
@@ -60,6 +61,13 @@ theorem colon_mul_le (D E : X.IdealSheafData) : D.colon E * E ≤ D := le_colon_
 /-- Every ideal sheaf is contained in its colon by any ideal sheaf. -/
 theorem le_colon (D E : X.IdealSheafData) : D ≤ D.colon E :=
   le_colon_of_mul_le fun _ ↦ Ideal.mul_le_left
+
+/-- The residual to a closed subscheme in an integral scheme is the whole integral scheme
+if the closed subscheme does not contain it. -/
+theorem colon_eq_self_of_not_le (I J : X.IdealSheafData) [IsIntegral I.subscheme]
+    (h : ¬ J ≤ I) : I.colon J = I :=
+  le_antisymm (((I.mul_le_iff_of_isIntegral _ _).mp (I.colon_mul_le J)).resolve_right h)
+    (le_colon I J)
 
 /-- Colon is monotone in its numerator and antitone in its denominator. -/
 theorem colon_mono (hD : D ≤ D') (hE : E' ≤ E) : D.colon E ≤ D'.colon E' := by

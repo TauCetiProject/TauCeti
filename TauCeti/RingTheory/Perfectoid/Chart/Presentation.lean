@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart.Constants
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Eisenstein
+import TauCeti.RingTheory.WittVector.Complete
 
 /-!
 # The Eisenstein polynomial of a chart
@@ -76,9 +77,6 @@ theorem exists_isEisensteinAt_mul_unit [IsDomain (PreTilt A p)] :
   let : PerfectRing (frobeniusFixedSubring (PreTilt A p) p f) p :=
     perfectRing_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
   have hirr : Irreducible (p : Λ) := WittVector.irreducible p
-  have : IsAdicComplete (maximalIdeal Λ) Λ := by
-    rw [hirr.maximalIdeal_eq]
-    infer_instance
   rw [← hirr.maximalIdeal_eq, ← map_natCast C]
   exact exists_isEisensteinAt_X_pow_mul_add_C_eq c.e c.unitSeries
     (hirr.maximalIdeal_eq ▸ mem_span_singleton_self _) hirr.notMem_maximalIdeal_sq

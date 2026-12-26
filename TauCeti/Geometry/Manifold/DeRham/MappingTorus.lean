@@ -126,9 +126,8 @@ theorem timePeriodHom_singularHomologyMap {E₀ H₀ X : Type} [NormedAddCommGro
     timePeriodHom φ (ContinuousMap.singularHomologyMap ℤ 1 ⟨f, hf.continuous⟩ c) =
       homologyPeriodHom (SmoothForm.mpullback f hf (timeForm φ)).val c := by
   rw [timePeriodHom_def, SmoothForm.coe_mpullback]
-  exact homologyPeriodHom_singularHomologyMap (hf.of_le (by simp))
-    ((timeForm φ).isSmoothForm.of_le (by simp))
-    ((SmoothForm.isClosed_def _).1 (isClosed_timeForm φ)) c
+  exact homologyPeriodHom_singularHomologyMap (hf.of_le (by simp)) (isSmoothForm_timeForm φ)
+    (mextDeriv_timeForm φ) c
 
 variable (φ)
 

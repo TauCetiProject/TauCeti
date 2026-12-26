@@ -219,7 +219,6 @@ noncomputable abbrev aXAdjunction : aXPullback X A ⊣ aXPushforward X A :=
 /-- The inclusion of étale `X`-schemes among all `X`-schemes is final, as it preserves finite
 limits and so is representably flat. -/
 instance final_etaleForget : (Etale.forget X).Final :=
-  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
   final_of_representablyFlat _
 
 /-- **`a_X⁻¹ = ε⁻¹ ∘ π_X⁻¹`.** The inverse image of `a_X` is the inverse image of
@@ -267,7 +266,6 @@ instance preservesFiniteLimits_aXPullback [HasFiniteLimits A]
     [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
     [HasSheafify (fppfTopology.over X) A] :
     PreservesFiniteLimits (aXPullback X A) := by
-  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
   have : PreservesFiniteLimits
       ((Etale.forget X).op.lan : (X.Etaleᵒᵖ ⥤ A) ⥤ (Over X)ᵒᵖ ⥤ A) :=
     Functor.lanOp_preservesFiniteLimits_of_representablyFlat (Etale.forget X)

@@ -20,7 +20,8 @@ to be treated separately in the construction of the adelic lattice.
 
 The lower-space Gram convention is that of `New.Data.spaceY_gram_eq` and
 `New.Data.isStd_spaceY_of_le` in `New/UpperBound/Objects/Rows.lean` of
-[lsernau/grh-lean][short-proof].
+[lsernau/grh-lean][short-proof]. The rank of `Y_j` relative to the terminal upper rank `n_m`
+follows `New.Data.card_Y_le` (`Rows.lean`) and `New.Data.card_Y_m` (`Columns.lean`) there.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/Rows.lean
 -/
@@ -72,16 +73,29 @@ theorem even_lowerChainStringLength_iff {j : ℕ} (hj : j < m) :
   have hm' : Odd (m - 1) := Nat.Even.sub_odd (by omega) hm odd_one
   rw [lowerChainStringLength_def, Nat.even_sub' (by omega : j ≤ m - 1), iff_true_left hm']
 
+/-- The definite block of the lower space is nonempty: its rank is positive. -/
+theorem lowerChainDefiniteRank_pos (j : ℕ) : 0 < D.lowerChainDefiniteRank j := by
+  have := D.chainLength_le_rank
+  by_cases hj : j < m
+  · rw [D.lowerChainDefiniteRank_of_lt hj]
+    omega
+  · rw [D.lowerChainDefiniteRank_of_le (not_lt.mp hj)]
+    positivity
+
+/-- The index type of the lower space at stage `j`: the definite block and the string. -/
+abbrev LowerChainIndex (j : ℕ) : Type :=
+  Fin (D.lowerChainDefiniteRank j) ⊕ Fin (D.lowerChainStringLength j)
+
 /-- The Gram matrix of the lower space in definite-block and string coordinates. In the
 string the middle norm is the negative of the level prime. -/
 def lowerChainGram (R : Type*) [AddGroupWithOne R] (j : ℕ) :
-    Matrix (Fin (D.lowerChainDefiniteRank j) ⊕ Fin (D.lowerChainStringLength j))
-      (Fin (D.lowerChainDefiniteRank j) ⊕ Fin (D.lowerChainStringLength j)) R :=
+    Matrix (D.LowerChainIndex j) (D.LowerChainIndex j) R :=
   gradedGram _ _ (D.N : R)
 
-/-- The lower-chain Gram index type has the full lower-space rank at every stage. -/
-theorem card_lowerChainGram_index (j : ℕ) :
-    Fintype.card (Fin (D.lowerChainDefiniteRank j) ⊕ Fin (D.lowerChainStringLength j)) =
+/-- The index type `LowerChainIndex j` of the lower space has the full lower-space rank at every
+stage. -/
+theorem card_lowerChainIndex (j : ℕ) :
+    Fintype.card (D.LowerChainIndex j) =
       r + j * t := by
   rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
   by_cases hj : j < m
@@ -90,6 +104,24 @@ theorem card_lowerChainGram_index (j : ℕ) :
     omega
   · rw [D.lowerChainDefiniteRank_of_le (Nat.le_of_not_gt hj),
       D.lowerChainStringLength_eq_zero_iff.mpr (by omega), add_zero]
+
+/-- At every stage `j ≤ m` the rank `r + j t` of the lower space `Y_j` is at most the rank
+`r + 1 - m + m (t + 1)` of the terminal upper space `X_m = I_{n_m}`. -/
+theorem card_lowerChainIndex_le {j : ℕ} (hj : j ≤ m) :
+    Fintype.card (D.LowerChainIndex j) ≤ r + 1 - m + m * (t + 1) := by
+  have hm := D.chainLength_le_rank
+  have hjt : j * t ≤ m * t := by gcongr
+  rw [D.card_lowerChainIndex j, Nat.mul_succ]
+  omega
+
+/-- The terminal lower space `Y_m` has rank one less than the terminal upper space
+`X_m = I_{n_m}`: its rank `r + m t` and the extra last basis vector of `X_m` make up the full
+rank `n_m = r + 1 - m + m (t + 1)`. -/
+theorem card_lowerChainIndex_last_add_one :
+    Fintype.card (D.LowerChainIndex m) + 1 = r + 1 - m + m * (t + 1) := by
+  have hm := D.chainLength_le_rank
+  rw [D.card_lowerChainIndex m, Nat.mul_succ]
+  omega
 
 /-- The lower chain uses the graded Gram matrix with middle parameter `N`. -/
 theorem lowerChainGram_def (R : Type*) [AddGroupWithOne R] (j : ℕ) :
@@ -106,7 +138,9 @@ same integer matrix. -/
 /-- The Gram matrix is the identity from the penultimate stage onward. -/
 theorem lowerChainGram_eq_one_of_le (R : Type*) [AddGroupWithOne R] {j : ℕ} (hj : m - 1 ≤ j) :
     D.lowerChainGram R j = 1 := by
-  rw [lowerChainGram_def, D.lowerChainStringLength_eq_zero_iff.mpr hj, gradedGram_zero]
+  rw [lowerChainGram_def]
+  unfold LowerChainIndex
+  rw [D.lowerChainStringLength_eq_zero_iff.mpr hj, gradedGram_zero]
 
 /-- The lower-chain Gram matrix is Hermitian, in particular over the CM host with its
 conjugation. -/

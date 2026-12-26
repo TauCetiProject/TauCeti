@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Dynamics.Flow
 public import TauCeti.Dynamics.Flow.Basic
 import Mathlib.Order.Filter.AtTopBot.Field
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Hyperbolic local product structure for flows
@@ -181,7 +182,7 @@ theorem apply_mem_localStrongStableSet_of_dist_le {s η : ℝ}
   · have ht' : |t| ≤ |s| := abs_le_abs_of_nonpos h₀ ht
     have h := hy.1 0 le_rfl
     rw [g.map_zero_apply, g.map_zero_apply] at h
-    linarith [dist_triangle4 (g t x) x y (g t y), hη t ht' x, hη t ht' y, dist_comm y (g t y)]
+    linarith [TauCeti.dist_le_dist_add_add (hη t ht' x) (hη t ht' y)]
 
 /-- Moving a pair by the flow for a time `s`, of either sign, enlarges the radius of the local
 strong unstable set by at most twice the displacement of the flow over times up to `|s|`. -/

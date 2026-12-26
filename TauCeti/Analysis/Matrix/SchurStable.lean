@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.SpectralPower
@@ -23,6 +25,8 @@ Its spectrum over `ℂ` is finite, so this is equivalent to a spectral radius be
 By `Matrix.isSchurStable_iff_isTopologicallyNilpotent`, it is also equivalent to convergence
 of the powers of the matrix to zero.
 Transposition preserves Schur stability (`Matrix.isSchurStable_transpose`).
+The step matrix `1 - η • A` is Schur stable exactly when `‖1 - η μ‖ < 1` for every complex
+eigenvalue `μ` of `A` (`Matrix.isSchurStable_one_sub_smul_iff`).
 
 ## References
 
@@ -57,6 +61,22 @@ theorem IsSchurStable.norm_lt_one (hA : A.IsSchurStable) {μ : ℂ}
 /-- With no states every matrix is Schur stable: its complex spectrum is empty. -/
 theorem IsSchurStable.of_isEmpty [IsEmpty n] (A : Matrix n n ℝ) : A.IsSchurStable := by
   simp [isSchurStable_iff, spectrum.of_subsingleton]
+
+/-- The step matrix `1 - η • A` is Schur stable exactly when `‖1 - η μ‖ < 1` for every complex
+eigenvalue `μ` of `A`. -/
+theorem isSchurStable_one_sub_smul_iff {η : ℝ} :
+    (1 - η • A).IsSchurStable ↔
+      ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), ‖1 - (η : ℂ) * μ‖ < 1 := by
+  cases isEmpty_or_nonempty n
+  · simp [isSchurStable_iff, spectrum.of_subsingleton]
+  -- the spectral mapping theorem for the polynomial `1 - η X`
+  have hmap : (1 - η • A).map (algebraMap ℝ ℂ) =
+      Polynomial.aeval (A.map (algebraMap ℝ ℂ)) (1 - Polynomial.C (η : ℂ) * Polynomial.X) := by
+    ext i j
+    simp [Matrix.one_apply, apply_ite, ← Algebra.smul_def]
+  rw [isSchurStable_iff, hmap, spectrum.map_polynomial_aeval_of_nonempty _ _
+    (spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ _)]
+  simp
 
 /-- A real square matrix is Schur stable exactly when the spectral radius of `A`, viewed as a
 complex matrix, is less than one. -/

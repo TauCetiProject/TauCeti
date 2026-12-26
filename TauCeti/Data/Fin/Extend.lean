@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Basic
+public import Mathlib.Data.Fin.Tuple.Basic
 
 /-!
-# Extending functions on `Fin t` along `Fin.val`
+# Extending functions on `Fin`
+
+Extending along `Fin.succ` prepends the fallback's value at zero to the original tuple.
 
 A function `f : Fin n → α` extends along `Fin.val : Fin n → ℕ` with a fallback `g : ℕ → α`. Inside
 the range the extension is `f` (Mathlib's `Function.Injective.extend_apply` with
@@ -20,6 +22,7 @@ with a fallback `g` recovers `f` below `t`.
 
 ## Main results
 
+* `Fin.extend_succ`: extension along the successor embedding is `Fin.cons`.
 * `Fin.extend_val_apply_of_lt`: the extension of `fun s : Fin t ↦ f s` along `Fin.val` agrees
   with `f` at every `s < t`, whatever the fallback.
 * `Fin.extend_val_apply_of_le`: for `n ≤ y`, `Function.extend Fin.val f g y = g y`.
@@ -28,6 +31,16 @@ with a fallback `g` recovers `f` below `t`.
 public section
 
 namespace Fin
+
+/-- Extending a tuple along the successor embedding prepends the fallback's value at zero. -/
+@[simp]
+theorem extend_succ {α : Sort*} {n : ℕ} (f : Fin n → α) (g : Fin (n + 1) → α) :
+    Function.extend Fin.succ f g = cons (g 0) f := by
+  funext i
+  refine Fin.cases ?_ (fun j ↦ ?_) i
+  · simp [Function.extend_apply']
+  · simpa only [Fin.cons_succ] using
+      (Fin.succ_injective n).extend_apply f g j
 
 /-- Extending the restriction `fun s : Fin t ↦ f s` of `f : ℕ → α` along `Fin.val`, with any
 fallback `g`, recovers `f s` at every `s < t`. -/

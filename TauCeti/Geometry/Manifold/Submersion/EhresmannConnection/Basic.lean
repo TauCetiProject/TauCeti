@@ -202,6 +202,12 @@ theorem eq_horizontalLift_iff {x : P} {v : TangentSpace J (f x)} {w : D x} :
   refine ⟨fun h ↦ h ▸ hD.mfderiv_horizontalLift x v, fun h ↦ ?_⟩
   rw [← h, hD.horizontalLift_mfderiv]
 
+/-- The model space of the base is finite-dimensional as soon as the source is nonempty, being
+isomorphic to every horizontal space. -/
+theorem finiteDimensional_model (x : P) : FiniteDimensional 𝕜 F :=
+  have := hD.finiteDimensional x
+  (hD.horizontalLift x).symm.finiteDimensional
+
 /-- **A horizontal map of the dimension of the base projects with bijective differential.** Let `φ`
 be a map from a manifold modelled on a finite-dimensional space of the dimension of the base, whose
 differential at `y` has image exactly the horizontal space `D (φ y)`. Then the differential of

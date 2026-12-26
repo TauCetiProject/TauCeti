@@ -251,6 +251,14 @@ theorem natDegree_firstKind_le (a b : ℕ → ℝ) (n : ℕ) : (firstKind a b n)
   rw [firstKind_eq_C_mul_monicThreeTerm]
   exact (natDegree_C_mul_le _ _).trans (natDegree_monicThreeTerm _ _ n).le
 
+/-- The coefficient of `xⁿ` in `pₙ` is `(a₀ ⋯ aₙ₋₁)⁻¹`. -/
+@[simp]
+theorem coeff_firstKind_self (a b : ℕ → ℝ) (n : ℕ) :
+    (firstKind a b n).coeff n = (∏ k ∈ range n, a k)⁻¹ := by
+  have h := (monic_monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n).coeff_natDegree
+  rw [natDegree_monicThreeTerm] at h
+  rw [firstKind_eq_C_mul_monicThreeTerm, coeff_C_mul, h, mul_one]
+
 /-- The three-term relation of the first kind at the index `0`: `X p₀ = a₀ p₁ + b₀ p₀` when
 `a₀ ≠ 0` (Schmüdgen 2017, Proposition 5.6). -/
 theorem X_mul_firstKind_zero {a : ℕ → ℝ} (h : a 0 ≠ 0) (b : ℕ → ℝ) :

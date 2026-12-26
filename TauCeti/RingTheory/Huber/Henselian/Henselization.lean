@@ -151,7 +151,7 @@ private theorem algebraMap_henselization_apply (c : A₀ʰ) :
   rfl
 
 /-- The two maps `A → Aʰ` and `A₀ʰ → Aʰ` agree on `A₀`. -/
-private theorem algebraMap_algebraMap (a : P.ringOfDefinition) :
+theorem algebraMap_algebraMap (a : P.ringOfDefinition) :
     algebraMap A₀ʰ P.Henselization (algebraMap P.ringOfDefinition A₀ʰ a) =
       algebraMap A P.Henselization a := by
   rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply P.ringOfDefinition A,

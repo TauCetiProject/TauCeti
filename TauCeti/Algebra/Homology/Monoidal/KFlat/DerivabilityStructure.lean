@@ -14,7 +14,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.Shift
 # The K-flat left derivability structure from functorial flat covers
 
 Let `C` be an abelian monoidal preadditive category in which cochain tensor products exist. This
-file defines the object property `CochainComplex.kFlat C` and full subcategory
+file defines the full subcategory
 `CochainComplex.KFlat C` of K-flat cochain complexes in `C`, together with the class
 `CochainComplex.KFlat.quasiIso C` of quasi-isomorphisms between K-flat complexes and the inclusion
 localizer morphism `CochainComplex.KFlat.localizerMorphism C`.
@@ -31,8 +31,8 @@ derivability structure.
 
 ## Main definitions
 
-* `CochainComplex.kFlat`, `CochainComplex.KFlat`: the object property and full subcategory of
-  K-flat cochain complexes in `C`.
+* `CochainComplex.KFlat`: the full subcategory for the object property `CochainComplex.kFlat C`
+  from `TauCeti.Algebra.Homology.Monoidal.KFlat.Basic`.
 * `CochainComplex.KFlat.quasiIso`, `CochainComplex.KFlat.localizerMorphism`: quasi-isomorphisms of
   K-flat complexes and the induced localizer morphism to `CochainComplex C ℤ`.
 
@@ -74,26 +74,6 @@ namespace CochainComplex
 variable (C : Type*) [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ K L : CochainComplex C ℤ, HasTensor K L]
 
-/-- The object property on `CochainComplex C ℤ` selecting K-flat complexes. -/
-protected def kFlat : ObjectProperty (CochainComplex C ℤ) :=
-  fun K ↦ K.IsKFlat
-
-@[simp]
-lemma kFlat_iff {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
-    [∀ K L : CochainComplex C ℤ, HasTensor K L] (K : CochainComplex C ℤ) :
-    CochainComplex.kFlat C K ↔ K.IsKFlat := (Iff.rfl)
-
-instance : (CochainComplex.kFlat C).IsClosedUnderIsomorphisms where
-  of_iso e hK := by
-    rw [kFlat_iff] at hK ⊢
-    exact isKFlat_of_iso e
-
-instance : (CochainComplex.kFlat C).IsStableUnderShift ℤ where
-  isStableUnderShiftBy n := ⟨fun K hK ↦ by
-    rw [kFlat_iff] at hK
-    rw [ObjectProperty.prop_shift_iff, kFlat_iff]
-    infer_instance⟩
-
 /-- The full subcategory of `CochainComplex C ℤ` consisting of K-flat complexes. -/
 abbrev KFlat := (CochainComplex.kFlat C).FullSubcategory
 
@@ -103,7 +83,7 @@ namespace KFlat
 def mk {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
     [∀ K L : CochainComplex C ℤ, HasTensor K L]
     (K : CochainComplex C ℤ) [hK : K.IsKFlat] : KFlat C :=
-  ⟨K, hK⟩
+  ⟨K, (kFlat_iff K).2 hK⟩
 
 @[simp]
 lemma mk_obj {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
@@ -117,7 +97,7 @@ abbrev ι : KFlat C ⥤ CochainComplex C ℤ :=
 
 instance {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
     [∀ K L : CochainComplex C ℤ, HasTensor K L] (K : KFlat C) : K.obj.IsKFlat :=
-  K.property
+  (kFlat_iff _).1 K.property
 
 /-- Quasi-isomorphisms in the full subcategory of K-flat cochain complexes. -/
 def quasiIso : MorphismProperty (KFlat C) :=
@@ -234,7 +214,7 @@ theorem exists_quasiIso_isKFlat_of_hasLeftResolutions
     [(KFlat.localizerMorphism C).HasLeftResolutions] (K : CochainComplex C ℤ) :
     ∃ (P : CochainComplex C ℤ) (π : P ⟶ K), QuasiIso π ∧ P.IsKFlat := by
   obtain ⟨@⟨X₁, π, hπ⟩⟩ := ‹(KFlat.localizerMorphism C).HasLeftResolutions› K
-  exact ⟨X₁.obj, π, (mem_quasiIso_iff π).1 hπ, X₁.property⟩
+  exact ⟨X₁.obj, π, (mem_quasiIso_iff π).1 hπ, inferInstance⟩
 
 end CochainComplex
 
@@ -249,4 +229,5 @@ theorem DerivedCategory.exists_isKFlat_Q_obj_iso {C : Type*} [Category* C] [Abel
     simpa only [CochainComplex.KFlat.localizerMorphism_functor] using
       (CochainComplex.KFlat.localizerMorphism C).essSurj_of_hasLeftResolutions Q
   let P := (CochainComplex.KFlat.ι C ⋙ Q).objPreimage X
-  exact ⟨P.obj, P.property, ⟨(CochainComplex.KFlat.ι C ⋙ Q).objObjPreimageIso X⟩⟩
+  exact ⟨P.obj, (CochainComplex.kFlat_iff _).1 P.property,
+    ⟨(CochainComplex.KFlat.ι C ⋙ Q).objObjPreimageIso X⟩⟩

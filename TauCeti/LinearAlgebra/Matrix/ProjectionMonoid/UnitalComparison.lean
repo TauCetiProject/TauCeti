@@ -32,6 +32,12 @@ whose first factor is the kernel `K₀(A)` itself rather than `K₀ᵖ(A)`.
 * `TauCeti.UnitizationKZero.unitalProdEquiv`: `K₀(A⁺) ≃+ K₀ᵖ(A) × K₀(R)` for unital `A`.
 * `TauCeti.UnitizationKZero.unitalEquiv`: `K₀(A) ≃+ K₀ᵖ(A)` for unital `A`, induced by
   `A⁺ → A`, `(r, a) ↦ r • 1 + a` (`TauCeti.UnitizationKZero.unitalEquiv_apply_eq_map`).
+* `TauCeti.UnitizationKZero.ofProjectionKZero`: the homomorphism `K₀ᵖ(A) →+ K₀(A)` induced by
+  `A → A⁺`, defined for every `A` and natural in `A`
+  (`TauCeti.UnitizationKZero.map_ofProjectionKZero`). For unital `A` it is inverse to
+  `TauCeti.UnitizationKZero.unitalEquiv` (`TauCeti.UnitizationKZero.unitalEquiv_ofProjectionKZero`,
+  `TauCeti.UnitizationKZero.ofProjectionKZero_unitalEquiv`,
+  `TauCeti.UnitizationKZero.ofProjectionKZero_bijective`).
 
 ## References
 
@@ -46,6 +52,8 @@ namespace TauCeti
 namespace UnitizationKZero
 
 open ProjectionMonoid
+
+section Unital
 
 variable (R A : Type*) [CommSemiring R] [StarRing R] [Ring A] [StarRing A] [Algebra R A]
   [StarModule R A]
@@ -127,6 +135,77 @@ theorem coe_unitalEquiv_symm_apply (a : ProjectionKZero A) :
     ((unitalEquiv R A).symm a : ProjectionKZero (Unitization R A)) =
       (unitalProdEquiv R A).symm (a, 0) :=
   (rfl)
+
+end Unital
+
+section OfProjectionKZero
+
+variable {R A B : Type*} [CommRing R] [StarRing R]
+  [NonUnitalRing A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+  [StarModule R A] [NonUnitalRing B] [StarRing B] [Module R B] [IsScalarTower R B B]
+  [SMulCommClass R B B] [StarModule R B]
+
+variable (R A) in
+/-- The homomorphism from the projection `K₀`-group of `A`, the Grothendieck group of the classes
+of matrix projections over `A` itself, to `K₀(A)`, induced by the inclusion `A → A⁺`. For unital
+`A` it is an isomorphism (`TauCeti.UnitizationKZero.ofProjectionKZero_bijective`). -/
+noncomputable def ofProjectionKZero : ProjectionKZero A →+ UnitizationKZero R A :=
+  (ProjectionKZero.map
+    (NonUnitalStarRingHom.ofClass (Unitization.inrNonUnitalStarAlgHom R A))).codRestrict _
+    fun x ↦ by
+      rw [mem_iff, augmentation_def, ProjectionKZero.map_map,
+        ProjectionKZero.map_eq_zero_of_forall_eq_zero, zero_apply]
+      intro a
+      simp
+
+@[simp]
+theorem coe_ofProjectionKZero (x : ProjectionKZero A) :
+    (ofProjectionKZero R A x : ProjectionKZero (Unitization R A)) =
+      ProjectionKZero.map
+        (NonUnitalStarRingHom.ofClass (Unitization.inrNonUnitalStarAlgHom R A)) x :=
+  (rfl)
+
+/-- `TauCeti.UnitizationKZero.ofProjectionKZero` is natural for star homomorphisms, unital or
+not. -/
+@[simp]
+theorem map_ofProjectionKZero (φ : A →⋆ₙₐ[R] B) (x : ProjectionKZero A) :
+    map φ (ofProjectionKZero R A x) =
+      ofProjectionKZero R B (ProjectionKZero.map (NonUnitalStarRingHom.ofClass φ) x) := by
+  refine Subtype.ext ?_
+  rw [coe_map, coe_ofProjectionKZero, coe_ofProjectionKZero, ProjectionKZero.map_map,
+    ProjectionKZero.map_map]
+  congr 2
+  ext a <;> simp
+
+/-- For unital `A`, `TauCeti.UnitizationKZero.ofProjectionKZero` is a right inverse of
+`TauCeti.UnitizationKZero.unitalEquiv`. -/
+theorem unitalEquiv_ofProjectionKZero {A : Type*} [Ring A] [StarRing A] [Algebra R A]
+    [StarModule R A] (x : ProjectionKZero A) :
+    unitalEquiv R A (ofProjectionKZero R A x) = x := by
+  have h : (NonUnitalStarRingHom.ofClass
+      (Unitization.starLift (NonUnitalStarAlgHom.id R A))).comp
+        (NonUnitalStarRingHom.ofClass (Unitization.inrNonUnitalStarAlgHom R A)) =
+      NonUnitalStarRingHom.id A := by
+    ext a
+    simp
+  rw [unitalEquiv_apply_eq_map, coe_ofProjectionKZero, ProjectionKZero.map_map, h,
+    ProjectionKZero.map_id, AddMonoidHom.id_apply]
+
+/-- For unital `A`, `TauCeti.UnitizationKZero.ofProjectionKZero` is a left inverse of
+`TauCeti.UnitizationKZero.unitalEquiv`. -/
+theorem ofProjectionKZero_unitalEquiv {A : Type*} [Ring A] [StarRing A] [Algebra R A]
+    [StarModule R A] (y : UnitizationKZero R A) :
+    ofProjectionKZero R A (unitalEquiv R A y) = y :=
+  (unitalEquiv R A).injective (unitalEquiv_ofProjectionKZero _)
+
+/-- For unital `A`, the `K₀`-group is the Grothendieck group of matrix projections over `A`. -/
+theorem ofProjectionKZero_bijective {A : Type*} [Ring A] [StarRing A] [Algebra R A]
+    [StarModule R A] : Function.Bijective (ofProjectionKZero R A) := by
+  convert (unitalEquiv R A).symm.bijective
+  ext1 x
+  rw [AddEquiv.eq_symm_apply, unitalEquiv_ofProjectionKZero]
+
+end OfProjectionKZero
 
 end UnitizationKZero
 

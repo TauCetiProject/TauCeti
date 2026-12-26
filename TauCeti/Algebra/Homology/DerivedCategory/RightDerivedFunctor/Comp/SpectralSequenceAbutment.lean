@@ -34,9 +34,15 @@ the relative Leray spectral sequence `Rᵖg_* Rᵠf_* F ⇒ R^{p+q}(g ∘ f)_* F
   `rightDerivedCompSpectralObjectAbutmentIso_hom_naturality`.
 * `CategoryTheory.Functor.rightDerivedCompSpectralObjectAbutmentIsoOfAdjunction`: the same for a
   right adjoint `F` whose left adjoint preserves finite limits.
+* `CategoryTheory.Functor.rightDerivedFunctorCompSpectralObjectAbutmentIso`: for the spectral
+  sequence `RᵖG(Hᵠ(RF(K))) ⇒ H^{p+q}(RG(RF(K)))` of a complex `K`, the abutment in degree `n` is
+  `Hⁿ(R(F ⋙ G)(K))`, naturally in `K`.
 
 ## References
 
+* C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994,
+  Sections 5.7 (hyperhomology) and 5.8 (Grothendieck spectral sequences), for the
+  hypercohomology and Grothendieck spectral sequences of a bounded below complex.
 * [Stacks Project, Lemma 21.14.7 (Tag 0734)](https://stacks.math.columbia.edu/tag/0734), the
   relative Leray spectral sequence.
 -/
@@ -114,5 +120,60 @@ lemma rightDerivedCompSpectralObjectAbutmentIsoOfAdjunction_eq {L : D ⥤ C} (ad
       F.rightDerivedCompSpectralObjectAbutmentIso G
         (fun I _ ↦ CochainComplex.isKInjective_map_of_adjunction adj I) X n :=
   (rfl)
+
+/-! ### Complexes -/
+
+section Complex
+
+omit [HasInjectiveResolutions C]
+
+/-- If `F` sends K-injective complexes to K-injective complexes, the abutment in degree `n` of
+the spectral sequence `RᵖG(Hᵠ(RF(K))) ⇒ H^{p+q}(RG(RF(K)))` of a composite on a complex `K` in
+`D(C)` is `Hⁿ(R(F ⋙ G)(K))`: the abutment `Hⁿ(RG(RF(K)))` of the hypercohomology spectral
+sequence of `G` on `RF(K)` (`CategoryTheory.Functor.rightHyperderivedSpectralObjectAbutmentIso`),
+and `R(F ⋙ G) ≅ RF ⋙ RG` (`CategoryTheory.Functor.rightDerivedFunctorCompIso`). -/
+noncomputable def rightDerivedFunctorCompSpectralObjectAbutmentIso
+    (hF : ∀ (I : CochainComplex C ℤ), I.IsKInjective →
+      CochainComplex.IsKInjective ((F.mapHomologicalComplex (.up ℤ)).obj I))
+    (K : DerivedCategory C) (n : ℤ) :
+    (rightDerivedFunctorCompSpectralObject F G K).abutment n ≅
+      (homologyFunctor E n).obj ((F ⋙ G).rightDerivedFunctor.obj K) :=
+  G.rightHyperderivedSpectralObjectAbutmentIso (F.rightDerivedFunctor.obj K) n ≪≫
+    (isoWhiskerRight (F.rightDerivedFunctorCompIso G hF).symm (homologyFunctor E n)).app K
+
+/-- The abutment identification for complexes is the identification of the abutment of the
+truncation spectral object of `RF(K)` with `Hⁿ(RG(RF(K)))`, followed by the cohomology of the
+inverse of `R(F ⋙ G) ≅ RF ⋙ RG` at `K`. -/
+lemma rightDerivedFunctorCompSpectralObjectAbutmentIso_hom
+    (hF : ∀ (I : CochainComplex C ℤ), I.IsKInjective →
+      CochainComplex.IsKInjective ((F.mapHomologicalComplex (.up ℤ)).obj I))
+    (K : DerivedCategory C) (n : ℤ) :
+    (F.rightDerivedFunctorCompSpectralObjectAbutmentIso G hF K n).hom =
+      (TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso
+          (G.rightDerivedFunctor ⋙ homologyFunctor E 0) (F.rightDerivedFunctor.obj K) n).hom ≫
+        (homologyFunctor E n).map ((F.rightDerivedFunctorCompIso G hF).inv.app K) := by
+  rw [rightDerivedFunctorCompSpectralObjectAbutmentIso, Iso.trans_hom,
+    rightHyperderivedSpectralObjectAbutmentIso_hom]
+  rfl
+
+/-- The abutment identification for complexes is natural in the complex. -/
+@[reassoc]
+lemma rightDerivedFunctorCompSpectralObjectAbutmentIso_hom_naturality
+    (hF : ∀ (I : CochainComplex C ℤ), I.IsKInjective →
+      CochainComplex.IsKInjective ((F.mapHomologicalComplex (.up ℤ)).obj I))
+    {K L : DerivedCategory C} (f : K ⟶ L) (n : ℤ) :
+    (((rightDerivedFunctorCompSpectralObjectFunctor F G).map f).hom n).app
+        (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
+      (F.rightDerivedFunctorCompSpectralObjectAbutmentIso G hF L n).hom =
+    (F.rightDerivedFunctorCompSpectralObjectAbutmentIso G hF K n).hom ≫
+      (homologyFunctor E n).map ((F ⋙ G).rightDerivedFunctor.map f) := by
+  have he := (isoWhiskerRight (F.rightDerivedFunctorCompIso G hF).symm
+    (homologyFunctor E n)).hom.naturality f
+  simp only [Functor.comp_map] at he
+  simp only [rightDerivedFunctorCompSpectralObjectAbutmentIso,
+    rightDerivedFunctorCompSpectralObjectFunctor, Iso.trans_hom, Iso.app_hom, Functor.comp_map]
+  rw [reassoc_of% G.rightHyperderivedSpectralObjectAbutmentIso_hom_naturality, Category.assoc, he]
+
+end Complex
 
 end CategoryTheory.Functor

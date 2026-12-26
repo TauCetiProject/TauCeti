@@ -12,7 +12,6 @@ public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
 import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Pi
-import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Basic
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.WignerCoupling
 import TauCeti.Probability.RandomMatrix.SpectralMoment.Expected
@@ -57,13 +56,8 @@ private theorem tendsto_inv_mul_integral_re_trace_pow_gaussianEnsemble (β k : �
     (fun _ _ ij ↦ (((hU ij).norm.pow (n := 2)).integral_eq).trans
       (by simpa using integral_norm_gaussianWignerUpperEntry_sq β))
   refine h.congr fun n ↦ ?_
-  have hmp : MeasurePreserving
-      (fun (ω : ℕ × ℕ → ℝ) (q : Fin (n + 1) × Fin (n + 1)) ↦ ω (q.1.val, q.2.val))
-      (Measure.infinitePi fun _ ↦ gaussianReal 0 1) (Measure.pi fun _ ↦ gaussianReal 0 1) := by
-    rw [← Measure.infinitePi_eq_pi]
-    exact measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ × ℕ ↦ gaussianReal 0 1)
-      (Fin.val_injective.prodMap Fin.val_injective)
-  rw [← hmp.hasLaw.integral_comp (f := fun g ↦ (gaussianEnsemble β (n + 1) g ^ k).trace.re)
+  rw [← (measurePreserving_corner_infinitePi (fun _ ↦ gaussianReal 0 1)
+    (n + 1)).hasLaw.integral_comp (f := fun g ↦ (gaussianEnsemble β (n + 1) g ^ k).trace.re)
     (by simpa using (hasTemperateGrowth_re_trace_aeval_gaussianEnsemble
       (X ^ k)).1.continuous.aestronglyMeasurable), ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun ω ↦ ?_)

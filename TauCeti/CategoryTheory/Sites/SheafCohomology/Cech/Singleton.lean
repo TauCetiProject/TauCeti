@@ -13,7 +13,10 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
 After collapsing the product indexed by tuples of covering objects, the cochains of a
 single covering object consist of sections on its finite powers. The differential is
 the alternating sum of the restrictions along the coordinate-deleting maps. The singleton
-index may live in any universe in which the coefficient category has products.
+index may live in any universe in which the coefficient category has products. If these
+sections are further identified with other objects, turning each restriction into a given map,
+the differential is the alternating sum of those maps
+(`TauCeti.CategoryTheory.singletonCech_d_comp_termIso_trans_hom`).
 -/
 
 public noncomputable section
@@ -74,5 +77,21 @@ theorem singletonCech_d_comp_termIso_hom (n : ℕ) :
   rw [htuple]
   -- The tuple is constant, so its coordinate-deleting map is the singleton face.
   rfl
+
+/-- If the sections on the finite powers in degrees `n` and `n + 1` are identified with `Y₀` and
+`Y₁` so that restriction along the `m`-th coface becomes `δ m`, then in these coordinates the
+Čech differential is the alternating sum of the `δ m`. -/
+@[reassoc]
+theorem singletonCech_d_comp_termIso_trans_hom (n : ℕ) {Y₀ Y₁ : A}
+    (e₀ : P.obj (op (∏ᶜ fun _ : Fin (n + 1) ↦ U)) ≅ Y₀)
+    (e₁ : P.obj (op (∏ᶜ fun _ : Fin (n + 2) ↦ U)) ≅ Y₁) (δ : Fin (n + 2) → (Y₀ ⟶ Y₁))
+    (hδ : ∀ m, P.map (singletonCechFace U m).op ≫ e₁.hom = e₀.hom ≫ δ m) :
+    ((cechComplexFunctor (fun _ : PUnit.{w + 1} ↦ U)).obj P).d n (n + 1) ≫
+        (singletonCechTermIso U P (n + 1) ≪≫ e₁).hom =
+      (singletonCechTermIso U P n ≪≫ e₀).hom ≫
+        ∑ m : Fin (n + 2), (-1 : ℤ) ^ (m : ℕ) • δ m := by
+  rw [Iso.trans_hom, Iso.trans_hom, singletonCech_d_comp_termIso_hom_assoc, Preadditive.sum_comp]
+  simp only [Preadditive.zsmul_comp, hδ, ← Preadditive.comp_zsmul, ← Preadditive.comp_sum,
+    Category.assoc]
 
 end TauCeti.CategoryTheory

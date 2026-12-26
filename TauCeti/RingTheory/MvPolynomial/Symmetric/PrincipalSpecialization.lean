@@ -109,7 +109,7 @@ theorem aeval_pow_hsymm (n r : ℕ) :
     · simp
     · simp [hsymm, gaussianBinomial_eq_zero_of_lt]
   · rw [aeval_pow_hsymm_succ_eq, Nat.add_right_comm, Nat.add_sub_cancel,
-      ← gaussianBinomial_symm q (Nat.le_add_right n r), Nat.add_sub_cancel_left]
+      gaussianBinomial_symm_add]
 
 /-- **The principal specialization of `p_r`**: `p_r(1, q, …, q^(n-1)) = ∑_(i < n) q^(r i)`. -/
 theorem aeval_pow_psum (n r : ℕ) :

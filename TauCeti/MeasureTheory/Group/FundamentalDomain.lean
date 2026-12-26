@@ -21,7 +21,8 @@ countability of `G ⧸ H` — automatic at finite index — is what makes the ti
 union.
 
 In the other direction, a set whose translates tile the space with disjoint interiors, overlapping
-only along a null frontier, is itself a fundamental domain.
+only along a null frontier, is itself a fundamental domain; more generally, so is a set whose
+translates overlap only within the translates of a fixed null set.
 
 ## Main results
 
@@ -45,6 +46,9 @@ only along a null frontier, is itself a fundamental domain.
 * `MeasureTheory.IsFundamentalDomain.aedisjoint_smul_of_inv_mul_mem`: translates `g₁ • D`,
   `g₂ • D` of an `H`-fundamental domain are a.e. disjoint whenever `g₁ ≠ g₂` and
   `g₁⁻¹ * g₂ ∈ H` (needing only quasi-measure-preservation of the one translation).
+* `MeasureTheory.IsFundamentalDomain.of_disjoint_smul_sdiff`: a null-measurable set whose
+  translates cover almost everything is a fundamental domain if, off a set with null translates,
+  it is disjoint from its nonidentity translates.
 * `MeasureTheory.IsFundamentalDomain.of_disjoint_smul_interior`: a null-measurable set with null
   translated frontiers, whose translates cover almost everything and have pairwise disjoint
   interiors, is a fundamental domain. This is how a closed tile of a tessellation, such
@@ -59,6 +63,8 @@ only along a null frontier, is itself a fundamental domain.
 * `MeasureTheory.IsFundamentalDomain.setLIntegral_le_of_pairwise_aedisjoint`: the integral of an
   invariant weight over a set with pairwise a.e. disjoint translates is at most its integral over
   a fundamental domain.
+* `MeasureTheory.IsFundamentalDomain.measure_iUnion_smul_inter_le`: the part of a fundamental domain
+  covered by the translates of a set has measure at most that of the set.
 * `MeasureTheory.IsFundamentalDomain.measure_le_of_subset_iUnion_smul`: a fundamental domain has
   measure at most that of any set whose translates cover it.
 * `MeasureTheory.covolume_pos`, `MeasureTheory.covolume_conjAct_smul`,
@@ -317,6 +323,36 @@ theorem IsFundamentalDomain.of_existsUnique_div {A α : Type*} [CommGroup α] [M
     obtain rfl := hxu y hy'
     exact Subtype.ext (show g = (φ y)⁻¹ by rw [hy, inv_inv])
 
+/-- **A tile whose translates overlap only in a null set is a fundamental domain.** Let `s` be a
+null-measurable set whose translates cover almost every point, and let `t` be a set all of whose
+translates are null such that `s \ t` is disjoint from its translates by nonidentity elements.
+Then `s` is a fundamental domain. Typically `t` is the part of a closed tile cut out by the
+equalities among its defining inequalities, and `s \ t` is where they all hold strictly. -/
+@[to_additive /-- **A tile whose translates overlap only in a null set is an additive fundamental
+domain.** Let `s` be a null-measurable set whose translates cover almost every point, and let `t`
+be a set all of whose translates are null such that `s \ t` is disjoint from its translates by
+nonzero elements. Then `s` is an additive fundamental domain. -/]
+theorem IsFundamentalDomain.of_disjoint_smul_sdiff {G α : Type*} [Group G] [MulAction G α]
+    [MeasurableSpace α] {μ : Measure α} {s t : Set α} (h_meas : NullMeasurableSet s μ)
+    (h_ae_covers : ∀ᵐ x ∂μ, ∃ g : G, g • x ∈ s) (h_null : ∀ g : G, μ (g • t) = 0)
+    (h_disj : ∀ g : G, g ≠ 1 → Disjoint (g • (s \ t)) (s \ t)) :
+    IsFundamentalDomain G s μ where
+  nullMeasurableSet := h_meas
+  ae_covers := h_ae_covers
+  aedisjoint g h hgh := by
+    -- a common point of two distinct translates lies in a translate of `t`
+    have hsub : g • s ∩ h • s ⊆ g • t ∪ h • t := by
+      rintro x ⟨hxg, hxh⟩
+      rw [mem_smul_set_iff_inv_smul_mem] at hxg hxh
+      by_contra hx
+      rw [mem_union, mem_smul_set_iff_inv_smul_mem, mem_smul_set_iff_inv_smul_mem,
+        not_or] at hx
+      refine disjoint_left.1 (h_disj (h⁻¹ * g) fun h1 ↦ hgh (inv_mul_eq_one.1 h1).symm)
+        ?_ ⟨hxh, hx.2⟩
+      rw [mem_smul_set_iff_inv_smul_mem, mul_inv_rev, inv_inv, mul_smul, smul_inv_smul]
+      exact ⟨hxg, hx.1⟩
+    exact measure_mono_null hsub (measure_union_null (h_null g) (h_null h))
+
 /-- **A tile with disjoint interiors and null frontier is a fundamental domain.** Let `s` be a
 null-measurable set whose translates cover almost every point, all of whose translated frontiers
 are null, and whose interior is disjoint from its translates by nonidentity elements. Then `s` is
@@ -332,25 +368,12 @@ theorem IsFundamentalDomain.of_disjoint_smul_interior {G α : Type*} [Group G] [
     {s : Set α} (h_meas : NullMeasurableSet s μ) (h_ae_covers : ∀ᵐ x ∂μ, ∃ g : G, g • x ∈ s)
     (h_frontier : ∀ g : G, μ (g • frontier s) = 0)
     (h_disj : ∀ g : G, g ≠ 1 → Disjoint (g • interior s) (interior s)) :
-    IsFundamentalDomain G s μ where
-  nullMeasurableSet := h_meas
-  ae_covers := h_ae_covers
-  aedisjoint g h hgh := by
-    -- a point of `s` off its frontier lies in its interior
-    have hint {y : α} (hy : y ∈ s) (hy' : y ∉ frontier s) : y ∈ interior s :=
-      ((closure_eq_interior_union_frontier s).subset (subset_closure hy)).resolve_right hy'
-    -- a common point of two distinct translates lies on the frontier of one of them
-    have hsub : g • s ∩ h • s ⊆ g • frontier s ∪ h • frontier s := by
-      rintro x ⟨hxg, hxh⟩
-      rw [mem_smul_set_iff_inv_smul_mem] at hxg hxh
-      by_contra hx
-      rw [mem_union, mem_smul_set_iff_inv_smul_mem, mem_smul_set_iff_inv_smul_mem,
-        not_or] at hx
-      refine disjoint_left.1 (h_disj (h⁻¹ * g) fun h1 ↦ hgh (inv_mul_eq_one.1 h1).symm)
-        ?_ (hint hxh hx.2)
-      rw [mem_smul_set_iff_inv_smul_mem, mul_inv_rev, inv_inv, mul_smul, smul_inv_smul]
-      exact hint hxg hx.1
-    exact measure_mono_null hsub (measure_union_null (h_frontier g) (h_frontier h))
+    IsFundamentalDomain G s μ := by
+  -- a point of `s` off its frontier lies in its interior
+  have hint : s \ frontier s ⊆ interior s := fun y ⟨hy, hy'⟩ ↦
+    ((closure_eq_interior_union_frontier s).subset (subset_closure hy)).resolve_right hy'
+  exact .of_disjoint_smul_sdiff h_meas h_ae_covers h_frontier fun g hg ↦
+    (h_disj g hg).mono (smul_set_mono hint) hint
 
 /-- **A set a.e. equal to a fundamental domain is a fundamental domain.** Fundamental domains are
 determined only up to null sets: changing `s` on a null set, for instance by choosing which
@@ -408,6 +431,17 @@ theorem IsFundamentalDomain.setLIntegral_le_of_pairwise_aedisjoint {G α : Type*
     (hd.mono fun _ _ h ↦ h.mono inter_subset_left inter_subset_left)]
   exact lintegral_mono_set (iUnion_subset fun _ ↦ inter_subset_right)
 
+/-- The part of a fundamental domain covered by the translates of a set `t` has measure at most
+that of `t`. -/
+@[to_additive /-- The part of a fundamental domain covered by the translates of a set `t` has
+measure at most that of `t`. -/]
+theorem IsFundamentalDomain.measure_iUnion_smul_inter_le {G α : Type*} [Group G]
+    [MulAction G α] [MeasurableSpace α] [Countable G] [MeasurableConstSMul G α] {μ : Measure α}
+    [SMulInvariantMeasure G α μ] {s : Set α} (hs : IsFundamentalDomain G s μ) (t : Set α) :
+    μ ((⋃ g : G, g • t) ∩ s) ≤ μ t := by
+  rw [iUnion_inter, hs.measure_eq_tsum t]
+  exact measure_iUnion_le _
+
 /-- **A fundamental domain is no larger than a set whose translates cover it.** If the translates
 of `t` cover a fundamental domain `s`, for instance because they cover the whole space, then
 `μ s ≤ μ t`. -/
@@ -417,10 +451,7 @@ theorem IsFundamentalDomain.measure_le_of_subset_iUnion_smul {G α : Type*} [Gro
     [MulAction G α] [MeasurableSpace α] [Countable G] [MeasurableConstSMul G α] {μ : Measure α}
     [SMulInvariantMeasure G α μ] {s t : Set α} (hs : IsFundamentalDomain G s μ)
     (hst : s ⊆ ⋃ g : G, g • t) : μ s ≤ μ t :=
-  calc μ s ≤ μ (⋃ g : G, g • t ∩ s) := measure_mono <| by
-        rw [← iUnion_inter]; exact subset_inter hst subset_rfl
-    _ ≤ ∑' g : G, μ (g • t ∩ s) := measure_iUnion_le _
-    _ = μ t := (hs.measure_eq_tsum t).symm
+  (measure_mono (subset_inter hst subset_rfl)).trans (hs.measure_iUnion_smul_inter_le t)
 
 /-- **Covolume is positive**: a countable group acting with a fundamental domain for a nonzero
 invariant measure has positive covolume. -/

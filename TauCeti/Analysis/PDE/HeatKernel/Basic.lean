@@ -49,6 +49,7 @@ hold in the degenerate cases only through those conventions.
 * `TauCeti.heatKernel_eq_mul_heatKernel_one_smul`: its case `s = 1`,
   `K_t(x) = (√t)⁻¹ ^ n K_1((√t)⁻¹ • x)` for `t ≥ 0`.
 * `TauCeti.contDiff_heatKernel`: `K_t` is smooth.
+* `TauCeti.continuous_heatKernel_sub`: `y ↦ K_t(x - y)` is continuous.
 * `TauCeti.contDiffAt_heatKernel_uncurry`, `TauCeti.differentiableAt_heatKernel_uncurry`: joint
   smoothness and differentiability in time and space for `t > 0`.
 * `TauCeti.hasGradientAt_heatKernel`: the gradient of `K_t` at `x` is `-(2t)⁻¹ K_t(x) x`.
@@ -60,7 +61,8 @@ hold in the degenerate cases only through those conventions.
 * `TauCeti.fderiv_heatKernel_apply_self`: the radial derivative in terms of the kernel and its
   Laplacian, `D K_t(x) x = -n K_t(x) - 2t Δ K_t(x)`.
 * `TauCeti.hasDerivAt_heatKernel`: the heat equation `∂ₜ K_t(x) = Δ K_t(x)` for `t > 0`.
-* `TauCeti.heatKernel_convolution_heatKernel`: the semigroup identity `K_t ⋆ K_s = K_{t+s}`.
+* `TauCeti.heatKernel_convolution_heatKernel`: the semigroup identity `K_t ⋆ K_s = K_{t+s}`, and
+  `TauCeti.lintegral_heatKernel_mul_heatKernel_sub` its form as a lower integral.
 * `TauCeti.fourier_heatKernel`: `𝓕 K_t(ξ) = exp(-4π² t ‖ξ‖²)`.
 * `TauCeti.heatKernel_convolution_cexp_inner`, `TauCeti.heatKernel_convolution_sin_inner`,
   `TauCeti.heatKernel_convolution_cos_inner`: the plane waves are eigenfunctions of the heat flow,
@@ -168,6 +170,10 @@ theorem heatKernel_eq_mul_heatKernel_one_smul {t : ℝ} (ht : 0 ≤ t) (x : E) :
 /-- The heat kernel `K_t` is smooth in the space variable (for every `t`). -/
 theorem contDiff_heatKernel (t : ℝ) {k : WithTop ℕ∞} : ContDiff ℝ k (heatKernel t : E → ℝ) :=
   contDiff_const.mul (((contDiff_norm_sq ℝ).neg.div_const _).exp)
+
+/-- The translated and reflected kernel `y ↦ K_t(x - y)` is continuous in `y`. -/
+theorem continuous_heatKernel_sub (t : ℝ) (x : E) : Continuous fun y : E ↦ heatKernel t (x - y) :=
+  (contDiff_heatKernel t (k := 0)).continuous.comp (continuous_const.sub continuous_id)
 
 /-- The heat kernel is jointly smooth in time and space at every positive time. -/
 theorem contDiffAt_heatKernel_uncurry {p : ℝ × E} (hp : 0 < p.1) {k : WithTop ℕ∞} :
@@ -399,6 +405,19 @@ theorem heatKernel_convolution_heatKernel {t s : ℝ} (ht : 0 < t) (hs : 0 < s) 
     rpow_neg (by positivity), rpow_neg (by positivity), rpow_neg (by positivity)]
   field_simp
   simp only [p]
+
+/-- **The semigroup property of the heat kernel** as a lower integral:
+`∫⁻ K_t(y) K_s(x - y) dy = K_{t+s}(x)` for `t, s > 0`. -/
+theorem lintegral_heatKernel_mul_heatKernel_sub {t s : ℝ} (ht : 0 < t) (hs : 0 < s) (x : E) :
+    ∫⁻ y, ENNReal.ofReal (heatKernel t y) * ENNReal.ofReal (heatKernel s (x - y)) =
+      ENNReal.ofReal (heatKernel (t + s) x) := by
+  have h := congrFun (heatKernel_convolution_heatKernel (E := E) ht hs) x
+  simp only [convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul] at h
+  rw [← h, ofReal_integral_eq_lintegral_ofReal
+    (Integrable.of_integral_ne_zero (h ▸ (heatKernel_pos (add_pos ht hs) x).ne'))
+    (Filter.Eventually.of_forall fun y ↦ (mul_pos (heatKernel_pos ht y)
+      (heatKernel_pos hs (x - y))).le)]
+  exact lintegral_congr fun y ↦ (ENNReal.ofReal_mul (heatKernel_pos ht y).le).symm
 
 /-- **The Fourier transform of the heat kernel.** In Mathlib's normalization
 `𝓕 f(ξ) = ∫ e^{-2πi⟪x, ξ⟫} f(x) dx`, `𝓕 K_t(ξ) = exp(-4π² t ‖ξ‖²)` for `t > 0`. -/

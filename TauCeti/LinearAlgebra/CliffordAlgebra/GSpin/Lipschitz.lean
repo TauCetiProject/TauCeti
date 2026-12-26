@@ -34,7 +34,7 @@ Lipschitz group can be smaller than `GPin(Q)`, so neither hypothesis can be drop
 ## Main results
 
 * `CliffordAlgebra.lipschitzGroup_le_cliffordGroup_of_isUnit`,
-  `CliffordAlgebra.lipschitzGroup_le_cliffordGroup_of_free`,
+  `CliffordAlgebra.lipschitzGroup_le_cliffordGroup_of_projective`,
   `CliffordAlgebra.lipschitzGroup_le_cliffordGroup`: the Lipschitz group lies in the Clifford group.
 * `CliffordAlgebra.cliffordGroupToOrthogonal_comp_inclusion`: `ρ` restricts to
   `lipschitzToOrthogonal`.
@@ -79,11 +79,11 @@ theorem lipschitzGroup_le_cliffordGroup_of_isUnit (hQ : ∀ m, IsUnit (ι Q m) �
   exact le_inf (lipschitzGroup_le_vectorNormalizer_of_isUnit Q hQ)
     (lipschitzGroup_le_locallyHomogeneousUnits Q)
 
-/-- **The Lipschitz group lies in the Clifford group** for a free module, in every
-characteristic. -/
-theorem lipschitzGroup_le_cliffordGroup_of_free [Module.Free R M] :
+/-- **The Lipschitz group lies in the Clifford group** for a projective module, in
+every characteristic. -/
+theorem lipschitzGroup_le_cliffordGroup_of_projective [Module.Projective R M] :
     lipschitzGroup Q ≤ cliffordGroup Q :=
-  lipschitzGroup_le_cliffordGroup_of_isUnit Q fun _ => isUnit_of_isUnit_ι_of_free
+  lipschitzGroup_le_cliffordGroup_of_isUnit Q fun _ => isUnit_of_isUnit_ι_of_projective
 
 variable [Invertible (2 : R)]
 

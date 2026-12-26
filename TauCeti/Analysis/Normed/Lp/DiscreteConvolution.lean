@@ -14,6 +14,7 @@ import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Lp.WeightedSum
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Young's inequality and weighted `ℓ²` estimates for discrete convolution
@@ -324,13 +325,9 @@ omit [Group G] in
 Young's inequality gives square-summability of `u` and the same bound in `ℝ`. -/
 private theorem summable_sq_and_tsum_sq_le_of_tsum_ofReal_le {u : G → ℝ}
     (h : ∑' x, ENNReal.ofReal (u x ^ 2) ≤ ENNReal.ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)) :
-    (Summable fun x ↦ u x ^ 2) ∧ ∑' x, u x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2 := by
-  have hs : Summable fun x ↦ u x ^ 2 := by
-    simpa only [ENNReal.toReal_ofReal (sq_nonneg _)] using
-      ENNReal.summable_toReal (h.trans_lt ENNReal.ofReal_lt_top).ne
-  refine ⟨hs, ?_⟩
-  rwa [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hs, ENNReal.ofReal_le_ofReal_iff
-    (mul_nonneg (sq_nonneg _) (tsum_nonneg fun _ ↦ sq_nonneg _))] at h
+    (Summable fun x ↦ u x ^ 2) ∧ ∑' x, u x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2 :=
+  ENNReal.summable_and_tsum_le_of_tsum_ofReal_le (fun _ ↦ sq_nonneg _)
+    (mul_nonneg (sq_nonneg _) (tsum_nonneg fun _ ↦ sq_nonneg _)) h
 
 omit [Group G] in
 /-- The `ℝ≥0∞` form `∑' x, ofReal (u x ^ 2) ≤ ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)` of

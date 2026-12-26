@@ -14,7 +14,9 @@ import Mathlib.Data.ZMod.Basic
 For `N ≠ 0`, every residue in `ZMod N` is reached from `0` by adding `1` finitely often, so a
 property that holds at `0` and passes from `i` to `i + 1` holds everywhere (`ZMod.induction_on`).
 In particular a sequence indexed by `ZMod N` that follows a recursion `z (i + 1) = G i (z i)` is
-determined by its value at `0` (`ZMod.eq_of_forall_add_one`).
+determined by its value at `0` (`ZMod.eq_of_forall_add_one`), and a nonempty set of residues
+that is closed under adding `1` is everything (`ZMod.eq_univ_of_forall_add_one_mem`); so a
+nonempty proper set has a point whose successor lies outside it (`ZMod.exists_mem_add_one_notMem`).
 -/
 
 public section
@@ -39,5 +41,21 @@ theorem eq_of_forall_add_one {α : Type*} {G : ZMod N → α → α} {z z' : ZMo
     (hz : ∀ i, G i (z i) = z (i + 1)) (hz' : ∀ i, G i (z' i) = z' (i + 1)) (h0 : z 0 = z' 0) :
     z = z' :=
   funext fun i ↦ i.induction_on h0 fun i ih ↦ by rw [← hz, ← hz', ih]
+
+/-- For `N ≠ 0`, a nonempty set of residues in `ZMod N` that is closed under adding `1` is
+everything. -/
+theorem eq_univ_of_forall_add_one_mem {A : Set (ZMod N)} (hA : A.Nonempty)
+    (h : ∀ i ∈ A, i + 1 ∈ A) : A = Set.univ := by
+  obtain ⟨i₀, hi₀⟩ := hA
+  have key (i : ZMod N) : i₀ + i ∈ A :=
+    i.induction_on (by simpa using hi₀) fun i hi ↦ by simpa [add_assoc] using h _ hi
+  exact Set.eq_univ_of_forall fun i ↦ by simpa using key (i - i₀)
+
+/-- For `N ≠ 0`, a nonempty proper set of residues in `ZMod N` has a point whose successor lies
+outside it. This is the contrapositive of `ZMod.eq_univ_of_forall_add_one_mem`. -/
+theorem exists_mem_add_one_notMem {A : Set (ZMod N)} (hA : A.Nonempty) (hA' : A ≠ Set.univ) :
+    ∃ i ∈ A, i + 1 ∉ A := by
+  by_contra! h
+  exact hA' (eq_univ_of_forall_add_one_mem hA h)
 
 end ZMod

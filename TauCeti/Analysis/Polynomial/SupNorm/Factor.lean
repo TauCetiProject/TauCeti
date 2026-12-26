@@ -18,7 +18,9 @@ sup norms is at most `2 ^ d` times the sup norm of the product. The same bound p
 along any norm-preserving ring homomorphism into `ℂ`, such as `ℤ →+* ℂ` or `ℝ →+* ℂ`.
 Over `ℤ`, every nonzero factor has coefficient sup norm at least `1`, so any divisor of a
 nonzero integer polynomial `q` has sup norm at most `2 ^ q.natDegree * q.supNorm`
-(`Polynomial.supNorm_le_two_pow_mul_supNorm_of_dvd`). Together with the reverse bound in
+(`Polynomial.supNorm_le_two_pow_mul_supNorm_of_dvd`). The Landau–Mignotte bound
+(`Polynomial.abs_coeff_le_two_pow_mul_sqrt_sum_sq_of_dvd`) bounds each coefficient using
+the Euclidean norm of the coefficients of `q`. Together with the reverse bound in
 `SupNorm.Basic`, this controls coefficient heights under factorization. Zero factors and
 empty products are included.
 
@@ -128,6 +130,15 @@ theorem supNorm_le_two_pow_mul_supNorm_of_dvd {p q : ℤ[X]} (hdvd : p ∣ q) (h
         mul_le_mul_of_nonneg_left (one_le_supNorm_of_ne_zero_int hr) p.supNorm_nonneg
     _ ≤ 2 ^ (p * r).natDegree * (p * r).supNorm :=
         (Int.castRingHom ℂ).supNorm_mul_supNorm_le_two_pow_mul_supNorm_mul_of_ringHomIsometric p r
+
+/-- The Landau–Mignotte bound for a coefficient of a divisor of a nonzero integer polynomial. -/
+theorem abs_coeff_le_two_pow_mul_sqrt_sum_sq_of_dvd {f g : ℤ[X]} (hgf : g ∣ f) (hf : f ≠ 0)
+    (i : ℕ) :
+    |(g.coeff i : ℝ)| ≤ 2 ^ f.natDegree * Real.sqrt (∑ j ∈ f.support, ‖f.coeff j‖ ^ 2) := by
+  rw [← Int.norm_eq_abs]
+  refine (g.le_supNorm i).trans ((supNorm_le_two_pow_mul_supNorm_of_dvd hgf hf).trans ?_)
+  gcongr
+  exact Real.le_sqrt_of_sq_le (sq_supNorm_le_sum_sq_norm_coeff f)
 
 /- The exponential factor `2 ^ d` in Gelfond's bound cannot be replaced by `1`: the product
 `(2 X + 1) (X - 2) = 2 X ^ 2 - 3 X - 2` has sup norm `3`, while its factors both have sup norm `2`

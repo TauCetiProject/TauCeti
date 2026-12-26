@@ -89,8 +89,9 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
   reparametrizations. `MDifferentiableAt.curveVelocity_eq_mfderiv_uncurry_apply_mk_zero` is the
   velocity of a family `f : F → M → N` along a curve of parameters at a fixed point.
 * `Filter.EventuallyEq.curveVelocity_eq`: the velocity of a curve depends only on its germ, and
-  by `TauCeti.Manifold.curveVelocityWithin_congr_set` its velocity within a set only on the germ
-  of the set.
+  `Filter.EventuallyEq.curveVelocityWithin_eq`: the velocity within `s` depends only on its value
+  and its germ within `s`. By `TauCeti.Manifold.curveVelocityWithin_congr_set`, it also depends
+  only on the germ of the set.
 * `Function.Periodic.curveVelocity_add`: the velocity of a periodic curve is periodic.
 * `TauCeti.Manifold.curveVelocity_eq_mfderiv_snd` and
   `TauCeti.Manifold.curveVelocity_eq_mfderiv_fst`: the two partial velocities of a two-parameter
@@ -696,6 +697,13 @@ unrestricted one. -/
 theorem curveVelocityWithin_of_mem_nhds (hs : s ∈ 𝓝 t) :
     curveVelocityWithin I γ s t = curveVelocity I γ t := by
   rw [curveVelocityWithin_apply, curveVelocity_apply, mfderivWithin_of_mem_nhds hs]
+
+/-- Curves which agree at `t` and near `t` within `s` have the same velocity within `s` at `t`. -/
+theorem _root_.Filter.EventuallyEq.curveVelocityWithin_eq {γ' : 𝕜 → M} (h : γ =ᶠ[𝓝[s] t] γ')
+    (ht : γ t = γ' t) : curveVelocityWithin I γ s t = curveVelocityWithin I γ' s t := by
+  rw [curveVelocityWithin_apply, curveVelocityWithin_apply, h.mfderivWithin_eq ht]
+  -- The tangent spaces at both base points are definitionally the model space.
+  rfl
 
 /-- Curves which agree near `t` have the same velocity at `t`. -/
 theorem _root_.Filter.EventuallyEq.curveVelocity_eq {γ' : 𝕜 → M} (h : γ =ᶠ[𝓝 t] γ') :

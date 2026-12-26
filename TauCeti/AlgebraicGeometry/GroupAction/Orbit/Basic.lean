@@ -32,11 +32,18 @@ Equivariant morphisms carry orbit images onto orbit images. Lifts of ambient
 translations through a monomorphism give automorphisms with the same group laws
 and preserve the induced base morphism.
 
+Over a field, two geometric orbits of rational points that meet are equal
+(`orbit_eq_orbit_of_nonempty_inter`).
+
 The orbit morphism is locally of finite type when `G` is (`locallyOfFiniteType_orbitMap`). The
 other statements need no finite-type, smoothness, reducedness or connectedness assumption.
 These statements supply the invariant sets on which local closedness and
-orbit-dimension arguments can be made with additional geometric hypotheses;
-no subscheme structure or comparison with rational-point orbits is asserted here.
+orbit-dimension arguments can be made with additional geometric hypotheses.
+If every point of `G` lies on one of a family of sections, as for a constant group
+scheme, the orbit of `x` is the union of the translates of `x` by these sections
+(`orbit_eq_iUnion`); if `G` has only one point, the orbit is the image of `x`
+(`orbit_eq_range_of_subsingleton`). No subscheme structure on the orbit, and no other
+comparison with rational-point orbits, is asserted here.
 
 The morphism identities come from `TauCeti.orbitMap` and
 `TauCeti.translation`, using Mathlib's native internal actions.
@@ -95,6 +102,27 @@ theorem smul_left_apply_mem_orbit (x : 𝟙_ (Over S) ⟶ X) (g : 𝟙_ (Over S)
 theorem left_apply_mem_orbit (x : 𝟙_ (Over S) ⟶ X) (a : (𝟙_ (Over S)).left) :
     x.left a ∈ orbit G x := by
   simpa using smul_left_apply_mem_orbit G x 1 a
+
+/-- If every point of the acting monoid scheme lies on one of the sections `s i`, for instance if it
+is a constant group scheme, then the geometric orbit of `x` is the union of the translates
+`s i • x`. -/
+theorem orbit_eq_iUnion {I : Type*} (s : I → (𝟙_ (Over S) ⟶ G))
+    (hs : ∀ g : G.left, ∃ (i : I) (a : S), (s i).left a = g) (x : 𝟙_ (Over S) ⟶ X) :
+    orbit G x = ⋃ i, Set.range (s i • x).left := by
+  refine Set.Subset.antisymm ?_ (Set.iUnion_subset fun i ↦ Set.range_subset_iff.mpr fun a ↦
+    smul_left_apply_mem_orbit G x (s i) a)
+  rintro _ ⟨g, rfl⟩
+  obtain ⟨i, a, rfl⟩ := hs g
+  exact Set.mem_iUnion.mpr
+    ⟨i, a, by rw [← left_comp_orbitMap_left]; exact Scheme.Hom.comp_apply _ _ _⟩
+
+/-- If the acting monoid scheme has only one point, for instance if it is an infinitesimal group
+scheme over a field, then the orbit of every section is its image, although the section need not be
+fixed. -/
+theorem orbit_eq_range_of_subsingleton [Subsingleton G.left] (x : 𝟙_ (Over S) ⟶ X) :
+    orbit G x = Set.range x.left := by
+  rw [orbit_eq_iUnion G (fun _ : Unit ↦ 1) (fun g ↦ ⟨(), G.hom g, Subsingleton.elim _ _⟩) x,
+    Set.iUnion_const, one_smul]
 
 /-- The closure of the full geometric orbit image. -/
 def orbitClosure (x : 𝟙_ (Over S) ⟶ X) : Set X.left := closure (orbit G x)
@@ -367,5 +395,61 @@ theorem comp_liftTranslation_hom (x : 𝟙_ (Over S) ⟶ X) (p : G.left ⟶ Y)
     orbitMap_left_translation, Category.assoc, hp]
 
 end LiftTranslation
+
+end TauCeti.SchemeAction
+
+namespace TauCeti.SchemeAction
+
+universe u
+
+variable {k : Type u} [Field k] (G : Over (Spec (.of k))) {X : Over (Spec (.of k))}
+  [GrpObj G] [ModObj G X]
+
+private theorem orbit_subset_orbit_of_smul_eq_smul {T : Over (Spec (.of k))} [Nonempty T.left]
+    (g₁ g₂ : T ⟶ G) (x y : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+    (h : g₁ • (toUnit T ≫ x) = g₂ • (toUnit T ≫ y)) : orbit G y ⊆ orbit G x := by
+  have hy : toUnit T ≫ y = (g₂⁻¹ * g₁) • (toUnit T ≫ x) := by rw [mul_smul, h, inv_smul_smul]
+  have key : (fst G T * snd G T ≫ (g₂⁻¹ * g₁)) ≫ orbitMap G x = fst G T ≫ orbitMap G y := by
+    have hcomp : (snd G T ≫ (g₂⁻¹ * g₁)) • (snd G T ≫ toUnit T ≫ x) =
+        snd G T ≫ ((g₂⁻¹ * g₁) • (toUnit T ≫ x)) := by
+      simp only [Hom.smul_def, ← Category.assoc, comp_lift]
+    rw [comp_orbitMap, comp_orbitMap, mul_smul, ← comp_toUnit (snd G T), Category.assoc, hcomp,
+      ← hy, Category.assoc]
+  have : Surjective T.hom := ⟨fun _ ↦ ⟨Classical.arbitrary _, Subsingleton.elim _ _⟩⟩
+  have : Surjective (fst G T).left := by
+    rw [Over.fst_left]
+    infer_instance
+  rw [orbit_def, orbit_def]
+  rintro _ ⟨b, rfl⟩
+  obtain ⟨c, rfl⟩ := (fst G T).left.surjective b
+  refine ⟨(fst G T * snd G T ≫ (g₂⁻¹ * g₁)).left c, ?_⟩
+  rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, ← Over.comp_left, ← Over.comp_left, key]
+
+/-- Over a field, the geometric orbits of two rational points are equal as soon as they meet. -/
+theorem orbit_eq_orbit_of_nonempty_inter (x y : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+    (h : (orbit G x ∩ orbit G y).Nonempty) : orbit G x = orbit G y := by
+  obtain ⟨z, hzx, hzy⟩ := h
+  obtain ⟨a, ha⟩ := (mem_orbit G x z).1 hzx
+  obtain ⟨b, hb⟩ := (mem_orbit G y z).1 hzy
+  -- A point of the fibre product of the two orbit morphisms gives a field `K` and two `K`-points
+  -- of `G` that move `x` and `y` to the same `K`-point of `X`.
+  obtain ⟨t, -⟩ := Scheme.Pullback.exists_preimage_pullback a b (ha.trans hb.symm)
+  let P := pullback (orbitMap G x).left (orbitMap G y).left
+  let j : Spec (P.residueField t) ⟶ P := P.fromSpecResidueField t
+  let T : Over (Spec (.of k)) := Over.mk (j ≫ pullback.fst _ _ ≫ G.hom)
+  let g₁ : T ⟶ G := Over.homMk (j ≫ pullback.fst _ _) (Category.assoc _ _ _)
+  let g₂ : T ⟶ G := Over.homMk (j ≫ pullback.snd _ _) (by
+    simp only [T, Over.mk_hom, Category.assoc]
+    rw [← congrArg (pullback.snd _ _ ≫ ·) (Over.w (orbitMap G y)),
+      ← pullback.condition_assoc, Over.w (orbitMap G x)])
+  have hg : g₁ ≫ orbitMap G x = g₂ ≫ orbitMap G y := by
+    apply Over.OverMorphism.ext
+    simp only [g₁, g₂, Over.comp_left, Over.homMk_left, Category.assoc, pullback.condition]
+  rw [comp_orbitMap, comp_orbitMap] at hg
+  have : Nonempty T.left := by
+    simp only [T, Over.mk_left]
+    infer_instance
+  exact Set.Subset.antisymm (orbit_subset_orbit_of_smul_eq_smul G g₂ g₁ y x hg.symm)
+    (orbit_subset_orbit_of_smul_eq_smul G g₁ g₂ x y hg)
 
 end TauCeti.SchemeAction

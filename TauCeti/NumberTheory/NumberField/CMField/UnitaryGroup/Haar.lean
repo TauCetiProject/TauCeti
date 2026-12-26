@@ -38,9 +38,9 @@ coefficient in quotient integrals expressed as class sums.
 * `TauCeti.IsUnitaryLevel.haar_eq_inv_relIndex`: `vol(K) = [K₀ : K]⁻¹` for every level `K`, with
   the real-valued form `TauCeti.IsUnitaryLevel.haar_real_eq_inv_relIndex`.
 * Instances: `G_∞(s)` (`TauCeti.infiniteAdelicUnitaryGroup`), `G_f` and `G(s) = G_∞(s) × G_f`
-  (`TauCeti.adelicUnitaryGroup`) are second countable, and multiplication on `G(s)` is
-  measurable. As `G_f` is also locally compact, it is σ-compact, so its Haar measure is σ-finite
-  (`MeasureTheory.Measure.IsHaarMeasure.sigmaFinite`).
+  (`TauCeti.adelicUnitaryGroup`) are second countable, `G(s)` is a Borel space, and multiplication
+  on `G(s)` is measurable. As `G_f` is also locally compact, it is σ-compact, so its Haar measure is
+  σ-finite (`MeasureTheory.Measure.IsHaarMeasure.sigmaFinite`).
 
 * `TauCeti.infiniteAdelicUnitaryGroup.measurableEmbedding_negEquiv`,
   `TauCeti.adelicUnitaryGroup.measurableEmbedding_negEquiv`: the isomorphisms `G_∞(s) ≃ G_∞(-s)`
@@ -151,6 +151,12 @@ variable {s : ι → ℤˣ}
 /-- `G(s)` is second countable, as a subspace of `GL_n(E_∞) × GL_n(𝔸_f)`. -/
 instance : SecondCountableTopology (adelicUnitaryGroup E s) :=
   TopologicalSpace.Subtype.secondCountableTopology _
+
+/-- `G(s)`, with the σ-algebra of `GL_n(E_∞) × GL_n(𝔸_f)`, is a Borel space. As an instance at
+every index type it is also found when the index type is a sum `ι ⊕ κ`, where instance search does
+not find the Borel structure of `GL_n(E_∞) × GL_n(𝔸_f)`. -/
+instance : BorelSpace (adelicUnitaryGroup E s) :=
+  Subtype.borelSpace _
 
 /-- Multiplication on `G(s)` is measurable for its Borel σ-algebra. -/
 instance : MeasurableMul (adelicUnitaryGroup E s) :=

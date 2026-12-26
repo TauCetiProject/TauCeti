@@ -63,10 +63,15 @@ by the class-group interface and the multiplicative value can be read off from o
   ring (and any valuation subring equal to it) is a localization at the prime, exposing Mathlib's
   quotient-to-residue equivalence.
 * `IsDedekindDomain.HeightOneSpectrum.finite_residueField_valuationSubring`: its residue field is
-  finite whenever the quotient of the original domain by the prime is finite.
+  finite whenever the quotient of the original domain by the prime is finite, and
+  `IsDedekindDomain.HeightOneSpectrum.natCard_residueField_valuationSubring`: it has as many
+  elements as that quotient.
 * `IsDedekindDomain.HeightOneSpectrum.irreducible_iff_valuation_eq_exp_neg_one` and
   `IsDedekindDomain.HeightOneSpectrum.irreducible_iff_valuation_eq_exp_neg_one_of_eq`: the
   uniformisers of the valuation ring at `v` are the elements of valuation `exp (-1)`.
+* `IsDedekindDomain.HeightOneSpectrum.adicAbv_le_adicAbv_iff` and
+  `IsDedekindDomain.HeightOneSpectrum.isNontrivial_adicAbv`: the adic absolute value to any base
+  orders the field as the adic valuation does, and it is nontrivial.
 * `IsDedekindDomain.HeightOneSpectrum.isTrivialOn_valuation`: adic valuations are trivial on
   semifield constants.
 * `IsDedekindDomain.HeightOneSpectrum.exists_mem_intValuation_eq_exp_neg_one`: a set generating a
@@ -336,6 +341,14 @@ instance finite_residueField_valuationSubring
     (IsLocalization.AtPrime.equivQuotMaximalIdeal v.asIdeal
       (v.valuation K).valuationSubring).toEquiv
 
+/-- The valuation residue field at `v` has as many elements as the quotient by `v`. -/
+theorem natCard_residueField_valuationSubring :
+    Nat.card (IsLocalRing.ResidueField (v.valuation K).valuationSubring) =
+      Nat.card (R ⧸ v.asIdeal) := by
+  rw [← v.valuationSubringAtPrime_eq_valuationSubring (K := K)]
+  exact (Nat.card_congr (IsLocalization.AtPrime.equivQuotMaximalIdeal v.asIdeal
+    (valuationSubringAtPrime K v)).toEquiv).symm
+
 /-- **Uniformisers of the valuation ring at `v`.** An element of the valuation ring of `K` at
 `v` is irreducible, that is a uniformiser, exactly when it has `v`-adic valuation `exp (-1)`. -/
 theorem irreducible_iff_valuation_eq_exp_neg_one (π : (v.valuation K).valuationSubring) :
@@ -354,6 +367,23 @@ theorem irreducible_iff_valuation_eq_exp_neg_one_of_eq {O : ValuationSubring K}
     Irreducible π ↔ v.valuation K π = WithZero.exp (-1) := by
   subst O
   exact v.irreducible_iff_valuation_eq_exp_neg_one π
+
+/-- The `v`-adic absolute value, to any base `b > 1`, compares two elements as the `v`-adic
+valuation does. -/
+theorem adicAbv_le_adicAbv_iff {b : NNReal} (hb : 1 < b) {x y : K} :
+    v.adicAbv hb x ≤ v.adicAbv hb y ↔ v.valuation K x ≤ v.valuation K y := by
+  rw [adicAbv_apply, adicAbv_apply, NNReal.coe_le_coe,
+    (WithZeroMulInt.toNNReal_strictMono hb).le_iff_le]
+
+/-- The `v`-adic absolute value is nontrivial: it is less than `1` at a uniformizer. -/
+theorem isNontrivial_adicAbv {b : NNReal} (hb : 1 < b) :
+    (v.adicAbv hb : AbsoluteValue K ℝ).IsNontrivial := by
+  obtain ⟨π, hπ⟩ := v.valuation_exists_uniformizer K
+  have hπ' : v.valuation K π < 1 := by
+    rw [hπ, ← WithZero.exp_zero, WithZero.exp_lt_exp]
+    exact neg_one_lt_zero
+  exact ⟨π, (v.valuation K).ne_zero_iff.mp (hπ ▸ WithZero.exp_ne_zero),
+    ((v.adicAbv_lt_one_iff hb π).mpr hπ').ne⟩
 
 end IsDedekindDomain.HeightOneSpectrum
 

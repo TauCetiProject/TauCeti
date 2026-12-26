@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Basic.Complex.Basic
-public import TauCeti.Geometry.Toric.Algebraic.Surface.PeriodMap
+public import TauCeti.Geometry.Toric.Algebraic.Surface.Period.Map
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Analysis.Complex.Polynomial.Basic

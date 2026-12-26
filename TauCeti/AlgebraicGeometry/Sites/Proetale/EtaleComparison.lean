@@ -130,7 +130,6 @@ pro-étale coverings. -/
 lemma coverPreserving_toProEt :
     CoverPreserving (smallEtaleTopology X) (ProEt.topology X) (toProEt X) where
   cover_preserve {V R} hR := by
-    have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
     have h := ((Functor.isContinuous_iff_coverPreserving (F := Etale.forget X)
       (J := smallEtaleTopology X) (K := etaleTopology.over X)).mp inferInstance).cover_preserve hR
     rw [← toProEt_comp_forget] at h
