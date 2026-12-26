@@ -377,6 +377,14 @@ theorem eq_strand_of_transposition_lt {i : Fin (n - 1)} {x y : Fin n} (hxy : x <
   rw [transposition_eq_swap] at h
   exact (Equiv.swap_apply_lt_swap_apply hcov hxy hne).not_gt h
 
+/-- The lower strand on `m + 1` letters is the cast of its crossing index. -/
+theorem strand_eq_castSucc {m : ℕ} (i : Fin m) :
+    strand (n := m + 1) i = i.castSucc := Fin.ext (by simp)
+
+/-- The upper strand on `m + 1` letters is the successor of its crossing index. -/
+theorem strandSucc_eq_succ {m : ℕ} (i : Fin m) :
+    strandSucc (n := m + 1) i = i.succ := Fin.ext (by simp)
+
 /-- The transposition underlying an elementary braid is Mathlib's adjacent-swap generator. -/
 theorem transposition_eq_swap_castSucc_succ {m : ℕ} (i : Fin m) :
     transposition (n := m + 1) i = Equiv.swap i.castSucc i.succ :=

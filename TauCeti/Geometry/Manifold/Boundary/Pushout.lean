@@ -10,6 +10,7 @@ public import TauCeti.Topology.Category.TopCat.OpenEmbedding
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Topology.Category.TopCat.DisjointOpens
 import TauCeti.Topology.Category.TopCat.Pushout
+import TauCeti.Topology.Connected.Clopen
 
 /-!
 # Gluing two bordered manifolds along their boundaries
@@ -46,6 +47,9 @@ diffeomorphisms of glued smooth manifolds.
   union of the two open interiors.
 * `TauCeti.BoundaryPushout.isClosedEmbedding_inl` and
   `TauCeti.BoundaryPushout.isClosedEmbedding_inr`: each piece is a closed embedding.
+* `TauCeti.BoundaryPushout.image_inl_connectedComponent_of_disjoint_boundary` and
+  `TauCeti.BoundaryPushout.image_inr_connectedComponent_of_disjoint_boundary`: a component
+  disjoint from the boundary of its piece maps onto a component of the pushout.
 * `TauCeti.BoundaryPushout.t2Space_iff`, `TauCeti.BoundaryPushout.compactSpace_iff` and
   `TauCeti.BoundaryPushout.secondCountableTopology_iff`: the pushout is Hausdorff, compact or
   second countable exactly when both pieces are; the corresponding instances are registered.
@@ -187,6 +191,32 @@ theorem isClosedEmbedding_inl : IsClosedEmbedding (pushout.inl (seamInl M) (seam
 theorem isClosedEmbedding_inr : IsClosedEmbedding (pushout.inr (seamInl M) (seamInr e)) :=
   TauCeti.TopCat.isClosedEmbedding_of_isPushout (IsPushout.of_hasPushout _ _).flip
     isClosedEmbedding_seamInl
+
+/-- A component of the first piece disjoint from its boundary maps onto a whole component of
+the boundary pushout. -/
+theorem image_inl_connectedComponent_of_disjoint_boundary (x : M)
+    (h : Disjoint (connectedComponent x) ((𝓡∂ (n + 1)).boundary M)) :
+    pushout.inl (seamInl M) (seamInr e) '' connectedComponent x =
+      connectedComponent (pushout.inl (seamInl M) (seamInr e) x) := by
+  let := ChartedSpace.locallyConnectedSpace (EuclideanHalfSpace (n + 1)) M
+  have hi := isClosedEmbedding_inl e
+  refine hi.isClosedMap.image_connectedComponent_of_subset hi.continuous
+    (isOpenEmbedding_inl_interior e).isOpenMap x isOpen_connectedComponent ?_
+  rw [← ModelWithCorners.compl_boundary]
+  exact fun _ hx ↦ Set.disjoint_left.1 h hx
+
+/-- A component of the second piece disjoint from its boundary maps onto a whole component of
+the boundary pushout. -/
+theorem image_inr_connectedComponent_of_disjoint_boundary (y : N)
+    (h : Disjoint (connectedComponent y) ((𝓡∂ (n + 1)).boundary N)) :
+    pushout.inr (seamInl M) (seamInr e) '' connectedComponent y =
+      connectedComponent (pushout.inr (seamInl M) (seamInr e) y) := by
+  let := ChartedSpace.locallyConnectedSpace (EuclideanHalfSpace (n + 1)) N
+  have hi := isClosedEmbedding_inr e
+  refine hi.isClosedMap.image_connectedComponent_of_subset hi.continuous
+    (isOpenEmbedding_inr_interior e).isOpenMap y isOpen_connectedComponent ?_
+  rw [← ModelWithCorners.compl_boundary]
+  exact fun _ hy ↦ Set.disjoint_left.1 h hy
 
 /-- Gluing two Hausdorff manifolds along their boundaries gives a Hausdorff space. -/
 instance [T2Space M] [T2Space N] : T2Space (BoundaryPushout e) :=

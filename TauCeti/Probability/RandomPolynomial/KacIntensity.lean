@@ -42,7 +42,9 @@ since `ρₙ ≤ n / π`.
 * `TauCeti.lintegral_kacIntensity_Iio_neg_one`, `TauCeti.lintegral_kacIntensity_Ioo_neg_one_zero`,
   `TauCeti.lintegral_kacIntensity_Ioo_zero_one` and `TauCeti.lintegral_kacIntensity_Ioi_one`:
   each of `(−∞, −1)`, `(−1, 0)`, `(0, 1)` and `(1, ∞)` carries `∫₀¹ ρₙ`.
-* `TauCeti.lintegral_kacIntensity`: `∫ ρₙ = 4 ∫₀¹ ρₙ`.
+* `TauCeti.lintegral_kacIntensity`: `∫ ρₙ = 4 ∫₀¹ ρₙ`; in particular `ρₙ` is integrable
+  (`TauCeti.integrable_kacIntensity`).
+* `TauCeti.kacIntensity_one`: away from `t = ±1`, `ρ₁` is the Cauchy density `1 / (π (1 + t²))`.
 
 ## References
 
@@ -74,6 +76,30 @@ theorem kacIntensity_def (n : ℕ) (t : ℝ) :
 /-- Kac's intensity is nonnegative. -/
 theorem kacIntensity_nonneg (n : ℕ) (t : ℝ) : 0 ≤ kacIntensity n t :=
   div_nonneg (Real.sqrt_nonneg _) Real.pi_pos.le
+
+/-- At `t = ±1`, where both denominators vanish, Kac's intensity takes the junk value `0`. -/
+theorem kacIntensity_of_sq_eq_one (n : ℕ) {t : ℝ} (ht : t ^ 2 = 1) : kacIntensity n t = 0 := by
+  have h : t ^ (2 * n + 2) = 1 := by
+    rw [show 2 * n + 2 = 2 * (n + 1) by ring, pow_mul, ht, one_pow]
+  simp [kacIntensity, ht, h]
+
+/-- In degree zero, Kac's intensity vanishes identically: a nonzero constant has no zeros. -/
+@[simp]
+theorem kacIntensity_zero (t : ℝ) : kacIntensity 0 t = 0 := by
+  simp [kacIntensity]
+
+/-- In degree one, Kac's intensity away from `t = ±1` is the Cauchy density
+`1 / (π (1 + t²))` of the zero `−a₀/a₁` of a random line. -/
+theorem kacIntensity_one {t : ℝ} (ht : t ^ 2 ≠ 1) :
+    kacIntensity 1 t = 1 / (Real.pi * (1 + t ^ 2)) := by
+  have hs : 1 - t ^ 2 ≠ 0 := sub_ne_zero.mpr ht.symm
+  have key : 1 / (1 - t ^ 2) ^ 2 - ((1 : ℕ) + 1 : ℝ) ^ 2 * t ^ (2 * 1) /
+      (1 - t ^ (2 * 1 + 2)) ^ 2 = (1 / (1 + t ^ 2)) ^ 2 := by
+    have : 1 - t ^ (2 * 1 + 2) = (1 - t ^ 2) * (1 + t ^ 2) := by ring
+    rw [this]
+    field_simp
+    ring
+  rw [kacIntensity, key, Real.sqrt_sq (by positivity), div_div, mul_comm]
 
 /-! ### Closed forms of the power sums -/
 
@@ -154,9 +180,8 @@ private theorem sum_pow_mul_pow_pos (n : ℕ) (t : ℝ) : 0 < ∑ i ∈ range (n
 jointly nondegenerate for centred Gaussian coefficients with covariance `S`. -/
 theorem _root_.Matrix.PosDef.zeroGram_pow_pos {n : ℕ} {S : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hS : S.PosDef) (hn : 1 ≤ n) (t : ℝ) : 0 < S.zeroGram (fun i t ↦ t ^ (i : ℕ)) t := by
-  rw [← hS.posSemidef.posDef_transpose_mul_mul_valueDerivMatrix_iff,
-    ← conjTranspose_eq_transpose_of_trivial]
-  refine hS.conjTranspose_mul_mul_same fun x y h ↦ ?_
+  rw [hS.zeroGram_pos_iff]
+  intro x y h
   have h0 : x 0 = y 0 := by simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun h 0
   have h1 : t * x 0 + x 1 = t * y 0 + y 1 := by
     simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun h ⟨1, by omega⟩
@@ -211,11 +236,7 @@ theorem zeroIntensity_one_pow_ae_eq (n : ℕ) :
 /-- Kac's intensity is at most `n / π` everywhere. -/
 theorem kacIntensity_le (n : ℕ) (t : ℝ) : kacIntensity n t ≤ n / Real.pi := by
   by_cases ht : t ^ 2 = 1
-  · have hx : t ^ (2 * n + 2) = 1 := by
-      rw [show 2 * n + 2 = 2 * (n + 1) by ring, pow_mul, ht, one_pow]
-    simp only [kacIntensity, ht, hx, sub_self]
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, div_zero, sub_self,
-      Real.sqrt_zero, zero_div]
+  · rw [kacIntensity_of_sq_eq_one n ht]
     positivity
   rw [← zeroIntensity_one_pow ht, zeroIntensity_def, zeroGram_one_pow_eq, dotProduct_one_mulVec_pow]
   have hpos := sum_pow_mul_pow_pos n t
@@ -361,6 +382,13 @@ theorem lintegral_kacIntensity (n : ℕ) :
     lintegral_kacIntensity_Ioo_zero_one, lintegral_kacIntensity_Ioi_one,
     ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
   ring
+
+/-- Kac's intensity is integrable on `ℝ`. -/
+theorem integrable_kacIntensity (n : ℕ) : Integrable (kacIntensity n) := by
+  refine ⟨(measurable_kacIntensity n).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal (ae_of_all _ (kacIntensity_nonneg n))).mpr ?_⟩
+  rw [lintegral_kacIntensity]
+  exact ENNReal.ofReal_lt_top
 
 end Quarters
 

@@ -30,7 +30,8 @@ measure-preserving isometries that send root to root.
 
 ## Main definitions
 
-* `TauCeti.RootedGHPSpace`: the space of rooted classes, with its `MetricSpace` instance.
+* `TauCeti.RootedGHPSpace`: the space of rooted classes, with its `MetricSpace` instance and its
+  Borel σ-algebra.
 * `TauCeti.toRootedGHPSpace X x₀ μ`: the class of a rooted compact metric probability space.
 * `TauCeti.RootedGHPSpace.Rep`, `TauCeti.RootedGHPSpace.root`, `TauCeti.RootedGHPSpace.measure`: a
   rooted compact metric probability space in a given class.
@@ -254,6 +255,14 @@ theorem edist_toRootedGHPSpace (x₀ : X) (μ : ProbabilityMeasure X) (y₀ : Y)
 end Presentation
 
 namespace RootedGHPSpace
+
+/-- The rooted Gromov–Hausdorff–Prokhorov space has its Borel σ-algebra. So a random rooted compact
+metric probability space is a measurable map to it, whose law is a probability measure on it. -/
+instance : MeasurableSpace RootedGHPSpace :=
+  borel RootedGHPSpace
+
+instance : BorelSpace RootedGHPSpace :=
+  ⟨rfl⟩
 
 /-- The unrooted class of the chosen space of a rooted class, which forgets the root. -/
 def forgetRoot (p : RootedGHPSpace) : GHPSpace :=
