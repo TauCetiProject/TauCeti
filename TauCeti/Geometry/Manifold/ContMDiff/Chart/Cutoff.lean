@@ -30,8 +30,9 @@ space to a manifold.
 
 ## Main results
 
-* `ContDiff.mul_comp_extChartAt_symm`: a `C^n` function supported in the chart target, times the
-  coordinate expression of a `C^n` function, is `C^n`.
+* `ContDiff.smul_comp_extChartAt_symm`: a `C^n` function supported in the chart target, times the
+  coordinate expression of a `C^n` map into a normed space, is `C^n`;
+  `ContDiff.mul_comp_extChartAt_symm` is the case of real functions.
 * `ContDiffBump.contDiff_mul_comp_extChartAt_symm`: the cut-off coordinate expression is `C¹`.
 * `ContDiffBump.norm_fderiv_mul_comp_extChartAt_symm_le`: in the chart target its derivative is
   bounded by the derivative of the coordinate expression plus `G |u|`, where `G` bounds the
@@ -79,22 +80,31 @@ namespace ContDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞} {c : M} {u : M → ℝ}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞} {c : M}
+
+/-- A `C^n` function on the model space supported in the chart target, times the coordinate
+expression of a `C^n` map into a normed space, is a `C^n` map on the model space. -/
+theorem smul_comp_extChartAt_symm [I.Boundaryless] [IsManifold I n M] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {u : M → F} {ψ : E → ℝ}
+    (hψ : ContDiff ℝ n ψ) (hψt : tsupport ψ ⊆ (extChartAt I c).target)
+    (hu : ContMDiff I 𝓘(ℝ, F) n u) :
+    ContDiff ℝ n fun y ↦ ψ y • u ((extChartAt I c).symm y) := by
+  refine contDiff_iff_contDiffAt.2 fun y ↦ ?_
+  by_cases hy : y ∈ (extChartAt I c).target
+  · exact hψ.contDiffAt.smul ((hu.comp_contMDiffOn (contMDiffOn_extChartAt_symm c)).contDiffOn
+      |>.contDiffAt ((isOpen_extChartAt_target c).mem_nhds hy))
+  · -- Off the chart target, `ψ` vanishes near `y`.
+    refine (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq ?_
+    filter_upwards [(isClosed_tsupport ψ).isOpen_compl.mem_nhds fun h ↦ hy (hψt h)] with z hz
+    rw [image_eq_zero_of_notMem_tsupport hz, zero_smul]
 
 /-- A `C^n` function on the model space supported in the chart target, times the coordinate
 expression of a `C^n` function, is a `C^n` function on the model space. -/
-theorem mul_comp_extChartAt_symm [I.Boundaryless] [IsManifold I n M] {ψ : E → ℝ}
+theorem mul_comp_extChartAt_symm [I.Boundaryless] [IsManifold I n M] {u : M → ℝ} {ψ : E → ℝ}
     (hψ : ContDiff ℝ n ψ) (hψt : tsupport ψ ⊆ (extChartAt I c).target)
     (hu : ContMDiff I 𝓘(ℝ) n u) :
     ContDiff ℝ n fun y ↦ ψ y * u ((extChartAt I c).symm y) := by
-  refine contDiff_iff_contDiffAt.2 fun y ↦ ?_
-  by_cases hy : y ∈ (extChartAt I c).target
-  · exact hψ.contDiffAt.mul ((hu.comp_contMDiffOn (contMDiffOn_extChartAt_symm c)).contDiffOn
-      |>.contDiffAt ((isOpen_extChartAt_target c).mem_nhds hy))
-  · -- Off the chart target, `ψ` vanishes near `y`.
-    refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
-    filter_upwards [(isClosed_tsupport ψ).isOpen_compl.mem_nhds fun h ↦ hy (hψt h)] with z hz
-    rw [image_eq_zero_of_notMem_tsupport hz, zero_mul]
+  simpa only [smul_eq_mul] using hψ.smul_comp_extChartAt_symm hψt hu
 
 end ContDiff
 
