@@ -24,7 +24,8 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 `(0, ∞)` with density `t⁻¹`. It is the image of Lebesgue measure under `Real.exp`
 (`TauCeti.map_volume_exp`, and `TauCeti.lintegral_multHaar_eq_lintegral_exp` for lower
 integrals and `TauCeti.eLpNorm_comp_log_multHaar` for `Lᵖ` seminorms) and under `u ↦ e ^ (-u)`
-(`TauCeti.map_volume_exp_neg`, `TauCeti.measurePreserving_exp_neg`); in particular `Real.exp` is
+(`TauCeti.map_volume_exp_neg`, `TauCeti.measurePreserving_exp_neg`), and `t ↦ -log t` carries it
+back to Lebesgue measure (`TauCeti.measurePreserving_neg_log`); in particular `Real.exp` is
 quasi-measure-preserving from Lebesgue measure to Lebesgue measure on `(0, ∞)`
 (`TauCeti.quasiMeasurePreserving_exp`). It is invariant
 under every dilation `t ↦ c t` with `c > 0` (`TauCeti.map_multHaar_mul_left`,
@@ -73,9 +74,11 @@ integral over some `(0, s]` (`TauCeti.exists_setLIntegral_Ioc_multHaar_ne_zero`)
 with `t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
 (`TauCeti.integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm`), and integrable on all of `ℝ` if it
 vanishes outside `[a, b]`
-(`TauCeti.integrable_multHaar_of_support_subset_Icc_of_memLp_rpow_mul_norm`). The `p`-th power of an
-`Lᵖ(dt / t)` seminorm is an integral over `(0, ∞)`, with the weight `t ^ (a p - 1)` for
-`t ↦ t ^ a f(t)` (`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
+(`TauCeti.integrable_multHaar_of_support_subset_Icc_of_memLp_rpow_mul_norm`). Every compact subset
+of `(0, ∞)` has finite mass (`IsCompact.multHaar_lt_top`), so a function continuous on `(0, ∞)`
+with compact support there lies in every `Lᵖ(dt / t)` (`ContinuousOn.memLp_multHaar`). The
+`p`-th power of an `Lᵖ(dt / t)` seminorm is an integral over `(0, ∞)`, with the weight
+`t ^ (a p - 1)` for `t ↦ t ^ a f(t)` (`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
 `TauCeti.eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral`), so bounds between such seminorms become
 bounds between weighted integrals (`TauCeti.setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le`).
 A right-continuous function on `(0, ∞)` has `dt / t`-essential supremum equal to its pointwise
@@ -175,6 +178,15 @@ theorem measurePreserving_exp_neg :
     MeasurePreserving (fun u : ℝ ↦ Real.exp (-u)) volume multHaar :=
   ⟨Real.measurable_exp.comp measurable_neg, map_volume_exp_neg⟩
 
+/-- The map `t ↦ -log t` is measure-preserving from `dt / t` to Lebesgue measure; it inverts
+`u ↦ e ^ (-u)` (`TauCeti.measurePreserving_exp_neg`) on `(0, ∞)`. -/
+theorem measurePreserving_neg_log :
+    MeasurePreserving (fun t : ℝ ↦ -Real.log t) multHaar volume := by
+  have hlog : Measurable fun t : ℝ ↦ -Real.log t := Real.measurable_log.neg
+  refine ⟨hlog, ?_⟩
+  rw [← map_volume_exp_neg, map_map hlog measurePreserving_exp_neg.measurable]
+  simp [Function.comp_def]
+
 /-- The substitution `t = e ^ u`: a lower integral against `dt / t` is the Lebesgue lower integral
 of the integrand composed with the exponential. -/
 theorem lintegral_multHaar_eq_lintegral_exp (g : ℝ → ℝ≥0∞) :
@@ -210,6 +222,30 @@ theorem multHaar_Icc {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
 theorem multHaar_Icc_lt_top {a : ℝ} (ha : 0 < a) (b : ℝ) : multHaar (Icc a b) < ⊤ :=
   (measure_mono (Icc_subset_Icc_right (le_max_left b a))).trans_lt
     (by rw [multHaar_Icc ha (le_max_right b a)]; exact ENNReal.ofReal_lt_top)
+
+/-- `dt / t` gives every compact subset of `(0, ∞)` finite mass. -/
+theorem _root_.IsCompact.multHaar_lt_top {K : Set ℝ} (hK : IsCompact K) (hK0 : K ⊆ Ioi 0) :
+    multHaar K < ⊤ := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp
+  obtain ⟨a, haK, ha⟩ := hK.exists_isLeast hne
+  obtain ⟨b, hb⟩ := hK.bddAbove
+  have hKab : K ⊆ Icc a b := fun _ ht ↦ ⟨ha ht, hb ht⟩
+  exact (measure_mono hKab).trans_lt (multHaar_Icc_lt_top (hK0 haK) b)
+
+/-- A function continuous on `(0, ∞)` whose support has compact closure inside `(0, ∞)` lies in
+every `Lᵖ(dt / t)`. -/
+theorem _root_.ContinuousOn.memLp_multHaar {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
+    (hf : ContinuousOn f (Ioi 0)) (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0)
+    (p : ℝ≥0∞) : MemLp f p multHaar := by
+  have hcont : Continuous f := hf.continuous_of_tsupport_subset isOpen_Ioi hs
+  obtain ⟨C, hC⟩ := hcont.bounded_above_of_compact_support hc
+  have : IsFiniteMeasure (multHaar.restrict (tsupport f)) :=
+    isFiniteMeasure_restrict.2 (hc.isCompact.multHaar_lt_top hs).ne
+  have h : MemLp f p (multHaar.restrict (tsupport f)) :=
+    .of_bound hcont.aestronglyMeasurable C (ae_of_all _ hC)
+  rwa [← memLp_indicator_iff_restrict (isClosed_tsupport f).measurableSet.nullMeasurableSet,
+    Set.indicator_eq_self.2 (subset_tsupport f)] at h
 
 /-- For `1 ≤ p` and an interval `[a, b]` with `0 < a`, a function `f` that is a.e. strongly
 measurable on `[a, b]` and whose power-weighted norm `t ^ c ‖f t‖` is in `L^p(dt / t)` on `[a, b]`
