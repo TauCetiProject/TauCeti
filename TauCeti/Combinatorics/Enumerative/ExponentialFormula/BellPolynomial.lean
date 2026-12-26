@@ -204,9 +204,12 @@ theorem isWeightedHomogeneous_partialBell (n k : ℕ) :
 theorem eval_partialBell_mul_pow (a b : R) (x : ℕ → R) (n k : ℕ) :
     eval (fun i ↦ a * b ^ i * x i) (partialBell R n k) =
       a ^ k * b ^ n * eval x (partialBell R n k) := by
-  simp_rw [mul_assoc]
-  exact ((isHomogeneous_partialBell R n k).eval_smul a (fun i ↦ b ^ i * x i)).trans
-    (congrArg (a ^ k * ·) ((isWeightedHomogeneous_partialBell R n k).aeval_pow_mul b x))
+  have hs : (fun i ↦ a * b ^ i * x i) = a • fun i ↦ b ^ i * x i := by
+    funext i
+    simp [mul_assoc]
+  have hw := (isWeightedHomogeneous_partialBell R n k).aeval_pow_mul b x
+  simp only [aeval_eq_eval] at hw
+  rw [hs, (isHomogeneous_partialBell R n k).eval_smul, hw, mul_assoc]
 
 /-- **The recurrence** (Charalambides, Theorem 11.2(b), (11.11), pp. 414–415):
 `B_{n+1,k+1} = ∑ᵣ (n choose r) x_{r+1} B_{n-r,k}`; here `r + 1` is the size of the block containing
