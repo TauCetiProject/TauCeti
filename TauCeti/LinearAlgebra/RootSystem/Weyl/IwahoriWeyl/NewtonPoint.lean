@@ -56,7 +56,8 @@ fixed by that element.
 * `RootPairing.newtonPoint_map_eq_baseChange_coweightEquiv_symm`: the Newton point of `σ w`, for
   conjugation `σ` by an automorphism of `P`.
 * `RootPairing.root'_newtonPoint` and `RootPairing.root'_indexEquiv_symm_newtonPoint`: the values of
-  the roots on the Newton point, and their invariance under `w` followed by Frobenius.
+  the roots on the Newton point, and their invariance under `w δ`, the automorphism `δ` followed by
+  the finite part of `w`, if `σ` is conjugation by `δ`.
 * `RootPairing.Base.dominantNewtonPoint_eq_tmul`: the dominant Newton point is `x⁺ / n`.
 * `RootPairing.Base.dominantNewtonPoint_mul_mul_inv`: invariance under `σ`-conjugation by periodic
   elements.
