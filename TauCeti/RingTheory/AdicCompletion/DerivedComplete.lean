@@ -57,7 +57,7 @@ multiplication by `f X - 1`, so all `Extⁿ_A(A[1/f], N)` vanish exactly when th
 
 The same resolution shows that an arbitrary object `M` of `D(A)`, with no boundedness assumption,
 is derived `I`-complete if and only if every cohomology module `Hⁿ(M)` is a derived `I`-complete
-module (`TauCeti.derivedComplete_iff_isDerivedComplete_homology`, Stacks, Tag 091T): maps from
+module (`TauCeti.derivedComplete_iff_isDerivedComplete_homology`, Stacks, Tag 091U): maps from
 `A[X]` placed in degree zero to `M⟦n⟧` are maps `A[X] → Hⁿ(M)`, since `A[X]` is projective
 (`DerivedCategory.homologyFunctor_map_bijective_of_projective`), so `RHom_A(A[1/f], M) = 0`
 exactly when the telescope map of `f` is bijective on every `Hⁿ(M)`
@@ -96,9 +96,9 @@ The proof that these elements form an ideal uses two short exact sequences of `A
 
 ## References
 
-* [Stacks Project, Section 15.93, *Derived completion*](https://stacks.math.columbia.edu/tag/091N),
-  Lemma 15.93.1 (Tag 091P), Lemma 15.93.2 (Tag 091Q), Definition 15.93.4 (Tag 091S) and
-  Proposition 15.93.5 (Tag 091T).
+* [Stacks Project, Section 15.94, *Derived completion*](https://stacks.math.columbia.edu/tag/091N),
+  Lemma 15.94.1 (Tag 091P), Lemma 15.94.2 (Tag 091Q), Definition 15.94.4 (Tag 091S) and
+  Lemma 15.94.6(2) (Tag 091U).
 -/
 
 public section
@@ -496,7 +496,7 @@ theorem mem_derivedCompleteIdeal_iff_bijective_telescope {f : A} :
   rw [mem_derivedCompleteIdeal, h]
   exact forall_congr' fun n ↦ bijective_awayPresentation_f_comp_iff f _
 
-/-- **Derived completeness is detected on cohomology** (Stacks, Proposition 15.93.5, Tag 091T).
+/-- **Derived completeness is detected on cohomology** (Stacks, Lemma 15.94.6(2), Tag 091U).
 An object `M` of `D(A)`, with no boundedness assumption, is derived `I`-complete if and only if
 every cohomology module `Hⁿ(M)` is a derived `I`-complete module. -/
 theorem derivedComplete_iff_isDerivedComplete_homology {I : Ideal A} :
