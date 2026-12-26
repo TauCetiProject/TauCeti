@@ -49,6 +49,8 @@ future of the exploration is independent of the edges at the processed vertices.
 
 * `SimpleGraph.card_processed_explorationState`: up to the final step, `k` vertices are processed
   after `k` steps.
+* `SimpleGraph.mem_processed_union_waiting_explorationState_of_adj`: the neighbours of a processed
+  vertex are processed or waiting.
 * `SimpleGraph.existsUnique_current_explorationState_eq_singleton`: every vertex is current at
   exactly one step.
 * `SimpleGraph.explorationState_of_le`: the exploration is constant after `Fintype.card V`
@@ -402,6 +404,18 @@ theorem monotone_processed_union_waiting_explorationState :
     Monotone fun k ↦ (G.explorationState k).processed ∪ (G.explorationState k).waiting :=
   monotone_nat_of_le_succ fun k ↦ (G.explorationState k).processed_union_waiting_subset_step G
 
+/-- The neighbours of a processed vertex have been discovered: they are processed or waiting. -/
+theorem mem_processed_union_waiting_explorationState_of_adj {k : ℕ} {u v : V}
+    (hu : u ∈ (G.explorationState k).processed) (huv : G.Adj u v) :
+    v ∈ (G.explorationState k).processed ∪ (G.explorationState k).waiting := by
+  obtain ⟨i, hi, hui⟩ := G.mem_processed_explorationState_iff.1 hu
+  refine G.monotone_processed_union_waiting_explorationState (Nat.succ_le_of_lt hi) ?_
+  simp only [Nat.succ_eq_add_one, explorationState_succ, ExplorationState.step_processed,
+    ExplorationState.step_waiting, mem_union, mem_sdiff]
+  by_cases hd : v ∈ (G.explorationState i).unseen
+  · exact Or.inr (Or.inr (ExplorationState.mem_discoveries.2 ⟨hd, u, hui, huv⟩))
+  · grind [ExplorationState.mem_unseen]
+
 /-- The current vertex is not yet processed. -/
 theorem disjoint_current_processed_explorationState (k : ℕ) :
     Disjoint (G.explorationState k).current (G.explorationState k).processed :=
@@ -527,6 +541,16 @@ theorem waiting_explorationState_eq_empty_iff {k : ℕ} (hk : k ≤ Fintype.card
 theorem isExplorationBoundary_card : G.IsExplorationBoundary (Fintype.card V) :=
   (G.waiting_explorationState_eq_empty_iff le_rfl).1 (G.waiting_explorationState_of_le le_rfl)
 
+variable {G} in
+/-- No boundary comes after the final step `Fintype.card V`, since the walk is constant from
+there on. -/
+theorem IsExplorationBoundary.le_card {k : ℕ} (hk : G.IsExplorationBoundary k) :
+    k ≤ Fintype.card V := by
+  by_contra! h
+  rcases hk with hk | hk
+  · omega
+  · exact (hk _ h).ne (G.explorationWalk_of_le h.le)
+
 /-- Before every vertex is processed, the number of waiting vertices after step `k + 1` is one
 more than the height of the exploration walk above its minimum over the first `k + 1` times. -/
 theorem card_waiting_explorationState_succ {k : ℕ} (hk : k < Fintype.card V) :
@@ -545,12 +569,7 @@ theorem explorationWalk_succ_of_isExplorationBoundary {k : ℕ}
     (h : G.IsExplorationBoundary (k + 1)) :
     G.explorationWalk (k + 1) =
       (range (k + 1)).inf' nonempty_range_add_one G.explorationWalk - 1 := by
-  -- After the final step the walk is constant, so there is no further boundary.
-  have hk : k < Fintype.card V := by
-    by_contra hk
-    rcases h with h | h
-    · omega
-    · exact (h _ (by omega)).ne (G.explorationWalk_of_le (by omega))
+  have hk : k < Fintype.card V := h.le_card
   have := G.card_waiting_explorationState_succ hk
   rw [(G.waiting_explorationState_eq_empty_iff hk).2 h, card_empty] at this
   omega

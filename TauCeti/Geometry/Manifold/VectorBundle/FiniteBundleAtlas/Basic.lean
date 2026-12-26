@@ -85,6 +85,12 @@ closed upper half-plane are read in `ℂ` in
 * `TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom`: the chart domains of a finite
   bundle atlas of a Hausdorff manifold, or of any family of its charts still covering it, have a
   shrinking.
+* `TauCeti.FiniteBundleAtlas.compactSpace_closure_image`: the closures of the chart images are
+  compact spaces.
+* `TauCeti.FiniteBundleAtlas.continuousOn_coord_target_inter_preimage_baseSet`: the chart
+  expression of a continuous section is continuous on the part of the chart target over which the
+  bundle is trivialized; in particular on the chart image
+  (`TauCeti.FiniteBundleAtlas.continuousOn_coord`).
 * `TauCeti.FiniteBundleAtlas.eq_of_forall_eqOn_coord`: a section is determined by its chart
   expressions on the chart images.
 * `TauCeti.FiniteBundleAtlas.coord_eq_coordChange`: coordinates in two charts differ by the
@@ -415,14 +421,6 @@ theorem continuousOn_transition (i i' : Fin A.n) :
     (A.overlap_subset_image i i')) fun _ hy ↦
       A.dom_subset_chart_source i (A.symm_mem_dom_of_mem_overlap hy).1
 
-/-- The chart expression in chart `i` of a continuous section is continuous on `A.image i`. -/
-theorem continuousOn_coord {s : ∀ x, V x} (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x))
-    (i : Fin A.n) : ContinuousOn (A.coord i s) (A.image i) := by
-  refine (continuous_snd.comp_continuousOn ((A.triv i).continuousOn.comp
-    (hs.comp_continuousOn (A.continuousOn_chart_symm i)) fun y hy ↦ ?_)).congr fun y _ ↦
-      A.coord_def i s y
-  exact (A.triv i).mem_source.2 (A.dom_subset_baseSet i (A.symm_mem_dom hy))
-
 /-- The image under chart `i` of the closure of its domain is a compact set. -/
 theorem isCompact_chart_image_closure_dom (i : Fin A.n) :
     IsCompact (A.chart i '' closure (A.dom i)) :=
@@ -483,6 +481,21 @@ theorem image_subset_target_inter_preimage_baseSet (i : Fin A.n) :
     (A.image i : Set E) ⊆ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet :=
   (A.image_subset_chart_image_closure_dom i).trans (A.chart_image_closure_dom_subset i)
 
+/-- The chart expression in chart `i` of a continuous section is continuous on the part of the
+target of chart `i` over which the bundle is trivialized. -/
+theorem continuousOn_coord_target_inter_preimage_baseSet {s : ∀ x, V x}
+    (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) (i : Fin A.n) :
+    ContinuousOn (A.coord i s) ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :=
+  (continuous_snd.comp_continuousOn ((A.triv i).continuousOn.comp
+    (hs.comp_continuousOn ((A.chart i).continuousOn_symm.mono inter_subset_left))
+      fun _ hy ↦ (A.triv i).mem_source.2 hy.2)).congr fun y _ ↦ A.coord_def i s y
+
+/-- The chart expression in chart `i` of a continuous section is continuous on `A.image i`. -/
+theorem continuousOn_coord {s : ∀ x, V x} (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x))
+    (i : Fin A.n) : ContinuousOn (A.coord i s) (A.image i) :=
+  (A.continuousOn_coord_target_inter_preimage_baseSet hs i).mono
+    (A.image_subset_target_inter_preimage_baseSet i)
+
 /-- Every point of the domain of chart `i` is read in chart `i` inside the chart image. -/
 theorem dom_subset_dom_inter_preimage_image (i : Fin A.n) :
     A.dom i ⊆ A.dom i ∩ A.chart i ⁻¹' A.image i :=
@@ -512,6 +525,11 @@ theorem isCompact_closure_image [T2Space E] (i : Fin A.n) :
     IsCompact (closure (A.image i : Set E)) :=
   (A.isCompact_chart_image_closure_dom i).closure_of_subset
     (A.image_subset_chart_image_closure_dom i)
+
+/-- The closure of a chart image is a compact space. -/
+instance compactSpace_closure_image [T2Space E] (i : Fin A.n) :
+    CompactSpace (closure (A.image i : Set E)) :=
+  isCompact_iff_compactSpace.1 (A.isCompact_closure_image i)
 
 /-- The closure of the image of chart `i` lies in the chart target. -/
 theorem closure_image_subset_target [T2Space E] (i : Fin A.n) :
@@ -550,6 +568,17 @@ variable (A h) in
 theorem image_ofBaseSet_subset (i : Fin A.n) :
     ((A.ofBaseSet h).image i : Set E) ⊆ A.image i :=
   SetLike.coe_subset_coe.2 (image_ofBaseSet i).le
+
+variable (A) in
+/-- If the closures of the chart domains of `A` lie in the base sets of the preferred
+trivializations of `V'`, then chart `i` sends the points of the closure of its image back into the
+base set of the preferred trivialization of `V'` at its centre. -/
+theorem symm_mem_baseSet_trivializationAt_of_mem_closure_image [T2Space E]
+    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F' V' (A.center i)).baseSet) {i : Fin A.n}
+    {y : E} (hy : y ∈ closure (A.image i : Set E)) :
+    (A.chart i).symm y ∈ (trivializationAt F' V' (A.center i)).baseSet := by
+  rw [← image_ofBaseSet (h := h) i] at hy
+  exact ((A.ofBaseSet h).closure_image_subset_target_inter_preimage_baseSet i hy).2
 
 @[simp]
 theorem overlap_ofBaseSet (i i' : Fin A.n) : (A.ofBaseSet h).overlap i i' = A.overlap i i' :=

@@ -354,10 +354,8 @@ theorem hamiltonianTorusData_residualTorus
     ⟨Multiplicative.ofAdd θ, by
       rw [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, Function.comp_apply, toAdd_ofAdd,
         hθ, ofAdd_toAdd]⟩
-  refine ⟨SmoothTwoForm.IsEquivariantMomentMap.of_comp_monoidHom φ hφ.mdifferentiableAt hsmul hφs
-    (by rw [hdφ]; exact hβ) (by rw [hdφ]; exact hT.toIsEquivariantMomentMap), fun q ↦ ?_⟩
-  obtain ⟨g, rfl⟩ := hφs q
-  simpa only [hsmul] using hT.mpullback_smul g
+  exact SmoothTwoForm.HamiltonianTorusData.of_comp_monoidHom φ hφ.mdifferentiableAt hsmul hφs
+    (by rw [hdφ]; exact hβ) (by rw [hdφ]; exact hT)
 
 end IsDelzant
 

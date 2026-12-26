@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.FrameIndex
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.AsymptoticLoop
 import TauCeti.Analysis.ODE.DysonSeries.Path
+import TauCeti.Geometry.Symplectic.Complex.ImInner.Propagator
 
 /-!
 # The index of a pair of pants in a symplectic manifold in terms of capped ends
@@ -82,18 +83,6 @@ local notation "𝕀" => unitInterval
 attribute [local instance] InnerProductSpace.complexToReal
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
-
-/-- The propagator of a continuous path of infinitesimally symplectic maps for `Im ⟪·, ·⟫`
-preserves `Im ⟪·, ·⟫`. -/
-private theorem imInnerSymplecticForm_propagatorPath_apply {S : ℝ → F →L[ℝ] F} (hS : Continuous S)
-    (hSω : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) (t : 𝕀) (v w : F) :
-    imInnerSymplecticForm F (propagatorPath hS t v) (propagatorPath hS t w) =
-      imInnerSymplecticForm F v w := by
-  have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
-  rw [propagatorPath_apply]
-  exact apply_dysonSeriesLeft_apply_dysonSeriesLeft hS
-    (imInnerSymplecticForm F).toBilinForm.toContinuousBilinearMap
-    (fun t v w ↦ by simpa [imInnerSymplecticForm_apply] using hSω t v w) t v w
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}

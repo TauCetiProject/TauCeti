@@ -49,6 +49,8 @@ with `D_i(k) U i k = c_i U (i + 1) k` for scalars `c_i`.
   `TauCeti.AlgebraicGeometry.exists_standardChainSchemeHomOfRows_eq_of_range_subset`: in quotient
   rank one, the points lying over given charts of the Grassmannians are those given by rows with
   units, or equivalently with ones, at the corresponding entries.
+* `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfRows_left_π_apply_mem_iff`: the same for the
+  image of a single point of `Spec A`.
 -/
 
 public section
@@ -231,6 +233,29 @@ theorem range_standardChainSchemeHomOfRows_left_π_subset_iff {U : Fin r → Fin
     Module.Grassmannian.range_toSchemeHom_subset_range_chartι_iff,
     Module.Grassmannian.ofColumns_mem_chart_iff, Matrix.isUnit_iff_isUnit_det]
   simp
+
+/-- For a point given by rows `U` over `A`, the image of `p ∈ Spec A` lies over the chart of the
+`i`th Grassmannian at the basis vector `k` exactly when the entry `U i k` does not vanish at
+`p`. -/
+theorem standardChainSchemeHomOfRows_left_π_apply_mem_iff {U : Fin r → Fin h → A}
+    {hU : ∀ i, Ideal.span (Set.range (U i)) = ⊤} {hc} {i : Fin r} {k : Fin h}
+    (p : Spec (.of A)) :
+    transitionSchemeπ O (Fin h → O) (fun _ ↦ 1) (finRotate r) id
+        (standardChainTransition O π a) i
+          ((standardChainSchemeHomOfRows π (a := a) U hU hc).left p) ∈
+        (chartι O fun _ : Fin 1 ↦ (Pi.single k 1 : Fin h → O)).opensRange ↔
+      U i k ∉ p.asIdeal := by
+  rw [← Scheme.Hom.comp_apply, standardChainSchemeHomOfRows_left_π]
+  have : p.asIdeal.IsPrime := p.isPrime
+  let f : A →ₐ[O] p.asIdeal.ResidueField := IsScalarTower.toAlgHom O _ _
+  obtain ⟨x, hx⟩ : ∃ x, Spec.map (CommRingCat.ofHom (f : A →+* p.asIdeal.ResidueField)) x = p :=
+    (PrimeSpectrum.residueField_comap p).ge rfl
+  conv_lhs => rw [← hx]
+  rw [← Scheme.Hom.comp_apply, ← Module.Grassmannian.toSchemeHom_map,
+    Module.Grassmannian.toSchemeHom_apply_mem_opensRange_chartι_iff,
+    Module.Grassmannian.map_ofColumns, Module.Grassmannian.ofColumns_mem_chart_iff,
+    Matrix.isUnit_iff_isUnit_det]
+  simp [f]
 
 /-- A point of the incidence scheme in quotient rank one whose `i`th projection lands in the chart
 at the basis vector `κ i`, for every `i`, is given by rows with `κ i`th entries `1`. -/
