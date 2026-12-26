@@ -173,12 +173,9 @@ theorem of_isLocalizedModule_of_faithfullyFlat_quotSMulTop (g : M →ₗ[R] Mₓ
     rwa [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ] at this
   · -- The maximal ideal `𝔪` avoids the powers of `x`, so it extends to a proper ideal of
     -- `R[1/x]`, whose extension to `M[1/x]` would be everything.
-    have hdisj : Disjoint (Submonoid.powers x : Set R) 𝔪 := by
-      refine Set.disjoint_left.mpr ?_
-      rintro _ ⟨n, rfl⟩ hn
-      exact hx (h𝔪.isPrime.mem_of_pow_mem n hn)
-    have hne := (IsLocalization.isPrime_of_isPrime_disjoint (.powers x) Rₓ 𝔪 h𝔪.isPrime
-      hdisj).ne_top
+    have hne : 𝔪.map (algebraMap R Rₓ) ≠ ⊤ :=
+      (IsLocalization.map_algebraMap_ne_top_iff_disjoint (.powers x) Rₓ 𝔪).mpr
+        ((Ideal.disjoint_powers_iff_notMem_of_isPrime x).mpr hx)
     refine (iff_flat_and_proper_ideal Rₓ Mₓ).mp ‹_› |>.2 _ hne ?_
     -- Localizing `𝔪 • M = M` gives `𝔪 Rₓ • Mₓ = Mₓ`.
     have := Submodule.localized'_smul Rₓ (.powers x) g ⊤ 𝔪
