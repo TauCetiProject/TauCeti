@@ -83,7 +83,8 @@ theorem ofReal_mul_eVariationOn_eq_lintegral (γ : α → E) (s : Set α) :
     · rw [lintegral_finsetSum _ (by intros; fun_prop), Finset.mul_sum]
       exact Finset.sum_congr rfl fun _ _ ↦ lintegral_edist_inner _ _
   simp_rw [eVariationOn.eq_iSup_finset _ s]
-  rw [ENNReal.mul_iSup, lintegral_iSup_directed_of_continuous (fun p ↦ (hfin p).1) hd]
+  rw [ENNReal.mul_iSup, lintegral_iSup_directed_of_lowerSemicontinuous
+    (fun p ↦ (hfin p).1.lowerSemicontinuous) hd]
   exact iSup_congr fun p ↦ (hfin p).2.symm
 
 /-- Twice the mean width of a closed curve's trace is at most its variation times the mean
