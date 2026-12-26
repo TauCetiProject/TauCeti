@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.Basic
+import Mathlib.Order.Preorder.Finite
 import TauCeti.Topology.Connected.Basic
 
 /-!
@@ -24,8 +25,11 @@ described.
 One direction needs no openness: the members reached by a chain from a member containing `x` lie
 in the component of `x` (`TauCeti.subset_connectedComponentIn_biUnion_of_reflTransGen`).
 
-The statements and proofs, except `TauCeti.connectedComponentIn_biUnion_eq`, are adapted from the
-unmerged Tau Ceti pull request 62474 by the GitHub user blakeyoung1983.
+When the union is connected and the cover finite, one can build up the union by adjoining
+one overlapping member at a time (`IsConnected.induction_on_finite_iUnion`).
+
+The component characterizations, except `TauCeti.connectedComponentIn_biUnion_eq`, are adapted from
+the unmerged Tau Ceti pull request 62474 by the GitHub user blakeyoung1983.
 -/
 
 public section
@@ -98,3 +102,35 @@ theorem connectedComponentIn_biUnion_eq (hso : ∀ i ∈ t, IsOpen (s i))
   exacts [hi, hj]
 
 end TauCeti
+
+/-- Induction on a connected union of finitely many open sets. Starting with one member,
+one may adjoin a member at a time provided it overlaps the current union.
+Individual members need not be connected. -/
+theorem IsConnected.induction_on_finite_iUnion {α ι : Type*} [TopologicalSpace α]
+    [Finite ι] {U : ι → Set α} (hc : IsConnected (⋃ i, U i)) (ho : ∀ i, IsOpen (U i))
+    (P : Set α → Prop) (single : ∀ i, P (U i))
+    (step : ∀ V, IsOpen V → V ⊆ ⋃ i, U i → P V → ∀ i, (V ∩ U i).Nonempty → P (V ∪ U i)) :
+    P (⋃ i, U i) := by
+  obtain ⟨x, hx⟩ := hc.nonempty
+  obtain ⟨i, hi⟩ := mem_iUnion.mp hx
+  let S := {s : Set ι | i ∈ s ∧ P (⋃ j ∈ s, U j)}
+  obtain ⟨s, ⟨his, hs⟩, hmax⟩ := (Set.toFinite S).exists_maximal ⟨{i}, by simp [S, single]⟩
+  have hsub : (⋃ j ∈ s, U j) ⊆ ⋃ i, U i :=
+    iUnion₂_subset fun j _ ↦ subset_iUnion U j
+  have next_mem {j k} (hj : j ∈ s) (hjk : (U j ∩ U k).Nonempty) : k ∈ s := by
+    obtain ⟨y, hyj, hyk⟩ := hjk
+    have h : insert k s ∈ S := by
+      refine ⟨mem_insert_of_mem _ his, ?_⟩
+      rw [biUnion_insert, union_comm]
+      exact step _ (isOpen_iUnion fun l ↦ isOpen_iUnion fun _ ↦ ho l) hsub hs k
+        ⟨y, mem_iUnion₂.mpr ⟨j, hj, hyj⟩, hyk⟩
+    exact hmax h (subset_insert _ _) (mem_insert _ _)
+  suffices (⋃ j ∈ s, U j) = ⋃ i, U i by rwa [← this]
+  refine Subset.antisymm hsub fun y hy ↦ ?_
+  obtain ⟨j, hj⟩ := mem_iUnion.mp hy
+  refine mem_iUnion₂.mpr ⟨j, ?_, hj⟩
+  have hchain := hc.isPreconnected.transGen_of_iUnion ho i j ⟨x, hi⟩ ⟨y, hj⟩
+  clear hj
+  induction hchain with
+  | single h => exact next_mem his h
+  | tail _ h ih => exact next_mem ih h
