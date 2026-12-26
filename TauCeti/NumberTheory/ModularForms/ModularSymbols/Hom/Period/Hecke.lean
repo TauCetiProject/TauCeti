@@ -92,9 +92,8 @@ variable {N w : ℕ} {k : ℤ}
 variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsArithmetic] {F : Type*} [FunLike F ℍ ℂ]
   [CuspFormClass F 𝒢 k] (f : F) (hk : k = w + 2)
 
-/-- **The transport identity, pointwise**: the value at `v` of `(ψ_f ∣ δ)({b} - {a})` is
-`2πi ∫_{δa}^{δb} f(z) (P ∣ adj δ)(z, 1) dz` with `P = (v₀X + v₁Y)ʷ`, which is
-`2πi ∫_a^b (f ∣[k] δ)(z) (z v₀ + v₁)ʷ dz` by the substitution `z ↦ δ z`. -/
+/-- The value at `v` of `(ψ_f ∣ δ)({b} - {a})` as a period of `f` between the moved cusps: it is
+`2πi ∫_{δa}^{δb} f(z) (P ∣ adj δ)(z, 1) dz` with `P = (v₀X + v₁Y)ʷ`. -/
 private theorem eval_slash_rawPeriodSymbol_divisor {δ : Sigma0 N} (a b : OnePoint ℚ)
     (v : Fin 2 → ℂ) :
     eval v (slash (vkSigma0Rep ℂ N w) δ (rawPeriodSymbol f hk) (divisor ℤ a b) :
@@ -126,18 +125,11 @@ theorem rawPeriodSymbol_eq_slashSum {𝒢' : Subgroup (GL (Fin 2) ℝ)} [𝒢'.I
     {δ : ι → Sigma0 N} (hδ : ∀ i, 0 < (δ i : Matrix (Fin 2) (Fin 2) ℤ).det)
     (hf' : ⇑f' = ∑ i, ⇑f ∣[k] Sigma0.toGL N (δ i)) :
     rawPeriodSymbol f' hk = slashSum (vkSigma0Rep ℂ N w) δ (rawPeriodSymbol f hk) := by
-  refine addMonoidHom_ext_unimodular fun γ ↦ Subtype.ext <| MvPolynomial.funext fun v ↦ ?_
-  -- the unimodular divisor of `γ` is the path from `(γ S) • 0` to `(γ S) • ∞`
-  set g : GL (Fin 2) ℚ := mapGL ℚ (γ * ModularGroup.S) with hg
-  have hg0 : g • ((0 : ℚ) : OnePoint ℚ) = mapGL ℚ γ • ∞ := by
-    rw [hg, map_mul, mul_smul, mapGL_S_smul_zero]
-  have hginf : g • (∞ : OnePoint ℚ) = mapGL ℚ γ • ((0 : ℚ) : OnePoint ℚ) := by
-    rw [hg, map_mul, mul_smul, mapGL_S_smul_infty]
-  rw [unimodularDivisor_def, slashSum_apply, sum_apply, Submodule.coe_sum,
-    map_sum, eval_rawPeriodSymbol_divisor, ← periodIntegrand_linearFormPow, hf', ← hg0, ← hginf,
-    cuspIntegral_periodIntegrand_sum_slash f hk _ _ (fun i ↦ Sigma0.coe_toGL (δ i))
-      (fun i ↦ Sigma0.det_toGL_pos (hδ i)), hg0, hginf, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ (eval_slash_rawPeriodSymbol_divisor f hk _ _ v).symm
+  refine addMonoidHom_ext_divisor fun a b ↦ Subtype.ext <| MvPolynomial.funext fun v ↦ ?_
+  rw [slashSum_apply, sum_apply, Submodule.coe_sum, map_sum, eval_rawPeriodSymbol_divisor,
+    ← periodIntegrand_linearFormPow, hf', cuspIntegral_periodIntegrand_sum_slash f hk _ _
+      (fun i _ ↦ Sigma0.coe_toGL (δ i)) (fun i _ ↦ Sigma0.det_toGL_pos (hδ i)), Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ (eval_slash_rawPeriodSymbol_divisor f hk a b v).symm
 
 /-- **The transport identity** `ψ_{f ∣ δ} = ψ_f ∣ δ`: for `δ ∈ Σ₀(N)` of positive determinant,
 if `f' = f ∣[k] δ`, then `ψ_{f'}(D) = ψ_f(δ D) ∣ δ` for every `D ∈ Δ₀`. -/

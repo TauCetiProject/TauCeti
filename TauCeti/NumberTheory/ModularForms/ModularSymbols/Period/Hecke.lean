@@ -86,7 +86,8 @@ theorem periodMap_heckeSlashCuspFormEnd {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteInd
   simp only [LinearMap.comp_apply, ← symbol_apply, periodMap_symbol, heckeSymbol_symbol, map_sum,
     coe_heckeSlashCuspFormEnd, heckeSlashSum_def]
   -- each summand is the substitution `z ↦ aᵥ z`
-  exact cuspIntegral_periodIntegrand_sum_slash f hk P _ hA hpos _
+  exact cuspIntegral_periodIntegrand_sum_slash f hk P _ (fun v _ ↦ hA v)
+    (fun v _ ↦ hpos v) _ _
 
 /-- **Hecke equivariance of the period map for `T_n`.** At level `Γ₁(N)`, the period map
 intertwines the Hecke operator `T_n` on cusp forms of weight `w + 2` with the transpose of the
