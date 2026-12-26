@@ -41,14 +41,11 @@ theorem injective_comp_mkQuotient_identityComponent
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := F))).hom := by
   let C := identityComponent F
   have hloc := isLocalization_away_identityComponent F
-  have hflat : (algebraMap F C).Flat := RingHom.flat_algebraMap_iff.mpr
-    (IsLocalization.flat C (.powers (PrimeSpectrum.connectedComponentIdempotent (R := F)
-      (Bialgebra.augmentationPoint k F))))
   let _ := (p.hom : D →+* F).toAlgebra
-  let _ := ((algebraMap F C).comp (p.hom : D →+* F)).toAlgebra
-  have : Module.Flat D C := by
-    rw [← RingHom.flat_algebraMap_iff, RingHom.algebraMap_toAlgebra]
-    exact .comp (p.faithfullyFlat_of_injective hp).flat hflat
+  have : Module.Flat D F := RingHom.flat_algebraMap_iff.mp (p.faithfullyFlat_of_injective hp).flat
+  have : Module.Flat F C := IsLocalization.flat C (.powers
+    (PrimeSpectrum.connectedComponentIdempotent (R := F) (Bialgebra.augmentationPoint k F)))
+  have : Module.Flat D C := .trans D F C
   have : Nontrivial C :=
     (connectedSpace_identityComponent F).toNonempty.elim fun x ↦
       x.nontrivial
@@ -57,7 +54,7 @@ theorem injective_comp_mkQuotient_identityComponent
   have hmap (d : D) : (p ≫ CommHopfAlgCat.mkQuotient F.obj
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := F))).hom d = algebraMap D C d := by
     rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.mkQuotient_apply,
-      Ideal.Quotient.mkₐ_eq_mk, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
+      Ideal.Quotient.mkₐ_eq_mk, IsScalarTower.algebraMap_apply D F C, RingHom.algebraMap_toAlgebra,
       Ideal.Quotient.algebraMap_eq, RingHom.coe_coe]
   rw [funext hmap]
   exact h.to_faithfulSMul.algebraMap_injective
