@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import TauCeti.LinearAlgebra.Eigenspace.Involution
-import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
