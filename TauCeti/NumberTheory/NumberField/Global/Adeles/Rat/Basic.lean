@@ -1,0 +1,80 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.NumberTheory.NumberField.AdeleRing
+
+/-!
+# The adele ring of `ℚ`
+
+The only infinite place of `ℚ` is real, so the adele ring of `ℚ` is the product of `ℝ` and the
+finite adele ring `𝔸_f`. The finite adeles are those of any Dedekind domain `R` with fraction field
+`ℚ`, for instance `ℤ` or `𝓞 ℚ`.
+
+## Main definitions
+
+* `NumberField.AdeleRing.ratRealComponent`: the real component `𝔸 → ℝ` for `ℚ`.
+* `NumberField.AdeleRing.ratEquiv`: the ring isomorphism `𝔸 ≃ ℝ × 𝔸_f` for `ℚ`.
+
+## Main results
+
+* `NumberField.AdeleRing.ratEquiv_algebraMap`: the isomorphism is diagonal on `ℚ`.
+-/
+
+public noncomputable section
+
+open IsDedekindDomain
+
+namespace NumberField.AdeleRing
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFractionRing R ℚ]
+
+/-- The real component of a rational adele, using the unique infinite place of `ℚ`. -/
+def ratRealComponent : AdeleRing R ℚ →+* ℝ :=
+  (InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).comp
+    ((Pi.evalRingHom (fun w : InfinitePlace ℚ ↦ w.Completion) Rat.infinitePlace).comp
+      (RingHom.fst _ _))
+
+/-- The real component is the real completion embedding at the unique infinite place. -/
+theorem ratRealComponent_apply (a : AdeleRing R ℚ) :
+    ratRealComponent a =
+      InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
+        (a.1 Rat.infinitePlace) :=
+  (rfl)
+
+/-- The adele ring of `ℚ` is `ℝ × 𝔸_f`, by the real component and the finite part: the only infinite
+place of `ℚ` is real. -/
+def ratEquiv : AdeleRing R ℚ ≃+* ℝ × FiniteAdeleRing R ℚ :=
+  RingEquiv.prodCongr
+    ((RingEquiv.piUnique _).trans
+      (InfinitePlace.Completion.ringEquivRealOfIsReal Rat.isReal_infinitePlace))
+    (RingEquiv.refl _)
+
+/-- The first coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the real component. -/
+@[simp]
+theorem ratEquiv_fst (x : AdeleRing R ℚ) : (ratEquiv x).1 = ratRealComponent x := by
+  have h (v : InfinitePlace ℚ) (hv : v.IsReal) :
+      InfinitePlace.Completion.extensionEmbeddingOfIsReal hv (x.1 v) = ratRealComponent x := by
+    obtain rfl : v = Rat.infinitePlace := Subsingleton.elim _ _
+    exact (ratRealComponent_apply x).symm
+  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_fst, RingEquiv.trans_apply,
+    InfinitePlace.Completion.ringEquivRealOfIsReal_apply, RingEquiv.piUnique_apply]
+  exact h default _
+
+/-- The second coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the finite part. -/
+@[simp]
+theorem ratEquiv_snd (x : AdeleRing R ℚ) : (ratEquiv x).2 = x.2 := by
+  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_snd, RingEquiv.refl_apply]
+
+/-- The isomorphism `𝔸 ≃ ℝ × 𝔸_f` is diagonal on `ℚ`. -/
+@[simp]
+theorem ratEquiv_algebraMap (q : ℚ) :
+    ratEquiv (algebraMap ℚ (AdeleRing R ℚ) q) =
+      ((q : ℝ), algebraMap ℚ (FiniteAdeleRing R ℚ) q) :=
+  Prod.ext (by rw [ratEquiv_fst, RingHom.map_rat_algebraMap, eq_ratCast])
+    (by rw [ratEquiv_snd, algebraMap_snd_def])
+
+end NumberField.AdeleRing
