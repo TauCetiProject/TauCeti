@@ -17,13 +17,20 @@ import TauCeti.Topology.Order.Cadlag
 # Processes of finite, integrable and locally integrable variation
 
 This file defines the classes of processes of finite variation used in the theory of
-semimartingales. For a filtration `𝓕` and a measure `P`, the usual classes are
+semimartingales. For a filtration `𝓕` and a measure `P`, the convention used here is
 
 * `𝒱`, the adapted processes of finite variation: `StronglyAdapted 𝓕 X ∧ HasFiniteVariation X`;
 * `𝒜`, the adapted processes of integrable variation:
   `StronglyAdapted 𝓕 X ∧ HasIntegrableVariation X P`;
 * `𝒜_loc`, the adapted processes of locally integrable variation:
   `StronglyAdapted 𝓕 X ∧ HasLocallyIntegrableVariation X 𝓕 P`.
+
+The variation of a path does not include its initial value, and none of these classes restricts that
+value. Unlike in Jacod and Shiryaev's book, `X ⊥` need not be `0`. It need not be integrable either,
+so the values of a process of integrable variation need not be integrable. The process
+`X - fun _ ↦ X ⊥`, which vanishes at `⊥`, is in the same class as `X`
+(`HasFiniteVariation.sub_bot`, `HasIntegrableVariation.sub_bot`,
+`HasLocallyIntegrableVariation.sub_bot`).
 
 Integrable variation bounds the expected total variation over the whole time set, not over each
 `[⊥, t]`. A process with integrable variation on each `[⊥, t]` has locally integrable variation
@@ -88,7 +95,8 @@ section Defs
 variable [TopologicalSpace E] [WeakPseudoEMetricSpace E] {𝓕 : Filtration ι mΩ} {X : ι → Ω → E}
 
 /-- A process has finite variation if all its paths are right-continuous and have locally bounded
-variation. Together with adaptedness, this defines the class `𝒱`. -/
+variation. The initial value is not required to be `0`. Together with adaptedness, this defines the
+class `𝒱`. -/
 structure HasFiniteVariation (X : ι → Ω → E) : Prop where
   /-- Every path is right-continuous. -/
   isRightContinuous : ∀ ω, IsRightContinuous (X · ω)
@@ -96,8 +104,8 @@ structure HasFiniteVariation (X : ι → Ω → E) : Prop where
   locallyBoundedVariationOn : ∀ ω, LocallyBoundedVariationOn (X · ω) univ
 
 /-- A process has integrable variation if it has finite variation and the expectation of its total
-variation over the whole time set is finite. Together with adaptedness, this defines the class
-`𝒜`. -/
+variation over the whole time set is finite. The variation does not include the initial value, which
+need be neither `0` nor integrable. Together with adaptedness, this defines the class `𝒜`. -/
 structure HasIntegrableVariation (X : ι → Ω → E) (P : Measure Ω := by volume_tac) : Prop where
   /-- A process of integrable variation has finite variation. -/
   hasFiniteVariation : HasFiniteVariation X
@@ -105,8 +113,8 @@ structure HasIntegrableVariation (X : ι → Ω → E) (P : Measure Ω := by vol
   lintegral_eVariationOn_lt_top : ∫⁻ ω, eVariationOn (X · ω) univ ∂P < ∞
 
 /-- A process has locally integrable variation if it has integrable variation locally, in the
-sense of `ProbabilityTheory.Locally`. Together with adaptedness, this defines the class
-`𝒜_loc`. -/
+sense of `ProbabilityTheory.Locally`. The initial value need be neither `0` nor integrable. Together
+with adaptedness, this defines the class `𝒜_loc`. -/
 def HasLocallyIntegrableVariation [OrderBot ι] [OrderTopology ι] [Zero E] (X : ι → Ω → E)
     (𝓕 : Filtration ι mΩ) (P : Measure Ω := by volume_tac) : Prop :=
   Locally (HasIntegrableVariation · P) 𝓕 X P

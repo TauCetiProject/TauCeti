@@ -10,7 +10,6 @@ public import TauCeti.Probability.Process.StopIndicator
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 import TauCeti.MeasureTheory.Function.BoundedVariation
-import TauCeti.Order.WithBot
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
@@ -144,21 +143,13 @@ theorem _root_.Monotone.variationProcess_eq_sub {X : ι → Ω → ℝ} (hX : Mo
 theorem variationProcess_stopIndicator [OrderBot ι] [Zero E] (τ : Ω → WithTop ι) (X : ι → Ω → E) :
     variationProcess (stopIndicator τ X) ⊥ = stopIndicator τ (variationProcess X ⊥) := by
   ext t ω
-  rcases eq_bot_or_bot_lt (τ ω) with h | h
-  · simp only [variationProcess_bot_apply, stopIndicator_apply_of_eq_bot h]
-    rw [(eVariationOn.eq_zero_iff _).2 fun _ _ _ _ ↦ edist_self _,
-      ENNReal.toReal_zero]
-  let φ (s : ι) : ι := (min (s : WithTop ι) (τ ω)).untopA
-  have hφ : Monotone φ := (τ ω).monotone_untopA_min_coe
-  have himage : φ '' Iic t = Iic (φ t) := by
-    refine hφ.image_Iic_subset.antisymm fun s hs ↦ ?_
-    have hs' := le_min_iff.1 ((WithTop.le_untopA_iff
-      (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _))).1 hs)
-    refine ⟨s, WithTop.coe_le_coe.1 hs'.1, ?_⟩
-    simp only [φ, min_eq_left hs'.2, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
-  simp only [stopIndicator_apply, h, ↓reduceIte, variationProcess_bot_apply]
-  rw [← himage, ← eVariationOn.comp_eq_of_monotoneOn (X · ω) φ (hφ.monotoneOn _)]
-  rfl
+  rw [variationProcess_bot_apply, eVariationOn_stopIndicator τ X ω (IsLowerSet.Iic t)]
+  rcases stopIndicator_path_cases τ (variationProcess X ⊥) ω with ⟨h, hp⟩ | ⟨h, hp⟩ | ⟨a, h, hp⟩ <;>
+    rw [congrFun hp t, h]
+  · rw [eVariationOn.subsingleton, ENNReal.toReal_zero, Pi.zero_apply]
+    exact subsingleton_singleton.anti fun s hs ↦ (by simpa using hs.2 : s = ⊥)
+  · simp [variationProcess_bot_apply]
+  · simp only [WithTop.coe_le_coe, Iic_def, Iic_inter_Iic, variationProcess_bot_apply]
 
 end VariationProcess
 
