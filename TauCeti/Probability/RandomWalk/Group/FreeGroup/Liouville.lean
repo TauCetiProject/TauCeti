@@ -33,8 +33,8 @@ constant, so the assumption on the rank cannot be dropped.
 
 * `TauCeti.not_hasLiouvilleProperty_multiplicativeWalk_freeWalkStep`: for `|α| ≥ 2` the simple
   random walk on `FreeGroup α` does not have the Liouville property.
-* `TauCeti.exists_measurableSet_invariants_markovChainLaw_freeWalkStep`: for `|α| ≥ 2` and every
-  start, some shift-invariant event has probability neither `0` nor `1`.
+* `TauCeti.exists_measurableSet_invariants_markovChainLaw_dirac_freeWalkStep_ne_zero_and_ne_one`:
+  for `|α| ≥ 2` and every start, some shift-invariant event has probability neither `0` nor `1`.
 
 ## References
 
@@ -73,7 +73,8 @@ theorem not_hasLiouvilleProperty_multiplicativeWalk_freeWalkStep :
 
 /-- For the simple random walk on a free group of rank at least two, started at any point, some
 shift-invariant event of path space has probability neither `0` nor `1`. -/
-theorem exists_measurableSet_invariants_markovChainLaw_freeWalkStep (x : FreeGroup α) :
+theorem exists_measurableSet_invariants_markovChainLaw_dirac_freeWalkStep_ne_zero_and_ne_one
+    (x : FreeGroup α) :
     ∃ A : Set (ℕ → FreeGroup α), MeasurableSet[MeasurableSpace.invariants (shift _)] A ∧
       markovChainLaw (dirac x) (multiplicativeWalk (freeWalkStep α)) A ≠ 0 ∧
       markovChainLaw (dirac x) (multiplicativeWalk (freeWalkStep α)) A ≠ 1 := by
