@@ -31,7 +31,7 @@ between power series over `R`.
 ## Main statements
 
 * `PowerSeries.appellPolynomial_eq_sum`: the explicit formula.
-* `PowerSeries.coeff_appellPolynomial`, `PowerSeries.eval_zero_appellPolynomial`: the coefficients
+* `PowerSeries.coeff_appellPolynomial`, `PowerSeries.appellPolynomial_eval_zero`: the coefficients
   and the value `n! fₙ` at `0`.
 * `PowerSeries.coeff_appellPolynomial_eq_eval_zero`,
   `PowerSeries.appellPolynomial_eq_sum_eval_zero`: the coefficients and the expansion in terms of
@@ -105,7 +105,7 @@ theorem coeff_appellPolynomial (f : R⟦X⟧) (n i : ℕ) :
 
 /-- The value at `0` of the `n`-th Appell polynomial of `f` is `n! fₙ`. -/
 @[simp]
-theorem eval_zero_appellPolynomial (f : R⟦X⟧) (n : ℕ) :
+theorem appellPolynomial_eval_zero (f : R⟦X⟧) (n : ℕ) :
     (f.appellPolynomial n).eval 0 = n ! * coeff n f := by
   simp [← Polynomial.coeff_zero_eq_eval_zero, coeff_appellPolynomial]
 
@@ -113,13 +113,13 @@ theorem eval_zero_appellPolynomial (f : R⟦X⟧) (n : ℕ) :
 theorem coeff_appellPolynomial_eq_eval_zero (f : R⟦X⟧) (n i : ℕ) :
     (f.appellPolynomial n).coeff i =
       if i ≤ n then (n.choose i : R) * (f.appellPolynomial (n - i)).eval 0 else 0 := by
-  rw [eval_zero_appellPolynomial, coeff_appellPolynomial, Nat.cast_mul, mul_assoc]
+  rw [appellPolynomial_eval_zero, coeff_appellPolynomial, Nat.cast_mul, mul_assoc]
 
 /-- The expansion of the Appell polynomials at `0`: `Pₙ = ∑_{k ≤ n} (n choose k) Pₖ(0) X^{n-k}`. -/
 theorem appellPolynomial_eq_sum_eval_zero (f : R⟦X⟧) (n : ℕ) :
     f.appellPolynomial n = ∑ k ∈ range (n + 1),
       Polynomial.C (n.choose k * (f.appellPolynomial k).eval 0) * Polynomial.X ^ (n - k) := by
-  simp only [eval_zero_appellPolynomial, appellPolynomial_eq_sum f n, Nat.cast_mul, mul_assoc]
+  simp only [appellPolynomial_eval_zero, appellPolynomial_eq_sum f n, Nat.cast_mul, mul_assoc]
 
 /-- The Appell polynomial of index `0` is the constant coefficient. -/
 @[simp]

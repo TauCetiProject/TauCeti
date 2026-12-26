@@ -204,7 +204,7 @@ theorem higherOrderEuler_generating_function (a x : K) :
 theorem higherOrderEuler_eval_zero (a : K) (n : ℕ) :
     (higherOrderEuler K a n).eval 0 =
       n ! * coeff n ((eulerZeroPowerSeries K).binomialPow a) := by
-  rw [higherOrderEuler_def, eval_zero_appellPolynomial]
+  rw [higherOrderEuler_def, appellPolynomial_eval_zero]
 
 /-- The coefficients of the Euler polynomials of order `a`, in terms of the values at `0`. -/
 theorem coeff_higherOrderEuler (a : K) (n i : ℕ) :

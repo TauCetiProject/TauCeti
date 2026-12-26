@@ -167,7 +167,7 @@ theorem higherOrderBernoulli_generating_function (a x : K) :
 theorem higherOrderBernoulli_eval_zero (a : K) (n : ℕ) :
     (higherOrderBernoulli K a n).eval 0 =
       n ! * coeff n ((bernoulliPowerSeries K).binomialPow a) := by
-  rw [higherOrderBernoulli_def, eval_zero_appellPolynomial]
+  rw [higherOrderBernoulli_def, appellPolynomial_eval_zero]
 
 /-- The expansion of the Bernoulli polynomials of order `a` at `0`:
 `B_n^{(a)} = ∑_{k ≤ n} (n choose k) B_k^{(a)}(0) X^{n-k}`. -/
