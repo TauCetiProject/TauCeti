@@ -29,6 +29,8 @@ On an open `U`, `cohomologyOnBaseChange` extends pullback to
 Mayer-Vietoris connecting maps. On the top open this recovers the whole-scheme map via
 `cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange`.
 
+If one global section spans, its pullback spans after surjective degree-zero base change.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition III.9.3 (flat base change).
@@ -345,6 +347,29 @@ theorem span_range_pullbackSections_of_surjective_cohomologyBaseChange_zero
   exact (range_sectionsPullbackExtend_app H M ⊤).symm.trans
     ((ModuleCat.epi_iff_range_eq_top _).mp
       (epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_zero H M h))
+
+/-- If `s` spans the global sections of `M` and degree-zero base change is surjective, every
+global section of the pullback is a scalar multiple of the pullback of `s`. -/
+theorem exists_eq_base_smul_pullbackSections_of_span_singleton_eq_top (M : X.Modules)
+    (h : Function.Surjective (cohomologyBaseChange H M 0)) {s : Γ(M, ⊤)}
+    (hs : Submodule.span R {s} = ⊤) (t : Γ((Scheme.Modules.pullback g).obj M, ⊤)) :
+    ∃ a : R', t = HSMul.hSMul (β := Γ((Scheme.Modules.pullback g).obj M, ⊤))
+      a (g.pullbackSections M ⊤ s) := by
+  have hsmul (a : R') := base_smul_globalSections_eq_baseRingToStructurePresheaf_smul
+    R' Y ((Scheme.Modules.pullback g).obj M) a (g.pullbackSections M ⊤ s)
+  let := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ ⊤)
+  have hspan : Submodule.span R' (Set.range (g.pullbackSections M ⊤)) ≤
+      Submodule.span R' {g.pullbackSections M ⊤ s} := by
+    rw [Submodule.span_le]
+    rintro _ ⟨x, rfl⟩
+    have hx : x ∈ Submodule.span R {s} := hs ▸ Submodule.mem_top
+    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hx
+    exact Submodule.mem_span_singleton.mpr
+      ⟨algebraMap R R' r,
+        ((pullbackSections_base_smul_of_commSq H M r s).trans (hsmul _)).symm⟩
+  rw [span_range_pullbackSections_of_surjective_cohomologyBaseChange_zero H M h] at hspan
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (hspan (x := t) Submodule.mem_top)
+  exact ⟨a, ha.symm.trans (hsmul a).symm⟩
 
 /-- **Classes lift along a surjective base change.** If `R → R'` is surjective and the base change
 map on `Hⁿ` is surjective, then every class in `Hⁿ(Y, g^* M)` is the pullback of a class in
