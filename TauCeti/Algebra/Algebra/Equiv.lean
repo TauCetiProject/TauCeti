@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Logic.Function.Iterate
 
 /-!
@@ -133,13 +134,12 @@ theorem iterate_orderOf_eq_id (σ : A ≃ₐ[R] A) : (σ : A → A)^[orderOf σ]
   (AlgEquiv.coe_pow σ _).symm.trans (congrArg DFunLike.coe (pow_orderOf_eq_one σ))
 
 /-- If an automorphism `τ` of an `A`-algebra `B` extends the automorphism `σ` of `A`, then `τ ^ n`
-extends `σ ^ n`. -/
+extends `σ ^ n`. This is `RingHom.pow_apply_algebraMap` for automorphisms. -/
 theorem pow_apply_algebraMap_of_apply_algebraMap {A B : Type*} [CommSemiring A] [Algebra R A]
     [Semiring B] [Algebra R B] [Algebra A B] {σ : A ≃ₐ[R] A} {τ : B ≃ₐ[R] B}
     (h : ∀ x, τ (algebraMap A B x) = algebraMap A B (σ x)) (n : ℕ) (x : A) :
     (τ ^ n) (algebraMap A B x) = algebraMap A B ((σ ^ n) x) := by
-  rw [AlgEquiv.coe_pow, AlgEquiv.coe_pow]
-  exact (Function.Semiconj.iterate_right (f := algebraMap A B) (fun x ↦ (h x).symm) n x).symm
+  simpa using RingHom.pow_apply_algebraMap (σ := (τ : B →+* B)) (τ := (σ : A →+* A)) h n x
 
 /-- An algebra automorphism that is an involution as a function squares to the identity. -/
 theorem mul_self_eq_one_of_involutive {σ : A ≃ₐ[R] A} (hσ : Function.Involutive σ) : σ * σ = 1 :=

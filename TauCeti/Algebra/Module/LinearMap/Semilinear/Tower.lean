@@ -15,21 +15,11 @@ Let `σ : A →+* B` be a ring homomorphism between algebras over `F` and `F'` w
 `τ = id` is `LinearMap.map_smul_of_tower_of_map_algebraMap`. The resulting `τ`-semilinear map is
 `LinearMap.restrictScalarsₛₗ`.
 
-If an endomorphism `σ` of an algebra restricts to `τ` on scalars, its powers restrict to those of
-`τ` (`RingHom.pow_apply_algebraMap`).
-
 A `σ`-semilinear map between algebras that sends `1` to `1` acts on scalars by `σ`
 (`LinearMap.map_algebraMap_of_map_one`).
 -/
 
 public section
-
-/-- If `σ` restricts to `τ` on scalars, then `σ ^ n` restricts to `τ ^ n`. -/
-theorem RingHom.pow_apply_algebraMap {F A : Type*} [CommSemiring F] [Semiring A] [Algebra F A]
-    {σ : A →+* A} {τ : F →+* F} (h : ∀ a, σ (algebraMap F A a) = algebraMap F A (τ a)) (n : ℕ)
-    (a : F) : (σ ^ n) (algebraMap F A a) = algebraMap F A ((τ ^ n) a) := by
-  have := Function.Semiconj.iterate_right (f := algebraMap F A) (fun a ↦ (h a).symm) n
-  simpa using (this.eq a).symm
 
 section Tower
 

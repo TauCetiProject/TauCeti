@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.Algebra.Module.Lattice.BaseChange
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
@@ -176,10 +177,8 @@ theorem pi {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i
   choose N₀ hN₀ n hn hn' using fun i ↦ (h i).exists_fg
   obtain ⟨k, hk⟩ := Finite.exists_le n
   have hk' (i : ι) {N : Submodule A₀ (M i)} {x : M i} (hx : ϖ ^ n i • x ∈ N) : ϖ ^ k • x ∈ N := by
-    have hx' : x ∈ ϖ ^ (-n i : ℤ) • N :=
-      mem_pointwise_smul_iff_inv_smul_mem.2 (by simpa using hx)
-    simpa using mem_pointwise_smul_iff_inv_smul_mem.1
-      (zpow_smul_le_zpow_smul hπ.symm (neg_le_neg (Nat.cast_le.2 (hk i))) N hx')
+    rw [← zpow_natCast] at hx ⊢
+    exact zpow_smul_mem_of_le hπ.symm (Nat.cast_le.2 (hk i)) hx
   have hΘ (x : ∀ i, M i) (i : ι) : (ϖ ^ c • Ψ^[d]) x i = (ϖ ^ c • (Φ i)^[d]) (x i) := by
     have : Semiconj (fun x : ∀ i, M i ↦ x i) Ψ (Φ i) := fun x ↦ hΨ x i
     simp [(this.iterate_right d).eq x]

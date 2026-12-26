@@ -128,9 +128,7 @@ theorem eq_zero_of_iterate_eq_zpow_smul_of_forall_zpow_smul_mem_eq_zero
       exact this ▸ hy
   refine hsep x fun n ↦ ?_
   have hle : (n : ℤ) ≤ |k| * n := le_mul_of_one_le_left n.cast_nonneg (Int.one_le_abs hne)
-  have hx' : x ∈ ϖ ^ (|k| * n) • M₀ :=
-    mem_pointwise_smul_iff_inv_smul_mem.2 (by simpa using hmem n)
-  simpa using mem_pointwise_smul_iff_inv_smul_mem.1 (zpow_smul_le_zpow_smul hπ.symm hle M₀ hx')
+  exact zpow_smul_mem_of_le hπ.symm (Int.neg_le_neg hle) (hmem n)
 
 /-- **A pure model determines the slopes of the eigenvectors.** Let `A₀` be Noetherian, let `π` be
 in its Jacobson radical, let `A` be the localization of `A₀` away from `π`, and let `σ` fix the
