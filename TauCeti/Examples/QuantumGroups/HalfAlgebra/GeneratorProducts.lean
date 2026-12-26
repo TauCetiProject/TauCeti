@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Bar
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 import TauCeti.QuantumGroups.QuantumInteger.Transcendental
 
 /-!
@@ -164,9 +165,7 @@ theorem exists_powerSeries_lusztigHalfPairing_three_fifths_four_fifths [CharZero
   have hn : D.symmetrizer i * m ≠ 0 := mul_ne_zero hd.ne' hm0
   have h2 : (24 / 25 : k) * 25 = 24 := by norm_num
   refine ⟨P, ?_, ?_, fun P₀ e => ?_, fun hij hji => ?_⟩
-  · have : CharZero (RatFunc k) :=
-      charZero_of_injective_algebraMap (algebraMap k (RatFunc k)).injective
-    rw [hP, D.lusztigHalfPairing_smul_add_smul_self _ h, hm, zpow_neg, zpow_natCast, ← pow_mul]
+  · rw [hP, D.lusztigHalfPairing_smul_add_smul_self _ h, hm, zpow_neg, zpow_natCast, ← pow_mul]
     refine congrArg _ ?_
     simp only [map_div₀, map_ofNat]
     ring
@@ -183,15 +182,14 @@ theorem exists_powerSeries_lusztigHalfPairing_three_fifths_four_fifths [CharZero
     rw [← h3] at h2
     norm_cast at h2
     omega
-  · have hs : D.symmetrizer j = D.symmetrizer i := by
-      have := D.symmetrizer_mul_cartan i j
-      rw [hij, hji] at this
-      omega
+  · have hs : D.symmetrizer i = D.symmetrizer j := by
+      simpa using D.toSymmetrizableDatum.symmetrizer_eq_of_cartan_eq (i := i) (j := j)
+        (by simp [hij, hji]) (by simp [hij])
     obtain rfl : m = 1 := by omega
     have h3 : P = PowerSeries.X ^ (2 * D.symmetrizer i) *
         (2 * P - PowerSeries.X ^ (2 * D.symmetrizer i) * P) +
           (1 + PowerSeries.C (24 / 25 : k) * PowerSeries.X ^ D.symmetrizer i) := by
-      rw [hs, mul_one] at hP'
+      rw [← hs, mul_one] at hP'
       linear_combination hP'
     have h4 : ¬ 2 * D.symmetrizer i ≤ D.symmetrizer i := by omega
     rw [h3]
