@@ -48,7 +48,7 @@ representation of `G₂` its eigenvalues are Weil numbers of integer weight.
 
 * `TauCeti.GroupWeilDeligneParameter.isPure_map_iff_of_isIsogeny`: isogenies preserve and reflect
   purity.
-* `TauCeti.GroupWeilDeligneParameter.existsUnique_map_eq_of_isIsogeny`: for `q > 1` and a
+* `TauCeti.GroupWeilDeligneParameter.existsUnique_map_eq_of_isIsogeny`: for `q ≠ 1` and a
   nontrivial degree map, a lift of the homomorphism `φ` with open kernel through an isogeny extends
   uniquely to a lift of the parameter.
 * `TauCeti.GroupWeilDeligneParameter.IsPure.isGeometricHom_of_isIsogeny` and
@@ -151,12 +151,12 @@ end Purity
 section Lift
 
 /-- **Lifting a parameter through an isogeny.** Let `(φ, N)` be a Weil–Deligne parameter with values
-in `G₁` for `q > 1` and a nontrivial degree map, and let `φ'` be a lift of `φ` with open kernel
+in `G₁` for `q ≠ 1` and a nontrivial degree map, and let `φ'` be a lift of `φ` with open kernel
 through an isogeny `G₂ → G₁` of affine groups of finite type over a field of characteristic zero.
 Then there is a unique parameter with values in `G₂` with underlying homomorphism `φ'` that maps to
 `(φ, N)`. -/
 theorem existsUnique_map_eq_of_isIsogeny [SeparatelyContinuousMul W] [Algebra.FiniteType E H₁]
-    (hf : CommHopfAlgCat.IsIsogeny f) (hq : 1 < q) (hdeg : deg ≠ 1)
+    (hf : CommHopfAlgCat.IsIsogeny f) (hq : q ≠ 1) (hdeg : deg ≠ 1)
     (D : GroupWeilDeligneParameter E W H₁ deg q) (φ' : W →* WithConv (H₂ →ₐ[E] E))
     (hφ' : IsOpen (φ'.ker : Set W)) (hlift : ∀ w, BialgHom.mapDomain f.hom (φ' w) = D.φ w) :
     ∃! D' : GroupWeilDeligneParameter E W H₂ deg q, D'.φ = φ' ∧ D'.map f.hom = D := by
@@ -175,7 +175,7 @@ theorem existsUnique_map_eq_of_isIsogeny [SeparatelyContinuousMul W] [Algebra.Fi
   obtain ⟨w, hw⟩ : ∃ w, deg w ≠ 1 := by
     by_contra! h
     exact hdeg (MonoidHom.ext h)
-  have hc : ¬IsOfFinOrder ((q : E) ^ (deg w).toAdd) := by simp [hq.ne', hw]
+  have hc : ¬IsOfFinOrder ((q : E) ^ (deg w).toAdd) := by simp [hq, hw]
   let D' : GroupWeilDeligneParameter E W H₂ deg q :=
     { φ := φ'
       isOpen_ker := hφ'
@@ -212,7 +212,7 @@ theorem IsPure.isGeometricHom_of_isIsogeny_of_comp [SeparatelyContinuousMul W]
   have : DiscreteTopology W' := ⟨rfl⟩
   have hD' := (isPure_restrict_iff (hι := continuous_of_discreteTopology) (hf := hdeg)
     hfin hΦ hn hΦ').2 hD
-  obtain ⟨D', ⟨rfl, hDD'⟩, -⟩ := existsUnique_map_eq_of_isIsogeny hf (hD'.one_lt hΦ')
+  obtain ⟨D', ⟨rfl, hDD'⟩, -⟩ := existsUnique_map_eq_of_isIsogeny hf (hD'.one_lt hΦ').ne'
     (by rintro rfl; exact absurd (congrArg Multiplicative.toAdd hΦ') (by simp))
     (D.restrict ι continuous_of_discreteTopology n hdeg) φ' (isOpen_discrete _)
     fun w ↦ (hlift w).trans (restrict_φ_apply D w).symm

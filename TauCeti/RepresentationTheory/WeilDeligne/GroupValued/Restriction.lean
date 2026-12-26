@@ -25,11 +25,11 @@ elements of degree `0` have finite image and both groups contain a geometric Fro
 
 ## Main results
 
-* `TauCeti.GroupWeilDeligneParameter.algebraicComp_restrict`,
-  `TauCeti.GroupWeilDeligneParameter.map_restrict`: compatibility with representations and with
+* `TauCeti.GroupWeilDeligneParameter.restrict_algebraicComp`,
+  `TauCeti.GroupWeilDeligneParameter.restrict_map`: compatibility with representations and with
   morphisms of groups.
-* `TauCeti.GroupWeilDeligneParameter.conj_restrict`,
-  `TauCeti.GroupWeilDeligneParameter.ofLinear_restrict`: compatibility with conjugation and with the
+* `TauCeti.GroupWeilDeligneParameter.restrict_conj`,
+  `TauCeti.GroupWeilDeligneParameter.restrict_ofLinear`: compatibility with conjugation and with the
   parameter with values in `GLₙ` of a linear parameter.
 * `TauCeti.GroupWeilDeligneParameter.isPure_restrict_iff`: for `f ≠ 0`, purity is invariant under
   restriction if the elements of degree `0` have finite image and both groups contain a geometric
@@ -79,34 +79,33 @@ theorem restrict_N : (D.restrict ι hι f hf).N = D.N :=
 
 variable [SeparatelyContinuousMul W] [SeparatelyContinuousMul W']
 
-/-- The composite of a restriction with an algebraic representation is the restriction of the
-composite. -/
+/-- Restriction commutes with composition with an algebraic representation. -/
 @[simp]
-theorem algebraicComp_restrict (M : Type*) [AddCommGroup M] [Module E M] [Comodule E H M]
+theorem restrict_algebraicComp (M : Type*) [AddCommGroup M] [Module E M] [Comodule E H M]
     [FiniteDimensional E M] :
-    (D.restrict ι hι f hf).algebraicComp M = (D.algebraicComp M).restrict ι hι f hf :=
+    (D.algebraicComp M).restrict ι hι f hf = (D.restrict ι hι f hf).algebraicComp M :=
   WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
 
-/-- The image of a restriction under a morphism of affine groups is the restriction of the image. -/
+/-- Restriction commutes with the image under a morphism of affine groups. -/
 @[simp]
-theorem map_restrict {H' : Type*} [CommRing H'] [HopfAlgebra E H'] (g : H' →ₐc[E] H) :
-    (D.restrict ι hι f hf).map g = (D.map g).restrict ι hι f hf :=
+theorem restrict_map {H' : Type*} [CommRing H'] [HopfAlgebra E H'] (g : H' →ₐc[E] H) :
+    (D.map g).restrict ι hι f hf = (D.restrict ι hι f hf).map g :=
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
 
-/-- The conjugate of a restriction by a point of the group is the restriction of the conjugate. -/
+/-- Restriction commutes with conjugation by a point of the group. -/
 @[simp]
-theorem conj_restrict (g : WithConv (H →ₐ[E] E)) :
-    (D.restrict ι hι f hf).conj g = (D.conj g).restrict ι hι f hf :=
+theorem restrict_conj (g : WithConv (H →ₐ[E] E)) :
+    (D.conj g).restrict ι hι f hf = (D.restrict ι hι f hf).conj g :=
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
 
-/-- The parameter with values in `GLₙ` of the restriction of a linear parameter is the restriction
-of its parameter with values in `GLₙ`. -/
+/-- Restriction commutes with the passage from a linear parameter to its parameter with values in
+`GLₙ`. -/
 @[simp]
-theorem ofLinear_restrict {V : Type*} [AddCommGroup V] [Module E V] {n : ℕ}
+theorem restrict_ofLinear {V : Type*} [AddCommGroup V] [Module E V] {n : ℕ}
     (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V) :
-    ofLinear (D.restrict ι hι f hf) b = (ofLinear D b).restrict ι hι f hf :=
+    (ofLinear D b).restrict ι hι f hf = ofLinear (D.restrict ι hι f hf) b :=
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by
-    rw [ofLinear_φ, restrict_φ_apply, ofLinear_φ]
+    rw [restrict_φ_apply, ofLinear_φ, ofLinear_φ]
     exact congrArg _ (Units.ext (by simp))) (by simp)
 
 variable {D}
@@ -119,7 +118,7 @@ theorem isPure_restrict_iff [Algebra ℚ E] (hfin : (D.φ '' (deg.ker : Set W)).
     (hΦ' : deg' Φ' = Multiplicative.ofAdd (-1)) : (D.restrict ι hι f hf).IsPure ↔ D.IsPure := by
   simp only [isPure_iff_forall_comodule]
   refine forall_congr' fun M ↦ forall₄_congr fun _ _ _ _ ↦ ?_
-  rw [algebraicComp_restrict, WeilDeligneParameter.isPure_restrict_iff ?_ hΦ hf0 hΦ']
+  rw [← restrict_algebraicComp, WeilDeligneParameter.isPure_restrict_iff ?_ hΦ hf0 hΦ']
   refine (hfin.image (Comodule.basePointsRepresentation M)).subset ?_
   rintro _ ⟨w, hw, rfl⟩
   exact ⟨D.φ w, ⟨w, hw, rfl⟩, (D.algebraicComp_r M w).symm⟩
