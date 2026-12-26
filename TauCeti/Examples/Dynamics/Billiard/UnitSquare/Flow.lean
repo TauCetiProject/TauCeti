@@ -51,20 +51,6 @@ theorem coe_rightPoint : (rightPoint : ℂ) = 1 + I / 2 :=
 abbrev centerState : unitSquareTable.PhaseSpace :=
   PhaseSpace.mk (centerPoint, 1)
 
-/-- **The state at the center with direction `1` is regular**: its line is horizontal at height
-`1/2`, so it contains no lattice point. -/
-theorem mk_centerPoint_one_notMem_singularSet : centerState ∉ unitSquareTable.singularSet := by
-  rw [mk_mem_singularSet_iff (by simpa using center_mem_interior)]
-  rintro ⟨t, h⟩
-  obtain ⟨a, b, h⟩ := isLatticePoint_iff.1 h
-  have h2 : ((2 * b : ℤ) : ℝ) = 1 := by
-    have him := congrArg im h
-    simp [center] at him
-    push_cast
-    linarith
-  norm_cast at h2
-  omega
-
 /-- The inward representative of the state at the center with direction `1` is itself. -/
 theorem inwardRep_centerState : centerState.inwardRep = (center, 1) := by
   rw [PhaseSpace.inwardRep_mk_of_pointsInward (by simpa using pointsInward_center_one),
