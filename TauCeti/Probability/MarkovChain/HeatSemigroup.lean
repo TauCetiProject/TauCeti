@@ -13,12 +13,14 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Matrix.Exponential.DetailedBalance
 import TauCeti.Analysis.Matrix.Exponential.Metzler
 import TauCeti.Analysis.Matrix.Exponential.Uniformization
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # The heat semigroup of a finite Markov chain
@@ -68,6 +70,8 @@ semigroup of a Markov kernel is the identity.
   `d/dt ‖H_t f‖₂² = -2 E(H_t f)`.
 * `ProbabilityTheory.Kernel.Invariant.sum_measureReal_mul_heatSemigroup_mulVec_sq_le`:
   `‖H_t f‖₂ ≤ ‖f‖₂` for `t ≥ 0`.
+* `ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le`:
+  `Var_π (H_t f) ≤ e ^ (-2 γ t) Var_π f` for `t ≥ 0`, where `γ` is the spectral gap.
 * `ProbabilityTheory.Kernel.heatSemigroup_const`: the heat semigroup of the redrawing chain.
 
 ## References
@@ -206,6 +210,14 @@ theorem Invariant.vecMul_heatSemigroup [IsFiniteMeasure π] (hπ : κ.Invariant 
   vecMul_exp_smul_eq_self_of_vecMul_eq_zero
     (by rw [vecMul_sub, vecMul_one, hπ.vecMul_transitionMatrix, sub_self]) t
 
+/-- The heat semigroup preserves the integral against a finite invariant measure:
+`∫ H_t f dπ = ∫ f dπ`. -/
+theorem Invariant.integral_heatSemigroup_mulVec [IsFiniteMeasure π] (hπ : κ.Invariant π) (t : ℝ)
+    (f : S → ℝ) : ∫ x, (κ.heatSemigroup t *ᵥ f) x ∂π = ∫ x, f x ∂π := by
+  have h := dotProduct_mulVec (fun x => π.real {x}) (κ.heatSemigroup t) f
+  rw [hπ.vecMul_heatSemigroup] at h
+  simpa only [integral_fintype Integrable.of_finite, smul_eq_mul, dotProduct] using h
+
 /-- If `κ` is reversible for `π`, then so is the heat semigroup at every time: the matrix `H_t`
 satisfies the detailed balance equations `π {x} H_t x y = π {y} H_t y x`. -/
 theorem IsReversible.hasDetailedBalance_heatSemigroup (h : κ.IsReversible π) (t : ℝ) :
@@ -274,6 +286,43 @@ theorem Invariant.sum_measureReal_mul_heatSemigroup_mulVec_sq_le (hπ : κ.Invar
     (f : S → ℝ) {t : ℝ} (ht : 0 ≤ t) :
     ∑ x, π.real {x} * (κ.heatSemigroup t *ᵥ f) x ^ 2 ≤ ∑ x, π.real {x} * f x ^ 2 := by
   simpa using hπ.antitone_sum_measureReal_mul_heatSemigroup_mulVec_sq f ht
+
+/-- The variance `Var_π (H_t f)` has derivative `-2 E(H_t f)`, for a Markov kernel with a finite
+invariant measure `π`. -/
+theorem Invariant.hasDerivAt_variance_heatSemigroup_mulVec (hπ : κ.Invariant π) (f : S → ℝ)
+    (t : ℝ) :
+    HasDerivAt (fun s => Var[κ.heatSemigroup s *ᵥ f; π])
+      (-2 * κ.dirichletForm π (κ.heatSemigroup t *ᵥ f)) t := by
+  -- `H_s` fixes constants and preserves the integral `m` of `f`, so `Var_π (H_s f)` is the squared
+  -- norm of `H_s (f - m)`.
+  set m := ∫ x, f x ∂π
+  have hsub (s : ℝ) : κ.heatSemigroup s *ᵥ (f - fun _ => m) =
+      fun x => (κ.heatSemigroup s *ᵥ f) x - m := by
+    funext x
+    rw [mulVec_sub, heatSemigroup_mulVec_const, Pi.sub_apply]
+  have h := hπ.hasDerivAt_sum_measureReal_mul_heatSemigroup_mulVec_sq (f - fun _ => m) t
+  simp only [hsub, dirichletForm_sub_const] at h
+  simpa only [TauCeti.variance_fintype, hπ.integral_heatSemigroup_mulVec] using h
+
+/-- **Decay of the variance.** For a Markov kernel with a finite invariant measure `π` and spectral
+gap `γ`, `Var_π (H_t f) ≤ e ^ (-2 γ t) Var_π f` for `t ≥ 0`. -/
+theorem Invariant.variance_heatSemigroup_mulVec_le (hπ : κ.Invariant π) (f : S → ℝ) {t : ℝ}
+    (ht : 0 ≤ t) :
+    Var[κ.heatSemigroup t *ᵥ f; π] ≤ Real.exp (-2 * κ.spectralGap π * t) * Var[f; π] := by
+  set γ := κ.spectralGap π
+  -- By the Poincaré inequality, `e ^ (2 γ s) Var_π (H_s f)` does not increase with `s`.
+  have hanti : Antitone fun s => Real.exp (2 * γ * s) * Var[κ.heatSemigroup s *ᵥ f; π] := by
+    refine antitone_of_hasDerivAt_nonpos (fun s =>
+      (((hasDerivAt_id s).const_mul (2 * γ)).exp.mul
+        (hπ.hasDerivAt_variance_heatSemigroup_mulVec f s))) fun s => ?_
+    have hP := κ.spectralGap_mul_variance_le_dirichletForm (π := π) (κ.heatSemigroup s *ᵥ f)
+    have := mul_nonneg (Real.exp_pos (2 * γ * s)).le (sub_nonneg.2 hP)
+    simp only [_root_.id, Pi.zero_apply]
+    linarith
+  have h := hanti ht
+  simp only [mul_zero, Real.exp_zero, one_mul, heatSemigroup_zero, one_mulVec] at h
+  rw [neg_mul, neg_mul, Real.exp_neg, ← div_eq_inv_mul, le_div_iff₀' (Real.exp_pos _)]
+  exact h
 
 end Energy
 
