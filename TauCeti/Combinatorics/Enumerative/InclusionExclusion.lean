@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Combinatorics.Enumerative.InclusionExclusion
 public import Mathlib.Data.Fintype.Lattice
+import TauCeti.Algebra.BigOperators.Perm
 
 /-!
 # Inclusion-exclusion for surjections
@@ -74,11 +75,9 @@ theorem sum_neg_one_pow_card_smul_sum_piFinset_compl {R N : Type*} [Ring R] [Add
     [Module R N] [Fintype ι] (F : (ι → ι) → N) :
     ∑ S : Finset ι, (-1 : R) ^ #S • ∑ g ∈ Fintype.piFinset (fun _ : ι => Sᶜ), F g =
       ∑ σ : Equiv.Perm ι, F σ := by
-  rw [sum_neg_one_pow_card_smul_sum_piFinset_compl_eq_sum_surjective]
-  refine (Finset.sum_bij (fun (σ : Equiv.Perm ι) _ => (σ : ι → ι))
-    (fun σ _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ.surjective⟩)
-    (fun σ _ τ _ h => Equiv.coe_fn_injective h) (fun g hg => ?_) fun σ _ => rfl).symm
-  exact ⟨Equiv.ofBijective g (Finite.surjective_iff_bijective.mp (Finset.mem_filter.mp hg).2),
-    Finset.mem_univ _, rfl⟩
+  rw [sum_neg_one_pow_card_smul_sum_piFinset_compl_eq_sum_surjective, Finset.sum_filter,
+    Fintype.sum_eq_sum_perm _ fun g hg =>
+      ite_eq_right fun h => hg (Finite.surjective_iff_bijective.mp h)]
+  exact Finset.sum_congr rfl fun σ _ => ite_eq_left σ.surjective
 
 end TauCeti

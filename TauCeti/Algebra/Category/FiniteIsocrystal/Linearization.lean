@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 
 /-!
 # Linearization of finite isocrystals
 
 Over a field with an automorphism, linearizing the semilinear Frobenius embeds the category
 of finite isocrystals fully faithfully into the category of linearized Frobenius modules.
-Its essential image consists exactly of the objects with finite-dimensional carrier.
+Its essential image consists exactly of the objects with finite-dimensional carrier, so finite
+isocrystals are equivalent to finite linearized Frobenius modules (`linearizationEquivalence`).
 -/
 
 public section
@@ -114,6 +116,108 @@ def fullyFaithfulLinearizationFunctor : (linearizationFunctor σ).FullyFaithful 
 instance : (linearizationFunctor σ).Full := (fullyFaithfulLinearizationFunctor σ).full
 instance : (linearizationFunctor σ).Faithful := (fullyFaithfulLinearizationFunctor σ).faithful
 
+/-- The linearization of a finite isocrystal is a finite linearized Frobenius module. -/
+theorem isFG_linearizationFunctor_obj (D : FiniteIsocrystal.{u} σ) :
+    FrobeniusModuleCat.isFG (σ : K →+* K) ((linearizationFunctor σ).obj D) :=
+  FrobeniusModuleCat.isFG_iff.mpr D.finite
+
+/-- Linearization is an equivalence of finite isocrystals with finite linearized Frobenius
+modules. Its inverse keeps the underlying vector space and the semilinear Frobenius. -/
+-- The functors are exposed: the types of the lemmas on morphisms depend on their object maps.
+@[expose] def linearizationEquivalence :
+    FiniteIsocrystal.{u} σ ≌ (FrobeniusModuleCat.isFG (σ : K →+* K)).FullSubcategory where
+  functor := (FrobeniusModuleCat.isFG (σ : K →+* K)).lift (linearizationFunctor σ)
+    (isFG_linearizationFunctor_obj σ)
+  inverse :=
+    { obj M :=
+        { toModuleCat := M.obj.carrier
+          finite := FrobeniusModuleCat.isFG_iff.mp M.property
+          frobenius := M.obj.frobenius
+          frobenius_bijective := M.obj.frobenius_bijective (σ := σ.toRingEquiv) }
+      map f := ofHom f.hom.hom.f.hom (FrobeniusModuleCat.map_frobenius f.hom) }
+  unitIso := NatIso.ofComponents
+    (fun D ↦ isoMk (LinearEquiv.refl K D) fun x ↦ by
+      -- The inverse functor keeps the semilinear Frobenius by definition, so the Frobenius of the
+      -- image of `D` is that of its linearization, and `LinearEquiv.refl` acts as the identity.
+      exact (DFunLike.congr_fun D.toFrobeniusModuleCat_frobenius x).symm)
+    fun f ↦ by
+      -- Both composites have the underlying map `f.hom`, since the unit is the identity.
+      refine hom_ext ((hom_comp _ _).trans (Eq.trans ?_ (hom_comp _ _).symm))
+      exact ((congrArg (LinearMap.comp · f.hom) (isoMk_hom_hom _ _)).trans
+        (congrArg ModuleCat.Hom.hom (linearizationFunctor_map_hom_f σ f)).symm).trans
+          (congrArg (LinearMap.comp _) (isoMk_hom_hom _ _)).symm
+  counitIso := NatIso.ofComponents
+    (fun M ↦ ObjectProperty.isoMk _
+      (FrobeniusModuleCat.isoMkOfFrobenius (Iso.refl M.obj.carrier) fun x ↦ by
+        -- The inverse object has the Frobenius `M.obj.frobenius` by definition, and the identity
+        -- isomorphism acts as the identity on both sides.
+        exact DFunLike.congr_fun (toFrobeniusModuleCat_frobenius _) x))
+    fun f ↦ by
+      -- By `ObjectProperty.FullSubcategory.comp_hom`, which holds by `rfl`, `.hom` of a composite
+      -- is the composite in `FrobeniusModuleCat`. The inverse functor sends `f` by definition to
+      -- the morphism with underlying map `f.hom.hom.f`.
+      exact ObjectProperty.hom_ext _ (FrobeniusModuleCat.isoMkOfFrobenius_hom_naturality
+        _ _ _ _ _ _
+        ((Category.comp_id _).trans ((linearizationFunctor_map_hom_f σ _).trans
+          (Category.id_comp f.hom.hom.f).symm)))
+  functor_unitIso_comp D := by
+    -- The counit is the identity on carriers, so the composite has the underlying map of the unit.
+    apply ObjectProperty.hom_ext
+    apply FrobeniusModuleCat.hom_ext
+    exact (FrobeniusModuleCat.comp_hom_f _ _).trans ((congrArg (_ ≫ ·)
+      (FrobeniusModuleCat.isoMkOfFrobenius_hom_hom_f _ _)).trans ((Category.comp_id _).trans
+        ((linearizationFunctor_map_hom_f σ _).trans
+          (congrArg ModuleCat.ofHom (isoMk_hom_hom _ _)))))
+
+/-- The equivalence sends a finite isocrystal to its linearization. -/
+@[simp] theorem linearizationEquivalence_functor_obj_obj (D : FiniteIsocrystal.{u} σ) :
+    ((linearizationEquivalence σ).functor.obj D).obj = D.toFrobeniusModuleCat := (rfl)
+
+/-- On morphisms, the equivalence is the linearization functor. -/
+@[simp] theorem linearizationEquivalence_functor_map_hom {D D' : FiniteIsocrystal.{u} σ}
+    (f : D ⟶ D') : ((linearizationEquivalence σ).functor.map f).hom =
+      (linearizationFunctor σ).map f := (rfl)
+
+section Inverse
+
+variable (M : (FrobeniusModuleCat.isFG (σ : K →+* K)).FullSubcategory)
+
+/-- The inverse equivalence keeps the underlying vector space. -/
+@[simp] theorem linearizationEquivalence_inverse_obj_toModuleCat :
+    ((linearizationEquivalence σ).inverse.obj M).toModuleCat = M.obj.carrier := (rfl)
+
+/-- The inverse equivalence keeps the semilinear Frobenius. -/
+@[simp] theorem linearizationEquivalence_inverse_obj_frobenius :
+    ((linearizationEquivalence σ).inverse.obj M).frobenius = M.obj.frobenius := (rfl)
+
+/-- The inverse equivalence keeps the underlying linear map of a morphism. -/
+@[simp] theorem linearizationEquivalence_inverse_map_hom
+    {M N : (FrobeniusModuleCat.isFG (σ : K →+* K)).FullSubcategory} (f : M ⟶ N) :
+    ((linearizationEquivalence σ).inverse.map f).hom = f.hom.hom.f.hom := (rfl)
+
+/-- The unit of `linearizationEquivalence` is the identity on the underlying spaces. -/
+@[simp] theorem linearizationEquivalence_unitIso_hom_app_hom (D : FiniteIsocrystal.{u} σ) :
+    ((linearizationEquivalence σ).unitIso.hom.app D).hom = LinearMap.id :=
+  isoMk_hom_hom _ _
+
+/-- The inverse of the unit of `linearizationEquivalence` is the identity on the underlying
+spaces. -/
+@[simp] theorem linearizationEquivalence_unitIso_inv_app_hom (D : FiniteIsocrystal.{u} σ) :
+    ((linearizationEquivalence σ).unitIso.inv.app D).hom = LinearMap.id :=
+  isoMk_inv_hom _ _
+
+/-- The counit of `linearizationEquivalence` is the identity on carriers. -/
+@[simp] theorem linearizationEquivalence_counitIso_hom_app_hom_hom_f :
+    ((linearizationEquivalence σ).counitIso.hom.app M).hom.hom.f = 𝟙 M.obj.carrier :=
+  FrobeniusModuleCat.isoMkOfFrobenius_hom_hom_f _ _
+
+/-- The inverse of the counit of `linearizationEquivalence` is the identity on carriers. -/
+@[simp] theorem linearizationEquivalence_counitIso_inv_app_hom_hom_f :
+    ((linearizationEquivalence σ).counitIso.inv.app M).hom.hom.f = 𝟙 M.obj.carrier :=
+  FrobeniusModuleCat.isoMkOfFrobenius_inv_hom_f _ _
+
+end Inverse
+
 /-- Finite-dimensionality is the only obstruction for a linearized Frobenius module over a
 field with an automorphism to come from a finite isocrystal. -/
 @[simp] theorem linearizationFunctor_essImage_iff (M : FrobeniusModuleCat (σ : K →+* K)) :
@@ -125,11 +229,9 @@ field with an automorphism to come from a finite isocrystal. -/
       D.finite
     exact Module.Finite.equiv ((FrobeniusModuleCat.forget _).mapIso i).toLinearEquiv
   · intro h
-    let D : FiniteIsocrystal σ :=
-      ⟨M.carrier, M.frobenius, M.frobenius_bijective (σ := σ.toRingEquiv)⟩
-    refine ⟨D, ⟨FrobeniusModuleCat.isoMkOfFrobenius (Iso.refl M.carrier) fun x ↦ ?_⟩⟩
-    -- The local constructor D has Frobenius M.frobenius definitionally, and the identity
-    -- carrier isomorphism acts as the identity on both sides of the intertwining equation.
-    exact DFunLike.congr_fun D.toFrobeniusModuleCat_frobenius x
+    let N : (FrobeniusModuleCat.isFG (σ : K →+* K)).FullSubcategory :=
+      ⟨M, FrobeniusModuleCat.isFG_iff.mpr h⟩
+    exact ⟨(linearizationEquivalence σ).inverse.obj N,
+      ⟨(ObjectProperty.ι _).mapIso ((linearizationEquivalence σ).counitIso.app N)⟩⟩
 
 end TauCeti.FiniteIsocrystal
