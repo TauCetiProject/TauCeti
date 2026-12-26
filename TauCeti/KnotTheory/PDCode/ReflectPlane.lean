@@ -133,15 +133,11 @@ theorem reflectPlane_involutive : Function.Involutive (reflectPlane (n := n)) :=
     reflectPlane_halfEdge_apply, eq_comm, Perm.inv_eq_iff_eq, crossingRotation_crossing,
     crossing_apply, neg_add, neg_add_cancel_right]
 
-/-- The arc matching is its own inverse. -/
-private theorem edgePair_val_inv : D.edgePair.val⁻¹ = D.edgePair.val :=
-  inv_eq_of_mul_eq_one_right (Equiv.ext D.edgePair.apply_apply)
-
 /-- The reflection keeps the number of faces: its face traversal is conjugate to the inverse of
 that of `D`. -/
 @[simp] theorem faceCount_reflectPlane : D.reflectPlane.faceCount = D.faceCount := by
   rw [faceCount_def, faceCount_def, facePerm_def, facePerm_def, crossingRotation_reflectPlane,
-    reflectPlane_edgePair, ← orbitCount_inv, mul_inv_rev, inv_inv, edgePair_val_inv,
+    reflectPlane_edgePair, ← orbitCount_inv, mul_inv_rev, inv_inv, PerfectMatching.val_inv,
     orbitCount_mul_comm]
 
 /-- The reflection keeps the monodromy group of the underlying graph, and so its connected
@@ -151,20 +147,13 @@ components. -/
   rw [← PermutationTriple.closure_inv_pair_eq_monodromyGroup (t := D.toPermutationTriple),
     ← PermutationTriple.closure_pair_eq_monodromyGroup, toPermutationTriple_σ0,
     toPermutationTriple_σ1, toPermutationTriple_σ0, toPermutationTriple_σ1,
-    crossingRotation_reflectPlane, reflectPlane_edgePair, edgePair_val_inv]
+    crossingRotation_reflectPlane, reflectPlane_edgePair, PerfectMatching.val_inv]
 
 /-- **The reflection keeps planarity.** -/
 @[simp] theorem isPlanar_reflectPlane : D.reflectPlane.IsPlanar ↔ D.IsPlanar := by
   rw [isPlanar_iff_faceCount_eq, isPlanar_iff_faceCount_eq, faceCount_reflectPlane,
     PermutationTriple.MonodromyOrbit, PermutationTriple.MonodromyOrbit,
     monodromyGroup_toPermutationTriple_reflectPlane]
-
-/-- Reading a crossing clockwise commutes with passing to the opposite slot. -/
-theorem neg_oppositeCrossingSlot (slot : Fin 4) :
-    -oppositeCrossingSlot slot = oppositeCrossingSlot (-slot) := by
-  rw [oppositeCrossingSlot_apply, oppositeCrossingSlot_apply]
-  revert slot
-  decide
 
 /-- The reflection keeps the passage through each crossing to the opposite slot. -/
 @[simp] theorem crossingTurn_reflectPlane : D.reflectPlane.crossingTurn = D.crossingTurn := by
@@ -182,13 +171,6 @@ theorem neg_oppositeCrossingSlot (slot : Fin 4) :
 @[simp] theorem componentCount_reflectPlane :
     D.reflectPlane.componentCount = D.componentCount := by
   simp [componentCount_eq, crossingComponentCount_def]
-
-/-- Reading a crossing clockwise exchanges its two local smoothings. -/
-private theorem neg_slotSmoothing (c : Bool) (slot : Fin 4) :
-    -slotSmoothing c slot = slotSmoothing (!c) (-slot) := by
-  revert slot
-  cases c <;> simp only [Bool.not_false, Bool.not_true, slotSmoothing_true, slotSmoothing_false] <;>
-    decide
 
 /-- Smoothing the reflected code by a family of local smoothings is smoothing `D` by the family
 with the other local smoothing at every crossing. -/

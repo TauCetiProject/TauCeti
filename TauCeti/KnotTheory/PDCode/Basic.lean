@@ -128,6 +128,13 @@ def oppositeCrossingSlot : Equiv.Perm (Fin 4) :=
 theorem oppositeCrossingSlot_apply (slot : Fin 4) : oppositeCrossingSlot slot = slot + 2 :=
   finCycle_apply 2 slot
 
+/-- Reading a crossing clockwise commutes with passing to the opposite slot. -/
+theorem neg_oppositeCrossingSlot (slot : Fin 4) :
+    -oppositeCrossingSlot slot = oppositeCrossingSlot (-slot) := by
+  rw [oppositeCrossingSlot_apply, oppositeCrossingSlot_apply]
+  revert slot
+  decide
+
 /-- The value of the opposite crossing slot. -/
 @[simp]
 theorem oppositeCrossingSlot_apply_val (slot : Fin 4) :
@@ -167,6 +174,13 @@ def slotSmoothing (b : Bool) : Equiv.Perm (Fin 4) :=
 /-- The `false` smoothing pairs slots `0`-`3` and `1`-`2`. -/
 @[simp] theorem slotSmoothing_false :
     slotSmoothing false = Equiv.swap 0 3 * Equiv.swap 1 2 := (rfl)
+
+/-- Reading a crossing clockwise exchanges its two local smoothings. -/
+theorem neg_slotSmoothing (c : Bool) (slot : Fin 4) :
+    -slotSmoothing c slot = slotSmoothing (!c) (-slot) := by
+  revert slot
+  cases c <;> simp only [Bool.not_false, Bool.not_true, slotSmoothing_true, slotSmoothing_false] <;>
+    decide
 
 /-- The `true` smoothing joins slot `0` to slot `1`. -/
 theorem slotSmoothing_true_zero : slotSmoothing true 0 = 1 := by

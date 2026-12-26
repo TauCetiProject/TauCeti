@@ -55,17 +55,6 @@ theorem crossingVisit_mirror (D : BasedOrientedGaussCode n) (c : Fin n) (slot : 
   simp only [visitDataEquiv_apply, visit_crossingVisit, over_crossingVisit, visit_mirror,
     over_mirror]
 
-/-- Reading a crossing clockwise keeps the visit occupying each slot: the slots `0` and `2` of the
-over visit are fixed and the slots `1` and `3` of the under visit are exchanged. -/
-@[simp]
-theorem crossingVisit_neg (D : BasedOrientedGaussCode n) (c : Fin n) (slot : Fin 4) :
-    D.crossingVisit c (-slot) = D.crossingVisit c slot := by
-  apply D.visitDataEquiv.injective
-  simp only [visitDataEquiv_apply, visit_crossingVisit, over_crossingVisit, Prod.mk.injEq,
-    true_and]
-  revert slot
-  decide
-
 /-- Mirroring reverses the cyclic order in which the incoming and outgoing ends occupy the slots
 of a crossing. -/
 @[simp]
@@ -77,6 +66,7 @@ theorem crossingOutgoing_mirror (D : BasedOrientedGaussCode n) (c : Fin n) (slot
     revert slot <;> decide
 
 /-- **The PD-code of a mirrored Gauss code is the reflection of the plane of its PD-code.** -/
+@[simp]
 theorem toOrientedPDCode_mirror (D : BasedOrientedGaussCode n) :
     D.mirror.toOrientedPDCode = D.toOrientedPDCode.reflectPlane := by
   apply OrientedPDCode.ext
