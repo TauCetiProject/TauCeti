@@ -62,9 +62,7 @@ public section
 noncomputable section
 
 open Set
--- `Diff_K(M)` carries its weak Whitney topology, since that scope is opened last.
-open scoped Manifold ContDiff Topology TauCeti.ManifoldWeakWhitney
-  TauCeti.DiffeomorphCompactSupport TauCeti.FixingSubgroupWeakWhitney
+open scoped Manifold ContDiff Topology TauCeti.ManifoldWeakWhitney TauCeti.FixingSubgroupWeakWhitney
 
 namespace TauCeti.SmoothTwoForm.IsSymplectic
 
@@ -91,36 +89,11 @@ theorem mem_compactIsotopyStabilizer_of_joined [SecondCountableTopology M] (hσ 
       exact Diffeomorph.apply_eq_of_mem_fixingSubgroup (p t).val.property hx)
     fun t ↦ hp t ▸ Subgroup.mem_subgroupOf.1 (p t).property
 
+-- The statement above only involves the weak Whitney topology, so the inductive limit topology is
+-- opened only here.
+open scoped TauCeti.DiffeomorphCompactSupport
+
 variable [SigmaCompactSpace M]
-
-omit [I.Boundaryless] in
-/-- A path from the identity in a group `G` of compactly supported diffeomorphisms preserving `σ`,
-continuous for the inductive limit topology, is a path among the diffeomorphisms preserving `σ` and
-equal to the identity outside some compact set `K`, with their weak Whitney topology. -/
-private theorem exists_path_subgroupOf_fixingSubgroup {G : Subgroup (M ≃ₘ⟮I, I⟯ M)}
-    (hG : G ≤ SmoothForm.diffeomorphStabilizer σ ⊓ Diffeomorph.compactSupportSubgroup I M ∞)
-    {g : G} (γ : Path 1 g) :
-    ∃ K, IsCompact K ∧ ∃ (g' : (SmoothForm.diffeomorphStabilizer σ).subgroupOf
-      (Diffeomorph.fixingSubgroup (I := I) (n := ∞) Kᶜ)) (γ' : Path 1 g'),
-      g'.val.val = g ∧ ∀ t, (γ' t).val.val = γ t := by
-  obtain ⟨⟨K, hK, hγK⟩, hγ⟩ := (Diffeomorph.continuous_compactSupportTopology_iff_exists_isCompact
-    fun t ↦ Diffeomorph.mem_compactSupportSubgroup.1 (hG (γ t).property).2).1 γ.continuous
-  exact ⟨K, hK, ⟨⟨g, γ.target ▸ hγK 1⟩, (hG g.property).1⟩,
-    { toFun := fun t ↦ ⟨⟨γ t, hγK t⟩, (hG (γ t).property).1⟩
-      continuous_toFun := (Diffeomorph.continuous_fixingSubgroup_iff.2 hγ).subtype_mk _
-      source' := by ext; simp
-      target' := by ext; simp }, rfl, fun _ ↦ rfl⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] in
-/-- The endpoints of compactly supported isotopies preserving `σ` are compactly supported and
-preserve `σ`. -/
-private theorem compactIsotopyStabilizer_le_inf :
-    SmoothForm.compactIsotopyStabilizer σ ≤
-      SmoothForm.diffeomorphStabilizer σ ⊓ Diffeomorph.compactSupportSubgroup I M ∞ :=
-  le_inf (SmoothForm.compactIsotopyStabilizer_le_isotopyStabilizer.trans
-    SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer) fun _ h ↦
-      Diffeomorph.mem_compactSupportSubgroup.2 <|
-        SmoothForm.exists_isCompact_mem_fixingSubgroup_of_mem_compactIsotopyStabilizer h
 
 /-- **Continuous paths in `Symp_(c,0)` are homotopic to smooth symplectic isotopies.** Let `σ` be a
 symplectic form on a σ-compact manifold `M`, which need not be compact. Every path `γ` from the
@@ -135,9 +108,10 @@ theorem exists_diffeotopy_path_homotopic_compactIsotopyStabilizer (hσ : σ.IsSy
       (∀ t, (p t : M ≃ₘ⟮I, I⟯ M) = Φ.timeSlice t) ∧ γ.Homotopic p := by
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  have hle := SmoothForm.compactIsotopyStabilizer_le_inf_compactSupportSubgroup (σ := σ)
   -- The path runs in the group of the symplectomorphisms equal to the identity outside some `K`.
   obtain ⟨K, hK, g', γ', hg', hγ'⟩ :=
-    exists_path_subgroupOf_fixingSubgroup compactIsotopyStabilizer_le_inf γ
+    Diffeomorph.exists_path_subgroupOf_fixingSubgroup (le_inf_iff.1 hle).2 (le_inf_iff.1 hle).1 γ
   obtain ⟨Φ, p, hΦ, hp, ⟨F⟩⟩ := hσ.exists_diffeotopy_path_homotopic_of_isCompact hK γ'
   -- Every value of the homotopy is joined to the identity, so it lies in `Symp_(c,0)`.
   have hF (x : unitInterval × unitInterval) :
@@ -181,14 +155,15 @@ theorem map_pathComponentOne_eq_compactIsotopyStabilizer (hσ : σ.IsSymplectic)
     rw [Subgroup.coe_pathComponentOne, mem_pathComponent_iff] at hg
     obtain ⟨γ⟩ := hg
     -- A path has common compact support `K`, so it joins `g` to the identity in the group of `K`.
-    obtain ⟨K, hK, g', γ', hg', -⟩ := exists_path_subgroupOf_fixingSubgroup le_rfl γ
+    obtain ⟨K, hK, g', γ', hg', -⟩ :=
+      Diffeomorph.exists_path_subgroupOf_fixingSubgroup inf_le_right inf_le_left γ
     rw [Subgroup.coe_subtype, ← hg']
     exact hσ.mem_compactIsotopyStabilizer_of_joined hK ⟨γ'⟩
   · have := SmoothForm.pathConnectedSpace_compactIsotopyStabilizer (σ := σ)
-    refine ⟨⟨φ, compactIsotopyStabilizer_le_inf hφ⟩, ?_, rfl⟩
+    refine ⟨⟨φ, SmoothForm.compactIsotopyStabilizer_le_inf_compactSupportSubgroup hφ⟩, ?_, rfl⟩
     rw [Subgroup.coe_pathComponentOne, mem_pathComponent_iff]
     exact (PathConnectedSpace.joined 1 (⟨φ, hφ⟩ : SmoothForm.compactIsotopyStabilizer σ)).map
       (Diffeomorph.continuous_inclusion_compactSupportTopology
-        compactIsotopyStabilizer_le_inf)
+        SmoothForm.compactIsotopyStabilizer_le_inf_compactSupportSubgroup)
 
 end TauCeti.SmoothTwoForm.IsSymplectic

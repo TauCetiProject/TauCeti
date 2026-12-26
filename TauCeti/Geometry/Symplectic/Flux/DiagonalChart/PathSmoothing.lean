@@ -133,9 +133,7 @@ theorem eventually_exists_diffeotopy_path_forall_mem
       ∃ (Ψ : TauCeti.Diffeotopy I ∞ M) (p : Path 1 g),
         (∀ t, (p t).val.val = Ψ.timeSlice t) ∧ ∀ t, p t ∈ N := by
   set Z := (0 : Cₛ^∞⟮I; E →L[ℝ] ℝ, fun x : M ↦ TangentSpace I x →L[ℝ] ℝ⟯).toContMDiffMap
-  have hemb := (isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := ∞) Kᶜ).comp
-    (.subtypeVal (p := (· ∈ (SmoothForm.diffeomorphStabilizer σ).subgroupOf _)))
-  rw [hemb.isInducing.nhds_eq_comap] at hN
+  rw [(isEmbedding_subgroupOf_fixingSubgroup_toContMDiffMap _ _).isInducing.nhds_eq_comap] at hN
   obtain ⟨N', hN', hN'N⟩ := mem_comap.1 hN
   -- The maps near the zero section and equal to it outside `K` are read as graphs by the inverse
   -- chart, with inverse chart in `N'`; an open set `B'` cuts them out.
@@ -166,14 +164,10 @@ theorem eventually_exists_diffeotopy_path_forall_mem
     fun t ↦ rfl, fun t ↦ hN'N ?_⟩
   -- The time-`t` slice is the inverse chart of the graph of `t θ`, which vanishes outside `K`.
   obtain ⟨⟨hVt, f', hf', -⟩, hN't⟩ := hB'B ⟨hθO t t.property, fun x hx ↦ by
-    rw [vectorBundleFiberSMul_comp_toContMDiffMap, ContMDiffSection.toContMDiffMap_apply,
-      ContMDiffSection.coe_smul, Pi.smul_apply, SmoothForm.degreeOneEquiv_apply_eq_zero_iff.2
-        (hθK x hx), smul_zero]
-    rfl⟩
-  have hGt : (G.timeSlice t).toContMDiffMap ∈ N' := by
-    rw [φ.timeSlice_eq_diagonalChartSymm hV' hgr t hVt hf']
-    exact hN't
-  exact hGt
+    simp [zeroSection, SmoothForm.degreeOneEquiv_apply_eq_zero_iff.2 (hθK x hx)]⟩
+  change (G.timeSlice t).toContMDiffMap ∈ N'
+  rw [φ.timeSlice_eq_diagonalChartSymm hV' hgr t hVt hf']
+  exact hN't
 
 end Diffeomorph
 
@@ -251,7 +245,7 @@ theorem exists_diffeotopy_path_homotopic [CompactSpace M] (hσ : σ.IsSymplectic
   let e := (Diffeomorph.isHomeomorph_compactSupportStage_univ
     (SmoothForm.diffeomorphStabilizer σ)).homeomorph
   have he (x) : e x = Diffeomorph.compactSupportStage (SmoothForm.diffeomorphStabilizer σ) univ x :=
-    rfl
+    IsHomeomorph.homeomorph_apply _ _ x
   have h1 : 1 = e.symm 1 := e.injective (by rw [e.apply_symm_apply, he, map_one])
   obtain ⟨Φ, p, hΦ, hp, h⟩ := hσ.exists_diffeotopy_path_homotopic_of_isCompact isCompact_univ
     ((γ.map e.symm.continuous).cast h1 rfl)

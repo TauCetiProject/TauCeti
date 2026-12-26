@@ -37,10 +37,10 @@ interval.
   `TauCeti.Diffeotopy.continuous_timeSlice`: the time slices of a diffeotopy move continuously, as
   `C^n` maps, and for compact `M` as diffeomorphisms.
 * `TauCeti.Diffeotopy.joined_one_final`: the identity is joined to the final diffeomorphism.
-* `TauCeti.Diffeotopy.exists_path_concat_homotopic`: in a group `G` of diffeomorphisms whose right
-  translations are continuous, the path traced by the concatenation of two diffeotopies through `G`
-  is homotopic in `G` to the concatenation of their paths, the second one translated by the end of
-  the first.
+* `TauCeti.Diffeotopy.exists_path_concat_homotopic`: in a group `G` of diffeomorphisms whose left
+  and right translations are continuous, the path traced by the concatenation of two diffeotopies
+  through `G` is homotopic in `G` to the concatenation of their paths, the second one translated by
+  the end of the first.
 
 ## References
 
@@ -124,9 +124,9 @@ private theorem concatTime_one : concatTime 1 = 1 := by
   norm_num
 
 omit [CompactSpace M] [IsManifold J n M] in
-/-- **The path traced by a concatenation.** Let `ι : G → Diff(M)` be a homomorphism from a group
-`G` with a topology for which right translations are continuous, for instance the inclusion of a
-subgroup of the diffeomorphisms of `M`. Let `p` and `q` be paths in `G`, from the identity to `g`
+/-- **The path traced by a concatenation.** Let `ι : G → Diff(M)` be a homomorphism from a group `G`
+with a topology for which left and right translations are continuous, for instance the inclusion of
+a subgroup of the diffeomorphisms of `M`. Let `p` and `q` be paths in `G`, from the identity to `g`
 and to `k`, tracing the time slices of the diffeotopies `Φ` and `Ψ`. Then the concatenation
 `Φ.concat Ψ`, which runs through `Φ` and then through `Ψ` after `φ₁`, is traced by a path in `G`
 from the identity to `k * g`, and this path is homotopic in `G`, with fixed ends, to `p` followed by
