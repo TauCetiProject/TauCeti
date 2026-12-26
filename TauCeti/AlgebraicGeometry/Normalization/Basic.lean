@@ -37,6 +37,8 @@ part of `f.normalization` over the open image of `f` is the normalization of `Y`
   composition.
 * `AlgebraicGeometry.Scheme.Hom.isSchemeTheoreticallyDominant_fromNormalization`: relative
   normalization of a scheme-theoretically dominant morphism is scheme-theoretically dominant.
+* `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_of_isIso`: relative normalization along an
+  isomorphism is trivial.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_toNormalization`: over the image of an open immersion
   `f : Y ⟶ J`, the normalization of `J` in `Y` is `Y`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_pullbackSnd_fromNormalization_of_isIso`: when relative
@@ -119,6 +121,13 @@ instance isSchemeTheoreticallyDominant_toNormalization :
     IsSchemeTheoreticallyDominant f.toNormalization :=
   ⟨f.ker_toNormalization⟩
 
+/-- The relative normalization of `J` along an isomorphism `f : Y ⟶ J` is `J` itself. -/
+instance isIso_fromNormalization_of_isIso [IsIso f] : IsIso f.fromNormalization := by
+  have : IsIso (f.toNormalization ≫ f.fromNormalization) := by
+    rw [toNormalization_fromNormalization]
+    infer_instance
+  exact IsIso.of_isIso_comp_left f.toNormalization f.fromNormalization
+
 /-- Over the image of an open immersion `f : Y ⟶ J`, the relative normalization of `J` in `Y` is
 `Y` itself: the square formed by `f.toNormalization`, `f.fromNormalization` and `f` is a pullback.
 This is normalization commuting with the smooth base change along `f`, together with the fact that
@@ -127,11 +136,6 @@ theorem isPullback_toNormalization [IsOpenImmersion f] :
     IsPullback f.toNormalization (𝟙 Y) f.fromNormalization f := by
   -- `f.normalizationPullback f` identifies `pullback f.fromNormalization f` with the normalization
   -- of `Y` along the isomorphism `pullback.snd f f`, which is an isomorphism onto `Y`.
-  have : IsIso ((pullback.snd f f).toNormalization ≫ (pullback.snd f f).fromNormalization) := by
-    rw [toNormalization_fromNormalization]
-    infer_instance
-  have := IsIso.of_isIso_comp_left (pullback.snd f f).toNormalization
-    (pullback.snd f f).fromNormalization
   have : IsIso (f.normalizationPullback f ≫ pullback.snd f.fromNormalization f) := by
     rw [normalizationPullback_snd]
     infer_instance
