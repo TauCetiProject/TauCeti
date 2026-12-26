@@ -49,6 +49,8 @@ finite module is naturally complete.
 
 ## Main results
 
+* `TauCeti.Huber.PairOfDefinition.isNaturallyComplete_ratLoc_tensor`: over a strongly noetherian
+  Tate ring, the base changes of a finite module to rational localisations are naturally complete.
 * `TauCeti.Huber.IsStablyPseudoCoherent.mono`: stable `m`-pseudocoherence implies stable
   `m'`-pseudocoherence for `m' ≤ m`.
 * `TauCeti.Huber.IsStablyPseudoCoherent.of_equiv`: it is invariant under linear equivalence.
@@ -62,6 +64,8 @@ finite module is naturally complete.
   ring, stably pseudocoherent modules are strictly pseudocoherent.
 * `TauCeti.Huber.IsStablyFPD.isStablyPseudoCoherent`: stably fpd modules are stably pseudocoherent.
 * `TauCeti.Huber.IsStablyFPD.of_projective`: finite projective modules are stably `0`-fpd.
+* `TauCeti.Huber.IsStablyFPD.of_isStronglyNoetherian`: over a strongly noetherian Tate ring,
+  `m`-fpd modules are stably `m`-fpd.
 
 ## References
 
@@ -95,6 +99,29 @@ structure IsStablyPseudoCoherent (m : ℕ∞) : Prop where
 
 end Definition
 
+/-- **Over a strongly noetherian Tate ring, the base change of a finite module to a rational
+localisation is naturally complete.** The ring `A⟨T/s⟩` is again strongly noetherian
+(`TauCeti.Huber.PairOfDefinition.isStronglyNoetherian_completion`), so as a complete Hausdorff
+strongly noetherian Tate ring it is noetherian, and a finite module over a complete noetherian Tate
+ring is Hausdorff, hence naturally complete, for its natural topology. -/
+theorem PairOfDefinition.isNaturallyComplete_ratLoc_tensor {A : Type*} [CommRing A]
+    [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A] [IsStronglyNoetherian A]
+    {M : Type*} [AddCommGroup M] [Module A M] [Module.Finite A M]
+    (P : PairOfDefinition A) (T : Finset A) (s : A)
+    (hden : P.HasDenominatorPower T s (Localization.Away s))
+    (hT : IsOpen ((Ideal.span (T : Set A) : Ideal A) : Set A)) :
+    IsNaturallyComplete (ratLoc P T s hden) (ratLoc P T s hden ⊗[A] M) := by
+  set B := ratLoc P T s hden
+  -- the numerators span the unit ideal, so `A⟨T/s⟩` is strongly noetherian
+  have hspan : Ideal.span (insert s (T : Set A)) = ⊤ :=
+    eq_top_mono (Ideal.span_mono (Set.subset_insert s _)) (IsTateRing.eq_top_of_isOpen hT)
+  have : IsStronglyNoetherian B := P.isStronglyNoetherian_completion T s _ hden hspan
+  -- as a complete Hausdorff ring, `A⟨T/s⟩` is then noetherian
+  have : IsNoetherianRing B := isNoetherianRing_of_isStronglyNoetherian <| by
+    rw [IsUniformAddGroup.rightUniformSpace_eq]
+    infer_instance
+  exact isNaturallyComplete_iff_t2Space.2 IsTateRing.t2Space_moduleTopology
+
 namespace IsStablyPseudoCoherent
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
@@ -126,23 +153,11 @@ theorem of_projective [Module.Finite A M] [Module.Projective A M] :
 
 /-- **Over a noetherian, strongly noetherian Tate ring, finite modules are stably
 pseudocoherent** (Kedlaya–Liu II, remark after Definition 2.4.1). A finite module over a
-noetherian ring is pseudocoherent. Every rational localisation `A⟨T/s⟩` is again strongly
-noetherian (`TauCeti.Huber.PairOfDefinition.isStronglyNoetherian_completion`), so as a complete
-Hausdorff strongly noetherian Tate ring it is noetherian, and a finite module over a complete
-noetherian Tate ring is Hausdorff, hence naturally complete, for its natural topology. -/
+noetherian ring is pseudocoherent, and its base changes to rational localisations are naturally
+complete by `TauCeti.Huber.PairOfDefinition.isNaturallyComplete_ratLoc_tensor`. -/
 theorem of_isStronglyNoetherian [IsTateRing A] [IsStronglyNoetherian A] [IsNoetherianRing A]
-    [Module.Finite A M] : IsStablyPseudoCoherent A M ⊤ := by
-  refine ⟨.of_isNoetherianRing, fun P T s hden hT ↦ ?_⟩
-  set B := ratLoc P T s hden
-  -- the numerators span the unit ideal, so `A⟨T/s⟩` is strongly noetherian
-  have hspan : Ideal.span (insert s (T : Set A)) = ⊤ :=
-    eq_top_mono (Ideal.span_mono (Set.subset_insert s _)) (IsTateRing.eq_top_of_isOpen hT)
-  have : IsStronglyNoetherian B := P.isStronglyNoetherian_completion T s _ hden hspan
-  -- as a complete Hausdorff ring, `A⟨T/s⟩` is then noetherian
-  have : IsNoetherianRing B := isNoetherianRing_of_isStronglyNoetherian <| by
-    rw [IsUniformAddGroup.rightUniformSpace_eq]
-    infer_instance
-  exact isNaturallyComplete_iff_t2Space.2 IsTateRing.t2Space_moduleTopology
+    [Module.Finite A M] : IsStablyPseudoCoherent A M ⊤ :=
+  ⟨.of_isNoetherianRing, fun P T s hden hT ↦ P.isNaturallyComplete_ratLoc_tensor T s hden hT⟩
 
 end IsStablyPseudoCoherent
 
@@ -251,12 +266,12 @@ theorem of_equiv {N : Type*} [AddCommGroup N] [Module A N] (e : M ≃ₗ[A] N)
 theorem of_projective [Module.Finite A M] [Module.Projective A M] : IsStablyFPD A M 0 :=
   ⟨.of_projective, (IsStablyPseudoCoherent.of_projective (A := A)).isNaturallyComplete_tensor⟩
 
-/-- Over a noetherian, strongly noetherian Tate ring, `m`-fpd modules are stably `m`-fpd
-(Kedlaya–Liu II, remark after Definition 2.4.1). -/
-theorem of_isStronglyNoetherian [IsTateRing A] [IsStronglyNoetherian A] [IsNoetherianRing A]
+/-- Over a strongly noetherian Tate ring, `m`-fpd modules are stably `m`-fpd (Kedlaya–Liu II,
+remark after Definition 2.4.1). -/
+theorem of_isStronglyNoetherian [IsTateRing A] [IsStronglyNoetherian A]
     (h : Module.IsFPD A M m) : IsStablyFPD A M m :=
   have := h.isPseudoCoherentOver.finite
-  ⟨h, (IsStablyPseudoCoherent.of_isStronglyNoetherian (A := A)).isNaturallyComplete_tensor⟩
+  ⟨h, fun P T s hden hT ↦ P.isNaturallyComplete_ratLoc_tensor T s hden hT⟩
 
 end IsStablyFPD
 
