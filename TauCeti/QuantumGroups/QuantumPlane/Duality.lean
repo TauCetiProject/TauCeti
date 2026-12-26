@@ -71,7 +71,7 @@ open QuantizedEnvelopingAlgebra
 
 section Scalar
 
-variable {R S : Type*} [CommRing R] [CommRing S]
+variable {R S : Type*} [Ring R] [Ring S]
 
 /-- The unit `(-1)^j u^(j (j + 1 - n))`, by which the duality `T_n` multiplies a dual basis
 vector. -/
@@ -325,10 +325,12 @@ def baseChangeMonomialLatticeEquivDual :
       Dual R (R ⊗[ℤ[T;T⁻¹]] weylLattice D K (n • ω)) :=
   let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
   have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
-  let b := (weylBasis K hω n).map ((Submodule.restrictScalarsEquiv ℤ[T;T⁻¹] _ _
-    (weylLattice D K (n • ω))).restrictScalars ℤ[T;T⁻¹])
-  have _ := Module.Free.of_basis b
-  have _ := Module.Finite.of_basis b
+  have _ := Module.Free.of_basis (weylBasis K hω n)
+  have _ := Module.Finite.of_basis (weylBasis K hω n)
+  let e := (Submodule.restrictScalarsEquiv ℤ[T;T⁻¹] _ _
+    (weylLattice D K (n • ω))).restrictScalars ℤ[T;T⁻¹]
+  have _ := Module.Free.of_equiv e
+  have _ := Module.Finite.equiv e
   ((monomialLatticeEquivDual K hω n).baseChange ℤ[T;T⁻¹] R _ _).trans
     (TensorProduct.isBaseChange ℤ[T;T⁻¹] (weylLattice D K (n • ω)) R).toDualBaseChange
 
