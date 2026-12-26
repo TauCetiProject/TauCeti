@@ -8,12 +8,9 @@ module
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Probability.Distributions.Gaussian.Real
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.MeasureTheory.Integral.NormRpow
-import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.StudentT.Moments
 import TauCeti.Probability.LawOfTheIteratedLogarithm.ClusterSet
 import TauCeti.Probability.LawOfTheIteratedLogarithm.InfiniteMoment
 import TauCeti.Probability.LawOfTheIteratedLogarithm.Khinchin
@@ -32,9 +29,9 @@ variables, and let `a n = √(2 n log log n)`.
 * For centred Gaussian variables of variance `v` the cluster set is `[-√v, √v]`. For `v > 0`
   these variables are not bounded.
 * For variables that vanish almost surely, the only cluster point is `0`.
-* The law `heavyTail` with density `(3 / 4) * |x| ^ (-5 / 2)` on `|x| > 1` has mean `0` but
-  `∫ |x| ^ (3 / 2) = ∞`, and for it `S n / a n` is almost surely unbounded: a finite first moment
-  is not enough for the law of the iterated logarithm.
+* The Student t law with `3 / 2` degrees of freedom has mean `0` but `∫ |x| ^ (3 / 2) = ∞`, and for
+  it `S n / a n` is almost surely unbounded: a finite first moment is not enough for the law of the
+  iterated logarithm.
 -/
 
 public section
@@ -92,79 +89,17 @@ example (hX : ∀ k, HasLaw (X k) (Measure.dirac 0) P) (hindep : iIndepFun X P) 
 
 /-! ### A law without moment of order `3 / 2` -/
 
-/-- The even function equal to `(3 / 4) * |x| ^ (-5 / 2)` for `|x| > 1` and to `0` elsewhere. -/
-private noncomputable def heavyTailDensity (x : ℝ) : ℝ :=
-  (Set.Ioi 1).indicator (fun t : ℝ ↦ 3 / 4 * t ^ (-5 / 2 : ℝ)) |x|
-
-/-- The law on `ℝ` with density `(3 / 4) * |x| ^ (-5 / 2)` on `|x| > 1` and `0` elsewhere. -/
-noncomputable def heavyTail : Measure ℝ :=
-  volume.withDensity fun x ↦ ENNReal.ofReal (heavyTailDensity x)
-
-/-- The density of `heavyTail`, written out. -/
-theorem heavyTail_eq_withDensity : heavyTail = volume.withDensity fun x ↦
-    ENNReal.ofReal ((Set.Ioi 1).indicator (fun t : ℝ ↦ 3 / 4 * t ^ (-5 / 2 : ℝ)) |x|) := by
-  rfl
-
-private theorem heavyTailDensity_nonneg (x : ℝ) : 0 ≤ heavyTailDensity x :=
-  Set.indicator_nonneg (fun t (ht : 1 < t) ↦ by positivity) _
-
-private theorem measurable_heavyTailDensity : Measurable heavyTailDensity :=
-  ((by fun_prop : Measurable fun t : ℝ ↦ 3 / 4 * t ^ (-5 / 2 : ℝ)).indicator
-    measurableSet_Ioi).comp (by fun_prop : Measurable fun x : ℝ ↦ |x|)
-
-private theorem integrable_heavyTailDensity_mul_iff {r : ℝ} :
-    Integrable (fun x : ℝ ↦ heavyTailDensity x * |x| ^ r) ↔ r < 3 / 2 := by
-  have hind : (fun x : ℝ ↦ heavyTailDensity x * |x| ^ r) =
-      (Metric.closedBall (0 : ℝ) 1)ᶜ.indicator fun x ↦ 3 / 4 * ‖x‖ ^ (r - 5 / 2) := by
-    ext x
-    by_cases hx : 1 < |x|
-    · rw [heavyTailDensity, Set.indicator_of_mem (Set.mem_Ioi.2 hx),
-        Set.indicator_of_mem (by simpa using hx), mul_assoc, ← rpow_add (one_pos.trans hx),
-        Real.norm_eq_abs]
-      ring_nf
-    · rw [heavyTailDensity, Set.indicator_of_notMem (by simpa using hx),
-        Set.indicator_of_notMem (by simpa using hx), zero_mul]
-  rw [hind, integrable_indicator_iff Metric.isClosed_closedBall.measurableSet.compl, IntegrableOn,
-    integrable_const_mul_iff (by norm_num), ← IntegrableOn,
-    TauCeti.integrableOn_norm_rpow_compl_closedBall_iff one_pos, Module.finrank_self,
-    Nat.cast_one]
-  constructor <;> intro h <;> linarith
-
-/-- The moment `∫ |x| ^ r` of `heavyTail` is finite exactly for `r < 3 / 2`. -/
-theorem integrable_abs_rpow_heavyTail_iff {r : ℝ} :
-    Integrable (fun x : ℝ ↦ |x| ^ r) heavyTail ↔ r < 3 / 2 := by
-  rw [heavyTail, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
-    measurable_heavyTailDensity.aemeasurable (.of_forall heavyTailDensity_nonneg)]
-  simpa only [smul_eq_mul] using integrable_heavyTailDensity_mul_iff
-
-instance : IsProbabilityMeasure heavyTail := by
-  have h1 : ∫ x, heavyTailDensity x = 1 := by
-    simp only [heavyTailDensity]
-    rw [integral_comp_abs, setIntegral_indicator measurableSet_Ioi, Set.Ioi_inter_Ioi,
-      max_eq_right zero_le_one, integral_const_mul, integral_Ioi_rpow_of_lt (by norm_num) one_pos]
-    norm_num
-  exact TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
-    (.of_forall heavyTailDensity_nonneg) h1
-
-/-- The law `heavyTail` has mean `0`. -/
-theorem integral_id_heavyTail : ∫ x, x ∂heavyTail = 0 := by
-  rw [heavyTail, TauCeti.MeasureTheory.integral_withDensity_ofReal
-    measurable_heavyTailDensity.aemeasurable (.of_forall heavyTailDensity_nonneg)]
-  exact integral_eq_zero_of_odd (.of_forall fun x ↦ by simp [heavyTailDensity])
-
-/-- For independent variables with the law `heavyTail`, which are integrable with mean `0`, the
-normalised sums are almost surely unbounded. -/
-example (hlaw : ∀ k, HasLaw (X k) heavyTail P) (hindep : iIndepFun X P) :
+/-- For independent variables with the Student t law of `3 / 2` degrees of freedom, which are
+integrable with mean `0`, the normalised sums are almost surely unbounded. -/
+example (hlaw : ∀ k, HasLaw (X k) (studentTMeasure (3 / 2)) P) (hindep : iIndepFun X P) :
     Integrable (X 0) P ∧ ∫ ω, X 0 ω ∂P = 0 ∧
       ∀ᵐ ω ∂P, limsup (fun n : ℕ ↦
-        ((|(∑ k ∈ range n, X k ω) / √(2 * n * log (log n))| : ℝ) : EReal)) atTop = ⊤ := by
-  refine ⟨(hlaw 0).integrable ?_, by rw [(hlaw 0).integral_eq, integral_id_heavyTail],
+        ((|(∑ k ∈ range n, X k ω) / √(2 * n * log (log n))| : ℝ) : EReal)) atTop = ⊤ :=
+  ⟨((hlaw 0).integrable_studentTMeasure_iff (by norm_num)).2 (by norm_num),
+    (hlaw 0).integral_studentTMeasure,
     ae_limsup_abs_sum_div_sqrt_two_mul_log_log_eq_top (p := 3 / 2)
-      (fun k ↦ (hlaw k).identDistrib (hlaw 0)) hindep (by norm_num) (by norm_num) fun h ↦ ?_⟩
-  · refine (integrable_norm_iff aestronglyMeasurable_id).1 ?_
-    simpa using (integrable_abs_rpow_heavyTail_iff (r := 1)).2 (by norm_num)
-  · have hint := ((hlaw 0).identDistrib HasLaw.id).comp
-      (by fun_prop : Measurable fun x : ℝ ↦ |x| ^ (3 / 2 : ℝ)) |>.integrable_iff.1 h
-    exact lt_irrefl _ (integrable_abs_rpow_heavyTail_iff.1 hint)
+      (fun k ↦ (hlaw k).identDistrib (hlaw 0)) hindep (by norm_num) (by norm_num) fun h ↦
+        lt_irrefl (3 / 2 : ℝ) (((hlaw 0).integrable_abs_rpow_studentTMeasure_iff
+          (by norm_num) (by norm_num)).1 h)⟩
 
 end TauCeti.Examples.LawOfTheIteratedLogarithm
