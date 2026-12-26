@@ -47,6 +47,15 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
   by `f : H →* G` and `φ : A ⟶ Res(f)(B)` sends the class of `x ⊗ a` to that of `f x ⊗ φ a`.
 * `TauCeti.groupHomology.H1AddEquivOfIsTrivial_map`: with trivial coefficients, change of group
   and a coefficient map act as `Group.Abelianization.map f ⊗ φ`.
+* `TauCeti.groupHomology.epi_map_trivial_iff_of_mulEquiv`,
+  `TauCeti.groupHomology.mono_map_trivial_iff_of_mulEquiv`: with trivial coefficients, the maps
+  induced by homomorphisms which correspond under isomorphisms of groups are onto, or injective, at
+  the same time.
+* `TauCeti.groupHomology.epi_map_1_of_surjective`,
+  `TauCeti.groupHomology.mono_map_1_of_bijective`: with trivial coefficients, surjectivity and
+  injectivity on `H₁` from the map on abelianizations.
+* `TauCeti.groupHomology.isIso_map_0_of_bijective`: with trivial coefficients, homomorphisms
+  induce isomorphisms on `H₀`.
 * `TauCeti.groupHomology.trivialFunctor`: group homology `Hₙ(G, V)` with trivial coefficients, as
   a functor of the group `G`.
 * `TauCeti.groupHomology.mulAutRepresentation`: the representation of `L` on `Hₙ(N, V)`, for a
@@ -215,6 +224,45 @@ theorem H1AddEquivOfIsTrivial_map {A : Rep R H} {B : Rep R G} [A.IsTrivial] [B.I
     simpa using H1AddEquivOfIsTrivial_single B (f h) (φ.hom a)
   | add t t' ht ht' => rw [map_add, map_add, map_add, ht, ht', map_add]
 
+/-- With trivial coefficients, a homomorphism inducing a surjection on abelianizations and a
+surjective coefficient map induce a surjection on first homology. -/
+theorem epi_map_1_of_surjective {A : Rep R H} {B : Rep R G} [A.IsTrivial] [B.IsTrivial]
+    (φ : A ⟶ Rep.res f B) (hf : Function.Surjective (Group.Abelianization.map f))
+    (hφ : Function.Surjective φ.hom) : Epi (map f φ 1) := by
+  refine (ModuleCat.epi_iff_surjective _).2 fun y ↦ ?_
+  -- as functions, the two linear maps are `Group.Abelianization.map f` and `φ`
+  obtain ⟨z, hz⟩ := TensorProduct.map_surjective
+    (g := AddMonoidHom.toIntLinearMap (Group.Abelianization.map f).toAdditive)
+    (g' := φ.hom.toLinearMap.restrictScalars ℤ) hf hφ (H1AddEquivOfIsTrivial B y)
+  refine ⟨(H1AddEquivOfIsTrivial A).symm z, (H1AddEquivOfIsTrivial B).injective ?_⟩
+  exact (H1AddEquivOfIsTrivial_map f φ _).trans (by rw [AddEquiv.apply_symm_apply]; exact hz)
+
+/-- With trivial coefficients, a homomorphism inducing an isomorphism on abelianizations and a
+bijective coefficient map induce an injection on first homology. Injectivity on abelianizations
+would not be enough, since it need not survive tensoring with the coefficients. -/
+theorem mono_map_1_of_bijective {A : Rep R H} {B : Rep R G} [B.IsTrivial]
+    (φ : A ⟶ Rep.res f B) (hf : Function.Bijective (Group.Abelianization.map f))
+    (hφ : Function.Bijective φ.hom) : Mono (map f φ 1) := by
+  have := Rep.isTrivial_of_injective φ hφ.injective
+  refine (ModuleCat.mono_iff_injective _).2 fun x y h ↦ (H1AddEquivOfIsTrivial A).injective ?_
+  -- as functions, the two linear maps are `Group.Abelianization.map f` and `φ`
+  refine (TensorProduct.map_bijective
+    (f := AddMonoidHom.toIntLinearMap (Group.Abelianization.map f).toAdditive)
+    (g := φ.hom.toLinearMap.restrictScalars ℤ) hf hφ).injective ?_
+  exact (H1AddEquivOfIsTrivial_map f φ x).symm.trans
+    ((congrArg (H1AddEquivOfIsTrivial B) h).trans (H1AddEquivOfIsTrivial_map f φ y))
+
+/-- With trivial coefficients, a bijective coefficient map induces an isomorphism on homology in
+degree zero, for every homomorphism of groups. -/
+theorem isIso_map_0_of_bijective {A : Rep R H} {B : Rep R G} [B.IsTrivial]
+    (φ : A ⟶ Rep.res f B) (hφ : Function.Bijective φ.hom) : IsIso (map f φ 0) := by
+  have := Rep.isTrivial_of_injective φ hφ.injective
+  have : IsIso φ.toModuleCatHom := (ConcreteCategory.isIso_iff_bijective _).2 hφ
+  have h := H0π_comp_map f φ
+  rw [← H0IsoOfIsTrivial_inv_eq_π, ← H0IsoOfIsTrivial_inv_eq_π, Iso.inv_comp_eq] at h
+  rw [h]
+  infer_instance
+
 /-- Group homology with trivial coefficients is invariant under isomorphisms of groups: if it
 vanishes in degree `n` for `H`, then it vanishes in degree `n` for every group `G ≃* H`. -/
 theorem _root_.MulEquiv.subsingleton_groupHomology (e : G ≃* H) {n : ℕ}
@@ -280,6 +328,44 @@ theorem map_trivial_id {k G : Type u} [CommRing k] [Group G]
     _root_.groupHomology.map (MonoidHom.id G)
       (Rep.isIntertwiningMap_trivial (R := k) V (MonoidHom.id G)).toRes n = 𝟙 _ :=
   (_root_.groupHomology.map_congr rfl (by ext; simp) n).trans (_root_.groupHomology.map_id n)
+
+section MulEquiv
+
+variable {k G H G' H' : Type u} [CommRing k] [Group G] [Group H] [Group G'] [Group H']
+  (V : Type u) [AddCommGroup V] [Module k V] {f : G →* H} {f' : G' →* H'}
+
+/-- Homomorphisms `f` and `f'` which correspond to each other under isomorphisms of their sources
+and of their targets induce isomorphic maps on homology with trivial coefficients. -/
+private def arrowMapTrivialIso (e : G ≃* G') (e' : H ≃* H') (h : ∀ x, e' (f x) = f' (e x)) (n : ℕ) :
+    Arrow.mk (_root_.groupHomology.map f (Rep.isIntertwiningMap_trivial (R := k) V f).toRes n) ≅
+      Arrow.mk (_root_.groupHomology.map f'
+        (Rep.isIntertwiningMap_trivial (R := k) V f').toRes n) :=
+  have := e.isIso_groupHomology_map (k := k) V n
+  have := e'.isIso_groupHomology_map (k := k) V n
+  Arrow.isoMk (asIso (_root_.groupHomology.map (e : G →* G')
+      (Rep.isIntertwiningMap_trivial (R := k) V _).toRes n))
+    (asIso (_root_.groupHomology.map (e' : H →* H')
+      (Rep.isIntertwiningMap_trivial (R := k) V _).toRes n)) <| by
+    simp only [Arrow.mk_hom, asIso_hom, map_trivial_comp_map]
+    exact map_trivial_congr V (MonoidHom.ext fun x ↦ (h x).symm) n
+
+/-- With trivial coefficients, homomorphisms which correspond to each other under isomorphisms of
+their sources and of their targets are onto on homology at the same time. -/
+theorem epi_map_trivial_iff_of_mulEquiv (e : G ≃* G') (e' : H ≃* H')
+    (h : ∀ x, e' (f x) = f' (e x)) (n : ℕ) :
+    Epi (_root_.groupHomology.map f (Rep.isIntertwiningMap_trivial (R := k) V f).toRes n) ↔
+      Epi (_root_.groupHomology.map f' (Rep.isIntertwiningMap_trivial (R := k) V f').toRes n) :=
+  (MorphismProperty.epimorphisms _).arrow_mk_iso_iff (arrowMapTrivialIso V e e' h n)
+
+/-- With trivial coefficients, homomorphisms which correspond to each other under isomorphisms of
+their sources and of their targets are injective on homology at the same time. -/
+theorem mono_map_trivial_iff_of_mulEquiv (e : G ≃* G') (e' : H ≃* H')
+    (h : ∀ x, e' (f x) = f' (e x)) (n : ℕ) :
+    Mono (_root_.groupHomology.map f (Rep.isIntertwiningMap_trivial (R := k) V f).toRes n) ↔
+      Mono (_root_.groupHomology.map f' (Rep.isIntertwiningMap_trivial (R := k) V f').toRes n) :=
+  (MorphismProperty.monomorphisms _).arrow_mk_iso_iff (arrowMapTrivialIso V e e' h n)
+
+end MulEquiv
 
 /-- An action `φ` of `L` by automorphisms of a group `N` makes the homology `Hₙ(N, V)` with trivial
 coefficients a representation of `L`. -/
