@@ -20,6 +20,8 @@ coefficients into geometric decay on deep ideals.
 
 * `TauCeti.nsmul_strictMono_of_pos`: natural scalar multiplication by a positive element is
   strictly monotone.
+* `TauCeti.pow_mul_le_mul_pow`: an inequality `a * b ≤ b * c` iterates to
+  `a ^ n * b ≤ b * c ^ n`.
 * `TauCeti.pow_mul_pow_le_of_le`: bounds a product of powers using a bound `t ≤ γ ^ i` and
   inequalities between the exponents.
 -/
@@ -37,6 +39,19 @@ theorem nsmul_strictMono_of_pos {A : Type*} [AddGroup A] [Preorder A] [AddLeftMo
     apply lt_of_le_not_ge (le_add_of_nonneg_right ha.le)
     intro h
     exact not_le_of_gt ha (by simpa using h)
+
+/-- In a preordered monoid with monotone multiplication, `a * b ≤ b * c` implies
+`a ^ n * b ≤ b * c ^ n`. -/
+theorem pow_mul_le_mul_pow {M : Type*} [Monoid M] [Preorder M] [MulLeftMono M] [MulRightMono M]
+    {a b c : M} (h : a * b ≤ b * c) (n : ℕ) : a ^ n * b ≤ b * c ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    calc a ^ (n + 1) * b = a ^ n * (a * b) := by rw [pow_succ, mul_assoc]
+      _ ≤ a ^ n * (b * c) := by gcongr
+      _ = a ^ n * b * c := (mul_assoc _ _ _).symm
+      _ ≤ b * c ^ n * c := by gcongr
+      _ = b * c ^ (n + 1) := by rw [mul_assoc, pow_succ]
 
 /-- If `γ ≤ 1`, `t ≤ γ ^ i`, `e ≤ d * i` and `d * q < m`, then
 `t ^ (m * d) * γ ^ (d * i - e) ≤ t ^ d * (γ ^ (d * i - e)) ^ m * γ ^ (d * (e * q))`. -/

@@ -61,19 +61,6 @@ theorem hasBasis_nhds_zero_pow_smul (hI : IsAdic I)
   simpa only [Ideal.image_fintypeLinearCombination_pi, hv] using
     hcube.map (Fintype.linearCombination R v)
 
-/-- The module topology on a finite commutative algebra over an `I`-adic ring is adic
-for the extension of `I` to the algebra. -/
-theorem isAdic_map_algebraMap {A : Type*} [CommRing A] [Algebra R A]
-    [TopologicalSpace A] [IsModuleTopology R A] [Module.Finite R A] (hI : IsAdic I) :
-    IsAdic (I.map (algebraMap R A)) := by
-  have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
-  apply IsTopologicalAddGroup.ext
-  · exact IsModuleTopology.isTopologicalAddGroup R A
-  · exact (I.map (algebraMap R A)).ringFilterBasis.toAddGroupFilterBasis.isTopologicalAddGroup
-  · apply (hI.hasBasis_nhds_zero_pow_smul (M := A)).eq_of_same_basis
-    simpa only [Ideal.map_pow, Ideal.smul_top_eq_map, Ideal.coe_restrictScalars] using
-      (I.map (algebraMap R A)).hasBasis_nhds_zero_adic
-
 /-- The adic topology on a finite module is its natural module topology. Thus the general
 `IsModuleTopology` continuity and quotient-map theorems apply to finite adic modules. -/
 theorem adicModuleTopology_eq_moduleTopology (hI : IsAdic I) [Module.Finite R M] :
@@ -86,6 +73,14 @@ theorem adicModuleTopology_eq_moduleTopology (hI : IsAdic I) [Module.Finite R M]
   · infer_instance
   exact (I.hasBasis_nhds_zero_adicModule (M := M)).eq_of_same_basis
     (hI.hasBasis_nhds_zero_pow_smul (M := M))
+
+/-- The module topology on a finite commutative algebra over an `I`-adic ring is adic
+for the extension of `I` to the algebra. -/
+theorem isAdic_map_algebraMap {A : Type*} [CommRing A] [Algebra R A]
+    [TopologicalSpace A] [IsModuleTopology R A] [Module.Finite R A] (hI : IsAdic I) :
+    IsAdic (I.map (algebraMap R A)) := by
+  rw [IsAdic, I.adicTopology_map_algebraMap, hI.adicModuleTopology_eq_moduleTopology]
+  exact eq_moduleTopology R A
 
 /-- Any surjection from a finite free module presents the adic topology on its target as
 an actual quotient of the product topology on the source. -/

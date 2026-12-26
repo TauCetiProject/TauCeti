@@ -40,6 +40,8 @@ at a prime.
   maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are bijective.
 * `AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one`: passes a representative from `evalₐ I 1` to
   `evalOneₐ I`.
+* `AdicCompletion.evalOneₐ_eq_zero_iff_forall`: the kernel of the projection onto `S ⧸ I` is the
+  inverse limit of the ideals `I / I ^ n`.
 * `AdicCompletion.mapEquivOfSpanSingleton`: canonical algebra isomorphism
   `AdicCompletion I S ≃ₐ[R] AdicCompletion (Ideal.span {f ξ}) S'` when `I = Ideal.span {ξ}`, `f`
   is surjective modulo `f ξ`, and `ξ ^ n`-divisibility descends along `f`, with
@@ -362,6 +364,24 @@ theorem evalOneₐ_eq_mk_of_evalₐ_one {z : AdicCompletion I S} {x : S}
     evalOneₐ I z = Ideal.Quotient.mk I x := by
   rw [← factorₐ_evalₐ_one, hx]
   exact Ideal.Quotient.factor_mk (le_of_eq (pow_one _)) x
+
+/-- **The kernel of the projection onto `S ⧸ I` is the inverse limit of the `I / I ^ n`**: an
+element of the completion vanishes modulo `I` if and only if each of its reductions lies in the
+ideal `I / I ^ n` of `S ⧸ I ^ n`. -/
+theorem evalOneₐ_eq_zero_iff_forall {x : AdicCompletion I S} :
+    evalOneₐ I x = 0 ↔ ∀ n, evalₐ I n x ∈ I.map (Ideal.Quotient.mk (I ^ n)) := by
+  refine ⟨fun hx n ↦ ?_, fun h ↦ ?_⟩
+  · obtain rfl | hn := n.eq_zero_or_pos
+    · have : Subsingleton (S ⧸ I ^ 0) := Ideal.Quotient.subsingleton_iff.2 (by simp)
+      exact Subsingleton.elim 0 (evalₐ I 0 x) ▸ zero_mem _
+    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (evalₐ I n x)
+    have hr₁ := evalOneₐ_eq_mk_of_evalₐ_one (evalₐ_eq_mk_of_le hn hr.symm)
+    rw [← hr]
+    exact Ideal.mem_map_of_mem _ (Ideal.Quotient.eq_zero_iff_mem.1 (hr₁.symm.trans hx))
+  · have h₁ : I.map (Ideal.Quotient.mk (I ^ 1)) = ⊥ := by
+      rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker, pow_one]
+    have h₂ : evalₐ I 1 x = 0 := by simpa [h₁] using h 1
+    rw [← factorₐ_evalₐ_one, h₂, _root_.map_zero]
 
 section MapEquivOfSpanSingleton
 
