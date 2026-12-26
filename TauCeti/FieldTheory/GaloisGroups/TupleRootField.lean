@@ -169,8 +169,8 @@ elements of `f.Gal` fixing the roots of `x` are the automorphisms of the splitti
 has positive degree. So the fixator of `x` acts transitively on the remaining roots exactly when
 this quotient is irreducible.
 
-For `j = 1` this is the step in `TauCeti.is_two_pretransitive_iff_irreducible_divByMonic`; in
-general it feeds `Polynomial.isKFoldIrreducible_iff_isMultiplyPretransitive`. -/
+The case `j = 1` gives `TauCeti.is_two_pretransitive_iff_irreducible_divByMonic`; in general it
+feeds `Polynomial.isKFoldIrreducible_iff_isMultiplyPretransitive`. -/
 theorem isPretransitive_ofFixingSubgroup_iff_irreducible_tupleRootQuotient {f : F[X]}
     (hf : f.Separable) (x : Fin j ↪ f.rootSet f.SplittingField) (hj : j < f.natDegree) :
     IsPretransitive (fixingSubgroup f.Gal (Set.range x))

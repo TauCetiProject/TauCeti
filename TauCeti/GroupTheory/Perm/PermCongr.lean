@@ -240,6 +240,7 @@ theorem isPreprimitive_range_toPermHom_iff :
     (f := rangeToPermHomMulActionHom G α) Function.bijective_id).symm
 
 /-- A group action is `n`-pretransitive exactly when its image in the permutations is. -/
+@[simp]
 theorem isMultiplyPretransitive_range_toPermHom_iff {n : ℕ} :
     IsMultiplyPretransitive (toPermHom G α).range α n ↔ IsMultiplyPretransitive G α n :=
   (IsPretransitive.of_embedding_congr (toPermHom G α).rangeRestrict_surjective
