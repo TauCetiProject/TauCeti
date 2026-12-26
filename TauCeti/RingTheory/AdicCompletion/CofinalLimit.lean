@@ -45,7 +45,7 @@ noncomputable abbrev quotientCone : Cone (TauCeti.antitoneQuotientDiagram K hK) 
   π.app n := CommRingCat.ofHom (toQuotient I (hopen n.unop))
   π.naturality _ _ f := by
     ext x
-    exact (factor_toQuotient I _ _ (hK (leOfHom f.unop)) x).symm
+    exact (factor_toQuotient I _ (hK (leOfHom f.unop)) x).symm
 
 variable (hle : ∀ n, K n ≤ I ^ n)
 
@@ -95,7 +95,7 @@ theorem toQuotient_ext {D : Type*} [NonAssocSemiring D]
   intro n
   have hx := congrArg (fun z ↦ Ideal.Quotient.factor (hle n) z) (RingHom.congr_fun (h n) x)
   simpa only [RingHom.comp_apply,
-    factor_toQuotient I (hopen n) ⟨n, le_rfl⟩ (hle n), toQuotient_pow,
+    factor_toQuotient I (hopen n) (hle n), toQuotient_pow,
     AlgHom.coe_toRingHom] using hx
 
 /-- A decreasing quotient system between cofinal powers of `I` has the `I`-adic completion
@@ -123,7 +123,7 @@ variable {I}
 private theorem ofPowLe_aux {J : Ideal R} (hIJ : ∃ k : ℕ, I ^ k ≤ J) {m n : ℕ} (hmn : m ≤ n) :
     (Ideal.Quotient.factorPow J hmn).comp (toQuotient I (Ideal.exists_pow_le_pow hIJ n)) =
       toQuotient I (Ideal.exists_pow_le_pow hIJ m) :=
-  RingHom.ext fun x ↦ factor_toQuotient I _ _ (Ideal.pow_le_pow_right hmn) x
+  RingHom.ext fun x ↦ factor_toQuotient I _ (Ideal.pow_le_pow_right hmn) x
 
 /-- When a power of `I` is contained in `J`, the projections onto `R ⧸ J ^ n` assemble into an
 `R`-algebra homomorphism `AdicCompletion I R →ₐ[R] AdicCompletion J R`. The resulting map does not
@@ -153,7 +153,7 @@ theorem toQuotient_ofPowLe {J L : Ideal R} (hIJ : ∃ k : ℕ, I ^ k ≤ J)
     toQuotient J hJL (ofPowLe hIJ x) = toQuotient I (Ideal.exists_pow_le_trans hIJ hJL) x := by
   rw [toQuotient_eq J hJL hJL.choose_spec, RingHom.comp_apply,
     AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    evalₐ_ofPowLe hIJ hJL.choose, factor_toQuotient I _ _ hJL.choose_spec]
+    evalₐ_ofPowLe hIJ hJL.choose, factor_toQuotient I _ hJL.choose_spec]
 
 /-- `ofPowLe` commutes with the canonical maps from `R` into the completions. -/
 @[simp]
