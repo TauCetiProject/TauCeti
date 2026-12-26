@@ -122,18 +122,18 @@ def isoMk {C D : ModificationChain n U} (e : ∀ j, (C.bundle j).obj ≅ (D.bund
 
 /-- Two chains with the same bundles and the same modifications are isomorphic, by the identities of
 the bundles. -/
-def isoOfModificationEq (B : Fin (k + 1) → FixedRank X n)
+private def isoOfModificationEq (B : Fin (k + 1) → FixedRank X n)
     (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc).obj ≅
       (pullback (ι (U j))).obj (B j.succ).obj) (h : ∀ j, (m j).hom = (m' j).hom) :
     (⟨B, m⟩ : ModificationChain n U) ≅ ⟨B, m'⟩ :=
   isoMk (fun j ↦ Iso.refl (B j).obj) fun j ↦ by simp [h j]
 
-@[simp] lemma isoOfModificationEq_hom_app (B : Fin (k + 1) → FixedRank X n)
+@[simp] private lemma isoOfModificationEq_hom_app (B : Fin (k + 1) → FixedRank X n)
     (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc).obj ≅
       (pullback (ι (U j))).obj (B j.succ).obj) (h : ∀ j, (m j).hom = (m' j).hom) (j : Fin (k + 1)) :
     (isoOfModificationEq (U := U) B m m' h).hom.app j = 𝟙 (B j).obj := (rfl)
 
-@[simp] lemma isoOfModificationEq_inv_app (B : Fin (k + 1) → FixedRank X n)
+@[simp] private lemma isoOfModificationEq_inv_app (B : Fin (k + 1) → FixedRank X n)
     (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc).obj ≅
       (pullback (ι (U j))).obj (B j.succ).obj) (h : ∀ j, (m j).hom = (m' j).hom) (j : Fin (k + 1)) :
     (isoOfModificationEq (U := U) B m m' h).inv.app j = 𝟙 (B j).obj := (rfl)
@@ -322,7 +322,12 @@ def pullbackId (h : ∀ j, V j ≤ U j) :
   NatIso.ofComponents (fun C ↦ isoMk
     (fun j ↦ (FiniteLocallyFreeSheaf.pullbackId X).app (C.bundle j).obj) fun j ↦
       pullbackOpenHom_id_comp_pullbackId_hom_app (h j) (h j) (C.modification j).hom)
-    fun f ↦ hom_ext fun j ↦ (FiniteLocallyFreeSheaf.pullbackId X).hom.naturality (f.app j)
+    fun f ↦ hom_ext fun j ↦ by
+      rw [comp_app, comp_app]
+      -- `rw` cannot use `pullback_map_app` here, because `V j ≤ 𝟙 X ⁻¹ᵁ U j` is `h j` only up to
+      -- unfolding the preimage. By definition the bundles of the pulled-back chain are the ordinary
+      -- pullbacks and its morphisms are the pulled-back ones, so the square is this naturality.
+      exact (FiniteLocallyFreeSheaf.pullbackId X).hom.naturality (f.app j)
 
 @[simp] lemma pullbackId_hom_app_app (h : ∀ j, V j ≤ U j)
     (C : ModificationChain n U) (j : Fin (k + 1)) :
@@ -342,7 +347,10 @@ def pullbackComp (f : Z ⟶ Y) {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g �
   NatIso.ofComponents (fun C ↦ isoMk
     (fun j ↦ (FiniteLocallyFreeSheaf.pullbackComp f g).app (C.bundle j).obj) fun j ↦
       pullbackOpenHom_comp_base g f (h j) (h' j) (C.modification j).hom)
-    fun φ ↦ hom_ext fun j ↦ (FiniteLocallyFreeSheaf.pullbackComp f g).hom.naturality (φ.app j)
+    fun φ ↦ hom_ext fun j ↦ by
+      rw [comp_app, comp_app]
+      -- As in `pullbackId`, with `(f ≫ g) ⁻¹ᵁ U j` equal to `f ⁻¹ᵁ g ⁻¹ᵁ U j` by definition.
+      exact (FiniteLocallyFreeSheaf.pullbackComp f g).hom.naturality (φ.app j)
 
 @[simp] lemma pullbackComp_hom_app_app (f : Z ⟶ Y) {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
     (h' : ∀ j, W' j ≤ f ⁻¹ᵁ W j) (C : ModificationChain n U) (j : Fin (k + 1)) :

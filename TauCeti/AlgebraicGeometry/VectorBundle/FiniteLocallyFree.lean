@@ -254,6 +254,14 @@ noncomputable def pullbackFreeIso {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [F
       eqToIso (free_obj X J).symm)
 
 variable {X} in
+/-- The morphism of modules underlying `pullbackFreeIso` is Mathlib's comparison of the pullback of
+a free sheaf with the free sheaf. -/
+lemma pullbackFreeIso_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [Finite J] :
+    (pullbackFreeIso f J).hom.hom = eqToHom (pullback_obj_obj f (free Y J)) ≫
+      (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J).hom :=
+  (rfl)
+
+variable {X} in
 /-- Pullback of finite locally free sheaves is the lift of module pullback to the full subcategories
 of finite locally free sheaves. -/
 lemma pullback_def {Y : Scheme.{u}} (f : X ⟶ Y) :

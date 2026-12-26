@@ -94,7 +94,7 @@ instance : Category (FramedModificationChain n U) where
     Hom.toChain (f ≫ g) = f.toChain ≫ g.toChain := (rfl)
 
 /-- An endomorphism of the last bundle equal to the identity carries the frame to itself. -/
-lemma app_frame_of_eq_id (C : FramedModificationChain n U)
+private lemma app_frame_of_eq_id (C : FramedModificationChain n U)
     {φ : (C.bundle (Fin.last k)).obj ⟶ (C.bundle (Fin.last k)).obj} (hφ : φ = 𝟙 _)
     (i : ULift.{u} (Fin n)) :
     φ.hom.app ⊤ (C.frame i) = C.frame i := by
@@ -121,8 +121,10 @@ def isoMk {C D : FramedModificationChain n U}
   inv := {
     toChain := e.inv
     app_frame i := by
+      have he : e.hom.app (Fin.last k) ≫ e.inv.app (Fin.last k) = 𝟙 _ := by
+        rw [← ModificationChain.comp_app, e.hom_inv_id, ModificationChain.id_app]
       rw [← h i]
-      exact congr((ModificationChain.Hom.app $(e.hom_inv_id) (Fin.last k)).hom.app ⊤ (C.frame i)) }
+      simpa using app_frame_of_eq_id C he i }
 
 section Trivialization
 
@@ -237,7 +239,7 @@ theorem nonempty_iso_trivial (hU : ∀ j, U j = ⊤) (C : FramedModificationChai
     Nonempty (trivial n U ≅ C) := by
   have hU' (j : Fin k) : (FiniteLocallyFreeSheaf.pullback (ι (U j))).IsEquivalence := by
     have : IsIso (ι (U j)) := by rw [hU j]; exact inferInstanceAs (IsIso X.topIso.hom)
-    exact (pullbackEquivOfIso (asIso (ι (U j)))).isEquivalence_functor
+    infer_instance
   let G (j : Fin k) := FiniteLocallyFreeSheaf.pullback (ι (U j))
   obtain ⟨e, he, he'⟩ : ∃ e : ∀ j, free X (ULift.{u} (Fin n)) ≅ (C.bundle j).obj,
       e (Fin.last k) = C.trivialization ∧ ∀ j : Fin k,
@@ -333,6 +335,19 @@ def pullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
     toChain := (ModificationChain.pullback g h).map f.toChain
     app_frame i := (pullback_map_app_pullbackSection g _ _).trans (congrArg _ (f.app_frame i)) }
 
+/-- The trivialization of the last bundle of a pulled-back framed chain is the pullback of the
+trivialization, under `g^* 𝒪_X^n ≅ 𝒪_Y^n`. -/
+@[simp] lemma trivialization_pullback_obj (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
+    (C : FramedModificationChain n U) : ((pullback g h).obj C).trivialization =
+      (pullbackFreeIso g _).symm ≪≫ (FiniteLocallyFreeSheaf.pullback g).mapIso C.trivialization := by
+  have hC := FiniteLocallyFreeSheaf.pullback_map_sectionEvaluation g
+    (C.bundle (Fin.last k)).obj C.frame
+  refine Iso.ext ((Iso.eq_inv_comp _).mpr (ObjectProperty.hom_ext _ ?_))
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackFreeIso_hom_hom,
+    trivialization_hom_hom, Functor.mapIso_hom, pullback_map_hom]
+  -- By definition of `pullback`, the frame on the left is the family of pulled-back sections.
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) hC.symm)
+
 /-- Restricting the modifications of a pulled-back framed chain is pulling back to the smaller
 opens. -/
 def pullbackRestrict {W' : Fin k → Y.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
@@ -418,19 +433,19 @@ def trivialIsoPullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
     trivial n W ≅ (pullback g h).obj (trivial n U) :=
   -- The chain underlying the target is the pullback of the trivial chain, by definition of
   -- `pullback` and `trivial`. All bundles of the trivial chain are `𝒪_X^n` by definition, so all
-  -- bundles of its pullback are `g^* 𝒪_X^n`, and the trivialization of the last one is one of each.
-  trivialIsoMk (fun _ ↦ ((pullback g h).obj (trivial n U)).trivialization) (fun j ↦ by
+  -- bundles of its pullback are `g^* 𝒪_X^n`.
+  trivialIsoMk (fun _ ↦ (pullbackFreeIso g _).symm) (fun j ↦ by
     have hj := ModificationChain.pullback_obj_trivial_modification_hom (n := n) g h j
-    exact (congrArg (_ ≫ ·) hj).trans (Category.comp_id _)) rfl
+    exact (congrArg (_ ≫ ·) hj).trans (Category.comp_id _)) (by
+    rw [trivialization_pullback_obj, trivialization_trivial]
+    exact ((congrArg (_ ≪≫ ·) (Functor.mapIso_refl _ _)).trans (Iso.trans_refl _)).symm)
 
 @[simp] lemma trivialIsoPullback_hom_toChain_app (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (j : Fin (k + 1)) :
-    (trivialIsoPullback (n := n) g h).hom.toChain.app j =
-      ((pullback g h).obj (trivial n U)).trivialization.hom :=
+    (trivialIsoPullback (n := n) g h).hom.toChain.app j = (pullbackFreeIso g _).inv :=
   ModificationChain.trivialIsoMk_hom_app _ _ j
 
 @[simp] lemma trivialIsoPullback_inv_toChain_app (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (j : Fin (k + 1)) :
-    (trivialIsoPullback (n := n) g h).inv.toChain.app j =
-      ((pullback g h).obj (trivial n U)).trivialization.inv :=
+    (trivialIsoPullback (n := n) g h).inv.toChain.app j = (pullbackFreeIso g _).hom :=
   ModificationChain.trivialIsoMk_inv_app _ _ j
 
 /-- Pulling back a framed chain along a morphism equal to the identity gives back the framed chain,
