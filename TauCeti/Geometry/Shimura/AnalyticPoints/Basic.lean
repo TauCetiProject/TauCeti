@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Shimura.ShimuraData.Level
 public import TauCeti.Geometry.Shimura.ShimuraData.PointTopology
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
@@ -41,6 +42,7 @@ when `y = q x` and `b = q a k` for some `q ∈ G(ℚ)` and `k ∈ K`.
   is an open quotient map.
 * `TauCeti.Shimura.AnalyticPoints.continuous_iff_forall_continuous_mk`: for open `K`, continuity on
   `Sh_K(G, X)` is continuity in `x` for each fixed `a`.
+* `TauCeti.Shimura.AnalyticPoints.levelMap_eq_mk_iff`: the fibres of the change-of-level maps.
 * `TauCeti.Shimura.AnalyticPoints.isOpenQuotientMap_levelMap`: the change-of-level maps are open
   quotient maps.
 
@@ -56,10 +58,6 @@ open scoped TauCeti.PointTopology
 namespace TauCeti.Shimura
 
 noncomputable section
-
-/-- The group `G(𝔸_f)` of finite adelic points of a pure Shimura datum `(G, X)`. -/
-abbrev PureDatum.FiniteAdelicPoints (D : PureDatum) : Type :=
-  AdelicPoints.FiniteAdelicPoints ℤ ℚ D.G.obj.obj
 
 /-- **The analytic points of a Shimura variety at level `K`**: the orbit space
 `Sh_K(G, X) = G(ℚ)\(X × G(𝔸_f)/K)` of the diagonal action of the rational points, with the quotient
@@ -209,6 +207,19 @@ theorem levelMap_levelMap (h : K'' ≤ K') (h' : K' ≤ K) (s : AnalyticPoints D
 theorem levelMap_comp_levelMap (h : K'' ≤ K') (h' : K' ≤ K) :
     levelMap h' ∘ levelMap h = levelMap (D := D) (h.trans h') :=
   funext (levelMap_levelMap h h')
+
+/-- The fibre of the change-of-level map over `[x, a]_K` consists of the classes `[x, a k]_{K'}` for
+`k ∈ K`. -/
+theorem levelMap_eq_mk_iff (h : K' ≤ K) {s : AnalyticPoints D K'} {x : D.Point}
+    {a : D.FiniteAdelicPoints} : levelMap h s = mk K x a ↔ ∃ k ∈ K, mk K' x (a * k) = s := by
+  refine ⟨fun hs ↦ ?_, ?_⟩
+  · cases s with | _ y b
+    rw [levelMap_mk, eq_comm, mk_eq_mk_iff] at hs
+    obtain ⟨q, k, hk, rfl, rfl⟩ := hs
+    exact ⟨k, hk, by rw [← mk_smul_smul q, AdelicPoints.rational_smul_def,
+      AdelicPoints.rational_smul_def, mul_assoc]⟩
+  · rintro ⟨k, hk, rfl⟩
+    rw [levelMap_mk, mk_mul_of_mem x a hk]
 
 /-- The change-of-level maps are open quotient maps; in particular they are continuous and
 surjective. -/
