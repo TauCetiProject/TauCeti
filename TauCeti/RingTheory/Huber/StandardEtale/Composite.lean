@@ -220,6 +220,7 @@ section Composite
 variable {C : Type*} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
   [IsTateRing C] [CompleteSpace C] [T2Space C] [Algebra A C] {Cplus : Pair C}
 
+omit [IsUniformAddGroup C] [CompleteSpace C] [T2Space C] in
 /-- The series over `C` with coefficients in `C⁺` are integral over the image of the series with
 coefficients in `A⁺`. -/
 theorem isIntegral_of_mem_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ Cplus) (M : ℕ)
