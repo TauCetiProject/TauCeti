@@ -25,13 +25,23 @@ of their inputs. The equations below hold for all completed elements, not only f
 * **Coefficients.** For an `R`-algebra `R'` and an `R'`-algebra `B` over `R`, evaluating or
   expanding the coefficient change `CycloCompletion.map (algebraMap R R') S x` at `ζ` over `R'` is
   evaluating or expanding `x` at `ζ` over `R`.
+* **Both together.** Ring maps `φ : R →+* R'` and `ψ : B →+* B'` compatible with the algebra
+  structures carry the expansion of `x` at `ζ` to the expansion of `CycloCompletion.map φ S x` at
+  `ψ ζ`. The two cases above are those of an identity map. For an automorphism `σ` of `R = B`,
+  conjugating the coefficients of `x` by `σ` conjugates the root of the expansion.
 * **Orders.** For `T ⊆ S` and `n ∈ T`, the restriction `R[q]^S → R[q]^T` changes neither the value
   nor the Taylor expansion at a root of `Φ_n`.
 
 ## Main results
 
+* `TauCeti.CycloCompletion.evalRoot_map`, `TauCeti.CycloCompletion.taylorAt_map`: naturality for
+  compatible maps of the coefficient ring and the root algebra.
 * `TauCeti.CycloCompletion.evalRoot_algHom_apply`, `TauCeti.CycloCompletion.taylorAt_algHom_apply`:
   naturality in the root algebra.
+* `TauCeti.CycloCompletion.evalRoot_pi_apply`, `TauCeti.CycloCompletion.map_evalRingHom_taylorAt`,
+  `TauCeti.CycloCompletion.coeff_taylorAt_pi_apply`:
+  the components of the value and of the Taylor expansion at a root in a product algebra are those
+  at its components.
 * `TauCeti.CycloCompletion.taylorAt_eq_map_taylorAt_root`: every Taylor expansion at a root of
   `Φ_n` is the image of the expansion at the universal root.
 * `TauCeti.CycloCompletion.map_taylorAt_root`: an `R`-algebra map `B →ₐ[R] B'`, extended to
@@ -61,6 +71,57 @@ open PolyFamilyLimit
 
 variable {R : Type*} [CommRing R] {S : Set ℕ} {n : ℕ} {B B' : Type*}
 
+section RingHom
+
+variable {R' : Type*} [CommRing R'] {φ : R →+* R'} (hn : n ∈ S)
+
+/-- The residue modulo `Φ_n ^ k` of the coefficient change of `x` is the image of a residue of
+`x`. -/
+private theorem proj_cyclotomic_pow_map {k : ℕ} {x : CycloCompletion R S} {p : R[X]}
+    (hp : proj (⟨cyclotomic n R ^ k, cyclotomic_pow_mem_cycloIndex hn k⟩ : cycloIndex R S) x =
+      AdjoinRoot.mk (cyclotomic n R ^ k) p) :
+    proj (⟨cyclotomic n R' ^ k, cyclotomic_pow_mem_cycloIndex hn k⟩ : cycloIndex R' S)
+        (map φ S x) = AdjoinRoot.mk (cyclotomic n R' ^ k) (p.map φ) := by
+  rw [proj_map φ (f := ⟨cyclotomic n R ^ k, cyclotomic_pow_mem_cycloIndex hn k⟩)
+    (by rw [Polynomial.map_pow, map_cyclotomic]), hp, AdjoinRoot.map_mk]
+
+/-- **Evaluation is natural in the coefficients and the root algebra together.** If the ring maps
+`φ : R →+* R'` and `ψ : B →+* B'` are compatible with the algebra structures, evaluating the image
+of `x` under `φ` at `ψ ζ` is applying `ψ` to the value of `x` at `ζ`. -/
+theorem evalRoot_map [Semiring B] [Semiring B'] [Algebra R B] [Algebra R' B'] {ψ : B →+* B'}
+    (h : (algebraMap R' B').comp φ = ψ.comp (algebraMap R B)) {ζ : B}
+    (hζ : aeval ζ (cyclotomic n R) = 0) (x : CycloCompletion R S) :
+    evalRoot hn (ψ ζ)
+        (by rw [← map_cyclotomic n φ, ← map_aeval_eq_aeval_map h, hζ, map_zero]) (map φ S x) =
+      ψ (evalRoot hn ζ hζ x) := by
+  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
+    (proj (⟨cyclotomic n R ^ 1, cyclotomic_pow_mem_cycloIndex hn 1⟩ : cycloIndex R S) x)
+  rw [evalRoot_eq_aeval_of_proj_eq_mk hn _ _ (dvd_pow_self _ one_ne_zero)
+      (proj_cyclotomic_pow_map hn hp.symm),
+    evalRoot_eq_aeval_of_proj_eq_mk hn ζ _ (dvd_pow_self _ one_ne_zero) hp.symm,
+    map_aeval_eq_aeval_map h]
+
+/-- **The Taylor expansion is natural in the coefficients and the root algebra together.** If the
+ring maps `φ : R →+* R'` and `ψ : B →+* B'` are compatible with the algebra structures, the
+expansion of the image of `x` under `φ` at `ψ ζ` is the expansion of `x` at `ζ` with `ψ` applied to
+its coefficients. For an automorphism `φ = ψ` of `R = B`, conjugating the coefficients of `x`
+conjugates the root and the coefficients of the expansion. -/
+theorem taylorAt_map [CommRing B] [CommRing B'] [Algebra R B] [Algebra R' B'] {ψ : B →+* B'}
+    (h : (algebraMap R' B').comp φ = ψ.comp (algebraMap R B)) {ζ : B}
+    (hζ : aeval ζ (cyclotomic n R) = 0) (x : CycloCompletion R S) :
+    taylorAt hn (ψ ζ)
+        (by rw [← map_cyclotomic n φ, ← map_aeval_eq_aeval_map h, hζ, map_zero]) (map φ S x) =
+      PowerSeries.map ψ (taylorAt hn ζ hζ x) := by
+  ext k
+  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
+    (proj (⟨cyclotomic n R ^ (k + 1), cyclotomic_pow_mem_cycloIndex hn (k + 1)⟩ : cycloIndex R S) x)
+  rw [PowerSeries.coeff_map,
+    coeff_taylorAt_of_proj_eq_mk hn _ _ dvd_rfl (proj_cyclotomic_pow_map hn hp.symm),
+    coeff_taylorAt_of_proj_eq_mk hn ζ _ dvd_rfl hp.symm, hasseDeriv_map,
+    map_aeval_eq_aeval_map h]
+
+end RingHom
+
 section RootAlgebra
 
 section Eval
@@ -71,10 +132,18 @@ variable [Semiring B] [Semiring B'] [Algebra R B] [Algebra R B'] (hn : n ∈ S) 
 /-- An `R`-algebra map `g` of root algebras carries evaluation at `ζ` to evaluation at `g ζ`. -/
 theorem evalRoot_algHom_apply (x : CycloCompletion R S) :
     evalRoot hn (g ζ) (by rw [aeval_algHom_apply, hζ, map_zero]) x = g (evalRoot hn ζ hζ x) := by
-  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
-    (proj (⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩ : cycloIndex R S) x)
-  rw [evalRoot_eq_aeval_of_proj_eq_mk hn _ _ dvd_rfl hp.symm,
-    evalRoot_eq_aeval_of_proj_eq_mk hn _ _ dvd_rfl hp.symm, aeval_algHom_apply]
+  simpa using evalRoot_map (φ := RingHom.id R) (ψ := (g : B →+* B')) hn (by simp) hζ x
+
+/-- A root `ζ` of `Φ_n` in a product algebra `∏ i, C i` is a family of roots `ζ i`, and the
+component at `i` of the value at `ζ` is the value at `ζ i`. -/
+@[simp]
+theorem evalRoot_pi_apply {ι : Type*} {C : ι → Type*} [∀ i, Semiring (C i)]
+    [∀ i, Algebra R (C i)] {ζ : ∀ i, C i} (hζ : aeval ζ (cyclotomic n R) = 0)
+    (x : CycloCompletion R S) (i : ι) :
+    evalRoot hn ζ hζ x i =
+      evalRoot hn (ζ i) (by rw [← aeval_pi_apply₂, hζ, Pi.zero_apply]) x := by
+  simpa using (evalRoot_map (φ := RingHom.id R) (ψ := Pi.evalRingHom C i) hn (by ext; simp) hζ
+    x).symm
 
 end Eval
 
@@ -88,11 +157,28 @@ at `g ζ`, applying `g` to every coefficient. -/
 theorem taylorAt_algHom_apply (g : B →ₐ[R] B') (x : CycloCompletion R S) :
     taylorAt hn (g ζ) (by rw [aeval_algHom_apply, hζ, map_zero]) x =
       PowerSeries.map (g : B →+* B') (taylorAt hn ζ hζ x) := by
-  ext k
-  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
-    (proj (⟨cyclotomic n R ^ (k + 1), cyclotomic_pow_mem_cycloIndex hn (k + 1)⟩ : cycloIndex R S) x)
-  rw [PowerSeries.coeff_map, coeff_taylorAt_of_proj_eq_mk hn _ _ dvd_rfl hp.symm,
-    coeff_taylorAt_of_proj_eq_mk hn _ _ dvd_rfl hp.symm, AlgHom.coe_toRingHom, aeval_algHom_apply]
+  simpa using taylorAt_map (φ := RingHom.id R) (ψ := (g : B →+* B')) hn (by simp) hζ x
+
+/-- A root `ζ` of `Φ_n` in a product algebra `∏ i, C i` is a family of roots `ζ i`, and the
+component at `i` of the Taylor expansion at `ζ` is the expansion at `ζ i`. -/
+@[simp]
+theorem map_evalRingHom_taylorAt {ι : Type*} {C : ι → Type*} [∀ i, CommRing (C i)]
+    [∀ i, Algebra R (C i)] {ζ : ∀ i, C i} (hζ : aeval ζ (cyclotomic n R) = 0)
+    (x : CycloCompletion R S) (i : ι) :
+    PowerSeries.map (Pi.evalRingHom C i) (taylorAt hn ζ hζ x) =
+      taylorAt hn (ζ i) (by rw [← aeval_pi_apply₂, hζ, Pi.zero_apply]) x := by
+  simpa using (taylorAt_map (φ := RingHom.id R) (ψ := Pi.evalRingHom C i) hn (by ext; simp) hζ
+    x).symm
+
+/-- The component at `i` of a coefficient of the Taylor expansion at a root `ζ` of `Φ_n` in a
+product algebra is the coefficient of the expansion at `ζ i`. -/
+@[simp]
+theorem coeff_taylorAt_pi_apply {ι : Type*} {C : ι → Type*} [∀ i, CommRing (C i)]
+    [∀ i, Algebra R (C i)] {ζ : ∀ i, C i} (hζ : aeval ζ (cyclotomic n R) = 0)
+    (x : CycloCompletion R S) (k : ℕ) (i : ι) :
+    PowerSeries.coeff k (taylorAt hn ζ hζ x) i =
+      PowerSeries.coeff k (taylorAt hn (ζ i) (by rw [← aeval_pi_apply₂, hζ, Pi.zero_apply]) x) := by
+  rw [← map_evalRingHom_taylorAt hn hζ, PowerSeries.coeff_map, Pi.evalRingHom_apply]
 
 /-- The Taylor expansion at a root `ζ` of `Φ_n` is the image of the Taylor expansion at the
 universal root of `AdjoinRoot (cyclotomic n R)` under the evaluation of that quotient at `ζ`. -/
@@ -124,55 +210,29 @@ section Coefficients
 
 variable {R' : Type*} [CommRing R'] [Algebra R R'] (hn : n ∈ S)
 
-/-- The residue modulo `Φ_n ^ k` of the coefficient change of `x` is the image of a residue of
-`x`. -/
-private theorem proj_cyclotomic_pow_map_algebraMap {k : ℕ} {x : CycloCompletion R S} {p : R[X]}
-    (hp : proj (⟨cyclotomic n R ^ k, cyclotomic_pow_mem_cycloIndex hn k⟩ : cycloIndex R S) x =
-      AdjoinRoot.mk (cyclotomic n R ^ k) p) :
-    proj (⟨cyclotomic n R' ^ k, cyclotomic_pow_mem_cycloIndex hn k⟩ : cycloIndex R' S)
-        (map (algebraMap R R') S x) =
-      AdjoinRoot.mk (cyclotomic n R' ^ k) (p.map (algebraMap R R')) := by
-  rw [proj_map (algebraMap R R') (f := ⟨cyclotomic n R ^ k, cyclotomic_pow_mem_cycloIndex hn k⟩)
-    (by rw [Polynomial.map_pow, map_cyclotomic]), hp, AdjoinRoot.map_mk]
-
-variable [Semiring B] [Algebra R' B] [Algebra R B] [IsScalarTower R R' B] {ζ : B}
-  (hζ : aeval ζ (cyclotomic n R') = 0)
-
 /-- Evaluation commutes with coefficient change: evaluating the image of `x` in `R'[q]^S` at `ζ` is
 evaluating `x` at `ζ`. -/
 @[simp]
-theorem evalRoot_map_algebraMap (x : CycloCompletion R S) :
+theorem evalRoot_map_algebraMap [Semiring B] [Algebra R' B] [Algebra R B] [IsScalarTower R R' B]
+    {ζ : B} (hζ : aeval ζ (cyclotomic n R') = 0) (x : CycloCompletion R S) :
     evalRoot hn ζ hζ (map (algebraMap R R') S x) =
       evalRoot hn ζ (by rwa [← map_cyclotomic n (algebraMap R R'), aeval_map_algebraMap] at hζ)
         x := by
-  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
-    (proj (⟨cyclotomic n R ^ 1, cyclotomic_pow_mem_cycloIndex hn 1⟩ : cycloIndex R S) x)
-  rw [evalRoot_eq_aeval_of_proj_eq_mk hn ζ _ (dvd_pow_self _ one_ne_zero)
-      (proj_cyclotomic_pow_map_algebraMap hn hp.symm),
-    evalRoot_eq_aeval_of_proj_eq_mk hn ζ _ (dvd_pow_self _ one_ne_zero) hp.symm,
-    aeval_map_algebraMap]
-
-end Coefficients
-
-section CoefficientsTaylor
-
-variable {R' : Type*} [CommRing R'] [Algebra R R'] [CommRing B] [Algebra R' B] [Algebra R B]
-  [IsScalarTower R R' B] (hn : n ∈ S) {ζ : B} (hζ : aeval ζ (cyclotomic n R') = 0)
+  simpa using evalRoot_map (ψ := RingHom.id B) hn (IsScalarTower.algebraMap_eq R R' B).symm
+    (by rwa [← map_cyclotomic n (algebraMap R R'), aeval_map_algebraMap] at hζ) x
 
 /-- The Taylor expansion commutes with coefficient change: expanding the image of `x` in
 `R'[q]^S` at `ζ` is expanding `x` at `ζ`. -/
 @[simp]
-theorem taylorAt_map_algebraMap (x : CycloCompletion R S) :
+theorem taylorAt_map_algebraMap [CommRing B] [Algebra R' B] [Algebra R B] [IsScalarTower R R' B]
+    {ζ : B} (hζ : aeval ζ (cyclotomic n R') = 0) (x : CycloCompletion R S) :
     taylorAt hn ζ hζ (map (algebraMap R R') S x) =
       taylorAt hn ζ (by rwa [← map_cyclotomic n (algebraMap R R'), aeval_map_algebraMap] at hζ)
         x := by
-  ext k
-  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
-    (proj (⟨cyclotomic n R ^ (k + 1), cyclotomic_pow_mem_cycloIndex hn (k + 1)⟩ : cycloIndex R S) x)
-  rw [coeff_taylorAt_of_proj_eq_mk hn ζ hζ dvd_rfl (proj_cyclotomic_pow_map_algebraMap hn hp.symm),
-    coeff_taylorAt_of_proj_eq_mk hn ζ _ dvd_rfl hp.symm, hasseDeriv_map, aeval_map_algebraMap]
+  simpa using taylorAt_map (ψ := RingHom.id B) hn (IsScalarTower.algebraMap_eq R R' B).symm
+    (by rwa [← map_cyclotomic n (algebraMap R R'), aeval_map_algebraMap] at hζ) x
 
-end CoefficientsTaylor
+end Coefficients
 
 section Orders
 
