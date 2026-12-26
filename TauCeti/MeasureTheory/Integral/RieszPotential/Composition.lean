@@ -73,13 +73,17 @@ private theorem heatKernel_average_const {n : ℕ} {α : ℝ} (hα : 0 < α) :
     (4 * π) ^ (-((n : ℝ) / 2)) * Gamma (((n : ℝ) - α) / 2) * (1 / 4) ^ (-(((n : ℝ) - α) / 2)) =
       Gamma (α / 2) * rieszPotentialConst n α / (2 * π) ^ α := by
   have hΓ : Gamma (α / 2) ≠ 0 := (Gamma_pos_of_pos (by linarith)).ne'
-  have h4 : (4 : ℝ) = 2 ^ (2 : ℝ) := by norm_num
+  -- Write the powers of `4` and `1 / 4` as powers of `2`.
+  have h4 : ∀ x : ℝ, (4 : ℝ) ^ x = 2 ^ (2 * x) := fun x ↦ by
+    rw [rpow_mul two_pos.le]
+    norm_num
+  have h14 : ∀ x : ℝ, (1 / 4 : ℝ) ^ x = 2 ^ (-(2 * x)) := fun x ↦ by
+    rw [one_div, inv_rpow (by norm_num), h4, rpow_neg two_pos.le]
   have h₁ : (4 * π) ^ (-((n : ℝ) / 2)) * (1 / 4) ^ (-(((n : ℝ) - α) / 2)) =
       2 ^ (-α) * π ^ (-((n : ℝ) / 2)) := by
-    rw [mul_rpow (by norm_num) pi_pos.le, one_div, inv_rpow (by norm_num), ← rpow_neg (by norm_num),
-      neg_neg, h4, ← rpow_mul (by norm_num), ← rpow_mul (by norm_num), mul_comm (_ ^ _) (π ^ _),
-      mul_assoc, ← rpow_add two_pos, mul_comm]
-    ring_nf
+    rw [mul_rpow (by norm_num) pi_pos.le, h4, h14, mul_right_comm, ← rpow_add two_pos]
+    congr 2
+    ring
   have h₂ : π ^ (α - (n : ℝ) / 2) / (2 * π) ^ α = 2 ^ (-α) * π ^ (-((n : ℝ) / 2)) := by
     rw [mul_rpow two_pos.le pi_pos.le, rpow_sub pi_pos, rpow_neg two_pos.le, rpow_neg pi_pos.le]
     field_simp
@@ -122,10 +126,11 @@ theorem lintegral_rpow_mul_heatKernel {α : ℝ} (hα : 0 < α) (hαn : α < fin
     lintegral_rpow_mul_exp_neg_div_Ioi ha]
   have hz : ENNReal.ofReal (‖z‖ ^ 2 / 4) ^ (-a) =
       ENNReal.ofReal ((1 / 4) ^ (-a)) * ‖z‖ₑ ^ (α - n) := by
-    rw [div_eq_inv_mul, ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_pow (norm_nonneg z),
-      ofReal_norm, ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top
-        (ENNReal.pow_ne_top eNorm_ne_top), ENNReal.ofReal_rpow_of_pos (by norm_num),
-      ← ENNReal.rpow_two, ← ENNReal.rpow_mul, inv_eq_one_div]
+    have hsq : ENNReal.ofReal (‖z‖ ^ 2 / 4) = ENNReal.ofReal (1 / 4) * ‖z‖ₑ ^ (2 : ℝ) := by
+      rw [ENNReal.rpow_two, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg z),
+        ← ENNReal.ofReal_mul (by norm_num), one_div_mul_eq_div]
+    rw [hsq, ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top (by finiteness),
+      ENNReal.ofReal_rpow_of_pos (by norm_num), ← ENNReal.rpow_mul]
     congr 2
     rw [ha_def]
     ring
@@ -253,13 +258,12 @@ theorem lintegral_enorm_sub_rpow_mul_enorm_rpow {α β : ℝ} (hα : 0 < α) (h�
   exact (composition_const hα hβ hαn hβn).symm
 
 /-- **The composition formula for Riesz kernels** ([L, (1.1.3)], p. 45): for `α, β > 0` with
-`α + β < n` and every `x ≠ 0`,
+`α + β < n` and every `x`,
 
 `∫ ‖x - y‖ ^ (α - n) ‖y‖ ^ (β - n) dy = A(n, α + β) / (A(n, α) A(n, β)) ‖x‖ ^ (α + β - n)`,
 
-where `n = finrank ℝ E` and `A(n, α)` is `TauCeti.rieszPotentialConst`; the integrand is
-integrable. At `x = 0` the integrand is not integrable and both sides vanish, the right one
-because `0 ^ (α + β - n) = 0`. -/
+where `n = finrank ℝ E` and `A(n, α)` is `TauCeti.rieszPotentialConst`. At `x = 0` both sides
+vanish: the integrand is not integrable, and `0 ^ (α + β - n) = 0` on the right. -/
 theorem integral_rpow_mul_rpow {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
     (hαβ : α + β < finrank ℝ E) (x : E) :
     ∫ y, ‖x - y‖ ^ (α - finrank ℝ E) * ‖y‖ ^ (β - finrank ℝ E) =

@@ -133,7 +133,7 @@ theorem lintegral_rpow_mul_exp_neg_div_Ioi {a : ℝ} (ha : 0 < a) (r : ℝ) :
   rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_rpow_mul_exp_neg_div_Ioi ha hr),
     integral_rpow_mul_exp_neg_div_Ioi ha hr, ENNReal.ofReal_rpow_of_pos hr,
     ← ENNReal.ofReal_mul (Gamma_pos_of_pos ha).le, one_div, inv_rpow hr.le, rpow_neg hr.le,
-    mul_comm]
+    mul_comm _ (Gamma a)]
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
   positivity
 
