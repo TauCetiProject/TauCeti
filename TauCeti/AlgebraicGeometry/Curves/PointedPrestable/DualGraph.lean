@@ -209,9 +209,10 @@ theorem arithmeticGenus_dualGraph_pullback (L : Type u) [Field L] [IsAlgClosed L
 A geometric fibre of a pointed prestable family `P` over `S` is its base change `P.pullback x`
 along a morphism `x : Spec Ω ⟶ S`, for an algebraically closed field `Ω`. The results of this
 section hold for every condition `C` on marked dual graphs that is invariant under isomorphism of
-graphs. The four theorems and their proofs are adapted from the former section `FiberPredicate` of
-`TauCeti.AlgebraicGeometry.Curves.Stability`, on conditions on curves without markings. Descent
-follows the lifting argument of `TauCeti.AlgebraicGeometry.PrestableMap.IsStableMap.of_pullback`. -/
+graphs. They give the invariance, base change and descent of `PointedPrestableFamily.IsStable` and
+`PointedPrestableFamily.IsSemistable` in `TauCeti.AlgebraicGeometry.Curves.PointedPrestable.Stable`.
+Descent follows the lifting argument of
+`TauCeti.AlgebraicGeometry.PrestableMap.IsStableMap.of_pullback`. -/
 
 section GraphCondition
 
