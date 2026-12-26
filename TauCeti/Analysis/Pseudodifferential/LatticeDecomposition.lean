@@ -41,7 +41,8 @@ two ends of this argument: such families of pieces, and sums of series of symbol
   `j`, and `TauCeti.Symbol.hasSum_mixedDeriv_latticePiece`: the derivatives of the lattice pieces of
   a symbol sum to the derivatives of the symbol.
 * `TauCeti.Symbol.exists_isUniform_hasSum_coefficient`: a series of symbols whose derivatives are
-  bounded by summable weights in the position sums to a symbol with uniform estimates, and
+  bounded by summable weights in the position sums to a symbol with uniform estimates, whose
+  constants are given by `TauCeti.Symbol.norm_mixedDeriv_le_of_hasSum_coefficient`, and
   `TauCeti.Symbol.hasSum_quantizeSchwartzValue_of_hasSum_coefficient`: its quantization is the sum
   of the quantizations.
 
@@ -49,7 +50,8 @@ For the pieces `aⱼ`, a construction applied to each piece typically decays awa
 point `j` like `(1 + ‖x - j‖²) ^ (-n)`, whose sum over `j ∈ ℤⁿ` is bounded; the two ends then
 assemble the pieces into a symbol with uniform estimates. This gives the composition of uniform
 symbols (`TauCeti.Analysis.Pseudodifferential.Composition.Uniform.Basic`) and the left symbol of
-the right quantization of a uniform symbol (`TauCeti.Analysis.Pseudodifferential.Adjoint.Uniform`).
+the right quantization of a uniform symbol
+(`TauCeti.Analysis.Pseudodifferential.Adjoint.Uniform.Basic`).
 
 ## References
 
@@ -138,6 +140,38 @@ private theorem mixedDeriv_tsum_coefficient (a : ι → Symbol n V W μ)
   rw [ContinuousMultilinearMap.apply_apply, mixedDeriv_eq_iteratedFDeriv α β
     ((a i).contDiff_coefficient.of_le (by exact_mod_cast le_top))]
 
+/-- **The derivatives of a series of symbols with summable weights.** Let `a i` be symbols of order
+`μ` whose mixed derivatives are bounded by `C_{α,β} wᵢ(x) ⟨ξ⟩ ^ (μ - |β|)`, where the weights `wᵢ`
+are bounded on each unit ball by a summable family and have sums bounded by `S` at every position,
+and let `f` be the pointwise sum of the coefficients. Then the bound `C wᵢ(x) ⟨ξ⟩ ^ (μ - |β|)` of
+one mixed derivative of the `aᵢ` gives the bound `C S ⟨ξ⟩ ^ (μ - |β|)` of the same derivative of
+`f`. The constant only involves `C` and `S`, so the bound is uniform over families of series. -/
+theorem norm_mixedDeriv_le_of_hasSum_coefficient (a : ι → Symbol n V W μ)
+    (w : ι → CoordinateSpace n → ℝ) (hw0 : ∀ i x, 0 ≤ w i x)
+    (hloc : ∀ x, ∃ v : ι → ℝ, Summable v ∧ ∀ i, ∀ y ∈ ball x 1, w i y ≤ v i) {S : ℝ}
+    (hS : ∀ x, ∑' i, w i x ≤ S)
+    (hbound : ∀ α β : List (Fin n), ∃ C, 0 ≤ C ∧ ∀ i x ξ, ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤
+      C * w i x * (1 + ‖ξ‖ ^ 2) ^ ((μ - β.length) / 2))
+    {f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (hf : ∀ q, HasSum (fun i ↦ (a i).coefficient q) (f q)) {α β : List (Fin n)} {C : ℝ}
+    (hC0 : 0 ≤ C) (hC : ∀ i x ξ, ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤
+      C * w i x * (1 + ‖ξ‖ ^ 2) ^ ((μ - β.length) / 2)) (x ξ : CoordinateSpace n) :
+    ‖mixedDeriv α β f x ξ‖ ≤ C * S * (1 + ‖ξ‖ ^ 2) ^ ((μ - β.length) / 2) := by
+  choose D hD0 hD using hbound
+  have hw : Summable fun i ↦ w i x := by
+    obtain ⟨v, hv, hvw⟩ := hloc x
+    exact Summable.of_nonneg_of_le (fun i ↦ hw0 i x) (fun i ↦ hvw i x (mem_ball_self one_pos)) hv
+  have hbd : Summable fun i ↦ C * w i x * (1 + ‖ξ‖ ^ 2) ^ ((μ - β.length) / 2) :=
+    (hw.mul_left C).mul_right _
+  have hsum : Summable fun i ↦ ‖mixedDeriv α β (a i).coefficient x ξ‖ :=
+    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (hC · x ξ) hbd
+  rw [show f = fun q ↦ ∑' i, (a i).coefficient q from funext fun q ↦ (hf q).tsum_eq.symm,
+    mixedDeriv_tsum_coefficient a (exists_locally_summable_iteratedFDeriv a w hw0 hloc hD0 hD)]
+  refine ((norm_tsum_le_tsum_norm hsum).trans (hsum.tsum_le_tsum (hC · x ξ) hbd)).trans ?_
+  rw [tsum_mul_right, tsum_mul_left]
+  gcongr
+  exact hS x
+
 /-- **A series of symbols with summable weights is a uniform symbol.** Let `a i` be symbols of
 order `μ` whose mixed derivatives are bounded by `C_{α,β} wᵢ(x) ⟨ξ⟩ ^ (μ - |β|)`, where the
 weights `wᵢ` are bounded on each unit ball by a summable family and have sums bounded by `S` at
@@ -151,33 +185,20 @@ theorem exists_isUniform_hasSum_coefficient (a : ι → Symbol n V W μ)
       C * w i x * (1 + ‖ξ‖ ^ 2) ^ ((μ - β.length) / 2)) :
     ∃ b : Symbol n V W μ, b.IsUniform ∧ ∀ q, HasSum (fun i ↦ (a i).coefficient q) (b.coefficient q)
     := by
-  choose C hC0 hC using hbound
+  choose C hC0 hC using id hbound
   have hloc' := exists_locally_summable_iteratedFDeriv a w hw0 hloc hC0 hC
-  have hw : ∀ x, Summable fun i ↦ w i x := fun x ↦ by
-    obtain ⟨v, hv, hvw⟩ := hloc x
-    exact Summable.of_nonneg_of_le (fun i ↦ hw0 i x) (fun i ↦ hvw i x (mem_ball_self one_pos)) hv
-  -- The series of mixed derivatives converges absolutely, with the sum of the bounds.
-  have hsum : ∀ α β x ξ, Summable fun i ↦ ‖mixedDeriv α β (a i).coefficient x ξ‖ :=
-    fun α β x ξ ↦ Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (hC α β · x ξ)
-      (((hw x).mul_left (C α β)).mul_right _)
   have hS0 : 0 ≤ S := (tsum_nonneg fun i ↦ hw0 i 0).trans (hS 0)
-  have hb : ∀ α β x ξ, ‖mixedDeriv α β (fun q ↦ ∑' i, (a i).coefficient q) x ξ‖ ≤
-      C α β * S * (1 + ‖ξ‖ ^ 2) ^ ((μ - β.length) / 2) := by
-    intro α β x ξ
-    rw [mixedDeriv_tsum_coefficient a hloc']
-    refine (norm_tsum_le_tsum_norm (hsum α β x ξ)).trans ?_
-    refine ((hsum α β x ξ).tsum_le_tsum (hC α β · x ξ)
-      (((hw x).mul_left (C α β)).mul_right _)).trans ?_
-    rw [tsum_mul_right, tsum_mul_left]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hS x) (hC0 α β))
-      (by positivity)
-  refine ⟨⟨fun q ↦ ∑' i, (a i).coefficient q, contDiff_tsum_of_locally_summable
+  have hsum (q) : HasSum (fun i ↦ (a i).coefficient q) (∑' i, (a i).coefficient q) := by
+    obtain ⟨r, hr, hu⟩ := hloc' q
+    obtain ⟨u, hus, hu⟩ := hu 0 le_top
+    exact (Summable.of_norm_bounded hus fun i ↦ by
+      simpa using hu i q (mem_ball_self hr)).hasSum
+  have hb (α β x ξ) := norm_mixedDeriv_le_of_hasSum_coefficient a w hw0 hloc hS hbound hsum
+    (hC0 α β) (hC α β) x ξ
+  exact ⟨⟨fun q ↦ ∑' i, (a i).coefficient q, contDiff_tsum_of_locally_summable
     (fun i ↦ (a i).contDiff_coefficient) hloc', fun K _ α β ↦
     ⟨C α β * S, mul_nonneg (hC0 α β) hS0, fun x _ ξ ↦ hb α β x ξ⟩⟩,
-    isUniform_iff.2 fun α β ↦ ⟨C α β * S, mul_nonneg (hC0 α β) hS0, fun x ξ ↦ hb α β x ξ⟩,
-    fun q ↦ ?_⟩
-  refine (Summable.of_norm ?_).hasSum
-  simpa using hsum [] [] q.1 q.2
+    isUniform_iff.2 fun α β ↦ ⟨C α β * S, mul_nonneg (hC0 α β) hS0, fun x ξ ↦ hb α β x ξ⟩, hsum⟩
 
 omit [CompleteSpace W] in
 /-- **Quantizing a series of symbols.** If symbols `Fᵢ` sum to `b` pointwise, with
@@ -402,17 +423,19 @@ theorem IsBallFamily.comp_coordSubSymbol (hc : IsBallFamily z r c) (j : Fin n) :
       (by filter_upwards [hc.eventually_eq_zero i hx] with y hy ξ'; simp [hy ξ']) α β ξ, norm_zero]
     positivity
 
-/-- Cutting a uniform symbol off by smooth functions `φᵢ`, vanishing outside the closed balls of
-radius `r` about the points `zᵢ` and with derivatives bounded independently of `i`, gives a ball
-family. -/
+/-- Let `aᵢ` be symbols whose estimates hold with constants independent of the position and of `i`.
+Cutting them off by smooth functions `φᵢ`, vanishing outside the closed balls of radius `r` about
+the points `zᵢ` and with derivatives bounded independently of `i`, gives a ball family. -/
 theorem isBallFamily_smulLeft (z : ι → CoordinateSpace n) (r : ℝ)
     (φ : ι → CoordinateSpace n → ℝ) (hφ : ∀ i, ContDiff ℝ ∞ (φ i))
     (hφB : ∀ k : ℕ, ∃ B, ∀ i x, ‖iteratedFDeriv ℝ k (φ i) x‖ ≤ B)
-    (hφz : ∀ i x, r < dist x (z i) → φ i x = 0) {a : Symbol n V W m} (ha : a.IsUniform) :
-    IsBallFamily z r fun i ↦ smulLeft (Complex.ofRealCLM.contDiff.comp (hφ i)) a := by
+    (hφz : ∀ i x, r < dist x (z i) → φ i x = 0) {a : ι → Symbol n V W m}
+    (ha : ∀ α β : List (Fin n), ∃ C, ∀ i x ξ,
+      ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) :
+    IsBallFamily z r fun i ↦ smulLeft (Complex.ofRealCLM.contDiff.comp (hφ i)) (a i) := by
   refine ⟨fun i x ξ hx ↦ by simp [hφz i x hx], fun α β ↦ ?_⟩
   choose B hB using hφB
-  choose D _ hD using isUniform_iff.1 ha
+  choose D hD using ha
   -- The real scalars acting on `W →L[ℂ] W` by multiples of the identity.
   set L : ℝ →L[ℝ] W →L[ℂ] W :=
     (ContinuousLinearMap.id ℝ ℝ).smulRight (ContinuousLinearMap.id ℂ W)
@@ -432,13 +455,13 @@ theorem isBallFamily_smulLeft (z : ι → CoordinateSpace n) (r : ℝ)
       _ ≤ 1 * max (B s.length) 0 := mul_le_mul hL ((hB _ i x).trans (le_max_left _ _))
           (norm_nonneg _) zero_le_one
       _ = _ := one_mul _
-  -- `φᵢ a` has the coefficient of the composition of `a` with the cutoff symbol of `φᵢ`.
-  have hc : (smulLeft (Complex.ofRealCLM.contDiff.comp (hφ i)) a).coefficient =
-      ((cutoff W (hφ i)).comp a).coefficient := funext fun p ↦ by
+  -- `φᵢ aᵢ` has the coefficient of the composition of `aᵢ` with the cutoff symbol of `φᵢ`.
+  have hc : (smulLeft (Complex.ofRealCLM.contDiff.comp (hφ i)) (a i)).coefficient =
+      ((cutoff W (hφ i)).comp (a i)).coefficient := funext fun p ↦ by
     simp [ContinuousLinearMap.smul_comp]
   simpa only [hc, zero_add] using norm_mixedDeriv_comp_le_of_coefficient_eq
-    (f := fun y ↦ L (φ i y)) (B := fun s ↦ max (B s.length) 0) (fun p ↦ by simp [L]) a
-    hf (fun s t ↦ hD s t x ξ) α β
+    (f := fun y ↦ L (φ i y)) (B := fun s ↦ max (B s.length) 0) (fun p ↦ by simp [L]) (a i)
+    hf (fun s t ↦ hD s t i x ξ) α β
 
 end BallFamily
 
@@ -569,14 +592,30 @@ theorem map_latticePiece {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace �
   funext p
   simp only [coefficient_map, coefficient_latticePiece, map_smul]
 
+/-- The lattice pieces `χ(x - j) aᵢ(x, ξ)` of symbols `aᵢ`, whose estimates hold with constants
+independent of the position and of `i`, form a ball family indexed by the pairs `(i, j)`, centred at
+the lattice points, with radius `√n`. -/
+theorem isBallFamily_latticePiece_of_forall_exists_le {ι : Type*} {a : ι → Symbol n V W m}
+    (ha : ∀ α β : List (Fin n), ∃ C, ∀ i x ξ,
+      ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) :
+    IsBallFamily (fun p : ι × (Fin n → ℤ) ↦ latticePoint p.2) √n
+      fun p ↦ (a p.1).latticePiece p.2 := by
+  simp only [latticePiece_def]
+  exact isBallFamily_smulLeft (fun p : ι × (Fin n → ℤ) ↦ latticePoint p.2) √n
+    (fun p y ↦ latticeBump n (y - latticePoint p.2)) (fun p ↦ contDiff_latticeBump_sub p.2)
+    (fun k ↦ (exists_norm_iteratedFDeriv_latticeBump_sub_le k).imp fun _ hB p ↦ hB p.2)
+    (fun _ _ hx ↦ by_contra fun h ↦ (mem_closedBall.1
+      (mem_closedBall_of_latticeBump_sub_ne_zero h)).not_gt hx)
+    (a := fun p ↦ a p.1) fun α β ↦ (ha α β).imp fun _ hC p ↦ hC p.1
+
 /-- The lattice pieces `χ(x - j) a(x, ξ)` of a uniform symbol `a` form a ball family centred at
 the lattice points, with radius `√n`. -/
 theorem isBallFamily_latticePiece {a : Symbol n V W m} (ha : a.IsUniform) :
     IsBallFamily (fun j : Fin n → ℤ ↦ latticePoint j) √n a.latticePiece :=
-  isBallFamily_smulLeft _ _ (fun j y ↦ latticeBump n (y - latticePoint j))
-    contDiff_latticeBump_sub exists_norm_iteratedFDeriv_latticeBump_sub_le
-    (fun _ _ hx ↦ by_contra fun h ↦ (mem_closedBall.1
-      (mem_closedBall_of_latticeBump_sub_ne_zero h)).not_gt hx) ha
+  have h := isBallFamily_latticePiece_of_forall_exists_le (a := fun _ : Unit ↦ a) fun α β ↦
+    (isUniform_iff.1 ha α β).imp fun _ hC _ ↦ hC.2
+  ⟨fun j ↦ h.coefficient_eq_zero ((), j), fun α β ↦ (h.exists_norm_mixedDeriv_le α β).imp
+    fun _ hC j ↦ hC ((), j)⟩
 
 /-- **The derivatives of the lattice pieces sum to those of the symbol.** The pieces
 `χ(x - j) a(x, ξ)` of any symbol `a`, `j ∈ ℤⁿ`, satisfy
