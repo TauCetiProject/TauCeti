@@ -26,7 +26,7 @@ from all the others together.
 
 ## Main results
 
-* `Set.IsOneGeneric.not_inter_turingReducible_diff`: `G ∩ S ≰_T G \ S` for `1`-generic `G` and
+* `Set.IsOneGeneric.not_inter_turingReducible_sdiff`: `G ∩ S ≰_T G \ S` for `1`-generic `G` and
   infinite computable `S`.
 * `Set.IsOneGeneric.not_inter_turingReducible_inter`: `G ∩ S ≰_T G ∩ T` for `1`-generic `G` and
   disjoint computable `S` and `T`, with `S` infinite.
@@ -79,12 +79,12 @@ namespace IsOneGeneric
 
 /-- **The part of a `1`-generic set inside an infinite computable set is not computable from the
 part outside it.** -/
-theorem not_inter_turingReducible_diff (hG : G.IsOneGeneric) (hS : ComputablePred (· ∈ S))
+theorem not_inter_turingReducible_sdiff (hG : G.IsOneGeneric) (hS : ComputablePred (· ∈ S))
     (hinf : S.Infinite) : ¬TuringReducible (G ∩ S).oracle (G \ S).oracle := by
   classical
   intro hred
   obtain ⟨c, hc⟩ := Code.turingReducible_iff_exists_code.1 hred
-  obtain ⟨d, hd⟩ := Code.exists_code_eval_eq_oracle_diff hS
+  obtain ⟨d, hd⟩ := Code.exists_code_eval_eq_oracle_sdiff hS
   -- the program `c.subst d` computes `G ∩ S` from every set agreeing with `G` outside `S`
   have heval : ∀ Y : Set ℕ, Y \ S = G \ S → Code.eval Y.oracle (c.subst d) = (G ∩ S).oracle :=
     fun Y hY => by rw [Code.eval_subst, hd, hY, hc]
@@ -119,7 +119,7 @@ inside `S` is not computable from its part inside `T`. -/
 theorem not_inter_turingReducible_inter (hG : G.IsOneGeneric) (hS : ComputablePred (· ∈ S))
     (hT : ComputablePred (· ∈ T)) (hinf : S.Infinite) (hST : Disjoint S T) :
     ¬TuringReducible (G ∩ S).oracle (G ∩ T).oracle := fun h =>
-  hG.not_inter_turingReducible_diff hS hinf <| h.trans <| by
+  hG.not_inter_turingReducible_sdiff hS hinf <| h.trans <| by
     have : G ∩ T = (G \ S) ∩ T := by
       rw [sdiff_eq, inter_assoc, inter_eq_right.2 (subset_compl_iff_disjoint_left.2 hST)]
     rw [this]
@@ -130,7 +130,7 @@ computable from the join of all the others. -/
 theorem isVeryIndependent_preimage_pair (hG : G.IsOneGeneric) :
     IsVeryIndependent fun i => (Nat.pair · i) ⁻¹' G :=
   isVeryIndependent_def.2 fun i h =>
-    hG.not_inter_turingReducible_diff i.computablePred_mem_pairColumn i.infinite_pairColumn <|
+    hG.not_inter_turingReducible_sdiff i.computablePred_mem_pairColumn i.infinite_pairColumn <|
       (G.oracle_inter_pairColumn_turingEquivalent i).1.trans <|
         joinExcept_preimage_pair G i ▸ h
 

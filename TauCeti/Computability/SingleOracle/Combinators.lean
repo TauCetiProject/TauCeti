@@ -25,7 +25,7 @@ This file provides reusable, oracle-independent combinators and helper programs 
   checking whether an input is Boolean (`< 2`) and for extracting the head of an encoded list of
   naturals.
 * `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_inter` and
-  `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_diff`: for a computable set `S`, one
+  `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_sdiff`: for a computable set `S`, one
   program computes `X ∩ S`, and one computes `X \ S`, from every set oracle `X`.
 -/
 
@@ -136,7 +136,7 @@ theorem exists_code_eval_eq_oracle_inter {S : Set ℕ} (hS : ComputablePred (· 
   by_cases hn : n ∈ S <;> simp [hn, Set.indicator_apply]
 
 /-- For computable `S`, one program computes `X \ S` from every set `X`. -/
-theorem exists_code_eval_eq_oracle_diff {S : Set ℕ} (hS : ComputablePred (· ∈ S)) :
+theorem exists_code_eval_eq_oracle_sdiff {S : Set ℕ} (hS : ComputablePred (· ∈ S)) :
     ∃ d : Code, ∀ X : Set ℕ, eval X.oracle d = (X \ S).oracle := by
   simpa only [Set.sdiff_eq] using exists_code_eval_eq_oracle_inter (S := Sᶜ) hS.not
 

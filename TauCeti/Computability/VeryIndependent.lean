@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.Computability.TuringDegree
-import TauCeti.Computability.Primrec.Pairing
 
 /-!
 # Very independent sequences of sets

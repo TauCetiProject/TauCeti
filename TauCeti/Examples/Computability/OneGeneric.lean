@@ -61,5 +61,5 @@ example : ∃ d : SetDegree, ⊥ < d ∧ d.jump = SetDegree.zeroJump := by
   obtain ⟨G, hG, hG'⟩ := Set.exists_isOneGeneric_turingReducible_jump_empty
   refine ⟨.of G, bot_lt_iff_ne_bot.2 fun h => hG.not_computablePred (SetDegree.of_eq_bot_iff.1 h),
     ?_⟩
-  rw [hG.jump_of_eq_sup, sup_eq_right, ← SetDegree.of_jump_empty]
+  rw [hG.jump_setDegreeOf_eq_sup, sup_eq_right, ← SetDegree.of_jump_empty]
   exact SetDegree.of_le_of.2 hG'

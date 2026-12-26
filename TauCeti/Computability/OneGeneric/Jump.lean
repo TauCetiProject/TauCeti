@@ -25,7 +25,7 @@ compute the jump of `G`. Hence `G′ ≡_T G ⊕ ∅′`, the least possible val
 * `Set.IsOneGeneric.exists_extendsBits_isSome_evaln_or_not_hasConvergentExt`: an initial segment of
   `G` decides whether a given program halts on a given input relative to `G`.
 * `Set.IsOneGeneric.jump_turingEquivalent`: `G′ ≡_T G ⊕ ∅′` for `1`-generic `G`; in the set degrees,
-  `Set.IsOneGeneric.jump_of_eq_sup`.
+  `Set.IsOneGeneric.jump_setDegreeOf_eq_sup`.
 * `Set.IsOneGeneric.low_of_turingReducible_jump_empty`: a `1`-generic set computable from `∅′` is
   low.
 * `Set.exists_isOneGeneric_low`: there is a low `1`-generic set.
@@ -116,7 +116,7 @@ theorem jump_turingEquivalent (hG : G.IsOneGeneric) :
     ⟨G.turingReducible_jump, turingReducible_jump_jump (empty_turingReducible _)⟩⟩
 
 /-- The jump of the degree of a `1`-generic set `G` is the join of the degree of `G` with `0′`. -/
-theorem jump_of_eq_sup (hG : G.IsOneGeneric) :
+theorem jump_setDegreeOf_eq_sup (hG : G.IsOneGeneric) :
     (SetDegree.of G).jump = SetDegree.of G ⊔ SetDegree.zeroJump := by
   rw [SetDegree.jump_of, ← SetDegree.of_jump_empty, ← SetDegree.of_turingJoin,
     SetDegree.of_eq_of]
