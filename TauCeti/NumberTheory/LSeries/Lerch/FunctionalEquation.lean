@@ -161,9 +161,11 @@ theorem lerchOddKernel_undef (a c : ℝ) {x : ℝ} (hx : x ≤ 0) : lerchOddKern
   have hc : 1 ≤ (n : ℝ) + c := by linarith [Int.ceil_le.mp hnc]
   have hexp : 1 ≤ rexp (-π * (n + c) ^ 2 * x) :=
     Real.one_le_exp (mul_nonneg_of_nonpos_of_nonpos (by nlinarith [pi_pos]) hx)
-  have h1 : ‖cexp (2 * π * I * n * a)‖ = 1 := by simp [norm_exp]
-  rw [norm_mul, norm_mul, h1, one_mul, ← ofReal_intCast, ← ofReal_add, norm_real, norm_real,
-    Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg (Real.exp_pos _).le] at hn
+  have hnorm : ‖cexp (2 * π * I * n * a) * (n + c) * rexp (-π * (n + c) ^ 2 * x)‖ =
+      ((n : ℝ) + c) * rexp (-π * (n + c) ^ 2 * x) := by
+    simp [-ofReal_exp, norm_exp, ← ofReal_intCast, ← ofReal_add,
+      abs_of_pos (by linarith : 0 < (n : ℝ) + c)]
+  rw [hnorm] at hn
   nlinarith
 
 private theorem lerchEvenKernel_eq_jacobiTheta₂ (a c : ℝ) {x : ℝ} (hx : 0 < x) :
@@ -194,9 +196,13 @@ private theorem lerch_modular_data (a c : ℝ) {x : ℝ} (hx : 0 < x) :
   · push_cast
     field_simp
     linear_combination (-1 : ℂ) * I_sq
-  · rw [← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul,
-      show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; rfl, ← ofReal_cpow (by positivity),
-      Real.div_rpow zero_le_one hx.le, Real.one_rpow, ofReal_div, ofReal_one, one_div_one_div]
+  · have hI : -I * (I * (1 / x)) = 1 / (x : ℂ) := by
+      rw [← mul_assoc]
+      simp
+    have hpow := ofReal_cpow (one_div_pos.mpr hx).le (1 / 2)
+    rw [Real.div_rpow zero_le_one hx.le, Real.one_rpow] at hpow
+    push_cast at hpow ⊢
+    rw [hI, ← hpow, one_div_one_div]
   · rw [← Complex.exp_add, ← Complex.exp_add]
     congr 1
     push_cast
@@ -269,6 +275,18 @@ theorem lerchOddKernel_add_intCast_left (a c x : ℝ) (k : ℤ) :
   rw [show 2 * π * I * n * ↑(a + k) = 2 * π * I * (n * a + ((n * k : ℤ) : ℂ)) by push_cast; ring,
     exp_two_pi_mul_I_mul_add_intCast, mul_assoc _ (n : ℂ)]
 
+/-- The even Lerch kernel is `1`-periodic in its phase `a`: `K₊(a + 1, c) = K₊(a, c)`. -/
+@[simp]
+theorem lerchEvenKernel_add_one_left (a c x : ℝ) :
+    lerchEvenKernel (a + 1) c x = lerchEvenKernel a c x := by
+  simpa using lerchEvenKernel_add_intCast_left a c x 1
+
+/-- The odd Lerch kernel is `1`-periodic in its phase `a`: `K₋(a + 1, c) = K₋(a, c)`. -/
+@[simp]
+theorem lerchOddKernel_add_one_left (a c x : ℝ) :
+    lerchOddKernel (a + 1) c x = lerchOddKernel a c x := by
+  simpa using lerchOddKernel_add_intCast_left a c x 1
+
 /-- The even Lerch kernel is invariant under `(a, c) ↦ (-a, -c)`. -/
 @[simp]
 theorem lerchEvenKernel_neg_neg (a c x : ℝ) :
@@ -276,8 +294,9 @@ theorem lerchEvenKernel_neg_neg (a c x : ℝ) :
   rw [lerchEvenKernel_def, lerchEvenKernel_def, ← (Equiv.neg ℤ).tsum_eq]
   refine tsum_congr fun n ↦ ?_
   simp only [Equiv.neg_apply]
-  push_cast
-  ring_nf
+  congr 1
+  · congr 1; push_cast; ring
+  · congr 2; push_cast; ring
 
 /-- The odd Lerch kernel changes sign under `(a, c) ↦ (-a, -c)`. -/
 @[simp]
@@ -286,8 +305,10 @@ theorem lerchOddKernel_neg_neg (a c x : ℝ) :
   rw [lerchOddKernel_def, lerchOddKernel_def, ← (Equiv.neg ℤ).tsum_eq, ← tsum_neg]
   refine tsum_congr fun n ↦ ?_
   simp only [Equiv.neg_apply]
+  rw [show -π * (((-n : ℤ) : ℝ) + -c) ^ 2 * x = -π * (n + c) ^ 2 * x by push_cast; ring,
+    show 2 * π * I * ((-n : ℤ) : ℂ) * ((-a : ℝ) : ℂ) = 2 * π * I * n * a by push_cast; ring]
   push_cast
-  ring_nf
+  ring
 
 /-- Shifting `c` by an integer `k` multiplies the even Lerch kernel by `e^{-2πika}`. -/
 theorem lerchEvenKernel_add_intCast_right (a c x : ℝ) (k : ℤ) :
@@ -360,9 +381,7 @@ private theorem norm_lerchOddKernel_le (a c : ℝ) {x : ℝ} (hx : 0 < x) :
     ‖lerchOddKernel a c x‖ ≤ HurwitzKernelBounds.F_int 1 c x := by
   simp only [HurwitzKernelBounds.F_int, Function.Periodic.lift_coe]
   refine tsum_of_norm_bounded (HurwitzKernelBounds.summable_f_int 1 c hx).hasSum fun n ↦ ?_
-  rw [norm_mul, norm_mul, norm_exp, ← ofReal_intCast, ← ofReal_add, norm_real, norm_real,
-    Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_pos _).le, HurwitzKernelBounds.f_int, pow_one]
-  simp
+  simp [-ofReal_exp, norm_exp, ← ofReal_intCast, ← ofReal_add, HurwitzKernelBounds.f_int]
 
 /-- For `c ∉ ℤ` the even kernel decays faster than every power at infinity. -/
 theorem isBigO_atTop_lerchEvenKernel (a : ℝ) {c : ℝ} (hc : ∀ n : ℤ, (n : ℝ) + c ≠ 0)
@@ -470,6 +489,20 @@ theorem completedLerchZetaOdd_add_intCast_left (s : ℂ) (a c : ℝ) (k : ℤ) :
     completedLerchZetaOdd s (a + k) c = completedLerchZetaOdd s a c := by
   simp only [completedLerchZetaOdd_def, mellin, lerchOddKernel_add_intCast_left]
 
+/-- The completed even Lerch zeta function is `1`-periodic in `a`:
+`Λ₊(s, a + 1, c) = Λ₊(s, a, c)`. -/
+@[simp]
+theorem completedLerchZetaEven_add_one_left (s : ℂ) (a c : ℝ) :
+    completedLerchZetaEven s (a + 1) c = completedLerchZetaEven s a c := by
+  simpa using completedLerchZetaEven_add_intCast_left s a c 1
+
+/-- The completed odd Lerch zeta function is `1`-periodic in `a`:
+`Λ₋(s, a + 1, c) = Λ₋(s, a, c)`. -/
+@[simp]
+theorem completedLerchZetaOdd_add_one_left (s : ℂ) (a c : ℝ) :
+    completedLerchZetaOdd s (a + 1) c = completedLerchZetaOdd s a c := by
+  simpa using completedLerchZetaOdd_add_intCast_left s a c 1
+
 /-- The completed even Lerch zeta function is invariant under `(a, c) ↦ (-a, -c)`. -/
 @[simp]
 theorem completedLerchZetaEven_neg_neg (s : ℂ) (a c : ℝ) :
@@ -561,25 +594,28 @@ theorem differentiable_completedLerchZetaOdd (a c : ℝ) :
   exact (isStrongFEPair_lerchOddFEPair a c).differentiable_Λ.comp
     ((differentiable_id.add_const 1).div_const 2)
 
+/-- Substituting `t ↦ 1 / t` in a Mellin transform: if `f (1 / t) = ε t^k g(t)` for `0 < t`,
+then `mellin f (k - z) = ε mellin g z`. No convergence hypothesis is needed. -/
+private theorem mellin_sub_eq_of_one_div {f g : ℝ → ℂ} {ε : ℂ} {k : ℝ}
+    (h : ∀ t : ℝ, 0 < t → f (1 / t) = ε * ↑(t ^ k) * g t) (z : ℂ) :
+    mellin f (k - z) = ε * mellin g z := by
+  have h' : mellin (fun t ↦ f t⁻¹) (-(k - z)) =
+      mellin (fun t ↦ ε • ((t : ℂ) ^ (k : ℂ) • g t)) (-(k - z)) :=
+    MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
+      simp only [smul_eq_mul]
+      rw [← one_div, h t ht, ofReal_cpow (le_of_lt ht), mul_assoc]
+  rw [← neg_neg (k - z : ℂ), ← mellin_comp_inv, h', mellin_const_smul, mellin_cpow_smul,
+    smul_eq_mul, neg_sub, sub_add_cancel]
+
 /-- The even Lerch functional equation in the form produced by the dual kernel:
 `Λ₊(1 - s, a, c) = e^{-2πiac} Λ₊(s, c, -a)`, for all real `a` and `c`. -/
 theorem completedLerchZetaEven_one_sub (s : ℂ) (a c : ℝ) :
     completedLerchZetaEven (1 - s) a c =
       cexp (-2 * π * I * a * c) * completedLerchZetaEven s c (-a) := by
   -- Substitute `t ↦ 1 / t` in the Mellin integral and apply the kernel functional equation.
-  have h : mellin (fun t ↦ lerchEvenKernel a c t⁻¹) (-((1 - s) / 2)) =
-      mellin (fun t ↦ cexp (-2 * π * I * a * c) •
-        ((t : ℂ) ^ (1 / 2 : ℂ) • lerchEvenKernel c (-a) t)) (-((1 - s) / 2)) :=
-    MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
-      dsimp only
-      rw [← one_div, lerchEvenKernel_functional_equation, ofReal_cpow (le_of_lt ht)]
-      push_cast
-      simp only [smul_eq_mul]
-      ring
-  rw [completedLerchZetaEven_def, completedLerchZetaEven_def, ← neg_neg ((1 - s) / 2),
-    ← mellin_comp_inv, h, mellin_const_smul, mellin_cpow_smul, smul_eq_mul]
-  congr 2
-  ring
+  rw [completedLerchZetaEven_def, completedLerchZetaEven_def,
+    show (1 - s) / 2 = ((1 / 2 : ℝ) : ℂ) - s / 2 by push_cast; ring]
+  exact mellin_sub_eq_of_one_div (fun t _ ↦ lerchEvenKernel_functional_equation a c t) _
 
 /-- The odd Lerch functional equation in the form produced by the dual kernel:
 `Λ₋(1 - s, a, c) = -i e^{-2πiac} Λ₋(s, c, -a)`. -/
@@ -587,19 +623,9 @@ theorem completedLerchZetaOdd_one_sub (s : ℂ) (a c : ℝ) :
     completedLerchZetaOdd (1 - s) a c =
       -I * cexp (-2 * π * I * a * c) * completedLerchZetaOdd s c (-a) := by
   -- Substitute `t ↦ 1 / t` in the Mellin integral and apply the kernel functional equation.
-  have h : mellin (fun t ↦ lerchOddKernel a c t⁻¹) (-((1 - s + 1) / 2)) =
-      mellin (fun t ↦ (-I * cexp (-2 * π * I * a * c)) •
-        ((t : ℂ) ^ (3 / 2 : ℂ) • lerchOddKernel c (-a) t)) (-((1 - s + 1) / 2)) :=
-    MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
-      dsimp only
-      rw [← one_div, lerchOddKernel_functional_equation, ofReal_cpow (le_of_lt ht)]
-      push_cast
-      simp only [smul_eq_mul]
-      ring
-  rw [completedLerchZetaOdd_def, completedLerchZetaOdd_def, ← neg_neg ((1 - s + 1) / 2),
-    ← mellin_comp_inv, h, mellin_const_smul, mellin_cpow_smul, smul_eq_mul]
-  congr 2
-  ring
+  rw [completedLerchZetaOdd_def, completedLerchZetaOdd_def,
+    show (1 - s + 1) / 2 = ((3 / 2 : ℝ) : ℂ) - (s + 1) / 2 by push_cast; ring]
+  exact mellin_sub_eq_of_one_div (fun t _ ↦ lerchOddKernel_functional_equation a c t) _
 
 /-- **The even Lerch functional equation**:
 `Λ₊(s, a, c) = e^{-2πiac} Λ₊(1 - s, 1 - c, a)` for all real `a` and `c`. -/
@@ -653,7 +679,7 @@ theorem hasSum_int_completedLerchZetaOdd (a c : ℝ) {s : ℂ} (hs : 1 < s.re) :
     (by simpa [norm_exp] using (Real.summable_one_div_int_add_rpow c s.re).mpr hs)
   refine (hasSum_lerchOddKernel a c ht).congr_fun fun n ↦ ?_
   push_cast
-  ring_nf
+  ring
 
 /-- A term `n = k ≥ 0` of the Dirichlet series over `ℤ` is the `k`-th term of `L(s, a, c)`. -/
 private theorem lerch_term_natCast (a : ℝ) {c : ℝ} (hc : 0 < c) (s : ℂ) (k : ℕ) :
@@ -664,7 +690,7 @@ private theorem lerch_term_natCast (a : ℝ) {c : ℝ} (hc : 0 < c) (s : ℂ) (k
   simp only [Int.cast_natCast, abs_of_pos hpos, sign_pos hpos, and_true]
   rw [div_eq_mul_inv, ← cpow_neg, cpow_def_of_ne_zero (by exact_mod_cast hpos.ne')]
   push_cast
-  ring_nf
+  rw [mul_comm (Complex.log _)]
 
 /-- A term `n = -(k + 1) < 0` of the Dirichlet series over `ℤ` is `e^{-2πia}` times the `k`-th
 term of `L(s, 1 - a, 1 - c)`. -/
@@ -690,7 +716,8 @@ private theorem lerch_term_neg_natCast_add_one (a : ℝ) {c : ℝ} (hc : c < 1) 
       Complex.exp_add, exp_nat_mul_two_pi_mul_I, mul_one]
   rw [habs, div_eq_mul_inv, ← cpow_neg, cpow_def_of_ne_zero (by exact_mod_cast hpos.ne'), he]
   push_cast
-  ring_nf
+  rw [mul_comm (Complex.log _)]
+  ring
 
 /-- For `0 < c < 1` and `1 < re s`,
 `Λ₊(s, a, c) = π^{-s/2} Γ(s/2) (L(s, a, c) + e^{-2πia} L(s, 1 - a, 1 - c))`. -/
