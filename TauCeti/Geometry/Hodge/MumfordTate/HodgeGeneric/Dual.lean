@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Hodge.MumfordTate.HodgeGeneric
 import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.Alternating
 import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.InverseTranspose
+import TauCeti.LinearAlgebra.Matrix.BilinearForm.Inverse
 
 /-!
 # Hodge genericity of the dual Hodge structure
@@ -73,7 +74,7 @@ theorem isHodgeGeneric_dual_iff [Module.Free ℤ Vℤ] [Module.Finite ℤ Vℤ] 
   · -- `P'` is proportional to the dual form of `P`, whose similitudes are the dual of `MT`.
     rw [h, hθ] at hle' ⊢
     obtain ⟨c, hc, hcG⟩ := exists_eq_smul_of_similitudeHopfIdeal_le hGd
-      (isAlt_toBilin'_inv_transpose (P.isAlt_toBilin'_gramMatrix hℚ b hn)) hG' hle'
+      (Matrix.isAlt_toBilin'_inv_transpose (P.isAlt_toBilin'_gramMatrix hℚ b hn)) hG' hle'
     rw [hcG, similitudeHopfIdeal_smul hGd hc]
 
 end TauCeti.Hodge.Polarization

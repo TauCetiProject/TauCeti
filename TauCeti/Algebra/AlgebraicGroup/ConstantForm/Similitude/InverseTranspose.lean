@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.GeneralLinear
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # The similitudes of the dual form
@@ -21,8 +22,6 @@ states the equality for the Hopf ideals of the two groups in `O(GLₙ)`.
 
 * `TauCeti.GeneralLinear.comapOfSurjective_inverseTransposeCoordinateIso_similitudeHopfIdeal`: the
   inverse image of the ideal of `GSim(G)` under inverse transpose is that of `GSim((G⁻¹)ᵀ)`.
-* `TauCeti.GeneralLinear.isAlt_toBilin'_inv_transpose`: the dual form of an alternating form is
-  alternating.
 
 ## References
 
@@ -40,22 +39,6 @@ universe u
 namespace TauCeti.GeneralLinear
 
 variable {k : Type u} [Field k] {n : ℕ} {G : Matrix (Fin n) (Fin n) k}
-
-/-- The dual form of an alternating form is alternating, on Gram matrices. For a singular `G` the
-inverse is zero by convention. -/
-theorem isAlt_toBilin'_inv_transpose {R : Type*} [CommRing R] {G : Matrix (Fin n) (Fin n) R}
-    (h : (Matrix.toBilin' G).IsAlt) : (Matrix.toBilin' G⁻¹ᵀ).IsAlt := by
-  by_cases hG : IsUnit G.det
-  swap
-  · simp [Matrix.nonsing_inv_apply_not_isUnit G hG, LinearMap.BilinForm.isAlt_zero]
-  intro x
-  -- For `x = G y`, the value of the dual form at `x` is that of the form at `y`.
-  have hx : G *ᵥ (G⁻¹ *ᵥ x) = x := by
-    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv G hG, Matrix.one_mulVec]
-  have hy := h (G⁻¹ *ᵥ x)
-  rw [Matrix.toBilin'_apply', hx] at hy
-  rwa [Matrix.toBilin'_apply', Matrix.mulVec_transpose, dotProduct_comm,
-    ← Matrix.dotProduct_mulVec, dotProduct_comm]
 
 /-- The inverse transpose of a similitude of `G` is a similitude of `(G⁻¹)ᵀ`, on Hopf ideals. -/
 private theorem similitudeHopfIdeal_inv_transpose_le (hG : IsUnit G.det) :
@@ -77,14 +60,11 @@ private theorem similitudeHopfIdeal_inv_transpose_le (hG : IsUnit G.det) :
     rw [map_genericMatrix_comp_inverseTransposeCoordinateIso]
     set M := (genericMatrix k n).map π
     set Γ := G.map (algebraMap k (coordinateHopfAlgebra k n ⧸ (similitudeHopfIdeal G).toIdeal))
-    have hΓ : IsUnit Γ.det := by
-      have h := hG.map (algebraMap k (coordinateHopfAlgebra k n ⧸ (similitudeHopfIdeal G).toIdeal))
-      rwa [RingHom.map_det, RingHom.mapMatrix_apply] at h
+    have : Nontrivial (coordinateHopfAlgebra k n ⧸ (similitudeHopfIdeal G).toIdeal) :=
+      Bialgebra.nontrivial k
+    have hΓ : IsUnit Γ.det := (Matrix.isUnit_det_map_iff _ G).2 hG
     have hinv : G⁻¹ᵀ.map (algebraMap k _) = Γ⁻¹ᵀ := by
-      rw [Matrix.transpose_map]
-      congr 1
-      refine (Matrix.inv_eq_right_inv ?_).symm
-      rw [← Matrix.map_mul, Matrix.mul_nonsing_inv G hG, Matrix.map_one _ (map_zero _) (map_one _)]
+      rw [Matrix.transpose_map, Matrix.map_nonsing_inv]
     rw [hinv, Matrix.transpose_transpose]
     -- Invert and transpose `Mᵀ Γ M = r Γ`.
     have h := congrArg (fun X ↦ X⁻¹ᵀ) hr

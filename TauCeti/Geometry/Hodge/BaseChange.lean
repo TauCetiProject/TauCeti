@@ -509,6 +509,7 @@ theorem rationalMapToComplex_rationalToComplexMap
     rationalMapToComplex_rationalToComplexLinearEquiv_tmul]
 
 /-- The complexification of the rational extension of an integral map is its complexification. -/
+@[simp]
 theorem rationalMapToComplex_lift (hℚ : IsBaseChange ℚ ιℚ) (hℂ : IsBaseChange ℂ ιℂ)
     (h'ℚ : IsBaseChange ℚ ι'ℚ) (h'ℂ : IsBaseChange ℂ ι'ℂ) (f : Vℤ →ₗ[ℤ] V'ℤ) :
     rationalMapToComplex hℚ hℂ h'ℚ h'ℂ (hℚ.lift (ι'ℚ ∘ₗ f)) = integralMapToComplex hℂ ι'ℂ f := by

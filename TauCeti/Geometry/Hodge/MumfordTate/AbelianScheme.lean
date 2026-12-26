@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Product
 public import TauCeti.Geometry.Hodge.MumfordTate.HodgeGeneric
 public import TauCeti.Geometry.Hodge.WeightOne.AbelianScheme
-import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.LocallyNoetherian
 import TauCeti.Geometry.Hodge.HodgeForm
 import TauCeti.Geometry.Hodge.MumfordTate.Elliptic
 import TauCeti.Geometry.Hodge.MumfordTate.HodgeGeneric.Dual
@@ -217,6 +216,14 @@ theorem isHodgeGeneric_iff_of_isUniformization {V : Type*} [NormedAddCommGroup V
 
 /-! ### Isogenies -/
 
+/-- A map of lattices with a left inverse up to a nonzero integer is injective. -/
+private theorem injective_of_comp_eq_zsmul {M N : Type*} [AddCommGroup M]
+    [Module.IsTorsionFree ℤ M] [AddCommGroup N] {f : M →ₗ[ℤ] N} {g : N →ₗ[ℤ] M} {m : ℤ}
+    (hm : m ≠ 0) (h : g ∘ₗ f = m • LinearMap.id) : Function.Injective f :=
+  .of_comp (f := g) <| by
+    rw [← LinearMap.coe_comp, h]
+    exact smul_right_injective M hm
+
 /-- One direction of `isHodgeGeneric_iff_of_isIsogeny`, for a homomorphism invertible up to a
 nonzero integer on the period lattices. -/
 private theorem IsHodgeGeneric.of_comp_eq_zsmul (h : A.IsHodgeGeneric) (f : A ⟶ B) (g : B ⟶ A)
@@ -228,18 +235,16 @@ private theorem IsHodgeGeneric.of_comp_eq_zsmul (h : A.IsHodgeGeneric) (f : A �
   refine ⟨?_, P', (polarization_isHodgeGeneric_iff _ _ P P' f _ hm hgf hfg).2 hP⟩
   -- The map of period lattices is injective, so the rank of the lattice of `A` is at most that of
   -- `B`.
-  have hinj : Function.Injective (periodLatticeMap f) := fun x y hxy ↦ by
-    have h := congrArg (periodLatticeMap g) hxy
-    rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, hgf] at h
-    exact smul_right_injective _ hm h
-  have hle := LinearMap.finrank_le_finrank_of_injective hinj
+  have hle := LinearMap.finrank_le_finrank_of_injective (injective_of_comp_eq_zsmul hm hgf)
   rw [finrank_periodLattice, finrank_periodLattice] at hle
   omega
 
 /-- **Hodge genericity is invariant under isogenies** of complex abelian schemes. -/
 theorem isHodgeGeneric_iff_of_isIsogeny {f : A ⟶ B} (hf : IsIsogeny f) :
     A.IsHodgeGeneric ↔ B.IsHodgeGeneric :=
-  let ⟨g, _, hm, hgf, hfg⟩ := hf.exists_periodLatticeMap_comp_eq_zsmul
+  let ⟨g, hgf, hfg⟩ := hf.exists_periodLatticeMap_comp_eq_deg_zsmul
+  have hm := Int.natCast_ne_zero.2
+    (AbelianVariety.deg_pos ((isIsogeny_toAbelianVarietyFunctor_map_iff f).2 hf)).ne'
   ⟨fun h ↦ h.of_comp_eq_zsmul f g hm hgf hfg, fun h ↦ h.of_comp_eq_zsmul g f hm hfg hgf⟩
 
 /-- **Hodge genericity is invariant under isomorphisms** of complex abelian schemes. -/
@@ -255,13 +260,11 @@ theorem IsHodgeGeneric.exists_toOverHom_eq_mulBy (h : A.IsHodgeGeneric) (f : A �
   obtain ⟨-, P, hP⟩ := h
   obtain ⟨m, hm⟩ := hP.exists_toIntLinearMap_eq_zsmul (cohomologicalHodgeMap _ _ f)
   rw [cohomologicalHodgeMap_toIntLinearMap] at hm
-  refine ⟨m, ?_⟩
-  have hf : f = (homEquivIsMonHom A A).symm ⟨A.mulBy m, inferInstance⟩ := by
-    refine periodLatticeMap_injective ((Module.dualMap_dualMap_eq_iff ℤ _).1 (congrArg _ ?_))
-    rw [hm, periodLatticeMap_mulBy]
-    ext φ x
-    simp
-  rw [hf, toOverHom_homEquivIsMonHom_symm_apply]
+  refine ⟨m, periodLatticeMap_eq_zsmul_iff.1 <|
+    (Module.dualMap_dualMap_eq_iff ℤ _).1 (congrArg _ ?_)⟩
+  rw [hm]
+  ext φ x
+  simp
 
 /-- **A product of two complex abelian schemes of positive relative dimension is not Hodge
 generic.** -/
@@ -275,10 +278,7 @@ theorem not_isHodgeGeneric_prod (hA : 0 < A.relativeDimension (IsLocalRing.close
     rw [← periodLatticeMap_comp, prod.lift_fst, periodLatticeMap_id]
   obtain ⟨m, hm⟩ := h.exists_toOverHom_eq_mulBy (prod.fst A B ≫ s)
   have hm' : periodLatticeMap s ∘ₗ periodLatticeMap (prod.fst A B) = m • LinearMap.id := by
-    rw [← periodLatticeMap_comp, ← (A.prod B).periodLatticeMap_mulBy m]
-    exact congrArg _ (toOverHom_injective
-      (hm.trans (toOverHom_homEquivIsMonHom_symm_apply
-        ⟨(A.prod B).mulBy m, inferInstance⟩).symm))
+    rw [← periodLatticeMap_comp, periodLatticeMap_eq_zsmul_iff, hm]
   have hrank : finrank ℤ (A.prod B).periodLattice =
       finrank ℤ A.periodLattice + finrank ℤ B.periodLattice := by
     rw [finrank_periodLattice, finrank_periodLattice, finrank_periodLattice, ← mul_add]
@@ -295,11 +295,7 @@ theorem not_isHodgeGeneric_prod (hA : 0 < A.relativeDimension (IsLocalRing.close
     rw [LinearMap.comp_apply, h₁, zero_smul, LinearMap.zero_apply] at h₂
     exact hx (by rw [← h₁ x, h₂, map_zero])
   · -- The projection is injective on lattices, against the ranks.
-    have hinj : Function.Injective (periodLatticeMap (prod.fst A B)) := fun x y hxy ↦ by
-      have h := congrArg (periodLatticeMap s) hxy
-      rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, hm'] at h
-      exact smul_right_injective _ hm0 h
-    have hle := LinearMap.finrank_le_finrank_of_injective hinj
+    have hle := LinearMap.finrank_le_finrank_of_injective (injective_of_comp_eq_zsmul hm0 hm')
     omega
 
 /-! ### Elliptic curves -/
@@ -321,7 +317,7 @@ theorem isHodgeGeneric_iff_of_basis {e : ℂ →+ Additive (Points (R := ℂ) A.
   obtain ⟨P⟩ : Nonempty (Polarization _ (h.cohomologicalHodgeStructure hjℂ)) := by
     rw [← isPolarizable_iff_nonempty, h.cohomologicalHodgeStructure_def,
       h.almostComplexStructure_def]
-    exact ComplexTorus.isPolarizable_cohomological _ (finrank_self ℂ).le hjℂ
+    exact ComplexTorus.isPolarizable_cohomological_of_finrank_le_one _ (finrank_self ℂ).le hjℂ
   have hb : (b 0 : ℂ) ≠ 0 := fun h0 ↦ b.ne_zero 0 (Subtype.ext h0)
   -- Rescale the lattice so that its first period is `1`.
   let Φ : Realification e.ker.toIntSubmodule ≃ₗ[ℝ] ℂ :=
