@@ -19,6 +19,7 @@ import TauCeti.Topology.UnitInterval.Basic
 * `Path.trans_mem_of_mem`: a concatenation of two paths lying in a set lies in that set.
 * `Path.image_Ioo_eq_range_sdiff_endpoints`: an injective path carries `(0, 1)` onto its range
   minus its endpoints.
+* `Path.symmHomeomorph`: reversal of paths, as a homeomorphism `Path x y ≃ₜ Path y x`.
 * `Path.injective_symm_iff`: reversing a path preserves injectivity.
 * `Path.injective_trans`: concatenating two injective paths that meet only at their shared endpoint
   yields an injective path.
@@ -32,9 +33,16 @@ import TauCeti.Topology.UnitInterval.Basic
   that set and every later parameter avoids it.
 * `Path.exists_first_mem_of_isClosed`: if a path meets a closed set, there is a first parameter in
   that set and every earlier parameter avoids it.
+* `Path.exists_range_subpath_inter_eq_pair`: a path with endpoints in a closed set and a point
+  outside it has a subpath meeting that set exactly at its endpoints.
+* `Path.exists_range_subpath_inter_range_subpath_eq_pair`:
+  two paths with common endpoints whose first path is injective and leaves the range of
+  the second contain subpaths meeting exactly at their endpoints.
 * `Path.exists_injective_path_range_subset_inter_eq_singleton`: an injective path that starts
   outside a closed set and meets it admits an injective path from the same source with range
   contained in the original range and meeting the closed set only at its endpoint.
+* `Path.isClosedEmbedding_of_isClosed_range`: in a space in which the range of every path is closed,
+  an injective path is a closed embedding.
 * `Path.exists_injective_path_range_subset_of_mem_range`: two distinct points of the range of an
   injective path are joined by an injective path inside that range.
 * `Path.exists_injective_path_of_chain`: a chain of injective paths in which consecutive ones meet
@@ -47,7 +55,7 @@ import TauCeti.Topology.UnitInterval.Basic
 
 public section
 
-open Function Set
+open Function Set Topology
 
 namespace Path
 
@@ -75,6 +83,18 @@ theorem image_Ioo_eq_range_sdiff_endpoints {γ : Path x y} (hγ : Injective γ) 
     rw [unitInterval.univ_eq_Icc, Set.Icc_sdiff_both]
   rw [h, Set.image_sdiff hγ]
   simp
+
+variable (x y) in
+/-- **Reversal of paths** `γ ↦ γ.symm`, as a homeomorphism `Path x y ≃ₜ Path y x`; it is its own
+inverse. -/
+@[expose, simps]
+def symmHomeomorph : Path x y ≃ₜ Path y x where
+  toFun := Path.symm
+  invFun := Path.symm
+  left_inv := Path.symm_symm
+  right_inv := Path.symm_symm
+  continuous_toFun := Path.continuous_symm
+  continuous_invFun := Path.continuous_symm
 
 /-- Reversing a path preserves injectivity. -/
 @[simp]
@@ -219,6 +239,62 @@ theorem exists_first_mem_of_isClosed (γ : Path x y) {s : Set X} (hs : IsClosed 
       simpa only [unitInterval.symm_symm] using unitInterval.symm_lt_symm.mpr hr
     simpa only [symm_apply, comp_apply, unitInterval.symm_symm] using hlast _ hr_rev
 
+/-- The range of a subpath is contained in the range of its original path. -/
+theorem range_subpath_subset (γ : Path x y) (a b : unitInterval) :
+    range (γ.subpath a b) ⊆ range γ := by
+  rw [range_subpath]
+  exact image_subset_range _ _
+
+/-- If a path starts and ends in a closed set but leaves it at `t`, there is a subpath
+containing that parameter which meets the set exactly at its endpoints. The endpoints of
+this subpath need not be distinct. -/
+theorem exists_range_subpath_inter_eq_pair (γ : Path x y) {s : Set X} (hs : IsClosed s)
+    (hx : x ∈ s) (hy : y ∈ s) {t : unitInterval} (ht : γ t ∉ s) :
+    ∃ a b : unitInterval, a < t ∧ t < b ∧ γ a ∈ s ∧ γ b ∈ s ∧
+      range (γ.subpath a b) ∩ s = {γ a, γ b} := by
+  have hclosed : IsClosed (γ ⁻¹' s) := hs.preimage γ.continuous
+  -- Take the last visit before `t` and the first visit after it.
+  obtain ⟨a, ⟨ha, has⟩, hmax⟩ :=
+    ((isCompact_Icc (a := (0 : unitInterval)) (b := t)).inter_right hclosed).exists_isMaxOn
+      ⟨0, ⟨⟨le_rfl, t.property.1⟩, by simpa using hx⟩⟩
+      continuous_id.continuousOn
+  obtain ⟨b, ⟨hb, hbs⟩, hmin⟩ :=
+    ((isCompact_Icc (a := t) (b := (1 : unitInterval))).inter_right hclosed).exists_isMinOn
+      ⟨1, ⟨⟨t.property.2, le_rfl⟩, by simpa using hy⟩⟩
+      continuous_id.continuousOn
+  have hat : a < t := lt_of_le_of_ne ha.2 (fun h ↦ ht (h ▸ has))
+  have htb : t < b := lt_of_le_of_ne hb.1 (fun h ↦ ht (h.symm ▸ hbs))
+  refine ⟨a, b, hat, htb, has, hbs, ?_⟩
+  rw [range_subpath_of_le _ _ _ (hat.trans htb).le]
+  refine Subset.antisymm ?_ ?_
+  · rintro _ ⟨⟨r, hr, rfl⟩, hrs⟩
+    rcases le_total r t with hrt | htr
+    · have hra : r ≤ a := hmax ⟨⟨r.property.1, hrt⟩, hrs⟩
+      exact Or.inl (congrArg γ (hra.antisymm hr.1))
+    · have hbr : b ≤ r := hmin ⟨⟨htr, r.property.2⟩, hrs⟩
+      exact Or.inr (mem_singleton_iff.mpr (congrArg γ (hr.2.antisymm hbr)))
+  · rintro _ (rfl | rfl)
+    · exact ⟨⟨a, ⟨le_rfl, (hat.trans htb).le⟩, rfl⟩, has⟩
+    · exact ⟨⟨b, ⟨(hat.trans htb).le, le_rfl⟩, rfl⟩, hbs⟩
+
+/-- Two paths with common endpoints, the first injective and having a point outside the
+second's range, contain subpaths meeting exactly at two distinct endpoints. The chosen point
+lies strictly between the first subpath's parameters. The second subpath may run backwards. -/
+theorem exists_range_subpath_inter_range_subpath_eq_pair
+    [T2Space X] (γ δ : Path x y) (hγ : Injective γ)
+    {t : unitInterval} (ht : γ t ∉ range δ) :
+    ∃ a b c d : unitInterval, a < t ∧ t < b ∧ c ≠ d ∧ γ a = δ c ∧ γ b = δ d ∧
+      range (γ.subpath a b) ∩ range (δ.subpath c d) = {γ a, γ b} := by
+  obtain ⟨a, b, hat, htb, ⟨c, hc⟩, ⟨d, hd⟩, hmeet⟩ :=
+    γ.exists_range_subpath_inter_eq_pair (isCompact_range δ.continuous).isClosed
+      δ.source_mem_range δ.target_mem_range ht
+  have hcd : c ≠ d := fun h ↦ (hat.trans htb).ne (hγ (hc.symm.trans (h ▸ hd)))
+  refine ⟨a, b, c, d, hat, htb, hcd, hc.symm, hd.symm, Subset.antisymm ?_ ?_⟩
+  · exact (inter_subset_inter_right _ (δ.range_subpath_subset c d)).trans_eq hmeet
+  · rintro _ (rfl | rfl)
+    · exact ⟨(γ.subpath a b).source_mem_range, hc ▸ (δ.subpath c d).source_mem_range⟩
+    · exact ⟨(γ.subpath a b).target_mem_range, hd ▸ (δ.subpath c d).target_mem_range⟩
+
 /-- If an injective path `γ` starts outside a closed set `s` and meets it, there is an injective
 path from `x` to some `z ∈ s` whose range lies in the range of `γ` and meets `s` only at `z`. -/
 theorem exists_injective_path_range_subset_inter_eq_singleton {γ : Path x y} (hγ : Injective γ)
@@ -242,6 +318,34 @@ theorem exists_injective_path_range_subset_inter_eq_singleton {γ : Path x y} (h
     rintro p ⟨⟨r, hr, rfl⟩, hrs⟩
     have hrt : r = t := hr.2.eq_of_not_lt (fun h => hfirst r h hrs)
     exact congrArg γ hrt
+
+/-! ### Spaces in which path ranges are closed -/
+
+/-- If the range of every path in `X` is closed, a continuous map from the unit interval to `X`
+carries closed intervals to closed sets. -/
+theorem _root_.Continuous.isClosed_image_Icc_of_isClosed_range
+    (hX : ∀ (a b : X) (γ : Path a b), IsClosed (range γ)) {f : unitInterval → X} (hf : Continuous f)
+    (s t : unitInterval) : IsClosed (f '' Icc s t) := by
+  rcases le_or_gt s t with hst | hst
+  · let γ : Path (f 0) (f 1) := ⟨⟨f, hf⟩, rfl, rfl⟩
+    exact γ.range_subpath_of_le s t hst ▸ hX _ _ (γ.subpath s t)
+  · simp [Icc_eq_empty_of_lt hst]
+
+/-- If the range of every path in `X` is closed, an injective path in `X` is a closed embedding of
+the unit interval. In a Hausdorff space this is `Continuous.isClosedEmbedding`. -/
+theorem isClosedEmbedding_of_isClosed_range
+    (hX : ∀ (a b : X) (γ : Path a b), IsClosed (range γ)) {γ : Path x y} (hγ : Injective γ) :
+    IsClosedEmbedding γ := by
+  refine ⟨⟨⟨le_antisymm γ.continuous.le_induced ?_⟩, hγ⟩, hX _ _ γ⟩
+  rw [OrderTopology.topology_eq_generate_intervals (X := unitInterval)]
+  refine le_generateFrom ?_
+  -- An open ray is the preimage of the complement of the image of the complementary closed ray.
+  have key (s t : unitInterval) : IsOpen[.induced γ ‹_›] (Icc s t)ᶜ :=
+    ⟨_, (γ.continuous.isClosed_image_Icc_of_isClosed_range hX s t).isOpen_compl, by
+      rw [preimage_compl, hγ.preimage_image]⟩
+  rintro _ ⟨a, rfl | rfl⟩
+  · simpa [Icc_bot] using key ⊥ a
+  · simpa [Icc_top] using key a ⊤
 
 /-! ### Subarcs and chains of arcs
 

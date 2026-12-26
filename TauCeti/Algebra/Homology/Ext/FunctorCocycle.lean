@@ -29,6 +29,8 @@ restriction along `φ : C' ⥤ C`.
 * `TauCeti.FunctorCocycle.extClass_naturality`, `TauCeti.FunctorCocycle.totalExtClass_naturality`:
   naturality of `D.extClass` and `D.totalExtClass` under natural transformations intertwining two
   1-cocycles.
+* `TauCeti.FunctorCocycle.precomp_extClass`: the class of `D.precomp α` is the pullback of
+  `D.extClass` along `α`.
 * `TauCeti.FunctorCocycle.mapExactFunctor_extClass_whiskeringLeft`,
   `TauCeti.FunctorCocycle.map_totalExtClass_whiskeringLeft`: compatibility of `D.extClass` and
   `D.totalExtClass` with restriction along a functor `φ : C' ⥤ C`.
@@ -99,6 +101,13 @@ theorem extClass_naturality {F' G' : C ⥤ 𝒜} (D' : FunctorCocycle F' G')
     (fun c ↦ by simp) fun {c d} f ↦ ?_
   simp only [Category.assoc, D'.extensionInr_comp_map, Preadditive.comp_add,
     reassoc_of% (h_comm f), ← α.naturality_assoc]
+
+/-- The class of `D.precomp α` is the pullback of the class of `D` along `α`. -/
+theorem precomp_extClass {F' : C ⥤ 𝒜} (α : F' ⟶ F) :
+    (D.precomp α).extClass = (Ext.mk₀ α).comp D.extClass (zero_add 1) := by
+  have h := (D.precomp α).extClass_naturality D α (𝟙 G) fun f ↦ by
+    rw [precomp_component, NatTrans.id_app, Category.comp_id]
+  rwa [Ext.comp_mk₀_id] at h
 
 /-- Restricting `D.extClass` along a functor `φ : C' ⥤ C` gives `(D.whiskerLeft φ).extClass`. -/
 theorem mapExactFunctor_extClass_whiskeringLeft {C' : Type u₃} [Category.{v₃} C']

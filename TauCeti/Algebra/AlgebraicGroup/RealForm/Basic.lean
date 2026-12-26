@@ -356,20 +356,20 @@ theorem coordinateConj_eq_of_conjugation_eq (h : F.conjugation = G.conjugation) 
     ((congrArg (fun τ ↦ (τ (toConv x)).ofConv a) h).trans (G.conjugation_apply (toConv x) a))
   exact (starRingEnd ℂ).injective h1
 
-private theorem exists_bialgHom (h : F.conjugation = G.conjugation) :
-    ∃ f : F.coordinateRing →ₐc[ℝ] G.coordinateRing,
-      ∀ a, G.equiv (1 ⊗ₜ f a) = F.equiv (1 ⊗ₜ a) := by
-  let E : ℂ ⊗[ℝ] F.coordinateRing →ₐc[ℂ] ℂ ⊗[ℝ] G.coordinateRing :=
-    (F.equiv.trans G.equiv.symm).toBialgHom
+private theorem exists_bialgEquiv (h : F.conjugation = G.conjugation) :
+    ∃ α : F.coordinateRing ≃ₐc[ℝ] G.coordinateRing,
+      ∀ a, G.equiv (1 ⊗ₜ α a) = F.equiv (1 ⊗ₜ a) := by
+  let E : ℂ ⊗[ℝ] F.coordinateRing ≃ₐc[ℂ] ℂ ⊗[ℝ] G.coordinateRing := F.equiv.trans G.equiv.symm
   have hG (z) : G.equiv (E z) = F.equiv z := G.equiv.apply_symm_apply _
   have hconj (z) : E ((Complex.conjAe : ℂ ≃ₐ[ℝ] ℂ) • z) = (Complex.conjAe : ℂ ≃ₐ[ℝ] ℂ) • E z := by
     apply EmbeddingLike.injective G.equiv
     rw [hG, ← coordinateConj_equiv, ← coordinateConj_equiv, hG,
       coordinateConj_eq_of_conjugation_eq h]
   have hE (σ : ℂ ≃ₐ[ℝ] ℂ) (z : ℂ ⊗[ℝ] F.coordinateRing) :
-      E (TensorProduct.map σ.toLinearMap LinearMap.id z) =
-        TensorProduct.map σ.toLinearMap LinearMap.id (E z) := by
-    rw [ScalarAut.tensorProductMap_eq_smul, ScalarAut.tensorProductMap_eq_smul]
+      E.toBialgHom (TensorProduct.map σ.toLinearMap LinearMap.id z) =
+        TensorProduct.map σ.toLinearMap LinearMap.id (E.toBialgHom z) := by
+    rw [BialgEquiv.coe_toBialgHom, ScalarAut.tensorProductMap_eq_smul,
+      ScalarAut.tensorProductMap_eq_smul]
     rcases Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq ℝ ℂ conjAe_ne_one σ with rfl | rfl
     · exact (congrArg E (one_smul _ z)).trans (one_smul _ (E z)).symm
     · exact hconj z
@@ -381,15 +381,10 @@ Hopf algebras over the identity of `H`. -/
 theorem existsUnique_bialgEquiv (h : F.conjugation = G.conjugation) :
     ∃! α : F.coordinateRing ≃ₐc[ℝ] G.coordinateRing,
       ∀ a, G.equiv (1 ⊗ₜ α a) = F.equiv (1 ⊗ₜ a) := by
-  obtain ⟨f, hf⟩ := exists_bialgHom h
-  obtain ⟨g, hg⟩ := exists_bialgHom h.symm
-  refine ⟨BialgEquiv.ofBialgHom f g ?_ ?_, hf, fun α hα ↦ ?_⟩
-  · ext a
-    exact G.equiv_one_tmul_injective ((hf (g a)).trans (hg a))
-  · ext a
-    exact F.equiv_one_tmul_injective ((hg (f a)).trans (hf a))
-  · ext a
-    exact G.equiv_one_tmul_injective ((hα a).trans (hf a).symm)
+  obtain ⟨β, hβ⟩ := exists_bialgEquiv h
+  refine ⟨β, hβ, fun α hα ↦ ?_⟩
+  ext a
+  exact G.equiv_one_tmul_injective ((hα a).trans (hβ a).symm)
 
 /-- **Two real forms have the same conjugation exactly when they are isomorphic over the identity
 of `H`.** -/
@@ -431,14 +426,14 @@ noncomputable abbrev complexification (A : CommHopfAlgCat.{v} ℝ) : RealForm (�
   coordinateRing := A
   equiv := BialgEquiv.refl ℂ _
 
-/-- The conjugation on the complex points of a real group is the action of the scalar automorphism
-`Complex.conjAe` on points. -/
+/-- The conjugation on the complex points of a real group is the automorphism of the points
+induced by the standard semilinear automorphism over `Complex.conjAe`. -/
 theorem conjugation_complexification (A : CommHopfAlgCat.{0} ℝ) (x : WithConv (ℂ ⊗[ℝ] A →ₐ[ℂ] ℂ)) :
     (complexification A).conjugation x =
-      CommHopfAlgCat.scalarConjGroundPoint (H := A) Complex.conjAe x :=
+      (SemilinearAut.standard A Complex.conjAe).toPointsAut x :=
   (complexification A).point_ext fun a ↦ by
     rw [conjugation_apply_equiv_one_tmul, complexification_equiv, BialgEquiv.refl_apply,
-      CommHopfAlgCat.scalarConjGroundPoint_apply_one_tmul, Complex.conjAe_coe]
+      SemilinearAut.toPointsAut_standard_one_tmul, Complex.conjAe_coe]
 
 end Complexification
 

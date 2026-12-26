@@ -33,6 +33,8 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   `Polynomial.Bivariate.natDegree_ofFn_le` and `Polynomial.Bivariate.natDegree_coeff_ofFn_le`.
 * `Polynomial.evalEval_X_pow_sub_C_eq_zero`: `Y ^ n - C f` vanishes at `(a, b)` if `b ^ n = f(a)`.
 * `Polynomial.aevalAeval_eq_eval₂`: `φ(x, y) = eval₂ (aeval x) y φ`.
+* `Polynomial.aevalAeval_algHom_apply_eq_zero_iff`: vanishing at a pair of points is unchanged
+  under injective algebra homomorphisms.
 * `Polynomial.evalEval_eq_zero_iff_exists_eq_of_map_eq_prod`: if `Q(x, Y)` splits into linear
   factors after an injective ring homomorphism `f`, its roots are the `y` with `f y` among the roots
   of the factors.
@@ -53,6 +55,8 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   degree of a bivariate product `C c * s.prod`.
 * `Polynomial.natDegree_coeff_prod_le_of_le`: a bound for the natural degrees of the coefficients
   of a product of bivariate polynomials.
+* `Polynomial.degree_coeff_prod_add_le_of_le`: total-degree bounds, in the form
+  `deg (P.coeff j) + j ≤ a` for all `j`, add up in products of bivariate polynomials.
 -/
 
 public section
@@ -202,6 +206,13 @@ theorem aevalAeval_algHom_apply {R A B : Type*} [CommSemiring R] [CommSemiring A
   suffices h : aevalAeval (g x) (g y) = g.comp (aevalAeval x y) from DFunLike.congr_fun h p
   apply (aevalAevalEquiv R B).symm.injective
   simp [aevalAevalEquiv_symm_apply]
+
+/-- Whether a bivariate polynomial vanishes at a pair of points does not change under an injective
+algebra homomorphism. -/
+theorem aevalAeval_algHom_apply_eq_zero_iff {R A B : Type*} [CommSemiring R] [CommSemiring A]
+    [CommSemiring B] [Algebra R A] [Algebra R B] (g : A →ₐ[R] B) (hg : Function.Injective g)
+    (x y : A) (p : R[X][Y]) : aevalAeval (g x) (g y) p = 0 ↔ aevalAeval x y p = 0 := by
+  rw [aevalAeval_algHom_apply, map_eq_zero_iff g hg]
 
 /-- If a specialization `Q(x, Y)` becomes a product of linear factors `Y - r i` after applying an
 injective ring homomorphism `f` to a domain, then `Q(x, y) = 0` exactly when `f y` is one of the
@@ -375,5 +386,47 @@ theorem natDegree_coeff_prod_le_of_le {R ι : Type*} [CommSemiring R] (s : Finse
   rw [map_prod]
   exact (natDegree_prod_le _ _).trans
     (Finset.sum_le_sum fun i hi ↦ (natDegree_swap_le_iff _ _).2 (hP i hi))
+
+/-- Total-degree bounds add up in products of bivariate polynomials: if `deg (P.coeff j) + j ≤ a`
+and `deg (Q.coeff j) + j ≤ b` for all `j`, then `deg ((P * Q).coeff n) + n ≤ a + b`. -/
+theorem degree_coeff_mul_add_le_of_le {R : Type*} [Semiring R] {P Q : R[X][Y]} {a b : ℕ}
+    (hP : ∀ j, (P.coeff j).degree + j ≤ a) (hQ : ∀ j, (Q.coeff j).degree + j ≤ b) (n : ℕ) :
+    ((P * Q).coeff n).degree + n ≤ (a + b : ℕ) := by
+  have key : ∀ p ∈ Finset.antidiagonal n,
+      (P.coeff p.1 * Q.coeff p.2).degree + n ≤ (a + b : ℕ) := by
+    intro p hp
+    rw [← Finset.mem_antidiagonal.1 hp]
+    push_cast
+    calc (P.coeff p.1 * Q.coeff p.2).degree + ((p.1 : WithBot ℕ) + p.2)
+        ≤ (P.coeff p.1).degree + (Q.coeff p.2).degree + ((p.1 : WithBot ℕ) + p.2) := by
+          gcongr
+          exact degree_mul_le _ _
+      _ = ((P.coeff p.1).degree + p.1) + ((Q.coeff p.2).degree + p.2) := by abel
+      _ ≤ a + b := add_le_add (hP _) (hQ _)
+  obtain ⟨p, hp, h⟩ := Finset.exists_mem_eq_sup (Finset.antidiagonal n) ⟨(0, n), by simp⟩
+    (fun p ↦ (P.coeff p.1 * Q.coeff p.2).degree)
+  calc ((P * Q).coeff n).degree + n
+      ≤ (P.coeff p.1 * Q.coeff p.2).degree + n := by
+        rw [coeff_mul]
+        gcongr
+        exact (degree_sum_le _ _).trans h.le
+    _ ≤ (a + b : ℕ) := key p hp
+
+/-- Total-degree bounds add up in products of bivariate polynomials: if
+`deg ((P i).coeff j) + j ≤ a i` for all `i ∈ s` and all `j`, then
+`deg ((∏ i ∈ s, P i).coeff n) + n ≤ ∑ i ∈ s, a i`. -/
+theorem degree_coeff_prod_add_le_of_le {R ι : Type*} [CommSemiring R] (s : Finset ι)
+    (P : ι → R[X][Y]) {a : ι → ℕ} (hP : ∀ i ∈ s, ∀ j, ((P i).coeff j).degree + j ≤ a i) (n : ℕ) :
+    ((∏ i ∈ s, P i).coeff n).degree + n ≤ (∑ i ∈ s, a i : ℕ) := by
+  classical
+  induction s using Finset.induction_on generalizing n with
+  | empty =>
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · simp [coeff_one, hn]
+  | insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.sum_insert hi]
+    exact degree_coeff_mul_add_le_of_le (hP i (s.mem_insert_self i))
+      (ih fun j hj ↦ hP j (Finset.mem_insert_of_mem hj)) n
 
 end Polynomial

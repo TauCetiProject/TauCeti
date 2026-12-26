@@ -23,6 +23,8 @@ Hilbert series of a polynomial ring in `d` variables.
 * `PowerSeries.map_invOneSubPow`, `PowerSeries.map_invOneSubPow_zpow`: mapping coefficients along
   a ring homomorphism preserves `(1 - X)⁻ᵈ` and its integer powers.
 * `PowerSeries.coeff_expand_invOneSubPow` gives the coefficients of `(1 - Xᵏ)⁻ᵈ`.
+* `PowerSeries.mk_choose_add_sub_mul_one_sub_pow`: `∑ₘ C(m + n - k, n) Xᵐ = Xᵏ (1 - X)⁻⁽ⁿ⁺¹⁾` for
+  `k ≤ n`, with the denominator cleared.
 -/
 
 public section
@@ -77,5 +79,20 @@ theorem coeff_expand_invOneSubPow {R : Type*} [CommRing R] (k : ℕ) (hk : k ≠
     coeff m (expand k hk (invOneSubPow R d : R⟦X⟧)) =
       if k ∣ m then (d.multichoose (m / k) : R) else 0 := by
   rw [← mk_multichoose_eq_invOneSubPow, coeff_expand, coeff_mk]
+
+/-- For `k ≤ n`, the series `∑ₘ C(m + n - k, n) Xᵐ` is `Xᵏ (1 - X)⁻⁽ⁿ⁺¹⁾`, here with the
+denominator cleared. -/
+theorem mk_choose_add_sub_mul_one_sub_pow (R : Type*) [CommRing R] {n k : ℕ} (hk : k ≤ n) :
+    mk (fun m ↦ ((m + n - k).choose n : R)) * (1 - X) ^ (n + 1) = X ^ k := by
+  have hmk : mk (fun m ↦ ((m + n - k).choose n : R)) =
+      X ^ k * mk fun m ↦ ((n + m).choose n : R) := by
+    ext m
+    rw [coeff_X_pow_mul', coeff_mk]
+    split_ifs with hm
+    · rw [coeff_mk]
+      congr 2
+      omega
+    · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero]
+  rw [hmk, mul_assoc, mk_add_choose_mul_one_sub_pow_eq_one, mul_one]
 
 end PowerSeries

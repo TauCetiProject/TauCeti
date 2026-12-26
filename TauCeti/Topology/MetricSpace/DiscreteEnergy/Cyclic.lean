@@ -39,6 +39,8 @@ closed-loop analogue of the fixed-endpoint discrete energy `TauCeti.discreteEner
   the distance cut with cut-offs `δᵢ` as soon as `2 c τᵢ ≤ δᵢ²`
   (`TauCeti.mem_cyclicDistanceCut_of_cyclicDiscreteEnergy_le`): a fine time mesh forces the
   vertices of an energy sublevel into the domain where short geodesics join consecutive vertices.
+  Conversely, the energy on the distance cut is at most `½ ∑ᵢ δᵢ² / τᵢ`
+  (`TauCeti.cyclicDiscreteEnergy_le_of_mem_cyclicDistanceCut`).
 * **Energy carriers.** The strict energy sublevels
   (`TauCeti.cyclicDiscreteEnergyStrictSublevel`) are open in `Xⁿ⁺¹`, contain the constant loops for
   a positive cut-off, and their closed sublevels are compact when `X` is compact, or, in a proper
@@ -47,16 +49,20 @@ closed-loop analogue of the fixed-endpoint discrete energy `TauCeti.discreteEner
   (`TauCeti.cyclicDistanceCutRepeatFirst`), preserves the energy for any step of the new edge of
   length zero (`TauCeti.cyclicDiscreteEnergy_cons_self`), and so maps energy carriers into each
   other by an embedding (`TauCeti.cyclicDiscreteEnergyRepeatFirst`), closed when `X` is Hausdorff
-  (`TauCeti.isClosedEmbedding_cyclicDiscreteEnergyRepeatFirst`). Forgetting vertices, with the
-  steps of the coarse edges the sums of the fine steps they span, does not increase the energy
-  (`TauCeti.cyclicDiscreteEnergy_cyclicDiscreteEnergyForget_le`), the induced maps of carriers
-  compose (`TauCeti.cyclicDiscreteEnergyForgetMap_trans`). Conversely, sampling constant-speed
-  minimizing segments along the edges inserts vertices without changing the energy
-  (`TauCeti.cyclicDiscreteEnergy_cyclicDiscreteEnergyInsert`), so in a geodesic space every
+  (`TauCeti.isClosedEmbedding_cyclicDiscreteEnergyRepeatFirst`). For unit steps and a fixed cut-off
+  these maps assemble the carriers into a sequence (`TauCeti.cyclicDiscreteEnergyFunctor`), whose
+  map from the stage `n` to the stage `n + k` repeats the base vertex `k` more times
+  (`TauCeti.coe_cyclicDiscreteEnergyFunctor_map_homOfLE_apply`), and which includes into the
+  sequence of distance cuts (`TauCeti.cyclicDiscreteEnergyToDistanceCut`).
+  Forgetting vertices, with the steps of the coarse edges the sums of the fine steps they span, does
+  not increase the energy (`TauCeti.cyclicDiscreteEnergy_cyclicDiscreteEnergyForget_le`), the
+  induced maps of carriers compose (`TauCeti.cyclicDiscreteEnergyForgetMap_trans`). Conversely,
+  sampling constant-speed minimizing segments along the edges inserts vertices without changing the
+  energy (`TauCeti.cyclicDiscreteEnergy_cyclicDiscreteEnergyInsert`), so in a geodesic space every
   coarse closed chain is the image of a fine one of the same energy
   (`TauCeti.exists_cyclicDiscreteEnergyForget_eq_and_cyclicDiscreteEnergy_eq`), and a continuous
-  choice of segments gives a continuous insertion map of carriers with forgetting as a left
-  inverse (`TauCeti.cyclicDiscreteEnergyForgetMap_comp_cyclicDiscreteEnergyInsertMap`).
+  choice of segments gives a continuous insertion map of carriers with forgetting as a left inverse
+  (`TauCeti.cyclicDiscreteEnergyForgetMap_comp_cyclicDiscreteEnergyInsertMap`).
 
 ## References
 
@@ -211,6 +217,16 @@ theorem mem_cyclicDistanceCut_of_cyclicDiscreteEnergy_le (hτ : ∀ i, 0 < τ i)
     h.trans ((mul_le_mul_of_nonneg_right (by linarith) (hτ i).le).trans (hcδ i))
   exact (pow_le_pow_iff_left₀ dist_nonneg (hδ i) two_ne_zero).mp hsq
 
+/-- **The energy on a distance cut.** A closed chain of the distance cut with cut-offs `δ` has
+energy at most `½ ∑ᵢ δᵢ² / τᵢ`, for nonnegative steps. -/
+theorem cyclicDiscreteEnergy_le_of_mem_cyclicDistanceCut (hτ : 0 ≤ τ) {δ : Fin (n + 1) → ℝ}
+    {q : Fin (n + 1) → X} (hq : q ∈ cyclicDistanceCut δ) :
+    cyclicDiscreteEnergy τ q ≤ (1 / 2) * ∑ i, δ i ^ 2 / τ i := by
+  rw [cyclicDiscreteEnergy_def]
+  gcongr with i
+  · exact hτ i
+  · exact mem_cyclicDistanceCut.1 hq i
+
 end Estimates
 
 /-! ### Energy carriers -/
@@ -219,6 +235,11 @@ end Estimates
 steps `τ` is strictly less than `c`. -/
 def cyclicDiscreteEnergyStrictSublevel (τ : Fin (n + 1) → ℝ) (c : ℝ) : Set (Fin (n + 1) → X) :=
   {q | cyclicDiscreteEnergy τ q < c}
+
+/-- The energy carrier is the strict sublevel of the cyclic discrete energy. -/
+theorem cyclicDiscreteEnergyStrictSublevel_def (τ : Fin (n + 1) → ℝ) (c : ℝ) :
+    cyclicDiscreteEnergyStrictSublevel (X := X) τ c = {q | cyclicDiscreteEnergy τ q < c} :=
+  (rfl)
 
 @[simp]
 theorem mem_cyclicDiscreteEnergyStrictSublevel {τ : Fin (n + 1) → ℝ} {c : ℝ}
@@ -304,6 +325,16 @@ theorem cyclicDiscreteEnergy_cons_self (τ : Fin (n + 1) → ℝ) (s : ℝ) (q :
   simp only [Fin.cons_succ, Fin.tail]
   ring
 
+/-- Repeating the base vertex preserves the cyclic energy with all steps equal to `1`, the energy
+`½ ∑ᵢ dist (q i) (q (i - 1)) ²`. -/
+@[simp]
+theorem cyclicDiscreteEnergy_one_cons_self (q : Fin (n + 1) → X) :
+    cyclicDiscreteEnergy 1 (Fin.cons (q 0) q : Fin (n + 2) → X) = cyclicDiscreteEnergy 1 q := by
+  have h : (Fin.cons 1 (Fin.cons 1 (Fin.tail (1 : Fin (n + 1) → ℝ))) : Fin (n + 2) → ℝ) = 1 := by
+    ext i
+    refine Fin.cases rfl (fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i) i
+  simpa only [Pi.one_apply, h] using cyclicDiscreteEnergy_cons_self 1 1 q
+
 /-- **The embedding `ιⁿ` of energy carriers**, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, repeating the
 base vertex. The new edge of length zero gets the step `s`, and every other edge keeps its step.
 On underlying tuples it is the embedding `TauCeti.cyclicDistanceCutRepeatFirst` of distance
@@ -363,6 +394,138 @@ theorem isClosedEmbedding_cyclicDiscreteEnergyRepeatFirst [T2Space X] (τ : Fin 
   refine ⟨isEmbedding_cyclicDiscreteEnergyRepeatFirst τ s c, ?_⟩
   rw [range_cyclicDiscreteEnergyRepeatFirst]
   exact (isClosed_eq (continuous_apply 1) (continuous_apply 0)).preimage continuous_subtypeVal
+
+/-! ### The sequence of energy carriers -/
+
+section Sequence
+
+open CategoryTheory
+
+/-- **Rescaling the steps.** The energy carrier with cut-off `c` for constant steps `s > 0` is the
+one with cut-off `s c` for unit steps. For loops of period `1` with equal steps `1 / (n + 1)`, the
+carrier `{E < (n + 1) c}` is the carrier with cut-off `c` for unit steps. -/
+theorem cyclicDiscreteEnergyStrictSublevel_const {s : ℝ} (hs : 0 < s) (c : ℝ) :
+    cyclicDiscreteEnergyStrictSublevel (X := X) (fun _ : Fin (n + 1) ↦ s) c =
+      cyclicDiscreteEnergyStrictSublevel 1 (s * c) := by
+  ext q
+  have h : s * cyclicDiscreteEnergy (fun _ ↦ s) q = cyclicDiscreteEnergy 1 q := by
+    simp only [cyclicDiscreteEnergy_def, Pi.one_apply, div_one, mul_left_comm s, Finset.mul_sum,
+      mul_div_cancel₀ _ hs.ne']
+  rw [mem_cyclicDiscreteEnergyStrictSublevel, mem_cyclicDiscreteEnergyStrictSublevel, ← h,
+    mul_lt_mul_iff_right₀ hs]
+
+/-- Inserting a unit step into unit steps gives unit steps. -/
+private theorem cons_cons_tail_one : (Fin.cons ((1 : Fin (n + 1) → ℝ) 0)
+    (Fin.cons 1 (Fin.tail (1 : Fin (n + 1) → ℝ))) : Fin (n + 2) → ℝ) = 1 := by
+  funext i
+  refine Fin.cases rfl (fun j ↦ ?_) i
+  refine Fin.cases ?_ (fun k ↦ ?_) j <;> simp [Fin.tail]
+
+variable (X) in
+/-- **The sequence of energy carriers** `𝓔⁰X → 𝓔¹X → 𝓔²X → ⋯`: at the stage `n` the closed chains
+`(q₀, …, qₙ)` with `½ ∑ᵢ d(qᵢ, qᵢ₋₁)² < c`, the energy carrier for unit steps, and the maps
+repeating the base vertex (`TauCeti.cyclicDiscreteEnergyRepeatFirst`), which preserve this
+energy. Read with period `1` and equal steps, the stage `n` consists of the closed chains of energy
+less than `(n + 1) c` (`TauCeti.cyclicDiscreteEnergyStrictSublevel_const`). -/
+@[expose, implicit_reducible, simps! obj]
+def cyclicDiscreteEnergyFunctor (c : ℝ) : ℕ ⥤ TopCat :=
+  Functor.ofSequence (X := fun n ↦
+      TopCat.of (cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c)) fun n ↦
+    TopCat.ofHom <| (ContinuousMap.inclusion
+      (by exact (congrArg (cyclicDiscreteEnergyStrictSublevel · c) cons_cons_tail_one).subset)).comp
+        (cyclicDiscreteEnergyRepeatFirst 1 1 c)
+
+/-- The map of the sequence of energy carriers from each stage to the next repeats the base
+vertex. -/
+theorem coe_cyclicDiscreteEnergyFunctor_map_succ_apply (c : ℝ) (n : ℕ)
+    (q : cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c) :
+    (((cyclicDiscreteEnergyFunctor X c).map (homOfLE (Nat.le_add_right n 1))).hom q).val =
+      Fin.cons (q.val 0) q.val := by
+  simp only [cyclicDiscreteEnergyFunctor, Functor.ofSequence_map_homOfLE_succ, TopCat.hom_ofHom]
+  exact coe_cyclicDiscreteEnergyRepeatFirst_apply 1 1 c q
+
+/-- In a Hausdorff space, the maps of the sequence of energy carriers from each stage to the next
+are closed embeddings. -/
+theorem isClosedEmbedding_cyclicDiscreteEnergyFunctor_map_succ [T2Space X] (c : ℝ) (n : ℕ) :
+    Topology.IsClosedEmbedding
+      ((cyclicDiscreteEnergyFunctor X c).map (homOfLE n.le_succ)).hom := by
+  rw [cyclicDiscreteEnergyFunctor, Functor.ofSequence_map_homOfLE_succ, TopCat.hom_ofHom]
+  -- The inclusion of a set into an equal one is a homeomorphism.
+  exact (Homeomorph.setCongr (congrArg (cyclicDiscreteEnergyStrictSublevel · c)
+    cons_cons_tail_one)).isClosedEmbedding.comp (isClosedEmbedding_cyclicDiscreteEnergyRepeatFirst
+      1 1 c)
+
+variable {δ : (n : ℕ) → Fin (n + 1) → ℝ}
+
+/-- The energy carriers with cut-off `c` for unit steps lie in the distance cuts. -/
+private theorem unitSublevel_subset_cyclicDistanceCut (h0 : 0 ≤ δ 0 0)
+    (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {c : ℝ} (hc : ∀ n i, 2 * c ≤ δ n i ^ 2) (n : ℕ) :
+    cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c ⊆
+      cyclicDistanceCut (δ n) := by
+  refine cyclicDiscreteEnergyStrictSublevel_subset_cyclicDistanceCut (fun _ ↦ one_pos)
+    (fun i ↦ ?_) fun i ↦ by simpa using hc n i
+  rcases n.eq_zero_or_pos with rfl | hn
+  · rwa [Fin.fin_one_eq_zero i]
+  · exact h0.trans (cutoff_le_of_forall_le_succ_of_lt hδ hn 0 i)
+
+variable (X) in
+/-- **The energy carriers inside the distance cuts.** For cut-offs `δ n i` with `2 c ≤ (δ n i)²`,
+the inclusions of the energy carriers with cut-off `c` for unit steps into the distance cuts, as a
+morphism from the sequence of energy carriers to the sequence of distance cuts
+(`TauCeti.cyclicDistanceCutFunctor`). -/
+def cyclicDiscreteEnergyToDistanceCut (h0 : 0 ≤ δ 0 0) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {c : ℝ}
+    (hc : ∀ n i, 2 * c ≤ δ n i ^ 2) :
+    cyclicDiscreteEnergyFunctor X c ⟶ cyclicDistanceCutFunctor X h0 hδ :=
+  NatTrans.ofSequence (fun n ↦ TopCat.ofHom (ContinuousMap.inclusion
+    (by exact unitSublevel_subset_cyclicDistanceCut h0 hδ hc n))) fun n ↦ by
+    ext q : 2
+    refine Subtype.ext ?_
+    have h1 := coe_cyclicDiscreteEnergyFunctor_map_succ_apply c n q
+    have hq := unitSublevel_subset_cyclicDistanceCut h0 hδ hc n q.property
+    have h2 := congrArg (fun g ↦ (g ⟨q.val, hq⟩).val)
+      (cyclicDistanceCutFunctor_map_homOfLE_succ X h0 hδ n (hδ n 0 0)
+        (h0.trans (cutoff_le_of_forall_le_succ_of_lt hδ n.succ_pos 0 1)) fun _ ↦ hδ n _ _)
+    exact h1.trans (h2.trans (coe_cyclicDistanceCutRepeatFirst_apply _ _ _ _)).symm
+
+/-- The inclusion of an energy carrier into a distance cut keeps the underlying tuple. -/
+-- Not `@[simp]`: the `obj` lemmas of the two sequences rewrite the types in the left side.
+theorem coe_cyclicDiscreteEnergyToDistanceCut_app_apply (h0 : 0 ≤ δ 0 0)
+    (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {c : ℝ} (hc : ∀ n i, 2 * c ≤ δ n i ^ 2) (n : ℕ)
+    (q : cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c) :
+    (((cyclicDiscreteEnergyToDistanceCut X h0 hδ hc).app n).hom q).val = q.val :=
+  (rfl)
+
+/-- **The maps of the sequence of energy carriers.** The map from the stage `n` to the stage `n + k`
+repeats the base vertex `k` more times, `(q₀, …, qₙ) ↦ (q₀, …, q₀, q₁, …, qₙ)`, as
+`TauCeti.cyclicDistanceCutRepeatFirstIterate` does on the distance cuts. -/
+theorem coe_cyclicDiscreteEnergyFunctor_map_homOfLE_apply (c : ℝ) (n k : ℕ)
+    (q : cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c)
+    (j : Fin (n + k + 1)) :
+    (((cyclicDiscreteEnergyFunctor X c).map (homOfLE (Nat.le_add_right n k))).hom q).val j =
+      q.val ⟨j - k, by omega⟩ := by
+  -- Read the map in the distance cuts with the constant cut-off `√(2 c)` through the naturality
+  -- of the inclusion of the carriers, where it repeats the base vertex `k` more times.
+  have h := DFunLike.congr_fun (congrArg TopCat.Hom.hom
+    ((cyclicDiscreteEnergyToDistanceCut X (δ := fun _ _ ↦ √(2 * c)) (Real.sqrt_nonneg _)
+      (fun _ _ _ ↦ le_rfl) fun _ _ ↦ (le_max_left _ _).trans_eq Real.sq_sqrt'.symm).naturality
+        (homOfLE (Nat.le_add_right n k)))) q
+  rw [TopCat.hom_comp, TopCat.hom_comp, ContinuousMap.comp_apply, ContinuousMap.comp_apply,
+    cyclicDistanceCutFunctor_map_homOfLE (δ := fun _ _ ↦ √(2 * c)) X _ _ n k fun _ ↦ le_rfl] at h
+  have hj := congrFun (congrArg Subtype.val h) j
+  rwa [coe_cyclicDiscreteEnergyToDistanceCut_app_apply,
+    coe_cyclicDistanceCutRepeatFirstIterate_apply,
+    coe_cyclicDiscreteEnergyToDistanceCut_app_apply] at hj
+
+/-- The maps of the sequence of energy carriers keep the base vertex. -/
+theorem coe_cyclicDiscreteEnergyFunctor_map_apply_zero (c : ℝ) {n m : ℕ} (f : n ⟶ m)
+    (q : cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c) :
+    (((cyclicDiscreteEnergyFunctor X c).map f).hom q).val 0 = q.val 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (leOfHom f)
+  rw [Subsingleton.elim f (homOfLE (Nat.le_add_right n k)),
+    coe_cyclicDiscreteEnergyFunctor_map_homOfLE_apply]
+  exact congrArg q.val (Fin.ext (Nat.zero_sub k))
+
+end Sequence
 
 /-! ### Forgetting and inserting vertices -/
 

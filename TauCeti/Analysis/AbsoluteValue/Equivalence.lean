@@ -32,6 +32,8 @@ value on `ℚ`.
   they have the same closed unit ball.
 * `AbsoluteValue.IsEquiv.eq_of_apply_eq`: equivalent absolute values agreeing at a nonzero element
   where they are not `1` are equal.
+* `AbsoluteValue.IsEquiv.eq_of_liesOver`: equivalent absolute values on a field extension lying over
+  the same nontrivial absolute value are equal.
 * `AbsoluteValue.IsEquiv.eq_of_isStandard`: equivalent absolute values agreeing on natural-number
   casts with standard absolute values on `ℚ` are equal.
 * `Rat.AbsoluteValue.not_isNonarchimedean_real`: the real absolute value on `ℚ` is archimedean.
@@ -94,6 +96,17 @@ theorem _root_.AbsoluteValue.IsEquiv.eq_of_apply_eq {F : Type*} [Field F]
   have hc1 : c = 1 := (Real.rpow_right_inj (v.pos hx) hv).mp h1
   ext y
   rw [← congrFun hcw y, hc1, Real.rpow_one]
+
+/-- Equivalent absolute values of an extension `L / K` lying over the same nontrivial absolute
+value of `K` are equal. -/
+theorem _root_.AbsoluteValue.IsEquiv.eq_of_liesOver {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {v : AbsoluteValue K ℝ} (hv : v.IsNontrivial) {u w : AbsoluteValue L ℝ} [u.LiesOver v]
+    [w.LiesOver v] (h : u.IsEquiv w) : u = w := by
+  obtain ⟨a, ha, ha1⟩ := hv
+  exact h.eq_of_apply_eq (x := algebraMap K L a) (by simpa using ha)
+    (by rwa [AbsoluteValue.LiesOver.apply_algebraMap v])
+    (by rw [AbsoluteValue.LiesOver.apply_algebraMap v,
+      AbsoluteValue.LiesOver.apply_algebraMap v])
 
 /-- The standard absolute values on `ℚ`: the real one and the `q`-adic ones. -/
 def _root_.Rat.AbsoluteValue.IsStandard (a : AbsoluteValue ℚ ℝ) : Prop :=

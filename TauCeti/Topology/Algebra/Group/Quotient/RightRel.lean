@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
 # Right cosets and left cosets as topological spaces
@@ -17,6 +18,11 @@ homeomorphism for their quotient topologies
 (`QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel`). The right coset space is the orbit
 space of the action of `K` on `G` by left multiplication, so this transfers results about orbit
 spaces of group actions to the coset space `G ⧸ K`.
+
+The composite `g ↦ g⁻¹ K` of the two maps `G → K \ G → G ⧸ K` has the right cosets `K g` as its
+fibres and is an open quotient map (`QuotientGroup.isOpenQuotientMap_mk_inv`). It sends the left
+cosets of an open subgroup to open and closed subsets of `G ⧸ K`
+(`QuotientGroup.isClopen_image_mk_inv_mul_openSubgroup`).
 -/
 
 public section
@@ -49,5 +55,35 @@ theorem quotientRightRelHomeomorphQuotientLeftRel_mk (g : G) :
 theorem quotientRightRelHomeomorphQuotientLeftRel_symm_mk (g : G) :
     (quotientRightRelHomeomorphQuotientLeftRel K).symm (g : G ⧸ K) = Quotient.mk _ g⁻¹ :=
   (rfl)
+
+variable {K} in
+/-- The map `g ↦ g⁻¹ K` is an open quotient map. -/
+@[to_additive /-- The map `g ↦ -g + K` is an open quotient map. -/]
+theorem isOpenQuotientMap_mk_inv [SeparatelyContinuousMul G] :
+    IsOpenQuotientMap fun g : G ↦ ((g⁻¹ : G) : G ⧸ K) :=
+  isOpenQuotientMap_mk.comp (Homeomorph.inv G).isOpenQuotientMap
+
+/-- For an open subgroup `K`, the image of `g K` under `x ↦ x⁻¹ H` is open and closed. -/
+@[to_additive /-- For an open additive subgroup `K`, the image of `g + K` under `x ↦ -x + H` is open
+and closed. -/]
+theorem isClopen_image_mk_inv_mul_openSubgroup {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {H : Subgroup G} (g : G) (K : OpenSubgroup G) :
+    IsClopen ((fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G))) := by
+  -- A subset of `G ⧸ H` stable under the open subgroup `K` is open.
+  have h (T : Set (G ⧸ H)) (hT : ∀ k ∈ K, ∀ q ∈ T, k • q ∈ T) : IsOpen T := by
+    rw [← (isQuotientMap_mk H).isCoinducing.isOpen_preimage, isOpen_iff_mem_nhds]
+    intro x hx
+    refine Filter.mem_of_superset ((isOpenMap_mul_right x _ K.isOpen).mem_nhds
+      ⟨1, one_mem K, one_mul x⟩) ?_
+    rintro _ ⟨k, hk, rfl⟩
+    exact hT k hk _ hx
+  -- The image of `g K` is stable under `K`, hence so is its complement.
+  have hS : ∀ k ∈ K, ∀ q ∈ (fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G)),
+      k • q ∈ (fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G)) := by
+    rintro k hk _ ⟨_, ⟨k', hk', rfl⟩, rfl⟩
+    refine ⟨_, ⟨k' * k⁻¹, mul_mem hk' (inv_mem hk), rfl⟩, ?_⟩
+    simp [mul_assoc]
+  refine ⟨isOpen_compl_iff.1 (h _ fun k hk q hq hkq ↦ hq ?_), h _ hS⟩
+  simpa using hS k⁻¹ (inv_mem hk) _ hkq
 
 end QuotientGroup
