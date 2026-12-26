@@ -9,7 +9,9 @@ public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.Probability.PatternRace.Correlation
 import TauCeti.Data.List.DropRight
+import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
 import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -47,10 +49,14 @@ event `{m < τ}` and of the word `o(m)` seen before it.
 
 * `TauCeti.Probability.PatternRace.lt_raceTime_iff`: the race lasts more than `m` draws iff no
   pattern is a suffix of the word seen after `n` draws for any `1 ≤ n ≤ m`.
+* `TauCeti.Probability.PatternRace.raceTime_eq_iff`: the race lasts exactly `n` draws iff `n ≥ 1`
+  is the first such time at which some pattern is a suffix of the word seen.
 * `TauCeti.Probability.PatternRace.exists_isSuffix_observed_raceTime`: a race that ends is won by
   some pattern at the time it ends.
 * `TauCeti.Probability.PatternRace.measurableSet_lt_raceTime`: for a countable family, the
   events `{m < raceTime}` are measurable.
+* `TauCeti.Probability.PatternRace.measurable_raceTime`: for a countable family, the length of
+  the race is measurable.
 * `TauCeti.Probability.PatternRace.integral_correlation_stopped`: the fair-game identity
   `E[c(o(min τ n), A j)] = c(h, A j) + E[min τ n]`, for a countable family and a pattern `A j`
   whose letters have positive probability and which is not a suffix of `h`.
@@ -103,6 +109,13 @@ theorem observed_add (m : ℕ) :
     observed h X ω (n + m) = observed h X ω n ++ List.ofFn fun k : Fin m ↦ X (n + k) ω := by
   simp only [observed_def, List.ofFn_add, List.append_assoc, Fin.val_castLE, Fin.val_natAdd]
 
+/-- The word seen after `m` draws is a prefix of the word seen after `n` draws, for `m ≤ n`. -/
+theorem observed_prefix_observed {m n : ℕ} (hmn : m ≤ n) :
+    observed h X ω m <+: observed h X ω n := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
+  rw [observed_add]
+  exact List.prefix_append _ _
+
 /-- The word seen after `n` draws has length `h.length + n`. -/
 @[simp]
 theorem length_observed : (observed h X ω n).length = h.length + n := by
@@ -146,6 +159,17 @@ theorem lt_raceTime_iff {m : ℕ} :
   rw [← not_le, raceTime_le_iff]
   simp only [not_exists, not_and]
 
+/-- The race lasts exactly `n` draws iff `n ≥ 1`, some pattern is a suffix of the word seen after
+`n` draws, and no pattern is a suffix of the word seen after `m` draws for any `1 ≤ m < n`. -/
+theorem raceTime_eq_iff {n : ℕ} :
+    raceTime A h X ω = n ↔ 1 ≤ n ∧ (∃ i, A i <:+ observed h X ω n) ∧
+      ∀ m, 1 ≤ m → m < n → ∀ i, ¬ A i <:+ observed h X ω m := by
+  -- `ℕ∞` is `WithTop ℕ`, whose coercion `WithTop.some` is `Nat.cast` (`ENat.some_eq_natCast`).
+  have := Function.hittingAfter_eq_iff (f := observed h X ω) (A := {w | ∃ i, A i <:+ w})
+    (t₀ := 1) (t := n)
+  simp only [Set.mem_Ico, Set.mem_ofPred_eq, not_exists, and_imp] at this
+  exact this
+
 /-- If some pattern is a suffix of the word seen after `n ≥ 1` draws, the race lasts at most `n`
 draws. -/
 theorem raceTime_le {n : ℕ} (hn : 1 ≤ n) {i : ι} (hi : A i <:+ observed h X ω n) :
@@ -159,12 +183,8 @@ theorem one_le_raceTime : 1 ≤ raceTime A h X ω :=
 /-- A race that ends is won by some pattern at the time it ends: some pattern is a suffix of the
 word seen at the end of the race. -/
 theorem exists_isSuffix_observed_raceTime (hτ : raceTime A h X ω ≠ ⊤) :
-    ∃ i, A i <:+ observed h X ω (raceTime A h X ω).toNat := by
-  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hτ
-  rw [← hk, ENat.toNat_natCast]
-  obtain ⟨n, hn, hnk, i, hi⟩ := raceTime_le_iff.1 hk.ge
-  obtain rfl : n = k := hnk.antisymm (Nat.cast_le.1 (hk.trans_le (raceTime_le hn hi)))
-  exact ⟨i, hi⟩
+    ∃ i, A i <:+ observed h X ω (raceTime A h X ω).toNat :=
+  (raceTime_eq_iff.1 (ENat.natCast_toNat hτ).symm).2.1
 
 end RaceTime
 
@@ -300,6 +320,15 @@ than `m` draws is measurable. -/
 theorem measurableSet_lt_raceTime [Countable ι] (hX : ∀ n, Measurable (X n)) (m : ℕ) :
     MeasurableSet {ω | (m : ℕ∞) < raceTime A h X ω} :=
   blockSigma_le _ (fun i _ ↦ hX i) _ (measurableSet_blockSigma_lt_raceTime m)
+
+/-- For a countable family of patterns and measurable letters, the length of the race is
+measurable. -/
+theorem measurable_raceTime [Countable ι] (hX : ∀ n, Measurable (X n)) :
+    Measurable (raceTime A h X) := by
+  refine measurable_of_Ioi fun a ↦ ?_
+  induction a using ENat.recTopCoe with
+  | top => simp
+  | coe m => exact measurableSet_lt_raceTime hX m
 
 end Measurability
 
