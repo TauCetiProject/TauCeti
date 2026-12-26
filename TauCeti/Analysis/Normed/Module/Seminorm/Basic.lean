@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
+public import Mathlib.LinearAlgebra.Basis.Defs
+import Mathlib.Topology.Algebra.InfiniteSum.Order
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Basic lemmas for seminorms
@@ -23,6 +26,8 @@ This file collects basic lemmas for `Seminorm` complementing Mathlib:
   the step that turns estimates of the parts of a sum into a continuous seminorm.
 * `Seminorm.apply_sum_sum_le`: a seminorm of a double sum over a finite type `ι` whose terms are
   at most `B` is at most `(card ι)² B`.
+* `Module.Basis.exists_seminorm_forall_mul_abs_repr_le`: seminorms bounding the coordinates of a
+  basis of a real vector space with prescribed weights.
 -/
 
 public section
@@ -70,3 +75,19 @@ theorem apply_sum_sum_le {ι : Type*} [Fintype ι] (p : Seminorm 𝕜 E) (f : ι
     _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
 
 end Seminorm
+
+/-- For a basis `b` of a real vector space, of any cardinality, and weights `w i ≥ 0`, there is a
+seminorm `p` which bounds each weighted coordinate: `w i * |b.repr x i| ≤ p x`. -/
+theorem Module.Basis.exists_seminorm_forall_mul_abs_repr_le {ι H : Type*} [AddCommGroup H]
+    [Module ℝ H] (b : Module.Basis ι ℝ H) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
+    ∃ p : Seminorm ℝ H, ∀ x i, w i * |b.repr x i| ≤ p x := by
+  have hsum (x : H) : Summable fun i ↦ w i * |b.repr x i| :=
+    summable_of_hasFiniteSupport ((b.repr x).hasFiniteSupport.subset fun i hi h ↦ hi (by simp [h]))
+  refine ⟨Seminorm.of (fun x ↦ ∑' i, w i * |b.repr x i|) (fun x y ↦ ?_) fun a x ↦ ?_,
+    fun x i ↦ (hsum x).le_tsum i fun j _ ↦ mul_nonneg (hw j) (abs_nonneg _)⟩
+  · rw [← (hsum x).tsum_add (hsum y)]
+    refine (hsum (x + y)).tsum_le_tsum (fun i ↦ ?_) ((hsum x).add (hsum y))
+    rw [map_add, add_apply, ← mul_add]
+    exact mul_le_mul_of_nonneg_left (abs_add_le _ _) (hw i)
+  · rw [Real.norm_eq_abs, ← tsum_mul_left]
+    simp only [map_smul, smul_apply, smul_eq_mul, abs_mul, mul_left_comm]
