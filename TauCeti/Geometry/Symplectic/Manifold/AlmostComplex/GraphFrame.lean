@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentB
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -22,12 +23,12 @@ import TauCeti.Topology.VectorBundle.Tendsto
 /-!
 # Unitary frames of the tangent bundle near the graph of a map
 
-Let `σ` be a nondegenerate two-form on `M`, `x : S → M` a map from a compact manifold and `J s`,
-`s ∈ S`, almost complex structures on `M` compatible with `σ`. A symplectic frame
-`Φ s : G ≃ T_(x s) M` along `x`, modelled on a complex inner product space `G`, need not be complex
-linear, and it only lives over the points of `x`. This file turns it into a **unitary frame**
-`Θ s y : G ≃ T_y M`, complex linear for `J s` and carrying `Im ⟪·, ·⟫` to `σ`, for all `(s, y)` in
-an open neighbourhood of the graph of `x` in `S × M`
+Let `σ` be a nondegenerate two-form on `M`, `x : S → M` a map from a σ-compact Hausdorff
+manifold and `J s`, `s ∈ S`, almost complex structures on `M` compatible with `σ`. A symplectic
+frame `Φ s : G ≃ T_(x s) M` along `x`, modelled on a complex inner product space `G`, need not be
+complex linear, and it only lives over the points of `x`. This file turns it into a **unitary
+frame** `Θ s y : G ≃ T_y M`, complex linear for `J s` and carrying `Im ⟪·, ·⟫` to `σ`, for all
+`(s, y)` in an open neighbourhood of the graph of `x` in `S × M`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_isOpen_contMDiffOn_unitary_frame_graph`).
 
 For `S` a circle, `x` is a loop and `Θ` is a time-dependent unitary frame near the loop. The second
@@ -58,7 +59,7 @@ namespace TauCeti.SmoothTwoForm
 
 variable {ES HS S : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [FiniteDimensional ℝ ES]
   [TopologicalSpace HS] {IS : ModelWithCorners ℝ ES HS} [TopologicalSpace S] [ChartedSpace HS S]
-  [IsManifold IS ∞ S] [T2Space S] [CompactSpace S]
+  [IsManifold IS ∞ S] [T2Space S] [SigmaCompactSpace S]
   {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] {σ : SmoothTwoForm I M}
@@ -127,11 +128,11 @@ private theorem IsNondegenerate.exists_isOpen_contMDiffOn_complex_frame_graph
     (continuous_id.prodMk continuous_const).continuousAt
 
 /-- **A unitary frame near the graph of a map.** Let `σ` be a nondegenerate two-form on `M`,
-`x : S → M` a map from a compact manifold, `J s` almost complex structures on `M` compatible with
-`σ`, `Cⁿ` in `(s, y) ∈ S × M`, and `Φ s : G ≃ T_(x s) M` a `Cⁿ` frame along `x` carrying `Im ⟪·, ·⟫`
-to `σ`. Then there are an open neighbourhood `W` of the graph of `x` in `S × M` and linear maps
-`Θ s y : G → T_y M`, `Cⁿ` over `W`, which for `(s, y) ∈ W` are isomorphisms, complex linear for
-`J s`, carrying `Im ⟪·, ·⟫` to `σ`. -/
+`x : S → M` a map from a σ-compact Hausdorff manifold, `J s` almost complex structures on `M`
+compatible with `σ`, `Cⁿ` in `(s, y) ∈ S × M`, and `Φ s : G ≃ T_(x s) M` a `Cⁿ` frame along `x`
+carrying `Im ⟪·, ·⟫` to `σ`. Then there are an open neighbourhood `W` of the graph of `x` in `S × M`
+and linear maps `Θ s y : G → T_y M`, `Cⁿ` over `W`, which for `(s, y) ∈ W` are isomorphisms, complex
+linear for `J s`, carrying `Im ⟪·, ·⟫` to `σ`. -/
 theorem IsNondegenerate.exists_isOpen_contMDiffOn_unitary_frame_graph
     (h : σ.IsNondegenerate) {x : S → M} {J : S → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
     (hJ : ContMDiff (IS.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
@@ -176,25 +177,6 @@ theorem IsNondegenerate.exists_isOpen_contMDiffOn_unitary_frame_graph
   · rw [hΘ hy]
     exact ⟨⟨_, rfl⟩, fun v ↦ hφJ ⟨(s, y), hy⟩ v, fun v w ↦ hφσ ⟨(s, y), hy⟩ v w⟩
 
-/-- A periodic function takes the same value at `t` and at the chosen representative of the class of
-`t` in the circle. -/
-private theorem _root_.Function.Periodic.apply_out_coe {α : Type*} {f : ℝ → α} {p : ℝ}
-    (hf : Periodic f p) (t : ℝ) : f (Quotient.out (t : AddCircle p)) = f t := by
-  rw [← hf.lift_coe (Quotient.out _), ← hf.lift_coe t]
-  exact congrArg hf.lift (QuotientAddGroup.out_eq' _)
-
-/-- A map on `AddCircle p × X` is `Cⁿ` if its composite with `ℝ × X → AddCircle p × X` is. -/
-private theorem contMDiff_of_comp_prodMap_coe {p : ℝ} [Fact (0 < p)] {EX HX X EN HN N : Type*}
-    [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX] {IX : ModelWithCorners ℝ EX HX}
-    [TopologicalSpace X] [ChartedSpace HX X] [NormedAddCommGroup EN] [NormedSpace ℝ EN]
-    [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N]
-    {f : AddCircle p × X → N}
-    (hf : ContMDiff (𝓘(ℝ, ℝ).prod IX) IN n (f ∘ Prod.map ((↑) : ℝ → AddCircle p) id)) :
-    ContMDiff (𝓘(ℝ, ℝ).prod IX) IN n f :=
-  (((AddCircle.isLocalDiffeomorph_coe p n).prodMap
-    (Diffeomorph.refl IX X n).isLocalDiffeomorph).contMDiff_comp_iff
-      (QuotientAddGroup.mk_surjective.prodMap surjective_id) le_rfl).1 hf
-
 /-- **A unitary frame near a loop.** Let `σ` be a nondegenerate two-form on `M`, `J t` a
 `p`-periodic `Cⁿ` family of almost complex structures on `M` compatible with `σ`, and
 `Φ t : G ≃ T_(x t) M` a `Cⁿ` frame along a loop `x`, `p`-periodic together with `x`, carrying
@@ -225,14 +207,14 @@ theorem IsNondegenerate.exists_isOpen_contMDiffOn_unitary_frame_loop {p : ℝ} [
   let r : AddCircle p → ℝ := Quotient.out
   obtain ⟨W, hW, hxW, Θ, hΘ, hΘW⟩ := h.exists_isOpen_contMDiffOn_unitary_frame_graph
     (IS := 𝓘(ℝ, ℝ)) (n := n) (x := fun c ↦ x (r c)) (J := fun c ↦ J (r c)) (Φ := fun c ↦ Φ (r c))
-    (contMDiff_of_comp_prodMap_coe (hJ.congr fun q ↦ by
+    (AddCircle.contMDiff_of_comp_prodMap_coe (hJ.congr fun q ↦ by
       simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id, r, hJp.apply_out_coe]))
     (fun _ ↦ hJσ _)
-    (contMDiff_of_comp_prodMap_coe (hΦ.congr fun q ↦ (hΦp q.2).apply_out_coe q.1))
+    (AddCircle.contMDiff_of_comp_prodMap_coe (hΦ.congr fun q ↦ (hΦp q.2).apply_out_coe q.1))
     fun _ ↦ hΦσ _
   refine ⟨W, hW, fun t ↦ ?_, Θ, hΘ, fun t y hy ↦ ?_⟩
-  · simpa only [r, Periodic.apply_out_coe fun t ↦ congrArg TotalSpace.proj (hΦp 0 t)]
-      using hxW t
+  · have hxp : Periodic x p := fun t ↦ congrArg TotalSpace.proj (hΦp 0 t)
+    simpa only [r, hxp.apply_out_coe] using hxW t
   · simpa only [r, hJp.apply_out_coe] using hΘW t y hy
 
 end TauCeti.SmoothTwoForm

@@ -12,8 +12,6 @@ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
-import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Symplectic.Duality
 import TauCeti.Geometry.Symplectic.Hamiltonian.CommutingFlow
@@ -28,9 +26,7 @@ Hamiltonian `G_t` on a symplectic manifold `(M, ω)`, and let `J_t` be a one-per
 almost complex structures compatible with `ω`. The linearized Floer operator of a map converging to
 the orbit is read in a unitary frame `Θ_t(y) : F → T_y M` near the orbit
 (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`). This file proves that such frames exist
-(`TauCeti.SmoothTwoForm.IsSymplectic.exists_isUnitaryOrbitFrame`), and that a unitary loop
-`g_t : F → F` changes one into another
-(`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.comp_unitary_loop`).
+(`TauCeti.SmoothTwoForm.IsSymplectic.exists_isUnitaryOrbitFrame`).
 
 The existence is a statement about the bundle `(TM, J)` along the orbit, not only at each of its
 points: the frame has to close up after one period. Along the orbit, take a family `Ψ_t : F → T_x M`
@@ -119,7 +115,12 @@ private theorem IsSymplectic.exists_isUnitaryOrbitFrame_of_isInvertible [FiniteD
   have hDΨ (t : ℝ) (v : F) : D t (Ψ t v) = Θ t (timeDependentFlowOf X 0 t x) v :=
     (hD t).1.self_apply_inverse _
   refine ⟨Ψ, hΘ, fun t v ↦ (hDΨ t v).symm, hΘJ, fun t v ↦ ?_, ?_, fun t ↦ ?_, fun t v w ↦ ?_⟩
-  · exact (hDΨ (t + 1) v).trans ((eq_of_heq (TotalSpace.mk.inj (hΘp v t)).2).trans (hDΨ t v).symm)
+  · -- The points of `TM` in `hΘp` have equal base points, so their vectors agree up to
+    -- `tangentSpaceCast`. This is the identity of `E` by definition, so they agree in `E`.
+    have hcast : tangentSpaceCast I _ _ (Θ (t + 1) _ v) = Θ t (timeDependentFlowOf X 0 t x) v :=
+      eq_of_heq ((heq_tangentSpaceCast (congrArg TotalSpace.proj (hΘp v t)) _).trans
+        (TotalSpace.mk.inj (hΘp v t)).2)
+    exact (hDΨ (t + 1) v).trans (hcast.trans (hDΨ t v).symm)
   · -- `ω(Ψ_t v, e) = ω(Θ_t v, D_t e)` is `C⁴` in `t` for every `e`, and `ω` is nondegenerate.
     let τ : SymplecticForm E := hω.isNondegenerate.symplecticFormAt x
     refine contDiff_clm_apply_iff.2 fun v ↦ ?_
@@ -170,6 +171,10 @@ private theorem IsSymplectic.exists_contMDiff_symplectic_frame_orbit [FiniteDime
   -- A quasi-periodic symplectic frame `Ψ` of `T_x M`, for the return map `P = D 1`.
   let τ : SymplecticForm E := hω.isNondegenerate.symplecticFormAt x
   have hτ (v w : E) : τ v w = ω.eval₂ x v w := hω.isNondegenerate.symplecticFormAt_apply x v w
+  -- The derivative of the return map takes values in the tangent space at `φ_{0,1}(x)`, and this
+  -- point equals `x` only propositionally. Both tangent spaces unfold to `E`, so the derivative is
+  -- ascribed `E →L[ℝ] E`. A rewrite with `hfix.eq` does not suffice: it moves the base point of `ω`
+  -- in `h` to `x`, but leaves the derivative a map into the tangent space at `φ_{0,1}(x)`.
   obtain ⟨Ψ, hΨ, hΨi, hΨω, hΨP⟩ := τ.exists_contDiff_frame_comp_add_one hF
     (mfderiv I I (timeDependentFlowOf X 0 (0 + 1)) x : E →L[ℝ] E) fun v w ↦ by
       have h := hDω (0 + 1) v w
@@ -184,9 +189,13 @@ private theorem IsSymplectic.exists_contMDiff_symplectic_frame_orbit [FiniteDime
           contMDiff_snd)).contMDiffAt
     exact h.congr_of_eventuallyEq (.of_forall fun q ↦
       congrArg (TotalSpace.mk' E (timeDependentFlowOf X 0 q.1 x)) (hΦD q.1 q.2))
-  · refine TotalSpace.ext (by simpa only [periodicSolutionsEquivFixedPoints_symm_apply] using
-      (mem_periodicSolutions.1 ((periodicSolutionsEquivFixedPoints hX₁ hXp one_ne_zero 0).symm
-        ⟨x, hx, hfix⟩).property).2 t) (heq_of_eq ?_)
+  · have hγp : timeDependentFlowOf X 0 (t + 1) x = timeDependentFlowOf X 0 t x := by
+      simpa only [periodicSolutionsEquivFixedPoints_symm_apply] using
+        (mem_periodicSolutions.1 ((periodicSolutionsEquivFixedPoints hX₁ hXp one_ne_zero 0).symm
+          ⟨x, hx, hfix⟩).property).2 t
+    -- Over the equal base points it suffices to compare the vectors up to `tangentSpaceCast`, which
+    -- is the identity of `E` by definition.
+    refine TotalSpace.ext hγp ((heq_tangentSpaceCast hγp _).symm.trans (heq_of_eq ?_))
     refine (hΦD _ v).trans (Eq.trans ?_ (hΦD t v).symm)
     exact (mfderiv_timeDependentFlowOf_add_period_apply_of_isFixedPt hX₁ hXp hx hfix
       (Ψ (t + 1) v) t).trans (congrArg _ (DFunLike.congr_fun (hΨP t) v))
@@ -259,42 +268,5 @@ theorem IsSymplectic.exists_isUnitaryOrbitFrame [FiniteDimensional ℂ F]
     (fun t ↦ (hΘW t _ (hγW t)).1) (fun t v ↦ ((hΘW t _ (hγW t)).2.1 v).symm)
     fun t ↦ (hΘW t _ (hγW t)).2.2
   exact ⟨W, hW, fun t ↦ (congrFun hγ t).symm ▸ hγW t, Θ, Ψ, hΨ, hΘ, hΘW⟩
-
-omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] in
-/-- **Change of the frame by a unitary loop.** If `Θ` is a unitary frame near an orbit, with the
-family `Ψ`, and `g_t` is a `C⁴` loop of unitary automorphisms of `F`, then `Θ_t(y) ∘ g_t` is a
-unitary frame near the orbit, with the family `Ψ_t ∘ g_t`. -/
-theorem IsUnitaryOrbitFrame.comp_unitary_loop [FiniteDimensional ℂ F]
-    {J : ℝ → ∀ y : M, TangentSpace I y →L[ℝ] TangentSpace I y}
-    {Θ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y} {Ψ : ℝ → F →L[ℝ] E}
-    (h : ω.IsUnitaryOrbitFrame J G x Θ Ψ) {g : ℝ → F ≃ₗᵢ[ℂ] F}
-    (hg : ∀ v, ContDiff ℝ 4 fun t ↦ g t v) (hgp : Periodic g 1) :
-    ω.IsUnitaryOrbitFrame J G x
-      (fun t y ↦ Θ t y ∘L (g t : F →L[ℂ] F).restrictScalars ℝ)
-      (fun t ↦ Ψ t ∘L (g t : F →L[ℂ] F).restrictScalars ℝ) where
-  contMDiffAt v t := by
-    have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
-    let b := Module.finBasis ℝ F
-    -- Expand `g t v` in a real basis `b`, since the regularity of `Θ` is only given on vectors.
-    have hsum := ContMDiffAt.sum_sectionAlong (IX := 𝓘(ℝ, ℝ).prod I) (IB := I) (F := E)
-      (V := (TangentSpace I : M → Type _)) (b := fun p : ℝ × M ↦ p.2) Finset.univ
-      (fun i p ↦ b.coord i (g p.1 v) • Θ p.1 p.2 (b i)) contMDiffAt_snd fun i _ ↦
-        ContMDiffAt.smul_totalSpace
-          ((((LinearMap.toContinuousLinearMap (b.coord i)).contDiff.comp
-            ((hg v).of_le (by norm_num))).contMDiff.comp contMDiff_fst).contMDiffAt)
-          (h.contMDiffAt (b i) t)
-    refine hsum.congr_of_eventuallyEq (.of_forall fun p ↦ congrArg (TotalSpace.mk' E p.2) ?_)
-    refine (congrArg (Θ p.1 p.2) (b.sum_repr (g p.1 v)).symm).trans ?_
-    simp only [map_sum, map_smul, Module.Basis.coord_apply]
-  apply_flow t v := h.apply_flow t (g t v)
-  apply_I_smul t v := (h.apply_I_smul t (g t v)).trans (congrArg _ (map_smul (g t) _ v).symm)
-  mfderiv_add_one t v := by simpa [hgp t] using h.mfderiv_add_one t (g t v)
-  contDiff := by
-    have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
-    exact h.contDiff.clm_comp (contDiff_clm_apply_iff.2 hg)
-  isInvertible t := (h.isInvertible t).comp
-    ⟨(g t).toContinuousLinearEquiv.restrictScalars ℝ, rfl⟩
-  eval₂_apply t v w := (h.eval₂_apply t (g t v) (g t w)).trans
-    (congrArg Complex.im ((g t).inner_map_map v w))
 
 end TauCeti.SmoothTwoForm

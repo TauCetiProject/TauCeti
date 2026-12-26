@@ -45,6 +45,9 @@ and odd functions (`Function.Even.periodic_iff_forall_sub_eq_add`,
 The family which is a `c`-periodic function `g` at one index and zero at the others is
 `c`-periodic at every index (`Function.Periodic.piSingle_apply`).
 
+A `c`-periodic function takes the same value at `a` and at the chosen representative of the class of
+`a` modulo `c` (`Function.Periodic.apply_out_coe`).
+
 Restricting a `u`-periodic function to an additive subgroup containing `u` keeps the period `u`
 (`Function.Periodic.indicator_addSubgroup`); for instance the indicator of a lattice is periodic
 along the lattice.
@@ -182,6 +185,13 @@ theorem Periodic.piSingle_apply {ι γ δ : Type*} [DecidableEq ι] [Add γ] [Ze
 theorem Periodic.lift_comp_coe {γ : Type*} [AddGroup γ] {f : γ → β} {c : γ} (h : Periodic f c) :
     h.lift ∘ ((↑) : γ → γ ⧸ AddSubgroup.zmultiples c) = f :=
   funext h.lift_coe
+
+/-- A periodic function takes the same value at `a` and at the chosen representative of the class of
+`a` modulo the period. -/
+theorem Periodic.apply_out_coe {γ : Type*} [AddGroup γ] {f : γ → β} {c : γ} (h : Periodic f c)
+    (a : γ) : f (Quotient.out (a : γ ⧸ AddSubgroup.zmultiples c)) = f a := by
+  rw [← h.lift_coe (Quotient.out _), ← h.lift_coe a]
+  exact congrArg h.lift (QuotientAddGroup.out_eq' _)
 
 /-- Restricting a `u`-periodic function to an additive subgroup `U` containing `u` keeps the
 period `u`: the indicator of `U` with values `f` is `u`-periodic. -/
