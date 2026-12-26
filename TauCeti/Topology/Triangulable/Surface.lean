@@ -248,7 +248,7 @@ theorem IsDiscSubdivision.exists_regularCellDecomposition {𝓕 : Set (Set X)} {
     · rcases i with v | τ | A
       exacts [zero_lt_two, one_lt_two, absurd
         (hsub.trans (frontier_subset_discGrid A'.property)) (h.not_subset_discGrid A.property)]
-  · rintro (v | τ | A) <;> simp [n]
+  · rintro (_ | _ | _) <;> simp [n]
   · ext A
     constructor
     · rintro ⟨v | τ | A, hi, rfl⟩

@@ -74,7 +74,7 @@ private theorem exists_isDiscSubdivision_of_crosscuts (h𝓓 : 𝓓.Finite)
   have hne : ∀ D' ∈ 𝓓', D' ≠ D := by
     rintro _ ⟨-, x, hx, hx'⟩ rfl
     exact disjoint_left.1 disjoint_interior_frontier hx' hx
-  obtain ⟨𝓕₂, h₂, hg₂, -, hB₂, hG₂⟩ :=
+  obtain ⟨𝓕₂, h₂, -, -, hB₂, hG₂⟩ :=
     h₁.exists_insert_curves (𝓑 := frontier '' 𝓓') ((h𝓓.subset h𝓓').image _) (by
         rintro _ ⟨D', hD', rfl⟩
         refine ((hpw hD'.1 hD (hne D' hD')).union
@@ -137,7 +137,7 @@ theorem IsLocallyPlanar.exists_isDiscSubdivision_univ [CompactSpace X] (hX : IsL
   induction 𝓢, h𝓢 using Set.Finite.induction_on with
   | empty =>
     exact fun _ ↦ ⟨∅, ⟨finite_empty, by simp, by simp, pairwise_empty _⟩, by simp⟩
-  | @insert D 𝓢 _ h𝓢fin ih =>
+  | @insert D 𝓢 _ _ ih =>
     intro hsub𝓓
     have h𝓢 : 𝓢 ⊆ 𝓓 := (subset_insert D 𝓢).trans hsub𝓓
     obtain ⟨𝓖, h𝓖, hG𝓖⟩ := ih h𝓢

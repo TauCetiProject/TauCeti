@@ -212,7 +212,7 @@ private theorem IsTameDisc.exists_isOpen_forall_inter_nonempty (hD : IsTameDisc 
       exact (hD.isJordanCurve_frontier.isPathConnected_sdiff_singleton p).isConnected.isPreconnected
   -- There are interior points of `D` on the other side.
   have hside : frontier D \ frontier D' ⊆ interior D' ∨ frontier D \ frontier D' ⊆ D'ᶜ :=
-    hS.subset_interior_or_subset_compl_of_isClosed hD'.isClosed disjoint_sdiff_left
+    hS.subset_interior_or_subset_compl disjoint_sdiff_left
   rcases hside with hside | hside
   · refine ⟨interior D ∩ D'ᶜ, isOpen_interior.inter hD'.isClosed.isOpen_compl, ?_,
       inter_subset_left, fun y hy z hz τ hτ hyτ hzτ ↦ ?_⟩
