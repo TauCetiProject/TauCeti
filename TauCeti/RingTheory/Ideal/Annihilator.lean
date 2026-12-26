@@ -90,8 +90,7 @@ theorem Ideal.annihilator_pow_eq_bot {R : Type*} [CommSemiring R] (I : Ideal R) 
     rw [smul_assoc]
     exact hb _ (pow_succ' I n ▸ Ideal.mul_mem_mul a.property hc)
 
-/-- A product of two faithful ideals is faithful: if `z₁ • (a b) = z₂ • (a b)` for all `a ∈ I` and
-`b ∈ J`, then `z₁ a = z₂ a` for all `a ∈ I`, by faithfulness of `J`, and so `z₁ = z₂`. -/
+/-- A product of two faithful ideals is faithful. -/
 theorem Ideal.faithfulSMul_mul {R : Type*} [CommSemiring R] (I J : Ideal R) [FaithfulSMul R I]
     [FaithfulSMul R J] : FaithfulSMul R ↥(I * J) := by
   refine ⟨fun {z₁ z₂} h ↦ FaithfulSMul.eq_of_smul_eq_smul (α := I) fun a ↦ Subtype.ext ?_⟩
@@ -107,7 +106,9 @@ theorem Ideal.isSMulRegular_of_faithfulSMul_of_eq_span_singleton {R : Type*} [Co
     have hw : (w : R) ∈ Ideal.span {x} := h ▸ w.property
     obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp hw
     simp only [Submodule.coe_smul, smul_eq_mul, ← hc]
-    rw [mul_left_comm, mul_comm a, hab, mul_comm x, mul_left_comm]
+    calc a * (c * x) = c * (x * a) := by ac_rfl
+      _ = c * (x * b) := by rw [hab]
+      _ = b * (c * x) := by ac_rfl
 
 /-- The product of the annihilators of a submodule and its quotient annihilates the
 ambient module. -/

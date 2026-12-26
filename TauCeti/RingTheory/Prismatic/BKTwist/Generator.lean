@@ -105,8 +105,7 @@ private theorem toSpanSingleton_twist_surjective :
   intro x
   -- Write `π_r x = a_r π_r e`; the `a_r` are compatible modulo the `I_r`, and a limit `a` of
   -- them has `π_r (a e) = π_r x` for all `r`.
-  choose a ha using fun r ↦ mem_span_singleton.mp ((he r).symm ▸ mem_top :
-    hP.twistProj r x ∈ span B {hP.twistProj r e})
+  choose a ha using fun r ↦ mem_span_singleton.mp (eq_top_iff'.mp (he r) (hP.twistProj r x))
   obtain ⟨L, hL⟩ := (hP.isCompleteFiltration_Ir).exists_limit a fun r ↦ by
     refine hP.mem_Ir_of_smul_eq_zero (he r) ?_
     rw [sub_smul, ha r, ← hP.cotangentTransition_twistProj r e, ← map_smul, ha (r + 1),
@@ -171,9 +170,8 @@ private theorem exists_span_eq_top_cotangentTransition_eq (hO : P.IsOrientable) 
   have hcx : span B {hP.cotangentTransition r x} = ⊤ := by
     rw [← Set.image_singleton, ← Submodule.map_span, hx, Submodule.map_top,
       LinearMap.range_eq_top.mpr (hP.cotangentTransition_surjective r)]
-  obtain ⟨u, hu⟩ := mem_span_singleton.mp (hcx.symm ▸ mem_top : y ∈ span B {_})
-  obtain ⟨v, hv⟩ := mem_span_singleton.mp (hy.symm ▸ mem_top :
-    hP.cotangentTransition r x ∈ span B {y})
+  obtain ⟨u, hu⟩ := mem_span_singleton.mp (eq_top_iff'.mp hcx y)
+  obtain ⟨v, hv⟩ := mem_span_singleton.mp (eq_top_iff'.mp hy _)
   -- Then `1 - u v` kills `y`, so it lies in `I_r`, hence in the Jacobson radical; `u` is a unit.
   have h₁ : (u * v - 1) • y = 0 := by rw [sub_smul, mul_smul, hv, hu, one_smul, sub_self]
   have hunit : IsUnit u := isUnit_of_mul_isUnit_left <| isUnit_of_sub_one_mem_jacobson _ <|
