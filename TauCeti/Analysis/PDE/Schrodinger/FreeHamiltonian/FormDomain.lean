@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.SquareRoot
 public import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.Basic
 public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Representation
 import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.SpectralType
 
 /-!

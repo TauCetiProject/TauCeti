@@ -22,7 +22,8 @@ a loose arrow is isomorphic to the type of related pairs (`TauCeti.RelDbl.tabObj
 These tabulators are strong (`TauCeti.RelDbl.isStrong_subtypeTabulator`): a cell out of `R` with
 frames `h` and `k` is the same as a cell out of the loose unit on the type of related pairs whose
 frames are the two projections followed by `h` and `k`, since both say that `R x y` implies the
-target relation at `(h x, k y)`. Hence `RelDbl` has strong tabulators.
+target relation at `(h x, k y)`. Hence `RelDbl` has strong tabulators, and since it is flat it is
+functionally complete.
 
 ## References
 
@@ -93,6 +94,10 @@ instance isStrong_subtypeTabulator {X Y : RelDbl.{u}} (R : Loose X Y) :
 
 instance : HasStrongTabulators RelDbl.{u} :=
   ⟨fun R => ⟨subtypeTabulator R, inferInstance⟩⟩
+
+/-- `RelDbl` is functionally complete: it is flat and has strong tabulators. -/
+instance : IsFunctionallyComplete RelDbl.{u} :=
+  IsFunctionallyComplete.of_isFlat
 
 /-- The apex of the chosen tabulator of a loose arrow `X` of `RelDbl` is isomorphic to the type of
 pairs related by `X.loose`, by the canonical isomorphism between the chosen tabulator and

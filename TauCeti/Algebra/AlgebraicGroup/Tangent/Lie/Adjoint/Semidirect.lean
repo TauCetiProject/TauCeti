@@ -1,0 +1,190 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.GroupTheory.SemidirectProduct
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Points
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
+
+/-!
+# The adjoint representation of a semidirect product
+
+Let `G = Spec H` be an affine group over `R` with Lie algebra `𝔤`, and let a group `Θ` act on `G` by
+automorphisms `ρ`. By functoriality `Θ` acts on the points `G(A)`
+(`TauCeti.CommHopfAlgCat.pointsAction`) and on `𝔤` (`TauCeti.CommHopfAlgCat.tangentAction`). The
+two actions are compatible with the adjoint action of `G(A)` on `A ⊗ 𝔤`:
+
+  `θ • Ad(g) z = Ad(θ • g) (θ • z)`.
+
+So they define a representation of `G(A) ⋊ Θ` on `A ⊗ 𝔤`, in which `(g, θ)` acts as
+`z ↦ Ad(g) (θ • z)`. This is the restriction of the adjoint representation of the group `G ⋊ Θ`,
+which has the same Lie algebra as `G` if `Θ` is finite. For the dual group of a reductive group over
+a local field, with the action of a finite Galois group that preserves a pinning, it is the adjoint
+representation of the L-group. Weil–Deligne parameters are defined with this representation.
+
+## Main definitions
+
+* `TauCeti.CommHopfAlgCat.tangentAction`: the action of `Θ` on the Lie algebra of `G`.
+* `TauCeti.CommHopfAlgCat.semidirectAdjoint`: the representation of `G(A) ⋊ Θ` on `A ⊗ 𝔤`.
+
+## Main results
+
+* `TauCeti.CommHopfAlgCat.baseChange_tangentAction_endOfPoint`: compatibility of the action of `Θ`
+  with the adjoint action.
+* `AlgHom.rTensor_semidirectAdjoint`: naturality in the coefficient algebra `A`.
+* `TauCeti.CommHopfAlgCat.semidirectAdjoint_mem_nilpotentConePoints_iff`: the nilpotent cone is
+  stable under `G(A) ⋊ Θ`.
+
+## References
+
+* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
+  Section VIII.2](https://arxiv.org/abs/2102.13459)
+* A. Borel, *Automorphic L-functions*, in *Automorphic forms, representations and L-functions*,
+  Proc. Sympos. Pure Math. 33, Part 2 (1979), §2.
+-/
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+namespace TauCeti.CommHopfAlgCat
+
+open Derivation SemidirectProduct
+
+universe u v
+
+attribute [local instance] Derivation.adjointComodule
+
+section TangentAction
+
+variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R} {Θ : Type*} [Monoid Θ]
+
+local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
+
+/-- An action of `Θ` on the group `Spec H` by automorphisms gives an action of `Θ` on its Lie
+algebra: `θ` acts as the differential of the automorphism by which it acts on the points. In
+coordinates this automorphism is the composition with the inverse of `ρ θ`. -/
+noncomputable def tangentAction (ρ : Θ →* Aut H) : Representation R Θ 𝔤 where
+  toFun θ := dualCotangentMap ((ρ θ)⁻¹).asIso.hom.hom
+  map_one' := by
+    rw [map_one, inv_one, Aut.one_asIso, Iso.refl_hom, hom_id_eq_bialgHom_id,
+      dualCotangentMap_id, Module.End.one_eq_id]
+  map_mul' θ θ' := by
+    rw [map_mul, mul_inv_rev, Aut.mul_asIso, Iso.trans_hom, CommHopfAlgCat.hom_comp,
+      dualCotangentMap_comp, Module.End.mul_eq_comp]
+
+/-- An element of `Θ` acts on the Lie algebra as a differential. -/
+theorem tangentAction_apply (ρ : Θ →* Aut H) (θ : Θ) :
+    tangentAction ρ θ = dualCotangentMap ((ρ θ)⁻¹).asIso.hom.hom :=
+  (rfl)
+
+variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] {A : Type*} [CommRing A] [Algebra R A]
+
+/-- **The actions of `Θ` and of the points on the Lie algebra are compatible**:
+`θ • Ad(g) z = Ad(θ • g) (θ • z)`. -/
+theorem baseChange_tangentAction_endOfPoint (ρ : Θ →* Aut H) (θ : Θ) (g : WithConv (H →ₐ[R] A))
+    (z : A ⊗[R] 𝔤) :
+    (tangentAction ρ θ).baseChange A (Comodule.endOfPoint 𝔤 g.ofConv z) =
+      Comodule.endOfPoint 𝔤 (pointsAction ρ A θ g).ofConv
+        ((tangentAction ρ θ).baseChange A z) := by
+  rw [pointsAction_apply, tangentAction_apply]
+  simp only [LinearMap.baseChange_eq_lTensor]
+  exact BialgHom.lTensor_dualCotangentMap_endOfPoint _ g z
+
+end TangentAction
+
+section SemidirectAdjoint
+
+variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R} {Θ : Type*} [Group Θ]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+
+local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
+
+/-- **The adjoint representation of a semidirect product.** If `Θ` acts on the group `Spec H` by
+automorphisms, then `(g, θ)` in the semidirect product of the `A`-points by `Θ` acts on `A ⊗ 𝔤` as
+`z ↦ Ad(g) (θ • z)`. -/
+noncomputable def semidirectAdjoint (ρ : Θ →* Aut H) (A : Type*) [CommRing A] [Algebra R A] :
+    Representation A (WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ) (A ⊗[R] 𝔤) where
+  toFun x := Comodule.endOfPoint 𝔤 x.left.ofConv ∘ₗ (tangentAction ρ x.right).baseChange A
+  map_one' := by
+    ext
+    simp
+  map_mul' x y := by
+    refine LinearMap.ext fun z ↦ ?_
+    simp only [mul_left, mul_right, LinearMap.comp_apply, map_mul,
+      Comodule.endOfPoint_convMul, Module.End.mul_eq_comp, LinearMap.baseChange_comp,
+      baseChange_tangentAction_endOfPoint]
+
+variable {A : Type*} [CommRing A] [Algebra R A]
+
+theorem semidirectAdjoint_apply (ρ : Θ →* Aut H)
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ) (z : A ⊗[R] 𝔤) :
+    semidirectAdjoint ρ A x z =
+      Comodule.endOfPoint 𝔤 x.left.ofConv ((tangentAction ρ x.right).baseChange A z) :=
+  (rfl)
+
+/-- The points act through the adjoint representation. -/
+@[simp]
+theorem semidirectAdjoint_inl (ρ : Θ →* Aut H) (g : WithConv (H →ₐ[R] A)) :
+    semidirectAdjoint ρ A (inl g) = Comodule.endOfPoint 𝔤 g.ofConv := by
+  ext
+  simp [semidirectAdjoint_apply]
+
+/-- The group `Θ` acts through its action on the Lie algebra. -/
+@[simp]
+theorem semidirectAdjoint_inr (ρ : Θ →* Aut H) (θ : Θ) :
+    semidirectAdjoint ρ A (inr θ) = (tangentAction ρ θ).baseChange A := by
+  ext
+  simp [semidirectAdjoint_apply]
+
+/-- The adjoint representation of the semidirect product is natural in the coefficient algebra. -/
+theorem _root_.AlgHom.rTensor_semidirectAdjoint {B : Type*} [CommRing B] [Algebra R B]
+    (f : A →ₐ[R] B) (ρ : Θ →* Aut H) (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ)
+    (z : A ⊗[R] 𝔤) :
+    f.toLinearMap.rTensor 𝔤 (semidirectAdjoint ρ A x z) =
+      semidirectAdjoint ρ B ⟨AlgHom.mapValue f x.left, x.right⟩ (f.toLinearMap.rTensor 𝔤 z) := by
+  simp only [semidirectAdjoint_apply, LinearMap.baseChange_eq_lTensor]
+  have h := LinearMap.congr_fun (Comodule.rTensor_comp_endOfPoint 𝔤 f x.left.ofConv)
+    ((tangentAction ρ x.right).lTensor A z)
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at h
+  rw [h, ← LinearMap.lTensor_rTensor_comm, AlgHom.mapValue_apply, WithConv.ofConv_toConv]
+
+end SemidirectAdjoint
+
+section Cone
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {Θ : Type*} [Group Θ]
+  [Module.Finite k (Bialgebra.CotangentSpace k H)] {A : Type*} [CommRing A] [Algebra k A]
+
+local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
+
+/-- The nilpotent cone is stable under the semidirect product of the points by `Θ`. -/
+@[simp]
+theorem semidirectAdjoint_mem_nilpotentConePoints_iff (ρ : Θ →* Aut H)
+    (x : WithConv (H →ₐ[k] A) ⋊[pointsAction ρ A] Θ) {z : A ⊗[k] 𝔤} :
+    semidirectAdjoint ρ A x z ∈ nilpotentConePoints k H A ↔ z ∈ nilpotentConePoints k H A := by
+  -- It is enough to prove one implication for all `x`, because `x` is invertible.
+  have h (y : WithConv (H →ₐ[k] A) ⋊[pointsAction ρ A] Θ) {w : A ⊗[k] 𝔤}
+      (hw : w ∈ nilpotentConePoints k H A) :
+      semidirectAdjoint ρ A y w ∈ nilpotentConePoints k H A := by
+    rw [semidirectAdjoint_apply, AlgHom.endOfPoint_mem_nilpotentConePoints_iff, tangentAction_apply]
+    exact BialgHom.baseChange_dualCotangentMap_mem_nilpotentConePoints _ hw
+  refine ⟨fun hz ↦ ?_, h x⟩
+  simpa using h x⁻¹ hz
+
+/-- Every element of the semidirect product maps the nilpotent cone to itself. -/
+theorem mapsTo_semidirectAdjoint_nilpotentConePoints (ρ : Θ →* Aut H)
+    (x : WithConv (H →ₐ[k] A) ⋊[pointsAction ρ A] Θ) :
+    Set.MapsTo (semidirectAdjoint ρ A x) (nilpotentConePoints k H A) (nilpotentConePoints k H A) :=
+  fun _ ↦ (semidirectAdjoint_mem_nilpotentConePoints_iff ρ x).mpr
+
+end Cone
+
+end TauCeti.CommHopfAlgCat

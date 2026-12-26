@@ -7,7 +7,10 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 public import TauCeti.QuantumGroups.QuantumInteger.HigherSerre
+import TauCeti.Algebra.Module.NilpotentAction
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization.DividedPower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Sum
 
 /-!
 # Higher-order Serre relations in the quantized enveloping algebra
@@ -22,12 +25,25 @@ formulas for the specialized divided powers hold in every specialization `U_R` o
 form, without a condition on `[m]ᵢ!`. At a root of unity where `m = ℓᵢ ≥ 1 - aᵢⱼ`, the powers
 `Eᵢ^(s)` on the right of `Eⱼ` in `U_R` therefore all have `s < ℓᵢ`.
 
+For the divided powers of `Eⱼ` it proves, for `i ≠ j` and `m > -aᵢⱼ n`,
+
+  `∑_(s ≤ m) (-1)^s vᵢ^(s (n aᵢⱼ + m - 1)) Eᵢ^(m-s) Eⱼ^(n) Eᵢ^(s) = 0`
+
+in every `U_R`, and the same for the `Fᵢ`. For `n = 1` and `m = 1 - aᵢⱼ` this is the quantum Serre
+relation. It follows that, if a vector `g` of a `U_R`-module is killed by `Fᵢ^(s)` for all `s ≥ r`,
+then `Fⱼ^(n) g` is killed by `Fᵢ^(m)` for all `m ≥ r - aᵢⱼ n`.
+
 ## Main results
 
 * `e_mul_quantumDividedPower_e_eq_sum`, `quantumDividedPower_e_mul_e_eq_sum`, and the versions for
   `f`: the relations in `U`, for `[m]ᵢ! ≠ 0`.
 * `specializedDividedE_one_mul_eq_sum`, `specializedDividedE_mul_one_eq_sum`, and the versions for
   `specializedDividedF`: the relations in `U_R`.
+* `sum_specializedDividedE_mul_specializedDividedE_mul_eq_zero`,
+  `sum_specializedDividedF_mul_specializedDividedF_mul_eq_zero`: the relations in `U_R` for the
+  divided powers `Eⱼ^(n)` and `Fⱼ^(n)`.
+* `specializedDividedE_smul_specializedDividedE_smul_eq_zero`,
+  `specializedDividedF_smul_specializedDividedF_smul_eq_zero`: the bound for the action on a module.
 
 ## References
 
@@ -162,6 +178,92 @@ theorem specializedDividedF_mul_one_eq_sum (hij : i ≠ j) {m : ℕ}
   have hv := isGenericQuantumParameter_laurentParameter_pow_symmetrizer D (FractionRing ℤ[T;T⁻¹])
   simpa [quantumDividedPower_one (hv j).sub_inv_ne_zero] using
     quantumDividedPower_f_mul_f_eq_sum (D := D) hij hm (quantumFactorial_ne_zero (hv i) m)
+
+/-! ### The relations for the divided powers of `Eⱼ` and `Fⱼ` -/
+
+local notation "K₀" => FractionRing ℤ[T;T⁻¹]
+
+/-- If `xᵢ`, `xⱼ` in `U_v` satisfy the quantum Serre relation, then the `q`-commutator strings of
+`xⱼ^(n)` with `xᵢ` of length `m > -aᵢⱼ n` vanish. -/
+private theorem qCommString_quantumDividedPower_eq_zero_of_serreSum_eq_zero (hij : i ≠ j)
+    {x : ι → QuantizedEnvelopingAlgebra D (laurentParameter K₀)}
+    (h : serreSum D (laurentParameter K₀) x i j = 0) {n m : ℕ} (hm : -D.cartan i j * n < m) :
+    qCommString (laurentParameter K₀ ^ D.symmetrizer i) (n * D.cartan i j) (x i)
+      (quantumDividedPower (laurentParameter K₀ ^ D.symmetrizer j) (x j) n) m = 0 := by
+  refine qCommString_quantumDividedPower_eq_zero (m := (-D.cartan i j).toNat) _ ?_ n
+    (quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K₀ i) m)
+    ?_
+  · rw [← D.serreLength_eq_toNat_add_one hij, qCommString_serreLength, h, smul_zero]
+  · rw [← D.natCast_toNat_neg_cartan hij, mul_comm] at hm
+    exact_mod_cast hm
+
+/-- **Higher-order Serre relations** for the divided powers of the raising generators in `U_R`: for
+`i ≠ j` and `m > -aᵢⱼ n`,
+`∑_(s ≤ m) (-1)^s vᵢ^(s (n aᵢⱼ + m - 1)) Eᵢ^(m-s) Eⱼ^(n) Eᵢ^(s) = 0`. -/
+theorem sum_specializedDividedE_mul_specializedDividedE_mul_eq_zero (hij : i ≠ j) {n m : ℕ}
+    (hm : -D.cartan i j * n < m) :
+    ∑ s ∈ range (m + 1), algebraMap ℤ[T;T⁻¹] R
+        ((-1) ^ s * T (D.symmetrizer i * ((s : ℤ) * (n * D.cartan i j + m - 1)))) •
+      (specializedDividedE D R i (m - s) * specializedDividedE D R j n *
+        specializedDividedE D R i s) = 0 := by
+  rw [specializedDividedE_def D R j]
+  exact sum_specializedDividedE_mul_tmul_mul_eq_zero i _
+    (qCommString_quantumDividedPower_eq_zero_of_serreSum_eq_zero hij
+      (serreE_eq_zero D _ hij (quantumFactorial_ne_zero
+        (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K₀ i) _)) hm)
+
+/-- **Higher-order Serre relations** for the divided powers of the lowering generators in `U_R`: for
+`i ≠ j` and `m > -aᵢⱼ n`,
+`∑_(s ≤ m) (-1)^s vᵢ^(s (n aᵢⱼ + m - 1)) Fᵢ^(m-s) Fⱼ^(n) Fᵢ^(s) = 0`. -/
+theorem sum_specializedDividedF_mul_specializedDividedF_mul_eq_zero (hij : i ≠ j) {n m : ℕ}
+    (hm : -D.cartan i j * n < m) :
+    ∑ s ∈ range (m + 1), algebraMap ℤ[T;T⁻¹] R
+        ((-1) ^ s * T (D.symmetrizer i * ((s : ℤ) * (n * D.cartan i j + m - 1)))) •
+      (specializedDividedF D R i (m - s) * specializedDividedF D R j n *
+        specializedDividedF D R i s) = 0 := by
+  rw [specializedDividedF_def D R j]
+  exact sum_specializedDividedF_mul_tmul_mul_eq_zero i _
+    (qCommString_quantumDividedPower_eq_zero_of_serreSum_eq_zero hij
+      (serreF_eq_zero D _ hij (quantumFactorial_ne_zero
+        (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K₀ i) _)) hm)
+
+/-! ### Vectors killed by almost all divided powers -/
+
+variable {R} {M : Type*} [AddCommGroup M] [Module (IntegralFormBaseChange D R) M]
+
+/-- Let `i ≠ j`. If a vector `g` of a `U_R`-module is killed by `Eᵢ^(s)` for all `s ≥ r`, then
+`Eⱼ^(n) g` is killed by `Eᵢ^(m)` for all `m ≥ r - aᵢⱼ n`. -/
+theorem specializedDividedE_smul_specializedDividedE_smul_eq_zero (hij : i ≠ j) {n r : ℕ} {g : M}
+    (hg : ∀ s, r ≤ s → specializedDividedE D R i s • g = 0) {m : ℕ}
+    (hm : r - D.cartan i j * n ≤ m) :
+    specializedDividedE D R i m • specializedDividedE D R j n • g = 0 := by
+  have hc := D.natCast_toNat_neg_cartan hij
+  refine dividedPowers_smul_smul_eq_zero_of_sum_eq_zero (R := R) (b := (-D.cartan i j).toNat * n)
+    (specializedDividedE_zero D R i)
+    (fun k l => ⟨_, specializedDividedE_mul_specializedDividedE D R i k l⟩)
+    (fun m hm => ⟨_, ?_, sum_specializedDividedE_mul_specializedDividedE_mul_eq_zero R hij
+      (n := n) (by rw [← hc]; exact_mod_cast hm)⟩) hg ?_
+  · simp
+  · zify
+    rw [hc]
+    linarith
+
+/-- Let `i ≠ j`. If a vector `g` of a `U_R`-module is killed by `Fᵢ^(s)` for all `s ≥ r`, then
+`Fⱼ^(n) g` is killed by `Fᵢ^(m)` for all `m ≥ r - aᵢⱼ n`. -/
+theorem specializedDividedF_smul_specializedDividedF_smul_eq_zero (hij : i ≠ j) {n r : ℕ} {g : M}
+    (hg : ∀ s, r ≤ s → specializedDividedF D R i s • g = 0) {m : ℕ}
+    (hm : r - D.cartan i j * n ≤ m) :
+    specializedDividedF D R i m • specializedDividedF D R j n • g = 0 := by
+  have hc := D.natCast_toNat_neg_cartan hij
+  refine dividedPowers_smul_smul_eq_zero_of_sum_eq_zero (R := R) (b := (-D.cartan i j).toNat * n)
+    (specializedDividedF_zero D R i)
+    (fun k l => ⟨_, specializedDividedF_mul_specializedDividedF D R i k l⟩)
+    (fun m hm => ⟨_, ?_, sum_specializedDividedF_mul_specializedDividedF_mul_eq_zero R hij
+      (n := n) (by rw [← hc]; exact_mod_cast hm)⟩) hg ?_
+  · simp
+  · zify
+    rw [hc]
+    linarith
 
 end Specialization
 
