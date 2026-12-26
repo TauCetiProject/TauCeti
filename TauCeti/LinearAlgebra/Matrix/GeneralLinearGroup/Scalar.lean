@@ -15,10 +15,11 @@ Multiplying an element of `GL n R` by the scalar matrix `Matrix.GeneralLinearGro
 a unit `u` scales its underlying matrix by `u`: on the left over any semiring, and on the right
 over a commutative semiring. Consequently it rescales the congruate `g M gᵀ` of a matrix `M` by `u²`
 (`Matrix.GeneralLinearGroup.coe_scalar_mul_mul_mul_transpose`), and it does not change the
-conjugate `g⁻¹ M g` (`Matrix.GeneralLinearGroup.mul_scalar_inv_mul_mul_mul_scalar`). The scalar
-matrix of a unit squaring to one is an involution. As a linear automorphism of `n → R`, the
-scalar matrix of `u` is scalar multiplication by `u`
-(`Matrix.GeneralLinearGroup.generalLinearEquiv_toLin_scalar`).
+conjugate `g⁻¹ M g` (`Matrix.GeneralLinearGroup.mul_scalar_inv_mul_mul_mul_scalar`). On vectors,
+`g` carries the action of the scalar multiple `u h` to `u` times the action of `g h g⁻¹`
+(`Matrix.GeneralLinearGroup.mulVec_scalar_mul_mulVec`). The scalar matrix of a unit squaring to one
+is an involution. As a linear automorphism of `n → R`, the scalar matrix of `u` is scalar
+multiplication by `u` (`Matrix.GeneralLinearGroup.generalLinearEquiv_toLin_scalar`).
 
 The determinant of the scalar matrix of `u ^ z` is `u ^ (n z)`, so a valuation with values in `ℤᵐ⁰`
 takes the value `exp (n z a)` at it if it takes the value `exp a` at `u`
@@ -47,6 +48,14 @@ theorem coe_scalar_mul [Semiring R] (u : Rˣ) (g : GL n R) :
 theorem coe_mul_scalar [CommSemiring R] (g : GL n R) (u : Rˣ) :
     ((g * scalar n u : GL n R) : Matrix n n R) = (u : R) • (g : Matrix n n R) := by
   rw [Units.val_mul, coe_scalar, scalar_apply, smul_eq_mul_diagonal]
+
+/-- Multiplication by `g` carries the action of the scalar multiple `u h` to `u` times the action of
+the conjugate `g h g⁻¹`. -/
+theorem mulVec_scalar_mul_mulVec [CommSemiring R] (g h : GL n R) (u : Rˣ) (v : n → R) :
+    (g : Matrix n n R) *ᵥ (((scalar n u * h : GL n R) : Matrix n n R) *ᵥ v) =
+      (u : R) • (((g * h * g⁻¹ : GL n R) : Matrix n n R) *ᵥ ((g : Matrix n n R) *ᵥ v)) := by
+  rw [coe_scalar_mul, smul_mulVec, mulVec_smul, mulVec_mulVec, mulVec_mulVec, ← Units.val_mul,
+    ← Units.val_mul, inv_mul_cancel_right]
 
 /-- The scalar matrix of a unit squaring to one is its own inverse. -/
 theorem scalar_mul_scalar_eq_one_of_sq_eq_one [Semiring R] {u : Rˣ} (hu : u ^ 2 = 1) :

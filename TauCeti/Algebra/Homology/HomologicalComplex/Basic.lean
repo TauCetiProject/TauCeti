@@ -113,6 +113,8 @@ cycles of the mapped complex (`CategoryTheory.Functor.mapCyclesIso_hom_comp_map_
 (`CategoryTheory.Functor.mapCyclesIso_inv_comp_cyclesMap_comp_mapCyclesIso_hom_comp_map_iCycles`).
 Exactness of a mapped complex in degree `i` reduces to exactness of the mapped short complex
 `(K.sc i).map F` (`CategoryTheory.Functor.mapHomologicalComplex_obj_exactAt_iff`).
+A faithful functor which preserves homology preserves and reflects acyclicity
+(`CategoryTheory.Functor.mapHomologicalComplex_obj_acyclic_iff`).
 A functor preserving zero morphisms and the left homology of the relevant short complexes, whose
 images have homology, sends an augmented cochain complex `F ⟶ K⁰ ⟶ K¹ ⟶ ⋯`, exact at `K⁰` and in
 positive degrees, to one with the same properties
@@ -852,6 +854,15 @@ theorem mapHomologicalComplex_obj_exactAt_iff {C D ι : Type*} [Category* C] [Ca
     [F.PreservesZeroMorphisms] (K : HomologicalComplex C c) (i : ι) :
     ((F.mapHomologicalComplex c).obj K).ExactAt i ↔ ((K.sc i).map F).Exact :=
   Iff.rfl
+
+/-- A faithful functor which preserves homology preserves and reflects acyclicity of complexes. -/
+@[simp]
+theorem mapHomologicalComplex_obj_acyclic_iff {C D ι : Type*} [Category* C] [Category* D]
+    [HasZeroMorphisms C] [HasZeroMorphisms D] {c : ComplexShape ι} (F : C ⥤ D)
+    [F.PreservesZeroMorphisms] [F.PreservesHomology] [F.Faithful] {K : HomologicalComplex C c}
+    [∀ i, K.HasHomology i] : ((F.mapHomologicalComplex c).obj K).Acyclic ↔ K.Acyclic :=
+  forall_congr' fun i ↦
+    (F.mapHomologicalComplex_obj_exactAt_iff K i).trans ((K.sc i).exact_map_iff_of_faithful F)
 
 section HomologyFunctorIso
 

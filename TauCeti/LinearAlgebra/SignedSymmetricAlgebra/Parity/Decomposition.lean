@@ -17,7 +17,7 @@ import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Algebra.DirectSum.Component
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Parity decomposition of the signed symmetric algebra

@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.LocalProperty
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Probability.Process.Variation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 import TauCeti.Topology.Order.Cadlag
 
@@ -218,8 +219,7 @@ gives a process of finite variation. -/
 theorem HasFiniteVariation.stopIndicator (hX : HasFiniteVariation X) (τ : Ω → WithTop ι) :
     HasFiniteVariation (stopIndicator τ X) where
   isRightContinuous ω := (hX.isRightContinuous ω).stopIndicator
-  locallyBoundedVariationOn ω _ b _ _ :=
-    ((hX.boundedVariationOn_Iic ω b).stopIndicator (IsLowerSet.Iic b) τ).mono fun _ ht ↦ ht.2.2
+  locallyBoundedVariationOn ω := (hX.locallyBoundedVariationOn ω).stopIndicator
 
 /-- The class of processes of finite variation is stable under stopping. -/
 theorem isStable_hasFiniteVariation : IsStable 𝓕 (HasFiniteVariation (E := E) (ι := ι) (Ω := Ω)) :=

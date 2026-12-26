@@ -55,4 +55,9 @@ instance preservesHomology_pushforward_of_isClosedImmersion :
   exact Functor.preservesHomology_of_map_exact _
     (fun S hS ↦ f.exact_pushforward_of_isClosedImmersion S hS)
 
+/-- Closed-immersion pushforward preserves finite colimits of module sheaves. -/
+instance preservesFiniteColimits_pushforward_of_isClosedImmersion :
+    Limits.PreservesFiniteColimits (Scheme.Modules.pushforward f) :=
+  Functor.preservesFiniteColimits_of_preservesHomology _
+
 end AlgebraicGeometry.Scheme.Hom

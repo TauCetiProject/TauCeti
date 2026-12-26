@@ -69,6 +69,8 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
   `M` is preconnected, with no smoothness assumption, by the topological invariance of the
   boundary.
 * `ModelWithCorners.connectedSpace_interior`: the interior of a connected `M` is connected.
+* `ModelWithCorners.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq`: near an interior point, a
+  function on `M` and its restriction to the interior have the same coordinate expression.
 * `ModelWithCorners.hasMFDerivWithinAt_subtypeVal_comp_iff`,
   `ModelWithCorners.hasMFDerivAt_subtypeVal_comp_iff`: a map into the interior has the same
   derivatives as a map into `M`, since the charts of the interior are those of `M`.
@@ -312,6 +314,19 @@ theorem extChartAt_interior_apply (x y : I.interior M) :
     extChartAt 𝓘(𝕜, E) x y = extChartAt I (x : M) y := by
   simp only [extChartAt_coe, modelWithCornersSelf_coe, Function.comp_apply, id_eq,
     chartAt_interior_apply]
+
+/-- Near the chart image of an interior point `x`, the coordinate expression of the restriction
+`f ∘ (↑)` of a function `f` on `M` in the preferred chart of the interior is that of `f` in the
+preferred extended chart of `M`. -/
+theorem comp_subtypeVal_comp_extChartAt_symm_eventuallyEq {α : Type*} (f : M → α)
+    (x : I.interior M) :
+    (f ∘ Subtype.val) ∘ (extChartAt 𝓘(𝕜, E) x).symm =ᶠ[𝓝 (extChartAt 𝓘(𝕜, E) x x)]
+      f ∘ (extChartAt I (x : M)).symm := by
+  have hx : extChartAt 𝓘(𝕜, E) x x ∈ (chartAt E x).target := by
+    simpa using (chartAt E x).map_source (mem_chart_source E x)
+  filter_upwards [(chartAt E x).open_target.mem_nhds hx] with v hv
+  simp only [Function.comp_apply, extChartAt_coe_symm, modelWithCornersSelf_coe_symm, id_eq]
+  rw [I.coe_chartAt_interior_symm_apply x hv]
 
 /-- A map into the interior and its composite with the inclusion into `M` are written alike in
 the extended preferred charts. -/

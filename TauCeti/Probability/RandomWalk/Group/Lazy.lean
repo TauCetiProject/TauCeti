@@ -86,6 +86,14 @@ instance sfinite_lazyStep (μ : Measure M) [SFinite μ] : SFinite μ.lazyStep :=
   rw [lazyStep_def]
   infer_instance
 
+/-- The lazy step law of a finite measure is finite. -/
+instance isFiniteMeasure_lazyStep (μ : Measure M) [IsFiniteMeasure μ] :
+    IsFiniteMeasure μ.lazyStep :=
+  ⟨by
+    rw [lazyStep_apply]
+    exact ENNReal.mul_lt_top (by simp)
+      (ENNReal.add_lt_top.2 ⟨measure_lt_top _ _, measure_lt_top _ _⟩)⟩
+
 /-- The lazy step law of a probability measure is a probability measure. -/
 instance isProbabilityMeasure_lazyStep (μ : Measure M) [IsProbabilityMeasure μ] :
     IsProbabilityMeasure μ.lazyStep :=
