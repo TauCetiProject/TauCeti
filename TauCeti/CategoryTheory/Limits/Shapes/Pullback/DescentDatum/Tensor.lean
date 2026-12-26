@@ -195,6 +195,18 @@ noncomputable def Hom.tensor (f : Hom D D') (g : Hom E E') : Hom (D.tensor E) (D
 theorem Hom.tensor_hom (f : Hom D D') (g : Hom E E') : (f.tensor g).hom = f.hom ⊗ₘ g.hom :=
   (rfl)
 
+/-- The fibre product of identity morphisms of descent data is the identity. -/
+@[simp]
+theorem Hom.tensor_id (D : DescentDatum p X) (E : DescentDatum p Y) :
+    (Hom.id D).tensor (Hom.id E) = Hom.id (D.tensor E) :=
+  Hom.ext (by simp)
+
+/-- The fibre product of morphisms of descent data preserves composition. -/
+theorem Hom.tensor_comp {X'' Y'' : Over S'} {D'' : DescentDatum p X''} {E'' : DescentDatum p Y''}
+    (f : Hom D D') (f' : Hom D' D'') (g : Hom E E') (g' : Hom E' E'') :
+    (f'.comp f).tensor (g'.comp g) = (f'.tensor g').comp (f.tensor g) :=
+  Hom.ext (by simp)
+
 end HomTensor
 
 section BaseChange
@@ -230,6 +242,14 @@ theorem baseChangeTensorHom_hom (X Y : Over S) :
 instance isIso_baseChangeTensorHom_hom (X Y : Over S) : IsIso (baseChangeTensorHom p X Y).hom := by
   rw [baseChangeTensorHom_hom]
   infer_instance
+
+variable (p) in
+/-- The comparison of canonical descent data on a fibre product is natural: it intertwines the
+fibre product of the base changes of `u` and `v` with the base change of `u ⊗ v`. -/
+theorem baseChangeTensorHom_naturality {X X' Y Y' : Over S} (u : X ⟶ X') (v : Y ⟶ Y') :
+    (baseChangeTensorHom p X' Y').comp ((baseChangeHom p u).tensor (baseChangeHom p v)) =
+      (baseChangeHom p (u ⊗ₘ v)).comp (baseChangeTensorHom p X Y) :=
+  Hom.ext (by simp)
 
 end BaseChange
 
