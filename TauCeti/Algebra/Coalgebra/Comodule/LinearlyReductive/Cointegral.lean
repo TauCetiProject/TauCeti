@@ -42,8 +42,7 @@ theorem isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one :
   refine ⟨fun h ↦ ?_, fun ⟨φ, hφ, h1⟩ ↦ ?_⟩
   · let : Ring H := Algebra.semiringToRing k
     exact ⟨sweedlerIntegral h.sSup_simpleCoefficientSubmodules_eq_top,
-      LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
-        (isLeftInvariantIntegral_sweedlerIntegral _), sweedlerIntegral_one _⟩
+      isLeftCointegral_sweedlerIntegral _, sweedlerIntegral_one _⟩
   · refine isLinearlyReductive_iff_forall_fixedMap_surjective_of_surjective.mpr
       fun M N f hf ⟨n, hn⟩ ↦ ?_
     obtain ⟨m, rfl⟩ := hf n
