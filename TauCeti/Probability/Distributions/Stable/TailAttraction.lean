@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
 public import TauCeti.Probability.Distributions.Stable.Tails
 import Mathlib.MeasureTheory.Measure.LevyConvergence
@@ -78,8 +77,8 @@ namespace TauCeti.Probability
 
 variable {α β m : ℝ} {s : ℝ≥0} {μ : Measure ℝ} [IsProbabilityMeasure μ]
 
-/-- The triplet of the compound Poisson law with jump measure `n • law (X / a)`, shifted by
-`-b / a`, where `X` has law `μ`. -/
+/-- For `a > 0`, the triplet of the compound Poisson law with jump measure `n • law (X / a)`,
+shifted by `-b / a`, where `X` has law `μ`; see `exponent_rowTriplet`. -/
 private noncomputable def rowTriplet (μ : Measure ℝ) [IsProbabilityMeasure μ] (n : ℕ) (a b : ℝ) :
     LevyTriplet :=
   { LevyTriplet.compoundPoisson ((n : ℝ≥0) • μ.map (· / a)) with
@@ -91,7 +90,8 @@ private theorem rowTriplet_drift (n : ℕ) (a b : ℝ) :
 private theorem rowTriplet_gaussVar (n : ℕ) (a b : ℝ) : (rowTriplet μ n a b).gaussVar = 0 := by
   simp [rowTriplet]
 
-/-- The exponent of `rowTriplet μ n a b`, in terms of the characteristic function of `μ`. -/
+/-- The exponent of `rowTriplet μ n a b` for `a > 0`, in terms of the characteristic function of
+`μ`. -/
 private theorem exponent_rowTriplet {n : ℕ} {a : ℝ} (ha : 0 < a) (b t : ℝ) :
     (rowTriplet μ n a b).exponent t =
       n * (charFun μ (t / a) - 1) - (b / a * t : ℂ) * Complex.I := by
@@ -176,9 +176,11 @@ variable {c₁ c₂ : ℝ} {ν₀ : Measure ℝ} {T₀ : LevyTriplet}
 
 include hα hT₀ hg hR hL
 
-/-- If the tails of `μ` have the power-law constants of the tails of `T₀.levyMeasure`, then the
-compound Poisson laws with triplets `rowTriplet μ n (n ^ (1 / α)) (b n)` converge to the law with
-triplet `T₀`, stated for their characteristic functions. -/
+/-- Let `T₀` have zero Gaussian variance and a Lévy measure with tails `c₁ x ^ (-α)` and
+`c₂ x ^ (-α)`. If `c₁` and `c₂` are the power-law constants of the tails of `μ`, and the drifts
+`(n E[X; |X| ≤ a n] - b n) / a n`, with `X` of law `μ` and `a n = n ^ (1 / α)`, converge to
+`T₀.drift`, then the infinitely divisible laws with triplets `rowTriplet μ n (a n) (b n)` converge
+to the law with triplet `T₀`, stated for their characteristic functions. -/
 private theorem tendsto_exp_exponent_rowTriplet
     (hright : Tendsto (fun x : ℝ ↦ x ^ α * μ.real (Ioi x)) atTop (𝓝 c₁))
     (hleft : Tendsto (fun x : ℝ ↦ x ^ α * μ.real (Iio (-x))) atTop (𝓝 c₂)) {b : ℕ → ℝ}
@@ -309,12 +311,15 @@ theorem iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails
 
 /-- **Domains of attraction at index one.** Let `X 0, X 1, …` be independent identically distributed
 real random variables with `x P(X 0 > x) → s (1 + β) / π` and `x P(X 0 < -x) → s (1 - β) / π` as
-`x → ∞`, where `s ≥ 0`, and let `b n` be such that `E[X 0; |X 0| ≤ n] - b n / n → κ`. Then
-`(X 0 + ⋯ + X (n - 1) - b n) / n` converges in distribution to the stable law of index one, skewness
-`β`, scale `s` and location `κ + (2 / π) β s (1 - γ + log s)`, where `γ` is Euler's constant.
+`x → ∞`, where `s ≥ 0` and `|β| ≤ 1`, and let `b n` be such that
+`E[X 0; |X 0| ≤ n] - b n / n → κ`. Then `(X 0 + ⋯ + X (n - 1) - b n) / n` converges in distribution
+to the stable law of index one, skewness `β`, scale `s` and location
+`κ + (2 / π) β s (1 - γ + log s)`, where `γ` is Euler's constant. The condition `|β| ≤ 1` is part of
+the hypothesis that `stableMeasure 1 β s _` is a probability measure.
 
 For `s = 0` this is the **weak law of large numbers of Kolmogorov and Feller**: if
-`x P(|X 0| > x) → 0`, then the limit is the constant `κ`. -/
+`x P(|X 0| > x) → 0`, then the limit is the constant `κ`. The limits of the tails are then `0` and
+do not restrict `β`; every `β` with `|β| ≤ 1` gives the same limit law, the Dirac mass at `κ`. -/
 theorem iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails_one
     {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     [IsProbabilityMeasure P]

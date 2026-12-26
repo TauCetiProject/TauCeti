@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
 /-!
@@ -76,11 +77,12 @@ theorem norm_exp_ofReal_mul_I_sub_le_cube (x : ℝ) :
 theorem _root_.Real.norm_exp_ofReal_mul_I_sub_one_le_rpow (x : ℝ) {p : ℝ} (hp0 : 0 ≤ p)
     (hp1 : p ≤ 1) :
     ‖exp (x * I) - 1‖ ≤ 2 * |x| ^ p := by
-  rcases le_or_gt |x| 1 with hx | hx
-  · have h1 : ‖exp (x * I) - 1‖ ≤ |x| := by simpa using norm_exp_ofReal_mul_I_sub_sum_le 1 x
-    linarith [abs_nonneg x, Real.self_le_rpow_of_le_one (abs_nonneg x) hx hp1]
-  · have h1 : ‖exp (x * I) - 1‖ ≤ 1 + 1 := by simpa using norm_sub_le (exp (x * I)) 1
-    linarith [Real.one_le_rpow hx.le hp0]
+  have h0 : 0 ≤ min |x| 1 := le_min (abs_nonneg x) zero_le_one
+  rw [mul_comm (x : ℂ)]
+  refine (norm_exp_I_mul_ofReal_sub_one_le_two_mul_min x).trans ?_
+  gcongr
+  exact (Real.self_le_rpow_of_le_one h0 (min_le_right _ _) hp1).trans
+    (Real.rpow_le_rpow h0 (min_le_left _ _) hp0)
 
 /-- The second-order Taylor remainder of `x ↦ exp (x * I)` is at most `x ^ 2`. -/
 theorem norm_exp_ofReal_mul_I_sub_le_sq (x : ℝ) :

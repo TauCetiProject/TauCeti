@@ -221,13 +221,10 @@ then `t * f (x * t ^ (1 / α)) → c * x ^ (-α)` as `t → ∞`, for every `x >
 theorem Filter.Tendsto.mul_comp_mul_rpow_inv {f : ℝ → ℝ} {α c : ℝ}
     (h : Tendsto (fun x : ℝ ↦ x ^ α * f x) atTop (𝓝 c)) (hα : 0 < α) {x : ℝ} (hx : 0 < x) :
     Tendsto (fun t : ℝ ↦ t * f (x * t ^ α⁻¹)) atTop (𝓝 (c * x ^ (-α))) := by
-  have ha : Tendsto (fun t : ℝ ↦ x * t ^ α⁻¹) atTop atTop :=
-    (tendsto_rpow_atTop (inv_pos.2 hα)).const_mul_atTop hx
-  refine ((h.comp ha).mul_const (x ^ (-α))).congr' ?_
+  rw [rpow_neg hx.le, ← div_eq_mul_inv]
+  refine ((h.rpow_mul_comp_const_mul hx).comp (tendsto_rpow_atTop (inv_pos.2 hα))).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with t ht
-  rw [Function.comp_apply, mul_rpow hx.le (by positivity), rpow_inv_rpow ht hα.ne',
-    rpow_neg hx.le]
-  field_simp
+  rw [Function.comp_apply, rpow_inv_rpow ht hα.ne']
 
 /-- A fixed translation of a real function preserves its finite power-law constant at infinity,
 for any real exponent. -/

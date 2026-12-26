@@ -9,8 +9,6 @@ public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
 public import TauCeti.Probability.Distributions.Stable.PDF
 public import TauCeti.Probability.Distributions.Stable.Tails
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
-public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
-public import TauCeti.Data.Real.Truncation
 import TauCeti.Probability.Distributions.Stable.TailAttraction
 import TauCeti.Probability.LocalLimit.Stable.Lattice
 
@@ -43,8 +41,9 @@ For `α ≠ 1`, and for symmetric laws of any index, explicit centering constant
 This is Gnedenko's theorem in a stable domain of attraction,
 `ProbabilityTheory.iIndepFun.localLimit_stable_lattice`, with `a n = n ^ (1 / α)`. The convergence
 in distribution is
-`ProbabilityTheory.iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails`, and the limit is
-not a point mass because `s > 0`.
+`ProbabilityTheory.iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails`, and
+`ProbabilityTheory.iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails_one` at index one.
+The limit is not a point mass because `s > 0`.
 
 ## Main results
 
@@ -127,21 +126,21 @@ theorem iIndepFun.localLimit_lattice_of_tendsto_tails_one
         stablePDFReal 1 β s (κ + 2 / π * β * s * (1 - eulerMascheroniConstant + log s))
           ((k - b n) / n)| ≤ ε := by
   have hα : (1 : ℝ) ∈ Ioo 0 2 := ⟨one_pos, one_lt_two⟩
-  have hright' : Tendsto (fun x : ℝ ↦ x ^ (1 : ℝ) * P.real {ω | x < X 0 ω}) atTop
-      (𝓝 (stableTailConstant 1 * (s : ℝ) ^ (1 : ℝ) * (1 + β))) := by
-    simpa only [rpow_one, stableTailConstant_one, inv_mul_eq_div, div_mul_eq_mul_div] using hright
-  have hleft' : Tendsto (fun x : ℝ ↦ x ^ (1 : ℝ) * P.real {ω | X 0 ω < -x}) atTop
-      (𝓝 (stableTailConstant 1 * (s : ℝ) ^ (1 : ℝ) * (1 - β))) := by
-    simpa only [rpow_one, stableTailConstant_one, inv_mul_eq_div, div_mul_eq_mul_div] using hleft
-  have h := hindep.localLimit_lattice_of_tendsto_tails hident hspan hα hs hright' hleft'
-    (m := κ + 2 / π * β * s * (1 - eulerMascheroniConstant + log s)) (b := b) ?_
-  · simpa only [inv_one, rpow_one] using h
-  rw [mapAffine_stableLevyTriplet_one_drift (abs_le_one_of_tendsto_tails hα hs hright' hleft')
-    hs.ne']
-  refine (hb.congr' ?_).trans_eq (congrArg 𝓝 (by ring))
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  simp only [inv_one, rpow_one]
-  field_simp
+  have hβ : |β| ≤ 1 := by
+    refine abs_le_one_of_tendsto_tails (P := P) (A := fun x ↦ {ω | x < X 0 ω})
+      (B := fun x ↦ {ω | X 0 ω < -x}) hα hs ?_ ?_
+    · simpa only [rpow_one, stableTailConstant_one, inv_mul_eq_div, div_mul_eq_mul_div] using hright
+    · simpa only [rpow_one, stableTailConstant_one, inv_mul_eq_div, div_mul_eq_mul_div] using hleft
+  have := hindep.isProbabilityMeasure
+  have := isProbabilityMeasure_stableMeasure (Ioo_subset_Ioc_self hα) hβ s
+    (κ + 2 / π * β * s * (1 - eulerMascheroniConstant + log s))
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
+  have hconv := (hindep.comp (fun _ ↦ Int.cast)
+    fun _ ↦ hcast).tendstoInDistribution_stableMeasure_of_tendsto_tails_one
+    (fun i ↦ (hident i).comp hcast) hright hleft hb
+  simp only [stablePDFReal_def]
+  exact hindep.localLimit_stable_lattice hident hspan
+    ((eventually_gt_atTop 0).mono fun n hn ↦ Nat.cast_pos.2 hn)
+    (not_isDegenerate_stableMeasure hs _) hconv
 
 end ProbabilityTheory

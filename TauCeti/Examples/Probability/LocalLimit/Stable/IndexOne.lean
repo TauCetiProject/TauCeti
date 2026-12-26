@@ -10,7 +10,6 @@ import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Examples.Probability.LocalLimit.Stable.PowerTail
-import TauCeti.Probability.Distributions.Pareto.Basic
 
 /-!
 # Example: local limits for an integer law of index one
