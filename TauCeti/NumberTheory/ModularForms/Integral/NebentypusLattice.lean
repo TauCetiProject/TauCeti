@@ -11,16 +11,16 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.NumberTheory.ModularForms.Integral.Hecke.Pairing
 
 import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.RingTheory.FractionalIdeal.Operations
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
+import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientFormula
-import TauCeti.NumberTheory.ModularForms.Integral.CoefficientModule
 import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.RingTheory.MvPowerSeries.BaseChange
 
 /-!
 # The coefficient-integral cusp lattice with nebentypus
@@ -127,22 +127,15 @@ instance free_charIntegral [IsPrincipalIdealRing R] : Module.Free R (charIntegra
 Fourier coefficient. -/
 theorem exists_ne_zero_smul_mem_charIntegral [IsFractionRing R K] (f : charDefinedOver K k χ) :
     ∃ r : R, r ≠ 0 ∧ r • f ∈ charIntegral R k χ := by
-  classical
-  let a := fun n : ℕ ↦ qExpansionCoeffCharDefinedOverₗ n f
-  let j := (Algebra.linearMap K ℂ).restrictScalars ℤ
-  have hfg : (Submodule.span ℤ (Set.range a)).FG := by
-    apply (Submodule.fg_map_iff (f := j) (FaithfulSMul.algebraMap_injective K ℂ)).mp
-    rw [Submodule.map_span, ← Set.range_comp]
-    simpa [j, a, Function.comp_def] using f.val.fg_span_range_qExpansion_coeff
-  have hfgR : (Submodule.span R (Set.range a)).FG := by
-    simpa only [Submodule.span_span_of_tower] using hfg.span (A := R)
-  obtain ⟨b, hb, hclear⟩ := FractionalIdeal.isFractional_of_fg (S := nonZeroDivisors R) hfgR
-  refine ⟨b, nonZeroDivisors.ne_zero hb, (mem_charIntegral_iff R).mpr fun n ↦ ?_⟩
-  have hc : qExpansionCoeffCharDefinedOverₗ n (b • f) = b • a n :=
-    ((qExpansionCoeffCharDefinedOverₗ n).restrictScalars R).map_smul b f
-  rw [hc]
-  obtain ⟨r, hr⟩ := hclear (a n) (Submodule.subset_span (Set.mem_range_self n))
-  exact hr ▸ r.property
+  let g := Submodule.inclusion charDefinedOver_le_definedOver f
+  obtain ⟨r, hr, hclear⟩ := exists_ne_zero_smul_qExpansionCoeffDefinedOverₗ_mem R g
+  refine ⟨r, hr, (mem_charIntegral_iff R).mpr fun n ↦ ?_⟩
+  have hc : qExpansionCoeffCharDefinedOverₗ n f = qExpansionCoeffDefinedOverₗ n g := by
+    apply Subtype.ext
+    simp [g]
+  rw [← LinearMap.restrictScalars_apply R (qExpansionCoeffCharDefinedOverₗ n), map_smul,
+    LinearMap.restrictScalars_apply, hc]
+  exact hclear n
 
 /-- The integral cusp lattice spans the coefficient-rational cusp space over the fraction
 field. -/
@@ -213,18 +206,20 @@ theorem coe_heckeTCharIntegral_apply
 /-- The integral Hecke operator at index `0` is the identity. -/
 @[simp]
 theorem heckeTCharIntegral_zero (hχ : ∀ u, (χ u : ℂ) ∈ R.map K.subtype) :
-    heckeTCharIntegral (k := k) R hχ 0 = 1 :=
-  LinearMap.ext fun f ↦ by
-    apply Subtype.ext
-    simp only [coe_heckeTCharIntegral_apply, heckeTCharDefinedOver_zero, one_apply_eq_self]
+    heckeTCharIntegral (k := k) R hχ 0 = 1 := by
+  unfold heckeTCharIntegral
+  apply LinearMap.restrict_eq_one_of_forall_apply_eq
+  intro f _
+  simp only [LinearMap.restrictScalars_apply, heckeTCharDefinedOver_zero, one_apply_eq_self]
 
 /-- The integral Hecke operator at index `1` is the identity. -/
 @[simp]
 theorem heckeTCharIntegral_one (hχ : ∀ u, (χ u : ℂ) ∈ R.map K.subtype) :
-    heckeTCharIntegral (k := k) R hχ 1 = 1 :=
-  LinearMap.ext fun f ↦ by
-    apply Subtype.ext
-    simp only [coe_heckeTCharIntegral_apply, heckeTCharDefinedOver_one, one_apply_eq_self]
+    heckeTCharIntegral (k := k) R hχ 1 = 1 := by
+  unfold heckeTCharIntegral
+  apply LinearMap.restrict_eq_one_of_forall_apply_eq
+  intro f _
+  simp only [LinearMap.restrictScalars_apply, heckeTCharDefinedOver_one, one_apply_eq_self]
 
 /-- For coprime indices `m` and `n`, the `m`-th coefficient of `T_n f` is the
 `(m * n)`-th coefficient of `f`. -/
@@ -257,8 +252,9 @@ theorem commute_heckeTCharIntegral
   have h : Commute (heckeTCharDefinedOver K k χ m) (heckeTCharDefinedOver K k χ n) :=
     setLike_mul_comm (hmem m) (hmem n)
   have hR : Commute ((heckeTCharDefinedOver K k χ m).restrictScalars R)
-      ((heckeTCharDefinedOver K k χ n).restrictScalars R) :=
-    congrArg (LinearMap.restrictScalars R) h
+      ((heckeTCharDefinedOver K k χ n).restrictScalars R) := by
+    simpa only [commute_iff_eq, Module.End.mul_eq_comp, LinearMap.restrictScalars_comp] using
+      congrArg (LinearMap.restrictScalars R) h.eq
   exact LinearMap.restrict_commute hR _ _
 
 end Hecke
@@ -267,31 +263,36 @@ section Reduction
 
 open IsLocalRing
 
+/-- The Fourier series of an integral cusp form with coefficients in the coefficient ring. -/
+private def qExpansionCharIntegralₗ : charIntegral R k χ →ₗ[R] PowerSeries R :=
+  LinearMap.pi fun d : Unit →₀ ℕ ↦ qExpansionCoeffCharIntegralₗ R (d ())
+
 /-- The coefficient map to power series over an `R`-algebra, extended linearly to the
 base-changed cusp lattice. For the residue field this realizes the classical reduction
 as an image in formal power series. -/
-def qExpansionCharBaseChangeₗ (A : Type*) [CommRing A] [Algebra R A] :
+def qExpansionCharBaseChangeₗ (A : Type*) [CommSemiring A] [Algebra R A] :
     A ⊗[R] charIntegral R k χ →ₗ[A] PowerSeries A :=
-  LinearMap.liftBaseChange A (R := R)
-    { toFun := fun f ↦ PowerSeries.mk fun n ↦ algebraMap R A (qExpansionCoeffCharIntegralₗ R n f)
-      map_add' := fun f g ↦ PowerSeries.ext fun n ↦ by
-        simp only [PowerSeries.coeff_mk, map_add]
-      map_smul' := fun r f ↦ PowerSeries.ext fun n ↦ by
-        simp only [PowerSeries.coeff_smul, PowerSeries.coeff_mk, map_smul, RingHom.id_apply]
-        exact (Algebra.linearMap R A).map_smul r (qExpansionCoeffCharIntegralₗ R n f) }
+  (MvPowerSeries.baseChange Unit R A).toLinearMap.comp ((qExpansionCharIntegralₗ R).baseChange A)
 
 /-- The coefficients of a pure tensor are the images of the integral coefficients multiplied
 by the tensor's scalar. -/
 @[simp]
-theorem coeff_qExpansionCharBaseChangeₗ_tmul {A : Type*} [CommRing A] [Algebra R A]
+theorem coeff_qExpansionCharBaseChangeₗ_tmul {A : Type*} [CommSemiring A] [Algebra R A]
     (a : A) (f : charIntegral R k χ) (n : ℕ) :
     (qExpansionCharBaseChangeₗ R A (a ⊗ₜ[R] f)).coeff n =
       a * algebraMap R A (qExpansionCoeffCharIntegralₗ R n f) := by
-  simp [qExpansionCharBaseChangeₗ, smul_eq_mul]
+  have hcoeff : MvPowerSeries.coeff (Finsupp.single () n) (qExpansionCharIntegralₗ R f) =
+      qExpansionCoeffCharIntegralₗ R n f := by
+    -- Extracting a coefficient from the series is evaluation of the underlying function.
+    exact (LinearMap.pi_apply (fun d : Unit →₀ ℕ ↦ qExpansionCoeffCharIntegralₗ R (d ()))
+      f (Finsupp.single () n)).trans (by rw [Finsupp.single_eq_same])
+  rw [qExpansionCharBaseChangeₗ, LinearMap.comp_apply, LinearMap.baseChange_tmul,
+    AlgHom.toLinearMap_apply, ← PowerSeries.coeff_coeToMvPowerSeries,
+    MvPowerSeries.coeff_baseChange_tmul, hcoeff]
 
 /-- The Fourier series of a base-changed integral cusp form has zero constant coefficient. -/
 @[simp]
-theorem constantCoeff_qExpansionCharBaseChangeₗ {A : Type*} [CommRing A] [Algebra R A]
+theorem constantCoeff_qExpansionCharBaseChangeₗ {A : Type*} [CommSemiring A] [Algebra R A]
     (x : A ⊗[R] charIntegral R k χ) :
     PowerSeries.constantCoeff (qExpansionCharBaseChangeₗ R A x) = 0 := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
@@ -300,7 +301,7 @@ theorem constantCoeff_qExpansionCharBaseChangeₗ {A : Type*} [CommRing A] [Alge
   | tmul a f => simp
 
 /-- Extending scalars on the cusp lattice maps its Fourier series coefficientwise. -/
-theorem map_qExpansionCharBaseChangeₗ {A B : Type*} [CommRing A] [CommRing B]
+theorem map_qExpansionCharBaseChangeₗ {A B : Type*} [CommSemiring A] [CommSemiring B]
     [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) (f : A ⊗[R] charIntegral R k χ) :
     PowerSeries.map (φ : A →+* B) (qExpansionCharBaseChangeₗ R A f) =
       qExpansionCharBaseChangeₗ R B (TensorProduct.map φ.toLinearMap LinearMap.id f) := by

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.NumberTheory.ModularForms.Integral.Diamond
+import Mathlib.RingTheory.FractionalIdeal.Operations
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
+import TauCeti.NumberTheory.ModularForms.Integral.CoefficientModule
 import TauCeti.NumberTheory.ModularForms.Parity
 import TauCeti.RepresentationTheory.GaloisDescent.Coordinatewise
 
@@ -132,6 +134,24 @@ theorem coe_qExpansionCoeffDefinedOverₗ_apply (n : ℕ) (f : definedOver K N k
     (FaithfulSMul.algebraMap_injective K ℂ)
     (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k n) _ f).trans
     (CuspForm.qExpansionCoeffₗ_apply ..)
+
+/-- If the coefficient field is the fraction field of `R`, one nonzero scalar in `R`
+clears the denominators of all Fourier coefficients of a form defined over that field. -/
+theorem exists_ne_zero_smul_qExpansionCoeffDefinedOverₗ_mem [NeZero N]
+    (R : Subring K) [IsFractionRing R K] (f : definedOver K N k) :
+    ∃ r : R, r ≠ 0 ∧ ∀ n, r • qExpansionCoeffDefinedOverₗ n f ∈ R := by
+  let a := fun n : ℕ ↦ qExpansionCoeffDefinedOverₗ n f
+  let j := (Algebra.linearMap K ℂ).restrictScalars ℤ
+  have hfg : (Submodule.span ℤ (Set.range a)).FG := by
+    apply (Submodule.fg_map_iff (f := j) (FaithfulSMul.algebraMap_injective K ℂ)).mp
+    rw [Submodule.map_span, ← Set.range_comp]
+    simpa [j, a, Function.comp_def] using f.val.fg_span_range_qExpansion_coeff
+  have hfgR : (Submodule.span R (Set.range a)).FG := by
+    simpa only [Submodule.span_span_of_tower] using hfg.span (A := R)
+  obtain ⟨b, hb, hclear⟩ := FractionalIdeal.isFractional_of_fg (S := nonZeroDivisors R) hfgR
+  refine ⟨b, nonZeroDivisors.ne_zero hb, fun n ↦ ?_⟩
+  obtain ⟨r, hr⟩ := hclear (a n) (Submodule.subset_span (Set.mem_range_self n))
+  exact hr ▸ r.property
 
 /-- A form defined over `K` is defined over every larger field. -/
 theorem mem_definedOver_of_le {L : IntermediateField ℚ ℂ} (h : K ≤ L)
