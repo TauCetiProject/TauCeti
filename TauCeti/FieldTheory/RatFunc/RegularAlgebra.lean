@@ -70,16 +70,6 @@ theorem coe_zeroUniformizer : (zeroUniformizer K : RatFunc K) = RatFunc.X := by
 theorem coe_inftyUniformizer : (inftyUniformizer K : RatFunc K) = RatFunc.X⁻¹ := by
   rw [inftyUniformizer]
 
-/-- The image of the uniformizer at zero in `K(T)` is `T`. -/
-theorem algebraMap_zeroUniformizer :
-    algebraMap (regularSubring (0 : K)) (RatFunc K) (zeroUniformizer K) = RatFunc.X := by
-  rw [Algebra.algebraMap_ofSubring, Subring.subtype_apply, coe_zeroUniformizer]
-
-/-- The image of the uniformizer at infinity in `K(T)` is `T⁻¹`. -/
-theorem algebraMap_inftyUniformizer :
-    algebraMap (Place.infty K).integers (RatFunc K) (inftyUniformizer K) = RatFunc.X⁻¹ := by
-  rw [ValuationSubring.algebraMap_apply, coe_inftyUniformizer]
-
 variable (K) in
 /-- `T` is not a unit of the ring of functions regular at `T = 0`. -/
 theorem not_isUnit_zeroUniformizer : ¬ IsUnit (zeroUniformizer K) := by
@@ -106,8 +96,8 @@ theorem exists_zeroUniformizer_pow_mul_eq_algebraMap (f : RatFunc K) :
       algebraMap (regularSubring (0 : K)) (RatFunc K) (zeroUniformizer K) ^ n * f =
         algebraMap (regularSubring (0 : K)) (RatFunc K) r := by
   obtain ⟨n, hn⟩ := f.exists_X_pow_mul_mem_regularSubring
-  exact ⟨n, ⟨_, hn⟩, by
-    rw [algebraMap_zeroUniformizer, Algebra.algebraMap_ofSubring, Subring.subtype_apply]⟩
+  exact ⟨n, ⟨_, hn⟩, by simp only [Algebra.algebraMap_ofSubring, Subring.subtype_apply,
+    coe_zeroUniformizer]⟩
 
 /-- Every rational function is moved into the ring of functions regular at `T = ∞` by a power of
 the uniformizer. -/
@@ -116,7 +106,8 @@ theorem exists_inftyUniformizer_pow_mul_eq_algebraMap (f : RatFunc K) :
       algebraMap (Place.infty K).integers (RatFunc K) (inftyUniformizer K) ^ n * f =
         algebraMap (Place.infty K).integers (RatFunc K) r := by
   obtain ⟨n, hn⟩ := f.exists_X_inv_pow_mul_mem_integers_infty
-  exact ⟨n, ⟨_, hn⟩, by rw [algebraMap_inftyUniformizer, ValuationSubring.algebraMap_apply]⟩
+  exact ⟨n, ⟨_, hn⟩, by simp only [ValuationSubring.algebraMap_apply,
+    coe_inftyUniformizer]⟩
 
 section SMul
 

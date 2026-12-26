@@ -162,7 +162,7 @@ private theorem linearIndependent_coe_of_zeroLattice {v : ι → latticeSections
     (hv : LinearIndependent K v) : LinearIndependent (RatFunc K) fun i => (v i : V) :=
   Submodule.linearIndependent_coe_of_forall_eq_smul exists_eq_algebraMap_add_zeroUniformizer_mul
     exists_zeroUniformizer_pow_mul_eq_algebraMap
-    (algebraMap_zeroUniformizer.trans_ne RatFunc.X_ne_zero)
+    (by simp [Algebra.algebraMap_ofSubring, RatFunc.X_ne_zero])
     (fun _ he => (mem_latticeSections.1 he).2.1) (by simpa only [zeroUniformizer_smul] using hinj)
     hv
 
@@ -171,7 +171,7 @@ private theorem span_range_eq_zeroLattice (B : Module.Basis ι (RatFunc K) V)
     Submodule.span (regularSubring (0 : K)) (Set.range B) = L₀ :=
   Submodule.span_range_eq_of_forall_eq_smul exists_eq_algebraMap_add_zeroUniformizer_mul
     exists_zeroUniformizer_pow_mul_eq_algebraMap
-    (algebraMap_zeroUniformizer.trans_ne RatFunc.X_ne_zero)
+    (by simp [Algebra.algebraMap_ofSubring, RatFunc.X_ne_zero])
     (fun _ he => (mem_latticeSections.1 he).2.1) (by simpa only [zeroUniformizer_smul] using hinj)
     B hB
 
@@ -279,7 +279,7 @@ theorem span_range_basis_eq_inftyLattice (b : Module.Basis ι K (latticeSections
       h.span_zeroLattice_eq_top h.span_inftyLattice_eq_top).1 h)).1
   exact Submodule.span_range_eq_of_forall_eq_smul exists_eq_algebraMap_add_inftyUniformizer_mul
     exists_inftyUniformizer_pow_mul_eq_algebraMap
-    (algebraMap_inftyUniformizer.trans_ne (inv_ne_zero RatFunc.X_ne_zero))
+    (by simp [RatFunc.X_ne_zero])
     (fun _ he => (mem_latticeSections.1 he).2.2) (by simpa only [inftyUniformizer_smul] using hinj)
     _ (by simp)
 
