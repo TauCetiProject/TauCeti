@@ -20,6 +20,9 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
 
 * `Real.exp_le_one_add_add_sq_div_two_of_nonpos`: for `x ≤ 0`,
   `exp x ≤ 1 + x + x ^ 2 / 2`;
+* `Real.sum_mul_exp_mul_le_exp_of_le`: its consequence for nonnegative weights `p` summing to `1`
+  and values `f i ≤ c`, bounding `∑ i, p i * exp (t * f i)` for `0 ≤ t` by the exponential of
+  `t * ∑ i, p i * f i + t ^ 2 / 2 * ∑ i, p i * (c - f i) ^ 2`;
 * `Real.exp_le_one_add_add_sq_div_of_le`: if `x ≤ c` with `c < 3`, then
   `exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3))`;
 * `Real.exp_le_one_add_add_sq_div_two_mul_exp_abs`: for every real `x`,
@@ -44,6 +47,8 @@ moment-generating function by the second moment, while the two-sided remainder b
 `(1 - u) ^ (-1 / 2)` bound play the corresponding roles for centred sub-exponential variables and
 Gaussian quadratic forms. For a nonnegative variable centred at its mean, the remainder bound takes
 the form `Real.exp_mul_sub_le_one_add_add_mul_exp`.
+The weighted form `Real.sum_mul_exp_mul_le_exp_of_le` is the one-round potential step of
+exponential weights for payoffs bounded above but not below (`TauCeti.regret_hedge_le_of_le`).
 
 In the other direction, the lower bound gives
 `Real.neg_mul_abs_sub_sq_div_le_mul_add_mul_exp_div`: for `V > 0`,
@@ -131,6 +136,47 @@ theorem exp_le_one_add_add_sq_div_of_le {x c : ℝ} (hxc : x ≤ c) (hc3 : c < 3
 theorem exp_le_one_add_add_sq_div_two_of_nonpos {x : ℝ} (hx : x ≤ 0) :
     exp x ≤ 1 + x + x ^ 2 / 2 := by
   simpa using exp_le_one_add_add_sq_div_of_le hx (by norm_num)
+
+/-- **A second-order bound for weighted exponentials of values bounded above.** For nonnegative
+weights `p` summing to `1`, values `f i ≤ c` wherever `p i ≠ 0` and `0 ≤ t`, the weighted sum of
+`exp (t * f i)` is at most `exp` of `t` times the weighted mean of `f` plus `t ^ 2 / 2` times the
+weighted mean of the squared shortfall `(c - f i) ^ 2`. No lower bound on `f` is needed. -/
+theorem sum_mul_exp_mul_le_exp_of_le {ι : Type*} [Fintype ι] {p f : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i)
+    (hp1 : ∑ i, p i = 1) {c t : ℝ} (hf : ∀ i, p i ≠ 0 → f i ≤ c) (ht : 0 ≤ t) :
+    ∑ i, p i * exp (t * f i) ≤
+      exp (t * ∑ i, p i * f i + t ^ 2 / 2 * ∑ i, p i * (c - f i) ^ 2) := by
+  -- Write `exp (t * f i) = exp (t * c) * exp (-(t * (c - f i)))`, where the second exponent is
+  -- nonpositive, and bound that factor by its second-order Taylor polynomial.
+  have hterm (i : ι) : p i * exp (t * f i) ≤ exp (t * c) *
+      (p i + t * (p i * f i) - t * c * p i + t ^ 2 / 2 * (p i * (c - f i) ^ 2)) := by
+    rcases eq_or_ne (p i) 0 with h | h
+    · simp [h]
+    have hx : -(t * (c - f i)) ≤ 0 := neg_nonpos.2 (mul_nonneg ht (sub_nonneg.2 (hf i h)))
+    have hexp : exp (t * f i) = exp (t * c) * exp (-(t * (c - f i))) := by
+      rw [← exp_add]
+      congr 1
+      ring
+    calc p i * exp (t * f i) ≤
+          p i * (exp (t * c) * (1 + -(t * (c - f i)) + (-(t * (c - f i))) ^ 2 / 2)) := by
+          rw [hexp]
+          exact mul_le_mul_of_nonneg_left
+            (mul_le_mul_of_nonneg_left (exp_le_one_add_add_sq_div_two_of_nonpos hx)
+              (exp_pos _).le) (hp0 i)
+      _ = _ := by ring
+  calc ∑ i, p i * exp (t * f i) ≤ exp (t * c) *
+        (1 + (t * ∑ i, p i * f i - t * c + t ^ 2 / 2 * ∑ i, p i * (c - f i) ^ 2)) := by
+        refine (Finset.sum_le_sum fun i _ ↦ hterm i).trans_eq ?_
+        simp only [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_sub_distrib, hp1]
+        ring
+    _ ≤ exp (t * c) *
+        exp (t * ∑ i, p i * f i - t * c + t ^ 2 / 2 * ∑ i, p i * (c - f i) ^ 2) := by
+        gcongr
+        linarith only [add_one_le_exp
+          (t * ∑ i, p i * f i - t * c + t ^ 2 / 2 * ∑ i, p i * (c - f i) ^ 2)]
+    _ = _ := by
+        rw [← exp_add]
+        congr 1
+        ring
 
 /-- **Scaled Bernstein bound.** For `x ≤ b`, `0 ≤ t` and `t * b < 3`, the
 exponential `exp (t * x)` is bounded by a quadratic in `x`. -/

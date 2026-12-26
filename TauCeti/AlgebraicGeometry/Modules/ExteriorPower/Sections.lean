@@ -35,6 +35,9 @@ of `Scheme.Modules.symmetricPowerSectionsIso`.
   restriction of wedges;
 * `AlgebraicGeometry.Scheme.Modules.exteriorPower_map_app_exteriorPowerSections_mk`: the exterior
   power of a morphism acts on wedges factorwise;
+* `AlgebraicGeometry.Scheme.Modules.exteriorPowerOneIso_hom_app_exteriorPowerSections_mk`: the
+  isomorphism `⋀¹ M ≅ M` on wedges of one section, with inverse
+  `AlgebraicGeometry.Scheme.Modules.exteriorPowerOneIso_inv_app_apply`;
 * `AlgebraicGeometry.Scheme.Modules.bijective_exteriorPowerSections`: it is bijective for
   quasi-coherent `M` and affine `U`, giving the isomorphism
   `AlgebraicGeometry.Scheme.Modules.exteriorPowerSectionsEquiv`, compatible with morphisms
@@ -189,5 +192,28 @@ theorem eqToHom_app_exteriorPowerSections_mk {k k' : ℕ} (e : k = k') (U : X.Op
       M.exteriorPowerSections U k' (ModuleCat.exteriorPower.mk (m ∘ Fin.cast e.symm)) := by
   subst e
   rfl
+
+/-- The isomorphism `⋀¹ M ≅ M` sends the section determined by a wedge of one section `m 0` of `M`
+to `m 0`. -/
+@[simp↓] -- Apply the isomorphism before rewriting the wedge to `exteriorPowerMk`.
+theorem exteriorPowerOneIso_hom_app_exteriorPowerSections_mk (U : X.Opens) (m : Fin 1 → Γ(M, U)) :
+    Hom.app (X := X) ((SheafOfModules.exteriorPowerOneIso X.sheaf).hom.app M) U
+      (M.exteriorPowerSections U 1 (ModuleCat.exteriorPower.mk m)) = m 0 := by
+  let N := PresheafOfModulesOfCommRing.obj (R := X.presheaf) M.val (op U)
+  have h := congrArg (fun φ ↦ φ.app (op U) (ModuleCat.exteriorPower.mk (M := N) m))
+    (SheafOfModules.unit_comp_val_exteriorPowerOneIso_hom_app (R := X.sheaf) M)
+  rw [PresheafOfModulesOfCommRing.exteriorPowerOneIso_hom_app_app] at h
+  -- By definition `exteriorPowerSections` is the sheafification unit followed by the inverse of
+  -- `SheafOfModules.exteriorPowerIso`, so the left side of `h` is the left side of the goal.
+  exact h.trans (ModuleCat.exteriorPower.iso₁_hom_apply (M := N) m)
+
+/-- The inverse of the isomorphism `⋀¹ M ≅ M` sends a section `m` of `M` to the section determined
+by the wedge of the one section `m`. -/
+@[simp]
+theorem exteriorPowerOneIso_inv_app_apply (U : X.Opens) (m : Γ(M, U)) :
+    Hom.app (X := X) ((SheafOfModules.exteriorPowerOneIso X.sheaf).inv.app M) U m =
+      M.exteriorPowerSections U 1 (ModuleCat.exteriorPower.mk (![m] : Fin 1 → Γ(M, U))) :=
+  (congrArg _ (M.exteriorPowerOneIso_hom_app_exteriorPowerSections_mk U ![m]).symm).trans
+    (((SheafOfModules.exteriorPowerOneIso X.sheaf).app M).modules_hom_inv_id_app_apply U _)
 
 end AlgebraicGeometry.Scheme.Modules

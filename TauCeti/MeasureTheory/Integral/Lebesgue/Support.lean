@@ -20,6 +20,12 @@ For a zero or probability measure, a function with positive lower Lebesgue integ
 has a zero set of mass strictly less than one. In particular, no zero of the function
 can carry all the mass. No measurability assumption on the function is needed.
 
+## Functions vanishing outside a set
+
+If `f` vanishes almost everywhere outside a set `s`, its lower integral over `s` equals its lower
+integral over the whole space (`MeasureTheory.setLIntegral_eq_lintegral_of_ae_compl_eq_zero`).
+Neither `f` nor `s` need be measurable.
+
 ## Norm-bounded functions supported in a set
 
 A function supported in a measurable set `s` and bounded in norm by `ε` has lower integral of its
@@ -66,6 +72,16 @@ theorem measure_singleton_lt_one_of_lintegral_pos {f : α → ℝ≥0∞} {a : �
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- If `f` vanishes at `μ`-almost every point outside a set `s`, its set lower Lebesgue integral on
+`s` equals its ambient lower Lebesgue integral. Neither `f` nor `s` needs to be measurable. This is
+the lower-integral counterpart of Mathlib's `setIntegral_eq_integral_of_ae_compl_eq_zero`. -/
+theorem setLIntegral_eq_lintegral_of_ae_compl_eq_zero {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {s : Set α} {f : α → ℝ≥0∞} (hf : ∀ᵐ x ∂μ, x ∉ s → f x = 0) :
+    ∫⁻ x in s, f x ∂μ = ∫⁻ x, f x ∂μ :=
+  le_antisymm (setLIntegral_le_lintegral s f) <|
+    (lintegral_mono_ae (hf.mono fun x hx ↦ by by_cases h : x ∈ s <;> simp [h, hx])).trans
+      (lintegral_indicator_le f s)
 
 /-- A function supported in a measurable set `s` and bounded in norm by `ε` has
 `∫⁻ ‖f‖ₑ ∂μ ≤ ε μ(s)`. -/

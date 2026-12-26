@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.LocalRing.Length
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.LinearAlgebra.Pi.Detection
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.Data.ENat.BigOperators
@@ -46,7 +47,7 @@ bound on the module.
 
 Multiplication by a ring element `a` on a module `M` is written throughout as
 `LinearMap.range (LinearMap.lsmul A M a)`, which is the submodule `aM`. Mathlib spells the same
-submodule pointwise, as `a • ⊤`, and quotients by it in `QuotSMulTop`. `TauCeti.map_lsmul_eq_smul`
+submodule pointwise, as `a • ⊤`, and quotients by it in `QuotSMulTop`. `Submodule.map_lsmul_eq_smul`
 is the single bridge between the two readings: `TauCeti.range_lsmul_eq_smul_top` and hence
 `TauCeti.length_quotient_lsmul_congr` are derived from it, so that Mathlib's `QuotSMulTop` API
 applies to the quotients appearing here without any further appeal to defeq.
@@ -109,8 +110,7 @@ applies to the quotients appearing here without any further appeal to defeq.
   and `N ⧸ Q`.
 * `TauCeti.natCast_length_toNat_of_finite`: the length of a finite module is finite, so it is the
   cast of its `ENat.toNat`.
-* `TauCeti.map_lsmul_eq_smul` and `TauCeti.range_lsmul_eq_smul_top`: `aN` and `aM` as Mathlib's
-  pointwise `a • N` and `a • ⊤`.
+* `TauCeti.range_lsmul_eq_smul_top`: the image of multiplication by `a` as the pointwise `a • ⊤`.
 * `TauCeti.comap_subtype_map_lsmul`: `aN` computed inside `N` agrees with `aN` computed in the
   ambient module.
 * `TauCeti.length_quotient_lsmul_congr`: the length of `M ⧸ aM` is a linear-equivalence invariant.
@@ -627,18 +627,11 @@ open scoped Pointwise
 
 variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
 
-/-- `aN`, written as the image of the submodule `N` under multiplication by `a`, is the pointwise
-scalar multiple `a • N`. This is the only bridge between the two readings of `aN`; the rest of
-this file meets Mathlib's pointwise API through it. -/
-theorem map_lsmul_eq_smul (N : Submodule A M) (a : A) : N.map (LinearMap.lsmul A M a) = a • N := by
-  rw [Submodule.pointwise_smul_def]
-  exact congrArg (fun f : M →ₗ[A] M => Submodule.map f N) (LinearMap.ext fun _ => rfl)
-
 /-- `aM`, written as the range of multiplication by `a`, is the pointwise scalar multiple
 `a • ⊤` that Mathlib's `QuotSMulTop` quotients by. -/
 theorem range_lsmul_eq_smul_top (a : A) :
     LinearMap.range (LinearMap.lsmul A M a) = a • (⊤ : Submodule A M) := by
-  rw [← map_lsmul_eq_smul, Submodule.map_top]
+  rw [← Submodule.map_lsmul_eq_smul, Submodule.map_top]
 
 /-- For a submodule `N`, the elements of `N` lying in `aN` computed in the ambient module are
 exactly the elements of `aN` computed in `N`. -/

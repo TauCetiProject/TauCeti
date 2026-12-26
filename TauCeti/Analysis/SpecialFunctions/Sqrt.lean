@@ -36,6 +36,7 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
 * `Real.abs_deriv_mul_sqrt_one_add_sq_le`: the slope of `t ↦ δ √(1 + t²)` is at most `|δ|`.
 * `Real.contDiff_div_sqrt_pow`: if `ψ` is `C^k` with support in `(0, ∞)`, then
   `t ↦ ψ (√t) / (√t) ^ n` is `C^k`.
+* `Real.hasDerivAt_sqrt_one_sub_sq_pow`: the derivative of `t ↦ √(1 - t²)^m` on `(-1, 1)`.
 * `Real.hasDerivAt_sqrt_sq_add`, `Real.hasDerivAt_mul_add_sqrt_sq_add`: the derivatives of
   `x ↦ √(x² + p)` and `x ↦ β x + √(x² + p)` wherever `t² + p ≠ 0`.
 * `HasDerivAt.sqrt_sq_add_sq`: if `f` and `g` have derivatives `f'` and `g'` at `x` and
@@ -150,6 +151,21 @@ lemma contDiff_div_sqrt_pow {k : WithTop ℕ∞} {ψ : ℝ → ℝ} (hψ : ContD
       filter_upwards [this] with s hs
       simp [image_eq_zero_of_notMem_tsupport hs]
     exact (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq hev
+
+/-- The derivative of a natural power of `√(1 - x²)` on `(-1, 1)`, expressed as a
+multiple of the same power. -/
+theorem hasDerivAt_sqrt_one_sub_sq_pow {x : ℝ} (m : ℕ) (hx : 0 < 1 - x ^ 2) :
+    HasDerivAt (fun t : ℝ => √(1 - t ^ 2) ^ m)
+      (-(m : ℝ) * x / (1 - x ^ 2) * √(1 - x ^ 2) ^ m) x := by
+  have hd := ((hasDerivAt_pow 2 x).const_sub 1).sqrt hx.ne'
+  cases m with
+  | zero => simpa using hasDerivAt_const x (1 : ℝ)
+  | succ n =>
+    refine (hd.fun_pow (n + 1)).congr_deriv ?_
+    simp only [Nat.cast_add, Nat.cast_one, Nat.add_sub_cancel, pow_succ _ n]
+    field_simp
+    rw [Real.sq_sqrt hx.le]
+    ring
 
 /-- The derivative of `x ↦ √(x² + p)` at a point `t` where `t² + p ≠ 0`. Where `t² + p < 0`
 the function vanishes near `t`, matching the junk value `t / √(t² + p) = 0`. -/

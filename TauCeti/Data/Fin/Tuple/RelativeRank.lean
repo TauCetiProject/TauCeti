@@ -16,7 +16,8 @@ import TauCeti.Data.Fintype.BigOperators
 The relative rank of the entry `x i` of a tuple `x : Fin n → α` in a linear order is the number
 `#{j ∈ Iio i | x i < x j}` of earlier entries above it; it is at most `i`. When the entries arrive
 one at a time it is what an observer who sees only comparisons learns about the new entry. For a
-permutation of `Fin n` the vector of relative ranks is an inversion table of the permutation.
+permutation of `Fin n` the vector of relative ranks, read backwards, is the Lehmer code of the
+permutation obtained by reversing both the positions and the letters.
 
 The relative ranks determine the relative order of distinct entries: by induction on `k`, the
 earlier entries above entry `k` form an upper set of the earlier entries, which is pinned down by

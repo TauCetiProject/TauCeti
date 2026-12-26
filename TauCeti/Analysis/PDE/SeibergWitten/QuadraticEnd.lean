@@ -124,8 +124,9 @@ theorem quadraticEnd_linearIsometryEquiv_apply {E' : Type*} [NormedAddCommGroup 
   simp [LinearIsometryEquiv.inner_map_eq_flip]
 
 /-- In complex dimension two, `Q₀(ψ)` is trace free. -/
-theorem trace_quadraticEnd [FiniteDimensional ℂ E] (h₂ : Module.finrank ℂ E = 2) (ψ : E) :
+theorem trace_quadraticEnd (h₂ : Module.finrank ℂ E = 2) (ψ : E) :
     LinearMap.trace ℂ E (quadraticEnd ψ) = 0 := by
+  have := FiniteDimensional.of_finrank_eq_succ h₂
   simp [quadraticEnd_def, trace_rankOne, h₂, inner_self_eq_norm_sq_to_K]
 
 /-- `Q₀(ψ)` is self-adjoint. -/
@@ -243,7 +244,7 @@ theorem quadraticEnd_add (ψ φ : E) :
   module
 
 /-- In complex dimension two, the polarization `B(ψ, φ)` of `Q₀` is trace free. -/
-theorem trace_quadraticEndPolar [FiniteDimensional ℂ E] (h₂ : Module.finrank ℂ E = 2)
+theorem trace_quadraticEndPolar (h₂ : Module.finrank ℂ E = 2)
     (ψ φ : E) : LinearMap.trace ℂ E (quadraticEndPolar ψ φ) = 0 := by
   simp [eq_sub_of_add_eq' (quadraticEnd_add ψ φ).symm, trace_quadraticEnd h₂]
 

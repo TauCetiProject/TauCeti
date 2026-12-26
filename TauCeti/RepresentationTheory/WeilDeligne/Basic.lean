@@ -49,6 +49,8 @@ are in `TauCeti.RepresentationTheory.WeilDeligne.Unramified`.
 
 * `TauCeti.WeilDeligneParameter.transport_refl`,
   `TauCeti.WeilDeligneParameter.transport_transport`: transport is functorial.
+* `TauCeti.WeilDeligneParameter.transport_toLinearEquiv_symm_r`: transport back along an
+  isomorphism of Weil actions recovers the original Weil action.
 * `TauCeti.WeilDeligneParameter.Iso.eq_transport`: an isomorphism `D ≅ D'` exhibits `D'` as the
   transport of `D` along its underlying linear equivalence.
 * `TauCeti.WeilDeligneParameter.Iso.isFrobeniusSemisimple_iff`: Frobenius semisimplicity is
@@ -627,6 +629,15 @@ theorem transport_r (w : W) : (D.transport e).r w = e.conjAlgEquiv E (D.r w) :=
 @[simp]
 theorem transport_r_apply (w : W) (v : V') : (D.transport e).r w v = e (D.r w (e.symm v)) := by
   simp [transport_r, LinearEquiv.conjAlgEquiv_apply]
+
+variable {D} in
+/-- Transporting a parameter back along an isomorphism of Weil actions gives the original Weil
+action. -/
+theorem transport_toLinearEquiv_symm_r {D' : WeilDeligneParameter E W V' deg q}
+    (f : D.r.Equiv D'.r) : (D'.transport f.toLinearEquiv.symm).r = D.r := by
+  ext x v
+  rw [transport_r_apply, LinearEquiv.symm_symm, LinearEquiv.symm_apply_eq]
+  exact (LinearMap.congr_fun (f.isIntertwining' x) v).symm
 
 theorem transport_N : (D.transport e).N = e.conjAlgEquiv E D.N :=
   (rfl)

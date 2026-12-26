@@ -39,6 +39,8 @@ spectrum of a distance-regular graph to the eigenvalues of `T`.
 * `SimpleGraph.IsDistanceRegular.intersectionMatrix_apply_eq_intersectionNumber`: on a
   distance-regular graph of diameter at least `1`, `T_(ij)` is the intersection number `p^i_(j1)`
   of the distance scheme, so `T` is the matrix `L_1` of that scheme.
+* `SimpleGraph.IsDistanceRegular.sphereCount_mul_intersectionMatrix_apply`: on a distance-regular
+  graph, `k_i T_(ij) = k_j T_(ji)`, so the sphere sizes symmetrize `T`.
 * `SimpleGraph.IsDistanceRegular.adjMatrix_mul_distAdjMatrix_eq_sum`: `A A_j = ∑_i T_(ij) A_i`.
 
 ## References
@@ -106,6 +108,22 @@ theorem intersectionMatrix_apply_eq_intersectionNumber (h1 : 1 ≤ G.diam)
     (i j : Fin (G.diam + 1)) :
     G.intersectionMatrix ℝ i j = intersectionNumber G.distRel j 1 i := by
   rw [hG.intersectionNumber_distRel_one h1, intersectionMatrix_apply]
+
+/-- **The sphere sizes symmetrize the intersection matrix.** On a distance-regular graph,
+`k_i T_(ij) = k_j T_(ji)`: next to the diagonal this is `k_i b_i = k_(i+1) c_(i+1)`, and the other
+entries are either on the diagonal or zero. -/
+theorem sphereCount_mul_intersectionMatrix_apply [NonAssocSemiring R] (i j : Fin (G.diam + 1)) :
+    (G.sphereCount i : R) * G.intersectionMatrix R i j =
+      G.sphereCount j * G.intersectionMatrix R j i := by
+  obtain h | h | h | h : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
+      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
+  · rw [Fin.ext h]
+  · rw [intersectionMatrix_apply_of_eq_add_one h, intersectionMatrix_apply_of_add_one_eq h.symm, h,
+      ← Nat.cast_mul, ← Nat.cast_mul, hG.sphereCount_succ_mul_intersectionC]
+  · rw [intersectionMatrix_apply_of_add_one_eq h.symm, intersectionMatrix_apply_of_eq_add_one h, h,
+      ← Nat.cast_mul, ← Nat.cast_mul, hG.sphereCount_succ_mul_intersectionC]
+  · rw [intersectionMatrix_apply_eq_zero h, intersectionMatrix_apply_eq_zero h.symm, mul_zero,
+      mul_zero]
 
 /-- **The distance recurrence in matrix form.** On a distance-regular graph,
 `A A_j = ∑_i T_(ij) A_i` for every distance matrix `A_j` with `j ≤ diam`. -/
