@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.Almost.Module
+import TauCeti.RingTheory.Almost.Module.Basic
 import TauCeti.RingTheory.Almost.ValuationRing
 
 /-!
