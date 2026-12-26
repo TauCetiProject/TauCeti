@@ -54,6 +54,14 @@ the closed half-plane `{z | RCLike.re z ≤ a}`
 (`ContinuousLinearMap.spectrum_subset_re_le_of_re_inner_le`, with the dual right half-plane bound
 `{z | a ≤ RCLike.re z}` in `ContinuousLinearMap.spectrum_subset_le_re_of_le_re_inner`).
 
+For an accretive operator `B`, `0 ≤ RCLike.re ⟪B x, x⟫`, the operator `1 + B` is a unit on a Hilbert
+space (`ContinuousLinearMap.isUnit_one_add_of_re_inner_nonneg`), and both `(1 + B)⁻¹` and
+`B (1 + B)⁻¹` are contractions
+(`ContinuousLinearMap.norm_ringInverse_one_add_apply_le_of_re_inner_nonneg` and
+`ContinuousLinearMap.norm_apply_ringInverse_one_add_apply_le_of_re_inner_nonneg`). With `B = k A`
+these are the resolvent bounds of implicit time stepping for `u' + A u = f`, uniform in the
+step `k ≥ 0` and in `A`.
+
 For an operator on a real inner product space, the form `⟪S (A v), v⟫` of `S` against `A` is
 bounded by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`), a consequence of the
 general bound `ContinuousLinearMap.abs_re_inner_map_self_le_opNorm`. Two consequences
@@ -176,6 +184,31 @@ theorem norm_ringInverse_smul_one_sub_le_of_re_inner_le (A : E →L[𝕜] E) {a 
   norm_ringInverse_le_of_coercive _ (sub_pos.mpr hz) fun x ↦
     A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (hA x) z
 
+/-- If `B` is accretive, `0 ≤ RCLike.re ⟪B x, x⟫_𝕜`, then `1 + B` is coercive with constant `1`. -/
+theorem one_mul_norm_sq_le_re_inner_one_add_apply (B : E →L[𝕜] E) {x : E}
+    (hB : 0 ≤ RCLike.re ⟪B x, x⟫_𝕜) : 1 * ‖x‖ ^ 2 ≤ RCLike.re ⟪(1 + B) x, x⟫_𝕜 := by
+  rw [add_apply, one_apply_eq_self, inner_add_left, map_add, inner_self_eq_norm_sq]
+  linarith
+
+/-- For an accretive operator `B`, `(1 + B)⁻¹` is a contraction. No completeness is needed: if
+`1 + B` is not a unit, `Ring.inverse (1 + B) = 0`. -/
+theorem norm_ringInverse_one_add_apply_le_of_re_inner_nonneg (B : E →L[𝕜] E)
+    (hB : ∀ x, 0 ≤ RCLike.re ⟪B x, x⟫_𝕜) (y : E) : ‖Ring.inverse (1 + B) y‖ ≤ ‖y‖ := by
+  simpa using norm_ringInverse_apply_le_of_coercive _ one_pos
+    (fun x ↦ B.one_mul_norm_sq_le_re_inner_one_add_apply (hB x)) y
+
+/-- For an accretive operator `B`, `B (1 + B)⁻¹` is a contraction. No completeness is needed: if
+`1 + B` is not a unit, `Ring.inverse (1 + B) = 0`. -/
+theorem norm_apply_ringInverse_one_add_apply_le_of_re_inner_nonneg (B : E →L[𝕜] E)
+    (hB : ∀ x, 0 ≤ RCLike.re ⟪B x, x⟫_𝕜) (y : E) : ‖B (Ring.inverse (1 + B) y)‖ ≤ ‖y‖ := by
+  by_cases hunit : IsUnit (1 + B)
+  · set z := Ring.inverse (1 + B) y
+    have hz : z + B z = y := apply_ringInverse_apply hunit y
+    have hsq := norm_add_sq (𝕜 := 𝕜) z (B z)
+    rw [hz, inner_re_symm] at hsq
+    exact le_of_sq_le_sq (by linarith [hB z, sq_nonneg ‖z‖]) (norm_nonneg y)
+  · simp [Ring.inverse_non_unit _ hunit]
+
 end Seminormed
 
 variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
@@ -197,6 +230,11 @@ theorem isUnit_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
 theorem isInvertible_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
     (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) : N.IsInvertible :=
   isInvertible_iff_isUnit.2 (isUnit_of_coercive N hc hcoer)
+
+/-- For an accretive operator `B` on a Hilbert space, `1 + B` is a unit. -/
+theorem isUnit_one_add_of_re_inner_nonneg [CompleteSpace E] (B : E →L[𝕜] E)
+    (hB : ∀ x, 0 ≤ RCLike.re ⟪B x, x⟫_𝕜) : IsUnit (1 + B) :=
+  isUnit_of_coercive _ one_pos fun x ↦ B.one_mul_norm_sq_le_re_inner_one_add_apply (hB x)
 
 /-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` for all `x` on a Hilbert space, then `z • 1 - A` is
 a unit for every `z : 𝕜` with `a < RCLike.re z`. -/

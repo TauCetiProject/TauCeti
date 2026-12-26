@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.Parabolic.DiscontinuousTimeStep
+public import Mathlib.Analysis.InnerProductSpace.Completion
+public import Mathlib.Topology.Algebra.LinearMapCompletion
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.Spectrum
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
@@ -31,6 +36,15 @@ resolvent equation with the time-averaged forcing. For a finite-dimensional tria
 operator is symmetric positive semidefinite, the step length is nonnegative and the degree
 bound is positive.
 
+A local polynomial that solves the equation pointwise is a DG step
+(`isDGStep_of_forall_dgPolyDeriv_add_eq`), a continuous linear map from a complete trial space
+that intertwines the spatial operators maps steps to steps (`IsDGStep.map`), a step with
+integrable load is also a step in the completion of the trial space (`IsDGStep.completion`), and
+a step may be tested with any vector-valued polynomial of the same degree bound
+(`IsDGStep.integral_inner_dgPoly`). On `[0, 1]` a local polynomial and its derivative are bounded
+by the integral norm of the polynomial, with a constant that depends only on the degree bound
+(`exists_norm_dgPoly_le_mul_integral_norm`).
+
 ## References
 
 * V. Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, 2nd ed., Springer,
@@ -44,7 +58,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Polynomial
+open MeasureTheory Polynomial UniformSpace
 open scoped InnerProductSpace
 
 namespace TauCeti
@@ -187,6 +201,124 @@ theorem dgPoly_fin_one (c : Fin 1 → E) (τ : ℝ) : dgPoly c τ = c 0 := by
 @[simp]
 theorem dgPolyDeriv_fin_one (c : Fin 1 → E) (τ : ℝ) : dgPolyDeriv c τ = 0 := by
   simp [dgPolyDeriv_apply]
+
+/-- A linear map acts on a local DG polynomial through its coefficients. -/
+@[simp]
+theorem map_dgPoly {F 𝓕 : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FunLike 𝓕 E F]
+    [LinearMapClass 𝓕 ℝ E F] (B : 𝓕) (c : Fin q → E) (τ : ℝ) :
+    B (dgPoly c τ) = dgPoly (fun i ↦ B (c i)) τ := by
+  simp [dgPoly_apply]
+
+/-- A linear map acts on the derivative of a local DG polynomial through its coefficients. -/
+@[simp]
+theorem map_dgPolyDeriv {F 𝓕 : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FunLike 𝓕 E F]
+    [LinearMapClass 𝓕 ℝ E F] (B : 𝓕) (c : Fin q → E) (τ : ℝ) :
+    B (dgPolyDeriv c τ) = dgPolyDeriv (fun i ↦ B (c i)) τ := by
+  simp [dgPolyDeriv_apply]
+
+/-- The embedding into the completion acts on a local DG polynomial through its coefficients. -/
+@[simp, norm_cast]
+theorem coe_dgPoly (c : Fin q → E) (τ : ℝ) :
+    ((dgPoly c τ : E) : Completion E) = dgPoly (fun i ↦ (c i : Completion E)) τ :=
+  map_dgPoly (Completion.toComplL : E →L[ℝ] Completion E) c τ
+
+/-- The embedding into the completion acts on the derivative of a local DG polynomial through its
+coefficients. -/
+@[simp, norm_cast]
+theorem coe_dgPolyDeriv (c : Fin q → E) (τ : ℝ) :
+    ((dgPolyDeriv c τ : E) : Completion E) = dgPolyDeriv (fun i ↦ (c i : Completion E)) τ :=
+  map_dgPolyDeriv (Completion.toComplL : E →L[ℝ] Completion E) c τ
+
+/-- The derivative of a local DG polynomial is a local DG polynomial with the same degree
+bound. -/
+theorem exists_dgPoly_eq_dgPolyDeriv (c : Fin q → E) :
+    ∃ d : Fin q → E, ∀ τ, dgPoly d τ = dgPolyDeriv c τ := by
+  obtain _ | m := q
+  · exact ⟨c, fun τ ↦ by simp [dgPoly_apply, dgPolyDeriv_apply]⟩
+  · refine ⟨Fin.snoc (fun i : Fin m ↦ ((i : ℝ) + 1) • c i.succ) 0, fun τ ↦ ?_⟩
+    rw [dgPoly_apply, dgPolyDeriv_apply, Fin.sum_univ_castSucc, Fin.sum_univ_succ]
+    simp [smul_smul, mul_comm]
+
+/-- The monomial moments on `[0, 1]` determine a scalar polynomial of degree less than `q`. -/
+private theorem eq_zero_of_forall_integral_pow_mul_dgPoly_eq_zero {q : ℕ} {c : Fin q → ℝ}
+    (h : ∀ j : Fin q, ∫ t in (0 : ℝ)..1, t ^ (j : ℕ) * dgPoly c t = 0) : c = 0 := by
+  let p : degreeLT ℝ q := (degreeLTEquiv ℝ q).symm c
+  have hp (t : ℝ) : (p : ℝ[X]).eval t = dgPoly c t := by
+    rw [eval_eq_sum_degreeLTEquiv p.property, dgPoly_apply]
+    simp only [p, Subtype.coe_eta, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_comm]
+  have hself : ∫ t in (0 : ℝ)..1, dgPoly c t * (p : ℝ[X]).eval t = 0 :=
+    integral_mul_eval_eq_zero_of_moments (m := q)
+      ((continuous_dgPoly c).intervalIntegrable 0 1)
+      (fun i hi ↦ by simpa only [mul_comm] using h ⟨i, hi⟩) p.property
+  have hp0 : (p : ℝ[X]) = 0 := by
+    by_contra hne
+    have hpos := integral_eval_pos (p := (p : ℝ[X]) ^ 2) (pow_ne_zero 2 hne) zero_lt_one
+      fun t _ ↦ by simpa using sq_nonneg _
+    simp only [hp, sq, eval_mul] at hpos hself
+    exact hpos.ne' hself
+  exact (LinearEquiv.map_eq_zero_iff _).1 (Subtype.ext hp0 : p = 0)
+
+/-- The coefficients of a local DG polynomial of degree less than `q` are bounded by its integral
+norm on `[0, 1]`, with a constant that depends only on `q`. -/
+theorem exists_norm_coeff_le_mul_integral_norm_dgPoly (q : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (c : Fin q → E)
+      (i : Fin q), ‖c i‖ ≤ K * ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ := by
+  -- The moment map is injective on a finite-dimensional space, so it is bounded below.
+  let T : (Fin q → ℝ) →ₗ[ℝ] (Fin q → ℝ) :=
+    { toFun := fun c j ↦ ∫ t in (0 : ℝ)..1, t ^ (j : ℕ) * dgPoly c t
+      map_add' := fun c d ↦ by
+        ext j
+        simp only [dgPoly_add, mul_add, Pi.add_apply]
+        exact intervalIntegral.integral_add
+          (by apply Continuous.intervalIntegrable; fun_prop)
+          (by apply Continuous.intervalIntegrable; fun_prop)
+      map_smul' := fun r c ↦ by
+        ext j
+        simp only [dgPoly_smul, smul_eq_mul, mul_left_comm, Pi.smul_apply, RingHom.id_apply,
+          intervalIntegral.integral_const_mul] }
+  have hker : LinearMap.ker T = ⊥ := LinearMap.ker_eq_bot'.2 fun c hc ↦
+    eq_zero_of_forall_integral_pow_mul_dgPoly_eq_zero fun j ↦ congrFun hc j
+  obtain ⟨K, -, hK⟩ := T.exists_antilipschitzWith hker
+  refine ⟨K, K.coe_nonneg, fun E _ _ c i ↦ ?_⟩
+  obtain ⟨φ, hφ, hφi⟩ := exists_dual_vector'' ℝ (c i)
+  have hbound (t : ℝ) : ‖dgPoly (fun i ↦ φ (c i)) t‖ ≤ ‖dgPoly c t‖ := by
+    rw [← map_dgPoly φ]
+    exact φ.le_of_opNorm_le_of_le hφ le_rfl |>.trans_eq (one_mul _)
+  have hnonneg : 0 ≤ ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ :=
+    intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ norm_nonneg _
+  have hT : ‖T fun i ↦ φ (c i)‖ ≤ ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ := by
+    refine (pi_norm_le_iff_of_nonneg hnonneg).2 fun j ↦ ?_
+    refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+      (.of_forall fun t ht ↦ ?_) (by apply Continuous.intervalIntegrable; fun_prop)
+    rw [norm_mul, norm_pow, Real.norm_of_nonneg ht.1.le]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ ht.1.le ht.2)).trans (hbound t)
+  calc ‖c i‖ = ‖φ (c i)‖ := by rw [hφi]; simp
+    _ ≤ ‖fun i ↦ φ (c i)‖ := norm_le_pi_norm (fun i ↦ φ (c i)) i
+    _ ≤ K * ‖T fun i ↦ φ (c i)‖ := by
+      simpa using hK.le_mul_dist (fun i ↦ φ (c i)) 0
+    _ ≤ _ := by gcongr
+
+/-- On `[0, 1]` a local DG polynomial of degree less than `q` and its derivative are bounded by the
+integral norm of the polynomial, with a constant that depends only on `q`. -/
+theorem exists_norm_dgPoly_le_mul_integral_norm (q : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (c : Fin q → E),
+      ∀ τ ∈ Set.Icc (0 : ℝ) 1, ‖dgPoly c τ‖ ≤ K * ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ ∧
+        ‖dgPolyDeriv c τ‖ ≤ K * ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ := by
+  obtain ⟨K, hK, h⟩ := exists_norm_coeff_le_mul_integral_norm_dgPoly q
+  refine ⟨∑ i : Fin q, ((i : ℝ) + 1) * K, by positivity, fun E _ _ c τ hτ ↦ ?_⟩
+  have hsum (a : Fin q → ℝ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ (i : ℝ) + 1) :
+      ‖∑ i, a i • c i‖ ≤ (∑ i : Fin q, ((i : ℝ) + 1) * K) * ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ := by
+    rw [Finset.sum_mul]
+    refine norm_sum_le_of_le _ fun i _ ↦ ?_
+    rw [norm_smul, Real.norm_of_nonneg (ha i).1, mul_assoc]
+    exact mul_le_mul (ha i).2 (h E c i) (norm_nonneg _) (by positivity)
+  have hpow (n : ℕ) : 0 ≤ τ ^ n ∧ τ ^ n ≤ 1 := ⟨pow_nonneg hτ.1 n, pow_le_one₀ hτ.1 hτ.2⟩
+  constructor
+  · rw [dgPoly_apply]
+    exact hsum _ fun i ↦ ⟨(hpow i).1, (hpow i).2.trans (by simp)⟩
+  · rw [dgPolyDeriv_apply]
+    refine hsum _ fun i ↦ ⟨mul_nonneg i.val.cast_nonneg (hpow _).1, ?_⟩
+    exact (mul_le_of_le_one_right i.val.cast_nonneg (hpow _).2).trans (by simp)
 
 /-- Coefficients obtained from a scalar polynomial produce that polynomial times a vector. -/
 theorem dgPoly_coeff_smul {P : ℝ[X]} (hP : P.natDegree < q) (x : E) (τ : ℝ) :
@@ -338,6 +470,113 @@ theorem isDGStep_of_isDGHeatStep (A : S →L[ℝ] S) {lam : ℝ} {x : S}
     linear_combination ⟪x, ψ⟫_ℝ * h
   · simp only [hl0, ite_false, zero_pow hl0, mul_zero, add_zero] at h ⊢
     rw [h, zero_mul]
+
+/-- A DG step depends only on the values of the load on the rescaled time interval. -/
+theorem IsDGStep.congr_load (hc : IsDGStep A k g U₀ c) {g' : ℝ → S}
+    (h : ∀ τ ∈ Set.Icc (0 : ℝ) 1, g τ = g' τ) : IsDGStep A k g' U₀ c := by
+  obtain ⟨hq, hg, heq⟩ := isDGStep_iff.1 hc
+  have h' (l : Fin q) (ψ : S) : Set.EqOn (fun τ ↦ ⟪g τ, ψ⟫_ℝ * τ ^ (l : ℕ))
+      (fun τ ↦ ⟪g' τ, ψ⟫_ℝ * τ ^ (l : ℕ)) (Set.uIcc 0 1) := fun τ hτ ↦ by
+    rw [Set.uIcc_of_le zero_le_one] at hτ
+    simp only [h τ hτ]
+  refine isDGStep_iff.2 ⟨hq, fun l ψ ↦ ?_, fun l ψ ↦ ?_⟩
+  · exact (hg l ψ).congr fun τ hτ ↦ h' l ψ (Set.uIoc_subset_uIcc hτ)
+  · rw [heq l ψ, intervalIntegral.integral_congr (h' l ψ)]
+
+/-- A local polynomial that solves `u' + k A u = k g` on the rescaled time interval `[0, 1]` is a
+DG step with load `g` from its own initial value, if the degree bound is positive and the tested
+moments of `g` are integrable. -/
+theorem isDGStep_of_forall_dgPolyDeriv_add_eq (hq : 0 < q)
+    (hg : ∀ (l : Fin q) (ψ : S), IntervalIntegrable (fun τ ↦ ⟪g τ, ψ⟫_ℝ * τ ^ (l : ℕ)) volume 0 1)
+    (h : ∀ τ ∈ Set.Icc (0 : ℝ) 1, dgPolyDeriv c τ + k • A (dgPoly c τ) = k • g τ) :
+    IsDGStep A k g (dgPoly c 0) c := by
+  refine isDGStep_iff.2 ⟨hq, hg, fun l ψ ↦ ?_⟩
+  rw [sub_self, inner_zero_left, ite_self, add_zero, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr fun τ hτ ↦ ?_
+  rw [Set.uIcc_of_le zero_le_one] at hτ
+  simp only [← real_inner_smul_left, ← inner_add_left, h τ hτ, ← mul_assoc]
+
+/-- A continuous linear map from a complete trial space that intertwines the spatial operators
+maps DG steps to DG steps. -/
+theorem IsDGStep.map [CompleteSpace S] {S' : Type*} [NormedAddCommGroup S']
+    [InnerProductSpace ℝ S'] {A' : S' →L[ℝ] S'} (hc : IsDGStep A k g U₀ c)
+    (B : S →L[ℝ] S') (hB : ∀ x, B (A x) = A' (B x)) :
+    IsDGStep A' k (fun τ ↦ B (g τ)) (B U₀) (fun i ↦ B (c i)) := by
+  obtain ⟨hq, hg, heq⟩ := isDGStep_iff.1 hc
+  -- Testing the image with `ψ` is testing the original step with `ψ' = B† ψ`.
+  let ψ' (ψ : S') : S := (InnerProductSpace.toDual ℝ S).symm ((innerSL ℝ ψ).comp B)
+  have hadj (x : S) (ψ : S') : ⟪B x, ψ⟫_ℝ = ⟪x, ψ' ψ⟫_ℝ := by
+    rw [real_inner_comm, real_inner_comm _ x, InnerProductSpace.toDual_symm_apply]
+    simp
+  refine isDGStep_iff.2 ⟨hq, fun l ψ ↦ ?_, fun l ψ ↦ ?_⟩
+  · simp only [hadj]
+    exact hg l (ψ' ψ)
+  · have hderiv (τ : ℝ) :
+        ⟪dgPolyDeriv (fun i ↦ B (c i)) τ, ψ⟫_ℝ = ⟪dgPolyDeriv c τ, ψ' ψ⟫_ℝ := by
+      rw [← map_dgPolyDeriv B, hadj]
+    have hpoly (τ : ℝ) :
+        ⟪A' (dgPoly (fun i ↦ B (c i)) τ), ψ⟫_ℝ = ⟪A (dgPoly c τ), ψ' ψ⟫_ℝ := by
+      rw [← map_dgPoly B, ← hB, hadj]
+    have hjump : ⟪dgPoly (fun i ↦ B (c i)) 0 - B U₀, ψ⟫_ℝ = ⟪dgPoly c 0 - U₀, ψ' ψ⟫_ℝ := by
+      rw [← map_dgPoly B, ← map_sub, hadj]
+    simp only [hderiv, hpoly, hjump, hadj]
+    exact heq l (ψ' ψ)
+
+/-- A DG step with integrable load is a DG step in the completion of the trial space. -/
+theorem IsDGStep.completion (hc : IsDGStep A k g U₀ c) (hg : IntervalIntegrable g volume 0 1) :
+    IsDGStep A.completion k (fun τ ↦ (g τ : Completion S)) U₀ fun i ↦ (c i : Completion S) := by
+  obtain ⟨hq, -, heq⟩ := isDGStep_iff.1 hc
+  have hg' : IntervalIntegrable (fun τ ↦ (g τ : Completion S)) volume 0 1 :=
+    ⟨(Completion.toComplL : S →L[ℝ] Completion S).integrable_comp hg.1,
+      (Completion.toComplL : S →L[ℝ] Completion S).integrable_comp hg.2⟩
+  -- The load moments are pairings with a vector, hence continuous in the test vector.
+  have hmoment (l : Fin q) (ψ : Completion S) :
+      ∫ τ in (0 : ℝ)..1, ⟪(g τ : Completion S), ψ⟫_ℝ * τ ^ (l : ℕ) =
+        ⟪∫ τ in (0 : ℝ)..1, τ ^ (l : ℕ) • (g τ : Completion S), ψ⟫_ℝ := by
+    have h := (innerSL ℝ ψ).intervalIntegral_comp_comm
+      (hg'.continuousOn_smul (f := fun τ : ℝ ↦ τ ^ (l : ℕ)) (by fun_prop))
+    simp only [innerSL_apply_apply, real_inner_comm _ ψ, real_inner_smul_left] at h
+    simpa only [mul_comm] using h
+  refine isDGStep_iff.2 ⟨hq, fun l ψ ↦ ?_, fun l ψ ↦ ?_⟩
+  · have hi : IntervalIntegrable (fun τ ↦ ⟪(g τ : Completion S), ψ⟫_ℝ) volume 0 1 :=
+      ⟨hg'.1.inner_const ψ, hg'.2.inner_const ψ⟩
+    exact hi.mul_continuousOn (by fun_prop)
+  induction ψ using Completion.induction_on with
+  | hp =>
+    simp only [hmoment]
+    refine isClosed_eq (.add ?_ (by split_ifs <;> fun_prop)) (by fun_prop)
+    apply intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    fun_prop
+  | ih ψ =>
+    simpa only [← coe_dgPoly, ← coe_dgPolyDeriv, ContinuousLinearMap.completion_apply_coe,
+      ← Completion.coe_sub, Completion.inner_coe] using heq l ψ
+
+/-- The equation of a DG step tested against a vector-valued polynomial of the same degree
+bound. -/
+theorem IsDGStep.integral_inner_dgPoly (hc : IsDGStep A k g U₀ c) (d : Fin q → S) :
+    (∫ τ in (0 : ℝ)..1, ⟪dgPolyDeriv c τ + k • A (dgPoly c τ), dgPoly d τ⟫_ℝ) +
+        ⟪dgPoly c 0 - U₀, dgPoly d 0⟫_ℝ =
+      ∫ τ in (0 : ℝ)..1, ⟪k • g τ, dgPoly d τ⟫_ℝ := by
+  obtain ⟨_, hg, heq⟩ := isDGStep_iff.1 hc
+  have hexp (v : S) (τ : ℝ) :
+      ⟪v, dgPoly d τ⟫_ℝ = ∑ l : Fin q, ⟪v, d l⟫_ℝ * τ ^ (l : ℕ) := by
+    simp only [dgPoly_apply, inner_sum, real_inner_smul_right, mul_comm]
+  have hzero : ⟪dgPoly c 0 - U₀, dgPoly d 0⟫_ℝ =
+      ∑ l : Fin q, if (l : ℕ) = 0 then ⟪dgPoly c 0 - U₀, d l⟫_ℝ else 0 := by
+    rw [hexp]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    split_ifs with hl <;> simp [hl]
+  rw [hzero]
+  simp only [hexp]
+  rw [intervalIntegral.integral_finsetSum fun l _ ↦ by
+      apply Continuous.intervalIntegrable
+      fun_prop,
+    intervalIntegral.integral_finsetSum fun l _ ↦ by
+      simpa only [real_inner_smul_left, mul_assoc] using (hg l (d l)).const_mul k,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  simpa only [inner_add_left, real_inner_smul_left, mul_assoc,
+    intervalIntegral.integral_const_mul] using heq l (d l)
 
 /-- A DG equation tested in a left eigenmode of the spatial operator gives the scalar
 upwind form, with arbitrary scalar polynomial tests of degree less than `q`. -/
