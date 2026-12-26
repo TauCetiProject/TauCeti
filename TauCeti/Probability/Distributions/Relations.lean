@@ -5,12 +5,15 @@ Authors: Claude, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Quantile
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Independence.Lattice
 
 /-!
@@ -52,6 +55,11 @@ of `d` i.i.d. exponentials of rate `r` is exponential of rate `d * r`.
   for a common marginal law;
 * `ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_iid_le_exp` — the bound
   `exp (-(d * μ (x, ∞)))` on the probability that an iid maximum is at most `x`;
+* `ProbabilityTheory.iIndepFun.measureReal_setOf_max_le_le_exp_of_tail`,
+  `ProbabilityTheory.iIndepFun.log_card_div_mul_one_sub_exp_le_integral_max_of_tail` — for an
+  iid nonnegative family with exponential lower tail `c * exp (-(a * t)) ≤ μ (t, ∞)`, the
+  resulting bound on the maximum at every threshold, and the lower bound
+  `log d / a * (1 - exp (-c))` on its expectation;
 * `TauCeti.Probability.quantile_map_max_pi`, `TauCeti.Probability.quantile_map_min_pi`,
   `TauCeti.Probability.quantile_max_iid`, `TauCeti.Probability.quantile_min_iid` — lower quantiles
   of iid sample maxima and minima at interior probability levels, atoms included.
@@ -338,5 +346,46 @@ theorem measureReal_setOf_max_le_iid_le_exp (hindep : iIndepFun X P)
     rw [cdf_eq_real, ← compl_Ioi, measureReal_compl measurableSet_Ioi, probReal_univ]
   rw [measureReal_setOf_max_le_iid hindep hlaw x, mul_comm, ← neg_mul, Real.exp_mul_natCast]
   exact pow_le_pow_left₀ (cdf_nonneg μ x) (hcdf ▸ Real.one_sub_le_exp_neg _) _
+
+/-- The maximum of `d` independent identically distributed nonnegative real variables whose law
+`μ` exceeds each `s ≥ 0` with probability at least `c * exp (-(a * s))` is at most `t` with
+probability at most `exp (-(d * (c * exp (-(a * t)))))`. For `t < 0` the event is null. -/
+theorem measureReal_setOf_max_le_le_exp_of_tail (hindep : iIndepFun X P)
+    (hlaw : ∀ i, HasLaw (X i) μ P) (hX0 : ∀ i, 0 ≤ᵐ[P] X i) {a c : ℝ}
+    (htail : ∀ s, 0 ≤ s → c * Real.exp (-(a * s)) ≤ μ.real (Ioi s)) (t : ℝ) :
+    P.real {ω | (Finset.univ.sup' Finset.univ_nonempty fun i => X i ω) ≤ t} ≤
+      Real.exp (-(Fintype.card ι * (c * Real.exp (-(a * t))))) := by
+  rcases lt_or_ge t 0 with ht | ht
+  · -- Almost surely, a maximum of nonnegative values is not at most a negative `t`.
+    have hnull : P {ω | (Finset.univ.sup' Finset.univ_nonempty fun i => X i ω) ≤ t} = 0 :=
+      measure_eq_zero_iff_ae_notMem.2 <| (hX0 (Classical.arbitrary ι)).mono fun ω h hω ↦
+        (h.trans ((Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_univ _)).trans hω)).not_gt ht
+    rw [measureReal_def, hnull, ENNReal.toReal_zero]
+    positivity
+  exact (hindep.measureReal_setOf_max_le_iid_le_exp hlaw t).trans (by gcongr; exact htail t ht)
+
+/-- **Maxima under an exponential lower tail.** If `d` independent identically distributed
+nonnegative real variables have an integrable law `μ` that exceeds each `s ≥ 0` with probability
+at least `c * exp (-(a * s))`, with `a > 0`, then their expected maximum is at least
+`log d / a * (1 - exp (-c))`: Markov's inequality at the threshold `log d / a`. -/
+theorem log_card_div_mul_one_sub_exp_le_integral_max_of_tail (hindep : iIndepFun X P)
+    (hlaw : ∀ i, HasLaw (X i) μ P) (hX0 : ∀ i, 0 ≤ᵐ[P] X i) (hint : Integrable id μ)
+    {a c : ℝ} (ha : 0 < a) (htail : ∀ s, 0 ≤ s → c * Real.exp (-(a * s)) ≤ μ.real (Ioi s)) :
+    Real.log (Fintype.card ι) / a * (1 - Real.exp (-c)) ≤
+      ∫ ω, (Finset.univ.sup' Finset.univ_nonempty fun i => X i ω) ∂P := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+  -- At `t = log d / a` the exponent `d * (c * exp (-(a * t)))` is exactly `c`.
+  have hc : (Fintype.card ι : ℝ) * (c * Real.exp (-(a * (Real.log (Fintype.card ι) / a)))) =
+      c := by
+    rw [mul_div_cancel₀ _ ha.ne', Real.exp_neg, Real.exp_log hN]
+    field_simp
+  refine TauCeti.MeasureTheory.mul_one_sub_le_integral_of_measureReal_le
+    ((hX0 (Classical.arbitrary ι)).mono fun ω h ↦
+      h.trans (Finset.le_sup' (fun i ↦ X i ω) (Finset.mem_univ _)))
+    (integrable_finset_sup' Finset.univ_nonempty fun i _ ↦ (hlaw i).integrable hint)
+    (div_nonneg (Real.log_nonneg (by exact_mod_cast Fintype.card_pos)) ha.le) ?_
+  simpa only [hc] using
+    hindep.measureReal_setOf_max_le_le_exp_of_tail hlaw hX0 htail (Real.log (Fintype.card ι) / a)
 
 end ProbabilityTheory.iIndepFun

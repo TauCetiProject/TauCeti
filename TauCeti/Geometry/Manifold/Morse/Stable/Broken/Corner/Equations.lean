@@ -10,9 +10,9 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
 import TauCeti.Analysis.Calculus.ImplicitFunction.Parameter
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
-import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Crossing
 import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
+import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
 
 /-!
 # The gluing equations of a broken trajectory
@@ -22,7 +22,10 @@ adapted to `f`. A broken trajectory runs through critical points `x 0, …, x (n
 trajectories, its *pieces*, through points `m i` with `m i` between `x i` and `x (i + 1)`. This file
 writes the points of `M` near the `m i` that lie on one trajectory, or on a trajectory broken at
 some of the critical points `x 1, …, x n`, as the solutions of a system of equations that depends
-smoothly on `n` *gluing parameters*, and solves this system by the implicit function theorem.
+smoothly on `n` *gluing parameters*, and solves this system by the implicit function theorem. The
+system has a further parameter, a *value at the end* `v`, which is `0` for these trajectories. Other
+values allow the last piece to pass near `x (n + 1)` and leave it again, as for a half-trajectory
+that also breaks there.
 
 **The equations.** Choose Morse charts at the critical points in which `X` is linear, and follow
 the orbit of a point `l i` near `m i` forward for a fixed time into the chart at `x (i + 1)`, to a
@@ -37,14 +40,15 @@ parameter `τ j = e ^ (-t)`,
 
 At `τ j = 0` the same equations say that `l (j + 1)` lies on the unstable manifold of
 `x (j + 1)` and `l j` on its stable manifold: the trajectory breaks there. With the conditions that
-`l 0` comes from `x 0` and `l n` goes to `x (n + 1)`, these are the *gluing equations*
-(`TauCeti.MorseBoxChain.IsGlued`).
+`l 0` comes from `x 0` and that the coordinates of negative weight of `entry n (l n)` are those of
+the prescribed value `v`, these are the *gluing equations* (`TauCeti.MorseBoxChain.IsGlued`). For
+`v = 0` the last condition says that `l n` goes to `x (n + 1)`.
 
-**Their solutions.** The equations are smooth in `(τ, l)`, also across `τ = 0`. At `τ = 0` they
-decouple into one system for each piece, which says that `l i` lies on the unstable manifold of
-`x i` and on the stable manifold of `x (i + 1)`. Its derivative at `m i` is onto exactly because
-these manifolds are transverse, which is the Morse–Smale condition. By the implicit function
-theorem, the solutions with `f (l i) = f (m i)` are parametrised by `τ` and
+**Their solutions.** The equations are smooth in `(τ, v, l)`, also across `τ = 0`. At `τ = 0` and
+`v = 0` they decouple into one system for each piece, which says that `l i` lies on the unstable
+manifold of `x i` and on the stable manifold of `x (i + 1)`. Its derivative at `m i` is onto exactly
+because these manifolds are transverse, which is the Morse–Smale condition. By the implicit function
+theorem, the solutions with `f (l i) = f (m i)` are parametrised by `τ`, `v` and
 `ind (x 0) - ind (x (n + 1)) - 1 - n` further coordinates
 (`TauCeti.MorseBoxChain.exists_coordinates_isGlued`). All breaks are treated at once. Estimates on
 the passage near a critical point enter only to show that the unbroken trajectories near a broken
@@ -68,11 +72,13 @@ equations at all breaks together.
 * `TauCeti.IsAdaptedPseudoGradient.exists_morseBoxChain`: every broken trajectory has a chain of
   Morse boxes.
 * `TauCeti.MorseBoxChain.exists_coordinates_isGlued`: under the Morse–Smale condition, the
-  solutions of the gluing equations have the gluing parameters and finitely many further
-  coordinates as coordinates.
+  solutions of the gluing equations have the gluing parameters, the value at the end and finitely
+  many further coordinates as coordinates.
 * `TauCeti.MorseBoxChain.IsGlued.forall_exists_flow_eq` and
   `TauCeti.MorseBoxChain.eventually_exists_isGlued`: near the pieces, the solutions with positive
-  parameters are the points on one unbroken trajectory from `x 0` to `x (n + 1)`.
+  parameters are the points on one orbit that comes from `x 0`.
+* `TauCeti.MorseBoxChain.IsGlued.last_mem_stableSet`: for the value `0` at the end, this orbit goes
+  to `x (n + 1)`.
 * `TauCeti.MorseBoxChain.IsGlued.param_eq_zero_iff`: the parameter at a critical point vanishes
   exactly when the next piece comes from that critical point.
 * `TauCeti.MorseBoxChain.IsNear.isGlued_param_of_mem_closure`: limits of solutions with positive
@@ -174,10 +180,12 @@ noncomputable def fromAbove (τ : Fin n → ℝ) (l : Fin (n + 1) → M) :
   Fin.cases 0 fun j ↦ τ j • D.entry j.castSucc (l j.castSucc)
 
 /-- The coordinates from below in the gluing equations: at the piece `j`, the coordinates of the
-exit point of the next piece multiplied by the gluing parameter `τ j`, and `0` at the last piece. -/
-noncomputable def fromBelow (τ : Fin n → ℝ) (l : Fin (n + 1) → M) :
-    Fin (n + 1) → Fin (finrank ℝ E) → ℝ :=
-  Fin.lastCases 0 fun j ↦ τ j • D.exit j.succ (l j.succ)
+exit point of the next piece multiplied by the gluing parameter `τ j`, and at the last piece the
+coordinates of negative weight `v`, extended by `0`. -/
+noncomputable def fromBelow (τ : Fin n → ℝ) (v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)
+    (l : Fin (n + 1) → M) : Fin (n + 1) → Fin (finrank ℝ E) → ℝ :=
+  Fin.lastCases (fun k ↦ if hk : (D.φ (Fin.last n).succ).weight k = 1 then 0 else v ⟨k, hk⟩)
+    fun j ↦ τ j • D.exit j.succ (l j.succ)
 
 /-- **The gluing equations** for the points `l i` near the pieces of a broken trajectory, with
 gluing parameters `τ j` at the intermediate critical points: in the coordinates of positive weight
@@ -185,10 +193,17 @@ at the upper end of the piece `i`, the exit point of `l i` is `τ` times the ent
 above, and in the coordinates of negative weight at its lower end, the entry point of `l i` is `τ`
 times the exit point of the piece below. For `τ j = e ^ (-t)`, they say that the flow for time `t`
 takes the entry point of the piece `j` to the exit point of the next one. For `τ j = 0`, they say
-that these points lie on the stable and the unstable manifold of the critical point between. -/
-def IsGlued (τ : Fin n → ℝ) (l : Fin (n + 1) → M) : Prop :=
+that these points lie on the stable and the unstable manifold of the critical point between.
+
+There is no piece below the last one, and there the coordinates of negative weight of the entry
+point are prescribed by `v`, which has a value for each of these coordinates. For `v = 0` the last
+point lies on the stable manifold of the last critical point, as on a trajectory that ends there.
+The other values describe trajectories that pass near this critical point and leave it, as in a
+half-trajectory that continues below. -/
+def IsGlued (τ : Fin n → ℝ) (v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)
+    (l : Fin (n + 1) → M) : Prop :=
   ∀ i, (∀ k, (D.φ i.castSucc).weight k = 1 → D.exit i (l i) k = D.fromAbove τ l i k) ∧
-    ∀ k, ¬(D.φ i.succ).weight k = 1 → D.entry i (l i) k = D.fromBelow τ l i k
+    ∀ k, ¬(D.φ i.succ).weight k = 1 → D.entry i (l i) k = D.fromBelow τ v l i k
 
 /-- The entry point of the orbit of `y`, in the chart at the lower end of the piece `i`. -/
 theorem entry_apply (i : Fin (n + 1)) (y : M) :
@@ -206,10 +221,11 @@ theorem exit_succ_apply (j : Fin n) (y : M) :
       ((D.φ j.castSucc.succ).toChart (hX.flow (-D.b j.succ) y)) := (rfl)
 
 /-- The gluing equations, written out at each piece. -/
-theorem isGlued_iff {τ : Fin n → ℝ} {l : Fin (n + 1) → M} :
-    D.IsGlued τ l ↔
+theorem isGlued_iff {τ : Fin n → ℝ} {v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ}
+    {l : Fin (n + 1) → M} :
+    D.IsGlued τ v l ↔
       ∀ i, (∀ k, (D.φ i.castSucc).weight k = 1 → D.exit i (l i) k = D.fromAbove τ l i k) ∧
-        ∀ k, ¬(D.φ i.succ).weight k = 1 → D.entry i (l i) k = D.fromBelow τ l i k := .rfl
+        ∀ k, ¬(D.φ i.succ).weight k = 1 → D.entry i (l i) k = D.fromBelow τ v l i k := .rfl
 
 @[simp] theorem fromAbove_zero (τ : Fin n → ℝ) (l : Fin (n + 1) → M) :
     D.fromAbove τ l 0 = 0 := (rfl)
@@ -217,19 +233,50 @@ theorem isGlued_iff {τ : Fin n → ℝ} {l : Fin (n + 1) → M} :
 @[simp] theorem fromAbove_succ (τ : Fin n → ℝ) (l : Fin (n + 1) → M) (j : Fin n) :
     D.fromAbove τ l j.succ = τ j • D.entry j.castSucc (l j.castSucc) := (rfl)
 
-@[simp] theorem fromBelow_last (τ : Fin n → ℝ) (l : Fin (n + 1) → M) :
-    D.fromBelow τ l (Fin.last n) = 0 := by simp [fromBelow]
+@[simp] theorem fromBelow_last (τ : Fin n → ℝ)
+    (v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) (l : Fin (n + 1) → M) :
+    D.fromBelow τ v l (Fin.last n) =
+      fun k ↦ if hk : (D.φ (Fin.last n).succ).weight k = 1 then 0 else v ⟨k, hk⟩ := by
+  simp [fromBelow]
 
-@[simp] theorem fromBelow_castSucc (τ : Fin n → ℝ) (l : Fin (n + 1) → M) (j : Fin n) :
-    D.fromBelow τ l j.castSucc = τ j • D.exit j.succ (l j.succ) := by simp [fromBelow]
+@[simp] theorem fromBelow_castSucc (τ : Fin n → ℝ)
+    (v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) (l : Fin (n + 1) → M) (j : Fin n) :
+    D.fromBelow τ v l j.castSucc = τ j • D.exit j.succ (l j.succ) := by simp [fromBelow]
 
 @[simp] theorem fromAbove_zero_left (l : Fin (n + 1) → M) : D.fromAbove 0 l = 0 := by
   funext i
   refine Fin.cases (by simp) (fun j ↦ by simp) i
 
-@[simp] theorem fromBelow_zero_left (l : Fin (n + 1) → M) : D.fromBelow 0 l = 0 := by
+@[simp] theorem fromBelow_zero_zero (l : Fin (n + 1) → M) : D.fromBelow 0 0 l = 0 := by
   funext i
-  refine Fin.lastCases (by simp) (fun j ↦ by simp) i
+  refine Fin.lastCases (by ext; simp) (fun j ↦ by simp) i
+
+/-- The critical points along a chain decrease strictly in value. -/
+theorem strictAnti_apply : StrictAnti fun j ↦ f (D.x j) :=
+  hX.strictAnti_apply_of_chain D.ne D.mem
+
+/-- The point on a piece of a chain lies strictly between the ends of the piece in value. -/
+theorem apply_m_mem_Ioo (i : Fin (n + 1)) :
+    f (D.m i) ∈ Ioo (f (D.x i.succ)) (f (D.x i.castSucc)) :=
+  hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne i) (D.mem i)
+
+variable {D} in
+/-- **Critical points of a chain listed by an injective index map.** If a predicate `P` on the
+critical points of `f` holds exactly at the critical points `x (g j + 1)` of the chain, for an
+injective `g : Fin k → Fin (n + 1)`, then `j ↦ x (g j + 1)` is an equivalence from `Fin k` onto the
+critical points satisfying `P`. The critical points along a chain decrease strictly in value, so
+they are distinct. -/
+theorem exists_equiv_of_injective {k : ℕ} {g : Fin k → Fin (n + 1)} (hg : Injective g)
+    {P : criticalPoints 𝓘(ℝ, E) f → Prop} (hP : ∀ q, P q ↔ ∃ j, D.x (g j).succ = q) :
+    ∃ e : Fin k ≃ {q // P q}, ∀ j, D.x (g j).succ = (e j).val := by
+  have hcrit (j : Fin k) : D.x (g j).succ ∈ criticalPoints 𝓘(ℝ, E) f :=
+    hX.mem_criticalPoints_of_mem_stableSet (D.mem (g j)).2
+  refine ⟨Equiv.ofBijective (fun j ↦ ⟨⟨_, hcrit j⟩, (hP _).2 ⟨j, rfl⟩⟩)
+    ⟨fun j j' hjj' ↦ ?_, fun q ↦ ?_⟩, fun _ ↦ rfl⟩
+  · have : D.x (g j).succ = D.x (g j').succ := congrArg (fun q : {q // P q} ↦ (q.val : M)) hjj'
+    exact hg (Fin.succ_injective _ (D.strictAnti_apply.injective (congrArg f this)))
+  · obtain ⟨j, hj⟩ := (hP q).1 q.property
+    exact ⟨j, Subtype.ext (Subtype.ext hj)⟩
 
 /-- The space of values of the gluing equations at the piece `i`, together with its level. -/
 private abbrev Eqn (i : Fin (n + 1)) : Type :=
@@ -237,14 +284,16 @@ private abbrev Eqn (i : Fin (n + 1)) : Type :=
 
 /-- The defect of the points `l i` in the gluing equations, together with the differences of the
 levels of `l i` and `m i`. -/
-private noncomputable def defect (τ : Fin n → ℝ) (l : Fin (n + 1) → M) (i : Fin (n + 1)) :
+private noncomputable def defect (τ : Fin n → ℝ)
+    (v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) (l : Fin (n + 1) → M) (i : Fin (n + 1)) :
     D.Eqn i :=
   (fun k ↦ D.exit i (l i) k - D.fromAbove τ l i k,
-    fun k ↦ D.entry i (l i) k - D.fromBelow τ l i k, f (l i) - f (D.m i))
+    fun k ↦ D.entry i (l i) k - D.fromBelow τ v l i k, f (l i) - f (D.m i))
 
 /-- The defect vanishes on the solutions of the gluing equations on the levels of the `m i`. -/
-private theorem defect_eq_zero_iff {τ : Fin n → ℝ} {l : Fin (n + 1) → M} :
-    D.defect τ l = 0 ↔ D.IsGlued τ l ∧ ∀ i, f (l i) = f (D.m i) := by
+private theorem defect_eq_zero_iff {τ : Fin n → ℝ}
+    {v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ} {l : Fin (n + 1) → M} :
+    D.defect τ v l = 0 ↔ D.IsGlued τ v l ∧ ∀ i, f (l i) = f (D.m i) := by
   simp only [funext_iff, defect, IsGlued, Prod.ext_iff, Pi.zero_apply, Prod.fst_zero,
     Prod.snd_zero, sub_eq_zero, Subtype.forall, forall_and, and_assoc]
 
@@ -270,12 +319,14 @@ private theorem exit_m_eq_zero (i : Fin (n + 1)) {k : Fin (finrank ℝ E)}
   (D.mem_unstableSet_iff _ _ (D.flow_neg_b_mem_source i) (D.norm_b_lt i)).1
     ((Flow.apply_mem_unstableSet_iff _ _).2 (D.mem i).1) k hk
 
-/-- The points of the broken trajectory solve the gluing equations at the parameters `0`. -/
-theorem isGlued_zero : D.IsGlued 0 D.m := fun i ↦
+/-- The points of the broken trajectory solve the gluing equations at the parameters `0`, with the
+value `0` at the end. -/
+theorem isGlued_zero : D.IsGlued 0 0 D.m := fun i ↦
   ⟨fun k hk ↦ by simp [D.exit_m_eq_zero i hk], fun k hk ↦ by simp [D.entry_m_eq_zero i hk]⟩
 
 /-- **The dimension count.** The solutions of the gluing equations on the levels of the `m i`, for
-fixed gluing parameters, have dimension `ind (x 0) - ind (x (n + 1)) - 1 - n`. -/
+fixed gluing parameters and a fixed value at the end, have dimension
+`ind (x 0) - ind (x (n + 1)) - 1 - n`. -/
 private theorem finrank_eq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (hF : finrank ℝ F + n + 1 + manifoldMorseIndex 𝓘(ℝ, E) f (D.x (Fin.last (n + 1))) =
       manifoldMorseIndex 𝓘(ℝ, E) f (D.x 0)) :
@@ -436,6 +487,9 @@ private theorem exists_mvfderiv_eq (hf : IsMorse 𝓘(ℝ, E) f) (h : hX.IsMorse
 
 /-! ### The implicit function theorem -/
 
+/-- The parameters of the gluing equations: the gluing parameters, and the value at the end. -/
+private abbrev Param : Type := (Fin n → ℝ) × ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)
+
 /-- The product of the preferred charts at the points `m i`. -/
 private noncomputable def chart : OpenPartialHomeomorph (Fin (n + 1) → M) (Fin (n + 1) → E) :=
   OpenPartialHomeomorph.pi fun i ↦ chartAt E (D.m i)
@@ -445,27 +499,29 @@ private theorem m_mem_chart_source : D.m ∈ D.chart.source := fun i _ ↦ mem_c
 /-- A map read at one of the points in the preferred charts is `C¹`. -/
 private theorem contDiffAt_comp_chart_symm {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {i : Fin (n + 1)} {g : M → F} (hg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, F) 1 g (D.m i)) :
-    ContDiffAt ℝ 1 (fun q : (Fin n → ℝ) × (Fin (n + 1) → E) ↦ g (D.chart.symm q.2 i))
+    ContDiffAt ℝ 1 (fun q : D.Param × (Fin (n + 1) → E) ↦ g (D.chart.symm q.2 i))
       (0, D.chart D.m) :=
   ContDiffAt.comp (g := g ∘ (chartAt E (D.m i)).symm)
-    (f := fun q : (Fin n → ℝ) × (Fin (n + 1) → E) ↦ q.2 i) (0, D.chart D.m)
+    (f := fun q : D.Param × (Fin (n + 1) → E) ↦ q.2 i) (0, D.chart D.m)
     hg.contDiffAt_comp_chartAt_symm (by fun_prop)
 
 private theorem contDiffAt_defect (hf : IsMorse 𝓘(ℝ, E) f) :
-    ContDiffAt ℝ 1 (fun q : (Fin n → ℝ) × (Fin (n + 1) → E) ↦ D.defect q.1 (D.chart.symm q.2))
-      (0, D.chart D.m) := by
-  have hτ (j : Fin n) : ContDiffAt ℝ 1 (fun q : (Fin n → ℝ) × (Fin (n + 1) → E) ↦ q.1 j)
+    ContDiffAt ℝ 1 (fun q : D.Param × (Fin (n + 1) → E) ↦
+      D.defect q.1.1 q.1.2 (D.chart.symm q.2)) (0, D.chart D.m) := by
+  have hτ (j : Fin n) : ContDiffAt ℝ 1 (fun q : D.Param × (Fin (n + 1) → E) ↦ q.1.1 j)
       (0, D.chart D.m) := by fun_prop
-  have hA (i) : ContDiffAt ℝ 1 (fun q : (Fin n → ℝ) × (Fin (n + 1) → E) ↦
-      D.fromAbove q.1 (D.chart.symm q.2) i) (0, D.chart D.m) := by
+  have hA (i) : ContDiffAt ℝ 1 (fun q : D.Param × (Fin (n + 1) → E) ↦
+      D.fromAbove q.1.1 (D.chart.symm q.2) i) (0, D.chart D.m) := by
     refine Fin.cases ?_ (fun j ↦ ?_) i
     · simpa using contDiffAt_const
     · simp only [fromAbove_succ]
       exact (hτ j).smul (D.contDiffAt_comp_chart_symm (D.contMDiffAt_entry j.castSucc))
-  have hB (i) : ContDiffAt ℝ 1 (fun q : (Fin n → ℝ) × (Fin (n + 1) → E) ↦
-      D.fromBelow q.1 (D.chart.symm q.2) i) (0, D.chart D.m) := by
+  have hB (i) : ContDiffAt ℝ 1 (fun q : D.Param × (Fin (n + 1) → E) ↦
+      D.fromBelow q.1.1 q.1.2 (D.chart.symm q.2) i) (0, D.chart D.m) := by
     refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · simpa using contDiffAt_const
+    · refine contDiffAt_pi.2 fun k ↦ ?_
+      by_cases hk : (D.φ (Fin.last n).succ).weight k = 1 <;>
+        simp only [fromBelow_last, hk, ↓reduceDIte] <;> fun_prop
     · simp only [fromBelow_castSucc]
       exact (hτ j).smul (D.contDiffAt_comp_chart_symm (D.contMDiffAt_exit j.succ))
   refine contDiffAt_pi.2 fun i ↦ (contDiffAt_pi.2 fun k ↦ ?_).prodMk
@@ -477,29 +533,30 @@ private theorem contDiffAt_defect (hf : IsMorse 𝓘(ℝ, E) f) :
   · exact (D.contDiffAt_comp_chart_symm ((hf.contMDiff.of_le (by simp)).contMDiffAt)).sub
       contDiffAt_const
 
-/-- **The gluing equations as coordinates.** Under the Morse–Smale condition, the gluing parameters
-and the defect in the gluing equations are the first components of a chart of
-`(Fin n → ℝ) × (Fin (n + 1) → E)` at the broken trajectory. At the parameters `0` the equations
-decouple into those of the pieces, whose derivatives are onto. -/
+/-- **The gluing equations as coordinates.** Under the Morse–Smale condition, the parameters
+and the defect in the gluing equations are the first components of a chart of the product of the
+space of parameters with `Fin (n + 1) → E` at the broken trajectory. At the parameters `0` the
+equations decouple into those of the pieces, whose derivatives are onto. -/
 private theorem exists_openPartialHomeomorph (hf : IsMorse 𝓘(ℝ, E) f)
     (h : hX.IsMorseSmale) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F]
     (hF : finrank ℝ F + n + 1 + manifoldMorseIndex 𝓘(ℝ, E) f (D.x (Fin.last (n + 1))) =
       manifoldMorseIndex 𝓘(ℝ, E) f (D.x 0)) :
-    ∃ Ψ : OpenPartialHomeomorph ((Fin n → ℝ) × (Fin (n + 1) → E))
-        (((Fin n → ℝ) × ∀ i, D.Eqn i) × F),
+    ∃ Ψ : OpenPartialHomeomorph (D.Param × (Fin (n + 1) → E))
+        ((D.Param × ∀ i, D.Eqn i) × F),
       (0, D.chart D.m) ∈ Ψ.source ∧ Ψ (0, D.chart D.m) = 0 ∧
-        ∀ q, (Ψ q).1 = (q.1, D.defect q.1 (D.chart.symm q.2)) := by
+        ∀ q, (Ψ q).1 = (q.1, D.defect q.1.1 q.1.2 (D.chart.symm q.2)) := by
   have hG := D.contDiffAt_defect hf
   have hd := (hG.differentiableAt one_ne_zero).hasFDerivAt
   have hbase : D.chart.symm (D.chart D.m) = D.m := D.chart.left_inv D.m_mem_chart_source
-  have h0 : D.defect 0 D.m = 0 := D.defect_eq_zero_iff.2 ⟨D.isGlued_zero, fun _ ↦ rfl⟩
-  have hsurj : Surjective fun e ↦ fderiv ℝ (fun q : (Fin n → ℝ) × (Fin (n + 1) → E) ↦
-      D.defect q.1 (D.chart.symm q.2)) (0, D.chart D.m) (0, e) := by
+  have h0 : D.defect 0 0 D.m = 0 := D.defect_eq_zero_iff.2 ⟨D.isGlued_zero, fun _ ↦ rfl⟩
+  have hsurj : Surjective fun e ↦ fderiv ℝ (fun q : D.Param × (Fin (n + 1) → E) ↦
+      D.defect q.1.1 q.1.2 (D.chart.symm q.2)) (0, D.chart D.m) (0, e) := by
     intro z
     choose v hv₁ hv₂ hv₃ using fun i ↦ D.exists_mvfderiv_eq hf h i (z i)
     -- At gluing parameters `0` the equations decouple into those of the pieces.
-    have hin := hd.comp (D.chart D.m) (hasFDerivAt_prodMk_right (0 : Fin n → ℝ) (D.chart D.m))
+    have hin := hd.comp (D.chart D.m)
+      (hasFDerivAt_prodMk_right (0 : D.Param) (D.chart D.m))
     refine ⟨v, funext fun i ↦ ?_⟩
     have hder {F' : Type} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {g : M → F'} :
         fderiv ℝ (g ∘ (chartAt E (D.m i)).symm) (chartAt E (D.m i) (D.m i)) (v i) =
@@ -530,13 +587,13 @@ private theorem exists_openPartialHomeomorph (hf : IsMorse 𝓘(ℝ, E) f)
     · exact hder.trans (hv₃ i)
   obtain ⟨Ψ, hΨ, hΨ0, hΨ1⟩ := (hG.hasStrictFDerivAt hd one_ne_zero)
     |>.exists_openPartialHomeomorph_fst_prodMk (F := F) hsurj (D.finrank_eq hF)
-  exact ⟨Ψ, hΨ, by rw [hΨ0]; simp only [hbase, h0]; rfl, hΨ1⟩
+  exact ⟨Ψ, hΨ, by rw [hΨ0]; exact Prod.ext (Prod.ext rfl ((congrArg _ hbase).trans h0)) rfl, hΨ1⟩
 
 /-! ### Solutions with positive parameters are unbroken trajectories -/
 
 /-- Some coordinate of positive weight of an entry point of the broken trajectory does not vanish:
 otherwise the piece would pass through the critical point. -/
-private theorem exists_entry_ne_zero (i : Fin (n + 1)) :
+theorem exists_entry_ne_zero (i : Fin (n + 1)) :
     ∃ k, (D.φ i.succ).weight k = 1 ∧ D.entry i (D.m i) k ≠ 0 := by
   by_contra! hall
   have h0 : D.entry i (D.m i) = 0 := funext fun k ↦ by
@@ -652,152 +709,110 @@ theorem IsNear.mem_stableSet_iff {l : Fin (n + 1) → M} (hl : D.IsNear l) (i : 
 
 /-- If the points `l i` solve the gluing equations with a positive parameter at a critical point,
 then the points above and below that critical point lie on one orbit. -/
-private theorem IsGlued.exists_flow_eq {τ : Fin n → ℝ} {l : Fin (n + 1) → M} (h : D.IsGlued τ l)
-    (hl : D.IsNear l) {j : Fin n} (hτ : 0 < τ j) :
-    ∃ T, hX.flow T (l j.castSucc) = l j.succ := by
-  have hin : (D.φ j.castSucc.succ).linearFlow (-Real.log (τ j))
-      (D.entry j.castSucc (l j.castSucc)) = D.exit j.succ (l j.succ) := by
-    funext k
-    rcases (D.φ j.castSucc.succ).weight_eq_neg_one_or_eq_one k with hk | hk
-    · have := (h j.castSucc).2 k (by rw [hk]; norm_num)
-      rw [(D.φ j.castSucc.succ).linearFlow_of_weight_eq_neg_one hk, this, fromBelow_castSucc,
-        Pi.smul_apply, smul_eq_mul, Real.exp_neg, Real.exp_log hτ, inv_mul_cancel_left₀ hτ.ne']
-    · have := (h j.succ).1 k (by rw [← Fin.succ_castSucc]; exact hk)
-      rw [(D.φ j.castSucc.succ).linearFlow_of_weight_eq_one hk, this, fromAbove_succ,
-        Pi.smul_apply, smul_eq_mul, neg_neg, Real.exp_log hτ]
-  have := hX.flow_eq_of_linearFlow_eq (D.φ j.castSucc.succ) (D.linear _) (D.mem_target _)
-    (hl.entry_mem _) (hl.norm_entry_lt _) (hl.exit_mem j.succ) (hl.norm_exit_lt j.succ) hin
-  refine ⟨D.b j.succ + (-Real.log (τ j) + D.a j.castSucc), ?_⟩
-  rw [Flow.map_add, Flow.map_add, this, ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply]
+private theorem IsGlued.exists_flow_eq {τ : Fin n → ℝ}
+    {v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ}
+    {l : Fin (n + 1) → M} (h : D.IsGlued τ v l) (hl : D.IsNear l) {j : Fin n} (hτ : 0 < τ j) :
+    ∃ T, hX.flow T (l j.castSucc) = l j.succ :=
+  IsAdaptedPseudoGradient.exists_flow_eq_of_forall_coord_eq (D.linear j.castSucc.succ)
+    (D.mem_target _) hτ (hl.entry_mem _) (hl.norm_entry_lt _) (hl.exit_mem j.succ)
+    (hl.norm_exit_lt j.succ)
+    (fun k hk ↦ ((h j.succ).1 k (by rw [← Fin.succ_castSucc]; exact hk)).trans (by simp [entry]))
+    fun k hk ↦ ((h j.castSucc).2 k hk).trans
+      (by rw [fromBelow_castSucc, Pi.smul_apply, smul_eq_mul, D.exit_succ_apply])
 
-/-- **Solutions of the gluing equations with positive parameters lie on one trajectory** from the
-first critical point to the last. -/
-theorem IsGlued.forall_exists_flow_eq {τ : Fin n → ℝ} {l : Fin (n + 1) → M} (h : D.IsGlued τ l)
-    (hl : D.IsNear l) (hτ : ∀ j, 0 < τ j) :
-    l 0 ∈ hX.flow.unstableSet (D.x 0) ∩ hX.flow.stableSet (D.x (Fin.last (n + 1))) ∧
-      ∀ i, ∃ T, hX.flow T (l 0) = l i := by
-  have horb (i) : ∃ T, hX.flow T (l 0) = l i := by
-    induction i using Fin.induction with
-    | zero => exact ⟨0, Flow.map_zero_apply _ _⟩
-    | succ j ih =>
-      obtain ⟨T, hT⟩ := ih
-      obtain ⟨S, hS⟩ := h.exists_flow_eq hl (hτ j)
-      exact ⟨S + T, by rw [Flow.map_add, hT, hS]⟩
-  refine ⟨⟨(hl.mem_unstableSet_iff 0).2 fun k hk ↦ by simpa using (h 0).1 k hk, ?_⟩, horb⟩
-  obtain ⟨T, hT⟩ := horb (Fin.last n)
-  refine (Flow.apply_mem_stableSet_iff _ T).1 (hT ▸ (hl.mem_stableSet_iff (Fin.last n)).2
-    fun k hk ↦ by simpa using (h (Fin.last n)).2 k hk)
+/-- **Solutions of the gluing equations with positive parameters lie on one orbit**, which comes
+from the first critical point. -/
+theorem IsGlued.forall_exists_flow_eq {τ : Fin n → ℝ}
+    {v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ}
+    {l : Fin (n + 1) → M} (h : D.IsGlued τ v l) (hl : D.IsNear l) (hτ : ∀ j, 0 < τ j) :
+    l 0 ∈ hX.flow.unstableSet (D.x 0) ∧ ∀ i, ∃ T, hX.flow T (l 0) = l i := by
+  refine ⟨(hl.mem_unstableSet_iff 0).2 fun k hk ↦ by simpa using (h 0).1 k hk, fun i ↦ ?_⟩
+  induction i using Fin.induction with
+  | zero => exact ⟨0, Flow.map_zero_apply _ _⟩
+  | succ j ih =>
+    obtain ⟨T, hT⟩ := ih
+    obtain ⟨S, hS⟩ := h.exists_flow_eq hl (hτ j)
+    exact ⟨S + T, by rw [Flow.map_add, hT, hS]⟩
 
-/-- **Trajectories near a broken one solve the gluing equations at each break they pass by.** Near
-the points `m i`, if the points `l j` and `l (j + 1)` lie on one orbit, they solve the gluing
-equations at the critical point between them, with parameter `e ^ (-t)` for the time `t` that the
-orbit spends in the box there. -/
-private theorem eventually_exists_pos (D : MorseBoxChain hX n) (hf : IsMorse 𝓘(ℝ, E) f)
-    (j : Fin n) :
-    ∀ᶠ l in 𝓝 D.m, (∃ T, hX.flow T (l j.castSucc) = l j.succ) → ∃ τ > 0,
-      (∀ k, (D.φ j.succ.castSucc).weight k = 1 →
-        D.exit j.succ (l j.succ) k = τ * D.entry j.castSucc (l j.castSucc) k) ∧
-      ∀ k, ¬(D.φ j.castSucc.succ).weight k = 1 →
-        D.entry j.castSucc (l j.castSucc) k = τ * D.exit j.succ (l j.succ) k := by
-  refine eventually_inf_principal
-    (s := {l : Fin (n + 1) → M | ∃ T, hX.flow T (l j.castSucc) = l j.succ}).1 ?_
-  set 𝓕 := 𝓝 D.m ⊓ 𝓟 {l | ∃ T, hX.flow T (l j.castSucc) = l j.succ}
-  have hle : 𝓕 ≤ 𝓝 D.m := inf_le_left
-  obtain ⟨T, hT⟩ : ∃ T : (Fin (n + 1) → M) → ℝ,
-      ∀ᶠ l in 𝓕, hX.flow (T l) (l j.castSucc) = l j.succ :=
-    skolem.1 (mem_inf_of_right (mem_principal_self _))
-  have hy : Tendsto (fun l : Fin (n + 1) → M ↦ l j.castSucc) 𝓕 (𝓝 (D.m j.castSucc)) :=
-    ((continuous_apply _).tendsto _).mono_left hle
-  have hz' : Tendsto (fun l : Fin (n + 1) → M ↦ l j.succ) 𝓕 (𝓝 (D.m j.succ)) :=
-    ((continuous_apply _).tendsto _).mono_left hle
-  have hz : Tendsto (fun l ↦ hX.flow (T l) (l j.castSucc)) 𝓕 (𝓝 (D.m j.succ)) :=
-    hz'.congr' (hT.mono fun _ h ↦ h.symm)
-  -- The passage times through the box tend to `+∞`, as the two pieces are separated by the
-  -- critical level between them.
-  have hlt : f (D.m j.succ) < f (D.m j.castSucc) :=
-    (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne j.succ) (D.mem j.succ)).2.trans
-      (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (D.ne j.castSucc) (D.mem j.castSucc)).1
-  have hTtop := hX.tendsto_atTop_of_tendsto_flow_of_mem_stableSet (D.mem j.castSucc).2
-    (D.mem j.succ).1 hlt hy hz
-  -- The orbits stay in the chart between the two faces of the box, and are linear there.
-  have hcross := hX.eventually_forall_linearFlow_mem_target_of_broken (D.linear j.castSucc.succ) hf
-    (D.mem j.castSucc).2 (D.a_mem j.castSucc) (D.mem j.succ).1 (D.b_mem j.succ) hy hz
-  filter_upwards [hcross, hT, hTtop.eventually (eventually_ge_atTop (D.a j.castSucc + D.b j.succ)),
-    hle D.isNear_m.eventually] with l hc hTl hlong hnear
-  have hlong : 0 ≤ T l - D.a j.castSucc - D.b j.succ := by linarith
-  have hcoord := hX.coord_toChart_flow_add (D.linear j.castSucc.succ) (hnear.entry_mem j.castSucc)
-    (s := T l - D.a j.castSucc - D.b j.succ) (fun t ht ↦ hc t (by rwa [uIcc_of_le hlong] at ht))
-  rw [show T l - D.a j.castSucc - D.b j.succ + D.a j.castSucc = -D.b j.succ + T l by ring,
-    Flow.map_add, hTl, ← D.exit_succ_apply, ← D.entry_apply] at hcoord
-  refine ⟨Real.exp (-(T l - D.a j.castSucc - D.b j.succ)), Real.exp_pos _, fun k hk ↦ ?_,
-    fun k hk ↦ ?_⟩
-  · rw [hcoord, (D.φ j.castSucc.succ).linearFlow_of_weight_eq_one hk]
-  · have hk' := ((D.φ j.castSucc.succ).weight_eq_neg_one_or_eq_one k).resolve_right hk
-    rw [hcoord, (D.φ j.castSucc.succ).linearFlow_of_weight_eq_neg_one hk', ← mul_assoc,
-      ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
+/-- The last point of a solution of the gluing equations with the value `0` at the end lies on the
+stable manifold of the last critical point. -/
+theorem IsGlued.last_mem_stableSet {τ : Fin n → ℝ} {l : Fin (n + 1) → M} (h : D.IsGlued τ 0 l)
+    (hl : D.IsNear l) : l (Fin.last n) ∈ hX.flow.stableSet (D.x (Fin.last (n + 1))) :=
+  (hl.mem_stableSet_iff (Fin.last n)).2 fun k hk ↦ by simpa using (h (Fin.last n)).2 k hk
 
-/-- **Unbroken trajectories near a broken one solve the gluing equations** with positive
-parameters. -/
+/-- **Points on one orbit near a broken trajectory solve the gluing equations** with positive
+parameters, if the orbit comes from the first critical point `D.x 0`, for every `v` with the
+coordinates of negative weight of the last entry point. -/
 theorem eventually_exists_isGlued (D : MorseBoxChain hX n) (hf : IsMorse 𝓘(ℝ, E) f) :
-    ∀ᶠ l in 𝓝 D.m,
-      l 0 ∈ hX.flow.unstableSet (D.x 0) ∩ hX.flow.stableSet (D.x (Fin.last (n + 1))) →
-      (∀ i, ∃ T, hX.flow T (l 0) = l i) → ∃ τ, (∀ j, 0 < τ j) ∧ D.IsGlued τ l := by
-  filter_upwards [eventually_all.2 fun j ↦ D.eventually_exists_pos hf j, D.isNear_m.eventually]
-    with l hl hnear h0 horb
+    ∀ᶠ l in 𝓝 D.m, l 0 ∈ hX.flow.unstableSet (D.x 0) → (∀ i, ∃ T, hX.flow T (l 0) = l i) →
+      ∃ τ, (∀ j, 0 < τ j) ∧ ∀ v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ,
+        (∀ k, D.entry (Fin.last n) (l (Fin.last n)) k.val = v k) → D.IsGlued τ v l := by
+  have hpair (j : Fin n) := (((continuous_apply j.castSucc).prodMk
+      (continuous_apply (A := fun _ ↦ M) j.succ)).tendsto D.m).eventually
+    (IsAdaptedPseudoGradient.eventually_exists_pos_forall_coord_eq (D.linear j.castSucc.succ) hf
+      (D.mem j.castSucc).2 (D.a_mem j.castSucc) (D.mem j.succ).1 (D.b_mem j.succ)
+      ((D.apply_m_mem_Ioo j.succ).2.trans (D.apply_m_mem_Ioo j.castSucc).1))
+  filter_upwards [eventually_all.2 hpair, D.isNear_m.eventually] with l hl hnear h0 horb
   have hsucc (j : Fin n) : ∃ T, hX.flow T (l j.castSucc) = l j.succ := by
     obtain ⟨T, hT⟩ := horb j.castSucc
     obtain ⟨S, hS⟩ := horb j.succ
     exact ⟨S - T, by rw [← hT, ← Flow.map_add, sub_add_cancel, hS]⟩
   choose τ hτ hexit hentry using fun j ↦ hl j (hsucc j)
-  refine ⟨τ, hτ, fun i ↦ ⟨?_, ?_⟩⟩
+  refine ⟨τ, hτ, fun v hv i ↦ ⟨?_, ?_⟩⟩
   · refine Fin.cases ?_ (fun j ↦ ?_) i
-    · exact fun k hk ↦ by simpa using (hnear.mem_unstableSet_iff 0).1 h0.1 k hk
-    · exact fun k hk ↦ by simpa using hexit j k hk
+    · exact fun k hk ↦ by simpa using (hnear.mem_unstableSet_iff 0).1 h0 k hk
+    · exact fun k hk ↦ (hexit j k hk).trans (by simp [entry])
   · refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · obtain ⟨T, hT⟩ := horb (Fin.last n)
-      have : l (Fin.last n) ∈ hX.flow.stableSet (D.x (Fin.last n).succ) :=
-        hT ▸ (Flow.apply_mem_stableSet_iff _ T).2 h0.2
-      exact fun k hk ↦ by simpa using (hnear.mem_stableSet_iff (Fin.last n)).1 this k hk
-    · exact fun k hk ↦ by simpa using hentry j k hk
+    · exact fun k hk ↦ by simpa only [fromBelow_last, hk, ↓reduceDIte] using hv ⟨k, hk⟩
+    · exact fun k hk ↦ (hentry j k hk).trans
+        (by rw [fromBelow_castSucc, Pi.smul_apply, smul_eq_mul, D.exit_succ_apply])
 
 /-! ### The gluing parameters of solutions -/
 
 /-- A solution of the gluing equations near the pieces determines its parameters. -/
-theorem IsGlued.param_eq {τ : Fin n → ℝ} {l : Fin (n + 1) → M} (h : D.IsGlued τ l)
-    (hl : D.IsNear l) : D.param l = τ := funext fun j ↦ by
+theorem IsGlued.param_eq {τ : Fin n → ℝ}
+    {v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ} {l : Fin (n + 1) → M}
+    (h : D.IsGlued τ v l) (hl : D.IsNear l) : D.param l = τ := funext fun j ↦ by
   have := (h j.succ).1 _ (D.weight_coordIndex j)
   rw [fromAbove_succ, Pi.smul_apply, smul_eq_mul] at this
   rw [param, this, mul_div_cancel_right₀ _ (hl.entry_coordIndex_ne_zero j)]
 
-/-- **Limits of unbroken trajectories solve the gluing equations** with nonnegative parameters. -/
-theorem IsNear.isGlued_param_of_mem_closure {l : Fin (n + 1) → M} (hl : D.IsNear l)
-    (hcl : l ∈ closure {l | ∃ τ, (∀ j, 0 < τ j) ∧ D.IsGlued τ l}) :
-    (∀ j, 0 ≤ D.param l j) ∧ D.IsGlued (D.param l) l := by
+/-- **Limits of solutions of the gluing equations with positive parameters** are solutions with
+nonnegative parameters. -/
+theorem IsNear.isGlued_param_of_mem_closure
+    {v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ} {l : Fin (n + 1) → M} (hl : D.IsNear l)
+    (hcl : (v, l) ∈
+      closure {p : ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) × (Fin (n + 1) → M) |
+        ∃ τ, (∀ j, 0 < τ j) ∧ D.IsGlued τ p.1 p.2}) :
+    (∀ j, 0 ≤ D.param l j) ∧ D.IsGlued (D.param l) v l := by
   have := mem_closure_iff_nhdsWithin_neBot.1 hcl
-  set 𝓕 := 𝓝[{l | ∃ τ, (∀ j, 0 < τ j) ∧ D.IsGlued τ l}] l
-  have hle : 𝓕 ≤ 𝓝 l := nhdsWithin_le_nhds
-  have hev : ∀ᶠ l' in 𝓕, (∀ j, 0 < D.param l' j) ∧ D.IsGlued (D.param l') l' := by
-    filter_upwards [self_mem_nhdsWithin, hle hl.eventually] with l' ⟨τ, hτ, hg⟩ hn
+  set 𝓕 := 𝓝[{p : ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) × (Fin (n + 1) → M) |
+    ∃ τ, (∀ j, 0 < τ j) ∧ D.IsGlued τ p.1 p.2}] (v, l)
+  have hv : Tendsto Prod.fst 𝓕 (𝓝 v) := (continuous_fst.tendsto _).mono_left nhdsWithin_le_nhds
+  have hle : Tendsto Prod.snd 𝓕 (𝓝 l) := (continuous_snd.tendsto _).mono_left nhdsWithin_le_nhds
+  have hev : ∀ᶠ p in 𝓕, (∀ j, 0 < D.param p.2 j) ∧ D.IsGlued (D.param p.2) p.1 p.2 := by
+    filter_upwards [self_mem_nhdsWithin, hle.eventually hl.eventually] with p ⟨τ, hτ, hg⟩ hn
     rw [hg.param_eq hn]
     exact ⟨hτ, hg⟩
-  have hp (j) := (continuousAt_pi.1 hl.continuousAt_param j).tendsto.mono_left hle
-  have hen (i k) := (continuousAt_pi.1 (hl.continuousAt_entry i) k).tendsto.mono_left hle
-  have hex (i k) := (continuousAt_pi.1 (hl.continuousAt_exit i) k).tendsto.mono_left hle
-  refine ⟨fun j ↦ ge_of_tendsto (hp j) (hev.mono fun l' h ↦ (h.1 j).le), fun i ↦
+  have hp (j) := (continuousAt_pi.1 hl.continuousAt_param j).tendsto.comp hle
+  have hen (i k) := (continuousAt_pi.1 (hl.continuousAt_entry i) k).tendsto.comp hle
+  have hex (i k) := (continuousAt_pi.1 (hl.continuousAt_exit i) k).tendsto.comp hle
+  refine ⟨fun j ↦ ge_of_tendsto (hp j) (hev.mono fun p h ↦ (h.1 j).le), fun i ↦
     ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩⟩
-  · refine tendsto_nhds_unique_of_eventuallyEq (hex i k) ?_ (hev.mono fun l' h ↦ (h.2 i).1 k hk)
+  · refine tendsto_nhds_unique_of_eventuallyEq (hex i k) ?_ (hev.mono fun p h ↦ (h.2 i).1 k hk)
     refine Fin.cases ?_ (fun j ↦ ?_) i
     · simp
     · simpa using (hp j).mul (hen j.castSucc k)
-  · refine tendsto_nhds_unique_of_eventuallyEq (hen i k) ?_ (hev.mono fun l' h ↦ (h.2 i).2 k hk)
-    refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · simp
-    · simpa using (hp j).mul (hex j.succ k)
+  · refine tendsto_nhds_unique_of_eventuallyEq (hen i k) ?_ (hev.mono fun p h ↦ (h.2 i).2 k hk)
+    induction i using Fin.lastCases with
+    | last => simpa only [fromBelow_last, hk, ↓reduceDIte] using tendsto_pi_nhds.1 hv ⟨k, hk⟩
+    | cast j => simpa using (hp j).mul (hex j.succ k)
 
 /-- **The parameter vanishes at the breaks**: the parameter of a solution at a critical point
 vanishes exactly when the next point lies on the unstable manifold of that critical point. -/
-theorem IsGlued.param_eq_zero_iff {τ : Fin n → ℝ} {l : Fin (n + 1) → M} (h : D.IsGlued τ l)
-    (hl : D.IsNear l) (j : Fin n) :
+theorem IsGlued.param_eq_zero_iff {τ : Fin n → ℝ}
+    {v : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ}
+    {l : Fin (n + 1) → M} (h : D.IsGlued τ v l) (hl : D.IsNear l) (j : Fin n) :
     τ j = 0 ↔ l j.succ ∈ hX.flow.unstableSet (D.x j.succ.castSucc) := by
   rw [hl.mem_unstableSet_iff]
   refine ⟨fun h0 k hk ↦ by simp [(h j.succ).1 k hk, h0], fun h0 ↦ ?_⟩
@@ -806,19 +821,21 @@ theorem IsGlued.param_eq_zero_iff {τ : Fin n → ℝ} {l : Fin (n + 1) → M} (
   exact (mul_eq_zero.1 this).resolve_right (hl.entry_coordIndex_ne_zero j)
 
 /-- **Solving the gluing equations.** The chart of
-`TauCeti.MorseBoxChain.exists_openPartialHomeomorph` gives, for each small gluing parameter and
-small `v : F`, a solution of the gluing equations whose last coordinate in the chart is `v`. -/
+`TauCeti.MorseBoxChain.exists_openPartialHomeomorph` gives, for all small parameters and each
+small `s.2 : F`, a solution of the gluing equations whose last coordinate in the chart is `s.2`. -/
 private theorem exists_tendsto_isGlued (D : MorseBoxChain hX n) {F : Type*} [NormedAddCommGroup F]
-    (Ψ : OpenPartialHomeomorph ((Fin n → ℝ) × (Fin (n + 1) → E))
-      (((Fin n → ℝ) × ∀ i, D.Eqn i) × F))
+    (Ψ : OpenPartialHomeomorph (D.Param × (Fin (n + 1) → E))
+      ((D.Param × ∀ i, D.Eqn i) × F))
     (hΨ : (0, D.chart D.m) ∈ Ψ.source) (hΨ0 : Ψ (0, D.chart D.m) = 0)
-    (hΨ1 : ∀ q, (Ψ q).1 = (q.1, D.defect q.1 (D.chart.symm q.2))) :
-    ∃ L : (Fin n → ℝ) × F → Fin (n + 1) → M, Tendsto L (𝓝 0) (𝓝 D.m) ∧
-      ∀ᶠ s in 𝓝 0, D.IsGlued s.1 (L s) ∧ (∀ i, f (L s i) = f (D.m i)) ∧
-        (Ψ (D.param (L s), D.chart (L s))).2 = s.2 := by
-  have hj : Continuous fun s : (Fin n → ℝ) × F ↦ ((s.1, (0 : ∀ i, D.Eqn i)), s.2) := by fun_prop
-  set S : (Fin n → ℝ) × F → (Fin n → ℝ) × (Fin (n + 1) → E) := fun s ↦ Ψ.symm ((s.1, 0), s.2)
-  have h0t : (((0 : (Fin n → ℝ) × F).1, (0 : ∀ i, D.Eqn i)), (0 : (Fin n → ℝ) × F).2) ∈
+    (hΨ1 : ∀ q, (Ψ q).1 = (q.1, D.defect q.1.1 q.1.2 (D.chart.symm q.2))) :
+    ∃ L : D.Param × F → Fin (n + 1) → M, Tendsto L (𝓝 0) (𝓝 D.m) ∧
+      ∀ᶠ s in 𝓝 0, D.IsGlued s.1.1 s.1.2 (L s) ∧ (∀ i, f (L s i) = f (D.m i)) ∧
+        (Ψ ((D.param (L s), s.1.2), D.chart (L s))).2 = s.2 := by
+  have hj : Continuous fun s : D.Param × F ↦ ((s.1, (0 : ∀ i, D.Eqn i)), s.2) := by
+    fun_prop
+  set S : D.Param × F → D.Param × (Fin (n + 1) → E) :=
+    fun s ↦ Ψ.symm ((s.1, 0), s.2)
+  have h0t : (((0 : D.Param × F).1, (0 : ∀ i, D.Eqn i)), (0 : D.Param × F).2) ∈
       Ψ.target := by
     have := Ψ.map_source hΨ
     rwa [hΨ0] at this
@@ -827,7 +844,7 @@ private theorem exists_tendsto_isGlued (D : MorseBoxChain hX n) {F : Type*} [Nor
     rwa [hΨ0] at this
   have hSc : Tendsto S (𝓝 0) (𝓝 (0, D.chart D.m)) := by
     rw [← hS0]
-    exact (Ψ.continuousAt_symm h0t).comp (f := fun s : (Fin n → ℝ) × F ↦
+    exact (Ψ.continuousAt_symm h0t).comp (f := fun s : D.Param × F ↦
       ((s.1, (0 : ∀ i, D.Eqn i)), s.2)) hj.continuousAt
   have hS2 : Tendsto (fun s ↦ (S s).2) (𝓝 0) (𝓝 (D.chart D.m)) :=
     (continuous_snd.tendsto _).comp hSc
@@ -844,55 +861,66 @@ private theorem exists_tendsto_isGlued (D : MorseBoxChain hX n) {F : Type*} [Nor
   have hS1 : (S s).1 = s.1 := congrArg Prod.fst h1
   obtain ⟨hg, hfl⟩ := D.defect_eq_zero_iff.1 (congrArg Prod.snd h1)
   rw [hS1] at hg
-  refine ⟨hg, hfl, ?_⟩
-  rw [show (D.param (D.chart.symm (S s).2), D.chart (D.chart.symm (S s).2)) = S s from
-    Prod.ext ((hg.param_eq hn).trans hS1.symm) (D.chart.right_inv hst), hright]
+  have hs' : ((D.param (D.chart.symm (S s).2), s.1.2), D.chart (D.chart.symm (S s).2)) = S s := by
+    rw [hg.param_eq hn, D.chart.right_inv hst, ← hS1]
+  exact ⟨hg, hfl, by rw [hs', hright]⟩
 
 /-- **Coordinates on the solutions of the gluing equations.** Let `X` satisfy the Morse–Smale
-condition, and let `F` have dimension `ind (x 0) - ind (x (n + 1)) - 1 - n`. On a neighbourhood
-`U` of the points `m i`, there is a continuous map `κ` to `F` that, together with the gluing
-parameters, separates the solutions of the gluing equations on the levels of the `m i`. Every
-small `s : (Fin n → ℝ) × F`, whatever the signs of its parameters, is the pair of coordinates of a
-solution `L s`, which tends to the points `m i` as `s` tends to `0`. -/
+condition, and let `F` have dimension `ind (x 0) - ind (x (n + 1)) - 1 - n`. On a neighbourhood `U`
+of the value `0` at the end and the points `m i`, there is a continuous map `κ` to `F` that,
+together with the gluing parameters and the value `v` at the end, separates the solutions of the
+gluing equations on the levels of the `m i`. All small gluing parameters, whatever their signs,
+small values `v` and small coordinates in `F` are those of a solution `L s`, which tends to the
+points `m i` as `s` tends to `0`. -/
 theorem exists_coordinates_isGlued (D : MorseBoxChain hX n) (hf : IsMorse 𝓘(ℝ, E) f)
     (h : hX.IsMorseSmale)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     (hF : finrank ℝ F + n + 1 + manifoldMorseIndex 𝓘(ℝ, E) f (D.x (Fin.last (n + 1))) =
       manifoldMorseIndex 𝓘(ℝ, E) f (D.x 0)) :
-    ∃ (κ : (Fin (n + 1) → M) → F) (L : (Fin n → ℝ) × F → Fin (n + 1) → M),
-      ∃ U ∈ 𝓝 D.m, ContinuousOn κ U ∧
-        InjOn (fun l ↦ (D.param l, κ l))
-          {l ∈ U | D.IsGlued (D.param l) l ∧ ∀ i, f (l i) = f (D.m i)} ∧
-        Tendsto L (𝓝 0) (𝓝 D.m) ∧ ∀ᶠ s in 𝓝 0, D.IsGlued s.1 (L s) ∧
-          (∀ i, f (L s i) = f (D.m i)) ∧ κ (L s) = s.2 := by
+    ∃ (κ : ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) × (Fin (n + 1) → M) → F)
+      (L : ((Fin n → ℝ) × ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)) × F →
+        Fin (n + 1) → M),
+      ∃ U ∈ 𝓝 (0, D.m), ContinuousOn κ U ∧
+        InjOn (fun p ↦ ((D.param p.2, p.1), κ p))
+          {p ∈ U | D.IsGlued (D.param p.2) p.1 p.2 ∧ ∀ i, f (p.2 i) = f (D.m i)} ∧
+        Tendsto L (𝓝 0) (𝓝 D.m) ∧ ∀ᶠ s in 𝓝 0, D.IsGlued s.1.1 s.1.2 (L s) ∧
+          (∀ i, f (L s i) = f (D.m i)) ∧ κ (s.1.2, L s) = s.2 := by
   obtain ⟨Ψ, hΨ, hΨ0, hΨ1⟩ := D.exists_openPartialHomeomorph hf h hF
   obtain ⟨L, hL, hLs⟩ := D.exists_tendsto_isGlued Ψ hΨ hΨ0 hΨ1
-  set R : (Fin (n + 1) → M) → (Fin n → ℝ) × (Fin (n + 1) → E) := fun l ↦ (D.param l, D.chart l)
-  have hsrc : ∀ᶠ l in 𝓝 D.m, l ∈ D.chart.source :=
-    D.chart.open_source.mem_nhds D.m_mem_chart_source
-  have hRc {l : Fin (n + 1) → M} (hn : D.IsNear l) (hl : l ∈ D.chart.source) :
-      ContinuousAt R l := hn.continuousAt_param.prodMk (D.chart.continuousAt hl)
-  have hRs : ∀ᶠ l in 𝓝 D.m, R l ∈ Ψ.source :=
-    (hRc D.isNear_m D.m_mem_chart_source).eventually (Ψ.open_source.mem_nhds
-      (by simpa only [R, D.param_m] using hΨ))
-  refine ⟨fun l ↦ (Ψ (R l)).2, L, _, D.isNear_m.eventually.and (hsrc.and hRs), ?_, ?_, hL, hLs⟩
-  · intro l hl
-    exact (continuousAt_snd.comp ((Ψ.continuousAt hl.2.2).comp
-      (hRc hl.1 hl.2.1))).continuousWithinAt
-  · rintro l ⟨hl, hg, hfl⟩ l' ⟨hl', hg', hfl'⟩ heq
-    -- On solutions, the first component of the chart is the gluing parameter.
-    have hval {l : Fin (n + 1) → M} (hs : l ∈ D.chart.source)
-        (hg : D.IsGlued (D.param l) l) (hfl : ∀ i, f (l i) = f (D.m i)) :
-        (Ψ (R l)).1 = (D.param l, 0) := by
+  set R : ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) × (Fin (n + 1) → M) →
+      D.Param × (Fin (n + 1) → E) :=
+    fun p ↦ ((D.param p.2, p.1), D.chart p.2)
+  have hsnd :
+      Tendsto Prod.snd (𝓝 ((0 : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ), D.m)) (𝓝 D.m) :=
+    continuous_snd.tendsto _
+  have hRc {p : ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) × (Fin (n + 1) → M)}
+      (hn : D.IsNear p.2) (hp : p.2 ∈ D.chart.source) : ContinuousAt R p :=
+    ((hn.continuousAt_param.comp continuousAt_snd).prodMk continuousAt_fst).prodMk
+      ((D.chart.continuousAt hp).comp continuousAt_snd)
+  have hRs : ∀ᶠ p in 𝓝 (0, D.m), R p ∈ Ψ.source :=
+    (hRc (p := (0, D.m)) D.isNear_m D.m_mem_chart_source).eventually (Ψ.open_source.mem_nhds
+      (by simp only [R, D.param_m]; exact hΨ))
+  refine ⟨fun p ↦ (Ψ (R p)).2, L, _, (hsnd.eventually D.isNear_m.eventually).and
+    ((hsnd.eventually (D.chart.open_source.mem_nhds D.m_mem_chart_source)).and hRs), ?_, ?_, hL,
+    hLs⟩
+  · intro p hp
+    exact (continuousAt_snd.comp ((Ψ.continuousAt hp.2.2).comp
+      (hRc hp.1 hp.2.1))).continuousWithinAt
+  · rintro ⟨v, l⟩ ⟨hl, hg, hfl⟩ ⟨v', l'⟩ ⟨hl', hg', hfl'⟩ heq
+    -- On solutions, the first component of the chart consists of the parameters.
+    have hval {p : ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) × (Fin (n + 1) → M)}
+        (hs : p.2 ∈ D.chart.source)
+        (hg : D.IsGlued (D.param p.2) p.1 p.2) (hfl : ∀ i, f (p.2 i) = f (D.m i)) :
+        (Ψ (R p)).1 = ((D.param p.2, p.1), 0) := by
       rw [hΨ1]
       simp only [R]
       rw [D.chart.left_inv hs, D.defect_eq_zero_iff.2 ⟨hg, hfl⟩]
-    have hΨeq : Ψ (R l) = Ψ (R l') := Prod.ext
+    have hΨeq : Ψ (R (v, l)) = Ψ (R (v', l')) := Prod.ext
       ((hval hl.2.1 hg hfl).trans ((congrArg (·, 0) (congrArg Prod.fst heq)).trans
         (hval hl'.2.1 hg' hfl').symm)) (Prod.ext_iff.1 heq).2
     have := congrArg Prod.snd (Ψ.injOn hl.2.2 hl'.2.2 hΨeq)
-    rw [← D.chart.left_inv hl.2.1, ← D.chart.left_inv hl'.2.1]
-    exact congrArg D.chart.symm this
+    refine Prod.ext (congrArg (fun q ↦ q.1.2) heq) ?_
+    exact D.chart.injOn hl.2.1 hl'.2.1 this
 
 end MorseBoxChain
 

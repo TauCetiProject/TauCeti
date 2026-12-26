@@ -34,11 +34,10 @@ universe u
 variable (k : Type u) [Field k]
 
 /-- The structure morphism `𝔸¹_k ⟶ Spec k` lies over `Spec k`, where `Spec k` is over itself
-through Mathlib's `specOverSpec`. Local, since only this example needs it to push cycles forward
-along the structure morphism. -/
+through Mathlib's `specOverSpec`: it is `Spec` of the `k`-algebra map `Algebra.ofId k k[X]`, so
+Mathlib's instance for `Spec.map` of an algebra map applies. -/
 local instance isOver_affineLine : (Spec (.of k[X]) ↘ Spec (.of k)).IsOver (Spec (.of k)) :=
-  ⟨by rw [specOverSpec_over (A := .of k), Algebra.algebraMap_self, CommRingCat.ofHom_id,
-    Spec.map_id, Category.comp_id]⟩
+  inferInstanceAs ((Spec.map (CommRingCat.ofHom (Algebra.ofId k k[X]).toRingHom)).IsOver _)
 
 /-- The zero-cycle `[0]` of the origin of the affine line. -/
 noncomputable abbrev originCycle [DecidableEq (Spec (.of k[X]))] :

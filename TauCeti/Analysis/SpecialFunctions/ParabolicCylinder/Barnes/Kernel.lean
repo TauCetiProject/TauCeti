@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.Contour.Residue.Basic
+import Mathlib.Analysis.Meromorphic.Complex
 import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Residue
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
@@ -61,7 +64,8 @@ regular factor `Γ(t) 2^t z^(2t)`; where the two poles collide the kernel can ha
   `Complex.tendsto_intervalIntegral_barnes_kernel_mul_cos`: the horizontal connectors vanish.
 * `Complex.tendsto_sub_mul_barnes_kernel`: the residue
   `(-1)^(n+1) Γ((A + n)/2) 2^((A + n)/2) z^(A + n) / (2 n!)` of the kernel at `t = (A + n) / 2`,
-  when `(A + n) / 2` is not a nonpositive integer.
+  when `(A + n) / 2` is not a nonpositive integer, as a limit;
+  `Complex.residue_barnes_kernel` is the same value for `TauCeti.Contour.residue`.
 
 ## References
 
@@ -484,5 +488,19 @@ theorem tendsto_sub_mul_barnes_kernel (A z : ℂ) (n : ℕ) (hA : ∀ m : ℕ, (
   convert h using 2
   · ring
   · ring
+
+/-- **The residue of the Barnes kernel**, in the sense of `TauCeti.Contour.residue`, at a pole
+`t = (A + n) / 2` of `Γ(A - 2t)` that is not a pole of `Γ(t)`. -/
+theorem residue_barnes_kernel (A z : ℂ) (n : ℕ) (hA : ∀ m : ℕ, (A + n) / 2 ≠ -m) :
+    Contour.residue (fun t ↦ Gamma t * Gamma (A - 2 * t) * 2 ^ t * z ^ (2 * t)) ((A + n) / 2) =
+      (-1) ^ (n + 1) * Gamma ((A + n) / 2) * 2 ^ ((A + n) / 2) * z ^ (A + n) /
+        (2 * (n ! : ℂ)) := by
+  refine Contour.residue_eq_of_tendsto_sub_mul ?_ (tendsto_sub_mul_barnes_kernel A z n hA)
+  have h₂ : MeromorphicAt (fun t ↦ Gamma (A - 2 * t)) ((A + n) / 2) :=
+    (Meromorphic.Gamma _).comp_analyticAt (by fun_prop)
+  exact (((Meromorphic.Gamma _).mul h₂).mul
+    (analyticAt_const.cpow analyticAt_id (by simp)).meromorphicAt).mul
+      (AnalyticAt.const_cpow (by fun_prop)
+        (.inr (mul_ne_zero two_ne_zero (by simpa using hA 0)))).meromorphicAt
 
 end Complex

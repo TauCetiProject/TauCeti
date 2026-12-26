@@ -33,14 +33,17 @@ half-plane. In the strips, finitely many poles of `Γ(A - 2t)` lie to the left o
 
 Holomorphy in `(A, z)` jointly is what the identity theorem needs to continue an identity between
 such an integral and a parabolic cylinder function in the parameter as well as in the variable.
-Holomorphy in `A` alone, or in `z` alone, is `AnalyticOnNhd.along_fst` or
-`AnalyticOnNhd.along_snd`.
+Holomorphy in `z` for a fixed `A` is stated separately. Holomorphy in `A` for a fixed `z` is
+`AnalyticOnNhd.along_fst`.
 
 ## Main results
 
 * `Complex.analyticOnNhd_uncurry_integral_barnes_kernel`: the integral of the kernel of `U` is
   holomorphic in `(A, z)`.
 * `Complex.analyticOnNhd_uncurry_integral_barnes_kernel_mul_cos`: the same for the kernel of `V`.
+* `Complex.analyticOnNhd_integral_barnes_kernel`,
+  `Complex.analyticOnNhd_integral_barnes_kernel_mul_cos`: for a fixed `A`, the integrals are
+  holomorphic in `z` on the sectors `|arg z| < 3π/4` and `|arg z| < π/4`.
 
 ## References
 
@@ -134,5 +137,26 @@ theorem analyticOnNhd_uncurry_integral_barnes_kernel_mul_cos {c : ℝ} (hc : ∀
   analyticOnNhd_integral_barnes_kernel_mul (by linarith [Real.pi_pos]) hc (by fun_prop)
     fun _ hSD hS ↦ exists_norm_barnes_kernel_mul_cos_le_exp_of_isCompact hS hc
       (fun _ hp ↦ (hSD hp).1) (fun _ hp ↦ (hSD hp).2.1) fun _ hp ↦ (hSD hp).2.2
+
+/-- On a line `Re t = c` that avoids the poles of `Γ(t)` and of `Γ(A - 2t)`, the integral of the
+Barnes kernel of `U` is holomorphic in `z` on the sector `|arg z| < 3π/4`, `z ≠ 0`. -/
+theorem analyticOnNhd_integral_barnes_kernel (A : ℂ) {c : ℝ} (hc : ∀ n : ℕ, c ≠ -n)
+    (havoid : ∀ n : ℕ, 2 * c ≠ A.re + n) :
+    AnalyticOnNhd ℂ (fun z : ℂ ↦ ∫ y : ℝ, Gamma ((c : ℂ) + y * I) *
+      Gamma (A - 2 * ((c : ℂ) + y * I)) * 2 ^ ((c : ℂ) + y * I) * z ^ (2 * ((c : ℂ) + y * I)))
+      {z : ℂ | |arg z| < 3 * π / 4 ∧ 0 < ‖z‖} :=
+  (analyticOnNhd_uncurry_integral_barnes_kernel hc).along_snd.mono
+    fun _ hz ↦ ⟨havoid, hz.1, norm_pos_iff.mp hz.2⟩
+
+/-- On a line `Re t = c` that avoids the poles of `Γ(t)` and of `Γ(A - 2t)`, the integral of the
+Barnes kernel of `V` (with the factor `cos (π t)`) is holomorphic in `z` on the sector
+`|arg z| < π/4`, `z ≠ 0`. -/
+theorem analyticOnNhd_integral_barnes_kernel_mul_cos (A : ℂ) {c : ℝ} (hc : ∀ n : ℕ, c ≠ -n)
+    (havoid : ∀ n : ℕ, 2 * c ≠ A.re + n) :
+    AnalyticOnNhd ℂ (fun z : ℂ ↦ ∫ y : ℝ, Gamma ((c : ℂ) + y * I) *
+      Gamma (A - 2 * ((c : ℂ) + y * I)) * 2 ^ ((c : ℂ) + y * I) * z ^ (2 * ((c : ℂ) + y * I)) *
+        cos (π * ((c : ℂ) + y * I))) {z : ℂ | |arg z| < π / 4 ∧ 0 < ‖z‖} :=
+  (analyticOnNhd_uncurry_integral_barnes_kernel_mul_cos hc).along_snd.mono
+    fun _ hz ↦ ⟨havoid, hz.1, norm_pos_iff.mp hz.2⟩
 
 end Complex
