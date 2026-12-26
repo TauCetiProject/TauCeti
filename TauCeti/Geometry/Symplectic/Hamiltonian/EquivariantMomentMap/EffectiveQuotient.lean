@@ -50,8 +50,6 @@ Let a commutative Lie group `G`, such as a torus, act smoothly on a manifold `M`
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.HamiltonianTorusData.of_comp_monoidHom`: a map whose composition with the
-  differential of a surjective homomorphism is a moment map of Hamiltonian torus data is itself one.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_comp_eq`: Hamiltonian torus data whose
   moment map vanishes on the kernel of the differential descend along a surjective homomorphism with
   surjective differential.
@@ -110,22 +108,6 @@ private theorem sub_apply_eq_zero [PreconnectedSpace M] (h : σ.HamiltonianTorus
     ← π.fundamentalVectorField_groupLieAlgebraMap hπ hsmul, hξ,
     ← InfinitesimalAction.fundamental_apply, map_zero]
 
-/-- **Hamiltonian torus data along a surjective homomorphism.** Let a commutative Lie group `G` act
-through a surjective homomorphism `π : G →* Q` that is differentiable at the identity, with
-surjective differential `dπ`. If `x ↦ ν x ∘ dπ` is a moment map of Hamiltonian torus data for `G`,
-then `ν` is a moment map of Hamiltonian torus data for `Q`. This is the converse of
-`TauCeti.SmoothTwoForm.HamiltonianTorusData.comp_monoidHom`. -/
-theorem of_comp_monoidHom {ν : M → Module.Dual ℝ (GroupLieAlgebra J Q)} (π : G →* Q)
-    (hπ : MDifferentiableAt I J π 1) (hsmul : ∀ (g : G) (x : M), g • x = π g • x)
-    (hπs : Surjective π) (hdπ : Surjective (π.groupLieAlgebraMap I J))
-    (h : σ.HamiltonianTorusData fun x ↦ (ν x).comp (π.groupLieAlgebraMap I J).toLinearMap) :
-    σ.HamiltonianTorusData ν where
-  toIsEquivariantMomentMap :=
-    IsEquivariantMomentMap.of_comp_monoidHom π hπ hsmul hπs hdπ h.toIsEquivariantMomentMap
-  mpullback_smul q := by
-    obtain ⟨g, rfl⟩ := hπs q
-    simpa only [hsmul] using h.mpullback_smul g
-
 /-- **Descent of a moment map that vanishes on the kernel of the differential.** Let a commutative
 Lie group `G` act through a surjective homomorphism `π : G →* Q` onto a commutative Lie group `Q`
 acting on `M`, with `π` differentiable at the identity and with surjective differential `dπ`. If the
@@ -140,15 +122,10 @@ theorem existsUnique_comp_eq (h : σ.HamiltonianTorusData μ) (π : G →* Q)
     (hker : ∀ (x : M) (ξ : GroupLieAlgebra I G), π.groupLieAlgebraMap I J ξ = 0 → μ x ξ = 0) :
     ∃! ν : M → Module.Dual ℝ (GroupLieAlgebra J Q), σ.HamiltonianTorusData ν ∧
       ∀ x, (ν x).comp (π.groupLieAlgebraMap I J).toLinearMap = μ x := by
-  have hμ (x : M) : μ x ∈ LinearMap.range (π.groupLieAlgebraMap I J).toLinearMap.dualMap := by
-    rw [LinearMap.range_dualMap_eq_dualAnnihilator_ker_of_surjective _ hdπ,
-      Submodule.mem_dualAnnihilator]
-    exact hker x
-  choose ν hν using hμ
-  simp only [LinearMap.dualMap_apply'] at hν
-  refine ⟨ν, ⟨of_comp_monoidHom π hπ hsmul hπs hdπ ?_, hν⟩,
-    fun ν' hν' ↦ funext fun x ↦ (LinearMap.cancel_right hdπ).1 ((hν'.2 x).trans (hν x).symm)⟩
-  simpa only [hν] using h
+  obtain ⟨ν, ⟨-, hν⟩, huniq⟩ :=
+    h.toIsEquivariantMomentMap.existsUnique_comp_eq π hπ hsmul hπs hdπ hker
+  exact ⟨ν, ⟨of_comp_monoidHom π hπ hsmul hπs hdπ (by simpa only [hν] using h), hν⟩,
+    fun ν' hν' ↦ huniq ν' ⟨hν'.1.toIsEquivariantMomentMap, hν'.2⟩⟩
 
 /-- **Descent of Hamiltonian torus data along a surjective homomorphism.** Let a commutative Lie
 group `G` act on a preconnected manifold `(M, σ)` through a surjective homomorphism `π : G →* Q`
