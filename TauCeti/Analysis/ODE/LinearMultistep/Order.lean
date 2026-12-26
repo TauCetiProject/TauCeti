@@ -10,6 +10,8 @@ public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Taylor.Basic
 
 /-!
@@ -342,6 +344,68 @@ theorem norm_defect_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     abel
   rw [hdef]
   exact norm_sum_smul_sub_smul_sum_smul_le hpos.le hR hS
+
+/-! ### The defect of a consistent method -/
+
+section
+
+variable {m} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- If the field along a solution varies by at most `η` from its value at the start of
+the step, the defect of a consistent method is bounded by `η h` times a coefficient sum.
+This estimate only needs the first derivative. -/
+theorem IsConsistent.norm_defect_le {f : ℝ → E → E} {y : ℝ → E} {t h η : ℝ}
+    (hc : m.IsConsistent) (hh : 0 ≤ h) (hy : IsIntegralCurveOn y f (Icc t (t + k * h)))
+    (hη : ∀ r ∈ Icc t (t + k * h), ‖f r (y r) - f t (y t)‖ ≤ η) :
+    ‖m.defect f y t h‖ ≤ η * h * ∑ j : Fin (k + 1), (|m.α j| * (j : ℕ) + |m.β j|) := by
+  obtain ⟨hρ, hd⟩ := m.isConsistent_iff.1 hc
+  let v := f t (y t)
+  let R := fun j : Fin (k + 1) ↦ y (t + j.val * h) - (y t + (j.val * h) • v)
+  let S := fun j : Fin (k + 1) ↦ f (t + j.val * h) (y (t + j.val * h)) - v
+  have heq : m.defect f y t h = (∑ j, m.α j • R j) - h • ∑ j, m.β j • S j := by
+    simp only [defect_def, R, S, smul_sub, Finset.sum_sub_distrib,
+      m.sum_smul_affine, hρ, zero_smul, zero_add, hd, ← Finset.sum_smul, ← sigma_eval_one,
+      smul_smul]
+    abel
+  have hnode (j : Fin (k + 1)) : t + j.val * h ∈ Icc t (t + k * h) := by
+    refine ⟨le_add_of_nonneg_right (by positivity), ?_⟩
+    gcongr
+    exact Nat.le_of_lt_succ j.isLt
+  have hR (j : Fin (k + 1)) : ‖R j‖ ≤ η * (j.val * h) := by
+    have hmvt := (convex_Icc t (t + k * h)).norm_image_sub_le_of_norm_hasDerivWithin_le'
+      hy hη (left_mem_Icc.2 (le_add_of_nonneg_right (by positivity))) (hnode j)
+    simpa only [R, v, ← sub_sub, add_sub_cancel_left,
+      Real.norm_of_nonneg (by positivity : 0 ≤ j.val * h)] using hmvt
+  have hS (j : Fin (k + 1)) : ‖S j‖ ≤ η := hη _ (hnode j)
+  rw [heq]
+  simpa using norm_sum_smul_sub_smul_sum_smul_le (m := m) (R := R) (S := S)
+    (p := 0) (M := η) hh (fun j ↦ by simpa using hR j) (fun j ↦ by simpa using hS j)
+
+/-- For a consistent method the defect along a solution with continuous derivative
+is uniformly `o(h)` on a compact interval. -/
+theorem IsConsistent.exists_forall_norm_defect_le {f : ℝ → E → E} {y : ℝ → E} {a b τ : ℝ}
+    (hc : m.IsConsistent) (hy : IsIntegralCurveOn y f (Icc a b))
+    (hf : ContinuousOn (fun t ↦ f t (y t)) (Icc a b)) (hτ : 0 < τ) :
+    ∃ δ > 0, ∀ t h : ℝ, a ≤ t → 0 ≤ h → h ≤ δ → t + k * h ≤ b →
+      ‖m.defect f y t h‖ ≤ τ * h := by
+  obtain ⟨η, hη, hητ⟩ := exists_pos_mul_lt hτ
+    (∑ j : Fin (k + 1), (|m.α j| * (j : ℕ) + |m.β j|))
+  obtain ⟨r, hr, hcont⟩ := Metric.uniformContinuousOn_iff_le.1
+    (isCompact_Icc.uniformContinuousOn_of_continuous hf) η hη
+  obtain ⟨δ, hδ, hδr⟩ := exists_pos_mul_lt hr (k : ℝ)
+  refine ⟨δ, hδ, fun t h ht hh hhδ hend ↦ ?_⟩
+  have hsub : Icc t (t + k * h) ⊆ Icc a b := Icc_subset_Icc ht hend
+  have hvar (s : ℝ) (hs : s ∈ Icc t (t + k * h)) : ‖f s (y s) - f t (y t)‖ ≤ η := by
+    rw [← dist_eq_norm]
+    apply hcont s (hsub hs) t (hsub (left_mem_Icc.2 (le_add_of_nonneg_right (by positivity))))
+    rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hs.1)]
+    have : (k : ℝ) * h ≤ k * δ := by gcongr
+    linarith [hs.2]
+  refine (hc.norm_defect_le hh (hy.mono hsub) hvar).trans ?_
+  rw [mul_comm (η * h), ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right hητ.le hh
+
+end
 
 /-! ### Order -/
 
