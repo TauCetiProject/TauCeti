@@ -251,12 +251,14 @@ theorem ricciTensor_prodTangentSpace
     (p : M × N) (u v : TangentSpace (I.prod J) p) :
     (letI : RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p) :=
       ⟨(g₁.prodTangentSpace g₂).toRiemannianMetric⟩;
-      (leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v) =
+      (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v) =
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p u).1
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor p.1
+        (TauCeti.Manifold.tangentSpaceProdEquiv p u).1
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).1) +
     (letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g₂.toRiemannianMetric⟩;
-      (leviCivitaConnection J N).ricciTensor p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
+      (CovariantDerivative.leviCivitaConnection J N).ricciTensor p.2
+        (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).2) := by
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩
   let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g₂.toRiemannianMetric⟩
@@ -277,7 +279,7 @@ theorem ricciTensor_prodTangentSpace
   let χ : S → ℝ := fun g ↦
     letI := g.val
     letI := g.property
-    (leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v
+    (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v
   have heq : A = B := Subtype.ext hg
   exact (congrArg χ heq).trans
     (TauCeti.Manifold.ricciTensor_leviCivitaConnection_prod (I := I) (J := J) p u v)

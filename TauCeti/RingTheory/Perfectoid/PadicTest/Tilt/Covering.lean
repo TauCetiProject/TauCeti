@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Basic
 import TauCeti.RingTheory.Perfectoid.PadicTest.Covering
 import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
+import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # Covering points in the tilts of p-adic tests
@@ -52,12 +53,9 @@ theorem exists_coveringTiltPoint
       ∀ (c : PadicTest p R) (g : B →ₐ[PreTilt R p] c.TiltRing),
         ∃ f : c₀ ⟶ c, (c₀.tiltAlgHom f).comp y = g := by
   let : Algebra (WittVector p (PreTilt R p)) R := (WittVector.fontaineTheta R p).toAlgebra
-  let : Algebra (WittVector p (PreTilt R p)) (WittVector p B) :=
-    (WittVector.map (algebraMap (PreTilt R p) B)).toAlgebra
+  let := WittVector.mapAlgebra p (PreTilt R p) B
   have hR : algebraMap (WittVector p (PreTilt R p)) R = WittVector.fontaineTheta R p :=
     RingHom.algebraMap_toAlgebra _
-  have hB : algebraMap (WittVector p (PreTilt R p)) (WittVector p B) =
-      WittVector.map (algebraMap (PreTilt R p) B) := RingHom.algebraMap_toAlgebra _
   -- `Ainf` acts on the ring of every test through `R`.
   let (c : PadicTest p R) : Algebra (WittVector p (PreTilt R p)) c.ProdRing :=
     ((algebraMap R c.ProdRing).comp (algebraMap (WittVector p (PreTilt R p)) R)).toAlgebra
@@ -72,7 +70,8 @@ theorem exists_coveringTiltPoint
         PreTilt.map p (algebraMap R c.ProdRing) :=
     g.comp_algebraMap.trans (halg c)
   -- Points of `B` in the tilt of a test are `R`-algebra maps `R ⊗[Ainf] W(B) → c.ProdRing`.
-  let e (c : PadicTest p R) := PreTilt.wittVectorAlgHomEquiv p B c.ProdRing R hR hB
+  let e (c : PadicTest p R) := PreTilt.wittVectorAlgHomEquiv p B c.ProdRing R hR
+    WittVector.algebraMap_mapAlgebra
   obtain ⟨c, ⟨g⟩⟩ := h
   obtain ⟨c₀, x, hx⟩ := exists_coveringPoint p ⟨c, ⟨e c ⟨g, hcomp c g⟩⟩⟩
   let y := (e c₀).symm x

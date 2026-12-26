@@ -93,7 +93,9 @@ products of the frame with its image under `γ`.
   `h(e*_a, w) = w(e_a)` for the split form `h`, and
   `TauCeti.star_dotProduct_splitGram_mulVec_single_inl` gives `h(w, e_a) = star w(e*_a)`;
   `TauCeti.splitGram_mulVec_apply_of_splitFloor_lt` states the exchange for vectors at any index
-  of floor below `ϱ`, through `TauCeti.oppositeSplitIndex`.
+  of floor below `ϱ`, through `TauCeti.oppositeSplitIndex`;
+  `TauCeti.splitGram_middleGram_mulVec_apply_z` gives the entry `-N w_z` of `J w` at `z` for the
+  split form of `diag(1_κ, -N)`.
 * `TauCeti.vecMul_splitGram_apply_eq_zero_of_besselFloor_le`,
   `TauCeti.star_dotProduct_splitGram_mulVec_eq_zero_of_besselFloor`: for `a < ϱ`, the vectors
   supported on the floors above `a` are orthogonal to those supported on the floors at most `a`.
@@ -604,6 +606,14 @@ theorem splitGram_middleGram_one_mulVec_eq_self_iff {R : Type*} [Ring R] {ϱ : �
   · simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
   · exact hZ.symm
   · rw [splitGram_mulVec_apply_eStar, hE i]
+
+/-- The entry `z` of `J w` is `-N` times the entry `z` of `w`, for the Gram matrix `J` of the split
+form of `diag(1_κ, -N)`. -/
+@[simp]
+theorem splitGram_middleGram_mulVec_apply_z {R : Type*} [Ring R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
+    [DecidableEq κ] (N : R) (w : BesselIndex ϱ κ → R) :
+    (splitGram ϱ (middleGram N) *ᵥ w) (BesselIndex.z ϱ κ) = -N * w (BesselIndex.z ϱ κ) := by
+  simp [mulVec, dotProduct, Fintype.sum_sum_type, BesselIndex.z]
 
 /-! ### Orthogonality of the floors -/
 

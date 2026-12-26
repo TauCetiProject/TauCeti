@@ -59,14 +59,6 @@ universe u
 variable (k : Type u) [Field k] {p : ℕ} [Fact p.Prime] [CharP k p] (a : ℕ)
   (ha : Nat.card k = p ^ a)
 
-include ha in
-omit [Fact p.Prime] [CharP k p] in
-/-- The exponent of the order of a finite field is positive. -/
-private theorem pos_of_natCard_eq_pow : 0 < a := by
-  refine Nat.pos_of_ne_zero fun h ↦ ?_
-  have h1 : Nat.card k = 1 := by rw [ha, h, pow_zero]
-  exact not_subsingleton k (Nat.card_eq_one_iff_unique.1 h1).1
-
 /-- Let `j : T ⟶ T'` be the inclusion of the closed subscheme of an affine `S`-scheme defined by an
 ideal of square zero, and let `σ` be the base change to `S` of the composite of the Frobenius of `X`
 with `φ : X ⟶ Y`. For a `T'`-point `z`, the point `z ≫ σ` depends only on the restriction of `z` to
@@ -86,17 +78,20 @@ private theorem exists_comp_pullback_map_qPowerFrobeniusOver_comp_eq
   have hB : (p : Γ(Spec B, ⊤)) = 0 :=
     natCast_eq_zero_of_hom ((Over.map s).obj (Over.mk h)).hom
       (natCast_spec_eq_zero (p := p) (.of k))
-  obtain ⟨v, hv⟩ := exists_comp_SpecMap_quotient_mk_eq_iterateFrobenius hB I hI
-    (pos_of_natCard_eq_pow k a ha)
+  have ha0 : 0 < a := Nat.pos_of_ne_zero fun h0 ↦
+    not_subsingleton k (Nat.card_eq_one_iff_unique.1 (by rw [ha, h0, pow_zero])).1
+  obtain ⟨v, hv⟩ := exists_comp_SpecMap_quotient_mk_eq_iterateFrobenius hB I hI ha0
   have hv' : v ≫ j'.left = (qPowerFrobeniusOver k a ha ((Over.map s).obj (Over.mk h))).left := by
-    rw [qPowerFrobeniusOver_left, qPowerFrobenius_eq_iterated]
+    rw [Over.map_map_left, qPowerFrobeniusOver_left, qPowerFrobenius_eq_iterated]
     exact hv
   let t : (Over.map s).obj (Over.mk h) ⟶ (Over.map s).obj (Over.mk (i ≫ h)) := Over.homMk v (by
     rw [← Over.w j', ← Category.assoc, hv', Over.w])
   have ht : t ≫ j' = qPowerFrobeniusOver k a ha ((Over.map s).obj (Over.mk h)) :=
     Over.OverMorphism.ext hv'
   have : Mono j' := by
-    have : Mono j'.left := inferInstanceAs (Mono i)
+    have : Mono j'.left := by
+      rw [Over.map_map_left]
+      exact inferInstanceAs (Mono i)
     exact Over.mono_of_mono_left j'
   have htj : j' ≫ t = qPowerFrobeniusOver k a ha ((Over.map s).obj (Over.mk (i ≫ h))) := by
     apply (cancel_mono j').mp

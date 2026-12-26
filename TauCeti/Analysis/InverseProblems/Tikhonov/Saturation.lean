@@ -168,7 +168,10 @@ private theorem exists_adjoint_apply_eq_of_isBigO {x : X}
     exact (hNmono (Nat.le_add_right n n₀)).trans
       (pow_le_pow_left₀ (norm_nonneg _) (hzb _ (Nat.le_add_left n₀ n)) 2)⟩
   obtain ⟨zl, hzl⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_dist_sq_le_sub
-    (fun m n hmn ↦ (dist_eq_norm (z n) (z m)).symm ▸ hmono m n hmn) hbdd)
+    (fun m n hmn ↦ by
+      rcases hmn.eq_or_lt with rfl | hlt
+      · simp
+      · exact (dist_eq_norm (z n) (z m)).symm ▸ hmono m n hlt) hbdd)
   -- `K* K z n = x - a n z n → x`, since `a n → 0` and `z n` is eventually bounded.
   have hsmall : Tendsto (fun n ↦ (a n : 𝕜) • z n) atTop (𝓝 0) := by
     refine squeeze_zero_norm' ((eventually_ge_atTop n₀).mono fun n hn ↦ ?_)

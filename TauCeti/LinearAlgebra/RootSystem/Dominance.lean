@@ -74,9 +74,10 @@ theorem rootLE_iff_exists_nat {x y : M} :
     P.rootLE b x y ↔ ∃ n : ι → ℕ, y - x = ∑ i ∈ b.support, n i • P.root i :=
   mem_posRootCone P b
 
-/-- Comparable weights in the integral root order differ by an element of the root span. -/
-theorem sub_mem_rootSpan_of_rootLE {x y : M} (h : P.rootLE b x y) :
-    y - x ∈ P.rootSpan R := by
+/-- Comparable weights in the integral root order differ by an element of the root span over every
+ring of scalars `S`. For `S = ℤ` this is the root lattice. -/
+theorem sub_mem_rootSpan_of_rootLE {S : Type*} [CommRing S] [Module S M] {x y : M}
+    (h : P.rootLE b x y) : y - x ∈ P.rootSpan S := by
   obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp h
   rw [hn]
   exact sum_mem fun i _ ↦
@@ -120,15 +121,10 @@ theorem rootLE_add {x₁ y₁ x₂ y₂ : M} (h₁ : P.rootLE b x₁ y₁)
 an element of the root lattice.** -/
 theorem exists_rootLE_and_rootLE_iff {x y : M} :
     (∃ z, P.rootLE b x z ∧ P.rootLE b y z) ↔ x - y ∈ P.rootSpan ℤ := by
-  have hcone : posRootCone P b ≤ (P.rootSpan ℤ).toAddSubmonoid := by
-    rw [posRootCone_def, rootSpan, ← b.span_int_root_support]
-    exact Submodule.closure_le_toAddSubmonoid_span
   constructor
   · rintro ⟨z, hx, hy⟩
-    rw [rootLE_iff_sub_mem_posRootCone] at hx hy
-    have hx' : z - x ∈ P.rootSpan ℤ := hcone hx
-    have hy' : z - y ∈ P.rootSpan ℤ := hcone hy
-    simpa only [sub_sub_sub_cancel_left] using sub_mem hy' hx'
+    simpa only [sub_sub_sub_cancel_left] using
+      sub_mem (P.sub_mem_rootSpan_of_rootLE b (S := ℤ) hy) (P.sub_mem_rootSpan_of_rootLE b hx)
   · intro h
     obtain ⟨p, hp, q, hq, hpq⟩ := P.exists_mem_posRootCone_sub_eq_of_mem_rootSpan b h
     refine ⟨y + p, ?_, ?_⟩
