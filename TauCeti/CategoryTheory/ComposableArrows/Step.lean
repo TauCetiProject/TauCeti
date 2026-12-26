@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ComposableArrows.Basic
+public import Mathlib.Order.SuccPred.Basic
 
 /-!
 # Diagrams with a single step
@@ -14,8 +15,9 @@ Let `J` be a linear order and `n : J`. The step function `ComposableArrows.stepI
 is `0` up to `n` and `1` afterwards. Composing it with the diagram `ComposableArrows.mk₁ f` of a
 morphism `f : X ⟶ Y` gives the functor `ComposableArrows.stepFunctor f n : J ⥤ C`, which is
 constantly `X` up to `n` and constantly `Y` afterwards. Its transition maps are isomorphisms between
-stages on the same side of the step (`ComposableArrows.isIso_stepFunctor_map`), and `f` from a stage
-up to `n` to a stage after `n` (`ComposableArrows.stepFunctorArrowIso`).
+stages on the same side of the step (`ComposableArrows.isIso_stepFunctor_map`), in particular from a
+stage other than `n` to its successor (`ComposableArrows.isIso_stepFunctor_map_succ`), and `f` from
+a stage up to `n` to a stage after `n` (`ComposableArrows.stepFunctorArrowIso`).
 
 Such diagrams describe transfinite compositions in which a given summand or cell is attached at one
 stage only.
@@ -48,6 +50,13 @@ lemma monotone_stepIndex (n : J) : Monotone (stepIndex n) := by
   · rw [stepIndex_of_lt (not_le.1 hl)]
     exact Fin.le_last _
 
+/-- The index changes only from stage `n` to its successor. -/
+lemma stepIndex_succ_of_ne [SuccOrder J] {n k : J} (h : k ≠ n) :
+    stepIndex n (Order.succ k) = stepIndex n k := by
+  rcases lt_or_gt_of_ne h with h | h
+  · rw [stepIndex_of_le (Order.succ_le_of_lt h), stepIndex_of_le h.le]
+  · rw [stepIndex_of_lt (h.trans_le (Order.le_succ k)), stepIndex_of_lt h]
+
 variable {C : Type u} [Category.{v} C] {X Y : C} (f : X ⟶ Y)
 
 /-- The diagram `mk₁ f` sends a morphism between equal objects of `Fin 2` to an isomorphism. -/
@@ -73,6 +82,12 @@ isomorphisms. -/
 lemma isIso_stepFunctor_map {n j k : J} (φ : j ⟶ k) (h : stepIndex n j = stepIndex n k) :
     IsIso ((stepFunctor f n).map φ) :=
   isIso_mk₁_map_of_eq f ((monotone_stepIndex n).functor.map φ) h
+
+/-- The transition maps of `stepFunctor f n` from a stage other than `n` to its successor are
+isomorphisms. -/
+lemma isIso_stepFunctor_map_succ [SuccOrder J] {n k : J} (h : k ≠ n) :
+    IsIso ((stepFunctor f n).map (homOfLE (Order.le_succ k))) :=
+  isIso_stepFunctor_map f _ (stepIndex_succ_of_ne h).symm
 
 /-- The transition maps of `stepFunctor f n` from a stage up to `n` to a stage after `n` are `f`. -/
 @[expose] def stepFunctorArrowIso {n j k : J} (φ : j ⟶ k) (hj : j ≤ n) (hk : n < k) :

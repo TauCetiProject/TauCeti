@@ -119,41 +119,23 @@ private lemma map_bot_top_mem (K : MorphismProperty C) [K.IsStableUnderCobaseCha
       exact (K.arrow_mk_iso_iff (stepFunctorArrowIso (f i) _ le_rfl h₀)).1 (hf i)
     · intro k hk
       rw [summandChains_map_app]
-      refine isIso_stepFunctor_map (f k) _ ?_
-      have : (k : WithTop α) < Order.succ (i : WithTop α) ↔ (k : WithTop α) < i := by
-        rw [Order.lt_succ_iff_of_not_isMax hj, le_iff_lt_or_eq]
-        simp [hk]
-      by_cases hki : (k : WithTop α) < i
-      · exact (stepIndex_of_lt hki).trans (stepIndex_of_lt (this.2 hki)).symm
-      · exact (stepIndex_of_le (not_lt.1 hki)).trans
-          (stepIndex_of_le (not_lt.1 (mt this.1 hki))).symm
+      exact isIso_stepFunctor_map_succ (f k) (WithTop.coe_injective.ne hk.symm)
 
 /-- For `K` stable under pushouts and transfinite composition, `Sigma.map f` lies in `K`
 if every component of `f` does. -/
 private lemma sigmaMap_mem (K : MorphismProperty C) [K.IsStableUnderCobaseChange]
     [K.IsStableUnderTransfiniteCompositionOfShape (WithTop α)] (hf : ∀ i, K (f i)) :
     K (Limits.Sigma.map f) := by
-  have h₀ (i : α) : stepIndex (i : WithTop α) ⊥ = 0 := stepIndex_of_le bot_le
-  have h₁ (i : α) : stepIndex (i : WithTop α) ⊤ = 1 := stepIndex_of_lt (WithTop.coe_lt_top i)
-  -- By definition of `summandChains`, its value at stage `j` and summand `i` is the value of
-  -- `mk₁ (f i)` at `stepIndex i j`. The values of `mk₁ (f i)` at `0` and `1` are `A i` and `B i`.
-  let e₀ : Discrete.functor A ≅ (summandChains f).obj ⊥ := Discrete.natIso fun ⟨i⟩ ↦
-    (ComposableArrows.mk₁ (f i)).mapIso (eqToIso (h₀ i).symm)
-  let e₁ : Discrete.functor B ≅ (summandChains f).obj ⊤ := Discrete.natIso fun ⟨i⟩ ↦
-    (ComposableArrows.mk₁ (f i)).mapIso (eqToIso (h₁ i).symm)
+  let e (i : α) := stepFunctorArrowIso (f i) (homOfLE bot_le : (⊥ : WithTop α) ⟶ ⊤) bot_le
+    (WithTop.coe_lt_top i)
+  let e₀ : Discrete.functor A ≅ (summandChains f).obj ⊥ :=
+    Discrete.natIso fun ⟨i⟩ ↦ Arrow.leftFunc.mapIso (e i)
+  let e₁ : Discrete.functor B ≅ (summandChains f).obj ⊤ :=
+    Discrete.natIso fun ⟨i⟩ ↦ Arrow.rightFunc.mapIso (e i)
   have w : e₀.hom ≫ (summandChains f).map (homOfLE bot_le : (⊥ : WithTop α) ⟶ ⊤) =
       Discrete.natTrans (fun i ↦ f i.as) ≫ e₁.hom := by
     ext ⟨i⟩
-    -- Both sides are values of the functor `ComposableArrows.mk₁ (f i)` on maps of `Fin 2`. The
-    -- objects of the chains agree with the values of this functor only by unfolding the chains, so
-    -- `rw [← Functor.map_comp]` does not apply before this `change`.
-    change (ComposableArrows.mk₁ (f i)).map (eqToHom (h₀ i).symm) ≫
-      (ComposableArrows.mk₁ (f i)).map ((monotone_stepIndex (i : WithTop α)).functor.map
-        (homOfLE bot_le : (⊥ : WithTop α) ⟶ ⊤)) =
-        (ComposableArrows.mk₁ (f i)).map (homOfLE (Fin.zero_le 1)) ≫
-          (ComposableArrows.mk₁ (f i)).map (eqToHom (h₁ i).symm)
-    rw [← Functor.map_comp, ← Functor.map_comp]
-    exact congrArg _ (Subsingleton.elim _ _)
+    exact Arrow.w (e i).hom
   have sq : colim.map e₀.hom ≫
       colim.map ((summandChains f).map (homOfLE bot_le : (⊥ : WithTop α) ⟶ ⊤)) =
         Limits.Sigma.map f ≫ colim.map e₁.hom := by

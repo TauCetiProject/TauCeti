@@ -73,18 +73,11 @@ noncomputable section
 
 open CategoryTheory Limits Metric Topology Set
 open CategoryTheory.ComposableArrows (stepIndex stepIndex_of_le stepIndex_of_lt monotone_stepIndex
-  stepFunctor isIso_stepFunctor_map mk₁ArrowIso stepFunctorArrowIso)
+  stepFunctor isIso_stepFunctor_map_succ mk₁ArrowIso stepFunctorArrowIso)
 
 universe v u
 
 namespace TauCeti
-
-/-- The index changes only from stage `n` to stage `n + 1`. -/
-lemma stepIndex_succ_of_ne {n k : ℕ} (h : k ≠ n) :
-    stepIndex n (k + 1) = stepIndex n k := by
-  rcases lt_or_gt_of_ne h with h | h
-  · rw [stepIndex_of_le h, stepIndex_of_le h.le]
-  · rw [stepIndex_of_lt h, stepIndex_of_lt (by omega)]
 
 /-- The reindexing `ℕ ⥤ Fin 2` along `stepIndex n` is final: its value `1` is reached. -/
 instance final_monotone_stepIndex_functor (n : ℕ) :
@@ -94,11 +87,6 @@ instance final_monotone_stepIndex_functor (n : ℕ) :
     exact Fin.le_last _⟩
 
 variable {C : Type u} [Category.{v} C] {X Y : C} (f : X ⟶ Y) (n : ℕ)
-
-/-- Away from stage `n`, the steps of `stepFunctor f n` are isomorphisms. -/
-lemma isIso_stepFunctor_map_succ {k : ℕ} (hk : k ≠ n) :
-    IsIso ((stepFunctor f n).map (homOfLE (Order.le_succ k))) :=
-  isIso_stepFunctor_map f _ (stepIndex_succ_of_ne hk).symm
 
 private lemma mk₁ArrowIso_hom_right_comp {a b : Fin 2} (hab : a ≤ b) (ha : a = 0) (hb : b = 1)
     (hb' : b ⟶ Fin.last 1) :
@@ -146,7 +134,7 @@ need in order to typecheck; the stages and their inclusions into `Y` are charact
   attachCells k _ :=
     if hk : k = n then hk ▸ c.ofArrowIso (attachStageArrowIso f n)
     else
-      have := isIso_stepFunctor_map_succ f n hk
+      have := isIso_stepFunctor_map_succ f hk
       ofIsIso _ _
 
 /-- The stages of `c.toRelativeCWComplex` are those of `ComposableArrows.stepFunctor f n`. -/
