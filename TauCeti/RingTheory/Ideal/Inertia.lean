@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.RingTheory.Ideal.Defs
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Span
 
 /-!
@@ -22,8 +23,14 @@ This is the ring-theoretic content of Serre's Lemme 1 in *Corps Locaux*, Chapter
 is used for `I` a power of the maximal ideal of a discrete valuation ring and `s` a single
 generator.
 
+For the kernel of a ring homomorphism `c : S → T`, the inertia group is the stabilizer of `c`: it
+consists of the `σ` with `c ∘ σ = c`. When `T` is an algebraically closed field, `c` is a geometric
+point of `Spec S`, so the stabilizer of a geometric point is the inertia group, not the
+decomposition group, of the prime underlying it.
+
 ## Main results
 
+* `RingHom.mem_inertia_ker_iff`: the inertia group of the kernel of `c` is the stabilizer of `c`.
 * `TauCeti.Ideal.mem_inertia_iff_of_adjoin_eq_top`: membership in `Ideal.inertia G I` is decided
   on a generating set.
 * `TauCeti.smul_sub_dvd_smul_sub_of_adjoin_singleton_eq_top`: for a single generator `ξ`, every
@@ -35,6 +42,14 @@ generator.
 -/
 
 public section
+
+/-- **The stabilizer of a point is the inertia group of its kernel.** An element `σ` lies in the
+inertia group of the kernel of a ring homomorphism `c` exactly when `c ∘ σ = c`. -/
+theorem RingHom.mem_inertia_ker_iff {G S T : Type*} [Group G] [Ring S] [MulSemiringAction G S]
+    [Semiring T] (c : S →+* T) {σ : G} : σ ∈ (ker c).inertia G ↔ ∀ x, c (σ • x) = c x := by
+  refine Ideal.mem_inertia.trans (forall_congr' fun x ↦ mem_ker.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩)
+  · rw [← sub_add_cancel (σ • x) x, map_add, h, zero_add]
+  · rw [sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]
 
 namespace TauCeti.Ideal
 

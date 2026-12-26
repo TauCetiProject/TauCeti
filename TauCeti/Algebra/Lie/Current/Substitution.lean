@@ -120,11 +120,8 @@ theorem substLieEquiv_mem_orderSubmodule_iff (φ : FormalCoordinate R) (N : ℤ)
 
 /-- Coordinate changes are continuous in the order topology. -/
 theorem continuous_substLieEquiv (φ : FormalCoordinate R) :
-    Continuous (substLieEquiv (L := L) φ) := by
-  refine continuous_of_continuousAt_zero (substLieEquiv (L := L) φ).toLinearEquiv.toAddEquiv ?_
-  rw [ContinuousAt, map_zero,
-    (hasBasis_nhds_zero R L).tendsto_iff (hasBasis_nhds_zero R L)]
-  exact fun N _ ↦ ⟨N, trivial, fun u hu ↦ substLieEquiv_mem_orderSubmodule φ hu⟩
+    Continuous (substLieEquiv (L := L) φ) :=
+  continuous_of_exists_forall_map_mem_orderSubmodule _ ⟨0, fun _ _ hu ↦ by simpa using hu⟩
 
 /-- The residue pairing on formal currents is invariant under coordinate changes, for every
 bilinear form on the coefficient Lie algebra. -/

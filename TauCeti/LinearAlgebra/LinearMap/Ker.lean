@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.Algebra.Module.Submodule.Range
 import Mathlib.Algebra.GroupWithZero.Action.Units
 import Mathlib.Algebra.Module.Congruence.Defs
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Kernels of semilinear maps
@@ -35,6 +37,10 @@ For linear maps `g : M →ₗ[R] N` and `h : M →ₗ[R] N'` over a semiring `R`
 `g` is surjective and its codomain `N` is an additive group, then `g` and `h` identify the same
 pairs of elements of `M` (`LinearMap.apply_eq_iff_of_ker_eq`). If moreover `h` is surjective, the
 two maps identify their codomains (`LinearMap.equivOfSurjectiveOfKerEq`).
+
+An invertible change of coordinates does not change a common kernel: if `a * d - b * c` is a unit,
+then `a • f + b • g` and `c • f + d • g` have the same common kernel as `f` and `g`
+(`LinearMap.ker_smul_add_smul_inf_ker_smul_add_smul`).
 -/
 
 public section
@@ -183,6 +189,23 @@ theorem equivOfSurjectiveOfKerEq_symm_apply (g : M →ₗ[R] P₁) (h : M →ₗ
   (LinearEquiv.symm_apply_eq _).mpr (equivOfSurjectiveOfKerEq_apply g h hg hh hk x).symm
 
 end EquivOfSurjectiveOfKerEq
+
+/-- **Common kernels are invariant under an invertible change of coordinates**: if
+`a * d - b * c` is a unit, then `a • f + b • g` and `c • f + d • g` vanish together exactly where
+`f` and `g` do. -/
+theorem ker_smul_add_smul_inf_ker_smul_add_smul {R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] (f g : M →ₗ[R] N) {a b c d : R}
+    (h : IsUnit (a * d - b * c)) :
+    ker (a • f + b • g) ⊓ ker (c • f + d • g) = ker f ⊓ ker g := by
+  refine le_antisymm (fun x hx ↦ ?_) (fun x hx ↦ ?_)
+  · have h1 : a • f x + b • g x = 0 := by simpa using hx.1
+    have h2 : c • f x + d • g x = 0 := by simpa using hx.2
+    refine Submodule.mem_inf.2 ⟨?_, ?_⟩ <;> rw [mem_ker, ← h.smul_left_cancel, smul_zero]
+    · linear_combination (norm := module) d • h1 - b • h2
+    · linear_combination (norm := module) a • h2 - c • h1
+  · have h1 : f x = 0 := hx.1
+    have h2 : g x = 0 := hx.2
+    simp [h1, h2]
 
 end LinearMap
 

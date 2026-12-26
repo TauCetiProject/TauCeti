@@ -14,13 +14,17 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 /-!
 # Bounds for the real cotangent
 
+On `(0, π]` the cotangent is less than `1/x` (`Real.cot_lt_inv`): on `(0, π/2)` this is Mathlib's
+`x < tan x` (`Real.lt_tan`), and on `[π/2, π]` the cotangent is not positive.
+
 On `(0, π/2]` the cotangent is at least `1/x - x/2` (`Real.inv_sub_div_two_le_cot`): the first
 two terms of its Laurent expansion `1/x - x/3 - ⋯` at `0`, with the second weakened. It follows
 from `cos x ≥ 1 - x²/2` and `0 < sin x ≤ x` when `x² ≤ 2`, and from `cot x ≥ 0` otherwise. Summed
 over the half angles of the Chebyshev points, it bounds their Lebesgue function at `1` from below
-by a multiple of `log n`.
+by a multiple of `log n`, while `Real.cot_lt_inv` bounds it from above by a multiple of
+`log n` plus a constant.
 
-In the other direction, `cot x ≤ 1/x` on `[0, π]` (`Real.cot_le_inv`), and the first two terms
+The non-strict bound `cot x ≤ 1/x` holds on `[0, π]` (`Real.cot_le_inv`), and the first two terms
 of the expansion are an upper bound on `(-π, π)`: `x cot x ≤ 1 - x²/3`
 (`Real.mul_cot_le_one_sub_sq_div_three`), because `(1 - x²/3) sin x - x cos x` increases on
 `[0, π]`. At a cut radius `π δ / 2`, the first gives `(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`
@@ -33,6 +37,25 @@ public section
 open Set
 
 namespace Real
+
+/-- On `(0, π]`, the cotangent is less than `1/x`. At `π` the cotangent takes the junk value
+`cos π / sin π = 0`. -/
+theorem cot_lt_inv {x : ℝ} (hx₀ : 0 < x) (hx : x ≤ π) : cot x < x⁻¹ := by
+  rcases lt_or_ge x (π / 2) with hx2 | hx2
+  · rw [← tan_inv_eq_cot]
+    exact inv_strictAnti₀ hx₀ (lt_tan hx₀ hx2)
+  · -- Here `cos x ≤ 0 ≤ sin x`, so `cot x ≤ 0 < 1/x`.
+    rw [cot_eq_cos_div_sin]
+    exact (div_nonpos_of_nonpos_of_nonneg (cos_nonpos_of_pi_div_two_le_of_le hx2
+      (by linarith [pi_pos])) (sin_nonneg_of_nonneg_of_le_pi hx₀.le hx)).trans_lt
+      (inv_pos.2 hx₀)
+
+/-- On `[0, π]`, the cotangent is at most `1/x`. At the endpoints both sides take their junk
+values, `cot 0 = 0⁻¹ = 0` and `cot π = 0`. -/
+theorem cot_le_inv {x : ℝ} (hx₀ : 0 ≤ x) (hx : x ≤ π) : cot x ≤ x⁻¹ := by
+  rcases hx₀.eq_or_lt with rfl | hx₀
+  · simp [cot_eq_cos_div_sin]
+  exact (cot_lt_inv hx₀ hx).le
 
 /-- On `(0, π/2]`, the cotangent is at least `1/x - x/2`. -/
 theorem inv_sub_div_two_le_cot {x : ℝ} (hx₀ : 0 < x) (hx : x ≤ π / 2) : x⁻¹ - x / 2 ≤ cot x := by
@@ -51,24 +74,6 @@ theorem inv_sub_div_two_le_cot {x : ℝ} (hx₀ : 0 < x) (hx : x ≤ π / 2) : x
       nlinarith
     exact (mul_nonpos_of_nonpos_of_nonneg hneg hsin.le).trans
       (cos_nonneg_of_mem_Icc ⟨by linarith [pi_pos], hx⟩)
-
-/-- On `[0, π]`, the cotangent is at most `1/x`. At the endpoints both sides take their junk
-values, `cot 0 = 0⁻¹ = 0` and `cot π = 0`. -/
-theorem cot_le_inv {x : ℝ} (hx₀ : 0 ≤ x) (hx : x ≤ π) : cot x ≤ x⁻¹ := by
-  rcases hx₀.eq_or_lt with rfl | hx₀
-  · simp [cot_eq_cos_div_sin]
-  rcases hx.eq_or_lt with rfl | hx
-  · rw [cot_eq_cos_div_sin, sin_pi, div_zero]
-    positivity
-  have hsin : 0 < sin x := sin_pos_of_pos_of_lt_pi hx₀ hx
-  rw [cot_eq_cos_div_sin, div_le_iff₀ hsin, inv_mul_eq_div, le_div_iff₀ hx₀]
-  rcases lt_or_ge x (π / 2) with hx2 | hx2
-  · have hcos : 0 < cos x := cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], hx2⟩
-    have ht := le_tan hx₀.le hx2
-    rw [tan_eq_sin_div_cos, le_div_iff₀ hcos] at ht
-    linarith
-  · have hcos : cos x ≤ 0 := cos_nonpos_of_pi_div_two_le_of_le hx2 (by linarith [pi_pos])
-    nlinarith
 
 /-- At a cut radius `π δ / 2` with `0 < δ ≤ 2`, the cotangent bound `cot y ≤ 1 / y` gives
 `(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`. -/

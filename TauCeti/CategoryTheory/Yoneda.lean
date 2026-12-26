@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ConcreteCategory.Representable
+public import Mathlib.CategoryTheory.RepresentedBy
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
@@ -87,6 +88,10 @@ corepresented by its algebra.
   its classifying element is in the image of the natural transformation.
 * `CategoryTheory.Functor.RepresentableBy.exists_comp_eq_of_homEquiv_comp`: surjectivity at a
   test object gives lifts through the morphism between representing objects.
+* `CategoryTheory.Functor.RepresentableBy.ofFull`: a presheaf which is empty outside the essential
+  image of a full functor `L` is represented by `L.obj X` as soon as its restriction along `L` is
+  represented by `X`; `CategoryTheory.Functor.IsRepresentedBy.of_full` is the statement that the
+  universal element of the restriction is universal.
 * `CategoryTheory.Functor.RepresentableBy.ofShrink`: transport a representation of a presheaf with
   shrunken values back to the original presheaf, with computation rule
   `CategoryTheory.Functor.RepresentableBy.ofShrink_homEquiv_apply`.
@@ -331,6 +336,77 @@ theorem homOfNatTrans_comp (R'' : H.RepresentableBy W) (α : F ⟶ G) (β : G �
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply]
 
 end HomOfNatTrans
+
+end CategoryTheory.Functor.RepresentableBy
+
+namespace CategoryTheory.Functor.RepresentableBy
+
+section OfFull
+
+open Opposite
+
+variable {C D : Type*} [Category* C] [Category* D] {L : C ⥤ D} [L.Full] {F : Dᵒᵖ ⥤ Type w}
+  {X : C}
+
+/-- Let `L : C ⥤ D` be full and let `F` be a presheaf on `D` which is empty outside the essential
+image of `L`. If the restriction of `F` along `L` is represented by `X`, then its universal element,
+as an element of `F` at `L.obj X`, is universal for `F`. -/
+theorem _root_.CategoryTheory.Functor.IsRepresentedBy.of_full
+    (hF : ∀ Y, Nonempty (F.obj (op Y)) → L.essImage Y) (R : (L.op ⋙ F).RepresentableBy X) :
+    F.IsRepresentedBy (X := L.obj X) (R.homEquiv (𝟙 X)) := by
+  refine ⟨fun {Y} ↦ ?_⟩
+  -- on the image of `L`, the map is the given representation; `(L.op ⋙ F).map g.op` is
+  -- `F.map (L.map g).op` by definition
+  have key {Z : C} (g : Z ⟶ X) : F.map (L.map g).op (R.homEquiv (𝟙 X)) = R.homEquiv g :=
+    (R.homEquiv_eq g).symm
+  -- an object receiving either side lies in the essential image of `L`
+  have hY (y : F.obj (op Y)) : ∃ Z, Nonempty (L.obj Z ≅ Y) := hF Y ⟨y⟩
+  constructor
+  · intro f f' h
+    obtain ⟨Z, ⟨e⟩⟩ := hY (F.map f.op (R.homEquiv (𝟙 X)))
+    obtain ⟨g, hg⟩ := L.map_surjective (e.hom ≫ f)
+    obtain ⟨g', hg'⟩ := L.map_surjective (e.hom ≫ f')
+    have : g = g' := R.homEquiv.injective <| (key g).symm.trans <| .trans (by
+      rw [hg, hg', op_comp, op_comp, Functor.map_comp_apply, Functor.map_comp_apply]
+      exact congrArg _ h) (key g')
+    rw [← cancel_epi e.hom, ← hg, ← hg', this]
+  · intro y
+    obtain ⟨Z, ⟨e⟩⟩ := hY y
+    refine ⟨e.inv ≫ L.map (R.homEquiv.symm (F.map e.hom.op y)), ?_⟩
+    dsimp only
+    rw [op_comp, Functor.map_comp_apply, key]
+    -- the equivalence takes values in `(L.op ⋙ F).obj (op Z)`, which is `F.obj (op (L.obj Z))` by
+    -- definition, so `rw` does not find `apply_symm_apply` here
+    refine (congrArg _ (R.homEquiv.apply_symm_apply _)).trans ?_
+    rw [← Functor.map_comp_apply, ← op_comp, e.inv_hom_id, op_id, Functor.map_id_apply]
+
+/-- **Representability is detected on the essential image of a full functor.** Let
+`L : C ⥤ D` be full and let `F` be a presheaf on `D` which is empty outside the essential image of
+`L`. If the restriction of `F` along `L` is represented by `X`, then `F` is represented by
+`L.obj X`. An arrow `f : Y ⟶ L.obj X` corresponds to the pull-back along `f` of the universal
+element of the restriction (`ofFull_homEquiv_apply`). -/
+noncomputable def ofFull (hF : ∀ Y, Nonempty (F.obj (op Y)) → L.essImage Y)
+    (R : (L.op ⋙ F).RepresentableBy X) :
+    F.RepresentableBy (L.obj X) :=
+  (IsRepresentedBy.of_full hF R).representableBy
+
+/-- The representation `ofFull` sends `f : Y ⟶ L.obj X` to the pull-back along `f` of the
+universal element. -/
+theorem ofFull_homEquiv_apply (hF : ∀ Y, Nonempty (F.obj (op Y)) → L.essImage Y)
+    (R : (L.op ⋙ F).RepresentableBy X) {Y : D}
+    (f : Y ⟶ L.obj X) :
+    (ofFull hF R).homEquiv f = F.map f.op (R.homEquiv (𝟙 X)) :=
+  IsRepresentedBy.representableBy_homEquiv_apply _ f
+
+/-- On the image of `L`, the representation `ofFull` is the given one. -/
+@[simp]
+theorem ofFull_homEquiv_map (hF : ∀ Y, Nonempty (F.obj (op Y)) → L.essImage Y)
+    (R : (L.op ⋙ F).RepresentableBy X) {Z : C}
+    (g : Z ⟶ X) : (ofFull hF R).homEquiv (L.map g) = R.homEquiv g :=
+  -- `(L.op ⋙ F).map g.op` is `F.map (L.map g).op` by definition
+  (ofFull_homEquiv_apply hF R _).trans (R.homEquiv_eq g).symm
+
+end OfFull
 
 end CategoryTheory.Functor.RepresentableBy
 

@@ -73,6 +73,8 @@ transcendence degree over both `E` and `E^{ur}`.
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius_pow`: the fixed field of `σ` is `E`, its
   integral fixed ring is `𝒪[E]`, and the fixed field of `σ^n` (`n ≠ 0`) is `E_n`.
+* `TauCeti.MaxUnramifiedCompletion.periodicPts_frobenius`: the periodic points of `σ` are the
+  elements of `E^{ur}`.
 * `TauCeti.MaxUnramifiedCompletion.coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv`: the
   isomorphism of the field fixed by `σ^n` with `E_n` carries `σ` to the arithmetic Frobenius of
   `E_n / E`. This gives the coefficient field in the cyclic presentation of the endomorphism algebra
@@ -399,6 +401,24 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
   exact ValuativeExtension.eq_self_iff_mem_range_algebraMap_of_valuation_sub_pow_lt_one
     hsurjL σL (fun _ hz ↦ hcardL ▸ frobenius_pow_congr n hz) x
 
+variable (E) in
+/-- **The periodic points of Frobenius on `Breve E` are the elements of `E^{ur}`.** -/
+theorem periodicPts_frobenius :
+    Function.periodicPts (frobenius E) = Set.range ((↑) : Unramified E → Breve E) := by
+  ext x
+  constructor
+  · rintro ⟨n, hn, hx⟩
+    have hmem : x ∈ {z : Breve E | (frobenius E ^ n) z = z} := by
+      rwa [Set.mem_ofPred_eq, AlgEquiv.coe_pow]
+    rw [fixedPoints_frobenius_pow hn.ne'] at hmem
+    obtain ⟨z, rfl⟩ := hmem
+    exact ⟨_, rfl⟩
+  · rintro ⟨y, rfl⟩
+    obtain ⟨n, hn, hy⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := E)
+      y).exists_pow_apply_eq_self_of_algEquiv (unramifiedFrobenius E)
+    refine ⟨n, Nat.pos_of_ne_zero hn, ?_⟩
+    rw [Function.IsPeriodicPt, Function.IsFixedPt, ← AlgEquiv.coe_pow, frobenius_pow_coe, hy]
+
 /-! ### The fixed field of `σ^n` as an intermediate field -/
 
 variable (E) in
@@ -463,17 +483,13 @@ theorem isAlgebraic_iff_mem_range_coe {x : Breve E} :
     IsAlgebraic E x ↔ x ∈ Set.range ((↑) : Unramified E → Breve E) := by
   refine ⟨fun hx ↦ ?_, ?_⟩
   · obtain ⟨n, hn, hnx⟩ := hx.exists_pow_apply_eq_self_of_algEquiv (frobenius E)
-    have hmem : x ∈ {z : Breve E | (frobenius E ^ n) z = z} := hnx
-    rw [fixedPoints_frobenius_pow hn] at hmem
-    obtain ⟨z, rfl⟩ := hmem
-    exact ⟨_, rfl⟩
+    rw [← periodicPts_frobenius]
+    exact ⟨n, Nat.pos_of_ne_zero hn, by
+      rwa [Function.IsPeriodicPt, Function.IsFixedPt, ← AlgEquiv.coe_pow]⟩
   · rintro ⟨y, rfl⟩
     obtain ⟨p, hp0, hpy⟩ := Algebra.IsAlgebraic.isAlgebraic (R := E) y
-    have hcoe : (y : Breve E) = IsScalarTower.toAlgHom E (Unramified E) (Breve E) y := by
-      rw [IsScalarTower.toAlgHom_apply, Completion.algebraMap_def, Algebra.algebraMap_self,
-        RingHom.id_apply]
     refine ⟨p, hp0, ?_⟩
-    rw [hcoe, Polynomial.aeval_algHom_apply, hpy, map_zero]
+    rw [← coe_toAlgHom, Polynomial.aeval_algHom_apply, hpy, map_zero]
 
 variable (E) in
 /-- **`Breve E` contains elements transcendental over `E` in every characteristic.** -/

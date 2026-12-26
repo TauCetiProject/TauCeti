@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
+public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.GroupTheory.Coxeter.ExchangeCondition
 public import TauCeti.GroupTheory.Perm.Inversion
@@ -243,6 +244,16 @@ theorem permCoxeterSystem_wordProd (ω : List (Fin (n - 1))) :
     (permCoxeterSystem n).wordProd ω = (ω.map transposition).prod := by
   rw [CoxeterSystem.wordProd, funext permCoxeterSystem_simple]
 
+/-- Words on `m + 1` letters evaluate as products of swaps indexed by `Fin m`. -/
+theorem permCoxeterSystem_wordProd_eq_prod_swap (m : ℕ) :
+    (permCoxeterSystem (m + 1)).wordProd =
+      fun ω => (ω.map fun i : Fin m => Equiv.swap i.castSucc i.succ).prod := by
+  funext ω
+  rw [permCoxeterSystem_wordProd,
+    show transposition (n := m + 1) = _ from funext transposition_eq_swap_castSucc_succ]
+  -- Nat.sub reduces `m + 1 - 1` to `m`; reflexivity identifies the resulting index types.
+  rfl
+
 /-- The target colours of a word with a prepended crossing are obtained by
 swapping the two adjacent target colours of its suffix. -/
 theorem comp_inv_permCoxeterSystem_wordProd_cons {I : Type*}
@@ -281,11 +292,33 @@ theorem isRightDescent_permCoxeterSystem_iff {σ : Equiv.Perm (Fin n)} {i : Fin 
   rw [CoxeterSystem.IsRightDescent, permCoxeterSystem_simple] at hd
   omega
 
+/-- Right descents on `m + 1` letters in the `Fin m` indexing of adjacent swaps. -/
+theorem isRightDescent_permCoxeterSystem_succ_iff {m : ℕ}
+    {z : Equiv.Perm (Fin (m + 1))} {i : Fin m} :
+    (permCoxeterSystem (m + 1)).IsRightDescent z i ↔ z i.succ < z i.castSucc := by
+  rw [isRightDescent_permCoxeterSystem_iff, strand_eq_castSucc, strandSucc_eq_succ]
+
 /-- **Left descents of a permutation.** The simple reflection `s i` is a left descent of `σ`
 exactly when `σ⁻¹` reverses the order of the letters `i` and `i + 1`. -/
 theorem isLeftDescent_permCoxeterSystem_iff {σ : Equiv.Perm (Fin n)} {i : Fin (n - 1)} :
     (permCoxeterSystem n).IsLeftDescent σ i ↔ σ⁻¹ (strandSucc i) < σ⁻¹ (strand i) := by
   rw [← CoxeterSystem.isRightDescent_inv_iff, isRightDescent_permCoxeterSystem_iff]
+
+/-- Prepending a letter `r` to a word `ω` of `w`, with reduced result, adds to the inversions the
+pair of strands which `w` carries to the positions `r` and `r + 1`. -/
+theorem inversions_permCoxeterSystem_wordProd_cons {r : Fin (n - 1)} {ω : List (Fin (n - 1))}
+    (hω : (permCoxeterSystem n).IsReduced (r :: ω)) :
+    Finset.univ.inversions ((permCoxeterSystem n).wordProd (r :: ω)) =
+      insert (((permCoxeterSystem n).wordProd ω).symm (strand r),
+          ((permCoxeterSystem n).wordProd ω).symm (strandSucc r))
+        (Finset.univ.inversions ((permCoxeterSystem n).wordProd ω)) := by
+  have hdesc := isLeftDescent_permCoxeterSystem_iff.mp hω.isLeftDescent_wordProd_cons
+  simp only [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple] at hdesc ⊢
+  set w := (permCoxeterSystem n).wordProd ω
+  have hab : w.symm (strand r) < w.symm (strandSucc r) := by
+    simpa [Equiv.Perm.inv_def] using hdesc
+  have hcover : strand r ⋖ strandSucc r := Fin.covBy_of_val_add_one_eq (by simp)
+  rw [transposition_eq_swap, w.inversions_swap_mul_of_lt hcover hab, Equiv.Perm.inv_def]
 
 /-- **The Coxeter length of a permutation is its number of inversions**, the pairs of letters
 `x < y` with `σ y < σ x`. -/
@@ -493,18 +526,50 @@ private theorem val_prod_map_transposition_take_finRange {k : ℕ} (hk : k ≤ n
     simp only [Fin.val_cast]
     split_ifs <;> omega
 
+private theorem val_wordProd_drop_finRange {n r : ℕ} (hr : r ≤ n) (x : Fin (n + 1)) :
+    ((permCoxeterSystem (n + 1)).wordProd ((List.finRange (n + 1 - 1)).drop r) x : ℕ) =
+      if (x : ℕ) = n then r else if (x : ℕ) < r then x else (x : ℕ) + 1 := by
+  induction hr using Nat.decreasingInduction with
+  | of_succ r hr ih =>
+    have hlt : r < n + 1 - 1 := by omega
+    rw [List.drop_eq_getElem_cons (by simpa using hlt), List.getElem_finRange, Fin.cast_mk,
+      CoxeterSystem.wordProd_cons, Equiv.Perm.mul_apply]
+    rw [permCoxeterSystem_simple, val_transposition_apply, ih]
+    by_cases hx : (x : ℕ) = n <;> by_cases hxr : (x : ℕ) < r + 1 <;>
+      simp only [hx, hxr, ite_true, ite_false] <;> split_ifs <;> omega
+  | self =>
+    rw [List.drop_of_length_le (by simp), CoxeterSystem.wordProd_nil, Equiv.Perm.one_apply]
+    split <;> first | assumption | (split <;> omega)
+
+/-- An ascending suffix of the simple-transposition word cyclically rotates its interval,
+from the first index of the suffix to the last letter. -/
+theorem permCoxeterSystem_wordProd_drop_finRange (r : Fin (n + 1)) :
+    (permCoxeterSystem (n + 1)).wordProd ((List.finRange (n + 1 - 1)).drop r) =
+      Fin.cycleIcc r (Fin.last n) := by
+  ext x
+  rw [val_wordProd_drop_finRange (Nat.le_of_lt_succ r.isLt)]
+  by_cases hx : x = Fin.last n
+  · subst x
+    rw [Fin.cycleIcc_of_last (Fin.le_last r)]
+    simp
+  · have hlt : x < Fin.last n := lt_of_le_of_ne (Fin.le_last x) hx
+    have hx' : (x : ℕ) ≠ n := by simpa using Fin.val_ne_of_ne hx
+    rw [ite_eq_right hx']
+    by_cases hr : x < r
+    · rw [Fin.cycleIcc_of_lt hr, ite_eq_left (Fin.lt_def.mp hr)]
+    · rw [Fin.cycleIcc_of_ge_of_lt (le_of_not_gt hr) hlt, ite_eq_right (mt Fin.lt_def.mpr hr),
+        Fin.val_add_one_of_lt' (by simpa using Nat.succ_lt_succ (Fin.lt_def.mp hlt))]
+
 /-- **The Coxeter cycle of `S_n`.** The Coxeter element `s 0 * s 1 * ⋯ * s (n - 2)`, the product
 of the adjacent transpositions in their natural order, is the cycle `(0 1 ⋯ n-1)`, that is
 `finRotate n : i ↦ i + 1` modulo `n`. -/
 theorem permCoxeterSystem_wordProd_finRange :
     (permCoxeterSystem n).wordProd (List.finRange (n - 1)) = finRotate n := by
-  ext x
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have := x.pos; omega⟩
-  have h := val_prod_map_transposition_take_finRange (n := m + 1) (k := m) le_rfl x
-  rw [List.take_of_length_le (by simp)] at h
-  rw [permCoxeterSystem_wordProd, h, coe_finRotate]
-  simp only [Fin.ext_iff, Fin.val_last]
-  split_ifs <;> omega
+  cases n with
+  | zero => exact Subsingleton.elim _ _
+  | succ n =>
+    simpa only [Fin.val_zero, List.drop_zero, Fin.cycleIcc_zero_eq_cycleRange, Fin.cycleRange_last]
+      using (permCoxeterSystem_wordProd_drop_finRange (0 : Fin (n + 1)))
 
 /-- Reversing the natural word of adjacent transpositions gives the inverse cyclic rotation. -/
 theorem permCoxeterSystem_wordProd_reverse_finRange :

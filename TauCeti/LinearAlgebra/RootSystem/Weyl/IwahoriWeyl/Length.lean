@@ -44,6 +44,8 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat` and
   `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation`: **the Iwahori–Matsumoto length
   formula** and the length of a translation.
+* `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_eq_zero_iff`: a translation has length
+  zero exactly when every root vanishes on its cocharacter.
 * `RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation`: the
   length of `w tₓ` as a sum over the positive roots.
 * `RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine`: the length restricts to the
@@ -213,12 +215,8 @@ theorem length_normalizerMonoidHom_componentAlcoveStabilizer (ω : P.componentAl
 /-- The length is subadditive. -/
 theorem iwahoriWeylLength_mul_le (f g : P.extendedAffineWeylGroup) :
     b.iwahoriWeylLength (f * g) ≤ b.iwahoriWeylLength f + b.iwahoriWeylLength g := by
-  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
-  obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective g
-  rw [← map_mul]
-  simp only [iwahoriWeylLength_mulEquiv, SemidirectProduct.mul_left, MonoidHom.comp_apply]
-  refine (b.componentAffineWeylCoxeterSystem.length_mul_le _ _).trans_eq ?_
-  rw [length_normalizerMonoidHom_componentAlcoveStabilizer]
+  simp only [iwahoriWeylLength_eq_sum, map_mul, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun C _ ↦ extendedAffineLength_mul_le _ _ _
 
 /-- **Conjugation by an element of `N ⋊ W` preserves the reflections** of the Coxeter group
 `Q∨ ⋊ W`. -/
@@ -280,6 +278,23 @@ theorem iwahoriWeylLength_cocharacterTranslation [Fintype ι] (x : N) :
   classical
   rw [b.iwahoriWeylLength_eq_sum_toNat _ (π := id) (by simp)]
   simp
+
+/-- A cocharacter translation has length zero exactly when every root vanishes on it. -/
+theorem iwahoriWeylLength_cocharacterTranslation_eq_zero_iff (x : N) :
+    b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) = 0 ↔
+      ∀ j, P.root' j x = 0 := by
+  classical
+  let := Fintype.ofFinite ι
+  rw [iwahoriWeylLength_cocharacterTranslation,
+    Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ Nat.zero_le _)]
+  simp only [Finset.mem_univ, true_implies, Int.toNat_eq_zero, neg_nonpos]
+  constructor
+  · intro h j
+    have hn := h (P.reflectionPerm j j)
+    simp only [P.root'_reflectionPerm_self, LinearMap.neg_apply] at hn
+    exact le_antisymm (by omega) (h j)
+  · intro h j
+    rw [h j]
 
 /-- **The Iwahori–Matsumoto formula for a product `w tₓ`**: a positive root `αᵢ` contributes
 `|αᵢ(x)|` if `w αᵢ` is positive, and `|αᵢ(x) + 1|` if `w αᵢ` is negative. -/

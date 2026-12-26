@@ -36,6 +36,8 @@ lattice transport lemmas for `TwoSidedIdeal.op` and `TwoSidedIdeal.unop`.
   equality transport lemmas.
 * `TwoSidedIdeal.mem_restrictScalars_asIdeal`: membership in the `R`-submodule underlying a
   two-sided ideal.
+* `Ideal.toTwoSided_le_comap_toTwoSided_iff`: a ring homomorphism carries `I` into `J` as two-sided
+  ideals exactly when it does as left ideals.
 * `TwoSidedIdeal.unop_span`: `TwoSidedIdeal.unop` of a span is the span of the `unop` image.
 * `TwoSidedIdeal.unop_apply_mem_span_image_of_mem_span`: an anti-homomorphism `A → Bᵐᵒᵖ` maps
   the span of `s` into the span of the image of `s`.
@@ -223,3 +225,10 @@ theorem mem_restrictScalars_asIdeal {I : TwoSidedIdeal A} {x : A} :
 end Algebra
 
 end TwoSidedIdeal
+
+/-- A ring homomorphism carries an ideal `I` into `J` as two-sided ideals exactly when it does as
+left ideals. -/
+theorem Ideal.toTwoSided_le_comap_toTwoSided_iff {A B : Type*} [Ring A] [Ring B] {I : Ideal A}
+    {J : Ideal B} [I.IsTwoSided] [J.IsTwoSided] {f : A →+* B} :
+    I.toTwoSided ≤ J.toTwoSided.comap f ↔ I ≤ J.comap f := by
+  simp [le_iff_mem_imp_mem, TwoSidedIdeal.mem_comap]

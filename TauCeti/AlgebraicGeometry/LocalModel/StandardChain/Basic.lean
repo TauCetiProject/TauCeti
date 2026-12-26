@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # The incidence scheme of a standard periodic lattice chain
@@ -78,6 +79,11 @@ of the chain, and that a chain of period one gives the Grassmannian of `O^h`
 * `TauCeti.AlgebraicGeometry.existsUnique_mem_standardChainStep`,
   `TauCeti.AlgebraicGeometry.exists_forall_mem_standardChainStep_iff_eq`: every basis vector is
   rescaled by exactly one transition of the period.
+* `TauCeti.AlgebraicGeometry.rev_mem_standardChainStep_iff`,
+  `TauCeti.AlgebraicGeometry.rev_mem_standardChainStep_iff_of_apply_sub_eq_neg`: the basis vectors
+  rescaled by the transitions of the dual chain, and the case of a self-dual chain.
+* `TauCeti.AlgebraicGeometry.piScalarRight_baseChange_standardChainTransition`: the base change of
+  a transition to `A` is the diagonal matrix of the transition over `A`.
 * `TauCeti.AlgebraicGeometry.prod_ofFn_standardChainTransition`: the transitions around one
   period compose to multiplication by `π`.
 * `TauCeti.AlgebraicGeometry.standardLatticeInclusion_comp_standardChainTransition`: a transition
@@ -188,6 +194,38 @@ theorem exists_forall_mem_standardChainStep_iff_eq [NeZero r] {a : Fin r → Fin
   choose s hs using existsUnique_mem_standardChainStep ha
   exact ⟨s, fun i k ↦ ⟨(hs k).2 i, fun h ↦ h ▸ (hs k).1⟩⟩
 
+/-- Reflecting `k ↦ h - 1 - k` reverses the half-open cyclic interval from `x` to `y` into the one
+from `-y` to `-x`. -/
+private theorem rev_mem_cyclicInterval_iff (x y k : Fin h) :
+    (if x < y then x ≤ k.rev ∧ k.rev < y else ¬(y ≤ k.rev ∧ k.rev < x)) ↔
+      (if -y < -x then -y ≤ k ∧ k < -x else ¬(-x ≤ k ∧ k < -y)) := by
+  have : NeZero h := .of_pos x.pos
+  simp only [Fin.lt_def, Fin.le_def, Fin.val_rev, Fin.val_neg, Fin.ext_iff, Fin.val_zero]
+  split_ifs <;> omega
+
+/-- **The steps of the dual chain.** If `e j = e (j + 1) + 1` for all `j`, the basis vector `e_k`
+is rescaled by the `j`th transition of the chain `j ↦ -a (e j)` exactly when `e_{h-1-k}` is
+rescaled by the `e (j + 1)`th transition of the chain `a`. -/
+theorem rev_mem_standardChainStep_iff {a : Fin r → Fin h} {e : Equiv.Perm (Fin r)}
+    (he : ∀ j, e j = finRotate r (e (finRotate r j))) (j : Fin r) (k : Fin h) :
+    k.rev ∈ standardChainStep a (e (finRotate r j)) ↔
+      k ∈ standardChainStep (fun j ↦ -a (e j)) j := by
+  rw [mem_standardChainStep_iff, mem_standardChainStep_iff, he j]
+  exact rev_mem_cyclicInterval_iff _ _ k
+
+/-- **Duality of the transitions of a self-dual chain.** If the duality `j ↦ -j` of lattice indices
+sends the `i`th lattice of the chain to the `(c - i)`th one for every `i`, then the transitions `i`
+and `c - 1 - i` are dual to each other: the first rescales `e_k` exactly when the second rescales
+`e_{h-1-k}`. -/
+theorem rev_mem_standardChainStep_iff_of_apply_sub_eq_neg [NeZero r] {a : Fin r → Fin h} {c : Fin r}
+    (hc : ∀ i, a (c - i) = -a i) {i : Fin r} {k : Fin h} :
+    k.rev ∈ standardChainStep a (c - 1 - i) ↔ k ∈ standardChainStep a i := by
+  have : NeZero h := (a i).neZero
+  have key := rev_mem_standardChainStep_iff (a := a) (e := Equiv.subLeft c)
+    (fun j ↦ by simp only [finRotate_apply, Equiv.subLeft_apply]; abel) i k
+  simpa only [finRotate_apply, Equiv.subLeft_apply, hc, neg_neg,
+    show c - (i + 1) = c - 1 - i by abel] using key
+
 variable {R : Type u} [CommRing R] (π : R)
 
 /-- The diagonal entries of the `i`th transition of the standard lattice chain `a`: `π` on the
@@ -227,6 +265,17 @@ noncomputable def standardChainTransition (a : Fin r → Fin h) (i : Fin r) :
 theorem standardChainTransition_apply (a : Fin r → Fin h) (i : Fin r) (x : Fin h → R)
     (k : Fin h) : standardChainTransition R π a i x k = standardChainDiag π a i k * x k := by
   simp [standardChainTransition]
+
+/-- In the coordinates `A ⊗[R] R^h ≃ A^h`, the base change of a transition multiplies the
+coordinates by the diagonal entries of the transition over `A`. -/
+theorem piScalarRight_baseChange_standardChainTransition {A : Type*} [CommRing A] [Algebra R A]
+    (a : Fin r → Fin h) (i : Fin r) (x : A ⊗[R] (Fin h → R)) :
+    piScalarRight R A A (Fin h) ((standardChainTransition R π a i).baseChange A x) =
+      standardChainDiag (algebraMap R A π) a i * piScalarRight R A A (Fin h) x := by
+  rw [standardChainTransition, piScalarRight_baseChange_mulLeft]
+  congr 1
+  ext k
+  simp [standardChainDiag, apply_ite (algebraMap R A)]
 
 /-- **Periodicity of the chain.** The transitions around one period,
 `π Λ_{a 0} ⊆ Λ_{a (r-1)} ⊆ ⋯ ⊆ Λ_{a 0}`, compose to multiplication by `π`. -/

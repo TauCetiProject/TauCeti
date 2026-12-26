@@ -39,7 +39,9 @@ infinity.
 * `TauCeti.Probability.PatternRace.measure_lt_raceTime_le_pow`: the geometric tail bound
   `P(τ > j L) ≤ (1 - p) ^ j`, and `TauCeti.Probability.PatternRace.measureReal_lt_raceTime_le_pow`
   its real-valued form.
-* `TauCeti.Probability.PatternRace.lintegral_raceTime_le`: `E τ ≤ L / p`.
+* `TauCeti.Probability.PatternRace.lintegral_raceTime_le`: `E τ ≤ L / p`, and
+  `TauCeti.Probability.PatternRace.lintegral_raceTime_le_ofReal_mul_chainPayoff` its form in terms
+  of the fair payoff `1 / p` of the pattern, when `p > 0`.
 * `TauCeti.Probability.PatternRace.ae_raceTime_ne_top`: the race ends almost surely when the
   letters of one pattern have positive probability.
 * `TauCeti.Probability.PatternRace.lintegral_raceTime_lt_top`: the race then has finite mean.
@@ -171,16 +173,22 @@ private theorem measurableSet_noBlockSpells (hX : ∀ n, Measurable (X n)) (w : 
     MeasurableSet (noBlockSpells X w r) :=
   .biInter (Finset.range r).countable_toSet fun r' _ ↦ (measurableSet_blockSpells hX w r').compl
 
+omit [MeasurableSingletonClass α] in
+/-- The product of the real letter probabilities, as an extended nonnegative real. -/
+private theorem ofReal_prod_measureReal_singleton [IsFiniteMeasure μ] (w : List α) :
+    ENNReal.ofReal (w.map fun a ↦ μ.real {a}).prod = (w.map fun a ↦ μ {a}).prod := by
+  induction w <;> simp [*, ENNReal.ofReal_mul]
+
 /-- A block of draws spells `w` with probability `Π_{a ∈ w} μ {a}`. -/
 private theorem measure_blockSpells (hX : IsIIDLetters P X μ) (w : List α) (r : ℕ) :
     P (blockSpells X w r) = (w.map fun a ↦ μ {a}).prod := by
-  have hind : iIndepFun (fun k : Fin w.length ↦ X (r * w.length + k)) P :=
-    hX.indep.precomp fun k k' hk ↦ Fin.ext (Nat.add_left_cancel hk)
-  rw [blockSpells, hind.meas_iInter fun k ↦ ⟨_, measurableSet_singleton _, rfl⟩,
-    ← List.ofFn_getElem_eq_map, List.prod_ofFn]
-  refine Finset.prod_congr rfl fun k _ ↦ ?_
-  rw [← hX.map_eq (r * w.length + k), Measure.map_apply (hX.measurable _)
-    (measurableSet_singleton _)]
+  have := hX.isProbabilityMeasure
+  have : IsProbabilityMeasure μ := (hX.hasLaw 0).isProbabilityMeasure_iff.mp this
+  have hset : blockSpells X w r =
+      {ω | (fun k : Fin w.length ↦ X (r * w.length + k) ω) = w.get} := by
+    ext ω
+    simp [blockSpells, funext_iff]
+  rw [hset, ← ofReal_measureReal, hX.measureReal_block_eq, ofReal_prod_measureReal_singleton]
 
 /-- The probability that none of the first `r` blocks spells `w` is `(1 - Π_{a ∈ w} μ {a}) ^ r`. -/
 private theorem measure_noBlockSpells (hX : IsIIDLetters P X μ) (w : List α) (r : ℕ) :
@@ -265,6 +273,24 @@ private theorem prod_measure_singleton_ne_zero {w : List α} (hpos : ∀ a ∈ w
   refine List.prod_ne_zero fun h0 ↦ ?_
   obtain ⟨a, ha, h0⟩ := List.mem_map.1 h0
   exact (hpos a ha).ne' (by simp [measureReal_def, h0])
+
+/-- **Mean length of the race**, in terms of the fair payoff. Let the letters be drawn independently
+with law `μ`, and let `A i` be a nonempty pattern of an arbitrary family whose letters have positive
+probability. The mean length of the race is at most `(A i).length` times the fair payoff
+`chainPayoff μ (A i)` of a chain of bets on `A i`. -/
+theorem lintegral_raceTime_le_ofReal_mul_chainPayoff (hX : IsIIDLetters P X μ) (A : ι → List α)
+    (h : List α) {i : ι} (hne : A i ≠ []) (hpos : ∀ a ∈ A i, 0 < μ.real {a}) :
+    ∫⁻ ω, (raceTime A h X ω : ℝ≥0∞) ∂P ≤
+      ENNReal.ofReal ((A i).length * chainPayoff μ (A i)) := by
+  have : IsProbabilityMeasure μ :=
+    (hX.hasLaw 0).isProbabilityMeasure_iff.mp hX.isProbabilityMeasure
+  have hp : 0 < ((A i).map fun a ↦ μ.real {a}).prod := by
+    refine List.prod_pos fun x hx ↦ ?_
+    obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hx
+    exact hpos a ha
+  refine (lintegral_raceTime_le hX A h hne).trans_eq ?_
+  rw [chainPayoff_eq_inv_prod, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast,
+    ENNReal.ofReal_inv_of_pos hp, ofReal_prod_measureReal_singleton, div_eq_mul_inv]
 
 /-- **The race ends.** Let the letters be drawn independently with law `μ`. If some pattern `A i`
 of an arbitrary family has letters of positive probability, the race ends almost surely. -/

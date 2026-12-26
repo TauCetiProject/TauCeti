@@ -51,8 +51,9 @@ multiplicity vector, and the multigrading is integral
 (`TauCeti.HeegaardRegionSystem.periodicComponentAlexanderValues_eq_bot_of_forall_mem_closure`).
 The condition `H₂(Y; ℤ) = 0` takes the combinatorial form that the periodic domains of
 `(Σ, α, β, w)` have rank at most `ℓ' - 1`, that is `b₁(Y) = 0`
-(`TauCeti.HeegaardRegionSystem.periodicComponentAlexanderValues_eq_bot_of_finrank_le`), by
-`TauCeti.HeegaardRegionSystem.closure_range_pointStabilizationDomain_eq_periodicDomains_iff`.
+(`TauCeti.HeegaardRegionSystem.periodicComponentAlexanderValues_eq_bot_of_finrank_le`). That
+result asks each component of `Σ - α` and of `Σ - β` to contain at most one `w`; on a connected
+surface the rank condition then forces exactly one, so `(Σ, α, β, w)` is balanced.
 
 * A term `∏_b X_b ^ m b · y` of the full multi-pointed differential of `x`
   (`TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic`) has
@@ -110,7 +111,7 @@ then the periodic values vanish: a domain whose boundary is a combination of who
 a domain plus a combination of these components of `Σ - α`. With two or more `w`'s, the domains
 with multiplicity zero at the `w`'s include the differences `A - B` of the components of `Σ - α`
 and `Σ - β` through the same `w`, so `hP` does not ask them to be zero. -/
-theorem periodicComponentAlexanderValues_eq_bot_of_forall_eq_zero {W : Type*} [Finite W]
+theorem periodicComponentAlexanderValues_eq_bot_of_forall_eq_zero {W : Type*}
     {ι : W → Basepoint}
     (hι : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
     (hP : ∀ P : Region → ℤ, H.alphaArcBoundary (H.alphaBoundary P) = 0 →
@@ -119,6 +120,9 @@ theorem periodicComponentAlexanderValues_eq_bot_of_forall_eq_zero {W : Type*} [F
     (hA : ∀ i, H.componentAlexanderMultiplicity ws zs
       (H.alphaComponentDomain (H.basepoint (ι i))) = 0) :
     H.periodicComponentAlexanderValues ws zs = ⊥ := by
+  have := H.finite_region
+  have := Finite.of_injective (H.basepoint ∘ ι) fun i j (h : H.basepoint (ι i) = _) =>
+    hι i j (h ▸ .refl _)
   have := Fintype.ofFinite W
   refine periodicComponentAlexanderValues_eq_bot_iff.mpr fun E hα hβ => ?_
   -- `E` minus its components of `Σ - α` through the `w`'s vanishes at the `w`'s
@@ -140,7 +144,7 @@ multiplicity vectors, as when each of them contains exactly one `w` and one `z`,
 component of the link. If every domain with multiplicity zero at the `w`'s whose boundary is a
 combination of whole curves is a combination of the point-stabilization domains of the `w`'s, the
 combinatorial form of `H₂(Y; ℤ) = 0`, then the periodic values vanish. -/
-theorem periodicComponentAlexanderValues_eq_bot_of_forall_mem_closure {W : Type*} [Finite W]
+theorem periodicComponentAlexanderValues_eq_bot_of_forall_mem_closure {W : Type*}
     {ι : W → Basepoint}
     (hι : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
     (hY : ∀ P : Region → ℤ, H.alphaArcBoundary (H.alphaBoundary P) = 0 →
@@ -161,19 +165,19 @@ theorem periodicComponentAlexanderValues_eq_bot_of_forall_mem_closure {W : Type*
     (fun P hα hβ hw => hS (hY P hα hβ hw)) hA
 
 /-- **The Alexander multigrading of a link in a rational homology sphere is integral**, with the
-condition `b₁(Y) = 0` stated as a rank. Let `ι` pick out the `w`'s of a link diagram, such that
-`(Σ, α, β, w)`, keeping only the `w`'s, is a balanced diagram on a connected surface: every
-component of `Σ - α` and every component of `Σ - β` contains exactly one `w`. Suppose that the
-domains of these components have vanishing Alexander multiplicity vectors, as when each of them
-contains exactly one `z`, on the same component of the link as its `w`. If the periodic domains of
+condition `b₁(Y) = 0` stated as a rank. Let `ι` pick out the `w`'s of a link diagram, on a
+connected surface, such that every component of `Σ - α` and every component of `Σ - β` contains at
+most one `w`. Suppose that the domains of the components
+through the `w`'s have vanishing Alexander multiplicity vectors, as when each of them contains
+exactly one `w` and one `z`, both on the same component of the link. If the periodic domains of
 `(Σ, α, β, w)` have rank at most the number of `w`'s minus one, then the periodic values vanish.
-Connectedness is the condition that a domain without boundary is constant. -/
-theorem periodicComponentAlexanderValues_eq_bot_of_finrank_le [Finite Region] {W : Type*}
+Connectedness is the condition that a domain without boundary is constant. Together with the rank
+bound it forces each component to contain exactly one `w`, so `(Σ, α, β, w)` is a balanced
+diagram. -/
+theorem periodicComponentAlexanderValues_eq_bot_of_finrank_le {W : Type*}
     [Fintype W] {ι : W → Basepoint}
     (hα : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
-    (hαcover : ∀ r, ∃ i, H.SameAlphaComponent r (H.basepoint (ι i)))
     (hβ : ∀ i j, H.SameBetaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
-    (hβcover : ∀ r, ∃ i, H.SameBetaComponent r (H.basepoint (ι i)))
     (hconn : ∀ D : Region → ℤ, H.alphaBoundary D = 0 → H.betaBoundary D = 0 → ∀ r r', D r = D r')
     (hrank : Module.finrank ℤ
       (H.mapRegion Function.surjective_id (H.basepoint ∘ ι)).periodicDomains ≤ Fintype.card W - 1)
@@ -184,10 +188,10 @@ theorem periodicComponentAlexanderValues_eq_bot_of_finrank_le [Finite Region] {W
     H.periodicComponentAlexanderValues ws zs = ⊥ := by
   -- The diagram keeping only the `w`'s, whose periodic domains are spanned by the
   -- point-stabilization domains.
-  have hspan := (closure_range_pointStabilizationDomain_eq_periodicDomains_iff
+  have hspan := closure_range_pointStabilizationDomain_eq_periodicDomains_of_finrank_le
     (H := H.mapRegion Function.surjective_id (H.basepoint ∘ ι)) (by simpa using hα)
-    (by simpa using hαcover) (by simpa using hβ) (by simpa using hβcover)
-    (fun D hDα hDβ => hconn D (by simpa using hDα) (by simpa using hDβ))).mpr hrank
+    (by simpa using hβ)
+    (fun D hDα hDβ => hconn D (by simpa using hDα) (by simpa using hDβ)) hrank
   refine periodicComponentAlexanderValues_eq_bot_of_forall_mem_closure hα
     (fun P hPα hPβ hw => ?_) hA hB
   have hP : P ∈ (H.mapRegion Function.surjective_id (H.basepoint ∘ ι)).periodicDomains :=

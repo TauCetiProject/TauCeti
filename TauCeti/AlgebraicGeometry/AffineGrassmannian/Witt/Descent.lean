@@ -18,6 +18,7 @@ import TauCeti.RingTheory.WittVector.BaseChange
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Pi
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # Fpqc descent for Witt vector lattices
@@ -198,18 +199,10 @@ theorem perfectWittLatticeFunctor_map_injective {A B : (isPerfectFpAlgebra.{u} p
     (f : A ⟶ B) (hf : Function.Injective f.hom.hom) :
     Function.Injective ((perfectWittLatticeFunctor p n).map f) := by
   obtain ⟨hAp, hA0⟩ := isPerfectFpAlgebra_iff.mp A.property
-  rcases subsingleton_or_nontrivial A.obj with hA | hA
-  · exact Function.injective_of_subsingleton _
-  have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
   intro Λ Λ' h
   rw [perfectWittLatticeFunctor_map_apply, perfectWittLatticeFunctor_map_apply] at h
-  refine ProjectiveLattice.awayNatCastBaseChange_injective (WittVector.map f.hom.hom)
-    (fun a ⟨b, hb⟩ ↦ ?_) h
-  rw [← WittVector.coeff_zero_eq_zero_iff_p_dvd p (surjective_frobenius A.obj p)]
-  -- `p` divides the image of `a`, whose zeroth coordinate `f a₀` therefore vanishes.
-  refine hf ?_
-  rw [map_zero, ← WittVector.map_coeff, hb, ← WittVector.constantCoeff_apply, map_mul,
-    map_natCast, (isPerfectFpAlgebra_iff.mp B.property).2, zero_mul]
+  exact ProjectiveLattice.awayNatCastBaseChange_injective (WittVector.map f.hom.hom)
+    (fun _ ↦ (WittVector.natCast_dvd_map_iff hA0 hf).mp) h
 
 /-- **Descent of Witt vector lattices.** Let `f k : A ⟶ B k` be finitely many maps of perfect rings
 with `A → ∏ B k` faithfully flat. A family of lattices `Λ k` over the `W(B k)` which agree after
