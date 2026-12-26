@@ -66,7 +66,8 @@ it commutes with reversal (`Polynomial.reverse_map_of_natDegree_eq`,
 when `p.leadingCoeff` is a unit (`Polynomial.reverse_map_of_isUnit_leadingCoeff`). The reverse of
 `(X - C a) ^ n` is `(1 - C a * X) ^ n`, and over a nontrivial ring its factor `1 - X` (for `a = 1`)
 is nonzero. Conversely the reflection of `(1 - C a * X) ^ n` at the degree bound `n` is
-`(X - C a) ^ n` (`Polynomial.reflect_one_sub_C_mul_X_pow`).
+`(X - C a) ^ n` (`Polynomial.reflect_one_sub_C_mul_X_pow`, and `Polynomial.reflect_one_sub_X_pow`
+for `a = 1`).
 
 A monic polynomial over a ring without zero divisors is reciprocal up to sign, `p.reverse = ±p`,
 exactly when `p.reverse = C (p.coeff 0) * p` (`Polynomial.Monic.reverse_eq_C_coeff_zero_mul_iff`);
@@ -588,6 +589,13 @@ theorem reflect_one_sub_C_mul_X_pow [Ring R] (a : R) (n : ℕ) :
     natDegree_sub_le_of_le (natDegree_one.trans_le zero_le_one)
       ((natDegree_C_mul_le a X).trans natDegree_X_le)
   simpa [reflect_one] using reflect_pow _ h n
+
+/-- The reflection of `(1 - X) ^ n` at the degree bound `n` is `(X - 1) ^ n`. This is the form
+`reflect_one_sub_C_mul_X_pow` takes for `a = 1`, after `C 1 * X` simplifies to `X`. -/
+@[simp]
+theorem reflect_one_sub_X_pow [Ring R] (n : ℕ) :
+    ((1 - X : R[X]) ^ n).reflect n = (X - 1) ^ n := by
+  simpa using reflect_one_sub_C_mul_X_pow (1 : R) n
 
 /-- The reverse of `(X - 1) ^ n` is `(1 - X) ^ n`. This is the form `reverse_X_sub_C_pow` takes
 after `C 1` simplifies to `1`, as in `LinearMap.charpoly_one`. -/

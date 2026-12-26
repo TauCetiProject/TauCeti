@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 import TauCeti.RingTheory.PowerSeries.PolynomialSequence
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -179,14 +180,6 @@ theorem coe_reflect_mul_negSeries {Q P : R[X]} {d : ℕ} {f : ℤ → R} (hQ : Q
   refine (sum_congr rfl fun i _ ↦ ?_).trans (hf (-n))
   split_ifs <;> simp
 
-/-- The reflection of `(1 - X) ^ N` at `N` is `(-1) ^ N * (1 - X) ^ N`, here as a power series. -/
-private theorem coe_reflect_one_sub_X_pow (N : ℕ) :
-    (((1 - Polynomial.X : R[X]) ^ N).reflect N : R⟦X⟧) = (-1) ^ N * (1 - X) ^ N := by
-  have h := Polynomial.reflect_one_sub_C_mul_X_pow (1 : R) N
-  rw [map_one, one_mul, ← neg_sub 1 Polynomial.X, neg_pow] at h
-  rw [h, Polynomial.coe_mul, Polynomial.coe_one_sub_X_pow]
-  simp [← Polynomial.coeToPowerSeries.ringHom_apply]
-
 /-- **Reciprocity for vanishing differences**. Let `f` be a function on `ℤ` whose forward difference
 of order `p + 1` vanishes. If `(1 - X) ^ (p + 1) * ∑_{n ≥ 0} f(n) Xⁿ` is the polynomial `P`, then
 `(1 - X) ^ (p + 1) * ∑_{n ≥ 1} f(-n) Xⁿ` is `(-1) ^ p * X` times the reflection
@@ -196,11 +189,16 @@ theorem one_sub_X_pow_mul_negSeries {p : ℕ} {f : ℤ → R} (hf : Δ_[1]^[p + 
     (1 - X : R⟦X⟧) ^ (p + 1) * negSeries f = (-1) ^ p * X * (P.reflect p : R⟦X⟧) := by
   have hPp : P.natDegree ≤ p := (natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq hP).2 fun n ↦ by
     simpa [hf] using fwdDiff_iter_comp_addMonoidHom (Nat.castAddMonoidHom ℤ) f 1 (p + 1) n
+  have hQ : (((1 - Polynomial.X : R[X]) ^ (p + 1)).reflect (p + 1) : R⟦X⟧) =
+      (-1) ^ (p + 1) * (1 - X) ^ (p + 1) := by
+    rw [Polynomial.reflect_one_sub_X_pow, ← neg_sub, neg_pow, Polynomial.coe_mul,
+      Polynomial.coe_one_sub_X_pow]
+    simp [← Polynomial.coeToPowerSeries.ringHom_apply]
   have key := coe_reflect_mul_negSeries (Q := (1 - Polynomial.X) ^ (p + 1)) (P := P) (f := f)
     (d := p + 1) (by compute_degree)
     (fun n ↦ by rw [sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter_int, hf, Pi.zero_apply])
     (by rw [Polynomial.coe_one_sub_X_pow, hP])
-  rw [coe_reflect_one_sub_X_pow, Polynomial.reflect_add_eq_mul_X_pow hPp, pow_one,
+  rw [hQ, Polynomial.reflect_add_eq_mul_X_pow hPp, pow_one,
     Polynomial.coe_mul, Polynomial.coe_X, ← X_mul] at key
   obtain h | h := neg_one_pow_eq_or R⟦X⟧ p <;> simpa [pow_succ (-1 : R⟦X⟧), h] using key
 

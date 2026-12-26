@@ -11,6 +11,7 @@ import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 
 /-!
@@ -72,12 +73,6 @@ theorem coeff_add_one_sub_X_pow_mul_mk (f : ℕ → R) (N n : ℕ) :
     rw [pow_succ', mul_assoc, sub_mul]
     simp only [one_mul, map_sub, ← add_assoc, coeff_succ_X_mul, ih]
     simp [add_right_comm n N 1, ih, Function.iterate_succ_apply', fwdDiff]
-
-/-- The power series of the polynomial `(1 - X) ^ N` is `(1 - X) ^ N`. -/
-theorem _root_.Polynomial.coe_one_sub_X_pow (N : ℕ) :
-    (((1 - Polynomial.X : R[X]) ^ N : R[X]) : R⟦X⟧) = (1 - X) ^ N := by
-  rw [← Polynomial.coeToPowerSeries.ringHom_apply, map_pow, map_sub]
-  simp
 
 /-- The left side of the recurrence with the coefficients of `(1 - X) ^ N`, for a sequence `f` on
 `ℕ`, is the forward difference of order `N` of `f`. -/
