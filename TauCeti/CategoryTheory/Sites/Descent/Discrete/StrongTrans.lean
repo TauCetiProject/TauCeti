@@ -56,6 +56,16 @@ lemma objAppMap_rfl (x : P.obj a.as) : objAppMap h (rfl : x = x) = 𝟙 _ :=
   (congrArg (h.app a).toFunctor.map (Subsingleton.elim _ _)).trans
     (CategoryTheory.Functor.map_id _ _)
 
+/-- The identification at `rfl` cancels on the left. -/
+lemma objAppMap_rfl_comp {x : P.obj a.as} {y : H.obj a} (ψ : objApp h x ⟶ y) :
+    objAppMap h (rfl : x = x) ≫ ψ = ψ := by
+  simp
+
+/-- The identifications at `rfl` cancel on both sides. -/
+lemma objAppMap_rfl_comp_comp_objAppMap_rfl {x y : P.obj a.as} (ψ : objApp h x ⟶ objApp h y) :
+    objAppMap h (rfl : x = x) ≫ ψ ≫ objAppMap h (rfl : y = y) = ψ := by
+  simp
+
 /-- Identifications compose. -/
 @[reassoc (attr := simp)]
 lemma objAppMap_trans {x y z : P.obj a.as} (p : x = y) (q : y = z) :

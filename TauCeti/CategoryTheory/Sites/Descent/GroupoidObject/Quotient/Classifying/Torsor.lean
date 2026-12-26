@@ -27,6 +27,7 @@ unique equivariant map to the terminal sheaf.
   the trivial torsor under `G.over U`. On endomorphisms of the trivial torsor it identifies
   `TauCeti.Stack.classifying.endTrivialEquiv` with `CategoryTheory.Sheaf.Torsor.trivialOverEndEquiv`
   (`TauCeti.Stack.classifying.trivialOverEndEquiv_conj_toTorsorObjTrivialIso_map`).
+* `TauCeti.Stack.classifying.isStack`: `BG` is a stack for every topology.
 * `TauCeti.Stack.classifying.torsorEquivalence J G`: the equivalence of `BG` with `G`-torsors.
 
 ## References
@@ -128,6 +129,11 @@ instance isEquivalence_toTorsor_app (a : LocallyDiscrete Cᵒᵖ) :
   have : ((torsorWithMapForget (point G)).app a).toFunctor.IsEquivalence :=
     inferInstanceAs (TorsorWithMap.toTorsor (point G) a.as.unop).IsEquivalence
   StrongTrans.isEquivalence_comp_app _ _ a
+
+/-- The classifying stack of a sheaf of groups with values in `Type (max u v w)` is a stack, for
+every topology. -/
+theorem isStack : (classifying J G).IsStack J :=
+  quotient.isStack_actionGroupoid.{w} J (point G)
 
 /-- **The classifying stack is the stack of torsors**: for a sheaf of groups `G` with values in
 `Type (max u v w)`, the classifying stack `BG = [pt/G]` is equivalent to the stack of `G`-torsors

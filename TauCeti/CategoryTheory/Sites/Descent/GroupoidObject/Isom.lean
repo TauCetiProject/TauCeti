@@ -23,7 +23,8 @@ is the groupoid attached to `h` in Stacks, Lemma 94.16.1 (04T4), where `P` is an
 
 The groupoid object comes with a tautological cocone `GroupoidObject.isom.cocone h` with values in
 `H`, and the strong transformation from its pseudofunctor to `H` is fully faithful on fibres. If `P`
-is a sheaf and `H` is a prestack for a topology `J`, then `R` is a sheaf.
+is a sheaf and `H` is a prestack for a topology `J`, then `R` is a sheaf. If `h` has a retraction
+`H ⟶ P`, then `R` is a presheaf of groups over `P`.
 
 ## Main declarations
 
@@ -35,6 +36,10 @@ is a sheaf and `H` is a prestack for a topology `J`, then `R` is a sheaf.
   groupoid object is a prestack if `H` is.
 * `TauCeti.CategoryTheory.GroupoidObject.isom.isSheaf_R`: the presheaf of arrows is a sheaf if `P`
   is a sheaf and `H` is a prestack.
+* `TauCeti.CategoryTheory.GroupoidObject.isom.s_eq_t`: if `h` has a retraction `H ⟶ P`, then the
+  source and the target of `isom h` agree, and
+  `TauCeti.CategoryTheory.GroupoidObject.isom.arrowEquivAut`: its arrows with source `p` are the
+  automorphisms of `h p`, compatibly with units, composition and restriction.
 
 ## References
 
@@ -214,59 +219,62 @@ def isom : GroupoidObject.{w} C where
   s_c _ _ _ _ := rfl
   t_c _ _ _ _ := rfl
   e_c U r := congrArg (IsomArrow.mk r.source r.target)
-    ((Category.id_comp _).trans ((congrArg (· ≫ r.hom)
-      (objAppMap_rfl h (a := .mk U) r.source)).trans (Category.id_comp _)))
+    ((Category.id_comp _).trans (objAppMap_rfl_comp h (a := .mk U) r.hom))
   c_e U r := congrArg (IsomArrow.mk r.source r.target)
-    ((congrArg (r.hom ≫ ·) ((Category.comp_id _).trans
-      (objAppMap_rfl h (a := .mk U) r.target))).trans (Category.comp_id _))
+    ((congrArg (r.hom ≫ ·) (objAppMap_rfl_comp h (a := .mk U) (𝟙 _))).trans (Category.comp_id _))
   c_assoc _ r r' r'' _ _ := congrArg (IsomArrow.mk r.source r''.target) (by simp)
   s_i _ _ := rfl
   t_i _ _ := rfl
   c_i U r := congrArg (IsomArrow.mk r.source r.source)
-    ((congrArg (r.hom ≫ ·) ((congrArg (· ≫ inv r.hom)
-      (objAppMap_rfl h (a := .mk U) r.target)).trans (Category.id_comp _))).trans
-        (IsIso.hom_inv_id _))
+    ((congrArg (r.hom ≫ ·) (objAppMap_rfl_comp h (a := .mk U) (inv r.hom))).trans
+      (IsIso.hom_inv_id _))
   i_c U r := congrArg (IsomArrow.mk r.target r.target)
-    ((congrArg (inv r.hom ≫ ·) ((congrArg (· ≫ r.hom)
-      (objAppMap_rfl h (a := .mk U) r.source)).trans (Category.id_comp _))).trans
-        (IsIso.inv_hom_id _))
+    ((congrArg (inv r.hom ≫ ·) (objAppMap_rfl_comp h (a := .mk U) r.hom)).trans
+      (IsIso.inv_hom_id _))
 
 namespace isom
 
-variable {a b : LocallyDiscrete Cᵒᵖ}
+section Projections
+
+variable {U V : Cᵒᵖ}
 
 /-- The source of an arrow of `isom h`. -/
 @[simp]
-lemma s_app_apply (r : IsomArrow h a.as) : (isom h).s.app a.as r = r.source :=
+lemma s_app_apply (r : IsomArrow h U) : (isom h).s.app U r = r.source :=
   (rfl)
 
 /-- The target of an arrow of `isom h`. -/
 @[simp]
-lemma t_app_apply (r : IsomArrow h a.as) : (isom h).t.app a.as r = r.target :=
+lemma t_app_apply (r : IsomArrow h U) : (isom h).t.app U r = r.target :=
   (rfl)
 
 /-- The identity arrow of `x` is the identity of `h x`. -/
 @[simp]
-lemma e_app_apply (x : P.obj a.as) : (isom h).e.app a.as x = (⟨x, x, 𝟙 _⟩ : IsomArrow h a.as) :=
+lemma e_app_apply (x : P.obj U) : (isom h).e.app U x = (⟨x, x, 𝟙 _⟩ : IsomArrow h U) :=
   (rfl)
 
 /-- The inverse of an arrow is given by the inverse isomorphism. -/
 @[simp]
-lemma i_app_apply (r : IsomArrow h a.as) :
-    (isom h).i.app a.as r = (⟨r.target, r.source, inv r.hom⟩ : IsomArrow h a.as) :=
+lemma i_app_apply (r : IsomArrow h U) :
+    (isom h).i.app U r = (⟨r.target, r.source, inv r.hom⟩ : IsomArrow h U) :=
   (rfl)
 
 /-- The composite of two arrows is the composite of the isomorphisms, through the identification of
 the values of `h` at the target of the first and at the source of the second. -/
-lemma c_apply (r r' : IsomArrow h a.as) (e : r.target = r'.source) :
-    (isom h).c (U := a.as) r r' e =
-      (⟨r.source, r'.target, r.hom ≫ objAppMap h e ≫ r'.hom⟩ : IsomArrow h a.as) :=
+lemma c_apply (r r' : IsomArrow h U) (e : r.target = r'.source) :
+    (isom h).c (U := U) r r' e =
+      (⟨r.source, r'.target, r.hom ≫ objAppMap h (a := .mk U) e ≫ r'.hom⟩ : IsomArrow h U) :=
   (rfl)
 
 /-- Restriction of arrows is `IsomArrow.map`. -/
-lemma R_map_apply (f : a ⟶ b) (r : IsomArrow h a.as) :
-    (isom h).R.map f.as r = IsomArrow.map h f.as r :=
+@[simp]
+lemma R_map_apply (f : U ⟶ V) (r : IsomArrow h U) :
+    (isom h).R.map f r = IsomArrow.map h f r :=
   (rfl)
+
+end Projections
+
+variable {a b : LocallyDiscrete Cᵒᵖ}
 
 /-- The invertible modification `h ∘ s ≅ h ∘ t` whose component at an arrow is the isomorphism which
 the arrow is. -/
@@ -333,9 +341,7 @@ def fullyFaithfulToStrongTransApp (a : LocallyDiscrete Cᵒᵖ) :
     ((toStrongTrans h).app a).toFunctor.FullyFaithful where
   preimage {x y} ψ := ⟨(⟨x.as, y.as, ψ⟩ : IsomArrow h a.as), rfl, rfl⟩
   map_preimage {x y} ψ := by
-    refine (toStrongTrans_app_toFunctor_map h _).trans ?_
-    exact (congrArg₂ (fun s t ↦ s ≫ ψ ≫ t) (objAppMap_rfl h _) (objAppMap_rfl h _)).trans
-      ((Category.id_comp _).trans (Category.comp_id _))
+    exact (toStrongTrans_app_toFunctor_map h _).trans (objAppMap_rfl_comp_comp_objAppMap_rfl h ψ)
   preimage_map {x y} φ := by
     obtain ⟨x⟩ := x
     obtain ⟨y⟩ := y
@@ -343,9 +349,7 @@ def fullyFaithfulToStrongTransApp (a : LocallyDiscrete Cᵒᵖ) :
     obtain rfl : x' = x := hs
     obtain rfl : y' = y := ht
     refine Fiber.hom_ext (congrArg (IsomArrow.mk x' y') ?_)
-    refine (toStrongTrans_app_toFunctor_map h _).trans ?_
-    exact (congrArg₂ (fun s t ↦ s ≫ ψ ≫ t) (objAppMap_rfl h _) (objAppMap_rfl h _)).trans
-      ((Category.id_comp _).trans (Category.comp_id _))
+    exact (toStrongTrans_app_toFunctor_map h _).trans (objAppMap_rfl_comp_comp_objAppMap_rfl h ψ)
 
 /-- The restriction of `toStrongTrans h` to the objects is `h`. -/
 def ofObjectsCompToStrongTransIso : ofObjects (isom h) ≫ toStrongTrans h ≅ h :=
@@ -365,16 +369,88 @@ instance isPrestack_toPseudofunctor [H.IsPrestack J] :
     (toPseudofunctor.{w'} (isom h)).IsPrestack J :=
   isPrestack_source_of_fullyFaithful (toStrongTrans h) fun _ ↦ fullyFaithfulToStrongTransApp h _
 
-/-- **The presheaf of arrows is a sheaf** if `P` is a sheaf and `H` is a prestack: by
-`GroupoidObject.isEquivalence_toTwoFiberProduct_app` it is the 2-fibre product `P ×_H P`, which is a
-stack. -/
+/-- **The presheaf of arrows is a sheaf** if `P` is a sheaf and `H` is a prestack. -/
 theorem isSheaf_R [H.IsPrestack J] (hP : Presieve.IsSheaf J P) :
     Presieve.IsSheaf J (isom h).R := by
+  -- The presheaf of arrows is the 2-fibre product `P ×_H P`, which is a stack.
   have : (ofPresheaf.{w'} (isom h).X).IsStack J := (isStack_ofPresheaf_iff _ J).2 hP
   exact (isStack_ofPresheaf_iff.{w'} _ J).1 ((isStack_iff_of_isEquivalence
     (toTwoFiberProduct (toStrongTrans h))
     fun U ↦ isEquivalence_toTwoFiberProduct_app (toStrongTrans h) (.mk (op U))).2
       inferInstance)
+
+section Retraction
+
+variable {x : ofPresheaf.{w'} P ⟶ H} {q : H ⟶ ofPresheaf.{w'} P}
+  (e : x ≫ q ≅ 𝟙 (ofPresheaf.{w'} P))
+
+include e in
+/-- **The groupoid of isomorphisms of a section is a group over `P`**: if `x : P ⟶ H` has a
+retraction `q : H ⟶ P`, then values of `x` at different sections of `P` are not isomorphic, so the
+source and the target of the groupoid of isomorphisms of `x` agree. -/
+theorem s_eq_t : (isom x).s = (isom x).t := by
+  ext U (r : IsomArrow x U)
+  let i := (Cat.Hom.toNatIso (StrongTrans.isoApp e (.mk U)))
+  exact ofPresheaf.eq_of_hom (X := U) (i.inv.app ((ofPresheaf.objEquiv U).symm r.source) ≫
+    (q.app (.mk U)).toFunctor.map r.hom ≫ i.hom.app ((ofPresheaf.objEquiv U).symm r.target))
+
+variable {U V : Cᵒᵖ} (p : P.obj U)
+
+/-- The arrows of the groupoid of isomorphisms of a section `x` with source `p` are the
+automorphisms of `x p`. Composition of arrows is multiplication of automorphisms in the opposite
+order (`arrowEquivAut_symm_mul`), and restriction of arrows is restriction of automorphisms
+(`R_map_arrowEquivAut_symm`). -/
+def arrowEquivAut :
+    {r : IsomArrow x U // r.source = p} ≃ Aut (objApp x (a := .mk U) p) :=
+  (Equiv.ofBijective (fun g ↦ ⟨⟨p, p, (Aut.asIso g).hom⟩, rfl⟩)
+    ⟨fun g g' h ↦ Aut.ext (Iso.ext (by simpa using congrArg Subtype.val h)), fun ⟨r, hr⟩ ↦ by
+      obtain ⟨a, b, φ⟩ := r
+      obtain rfl : a = p := hr
+      have hab : (isom x).s.app U (IsomArrow.mk a b φ) = (isom x).t.app U (IsomArrow.mk a b φ) := by
+        rw [s_eq_t e]
+      obtain rfl : a = b := hab
+      exact ⟨.of (IsomArrow.mk a a φ).iso, rfl⟩⟩).symm
+
+/-- The arrow corresponding to an automorphism of `x p` is the automorphism. -/
+@[simp]
+lemma arrowEquivAut_symm_apply_coe (g : Aut (objApp x (a := .mk U) p)) :
+    ((arrowEquivAut e p).symm g : IsomArrow x U) = ⟨p, p, (Aut.asIso g).hom⟩ :=
+  (rfl)
+
+/-- The automorphism of `x p` corresponding to an arrow with source `p` is the morphism of the
+arrow, through the identifications of its source and target with `p`. -/
+lemma arrowEquivAut_apply_asIso_hom (r : {r : IsomArrow x U // r.source = p})
+    (ht : r.val.target = p) : (arrowEquivAut e p r).asIso.hom =
+      objAppMap x (a := .mk U) r.property.symm ≫ r.val.hom ≫ objAppMap x (a := .mk U) ht := by
+  obtain ⟨g, rfl⟩ := (arrowEquivAut e p).symm.surjective r
+  rw [Equiv.apply_symm_apply]
+  exact (objAppMap_rfl_comp_comp_objAppMap_rfl x (a := .mk U) g.asIso.hom).symm
+
+/-- The identity arrow of `p` corresponds to the unit of the group of automorphisms of `x p`. -/
+lemma arrowEquivAut_symm_one :
+    ((arrowEquivAut e p).symm 1 : IsomArrow x U) = (isom x).e.app U p :=
+  (rfl)
+
+/-- The composite of the arrows corresponding to `g` and `g'` corresponds to `g' * g`, since the
+multiplication of automorphisms is `g' * g = g ≫ g'`. -/
+lemma arrowEquivAut_symm_mul (g g' : Aut (objApp x (a := .mk U) p))
+    (h : (isom x).t.app U ((arrowEquivAut e p).symm g).val =
+      (isom x).s.app U ((arrowEquivAut e p).symm g').val) :
+    ((arrowEquivAut e p).symm (g' * g) : IsomArrow x U) =
+      (isom x).c (U := U) ((arrowEquivAut e p).symm g).val ((arrowEquivAut e p).symm g').val h :=
+  congrArg (IsomArrow.mk (h := x) p p)
+    (congrArg (g.asIso.hom ≫ ·) (objAppMap_rfl_comp x (a := .mk U) g'.asIso.hom)).symm
+
+/-- The restriction along `f` of the arrow corresponding to `g` corresponds to the restriction of
+`g`, read through the comparison `objAppIso` of `x` with restriction. -/
+lemma R_map_arrowEquivAut_symm (f : U ⟶ V) (g : Aut (objApp x (a := .mk U) p)) :
+    (isom x).R.map f ((arrowEquivAut e p).symm g).val =
+      ((arrowEquivAut e (P.map f p)).symm
+        (Aut.autMulEquivOfIso (objAppIso x (a := .mk U) (b := .mk V) f.toLoc p).symm
+          ((H.map f.toLoc).toFunctor.mapAut _ g)) : IsomArrow x V) :=
+  (rfl)
+
+end Retraction
 
 end isom
 

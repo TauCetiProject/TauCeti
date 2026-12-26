@@ -176,6 +176,13 @@ instance isGerbe_over [F.IsGerbe J] (U : C) : (F.over U).IsGerbe (J.over U) :=
     (IsGerbe.exists_covering_nonempty (F := F) (J := J))
     (IsGerbe.exists_covering_iso (F := F) (J := J))
 
+variable (F J) in
+include J in
+/-- The fibres of the restriction of a gerbe to a slice are groupoids. -/
+theorem isGroupoid_over_obj_of_isGerbe [F.IsGerbe J] (U : C) (T : LocallyDiscrete (Over U)ᵒᵖ) :
+    IsGroupoid ((F.over U).obj T) :=
+  IsGerbe.isGroupoid (F := F.over U) (J := J.over U) T.as.unop
+
 section constant
 
 variable {D : Type u'} [Category.{v'} D]

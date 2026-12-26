@@ -196,14 +196,15 @@ theorem isLocallyEssSurj_of_flat_of_surjective (g : Y' ⟶ Y)
       ((g.localImageSieve z).downward_closed (localImageSieve_of_comp_eq hα hr) m)
 
 /-- A morphism of pseudofunctors on schemes which is fppf-locally essentially surjective is
-surjective on points: an object over the spectrum of a field lifts over some member of an fppf
-covering of the spectrum, and hence over the residue field of a point of that member. -/
+surjective on points. -/
 theorem pointSetMap_surjective_of_isLocallyEssSurj (g : Y' ⟶ Y)
     [g.IsLocallyEssSurj Scheme.fppfTopology] : Function.Surjective (pointSetMap g) := by
   intro p
   obtain ⟨y, rfl⟩ := FieldValuedObject.toPoint_surjective _ p
   obtain ⟨S, hS, h⟩ := Pseudofunctor.StrongTrans.IsLocallyEssSurj.exists_covering_lift
     (η := g) (J := Scheme.fppfTopology) y.obj
+  -- The object lifts over some member of an fppf covering of the spectrum of the field, and hence
+  -- over the residue field of a point of that member.
   obtain ⟨V, f, hf, v, -⟩ := Scheme.exists_mem_range_of_mem_fppfTopology hS default
   obtain ⟨x, ⟨a⟩⟩ := h (V.fromSpecResidueField v ≫ f) (S.downward_closed hf _)
   let k : y.K →+* V.residueField v := (Spec.preimage (V.fromSpecResidueField v ≫ f)).hom
