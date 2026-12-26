@@ -15,10 +15,11 @@ public import TauCeti.AlgebraicTopology.Cohomology.WeakHomotopyEquivalence
 
 Let `Y` and `Y'` be spaces with increasing families `X q` and `X' q` of subspaces, `q : ℤ`, and let
 `g : Y ⟶ Y'` be a map which carries `X q` into `X' q` by a weak homotopy equivalence for every `q`.
-For `a ≤ b` the map of pairs `(X b, X a) ⟶ (X' b, X' a)` is then a weak homotopy equivalence on both
-components, so it induces isomorphisms on relative homology and cohomology, with constant
-coefficients and, for cohomology, with coefficients in a local system. Hence `g` induces an
-isomorphism of the cohomology spectral sequences of the filtered spaces from the first page on.
+For `a ≤ b`, the map of pairs `(X b, X a) ⟶ (X' b, X' a)` induces isomorphisms on relative
+cohomology with constant or local coefficients. The induced map of cohomology spectral sequences
+is an isomorphism from the first page on. For the weak equivalences on the two components of the
+pair and the relative homology theorem, see
+`TauCeti.AlgebraicTopology.Singular.FilteredSpace.StagewiseWeakEquivalence`.
 
 For example, `g` can be the map of a filtered CW approximation (`TauCeti.FilteredCWApproximation`),
 which has this property by `TauCeti.FilteredCWApproximation.isWeakHomotopyEquivalence_restrict`.
@@ -27,13 +28,10 @@ is constant below some index are those of a CW complex filtered by subcomplexes.
 
 ## Main results
 
-* `TauCeti.isWeakHomotopyEquivalence_fst_filteredSpaceStepMap` and
-  `TauCeti.isWeakHomotopyEquivalence_snd_filteredSpaceStepMap`: the two components of the map of
-  pairs `(X b, X a) ⟶ (X' b, X' a)`.
-* `TauCeti.isIso_singularHomologyMap_filteredSpaceStepMap`,
-  `TauCeti.isIso_singularCohomologyMap_filteredSpaceStepMap` and
-  `TauCeti.isIso_directCohomologyMap_filteredSpaceStepMap`: the isomorphisms on relative homology,
-  on relative cohomology, and on relative cohomology with local coefficients.
+* `TauCeti.isIso_singularCohomologyMap_filteredSpaceStepMap`: relative cohomology with constant
+  coefficients.
+* `TauCeti.isIso_directCohomologyMap_filteredSpaceStepMap`: relative cohomology with local
+  coefficients.
 * `TauCeti.isIso_filteredSpaceCohomologySpectralSequenceMap_hom_f_of_isWeakHomotopyEquivalence`: the
   isomorphism of cohomology spectral sequences.
 

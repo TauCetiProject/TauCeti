@@ -40,7 +40,7 @@ at `0` and `g` at `1`. This gluing map is cellular as `g` is, so the CW structur
 
 * `TauCeti.MappingCylinder.coe_map_inclCell`, `TauCeti.MappingCylinder.coe_map_mkBaseCell` and
   `TauCeti.MappingCylinder.map_cylCell_apply`: their characteristic maps.
-* `TauCeti.MappingCylinder.t2Space`: the mapping cylinder is Hausdorff.
+* `TauCeti.MappingCylinder.t2Space_of_cwComplex`: the mapping cylinder is Hausdorff.
 
 ## References
 
@@ -201,8 +201,10 @@ private theorem isPushout :
     · exact (ConcreteCategory.congr_hom hr ⟨⟨true⟩, y⟩).trans (desc_endsMap g _ _ hs _).symm
 
 /-- The mapping cylinder of a map from a Hausdorff CW complex to a Hausdorff space is Hausdorff. -/
-instance t2Space [T2Space Y] : T2Space (MappingCylinder g) :=
+theorem t2Space_of_cwComplex [T2Space Y] : T2Space (MappingCylinder g) :=
   (isPushout g).t2Space
+
+attribute [local instance] t2Space_of_cwComplex
 
 variable [T2Space Y] [CWComplex (univ : Set Y)]
 variable {g} (hg : ∀ n : ℕ, MapsTo g (skeletonLT (univ : Set X) (n : ℕ∞))
@@ -292,6 +294,7 @@ def cylCell (n : ℕ) (c : cell (univ : Set X) n) :
 /-- The characteristic map of the product of an `n`-cell `c` of the source with the open interval.
 On the closed unit ball it is the characteristic map of `c` in the first `n` coordinates and the
 affine map of `[-1, 1]` onto `[0, 1]` in the last one. -/
+@[simp]
 theorem map_cylCell_apply (n : ℕ) (c : cell (univ : Set X) n)
     (x : Metric.closedBall (0 : Fin (n + 1) → ℝ) 1) :
     letI := cwComplex g hg

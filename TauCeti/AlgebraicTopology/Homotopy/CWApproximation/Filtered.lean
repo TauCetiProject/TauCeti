@@ -107,8 +107,9 @@ theorem exists_cwComplex_isWeakHomotopyEquivalence_comp_eq {Z : Type u} [Topolog
     MappingCylinder.lift H.toContinuousMap (sigmaCWApproximationMap X).hom H.apply_one
   have hφ : φ.comp (MappingCylinder.mkBase g) = (sigmaCWApproximationMap X).hom :=
     ContinuousMap.ext fun y ↦ MappingCylinder.lift_mkBase _ y
+  let := MappingCylinder.t2Space_of_cwComplex g
   let := MappingCylinder.cwComplex g hg
-  refine ⟨TopCat.of (MappingCylinder g), MappingCylinder.t2Space g, MappingCylinder.cwComplex g hg,
+  refine ⟨TopCat.of (MappingCylinder g), inferInstance, MappingCylinder.cwComplex g hg,
     MappingCylinder.incl g, φ, MappingCylinder.inclCell hg, MappingCylinder.isClosedEmbedding_incl,
     MappingCylinder.coe_map_inclCell hg, ?_, ?_⟩
   · ext x
