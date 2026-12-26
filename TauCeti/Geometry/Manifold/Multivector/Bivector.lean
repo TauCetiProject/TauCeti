@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Multivector.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Differential
+public import TauCeti.Geometry.Manifold.Multivector.Multiderivation
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
 import Mathlib.Data.Fin.Tuple.Reflection
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -27,7 +27,8 @@ derivation in each argument: `{f, ·}` is a Mathlib `Derivation`
 `TauCeti.MultivectorField.poissonBracket_mul_right` and
 `TauCeti.MultivectorField.poissonBracket_mul_left` and vanishes on constants. It is local: its value
 at a point only depends on the germs of the two functions there
-(`TauCeti.MultivectorField.poissonBracket_apply_eq_of_eventuallyEq`).
+(`TauCeti.MultivectorField.poissonBracket_apply_eq_of_eventuallyEq`). It is the multiderivation of
+`π` on pairs of functions (`TauCeti.MultivectorField.poissonBracket_eq_multiderivation`).
 
 On a finite-dimensional model,
 
@@ -39,17 +40,22 @@ On a finite-dimensional model,
   the differentials there of smooth functions `f`, `g`, so `π(α, β) = {f, g}(x)`
   (`TauCeti.MultivectorField.exists_poissonBracket_apply_eq`), and bivector fields with the same
   bracket are equal (`TauCeti.MultivectorField.eq_of_poissonBracket_eq`,
-  `TauCeti.MultivectorField.poissonBracket_injective`);
+  `TauCeti.MultivectorField.poissonBracket_injective`), the degree-two case of
+  `TauCeti.MultivectorField.eq_of_evalAlternating_mvfderivDerivation_eq`;
 * on a Hausdorff base, `π♯df = 0` exactly when `f` is a Casimir function, one whose bracket with
-  every smooth function vanishes (`TauCeti.MultivectorField.sharp_mvfderivDerivation_eq_zero_iff`).
+  every smooth function vanishes (`TauCeti.MultivectorField.sharp_mvfderivDerivation_eq_zero_iff`);
+* on a Hausdorff, boundaryless base every alternating biderivation of `C^∞(M)` is the bracket of a
+  bivector field (`TauCeti.MultivectorField.poissonBracket_toMultivectorField`), as in
+  Crainic–Fernandes–Marcut, Theorem 2.8.
 
-No Jacobi identity is assumed here: Poisson bivector fields are those whose bracket satisfies it.
+No Jacobi identity is assumed here: Poisson bivector fields, whose bracket satisfies it, are
+`TauCeti.MultivectorField.IsPoisson`.
 
 ## References
 
 * M. Crainic, R. L. Fernandes, I. Marcut, *Lectures on Poisson Geometry*, Graduate Studies in
   Mathematics 217, American Mathematical Society (2021), §2.1, Proposition 2.1 and equation (2.3),
-  and §2.2, equation (2.8).
+  and §2.2, equation (2.8) and Theorem 2.8.
 -/
 
 public section
@@ -88,6 +94,13 @@ theorem poissonBracket_apply (π : MultivectorField I M 2) (f g : C^∞⟮I, M; 
   congr 1
   funext i
   fin_cases i <;> simp
+
+/-- The bracket of a bivector field is its multiderivation on pairs of functions. -/
+theorem poissonBracket_eq_multiderivation (π : MultivectorField I M 2) (f g : C^∞⟮I, M; ℝ⟯) :
+    π.poissonBracket f g = π.multiderivation ![f, g] := by
+  ext x
+  rw [poissonBracket_apply, multiderivation_apply]
+  exact congrArg (π x) (Matrix.comp_vec2 (fun u : C^∞⟮I, M; ℝ⟯ ↦ mvfderiv I u x) f g).symm
 
 /-- The derivation `{f, ·}` of smooth functions defined by a bivector field `π`: the differential
 `g ↦ dg` followed by the `C^∞(M)`-linear map `β ↦ π(df, β)` on covector fields. -/
@@ -311,5 +324,19 @@ theorem sharp_mvfderivDerivation_eq_zero_iff :
     fun h ↦ Derivation.ext fun g ↦ by rw [poissonBracketDerivation_apply, h, _root_.zero_apply]⟩
 
 end Recovery
+
+section Biderivation
+
+variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
+
+/-- An alternating biderivation `B` of `C^∞(M)` is the bracket of the bivector field it defines. -/
+@[simp]
+theorem poissonBracket_toMultivectorField {B : C^∞⟮I, M; ℝ⟯ [⋀^Fin 2]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+    (hB : B ∈ AlternatingMap.multiderivations ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ (Fin 2))
+    (f g : C^∞⟮I, M; ℝ⟯) :
+    (B.toMultivectorField hB).poissonBracket f g = B ![f, g] := by
+  rw [poissonBracket_eq_multiderivation, multiderivation_toMultivectorField]
+
+end Biderivation
 
 end TauCeti.MultivectorField

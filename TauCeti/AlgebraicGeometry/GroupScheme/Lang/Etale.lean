@@ -12,11 +12,9 @@ import TauCeti.AlgebraicGeometry.Frobenius.Thickening
 import TauCeti.AlgebraicGeometry.GroupScheme.Etale
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Section
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
--- Apply the general étale kernel theorem using the construction of the Lang kernel.
-import all TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
 
 /-!
 # Étaleness of the Lang map
@@ -135,7 +133,7 @@ instance etale_langMap [LocallyOfFinitePresentation G.X.hom] :
 /-- The scheme-theoretic kernel of the Lang map is étale over the finite field. -/
 instance etale_langKernel [LocallyOfFinitePresentation G.X.hom] :
     Etale (langKernel k a ha G).X.hom := by
-  rw [langKernel]
+  rw [langKernel_eq_kernel]
   exact Grp.etale_kernel_hom ((CommGrp.forget₂Grp _).map (langMap k a ha G))
     (etale_langMap k a ha G)
 
@@ -149,25 +147,31 @@ theorem isIso_sigmaDesc_langKernelLift [LocallyOfFinitePresentation G.X.hom] :
   let s (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X) : Spec (.of k) ⟶ H.left :=
     (langKernelLift k a ha x (by simp)).left
   have hsection (x) : s x ≫ H.hom = 𝟙 _ := Over.w (langKernelLift k a ha x (by simp))
-  have : ∀ x, IsOpenImmersion (s x) := fun x ↦
-    (s x).isOpenImmersion_of_comp_eq_id (hsection x)
-  have hdisj (x y) (hxy : x ≠ y) : Disjoint (Set.range (s x)) (Set.range (s y)) := by
-    refine (AlgebraicGeometry.disjoint_range_left_iff (langKernelLift k a ha x (by simp))
-      (langKernelLift k a ha y (by simp))).mpr fun t ht ↦ hxy ?_
-    simpa only [langKernelLift_ι] using congrArg (· ≫ langKernelι k a ha G)
-      ((AlgebraicGeometry.left_apply_eq_iff_eq _ _ t).mp ht)
   have hF : qPowerFrobenius k H.hom a ha = 𝟙 H.left := by
     simpa only [qPowerFrobeniusOver_left, Over.id_left] using
       congrArg (fun z ↦ z.left) (qPowerFrobeniusOver_langKernel k a ha G)
-  refine (isIso_iff_isOpenImmersion_and_surjective (Sigma.desc s)).2
-    ⟨isOpenImmersion_sigmaDesc _ _ hdisj, ⟨fun z ↦ ?_⟩⟩
+  refine (H.hom.isIso_sigmaDesc_iff_bijective_of_subsingleton s hsection default).mpr
+    ⟨fun x y hxy ↦ ?_, fun z ↦ ?_⟩
+  · have he := (AlgebraicGeometry.left_apply_eq_iff_eq (langKernelLift k a ha x (by simp))
+      (langKernelLift k a ha y (by simp)) default).mp hxy
+    simpa only [langKernelLift_ι] using congrArg (· ≫ langKernelι k a ha G) he
   obtain ⟨r, hr, hrz⟩ := H.hom.exists_section_of_qPowerFrobenius_eq_id ha hF z
   let r' : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ H := Over.homMk r hr
   let x := r' ≫ langKernelι k a ha G
   have h : s x = r := congrArg (fun z ↦ z.left)
     (langKernel_hom_ext k a ha (langKernelLift_ι k a ha x (by simp)))
-  refine ⟨Sigma.ι (fun _ ↦ Spec (.of k)) x default, ?_⟩
-  rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc, h, hrz]
+  exact ⟨x, (congrArg (fun t ↦ t default) h).trans (hrz default)⟩
+
+/-- The disjoint union of the rational points of the group maps to the scheme-theoretic Lang
+kernel over `Spec k`: composed with the structure morphism of the kernel, it is the codiagonal of
+the copies of `Spec k`. -/
+theorem sigmaDesc_langKernelLift_comp_hom :
+    (Sigma.desc fun x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X ↦
+      (langKernelLift k a ha x (by simp)).left) ≫ (langKernel k a ha G).X.hom =
+      Sigma.desc fun _ ↦ 𝟙 (Spec (CommRingCat.of k)) := by
+  refine Sigma.hom_ext _ _ fun x ↦ ?_
+  rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc]
+  exact (Over.w (langKernelLift k a ha x (by simp))).trans Over.tensorUnit_hom
 
 /-- The Lang kernel of a finite-type commutative group scheme over a finite field is finite. -/
 instance isFinite_langKernel [QuasiCompact G.X.hom] [LocallyOfFinitePresentation G.X.hom] :
@@ -186,13 +190,8 @@ instance isFinite_langKernel [QuasiCompact G.X.hom] [LocallyOfFinitePresentation
   let s (x : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) : Spec (.of k) ⟶ H.left :=
     (langKernelLift k a ha x (by simp)).left
   have : IsIso (Sigma.desc s) := isIso_sigmaDesc_langKernelLift k a ha G
-  have hc : Sigma.desc s ≫ H.hom = Sigma.desc (fun _ ↦ 𝟙 (Spec (.of k))) := by
-    apply Sigma.hom_ext
-    intro x
-    rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc]
-    exact Over.w (langKernelLift k a ha x (by simp))
   have : IsFinite (Sigma.desc s ≫ H.hom) := by
-    rw [hc]
+    rw [sigmaDesc_langKernelLift_comp_hom]
     exact TauCeti.IsFinite.sigmaDesc fun _ ↦ inferInstance
   exact (MorphismProperty.cancel_left_of_respectsIso (P := @IsFinite) (Sigma.desc s) H.hom).1
     inferInstance

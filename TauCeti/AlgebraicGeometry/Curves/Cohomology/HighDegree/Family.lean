@@ -123,7 +123,7 @@ private theorem cohomology_of_highDegree_closedFibers
   exact ⟨subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber L.obj hFlat hFin hFiber,
     hFin 0, projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
       L.obj hFlat hFin hFiber, fun A _ _ Y _ j hY ↦
-      bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
+      bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
         L.obj hFlat hFin hFiber hY⟩
 
 namespace InvertibleSheaf
