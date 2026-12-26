@@ -445,14 +445,12 @@ theorem exists_homeomorph_cornerBall_morseBrokenTrajectorySpace (h : hX.IsMorseS
     ⟨manifoldMorseIndex 𝓘(ℝ, E) f p - (n + 1 + manifoldMorseIndex 𝓘(ℝ, E) f r), by omega⟩
   obtain ⟨κ, N, Λ, hN, hNc, hcont, hinj, hprop, hΛ, hΞΛ⟩ := exists_coordinates hf hc hdense h hD
     (F := EuclideanSpace ℝ (Fin m)) (by rwa [finrank_euclideanSpace_fin])
-  have := Finite.of_equiv _ e
   -- Index the gluing parameters by the breaks.
-  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
-    exists_homeomorph_cornerBall_of_injOn_of_equiv e hN hNc hcont hinj
-      (fun w' hw' ↦ (hprop w' hw').1) hΛ hΞΛ
-  refine ⟨m, O, δ, χ, by rw [hcard]; exact hm, hO, hwO, hδ,
+  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ := exists_homeomorph_cornerBall_of_injOn hN hNc
+    hcont hinj (fun w' hw' ↦ (hprop w' hw').1) hΛ hΞΛ
+  refine ⟨m, O, δ, χ.trans (cornerBallCongr e δ), by rw [hcard]; exact hm, hO, hwO, hδ,
     fun w' hw' ↦ (hprop w' (hON hw')).2.1, fun w' q ↦ ?_⟩
-  rw [hχ]
+  rw [Homeomorph.trans_apply, coe_cornerBallCongr_apply, hχ]
   exact (hprop w' (hON w'.property)).2.2 q _ (by rw [he, e.apply_symm_apply])
 
 include hf hc hdense in

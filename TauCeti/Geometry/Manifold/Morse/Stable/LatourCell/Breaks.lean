@@ -36,7 +36,6 @@ These are used to chart the Latour cells near a broken half-trajectory.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `morseLatourCell_induction`: induction on the first break of a half-trajectory.
 * `mem_range_morseLatourCellComp_of_fst_mem_unstableSet`,
   `mem_range_morseLatourCellComp_of_snd_apply_mem_unstableSet`,
   `mem_range_morseLatourCellComp_of_snd_apply_mem_stableSet`: a half-trajectory leaving `x` breaks
@@ -70,27 +69,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
   {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ}
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) {x q : criticalPoints 𝓘(ℝ, E) f}
-
-/-- **Induction on the first break of a half-trajectory.** A property of broken half-trajectories
-holds for all of them if it holds for the unbroken ones, and passes from `b` to the half-trajectory
-that runs along an unbroken trajectory `a` and then along `b`. -/
-theorem morseLatourCell_induction [Finite (criticalPoints 𝓘(ℝ, E) f)]
-    {P : ∀ x : criticalPoints 𝓘(ℝ, E) f, hX.morseLatourCell c x → Prop}
-    (unbroken : ∀ (x : criticalPoints 𝓘(ℝ, E) f) (w : hX.morseLatourCell c x),
-      w ∉ hX.morseLatourCellBoundary c x → P x w)
-    (comp : ∀ (x z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z)
-      (b : hX.morseLatourCell c z), a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z → P z b →
-        P x (hX.morseLatourCellComp hc x z (a, b)))
-    (x : criticalPoints 𝓘(ℝ, E) f) (w : hX.morseLatourCell c x) : P x w := by
-  let r : criticalPoints 𝓘(ℝ, E) f → criticalPoints 𝓘(ℝ, E) f → Prop := fun y x ↦ f y < f x
-  have : IsTrans _ r := ⟨fun _ _ _ ↦ lt_trans⟩
-  have : Std.Irrefl r := ⟨fun _ ↦ lt_irrefl _⟩
-  induction x using (Finite.wellFounded_of_trans_of_irrefl r).induction with | _ x ih
-  by_cases hw : w ∈ hX.morseLatourCellBoundary c x
-  · obtain ⟨z, a, b, ha, rfl⟩ :=
-      hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hw
-    exact comp x z a b ha (ih z (value_lt_of_mem_morseBrokenTrajectorySpace a.property) b)
-  · exact unbroken x w hw
 
 /-! ### The faces of a composite -/
 
@@ -175,21 +153,18 @@ theorem mem_range_morseLatourCellComp_of_snd_apply_mem_stableSet {w : hX.morseLa
 theorem exists_fst_morseLatourCell_mem_unstableSet (w : hX.morseLatourCell c x) :
     ∃ q : criticalPoints 𝓘(ℝ, E) f, (q = x ∨ w ∈ range (hX.morseLatourCellComp hc x q)) ∧
       w.val.1 ∈ hX.flow.unstableSet q := by
-  obtain ⟨q, hq, hw⟩ := hX.exists_tendsto_atBot w.val.1
-  refine ⟨⟨q, mem_criticalPoints_iff_mfderiv_eq_zero.2 hq⟩, or_iff_not_imp_left.2 fun hqx ↦ ?_,
-    Flow.mem_unstableSet.2 hw⟩
-  exact mem_range_morseLatourCellComp_of_fst_mem_unstableSet hc hqx (Flow.mem_unstableSet.2 hw)
+  obtain ⟨q, hq, hw⟩ := hX.exists_mem_unstableSet w.val.1
+  refine ⟨⟨q, mem_criticalPoints_iff_mfderiv_eq_zero.2 hq⟩, or_iff_not_imp_left.2 fun hqx ↦ ?_, hw⟩
+  exact mem_range_morseLatourCellComp_of_fst_mem_unstableSet hc hqx hw
 
 /-- The recorded points of a half-trajectory come from its start or from one of its breaks. -/
 theorem exists_snd_apply_morseLatourCell_mem_unstableSet (w : hX.morseLatourCell c x)
     (i : c ⁻¹' Iio (f x)) :
     ∃ q : criticalPoints 𝓘(ℝ, E) f, (q = x ∨ w ∈ range (hX.morseLatourCellComp hc x q)) ∧
       w.val.2 i ∈ hX.flow.unstableSet q := by
-  obtain ⟨q, hq, hw⟩ := hX.exists_tendsto_atBot (w.val.2 i)
-  refine ⟨⟨q, mem_criticalPoints_iff_mfderiv_eq_zero.2 hq⟩, or_iff_not_imp_left.2 fun hqx ↦ ?_,
-    Flow.mem_unstableSet.2 hw⟩
-  exact mem_range_morseLatourCellComp_of_snd_apply_mem_unstableSet hc hqx
-    (Flow.mem_unstableSet.2 hw)
+  obtain ⟨q, hq, hw⟩ := hX.exists_mem_unstableSet (w.val.2 i)
+  refine ⟨⟨q, mem_criticalPoints_iff_mfderiv_eq_zero.2 hq⟩, or_iff_not_imp_left.2 fun hqx ↦ ?_, hw⟩
+  exact mem_range_morseLatourCellComp_of_snd_apply_mem_unstableSet hc hqx hw
 
 /-! ### Half-trajectories contain whole orbits -/
 
@@ -270,8 +245,7 @@ theorem morseLatourCell_eq_of_forall_exists_snd_apply_eq {w₁ w₂ : hX.morseLa
     -- The orbit of the common point crosses the level `c i`, as no break separates the levels.
     obtain ⟨t, ht⟩ : ∃ t, f (hX.flow t (w₁.val.2 j)) = c i := by
       rcases lt_trichotomy (c i) (c j) with hij | hij | hij
-      · obtain ⟨r, hr, hwr⟩ := hX.exists_tendsto_atTop (w₁.val.2 j)
-        have hwr := Flow.mem_stableSet.2 hwr
+      · obtain ⟨r, hr, hwr⟩ := hX.exists_mem_stableSet (w₁.val.2 j)
         have hrj : f r ≤ c j := hfj ▸ Flow.le_of_mem_stableSet_of_antitone hwr
           hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)
         refine hX.exists_flow_eq_of_mem_stableSet hwr (not_le.1 fun hir ↦ ?_) (hfj ▸ hij)

@@ -40,6 +40,9 @@ locally modelled on a corner ball.
 Together they produce local collars of a boundary at its corners from an injective reading of a
 compact neighbourhood by depth coordinates and a transverse coordinate.
 
+An equivalence of the index types of the depth coordinates induces a homeomorphism of corner balls
+(`TauCeti.cornerBallCongr`), which reindexes a corner-ball chart.
+
 ## References
 
 * M. Brown, *Locally flat imbeddings of topological manifolds*, Ann. of Math. 75 (1962), 331–341
@@ -74,6 +77,33 @@ theorem cornerBall_def (δ : ℝ) :
 theorem mem_cornerBall {δ : ℝ} {s : (ι → ℝ) × F} :
     s ∈ cornerBall ι F δ ↔ (∀ i, 0 ≤ s.1 i ∧ s.1 i < δ) ∧ dist s.2 0 < δ := by
   simp [cornerBall_def]
+
+/-- **Reindexing a corner ball.** An equivalence `e : κ ≃ ι` of the index types of the depth
+coordinates induces a homeomorphism of corner balls `[0, δ)^κ × B(0, δ) ≃ₜ [0, δ)^ι × B(0, δ)`: the
+depth coordinate of the image at `i` is that of the point at `e.symm i`. -/
+def cornerBallCongr {κ : Type*} (e : κ ≃ ι) (δ : ℝ) : cornerBall κ F δ ≃ₜ cornerBall ι F δ where
+  toFun s := ⟨(s.val.1 ∘ e.symm, s.val.2),
+    mem_cornerBall.2 ⟨fun i ↦ (mem_cornerBall.1 s.property).1 (e.symm i),
+      (mem_cornerBall.1 s.property).2⟩⟩
+  invFun s := ⟨(s.val.1 ∘ e, s.val.2),
+    mem_cornerBall.2 ⟨fun j ↦ (mem_cornerBall.1 s.property).1 (e j),
+      (mem_cornerBall.1 s.property).2⟩⟩
+  left_inv s := Subtype.ext (Prod.ext (funext fun j ↦ congrArg s.val.1 (e.symm_apply_apply j)) rfl)
+  right_inv s := Subtype.ext (Prod.ext (funext fun i ↦ congrArg s.val.1 (e.apply_symm_apply i)) rfl)
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+/-- The reindexing of a corner ball reads the depth coordinates through `e.symm`. -/
+@[simp]
+theorem coe_cornerBallCongr_apply {κ : Type*} (e : κ ≃ ι) (δ : ℝ) (s : cornerBall κ F δ) :
+    (cornerBallCongr e δ s : (ι → ℝ) × F) = (s.val.1 ∘ e.symm, s.val.2) := by
+  rfl
+
+/-- The inverse of the reindexing of a corner ball reads the depth coordinates through `e`. -/
+@[simp]
+theorem coe_cornerBallCongr_symm_apply {κ : Type*} (e : κ ≃ ι) (δ : ℝ) (s : cornerBall ι F δ) :
+    ((cornerBallCongr e δ).symm s : (κ → ℝ) × F) = (s.val.1 ∘ e, s.val.2) := by
+  rfl
 
 /-- **A local collar from a corner-ball chart.** Let `χ` be a homeomorphism from an open set `O` of
 `L` onto the corner ball `[0, δ)^ι × B(0, δ)` that carries the points of `B` in `O` onto its faces,
@@ -118,41 +148,5 @@ theorem exists_homeomorph_cornerBall_of_injOn [Finite ι] {Ξ : L → (ι → �
     (fun δ _ ↦ (setOf_forall_nonneg_fst_inter_ball_zero_eq_pi_prod_ball δ).trans
       (cornerBall_def δ).symm)
     hNw hNc hcont hinj hnonneg (setOf_forall_nonneg_fst_subset_closure fun _ ↦ le_rfl) hΛ hΞΛ
-
-/-- **A corner-ball chart with reindexed depth coordinates.** The criterion
-`TauCeti.exists_homeomorph_cornerBall_of_injOn` for a map `Ξ : L → (κ → ℝ) × F` whose depth
-coordinates are indexed by `κ`, transported along an equivalence `e : κ ≃ ι`: the chart takes values
-in the corner ball indexed by `ι`, and its coordinate at `i` is the coordinate of `Ξ` at
-`e.symm i`. -/
-theorem exists_homeomorph_cornerBall_of_injOn_of_equiv {κ : Type*} [Finite ι] (e : κ ≃ ι)
-    {Ξ : L → (κ → ℝ) × F} {w : L} {N : Set L}
-    (hNw : N ∈ 𝓝 w) (hNc : IsCompact N) (hcont : ContinuousOn Ξ N) (hinj : InjOn Ξ N)
-    (hnonneg : ∀ ρ ∈ N, ∀ j, 0 ≤ (Ξ ρ).1 j) {Λ : (κ → ℝ) × F → L}
-    (hΛ : Tendsto Λ (𝓝[{s | ∀ j, 0 < s.1 j}] 0) (𝓝 w))
-    (hΞΛ : ∀ᶠ s in 𝓝[{s | ∀ j, 0 < s.1 j}] 0, Ξ (Λ s) = s) :
-    ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ cornerBall ι F δ),
-      IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧
-        ∀ ρ, (χ ρ : (ι → ℝ) × F) = ((Ξ ρ).1 ∘ e.symm, (Ξ ρ).2) := by
-  -- Reindex the depth coordinates by `e`.
-  let σ : (κ → ℝ) × F ≃ₜ (ι → ℝ) × F :=
-    (Homeomorph.piCongrLeft (Y := fun _ ↦ ℝ) e).prodCongr (Homeomorph.refl _)
-  have hσ (s : (κ → ℝ) × F) : σ s = (s.1 ∘ e.symm, s.2) := by
-    refine Prod.ext (funext fun i ↦ ?_) rfl
-    obtain ⟨j, rfl⟩ := e.surjective i
-    simp only [comp_apply, e.symm_apply_apply]
-    exact Homeomorph.piCongrLeft_apply_apply (Y := fun _ ↦ ℝ) e s.1 j
-  have hσ0 : Tendsto σ.symm (𝓝[{s | ∀ i, 0 < s.1 i}] 0) (𝓝[{s | ∀ j, 0 < s.1 j}] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨(σ.symm.continuous.tendsto' 0 0 ?_).mono_left
-      nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun s hs j ↦ ?_⟩
-    · rw [σ.symm_apply_eq, hσ]
-      ext <;> simp
-    · have := congrArg (fun s ↦ s.1 (e j)) (hσ (σ.symm s))
-      simp only [σ.apply_symm_apply, comp_apply, e.symm_apply_apply] at this
-      exact this ▸ hs (e j)
-  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ := exists_homeomorph_cornerBall_of_injOn hNw hNc
-    (σ.continuous.comp_continuousOn hcont) (σ.injective.comp_injOn hinj)
-    (fun ρ hρ i ↦ by simpa only [comp_apply, hσ] using hnonneg ρ hρ (e.symm i)) (hΛ.comp hσ0)
-    ((hσ0.eventually hΞΛ).mono fun s hs ↦ (congrArg σ hs).trans (σ.apply_symm_apply s))
-  exact ⟨O, δ, χ, hO, hwO, hON, hδ, fun ρ ↦ (hχ ρ).trans (hσ _)⟩
 
 end TauCeti

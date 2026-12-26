@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Equations
-import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Crossing
 import TauCeti.Geometry.Manifold.Morse.Stable.Compactification
 import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
+import TauCeti.Geometry.Manifold.Morse.Stable.UnstableCompactification
 
 /-!
 # The gluing equations of a broken half-trajectory
@@ -253,10 +253,9 @@ variable (T) in
 equations with positive parameters. -/
 private theorem eventually_exists_isGlued (hf : IsMorse 𝓘(ℝ, E) f) :
     ∀ᶠ p in 𝓝 (D.m, T.y), p ∈ D.unbrokenReadings → ∃ t, (∀ j, 0 < t j) ∧ T.IsGlued t p := by
-  have hlt : f T.y < f (D.m (Fin.last n)) :=
-    (Flow.le_of_mem_unstableSet_of_antitone T.mem hX.mdifferentiable.continuous.continuousAt
-      (hX.antitone_flow _)).trans_lt
-        (D.apply_m_mem_Ioo (Fin.last n)).1
+  have hlt := hX.apply_flow_le_of_chain D.mem T.mem (Fin.last (n + 1)) 0
+  rw [Flow.map_zero_apply] at hlt
+  replace hlt := hlt.trans_lt (D.apply_m_mem_Ioo (Fin.last n)).1
   have hc : Continuous fun p : (Fin (n + 1) → M) × M ↦ (p.1 (Fin.last n), p.2) := by fun_prop
   filter_upwards [(continuous_fst.tendsto _).eventually (D.eventually_exists_isGlued hf),
     (hc.tendsto _).eventually (IsAdaptedPseudoGradient.eventually_exists_pos_forall_coord_eq
@@ -401,10 +400,8 @@ private theorem tendsto_ofExit : Tendsto T.ofExit (𝓝 (T.exit T.y)) (𝓝 T.y)
 
 variable (T) in
 private theorem eventually_exit_ofExit : ∀ᶠ e in 𝓝 (T.exit T.y), T.exit (T.ofExit e) = e := by
-  have hs : Continuous (D.φ (Fin.last n).succ).coord.symm :=
-    LinearMap.continuous_of_finiteDimensional (D.φ (Fin.last n).succ).coord.symm.toLinearMap
-  filter_upwards [hs.continuousAt.eventually ((D.φ _).toChart.open_target.mem_nhds
-    (D.mem_target _ _ T.norm_b_lt))] with e he
+  filter_upwards [(D.φ _).isOpen_preimage_coord_symm_target.mem_nhds
+    (D.mem_target _ _ T.norm_b_lt)] with e he
   rw [exit, ofExit, Flow.map_neg_apply_map, (D.φ _).toChart.right_inv he,
     LinearEquiv.apply_symm_apply]
 

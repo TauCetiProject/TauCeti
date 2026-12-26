@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Corners.CornerBall
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Crossing
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Boundary.Collar.Brown
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
@@ -128,10 +129,11 @@ variable {hc} {D : MorseBoxChain hX n} {μ : Fin (n + 1) → c ⁻¹' Iio (f x)}
   {w w' : hX.morseLatourCell c x}
 
 /-- The end of `w` lies below the levels `c (μ i)`. -/
-private theorem apply_fst_lt (h : Follows hc D μ w) (i : Fin (n + 1)) : f w.val.1 < f (D.m i) :=
-  (Flow.le_of_mem_unstableSet_of_antitone h.fst_mem hX.mdifferentiable.continuous.continuousAt
-    (hX.antitone_flow _)).trans_lt
-      ((D.strictAnti_apply.antitone (Fin.le_last i.succ)).trans_lt (D.apply_m_mem_Ioo i).1)
+private theorem apply_fst_lt (h : Follows hc D μ w) (i : Fin (n + 1)) :
+    f w.val.1 < f (D.m i) := by
+  have := hX.apply_flow_le_of_chain D.mem h.fst_mem i.succ 0
+  rw [Flow.map_zero_apply] at this
+  exact this.trans_lt (D.apply_m_mem_Ioo i).1
 
 private theorem apply_m (h : Follows hc D μ w) (i : Fin (n + 1)) : f (D.m i) = c (μ i) := by
   have hval := hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords
@@ -149,11 +151,9 @@ private theorem notMem_Ioo (h : Follows hc D μ w) {q : criticalPoints 𝓘(ℝ,
     f q ∉ Ioo (f (D.x i.succ)) (f (D.x i.castSucc)) := by
   obtain ⟨j, hj⟩ := (h.mem_range_iff q).1 hq
   rw [← hj]
-  rintro ⟨h₁, h₂⟩
-  have h₁ := D.strictAnti_apply.lt_iff_gt.1 h₁
-  have h₂ := D.strictAnti_apply.lt_iff_gt.1 h₂
-  simp only [Fin.lt_def, Fin.val_succ, Fin.val_castSucc] at h₁ h₂
-  omega
+  -- In the order dual, the values of the chain are monotone.
+  exact fun ⟨h₁, h₂⟩ ↦ notMem_Ioo_castSucc_succ (β := ℝᵒᵈ)
+    (fun k ↦ OrderDual.toDual (f (D.x k))) D.strictAnti_apply.antitone.dual_right i j.succ ⟨h₂, h₁⟩
 
 /-- **Near `w` a half-trajectory is determined by its reading.** Let `w₁` break only at breaks of
 `w` and end below the levels `c (μ i)`. If `w₂` has the same reading, it is `w₁`. -/
@@ -299,15 +299,12 @@ private theorem exists_x_succ_eq_of_mem_range {w : hX.morseLatourCell c x}
     exact hr'.elim (fun h ↦ h ▸ le_rfl) fun h ↦
       (value_lt_of_mem_range_morseLatourCellComp hc h).le
   -- So `q` lies in some gap of the chain, or at its lower end.
-  obtain ⟨i, hi₁, hi₂⟩ : ∃ i : Fin (n + 1), f (D.x i.succ) ≤ f q ∧ f q < f (D.x i.castSucc) := by
-    by_contra! hgap
-    have hall (j : Fin (n + 2)) : f q < f (D.x j) := by
-      induction j using Fin.induction with
-      | zero => exact hqx
-      | succ i ih => exact not_le.1 fun h ↦ (hgap i h).not_gt ih
-    refine (hall (Fin.last _)).not_ge (hle hy ?_)
+  have hlast : f (D.x (Fin.last (n + 1))) ≤ f q := hle hy (by
     rw [fst_morseLatourCellComp]
-    exact exists_fst_morseLatourCell_mem_unstableSet hc b
+    exact exists_fst_morseLatourCell_mem_unstableSet hc b)
+  obtain ⟨i, hi₂, hi₁⟩ :=
+    Fin.exists_not_castSucc_and_succ (fun j ↦ f (D.x j) ≤ f q) hqx.not_ge hlast
+  replace hi₂ := not_le.1 hi₂
   rcases (hc (μ i) q).lt_or_gt with hlt | hgt
   · -- Below `q` the point in the gap belongs to the second factor.
     have hmi := (hm i).1
@@ -344,8 +341,6 @@ private theorem exists_follows {w : hX.morseLatourCell c x}
   have hanti := hX.strictAnti_apply_of_chain hne hz
   have hcrit (j) : xs j ∈ criticalPoints 𝓘(ℝ, E) f :=
     mem_criticalPoints_iff_mfderiv_eq_zero.2 (hcrit j)
-  have hyl : f w.val.1 ≤ f (xs (Fin.last (n + 1))) := Flow.le_of_mem_unstableSet_of_antitone hy
-    hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)
   -- A level in each gap of the chain.
   choose μ hμ using fun i : Fin (n + 1) ↦ exists_mem_Ioo_of_Ioo_subset_closure_range
     (hanti i.castSucc_lt_succ) ((Ioo_subset_Ioo_right (hx0 ▸ hanti.antitone (Fin.zero_le _))).trans
@@ -356,7 +351,8 @@ private theorem exists_follows {w : hX.morseLatourCell c x}
   have hm (i : Fin (n + 1)) : w.val.2 ⟨μ i, hμx i⟩ ∈
       hX.flow.unstableSet (xs i.castSucc) ∩ hX.flow.stableSet (xs i.succ) := by
     obtain ⟨hval, h⟩ := hrec ⟨μ i, hμx i⟩
-    have hyi : f w.val.1 ≤ f (xs i.succ) := hyl.trans (hanti.antitone (Fin.le_last _))
+    have hyi := hX.apply_flow_le_of_chain hz hy i.succ 0
+    rw [Flow.map_zero_apply] at hyi
     replace hval : f (w.val.2 ⟨μ i, hμx i⟩) = c (μ i) :=
       hval.trans (max_eq_right (hyi.trans (hμ i).1.le))
     obtain ⟨j, t, ht⟩ : ∃ j t, hX.flow t (zs j) = w.val.2 ⟨μ i, hμx i⟩ := by
@@ -532,14 +528,12 @@ theorem exists_homeomorph_cornerBall_morseLatourCell (h : hX.IsMorseSmale) [Coun
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' ((Nat.le_add_right _ _).trans hle)
   obtain ⟨Ξ, N, Λ, hN, hNc, hcont, hinj, hprop, hΛ, hΞΛ⟩ := exists_coordinates hf hc h hD
     (F := EuclideanSpace ℝ (Fin m)) (by rw [finrank_euclideanSpace_fin, hm])
-  have := Finite.of_equiv _ e
   -- Index the gluing parameters by the breaks.
-  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
-    exists_homeomorph_cornerBall_of_injOn_of_equiv e hN hNc hcont hinj
-      (fun w' hw' ↦ (hprop w' hw').1) hΛ hΞΛ
-  refine ⟨m, O, δ, χ, by rw [hcard, hm], hO, hwO, hδ,
+  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ := exists_homeomorph_cornerBall_of_injOn hN hNc
+    hcont hinj (fun w' hw' ↦ (hprop w' hw').1) hΛ hΞΛ
+  refine ⟨m, O, δ, χ.trans (cornerBallCongr e δ), by rw [hcard, hm], hO, hwO, hδ,
     fun w' hw' ↦ (hprop w' (hON hw')).2.1, fun w' q ↦ ?_⟩
-  rw [hχ]
+  rw [Homeomorph.trans_apply, coe_cornerBallCongr_apply, hχ]
   exact (hprop w' (hON w'.property)).2.2 q _ (by rw [he, e.apply_symm_apply])
 
 include hf hc hdense in

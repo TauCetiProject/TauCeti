@@ -107,6 +107,8 @@ spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain
   associative.
 * `exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary` in
   `TauCeti.IsAdaptedPseudoGradient`: the first break of a broken half-trajectory.
+* `TauCeti.IsAdaptedPseudoGradient.morseLatourCell_induction`: induction on the first break of a
+  half-trajectory.
 * `exists_morseLatourCellComp_eq_and_notMem_morseLatourCellBoundary` in
   `TauCeti.IsAdaptedPseudoGradient`: the last break of a broken half-trajectory.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`: the boundary of a
@@ -613,6 +615,28 @@ theorem exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary
     ⟨yw₂, mem_morseLatourCell.2 h₂⟩, notMem_morseBrokenTrajectorySpaceBoundary.2 h₁,
     Subtype.ext (by rw [coe_morseLatourCellComp_apply]; exact heq)⟩
 
+variable {hX} in
+/-- **Induction on the first break of a half-trajectory.** A property of broken half-trajectories
+holds for all of them if it holds for the unbroken ones, and passes from `b` to the half-trajectory
+that runs along an unbroken trajectory `a` and then along `b`. -/
+theorem morseLatourCell_induction [Finite (criticalPoints 𝓘(ℝ, E) f)]
+    {P : ∀ x : criticalPoints 𝓘(ℝ, E) f, hX.morseLatourCell c x → Prop}
+    (unbroken : ∀ (x : criticalPoints 𝓘(ℝ, E) f) (w : hX.morseLatourCell c x),
+      w ∉ hX.morseLatourCellBoundary c x → P x w)
+    (comp : ∀ (x z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z)
+      (b : hX.morseLatourCell c z), a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z → P z b →
+        P x (hX.morseLatourCellComp hc x z (a, b)))
+    (x : criticalPoints 𝓘(ℝ, E) f) (w : hX.morseLatourCell c x) : P x w := by
+  let r : criticalPoints 𝓘(ℝ, E) f → criticalPoints 𝓘(ℝ, E) f → Prop := fun y x ↦ f y < f x
+  have : IsTrans _ r := ⟨fun _ _ _ ↦ lt_trans⟩
+  have : Std.Irrefl r := ⟨fun _ ↦ lt_irrefl _⟩
+  induction x using (Finite.wellFounded_of_trans_of_irrefl r).induction with | _ x ih
+  by_cases hw : w ∈ hX.morseLatourCellBoundary c x
+  · obtain ⟨z, a, b, ha, rfl⟩ :=
+      hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hw
+    exact comp x z a b ha (ih z (value_lt_of_mem_morseBrokenTrajectorySpace a.property) b)
+  · exact unbroken x w hw
+
 /-- **A broken half-trajectory breaks last at a critical point.** When `f` has finitely many
 critical points, a point of the boundary of the Latour cell of `x` is the concatenation, at some
 critical point `z`, of a broken trajectory from `x` to `z` and an unbroken half-trajectory leaving
@@ -623,15 +647,12 @@ theorem exists_morseLatourCellComp_eq_and_notMem_morseLatourCellBoundary
     ∃ (z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z)
       (b : hX.morseLatourCell c z),
       hX.morseLatourCellComp hc x z (a, b) = w ∧ b ∉ hX.morseLatourCellBoundary c z := by
-  -- Induct on the value at `x` among the finitely many critical values.
-  let r : criticalPoints 𝓘(ℝ, E) f → criticalPoints 𝓘(ℝ, E) f → Prop := fun y x ↦ f y < f x
-  have : IsTrans _ r := ⟨fun _ _ _ ↦ lt_trans⟩
-  have : Std.Irrefl r := ⟨fun _ ↦ lt_irrefl _⟩
-  induction x using (Finite.wellFounded_of_trans_of_irrefl r).induction with | _ x ih
   -- Split `w` at its first break `z`, and split the rest at its last break.
-  obtain ⟨z, a, b, -, rfl⟩ := hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hw
+  induction x, w using morseLatourCell_induction hc with
+  | unbroken x w hwb => exact absurd hw hwb
+  | comp x z a b _ ih => ?_
   by_cases hb : b ∈ hX.morseLatourCellBoundary c z
-  · obtain ⟨y, a', b', rfl, hb'⟩ := ih z (value_lt_of_mem_morseBrokenTrajectorySpace a.property) hb
+  · obtain ⟨y, a', b', rfl, hb'⟩ := ih hb
     exact ⟨y, hX.morseBrokenTrajectorySpaceComp hc x z y (a, a'), b',
       hX.morseLatourCellComp_assoc hc x z y a a' b', hb'⟩
   · exact ⟨z, a, b, rfl, hb⟩
