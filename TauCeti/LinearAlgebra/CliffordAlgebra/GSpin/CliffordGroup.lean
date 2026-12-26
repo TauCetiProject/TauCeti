@@ -207,6 +207,23 @@ theorem evenUnits_le_locallyHomogeneousUnits : evenUnits Q ≤ locallyHomogeneou
     rw [← even_toSubmodule, Subalgebra.mem_toSubmodule]
     exact (mem_evenUnits_iff Q).mp hx
 
+/-- The Clifford norm `star(g) g` of a locally homogeneous element is even. -/
+theorem IsLocallyHomogeneous.star_mul_self_mem_even {x : CliffordAlgebra Q}
+    (hx : IsLocallyHomogeneous x) : star x * x ∈ even Q := by
+  obtain ⟨e, he, h0, h1⟩ := isLocallyHomogeneous_iff.mp hx
+  have key {f : R} (hf : IsIdempotentElem f) {i : ZMod 2} (h : f • x ∈ evenOdd Q i) :
+      f • (star x * x) ∈ evenOdd Q 0 := by
+    have hstar : star (f • x) ∈ evenOdd Q i := by
+      rw [star_def, reverse_mem_evenOdd_iff, involute_mem_evenOdd_iff]
+      exact h
+    have hmul := SetLike.mul_mem_graded hstar h
+    rwa [(by decide : ∀ j : ZMod 2, j + j = 0) i, star_smul, smul_mul_smul, hf.eq] at hmul
+  rw [← Subalgebra.mem_toSubmodule, even_toSubmodule]
+  have hsplit : star x * x = e • (star x * x) + (1 - e) • (star x * x) := by
+    rw [← add_smul, add_sub_cancel, one_smul]
+  rw [hsplit]
+  exact add_mem (key he h0) (key he.one_sub h1)
+
 end Homogeneous
 
 /-! ### The Clifford group and the general spin group -/
@@ -483,5 +500,17 @@ theorem ι_cliffordGroupToOrthogonal_apply (hι : Function.Injective (ι Q))
         (((x : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := by
   simp only [cliffordGroupToOrthogonal, MonoidHom.codRestrict_apply, MonoidHom.comp_apply,
     ι_vectorNormalizerAction_apply, Subgroup.coe_inclusion]
+
+/-- An element `g` of the Clifford group acts trivially on the vectors exactly when
+`α(g) ι(v) = ι(v) g` for every vector `v`. -/
+theorem cliffordGroupToOrthogonal_eq_one_iff_forall (hι : Function.Injective (ι Q))
+    (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) {x : cliffordGroup Q} :
+    cliffordGroupToOrthogonal Q hι hinj x = 1 ↔
+      ∀ v, involute ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * ι Q v =
+        ι Q v * (x : (CliffordAlgebra Q)ˣ) := by
+  rw [Subtype.ext_iff, LinearEquiv.ext_iff]
+  refine forall_congr' fun v ↦ ?_
+  rw [← hι.eq_iff, ι_cliffordGroupToOrthogonal_apply, Units.mul_inv_eq_iff_eq_mul]
+  simp
 
 end CliffordAlgebra

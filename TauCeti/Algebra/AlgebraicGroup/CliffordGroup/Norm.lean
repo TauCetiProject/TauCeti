@@ -46,26 +46,6 @@ open CategoryTheory CliffordAlgebra WithConv
 open QuadraticForm (baseChangeForm IsDiscrNondegenerate)
 open scoped LaurentPolynomial
 
-namespace QuadraticForm
-
-/-- **The Clifford norm is compatible with a change of the value algebra**: the norm of the image in
-`C(q_B)` of `g ∈ GPin(q_A)` along `φ : A → B` is the image of the norm of `g`. -/
-theorem cliffordGroupNorm_eq_map_of_eq_map {R n : Type*} [CommRing R] [Fintype n] [LinearOrder n]
-    {q : QuadraticForm R (n → R)} {A B : Type*} [CommRing A] [Algebra R A] [CommRing B]
-    [Algebra R B] (hA : IsDiscrNondegenerate (baseChangeForm q A))
-    (hB : IsDiscrNondegenerate (baseChangeForm q B)) (φ : A →ₐ[R] B)
-    {x : cliffordGroup (baseChangeForm q A)} {y : cliffordGroup (baseChangeForm q B)}
-    (h : (y : (CliffordAlgebra (baseChangeForm q B))ˣ) =
-      Units.map (baseChangeFormMap q φ : CliffordAlgebra (baseChangeForm q A) →*
-        CliffordAlgebra (baseChangeForm q B)) x) :
-    hB.cliffordGroupNorm y = Units.map (φ : A →* B) (hA.cliffordGroupNorm x) := by
-  refine Units.ext (hB.algebraMap_cliffordAlgebra_injective ?_)
-  rw [hB.algebraMap_cliffordGroupNorm, h, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass,
-    MonoidHom.coe_ofClass, ← baseChangeFormMap_star, ← map_mul,
-    ← hA.algebraMap_cliffordGroupNorm, baseChangeFormMap_algebraMap]
-
-end QuadraticForm
-
 namespace TauCeti.GeneralPin
 
 universe u w w'
@@ -95,8 +75,8 @@ private theorem mapValue_normPointsHom {A : Type w} [CommRing A] [Algebra R A] {
   apply (MultiplicativeGroup.pointsMulEquiv (R := R) (A := B)).injective
   rw [MultiplicativeGroup.pointsMulEquiv_mapValue, pointsMulEquiv_normPointsHom,
     pointsMulEquiv_normPointsHom]
-  exact (QuadraticForm.cliffordGroupNorm_eq_map_of_eq_map (hq.baseChangeForm A)
-    (hq.baseChangeForm B) φ (pointsMulEquiv_mapValue b φ p)).symm
+  exact ((hq.baseChangeForm A).cliffordGroupNorm_eq_map_of_eq_map
+    (hq.baseChangeForm B) φ (coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap b φ p)).symm
 
 /-- **The coordinate morphism `O(𝔾_m) ⟶ O(GPin(q))`** of the Clifford norm. -/
 noncomputable def normMap : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ coordinateHopfAlgebra b :=

@@ -23,6 +23,7 @@ that formula and its naturality.
   homomorphisms on points.
 * `TauCeti.CommHopfAlgCat.toConv_comp_homOfPointsHom`: on a point `p` with values in an algebra in
   any universe, it is the image under `p` of the value of `f` at the generic point.
+* `TauCeti.CommHopfAlgCat.toConv_comp_hom_comp`: composites of coordinate morphisms on points.
 * `TauCeti.CommHopfAlgCat.isIso_of_bijective_points`: a coordinate morphism which is bijective on
   points is an isomorphism.
 -/
@@ -80,6 +81,15 @@ theorem toConv_comp_homOfPointsHom_eq {A : Type u} [CommRing A] [Algebra R A]
     toConv (p.ofConv.comp ((homOfPointsHom f hf).hom : K →ₐ[R] H)) = f A p := by
   rw [toConv_comp_homOfPointsHom, hf, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id,
     toConv_ofConv]
+
+/-- Precomposition of a point with a composite of coordinate morphisms is the composite of the
+precompositions. -/
+theorem toConv_comp_hom_comp {L : _root_.CommHopfAlgCat.{u} R} (φ : L ⟶ K) (ψ : K ⟶ H)
+    {A : Type w} [CommRing A] [Algebra R A]
+    (p : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R A)) :
+    toConv (p.ofConv.comp ((φ ≫ ψ).hom : L →ₐ[R] H)) =
+      toConv ((toConv (p.ofConv.comp (ψ.hom : K →ₐ[R] H))).ofConv.comp (φ.hom : L →ₐ[R] K)) :=
+  rfl
 
 /-- **A coordinate morphism which is bijective on points is an isomorphism.** It is enough to
 consider points with values in algebras in the universe of `R`. The converse is

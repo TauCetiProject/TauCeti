@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
-public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Map
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsHom
 
@@ -29,8 +28,6 @@ action preserves `q`. This file constructs the resulting morphism of group schem
   values in any `R`-algebra `A`, it is `CliffordAlgebra.cliffordGroupToOrthogonal` for `q_A`.
 * `TauCeti.GeneralPin.ι_mulVec_toConv_comp_vectorActionMap`: the matrix `ρ(g)` satisfies
   `ι(ρ(g) v) = α(g) ι(v) g⁻¹`.
-* `TauCeti.GeneralPin.pointsMulEquiv_mapValue`: the points identification of `GPin(q)` is natural
-  for `CliffordAlgebra.baseChangeFormMap`.
 
 ## References
 
@@ -50,72 +47,9 @@ universe u w w'
 
 variable {R : Type u} [CommRing R] {n N : ℕ} {q : QuadraticForm R (Fin n → R)}
 
-namespace CliffordGroup
-
-/-- Under `CliffordGroup.unitsEquiv`, the map `φ ⊗ C(q)` on units is `baseChangeFormMap q φ`. -/
-theorem unitsEquiv_map_unitsEquiv_symm {A : Type w} [CommRing A] [Algebra R A] {B : Type w'}
-    [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) (x : (CliffordAlgebra (baseChangeForm q A))ˣ) :
-    unitsEquiv q B
-        (Units.map (Algebra.TensorProduct.map φ (AlgHom.id R (CliffordAlgebra q)) :
-            A ⊗[R] CliffordAlgebra q →* B ⊗[R] CliffordAlgebra q) ((unitsEquiv q A).symm x)) =
-      Units.map (baseChangeFormMap q φ : CliffordAlgebra (baseChangeForm q A) →*
-        CliffordAlgebra (baseChangeForm q B)) x := by
-  ext
-  rw [coe_unitsEquiv, Units.coe_map, Units.coe_map, coe_unitsEquiv_symm]
-  exact (baseChangeFormMap_apply φ _).symm
-
-end CliffordGroup
-
-namespace QuadraticOrthogonal
-
-variable {A : Type w} [CommRing A] [Algebra R A] {B : Type w'} [CommRing B] [Algebra R B]
-
-/-- **Naturality of the action of a point of `O(q)` on vectors**: the image of a point along
-`φ : A → B` acts on `φ(x)` as `φ` of the action of the point on `x`. -/
-theorem pointsMulEquivOrthogonalGroup_mapValue_apply (φ : A →ₐ[R] B)
-    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R A))
-    (x : Fin n → A) :
-    (pointsMulEquivOrthogonalGroup R n q B
-        (AlgHom.mapValue (H := coordinateHopfAlgebra R n q) φ p) :
-          (Fin n → B) ≃ₗ[B] (Fin n → B)) (φ ∘ x) =
-      φ ∘ (pointsMulEquivOrthogonalGroup R n q A p : (Fin n → A) ≃ₗ[A] (Fin n → A)) x := by
-  rw [pointsMulEquivOrthogonalGroup_apply, pointsMulEquivOrthogonalGroup_apply,
-    coe_pointsMulEquiv_mapValue]
-  ext i
-  exact (RingHom.map_mulVec (φ : A →+* B) _ x i).symm
-
-/-- Points of `O(q)` with values in `B` agree when they agree on the vectors with coordinates in the
-image of an algebra mapping to `B`. -/
-theorem points_ext_of_algHom (φ : A →ₐ[R] B)
-    {p p' : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R B)}
-    (h : ∀ x : Fin n → A,
-      (pointsMulEquivOrthogonalGroup R n q B p : (Fin n → B) ≃ₗ[B] (Fin n → B)) (φ ∘ x) =
-        (pointsMulEquivOrthogonalGroup R n q B p' : (Fin n → B) ≃ₗ[B] (Fin n → B)) (φ ∘ x)) :
-    p = p' := by
-  refine (pointsMulEquivOrthogonalGroup R n q B).injective <| Subtype.ext <|
-    LinearEquiv.toLinearMap_injective <| (Pi.basisFun B (Fin n)).ext fun i ↦ ?_
-  have hi : (φ ∘ Pi.single i 1 : Fin n → B) = Pi.basisFun B (Fin n) i := by
-    ext j
-    simp [Pi.single_apply, apply_ite φ]
-  rw [← hi]
-  exact h _
-
-end QuadraticOrthogonal
-
 namespace GeneralPin
 
 variable (b : Module.Basis (Fin N) R (CliffordAlgebra q))
-
-/-- **Naturality of the points identification of `GPin(q)`**: changing the value algebra along
-`φ : A → B` applies `CliffordAlgebra.baseChangeFormMap q φ : C(q_A) → C(q_B)`. -/
-theorem pointsMulEquiv_mapValue {A : Type w} [CommRing A] [Algebra R A] {B : Type w'} [CommRing B]
-    [Algebra R B] (φ : A →ₐ[R] B)
-    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
-    (pointsMulEquiv b B (AlgHom.mapValue (H := coordinateHopfAlgebra b) φ p) :
-        (CliffordAlgebra (baseChangeForm q B))ˣ) =
-      Units.map (baseChangeFormMap q φ : CliffordAlgebra (baseChangeForm q A) →*
-        CliffordAlgebra (baseChangeForm q B)) (pointsMulEquiv b A p) := by
-  rw [coe_pointsMulEquiv_mapValue, CliffordGroup.unitsEquiv_map_unitsEquiv_symm]
 
 /-- The vector action on Hopf-algebra points. -/
 private noncomputable def vectorActionPointsHom (A : Type w) [CommRing A] [Algebra R A] :
@@ -145,8 +79,9 @@ private theorem mapValue_vectorActionPointsHom {A : Type w} [CommRing A] [Algebr
   rw [QuadraticOrthogonal.pointsMulEquivOrthogonalGroup_mapValue_apply,
     pointsMulEquivOrthogonalGroup_vectorActionPointsHom,
     pointsMulEquivOrthogonalGroup_vectorActionPointsHom, ← baseChangeFormMap_ι,
-    ι_cliffordGroupToOrthogonal_apply, ι_cliffordGroupToOrthogonal_apply, pointsMulEquiv_mapValue,
-    ← map_inv, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass, map_mul, map_mul,
+    ι_cliffordGroupToOrthogonal_apply, ι_cliffordGroupToOrthogonal_apply,
+    coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap, ← map_inv, Units.coe_map,
+    Units.coe_map, MonoidHom.coe_ofClass, map_mul, map_mul,
     baseChangeFormMap_involute, baseChangeFormMap_ι]
 
 /-- **The coordinate morphism `O(O(q)) ⟶ O(GPin(q))`** of the vector action. -/

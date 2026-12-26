@@ -232,8 +232,7 @@ private theorem exists_eq_algebraMap (hQ : IsDiscrNondegenerate Q) {x : Clifford
   have := hQ.free
   have := hQ.finite
   let b := Module.finBasis R M
-  let e : Q.IsometryEquiv (Q.comp (b.equivFun.symm : (Fin _ → R) →ₗ[R] M)) :=
-    { b.equivFun with map_app' := fun m ↦ by simp }
+  let e := Q.isometryEquivBasisRepr b
   obtain ⟨S, _, _, P, _, hP⟩ := isFlatLocallySplit_iff.mp (hQ.of_equivalent ⟨e⟩).isFlatLocallySplit
   have hS : ∃ s, baseChangeHom _ S (equivOfIsometry e x) = algebraMap S _ s := by
     have h' : equivOfIsometry hP.isometryEquiv (baseChangeHom _ S (equivOfIsometry e x)) ∈

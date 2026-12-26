@@ -77,7 +77,6 @@ theorem splitEvenDickson_eq_zero_of_isometryEquiv {M : Type*} [AddCommGroup M] [
     exact map_mem_evenOdd _ hu
   · obtain ⟨w, rfl⟩ : ∃ w, e w = v := ⟨e.symm v, e.apply_symm_apply v⟩
     rw [hg, ← equivOfIsometry_ι, h, map_mul, map_mul, equivOfIsometry_ι, ← map_inv, Units.coe_map,
-      Units.coe_map]
-    rfl
+      Units.coe_map, MonoidHom.coe_ofClass]
 
 end TauCeti

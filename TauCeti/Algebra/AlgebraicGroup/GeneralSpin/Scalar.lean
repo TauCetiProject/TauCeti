@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Norm
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Scalar
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsHom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LowRank
 
 /-!
 # The scalars `𝔾_m ⟶ GSpin(q)` and the kernel of the vector action
@@ -21,8 +22,8 @@ If `q` is nondegenerate, a point of `GSpin(q)` with values in any `A` acts trivi
 exactly when it is a scalar (`TauCeti.GeneralSpin.toConv_comp_vectorActionMap_eq_one_iff`). So the
 scalars are an isomorphism of `𝔾_m` onto the group scheme kernel of `ρ : GSpin(q) ⟶ O(q)`
 (`TauCeti.GeneralSpin.scalarIsoKernel`). This holds in every rank and with no assumption on `2`,
-and is the exactness on the left of `1 → 𝔾_m → GSpin(q) → SO(q) → 1`. The Clifford norm of a scalar is its square, so the scalars in `Spin(q)` are the
-square roots of unity.
+and is the exactness on the left of `1 → 𝔾_m → GSpin(q) → SO(q) → 1`. The Clifford norm of a scalar
+is its square, so the scalars in `Spin(q)` are the square roots of unity.
 
 ## Main declarations
 
@@ -80,9 +81,9 @@ private theorem mapValue_scalarPointsHom {A : Type w} [CommRing A] [Algebra R A]
     AlgHom.mapValue (H := coordinateHopfAlgebra b) φ (scalarPointsHom b A c) =
       scalarPointsHom b B (AlgHom.mapValue (H := R[T;T⁻¹]) φ c) := by
   refine (pointsMulEquiv b B).injective (Subtype.ext (Units.ext ?_))
-  rw [pointsMulEquiv_mapValue, pointsMulEquiv_scalarPointsHom, pointsMulEquiv_scalarPointsHom,
-    Units.coe_map, coe_scalarSpecialCliffordGroup, coe_scalarSpecialCliffordGroup,
-    MultiplicativeGroup.pointsMulEquiv_mapValue, Units.coe_map]
+  rw [coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap, pointsMulEquiv_scalarPointsHom,
+    pointsMulEquiv_scalarPointsHom, Units.coe_map, coe_scalarSpecialCliffordGroup,
+    coe_scalarSpecialCliffordGroup, MultiplicativeGroup.pointsMulEquiv_mapValue, Units.coe_map]
   exact baseChangeFormMap_algebraMap φ _
 
 /-- **The coordinate morphism `O(GSpin(q)) ⟶ O(𝔾_m)`** of the scalars. -/
@@ -148,8 +149,7 @@ theorem toConv_comp_vectorActionMap_eq_one_iff (hq : IsDiscrNondegenerate q)
   refine exists_congr fun c ↦ ?_
   rw [← (pointsMulEquiv b A).injective.eq_iff, pointsMulEquiv_toConv_comp_scalarMap,
     MulEquiv.apply_symm_apply, Subtype.ext_iff, Units.ext_iff, Units.ext_iff,
-    coe_scalarSpecialCliffordGroup]
-  rfl
+    coe_scalarSpecialCliffordGroup, Units.coe_map, MonoidHom.coe_ofClass, Subgroup.coe_inclusion]
 
 /-- **The Clifford norm of a scalar is its square**: `ν(c) = c²`. -/
 theorem pointsMulEquiv_norm_scalar (hq : IsDiscrNondegenerate q)
@@ -159,8 +159,8 @@ theorem pointsMulEquiv_norm_scalar (hq : IsDiscrNondegenerate q)
         (toConv (c.ofConv.comp ((normMap hq b ≫ scalarMap b).hom : R[T;T⁻¹] →ₐ[R] R[T;T⁻¹]))) =
       MultiplicativeGroup.pointsMulEquiv c ^ 2 := by
   rw [← (hq.baseChangeForm A).specialCliffordGroupNorm_scalarSpecialCliffordGroup,
-    ← pointsMulEquiv_toConv_comp_scalarMap b, ← pointsMulEquiv_toConv_comp_normMap]
-  rfl
+    ← pointsMulEquiv_toConv_comp_scalarMap b, ← pointsMulEquiv_toConv_comp_normMap,
+    CommHopfAlgCat.toConv_comp_hom_comp]
 
 /-! ### The kernel of the vector action as a group scheme -/
 
@@ -171,7 +171,8 @@ theorem toConv_comp_vectorActionMap_scalarMap
     toConv ((toConv (c.ofConv.comp
         ((scalarMap b).hom : coordinateHopfAlgebra b →ₐ[R] R[T;T⁻¹]))).ofConv.comp
           ((vectorActionMap b).hom :
-            QuadraticOrthogonal.coordinateHopfAlgebra R n q →ₐ[R] coordinateHopfAlgebra b)) = 1 := by
+            QuadraticOrthogonal.coordinateHopfAlgebra R n q →ₐ[R] coordinateHopfAlgebra b)) =
+      1 := by
   rw [← map_eq_one_iff _ (QuadraticOrthogonal.pointsMulEquivOrthogonalGroup R n q A).injective,
     pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap,
     cliffordGroupToOrthogonal_eq_one_iff_forall, pointsMulEquiv_toConv_comp_scalarMap]
@@ -215,8 +216,8 @@ theorem isIso_scalarKernelMap (hq : IsDiscrNondegenerate q) : IsIso (scalarKerne
           (toConv (c.ofConv.comp ((scalarKernelMap b).hom : _ →ₐ[R] R[T;T⁻¹]))) =
         toConv (c.ofConv.comp
           ((scalarMap b).hom : coordinateHopfAlgebra b →ₐ[R] R[T;T⁻¹])) := by
-    rw [CommHopfAlgCat.quotientPointsHom_apply, ← mkQuotient_comp_scalarKernelMap]
-    rfl
+    rw [CommHopfAlgCat.quotientPointsHom_apply, ← mkQuotient_comp_scalarKernelMap,
+      CommHopfAlgCat.toConv_comp_hom_comp]
   refine ⟨fun c c' h ↦ toConv_comp_scalarMap_injective b ?_, fun p ↦ ?_⟩
   · exact (hcomp c).symm.trans ((congrArg _ h).trans (hcomp c'))
   · obtain ⟨c, hc⟩ := (toConv_comp_vectorActionMap_eq_one_iff b hq _).mp
@@ -250,28 +251,30 @@ theorem scalarIsoKernel_hom_comp_kernelSpecι (hq : IsDiscrNondegenerate q) :
 
 /-! ### Rank at most one -/
 
-/-- **In rank at most one every point of `GSpin(q)` is a scalar**, for `q` nondegenerate. -/
-theorem exists_toConv_comp_scalarMap_eq_of_le_one (hq : IsDiscrNondegenerate q) (hn : n ≤ 1)
+private theorem isPrincipal_fin_fun (hn : n ≤ 1) (A : Type*) [CommRing A] :
+    Module.IsPrincipal A (Fin n → A) := by
+  have := Fin.subsingleton_iff_le_one.mpr hn
+  refine ⟨fun _ ↦ 1, eq_comm.mp <| eq_top_iff.mpr fun v _ ↦
+    Submodule.mem_span_singleton.mpr ⟨∑ i, v i, funext fun i ↦ ?_⟩⟩
+  rw [Pi.smul_apply, smul_eq_mul, mul_one, Fintype.sum_subsingleton _ i]
+
+/-- **In rank at most one every point of `GSpin(q)` is a scalar**, for every quadratic form. -/
+theorem exists_toConv_comp_scalarMap_eq_of_le_one (hn : n ≤ 1)
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
     ∃ c : HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹])
         (CommAlgCat.of R A),
       toConv (c.ofConv.comp ((scalarMap b).hom : coordinateHopfAlgebra b →ₐ[R] R[T;T⁻¹])) = p := by
-  -- the vector action is a matrix of determinant one and size at most one
-  refine (toConv_comp_vectorActionMap_eq_one_iff b hq p).mp
-    ((QuadraticOrthogonal.pointsMulEquiv R n q A).injective (Subtype.ext (Units.ext ?_)))
-  rw [map_one]
-  have := Fin.subsingleton_iff_le_one.mpr hn
-  ext i j
-  obtain rfl := Subsingleton.elim i j
-  have hdet := det_toConv_comp_vectorActionMap b p
-  rw [Matrix.det_eq_elem_of_subsingleton _ i] at hdet
-  simpa using hdet
+  have := isPrincipal_fin_fun hn A
+  obtain ⟨c, hc⟩ := (scalarSpecialCliffordGroup_bijective_of_isPrincipal (baseChangeForm q A)).2
+    (pointsMulEquiv b A p)
+  refine ⟨MultiplicativeGroup.pointsMulEquiv.symm c, (pointsMulEquiv b A).injective ?_⟩
+  rw [pointsMulEquiv_toConv_comp_scalarMap, MulEquiv.apply_symm_apply, hc]
 
-/-- **`GSpin(q) = 𝔾_m` in rank at most one**, for `q` nondegenerate: the scalars
+/-- **`GSpin(q) = 𝔾_m` in rank at most one**, for every quadratic form: the scalars
 `𝔾_m ⟶ GSpin(q)` are an isomorphism of group schemes. -/
-theorem isIso_scalar_of_le_one (hq : IsDiscrNondegenerate q) (hn : n ≤ 1) : IsIso (scalar b) := by
+theorem isIso_scalar_of_le_one (hn : n ≤ 1) : IsIso (scalar b) := by
   have : IsIso (scalarMap b) := CommHopfAlgCat.isIso_of_bijective_points _ fun _ _ _ ↦
-    ⟨toConv_comp_scalarMap_injective b, exists_toConv_comp_scalarMap_eq_of_le_one b hq hn⟩
+    ⟨toConv_comp_scalarMap_injective b, exists_toConv_comp_scalarMap_eq_of_le_one b hn⟩
   rw [scalar_def]
   infer_instance
 

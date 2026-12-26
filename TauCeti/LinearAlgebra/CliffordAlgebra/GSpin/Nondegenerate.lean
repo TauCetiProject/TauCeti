@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Map
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Scalar
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
-import TauCeti.LinearAlgebra.CliffordAlgebra.EvenConjugation
+import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Determinant
 import TauCeti.LinearAlgebra.CliffordAlgebra.Reversal.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.VectorCommutator
@@ -28,7 +29,7 @@ On `GPin(Q)` the last statement needs the rank to be even or `2` to be invertibl
 `𝔽₂`, the odd element `ι(1)` lies in `GPin(Q)`, acts trivially on the vectors and is not a scalar.
 
 The file also records that `GSpin(Q)` acts on the vectors with determinant one, for every
-quadratic form on a finite free module.
+quadratic form.
 
 ## Main declarations
 
@@ -39,6 +40,8 @@ quadratic form on a finite free module.
   `ν : GSpin(Q) →* Rˣ`, with `ν(g) = reverse(g) g`; its kernel is `Spin(Q)`
   (`QuadraticForm.IsDiscrNondegenerate.specialCliffordGroupNorm_eq_one_iff`), and `ν(c) = c²` on
   scalars.
+* `QuadraticForm.IsDiscrNondegenerate.cliffordGroupNorm_eq_map_of_eq_map`: the Clifford norm is
+  compatible with a change of the value algebra.
 * `QuadraticForm.IsDiscrNondegenerate.cliffordGroupToOrthogonal_eq_one_iff_of_mem_even`,
   `QuadraticForm.IsDiscrNondegenerate.cliffordGroupToOrthogonal_eq_one_iff`: the kernel of the
   vector action.
@@ -59,38 +62,9 @@ namespace CliffordAlgebra
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
 
-/-- The Clifford norm `star(g) g` of a locally homogeneous element is even. -/
-theorem IsLocallyHomogeneous.star_mul_self_mem_even {x : CliffordAlgebra Q}
-    (hx : IsLocallyHomogeneous x) : star x * x ∈ even Q := by
-  obtain ⟨e, he, h0, h1⟩ := isLocallyHomogeneous_iff.mp hx
-  have key {f : R} (hf : IsIdempotentElem f) {i : ZMod 2} (h : f • x ∈ evenOdd Q i) :
-      f • (star x * x) ∈ evenOdd Q 0 := by
-    have hstar : star (f • x) ∈ evenOdd Q i := by
-      rw [star_def, reverse_mem_evenOdd_iff, involute_mem_evenOdd_iff]
-      exact h
-    have hmul := SetLike.mul_mem_graded hstar h
-    rwa [(by decide : ∀ j : ZMod 2, j + j = 0) i, star_smul, smul_mul_smul, hf.eq] at hmul
-  rw [← Subalgebra.mem_toSubmodule, even_toSubmodule]
-  have hsplit : star x * x = e • (star x * x) + (1 - e) • (star x * x) := by
-    rw [← add_smul, add_sub_cancel, one_smul]
-  rw [hsplit]
-  exact add_mem (key he h0) (key he.one_sub h1)
-
-/-- An element `g` of the Clifford group acts trivially on the vectors exactly when
-`α(g) ι(v) = ι(v) g` for every vector `v`. -/
-theorem cliffordGroupToOrthogonal_eq_one_iff_forall (hι : Function.Injective (ι Q))
-    (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) {x : cliffordGroup Q} :
-    cliffordGroupToOrthogonal Q hι hinj x = 1 ↔
-      ∀ v, involute ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * ι Q v =
-        ι Q v * (x : (CliffordAlgebra Q)ˣ) := by
-  rw [Subtype.ext_iff, LinearEquiv.ext_iff]
-  refine forall_congr' fun v ↦ ?_
-  rw [← hι.eq_iff, ι_cliffordGroupToOrthogonal_apply, Units.mul_inv_eq_iff_eq_mul]
-  simp
-
 /-- **Even elements of the Clifford group act on the vectors with determinant one**, for every
-quadratic form on a finite free module over a commutative ring. -/
-theorem det_cliffordGroupToOrthogonal_of_mem_even [Module.Free R M] [Module.Finite R M]
+quadratic form on a module over a commutative ring. -/
+theorem det_cliffordGroupToOrthogonal_of_mem_even
     (hι : Function.Injective (ι Q)) (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q)))
     {x : cliffordGroup Q} (hx : ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ even Q) :
     LinearMap.det ((cliffordGroupToOrthogonal Q hι hinj x : M ≃ₗ[R] M) : M →ₗ[R] M) = 1 :=
@@ -198,6 +172,23 @@ theorem specialCliffordGroupNorm_scalarSpecialCliffordGroup (hQ : IsDiscrNondege
   refine Units.ext (hQ.algebraMap_cliffordAlgebra_injective ?_)
   rw [algebraMap_specialCliffordGroupNorm, ← coe_specialCliffordGroupNorm,
     CliffordAlgebra.specialCliffordGroupNorm_scalarSpecialCliffordGroup, Units.val_pow_eq_pow_val]
+
+/-- **The Clifford norm is compatible with a change of the value algebra**: the norm of the image in
+`C(q_B)` of `g ∈ GPin(q_A)` along `φ : A → B` is the image of the norm of `g`. -/
+theorem cliffordGroupNorm_eq_map_of_eq_map {n : Type*} [Fintype n] [LinearOrder n]
+    {q : QuadraticForm R (n → R)} {A B : Type*} [CommRing A] [Algebra R A] [CommRing B]
+    [Algebra R B] (hA : IsDiscrNondegenerate (QuadraticForm.baseChangeForm q A))
+    (hB : IsDiscrNondegenerate (QuadraticForm.baseChangeForm q B)) (φ : A →ₐ[R] B)
+    {x : CliffordAlgebra.cliffordGroup (QuadraticForm.baseChangeForm q A)}
+    {y : CliffordAlgebra.cliffordGroup (QuadraticForm.baseChangeForm q B)}
+    (h : (y : (CliffordAlgebra (QuadraticForm.baseChangeForm q B))ˣ) =
+      Units.map (baseChangeFormMap q φ : CliffordAlgebra (QuadraticForm.baseChangeForm q A) →*
+        CliffordAlgebra (QuadraticForm.baseChangeForm q B)) x) :
+    hB.cliffordGroupNorm y = Units.map (φ : A →* B) (hA.cliffordGroupNorm x) := by
+  refine Units.ext (hB.algebraMap_cliffordAlgebra_injective ?_)
+  rw [hB.algebraMap_cliffordGroupNorm, h, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass,
+    MonoidHom.coe_ofClass, ← baseChangeFormMap_star, ← map_mul,
+    ← hA.algebraMap_cliffordGroupNorm, baseChangeFormMap_algebraMap]
 
 /-! ### The kernel of the vector action -/
 

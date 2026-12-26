@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.VectorAction
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsHom
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Nondegenerate
 
 /-!
@@ -26,8 +27,6 @@ nondegenerate of even rank, `SO(q)` is the kernel of the Dickson invariant, and 
 
 ## Main declarations
 
-* `TauCeti.GeneralSpin.toGeneralPinMap`: the coordinate morphism of the closed immersion
-  `GSpin(q) ⟶ GPin(q)`.
 * `TauCeti.GeneralSpin.vectorActionMap`, `TauCeti.GeneralSpin.vectorAction`: the vector action
   `ρ : GSpin(q) ⟶ O(q)`.
 * `TauCeti.GeneralSpin.pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap`,
@@ -53,47 +52,6 @@ universe u w w'
 
 variable {R : Type u} [CommRing R] {n N : ℕ} {q : QuadraticForm R (Fin n → R)}
   (b : Module.Basis (Fin N) R (CliffordAlgebra q))
-
-/-- **Naturality of the points identification of `GSpin(q)`**: changing the value algebra along
-`φ : A → B` applies `CliffordAlgebra.baseChangeFormMap q φ : C(q_A) → C(q_B)`. -/
-theorem pointsMulEquiv_mapValue {A : Type w} [CommRing A] [Algebra R A] {B : Type w'} [CommRing B]
-    [Algebra R B] (φ : A →ₐ[R] B)
-    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
-    (pointsMulEquiv b B (AlgHom.mapValue (H := coordinateHopfAlgebra b) φ p) :
-        (CliffordAlgebra (baseChangeForm q B))ˣ) =
-      Units.map (baseChangeFormMap q φ : CliffordAlgebra (baseChangeForm q A) →*
-        CliffordAlgebra (baseChangeForm q B)) (pointsMulEquiv b A p) := by
-  rw [coe_pointsMulEquiv_mapValue, CliffordGroup.unitsEquiv_map_unitsEquiv_symm]
-
-/-! ### The inclusion into `GPin(q)` in coordinates -/
-
-/-- The coordinate morphism `O(GPin(q)) ⟶ O(GSpin(q))` of the closed immersion
-`TauCeti.GeneralSpin.toGeneralPin`. -/
-noncomputable def toGeneralPinMap :
-    GeneralPin.coordinateHopfAlgebra b ⟶ coordinateHopfAlgebra b :=
-  CommHopfAlgCat.quotientMapOfLe _
-    (GeneralPin.definingHopfIdeal_le_generalSpin_definingHopfIdeal b)
-
-/-- The closed immersion `GSpin(q) ⟶ GPin(q)` is the image under `hopfSpec` of its coordinate
-morphism. -/
-theorem toGeneralPin_eq_map_toGeneralPinMap :
-    toGeneralPin b =
-      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (toGeneralPinMap b).op := by
-  rw [toGeneralPin_def, CommHopfAlgCat.quotientSpecMapOfLe_def]
-  rfl
-
-/-- **On points, `toGeneralPinMap` is the inclusion `GSpin(q_A) ⊆ GPin(q_A)`.** -/
-theorem generalPin_pointsMulEquiv_toConv_comp_toGeneralPinMap {A : Type w} [CommRing A]
-    [Algebra R A]
-    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
-    GeneralPin.pointsMulEquiv b A
-        (toConv (p.ofConv.comp ((toGeneralPinMap b).hom :
-          GeneralPin.coordinateHopfAlgebra b →ₐ[R] coordinateHopfAlgebra b))) =
-      Subgroup.inclusion (specialCliffordGroup_le_cliffordGroup _) (pointsMulEquiv b A p) := by
-  refine Subtype.ext ?_
-  have h := coe_generalPin_pointsMulEquiv_quotientMapOfLe b p
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
-  exact h
 
 /-! ### The vector action -/
 
@@ -142,8 +100,8 @@ theorem pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap :
         (algebraMap_injective_of_projective _)
         (Subgroup.inclusion (specialCliffordGroup_le_cliffordGroup _) (pointsMulEquiv b A p)) := by
   rw [← generalPin_pointsMulEquiv_toConv_comp_toGeneralPinMap,
-    ← GeneralPin.pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap, vectorActionMap_def]
-  rfl
+    ← GeneralPin.pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap, vectorActionMap_def,
+    CommHopfAlgCat.toConv_comp_hom_comp]
 
 /-- **The matrix of `ρ(g)` acts by conjugation**: `ι(ρ(g) v) = g ι(v) g⁻¹`. -/
 theorem ι_mulVec_toConv_comp_vectorActionMap (v : Fin n → A) :

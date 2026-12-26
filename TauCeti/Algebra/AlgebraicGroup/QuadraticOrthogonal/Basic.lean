@@ -60,7 +60,8 @@ smaller: over `𝔽₂` with `q = x²` the polar form is zero while `O(q)` is `�
   `TauCeti.QuadraticOrthogonal.coe_pointsMulEquiv_mapValue` across universes).
 * `TauCeti.QuadraticOrthogonal.pointsMulEquivOrthogonalGroup`: the points of `O(q)` are
   `TauCeti.QuadraticMap.orthogonalGroup (QuadraticForm.baseChangeForm q A)`, a point acting on
-  `Aⁿ` by its matrix (`pointsMulEquivOrthogonalGroup_apply`).
+  `Aⁿ` by its matrix (`pointsMulEquivOrthogonalGroup_apply`), naturally in `A`
+  (`TauCeti.QuadraticOrthogonal.pointsMulEquivOrthogonalGroup_mapValue_apply`).
 
 ## References
 
@@ -402,6 +403,37 @@ theorem pointsMulEquivOrthogonalGroup_apply
   rw [pointsMulEquivOrthogonalGroup, MulEquiv.trans_apply, MulEquiv.trans_apply,
     MulEquiv.subgroupCongr_apply, MulEquiv.coe_subgroupMap_apply, MulEquiv.trans_apply,
     matrixGeneralLinearEquiv_apply]
+
+/-- **Naturality of the action of a point of `O(q)` on vectors**: the image of a point along
+`φ : A → B` acts on `φ(x)` as `φ` of the action of the point on `x`. -/
+theorem pointsMulEquivOrthogonalGroup_mapValue_apply {B : Type*} [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R A))
+    (x : Fin n → A) :
+    (pointsMulEquivOrthogonalGroup R n q B
+        (AlgHom.mapValue (H := coordinateHopfAlgebra R n q) φ p) :
+          (Fin n → B) ≃ₗ[B] (Fin n → B)) (φ ∘ x) =
+      φ ∘ (pointsMulEquivOrthogonalGroup R n q A p : (Fin n → A) ≃ₗ[A] (Fin n → A)) x := by
+  rw [pointsMulEquivOrthogonalGroup_apply, pointsMulEquivOrthogonalGroup_apply,
+    coe_pointsMulEquiv_mapValue]
+  ext i
+  exact (RingHom.map_mulVec (φ : A →+* B) _ x i).symm
+
+/-- Points of `O(q)` with values in `B` agree when they agree on the vectors with coordinates in the
+image of an algebra mapping to `B`. -/
+theorem points_ext_of_algHom {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+    {p p' : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R B)}
+    (h : ∀ x : Fin n → A,
+      (pointsMulEquivOrthogonalGroup R n q B p : (Fin n → B) ≃ₗ[B] (Fin n → B)) (φ ∘ x) =
+        (pointsMulEquivOrthogonalGroup R n q B p' : (Fin n → B) ≃ₗ[B] (Fin n → B)) (φ ∘ x)) :
+    p = p' := by
+  refine (pointsMulEquivOrthogonalGroup R n q B).injective <| Subtype.ext <|
+    LinearEquiv.toLinearMap_injective <| (Pi.basisFun B (Fin n)).ext fun i ↦ ?_
+  have hi : (φ ∘ Pi.single i 1 : Fin n → B) = Pi.basisFun B (Fin n) i := by
+    ext j
+    simp [Pi.single_apply, apply_ite φ]
+  rw [← hi]
+  exact h _
 
 end Points
 

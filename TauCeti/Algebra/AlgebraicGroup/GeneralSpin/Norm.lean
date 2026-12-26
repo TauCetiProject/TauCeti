@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.Norm
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.VectorAction
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsHom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 
@@ -87,8 +88,8 @@ theorem pointsMulEquiv_toConv_comp_normMap {A : Type w} [CommRing A] [Algebra R 
       (hq.baseChangeForm A).specialCliffordGroupNorm (pointsMulEquiv b A p) := by
   rw [← QuadraticForm.IsDiscrNondegenerate.cliffordGroupNorm_inclusion,
     ← generalPin_pointsMulEquiv_toConv_comp_toGeneralPinMap,
-    ← GeneralPin.pointsMulEquiv_toConv_comp_normMap, normMap_def]
-  rfl
+    ← GeneralPin.pointsMulEquiv_toConv_comp_normMap, normMap_def,
+    CommHopfAlgCat.toConv_comp_hom_comp]
 
 /-! ### The group scheme `Spin(q)` -/
 

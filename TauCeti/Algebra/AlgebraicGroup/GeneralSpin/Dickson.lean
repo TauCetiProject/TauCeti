@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.VectorAction
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.SpecialOrthogonal
-import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.SplitDickson
+import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Dickson
 
 /-!
 # The vector action `ρ : GSpin(q) ⟶ SO(q)` in even rank
