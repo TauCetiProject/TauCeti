@@ -25,15 +25,13 @@ example : (dickson 1 (1 : ℚ) 2).comp (C 2 * X + C 0) + C (-6) = C 4 * dickson 
 
 /-- `D_2(2 X) - 6 = 4 D_2(X)` computed directly: both sides are `4 X ^ 2 - 8`. -/
 example : (dickson 1 (1 : ℚ) 2).comp (C 2 * X + C 0) + C (-6) = C 4 * dickson 1 (1 : ℚ) 2 := by
-  simp only [dickson_two, C_1, one_mul, C_0, add_zero, sub_comp, X_pow_comp]
-  rw [show (C 2 * X : ℚ[X]) ^ 2 = C 4 * X ^ 2 by rw [mul_pow, ← C_pow]; norm_num,
-    show (C (-6) : ℚ[X]) = -C 6 by simp, C_ofNat 4, C_ofNat 6]
-  norm_num
+  simp only [dickson_two, C_1, one_mul, C_0, add_zero, sub_comp, X_pow_comp, ofNat_comp,
+    Nat.cast_one, one_comp, map_neg, map_ofNat]
   ring
 
 /-- Over `ZMod 7`, `D_7(X + 1) - 1 = D_7(X)`: the rigidity fails when `n` is zero in the ring. -/
 example :
     (dickson 1 (1 : ZMod 7) 7).comp (C 1 * X + C 1) + C (-1) = C 1 * dickson 1 (1 : ZMod 7) 7 := by
   have : Fact (Nat.Prime 7) := ⟨Nat.prime_seven⟩
-  rw [dickson_one_one_zmod_p, X_pow_comp, C_1, one_mul, one_mul, add_pow_char, one_pow, C_neg,
-    C_1, add_neg_cancel_right]
+  rw [dickson_one_one_zmod_p]
+  simp [add_pow_char]

@@ -87,9 +87,8 @@ private theorem eq_zero_and_eq_pow_of_dickson_one_one_comp_add_C_eq {n : ℕ} (h
   have hnext := coeff_taylor_dickson_mul_pow_add h (n - 1)
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   have hsub : (taylor b (dickson 1 (1 : R) (m + 1))).coeff m = (m + 1 : ℕ) * b := by
-    have := nextCoeff_taylor (dickson 1 (1 : R) (m + 1)) b
-    rwa [nextCoeff_of_natDegree_pos (by omega), hdeg, Nat.add_sub_cancel, nextCoeff_dickson,
-      natDegree_dickson, hlc, zero_add, mul_one] at this
+    simpa [nextCoeff_of_natDegree_pos, hdeg, nextCoeff_dickson, natDegree_dickson, hlc] using
+      nextCoeff_taylor (dickson 1 (1 : R) (m + 1)) b
   simp only [Nat.add_sub_cancel, hsub, show m ≠ 0 by omega, ↓reduceIte, coeff_dickson_add_one,
     mul_zero, add_zero] at hnext
   refine ⟨?_, by simpa using htop.symm⟩
@@ -140,9 +139,8 @@ theorem dickson_one_one_comp_add_C_eq_iff {n : ℕ} (hn : 1 < n) (hnR : (n : R) 
       simp only [add_zero, C_0, ← dickson_one_one_comp_C_mul_X_of_sq_eq_one hsq] at h
       simpa using h
   · rintro ⟨rfl, rfl, ⟨rfl, rfl⟩ | ⟨rfl, ha'⟩⟩
-    · simp only [dickson_two, C_0, add_zero, C_1, one_mul, sub_comp, X_pow_comp, map_sub,
-        map_mul, map_pow, map_ofNat]
-      norm_num
+    · simp only [dickson_two, C_0, add_zero, C_1, one_mul, sub_comp, X_pow_comp, ofNat_comp,
+        Nat.cast_one, one_comp, map_sub, map_mul, map_pow, map_ofNat]
       ring
     · simp only [C_0, add_zero]
       exact dickson_one_one_comp_C_mul_X_of_sq_eq_one (sq_eq_one_iff.mpr ha')
