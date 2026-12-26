@@ -78,8 +78,8 @@ theorem IsDevelopment.iUnion {ι : Sort*} {S : ι → Set (EuclideanSpace ℝ (F
     exact (h i).apply_initial x hi
   · obtain ⟨i, hi⟩ := mem_iUnion.1 hp
     rw [← (h i).futureDomainOfDependence_eq] at hi
-    exact futureDomainOfDependence_mono hD.subset (h i).isHalfSpaceDomain (subset_iUnion D i)
-      (prod_mono_right (subset_univ _)) (prod_mono_right (subset_iUnion S i)) hi
+    exact futureDomainOfDependence_mono (h i).isHalfSpaceDomain (subset_iUnion D i)
+      (prod_mono_right (subset_iUnion S i)) hi
 
 /-- **Causal pasts do not leave a development.** Let `(D, U)` be a development and let `U'` be a
 field on a larger set `D'` which agrees with `U` on `D`. Then the causal past in `D'` of a point of
