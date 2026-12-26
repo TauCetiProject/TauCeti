@@ -108,6 +108,33 @@ theorem genus_bound_mul_absNorm_principal_level_pow_le {n : ℕ}
   have h₂ : 2 * (x : ℝ) ^ 29 ≤ (x : ℝ) ^ 30 := by rw [pow_succ' _ 29]; gcongr; linarith
   linarith
 
+/-- For a nonzero ideal `I` of the host field and a level `K` containing the principal
+congruence subgroup of level `I`, the class set `Γ_f \ G_f / K` of the standard genus is finite
+and its `Nat.card` is at most the standard genus bound `(1 + 2 c³)^(4 f n²)`, with
+`c = 6 (d q₁) (f n)²`, times `N(I) ^ (n²)`. -/
+private theorem finite_and_natCard_doubleCosetQuotient_standard_le_genus_bound_mul
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {I : Ideal (𝓞 E)} (hI : I ≠ ⊥)
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)} (hprincipal : principalUnitaryLevel E ι I ≤ K) :
+    Finite (DoubleCoset.Quotient
+      ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
+        Set (finiteAdelicUnitaryGroup E ι)) K) ∧
+    (Nat.card (DoubleCoset.Quotient
+      ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
+        Set (finiteAdelicUnitaryGroup E ι)) K) : ℝ) ≤
+      (1 + 2 * (6 * ((P.d : ℝ) * P.q₁ (22 * D.e)) * ((f : ℝ) * Fintype.card ι) ^ 2) ^ 3) ^
+          (4 * f * Fintype.card ι ^ 2) * (Ideal.absNorm I : ℝ) ^ (Fintype.card ι ^ 2) := by
+  obtain ⟨_, hgenus⟩ :=
+    FramedHermitianSpace.finite_and_natCard_doubleCosetQuotient_standard_le_of_mem_differentIdeal
+      (ι := ι) (Nat.mul_ne_zero P.prime_d.ne_zero (P.q₁_pos _).ne')
+      D.natCast_d_mul_q₁_mem_differentIdeal
+  push_cast at hgenus
+  obtain ⟨hK, hle⟩ :=
+    Subgroup.finite_and_natCard_doubleCosetQuotient_le_mul_absNorm_pow_of_principalUnitaryLevel_le
+      (FramedHermitianSpace.standard E ι).finiteRationalPoints hI hprincipal
+  refine ⟨hK, (Nat.cast_le.mpr hle).trans ?_⟩
+  push_cast
+  exact mul_le_mul_of_nonneg_right hgenus (by positivity)
+
 /-- **Principal-level class count of the standard genus.** For rank at most twice the final
 definite rank and a level `K` containing the principal congruence subgroup of level
 `(D.auxiliaryLevelFactor * D.πN)`, the class set `Γ_f \ G_f / K` of the standard genus is
@@ -125,21 +152,11 @@ theorem finite_and_natCard_doubleCosetQuotient_standard_le_exp_of_principalUnita
     (Nat.card (DoubleCoset.Quotient
       ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
         Set (finiteAdelicUnitaryGroup E ι)) K) : ℝ) ≤ exp ((x : ℝ) ^ 30) := by
-  set Γ := (FramedHermitianSpace.standard E ι).finiteRationalPoints
-  obtain ⟨hfin, hgenus⟩ :=
-    FramedHermitianSpace.finite_and_natCard_doubleCosetQuotient_standard_le_of_mem_differentIdeal
-      (ι := ι) (Nat.mul_ne_zero P.prime_d.ne_zero (P.q₁_pos _).ne')
-      D.natCast_d_mul_q₁_mem_differentIdeal
-  push_cast at hgenus
   have hJ : J ≠ ⊥ := fun h ↦ pow_ne_zero f D.prime_product_pos.ne' <| by
     rw [← D.absNorm_principal_level, h, Ideal.absNorm_bot]
   obtain ⟨hK, hle⟩ :=
-    Subgroup.finite_and_natCard_doubleCosetQuotient_le_mul_absNorm_pow_of_principalUnitaryLevel_le
-      Γ hJ hprincipal
-  refine ⟨hK, (Nat.cast_le.mpr hle).trans ?_⟩
-  push_cast
-  exact (mul_le_mul_of_nonneg_right hgenus (by positivity)).trans
-    (D.genus_bound_mul_absNorm_principal_level_pow_le hn)
+    D.finite_and_natCard_doubleCosetQuotient_standard_le_genus_bound_mul hJ hprincipal
+  exact ⟨hK, hle.trans (D.genus_bound_mul_absNorm_principal_level_pow_le hn)⟩
 
 /-- **Integer-level class count of the standard genus.** For rank at most twice the final
 definite rank, a nonzero integer `G` and a level `K` containing the principal congruence
@@ -158,18 +175,11 @@ theorem finite_and_natCard_doubleCosetQuotient_standard_le_exp_mul_log_of_princi
     (Nat.card (DoubleCoset.Quotient
       ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
         Set (finiteAdelicUnitaryGroup E ι)) K) : ℝ) ≤ exp ((x : ℝ) ^ 29 * (1 + log G)) := by
-  set Γ := (FramedHermitianSpace.standard E ι).finiteRationalPoints
-  obtain ⟨hfin, hgenus⟩ :=
-    FramedHermitianSpace.finite_and_natCard_doubleCosetQuotient_standard_le_of_mem_differentIdeal
-      (ι := ι) (Nat.mul_ne_zero P.prime_d.ne_zero (P.q₁_pos _).ne')
-      D.natCast_d_mul_q₁_mem_differentIdeal
-  push_cast at hgenus
   have hJ : Ideal.span {(G : 𝓞 E)} ≠ ⊥ := by
     rw [Ne, Ideal.span_singleton_eq_bot]; exact_mod_cast hG
   obtain ⟨hK, hle⟩ :=
-    Subgroup.finite_and_natCard_doubleCosetQuotient_le_mul_absNorm_pow_of_principalUnitaryLevel_le
-      Γ hJ hprincipal
-  refine ⟨hK, (Nat.cast_le.mpr hle).trans ?_⟩
+    D.finite_and_natCard_doubleCosetQuotient_standard_le_genus_bound_mul hJ hprincipal
+  refine ⟨hK, hle.trans ?_⟩
   rw [Ideal.absNorm_span_natCast, RingOfIntegers.rank,
     IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace E]
   push_cast
@@ -185,13 +195,12 @@ theorem finite_and_natCard_doubleCosetQuotient_standard_le_exp_mul_log_of_princi
       _ = 2 * ((f : ℝ) * (Fintype.card ι : ℝ) ^ 2 * log G) := by ring
       _ ≤ 2 * ((x : ℝ) ^ 26 * log G) := by linarith
       _ = _ := by ring
-  refine (mul_le_mul (hgenus.trans (D.genus_bound_le hn)) hpow (by positivity)
+  refine (mul_le_mul (D.genus_bound_le hn) hpow (by positivity)
     (by positivity)).trans ?_
   rw [← exp_add, exp_le_exp]
   have h₁ := pow_le_pow_right₀ (by linarith : (1 : ℝ) ≤ x) (by decide : 28 ≤ 29)
   have h₂ : 2 * (x : ℝ) ^ 26 ≤ (x : ℝ) ^ 29 := by
-    rw [show (x : ℝ) ^ 29 = (x : ℝ) ^ 26 * x ^ 3 by ring, mul_comm]
-    gcongr
+    rw [show (x : ℝ) ^ 29 = x ^ 3 * x ^ 26 by ring]; gcongr
     exact (by linarith : (2 : ℝ) ≤ x).trans (le_self_pow₀ (by linarith) (by norm_num))
   rw [mul_add, mul_one]
   linarith [mul_le_mul_of_nonneg_right h₂ hlog]
