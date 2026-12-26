@@ -25,7 +25,8 @@ This file provides operations on an existing group extension.
   term is finite.
 * `GroupExtension.exists_eq_inl_mul_of_rightHom_eq`: elements with the same image in the quotient
   term differ by an element of the kernel term.
-* `GroupExtension.Section.bijective_mk`: the values of a section represent the cosets of the image
+* `GroupExtension.Section.mk_section_bijective`: the values of a section represent the cosets of
+  the image
   of the kernel term.
 * `GroupExtension.relabelKer`: relabels the kernel term of a group extension.
 * `GroupExtension.relabelQuotient`: relabels the quotient term of a group extension.
@@ -110,7 +111,9 @@ theorem exists_eq_inl_mul_of_rightHom_eq {S : GroupExtension N E G} {e e' : E}
   exact ⟨n, by rw [hn, inv_mul_cancel_right]⟩
 
 /-- The values of a section represent the cosets of the image of the kernel term. -/
-theorem Section.bijective_mk {S : GroupExtension N E G} (σ : S.Section) :
+@[to_additive
+  /-- The values of a section represent the cosets of the image of the kernel term. -/]
+theorem Section.mk_section_bijective {S : GroupExtension N E G} (σ : S.Section) :
     Function.Bijective fun g ↦ ((σ g : E) : E ⧸ S.inl.range) := by
   refine (Function.Bijective.of_comp_iff' S.quotientRangeInlEquivRight.bijective _).1 ?_
   convert Function.bijective_id

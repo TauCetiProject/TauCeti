@@ -162,14 +162,13 @@ theorem Splitting.rightHom_comp_eq_comp_rightHom (s : S.Splitting) {FN : N →* 
     (hs : s.toMonoidHom.comp FG = FE.comp s.toMonoidHom) :
     S.rightHom.comp FE = FG.comp S.rightHom := by
   ext e
-  obtain ⟨n, hn⟩ : e * (s (S.rightHom e))⁻¹ ∈ S.inl.range := by
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, s.rightHom_splitting,
-      mul_inv_cancel]
+  obtain ⟨n, hn⟩ := exists_eq_inl_mul_of_rightHom_eq (S := S) (e := e) (e' := s (S.rightHom e))
+    (s.rightHom_splitting _).symm
   have he : FE e = S.inl (FN n) * s (FG (S.rightHom e)) := by
     have h₁ : FE (S.inl n) = S.inl (FN n) := (DFunLike.congr_fun hinl n).symm
     have h₂ : FE (s (S.rightHom e)) = s (FG (S.rightHom e)) :=
       (DFunLike.congr_fun hs (S.rightHom e)).symm
-    rw [← h₁, ← h₂, ← map_mul, hn, inv_mul_cancel_right]
+    rw [← h₁, ← h₂, ← map_mul, ← hn]
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, he, map_mul, S.rightHom_inl, one_mul,
     s.rightHom_splitting]
 

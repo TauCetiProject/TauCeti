@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.Extension.Module
 public import TauCeti.RepresentationTheory.Induction.Clifford.Extension.Evaluation
+import TauCeti.GroupTheory.GroupExtension.Basic
 
 /-!
 # Recovering intertwiners from Clifford multiplicities
@@ -71,13 +72,11 @@ private theorem multiplicityMap_operator {W W' : FDRep k (inertia A)}
     simpa only [CrossedSystem.SemilinearAction.module_basis_smul,
       cliffordMultiplicitySemilinearAction_operator] using
       h.hom.map_smul (CrossedSystem.Algebra.basis (cliffordCrossedSystem A s hs).opInv q) f
-  have hker : c * (s (rightHom A c))⁻¹ ∈ (inl A).range := by
-    rw [range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
-    simp [← groupExtension_rightHom, GroupExtension.Section.rightHom_section]
-  obtain ⟨d, hd⟩ := hker
-  have hc : c = inl A d * s (rightHom A c) := by
-    rw [hd]
-    group
+  obtain ⟨d, hc⟩ : ∃ d, c = (groupExtension A).inl d * s (rightHom A c) :=
+    GroupExtension.exists_eq_inl_mul_of_rightHom_eq (S := groupExtension A) (e := c)
+      (e' := s (rightHom A c))
+      (by rw [GroupExtension.Section.rightHom_section, groupExtension_rightHom])
+  rw [groupExtension_inl] at hc
   rw [hc]
   simp only [map_mul, mul_apply_eq_comp]
   rw [inl_apply, cliffordMultiplicityRepresentation_mk_kernelLift,

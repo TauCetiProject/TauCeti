@@ -68,7 +68,7 @@ variable {S}
 `ē` is the image of `e` in `G`, then the transfer of `e` is the product of the elements `m g`. -/
 theorem Section.transfer_eq_prod [Fintype G] (σ : S.Section) {e : E} {m : G → M}
     (hm : ∀ g, σ g * e = S.inl (m g) * σ (g * S.rightHom e)) : S.transfer e = ∏ g, m g := by
-  rw [S.transfer_def, MonoidHom.transfer_eq_prod_mul_of_bijective _ σ σ.bijective_mk e
+  rw [S.transfer_def, MonoidHom.transfer_eq_prod_mul_of_bijective _ σ σ.mk_section_bijective e
     (· * S.rightHom e) fun g ↦ by
       rw [eq_comm, QuotientGroup.eq_iff_div_mem, div_eq_mul_inv, hm, mul_inv_cancel_right]
       exact ⟨_, rfl⟩]
