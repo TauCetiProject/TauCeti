@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.HodgeTateMap
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.Wedge
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.Flat
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Binomial
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Weighted.Product
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.CrossProduct
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Cocycle.Leibniz
 
@@ -21,20 +21,18 @@ For a Hodge class `v` of degree `q` of `N` and `v'` of `N'`, the Hodge–Tate ma
 where `×` is the cross product of Hodge cohomology, `⊠` the total external product and `μ` the
 multiplication of the generic rings `S[1/p]`.
 
-The proof instantiates the abstract binomial rule
-`CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_comp_pow_comp_mk₀` with the contraction
+The proof instantiates the abstract product rule for weighted comparison maps
+`CategoryTheory.Functor.weightedExtComparison_mk₀_comp_externalProduct` with the contraction
 class: its Leibniz hypothesis is the Leibniz square of the contraction cocycle
 (`wedgePairing_app_comp_contractionCocycle_component`) read on external products by
-`TauCeti.FunctorCocycle.externalProduct_comp_extClass`, and the comparison map from
-Hodge pairs to Hodge–Tate pairs carries cross products to wedge products of external products
-(`CategoryTheory.Functor.totalExtComparison_of_mk₀_comp_externalProduct`).
+`TauCeti.FunctorCocycle.externalProduct_comp_extClass`, and the coefficient map from Hodge pairs
+to Hodge–Tate pairs is multiplicative
+(`whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom`).
 
 ## Main results
 
 * `TauCeti.PadicTest.HodgeTatePair.externalProduct_comp_wedgePairing_comp_contraction`: the
   contraction class is a graded derivation of the wedge product on external products.
-* `TauCeti.PadicTest.HodgeTatePair.externalProduct_comp_wedgePairing_comp_contractionPow`: the
-  binomial rule for the contraction powers `contractionPow`.
 * `TauCeti.PadicTest.HodgeTatePair.whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom`:
   `toHodgePairExteriorHom` is multiplicative.
 * `TauCeti.PadicTest.HodgeTatePair.hodgeTateMap_hodgeCohomologyCross`: the product rule for
@@ -81,25 +79,6 @@ theorem externalProduct_comp_wedgePairing_comp_contraction
   FunctorCocycle.externalProduct_comp_extClass _ _ _
     wedgePairing_app_comp_contractionCocycle_component x y
 
-/-- **Binomial rule for the contraction powers.** Writing `u_l` for `contractionPow l`,
-`u_l (x ∧ y) = ∑_{h ≤ l} C(l, h) (-1)^((a + h)(l - h)) μ (u_h x ⊠ u_{l-h} y)` for `x` of
-degree `a`, where `μ` is the multiplication of the generic rings. -/
-theorem externalProduct_comp_wedgePairing_comp_contractionPow
-    {M L : HodgeTatePair p R ⥤ AddCommGrpCat.{u}}
-    [M.HasFlatValues] {a : ℕ} (l : ℕ) (x : Ext.{w} M (exteriorAlg p R) a)
-    (y : TotalExt.{w} L (exteriorAlg p R)) :
-    TotalExt.comp (TotalExt.comp (TotalExt.externalProduct (DirectSum.of _ a x) y)
-        (TotalExt.mk₀ (wedgePairing p R))) (contractionPow p R l) =
-      ∑ h ∈ Finset.range (l + 1), l.choose h • (-1 : ℤ) ^ ((a + h) * (l - h)) •
-        TotalExt.comp (TotalExt.externalProduct
-          (TotalExt.comp (DirectSum.of _ a x) (contractionPow p R h))
-          (TotalExt.comp y (contractionPow p R (l - h))))
-          (TotalExt.mk₀ (genericMulPairing p R)) := by
-  have hκ := mk₀_gradeInvolution_comp_totalExtClass (p := p) (R := R)
-  simp only [contractionPow_def, FunctorCocycle.totalExtClass_def] at hκ ⊢
-  exact TotalExt.externalProduct_comp_mk₀_comp_pow_comp_mk₀ wedgePairing_comp_exteriorProj hκ
-    gradeInvolution_comp_exteriorProj externalProduct_comp_wedgePairing_comp_contraction l x y
-
 variable {k : Type u} [CommRing k] [Algebra ℚ k]
   [HasExt.{t} (TauCeti.CommAlgCat.HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
   (ψ : k →+* Localization.Away (p : R)) {B : HodgeTatePair p R ⥤ CommAlgCat.{u} k}
@@ -140,30 +119,6 @@ theorem whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom :
     (congrArg₂ (· * ·) (toHodgePairExteriorHom_app_apply p R ψ P x).symm
       (toHodgePairExteriorHom_app_apply p R ψ P y).symm))
 
-/-- The comparison map from Hodge pairs to Hodge–Tate pairs carries the cross product `v × v'` to
-the wedge product of the external product of the comparisons of `v` and `v'`. -/
-private theorem totalExtComparison_hodgeCohomologyCross {q q' n : ℕ} (hq : q + q' = n)
-    (v : N.HodgeCohomology.{t} q) (v' : N'.HodgeCohomology.{t} q') :
-    Functor.totalExtComparison (toHodgePair p R ψ) (toHodgePairExteriorHom p R ψ)
-        (Functor.whiskerRight toSqZero (((objectwiseTensor _).obj N).obj N'))
-        (DirectSum.of _ n (ExtWithAction.toExt _ (Functor.hodgeCohomologyCross v v' hq))) =
-      TotalExt.comp (TotalExt.externalProduct
-        (Functor.totalExtComparison (toHodgePair p R ψ) (toHodgePairExteriorHom p R ψ)
-          (Functor.whiskerRight toSqZero N) (DirectSum.of _ q (ExtWithAction.toExt _ v)))
-        (Functor.totalExtComparison (toHodgePair p R ψ) (toHodgePairExteriorHom p R ψ)
-          (Functor.whiskerRight toSqZero N') (DirectSum.of _ q' (ExtWithAction.toExt _ v'))))
-        (TotalExt.mk₀ (wedgePairing p R)) := by
-  -- the cross product is the external product along the wedge product, up to an `eqToHom` of
-  -- `objectwiseTensor.comp_obj_obj` on Hodge pairs; on Hodge–Tate pairs `τ'` is the identity
-  rw [Functor.toExt_hodgeCohomologyCross]
-  exact (Functor.totalExtComparison_of_mk₀_comp_externalProduct (toHodgePair p R ψ)
-    (toHodgePairExteriorHom p R ψ) (toHodgePairExteriorHom p R ψ) (toHodgePairExteriorHom p R ψ)
-    (whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom ψ)
-    (eqToHom (objectwiseTensor.comp_obj_obj TauCeti.CommAlgCat.HodgePair.sqZeroExt N N')) (𝟙 _)
-    (Functor.whiskerRight toSqZero N) (Functor.whiskerRight toSqZero N') _
-    (objectwiseTensor.whiskerRight_obj_obj toSqZero N N') hq _ _).trans
-    (TotalExt.mk₀_id_comp _)
-
 /-- **Product rule for the Hodge–Tate map.** For Hodge classes `v` of degree `q` and `v'`,
 `λ_l (v × v') = ∑_{h ≤ l} C(l, h) (-1)^((q + h)(l - h)) μ (λ_h v ⊠ λ_{l-h} v')`, where `×` is the
 cross product `Functor.hodgeCohomologyCross` and `μ` the multiplication of the generic rings. -/
@@ -177,13 +132,32 @@ theorem hodgeTateMap_hodgeCohomologyCross
           (hodgeTateMap.{t, w} ψ toSqZero N h q (ExtWithAction.toExt _ v))
           (hodgeTateMap.{t, w} ψ toSqZero N' (l - h) q' (ExtWithAction.toExt _ v')))
           (TotalExt.mk₀ (genericMulPairing p R)) := by
-  -- the comparison of `v` is homogeneous of degree `q`
-  have hx := Functor.totalExtComparison_of (toHodgePair p R ψ) (toHodgePairExteriorHom p R ψ)
-    (Functor.whiskerRight toSqZero N) (ExtWithAction.toExt _ v)
-  rw [hodgeTateMap_apply, totalExtComparison_hodgeCohomologyCross, hx]
-  refine (externalProduct_comp_wedgePairing_comp_contractionPow (M := B ⋙ N) (L := B ⋙ N') l
-    _ _).trans ?_
-  refine Finset.sum_congr rfl fun h _ ↦ ?_
-  rw [← hx, mul_smul, natCast_zsmul, hodgeTateMap_apply, hodgeTateMap_apply]
+  have hκ := mk₀_gradeInvolution_comp_totalExtClass (p := p) (R := R)
+  rw [FunctorCocycle.totalExtClass_def] at hκ
+  -- `objectwiseTensor.comp_obj_obj` holds by `rfl`: on Hodge pairs the cross product is read
+  -- through its `eqToHom`, which is the identity by definition, and on Hodge–Tate pairs
+  -- `B ⋙ (N ⊗ N')` is `(B ⋙ N) ⊗ (B ⋙ N')`, so `τ'` below is an identity
+  have hα : Functor.whiskerRight toSqZero (((objectwiseTensor _).obj N).obj N') ≫
+        (toHodgePair p R ψ).whiskerLeft (eqToHom
+          (objectwiseTensor.comp_obj_obj TauCeti.CommAlgCat.HodgePair.sqZeroExt N N')) =
+      𝟙 (((T).obj (B ⋙ N)).obj (B ⋙ N')) ≫
+        ((T).map (Functor.whiskerRight toSqZero N)).app (B ⋙ N') ≫
+          ((T).obj _).map (Functor.whiskerRight toSqZero N') :=
+    (Category.comp_id _).trans ((objectwiseTensor.whiskerRight_obj_obj toSqZero N N').trans
+      (Category.id_comp _).symm)
+  have key := Functor.weightedExtComparison_mk₀_comp_externalProduct (toHodgePair p R ψ)
+    (toHodgePairExteriorHom p R ψ) TauCeti.CommAlgCat.HodgePair.exteriorMulPairing
+    (wedgePairing p R)
+    (eqToHom (objectwiseTensor.comp_obj_obj TauCeti.CommAlgCat.HodgePair.sqZeroExt N N')) (𝟙 _)
+    (Functor.whiskerRight toSqZero N) (Functor.whiskerRight toSqZero N') _
+    (contractionCocycle p R).extClass (exteriorProj p R) (genericMulPairing p R)
+    (gradeInvolution p R) wedgePairing_comp_exteriorProj hκ gradeInvolution_comp_exteriorProj
+    externalProduct_comp_wedgePairing_comp_contraction
+    (whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom ψ) hα hq l
+    (ExtWithAction.toExt _ v) (ExtWithAction.toExt _ v')
+  simp only [TotalExt.mk₀_id_comp] at key
+  rw [Functor.toExt_hodgeCohomologyCross]
+  simp only [hodgeTateMap_def]
+  exact key
 
 end TauCeti.PadicTest.HodgeTatePair

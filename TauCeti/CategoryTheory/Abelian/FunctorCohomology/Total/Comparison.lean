@@ -21,8 +21,9 @@ composition and whiskering (`totalExtComparison_totalExtComparison`,
 compatibility with endofunctor twists (`totalExtComparison_twist`), precomposition by restricted
 `TotalExt` classes (`comp_totalExtComparison_whiskerRight`), total external products
 (`totalExtComparison_externalProduct`, `totalExtComparison_externalProduct_comp_mk₀`, and
-`totalExtComparison_of_mk₀_comp_externalProduct` for sources identified with tensor products), and
-their whiskered form along `η : Θ' ⟶ φ ⋙ Θ` (`totalExtComparison_externalProduct_whiskerRight`).
+`totalExtComparison_mk₀_comp_externalProduct_comp_mk₀` for sources identified with tensor
+products), and their whiskered form along `η : Θ' ⟶ φ ⋙ Θ`
+(`totalExtComparison_externalProduct_whiskerRight`).
 
 ## References
 
@@ -261,7 +262,7 @@ theorem totalExtComparison_externalProduct_comp_mk₀ {K : C ⥤ AddCommGrpCat.{
 `μ : F ⊗ G ⟶ K` and `μ' : F' ⊗ G' ⟶ K'`, and `α₁₂` is `α₁ ⊗ α₂` up to maps `τ`, `τ'` from the
 sources to tensor products, the comparison of the external product of `x` and `y` along `μ` is the
 external product of the comparisons along `μ'`, read through `τ` and `τ'`. -/
-theorem totalExtComparison_of_mk₀_comp_externalProduct {K : C ⥤ AddCommGrpCat.{w}}
+theorem totalExtComparison_mk₀_comp_externalProduct_comp_mk₀ {K : C ⥤ AddCommGrpCat.{w}}
     {K' : C' ⥤ AddCommGrpCat.{w}} {N₂ N₁₂ : C ⥤ AddCommGrpCat.{w}}
     {N₂' N₁₂' : C' ⥤ AddCommGrpCat.{w}} [G.HasFlatValues] [G'.HasFlatValues]
     [N.HasFlatValues] [N'.HasFlatValues] (φ : C' ⥤ C)
@@ -275,17 +276,13 @@ theorem totalExtComparison_of_mk₀_comp_externalProduct {K : C ⥤ AddCommGrpCa
     (α₁ : N' ⟶ φ ⋙ N) (α₂ : N₂' ⟶ φ ⋙ N₂) (α₁₂ : N₁₂' ⟶ φ ⋙ N₁₂)
     (hα : α₁₂ ≫ φ.whiskerLeft τ = τ' ≫ ((objectwiseTensor C').map α₁).app N₂' ≫
       ((objectwiseTensor C').obj (φ ⋙ N)).map α₂)
-    {q q' n : ℕ} (h : q + q' = n) (x : Ext.{t} N F q) (y : Ext.{t} N₂ G q') :
-    totalExtComparison φ βK α₁₂
-        (DirectSum.of _ n ((Ext.mk₀ τ).comp (Ext.externalProduct μ x y h) (zero_add n))) =
+    (x : TotalExt.{t} N F) (y : TotalExt.{t} N₂ G) :
+    totalExtComparison φ βK α₁₂ (TotalExt.comp (TotalExt.mk₀ τ)
+        (TotalExt.comp (TotalExt.externalProduct x y) (TotalExt.mk₀ μ))) =
       TotalExt.comp (TotalExt.mk₀ τ') (TotalExt.comp (TotalExt.externalProduct
-        (totalExtComparison φ βF α₁ (DirectSum.of _ q x))
-        (totalExtComparison φ βG α₂ (DirectSum.of _ q' y))) (TotalExt.mk₀ μ')) := by
-  -- write the class as `τ · (x ⊠ y) · μ`, move `τ` across the comparison along `hα`, and apply
-  -- the product rule for the pairings
-  rw [← TotalExt.comp_of_of (Ext.mk₀ _) _ (zero_add n),
-    ← TotalExt.externalProduct_of_of_comp_mk₀ _ _ _ h]
-  exact (mk₀_comp_totalExtComparison φ βK hα.symm _).symm.trans
+        (totalExtComparison φ βF α₁ x) (totalExtComparison φ βG α₂ y)) (TotalExt.mk₀ μ')) :=
+  -- move `τ` across the comparison along `hα`, and apply the product rule for the pairings
+  (mk₀_comp_totalExtComparison φ βK hα.symm _).symm.trans
     (congrArg (TotalExt.comp (TotalExt.mk₀ τ'))
       (totalExtComparison_externalProduct_comp_mk₀ φ βF βG βK hμ.symm α₁ α₂ _ _))
 
@@ -308,16 +305,13 @@ theorem totalExtComparison_externalProduct_whiskerRight {A : Type u₃} [Categor
         (TotalExt.comp (TotalExt.externalProduct x y) (TotalExt.mk₀ μ)) =
       TotalExt.comp (TotalExt.externalProduct (totalExtComparison φ βF (whiskerRight η N) x)
         (totalExtComparison φ βG (whiskerRight η N') y)) (TotalExt.mk₀ μ') := by
-  -- The codomain retyping of `objectwiseTensor.whiskerRight_obj_obj` to
-  -- `φ ⋙ ((objectwiseTensor C).obj (Θ ⋙ N)).obj (Θ ⋙ N')` holds by
-  -- `objectwiseTensor.comp_obj_obj` (`rfl`).
-  have hη : whiskerRight η (((objectwiseTensor A).obj N).obj N') =
-      (((objectwiseTensor C').map (whiskerRight η N)).app (Θ' ⋙ N') ≫
-        ((objectwiseTensor C').obj (φ ⋙ Θ ⋙ N)).map (whiskerRight η N') :
-          _ ⟶ φ ⋙ ((objectwiseTensor C).obj (Θ ⋙ N)).obj (Θ ⋙ N')) :=
-    objectwiseTensor.whiskerRight_obj_obj η N N'
-  have h := totalExtComparison_externalProduct_comp_mk₀ φ βF βG βK hμ
-    (whiskerRight η N) (whiskerRight η N') x y
-  rwa [← hη] at h
+  -- `objectwiseTensor.comp_obj_obj` holds by `rfl`, so the sources `Θ ⋙ (N ⊗ N')` and
+  -- `Θ' ⋙ (N ⊗ N')` are tensor products and `τ`, `τ'` are identities
+  have h := totalExtComparison_mk₀_comp_externalProduct_comp_mk₀ φ βF βG βK hμ.symm
+    (𝟙 (((objectwiseTensor C).obj (Θ ⋙ N)).obj (Θ ⋙ N')))
+    (𝟙 (((objectwiseTensor C').obj (Θ' ⋙ N)).obj (Θ' ⋙ N'))) (whiskerRight η N)
+    (whiskerRight η N') (whiskerRight η (((objectwiseTensor A).obj N).obj N'))
+    (objectwiseTensor.whiskerRight_obj_obj η N N') x y
+  rwa [TotalExt.mk₀_id_comp, TotalExt.mk₀_id_comp] at h
 
 end CategoryTheory.Functor

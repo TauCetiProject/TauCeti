@@ -63,6 +63,7 @@ This file establishes the four structural properties of the Hodge–Tate map:
 
 ## Main results
 
+* `TauCeti.PadicTest.HodgeTatePair.hodgeTateMap_def`: the unfolding of the definition.
 * `TauCeti.PadicTest.HodgeTatePair.hodgeTateMap_apply`: `hodgeTateMap` is pull-back along
   `toSqZero` followed by Yoneda composition with `contractionPow p R h`.
 * `TauCeti.PadicTest.HodgeTatePair.exists_hodgeTateMap_eq_directSumOf`: `hodgeTateMap` lands in
@@ -437,6 +438,18 @@ noncomputable def hodgeTateMap (ψ : k →+* Localization.Away (p : R))
       TotalExt.{w} (B ⋙ N) (genericAddCommGrp p R) :=
   Functor.weightedExtComparison (toHodgePair p R ψ) (toHodgePairExteriorHom p R ψ)
     (contractionCocycle p R).extClass (exteriorProj p R) (Functor.whiskerRight toSqZero N) h q
+
+/-- `hodgeTateMap` unfolded to `Functor.weightedExtComparison`: the definition is not exposed, so
+other modules rewrite with this lemma. -/
+theorem hodgeTateMap_def (ψ : k →+* Localization.Away (p : R))
+    {B : HodgeTatePair p R ⥤ CommAlgCat.{u} k}
+    (toSqZero : B ⟶ toHodgePair p R ψ ⋙ TauCeti.CommAlgCat.HodgePair.sqZeroExt)
+    (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (h q : ℕ) :
+    hodgeTateMap.{t, w} ψ toSqZero N h q =
+      Functor.weightedExtComparison (toHodgePair p R ψ) (toHodgePairExteriorHom p R ψ)
+        (contractionCocycle p R).extClass (exteriorProj p R) (Functor.whiskerRight toSqZero N)
+        h q := by
+  rw [hodgeTateMap]
 
 /-- Unfolding `hodgeTateMap` in terms of `totalExtComparison` and `contractionPow`. -/
 theorem hodgeTateMap_apply (ψ : k →+* Localization.Away (p : R))

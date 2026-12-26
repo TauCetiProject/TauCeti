@@ -92,9 +92,8 @@ theorem map_totalExtClass_contractionCocycle
     [HasExt.{w} (HodgeTatePair p R ⥤ AddCommGrpCat.{u})]
     [HasExt.{w'} (HodgeTatePair p R ⥤ AddCommGrpCat.{max u s})] :
     TotalExt.map.{w, w'} (Functor.uliftCoeff.{s, u} _) (contractionCocycle p R).totalExtClass =
-      DirectSum.of _ 1 (raisedContractionCocycle.{s, u} p R).extClass := by
-  rw [FunctorCocycle.totalExtClass_def, TotalExt.map_of,
-    mapExactFunctor_contractionCocycle_extClass]
+      DirectSum.of _ 1 (raisedContractionCocycle.{s, u} p R).extClass :=
+  (FunctorCocycle.map_totalExtClass_whiskeringRight _ _).trans (FunctorCocycle.totalExtClass_def _)
 
 end RaisedData
 
@@ -215,16 +214,11 @@ theorem raisedHodgeTateMap_mapExactFunctor
     rw [TotalExt.map_map, ← TotalExt.map_of, TotalExt.map_map]
     -- both composites send `F` to `toHodgePair p R ψ ⋙ F ⋙ AddCommGrpCat.uliftFunctor`
     rfl
-  have hpow (a : TotalExt.{w} (exteriorAlg p R) (exteriorAlg p R)) (n : ℕ) :
-      TotalExt.map.{w, w'} (Functor.uliftCoeff.{s, u} _) (a ^ n) =
-        TotalExt.map.{w, w'} (Functor.uliftCoeff.{s, u} _) a ^ n :=
-    by simpa only [TotalExt.mapRingHom_apply] using
-      map_pow (TotalExt.mapRingHom.{w, w'} (Functor.uliftCoeff.{s, u} _) _) a n
   rw [raisedHodgeTateMap, hodgeTateMap_apply, contractionPow_def,
     Functor.weightedExtComparison_apply,
     Functor.totalExtComparison_apply,
     Functor.totalExtComparison_apply, TotalExt.map_comp, TotalExt.map_comp, TotalExt.map_comp,
-    TotalExt.map_comp, TotalExt.map_mk₀, TotalExt.map_mk₀, TotalExt.map_mk₀, hpow,
+    TotalExt.map_comp, TotalExt.map_mk₀, TotalExt.map_mk₀, TotalExt.map_mk₀, TotalExt.map_pow,
     map_totalExtClass_contractionCocycle, key]
   simp only [TotalExt.map_of]
   -- `(whiskeringLeft _ _ _).obj φ` of a raised functor `F ⋙ AddCommGrpCat.uliftFunctor` and the
@@ -297,15 +291,16 @@ theorem raisedHodgeTateMap_scale (ψ : k →+* Localization.Away (p : R))
         (TotalExt.mk₀ ((Functor.uliftCoeff.{s, u} _).map
           (genericScalarEnd (fun P ↦ genericScalar ψ t P ^ h)
             (fun f ↦ by rw [map_pow, genericRingMap_genericScalar])))) := by
-  have hβ : (toHodgePair p R ψ).whiskerLeft ((Functor.uliftCoeff.{s, u} _).map
+  have hβ : (toHodgePair p R ψ).whiskerLeft
         (Functor.whiskerRight (TauCeti.CommAlgCat.HodgePair.scaleEnd t)
-          TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp)) ≫
+          ((Functor.uliftCoeff.{s, u} _).obj TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp)) ≫
         (Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ) =
       (Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ) ≫
         (Functor.uliftCoeff.{s, u} _).map
           (scaleModule (genericScalar ψ t) (genericRingMap_genericScalar ψ t)) := by
-    rw [← Functor.uliftCoeff_map_whiskerLeft, ← Functor.map_comp, ← Functor.map_comp]
-    exact congrArg _ (whiskerLeft_whiskerRight_scaleEnd_comp_toHodgePairExteriorHom p R ψ t)
+    rw [← Functor.uliftCoeff_map_whiskerRight, ← Functor.uliftCoeff_map_whiskerLeft,
+      ← Functor.map_comp, ← Functor.map_comp,
+      whiskerLeft_whiskerRight_scaleEnd_comp_toHodgePairExteriorHom]
   have hsπ : (Functor.uliftCoeff.{s, u} _).map
         (scaleModule (genericScalar ψ t) (genericRingMap_genericScalar ψ t)) ≫
         raisedExteriorProj.{s, u} p R = raisedExteriorProj.{s, u} p R ≫ 𝟙 _ := by
@@ -325,7 +320,7 @@ theorem raisedHodgeTateMap_scale (ψ : k →+* Localization.Away (p : R))
     have := HasExt.standard (HodgeTatePair p R ⥤ AddCommGrpCat.{u})
     rw [← genericScalarEnd_pow (genericScalar ψ t) (genericRingMap_genericScalar ψ t),
       ← TotalExt.map_mk₀, ← TotalExt.map_mk₀, ← TotalExt.mk₀_pow (End.of _) h,
-      ← TotalExt.mapRingHom_apply, ← TotalExt.mapRingHom_apply, map_pow]
+      TotalExt.map_pow]
   rw [raisedHodgeTateMap, ← hpow]
   exact (Functor.weightedExtComparison_scale_whiskerRight _ _ _ _ _
     (TauCeti.CommAlgCat.HodgePair.scaleEnd t) hβ

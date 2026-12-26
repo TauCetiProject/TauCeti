@@ -16,8 +16,8 @@ Let `(φ, β)` be a comparison with `β : φ ⋙ F ⟶ F'` multiplicative for pr
 `μ'` on `F'`, and let the pull-back `α₁₂` be the tensor product of `α₁` and `α₂` up to
 identifications `τ`, `τ'` of the sources with tensor products. Then `totalExtComparison` carries
 an external product along `μ` to the external product of the comparisons along `μ'`
-(`CategoryTheory.Functor.totalExtComparison_of_mk₀_comp_externalProduct`). If moreover `κ` is a
-graded derivation of `μ'` (the hypotheses of
+(`CategoryTheory.Functor.totalExtComparison_mk₀_comp_externalProduct_comp_mk₀`). If moreover `κ`
+is a graded derivation of `μ'` (the hypotheses of
 `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_comp_pow_comp_mk₀`), the weighted
 comparison maps satisfy the graded binomial rule
 (`CategoryTheory.Functor.weightedExtComparison_mk₀_comp_externalProduct`).
@@ -90,8 +90,10 @@ theorem weightedExtComparison_mk₀_comp_externalProduct
         TotalExt.comp (TotalExt.mk₀ τ') (TotalExt.comp (TotalExt.externalProduct
           (weightedExtComparison φ β κ π α₁ i q x)
           (weightedExtComparison φ β κ π α₂ (l - i) q' y)) (TotalExt.mk₀ m)) := by
-  rw [weightedExtComparison_apply,
-    totalExtComparison_of_mk₀_comp_externalProduct φ β β β hβ τ τ' α₁ α₂ α₁₂ hα h x y,
+  -- write the class as `τ · (x ⊠ y) · μ` in `TotalExt`
+  rw [weightedExtComparison_apply, ← TotalExt.comp_of_of (Ext.mk₀ τ) _ (zero_add n),
+    ← TotalExt.externalProduct_of_of_comp_mk₀ μ x y h, ← TotalExt.mk₀,
+    totalExtComparison_mk₀_comp_externalProduct_comp_mk₀ φ β β β hβ τ τ' α₁ α₂ α₁₂ hα,
     TotalExt.comp_assoc, totalExtComparison_of φ β α₁ x,
     TotalExt.externalProduct_comp_mk₀_comp_pow_comp_mk₀ hμ hσκ hσπ hleibniz l, _root_.map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

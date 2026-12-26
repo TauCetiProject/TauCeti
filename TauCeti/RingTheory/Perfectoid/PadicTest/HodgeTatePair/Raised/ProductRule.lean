@@ -162,19 +162,9 @@ variable {p R} {k : Type u} [CommRing k] (ψ : k →+* Localization.Away (p : R)
   {B : HodgeTatePair p R ⥤ CommAlgCat.{u} k}
   (toSqZero : B ⟶ toHodgePair p R ψ ⋙ TauCeti.CommAlgCat.HodgePair.sqZeroExt)
 
-/-- The wedge product of the raised exterior forms on Hodge pairs. -/
-noncomputable abbrev raisedExteriorMulPairing :
-    ((objectwiseTensor _).obj ((Functor.uliftCoeff.{s, u} (TauCeti.CommAlgCat.HodgePair.{u} k)).obj
-      TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp)).obj
-        ((Functor.uliftCoeff.{s, u} _).obj TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp) ⟶
-      (Functor.uliftCoeff.{s, u} _).obj TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp :=
-  (Functor.uliftCoeffTensorIso.{s} TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp
-      TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp).inv ≫
-    (Functor.uliftCoeff.{s, u} _).map TauCeti.CommAlgCat.HodgePair.exteriorMulPairing
-
 /-- The raised `toHodgePairExteriorHom` is multiplicative. -/
 theorem whiskerLeft_raisedExteriorMulPairing_comp_toHodgePairExteriorHom :
-    (toHodgePair p R ψ).whiskerLeft raisedExteriorMulPairing.{s, u} ≫
+    (toHodgePair p R ψ).whiskerLeft TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing.{s, u} ≫
         (Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ) =
       ((T).map ((Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ))).app _ ≫
         ((T).obj (raisedExteriorAlg.{s, u} p R)).map
@@ -188,10 +178,14 @@ theorem whiskerLeft_raisedExteriorMulPairing_comp_toHodgePairExteriorHom :
           (Functor.uliftCoeff.{s, u} _).map (wedgePairing p R) := by
     rw [← Functor.map_comp, ← Functor.map_comp,
       whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom]
+    -- `Category.assoc` is applied as a term: the middle objects `toHodgePair ⋙ (⋀ ⊗ ⋀)` and
+    -- `(toHodgePair ⋙ ⋀) ⊗ (toHodgePair ⋙ ⋀)` agree by `objectwiseTensor.comp_obj_obj`, which
+    -- holds by `rfl` but is not unfolded by `rw`
     exact congrArg _ (Category.assoc _ _ _).symm
   rw [raisedWedgePairing, Functor.uliftCoeffTensorIso_inv_naturality_assoc,
-    raisedExteriorMulPairing, Functor.whiskerLeft_comp,
+    TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing, Functor.whiskerLeft_comp,
     Functor.whiskerLeft_uliftCoeffTensorIso_inv, ← Functor.uliftCoeff_map_whiskerLeft]
+  -- `Category.assoc` is again applied as a term, because of `objectwiseTensor.comp_obj_obj`
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) h)
 
 /-- **Product rule for the raised Hodge–Tate map.** For raised Hodge classes `x`, `y` of degrees
@@ -212,7 +206,8 @@ theorem raisedHodgeTateMap_mk₀_comp_externalProduct [Algebra ℚ k]
     raisedHodgeTateMap.{t', w', s} ψ toSqZero (((objectwiseTensor _).obj N).obj N') l n
         ((Ext.mk₀ (Functor.uliftCoeffCompTensorIso.{s}
             TauCeti.CommAlgCat.HodgePair.sqZeroExt N N').hom).comp
-          (Ext.externalProduct raisedExteriorMulPairing.{s, u} x y hq) (zero_add n)) =
+          (Ext.externalProduct TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing.{s, u}
+            x y hq) (zero_add n)) =
       ∑ i ∈ Finset.range (l + 1), ((l.choose i : ℤ) * (-1) ^ ((q + i) * (l - i))) •
         TotalExt.comp (TotalExt.mk₀ (Functor.uliftCoeffCompTensorIso.{s} B N N').hom)
           (TotalExt.comp (TotalExt.externalProduct
@@ -231,7 +226,7 @@ theorem raisedHodgeTateMap_mk₀_comp_externalProduct [Algebra ℚ k]
     (N₁₂' := (Functor.uliftCoeff.{s, u} _).obj (B ⋙ ((objectwiseTensor _).obj N).obj N'))
     (S := raisedGenericAddCommGrp.{s, u} p R) (toHodgePair p R ψ)
     ((Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ))
-    raisedExteriorMulPairing.{s, u} (raisedWedgePairing.{s, u} p R)
+    TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing.{s, u} (raisedWedgePairing.{s, u} p R)
     (Functor.uliftCoeffCompTensorIso.{s}
       TauCeti.CommAlgCat.HodgePair.sqZeroExt N N').hom
     (Functor.uliftCoeffCompTensorIso.{s} B N N').hom

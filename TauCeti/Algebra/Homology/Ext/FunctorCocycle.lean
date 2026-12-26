@@ -34,8 +34,9 @@ restriction along `φ : C' ⥤ C` and with pushing along an exact functor `L : �
 * `TauCeti.FunctorCocycle.mapExactFunctor_extClass_whiskeringLeft`,
   `TauCeti.FunctorCocycle.map_totalExtClass_whiskeringLeft`: compatibility of `D.extClass` and
   `D.totalExtClass` with restriction along a functor `φ : C' ⥤ C`.
-* `TauCeti.FunctorCocycle.mapExactFunctor_extClass_whiskeringRight`: for `L` exact, the class of
-  `D.whiskerRight L` is the image of `D.extClass`.
+* `TauCeti.FunctorCocycle.mapExactFunctor_extClass_whiskeringRight`,
+  `TauCeti.FunctorCocycle.map_totalExtClass_whiskeringRight`: for `L` exact, the classes of
+  `D.whiskerRight L` are the images of `D.extClass` and `D.totalExtClass`.
 * `TauCeti.FunctorCocycle.mk₀_comp_extClass_eq_zero_of_coboundary`: pullback of `D.extClass`
   along a coboundary trivialization vanishes.
 
@@ -156,6 +157,18 @@ theorem map_totalExtClass_whiskeringLeft {C' : Type u₃} [Category.{v₃} C']
   rw [totalExtClass_def, (D.whiskerLeft φ).totalExtClass_def, TotalExt.map_of,
     D.mapExactFunctor_extClass_whiskeringLeft φ]
   dsimp only [Functor.whiskeringLeft_obj_obj]
+
+/-- Pushing `D.totalExtClass` along an exact functor `L` gives
+`(D.whiskerRight L).totalExtClass`. -/
+theorem map_totalExtClass_whiskeringRight {ℬ : Type u₃} [Category.{v₃} ℬ] [Abelian ℬ]
+    [HasExt.{w'} (C ⥤ ℬ)] (L : 𝒜 ⥤ ℬ) [L.Additive]
+    [PreservesFiniteLimits ((Functor.whiskeringRight C 𝒜 ℬ).obj L)]
+    [PreservesFiniteColimits ((Functor.whiskeringRight C 𝒜 ℬ).obj L)] :
+    TotalExt.map ((Functor.whiskeringRight C 𝒜 ℬ).obj L) D.totalExtClass =
+      (D.whiskerRight L).totalExtClass := by
+  rw [totalExtClass_def, (D.whiskerRight L).totalExtClass_def, TotalExt.map_of,
+    D.mapExactFunctor_extClass_whiskeringRight L]
+  dsimp only [Functor.whiskeringRight_obj_obj]
 
 /-- If `α : F' ⟶ F` trivializes a 1-cocycle `D` as a coboundary via maps
 `u c : F'.obj c ⟶ G.obj c` (`u c ≫ G.map f = α.app c ≫ D.component f + F'.map f ≫ u d`), then
