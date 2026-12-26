@@ -199,10 +199,8 @@ private theorem rpow_norm_le_of_lt {p : ℝ} (hp : 0 < p)
       2 * (upperHalfPlaneHardyNorm (ENNReal.ofReal p) F).toReal ^ p / (π * r) := by
   set H := upperHalfPlaneHardyNorm (ENNReal.ofReal p) F
   -- the closed disc lies in the half-plane, and the open disc in the strip `|Im w - Im z| < r`
-  have hball : closedBall z r ⊆ upperHalfPlaneSet := fun w hw ↦ by
-    have : |w.im - z.im| ≤ r := (abs_im_le_norm (w - z)).trans (by simpa [dist_eq_norm] using hw)
-    rw [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq]
-    linarith [abs_le.1 this]
+  have hball : closedBall z r ⊆ upperHalfPlaneSet :=
+    UpperHalfPlane.closedBall_subset_upperHalfPlaneSet hrz
   have hballS : ball z r ⊆ univ ×ℂ Ioo (z.im - r) (z.im + r) := fun w hw ↦ by
     have : |w.im - z.im| < r := (abs_im_le_norm (w - z)).trans_lt (by simpa [dist_eq_norm] using hw)
     exact ⟨trivial, by linarith [abs_lt.1 this], by linarith [abs_lt.1 this]⟩

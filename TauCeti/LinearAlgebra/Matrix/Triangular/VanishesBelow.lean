@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 
 /-!
 # Matrices vanishing below a superdiagonal
@@ -34,6 +35,8 @@ the exponents of their superdiagonal subgroups.
 * `Matrix.VanishesBelow.pow`: the `k`-th power multiplies it by `k`.
 * `Matrix.VanishesBelow.mul_isUpperTriangular`: right multiplication by an upper-triangular
   matrix preserves it.
+* `Matrix.VanishesBelow.blockDiagonalPart`: the block-diagonal part of a matrix vanishing below
+  a superdiagonal vanishes below it.
 * `Matrix.vanishesBelowSubmodule`: the support submodule `N_r` of the matrices vanishing below
   the `r`-th superdiagonal, with `Matrix.vanishesBelowSubmodule_mul_le`
   (`N_r * N_s ≤ N_(r+s)`) and `Matrix.vanishesBelowSubmodule_eq_bot` (`N_r = 0` for `n ≤ r`).
@@ -100,6 +103,13 @@ theorem VanishesBelow.eq_zero {r : ℕ} {M : Matrix (Fin n) (Fin n) R}
 theorem VanishesBelow.smul {S : Type*} [SMulZeroClass S R] {r : ℕ}
     {M : Matrix (Fin n) (Fin n) R} (hM : VanishesBelow r M) (c : S) :
     VanishesBelow r (c • M) := by
+  intro i j hij
+  simp [hM i j hij]
+
+/-- The block-diagonal part of a matrix vanishing below a superdiagonal vanishes below it. -/
+theorem VanishesBelow.blockDiagonalPart {α : Type*} [DecidableEq α] {r : ℕ}
+    {M : Matrix (Fin n) (Fin n) R} (hM : VanishesBelow r M) (b : Fin n → α) :
+    VanishesBelow r (M.blockDiagonalPart b) := by
   intro i j hij
   simp [hM i j hij]
 

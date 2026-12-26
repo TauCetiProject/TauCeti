@@ -250,12 +250,9 @@ private theorem nonempty_frameAt_inr [NormalSpace A] [ParacompactSpace A] [Regul
       ⟨(φ.finiteRankAtlasFiberEquiv s).symm, φ.coe_finiteRankAtlasFiberEquiv_symm s⟩ hF
   · rintro ⟨s', hs', h⟩
     exact hs' (hm.injective h ▸ hs)
-  · have hφ (w : (F.pullback g.hom).Fiber s) :
-        φ.hom.fiberMap s (φ.inv.fiberMap s w) = w := by
-      simpa only [Iso.finiteRankAtlasFiberEquiv_symm_apply, Iso.finiteRankAtlasFiberEquiv_apply]
-        using (φ.finiteRankAtlasFiberEquiv s).apply_symm_apply w
-    rw [hαs s hs]
-    exact (congrArg (φ.hom.fiberMap s) (φ.inv.fiberCLM_apply s _)).trans (hφ _)
+  · rw [hαs s hs]
+    exact (congrArg (φ.hom.fiberMap s) (φ.inv.fiberCLM_apply s _)).trans
+      (φ.finiteRankAtlas_fiberMap_inv_hom_id_apply s _)
 
 /-- **Existence of clutched bundles.** Let `X` be the pushout of `m : S ⟶ A` and `g : S ⟶ B`, where
 `m` is a closed embedding, `A` is normal and paracompact and `B` is regular. Then a real or complex

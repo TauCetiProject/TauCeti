@@ -9,6 +9,7 @@ public import TauCeti.Topology.Category.TopCat.Pushout
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Chart
+import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Patching
 
 /-!
 # Clutching vector bundles over a pushout
@@ -24,10 +25,10 @@ two discs or a suspension covered by two cones, or a quotient `X = A / S`, where
 
 Bundle maps over `X` are glued from bundle maps over `A` and `B` that agree over `S`. It follows
 that clutching is functorial in `E`, `F` and `φ` (`Clutching.map`), that the clutched bundle is
-unique up to a unique isomorphism compatible with the identifications (`Clutching.uniqueIso`), and
-that a change of `E` and `F` by isomorphisms, such as a change of trivializations, does not change
-the clutched bundle up to isomorphism (`Clutching.mapIso`). Every bundle over `X` is clutched from
-its pullbacks to `A` and `B` (`Clutching.ofBundle`).
+unique up to a unique isomorphism compatible with the identifications
+(`Clutching.uniqueUpToIso`), and that a change of `E` and `F` by isomorphisms, such as a change of
+trivializations, does not change the clutched bundle up to isomorphism (`Clutching.mapIso`). Every
+bundle over `X` is clutched from its pullbacks to `A` and `B` (`Clutching.ofBundle`).
 
 ## Main declarations
 
@@ -37,7 +38,7 @@ its pullbacks to `A` and `B` (`Clutching.ofBundle`).
   over a pushout are glued from bundle maps over the two sides.
 * `FiniteRankAtlas.Clutching`: bundles clutched along an isomorphism over the attaching space.
 * `FiniteRankAtlas.Clutching.map`: functoriality of clutching.
-* `FiniteRankAtlas.Clutching.mapIso`, `FiniteRankAtlas.Clutching.uniqueIso`: changes of
+* `FiniteRankAtlas.Clutching.mapIso`, `FiniteRankAtlas.Clutching.uniqueUpToIso`: changes of
   trivialization, and uniqueness.
 * `FiniteRankAtlas.Clutching.ofBundle`: every bundle is clutched from its pullbacks.
 
@@ -112,10 +113,7 @@ theorem hom_ext_of_isPushout (sq : IsPushout m g i j) {u v : D ⟶ D'}
   refine hom_ext fun x ↦ ?_
   obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ :=
     (TopCat.range_union_range_of_isPushout sq).symm ▸ Set.mem_univ x
-  · exact (fiberMap_pullbackMap i.hom u a).symm.trans <|
-      (congrArg (Hom.fiberMap · a) hi).trans (fiberMap_pullbackMap i.hom v a)
-  · exact (fiberMap_pullbackMap j.hom u b).symm.trans <|
-      (congrArg (Hom.fiberMap · b) hj).trans (fiberMap_pullbackMap j.hom v b)
+  exacts [fiberMap_eq_of_pullbackMap_eq i.hom hi a, fiberMap_eq_of_pullbackMap_eq j.hom hj b]
 
 /-- **Bundle maps over a pushout.** Let `D` and `D'` be bundles over the corner of a pushout square.
 Bundle maps between their pullbacks to the two sides that agree over the attaching space come from a
@@ -134,35 +132,10 @@ theorem exists_hom_of_isPushout (sq : IsPushout m g i j)
     exact heq_of_eq (LinearMap.ext fun v ↦ (TotalSpace.mk_inj (E := D'.Fiber)).1 (hT v v rfl))
   obtain ⟨φ, hα, hβ⟩ := sq.exists_forall_eq_of_heq (T := fun x ↦ D.Fiber x →ₗ[𝕜] D'.Fiber x)
     (fun a ↦ α.fiberMap a) (fun b ↦ β.fiberMap b) fun s ↦ heq (sq.w_apply s) _ _ (h s)
-  let Φ (x : X) : D.Fiber x →L[𝕜] D'.Fiber x := ⟨φ x, LinearMap.continuous_on_pi _⟩
-  refine ⟨⟨φ, (continuous_totalSpaceMap_iff (φ := Φ)).2 fun z ↦ ?_⟩,
-    hom_ext fun a ↦ (fiberMap_pullbackMap _ _ a).trans (hα a),
-    hom_ext fun b ↦ (fiberMap_pullbackMap _ _ b).trans (hβ b)⟩
-  let U := D.chartBaseSet z ∩ D'.chartBaseSet z
-  have hU : IsOpen U := (D.isOpen_chartBaseSet z).inter (D'.isOpen_chartBaseSet z)
-  have hz : U ∈ 𝓝 z := hU.mem_nhds ⟨D.mem_chartBaseSet_self z, D'.mem_chartBaseSet_self z⟩
-  -- On each side, the image under `φ` of the frame of `D` at `z` is a continuous section.
-  have key {Y : Type u} [TopologicalSpace Y] (p : C(Y, X)) (γ : D.pullback p ⟶ D'.pullback p)
-      (hγ : ∀ y, φ (p y) = γ.fiberMap y) (k) : ContinuousOn (fun y ↦
-        (⟨y, φ (p y) (D.chartSymmCLM z (p y) (Pi.single k 1))⟩ :
-          TotalSpace Unit (D'.pullback p).Fiber)) (p ⁻¹' U) :=
-    (γ.continuous_totalSpaceMap.comp_continuousOn
-      ((D.continuousOn_mk_pullback_chartSymmCLM p z (Pi.single k 1)).mono
-        (Set.preimage_mono Set.inter_subset_left))).congr
-          fun y _ ↦ congrArg (TotalSpace.mk y) (LinearMap.congr_fun (hγ y) _)
-  have hT := continuousOn_inverse_comp_of_isPushout sq (V := D'.Fiber)
-    (E := D'.pullback i.hom) (F := D'.pullback j.hom) (fun a ↦ .refl 𝕜 _) (fun b ↦ .refl 𝕜 _)
-    (f := fun x ↦ (Φ x).comp (D.chartSymmCLM z x)) (f' := fun x ↦ D'.chartSymmCLM z x) hU
-    (fun x hx ↦ isInvertible_chartSymmCLM hx.2) (key i.hom α hα) (key j.hom β hβ)
-    (fun k ↦ (D'.continuousOn_mk_pullback_chartSymmCLM i.hom z _).mono
-      (Set.preimage_mono Set.inter_subset_right))
-    (fun k ↦ (D'.continuousOn_mk_pullback_chartSymmCLM j.hom z _).mono
-      (Set.preimage_mono Set.inter_subset_right))
-  refine ⟨_, hT.continuousAt hz, ?_⟩
-  filter_upwards [hz] with x hx
-  rw [ContinuousLinearMap.inverse_eq (chartSymmCLM_comp_chartCLM hx.2)
-    (chartCLM_comp_chartSymmCLM hx.2), ContinuousLinearMap.comp_assoc,
-    ContinuousLinearMap.comp_assoc, chartSymmCLM_comp_chartCLM hx.1, ContinuousLinearMap.comp_id]
+  obtain ⟨u, hu⟩ := exists_hom_fiberMap_eq_of_isQuotientMap_sumElim (f := i.hom) (g := j.hom)
+    (TopCat.isQuotientMap_sumElim_of_isPushout sq) φ α β (fun a ↦ (hα a).symm) fun b ↦ (hβ b).symm
+  exact ⟨u, hom_ext fun a ↦ (fiberMap_pullbackMap _ _ a).trans ((hu _).trans (hα a)),
+    hom_ext fun b ↦ (fiberMap_pullbackMap _ _ b).trans ((hu _).trans (hβ b))⟩
 
 end Hom
 
@@ -189,14 +162,6 @@ theorem mk_fiberMap_pullbackIsoOfCommSq_hom (h : m ≫ i = g ≫ j) (D : FiniteR
     rw [eqToHom_refl, fiberMap_id]
     exact congrArg (TotalSpace.mk (f s)) (LinearMap.id_apply v)
   exact key h v
-
-/-- If isomorphisms `α` and `β` carry `φ` to `φ'`, then their inverses carry `φ'` to `φ`. -/
-theorem pullbackMap_inv_comp_eq_comp_pullbackMap_inv (α : E ≅ E') (β : F ≅ F')
-    (h : pullbackMap m.hom α.hom ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β.hom) :
-    pullbackMap m.hom α.inv ≫ φ.hom = φ'.hom ≫ pullbackMap g.hom β.inv := by
-  have h' : φ.hom = pullbackMap m.hom α.hom ≫ φ'.hom ≫ pullbackMap g.hom β.inv := by
-    rw [reassoc_of% h, ← pullbackMap_comp, β.hom_inv_id, pullbackMap_id, Category.comp_id]
-  rw [h', ← Category.assoc, ← pullbackMap_comp, α.inv_hom_id, pullbackMap_id, Category.id_comp]
 
 variable (i j φ) in
 /-- Let `S ⟶ A` and `S ⟶ B` be the two attaching maps of a commutative square with corner `X`. A
@@ -225,15 +190,11 @@ theorem fiberMap_inl_eq (G : Clutching i j φ) (s : S) {v : G.bundle.Fiber (i (m
     φ.hom.fiberMap s (G.inl.hom.fiberMap (m s) v) = G.inr.hom.fiberMap (g s) w := by
   have hv := G.condition s (G.inl.hom.fiberMap (m s) v)
   have hl (v : (G.bundle.pullback i.hom).Fiber (m s)) :
-      G.inl.inv.fiberMap (m s) (G.inl.hom.fiberMap (m s) v) = v := by
-    simpa only [Iso.finiteRankAtlasFiberEquiv_symm_apply, Iso.finiteRankAtlasFiberEquiv_apply]
-      using (G.inl.finiteRankAtlasFiberEquiv (m s)).symm_apply_apply v
-  have hr (w : F.Fiber (g s)) : G.inr.hom.fiberMap (g s) (G.inr.inv.fiberMap (g s) w) = w := by
-    simpa only [Iso.finiteRankAtlasFiberEquiv_symm_apply, Iso.finiteRankAtlasFiberEquiv_apply]
-      using (G.inr.finiteRankAtlasFiberEquiv (g s)).apply_symm_apply w
+      G.inl.inv.fiberMap (m s) (G.inl.hom.fiberMap (m s) v) = v :=
+    G.inl.finiteRankAtlas_fiberMap_hom_inv_id_apply (m s) v
   have hv' := congrArg (TotalSpace.mk (F := Unit) (E := G.bundle.Fiber) (i (m s))) (hl v)
   obtain rfl := (TotalSpace.mk_inj (E := G.bundle.Fiber)).1 (h.symm.trans (hv'.symm.trans hv))
-  exact (hr _).symm
+  exact (G.inr.finiteRankAtlas_fiberMap_inv_hom_id_apply (g s) _).symm
 
 section Map
 
@@ -306,7 +267,11 @@ noncomputable def mapIso (α : E ≅ E') (β : F ≅ F')
     (h : pullbackMap m.hom α.hom ≫ φ'.hom = φ.hom ≫ pullbackMap g.hom β.hom) :
     G.bundle ≅ G'.bundle where
   hom := map sq G G' α.hom β.hom h
-  inv := map sq G' G α.inv β.inv (pullbackMap_inv_comp_eq_comp_pullbackMap_inv α β h)
+  -- `as_aux_lemma` hides that `vert_inv` states the square through `pullbackFunctor`.
+  inv := map sq G' G α.inv β.inv
+    (by as_aux_lemma => exact ((CommSq.mk h.symm).vert_inv
+      (g := (pullbackFunctor 𝕜 m.hom).mapIso α)
+      (h := (pullbackFunctor 𝕜 g.hom).mapIso β)).w.symm)
   hom_inv_id := by simp
   inv_hom_id := by simp
 
@@ -315,24 +280,27 @@ noncomputable def mapIso (α : E ≅ E') (β : F ≅ F')
 
 @[simp] theorem mapIso_inv (α : E ≅ E') (β : F ≅ F') (h) :
     (mapIso sq G G' α β h).inv =
-      map sq G' G α.inv β.inv (pullbackMap_inv_comp_eq_comp_pullbackMap_inv α β h) := (rfl)
+      map sq G' G α.inv β.inv
+        (by as_aux_lemma => exact ((CommSq.mk h.symm).vert_inv
+          (g := (pullbackFunctor 𝕜 m.hom).mapIso α)
+          (h := (pullbackFunctor 𝕜 g.hom).mapIso β)).w.symm) := (rfl)
 
 /-- **Uniqueness of clutching.** Two clutchings of the same bundles along the same isomorphism are
 isomorphic, compatibly with their identifications with `E` and `F`. -/
-noncomputable def uniqueIso (G₁ G₂ : Clutching i j φ) : G₁.bundle ≅ G₂.bundle :=
+noncomputable def uniqueUpToIso (G₁ G₂ : Clutching i j φ) : G₁.bundle ≅ G₂.bundle :=
   mapIso sq G₁ G₂ (Iso.refl E) (Iso.refl F) (by simp)
 
-@[simp] theorem pullbackMap_inl_uniqueIso_hom (G₁ G₂ : Clutching i j φ) :
-    pullbackMap i.hom (uniqueIso sq G₁ G₂).hom = G₁.inl.hom ≫ G₂.inl.inv := by
-  simp [uniqueIso]
+@[simp] theorem pullbackMap_inl_uniqueUpToIso_hom (G₁ G₂ : Clutching i j φ) :
+    pullbackMap i.hom (uniqueUpToIso sq G₁ G₂).hom = G₁.inl.hom ≫ G₂.inl.inv := by
+  simp [uniqueUpToIso]
 
-@[simp] theorem pullbackMap_inr_uniqueIso_hom (G₁ G₂ : Clutching i j φ) :
-    pullbackMap j.hom (uniqueIso sq G₁ G₂).hom = G₁.inr.hom ≫ G₂.inr.inv := by
-  simp [uniqueIso]
+@[simp] theorem pullbackMap_inr_uniqueUpToIso_hom (G₁ G₂ : Clutching i j φ) :
+    pullbackMap j.hom (uniqueUpToIso sq G₁ G₂).hom = G₁.inr.hom ≫ G₂.inr.inv := by
+  simp [uniqueUpToIso]
 
-@[simp] theorem uniqueIso_inv (G₁ G₂ : Clutching i j φ) :
-    (uniqueIso sq G₁ G₂).inv = (uniqueIso sq G₂ G₁).hom := by
-  simp [uniqueIso]
+@[simp] theorem uniqueUpToIso_inv (G₁ G₂ : Clutching i j φ) :
+    (uniqueUpToIso sq G₁ G₂).inv = (uniqueUpToIso sq G₂ G₁).hom := by
+  simp [uniqueUpToIso]
 
 end Iso
 

@@ -141,7 +141,9 @@ of a normed `𝕜'`-space, the rank-one map `c.smulRight f : x ↦ c x • f` ha
 (`ContinuousLinearMap.norm_smulRight_le`). Mathlib's `ContinuousLinearMap.norm_smulRight_apply`
 is the equality for scalar-valued `c`; the inequality applies for instance to the real-linear maps
 `(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space, which have norm at most
-`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`).
+`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`). If the norms `‖c i‖` sum to one and `‖A i‖ ≤ C`,
+then `∑ i ∈ s, (c i • A i + (a i).smulRight (w i))` has norm at most `C + ∑ i ∈ s, ‖a i‖ * ‖w i‖`
+(`ContinuousLinearMap.norm_sum_smul_add_smulRight_le`).
 
 A **metric quotient map**, an operator `q` with `‖q‖ ≤ 1` lifting every vector of norm less than
 `r` to a vector of norm less than `r`, maps each open ball about `0` onto the open ball of the same
@@ -711,6 +713,18 @@ theorem norm_smulRight_le (c : E →L[𝕜] 𝕜') (f : F) : ‖c.smulRight f‖
 /-- The rank-one map `x ↦ x • f` on `𝕜'` has norm at most `‖f‖`. -/
 theorem norm_id_smulRight_le (f : F) : ‖(ContinuousLinearMap.id 𝕜 𝕜').smulRight f‖ ≤ ‖f‖ :=
   (norm_smulRight_le _ f).trans (mul_le_of_le_one_left (norm_nonneg f) norm_id_le)
+
+/-- A combination `∑ i ∈ s, c i • A i` of operators of norm at most `C`, with coefficients whose
+norms sum to one (for instance a convex combination), plus the rank-one maps `x ↦ a i x • w i`, has
+norm at most `C + ∑ i ∈ s, ‖a i‖ * ‖w i‖`. -/
+theorem norm_sum_smul_add_smulRight_le {ι : Type*} {s : Finset ι} {c : ι → 𝕜} {A : ι → E →L[𝕜] F}
+    {C : ℝ} (hc : ∑ i ∈ s, ‖c i‖ = 1) (hA : ∀ i ∈ s, ‖A i‖ ≤ C) (a : ι → E →L[𝕜] 𝕜') (w : ι → F) :
+    ‖∑ i ∈ s, (c i • A i + (a i).smulRight (w i))‖ ≤ C + ∑ i ∈ s, ‖a i‖ * ‖w i‖ := by
+  calc _ ≤ ∑ i ∈ s, (‖c i‖ * C + ‖a i‖ * ‖w i‖) := norm_sum_le_of_le _ fun i hi ↦
+        norm_add_le_of_le ((norm_smul_le _ _).trans
+          (mul_le_mul_of_nonneg_left (hA i hi) (norm_nonneg _))) (norm_smulRight_le _ _)
+    _ = C + ∑ i ∈ s, ‖a i‖ * ‖w i‖ := by
+        rw [Finset.sum_add_distrib, ← Finset.sum_mul, hc, one_mul]
 
 end SmulRight
 

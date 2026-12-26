@@ -41,7 +41,8 @@ action on a finite extension, and its behaviour under a field embedding.
 * `TauCeti.unitFiltration`: the unit filtration `U(K,i)` of a nonarchimedean local field, as a
   subgroup of `Kˣ`.
 * `TauCeti.unitFiltrationZeroEquivIntegerUnits`: the depth-zero step `U(K,0)` is the unit group
-  of `𝒪[K]`.
+  of `𝒪[K]`; `TauCeti.unitFiltrationZeroContinuousMulEquivIntegerUnits` is the same identification
+  as a topological isomorphism.
 * `TauCeti.unitFiltrationToIntegerUnits`: a unit of `K` lying in `U(K,i)`, read as a unit of
   `𝒪[K]`.
 * `TauCeti.unitFiltrationEquivInteger` and `TauCeti.unitFiltrationGradedEquivInteger`: the
@@ -144,6 +145,11 @@ theorem mem_unitFiltration_zero (x : Kˣ) :
     have hu : IsUnit (⟨(x : K), hx'⟩ : 𝒪[K]) :=
       (Valuation.integer.integers (valuation K)).isUnit_of_one' hx
     exact ⟨hu.unit, by simp, by rw [hu.unit_spec]⟩
+
+/-- Every unit of `𝒪[K]` lies in the depth-zero step of the unit filtration. -/
+theorem unitsMap_algebraMap_mem_unitFiltration_zero (u : 𝒪[K]ˣ) :
+    Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) u ∈ unitFiltration K 0 :=
+  (mem_unitFiltration_zero _).2 ((Valuation.integer.integers (valuation K)).valuation_unit u)
 
 /-- The depth-zero step of the unit filtration is Mathlib's unit group of the valuation subring
 of `K`. -/
@@ -282,6 +288,32 @@ theorem coe_unitFiltrationZeroEquivIntegerUnits (x : unitFiltration K 0) :
 @[simp]
 theorem coe_unitFiltrationZeroEquivIntegerUnits_symm (u : 𝒪[K]ˣ) :
     (((unitFiltrationZeroEquivIntegerUnits.symm u : unitFiltration K 0) : Kˣ) : K) =
+      ((u : 𝒪[K]) : K) := (rfl)
+
+/-- The identification `TauCeti.unitFiltrationZeroEquivIntegerUnits` of `U(K,0)` with `𝒪[K]ˣ`, as
+an isomorphism of topological groups, for the topologies of the unit groups `Kˣ` and `𝒪[K]ˣ`. -/
+def unitFiltrationZeroContinuousMulEquivIntegerUnits : unitFiltration K 0 ≃ₜ* 𝒪[K]ˣ :=
+  have h : Continuous (unitFiltrationZeroEquivIntegerUnits (K := K)).symm := by
+    apply continuous_induced_rng.mpr
+    apply Units.isEmbedding_val₀.continuous_iff.mpr
+    simpa only [Function.comp_def, coe_unitFiltrationZeroEquivIntegerUnits_symm] using
+      (continuous_subtypeVal.comp (Units.continuous_val (M := 𝒪[K])))
+  { unitFiltrationZeroEquivIntegerUnits with
+    continuous_toFun := h.continuous_symm_of_equiv_compact_to_t2
+      (f := unitFiltrationZeroEquivIntegerUnits.symm.toEquiv)
+    continuous_invFun := h }
+
+/-- The topological identification of `U(K,0)` with `𝒪[K]ˣ` does not move the underlying element
+of `K`. -/
+@[simp]
+theorem coe_unitFiltrationZeroContinuousMulEquivIntegerUnits (x : unitFiltration K 0) :
+    ((unitFiltrationZeroContinuousMulEquivIntegerUnits x : 𝒪[K]ˣ) : K) = ((x : Kˣ) : K) := (rfl)
+
+/-- The inverse topological identification of `𝒪[K]ˣ` with `U(K,0)` does not move the underlying
+element of `K`. -/
+@[simp]
+theorem coe_unitFiltrationZeroContinuousMulEquivIntegerUnits_symm (u : 𝒪[K]ˣ) :
+    (((unitFiltrationZeroContinuousMulEquivIntegerUnits.symm u : unitFiltration K 0) : Kˣ) : K) =
       ((u : 𝒪[K]) : K) := (rfl)
 
 /-- Every step of the unit filtration consists of units of `𝒪[K]`; this is the resulting

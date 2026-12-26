@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Basic
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Candidate
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Coefficient
 
 /-!
@@ -14,7 +14,10 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Coeff
 The forty-eight roots of the pinned F₄ datum, given by the positive coefficient table and its
 negative in the Bourbaki-numbered simple-root basis, compute the adjoint profile of any integral
 labelled F₄ diagram. Among diagrams labelled by `0`, `1`, `2`, the profile determines the diagram,
-without imposing the necessary inequalities on the graded multiplicities of a triple.
+without imposing the necessary inequalities on the graded multiplicities of a triple. In
+particular it is injective on the candidate characteristics
+(`TauCeti.DynkinType.candidateCharacteristics`), among which is the principal labelling
+`(2, 2, 2, 2)`.
 
 The profile formula and separation proof follow the G₂ formalizations
 `adjointRootProfile_G2_apply` and `adjointRootProfile_G2_injective`.
@@ -50,5 +53,20 @@ theorem adjointRootProfile_F4_injective (ht : F4.Valid) :
       f4SignedCoefficients_apply, f4RootCoefficients_apply]
     decide
   exact Function.Injective.of_comp (f := fun p : ℤ →₀ ℕ ↦ fun m : Fin 9 ↦ p (m : ℤ)) hi
+
+/-- In F₄ the adjoint root profile is injective on the candidate characteristics. -/
+theorem adjointRootProfile_F4_injOn_candidateCharacteristics (ht : F4.Valid) :
+    Set.InjOn (fun a : Fin 4 → Fin 3 ↦ F4.adjointRootProfile ht (fun i ↦ (a i : ℤ)))
+      (F4.candidateCharacteristics ht) :=
+  (adjointRootProfile_F4_injective ht).injOn
+
+/-- The principal labelling `(2, 2, 2, 2)` is a candidate characteristic of F₄. -/
+theorem two_mem_candidateCharacteristics_F4 (ht : F4.Valid) :
+    2 ∈ F4.candidateCharacteristics ht := by
+  refine (mem_candidateCharacteristics_iff_of_le F4 ht (simpleRootCoefficients_F4_le ht)
+    (B := 22) (by decide)).2 ⟨fun _ ↦ rfl, ?_⟩
+  simp +instances only [adjointRootProfile_F4_apply, rank, f4SignedCoefficients_apply,
+    f4RootCoefficients_apply]
+  decide
 
 end TauCeti.DynkinType

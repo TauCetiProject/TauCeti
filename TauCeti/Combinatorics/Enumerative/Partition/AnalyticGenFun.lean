@@ -230,7 +230,7 @@ theorem norm_partitionGenFun_exp_neg_le (t : ℝ) :
   rw [partitionGenFun_eq_exp_tsum hq]
   refine (Complex.norm_exp_le_exp_norm _).trans
     (exp_le_exp.2 (tsum_of_norm_bounded hzeta fun k ↦ ?_))
-  refine (norm_pow_div_mul_one_sub_pow_le hq k).trans ?_
+  refine (norm_pow_div_mul_one_sub_pow_le hq k (k + 1)).trans ?_
   -- With `a = (k + 1) t`, the term is `(a / (exp a - 1)) / ((k + 1)² t)` and `a ≤ exp a - 1`.
   set a : ℝ := (k + 1) * t with ha
   have hpow : exp (-t) ^ (k + 1) = exp (-a) := by
