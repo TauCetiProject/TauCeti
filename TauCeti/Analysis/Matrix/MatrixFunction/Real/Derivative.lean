@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.MatrixFunction.RealSpectrum
+public import TauCeti.Analysis.Matrix.MatrixFunction.Real.Spectrum
 import Mathlib.Analysis.Normed.Operator.Mul
 import TauCeti.LinearAlgebra.Matrix.Block.Spectrum
 
