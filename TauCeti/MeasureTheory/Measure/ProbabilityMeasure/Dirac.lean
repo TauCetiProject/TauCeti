@@ -19,6 +19,8 @@ mass.
 
 * `MeasureTheory.diracProba_toMeasure`: the underlying measure of `diracProba x` is
   `Measure.dirac x`.
+* `MeasureTheory.Measure.toProbabilityMeasure_dirac`: the probability measure bundling
+  `Measure.dirac x` is `diracProba x`.
 * `MeasureTheory.diracProba_apply'`: the mass of a measurable set under a point mass.
 * `MeasureTheory.ProbabilityMeasure.map_diracProba`: the push-forward of a point mass is the
   point mass at the image point.
@@ -41,6 +43,11 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 @[simp]
 theorem diracProba_toMeasure (x : X) :
     (diracProba x : Measure X) = Measure.dirac x := (rfl)
+
+/-- Bundling `Measure.dirac x` as a probability measure gives `diracProba x`. -/
+@[simp]
+theorem Measure.toProbabilityMeasure_dirac (x : X) :
+    (Measure.dirac x).toProbabilityMeasure = diracProba x := (rfl)
 
 /-- The point mass at `x` gives a measurable set `A` mass `1` if `x ∈ A`, and `0` otherwise. -/
 @[simp]
