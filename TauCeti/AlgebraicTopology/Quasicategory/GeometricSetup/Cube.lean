@@ -17,7 +17,7 @@ exactly when the diagonal square is. Applied to a Cartesian natural transformati
 this transfers preservation of pullbacks from one functor to the other.
 -/
 
-public section
+@[expose] public section
 
 universe u
 
