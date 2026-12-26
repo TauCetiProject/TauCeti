@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.IsolatedCount
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Approximation.Poisson.SizeBias
+import TauCeti.Probability.Approximation.Poisson.Zero
 import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
@@ -86,11 +86,9 @@ theorem abs_binomialRandom_real_forall_not_isIsolated_sub_exp_le {lam : ℝ≥0}
     |G(V, p).real {G | ∀ v, ¬ G.IsIsolated v} - Real.exp (-lam)| ≤
       (1 - Real.exp (-lam)) * ((1 - p : ℝ) ^ (Fintype.card V - 1) +
         ((Fintype.card V : ℝ) - 1) * p * (1 - p) ^ (Fintype.card V - 2)) := by
-  have h := abs_measureReal_sub_le_tvDist_div_two
-    (μ := G(V, p).map isolatedCount) (ν := poissonMeasure lam) (by simp) {0}
-  rw [map_measureReal_apply (measurable_of_finite _) (measurableSet_singleton 0),
-    poissonMeasure_real_singleton_zero] at h
-  simp only [Set.preimage, Set.mem_singleton_iff, isolatedCount_eq_zero_iff] at h
+  have h := abs_measureReal_eq_zero_sub_exp_le_tvDist_div_two (P := G(V, p)) (W := isolatedCount)
+    (measurable_of_finite _).aemeasurable lam
+  simp only [isolatedCount_eq_zero_iff] at h
   refine h.trans ?_
   linarith [tvDist_isolatedCount_le p hlam]
 
