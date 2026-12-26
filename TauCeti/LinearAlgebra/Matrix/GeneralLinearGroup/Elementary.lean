@@ -533,6 +533,14 @@ theorem extendGL_trans (e' : m ↪ p) :
   ext u : 1
   simp
 
+/-- Conjugating the extension by the identity along `e` by the permutation matrix of `σ` gives the
+extension by the identity along `e` followed by `σ`. -/
+theorem permutationGL_mul_extendGL_mul_inv (σ : Equiv.Perm m) (u : GL n A) :
+    permutationGL σ * e.extendGL A u * (permutationGL σ)⁻¹ =
+      (e.trans σ.toEmbedding).extendGL A u := by
+  rw [permutationGL_mul_mul_inv, extendGL_trans, extendGL_toEmbedding, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom]
+
 /-- Extension by the identity commutes with applying a ring homomorphism to the entries of an
 invertible matrix. -/
 theorem extendGL_map {B : Type*} [Ring B] (f : A →+* B) (u : GL n A) :

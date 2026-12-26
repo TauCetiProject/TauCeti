@@ -243,9 +243,8 @@ last one to the first, conjugates the stabilization `diag(g, 1)` to the lower in
 theorem permutationGL_finRotate_mul_stabilizeGL (g : GL (Fin n) A) :
     permutationGL (finRotate (n + 1)) * stabilizeGL A (Nat.le_succ n) g =
       (Fin.succEmb n).extendGL A g * permutationGL (finRotate (n + 1)) := by
-  rw [← mul_inv_eq_iff_eq_mul, permutationGL_mul_mul_inv, ← Function.Embedding.extendGL_castLEEmb]
-  rw [← MulEquiv.coe_toMonoidHom, ← Function.Embedding.extendGL_toEmbedding,
-    Function.Embedding.extendGL_extendGL]
+  rw [← mul_inv_eq_iff_eq_mul, ← Function.Embedding.extendGL_castLEEmb,
+    Function.Embedding.permutationGL_mul_extendGL_mul_inv]
   congr 2
   ext i
   simp only [Function.Embedding.trans_apply, Equiv.coe_toEmbedding]
