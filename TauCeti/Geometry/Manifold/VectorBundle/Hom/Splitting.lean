@@ -39,7 +39,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold I ∞ B]
   [T2Space B] [SigmaCompactSpace B]
   {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-  [CompleteSpace G] {n : ℕ∞}
+  {n : ℕ∞}
   {E W : B → Type*}
   [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [∀ x, TopologicalSpace (E x)]
   [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
@@ -51,7 +51,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
   [ContMDiffVectorBundle n G W I]
 
 /-- A smooth family of fibrewise split surjections admits a smooth family of right inverses. -/
-theorem ContMDiff.exists_contMDiff_clm_bundle_rightInverse
+theorem ContMDiff.exists_contMDiff_clm_bundle_rightInverse [CompleteSpace G]
     {p : ∀ x, E x →L[ℝ] W x}
     (hp : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ E x →L[ℝ] W x) x (p x)))
@@ -119,6 +119,7 @@ structure BundleShortExact (n : WithTop ℕ∞) (i : ∀ x, E x →L[ℝ] W x) (
   /-- The second map is surjective in every fibre. -/
   surjective : ∀ x, Function.Surjective (p x)
 
+omit [ContMDiffVectorBundle n F E I] in
 /-- **Smooth splittings of short exact sequences.** A short exact sequence `0 → E → W → X → 0` of
 smooth vector bundles of finite rank over a manifold, with smooth maps `i` and `p`, splits
 smoothly: there are smooth fibrewise linear maps `r : W → E` and `s : X → W` with `r i = 1`,
@@ -140,7 +141,7 @@ theorem BundleShortExact.exists_splitting [FiniteDimensional ℝ F] [FiniteDimen
   have (x : B) : T2Space (X x) := FiberBundle.t2Space H X x
   obtain ⟨s, hs, hps⟩ := hS.contMDiff_right.exists_contMDiff_clm_bundle_rightInverse fun x ↦
     HasRightInverse.of_surjective_of_finiteDimensional (hS.surjective x)
-  have := FiniteDimensional.complete ℝ F
+  have := FiniteDimensional.completeSpace ℝ F
   have hps' (x : B) (v : X x) : p x (s x v) = v := DFunLike.congr_fun (hps x) v
   have hi (x : B) : (i x).HasLeftInverse :=
     HasLeftInverse.of_injective_of_finiteDimensional (hS.injective x)
@@ -149,7 +150,8 @@ theorem BundleShortExact.exists_splitting [FiniteDimensional ℝ F] [FiniteDimen
     (hi x).leftInverse.comp (ContinuousLinearMap.id ℝ (W x) - (s x).comp (p x))
   have hir (x : B) (w : W x) : i x (r x w) = w - s x (p x w) := by
     obtain ⟨v, hv⟩ := (hS.exact x (w - s x (p x w))).1 (by rw [map_sub, hps', sub_self])
-    simp [r, ← hv, (hi x).leftInverse_leftInverse v]
+    simp only [r, ContinuousLinearMap.comp_apply, sub_apply, ContinuousLinearMap.id_apply, ← hv,
+      (hi x).leftInverse_leftInverse v]
   refine ⟨r, s, fun x ↦ ?_, hs, fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_, hps,
     fun x ↦ ContinuousLinearMap.ext fun w ↦ by simp [hir]⟩
   · refine (hS.contMDiff_left x).of_clm_bundle_comp (((contMDiff_id_endomorphism x).sub_section
