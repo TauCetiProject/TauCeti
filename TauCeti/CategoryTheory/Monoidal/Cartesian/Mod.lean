@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 
 /-!
@@ -23,6 +24,9 @@ It is used to equip a scheme representing a torsor sheaf under a group scheme wi
 For the regular action of `M` on itself, morphisms into `M` act by multiplication
 (`TauCeti.ModObj.regular_smul_eq_mul`), and an equivariant morphism `q` out of `M` satisfies
 `g • q(1) = q(g)` (`TauCeti.ModObj.smul_toUnit_comp_one_comp`).
+
+If `M` acts on each object of a family `Y` that has a product, then `M` acts on `∏ᶜ Y` in each
+factor (`TauCeti.ModObj.pi`), and the projections are equivariant (`TauCeti.ModObj.isModHom_pi_π`).
 -/
 
 public section
@@ -113,5 +117,37 @@ lemma smul_toUnit_comp_one_comp {Y : C} [ModObj M Y] (q : M ⟶ Y) [IsModHom M q
   rw [← Category.assoc, ← Hom.one_def, ← IsModHom.map_smul, regular_smul_eq_mul, _root_.mul_one]
 
 end Regular
+
+section Pi
+
+open Limits
+
+variable {I : Type w} (Y : I → C) [HasProduct Y] [∀ i, ModObj M (Y i)]
+
+/-- A monoid object that acts on each factor acts on the product. This is a definition and not an
+instance, because a product can have another action. -/
+@[instance_reducible]
+noncomputable def pi : ModObj M (∏ᶜ Y) where
+  smul := Pi.lift fun i ↦ M ◁ Pi.π Y i ≫ γ[M, Y i]
+  one_smul := by
+    refine Pi.hom_ext _ _ fun i ↦ ?_
+    have := ModObj.one_smul (M := M) (X := Y i)
+    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionUnitIso] at this ⊢
+    rw [Category.assoc, Pi.lift_comp_π, ← whisker_exchange_assoc, this, leftUnitor_naturality]
+  mul_smul := by
+    refine Pi.hom_ext _ _ fun i ↦ ?_
+    have := ModObj.mul_smul (M := M) (X := Y i)
+    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
+      selfLeftAction_actionAssocIso] at this ⊢
+    simp only [Category.assoc, Pi.lift_comp_π]
+    rw [← whisker_exchange_assoc, this, ← MonoidalCategory.whiskerLeft_comp_assoc, Pi.lift_comp_π]
+    simp
+
+/-- The projections of a product are equivariant for the action in each factor. -/
+theorem isModHom_pi_π (i : I) : letI := pi (M := M) Y; IsModHom M (Pi.π Y i) :=
+  letI := pi (M := M) Y
+  ⟨Pi.lift_comp_π _ _⟩
+
+end Pi
 
 end TauCeti.ModObj
