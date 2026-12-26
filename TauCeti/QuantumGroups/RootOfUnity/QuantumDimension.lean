@@ -27,7 +27,8 @@ not. For `λ` in the fundamental alcove and `q` a root of unity of suitable orde
 `d_λ(q)` are the quantum dimensions of the simple objects of the semisimplified category of
 tilting modules over the quantum group (Sawin). For other `λ`, `d_λ(q)` is `±d_{λ'}(q)` for a
 weight `λ'` in the alcove, or `0` when `λ` lies on a wall for the dot action of the affine Weyl
-group; neither fact is proved here.
+group. That `d_λ(q)` is alternating for this action and vanishes on the walls is proved, when `ρ`
+lies on no wall, in `TauCeti/QuantumGroups/RootOfUnity/QuantumDimension/AffineWeyl.lean`.
 
 The **quantum Weyl dimension formula** computes it as a product over the positive roots:
 
