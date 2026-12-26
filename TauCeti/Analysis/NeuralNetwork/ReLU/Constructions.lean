@@ -27,7 +27,8 @@ This file assembles new ReLU networks from given ones, keeping track of depth an
   affine map of the second, so the widths are those of the first network without its output
   layer followed by those of the second without its input layer. The special cases with an
   affine map on either side keep the depth (`ReLUNetRealizes.comp_affine`,
-  `ReLUNetRealizes.affine_comp`).
+  `ReLUNetRealizes.affine_comp`). A block of depth `2` with hidden width `w` on top of a network
+  with hidden widths `w` adds one hidden layer of width `w` (`ReLUNetRealizes.comp_block`).
 * Parallel sums: two networks of the same depth run side by side with added widths, on separate
   inputs (`ReLUNetRealizes.parallel`) or, at depth at least `1`, on a shared one
   (`ReLUNetRealizes.append`).
@@ -198,6 +199,28 @@ theorem ReLUNetRealizes.comp {L₁ M k : ℕ} {d₁ : Fin (L₁ + 1) → ℕ} {d
         rw [← Fin.tail_init_eq_init_tail, ← hin]
         exact (Fin.cons_self_tail _).symm
       simp [hinit, Fin.append_cons]
+
+/-- A block of depth `2` with widths `![c, w, b]` on top of a network of depth `L + 1` with input
+width `a`, hidden widths `w` and output width `c` gives a network of depth `L + 2` with input
+width `a`, hidden widths `w` and output width `b`. -/
+theorem ReLUNetRealizes.comp_block {a b c w : ℕ} {g : (Fin n → ℝ) → Fin c → ℝ}
+    {h : (Fin c → ℝ) → Fin m → ℝ} (hh : ReLUNetRealizes ![c, w, b] h)
+    (hg : ReLUNetRealizes
+      (fun i : Fin (L + 2) => if i = 0 then a else if i = Fin.last (L + 1) then c else w) g) :
+    ReLUNetRealizes
+      (fun i : Fin (L + 3) => if i = 0 then a else if i = Fin.last (L + 2) then b else w)
+      (h ∘ g) := by
+  refine (hh.comp hg (by omega)).congr_widths rfl fun i => ?_
+  obtain ⟨j, rfl⟩ | ⟨j, rfl⟩ : (∃ j : Fin (L + 1), i = Fin.castAdd 2 j) ∨
+      ∃ j : Fin 2, i = Fin.natAdd (L + 1) j :=
+    Fin.addCases (m := L + 1) (n := 2) (fun j => .inl ⟨j, rfl⟩) (fun j => .inr ⟨j, rfl⟩) i
+  · rw [Fin.append_left]
+    simp only [Fin.init, Fin.ext_iff, Fin.val_cast, Fin.val_castAdd, Fin.val_castSucc,
+      Fin.val_zero, Fin.val_last]
+    have := j.isLt
+    split_ifs <;> omega
+  · rw [Fin.append_right]
+    fin_cases j <;> simp [Fin.ext_iff, Fin.tail]
 
 /-! ### Affine maps and depth padding -/
 
