@@ -41,7 +41,9 @@ the Riesz operator of `k`. The **unitarization** of `φ` is `φ ∘ T`
   `φ` to that of its composite with `φ` (`TauCeti.SymplecticForm.unitarization_comp`).
 
 Two unitary frames onto the same space differ by a unitary automorphism of `G`
-(`TauCeti.SymplecticForm.inner_symm_apply_symm_apply_of_unitary`).
+(`TauCeti.SymplecticForm.inner_symm_apply_symm_apply_of_unitary`), and this only needs the frames
+to be complex linear for the same map and to carry `Im ⟪·, ·⟫` to the same form
+(`TauCeti.exists_unitary_frame_change`).
 
 The construction involves no choices, and `T` depends continuously on `k`
 (`ContinuousLinearMap.continuousOn_metricChangeTransport`). So a continuous family of
@@ -213,3 +215,40 @@ theorem inner_symm_apply_symm_apply_of_unitary {ψ₁ : G →ₗ[ℝ] V} {ψ₂ 
   · rw [← hψ₂', LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, hψ₁']
 
 end TauCeti.SymplecticForm
+
+namespace TauCeti
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+  {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+
+/-- **Two unitary frames differ by a unitary automorphism.** If `φ` and `ψ` are real-linear
+isomorphisms `G ≃ V`, both carrying multiplication by `i` to the same map `K` of `V` and the
+standard symplectic form `Im ⟪·, ·⟫` of `G` to the same form `ω` on `V`, then `φ = ψ ∘ k` for a
+unitary automorphism `k` of `G`. Here `K` and `ω` are arbitrary functions, with no linearity or
+other structure assumed. -/
+theorem exists_unitary_frame_change {ω : V → V → ℝ} {K : V → V} {φ ψ : G ≃ₗ[ℝ] V}
+    (hφK : ∀ v, φ (Complex.I • v) = K (φ v)) (hψK : ∀ v, ψ (Complex.I • v) = K (ψ v))
+    (hφω : ∀ v w, ω (φ v) (φ w) = (inner ℂ v w).im)
+    (hψω : ∀ v w, ω (ψ v) (ψ w) = (inner ℂ v w).im) :
+    ∃ k : G ≃ₗᵢ[ℂ] G, ∀ v, φ v = ψ (k v) := by
+  have hcomm (v : G) : φ.trans ψ.symm (Complex.I • v) = Complex.I • φ.trans ψ.symm v := by
+    apply ψ.injective
+    rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, hψK, ψ.apply_symm_apply,
+      ψ.apply_symm_apply, hφK]
+  let k : G ≃ₗ[ℂ] G := .ofBijective ((φ.trans ψ.symm).toLinearMap.complexOfMapISmul hcomm)
+    (by simpa only [LinearMap.coe_complexOfMapISmul, LinearEquiv.coe_toLinearMap]
+      using (φ.trans ψ.symm).bijective)
+  have hk (v : G) : k v = ψ.symm (φ v) := by
+    simp only [k, LinearEquiv.ofBijective_apply, LinearMap.coe_complexOfMapISmul,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
+  -- The imaginary part of `⟪k v, k w⟫` is read through `ω`, and its real part is the imaginary
+  -- part of `⟪k v, k (i w)⟫`, as `k` is complex linear.
+  have him (v w : G) : (inner ℂ (k v) (k w)).im = (inner ℂ v w).im := by
+    rw [← hψω, hk, hk, ψ.apply_symm_apply, ψ.apply_symm_apply, hφω]
+  refine ⟨k.isometryOfInner fun v w ↦ Complex.ext ?_ (him v w), fun v ↦ ?_⟩
+  · have hre (a b : G) : (inner ℂ a b).re = (inner ℂ a (Complex.I • b)).im := by
+      rw [inner_smul_right, Complex.I_mul_im]
+    rw [hre, ← map_smul, him, hre]
+  · rw [LinearEquiv.coe_isometryOfInner, hk, ψ.apply_symm_apply]
+
+end TauCeti
