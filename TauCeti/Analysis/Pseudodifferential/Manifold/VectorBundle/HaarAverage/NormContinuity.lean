@@ -207,8 +207,6 @@ theorem sectionChartSobolevExtension_mem_continuousVectors_linHom
   rw [hQ g (σ g⁻¹ v) v fun x ↦ by rw [← hσΦ, σ.self_inv_apply], ← hτΨ]
   rfl
 
-variable [IsTopologicalGroup G]
-
 /-- **Conjugation is norm continuous on limits of classical operators.** For smooth isometric
 actions of a compact Lie group `G` as in
 `TauCeti.sectionChartSobolevExtension_mem_continuousVectors_linHom`, let
@@ -221,8 +219,9 @@ theorem closure_sectionChartSobolevExtension_subset_continuousVectors_linHom (hq
           m : Set (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
             Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯))) ⊆
       (linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
-        (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q)).continuousVectors :=
-  closure_minimal (image_subset_iff.2 fun _ hP ↦
+        (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q)).continuousVectors := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
+  exact closure_minimal (image_subset_iff.2 fun _ hP ↦
       sectionChartSobolevExtension_mem_continuousVectors_linHom hψ hρψ hφ hχφ hΦ hΨ hσΦ hτΨ hσ hτ
         hP hq)
     (isClosed_continuousVectors_linHom
@@ -248,7 +247,7 @@ compact Lie group `G` as in `TauCeti.sectionChartSobolevExtension_mem_continuous
 average, `ℓ (Q u x) = ∫ ℓ (τ g (P (σ g⁻¹ u)) x) dν(g)` for every continuous linear functional `ℓ` on
 `F_x`. For `q ≤ s - m`, the extension of `Q` is the Bochner integral `∫ τ g ∘ P ∘ σ g⁻¹ dν(g)` in
 the Banach space of bounded operators `H^s(M; E) → H^q(M; F)`. -/
-theorem sectionChartSobolevExtension_eq_integral_linHom
+theorem sectionChartSobolevExtension_eq_integral_linHom [IsTopologicalGroup G]
     {P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPQ : ∀ u x (ℓ : F x →L[ℂ] ℂ), ℓ (Q u x) = ∫ g, ℓ (τ g (P (σ g⁻¹ u)) x) ∂haarProb G)
@@ -269,7 +268,7 @@ omit [MeasurableSpace G] [BorelSpace G]
 /-- A classical operator has a Haar average, which is an equivariant classical operator. -/
 private theorem exists_average
     {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    [CompactSpace M] [MeasurableSpace G] [BorelSpace G]
+    [CompactSpace M] [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     ∃ Q ∈ sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
       m, (∀ g u, Q (σ g u) = τ g (Q u)) ∧
@@ -306,6 +305,7 @@ theorem closure_sectionChartSobolevExtension_inter_intertwining (hq : q ≤ s - 
     closure ((fun P ↦ sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q) ''
       {P | P ∈ sectionClassicalPseudodifferentialOperators m ∧ ∀ g u, P (σ g u) = τ g (P u)}) := by
   borelize G
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
   have hσG := contMDiff_totalSpaceMk_representation_apply hΦ hσΦ
   have hτG := contMDiff_totalSpaceMk_representation_apply hΨ hτΨ
