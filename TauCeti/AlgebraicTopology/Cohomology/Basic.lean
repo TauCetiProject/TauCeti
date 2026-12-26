@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import TauCeti.Algebra.Category.ModuleCat.RatAddCircle
 public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
 
 /-!
 # Singular cochains and singular cohomology
@@ -131,6 +133,23 @@ lemma singularCochainComplexMap_f_apply {X Y : TopCat.{w}} (f : X ⟶ Y) (n : �
     (singularCochainComplexMap (R := R) (k := k) (M := M) f).f n g =
       (SSet.chainComplexMap (toSSet.map f) R).f n ≫ g :=
   SSet.cochainComplexMap_f_apply _ n g
+
+/-- Singular chains of a monomorphism split degreewise, before applying the Yoneda functor. -/
+theorem isSplitMono_singularChainMap_f {D : Type u} [Category.{v} D] [HasCoproducts.{w} D]
+    [Preadditive D] (A : D) {X Y : TopCat.{w}} (f : X ⟶ Y) [Mono f] (i : ℕ) :
+    IsSplitMono ((SSet.chainComplexMap (toSSet.map f) A).f i) := by
+  have : Mono (toSSet.map f) := Functor.map_mono _ _
+  exact inferInstanceAs
+    (IsSplitMono ((SSet.chainComplexMap (SSetPair.of (toSSet.map f)).hom A).f i))
+
+/-- Singular cochains extend along a monomorphism of spaces in each degree. -/
+theorem singularCochainComplexMap_f_surjective {X Y : TopCat.{w}} (f : X ⟶ Y) [Mono f]
+    (i : ℕ) :
+    Function.Surjective ((singularCochainComplexMap (R := R) (k := k) (M := M) f).f i) := by
+  have := isSplitMono_singularChainMap_f R f i
+  intro g
+  refine ⟨retraction ((SSet.chainComplexMap (toSSet.map f) R).f i) ≫ g, ?_⟩
+  rw [singularCochainComplexMap_f_apply, ← Category.assoc, IsSplitMono.id, Category.id_comp]
 
 @[simp]
 lemma singularCochainComplexMap_id (X : TopCat.{w}) :

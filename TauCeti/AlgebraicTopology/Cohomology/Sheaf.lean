@@ -296,11 +296,7 @@ theorem singularCochainPresheafComplex_X_map_surjective {U V : Opens X} (i : U â
     Function.Surjective (((X.singularCochainPresheafComplex R k M).X n).map i.op) := by
   let f := (Opens.toTopCat X).map i
   have : Mono f := (TopCat.mono_iff_injective f).2 (Set.inclusion_injective i.le)
-  have : Mono (TopCat.toSSet.map f) := Functor.map_mono _ _
-  -- Regard the monomorphism of simplicial sets as a pair and use its degreewise splitting.
-  have hs : IsSplitMono ((SSet.chainComplexMap (TopCat.toSSet.map f) R).f n) :=
-    inferInstanceAs (IsSplitMono
-      ((SSet.chainComplexMap (SSetPair.of (TopCat.toSSet.map f)).hom R).f n))
+  have := isSplitMono_singularChainMap_f R f n
   intro g
   let eU := X.singularCochainPresheafSectionEquiv R k M U n
   let eV := X.singularCochainPresheafSectionEquiv R k M V n
