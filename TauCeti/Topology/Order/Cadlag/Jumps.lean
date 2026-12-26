@@ -15,6 +15,7 @@ import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Data.Fin.Crossing
+import TauCeti.Data.Set.Finite
 import TauCeti.Topology.EMetricSpace.Truncated
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Sequences
@@ -36,7 +37,8 @@ facts that make the Skorokhod space of càdlàg paths workable.
   times at which the left value and the value of the path are at distance at least `ε`. Here the
   left value is the value at the predecessor if there is one, and the left limit otherwise.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
-  carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`;
+  carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`, so the jumps before `T`
+  are bounded (`IsCadlag.exists_forall_dist_leftLim_le`);
   `IsCadlag.finite_setOf_dist_leftLim_ge`: if `f` has a limit at infinity, only finitely many
   times in all carry a jump of size at least `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
@@ -168,6 +170,13 @@ theorem finite_setOf_dist_leftLim_gt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
   have hTt := hN n hNn
   rw [hn, WithTop.coe_lt_coe] at hTt
   exact not_le.2 hTt htT
+
+/-- Before any horizon `T`, the jumps of a càdlàg path are bounded. -/
+theorem exists_forall_dist_leftLim_le (hf : IsCadlag f) (T : X) :
+    ∃ C, ∀ t ≤ T, dist (f.leftLim t) (f t) ≤ C := by
+  obtain ⟨C, hC⟩ := Set.Finite.bddAbove_image_of_setOf_gt (p := (· ≤ T))
+    (f := fun t ↦ dist (f.leftLim t) (f t)) (hf.finite_setOf_dist_leftLim_gt one_pos T)
+  exact ⟨C, fun t ht ↦ hC ⟨t, ht, rfl⟩⟩
 
 /-- A càdlàg path with a limit at infinity has only finitely many jumps of size at least
 `ε > 0`. -/

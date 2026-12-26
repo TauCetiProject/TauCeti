@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Group.PartialSum
 import TauCeti.Analysis.Normed.Operator.Bilinear.SmallArgument
 import TauCeti.Analysis.QuadraticSums.Jumps
 import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.Order.Interval.Subdivision
 import TauCeti.Topology.Order.LeftRightLim
@@ -309,10 +310,7 @@ theorem tendsto_sum_apply_sub_of_boundedVariationOn [CompleteSpace G] (hf : IsCa
   refine isBoundedUnder_of ⟨(eVariationOn g (Icc a b)).toReal, fun k ↦ ?_⟩
   have hmem : MapsTo (u k) (Icc 0 (N k)) (Icc a b) :=
     mapsTo_Icc_of_subdivision (hu k) (h0 k) (hN k)
-  have hsum := ENNReal.toReal_mono hgv <| eVariationOn.sum_le_of_monotoneOn_Iic (f := g) (hu k)
-    fun i hi ↦ hmem ⟨i.zero_le, hi⟩
-  rw [ENNReal.toReal_sum fun _ _ ↦ edist_ne_top _ _] at hsum
-  simpa only [← dist_edist, dist_comm] using hsum
+  simpa only [dist_comm] using hgv.sum_dist_le (hu k) fun i hi ↦ hmem ⟨i.zero_le, hi⟩
 
 end Covariation
 
