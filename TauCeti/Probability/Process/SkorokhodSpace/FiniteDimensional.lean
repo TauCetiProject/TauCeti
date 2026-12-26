@@ -241,11 +241,9 @@ theorem tendstoInDistribution_of_isTight [PseudoEMetricSpace E] [SecondCountable
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S →
       TendstoInDistribution (fun i ω (t : J) ↦ X i ω t) L (fun ω (t : J) ↦ Z ω t) μ μ') :
     TendstoInDistribution X L Z μ μ' := by
-  have hfdd₁ (t : ℝ≥0) (ht : t ∈ S) := hfdd {t} (by simpa using ht)
-  have hX (i : ι) : AEMeasurable (X i) (μ i) := (aemeasurable_iff_eval_of_dense hS).2 fun t ht ↦
-    aemeasurable_pi_iff.1 ((hfdd₁ t ht).forall_aemeasurable i) ⟨t, by simp⟩
-  have hZ : AEMeasurable Z μ' := (aemeasurable_iff_eval_of_dense hS).2 fun t ht ↦
-    aemeasurable_pi_iff.1 (hfdd₁ t ht).aemeasurable_limit ⟨t, by simp⟩
+  have hX (i : ι) : AEMeasurable (X i) (μ i) :=
+    hS.cadlag_aemeasurable fun J hJ ↦ (hfdd J hJ).forall_aemeasurable i
+  have hZ : AEMeasurable Z μ' := hS.cadlag_aemeasurable fun J hJ ↦ (hfdd J hJ).aemeasurable_limit
   refine ⟨hX, hZ, tendsto_of_isTightMeasureSet htight hS fun J hJ ↦ ?_⟩
   have hJm := measurable_finsetRestrict_eval (E := E) J
   simpa only [Measure.toProbabilityMeasure_map_map hJm.aemeasurable (hX _),
