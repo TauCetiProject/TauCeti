@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 public import TauCeti.Topology.Algebra.Group.Profinite.Presentation.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Procyclic
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Ring.Card
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.Basic
 
@@ -357,12 +358,8 @@ private theorem toZMod_eq_zero_of_zpowHat_eq_one {τ : inertiaSubgroup K}
       (show y ∈ closedZpowers χ by rw [closedZpowers_def, hτ]; trivial)
     rw [← zpowHat_mul, mul_comm, zpowHat_mul, hχ, one_zpowHat]
   -- `n` is prime to the residue characteristic `p`, which divides `q`.
-  have hp : ringChar 𝓀[K] ∣ Nat.card 𝓀[K] := by
-    let _ := Fintype.ofFinite 𝓀[K]
-    rw [← CharP.cast_eq_zero_iff 𝓀[K] (ringChar 𝓀[K]), Nat.card_eq_fintype_card,
-      Nat.cast_card_eq_zero]
   let m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])} :=
-    ⟨n, n.ne_zero, hn.coprime_dvd_right hp⟩
+    ⟨n, n.ne_zero, hn.coprime_dvd_right (ringChar_dvd_natCard 𝓀[K])⟩
   -- A point whose level-`n` component is a primitive `n`-th root of unity `ζ`.
   have : NeZero (n : ℕ) := ⟨n.ne_zero⟩
   have : NeZero ((n : ℕ) : K) := ⟨natCast_ne_zero_of_isUnit

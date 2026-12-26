@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.LocalField.Tame.Presentation
 public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 public import TauCeti.RingTheory.Deformation.ContinuousLift
 
+import TauCeti.Algebra.Ring.Card
+
 /-!
 # Lifts trivial on wild inertia
 
@@ -46,12 +48,6 @@ variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
 
 section WildInertia
 
-/-- The residue characteristic of `K` is nonzero in every field in which `q` is. -/
-private theorem natCast_ringChar_ne_zero (hq : (Nat.card 𝓀[K] : k) ≠ 0) :
-    (ringChar 𝓀[K] : k) ≠ 0 :=
-  ne_zero_of_dvd_ne_zero hq <| Nat.cast_dvd_cast <|
-    ringChar.dvd (by rw [← nsmul_one, card_nsmul_eq_zero'])
-
 variable {ρ₀ : Field.absoluteGaloisGroup K →* GL n k} (hρ₀ : wildInertiaSubgroup K ≤ ρ₀.ker)
   (hq : (Nat.card 𝓀[K] : k) ≠ 0)
 include hρ₀ hq
@@ -60,15 +56,15 @@ include hρ₀ hq
 representation of `G_K` trivial on wild inertia is trivial on wild inertia. -/
 theorem Lift.wildInertiaSubgroup_le_ker {A : ArtinLocalAlg Λ k} (ρ : Lift ρ₀ A) :
     wildInertiaSubgroup K ≤ ρ.toMonoidHom.ker :=
-  ρ.le_ker_of_isProP (isProP_wildInertiaSubgroup K (ringChar 𝓀[K])) (natCast_ringChar_ne_zero hq)
-    hρ₀
+  ρ.le_ker_of_isProP (isProP_wildInertiaSubgroup K (ringChar 𝓀[K]))
+    (ne_zero_of_dvd_ne_zero hq (Nat.cast_dvd_cast (ringChar_dvd_natCard _))) hρ₀
 
 /-- If `q` is nonzero in `k`, every continuous lift of a residual representation of `G_K` trivial on
 wild inertia is trivial on wild inertia. -/
 theorem ContinuousLift.wildInertiaSubgroup_le_ker {A : CompleteLocalAlg Λ k}
     (ρ : ContinuousLift ρ₀ A) : wildInertiaSubgroup K ≤ ρ.toMonoidHom.ker :=
-  ρ.le_ker_of_isProP (isProP_wildInertiaSubgroup K (ringChar 𝓀[K])) (natCast_ringChar_ne_zero hq)
-    hρ₀
+  ρ.le_ker_of_isProP (isProP_wildInertiaSubgroup K (ringChar 𝓀[K]))
+    (ne_zero_of_dvd_ne_zero hq (Nat.cast_dvd_cast (ringChar_dvd_natCard _))) hρ₀
 
 end WildInertia
 
