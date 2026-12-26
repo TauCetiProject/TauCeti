@@ -79,6 +79,12 @@ def congr (e : V ≃ₛₗ[σ] W) : titsBuilding K V ≅ titsBuilding L W :=
   PartOrd.nerveFunctor.mapIso (PartOrd.Iso.mk (α := .of (ProperPart (Submodule K V)))
     (β := .of (ProperPart (Submodule L W))) (Submodule.orderIsoMapComap e).properPart)
 
+/-- The isomorphism of Tits buildings given by a semilinear equivalence `e` is the map of nerves
+induced by the monotone map sending a subspace to its image under `e`. -/
+lemma congr_hom (e : V ≃ₛₗ[σ] W) :
+    (congr e).hom = nerveMap (OrderHom.ofClass
+      (Submodule.orderIsoMapComap e).properPart).monotone.functor := (rfl)
+
 /-- The `i`-th subspace of the image of a flag under `titsBuilding.congr e` is the image under `e`
 of its `i`-th subspace. -/
 @[simp]
