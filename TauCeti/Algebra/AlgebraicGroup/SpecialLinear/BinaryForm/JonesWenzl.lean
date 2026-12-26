@@ -38,6 +38,14 @@ If `n !` is invertible in `R`, the Jones–Wenzl projection exists in the Temper
   property.
 * `TauCeti.SpecialLinear.exists_section_tensorPowToBinaryForms_jonesWenzl`: the binary forms of
   degree `n` are the image of the Jones–Wenzl projection.
+
+## References
+
+* H. Wenzl, *On sequences of projections*, C. R. Math. Rep. Acad. Sci. Canada 9 (1987), 5–9, for the
+  projections.
+* G. Kuperberg, *Spiders for rank 2 Lie algebras*, Comm. Math. Phys. 180 (1996), 109–151,
+  arXiv:q-alg/9712003, §2.2, for the symmetric powers of the standard representation of `sl₂` and
+  the projections, called clasps there, over a field of characteristic zero.
 -/
 
 public section
@@ -67,6 +75,13 @@ private noncomputable abbrev stdObj : FGComoduleCat.{u, u, u} R (coordinateHopfA
 private noncomputable abbrev powObj (n : ℕ) :
     FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) :=
   tensorPow (stdObj R) n
+
+/-- A morphism of representations is additive. The modules underlying objects are additive monoids
+by their structure. -/
+private theorem hom_apply_add {M N : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)}
+    (f : M ⟶ N) (x y : M) : f (x + y) = f x + f y := by
+  rw [← FGComoduleCat.hom_toLinearMap_apply, map_add, FGComoduleCat.hom_toLinearMap_apply,
+    FGComoduleCat.hom_toLinearMap_apply]
 
 /-! ### The iterated product -/
 
@@ -116,6 +131,7 @@ private theorem mulMor_surjective (n : ℕ) : Function.Surjective (mulMor R n) :
   have h2 : Function.Surjective (binaryFormsMulHom R 1 n) := binaryFormsMulHom_surjective
   have h3 : Function.Surjective (eqToHom (congrArg (formsObj R) (Nat.add_comm 1 n))) :=
     (ConcreteCategory.bijective_of_isIso _).2
+  -- A composite of morphisms is the composite of the functions (`ConcreteCategory.comp_apply`).
   exact h3.comp (h2.comp h1)
 
 private instance (n : ℕ) : Epi (mulMor R n) :=
@@ -160,9 +176,15 @@ theorem tensorPowToBinaryForms_surjective (n : ℕ) :
     exact (ConcreteCategory.bijective_of_isIso (unitIsoConstantForms R).hom).2
   | succ n ih =>
     have h : Function.Surjective (stdObj R ◁ tensorPowToBinaryForms R n) := by
+      have h' : Function.Surjective
+          (𝟙 (stdObj R) ⊗ₘ tensorPowToBinaryForms R n).hom.toLinearMap := by
+        rw [FGComoduleCat.tensorHom_toLinearMap]
+        exact TensorProduct.map_surjective Function.surjective_id ih
       rw [← id_tensorHom]
-      exact TensorProduct.map_surjective Function.surjective_id ih
+      -- A morphism is the same function as its linear map (`hom_toLinearMap_apply`).
+      exact h'
     rw [tensorPowToBinaryForms_succ]
+    -- A composite of morphisms is the composite of the functions (`ConcreteCategory.comp_apply`).
     exact (mulMor_surjective R n).comp h
 
 instance (n : ℕ) : Epi (tensorPowToBinaryForms R n) :=
@@ -175,6 +197,7 @@ private theorem tensorPowToBinaryForms_succ_tmul (n : ℕ) (v : Fin 2 → R) (x 
   exact congrArg _ (FGComoduleCat.tensorHom_tmul _ _ _ _)
 
 /-- The product of no linear forms is the constant. -/
+@[simp]
 theorem coe_tensorPowToBinaryForms_zero_apply (c : R) :
     ((tensorPowToBinaryForms R 0 c : binaryForms R 0) : MvPolynomial (Fin 2) R) =
       MvPolynomial.C c := by
@@ -182,6 +205,7 @@ theorem coe_tensorPowToBinaryForms_zero_apply (c : R) :
   exact coe_unitIsoConstantForms_hom_apply c
 
 /-- The product multiplies by the linear form of the first factor. -/
+@[simp]
 theorem coe_tensorPowToBinaryForms_succ_tmul (n : ℕ) (v : Fin 2 → R)
     (x : (tensorPow (FGComoduleCat.of (Fin 2 → R)) n :
       FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))) :
@@ -248,10 +272,32 @@ private theorem whiskerLeft_tensorPowToBinaryForms_tensorPowCup (n : ℕ) (x : p
       ((Pi.single i 1 : Fin 2 → R) ⊗ₜ[R] ((Pi.single j 1 : Fin 2 → R) ⊗ₜ[R] x)) =
         stdMul R n i j (tensorPowToBinaryForms R n x) := by
     rw [← id_tensorHom, FGComoduleCat.tensorHom_tmul, tensorPowToBinaryForms_succ_tmul]
+    -- By the definition of `stdMul`.
     rfl
   rw [← h, ← h]
-  exact (map_add (stdObj R ◁ tensorPowToBinaryForms R (n + 1)).hom.toLinearMap _ _).symm.trans
+  exact (hom_apply_add R (stdObj R ◁ tensorPowToBinaryForms R (n + 1)) _ _).symm.trans
     (congrArg _ (tensorPowCup_apply_add R n x))
+
+/-- A morphism kills the cup exactly when it identifies `e₀ ⊗ (e₁ p)` and `e₁ ⊗ (e₀ p)` for every
+form `p`. -/
+private theorem tensorPowCup_comp_eq_zero_iff (n : ℕ)
+    {W : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)}
+    (s : stdObj R ⊗ formsObj R (n + 1) ⟶ W) :
+    tensorPowCup (stdObj R) n ≫ stdObj R ◁ tensorPowToBinaryForms R (n + 1) ≫ s = 0 ↔
+      ∀ p, s (stdMul R n 0 1 p) = s (stdMul R n 1 0 p) := by
+  have key (x : powObj R n) :
+      s ((stdObj R ◁ tensorPowToBinaryForms R (n + 1)) (tensorPowCup (stdObj R) n x)) +
+          s (stdMul R n 0 1 (tensorPowToBinaryForms R n x)) =
+        s (stdMul R n 1 0 (tensorPowToBinaryForms R n x)) :=
+    (hom_apply_add R s _ _).symm.trans
+      (congrArg s (whiskerLeft_tensorPowToBinaryForms_tensorPowCup R n x))
+  refine ⟨fun hs p ↦ ?_, fun h ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := tensorPowToBinaryForms_surjective R n p
+    have h0 : s ((stdObj R ◁ tensorPowToBinaryForms R (n + 1)) (tensorPowCup (stdObj R) n x)) = 0 :=
+      (ConcreteCategory.congr_hom hs x).trans (FGComoduleCat.zero_apply x)
+    exact ((congrArg (· + _) h0).trans (zero_add _)).symm.trans (key x)
+  · let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup R
+    exact (add_eq_right.mp ((key x).trans (h _).symm)).trans (FGComoduleCat.zero_apply x).symm
 
 /-- Up to sign, multiplication by the determinant on `1 ⊗ p` is the image of the cup. -/
 private theorem binaryFormsDetMulHom_oneForm_tmul (n : ℕ) (p : binaryForms R n) :
@@ -280,7 +326,7 @@ private theorem binaryFormsDetMulHom_oneForm_tmul (n : ℕ) (p : binaryForms R n
       (congrArg₂ (· ⊗ₜ[R] ·) (Subcomodule.subtype_apply _ _) (Subcomodule.subtype_apply _ _))
   refine hi ?_
   refine (map_add (Comodule.Hom.tensorMap (Subcomodule.subtype (binaryForms R (0 + 1)))
-    (Subcomodule.subtype (binaryForms R (n + 1)))).toLinearMap _ _).trans ?_
+    (Subcomodule.subtype (binaryForms R (n + 1)))) _ _).trans ?_
   refine (congrArg₂ (· + ·) (tensorMap_subtype_binaryFormsDetMulHom_tmul _ _) (h 1 0)).trans ?_
   refine Eq.trans ?_ (h 0 1).symm
   simp [oneForm, TensorProduct.neg_tmul, TensorProduct.tmul_neg]
@@ -303,28 +349,20 @@ private theorem comp_binaryFormsDetMulHom_eq_zero (n : ℕ)
     (hs : tensorPowCup (stdObj R) n ≫ stdObj R ◁ tensorPowToBinaryForms R (n + 1) ≫ s = 0) :
     ((stdTensorIso R n).inv ≫ s).hom.toLinearMap ∘ₗ
       (binaryFormsDetMulHom R 0 n).toLinearMap = 0 := by
-  have hcup (p : binaryForms R n) : s (stdMul R n 0 1 p) = s (stdMul R n 1 0 p) := by
-    obtain ⟨x, rfl⟩ := tensorPowToBinaryForms_surjective R n p
-    have h0 : s ((stdObj R ◁ tensorPowToBinaryForms R (n + 1)) (tensorPowCup (stdObj R) n x)) = 0 :=
-      (ConcreteCategory.congr_hom hs x).trans (FGComoduleCat.zero_apply x)
-    refine Eq.trans ?_ (congrArg s (whiskerLeft_tensorPowToBinaryForms_tensorPowCup R n x))
-    exact ((congrArg (· + _) h0).trans (zero_add _)).symm.trans
-      (map_add s.hom.toLinearMap _ _).symm
   refine TensorProduct.ext' fun c p ↦ ?_
   obtain ⟨a, rfl⟩ := exists_smul_oneForm R c
-  rw [← TensorProduct.smul_tmul', map_smul]
-  have h1 : ((stdTensorIso R n).inv ≫ s).hom.toLinearMap
-      (binaryFormsDetMulHom R 0 n (oneForm R ⊗ₜ[R] p)) = 0 := by
-    have h2 := congrArg ((stdTensorIso R n).inv ≫ s).hom.toLinearMap
-      (binaryFormsDetMulHom_oneForm_tmul R n p)
+  have h1 : ((stdTensorIso R n).inv ≫ s) (binaryFormsDetMulHom R 0 n (oneForm R ⊗ₜ[R] p)) = 0 := by
     have h3 (t : (stdObj R ⊗ formsObj R (n + 1) :
         FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))) :
-        ((stdTensorIso R n).inv ≫ s).hom.toLinearMap ((stdTensorIso R n).hom t) = s t :=
+        ((stdTensorIso R n).inv ≫ s) ((stdTensorIso R n).hom t) = s t :=
       congrArg s (stdTensorIso_inv_hom_apply R n t)
     let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup R
-    refine add_eq_right.mp
-      ((map_add ((stdTensorIso R n).inv ≫ s).hom.toLinearMap _ _).symm.trans (h2.trans ?_))
-    exact (h3 _).trans ((hcup p).trans (h3 _).symm)
+    refine add_eq_right.mp ((hom_apply_add R ((stdTensorIso R n).inv ≫ s) _ _).symm.trans
+      ((congrArg ((stdTensorIso R n).inv ≫ s)
+        (binaryFormsDetMulHom_oneForm_tmul R n p)).trans ?_))
+    exact (h3 _).trans (((tensorPowCup_comp_eq_zero_iff R n s).mp hs p).trans (h3 _).symm)
+  rw [← TensorProduct.smul_tmul', map_smul, LinearMap.comp_apply,
+    FGComoduleCat.hom_toLinearMap_apply, Comodule.Hom.coe_toLinearMap]
   exact (congrArg (a • ·) h1).trans (smul_zero a)
 
 /-- The product `V ⊗ R_(n+1) ⟶ R_(n+2)` is a cokernel of the cup. -/
@@ -343,14 +381,14 @@ private theorem exists_eq_mulMor_comp (n : ℕ)
     let x' : binaryForms R 1 ⊗[R] binaryForms R (n + 1) := e.hom x
     let y' : binaryForms R 1 ⊗[R] binaryForms R (n + 1) := e.hom y
     have h0 : binaryFormsMulHom R (0 + 1) (n + 1) (x' - y') = 0 := by
-      refine (map_sub (binaryFormsMulHom R 1 (n + 1)).toLinearMap x' y').trans (sub_eq_zero.mpr ?_)
+      refine (map_sub (binaryFormsMulHom R 1 (n + 1)) x' y').trans (sub_eq_zero.mpr ?_)
       exact Subtype.ext ((mulMor_apply R (n + 1) x).symm.trans
         ((congrArg (fun p : binaryForms R (n + 2) ↦ (p : MvPolynomial (Fin 2) R)) hxy).trans
           (mulMor_apply R (n + 1) y)))
     obtain ⟨z, hz⟩ := (exact_binaryFormsDetMulHom_binaryFormsMulHom _).mp h0
     have h1 : (e.inv ≫ s) x' = (e.inv ≫ s) y' := by
       rw [← sub_add_cancel x' y', ← hz]
-      refine (map_add (e.inv ≫ s).hom.toLinearMap _ _).trans ?_
+      refine (hom_apply_add R (e.inv ≫ s) _ _).trans ?_
       exact (congrArg (· + _) (LinearMap.congr_fun hd z)).trans (zero_add _)
     exact (congrArg s (he x)).symm.trans (h1.trans (congrArg s (he y)))
   exact ⟨FGComoduleCat.ofHom (s.hom.descOfSurjective (mulMor R (n + 1)).hom
@@ -362,26 +400,20 @@ private theorem exists_eq_mulMor_comp (n : ℕ)
 /-- The cup is zero in the product. -/
 private theorem tensorPowCup_comp_tensorPowToBinaryForms (n : ℕ) :
     tensorPowCup (stdObj R) n ≫ tensorPowToBinaryForms R (n + 2) = 0 := by
-  refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-  have h (i j : Fin 2) : ((mulMor R (n + 1) (stdMul R n i j (tensorPowToBinaryForms R n x)) :
-      binaryForms R (n + 2)) : MvPolynomial (Fin 2) R) =
+  rw [tensorPowToBinaryForms_succ]
+  refine (tensorPowCup_comp_eq_zero_iff R n (mulMor R (n + 1))).mpr fun p ↦ Subtype.ext ?_
+  have h (i j : Fin 2) : ((mulMor R (n + 1) (stdMul R n i j p) : binaryForms R (n + 2)) :
+      MvPolynomial (Fin 2) R) =
       ((Pi.single i 1 : Fin 2 → R) 0 • (X 1 : MvPolynomial (Fin 2) R) -
           (Pi.single i 1 : Fin 2 → R) 1 • X 0) *
         (((Pi.single j 1 : Fin 2 → R) 0 • (X 1 : MvPolynomial (Fin 2) R) -
-            (Pi.single j 1 : Fin 2 → R) 1 • X 0) *
-          ((tensorPowToBinaryForms R n x : binaryForms R n) : MvPolynomial (Fin 2) R)) := by
+            (Pi.single j 1 : Fin 2 → R) 1 • X 0) * (p : MvPolynomial (Fin 2) R)) := by
     rw [← coe_mulMor_tmul, ← coe_mulMor_tmul]
+    -- By the definition of `stdMul`.
     rfl
-  have h1 := congrArg (mulMor R (n + 1)) (whiskerLeft_tensorPowToBinaryForms_tensorPowCup R n x)
-  have h2 : mulMor R (n + 1) (stdMul R n 1 0 (tensorPowToBinaryForms R n x)) =
-      mulMor R (n + 1) (stdMul R n 0 1 (tensorPowToBinaryForms R n x)) := by
-    refine Subtype.ext ((h 1 0).trans (Eq.trans ?_ (h 0 1).symm))
-    simp
-    ring
-  rw [tensorPowToBinaryForms_succ]
-  refine Eq.trans ?_ (FGComoduleCat.zero_apply x).symm
-  let _ : AddCommGroup (formsObj R (n + 2)) := Module.addCommMonoidToAddCommGroup R
-  exact add_eq_right.mp ((map_add (mulMor R (n + 1)).hom.toLinearMap _ _).symm.trans (h1.trans h2))
+  refine (h 0 1).trans (Eq.trans ?_ (h 1 0).symm)
+  simp
+  ring
 
 /-- The product of linear forms kills the Temperley–Lieb generators. -/
 @[reassoc]
