@@ -162,10 +162,10 @@ theorem isIso_pushforwardBaseChange_app_of_forall_two_mul_genus_sub_two_lt_euler
     IsIso ((Scheme.Modules.pushforwardBaseChange G.toCommSq).app L.obj) := by
   have := SmoothOfRelativeDimension.smooth 1 f
   exact f.isIso_pushforwardBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints L.obj
-    (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top S)
-    (fun x ↦ L.obj.flat_stalk_over_target f x)
+    (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property)
+    (fun _ x _ ↦ L.obj.flat_stalk_over_target f x)
     (L.subsingletonCohomologyAtChartClosedPoints_of_forall_two_mul_genus_sub_two_lt_eulerDegree
-      (f := f) h) G
+      (f := f) h) (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top S)) G
 
 /-- If the degree plus one minus the genus is `r` on each fibre, the section bundle has fixed
 rank `r`. -/

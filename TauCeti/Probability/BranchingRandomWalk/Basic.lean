@@ -374,6 +374,18 @@ theorem path_congr {ω ω' : Environment} {u : Address}
   rw [List.take_take, Nat.min_eq_left (by omega)]
   exact h k (by omega)
 
+/-- The ancestral path of a child `w ++ [i + 1]` of an address `w` of length `n` extends the path
+of `w` by the position of `w` plus the displacement stored in slot `i` of the family at `w`. -/
+theorem path_succ_append_singleton {n : ℕ} (ω : Environment) {w : Address} (hw : w.length = n)
+    (i : ℕ) :
+    path (n + 1) ω (w ++ [i + 1]) = Fin.snoc (path n ω w) (position ω w + (ω w i).getD 0) := by
+  ext k
+  refine Fin.lastCases ?_ (fun k ↦ ?_) k
+  · rw [Fin.snoc_last, path_apply_last ω (by simp [hw]), position_append_singleton,
+      Nat.add_sub_cancel]
+  · rw [Fin.snoc_castSucc, path_apply, path_apply, Fin.val_castSucc,
+      List.take_append_of_le_length (by omega)]
+
 /-- The ancestral path of a fixed address is measurable. -/
 @[fun_prop]
 theorem measurable_path (n : ℕ) (u : Address) :
@@ -407,6 +419,24 @@ theorem lintegral_pathMeasure (n : ℕ) (ω : Environment) (F : (Fin (n + 1) →
   rw [pathMeasure, lintegral_sum_measure]
   congr 1 with u
   by_cases hu : u ∈ generation n ω <;> simp [hu, lintegral_dirac]
+
+/-- The value at a fixed address of a function of the ancestral path, counted when the address
+belongs to generation `n`, is a measurable function of the field. -/
+theorem measurable_indicator_generation {n : ℕ} {F : (Fin (n + 1) → ℝ) → ENNReal}
+    (hF : Measurable F) (w : Address) :
+    Measurable fun ω ↦ (generation n ω).indicator (fun v ↦ F (path n ω v)) w := by
+  classical
+  simp only [indicator_apply]
+  exact Measurable.ite (measurableSet_mem_generation n w) (hF.comp (measurable_path n w))
+    measurable_const
+
+/-- For an address of length `n`, counting a function of its ancestral path when it belongs to
+generation `n` is counting it when it is present. -/
+theorem indicator_generation_eq_indicator_present {n : ℕ} (F : (Fin (n + 1) → ℝ) → ENNReal)
+    (ω : Environment) {w : Address} (hw : w.length = n) :
+    (generation n ω).indicator (fun v ↦ F (path n ω v)) w =
+      {ω | Present ω w}.indicator (fun ω ↦ F (path n ω w)) ω := by
+  by_cases hp : Present ω w <;> simp [hw, hp]
 
 theorem pathMeasure_apply (n : ℕ) (ω : Environment) (s : Set (Fin (n + 1) → ℝ)) :
     pathMeasure n ω s =
@@ -502,11 +532,7 @@ theorem pathMeasure_congr {n : ℕ} {ω ω' : Environment}
 theorem measurable_pathMeasure (n : ℕ) : Measurable (pathMeasure n) := by
   refine Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_
   simp_rw [pathMeasure_apply]
-  refine Measurable.tsum fun u ↦ ?_
-  classical
-  simp only [Set.indicator_apply (s := generation n _)]
-  exact Measurable.ite (measurableSet_mem_generation n u)
-    ((measurable_const.indicator hs).comp (measurable_path n u)) measurable_const
+  exact Measurable.tsum fun u ↦ measurable_indicator_generation (measurable_one.indicator hs) u
 
 /-- The population measure is a measurable function of the field. -/
 @[fun_prop]
@@ -520,13 +546,11 @@ theorem lintegral_lintegral_pathMeasure (n : ℕ) (μ : Measure Environment)
     ∫⁻ ω, ∫⁻ x, F x ∂pathMeasure n ω ∂μ =
       ∑' u : Address, ∫⁻ ω in {ω | u ∈ generation n ω}, F (path n ω u) ∂μ := by
   classical
-  simp_rw [lintegral_pathMeasure, Set.indicator_apply (s := generation n _)]
-  rw [lintegral_tsum fun u ↦ ?_]
-  · congr 1 with u
-    rw [← lintegral_indicator (measurableSet_mem_generation n u)]
-    simp only [Set.indicator_apply, mem_ofPred_eq]
-  · exact (Measurable.ite (measurableSet_mem_generation n u)
-      (hF.comp (measurable_path n u)) measurable_const).aemeasurable
+  simp_rw [lintegral_pathMeasure]
+  rw [lintegral_tsum fun u ↦ (measurable_indicator_generation hF u).aemeasurable]
+  congr 1 with u
+  rw [← lintegral_indicator (measurableSet_mem_generation n u)]
+  simp only [Set.indicator_apply, mem_ofPred_eq]
 
 /-- At time zero the path measure is a unit mass at the one-term path from zero. -/
 @[simp] theorem pathMeasure_zero (ω : Environment) : pathMeasure 0 ω = Measure.dirac 0 := by
