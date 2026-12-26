@@ -51,12 +51,15 @@ theorem exists_mul_eq_one_and_le_orderTop_iff_jet
   have h (B : Matrix n m R⸨X⸩) (Q : Matrix n m R⟦X⟧)
       (hQ : Q.map (ofPowerSeries ℤ R) = single (d - a) (1 : R) • B) :
       P * Q = (PowerSeries.X ^ d : R⟦X⟧) • (1 : Matrix m m R⟦X⟧) ↔ A * B = 1 := by
+    have hPQ : (P * Q).map (ofPowerSeries ℤ R) = single (d : ℤ) (1 : R) • (A * B) := by
+      rw [Matrix.map_mul, hP, hQ]
+      simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, single_mul_single,
+        sub_add_cancel, one_mul]
+    have hu : IsUnit (single (d : ℤ) (1 : R)) := ⟨unitX ^ (d : ℤ), val_unitX_zpow _⟩
     rw [← (Matrix.map_injective (m := m) (n := m)
-      (ofPowerSeries_injective (Γ := ℤ) (R := R))).eq_iff, Matrix.map_mul, hP, hQ,
-      Matrix.smul_mul, Matrix.mul_smul, smul_smul, single_mul_single, add_sub_cancel, one_mul,
-      Matrix.map_smul_one, ofPowerSeries_X_pow]
-    exact (show IsUnit (single (d : ℤ) (1 : R)) from
-      ⟨unitX ^ (d : ℤ), val_unitX_zpow _⟩).isRegular.left.isSMulRegular.matrix.eq_iff
+      (ofPowerSeries_injective (Γ := ℤ) (R := R))).eq_iff]
+    rw [hPQ, Matrix.map_smul_one, ofPowerSeries_X_pow]
+    exact hu.isRegular.left.isSMulRegular.matrix.eq_iff
   constructor
   · rintro ⟨B, he, hb⟩
     obtain ⟨Q, hQ⟩ := exists_map_ofPowerSeries_eq_single_smul B (d - a)

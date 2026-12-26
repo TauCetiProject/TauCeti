@@ -197,13 +197,14 @@ theorem exists_mul_eq_X_pow_smul_one_of_map_jet_eq
   refine ⟨D, ?_, matrix_map_jet_eq_iff.mpr ⟨-(D * C), ?_⟩⟩
   · have hN : (X ^ N : R⟦X⟧) = X ^ d * X ^ (N - d) := by
       rw [← pow_add, Nat.add_sub_of_le hd.le]
+    have hAB : A * B = (X ^ d : R⟦X⟧) • U.val := by
+      rw [hU, smul_add, ← mul_smul, ← hN]
+      exact sub_eq_iff_eq_add'.mp hC
     dsimp only [D]
-    rw [← Matrix.mul_assoc, sub_eq_iff_eq_add.mp hC, hN, mul_smul,
-      add_comm, ← smul_add, ← hU, Matrix.smul_mul, Units.mul_inv]
-  · have he : D * (1 + (X ^ (N - d) : R⟦X⟧) • C) = B := by
-      dsimp only [D]
-      rw [← hU, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
-    rw [he.symm, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, sub_add_cancel_left, smul_neg]
+    rw [← Matrix.mul_assoc, hAB, Matrix.smul_mul, Units.mul_inv]
+  · have hDU : D * U.val = B := by simp only [D, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
+    rw [hU, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul] at hDU
+    rw [← hDU, sub_add_cancel_left, smul_neg]
 
 /-- The equation `A * B = X ^ d • 1` has a solution if and only if it has one
 modulo `X ^ N`, for any single `N > d`. -/
