@@ -47,7 +47,7 @@ noncomputable def lightSolidPiTensorIso (hR : Function.Surjective (Int.cast : �
 solidification unit after the null-sequence tensor isomorphism. This characterizes the
 comparison on the generating null sequences of unit vectors. -/
 @[reassoc (attr := simp)]
-lemma tensor_nullSeqToPi_comp_lightSolidPiTensorIso_hom
+lemma tensorHom_nullSeqToPi_comp_μ_comp_lightSolidPiTensorIso_hom_hom
     (hR : Function.Surjective (Int.cast : ℤ → R)) :
     (nullSeqToPi R ⊗ₘ nullSeqToPi R) ≫
         Functor.LaxMonoidal.μ (IsLightSolid (R := R)).ι (lightSolidPi R) (lightSolidPi R) ≫

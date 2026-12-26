@@ -71,7 +71,7 @@ private lemma map_sequenceSmash_compatible
     (isClosed_eq (by fun_prop) (by fun_prop))
     ((isClosed_eq (by fun_prop) continuous_const).inter
       (isClosed_eq (by fun_prop) continuous_const))
-    (fun w ↦ (sequenceSmash_eq_iff _ _).mp (ConcreteCategory.congr_hom hfg w))
+    (fun w ↦ (sequenceSmash_eq_sequenceSmash_iff _ _).mp (ConcreteCategory.congr_hom hfg w))
   · intro T π hπ
     rw [M.map_map, M.map_map]
     have he : π ≫ f = π ≫ g := ConcreteCategory.hom_ext _ _ fun t ↦ hπ t
@@ -220,7 +220,7 @@ noncomputable def nullSeqTensorIso : nullSeq R ⊗ nullSeq R ≅ nullSeq R :=
 /-- The tensor isomorphism sends a pair of reduced free generators to the generator indexed by
 their pair; this equation characterizes it on the quotient of the free tensor square. -/
 @[reassoc (attr := simp)]
-lemma tensor_toReducedLightFree_comp_nullSeqTensorIso_hom :
+lemma tensorHom_toReducedLightFree_comp_nullSeqTensorIso_hom :
     (q₀ ⊗ₘ q₀) ≫ (nullSeqTensorIso R).hom =
       Functor.LaxMonoidal.μ F C C ≫ (F).map sequenceSmash ≫ q₀ :=
   (CokernelCofork.isColimitTensor
@@ -234,7 +234,7 @@ lemma μ_free_map_sequenceSmash_comp_toReducedLightFree_comp_nullSeqTensorIso_in
     Functor.LaxMonoidal.μ F C C ≫ (F).map sequenceSmash ≫ q₀ ≫
       (nullSeqTensorIso R).inv = q₀ ⊗ₘ q₀ := by
   simp only [Functor.comp_map]
-  rw [← tensor_toReducedLightFree_comp_nullSeqTensorIso_hom_assoc, Iso.hom_inv_id,
+  rw [← tensorHom_toReducedLightFree_comp_nullSeqTensorIso_hom_assoc, Iso.hom_inv_id,
     comp_id]
 
 end Tensor

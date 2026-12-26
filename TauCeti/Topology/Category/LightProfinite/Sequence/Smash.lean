@@ -103,7 +103,8 @@ lemma sequenceSmash_eq_infty_iff (p : (liftedSequence.{u} ⊗ liftedSequence : L
       simp
 
 /-- Away from the collapsed edges the smash quotient is injective. -/
-lemma sequenceSmash_eq_iff (p q : (liftedSequence.{u} ⊗ liftedSequence : LightProfinite)) :
+lemma sequenceSmash_eq_sequenceSmash_iff
+    (p q : (liftedSequence.{u} ⊗ liftedSequence : LightProfinite)) :
     sequenceSmash p = sequenceSmash q ↔
       p = q ∨ sequenceSmash p = sequenceInfty ∧ sequenceSmash q = sequenceInfty := by
   constructor
