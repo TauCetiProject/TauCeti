@@ -37,10 +37,12 @@ differential preserves orientations and inner products recovers the source volum
 For a `C^n` metric on a `C^(n+1)` manifold the volume form is a `C^n` form
 (`TauCeti.isSmoothForm_riemannianVolumeForm`): in the frame of a tangent trivialization its value
 is `±√(det g)`, the chart volume density `TauCeti.chartVolumeDensity`, with a sign that is
-locally constant because the orientation is. On the coordinate frame of a chart this is
-`TauCeti.exists_eventually_riemannianVolumeForm_chartLocalFrame_eq`; at every point of the chart
-source the sign is the chart sign of an orientation lift
-(`TauCeti.signBasis_mul_signAt_mul_riemannianVolumeForm_chartLocalFrame`).
+locally constant because the orientation is. The value on the coordinate frame of a chart is
+`TauCeti.chartFrameVolume`. Near the centre of the chart it is the density times a constant sign
+(`TauCeti.exists_eventually_chartFrameVolume_eq`), and at every point of the chart source the sign
+is the chart sign of an orientation lift (`TauCeti.signBasis_mul_signAt_mul_chartFrameVolume`). It
+is continuous on the chart source for a continuous metric
+(`TauCeti.continuousOn_chartFrameVolume`).
 
 ## References
 
@@ -395,14 +397,51 @@ private theorem riemannianVolumeForm_basisAt (o : Manifold.Orientation I M (Fin 
   rw [riemannianVolumeForm_apply_basis, chartVolumeDensity_def, ← hdet]
   exact if_congr hor rfl rfl
 
-/-- **The volume form in a coordinate frame.** Near `x`, the volume form evaluated on the
-coordinate frame of the chart at `x`, reindexed along `σ`, is `±√(det g)`: the chart volume
-density times a sign that does not depend on the point. -/
-theorem exists_eventually_riemannianVolumeForm_chartLocalFrame_eq
+/-- The volume of the coordinate frame of the chart at `x₀`: the volume form at `x` evaluated on
+the coordinate frame of the chart at `x₀`, reindexed along `σ`. On the chart source it is the chart
+volume density up to sign (`TauCeti.abs_chartFrameVolume`). -/
+noncomputable def chartFrameVolume (o : Manifold.Orientation I M (Fin m))
+    (σ : Fin (finrank ℝ E) ≃ Fin m) (x₀ x : M) : ℝ :=
+  riemannianVolumeForm o x fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x₀ (σ.symm i) x
+
+/-- Unfolding `TauCeti.chartFrameVolume` at a point. -/
+theorem chartFrameVolume_def (o : Manifold.Orientation I M (Fin m))
+    (σ : Fin (finrank ℝ E) ≃ Fin m) (x₀ x : M) :
+    chartFrameVolume o σ x₀ x =
+      riemannianVolumeForm o x fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x₀ (σ.symm i) x :=
+  (rfl)
+
+/-- Reversing the orientation negates the volume of the coordinate frame of a chart. -/
+@[simp]
+theorem chartFrameVolume_neg (o : Manifold.Orientation I M (Fin m))
+    (σ : Fin (finrank ℝ E) ≃ Fin m) (x₀ x : M) :
+    chartFrameVolume (-o) σ x₀ x = -chartFrameVolume o σ x₀ x := by
+  rw [chartFrameVolume_def, chartFrameVolume_def, riemannianVolumeForm_neg, Pi.neg_apply,
+    neg_apply]
+
+/-- The volume form on the reindexed standard model basis, carried to the tangent space at `x` by
+the inverse of the tangent trivialization at `x₀`, is the volume of the coordinate frame of the
+chart at `x₀`. -/
+theorem volumeForm_map_linearEquivAt_symm_eq_chartFrameVolume
+    (o : Manifold.Orientation I M (Fin m)) (σ : Fin (finrank ℝ E) ≃ Fin m) {x₀ x : M}
+    (hx : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet) :
+    letI := o.fact_finrank_tangentSpace x
+    (o.orientationAt x).volumeForm (((Module.finBasis ℝ E).reindex σ).map
+      ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx).symm) =
+        chartFrameVolume o σ x₀ x := by
+  rw [chartFrameVolume_def, riemannianVolumeForm_apply]
+  refine congrArg _ (funext fun i ↦ ?_)
+  rw [Module.Basis.map_apply, Module.Basis.reindex_apply,
+    Bundle.Trivialization.linearEquivAt_symm_apply,
+    Riemannian.Tensor.chartLocalFrame_eq_symmL, Bundle.Trivialization.symmL_apply _ hx]
+
+/-- **The volume form in a coordinate frame.** Near `x`, the volume of the coordinate frame of the
+chart at `x`, reindexed along `σ`, is `±√(det g)`: the chart volume density times a sign that does
+not depend on the point. -/
+theorem exists_eventually_chartFrameVolume_eq
     (o : Manifold.Orientation I M (Fin m)) (σ : Fin (finrank ℝ E) ≃ Fin m) (x : M) :
     ∃ c : ℝ, (c = 1 ∨ c = -1) ∧ ∀ᶠ y in 𝓝 x,
-      riemannianVolumeForm o y (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x (σ.symm i) y) =
-        c * chartVolumeDensity (I := I) x y := by
+      chartFrameVolume o σ x y = c * chartVolumeDensity (I := I) x y := by
   classical
   set e := trivializationAt E (TangentSpace I) x
   set b := (Module.finBasis ℝ E).reindex σ
@@ -416,40 +455,39 @@ theorem exists_eventually_riemannianVolumeForm_chartLocalFrame_eq
   by_cases hP : b.orientation = e.mapOrientation (Fin m) hx (o.orientationAt x)
   · refine ⟨1, Or.inl rfl, ?_⟩
     filter_upwards [hconst, e.open_baseSet.mem_nhds hx] with y hy hyb
-    rw [hframe y hyb, riemannianVolumeForm_basisAt o σ hyb, hy hyb, ite_eq_left hP, one_mul]
+    rw [chartFrameVolume_def, hframe y hyb, riemannianVolumeForm_basisAt o σ hyb, hy hyb,
+      ite_eq_left hP, one_mul]
   · refine ⟨-1, Or.inr rfl, ?_⟩
     filter_upwards [hconst, e.open_baseSet.mem_nhds hx] with y hy hyb
-    rw [hframe y hyb, riemannianVolumeForm_basisAt o σ hyb, hy hyb, ite_eq_right hP, neg_one_mul]
+    rw [chartFrameVolume_def, hframe y hyb, riemannianVolumeForm_basisAt o σ hyb, hy hyb,
+      ite_eq_right hP, neg_one_mul]
 
-/-- **The volume of a coordinate frame.** At every point `y` of the chart source at `x`, the
-volume form evaluated on the coordinate frame of the chart at `x`, reindexed along `σ`, has
-absolute value `√(det g)`, the chart volume density, whatever the orientation of the frame. -/
-theorem abs_riemannianVolumeForm_chartLocalFrame (o : Manifold.Orientation I M (Fin m))
-    (σ : Fin (finrank ℝ E) ≃ Fin m) {x y : M} (hy : y ∈ (chartAt H x).source) :
-    |riemannianVolumeForm o y (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x (σ.symm i) y)| =
-      chartVolumeDensity (I := I) x y := by
-  have hy' : y ∈ (trivializationAt E (TangentSpace I) x).baseSet := by
+/-- **The volume of a coordinate frame.** At every point `x` of the chart source at `x₀`, the
+volume of the coordinate frame of the chart at `x₀`, reindexed along `σ`, has absolute value
+`√(det g)`, the chart volume density, whatever the orientation of the frame. -/
+theorem abs_chartFrameVolume (o : Manifold.Orientation I M (Fin m))
+    (σ : Fin (finrank ℝ E) ≃ Fin m) {x₀ x : M} (hx : x ∈ (chartAt H x₀).source) :
+    |chartFrameVolume o σ x₀ x| = chartVolumeDensity (I := I) x₀ x := by
+  have hx' : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by
     rwa [TangentBundle.trivializationAt_baseSet]
-  have hframe : (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x (σ.symm i) y) =
-      (trivializationAt E (TangentSpace I) x).basisAt ((Module.finBasis ℝ E).reindex σ) hy' :=
-    (Riemannian.Tensor.coe_basisAt_reindex_eq_chartLocalFrame σ x hy').symm
-  rw [hframe, riemannianVolumeForm_basisAt o σ hy']
+  have hframe : (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x₀ (σ.symm i) x) =
+      (trivializationAt E (TangentSpace I) x₀).basisAt ((Module.finBasis ℝ E).reindex σ) hx' :=
+    (Riemannian.Tensor.coe_basisAt_reindex_eq_chartLocalFrame σ x₀ hx').symm
+  rw [chartFrameVolume_def, hframe, riemannianVolumeForm_basisAt o σ hx']
   split_ifs
-  · exact abs_of_nonneg (chartVolumeDensity_nonneg x y)
-  · rw [abs_neg, abs_of_nonneg (chartVolumeDensity_nonneg x y)]
+  · exact abs_of_nonneg (chartVolumeDensity_nonneg x₀ x)
+  · rw [abs_neg, abs_of_nonneg (chartVolumeDensity_nonneg x₀ x)]
 
 /-- **The signed volume of a coordinate frame.** At every point `y` of the chart source at `x`,
-the volume form of the orientation of a lift `l`, evaluated on the coordinate frame of the chart at
-`x` reindexed along `σ`, times the sign of the reindexed standard model basis against the model
-orientation and the chart sign of `l` at `y`, is `√(det g)`, the chart volume density. This holds
-in every dimension, including dimension `0`. -/
-theorem signBasis_mul_signAt_mul_riemannianVolumeForm_chartLocalFrame
+the volume of the coordinate frame of the chart at `x`, reindexed along `σ`, for the orientation of
+a lift `l`, times the sign of the reindexed standard model basis against the model orientation and
+the chart sign of `l` at `y`, is `√(det g)`, the chart volume density. This holds in every
+dimension, including dimension `0`. -/
+theorem signBasis_mul_signAt_mul_chartFrameVolume
     (l : Manifold.OrientationLift I M (Fin m)) (σ : Fin (finrank ℝ E) ≃ Fin m) {x y : M}
     (hy : y ∈ (chartAt H x).source) :
     (Orientation.signBasis l.modelOrientation ((Module.finBasis ℝ E).reindex σ) : ℝ) *
-        (l.signAt x y : ℝ) *
-        riemannianVolumeForm (Manifold.Orientation.mk l) y
-          (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x (σ.symm i) y) =
+        (l.signAt x y : ℝ) * chartFrameVolume (Manifold.Orientation.mk l) σ x y =
       chartVolumeDensity (I := I) x y := by
   classical
   set b := (Module.finBasis ℝ E).reindex σ
@@ -458,8 +496,9 @@ theorem signBasis_mul_signAt_mul_riemannianVolumeForm_chartLocalFrame
   have hframe : (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x (σ.symm i) y) =
       (trivializationAt E (TangentSpace I) x).basisAt b hy' :=
     (Riemannian.Tensor.coe_basisAt_reindex_eq_chartLocalFrame σ x hy').symm
-  rw [hframe, riemannianVolumeForm_basisAt _ σ hy', Manifold.Orientation.orientationAt_mk,
-    l.mapOrientation_orientationAt hy, l.chartOrientation_eq_ite, l.signAt_of_mem hy]
+  rw [chartFrameVolume_def, hframe, riemannianVolumeForm_basisAt _ σ hy',
+    Manifold.Orientation.orientationAt_mk, l.mapOrientation_orientationAt hy,
+    l.chartOrientation_eq_ite, l.signAt_of_mem hy]
   -- Against either orientation `o` of the model, the sign of `b` matches the sign of the volume.
   have key (o : Orientation ℝ E (Fin m)) :
       (Orientation.signBasis o b : ℝ) *
@@ -472,6 +511,38 @@ theorem signBasis_mul_signAt_mul_riemannianVolumeForm_chartLocalFrame
   rcases Int.units_eq_one_or (l.sign x ⟨y, hy⟩) with hs | hs
   · simpa [hs] using key l.modelOrientation
   · simpa [hs, Orientation.signBasis_neg] using key (-l.modelOrientation)
+
+/-- On the chart source at `x₀`, the volume of the coordinate frame does not vanish. -/
+theorem chartFrameVolume_ne_zero (o : Manifold.Orientation I M (Fin m))
+    (σ : Fin (finrank ℝ E) ≃ Fin m) {x₀ x : M} (hx : x ∈ (chartAt H x₀).source) :
+    chartFrameVolume o σ x₀ x ≠ 0 := by
+  rw [← abs_pos, abs_chartFrameVolume o σ hx]
+  exact chartVolumeDensity_pos x₀ (by simpa using hx)
+
+/-- For a continuous metric, the volume of the coordinate frame of the chart at `x₀` is continuous
+on the chart source: it is the chart volume density up to a locally constant sign. -/
+theorem continuousOn_chartFrameVolume
+    [IsContinuousRiemannianBundle E fun x : M ↦ TangentSpace I x]
+    (o : Manifold.Orientation I M (Fin m)) (σ : Fin (finrank ℝ E) ≃ Fin m) (x₀ : M) :
+    ContinuousOn (chartFrameVolume o σ x₀) (chartAt H x₀).source := by
+  have : IsManifold I (0 + 1) M := by simpa using (inferInstance : IsManifold I 1 M)
+  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+    IsContinuousRiemannianBundle.toIsContMDiffZero
+  have hw : ContinuousOn (chartVolumeDensity (I := I) x₀) (chartAt H x₀).source := by
+    simpa using (contMDiffOn_chartVolumeDensity (I := I) (n := 0) x₀).continuousOn
+  obtain ⟨l, rfl⟩ := o.exists_lift
+  have hs : ContinuousOn (fun x ↦ ((l.signAt x₀ x : ℤ) : ℝ)) (chartAt H x₀).source :=
+    (continuous_of_discreteTopology (f := fun u : ℤˣ ↦ ((u : ℤ) : ℝ))).comp_continuousOn
+      (l.continuousOn_signAt x₀)
+  set s : ℤˣ := Orientation.signBasis l.modelOrientation ((Module.finBasis ℝ E).reindex σ)
+  refine ((continuousOn_const (c := ((s : ℤ) : ℝ))).mul hs |>.mul hw).congr fun x hx ↦ ?_
+  -- Multiplying the signed volume by `s * signAt` recovers the frame volume, since both signs
+  -- square to `1`.
+  have hsq (u : ℤˣ) : ((u : ℤ) : ℝ) * ((u : ℤ) : ℝ) = 1 := by
+    rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
+  simp only [Pi.mul_apply]
+  rw [← signBasis_mul_signAt_mul_chartFrameVolume l σ hx, ← mul_assoc, mul_mul_mul_comm, hsq, hsq,
+    one_mul, one_mul]
 
 variable {n : WithTop ℕ∞} [IsManifold I (n + 1) M]
   [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)]
@@ -491,13 +562,12 @@ theorem isSmoothForm_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m))
   have hbase : e.baseSet ∈ 𝓝 x := e.open_baseSet.mem_nhds hx
   -- The value on `e.symmL y ∘ v` is the volume of the coordinate frame times `b.det v`.
   have hval (y : M) : riemannianVolumeForm o y (e.symmL ℝ y ∘ v) =
-      riemannianVolumeForm o y (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x (σ.symm i) y) *
-        b.det v := by
+      chartFrameVolume o σ x y * b.det v := by
     have h := ContinuousAlternatingMap.apply_eq_det_mul
       ((riemannianVolumeForm o y).compContinuousLinearMap (e.symmL ℝ y)) b v
     rw [ContinuousAlternatingMap.compContinuousLinearMap_apply,
       ContinuousAlternatingMap.compContinuousLinearMap_apply] at h
-    rw [h, mul_comm]
+    rw [h, mul_comm, chartFrameVolume_def]
     congr 2
     funext i
     rw [Function.comp_apply, Module.Basis.reindex_apply, Riemannian.Tensor.chartLocalFrame_eq_symmL]
@@ -505,7 +575,7 @@ theorem isSmoothForm_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m))
   -- density is `C^n`.
   have hρ : ContMDiffAt I 𝓘(ℝ) n (chartVolumeDensity (I := I) x) x :=
     (contMDiffOn_chartVolumeDensity (I := I) x).contMDiffAt hbase
-  obtain ⟨c, -, hc⟩ := exists_eventually_riemannianVolumeForm_chartLocalFrame_eq o σ x
+  obtain ⟨c, -, hc⟩ := exists_eventually_chartFrameVolume_eq o σ x
   refine (((contMDiffAt_const (c := c)).mul hρ).mul
     (contMDiffAt_const (c := b.det v))).congr_of_eventuallyEq ?_
   filter_upwards [hc] with y hy

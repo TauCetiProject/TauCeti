@@ -12,7 +12,7 @@ import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Fintype.Order
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
-import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!

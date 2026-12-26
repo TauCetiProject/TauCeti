@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Symmetric.Stable.InductionProduct
 public import TauCeti.RepresentationTheory.Tensor.WreathProduct
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WreathProduct
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Map
-import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Map
 import TauCeti.RepresentationTheory.Symmetric.Stable.SchurPositive
@@ -36,12 +35,20 @@ this makes the plethysm `s_λ[s_μ]` of two Schur functions Schur positive, and 
 plethysm on sums in the inner argument it follows that `f[g]` is Schur positive whenever `f` and `g`
 are.
 
+## Main definitions
+
+* `Representation.wreathClassFunction`: the character of `σ ≀ τ` as a class function of the image of
+  the block embedding of `Sₖ ≀ Sₘ` in `S_(mk)`.
+
 ## Main results
 
-* `Representation.of_stableFrobeniusCharacteristic_indClassFunction_wreathRep`: the Frobenius
-  characteristic of the character of `S_(mk)` induced from `σ ≀ τ` is `(ch χ_τ)[ch χ_σ]`.
-* `TauCeti.SymmetricFunction.map_plethysm_eq_indClassFunction_wreathRep`: the same statement for
-  symmetric functions over `ℤ` with images `ch χ_τ` and `ch χ_σ`.
+* `Representation.wreathClassFunction_eq_ofCharacter`: this class function is the character of a
+  representation of the image.
+* `Representation.of_stableFrobeniusCharacteristic_indClassFunction_wreathClassFunction`: the
+  Frobenius characteristic of the character of `S_(mk)` induced from `σ ≀ τ` is
+  `(ch χ_τ)[ch χ_σ]`.
+* `TauCeti.SymmetricFunction.map_plethysm_eq_indClassFunction_wreathClassFunction`: the same
+  statement for symmetric functions over `ℤ` with images `ch χ_τ` and `ch χ_σ`.
 * `TauCeti.SymmetricFunction.schurBasis_repr_plethysm_nonneg`: the plethysm of two Schur positive
   symmetric functions over `ℤ` is Schur positive.
 
@@ -78,15 +85,9 @@ theorem plethysm_of_stablePsumPart_partitionEquivConjClasses_symm_mk {R B : Type
     plethysm R Λ g (DirectSum.of _ m (stablePsumPart R
         ((partitionEquivConjClasses m).symm (ConjClasses.mk v)))) =
       ∏ q : orbitRel.Quotient (Subgroup.zpowers v) (Fin m), Λ.adams (minimalPeriod v q.out) g := by
-  have hq (q : orbitRel.Quotient (Subgroup.zpowers v) (Fin m)) :
-      Nat.card q.orbit = minimalPeriod v q.out := by
-    rw [orbitRel.Quotient.orbit_eq_orbit_out _ Quotient.out_eq', MulAction.natCard_orbit_zpowers]
-    simp only [Perm.smul_def]
   rw [plethysm_of_stablePsumPart, parts_partitionEquivConjClasses_symm_mk,
-    ← Perm.fullCycleType_def, Perm.fullCycleType_eq_map_card_orbit, Multiset.map_map]
-  simp only [comp_apply, hq]
-  -- the two sides enumerate the cycles by different `Fintype` instances
-  exact Finset.prod_congr (by congr!) fun _ _ ↦ rfl
+    ← Perm.fullCycleType_def, Perm.fullCycleType_eq_map_minimalPeriod_out, Multiset.map_map]
+  rfl
 
 end TauCeti.SymmetricFunction
 
@@ -94,7 +95,48 @@ namespace Representation
 
 open PreLambdaStructure SymmetricFunction
 
-variable {k m : ℕ} {M N : Type*} [AddCommGroup M] [Module ℂ M] [FiniteDimensional ℂ M]
+variable {k m : ℕ}
+
+/-! ### The character of `σ ≀ τ` on the image of the block embedding -/
+
+section ClassFunction
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [NeZero k]
+
+/-- **The character of `σ ≀ τ` as a class function of a subgroup of `S_(mk)`**: the character of the
+representation `σ ≀ τ` of `Sₖ ≀ Sₘ`, for `k ≠ 0`, moved to the image of the block embedding
+`TauCeti.wreathEmbedding k m`. -/
+noncomputable def wreathClassFunction (σ : Representation R (Perm (Fin k)) M)
+    (τ : Representation R (Perm (Fin m)) N) : ClassFunction R (wreathEmbedding k m).range :=
+  ClassFunction.comap (MonoidHom.ofInjective (wreathEmbedding_injective k m)).symm.toMonoidHom
+    (ClassFunction.ofCharacter (σ.wreathRep τ))
+
+/-- The value of `σ.wreathClassFunction τ` at the block permutation given by `w` is the character of
+`σ ≀ τ` at `w`. -/
+@[simp]
+theorem wreathClassFunction_apply (σ : Representation R (Perm (Fin k)) M)
+    (τ : Representation R (Perm (Fin m)) N) (w : WreathProduct (Perm (Fin k)) (Fin m))
+    (hw : wreathEmbedding k m w ∈ (wreathEmbedding k m).range) :
+    (σ.wreathClassFunction τ).val ⟨wreathEmbedding k m w, hw⟩ = (σ.wreathRep τ).character w := by
+  have h : (⟨wreathEmbedding k m w, hw⟩ : (wreathEmbedding k m).range) =
+      MonoidHom.ofInjective (wreathEmbedding_injective k m) w :=
+    Subtype.ext (MonoidHom.ofInjective_apply _).symm
+  simp [wreathClassFunction, h]
+
+/-- `σ.wreathClassFunction τ` is the character of a representation of the image of the block
+embedding: `σ ≀ τ` composed with the inverse of the isomorphism from `Sₖ ≀ Sₘ` to this image. -/
+theorem wreathClassFunction_eq_ofCharacter (σ : Representation R (Perm (Fin k)) M)
+    (τ : Representation R (Perm (Fin m)) N) :
+    σ.wreathClassFunction τ = ClassFunction.ofCharacter ((σ.wreathRep τ).comp
+      (MonoidHom.ofInjective (wreathEmbedding_injective k m)).symm.toMonoidHom) :=
+  MonoidHom.comap_ofCharacter _ _
+
+end ClassFunction
+
+/-! ### The characteristic of the induced character -/
+
+variable {M N : Type*} [AddCommGroup M] [Module ℂ M] [FiniteDimensional ℂ M]
   [AddCommGroup N] [Module ℂ N] [FiniteDimensional ℂ N]
 
 /-- The sum over the base group of the terms of the characteristic induced from `σ ≀ τ`, for a fixed
@@ -131,18 +173,15 @@ private theorem sum_character_wreathRep_smul_of_stablePsumPart
 `k ≥ 1` and finite-dimensional complex representations `σ` of `Sₖ` and `τ` of `Sₘ`, the character of
 `σ ≀ τ`, moved to the image of the block embedding in `S_(mk)` and induced to `S_(mk)`, has
 characteristic `(ch χ_τ)[ch χ_σ]`. The outer function comes from the top group `Sₘ`. -/
-theorem of_stableFrobeniusCharacteristic_indClassFunction_wreathRep [NeZero k]
+theorem of_stableFrobeniusCharacteristic_indClassFunction_wreathClassFunction [NeZero k]
     (σ : Representation ℂ (Perm (Fin k)) M) (τ : Representation ℂ (Perm (Fin m)) N) :
     DirectSum.of _ (m * k) (stableFrobeniusCharacteristic (m * k)
-        (Subgroup.indClassFunction (wreathEmbedding k m).range
-          (ClassFunction.comap
-            (MonoidHom.ofInjective (wreathEmbedding_injective k m)).symm.toMonoidHom
-            (ClassFunction.ofCharacter (σ.wreathRep τ))))) =
+        (Subgroup.indClassFunction (wreathEmbedding k m).range (σ.wreathClassFunction τ))) =
       plethysm ℂ (symmetricFunction (binomial ℂ))
         (DirectSum.of _ k (stableFrobeniusCharacteristic k (ClassFunction.ofCharacter σ)))
         (DirectSum.of _ m (stableFrobeniusCharacteristic m (ClassFunction.ofCharacter τ))) := by
   have hk : (k.factorial : ℂ) ^ m ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.mpr k.factorial_ne_zero)
-  rw [stableFrobeniusCharacteristic_indClassFunction_range,
+  rw [wreathClassFunction, stableFrobeniusCharacteristic_indClassFunction_range,
     stableFrobeniusCharacteristic_eq_inv_factorial_smul_sum (ClassFunction.ofCharacter τ)]
   simp only [DirectSum.of_smul, map_sum, map_smul, ClassFunction.ofCharacter_apply,
     SemidirectProduct.sum_univ_eq_sum_sum, sum_character_wreathRep_smul_of_stablePsumPart,
@@ -160,8 +199,11 @@ open PreLambdaStructure
 coefficients**: let `k ≥ 1`, and let `F` and `G` be the symmetric functions over `ℤ` whose images
 over `ℂ` are the characteristics of the characters of `τ`, a representation of `Sₘ`, and of `σ`, a
 representation of `Sₖ`. Then the image over `ℂ` of the plethysm `F[G]` is the characteristic of the
-character of `S_(mk)` induced from `σ ≀ τ`. -/
-theorem map_plethysm_eq_indClassFunction_wreathRep {k m : ℕ} [NeZero k] {M N : Type*}
+character of `S_(mk)` induced from `σ ≀ τ`. Such `F` and `G` exist, by
+`TauCeti.ClassFunction.ofCharacter_mem_virtualCharacters` and
+`TauCeti.mem_virtualCharacters_iff_stableFrobeniusCharacteristic_mem_range`, and are unique, by
+`TauCeti.SymmetricFunction.map_injective`. -/
+theorem map_plethysm_eq_indClassFunction_wreathClassFunction {k m : ℕ} [NeZero k] {M N : Type*}
     [AddCommGroup M] [Module ℂ M] [FiniteDimensional ℂ M]
     [AddCommGroup N] [Module ℂ N] [FiniteDimensional ℂ N]
     {σ : Representation ℂ (Perm (Fin k)) M} {τ : Representation ℂ (Perm (Fin m)) N}
@@ -172,12 +214,9 @@ theorem map_plethysm_eq_indClassFunction_wreathRep {k m : ℕ} [NeZero k] {M N :
       DirectSum.of _ k (stableFrobeniusCharacteristic k (ClassFunction.ofCharacter σ))) :
     map (Int.castRingHom ℂ) (plethysm ℤ (symmetricFunction (binomial ℤ)) G F) =
       DirectSum.of _ (m * k) (stableFrobeniusCharacteristic (m * k)
-        (Subgroup.indClassFunction (wreathEmbedding k m).range
-          (ClassFunction.comap
-            (MonoidHom.ofInjective (wreathEmbedding_injective k m)).symm.toMonoidHom
-            (ClassFunction.ofCharacter (σ.wreathRep τ))))) := by
+        (Subgroup.indClassFunction (wreathEmbedding k m).range (σ.wreathClassFunction τ))) := by
   rw [map_plethysm_binomial, hF, hG,
-    σ.of_stableFrobeniusCharacteristic_indClassFunction_wreathRep τ]
+    σ.of_stableFrobeniusCharacteristic_indClassFunction_wreathClassFunction τ]
 
 /-- The plethysm `s_κ[s_μ]` of two Schur functions over `ℤ` has nonnegative Schur coordinates. -/
 private theorem schurBasis_repr_plethysm_schurBasis_nonneg (μ κ ν : Σ n : ℕ, n.Partition) :
@@ -200,8 +239,8 @@ private theorem schurBasis_repr_plethysm_schurBasis_nonneg (μ κ ν : Σ n : �
         (DirectSum.of _ n (stableSchur ℤ ρ)) = DirectSum.of _ n (stableFrobeniusCharacteristic n
           (ClassFunction.ofCharacter (spechtModuleℂ ρ).ρ)) := by
       rw [map_of, stableSymmetricMap_stableSchur, stableFrobeniusCharacteristic_spechtCharacter]
-    have hmap := map_plethysm_eq_indClassFunction_wreathRep (h κ) (h μ)
-    rw [MonoidHom.comap_ofCharacter] at hmap
+    have hmap := map_plethysm_eq_indClassFunction_wreathClassFunction (h κ) (h μ)
+    rw [Representation.wreathClassFunction_eq_ofCharacter] at hmap
     exact schurBasis_repr_nonneg_of_map_eq_indClassFunction_ofCharacter hmap ν
 
 /-- **Schur positivity of plethysm**: if the symmetric functions `f` and `g` over `ℤ` have
