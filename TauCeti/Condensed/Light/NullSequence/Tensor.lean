@@ -54,17 +54,8 @@ private lemma map_eq_zero_of_smash_eq_infty
     rw [M.map_map, map_zero]
     exact map_eq_zero_of_fst_eq_sequenceInfty h₁ (π ≫ f) hπ
   · intro T π hπ
-    have h : π ≫ f = CartesianMonoidalCategory.lift (π ≫ f ≫ fst _ _)
-        (CompHausLike.const _ (PUnit.unit : LightProfinite.of PUnit.{u + 1})) ≫
-          liftedSequence ◁ inftyPoint := by
-      refine ConcreteCategory.hom_ext _ _ fun t ↦ ?_
-      rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, LightProfinite.lift_apply,
-        LightProfinite.whiskerLeft_prodMk, inftyPoint_apply, ConcreteCategory.comp_apply,
-        ConcreteCategory.comp_apply, ← hπ t]
-      generalize f (π t) = p
-      induction p using LightProfinite.prodMk_induction with | h a b
-      rw [LightProfinite.fst_prodMk, LightProfinite.snd_prodMk]
-    rw [M.map_map, map_zero, h, ← M.map_map, h₂, map_zero]
+    rw [M.map_map, map_zero]
+    exact map_eq_zero_of_snd_eq_sequenceInfty h₂ (π ≫ f) hπ
 
 private lemma map_sequenceSmash_compatible
     (x : M.obj.obj (op (liftedSequence ⊗ liftedSequence)))
@@ -239,7 +230,7 @@ lemma tensor_toReducedLightFree_comp_nullSeqTensorIso_hom :
 
 /-- The inverse tensor isomorphism is characterized on the free square by the same quotient. -/
 @[reassoc]
-lemma free_sequenceSmash_comp_nullSeqTensorIso_inv :
+lemma μ_free_map_sequenceSmash_comp_toReducedLightFree_comp_nullSeqTensorIso_inv :
     Functor.LaxMonoidal.μ F C C ≫ (F).map sequenceSmash ≫ q₀ ≫
       (nullSeqTensorIso R).inv = q₀ ⊗ₘ q₀ := by
   simp only [Functor.comp_map]
