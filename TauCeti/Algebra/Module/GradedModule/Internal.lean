@@ -81,6 +81,8 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   `TauCeti.InternalGrading.koszulTwist_one_eq_negOnePow_smul`, and
   `TauCeti.InternalGrading.koszulTwist_one_smul_eq_negOnePow_smul`: the twist acts by the Koszul
   scalar (or unit sign on an additive group or module action) on each homogeneous piece.
+* `TauCeti.InternalGrading.koszulTwist_mem_of_isHomogeneous`: the twist preserves every
+  homogeneous submodule.
 * `TauCeti.InternalGrading.koszulTwist_comp` and
   `TauCeti.InternalGrading.koszulTwist_koszulTwist_add`: twists compose by adding the twist
   parameters.
@@ -1040,6 +1042,16 @@ theorem InternalGrading.koszulTwist_mem_piece (G : InternalGrading R M ℤ) {x :
     koszulTwist G q x ∈ G.piece e := by
   rw [InternalGrading.koszulTwist_apply_of_mem G hx q]
   exact Submodule.smul_mem _ _ hx
+
+/-- The Koszul twist preserves every homogeneous submodule. -/
+theorem InternalGrading.koszulTwist_mem_of_isHomogeneous (G : InternalGrading R M ℤ)
+    {p : Submodule R M} (hp : DirectSum.SetLike.IsHomogeneous G.piece p) (q : ℤ) {x : M}
+    (hx : x ∈ p) : koszulTwist G q x ∈ p := by
+  classical
+  rw [← DirectSum.sum_support_decompose G.piece x, map_sum]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  rw [koszulTwist_apply_of_mem G (DirectSum.decompose G.piece x i).property q]
+  exact Submodule.smul_mem _ _ (hp i hx)
 
 /-- The Koszul twist of the grading of a decomposition `ℳ` preserves each piece `ℳ k`. -/
 theorem InternalGrading.koszulTwist_mem_ofDecomposition (ℳ : ℤ → Submodule R M)
