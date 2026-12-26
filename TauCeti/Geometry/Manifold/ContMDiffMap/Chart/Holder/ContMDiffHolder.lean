@@ -12,8 +12,8 @@ import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 /-!
 # The finite-atlas Hölder space is the space of `C^{k,α}` maps
 
-Let `A` be a compact chart atlas of a boundaryless `C^{k+1}` manifold `M` modelled on a real
-normed space, and `α ≤ 1`. A vector-valued `C^k` map has `α`-Hölder `k`th
+Let `A` be a compact chart atlas of a `C^{k+1}` manifold `M`, possibly with boundary and corners,
+modelled on a real normed space, and `α ≤ 1`. A vector-valued `C^k` map has `α`-Hölder `k`th
 coordinate derivatives on the pieces of `A` exactly when it is `C^{k,α}` in the sense of
 `TauCeti.ContMDiffHolder`, which asks for a Hölder bound on a small relative ball around each point
 in its preferred chart (`TauCeti.CompactChartAtlas.forall_memChartHolder_iff_contMDiffHolder`). So
@@ -87,7 +87,7 @@ theorem ContMDiffHolderAt.exists_memChartHolder_ball {f : C^k⟮I, M; 𝓘(ℝ, 
 
 namespace CompactChartAtlas
 
-variable [I.Boundaryless] [IsManifold I (k + 1) M]
+variable [IsManifold I (k + 1) M]
 
 /-- **The pieces of a compact chart atlas test `C^{k,α}` regularity.** For `α ≤ 1`, a `C^k` map
 has `α`-Hölder `k`th coordinate derivatives on the pieces of a compact chart atlas exactly when it

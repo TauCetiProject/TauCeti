@@ -42,6 +42,8 @@ directed matrix-tree theorem.
 
 * `TauCeti.IsArborescence.apply_eq_self_iff`: the root is the only fixed point of an
   arborescence, so a loop is never one of its arcs.
+* `TauCeti.isArborescence_of_forall_lt`: a parent function fixing the root and strictly
+  decreasing a natural-valued height at every other vertex is an arborescence.
 * `TauCeti.exists_isArborescence_of_reflTransGen`: if every vertex reaches the root along a
   relation, a parent function can be chosen along that relation to form an arborescence.
 * `TauCeti.IsArborescence.reflTransGen`: conversely, if every arc of an arborescence lies in a
@@ -51,6 +53,8 @@ directed matrix-tree theorem.
 * `TauCeti.arborescenceSum_pos_of_reflTransGen`: nonnegative off-diagonal weights have a
   positive arborescence sum whenever every vertex reaches the root along positive arcs.
 * `TauCeti.arborescenceSum_pos_iff`: for such weights this condition is also necessary.
+* `TauCeti.bijOn_bind_isArborescence_none`: parent functions `p : V → Option V`, with `none` as
+  the parent of a root, correspond to the arborescences on `Option V` converging to `none`.
 * `TauCeti.IsArborescence.iterate_card_sub_one`: `Fintype.card V - 1` iterations of `p` take
   every vertex to the root.
 * `TauCeti.isArborescence_iff_iterate_card_sub_one`: the converse, which makes
@@ -134,6 +138,18 @@ theorem IsArborescence.apply_apply_ne (hp : IsArborescence r p) {v : V} (hv : v 
   rw [heq] at hlt'
   omega
 
+/-- A parent function that fixes `r` and strictly decreases a natural-valued height `d` at every
+other vertex is an arborescence converging to `r`: iterating `p` from any vertex reaches `r`. -/
+theorem isArborescence_of_forall_lt {d : V → ℕ} (hr : p r = r)
+    (hd : ∀ v, v ≠ r → d (p v) < d v) : IsArborescence r p := by
+  refine ⟨hr, fun v ↦ ?_⟩
+  induction hn : d v using Nat.strong_induction_on generalizing v with
+  | ind n ih =>
+    by_cases hv : v = r
+    · exact ⟨0, hv⟩
+    · obtain ⟨k, hk⟩ := ih (d (p v)) (hn ▸ hd v hv) (p v) rfl
+      exact ⟨k + 1, by rw [iterate_succ_apply, hk]⟩
+
 /-- If every arc `v → p v` of an arborescence converging to `r` lies in a relation `s`, then
 every vertex reaches `r` along `s`. -/
 theorem IsArborescence.reflTransGen {s : V → V → Prop} (h : IsArborescence r p)
@@ -167,14 +183,32 @@ theorem exists_isArborescence_of_reflTransGen {s : V → V → Prop}
   let p (v : V) := if hv : v = r then r else (step v hv).choose
   have hp (v : V) (hv : v ≠ r) : s v (p v) ∧ d (p v) < d v := by
     simpa only [p, dite_eq_right hv] using (step v hv).choose_spec
-  refine ⟨p, ⟨by simp [p], ?_⟩, fun v hv ↦ (hp v hv).1⟩
-  intro v
-  induction hd : d v using Nat.strong_induction_on generalizing v with
-  | ind n ih =>
-    by_cases hv : v = r
-    · exact ⟨0, hv⟩
-    · obtain ⟨k, hk⟩ := ih (d (p v)) (hd ▸ (hp v hv).2) (p v) rfl
-      exact ⟨k + 1, by rw [iterate_succ_apply, hk]⟩
+  exact ⟨p, isArborescence_of_forall_lt (by simp [p]) fun v hv ↦ (hp v hv).2,
+    fun v hv ↦ (hp v hv).1⟩
+
+/-! ### Parent functions `V → Option V`
+
+A function `p : V → Option V` assigns to each vertex its parent, or `none` to a root. Its extension
+`o ↦ o.bind p` to `Option V` fixes `none`, and it is an arborescence converging to `none` exactly
+when following parents from any vertex ends at a root: then `p` is a rooted forest on `V`. -/
+
+/-- An arborescence on `Option V` converging to `none` is the extension of its restriction to
+`V`. -/
+theorem IsArborescence.bind_comp_some {q : Option V → Option V} (hq : IsArborescence none q) :
+    (fun o ↦ o.bind (q ∘ some)) = q := by
+  funext o
+  cases o <;> simp [hq.apply_root]
+
+/-- The parent functions `p : V → Option V` whose extension to `Option V` converges to `none`
+correspond to the arborescences on `Option V` converging to `none`. -/
+theorem bijOn_bind_isArborescence_none :
+    Set.BijOn (fun (p : V → Option V) (o : Option V) ↦ o.bind p)
+      {p | IsArborescence none fun o : Option V ↦ o.bind p}
+      {q | IsArborescence none q} := by
+  refine ⟨fun _ hp ↦ hp, fun p _ q _ h ↦ funext fun v ↦ ?_, fun q hq ↦ ?_⟩
+  · simpa only [Option.bind_some] using congrFun h (some v)
+  · exact ⟨q ∘ some, by simpa only [Set.mem_ofPred_eq, hq.bind_comp_some] using hq,
+      hq.bind_comp_some⟩
 
 variable [Fintype V]
 

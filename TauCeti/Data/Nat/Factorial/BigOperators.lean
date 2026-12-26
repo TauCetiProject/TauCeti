@@ -41,6 +41,8 @@ Product formulas for factorials:
 * `Nat.four_pow_mul_prod_range_add_three_halves_mul_factorial`: in a field in which `2 ≠ 0`,
   `4 ^ n · (3/2) (5/2) ⋯ (n + 1/2) · n! = (2n + 1)!`, since `4 ^ n (3/2) ⋯ (n + 1/2)` is the
   product `2 ^ n · 3 · 5 ⋯ (2n + 1)` and `2 ^ n n!` is the product of the even numbers up to `2n`.
+* `Nat.cast_descFactorial_div_pow`: `q (q - 1) ⋯ (q - n + 1) / qⁿ = ∏_{i < n} (1 - i / q)` in a
+  field in which `q ≠ 0`.
 * `Nat.prod_Ico_natCast_sub`: `∏_{a < k ≤ n} (k - a) = (n - a)!` in a commutative ring.
 * `Nat.prod_erase_abs_natCast_sub`: `∏_{k ≤ n, k ≠ j} |j - k| = j! (n - j)!` for `j ≤ n` in an
   ordered commutative ring.
@@ -145,6 +147,13 @@ theorem four_pow_mul_prod_range_add_three_halves_mul_factorial {K : Type*} [Fiel
     push_cast
     linear_combination (4 * ((n : K) + 3 / 2) * (n + 1)) * ih +
       6 * ((n : K) + 1) * ((2 * n + 1).factorial : K) * h2
+
+/-- The falling factorial `q (q - 1) ⋯ (q - n + 1)` divided by `qⁿ` is `∏_{i < n} (1 - i / q)`, in
+a field in which `q ≠ 0`. Both sides vanish when `q < n`. -/
+theorem cast_descFactorial_div_pow {K : Type*} [Field K] {q : ℕ} (hq : (q : K) ≠ 0) (n : ℕ) :
+    (q.descFactorial n : K) / (q : K) ^ n = ∏ i ∈ range n, (1 - (i : K) / q) := by
+  rw [descFactorial_eq_prod_range, ← Finset.prod_range_natCast_sub, eq_comm,
+    prod_congr rfl fun i _ ↦ one_sub_div hq, prod_div_distrib, prod_const, card_range]
 
 section IntegerNodes
 

@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.Fibers.Composition
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
@@ -187,8 +188,7 @@ theorem locallyQuasiFinite_fiberι_comp_pullbackSnd (p : Y ⟶ S) (q : Z ⟶ S)
     LocallyQuasiFinite ((pullback.fst p q).fiberι y ≫ pullback.snd p q) := by
   have := p.locallyQuasiFinite_fromSpecResidueField_comp_of_isClosed hy
   exact MorphismProperty.of_isPullback
-    ((IsPullback.of_hasPullback (pullback.fst p q) (Y.fromSpecResidueField y)).paste_horiz
-      (IsPullback.of_hasPullback p q).flip).flip this
+    ((IsPullback.of_hasPullback p q).flip.isPullback_fiber y).flip this
 
 end AlgebraicGeometry.Scheme.Hom
 

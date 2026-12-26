@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Nilpotent
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Identities
+import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!
 # Nilpotent polynomials
@@ -18,6 +19,10 @@ Over any semiring, `IsNilpotent.C_mul_X` gives nilpotence of `C x * X` when
 A polynomial over a commutative ring is nilpotent exactly when all of its coefficients are
 (`Polynomial.isNilpotent_iff`). So the polynomial ring over a reduced commutative ring is reduced
 (`Polynomial.instIsReduced`).
+
+For a ring homomorphism `f : A →+* R[X]`, the elements of `A` whose image has no constant term form
+an ideal that becomes nilpotent modulo the preimage of `(X ^ n)`
+(`Polynomial.isNilpotent_map_ker_constantCoeff`).
 
 For a polynomial `f` and commuting elements `a` and `b` of an algebra with `a - b` nilpotent,
 `f(a) - f(b)` is nilpotent (`Commute.isNilpotent_aeval_sub_of_isNilpotent_sub`). In particular
@@ -46,6 +51,19 @@ instance instIsReduced {R : Type*} [CommRing R] [IsReduced R] : IsReduced R[X] :
   ⟨fun _ hp ↦ by
     ext n
     simpa using (Polynomial.isNilpotent_iff.mp hp n).eq_zero⟩
+
+/-- For a ring homomorphism `f : A →+* R[X]`, for instance the inclusion of a subring, the ideal
+of the elements of `A` whose image has no constant term becomes nilpotent modulo `(X ^ n)`. -/
+theorem isNilpotent_map_ker_constantCoeff {R A : Type*} [CommSemiring R] [CommRing A]
+    (f : A →+* R[X]) (n : ℕ) :
+    IsNilpotent ((RingHom.ker (constantCoeff.comp f)).map
+      (Ideal.Quotient.mk ((Ideal.span {(X : R[X]) ^ n}).comap f))) := by
+  -- Mathlib's `Polynomial.ker_constantCoeff` assumes that `R` is a ring.
+  have hker : RingHom.ker (constantCoeff : R[X] →+* R) = Ideal.span {X} := by
+    ext p
+    rw [RingHom.mem_ker, constantCoeff_apply, Ideal.mem_span_singleton, X_dvd_iff]
+  rw [← RingHom.comap_ker, hker, ← Ideal.span_singleton_pow]
+  exact Ideal.isNilpotent_map_mk_comap_pow f _ n
 
 end Polynomial
 

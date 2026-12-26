@@ -89,7 +89,7 @@ theorem integral_pow_gwKernel_pow_apply {𝕜 : Type*} [RCLike 𝕜] (n j : ℕ)
       Nat.add_comm n 1, Kernel.pow_add, pow_one,
       Kernel.integral_comp (integrable_pow_of_norm_le_one aemeasurable_id' hw)]
     congr 1 with i
-    rw [integral_pow_gwKernel i hw]
+    rw [integral_pow_gwKernel]
 
 /-- On `[-1, 1]`, the generating function of the descendants of `j` individuals after `n`
 generations is `(f^[n] s) ^ j`, where `f` is the offspring generating function. -/

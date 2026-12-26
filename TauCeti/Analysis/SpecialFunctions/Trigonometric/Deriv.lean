@@ -43,6 +43,9 @@ The derivative of cotangent is `-1 / sin z ^ 2` away from its poles
 (`Complex.hasDerivAt_cot`, `Real.hasDerivAt_cot`), so that of `z ↦ cot (π z)` is
 `-π / sin (π z) ^ 2` (`Complex.hasDerivAt_cot_pi_mul`).
 
+For `c : ℂ` with `cosh a < ‖c‖`, the reciprocal `1 / (c - cos z)` is differentiable on the strip
+`|Im z| ≤ a` (`Complex.differentiableOn_one_div_sub_cos`).
+
 For every real exponent `p`, the map `(k, θ) ↦ (1 - k² sin² θ) ^ p` is smooth on the open set
 `{(k, θ) | k ^ 2 < 1}`, where its base is positive, and its partial derivative in `k` there is
 `-2 p k sin² θ (1 - k² sin² θ) ^ (p - 1)`. The exponents `p = -1/2` and `p = 1/2` give the
@@ -318,6 +321,16 @@ theorem eq_sqrt_mul_sin_and_eq_sqrt_mul_cos_of_hasDerivAt {f g θ f' g' θ' : �
     by linear_combination cos (θ x) * hs' - sin (θ x) * hc' - g x * h6⟩
 
 end TauCeti
+
+namespace Complex
+
+/-- The reciprocal `1 / (c - cos z)` is differentiable on `|Im z| ≤ a` if `cosh a < ‖c‖`. -/
+theorem differentiableOn_one_div_sub_cos {c : ℂ} {a : ℝ} (ha : Real.cosh a < ‖c‖) :
+    DifferentiableOn ℂ (fun z ↦ 1 / (c - cos z)) {z | |z.im| ≤ a} :=
+  DifferentiableOn.fun_div (differentiableOn_const _) (by fun_prop)
+    (fun _ hz ↦ norm_pos_iff.mp ((sub_pos.mpr ha).trans_le (norm_sub_cosh_le_norm_sub_cos c hz)))
+
+end Complex
 
 /-- **The chain rule for `Real.arccos`.** If `f` has derivative `f'` at `x` and `f x ≠ ±1`, then
 `y ↦ arccos (f y)` has derivative `-(1 / √(1 - f x ^ 2)) * f'` at `x`. The `Real.arccos`
