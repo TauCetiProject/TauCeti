@@ -38,7 +38,9 @@ has the eigenvalue `-2`, with the constant vectors as eigenspace.
 When `S` is annihilated by a split quadratic `(S - ρ₁ I)(S - ρ₂ I) = 0` with `ρ₁ ≠ ρ₂`, its
 eigenspaces at `ρ₁` and `ρ₂` are complementary, so their dimensions `m₁` and `m₂` satisfy
 `m₁ + m₂ = n` and `m₁ ρ₁ + m₂ ρ₂ = 0` (since `tr S = 0`). Because the off-diagonal entries of `S²`
-determine `ρ₁ + ρ₂ = n - 2 - 2a` as an integer whenever `n ≥ 2`, distinct multiplicities `m₁ ≠ m₂`
+determine `ρ₁ + ρ₂ = n - 2 - 2a` as an integer whenever `n ≥ 2`, where `a` is the number of odd
+triples containing any given pair of distinct vertices
+(`SimpleGraph.add_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero`), distinct multiplicities `m₁ ≠ m₂`
 force `ρ₁` to be rational, hence an integer, and an odd integer whenever `m₁ ≥ 2`.
 
 ## Main results
@@ -117,6 +119,12 @@ theorem exists_odd_intCast_eq_of_card_lt_two_mul_finrank_eigenspace_seidelMatrix
 
 end SingleEigenvalue
 
+private theorem mulVecLin_sub_smul_one_mul_eq_zero {V K : Type*} [Fintype V] [DecidableEq V]
+    [CommRing K] {M : Matrix V V K} {ρ₁ ρ₂ : K}
+    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) :
+    (M.mulVecLin - ρ₁ • 1) * (M.mulVecLin - ρ₂ • 1) = 0 := by
+  simpa [End.one_eq_id, End.mul_eq_comp] using congr(mulVecLin $h)
+
 section TwoEigenvalues
 
 variable {V K : Type*} [Fintype V] [DecidableEq V] [Field K] (G : SimpleGraph V)
@@ -130,10 +138,8 @@ theorem finrank_eigenspace_seidelMatrix_add_finrank_eigenspace
     finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₁) +
       finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₂) =
       Fintype.card V := by
-  have h' : ((G.seidelMatrix K).mulVecLin - ρ₁ • 1) *
-      ((G.seidelMatrix K).mulVecLin - ρ₂ • 1) = 0 := by
-    simpa [End.one_eq_id, End.mul_eq_comp] using congr(mulVecLin $h)
-  rw [End.finrank_eigenspace_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero h' hρ,
+  rw [End.finrank_eigenspace_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
+      (mulVecLin_sub_smul_one_mul_eq_zero h) hρ,
     finrank_fintype_fun_eq_card]
 
 /-- If the Seidel matrix `S` of a graph over a field `K` satisfies
@@ -143,10 +149,7 @@ theorem finrank_eigenspace_seidelMatrix_mul_add_eq_zero
     (h : (G.seidelMatrix K - ρ₁ • 1) * (G.seidelMatrix K - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
     (finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₁) : K) * ρ₁ +
       (finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₂) : K) * ρ₂ = 0 := by
-  have h' : ((G.seidelMatrix K).mulVecLin - ρ₁ • 1) *
-      ((G.seidelMatrix K).mulVecLin - ρ₂ • 1) = 0 := by
-    simpa [End.one_eq_id, End.mul_eq_comp] using congr(mulVecLin $h)
-  have htr := End.trace_eq_of_sub_smul_one_mul_eq_zero h' hρ
+  have htr := End.trace_eq_of_sub_smul_one_mul_eq_zero (mulVecLin_sub_smul_one_mul_eq_zero h) hρ
   rw [trace_mulVecLin_eq, G.trace_seidelMatrix K] at htr
   exact htr.symm
 
