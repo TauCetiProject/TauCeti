@@ -114,21 +114,16 @@ theorem isIso_serreSpectralSequenceMap_hom_of_isWeakHomotopyEquivalence (hp : se
     IsIso ((serreSpectralSequenceMap (univ : Set B) (univ : Set B') R sq.w hg).hom r
       (by lia)) := by
   -- Factor `f` through the pullback of `p'` along `g`.
-  let l : E ⟶ _root_.TopCat.of {x : B × E' // g x.1 = p' x.2} :=
-    _root_.TopCat.ofHom ⟨fun e ↦ ⟨(p e, f e), (ConcreteCategory.congr_hom sq.w e).symm⟩,
-      by fun_prop⟩
-  have hl : l ≫ _root_.TopCat.pullbackFst g p' = p := by ext; rfl
-  have hlf : l ≫ _root_.TopCat.pullbackSnd g p' = f := by ext; rfl
+  let l := sq.pullbackLift
+  have hl := sq.pullbackLift_comp_pullbackFst
+  have hlf := sq.pullbackLift_comp_pullbackSnd
   have h₁ : IsIso (serreSpectralSequenceMapOver (univ : Set B) R hl) := by
     refine isIso_serreSpectralSequenceMapOver hp (mem_serreFibrations_pullbackFst hp' g) R hl
       fun k j q ↦ ?_
     have e : l.preimageMap hl {map k j 0} =
         sq.fiberMap (map k j 0) ≫ (p'.fiberPullbackFstIso g (map k j 0)).inv := by
       rw [Iso.eq_comp_inv]
-      ext x
-      exact (TopCat.Hom.fiberPullbackFstIso_hom_apply_coe p' g _ _).trans
-        ((congrArg (fun y : _root_.TopCat.of {x : B × E' // g x.1 = p' x.2} ↦ y.val.2)
-          (l.coe_preimageMap_apply hl _ x)).trans (sq.fiberMap_apply_coe _ x).symm)
+      exact sq.preimageMap_pullbackLift_comp_fiberPullbackFstIso_hom _
     have := hfib k j q
     rw [e, Functor.map_comp]
     infer_instance

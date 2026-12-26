@@ -77,7 +77,8 @@ variable {E E' B B' X Y : _root_.TopCat.{u}} [T2Space X] [T2Space Y] [CWComplex 
 
 /-- The map `X ×_B E ⟶ X ×_{B'} E'` over `X` carries the skeletal filtration into the filtration by
 the preimages of the skeleta of `X`. -/
-theorem mapsTo_pullbackMapOfCompEq_preimage_skeletonLT (sq : CommSq f p p' g) (γ : X ⟶ B) (q : ℤ) :
+theorem _root_.CategoryTheory.CommSq.mapsTo_pullbackMapOfCompEq_preimage_skeletonLT
+    (sq : CommSq f p p' g) (γ : X ⟶ B) (q : ℤ) :
     MapsTo (sq.pullbackMapOfCompEq (h := γ) (h' := γ ≫ g) (𝟙 X) (Category.id_comp _))
       (preimageSkeleton (univ : Set X) (_root_.TopCat.pullbackFst γ p) q)
       (_root_.TopCat.pullbackFst (γ ≫ g) p' ⁻¹'
@@ -117,7 +118,7 @@ def serreSpectralObjectMapOfHomotopy :
   CochainComplex.spectralObjectMap (chainFiltrationMap (𝟙 _) (monotone_preimageSkeleton _)
       (Set.monotone_preimage.comp (monotone_skeletonLT_toNat (univ : Set X)))
       (sq.pullbackMapOfCompEq (𝟙 X) (Category.id_comp _))
-      (mapsTo_pullbackMapOfCompEq_preimage_skeletonLT sq γ)) ≫
+      (sq.mapsTo_pullbackMapOfCompEq_preimage_skeletonLT γ)) ≫
     (pullbackSpectralObjectIsoOfHomotopy (ModuleCat.of R R) K
       (monotone_skeletonLT_toNat (univ : Set X)) hp'
       (_root_.TopCat.isPullback_pullbackSnd_pullbackFst (γ ≫ g) p')
@@ -136,7 +137,7 @@ lemma serreSpectralObjectMapOfHomotopy_def : serreSpectralObjectMapOfHomotopy R 
     CochainComplex.spectralObjectMap (chainFiltrationMap (𝟙 _) (monotone_preimageSkeleton _)
         (Set.monotone_preimage.comp (monotone_skeletonLT_toNat (univ : Set X)))
         (sq.pullbackMapOfCompEq (𝟙 X) (Category.id_comp _))
-        (mapsTo_pullbackMapOfCompEq_preimage_skeletonLT sq γ)) ≫
+        (sq.mapsTo_pullbackMapOfCompEq_preimage_skeletonLT γ)) ≫
       (pullbackSpectralObjectIsoOfHomotopy (ModuleCat.of R R) K
         (monotone_skeletonLT_toNat (univ : Set X)) hp'
         (_root_.TopCat.isPullback_pullbackSnd_pullbackFst (γ ≫ g) p')
@@ -168,7 +169,7 @@ theorem serreSpectralObjectPullbackAbutmentIso_hom_naturality_of_homotopy
   -- The first and the third factor on the abutments.
   have e₁ := chainFiltrationAbutmentIso_hom_naturality (𝟙 F) (monotone_preimageSkeleton _)
     (Set.monotone_preimage.comp (monotone_skeletonLT_toNat (univ : Set X))) _
-    (mapsTo_pullbackMapOfCompEq_preimage_skeletonLT sq γ) n
+    (sq.mapsTo_pullbackMapOfCompEq_preimage_skeletonLT γ) n
   have e₃ := chainFiltrationAbutmentIso_hom_naturality (𝟙 F)
     (Set.monotone_preimage.comp (monotone_skeletonLT_toNat (univ : Set X)))
     (monotone_preimageSkeleton _) _
@@ -218,7 +219,7 @@ theorem isIso_spectralSequenceMap_serreSpectralObjectMapOfHomotopy_hom
   have h₁' := isIso_filteredSpaceSpectralSequenceMap_hom_congr
     (hX₁ := monotone_preimageSkeleton _)
     (hX₁' := Set.monotone_preimage.comp (monotone_skeletonLT_toNat (univ : Set X)))
-    (hg₁ := mapsTo_pullbackMapOfCompEq_preimage_skeletonLT sq γ) rfl
+    (hg₁ := sq.mapsTo_pullbackMapOfCompEq_preimage_skeletonLT γ) rfl
     (funext fun q ↦ preimageSkeleton_def _ q) r hr₂ h₁₂
   -- The base change along `ψ` is an isomorphism from the second page on.
   have h₃ := isIso_filteredSpaceSpectralSequenceMap_hom_congr

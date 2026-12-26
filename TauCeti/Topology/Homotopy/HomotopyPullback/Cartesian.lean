@@ -12,6 +12,10 @@ public import TauCeti.Topology.Homotopy.MappingPath.Homotopy
 public import TauCeti.Topology.Homotopy.MappingPath.Transport
 public import TauCeti.Topology.Homotopy.SerreFibration.MappingPath
 
+public import TauCeti.Topology.Category.TopCat.Pullback
+import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence.Prod
+import TauCeti.Topology.UnitInterval.Contractible
+
 /-!
 # Homotopy-cartesian squares and fibration pullbacks
 
@@ -694,3 +698,29 @@ theorem isWeakHomotopyEquivalence_ofPullback_of_right {A B C : _root_.TopCat.{u}
     (isWeakHomotopyEquivalence_ofPullback_of_left hq f)
 
 end TauCeti.TopCat
+
+namespace TopCat.Homotopy
+
+open TauCeti.TopCat
+open CartesianMonoidalCategory (lift)
+open scoped MonoidalCategory
+
+variable {E' X B' : TopCat.{u}} {p' : E' ⟶ B'} {g₀ g₁ g : X ⟶ B'}
+  (H : TopCat.Homotopy g₀ g₁)
+
+/-- Base change along a Serre fibration preserves the weak equivalence of a cylinder slice. -/
+lemma isWeakHomotopyEquivalence_pullbackSlice (hp' : serreFibrations p')
+    {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    (H.pullbackSlice sq t ht).hom.IsWeakHomotopyEquivalence := by
+  let : ContractibleSpace _root_.TopCat.I.{u} := _root_.TopCat.I.homeomorph.contractibleSpace
+  -- The lift sends x to (x, t). Restricting this slice to univ and composing with
+  -- the two univ homeomorphisms only adds and removes subtype constructors.
+  exact (H.isPullback_pullbackSlice sq t ht).isWeakHomotopyEquivalence_of_serreFibrations
+    (mem_serreFibrations_pullbackFst hp' H.h)
+    (((Homeomorph.Set.univ _).isWeakHomotopyEquivalence.comp
+      (ContinuousMap.isWeakHomotopyEquivalence_restrict_prodMk (Set.univ : Set X) t)).comp
+        (Homeomorph.Set.univ X).symm.isWeakHomotopyEquivalence)
+
+end TopCat.Homotopy
