@@ -53,7 +53,7 @@ theorem mulHeight₁_eq_leadingCoeff_mul_prod_embeddings (x : K) :
   have hlc : (0 : ℝ) < (primitiveCharpoly x).leadingCoeff := by
     exact_mod_cast leadingCoeff_primitiveCharpoly_pos x
   rw [Complex.norm_intCast, abs_of_pos hlc]
-  simp [Polynomial.mahlerMeasure_finset_prod, Polynomial.mahlerMeasure_X_sub_C]
+  simp [Polynomial.mahlerMeasure_X_sub_C]
 
 /-- The entire contribution of the finite places to the relative height is the positive
 integer leading coefficient of the primitive characteristic polynomial. -/
