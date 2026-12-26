@@ -486,13 +486,13 @@ lemma ιTotal_totalToTotalProduct_f_πTotalProduct (n p q p' q' : I)
       if h : p = p' ∧ q = q' then (K.XXIsoOfEq _ _ _ h.1 h.2).hom else 0 :=
   K.ιTotal_totalToTotalProductX_πTotalProduct n p q p' q' h h'
 
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise]
 lemma ιTotal_totalToTotalProduct_f_πTotalProduct_self (n p q : I)
     (h : ComplexShape.π c c c (p, q) = n) (h' : ComplexShape.π c.symm c.symm c.symm (p, q) = n) :
     K.ιTotal c p q n h ≫ (K.totalToTotalProduct).f n ≫ K.πTotalProduct c p q n h' = 𝟙 _ :=
   K.ιTotal_totalToTotalProductX_πTotalProduct_self n p q h h'
 
-@[reassoc]
+@[reassoc, elementwise]
 lemma ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne (n p q p' q' : I)
     (h : ComplexShape.π c c c (p, q) = n) (h' : ComplexShape.π c.symm c.symm c.symm (p', q') = n)
     (hne : (p, q) ≠ (p', q')) :

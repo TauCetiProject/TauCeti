@@ -57,21 +57,6 @@ section Filtration
 
 variable (K : HomologicalComplex₂ (ModuleCat.{v} R) (up ℕ) (up ℕ))
 
-/-- `HomologicalComplex₂.ιTotal_totalToTotalProduct_f_πTotalProduct_self` on elements. -/
-private theorem πTotalProduct_totalToTotalProduct_ιTotal_apply {s t n : ℕ} (h : s + t = n)
-    (x : (K.X s).X t) :
-    (K.πTotalProduct (up ℕ) s t n h).hom
-      ((K.totalToTotalProduct.f n).hom ((K.ιTotal (up ℕ) s t n h).hom x)) = x :=
-  congrArg (fun f ↦ f.hom x) (K.ιTotal_totalToTotalProduct_f_πTotalProduct_self n s t h h)
-
-/-- `HomologicalComplex₂.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne` on elements. -/
-private theorem πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne {s t s' t' n : ℕ}
-    (h : s + t = n) (h' : s' + t' = n) (hs : s' ≠ s) (x : (K.X s').X t') :
-    (K.πTotalProduct (up ℕ) s t n h).hom
-      ((K.totalToTotalProduct.f n).hom ((K.ιTotal (up ℕ) s' t' n h').hom x)) = 0 :=
-  congrArg (fun f ↦ f.hom x) (K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne n s' t' s t h' h
-    fun he ↦ hs (Prod.mk.inj he).1)
-
 /-- The submodule of the elements of degree `n` of the total complex spanned by those of bidegree
 `(s', t)` with `s ≤ s'`. -/
 private def columnSpan (s : ℤ) (n : ℕ) : Submodule R ((K.total (up ℕ)).X n) :=
@@ -130,7 +115,8 @@ theorem mem_totalColumnFiltration_iff {s : ℤ} {n : ℕ} {x : (K.total (up ℕ)
     | zero => simp
     | add x y _ _ hx hy => rw [map_add, map_add, hx, hy, add_zero]
     | ι s'' t' h' hs' x =>
-      exact K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne _ _ (by omega) x
+      exact K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _ _ _
+        (by simp only [ne_eq, Prod.mk.injEq]; omega) x
   · rw [← K.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply n x]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
     have hi : i.val.1 + i.val.2 = n := Finset.mem_antidiagonal.1 i.property
@@ -162,10 +148,12 @@ theorem sub_ιTotal_πTotalProduct_totalToTotalProduct_mem {s t n : ℕ} (h : s 
   refine K.mem_totalColumnFiltration_iff.2 fun s' t' h' hs ↦ ?_
   rw [map_sub, map_sub, sub_eq_zero]
   obtain hs | rfl : s' < s ∨ s' = s := by omega
-  · rw [K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne _ _ (by omega),
+  · rw [K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _ _ _
+        (by simp only [ne_eq, Prod.mk.injEq]; omega),
       K.mem_totalColumnFiltration_iff.1 hx s' t' h' (by omega)]
+    simp only [ModuleCat.hom_zero, LinearMap.zero_apply]
   · obtain rfl : t = t' := by omega
-    rw [πTotalProduct_totalToTotalProduct_ιTotal_apply]
+    rw [ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply]
 
 /-- The component in the column `s` of the differential of an element of `Fˢ` is, up to the sign
 `(-1)ˢ`, the vertical differential of its component in the column `s`. -/
@@ -180,14 +168,18 @@ theorem πTotalProduct_totalToTotalProduct_total_d_apply {s t n : ℕ} (h : s + 
   | add x y _ _ hx hy => simp only [map_add, hx, hy, smul_add]
   | ι s' t' h' hs x =>
     rw [K.total_d_ιTotal_apply _ _ _ h', map_add, map_add, map_zsmul, map_zsmul,
-      K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne _ _ (by omega), zero_add]
+      K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _ _ _
+        (by simp only [ne_eq, Prod.mk.injEq]; omega)]
+    simp only [ModuleCat.hom_zero, LinearMap.zero_apply, zero_add]
     obtain hs | rfl : s < s' ∨ s = s' := by omega
-    · rw [K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne _ _ (by omega),
-        K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne _ _ (by omega)]
+    · rw [K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _ _ _
+          (by simp only [ne_eq, Prod.mk.injEq]; omega),
+        K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _ _ _
+          (by simp only [ne_eq, Prod.mk.injEq]; omega)]
       simp
     · obtain rfl : t = t' := by omega
-      rw [πTotalProduct_totalToTotalProduct_ιTotal_apply,
-        πTotalProduct_totalToTotalProduct_ιTotal_apply]
+      rw [ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply,
+        ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply]
 
 end Filtration
 
@@ -245,7 +237,7 @@ private theorem mem_range_of_columnCyclesToPageOne_eq_zero (s t n : ℕ) (h : s 
     (fun y ↦ (K.πTotalProduct (up ℕ) s t n h).hom ((K.totalToTotalProduct.f n).hom y)) hab
   dsimp only at e
   rw [map_add, map_add, K.mem_totalColumnFiltration_iff.1 ha _ _ _ (by omega), zero_add,
-    πTotalProduct_totalToTotalProduct_ιTotal_apply] at e
+    ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply] at e
   rw [← e]
   cases n with
   | zero =>
