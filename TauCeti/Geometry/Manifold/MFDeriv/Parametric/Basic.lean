@@ -382,6 +382,8 @@ theorem contMDiffAt_mvfderiv_of_contMDiffAt_uncurry
 is continuous in `r`. -/
 theorem continuous_mvfderiv (hG : ContMDiff (J.prod I) 𝓘(𝕜, F') 1 (uncurry G)) (x : M) :
     Continuous fun r ↦ mvfderiv I (G r) x :=
+  -- `contMDiffAt_mvfderiv_of_contMDiffAt_uncurry` views the differentials in `E →L[𝕜] F'`, for the
+  -- model space `E`, which is `TangentSpace I x` by definition.
   continuous_iff_continuousAt.2 fun r ↦
     (contMDiffAt_mvfderiv_of_contMDiffAt_uncurry (m := 0) (hG (r, x)) (by simp)).continuousAt
 

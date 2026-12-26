@@ -26,8 +26,8 @@ Let `G : ℝ → M → F` be a time-dependent function on a manifold `M`, jointl
 with the manifold differential of `G_t` applied to the partial derivative `∂_s w`.
 
 The differential of the function `x ↦ ∫_a^b G(t, x) dt` on `M` is `∫_a^b dG_t dt`, the integral of
-the differentials. This is proved in a chart, by differentiating under the integral within a convex subset of the model
-range, so it also holds at boundary points.
+the differentials. This is proved in a chart, by differentiating under the integral within a convex
+subset of the model range, so it also holds at boundary points.
 
 ## Main results
 
@@ -102,9 +102,9 @@ section Slice
 variable [IsManifold I 1 M] {x : M}
 
 /-- **Differentiation under the integral on a manifold.** For a jointly `C¹` time-dependent
-function `G`, the differential of `x ↦ ∫_a^b G(t, x) dt` at `x` is the integral `∫_a^b dG_t dt` of the
-differentials at `x`, as continuous linear maps on the model space `E` of `T_xM`. The point `x` may
-lie on the boundary. -/
+function `G`, the differential of `x ↦ ∫_a^b G(t, x) dt` at `x` is the integral `∫_a^b dG_t dt` of
+the differentials at `x`, as continuous linear maps on the model space `E` of `T_xM`. The point `x`
+may lie on the boundary. -/
 theorem mvfderiv_intervalIntegral (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) 1 (uncurry G))
     (a b : ℝ) (x : M) :
     mvfderiv I (fun x ↦ ∫ t in a..b, G t x) x =
@@ -113,6 +113,7 @@ theorem mvfderiv_intervalIntegral (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(�
   · have hneg : (fun x ↦ ∫ t in a..b, G t x) = -fun x ↦ ∫ t in b..a, G t x :=
       funext fun x ↦ intervalIntegral.integral_symm b a
     rw [hneg, mvfderiv_neg, h hG b a x (le_of_not_ge hab)]
+    -- `TangentSpace I x` is by definition the model space `E`, whose norm the integral uses.
     exact (intervalIntegral.integral_symm (E := E →L[ℝ] F) b a).symm
   set φ := extChartAt I x
   -- Near `φ x` the target of the chart contains a convex set `s` with unique derivatives.
@@ -157,6 +158,7 @@ theorem mvfderiv_intervalIntegral_apply
     (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) 1 (uncurry G)) (a b : ℝ) (v : TangentSpace I x) :
     mvfderiv I (fun x ↦ ∫ t in a..b, G t x) x v = ∫ t in a..b, mvfderiv I (G t) x v := by
   rw [mvfderiv_intervalIntegral hG a b x]
+  -- `TangentSpace I x` is by definition the model space `E`, whose norm the integral uses.
   exact ContinuousLinearMap.intervalIntegral_apply (F := E)
     ((continuous_mvfderiv hG x).intervalIntegrable a b) v
 
