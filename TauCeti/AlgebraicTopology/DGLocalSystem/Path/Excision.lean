@@ -170,8 +170,7 @@ theorem isZero_homology_cubicalChainComplex_ofSubset_sigmaCellMap {n p : ℕ} (h
       (MoorePathPullback.proj (sigmaCellMap C n) b ⁻¹' {q | ‖(q.2 : Fin n → ℝ)‖ = 1}) ≅
         TopCat.cellPullbackPair (pathFromEndpoint B b) C n :=
     TopPair.ofSubsetIso (cellPullbackHomeomorph b C n) fun ⟨⟨d, γ⟩, h⟩ ↦ by
-      rw [mem_preimage, MoorePathPullback.proj_apply, MoorePathPullback.point_mk, mem_ofPred_eq,
-        mem_ofPred_eq, val_cellPullbackHomeomorph]
+      simp [cellPullbackHomeomorph, MoorePathPullback.proj_apply, MoorePathPullback.point_mk]
   exact h₃.of_iso (asIso (HomologicalComplex.homologyMap
     (TopPair.cubicalChainComplexMap R e.hom) p))
 

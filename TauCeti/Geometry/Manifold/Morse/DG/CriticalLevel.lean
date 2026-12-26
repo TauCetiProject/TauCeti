@@ -251,8 +251,7 @@ theorem morsePathPullbackComparison_mem_cubicalChainModuleSupportedIn {b : ℝ}
   rw [morsePathPullbackComparison_single]
   refine smul_mem_cubicalChainModuleSupportedIn (fun g z hz ↦ ?_) _
     (Γ.evaluatedChain_mem_cubicalChainModuleSupportedIn fun v ↦ ?_)
-  · rwa [mem_preimage, MoorePathPullback.proj_apply, MoorePathPullback.smul_eq_leftAct,
-      MoorePathPullback.point_leftAct, ← MoorePathPullback.proj_apply, ← mem_preimage]
+  · simpa [MoorePathPullback.proj_apply, MoorePathPullback.smul_eq_leftAct] using hz
   · rw [mem_preimage, MoorePathPullback.proj_apply, point_morsePathPullbackEvaluation]
     exact (hX.value_fst_le_of_mem_morseBrokenUnstableRecords
       (mem_morseLatourCell.1 v.property)).trans (hu hx)
