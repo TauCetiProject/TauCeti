@@ -41,6 +41,9 @@ group and the constant function `|G|⁻¹` it is the average over the group, the
 `Representation.averageMap`. The hypothesis on `c` forces each sum to have finitely many nonzero
 terms (`hasFiniteSupport_of_finsum_eq_one`).
 
+A monoid `G` also acts on the functions `G → A` by right translation, `(R(y) f)(g) = f (g * y)`
+(`Representation.rightRegular`). No inverse is needed, and the values are not acted on.
+
 For a finite group and a weight `u : X → ℤ` whose translates add up to `c`,
 `∑_{g ∈ G} u (g • x) = c` for every `x`, the operator `Ψ` multiplying a function pointwise by `u`
 has conjugates adding up to `c`: `∑_g g⁻¹ Ψ g = c`
@@ -60,6 +63,8 @@ version of Higman's criterion up to `c`. Such weights are characterised in
   restriction along a group homomorphism.
 * `Representation.map_proj_invariants_funLeft`: the values at `x` of the invariant functions are
   the invariants of the stabilizer of `x`.
+* `Representation.rightRegular k G A`: the representation of `G` on `G → A` by right
+  translation.
 * `Representation.cutoffAverage`: the average of a function against a function `c` whose
   translates sum to one.
 * `Representation.isProj_cutoffAverage`: the cutoff average is a projection onto the invariants.
@@ -135,6 +140,32 @@ theorem funLeft_trivial_comp_apply_eq_self {H : Type*} [Group H] (f : H →* G) 
   funext fun x ↦ by simpa using (hφ ((f h)⁻¹ • x)).symm
 
 end FunLeft
+
+section RightRegular
+
+variable (k G A : Type*) [Semiring k] [Monoid G] [AddCommMonoid A] [Module k A]
+
+/-- The representation of `G` on all functions `G → A` by right translation:
+`(R(y) f)(g) = f (g * y)`. Mathlib's `TannakaDuality.FiniteGroup.rightRegular` is the case of a
+group `G` and `A = k` a commutative ring in the universe of `G`. -/
+def rightRegular : Representation k G (G → A) where
+  toFun y := LinearMap.funLeft k A (· * y)
+  map_one' := by ext; simp
+  map_mul' _ _ := by ext; simp [mul_assoc]
+
+variable {k G A}
+
+@[simp]
+theorem rightRegular_apply (y : G) (f : G → A) (g : G) :
+    rightRegular k G A y f g = f (g * y) :=
+  (rfl)
+
+/-- Right translation by `y` is precomposition with `g ↦ g * y`. -/
+theorem rightRegular_eq_funLeft (y : G) :
+    rightRegular k G A y = LinearMap.funLeft k A (· * y) :=
+  (rfl)
+
+end RightRegular
 
 section CutoffAverage
 

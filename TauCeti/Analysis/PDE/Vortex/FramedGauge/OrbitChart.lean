@@ -150,10 +150,10 @@ theorem exists_isOpen_contDiffOn_forall_realSubRef_smul_eq_and_forall_apply_smul
     exists_isOpen_isOpenEmbedding_quotientMk_gaugeAdjoint_sub_eq_zero hs hk x
   -- Shrink `U₁` so that the Coulomb representatives lie in `V`, where the slice meets each orbit
   -- once.
-  refine ⟨U₁ ∩ π ⁻¹' (ofRealSubRef (f := f) (m := m) hk1 ⁻¹' V),
-      hπ.continuousOn.isOpen_inter_preimage hU₁ (hV.preimage (continuous_ofRealSubRef hk1)),
+  refine ⟨U₁ ∩ π ⁻¹' (ofRealSubRef (f := f) (m := m) ⁻¹' V),
+      hπ.continuousOn.isOpen_inter_preimage hU₁ (hV.preimage continuous_ofRealSubRef),
       ⟨hxU₁, by
-        rw [Set.mem_preimage, Set.mem_preimage, hπx, ofRealSubRef_realSubRef]; exact hxV⟩,
+        rw [Set.mem_preimage, Set.mem_preimage, hπx, ofRealSubRef_realSubRef hk1]; exact hxV⟩,
       π, hπ.mono Set.inter_subset_left, hπx, fun y hy ↦ hπS y hy.1, fun y g hy hgy ↦ ?_⟩
   obtain ⟨g₁, hg₁S, hg₁⟩ := hπS y hy.1
   obtain ⟨g₂, hg₂S, hg₂⟩ := hπS (g • y) hgy.1
@@ -204,8 +204,8 @@ theorem sliceCoords_apply (hk : 2 ≤ k) (y : SobolevFieldSpace f m (k + 1 : ℕ
 @[simp]
 theorem sliceCoords_symm_apply (hk : 2 ≤ k)
     (u : Fin 4 → realSubmodule ℂ (k.cast_add_one_pos (α := ℝ)).le) :
-    (sliceCoords (f := f) (m := m) hk).symm u = congrOrder (Nat.cast_succ k).symm
-      (ofRealSubRef (by linarith [(Nat.ofNat_le_cast.2 hk : (2 : ℝ) ≤ k)]) u) := by
+    (sliceCoords (f := f) (m := m) hk).symm u =
+      congrOrder (Nat.cast_succ k).symm (ofRealSubRef u) := by
   simp [sliceCoords]
 
 /-- The slice coordinates of `y` are its real coordinates at the order `↑(k + 1)`, carried to the
@@ -223,8 +223,10 @@ theorem realSubRef_sliceCoords_symm (hk : 2 ≤ k)
     (u : Fin 4 → realSubmodule ℂ (k.cast_add_one_pos (α := ℝ)).le) :
     ((sliceCoords (f := f) (m := m) hk).symm u).realSubRef (Nat.cast_nonneg (k + 1)) =
       (ContinuousLinearEquiv.piCongrRight (fun _ : Fin 4 ↦ realSubmoduleCongr ℂ
-        (Nat.cast_succ k) (Nat.cast_nonneg (k + 1)) (k.cast_add_one_pos (α := ℝ)).le)).symm u :=
-  funext fun j ↦ by simp [realSubRef_congrOrder _ (k.cast_add_one_pos (α := ℝ)).le]
+        (Nat.cast_succ k) (Nat.cast_nonneg (k + 1)) (k.cast_add_one_pos (α := ℝ)).le)).symm u := by
+  have hs : 1 < (k : ℝ) + 1 := by linarith [(Nat.ofNat_le_cast.2 hk : (2 : ℝ) ≤ k)]
+  funext j
+  simp [realSubRef_congrOrder _ (k.cast_add_one_pos (α := ℝ)).le, realSubRef_ofRealSubRef hs]
 
 variable [Fact (1 < k + 1)] {hs : 1 < ((k + 1 : ℕ) : ℝ) + 1}
 

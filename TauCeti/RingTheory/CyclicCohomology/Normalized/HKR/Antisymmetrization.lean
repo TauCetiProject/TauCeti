@@ -109,7 +109,6 @@ theorem hkrHomologyProjection_hkrAntisymmetrization (n : ℕ) (ω : ⋀[A]^n (Ω
   -- `ε_n` is linear for the zeroth-factor module structure, which is not a global instance.
   let := zerothFactorHomologyModule R A n
   induction ω using TauCeti.DeRham.induction_elementary with
-  | zero => rw [map_zero, map_zero, smul_zero]
   | add ω η hω hη => rw [map_add, map_add, hω, hη, smul_add]
   | elem a₀ a =>
     rw [TauCeti.DeRham.elementary_def, hkrAntisymmetrization_smul_ιMulti,

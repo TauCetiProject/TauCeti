@@ -31,6 +31,8 @@ Over any partially ordered star ring in which addition is monotone (`AddLeftMono
 diagonal matrix `fromBlocks A 0 0 D` is positive semidefinite exactly when both of its diagonal
 blocks are; hence, in the Loewner order, two block matrices with the same off-diagonal blocks
 compare exactly when their diagonal blocks do. Neither statement needs finite index types.
+Over the same rings, the parallelogram bound `(A - B)ᴴ G (A - B) ≤ 2 (Aᴴ G A + Bᴴ G B)` holds in
+the Loewner order for every positive-semidefinite `G`.
 
 The results apply in particular to positive-definite kernels, represented directly as matrices,
 but do not depend on Tau Ceti's positive-definite-function theory.
@@ -113,6 +115,8 @@ in this way is how the McKay graph with its affine node removed is shown to be o
   block diagonal part for a labelling of the indices.
 * `Matrix.fromBlocks_le_fromBlocks_iff`: the Loewner order between block matrices with equal
   off-diagonal blocks.
+* `Matrix.PosSemidef.conjTranspose_sub_mul_mul_sub_le`: the parallelogram bound
+  `(A - B)ᴴ G (A - B) ≤ 2 (Aᴴ G A + Bᴴ G B)` in the Loewner order.
 
 ## References
 
@@ -580,6 +584,24 @@ theorem fromBlocks_le_fromBlocks_iff {𝕜 : Type*} [RCLike 𝕜] {A A' : Matrix
   rw [le_iff, le_iff, le_iff, h, posSemidef_fromBlocks_zero₁₂_zero₂₁_iff]
 
 end BlockDiagonal
+
+section Parallelogram
+
+variable {R m n : Type*} [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R] [Fintype m]
+
+open scoped MatrixOrder in
+/-- **Parallelogram bound for Gram matrices.** For a positive-semidefinite `G` and matrices `A`,
+`B` of the same shape, `(A - B)ᴴ G (A - B) ≤ 2 (Aᴴ G A + Bᴴ G B)` in the Loewner order. -/
+theorem PosSemidef.conjTranspose_sub_mul_mul_sub_le {G : Matrix m m R} (hG : G.PosSemidef)
+    (A B : Matrix m n R) :
+    (A - B)ᴴ * G * (A - B) ≤ (2 : R) • (Aᴴ * G * A + Bᴴ * G * B) := by
+  rw [le_iff]
+  convert hG.conjTranspose_mul_mul_same (A + B) using 1
+  simp only [two_smul, conjTranspose_sub, conjTranspose_add, Matrix.sub_mul, Matrix.mul_sub,
+    Matrix.add_mul, Matrix.mul_add]
+  abel
+
+end Parallelogram
 
 end Matrix
 

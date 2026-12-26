@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
+public import TauCeti.Algebra.AddCircle
 public import TauCeti.Algebra.Category.ModuleCat.RatAddCircle
 public import Mathlib.Algebra.Module.ULift
 
@@ -15,6 +16,8 @@ public import Mathlib.Algebra.Module.ULift
 
 For a compact group with trivial discrete coefficients, the connecting map of
 `0 → ℤ → ℚ → ℚ/ℤ → 0` identifies `Hⁿ(G, ℚ/ℤ)` with `Hⁿ⁺¹(G, ℤ)` for `n > 0`.
+In particular one of the two groups vanishes exactly when the other does
+(`TauCeti.ContCohomology.subsingleton_continuousCohomology_ratCircle_iff`).
 In degree one this describes integral second cohomology by continuous rational characters.
 It is the connecting-map half of the computation of second integral cohomology of the
 profinite integers.
@@ -27,6 +30,9 @@ All caller-supplied actions are retained and assumed trivial. No new cohomology 
 The algebraic exactness is reused from `ModuleCat.ratAddCircleShortComplex_shortExact`;
 the isomorphism uses the canonical connecting map and vanishing of positive-degree
 continuous cohomology of discrete rational vector spaces.
+
+The file also defines `TauCeti.ContCohomology.zmodRatCircleShortExact`, the discrete sequence
+`0 → ℤ/n → ℚ/ℤ → ℚ/ℤ → 0`.
 
 ## References
 
@@ -43,6 +49,47 @@ open CategoryTheory
 open TauCeti.ContinuousCohomology
 
 universe u
+
+section ZMod
+
+universe v
+
+variable (G : Type u) [Monoid G]
+  (C : Type v) [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+  (e : C ≃+ AddCircle (1 : ℚ)) (n : ℕ) [NeZero n] [DistribMulAction G (ZMod n)]
+  (hZ : ∀ (g : G) (x : ZMod n), g • x = x) (hC : ∀ (g : G) (x : C), g • x = x)
+
+/-- The discrete trivial coefficient sequence `0 → ℤ/n → ℚ/ℤ → ℚ/ℤ → 0`, with a supplied model
+of `ℚ/ℤ`: the inclusion is `k ↦ k / n`, and the projection is multiplication by `n`. -/
+def zmodRatCircleShortExact : DiscreteShortExact G (ZMod n) C C where
+  incl := e.symm.toAddMonoidHom.comp (ZMod.toRatAddCircle n)
+  proj := nsmulAddMonoidHom n
+  incl_equivariant g x := by rw [hZ, hC]
+  proj_equivariant g x := by rw [hC, hC]
+  incl_injective := e.symm.injective.comp (ZMod.toRatAddCircle_injective n)
+  proj_surjective c := by
+    obtain ⟨x, hx⟩ := IsDivisibleBy.surjective_smul (AddCircle (1 : ℚ)) ℕ (NeZero.ne n) (e c)
+    refine ⟨e.symm x, ?_⟩
+    rw [nsmulAddMonoidHom_apply, ← map_nsmul, AddEquiv.symm_apply_eq]
+    exact hx
+  exact c := by
+    rw [nsmulAddMonoidHom_apply, ← e.map_eq_zero_iff, map_nsmul,
+      ← AddSubgroup.torsionBy.nsmul_iff, ← ZMod.toRatAddCircle_range, AddMonoidHom.mem_range]
+    exact exists_congr fun _ ↦ e.symm_apply_eq.symm
+
+/-- The inclusion of the sequence `0 → ℤ/n → ℚ/ℤ → ℚ/ℤ → 0` is `k ↦ k / n`. -/
+@[simp]
+theorem zmodRatCircleShortExact_incl_apply (k : ZMod n) :
+    (zmodRatCircleShortExact G C e n hZ hC).incl k = e.symm (ZMod.toRatAddCircle n k) :=
+  (rfl)
+
+/-- The projection of the sequence `0 → ℤ/n → ℚ/ℤ → ℚ/ℤ → 0` is multiplication by `n`. -/
+@[simp]
+theorem zmodRatCircleShortExact_proj_apply (c : C) :
+    (zmodRatCircleShortExact G C e n hZ hC).proj c = n • c :=
+  (rfl)
+
+end ZMod
 
 variable (G : Type u) [Group G]
   [DistribMulAction G (ULift.{u} ℤ)] [DistribMulAction G (ULift.{u} ℚ)]
@@ -143,6 +190,23 @@ theorem rationalIntegralDeltaIso_hom_res (T : Subgroup G) [CompactSpace T] (n : 
           (fun g ↦ hC g) n).hom := by
   simpa only [rationalIntegralDeltaIso_hom, rationalIntegralShortExact_restrict] using
     (rationalIntegralShortExact G C e hℤ hℚ hC).delta_res T (n + 1)
+
+omit [DistribMulAction G (ULift.{u} ℚ)] [TopologicalSpace (ULift.{u} ℚ)]
+  [DiscreteTopology (ULift.{u} ℚ)] [ContinuousSMul G (ULift.{u} ℚ)] in
+include e hℤ hC in
+/-- For a compact group with trivial discrete coefficients, `Hⁿ⁺¹(G, ℚ/ℤ)` vanishes if and only if
+`Hⁿ⁺²(G, ℤ)` does. No rational coefficient module appears in the statement. -/
+theorem subsingleton_continuousCohomology_ratCircle_iff (n : ℕ) :
+    Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ G C)) ↔
+      Subsingleton (continuousCohomology (n + 1 + 1) (ofDiscreteModule ℤ G (ULift.{u} ℤ))) := by
+  -- give `ℚ` the discrete topology and the trivial action
+  let _ : TopologicalSpace (ULift.{u} ℚ) := ⊥
+  have : DiscreteTopology (ULift.{u} ℚ) := ⟨rfl⟩
+  let _ : DistribMulAction G (ULift.{u} ℚ) :=
+    DistribMulAction.compHom _ (1 : G →* AddMonoid.End (ULift.{u} ℚ))
+  have : ContinuousSMul G (ULift.{u} ℚ) := ⟨continuous_snd⟩
+  exact (rationalIntegralDeltaIso G C e hℤ (fun _ _ ↦ rfl) hC
+    n).toContinuousLinearEquiv.toEquiv.subsingleton_congr
 
 variable [ContinuousSMul G C]
 

@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # The universal subgroup over the Hopf-ideal locus
@@ -29,7 +29,7 @@ The proof applies the closed-subgroup criterion
 `TauCeti.GroupScheme.grpObjOfClosedImmersion`: the ideal sheaf of `Z` must vanish on the identity,
 on the multiplication of two points of `Z`, and on the inverse of a point of `Z`. Each condition
 says that a morphism `f : T ⟶ Spec H ×_{Spec R} L` factors through `Z`. This is local on `T`
-(`AlgebraicGeometry.Scheme.Hom.iInf_ker_openCover_map_comp`), so it suffices to treat the
+(`AlgebraicGeometry.Scheme.Hom.le_ker_iff_of_openCover`), so it suffices to treat the
 restrictions of `f` to affine opens `Spec C ⟶ T`. There, `f` is a point `N` of the Hopf-ideal
 locus over `C` together with a `C`-point `x` of `Spec H`, and it factors through `Z` exactly when
 `N.evalIdeal x = ⊥` (`Module.Grassmannian.schemeUniversalIdeal_le_ker_toPullbackHom_iff`). On
@@ -150,28 +150,27 @@ private theorem pullbackToGrassmannian_snd :
     pullbackToGrassmannian R H k ≫ pullback.snd _ _ = pullback.fst _ _ :=
   pullback.lift_snd _ _ _
 
-private instance : IsClosedImmersion (pullbackToGrassmannian R H k) := by
-  have h : IsPullback (pullbackToGrassmannian R H k) (pullback.snd _ _) (pullback.fst _ _)
-      (schemeHopfIdealLocus R H k).subschemeι := by
-    refine IsPullback.of_right ?_ pullbackToGrassmannian_fst (IsPullback.of_hasPullback _ _).flip
-    rw [pullbackToGrassmannian_snd]
-    exact IsPullback.of_hasPullback _ _
-  exact MorphismProperty.of_isPullback h.flip inferInstance
+variable (R H k) in
+/-- The universal family is the base change of the universal quotient closed subscheme along
+`Spec H ×_{Spec R} L ⟶ G(k, H) ×_{Spec R} Spec H`. -/
+private theorem isPullback_familyToPullback :
+    IsPullback (familyToPullback R H k) (schemeHopfIdealLocusFamilyι R H k)
+      (pullbackToGrassmannian R H k) (schemeUniversalIdeal R H k).subschemeι :=
+  (isPullback_schemeHopfIdealLocusFamily R H k).pullbackLift_pullbackLift_snd
+
+private instance : IsClosedImmersion (pullbackToGrassmannian R H k) :=
+  MorphismProperty.of_isPullback (IsPullback.pullbackLift_snd_comp
+    (schemeHopfIdealLocus R H k).subschemeι (toSpec R H k)
+    (Spec.map (CommRingCat.ofHom (algebraMap R H)))).flip inferInstance
 
 private theorem familyToPullback_pullbackToGrassmannian :
     familyToPullback R H k ≫ pullbackToGrassmannian R H k =
-      schemeHopfIdealLocusFamilyι R H k ≫ (schemeUniversalIdeal R H k).subschemeι := by
-  refine pullback.hom_ext ?_ ?_
-  · rw [Category.assoc, pullbackToGrassmannian_fst, familyToPullback_snd_assoc, Category.assoc]
-    exact (isPullback_schemeHopfIdealLocusFamily R H k).w.symm
-  · rw [Category.assoc, pullbackToGrassmannian_snd, familyToPullback_fst, Category.assoc]
+      schemeHopfIdealLocusFamilyι R H k ≫ (schemeUniversalIdeal R H k).subschemeι :=
+  (isPullback_familyToPullback R H k).w
 
 private instance isClosedImmersion_familyToPullback :
-    IsClosedImmersion (familyToPullback R H k) := by
-  have : IsClosedImmersion (familyToPullback R H k ≫ pullbackToGrassmannian R H k) := by
-    rw [familyToPullback_pullbackToGrassmannian]
-    infer_instance
-  exact IsClosedImmersion.of_comp _ (pullbackToGrassmannian R H k)
+    IsClosedImmersion (familyToPullback R H k) :=
+  MorphismProperty.of_isPullback (isPullback_familyToPullback R H k).flip inferInstance
 
 variable (R H k) in
 /-- The inclusion of the universal family over the Hopf-ideal locus into the base change
@@ -340,7 +339,7 @@ the universal family as soon as, over every affine scheme `Spec C ⟶ T` lying o
 the Hopf-ideal locus, its projection to `Spec H` is a point `x` with `N.evalIdeal x = ⊥`. -/
 private theorem ker_familyToPullback_le_of_forall
     {T : Over (schemeHopfIdealLocus R H k).subscheme}
-    (p : T ⟶ (schemeHopfIdealLocusGrp R H k).X) [QuasiCompact p.left]
+    (p : T ⟶ (schemeHopfIdealLocusGrp R H k).X)
     (h : ∀ (C : CommRingCat.{u}) [Algebra R C] (N : G(k, C ⊗[R] H; C))
       (hN : N.hopfIdealLocus = ⊥) (g : Spec C ⟶ T.left),
       g ≫ T.hom = (schemeHopfIdealLocusHomEquiv R H k C ⟨N, hN⟩).val →
@@ -369,13 +368,6 @@ private theorem ker_familyToPullback_le_of_forall
     rw [← Category.assoc, ← hgN, schemeHopfIdealLocusHomEquiv_apply_comp_subschemeι]
   · exact (Category.assoc _ _ _).trans hx
 
-variable (R H k) in
-/-- The structure map of `Spec H ×_{Spec R} L` over `L` is quasi-separated, as it is affine. -/
-private theorem quasiSeparated_hom_grp :
-    QuasiSeparated (schemeHopfIdealLocusGrp R H k).X.hom :=
-  inferInstanceAs (QuasiSeparated (pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap R H)))
-      ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k)))
-
 /-- The identity section of `Spec H ×_{Spec R} L` factors through the universal family. -/
 theorem ker_schemeHopfIdealLocusFamilyToGrp_left_le_one :
     (schemeHopfIdealLocusFamilyToGrp R H k).left.ker ≤
@@ -385,12 +377,6 @@ theorem ker_schemeHopfIdealLocusFamilyToGrp_left_le_one :
         (schemeHopfIdealLocusGrp R H k).X) := by
     rw [Hom.one_def, toUnit_unit, Category.id_comp]
   rw [h1]
-  have : QuasiCompact (𝟙_ (Over (schemeHopfIdealLocus R H k).subscheme)).hom := by
-    rw [Over.tensorUnit_hom]
-    exact inferInstanceAs (QuasiCompact (𝟙 _))
-  have := quasiSeparated_hom_grp R H k
-  have := quasiCompact_left_of_quasiCompact_hom
-    (1 : 𝟙_ (Over (schemeHopfIdealLocus R H k).subscheme) ⟶ (schemeHopfIdealLocusGrp R H k).X)
   rw [schemeHopfIdealLocusFamilyToGrp_left_eq]
   refine ker_familyToPullback_le_of_forall _ fun C _ N hN g hg ↦
     ⟨(Algebra.ofId R C).comp (Bialgebra.counitAlgHom R H), ?_, evalIdeal_counit_eq_bot N hN⟩
@@ -407,10 +393,6 @@ theorem ker_schemeHopfIdealLocusFamilyToGrp_left_le_inv :
     (schemeHopfIdealLocusFamilyToGrp R H k).left.ker ≤
       (schemeHopfIdealLocusFamilyToGrp R H k ≫ ι[(schemeHopfIdealLocusGrp R H k).X]).left.ker := by
   rw [← Hom.inv_def]
-  have : QuasiCompact (Over.mk (schemeHopfIdealLocusFamilyHom R H k)).hom :=
-    inferInstanceAs (QuasiCompact (schemeHopfIdealLocusFamilyHom R H k))
-  have := quasiSeparated_hom_grp R H k
-  have := quasiCompact_left_of_quasiCompact_hom (schemeHopfIdealLocusFamilyToGrp R H k)⁻¹
   rw [schemeHopfIdealLocusFamilyToGrp_left_eq]
   refine ker_familyToPullback_le_of_forall _ fun C _ N hN g hg ↦ ?_
   obtain ⟨y, hy, hyN⟩ := exists_family_point N hN g hg
@@ -427,15 +409,6 @@ theorem ker_schemeHopfIdealLocusFamilyToGrp_left_le_mul :
     (schemeHopfIdealLocusFamilyToGrp R H k).left.ker ≤ ((schemeHopfIdealLocusFamilyToGrp R H k ⊗ₘ
       schemeHopfIdealLocusFamilyToGrp R H k) ≫ μ[(schemeHopfIdealLocusGrp R H k).X]).left.ker := by
   rw [← lift_fst_comp_snd_comp, ← Hom.mul_def]
-  have : QuasiCompact (Over.mk (schemeHopfIdealLocusFamilyHom R H k) ⊗
-      Over.mk (schemeHopfIdealLocusFamilyHom R H k)).hom := by
-    rw [Over.tensorObj_hom]
-    exact inferInstanceAs (QuasiCompact (pullback.fst (schemeHopfIdealLocusFamilyHom R H k)
-      (schemeHopfIdealLocusFamilyHom R H k) ≫ schemeHopfIdealLocusFamilyHom R H k))
-  have := quasiSeparated_hom_grp R H k
-  have := quasiCompact_left_of_quasiCompact_hom
-    (fst _ _ ≫ schemeHopfIdealLocusFamilyToGrp R H k *
-      snd _ _ ≫ schemeHopfIdealLocusFamilyToGrp R H k)
   rw [schemeHopfIdealLocusFamilyToGrp_left_eq]
   refine ker_familyToPullback_le_of_forall _ fun C _ N hN g hg ↦ ?_
   obtain ⟨y₁, hy₁, hN₁⟩ := exists_family_point N hN (g ≫ pullback.fst _ _)

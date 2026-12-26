@@ -17,6 +17,13 @@ functions, with the same exponent in the spatial and phase variables. These esti
 allow operator-valued coefficients to be inserted into randomized Fourier estimates.
 The phases may use any invariant probability measure on the unit circle.
 
+For a moment exponent `p ≥ 1`, each member of a finite family of functions is dominated by the
+pointwise Steinhaus `p`-th moment of the family, so the `Lʳ` norm of that moment bounds the `Lʳ`
+norm of every almost everywhere strongly measurable member
+(`TauCeti.eLpNorm_le_eLpNorm_steinhausMoment`). When it is finite and `r ≠ 0`, every almost
+everywhere strongly measurable member is in `Lʳ`
+(`TauCeti.memLp_of_eLpNorm_steinhausMoment_lt_top`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -76,5 +83,29 @@ theorem RadBound.eLpNorm_sum_apply_prod_le [MeasurableSpace S] {σ : Measure S}
     eLpNorm_prod_eq_eLpNorm_eLpNorm hright, ← eLpNorm_const_mul_ennreal hright.eLpNorm_prod_right]
   exact eLpNorm_mono_eNorm_ae hleft.eLpNorm_prod_right
     (.of_forall fun x ↦ by simpa only [eNorm_eq_self] using h.eLpNorm_sum_le A hA (fun i ↦ f i x))
+
+section Family
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- For `p ≥ 1`, the `Lʳ` norm of an almost everywhere strongly measurable member of a finite
+family of functions is at most the `Lʳ` norm of the pointwise Steinhaus `p`-th moment of the
+family. -/
+theorem eLpNorm_le_eLpNorm_steinhausMoment {p : ℝ} (hp : 1 ≤ p) {n : ℕ} {g : Fin n → α → X}
+    {j : Fin n} (hg : AEStronglyMeasurable (g j) μ) (r : ℝ≥0∞) :
+    eLpNorm (g j) r μ ≤ eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) r μ :=
+  eLpNorm_mono_real hg fun x ↦ norm_le_steinhausMoment hp (fun i ↦ g i x) j
+
+/-- If, for some `p ≥ 1`, the pointwise Steinhaus `p`-th moment of a finite family of functions
+has finite `Lʳ` norm, `r ≠ 0`, then every almost everywhere strongly measurable member of the
+family is in `Lʳ`. -/
+theorem memLp_of_eLpNorm_steinhausMoment_lt_top {p : ℝ} (hp : 1 ≤ p) {r : ℝ≥0∞} (hr : r ≠ 0)
+    {n : ℕ} {g : Fin n → α → X} {j : Fin n} (hg : AEStronglyMeasurable (g j) μ)
+    (hfin : eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) r μ < ∞) :
+    MemLp (g j) r μ :=
+  (memLp_iff_eLpNorm_of_ne_zero hr).2 <|
+    (eLpNorm_le_eLpNorm_steinhausMoment hp hg r).trans_lt hfin
+
+end Family
 
 end TauCeti

@@ -17,6 +17,8 @@ public import Mathlib.CategoryTheory.HomCongr
 public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Sites.LeftExact
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.CategoryTheory.Sites.LocallyBijective
+import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # The relative Picard fppf sheaf
@@ -41,6 +43,8 @@ component, require additional geometric input.
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheaf`: its fppf sheafification;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf`: the canonical map from
   `T ↦ Pic(X_T) / Pic(T)` to the relative Picard fppf sheaf;
+* `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_eq_iff_equalizerSieve_mem`: two
+  classes have the same image exactly when their equalizer sieve is fppf covering;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheafOfMul`: the same map on the relative Picard
   presheaf written multiplicatively;
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheafHomEquiv`: the universal property of the
@@ -263,6 +267,36 @@ theorem relativePicardFppfSheaf_obj :
       sheafify (Scheme.fppfTopology.over S) (relativePicardAddPresheaf f) :=
   by rw [relativePicardFppfSheaf]
 
+/-- Restriction of sections of the relative Picard fppf sheaf commutes with addition. -/
+lemma relativePicardFppfSheaf_forget_map_add {T T' : (Over S)ᵒᵖ} (g : T ⟶ T')
+    (a b : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
+    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g (a + b) =
+      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g a +
+        ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g b :=
+  ((relativePicardFppfSheaf f).obj.map g).hom.map_add a b
+
+/-- Restriction of sections of the relative Picard fppf sheaf commutes with subtraction. -/
+lemma relativePicardFppfSheaf_forget_map_sub {T T' : (Over S)ᵒᵖ} (g : T ⟶ T')
+    (a b : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
+    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g (a - b) =
+      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g a -
+        ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g b :=
+  ((relativePicardFppfSheaf f).obj.map g).hom.map_sub a b
+
+/-- Restriction of sections of the relative Picard fppf sheaf commutes with negation. -/
+lemma relativePicardFppfSheaf_forget_map_neg {T T' : (Over S)ᵒᵖ} (g : T ⟶ T')
+    (a : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
+    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g (-a) =
+      -((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g a :=
+  ((relativePicardFppfSheaf f).obj.map g).hom.map_neg a
+
+/-- Restriction of sections of the relative Picard fppf sheaf commutes with integer multiples. -/
+lemma relativePicardFppfSheaf_forget_map_zsmul {T T' : (Over S)ᵒᵖ} (g : T ⟶ T') (n : ℤ)
+    (a : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
+    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g (n • a) =
+      n • ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g a :=
+  ((relativePicardFppfSheaf f).obj.map g).hom.map_zsmul n a
+
 /-- The canonical map from the relative Picard presheaf to its fppf sheafification. -/
 def relativePicardToFppfSheaf :
     relativePicardAddPresheaf f ⟶ (relativePicardFppfSheaf f).obj :=
@@ -313,6 +347,15 @@ def relativePicardToFppfSheafOfMul :
     rw [relativePicardPresheaf_map_mk, relativePicardToFppfSheafOfMulApp_mk,
       relativePicardToFppfSheafOfMulApp_mk, ← relativePicardAddPresheaf_map_mk]
     exact ConcreteCategory.congr_hom ((relativePicardToFppfSheaf f).naturality φ) _
+
+/-- The canonical map from the multiplicative relative Picard presheaf commutes with
+pullback of sections. -/
+lemma relativePicardToFppfSheafOfMul_app_map {T U : (Over S)ᵒᵖ} (g : T ⟶ U)
+    (x : (relativePicardPresheaf f).obj T) :
+    (relativePicardToFppfSheafOfMul f).app U ((relativePicardPresheaf f).map g x) =
+      (relativePicardFppfSheaf f).obj.map g ((relativePicardToFppfSheafOfMul f).app T x) := by
+  -- The forgetful composites evaluate to the underlying group homomorphisms.
+  exact NatTrans.naturality_apply (relativePicardToFppfSheafOfMul f) g x
 
 /-- The canonical map from the multiplicative relative Picard presheaf at `T`, read on the group
 `Pic(X_T) / Pic(T)`, is the bundled additive map applied to `Additive.ofMul`. -/
@@ -388,6 +431,35 @@ instance isLocallyInjective_relativePicardToFppfSheaf :
     Presheaf.IsLocallyInjective (Scheme.fppfTopology.over S) (relativePicardToFppfSheaf f) := by
   rw [relativePicardToFppfSheaf_eq]
   infer_instance
+
+/-- Two relative Picard classes have the same image in the fppf sheafification exactly when
+they agree fppf locally on the test scheme. -/
+theorem relativePicardToFppfSheaf_app_eq_iff_equalizerSieve_mem {T : Over S}
+    (a b : (relativePicardAddPresheaf f).obj (op T)) :
+    (relativePicardToFppfSheaf f).app (op T) a =
+        (relativePicardToFppfSheaf f).app (op T) b ↔
+      Presheaf.equalizerSieve a b ∈ Scheme.fppfTopology.over S T :=
+  Presheaf.app_eq_iff_equalizerSieve_mem (Scheme.fppfTopology.over S)
+    (relativePicardToFppfSheaf f)
+    ((relativePicardFppfSheaf f).isSheaf_obj_comp (forget AddCommGrpCat)).isSeparated a b
+
+/-- Relative Picard classes with the same image in the fppf sheaf agree on a covering sieve
+of the test scheme. -/
+theorem exists_covering_of_relativePicardToFppfSheafOfMul_app_eq {T : Over S}
+    {x y : (relativePicardPresheaf f).obj (op T)}
+    (h : (relativePicardToFppfSheafOfMul f).app (op T) x =
+      (relativePicardToFppfSheafOfMul f).app (op T) y) :
+    ∃ R : Sieve T, R ∈ Scheme.fppfTopology.over S T ∧
+      ∀ ⦃U : Over S⦄ (g : U ⟶ T), R g →
+        (relativePicardPresheaf f).map g.op x = (relativePicardPresheaf f).map g.op y := by
+  obtain ⟨L, rfl⟩ := QuotientGroup.mk_surjective x
+  obtain ⟨M, rfl⟩ := QuotientGroup.mk_surjective y
+  rw [relativePicardToFppfSheafOfMul_app_mk, relativePicardToFppfSheafOfMul_app_mk,
+    relativePicardToFppfSheaf_app_eq_iff_equalizerSieve_mem] at h
+  refine ⟨_, h, fun U g hg ↦ ?_⟩
+  rw [relativePicardPresheaf_map_mk, relativePicardPresheaf_map_mk]
+  rwa [Presheaf.equalizerSieve_apply, relativePicardAddPresheaf_map_mk,
+    relativePicardAddPresheaf_map_mk, relativePicardAddPresheafMk_eq_iff] at hg
 
 /-- Every section of the relative Picard fppf sheaf is fppf-locally represented by a section
 of the relative Picard presheaf. -/

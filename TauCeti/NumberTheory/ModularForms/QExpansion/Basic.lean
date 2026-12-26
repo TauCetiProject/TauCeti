@@ -64,6 +64,7 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `TauCeti.ModularForm.qExpansionLinearMap`.
 * `ModularForm.qExpansion_zsmul` (at root, so dot notation on `ModularForm` elaborates): the
   `q`-expansion commutes with integer multiples.
+* `ModularForm.qExpansion_sub_smul`: the `q`-expansion of `f - c • g` for modular forms `f`, `g`.
 * `TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction`: the `q`-expansion of a raw function
   is the power series of its cusp function at `0`.
 * `CuspForm.qExpansionCoeffₗ` (at root, so dot notation on `CuspForm` elaborates): the `n`-th
@@ -80,6 +81,9 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `TauCeti.UpperHalfPlane.cuspFunction_map₂_eventuallyEq`,
   `TauCeti.UpperHalfPlane.cuspFunction_qParam_pow_mul_eventuallyEq` and
   `TauCeti.UpperHalfPlane.qExpansion_congr`: cusp functions off `q = 0`.
+* `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_comp_qParam` and
+  `TauCeti.UpperHalfPlane.qExpansion_comp_qParam`: for `ψ` analytic at `0`, the function `ψ(q)` on
+  `ℍ` has an analytic cusp function, and its `q`-expansion is the Taylor series of `ψ`.
 * `TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_mul` and its companions: meromorphy at `0`
   of cusp functions under the field operations.
 * `TauCeti.UpperHalfPlane.cuspFunction_pow` and `TauCeti.UpperHalfPlane.qExpansion_pow`: powers of
@@ -125,6 +129,20 @@ lemma _root_.ModularForm.qExpansion_zsmul {Γ : Subgroup (GL (Fin 2) ℝ)} (hh :
     (hΓ : h ∈ Γ.strictPeriods) {k : ℤ} (n : ℤ) (f : ModularForm Γ k) :
     qExpansion h ⇑(n • f) = n • qExpansion h f :=
   map_zsmul (_root_.ModularForm.qExpansionAddHom hh hΓ k) n f
+
+/-- The `q`-expansion of the function `f - c • g` for modular forms `f` and `g`, possibly of
+different weights. -/
+theorem _root_.ModularForm.qExpansion_sub_smul {F G : Type*} [FunLike F ℍ ℂ] [FunLike G ℍ ℂ]
+    {Γ : Subgroup (GL (Fin 2) ℝ)} (hh : 0 < h) (hΓ : h ∈ Γ.strictPeriods) {a b : ℤ}
+    (f : F) [ModularFormClass F Γ a] (g : G) [ModularFormClass G Γ b] (c : ℂ) :
+    qExpansion h (⇑f - c • ⇑g) = qExpansion h f - PowerSeries.C c * qExpansion h g := by
+  have hg := ModularFormClass.analyticAt_cuspFunction_zero g hh hΓ
+  have hcg : AnalyticAt ℂ (cuspFunction h (c • ⇑g)) 0 := by
+    rw [cuspFunction_smul hg.continuousAt]
+    exact hg.const_smul
+  rw [_root_.UpperHalfPlane.qExpansion_sub
+    (ModularFormClass.analyticAt_cuspFunction_zero f hh hΓ) hcg,
+    _root_.UpperHalfPlane.qExpansion_smul hg, PowerSeries.smul_eq_C_mul]
 
 /-- If the cusp function of a raw function `f` on `ℍ` is analytic at `0`, then the
 `q`-expansion of `f` is its power series at `0`.
@@ -312,6 +330,22 @@ theorem UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos (hh : h ≤ 0) 
       (div_nonneg (neg_nonneg.2 hh) (by positivity)) hlog
   rw [cuspFunction_of_ne_zero hq, ofComplex_apply_of_im_nonpos him]
 
+/-- The pullback along the local parameter of a function analytic at zero has an analytic cusp
+function. For `h ≤ 0` the cusp function is constant near zero. -/
+theorem UpperHalfPlane.analyticAt_cuspFunction_comp_qParam (h : ℝ) {ψ : ℂ → ℂ}
+    (hψ : AnalyticAt ℂ ψ 0) :
+    AnalyticAt ℂ (cuspFunction h fun τ : ℍ ↦ ψ (Function.Periodic.qParam h τ)) 0 := by
+  rcases le_or_gt h 0 with hh | hh
+  · exact analyticAt_const.congr (cuspFunction_eventuallyEq_const_of_nonpos hh _).symm
+  · exact hψ.congr (cuspFunction_comp_qParam_eventuallyEq hh hψ.continuousAt).symm
+
+/-- The `q`-expansion of the pullback along the local parameter of a function analytic at zero is
+the Taylor series of that function. -/
+theorem UpperHalfPlane.qExpansion_comp_qParam (hh : 0 < h) {ψ : ℂ → ℂ} (hψ : AnalyticAt ℂ ψ 0) :
+    qExpansion h (fun τ : ℍ ↦ ψ (Function.Periodic.qParam h τ)) = taylorSeries ψ 0 := by
+  rw [qExpansion_eq_taylorSeries (analyticAt_cuspFunction_comp_qParam h hψ),
+    taylorSeries_congr (cuspFunction_comp_qParam_eventuallyEq hh hψ.continuousAt)]
+
 /-- At nonpositive width `h`, the `q`-expansion of `f` is that of the constant function with
 value `f (ofComplex 0)`. -/
 theorem UpperHalfPlane.qExpansion_of_nonpos (hh : h ≤ 0) (f : ℍ → ℂ) :
@@ -429,30 +463,19 @@ end CuspFunction
 
 /-- The cusp function of the `q`-parameter is analytic at `0`. -/
 theorem UpperHalfPlane.analyticAt_cuspFunction_qParam (h : ℝ) :
-    AnalyticAt ℂ (cuspFunction h fun τ : ℍ ↦ Function.Periodic.qParam h τ) 0 := by
-  rcases le_or_gt h 0 with hh | hh
-  · exact analyticAt_const.congr (cuspFunction_eventuallyEq_const_of_nonpos hh _).symm
-  exact _root_.UpperHalfPlane.analyticAt_cuspFunction_zero hh periodic_qParam_comp_ofComplex
-    (Function.Periodic.differentiable_qParam.mdifferentiable.comp mdifferentiable_coe)
-    ((_root_.UpperHalfPlane.qParam_tendsto_atImInfty hh).isBigO_one ℝ)
+    AnalyticAt ℂ (cuspFunction h fun τ : ℍ ↦ Function.Periodic.qParam h τ) 0 :=
+  analyticAt_cuspFunction_comp_qParam h analyticAt_id
 
 /-- The `q`-expansion of the `q`-parameter itself is the variable `X`. -/
 @[simp]
 theorem UpperHalfPlane.qExpansion_qParam (hh : 0 < h) :
     qExpansion h (fun τ : ℍ ↦ Function.Periodic.qParam h τ) = PowerSeries.X := by
-  ext m
-  rw [← qExpansion_coeff_unique hh (analyticAt_cuspFunction_qParam h)
-    (c := fun m ↦ PowerSeries.coeff m (PowerSeries.X : PowerSeries ℂ)) (fun τ ↦ ?_) m]
-  convert hasSum_ite_eq 1 (Function.Periodic.qParam h (τ : ℂ)) using 2 with m
-  rw [PowerSeries.coeff_X]
-  split_ifs with hm <;> simp [hm]
+  rw [qExpansion_comp_qParam hh (ψ := fun q ↦ q) analyticAt_id, taylorSeries_id]
 
 /-- The cusp function of a power of the `q`-parameter is analytic at `0`. -/
 theorem UpperHalfPlane.analyticAt_cuspFunction_qParam_pow (h : ℝ) (m : ℕ) :
-    AnalyticAt ℂ (cuspFunction h fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ m) 0 := by
-  have hq := analyticAt_cuspFunction_qParam h
-  rw [← Pi.pow_def (fun τ : ℍ ↦ Function.Periodic.qParam h τ) m, cuspFunction_pow hq.continuousAt m]
-  exact hq.pow m
+    AnalyticAt ℂ (cuspFunction h fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ m) 0 :=
+  analyticAt_cuspFunction_comp_qParam h (analyticAt_id.pow m)
 
 /-- The `q`-expansion of the `m`-th power of the `q`-parameter is `X ^ m`. -/
 @[simp]

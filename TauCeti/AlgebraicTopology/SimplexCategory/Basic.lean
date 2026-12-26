@@ -135,6 +135,18 @@ lemma σ_heq_of_eq {n m : ℕ} (h : n = m) {i : Fin (n + 1)} {j : Fin (m + 1)}
   subst h
   exact heq_of_eq (congrArg σ (Fin.ext hij))
 
+/-- The last codegeneracy fixes the vertices before the last one. -/
+@[simp]
+theorem σ_last_apply_castSucc {n : ℕ} (i : Fin (n + 1)) :
+    (σ (Fin.last n)).toOrderHom i.castSucc = i :=
+  (congrFun (coe_σ (Fin.last n)) i.castSucc).trans Fin.predAbove_last_castSucc
+
+/-- The last codegeneracy sends the last vertex to the last vertex. -/
+@[simp]
+theorem σ_last_apply_last (n : ℕ) :
+    (σ (Fin.last n)).toOrderHom (Fin.last (n + 1)) = Fin.last n :=
+  (congrFun (coe_σ (Fin.last n)) (Fin.last (n + 1))).trans Fin.predAbove_right_last
+
 /-- Transport along an object equality in `SimplexCategory` preserves vertex indices. -/
 lemma eqToHom_toOrderHom_val {x y : SimplexCategory} (h : x = y) (i : Fin (x.len + 1)) :
     ((eqToHom h).toOrderHom i).val = i.val := by

@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.UnitCompatibility
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrincipalFinite
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence.Basic
 
 /-!
 # The finite restriction of an algebraic Hecke character

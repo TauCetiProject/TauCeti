@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.LocalCohomology
+public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 import TauCeti.Algebra.Category.ModuleCat.Colimits
+import TauCeti.Algebra.Category.ModuleCat.Ext.Basic
 import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
@@ -21,7 +23,8 @@ filtered, so every class of `H^i_I(M)` comes from a class of some `Extⁱ(R ⧸ 
 between maps out of `H^i_I(M)` to computations with `Ext` classes. Also, `H^i_I(M)` vanishes as
 soon as each of these groups does. In particular the local cohomology of the zero module vanishes
 in every degree over any commutative ring, Noetherian or not: every `Extⁱ(R ⧸ Iⁿ, 0)` is an `Ext`
-group into a zero object.
+group into a zero object. Every class of `H^i_I(M)` is killed by a power of `I`, because `Iⁿ`
+annihilates `R ⧸ Iⁿ` and hence `Extⁱ(R ⧸ Iⁿ, M)`: local cohomology is `I`-power torsion.
 
 ## Main definitions
 
@@ -35,6 +38,8 @@ group into a zero object.
 * `localCohomology.isZero_obj_of_forall_subsingleton_ext`: `H^i_I(M) = 0` if every
   `Extⁱ(R ⧸ Iⁿ, M)` vanishes.
 * `localCohomology.isZero_obj_of_subsingleton`: `H^i_I(0) = 0` for every `i`.
+* `localCohomology.primaryComponent_obj_eq_top`: `H^i_I(M)` is `I`-power torsion, that is, its
+  `I`-primary component `Ideal.primaryComponent` is everything.
 -/
 
 public section
@@ -102,5 +107,19 @@ theorem isZero_obj_of_subsingleton (I : Ideal R) (i : ℕ) (M : ModuleCat.{u} R)
   -- Every `Extⁱ(R ⧸ Iⁿ, M)` is an `Ext` group into a zero object, hence zero.
   exact isZero_obj_of_forall_subsingleton_ext I M fun _ ↦
     TauCeti.subsingleton_ext_of_isZero_right _ hM i
+
+/-- **Local cohomology is `I`-power torsion.** Every class of `H^i_I(M)` is killed by a power of
+`I`: a class coming from `Extⁱ(R ⧸ Iⁿ, M)` is killed by `Iⁿ`, which annihilates `R ⧸ Iⁿ`. -/
+@[simp]
+theorem primaryComponent_obj_eq_top (I : Ideal R) (i : ℕ) (M : ModuleCat.{u} R) :
+    I.primaryComponent ((localCohomology I i).obj M) = ⊤ := by
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  obtain ⟨t, e, rfl⟩ := exists_ιApp_eq I i M x
+  refine (Ideal.primaryComponent_mem _ _ _).mpr
+    ⟨t.unop.unop, (Submodule.mem_torsionBySet_iff _ _).mpr fun a ↦ ?_⟩
+  have ha : (a : R) ∈ Module.annihilator R (R ⧸ I ^ t.unop.unop) := by
+    rw [Ideal.annihilator_quotient]
+    exact a.property
+  rw [← map_smul, Ext.smul_eq_zero_of_mem_annihilator_left ha, map_zero]
 
 end localCohomology

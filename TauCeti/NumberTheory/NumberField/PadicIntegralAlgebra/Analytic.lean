@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.PrincipalCharacterRadius
 public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.ProP
+public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.Uniform
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.OrbitChar.Analytic
 import TauCeti.NumberTheory.Padics.Basic
 
@@ -64,11 +65,19 @@ one in `LA_h(ℤ_pᵈ, R)`, as soon as every `‖κ(uᵢ) - 1‖ < r_h`. Again t
   is power-multiplicative, a single level serves for every finite family in `H_1`: by
   compactness the values `‖κ(u) - 1‖`, `u ∈ H_1`, attain a maximum, and it is less than one.
 
-When `H_s` is uniform and `u` is a topological generating family of minimal length, the ordered
-product is a homeomorphism `ℤ_pᵈ ≃ H_s` (`TauCeti.IsUniform.padicPowProdHomeomorph`). These
-statements then say that `κ` restricted to `H_s` is analytic in these coordinates: on each
-polydisc `a + pʰ ℤ_pᵈ` it is given by a power series converging on the closed polydisc of radius
-`|pʰ|` around `a`. That `H_s` is uniform for `s` large is not proved here.
+For `1 < (p - 1) s`, that is, `s ≥ 1` for odd `p` and `s ≥ 2` for `p = 2`, the group `H_s` is
+uniform of dimension `d = [K : ℚ]`
+(`TauCeti.NumberField.PadicIntegralAlgebra.isUniform_principalUnits`). For a topological
+generating family `u₁, …, u_d` of `H_s`, the ordered product is then a homeomorphism
+`ℤ_pᵈ ≃ₜ H_s` (`TauCeti.IsUniform.padicPowProdHomeomorph`), and the statements above become
+analyticity of `κ` on the neighbourhood `H_s` of `1` itself: in these coordinates, on each polydisc
+`a + pʰ ℤ_pᵈ`, the restriction of `κ` to `H_s` is given by a power series converging on the closed
+polydisc of radius `|pʰ|` around `a`. Again there are three forms.
+
+* For a complete ultrametric normed `ℚ_p`-algebra `R`, there is a uniform `H_s` on which `κ` is
+  analytic at every level, in the coordinates of every minimal generating family.
+* If `T(κ) < r_h`, then `κ` is analytic at level `h` on `H_depth`, which is uniform.
+* If the norm of `R` is power-multiplicative, a single level serves for every uniform `H_s`.
 
 ## Main definitions
 
@@ -100,6 +109,16 @@ All declarations are in the namespace `TauCeti.NumberField.PadicIntegralAlgebra`
 * `exists_forall_le_exists_eval_eq_apply_padicPowProd`: for a power-multiplicative norm, the
   weight is analytic at a common level in the ordered coordinates of all finite families in
   `H_1`.
+* `exists_eval_eq_apply_padicPowProdHomeomorph_of_norm_sub_one_lt`: if `‖κ(uᵢ) - 1‖ < r_h` for a
+  minimal generating family `u` of a uniform `H_s`, the weight is analytic at level `h` in the
+  coordinates `ℤ_pᵈ ≃ₜ H_s` defined by `u`.
+* `exists_forall_exists_eval_eq_apply_padicPowProdHomeomorph`: on every deep enough uniform `H_s`
+  the weight is analytic at every level in these coordinates.
+* `exists_eval_eq_apply_padicPowProdHomeomorph_of_principalCharacterRadius_lt`: if `T(κ) < r_h`,
+  the weight is analytic at level `h` in the coordinates of every uniform group `H_s`,
+  `s ≥ depth`.
+* `exists_forall_le_exists_eval_eq_apply_padicPowProdHomeomorph`: for a power-multiplicative norm,
+  the weight is analytic at a common level in the coordinates of every uniform `H_s`.
 
 ## References
 
@@ -129,11 +148,11 @@ noncomputable abbrev orbitChar {R : Type*} [Monoid R] [TopologicalSpace R]
       (principalUnits K p 1).subtype)) u
 
 omit [NumberField K] in
-/-- The restriction of a continuous weight to `H_1`, with values in `R`, is continuous. -/
+/-- The restriction of a continuous weight to `H_s`, with values in `R`, is continuous. -/
 private theorem continuous_restrict {R : Type*} [Monoid R] [TopologicalSpace R]
-    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
+    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) {s : ℕ} :
     Continuous ((Units.coeHom R).comp ((κ : (PadicIntegralAlgebra K p)ˣ →* Rˣ).comp
-      (principalUnits K p 1).subtype)) :=
+      (principalUnits K p s).subtype)) :=
   Units.continuous_val.comp (κ.continuous.comp continuous_subtypeVal)
 
 /-- The orbit character of a continuous weight is continuous. -/
@@ -299,6 +318,98 @@ theorem exists_forall_le_exists_eval_eq_apply_padicPowProd (hR : IsPowMul (‖·
     ((norm_natCast_le_norm_natCast_padic p).trans_lt Padic.norm_p_lt_one) κ
   exact ⟨h, fun k hk d u ↦ exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt S κ u
     fun i ↦ (hh _ (u i).property).trans_le (strictMono_amiceRadius.monotone hk)⟩
+
+/-- **Analyticity of a weight on a uniform principal unit group.** Let `1 < (p - 1) s`, so that
+`H_s` is uniform of dimension `d = [K : ℚ]`, and let `u₁, …, u_d` topologically generate `H_s`, so
+that `x ↦ u₁ ^ x₁ ⋯ u_d ^ x_d` is a homeomorphism `ℤ_pᵈ ≃ₜ H_s`. If `‖κ(uᵢ) - 1‖ < r_h` for every
+`i`, then in these coordinates the restriction of `κ` to `H_s` is analytic on the polydiscs
+`a + pʰ ℤ_pᵈ` of level `h`, with an expansion of norm one in `LA_h(ℤ_pᵈ, R)`. -/
+theorem exists_eval_eq_apply_padicPowProdHomeomorph_of_norm_sub_one_lt
+    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) {s h : ℕ} (hs : 1 < (p - 1) * s)
+    {u : Fin (Module.finrank ℚ K) → principalUnits K p s}
+    (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
+    (hκ : ∀ i, ‖((κ (u i) : Rˣ) : R) - 1‖ < amiceRadius p h) :
+    ∃ f : MvAnalyticStage p (Fin (Module.finrank ℚ K)) h R, ‖f‖ = 1 ∧
+      ⇑(MvAnalyticStage.eval S f) = fun x ↦ ((κ ((isUniform_principalUnits hs)
+        |>.padicPowProdHomeomorph hu (topologicalGeneratorRankNat_principalUnits hs).symm x) :
+          Rˣ) : R) := by
+  obtain ⟨f, hf, he⟩ :=
+    (isUniform_principalUnits hs).isProP.exists_eval_eq_comp_padicPowProd_of_norm_sub_one_lt S
+      (continuous_restrict κ) u hκ
+  exact ⟨f, hf, he.trans (funext fun x ↦ by simp)⟩
+
+/-- **Eventual analyticity of a weight on a uniform principal unit group.** For a continuous
+character `κ` of `O_pˣ` with values in a commutative complete ultrametric normed `ℚ_p`-algebra
+`R`, there is a depth `s₀` such that for every `s ≥ s₀` with `1 < (p - 1) s`, so that `H_s` is
+uniform of dimension `d = [K : ℚ]`, and every topological generating family `u₁, …, u_d` of `H_s`
+the restriction of `κ` to `H_s` is analytic at every level `h` in the coordinates
+`x ↦ u₁ ^ x₁ ⋯ u_d ^ x_d` of `H_s`, with an expansion of norm one in `LA_h(ℤ_pᵈ, R)`. The depth
+`s₀` depends on `κ`. -/
+theorem exists_forall_exists_eval_eq_apply_padicPowProdHomeomorph
+    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
+    ∃ s₀, ∀ s, s₀ ≤ s → ∀ (hs : 1 < (p - 1) * s)
+      {u : Fin (Module.finrank ℚ K) → principalUnits K p s}
+      (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤) (h : ℕ),
+      ∃ f : MvAnalyticStage p (Fin (Module.finrank ℚ K)) h R, ‖f‖ = 1 ∧
+        ⇑(MvAnalyticStage.eval S f) = fun x ↦ ((κ ((isUniform_principalUnits hs)
+          |>.padicPowProdHomeomorph hu (topologicalGeneratorRankNat_principalUnits hs).symm x) :
+            Rˣ) : R) := by
+  -- Near `1` the values of `κ` are within `r_0 ≤ r_h` of `1`, and the `H_s` are a basis of
+  -- neighbourhoods of `1`.
+  have hU : ∀ᶠ v in 𝓝 (1 : (PadicIntegralAlgebra K p)ˣ),
+      ‖((κ v : Rˣ) : R) - 1‖ < amiceRadius p 0 :=
+    eventually_norm_sub_one_lt_amiceRadius_zero (p := p)
+      (χ := (Units.coeHom R).comp (κ : (PadicIntegralAlgebra K p)ˣ →* Rˣ))
+      (Units.continuous_val.comp κ.continuous)
+  obtain ⟨t, -, ht⟩ := (hasBasis_nhds_one_principalUnits K p).mem_iff.mp hU
+  refine ⟨t, fun s hts hs u hu h ↦
+    exists_eval_eq_apply_padicPowProdHomeomorph_of_norm_sub_one_lt S κ hs hu fun i ↦ ?_⟩
+  exact (ht (principalUnits_antitone K p hts (u i).property)).trans_le
+    (strictMono_amiceRadius.monotone (Nat.zero_le h))
+
+/-- **Analyticity of a weight on `H_s`, `s ≥ depth`, from the principal character radius.** For
+`s ≥ depth` the group `H_s` is uniform of dimension `d = [K : ℚ]`. If the principal character
+radius `T(κ)` of a continuous weight `κ` is less than `r_h`, then for every topological generating
+family `u₁, …, u_d` of `H_s` the restriction of `κ` to `H_s` is analytic on the polydiscs of
+level `h` in the coordinates `x ↦ u₁ ^ x₁ ⋯ u_d ^ x_d`, with an expansion of norm one. -/
+theorem exists_eval_eq_apply_padicPowProdHomeomorph_of_principalCharacterRadius_lt
+    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) {h : ℕ}
+    (hT : principalCharacterRadius κ < amiceRadius p h) {s : ℕ}
+    (hs : principalCharacterDepth p ≤ s) {u : Fin (Module.finrank ℚ K) → principalUnits K p s}
+    (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤) :
+    ∃ f : MvAnalyticStage p (Fin (Module.finrank ℚ K)) h R, ‖f‖ = 1 ∧
+      ⇑(MvAnalyticStage.eval S f) = fun x ↦ ((κ ((isUniform_principalUnits
+        (one_lt_sub_one_mul_of_principalCharacterDepth_le Fact.out hs)).padicPowProdHomeomorph hu
+          (topologicalGeneratorRankNat_principalUnits
+            (one_lt_sub_one_mul_of_principalCharacterDepth_le Fact.out hs)).symm x) : Rˣ) : R) :=
+  exists_eval_eq_apply_padicPowProdHomeomorph_of_norm_sub_one_lt S κ
+    (one_lt_sub_one_mul_of_principalCharacterDepth_le Fact.out hs) hu fun i ↦
+      (norm_sub_one_le_principalCharacterRadius κ
+        (principalUnits_antitone K p hs (u i).property)).trans_lt hT
+
+/-- **A weight on a uniform algebra is analytic at a common level on every uniform principal unit
+group.** If the norm of `R` is power-multiplicative, as on a uniform Banach `ℚ_p`-algebra, then for
+every continuous weight `κ` there is a level `h` such that for every `k ≥ h`, every `s` with
+`1 < (p - 1) s` and every topological generating family `u₁, …, u_d` of `H_s`, `d = [K : ℚ]`, the
+restriction of `κ` to `H_s` is analytic on the polydiscs of level `k` in the coordinates
+`x ↦ u₁ ^ x₁ ⋯ u_d ^ x_d`, with an expansion of norm one. -/
+theorem exists_forall_le_exists_eval_eq_apply_padicPowProdHomeomorph
+    (hR : IsPowMul (‖·‖ : R → ℝ)) (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
+    ∃ h, ∀ k, h ≤ k → ∀ {s : ℕ} (hs : 1 < (p - 1) * s)
+      {u : Fin (Module.finrank ℚ K) → principalUnits K p s}
+      (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤),
+      ∃ f : MvAnalyticStage p (Fin (Module.finrank ℚ K)) k R, ‖f‖ = 1 ∧
+        ⇑(MvAnalyticStage.eval S f) = fun x ↦ ((κ ((isUniform_principalUnits hs)
+          |>.padicPowProdHomeomorph hu (topologicalGeneratorRankNat_principalUnits hs).symm x) :
+            Rˣ) : R) := by
+  -- `‖p‖ ≤ ‖p‖_p = p⁻¹ < 1` in the normed `ℤ_p`-algebra `R`.
+  obtain ⟨h, hh⟩ := exists_forall_norm_sub_one_lt_amiceRadius hR
+    ((norm_natCast_le_norm_natCast_padic p).trans_lt Padic.norm_p_lt_one) κ
+  refine ⟨h, fun k hk s hs u hu ↦
+    exists_eval_eq_apply_padicPowProdHomeomorph_of_norm_sub_one_lt S κ hs hu fun i ↦ ?_⟩
+  have hs1 : 1 ≤ s := Nat.pos_of_ne_zero (by rintro rfl; simp at hs)
+  exact (hh _ (principalUnits_antitone K p hs1 (u i).property)).trans_le
+    (strictMono_amiceRadius.monotone hk)
 
 end Chart
 

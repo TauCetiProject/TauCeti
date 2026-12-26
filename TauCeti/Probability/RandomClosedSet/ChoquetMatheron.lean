@@ -288,12 +288,12 @@ theorem existsUnique_law_of_capacity [LocallyCompactSpace E] [T1Space E]
       measurableSet_setOf_inter_nonempty_of_isCompact measurable_id hC
     rw [Measure.map_apply hm hmeas, preimage_ofPred_eq,
       ← capacity_def, ← sub_sub_cancel 1 (capacity _ _ _),
-      ← measureReal_setOf_inter_eq_empty_eq_one_sub_capacity hm hC, measureReal_def,
+      ← measureReal_setOf_inter_eq_empty_eq_one_sub_capacity hm.aemeasurable hC, measureReal_def,
       measure_closedOfMissed_inter_eq_empty husc hK hB hP hC,
       ENNReal.toReal_ofReal (sub_nonneg.2 (hT1 C hC)), sub_sub_cancel]
   refine ⟨_, ⟨inferInstance, hQ⟩, fun Q ⟨_, hQ'⟩ ↦ ?_⟩
-  simpa using map_eq_of_capacity_eq (P := Q) (P' := P.map (closedOfMissed K)) measurable_id
-    measurable_id fun C hC ↦ by
+  simpa using map_eq_of_capacity_eq (P := Q) (P' := P.map (closedOfMissed K))
+    measurable_id.aemeasurable measurable_id.aemeasurable fun C hC ↦ by
       rw [capacity_def, capacity_def]
       exact (hQ' C hC).trans (hQ C hC).symm
 

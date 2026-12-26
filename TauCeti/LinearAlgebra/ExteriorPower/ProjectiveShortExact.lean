@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.FreeShortExact
 public import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Top
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Multilinear.Quotient
 
 /-!
@@ -140,12 +141,6 @@ variable {f : M →ₗ[R] N} {q : N →ₗ[R] P} (hf : Function.Injective f) (he
   (hq : Function.Surjective q) (hM : ∀ p, rankAtStalk (R := R) M p = n)
   (hP : ∀ p, rankAtStalk (R := R) P p = r)
 
-/-- A splitting `N ≃ M × P` of a short exact sequence with projective quotient `P`. -/
-private def splitting :
-    {e : N ≃ₗ[R] M × P // f = e.symm ∘ₗ LinearMap.inl R M P ∧ q = LinearMap.snd R M P ∘ₗ e} :=
-  he.splitSurjectiveEquiv hf
-    ⟨_, (q.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hq)).choose_spec⟩
-
 /-- For a short exact sequence `0 → M → N → P → 0` of modules over a commutative ring, with `M`
 and `P` finite projective of constant ranks `n` and `r`, the canonical isomorphism
 `⋀ⁿ M ⊗ ⋀ʳ P ≃ ⋀ⁿ⁺ʳ N`. It sends `(m₁ ∧ ⋯ ∧ mₙ) ⊗ (p₁ ∧ ⋯ ∧ pᵣ)` to
@@ -155,7 +150,7 @@ def shortExactEquivOfProjective : ⋀[R]^n M ⊗[R] ⋀[R]^r P ≃ₗ[R] ⋀[R]^
   (wedgeTensorEquiv R M P rfl
     (fun _ hi ↦ exteriorPower.subsingleton_of_rankAtStalk_lt fun p ↦ (hM p).trans_lt hi)
     (fun _ hj ↦ exteriorPower.subsingleton_of_rankAtStalk_lt fun p ↦ (hP p).trans_lt hj)).trans
-    ((splitting hf he hq).val.symm.exteriorPower (n + r))
+    ((he.exists_linearEquiv_prod_of_projective hf hq).choose.symm.exteriorPower (n + r))
 
 /-- The determinant comparison sends a wedge tensored with the wedge of quotient images to the
 wedge of the submodule images followed by the arbitrary lifts. -/
@@ -168,8 +163,9 @@ theorem shortExactEquivOfProjective_tmul_ιMulti (v : Fin n → M) (z : Fin r �
     exteriorPower.subsingleton_of_rankAtStalk_lt fun p ↦ by rw [hM]; omega
   simp only [shortExactEquivOfProjective, LinearEquiv.trans_apply, wedgeTensorEquiv_apply,
     wedgeTensor_tmul_ιMulti, LinearEquiv.exteriorPower_apply_ιMulti]
-  generalize splitting hf he hq = s
-  obtain ⟨e, hfe, hqe⟩ := s
+  have hs := (he.exists_linearEquiv_prod_of_projective hf hq).choose_spec
+  generalize (he.exists_linearEquiv_prod_of_projective hf hq).choose = e at hs ⊢
+  obtain ⟨hfe, hqe⟩ := hs
   -- The splitting lifts `q ∘ z` to `s ∘ q ∘ z`, with the section `s = e.symm ∘ inr`.
   have hcomp : e.symm ∘ (Fin.append (LinearMap.inl R M P ∘ v) (LinearMap.inr R M P ∘ (q ∘ z)) ∘
       Fin.cast rfl) = Fin.append (f ∘ v) (e.symm ∘ LinearMap.inr R M P ∘ q ∘ z) := by
@@ -249,10 +245,14 @@ theorem shortExactEquivOfProjective_baseChange (A : Type*) [CommRing A] [Algebra
           _root_.exteriorPower.baseChangeEquiv R P A r (1 ⊗ₜ b)) =
       _root_.exteriorPower.baseChangeEquiv R N A (n + r)
         (1 ⊗ₜ shortExactEquivOfProjective hf he hq hM hP (a ⊗ₜ b)) := by
-  -- Both sides are `R`-linear in `a ⊗ b`, so it suffices to compare them on wedges. The three
-  -- exactness proofs of the base-changed comparison are unified from the goal.
+  have hfA : Function.Injective (f.baseChange A) := by
+    simpa only [LinearMap.baseChange_eq_lTensor] using
+      LinearMap.lTensor_injective_of_exact_of_flat q hq f hf he A
+  have heA : Function.Exact (f.baseChange A) (q.baseChange A) := by
+    simpa only [LinearMap.baseChange_eq_lTensor] using lTensor_exact A he hq
+  -- Both sides are `R`-linear in `a ⊗ b`, so it suffices to compare them on wedges.
   refine LinearMap.congr_fun (M := ⋀[R]^n M ⊗[R] ⋀[R]^r P)
-    (f := ((shortExactEquivOfProjective (f := f.baseChange A) (q := q.baseChange A) _ _ _
+    (f := ((shortExactEquivOfProjective hfA heA (LinearMap.baseChange_surjective A hq)
         (fun p ↦ (rankAtStalk_baseChange p).trans (hM _))
         (fun p ↦ (rankAtStalk_baseChange p).trans (hP _))).toLinearMap ∘ₗ
       TensorProduct.map (_root_.exteriorPower.baseChangeEquiv R M A n).toLinearMap

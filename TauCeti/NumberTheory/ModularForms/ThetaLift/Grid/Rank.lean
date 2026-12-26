@@ -18,6 +18,9 @@ of finite matrix data in an edge move, and the number of columns to sum in a lin
 transform. The grid conventions and the rank bound `2 * nₘ` are those of `New.Data.gridSpace`
 in `New/Determinant/AuxiliaryForms/PathData.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh).
+The arithmetic progression of the ranks along a row is `New.Data.card_gridIndex_add_card_gridIndex`
+in `src/New/Determinant/Chain/ChainNorms.lean` of leanprover-community/riemann-hypothesis (commit
+`bc0e48a9c6`).
 -/
 
 public section
@@ -29,6 +32,13 @@ theorem card_gridIndex (enlarged : Bool) (r t i j : ℕ) :
     Nat.card (GridIndex enlarged r t i j) =
       (r + enlarged.toNat) + (i * (t + enlarged.toNat) + j * (t - enlarged.toNat)) := by
   simp [GridIndex, Nat.card_eq_fintype_card]
+
+/-- Along a row of either grid, the ranks form an arithmetic progression. -/
+theorem card_gridIndex_add_card_gridIndex (enlarged : Bool) (r t i j : ℕ) :
+    Nat.card (GridIndex enlarged r t i j) + Nat.card (GridIndex enlarged r t i (j + 1 + 1)) =
+      2 * Nat.card (GridIndex enlarged r t i (j + 1)) := by
+  simp only [card_gridIndex]
+  ring
 
 /-- In either grid, the rank of a node with both indices at most `m` is bounded by the rank
 of the enlarged node at `(m, m)`. This includes the case of zero block length. -/

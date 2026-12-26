@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Intertwining.Free
+import TauCeti.RepresentationTheory.Character.Basic
 
 /-!
 # Intertwiners under scalar extension
@@ -38,6 +39,10 @@ When `ρ` is finitely generated and projective over `K[G]`, the same comparison 
 isomorphism for every commutative `K`-algebra `L`, without freeness; for instance, for the residue
 field of a local ring `K` (`Representation.intertwiningMapBaseChangeEquivOfProjective`).
 
+For representations of a finite group on finitely generated free modules over a subring `K` of a
+field `L`, the dimension of the intertwiner space over `L` is computed by the characters over `K`
+(`Representation.sum_character_mul_character_inv_eq_card_mul_finrank_baseChange`).
+
 ## Main results
 
 * `Representation.intertwiningMapBaseChangeEquivOfFree`: free scalar extension commutes with
@@ -54,6 +59,9 @@ field of a local ring `K` (`Representation.intertwiningMapBaseChangeEquivOfProje
 * `Representation.finrank_intertwiningMap_baseChange_eq_of_projective`: over a principal ideal
   domain, intertwiners out of a projective lattice into a lattice have the same rank on every
   fibre.
+* `Representation.sum_character_mul_character_inv_eq_card_mul_finrank_baseChange`: the pairing of
+  the characters of two lattices is `|G|` times the dimension of the intertwiner space over a field
+  containing the coefficient ring.
 
 ## References
 
@@ -391,5 +399,31 @@ theorem finrank_intertwiningMap_baseChange (ρ : Representation K G V)
   rw [← (intertwiningMapBaseChangeEquivOfFree ρ σ).finrank_eq, Module.finrank_baseChange]
 
 end Field
+
+section Character
+
+variable {O G V W : Type*} [CommRing O] [Group G] [Fintype G] [AddCommGroup V] [Module O V]
+  [Module.Free O V] [Module.Finite O V] [AddCommGroup W] [Module O W] [Module.Free O W]
+  [Module.Finite O W]
+
+/-- **The pairing of the characters of two lattices.** Let `ρ` and `σ` be representations of a
+finite group `G` on finitely generated free modules over a commutative ring `O`, and let `K` be a
+field containing `O`, for instance the fraction field of a domain `O`. Then
+`∑_g χ_σ(g) χ_ρ(g⁻¹) = |G| dim_K Hom_G(K ⊗ ρ, K ⊗ σ)` in `O`. If `|G|` is zero in `O`, both sides
+are zero. -/
+theorem sum_character_mul_character_inv_eq_card_mul_finrank_baseChange (K : Type*) [Field K]
+    [Algebra O K] [FaithfulSMul O K] (ρ : Representation O G V) (σ : Representation O G W) :
+    ∑ g, σ.character g * ρ.character g⁻¹ =
+      Nat.card G * Module.finrank K (IntertwiningMap (baseChange K ρ) (baseChange K σ)) := by
+  apply FaithfulSMul.algebraMap_injective O K
+  have h : ∑ g, (baseChange K σ).character g * (baseChange K ρ).character g⁻¹ =
+      Nat.card G * Module.finrank K (IntertwiningMap (baseChange K ρ) (baseChange K σ)) := by
+    by_cases hG : (Nat.card G : K) = 0
+    · rw [sum_character_mul_character_inv_eq_zero_of_natCard_eq_zero _ _ hG, hG, zero_mul]
+    · have : Invertible (Nat.card G : K) := invertibleOfNonzero hG
+      rw [← card_inv_mul_sum_char_mul_char_eq_finrank, mul_inv_cancel_left₀ hG]
+  simpa [character, LinearMap.trace_baseChange] using h
+
+end Character
 
 end Representation

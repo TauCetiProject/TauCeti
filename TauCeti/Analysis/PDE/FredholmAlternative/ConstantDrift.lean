@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Drift
 public import TauCeti.Analysis.PDE.FredholmAlternative.Interval
+import TauCeti.Analysis.Calculus.Gradient.Exp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 
 /-!
@@ -93,7 +94,7 @@ private theorem exists_value_ae_eq_exp_inner_mul (hΩ : IsBounded (Omega : Set (
   have hρ : ContDiff ℝ ∞ fun y : EuclideanSpace ℝ ι ↦ Real.exp ⟪w, y⟫_ℝ := by
     simpa only [one_mul] using contDiff_exp_inner 1 w
   have hgrad : ∀ x, ∇ (fun y ↦ Real.exp ⟪w, y⟫_ℝ) x = Real.exp ⟪w, x⟫_ℝ • w := fun x ↦ by
-    simpa only [one_mul] using gradient_exp_inner 1 w x
+    rw [gradient_exp, gradient_inner_const_left]
   -- On `Ω ⊆ closedBall 0 R`, both `e^{⟪w, x⟫}` and its gradient are at most `M`.
   obtain ⟨R, hR⟩ := hΩ.subset_closedBall 0
   have hb : ∀ x ∈ Omega, Real.exp ⟪w, x⟫_ℝ ≤ Real.exp (‖w‖ * R) := fun x hx ↦

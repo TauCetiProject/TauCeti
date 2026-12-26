@@ -18,8 +18,8 @@ Given any `PseudoDoubleCategory D`, `TauCeti.PseudoDoubleCategory.toInternal D` 
 ## Main declarations
 
 * `TauCeti.PseudoDoubleCategory.composablePairIsoCat`: strict isomorphism of categories
-  between `LooseArrow.ComposablePair D` and
-  `InternalPseudoDoubleCategory.ComposablePair (src D) (tgt D)`.
+  between `LooseArrow.ComposablePair D` and the strict pullback
+  `StrictCategoricalPullback (tgt D) (src D)`.
 * `TauCeti.PseudoDoubleCategory.toInternalData`: the underlying `InternalPseudoDoubleCategoryData`
   on `(D, LooseArrow D)`.
 * `TauCeti.PseudoDoubleCategory.toInternal`: the bundled `InternalPseudoDoubleCategory`
@@ -52,8 +52,8 @@ section ToInternal
 variable (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 /-- A strict composable pair of loose arrows has representatives with a common middle object. -/
-theorem _root_.TauCeti.InternalPseudoDoubleCategory.ComposablePair.exists_loose_mk
-    (X : ComposablePair (src D) (tgt D)) :
+theorem _root_.TauCeti.StrictCategoricalPullback.exists_loose_mk
+    (X : StrictCategoricalPullback (tgt D) (src D)) :
     ∃ (a b c : D) (m : Loose a b) (n : Loose b c),
       X = ⟨⟨a, b, m⟩, ⟨b, c, n⟩, rfl⟩ := by
   rcases X with ⟨⟨a, b, m⟩, ⟨b', c, n⟩, h⟩
@@ -85,47 +85,37 @@ private theorem eqToHom_tgt_src_elim {a b c a' b' c' : D}
   have h' : φ₁.right ≫ (eqToHom hy : b' ⟶ b') = (eqToHom hx : b ⟶ b) ≫ φ₂.left := h
   simpa [hx', hy'] using h'
 
-/-- Equal middle frames give a morphism in the strict fiber product. -/
-theorem tgt_map_comp_eqToHom_src_map {a b c a' b' c' : D}
-    {m : Loose a b} {n : Loose b c} {m' : Loose a' b'} {n' : Loose b' c'}
-    {φ₁ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a', b', m'⟩}
-    {φ₂ : (⟨b, c, n⟩ : LooseArrow D) ⟶ ⟨b', c', n'⟩} (h : φ₁.right = φ₂.left) :
-    (tgt D).map φ₁ ≫ eqToHom (rfl : (tgt D).obj ⟨a', b', m'⟩ = (src D).obj ⟨b', c', n'⟩) =
-      eqToHom (rfl : (tgt D).obj ⟨a, b, m⟩ = (src D).obj ⟨b, c, n⟩) ≫ (src D).map φ₂ :=
-  (by simpa using h : φ₁.right ≫ 𝟙 b' = 𝟙 b ≫ φ₂.left)
-
-/-- The middle frames of a strict fiber-product morphism are heterogeneously equal. -/
-theorem fst_right_heq_snd_left {X Y : ComposablePair (src D) (tgt D)} (φ : X ⟶ Y) :
+/-- The middle frames of a morphism of the strict pullback are heterogeneously equal. -/
+theorem fst_right_heq_snd_left {X Y : StrictCategoricalPullback (tgt D) (src D)} (φ : X ⟶ Y) :
     φ.fst.right ≍ φ.snd.left := by
-  rcases ComposablePair.exists_loose_mk D X with ⟨a, b, c, m, n, rfl⟩
-  rcases ComposablePair.exists_loose_mk D Y with ⟨a', b', c', m', n', rfl⟩
+  rcases StrictCategoricalPullback.exists_loose_mk D X with ⟨a, b, c, m, n, rfl⟩
+  rcases StrictCategoricalPullback.exists_loose_mk D Y with ⟨a', b', c', m', n', rfl⟩
   exact heq_of_eq (eqToHom_tgt_src_elim D rfl rfl φ.fst φ.snd φ.eq)
 
-/-- Strict isomorphism of categories between `LooseArrow.ComposablePair D` and the strict fiber
-product `InternalPseudoDoubleCategory.ComposablePair (src D) (tgt D)`. -/
+/-- Strict isomorphism of categories between `LooseArrow.ComposablePair D` and the strict
+pullback `StrictCategoricalPullback (tgt D) (src D)`. -/
 @[expose]
 def composablePairIsoCat :
     IsoCat (LooseArrow.ComposablePair.{u, v, w, x} D)
-      (InternalPseudoDoubleCategory.ComposablePair (src D) (tgt D)) where
+      (StrictCategoricalPullback (tgt D) (src D)) where
   functor :=
-    { obj X := ⟨⟨X.left, X.mid, X.fstLoose⟩, ⟨X.mid, X.right, X.sndLoose⟩, rfl⟩
-      map φ := ⟨⟨φ.left, φ.mid, φ.fstCell⟩, ⟨φ.mid, φ.right, φ.sndCell⟩,
-        tgt_map_comp_eqToHom_src_map D rfl⟩ }
+    StrictCategoricalPullback.lift (LooseArrow.ComposablePair.fst D)
+      (LooseArrow.ComposablePair.snd D) (LooseArrow.ComposablePair.fst_comp_tgt_eq_snd_comp_src D)
   inverse :=
     { obj X := ⟨X.fst.src, X.fst.tgt, X.snd.tgt, X.fst.loose, X.snd.loose.cast X.eq.symm rfl⟩
       map {X Y} φ := ⟨φ.fst.left, φ.fst.right, φ.snd.right, φ.fst.cell,
         φ.snd.cell.castEndpoints X.eq.symm rfl Y.eq.symm rfl
           (fst_right_heq_snd_left D φ).symm HEq.rfl⟩
       map_id X := by
-        rcases ComposablePair.exists_loose_mk D X with ⟨sa, sb, sc, sm, sn, rfl⟩
+        rcases StrictCategoricalPullback.exists_loose_mk D X with ⟨sa, sb, sc, sm, sn, rfl⟩
         exact LooseArrow.ComposablePair.Hom.ext' rfl rfl rfl HEq.rfl
           ((Cell.castEndpoints_heq _ _ _ _ _ _ _).trans HEq.rfl)
       map_comp {X Y Z} φ ψ := by
         rcases φ with ⟨⟨fl, fm, fc⟩, ⟨sl, sr, sc⟩, hφ⟩
         rcases ψ with ⟨⟨fl', fm', fc'⟩, ⟨sl', sr', sc'⟩, hψ⟩
-        rcases ComposablePair.exists_loose_mk D X with ⟨xa, xb, xc, xm, xn, rfl⟩
-        rcases ComposablePair.exists_loose_mk D Y with ⟨ya, yb, yc, ym, yn, rfl⟩
-        rcases ComposablePair.exists_loose_mk D Z with ⟨za, zb, zc, zm, zn, rfl⟩
+        rcases StrictCategoricalPullback.exists_loose_mk D X with ⟨xa, xb, xc, xm, xn, rfl⟩
+        rcases StrictCategoricalPullback.exists_loose_mk D Y with ⟨ya, yb, yc, ym, yn, rfl⟩
+        rcases StrictCategoricalPullback.exists_loose_mk D Z with ⟨za, zb, zc, zm, zn, rfl⟩
         have h1 : sl = fm := (eqToHom_tgt_src_elim D rfl rfl _ _ hφ).symm
         have h2 : sl' = fm' := (eqToHom_tgt_src_elim D rfl rfl _ _ hψ).symm
         subst sl sl'
@@ -140,14 +130,14 @@ def composablePairIsoCat :
       ((Cell.castEndpoints_heq _ _ _ _ _ _ _).symm)
   counit_eq := by
     refine Functor.hext (fun X => ?_) fun {X Y} φ => ?_
-    · rcases ComposablePair.exists_loose_mk D X with ⟨sa, sb, sc, sm, sn, rfl⟩
+    · rcases StrictCategoricalPullback.exists_loose_mk D X with ⟨sa, sb, sc, sm, sn, rfl⟩
       rfl
-    · rcases ComposablePair.exists_loose_mk D X with ⟨sa, sb, sc, sm, sn, rfl⟩
-      rcases ComposablePair.exists_loose_mk D Y with ⟨ta, tb, tc, tm, tn, rfl⟩
+    · rcases StrictCategoricalPullback.exists_loose_mk D X with ⟨sa, sb, sc, sm, sn, rfl⟩
+      rcases StrictCategoricalPullback.exists_loose_mk D Y with ⟨ta, tb, tc, tm, tn, rfl⟩
       rcases φ with ⟨⟨fl, fm, fc⟩, ⟨sl, sr, sc'⟩, hφ⟩
       have h1 : sl = fm := (eqToHom_tgt_src_elim D rfl rfl _ _ hφ).symm
       subst sl
-      exact heq_of_eq (ComposablePair.hom_ext rfl (LooseArrow.Hom.ext' rfl rfl
+      exact heq_of_eq (StrictCategoricalPullback.hom_ext rfl (LooseArrow.Hom.ext' rfl rfl
         (Cell.castEndpoints_heq _ _ _ _ _ _ _)))
 
 @[simp]
@@ -157,21 +147,26 @@ theorem composablePairIsoCat_functor_obj (X : LooseArrow.ComposablePair.{u, v, w
   rfl
 
 @[simp]
-theorem composablePairIsoCat_functor_map {X Y : LooseArrow.ComposablePair.{u, v, w, x} D}
+theorem composablePairIsoCat_functor_map_fst {X Y : LooseArrow.ComposablePair.{u, v, w, x} D}
     (φ : X ⟶ Y) :
-    (composablePairIsoCat D).functor.map φ =
-      ⟨⟨φ.left, φ.mid, φ.fstCell⟩, ⟨φ.mid, φ.right, φ.sndCell⟩,
-        tgt_map_comp_eqToHom_src_map D rfl⟩ :=
+    ((composablePairIsoCat D).functor.map φ).fst = ⟨φ.left, φ.mid, φ.fstCell⟩ :=
   rfl
 
 @[simp]
-theorem composablePairIsoCat_inverse_obj (X : ComposablePair (src D) (tgt D)) :
+theorem composablePairIsoCat_functor_map_snd {X Y : LooseArrow.ComposablePair.{u, v, w, x} D}
+    (φ : X ⟶ Y) :
+    ((composablePairIsoCat D).functor.map φ).snd = ⟨φ.mid, φ.right, φ.sndCell⟩ :=
+  rfl
+
+@[simp]
+theorem composablePairIsoCat_inverse_obj (X : StrictCategoricalPullback (tgt D) (src D)) :
     (composablePairIsoCat D).inverse.obj X =
       ⟨X.fst.src, X.fst.tgt, X.snd.tgt, X.fst.loose, X.snd.loose.cast X.eq.symm rfl⟩ := by
   rfl
 
 @[simp]
-theorem composablePairIsoCat_inverse_map {X Y : ComposablePair (src D) (tgt D)} (φ : X ⟶ Y) :
+theorem composablePairIsoCat_inverse_map {X Y : StrictCategoricalPullback (tgt D) (src D)}
+    (φ : X ⟶ Y) :
     (composablePairIsoCat D).inverse.map φ =
       ⟨φ.fst.left, φ.fst.right, φ.snd.right, φ.fst.cell,
         φ.snd.cell.castEndpoints X.eq.symm rfl Y.eq.symm rfl
@@ -302,7 +297,7 @@ theorem toInternalAssociatorComponent_hom_cell_heq (X : ComposableTriple (src D)
 
 /-- Internal composition acts on cells by horizontal composition with endpoint transport. -/
 theorem toInternalData_comp_map_cell_heq
-    {X Y : ComposablePair (src D) (tgt D)} (φ : X ⟶ Y) :
+    {X Y : StrictCategoricalPullback (tgt D) (src D)} (φ : X ⟶ Y) :
     ((toInternalData D).comp.map φ).cell ≍
       hcomp φ.fst.cell (φ.snd.cell.castEndpoints X.eq.symm rfl Y.eq.symm rfl
         (fst_right_heq_snd_left D φ).symm HEq.rfl) :=
@@ -358,7 +353,7 @@ private theorem toInternal_pentagon_lhs_cell_heq {m n p q : LooseArrow D}
     ((toInternalData D).comp.map (⟨(toInternalAssociatorComponent D ⟨m, n, p, h₁, h₂⟩).hom,
       𝟙 q, by rw [tgt_map_toInternalAssociatorComponent, Functor.map_id, Category.comp_id,
         eqToHom_trans]⟩ :
-      ComposablePair.Hom ((toInternalData D).pairLeft.obj
+      StrictCategoricalPullback.Hom ((toInternalData D).pairLeft.obj
         ⟨(toInternalData D).comp.obj ⟨m, n, h₁⟩, p, q,
           ((toInternalData D).tgt_comp_obj ⟨m, n, h₁⟩).trans h₂, h₃⟩)
         ((toInternalData D).pairLeft.obj ⟨m, (toInternalData D).comp.obj ⟨n, p, h₂⟩, q,
@@ -370,7 +365,7 @@ private theorem toInternal_pentagon_lhs_cell_heq {m n p q : LooseArrow D}
       (toInternalData D).comp.map (⟨𝟙 m, (toInternalAssociatorComponent D ⟨n, p, q, h₂, h₃⟩).hom,
         by rw [src_map_toInternalAssociatorComponent, Functor.map_id, Category.id_comp,
           eqToHom_trans]⟩ :
-      ComposablePair.Hom ((toInternalData D).pairRight.obj
+      StrictCategoricalPullback.Hom ((toInternalData D).pairRight.obj
         ⟨m, (toInternalData D).comp.obj ⟨n, p, h₂⟩, q,
           h₁.trans ((toInternalData D).src_comp_obj ⟨n, p, h₂⟩).symm,
           ((toInternalData D).tgt_comp_obj ⟨n, p, h₂⟩).trans h₃⟩)
@@ -435,7 +430,7 @@ theorem toInternal_pentagon {m n p q : LooseArrow D}
     (toInternalData D).comp.map (⟨(toInternalAssociatorComponent D ⟨m, n, p, h₁, h₂⟩).hom,
       𝟙 q, by rw [tgt_map_toInternalAssociatorComponent, Functor.map_id, Category.comp_id,
         eqToHom_trans]⟩ :
-      ComposablePair.Hom ((toInternalData D).pairLeft.obj
+      StrictCategoricalPullback.Hom ((toInternalData D).pairLeft.obj
         ⟨(toInternalData D).comp.obj ⟨m, n, h₁⟩, p, q,
           ((toInternalData D).tgt_comp_obj ⟨m, n, h₁⟩).trans h₂, h₃⟩)
         ((toInternalData D).pairLeft.obj ⟨m, (toInternalData D).comp.obj ⟨n, p, h₂⟩, q,
@@ -447,7 +442,7 @@ theorem toInternal_pentagon {m n p q : LooseArrow D}
       (toInternalData D).comp.map (⟨𝟙 m, (toInternalAssociatorComponent D ⟨n, p, q, h₂, h₃⟩).hom,
         by rw [src_map_toInternalAssociatorComponent, Functor.map_id, Category.id_comp,
           eqToHom_trans]⟩ :
-      ComposablePair.Hom ((toInternalData D).pairRight.obj
+      StrictCategoricalPullback.Hom ((toInternalData D).pairRight.obj
         ⟨m, (toInternalData D).comp.obj ⟨n, p, h₂⟩, q,
           h₁.trans ((toInternalData D).src_comp_obj ⟨n, p, h₂⟩).symm,
           ((toInternalData D).tgt_comp_obj ⟨n, p, h₂⟩).trans h₃⟩)
@@ -509,13 +504,13 @@ private theorem toInternalData_rightUnitorPair_comp_map
   rfl
 
 /-- The triangle identity for `PseudoDoubleCategory.toInternal D`. -/
-theorem toInternal_triangle (X : ComposablePair (src D) (tgt D)) :
+theorem toInternal_triangle (X : StrictCategoricalPullback (tgt D) (src D)) :
     (toInternalAssociatorComponent D ((toInternalData D).leftUnitTriple X)).hom ≫
         eqToHom (congrArg ((toInternalData D).pairRight ⋙ (toInternalData D).comp).obj
           ((toInternalData D).leftUnitTriple_eq_rightUnitTriple X)) ≫
         (toInternalData D).comp.map
           (⟨𝟙 X.fst, (leftUnitorNatIso D).hom.app X.snd, by
-            rcases ComposablePair.exists_loose_mk D X with ⟨a, b, c, m, n, rfl⟩
+            rcases StrictCategoricalPullback.exists_loose_mk D X with ⟨a, b, c, m, n, rfl⟩
             -- Expose the coherence component and its reflexive endpoint identifications.
             change (tgt D).map (𝟙 ({ src := a, tgt := b, loose := m } : LooseArrow D)) ≫
                 eqToHom (rfl : b = b) =
@@ -524,11 +519,11 @@ theorem toInternal_triangle (X : ComposablePair (src D) (tgt D)) :
             -- Normalize the projected endpoints; simp does not unfold these semireducible functors.
             change 𝟙 b ≫ eqToHom (rfl : b = b) = 𝟙 b ≫ 𝟙 b
             simp⟩ :
-            ComposablePair.Hom
+            StrictCategoricalPullback.Hom
               ((toInternalData D).pairRight.obj ((toInternalData D).rightUnitTriple X)) X) =
       (toInternalData D).comp.map
         (⟨(rightUnitorNatIso D).hom.app X.fst, 𝟙 X.snd, by
-          rcases ComposablePair.exists_loose_mk D X with ⟨a, b, c, m, n, rfl⟩
+          rcases StrictCategoricalPullback.exists_loose_mk D X with ⟨a, b, c, m, n, rfl⟩
           -- Expose the coherence component and its reflexive endpoint identifications.
           change (tgt D).map ((rightUnitorNatIso D).hom.app ⟨a, b, m⟩) ≫ eqToHom (rfl : b = b) =
             eqToHom (rfl : b = b) ≫
@@ -537,9 +532,9 @@ theorem toInternal_triangle (X : ComposablePair (src D) (tgt D)) :
           -- Normalize the projected endpoints; simp does not unfold these semireducible functors.
           change 𝟙 b ≫ eqToHom (rfl : b = b) = 𝟙 b ≫ 𝟙 b
           simp⟩ :
-          ComposablePair.Hom
+          StrictCategoricalPullback.Hom
             ((toInternalData D).pairLeft.obj ((toInternalData D).leftUnitTriple X)) X) := by
-  rcases ComposablePair.exists_loose_mk D X with ⟨a, b, c, m, n, rfl⟩
+  rcases StrictCategoricalPullback.exists_loose_mk D X with ⟨a, b, c, m, n, rfl⟩
   refine LooseArrow.Hom.ext' ?_ ?_ ?_
   · simp only [LooseArrow.comp_left, LooseArrow.eqToHom_left, Functor.comp_map,
       composablePairIsoCat_inverse_map, hcompFunctor_map,

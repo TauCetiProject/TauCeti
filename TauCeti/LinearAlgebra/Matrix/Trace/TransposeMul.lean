@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Algebra.Order.Ring.Defs
@@ -23,7 +24,8 @@ import TauCeti.Algebra.BigOperators.Finset.SumComm
 The trace pairing `A : B = tr (Aᵀ * B)` is the entrywise (Frobenius) contraction
 `∑ i, ∑ j, A i j * B i j` of two matrices of the same shape. This file collects its
 coordinate-free properties over rings without a star structure, spelled with Mathlib's
-`Matrix.trace`, transpose and multiplication.
+`Matrix.trace`, transpose and multiplication. Over a type with a star operation, the coordinate
+formula also gives the one for the conjugate-linear pairing `tr (Aᴴ * B)`.
 
 Bilinearity is Mathlib's `Matrix.trace_add`, `Matrix.trace_smul`, `Matrix.add_mul` and
 `Matrix.transpose_add`; compatibility with transposition, `tr (Aᵀ * B) = tr (A * Bᵀ)`, is
@@ -32,6 +34,8 @@ Mathlib's `Matrix.trace_transpose_mul` applied to `A` and `Bᵀ`.
 ## Main results
 
 * `Matrix.trace_transpose_mul_eq_sum`: the trace pairing is the sum of entrywise products.
+* `Matrix.trace_conjTranspose_mul_eq_sum`: `tr (Aᴴ * B)` is the sum of the products
+  `star (A i j) * B i j`.
 * `Matrix.trace_transpose_mul_comm`: the trace pairing is symmetric.
 * `Matrix.sum_mul_transpose_eq_neg_of_skew`: transposition negates the pairing with a skew matrix.
 * `Matrix.sum_mul_antisymmetrize_eq_of_skew`: the pairing with a skew matrix depends only on the
@@ -62,6 +66,12 @@ theorem trace_transpose_mul_eq_sum [AddCommMonoid R] [Mul R] (A B : Matrix m n R
     (Aᵀ * B).trace = ∑ i, ∑ j, A i j * B i j := by
   simp only [trace, diag, Matrix.mul_apply, transpose_apply]
   exact Finset.sum_comm
+
+/-- The conjugate-transpose trace pairing `tr (Aᴴ * B)` is the sum
+`∑ i, ∑ j, star (A i j) * B i j`. -/
+theorem trace_conjTranspose_mul_eq_sum [AddCommMonoid R] [Mul R] [Star R] (A B : Matrix m n R) :
+    (Aᴴ * B).trace = ∑ i, ∑ j, star (A i j) * B i j := by
+  simp only [conjTranspose, transpose_map, trace_transpose_mul_eq_sum, map_apply]
 
 /-- The trace pairing is symmetric: `tr (Aᵀ * B) = tr (Bᵀ * A)`. -/
 theorem trace_transpose_mul_comm [AddCommMonoid R] [CommMagma R] (A B : Matrix m n R) :

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Opposite
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import TauCeti.Algebra.Group.Idempotent
 
 /-!
 # Corners in the opposite ring
@@ -18,6 +19,8 @@ For an idempotent `e` of an `R`-algebra `A`, `op e` is an idempotent of `Aᵐᵒ
 
 * `IsIdempotentElem.cornerOpAlgEquiv`: the corner of `Aᵐᵒᵖ` at `op e` is `(eAe)ᵐᵒᵖ`, as
   `R`-algebras.
+* `IsIdempotentElem.cornerAlgEquivToOpposite`: an algebra anti-automorphism fixing an idempotent
+  restricts to its corner.
 
 ## Main results
 
@@ -60,6 +63,46 @@ theorem val_unop_cornerOpAlgEquiv_apply (he : IsIdempotentElem e) (he' : IsIdemp
 theorem val_cornerOpAlgEquiv_symm_apply (he : IsIdempotentElem e) (he' : IsIdempotentElem (op e))
     (c : he.Cornerᵐᵒᵖ) : ((cornerOpAlgEquiv R he he').symm c).val = op (unop c).val :=
   (rfl)
+
+section Restriction
+
+variable {R} (he : IsIdempotentElem e) (f : A ≃ₐ[R] Aᵐᵒᵖ) (h : f e = op e)
+
+/-- An algebra anti-automorphism fixing an idempotent restricts to its corner. -/
+def cornerAlgEquivToOpposite : he.Corner ≃ₐ[R] he.Cornerᵐᵒᵖ :=
+  (he.cornerAlgEquiv he.op f h).trans (he.cornerOpAlgEquiv R he.op)
+
+/-- The underlying value of a corner element after restriction is its ambient image. -/
+@[simp]
+theorem val_unop_cornerAlgEquivToOpposite_apply (x : he.Corner) :
+    (unop (he.cornerAlgEquivToOpposite f h x)).val = unop (f x.val) := by
+  rw [cornerAlgEquivToOpposite, AlgEquiv.trans_apply, val_unop_cornerOpAlgEquiv_apply,
+    val_cornerAlgEquiv_apply]
+
+/-- The inverse of the restricted anti-automorphism acts by its ambient inverse. -/
+@[simp]
+theorem val_cornerAlgEquivToOpposite_symm_apply (x : he.Cornerᵐᵒᵖ) :
+    ((he.cornerAlgEquivToOpposite f h).symm x).val = f.symm (op (unop x).val) := by
+  rw [cornerAlgEquivToOpposite, AlgEquiv.symm_trans_apply,
+    val_cornerAlgEquiv_symm_apply, val_cornerOpAlgEquiv_symm_apply]
+
+/-- An involutive algebra anti-automorphism remains involutive on the corner. -/
+theorem cornerAlgEquivToOpposite_unop_cornerAlgEquivToOpposite (hf : ∀ x, f (unop (f x)) = op x)
+    (x : he.Corner) :
+    he.cornerAlgEquivToOpposite f h (unop (he.cornerAlgEquivToOpposite f h x)) = op x := by
+  apply unop_injective
+  apply Subtype.ext
+  simp [hf]
+
+/-- Compression commutes with an algebra anti-automorphism fixing the idempotent. -/
+@[simp]
+theorem cornerAlgEquivToOpposite_compress (x : A) :
+    he.cornerAlgEquivToOpposite f h (he.compress x) = op (he.compress (unop (f x))) := by
+  apply unop_injective
+  apply Subtype.ext
+  simp [val_compress, h, mul_assoc]
+
+end Restriction
 
 /-- The corner of a right Noetherian semiring at any idempotent is right Noetherian. -/
 theorem isNoetherianRing_corner_mulOpposite {A : Type*} [Semiring A] {e : A}

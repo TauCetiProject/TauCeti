@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Points
+public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity
-import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 import TauCeti.Algebra.Group.ULift
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
@@ -20,6 +20,10 @@ precomposition with multiplication on the cyclic group (`muSectionCharacterMulEq
 Evaluation at the lift of one identifies sections with `rootsOfUnity N R` (`muPointsMulEquiv`).
 Under this identification `muPow` acts by the corresponding power
 (`muPointsMulEquiv_muPow`), even when the level is not invertible.
+
+For the affine presentation of `μ_n` as the spectrum of the group algebra `R[ℤ/n]`, with `n = 0`
+allowed, sections are identified with `rootsOfUnity n R` by
+`TauCeti.RootsOfUnityGroup.sectionsMulEquiv`.
 -/
 
 public section
@@ -109,19 +113,7 @@ theorem muPointsMulEquiv_muPow (a : ZMod N)
     (x : 𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) N).X) :
     muPointsMulEquiv R N (x ≫ (muPow (Spec (.of R)) N a).hom.hom) =
       muPointsMulEquiv R N x ^ a.val := by
-  apply Subtype.ext
-  simp only [Subgroup.coe_pow, muPointsMulEquiv_apply, muSectionCharacterMulEquiv_muPow,
-    MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-    AddMonoidHom.coe_mulLeft]
-  have h := congrArg (AddEquiv.toMultiplicative (AddEquiv.ulift : ULift.{u} (ZMod N) ≃+ _)).symm
-    (RootsOfUnityGroup.generator_pow_val N (.ofAdd a))
-  simp only [map_pow, RootsOfUnityGroup.generator, AddEquiv.toMultiplicative_apply_symm_apply,
-    toAdd_ofAdd, AddEquiv.ulift_symm_apply] at h
-  rw [← map_pow, h]
-  apply congrArg (muSectionCharacterMulEquiv R N x)
-  apply congrArg Multiplicative.ofAdd
-  apply ULift.ext
-  simp only [ULift.mul_down, mul_one]
+  rw [comp_muPow, map_pow]
 
 /-- Raising a root to a power corresponds to composing its section with the power map. -/
 theorem muPointsMulEquiv_symm_pow (a : ZMod N) (ζ : rootsOfUnity N R) :
@@ -131,3 +123,29 @@ theorem muPointsMulEquiv_symm_pow (a : ZMod N) (ζ : rootsOfUnity N R) :
   simp
 
 end TauCeti.GroupScheme
+
+namespace TauCeti.RootsOfUnityGroup
+
+variable (R : Type u) [CommRing R] (n : ℕ)
+
+/-- Sections over `Spec R` of the spectrum of the group algebra `R[ℤ/n]`, which represents the
+`n`-th roots of unity, are the `n`-th roots of unity in `R`. -/
+noncomputable def sectionsMulEquiv :
+    (𝟙_ (Over (Spec (.of R))) ⟶
+        (Spec (.of (MonoidAlgebra R (Multiplicative (ZMod n))))).asOver (Spec (.of R))) ≃*
+      rootsOfUnity n R :=
+  (specSectionsMulEquiv R _).trans (Spec.mapMulEquiv.symm.trans (pointsMulEquiv (R := R) n))
+
+/-- The root of unity of a section is the value of the corresponding homomorphism `R[ℤ/n] → R` at
+the standard generator. -/
+@[simp]
+theorem sectionsMulEquiv_apply_coe
+    (x : 𝟙_ (Over (Spec (.of R))) ⟶
+      (Spec (.of (MonoidAlgebra R (Multiplicative (ZMod n))))).asOver (Spec (.of R))) :
+    ((sectionsMulEquiv R n x : Rˣ) : R) =
+      (Spec.mapMulEquiv.symm (CartesianMonoidalCategory.toUnit _ ≫ x)).ofConv
+        (MonoidAlgebra.single (generator n) 1) := by
+  rw [sectionsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, specSectionsMulEquiv_apply,
+    pointsMulEquiv_apply]
+
+end TauCeti.RootsOfUnityGroup

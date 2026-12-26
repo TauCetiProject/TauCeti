@@ -128,23 +128,24 @@ theorem continuousOn_chartInvMap (p : M) {s : Set (EuclideanSpace ℝ (Fin (finr
   (continuousOn_extChartAt_symm p).comp
     (finBasis ℝ E).euclideanEquivL.symm.continuous.continuousOn hs
 
-/-- The inverse chart map `chartInvMap p` is smooth on any set mapped into the chart target. -/
-theorem contMDiffOn_chartInvMap [IsManifold I ∞ M] (p : M)
+/-- On a `Cᵏ` manifold, the inverse chart map `chartInvMap p` is `Cᵏ` on any set mapped into the
+chart target. -/
+theorem contMDiffOn_chartInvMap {k : ℕ∞ω} [IsManifold I k M] (p : M)
     {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hs : MapsTo (finBasis ℝ E).euclideanEquivL.symm s (extChartAt I p).target) :
-    ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) I ∞ (chartInvMap (I := I) p) s :=
+    ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) I k (chartInvMap (I := I) p) s :=
   (contMDiffOn_extChartAt_symm p).comp
     (finBasis ℝ E).euclideanEquivL.symm.contDiff.contMDiff.contMDiffOn hs
 
-/-- A smooth function of the coordinates on `Ω`, read on `M` through the chart at `p`, is smooth
-on `chartSet p Ω`. -/
-theorem contMDiffOn_comp_euclideanEquivL_extChartAt [IsManifold I ∞ M] (p : M)
+/-- A `Cᵏ` function of the coordinates on `Ω`, read on `M` through the chart at `p`, is `Cᵏ` on
+`chartSet p Ω`. -/
+theorem contMDiffOn_comp_euclideanEquivL_extChartAt {k : ℕ∞ω} [IsManifold I k M] (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    {G : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ} (hG : ContDiffOn ℝ ∞ G Ω) :
-    ContMDiffOn I 𝓘(ℝ) ∞ (fun x ↦ G ((finBasis ℝ E).euclideanEquivL (extChartAt I p x)))
+    {G : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ} (hG : ContDiffOn ℝ k G Ω) :
+    ContMDiffOn I 𝓘(ℝ) k (fun x ↦ G ((finBasis ℝ E).euclideanEquivL (extChartAt I p x)))
       (chartSet (I := I) p Ω) :=
   hG.contMDiffOn.comp ((finBasis ℝ E).euclideanEquivL.contDiff.contMDiff.comp_contMDiffOn
-    ((contMDiffOn_extChartAt (I := I) (n := ∞) (x := p)).mono
+    ((contMDiffOn_extChartAt (I := I) (n := k) (x := p)).mono
       (extChartAt_source I p ▸ chartSet_subset_source p Ω)))
     (mapsTo_euclideanEquivL_extChartAt_chartSet p Ω)
 

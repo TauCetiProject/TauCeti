@@ -45,6 +45,8 @@ residue ring along the reduction modulo a uniformizer, which is locally constant
 * `Subring.standardRowSchwartzBruhat_apply_coe`, `Subring.standardColSchwartzBruhat_apply_coe`,
   `Subring.detSchwartzBruhat_apply_coe`: the values `χ(det (s; x))⁻¹`, `χ(det (s y))⁻¹` and
   `χ(det x)⁻¹` at integral matrices.
+* `Subring.standardRowSchwartzBruhat_emptySum`: the row datum of a matrix without rows is the
+  determinant datum.
 
 The support of the column datum consists of matrices with an integral left inverse by
 `Subring.exists_leftInverse_of_standardColDatum_ne_zero`.
@@ -228,5 +230,26 @@ theorem detSchwartzBruhat_apply_coe (x : Matrix n n O) :
 theorem detSchwartzBruhat_eq_zero_of_notMem {x : n × n → A} {p : n × n} (hp : x p ∉ O) :
     (O.detSchwartzBruhat n hO hOc χ hχ : LocallyConstant (n × n → A) C) x = 0 := by
   rw [detSchwartzBruhat_def, O.standardColSchwartzBruhat_eq_zero_of_notMem hO hOc χ hχ _ hp]
+
+/-- The standard row datum of a matrix without rows is the determinant datum: with no rows on top,
+`(s; x)` is `x`. -/
+@[simp]
+theorem standardRowSchwartzBruhat_emptySum [IsEmpty b] :
+    O.standardRowSchwartzBruhat hO hOc χ hχ (Equiv.emptySum b n) s =
+      O.detSchwartzBruhat n hO hOc χ hχ := by
+  refine Subtype.ext (LocallyConstant.ext fun x ↦ ?_)
+  by_cases hx : ∀ p, x p ∈ O
+  · obtain ⟨x₀, rfl⟩ : ∃ x₀ : Matrix n n O, (fun p ↦ (x₀ p.1 p.2 : A)) = x :=
+      ⟨of fun i j ↦ ⟨x (i, j), hx (i, j)⟩, by ext; simp⟩
+    have h_det : ((fromRows s x₀).submatrix id (Equiv.emptySum b n)).det = x₀.det := by
+      rw [← det_submatrix_equiv_self (Equiv.emptySum b n) x₀]
+      congr 1
+      ext (i | i) j
+      · exact isEmptyElim i
+      · simp
+    rw [standardRowSchwartzBruhat_apply_coe, detSchwartzBruhat_apply_coe, h_det]
+  · obtain ⟨p, hp⟩ := not_forall.1 hx
+    rw [O.standardRowSchwartzBruhat_eq_zero_of_notMem hO hOc χ hχ _ s hp,
+      O.detSchwartzBruhat_eq_zero_of_notMem hO hOc χ hχ hp]
 
 end Subring

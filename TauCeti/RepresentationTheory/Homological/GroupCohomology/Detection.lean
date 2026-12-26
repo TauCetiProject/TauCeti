@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Evaluation
 import Mathlib.GroupTheory.Abelianization.Defs
+import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
@@ -25,6 +27,12 @@ If the same class vanishes on a subgroup `I`, it vanishes on the subgroup genera
 `ker π`. This subgroup has index `[π(G) : π(I)]`. Corestriction now detects every class whose
 order is prime to this index.
 
+Suppose in particular that `π = ρ : G →* GL_n(k)` with `p = 0` in `k`, that `p ^ 2` does not divide
+the order of the image of `ρ`, and that `ρ` is nontrivial on `I` and takes unipotent values there.
+Then `ρ(I)` is a nontrivial `p`-group, so its index in the image of `ρ` is prime to `p`, and every
+class vanishing on `ker ρ ∩ ker χ` and on `I` is zero
+(`TauCeti.groupCohomology.eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_isNilpotent`).
+
 The motivating case is a residual representation with image `SL₂(𝔽₅)`, its trace-zero adjoint
 in characteristic five, a cyclotomic character and an inertia subgroup with image of order five.
 The index is then 24.
@@ -41,7 +49,7 @@ universe u
 
 namespace TauCeti.groupCohomology
 
-open _root_.groupCohomology
+open Matrix _root_.groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G] {A : Rep k G}
 
@@ -85,5 +93,25 @@ theorem eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_coprime
   rw [resNatTrans_app] at h
   rw [← Subgroup.index_comap, Subgroup.comap_map_eq] at hcop
   exact eq_zero_of_nsmul_eq_zero_of_map_eq_zero _ hcop hx h
+
+/-- Let `ρ : G →* GL_n(k)` with `p = 0` in `k`, and let `A` have no nonzero invariants, with
+`ker ρ` acting trivially. Suppose `p ^ 2` does not divide the order of the image of `ρ`, and that
+`ρ` is nontrivial on a subgroup `I` and takes unipotent values there. Then a class of `H¹(G, A)`
+restricting to zero on `ker ρ ∩ ker χ`, for an abelian character `χ`, and on `I` is zero. -/
+theorem eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_isNilpotent {p : ℕ}
+    [Fact p.Prime] {n : Type*} [Fintype n] [DecidableEq n] (ρ : G →* GL n k) (hp : (p : k) = 0)
+    (hρA : ρ.ker ≤ A.ρ.ker) (hA : A.ρ.invariants = ⊥) (hcard : ¬ p ^ 2 ∣ Nat.card ρ.range)
+    {C : Type*} [Group C] [IsMulCommutative C] (χ : G →* C) {I : Subgroup G}
+    (hI : I.map ρ ≠ ⊥) (hIu : ∀ g ∈ I, IsNilpotent ((ρ g : Matrix n n k) - 1)) {x : H1 A}
+    (hj : (resNatTrans k (ρ.ker ⊓ χ.ker).subtype 1).app A x = 0)
+    (hIx : (resNatTrans k I.subtype 1).app A x = 0) : x = 0 := by
+  have hpI : IsPGroup p (I.map ρ) := by
+    refine IsPGroup.of_isNilpotent_sub_one (A := Matrix n n k) ?_ ?_
+    · rw [← map_natCast (algebraMap k (Matrix n n k)), hp, map_zero]
+    · rintro _ ⟨g, hg, rfl⟩
+      exact hIu g hg
+  refine eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_coprime ρ χ I hρA hA
+    (hpI.coprime_relIndex_of_not_sq_dvd hI (I.map_le_range ρ) hcard) ?_ hj hIx
+  rw [← Nat.cast_smul_eq_nsmul k, hp, zero_smul]
 
 end TauCeti.groupCohomology

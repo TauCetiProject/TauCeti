@@ -315,7 +315,7 @@ end InducedQuotient
 
 section HomEquivInvariants
 
-variable (k : Type u) [CommRing k] {G : Type u} [Group G] (H : Subgroup G) (Y : Rep k G)
+variable (k : Type u) [CommRing k] {G : Type v} [Group G] (H : Subgroup G) (Y : Rep.{max u v} k G)
 
 /-- **Frobenius reciprocity for a permutation representation.** Morphisms from the permutation
 representation `k[G ⧸ H]` to a `G`-representation `Y` correspond to the `H`-invariant vectors of

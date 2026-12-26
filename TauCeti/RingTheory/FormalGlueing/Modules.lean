@@ -121,7 +121,8 @@ theorem exists_extension_of_injective_liftBaseChange
   let ψ := c.liftBaseChange S
   have hQ_bc : IsBaseChange S
       ((LinearMap.id : (N ⧸ ψ.range) →ₗ[S] (N ⧸ ψ.range)).restrictScalars R) := by
-    refine TauCeti.isBaseChange_of_primaryComponent_eq_top hI (Submodule.eq_top_iff'.mpr fun q ↦ ?_)
+    refine TauCeti.isBaseChange_of_primaryComponent_eq_top hI.2
+      (Submodule.eq_top_iff'.mpr fun q ↦ ?_)
     obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp (hQ_tors ▸ Submodule.mem_top (x := q))
     refine (Ideal.primaryComponent_mem _ _ _).mpr ⟨n, (Submodule.mem_torsionBySet_iff _ _).mpr ?_⟩
     rintro ⟨s, hs⟩
@@ -204,7 +205,7 @@ theorem exists_extension_ker_coprod_of_formalGlueing
   let c := (LinearMap.snd R M N).domRestrict K
   let ψ := c.liftBaseChange S
   have hψ_inj : Injective ψ :=
-    injective_liftBaseChange_snd_ker_coprod_of_formalGlueing f g hf_inj G hG
+    injective_liftBaseChange_snd_ker_coprod_of_formalGlueing f g hf_inj G hG.2
       fun r hr ↦ (hg r hr).1
   have hψ_loc (r : R) (hr : r ∈ G) :
       Surjective (LocalizedModule.map (.powers (algebraMap R S r)) ψ) := by

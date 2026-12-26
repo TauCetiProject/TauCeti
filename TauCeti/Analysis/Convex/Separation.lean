@@ -34,10 +34,11 @@ In finite dimension, every point `x ∉ interior C` outside the interior of a no
 supporting hyperplane (Rockafellar's Theorem 11.6). When `interior C` is nonempty this comes from
 separating `x` from `interior C`, and when `interior C` is empty `affineSpan ℝ C` is a proper
 closed affine subspace whose orthogonal complement supplies a nonzero normal, along which every
-point of `closure C` has the same height. The same holds with a nonzero continuous linear
-functional in place of a nonzero normal in any finite-dimensional real Hausdorff topological
-vector space (`Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`), by a Euclidean
-model.
+point of `closure C` has the same height
+(`Convex.exists_ne_zero_forall_closure_inner_eq_of_interior_eq_empty`). A hyperplane through `x`
+with `C` on one side also exists with a nonzero continuous linear functional in place of a nonzero
+normal in any finite-dimensional real Hausdorff topological vector space
+(`Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`), by a Euclidean model.
 
 A point `x` outside the intrinsic interior of a nonempty convex set `C` even admits a
 *nontrivial* such hyperplane, one that does not contain `C`: it separates `{x}` and `C` properly
@@ -58,6 +59,9 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 
 * `Convex.subset_of_forall_exists_inner_le`: if along every unit vector each point of a set `U` is
   at most as high as some point of a nonempty open convex set `W`, then `U` is contained in `W`.
+* `Convex.exists_ne_zero_forall_closure_inner_eq_of_interior_eq_empty`: a convex set `C` with empty
+  interior in a finite-dimensional real inner product space lies in a hyperplane: for `c ∈ C` there
+  is a nonzero vector `y` with `⟪z, y⟫ = ⟪c, y⟫` for all `z ∈ closure C`.
 * `Convex.exists_ne_zero_forall_closure_inner_sub_nonpos`: at every point `x` outside the interior
   of a nonempty convex set `C` in a finite-dimensional real inner product space, there is a nonzero
   vector `y` with `⟪z - x, y⟫ ≤ 0` for all `z ∈ closure C`.
@@ -126,6 +130,25 @@ theorem Convex.subset_of_forall_exists_inner_le {E : Type*} [NormedAddCommGroup 
     mul_le_mul_iff_of_pos_left (by simpa using hw), ← hfw, ← hfw] at hax
   exact (hf a ha).not_ge hax
 
+/-- **A convex set with empty interior lies in a hyperplane.** If a convex set `C` in a
+finite-dimensional real inner product space has empty interior and `c ∈ C`, then some nonzero vector
+`y` has `⟪z, y⟫ = ⟪c, y⟫` for all `z ∈ closure C`: any nonzero `y` orthogonal to the affine span of
+`C` does. -/
+theorem Convex.exists_ne_zero_forall_closure_inner_eq_of_interior_eq_empty {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {C : Set E}
+    (hC : Convex ℝ C) (hint : interior C = ∅) {c : E} (hc : c ∈ C) :
+    ∃ y : E, y ≠ 0 ∧ ∀ z ∈ closure C, ⟪z, y⟫ = ⟪c, y⟫ := by
+  have hdir : (affineSpan ℝ C).direction ≠ ⊤ := by
+    rw [Ne, AffineSubspace.direction_eq_top_iff_of_nonempty ⟨c, subset_affineSpan ℝ C hc⟩,
+      ← hC.interior_nonempty_iff_affineSpan_eq_top, hint]
+    exact Set.not_nonempty_empty
+  obtain ⟨y, hy, hy0⟩ :=
+    Submodule.exists_mem_ne_zero_of_ne_bot (mt Submodule.orthogonal_eq_bot_iff.1 hdir)
+  refine ⟨y, hy0, fun z hz ↦ ?_⟩
+  rw [← sub_eq_zero, ← inner_sub_left]
+  exact Submodule.inner_right_of_mem_orthogonal (AffineSubspace.vsub_mem_direction
+    (TauCeti.closure_subset_affineSpan C hz) (subset_affineSpan ℝ C hc)) hy
+
 /-- **A hyperplane through a point outside the interior with `C` on one side** (a supporting
 hyperplane at frontier points: Rockafellar, *Convex Analysis*, Theorem 11.6). Let `C` be a
 nonempty convex set in a finite-dimensional real inner product space `E`. At every point
@@ -138,23 +161,11 @@ theorem Convex.exists_ne_zero_forall_closure_inner_sub_nonpos {E : Type*} [Norme
     ∃ y : E, y ≠ 0 ∧ ∀ z ∈ closure C, ⟪z - x, y⟫ ≤ 0 := by
   rcases (interior C).eq_empty_or_nonempty with hint_empty | hint
   · obtain ⟨c, hc⟩ := hCne
-    have haff_ne : affineSpan ℝ C ≠ ⊤ := fun htop =>
-      (Set.not_nonempty_iff_eq_empty.mpr hint_empty)
-        (hC.interior_nonempty_iff_affineSpan_eq_top.mpr htop)
-    have hdir_ne : vectorSpan ℝ C ≠ ⊤ := by
-      rw [← direction_affineSpan]
-      exact fun hdir => haff_ne
-        ((AffineSubspace.direction_eq_top_iff_of_nonempty ⟨c, subset_affineSpan ℝ C hc⟩).mp hdir)
-    obtain ⟨y, hy_mem, hy0⟩ :=
-      Submodule.exists_mem_ne_zero_of_ne_bot (mt Submodule.orthogonal_eq_bot_iff.mp hdir_ne)
+    obtain ⟨y, hy0, hy⟩ :=
+      hC.exists_ne_zero_forall_closure_inner_eq_of_interior_eq_empty hint_empty hc
     -- the normal `y` has the same height on all of `closure C`
     have hconst (z : E) (hz : z ∈ closure C) : ⟪z - x, y⟫ = ⟪c - x, y⟫ := by
-      have hsub_mem : z - c ∈ vectorSpan ℝ C := by
-        rw [← direction_affineSpan]
-        exact AffineSubspace.vsub_mem_direction (TauCeti.closure_subset_affineSpan C hz)
-          (subset_affineSpan ℝ C hc)
-      rw [← sub_add_sub_cancel z c x, inner_add_left,
-        Submodule.inner_right_of_mem_orthogonal hsub_mem hy_mem, zero_add]
+      rw [inner_sub_left, inner_sub_left, hy z hz]
     rcases le_total ⟪c - x, y⟫ 0 with hle | hle
     · exact ⟨y, hy0, fun z hz => (hconst z hz).trans_le hle⟩
     · refine ⟨-y, neg_ne_zero.2 hy0, fun z hz => ?_⟩

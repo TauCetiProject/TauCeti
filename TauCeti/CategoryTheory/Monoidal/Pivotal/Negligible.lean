@@ -46,8 +46,8 @@ object has left dimension zero exactly when it has right dimension zero
 steps.
 
 * The vanishing of left traces of nilpotent endomorphisms implies that of right traces
-  (`TauCeti.rightTrace_eq_zero_of_isNilpotent`), because the right adjoint mate exchanges the two
-  traces and preserves nilpotence (`IsNilpotent.rightAdjointMate`).
+  (`TauCeti.rightTrace_eq_zero_of_forall_leftTrace_eq_zero_of_isNilpotent`), because the right
+  adjoint mate exchanges the two traces and preserves nilpotence (`IsNilpotent.rightAdjointMate`).
 * If every endomorphism of `X` is a scalar plus a nilpotent, then the traces of a loop `f ≫ g` at
   `X` are its scalar `c` times the dimensions of `X`. Since `End (𝟙_ C)` is a module over the
   division ring `k`, `c • leftDim X = 0` exactly when `c = 0` or `leftDim X = 0`, and likewise on
@@ -284,7 +284,7 @@ variable [Preadditive C]
 
 /-- If the left trace vanishes on nilpotent endomorphisms, so does the right trace: the right
 trace of `f` is the left trace of its right adjoint mate, which is nilpotent with `f`. -/
-theorem rightTrace_eq_zero_of_isNilpotent
+theorem rightTrace_eq_zero_of_forall_leftTrace_eq_zero_of_isNilpotent
     (hnil : ∀ (X : C) (f : X ⟶ X), IsNilpotent (End.of f) → leftTrace f = 0) {X : C}
     {f : X ⟶ X} (hf : IsNilpotent (End.of f)) : rightTrace f = 0 := by
   rw [← leftTrace_rightAdjointMate]
@@ -319,7 +319,7 @@ theorem rightTrace_eq_smul_rightDim_of_isNilpotent_sub_smul
     (hnil : ∀ (Z : C) (f : Z ⟶ Z), IsNilpotent (End.of f) → leftTrace f = 0) {X : C}
     {f : X ⟶ X} {c : k} (hf : IsNilpotent (End.of (f - c • 𝟙 X))) :
     rightTrace f = c • rightDim X := by
-  have h := rightTrace_eq_zero_of_isNilpotent hnil hf
+  have h := rightTrace_eq_zero_of_forall_leftTrace_eq_zero_of_isNilpotent hnil hf
   rwa [rightTrace_sub, rightTrace_smul, rightTrace_id, sub_eq_zero] at h
 
 end Semiring

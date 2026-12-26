@@ -24,6 +24,12 @@ rational bounds into an exhaustive integer search.  The final orbit statement is
 conditional on independently verified actual lifts, stability, equivariance, and injectivity;
 it does not construct any of those application-specific inputs.
 
+Reindexing the rows and coordinates along equivalences preserves feasibility, upper witnesses
+and infeasibility witnesses. The check `Matrix.checkInfeasible` accepts exactly the multipliers
+that certify a strictly negative upper bound for the zero objective. By Farkas' lemma
+(`Matrix.not_exists_mulVec_le_and_mulVec_eq_iff`), such a witness rules out every rational
+feasible point (`Matrix.InfeasibilityWitness.not_feasible`).
+
 Throughout, an *actual* key is the integer vector `key F` of an object `F` that satisfies the
 admissibility predicate `Adm` or the target predicate `Target`, as opposed to a *candidate*, which
 is any member of the finite search set `checkedCandidates`.  The same adjective is used for actual
@@ -96,6 +102,105 @@ theorem checkUpper_sound (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ 
     (h : checkUpper A b E f c u lam mu = true) (x : ι → ℚ)
     (hx : Feasible A b E f x) : c ⬝ᵥ x ≤ u :=
   UpperWitness.dotProduct_le ((checkUpper_iff A b E f c u lam mu).mp h) hx
+
+/-! ### Infeasibility witnesses -/
+
+/-- Multipliers combining the rows into a zero left-hand side and a strictly negative
+right-hand side. Only the inequality multipliers must be nonnegative. -/
+abbrev _root_.Matrix.InfeasibilityWitness (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
+    (f : σ → ℚ) (lam : ρ → ℚ) (mu : σ → ℚ) : Prop :=
+  0 ≤ lam ∧ lam ᵥ* A + mu ᵥ* E = 0 ∧ lam ⬝ᵥ b + mu ⬝ᵥ f < 0
+
+/-- Exact Boolean validation of a supplied rational infeasibility witness. -/
+def _root_.Matrix.checkInfeasible (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
+    (f : σ → ℚ) (lam : ρ → ℚ) (mu : σ → ℚ) : Bool :=
+  decide (InfeasibilityWitness A b E f lam mu)
+
+/-- The infeasibility check accepts exactly the multipliers satisfying the witness conditions. -/
+@[simp, simp↓]
+theorem _root_.Matrix.checkInfeasible_iff (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
+    (f : σ → ℚ) (lam : ρ → ℚ) (mu : σ → ℚ) :
+    checkInfeasible A b E f lam mu = true ↔ InfeasibilityWitness A b E f lam mu := by
+  simp [checkInfeasible]
+
+omit [Fintype ι] in
+/-- The same multipliers certify infeasibility exactly when they certify some strictly
+negative upper bound for the zero objective. -/
+theorem _root_.Matrix.infeasibilityWitness_iff_exists_upperWitness
+    (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
+    (f : σ → ℚ) (lam : ρ → ℚ) (mu : σ → ℚ) :
+    InfeasibilityWitness A b E f lam mu ↔ ∃ u < 0, UpperWitness A b E f 0 u lam mu := by
+  constructor
+  · rintro ⟨hlam, hzero, hneg⟩
+    exact ⟨_, hneg, hlam, hzero, le_rfl⟩
+  · rintro ⟨u, hu, hlam, hzero, hle⟩
+    exact ⟨hlam, hzero, hle.trans_lt hu⟩
+
+/-- An infeasibility witness rules out every rational solution of the system. -/
+theorem _root_.Matrix.InfeasibilityWitness.not_feasible
+    {A : Matrix ρ ι ℚ} {b : ρ → ℚ} {E : Matrix σ ι ℚ} {f : σ → ℚ}
+    {lam : ρ → ℚ} {mu : σ → ℚ}
+    (h : InfeasibilityWitness A b E f lam mu) (x : ι → ℚ) : ¬ Feasible A b E f x := by
+  obtain ⟨hlam, hzero, hneg⟩ := h
+  rw [Feasible]
+  exact fun hx => (Matrix.not_exists_mulVec_le_and_mulVec_eq_iff A b E f).mpr
+    ⟨lam, hlam, mu, hzero, hneg⟩ ⟨x, hx⟩
+
+/-- An accepted infeasibility witness certifies that the rational feasible set is empty. -/
+theorem _root_.Matrix.checkInfeasible_sound (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
+    (f : σ → ℚ) (lam : ρ → ℚ) (mu : σ → ℚ)
+    (h : checkInfeasible A b E f lam mu = true) : {x | Feasible A b E f x} = ∅ := by
+  simp only [Set.eq_empty_iff_forall_notMem, Set.mem_ofPred_eq]
+  exact ((checkInfeasible_iff A b E f lam mu).mp h).not_feasible
+
+/-- A rational feasible point rules out acceptance of any infeasibility witness. -/
+theorem Feasible.checkInfeasible_eq_false {A : Matrix ρ ι ℚ} {b : ρ → ℚ} {E : Matrix σ ι ℚ}
+    {f : σ → ℚ} {x : ι → ℚ} (hx : Feasible A b E f x) (lam : ρ → ℚ) (mu : σ → ℚ) :
+    checkInfeasible A b E f lam mu = false := by
+  rw [Bool.eq_false_iff, ne_eq, checkInfeasible_iff]
+  exact fun h => h.not_feasible x hx
+
+/-! ### Reindexing rows and coordinates -/
+
+section Reindex
+
+variable {ι' ρ' σ' : Type*} (A : Matrix ρ ι ℚ) (er : ρ' ≃ ρ) (es : σ' ≃ σ) (ej : ι' ≃ ι)
+    (b : ρ → ℚ) (E : Matrix σ ι ℚ) (f : σ → ℚ)
+
+omit [Fintype ρ] [Fintype σ] in
+/-- Reindexing both sets of rows and the coordinates preserves feasibility of a point. -/
+@[simp, simp↓]
+theorem _root_.Matrix.feasible_submatrix_equiv_iff [Fintype ι'] (x : ι → ℚ) :
+    Feasible (A.submatrix er ej) (b ∘ er) (E.submatrix es ej) (f ∘ es) (x ∘ ej) ↔
+      Feasible A b E f x := by
+  simp [Feasible, submatrix_mulVec_equiv, Function.comp_assoc, Pi.le_def, funext_iff,
+    er.forall_congr_left, es.forall_congr_left]
+
+variable [Fintype ρ'] [Fintype σ']
+
+omit [Fintype ι] in
+/-- Reindexing the system, objective and multipliers preserves the certified upper bound. -/
+@[simp, simp↓]
+theorem _root_.Matrix.upperWitness_submatrix_equiv_iff
+    (c : ι → ℚ) (u : ℚ) (lam : ρ → ℚ) (mu : σ → ℚ) :
+    UpperWitness (A.submatrix er ej) (b ∘ er) (E.submatrix es ej) (f ∘ es)
+      (c ∘ ej) u (lam ∘ er) (mu ∘ es) ↔ UpperWitness A b E f c u lam mu := by
+  simp [UpperWitness, submatrix_vecMul_equiv, Function.comp_assoc, Pi.le_def, funext_iff,
+    er.forall_congr_left, ej.forall_congr_left]
+
+omit [Fintype ι] in
+/-- Reindexing the system and multipliers preserves infeasibility witnesses. -/
+@[simp, simp↓]
+theorem _root_.Matrix.infeasibilityWitness_submatrix_equiv_iff (lam : ρ → ℚ) (mu : σ → ℚ) :
+    InfeasibilityWitness (A.submatrix er ej) (b ∘ er) (E.submatrix es ej) (f ∘ es)
+      (lam ∘ er) (mu ∘ es) ↔ InfeasibilityWitness A b E f lam mu := by
+  simp only [infeasibilityWitness_iff_exists_upperWitness]
+  exact exists_congr fun u => and_congr_right' (by
+    simpa only [Pi.zero_comp] using upperWitness_submatrix_equiv_iff A er es ej b E f 0 u lam mu)
+
+end Reindex
+
+/-! ### Complete bounds and integer candidates -/
 
 /-- Complete coordinatewise upper and lower witnesses with integer endpoints. -/
 def CompleteBounds [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)

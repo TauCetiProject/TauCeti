@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.RingTheory.Norm.Units
 import TauCeti.RingTheory.Valuation.UnitGroup
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The residue of a function at a place, and its norm to the constants
@@ -58,6 +59,8 @@ not consume one — so the guarantee is recorded here rather than in the signatu
   `TauCeti.Place.ord_one` already has the right type.
 * `TauCeti.Place.residueUnit_eq_map_unitGroupToResidueFieldUnits`: `residueUnit` is the residue
   of a unit of the valuation subring of the valuation of `P`, read in `P.ResidueField`.
+* `TauCeti.Place.residueUnit_eq_map_algebraMap_iff`: the residue of `f` at `P` is the constant `c`
+  exactly when `f - c` vanishes at `P`.
 * The group laws in the function: `residueUnit_one`, `residueUnit_neg_one`, `residueUnit_mul`,
   `residueUnit_inv`, `residueUnit_div` and their `normResidue` counterparts, together with
   `normResidueOrOne_one`, `normResidueOrOne_mul`, `normResidueOrOne_inv` and
@@ -238,6 +241,19 @@ theorem residueUnit_map_algebraMap (P : Place k F) (c : kˣ) :
   simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass, algebraMap_residueField]
   exact congrArg _ (Subtype.ext (IsScalarTower.algebraMap_apply k P.integers F (c : k)))
 
+/-- **The residue of a function is the constant `c` exactly when `f - c` vanishes at `P`.** The
+multiplicative form `P.valuation (f - c) < 1` avoids the junk value `ord_P 0 = 0`, which occurs
+when `f` is itself the constant `c`. -/
+theorem residueUnit_eq_map_algebraMap_iff (P : Place k F) {f : Fˣ} (hf : P.ord (f : F) = 0)
+    (c : kˣ) :
+    P.residueUnit f hf = Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ↔
+      P.valuation (f - algebraMap k F c) < 1 := by
+  rw [← P.residueUnit_map_algebraMap c, ← Units.val_inj, coe_residueUnit, coe_residueUnit,
+    ← P.residueFieldEquivValuationSubring.injective.eq_iff,
+    residueFieldEquivValuationSubring_residue, residueFieldEquivValuationSubring_residue,
+    P.valuation.residue_eq_residue_iff_sub_lt_one]
+  simp
+
 /-- **The local factor of a nonzero constant `c ∈ kˣ` is `c ^ deg P`**: its residue is `c`, whose
 norm from the residue field is `c ^ [k(P) : k]`. -/
 theorem normResidueOrOne_map_algebraMap (P : Place k F) (c : kˣ) :
@@ -299,6 +315,14 @@ theorem normResidueOrOne_mul {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0
   rw [normResidueOrOne_of_ord_eq_zero (ord_mul_eq_zero hf hg),
     normResidueOrOne_of_ord_eq_zero hf, normResidueOrOne_of_ord_eq_zero hg,
     normResidue_mul hf hg]
+
+/-- For a function of order zero at `P`, multiplication by a nonzero constant scales its local
+norm by that constant raised to the degree of the place. -/
+theorem normResidueOrOne_map_algebraMap_mul {P : Place k F} {f : Fˣ}
+    (hf : P.ord (f : F) = 0) (c : kˣ) :
+    P.normResidueOrOne (Units.map (algebraMap k F : k →* F) c * f) =
+      c ^ P.degree * P.normResidueOrOne f := by
+  rw [normResidueOrOne_mul (P.ord_algebraMap c) hf, normResidueOrOne_map_algebraMap]
 
 /-- The residue of the constant `1` has norm `1`. -/
 @[simp]

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
 
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.RegularLocalRing.Basic
 
 /-!
@@ -174,13 +175,10 @@ theorem localization_of_quotient_of_map_eq_span_singleton_of_mem_nonZeroDivisors
     refine Ideal.map_mono (fun y hy ↦ ?_) (hI ▸ mem_span_singleton_self _)
     simp [Q, Ideal.Quotient.eq_zero_iff_mem.mpr hy]
   -- `B ⧸ I B` is the localization of `R ⧸ I` at `P`
-  have hloc : IsLocalization P.primeCompl (B ⧸ I.map (algebraMap R B)) := by
-    rw [← P.map_primeCompl_comap_of_surjective _ Ideal.Quotient.mk_surjective]
-    exact (inferInstance : IsLocalization (Algebra.algebraMapSubmonoid (R ⧸ I) Q.primeCompl)
-      (B ⧸ I.map (algebraMap R B)))
+  have : P.LiesOver Q := ⟨by rw [under_def, Ideal.Quotient.algebraMap_eq]⟩
   have : IsRegularLocalRing (B ⧸ span {algebraMap R B x}) :=
-    .of_ringEquiv ((IsLocalization.algEquiv P.primeCompl _
-      (Localization.AtPrime P)).toRingEquiv.symm.trans (quotientEquivAlgOfEq R hI).toRingEquiv)
+    .of_ringEquiv ((Localization.AtPrime.quotientEquiv I Q P).toRingEquiv.trans
+      (quotEquivOfEq hI))
   exact of_quotient_nonZeroDivisor B hxm hx
 
 omit [IsLocalRing R] in
