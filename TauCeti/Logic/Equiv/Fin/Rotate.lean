@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Group.Nat.Even
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
+import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Fin.SuccAbove
@@ -53,6 +54,8 @@ successor of `k < n` to the rotation of `k`, read through `Fin.castSucc`
   indices of `Fin (n + m)` among themselves.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
   determined by whether the index plus one equals `n`.
+* `Fin.finRotate_ne_self`: on a cycle of length at least two, the cyclic successor has no fixed
+  point.
 * `Fin.finCongr_finRotate`: transport along an equality of lengths commutes with rotation.
 * `Fin.finRotate_ofNat`: reading natural times modulo `k`, `finRotate k` moves to the next time.
 * `Fin.finRotate_succ_eq_succ_succAbove` and `Fin.finRotate_succ_succAbove_of_ne`: the cyclic
@@ -210,6 +213,12 @@ theorem coe_finRotate_rev {n : ℕ} (i : Fin n) :
   rw [coe_finRotate_eq_ite, val_rev]
   have := i.isLt
   split_ifs <;> omega
+
+/-- On a cycle of length at least two, no point is fixed by the cyclic successor `finRotate n`. -/
+theorem finRotate_ne_self {n : ℕ} (hn : 1 < n) (a : Fin n) : finRotate n a ≠ a :=
+  Equiv.Perm.mem_supportFinset_iff.1 <| by
+    rw [supportFinset_finRotate_of_le (show 2 ≤ n from hn)]
+    exact Finset.mem_univ a
 
 /-- Transport along an equality of lengths commutes with cyclic rotation. -/
 theorem finCongr_finRotate {m n : ℕ} (i : Fin m) (h : m = n) :

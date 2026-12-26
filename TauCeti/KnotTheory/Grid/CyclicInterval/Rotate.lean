@@ -50,8 +50,6 @@ the clockwise position `TauCeti.Grid.cyclicPosition` measured from a basepoint.
   two indicators of the step add up to twice that of the open arc plus those of the endpoints.
 * `TauCeti.Grid.ite_mem_cIco_finRotate_sub_one_add_two_mul_eq`: the crossing count for a shifted
   arc after cutting a half-open arc at an interior point.
-* `TauCeti.Grid.finRotate_ne_self`: on a cycle of length at least two, the cyclic successor has
-  no fixed point.
 * `TauCeti.Grid.cIoo_finRotate_eq_empty`, `TauCeti.Grid.cIco_eq_singleton_iff`: the arcs from a
   point to its cyclic successor are empty and a single point, and these are the only one-point
   half-open arcs; `TauCeti.Grid.cIoo_castSucc_succ` is the case of `r.castSucc` and `r.succ`.
@@ -342,15 +340,6 @@ theorem ite_mem_cIco_finRotate_sub_one_add_two_mul_eq {B T s α β : Fin n} (hs 
     split_ifs <;> omega
   rw [hT]
   omega
-
-/-- On a cycle of length at least two, no point is fixed by the cyclic successor `finRotate n`. -/
-theorem finRotate_ne_self (hn : 1 < n) (a : Fin n) : finRotate n a ≠ a := by
-  cases n with
-  | zero => exact a.elim0
-  | succ n =>
-    rw [Ne, Fin.ext_iff, coe_finRotate]
-    have := a.isLt
-    split_ifs with h <;> simp only [Fin.ext_iff, Fin.val_last] at h <;> omega
 
 /-- The open cyclic interval from a point to its cyclic successor is empty. -/
 theorem cIoo_finRotate_eq_empty (a : Fin n) : cIoo a (finRotate n a) = ∅ := by

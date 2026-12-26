@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.BigOperators.Ring.Int
 public import TauCeti.Geometry.Manifold.Boundary.InducedOrientation
-public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
+public import TauCeti.Geometry.Manifold.Boundary.OneDimensional.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Stokes
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ZeroDim
 
