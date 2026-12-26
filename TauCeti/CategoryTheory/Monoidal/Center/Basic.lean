@@ -29,6 +29,9 @@ computed by half-braidings.
   computed from the factors;
 * `CategoryTheory.HalfBraiding.whiskerRight_comp_β_tensor`: a morphism that commutes with
   half-braidings at `U` and at `U'` does so at `U ⊗ U'`;
+* `CategoryTheory.HalfBraiding.whiskerRight_comp_eq_of_tensorHom`: transport of a
+  half-braiding along a morphism in its half-braided variable and an isomorphism in the other
+  variable, expressed using their tensor product;
 * `CategoryTheory.HalfBraiding.naturality_inv`: naturality of the inverse of a half-braiding;
 * `CategoryTheory.HalfBraiding.inv_whiskerRight_comp_whiskerLeft`: for `g : U ⊗ V ⟶ 𝟙_ C`,
   contracting `U ⊗ X ⊗ V` with `g` after moving `X` to the left of `U` agrees with doing so after
@@ -116,6 +119,18 @@ theorem whiskerRight_comp_β_tensor {X Y : C} (bX : HalfBraiding X) (bY : HalfBr
     _ = 𝟙 _ ⊗≫ (bX.β U).hom ▷ U' ⊗≫ U ◁ (f ▷ U' ≫ (bY.β U').hom) ⊗≫ 𝟙 _ := by
       rw [hU]; monoidal
     _ = _ := by rw [hU']; monoidal
+
+/-- Transport a half-braiding along a morphism in its half-braided variable and an isomorphism
+in the other variable, when compatibility is given as an equation between their tensor products. -/
+theorem whiskerRight_comp_eq_of_tensorHom {A B X U : C} (b : HalfBraiding A)
+    (f : A ⟶ X) (eU : B ≅ U) (γ : X ⊗ U ⟶ U ⊗ X)
+    (h : (f ⊗ₘ eU.hom) ≫ γ = (b.β B).hom ≫ (eU.hom ⊗ₘ f)) :
+    f ▷ U ≫ γ = (b.β U).hom ≫ U ◁ f := by
+  have hβ : (b.β U).hom = A ◁ eU.inv ≫ (b.β B).hom ≫ eU.hom ▷ A := by
+    rw [reassoc_of% b.naturality eU.inv, ← comp_whiskerRight, Iso.inv_hom_id,
+      id_whiskerRight, Category.comp_id]
+  rw [hβ, Category.assoc, Category.assoc, ← tensorHom_def, ← h]
+  simp [tensorHom_def']
 
 /-- Naturality of the inverse of a half-braiding. -/
 @[reassoc (attr := simp)]
