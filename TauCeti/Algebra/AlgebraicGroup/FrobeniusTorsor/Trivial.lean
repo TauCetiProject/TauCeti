@@ -70,7 +70,7 @@ namespace FrobeniusTorsor
 
 open ComoduleAlgebra (cofree cofreeLift translate)
 
-variable {k : Type w} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
+variable {k : Type w} [CommSemiring k] {H : Type v} [CommSemiring H] [HopfAlgebra k H]
   {L L' L'' : Type u} [CommRing L] [Algebra k L] [CommRing L'] [Algebra k L']
   [CommRing L''] [Algebra k L'']
 
@@ -216,9 +216,9 @@ theorem frobenius_ofPoint (b : WithConv (H →ₐ[k] L)) :
 
 /-- **The maps between the torsors of points are the translations** by the points that intertwine
 the Frobenii. -/
-theorem SemilinearHom.exists_eq_ofPointHom {θ : L →ₐ[k] L'} (hθ : σ'.comp θ = θ.comp σ)
-    {b : WithConv (H →ₐ[k] L)} {c : WithConv (H →ₐ[k] L')}
-    (φ : SemilinearHom θ (ofPoint σ b) (ofPoint σ' c)) : ∃ g h, φ = ofPointHom θ hθ g h := by
+theorem SemilinearHom.exists_eq_ofPointHom {θ : L →ₐ[k] L'} {b : WithConv (H →ₐ[k] L)}
+    {c : WithConv (H →ₐ[k] L')} (φ : SemilinearHom θ (ofPoint σ b) (ofPoint σ' c)) :
+    ∃ g h, φ = ofPointHom θ φ.comp_eq_comp g h := by
   -- `ψ` is the map `φ` between the coordinate rings, read as a map between tensor products.
   let ψ : L ⊗[k] H →ₐ[k] L' ⊗[k] H :=
     (((ofPointEquiv σ' c).symm : _ →ₐ[L'] L' ⊗[k] H).restrictScalars k).comp <|
@@ -233,7 +233,7 @@ theorem SemilinearHom.exists_eq_ofPointHom {θ : L →ₐ[k] L'} (hθ : σ'.comp
     (fun l ↦ (ofPointEquiv σ' c).injective (by
       rw [hψ, AlgEquiv.commutes, φ.map_algebraMap, AlgEquiv.commutes]))
     hψ_coact
-  refine ⟨g, (ComoduleAlgebra.translate_comp_translate_inv_eq_iff hθ).1 ?_,
+  refine ⟨g, (ComoduleAlgebra.translate_comp_translate_inv_eq_iff φ.comp_eq_comp).1 ?_,
     SemilinearHom.ofPoint_ext fun x ↦ by rw [ofPointHom_ofPointEquiv, ← hg, hψ]⟩
   refine AlgHom.ext fun x ↦ (ofPointEquiv σ' c).injective ?_
   rw [← hg, AlgHom.comp_apply, AlgHom.comp_apply, hψ, ← frob_ofPointEquiv, φ.map_frob, ← hψ,
@@ -352,7 +352,6 @@ theorem ofPointMap_congr {b b' c c' g g' : WithConv (H →ₐ[k] L)} (hb : b = b
 theorem exists_eq_ofPointMap {b c : WithConv (H →ₐ[k] L)} (f : ofPoint σ b ⟶ ofPoint σ c) :
     ∃ g h, f = ofPointMap g h := by
   obtain ⟨g, h, hg⟩ := f.comorphism.exists_eq_ofPointHom
-    ((AlgHom.comp_id σ).trans (AlgHom.id_comp σ).symm)
   exact ⟨g, by rwa [AlgHom.mapValue_id, MonoidHom.id_apply] at h, Hom.ext hg⟩
 
 /-- **From points to torsors with a Frobenius.** The functor from the groupoid of `σ`-twisted

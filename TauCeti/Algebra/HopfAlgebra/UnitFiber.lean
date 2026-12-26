@@ -62,7 +62,7 @@ namespace AlgHom
 
 section Translation
 
-variable {R H B : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommSemiring B]
+variable {R H B : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] [CommSemiring B]
   [Algebra R B]
 
 /-- The algebra map of the automorphism `(x, g) ↦ (x, f(x) * g)` of `X × G`. It is the translation

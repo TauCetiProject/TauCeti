@@ -8,8 +8,6 @@ module
 public import Mathlib.CategoryTheory.Groupoid
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Torsor
 
-import TauCeti.Algebra.Coalgebra.Comodule.Inverse
-
 /-!
 # Torsors with a Frobenius
 
@@ -39,6 +37,8 @@ a category, which is a groupoid.
 
 ## Main results
 
+* `TauCeti.FrobeniusTorsor.SemilinearHom.comp_eq_comp`: if there is a map over `θ`, then `θ`
+  intertwines the endomorphisms of the base rings.
 * `TauCeti.FrobeniusTorsor.SemilinearHom.bijective`: a map over the identity is bijective.
 
 ## References
@@ -158,6 +158,14 @@ def comp (ψ : SemilinearHom θ' Q S) (φ : SemilinearHom θ P Q) (h : θ'.comp 
 theorem toAlgHom_comp (ψ : SemilinearHom θ' Q S) (φ : SemilinearHom θ P Q)
     (h : θ'.comp θ = θ'') : (ψ.comp φ h).toAlgHom = ψ.toAlgHom.comp φ.toAlgHom :=
   (rfl)
+
+/-- If there is a map over `θ` between torsors with Frobenii over `σ` and `σ'`, then `θ` intertwines
+`σ` with `σ'`: the base ring of a torsor embeds in its coordinate ring. -/
+theorem comp_eq_comp (φ : SemilinearHom θ P Q) : σ'.comp θ = θ.comp σ := by
+  have := Q.isTorsor.faithfullyFlat
+  refine AlgHom.ext fun l ↦ FaithfulSMul.algebraMap_injective L' Q.carrier ?_
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, ← frob_algebraMap, ← φ.map_algebraMap, ← φ.map_frob,
+    frob_algebraMap, φ.map_algebraMap]
 
 /-- The algebra map over `L` underlying a map over the identity of `L`. -/
 def toAlgHomOver {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q) :

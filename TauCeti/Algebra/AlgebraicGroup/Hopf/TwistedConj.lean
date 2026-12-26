@@ -76,10 +76,11 @@ abbrev TwistedConjGroupoid : Type _ :=
   (mapValue (H := H) σ).TwistedConjGroupoid
 
 variable {σ} in
+omit [HopfAlgebra R H] in
 /-- A map `θ : A → B` of value algebras that intertwines `σ` with `τ` induces a homomorphism of
-groups of points that intertwines the actions of `σ` and `τ`. -/
-theorem mapValue_comp_mapValue_eq {B : Type*} [CommSemiring B] [Algebra R B] {τ : B →ₐ[R] B}
-    {θ : A →ₐ[R] B} (hθ : θ.comp σ = τ.comp θ) :
+monoids of points that intertwines the actions of `σ` and `τ`. -/
+theorem mapValue_comp_mapValue_eq [Bialgebra R H] {B : Type*} [CommSemiring B] [Algebra R B]
+    {τ : B →ₐ[R] B} {θ : A →ₐ[R] B} (hθ : θ.comp σ = τ.comp θ) :
     (mapValue (H := H) θ).comp (mapValue σ) = (mapValue τ).comp (mapValue θ) := by
   rw [← mapValue_comp, hθ, mapValue_comp]
 

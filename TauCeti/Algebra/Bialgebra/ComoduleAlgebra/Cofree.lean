@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Torsor
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Bialgebra.FaithfullyFlat
 import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
@@ -270,12 +271,14 @@ theorem galoisMap_cofree_bijective (R H S : Type*) [CommSemiring R] [CommSemirin
 
 /-- **The trivial torsor.** For a flat affine group `G = Spec H`, the comodule algebra `S ⊗[R] H` is
 a `G`-torsor over `S`. -/
-theorem isTorsor_cofree (R H S : Type*) [CommRing R] [CommRing H] [HopfAlgebra R H]
+theorem isTorsor_cofree (R H S : Type*) [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
     [Module.Flat R H] [CommRing S] [Algebra R S] :
     letI := cofree R H S
-    IsTorsor R H S (S ⊗[R] H) := by
-  rw [← baseChange_self_eq_cofree]
-  exact (isTorsor_self R H).baseChange S
+    IsTorsor R H S (S ⊗[R] H) :=
+  letI := cofree R H S
+  { algebraMap_mem := algebraMap_mem_coinvariants_cofree R H S
+    faithfullyFlat := Bialgebra.faithfullyFlat_of_flat
+    bijective_galoisMap := galoisMap_cofree_bijective R H S }
 
 end Torsor
 
@@ -319,7 +322,7 @@ end Section
 
 section Translate
 
-variable {R H S T U : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
+variable {R H S T U : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [CommSemiring S] [Algebra R S] [CommSemiring T] [Algebra R T] [CommSemiring U] [Algebra R U]
 
 attribute [local instance] cofree
@@ -370,14 +373,14 @@ private theorem lift_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →�
     (Algebra.TensorProduct.lift θ' g'.ofConv fun _ _ ↦ .all _ _).comp (translate θ g) =
       Algebra.TensorProduct.lift (θ'.comp θ) (AlgHom.mapValue θ' g * g').ofConv
         fun _ _ ↦ .all _ _ := by
-  refine Algebra.TensorProduct.ext (AlgHom.ext fun s ↦ by simp) (toConv_injective ?_)
-  have h : (translate θ g).comp includeRight = g.ofConv.translatedAlgHom := AlgHom.ext fun h ↦ by
-    simp [← Algebra.TensorProduct.one_def]
-  simp only [AlgHom.restrictScalars_self, AlgHom.comp_assoc, h,
-    Algebra.TensorProduct.lift_comp_includeRight', toConv_ofConv]
-  rw [← ofConv_toConv g.ofConv.translatedAlgHom, ← AlgHom.mapValue_apply,
-    AlgHom.toConv_translatedAlgHom, map_mul]
-  congr 1 <;> ext <;> simp
+  refine Algebra.TensorProduct.ext' fun s h ↦ ?_
+  rw [AlgHom.comp_apply, translate_tmul, map_mul, Algebra.TensorProduct.lift_tmul,
+    Algebra.TensorProduct.lift_tmul, map_one, mul_one, AlgHom.convMul_apply,
+    AlgHom.translatedAlgHom_apply, AlgHom.comp_apply]
+  congr 1
+  induction Coalgebra.comul (R := R) h with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x y => simp
 
 /-- **The composite of two translations** is the translation by the product. -/
 @[simp]
@@ -403,7 +406,7 @@ theorem translate_inj {θ : S →ₐ[R] T} {g g' : WithConv (H →ₐ[R] T)} :
 
 /-- The translation by `g` over `θ` intertwines the translation by `b⁻¹` over `σ` with the
 translation by `c⁻¹` over `σ'` if and only if `g * c * (σ' g)⁻¹` is the image `θ(b)` of `b`. -/
-theorem translate_comp_translate_inv_eq_iff {R H S T : Type*} [CommSemiring R] [CommSemiring H]
+theorem translate_comp_translate_inv_eq_iff {R H S T : Type*} [CommSemiring R] [Semiring H]
     [HopfAlgebra R H] [CommSemiring S] [Algebra R S] [CommSemiring T] [Algebra R T]
     {θ : S →ₐ[R] T} {σ : S →ₐ[R] S} {σ' : T →ₐ[R] T} (hθ : σ'.comp θ = θ.comp σ)
     {b : WithConv (H →ₐ[R] S)} {c g : WithConv (H →ₐ[R] T)} :
