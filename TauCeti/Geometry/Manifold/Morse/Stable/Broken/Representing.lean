@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.RigidOrientation
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Coefficients
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Prod
 import TauCeti.Data.Set.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart
@@ -294,13 +295,7 @@ private theorem mapsTo_codRestrict_morseBrokenTrajectorySpaceComp
   obtain rfl : p = (r.1.val, r.2.val) :=
     (hX.isEmbedding_morseBrokenTrajectorySpaceComp hc x z y).injective
       ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
-  rcases hp with hp | hp
-  · exact (TopPair.range_ofSubset_map (B := ((range (Subtype.val :
-      ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ → hX.morseBrokenTrajectorySpace c x z))ᶜ :
-        Set (TopCat.of (hX.morseBrokenTrajectorySpace c x z)))) ▸ hp) (mem_range_self r.1)
-  · exact (TopPair.range_ofSubset_map (B := ((range (Subtype.val :
-      ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ → hX.morseBrokenTrajectorySpace c z y))ᶜ :
-        Set (TopCat.of (hX.morseBrokenTrajectorySpace c z y)))) ▸ hp) (mem_range_self r.2)
+  exact TopPair.mapsTo_prodSubspace_compl_range_prodMap hp ⟨r, rfl⟩
 
 end Boundary
 

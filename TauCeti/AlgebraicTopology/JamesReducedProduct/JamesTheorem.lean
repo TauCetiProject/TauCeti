@@ -11,6 +11,7 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.BottSamelson
 import TauCeti.AlgebraicTopology.JamesReducedProduct.AbelianSpace
 import TauCeti.AlgebraicTopology.JamesReducedProduct.LetterMultiplication
+import TauCeti.RingTheory.PrincipalIdealDomain.Basic
 import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
 import TauCeti.Topology.Constructions.UnreducedSuspension.Reduced
 import TauCeti.Topology.Homotopy.Extension.CWComplex
@@ -158,8 +159,6 @@ meridian of `ΣX` through `x`, run in time `u x`. -/
 theorem isWeakHomotopyEquivalence_jamesMap (u : C(X, ℝ≥0)) (hu : ∀ x, u x = 0 ↔ x = x₀)
     (h : HasHomotopyExtensionProperty ({x₀} : Set X)) :
     (jamesMap u hu).toContinuousMap.IsWeakHomotopyEquivalence :=
-  have : IsPrincipalIdealRing (ULift.{u} ℤ) :=
-    .of_surjective ULift.ringEquiv.symm (ULift.ringEquiv (R := ℤ)).symm.surjective
   (isWeakHomotopyEquivalence_jamesMap_iff (k := ULift.{u} ℤ) ULift.ringEquiv u hu).2 fun m ↦
     (ContinuousMap.bijective_singularHomologyMap_iff _).1
       (bijective_singularHomologyMap_jamesMap (ULift.{u} ℤ) u hu h m)
