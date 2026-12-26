@@ -10,7 +10,6 @@ import Mathlib.Analysis.Meromorphic.Complex
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -56,7 +55,8 @@ theorem tendsto_gaussHypergeometric_neg_natCast (m : ℕ) (b : ℂ) {c z : ℂ}
 
 /-- The lower parameter limit of a terminating Gauss function. The other upper parameter
 may vary with `c`, and `c₀` may be a pole of Gamma as long as `(c₀)ₘ ≠ 0`. -/
-theorem tendsto_gaussHypergeometric_neg_natCast_lower {m : ℕ} {b : ℂ → ℂ} {b₀ c₀ z : ℂ}
+theorem tendsto_gaussHypergeometric_neg_natCast_left_of_ascPochhammer_ne_zero
+    {m : ℕ} {b : ℂ → ℂ} {b₀ c₀ z : ℂ}
     (hb : Tendsto b (𝓝[≠] c₀) (𝓝 b₀)) (hc : (ascPochhammer ℂ m).eval c₀ ≠ 0)
     (hz : 1 - z ∈ slitPlane) :
     Tendsto (fun c => gaussHypergeometric (-m) (b c) c z) (𝓝[≠] c₀)
@@ -83,7 +83,7 @@ theorem tendsto_limUnder_gaussHypergeometric_neg_natCast (m ℓ : ℕ) (b : ℂ)
   have hc : (ascPochhammer ℂ m).eval (-(m : ℂ) - ℓ) ≠ 0 := by
     rw [← neg_add', ← Nat.cast_add]
     exact TauCeti.ascPochhammer_eval_neg_natCast_ne_zero (Nat.le_add_right _ _)
-  refine (tendsto_gaussHypergeometric_neg_natCast_lower
+  refine (tendsto_gaussHypergeometric_neg_natCast_left_of_ascPochhammer_ne_zero
     (tendsto_const_nhds (x := b)) hc hz).congr fun c => ?_
   by_cases h : ∀ k : ℕ, c ≠ -k
   · rw [gaussHypergeometric_neg_natCast_eq_ordinaryHypergeometric b m h hz]
@@ -106,30 +106,13 @@ theorem tendsto_gaussHypergeometric_sub_natCast_lower_cpow_mul (m ℓ : ℕ) (b 
     Filter.map_subRight_nhdsNE.le
   have hb : Tendsto (fun c : ℂ => c - b) (𝓝[≠] (-m - ℓ)) (𝓝 (-m - ℓ - b)) :=
     tendsto_nhdsWithin_of_tendsto_nhds (tendsto_id.sub_const b)
-  refine ((tendsto_gaussHypergeometric_neg_natCast_lower hb hc hz).comp ht
+  refine ((tendsto_gaussHypergeometric_neg_natCast_left_of_ascPochhammer_ne_zero hb hc hz).comp ht
     |>.const_mul _).congr fun a => ?_
   simp only [Function.comp_apply, gaussHypergeometric_def]
   rw [regularizedGaussHypergeometric_euler a b, sub_sub_cancel_left]
   exact mul_left_comm _ _ _
 
 /-! ### Equal upper and lower parameters -/
-
-/-- The regularized binomial identity (DLMF 15.4.6) on the cut plane, including at
-nonpositive integer values of the common parameter. -/
-theorem regularizedGaussHypergeometric_eq_one_sub_cpow_neg_div_Gamma (a b : ℂ) {z : ℂ}
-    (hz : 1 - z ∈ slitPlane) :
-    regularizedGaussHypergeometric a b a z = (1 - z) ^ (-b) / Gamma a := by
-  have h := regularizedGaussHypergeometric_neg_natCast_eq_regularizedGaussHGFun (a - b) a 0 hz
-  simp only [Nat.cast_zero, neg_zero, regularizedGaussHGFun_zero_left] at h
-  rw [regularizedGaussHypergeometric_euler, sub_self, zero_sub, h, div_eq_mul_inv]
-
-/-- **DLMF 15.4.6**. Cancelling equal parameters gives the binomial function when
-the common parameter is outside the poles of Gamma. -/
-theorem gaussHypergeometric_eq_one_sub_cpow_neg {a : ℂ} (b : ℂ) {z : ℂ}
-    (ha : ∀ k : ℕ, a ≠ -k) (hz : 1 - z ∈ slitPlane) :
-    gaussHypergeometric a b a z = (1 - z) ^ (-b) := by
-  rw [gaussHypergeometric_def, regularizedGaussHypergeometric_eq_one_sub_cpow_neg_div_Gamma a b hz,
-    mul_div_cancel₀ _ (Gamma_ne_zero ha)]
 
 /-- **DLMF 15.4.6 at a pole**, with the convention of 15.2.6. Varying the equal
 parameters together retains the full binomial function. -/
