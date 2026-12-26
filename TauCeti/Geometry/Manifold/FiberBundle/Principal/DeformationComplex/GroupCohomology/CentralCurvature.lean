@@ -119,8 +119,8 @@ variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
 
 namespace IsFlatCompanion
 
-variable [PrincipalBundle G P] [PrincipalBundle H Q] [FiniteDimensional ℝ EG]
-  [FiniteDimensional ℝ EH] [IG.Boundaryless] [IH.Boundaryless] [IB.Boundaryless]
+variable [PrincipalBundle G P] [PrincipalBundle H Q] [FiniteDimensional ℝ EH]
+  [IH.Boundaryless] [IB.Boundaryless]
 
 /-! #### The horizontal lift of the universal cover -/
 
@@ -132,12 +132,10 @@ variable [FiniteDimensional ℝ EB] [T2Space B] [LocallyPathConnectedSpace B]
 /-- **Reduction of the horizontal lift**: the horizontal lift of the universal cover to `Q` based at
 a point of the image of `P` takes its values in the image of `P`, because along every smooth path it
 is the image of a horizontal lift to `P`. -/
-private theorem exists_fiberwiseMap_eq (h : IsFlatCompanion β β' A A' f φ N r)
+private theorem exists_fiberwiseMap_eq [CompleteSpace EG] (h : IsFlatCompanion β β' A A' f φ N r)
     (e : UniversalCover b₀) :
     ∃ p : ManifoldTotalSpace G P,
       fiberwiseMap f p = universalCoverLift hp (fiberwiseMap f x₀) hx₀ e := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have : T2Space H := IH.t2Space_of_lieGroup ∞
   obtain ⟨c, -, hc⟩ := (PathConnectedSpace.somePath
     (basepointLift b₀ : UniversalCover b₀) e).exists_homotopic_contMDiff_extend (J := IB) ⊤
   have hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (UniversalCover.proj ∘ c.extend) :=
@@ -154,7 +152,8 @@ private theorem exists_fiberwiseMap_eq (h : IsFlatCompanion β β' A A' f φ N r
 
 /-- The horizontal primitives of two closed forms on `Q` whose pullbacks to `P` are related by a
 coefficient map are related by the same coefficient map. -/
-private theorem horizontalPrimitive_eq (h : IsFlatCompanion β β' A A' f φ N r) {T : EH →L[ℝ] EH}
+private theorem horizontalPrimitive_eq [CompleteSpace EG]
+    (h : IsFlatCompanion β β' A A' f φ N r) {T : EH →L[ℝ] EH}
     {η η' : LinearMap.ker (adCovariantExtDeriv h.lie' h.isConnectionForm')}
     (hη : SmoothForm.mpullback _ h.contMDiff η'.val.val =
       SmoothForm.mapCoeff T (SmoothForm.mpullback _ h.contMDiff η.val.val))
@@ -183,6 +182,8 @@ private theorem horizontalPrimitive_eq (h : IsFlatCompanion β β' A A' f φ N r
       map_zero T, sub_zero]
 
 /-! #### The period map -/
+
+variable [FiniteDimensional ℝ EG] [IG.Boundaryless]
 
 /-- The extension of closed forms. -/
 private def extendKer (h : IsFlatCompanion β β' A A' f φ N r) :
@@ -281,8 +282,6 @@ private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
       Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
         (horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) c s t
           x₀ : EG)) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have : T2Space H := IH.t2Space_of_lieGroup ∞
   have hx₀' : proj G P x₀ = c s := by rw [hs, ← hx₀, proj_fiberwiseMap]
   rw [period_apply, IsConnectionForm.periodCocycle_ofCurve (hc := hc),
     h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul hc
@@ -473,7 +472,7 @@ theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve
 `x₀`, the cocycle of a class `x` of the framed deformation space takes the value `-Ad(h) v`, where
 `v` is the period of `x` along `c`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod`). -/
-theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_ofCurve [T2Space G]
+theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_ofCurve
     (x : adFramedDeformationSpace hβ hA x₀) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ}
     (hs : c s = b₀) (ht : c t = b₀) :
     adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF x₀ hx₀ x

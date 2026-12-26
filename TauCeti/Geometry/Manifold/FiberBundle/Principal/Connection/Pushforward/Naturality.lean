@@ -92,12 +92,10 @@ variable {B G H : Type*}
 
 section Lift
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
-  [CompleteSpace EH] [T2Space H] [BoundarylessManifold IH H] {γ : ℝ → B} {s t : ℝ}
+variable [CompleteSpace EG] [CompleteSpace EH] {γ : ℝ → B} {s t : ℝ}
   {p : ManifoldTotalSpace G P}
 
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [CompleteSpace EH] [T2Space H]
-  [BoundarylessManifold IH H] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+omit [CompleteSpace EG] [CompleteSpace EH] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] in
 /-- If `f^* A' = dφ ∘ A`, then `f` carries the horizontal vectors of `A` to horizontal vectors of
 `A'`. -/

@@ -427,8 +427,6 @@ theorem flatModuliHolonomy_op_smul (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
 
 section Injective
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
-
 /-- **The holonomy representation of a flat connection at the loop class of a `C²` curve.** For a
 `C²` curve `γ` with `γ s = b` and `γ t = b`, the holonomy representation of a flat connection form
 `A` based at `x₀` sends the loop class of `γ` from time `s` to time `t` to the holonomy of `γ` from
@@ -439,6 +437,7 @@ theorem flatHolonomy_ofCurve (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅
     (hs : γ s = b) (ht : γ t = b) :
     flatHolonomy hβ x₀ hx₀ A (FundamentalGroup.ofCurve hγ.continuous hs ht) =
       holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have hA := (mem_flatConnectionForms_iff hβ).1 A.property
   have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2
   rw [flatHolonomy_eq_holonomy hβ hx₀ A hp]
@@ -510,7 +509,7 @@ end Moduli
 
 namespace IsConnectionForm
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PreconnectedSpace B]
+variable [CompleteSpace EG] [PreconnectedSpace B]
   [FiniteDimensional ℝ EB] [IB.Boundaryless]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 

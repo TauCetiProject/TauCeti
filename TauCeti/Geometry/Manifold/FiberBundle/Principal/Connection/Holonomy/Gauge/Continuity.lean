@@ -40,8 +40,8 @@ class `c` in `π₁(B, b)`. The class `c` contains a smooth loop
 parallel transport and is continuous in the connection
 (`TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`).
 
-When `G` is Hausdorff, so is `Hom(π₁(B, b), G)`. Since the framed holonomy map is injective over a
-connected base, the framed moduli space is Hausdorff
+The Lie group `G` is Hausdorff, so `Hom(π₁(B, b), G)` is Hausdorff too. The framed holonomy map
+is injective over a connected base, hence the framed moduli space is Hausdorff
 (`TauCeti.PrincipalBundle.t2Space_framedFlatModuli`).
 
 ## Main results
@@ -89,7 +89,7 @@ variable {B G : Type*}
 
 section Holonomy
 
-variable [T2Space B] [T2Space G]
+variable [T2Space B]
 
 /-- **The holonomy representation depends continuously on the flat connection.** Let `A x` be flat
 connection forms, indexed by a topological space, whose values on tangent vectors are jointly
@@ -146,7 +146,7 @@ continuous: the holonomy at `x₀` is a continuous injection into the Hausdorff 
 representations of `π₁(B, b)`. -/
 theorem t2Space_framedFlatModuli [PreconnectedSpace B] (x₀ : ManifoldTotalSpace G P) :
     T2Space (framedFlatModuli IB IG hβ x₀) :=
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   .of_injective_continuous (framedFlatModuliHolonomy_injective hβ rfl)
     (continuous_framedFlatModuliHolonomy hβ hc rfl)
 
@@ -163,7 +163,7 @@ variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {ι : Type*
   [∀ i, MemTrivializationAtlas (e i)]
   (U : ι → Opens (ManifoldTotalSpace G P)) (hU : ∀ i, (U i : Set _) ⊆ (e i).baseSet)
 
-variable [T2Space B] [T2Space G]
+variable [T2Space B]
 
 /-- **The holonomy map of the framed moduli space is continuous for the `C^∞` topology** on the flat
 connection forms, given by frames `e i` over open sets `U i` covering the total space. -/

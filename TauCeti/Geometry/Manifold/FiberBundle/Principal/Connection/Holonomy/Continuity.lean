@@ -71,7 +71,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -90,6 +90,8 @@ private theorem exists_continuousAt_horizontalLift_eq_op_smul (hA : ∀ x, IsCon
     ∃ (σ : ℝ → ManifoldTotalSpace G P) (E : X → ℝ → G), (∀ t, proj G P (σ t) = γ t) ∧
       (∀ t, ContinuousAt (fun x ↦ E x t) x₀) ∧
       ∀ x t, horizontalLift (A x) γ s p₀ t = op (E x t) • σ t := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have : BoundarylessManifold IG G := ContMDiffMul.boundarylessManifold
   have hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_num)
   set σ := horizontalLift (A x₀) γ s p₀
   have hσ : ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) ((1 : ℕ∞) + 1) σ :=

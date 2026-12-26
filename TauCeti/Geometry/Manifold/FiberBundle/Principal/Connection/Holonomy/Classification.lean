@@ -73,16 +73,16 @@ namespace MonoidHom
 
 open TauCeti TauCeti.UniversalCover TauCeti.PrincipalBundle
 
-variable {X G : Type*} [TopologicalSpace X] [Group G] [TopologicalSpace G] [ContinuousMul G]
+variable {X G : Type*} [TopologicalSpace X] [Group G] [TopologicalSpace G]
   {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
   {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB X]
-  {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
+  {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
   [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [ChartedSpace HG G]
   [LocallyPathConnectedSpace X] [TauCeti.SemilocallySimplyConnectedSpace X]
   [PathConnectedSpace X] {x₀ : X} (ρ : FundamentalGroup X x₀ →* G)
   [IsManifold IB ∞ X] [LieGroup IG ∞ G] [FiniteDimensional ℝ EB] [T2Space X] [SigmaCompactSpace X]
-  [IB.Boundaryless] [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G]
-  [BoundarylessManifold IG G] {β : EG →L[ℝ] EG →L[ℝ] EG}
+  [IB.Boundaryless] [FiniteDimensional ℝ EG] [IG.Boundaryless]
+  {β : EG →L[ℝ] EG →L[ℝ] EG}
   {P : X → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [ContMDiffFiberBundle ∞ G P IB IG]
@@ -96,6 +96,7 @@ theorem exists_diffeomorph_mpullback_flatConnection_eq
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (A : flatConnectionForms G P IB IG hβ)
     {y₀ : ManifoldTotalSpace G P} (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) (g : G)
     (hA : ∀ γ, flatHolonomy hβ y₀ hy₀ A γ = g⁻¹ * ρ γ * g) :
+    haveI : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
     ∃ Φ : ManifoldTotalSpace G P ≃ₘ⟮IB.prod IG, IB.prod IG⟯
         ManifoldTotalSpace G (ρ.flatBundleCore isQuotientCoveringMap).Fiber,
       (∀ y, ManifoldTotalSpace.proj G _ (Φ y) = ManifoldTotalSpace.proj G P y) ∧
@@ -103,6 +104,8 @@ theorem exists_diffeomorph_mpullback_flatConnection_eq
       Φ y₀ = MulOpposite.op g • ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀) ∧
       SmoothForm.mpullback Φ Φ.contMDiff (ρ.flatConnection isQuotientCoveringMap IB IG) =
         (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
   have hq := ρ.isQuotientCoveringMap_flatConnection isQuotientCoveringMap (IB := IB) (IG := IG) hβ
   have he₀ : ManifoldTotalSpace.proj G _
       (ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀)) = x₀ :=
@@ -128,6 +131,7 @@ theorem exists_diffeomorph_of_mem_range_framedFlatModuliHolonomy
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {y₀ : ManifoldTotalSpace G P}
     (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀)
     (hρ : ρ ∈ Set.range (framedFlatModuliHolonomy IB IG hβ y₀ hy₀)) :
+    haveI : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
     ∃ Φ : ManifoldTotalSpace G P ≃ₘ⟮IB.prod IG, IB.prod IG⟯
         ManifoldTotalSpace G (ρ.flatBundleCore isQuotientCoveringMap).Fiber,
       (∀ y, ManifoldTotalSpace.proj G _ (Φ y) = ManifoldTotalSpace.proj G P y) ∧
@@ -148,6 +152,7 @@ theorem exists_diffeomorph_of_conjugacyClass_mem_range_flatModuliHolonomy
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {y₀ : ManifoldTotalSpace G P}
     (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀)
     (hρ : ρ.conjugacyClass ∈ Set.range (flatModuliHolonomy IB IG hβ y₀ hy₀)) :
+    haveI : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
     ∃ Φ : ManifoldTotalSpace G P ≃ₘ⟮IB.prod IG, IB.prod IG⟯
         ManifoldTotalSpace G (ρ.flatBundleCore isQuotientCoveringMap).Fiber,
       (∀ y, ManifoldTotalSpace.proj G _ (Φ y) = ManifoldTotalSpace.proj G P y) ∧

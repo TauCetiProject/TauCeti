@@ -197,7 +197,6 @@ theorem range_framedFlatModuliHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β
     {x₀ : X} {y₀ : ManifoldTotalSpace G P} (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
     Set.range (framedFlatModuliHolonomy IB IG hβ y₀ hy₀) =
       framedRepresentationLocus IB IG x₀ y₀ := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   ext ρ
   refine ⟨ρ.exists_diffeomorph_of_mem_range_framedFlatModuliHolonomy hβ hy₀, ?_⟩
   rintro ⟨Φ, hproj, hΦg, hΦy₀⟩
@@ -209,7 +208,6 @@ isomorphic to the flat bundle of one, equivalently every, representative. -/
 theorem range_flatModuliHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {x₀ : X}
     {y₀ : ManifoldTotalSpace G P} (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
     Set.range (flatModuliHolonomy IB IG hβ y₀ hy₀) = representationLocus G P IB IG x₀ := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   ext c
   induction c using MonoidHom.ConjugacyClass.induction_on with | h ρ =>
   refine ⟨fun hρ ↦
@@ -228,7 +226,6 @@ to `[e₀, 1]`. -/
 def framedFlatModuliHolonomyEquiv (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {x₀ : X}
     (y₀ : ManifoldTotalSpace G P) (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
     framedFlatModuli IB IG hβ y₀ ≃ framedRepresentationLocus IB IG x₀ y₀ :=
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   (Equiv.ofInjective _ (framedFlatModuliHolonomy_injective hβ hy₀)).trans
     (Set.equivOfEq (range_framedFlatModuliHolonomy hβ hy₀))
 
@@ -258,7 +255,6 @@ to `P`. -/
 def flatModuliHolonomyEquiv (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {x₀ : X}
     (y₀ : ManifoldTotalSpace G P) (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
     flatModuli G P IB IG hβ ≃ representationLocus G P IB IG x₀ :=
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   (Equiv.ofInjective _ (flatModuliHolonomy_injective hβ hy₀)).trans
     (Set.equivOfEq (range_flatModuliHolonomy hβ hy₀))
 

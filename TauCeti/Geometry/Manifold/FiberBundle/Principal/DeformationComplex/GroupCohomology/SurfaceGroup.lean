@@ -106,7 +106,6 @@ theorem finrank_add_finrank_of_orientable_of_isInvariantForm
     finrank ℝ (adFramedDeformationSpace hβ hA x₀) + finrank ℝ EG =
       2 * g * finrank ℝ EG + finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra IG G) := inferInstanceAs (FiniteDimensional ℝ EG)
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   let σ := IsConnectionForm.adHolonomyRepresentation hβ hA hF x₀ hx₀
   have h := Representation.finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm
     (σ.comp (e : SurfaceGroup.Orientable g 0 →* FundamentalGroup B b₀))
@@ -152,7 +151,6 @@ theorem finrank_add_two_mul_finrank_of_orientable_of_isInvariantForm
     finrank ℝ (adCohomologyOne hβ hA) + 2 * finrank ℝ EG =
       2 * g * finrank ℝ EG + 2 * finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
   obtain ⟨x₀, hx₀⟩ := ManifoldTotalSpace.proj_surjective G P b₀
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have : Group.FG (FundamentalGroup B b₀) :=
     Group.fg_of_surjective (f := e.toMonoidHom) e.surjective
   have := finiteDimensional_of_fg hβ hA hF b₀

@@ -242,7 +242,6 @@ theorem universalCoverLift_comp_eq_horizontalLift {C : ℝ → UniversalCover b�
     (hC : ContMDiff 𝓘(ℝ, ℝ) IB 2 C) (s : ℝ) :
     universalCoverLift hp x₀ hx₀ ∘ C =
       horizontalLift A (UniversalCover.proj ∘ C) s (universalCoverLift hp x₀ hx₀ (C s)) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have hsd := (contMDiff_universalCoverLift hA hF hp x₀ hx₀).mdifferentiable (by simp)
   have hCd := hC.mdifferentiable (by simp)
   exact hA.eq_horizontalLift ((UniversalCover.contMDiff_proj b₀).comp hC)

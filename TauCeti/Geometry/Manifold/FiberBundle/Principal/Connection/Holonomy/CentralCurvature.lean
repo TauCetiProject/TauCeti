@@ -147,8 +147,7 @@ structure IsFlatCompanion (β : EG →L[ℝ] EG →L[ℝ] EG) (β' : EH →L[ℝ
 
 namespace IsFlatCompanion
 
-variable [PrincipalBundle G P] [PrincipalBundle H Q] [FiniteDimensional ℝ EG]
-  [FiniteDimensional ℝ EH] [IG.Boundaryless] [IH.Boundaryless]
+variable [PrincipalBundle G P] [PrincipalBundle H Q] [CompleteSpace EG] [CompleteSpace EH]
   (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A')) Hᵐᵒᵖ) {b₀ : B}
   {x₀ : ManifoldTotalSpace G P} (hx₀ : proj H Q (fiberwiseMap f x₀) = b₀)
 
@@ -158,8 +157,6 @@ theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ 
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
     WithHorizontalLeafTopology.holonomy hp _ hx₀ (FundamentalGroup.ofCurve hc.continuous hs ht) =
       φ (holonomy A c s t x₀) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have : T2Space H := IH.t2Space_of_lieGroup ∞
   rw [WithHorizontalLeafTopology.holonomy_ofCurve h.isConnectionForm' hp hx₀ hc hs ht]
   exact h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul
     hc (by rw [hs, ← hx₀, proj_fiberwiseMap]) (ht.trans hs.symm)
@@ -205,9 +202,8 @@ end Companion
 namespace IsConnectionForm
 
 variable [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
-  [IB.Boundaryless] [IG.Boundaryless] [T2Space B] [SigmaCompactSpace B]
+  [IB.Boundaryless] [T2Space B] [SigmaCompactSpace B]
 
-omit [IG.Boundaryless] in
 /-- **A connection with central curvature has a flat companion**: the pushforward of `A` to the
 extension of the structure group along a homomorphism `φ` which is trivial on `ker Ad`. -/
 private theorem isFlatCompanion_extend {H EH HH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
@@ -242,7 +238,6 @@ variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsCon
   (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
 
 include hβ hA hF in
-omit [IG.Boundaryless] in
 /-- **A connection with central curvature has a flat companion**: the pushforward of `A` to the
 extension of the structure group along `Ad ⊕ 1 : G → GL(𝔤 × ℝ)`. -/
 theorem exists_isFlatCompanion :
@@ -325,7 +320,6 @@ theorem adHolonomyRepresentation_op_smul (g : G) (γ : FundamentalGroup B b₀) 
         γ =
       Lie.adjointRepresentation ℝ IG G g⁻¹ ∘ₗ adHolonomyRepresentation hβ hA hF x₀ hx₀ γ ∘ₗ
         Lie.adjointRepresentation ℝ IG G g := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   obtain ⟨c, hc, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 2 γ
   rw [adHolonomyRepresentation_ofCurve hβ hA hF x₀ hx₀ hc h₀ h₁,
     adHolonomyRepresentation_ofCurve hβ hA hF _ _ hc h₀ h₁,
@@ -339,7 +333,6 @@ theorem adHolonomyRepresentation_eq_comp_holonomy
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) :
     adHolonomyRepresentation hβ hA hF x₀ hx₀ =
       (Lie.adjointRepresentation ℝ IG G).comp (WithHorizontalLeafTopology.holonomy hp x₀ hx₀) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   exact (eq_adHolonomyRepresentation hβ hA hF x₀ hx₀ fun c hc h₀ h₁ ↦ congrArg _
     (WithHorizontalLeafTopology.holonomy_ofCurve hA hp hx₀ hc h₀ h₁)).symm
 

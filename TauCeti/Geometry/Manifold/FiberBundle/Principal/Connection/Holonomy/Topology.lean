@@ -83,7 +83,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [T2Space G] [ChartedSpace HG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -92,7 +92,7 @@ variable {B G : Type*}
 
 section Path
 
-variable [BoundarylessManifold IG G] {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
+variable {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
 
 /-- **Parallel transport along a `C³` path is continuous on the space of connections**, for the weak
 Whitney topology. -/
@@ -126,7 +126,6 @@ end Path
 
 variable [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
 
-omit [T2Space G] in
 /-- For the weak Whitney topology, the value of a flat connection form on a tangent vector is
 jointly continuous in both. -/
 theorem continuous_flatConnectionForms_apply_weakWhitney
@@ -185,7 +184,8 @@ instance t2Space_flatModuli [CompactSpace G] (hβ : ∀ a b : GroupLieAlgebra IG
       ⟨fun _ _ ↦ SmoothForm.tangentBundleMap_injective <|
         ContMDiffMap.ext fun v ↦ isEmptyElim v.proj⟩
     infer_instance
-  · have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
+  · have : T2Space G := IG.t2Space_of_lieGroup ∞
+    have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
     exact .of_injective_continuous (flatModuliHolonomy_injective hβ rfl)
       (continuous_flatModuliHolonomy_weakWhitney hβ (x₀ := x₀) rfl)
 

@@ -344,7 +344,7 @@ theorem gaugeCurvature_eq_zero_iff_forall_exists_trivialization
 /-- **The holonomy of a flat connection is locally trivial.** If the curvature of a connection form
 vanishes, every point of the base has an open neighbourhood `U` such that every `C²` loop staying in
 `U` has trivial holonomy, based at any point over its base point. -/
-theorem exists_isOpen_forall_holonomy_eq_one_of_gaugeCurvature_eq_zero [T2Space G]
+theorem exists_isOpen_forall_holonomy_eq_one_of_gaugeCurvature_eq_zero
     (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) (p : ManifoldTotalSpace G P) :
     ∃ U : Set B, IsOpen U ∧ proj G P p ∈ U ∧ ∀ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 γ →
       (∀ t, γ t ∈ U) → ∀ t₀ t : ℝ, γ t = γ t₀ → ∀ q : ManifoldTotalSpace G P,

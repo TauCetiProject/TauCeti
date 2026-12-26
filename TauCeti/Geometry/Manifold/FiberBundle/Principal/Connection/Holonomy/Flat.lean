@@ -384,7 +384,7 @@ end Flat
 
 section Transport
 
-variable [PrincipalBundle G P] [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
+variable [PrincipalBundle G P] [CompleteSpace EG]
 
 /-- **Lifting a `C²` path through the leaf covering is horizontal lift.** If the projection to the
 base from the total space with the leaf topology is a covering map, the lift of a path `γ`
@@ -496,7 +496,7 @@ end Holonomy
 
 section Comparison
 
-variable [PrincipalBundle G P] [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
+variable [PrincipalBundle G P] [CompleteSpace EG]
 
 /-- **On `C²` loops the holonomy representation is the holonomy of horizontal lifts.** If a loop
 `γ` at `b` agrees on `[0, 1]` with a `C²` curve `c`, the holonomy representation takes the class of
@@ -554,7 +554,7 @@ end WithHorizontalLeafTopology
 namespace IsConnectionForm
 
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} [∀ b, MulAction Gᵐᵒᵖ (P b)]
-  [PrincipalBundle G P] [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
+  [PrincipalBundle G P]
   [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
   {β : EG →L[ℝ] EG →L[ℝ] EG}
 
@@ -568,6 +568,7 @@ theorem holonomy_eq_holonomy_of_homotopic (hA : IsConnectionForm A)
     (h : γ.Homotopic γ') {c c' : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c)
     (hc' : ContMDiff 𝓘(ℝ, ℝ) IB 2 c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
     PrincipalBundle.holonomy A c 0 1 x₀ = PrincipalBundle.holonomy A c' 0 1 x₀ := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
   rw [← WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc hγc,
     ← WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc' hγc',

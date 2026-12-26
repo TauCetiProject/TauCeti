@@ -82,7 +82,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -141,6 +141,8 @@ theorem IsConnectionForm.exists_apply_eq_and_inv_smul_eq_iff :
 
 omit hA
 
+omit [CompleteSpace EG]
+
 variable [FiniteDimensional ℝ EG] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
 
 /-- **Points of the moduli space of flat connections through holonomy.** Over a connected
@@ -155,6 +157,7 @@ theorem flatModuli_mk_eq_mk_iff (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = 
           holonomy (A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ =
             g⁻¹ * holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ *
               g := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have hA := ((mem_flatConnectionForms_iff hβ).mp A.property).1
   have hA' := ((mem_flatConnectionForms_iff hβ).mp A'.property).1
   rw [Quotient.eq'', MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
@@ -178,6 +181,7 @@ theorem framedFlatModuli_mk_eq_mk_iff (hβ : ∀ a b : GroupLieAlgebra IG G, β 
       ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ → γ s = proj G P x₀ → γ t = γ s →
         holonomy (A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ =
           holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have hA := ((mem_flatConnectionForms_iff hβ).mp A.property).1
   have hA' := ((mem_flatConnectionForms_iff hβ).mp A'.property).1
   have hiff := hA.exists_apply_eq_and_inv_smul_eq_iff hA' (x₀ := x₀) (g := 1)

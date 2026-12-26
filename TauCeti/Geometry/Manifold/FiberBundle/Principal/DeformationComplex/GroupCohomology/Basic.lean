@@ -346,7 +346,6 @@ theorem periodCocycle_ofCurve (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {
       Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
         (horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) c s t
           x₀ : EG)) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   obtain ⟨C, hC, rfl, hCs, hCt⟩ := UniversalCover.exists_contMDiff_lift_ofCurve hc hs ht
   set γ := FundamentalGroup.ofCurve hc.continuous hs ht
   set f := horizontalPrimitive hβ hA hF hp x₀ hx₀ b
@@ -594,7 +593,7 @@ theorem adFramedDeformationSpaceEquivCocycles₁_mk
 `x₀`, the cocycle of a class `x` of the framed deformation space takes the value `-Ad(h) v`, where
 `v` is the period of `x` along `c`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod`). -/
-theorem adFramedDeformationSpaceEquivCocycles₁_ofCurve [T2Space G]
+theorem adFramedDeformationSpaceEquivCocycles₁_ofCurve
     (x : adFramedDeformationSpace hβ hA x₀) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ}
     (hs : c s = b₀) (ht : c t = b₀) :
     adFramedDeformationSpaceEquivCocycles₁ hβ hA hF hp x₀ hx₀ x
