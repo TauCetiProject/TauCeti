@@ -87,7 +87,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 is differentiable there, and `f` has no subgradient at any other point. -/
 structure IsEssentiallySmooth (f : E → EReal) : Prop where
   /-- The effective domain has nonempty interior. -/
-  interior_nonempty : (interior {x | f x ≠ ⊤}).Nonempty
+  nonempty_interior : (interior {x | f x ≠ ⊤}).Nonempty
   /-- The function is differentiable on the interior of its effective domain. -/
   differentiableAt : ∀ x ∈ interior {x | f x ≠ ⊤}, DifferentiableAt ℝ (fun y => (f y).toReal) x
   /-- There is no subgradient outside the interior of the effective domain. -/
@@ -389,7 +389,7 @@ theorem isEssentiallySmooth_iff_tendsto_norm_gradient
       ∀ x ∈ frontier (interior {x | f x ≠ ⊤}),
         Tendsto (fun y => ‖gradient (fun z => (f z).toReal) y‖) (𝓝[interior {x | f x ≠ ⊤}] x)
           atTop := by
-  refine ⟨fun hs => ⟨hs.interior_nonempty, hs.differentiableAt,
+  refine ⟨fun hs => ⟨hs.nonempty_interior, hs.differentiableAt,
       fun _ hx => hs.tendsto_norm_gradient hf hbot hlsc hx⟩,
     fun ⟨hne, hd, hsteep⟩ => ⟨hne, hd, fun _ hx => eq_empty_of_forall_notMem fun _ hu =>
       hx (mem_interior_of_mem_subdifferential_of_tendsto_norm_gradient hf hne hd hsteep hu)⟩⟩

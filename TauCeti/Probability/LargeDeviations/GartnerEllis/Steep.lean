@@ -136,7 +136,7 @@ theorem isEssentiallySmoothSteep_iff_isEssentiallySmooth [FiniteDimensional ℝ 
     (hlsc : LowerSemicontinuous Λ) : IsEssentiallySmoothSteep Λ ↔ IsEssentiallySmooth Λ := by
   refine ⟨fun hs ↦ hs.isEssentiallySmooth hconv, fun hs ↦ ?_⟩
   constructor <;> simp only [lt_top_iff_ne_top]
-  · exact hs.interior_nonempty
+  · exact hs.nonempty_interior
   · exact hs.differentiableAt
   · exact fun _ ↦ hs.tendsto_norm_gradient hconv hbot hlsc
 
@@ -209,9 +209,8 @@ theorem exists_isExposedPoint_of_mem_intrinsicInterior [FiniteDimensional ℝ E]
   obtain ⟨η, hη⟩ := nonempty_subdifferential_of_mem_intrinsicInterior
     (convex_epigraph_fenchelConjugate (innerₗ E) Λ)
     (by rw [← coe_legendreRate hΛ0 x]; exact EReal.coe_ennreal_ne_bot _) (hdom ▸ hx)
-  have hxη : x ∈ subdifferential (innerₗ E) Λ η := by
-    have h := mem_subdifferential_fenchelConjugate_of_mem_subdifferential _ hη
-    rwa [flip_innerₗ, fenchelConjugate_innerₗ_fenchelConjugate_innerₗ hconv hlsc hbot] at h
+  have hxη : x ∈ subdifferential (innerₗ E) Λ η :=
+    (mem_subdifferential_fenchelConjugate_innerₗ_iff hconv hlsc hbot).1 hη
   -- Steepness puts `η` in the interior, where `x` is the gradient of `Λ`.
   have hηint := hsmooth.mem_interior_of_mem_subdifferential hconv hxη
   refine ⟨η, hηint, isExposedPoint_legendreRate_of_hasGradientAt hΛ0 hconv hηint (hbot η) ?_⟩
