@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligibl
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Completion
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Restriction
+import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Restriction
 
 /-!
 # Locally trivial classes in first cohomology are cyclically trivial
@@ -32,8 +33,8 @@ extension `L = ℚ(√13, √17)` of `ℚ`, all decomposition groups are cyclic,
 
 ## Main results
 
-* `TopRep.explicitH1_symm_mem_H1Cyc_of_mem_tateShafarevich`: a class that vanishes at almost all
-  finite places is cyclically trivial.
+* `TopRep.explicitH1AddEquivContinuousCohomologyOfDiscrete_symm_mem_H1Cyc_of_mem_tateShafarevich`:
+  a class that vanishes at almost all finite places is cyclically trivial.
 * `TopRep.tateShafarevich_one_eq_bot_of_isCyclic`: such a class is zero if `A` becomes trivial over
   a finite cyclic extension of `K`.
 
@@ -48,7 +49,7 @@ public section
 
 open IsDedekindDomain NumberField TauCeti TauCeti.ContCohomology TauCeti.GaloisRep
 open CategoryTheory
-open ContinuousCohomology (tateShafarevich mem_tateShafarevich resMap)
+open ContinuousCohomology (tateShafarevich mem_tateShafarevich)
 
 namespace TopRep
 
@@ -63,7 +64,7 @@ attribute [local instance] TopRep.distribMulAction
 an open subgroup `U` acts trivially. If a class in `H¹(G_K, A)` vanishes at all finite places
 outside a finite set `S`, a cocycle `b` of the class satisfies `b σ ∈ (σ - 1) A` for every
 `σ ∈ G_K`. -/
-theorem explicitH1_symm_mem_H1Cyc_of_mem_tateShafarevich
+theorem explicitH1AddEquivContinuousCohomologyOfDiscrete_symm_mem_H1Cyc_of_mem_tateShafarevich
     [ContinuousSMul (Field.absoluteGaloisGroup K) A.V]
     {U : Subgroup (Field.absoluteGaloisGroup K)}
     (hU : IsOpen (U : Set (Field.absoluteGaloisGroup K)))
@@ -83,30 +84,19 @@ theorem explicitH1_symm_mem_H1Cyc_of_mem_tateShafarevich
   have := hQ.isPrime
   have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
   -- A conjugate of `g` is the image of some `h ∈ G_{K_v}`.
-  obtain ⟨a, ha⟩ := v.exists_absoluteGaloisGroup_map_eq_conj_of_mem_decompositionGroup Q
-  obtain ⟨h, hh⟩ := ha g hg.mem_stabilizer
+  obtain ⟨a, ha⟩ := v.exists_decompositionGroup_eq_map_conj_range_absoluteGaloisGroup_map Q
+  obtain ⟨_, ⟨h, rfl⟩, hh⟩ := Subgroup.mem_map.1 (ha.le hg.mem_stabilizer)
   let φ := Field.absoluteGaloisGroup.map (algebraMap K (v.adicCompletion K))
   refine (explicitRes1_eq_zero_iff_of_eq_map_conj (U := Subgroup.zpowers (φ h)) (g := a) ?_ c).1 ?_
-  · rw [MonoidHom.map_zpowers, hh]
-    simp [mul_assoc]
+  · rw [MonoidHom.map_zpowers, ← hh]
+    simp [φ, mul_assoc]
   -- The class of `c` vanishes on the image of `G_{K_v}`.
-  let Y : TopRep ℤ (Field.absoluteGaloisGroup (v.adicCompletion K)) :=
-    TopRep.res (φ : Field.absoluteGaloisGroup (v.adicCompletion K) →* _) A
-  have : DiscreteTopology Y.V := inferInstanceAs (DiscreteTopology A.V)
-  have : ContinuousSMul (Field.absoluteGaloisGroup (v.adicCompletion K)) Y.V :=
-    ⟨(continuous_smul (M := Field.absoluteGaloisGroup K) (X := A.V)).comp
-      (φ.continuous.prodMap continuous_id)⟩
-  let i : A.V →+ Y.V := AddMonoidHom.id A.V
-  have hc := Y.explicitH1AddEquivContinuousCohomologyOfDiscrete.injective <|
-    (A.explicitH1AddEquivContinuousCohomologyOfDiscrete_map Y φ (𝟙 _) i
-      (fun _ ↦ rfl) c).symm.trans <|
-        ((mem_tateShafarevich _ A 1 _).1 hx ⟨v, hv⟩).trans (map_zero _).symm
   induction c using QuotientAddGroup.induction_on with
   | H b =>
-    rw [explicitMap1_mk, H1pi_eq_zero_iff, mem_B1_iff] at hc
-    obtain ⟨m, hm⟩ := hc
-    exact (explicitRes1_zpowers_H1pi_eq_zero_iff b (φ h)).2 ⟨m, (hm h).trans <|
-      cocyclesMap1_apply _ _ _ _ φ i _ _ b h⟩
+    obtain ⟨m, hm⟩ :=
+      (A.resMap_explicitH1AddEquivContinuousCohomologyOfDiscrete_eq_zero_iff φ b).1
+        ((mem_tateShafarevich _ A 1 _).1 hx ⟨v, hv⟩)
+    exact (explicitRes1_zpowers_H1pi_eq_zero_iff b (φ h)).2 ⟨m, hm h⟩
 
 /-- **`Sha¹(K, A) = 0` for a module that becomes trivial over a cyclic extension.** Let `L/K` be a
 finite cyclic extension of a number field and `A` a discrete `G_K`-module on which `G_L` acts
@@ -131,8 +121,9 @@ theorem tateShafarevich_one_eq_bot_of_isCyclic (L : IntermediateField K (Algebra
     continuousSMul_iff_stabilizer_isOpen.2 fun a ↦
       Subgroup.isOpen_mono (fun g hg ↦ MulAction.mem_stabilizer_iff.2 (hsmul g hg a)) hU
   refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
-  have h := A.explicitH1_symm_mem_H1Cyc_of_mem_tateShafarevich hU
-    (fun g hg ↦ htriv g (hUL ▸ hg)) S hx
+  have h :=
+    A.explicitH1AddEquivContinuousCohomologyOfDiscrete_symm_mem_H1Cyc_of_mem_tateShafarevich hU
+      (fun g hg ↦ htriv g (hUL ▸ hg)) S hx
   rw [H1Cyc_eq_bot_of_isCyclic_quotient _ _ U hsmul, AddSubgroup.mem_bot] at h
   exact (AddEquiv.map_eq_zero_iff _).1 h
 

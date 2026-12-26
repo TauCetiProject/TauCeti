@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCyclic
 
 /-!
@@ -15,8 +16,8 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCyclic
 
 `H1Cyc G M` is the subgroup of `H¹(G, M)` of the classes that vanish on every cyclic subgroup of
 `G`. It measures the failure of the cyclic subgroups to detect first cohomology. The usual setting
-is a finite group `G` and a `G`-module `M`; the results here need neither finiteness of `G` nor
-discreteness of `M`.
+is a finite group `G` and a `G`-module `M`; the results here do not need finiteness of `G`,
+and only the density criterion `mem_H1Cyc_of_dense` needs `M` to be discrete.
 
 A class lies in `H1Cyc G M` exactly when a representing cocycle `b` satisfies
 `b σ ∈ (σ - 1) M` for every `σ : G`. The subgroups are preserved by pullback along compatible
@@ -75,11 +76,8 @@ theorem mem_H1Cyc_iff {x : H1 G M} :
 theorem explicitRes1_zpowers_H1pi_eq_zero_iff (b : Z1 G M) (σ : G) :
     explicitRes1 G M (Subgroup.zpowers σ) (b : H1 G M) = 0 ↔
       ∃ m : M, σ • m - m = (b : G → M) σ := by
-  have hσ (x : Subgroup.zpowers σ) :
-      x ∈ Subgroup.zpowers (⟨σ, Subgroup.mem_zpowers σ⟩ : Subgroup.zpowers σ) := by
-    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 x.property
-    exact Subgroup.mem_zpowers_iff.2 ⟨n, Subtype.ext (by simpa using hn)⟩
-  rw [explicitRes1_mk, H1pi_eq_zero_iff_exists_smul_sub_eq _ hσ]
+  rw [explicitRes1_mk, H1pi_eq_zero_iff_exists_smul_sub_eq _ fun x ↦
+    (Subgroup.zpowers_mk_self_eq_top σ).ge (Subgroup.mem_top x)]
   simp [cocyclesMap1_apply, Subgroup.smul_def]
 
 /-- The class of a continuous `1`-cocycle `b` is cyclically trivial exactly when
