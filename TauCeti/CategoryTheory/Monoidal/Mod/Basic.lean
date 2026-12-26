@@ -67,8 +67,8 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 
 /-- Construct an isomorphism of module objects from a module isomorphism between the underlying
 objects. -/
-@[to_additive /-- Construct an isomorphism of additive module objects from an additive module
-isomorphism between the underlying objects. -/]
+@[expose, to_additive /-- Construct an isomorphism of additive module objects from an additive
+module isomorphism between the underlying objects. -/]
 def mkIso' {M N : Mod D A} (e : M.X ≅ N.X) [IsModHom A e.hom] : M ≅ N where
   hom := ⟨e.hom⟩
   inv := ⟨e.inv⟩
@@ -85,8 +85,8 @@ theorem mkIso'_inv_hom {M N : Mod D A} (e : M.X ≅ N.X) [IsModHom A e.hom] :
 
 /-- Construct an isomorphism of module objects from an isomorphism between the underlying objects,
 checking equivariance only in the forward direction. -/
-@[to_additive /-- Construct an isomorphism of additive module objects from an isomorphism between
-the underlying objects, checking equivariance only in the forward direction. -/]
+@[expose, to_additive /-- Construct an isomorphism of additive module objects from an isomorphism
+between the underlying objects, checking equivariance only in the forward direction. -/]
 def mkIso {M N : Mod D A} (e : M.X ≅ N.X)
     (smul_hom : γ[A,M.X] ≫ e.hom = A ⊴ₗ e.hom ≫ γ[A,N.X] := by cat_disch) : M ≅ N :=
   letI : IsModHom A e.hom := ⟨smul_hom⟩
