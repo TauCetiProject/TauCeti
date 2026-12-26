@@ -11,7 +11,6 @@ public import TauCeti.QuantumGroups.HalfAlgebra.IntegralForm
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.DividedPower
 
 import TauCeti.Algebra.HopfAlgebra.Form.LaurentPolynomial
-import TauCeti.QuantumGroups.QuantumInteger.BraidedTensorProduct
 
 /-!
 # The braided coproduct of the specialized half
@@ -32,14 +31,14 @@ over `ℤ[v, v⁻¹]`; flatness of `A` is not proved here.
 
 ## Main definitions
 
-* `TauCeti.laurentBicharacter`: the bicharacter `v^(μ, ν)` with values in a `ℤ[v, v⁻¹]`-algebra.
 * `TauCeti.IsHalfDividedFormTensorSeparated`: the condition on `R`.
 * `TauCeti.specializedHalfDividedComul`: the coproduct of the specialized half.
 * `TauCeti.specializedHalfDividedAugmentation`: its counit.
 
 ## Main results
 
-* `TauCeti.halfComul_quantumDividedPower`: the coproduct of a divided power over `K`.
+* `TauCeti.toTensorProduct_specializedHalfDividedComul_one_tmul`: the coproduct is induced by that
+  of the half algebra over `K`.
 * `TauCeti.specializedHalfDividedComul_halfDividedGenerator`: the formula on divided powers.
 * `TauCeti.specializedHalfDividedComul_coassoc`,
   `TauCeti.augmentLeft_comp_specializedHalfDividedComul`,
@@ -61,38 +60,6 @@ noncomputable section
 
 namespace TauCeti
 
-section LaurentBicharacter
-
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
-
-/-- The bicharacter `v^(μ, ν)` on multidegrees with values in a `ℤ[v, v⁻¹]`-algebra. -/
-def laurentBicharacter (R : Type*) [CommSemiring R] [Algebra ℤ[T;T⁻¹] R] :
-    AddChar (ι →₀ ℕ) (AddChar (ι →₀ ℕ) R) :=
-  cartanBicharacter D.toSymmetrizableDatum
-    (Units.map (algebraMap ℤ[T;T⁻¹] R : ℤ[T;T⁻¹] →* R) (isUnit_T 1).unit)
-
-theorem laurentBicharacter_def (R : Type*) [CommSemiring R] [Algebra ℤ[T;T⁻¹] R] :
-    laurentBicharacter D R = cartanBicharacter D.toSymmetrizableDatum
-      (Units.map (algebraMap ℤ[T;T⁻¹] R : ℤ[T;T⁻¹] →* R) (isUnit_T 1).unit) := (rfl)
-
-/-- The bicharacter with values in `R` is the image of the one with values in `ℤ[v, v⁻¹]`. -/
-theorem laurentBicharacter_apply_eq_algebraMap (R : Type*) [CommSemiring R] [Algebra ℤ[T;T⁻¹] R]
-    (μ ν : ι →₀ ℕ) : laurentBicharacter D R μ ν =
-      algebraMap ℤ[T;T⁻¹] R (laurentBicharacter D ℤ[T;T⁻¹] μ ν) := by
-  rw [laurentBicharacter_def, laurentBicharacter_def, cartanBicharacter_map, cartanBicharacter_map]
-  simp
-
-/-- Over a field, the values on simple degrees are the Cartan braiding scalars. -/
-theorem laurentBicharacter_single_single (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (i j : ι) :
-    laurentBicharacter D K (Finsupp.single i 1) (Finsupp.single j 1) =
-      cartanBraiding D (laurentParameter K) i j := by
-  have h : Units.map (algebraMap ℤ[T;T⁻¹] K : ℤ[T;T⁻¹] →* K) (isUnit_T 1).unit =
-      Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) :=
-    Units.ext (laurentParameter_def K).symm
-  rw [laurentBicharacter_def, h, cartanBicharacter_mk0_single_single]
-
-end LaurentBicharacter
-
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
 
@@ -100,22 +67,6 @@ local notation "v" => laurentParameter K
 local notation "χD" => cartanBraiding D v
 local notation "hD" => cartanBraiding_symm D v
 local notation "θ" => halfGenerator χD hD
-
-/-- The braided coproduct of a divided power of a simple generator:
-`Δ θᵢ^(n) = ∑ a + b = n, vᵢ^(a * b) • θᵢ^(a) ⊗ θᵢ^(b)`, if `ℤ[v, v⁻¹]` embeds in `K`. -/
-theorem halfComul_quantumDividedPower [FaithfulSMul ℤ[T;T⁻¹] K] (i : ι) (n : ℕ) :
-    halfComul χD hD (laurentBicharacter D K) (laurentBicharacter_single_single D K)
-        (quantumDividedPower (v ^ D.symmetrizer i) (θ i) n) =
-      ∑ p ∈ Finset.antidiagonal n, (v ^ D.symmetrizer i) ^ (p.1 * p.2) •
-        tmul _ _ _ (quantumDividedPower (v ^ D.symmetrizer i) (θ i) p.1)
-          (quantumDividedPower (v ^ D.symmetrizer i) (θ i) p.2) := by
-  have hi := (isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)
-  rw [map_quantumDividedPower, halfComul_generator]
-  refine quantumDividedPower_tmul_one_add_one_tmul _ _ _
-    (halfGenerator_mem_halfGradedPiece χD hD i) (halfGenerator_mem_halfGradedPiece χD hD i) ?_
-    (quantumFactorial_ne_zero hi n)
-  rw [laurentBicharacter_single_single, cartanBraiding_apply, D.cartan_apply_self]
-  exact zpow_natCast _ 2
 
 section Specialization
 
@@ -159,7 +110,7 @@ theorem specializedHalfDividedAugmentation_tmul (r : R) (x : halfDividedForm D K
   simp [specializedHalfDividedAugmentation]
 
 /-- The augmentation of the specialized half vanishes in nonzero multidegrees. -/
-theorem specializedHalfDividedAugmentation_of_mem ⦃ν : ι →₀ ℕ⦄
+theorem specializedHalfDividedAugmentation_eq_zero_of_mem ⦃ν : ι →₀ ℕ⦄
     ⦃x : R ⊗[ℤ[T;T⁻¹]] halfDividedForm D K⦄ (hν : ν ≠ 0)
     (hx : x ∈ specializedHalfDividedPiece D K R ν) :
     specializedHalfDividedAugmentation D K R x = 0 := by
@@ -167,7 +118,7 @@ theorem specializedHalfDividedAugmentation_of_mem ⦃ν : ι →₀ ℕ⦄
       (specializedHalfDividedAugmentation D K R).toLinearMap.ker := by
     rw [specializedHalfDividedPiece_def, Submodule.baseChange_eq_span, Submodule.span_le]
     rintro _ ⟨y, hy, rfl⟩
-    simp [halfDividedAugmentation_of_mem D K hν hy]
+    simp [halfDividedAugmentation_eq_zero_of_mem D K hν hy]
   exact h hx
 
 end Augmentation
@@ -207,16 +158,27 @@ private theorem exists_specializedHalfDividedComul :
         (specializedHalfDividedPiece D K R)
         (grading (specializedHalfDividedPiece D K R) (specializedHalfDividedPiece D K R)
           (laurentBicharacter D R)),
+      (∀ (x : halfDividedForm D K) (t : halfDividedForm D K ⊗[ℤ[T;T⁻¹]] halfDividedForm D K),
+        Subalgebra.tensorSquareMap K (halfDividedForm D K) t =
+          (halfComul χD hD (laurentBicharacter D K) (laurentBicharacter_single_single D K)
+            (x : Half χD hD)).toTensorProduct →
+        (Δ (1 ⊗ₜ x)).toTensorProduct =
+          Algebra.TensorProduct.baseChangeSquare ℤ[T;T⁻¹] R (halfDividedForm D K) t) ∧
       ∀ i n, Δ (1 ⊗ₜ halfDividedGenerator D K i n) = ∑ p ∈ Finset.antidiagonal n,
         algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i : ℤ)) ^ (p.1 * p.2) •
           tmul _ _ _ (1 ⊗ₜ halfDividedGenerator D K i p.1)
             (1 ⊗ₜ halfDividedGenerator D K i p.2) := by
-  refine exists_dividedPower_of_isTensorSeparated
+  refine exists_baseChangeComul_of_dividedPower
     (laurentBicharacter_apply_eq_algebraMap D K) (laurentBicharacter_apply_eq_algebraMap D R)
     (fun _ _ h ↦ mem_halfDividedPiece_iff.mp h)
     (halfComul χD hD _ (laurentBicharacter_single_single D K))
     (adjoin_range_halfDividedGenerator D K) fun i n ↦ ?_
-  simpa using halfComul_quantumDividedPower D K i n
+  have hq : χD i i = (v ^ D.symmetrizer i) ^ 2 := by
+    rw [cartanBraiding_apply, D.cartan_apply_self]
+    exact zpow_ofNat _ 2
+  have hv := (isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)
+  simpa using halfComul_quantumDividedPower χD hD (laurentBicharacter D K)
+    (laurentBicharacter_single_single D K) hq (quantumFactorial_ne_zero hv n)
 
 /-- **The braided coproduct of the specialized half** `R ⊗ A`, for `A` the integral half and `R` a
 commutative `ℤ[v, v⁻¹]`-algebra with `IsHalfDividedFormTensorSeparated D K R`, for instance any
@@ -230,6 +192,18 @@ def specializedHalfDividedComul :
         (laurentBicharacter D R)) :=
   (exists_specializedHalfDividedComul D K R).choose
 
+/-- The coproduct of the specialized half is induced by that of the half algebra over `K`: if
+`t ∈ A ⊗ A` maps to the coproduct of `x ∈ A` over `K`, then the coproduct of `1 ⊗ x` is the image of
+`t` in the tensor square of `R ⊗ A`. -/
+theorem toTensorProduct_specializedHalfDividedComul_one_tmul (x : halfDividedForm D K)
+    (t : halfDividedForm D K ⊗[ℤ[T;T⁻¹]] halfDividedForm D K)
+    (h : Subalgebra.tensorSquareMap K (halfDividedForm D K) t =
+      (halfComul χD hD (laurentBicharacter D K) (laurentBicharacter_single_single D K)
+        (x : Half χD hD)).toTensorProduct) :
+    (specializedHalfDividedComul D K R (1 ⊗ₜ x)).toTensorProduct =
+      Algebra.TensorProduct.baseChangeSquare ℤ[T;T⁻¹] R (halfDividedForm D K) t :=
+  (exists_specializedHalfDividedComul D K R).choose_spec.1 x t h
+
 /-- The coproduct of the specialized half on the divided powers. -/
 theorem specializedHalfDividedComul_halfDividedGenerator (i : ι) (n : ℕ) :
     specializedHalfDividedComul D K R (1 ⊗ₜ halfDividedGenerator D K i n) =
@@ -237,7 +211,7 @@ theorem specializedHalfDividedComul_halfDividedGenerator (i : ι) (n : ℕ) :
         algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i : ℤ)) ^ (p.1 * p.2) •
           tmul _ _ _ (1 ⊗ₜ halfDividedGenerator D K i p.1)
             (1 ⊗ₜ halfDividedGenerator D K i p.2) :=
-  (exists_specializedHalfDividedComul D K R).choose_spec i n
+  (exists_specializedHalfDividedComul D K R).choose_spec.2 i n
 
 /-- The coproduct of the specialized half is coassociative. -/
 theorem specializedHalfDividedComul_coassoc :
@@ -252,23 +226,25 @@ theorem specializedHalfDividedComul_coassoc :
     (adjoin_range_one_tmul_halfDividedGenerator D K R)
 
 /-- The augmentation is a left counit of the coproduct of the specialized half. -/
+@[simp]
 theorem augmentLeft_comp_specializedHalfDividedComul :
     (augmentLeft _ _ _ (specializedHalfDividedAugmentation D K R)
-        (specializedHalfDividedAugmentation_of_mem D K R)).comp
+        (specializedHalfDividedAugmentation_eq_zero_of_mem D K R)).comp
       (specializedHalfDividedComul D K R).toAlgHom =
         AlgHom.id R (R ⊗[ℤ[T;T⁻¹]] halfDividedForm D K) :=
-  augmentLeft_comp_of_dividedPower (specializedHalfDividedComul_halfDividedGenerator D K R)
+  augmentLeft_comp_eq_id_of_dividedPower (specializedHalfDividedComul_halfDividedGenerator D K R)
     (adjoin_range_one_tmul_halfDividedGenerator D K R) _
     (fun i ↦ by rw [halfDividedGenerator_zero, Algebra.TensorProduct.one_def])
     fun i _ hn ↦ by simp [hn]
 
 /-- The augmentation is a right counit of the coproduct of the specialized half. -/
+@[simp]
 theorem augmentRight_comp_specializedHalfDividedComul :
     (augmentRight _ _ _ (specializedHalfDividedAugmentation D K R)
-        (specializedHalfDividedAugmentation_of_mem D K R)).comp
+        (specializedHalfDividedAugmentation_eq_zero_of_mem D K R)).comp
       (specializedHalfDividedComul D K R).toAlgHom =
         AlgHom.id R (R ⊗[ℤ[T;T⁻¹]] halfDividedForm D K) :=
-  augmentRight_comp_of_dividedPower (specializedHalfDividedComul_halfDividedGenerator D K R)
+  augmentRight_comp_eq_id_of_dividedPower (specializedHalfDividedComul_halfDividedGenerator D K R)
     (adjoin_range_one_tmul_halfDividedGenerator D K R) _
     (fun i ↦ by rw [halfDividedGenerator_zero, Algebra.TensorProduct.one_def])
     fun i _ hn ↦ by simp [hn]

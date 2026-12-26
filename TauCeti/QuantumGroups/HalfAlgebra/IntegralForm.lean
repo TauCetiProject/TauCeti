@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.LocalizedModule.Submodule
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.TensorProduct.Subalgebra
 
 /-!
 # Lusztig's integral form of the half algebra
@@ -35,8 +37,11 @@ localization of `ℤ[v, v⁻¹]`.
 ## Main results
 
 * `TauCeti.adjoin_range_halfDividedGenerator`: the divided powers generate the integral half.
-* `TauCeti.span_halfDividedForm_eq_top` and `TauCeti.isBaseChange_halfDividedForm`: the integral
-  half spans the half algebra over the field of fractions, which is its base change.
+* `TauCeti.span_halfDividedForm_eq_top`: the integral half spans the half algebra over `K` if
+  `ℤ[v, v⁻¹]` embeds in `K`; `TauCeti.span_halfDividedForm_eq_top_of_sub_inv_ne_zero` assumes only
+  `vᵢ ≠ vᵢ⁻¹` for all `i`.
+* `TauCeti.isBaseChange_halfDividedForm`: the base change of the integral half to the field of
+  fractions of `ℤ[v, v⁻¹]` is the half algebra.
 
 ## References
 
@@ -92,11 +97,9 @@ theorem halfDividedGenerator_zero (i : ι) : halfDividedGenerator D K i 0 = 1 :=
 /-- The divided powers of the simple generators generate the integral half. -/
 theorem adjoin_range_halfDividedGenerator :
     Algebra.adjoin ℤ[T;T⁻¹]
-      (Set.range fun p : ι × ℕ ↦ halfDividedGenerator D K p.1 p.2) = ⊤ := by
-  apply Subalgebra.map_injective (f := (halfDividedForm D K).val) Subtype.val_injective
-  rw [AlgHom.map_adjoin, ← Set.range_comp, Algebra.map_top, Subalgebra.range_val]
-  simp only [Function.comp_def, Subalgebra.coe_val, coe_halfDividedGenerator]
-  exact (halfDividedForm_def D K).symm
+      (Set.range fun p : ι × ℕ ↦ halfDividedGenerator D K p.1 p.2) = ⊤ :=
+  Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq _ <| by
+    simpa only [coe_halfDividedGenerator] using (halfDividedForm_def D K).symm
 
 /-- The multidegree components of the integral half. -/
 abbrev halfDividedPiece : (ι →₀ ℕ) → Submodule ℤ[T;T⁻¹] (halfDividedForm D K) :=
@@ -115,17 +118,14 @@ theorem mem_halfDividedPiece_iff {ν : ι →₀ ℕ} {x : halfDividedForm D K} 
   rw [Subalgebra.mem_grading_iff, Submodule.restrictScalars_mem]
 
 /-- The divided power `θᵢ^(n)` has degree `n • αᵢ`. -/
-theorem halfDividedGenerator_mem (i : ι) (n : ℕ) :
+theorem halfDividedGenerator_mem_halfDividedPiece (i : ι) (n : ℕ) :
     halfDividedGenerator D K i n ∈ halfDividedPiece D K (n • Finsupp.single i 1) := by
   rw [mem_halfDividedPiece_iff, coe_halfDividedGenerator]
   exact quantumDividedPower_mem_graded _ (halfGenerator_mem_halfGradedPiece χD hD i) n
 
-section IsFractionRing
-
-variable [IsFractionRing ℤ[T;T⁻¹] K]
-
-/-- The integral half spans the half algebra over the field of fractions of `ℤ[v, v⁻¹]`. -/
-theorem span_halfDividedForm_eq_top :
+/-- The integral half spans the half algebra over `K` if `vᵢ ≠ vᵢ⁻¹` for all `i`. -/
+theorem span_halfDividedForm_eq_top_of_sub_inv_ne_zero
+    (hv : ∀ i, v ^ D.symmetrizer i - (v ^ D.symmetrizer i)⁻¹ ≠ 0) :
     Submodule.span K (halfDividedForm D K : Set (Half χD hD)) = ⊤ := by
   rw [halfDividedForm_def, TauCeti.Algebra.span_adjoin_eq_toSubmodule_adjoin,
     ← Algebra.top_toSubmodule]
@@ -133,18 +133,19 @@ theorem span_halfDividedForm_eq_top :
   rw [← adjoin_range_halfGenerator χD hD]
   refine Algebra.adjoin_mono ?_
   rintro _ ⟨i, rfl⟩
-  have hi := (isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)
-  exact ⟨(i, 1), quantumDividedPower_one
-    (sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero (quantumFactorial_ne_zero hi 1)) _⟩
+  exact ⟨(i, 1), quantumDividedPower_one (hv i) _⟩
 
-/-- The base change of the integral half to the field of fractions is the half algebra. -/
-theorem isBaseChange_halfDividedForm :
-    IsBaseChange K (halfDividedForm D K).val.toLinearMap := by
-  rw [AlgHom.toLinearMap_eq_coe, ← Subalgebra.toSubmodule_subtype]
-  exact (halfDividedForm D K).toSubmodule.isBaseChange_subtype_of_span_eq_top ℤ[T;T⁻¹]⁰
-    (span_halfDividedForm_eq_top D K)
+/-- The integral half spans the half algebra over `K` if `ℤ[v, v⁻¹]` embeds in `K`. -/
+theorem span_halfDividedForm_eq_top [FaithfulSMul ℤ[T;T⁻¹] K] :
+    Submodule.span K (halfDividedForm D K : Set (Half χD hD)) = ⊤ :=
+  span_halfDividedForm_eq_top_of_sub_inv_ne_zero D K fun i ↦
+    ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)).sub_inv_ne_zero
 
-end IsFractionRing
+/-- The base change of the integral half to the field of fractions of `ℤ[v, v⁻¹]` is the half
+algebra. -/
+theorem isBaseChange_halfDividedForm [IsFractionRing ℤ[T;T⁻¹] K] :
+    IsBaseChange K (halfDividedForm D K).val.toLinearMap :=
+  (halfDividedForm D K).isBaseChange_val ℤ[T;T⁻¹]⁰ (span_halfDividedForm_eq_top D K)
 
 section Augmentation
 
@@ -168,23 +169,17 @@ variable [FaithfulSMul ℤ[T;T⁻¹] K]
 /-- The augmentation of the integral half, with values in `ℤ[v, v⁻¹]`, if `ℤ[v, v⁻¹]` embeds in
 `K`. -/
 def halfDividedAugmentation : halfDividedForm D K →ₐ[ℤ[T;T⁻¹]] ℤ[T;T⁻¹] :=
-  (Algebra.botEquivOfInjective (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K)).toAlgHom.comp
-    (AlgHom.codRestrict
-      (((halfAugmentation χD hD).restrictScalars ℤ[T;T⁻¹]).comp (halfDividedForm D K).val)
-      ⊥ (halfAugmentation_mem_bot D K))
+  (((halfAugmentation χD hD).restrictScalars ℤ[T;T⁻¹]).comp
+    (halfDividedForm D K).val).codRestrictBase (halfAugmentation_mem_bot D K)
 
 /-- The augmentation of the integral half is the restriction of that of the half algebra. -/
 @[simp]
 theorem algebraMap_halfDividedAugmentation (x : halfDividedForm D K) :
-    algebraMap ℤ[T;T⁻¹] K (halfDividedAugmentation D K x) = halfAugmentation χD hD x := by
-  let e := Algebra.botEquivOfInjective (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K)
-  let y : (⊥ : Subalgebra ℤ[T;T⁻¹] K) := ⟨_, halfAugmentation_mem_bot D K x⟩
-  have h : algebraMap ℤ[T;T⁻¹] (⊥ : Subalgebra ℤ[T;T⁻¹] K) (e y) = y :=
-    (e.symm.commutes (e y)).symm.trans (e.symm_apply_apply y)
-  exact congrArg Subtype.val h
+    algebraMap ℤ[T;T⁻¹] K (halfDividedAugmentation D K x) = halfAugmentation χD hD x :=
+  AlgHom.algebraMap_codRestrictBase _ _ x
 
 /-- The augmentation vanishes in nonzero multidegrees. -/
-theorem halfDividedAugmentation_of_mem ⦃ν : ι →₀ ℕ⦄ ⦃x : halfDividedForm D K⦄ (hν : ν ≠ 0)
+theorem halfDividedAugmentation_eq_zero_of_mem ⦃ν : ι →₀ ℕ⦄ ⦃x : halfDividedForm D K⦄ (hν : ν ≠ 0)
     (hx : x ∈ halfDividedPiece D K ν) : halfDividedAugmentation D K x = 0 := by
   apply FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K
   rw [algebraMap_halfDividedAugmentation, map_zero]
@@ -194,7 +189,8 @@ theorem halfDividedAugmentation_of_mem ⦃ν : ι →₀ ℕ⦄ ⦃x : halfDivid
 @[simp]
 theorem halfDividedAugmentation_halfDividedGenerator (i : ι) {n : ℕ} (hn : n ≠ 0) :
     halfDividedAugmentation D K (halfDividedGenerator D K i n) = 0 :=
-  halfDividedAugmentation_of_mem D K (by simpa using hn) (halfDividedGenerator_mem D K i n)
+  halfDividedAugmentation_eq_zero_of_mem D K (by simpa using hn)
+    (halfDividedGenerator_mem_halfDividedPiece D K i n)
 
 end Augmentation
 
