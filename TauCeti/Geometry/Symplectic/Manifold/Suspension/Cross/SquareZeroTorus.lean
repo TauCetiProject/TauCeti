@@ -39,9 +39,9 @@ orbit tori `(ℝ / ℤ) × γ` of `X_φ` are such tori.
 
 ## Main results
 
-* `TauCeti.SmoothMappingTorus.orientation_eq_prod_of_tames`,
-  `TauCeti.SmoothMappingTorus.toHomologicalOrientation_orientation_eq_prod_of_tames`: the smooth and
-  the homological orientation of `X_φ` by a tamed `J` are product orientations.
+* `TauCeti.SmoothMappingTorus.toHomologicalOrientation_orientation_eq_prod_of_tames`: the
+  homological orientation of `X_φ` by a tamed `J` is a product orientation. Its smooth counterpart
+  is `TauCeti.SmoothMappingTorus.orientation_eq_prod_of_tames`.
 * `TauCeti.SmoothMappingTorus.exists_range_eq_range_orbitTorus_and_genus_eq_one`: an orbit torus is
   the image of an embedded pseudoholomorphic curve of genus one.
 * `TauCeti.SmoothMappingTorus.range_orbitTorus_mem_squareZeroTorusImages_prod`,
@@ -75,19 +75,8 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   {φ : M ≃ₘ⟮I, I⟯ M} {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
   {J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
     (UnitAddCircle × SmoothMappingTorus φ)}
-  (hJ : (suspensionForm φ σ hσ).Tames J) (hσn : σ.IsNondegenerate) (hE : finrank ℝ E = 2)
+  (hJ : (suspensionForm φ σ hσ).Tames J) (hσn : σ.IsNondegenerate)
   (hW : finrank ℝ (ℝ × (ℝ × E)) = 4)
-
-include hJ in
-/-- **The orientation of a symplectic suspension by a tamed almost complex structure.** For a
-surface map `φ` preserving a nondegenerate form `σ` and an almost complex structure `J` on
-`X_φ = (ℝ / ℤ)_s × Y_φ` tamed by `Ω = ds ∧ dt + σ_v`, the orientation of `X_φ` by `J` is the
-positive orientation of the circle followed by the orientation of `Y_φ` given by `dt` and the
-symplectic orientation of `σ`. -/
-theorem orientation_eq_prod_of_tames :
-    J.orientation hW = (AddCircle.orientation 1).prod (orientation φ (hσn.orientation hE)
-      (hσn.isOrientationPreservingAt_orientation hE hσn hE φ.contMDiff hσ)) :=
-  (hJ.orientation_eq hW).symm.trans (orientation_suspensionForm hσn hE)
 
 variable [I.Boundaryless] [ChartedSpace (ℝ × E) (SmoothMappingTorus φ)]
   [ChartedSpace (ℝ × (ℝ × E)) (UnitAddCircle × SmoothMappingTorus φ)]
@@ -104,14 +93,14 @@ theorem toHomologicalOrientation_orientation_eq_prod_of_tames :
     (J.orientation hW).toHomologicalOrientation hW =
       HomologicalOrientation.prod (by simp)
         ((-AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
-        ((orientation φ (hσn.orientation hE)
-          (hσn.isOrientationPreservingAt_orientation hE hσn hE
-            φ.contMDiff hσ)).toHomologicalOrientation (n := 2)
-              (by rw [finrank_prod, finrank_self, hE])) := by
-  rw [orientation_eq_prod_of_tames hJ hσn hE hW, Manifold.Orientation.toHomologicalOrientation_neg,
+        ((orientation φ (hσn.orientation (finrank_eq_two_of_finrank_prod_prod hW))
+          (hσn.isOrientationPreservingAt_orientation (finrank_eq_two_of_finrank_prod_prod hW) hσn
+            (finrank_eq_two_of_finrank_prod_prod hW) φ.contMDiff hσ)).toHomologicalOrientation
+              (n := 2) (by simp [finrank_eq_two_of_finrank_prod_prod hW])) := by
+  rw [orientation_eq_prod_of_tames hJ hσn hW, Manifold.Orientation.toHomologicalOrientation_neg,
     HomologicalOrientation.neg_prod]
   exact Manifold.Orientation.toHomologicalOrientation_prod_of_odd (m := 0) (n := 2) (by simp)
-    (by rw [finrank_prod, finrank_self, hE]) hW _ _ (by decide)
+    (by rw [finrank_prod, finrank_self, finrank_eq_two_of_finrank_prod_prod hW]) hW _ _ (by decide)
 
 end Orientation
 
@@ -193,12 +182,9 @@ theorem range_orbitTorus_mem_squareZeroTorusImages (hJΩ : (suspensionForm φ σ
         (Manifold.tangentSpaceProdEquiv y).symm ((0 : ℝ), timeVectorField φ y.2)) :
     range (orbitTorus φ hx) ∈ squareZeroTorusImages J
       (((J.orientation hW).toHomologicalOrientation hW).intersectionForm hW rfl) := by
-  have hE : finrank ℝ E = 2 := by
-    simp only [finrank_prod, finrank_self] at hW
-    omega
-  rw [toHomologicalOrientation_orientation_eq_prod_of_tames hJΩ hσn hE hW]
+  rw [toHomologicalOrientation_orientation_eq_prod_of_tames hJΩ hσn hW]
   exact range_orbitTorus_mem_squareZeroTorusImages_prod hx hd hmin _
-    (by rw [finrank_prod, finrank_self, hE]) hJ
+    (by rw [finrank_prod, finrank_self, finrank_eq_two_of_finrank_prod_prod hW]) hJ
 
 end OrbitTorus
 

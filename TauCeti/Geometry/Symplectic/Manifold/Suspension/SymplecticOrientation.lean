@@ -57,6 +57,8 @@ orientations only relabels the index (`Orientation.map_prodAssoc_prod`); togethe
 * `TauCeti.SmoothMappingTorus.pos_eval₂_of_basis_orientation`: for nondegenerate `σ` on a
   surface, if `(∂_t, v₁, v₂)` with `v₁`, `v₂` vertical is a positively oriented basis of a tangent
   space of `Y_φ`, then `σ(v₁, v₂) > 0`.
+* `TauCeti.SmoothMappingTorus.orientation_eq_prod_of_tames`: for nondegenerate `σ` on a surface,
+  the orientation of `X_φ` by an almost complex structure tamed by `Ω` is this product orientation.
 
 ## References
 
@@ -242,6 +244,23 @@ theorem pos_eval₂_of_basis_orientation (hσn : σ.IsNondegenerate) (hE : finra
       hBo)
   have h := ((hσn.symplecticFormAt x).basis_orientation_eq_orientation_iff hE c).1 hc'
   rwa [SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply, hc] at h
+
+/-- **The orientation of a symplectic suspension by a tamed almost complex structure.** For a
+surface map `φ` preserving a nondegenerate form `σ` and an almost complex structure `J` on
+`X_φ = (ℝ / ℤ)_s × Y_φ` tamed by `Ω = ds ∧ dt + σ_v`, the orientation of `X_φ` by `J` is the
+positive orientation of the circle followed by the orientation of `Y_φ` given by `dt` and the
+symplectic orientation of `σ`. -/
+theorem orientation_eq_prod_of_tames
+    {J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      (UnitAddCircle × SmoothMappingTorus φ)}
+    (hJ : (suspensionForm φ σ hσ).Tames J) (hσn : σ.IsNondegenerate)
+    (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) :
+    J.orientation hW = (AddCircle.orientation 1).prod
+      (orientation φ (hσn.orientation (finrank_eq_two_of_finrank_prod_prod hW))
+        (hσn.isOrientationPreservingAt_orientation (finrank_eq_two_of_finrank_prod_prod hW) hσn
+          (finrank_eq_two_of_finrank_prod_prod hW) φ.contMDiff hσ)) :=
+  (hJ.orientation_eq hW).symm.trans
+    (orientation_suspensionForm hσn (finrank_eq_two_of_finrank_prod_prod hW))
 
 section Metric
 

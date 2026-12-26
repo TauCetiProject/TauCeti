@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.IsManifold.ModelProd
+public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TaubesCount
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Lefschetz
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.SquareZeroTorus
@@ -92,17 +92,6 @@ variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
     0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
       (fiberForm φ σ hσ)) q v (J q v))
 
-private theorem finrank_eq_two (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) : finrank ℝ E = 2 := by
-  simp only [finrank_prod, finrank_self] at hW
-  omega
-
-include hJs hJV hJtame in
-/-- A block almost complex structure with vertical restriction tamed by `ω_v` is tamed by the
-suspension form `Ω = ds ∧ dt + σ_v`. -/
-private theorem tames_suspensionForm : (suspensionForm φ σ hσ).Tames J :=
-  (tames_suspensionForm_iff_verticalFamily hJV hJs).2 fun p _ hv ↦
-    eval₂_verticalFamily_pos hJV hJtame p hv
-
 variable [I.Boundaryless]
   [RiemannianBundle (fun y : UnitAddCircle × SmoothMappingTorus φ ↦
     TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y)]
@@ -133,7 +122,7 @@ theorem embeddedCurveWeight_range_orbitTorus_of_block {d : ℕ} {x : M} (hx : Is
           then 1 else 0) := by
   rw [← embeddedTorusWeight_range_orbitTorus_of_block hJs hJV hJtame hW hx hd hmin hJx]
   exact funext <| embeddedCurveWeight_of_mem <| range_orbitTorus_mem_squareZeroTorusImages hx hd
-    hmin (tames_suspensionForm hJs hJV hJtame) hσn hW fun y _ ↦ hJs y
+    hmin (tames_suspensionForm_of_block hJV hJs hJtame) hσn hW fun y _ ↦ hJs y
 
 variable {P : Type*} [IsEmpty P] (y : P → UnitAddCircle × SmoothMappingTorus φ)
   {ι : Type*} {x : ι → M} {d : ι → ℕ} (hxd : ∀ i, IsPeriodicPt φ (d i) (x i))
@@ -173,7 +162,8 @@ theorem taubesCount_circleCrossHom_eq_coeff_eulerProduct
   (J.taubesCount_of_isEmpty hW y _).trans <|
     configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_eulerProduct hJs hJV
       hJtame hxd hφ hd hmin hrep (fun i ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs hJV
-        hJtame hW hσn (hxd i) (hd i) (hmin i) (hJx i) _) (finrank_eq_two hW) hσc hσn c
+        hJtame hW hσn (hxd i) (hd i) (hmin i) (hJx i) _) (finrank_eq_two_of_finrank_prod_prod hW)
+      hσc hσn c
 
 include hJs hJtame hd hmin hrep hφ hJx hσc hσn in
 /-- **Taubes's invariant count in the class `χ c` is a coefficient of the zeta function.** Under the
@@ -191,7 +181,8 @@ theorem intCast_taubesCount_circleCrossHom_eq_coeff_orbitZeta
   (congrArg _ (J.taubesCount_of_isEmpty hW y _)).trans <|
     intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta
       hJs hJV hJtame hxd hφ hd hmin hrep (fun i ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs
-        hJV hJtame hW hσn (hxd i) (hd i) (hmin i) (hJx i) _) (finrank_eq_two hW) hσc hσn K c
+        hJV hJtame hW hσn (hxd i) (hd i) (hmin i) (hJx i) _)
+      (finrank_eq_two_of_finrank_prod_prod hW) hσc hσn K c
 
 include hJs hJtame hd hmin hrep hφ hJx hσc hσn in
 /-- **Taubes's invariant count in the Poincaré dual of a pulled-back class is a coefficient of the
@@ -202,7 +193,6 @@ for every class `ψ ∈ H²(Y_φ; ℤ)`, torsion classes included, Taubes's coun
 class `PD_X(pr₂^* ψ)` is the coefficient at `-PD_Y(ψ)` of the orbit zeta function
 `exp (∑ᵢ ∑_{n ≥ 1} sgn det (1 - d(φ^[d i * n])_(x i)) e^(n [γ_(x i)]) / n)`. -/
 theorem intCast_taubesCount_secondPoincareDualEquiv_eq_coeff_orbitZeta
-    (hE : finrank ℝ E = 2)
     (K : Type*) [CommRing K] [Algebra ℚ K]
     (ψ : (TopCat.of (SmoothMappingTorus φ)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
       (𝟙_ (ModuleCat.{0} ℤ)) 2) :
@@ -215,17 +205,18 @@ theorem intCast_taubesCount_secondPoincareDualEquiv_eq_coeff_orbitZeta
           (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
             fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff
         (-(TopCat.of (SmoothMappingTorus φ)).singularCapLinearMap ℤ (p := 2) (q := 1) rfl
-          (((orientation φ (hσn.orientation hE)
-            (hσn.isOrientationPreservingAt_orientation hE hσn hE
-              φ.contMDiff hσ)).toHomologicalOrientation (n := 2)
-                (by rw [finrank_prod, finrank_self, hE])).intFundamentalClass
-                  (by rw [finrank_prod, finrank_self, hE])) ψ) := by
+          (((orientation φ (hσn.orientation (finrank_eq_two_of_finrank_prod_prod hW))
+            (hσn.isOrientationPreservingAt_orientation (finrank_eq_two_of_finrank_prod_prod hW) hσn
+              (finrank_eq_two_of_finrank_prod_prod hW) φ.contMDiff hσ)).toHomologicalOrientation
+                (n := 2) (by simp [finrank_eq_two_of_finrank_prod_prod hW])).intFundamentalClass
+                  (by simp [finrank_eq_two_of_finrank_prod_prod hW])) ψ) := by
+  have hE := finrank_eq_two_of_finrank_prod_prod hW
   -- The orbit tori have the prescribed weights for the orientation by `J`, which is a product.
   have hw i := embeddedCurveWeight_range_orbitTorus_of_block hJs hJV hJtame hW hσn (hxd i) (hd i)
     (hmin i) (hJx i) fun S ↦ J.pointIncidenceSign hW y S
   rw [J.taubesCount_of_isEmpty hW y]
   rw [toHomologicalOrientation_orientation_eq_prod_of_tames
-    (tames_suspensionForm hJs hJV hJtame) hσn hE hW] at hw ⊢
+    (tames_suspensionForm_of_block hJV hJs hJtame) hσn hW] at hw ⊢
   exact intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta hJs hJV hJtame _
     (by rw [finrank_prod, finrank_self, hE]) hxd hφ hd hmin hrep hw hE hσc hσn K ψ
 
@@ -254,8 +245,8 @@ theorem finsum_taubesCount_circleCrossHom_eq_coeff_lefschetzZeta_of_le
       PowerSeries.coeff a (f.lefschetzZeta k) := by
   simp only [J.taubesCount_of_isEmpty hW y]
   exact finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta_of_le hJs
-    hJV hJtame hxd hd hmin hrep (finrank_eq_two hW) hσc hσn k hf hφT (fun i hi ↦
-      embeddedCurveWeight_range_orbitTorus_of_block hJs hJV hJtame hW hσn (hxd i) (hd i) (hmin i)
-        (hJx i hi) _) ha
+    hJV hJtame hxd hd hmin hrep (finrank_eq_two_of_finrank_prod_prod hW) hσc hσn k hf hφT
+      (fun i hi ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs hJV hJtame hW hσn (hxd i) (hd i)
+        (hmin i) (hJx i hi) _) ha
 
 end TauCeti.SmoothMappingTorus
