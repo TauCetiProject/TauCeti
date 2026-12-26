@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.NormalSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -32,7 +31,6 @@ the reductivity step toward its semisimplicity.
 
 public section
 
-open CategoryTheory
 open scoped TensorProduct
 
 namespace TauCeti.reductiveCommHopfAlgProperty
@@ -49,27 +47,12 @@ theorem quotient_of_isNormal (hH : reductiveCommHopfAlgProperty k H)
     (hconnected : geometricallyConnectedCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient H I).obj) :
     reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I) := by
-  let K := AlgebraicClosure k
-  let G := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
-  let J := CommHopfAlgCat.baseChangeHopfIdeal (K := K) I
-  let Q := FiniteTypeCommHopfAlgCat.quotient H I
-  let N := FiniteTypeCommHopfAlgCat.quotient G J
-  let e : N ≅ FiniteTypeCommHopfAlgCat.baseChange (K := K) Q :=
-    ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := K) I)
   let _ : Algebra.Smooth k H := hH.smooth
-  let _ : IsReduced G := isReduced_of_smooth K (K ⊗[k] H)
-  have hrad :=
-    (reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_baseChange_eq_augmentation
-      k H).mp hH |>.2.2
-  have hN :=
-    FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_quotient_eq_augmentation_of_isNormal
-      G J (CommHopfAlgCat.isNormal_baseChangeHopfIdeal hI) hrad
+  let _ : IsReduced (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H) :=
+    isReduced_of_smooth (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] H)
   rw [reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_baseChange_eq_augmentation]
-  refine ⟨hsmooth, hconnected, ?_⟩
-  rw [← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff
-    (FiniteTypeCommHopfAlgCat.toBialgHom e.hom) (ConcreteCategory.bijective_of_isIso e.hom).2,
-    FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal,
-    HopfIdeal.comapOfSurjective_augmentation]
-  exact hN
+    at hH ⊢
+  exact ⟨hsmooth, hconnected,
+    H.unipotentRadicalDefiningIdeal_baseChange_quotient_eq_augmentation_of_isNormal I hI hH.2.2⟩
 
 end TauCeti.reductiveCommHopfAlgProperty

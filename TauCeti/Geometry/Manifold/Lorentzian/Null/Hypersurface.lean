@@ -9,8 +9,7 @@ public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Normal
 import TauCeti.Geometry.Manifold.Immersion.Basic
-import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.RegularValue
+import TauCeti.Geometry.Manifold.RegularValue.Rank
 import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -62,6 +61,8 @@ The manifolds `M` and `S` may have boundary and corners.
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.mem_range_mfderiv` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.map_subtype_ker_restrict_eq_span`:
   a null normal is null, tangent, and spans the radical of the induced form.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.exists_mfderiv_eq`: a null normal is
+  the image of a tangent field of the hypersurface.
 * `TauCeti.Manifold.LorentzianMetric.existsUnique_isNormalOn_apply_eq_neg_one` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_isNormalOn_isFutureCausal`: the
   global future-directed null normal in a time-oriented Lorentzian manifold.
@@ -113,13 +114,6 @@ variable {g} {F : S → M}
 section FiniteDimensional
 
 variable [FiniteDimensional ℝ E]
-
-omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
-/-- The tangent image of a codimension-one immersion is a hyperplane. -/
-private theorem finrank_range_mfderiv_add_one {y : S} (hinj : Injective (mfderiv J I F y))
-    (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
-    finrank ℝ (mfderiv J I F y).range + 1 = finrank ℝ (TangentSpace I (F y)) := by
-  rw [LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace, hdim]
 
 /-- A codimension-one immersion is a null hypersurface exactly when each normal line is contained
 in the tangent image. -/
@@ -214,6 +208,13 @@ variable {L : (y : S) → TangentSpace I (F y)} {s : Set S} {y : S}
 theorem mem_range_mfderiv (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F)
     (hy : y ∈ s) : L y ∈ (mfderiv J I F y).range :=
   hF.orthogonal_le y (hL.mem_orthogonal hy)
+
+/-- A null normal of a null hypersurface is the image of a tangent field of the hypersurface. -/
+theorem exists_mfderiv_eq (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F) :
+    ∃ X : Π y : S, TangentSpace J y, ∀ y ∈ s, mfderiv J I F y (X y) = L y := by
+  have h (y : S) (hy : y ∈ s) : ∃ v, mfderiv J I F y v = L y := hL.mem_range_mfderiv hF hy
+  choose! X hX using h
+  exact ⟨X, hX⟩
 
 /-- A null normal of a null hypersurface is a null vector. -/
 theorem isNull (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F) (hy : y ∈ s) :

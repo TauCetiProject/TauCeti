@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.LinearAlgebra.Trace
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -318,6 +319,14 @@ theorem support_weight_halfLineVarifold (a u : E) (P : grassmannian ℝ E k) :
   rw [weight_halfLineVarifold, Measure.support_map_eq_closure_image _ Measure.support_mem_ae
     (by fun_prop), Measure.support_restrict_of_isOpen _ isOpen_Ioi, closure_Ioi,
     ← TauCeti.halfLine_def, (TauCeti.isClosed_halfLine a u).closure_eq]
+
+/-- The half-line varifold is finite on compact sets. -/
+theorem isFiniteMeasureOnCompacts_halfLineVarifold {a u : E} (hu : u ≠ 0)
+    (P : grassmannian ℝ E k) : IsFiniteMeasureOnCompacts (halfLineVarifold a u P) := by
+  have := isFiniteMeasureOnCompacts_lineVarifold (a := a) hu P
+  refine isFiniteMeasureOnCompacts_of_le (lineVarifold a u P) ?_
+  rw [halfLineVarifold_def, lineVarifold_def]
+  exact Measure.map_mono Measure.restrict_le_self (continuous_lineVarifoldParam a u P).measurable
 
 /-- The *vertical lift* of the line `a + ℝu` along `w ≠ 0`: the line varifold carrying the
 constant plane `span {w}` at every point. -/

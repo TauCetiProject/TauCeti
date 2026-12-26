@@ -9,6 +9,8 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.Analysis.Matrix.Exponential.ReachabilityGramian
 public import TauCeti.LinearAlgebra.Matrix.Control.Lyapunov
+import TauCeti.LinearAlgebra.Matrix.Lyapunov
+import TauCeti.Logic.Equiv.Set
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
@@ -23,6 +25,8 @@ Suppose a stable system has block diagonal controllability and observability Gra
   `P Q` and `R S` are disjoint.
 * `Matrix.stable_balanced_truncation` specializes this to balanced coordinates with
   disjoint lists of retained and discarded Hankel singular values.
+* `Matrix.stable_submatrix_of_diagonal_lyapunov` keeps an arbitrary set of balanced
+  coordinates, given as the range of an injective map, instead of a first block.
 
 ## Proof
 
@@ -178,5 +182,42 @@ theorem stable_balanced_truncation {s : n → ℝ} {t : k → ℝ}
   have he' : t j * t j = s i * s i := by exact_mod_cast he
   have heq : (s i - t j) * (s i + t j) = 0 := by linarith
   exact (mul_ne_zero (sub_ne_zero.mpr (hgap i j)) (add_pos_of_pos_of_nonneg (hs i) ht).ne') heq
+
+/-- **Stability and minimality of balanced truncation, by coordinates.** Suppose both
+Lyapunov equations of a stable system are solved by the diagonal matrix of the values `η`, and
+keep the coordinates in the range of an injective map `e`. If every retained value is positive
+and differs from every discarded value, the retained subsystem is stable, controllable and
+observable. Discarded values may repeat, vanish, or coincide with each other. -/
+theorem stable_submatrix_of_diagonal_lyapunov {r : Type*} [Fintype r] [DecidableEq r]
+    {A : Matrix n n ℂ} {η : n → ℝ} {e : r → n} (he : Function.Injective e)
+    (hpos : ∀ i, 0 < η (e i)) (hgap : ∀ i, ∀ j ∉ Set.range e, η j ≠ η (e i))
+    (hA : ∀ z ∈ spectrum ℂ A, z.re < 0)
+    (hc : A * diagonal (fun i => (η i : ℂ)) + diagonal (fun i => (η i : ℂ)) * Aᴴ + B * Bᴴ = 0)
+    (ho : Aᴴ * diagonal (fun i => (η i : ℂ)) + diagonal (fun i => (η i : ℂ)) * A + Cᴴ * C = 0) :
+    (∀ z ∈ spectrum ℂ (A.submatrix e e), z.re < 0) ∧
+      IsControllable (A.submatrix e e) (B.submatrix e id) ∧
+      IsObservable (A.submatrix e e) (C.submatrix id e) := by
+  classical
+  let σ := Equiv.ofInjectiveSumCompl e he
+  have hAσ : A.submatrix σ σ = fromBlocks (A.submatrix e e) (A.submatrix e Subtype.val)
+      (A.submatrix Subtype.val e) (A.submatrix Subtype.val Subtype.val) := by
+    ext (i | i) (j | j) <;> simp [σ]
+  have hBσ : B.submatrix σ id = fromRows (B.submatrix e id) (B.submatrix Subtype.val id) := by
+    ext (i | i) j <;> simp [σ]
+  have hCσ : C.submatrix id σ = fromCols (C.submatrix id e) (C.submatrix id Subtype.val) := by
+    ext i (j | j) <;> simp [σ]
+  have hDσ : diagonal ((fun i => (η i : ℂ)) ∘ σ) =
+      fromBlocks (diagonal fun i => (η (e i) : ℂ)) 0 0
+        (diagonal fun j : ↥(Set.range e)ᶜ => (η j : ℂ)) := by
+    ext (i | i) (j | j) <;> simp [σ, diagonal_apply]
+  have hspec : spectrum ℂ (A.submatrix σ σ) = spectrum ℂ A := by
+    have hρ : reindexAlgEquiv ℂ ℂ σ.symm A = A.submatrix σ σ := by
+      simp only [coe_reindexAlgEquiv, reindex_apply, Equiv.symm_symm]
+    rw [← hρ, AlgEquiv.spectrum_eq]
+  obtain ⟨hc', ho'⟩ := lyapunov_submatrix_of_diagonal σ hc ho
+  rw [hAσ, hBσ, hDσ] at hc'
+  rw [hAσ, hCσ, hDσ] at ho'
+  rw [← hspec, hAσ] at hA
+  exact stable_balanced_truncation hpos (fun i j => (hgap i j.val j.property).symm) hA hc' ho'
 
 end Matrix

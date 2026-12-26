@@ -48,15 +48,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {Γ : Set (E × E)}
 
-/-- Each proximal-point step `x (n + 1) = J_{γ n Γ} (x n)` puts
-`(x (n + 1), (γ n)⁻¹ • (x n - x (n + 1)))` in `Γ`. -/
-private theorem _root_.Maximal.proximalPoint_mem (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ)
-    {γ : ℕ → ℝ} (hγ : ∀ n, 0 < γ n) {x : ℕ → E}
-    (hx : ∀ n, x (n + 1) = resolvent Γ (γ n) (x n)) (n : ℕ) :
-    (x (n + 1), (γ n)⁻¹ • (x n - x (n + 1))) ∈ Γ := by
-  rw [hx n]
-  exact resolvent_mem ((resolvent_spec hΓ (hγ n)).1 (x n))
-
 /-- The proximal-point iterates are Fejér monotone with respect to the zeros of `Γ`, and when
 `∑ γ n ^ 2` diverges the scaled steps `(γ n)⁻¹ • (x n - x (n + 1))` tend to zero. -/
 private theorem _root_.Maximal.proximalPoint_fejer_tendsto
@@ -66,7 +57,7 @@ private theorem _root_.Maximal.proximalPoint_fejer_tendsto
     (∀ p, (p, (0 : E)) ∈ Γ → ∀ n, ‖x (n + 1) - p‖ ≤ ‖x n - p‖) ∧
       Tendsto (fun n ↦ (γ n)⁻¹ • (x n - x (n + 1))) atTop (𝓝 0) := by
   set u : ℕ → E := fun n ↦ (γ n)⁻¹ • (x n - x (n + 1)) with hu
-  have hmem (n : ℕ) : (x (n + 1), u n) ∈ Γ := hΓ.proximalPoint_mem hγ hx n
+  have hmem (n : ℕ) : (x (n + 1), u n) ∈ Γ := (hΓ.resolvent_eq_iff (hγ n)).1 (hx n).symm
   have hstep (n : ℕ) : x n - x (n + 1) = γ n • u n := by
     simp only [hu, smul_smul, mul_inv_cancel₀ (hγ n).ne', one_smul]
   -- Firm nonexpansiveness at `x n` and at a zero `p`, which the resolvent fixes.
@@ -112,7 +103,8 @@ theorem _root_.Maximal.proximalPoint_weakTendsto (hΓ : Maximal (IsMonotoneSet (
       (tendsto_sub_atTop_nat 1).comp (hφ.tendsto_atTop.comp (tendsto_add_atTop_nat 1))
     refine hΓ.mem_of_isMonotoneSet_of_tendsto (x := fun n ↦ x (φ (n + 1)))
       (fun n ↦ ?_) ((tendsto_add_atTop_iff_nat 1).2 hz) (hu.comp hψ)
-    simpa only [Function.comp_apply, hidx] using hΓ.proximalPoint_mem hγ hx (φ (n + 1) - 1)
+    simpa only [Function.comp_apply, hidx] using
+      (hΓ.resolvent_eq_iff (hγ _)).1 (hx (φ (n + 1) - 1)).symm
   obtain ⟨p, hp⟩ := hzer
   exact exists_weakTendsto_of_fejer (C := {p | (p, (0 : E)) ∈ Γ}) ⟨p, hp⟩ hfej hclu
 

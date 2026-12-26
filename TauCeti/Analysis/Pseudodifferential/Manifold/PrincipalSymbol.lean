@@ -148,41 +148,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 
-/-! ### Chart symbols -/
-
-/-- `a` is the symbol of the chart compression of `P` by `φ` and `ψ` in the chart `e`. -/
-private def IsChartSymbol
-    (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a : ClassicalSymbol n ℂ ℂ m) : Prop :=
-  ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
-    quantizeSchwartzValue a.toSymbol.coefficient u x =
-      e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x
-
-/-- A choice of the symbol of the chart compression of `P` by `φ` and `ψ` in the chart `e`. -/
-private def chartSymbol (hP : P ∈ classicalPseudodifferentialOperators m)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) : ClassicalSymbol n ℂ ℂ m :=
-  ((mem_classicalPseudodifferentialOperators_iff.1 hP).2 e he φ ψ).choose
-
-private theorem isChartSymbol_chartSymbol (hP : P ∈ classicalPseudodifferentialOperators m)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
-    IsChartSymbol P he φ ψ (chartSymbol hP he φ ψ) :=
-  ((mem_classicalPseudodifferentialOperators_iff.1 hP).2 e he φ ψ).choose_spec
-
-/-- The symbol of a chart compression is unique. -/
-private theorem IsChartSymbol.eq {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    {he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
-    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {a b : ClassicalSymbol n ℂ ℂ m}
-    (ha : IsChartSymbol P he φ ψ a) (hb : IsChartSymbol P he φ ψ b) : a = b :=
-  ClassicalSymbol.ext <| Symbol.ext <| Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq
-    fun u _ ↦ funext fun x ↦ (ha u x).trans (hb u x).symm
-
 /-! ### Changes of chart -/
 
 /-- Pulling back through two overlapping charts. Let `κ = e₂ ∘ e₁⁻¹` be the transition, `ψ₁` a
@@ -231,7 +196,8 @@ private theorem complexCutoffPullback_eq_of_transition
 compressions of `P` in the charts `e₁` and `e₂`. If the cutoffs `φ₁`, `ψ₁` are supported in the
 source of the transition `κ = e₂ ∘ e₁⁻¹`, and `φ₂`, `ψ₂` equal `1` on the images of their
 supports, then `σ(a₁)(y, η) = φ₁(y) ψ₁(y) σ(a₂)(κ y, (Dκ(y)*)⁻¹ η)`. -/
-private theorem coefficient_principal_eq_of_isChartSymbol
+private theorem coefficient_principal_eq_of_chartCompressionSymbol_eq
+    (hP : P ∈ classicalPseudodifferentialOperators m)
     {e₁ e₂ : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (he₂ : e₂ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -240,8 +206,8 @@ private theorem coefficient_principal_eq_of_isChartSymbol
     (hψ₁ : tsupport ψ₁ ⊆ (e₁.symm.trans e₂).source)
     (hφ₂ : ∀ y ∈ tsupport φ₁, φ₂ (e₂ (e₁.symm y)) = 1)
     (hψ₂ : ∀ y ∈ tsupport ψ₁, ψ₂ (e₂ (e₁.symm y)) = 1) {a₁ a₂ : ClassicalSymbol n ℂ ℂ m}
-    (ha₁ : IsChartSymbol P he₁ φ₁ ψ₁ a₁) (ha₂ : IsChartSymbol P he₂ φ₂ ψ₂ a₂)
-    (y η : CoordinateSpace n) :
+    (ha₁ : e₁.chartCompressionSymbol he₁ φ₁ ψ₁ ⟨P, hP⟩ = a₁)
+    (ha₂ : e₂.chartCompressionSymbol he₂ φ₂ ψ₂ ⟨P, hP⟩ = a₂) (y η : CoordinateSpace n) :
     a₁.principal.coefficient (y, η) = (φ₁ y * ψ₁ y) • a₂.principal.coefficient
       (e₂ (e₁.symm y),
         ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e₁.symm.trans e₂) y)) η) := by
@@ -254,13 +220,14 @@ private theorem coefficient_principal_eq_of_isChartSymbol
   obtain ⟨b, hb, hop⟩ := a₂.exists_smul_quantizeSchwartzValue_comp_eq κ hκ hκ' φ₁.contDiff
     φ₁.hasCompactSupport hφ₁ ψ₁.contDiff ψ₁.hasCompactSupport hψ₁
   -- The transported operator `u ↦ φ₁ · Op(a₂) ((ψ₁ u) ∘ κ⁻¹) ∘ κ` is the chart compression in `e₁`.
-  suffices hab : IsChartSymbol P he₁ φ₁ ψ₁ b by
-    rw [ha₁.eq hab, hb]
+  suffices hab : e₁.chartCompressionSymbol he₁ φ₁ ψ₁ ⟨P, hP⟩ = b by
+    rw [← ha₁, hab, hb]
     simp only [κ, OpenPartialHomeomorph.coe_trans, Function.comp_apply]
-  intro u x
+  refine (OpenPartialHomeomorph.chartCompressionSymbol_eq_iff he₁ φ₁ ψ₁).2 fun u x ↦ ?_
   obtain ⟨v, hv, hv0⟩ := exists_schwartzMap_apply_eq_smul hκ' ψ₁.contDiff ψ₁.hasCompactSupport
     hψ₁ u
-  rw [← hop u v hv hv0 x, ha₂ v (κ x), OpenPartialHomeomorph.complexChartCompression_apply,
+  rw [← hop u v hv hv0 x, (OpenPartialHomeomorph.chartCompressionSymbol_eq_iff he₂ φ₂ ψ₂).1 ha₂ v
+      (κ x), OpenPartialHomeomorph.complexChartCompression_apply,
     OpenPartialHomeomorph.complexChartCompression_apply,
     complexCutoffPullback_eq_of_transition he₁ he₂ hψ₁ hψ₂ hv hv0]
   by_cases hx : φ₁ x = 0
@@ -273,20 +240,22 @@ private theorem coefficient_principal_eq_of_isChartSymbol
 /-- **Changes of cutoffs for chart symbols.** In a fixed chart `e`, if the cutoffs `φ'`, `ψ'`
 equal `1` on the supports of `φ`, `ψ`, then the principal symbols of the symbols of the chart
 compressions are related by `σ(a)(y, η) = φ(y) ψ(y) σ(a')(y, η)`. -/
-private theorem coefficient_principal_eq_smul_of_isChartSymbol
+private theorem coefficient_principal_eq_smul_of_chartCompressionSymbol_eq
+    (hP : P ∈ classicalPseudodifferentialOperators m)
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {φ ψ φ' ψ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ' : ∀ y ∈ tsupport φ, φ' y = 1)
     (hψ' : ∀ y ∈ tsupport ψ, ψ' y = 1) {a a' : ClassicalSymbol n ℂ ℂ m}
-    (ha : IsChartSymbol P he φ ψ a) (ha' : IsChartSymbol P he φ' ψ' a')
-    {y : CoordinateSpace n} (hy : y ∈ e.target) (η : CoordinateSpace n) :
+    (ha : e.chartCompressionSymbol he φ ψ ⟨P, hP⟩ = a)
+    (ha' : e.chartCompressionSymbol he φ' ψ' ⟨P, hP⟩ = a') {y : CoordinateSpace n}
+    (hy : y ∈ e.target) (η : CoordinateSpace n) :
     a.principal.coefficient (y, η) = (φ y * ψ y) • a'.principal.coefficient (y, η) := by
   -- The transition from `e` to itself is defined on the whole chart target.
   have hsource (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
       tsupport χ ⊆ (e.symm.trans e).source := fun z hz ↦ by
     have hzt := χ.tsupport_subset hz
     simpa [e.map_target hzt] using hzt
-  have h := coefficient_principal_eq_of_isChartSymbol he he (hsource φ) (hsource ψ)
+  have h := coefficient_principal_eq_of_chartCompressionSymbol_eq hP he he (hsource φ) (hsource ψ)
     (fun z hz ↦ by rw [e.right_inv (φ.tsupport_subset hz), hφ' z hz])
     (fun z hz ↦ by rw [e.right_inv (ψ.tsupport_subset hz), hψ' z hz]) ha ha' y η
   rwa [e.right_inv hy, OpenPartialHomeomorph.coe_trans,
@@ -698,15 +667,18 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 `P` in the preferred chart at `x`, with the chosen cutoff equal to `1` near the image of `x`. -/
 private def preferredChartSymbol (hP : P ∈ classicalPseudodifferentialOperators m) (x : M) :
     ClassicalSymbol n ℂ ℂ m :=
-  chartSymbol hP (IsManifold.chart_mem_maximalAtlas x) (exists_cutoff_chartAt x).choose
-    (exists_cutoff_chartAt x).choose
+  (chartAt (CoordinateSpace n) x).chartCompressionSymbol (IsManifold.chart_mem_maximalAtlas x)
+    (exists_cutoff_chartAt x).choose (exists_cutoff_chartAt x).choose ⟨P, hP⟩
 
 /-- `preferredChartSymbol hP x` is the symbol of its chart compression. -/
-private theorem isChartSymbol_preferredChartSymbol
-    (hP : P ∈ classicalPseudodifferentialOperators m) (x : M) :
-    IsChartSymbol P (IsManifold.chart_mem_maximalAtlas x) (exists_cutoff_chartAt x).choose
-      (exists_cutoff_chartAt x).choose (preferredChartSymbol hP x) :=
-  isChartSymbol_chartSymbol hP _ _ _
+private theorem quantizeSchwartzValue_preferredChartSymbol
+    (hP : P ∈ classicalPseudodifferentialOperators m) (x : M) (u : 𝓢(CoordinateSpace n, ℂ))
+    (y : CoordinateSpace n) :
+    quantizeSchwartzValue (preferredChartSymbol hP x).toSymbol.coefficient u y =
+      (chartAt (CoordinateSpace n) x).complexChartCompression
+        (IsManifold.chart_mem_maximalAtlas x) (exists_cutoff_chartAt x).choose
+        (exists_cutoff_chartAt x).choose P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y :=
+  OpenPartialHomeomorph.quantizeSchwartzValue_chartCompressionSymbol _ _ _ ⟨P, hP⟩ u y
 
 variable (m P) in
 /-- **The principal symbol** of order `m` of a classical pseudodifferential operator `P` of order
@@ -771,16 +743,15 @@ theorem coefficient_principal_eq_classicalPrincipalSymbol
     (hχ'.filter_mono (nhds_le_nhdsSet hz)).self_of_nhds
   -- Compare `a` with the symbol for `χ'`, then that with the symbol for `θ`, and the latter with
   -- `a₂` through the transition `κ`.
-  have h₁ := coefficient_principal_eq_smul_of_isChartSymbol he
-    (fun z hz ↦ hχ'1 z (.inl (.inl hz))) (fun z hz ↦ hχ'1 z (.inl (.inr hz))) ha
-    (isChartSymbol_chartSymbol hP he χ' χ') (e.map_source hx) η
-  have h₂ := coefficient_principal_eq_smul_of_isChartSymbol he
-    (fun z hz ↦ hχ'1 z (.inr hz)) (fun z hz ↦ hχ'1 z (.inr hz))
-    (isChartSymbol_chartSymbol hP he θ θ) (isChartSymbol_chartSymbol hP he χ' χ')
-    (e.map_source hx) η
-  have h₃ := coefficient_principal_eq_of_isChartSymbol he he₂ (fun z hz ↦ (hθW hz).1)
-    (fun z hz ↦ (hθW hz).1) (fun z hz ↦ hNχ _ (hθW hz).2) (fun z hz ↦ hNχ _ (hθW hz).2)
-    (isChartSymbol_chartSymbol hP he θ θ) (isChartSymbol_chartSymbol hP he₂ χ χ) (e x) η
+  have h₁ := coefficient_principal_eq_smul_of_chartCompressionSymbol_eq hP he
+    (fun z hz ↦ hχ'1 z (.inl (.inl hz))) (fun z hz ↦ hχ'1 z (.inl (.inr hz)))
+    ((OpenPartialHomeomorph.chartCompressionSymbol_eq_iff he φ ψ).2 ha) rfl (e.map_source hx) η
+  have h₂ := coefficient_principal_eq_smul_of_chartCompressionSymbol_eq hP he
+    (fun z hz ↦ hχ'1 z (.inr hz)) (fun z hz ↦ hχ'1 z (.inr hz)) (a := e.chartCompressionSymbol
+      he θ θ ⟨P, hP⟩) rfl rfl (e.map_source hx) η
+  have h₃ := coefficient_principal_eq_of_chartCompressionSymbol_eq hP he he₂
+    (fun z hz ↦ (hθW hz).1) (fun z hz ↦ (hθW hz).1) (fun z hz ↦ hNχ _ (hθW hz).2)
+    (fun z hz ↦ hNχ _ (hθW hz).2) rfl rfl (e x) η
   rw [hθy, one_mul, one_smul] at h₂ h₃
   rw [h₁, ← h₂, h₃, e.left_inv hx, classicalPrincipalSymbol, dite_eq_left hP, preferredChartSymbol,
     ← toDual_symm_comp_inverse_mvfderiv (IsManifold.maximalAtlas_subset_of_le (by simp) he)
@@ -788,8 +759,9 @@ theorem coefficient_principal_eq_classicalPrincipalSymbol
   refine ContinuousLinearMap.ext_ring ?_
   simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
     Complex.real_smul, smul_eq_mul, mul_one]
-  -- Both sides now read the same symbol `chartSymbol hP he₂ χ χ`, once through the local names
-  -- `e₂` and `χ` and once through the preferred chart and its chosen cutoff that they abbreviate.
+  -- Both sides now read the same symbol `e₂.chartCompressionSymbol he₂ χ χ ⟨P, hP⟩`, once through
+  -- the local names `e₂` and `χ` and once through the preferred chart and its chosen cutoff that
+  -- they abbreviate.
   rfl
 
 /-- **The principal symbol in a chart, at a covector.** Let `a` be the symbol of the chart
@@ -850,8 +822,11 @@ theorem classicalPrincipalSymbol_smul_covector (x : M)
 symbol of every chart symbol of `P` is `σ_m(P)` at `x`. -/
 private theorem classicalPrincipalSymbol_eq_coefficient_principal
     (hP : P ∈ classicalPseudodifferentialOperators m) (x : M) {a : ClassicalSymbol n ℂ ℂ m}
-    (ha : IsChartSymbol P (IsManifold.chart_mem_maximalAtlas x)
-      (exists_cutoff_chartAt x).choose (exists_cutoff_chartAt x).choose a)
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u y =
+        (chartAt (CoordinateSpace n) x).complexChartCompression
+          (IsManifold.chart_mem_maximalAtlas x) (exists_cutoff_chartAt x).choose
+          (exists_cutoff_chartAt x).choose P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     classicalPrincipalSymbol m P x ξ = a.principal.coefficient
       (chartAt (CoordinateSpace n) x x, (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
@@ -867,8 +842,8 @@ theorem classicalPrincipalSymbol_add (hP : P ∈ classicalPseudodifferentialOper
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     classicalPrincipalSymbol m (P + Q) x ξ =
       classicalPrincipalSymbol m P x ξ + classicalPrincipalSymbol m Q x ξ := by
-  have ha := isChartSymbol_preferredChartSymbol hP x
-  have hb := isChartSymbol_preferredChartSymbol hQ x
+  have ha := quantizeSchwartzValue_preferredChartSymbol hP x
+  have hb := quantizeSchwartzValue_preferredChartSymbol hQ x
   rw [classicalPrincipalSymbol_eq_coefficient_principal (add_mem hP hQ) x
       (a := preferredChartSymbol hP x + preferredChartSymbol hQ x)
       fun u y ↦ by rw [ClassicalSymbol.quantizeSchwartzValue_toSymbol_add, ha, hb]; simp,
@@ -880,7 +855,7 @@ theorem classicalPrincipalSymbol_add (hP : P ∈ classicalPseudodifferentialOper
 theorem classicalPrincipalSymbol_smul (hP : P ∈ classicalPseudodifferentialOperators m) (c : ℂ)
     (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     classicalPrincipalSymbol m (c • P) x ξ = c * classicalPrincipalSymbol m P x ξ := by
-  have ha := isChartSymbol_preferredChartSymbol hP x
+  have ha := quantizeSchwartzValue_preferredChartSymbol hP x
   rw [classicalPrincipalSymbol_eq_coefficient_principal (Submodule.smul_mem _ c hP) x
       (a := c • preferredChartSymbol hP x) fun u y ↦ by
         rw [ClassicalSymbol.quantizeSchwartzValue_toSymbol_smul, ha]; simp,
@@ -924,7 +899,7 @@ theorem classicalPrincipalSymbol_eq_zero_of_mem_sub_one
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     classicalPrincipalSymbol m P x ξ = 0 := by
   have hk : m - 1 = m - ((0 + 1 : ℕ) : ℝ) := by norm_num
-  have ha := isChartSymbol_preferredChartSymbol hP x
+  have ha := quantizeSchwartzValue_preferredChartSymbol hP x
   rw [classicalPrincipalSymbol_eq_coefficient_principal
       (classicalPseudodifferentialOperators_le 1 (by norm_num) hP) x
       (a := ClassicalSymbol.inclusion (0 + 1) hk (preferredChartSymbol hP x)) fun u y ↦ by
@@ -1428,8 +1403,8 @@ theorem classicalPrincipalSymbol_conj
   set χ := (exists_cutoff_chartAt (n := n) y).choose
   have hχ : χ (e y) = 1 := (exists_cutoff_chartAt (n := n) y).choose_spec.self_of_nhds
   -- The chart symbol of the transport of `P` in `e` is also the chart symbol of `P` in `e'`.
-  have ha := isChartSymbol_chartSymbol hQ he χ χ
-  have ha' : IsChartSymbol P he' χ χ (chartSymbol hQ he χ χ) := fun u x ↦ (ha u x).trans
+  have ha := e.quantizeSchwartzValue_chartCompressionSymbol he χ χ ⟨_, hQ⟩
+  have ha' (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n) := (ha u x).trans
     (DFunLike.congr_fun (LinearMap.congr_fun (e.complexChartCompression_conj he Φ χ χ P) _) x)
   -- The chart frequency `ζ` of `η ∘ dΦ_y` in `e` is also the chart frequency of `η` in `e'`.
   set ζ := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm

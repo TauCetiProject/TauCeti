@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ExteriorSquare
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Bracket
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Adjoint
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Trace
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -57,6 +59,7 @@ curvature operator `I`, the curvature operator of the unit sphere, this pins the
   `TauCeti.FourTensor.IsBivectorSymmetric.curvatureEndomorphism_reactionTensor`:
   `Q(r, s) = R S + S R + 2 R # S` and `Q(r) = 2 (R² + R#)` on the operator side.
 * `TauCeti.bivectorSharp_id_id`: `I# = (n - 2) I`.
+* `LinearMap.IsPositive.bivectorSharp_self`: `R# ≥ 0` for `R ≥ 0`.
 
 ## References
 
@@ -100,6 +103,13 @@ theorem bivectorSharp_comm (R S : Module.End ℝ (⋀[ℝ]^2 V)) :
 theorem bivectorSharp_self (R : Module.End ℝ (⋀[ℝ]^2 V)) :
     bivectorSharp R R = bivectorAd ∘ₗ map 2 R ∘ₗ LinearMap.adjoint bivectorAd := by
   rw [bivectorSharp_apply, symmMap₂_self]
+
+/-- **`R# ≥ 0` for `R ≥ 0`.** The sharp square `R# = ad ∘ ⋀² R ∘ ad*` of a positive endomorphism
+`R` of `⋀² V` is positive, because `⋀² R` is positive on `⋀² (⋀² V)`. -/
+theorem _root_.LinearMap.IsPositive.bivectorSharp_self {R : Module.End ℝ (⋀[ℝ]^2 V)}
+    (hR : R.IsPositive) : (bivectorSharp R R).IsPositive := by
+  rw [TauCeti.bivectorSharp_self]
+  exact (hR.exteriorPower_map 2).conj_adjoint bivectorAd
 
 /-- **`R#` in an orthonormal basis.** For every orthonormal basis `(eₚ)` of `V`,
 `⟪R# (u ∧ v), z ∧ w⟫ = ∑ₚ ∑_q (⟪R (u ∧ eₚ), z ∧ e_q⟫ ⟪R (v ∧ eₚ), w ∧ e_q⟫

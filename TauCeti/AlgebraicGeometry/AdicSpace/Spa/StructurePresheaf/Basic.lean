@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.CompleteSeparated.RefinementCategory
 public import TauCeti.Topology.Category.TopCommRingCat.CompleteSeparated.Limits
 
+import Mathlib.Algebra.Category.Ring.Constructions
 import TauCeti.RingTheory.Huber.OpenIdeal
 
 /-!
@@ -44,6 +45,8 @@ functor along the forgetful map, and the value is its limit — which exists bec
   `Presentation` carries no openness field.
 * `TauCeti.ValuationSpectrum.presentationLimit_hom_ext` : two morphisms into the limit agree as
   soon as their projections do.
+* `TauCeti.ValuationSpectrum.isUnit_presentationLimit_iff` : an element of the limit is a unit as
+  soon as its projections are.
 * `TauCeti.ValuationSpectrum.presentationLimitMap_comp_π` : restriction is reindexing —
   restricting and then projecting is projecting at the same presentation.
 * `TauCeti.ValuationSpectrum.presentationLimitMap_refl` and
@@ -476,6 +479,20 @@ theorem presentationLimit_hom_ext_toPresentation {W : CompleteSeparatedTopCommRi
   intro i
   apply (cancel_mono (eqToHom (presentationIndexDiagram_obj Aplus V i))).mp
   simpa only [presentationLimitπToPresentation, Category.assoc] using h i
+
+/-- **Units of the limit are detected on the projections**: a section over `V` is a unit exactly
+when its image in `A⟨T/s⟩` is a unit for every presentation refining `V`. -/
+theorem isUnit_presentationLimit_iff (x : presentationLimit (P := P) Aplus V) :
+    IsUnit x ↔ ∀ i, IsUnit ((presentationLimitπToPresentation (P := P) Aplus V i).hom.val x) := by
+  let G := TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ _root_.TopCommRingCat CommRingCat.{v}
+  -- by definition `presentationLimit Aplus V` is the limit of `presentationIndexDiagram Aplus V`,
+  -- and `presentationLimitπToPresentation` is `limit.π` followed by the transport `eqToHom`
+  refine (CommRingCat.Limits.isUnit_iff_forall_isUnit _
+    (isLimitOfPreserves G (limit.isLimit (presentationIndexDiagram (P := P) Aplus V))) x).trans
+    (forall_congr' fun i ↦ ?_)
+  -- the transport to the presentation object is an isomorphism of rings
+  exact (isUnit_map_iff (G.mapIso (eqToIso
+    (presentationIndexDiagram_obj Aplus V i))).commRingCatIsoToRingEquiv _).symm
 
 /-- **Restricting an index does not change what the diagram sends it to.** -/
 -- This is the object half of the reindexing characterisation, and what lets the index functors
