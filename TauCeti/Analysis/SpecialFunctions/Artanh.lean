@@ -53,6 +53,8 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
 * `Real.tendsto_artanh_div_nhdsNE_zero` — `artanh t / t` tends to `1` as `t` tends to
   `0` through nonzero values: the derivative at the origin, read as a limit of slopes. This is
   what turns a closed-form hyperbolic distance into an infinitesimal one.
+* `Real.isBigO_artanh_sub_sum_range` — the Taylor polynomials at the origin,
+  `artanh x = ∑_{i < n} x ^ (2 i + 1) / (2 i + 1) + O(x ^ (2 n + 1))`.
 * `Real.integral_one_sub_sq_inv_eq_artanh` — `artanh` is the primitive of the density
   `(1 - t ^ 2)⁻¹`: `∫ t in (0)..r, (1 - t ^ 2)⁻¹ = artanh r` for `r ∈ (-1, 1)`.
 * `Real.self_le_artanh` and `Real.artanh_le_self_div_one_sub_sq` — the two-sided comparison
@@ -274,6 +276,21 @@ theorem _root_.Real.tendsto_artanh_div_nhdsNE_zero :
     simpa using (Real.hasDerivAt_artanh (x := (0 : ℝ)) (by norm_num)).tendsto_slope
   refine Filter.Tendsto.congr (fun t => ?_) h
   rw [slope_def_field, Real.artanh_zero, sub_zero, sub_zero]
+
+/-- The Taylor polynomials of `artanh` at the origin:
+`artanh x = ∑_{i < n} x ^ (2 i + 1) / (2 i + 1) + O(x ^ (2 n + 1))` as `x → 0`. -/
+theorem _root_.Real.isBigO_artanh_sub_sum_range (n : ℕ) :
+    (fun x : ℝ ↦ Real.artanh x - ∑ i ∈ Finset.range n, x ^ (2 * i + 1) / (2 * i + 1))
+      =O[𝓝 0] fun x ↦ x ^ (2 * n + 1) := by
+  refine Asymptotics.IsBigO.of_bound 2 ?_
+  filter_upwards [Ioo_mem_nhds (show -(1 / 2 : ℝ) < 0 by norm_num) one_half_pos] with x hx
+  have hsq : x ^ 2 ≤ 1 / 4 := by nlinarith [hx.1, hx.2]
+  rw [Real.artanh_eq_half_log ⟨by linarith [hx.1], by linarith [hx.2]⟩, norm_pow, Real.norm_eq_abs,
+    Real.norm_eq_abs]
+  refine (Real.sum_range_sub_log_div_le
+    (abs_lt.2 ⟨by linarith [hx.1], by linarith [hx.2]⟩) n).trans ?_
+  rw [div_le_iff₀ (by linarith)]
+  nlinarith [pow_nonneg (abs_nonneg x) (2 * n + 1)]
 
 /-! ### `Real.artanh` as the primitive of the Poincaré density -/
 

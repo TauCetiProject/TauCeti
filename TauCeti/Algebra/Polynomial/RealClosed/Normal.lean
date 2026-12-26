@@ -150,6 +150,18 @@ theorem coeff_nonneg_of_forall_re_nonpos {T : R[X]} (hT : T.Monic)
     rw [coeff_X_sq_sub_C_mul_X_add_C]
     split_ifs <;> nlinarith
 
+/-- If all roots in `R[i]` of a polynomial `T` over a real closed field have nonpositive real part,
+then no coefficient of `T` has the sign opposite to that of the leading coefficient. -/
+theorem leadingCoeff_mul_coeff_nonneg_of_forall_re_nonpos {T : R[X]}
+    (h : ∀ z ∈ (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots, z.re ≤ 0) (i : ℕ) :
+    0 ≤ T.leadingCoeff * T.coeff i := by
+  obtain ⟨T', hT', hTT', hroots⟩ :=
+    exists_monic_eq_C_leadingCoeff_mul (algebraMap R (QuadraticAlgebra R (-1) 0)) T
+  have hi : T.coeff i = T.leadingCoeff * T'.coeff i := by
+    conv_lhs => rw [hTT', coeff_C_mul]
+  rw [hi, ← mul_assoc]
+  exact mul_nonneg (mul_self_nonneg _) (coeff_nonneg_of_forall_re_nonpos hT' (hroots ▸ h) i)
+
 /-- A monic polynomial over a real closed field all of whose roots in `R[i]` lie in the sector
 `B` is normal (Basu–Pollack–Roy, Proposition 2.40, p. 48). -/
 theorem isNormal_of_forall_mem_sector {T : R[X]} (hT : T.Monic)

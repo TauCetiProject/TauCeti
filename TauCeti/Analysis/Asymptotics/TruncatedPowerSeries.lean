@@ -27,6 +27,8 @@ coefficients that is `O(hᵐ)` as `h → 0` has no terms of degree below `m`.
 
 * `Polynomial.isBigO_eval_of_X_pow_dvd`: if `X ^ N ∣ p`, then `p.eval ∘ w = O(w ^ N)`, for
   coefficients in any seminormed ring.
+* `Polynomial.X_pow_dvd_of_isBigO_eval`: the converse, for coefficients in a normed field, if `w` is
+  frequently nonzero.
 * `Polynomial.isBigO_eval_algebraMap_of_X_pow_dvd`: if `X ^ n ∣ P` with coefficients in a normed
   algebra over `𝕂`, then `P.eval (algebraMap 𝕂 𝔸 t) = O(t ^ n)` as `t → 0`.
 * `Polynomial.isBigO_eval_pow_of_coeff_eq_zero`: if `p` has zero coefficients below degree `N`,
@@ -40,8 +42,8 @@ coefficients that is `O(hᵐ)` as `h → 0` has no terms of degree below `m`.
   truncation or function with an expansion is bounded.
 * `PowerSeries.isBigO_sub_eval_trunc_mk_of_isBigO_sub_sum_inv_pow`: an expansion
   `F = ∑_{q < K} f_q x^{-q} + O(x^{-K})` in inverse powers of `x` is an expansion along `w = x⁻¹`.
-* `TauCeti.eq_zero_of_isBigO_sum_pow_smul`: a polynomial `∑_{k < m} hᵏ bₖ` that is `O(hᵐ)` as
-  `h → 0` has zero coefficients.
+* `TauCeti.eq_zero_of_isBigO_sum_pow_smul`: if `∑_{k < m} wᵏ bₖ` is `O(wᵐ)` and `w` is frequently
+  nonzero, then all the coefficients `bₖ` vanish.
 * `TauCeti.isBigO_one_add_mul_cpow_sub_eval_trunc`: `(1 + j w)^c` has the binomial series
   `∑ C(c, m) jᵐ Xᵐ` as expansion to every order along `w → 0`.
 -/
@@ -184,34 +186,50 @@ theorem isBigO_one_add_mul_cpow_sub_eval_trunc {w : α → ℂ} (hw : Tendsto w 
   simp only [Function.comp_apply, PowerSeries.eval_trunc, PowerSeries.coeff_mk, sub_right_inj]
   exact sum_congr rfl fun _ _ ↦ by ring
 
-/-- **Uniqueness of finite power expansions.** If the polynomial `∑_{k < m} hᵏ bₖ` is `O(hᵐ)` as
-`h → 0`, `h ≠ 0`, then all its coefficients vanish. -/
-theorem eq_zero_of_isBigO_sum_pow_smul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {m : ℕ} {b : ℕ → E}
-    (hb : (fun h : 𝕜 ↦ ∑ k ∈ range m, h ^ k • b k) =O[𝓝[≠] 0] fun h ↦ h ^ m) :
+/-- **Uniqueness of finite power expansions.** If `w → 0`, `w` is frequently nonzero, and
+`∑_{k < m} wᵏ bₖ = O(wᵐ)`, then all the coefficients `bₖ` vanish. -/
+theorem eq_zero_of_isBigO_sum_pow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (hw : Tendsto w l (𝓝 0)) (hw₀ : ∃ᶠ i in l, w i ≠ 0) {m : ℕ} {b : ℕ → E}
+    (hb : (fun i ↦ ∑ k ∈ range m, w i ^ k • b k) =O[l] fun i ↦ w i ^ m) :
     ∀ k < m, b k = 0 := by
+  -- Restrict the filter to the indices with `w i ≠ 0`.
+  have := frequently_iff_neBot.1 hw₀
+  replace hw : Tendsto w (l ⊓ 𝓟 {i | w i ≠ 0}) (𝓝 0) := hw.mono_left inf_le_left
+  replace hb := hb.mono (inf_le_left (b := 𝓟 {i | w i ≠ 0}))
+  have hne : ∀ᶠ i in l ⊓ 𝓟 {i | w i ≠ 0}, w i ≠ 0 :=
+    mem_inf_of_right (mem_principal_self _)
+  clear hw₀
+  generalize l ⊓ 𝓟 {i | w i ≠ 0} = l' at *
   induction m generalizing b with
   | zero => exact fun k hk ↦ absurd hk (Nat.not_lt_zero k)
   | succ m ih =>
     -- The constant coefficient is the value at `0` of a continuous function tending to `0`.
     have hb0 : b 0 = 0 := by
       have hcont : Continuous fun h : 𝕜 ↦ ∑ k ∈ range (m + 1), h ^ k • b k := by fun_prop
-      have hpow : Tendsto (fun h : 𝕜 ↦ h ^ (m + 1)) (𝓝[≠] 0) (𝓝 0) := by
-        simpa using ((continuous_pow (m + 1)).tendsto (0 : 𝕜)).mono_left nhdsWithin_le_nhds
-      have := tendsto_nhds_unique ((hcont.tendsto 0).mono_left nhdsWithin_le_nhds)
-        (hb.trans_tendsto hpow)
+      have hpow : Tendsto (fun i ↦ w i ^ (m + 1)) l' (𝓝 0) := by
+        simpa using hw.pow (m + 1)
+      have := tendsto_nhds_unique ((hcont.tendsto 0).comp hw) (hb.trans_tendsto hpow)
       simpa [sum_range_succ'] using this
-    -- Dividing by `h` lowers the order of the remaining coefficients by one.
+    -- Dividing by `w` lowers the order of the remaining coefficients by one.
     have hshift (h : 𝕜) :
         ∑ k ∈ range (m + 1), h ^ k • b k = h • ∑ k ∈ range m, h ^ k • b (k + 1) := by
       simp [sum_range_succ', hb0, smul_sum, pow_succ', mul_smul]
-    have htail : (fun h : 𝕜 ↦ ∑ k ∈ range m, h ^ k • b (k + 1)) =O[𝓝[≠] 0] fun h ↦ h ^ m := by
-      refine ((isBigO_refl (fun h : 𝕜 ↦ h⁻¹) (𝓝[≠] 0)).smul hb).congr' ?_ ?_ <;>
-        filter_upwards [self_mem_nhdsWithin] with h (hh : h ≠ 0)
-      · rw [hshift, smul_smul, inv_mul_cancel₀ hh, one_smul]
-      · rw [smul_eq_mul, pow_succ', ← mul_assoc, inv_mul_cancel₀ hh, one_mul]
+    have htail : (fun i ↦ ∑ k ∈ range m, w i ^ k • b (k + 1)) =O[l'] fun i ↦ w i ^ m := by
+      refine ((isBigO_refl (fun i ↦ (w i)⁻¹) l').smul hb).congr' ?_ ?_ <;>
+        filter_upwards [hne] with i hi
+      · rw [hshift, smul_smul, inv_mul_cancel₀ hi, one_smul]
+      · rw [smul_eq_mul, pow_succ', ← mul_assoc, inv_mul_cancel₀ hi, one_mul]
     rintro (_ | k) hk
     · exact hb0
     · exact ih htail k (Nat.succ_lt_succ_iff.1 hk)
 
 end TauCeti
+
+/-- Converse of `Polynomial.isBigO_eval_of_X_pow_dvd`: if `w → 0`, `w` is frequently nonzero, and
+`p (w) = O(w ^ N)`, then `X ^ N` divides `p`. -/
+theorem Polynomial.X_pow_dvd_of_isBigO_eval (hw : Tendsto w l (𝓝 0)) (hw₀ : ∃ᶠ i in l, w i ≠ 0)
+    {N : ℕ} {p : 𝕜[X]} (hp : (fun i ↦ p.eval (w i)) =O[l] fun i ↦ w i ^ N) : X ^ N ∣ p := by
+  refine X_pow_dvd_iff.2 (TauCeti.eq_zero_of_isBigO_sum_pow_smul hw hw₀ ?_)
+  refine (hp.sub (isBigO_eval_sub_eval_trunc_coe hw N p)).congr_left fun i ↦ ?_
+  rw [sub_sub_cancel, PowerSeries.eval_trunc]
+  exact sum_congr rfl fun k _ ↦ by rw [Polynomial.coeff_coe, smul_eq_mul, mul_comm]
