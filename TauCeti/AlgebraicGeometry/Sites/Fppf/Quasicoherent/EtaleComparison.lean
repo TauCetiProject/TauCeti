@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.EtaleComparison
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Quasicoherent
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.Basic
 
-import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
+import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.SourceTopology
 import TauCeti.CategoryTheory.Sites.SheafCohomology.HigherDirectImage.Vanishing
 
 /-!
@@ -79,18 +79,14 @@ theorem isZero_sheafHigherDirectImage_aX_fppfSheaf_succ (F : S.Modules) [F.IsQua
     (smallEtaleTopology S) (fppfTopology.over S)
     (uliftFreeYonedaSheafSections.{u + 1} (fppfTopology.over S))
   intro U x
-  let R : Sieve U := Sieve.generate (fun {V} (_ : V ⟶ U) ↦ IsAffine V.left)
-  refine ⟨R, (mem_smallEtaleTopology_iff R).2 fun z ↦ ?_, ?_⟩
-  · obtain ⟨V, k, y, hV, -, hy⟩ := (mem_smallEtaleTopology_iff_isAffine (⊤ : Sieve U)).1
-      ((smallEtaleTopology S).top_mem U) z
-    exact ⟨V, k, y, ⟨V, 𝟙 V, k, hV, Category.id_comp _⟩, hy⟩
-  · rintro V f ⟨W, g, k, hW, rfl⟩
-    have : IsAffine ((Etale.forget S).obj W).left := hW
-    have hz : (Abelian.Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{u + 1}
-        (fppfTopology.over S)).map ((Etale.forget S).map k))).comp x (zero_add _) = 0 :=
-      (subsingleton_fppfCohomology_fppfSheaf_succ_of_isAffine q F _).elim _ _
-    rw [Functor.map_comp, Functor.map_comp, ← Abelian.Ext.mk₀_comp_mk₀_assoc, hz,
-      Abelian.Ext.comp_zero]
+  refine ⟨Sieve.coverByImage S.affineEtaleSource.ι U,
+    S.affineEtaleSource.ι.is_cover_of_isCoverDense (smallEtaleTopology S) U, ?_⟩
+  rintro V f ⟨⟨W, g, k, rfl⟩⟩
+  have : IsAffine ((Etale.forget S).obj (S.affineEtaleSource.ι.obj W)).left := W.property
+  rw [← fppfCohomology.restrict_apply, Functor.map_comp, fppfCohomology.restrict_comp]
+  have hz : fppfCohomology.restrict (fppfSheaf F) ((Etale.forget S).map k) (q + 1) x = 0 :=
+    (subsingleton_fppfCohomology_fppfSheaf_succ_of_isAffine q F _).elim _ _
+  rw [hz, map_zero]
 
 /-- The Leray edge map for `a_S`, with coefficients in the fppf sheaf of a quasi-coherent
 module, is bijective in every degree. Both sheaf categories use coefficients in universe
