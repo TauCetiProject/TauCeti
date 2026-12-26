@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Homology.ModuleCat.QuotSMulTop
 public import TauCeti.RingTheory.Almost.BasicSetup
 import TauCeti.RingTheory.Almost.SerreClass
-import TauCeti.RingTheory.AdicCompletion.Surjective
+import TauCeti.RingTheory.AdicCompletion.Finite
 
 /-!
 # Almost exactness and reduction modulo an element
