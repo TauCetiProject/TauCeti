@@ -97,8 +97,9 @@ theorem _root_.Polynomial.eventually_aeval_ne_zero {k : Type*} [CommSemiring k] 
     [FaithfulSMul k 𝕜] {P : k[X]} (hP : P ≠ 0) (a : 𝕜) : ∀ᶠ z in 𝓝[≠] a, aeval z P ≠ 0 := by
   have hP' : P.map (algebraMap k 𝕜) ≠ 0 :=
     (Polynomial.map_ne_zero_iff (FaithfulSMul.algebraMap_injective k 𝕜)).2 hP
-  filter_upwards [nhdsNE_le_cofinite a (finite_setOfPred_isRoot hP').compl_mem_cofinite] with z hz
-  simpa [IsRoot] using hz
+  filter_upwards [(eventually_eval_ne_zero_cofinite hP').filter_mono (nhdsNE_le_cofinite a)]
+    with z hz
+  rwa [eval_map_algebraMap] at hz
 
 namespace meromorphicGerms
 
@@ -112,6 +113,17 @@ noncomputable def ofPolynomial (a : 𝕜) : k[X] →+* meromorphicGerms 𝕜 a :
 
 variable {k}
 
+/-- The germ of a constant polynomial is the germ of the constant. -/
+@[simp]
+theorem ofPolynomial_C (a : 𝕜) (c : k) :
+    ofPolynomial k a (C c) = algebraMap 𝕜 _ (algebraMap k 𝕜 c) := by
+  simp [ofPolynomial]
+
+/-- The germ of the variable is the germ of the identity function. -/
+@[simp]
+theorem ofPolynomial_X (a : 𝕜) : ofPolynomial k a X = mk id (.id a) := by
+  simp [ofPolynomial]
+
 /-- The germ of a polynomial is represented by its evaluation function. -/
 theorem ofPolynomial_eq_mk (a : 𝕜) (P : k[X]) :
     ofPolynomial k a P = mk (fun z ↦ aeval z P)
@@ -121,14 +133,8 @@ theorem ofPolynomial_eq_mk (a : 𝕜) (P : k[X]) :
     rw [map_add, hP, hQ, ← mk_add, mk_eq_mk_iff]
     exact .of_forall fun z ↦ by simp
   | monomial n c =>
-    have hpow (n : ℕ) : mk id (.id a) ^ n = mk (fun z ↦ z ^ n) ((MeromorphicAt.id a).pow n) := by
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        rw [pow_succ, ih, ← mk_mul, mk_eq_mk_iff]
-        exact .of_forall fun z ↦ by simp [pow_succ]
-    simp only [ofPolynomial, coe_eval₂RingHom, eval₂_monomial, RingHom.comp_apply, hpow,
-      ← mk_const, ← mk_mul, mk_eq_mk_iff]
+    rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, ofPolynomial_C, ofPolynomial_X,
+      ← zpow_natCast, ← mk_zpow, ← mk_const, ← mk_mul, mk_eq_mk_iff]
     exact .of_forall fun z ↦ by simp
 
 /-- The underlying punctured germ of a polynomial is that of its evaluation function. -/

@@ -94,20 +94,6 @@ theorem coe_mem_integralHolonomicSeries_iff {P : ℚ[X]} :
   rw [mem_integralHolonomicSeries, ← Polynomial.polynomial_map_coe]
   exact and_iff_right (isHolonomicOn_polynomial _)
 
-/-- If `χ` has integral coefficients, then `H(U, χ, ℤ)` contains the polynomials over `ℤ`. So it is
-an algebra over `ℤ[X]`. -/
-theorem algebraMap_polynomial_mem_integralHolonomicSeries (h : IntegralSeries ℤ χ) (P : ℤ[X]) :
-    algebraMap ℤ[X] ℚ⟦X⟧ P ∈ integralHolonomicSeries U hχ := by
-  have hX : (X : ℚ⟦X⟧) ∈ integralHolonomicSeries U hχ := by
-    rw [← Polynomial.coe_X, coe_mem_integralHolonomicSeries_iff, Polynomial.coe_X, subst_X hχ]
-    exact h
-  induction P using Polynomial.induction_on' with
-  | add P Q hP hQ => rw [_root_.map_add]; exact add_mem hP hQ
-  | monomial n a =>
-    rw [← Polynomial.C_mul_X_pow_eq_monomial, _root_.map_mul, _root_.map_pow]
-    refine mul_mem ?_ (pow_mem (by simpa [algebraMap_apply'] using hX) n)
-    simp
-
 /-- The expansion at the origin of a rational function `p` without a pole there belongs to
 `H(U, χ, ℤ)` as soon as `p ∘ χ` has integral coefficients. The function `p` may have poles
 in `U`. -/
@@ -132,13 +118,23 @@ theorem mem_integralHolonomicSeries_of_coe_eq {p : ℚ⟮X⟯} (hp : (f : ℚ⸨
 coefficients, then `H(U, χ, ℤ)` contains `ℤ[p]`. So it is an algebra over `ℤ[p]`. -/
 theorem adjoin_le_integralHolonomicSeries {p : ℚ⟮X⟯} (hp : (f : ℚ⸨X⸩) = p)
     (h : IntegralSeries ℤ (f.subst χ)) :
-    (Algebra.adjoin ℤ {f}).toSubring ≤ integralHolonomicSeries U hχ := by
-  intro x hx
-  induction hx using Algebra.adjoin_induction with
-  | mem x hx => exact Set.mem_singleton_iff.1 hx ▸ mem_integralHolonomicSeries_of_coe_eq hp h
-  | algebraMap n => simp
-  | add x y _ _ hx hy => exact add_mem hx hy
-  | mul x y _ _ hx hy => exact mul_mem hx hy
+    (Algebra.adjoin ℤ {f}).toSubring ≤ integralHolonomicSeries U hχ :=
+  -- `subalgebraOfSubring` is stated for another, not reducibly equal, `ℤ`-algebra structure.
+  let S : Subalgebra ℤ ℚ⟦X⟧ :=
+    { integralHolonomicSeries U hχ with algebraMap_mem' := fun n ↦ by simp }
+  Algebra.adjoin_singleton_le (S := S) (mem_integralHolonomicSeries_of_coe_eq hp h)
+
+/-- If `χ` has integral coefficients, then `H(U, χ, ℤ)` contains the polynomials over `ℤ`. So it is
+an algebra over `ℤ[X]`. -/
+theorem algebraMap_polynomial_mem_integralHolonomicSeries (h : IntegralSeries ℤ χ) (P : ℤ[X]) :
+    algebraMap ℤ[X] ℚ⟦X⟧ P ∈ integralHolonomicSeries U hχ := by
+  have hX : algebraMap ℤ[X] ℚ⟦X⟧ Polynomial.X = X := by simp [algebraMap_apply']
+  have hP : algebraMap ℤ[X] ℚ⟦X⟧ P = Polynomial.aeval X P := by
+    rw [← hX, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_X_left_apply]
+  rw [hP]
+  exact adjoin_le_integralHolonomicSeries (f := X) (p := RatFunc.X)
+    (by rw [coe_X, RatFunc.coe_X]) (by rwa [subst_X hχ])
+    (Subalgebra.mem_toSubring.2 (Polynomial.aeval_mem_adjoin_singleton ℤ X))
 
 /-- The geometric series `1 / (1 - X)` belongs to `H(ℂ, t, ℤ)`, although `1` is a pole. -/
 example : (mk 1 : ℚ⟦X⟧) ∈ integralHolonomicSeries Set.univ (HasSubst.X' : HasSubst (X : ℚ⟦X⟧)) := by

@@ -20,7 +20,7 @@ to all the coefficients. Hence `f` is D-finite over `k` if and only if it is D-f
 (`PowerSeries.isDFinite_map_algebraMap_iff`).
 
 It matters that the coefficients of `f` lie in `k`. The series `exp(√2 X)` satisfies an equation of
-order one over `ℚ(√2)`, but none over `ℚ`.
+order one over `ℚ(√2)`, but none of order one over `ℚ`.
 
 ## References
 
@@ -38,21 +38,15 @@ section Equation
 
 variable {k L : Type*} [CommRing k] [CommRing L] [Algebra k L]
 
-/-- Apply a linear functional to each coefficient of a polynomial. -/
-private noncomputable def mapFunctional (l : L →ₗ[k] k) (P : L[X]) : k[X] :=
-  AddMonoidAlgebra.ofCoeff (P.coeff.mapRange l l.map_zero)
-
-private theorem coeff_mapFunctional (l : L →ₗ[k] k) (P : L[X]) (j : ℕ) :
-    (mapFunctional l P).coeff j = l (P.coeff j) := by
-  rw [mapFunctional, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.mapRange_apply]
-
-/-- Applying a linear functional to the coefficients commutes with multiplication by series over
-the smaller field. -/
-private theorem coeff_mapFunctional_smul (l : L →ₗ[k] k) (P : L[X]) (g : k⟦X⟧) (N : ℕ) :
-    coeff N (mapFunctional l P • g) = l (coeff N (P • map (algebraMap k L) g)) := by
+/-- Applying a linear functional to the coefficients of a polynomial commutes with multiplication by
+series over the smaller ring. -/
+private theorem coeff_map_smul (l : L →ₗ[k] k) (P : L[X]) (g : k⟦X⟧) (N : ℕ) :
+    coeff N (AddMonoidAlgebra.map (l : L →+ k) P • g) =
+      l (coeff N (P • map (algebraMap k L) g)) := by
   simp only [Algebra.smul_def, algebraMap_apply', coeff_mul, map_sum]
   refine Finset.sum_congr rfl fun ij _ ↦ ?_
-  simp only [coeff_map, Polynomial.coeff_coe, coeff_mapFunctional, Algebra.algebraMap_self_apply]
+  simp only [coeff_map, Polynomial.coeff_coe, AddMonoidAlgebra.coeff_map, Finsupp.mapRange_apply,
+    AddMonoidHom.coe_ofClass, Algebra.algebraMap_self_apply]
   rw [mul_comm (P.coeff _), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
 
 /-- **Coefficient descent.** If a power series over `k` satisfies a linear differential equation of
@@ -67,17 +61,17 @@ theorem exists_equation_of_equation_map [Module.Projective k L] {f : k⟦X⟧} {
   -- Choose a functional that does not kill the leading coefficient of `pₙ`.
   obtain ⟨l, hl⟩ :=
     Module.Projective.exists_dual_ne_zero k (Polynomial.leadingCoeff_ne_zero.2 hp)
-  refine ⟨fun i ↦ mapFunctional l (p i), fun h ↦ hl ?_, fun i ↦ ?_, ?_⟩
-  · simpa [coeff_mapFunctional] using congrArg (fun P : k[X] ↦ P.coeff (p (Fin.last n)).natDegree) h
+  refine ⟨fun i ↦ AddMonoidAlgebra.map (l : L →+ k) (p i), fun h ↦ hl ?_, fun i ↦ ?_, ?_⟩
+  · simpa using congrArg (fun P : k[X] ↦ P.coeff (p (Fin.last n)).natDegree) h
   · refine Polynomial.degree_le_iff_coeff_zero _ _ |>.2 fun m hm ↦ ?_
-    rw [coeff_mapFunctional, Polynomial.coeff_eq_zero_of_degree_lt hm, map_zero]
+    simp [Polynomial.coeff_eq_zero_of_degree_lt hm]
   · ext N
     have hiter (i : ℕ) : (d⁄dX)^[i] (map (algebraMap k L) f) =
         map (algebraMap k L) ((d⁄dX)^[i] f) :=
       ((Function.Semiconj.iterate_right (f := map (algebraMap k L)) (ga := d⁄dX) (gb := d⁄dX)
         (fun g ↦ (derivative_map g _).symm) i) f).symm
     simp only [hiter] at hpf
-    simp only [map_sum, coeff_mapFunctional_smul, map_zero]
+    simp only [map_sum, coeff_map_smul, map_zero]
     rw [← map_sum, ← map_sum, hpf, map_zero, map_zero]
 
 end Equation

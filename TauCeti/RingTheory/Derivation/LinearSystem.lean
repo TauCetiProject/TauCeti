@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Derivation.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
+import TauCeti.RingTheory.Derivation.Matrix.Connection
 
 /-!
 # Linear differential systems and the scalar equations of their linear forms
@@ -28,9 +30,9 @@ solution matrices solve the direct sum and the tensor product of the two systems
 direction, every linear form in the solutions of a system satisfies a scalar equation over `A`, and
 if the system has an invertible matrix of solutions in a differential field, then this scalar
 equation has as many independent solutions there as its order
-(`Derivation.exists_equation_of_isSystemSolution`). The equation is the same for all the rings
-`B`. So a property such as "all solutions are meromorphic at a given point" passes from two
-equations to an equation satisfied by the sum, or by the product, of two of their solutions.
+(`Derivation.exists_equation_linearForm`). The equation is the same for all the rings `B`. So a
+property such as "all solutions are meromorphic at a given point" passes from two equations to an
+equation satisfied by the sum, or by the product, of two of their solutions.
 
 When `q` is invertible, a solution is a vector killed by the connection operator
 `Derivation.matrixConnection` of `-q⁻¹ M`. For a unit upper Hessenberg matrix the last coordinate
@@ -41,15 +43,16 @@ for arbitrary matrices and linear forms, and for rings `B`, such as rings of pow
 ## Main definitions
 
 * `Derivation.IsSystemSolution D φ q M Y`: the matrix `Y` over `B` solves `q Y' = M Y`.
-* `Derivation.equationMatrix p`: the matrix of the system attached to a scalar equation.
+* `Derivation.equationCompanion p`: the matrix of the system attached to a scalar equation, which is
+  its companion matrix multiplied by the leading coefficient.
 
 ## Main results
 
 * `Derivation.IsSystemSolution.fromRows`, `Derivation.IsSystemSolution.fromBlocks`,
   `Derivation.IsSystemSolution.kronecker`: direct sums and tensor products of systems.
-* `Derivation.isSystemSolution_equationMatrix`: the successive derivatives of solutions of a scalar
-  equation solve its system.
-* `Derivation.exists_equation_of_isSystemSolution`: the scalar equation of a linear form.
+* `Derivation.isSystemSolution_equationCompanion`: the successive derivatives of solutions of a
+  scalar equation solve its system.
+* `Derivation.exists_equation_linearForm`: the scalar equation of a linear form.
 
 ## References
 
@@ -78,14 +81,14 @@ def IsSystemSolution (D : Derivation S B B) (φ : A →+* B) (q : A) (M : Matrix
   φ q • Y.map D = M.map φ * Y
 
 /-- Being a solution of a linear system, as an equation of matrices. -/
-theorem isSystemSolution_iff_smul_map_eq {M : Matrix ι ι A} {Y : Matrix ι τ B} :
+theorem isSystemSolution_def {M : Matrix ι ι A} {Y : Matrix ι τ B} :
     IsSystemSolution D φ q M Y ↔ φ q • Y.map D = M.map φ * Y :=
   Iff.rfl
 
 /-- Being a solution of a linear system, entry by entry. -/
 theorem isSystemSolution_iff {M : Matrix ι ι A} {Y : Matrix ι τ B} :
     IsSystemSolution D φ q M Y ↔ ∀ i t, φ q * D (Y i t) = ∑ j, φ (M i j) * Y j t := by
-  simp [isSystemSolution_iff_smul_map_eq, ← Matrix.ext_iff, Matrix.mul_apply]
+  simp [isSystemSolution_def, ← Matrix.ext_iff, Matrix.mul_apply]
 
 /-- Multiplying both sides of a system by an element of `A` preserves its solutions. -/
 theorem IsSystemSolution.smul {M : Matrix ι ι A} {Y : Matrix ι τ B}
@@ -118,7 +121,7 @@ theorem IsSystemSolution.kronecker [DecidableEq ι] [DecidableEq κ] {Y : Matrix
       M.map φ ⊗ₖ (1 : Matrix κ κ B) + (1 : Matrix ι ι B) ⊗ₖ N.map φ := by
     ext ⟨i, j⟩ ⟨i', j'⟩
     simp [Matrix.one_apply, apply_ite φ]
-  rw [isSystemSolution_iff_smul_map_eq] at hY hZ ⊢
+  rw [isSystemSolution_def] at hY hZ ⊢
   rw [hsplit, Matrix.add_mul, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, ← hY, ← hZ,
     Matrix.one_mul, Matrix.one_mul]
   ext ⟨i, j⟩ ⟨t, s⟩
@@ -134,25 +137,26 @@ section Equation
 variable {A B S τ : Type*} [CommRing A] [CommRing B] [CommSemiring S] [Algebra S B] {n : ℕ}
 
 /-- The matrix `M` of the system `pₙ Y' = M Y` satisfied by the vectors `(y, y', …, y⁽ⁿ⁻¹⁾)` for
-the solutions `y` of the scalar equation `∑ j ≤ n, pⱼ y⁽ʲ⁾ = 0`. -/
-def equationMatrix (p : Fin (n + 1) → A) : Matrix (Fin n) (Fin n) A :=
+the solutions `y` of the scalar equation `∑ j ≤ n, pⱼ y⁽ʲ⁾ = 0`. It is `pₙ` times the companion
+matrix of the monic equation: `pₙ` on the superdiagonal and last row `-p₀, …, -pₙ₋₁`. -/
+def equationCompanion (p : Fin (n + 1) → A) : Matrix (Fin n) (Fin n) A :=
   Matrix.of fun i j ↦ if i.val + 1 = n then -p j.castSucc
     else if j.val = i.val + 1 then p (Fin.last n) else 0
 
 /-- The entries of the matrix of a scalar equation. -/
-theorem equationMatrix_apply (p : Fin (n + 1) → A) (i j : Fin n) :
-    equationMatrix p i j = if i.val + 1 = n then -p j.castSucc
+theorem equationCompanion_apply (p : Fin (n + 1) → A) (i j : Fin n) :
+    equationCompanion p i j = if i.val + 1 = n then -p j.castSucc
       else if j.val = i.val + 1 then p (Fin.last n) else 0 :=
   (rfl)
 
 /-- The successive derivatives of solutions of a scalar equation solve its system. -/
-theorem isSystemSolution_equationMatrix {D : Derivation S B B} {φ : A →+* B}
+theorem isSystemSolution_equationCompanion {D : Derivation S B B} {φ : A →+* B}
     {p : Fin (n + 1) → A} {y : τ → B} (hy : ∀ t, ∑ j, φ (p j) * D^[j] (y t) = 0) :
-    IsSystemSolution D φ (p (Fin.last n)) (equationMatrix p)
+    IsSystemSolution D φ (p (Fin.last n)) (equationCompanion p)
       (Matrix.of fun (i : Fin n) t ↦ D^[i] (y t)) := by
   rw [isSystemSolution_iff]
   intro i t
-  simp only [Matrix.of_apply, ← Function.iterate_succ_apply', equationMatrix_apply]
+  simp only [Matrix.of_apply, ← Function.iterate_succ_apply', equationCompanion_apply]
   by_cases hi : i.val + 1 = n
   · have h := hy t
     rw [Fin.sum_univ_castSucc] at h
@@ -170,37 +174,8 @@ end Equation
 
 section Elimination
 
-/-- A sequence of vectors in a finite free module over a domain satisfies a linear relation with
-nonzero last coefficient, of which all but the last member are linearly independent. -/
-private theorem exists_relation {A ι : Type*} [CommRing A] [IsDomain A] [Finite ι]
-    (r : ℕ → ι → A) :
-    ∃ (m : ℕ) (a : Fin (m + 1) → A), a (Fin.last m) ≠ 0 ∧ ∑ i, a i • r i = 0 ∧
-      LinearIndependent A fun i : Fin m ↦ r i := by
-  classical
-  have := Fintype.ofFinite ι
-  have hex : ∃ m, ¬LinearIndependent A fun i : Fin (m + 1) ↦ r i := by
-    refine ⟨Fintype.card ι, fun h ↦ ?_⟩
-    have := h.fintype_card_le_finrank
-    simp at this
-  have hli : LinearIndependent A fun i : Fin (Nat.find hex) ↦ r i := by
-    rcases hm : Nat.find hex with _ | m
-    · exact linearIndependent_empty_type
-    · exact not_not.1 (Nat.find_min hex (m := m) (by omega))
-  obtain ⟨a, ha, i, hi⟩ := Fintype.not_linearIndependent_iff.1 (Nat.find_spec hex)
-  refine ⟨_, a, fun hlast ↦ hi ?_, ha, hli⟩
-  rw [Fin.sum_univ_castSucc, hlast, zero_smul, add_zero] at ha
-  have h0 := Fintype.linearIndependent_iff.1 hli _ ha
-  induction i using Fin.lastCases with
-  | last => exact hlast
-  | cast i => exact h0 i
-
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] (δ : Derivation R A A)
   {ι : Type*} [Fintype ι]
-
-/-- The row vectors `cₖ` with `(q D)ᵏ (c · y) = cₖ · y` for every solution `y` of `q y' = M y`. -/
-private def rowIterate (q : A) (M : Matrix ι ι A) (c : ι → A) : ℕ → ι → A
-  | 0 => c
-  | k + 1 => fun i ↦ q * δ (rowIterate q M c k i) + ∑ j, rowIterate q M c k j * M j i
 
 /-- The coefficients of `∑ i, aᵢ (q D)ⁱ` as an operator `∑ j, pⱼ Dʲ`. -/
 private def clearedCoeff (q : A) {m : ℕ} (a : Fin (m + 1) → A) (j : Fin (m + 1)) : A :=
@@ -234,17 +209,18 @@ private theorem sum_clearedCoeff_mul (hD : ∀ a, D (φ a) = φ (δ a)) (q : A) 
 variable [DecidableEq ι]
 
 /-- If `b f = c · y` for a solution `y` of `q y' = M y`, then `b (q b D)ᵏ f` is the linear form in
-`y` with coefficients the `k`-th row vector of the system of `b⁻¹ y`. -/
+`y` whose coefficients are the `k`-th iterate at `c` of the connection operator of `q b δ` for the
+transpose of the matrix `b M - q δ(b)` of the system of `b⁻¹ y`. -/
 private theorem mul_iterate_eq (hD : ∀ a, D (φ a) = φ (δ a)) {q b : A} {M : Matrix ι ι A}
     {c : ι → A} {y : ι → B} (hy : ∀ i, φ q * D (y i) = ∑ j, φ (M i j) * y j) {f : B}
     (hf : φ b * f = ∑ i, φ (c i) * y i) (k : ℕ) :
     φ b * (φ (q * b) • D)^[k] f =
-      ∑ i, φ (rowIterate δ (q * b) (b • M - (q * δ b) • 1) c k i) * y i := by
+      ∑ i, φ ((((q * b) • δ).matrixConnection (b • M - (q * δ b) • 1)ᵀ)^[k] c i) * y i := by
   induction k with
-  | zero => simpa [rowIterate] using hf
+  | zero => simpa using hf
   | succ k ih =>
-    rw [Function.iterate_succ_apply']
-    set r := rowIterate δ (q * b) (b • M - (q * δ b) • 1) c k with hr
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', matrixConnection_eq]
+    set r := (((q * b) • δ).matrixConnection (b • M - (q * δ b) • 1)ᵀ)^[k] c
     generalize (φ (q * b) • D)^[k] f = x at ih ⊢
     have hd := congrArg (fun z ↦ φ q * D z) ih
     simp only [leibniz, map_sum, hD, smul_eq_mul, mul_add, Finset.sum_add_distrib,
@@ -256,8 +232,9 @@ private theorem mul_iterate_eq (hD : ∀ a, D (φ a) = φ (δ a)) {q b : A} {M :
         b * ∑ j, r j * M j i - q * δ b * r i := by
       simp [mul_sub, Finset.sum_sub_distrib, Matrix.one_apply, Finset.mul_sum, mul_left_comm,
         mul_comm (r i), mul_assoc]
-    simp only [rowIterate, ← hr, h2, smul_apply, smul_eq_mul, map_add, _root_.map_sub, map_mul,
-      map_sum, add_mul, sub_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    simp only [Pi.add_apply, Function.comp_apply, mulVec_transpose, vecMul, dotProduct, h2,
+      smul_apply, smul_eq_mul, map_add, _root_.map_sub, map_mul, map_sum, add_mul, sub_mul,
+      Finset.sum_add_distrib, Finset.sum_sub_distrib]
     have h3 : ∑ i, φ b * (∑ j, φ (r j) * φ (M j i)) * y i =
         φ b * ∑ i, (∑ j, φ (r j) * φ (M j i)) * y i := by
       rw [Finset.mul_sum]
@@ -316,12 +293,13 @@ private theorem exists_linearIndependent_values {E K : Type*} [Field E] [Field K
   obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le (α := Fin m) (by simpa using hcard)
   exact ⟨a ∘ e, hli.comp e e.injective⟩
 
-/-- A relation between the row vectors gives an equation for the linear form. -/
+/-- A relation between the iterates of `c` under the connection operator gives an equation for
+the linear form. -/
 private theorem sum_clearedCoeff_mul_eq_zero (hD : ∀ a, D (φ a) = φ (δ a)) {q b : A}
     {M : Matrix ι ι A} {c : ι → A} (hφb : φ b ∈ nonZeroDivisors B) {y : ι → B}
     (hy : ∀ i, φ q * D (y i) = ∑ j, φ (M i j) * y j) {f : B}
     (hf : φ b * f = ∑ i, φ (c i) * y i) {m : ℕ} {a : Fin (m + 1) → A}
-    (ha : ∑ i, a i • rowIterate δ (q * b) (b • M - (q * δ b) • 1) c i = 0) :
+    (ha : ∑ i, a i • (((q * b) • δ).matrixConnection (b • M - (q * δ b) • 1)ᵀ)^[i] c = 0) :
     ∑ j, φ (clearedCoeff δ (q * b) a j) * D^[j] f = 0 := by
   refine (mul_left_mem_nonZeroDivisors_eq_zero_iff hφb).1 ?_
   rw [sum_clearedCoeff_mul hD, Finset.mul_sum]
@@ -351,7 +329,7 @@ over `A`, with `pₘ ≠ 0`, such that
   `f` with `b f = c · y` for a solution `y` of the system;
 * in every differential field containing `A` in which the system has an invertible matrix of
   solutions, it has `m` solutions that are linearly independent over the constants. -/
-theorem exists_equation_of_isSystemSolution (δ : Derivation R A A) {q : A} (hq : q ≠ 0)
+theorem exists_equation_linearForm (δ : Derivation R A A) {q : A} (hq : q ≠ 0)
     (b : A) (M : Matrix ι ι A) (c : ι → A) :
     ∃ (m : ℕ) (p : Fin (m + 1) → A), p (Fin.last m) ≠ 0 ∧
       (∀ (B : Type uB) (S : Type uS) [CommRing B] [CommSemiring S] [Algebra S B]
@@ -370,7 +348,9 @@ theorem exists_equation_of_isSystemSolution (δ : Derivation R A A) {q : A} (hq 
       zero_notMem_nonZeroDivisors (map_zero φ ▸ h0)
     exact Subsingleton.elim _ _
   obtain ⟨m, a, ha, hrel, hli⟩ :=
-    exists_relation (rowIterate δ (q * b) (b • M - (q * δ b) • 1) c)
+    TauCeti.exists_sum_smul_eq_zero_and_linearIndependent (R := A)
+      (v := fun k ↦ (((q * b) • δ).matrixConnection (b • M - (q * δ b) • 1)ᵀ)^[k] c)
+      (Module.Finite.not_linearIndependent_of_infinite _)
   refine ⟨m, clearedCoeff δ (q * b) a, ?_, fun B S _ _ _ D φ hD hφb y hy f hf ↦ ?_,
     fun E K _ _ _ D φ hφ hD Y hY hdet ↦ ?_⟩
   · rw [clearedCoeff_last]

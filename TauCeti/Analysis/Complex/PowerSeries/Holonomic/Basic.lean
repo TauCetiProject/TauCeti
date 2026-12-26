@@ -19,8 +19,8 @@ Let `k` be a field of complex scalars, `K` a `k`-algebra and `U ⊆ ℂ`. A powe
 *holonomic on `U`* over `k` (`PowerSeries.IsHolonomicOn k U f`) if it satisfies some nonzero linear
 differential equation with coefficients in `k[X]` that has a full basis of meromorphic solutions at
 every point of `U`. Only the singular points in `U`, where the leading coefficient vanishes, impose
-a condition (`PowerSeries.isHolonomicOn_iff_of_aeval_eq_zero`). The other solutions of the equation
-may have poles, and different equations may be used for different series.
+a condition (`PowerSeries.isHolonomicOn_iff_forall_aeval_eq_zero_imp`). The other solutions of the
+equation may have poles, and different equations may be used for different series.
 
 These series form a `k`-algebra (`PowerSeries.holonomicSubalgebra`), which is closed under
 multiplication by any rational function without a pole at the origin, even one with poles in `U`
@@ -65,14 +65,14 @@ def IsHolonomicOn (f : K⟦X⟧) : Prop :=
     ∀ α ∈ U, HasMeromorphicSolutionBasisAt p α
 
 /-- Unfolding `IsHolonomicOn`. -/
-theorem isHolonomicOn_iff : IsHolonomicOn k U f ↔
+theorem isHolonomicOn_def : IsHolonomicOn k U f ↔
     ∃ (n : ℕ) (p : Fin (n + 1) → k[X]), p (Fin.last n) ≠ 0 ∧ ∑ i, p i • (d⁄dX)^[i] f = 0 ∧
       ∀ α ∈ U, HasMeromorphicSolutionBasisAt p α :=
   Iff.rfl
 
 /-- The condition of being holonomic on `U` only concerns the singular points in `U` of the
 differential equation, where its leading coefficient vanishes. -/
-theorem isHolonomicOn_iff_of_aeval_eq_zero : IsHolonomicOn k U f ↔
+theorem isHolonomicOn_iff_forall_aeval_eq_zero_imp : IsHolonomicOn k U f ↔
     ∃ (n : ℕ) (p : Fin (n + 1) → k[X]), p (Fin.last n) ≠ 0 ∧ ∑ i, p i • (d⁄dX)^[i] f = 0 ∧
       ∀ α ∈ U, Polynomial.aeval α (p (Fin.last n)) = 0 → HasMeromorphicSolutionBasisAt p α := by
   refine exists₂_congr fun n p ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
@@ -92,11 +92,11 @@ theorem IsHolonomicOn.mono (hf : IsHolonomicOn k U f) (h : V ⊆ U) : IsHolonomi
 /-- Being holonomic on the empty set is the same as being D-finite. -/
 @[simp]
 theorem isHolonomicOn_empty : IsHolonomicOn k ∅ f ↔ IsDFinite k f := by
-  simp [isHolonomicOn_iff, isDFinite_def]
+  simp [isHolonomicOn_def, isDFinite_def]
 
 /-- Polynomials are holonomic on every set. -/
 theorem isHolonomicOn_polynomial (P : K[X]) : IsHolonomicOn k U (P : K⟦X⟧) := by
-  refine isHolonomicOn_iff_of_aeval_eq_zero.2
+  refine isHolonomicOn_iff_forall_aeval_eq_zero_imp.2
     ⟨P.natDegree + 1, Pi.single (Fin.last _) 1, by simp, ?_, fun α _ h ↦ by simp at h⟩
   rw [Finset.sum_eq_single (Fin.last _) (fun i _ hi ↦ by simp [hi]) (by simp)]
   simp [iterate_derivative_coe, Polynomial.iterate_derivative_eq_zero (Nat.lt_succ_self _),
@@ -114,7 +114,7 @@ theorem IsHolonomicOn.of_isSystemSolution {ι : Type*} [Fintype ι] [DecidableEq
     (hU : ∀ α ∈ U, ∃ Y : Matrix ι ι (meromorphicGerms ℂ α),
       Derivation.IsSystemSolution derivation (ofPolynomial k α) q M Y ∧ IsUnit Y.det)
     {c : ι → k[X]} (hf : b • f = ∑ i, c i • y i ()) : IsHolonomicOn k U f := by
-  obtain ⟨n, p, hp, h₁, h₂⟩ := Derivation.exists_equation_of_isSystemSolution
+  obtain ⟨n, p, hp, h₁, h₂⟩ := Derivation.exists_equation_linearForm
     (Polynomial.mkDerivation k (1 : k[X])) hq b M c
   refine ⟨n, p, hp, ?_, fun α hα ↦ ?_⟩
   · simp only [Algebra.smul_def] at hf ⊢
@@ -126,7 +126,7 @@ theorem IsHolonomicOn.of_isSystemSolution {ι : Type*} [Fintype ι] [DecidableEq
         rwa [mul_comm, ← Algebra.smul_def, smul_eq_zero_iff_right hb] at hx
     exact h₁ K⟦X⟧ K d⁄dX _ hD hreg hy hf
   · obtain ⟨Y, hY, hdet⟩ := hU α hα
-    refine hasMeromorphicSolutionBasisAt_iff_germ.2 <|
+    refine hasMeromorphicSolutionBasisAt_def.2 <|
       h₂ _ ℂ derivation (ofPolynomial k α) (ofPolynomial_injective α) (fun a ↦ ?_) hY hdet
     rw [Polynomial.mkDerivation_one_eq_derivative, derivation_ofPolynomial]
 
@@ -139,15 +139,15 @@ theorem IsHolonomicOn.exists_isSystemSolution (hf : IsHolonomicOn k U f) :
       q • f = ∑ i, c i • y i () ∧ ∀ α ∈ U, ∃ Y : Matrix (Fin n) (Fin n) (meromorphicGerms ℂ α),
         Derivation.IsSystemSolution derivation (ofPolynomial k α) q M Y ∧ IsUnit Y.det := by
   obtain ⟨n, p, hp, hpf, hU⟩ := hf
-  refine ⟨n, p (Fin.last n), Derivation.equationMatrix p,
+  refine ⟨n, p (Fin.last n), Derivation.equationCompanion p,
     fun i ↦ if i.val = 0 then p (Fin.last n) else 0, _, hp,
-    Derivation.isSystemSolution_equationMatrix (y := fun _ ↦ f)
+    Derivation.isSystemSolution_equationCompanion (y := fun _ ↦ f)
       fun _ ↦ by simpa only [Algebra.smul_def] using hpf, ?_, fun α hα ↦ ?_⟩
   · cases n with
     | zero => simpa using hpf
     | succ n => simp
-  · obtain ⟨y, hy, hsol⟩ := hasMeromorphicSolutionBasisAt_iff_germ.1 (hU α hα)
-    refine ⟨_, Derivation.isSystemSolution_equationMatrix hsol, isUnit_iff_ne_zero.2 ?_⟩
+  · obtain ⟨y, hy, hsol⟩ := hasMeromorphicSolutionBasisAt_def.1 (hU α hα)
+    refine ⟨_, Derivation.isSystemSolution_equationCompanion hsol, isUnit_iff_ne_zero.2 ?_⟩
     simpa [Derivation.wronskian_def] using
       Derivation.wronskian_ne_zero_of_linearIndependent _ (fun _ ↦ derivation_eq_zero_iff.1) hy
 

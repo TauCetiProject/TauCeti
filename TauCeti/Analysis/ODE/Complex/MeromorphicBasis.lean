@@ -61,7 +61,7 @@ def HasMeromorphicSolutionBasisAt (p : Fin (n + 1) → k[X]) (α : ℂ) : Prop :
 
 /-- Unfolding `HasMeromorphicSolutionBasisAt`: there are `n` linearly independent solutions in the
 field of germs of functions meromorphic at `α`. -/
-theorem hasMeromorphicSolutionBasisAt_iff_germ :
+theorem hasMeromorphicSolutionBasisAt_def :
     HasMeromorphicSolutionBasisAt p α ↔ ∃ y : Fin n → meromorphicGerms ℂ α, LinearIndependent ℂ y ∧
       ∀ j, ∑ i, ofPolynomial k α (p i) * derivation^[i] (y j) = 0 :=
   Iff.rfl
@@ -78,7 +78,7 @@ theorem sum_ofPolynomial_mul_iterate_derivation_mk_eq_zero_iff {f : ℂ → ℂ}
     iteratedDeriv_eq_iterate (f := f) ▸ hf.iterated_deriv
   simp only [ofPolynomial_eq_mk, iterate_derivation_mk, ← mk_mul]
   rw [← mk_sum _ fun i ↦ (hP (p i)).mul (hd i), ← mk_zero, mk_eq_mk_iff]
-  rfl
+  simp only [EventuallyEq, Pi.mul_apply]
 
 /-- The equation has a full meromorphic solution basis at `α` exactly when there are `n` functions
 meromorphic at `α`, with linearly independent germs, that satisfy it on a punctured neighbourhood
@@ -91,7 +91,7 @@ theorem hasMeromorphicSolutionBasisAt_iff :
       ∑ j, c j • mk (f j) (hf j) = 0 ↔ ∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0 := by
     simp only [← mk_smul]
     rw [← mk_sum _ fun j ↦ (hf j).const_smul (c j), ← mk_zero, mk_eq_mk_iff]
-    rfl
+    simp only [EventuallyEq, Pi.smul_apply, smul_eq_mul]
   constructor
   · rintro ⟨y, hy, hsol⟩
     choose f hf hfy using fun j ↦ exists_mk (y j)
@@ -115,15 +115,8 @@ private theorem isSolution_monicEquation_iff {hn : 0 < n} {U : Opens ℂ}
       ∀ z ∈ U, ∑ i, aeval z (p i) * iteratedDeriv i f z = 0 :=
   LinearEquation.isSolution_ofLeadingNeZero_iff _ _ _ _ _
 
-private theorem extend_sum_smul {U : Opens ℂ} {E : LinearEquation U n} (c : Fin n → ℂ)
-    (s : Fin n → E.solutionSpace) {z : ℂ} (hz : z ∈ U) :
-    HolomorphicFunctions.extend (∑ j, c j • s j : E.solutionSpace).val z =
-      ∑ j, c j * HolomorphicFunctions.extend (s j).val z := by
-  simp only [HolomorphicFunctions.extend_apply _ ⟨z, hz⟩]
-  simp [AddSubmonoidClass.coe_finsetSum]
-
 /-- **Ordinary points.** Where the leading coefficient does not vanish, the equation has a full
-basis of solutions, which are even analytic. -/
+basis of meromorphic solutions. -/
 theorem hasMeromorphicSolutionBasisAt_of_aeval_ne_zero (h : aeval α (p (Fin.last n)) ≠ 0) :
     HasMeromorphicSolutionBasisAt p α := by
   rcases n.eq_zero_or_pos with rfl | hn
@@ -147,8 +140,8 @@ theorem hasMeromorphicSolutionBasisAt_of_aeval_ne_zero (h : aeval α (p (Fin.las
     refine (ContinuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
       (HolomorphicFunctions.analyticOnNhd_extend subset_rfl _ α hα).continuousAt
       continuousAt_const).1 ?_
-    filter_upwards [hc, nhdsWithin_le_nhds (U.isOpen.mem_nhds hα)] with z hz hzU
-    exact (extend_sum_smul c b hzU).trans hz
+    filter_upwards [hc] with z hz
+    exact Eq.trans (by simp [AddSubmonoidClass.coe_finsetSum]) hz
   · filter_upwards [nhdsWithin_le_nhds (U.isOpen.mem_nhds hα)] with z hz using (hb j).2 z hz
 
 /-- **Independent solutions span.** Suppose that `f₁, …, fₙ` are solutions, analytic on a punctured
@@ -172,21 +165,19 @@ theorem exists_eventuallyEq_sum_of_eventually_analyticAt [FaithfulSMul k ℂ]
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhdsWithin_iff.1 <| (hlead.and (hg.and (hgsol.and
     ((eventually_all.2 hf).and (eventually_all.2 hsol)))))
   let U : Opens ℂ := ⟨Metric.ball α r \ {α}, Metric.isOpen_ball.sdiff isClosed_singleton⟩
-  have hU : ∀ z ∈ U, _ := fun z hz ↦ hball hz
   have hUα : (U : Set ℂ) ∈ 𝓝[≠] α := sdiff_mem_nhdsWithin_compl (Metric.ball_mem_nhds α hr) _
   have hUc : IsPreconnected (U : Set ℂ) :=
     (isConnected_ball_sdiff_singleton (by simp) α hr).isPreconnected
-  let E := monicEquation hn p U fun z hz ↦ (hU z hz).1
+  choose! hleadU hgU hgsolU hfU hsolU using fun z (hz : z ∈ U) ↦ hball hz
+  let E := monicEquation hn p U hleadU
   have := E.finiteDimensional_solutionSpace_of_isPreconnected hUc
   have hfE (j : Fin n) : E.IsSolution (f j) := isSolution_monicEquation_iff.2
-    ⟨fun z hz ↦ (hU z hz).2.2.2.1 j, fun z hz ↦ (hU z hz).2.2.2.2 j⟩
-  have hgE : E.IsSolution g := isSolution_monicEquation_iff.2
-    ⟨fun z hz ↦ (hU z hz).2.1, fun z hz ↦ (hU z hz).2.2.1⟩
+    ⟨fun z hz ↦ hfU z hz j, fun z hz ↦ hsolU z hz j⟩
+  have hgE : E.IsSolution g := isSolution_monicEquation_iff.2 ⟨hgU, hgsolU⟩
   let s (j : Fin n) : E.solutionSpace := (hfE j).toSolutionSpace
   have hs (c : Fin n → ℂ) {z : ℂ} (hz : z ∈ U) :
       HolomorphicFunctions.extend (∑ j, c j • s j : E.solutionSpace).val z = ∑ j, c j * f j z := by
-    rw [extend_sum_smul c s hz]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [(hfE j).eqOn_extend_toSolutionSpace hz]
+    simp [AddSubmonoidClass.coe_finsetSum, s, (hfE _).eqOn_extend_toSolutionSpace hz]
   have hsli : LinearIndependent ℂ s := Fintype.linearIndependent_iff.2 fun c hc ↦ by
     refine congrFun (hli c ?_)
     filter_upwards [hUα] with z hz

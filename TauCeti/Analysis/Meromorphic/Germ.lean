@@ -128,12 +128,9 @@ theorem mk_mul {f g : 𝕜 → 𝕜} (hf : MeromorphicAt f a) (hg : MeromorphicA
 /-- The germ of a finite sum of meromorphic functions is the sum of their germs. -/
 theorem mk_sum {ι : Type*} (s : Finset ι) {f : ι → 𝕜 → 𝕜} (hf : ∀ i, MeromorphicAt (f i) a) :
     mk (fun z ↦ ∑ i ∈ s, f i z) (.fun_sum fun i _ ↦ hf i) = ∑ i ∈ s, mk (f i) (hf i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi, ← ih, ← mk_add, mk_eq_mk_iff]
-    exact .of_forall fun z ↦ Finset.sum_insert hi
+  apply Subtype.ext
+  rw [AddSubmonoidClass.coe_finsetSum, coe_mk, ← Finset.sum_fn]
+  simpa only [coe_mk, Germ.coe_coeRingHom] using map_sum (Germ.coeRingHom (𝓝[≠] a)) f s
 
 /-- The local coordinate germ vanishing at the centre. -/
 def coordinate (a : 𝕜) : meromorphicGerms 𝕜 a :=
