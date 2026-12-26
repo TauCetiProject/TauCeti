@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Integral.ExpDecay
+import TauCeti.Analysis.Analytic.ExponentialIntegral
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 
@@ -17,9 +17,12 @@ import TauCeti.MeasureTheory.Integral.Exp.Complex
 For `f : ℝ → ℂ`, this file studies the Laplace transform `G z = ∫ t in Ici 0, f t * exp (-z t)`
 and its truncations `G_T z = ∫ t in 0..T, f t * exp (-z t)`:
 
-* each truncation is entire (`differentiable_intervalIntegral_mul_cexp_neg_mul`), and, for `f`
-  bounded on `[0, ∞)`, the full transform is holomorphic on `0 < re z`
-  (`differentiableOn_integral_mul_cexp_neg_mul`);
+* each truncation is entire, also for `f` with values in a complex normed space
+  (`differentiable_intervalIntegral_cexp_neg_mul_smul`,
+  `differentiable_intervalIntegral_mul_cexp_neg_mul`), with the bound
+  `‖G_T z‖ ≤ exp (T * max 0 (-re z)) * ∫ t in 0..T, ‖f t‖` for `0 ≤ T`
+  (`norm_intervalIntegral_cexp_neg_mul_smul_le`), and, for `f` bounded on `[0, ∞)`, the full
+  transform is holomorphic on `0 < re z` (`differentiableOn_integral_mul_cexp_neg_mul`);
 * if `‖f‖ ≤ M` on `[0, ∞)`, the tail bound `‖G z - G_T z‖ ≤ M exp (-T re z) / re z` holds for
   `0 < re z` (`norm_integral_sub_intervalIntegral_mul_cexp_neg_mul_le`), and if `‖f‖ ≤ M` on
   `[0, T]`, then `‖G_T z‖ ≤ M exp (-T re z) / (-re z)` for `re z < 0`
@@ -35,7 +38,7 @@ These are the analytic inputs of Newman's contour argument for his Tauberian the
 
 public section
 
-open Filter MeasureTheory Set Metric
+open Filter MeasureTheory Set
 open scoped Topology Complex Interval
 
 namespace TauCeti
@@ -51,60 +54,59 @@ theorem aestronglyMeasurable_mul_cexp_neg_mul_iff {μ : Measure ℝ} (z : ℂ) :
   have := h.mul (g := fun t : ℝ ↦ cexp (z * t)) (by fun_prop : Continuous _).aestronglyMeasurable
   simpa [Pi.mul_def, mul_assoc, ← Complex.exp_add] using this
 
-/-- **Truncated Laplace transforms are entire.** The function
-`z ↦ ∫ t in a..b, f t * exp (-z t)` is complex differentiable everywhere. If `f` is not
+/-- **Truncated Laplace transforms are entire.** For `f` with values in a complex normed space, the
+function `z ↦ ∫ t in a..b, exp (-z t) • f t` is complex differentiable everywhere. If `f` is not
+interval integrable on `[a, b]`, it is identically `0`. -/
+theorem differentiable_intervalIntegral_cexp_neg_mul_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℝ → E} {a b : ℝ} :
+    Differentiable ℂ fun z : ℂ ↦ ∫ t in a..b, cexp (-z * t) • f t := by
+  by_cases hf : IntervalIntegrable f volume a b
+  swap
+  · have h0 : (fun z : ℂ ↦ ∫ t in a..b, cexp (-z * t) • f t) = fun _ ↦ 0 := funext fun z ↦
+      intervalIntegral.integral_undef ((intervalIntegrable_cexp_neg_mul_smul_iff z).not.mpr hf)
+    rw [h0]
+    exact differentiable_const _
+  have hc : HasCompactSupport ((Ι a b).indicator f) :=
+    .intro isCompact_uIcc fun t ht ↦ indicator_of_notMem (fun h ↦ ht (uIoc_subset_uIcc h)) f
+  have h := differentiable_integral_cexp_apply_smul_of_hasCompactSupport
+    (Φ := fun t : ℝ ↦ (-(t : ℂ)) • ContinuousLinearMap.id ℂ ℂ) (by fun_prop)
+    (hf.def'.integrable_indicator measurableSet_uIoc) hc
+  convert! h.const_smul (if a ≤ b then 1 else -1 : ℝ) using 1
+  ext z
+  rw [Pi.smul_apply, intervalIntegral.intervalIntegral_eq_integral_uIoc,
+    ← integral_indicator measurableSet_uIoc]
+  congr 1
+  refine integral_congr_ae (.of_forall fun t ↦ ?_)
+  simp [indicator_smul_apply, mul_comm z]
+
+/-- **Truncated Laplace transforms are entire**, for scalar functions and with the kernel on the
+right: `z ↦ ∫ t in a..b, f t * exp (-z t)` is complex differentiable everywhere. If `f` is not
 interval integrable on `[a, b]`, it is identically `0`. -/
 theorem differentiable_intervalIntegral_mul_cexp_neg_mul {a b : ℝ} :
     Differentiable ℂ fun z : ℂ ↦ ∫ t in a..b, f t * cexp (-z * t) := by
-  by_cases hf : IntervalIntegrable f volume a b
+  simpa only [smul_eq_mul, mul_comm (f _)] using
+    differentiable_intervalIntegral_cexp_neg_mul_smul (f := f)
+
+/-- For `0 ≤ T`, the norm of the truncated Laplace transform `∫ t in 0..T, exp (-z t) • f t` is at
+most `∫ t in 0..T, ‖f t‖` for `0 ≤ re z`, and at most `exp (-T re z)` times this for `re z ≤ 0`. No
+integrability is assumed: if `f` is not interval integrable on `[0, T]`, the transform is `0`. -/
+theorem norm_intervalIntegral_cexp_neg_mul_smul_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℝ → E} (hT : 0 ≤ T) (z : ℂ) :
+    ‖∫ t in (0 : ℝ)..T, cexp (-z * t) • f t‖ ≤
+      Real.exp (T * max 0 (-z.re)) * ∫ t in (0 : ℝ)..T, ‖f t‖ := by
+  by_cases hf : IntervalIntegrable f volume 0 T
   swap
-  · have : (fun z : ℂ ↦ ∫ t in a..b, f t * cexp (-z * t)) = fun _ ↦ 0 :=
-      funext fun z ↦ intervalIntegral.integral_undef
-        (by simpa only [smul_eq_mul, mul_comm] using
-          (intervalIntegrable_cexp_neg_mul_smul_iff (g := f) z).not.mpr hf)
-    rw [this]
-    exact differentiable_const _
-  intro z₀
-  -- On `Ι a b` we have `|t| ≤ C` and, for `z` within distance `1` of `z₀`, `‖exp (-z t)‖ ≤ K`;
-  -- so the `z`-derivative `-t f t exp (-z t)` of the integrand is dominated by `C * K * ‖f t‖`.
-  set C := max |a| |b|
-  set K := Real.exp ((‖z₀‖ + 1) * C)
-  have habs : ∀ t ∈ Ι a b, |t| ≤ C := by
-    intro t ht
-    rcases le_total a b with hab | hab
-    · rw [uIoc_of_le hab] at ht
-      exact abs_le_max_abs_abs ht.1.le ht.2
-    · rw [uIoc_of_ge hab] at ht
-      exact (abs_le_max_abs_abs ht.1.le ht.2).trans_eq (max_comm _ _)
-  have hexp : ∀ t ∈ Ι a b, ∀ z ∈ ball z₀ 1, ‖cexp (-z * t)‖ ≤ K := by
-    intro t ht z hz
-    rw [Complex.norm_exp, Complex.re_mul_ofReal, Complex.neg_re]
-    refine Real.exp_le_exp.mpr ?_
-    have hz' : ‖z‖ ≤ ‖z₀‖ + 1 := by
-      have := norm_sub_norm_le z z₀
-      rw [mem_ball_iff_norm] at hz
-      linarith
-    calc -z.re * t ≤ |z.re| * |t| := (le_abs_self _).trans_eq (by rw [abs_mul, abs_neg])
-      _ ≤ (‖z₀‖ + 1) * C :=
-          mul_le_mul ((Complex.abs_re_le_norm z).trans hz') (habs t ht) (abs_nonneg _)
-            (by positivity)
-  have hcont : ∀ z : ℂ, Continuous fun t : ℝ ↦ cexp (-z * t) := fun z ↦ by fun_prop
-  refine (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F' := fun z t ↦ f t * (cexp (-z * t) * (-(t : ℂ))))
-    (bound := fun t ↦ C * K * ‖f t‖) (ball_mem_nhds z₀ one_pos)
-    (.of_forall fun z ↦ hf.def'.aestronglyMeasurable.mul (hcont z).aestronglyMeasurable)
-    (hf.mul_continuousOn (hcont z₀).continuousOn)
-    (hf.def'.aestronglyMeasurable.mul (by fun_prop : Continuous fun t : ℝ ↦
-      cexp (-z₀ * t) * (-(t : ℂ))).aestronglyMeasurable)
-    (.of_forall fun t ht z hz ↦ ?_) (hf.norm.const_mul _)
-    (.of_forall fun t _ z _ ↦ ?_)).2.differentiableAt
-  · rw [norm_mul, norm_mul, norm_neg, Complex.norm_real, Real.norm_eq_abs]
-    calc ‖f t‖ * (‖cexp (-z * t)‖ * |t|) ≤ ‖f t‖ * (K * C) := by
-          gcongr
-          exacts [hexp t ht z hz, habs t ht]
-      _ = C * K * ‖f t‖ := by ring
-  · have h := ((hasDerivAt_id' z).neg.mul_const (t : ℂ)).cexp.const_mul (f t)
-    simpa using h
+  · rw [intervalIntegral.integral_undef ((intervalIntegrable_cexp_neg_mul_smul_iff z).not.mpr hf),
+      norm_zero]
+    exact mul_nonneg (Real.exp_pos _).le
+      (intervalIntegral.integral_nonneg hT fun _ _ ↦ norm_nonneg _)
+  rw [← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.norm_integral_le_of_norm_le hT (.of_forall fun t ht ↦ ?_)
+    (hf.norm.const_mul _)
+  rw [norm_smul, Complex.norm_exp, Complex.re_mul_ofReal, Complex.neg_re, mul_comm T]
+  refine mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_) (norm_nonneg _)
+  exact (mul_le_mul_of_nonneg_right (le_max_right 0 (-z.re)) ht.1.le).trans
+    (mul_le_mul_of_nonneg_left ht.2 (le_max_left 0 (-z.re)))
 
 /-- Pointwise bound on the Laplace integrand: if `‖w‖ ≤ M`, then
 `‖w * exp (-z t)‖ ≤ M * exp (-re z * t)` for real `t`. -/
