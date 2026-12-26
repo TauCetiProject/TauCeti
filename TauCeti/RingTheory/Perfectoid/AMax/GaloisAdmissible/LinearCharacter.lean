@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobenius
-public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.FiniteExtension
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 public import TauCeti.NumberTheory.Padics.Complex.CharacterPeriod.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.ScalarCharacter
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RingTheory.TensorProduct.MulRight
-import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
 
 /-!
 # `B_max`-admissibility of characters trivial on inertia
@@ -55,52 +53,13 @@ open scoped TauCeti.Perfectoid.ACris
 
 variable {ℓ : ℕ} [Fact ℓ.Prime]
 
-/-- On the image of `W(𝓞_ℂ_ℓ♭)`, the Galois action on `B_max` is the map induced on Witt vectors. -/
-theorem bMaxGaloisAction_algebraMap (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)
-    (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :
-    bMaxGaloisAction ℓ s (algebraMap _ (BMax ℓ) w) =
-      algebraMap _ (BMax ℓ) (WittVector.map (PreTilt.map ℓ (galoisEquiv s).toRingHom) w) := by
-  rw [IsScalarTower.algebraMap_apply _ (AMax ℓ (periodRootSystem ℓ)) (BMax ℓ),
-    IsScalarTower.algebraMap_apply (AMax ℓ (periodRootSystem ℓ)) (BMaxPlus ℓ (periodRootSystem ℓ))
-      (BMax ℓ), bMaxGaloisAction_apply, BMaxAwayPeriod.mapMonoidHom_algebraMap,
-    BMaxPlus.mapMonoidHom_algebraMap, AMax.mapMonoidHom_algebraMap, RingEquiv.toRingHom_eq_coe,
-    map_galoisEquiv_eq_smul, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-
-/-- On the image of `W(𝓞_ℂ_ℓ♭)`, the Frobenius of `B_max` is the Witt vector Frobenius. -/
-theorem bMaxFrobenius_algebraMap (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :
-    BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ) (algebraMap _ (BMax ℓ) w) =
-      algebraMap _ (BMax ℓ) (WittVector.frobenius w) := by
-  rw [IsScalarTower.algebraMap_apply (WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ))
-      (BMaxPlus ℓ (periodRootSystem ℓ)) (BMax ℓ),
-    BMaxAwayPeriod.frobenius, bMaxAwayFrobenius_algebraMap,
-    BMaxPlus.frobenius_algebraMap_wittVector, WittVector.frobeniusEquiv_apply,
-    ← IsScalarTower.algebraMap_apply]
-
-/-- `φ ^ m` on the image of `W(𝓞_ℂ_ℓ♭)` in `B_max` is the `m`-th iterate of the Witt vector
-Frobenius. -/
-theorem bMaxFrobenius_pow_algebraMap (m : ℕ) (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :
-    (BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ) ^ m) (algebraMap _ (BMax ℓ) w) =
-      algebraMap _ (BMax ℓ) (WittVector.frobenius^[m] w) := by
-  induction m generalizing w with
-  | zero => rfl -- `φ ^ 0` and `frobenius^[0]` are the identity
-  | succ m ih =>
-    rw [pow_succ, RingHom.mul_def, RingHom.comp_apply, bMaxFrobenius_algebraMap, ih,
-      Function.iterate_succ_apply]
-
-/-- `frobGal ℓ m s` on the image of `W(𝓞_ℂ_ℓ♭)`: the Witt vector Frobenius iterated `m` times after
-the map induced by `s`. -/
-theorem frobGal_algebraMap (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)
-    (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :
-    frobGal ℓ m s (algebraMap _ (BMax ℓ) w) = algebraMap _ (BMax ℓ)
-      (WittVector.frobenius^[m] (WittVector.map (PreTilt.map ℓ (galoisEquiv s).toRingHom) w)) := by
-  rw [frobGal_apply, bMaxGaloisAction_algebraMap, bMaxFrobenius_pow_algebraMap]
-
 /-- The map `W(𝓞_ℂ_ℓ♭) ⊗ O → B_max ⊗ ℚ_ℓᵃˡᵍ` for a coefficient ring `O`. -/
 def periodTensorMap (O : PadicAlgCl.CoeffRing ℓ) :
     WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ) ⊗[ℤ_[ℓ]] O.val →ₐ[ℤ_[ℓ]] BMax ℓ ⊗[ℤ_[ℓ]] PadicAlgCl ℓ :=
   Algebra.TensorProduct.map (IsScalarTower.toAlgHom ℤ_[ℓ] _ (BMax ℓ)) O.val.val
 
 /-- `periodTensorMap` on pure tensors. -/
+@[simp]
 theorem periodTensorMap_tmul (O : PadicAlgCl.CoeffRing ℓ) (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ))
     (t : O.val) :
     periodTensorMap O (w ⊗ₜ t) = algebraMap _ (BMax ℓ) w ⊗ₜ[ℤ_[ℓ]] (t : PadicAlgCl ℓ) :=
@@ -144,22 +103,19 @@ theorem exists_bMax_period_of_character {Γ : Type*} [Group Γ] [TopologicalSpac
 
 section Character
 
-variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
-  {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ν : Γ →* (PadicAlgCl ℓ)ˣ}
+variable {Γ : Type*} [Group Γ] {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)}
+  {ν : Γ →* (PadicAlgCl ℓ)ˣ}
 
-/-- If `z` is a unit of `B_max ⊗ ℚ_ℓᵃˡᵍ` on which every `g` near `1` acts as `1 ⊗ ν g⁻¹`, every
+/-- If every `g` with `j g` near `1` acts on `z ∈ B_max ⊗ ℚ_ℓᵃˡᵍ` as `1 ⊗ ν g⁻¹`, every
 `(1 ⊗ x) * z` is a potential period of the line of `ν`. -/
-theorem one_tmul_mul_mem_potentialPeriods (hj : IsOpenEmbedding j)
-    {z : BMax ℓ ⊗[ℤ_[ℓ]] PadicAlgCl ℓ}
-    (hz : ∀ᶠ g : Γ in 𝓝 1, (frobGal ℓ 0 (j g)).toLinearMap.rTensor (PadicAlgCl ℓ) z =
+theorem one_tmul_mul_mem_potentialPeriods {z : BMax ℓ ⊗[ℤ_[ℓ]] PadicAlgCl ℓ}
+    (hz : ∀ᶠ g in (𝓝 1).comap j, (frobGal ℓ 0 (j g)).toLinearMap.rTensor (PadicAlgCl ℓ) z =
       (1 : BMax ℓ) ⊗ₜ[ℤ_[ℓ]] ((ν g⁻¹ : (PadicAlgCl ℓ)ˣ) : PadicAlgCl ℓ) * z)
     (x : PadicAlgCl ℓ) :
     (1 : BMax ℓ) ⊗ₜ[ℤ_[ℓ]] x * z ∈
       potentialPeriods j ((Representation.ofLinearCharacter ν).restrictScalars ℤ_[ℓ]) := by
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
-  have hnhds : (𝓝 (1 : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)).comap j = 𝓝 1 := by
-    simpa [map_one] using (hj.nhds_eq_comap 1).symm
   have hρ : ∀ (g : Γ) (y : PadicAlgCl ℓ),
       (Representation.ofLinearCharacter ν).restrictScalars ℤ_[ℓ] g y =
         ((ν g : (PadicAlgCl ℓ)ˣ) : PadicAlgCl ℓ) • y := fun g y ↦ by
@@ -171,7 +127,6 @@ theorem one_tmul_mul_mem_potentialPeriods (hj : IsOpenEmbedding j)
       (MulSemiringAction.toAlgHom ℤ_[ℓ] (BMax ℓ) g).toLinearMap.rTensor (PadicAlgCl ℓ) z =
         (1 : BMax ℓ) ⊗ₜ[ℤ_[ℓ]] (((ν g⁻¹ : (PadicAlgCl ℓ)ˣ) : PadicAlgCl ℓ) • (1 : PadicAlgCl ℓ)) *
           z := by
-    rw [hnhds]
     refine hz.mono fun g hg ↦ ?_
     rw [toAlgHom_bMaxAction, hg, smul_eq_mul, mul_one]
   have h := Representation.one_tmul_mul_mem_periodInvariantsFilter (BMax ℓ) ℤ_[ℓ]
@@ -183,17 +138,19 @@ theorem one_tmul_mul_mem_potentialPeriods (hj : IsOpenEmbedding j)
   exact hg
 
 /-- **Characters trivial on inertia near `1` are potentially `B_max`-admissible.** -/
-theorem isPotentiallyMaxAdmissible_ofLinearCharacter (hj : IsOpenEmbedding j) (hν : Continuous ν)
+theorem isPotentiallyMaxAdmissible_ofLinearCharacter [TopologicalSpace Γ] (hj : IsOpenEmbedding j)
+    (hν : Continuous ν)
     (hν_inertia : ∀ᶠ g : Γ in 𝓝 1,
       (PadicAlgCl.integerValuationSubring ℓ).IsFrob
         (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) 1 (j g)⁻¹ → ν g = 1) :
     IsPotentiallyMaxAdmissible j ((Representation.ofLinearCharacter ν).restrictScalars ℤ_[ℓ]) := by
   obtain ⟨z, hz, -, hnear⟩ := exists_bMax_period_of_character hj hν hν_inertia
+  rw [hj.nhds_eq_comap, map_one] at hnear
   refine isPotentiallyMaxAdmissible_iff_span_eq_top.2 <|
     top_unique ((Algebra.TensorProduct.span_range_one_tmul_mul_eq_top hz).ge.trans
       (Submodule.span_mono ?_))
   rintro _ ⟨x, rfl⟩
-  exact one_tmul_mul_mem_potentialPeriods hj hnear x
+  exact one_tmul_mul_mem_potentialPeriods hnear x
 
 end Character
 
@@ -215,10 +172,11 @@ theorem IsLinearFrob.eq_baseChange_lsmul_ofLinearCharacter (hj : IsOpenEmbedding
     β = (Algebra.lsmul ℤ_[ℓ] ℤ_[ℓ] (PadicAlgCl ℓ)
       ((ν s : (PadicAlgCl ℓ)ˣ) : PadicAlgCl ℓ)).baseChange (BMax ℓ) := by
   obtain ⟨z, hz, hweil, hnear⟩ := exists_bMax_period_of_character hj hν hν_inertia
+  rw [hj.nhds_eq_comap, map_one] at hnear
   exact Algebra.TensorProduct.eq_lsmul_baseChange_of_unit_period (φ := frobGal ℓ m (j s))
     (fun x ↦ by rw [Representation.restrictScalars_apply, Representation.ofLinearCharacter_apply,
       smul_eq_mul]) hz (hweil _ m hs)
-    fun x ↦ isLinearFrob_iff.1 hβ _ (one_tmul_mul_mem_potentialPeriods hj hnear x)
+    fun x ↦ isLinearFrob_iff.1 hβ _ (one_tmul_mul_mem_potentialPeriods hnear x)
 
 end CharacterFrob
 

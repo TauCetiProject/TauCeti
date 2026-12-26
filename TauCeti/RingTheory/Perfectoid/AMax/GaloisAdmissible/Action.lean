@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Action
 public import TauCeti.RingTheory.Perfectoid.AMax.Galois
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
+import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
 
 /-!
 # Galois actions and scalar Frobenius on the localized period ring
@@ -59,6 +60,15 @@ theorem bMaxGaloisAction_apply (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl 
       (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
         (isPrimitiveRootSystem_periodRootSystem ℓ)) s x :=
   (rfl)
+
+/-- On the image of `W(𝓞_ℂ_ℓ♭)`, the Galois action on `B_max` is the map induced on Witt vectors. -/
+@[simp]
+theorem bMaxGaloisAction_algebraMap (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)
+    (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :
+    bMaxGaloisAction ℓ s (algebraMap _ (BMax ℓ) w) = algebraMap _ (BMax ℓ)
+      (WittVector.map (PreTilt.map ℓ (PadicComplexInt.galoisEquiv s).toRingHom) w) := by
+  rw [bMaxGaloisAction_apply, BMaxAwayPeriod.mapMonoidHom_algebraMap_wittVector,
+    RingEquiv.toRingHom_eq_coe, PadicComplexInt.map_galoisEquiv_eq_smul]
 
 variable {ℓ} {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 
@@ -123,6 +133,15 @@ theorem frobGal_apply (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl
       congrFun (congrArg (fun k : BMax ℓ → BMax ℓ ↦ k^[m])
         (funext (BMaxAwayPeriod.frobeniusAlgHom_apply ℓ (periodRootSystem ℓ)))) _
     _ = _ := (congrFun (RingHom.coe_pow f m) _).symm
+
+/-- `frobGal ℓ m s` on the image of `W(𝓞_ℂ_ℓ♭)`: the Witt vector Frobenius iterated `m` times after
+the map induced by `s`. -/
+theorem frobGal_algebraMap (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)
+    (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :
+    frobGal ℓ m s (algebraMap _ (BMax ℓ) w) = algebraMap _ (BMax ℓ) (WittVector.frobenius^[m]
+      (WittVector.map (PreTilt.map ℓ (PadicComplexInt.galoisEquiv s).toRingHom) w)) := by
+  rw [frobGal_apply, bMaxGaloisAction_algebraMap, RingHom.coe_pow,
+    BMaxAwayPeriod.iterate_frobenius_algebraMap_wittVector]
 
 variable (ℓ) in
 /-- The scalar-linear Galois action of `1` is the identity. -/
