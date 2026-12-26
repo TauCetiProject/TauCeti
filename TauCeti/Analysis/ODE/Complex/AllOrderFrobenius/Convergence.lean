@@ -285,9 +285,7 @@ private theorem norm_frobenius_recurrence_sum_mul_pow_le {s : ℕ}
 private theorem pow_mul_norm_normalizedFrobeniusCoeff_succ_le {s : ℕ}
     {u : Fin s → ℕ → ℂ} {α : ℂ} {t : ℝ} (ht : 0 ≤ t) {M : Fin s → ℝ}
     (hu : ∀ j k, ‖u j k‖ * t ^ k ≤ M j) {B : ℝ} {m n : ℕ}
-    (hB0 : 0 ≤ B)
     (hm : (4 : ℝ) ^ s * (∑ j, M j) * (‖α‖ + 1) ^ (s - 1) ≤ m)
-    (hI : eulerIndicial s u (α + (n + 1 : ℕ)) ≠ 0)
     (hden : ((n + 1 : ℕ) : ℝ) ^ s ≤
       (4 : ℝ) ^ s * ‖eulerIndicial s u (α + (n + 1 : ℕ))‖)
     (hc : ∀ k, k < n + 1 →
@@ -296,6 +294,13 @@ private theorem pow_mul_norm_normalizedFrobeniusCoeff_succ_le {s : ℕ}
         (‖normalizedFrobeniusCoeff s u α (n + 1)‖ * t ^ (n + 1)) ≤
       ((n + 1 : ℕ) : ℝ) ^ (s - 1) *
         ((n + 1) * (B * ((n + 1 + m).choose m : ℝ))) := by
+  have hB0 : 0 ≤ B := by
+    have hB1 : (1 : ℝ) ≤ B := by simpa using hc 0 (by omega)
+    exact zero_le_one.trans hB1
+  have hI : eulerIndicial s u (α + (n + 1 : ℕ)) ≠ 0 := by
+    intro hzero
+    rw [hzero, norm_zero, mul_zero] at hden
+    exact (not_le_of_gt (pow_pos (by positivity) s)) hden
   have hsum := norm_frobenius_recurrence_sum_mul_pow_le ht hu hc
   calc
     ((n + 1 : ℕ) : ℝ) ^ s *
@@ -362,10 +367,6 @@ private theorem norm_normalizedFrobeniusCoeff_mul_pow_le_mul_choose {s : ℕ}
         (le_mul_of_one_le_right hB0 (by exact_mod_cast Nat.choose_pos (by omega)))
     obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
     have hq' := hq (n + 1) hn
-    have hIpos : 0 < ‖eulerIndicial s u (α + (n + 1 : ℕ))‖ := by
-      have : 0 < ((((n + 1 : ℕ) : ℝ) / 4) ^ s) := pow_pos (by positivity) s
-      exact this.trans_le hq'
-    have hI : eulerIndicial s u (α + (n + 1 : ℕ)) ≠ 0 := norm_pos_iff.mp hIpos
     have hden : ((n + 1 : ℕ) : ℝ) ^ s ≤
         (4 : ℝ) ^ s * ‖eulerIndicial s u (α + (n + 1 : ℕ))‖ := by
       calc
@@ -376,7 +377,7 @@ private theorem norm_normalizedFrobeniusCoeff_mul_pow_le_mul_choose {s : ℕ}
           ring
         _ ≤ (4 : ℝ) ^ s * ‖eulerIndicial s u (α + (n + 1 : ℕ))‖ :=
           mul_le_mul_of_nonneg_left hq' (by positivity)
-    have hbig := pow_mul_norm_normalizedFrobeniusCoeff_succ_le ht hu hB0 hm hI hden
+    have hbig := pow_mul_norm_normalizedFrobeniusCoeff_succ_le ht hu hm hden
       (fun k hk => (ih k hk).trans_eq rfl)
     have hpow : ((n + 1 : ℕ) : ℝ) ^ s =
         ((n + 1 : ℕ) : ℝ) ^ (s - 1) * ((n + 1 : ℕ) : ℝ) := by

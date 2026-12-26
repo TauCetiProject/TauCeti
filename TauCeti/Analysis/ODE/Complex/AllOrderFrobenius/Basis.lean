@@ -178,7 +178,7 @@ private theorem eqOn_zero_frobeniusEulerJet_combination {s : ℕ}
 
 /-- Invertibility of the Frobenius jet matrix propagates from one point to every point of the
 same open preconnected ordinary slit domain. -/
-theorem det_frobeniusEulerJetMatrix_ne_zero_on_of_ne_zero_at {s : ℕ}
+private theorem det_frobeniusEulerJetMatrix_ne_zero_on_of_ne_zero_at {s : ℕ}
     {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
     (hroots : IsIndicialRootFamily s u a) (hnr : PairwiseNonintegral a)
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
@@ -251,20 +251,22 @@ theorem det_frobeniusEulerJetMatrix_ne_zero_on_slitDisc {s : ℕ}
       have : ‖z‖ < (R : ℝ) := by simpa [Metric.mem_ball, dist_zero_right] using hz.2
       exact_mod_cast this) hRr) ⟨hq₀S, hq₀R⟩ hdet₀ q hqΩ
 
-/-- At a point where the Frobenius determinant is nonzero, every analytic scalar Euler solution
-has a unique expansion in the Frobenius family on the whole preconnected domain. -/
-theorem existsUnique_frobeniusEulerJet_expansion {s : ℕ}
+/-- On an open preconnected subdomain of the coefficient slit disc, every scalar Euler solution
+has a unique Frobenius expansion. The determinant is derived on the entire slit disc, so the
+subdomain need not approach the cusp and requires no determinant seed from the caller. -/
+theorem existsUnique_frobeniusEulerJet_expansion_on_slitDomain {s : ℕ}
     {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
     (hroots : IsIndicialRootFamily s u a) (hnr : PairwiseNonintegral a)
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
     {Ω : Set ℂ} {q₀ : ℂ} (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω) (hq₀ : q₀ ∈ Ω)
     (hΩS : Ω ⊆ slitPlane) (hΩr : ∀ q ∈ Ω, ‖q‖ₑ < r)
     {y : ℂ → ℂ} (hy : ∀ d : Fin s, DifferentiableOn ℂ ((TauCeti.eulerDeriv^[d]) y) Ω)
-    (hyeq : ∀ q ∈ Ω, scalarEulerOperator s U y q = 0)
-    (hdet : (frobeniusEulerJetMatrix s u a q₀).det ≠ 0) :
+    (hyeq : ∀ q ∈ Ω, scalarEulerOperator s U y q = 0) :
     ∃! c : Fin s → ℂ, Set.EqOn (eulerJet s y)
       (fun q ↦ ∑ i : Fin s, c i • eulerJet s (frobeniusSlitSolution s u (a i)) q) Ω := by
   classical
+  have hdet := det_frobeniusEulerJetMatrix_ne_zero_on_slitDisc hroots hnr hU
+    (hΩS hq₀) (hΩr q₀ hq₀)
   let b := frobeniusEulerJetBasis hdet
   let c : Fin s → ℂ := b.repr (eulerJet s y q₀)
   let v : ℂ → Fin s → ℂ := fun q ↦
@@ -310,21 +312,5 @@ theorem existsUnique_frobeniusEulerJet_expansion {s : ℕ}
       _ = eulerJet s y q₀ := (hc' hq₀).symm
   dsimp only [c]
   rw [← hc'b, b.repr_sum_self]
-
-/-- On any open preconnected ordinary subdomain of the coefficient slit disc, every analytic
-solution has a unique Frobenius expansion.  The determinant hypothesis is discharged globally on
-the canonical slit disc before restriction, so the subdomain need not approach the cusp. -/
-theorem existsUnique_frobeniusEulerJet_expansion_on_slitDomain {s : ℕ}
-    {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
-    (hroots : IsIndicialRootFamily s u a) (hnr : PairwiseNonintegral a)
-    (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
-    {Ω : Set ℂ} {q₀ : ℂ} (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω) (hq₀ : q₀ ∈ Ω)
-    (hΩS : Ω ⊆ slitPlane) (hΩr : ∀ q ∈ Ω, ‖q‖ₑ < r)
-    {y : ℂ → ℂ} (hy : ∀ d : Fin s, DifferentiableOn ℂ ((TauCeti.eulerDeriv^[d]) y) Ω)
-    (hyeq : ∀ q ∈ Ω, scalarEulerOperator s U y q = 0) :
-    ∃! c : Fin s → ℂ, Set.EqOn (eulerJet s y)
-      (fun q ↦ ∑ i : Fin s, c i • eulerJet s (frobeniusSlitSolution s u (a i)) q) Ω :=
-  existsUnique_frobeniusEulerJet_expansion hroots hnr hU hΩ hΩc hq₀ hΩS hΩr hy hyeq
-    (det_frobeniusEulerJetMatrix_ne_zero_on_slitDisc hroots hnr hU (hΩS hq₀) (hΩr q₀ hq₀))
 
 end TauCeti
