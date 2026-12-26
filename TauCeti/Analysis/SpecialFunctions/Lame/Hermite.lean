@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
@@ -109,6 +108,11 @@ def IsLameProductSolution (X : ℂ → ℂ) : Prop :=
 
 theorem isLameProductSolution_def {X : ℂ → ℂ} :
     L.IsLameProductSolution n B X ↔ L.IsLameProductSolutionOn n B X L.latticeᶜ := Iff.rfl
+
+/-- A solution of the product equation on `U` solves it on every subset of `U`. -/
+theorem IsLameProductSolutionOn.mono {L : PeriodPair} {n : ℕ} {B : ℂ} {X : ℂ → ℂ} {U V : Set ℂ}
+    (h : L.IsLameProductSolutionOn n B X U) (hVU : V ⊆ U) : L.IsLameProductSolutionOn n B X V :=
+  fun u hu ↦ h u (hVU hu)
 
 /-- The invariant `X′² - 2XX′′ + 4(n(n + 1)℘ + B)X²` of `X` at `u`. For the product of two solutions
 `Λ₁`, `Λ₂` of Lamé's equation it is the square of their Wronskian
@@ -257,10 +261,6 @@ private theorem eval_cubic {u : ℂ} (hu : u ∉ L.lattice) :
     L.cubic.eval (℘[L] u) = ℘'[L] u ^ 2 := by
   simp [cubic, L.derivWeierstrassP_sq u hu]
 
-private theorem hasDerivAt_eval_weierstrassP (F : ℂ[X]) {u : ℂ} (hu : u ∉ L.lattice) :
-    HasDerivAt (fun v ↦ F.eval (℘[L] v)) ((derivative F).eval (℘[L] u) * ℘'[L] u) u :=
-  (F.hasDerivAt _).comp u (L.hasDerivAt_weierstrassP hu)
-
 private theorem hasDerivAt_eval_weierstrassP_mul (F : ℂ[X]) {u : ℂ} (hu : u ∉ L.lattice) :
     HasDerivAt (fun v ↦ (derivative F).eval (℘[L] v) * ℘'[L] v)
       ((L.secondDeriv F).eval (℘[L] u)) u := by
@@ -269,12 +269,6 @@ private theorem hasDerivAt_eval_weierstrassP_mul (F : ℂ[X]) {u : ℂ} (hu : u 
   rw [secondDeriv, eval_add, eval_mul, eval_mul, L.eval_cubic hu]
   simp only [eval_sub, eval_mul, eval_C, eval_pow, eval_X]
   ring
-
-private theorem deriv_eval_weierstrassP_eventuallyEq (F : ℂ[X]) {u : ℂ} (hu : u ∉ L.lattice) :
-    deriv (fun v ↦ F.eval (℘[L] v)) =ᶠ[𝓝 u]
-      fun v ↦ (derivative F).eval (℘[L] v) * ℘'[L] v := by
-  filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hu] with v hv
-  exact (L.hasDerivAt_eval_weierstrassP F hv).deriv
 
 private theorem deriv_deriv_eval_weierstrassP_eventuallyEq (F : ℂ[X]) {u : ℂ}
     (hu : u ∉ L.lattice) :
@@ -408,6 +402,7 @@ noncomputable def lameHermiteInvariant : ℂ :=
   (L.lameInvariantPoly n B (L.lameHermitePoly n B)).coeff 0
 
 /-- The invariant polynomial of Hermite's polynomial is the constant `lameHermiteInvariant`. -/
+@[simp]
 theorem lameInvariantPoly_lameHermitePoly :
     L.lameInvariantPoly n B (L.lameHermitePoly n B) = C (L.lameHermiteInvariant n B) :=
   eq_C_of_derivative_eq_zero <| by
@@ -416,6 +411,7 @@ theorem lameInvariantPoly_lameHermitePoly :
 /-- **The invariant is constant.** For Hermite's solution `X = F(℘)`, the invariant
 `X′² - 2XX′′ + 4(n(n + 1)℘ + B)X²` takes the value `lameHermiteInvariant L n B` at every point off
 the lattice. -/
+@[simp]
 theorem lameInvariant_lameHermitePoly {u : ℂ} (hu : u ∉ L.lattice) :
     L.lameInvariant n B (fun v ↦ (L.lameHermitePoly n B).eval (℘[L] v)) u =
       L.lameHermiteInvariant n B := by
@@ -436,6 +432,11 @@ theorem isLameWeierstrassSolution_def {Λ : ℂ → ℂ} {U : Set ℂ} :
 namespace IsLameWeierstrassSolution
 
 variable {L n B} {Λ Λ₁ Λ₂ : ℂ → ℂ} {U : Set ℂ}
+
+/-- A solution of Lamé's equation on `U` is a solution on every subset of `U`. -/
+theorem mono {V : Set ℂ} (h : L.IsLameWeierstrassSolution n B Λ U) (hVU : V ⊆ U) :
+    L.IsLameWeierstrassSolution n B Λ V :=
+  ⟨h.1.mono hVU, fun u hu ↦ h.2 u (hVU hu)⟩
 
 /-- On an open set, a solution and its derivative have the derivatives `Λ′` and
 `(n(n + 1)℘ + B)Λ`. -/
