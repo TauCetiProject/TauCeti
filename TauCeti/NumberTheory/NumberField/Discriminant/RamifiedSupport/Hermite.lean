@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
+import TauCeti.NumberTheory.LcmUpto
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Different.Wild
 import TauCeti.NumberTheory.RamificationInertia.Tower
 import Mathlib.RingTheory.RamificationInertia.Ramification
@@ -23,17 +25,19 @@ groups over number fields, reduce to this statement.
 The proof bounds the discriminant and applies Hermite's theorem
 `NumberField.finite_of_discr_bdd`. The bound comes from the different. At a prime `P` of `𝓞 L`
 with ramification index `e` over `K`, the wild bound says the different exponent is at most
-`e - 1 + v_P(e)`, and `e ≤ [L : K]`. Now `e` divides `[L : K]!`, and `v_P(𝔭) = e` for the prime
-`𝔭` of `K` below `P`. So the different divides `[L : K]! · ∏ 𝔭`, the product over the ramified
-primes `𝔭` of `K`. Taking norms,
+`e - 1 + v_P(e)`, and `e ≤ [L : K]`. Now `e` divides `lcm(1, …, [L : K])`, and `v_P(𝔭) = e` for
+the prime `𝔭` of `K` below `P`. So, for any finite set `S` of primes of `K` containing the ramified
+ones, the different divides `lcm(1, …, [L : K]) · ∏_{𝔭 ∈ S} 𝔭`. For the finiteness argument the
+cruder factor `[L : K]!`, a multiple of `lcm(1, …, [L : K])`, and the ramified primes themselves
+suffice. Taking norms,
 
   `|d_L| ∣ (N([L : K]! · ∏ 𝔭) · |d_K|) ^ [L : K]`.
 
-The factor `[L : K]!` is crude, but this bound depends only on `[L : K]` and the ramified primes,
-which is all the finiteness argument needs.
-
 ## Main results
 
+* `TauCeti.NumberField.differentIdeal_dvd_map_span_lcmUpto_mul_prod_of_ramifiedSupport_subset`:
+  the different of `L / K` divides `lcm(1, …, [L : K])` times the product of the primes in any
+  finite set containing the ramified primes of `K`.
 * `TauCeti.NumberField.differentIdeal_dvd_map_span_factorial_mul_prod_ramifiedSupport`: the
   different of `L / K` divides `[L : K]!` times the product of the ramified primes of `K`.
 * `natAbs_discr_dvd_absNorm_factorial_mul_prod_ramifiedSupport_mul_natAbs_discr_pow` (in
@@ -55,23 +59,24 @@ namespace TauCeti.NumberField
 
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
 
-/-- **The different divides `[L : K]!` times the product of the ramified primes.** The different
-of `L / K` divides the extension to `𝓞 L` of `[L : K]! · ∏ 𝔭`, where `𝔭` runs over the primes of
-`𝓞 K` ramified in `L`. -/
-theorem differentIdeal_dvd_map_span_factorial_mul_prod_ramifiedSupport :
+/-- **The different divides `lcm(1, …, [L : K])` times the product of a set of primes containing
+the ramified ones.** If every prime of `𝓞 K` ramified in `L` lies in the finite set `S`, the
+different of `L / K` divides the extension to `𝓞 L` of `lcm(1, …, [L : K]) · ∏_{v ∈ S} v`. -/
+theorem differentIdeal_dvd_map_span_lcmUpto_mul_prod_of_ramifiedSupport_subset
+    {S : Finset (HeightOneSpectrum (𝓞 K))} (hS : ramifiedSupport K L ⊆ S) :
     differentIdeal (𝓞 K) (𝓞 L) ∣
-      (Ideal.span {((finrank K L).factorial : 𝓞 K)} *
-        ∏ v ∈ ramifiedSupport K L, v.asIdeal).map (algebraMap (𝓞 K) (𝓞 L)) := by
+      (Ideal.span {((finrank K L).lcmUpto : 𝓞 K)} *
+        ∏ v ∈ S, v.asIdeal).map (algebraMap (𝓞 K) (𝓞 L)) := by
   classical
   set n := finrank K L
-  set 𝔯 := ∏ v ∈ ramifiedSupport K L, v.asIdeal
+  set 𝔯 := ∏ v ∈ S, v.asIdeal
   have h𝔯 : 𝔯.map (algebraMap (𝓞 K) (𝓞 L)) ≠ ⊥ := by
     refine Ideal.map_ne_bot_of_ne_bot ?_
     rw [← Ideal.zero_eq_bot, Finset.prod_ne_zero_iff]
     exact fun v _ ↦ v.ne_bot
-  have hfac : Ideal.span {((n.factorial : ℕ) : 𝓞 L)} ≠ ⊥ := by
+  have hlcm : Ideal.span {((n.lcmUpto : ℕ) : 𝓞 L)} ≠ ⊥ := by
     rw [ne_eq, Ideal.span_singleton_eq_bot]
-    exact_mod_cast n.factorial_ne_zero
+    exact_mod_cast n.lcmUpto_ne_zero
   rw [Ideal.map_mul, Ideal.map_span, Set.image_singleton, map_natCast,
     UniqueFactorizationMonoid.dvd_iff_emultiplicity_le differentIdeal_ne_bot]
   intro P hP
@@ -79,12 +84,12 @@ theorem differentIdeal_dvd_map_span_factorial_mul_prod_ramifiedSupport :
   let w : HeightOneSpectrum (𝓞 L) := ⟨P, inferInstance, hP.ne_zero⟩
   let v := w.under (𝓞 K)
   have : P.LiesOver v.asIdeal := ⟨rfl⟩
-  have hfin := FiniteMultiplicity.of_prime_left hP (mul_ne_zero hfac h𝔯)
+  have hfin := FiniteMultiplicity.of_prime_left hP (mul_ne_zero hlcm h𝔯)
   rw [(FiniteMultiplicity.of_prime_left hP differentIdeal_ne_bot).emultiplicity_eq_multiplicity,
     hfin.emultiplicity_eq_multiplicity, Nat.cast_le, multiplicity_mul hP hfin]
-  -- Above a ramified `𝔭`, the wild bound `e - 1 + v_P(e)` is less than `v_P(n!) + e`, and `e` is
-  -- at most `v_P(𝔯)`. Above an unramified `𝔭`, `P` does not divide the different.
-  by_cases hv : v ∈ ramifiedSupport K L
+  -- Above `𝔭 ∈ S`, the wild bound `e - 1 + v_P(e)` is less than `v_P(lcm(1, …, n)) + e`, and `e`
+  -- is at most `v_P(𝔯)`. Above `𝔭 ∉ S`, `𝔭` is unramified and `P` does not divide the different.
+  by_cases hv : v ∈ S
   · set e := P.ramificationIdx (𝓞 K) with he
     have hen : e ≤ n := by
       have := RamificationInertia.ramificationIdx_le_finrank (𝓞 K) P
@@ -93,13 +98,13 @@ theorem differentIdeal_dvd_map_span_factorial_mul_prod_ramifiedSupport :
         e - 1 + multiplicity P (Ideal.span {((e : ℕ) : 𝓞 L)}) :=
       HeightOneSpectrum.multiplicity_differentIdeal_le_ramificationIdx_sub_one_add_multiplicity_span
         v w
-    -- `v_P(e) ≤ v_P(n!)`, since `e ∣ n!`
+    -- `v_P(e) ≤ v_P(lcm(1, …, n))`, since `e ∣ lcm(1, …, n)`
     have hen' : multiplicity P (Ideal.span {((e : ℕ) : 𝓞 L)}) ≤
-        multiplicity P (Ideal.span {((n.factorial : ℕ) : 𝓞 L)}) := by
-      refine (FiniteMultiplicity.of_prime_left hP hfac).le_multiplicity_of_pow_dvd
+        multiplicity P (Ideal.span {((n.lcmUpto : ℕ) : 𝓞 L)}) := by
+      refine (FiniteMultiplicity.of_prime_left hP hlcm).le_multiplicity_of_pow_dvd
         ((pow_multiplicity_dvd _ _).trans ?_)
       rw [Ideal.span_singleton_dvd_span_singleton_iff_dvd]
-      exact Nat.cast_dvd_cast (Nat.dvd_factorial (P.ramificationIdx_pos (𝓞 K)) hen)
+      exact Nat.cast_dvd_cast (Nat.dvd_lcmUpto (P.ramificationIdx_pos (𝓞 K)) hen)
     -- `e ≤ v_P(𝔯)`, since `𝔯 ≤ 𝔭` and `𝔭 𝓞_L ≤ P ^ e`
     have he𝔯 : e ≤ multiplicity P (𝔯.map (algebraMap (𝓞 K) (𝓞 L))) := by
       have h𝔯v : 𝔯 ≤ v.asIdeal :=
@@ -113,8 +118,20 @@ theorem differentIdeal_dvd_map_span_factorial_mul_prod_ramifiedSupport :
       exact Nat.le_mul_of_pos_right _ h1
     omega
   · rw [multiplicity_eq_zero_of_not_dvd
-      (not_dvd_differentIdeal_iff.mpr (isUnramifiedAway_ramifiedSupport v hv P))]
+      (not_dvd_differentIdeal_iff.mpr (isUnramifiedAway_ramifiedSupport v (hv <| hS ·) P))]
     exact Nat.zero_le _
+
+/-- **The different divides `[L : K]!` times the product of the ramified primes.** The different
+of `L / K` divides the extension to `𝓞 L` of `[L : K]! · ∏ 𝔭`, where `𝔭` runs over the primes of
+`𝓞 K` ramified in `L`. -/
+theorem differentIdeal_dvd_map_span_factorial_mul_prod_ramifiedSupport :
+    differentIdeal (𝓞 K) (𝓞 L) ∣
+      (Ideal.span {((finrank K L).factorial : 𝓞 K)} *
+        ∏ v ∈ ramifiedSupport K L, v.asIdeal).map (algebraMap (𝓞 K) (𝓞 L)) := by
+  refine (differentIdeal_dvd_map_span_lcmUpto_mul_prod_of_ramifiedSupport_subset
+    subset_rfl).trans (map_dvd (Ideal.mapHom _) (mul_dvd_mul_right ?_ _))
+  rw [Ideal.span_singleton_dvd_span_singleton_iff_dvd]
+  exact Nat.cast_dvd_cast (Nat.lcmUpto_dvd_factorial _)
 
 /-- **A bound on the discriminant from the ramified primes.** The absolute discriminant of `L`
 divides `(N([L : K]! · ∏ 𝔭) · |d_K|) ^ [L : K]`, the product over the primes `𝔭` of `K`
