@@ -41,8 +41,8 @@ the loops in `K_N(R)` do so for every form which is invariant under the bracket.
   logarithmic derivative.
 * `TauCeti.CurrentAlgebra.congruenceSubgroup_le_positiveLoopFormStabilizer`: the congruence
   subgroups preserve invariant forms.
-* `TauCeti.CurrentAlgebra.hasSum_loopLift_congruenceLoopExpEquiv`: the series for the lift to the
-  central extension.
+* `TauCeti.CurrentAlgebra.hasSum_lift_loopMaurerCartanAction_congruenceLoopExpEquiv`: the
+  series for the lift to the central extension.
 
 ## References
 
@@ -204,7 +204,8 @@ theorem congruenceSubgroup_le_positiveLoopFormStabilizer
   obtain rfl : (congruenceLoopExpEquiv R H R hN d : WithConv (H →ₐ[R] R⟦X⟧)) = g :=
     congrArg Subtype.val hd
   set g := loop (congruenceLoopExpEquiv R H R hN d : WithConv (H →ₐ[R] R⟦X⟧))
-  refine mem_positiveLoopFormStabilizer_iff.2 (mem_loopFormStabilizer_iff.2 fun u v ↦ ?_)
+  refine mem_positiveLoopFormStabilizer_iff.2 <|
+    mem_adjointFormStabilizer_iff_loopAdjoint.2 fun u v ↦ ?_
   ext n
   have hcoeff (x y : C) : (LinearMap.BilinForm.baseChange R⸨X⸩ Φ x y).coeff n =
       residueProductPairing R 𝔤 Φ (HahnSeries.single (-1 - n) (1 : R) • x) y := by
@@ -265,11 +266,11 @@ private theorem hasSum_residuePairing_ad_pow [TopologicalSpace R] [NeZero N] (d 
 `t ^ N`, `N ≥ 1`, with current `u`, the lift of the loop `exp d` to the residue central extension is
 the convergent series `x ↦ ∑ₙ (n!)⁻¹ (ad (u, 0))ⁿ x`. The central coordinate of the series accounts
 for the residue of the logarithmic derivative in the lift. -/
-theorem hasSum_loopLift_congruenceLoopExpEquiv [NeZero N] (d : 𝔩[N])
+theorem hasSum_lift_loopMaurerCartanAction_congruenceLoopExpEquiv [NeZero N] (d : 𝔩[N])
     (x : ofTwoCocycle c) :
     HasSum (fun n ↦ algebraMap ℚ R (n ! : ℚ)⁻¹ •
         (LieAlgebra.ad R (ofTwoCocycle c) (ofProd c (tangentToCurrent R H d, 0)) ^ n) x)
-      (loopLift hΦ hΦs (positiveLoopHom R H Φ (Subgroup.inclusion
+      ((loopMaurerCartanAction R H Φ).lift hΦ hΦs (positiveLoopHom R H Φ (Subgroup.inclusion
         (congruenceSubgroup_le_positiveLoopFormStabilizer hΦ (NeZero.ne N))
           (congruenceLoopExpEquiv R H R (NeZero.ne N) d))) x) := by
   obtain ⟨⟨w, z⟩, rfl⟩ := (ofProd c).surjective x
@@ -280,7 +281,9 @@ theorem hasSum_loopLift_congruenceLoopExpEquiv [NeZero N] (d : 𝔩[N])
   have h1 := hasSum_loopAdjoint_congruenceLoopExpEquiv (NeZero.ne N) d w
   have h2 := ((hasSum_residuePairing_ad_pow hΦ hΦs d w).map (TrivialLieModule.equiv R C R).symm
     continuous_of_discreteTopology)
-  rw [loopLift_ofProd, coe_positiveLoopHom, Subgroup.coe_inclusion, ← hasSum_nat_add_iff' 1]
+  rw [MaurerCartanAction.lift_ofProd, loopMaurerCartanAction_toMonoidHom_apply,
+    loopMaurerCartanAction_logDeriv, coe_positiveLoopHom, Subgroup.coe_inclusion,
+    ← hasSum_nat_add_iff' 1]
   have h1' := (hasSum_nat_add_iff' 1).mpr h1
   have h := (h1'.prodMk h2).map (ofTwoCocycle.ofProdContinuousLinearEquiv c)
     (ofTwoCocycle.ofProdContinuousLinearEquiv c).continuous

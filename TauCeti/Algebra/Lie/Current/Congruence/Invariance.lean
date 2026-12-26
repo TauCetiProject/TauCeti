@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Action
-public import TauCeti.Algebra.Lie.Current.AdjointLift.Completion
 public import TauCeti.Algebra.Lie.Current.CompletedModules.Twist
 public import TauCeti.Algebra.Lie.Current.Congruence.Action
 public import TauCeti.CategoryTheory.Monoidal.Action.Congruence
@@ -39,9 +38,9 @@ twisting, such as a central character preserved by the loops. The central value 
 
 The intertwining relation is proved for `g = exp d` from the series
 `g · x = ∑ₙ (n!)⁻¹ (ad u)ⁿ x` for the lift of `g` to the central extension, where `u` is the current
-of `d` (`TauCeti.CurrentAlgebra.hasSum_loopLift_congruenceLoopExpEquiv`). The operator of `u` on `V`
-is locally nilpotent, and `ad u` need not be: only the values of the series at finitely many vectors
-matter, and there it is a finite sum
+of `d` (`TauCeti.CurrentAlgebra.hasSum_lift_loopMaurerCartanAction_congruenceLoopExpEquiv`). The
+operator of `u` on `V` is locally nilpotent, and `ad u` need not be: only the values of the series
+at finitely many vectors matter, and there it is a finite sum
 (`Module.End.locallyNilpotentExp_apply_eq_sum_of_mul_eq_add`).
 
 ## Main definitions
@@ -104,9 +103,13 @@ local notation "ιU" => CentralQuotient.ι (centralElement c) a
 local notation "loop" g:max => positiveLoopHom R H Φ (Subgroup.inclusion
   (congruenceSubgroup_le_positiveLoopFormStabilizer hΦ (NeZero.ne _)) g)
 
+/-- The Maurer–Cartan action of the loops preserving `Φ` on the currents. -/
+local notation "ρL" => loopMaurerCartanAction R H Φ
+
 /-- The loops preserving `Φ`, acting on `U` by ring automorphisms. -/
 local notation "αL" =>
-  MonoidHom.comp (MulSemiringAction.toRingEquiv (U ≃ₐ[R] U) U) (loopEnvelopingAut hΦ hΦs a)
+  MonoidHom.comp (MulSemiringAction.toRingEquiv (U ≃ₐ[R] U) U)
+    (MaurerCartanAction.envelopingAut ρL hΦ hΦs a)
 
 section Action
 
@@ -145,14 +148,14 @@ the central extension. On the vectors involved, all but finitely many terms of t
 series for the lift of `exp d` act by zero. -/
 private theorem congruenceAction_ι_smul (d : 𝔩[N]) (x : ofTwoCocycle c) (v : V) :
     congruenceAction hV (congruenceLoopExpEquiv R H R (NeZero.ne N) d) (ιU x • v) =
-      ιU (loopLift hΦ hΦs (loop (congruenceLoopExpEquiv R H R (NeZero.ne N) d)) x) •
+      ιU ((ρL).lift hΦ hΦs (loop (congruenceLoopExpEquiv R H R (NeZero.ne N) d)) x) •
         congruenceAction hV (congruenceLoopExpEquiv R H R (NeZero.ne N) d) v := by
   obtain ⟨W, hvW, -, hstab, M, hM, -⟩ := exists_mem_fg_submodule_jet_nilpotent_of_span_eq_top
     Φ hΦ hΦs a (by exact_mod_cast NeZero.pos N) hV v
   have hgv := congruenceAction_apply_mem hV hstab (congruenceLoopExpEquiv R H R (NeZero.ne N) d) hvW
   set û := ofProd c (tangentToCurrent R H d, 0)
-  have hsum := hasSum_loopLift_congruenceLoopExpEquiv hΦ hΦs d x
-  generalize loopLift hΦ hΦs _ x = y at hsum ⊢
+  have hsum := hasSum_lift_loopMaurerCartanAction_congruenceLoopExpEquiv hΦ hΦs d x
+  generalize (ρL).lift hΦ hΦs _ x = y at hsum ⊢
   -- The terms and the remainders of the series eventually kill `W`.
   have hW := eventually_ι_smul_eq_zero hM
   have hrem := hsum.tendsto_sum_nat.const_sub y
@@ -190,14 +193,14 @@ satisfies `g (x v) = (g · x) (g v)`, where `g · x` is the action of `g` on `U`
 adjoint action. -/
 theorem congruenceAction_smul (g : K[N]) (x : U) (v : V) :
     congruenceAction hV g (x • v) =
-      loopEnvelopingAut hΦ hΦs a (loop g) x • congruenceAction hV g v := by
+      (ρL).envelopingAut hΦ hΦs a (loop g) x • congruenceAction hV g v := by
   obtain ⟨d, rfl⟩ := (congruenceLoopExpEquiv R H R (NeZero.ne N)).surjective g
   have hx : x ∈ Algebra.adjoin R (Set.range (envelopingι c a)) :=
     adjoin_range_envelopingι c a ▸ Algebra.mem_top
   induction hx using Algebra.adjoin_induction generalizing v with
   | mem x hx =>
     obtain ⟨u, rfl⟩ := hx
-    rw [envelopingι_apply, congruenceAction_ι_smul, loopEnvelopingAut_ι]
+    rw [envelopingι_apply, congruenceAction_ι_smul, MaurerCartanAction.envelopingAut_ι]
   | algebraMap r => simp only [algebraMap_smul, map_smul, AlgEquiv.commutes]
   | add x y _ _ hx hy => rw [add_smul, map_add, hx, hy, map_add, add_smul]
   | mul x y _ _ hx hy => rw [mul_smul, hx, hy, map_mul, mul_smul]
@@ -236,7 +239,8 @@ section Invariance
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 /-- The loops preserving `Φ`, acting on `Û` by ring automorphisms. -/
 local notation "βL" =>
-  MonoidHom.comp (MulSemiringAction.toRingEquiv (Û ≃ₐ[R] Û) Û) (loopCompletedEnvelopingAut hΦ hΦs a)
+  MonoidHom.comp (MulSemiringAction.toRingEquiv (Û ≃ₐ[R] Û) Û)
+    (MaurerCartanAction.completedEnvelopingAut ρL hΦ hΦs a)
 
 /-- **Finitely generated smooth modules are congruence invariant.** For a finitely generated smooth
 `U`-module `M` there is an `N ≥ 1` such that the twist of `M` by every loop in `K_N(R)` is
@@ -262,7 +266,7 @@ invariant. -/
 theorem isObjectwiseCongruenceInvariant_isFG_of_le_smoothModules
     (P : ObjectProperty (ModuleCat.{v} U)) (hP : P ≤ smoothModules (orderLeftIdeal Φ hΦ hΦs a)) :
     letI := (αL).restrictScalarsMonoidalLeftAction.{v}
-    ∀ [P.IsStableUnderLeftAction (Discrete (loopFormStabilizer R H Φ))],
+    ∀ [P.IsStableUnderLeftAction (Discrete (Derivation.adjointFormStabilizer R⸨X⸩ Φ))],
       IsObjectwiseCongruenceInvariant (loopCongruenceSubgroup R H Φ)
         ((ModuleCat.isFG.{v} U).inverseImage P.ι).FullSubcategory := by
   let := (αL).restrictScalarsMonoidalLeftAction.{v}
@@ -280,15 +284,15 @@ theorem congruenceInvariant_of_discreteModules_of_finite {M : ModuleCat.{v} Û}
     (hM : discreteModules Û M) [Module.Finite Û M] :
     letI := (βL).restrictScalarsMonoidalLeftAction.{v}
     congruenceInvariant (loopCongruenceSubgroup R H Φ) M := by
-  have hαβ := loopCompletedEnvelopingAut_toCompletedEnveloping hΦ hΦs a
-  have hβ := continuous_loopCompletedEnvelopingAut_symm (hΦ := hΦ) (hΦs := hΦs) (a := a)
+  have hαβ := (ρL).completedEnvelopingAut_toCompletedEnveloping hΦ hΦs a
+  have hβ := (ρL).continuous_completedEnvelopingAut_symm hΦ hΦs a
   let := (αL).restrictScalarsMonoidalLeftAction.{v}
   let := (αL).isStableUnderLeftAction_smoothModules.{v} (orderLeftIdeal Φ hΦ hΦs a)
     (exists_orderLeftIdeal_le_comap_symm αL βL hαβ hβ)
   let := (βL).restrictScalarsMonoidalLeftAction.{v}
   let := (βL).isStableUnderLeftAction_discreteModules.{v} hβ
   let e := smoothModulesEquivalence.{v} Φ hΦ hΦs a
-  let : e.functor.LeftLinear (Discrete (loopFormStabilizer R H Φ)) :=
+  let : e.functor.LeftLinear (Discrete (Derivation.adjointFormStabilizer R⸨X⸩ Φ)) :=
     leftLinearSmoothModulesEquivalenceFunctor αL βL hαβ hβ
   let M' : (discreteModules.{v} Û).FullSubcategory := ⟨M, hM⟩
   have : Module.Finite U (e.inverse.obj M').obj := by
@@ -315,7 +319,7 @@ invariant. -/
 theorem isObjectwiseCongruenceInvariant_isFG_of_le_discreteModules
     (P : ObjectProperty (ModuleCat.{v} Û)) (hP : P ≤ discreteModules Û) :
     letI := (βL).restrictScalarsMonoidalLeftAction.{v}
-    ∀ [P.IsStableUnderLeftAction (Discrete (loopFormStabilizer R H Φ))],
+    ∀ [P.IsStableUnderLeftAction (Discrete (Derivation.adjointFormStabilizer R⸨X⸩ Φ))],
       IsObjectwiseCongruenceInvariant (loopCongruenceSubgroup R H Φ)
         ((ModuleCat.isFG.{v} Û).inverseImage P.ι).FullSubcategory := by
   let := (βL).restrictScalarsMonoidalLeftAction.{v}
@@ -332,16 +336,18 @@ acts by `χ` is objectwise congruence invariant. -/
 theorem isObjectwiseCongruenceInvariant_isFG_discreteCentralCharacterModules
     (χ : Subalgebra.center R Û →ₐ[R] R)
     (hχ : ∀ g, χ.comp (Subalgebra.centerCongr
-      (loopCompletedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ) :
+      ((ρL).completedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ) :
     letI := (βL).restrictScalarsMonoidalLeftAction.{v}
     letI := MonoidHom.isStableUnderLeftAction_discreteCentralCharacterModules.{v}
-      (loopCompletedEnvelopingAut hΦ hΦs a) χ continuous_loopCompletedEnvelopingAut_symm hχ
+      ((ρL).completedEnvelopingAut hΦ hΦs a) χ
+      ((ρL).continuous_completedEnvelopingAut_symm hΦ hΦs a) hχ
     IsObjectwiseCongruenceInvariant (loopCongruenceSubgroup R H Φ)
       ((ModuleCat.isFG.{v} Û).inverseImage
         (discreteCentralCharacterModules.{v} χ).ι).FullSubcategory :=
   letI := (βL).restrictScalarsMonoidalLeftAction.{v}
   letI := MonoidHom.isStableUnderLeftAction_discreteCentralCharacterModules.{v}
-    (loopCompletedEnvelopingAut hΦ hΦs a) χ continuous_loopCompletedEnvelopingAut_symm hχ
+    ((ρL).completedEnvelopingAut hΦ hΦs a) χ
+    ((ρL).continuous_completedEnvelopingAut_symm hΦ hΦs a) hχ
   isObjectwiseCongruenceInvariant_isFG_of_le_discreteModules _
     (discreteCentralCharacterModules_le_discreteModules χ)
 

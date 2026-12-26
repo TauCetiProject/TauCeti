@@ -13,8 +13,9 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 
 A schematically dominant homomorphism of affine groups over a field carries the source center
 into the target center. This gives a restricted homomorphism of the represented centers,
-compatible with identity and composition. Dominance is essential: an arbitrary subgroup's
-center need not be central in the ambient group.
+compatible with identity and composition. It also carries central points with values in any algebra
+to central points (`TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`). Dominance is
+essential: an arbitrary subgroup's center need not be central in the ambient group.
 
 Consequently, a dominant homomorphism with central kernel and centerless target has kernel
 equal to the full scheme-theoretic source center. In particular, a central isogeny onto an
@@ -34,11 +35,11 @@ public section
 
 open _root_.CommHopfAlgCat
 
-open CategoryTheory
+open CategoryTheory WithConv
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v
+universe u v w
 
 variable {k : Type u} [Field k] {H K L : _root_.CommHopfAlgCat.{v} k}
 
@@ -48,6 +49,21 @@ theorem centerDefiningIdeal_le_comap (f : H ⟶ K) (hf : Function.Injective f.ho
     centerDefiningIdeal H ≤ (centerDefiningIdeal K).comap f.hom :=
   (centerDefiningIdeal_le_iff H _).mpr
     ((isCentral_centerDefiningIdeal K).comap_of_injective f.hom hf)
+
+/-- **A dominant affine-group homomorphism carries central points to central points**, with values
+in any `k`-algebra. On coordinate rings: if `g : K → A` is central and `f : H → K` is injective,
+then `g ∘ f` is central. -/
+theorem _root_.TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective {H K : Type v}
+    [CommRing H] [HopfAlgebra k H] [CommRing K] [HopfAlgebra k K] {A : Type w} [CommRing A]
+    [Algebra k A] {g : WithConv (K →ₐ[k] A)} (hg : HopfAlgebra.IsCentralPoint g) {f : H →ₐc[k] K}
+    (hf : Function.Injective f) : HopfAlgebra.IsCentralPoint (BialgHom.mapDomain f g) := by
+  have hg' : g ∈ centerPointsSubgroup (.of k K) (CommAlgCat.of k A) :=
+    (mem_centerPointsSubgroup_iff (.of k K) (CommAlgCat.of k A) g).mpr hg
+  refine (mem_centerPointsSubgroup_iff (.of k H) (CommAlgCat.of k A) _).mp ?_
+  rw [mem_quotientPointsSubgroup_iff] at hg' ⊢
+  intro x hx
+  rw [BialgHom.mapDomain_apply]
+  exact hg' _ (HopfIdeal.mem_comap.mp (centerDefiningIdeal_le_comap (ofHom f) hf hx))
 
 /-- The inverse image of the target center under a dominant affine-group homomorphism contains
 the source center. This is `centerDefiningIdeal_le_comap` stated with the extended ideal. -/

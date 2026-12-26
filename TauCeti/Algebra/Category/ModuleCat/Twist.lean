@@ -360,31 +360,21 @@ noncomputable def twistIso (c : Discrete H) {X Y : ModuleCat.{v} A} (e : X ≃+ 
     (he : ∀ (t : A) (x : X), e (t • x) = a c.as t • e x) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (c ⊙ₗ X : ModuleCat.{v} A) ≅ Y :=
-  letI := a.restrictScalarsMonoidalLeftAction.{v}
-  let f : (c ⊙ₗ X : ModuleCat.{v} A) ≃ₗ[A] Y :=
-    { toFun x := e x
-      invFun y := a.twistElem c (e.symm y)
-      map_add' x y := e.map_add x y
-      map_smul' t x := by
-        obtain ⟨x, rfl⟩ := a.exists_twistElem_eq c x
-        rw [smul_twistElem]
-        -- `twistElem` is the identity of the underlying abelian group, by definition.
-        exact (he _ x).trans (by rw [RingEquiv.apply_symm_apply]; rfl)
-      left_inv := e.left_inv
-      right_inv := e.right_inv }
-  f.toModuleIso
+  -- The twist is restriction of scalars along `(a c.as).symm`, by definition.
+  ((a c.as).symm : A →+* A).restrictScalarsIsoOfAddEquiv e fun t x ↦
+    (he _ x).trans (congrArg (· • e x) ((a c.as).apply_symm_apply t))
 
 @[simp]
 lemma twistIso_hom_twistElem (c : Discrete H) {X Y : ModuleCat.{v} A} (e : X ≃+ Y)
     (he : ∀ (t : A) (x : X), e (t • x) = a c.as t • e x) (x : X) :
     (a.twistIso c e he).hom.hom (a.twistElem c x) = e x :=
-  (rfl)
+  RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ x
 
 @[simp]
 lemma twistIso_inv_apply (c : Discrete H) {X Y : ModuleCat.{v} A} (e : X ≃+ Y)
     (he : ∀ (t : A) (x : X), e (t • x) = a c.as t • e x) (y : Y) :
     (a.twistIso c e he).inv.hom y = a.twistElem c (e.symm y) :=
-  (rfl)
+  RingHom.restrictScalarsIsoOfAddEquiv_inv_apply _ _ _ y
 
 end TwistElem
 

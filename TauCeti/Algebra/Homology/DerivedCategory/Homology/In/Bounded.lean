@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
+
+/-!
+# Bounded objects of the derived category with homology in a given class
+
+Let `C` be an abelian category and `P` a weak Serre subcategory of `C`: a property of objects
+closed under isomorphisms, kernels, cokernels and extensions, and containing zero. The bounded
+objects of `D(C)` with homology in `P` form a triangulated subcategory `Dᵇ_P(C)`, the property
+`TStructure.t.bounded ⊓ homologyIn P`, with the t-structure induced by the canonical one. An object
+of `C` placed in one degree lies in `Dᵇ_P(C)` exactly when it satisfies `P`, so the heart of
+`Dᵇ_P(C)` is `P` by `CategoryTheory.ObjectProperty.tStructureHeart` applied to
+`DerivedCategory.instHeartT`.
+
+Boundedness is a genuine condition. When the coproduct `⨁_{n ≥ 0} A⟦n⟧` exists in `D(C)`, its
+homology is `A` in every degree `≤ 0` and zero in the others, so it lies in `homologyIn P` when `A`
+satisfies `P`, but it is not bounded unless `A` is zero. Exactness of coproducts in `C` plays no
+role: in a given degree only finitely many summands contribute.
+
+## Main results
+
+* `DerivedCategory.bounded_inf_homologyIn_singleFunctor_obj_iff`: an object placed in one degree
+  lies in `Dᵇ_P(C)` exactly when it satisfies `P`.
+* `DerivedCategory.homologyIn_sigma_shift_singleFunctor` and
+  `DerivedCategory.not_bounded_sigma_shift_singleFunctor`: the example `⨁_{n ≥ 0} A⟦n⟧`.
+
+## References
+
+* The Stacks project, Tag 06UQ: the triangulated subcategory of complexes with cohomology in a weak
+  Serre subcategory.
+-/
+
+public section
+
+open CategoryTheory Limits Pretriangulated Triangulated
+
+universe w v u
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
+
+namespace DerivedCategory
+
+open TStructure
+
+variable {P : ObjectProperty C} [P.IsClosedUnderIsomorphisms] [P.ContainsZero]
+
+/-- An object placed in one degree is bounded with homology in `P` if and only if it satisfies
+`P`. -/
+theorem bounded_inf_homologyIn_singleFunctor_obj_iff (A : C) (n : ℤ) :
+    (t.bounded ⊓ homologyIn P) ((singleFunctor C n).obj A) ↔ P A :=
+  ⟨fun h ↦ (homologyIn_singleFunctor_obj_iff A n).1 h.2, fun h ↦
+    ⟨⟨⟨n, inferInstance⟩, ⟨n, inferInstance⟩⟩, (homologyIn_singleFunctor_obj_iff A n).2 h⟩⟩
+
+section Unbounded
+
+variable {A : C} [HasCoproduct fun n : ℕ ↦ ((singleFunctor C 0).obj A)⟦(n : ℤ)⟧]
+
+/-- The homology of `⨁_{n ≥ 0} A⟦n⟧` satisfies `P` in every degree when `A` does: it is `A` in
+degrees `≤ 0` and zero in the others. -/
+theorem homologyIn_sigma_shift_singleFunctor (hA : P A) :
+    homologyIn P (∐ fun n : ℕ ↦ ((singleFunctor C 0).obj A)⟦(n : ℤ)⟧) := by
+  let G (n : ℕ) : DerivedCategory C := ((singleFunctor C 0).obj A)⟦(n : ℤ)⟧
+  have hG (n : ℕ) : homologyIn P (G n) :=
+    (homologyIn P).le_shift (n : ℤ) _ ((homologyIn_singleFunctor_obj_iff A 0).2 hA)
+  have hLE (n : ℕ) : t.IsLE (G n) (-n) := t.isLE_shift ((singleFunctor C 0).obj A) 0 n (-n)
+  have hGE (n : ℕ) : t.IsGE (G n) (-n) := t.isGE_shift ((singleFunctor C 0).obj A) 0 n (-n)
+  refine (homologyIn_iff _).2 fun m ↦ ?_
+  let H := homologyFunctor C m
+  have hH (n : ℕ) (hn : (n : ℤ) ≠ -m) : IsZero (H.obj (G n)) := by
+    obtain h | h := lt_or_gt_of_ne hn
+    · exact isZero_of_isGE _ (-n) m (by lia)
+    · exact isZero_of_isLE _ (-n) m (by lia)
+  -- The summands with `n > -m` lie in degrees `< m`, so up to them the identity of the coproduct
+  -- is the sum of the projections to the finitely many others.
+  let s := Finset.range (1 - m).toNat
+  have hs : (𝟙 (∐ G) - ∑ l ∈ s, Sigma.π G l ≫ Sigma.ι G l) ≫ (t.truncGEπ m).app (∐ G) = 0 := by
+    refine Sigma.hom_ext _ _ fun n ↦ ?_
+    by_cases hn : n ∈ s
+    · rw [Preadditive.sub_comp, Category.id_comp, Preadditive.comp_sub, Preadditive.sum_comp,
+        Preadditive.comp_sum, Finset.sum_eq_single_of_mem n hn fun l _ hl ↦ ?_]
+      · simp
+      · simp [Sigma.ι_π_of_ne_assoc _ hl.symm]
+    · have : t.IsLE (G n) (m - 1) := t.isLE_of_le _ (-n) _ (by simp [s] at hn; lia)
+      rw [comp_zero]
+      exact t.zero _ (m - 1) m (by lia)
+  have hid : 𝟙 (H.obj (∐ G)) = ∑ l ∈ s, H.map (Sigma.π G l) ≫ H.map (Sigma.ι G l) := by
+    have := isIso_homologyFunctor_map_truncGEπ_app (∐ G) le_rfl (n := m)
+    have h : H.map (𝟙 (∐ G) - ∑ l ∈ s, Sigma.π G l ≫ Sigma.ι G l) = 0 := by
+      rw [← cancel_mono (H.map ((t.truncGEπ m).app (∐ G))), ← H.map_comp, hs, H.map_zero, zero_comp]
+    simpa [sub_eq_zero] using h
+  by_cases hm : ∃ n : ℕ, (n : ℤ) = -m
+  · -- only the summand with `n = -m` contributes
+    obtain ⟨n, hn⟩ := hm
+    refine P.prop_of_iso ⟨H.map (Sigma.ι G n), H.map (Sigma.π G n), ?_, ?_⟩
+      ((homologyIn_iff _).1 (hG n) m)
+    · rw [← H.map_comp, Sigma.ι_π_eq_id, H.map_id]
+    · rw [hid, Finset.sum_eq_single_of_mem n (by simp [s]; lia)]
+      exact fun l _ hl ↦ by rw [(hH l (by lia)).eq_zero_of_src (H.map (Sigma.ι G l)), comp_zero]
+  · refine P.prop_of_isZero ((IsZero.iff_id_eq_zero _).2 (hid.trans (Finset.sum_eq_zero ?_)))
+    exact fun l _ ↦ by
+      rw [(hH l fun h ↦ hm ⟨l, h⟩).eq_zero_of_src (H.map (Sigma.ι G l)), comp_zero]
+
+omit [P.IsClosedUnderIsomorphisms] [P.ContainsZero] in
+/-- The object `⨁_{n ≥ 0} A⟦n⟧` of the derived category is not bounded below, hence not bounded,
+unless `A` is zero: its homology in degree `-n` has the direct summand `A`. -/
+theorem not_bounded_sigma_shift_singleFunctor (hA : ¬ IsZero A) :
+    ¬ t.bounded (∐ fun n : ℕ ↦ ((singleFunctor C 0).obj A)⟦(n : ℤ)⟧) := by
+  rintro ⟨⟨a, _⟩, -⟩
+  let G (n : ℕ) : DerivedCategory C := ((singleFunctor C 0).obj A)⟦(n : ℤ)⟧
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, -(n : ℤ) < a := ⟨(1 - a).toNat, by lia⟩
+  have h₀ : IsZero ((homologyFunctor C (-n)).obj (∐ G)) := isZero_of_isGE _ a _ hn
+  have h₁ : IsZero ((homologyFunctor C (-n)).obj (G n)) := by
+    rw [IsZero.iff_id_eq_zero, ← CategoryTheory.Functor.map_id, ← Sigma.ι_π_eq_id G n,
+      Functor.map_comp]
+    exact h₀.eq_zero_of_tgt _ =≫ _ |>.trans zero_comp
+  exact hA (h₁.of_iso (((homologyFunctor C 0).shiftIso (n : ℤ) (-n) 0 (by lia)).app _ ≪≫
+    (singleFunctorCompHomologyFunctorIso C 0).app A).symm)
+
+end Unbounded
+
+end DerivedCategory

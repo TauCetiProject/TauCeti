@@ -157,6 +157,8 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
 
 * `Module.Flat.quotient_of_lTensor_injective`: test quotient flatness on modules killed by the
   ideal.
+* `Module.Flat.quotient_span_singleton_pow_smul_top`: for an `M`-regular element `x`, flatness of
+  `M ⧸ x M` over `R ⧸ (x)` gives flatness of `M ⧸ xⁿ M` over `R ⧸ (xⁿ)`.
 * `Module.Flat.of_lTensor_injective`: the local criterion with a tensor test for quotient flatness.
 * `Module.Flat.of_subtype_rTensor_injective`: the local criterion for flatness.
 * `Module.Flat.of_forall_flat_quotient_pow_of_isHausdorff`: the infinitesimal form of the local
@@ -509,6 +511,17 @@ theorem Flat.quotient_of_lTensor_injective (I : Ideal R)
   apply e.injective
   apply hQ
   rw [← quotientScalarEquiv_lTensor, ← quotientScalarEquiv_lTensor, hxy]
+
+/-- If `x` is `M`-regular and `M ⧸ x M` is flat over `R ⧸ (x)`, then `M ⧸ xⁿ M` is flat over
+`R ⧸ (xⁿ)` for every `n`. No finiteness or Noetherian hypothesis is required, and `M` itself need
+not be flat over `R`. -/
+theorem Flat.quotient_span_singleton_pow_smul_top {x : R} (reg : IsSMulRegular M x)
+    [Flat (R ⧸ Ideal.span {x}) (M ⧸ Ideal.span {x} • (⊤ : Submodule R M))] (n : ℕ) :
+    Flat (R ⧸ Ideal.span {x ^ n}) (M ⧸ Ideal.span {x ^ n} • (⊤ : Submodule R M)) :=
+  Flat.quotient_of_lTensor_injective _ fun N _ _ hN N' ↦
+    LinearMap.lTensor_injective_of_pow_smul_mem_range reg N'.injective_subtype (m := n) fun y ↦ by
+      rw [hN _ (Ideal.mem_span_singleton_self _)]
+      exact Submodule.zero_mem _
 
 /-- A finite module over a Noetherian algebra is flat if tensoring preserves inclusions of
 modules annihilated by `I` and the inclusion of `I`, provided `I S` lies in the Jacobson radical.
