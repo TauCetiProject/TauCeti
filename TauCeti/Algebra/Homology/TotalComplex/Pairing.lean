@@ -154,6 +154,7 @@ theorem d_total (p q n : ℕ) (h : p + q = n) (a : (K₁.total (up ℕ)).X p)
       simp only [map_add, hb, hb', smul_add]
       abel
     | ι s' t' hq b =>
+      rw [π_eq_add] at hp hq
       rw [P.total_ιTotal_ιTotal h hp hq rfl rfl, map_zsmul,
         K₀.total_d_ιTotal_apply _ _ _ (by omega), K₁.total_d_ιTotal_apply _ _ _ hp,
         K₂.total_d_ιTotal_apply _ _ _ hq, P.d_μ, P.X_d_μ]

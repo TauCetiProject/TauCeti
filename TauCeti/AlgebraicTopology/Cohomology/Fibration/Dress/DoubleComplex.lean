@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.TotalComplex.Product
-public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
-public import TauCeti.AlgebraicTopology.Cohomology.Opposite
+public import TauCeti.AlgebraicTopology.Cohomology.SimplicialSpace.Bicomplex
 public import TauCeti.AlgebraicTopology.SimplicialObject.TotalComplex
 public import TauCeti.AlgebraicTopology.Singular.Fibration.FiberwiseSimplices
 
@@ -38,9 +37,9 @@ modules, and is obtained from the simplicial space by the covariant functor
 complex.
 
 Products are maps of modules, so for them the same terms are also arranged as a bicomplex of modules
-with cohomological differentials, the alternating coface map complex of the cosimplicial cochain
-complex `s ↦ C^•(simplexLifts p s; M)` (`TopCat.Hom.simplexLiftsBicomplex`). It is compared with the
-double complex above by `TopCat.Hom.simplexLiftsDoubleComplexIsoOp`, and its total complex maps
+with cohomological differentials (`TopCat.Hom.simplexLiftsBicomplex`), the case of the simplicial
+space of lifts of `CategoryTheory.SimplicialObject.singularCochainBicomplex`. It is compared with
+the double complex above by `TopCat.Hom.simplexLiftsDoubleComplexIsoOp`, and its total complex maps
 quasi-isomorphically to the singular cochain complex of `E` (`TopCat.Hom.simplexLiftsTotalπ`).
 
 ## Main definitions and results
@@ -275,56 +274,24 @@ section Bicomplex
 
 open HomologicalComplex₂ ComplexShape
 
-/-- The cosimplicial cochain complex `s ↦ C^•(simplexLifts p s; M)` of singular cochains of the
-simplicial space of lifts of singular simplices. -/
-@[expose, simps]
-def simplexLiftsCochains : CosimplicialObject (CochainComplex (ModuleCat.{v} k) ℕ) where
-  obj n := (p.simplexLifts.obj (op n)).singularCochainComplex R k M
-  map α := TopCat.singularCochainComplexMap (p.simplexLifts.map α.op)
-  map_id n := (congrArg TopCat.singularCochainComplexMap (p.simplexLifts.map_id (op n))).trans
-    (TopCat.singularCochainComplexMap_id _)
-  map_comp α β := (congrArg TopCat.singularCochainComplexMap
-    (p.simplexLifts.map_comp β.op α.op)).trans (TopCat.singularCochainComplexMap_comp _ _)
-
 /-- **The bicomplex of cochains of the simplicial space of lifts**, with the terms
-`Cᵗ(simplexLifts p s; M)`. The horizontal differential is the alternating sum of the maps induced
-by the faces, and the vertical one is the singular coboundary. -/
+`Cᵗ(simplexLifts p s; M)`: the bicomplex `CategoryTheory.SimplicialObject.singularCochainBicomplex`
+of singular cochains of the simplicial space `TopCat.Hom.simplexLifts`. -/
 abbrev simplexLiftsBicomplex : HomologicalComplex₂ (ModuleCat.{v} k) (up ℕ) (up ℕ) :=
-  (alternatingCofaceMapComplex _).obj (p.simplexLiftsCochains R k M)
-
-/-- The horizontal differentials of the two forms of Dress's double complex agree: both are the
-alternating sum of the maps of cochains induced by the faces. -/
-private lemma op_simplexLiftsBicomplex_d_f (s t : ℕ) :
-    (((p.simplexLiftsBicomplex R k M).d s (s + 1)).f t).op =
-      ((p.simplexLiftsDoubleComplex R k M).d (s + 1) s).f t := by
-  -- The terms of the two bicomplexes agree only after unfolding `singularCochainComplexOpFunctor`
-  -- and `HomologicalComplex.op`, so the two alternating sums are inserted as terms, not by `rw`.
-  refine Eq.trans ?_ (SimplicialObject.alternatingFaceMapComplex_obj_d_f
-    (p.simplexLifts ⋙ singularCochainComplexOpFunctor R k M) s t).symm
-  apply Quiver.Hom.unop_inj
-  refine (congrArg (fun f ↦ HomologicalComplex.Hom.f f t)
-    (AlternatingCofaceMapComplex.obj_d_eq (p.simplexLiftsCochains R k M) s)).trans
-    ((HomologicalComplex.sum_f _ _ _).trans (Eq.trans ?_ (unop_sum _ _ _ _).symm))
-  exact Finset.sum_congr rfl fun i _ ↦ (unop_zsmul _ _ _).symm
+  p.simplexLifts.singularCochainBicomplex R k M
 
 /-- Dress's double complex `TopCat.Hom.simplexLiftsDoubleComplex` is the bicomplex of cochains of
 the simplicial space of lifts, with the opposite differentials. -/
 def simplexLiftsDoubleComplexIsoOp : p.simplexLiftsDoubleComplex R k M ≅
     (opFunctor _ _ _).obj (op (p.simplexLiftsBicomplex R k M)) :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun s ↦ Iso.refl (((p.simplexLiftsBicomplex R k M).X s).op)) (by
-    rintro _ s rfl
-    ext t : 1
-    -- the components of the isomorphism are identities by definition
-    exact ((Category.id_comp _).trans (p.op_simplexLiftsBicomplex_d_f R k M s t)).trans
-      (Category.comp_id _).symm)
+  p.simplexLifts.alternatingFaceMapComplexSingularCochainsIsoOp R k M
 
 /-- The comparison of the two forms of Dress's double complex is the identity in every bidegree. -/
 @[simp]
 lemma simplexLiftsDoubleComplexIsoOp_hom_f_f (s t : ℕ) :
     ((p.simplexLiftsDoubleComplexIsoOp R k M).hom.f s).f t =
       𝟙 (op (((p.simplexLiftsBicomplex R k M).X s).X t)) :=
-  (rfl)
+  p.simplexLifts.alternatingFaceMapComplexSingularCochainsIsoOp_hom_f_f R k M s t
 
 /-- The inverse of the comparison of the two forms of Dress's double complex is the identity in
 every bidegree. -/
@@ -332,7 +299,7 @@ every bidegree. -/
 lemma simplexLiftsDoubleComplexIsoOp_inv_f_f (s t : ℕ) :
     ((p.simplexLiftsDoubleComplexIsoOp R k M).inv.f s).f t =
       𝟙 (op (((p.simplexLiftsBicomplex R k M).X s).X t)) :=
-  (rfl)
+  p.simplexLifts.alternatingFaceMapComplexSingularCochainsIsoOp_inv_f_f R k M s t
 
 /-- The map from the total complex of the bicomplex of cochains to the singular cochain complex of
 `E`, the opposite of `TopCat.Hom.simplexLiftsTotalι`. On the summand of bidegree `(n, 0)` it is
@@ -398,7 +365,8 @@ private lemma simplexLiftsTotalπ_f (n : ℕ) :
     -- motive, and the composites are rewritten as terms
     refine (congrArg (· ≫ _) (p.simplexLiftsTotalι_f R k M n)).trans
       ((Category.assoc _ _ _).trans (congrArg ((p.constLiftCochains R k M n).op ≫ ·) ?_))
-    exact (ιTotal_map _ _ _ _ _ _ _ _).trans (Category.id_comp _)
+    exact (ιTotal_map _ _ _ _ _ _ _ _).trans ((congrArg (· ≫ _)
+      (p.simplexLiftsDoubleComplexIsoOp_hom_f_f R k M n 0)).trans (Category.id_comp _))
   refine (congrArg (fun g ↦ (p.simplexLiftsBicomplex R k M).totalToTotalProduct.f n ≫
     ((p.simplexLiftsBicomplex R k M).totalProductIsoUnop (up ℕ)).hom.f n ≫ g)
       (congrArg Quiver.Hom.unop h)).trans ?_
@@ -406,6 +374,7 @@ private lemma simplexLiftsTotalπ_f (n : ℕ) :
     (totalProductIsoUnop_hom_f_ιTotal_unop _ (up ℕ) n 0 n (add_zero n))))
 
 /-- The map to the cochains of `E` vanishes on the bidegrees `(s, t)` with `t ≠ 0`. -/
+@[reassoc (attr := simp), elementwise]
 lemma ιTotal_simplexLiftsTotalπ_f_of_ne_zero (s t n : ℕ) (h : s + t = n) (ht : t ≠ 0) :
     (p.simplexLiftsBicomplex R k M).ιTotal (up ℕ) s t n h ≫ (p.simplexLiftsTotalπ R k M).f n =
       0 := by
@@ -413,7 +382,7 @@ lemma ιTotal_simplexLiftsTotalπ_f_of_ne_zero (s t n : ℕ) (h : s + t = n) (ht
     (by simp [ht]), zero_comp]
 
 /-- On the bidegree `(n, 0)` the map to the cochains of `E` is `TopCat.Hom.constLiftCochains`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise]
 lemma ιTotal_simplexLiftsTotalπ_f_zero (n : ℕ) :
     (p.simplexLiftsBicomplex R k M).ιTotal (up ℕ) n 0 n (add_zero n) ≫
         (p.simplexLiftsTotalπ R k M).f n = p.constLiftCochains R k M n := by

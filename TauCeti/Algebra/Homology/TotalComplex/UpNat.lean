@@ -110,9 +110,7 @@ def totalCoaugmentation : E ⟶ K.total (ComplexShape.up ℕ) where
   f n := η.f n ≫ K.ιTotal (ComplexShape.up ℕ) 0 n n (zero_add n)
   comm' := by
     rintro n _ rfl
-    rw [Category.assoc, total_d, Preadditive.comp_add, ι_D₁, ι_D₂,
-      d₁_eq K _ (ComplexShape.up_mk 0 1 rfl) n (n + 1) (by simp [add_comm]),
-      d₂_eq K _ 0 (ComplexShape.up_mk n (n + 1) rfl) (n + 1) (by simp)]
+    rw [Category.assoc, K.ιTotal_total_d_up 0 n n (zero_add n)]
     -- The horizontal term vanishes as `η ≫ K.d 0 1 = 0`, and the vertical term has sign `1`.
     have h₁ : η.f n ≫ (K.d 0 1).f n = 0 := by
       rw [← HomologicalComplex.comp_f, hη, HomologicalComplex.zero_f]

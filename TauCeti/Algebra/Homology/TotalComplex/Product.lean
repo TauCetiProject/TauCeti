@@ -151,6 +151,15 @@ lemma totalProductIsoUnop_hom_f_ιTotal_unop (i₁ : I₁) (i₂ : I₂) (i₁�
       K.πTotalProduct c₁₂ i₁ i₂ i₁₂ h :=
   Category.id_comp _
 
+/-- Under `totalProductIsoUnop`, the projections onto the factors are the opposites of the
+inclusions of the summands. -/
+@[reassoc (attr := simp)]
+lemma totalProductIsoUnop_inv_f_πTotalProduct (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂)
+    (h : ComplexShape.π c₁.symm c₂.symm c₁₂.symm (i₁, i₂) = i₁₂) :
+    (K.totalProductIsoUnop c₁₂).inv.f i₁₂ ≫ K.πTotalProduct c₁₂ i₁ i₂ i₁₂ h =
+      (((opFunctor C c₁ c₂).obj (op K)).ιTotal c₁₂.symm i₁ i₂ i₁₂ h).unop :=
+  Category.id_comp _
+
 lemma πTotalProductOrZero_eq (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂)
     (h : ComplexShape.π c₁.symm c₂.symm c₁₂.symm (i₁, i₂) = i₁₂) :
     K.πTotalProductOrZero c₁₂ i₁ i₂ i₁₂ = K.πTotalProduct c₁₂ i₁ i₂ i₁₂ h := by

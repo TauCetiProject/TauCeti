@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.TotalComplex.Pairing
 public import TauCeti.AlgebraicTopology.CosimplicialObject.Cup
+import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
 
 /-!
 # Products on the bicomplex of a cosimplicial cochain complex
@@ -33,8 +34,6 @@ the ring, where the category of modules is monoidal.
 
 ## Main definitions and results
 
-* `CategoryTheory.CosimplicialObject.alternatingCofaceMapComplex_obj_d_f`: the rows of the
-  bicomplex.
 * `CategoryTheory.CosimplicialObject.CochainPairing`: products of cosimplicial cochain complexes.
 * `CategoryTheory.CosimplicialObject.CochainPairing.pairing`: the pairing of bicomplexes, with the
   formula `CategoryTheory.CosimplicialObject.CochainPairing.pairing_μ_apply`.
@@ -57,18 +56,6 @@ open scoped Simplicial
 universe u
 
 namespace CategoryTheory.CosimplicialObject
-
-/-- The row `t` of the bicomplex of a cosimplicial cochain complex `A` is the alternating coface map
-complex of the cosimplicial object of the terms of degree `t`. -/
-theorem alternatingCofaceMapComplex_obj_d_f {C : Type*} [Category* C] [Preadditive C]
-    {ι : Type*} {c : ComplexShape ι} (A : CosimplicialObject (HomologicalComplex C c)) (s : ℕ)
-    (t : ι) :
-    (((alternatingCofaceMapComplex _).obj A).d s (s + 1)).f t =
-      ((alternatingCofaceMapComplex _).obj (A ⋙ HomologicalComplex.eval C c t)).d s (s + 1) := by
-  rw [AlternatingCofaceMapComplex.obj_d_eq, AlternatingCofaceMapComplex.obj_d_eq]
-  simp only [HomologicalComplex.sum_f, HomologicalComplex.zsmul_f_apply, CosimplicialObject.δ]
-  -- the cofaces of `A ⋙ eval C c t` are the components of those of `A` by definition of `⋙`
-  rfl
 
 variable {R : Type u} [CommRing R]
 
