@@ -18,6 +18,10 @@ generated. The roots need not span: the weights that are orthogonal to all coroo
 finitely many generators account for them too. Applied to `P.flip` and `b.flip`, the results
 describe the dominant coweights.
 
+Finite generation is used to show that a group whose irreducible representations are indexed by the
+dominant weights is of finite type: the irreducible representations of finitely many generating
+weights give a tensor generator of the category of representations.
+
 ## Main definitions
 
 * `RootPairing.dominantWeights`: the additive submonoid of dominant weights.
@@ -29,7 +33,9 @@ describe the dominant coweights.
 
 ## References
 
-* P. Deligne and J. S. Milne, *Tannakian categories*, Proposition 2.20.
+* P. Deligne and J. S. Milne, *Tannakian categories*, Proposition 2.20, for the criterion
+  that an affine group scheme over a field is algebraic if and only if its category of
+  finite-dimensional representations has a tensor generator.
 * W. Fulton, *Introduction to Toric Varieties*, §1.2, Proposition 1, for Gordan's lemma.
 -/
 
@@ -41,7 +47,7 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
 
 section Defs
 
-variable [PartialOrder R] [IsOrderedAddMonoid R] (P : RootPairing ι R M N) (b : P.Base)
+variable [Preorder R] [IsOrderedAddMonoid R] (P : RootPairing ι R M N) (b : P.Base)
 
 /-- The additive submonoid of dominant weights: the weights on which every simple coroot is
 nonnegative. -/

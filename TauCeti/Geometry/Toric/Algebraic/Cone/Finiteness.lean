@@ -20,8 +20,8 @@ characters of its dual semigroup. This is the lattice-point form of the bipolar 
 The separation argument uses integral linear-form separation for submonoid saturations
 (`AddSubmonoid.FG.mem_nsmulSaturation_iff_forall_nonneg`), proved from Tucker's theorem over `ℤ`.
 Finite generation then follows as for `TauCeti.Toric.IsLatticeRational.fg_dualSemigroup`: the
-lattice points are the preimage of the nonnegative orthant under the evaluation of the finitely many
-generators of the dual semigroup.
+lattice points are the solutions of the finitely many integral inequalities given by generators of
+the dual semigroup, and `AddSubmonoid.fg_iInf_comap_nonneg` applies.
 
 ## Main declarations
 
