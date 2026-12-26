@@ -56,7 +56,8 @@ def invariantDifferentialsIso :
   Iso.refl _
 
 /-- The module of invariant differentials vanishes if the sheaf of relative differentials does. -/
-theorem isZero_invariantDifferentials_of_isZero (h : IsZero G.hom.relativeDifferentials) :
+theorem isZero_invariantDifferentials_of_isZero_relativeDifferentials
+    (h : IsZero G.hom.relativeDifferentials) :
     IsZero (invariantDifferentials G) :=
   ((Modules.pullback η[G].left).map_isZero h).of_iso (invariantDifferentialsIso G).symm
 
@@ -64,6 +65,6 @@ theorem isZero_invariantDifferentials_of_isZero (h : IsZero G.hom.relativeDiffer
 étale one, is zero. -/
 theorem isZero_invariantDifferentials [FormallyUnramified G.hom] :
     IsZero (invariantDifferentials G) :=
-  isZero_invariantDifferentials_of_isZero G G.hom.isZero_relativeDifferentials
+  isZero_invariantDifferentials_of_isZero_relativeDifferentials G G.hom.isZero_relativeDifferentials
 
 end TauCeti.GroupScheme

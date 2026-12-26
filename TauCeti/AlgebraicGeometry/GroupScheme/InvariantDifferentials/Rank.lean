@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
+import all TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Basic
 
 /-!
 # Invariant differentials of a smooth group scheme
@@ -67,13 +68,15 @@ theorem isInvertible_invariantDifferentials [SmoothOfRelativeDimension 1 G.hom] 
 /-- The module of invariant differentials `ω_{G/S}` of a smooth group scheme, as a finite locally
 free sheaf on `S`. -/
 def invariantDifferentialsBundle [Smooth G.hom] : FiniteLocallyFreeSheaf S :=
-  ⟨invariantDifferentials G, isFiniteLocallyFree_invariantDifferentials G⟩
+  (FiniteLocallyFreeSheaf.pullback η[G].left).obj G.hom.relativeDifferentialsBundle
 
 /-- The underlying sheaf of `invariantDifferentialsBundle G` is `ω_{G/S}`. -/
 @[simp]
 lemma invariantDifferentialsBundle_obj [Smooth G.hom] :
     (invariantDifferentialsBundle G).obj = invariantDifferentials G :=
-  (rfl)
+  -- `invariantDifferentials G` is by definition the pullback of `Ω_{G/S}` along the unit section.
+  (FiniteLocallyFreeSheaf.pullback_obj_obj _ _).trans
+    (congrArg (Modules.pullback η[G].left).obj G.hom.relativeDifferentialsBundle_obj)
 
 /-- **The rank of the invariant differentials** of a group scheme which is smooth of relative
 dimension `n` is `n` at every point of the base. -/
@@ -81,8 +84,8 @@ theorem rank_invariantDifferentialsBundle_apply (n : ℕ) [SmoothOfRelativeDimen
     (s : S) :
     haveI := SmoothOfRelativeDimension.smooth n G.hom
     (invariantDifferentialsBundle G).rank s = n := by
-  obtain ⟨_, hn⟩ := Modules.isVectorBundleOfRank_iff.mp
-    (isVectorBundleOfRank_invariantDifferentials G n)
-  exact (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).mp hn s
+  have := SmoothOfRelativeDimension.smooth n G.hom
+  exact (FiniteLocallyFreeSheaf.rank_pullback_apply _ _ s).trans
+    (G.hom.rank_relativeDifferentialsBundle_apply n _)
 
 end TauCeti.GroupScheme
