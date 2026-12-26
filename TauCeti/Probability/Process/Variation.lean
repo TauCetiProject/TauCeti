@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.BoundedVariation
 import TauCeti.Order.WithBot
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
+import TauCeti.Topology.EMetricSpace.BoundedVariation.LeftApproximation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
@@ -28,6 +29,9 @@ path between two times and dominate the increments of the path, it has the same 
 `X`, and it is right-continuous (continuous) when the paths of `X` are. Stopping commutes with
 taking the variation process from the initial time (`TauCeti.variationProcess_stopIndicator`), and
 preserves locally bounded variation of the paths (`LocallyBoundedVariationOn.stopIndicator`).
+If the variation process is at most `c` before a time `t`, then its value at `t` is bounded in terms
+of `c` and of the increment of the path between times `⊥` and `t`
+(`LocallyBoundedVariationOn.variationProcess_bot_le_of_forall_lt`).
 
 Let the time index be second-countable with its order topology, and let `X` be strongly adapted with
 paths that are right-continuous on the set of times where the variation is taken. Taking the
@@ -246,6 +250,37 @@ theorem eVariationOn_variationProcess (hX : LocallyBoundedVariationOn (X · ω) 
     univ_inter, hX.eVariationOn_Icc_eq_ofReal_variationProcess_sub a]
 
 end WeakPseudoEMetricSpace
+
+/-- If the variation process of a path of locally bounded variation is at most `c` strictly before a
+time `t`, then at time `t` it is at most `2 * c` plus the distance between the values of the path at
+times `⊥` and `t`. The path may jump at time `t`, so no bound in terms of `c` alone is possible. -/
+theorem variationProcess_bot_le_of_forall_lt [OrderBot ι] [PseudoMetricSpace E] {X : ι → Ω → E}
+    {ω : Ω} {t : ι} {c : ℝ} (hX : LocallyBoundedVariationOn (X · ω) univ) (hc : 0 ≤ c)
+    (h : ∀ s < t, variationProcess X ⊥ s ω ≤ c) :
+    variationProcess X ⊥ t ω ≤ 2 * c + dist (X ⊥ ω) (X t ω) := by
+  have hV (s : ι) :
+      eVariationOn (X · ω) (univ ∩ Iic s) = ENNReal.ofReal (variationProcess X ⊥ s ω) := by
+    rw [univ_inter, ← Icc_bot, hX.eVariationOn_Icc_eq_ofReal_variationProcess_sub ⊥,
+      variationProcess_self, Pi.zero_apply, sub_zero]
+  by_contra! hlt
+  have hlt' : ENNReal.ofReal (2 * c + dist (X ⊥ ω) (X t ω)) <
+      eVariationOn (X · ω) (univ ∩ Iic t) := by
+    rw [hV]
+    exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity)).2 hlt
+  obtain ⟨s, hs, hst⟩ := eVariationOn.exists_lt_inter_Iic_add_edist hlt'
+  refine hst.not_ge ?_
+  have hedist : edist (X ⊥ ω) (X s ω) ≤ ENNReal.ofReal c := by
+    refine (hX.edist_le_ofReal_variationProcess_sub ⊥ bot_le).trans (ENNReal.ofReal_le_ofReal ?_)
+    simpa using h s hs.2
+  calc eVariationOn (X · ω) (univ ∩ Iic s) + edist (X s ω) (X t ω)
+      ≤ ENNReal.ofReal c + (ENNReal.ofReal c + edist (X ⊥ ω) (X t ω)) := by
+        rw [hV]
+        gcongr
+        · exact h s hs.2
+        · exact (edist_triangle_left _ _ _).trans (by gcongr)
+    _ = ENNReal.ofReal (2 * c + dist (X ⊥ ω) (X t ω)) := by
+        rw [edist_dist, ← add_assoc, ← ENNReal.ofReal_add hc hc,
+          ← ENNReal.ofReal_add (by positivity) dist_nonneg, two_mul]
 
 variable [PseudoEMetricSpace E] [TopologicalSpace ι] [OrderTopology ι] {X : ι → Ω → E} {ω : Ω}
 

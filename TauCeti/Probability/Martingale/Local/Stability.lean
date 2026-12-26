@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.ContinuousStopping
+public import TauCeti.Probability.Martingale.Local.Basic
 public import TauCeti.Probability.Process.LocalProperty
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Process.LocalProperty.Path
@@ -32,6 +33,8 @@ covered.
   continuous, or continuous without jumps between consecutive times.
 * `MeasureTheory.Filtration.isStable_martingale_isCadlag`: the martingales whose paths are all
   càdlàg form a stable class.
+* `ProbabilityTheory.IsLocalMartingale.add`, `ProbabilityTheory.IsLocalMartingale.sub`: sums and
+  differences of local martingales are local martingales.
 * `MeasureTheory.IsStronglyProgressive.locally_martingale_stopIndicator` and
   `MeasureTheory.IsStronglyProgressive.locally_martingale_stoppedProcess`: a strongly progressive
   local martingale with almost surely right-continuous paths, stopped at any stopping time, is a
@@ -124,6 +127,28 @@ theorem isStable_martingale_isCadlag (ℱ : Filtration ι mΩ) :
     isStable_iff_stopIndicator.mp ℱ.isStable_isCadlag X hc τ hτ⟩
 
 end MeasureTheory.Filtration
+
+namespace ProbabilityTheory.IsLocalMartingale
+
+variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ι mΩ}
+  {X Y : ι → Ω → E}
+
+/-- The sum of two local martingales is a local martingale. No usual conditions are needed. -/
+protected theorem add (hX : IsLocalMartingale X ℱ P) (hY : IsLocalMartingale Y ℱ P) :
+    IsLocalMartingale (X + Y) ℱ P :=
+  isLocalMartingale_iff.2 <| Locally.map₂ ℱ.isStable_martingale_isCadlag
+    ℱ.isStable_martingale_isCadlag (isLocalMartingale_iff.1 hX) (isLocalMartingale_iff.1 hY)
+    (· + ·) (add_zero 0) fun _ _ h h' ↦ ⟨h.1.add h'.1, fun ω ↦ (h.2 ω).add (h'.2 ω)⟩
+
+/-- The difference of two local martingales is a local martingale. No usual conditions are
+needed. -/
+protected theorem sub (hX : IsLocalMartingale X ℱ P) (hY : IsLocalMartingale Y ℱ P) :
+    IsLocalMartingale (X - Y) ℱ P := by
+  simpa only [sub_eq_add_neg] using hX.add hY.neg
+
+end ProbabilityTheory.IsLocalMartingale
 
 namespace MeasureTheory.IsStronglyProgressive
 

@@ -18,7 +18,9 @@ the variations on `s ∩ (-∞, y]` for the points `y < x` of `s`, once the last
 * if `p` is the last point of `s` before `x`, then the variation up to `x` is the variation up to
   `p` plus `edist (f p) (f x)` (`eVariationOn.inter_Iic_eq_add_edist_of_isGreatest`);
 * as `y` tends to `x` from the left in `s`, the variation up to `y` plus `edist (f y) (f x)` tends
-  to the variation up to `x` (`eVariationOn.tendsto_inter_Iic_add_edist`).
+  to the variation up to `x` (`eVariationOn.tendsto_inter_Iic_add_edist`);
+* for every `c` less than the variation up to `x` there is a point `y < x` of `s` with `c` less than
+  the variation up to `y` plus `edist (f y) (f x)` (`eVariationOn.exists_lt_inter_Iic_add_edist`).
 
 Without the last increment, the variation up to `y` tends to the variation on `s ∩ (-∞, x)`, and
 there `y` need not be in `s` (`eVariationOn.tendsto_inter_Iic_nhdsLT`).
@@ -67,7 +69,7 @@ theorem inter_Iic_eq_add_edist_of_isGreatest (f : α → E) (hp : IsGreatest (s 
 /-- Anything smaller than the variation up to `x` is smaller than the variation up to some earlier
 point `b` plus the distance between the values at `b` and `x`: take for `b` the last point before
 `x` of a partition with a large sum. -/
-private theorem exists_lt_inter_Iic_add_edist {f : α → E} {c : ℝ≥0∞}
+theorem exists_lt_inter_Iic_add_edist {f : α → E} {c : ℝ≥0∞}
     (hc : c < eVariationOn f (s ∩ Iic x)) :
     ∃ b ∈ s ∩ Iio x, c < eVariationOn f (s ∩ Iic b) + edist (f b) (f x) := by
   rw [eVariationOn_eq_strictMonoOn, lt_iSup_iff] at hc
