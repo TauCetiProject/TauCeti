@@ -71,6 +71,16 @@ theorem hilbertSum_apply_single [DecidableEq ι] (g : G) (i : ι) (v : H i) :
     hilbertSum π hπ g (lp.single 2 i v) = lp.single 2 i (π i g v) :=
   lp.mapCLM_single _ zero_le_one (fun i ↦ (hπ i).norm_le_one g) i v
 
+/-- The coefficient of a vector of the Hilbert direct sum supported on a finite set of indices is
+the sum of the coefficients of its coordinates. -/
+theorem inner_sum_single_hilbertSum_apply [DecidableEq ι] (s : Finset ι) (f : ∀ i, H i) (g : G) :
+    inner 𝕜 (∑ i ∈ s, lp.single 2 i (f i)) (hilbertSum π hπ g (∑ i ∈ s, lp.single 2 i (f i))) =
+      ∑ i ∈ s, inner 𝕜 (f i) (π i g (f i)) := by
+  simp only [map_sum, sum_inner, inner_sum, hilbertSum_apply_single, lp.inner_single_left]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Finset.sum_eq_single_of_mem i hi fun j _ hj ↦ by
+    rw [lp.single_apply_ne _ _ _ hj, inner_zero_right], lp.single_apply_self]
+
 /-- A vector of the Hilbert direct sum is fixed by `g` exactly when each of its coordinates is. -/
 theorem hilbertSum_apply_eq_self_iff (g : G) (x : lp H 2) :
     hilbertSum π hπ g x = x ↔ ∀ i, π i g (x i) = x i := by

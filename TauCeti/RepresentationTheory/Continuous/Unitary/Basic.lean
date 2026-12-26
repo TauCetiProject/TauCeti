@@ -299,4 +299,13 @@ theorem adjoint_adjoint (T : ContIntertwiningMap π ρ) (hπ : π.IsUnitary) (h�
     (T.adjoint hπ hρ).adjoint hρ hπ = T :=
   ext <| ContinuousLinearMap.adjoint_adjoint T.toContinuousLinearMap
 
+/-- The adjoint of a nonzero intertwining map does not vanish on some vector. -/
+theorem exists_adjoint_apply_ne_zero {T : ContIntertwiningMap π ρ} (hπ : π.IsUnitary)
+    (hρ : ρ.IsUnitary) (hT : T ≠ 0) : ∃ w, T.adjoint hπ hρ w ≠ 0 := by
+  by_contra! h
+  refine hT ?_
+  rw [← T.adjoint_adjoint hπ hρ, show T.adjoint hπ hρ = 0 from DFunLike.ext _ _ h]
+  ext v
+  simp
+
 end ContIntertwiningMap
