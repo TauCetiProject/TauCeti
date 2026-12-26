@@ -33,8 +33,8 @@ modules into the corresponding one about the `Fᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_chevalleyTwist_iff`,
   `TauCeti.QuantizedEnvelopingAlgebra.isIntegrable_chevalleyTwist_iff`: the twist is a type-1
   weight module, or integrable, exactly when `M` is.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.chevalleyTwist`: if `M` is integrable along
-  a set of nodes, then so is the twist.
+* `TauCeti.QuantizedEnvelopingAlgebra.isIntegrableAlong_chevalleyTwist_iff`: the twist is integrable
+  along a set of nodes exactly when `M` is.
 
 ## References
 
@@ -168,6 +168,13 @@ theorem IsIntegrableAlong.chevalleyTwist {S : Set ι} (hM : IsIntegrableAlong D 
     obtain ⟨n, hn⟩ := hM.exists_pow_e_smul_eq_zero hi m
     exact ⟨n, by rw [smul_chevalleyTwist, map_pow, chevalleyInvolution_f, hn, map_zero]⟩
 
+/-- The Chevalley twist of `M` is integrable along `S` exactly when `M` is. -/
+@[simp]
+theorem isIntegrableAlong_chevalleyTwist_iff {S : Set ι} :
+    IsIntegrableAlong D q (ChevalleyTwist D q M) S ↔ IsIntegrableAlong D q M S :=
+  ⟨fun h => h.chevalleyTwist.of_surjective (chevalleyTwistTwistEquiv M).symm.toLinearMap
+    (chevalleyTwistTwistEquiv M).symm.surjective, .chevalleyTwist⟩
+
 /-- The Chevalley twist of an integrable module is integrable. -/
 theorem IsIntegrable.chevalleyTwist (hM : IsIntegrable D q M) :
     IsIntegrable D q (ChevalleyTwist D q M) :=
@@ -176,8 +183,7 @@ theorem IsIntegrable.chevalleyTwist (hM : IsIntegrable D q M) :
 /-- The Chevalley twist of `M` is integrable exactly when `M` is. -/
 @[simp]
 theorem isIntegrable_chevalleyTwist_iff :
-    IsIntegrable D q (ChevalleyTwist D q M) ↔ IsIntegrable D q M :=
-  ⟨fun h => h.chevalleyTwist.of_surjective (chevalleyTwistTwistEquiv M).symm.toLinearMap
-    (chevalleyTwistTwistEquiv M).symm.surjective, .chevalleyTwist⟩
+    IsIntegrable D q (ChevalleyTwist D q M) ↔ IsIntegrable D q M := by
+  rw [← isIntegrableAlong_univ, isIntegrableAlong_chevalleyTwist_iff, isIntegrableAlong_univ]
 
 end TauCeti.QuantizedEnvelopingAlgebra

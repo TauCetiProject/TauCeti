@@ -50,42 +50,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
   (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
 
-section Word
-
-variable {T : ι → M ≃ₗ[K] M} {w : List ι}
-  (hT : ∀ i ∈ w, ∃ hM : IsIntegrableAlong D q M {i}, T i = moduleBraidOperator D q M i hM (hgen i))
-
-include hT
-
-/-- A word in Lusztig's operators on `M` intertwines with the same word in the braid automorphisms
-of `U`, for every `qₖ` generic and `M` integrable along the letters of the word. -/
-theorem list_prod_map_moduleBraidOperator_smul (u : QuantizedEnvelopingAlgebra D q) (m : M) :
-    (w.map T).prod (u • m) = (w.map (braidOperator hgen)).prod u • (w.map T).prod m := by
-  induction w with
-  | nil => simp
-  | cons i w ih =>
-    obtain ⟨hM, hi⟩ := hT i List.mem_cons_self
-    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, AlgEquiv.mul_apply]
-    rw [ih fun k hk => hT k (List.mem_cons_of_mem i hk), hi, moduleBraidOperator_smul]
-
-/-- **Conjugation of Lusztig's operators.** If a word `w` in the braid automorphisms of `U` sends
-`Eᵢ, Fᵢ` to `E_y, F_y`, and `dᵢ = d_y`, then `T_y w = w Tᵢ` on `M`, for every `qₖ` generic and `M`
-integrable along `i`, `y` and the letters of `w`. -/
-theorem moduleBraidOperator_list_prod_map {i y : ι} (hi : IsIntegrableAlong D q M {i})
-    (hy : IsIntegrableAlong D q M {y})
-    (he : (w.map (braidOperator hgen)).prod (e D q i) = e D q y)
-    (hf : (w.map (braidOperator hgen)).prod (f D q i) = f D q y)
-    (hd : D.symmetrizer i = D.symmetrizer y) (m : M) :
-    moduleBraidOperator D q M y hy (hgen y) ((w.map T).prod m) =
-      (w.map T).prod (moduleBraidOperator D q M i hi (hgen i) m) := by
-  have h := list_prod_map_moduleBraidOperator_smul hgen hT
-  exact moduleBraidOperator_apply_of_intertwines hi hy (hgen i) (hgen y)
-    (Θ := ((w.map T).prod).toLinearMap)
-    (fun m => by rw [LinearEquiv.coe_toLinearMap, h, he])
-    (fun m => by rw [LinearEquiv.coe_toLinearMap, h, hf]) hd m
-
-end Word
-
 /-- **The braid relation for Lusztig's operators on modules**: if every `qₖ` is generic and `M` is
 integrable along `i` and `j`, the two alternating words of length `mᵢⱼ` in `Tᵢ` and `Tⱼ` are equal
 on `M`. If `sᵢ sⱼ` has infinite order, then `mᵢⱼ = 0`, both words are empty and the statement is

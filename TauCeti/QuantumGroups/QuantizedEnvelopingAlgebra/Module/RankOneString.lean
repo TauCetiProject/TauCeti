@@ -50,7 +50,8 @@ integrable modules behind Lusztig's braid operators on them.
   `Eᵢ^(a) Fᵢ^(b + a)` in terms of quantum binomial coefficients.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
   `Eᵢ^(r) Fᵢ^(j+r) m = [⟨λ, hᵢ⟩ - j choose r]_(qᵢ) Fᵢ^(j) m` for `m ∈ M_λ` with `Eᵢm = 0`, when
-  `[j+r]_(qᵢ)! ≠ 0`.
+  `[j+r]_(qᵢ)! ≠ 0`; `e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero` is the case `r = 1`,
+  `Eᵢ Fᵢ^(j+1) m = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) m`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul`:
   `Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for such a vector and `n ≤ p`, if `p = ⟨λ, hᵢ⟩` and `[p]! ≠ 0`.
 * `quantumDividedPower_f_smul_quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
@@ -163,6 +164,24 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {u : Kˣ} (hu 
     mul_smul, hc]
   rw [D.simpleTorus_def, toralBinomial_nsmul_smul_of_mem_weightSpace hu hm _ _ _
     (quantumFactorial_ne_zero_of_le (Nat.le_add_left r j) hq), ← sub_eq_add_neg, smul_comm]
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0`, `Eᵢ Fᵢ^(j+1) m = [p - j]_(qᵢ) Fᵢ^(j) m`, `p = ⟨λ, hᵢ⟩`,
+for the divided powers in `qᵢ = q^(dᵢ)`, when `[j+1]_(qᵢ)! ≠ 0`: the case `r = 1` of
+`quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`. -/
+theorem e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) {j : ℕ}
+    (hj : quantumFactorial (q ^ D.symmetrizer i) (j + 1) ≠ 0) :
+    e D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (j + 1) • m =
+      quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • m := by
+  have hqi : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0 :=
+    sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero j) hj
+  have hq : q ≠ 0 := ne_zero_pow (D.symmetrizer_pos i).ne'
+    (ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero j) hj)
+  have h := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (Units.val_mk0 hq) hm he hj
+  rwa [quantumDividedPower_one hqi, signedLaurentQuantumBinomial_one_right,
+    laurentEval_laurentQuantumInteger (by simpa using hqi), Units.val_pow_eq_pow_val,
+    Units.val_mk0] at h
 
 /-- If `m` has weight `λ`, `Eᵢ m = 0`, `p = ⟨λ, hᵢ⟩` and `[p]_(qᵢ)! ≠ 0`, then
 `Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for `n ≤ p`. In particular `Eᵢ^(p) Fᵢ^(p) m = m`. -/

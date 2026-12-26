@@ -148,9 +148,9 @@ theorem moduleBraidOperator_quantumDividedPower_f_smul_of_e_smul_f_smul
   -- So all of them have the weight `n + m` for `hᵢ`, and the string formula applies to each.
   have hpair (mu : X) (hmu : mu ∈ x.support) : D.pairing mu (D.coroot i) = n + m := by
     have hx0 : (x mu : M) ≠ 0 := by simpa using hmu
-    have h0 : 0 ≤ D.pairing mu (D.coroot i) := not_lt.mp fun h =>
-      hx0 (eq_zero_of_e_smul_eq_zero_of_pairing_neg i hgen (x mu).property (hex mu hmu)
-        (hM.exists_pow_f_smul_eq_zero (Set.mem_singleton i) _) h)
+    have h0 : 0 ≤ D.pairing mu (D.coroot i) := by
+      simpa only [D.coweight_def] using coweight_nonneg_of_e_smul_eq_zero i hgen (x mu).property hx0
+        (hex mu hmu) (hM.exists_pow_f_smul_eq_zero rfl _)
     obtain ⟨l, hl⟩ := Int.eq_ofNat_of_zero_le h0
     have h := smul_left_injective K hx0 ((hstring mu hmu).symm.trans (hint mu hmu))
     rw [hl] at h ⊢

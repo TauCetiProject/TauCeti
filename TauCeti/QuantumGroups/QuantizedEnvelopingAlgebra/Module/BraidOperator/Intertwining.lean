@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Basic
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
 import TauCeti.Algebra.GroupWithZero.Power
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
@@ -30,6 +30,12 @@ involution, which changes `Tᵢ` on `M_μ` by the factor `(-qᵢ)^⟨μ, hᵢ⟩
 
 * `TauCeti.QuantizedEnvelopingAlgebra.moduleBraidOperator_smul`: `Tᵢ (u • m) = Tᵢ(u) • Tᵢ m`.
 * `TauCeti.QuantizedEnvelopingAlgebra.moduleBraidOperator_symm_smul`: the same for `Tᵢ⁻¹`.
+* `TauCeti.QuantizedEnvelopingAlgebra.chevalleyTwist_moduleBraidOperator`: for `M` integrable along
+  `i` and `qᵢ` generic, `Tᵢ` on `M_μ` is `(-qᵢ)^⟨μ, hᵢ⟩` times `Tᵢ` on the Chevalley twist of `M`.
+* `TauCeti.QuantizedEnvelopingAlgebra.list_prod_map_moduleBraidOperator_smul`: a word in the
+  operators `Tᵢ` on `M` intertwines the same word in the automorphisms `Tᵢ` of `U`.
+* `TauCeti.QuantizedEnvelopingAlgebra.moduleBraidOperator_list_prod_map`: `T_y w = w Tᵢ` on `M`, for
+  a word `w` whose automorphism of `U` sends `Eᵢ, Fᵢ` to `E_y, F_y`, if `dᵢ = d_y`.
 
 ## References
 
@@ -93,20 +99,17 @@ theorem moduleBraidOperator_f_smul_self (m : M) :
   · have h0 := quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
       (hM.exists_pow_f_smul_eq_zero rfl u) (n := n + 1) (by omega) (q ^ D.symmetrizer i)
     simp [h0, he]
-  · have h1 := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i
-      (quantumFactorial_ne_zero hgen _) hu he
-      (a := 1) (b := m) (k := 1 + n) (by rw [hnm]; push_cast; ring)
-    rw [quantumDividedPower_one hgen.sub_inv_ne_zero, quantumBinomial_one_right
-      hgen.sub_inv_ne_zero] at h1
+  · have h1 : D.pairing lam (D.coroot i) - m = (n : ℤ) + 1 := by rw [hnm]; push_cast; ring
     rw [moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he (n := n + 1) (m := m)
-      (by rw [hnm]; push_cast; ring), h1, smul_comm (simpleKInv D q i),
+      (by rw [hnm]; push_cast; ring),
+      e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero i hu he
+        (quantumFactorial_ne_zero hgen _), h1, smul_comm (simpleKInv D q i),
       smul_comm (simpleKInv D q i), simpleKInv_smul_of_mem_weightSpace
         (quantumDividedPower_f_smul_mem_weightSpace hu i m _),
       D.pairing_sub_nsmul_root_coroot_self, hnm, smul_smul, smul_smul, smul_smul, ← neg_smul]
     congr 1
     rw [← zpow_sub_mul_pow_mul_add_one hgen.ne_zero m (n + 1),
-      show -((n : ℤ) + (m + 1 : ℕ) - 2 * m) = (m : ℤ) - (n + 1 : ℕ) by push_cast; ring,
-      show ((1 + n : ℕ) : ℤ) = (n : ℤ) + 1 by push_cast; ring]
+      show -((n : ℤ) + (m + 1 : ℕ) - 2 * m) = (m : ℤ) - (n + 1 : ℕ) by push_cast; ring]
     ring
 
 /-- `Tᵢ (Eᵢ m) = -FᵢKᵢ Tᵢ m`, for `M` integrable along `i` and `qᵢ` generic. -/
@@ -126,17 +129,14 @@ theorem moduleBraidOperator_e_smul_self (m : M) :
   · have h0 := quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
       (hM.exists_pow_f_smul_eq_zero rfl u) (n := m + 1) (by omega) (q ^ D.symmetrizer i)
     simp [h0, he]
-  · have h1 := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i
-      (quantumFactorial_ne_zero hgen _) hu he
-      (a := 1) (b := n) (k := 1 + m) (by rw [hnm]; push_cast; ring)
-    rw [quantumDividedPower_one hgen.sub_inv_ne_zero, quantumBinomial_one_right
-      hgen.sub_inv_ne_zero] at h1
-    rw [h1, map_smul, moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he (n := n)
-      (m := m + 1) (by rw [hnm]; push_cast; ring), smul_smul, smul_smul, smul_smul, ← neg_smul]
+  · have h1 : D.pairing lam (D.coroot i) - n = (m : ℤ) + 1 := by rw [hnm]; push_cast; ring
+    rw [e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero i hu he
+      (quantumFactorial_ne_zero hgen _), h1, map_smul,
+      moduleBraidOperator_quantumDividedPower_f_smul hM hgen hu he (n := n) (m := m + 1)
+        (by rw [hnm]; push_cast; ring), smul_smul, smul_smul, smul_smul, ← neg_smul]
     congr 1
     rw [mul_comm (m + 1) (n + 1), ← zpow_sub_mul_pow_mul_add_one hgen.ne_zero (n + 1) m,
-      show ((n + 1 : ℕ) : ℤ) + m - 2 * m = (n + 1 : ℕ) - m by ring,
-      show ((1 + m : ℕ) : ℤ) = (m : ℤ) + 1 by push_cast; ring]
+      show ((n + 1 : ℕ) : ℤ) + m - 2 * m = (n + 1 : ℕ) - m by ring]
     ring
 
 /-- The coefficient identity behind `moduleBraidOperator_e_smul_of_e_smul_eq_zero`. -/
@@ -309,8 +309,10 @@ section ChevalleyTwist
 variable (hM : IsIntegrableAlong D q M {i})
   (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
 
-/-- On `M_μ`, `Tᵢ` is `(-qᵢ)^⟨μ, hᵢ⟩` times the operator `Tᵢ` of the twisted module. -/
-private theorem chevalleyTwist_moduleBraidOperator {mu : X} {v : M}
+/-- **Lusztig's operator on the Chevalley twist**: for `M` integrable along `i` and `qᵢ` generic,
+the operator `Tᵢ` of `M` is on `M_μ` equal to `(-qᵢ)^⟨μ, hᵢ⟩` times the operator `Tᵢ` of the
+Chevalley twist of `M`. -/
+theorem chevalleyTwist_moduleBraidOperator {mu : X} {v : M}
     (hv : v ∈ weightSpace D q M mu) :
     chevalleyTwist D q M (moduleBraidOperator D q M i hM hgen v) =
       (-q ^ D.symmetrizer i) ^ D.pairing mu (D.coroot i) •
@@ -417,5 +419,44 @@ theorem moduleBraidOperator_symm_smul
       (braidOperator hgen i).symm u • (moduleBraidOperator D q M i hM (hgen i)).symm m := by
   rw [LinearEquiv.symm_apply_eq, moduleBraidOperator_smul, AlgEquiv.apply_symm_apply,
     LinearEquiv.apply_symm_apply]
+
+/-! ### Words in Lusztig's operators -/
+
+section Word
+
+variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
+  {T : ι → M ≃ₗ[K] M} {w : List ι}
+  (hT : ∀ i ∈ w, ∃ hM : IsIntegrableAlong D q M {i}, T i = moduleBraidOperator D q M i hM (hgen i))
+
+include hT
+
+/-- A word in Lusztig's operators on `M` intertwines with the same word in the braid automorphisms
+of `U`, for every `qₖ` generic and `M` integrable along the letters of the word. -/
+theorem list_prod_map_moduleBraidOperator_smul (u : QuantizedEnvelopingAlgebra D q) (m : M) :
+    (w.map T).prod (u • m) = (w.map (braidOperator hgen)).prod u • (w.map T).prod m := by
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    obtain ⟨hM, hi⟩ := hT i List.mem_cons_self
+    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, AlgEquiv.mul_apply]
+    rw [ih fun k hk => hT k (List.mem_cons_of_mem i hk), hi, moduleBraidOperator_smul]
+
+/-- **Conjugation of Lusztig's operators.** If a word `w` in the braid automorphisms of `U` sends
+`Eᵢ, Fᵢ` to `E_y, F_y`, and `dᵢ = d_y`, then `T_y w = w Tᵢ` on `M`, for every `qₖ` generic and `M`
+integrable along `i`, `y` and the letters of `w`. -/
+theorem moduleBraidOperator_list_prod_map {y : ι} (hi : IsIntegrableAlong D q M {i})
+    (hy : IsIntegrableAlong D q M {y})
+    (he : (w.map (braidOperator hgen)).prod (e D q i) = e D q y)
+    (hf : (w.map (braidOperator hgen)).prod (f D q i) = f D q y)
+    (hd : D.symmetrizer i = D.symmetrizer y) (m : M) :
+    moduleBraidOperator D q M y hy (hgen y) ((w.map T).prod m) =
+      (w.map T).prod (moduleBraidOperator D q M i hi (hgen i) m) := by
+  have h := list_prod_map_moduleBraidOperator_smul hgen hT
+  exact moduleBraidOperator_apply_of_intertwines hi hy (hgen i) (hgen y)
+    (Θ := ((w.map T).prod).toLinearMap)
+    (fun m => by rw [LinearEquiv.coe_toLinearMap, h, he])
+    (fun m => by rw [LinearEquiv.coe_toLinearMap, h, hf]) hd m
+
+end Word
 
 end TauCeti.QuantizedEnvelopingAlgebra
