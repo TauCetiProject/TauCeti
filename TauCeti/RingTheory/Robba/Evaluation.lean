@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Robba.LaurentOn
 public import TauCeti.Topology.Algebra.Valued.ResidueField
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Module.InfiniteSum
-import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.Polynomial.Gauss.Valuation.ResidueField
 import TauCeti.Topology.Order.OrderClosed
 
@@ -320,11 +319,15 @@ theorem LaurentConvergesAt.exists_norm_laurentSeriesEval_eq (ha : LaurentConverg
   have hjF : j ∈ F := by
     simp only [F, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hj]
     linarith
-  -- the Laurent polynomial of these terms has a value of norm at least `M` on the unit circle
+  -- `𝒪[L]` is by definition `Valued.v.integer`, where `Valued.v = NormedField.valuation` by
+  -- `NormedField.toValued`. This is also the underlying ring of
+  -- `NormedField.valuation.valuationSubring`, so the instance on `𝓀[L]` transfers by unfolding.
   have : Infinite (IsLocalRing.ResidueField (NormedField.valuation (K := L)).valuationSubring) :=
     ‹Infinite 𝓀[L]›
+  -- the Laurent polynomial of these terms has a value of norm at least `M` on the unit circle
   obtain ⟨u, hu1, hu⟩ := NormedField.valuation.exists_map_eq_one_and_map_le_map_sum_mul_zpow
-    (fun n ↦ a n • c ^ n) hjF
+    F fun n ↦ a n • c ^ n
+  replace hu := hu j hjF
   simp only [NormedField.valuation_apply, ← NNReal.coe_inj, ← NNReal.coe_le_coe, coe_nnNorm,
     NNReal.coe_one] at hu1 hu
   have hz1 : ‖c * u‖ = ‖c‖ := by rw [norm_mul, hu1, mul_one]
