@@ -29,7 +29,7 @@ of a compact group (`TauCeti.repRingCharacter_contRepRingToRepRing_injective`):
 
 * it is injective because the Fourier monomials are distinct characters of the group, and a
   separating pairing determines the elements of a group algebra
-  (`AddMonoidAlgebra.eq_zero_of_forall_lift_mul_flip_eq_zero`);
+  (`AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq`);
 * it is surjective because the character of every continuous finite-dimensional representation is
   a nonnegative integer combination of Fourier monomials
   (`Representation.exists_character_eq_sum_fourier`).
@@ -120,15 +120,18 @@ private noncomputable def fourierPairing :
 omit hT in
 private theorem fourierPairing_apply (n : Multiplicative ℤ) (x : Multiplicative (AddCircle T)) :
     fourierPairing T n x = AddCircle.fourier n.toAdd x.toAdd := by
-  rw [fourier_apply_eq_coe_toCircle_zpow]
-  exact Circle.coe_zpow (AddCircle.toCircle x.toAdd) n.toAdd
+  -- These two maps have the stated values by definition.
+  have h : AddCircle.toCircle_addChar.toMonoidHom x = AddCircle.toCircle x.toAdd := rfl
+  have hcoe (z : Circle) : Circle.coeHom z = z := rfl
+  simp only [fourierPairing, MonoidHom.comp_apply, zpowersHom_apply, MonoidHom.compHom_apply_apply,
+    pow_apply, h, hcoe, Circle.coe_zpow, fourier_apply_eq_coe_toCircle_zpow]
 
 private theorem laurentPolynomialToContRepRing_injective :
     Function.Injective (laurentPolynomialToContRepRing T) := by
   refine (injective_iff_map_eq_zero _).2 fun p hp => ?_
   have h := congrArg (fun y => repRingCharacter ℂ _ (contRepRingToRepRing ℂ _ y)) hp
   simp only [character_laurentPolynomialToContRepRing, map_zero] at h
-  refine AddMonoidAlgebra.eq_zero_of_forall_lift_mul_flip_eq_zero (P := fourierPairing T) (r := 1)
+  refine AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq (P := fourierPairing T) (r := 1)
     (fun _ => one_ne_zero) (fun m _ n _ hmn => fourierAddChar_injective hT.out.ne' ?_) fun x => ?_
   · refine DFunLike.ext _ _ fun x => ?_
     simpa only [fourierPairing_apply, fourierAddChar_apply, toAdd_ofAdd] using
