@@ -57,20 +57,17 @@ theorem latticePower_iff_isLUB_re_smul :
     exact ⟨conj c, by simpa using hc, by simp [sub_eq_add_neg]⟩
 
 /-- Order triangle inequality for lattice moduli of complex vectors. -/
-theorem latticePower_add_le [IsOrderedAddMonoid E]
+theorem le_add_of_latticePower [IsOrderedAddMonoid E]
     (hs : LatticePower 2 ![(z + w).re, (z + w).im] t)
     (hz : LatticePower 2 ![z.re, z.im] u) (hw : LatticePower 2 ![w.re, w.im] v) :
-    t ≤ u + v := by
-  apply (latticePower_iff_isLUB_re_smul.mp hs).2
-  rintro _ ⟨c, hc, rfl⟩
-  simp only [smul_add, add_re]
-  exact add_le_add ((latticePower_iff_isLUB_re_smul.mp hz).1 ⟨c, hc, rfl⟩)
-    ((latticePower_iff_isLUB_re_smul.mp hw).1 ⟨c, hc, rfl⟩)
+    t ≤ u + v :=
+  LatticePower.le_add (by simpa using hs) hz hw
 
 variable [PosSMulMono ℝ E]
 
 /-- The upper bound for homogeneity, applied also to the inverse scalar. -/
-private theorem latticePower_smul_le {c : ℂ} (hs : LatticePower 2 ![(c • z).re, (c • z).im] v)
+private theorem le_norm_smul_of_latticePower {c : ℂ}
+    (hs : LatticePower 2 ![(c • z).re, (c • z).im] v)
     (hz : LatticePower 2 ![z.re, z.im] u) : v ≤ ‖c‖ • u := by
   apply (latticePower_iff_isLUB_re_smul.mp hs).2
   rintro _ ⟨a, ha, rfl⟩
@@ -86,13 +83,13 @@ private theorem latticePower_smul_le {c : ℂ} (hs : LatticePower 2 ![(c • z).
     ((latticePower_iff_isLUB_re_smul.mp hz).1 ⟨_, h, rfl⟩) (norm_nonneg _)
 
 /-- The lattice modulus of a complex scalar multiple scales by the scalar norm. -/
-theorem latticePower_smul_eq {c : ℂ} (hs : LatticePower 2 ![(c • z).re, (c • z).im] v)
+theorem eq_norm_smul_of_latticePower {c : ℂ} (hs : LatticePower 2 ![(c • z).re, (c • z).im] v)
     (hz : LatticePower 2 ![z.re, z.im] u) : v = ‖c‖ • u := by
-  refine le_antisymm (latticePower_smul_le hs hz) ?_
+  refine le_antisymm (le_norm_smul_of_latticePower hs hz) ?_
   rcases eq_or_ne c 0 with rfl | hc
   · simpa using hs.nonneg
   have h : u ≤ ‖c⁻¹‖ • v :=
-    latticePower_smul_le (c := c⁻¹) (by rwa [inv_smul_smul₀ hc]) hs
+    le_norm_smul_of_latticePower (c := c⁻¹) (by rwa [inv_smul_smul₀ hc]) hs
   simpa only [norm_inv, smul_inv_smul₀ (norm_ne_zero_iff.mpr hc)] using
     smul_le_smul_of_nonneg_left h (norm_nonneg c)
 
@@ -130,6 +127,11 @@ theorem ext {L L' : LatticeComplexification E Z} (h : L.coords = L'.coords) : L 
   cases L'
   simp_all only
 
+/-- The modulus is the only vector that is a lattice square sum of the two coordinates. -/
+theorem modulus_eq_iff {z : Z} {u : E} :
+    L.modulus z = u ↔ LatticePower 2 ![(L.coords z).re, (L.coords z).im] u :=
+  ⟨fun h ↦ h ▸ L.modulus_spec z, (L.modulus_spec z).unique⟩
+
 /-- The modulus is nonnegative in the real lattice. -/
 theorem modulus_nonneg (z : Z) : 0 ≤ L.modulus z :=
   (L.modulus_spec z).nonneg
@@ -141,46 +143,44 @@ theorem modulus_eq_zero_iff {z : Z} : L.modulus z = 0 ↔ z = 0 := by
 @[simp]
 theorem modulus_zero : L.modulus 0 = 0 := L.modulus_eq_zero_iff.mpr rfl
 
+/-- The modulus is the least upper bound of the real parts of the multiples by scalars in the
+closed unit disc. -/
+theorem modulus_le_iff {z : Z} {a : E} :
+    L.modulus z ≤ a ↔ ∀ c : ℂ, ‖c‖ ≤ 1 → (c • L.coords z).re ≤ a := by
+  simp only [isLUB_le_iff (latticePower_iff_isLUB_re_smul.mp (L.modulus_spec z)),
+    mem_upperBounds, Set.forall_mem_image, mem_closedBall_zero_iff]
+
 /-- The real part of any multiple by a scalar in the unit disc is bounded by the modulus. -/
 theorem re_smul_le_modulus {c : ℂ} (hc : ‖c‖ ≤ 1) (z : Z) :
     (c • L.coords z).re ≤ L.modulus z :=
-  (latticePower_iff_isLUB_re_smul.mp (L.modulus_spec z)).1
-    ⟨c, mem_closedBall_zero_iff.mpr hc, rfl⟩
+  L.modulus_le_iff.mp le_rfl c hc
 
 /-- The modulus dominates the absolute value of the real coordinate. -/
-theorem abs_re_le_modulus (z : Z) : |(L.coords z).re| ≤ L.modulus z := by
-  apply abs_le'.mpr
-  constructor
-  · simpa using L.re_smul_le_modulus (c := 1) (by simp) z
-  · simpa using L.re_smul_le_modulus (c := -1) (by simp) z
+theorem abs_re_le_modulus (z : Z) : |(L.coords z).re| ≤ L.modulus z :=
+  (L.modulus_spec z).abs_le 0
 
 /-- The modulus dominates the absolute value of the imaginary coordinate. -/
-theorem abs_im_le_modulus (z : Z) : |(L.coords z).im| ≤ L.modulus z := by
-  apply abs_le'.mpr
-  constructor
-  · simpa using L.re_smul_le_modulus (c := -Complex.I) (by simp) z
-  · simpa using L.re_smul_le_modulus (c := Complex.I) (by simp) z
+theorem abs_im_le_modulus (z : Z) : |(L.coords z).im| ≤ L.modulus z :=
+  (L.modulus_spec z).abs_le 1
 
-section Homogeneity
+@[simp]
+theorem modulus_neg (z : Z) : L.modulus (-z) = L.modulus z :=
+  L.modulus_eq_iff.mpr (by simpa using latticePower_neg_iff.mpr (L.modulus_spec z))
 
-variable [PosSMulMono ℝ E]
+/-- The Taylor norm of the coordinates is at most the lattice norm. -/
+theorem norm_coords_le [HasSolidNorm E] (z : Z) : ‖L.coords z‖ ≤ ‖z‖ := by
+  simpa using norm_le_norm_of_latticePower (L.modulus_spec z)
 
 /-- The lattice modulus is homogeneous with respect to the complex absolute value. -/
 @[simp]
-theorem modulus_smul (c : ℂ) (z : Z) : L.modulus (c • z) = ‖c‖ • L.modulus z :=
-  latticePower_smul_eq (by rw [← map_smul]; exact L.modulus_spec _) (L.modulus_spec z)
-
-@[simp]
-theorem modulus_neg (z : Z) : L.modulus (-z) = L.modulus z := by
-  simpa using L.modulus_smul (-1) z
-
-end Homogeneity
+theorem modulus_smul [PosSMulMono ℝ E] (c : ℂ) (z : Z) : L.modulus (c • z) = ‖c‖ • L.modulus z :=
+  eq_norm_smul_of_latticePower (by rw [← map_smul]; exact L.modulus_spec _) (L.modulus_spec z)
 
 variable [IsOrderedAddMonoid E]
 
 /-- The modulus is subadditive in the lattice order. -/
 theorem modulus_add_le (z w : Z) : L.modulus (z + w) ≤ L.modulus z + L.modulus w :=
-  latticePower_add_le (by rw [← map_add]; exact L.modulus_spec _) (L.modulus_spec z)
+  le_add_of_latticePower (by rw [← map_add]; exact L.modulus_spec _) (L.modulus_spec z)
     (L.modulus_spec w)
 
 section Real
@@ -190,20 +190,22 @@ variable [IsOrderedModule ℝ E]
 /-- The modulus on the real copy agrees with lattice absolute value. -/
 @[simp]
 theorem modulus_ofReal (x : E) : L.modulus (L.coords.symm (ofReal x)) = |x| := by
-  refine le_antisymm ?_ (by simpa using L.abs_re_le_modulus (L.coords.symm (ofReal x)))
-  apply (latticePower_iff_isLUB_re_smul.mp (L.modulus_spec _)).2
-  rintro _ ⟨c, hc, rfl⟩
+  refine le_antisymm (L.modulus_le_iff.mpr fun c hc ↦ ?_)
+    (by simpa using L.abs_re_le_modulus (L.coords.symm (ofReal x)))
   simp only [LinearEquiv.apply_symm_apply, smul_re, ofReal_re, ofReal_im, smul_zero, sub_zero]
   refine (le_abs_self _).trans ?_
   rw [TauCeti.abs_smul]
-  exact smul_le_of_le_one_left (abs_nonneg x)
-    ((Complex.abs_re_le_norm c).trans (mem_closedBall_zero_iff.mp hc))
+  exact smul_le_of_le_one_left (abs_nonneg x) ((Complex.abs_re_le_norm c).trans hc)
+
+/-- The real copy of `E` is embedded isometrically. -/
+@[simp]
+theorem norm_coords_symm_ofReal [HasSolidNorm E] (x : E) :
+    ‖L.coords.symm (ofReal x)‖ = ‖x‖ := by
+  rw [← L.norm_modulus, L.modulus_ofReal, norm_abs_eq_norm]
 
 end Real
 
 section Contraction
-
-variable [PosSMulMono ℝ E]
 
 /-- Reverse triangle inequality in the lattice order. -/
 theorem abs_modulus_sub_modulus_le (z w : Z) :
@@ -218,25 +220,29 @@ theorem abs_modulus_sub_modulus_le (z w : Z) :
 variable [HasSolidNorm E]
 
 /-- The modulus is a contraction from the complex norm to the real lattice norm. -/
-theorem norm_modulus_sub_le (z w : Z) : ‖L.modulus z - L.modulus w‖ ≤ ‖z - w‖ := by
+theorem norm_modulus_sub_modulus_le (z w : Z) : ‖L.modulus z - L.modulus w‖ ≤ ‖z - w‖ := by
   rw [← L.norm_modulus (z - w)]
   exact norm_le_norm_of_abs_le_abs ((L.abs_modulus_sub_modulus_le z w).trans (le_abs_self _))
 
 /-- The lattice modulus is 1-Lipschitz. -/
 theorem lipschitzWith_modulus : LipschitzWith 1 L.modulus :=
   LipschitzWith.of_dist_le_mul fun z w ↦ by
-    simpa only [dist_eq_norm, NNReal.coe_one, one_mul] using L.norm_modulus_sub_le z w
+    simpa only [dist_eq_norm, NNReal.coe_one, one_mul] using L.norm_modulus_sub_modulus_le z w
 
 end Contraction
 
 variable [IsOrderedModule ℝ E] [HasSolidNorm E]
 
-/-- The coordinates identify the lattice and Taylor complexifications topologically. -/
+/-- The lattice norm is at most `π / 2` times the Taylor norm of the coordinates. -/
+theorem norm_le_pi_div_two_mul_norm_coords (z : Z) : ‖z‖ ≤ π / 2 * ‖L.coords z‖ := by
+  simpa using norm_le_pi_div_two_mul_norm_of_latticePower (L.modulus_spec z)
+
+/-- The coordinates identify the lattice and Taylor complexifications topologically, with the
+bounds `norm_coords_le` and `norm_le_pi_div_two_mul_norm_coords`. -/
 def coordsCLE : Z ≃L[ℂ] Complexification E :=
   L.coords.toContinuousLinearEquivOfBounds 1 (π / 2)
-    (fun z ↦ by simpa using norm_le_norm_of_latticePower (L.modulus_spec z))
-    (fun w ↦ by
-      simpa using norm_le_pi_div_two_mul_norm_of_latticePower (L.modulus_spec (L.coords.symm w)))
+    (fun z ↦ by simpa using L.norm_coords_le z)
+    (fun w ↦ by simpa using L.norm_le_pi_div_two_mul_norm_coords (L.coords.symm w))
 
 @[simp]
 theorem coordsCLE_apply (z : Z) : L.coordsCLE z = L.coords z := (rfl)
@@ -292,12 +298,12 @@ private theorem normedSpaceCore : NormedSpace.Core ℂ (Space E) where
   norm_smul c z := by
     have h := modulus_spec (c • z)
     rw [map_smul] at h
-    rw [norm_def, latticePower_smul_eq h (modulus_spec z), norm_smul, norm_norm, norm_def z]
+    rw [norm_def, eq_norm_smul_of_latticePower h (modulus_spec z), norm_smul, norm_norm, norm_def z]
   norm_triangle z w := by
     have h := modulus_spec (z + w)
     rw [map_add] at h
     rw [norm_def, norm_def z, norm_def w]
-    exact (norm_le_norm_of_le_of_nonneg (latticePower_add_le h (modulus_spec z) (modulus_spec w))
+    exact (norm_le_norm_of_le_of_nonneg (le_add_of_latticePower h (modulus_spec z) (modulus_spec w))
       h.nonneg).trans (norm_add_le _ _)
   norm_eq_zero_iff z := by
     rw [norm_def, ← equiv.map_eq_zero_iff, ← norm_eq_zero (a := equiv z)]
@@ -326,8 +332,9 @@ def model : LatticeComplexification E (Space E) where
   modulus_spec := modulus_spec
   norm_modulus z := (norm_def z).symm
 
+/-- Use the general coordinate laws to simplify expressions on the canonical carrier. -/
 @[simp]
-theorem model_coords : (model E).coords = equiv := (rfl)
+theorem equiv_eq_model_coords : equiv (F := E) = (model E).coords := (rfl)
 
 /-- Use the general modulus laws to simplify expressions on the canonical carrier. -/
 @[simp]
