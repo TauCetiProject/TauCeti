@@ -12,23 +12,18 @@ import TauCeti.AlgebraicGeometry.Descent.Galois
 /-!
 # Transitive actions on a rigidifier
 
-Let `G` act on a moduli problem `𝒬` over `Ell/B`. This file studies the condition that `G`
-permutes transitively the `𝒬`-structures on every elliptic curve over an algebraically closed field.
-For `N ≠ 0` it holds for `GL₂(ℤ/N)` acting on the naive full level problem `[Γ(N)]^naive`.
+Let `G` act on a moduli problem `𝒬` over `Ell/B`, transitively on the `𝒬`-structures on every
+elliptic curve over an algebraically closed field
+(`ModuliProblem.ActsTransitivelyOnGeometricPoints`). For `N ≠ 0` this holds for `GL₂(ℤ/N)` acting on
+the naive full level problem `[Γ(N)]^naive`
+(`ModuliProblem.actsTransitivelyOnGeometricPoints_gammaNaiveAction`).
 
 If `𝒬` is moreover étale over `Ell/B`, and `V` represents the simultaneous problem `(𝒫, 𝒬)`, then
 the `𝒬`-structure can be forgotten after dividing by `G`: a `G`-invariant morphism out of `𝕄(𝒫, 𝒬)`
 takes the same value at two points with the same underlying `𝒫`-structure.
 
-## Main definitions
-
-* `TauCeti.AlgebraicGeometry.ModuliProblem.ActsTransitivelyOnGeometricPoints`: the condition on the
-  action of `G` on `𝒬`.
-
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.actsTransitivelyOnGeometricPoints_gammaNaiveAction`: the
-  case of `[Γ(N)]^naive`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.ActsTransitivelyOnGeometricPoints.base_comp_eq`: the
   value of a `G`-invariant morphism out of `𝕄(𝒫, 𝒬)` at a point depends only on its `𝒫`-structure.
 
@@ -45,44 +40,8 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
-variable {B : Scheme.{u}} {P Q : ModuliProblem B}
-
-/-- An action `ρ` of `G` on a moduli problem `𝒬` is **transitive on geometric points** if `G`
-permutes transitively the `𝒬`-structures on every elliptic curve over an algebraically closed field.
-There may be no such structure at all. -/
-def ActsTransitivelyOnGeometricPoints {G : Type*} [Monoid G] (ρ : G →* Aut Q) : Prop :=
-  ∀ (K : Type u) [Field K] [IsAlgClosed K] (s : Spec (.of K) ⟶ B)
-    (E : EllipticCurveGeom (Spec (.of K))) (β β' : Q.obj (op ⟨_, s, E⟩)),
-    ∃ g : G, (ρ g).asIso.hom.app (op ⟨_, s, E⟩) β = β'
-
-/-- The defining condition of `ActsTransitivelyOnGeometricPoints`. -/
-theorem actsTransitivelyOnGeometricPoints_iff {G : Type*} [Monoid G] {ρ : G →* Aut Q} :
-    ActsTransitivelyOnGeometricPoints ρ ↔ ∀ (K : Type u) [Field K] [IsAlgClosed K]
-      (s : Spec (.of K) ⟶ B) (E : EllipticCurveGeom (Spec (.of K)))
-      (β β' : Q.obj (op ⟨_, s, E⟩)), ∃ g : G, (ρ g).asIso.hom.app (op ⟨_, s, E⟩) β = β' :=
-  Iff.rfl
-
-open Matrix.GeneralLinearGroup in
-/-- For `N ≠ 0`, the group `GL₂(ℤ/N)` permutes transitively the naive full level `N` structures on
-an elliptic curve over an algebraically closed field: they are the bases of its `N`-torsion if `N`
-is invertible in the field, and there are none otherwise. -/
-theorem actsTransitivelyOnGeometricPoints_gammaNaiveAction {N : ℕ} [NeZero N] :
-    ActsTransitivelyOnGeometricPoints (gammaNaiveAction B N) := by
-  intro K _ _ s E β β'
-  let X : EllObj B := ⟨_, s, E⟩
-  have hK : (N : K) ≠ 0 := by
-    let z : Spec (.of K) := default
-    exact (Spec.natCast_residueField_ne_zero_iff z).mp
-      (EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero
-        (naiveLevelEquiv X β).property z)
-  obtain ⟨g, hg, -⟩ := EllipticCurveGeom.IsFiberwiseInjective.existsUnique_eq_comp E hK
-    (naiveLevelEquiv X β).property (naiveLevelEquiv X β').property
-  refine ⟨.op (adjugateTranspose g), (naiveLevelEquiv X).injective (Subtype.ext ?_)⟩
-  rw [naiveLevelEquiv_gammaNaiveAction_hom_app, MulOpposite.unop_op,
-    adjugateTranspose_adjugateTranspose (Fintype.card_fin 2)]
-  exact hg.symm
-
-variable {G : Type*} [Monoid G] {ρ : G →* Aut Q}
+variable {B : Scheme.{u}} {P Q : ModuliProblem B} {G : Type*} [Monoid G]
+  {ρ : G →* Aut Q}
 
 /-- If `G` acts transitively on geometric points, then it permutes transitively the points of the
 representing scheme `𝒬_{E/S}` over a geometric point of `S`. -/
@@ -94,7 +53,11 @@ theorem ActsTransitivelyOnGeometricPoints.exists_comp_schemeAction_eq
   let T : Over X.base := Over.mk (x ≫ (D.rep X).hom)
   let x' : T ⟶ D.rep X := Over.homMk x
   let y' : T ⟶ D.rep X := Over.homMk y hxy.symm
-  obtain ⟨g, hg⟩ := hρ K _ _ ((D.representableBy X).homEquiv x') ((D.representableBy X).homEquiv y')
+  -- `(Q.fibre X).obj (op T)` is the value of `Q` at `X.baseChangeFunctor.obj T`, which is
+  -- `⟨_, T.hom ≫ X.structureMap, X.curve.baseChange T.hom⟩`, by definition of these functors
+  obtain ⟨g, hg⟩ := actsTransitivelyOnGeometricPoints_iff.mp hρ K (T.hom ≫ X.structureMap)
+    (X.curve.baseChange T.hom) ((D.representableBy X).homEquiv x')
+    ((D.representableBy X).homEquiv y')
   refine ⟨g, ?_⟩
   have h : x' ≫ RelRepData.mapRep D D (ρ g).asIso.hom X = y' :=
     (D.representableBy X).homEquiv.injective ((RelRepData.homEquiv_comp_mapRep _ X x').trans hg)

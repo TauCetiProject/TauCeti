@@ -118,6 +118,7 @@ theorem exists_coarseModuliData_of_actsTransitivelyOnGeometricPoints (D : P.RelR
     rw [EllObj.baseChangeFunctor_obj_structureMap]
     let f : (D.rep U).left ⟶ U.base := (D.rep U).hom
     have : IsAffineHom f := D.hasProperty_iff.mp hD U
+    -- the base of `U.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
     exact inferInstanceAs (IsAffineHom (f ≫ U.structureMap))
   have hσ := hasInvariantAffineCover_of_isAffineHom _ hB
   have h := isCoarseAtlas_projection R DQ he hs hρ hσ

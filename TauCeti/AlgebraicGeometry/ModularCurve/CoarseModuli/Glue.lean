@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 import TauCeti.AlgebraicGeometry.Gluing.Pushout
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
 /-!
 # Coarse moduli schemes over an arbitrary base
@@ -56,7 +57,9 @@ variable {B' : Scheme.{u}} {j : B' ⟶ B} (C : CoarseModuliData (P.restrict j))
 
 /-- The **partial classifying morphism**: for coarse moduli data `C` of the restriction of `𝒫` along
 `j : B' ⟶ B`, a level structure `α` on an object `X` of `Ell/B` is classified, after restriction to
-the inverse image of `B'` in the base of `X`, by a morphism to `C.M`. -/
+the inverse image of `B'` in the base of `X`, by a morphism to `C.M`. This inverse image is the base
+of `X.pullback j` and of `(EllObj.map j).obj (X.pullback j)`, by `EllObj.pullback_base` and
+`EllObj.map_obj_base`; the proofs below use this identification. -/
 private noncomputable def classifyOn (X : EllObj B) (α : P.obj (op X)) :
     pullback X.structureMap j ⟶ C.M :=
   C.classify (X.pullback j) (P.map (X.pullbackHom j).op α)
@@ -320,6 +323,8 @@ private theorem exists_classify_comp_eq {Z : Scheme.{u}}
       ∀ X α, C.classifyOn X α ≫ ψ = pullback.fst _ _ ≫ g X α := by
   obtain ⟨ψ, hψ, -⟩ := C.universal Z (fun X α ↦ g ((EllObj.map j).obj X) α)
     fun f α ↦ hg ((EllObj.map j).map f) α
+  -- by definition, `C.classifyOn X α` is a classifying morphism of `X.pullback j`, whose base is
+  -- the base of `(EllObj.map j).obj (X.pullback j)` by `EllObj.map_obj_base`
   exact ⟨ψ, hψ, fun X α ↦ (hψ _ _).trans <| (hg (X.pullbackHom j) α).trans <|
     congrArg (· ≫ g X α) (EllObj.pullbackHom_base j X)⟩
 
@@ -448,12 +453,13 @@ theorem exists_isPullback_of_isOpenImmersion {B₁ B₂ : Scheme.{u}} (j₁ : B�
       (Scheme.isPullback_pushout_desc_comp_inl sqB hO₁.toCommSq hO₂ w).flip,
       (Scheme.isPullback_pushout_desc_comp_inr sqB hO₁ hO₂.toCommSq w).flip,
       C₁.classify_comp hγ₁, C₂.classify_comp hγ₂⟩
-  · obtain ⟨t, rfl⟩ | ⟨t, rfl⟩ := Scheme.Hom.exists_comp_eq_or_exists_comp_eq_of_sup_eq_top
-      (pushout.inl i φ) (pushout.inr i φ)
-      (Scheme.opensRange_pushout_inl_sup_opensRange_pushout_inr i φ) t
+  · obtain ⟨t, rfl⟩ | ⟨t, rfl⟩ :=
+      Scheme.exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top t _ _
+        (Scheme.opensRange_pushout_inl_sup_opensRange_pushout_inr i φ)
     · exact C₁.exists_eq_of_comp hγ₁ k t
     · exact C₂.exists_eq_of_comp hγ₂ k t
-  · obtain ⟨s, rfl⟩ | ⟨s, rfl⟩ := j₁.exists_comp_eq_or_exists_comp_eq_of_sup_eq_top j₂ hj s
+  · obtain ⟨s, rfl⟩ | ⟨s, rfl⟩ :=
+      Scheme.exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top s j₁ j₂ hj
     · exact C₁.exists_iso_of_eq hγ₁ k s E E' α α' h
     · exact C₂.exists_iso_of_eq hγ₂ k s E E' α α' h
 

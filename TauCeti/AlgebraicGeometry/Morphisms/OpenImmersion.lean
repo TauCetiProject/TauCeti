@@ -33,11 +33,7 @@ inclusion of its image gives an isomorphism with the same morphism
 The range of a composite `g ≫ x` lies in the range of `x`
 (`AlgebraicGeometry.Scheme.Hom.range_comp_subset_range`). Points of `X` that land in the range of
 an open immersion `f` and are dense in it lift to points of the source that are dense there
-(`AlgebraicGeometry.Scheme.Hom.dense_iUnion_range_lift`). A single point of `X` in that range, for
-instance one with values in a field, lifts to the source
-(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_subsingleton`). If two open immersions cover `X`,
-then such a point lifts to the source of one of them
-(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_or_exists_comp_eq_of_sup_eq_top`).
+(`AlgebraicGeometry.Scheme.Hom.dense_iUnion_range_lift`).
 
 Changing the second factor of a fibre product by an open immersion induces an open immersion
 (`AlgebraicGeometry.isOpenImmersion_pullback_mapSnd`).
@@ -127,24 +123,6 @@ theorem Hom.range_comp_subset_range {T Y X : Scheme.{u}} (g : T ⟶ Y) (x : Y �
     Set.range (g ≫ x) ⊆ Set.range x := by
   rw [Scheme.Hom.comp_base, TopCat.coe_comp]
   exact Set.range_comp_subset_range _ _
-
-/-- A morphism `t : T ⟶ X` from a scheme with one point, such as the spectrum of a field, factors
-through an open immersion `f` as soon as the image of that point lies in the range of `f`. -/
-theorem Hom.exists_comp_eq_of_subsingleton {T U X : Scheme.{u}} [Subsingleton T] (f : U ⟶ X)
-    [IsOpenImmersion f] (t : T ⟶ X) {x : T} (hx : t x ∈ f.opensRange) :
-    ∃ t' : T ⟶ U, t' ≫ f = t :=
-  ⟨IsOpenImmersion.lift f t (Set.range_subset_iff.mpr fun y ↦ Subsingleton.elim x y ▸ hx),
-    IsOpenImmersion.lift_fac _ _ _⟩
-
-/-- If two open immersions `f` and `g` cover `X`, then every morphism to `X` from a scheme with
-exactly one point, such as the spectrum of a field, factors through `f` or through `g`. -/
-theorem Hom.exists_comp_eq_or_exists_comp_eq_of_sup_eq_top {T U V X : Scheme.{u}} [Subsingleton T]
-    [Nonempty T] (f : U ⟶ X) (g : V ⟶ X) [IsOpenImmersion f] [IsOpenImmersion g]
-    (h : f.opensRange ⊔ g.opensRange = ⊤) (t : T ⟶ X) :
-    (∃ t' : T ⟶ U, t' ≫ f = t) ∨ ∃ t' : T ⟶ V, t' ≫ g = t := by
-  obtain ⟨x⟩ := ‹Nonempty T›
-  have hx : t x ∈ f.opensRange ⊔ g.opensRange := h ▸ TopologicalSpace.Opens.mem_top _
-  exact hx.imp (f.exists_comp_eq_of_subsingleton t) (g.exists_comp_eq_of_subsingleton t)
 
 /-- **Lifts of dense points through an open immersion are dense.** For an open immersion
 `f : U ⟶ X` and points `x j : T j ⟶ X` that land in the range of `f` and are dense in it, the

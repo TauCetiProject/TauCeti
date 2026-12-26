@@ -95,6 +95,7 @@ theorem exists_map_eq_of_isAlgClosed {K : Type u} [Field K] [IsAlgClosed K]
   obtain ⟨i, x, hx⟩ := Scheme.Cover.exists_comp_eq_id_of_isAlgClosed 𝒰
   obtain ⟨k, hk⟩ := h𝒰 i
   let p := X.baseChangeFunctorHom (Over.mk (𝒰.f i))
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
   let a : X ⟶ _ := EllObj.Hom.lift p (𝟙 X) x
     ((congrArg (x ≫ ·) (EllObj.baseChangeFunctorHom_base _)).trans hx)
   have ha : a ≫ p = 𝟙 X := EllObj.Hom.lift_comp _ _ _ _
@@ -242,6 +243,8 @@ noncomputable def coarseModuliData : CoarseModuliData P where
   surjective_algClosed K _ _ t := by
     obtain ⟨x, hx⟩ := h.exists_comp_eq t
     let p := V.baseChangeFunctorHom (Over.mk x)
+    -- `V.baseChangeFunctor.obj (Over.mk x)` is `⟨_, x ≫ V.structureMap, V.curve.baseChange x⟩`, by
+    -- definition of `baseChangeFunctor`
     exact ⟨x ≫ V.structureMap, V.curve.baseChange x, P.map p.op s,
       (h.classify_map p).trans ((congrArg (· ≫ q) (EllObj.baseChangeFunctorHom_base _)).trans hx)⟩
   injective_algClosed _ _ _ _ _ _ _ _ hα := h.exists_iso_of_classify_eq hα
