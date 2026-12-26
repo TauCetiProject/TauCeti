@@ -458,7 +458,7 @@ theorem tateSeries.map_mapRingHom_tateSeriesPlus [(𝓝 (0 : A)).IsCountablyGene
   ext g
   simpa only [Subring.mem_map, AddSubgroup.mem_map, mem_weightedNhd, weightMul_one_weight,
     mem_tateSeriesPlus_iff, Subring.mem_toAddSubgroup, RingHom.toAddMonoidHom_eq_coe,
-    AddMonoidHom.coe_coe] using SetLike.ext_iff.mp h g
+    AddMonoidHom.coe_ofClass] using SetLike.ext_iff.mp h g
 
 /-- Formal partial differentiation commutes with `tateSeries.mapRingHom`. -/
 @[simp]
