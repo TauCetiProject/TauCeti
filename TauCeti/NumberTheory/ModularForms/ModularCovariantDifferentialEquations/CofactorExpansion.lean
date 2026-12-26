@@ -161,7 +161,7 @@ theorem eventuallyEq_cofactorCoeff_div (hF : ∀ i, MDiff (F i))
 
 /-- A nonzero cofactor has no zeros sufficiently high in the upper half-plane. The
 analytic determinant may vanish at zero, but only to finite order. -/
-theorem eventually_ne_zero_cofactorCoeff (hF : ∀ i, MDiff (F i))
+theorem eventually_cofactorCoeff_ne_zero (hF : ∀ i, MDiff (F i))
     (hg : ∀ i, HasShiftedCuspGerm (n i) (r i) (F i) (v i)) {k : ℤ} {l : Fin (s + 1)}
     (hne : cofactorCoeff k F l ≠ 0) :
     ∀ᶠ τ in atImInfty, cofactorCoeff k F l τ ≠ 0 := by
@@ -263,7 +263,7 @@ theorem eventually_monicSerreOperator_laurentQExpansion_eq_zero {k : ℤ}
       (fun l z ↦ ∑' j : ℤ,
         (laurentQExpansion 1 (cofactorCoeff k F l.castSucc / modularWronskian k F)).coeff j *
           qParam 1 z ^ j) (fun j ↦ serreIter k j (F i)) τ = 0 := by
-  have hreg := eventually_ne_zero_cofactorCoeff hF hg (k := k) (l := Fin.last s)
+  have hreg := eventually_cofactorCoeff_ne_zero hF hg (k := k) (l := Fin.last s)
     (by rwa [cofactorCoeff_last])
   simp only [cofactorCoeff_last] at hreg
   filter_upwards [hreg, eventually_all.mpr
