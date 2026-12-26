@@ -101,34 +101,55 @@ theorem mem_verticalColumn_iff : p ∈ verticalColumn U x ↔ p ∈ verticalPart
 
 variable [TopologicalSpace Y] [OrderBot Y]
 
-/-- The points of `U` lying, with a point `(t, ⊥)` of the bottom line with `t ∈ S`, in a
-preconnected subset of `U` that does not meet the column at `x`. The two sides of the column are the
-cases `S = Iio x` and `S = Ioi x`. -/
-private def side (U : Set (ℝ × Y)) (x : ℝ) (S : Set ℝ) : Set (ℝ × Y) :=
-  {p | ∃ K ⊆ U \ verticalColumn U x, IsPreconnected K ∧ p ∈ K ∧ ∃ t ∈ S, (t, ⊥) ∈ K}
+/-- The points of `U` in the connected component, in `U` minus the column at `x`, of a point
+`(t, ⊥)` of the bottom line with `t ∈ S`. The two sides of the column are the cases `S = Iio x` and
+`S = Ioi x`. -/
+private noncomputable def side (U : Set (ℝ × Y)) (x : ℝ) (S : Set ℝ) : Set (ℝ × Y) :=
+  ⋃ t ∈ S, connectedComponentIn (U \ verticalColumn U x) (t, ⊥)
+
+private theorem mem_side_iff {S : Set ℝ} : p ∈ side U x S ↔
+    ∃ K ⊆ U \ verticalColumn U x, IsPreconnected K ∧ p ∈ K ∧ ∃ t ∈ S, (t, ⊥) ∈ K := by
+  refine mem_iUnion₂.trans ⟨?_, ?_⟩
+  · rintro ⟨t, ht, hp⟩
+    exact ⟨_, connectedComponentIn_subset _ _, isPreconnected_connectedComponentIn, hp, t, ht,
+      mem_connectedComponentIn (connectedComponentIn_nonempty_iff.1 ⟨p, hp⟩)⟩
+  · rintro ⟨K, hKU, hK, hpK, t, ht, htK⟩
+    exact ⟨t, ht, hK.subset_connectedComponentIn htK hKU hpK⟩
 
 private theorem side_subset {S : Set ℝ} : side U x S ⊆ U \ verticalColumn U x :=
-  fun _ ⟨_, hK, _, hp, _⟩ ↦ hK hp
+  iUnion₂_subset fun _ _ ↦ connectedComponentIn_subset _ _
 
 private theorem subset_side {S : Set ℝ} {K : Set (ℝ × Y)} (hK : IsPreconnected K)
     (hKU : K ⊆ U \ verticalColumn U x) (hpK : p ∈ K) (hp : p ∈ side U x S) : K ⊆ side U x S := by
-  obtain ⟨K', hK'U, hK', hpK', t, ht, htK'⟩ := hp
-  exact fun q hq ↦ ⟨K ∪ K', union_subset hKU hK'U, hK.union p hpK hpK' hK', .inl hq, t, ht,
-    .inr htK'⟩
+  obtain ⟨t, ht, hp⟩ := mem_iUnion₂.1 hp
+  refine subset_iUnion₂_of_subset t ht ?_
+  rw [connectedComponentIn_eq hp]
+  exact hK.subset_connectedComponentIn hpK hKU
+
+/-- A continuous map which respects the regions, the columns and the bottom lines maps a side of one
+column into the corresponding side of the other. -/
+private theorem apply_mem_side {f : ℝ × Y → ℝ × Y} (hf : Continuous f)
+    (hfU : MapsTo f (U \ verticalColumn U x) (V \ verticalColumn V x')) {S S' : Set ℝ}
+    (hS : ∀ t ∈ S, ∃ t' ∈ S', f (t, ⊥) = (t', ⊥)) (hp : p ∈ side U x S) : f p ∈ side V x' S' := by
+  obtain ⟨t, ht, hp⟩ := mem_iUnion₂.1 hp
+  obtain ⟨t', ht', h⟩ := hS t ht
+  refine mem_iUnion₂.2 ⟨t', ht', h ▸ connectedComponentIn_mono _ hfU.image_subset ?_⟩
+  exact hf.continuousOn.image_connectedComponentIn_subset
+    (connectedComponentIn_nonempty_iff.1 ⟨p, hp⟩) (mem_image_of_mem f hp)
 
 /-- The points of `U` **on the left** of the column at `x`: those lying, with a point `(t, ⊥)` of
 the bottom line with `t < x`, in a preconnected subset of `U` that does not meet the column. -/
-def leftSide (U : Set (ℝ × Y)) (x : ℝ) : Set (ℝ × Y) := side U x (Iio x)
+noncomputable def leftSide (U : Set (ℝ × Y)) (x : ℝ) : Set (ℝ × Y) := side U x (Iio x)
 
 /-- The points of `U` **on the right** of the column at `x`: those lying, with a point `(t, ⊥)` of
 the bottom line with `x < t`, in a preconnected subset of `U` that does not meet the column. -/
-def rightSide (U : Set (ℝ × Y)) (x : ℝ) : Set (ℝ × Y) := side U x (Ioi x)
+noncomputable def rightSide (U : Set (ℝ × Y)) (x : ℝ) : Set (ℝ × Y) := side U x (Ioi x)
 
 theorem mem_leftSide_iff : p ∈ leftSide U x ↔
-    ∃ K ⊆ U \ verticalColumn U x, IsPreconnected K ∧ p ∈ K ∧ ∃ t < x, (t, ⊥) ∈ K := Iff.rfl
+    ∃ K ⊆ U \ verticalColumn U x, IsPreconnected K ∧ p ∈ K ∧ ∃ t < x, (t, ⊥) ∈ K := mem_side_iff
 
 theorem mem_rightSide_iff : p ∈ rightSide U x ↔
-    ∃ K ⊆ U \ verticalColumn U x, IsPreconnected K ∧ p ∈ K ∧ ∃ t > x, (t, ⊥) ∈ K := Iff.rfl
+    ∃ K ⊆ U \ verticalColumn U x, IsPreconnected K ∧ p ∈ K ∧ ∃ t > x, (t, ⊥) ∈ K := mem_side_iff
 
 theorem leftSide_subset : leftSide U x ⊆ U \ verticalColumn U x := side_subset
 
@@ -228,12 +249,9 @@ variable [OrderBot Y]
 private theorem side_preimage_subset (U : Set (ℝ × Y)) (x : ℝ) {S S' : Set ℝ}
     (hS : ∀ t ∈ S, -t ∈ S') :
     side (stripReflection Y ⁻¹' U) x S ⊆ stripReflection Y ⁻¹' side U (-x) S' := by
-  rintro p ⟨K, hKU, hK, hpK, t, ht, htK⟩
-  refine ⟨stripReflection Y '' K, ?_, hK.image _ (stripReflection Y).continuous.continuousOn,
-    mem_image_of_mem _ hpK, -t, hS t ht, (t, ⊥), htK, by simp⟩
-  rintro _ ⟨q, hq, rfl⟩
-  refine ⟨(hKU hq).1, fun h ↦ (hKU hq).2 ?_⟩
-  rwa [verticalColumn_preimage_stripReflection]
+  refine fun p hp ↦ apply_mem_side (stripReflection Y).continuous (fun q hq ↦ ?_)
+    (fun t ht ↦ ⟨-t, hS t ht, by simp⟩) hp
+  rwa [verticalColumn_preimage_stripReflection] at hq
 
 private theorem side_preimage_stripReflection (U : Set (ℝ × Y)) (x : ℝ) {S S' : Set ℝ}
     (hS : ∀ t ∈ S, -t ∈ S') (hS' : ∀ t ∈ S', -t ∈ S) :
@@ -314,18 +332,11 @@ theorem mk_add_mem_verticalColumn_iff (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) �
     (p.1 + a, p.2) ∈ verticalColumn U (x + a) ↔ p ∈ verticalColumn U x :=
   and_congr (mk_add_mem_verticalPart_iff hUa) (add_left_inj a)
 
-omit [TopologicalSpace Y] [OrderBot Y] in
-private theorem image_add_sdiff_subset (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U)
-    {K : Set (ℝ × Y)} (hKU : K ⊆ U \ verticalColumn U x) :
-    (fun q : ℝ × Y ↦ (q.1 + a, q.2)) '' K ⊆ U \ verticalColumn U (x + a) := by
-  rintro _ ⟨q, hq, rfl⟩
-  exact ⟨(hUa q).2 (hKU hq).1, fun h ↦ (hKU hq).2 ((mk_add_mem_verticalColumn_iff hUa).1 h)⟩
-
 private theorem mk_add_mem_side (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U) {S S' : Set ℝ}
-    (hS : ∀ t ∈ S, t + a ∈ S') (hp : p ∈ side U x S) : (p.1 + a, p.2) ∈ side U (x + a) S' := by
-  obtain ⟨K, hKU, hK, hpK, t, ht, htK⟩ := hp
-  exact ⟨_, image_add_sdiff_subset hUa hKU, hK.image _ (by fun_prop),
-    ⟨p, hpK, rfl⟩, t + a, hS t ht, (t, ⊥), htK, rfl⟩
+    (hS : ∀ t ∈ S, t + a ∈ S') (hp : p ∈ side U x S) : (p.1 + a, p.2) ∈ side U (x + a) S' :=
+  apply_mem_side (f := fun q ↦ (q.1 + a, q.2)) (by fun_prop)
+    (fun q hq ↦ ⟨(hUa q).2 hq.1, fun h ↦ hq.2 ((mk_add_mem_verticalColumn_iff hUa).1 h)⟩)
+    (fun t ht ↦ ⟨t + a, hS t ht, rfl⟩) hp
 
 private theorem mk_add_mem_rightPart (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U)
     (hp : p ∈ rightPart U) : (p.1 + a, p.2) ∈ rightPart U := by
@@ -457,14 +468,14 @@ theorem mk_bot_mem_verticalPart (x : ℝ) : (x, ⊥) ∈ verticalPart U := fun y
 omit [OrderTopology Y] in
 /-- A point of the bottom line is on the left of the columns further right. -/
 theorem mk_bot_mem_leftSide {t : ℝ} (ht : t < x) : (t, ⊥) ∈ leftSide U x :=
-  ⟨{(t, ⊥)}, singleton_subset_iff.2 ⟨hU.mk_bot_mem t, fun h ↦ ht.ne h.2⟩, isPreconnected_singleton,
-    rfl, t, ht, rfl⟩
+  mem_leftSide_iff.2 ⟨{(t, ⊥)}, singleton_subset_iff.2 ⟨hU.mk_bot_mem t, fun h ↦ ht.ne h.2⟩,
+    isPreconnected_singleton, rfl, t, ht, rfl⟩
 
 omit [OrderTopology Y] in
 /-- A point of the bottom line is on the right of the columns further left. -/
 theorem mk_bot_mem_rightSide {t : ℝ} (ht : x < t) : (t, ⊥) ∈ rightSide U x :=
-  ⟨{(t, ⊥)}, singleton_subset_iff.2 ⟨hU.mk_bot_mem t, fun h ↦ ht.ne' h.2⟩, isPreconnected_singleton,
-    rfl, t, ht, rfl⟩
+  mem_rightSide_iff.2 ⟨{(t, ⊥)}, singleton_subset_iff.2 ⟨hU.mk_bot_mem t, fun h ↦ ht.ne' h.2⟩,
+    isPreconnected_singleton, rfl, t, ht, rfl⟩
 
 include hj
 
@@ -530,9 +541,10 @@ theorem mem_leftSide_or_mem_rightSide (hp : p ∈ U) (hpx : p ∉ verticalColumn
 theorem leftSide_subset_leftSide (hx : x ≤ x') : leftSide U x ⊆ leftSide U x' := by
   rcases hx.eq_or_lt with rfl | hx
   · exact subset_rfl
-  rintro p ⟨K, hKU, hK, hpK, t, ht, htK⟩
-  have hKl : K ⊆ leftSide U x := fun q hq ↦ ⟨K, hKU, hK, hq, t, ht, htK⟩
-  refine ⟨K, fun q hq ↦ ⟨(hKU hq).1, fun h ↦ ?_⟩, hK, hpK, t, ht.trans hx, htK⟩
+  intro p hp
+  obtain ⟨K, hKU, hK, hpK, t, ht, htK⟩ := mem_leftSide_iff.1 hp
+  have hKl : K ⊆ leftSide U x := subset_leftSide hK hKU hpK hp
+  refine mem_leftSide_iff.2 ⟨K, fun q hq ↦ ⟨(hKU hq).1, fun h ↦ ?_⟩, hK, hpK, t, ht.trans hx, htK⟩
   exact disjoint_left.1 (hU.disjoint_sides x) (hKl hq)
     (hU.mem_rightSide_of_mem_verticalPart hj h.1 (h.2 ▸ hx))
 
@@ -613,8 +625,9 @@ theorem eq_union : U = verticalPart U ∪ rightPart U ∪ leftPart U := by
   · exact (hU.mem_rightPart_or_mem_leftPart hj hp hpV).imp .inr id
 
 /-- Let `p` be a point outside the vertical part and `r` a point of the vertical part, in a box
-contained in `U`. The horizontal segment from the column of `r` to `p` puts `p` on the same side as
-`r` of every column on the other side of `r` from `p`, the one through `p` included. -/
+contained in `U`. Then `r.1 ≠ p.1`, and `p` is on the left of every column at `x` with `r.1 < x` and
+`p.1 ≤ x`, and on the right of every column at `x` with `x < r.1` and `x ≤ p.1`, by the horizontal
+segment from the column of `r` to `p`. -/
 private theorem sides_of_mem_box {I : Set ℝ} {M : Set Y} (hI : I.OrdConnected)
     (hM : M.OrdConnected) (hB : I ×ˢ M ⊆ U) (hp : p ∈ I ×ˢ M) (hpV : p ∉ verticalPart U)
     {r : ℝ × Y} (hr : r ∈ I ×ˢ M) (hrV : r ∈ verticalPart U) :

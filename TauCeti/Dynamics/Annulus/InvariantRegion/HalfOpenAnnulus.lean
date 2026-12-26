@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Instances.AddCircle.Real
 public import TauCeti.Dynamics.Annulus.InvariantRegion.Separation
-import Mathlib.Analysis.Complex.BranchLogRoot
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -15,6 +14,7 @@ import Mathlib.Geometry.Manifold.Instances.Sphere
 import Mathlib.Topology.Covering.AddCircle
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Algebra.AddCircle
+import TauCeti.Analysis.Complex.ContinuousLog.SimplyConnected
 import TauCeti.Topology.Instances.AddCircle.Lift
 import TauCeti.Topology.Instances.AddCircle.PolarMap
 import TauCeti.Topology.IsLocalHomeomorph.Basic
@@ -230,17 +230,8 @@ theorem hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus (hj : (range j).Ord
     exact mk_bot_mem_of_homeomorph_halfOpenAnnulus hj hℓ hU e x
   · rw [hrange]
     exact hne x
-  -- Take the logarithm on the simply connected strip `ℝ × [0, 1)`.
-  obtain ⟨h, hh, hexp⟩ := Complex.exists_continuousOn_eqOn_exp_comp (X := ℝ × Ico (0 : ℝ) 1)
-    (U := univ) (Homeomorph.Set.univ _).toHomotopyEquiv.simplyConnectedSpace isOpen_univ
-    (((continuous_stripSub hj p).comp hg.continuous).continuousOn) (by
-      rintro ⟨z, -, hz⟩
-      exact hp ⟨z, stripSub_eq_zero_iff.1 hz⟩)
-  have hinv {q : ℝ × Y} (hq : q ∈ range g) : g (invFun g q) = q := invFun_eq hq
-  refine hasContinuousLogOn_iff.2 ⟨h ∘ invFun g, ?_, fun q hq ↦ ?_⟩
-  · exact (continuousOn_univ.1 hh).comp_continuousOn
-      (hg.isInducing.continuousOn_iff.2 (continuousOn_id.congr fun q hq ↦ hinv hq))
-  · have := hexp (mem_univ (invFun g q))
-    simpa [hinv hq] using this
+  -- The strip `ℝ × [0, 1)` is simply connected.
+  exact hasContinuousLogOn_range_of_isEmbedding hg.isEmbedding
+    (continuous_stripSub hj p).continuousOn fun q hq h0 ↦ hp (stripSub_eq_zero_iff.1 h0 ▸ hq)
 
 end TauCeti

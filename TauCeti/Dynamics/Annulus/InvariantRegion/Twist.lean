@@ -48,9 +48,8 @@ variable {Y : Type*} [LinearOrder Y] [TopologicalSpace Y] [OrderBot Y] {F : ℝ 
 
 variable [OrderTopology Y] {j : Y ↪o ℝ} {U : Set (ℝ × Y)} {p : ℝ × Y}
 
-/-- An arc `β` of `U` starting on the bottom line, going to the left, and leaving the column at `c`
-at height `y₀`, does not reach a point which is on the right of every column further left than
-`c`. -/
+/-- Let `β` be an arc going to the left, with `β y ∈ U` for `y ≤ w`. If `β y₀` is in the column at
+`c` for some parameter `y₀ < w`, then `β w` is not on the right of every column at `x < c`. -/
 private theorem arc_not_forall_mem_rightSide (hU : HasSeparatingVerticals U)
     (hj : (range j).OrdConnected) {β : Y → ℝ × Y} (hβ : Continuous β)
     (hanti : StrictAnti fun y ↦ (β y).1) {w y₀ : Y} {c : ℝ}
