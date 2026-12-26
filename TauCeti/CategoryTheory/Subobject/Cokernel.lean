@@ -14,13 +14,18 @@ public import Mathlib.CategoryTheory.Subobject.Basic
 For subobjects `A ≤ B` of an object `X`, the cokernel of the inclusion `Subobject.ofLE A B h` is
 the quotient `B / A`. This file records that this quotient only depends on `A` and `B` up to
 equality (`CategoryTheory.Subobject.cokernelOfLEIsoOfEq`), which is used to rewrite the indices of
-the graded pieces of a filtration.
+the graded pieces of a filtration, and that it does not change when `A ≤ B ≤ S` are regarded as
+subobjects of `S` (`CategoryTheory.Subobject.cokernelOfLEIsoOfLE`).
 
 ## Main definitions
 
 * `CategoryTheory.Subobject.cokernelOfLEIsoOfEq`: the canonical isomorphism between the cokernels
   of the inclusions of equal pairs of subobjects. It is induced by the inclusion `B ≤ B'`
   (`CategoryTheory.Subobject.π_cokernelOfLEIsoOfEq_hom`).
+* `CategoryTheory.Subobject.cokernelOfLEIsoOfLE`: the isomorphism between the quotients `B / A`
+  computed in the subobjects of `X` and of `S`, for `A ≤ B ≤ S`. It is induced by the canonical
+  isomorphism `Subobject.underlyingIso` between `B` and the subobject of `S` it defines
+  (`CategoryTheory.Subobject.π_cokernelOfLEIsoOfLE_hom`).
 -/
 
 public section
@@ -47,5 +52,24 @@ lemma π_cokernelOfLEIsoOfEq_hom {A B A' B' : Subobject X} (hA : A = A') (hB : B
       ofLE B B' hB.le ≫ cokernel.π (ofLE A' B' h') := by
   subst hA hB
   simp [cokernelOfLEIsoOfEq, ofLE_refl]
+
+/-- For subobjects `A ≤ B ≤ S` of `X`, the quotient `B / A` is unchanged when `A` and `B` are
+regarded as the subobjects `Subobject.mk (ofLE A S hA)` and `Subobject.mk (ofLE B S hB)` of `S`. -/
+noncomputable def cokernelOfLEIsoOfLE {S A B : Subobject X} (hB : B ≤ S) (hA : A ≤ S)
+    (h : A ≤ B) (h' : mk (ofLE A S hA) ≤ mk (ofLE B S hB))
+    [HasCokernel (ofLE _ _ h')] [HasCokernel (ofLE A B h)] :
+    cokernel (ofLE _ _ h') ≅ cokernel (ofLE A B h) :=
+  cokernel.mapIso _ _ (underlyingIso (ofLE A S hA)) (underlyingIso (ofLE B S hB)) <| by
+    simp [← cancel_mono (ofLE B S hB), underlyingIso_hom_comp_eq_mk]
+
+/-- The isomorphism `CategoryTheory.Subobject.cokernelOfLEIsoOfLE` is induced by the canonical
+isomorphism between the subobject `Subobject.mk (ofLE B S hB)` of `S` and `B`. -/
+@[reassoc (attr := simp)]
+lemma π_cokernelOfLEIsoOfLE_hom {S A B : Subobject X} (hB : B ≤ S) (hA : A ≤ S)
+    (h : A ≤ B) (h' : mk (ofLE A S hA) ≤ mk (ofLE B S hB))
+    [HasCokernel (ofLE _ _ h')] [HasCokernel (ofLE A B h)] :
+    cokernel.π (ofLE _ _ h') ≫ (cokernelOfLEIsoOfLE hB hA h h').hom =
+      (underlyingIso (ofLE B S hB)).hom ≫ cokernel.π (ofLE A B h) := by
+  simp [cokernelOfLEIsoOfLE]
 
 end CategoryTheory.Subobject
