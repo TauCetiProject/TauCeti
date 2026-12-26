@@ -63,6 +63,9 @@ the relative cohomology of the stages of the filtration
 
 ## Main results
 
+* `TauCeti.TopCat.singularCohomologyMap_filteredSpaceStepMap_comp_eqToHom`: the map on a step
+  is the map of the corresponding pair of preimages of consecutive skeleta.
+
 * `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi_hom_naturality`: on the first
   page, the morphism induced by a map over `B` is the product of the maps of the fibres over the
   centres of the cells.
@@ -124,6 +127,127 @@ abbrev serreCohomologySpectralSequenceMap (R : Type u) [Ring R] (k : Type*) [Rin
 
 end Map
 
+section Map
+
+variable {E B E' B' : _root_.TopCat.{u}} [T2Space B] [T2Space B'] {C D : Set B}
+  [RelCWComplex C D] {C' D' : Set B'} [RelCWComplex C' D'] {p : E ⟶ B} {p' : E' ⟶ B'}
+  {f : E ⟶ E'} {g : B ⟶ B'}
+
+variable (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
+  (M : ModuleCat.{u} R)
+
+/-- Under the identifications of a filtration step with the preimages of consecutive skeleta,
+the map on cohomology is induced by the corresponding map of skeletal pairs. -/
+lemma singularCohomologyMap_filteredSpaceStepMap_comp_eqToHom (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (n : ℕ)
+    (a b : ℤ) (ha : a = n - 1) (hb : b = n) (m : ℕ) :
+    TopPair.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
+        (filteredSpaceStepMap (monotone_preimageSkeleton (C := C) p)
+          (monotone_preimageSkeleton (C := C') p') f
+          (mapsTo_preimageSkeleton_of_mapsTo_skeletonLT (g := g)
+            (by rw [← TopCat.coe_comp, hfg, TopCat.coe_comp]) hg)
+          (by lia : a ≤ b)) m ≫
+        eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M m)
+          (TopPair.ofInclusion_congr _ (preimage_mono (skeletonLT_subset_skeletonLT_succ C n))
+            (preimageSkeleton_eq_preimage_skeletonLT p n a ha)
+            (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) b (by lia)))) =
+      eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M m)
+          (TopPair.ofInclusion_congr _ (preimage_mono (skeletonLT_subset_skeletonLT_succ C' n))
+            (preimageSkeleton_eq_preimage_skeletonLT p' n a ha)
+            (preimageSkeleton_eq_preimage_skeletonLT p' (n + 1) b (by lia)))) ≫
+        TopPair.singularCohomologyMap (preimageSkeletonPairMap C C' hfg hg n) m :=
+  TopPair.singularCohomologyMap_comp_eqToHom_of_eq
+    (preimageSkeleton_eq_preimage_skeletonLT p n a ha)
+    (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) b (by lia))
+    (preimageSkeleton_eq_preimage_skeletonLT p' n a ha)
+    (preimageSkeleton_eq_preimage_skeletonLT p' (n + 1) b (by lia))
+    _ _
+    (fun x ↦ (filteredSpaceStepMap_fst_apply _ _ f _ _ x).trans
+      (coe_preimageSkeletonPairMap_fst_apply hfg hg n ⟨x.val, _⟩).symm) m
+
+/-- **The first page of the morphism of cohomological Serre spectral sequences induced by a map of
+fibrations.** Read in the relative cohomology of the pairs of preimages of consecutive skeleta, the
+morphism induced on the first page by a map `f` over a cellular map `g` is the map
+`Hᵐ(p'⁻¹(X'ⁿ), p'⁻¹(X'ⁿ⁻¹); M) ⟶ Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M)` induced by `f`. -/
+@[reassoc]
+theorem serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (n m : ℕ) (s t a : ℤ)
+    (hn : a = n - 1) (hb : a + 1 = s) (hm : s + t = m) :
+    ((serreCohomologySpectralSequenceMap C C' R k M hfg hg).hom 1 le_rfl).f (s, t) ≫
+        (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
+          (monotone_preimageSkeleton (C := C) p) s t a (a + 1) (eq_sub_of_add_eq hb) hb m hm).hom ≫
+        eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M m)
+          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) n a hn)) =
+      (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
+          (monotone_preimageSkeleton (C := C') p') s t a (a + 1) (eq_sub_of_add_eq hb) hb m
+            hm).hom ≫
+        eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M m)
+          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C') n a hn)) ≫
+        TopPair.singularCohomologyMap (preimageSkeletonPairMap C C' hfg hg n) m := by
+  have hf := mapsTo_preimageSkeleton_of_mapsTo_skeletonLT (p := p) (p' := p') (f := f) (g := g)
+    (by rw [← TopCat.coe_comp, hfg, TopCat.coe_comp]) hg
+  have e₁ := filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_naturality
+    (ModuleCat.of R R) k M f hf (monotone_preimageSkeleton (C := C) p)
+    (monotone_preimageSkeleton (C := C') p') s t a (a + 1) (eq_sub_of_add_eq hb) hb m hm
+  have e₂ := singularCohomologyMap_filteredSpaceStepMap_comp_eqToHom R k M hfg hg n a (a + 1)
+    hn (by lia) m
+  rw [reassoc_of% e₁]
+  exact congrArg _ e₂
+
+end Map
+
+section Coefficients
+
+variable {E B : _root_.TopCat.{u}} [T2Space B] {C D : Set B} [RelCWComplex C D] {p : E ⟶ B}
+  (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
+  {M M' : ModuleCat.{u} R} (g : M ⟶ M')
+
+variable (C p) in
+/-- **The morphism of cohomological Serre spectral sequences induced by a change of
+coefficients.** Postcomposition of cochains with `g : M ⟶ M'` induces a morphism from the
+cohomological Serre spectral sequence of `p` over `C` with values in `M` to the one with values in
+`M'`: the morphism `TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap` of the filtration
+of `E` by the preimages of the skeleta. -/
+abbrev serreCohomologySpectralSequenceCoefficientMap :
+    serreCohomologySpectralSequence C p R k M ⟶ serreCohomologySpectralSequence C p R k M' :=
+  filteredSpaceCohomologySpectralSequenceCoefficientMap (ModuleCat.of R R) k g
+    (monotone_preimageSkeleton p)
+
+end Coefficients
+
+section Coefficients
+
+variable {E B : _root_.TopCat.{u}} [T2Space B] {C D : Set B} [RelCWComplex C D] {p : E ⟶ B}
+  (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)] {M M' : ModuleCat.{u} R}
+
+/-- **The first page of the morphism of cohomological Serre spectral sequences induced by a change
+of coefficients.** Read in the relative cohomology of the pairs of preimages of consecutive
+skeleta, the morphism induced on the first page by `ψ : M ⟶ M'` is the change of values
+`Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M) ⟶ Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M')`. -/
+@[reassoc]
+theorem serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom (ψ : M ⟶ M')
+    (n m : ℕ) (s t a : ℤ) (hn : a = n - 1) (hb : a + 1 = s) (hm : s + t = m) :
+    ((serreCohomologySpectralSequenceCoefficientMap C p R k ψ).hom 1 le_rfl).f (s, t) ≫
+        (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M'
+          (monotone_preimageSkeleton (C := C) p) s t a (a + 1) (eq_sub_of_add_eq hb) hb m hm).hom ≫
+        eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M' m)
+          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) n a hn)) =
+      (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
+          (monotone_preimageSkeleton (C := C) p) s t a (a + 1) (eq_sub_of_add_eq hb) hb m hm).hom ≫
+        eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M m)
+          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) n a hn)) ≫
+        HomologicalComplex.homologyMap (((preimageSkeletonPair p C n).singularChainComplex
+          (ModuleCat.of R R)).linearYonedaObjMap k ψ) m := by
+  have e₁ := filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_coefficient_naturality
+    (ModuleCat.of R R) k ψ (monotone_preimageSkeleton (C := C) p) s t a (a + 1)
+    (eq_sub_of_add_eq hb) hb m hm
+  have e₂ := eqToHom_naturality (fun P : TopPair.{u} ↦ HomologicalComplex.homologyMap
+      ((P.singularChainComplex (ModuleCat.of R R)).linearYonedaObjMap k ψ) m)
+    (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) (p := p) n a hn)
+  rw [reassoc_of% e₁, e₂]
+
+end Coefficients
+
 section Subcomplex
 
 variable {E B : _root_.TopCat.{u}} [T2Space B] {C D : Set B} [RelCWComplex C D]
@@ -157,40 +281,6 @@ abbrev serreCohomologySpectralSequenceMapOver (R : Type u) [Ring R] (k : Type*) 
   serreCohomologySpectralSequenceMap C C R k M (g := 𝟙 B) (hf.trans (Category.comp_id p).symm)
     fun _ ↦ by rw [TopCat.coe_id]; exact mapsTo_id _
 
-variable (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
-  (M : ModuleCat.{u} R)
-
-/-- On the stage `a ≤ b` of the skeletal filtrations, for `a = n - 1` and `b = n`, the map of
-pairs induced by a map `f` over `B` is the map `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ⟶ (p'⁻¹(Xⁿ), p'⁻¹(Xⁿ⁻¹))` of
-preimages of consecutive skeleta, through the identifications of the two pairs. -/
-private lemma singularCohomologyMap_filteredSpaceStepMap_comp_eqToHom (hf : f ≫ p' = p) (n : ℕ)
-    (a b : ℤ) (ha : a = n - 1) (hb : b = n) (m : ℕ) :
-    TopPair.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
-        (filteredSpaceStepMap (monotone_preimageSkeleton (C := C) p)
-          (monotone_preimageSkeleton (C := C) p') f
-          (mapsTo_preimageSkeleton f fun x ↦ ConcreteCategory.congr_hom hf x)
-          (by lia : a ≤ b)) m ≫
-        eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M m)
-          (TopPair.ofInclusion_congr _ (preimage_mono (skeletonLT_subset_skeletonLT_succ C n))
-            (preimageSkeleton_eq_preimage_skeletonLT p n a ha)
-            (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) b (by lia)))) =
-      eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M m)
-          (TopPair.ofInclusion_congr _ (preimage_mono (skeletonLT_subset_skeletonLT_succ C n))
-            (preimageSkeleton_eq_preimage_skeletonLT p' n a ha)
-            (preimageSkeleton_eq_preimage_skeletonLT p' (n + 1) b (by lia)))) ≫
-        TopPair.singularCohomologyMap
-          (TopCat.Hom.preimagePairMap f hf (skeletonLT_subset_skeletonLT_succ C n)) m :=
-  TopPair.singularCohomologyMap_comp_eqToHom_of_eq
-    (preimageSkeleton_eq_preimage_skeletonLT p n a ha)
-    (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) b (by lia))
-    (preimageSkeleton_eq_preimage_skeletonLT p' n a ha)
-    (preimageSkeleton_eq_preimage_skeletonLT p' (n + 1) b (by lia))
-    _ _
-    (fun x ↦ (filteredSpaceStepMap_fst_apply _ _ f _ _ x).trans <| Eq.symm <|
-      (congrArg Subtype.val (ConcreteCategory.congr_hom
-        (TopCat.Hom.preimagePairMap_fst f hf (skeletonLT_subset_skeletonLT_succ C n))
-          ⟨x.val, _⟩)).trans (TopCat.Hom.coe_preimageMap_apply f hf _ ⟨x.val, _⟩)) m
-
 end MapOver
 
 section OverBase
@@ -213,19 +303,17 @@ theorem serreCohomologySpectralSequenceFirstPageXIsoPi_hom_naturality (hf : f �
         (serreCohomologySpectralSequenceFirstPageXIsoPi C hp R k M n q s t hs hst).hom =
       (serreCohomologySpectralSequenceFirstPageXIsoPi C hp' R k M n q s t hs hst).hom ≫
         Limits.Pi.map fun j ↦ TopCat.singularCohomologyMap (f.preimageMap hf {map n j 0}) q := by
-  -- The naturality of the first page of the filtered spaces (`e₁`), of the identification of the
-  -- step `s - 1 ≤ s` with the pair of preimages of consecutive skeleta (`e₂`), and of the product
-  -- over the cells (`e₃`).
-  have e₁ := filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_naturality
-    (ModuleCat.of R R) k M f (mapsTo_preimageSkeleton f fun x ↦ ConcreteCategory.congr_hom hf x)
-    (monotone_preimageSkeleton (C := C) p) (monotone_preimageSkeleton (C := C) p') s t (s - 1)
-    (s - 1 + 1) rfl (sub_add_cancel s 1) (q + n) hst
-  have e₂ := singularCohomologyMap_filteredSpaceStepMap_comp_eqToHom (C := C) R k M hf n (s - 1)
-    (s - 1 + 1) (by lia) (by lia) (q + n)
+  have hfg : f ≫ p' = p ≫ 𝟙 B := hf.trans (Category.comp_id p).symm
+  have hg (i : ℕ) : MapsTo (𝟙 B) (skeletonLT C i) (skeletonLT C i) := by
+    rw [TopCat.coe_id]
+    exact mapsTo_id _
+  have e₁ := serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom R k M
+    hfg hg n (q + n) s t (s - 1) (by lia) (sub_add_cancel s 1) hst
+  rw [preimageSkeletonPairMap_eq_preimagePairMap hf hfg hg n] at e₁
   have e₃ := preimageSkeletonPairSingularCohomologyIsoPi_hom_naturality (C := C) hp R k M hp' hf n q
     (fun j ↦ f.preimageMap hf {map n j 0}) (fun j x ↦ f.coe_preimageMap_apply hf _ x)
   rw [serreCohomologySpectralSequenceFirstPageXIsoPi_hom,
-    serreCohomologySpectralSequenceFirstPageXIsoPi_hom, reassoc_of% e₁, reassoc_of% e₂, e₃]
+    serreCohomologySpectralSequenceFirstPageXIsoPi_hom, reassoc_of% e₁, e₃]
   simp only [Category.assoc]
 
 include hp hp' in
@@ -274,8 +362,13 @@ theorem isIso_serreCohomologySpectralSequenceMapOver_hom_f (hf : f ≫ p' = p)
   -- centre of each cell is a fibre over a point of `C`.
   have hpair := isIso_singularCohomologyMap_preimagePairMap C hp hp' R k M hf n q fun j ↦
     hfib _ (closedCell_subset_complex n j ⟨0, Metric.mem_closedBall_self zero_le_one, rfl⟩) q
-  have e := singularCohomologyMap_filteredSpaceStepMap_comp_eqToHom (C := C) R k M hf n (n - 1) n
+  have hfg : f ≫ p' = p ≫ 𝟙 B := hf.trans (Category.comp_id p).symm
+  have hg (i : ℕ) : MapsTo (𝟙 B) (skeletonLT C i) (skeletonLT C i) := by
+    rw [TopCat.coe_id]
+    exact mapsTo_id _
+  have e := singularCohomologyMap_filteredSpaceStepMap_comp_eqToHom R k M hfg hg n (n - 1) n
     rfl rfl (q + n)
+  rw [preimageSkeletonPairMap_eq_preimagePairMap hf hfg hg n] at e
   have he : IsIso (_ ≫ _) := (congrArg IsIso e).mpr inferInstance
   exact (isIso_comp_right_iff _ _).1 he
 
@@ -288,17 +381,6 @@ section Coefficients
 variable {E B : _root_.TopCat.{u}} [T2Space B] {C D : Set B} [RelCWComplex C D] {p : E ⟶ B}
   (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
   {M M' : ModuleCat.{u} R} (g : M ⟶ M')
-
-variable (C p) in
-/-- **The morphism of cohomological Serre spectral sequences induced by a change of
-coefficients.** Postcomposition of cochains with `g : M ⟶ M'` induces a morphism from the
-cohomological Serre spectral sequence of `p` over `C` with values in `M` to the one with values in
-`M'`: the morphism `TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap` of the filtration
-of `E` by the preimages of the skeleta. -/
-abbrev serreCohomologySpectralSequenceCoefficientMap :
-    serreCohomologySpectralSequence C p R k M ⟶ serreCohomologySpectralSequence C p R k M' :=
-  filteredSpaceCohomologySpectralSequenceCoefficientMap (ModuleCat.of R R) k g
-    (monotone_preimageSkeleton p)
 
 /-- **The first page of the morphism of cohomological Serre spectral sequences induced by a change
 of coefficients.** For a Serre fibration `p`, the identifications
@@ -314,19 +396,12 @@ theorem serreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturalit
       (serreCohomologySpectralSequenceFirstPageXIsoPi C hp R k M n q s t hs hst).hom ≫
         Limits.Pi.map fun j ↦
           (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)).singularCohomologyValueMap k g q := by
-  -- The naturality in the values of the first page of the filtered spaces (`e₁`), of the
-  -- identification of the step `s - 1 ≤ s` with the pair of preimages of consecutive skeleta
-  -- (`e₂`), and of the product over the cells (`e₃`).
-  have e₁ := filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_coefficient_naturality
-    (ModuleCat.of R R) k g (monotone_preimageSkeleton (C := C) p) s t (s - 1) (s - 1 + 1) rfl
-    (sub_add_cancel s 1) (q + n) hst
-  have e₂ := eqToHom_naturality (fun P : TopPair.{u} ↦ HomologicalComplex.homologyMap
-      ((P.singularChainComplex (ModuleCat.of R R)).linearYonedaObjMap k g) (q + n))
-    (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) (p := p) n (s - 1) (by lia))
+  have e₁ := serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom
+    (C := C) (p := p) R k g n (q + n) s t (s - 1) (by lia) (sub_add_cancel s 1) hst
   have e₃ := preimageSkeletonPairSingularCohomologyIsoPi_hom_coefficient_naturality (C := C) hp R k
     M g n q
   rw [serreCohomologySpectralSequenceFirstPageXIsoPi_hom,
-    serreCohomologySpectralSequenceFirstPageXIsoPi_hom, reassoc_of% e₁, reassoc_of% e₂, e₃]
+    serreCohomologySpectralSequenceFirstPageXIsoPi_hom, reassoc_of% e₁, e₃]
   simp only [Category.assoc]
 
 variable (C) in

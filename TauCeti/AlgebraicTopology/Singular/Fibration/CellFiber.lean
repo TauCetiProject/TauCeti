@@ -634,13 +634,18 @@ point of `E`. -/
 @[reassoc]
 lemma cellDiskPullbackPairMap_comp_preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ)
     (j : cell (S : Set B) k) :
-    cellDiskPullbackPairMap p (S : Set B) k j ≫ preimageSkeletonPairSubcomplexMap p S k =
+    cellDiskPullbackPairMap p (S : Set B) k j ≫
+        preimageSkeletonPairMap (S : Set B) C
+      (p := p) (p' := p) (f := 𝟙 E) (g := 𝟙 B) (by simp)
+      (fun i _ hx ↦ skeletonLT_subcomplex_subset S i hx) k =
       (cellDiskPullbackPairSubcomplexIso p S k j).hom ≫ cellDiskPullbackPairMap p C k j.val :=
   TopPair.hom_ext_of_fst _ (by
     ext x
     apply Subtype.ext
     rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp]
-    refine (coe_preimageSkeletonPairSubcomplexMap_fst_apply S k _).trans
+    refine (coe_preimageSkeletonPairMap_fst_apply (C := (S : Set B)) (C' := C)
+      (p := p) (p' := p) (f := 𝟙 E) (g := 𝟙 B) (by simp)
+      (fun i _ hx ↦ skeletonLT_subcomplex_subset S i hx) k _).trans
       ((coe_cellDiskPullbackPairMap_fst_apply k j x).trans ?_)
     refine Eq.trans ?_ (coe_cellDiskPullbackPairMap_fst_apply (C := C) k j.val _).symm
     exact (congrArg Prod.snd (coe_cellDiskPullbackPairSubcomplexIso_hom_fst_apply S k j x)).symm)

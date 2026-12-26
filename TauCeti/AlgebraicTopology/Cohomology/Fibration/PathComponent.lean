@@ -121,28 +121,13 @@ private lemma subcomplexMap_comp_firstPageCellProj (S : Subcomplex C) (n m : ℕ
         firstPageCellProj R k M p (S : Set B) n m st hs hm j =
       firstPageCellProj R k M p C n m st hs hm j.val ≫
         TopPair.singularCohomologyMap (cellDiskPullbackPairSubcomplexIso p S n j).hom m := by
-  have hS := mapsTo_preimageSkeleton_of_mapsTo_skeletonLT (p := p) (p' := p) (f := 𝟙 E)
-    (g := 𝟙 B) (by simp) fun n _ hx ↦ skeletonLT_subcomplex_subset S n hx
-  -- Through the identifications of the first pages, the morphism is the map of consecutive stages.
-  have h₁ := filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_naturality
-    (ModuleCat.of R R) k M (𝟙 E) hS (monotone_preimageSkeleton (C := (S : Set B)) p)
-    (monotone_preimageSkeleton (C := C) p) st.1 st.2 (st.1 - 1) (st.1 - 1 + 1) rfl
-    (sub_add_cancel _ 1) m hm
-  -- Up to the identifications of the pairs, the map of consecutive stages is the inclusion of the
-  -- preimages of the skeleta of `S` into those of `C`.
-  have h₂ := TopPair.singularCohomologyMap_comp_eqToHom_of_eq (R := ModuleCat.of R R) (k := k)
-    (M := M)
-    (preimageSkeleton_eq_preimage_skeletonLT (C := (S : Set B)) p n (st.1 - 1) (by lia))
-    (preimageSkeleton_add_one_eq_preimage_skeletonLT (C := (S : Set B)) p n (st.1 - 1) (by lia))
-    (preimageSkeleton_eq_preimage_skeletonLT (C := C) p n (st.1 - 1) (by lia))
-    (preimageSkeleton_add_one_eq_preimage_skeletonLT (C := C) p n (st.1 - 1) (by lia))
-    (filteredSpaceStepMap (monotone_preimageSkeleton (C := (S : Set B)) p)
-      (monotone_preimageSkeleton (C := C) p) (𝟙 E) hS (Int.le_add_one le_rfl))
-    (preimageSkeletonPairSubcomplexMap p S n)
-    (fun x ↦ ((filteredSpaceStepMap_fst_apply _ _ (𝟙 E) hS _ x).trans (by simp)).trans
-      (coe_preimageSkeletonPairSubcomplexMap_fst_apply S n _).symm) m
+  have hfg : 𝟙 E ≫ p = p ≫ 𝟙 B := by simp
+  have hg (i : ℕ) : MapsTo (𝟙 B) (skeletonLT (S : Set B) i) (skeletonLT C i) :=
+    fun _ hx ↦ skeletonLT_subcomplex_subset S i hx
+  have h₁ := serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom R k M hfg hg
+    n m st.1 st.2 (st.1 - 1) (by lia) (sub_add_cancel _ 1) hm
   simp only [firstPageCellProj]
-  rw [reassoc_of% h₁, reassoc_of% h₂, ← TopPair.singularCohomologyMap_comp,
+  rw [reassoc_of% h₁, ← TopPair.singularCohomologyMap_comp,
     cellDiskPullbackPairMap_comp_preimageSkeletonPairSubcomplexMap,
     TopPair.singularCohomologyMap_comp]
   simp only [Category.assoc]

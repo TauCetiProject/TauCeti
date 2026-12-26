@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.CharacteristicMap
+public import TauCeti.AlgebraicTopology.Cellular.Map
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Skeleton
 
 /-!
@@ -48,6 +49,8 @@ balls onto the open cells (`TauCeti.iUnionOpenCellHomeomorph`).
   projections onto the triple and the pair of consecutive skeleta induced by `p`, and
   `TauCeti.TopCat.preimageSkeletonBaseMap`: the map `p⁻¹(Xⁿ) ⟶ B` through the skeleton.
 * `TauCeti.TopCat.cellPullbackPairMap`: the projection `(P, ∂P) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`.
+* `TauCeti.TopCat.preimageSkeletonPairMap`: the map of the pairs `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` induced by
+  a map of total spaces over a map of bases that preserves the skeleta.
 * `TauCeti.TopCat.isIso_singularHomologyMap_cellPullbackPairMap`: the projection induces
   isomorphisms on relative singular homology, and
   `TauCeti.TopCat.preimageSkeletonPairSingularHomologyIso` is the resulting isomorphism
@@ -180,24 +183,68 @@ lemma coe_cellPullbackPairMap_snd_apply (n : ℕ) (x : (cellPullbackPair p C n).
       (TopPair.Hom.snd (cellPullbackPairMap p C n)) x).val = x.val.val.2 :=
   (rfl)
 
-variable (p) in
-/-- The inclusion `(p⁻¹(Sᵏ), p⁻¹(Sᵏ⁻¹)) ⟶ (p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹))` of the pair of consecutive preimages
-of skeleta of a subcomplex `S` of `C` into that of `C`. -/
-def preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ) :
-    preimageSkeletonPair p (S : Set B) k ⟶ preimageSkeletonPair p C k :=
-  TopPair.ofInclusionMap _ _
-    ⟨Set.inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)), continuous_inclusion _⟩
-    fun _ hx ↦ skeletonLT_subcomplex_subset S _ hx
+section Map
 
-/-- The inclusion of the preimages of the skeleta of `S` into those of `C` is the identity on
-points. -/
+variable {E' B' : _root_.TopCat.{u}} [T2Space B'] {C' D' : Set B'} [RelCWComplex C' D']
+  {p' : E' ⟶ B'} {f : E ⟶ E'} {g : B ⟶ B'}
+
+variable (C C') in
+/-- The map `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ⟶ (p'⁻¹(X'ⁿ), p'⁻¹(X'ⁿ⁻¹))` of the pairs of preimages of
+consecutive skeleta induced by a map `f : E ⟶ E'` over a map `g : B ⟶ B'` that carries each skeleton
+of `C` into the skeleton of `C'` of the same dimension. -/
+def preimageSkeletonPairMap (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (n : ℕ) :
+    preimageSkeletonPair p C n ⟶ preimageSkeletonPair p' C' n :=
+  TopPair.ofInclusionMap _ _ (f.preimageMapOver hfg (hg (n + 1))).hom fun x hx ↦ by
+    -- Unfold membership in the smaller skeleton inside the larger preimage subtype.
+    change (f.preimageMapOver hfg (hg (n + 1)) x : E') ∈ p' ⁻¹' (skeletonLT C' n : Set B')
+    rw [f.coe_preimageMapOver_apply]
+    exact f.mapsTo_preimage_of_comp_eq_comp hfg (hg n) hx
+
+/-- On points, the map of the pairs of preimages of consecutive skeleta induced by `f` is `f`. -/
 @[simp]
-lemma coe_preimageSkeletonPairSubcomplexMap_fst_apply (S : Subcomplex C) (k : ℕ)
-    (y : (preimageSkeletonPair p (S : Set B) k).fst) :
-    (TopPair.Hom.fst (preimageSkeletonPairSubcomplexMap p S k) y).val = y.val := by
-  unfold preimageSkeletonPairSubcomplexMap
-  exact (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ y)).trans
-    (Set.coe_inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)) y)
+lemma coe_preimageSkeletonPairMap_fst_apply (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (n : ℕ)
+    (x : (preimageSkeletonPair p C n).fst) :
+    (TopPair.Hom.fst (preimageSkeletonPairMap C C' hfg hg n) x).val = f x.val :=
+  (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)).trans
+    (f.coe_preimageMapOver_apply hfg (hg (n + 1)) x)
+
+/-- Over the identity of the base, the map of skeletal pairs is the restriction of `f`. -/
+lemma preimageSkeletonPairMap_eq_preimagePairMap {E₁ : _root_.TopCat.{u}} {p₁ : E₁ ⟶ B}
+    {f : E ⟶ E₁} (hf : f ≫ p₁ = p) (hfg : f ≫ p₁ = p ≫ 𝟙 B)
+    (hg : ∀ i : ℕ, MapsTo (𝟙 B) (skeletonLT C i) (skeletonLT C i)) (n : ℕ) :
+    preimageSkeletonPairMap C C hfg hg n =
+      TopCat.Hom.preimagePairMap f hf (skeletonLT_subset_skeletonLT_succ C n) := by
+  apply TopPair.hom_ext_of_fst
+  rw [TopCat.Hom.preimagePairMap_fst]
+  ext x
+  exact Subtype.ext ((coe_preimageSkeletonPairMap_fst_apply hfg hg n x).trans
+      (f.coe_preimageMap_apply hf _ x).symm)
+
+variable {gC : _root_.TopCat.of C ⟶ _root_.TopCat.of C'} in
+variable (C C') in
+/-- The projection of the pair `(p'⁻¹(X'ⁿ), p'⁻¹(X'ⁿ⁻¹))` to the skeletal pair, precomposed with the
+map of pairs induced by `f`, is the projection of `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` followed by the restriction
+of the map of the bases. -/
+lemma preimageSkeletonPairMap_comp_preimageSkeletonPairProj (sq : CommSq f p p' g)
+    (hgC : ∀ x : C, (gC x : B') = g x) (hcell : IsCellular C C' gC) (n : ℕ) :
+    preimageSkeletonPairMap C C' sq.w
+        (hcell.mapsTo_skeletonLT hgC) n ≫ preimageSkeletonPairProj p' C' n =
+      preimageSkeletonPairProj p C n ≫ skeletonPairMap C C' hcell n := by
+  apply TopPair.hom_ext_of_fst
+  ext x
+  apply Subtype.ext
+  rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, skeletonPairMap_fst]
+  have h₁ := (congrArg p' (coe_preimageSkeletonPairMap_fst_apply sq.w
+    (hcell.mapsTo_skeletonLT hgC) n x)).trans
+      (ConcreteCategory.congr_hom sq.w x.val)
+  have h₂ := hgC ⟨p x.val, (skeletonLT C _).subset_complex x.property⟩
+  have h₃ := congrArg Subtype.val (skeletonMap_apply C C' hcell (n + 1) ⟨p x.val, x.property⟩)
+  exact h₁.trans (h₂.symm.trans h₃.symm)
+
+end Map
 
 /-! ### Thickening the subspaces -/
 
