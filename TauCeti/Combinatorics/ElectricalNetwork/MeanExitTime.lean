@@ -39,9 +39,9 @@ edge, with `U = {x}` and `B = {z}`, the product `cap({x}, B) * E_x τ_B` is `1 =
 
 ## Main results
 
-* `TauCeti.ElectricalNetwork.one_sub_le_hitBefore_singleton_of_capacity_le` and
-  `TauCeti.ElectricalNetwork.hitBefore_singleton_le_of_capacity_le`: the two estimates of the
-  equilibrium potential through capacities.
+* `TauCeti.ElectricalNetwork.one_sub_le_hitBefore_singleton_of_capacity_le`: the lower estimate of
+  the equilibrium potential through capacities. The upper estimate is
+  `TauCeti.ElectricalNetwork.hitBefore_le_of_capacity_le`.
 * `TauCeti.ElectricalNetwork.le_capacity_mul_meanHittingTime`: the lower bound.
 * `TauCeti.ElectricalNetwork.capacity_mul_meanHittingTime_le`: the upper bound.
 
@@ -59,17 +59,6 @@ namespace TauCeti.ElectricalNetwork
 
 variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V]
   {N : ElectricalNetwork V} {B U W : Finset V} {x y : V} {δ : ℝ}
-
-/-- If `y` can reach `B` and `cap({y}, {x}) ≤ δ * cap({y}, B)`, the walk from `y ∉ B` enters `x`
-before `B` with probability at most `δ`. -/
-theorem hitBefore_singleton_le_of_capacity_le (hyB : y ∉ B)
-    (hy : ∃ b ∈ B, N.graph.Reachable y b)
-    (h : N.capacity {y} {x} ≤ δ * N.capacity {y} B) : N.hitBefore {x} B y ≤ δ := by
-  obtain ⟨b, hb, hyb⟩ := hy
-  have hcap := capacity_pos_of_reachable (disjoint_singleton_left.2 hyB) (mem_singleton_self y)
-    hb hyb
-  refine le_of_mul_le_mul_right (le_trans ?_ h) hcap
-  simpa using hitBefore_mul_capacity_le (N := N) {x} B y
 
 /-- If `y` can reach `B` and `cap({y}, B) ≤ δ * cap({y}, {x})`, the walk from `y ∉ B` enters `x`
 before `B` with probability at least `1 - δ`. -/
@@ -143,8 +132,8 @@ theorem capacity_mul_meanHittingTime_le [DecidableEq V]
       have h := (capacity_nonneg _ _).trans (hW y hy)
       rw [capacity_of_subset (singleton_subset_iff.2 hyB), sum_singleton] at h
       rwa [hitBefore_eq_zero_of_mem (mem_coe.2 hyB), mul_zero]
-    · rw [mul_comm]
+    · rw [mul_comm, ← coe_singleton]
       exact mul_le_mul_of_nonneg_right
-        (hitBefore_singleton_le_of_capacity_le hyB (hB y) (hW y hy)) (N.weight_nonneg y)
+        (hitBefore_le_of_capacity_le hyB (hB y) (hW y hy)) (N.weight_nonneg y)
 
 end TauCeti.ElectricalNetwork

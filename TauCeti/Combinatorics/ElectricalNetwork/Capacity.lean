@@ -70,7 +70,9 @@ component of `y`, and the weighted average over the first step from `y` is the b
   `g_B = TauCeti.ElectricalNetwork.dirichletGreen B` of the Dirichlet problem outside `B`.
 * `TauCeti.ElectricalNetwork.hitBefore_le_capacity_div`: **the renewal bound**
   `P_y(τ_A < τ_B) ≤ cap({y}, A) / cap({y}, B)` for a vertex `y` that can reach `B`, and
-  `TauCeti.ElectricalNetwork.hitBefore_mul_capacity_le`, its product form for every vertex.
+  `TauCeti.ElectricalNetwork.hitBefore_mul_capacity_le`, its product form for every vertex;
+  `TauCeti.ElectricalNetwork.hitBefore_le_of_capacity_le` bounds the potential by `δ` when
+  `cap({y}, A) ≤ δ * cap({y}, B)`.
 
 ## References
 
@@ -365,6 +367,16 @@ theorem hitBefore_le_capacity_div (A : Finset V) {y : V}
     rw [le_div_iff₀ (capacity_pos_of_reachable (disjoint_singleton_left.2 hyB)
       (mem_singleton_self y) hb hyb)]
     exact hitBefore_mul_capacity_le A B y
+
+/-- If `y` can reach `B` and `cap({y}, A) ≤ δ * cap({y}, B)`, the walk from `y ∉ B` enters `A`
+before `B` with probability at most `δ`. -/
+theorem hitBefore_le_of_capacity_le {y : V} {δ : ℝ} (hyB : y ∉ B)
+    (hy : ∃ b ∈ B, N.graph.Reachable y b)
+    (h : N.capacity {y} A ≤ δ * N.capacity {y} B) : N.hitBefore A B y ≤ δ := by
+  refine (hitBefore_le_capacity_div A hy).trans ?_
+  obtain ⟨b, hb, hyb⟩ := hy
+  exact (div_le_iff₀ (capacity_pos_of_reachable (disjoint_singleton_left.2 hyB)
+    (mem_singleton_self y) hb hyb)).2 h
 
 /-! ### Dirichlet's principle for sets -/
 
