@@ -7,7 +7,7 @@ module
 
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Combinatorics.SimpleGraph.Hasse
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.DegreeBound
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Degree.Bound
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.LargestEigenvalue
 
 /-!
