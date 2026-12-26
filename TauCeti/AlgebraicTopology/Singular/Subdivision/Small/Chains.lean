@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Basic
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Subcomplex
 public import TauCeti.AlgebraicTopology.Singular.Subspace
+public import TauCeti.Topology.Category.TopCat.Subspace
 
 /-!
 # Singular chains subordinate to an open cover
@@ -27,6 +28,10 @@ small-chain equivalence and prove excision.
 
 * `TopCat.smallSingularSubcomplex`: the subcomplex of singular simplices whose image lies in one
   member of a family of subsets.
+* `TopCat.smallSingularSubcomplex_eq_iSup`: the small subcomplex is the union of the singular
+  subcomplexes of the members.
+* `TopCat.smallSingularSubcomplexToSubset`: small simplices map into the singular simplicial set
+  of any subset containing all members of the family.
 * `TopCat.smallSingularSubcomplexMap`: a covered map restricts to the small subcomplexes.
 * `TopCat.preimage_smallSingularSubcomplex`: the preimage of a small subcomplex along a map is
   the small subcomplex of the preimage family.
@@ -292,3 +297,98 @@ theorem exists_iterate_singularSubdivision_factor_small (hU : ∀ i, IsOpen (U i
   rw [singularChain_subdivision_iterate, singularChain_simplex]
 
 end TauCeti
+
+namespace TopCat
+
+variable (X : TopCat.{w}) {ι : Type*}
+
+variable (U : ι → Set X) in
+/-- The singular simplices of `X` lying in a member of the family `U` are those of the subspaces
+`U i`. -/
+lemma smallSingularSubcomplex_eq_iSup :
+    X.smallSingularSubcomplex U =
+      ⨆ i, SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal (U i)))) := by
+  ext n σ
+  rw [mem_smallSingularSubcomplex_iff, Subfunctor.iSup_obj, Set.mem_iUnion]
+  exact exists_congr fun i ↦ (mem_range_toSSet_subtypeVal_iff (U i) n σ).symm
+
+section Subset
+
+variable (W : ι → Set X) {S : Set X} (hW : ∀ i, W i ⊆ S)
+
+include hW in
+/-- The singular simplices of `X` lying in a member of a family of subsets of `S` lie in `S`. -/
+lemma smallSingularSubcomplex_le_range :
+    X.smallSingularSubcomplex W ≤
+      SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal S))) := by
+  intro n σ hσ
+  obtain ⟨i, hi⟩ := (mem_smallSingularSubcomplex_iff X W σ).1 hσ
+  exact (mem_range_toSSet_subtypeVal_iff S n σ).2 (hi.trans (hW i))
+
+/-- The singular simplices of `X` lying in a member of a family of subsets of `S`, as singular
+simplices of `S`. -/
+def smallSingularSubcomplexToSubset :
+    (X.smallSingularSubcomplex W : SSet) ⟶ toSSet.obj (of ↥S) :=
+  SSet.Subcomplex.homOfLE (X.smallSingularSubcomplex_le_range W hW) ≫
+    inv (SSet.Subcomplex.toRange (toSSet.map (ofHom (ContinuousMap.subtypeVal S))))
+
+lemma smallSingularSubcomplexToSubset_def :
+    X.smallSingularSubcomplexToSubset W hW =
+      SSet.Subcomplex.homOfLE (X.smallSingularSubcomplex_le_range W hW) ≫
+        inv (SSet.Subcomplex.toRange (toSSet.map (ofHom (ContinuousMap.subtypeVal S)))) := (rfl)
+
+/-- Followed by the inclusion of `S` into `X`, the map `TopCat.smallSingularSubcomplexToSubset` is
+the inclusion of the singular simplices of `X` lying in a member of the family. -/
+@[reassoc (attr := simp)]
+lemma smallSingularSubcomplexToSubset_comp :
+    X.smallSingularSubcomplexToSubset W hW ≫ toSSet.map (ofHom (ContinuousMap.subtypeVal S)) =
+      (X.smallSingularSubcomplex W).ι := by
+  have h : inv (SSet.Subcomplex.toRange (toSSet.map (ofHom (ContinuousMap.subtypeVal S)))) ≫
+      toSSet.map (ofHom (ContinuousMap.subtypeVal S)) = (SSet.Subcomplex.range _).ι := by
+    rw [IsIso.inv_comp_eq, SSet.Subcomplex.toRange_ι]
+  rw [smallSingularSubcomplexToSubset, Category.assoc, h, SSet.Subcomplex.homOfLE_ι]
+
+/-- On a subset of one member the comparison is the inclusion into the containing set. -/
+@[reassoc (attr := simp)]
+lemma toSmallSingularSubcomplex_comp_smallSingularSubcomplexToSubset {A : Set X} {i : ι}
+    (h : A ⊆ W i) :
+    toSmallSingularSubcomplex W h ≫ X.smallSingularSubcomplexToSubset W hW =
+      toSSet.map (ofHom (ContinuousMap.inclusion (h.trans (hW i)))) := by
+  have : Mono (toSSet.map (ofHom (ContinuousMap.subtypeVal S))) := Functor.map_mono _ _
+  rw [← cancel_mono (toSSet.map (ofHom (ContinuousMap.subtypeVal S))), Category.assoc,
+    smallSingularSubcomplexToSubset_comp, toSmallSingularSubcomplex_ι, ← Functor.map_comp]
+  rfl
+
+/-- Restriction to a larger subset commutes with the map induced by a reindexed family. -/
+@[reassoc]
+lemma smallSingularSubcomplexToSubset_comp_restrict {Y : TopCat.{w}} {κ : Type*}
+    (V : κ → Set Y) {T : Set Y} (hV : ∀ i, V i ⊆ T) (f : X ⟶ Y)
+    (r : ι → κ) (hf : ∀ i, Set.MapsTo f (W i) (V (r i))) (h : Set.MapsTo f S T) :
+    X.smallSingularSubcomplexToSubset W hW ≫
+        toSSet.map (ofHom ⟨h.restrict, f.hom.continuous.restrict h⟩) =
+      X.smallSingularSubcomplexMap W V f r hf ≫ Y.smallSingularSubcomplexToSubset V hV := by
+  rw [← cancel_mono (toSSet.map (ofHom (ContinuousMap.subtypeVal T)))]
+  simp only [Category.assoc, smallSingularSubcomplexToSubset_comp, smallSingularSubcomplexMap_ι,
+    ← Functor.map_comp, ← ofHom_subtypeVal_comp]
+  rw [Functor.map_comp, smallSingularSubcomplexToSubset_comp_assoc]
+
+end Subset
+
+variable {X} in
+/-- Restricting `f` to a set `A` lying in a member of the family `S` and then passing to the small
+singular subcomplex of `T` agrees with passing to the small singular subcomplex of `S` first and
+then mapping by `f`. -/
+@[reassoc]
+lemma toSmallSingularSubcomplex_comp_smallSingularSubcomplexMap
+    {Y : TopCat.{w}} {ι κ : Type*}
+    (S : ι → Set X) (T : κ → Set Y) (f : X ⟶ Y) (r : ι → κ)
+    (hf : ∀ i, Set.MapsTo f (S i) (T (r i))) {A : Set X} {B : Set Y} {i : ι} {j : κ}
+    (hA : A ⊆ S i) (hB : B ⊆ T j) (hAB : Set.MapsTo f A B) :
+    toSmallSingularSubcomplex S hA ≫ X.smallSingularSubcomplexMap S T f r hf =
+      toSSet.map (ofHom ⟨hAB.restrict, f.hom.continuous.restrict hAB⟩) ≫
+        toSmallSingularSubcomplex T hB := by
+  rw [← cancel_mono (Y.smallSingularSubcomplex T).ι, Category.assoc, Category.assoc,
+    smallSingularSubcomplexMap_ι, toSmallSingularSubcomplex_ι_assoc, toSmallSingularSubcomplex_ι,
+    ← Functor.map_comp, ← Functor.map_comp, ofHom_subtypeVal_comp f hAB]
+
+end TopCat

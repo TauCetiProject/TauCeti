@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.CWComplex.Classical.Basic
+public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 public import Mathlib.Topology.DiscreteSubset
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 
 /-!
 # Compact supports in relative CW complexes
+
+A compact subset of a union of subcomplexes lies in the union of finitely many of them. This
+reduces questions about arbitrary families to questions about finite families.
 
 A compact subset of a relative CW complex meets only finitely many open cells outside the
 base, so off the base it lies in finitely many closed cells
@@ -140,5 +143,35 @@ lemma exists_subset_preimageSkeleton_of_isCompact {E : Type*} [TopologicalSpace 
   refine ⟨n, fun x hx ↦ ?_⟩
   rw [preimageSkeleton_natCast]
   exact skeletonLT_mono le_self_add (hn (mem_image_of_mem f hx))
+
+section Families
+
+variable {X : Type*} [TopologicalSpace X] [T2Space X] {C D : Set X} [RelCWComplex C D]
+
+/-- **Compact subsets of a union of subcomplexes.** A compact subset of the union of a family of
+subcomplexes of a relative CW complex in a Hausdorff space lies in the union of finitely many
+members. -/
+theorem exists_finset_subset_iUnion_of_isCompact {ι : Type*} (A : ι → Subcomplex C) {K : Set X}
+    (hK : IsCompact K) (hKA : K ⊆ ⋃ i, (A i : Set X)) :
+    ∃ s : Finset ι, K ⊆ ⋃ i ∈ s, (A i : Set X) := by
+  classical
+  obtain rfl | ⟨x₀, hx₀⟩ := K.eq_empty_or_nonempty
+  · exact ⟨∅, empty_subset _⟩
+  -- One member takes care of the base, and one of each of the finitely many cells met by `K`.
+  obtain ⟨i₀, -⟩ := mem_iUnion.1 (hKA hx₀)
+  have hfin := finite_setOf_nonempty_inter_openCell_of_isCompact (C := C) hK
+  have (a : Σ n, cell C n) : ∃ i, ∀ j, a.2 ∈ (A j).I a.1 → a.2 ∈ (A i).I a.1 :=
+    (em (∃ j, a.2 ∈ (A j).I a.1)).elim (fun ⟨j, hj⟩ ↦ ⟨j, fun _ _ ↦ hj⟩)
+      fun h ↦ ⟨i₀, fun j hj ↦ (h ⟨j, hj⟩).elim⟩
+  choose i hi using this
+  refine ⟨insert i₀ (hfin.toFinset.image i), fun x hx ↦ ?_⟩
+  obtain ⟨j, hj⟩ := mem_iUnion.1 (hKA hx)
+  obtain hD | ⟨n, c, hc, hxc⟩ := (A j).mem_iff_mem_base_or_exists_mem_openCell.1 hj
+  · exact mem_iUnion₂.2 ⟨i₀, Finset.mem_insert_self _ _, (A i₀).base_subset hD⟩
+  · exact mem_iUnion₂.2 ⟨i ⟨n, c⟩, Finset.mem_insert_of_mem
+      (Finset.mem_image_of_mem i (hfin.mem_toFinset.2 ⟨x, hx, hxc⟩)),
+        (A _).openCell_subset_of_mem (hi ⟨n, c⟩ j hc) hxc⟩
+
+end Families
 
 end TauCeti

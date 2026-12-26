@@ -278,7 +278,9 @@ and `V` into `V'`. -/
 @[reassoc]
 lemma relativeAlexanderWhitneyDiagonal_naturality {U V : Set X} {U' V' : Set Y} (f : X ⟶ Y)
     (hfU : Set.MapsTo f U U') (hfV : Set.MapsTo f V V') (u : T ⟶ R ⊗ S) :
-    SSetPair.chainComplexMap (smallSingularSubcomplexPairMap f hfU hfV) T ≫
+    SSetPair.chainComplexMap
+        (X.smallSingularSubcomplexPairMap ![U, V] ![U', V'] f id
+          (Fin.forall_fin_two.2 ⟨hfU, hfV⟩)) T ≫
         relativeAlexanderWhitneyDiagonal U' V' u =
       relativeAlexanderWhitneyDiagonal U V u ≫
         (TopPair.singularChainComplexMap (TopPair.ofSubsetMap f hfU) R ⊗ₘ
