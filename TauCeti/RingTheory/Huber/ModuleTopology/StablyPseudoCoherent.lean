@@ -203,7 +203,7 @@ theorem IsStablyPseudoCoherent.isStrictlyPseudoCoherent {A : Type*} [CommRing A]
     P.continuous_toCompletionLocEquivDenomOne_symm {1} hpb (Localization.Away (1 : A))
   let f : M ≃ₗ[A] ratLoc P {1} 1 hden ⊗[A] M :=
     (TensorProduct.lid A M).symm ≪≫ₗ TensorProduct.congr
-      (AlgEquiv.ofRingEquiv (f := σ) hσ).toLinearEquiv (.refl A M)
+      (AlgEquiv.ofCommutes σ hσ).toLinearEquiv (.refl A M)
   have := RingHomInvPair.of_ringEquiv σ
   have := RingHomInvPair.symm (σ : A →+* ratLoc P {1} 1 hden) σ.symm
   let g : M ≃ₛₗ[(σ : A →+* ratLoc P {1} 1 hden)] ratLoc P {1} 1 hden ⊗[A] M :=
