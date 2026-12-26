@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
@@ -12,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Monoidal
+public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
@@ -840,92 +842,29 @@ attribute [local instance] preservesBinaryBiproduct_of_preservesBinaryCoproduct
 def genericFiberBiprodEquiv :
     ((genericFiber X).obj (E ⊞ F)).obj ≃ₗ[X.functionField]
       ((genericFiber X).obj E).obj × ((genericFiber X).obj F).obj :=
-  (((genericFiber X ⋙ (finiteProjectiveModules _).ι).mapBiprod E F) ≪≫
-    ModuleCat.biprodIsoProd _ _).toLinearEquiv
+  (genericFiber X ⋙ (finiteProjectiveModules _).ι).mapBiprodLinearEquiv E F
 
 /-- The comparison is given by the generic fibers of the two projections. -/
 theorem genericFiberBiprodEquiv_apply (v : ((genericFiber X).obj (E ⊞ F)).obj) :
     genericFiberBiprodEquiv E F v =
-      (((genericFiber X).map biprod.fst).hom v, ((genericFiber X).map biprod.snd).hom v) := by
-  let G := genericFiber X ⋙ (finiteProjectiveModules _).ι
-  have h : (G.mapBiprod E F ≪≫ ModuleCat.biprodIsoProd _ _).hom =
-      ModuleCat.ofHom ((G.map biprod.fst).hom.prod (G.map biprod.snd).hom) := by
-    rw [Iso.trans_hom, ← Iso.eq_comp_inv]
-    apply biprod.hom_ext <;> simp [← ModuleCat.ofHom_comp]
-  -- The underlying map of the comparison is the composite in h.
-  exact congr($h v)
+      (((genericFiber X).map biprod.fst).hom v, ((genericFiber X).map biprod.snd).hom v) :=
+  (genericFiber X ⋙ (finiteProjectiveModules _).ι).mapBiprodLinearEquiv_apply E F v
 
 /-- The inverse adds the images of both inclusions. -/
 theorem genericFiberBiprodEquiv_symm_apply
     (p : ((genericFiber X).obj E).obj × ((genericFiber X).obj F).obj) :
     (genericFiberBiprodEquiv E F).symm p =
-      ((genericFiber X).map biprod.inl).hom p.1 + ((genericFiber X).map biprod.inr).hom p.2 := by
-  apply (genericFiberBiprodEquiv E F).injective
-  rw [LinearEquiv.apply_symm_apply, genericFiberBiprodEquiv_apply]
-  simp [map_add, ← ModuleCat.comp_apply, ← ObjectProperty.FullSubcategory.comp_hom,
-    ← Functor.map_comp, -genericFiber_map_hom]
+      ((genericFiber X).map biprod.inl).hom p.1 + ((genericFiber X).map biprod.inr).hom p.2 :=
+  (genericFiber X ⋙ (finiteProjectiveModules _).ι).mapBiprodLinearEquiv_symm_apply E F p
 
 variable {E F} {E' F' : FiniteLocallyFreeSheaf X}
     (g : (genericFiber X).obj E ≅ (genericFiber X).obj E')
     (h : (genericFiber X).obj F ≅ (genericFiber X).obj F')
 
 /-- The direct sum of two generic isomorphisms between vector bundles. -/
-def biprodGenericIso :
+abbrev biprodGenericIso :
     (genericFiber X).obj (E ⊞ F) ≅ (genericFiber X).obj (E' ⊞ F') :=
-  (genericFiber X).mapBiprod E F ≪≫ biprod.mapIso g h ≪≫
-    ((genericFiber X).mapBiprod E' F').symm
-
-@[reassoc (attr := simp)]
-theorem biprodGenericIso_hom_fst :
-    (biprodGenericIso g h).hom ≫ (genericFiber X).map biprod.fst =
-      (genericFiber X).map biprod.fst ≫ g.hom := by
-  simp [biprodGenericIso]
-
-@[reassoc (attr := simp)]
-theorem biprodGenericIso_hom_snd :
-    (biprodGenericIso g h).hom ≫ (genericFiber X).map biprod.snd =
-      (genericFiber X).map biprod.snd ≫ h.hom := by
-  simp [biprodGenericIso]
-
-@[reassoc (attr := simp)]
-theorem inl_biprodGenericIso_hom :
-    (genericFiber X).map biprod.inl ≫ (biprodGenericIso g h).hom =
-      g.hom ≫ (genericFiber X).map biprod.inl := by
-  simp [biprodGenericIso]
-
-@[reassoc (attr := simp)]
-theorem inr_biprodGenericIso_hom :
-    (genericFiber X).map biprod.inr ≫ (biprodGenericIso g h).hom =
-      h.hom ≫ (genericFiber X).map biprod.inr := by
-  simp [biprodGenericIso]
-
-@[simp] theorem biprodGenericIso_refl :
-    biprodGenericIso (Iso.refl ((genericFiber X).obj E)) (Iso.refl ((genericFiber X).obj F)) =
-      Iso.refl _ := by
-  apply Iso.ext
-  apply (cancel_mono ((genericFiber X).mapBiprod E F).hom).mp
-  apply biprod.hom_ext <;> simp
-
-@[simp] theorem biprodGenericIso_trans {E'' F'' : FiniteLocallyFreeSheaf X}
-    (g' : (genericFiber X).obj E' ≅ (genericFiber X).obj E'')
-    (h' : (genericFiber X).obj F' ≅ (genericFiber X).obj F'') :
-    biprodGenericIso (g ≪≫ g') (h ≪≫ h') = biprodGenericIso g h ≪≫ biprodGenericIso g' h' := by
-  apply Iso.ext
-  apply (cancel_mono ((genericFiber X).mapBiprod E'' F'').hom).mp
-  apply biprod.hom_ext <;> simp
-
-@[simp] theorem biprodGenericIso_symm :
-    (biprodGenericIso g h).symm = biprodGenericIso g.symm h.symm := by
-  ext
-  simp [biprodGenericIso]
-
-@[simp] theorem biprodGenericIso_mapIso (e : E ≅ E') (f : F ≅ F') :
-    biprodGenericIso ((genericFiber X).mapIso e) ((genericFiber X).mapIso f) =
-      (genericFiber X).mapIso (biprod.mapIso e f) := by
-  apply Iso.ext
-  rw [biprodGenericIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, ← Category.assoc,
-    Iso.comp_inv_eq]
-  apply biprod.hom_ext <;> simp [← Functor.map_comp]
+  Functor.mapBiprodIso g h
 
 /-- In product coordinates the direct sum acts componentwise. -/
 @[simp] theorem genericFiberBiprodEquiv_biprodGenericIso_hom
@@ -935,39 +874,15 @@ theorem inr_biprodGenericIso_hom :
         h.hom.hom ((genericFiberBiprodEquiv E F v).2)) := by
   rw [genericFiberBiprodEquiv_apply, genericFiberBiprodEquiv_apply]
   -- Evaluate the two identities of morphisms on the underlying module.
-  exact Prod.ext (congrArg (fun k ↦ k.hom v) (biprodGenericIso_hom_fst g h))
-    (congrArg (fun k ↦ k.hom v) (biprodGenericIso_hom_snd g h))
-
-@[reassoc (attr := simp)]
-theorem biprodGenericIso_inv_fst :
-    (biprodGenericIso g h).inv ≫ (genericFiber X).map biprod.fst =
-      (genericFiber X).map biprod.fst ≫ g.inv := by
-  rw [← Iso.symm_hom, biprodGenericIso_symm, biprodGenericIso_hom_fst, Iso.symm_hom]
-
-@[reassoc (attr := simp)]
-theorem biprodGenericIso_inv_snd :
-    (biprodGenericIso g h).inv ≫ (genericFiber X).map biprod.snd =
-      (genericFiber X).map biprod.snd ≫ h.inv := by
-  rw [← Iso.symm_hom, biprodGenericIso_symm, biprodGenericIso_hom_snd, Iso.symm_hom]
-
-@[reassoc (attr := simp)]
-theorem inl_biprodGenericIso_inv :
-    (genericFiber X).map biprod.inl ≫ (biprodGenericIso g h).inv =
-      g.inv ≫ (genericFiber X).map biprod.inl := by
-  rw [← Iso.symm_hom, biprodGenericIso_symm, inl_biprodGenericIso_hom, Iso.symm_hom]
-
-@[reassoc (attr := simp)]
-theorem inr_biprodGenericIso_inv :
-    (genericFiber X).map biprod.inr ≫ (biprodGenericIso g h).inv =
-      h.inv ≫ (genericFiber X).map biprod.inr := by
-  rw [← Iso.symm_hom, biprodGenericIso_symm, inr_biprodGenericIso_hom, Iso.symm_hom]
+  exact Prod.ext (congrArg (fun k ↦ k.hom v) (Functor.mapBiprodIso_hom_fst g h))
+    (congrArg (fun k ↦ k.hom v) (Functor.mapBiprodIso_hom_snd g h))
 
 @[simp] theorem genericFiberBiprodEquiv_biprodGenericIso_inv
     (v : ((genericFiber X).obj (E' ⊞ F')).obj) :
     genericFiberBiprodEquiv E F ((biprodGenericIso g h).inv.hom v) =
       (g.inv.hom ((genericFiberBiprodEquiv E' F' v).1),
         h.inv.hom ((genericFiberBiprodEquiv E' F' v).2)) := by
-  rw [← Iso.symm_hom, biprodGenericIso_symm, genericFiberBiprodEquiv_biprodGenericIso_hom,
+  rw [← Iso.symm_hom, Functor.mapBiprodIso_symm, genericFiberBiprodEquiv_biprodGenericIso_hom,
     Iso.symm_hom, Iso.symm_hom]
 
 end Biprod

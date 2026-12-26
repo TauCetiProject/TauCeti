@@ -16,6 +16,8 @@ This module provides binary biproduct preservation instances for composition and
 preserving biproducts of shape `WalkingPair`. The latter instance also supplies preservation for
 identities and equivalences. Preservation can be checked on a single bilimit bicone for each
 pair, and `Functor.mapBiprod` respects composition and identities.
+For two such functors with common codomain, `Functor.mapBiprodIso` combines isomorphisms
+between their values on the summands into one between their values on the biproducts.
 -/
 
 public section
@@ -87,3 +89,85 @@ theorem _root_.CategoryTheory.Functor.mapBiprod_congr {F G : C ⥤ D}
     exact (Category.id_comp _).symm
 
 end CategoryTheory.Limits
+
+namespace CategoryTheory.Functor
+
+open CategoryTheory.Limits
+
+variable {C D E B : Type*} [Category* C] [Category* D] [Category* E] [Category* B]
+    [HasZeroMorphisms C] [HasZeroMorphisms D] [HasZeroMorphisms E] [HasZeroMorphisms B]
+    {F : C ⥤ B} {G : D ⥤ B} [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms]
+    {X Y : C} {X' Y' : D} [HasBinaryBiproduct X Y] [HasBinaryBiproduct X' Y']
+    [PreservesBinaryBiproduct X Y F] [PreservesBinaryBiproduct X' Y' G]
+    (g : F.obj X ≅ G.obj X') (h : F.obj Y ≅ G.obj Y')
+
+/-- Transport two isomorphisms between functor values to the values on binary biproducts. -/
+noncomputable def mapBiprodIso : F.obj (X ⊞ Y) ≅ G.obj (X' ⊞ Y') :=
+  F.mapBiprod X Y ≪≫ biprod.mapIso g h ≪≫ (G.mapBiprod X' Y').symm
+
+@[reassoc (attr := simp)]
+theorem mapBiprodIso_hom_fst :
+    (mapBiprodIso g h).hom ≫ G.map biprod.fst = F.map biprod.fst ≫ g.hom := by
+  simp [mapBiprodIso]
+
+@[reassoc (attr := simp)]
+theorem mapBiprodIso_hom_snd :
+    (mapBiprodIso g h).hom ≫ G.map biprod.snd = F.map biprod.snd ≫ h.hom := by
+  simp [mapBiprodIso]
+
+@[reassoc (attr := simp)]
+theorem inl_mapBiprodIso_hom :
+    F.map biprod.inl ≫ (mapBiprodIso g h).hom = g.hom ≫ G.map biprod.inl := by
+  simp [mapBiprodIso]
+
+@[reassoc (attr := simp)]
+theorem inr_mapBiprodIso_hom :
+    F.map biprod.inr ≫ (mapBiprodIso g h).hom = h.hom ≫ G.map biprod.inr := by
+  simp [mapBiprodIso]
+
+@[simp] theorem mapBiprodIso_refl :
+    mapBiprodIso (Iso.refl (F.obj X)) (Iso.refl (F.obj Y)) = Iso.refl _ := by
+  apply Iso.ext
+  apply map_biprod_hom_ext <;> simp
+
+@[simp] theorem mapBiprodIso_trans {H : E ⥤ B} [H.PreservesZeroMorphisms]
+    {U V : E} [HasBinaryBiproduct U V] [PreservesBinaryBiproduct U V H]
+    (g' : G.obj X' ≅ H.obj U) (h' : G.obj Y' ≅ H.obj V) :
+    mapBiprodIso (g ≪≫ g') (h ≪≫ h') = mapBiprodIso g h ≪≫ mapBiprodIso g' h' := by
+  apply Iso.ext
+  apply map_biprod_hom_ext <;> simp
+
+@[simp] theorem mapBiprodIso_symm :
+    (mapBiprodIso g h).symm = mapBiprodIso g.symm h.symm := by
+  apply Iso.ext
+  simp [mapBiprodIso]
+
+@[simp] theorem mapBiprodIso_mapIso {U V : C} [HasBinaryBiproduct U V]
+    [PreservesBinaryBiproduct U V F] (e : X ≅ U) (f : Y ≅ V) :
+    mapBiprodIso (F.mapIso e) (F.mapIso f) = F.mapIso (biprod.mapIso e f) := by
+  apply Iso.ext
+  rw [mapBiprodIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, ← Category.assoc,
+    Iso.comp_inv_eq]
+  apply biprod.hom_ext <;> simp [← Functor.map_comp]
+
+@[reassoc (attr := simp)]
+theorem mapBiprodIso_inv_fst :
+    (mapBiprodIso g h).inv ≫ F.map biprod.fst = G.map biprod.fst ≫ g.inv := by
+  rw [← Iso.symm_hom, mapBiprodIso_symm, mapBiprodIso_hom_fst, Iso.symm_hom]
+
+@[reassoc (attr := simp)]
+theorem mapBiprodIso_inv_snd :
+    (mapBiprodIso g h).inv ≫ F.map biprod.snd = G.map biprod.snd ≫ h.inv := by
+  rw [← Iso.symm_hom, mapBiprodIso_symm, mapBiprodIso_hom_snd, Iso.symm_hom]
+
+@[reassoc (attr := simp)]
+theorem inl_mapBiprodIso_inv :
+    G.map biprod.inl ≫ (mapBiprodIso g h).inv = g.inv ≫ F.map biprod.inl := by
+  rw [← Iso.symm_hom, mapBiprodIso_symm, inl_mapBiprodIso_hom, Iso.symm_hom]
+
+@[reassoc (attr := simp)]
+theorem inr_mapBiprodIso_inv :
+    G.map biprod.inr ≫ (mapBiprodIso g h).inv = h.inv ≫ F.map biprod.inr := by
+  rw [← Iso.symm_hom, mapBiprodIso_symm, inr_mapBiprodIso_hom, Iso.symm_hom]
+
+end CategoryTheory.Functor

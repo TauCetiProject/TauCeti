@@ -110,7 +110,7 @@ theorem existsUnique_genericFiber_mapIso_eq_biprodGenericIso_iff :
       (∃! φ : E ≅ E', (genericFiber X).mapIso φ = g) ∧
         ∃! ψ : F ≅ F', (genericFiber X).mapIso ψ = h := by
   simp only [existsUnique_genericFiber_mapIso_eq_iff_forall_point,
-    ← modifiedLattice_symm, biprodGenericIso_symm,
+    ← modifiedLattice_symm, Functor.mapBiprodIso_symm,
     modifiedLattice_biprodGenericIso_eq_localLattice_iff, forall_and]
 
 end
