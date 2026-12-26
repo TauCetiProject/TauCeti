@@ -53,9 +53,7 @@ theorem wronskian_order_smul {r : ℕ} (k : ℤ)
     det_pos_of_mem_slGL (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)
   rw [MulAction.compHom_smul_def,
     ← orderOfVanishingAt_slash (k := modularWronskianWeight r k) (modularWronskian k F) hdet z]
-  -- The scalar slash notation uses the explicitly displayed SL-to-GL map.
-  change orderOfVanishingAt ((modularWronskian k F) ∣[modularWronskianWeight r k] γ) z = _
-  rw [modularWronskian_slash_sum_mul hF (hρ γ)]
+  rw [← ModularForm.SL_slash, modularWronskian_slash_sum_mul hF (hρ γ)]
   rw [← modularWronskian_sum_mul hF (ρ γ : Matrix (Fin r) (Fin r) ℂ) k]
   exact orderOfVanishingAt_wronskian_linear_change k (ρ γ) F hF z
 
