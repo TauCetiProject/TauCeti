@@ -364,6 +364,7 @@ variable {G} in
 /-- In a `k`-regular graph every adjacency eigenvalue has absolute value at most `k`. -/
 theorem IsRegularOfDegree.abs_le_of_mem_adjSpectrum {k : ℕ} (hk : G.IsRegularOfDegree k) {θ : ℝ}
     (hθ : θ ∈ G.adjSpectrum) : |θ| ≤ k := by
+  rw [adjSpectrum_def] at hθ
   obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 hθ
   exact abs_adjEigenvalues_le_of_isRegularOfDegree hk i
 
