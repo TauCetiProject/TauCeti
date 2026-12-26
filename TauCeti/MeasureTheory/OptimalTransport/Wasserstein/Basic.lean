@@ -502,8 +502,7 @@ theorem eLpNorm_edist_le_wassersteinEDist_dirac_right (p : ℝ≥0∞) (μ : Mea
   refine le_wassersteinEDist fun π hπ ↦ ?_
   by_cases hm : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) π
   · have hswap : MeasurePreserving Prod.swap (π.map Prod.swap) π :=
-      ⟨measurable_swap, by rw [Measure.map_map measurable_swap measurable_swap,
-        Prod.swap_swap_eq, Measure.map_id]⟩
+      MeasurableEquiv.prodComm.measurePreserving_symm π
     rw [← eLpNorm_comp_measurePreserving hm hswap]
     exact ((isCoupling_map_swap_iff.2 hπ).eLpNorm_dirac_left
       (hm.comp_measurePreserving hswap) p).ge
