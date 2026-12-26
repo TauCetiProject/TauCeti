@@ -53,6 +53,8 @@ almost complex structure on the fiber is needed.
   is `d` and its `σ_v`-area is zero.
 * `TauCeti.SmoothMappingTorus.isPseudoholomorphic_periodicTorus_iff`: it is pseudoholomorphic
   exactly when `J ∂_s = T` at every point of its image.
+* `TauCeti.SmoothMappingTorus.isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq`: a
+  differentiable factor through the orbit torus of a pseudoholomorphic map is pseudoholomorphic.
 * `TauCeti.SmoothMappingTorus.isPseudoholomorphic_periodicTorus_suspensionAlmostComplexStructure`:
   it is pseudoholomorphic for the descended block structures.
 
@@ -323,6 +325,32 @@ theorem isPseudoholomorphicAt_periodicTorus_iff (p : UnitAddCircle × AddCircle 
     rw [Manifold.tangentSpaceProdEquiv_symm_apply p] at hs ht
     -- The goal applies `du` as a linear map on `ℝ × ℝ`; `erw` sees through that coercion.
     erw [hs, ht]
+
+/-- **The factor through the orbit torus is pseudoholomorphic.** Let `u = τ ∘ v` be a
+pseudoholomorphic map at `c` that factors through the orbit torus `τ` by a map `v` differentiable
+at `c`, and let `J` have block form `J ∂_s = T` at `u c`. Then `v` is pseudoholomorphic at `c` for
+the standard structure of the torus. -/
+theorem isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} {C : Type*} [TopologicalSpace C] [ChartedSpace H' C]
+    [IsManifold I' ∞ C] {j : SmoothAlmostComplexStructure I' C}
+    {u : C → UnitAddCircle × SmoothMappingTorus φ} {v : C → UnitAddCircle × AddCircle (d : ℝ)}
+    {c : C} (hv : MDifferentiableAt I' (𝓘(ℝ).prod 𝓘(ℝ)) v c) (hτv : orbitTorus φ hx ∘ v = u)
+    (hhol : IsPseudoholomorphicAt j J u c)
+    (hS : J (u c) ((Manifold.tangentSpaceProdEquiv (u c)).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2)) :
+    IsPseudoholomorphicAt j (SmoothAlmostComplexStructure.addCircleProd 1 d) v c := by
+  subst hτv
+  -- The orbit torus is a pseudoholomorphic immersion, so the Cauchy–Riemann equation of `u`
+  -- lifts to `v`. The orbit torus is the periodic torus `periodicTorus φ hx`.
+  have hPO := periodicTorus_eq_orbitTorus hx
+  have hP : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.addCircleProd 1 d) J
+      (orbitTorus φ hx) (v c) := by
+    rw [← hPO]
+    refine (isPseudoholomorphicAt_periodicTorus_iff hx (v c)).2 ?_
+    rw [← hPO] at hS
+    exact hS
+  exact hhol.of_comp hP (hPO ▸ injective_mfderiv_periodicTorus hx (v c)) hv
 
 /-- The periodic torus is pseudoholomorphic, for the standard almost complex structure of the
 parameter torus `(ℝ / ℤ) × (ℝ / dℤ)`, exactly when `J ∂_s = T` along its image: `J` sends the

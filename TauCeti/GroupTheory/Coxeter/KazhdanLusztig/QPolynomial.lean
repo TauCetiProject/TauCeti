@@ -241,6 +241,38 @@ theorem qPolynomial_eq_zero_iff {u v : W} :
     simp [hz] at h
   · exact cs.qPolynomial_eq_zero_of_not_bruhatLE
 
+/-- If every KL polynomial on subintervals of `[u, v]` is one, then its inverse KL polynomial
+is one. -/
+theorem qPolynomial_eq_one_of_forall_pPolynomial_eq_one
+    {u v : W} (huv : cs.BruhatLE u v)
+    (hP : ∀ a b, cs.BruhatLE u a → cs.BruhatLE a b → cs.BruhatLE b v →
+      cs.pPolynomial a b = 1) : cs.qPolynomial u v = 1 := by
+  classical
+  induction hn : cs.length v - cs.length u using Nat.strong_induction_on generalizing u v with
+  | ind n ih =>
+    by_cases hsmall : cs.length v - cs.length u ≤ 2
+    · exact BruhatLE.qPolynomial_eq_one_of_length_sub_le_two cs huv hsmall
+    have hne : u ≠ v := by rintro rfl; simp at hsmall
+    rw [cs.qPolynomial_eq_neg_sum_erase_left huv hne]
+    have hsum : (∑ x ∈ (cs.interval_finite u v).toFinset.erase u,
+        (-1 : ℤ[X]) ^ (cs.length x - cs.length u) *
+          cs.pPolynomial u x * cs.qPolynomial x v) =
+        ∑ x ∈ (cs.interval_finite u v).toFinset.erase u,
+          (-1 : ℤ[X]) ^ (cs.length x - cs.length u) := by
+      apply Finset.sum_congr rfl
+      intro x hx
+      obtain ⟨hxu, hx⟩ := Finset.mem_erase.mp hx
+      obtain ⟨hux, hxv⟩ := (Set.Finite.mem_toFinset _).mp hx
+      have hlt := hux.length_lt_of_ne hxu.symm
+      have hle := hxv.length_le
+      rw [hP u x (cs.bruhatLE_refl u) hux hxv,
+        ih _ (by omega) hxv (fun a b hxa hab hbv => hP a b (hux.trans hxa) hab hbv) rfl,
+        mul_one, mul_one]
+    rw [hsum]
+    have hs := congrArg (C : ℤ →+* ℤ[X])
+      (cs.sum_neg_one_pow_length_sub_erase_eq_neg_one huv hne)
+    simpa only [map_sum, map_pow, map_neg, map_one, neg_eq_iff_eq_neg, neg_neg] using hs
+
 /-- A Bruhat-supported right convolution inverse of the signed KL family is Q. -/
 theorem eq_qPolynomial_of_right_inverse {Q : W → W → ℤ[X]}
     (hzero : ∀ u v, ¬cs.BruhatLE u v → Q u v = 0)

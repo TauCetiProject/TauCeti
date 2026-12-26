@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convolution
+import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.EMetricSpace.Basic
@@ -20,12 +21,21 @@ essentially bounded, a.e. strongly measurable kernel `k` with a.e. strongly meas
 be integrable individually: the difference of the convolution integrands has finite lower integral
 eventually, and the Bochner integral vanishes on non-integrable functions.
 
+If moreover `G` is a weakly locally compact topological group with its Borel sets and `μ` is
+regular, then `k ⋆[L, μ] f` is continuous for integrable `f`, and so is `f ⋆[L, μ] k` if `G` is
+commutative. For a scalar action on a group
+written multiplicatively see `MeasureTheory.Integrable.continuous_integral_smul_comp_inv_mul`.
+
 ## Main declarations
 
 * `MeasureTheory.tendstoUniformly_convolution_right_of_tendsto_lintegral`: uniform
   convergence of `k ⋆[L, μ] f i → k ⋆[L, μ] g`.
 * `MeasureTheory.tendstoUniformly_convolution_left_of_tendsto_lintegral`: symmetric
   uniform convergence of `f i ⋆[L, μ] k → g ⋆[L, μ] k`.
+* `MeasureTheory.continuous_convolution_of_ae_norm_le_of_integrable`: continuity of `k ⋆[L, μ] f`
+  for integrable `f`, on a weakly locally compact topological group with regular `μ`.
+* `MeasureTheory.continuous_convolution_of_integrable_of_ae_norm_le`: the same for `f ⋆[L, μ] k`, on
+  a commutative group.
 -/
 
 public section
@@ -101,5 +111,39 @@ theorem tendstoUniformly_convolution_left_of_tendsto_lintegral
     rw [mul_comm]
     gcongr
     simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal hz
+
+omit [MeasurableAdd G] [MeasurableNeg G] in
+/-- **Continuity of the convolution of a bounded and an integrable function.** Let `G` be a weakly
+locally compact topological additive group with its Borel sets, and `μ` a regular left- and
+negation-invariant measure. If `k` is a.e. strongly measurable with `‖k‖ ≤ M` almost everywhere and
+`f` is integrable, then `k ⋆[L, μ] f` is continuous. -/
+theorem continuous_convolution_of_ae_norm_le_of_integrable [TopologicalSpace G]
+    [IsTopologicalAddGroup G] [BorelSpace G] [WeaklyLocallyCompactSpace G] [μ.Regular]
+    [NormedSpace ℝ E'] (L : E →L[𝕜] E' →L[𝕜] F) {k : G → E} {M : ℝ}
+    (hk_meas : AEStronglyMeasurable k μ) (hk : ∀ᵐ z ∂μ, ‖k z‖ ≤ M) {f : G → E'}
+    (hf : Integrable f μ) : Continuous (k ⋆[L, μ] f) := by
+  choose u hu hle hcont hint using fun n : ℕ =>
+    hf.exists_hasCompactSupport_lintegral_sub_le (ε := (n : ℝ≥0∞)⁻¹) (by simp)
+  have hlim : Tendsto (fun n => ∫⁻ z, ‖u n z - f z‖ₑ ∂μ) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      ENNReal.tendsto_inv_nat_nhds_zero (fun _ => zero_le)
+      fun n => (lintegral_congr fun _ => eNorm_sub_rev _ _).trans_le (hle n)
+  exact (tendstoUniformly_convolution_right_of_tendsto_lintegral L hk_meas hk
+    (.of_forall fun n => (hint n).aestronglyMeasurable) hf.aestronglyMeasurable hlim).continuous
+      (.of_forall fun n => (hu n).continuous_convolution_right L
+        ((memLp_top_of_bound hk_meas M hk).locallyIntegrable le_top) (hcont n))
+
+/-- **Continuity of the convolution of an integrable and a bounded function.** This is
+`MeasureTheory.continuous_convolution_of_ae_norm_le_of_integrable` with the factors exchanged, for a
+commutative group `A`: `f ⋆[L, ν] k` is continuous if `f` is integrable and `k` is a.e. strongly
+measurable with `‖k‖ ≤ M` almost everywhere. -/
+theorem continuous_convolution_of_integrable_of_ae_norm_le {A : Type*} [AddCommGroup A]
+    [TopologicalSpace A] [IsTopologicalAddGroup A] [WeaklyLocallyCompactSpace A] [MeasurableSpace A]
+    [BorelSpace A] {ν : Measure A} [ν.IsAddLeftInvariant] [ν.IsNegInvariant] [ν.Regular]
+    [NormedSpace ℝ E] (L : E →L[𝕜] E' →L[𝕜] F) {f : A → E} (hf : Integrable f ν) {k : A → E'}
+    {M : ℝ} (hk_meas : AEStronglyMeasurable k ν) (hk : ∀ᵐ z ∂ν, ‖k z‖ ≤ M) :
+    Continuous (f ⋆[L, ν] k) := by
+  rw [← convolution_flip]
+  exact continuous_convolution_of_ae_norm_le_of_integrable L.flip hk_meas hk hf
 
 end MeasureTheory

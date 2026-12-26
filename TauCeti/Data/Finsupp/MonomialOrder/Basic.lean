@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finsupp.MonomialOrder
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import Mathlib.Logic.Small.Defs
 
 /-!
 # Basic facts about monomial orders
@@ -24,6 +25,7 @@ symmetric polynomials and of polynomials invariant under transpositions of varia
 
 Finally, `MonomialOrder.single_lex_lt_single_of_lt` says that for the lexicographic order every
 power of a variable `Xⱼ` lies below every power `Xᵢ ^ d`, `d ≠ 0`, of a larger variable (`i < j`).
+By `MonomialOrder.nonempty_of_small`, a small type of variables has a monomial order.
 -/
 
 public section
@@ -125,5 +127,15 @@ theorem single_lex_lt_single_of_lt [LinearOrder σ] [WellFoundedGT σ] {i j : σ
   refine ⟨i, fun l hl ↦ ?_, ?_⟩
   · simp [hl.ne', (hl.trans hij).ne']
   · simpa [hij.ne'] using Nat.pos_of_ne_zero hd
+
+/-- A `v`-small type of variables has a monomial order with ordered type in the universe `v`. -/
+theorem nonempty_of_small.{v} [Small.{v} σ] : Nonempty (MonomialOrder.{_, v} σ) := by
+  -- Transport a lexicographic order from the model `Shrink σ` of `σ` in the universe `v`.
+  obtain ⟨_, _⟩ := exists_wellFoundedGT (Shrink.{v} σ)
+  have he : Monotone (Finsupp.domCongr (M := ℕ) (equivShrink σ)) := fun a b h ↦ by
+    simpa only [Finsupp.domCongr_apply, equivMapDomain_eq_mapDomain] using mapDomain_mono h
+  exact ⟨{ syn := (lex (σ := Shrink.{v} σ)).syn
+           toSyn := (Finsupp.domCongr (equivShrink σ)).trans lex.toSyn
+           toSyn_monotone := by simpa only [AddEquiv.coe_trans] using lex.toSyn_monotone.comp he }⟩
 
 end MonomialOrder

@@ -1,0 +1,202 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Frobenius
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.TensorPower.Basic
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Pairing
+import TauCeti.Algebra.CharP.Two
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Constructions
+import TauCeti.CategoryTheory.Monoidal.Mono
+
+/-!
+# The Frobenius twist of a tensor power of the standard representation of `SL₂`
+
+Let `R` be a commutative ring of characteristic two, let `V = R²` be the standard representation of
+`SL₂` over `R`, and let `M ↦ M⁽¹⁾` be the restriction of representations along the Frobenius
+endomorphism of `SL₂`. The map
+
+`e_r ⊗ e_s ↦ e_r ⊗ e_s ⊗ e_s + e_s ⊗ e_r ⊗ e_s + e_s ⊗ e_s ⊗ e_r`
+
+is an embedding of representations `V ⊗ V⁽¹⁾ → V ⊗ V ⊗ V`. By induction, `V ⊗ (V^{⊗ m})⁽¹⁾` embeds
+in `V^{⊗ (2m+1)}`. Together with the invariant vector `e₁ ⊗ e₀ - e₀ ⊗ e₁` of `V ⊗ V` this gives an
+embedding of `(V^{⊗ m})⁽¹⁾` in `V^{⊗ (2m+2)}`. It has a linear retraction, so it stays injective
+after every change of scalars.
+
+It follows that the preimage under the Frobenius endomorphism of the stabilizer of a vector of
+`V^{⊗ m}` is the stabilizer of a vector of `V^{⊗ (2m+2)}`. Here the stabilizer is the subgroup
+scheme: the statement is about points with values in all commutative `R`-algebras.
+
+## Main results
+
+* `TauCeti.SpecialLinear.exists_hom_frobeniusTwist_standardTensorPow_isSplitMono_forget₂_map`: the
+  embedding of `(V^{⊗ m})⁽¹⁾` in `V^{⊗ (2m+2)}`, with a linear retraction.
+* `TauCeti.SpecialLinear.exists_mem_semiInvariants_iff_comp_frobeniusBialgHom`: the preimage of the
+  stabilizer of a vector is the stabilizer of a vector.
+
+## References
+
+* S. Doty and A. Henke, *Decomposition of tensor products of modular irreducibles for SL₂*, §1. The
+  factorization there of the indecomposable tilting modules as tensor products with Frobenius twists
+  is the reason to look for these embeddings. The elementary construction here does not use it.
+* J. C. Jantzen, *Representations of Algebraic Groups*, I.9.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory
+open scoped TensorProduct Kronecker
+
+namespace TauCeti.SpecialLinear
+
+universe u v
+
+attribute [local instance] standardComodule Comodule.tensor
+
+variable {R : Type u} [CommRing R] [CharP R 2]
+
+variable (R) in
+/-- The matrix of `e_r ⊗ e_s ↦ e_r ⊗ e_s ⊗ e_s + e_s ⊗ e_r ⊗ e_s + e_s ⊗ e_s ⊗ e_r`. -/
+private def cubeMatrix : Matrix (Fin 2 × Fin 2 × Fin 2) (Fin 2 × Fin 2) R :=
+  fun x y ↦ (if x = (y.1, y.2, y.2) then 1 else 0) + (if x = (y.2, y.1, y.2) then 1 else 0) +
+    if x = (y.2, y.2, y.1) then 1 else 0
+
+variable (R) in
+/-- The matrix of `e_i ⊗ e_j ⊗ e_l ↦ e_i ⊗ e_j` if `j = l`, and zero otherwise. -/
+private def cubeRetractionMatrix : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2 × Fin 2) R :=
+  fun y x ↦ if x = (y.1, y.2, y.2) then 1 else 0
+
+private theorem cubeRetractionMatrix_mul_cubeMatrix :
+    cubeRetractionMatrix R * cubeMatrix R = 1 := by
+  ext ⟨r, s⟩ ⟨r', s'⟩
+  have h : (1 : R) + 1 = 0 := CharTwo.add_self_eq_zero 1
+  simp only [Matrix.mul_apply, cubeRetractionMatrix, cubeMatrix, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  fin_cases r <;> fin_cases s <;> fin_cases r' <;> fin_cases s' <;> simp [h]
+
+/-- The matrix `cubeMatrix` intertwines `x ⊗ x⁽²⁾` with `x ⊗ x ⊗ x`, where the entries of `x⁽²⁾` are
+the squares of the entries of `x`. -/
+private theorem kronecker_mul_cubeMatrix {A : Type*} [CommRing A] [Algebra R A]
+    (x : Matrix (Fin 2) (Fin 2) A) :
+    (x ⊗ₖ (x ⊗ₖ x)) * (cubeMatrix R).map (algebraMap R A) =
+      (cubeMatrix R).map (algebraMap R A) * (x ⊗ₖ x.map (· ^ 2)) := by
+  have h : (2 : A) = 0 := two_eq_zero_of_algebra (R := R) CharTwo.two_eq_zero
+  ext ⟨i, j, l⟩ ⟨r, s⟩
+  simp only [Matrix.mul_apply, Matrix.map_apply, cubeMatrix, Matrix.kroneckerMap_apply, map_add,
+    mul_add, add_mul, Finset.sum_add_distrib, apply_ite (algebraMap R A), map_one, map_zero,
+    mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  fin_cases i <;> fin_cases j <;> fin_cases l <;> simp [Fintype.sum_prod_type] <;> grind
+
+variable (R) in
+/-- The standard basis of the standard representation. -/
+private noncomputable def stdBasis : Module.Basis (Fin 2) R (standardRep R 2) :=
+  Pi.basisFun R (Fin 2)
+
+variable (R) in
+/-- The standard basis, as a basis of the Frobenius twist of the standard representation. -/
+private noncomputable def twistBasis :
+    Module.Basis (Fin 2) R ((frobeniusTwist R 2 2).obj (standardRep R 2)) :=
+  Pi.basisFun R (Fin 2)
+
+private theorem coefficientMatrix_twistBasis :
+    Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (twistBasis R) =
+      (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (stdBasis R)).map (· ^ 2) := by
+  -- The Frobenius twist is the same module with the coaction `Comodule.Corestrict`, by definition
+  -- of `FGComoduleCat.corestrict`.
+  refine (Comodule.coefficientMatrix_corestrict (stdBasis R)
+    (frobeniusBialgHom R 2 2).toCoalgHom).trans ?_
+  ext i j : 2
+  exact frobeniusBialgHom_coefficientMatrix R 2 2 i j
+
+variable (R) in
+/-- In characteristic two, the tensor product of the standard representation with its Frobenius
+twist embeds in the tensor cube of the standard representation. -/
+private theorem exists_hom_twist_cube_isSplitMono :
+    ∃ f : standardRep R 2 ⊗ (frobeniusTwist R 2 2).obj (standardRep R 2) ⟶
+        standardRep R 2 ⊗ (standardRep R 2 ⊗ standardRep R 2),
+      IsSplitMono ((forget₂ (FGComoduleCat.{u, u, u} R _) (SemimoduleCat.{u} R)).map f) := by
+  let b := stdBasis R
+  -- The tensor product in `FGComoduleCat` is `⊗[R]` with the coaction `Comodule.tensor`, by
+  -- definition. So the morphism of comodules `f` is a morphism between the objects of the
+  -- statement.
+  let f : Comodule.Hom R (coordinateHopfAlgebra R 2)
+      (standardRep R 2 ⊗[R] (frobeniusTwist R 2 2).obj (standardRep R 2))
+      (standardRep R 2 ⊗[R] (standardRep R 2 ⊗[R] standardRep R 2)) :=
+    Comodule.Hom.ofMatrix (b.tensorProduct (twistBasis R)) (b.tensorProduct (b.tensorProduct b))
+      (cubeMatrix R) <| by
+        rw [Module.Basis.coefficientMatrix_tensorProduct,
+          Module.Basis.coefficientMatrix_tensorProduct,
+          Module.Basis.coefficientMatrix_tensorProduct, coefficientMatrix_twistBasis]
+        exact kronecker_mul_cubeMatrix _
+  have h : Matrix.toLin (b.tensorProduct (b.tensorProduct b)) (b.tensorProduct (twistBasis R))
+      (cubeRetractionMatrix R) ∘ₗ f.toLinearMap = LinearMap.id := by
+    rw [Comodule.Hom.toLinearMap_ofMatrix, ← Matrix.toLin_mul, cubeRetractionMatrix_mul_cubeMatrix,
+      Matrix.toLin_one]
+  exact ⟨⟨f⟩, (FGComoduleCat.isSplitMono_forget₂_map_iff _).mpr ⟨_, h⟩⟩
+
+variable (R) in
+/-- In characteristic two, the tensor product of the standard representation with the Frobenius
+twist of its `m`-th tensor power embeds in the tensor power of order `2 * m + 1`. -/
+private theorem exists_hom_twist_tensorPow_isSplitMono (m : ℕ) :
+    ∃ f : standardRep R 2 ⊗ (frobeniusTwist R 2 2).obj (standardTensorPow R 2 m) ⟶
+        standardTensorPow R 2 (2 * m + 1),
+      IsSplitMono ((forget₂ (FGComoduleCat.{u, u, u} R _) (SemimoduleCat.{u} R)).map f) := by
+  induction m with
+  | zero =>
+    exact ⟨standardRep R 2 ◁ (Functor.Monoidal.εIso (frobeniusTwist R 2 2)).inv, inferInstance⟩
+  | succ m ih =>
+    obtain ⟨f, hf⟩ := ih
+    obtain ⟨g, hg⟩ := exists_hom_twist_cube_isSplitMono R
+    refine ⟨standardRep R 2 ◁ (Functor.Monoidal.μIso (frobeniusTwist R 2 2) (standardRep R 2)
+        (standardTensorPow R 2 m)).inv ≫
+      (α_ _ _ _).inv ≫ g ▷ (frobeniusTwist R 2 2).obj (standardTensorPow R 2 m) ≫ (α_ _ _ _).hom ≫
+      standardRep R 2 ◁ (α_ _ _ _).hom ≫ standardRep R 2 ◁ standardRep R 2 ◁ f, ?_⟩
+    simp only [Functor.map_comp]
+    infer_instance
+
+variable (R) in
+/-- **The Frobenius twist of a tensor power of the standard representation of `SL₂`, in
+characteristic two.** The Frobenius twist of `V^{⊗ m}` embeds in `V^{⊗ (2 * m + 2)}`, by a morphism
+of representations with a linear retraction. The retraction is stated as a splitting of the
+underlying linear map; see `TauCeti.FGComoduleCat.isSplitMono_forget₂_map_iff`. -/
+theorem exists_hom_frobeniusTwist_standardTensorPow_isSplitMono_forget₂_map (m : ℕ) :
+    ∃ f : (frobeniusTwist R 2 2).obj (standardTensorPow R 2 m) ⟶
+        standardTensorPow R 2 (2 * m + 2),
+      IsSplitMono ((forget₂ (FGComoduleCat.{u, u, u} R _) (SemimoduleCat.{u} R)).map f) := by
+  obtain ⟨f, hf⟩ := exists_hom_twist_tensorPow_isSplitMono R m
+  let _ := standardPairing R
+  have hη : IsSplitMono ((forget₂ (FGComoduleCat.{u, u, u} R _) (SemimoduleCat.{u} R)).map
+      (η_ (standardRep R 2) (standardRep R 2))) := by
+    -- The unit of `FGComoduleCat` is `R`, and the tensor product is `⊗[R]`, by definition.
+    let r : (Fin 2 → R) ⊗[R] (Fin 2 → R) →ₗ[R] R :=
+      LinearMap.mul' R R ∘ₗ TensorProduct.map (LinearMap.proj 1) (LinearMap.proj 0)
+    refine (FGComoduleCat.isSplitMono_forget₂_map_iff _).mpr
+      ⟨r, LinearMap.ext_ring ((congrArg r (standardPairing_coevaluation_apply R 1)).trans ?_)⟩
+    simp [r]
+  refine ⟨(λ_ _).inv ≫ η_ (standardRep R 2) (standardRep R 2) ▷ _ ≫ (α_ _ _ _).hom ≫
+    standardRep R 2 ◁ f, ?_⟩
+  simp only [Functor.map_comp]
+  infer_instance
+
+variable (R) in
+/-- **Stabilizers and the Frobenius endomorphism, in characteristic two.** For every vector `t` of
+the tensor power `V^{⊗ m}` of the standard representation of `SL₂` there is a vector of
+`V^{⊗ (2 * m + 2)}` whose stabilizer is the preimage of the stabilizer of `t` under the Frobenius
+endomorphism. -/
+theorem exists_mem_semiInvariants_iff_comp_frobeniusBialgHom {m : ℕ} (t : standardTensorPow R 2 m) :
+    ∃ t' : standardTensorPow R 2 (2 * m + 2),
+      ∀ {A : Type v} [CommRing A] [Algebra R A] (g : coordinateHopfAlgebra R 2 →ₐ[R] A),
+        t' ∈ g.toLinearMap.semiInvariants 1 (standardTensorPow R 2 (2 * m + 2)) ↔
+          t ∈ (g.comp (frobeniusBialgHom R 2 2).toAlgHom).toLinearMap.semiInvariants 1
+            (standardTensorPow R 2 m) := by
+  obtain ⟨f, hf⟩ := exists_hom_frobeniusTwist_standardTensorPow_isSplitMono_forget₂_map R m
+  exact ⟨f t, fun {A} _ _ g ↦ (f.hom.map_mem_semiInvariants_iff
+    (FGComoduleCat.rTensor_injective_of_isSplitMono_forget₂_map f A)).trans <|
+      Iff.of_eq <| congrArg (t ∈ ·) (semiInvariants_frobeniusTwist R 2 2 g _)⟩
+
+end TauCeti.SpecialLinear
