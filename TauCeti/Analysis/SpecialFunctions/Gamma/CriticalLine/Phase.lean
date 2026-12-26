@@ -29,6 +29,7 @@ form of `Γ` on the line `Re s = ½`.
   logarithm `TauCeti.logGamma`.
 * `Real.Gamma_one_half_add_mul_I`: `Γ(½ + ia) = |Γ(½ + ia)| e^{iφ₂(a)}`.
 * `Real.hasDerivAt_gammaHalfPhase`: `φ₂′(a) = Re ψ(½ + ia)`.
+* `Real.continuous_gammaHalfPhase`: `φ₂` is continuous.
 * `Real.gammaHalfPhase_zero`, `Real.gammaHalfPhase_neg`, `Real.deriv_gammaHalfPhase_zero`:
   `φ₂(0) = 0`, `φ₂` is odd, and `φ₂′(0) = ψ(½) = −γ − 2 log 2`.
 
@@ -78,6 +79,11 @@ theorem hasDerivAt_gammaHalfPhase (a : ℝ) :
   push_cast at hψ
   exact ((continuous_re.comp hψ).integral_hasStrictDerivAt
     0 a).hasDerivAt
+
+/-- `φ₂` is continuous. -/
+@[fun_prop]
+theorem continuous_gammaHalfPhase : Continuous gammaHalfPhase :=
+  continuous_iff_continuousAt.2 fun a => (hasDerivAt_gammaHalfPhase a).continuousAt
 
 /-- `φ₂(0) = 0`. -/
 @[simp]
