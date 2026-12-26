@@ -293,9 +293,8 @@ theorem _root_.ContMDiffAt.laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersio
         ⟪f x, immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x⟫_ℝ) := by
   set c := stdOrthonormalBasis ℝ F
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  have hfun : (fun y ↦ ‖f y‖ ^ 2) = ∑ k, fun y ↦ ⟪f y, c k⟫_ℝ ^ 2 := by
-    funext y
-    simp only [Finset.sum_apply, c.sum_sq_inner_left]
+  have hfun : (fun y ↦ ‖f y‖ ^ 2) = fun y ↦ ∑ k, ⟪f y, c k⟫_ℝ ^ 2 :=
+    funext fun y ↦ (c.sum_sq_inner_left (f y)).symm
   have hsmooth (k) (_ : k ∈ Finset.univ) :
       ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ ⟪f y, c k⟫_ℝ ^ 2) x := by
     have := ContMDiffAt.comp x
@@ -304,7 +303,7 @@ theorem _root_.ContMDiffAt.laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersio
   have hnorm (i) : ∑ k, ⟪mvfderiv I f x (b i), c k⟫_ℝ ^ 2 = 1 := by
     rw [c.sum_sq_inner_left, ← real_inner_self_eq_norm_sq, ← hg.self_of_nhds (b i) (b i),
       real_inner_self_eq_norm_sq, b.orthonormal.1 i, one_pow]
-  rw [hfun, I.laplaceBeltrami_sum_of_contMDiffAt _ hsmooth]
+  rw [hfun, laplaceBeltrami_fun_sum_of_contMDiffAt I _ hsmooth]
   simp only [laplaceBeltrami_inner_sq hf hg, Finset.sum_add_distrib, ← Finset.mul_sum]
   -- Naming the mean-curvature vector in the ambient space fixes the inner-product instance
   -- for the orthonormal-basis identity.
