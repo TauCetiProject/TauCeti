@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Combinatorics.Incidence.Basic
 public import TauCeti.Geometry.Euclidean.ElekesSharir.RichMotions
-import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 
 /-!
 # The lines of Elekes and Sharir
@@ -19,8 +19,9 @@ rotations that carry a point `p` to a point `q` form a line, and distinct pairs 
 distinct lines. So a rotation that maps `k` points of a finite set `P` into `P` corresponds to a
 point on `k` of the `#P ^ 2` lines of `P`.
 
-The number of quadruples of points of `P` with two equal distances is therefore bounded by the
-number of points of `ℝ³` that lie on many of these lines
+The number of quadruples `(p, q, r, s)` of points of `P` with `p ≠ q` and `dist p q = dist r s` is
+therefore at most `#P ^ 3`, for the translations, plus the sum over `2 ≤ k ≤ #P` of `2 k - 2` times
+the number of points of `ℝ³` on at least `k` of these lines
 (`Finset.card_distanceQuadruples_le`). This is the reduction of Elekes and Sharir of the distinct
 distances problem to a problem on incidences of points and lines in space.
 
@@ -132,16 +133,31 @@ its fixed point `c = b / (1 - u)` and the real number `t = i (u + 1) / (u - 1)`,
 noncomputable def rotationCoord (u : Circle) (b : ℂ) : Fin 3 → ℝ :=
   ![(b / (1 - u)).re, (b / (1 - u)).im, -inverseCayleyCoord u]
 
+/-- The first coordinate of a rotation is the real part of its fixed point. -/
+@[simp]
+theorem rotationCoord_zero (u : Circle) (b : ℂ) : u.rotationCoord b 0 = (b / (1 - u)).re := by
+  simp [rotationCoord]
+
+/-- The second coordinate of a rotation is the imaginary part of its fixed point. -/
+@[simp]
+theorem rotationCoord_one (u : Circle) (b : ℂ) : u.rotationCoord b 1 = (b / (1 - u)).im := by
+  simp [rotationCoord]
+
+/-- The last coordinate of a rotation is the negative of its inverse Cayley coordinate. -/
+@[simp]
+theorem rotationCoord_two (u : Circle) (b : ℂ) : u.rotationCoord b 2 = -inverseCayleyCoord u := by
+  simp [rotationCoord]
+
 /-- The first two coordinates of a rotation are its fixed point. -/
 theorem rotationCoord_zero_add_one_mul_I (u : Circle) (b : ℂ) :
     (u.rotationCoord b 0 + u.rotationCoord b 1 * I : ℂ) = b / (1 - u) := by
-  simp [rotationCoord, re_add_im]
+  rw [rotationCoord_zero, rotationCoord_one, re_add_im]
 
 /-- The last coordinate of a rotation, as a complex number. -/
 theorem ofReal_rotationCoord_two (u : Circle) (b : ℂ) :
     (u.rotationCoord b 2 : ℂ) = I * (u + 1) / (u - 1) := by
-  rw [show u.rotationCoord b 2 = -inverseCayleyCoord u by simp [rotationCoord], ofReal_neg,
-    ofReal_inverseCayleyCoord u.norm_coe, ← div_neg, neg_sub, add_comm]
+  rw [rotationCoord_two, ofReal_neg, ofReal_inverseCayleyCoord u.norm_coe, ← div_neg, neg_sub,
+    add_comm]
 
 /-- **Guth–Katz, Proposition 2.7**. The coordinates of a rotation lie on the line `esLine p q` if
 and only if the rotation carries `p` to `q`. -/
@@ -182,7 +198,7 @@ theorem bijOn_rotationCoord :
     fin_cases i
     · simpa using congrArg re h01
     · simpa using congrArg im h01
-    · simp [rotationCoord, hu, TauCeti.coe_boundaryCayley, -ofReal_neg]
+    · simp [hu, TauCeti.coe_boundaryCayley, -ofReal_neg]
 
 end Circle
 

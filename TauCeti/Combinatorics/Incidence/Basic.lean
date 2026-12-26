@@ -291,6 +291,7 @@ def richPoints (Γ : Finset β) (k : ℕ) : Set α :=
 
 /-- A point is `k`-rich if and only if at least `k` members of the family contain it, for any
 decidability of the membership relation. -/
+@[simp]
 theorem mem_richPoints {Γ : Finset β} {k : ℕ} {p : α} [DecidablePred fun γ : β => p ∈ γ] :
     p ∈ richPoints Γ k ↔ k ≤ #{γ ∈ Γ | p ∈ γ} := by
   rw [richPoints, Set.mem_ofPred_eq, ← Set.ncard_coe_finset, coe_filter]

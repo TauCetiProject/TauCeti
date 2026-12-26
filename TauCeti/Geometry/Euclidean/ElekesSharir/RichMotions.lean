@@ -8,8 +8,8 @@ module
 public import Mathlib.Data.Set.Card
 public import TauCeti.Analysis.Complex.RigidMotion
 public import TauCeti.Topology.MetricSpace.DistinctDistances
-import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.Set.Finite.Lattice
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Equal-distance quadruples and rigid motions of the plane
@@ -30,7 +30,7 @@ A rigid motion is given by its pair `(u, b) : Circle × ℂ`, which it determine
 
 ## Main results
 
-* `Finset.card_filter_rigidMotion_eq`: a motion that maps `m` points of `P` into `P` carries
+* `Finset.card_filter_isometry_eq`: an isometry that maps `m` points of `P` into `P` carries
   exactly `m (m - 1)` quadruples.
 * `Finset.finite_richMotions`: `richMotions P k` is finite for `k ≥ 2`.
 * `Finset.card_distanceQuadruples_eq_sum`: the number of quadruples is
@@ -79,6 +79,27 @@ theorem motionCount_id (P : Finset α) : P.motionCount id = #P := by
   classical
   simp [motionCount_eq_card_filter]
 
+open scoped Classical in
+/-- **Guth–Katz, Lemma 2.4**, for any isometry. An isometry that maps `m` points of `P` into `P`
+carries the first pair to the second pair of exactly `m (m - 1)` equal-distance quadruples. -/
+theorem card_filter_isometry_eq [PseudoMetricSpace α] (P : Finset α) {g : α → α}
+    (hg : Isometry g) :
+    #{x ∈ P.distanceQuadruples | g x.1 = x.2.2.1 ∧ g x.2.1 = x.2.2.2} =
+      P.motionCount g * (P.motionCount g - 1) := by
+  rw [motionCount_eq_card_filter, Nat.mul_sub_one, ← offDiag_card]
+  symm
+  refine card_bij (fun x _ ↦ (x.1, x.2, g x.1, g x.2)) ?_ ?_ ?_
+  · intro x hx
+    simp only [mem_offDiag, mem_filter] at hx
+    simp only [mem_filter, mem_distanceQuadruples, hg.dist_eq, and_true]
+    exact ⟨hx.1.1, hx.2.1.1, hx.1.2, hx.2.1.2, hx.2.2⟩
+  · rintro ⟨p, q⟩ - ⟨p', q'⟩ - h
+    simp_all
+  · rintro ⟨p, q, r, s⟩ hx
+    simp only [mem_filter, mem_distanceQuadruples] at hx
+    obtain ⟨⟨hp, hq, hr, hs, hpq, -⟩, rfl, rfl⟩ := hx
+    exact ⟨(p, q), by simp only [mem_offDiag, mem_filter]; exact ⟨⟨hp, hr⟩, ⟨hq, hs⟩, hpq⟩, rfl⟩
+
 end MotionCount
 
 variable (P : Finset ℂ)
@@ -109,27 +130,6 @@ theorem richMotions_eq_empty {k : ℕ} (hk : #P < k) : P.richMotions k = ∅ :=
 
 variable (P)
 
-open scoped Classical in
-/-- **Guth–Katz, Lemma 2.4**. A rigid motion that maps `m` points of `P` into `P` carries the first
-pair to the second pair of exactly `m (m - 1)` equal-distance quadruples. -/
-theorem card_filter_rigidMotion_eq (u : Circle) (b : ℂ) :
-    #{x ∈ P.distanceQuadruples |
-        u.rigidMotion b x.1 = x.2.2.1 ∧ u.rigidMotion b x.2.1 = x.2.2.2} =
-      P.motionCount (u.rigidMotion b) * (P.motionCount (u.rigidMotion b) - 1) := by
-  rw [motionCount_eq_card_filter, Nat.mul_sub_one, ← offDiag_card]
-  symm
-  refine card_bij (fun x _ ↦ (x.1, x.2, u.rigidMotion b x.1, u.rigidMotion b x.2)) ?_ ?_ ?_
-  · intro x hx
-    simp only [mem_offDiag, mem_filter] at hx
-    simp only [mem_filter, mem_distanceQuadruples, AffineIsometryEquiv.dist_map, and_true]
-    exact ⟨hx.1.1, hx.2.1.1, hx.1.2, hx.2.1.2, hx.2.2⟩
-  · rintro ⟨p, q⟩ - ⟨p', q'⟩ - h
-    simp_all
-  · rintro ⟨p, q, r, s⟩ hx
-    simp only [mem_filter, mem_distanceQuadruples] at hx
-    obtain ⟨⟨hp, hq, hr, hs, hpq, -⟩, rfl, rfl⟩ := hx
-    exact ⟨(p, q), by simp only [mem_offDiag, mem_filter]; exact ⟨⟨hp, hr⟩, ⟨hq, hs⟩, hpq⟩, rfl⟩
-
 /-- For `k ≥ 2` only finitely many rigid motions map `k` points of `P` into `P`: each is
 determined by one of the finitely many equal-distance quadruples. -/
 theorem finite_richMotions {k : ℕ} (hk : 2 ≤ k) : (P.richMotions k).Finite := by
@@ -143,22 +143,11 @@ theorem finite_richMotions {k : ℕ} (hk : 2 ≤ k) : (P.richMotions k).Finite :
   · have hm : 2 ≤ P.motionCount (g.1.rigidMotion g.2) := hk.trans hg
     have hpos : 0 < #{x ∈ P.distanceQuadruples |
         g.1.rigidMotion g.2 x.1 = x.2.2.1 ∧ g.1.rigidMotion g.2 x.2.1 = x.2.2.2} := by
-      rw [card_filter_rigidMotion_eq]
+      rw [P.card_filter_isometry_eq (g.1.rigidMotion g.2).isometry]
       exact Nat.mul_pos (by omega) (by omega)
     obtain ⟨x, hx⟩ := card_pos.1 hpos
     rw [mem_filter] at hx
     exact Set.mem_biUnion (mem_coe.2 hx.1) hx.2
-
-/-- `m (m - 1)` as a sum of the weights `2 k - 2` over the thresholds `k ≤ m`. -/
-private theorem mul_sub_one_eq_sum_ite {m N : ℕ} (hm : m ≤ N) :
-    m * (m - 1) = ∑ k ∈ Icc 2 N, if k ≤ m then 2 * k - 2 else 0 := by
-  rw [← sum_filter, show {k ∈ Icc 2 N | k ≤ m} = Icc 2 m by ext; simp; omega]
-  cases m with
-  | zero => rfl
-  | succ n =>
-    rw [← sum_range_id_mul_two, sum_range_succ', add_zero, sum_mul, ← Ico_add_one_right_eq_Icc,
-      sum_Ico_eq_sum_range]
-    exact sum_congr (by congr 1) fun i _ ↦ by omega
 
 open scoped Classical in
 /-- The number of equal-distance quadruples whose rigid motion lies in a set `M` is the sum of
@@ -173,7 +162,7 @@ theorem card_filter_exists_rigidMotion_eq_sum (M : Set (Circle × ℂ)) :
     g.1.rigidMotion g.2 x.1 = x.2.2.1 ∧ g.1.rigidMotion g.2 x.2.1 = x.2.2.2}
   have hF (g : Circle × ℂ) : #(F g) =
       P.motionCount (g.1.rigidMotion g.2) * (P.motionCount (g.1.rigidMotion g.2) - 1) :=
-    P.card_filter_rigidMotion_eq g.1 g.2
+    P.card_filter_isometry_eq (g.1.rigidMotion g.2).isometry
   -- The quadruples are the disjoint union of the fibres over `G`.
   have hU : ({x ∈ P.distanceQuadruples | ∃ g ∈ M,
       g.1.rigidMotion g.2 x.1 = x.2.2.1 ∧ g.1.rigidMotion g.2 x.2.1 = x.2.2.2}) =
@@ -190,7 +179,9 @@ theorem card_filter_exists_rigidMotion_eq_sum (M : Set (Circle × ℂ)) :
         = ∑ g ∈ G, ∑ k ∈ Icc 2 #P,
             if k ≤ P.motionCount (g.1.rigidMotion g.2) then 2 * k - 2 else 0 :=
           sum_congr rfl fun g _ ↦ by
-            rw [hF, mul_sub_one_eq_sum_ite (P.motionCount_le_card _)]
+            have := P.motionCount_le_card (g.1.rigidMotion g.2)
+            rw [hF, ← Nat.sum_Icc_two_two_mul_sub_two, ← sum_filter]
+            exact sum_congr (by ext; simp; omega) fun _ _ ↦ rfl
       _ = ∑ k ∈ Icc 2 #P, (2 * k - 2) * (P.richMotions k ∩ M).ncard := by
           rw [sum_comm]
           refine sum_congr rfl fun k hk ↦ ?_
