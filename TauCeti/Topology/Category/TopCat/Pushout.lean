@@ -47,8 +47,6 @@ for this reason.
   obtained by gluing two continuous maps which agree on the attaching space.
 * `CategoryTheory.IsPushout.continuousMap_ext`: continuous maps out of a pushout agree when they
   agree on both legs.
-* `CategoryTheory.IsPushout.exists_forall_eq_of_heq`: dependent functions out of a pushout are
-  glued from dependent functions on the legs that agree on the attaching space.
 * `CategoryTheory.IsPushout.cylinderDesc`: the map out of the cylinder `I × P` glued from
   compatible maps out of `I × Y` and `I × Z`.
 * `CategoryTheory.IsPushout.homotopyDesc`: the homotopy between maps out of `P` glued from
@@ -104,6 +102,10 @@ variable {B Y Z P : TopCat.{u}} {i : B ⟶ Y} {a : B ⟶ Z} {j : Y ⟶ P} {k : Z
 theorem w_apply (h : IsPushout i a j k) (b : B) : j (i b) = k (a b) := by
   simpa using ConcreteCategory.congr_hom h.w b
 
+/-- The commutativity of a pushout square in `TopCat`, as an equation of continuous maps. -/
+theorem hom_w (h : IsPushout i a j k) : j.hom.comp i.hom = k.hom.comp a.hom :=
+  congrArg TopCat.Hom.hom h.w
+
 section ContinuousMap
 
 universe v
@@ -145,27 +147,6 @@ theorem continuousMap_ext (h : IsPushout i a j k) {f g : C(P, T)}
   obtain ⟨y, rfl⟩ | ⟨z, rfl, -⟩ :=
     Limits.Types.eq_or_eq_of_isPushout' ((forget TopCat).map_isPushout h) p
   exacts [hj y, hk z]
-
-/-- **Dependent functions out of a pushout.** Let `T` be a family of types over the corner of a
-pushout square in `TopCat`. Sections of `T` over the two legs that agree on the attaching space
-come from a section over the corner. Values over equal points are compared by heterogeneous
-equality. -/
-theorem exists_forall_eq_of_heq (h : IsPushout i a j k) {T : P → Type v} (f : ∀ y, T (j y))
-    (g : ∀ z, T (k z)) (hfg : ∀ b, f (i b) ≍ g (a b)) :
-    ∃ t : ∀ p, T p, (∀ y, t (j y) = f y) ∧ ∀ z, t (k z) = g z := by
-  -- With the indiscrete topology on `Σ p, T p`, all maps into it are continuous.
-  let : TopologicalSpace (Σ p, T p) := ⊤
-  let d := h.continuousMapDesc (⟨fun y ↦ ⟨j y, f y⟩, continuous_top⟩ : C(Y, Σ p, T p))
-    ⟨fun z ↦ ⟨k z, g z⟩, continuous_top⟩ fun b ↦ Sigma.ext (h.w_apply b) (hfg b)
-  have hj (y : Y) : d (j y) = ⟨j y, f y⟩ := h.continuousMapDesc_inl ..
-  have hk (z : Z) : d (k z) = ⟨k z, g z⟩ := h.continuousMapDesc_inr ..
-  have hd (p : P) : (d p).1 = p := by
-    obtain ⟨y, rfl⟩ | ⟨z, rfl, -⟩ :=
-      Limits.Types.eq_or_eq_of_isPushout' ((forget TopCat).map_isPushout h) p
-    exacts [congrArg Sigma.fst (hj y), congrArg Sigma.fst (hk z)]
-  exact ⟨fun p ↦ hd p ▸ (d p).2,
-    fun y ↦ eq_of_heq ((eqRec_heq _ _).trans (Sigma.ext_iff.1 (hj y)).2),
-    fun z ↦ eq_of_heq ((eqRec_heq _ _).trans (Sigma.ext_iff.1 (hk z)).2)⟩
 
 end ContinuousMap
 

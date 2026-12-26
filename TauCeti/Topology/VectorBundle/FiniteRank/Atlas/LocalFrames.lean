@@ -142,7 +142,7 @@ noncomputable def fiberEquiv (x : X) : F.atlas.Fiber x ≃L[𝕜] V x :=
 
 /-- The chart of the atlas at `z` is the frame at `z`: the vector with coordinates
 `F.atlas.chartCLM z x v` in the frame at `z` is the vector of `V x` given by `v`. -/
-theorem frame_chartCLM {z x : X} (hx : x ∈ F.domain z) (v : F.atlas.Fiber x) :
+@[simp] theorem frame_chartCLM {z x : X} (hx : x ∈ F.domain z) (v : F.atlas.Fiber x) :
     F.frame z ⟨x, hx⟩ (F.atlas.chartCLM z x v) = F.fiberEquiv x v := by
   have h : F.atlas.rank x = F.atlas.rank z := F.rank_eq_of_mem_domain hx
   -- The transitions of the atlas are by definition those of the frames.

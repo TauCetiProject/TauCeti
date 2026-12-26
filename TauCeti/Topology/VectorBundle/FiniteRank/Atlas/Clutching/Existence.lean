@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Basic
+import TauCeti.CategoryTheory.Limits.Types.Pushouts
 import TauCeti.Logic.Function.Extend
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Extension
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.LocalFrames
+import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Patching
 
 /-!
 # Existence of clutched vector bundles
@@ -130,17 +132,24 @@ private theorem nonempty_frameAt_of_isOpen (V : FiberData i j φ) (sq : IsPushou
       (hT : ∀ v, (⟨x, T v⟩ : Σ x, Fin (V.rank x) → 𝕜) = ⟨y, T' v⟩) : T ≍ T' := by
     subst h
     exact heq_of_eq (ContinuousLinearMap.ext fun v ↦ eq_of_heq (Sigma.ext_iff.1 (hT v)).2)
-  obtain ⟨f, hfi, hfj⟩ := sq.exists_forall_eq_of_heq
-    (T := fun x ↦ (Fin n → 𝕜) →L[𝕜] (Fin (V.rank x) → 𝕜))
-    (fun a ↦ if a ∈ O then (V.inl a : E.Fiber a →L[𝕜] _).comp (α a) else 0)
-    (fun b ↦ if b ∈ N then (V.inr b : F.Fiber b →L[𝕜] _).comp (β b) else 0) fun s ↦
-      key (sq.w_apply s) fun v ↦ by
-        by_cases hs : g s ∈ N
-        · rw [ite_eq_left hs, ite_eq_left ((hON s).2 hs)]
-          exact (V.condition s _).trans
-            (congrArg (fun w ↦ (⟨j (g s), V.inr (g s) w⟩ : Σ x, Fin (V.rank x) → 𝕜)) (hαβ s hs v))
-        · rw [ite_eq_right hs, ite_eq_right (mt (hON s).1 hs)]
-          exact Sigma.ext (sq.w_apply s) (by rw [sq.w_apply s])
+  let α' (a : A) : (Fin n → 𝕜) →L[𝕜] (Fin (V.rank (i a)) → 𝕜) :=
+    if a ∈ O then (V.inl a : E.Fiber a →L[𝕜] _).comp (α a) else 0
+  let β' (b : B) : (Fin n → 𝕜) →L[𝕜] (Fin (V.rank (j b)) → 𝕜) :=
+    if b ∈ N then (V.inr b : F.Fiber b →L[𝕜] _).comp (β b) else 0
+  have hα' {a : A} (ha : a ∈ O) : α' a = (V.inl a : E.Fiber a →L[𝕜] _).comp (α a) := ite_eq_left ha
+  have hβ' {b : B} (hb : b ∈ N) : β' b = (V.inr b : F.Fiber b →L[𝕜] _).comp (β b) := ite_eq_left hb
+  have hαβ' (s : S) : α' (m s) ≍ β' (g s) := key (sq.w_apply s) fun v ↦ by
+    by_cases hs : g s ∈ N
+    · rw [hβ' hs, hα' ((hON s).2 hs)]
+      exact (V.condition s _).trans
+        (congrArg (fun w ↦ (⟨j (g s), V.inr (g s) w⟩ : Σ x, Fin (V.rank x) → 𝕜)) (hαβ s hs v))
+    · rw [show β' (g s) = 0 from ite_eq_right hs,
+        show α' (m s) = 0 from ite_eq_right (mt (hON s).1 hs)]
+      exact Sigma.ext (sq.w_apply s) (by rw [sq.w_apply s])
+  obtain ⟨f, hfi, hfj⟩ : ∃ f : ∀ x, (Fin n → 𝕜) →L[𝕜] (Fin (V.rank x) → 𝕜),
+      (∀ a, f (i a) = α' a) ∧ ∀ b, f (j b) = β' b :=
+    TauCeti.Types.exists_forall_eq_of_isPushout ((forget TopCat).map_isPushout sq)
+      (T := fun x ↦ (Fin n → 𝕜) →L[𝕜] (Fin (V.rank x) → 𝕜)) α' β' hαβ'
   refine ⟨⟨n, {x | u x}, isOpen_iff_continuous_mem.2 u.continuous, ?_, f, fun x hx ↦ ?_,
     fun k ↦ ?_, fun k ↦ ?_⟩⟩
   · obtain ⟨a, ha, rfl⟩ | ⟨b, hb, rfl⟩ := hz
@@ -148,16 +157,16 @@ private theorem nonempty_frameAt_of_isOpen (V : FiberData i j φ) (sq : IsPushou
   · obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ :=
       (TopCat.range_union_range_of_isPushout sq).symm ▸ Set.mem_univ x
     · have ha := (hui a).mp hx
-      rw [hfi, ite_eq_left ha]
+      rw [hfi, hα' ha]
       exact (ContinuousLinearMap.isInvertible_equiv (f := V.inl a)).comp (hα a ha)
     · have hb := (huj b).mp hx
-      rw [hfj, ite_eq_left hb]
+      rw [hfj, hβ' hb]
       exact (ContinuousLinearMap.isInvertible_equiv (f := V.inr b)).comp (hβ b hb)
   · refine ((hαc k).mono fun a ha ↦ (hui a).mp ha).congr fun a ha ↦ ?_
-    rw [hfi, ite_eq_left ((hui a).mp ha)]
+    rw [hfi, hα' ((hui a).mp ha)]
     exact congrArg (TotalSpace.mk a) ((V.inl a).symm_apply_apply _)
   · refine ((hβc k).mono fun b hb ↦ (huj b).mp hb).congr fun b hb ↦ ?_
-    rw [hfj, ite_eq_left ((huj b).mp hb)]
+    rw [hfj, hβ' ((huj b).mp hb)]
     exact congrArg (TotalSpace.mk b) ((V.inr b).symm_apply_apply _)
 
 /-- Near a point of the first side outside the attaching space, use a chart of `E`. -/
@@ -183,7 +192,8 @@ private noncomputable def localFrames (V : FiberData i j φ) (sq : IsPushout m g
   frame z x := ((P z).isInvertible x x.property).choose
   continuous_transition z w := by
     refine (continuousOn_iff_continuous_domRestrict.1
-      (continuousOn_inverse_comp_of_isPushout sq (V := fun x ↦ Fin (V.rank x) → 𝕜) V.inl V.inr
+      (continuousOn_inverse_comp_of_isQuotientMap_sumElim
+        (TopCat.isQuotientMap_sumElim_of_isPushout sq) (V := fun x ↦ Fin (V.rank x) → 𝕜) V.inl V.inr
         ((P z).isOpen.inter (P w).isOpen)
         (fun x hx ↦ (P w).isInvertible x hx.2)
         (fun k ↦ ((P z).continuousOn_inl k).mono (preimage_mono inter_subset_left))
@@ -267,7 +277,7 @@ with `φ`. -/
 theorem essSurj_patchingFunctor_of_isPushout [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
     (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     (CategoricalPullback.patchingFunctor
-      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w)).EssSurj where
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w)).EssSurj where
   mem_essImage P := by
     obtain ⟨E, F, φ⟩ := P
     obtain ⟨V⟩ := nonempty_fiberData (φ := φ) sq hm.injective
@@ -290,9 +300,9 @@ theorem essSurj_patchingFunctor_of_isPushout [NormalSpace A] [ParacompactSpace A
     let l := L.pullbackIso i.hom V.inl hA
     let r := L.pullbackIso j.hom V.inr hB
     have hlr : pullbackMap m.hom l.inv ≫
-        (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w).hom.app L.atlas =
+        (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w).hom.app L.atlas =
           φ.hom ≫ pullbackMap g.hom r.inv := by
-      refine (pullbackMap_comp_hom_app_eq_iff sq.w).2 fun s v ↦ ?_
+      refine (pullbackMap_comp_hom_app_eq_iff sq.hom_w).2 fun s v ↦ ?_
       have hl := L.fiberMap_pullbackIso_inv i.hom V.inl hA (m s) v
       have hr := L.fiberMap_pullbackIso_inv j.hom V.inr hB (g s) (φ.hom.fiberMap s v)
       -- Both sides are the vector of the family `V` identified with `v`.
@@ -312,17 +322,17 @@ noncomputable def clutchingEquivalence [NormalSpace A] [ParacompactSpace A] [Reg
     (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     FiniteRankAtlas 𝕜 X ≌ (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom) :=
   have : (CategoricalPullback.patchingFunctor
-      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w)).IsEquivalence :=
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w)).IsEquivalence :=
     { faithful := faithful_patchingFunctor_of_isPushout sq
       full := full_patchingFunctor_of_isPushout sq
       essSurj := essSurj_patchingFunctor_of_isPushout sq hm }
-  (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w)).asEquivalence
+  (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w)).asEquivalence
 
 /-- The clutching equivalence sends a bundle over the pushout to its pullbacks to the two sides. -/
 @[simp] theorem clutchingEquivalence_functor [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
     (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     (clutchingEquivalence 𝕜 sq hm).functor =
-      CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.w) := (rfl)
+      CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w) := (rfl)
 
 end RCLike
 

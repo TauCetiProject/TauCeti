@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Chart
 
 /-!
@@ -34,6 +35,9 @@ functions on open subsets of `B`, and there it is the universal property of the 
 
 * `TauCeti.FiniteRankAtlas.exists_hom_fiberMap_eq_of_isQuotientMap_sumElim`: a family of fibre maps
   over `B` is a bundle morphism if its pullbacks along two jointly quotient maps are.
+* `TauCeti.FiniteRankAtlas.continuousOn_inverse_comp_of_isQuotientMap_sumElim`: the transition
+  between two frames over `B` is continuous if the pullbacks of the frames along two jointly
+  quotient maps are.
 * `TauCeti.FiniteRankAtlas.exists_hom_pullbackMap_eq_of_bijOn`: morphisms patch along a relative
   homeomorphism.
 * `TauCeti.FiniteRankAtlas.full_patchingFunctor`, `TauCeti.FiniteRankAtlas.faithful_patchingFunctor`
@@ -113,6 +117,62 @@ theorem exists_hom_fiberMap_eq_of_isQuotientMap_sumElim {X : Type w} [Topologica
   filter_upwards [hz] with b hb
   rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
     chartSymmCLM_comp_chartCLM hb.1, ContinuousLinearMap.comp_id]
+
+/-- Let `V` be a family of topological vector spaces over `B` whose pullback along `p : Y → B` is
+identified with the fibres of a bundle `C`, and let `f` and `f'` be families of operators from
+coordinate spaces to `V` whose pullbacks to `Y` are continuous over an open set `U` when read in
+`C`. If `f'` is invertible over `U`, then the pullback of `b ↦ (f' b)⁻¹ ∘ f b` is continuous over
+`U`. -/
+private theorem continuousAt_inverse_comp_comp {Y : Type*} [TopologicalSpace Y]
+    {C : FiniteRankAtlas 𝕜 Y} {p : Y → B} (hp : Continuous p) {V : B → Type*}
+    [∀ b, AddCommGroup (V b)] [∀ b, Module 𝕜 (V b)] [∀ b, TopologicalSpace (V b)]
+    (e : ∀ y, C.Fiber y ≃L[𝕜] V (p y)) {ι κ : Type*} [Finite ι] [DecidableEq ι] [DecidableEq κ]
+    {f : ∀ b, (ι → 𝕜) →L[𝕜] V b} {f' : ∀ b, (κ → 𝕜) →L[𝕜] V b} {U : Set B} (hU : IsOpen U)
+    (hinv : ∀ b ∈ U, (f' b).IsInvertible)
+    (hf : ∀ k, ContinuousOn (fun y ↦
+      (⟨y, (e y).symm (f (p y) (Pi.single k 1))⟩ : TotalSpace Unit C.Fiber)) (p ⁻¹' U))
+    (hf' : ∀ k, ContinuousOn (fun y ↦
+      (⟨y, (e y).symm (f' (p y) (Pi.single k 1))⟩ : TotalSpace Unit C.Fiber)) (p ⁻¹' U))
+    {y : Y} (hy : p y ∈ U) : ContinuousAt (fun y ↦ (f' (p y)).inverse.comp (f (p y))) y := by
+  -- Compare with the transition between the two frames of `C`.
+  have hn := (hU.preimage hp).mem_nhds hy
+  have he (y : Y) : ((e y).symm : V (p y) →L[𝕜] C.Fiber y).IsInvertible := ⟨_, rfl⟩
+  refine (continuousAt_inverse_comp (b := id)
+    (φ := fun y ↦ ((e y).symm : V (p y) →L[𝕜] C.Fiber y).comp (f (p y)))
+    (ψ := fun y ↦ ((e y).symm : V (p y) →L[𝕜] C.Fiber y).comp (f' (p y)))
+    (fun k ↦ (hf k).continuousAt hn) (fun k ↦ (hf' k).continuousAt hn)
+    ((he y).comp (hinv _ hy))).congr (.of_forall fun y ↦ ?_)
+  exact (he y).inverse_comp_comp_comp _ _
+
+/-- **Descent of continuity of transitions.** Let `i : X → B` and `j : W → B` be jointly a quotient
+map, let `V` be a family of topological vector spaces over `B` whose pullbacks along `i` and `j` are
+identified with the fibres of bundles `E` and `F`, and let `f` and `f'` be families of operators
+from coordinate spaces to `V` which over an open set `U` are continuous when read in `E` and in `F`.
+If `f'` is invertible over `U`, then the operators `(f' b)⁻¹ ∘ f b` between coordinate spaces are
+continuous on `U`. -/
+theorem continuousOn_inverse_comp_of_isQuotientMap_sumElim {X : Type w} [TopologicalSpace X]
+    {W : Type w'} [TopologicalSpace W] {i : C(X, B)} {j : C(W, B)}
+    (hq : IsQuotientMap (Sum.elim i j)) {V : B → Type*}
+    [∀ b, AddCommGroup (V b)] [∀ b, Module 𝕜 (V b)] [∀ b, TopologicalSpace (V b)]
+    {E : FiniteRankAtlas 𝕜 X} {F : FiniteRankAtlas 𝕜 W} (eE : ∀ x, E.Fiber x ≃L[𝕜] V (i x))
+    (eF : ∀ w, F.Fiber w ≃L[𝕜] V (j w)) {ι κ : Type*} [Finite ι] [DecidableEq ι]
+    [DecidableEq κ] {f : ∀ b, (ι → 𝕜) →L[𝕜] V b} {f' : ∀ b, (κ → 𝕜) →L[𝕜] V b} {U : Set B}
+    (hU : IsOpen U) (hinv : ∀ b ∈ U, (f' b).IsInvertible)
+    (hfE : ∀ k, ContinuousOn (fun x ↦
+      (⟨x, (eE x).symm (f (i x) (Pi.single k 1))⟩ : TotalSpace Unit E.Fiber)) (i ⁻¹' U))
+    (hfF : ∀ k, ContinuousOn (fun w ↦
+      (⟨w, (eF w).symm (f (j w) (Pi.single k 1))⟩ : TotalSpace Unit F.Fiber)) (j ⁻¹' U))
+    (hfE' : ∀ k, ContinuousOn (fun x ↦
+      (⟨x, (eE x).symm (f' (i x) (Pi.single k 1))⟩ : TotalSpace Unit E.Fiber)) (i ⁻¹' U))
+    (hfF' : ∀ k, ContinuousOn (fun w ↦
+      (⟨w, (eF w).symm (f' (j w) (Pi.single k 1))⟩ : TotalSpace Unit F.Fiber)) (j ⁻¹' U)) :
+    ContinuousOn (fun b ↦ (f' b).inverse.comp (f b)) U := by
+  refine (hq.continuousOn_isOpen_iff hU).2 fun p hp ↦ ContinuousAt.continuousWithinAt ?_
+  rcases p with x | w
+  · exact IsOpenEmbedding.inl.continuousAt_iff.1 <|
+      continuousAt_inverse_comp_comp i.continuous eE hU hinv hfE hfE' hp
+  · exact IsOpenEmbedding.inr.continuousAt_iff.1 <|
+      continuousAt_inverse_comp_comp j.continuous eF hU hinv hfF hfF' hp
 
 variable {X : Type w} [TopologicalSpace X] {Y : Set X} {Y' : Set B}
 
