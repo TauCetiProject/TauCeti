@@ -18,20 +18,22 @@ import Mathlib.Analysis.Normed.Module.Convex
 /-!
 # Fréchet superdifferentials and subdifferentials
 
-For a real function `u` on a real normed space `V` and a point `x`, the *Fréchet
-superdifferential* `D⁺u(x)` is the set of continuous linear functionals `p` with
+For a real function `u` on a real seminormed space `V` and a point `x`, the *Fréchet
+superdifferential* `D⁺u(x)` is the set of continuous linear functionals `p` such that for
+every `ε > 0`, eventually near `x`,
 
-`u y ≤ u x + p (y - x) + o(‖y - x‖)` as `y → x`,
+`u y ≤ u x + p (y - x) + ε * ‖y - x‖`.
 
-that is, `limsup_{y → x, y ≠ x} (u y - u x - p (y - x)) / ‖y - x‖ ≤ 0`, and the *Fréchet
-subdifferential* `D⁻u(x)` is defined by the reverse inequality. Both are pointwise notions that
+The *Fréchet subdifferential* `D⁻u(x)` uses the reverse inequality with `-ε * ‖y - x‖` in
+place of `+ε * ‖y - x‖`. Both are pointwise notions that
 assume nothing about `u`. They are the one-sided derivatives in which the viscosity inequalities
 for first-order equations `F(x, u, Du) = 0` are written, and in which semiconcave functions are
 differentiated: by Crandall–Evans–Lions, `u` is a viscosity subsolution exactly when
 `F(x, u(x), p) ≤ 0` for every `p ∈ D⁺u(x)`.
 
-The defining condition is stated in the `ε`-form: for every `ε > 0`, eventually near `x`,
-`u y ≤ u x + p (y - x) + ε * ‖y - x‖`.
+When `V` is normed, the superdifferential condition is equivalent to
+`limsup_{y → x, y ≠ x} (u y - u x - p (y - x)) / ‖y - x‖ ≤ 0`.
+For the subdifferential the corresponding lower limit is nonnegative.
 
 ## Main definitions
 
@@ -69,14 +71,15 @@ The defining condition is stated in the `ε`-form: for every `ε > 0`, eventuall
   space, `innerSL ℝ p ∈ D⁻u(x)` exactly when `p` lies in `TauCeti.subdifferential` for the inner
   product pairing;
 * `ContinuousOn.subset_closure_setOf_nonempty_frechetSuperdifferential` — for `u` continuous on
-  an open subset `Ω` of a finite-dimensional space, the points of `Ω` where `D⁺u` is nonempty are
-  dense in `Ω`, and likewise for `D⁻u`;
+  an open subset `Ω` of a finite-dimensional normed space, the points of `Ω` where `D⁺u` is
+  nonempty are dense in `Ω`, and likewise for `D⁻u`;
 * `TauCeti.frechetSubdifferential_norm_zero` and `TauCeti.frechetSuperdifferential_norm_zero` —
-  for the norm at `0`, `D⁻` is the closed unit ball of the dual space and, on a nontrivial
-  space, `D⁺` is empty.
+  for the norm at `0` of a normed space, `D⁻` is the closed unit ball of the dual space and, if the
+  space is nontrivial, `D⁺` is empty.
 
-The characterization by test functions that are `C¹` on all of a finite-dimensional space, with a
-strict maximum and `φ x = u x`, is `TauCeti.mem_frechetSuperdifferential_iff_exists_contDiff` in
+The characterization by test functions that are `C¹` on all of a finite-dimensional normed space,
+with `φ x = u x` and a strict local maximum of `u - φ` at `x`, is given by
+`TauCeti.mem_frechetSuperdifferential_iff_exists_contDiff` in
 `TauCeti.Analysis.Calculus.FrechetSubdifferential.ContDiff`.
 
 ## References
@@ -96,7 +99,9 @@ open scoped Topology InnerProductSpace Pointwise
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+section Seminormed
+
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
   {u v φ : V → ℝ} {x : V} {p q : V →L[ℝ] ℝ}
 
 /-- The **Fréchet superdifferential** `D⁺u(x)` of `u : V → ℝ` at `x`: the continuous linear
@@ -470,6 +475,12 @@ theorem mem_frechetSubdifferential_iff_exists_isLocalMin :
   · dsimp only at hy ⊢
     linarith
 
+end Seminormed
+
+section Normed
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {u : V → ℝ}
+
 /-! ### Density -/
 
 /-- For `u` continuous on an open subset `Ω` of a finite-dimensional space, the points of `Ω` at
@@ -544,5 +555,7 @@ theorem frechetSuperdifferential_norm_zero [Nontrivial V] :
   eq_empty_of_forall_notMem fun p hp ↦ not_differentiableAt_norm_zero V <|
     differentiableAt_iff_nonempty_frechetSuperdifferential_and_nonempty_frechetSubdifferential.2
       ⟨⟨p, hp⟩, ⟨0, by simp⟩⟩
+
+end Normed
 
 end TauCeti

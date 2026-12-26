@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import TauCeti.Analysis.Calculus.Clarke.Basic
 public import TauCeti.Analysis.Convex.DirectionalDerivative
 import Mathlib.Analysis.Convex.Continuous
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
@@ -94,16 +95,16 @@ theorem TauCeti.mem_clarkeSubdiff_of_forall_hasLineDerivAt {f' : StrongDual ℝ 
 
 end TopologicalVectorSpace
 
-section Normed
+section Seminormed
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {x : E}
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {x : E}
   {f' : StrongDual ℝ E}
 
 /-- **A Fréchet derivative is a generalized gradient** (Clarke, Exercise 10.4, p. 196). No
 Lipschitz hypothesis is needed. -/
 theorem HasFDerivAt.mem_clarkeSubdiff (hf : HasFDerivAt f f' x) :
     f' ∈ TauCeti.clarkeSubdiff f x :=
-  TauCeti.mem_clarkeSubdiff_of_forall_hasLineDerivAt fun v ↦ hf.hasLineDerivAt v
+  TauCeti.mem_clarkeSubdiff_of_forall_hasLineDerivAt fun v ↦ hf.hasLineDerivAt' v
 
 /-- For `F` strictly differentiable at `x` with derivative `A`, the difference quotients
 `t⁻¹ • (F (y + t • v) - F y)` tend to `A v` as `y → x` and `t ↓ 0`. -/
@@ -162,6 +163,12 @@ theorem TauCeti.mem_clarkeSubdiff_of_hasFDerivAt_and_eq_of_hasStrictFDerivAt :
     (HasFDerivAt f f' x → f' ∈ TauCeti.clarkeSubdiff f x) ∧
       (HasStrictFDerivAt f f' x → TauCeti.clarkeSubdiff f x = {f'}) :=
   ⟨HasFDerivAt.mem_clarkeSubdiff, HasStrictFDerivAt.clarkeSubdiff_eq⟩
+
+end Seminormed
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {x : E}
 
 /-- **Clarke's derivative of a convex function** continuous at `x` is its one-sided directional
 derivative (Clarke, Theorem 10.8, p. 197). -/
