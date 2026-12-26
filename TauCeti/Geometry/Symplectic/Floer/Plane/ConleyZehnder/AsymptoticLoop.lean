@@ -463,7 +463,8 @@ theorem isFredholm_jetOperator_comp_subtypeL_and_index_eq_finrank_add_endSign_mu
         dysonSeriesLeft_neg_comp_neg_mul_of_periodic hSc hSp]
     obtain ⟨hF, hind⟩ := isFredholm_and_index_eq_finrank_add_positive hC hS'c
       (hSp.comp_neg.comp Neg.neg) hS'ω
-      ((hasEigenvalue_one_dysonSeriesLeft_neg_comp_neg_iff_of_periodic hSc hSp).not.2 hnd)
+      (by simpa [S'] using
+        (hasEigenvalue_dysonSeriesLeft_neg_comp_neg_iff_of_periodic hSc hSp 1).not.2 (by simpa))
       (tendstoUniformlyOn_positive_of_negative hSp hend) Ψ' hΨ' hΨ'f
     exact ⟨hF, by rw [hind, hCZ, endSign_negative, neg_one_mul]⟩
 

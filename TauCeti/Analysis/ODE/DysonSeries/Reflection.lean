@@ -18,9 +18,10 @@ return map `Γ∨ d` of the reflected path `s ↦ -p (-s)`, the coefficient of t
 `Γ' t = p t * Γ t` run backwards, is the inverse of the return map `Γ d`
 (`TauCeti.dysonSeriesLeft_neg_comp_neg_mul_dysonSeriesLeft_of_periodic`,
 `TauCeti.dysonSeriesLeft_mul_dysonSeriesLeft_neg_comp_neg_of_periodic`). So for a loop of bounded
-operators the two return maps have the same fixed vectors, and one has the eigenvalue `1` exactly
-when the other does (`TauCeti.hasEigenvalue_one_dysonSeriesLeft_neg_comp_neg_iff_of_periodic`):
-reversing a periodic linear equation preserves nondegeneracy.
+operators the eigenvalues of one return map are the inverses of the eigenvalues of the other
+(`TauCeti.hasEigenvalue_dysonSeriesLeft_neg_comp_neg_iff_of_periodic`). In particular one has the
+eigenvalue `1` exactly when the other does: reversing a periodic linear equation preserves
+nondegeneracy.
 -/
 
 public section
@@ -51,21 +52,23 @@ theorem dysonSeriesLeft_mul_dysonSeriesLeft_neg_comp_neg_of_periodic (hp : Conti
 end Algebra
 
 /-- For a path `M` of bounded operators of period `d`, the return map of the reflected path
-`s ↦ -M (-s)` has the eigenvalue `1` exactly when the return map of `M` does. -/
-theorem hasEigenvalue_one_dysonSeriesLeft_neg_comp_neg_iff_of_periodic {X : Type*}
+`s ↦ -M (-s)` has the eigenvalue `μ ≠ 0` exactly when the return map of `M` has the eigenvalue
+`μ⁻¹`. -/
+theorem hasEigenvalue_dysonSeriesLeft_neg_comp_neg_iff_of_periodic {X : Type*}
     [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {M : ℝ → X →L[ℝ] X} {d : ℝ}
-    (hM : Continuous M) (hper : Periodic M d) :
+    (hM : Continuous M) (hper : Periodic M d) (μ : ℝˣ) :
     Module.End.HasEigenvalue
-        ((dysonSeriesLeft (fun s ↦ -M (-s)) d : X →L[ℝ] X) : X →ₗ[ℝ] X) 1 ↔
-      Module.End.HasEigenvalue ((dysonSeriesLeft M d : X →L[ℝ] X) : X →ₗ[ℝ] X) 1 := by
-  -- The two return maps are inverse units, and `1` is its own inverse.
+        ((dysonSeriesLeft (fun s ↦ -M (-s)) d : X →L[ℝ] X) : X →ₗ[ℝ] X) μ ↔
+      Module.End.HasEigenvalue ((dysonSeriesLeft M d : X →L[ℝ] X) : X →ₗ[ℝ] X)
+        (μ⁻¹ : ℝˣ) := by
+  -- The two return maps are inverse units.
   let u : (X →L[ℝ] X)ˣ :=
     ⟨dysonSeriesLeft M d, dysonSeriesLeft (fun s ↦ -M (-s)) d,
       dysonSeriesLeft_mul_dysonSeriesLeft_neg_comp_neg_of_periodic hM hper,
       dysonSeriesLeft_neg_comp_neg_mul_dysonSeriesLeft_of_periodic hM hper⟩
-  simpa only [Units.coe_map_inv, Units.coe_map, u, Units.inv_mk, inv_one, Units.val_one,
+  simpa only [Units.coe_map_inv, Units.coe_map, u, Units.inv_mk,
     RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ContinuousLinearMap.toLinearMapRingHom_apply]
     using LinearMap.GeneralLinearGroup.hasEigenvalue_inv_iff
-      (Units.map (ContinuousLinearMap.toLinearMapRingHom (R₁ := ℝ) (M₁ := X)).toMonoidHom u) 1
+      (Units.map (ContinuousLinearMap.toLinearMapRingHom (R₁ := ℝ) (M₁ := X)).toMonoidHom u) μ
 
 end TauCeti
