@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.ElementaryGauge
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Matrix
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling.FunctionField
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Matrices of rational modifications on the projective line
@@ -85,12 +86,14 @@ theorem qSystemMatrix_modify
   let M := GeneralLinearGroup.map (functionFieldEquiv K).symm.toRingHom G
   have hM : LinearMap.toMatrix b c g.hom.hom.hom = M.val := by
     ext i j
+    simp only [M, GeneralLinearGroup.map_apply]
     apply (functionFieldEquiv K).injective
     exact (congrArg (fun N ↦ N i j) hG).trans
       ((functionFieldEquiv K).apply_symm_apply (G.val i j)).symm
   have hmap : GeneralLinearGroup.map (functionFieldEquiv K).toRingHom M = G := by
     apply Units.ext
     ext i j
+    simp only [M, GeneralLinearGroup.map_apply]
     exact (functionFieldEquiv K).apply_symm_apply (G.val i j)
   have hshift : GeneralLinearGroup.map (functionFieldEquiv K).toRingHom
       (GeneralLinearGroup.map (qShift K q).hom.functionFieldMap.hom M) =
@@ -98,6 +101,7 @@ theorem qSystemMatrix_modify
     rw [← hmap]
     apply Units.ext
     ext i j
+    simp only [GeneralLinearGroup.map_apply]
     exact functionFieldEquiv_qShift_functionFieldMap K q _
   unfold qSystemMatrix
   rw [systemMatrix_modify A g b c M hM, map_mul, map_mul, map_inv, hshift, hmap]
@@ -116,7 +120,8 @@ theorem qSystemMatrix_modify_eq_elementaryGaugeTransform {n : ℕ}
         algebraMap K (projectiveLine K).functionField a) ^ s else 1) • c i) :
     (A.modify g).qSystemMatrix c =
       RatFunc.elementaryGaugeTransform j q a s (A.qSystemMatrix b) := by
-  rw [RatFunc.elementaryGaugeTransform_eq_gauge_matrix, MatrixDifferenceSystem.gauge_matrix]
+  rw [RatFunc.elementaryGaugeTransform_eq_gauge_matrix, MatrixDifferenceSystem.gauge_matrix,
+    ← GeneralLinearGroup.map_eq_unitsMap]
   apply qSystemMatrix_modify
   let d (i : Fin n) := if i = j then
     (coordinateFunction K - algebraMap K (projectiveLine K).functionField a) ^ s else 1
