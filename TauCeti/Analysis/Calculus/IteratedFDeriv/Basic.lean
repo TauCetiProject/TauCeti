@@ -64,8 +64,10 @@ constant (`TauCeti.dist_iteratedFDeriv_add_const`). The iterated derivatives of 
 are the scalar multiples of the iterated derivatives, without differentiability assumptions
 (`TauCeti.iteratedFDeriv_fun_const_smul_apply`). The
 iterated derivatives of a constant `c` have norm at most `‖c‖`
-(`TauCeti.norm_iteratedFDeriv_const_le`), and those of positive order of the identity have norm at
-most one (`TauCeti.norm_iteratedFDeriv_id_le_one`), as have those of right translations
+(`TauCeti.norm_iteratedFDeriv_const_le`), as are those, at every order, of a function whose only
+values are `c` and `0` (`TauCeti.norm_iteratedFDeriv_le_of_forall_eq_or_eq_zero`), and those of
+positive order of the identity have norm at most one (`TauCeti.norm_iteratedFDeriv_id_le_one`), as
+have those of right translations
 (`TauCeti.norm_iteratedFDeriv_addRight_le`). The iterated derivatives of positive order of
 a continuous linear map `L` are constant (`ContinuousLinearMap.iteratedFDeriv_succ_eq`), so
 adding `L` to a differentiable function adds them to its derivatives of positive order
@@ -334,6 +336,38 @@ theorem norm_iteratedFDeriv_const_le (n : ℕ) (c : F) (x : E) :
   rcases n with _ | n
   · simp
   · simp [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero n)]
+
+/-- A function with no values other than `c` and `0` has all its derivatives bounded by any bound
+for `‖c‖`: wherever it is differentiable it is locally constant. -/
+theorem norm_iteratedFDeriv_le_of_forall_eq_or_eq_zero {g : E → F} {c : F} {C : ℝ}
+    (hg : ∀ x, g x = c ∨ g x = 0) (hc : ‖c‖ ≤ C) (n : ℕ) (x : E) :
+    ‖iteratedFDeriv 𝕜 n g x‖ ≤ C := by
+  have hderiv : fderiv 𝕜 g = 0 := by
+    funext x
+    by_cases hd : DifferentiableAt 𝕜 g x
+    · have hconst : g =ᶠ[𝓝 x] fun _ ↦ g x := by
+        rcases eq_or_ne c 0 with h0 | h0
+        · exact .of_forall fun y ↦ by
+            rcases hg y with hy | hy <;> rcases hg x with hx | hx <;> simp [hy, hx, h0]
+        rcases hg x with hx | hx
+        · filter_upwards [hd.continuousAt.eventually_ne (hx ▸ h0 : g x ≠ 0)] with y hy
+          rw [hx]
+          exact (hg y).resolve_right hy
+        · filter_upwards [hd.continuousAt.eventually_ne (hx ▸ h0.symm : g x ≠ c)] with y hy
+          rw [hx]
+          exact (hg y).resolve_left hy
+      rw [hconst.fderiv_eq, fderiv_const_apply, Pi.zero_apply]
+    · exact fderiv_zero_of_not_differentiableAt hd
+  cases n with
+  | zero =>
+    rw [norm_iteratedFDeriv_zero]
+    rcases hg x with hx | hx
+    · rwa [hx]
+    · rw [hx, norm_zero]
+      exact (norm_nonneg c).trans hc
+  | succ n =>
+    rw [← norm_iteratedFDeriv_fderiv, hderiv, iteratedFDeriv_zero, Pi.zero_apply, norm_zero]
+    exact (norm_nonneg c).trans hc
 
 /-- The iterated derivatives of positive order of the identity have norm at most one. -/
 theorem norm_iteratedFDeriv_id_le_one {n : ℕ} (hn : 1 ≤ n) (x : E) :
