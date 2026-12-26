@@ -42,6 +42,8 @@ a set of parts, or of `Fin n` to be compared with one another.
   product over the partitions of a finset of a function of the sizes of the parts depends only on
   the size of the finset. For finsets with equally many elements, `Finpartition.congr` applied to
   `Finset.equivOfCardEq` is an isomorphism of their partition lattices.
+* `Finset.sum_finpartition_prod_eq_sum_finpartition_fin`: a sum of block products over partitions
+  into `k` parts can be taken over the partitions of `Fin #s`.
 
 ## References
 
@@ -270,6 +272,17 @@ theorem _root_.Finset.prod_finpartition_eq_of_card_eq {M : Type*} [CommMonoid M]
       ∏ P : Finpartition t, φ (P.parts.val.map card) :=
   Fintype.prod_equiv (Finpartition.congr (equivOfCardEq h)).toEquiv _ _ fun P =>
     congrArg φ (map_card_parts_congr _ P).symm
+
+/-- Relabelling a finite set as `Fin #s` preserves the sum of block products over partitions
+with exactly `k` blocks, since each factor depends only on the size of its block. -/
+theorem _root_.Finset.sum_finpartition_prod_eq_sum_finpartition_fin {R : Type*} [CommSemiring R]
+    (s : Finset α) (c : ℕ → R) (k : ℕ) :
+    ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B =
+      ∑ P : Finpartition (univ : Finset (Fin #s)) with #P.parts = k, ∏ B ∈ P.parts, c #B := by
+  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
+    fun m => if m.card = k then (m.map c).prod else 0
+  simpa only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
+    ← prod_eq_multiset_prod, ← sum_filter] using h
 
 end Relabel
 
