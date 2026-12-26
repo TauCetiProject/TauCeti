@@ -45,6 +45,8 @@ map may lose injectivity or local invertibility, so no canonical smooth global i
   is a partial diffeomorphism with that open set as source.
 * `TauCeti.Manifold.IsNormalDomain.image_of_isLocalDiffeomorph`: transport of a normal domain along
   a local diffeomorphism and a tangent linear equivalence intertwining `exp`.
+* `TauCeti.Manifold.isNormalDomain_iff_leviCivitaConnection`: Riemannian normal domains are the
+  normal domains of the Levi-Civita connection on which every differential is invertible.
 * `TauCeti.Manifold.exists_isNormalDomain_ball`: balls of small enough radius are normal domains.
 * `TauCeti.Manifold.exists_pos_maximalGeodesic_eq_iff_of_not_sameRay`: radial geodesics in
   directions on no common ray meet for small nonnegative parameters only at zero parameters.
@@ -348,27 +350,55 @@ section
 
 variable [I.Boundaryless] [T2Space M]
 
+/-! ### Comparison with the normal domains of the Levi-Civita connection -/
+
+/-- **Riemannian normal domains** are the normal domains of the Levi-Civita connection on which the
+differential of the exponential map is everywhere invertible. -/
+theorem isNormalDomain_iff_leviCivitaConnection {p : M} {U : Set (TangentSpace I p)} :
+    IsNormalDomain I M p U ↔ (leviCivitaConnection I M).IsNormalDomain p U ∧
+      ∀ v ∈ U, ((leviCivitaConnection I M).mfderivExp p v).IsInvertible := by
+  let L := tangentSpaceCastModel I p
+  have hL (v : TangentSpace I p) :
+      IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, E) ∞ L v := by
+    simpa only [ContinuousLinearEquiv.coe_toDiffeomorph] using L.toDiffeomorph.isLocalDiffeomorph v
+  have hLsymm (e : E) :
+      IsLocalDiffeomorphAt 𝓘(ℝ, E) 𝓘(ℝ, TangentSpace I p) ∞ L.symm e := by
+    simpa only [ContinuousLinearEquiv.coe_toDiffeomorph] using
+      L.symm.toDiffeomorph.isLocalDiffeomorph e
+  constructor
+  · intro h
+    have hinv (v : TangentSpace I p) (hv : v ∈ U) :
+        ((leviCivitaConnection I M).mfderivExp p v).IsInvertible := by
+      refine (leviCivitaConnection I M).isInvertible_mfderivExp_of_isLocalDiffeomorphAt
+        (n := ∞) (by simp) ?_
+      rw [exp_leviCivitaConnection_comp_tangentSpaceCastModel_symm]
+      exact IsLocalDiffeomorphAt.comp (hf := hLsymm (L v))
+        (hg := by simpa only [L, ContinuousLinearEquiv.symm_apply_apply] using
+          h.isLocalDiffeomorphOn ⟨v, hv⟩)
+    exact ⟨CovariantDerivative.isNormalDomain_of_isInvertible_mfderivExp h.isOpen h.zero_mem
+      h.starConvex (h.subset_expDomain.trans_eq (expDomain_eq_expDomain_leviCivitaConnection p))
+      (riemannianExp_eq_exp_leviCivitaConnection (I := I) (M := M) p ▸ h.injOn) hinv, hinv⟩
+  · rintro ⟨h, hinv⟩
+    refine ⟨h.isOpen, h.zero_mem, h.starConvex, h.subset_expDomain.trans_eq
+      (expDomain_eq_expDomain_leviCivitaConnection p).symm,
+      riemannianExp_eq_exp_leviCivitaConnection (I := I) (M := M) p ▸ h.injOn, fun v ↦ ?_⟩
+    have hloc := (leviCivitaConnection I M).isLocalDiffeomorphAt_exp (n := ⊤) le_top
+      (h.subset_expDomain v.property) (hinv v v.property)
+    rw [exp_leviCivitaConnection_comp_tangentSpaceCastModel_symm] at hloc
+    have hcomp := IsLocalDiffeomorphAt.comp (hf := hL v) (hg := hloc)
+    rwa [comp_assoc, L.symm_comp_self, comp_id] at hcomp
+
 /-! ### Existence of normal balls -/
 
 /-- **Normal balls exist.**  There is a positive radius such that the ball of that radius around
 the origin of `T_p M` is a normal domain at `p`; its image is a normal neighbourhood of `p`. -/
 theorem exists_isNormalDomain_ball (p : M) :
     ∃ r : ℝ, 0 < r ∧ IsNormalDomain I M p (Metric.ball 0 r) := by
-  have hd := isLocalDiffeomorphAt_riemannianExp_zero (I := I) p
-  -- On the target of the local inverse at the origin, the exponential map is injective.
-  have hinj : InjOn (riemannianExp I M p) hd.localInverse.target := fun v hv w hw hvw => by
-    rw [← hd.localInverse_left_inv hv, ← hd.localInverse_left_inv hw, hvw]
-  have hnhds : {v : TangentSpace I p |
-        IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) I ∞ (riemannianExp I M p) v} ∩
-      (hd.localInverse.target ∩ expDomain I M p) ∈ 𝓝 (0 : TangentSpace I p) :=
-    Filter.inter_mem hd.eventually
-      (Filter.inter_mem (hd.localInverse.open_target.mem_nhds hd.localInverse_mem_target)
-        ((isOpen_expDomain (I := I) p).mem_nhds (zero_mem_expDomain p)))
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hnhds
-  exact ⟨r, hr, Metric.isOpen_ball, Metric.mem_ball_self hr,
-    (convex_ball (0 : TangentSpace I p) r).starConvex (Metric.mem_ball_self hr),
-    fun v hv => (hball hv).2.2, hinj.mono fun v hv => (hball hv).2.1,
-    fun v => (hball v.property).1⟩
+  obtain ⟨U, -, hU, hinv⟩ :=
+    (leviCivitaConnection I M).exists_isNormalDomain_subset (p := p) Filter.univ_mem
+  have h := isNormalDomain_iff_leviCivitaConnection.2 ⟨hU, hinv⟩
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 h.isOpen 0 h.zero_mem
+  exact ⟨r, hr, h.ball hball hr⟩
 
 /-- **Radial geodesics in different directions separate.** If the tangent vectors `v` and
 `w` at `p` do not lie on a common ray, the radial geodesics from `p` with these initial

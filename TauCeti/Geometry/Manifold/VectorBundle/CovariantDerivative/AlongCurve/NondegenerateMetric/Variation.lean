@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.NondegenerateMetric.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Surface
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Variation
 
 /-!
 # Transverse derivatives of a nondegenerate metric along a variation
@@ -19,8 +19,9 @@ derivative formulas, valid where the family is `C²`:
 * `∂/∂s g(∂_t F, ∂_t F) = 2 g(D_t ∂_s F, ∂_t F)`, for a torsion-free `∇`;
 * `d/dt g(V, γ') = g(D_t V, γ') + g(V, D_t γ')` for the variation field `V` of `γ = F 0`.
 
-They are the pointwise content of the Gauss lemma for the exponential map of `∇` and of the first
-variation of the energy `½ ∫ g(γ', γ')`.
+They are the special cases for `g` of the formulas for a bilinear pairing in
+`AlongCurve/Variation.lean`, and the pointwise content of the Gauss lemma for the exponential map
+of `∇` and of the first variation of the energy `½ ∫ g(γ', γ')`.
 
 ## Main results
 
@@ -62,17 +63,12 @@ theorem IsLeviCivitaConnection.hasDerivAt_apply_curveVelocity_self
     (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (s, t)) :
     HasDerivAt (fun q ↦ g (F q t) (curveVelocity I (F q) t) (curveVelocity I (F q) t))
       (2 * g (F s t) (alongCurve cov (F s) (fun r ↦ curveVelocity I (fun q ↦ F q r) s) t)
-        (curveVelocity I (F s) t)) s := by
+        (curveVelocity I (F s) t)) s :=
   have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
-  have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
-  have hcoord := hF.differentiableAt_sectionCoord_curveVelocity_snd (f := F)
-    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (F s t))
-  have hcurve : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun q ↦ F q t) s :=
-    (hF.comp s (contMDiff_iff_contDiff.mpr (contDiff_prodMk_left (n := 2) t)).contMDiffAt)
-      |>.mdifferentiableAt two_ne_zero
-  have hprod := h.isMetricCompatible.hasDerivAt_apply_alongCurve hcurve hcoord hcoord
-  rwa [← alongCurve_curveVelocity_comm cov h.isTorsionFree (f := F) (u := s) (v := t)
-    (hF.of_le (by simp)), g.apply_comm (F s t) (curveVelocity I (F s) t), ← two_mul] at hprod
+  CovariantDerivative.hasDerivAt_apply_curveVelocity_self
+    (fun _ _ hY hZ ↦ g.mdifferentiableAt_apply (by simp) hY hZ)
+    (fun _ _ hY hZ v ↦ h.isMetricCompatible.mvfderiv_eq hY hZ v)
+    (g.apply_comm (F s t)) h.isTorsionFree hF
 
 /-- **The product rule for the variation field against the velocity.** Where the family `F` is `C²`
 at `(0, t)`, the derivative at `t` of `g(V, γ')` along the central curve `γ = F 0` is
@@ -83,17 +79,11 @@ theorem IsMetricCompatible.hasDerivAt_apply_variationField_curveVelocity
     (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t)) :
     HasDerivAt (fun r ↦ g (F 0 r) (variationField I F r) (curveVelocity I (F 0) r))
       (g (F 0 t) (alongCurve cov (F 0) (variationField I F) t) (curveVelocity I (F 0) t) +
-        g (F 0 t) (variationField I F t) (acceleration cov (F 0) t)) t := by
+        g (F 0 t) (variationField I F t) (acceleration cov (F 0) t)) t :=
   have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
-  have hcoord := hF.differentiableAt_sectionCoord_curveVelocity_fst (f := F)
-    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (F 0 t))
-  have hγt : ContMDiffAt 𝓘(ℝ, ℝ) I 2 (F 0) t :=
-    hF.comp t (contMDiff_iff_contDiff.mpr (contDiff_prodMk_right (n := 2) (0 : ℝ))).contMDiffAt
-  obtain ⟨u, hu, hγu⟩ := (contMDiffAt_iff_contMDiffOn_nhds (by simp)).mp hγt
-  have hγcoord := differentiableAt_sectionCoord_curveVelocity (I := I) (E := E) (γ := F 0)
-    (hγu.mono interior_subset) isOpen_interior (mem_interior_iff_mem_nhds.mpr hu)
-  rw [variationField_def, acceleration_def]
-  exact h.hasDerivAt_apply_alongCurve (hγt.mdifferentiableAt two_ne_zero) hcoord hγcoord
+  CovariantDerivative.hasDerivAt_apply_variationField_curveVelocity
+    (fun _ _ hY hZ ↦ g.mdifferentiableAt_apply (by simp) hY hZ)
+    (fun _ _ hY hZ v ↦ h.mvfderiv_eq hY hZ v) hF
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
 

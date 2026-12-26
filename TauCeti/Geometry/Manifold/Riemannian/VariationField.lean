@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Surface
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Variation
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
@@ -25,10 +24,12 @@ In a Riemannian manifold with its Levi-Civita connection, this file records poin
 formulas valid at every parameter where the family is `C²`. These give the transverse derivative
 of the squared speed of the curves `F s` in the ambient or a bundled metric, and the product rule
 for `⟪V, γ'⟫` along `γ`.  They are the pointwise content of the first variation of energy
-(`TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Basic`).  The versions for a nondegenerate
-metric of any signature, from which the Gauss lemma is proved, are in
-`AlongCurve/NondegenerateMetric/Variation.lean`, in the directory
-`TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative`.
+(`TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Basic`).
+
+Both formulas are special cases of those for a bilinear pairing of tangent vectors, in
+`AlongCurve/Variation.lean`.  The versions for a nondegenerate metric of any signature, from which
+the Gauss lemma is proved, are in `AlongCurve/NondegenerateMetric/Variation.lean`.  Both files are
+in the directory `TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative`.
 
 ## Main results
 
@@ -76,22 +77,15 @@ theorem hasDerivAt_norm_sq_curveVelocity {s t : ℝ}
     HasDerivAt (fun q ↦ ‖curveVelocity I (F q) t‖ ^ 2)
       (2 * inner ℝ (alongCurve (leviCivitaConnection I M) (F s)
         (fun x ↦ curveVelocity I (fun q ↦ F q x) s) t) (curveVelocity I (F s) t)) s := by
-  have : IsManifold I (minSmoothness ℝ 2) M := by
-    rw [minSmoothness_of_isRCLikeNormedField]
-    infer_instance
-  have hbase : F s t ∈ (trivializationAt E (TangentSpace I) (F s t)).baseSet :=
-    FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (F s t)
-  have hPcoord := hf.differentiableAt_sectionCoord_curveVelocity_snd (f := F) hbase
-  have hcurve : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun q ↦ F q t) s :=
-    (hf.comp s (contMDiff_iff_contDiff.mpr (contDiff_prodMk_left (n := 2) t)).contMDiffAt)
-      |>.mdifferentiableAt two_ne_zero
-  have hprod := (isMetricCompatible_leviCivitaConnection (I := I) (M := M))
-    |>.hasDerivAt_inner_alongCurve hcurve hPcoord hPcoord
-  have hswap := alongCurve_curveVelocity_comm (leviCivitaConnection I M)
-    ((isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero I))
-    (f := F) (u := s) (v := t) (hf.of_le (by simp))
-  rw [← hswap, real_inner_comm (curveVelocity I (F s) t), ← two_mul, real_inner_comm] at hprod
-  exact hprod.congr_of_eventuallyEq
+  have hself := CovariantDerivative.hasDerivAt_apply_curveVelocity_self
+    (cov := leviCivitaConnection I M) (b := fun x ↦ innerSL ℝ (E := TangentSpace I x))
+    (fun _ _ hY hZ ↦ MDifferentiableAt.inner_bundle (IB := I) (F := E)
+      (E := fun x : M ↦ TangentSpace I x) (b := id) hY hZ)
+    (fun _ _ hY hZ v ↦ (isMetricCompatible_leviCivitaConnection (I := I) (M := M))
+      |>.mvfderiv_inner_eq (fun _ ↦ v) hY hZ)
+    (fun v w ↦ real_inner_comm w v)
+    ((isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero I)) hf
+  exact hself.congr_of_eventuallyEq
     (Eventually.of_forall fun q ↦ (real_inner_self_eq_norm_sq _).symm)
 
 omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -122,18 +116,13 @@ theorem hasDerivAt_inner_variationField_curveVelocity {t : ℝ}
       (inner ℝ (alongCurve (leviCivitaConnection I M) (F 0) (variationField I F) t)
           (curveVelocity I (F 0) t) +
         inner ℝ (variationField I F t)
-          (acceleration (leviCivitaConnection I M) (F 0) t)) t := by
-  have hbase : F 0 t ∈ (trivializationAt E (TangentSpace I) (F 0 t)).baseSet :=
-    FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (F 0 t)
-  have hVcoord := hf.differentiableAt_sectionCoord_curveVelocity_fst (f := F) hbase
-  have hγt : ContMDiffAt 𝓘(ℝ, ℝ) I 2 (F 0) t :=
-    hf.comp t (contMDiff_iff_contDiff.mpr (contDiff_prodMk_right (n := 2) (0 : ℝ))).contMDiffAt
-  obtain ⟨u, hu, hγu⟩ := (contMDiffAt_iff_contMDiffOn_nhds (by simp)).mp hγt
-  have hγcoord := differentiableAt_sectionCoord_curveVelocity (I := I) (E := E) (γ := F 0)
-    (hγu.mono interior_subset) isOpen_interior (mem_interior_iff_mem_nhds.mpr hu)
-  rw [variationField_def, acceleration_def]
-  exact (isMetricCompatible_leviCivitaConnection (I := I) (M := M))
-    |>.hasDerivAt_inner_alongCurve (hγt.mdifferentiableAt two_ne_zero) hVcoord hγcoord
+          (acceleration (leviCivitaConnection I M) (F 0) t)) t :=
+  CovariantDerivative.hasDerivAt_apply_variationField_curveVelocity
+    (cov := leviCivitaConnection I M) (b := fun x ↦ innerSL ℝ (E := TangentSpace I x))
+    (fun _ _ hY hZ ↦ MDifferentiableAt.inner_bundle (IB := I) (F := E)
+      (E := fun x : M ↦ TangentSpace I x) (b := id) hY hZ)
+    (fun _ _ hY hZ v ↦ (isMetricCompatible_leviCivitaConnection (I := I) (M := M))
+      |>.mvfderiv_inner_eq (fun _ ↦ v) hY hZ) hf
 
 end TauCeti.Manifold
 
