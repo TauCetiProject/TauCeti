@@ -19,7 +19,7 @@ file recovers the atoms from averages over the observation window `[0, T]` as `T
 * `TauCeti.IsInnerStationary.tendsto_average_exp_smul`: for `E` complete, the modulated averages
   `T⁻¹ ∫₀ᵀ exp (-2πiνt) X t dt` converge in norm. Their limit is the image, under the spectral
   isometry, of the indicator of `{ν}` in `L²(μ)`, and its squared norm is `μ({ν})`
-  (`TauCeti.IsInnerStationary.norm_spectralIsometry_indicatorConstLp_singleton_sq`).
+  (`TauCeti.IsInnerStationary.norm_spectralIsometry_indicatorConstLp_sq`).
 * `TauCeti.IsInnerStationary.tendsto_average_exp_mul_autocov`: the averages of
   `exp (-2πiνt) C(t)`, with `C` the autocovariance, converge to `μ({ν})`.
 * `TauCeti.IsInnerStationary.tendsto_periodogram_div`: the periodogram at `ν`, divided by `T`,
@@ -92,20 +92,10 @@ end Seminormed
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
   {X : ℝ → E}
 
-/-- The image under the spectral isometry of the indicator of `{ν}` has squared norm the spectral
-mass of `{ν}`. By `TauCeti.IsInnerStationary.tendsto_average_exp_smul` it is the limit of the
-averages of the family modulated by `exp (-2πiνt)`. -/
-theorem norm_spectralIsometry_indicatorConstLp_singleton_sq (hX : IsInnerStationary ℂ X)
-    (hc : ContinuousAt X 0) (ν : ℝ) :
-    ‖hX.spectralIsometry hc (indicatorConstLp 2 (measurableSet_singleton ν)
-      (measure_ne_top _ _) 1)‖ ^ 2 = (spectralMeasure X).real {ν} := by
-  rw [LinearIsometry.norm_map, norm_indicatorConstLp two_ne_zero ENNReal.ofNat_ne_top,
-    norm_one, one_mul, ENNReal.toReal_ofNat, ← Real.sqrt_eq_rpow, sq_sqrt measureReal_nonneg]
-
 /-- **Mean-square convergence of modulated averages.** The averages
 `T⁻¹ ∫₀ᵀ exp (-2πiνt) X t dt` converge in norm, as `T → ∞`, to the image of the indicator of `{ν}`
 under the spectral isometry. The squared norm of the limit is the spectral mass of `{ν}`
-(`TauCeti.IsInnerStationary.norm_spectralIsometry_indicatorConstLp_singleton_sq`). -/
+(`TauCeti.IsInnerStationary.norm_spectralIsometry_indicatorConstLp_sq`). -/
 theorem tendsto_average_exp_smul (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0) (ν : ℝ) :
     Tendsto (fun T : ℝ ↦ T⁻¹ • ∫ t in (0 : ℝ)..T, cexp (-(2 * π * ν * t * I)) • X t) atTop
       (𝓝 (hX.spectralIsometry hc (indicatorConstLp 2 (measurableSet_singleton ν)
@@ -151,7 +141,8 @@ theorem tendsto_average_exp_smul_zero_iff (hX : IsInnerStationary ℂ X) (hc : C
     (ν : ℝ) :
     Tendsto (fun T : ℝ ↦ T⁻¹ • ∫ t in (0 : ℝ)..T, cexp (-(2 * π * ν * t * I)) • X t) atTop
       (𝓝 0) ↔ spectralMeasure X {ν} = 0 := by
-  rw [← measureReal_eq_zero_iff, ← hX.norm_spectralIsometry_indicatorConstLp_singleton_sq hc,
+  rw [← measureReal_eq_zero_iff,
+    ← hX.norm_spectralIsometry_indicatorConstLp_sq hc (measurableSet_singleton ν),
     sq_eq_zero_iff, norm_eq_zero]
   have h := hX.tendsto_average_exp_smul hc ν
   exact ⟨tendsto_nhds_unique h, fun h0 ↦ h0 ▸ h⟩
@@ -168,7 +159,7 @@ theorem tendsto_average_zero_iff (hX : IsInnerStationary ℂ X) (hc : Continuous
 by the observation time `T` converges to the spectral mass of `{ν}` as `T → ∞`. -/
 theorem tendsto_periodogram_div (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0) (ν : ℝ) :
     Tendsto (fun T : ℝ ↦ periodogram X T ν / T) atTop (𝓝 ((spectralMeasure X).real {ν})) := by
-  rw [← hX.norm_spectralIsometry_indicatorConstLp_singleton_sq hc]
+  rw [← hX.norm_spectralIsometry_indicatorConstLp_sq hc (measurableSet_singleton ν)]
   refine ((hX.tendsto_average_exp_smul hc ν).norm.pow 2).congr fun T ↦ ?_
   rw [periodogram_def, norm_smul, mul_pow, norm_inv, Real.norm_eq_abs, inv_pow, sq_abs]
   ring

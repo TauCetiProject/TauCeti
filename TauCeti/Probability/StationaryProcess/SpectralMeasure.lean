@@ -64,6 +64,8 @@ measure `Z` and the stochastic integrals `∫ g dZ` of the classical spectral re
   family.
 * `TauCeti.IsInnerStationary.eq_spectralIsometry`: it is the only linear isometry with these
   values.
+* `TauCeti.IsInnerStationary.norm_spectralIsometry_indicatorConstLp_sq`: the image of the indicator
+  of a measurable set `s` has squared norm `μ(s)`.
 
 ## References
 
@@ -308,6 +310,16 @@ theorem IsInnerStationary.range_spectralIsometry (hX : IsInnerStationary ℂ X)
     funext (hX.spectralIsometry_expLp hc)
   rw [(hX.spectralIsometry hc).range_eq_topologicalClosure_span_comp
     (Measure.span_expLp_two_pi_mul_closure_eq_top (spectralMeasure X)), hUe]
+
+/-- The image under the spectral isometry of the indicator of a measurable set `s` has squared norm
+the spectral mass of `s`. In the classical notation it is the value `Z(s)` of the orthogonal random
+measure, and this is `‖Z(s)‖² = μ(s)`. -/
+theorem IsInnerStationary.norm_spectralIsometry_indicatorConstLp_sq (hX : IsInnerStationary ℂ X)
+    (hc : ContinuousAt X 0) {s : Set ℝ} (hs : MeasurableSet s) :
+    ‖hX.spectralIsometry hc (indicatorConstLp 2 hs (measure_ne_top _ _) 1)‖ ^ 2 =
+      (spectralMeasure X).real s := by
+  rw [LinearIsometry.norm_map, norm_indicatorConstLp two_ne_zero ENNReal.ofNat_ne_top,
+    norm_one, one_mul, ENNReal.toReal_ofNat, ← Real.sqrt_eq_rpow, Real.sq_sqrt measureReal_nonneg]
 
 end Isometry
 
