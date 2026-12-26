@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Moebius
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # The Koebe square-root step
@@ -68,7 +69,9 @@ open Complex Set Metric Topology
 
 /-- The scalar unit-disc Möbius factor `z ↦ (z - c) / (1 - conj c * z)`, as a function of its
 centre `c`. This is a private abbreviation for the expression that `Conformal/Moebius.lean` states
-its lemmas about; it keeps the Koebe construction, which juggles four of these factors, readable. -/
+its lemmas about; it keeps the Koebe construction, which juggles four of these factors, readable.
+The private lemmas that follow restate those lemmas for `moebius`; only they and evaluations at
+explicit points unfold it. -/
 private noncomputable def moebius (c z : ℂ) : ℂ := (z - c) / (1 - (starRingEnd ℂ) c * z)
 
 private theorem moebius_neg_moebius {c z : ℂ} (hc : ‖c‖ < 1) (hz : z ∈ ball (0 : ℂ) 1) :
@@ -79,17 +82,18 @@ private theorem moebius_moebius_neg {c z : ℂ} (hc : ‖c‖ < 1) (hz : z ∈ b
     moebius c (moebius (-c) z) = z := by
   simpa using moebius_neg_moebius (c := -c) (by rwa [norm_neg]) hz
 
-private theorem moebius_mem_ball {c z : ℂ} (hc : ‖c‖ < 1) (hz : z ∈ ball (0 : ℂ) 1) :
-    moebius c z ∈ ball (0 : ℂ) 1 :=
-  mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one hc hz
+private theorem mapsTo_moebius {c : ℂ} (hc : ‖c‖ < 1) :
+    MapsTo (moebius c) (ball 0 1) (ball 0 1) :=
+  mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one hc
 
-/-- A complex number lies in the unit disc if and only if its square does. -/
-private theorem sq_mem_ball_iff {w : ℂ} : w ^ 2 ∈ ball (0 : ℂ) 1 ↔ w ∈ ball (0 : ℂ) 1 := by
-  rw [mem_ball_zero_iff, mem_ball_zero_iff, norm_pow,
-    pow_lt_one_iff_of_nonneg (norm_nonneg w) two_ne_zero]
+private theorem differentiableOn_moebius {c : ℂ} (hc : ‖c‖ < 1) :
+    DifferentiableOn ℂ (moebius c) (ball 0 1) :=
+  differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one hc
 
-private theorem norm_sq_lt_one {b : ℂ} (hb : ‖b‖ < 1) : ‖b ^ 2‖ < 1 :=
-  mem_ball_zero_iff.mp (sq_mem_ball_iff.mpr (mem_ball_zero_iff.mpr hb))
+private theorem hasDerivAt_moebius {c z : ℂ} (hz : 1 - (starRingEnd ℂ) c * z ≠ 0) :
+    HasDerivAt (moebius c)
+      ((1 - (starRingEnd ℂ) c * c) / (1 - (starRingEnd ℂ) c * z) ^ 2) z :=
+  hasDerivAt_unitDiscMoebiusFormula c z hz
 
 /-- **The Koebe map** with parameter `b`: the disc automorphism taking `0` to `b`, followed by
 squaring, followed by the disc automorphism taking `b ^ 2` to `0`. For `‖b‖ < 1` it is a holomorphic
@@ -107,19 +111,30 @@ theorem koebeMap_apply (b w : ℂ) :
 theorem koebeMap_zero (b : ℂ) : koebeMap b 0 = 0 := by
   simp [koebeMap, moebius]
 
+/-- The Koebe map as a composition of functions. -/
+private theorem koebeMap_eq_comp (b : ℂ) :
+    koebeMap b = moebius (b ^ 2) ∘ fun w => moebius (-b) w ^ 2 := by
+  ext w
+  rw [koebeMap, Function.comp_apply]
+
+/-- The inner factor `w ↦ moebius (-b) w ^ 2` of the Koebe map takes the unit disc into itself. -/
+private theorem mapsTo_moebius_neg_sq {b : ℂ} (hb : ‖b‖ < 1) :
+    MapsTo (fun w => moebius (-b) w ^ 2) (ball 0 1) (ball 0 1) := fun _ hw =>
+  mem_ball_zero_iff.mpr <| norm_pow_lt_one
+    (mem_ball_zero_iff.mp (mapsTo_moebius (by rwa [norm_neg]) hw)) two_ne_zero
+
 /-- The Koebe map takes the unit disc into itself. -/
 theorem mapsTo_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
-    MapsTo (koebeMap b) (ball 0 1) (ball 0 1) := fun _ hw =>
-  moebius_mem_ball (norm_sq_lt_one hb)
-    (sq_mem_ball_iff.mpr (moebius_mem_ball (by rwa [norm_neg]) hw))
+    MapsTo (koebeMap b) (ball 0 1) (ball 0 1) := by
+  rw [koebeMap_eq_comp]
+  exact (mapsTo_moebius (norm_pow_lt_one hb two_ne_zero)).comp (mapsTo_moebius_neg_sq hb)
 
 /-- The Koebe map is holomorphic on the unit disc. -/
 theorem differentiableOn_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
     DifferentiableOn ℂ (koebeMap b) (ball 0 1) := by
-  have hnb : ‖-b‖ < 1 := by rwa [norm_neg]
-  exact (differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one (norm_sq_lt_one hb)).comp
-    ((differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one hnb).pow 2)
-    fun _ hw => sq_mem_ball_iff.mpr (moebius_mem_ball hnb hw)
+  rw [koebeMap_eq_comp]
+  exact (differentiableOn_moebius (norm_pow_lt_one hb two_ne_zero)).comp
+    ((differentiableOn_moebius (by rwa [norm_neg])).fun_pow 2) (mapsTo_moebius_neg_sq hb)
 
 /-- The derivative of the Koebe map at the origin is `2 * b / (1 + ‖b‖ ^ 2)`. For `‖b‖ = 1` the map
 is constant near the origin and this fails. -/
@@ -137,11 +152,11 @@ theorem hasDerivAt_koebeMap_zero {b : ℂ} (hb : ‖b‖ ≠ 1) :
     positivity
   have h₃ : 1 - (‖b‖ : ℂ) ^ 4 = (1 - (‖b‖ : ℂ) ^ 2) * (1 + (‖b‖ : ℂ) ^ 2) := by ring
   have h₀ : moebius (-b) 0 = b := by simp [moebius]
-  have hin := hasDerivAt_unitDiscMoebiusFormula (-b) 0 (by simp)
-  have hout := hasDerivAt_unitDiscMoebiusFormula (b ^ 2) (moebius (-b) 0 ^ 2)
+  have hin := hasDerivAt_moebius (c := -b) (z := 0) (by simp)
+  have hout := hasDerivAt_moebius (c := b ^ 2) (z := moebius (-b) 0 ^ 2)
     (by rw [h₀, hsq, h₃]; exact mul_ne_zero h₁ h₂)
+  rw [koebeMap_eq_comp]
   refine (hout.comp 0 (hin.fun_pow 2)).congr_deriv ?_
-  change _ * (_ * moebius (-b) 0 ^ (2 - 1) * _) = _
   rw [h₀, hsq, h₃, map_neg, neg_mul_neg, hconj]
   field_simp
   simp
@@ -164,33 +179,30 @@ theorem exists_lift_koebeMap {W : Set ℂ} (hW : HasHolomorphicSquareRoots W) {b
     (hzw : koebeMap b z = f w) :
     ∃ g : ℂ → ℂ, DifferentiableOn ℂ g W ∧ MapsTo g W (ball 0 1) ∧
       EqOn (koebeMap b ∘ g) f W ∧ g w = z := by
-  have hnb : ‖-b‖ < 1 := by rwa [norm_neg]
-  have hb2 : ‖b ^ 2‖ < 1 := norm_sq_lt_one hb
+  have hb2 : ‖b ^ 2‖ < 1 := norm_pow_lt_one hb two_ne_zero
   have hnb2 : ‖-b ^ 2‖ < 1 := by rwa [norm_neg]
   -- The Möbius factor of `f` centred at the branch value has a holomorphic square root `h`.
   obtain ⟨h, hhd, hhsq⟩ := hW.exists_differentiableOn_sq_eq
-    ((differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one hnb2).comp hf hfm) (by
+    ((differentiableOn_moebius hnb2).comp hf hfm) (by
       rintro ⟨x, hx, hx0⟩
-      have h0 : moebius (-b ^ 2) (f x) = 0 := hx0
       refine hfb x hx ?_
-      rw [← moebius_neg_moebius hnb2 (hfm hx), h0]
+      rw [← moebius_neg_moebius hnb2 (hfm hx), ← Function.comp_apply (f := moebius (-b ^ 2)), hx0]
       simp [moebius])
   -- One of the two square roots takes the value `moebius (-b) z` at `w`.
   obtain ⟨k, hkd, hksq, hkw⟩ : ∃ k : ℂ → ℂ, DifferentiableOn ℂ k W ∧
       (∀ x ∈ W, k x ^ 2 = moebius (-b ^ 2) (f x)) ∧ k w = moebius (-b) z := by
     have hroot : h w ^ 2 = moebius (-b) z ^ 2 := by
       refine (hhsq hw).trans ?_
-      rw [Function.comp_apply, ← hzw]
-      exact moebius_neg_moebius hb2 (sq_mem_ball_iff.mpr (moebius_mem_ball hnb hz))
+      rw [Function.comp_apply, ← hzw, koebeMap,
+        moebius_neg_moebius hb2 (mapsTo_moebius_neg_sq hb hz)]
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp hroot with hh | hh
     · exact ⟨h, hhd, fun x hx => hhsq hx, hh⟩
     · exact ⟨-h, hhd.neg, fun x hx => (neg_sq _).trans (hhsq hx), by simp [hh]⟩
   have hkm : MapsTo k W (ball 0 1) := fun x hx => by
-    rw [← sq_mem_ball_iff, hksq x hx]
-    exact moebius_mem_ball hnb2 (hfm hx)
+    rw [mem_ball_zero_iff, ← norm_pow_lt_one_iff two_ne_zero, hksq x hx, ← mem_ball_zero_iff]
+    exact mapsTo_moebius hnb2 (hfm hx)
   refine ⟨fun x => moebius b (k x),
-    (differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one hb).comp hkd hkm,
-    fun x hx => moebius_mem_ball hb (hkm hx), fun x hx => ?_, ?_⟩
+    (differentiableOn_moebius hb).comp hkd hkm, (mapsTo_moebius hb).comp hkm, fun x hx => ?_, ?_⟩
   · rw [Function.comp_apply, koebeMap, moebius_neg_moebius hb (hkm hx), hksq x hx,
       moebius_moebius_neg hb2 (hfm hx)]
   · simp only [hkw, moebius_moebius_neg hb hz]
@@ -210,13 +222,13 @@ theorem exists_isPointedDiscInjectionOn_one_lt_norm_deriv {U : Set ℂ} (hUo : I
   obtain ⟨b, hb2⟩ := IsAlgClosed.exists_pow_nat_eq (-a) two_pos
   obtain rfl : a = -b ^ 2 := by rw [hb2, neg_neg]
   have hb : ‖b‖ < 1 := by
-    rw [← mem_ball_zero_iff, ← sq_mem_ball_iff]
+    rw [← norm_pow_lt_one_iff two_ne_zero]
     simpa using haU
   -- The improved map is the lift of the identity through that Koebe map fixing the origin.
   obtain ⟨f, hfd, hfm, hGf, hf0⟩ := exists_lift_koebeMap hUs hb differentiableOn_id hUd
     (fun x hx hxb => haU' (mem_of_eq_of_mem hxb.symm hx)) hU₀ (mem_ball_self one_pos)
     (koebeMap_zero b)
-  replace hGf : LeftInvOn (koebeMap b) f U := hGf
+  replace hGf : LeftInvOn (koebeMap b) f U := fun x hx => by simpa using hGf hx
   refine ⟨f, ⟨hfd, hfm, hGf.injOn, hf0⟩, ?_⟩
   -- The Koebe map contracts at the origin and inverts `f`, so `f` expands there.
   have hmul := hGf.deriv_mul_deriv_eq_one (hUo.mem_nhds hU₀)

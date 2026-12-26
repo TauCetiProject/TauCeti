@@ -8,14 +8,17 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Covering.Basic
+public import TauCeti.Analysis.Complex.Conformal.Koebe
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Calculus.Deriv.Inverse
-import TauCeti.Analysis.Complex.Conformal.ExtremalFamily
+import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
+import TauCeti.Analysis.Convex.SimplyConnected
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Topology.Covering.LocalSection
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -30,15 +33,16 @@ covering map `U → Ω` (`TauCeti.IsHolomorphicCoverOn.isCoveringMap`); it need 
 
 Stating the lifting property for whole discs, instead of small unspecified neighbourhoods, makes the
 notion stable under composition and under restriction of the target with no topological hypotheses.
-By Montel's theorem applied to the lifts, it is also stable under locally uniform limits.
+By Montel's theorem applied to the lifts, a nonconstant locally uniform limit on the unit disc of
+holomorphic covers whose sources contain the disc and shrink to it is again a holomorphic cover.
 
 ## Main declarations
 
 * `TauCeti.IsHolomorphicCoverOn p U Ω`: `p` is a holomorphic cover of `Ω` by `U`.
 * `TauCeti.IsHolomorphicCoverOn.of_leftInvOn`: a biholomorphic map is a holomorphic cover.
 * `TauCeti.IsHolomorphicCoverOn.comp`: holomorphic covers compose.
-* `TauCeti.IsHolomorphicCoverOn.restrict`: a holomorphic cover of `Ω` restricts to one of any
-  subset of `Ω`.
+* `TauCeti.IsHolomorphicCoverOn.restrictPreimage`: a holomorphic cover of `Ω` restricts to one
+  of any subset of `Ω`.
 * `TauCeti.IsHolomorphicCoverOn.exists_section`: holomorphic sections over discs.
 * `TauCeti.IsHolomorphicCoverOn.isOpen_source`: the source of a holomorphic cover of an open set is
   open.
@@ -49,8 +53,10 @@ By Montel's theorem applied to the lifts, it is also stable under locally unifor
 * `TauCeti.IsHolomorphicCoverOn.isCoveringMap`: a holomorphic cover of an open set is a covering
   map.
 * `TauCeti.IsHolomorphicCoverOn.of_tendstoLocallyUniformlyOn`: a nonconstant locally uniform limit
-  on the unit disc of holomorphic covers whose sources shrink to the unit disc is a holomorphic
-  cover.
+  on the unit disc of holomorphic covers whose sources contain the unit disc and shrink to it is a
+  holomorphic cover.
+* `TauCeti.isHolomorphicCoverOn_koebeMap`: the Koebe map is a holomorphic cover of the unit disc
+  minus its branch value.
 
 ## References
 
@@ -105,14 +111,13 @@ theorem comp (hp : IsHolomorphicCoverOn p U Ω) (hq : IsHolomorphicCoverOn q V U
 
 /-- **Restriction of the target.** A holomorphic cover of `Ω` restricts, over a subset `Ω'` of `Ω`,
 to a holomorphic cover of `Ω'`. -/
-theorem restrict (hp : IsHolomorphicCoverOn p U Ω) (hΩ' : Ω' ⊆ Ω) :
+theorem restrictPreimage (hp : IsHolomorphicCoverOn p U Ω) (hΩ' : Ω' ⊆ Ω) :
     IsHolomorphicCoverOn p (U ∩ p ⁻¹' Ω') Ω' := by
   refine ⟨hp.differentiableOn.mono inter_subset_left, fun _ hz => hz.2, ?_⟩
   intro c r f hf hfΩ w z hw hz hpz
   obtain ⟨g, hg, hgU, hpg, hgw⟩ := hp.exists_lift hf (hfΩ.mono_right hΩ') hw hz.1 hpz
   refine ⟨g, hg, fun x hx => ⟨hgU hx, ?_⟩, hpg, hgw⟩
-  change (p ∘ g) x ∈ Ω'
-  rw [hpg hx]
+  rw [mem_preimage, ← Function.comp_apply (f := p), hpg hx]
   exact hfΩ hx
 
 /-- A holomorphic cover has, over a disc contained in its target, a holomorphic section through
@@ -120,8 +125,10 @@ every point lying over that disc. -/
 theorem exists_section (hp : IsHolomorphicCoverOn p U Ω) {c : ℂ} {r : ℝ} (hΩ : ball c r ⊆ Ω)
     {z : ℂ} (hz : z ∈ U) (hpz : p z ∈ ball c r) :
     ∃ g : ℂ → ℂ, DifferentiableOn ℂ g (ball c r) ∧ MapsTo g (ball c r) U ∧
-      LeftInvOn p g (ball c r) ∧ g (p z) = z :=
-  hp.exists_lift differentiableOn_id hΩ hpz hz rfl
+      LeftInvOn p g (ball c r) ∧ g (p z) = z := by
+  obtain ⟨g, hg, hgU, hpg, hgz⟩ :=
+    hp.exists_lift differentiableOn_id ((mapsTo_id _).mono_right hΩ) hpz hz (id_eq _).symm
+  exact ⟨g, hg, hgU, fun x hx => by simpa using hpg hx, hgz⟩
 
 /-- The source of a holomorphic cover is a neighbourhood of each of its points lying over an
 interior point of the target: it contains the image of a holomorphic section over a disc, which is
@@ -243,11 +250,8 @@ private theorem exists_tendsto_fibre {F : ℂ → ℂ} {q : ℕ → ℂ → ℂ}
       obtain ⟨g, hg, hgV, hqg, hgz⟩ := (hq n).exists_section hsub (hz₀ n) (mem_ball_self hr2)
       refine ⟨g (F z₀), fun _ => ⟨hgV hn, hqg hn, ?_⟩⟩
       have hmaps : MapsTo g (ball (q n z₀) (r / 2)) (closedBall (g (q n z₀)) (2 * M)) :=
-        fun x hx => by
-          have h₁ := mem_closedBall_zero_iff.mp (hVM n (hgV hx))
-          have h₂ := mem_closedBall_zero_iff.mp (hVM n (hz₀ n))
-          rw [hgz, mem_closedBall, dist_eq_norm]
-          linarith [norm_sub_le (g x) z₀]
+        mapsTo_closedBall_of_forall_norm_le
+          (fun x hx => mem_closedBall_zero_iff.mp (hVM n (hgV hx))) (mem_ball_self hr2)
       simpa only [hgz] using dist_le_div_mul_dist_of_mapsTo_ball hg hmaps hn
     · exact ⟨z₀, fun h => absurd h hn⟩
   choose u hu using hex
@@ -297,7 +301,7 @@ theorem of_tendstoLocallyUniformlyOn {F : ℂ → ℂ} {q : ℕ → ℂ → ℂ}
   have hGw : G w = z₀ := tendsto_nhds_unique (hgG.tendsto_at hw)
     ((hu.comp hφN).congr fun n => (hgw (φ n)).symm)
   have hGball : MapsTo G (ball c r) (ball 0 1) :=
-    mapsTo_ball_of_forall_norm_le_one isOpen_ball (convex_ball c r).isPreconnected hG
+    mapsTo_ball_of_forall_norm_le (convex_ball c r).isPreconnected isOpen_ball hG
       (fun x hx => le_of_tendsto_of_tendsto' (hgG.tendsto_at hx).norm (hρ.comp hφN)
         fun n => mem_closedBall_zero_iff.mp (hVρ _ (hgV _ hx))) hw (hGw ▸ hz₀)
   refine ⟨G, hG, hGball, fun x hx => ?_, hGw⟩
@@ -312,5 +316,19 @@ theorem of_tendstoLocallyUniformlyOn {F : ℂ → ℂ} {q : ℕ → ℂ → ℂ}
   exact tendsto_nhds_unique hqG (tendsto_const_nhds.congr fun n => (hqg (φ n) hx).symm)
 
 end IsHolomorphicCoverOn
+
+/-- The Koebe map is a holomorphic cover of the unit disc minus its branch value. -/
+theorem isHolomorphicCoverOn_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
+    IsHolomorphicCoverOn (koebeMap b) (ball 0 1 ∩ koebeMap b ⁻¹' {-b ^ 2}ᶜ)
+      (ball 0 1 \ {-b ^ 2}) where
+  differentiableOn := (differentiableOn_koebeMap hb).mono inter_subset_left
+  mapsTo _ hz := ⟨mapsTo_koebeMap hb hz.1, hz.2⟩
+  exists_lift c r f hf hfm w z hw hz hzw := by
+    obtain ⟨g, hg, hgm, he, hgw⟩ := exists_lift_koebeMap
+      (((convex_ball c r).isSimplyConnected ⟨w, hw⟩).hasHolomorphicSquareRoots isOpen_ball) hb hf
+      (fun x hx => (hfm hx).1) (fun x hx => (hfm hx).2) hw hz.1 hzw
+    refine ⟨g, hg, fun x hx => ⟨hgm hx, ?_⟩, he, hgw⟩
+    rw [mem_preimage, ← Function.comp_apply (f := koebeMap b), he hx]
+    exact (hfm hx).2
 
 end TauCeti

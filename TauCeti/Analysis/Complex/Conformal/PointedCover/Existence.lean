@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Conformal.HolomorphicCover
-public import TauCeti.Analysis.Complex.Conformal.Koebe
 public import TauCeti.Analysis.Complex.Conformal.PointedCover.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Complex.Conformal.Koebe
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.Convex.SimplyConnected
@@ -110,20 +110,6 @@ theorem ofIsHolomorphicCoverOn_toFun {p : ℂ → ℂ} (hp : IsHolomorphicCoverO
 
 end PointedCover
 
-/-- The Koebe map is a holomorphic cover of the unit disc minus its branch value. -/
-theorem isHolomorphicCoverOn_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
-    IsHolomorphicCoverOn (koebeMap b) (ball 0 1 ∩ koebeMap b ⁻¹' {-b ^ 2}ᶜ)
-      (ball 0 1 \ {-b ^ 2}) where
-  differentiableOn := (differentiableOn_koebeMap hb).mono inter_subset_left
-  mapsTo _ hz := ⟨mapsTo_koebeMap hb hz.1, hz.2⟩
-  exists_lift c r f hf hfm w z hw hz hzw := by
-    obtain ⟨g, hg, hgm, he, hgw⟩ := exists_lift_koebeMap
-      (((convex_ball c r).isSimplyConnected ⟨w, hw⟩).hasHolomorphicSquareRoots isOpen_ball) hb hf
-      (fun x hx => (hfm hx).1) (fun x hx => (hfm hx).2) hw hz.1 hzw
-    refine ⟨g, hg, fun x hx => ⟨hgm hx, ?_⟩, he, hgw⟩
-    rw [mem_preimage, show koebeMap b (g x) = f x from he hx]
-    exact (hfm hx).2
-
 /-- A *stage* of the construction: a holomorphic cover of `Ω` by a subset of the unit disc
 containing the origin, which is sent to `a`. -/
 private structure IsStage (p : ℂ → ℂ) (U Ω : Set ℂ) (a : ℂ) : Prop where
@@ -145,7 +131,7 @@ private theorem IsStage.exists_norm_deriv_eq {p : ℂ → ℂ} {U : Set ℂ} (h 
       ball 0 1 ∩ koebeMap b ⁻¹' U := by
     ext x
     exact ⟨fun hx => ⟨hx.1.1, hx.2⟩, fun hx => ⟨⟨hx.1, (hUb hx.2).2⟩, hx.2⟩⟩
-  have hc := (isHolomorphicCoverOn_koebeMap hb).restrict hUb
+  have hc := (isHolomorphicCoverOn_koebeMap hb).restrictPreimage hUb
   rw [hV] at hc
   refine ⟨p ∘ koebeMap b, ball 0 1 ∩ koebeMap b ⁻¹' U, ⟨h.cover.comp hc,
     inter_subset_left, ⟨h₀, by simpa using h.zero_mem⟩, by simpa using h.map_zero⟩, ?_⟩
@@ -253,15 +239,17 @@ private theorem IsStage.exists_isHolomorphicCoverOn_ball {p₀ : ℂ → ℂ} {U
   · simp only [hq0]
     exact tendsto_const_nhds
 
-/-- **Universal covers of bounded plane sets.** Every point `a` of a bounded open plane set `Ω` is
-the image of the origin under a holomorphic cover of `Ω` by the unit disc. -/
+/-- **Disc covers of bounded open plane sets.** Every point `a` of a bounded open plane set `Ω` is
+the image of the origin under a holomorphic cover of `Ω` by the unit disc. The set `Ω` need not be
+connected; the cover is surjective (`TauCeti.IsHolomorphicCoverOn.surjOn`), and so a universal cover
+of `Ω`, only when `Ω` is connected. -/
 theorem exists_isHolomorphicCoverOn_ball (hΩ : IsOpen Ω) (hΩb : IsBounded Ω) (ha : a ∈ Ω) :
     ∃ p : ℂ → ℂ, IsHolomorphicCoverOn p (ball 0 1) Ω ∧ p 0 = a := by
   obtain ⟨M, hM, hΩM⟩ := hΩb.subset_ball_lt 0 a
   -- Start from the affine map of the unit disc onto a disc about `a` containing `Ω`.
   let F := PointedCover.ofBall a hM
   exact IsStage.exists_isHolomorphicCoverOn_ball
-    ⟨F.isHolomorphicCoverOn.restrict hΩM, inter_subset_left, ⟨mem_ball_self one_pos,
+    ⟨F.isHolomorphicCoverOn.restrictPreimage hΩM, inter_subset_left, ⟨mem_ball_self one_pos,
       by simpa using ha⟩, F.map_zero⟩ hΩ hΩb
 
 namespace PointedCover
@@ -280,7 +268,7 @@ every connected open subset of it, at every base point. -/
 theorem nonempty_of_subset {Ω₀ : Set ℂ} {a₀ : ℂ} (F : PointedCover Ω₀ a₀) (hΩ₀ : Ω ⊆ Ω₀)
     (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω) (ha : a ∈ Ω) : Nonempty (PointedCover Ω a) := by
   obtain ⟨z, hz, rfl⟩ := F.surjOn (hΩ₀ ha)
-  exact nonempty_of_isHolomorphicCoverOn (F.isHolomorphicCoverOn.restrict hΩ₀)
+  exact nonempty_of_isHolomorphicCoverOn (F.isHolomorphicCoverOn.restrictPreimage hΩ₀)
     (isBounded_ball.subset inter_subset_left) hΩ hΩc ⟨hz, ha⟩
 
 /-- **Uniformization of bounded plane domains.** A bounded connected open plane set has a pointed

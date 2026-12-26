@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.DiscInjection
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
-import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Topology.Order.IsLUB
 
@@ -48,8 +48,6 @@ defining property:
 
 * `TauCeti.IsPointedDiscInjectionOn` — membership in the competing family.
 * `TauCeti.exists_isPointedDiscInjectionOn` — the family is nonempty.
-* `TauCeti.mapsTo_ball_of_forall_norm_le_one` — a holomorphic map bounded by `1`, with a value in
-  the open unit disc, maps into the open unit disc.
 * `TauCeti.exists_isMaxOn_norm_deriv` — the extremal problem has a solution, given one competitor.
 * `TauCeti.exists_isMaxOn_norm_deriv_of_hasHolomorphicSquareRoots` — the form used by the Riemann
   mapping theorem, where holomorphic square roots supply that competitor.
@@ -132,20 +130,6 @@ private theorem deriv_eq_zero_of_forall_eq (hΩo : IsOpen Ω) {v z : ℂ} (hz : 
   have hev : g =ᶠ[𝓝 z] fun _ => v := eventually_nhds_iff.mpr ⟨Ω, h, hΩo, hz⟩
   rw [hev.deriv_eq, deriv_const]
 
-/-- A holomorphic map bounded by `1` on a preconnected open set, with a value in the open unit disc,
-maps into the **open** unit disc. A boundary value would be an interior maximum of `‖g‖`, and the
-maximum modulus principle would then force `‖g‖` to be constantly `1`. -/
-theorem mapsTo_ball_of_forall_norm_le_one (hΩo : IsOpen Ω) (hconn : IsPreconnected Ω)
-    (hgd : DifferentiableOn ℂ g Ω) (hle : ∀ z ∈ Ω, ‖g z‖ ≤ 1) (hz₀ : z₀ ∈ Ω)
-    (hg₀ : g z₀ ∈ ball (0 : ℂ) 1) : MapsTo g Ω (ball (0 : ℂ) 1) := by
-  intro z hz
-  rw [mem_ball_zero_iff] at hg₀ ⊢
-  refine (hle z hz).lt_of_ne fun heq => ?_
-  have hmax : IsMaxOn (norm ∘ g) Ω z := fun w hw => by
-    simpa [Function.comp_def, heq] using hle w hw
-  have hconst := Complex.norm_eqOn_of_isPreconnected_of_isMaxOn hconn hΩo hgd hz hmax hz₀
-  exact hg₀.ne (hconst.trans heq)
-
 /-- A locally uniform limit attains the limit of the derivative norms: differentiation preserves
 local uniform convergence, so `‖deriv g z₀‖` is the limit of the sequence `u` the family was
 chosen to approach. -/
@@ -175,7 +159,7 @@ private theorem isPointedDiscInjectionOn_of_tendstoLocallyUniformlyOn (hΩo : Is
       tendsto_const_nhds
   have hle : ∀ z ∈ Ω, ‖g z‖ ≤ 1 := fun z hz =>
     le_of_tendsto (hconv.tendsto_at hz).norm (hF.mono fun _ hn => hn.norm_le_one hz)
-  refine ⟨hgd, mapsTo_ball_of_forall_norm_le_one hΩo hconn hgd hle hz₀ (by simp [hg₀]),
+  refine ⟨hgd, Complex.mapsTo_ball_of_forall_norm_le hconn hΩo hgd hle hz₀ (by simp [hg₀]),
     ?_, hg₀⟩
   rcases hurwitz_injOn hΩo hconn (hF.mono fun _ hn => hn.differentiableOn) hconv
     (hF.mono fun _ hn => hn.injOn).frequently with hinj | ⟨v, hv⟩
