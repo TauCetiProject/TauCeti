@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import TauCeti.Probability.LatticeFieldTheory.Correlation
 public import TauCeti.Probability.LatticeFieldTheory.FreeField
 public import TauCeti.Probability.LatticeFieldTheory.RescaledField
 public import TauCeti.Probability.RandomField.TestFunction
@@ -13,7 +14,6 @@ public import TauCeti.Probability.RandomField.TestFunction
 import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 import Mathlib.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.Portmanteau
-import TauCeti.Probability.LatticeFieldTheory.Correlation
 
 /-!
 # Reachable random fields
@@ -35,10 +35,10 @@ weakly first as `k → ∞` (infinite volume) and then as `n → ∞` (continuum
   `b_n ≤ -(d J_n)`, these two conditions hold automatically: `ReachabilityScheme.ofIsAdmissible` and
   `ReachabilityScheme.ofGaussian`.
 * `ReachabilityScheme.fieldLaw`: the joint law of finitely many rescaled fields at a stage.
-* `ReachabilityScheme.HasLimitLaw S f ν`: the double limit of the laws along the finite family `f`
-  is `ν`. The limit is unique (`HasLimitLaw.unique`), and is compatible with continuous maps
-  (`HasLimitLaw.map`), closed conditions (`HasLimitLaw.ae_mem_of_isClosed`) and lower bounds of
-  integrals (`HasLimitLaw.lintegral_le_liminf_liminf`).
+* `ReachabilityScheme.HasLimitLaw S f ν`: the double limit of the laws along the family `f` is `ν`,
+  for a finite or countable family. The limit is unique (`HasLimitLaw.unique`), and is compatible
+  with continuous maps (`HasLimitLaw.map`), closed conditions (`HasLimitLaw.ae_mem_of_isClosed`) and
+  lower bounds of integrals (`HasLimitLaw.lintegral_le_liminf_liminf`).
 * `ReachabilityScheme.Converges`: every finite family of test functions has a double limit.
 * `ReachabilityScheme.HasLimitField S T P`: `T` is a linear random field over `P` whose
   finite-dimensional laws are the double limits of `S`.
@@ -140,7 +140,7 @@ def ofIsAdmissible (ρ : ℕ → Measure ℝ) (J L : ℕ → ℝ) (R : ℕ → �
 /-- For the Gaussian single-site measures `γ_b` with `b n < 0` and `b n ≤ -(d J n)`, stability and
 the square integrability of the spins are automatic. -/
 @[expose, simps ρ J L R]
-def ofGaussian [NeZero d] (b J L : ℕ → ℝ) (R : ℕ → ℕ → ℕ) (hC : ∀ n, phi4Measure 0 (b n) ∈ C)
+def ofGaussian (b J L : ℕ → ℝ) (R : ℕ → ℕ → ℕ) (hC : ∀ n, phi4Measure 0 (b n) ∈ C)
     (hb : ∀ n, b n < 0) (hJ : ∀ n, 0 ≤ J n) (hbJ : ∀ n, b n ≤ -(d * J n))
     (hL : ∀ n, 1 ≤ L n) (hL' : Tendsto L atTop atTop) (hR : ∀ n k, L n ≤ R n k)
     (hR' : ∀ n, Tendsto (R n) atTop atTop) : ReachabilityScheme d C where
@@ -158,11 +158,10 @@ def ofGaussian [NeZero d] (b J L : ℕ → ℝ) (R : ℕ → ℕ → ℕ) (hC : 
   isProbabilityMeasure_boxGibbs n _ :=
     have := isProbabilityMeasure_phi4Measure_iff.mpr (.inr ⟨rfl, hb n⟩)
     isProbabilityMeasure_finiteVolumeGibbs
-      (partitionFunction_smul_nearestNeighborCoupling_ne_top (hJ n) (hb n) (hbJ n) _)
-  integrable_sq n _ x := (memLp_apply_finiteVolumeGibbs
-    (fun y ↦ memLp_eval_gibbsMeasure_phi4Measure_zero_left (hb n)
-      (partitionFunction_smul_nearestNeighborCoupling_ne_top (hJ n) (hb n) (hbJ n) _) y
-        ENNReal.ofNat_ne_top) x).integrable_sq
+      (partitionFunction_smul_nearestNeighborCoupling_ne_top (hJ n) (hbJ n) _)
+  integrable_sq _ _ x := (memLp_apply_finiteVolumeGibbs
+    (fun y ↦ memLp_eval_gibbsMeasure_phi4Measure_zero_left _ _ y ENNReal.ofNat_ne_top)
+      x).integrable_sq
 
 /-! ### The Gibbs measures and the rescaled fields -/
 
@@ -253,11 +252,11 @@ theorem ae_fieldLaw_iff {p : (ι → ℝ) → Prop} (hp : MeasurableSet {v | p v
 
 section HasLimitLaw
 
-variable [Finite ι] [Finite κ] {f} {ν ν' : ProbabilityMeasure (ι → ℝ)}
+variable [Countable ι] [Countable κ] {f} {ν ν' : ProbabilityMeasure (ι → ℝ)}
 
 variable (f ν) in
-/-- The probability measure `ν` is the double limit of a reachability scheme along the finite family
-`f` of test functions: for each `n` the joint laws of the rescaled fields `(T_{f i})_i` at the
+/-- The probability measure `ν` is the double limit of a reachability scheme along the family `f` of
+test functions, which is finite in the applications: for each `n` the joint laws of the rescaled fields `(T_{f i})_i` at the
 stages `(n, k)` converge weakly as `k → ∞`, and their limits converge weakly to `ν` as `n → ∞`. -/
 def HasLimitLaw : Prop :=
   ∃ νs : ℕ → ProbabilityMeasure (ι → ℝ),
@@ -290,7 +289,7 @@ theorem hasLimitLaw_mono_iff (h : C ⊆ C') : (S.mono h).HasLimitLaw f ν ↔ S.
 
 namespace HasLimitLaw
 
-/-- The double limit of a scheme along a finite family of test functions is unique. -/
+/-- The double limit of a scheme along a family of test functions is unique. -/
 theorem unique (h : S.HasLimitLaw f ν) (h' : S.HasLimitLaw f ν') : ν = ν' := by
   obtain ⟨νs, h1, h2⟩ := h
   obtain ⟨νs', h1', h2'⟩ := h'

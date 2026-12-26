@@ -43,7 +43,7 @@ matrix is `μ² - Δ` with `Δ` the Dirichlet Laplacian of the box: these are th
   covariance `(2 |b| I - J⁰)⁻¹`, and `integral_mul_gibbsMeasure_phi4Measure_zero_left` is its
   two-point function. That the mean is zero, for every `b` and `J`, is the case `ρ = γ_b` of
   `TauCeti.LatticeFieldTheory.integral_eval_gibbsMeasure`.
-* `memLp_eval_gibbsMeasure_phi4Measure_zero_left`: the spins of a stable Gaussian lattice field have
+* `memLp_eval_gibbsMeasure_phi4Measure_zero_left`: the spins of a Gaussian lattice field have
   moments of all orders.
 
 ## References
@@ -177,10 +177,18 @@ theorem integral_mul_gibbsMeasure_phi4Measure_zero_left (hb : b < 0) {J : Sym2 V
   · exact (EuclideanSpace.proj (𝕜 := ℝ) x).comp_memLp' IsGaussian.memLp_two_id
   · exact (EuclideanSpace.proj (𝕜 := ℝ) y).comp_memLp' IsGaussian.memLp_two_id
 
-/-- The spins of a stable Gaussian lattice field have moments of all orders. -/
-theorem memLp_eval_gibbsMeasure_phi4Measure_zero_left (hb : b < 0) {J : Sym2 V → ℝ}
-    (hZ : partitionFunction J (phi4Measure 0 b) ≠ ∞) (x : V) {p : ℝ≥0∞} (hp : p ≠ ∞) :
-    MemLp (fun φ : V → ℝ ↦ φ x) p (gibbsMeasure J (phi4Measure 0 b)) := by
+/-- The spins of a Gaussian lattice field have moments of all orders. This needs no stability: for an
+unstable coupling, and for `b ≥ 0`, the Gibbs measure is zero. -/
+theorem memLp_eval_gibbsMeasure_phi4Measure_zero_left (b : ℝ) (J : Sym2 V → ℝ) (x : V) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : MemLp (fun φ : V → ℝ ↦ φ x) p (gibbsMeasure J (phi4Measure 0 b)) := by
+  by_cases hZ : partitionFunction J (phi4Measure 0 b) = ∞
+  · simp [gibbsMeasure_of_partitionFunction_eq_top hZ]
+  rcases le_or_gt 0 b with hb | hb
+  · have : Measure.pi (fun _ : V ↦ phi4Measure 0 b) = 0 := by
+      rw [phi4Measure_eq_zero_iff.mpr (.inr ⟨rfl, hb⟩), ← Measure.measure_univ_eq_zero,
+        Measure.pi_univ]
+      exact prod_eq_zero (mem_univ x) (by simp)
+    simp [gibbsMeasure_def, this]
   have hJ := (partitionFunction_phi4Measure_zero_left_ne_top_iff hb).mp hZ
   rw [gibbsMeasure_phi4Measure_zero_left hb hJ]
   refine (memLp_map_measure_iff (g := fun φ : V → ℝ ↦ φ x)

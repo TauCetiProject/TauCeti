@@ -179,7 +179,6 @@ theorem finiteVolumeGibbs_map_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) (ρ 
     (finiteVolumeGibbs J ρ Λ).map (fun ω ↦ ω ∘ e) =
       finiteVolumeGibbs (J ∘ Sym2.map e) ρ (Λ.map e.symm.toEmbedding) := by
   let e' : Λ.map e.symm.toEmbedding ≃ Λ := e.subtypeEquiv fun x ↦ by simp
-  have he' (x) : ((e' x : Λ) : V) = e x := rfl
   have hJ : (J ∘ Sym2.map e) ∘ Sym2.map ((↑) : Λ.map e.symm.toEmbedding → W) =
       (J ∘ Sym2.map ((↑) : Λ → V)) ∘ Sym2.map e' := by
     funext z
