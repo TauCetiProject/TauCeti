@@ -20,6 +20,9 @@ Let `p : E ⟶ B` be a Serre fibration, `C ⊆ B` a relative CW complex with ske
 of the cohomological Serre spectral sequence of `p` has `E₁^{0,q} = Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`, the
 fibre cohomology over the `0`-cells, and nothing arrives there, so the second page there is the
 kernel of the first differential `d₁ : E₁^{0,q} ⟶ E₁^{1,q}`.
+The identification at the first page is the case `n = 0` of
+`TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair` in
+`TauCeti.AlgebraicTopology.Cohomology.Fibration.SkeletonPair`.
 
 This file identifies that kernel through path transport. A `1`-cell `j` is a path
 `TauCeti.cellPath` from `χⱼ(-1)` to `χⱼ(1)` in the `0`-skeleton, along which the fibre
@@ -50,7 +53,8 @@ is not made. This is the cohomological counterpart of
 ## The argument
 
 The first differential is the connecting map of the triple `(p⁻¹(X¹), p⁻¹(X⁰), p⁻¹(X⁻¹))`
-(`TauCeti.filteredSpaceCohomologySpectralSequence_first_page_d_eq`), which factors through the
+(see `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_inv_comp_d`).
+It factors through the
 connecting map of the pair `(p⁻¹(X¹), p⁻¹(X⁰))`
 (`TauCeti.TopTriple.singularCohomologyδ_eq_singularCohomologyπ_comp`). The cohomology of
 `(p⁻¹(X¹), p⁻¹(X⁰))` is the product, over the `1`-cells `j`, of that of the pullback `(Pⱼ, ∂Pⱼ)` of
@@ -73,8 +77,6 @@ restrictions from `Pⱼ` to these fibres differ by the transport `τⱼ`, so tha
   `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M) ⟶ ∏ⱼ Hq(p⁻¹(χⱼ(1)); M)`, `x ↦ (x|χⱼ(1) - τⱼ (x|χⱼ(-1)))ⱼ`.
 * `TauCeti.TopCat.comp_oneCellCohomologyTransportDifference_eq_zero_iff`: a morphism is killed by
   it exactly when its restrictions to the end fibres of every `1`-cell agree through `τⱼ`.
-* `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair`:
-  `E₁^{0,q} ≅ Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`.
 * `TauCeti.TopCat.kernel_ι_oneCellCohomologyTransportDifference_comp_singularCohomologyδ`: its
   kernel is killed by the first differential, the connecting map of the triple
   `(p⁻¹(X¹), p⁻¹(X⁰), p⁻¹(X⁻¹))`.
