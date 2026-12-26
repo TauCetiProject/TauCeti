@@ -38,8 +38,10 @@ and this polynomial is the minimal polynomial of `y` over `K(x)`.
 
 * `TauCeti.IsHermitianCoordinates.transcendental_y`: `y` is transcendental over `K`.
 * `TauCeti.IsHermitianCoordinates.isFunctionField`: `F / K` is an algebraic function field.
-* `TauCeti.IsHermitianCoordinates.mul_ord_y_eq`: `q · ord_P y = (q + 1) · ord_P x` at every pole
-  `P` of `x`.
+* `TauCeti.IsHermitianCoordinates.mul_ord_y_eq_of_ord_y_neg` and
+  `TauCeti.IsHermitianCoordinates.mul_ord_y_eq`: `q · ord_P y = (q + 1) · ord_P x` at every pole
+  `P` of `y`, and in particular at every pole `P` of `x`.
+* `TauCeti.IsHermitianCoordinates.ord_y_nonneg_of_ord_x_nonneg`: `y` is regular wherever `x` is.
 * `TauCeti.IsHermitianCoordinates.finrank_adjoin_x`: `[F : K(x)] = q`.
 * `TauCeti.IsHermitianCoordinates.minpoly_adjoin_x`: the minimal polynomial of `y` over `K(x)` is
   `T ^ q + T - x ^ (q + 1)`.
@@ -148,23 +150,10 @@ theorem isFunctionField : IsFunctionField K F :=
   have := h.finiteDimensional_adjoin_x
   h.transcendental_x.isFunctionField_adjoin.finite_extension
 
-/-- At a pole `P` of `x`, the function `y` has a pole as well, and
+/-- At a pole `P` of `y`, the term `y ^ q` dominates `y`, so
 `q · ord_P y = (q + 1) · ord_P x`. -/
-theorem mul_ord_y_eq (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0) :
+theorem mul_ord_y_eq_of_ord_y_neg (hq : 1 < q) {P : Place K F} (hy : P.ord y < 0) :
     (q : ℤ) * P.ord y = (q + 1) * P.ord x := by
-  have hrhs : P.ord (y ^ q + y) = (q + 1) * P.ord x := by
-    rw [h.equation, P.ord_pow]
-    push_cast
-    ring
-  -- `y` is not regular at `P`, since `y ^ q + y` has a pole there.
-  have hy : P.ord y < 0 := by
-    by_contra hy
-    have hmem : y ^ q + y ∈ P.integers := by
-      have hy' : y ∈ P.integers := P.mem_integers_iff_ord_nonneg.mpr (not_lt.mp hy)
-      exact add_mem (pow_mem hy' q) hy'
-    have := P.mem_integers_iff_ord_nonneg.mp hmem
-    rw [hrhs] at this
-    nlinarith
   have hy0 : y ≠ 0 := by
     rintro rfl
     simp at hy
@@ -172,8 +161,30 @@ theorem mul_ord_y_eq (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0) :
     rw [P.ord_pow]
     have : (1 : ℤ) < q := by exact_mod_cast hq
     nlinarith
-  rw [← hrhs, P.ord_add_eq_min_of_ord_ne (pow_ne_zero q hy0) hy0 hlt.ne, min_eq_left hlt.le,
-    P.ord_pow]
+  have hsum := P.ord_add_eq_min_of_ord_ne (pow_ne_zero q hy0) hy0 hlt.ne
+  rw [min_eq_left hlt.le, h.equation, P.ord_pow, P.ord_pow] at hsum
+  push_cast at hsum
+  linarith
+
+/-- At a pole `P` of `x`, the function `y` has a pole as well, and
+`q · ord_P y = (q + 1) · ord_P x`. -/
+theorem mul_ord_y_eq (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0) :
+    (q : ℤ) * P.ord y = (q + 1) * P.ord x := by
+  -- `y` is not regular at `P`, since `y ^ q + y = x ^ (q + 1)` has a pole there.
+  refine h.mul_ord_y_eq_of_ord_y_neg hq (not_le.mp fun hy ↦ ?_)
+  have hy' : y ∈ P.integers := P.mem_integers_iff_ord_nonneg.mpr hy
+  have := P.mem_integers_iff_ord_nonneg.mp (add_mem (pow_mem hy' q) hy')
+  rw [h.equation, P.ord_pow] at this
+  push_cast at this
+  nlinarith
+
+/-- **`y` is regular away from the poles of `x`**: at a place where `x` is regular, so is `y`,
+since otherwise `y ^ q + y = x ^ (q + 1)` would have a pole there. -/
+theorem ord_y_nonneg_of_ord_x_nonneg (hq : 1 < q) {P : Place K F} (hP : 0 ≤ P.ord x) :
+    0 ≤ P.ord y := by
+  by_contra! hy
+  have := h.mul_ord_y_eq_of_ord_y_neg hq hy
+  nlinarith
 
 /-- `q` divides the pole order `max (-ord_P x) 0` of `x` at every place. -/
 private theorem dvd_ord_x (hq : 1 < q) (P : Place K F) : (q : ℤ) ∣ -P.ord x ⊔ 0 := by

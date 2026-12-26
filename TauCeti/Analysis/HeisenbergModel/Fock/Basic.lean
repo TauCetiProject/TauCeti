@@ -448,11 +448,7 @@ theorem _root_.Matrix.compactPart_mem_blockDiagonalSubalgebra (ε : ι → ℤˣ
 theorem _root_.Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra {ε : ι → ℤˣ}
     {x : Matrix ι ι ℂ} :
     Matrix.compactPart ε x = x ↔ x ∈ blockDiagonalSubalgebra ε :=
-  ⟨fun h ↦ h ▸ Matrix.compactPart_mem_blockDiagonalSubalgebra ε x, fun hx ↦ by
-    ext i j
-    by_cases hsign : ε i = ε j
-    · simp [hsign]
-    · simp [hsign, mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hx i j hsign]⟩
+  Matrix.compactPart_eq_self_iff.trans mem_blockDiagonalSubalgebra_iff_apply_eq_zero.symm
 
 /-- For the sign vector `ε = 1` the block diagonal algebra is everything: the sign
 matrix `diag 1` is the identity, which commutes with every matrix. -/

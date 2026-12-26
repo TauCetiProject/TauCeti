@@ -35,7 +35,8 @@ Huber pair `S.weighted isWeightFamily_one_weight`, whose plus ring equals
 * `TauCeti.Huber.tateSeries` and `TauCeti.Huber.tateSeries.X`: `A⟨T₁, …, T_N⟩` and coordinate `Tᵢ`.
 * `TauCeti.Huber.tateSeries.pderiv`: formal partial derivative `∂/∂Tⱼ` on `tateSeries N A`.
 * `TauCeti.Huber.tateSeries.jacobianMatrix` and `TauCeti.Huber.tateSeries.jacobian`: the formal
-  Jacobian matrix `(∂Fᵢ/∂Tⱼ)`, and for `r = N` its determinant in `tateSeries N A`.
+  Jacobian matrix `(∂Fᵢ/∂Tⱼ)` of a family of series with any index type, and the determinant of
+  this matrix for an `N`-tuple `F : Fin N → tateSeries N A`.
 * `TauCeti.Huber.tateSeries.renameAlgHom`, `TauCeti.Huber.tateSeries.castSuccAlgHom`, and
   `TauCeti.Huber.tateSeries.mapRingHom`: variable renaming, `N ↪ N + 1` inclusion, and base change.
 * `TauCeti.Huber.tateSeriesPlus` and `TauCeti.Huber.tateSeriesPair`: the coefficientwise subring

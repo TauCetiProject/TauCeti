@@ -124,6 +124,7 @@ theorem compContinuousAlgEquiv_π :
   (rfl)
 
 /-- The transported presenting map sends `f` to `π(θ f)`. -/
+@[simp]
 theorem compContinuousAlgEquiv_π_apply (f : tateSeries P.N A) :
     (P.compContinuousAlgEquiv θ hθ).π f = P.π (θ f) :=
   (rfl)
@@ -187,6 +188,7 @@ theorem perturb_π :
   (rfl)
 
 /-- The perturbed presenting map sends `f` to `π(θ_ε f)`. -/
+@[simp]
 theorem perturb_π_apply (f : tateSeries P.N A) :
     (P.perturb D hε).π f = P.π (perturbXEquiv D hε f) :=
   (rfl)

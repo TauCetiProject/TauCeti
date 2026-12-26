@@ -10,12 +10,14 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+import Mathlib.RingTheory.MvPolynomial.Tower
 public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.Equiv
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.Order
+import TauCeti.Algebra.MvPolynomial.Additive
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Data.Finsupp.Weight
 
@@ -40,7 +42,9 @@ less than `n` vanishes at `a`. Over a commutative semiring, a nonzero polynomial
 order at most its total degree, so finitely many derivatives suffice. Over a ring, substituting
 polynomials into `p` can only increase the order at corresponding points. Renaming the variables
 along an injective map does not change it.
-The Taylor shift itself preserves the degree in each variable (`MvPolynomial.degreeOf_taylor`).
+The Taylor shift itself preserves the degree in each variable (`MvPolynomial.degreeOf_taylor`),
+and changes a polynomial of total degree at most one by a constant
+(`MvPolynomial.exists_taylor_eq_add_C`).
 Over a commutative ring and a finite type `σ`, the Taylor shift at `a` is the action of the
 translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_smul_eq_taylor`).
 
@@ -213,6 +217,24 @@ theorem totalDegree_taylor_le (a : σ → R) (p : MvPolynomial σ R) :
   rw [taylor_apply]
   refine (totalDegree_aeval_le p fun i _ ↦ ?_).trans_eq (mul_one _)
   exact (totalDegree_add _ _).trans (max_le (TauCeti.totalDegree_X_le i) (by simp))
+
+/-- A Taylor shift changes a polynomial of total degree at most one by a constant. -/
+theorem exists_taylor_eq_add_C (v : σ → R) {p : MvPolynomial σ R}
+    (hp : p.totalDegree ≤ 1) : ∃ r, taylor v p = p + C r := by
+  -- The linear part `ℓ` of `p` is additive, so its Taylor shift is `ℓ + C (ℓ v)`.
+  set ℓ := homogeneousComponent 1 p with hℓ
+  have hmem : ℓ ∈ homogeneousSubmodule σ R 1 :=
+    (mem_homogeneousSubmodule _ _).2 (homogeneousComponent_isHomogeneous 1 p)
+  rw [homogeneousSubmodule_one_eq_span_X] at hmem
+  have hadd : ℓ.IsAdditive :=
+    isAdditive_of_mem_span (by rintro _ ⟨i, rfl⟩; exact isAdditive_X i) hmem
+  have htaylor : taylor v ℓ = ℓ + C (aeval v ℓ) := by
+    rw [taylor_apply]
+    exact (hadd.aeval_add X (C ∘ v)).trans (by rw [aeval_X_left_apply, aeval_C_comp_left])
+  have hsum := sum_homogeneousComponent_of_totalDegree_le hp
+  rw [Finset.sum_range_succ, Finset.sum_range_one, homogeneousComponent_zero, ← hℓ] at hsum
+  refine ⟨aeval v ℓ, ?_⟩
+  rw [← hsum, map_add, taylor_C, htaylor, add_assoc]
 
 /-- Partial differentiation commutes with the Taylor shift. -/
 @[simp]

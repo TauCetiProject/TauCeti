@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Basic.ENNReal.BigOperators
 
 /-!
@@ -23,6 +24,8 @@ import Mathlib.Basic.ENNReal.BigOperators
 * `ENNReal.natCast_mul_ofReal_le_ofReal_iff`: for `b ≥ 0`, the multiple `n * ofReal a` in `ℝ≥0∞`
   is at most `ofReal b` exactly when `n * a ≤ b` in `ℝ`. This reads a bound `#Z * δ ≤ E` on a
   number of points carrying a quantum `δ` of energy back in `ℝ`.
+* `ENNReal.inv_natCard_lt_one`: the reciprocal of the number of elements of a finite nontrivial type
+  is less than `1` in `ℝ≥0∞`.
 * `ENNReal.natCast_mul_inv_pow_le_one`: if `a ≤ d ^ n`, then `a * d⁻¹ ^ n ≤ 1` in `ℝ≥0∞`.
   This bounds the total weight of the labels at one depth.
 * `ENNReal.pow_sub_mul_inv_pow`: for `a ≠ 0, ∞` and `j ≤ K`, `a ^ (K - j) * a⁻¹ ^ K = a⁻¹ ^ j`.
@@ -39,6 +42,10 @@ public section
 open scoped ENNReal
 
 namespace ENNReal
+
+/-- The reciprocal of the number of elements of a finite nontrivial type is less than one. -/
+theorem inv_natCard_lt_one (α : Type*) [Finite α] [Nontrivial α] : (Nat.card α : ℝ≥0∞)⁻¹ < 1 :=
+  ENNReal.inv_lt_one.mpr (by exact_mod_cast Finite.one_lt_card)
 
 /-- If a natural number is bounded by a power, its product with the
 corresponding power of the reciprocal is at most one. -/

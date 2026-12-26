@@ -84,6 +84,8 @@ deviation `√Var[X]`.
   L² convergence on a finite measure space.
 * `ProbabilityTheory.integral_sub_sq_eq_variance_add`: the bias–variance decomposition
   `E (X - c)² = Var X + (E X - c)²` on a probability space.
+* `LipschitzWith.variance_comp_le`: on a probability space, a `K`-Lipschitz map multiplies the
+  variance of a square-integrable function by at most `K²`.
 * `TauCeti.variance_eq_integral_sq_add`: the variance of a square-integrable function under a
   finite measure of mass `m` is `∫ X² + (m - 2) (∫ X)²`.
 * `TauCeti.variance_fintype`: on a finite space with measurable singletons, the variance under a
@@ -244,6 +246,18 @@ theorem integral_sub_sq_eq_variance_add {Ω : Type*} [MeasurableSpace Ω] {μ : 
   rw [← variance_sub_const hX.aestronglyMeasurable c,
     variance_eq_sub (X := fun ω ↦ X ω - c) (hX.sub (memLp_const c))]
   simp [integral_sub (hX.integrable one_le_two) (integrable_const c)]
+
+/-- On a probability space, composing a square-integrable real random variable `X` with a
+`K`-Lipschitz map `φ : ℝ → ℝ` multiplies its variance by at most `K²`. -/
+theorem _root_.LipschitzWith.variance_comp_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {K : ℝ≥0} {φ : ℝ → ℝ} (hφ : LipschitzWith K φ) {X : Ω → ℝ}
+    (hX : MemLp X 2 μ) : Var[fun ω ↦ φ (X ω); μ] ≤ K ^ 2 * Var[X; μ] := by
+  have h := hφ.continuous.comp_aestronglyMeasurable hX.aestronglyMeasurable
+  rw [← variance_sub_const h (φ μ[X]), variance_eq_integral hX.aemeasurable, ← integral_const_mul]
+  refine (variance_le_expectation_sq (h.sub aestronglyMeasurable_const)).trans <|
+    integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _)
+      ((hX.sub (memLp_const _)).integrable_sq.const_mul _) (ae_of_all _ fun ω ↦ ?_)
+  simpa [← mul_pow, sq_le_sq, abs_mul, Real.dist_eq] using hφ.dist_le_mul (X ω) μ[X]
 
 end ProbabilityTheory
 

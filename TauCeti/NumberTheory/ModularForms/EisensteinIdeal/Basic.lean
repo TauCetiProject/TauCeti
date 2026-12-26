@@ -91,8 +91,8 @@ theorem quotient_mk_eisensteinIdeal (i : ι) :
 /-- An algebra homomorphism kills the Eisenstein ideal iff it takes the prescribed values. -/
 theorem eisensteinIdeal_le_ker_iff {B : Type*} [Ring B] [Algebra R B] (f : T →ₐ[R] B) :
     eisensteinIdeal t a ≤ RingHom.ker (f : T →+* B) ↔ ∀ i, f (t i) = algebraMap R B (a i) := by
-  rw [eisensteinIdeal_le_iff]
-  simp only [RingHom.mem_ker, RingHom.coe_coe, map_sub, AlgHom.commutes, sub_eq_zero]
+  rw [eisensteinIdeal_def]
+  exact Ideal.span_range_sub_algebraMap_le_ker_iff t a f
 
 /-- The coefficient Eisenstein ideal is proper exactly when the cuspidal ideal is proper. -/
 @[simp]

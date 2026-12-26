@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Perfect.Basic
 
@@ -73,6 +74,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   of `𝕎 R` iff `R` is reduced.
 * `WittVector.p_mem_nonZeroDivisors_of_isReduced`: if `R` is any reduced ring, possibly the zero
   ring, then `p` is a nonzerodivisor of `𝕎 R`.
+* `WittVector.isSMulRegular_p_of_isReduced`: if `R` is reduced and `𝕎 R` is an algebra over
+  `S`, then the element `p` of `S` is `𝕎 R`-regular.
 * `WittVector.faithfulSMul_away_p`, `WittVector.faithfulSMul_away_p_of_perfectRing`: `𝕎 R` embeds
   in `𝕎 R[1/p]` if `R` is reduced, in particular if `R` is perfect for `p`.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
@@ -360,6 +363,14 @@ theorem p_mem_nonZeroDivisors_of_isReduced [IsReduced R] :
     have hg := congrArg ghostMap hyp
     rw [map_mul, map_natCast, map_zero] at hg
     exact funext fun m ↦ (mul_eq_zero.mp (congrFun hg m)).resolve_right h
+
+/-- If `R` is reduced, possibly the zero ring, then `p` is `𝕎 R`-regular as an element of any
+commutative semiring `S` over which `𝕎 R` is an algebra. -/
+theorem isSMulRegular_p_of_isReduced [IsReduced R] (S : Type*) [CommSemiring S]
+    [Algebra S (𝕎 R)] : IsSMulRegular (𝕎 R) (p : S) := by
+  rw [← isSMulRegular_algebraMap_iff (𝕎 R), map_natCast,
+    TauCeti.isSMulRegular_iff_mem_nonZeroDivisors]
+  exact p_mem_nonZeroDivisors_of_isReduced
 
 /-- For a reduced ring `R`, `𝕎 R` embeds in `𝕎 R[1/p]`. -/
 instance faithfulSMul_away_p [IsReduced R] :

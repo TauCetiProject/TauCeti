@@ -58,6 +58,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `isNullSet_setOf_exists_not_transverse_stableSet`: almost every map of such a family carries the
   range of a given `C^n` map transversally to a given stable manifold.
+* `isNullSet_setOf_exists_mem_sup_ne_top`: if the derivative in the parameter is onto over an open
+  set of points, almost every map of the family satisfies the Morse–Smale condition at the points of
+  that set.
 * `isNullSet_setOf_not_isMorseSmaleMap`: for a family of maps whose derivative in the parameter is
   onto, almost every map of the family is Morse–Smale.
 * `isNullSet_setOf_not_isMorseSmalePair_mpullback`: for such a family of diffeomorphisms `Ψ s`,
@@ -162,6 +165,58 @@ theorem isNullSet_setOf_exists_not_transverse_stableSet {L : Type*} [NormedAddCo
     rw [hrb, hz] at h
     exact h
 
+/-- **Almost every map in a family submersive over an open set is Morse–Smale there.** Let `f₀` and
+`f₁` be Morse functions on compact boundaryless manifolds `M` and `M'`, with adapted
+pseudo-gradients `X₀` and `X₁`, and let `Φ : M × S → M'` be a `C^n` family of maps over a
+boundaryless finite-dimensional manifold `S`, with `n ≥ dim M + 1`, whose derivative in the
+parameter is onto at every point of an open set `O` of `M`. Then the parameters `s` for which
+`Φ (·, s)` fails the Morse–Smale condition at some point of `O` form a null set of `S`. -/
+theorem isNullSet_setOf_exists_mem_sup_ne_top (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
+    {Φ : M × S → M'} (hΦ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E') n Φ) (hn : finrank ℝ E + 1 ≤ n)
+    {O : Set M} (hO : IsOpen O)
+    (hsurj : ∀ x ∈ O, ∀ s, Surjective (mfderiv IS 𝓘(ℝ, E') (fun s ↦ Φ (x, s)) s)) :
+    IsNullSet IS {s | ∃ a b, ∃ y ∈ O,
+      y ∈ hX₀.flow.unstableSet a ∩ (fun x ↦ Φ (x, s)) ⁻¹' hX₁.flow.stableSet b ∧
+      ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y)).map
+          ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') (fun x ↦ Φ (x, s)) y).toLinearMap : E →ₗ[ℝ] E') :
+            Submodule ℝ E') ⊔
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ (y, s))) ≠ ⊤} := by
+  -- A failure of the condition happens at a pair of critical points, of which there are finitely
+  -- many.
+  refine (IsNullSet.biUnion (s := fun p : M × M' ↦ {s | ∃ y ∈ O, y ∈ hX₀.flow.unstableSet p.1 ∩
+      (fun x ↦ Φ (x, s)) ⁻¹' hX₁.flow.stableSet p.2 ∧
+        ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet p.1) y)).map
+            ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') (fun x ↦ Φ (x, s)) y).toLinearMap : E →ₗ[ℝ] E') :
+              Submodule ℝ E') ⊔
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet p.2) (Φ (y, s))) ≠ ⊤})
+    (hf₀.finite_setOf_mfderiv_eq_zero.prod hf₁.finite_setOf_mfderiv_eq_zero).countable
+      fun p hp ↦ ?_).mono ?_
+  · -- The unstable manifold `W^u_{X₀}(a)` is the range of a smooth embedding `ι_a` of a vector
+    -- space, so `W^u_{X₀}(a) ∩ O` is the range of `ι_a` on the open set `ι_a⁻¹ O`.
+    obtain ⟨La, -, ιa, hιa, hra, -, -⟩ := hX₀.exists_isSmoothEmbedding_unstableSet hf₀ hp.1
+    let U : TopologicalSpace.Opens La := ⟨ιa ⁻¹' O, hO.preimage hιa.contMDiff.continuous⟩
+    have hrU : range (ιa ∘ ((↑) : U → La)) = hX₀.flow.unstableSet p.1 ∩ O := by
+      rw [← hra]
+      ext x
+      constructor
+      · rintro ⟨u, rfl⟩
+        exact ⟨mem_range_self _, u.property⟩
+      · rintro ⟨⟨u, rfl⟩, hu⟩
+        exact ⟨⟨u, hu⟩, rfl⟩
+    refine (hX₁.isNullSet_setOf_exists_not_transverse_stableSet
+      ((hιa.contMDiff.comp contMDiff_subtypeVal).of_le (by exact_mod_cast le_top)) hΦ p.2
+      (le_trans (Nat.cast_le.2 (Nat.add_le_add_right
+        ((Nat.sub_le _ _).trans (Submodule.finrank_le La)) 1)) (by exact_mod_cast hn))
+      fun (u : U) s _ ↦ hsurj (ιa u) u.property s).mono ?_
+    rintro s ⟨y, hyO, hy, hne⟩
+    refine ⟨y, ⟨hrU ▸ ⟨hy.1, hyO⟩, hy.2⟩, ?_⟩
+    rwa [hrU, mtangentConeAt_inter_nhds (hO.mem_nhds hyO)]
+  · rintro s ⟨a, b, y, hyO, hy, hne⟩
+    exact mem_biUnion (x := (a, b))
+      ⟨hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1, hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2⟩
+      ⟨y, hyO, hy, hne⟩
+
 /-- **Almost every map in a submersive family is Morse–Smale.** Let `f₀` and `f₁` be Morse
 functions on compact boundaryless manifolds `M` and `M'`, with adapted pseudo-gradients `X₀` and
 `X₁`, and let `Φ : M × S → M'` be a `C^n` family of maps over a boundaryless finite-dimensional
@@ -173,29 +228,11 @@ theorem isNullSet_setOf_not_isMorseSmaleMap (hX₀ : IsAdaptedPseudoGradient f�
     {Φ : M × S → M'} (hΦ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E') n Φ) (hn : finrank ℝ E + 1 ≤ n)
     (hsurj : ∀ x s, Surjective (mfderiv IS 𝓘(ℝ, E') (fun s ↦ Φ (x, s)) s)) :
     IsNullSet IS {s | ¬ IsMorseSmaleMap hX₀ hX₁ fun x ↦ Φ (x, s)} := by
-  -- A failure of the condition happens at a pair of critical points, of which there are finitely
-  -- many.
-  refine (IsNullSet.biUnion (s := fun p : M × M' ↦ {s | ∃ y ∈ hX₀.flow.unstableSet p.1 ∩
-      (fun x ↦ Φ (x, s)) ⁻¹' hX₁.flow.stableSet p.2,
-        ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet p.1) y)).map
-            ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') (fun x ↦ Φ (x, s)) y).toLinearMap : E →ₗ[ℝ] E') :
-              Submodule ℝ E') ⊔
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet p.2) (Φ (y, s))) ≠ ⊤})
-    (hf₀.finite_setOf_mfderiv_eq_zero.prod hf₁.finite_setOf_mfderiv_eq_zero).countable
-      fun p hp ↦ ?_).mono fun s hs ↦ ?_
-  · -- The unstable manifold `W^u_{X₀}(a)` is the range of a smooth embedding of a vector space.
-    obtain ⟨La, -, ιa, hιa, hra, -, -⟩ := hX₀.exists_isSmoothEmbedding_unstableSet hf₀ hp.1
-    rw [← hra]
-    exact hX₁.isNullSet_setOf_exists_not_transverse_stableSet
-      (hιa.contMDiff.of_le (by exact_mod_cast le_top)) hΦ p.2
-      (le_trans (Nat.cast_le.2 (Nat.add_le_add_right
-        ((Nat.sub_le _ _).trans (Submodule.finrank_le La)) 1)) (by exact_mod_cast hn))
-      (fun u s _ ↦ hsurj (ιa u) s)
+  refine (isNullSet_setOf_exists_mem_sup_ne_top hX₀ hX₁ hf₀ hf₁ hΦ hn isOpen_univ
+    fun x _ ↦ hsurj x).mono fun s hs ↦ ?_
   simp only [mem_ofPred_eq, isMorseSmaleMap_iff, not_forall] at hs
   obtain ⟨a, b, y, hy, hne⟩ := hs
-  exact mem_biUnion (x := (a, b))
-    ⟨hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1, hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2⟩
-    ⟨y, hy, hne⟩
+  exact ⟨a, b, y, mem_univ y, hy, hne⟩
 
 /-- **Almost every diffeomorphism in a submersive family gives a Morse–Smale pair.** Let `f₀` and
 `g` be Morse functions on compact boundaryless manifolds `M` and `N` modelled on `E`, with adapted
