@@ -53,7 +53,7 @@ theorem heightZeroCharacters_smul_two_sub_r_sub_r_sq_eq_empty {u : ℤ_[2]} (hu 
   have hbk := (isBlockIdempotent_centerMapRingHom_iff (IsLocalRing.maximalIdeal ℤ_[2])
     IsLocalRing.residue_surjective IsLocalRing.ker_residue hb.isIdempotentElem).2 hb
   obtain ⟨D, hD⟩ := hbk.exists_isDefectGroup 2
-  obtain ⟨n, ρ, hρ, rfl, -⟩ := mem_blockCharacters_iff.1 hχb
+  obtain ⟨n, ρ, -, rfl, -⟩ := mem_blockCharacters_iff.1 hχb
   have hcard : (Nat.card C₃).factorization 2 = 0 := by
     rw [show Nat.card C₃ = 3 by simp]
     exact Nat.factorization_eq_zero_of_not_dvd (by decide)
