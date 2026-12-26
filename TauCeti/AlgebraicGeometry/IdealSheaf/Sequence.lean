@@ -16,7 +16,6 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 public import Mathlib.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 
 /-!
 # The exact sequence of a closed subscheme
@@ -42,6 +41,9 @@ subscheme `V(I)`. Since `ι` is affine, `ι_* 𝒪_{V(I)}` is quasi-coherent, an
   `I ⟶ 𝒪_X ⟶ ι_* 𝒪_{V(J)}` vanishes.
 * `Scheme.IdealSheafData.shortExact_toPushforwardSubscheme`: the sequence
   `I ⟶ 𝒪_X ⟶ ι_* 𝒪_{V(I)}` is short exact.
+* `Scheme.IdealSheafData.pushforwardSubscheme_hom_app`: for `j : Z ⟶ V(I)`, a morphism
+  `ι_* 𝒪_{V(I)} ⟶ (ι ∘ j)_* 𝒪_Z` compatible with pulling back functions from `X` is, on sections,
+  the pullback of functions along `j`.
 * `Scheme.IdealSheafData.pushforwardSubschemeMap`: for `I ≤ J`, the restriction
   `ι_* 𝒪_{V(I)} ⟶ ι_* 𝒪_{V(J)}` of functions to the smaller closed subscheme, through which
   `𝒪_X ⟶ ι_* 𝒪_{V(J)}` factors
@@ -56,7 +58,8 @@ subscheme `V(I)`. Since `ι` is affine, `ι_* 𝒪_{V(I)}` is quasi-coherent, an
 
 * R. Hartshorne, *Algebraic Geometry*, Section II.5: the ideal sheaf `𝓘_Y` of a closed subscheme
   `Y` is the kernel of `𝒪_X ⟶ i_* 𝒪_Y`, which is surjective (Proposition II.5.9).
-* The section formula `Scheme.IdealSheafData.pushforwardSubschemeMap_app` is adapted from
+* The section formulas `Scheme.IdealSheafData.pushforwardSubscheme_hom_app` and
+  `Scheme.IdealSheafData.pushforwardSubschemeMap_app` are adapted from
   [QPainleve's quotients of ideal sheaves](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Quotient.lean)
   (Apache-2.0).
 * The instance `Scheme.IdealSheafData.isFiniteType_sheaf` is adapted from
@@ -153,6 +156,30 @@ theorem shortExact_toPushforwardSubscheme :
   mono_f := inferInstanceAs (Mono I.sheafι)
   epi_g := I.epi_toPushforwardSubscheme
 
+/-- Let `j : Z ⟶ V(I)` be a morphism with composite `k : Z ⟶ X`, and `φ : ι_* 𝒪_{V(I)} ⟶ k_* 𝒪_Z` a
+morphism of `𝒪_X`-modules whose composite with the restriction `𝒪_X ⟶ ι_* 𝒪_{V(I)}` is the pullback
+of functions along `k`. On sections over `U`, `φ` is the pullback of functions along `j`. -/
+lemma pushforwardSubscheme_hom_app {Z : Scheme.{u}} {k : Z ⟶ X} (j : Z ⟶ I.subscheme)
+    (hj : j ≫ I.subschemeι = k)
+    (φ : I.pushforwardSubscheme ⟶ (Scheme.Modules.pushforward k).obj (Scheme.Modules.unit Z))
+    (hφ : I.toPushforwardSubscheme ≫ φ =
+      SheafOfModules.unitToPushforwardObjUnit k.toRingCatSheafHom)
+    (U : X.Opens) (s : Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U)) :
+    φ.app U s = j.appLE (I.subschemeι ⁻¹ᵁ U) (k ⁻¹ᵁ U)
+      (le_of_eq (by rw [← Scheme.Hom.comp_preimage, hj])) s := by
+  subst hj
+  have h : φ = (Scheme.Modules.pushforward I.subschemeι).map
+        (SheafOfModules.unitToPushforwardObjUnit j.toRingCatSheafHom) ≫
+      (Scheme.Modules.pushforwardComp j I.subschemeι).hom.app _ := by
+    rw [← cancel_epi I.toPushforwardSubscheme, hφ, toPushforwardSubscheme_def]
+    exact (Scheme.Modules.unitToPushforwardObjUnit_comp j I.subschemeι).symm
+  -- The composite in `h` is evaluated on sections by the `rfl` lemmas
+  -- `Scheme.Modules.Hom.comp_app`, `Scheme.Modules.pushforward_map_app` and
+  -- `Scheme.Modules.pushforwardComp_hom_app_app`.
+  exact (congrArg (fun ψ : I.pushforwardSubscheme ⟶ _ ↦ ψ.app U s) h).trans <|
+    (SheafOfModules.unitToPushforwardObjUnit_val_app_apply j.toRingCatSheafHom s).trans
+      (ConcreteCategory.congr_hom (Scheme.Hom.appLE_eq_app j).symm s)
+
 section PushforwardSubschemeMap
 
 /-! ### Restriction to a smaller closed subscheme -/
@@ -201,36 +228,9 @@ lemma pushforwardSubschemeMap_app (h : I ≤ J) (U : X.Opens)
     (s : Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U)) :
     (pushforwardSubschemeMap h).app U s =
       (inclusion h).appLE (I.subschemeι ⁻¹ᵁ U) (J.subschemeι ⁻¹ᵁ U)
-        (le_of_eq (by rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι])) s := by
-  -- The pullback of functions along `inclusion h`, pushed forward to `X`, is a morphism `ψ`
-  -- with the same composite from `𝒪_X` as `pushforwardSubschemeMap h`.
-  have hab : inclusion h ≫ I.subschemeι = J.subschemeι := inclusion_subschemeι h
-  let ψ : I.pushforwardSubscheme ⟶ J.pushforwardSubscheme :=
-    (Scheme.Modules.pushforward I.subschemeι).map
-        (SheafOfModules.unitToPushforwardObjUnit (inclusion h).toRingCatSheafHom) ≫
-      (Scheme.Modules.pushforwardComp (inclusion h) I.subschemeι).hom.app
-        (SheafOfModules.unit J.subscheme.ringCatSheaf) ≫
-      (Scheme.Modules.pushforwardCongr hab).hom.app (SheafOfModules.unit J.subscheme.ringCatSheaf)
-  have happ (V : X.Opens) (t : Γ(I.subscheme, I.subschemeι ⁻¹ᵁ V)) :
-      ψ.app V t = (inclusion h).appLE (I.subschemeι ⁻¹ᵁ V) (J.subschemeι ⁻¹ᵁ V)
-        (le_of_eq (by rw [← Scheme.Hom.comp_preimage, hab])) t :=
-    TauCeti.AlgebraicGeometry.pushforward_composite_app (inclusion h) I.subschemeι J.subschemeι hab
-      (SheafOfModules.unit J.subscheme.ringCatSheaf) (SheafOfModules.unit I.subscheme.ringCatSheaf)
-      (SheafOfModules.unitToPushforwardObjUnit (inclusion h).toRingCatSheafHom) V t
-  have hψ : pushforwardSubschemeMap h = ψ := by
-    refine (cancel_epi I.toPushforwardSubscheme).mp
-      ((toPushforwardSubscheme_pushforwardSubschemeMap h).trans ?_)
-    refine (Scheme.Modules.hom_ext _ _ fun V ↦ ConcreteCategory.hom_ext _ _ fun t ↦ ?_).symm
-    have hle : J.subschemeι ⁻¹ᵁ V ≤ inclusion h ⁻¹ᵁ I.subschemeι ⁻¹ᵁ V :=
-      le_of_eq (by rw [← Scheme.Hom.comp_preimage, hab])
-    have hcomp : I.subschemeι.app V ≫ (inclusion h).appLE (I.subschemeι ⁻¹ᵁ V)
-        (J.subschemeι ⁻¹ᵁ V) hle = J.subschemeι.app V :=
-      (Scheme.Hom.comp_appLE (inclusion h) I.subschemeι V (J.subschemeι ⁻¹ᵁ V) hle).symm.trans
-        (by simpa only [hab] using Scheme.Hom.appLE_eq_app (f := J.subschemeι) (U := V))
-    exact (congrArg (ψ.app V) (I.toPushforwardSubscheme_app t)).trans ((happ V _).trans
-      ((DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hcomp) t).trans
-        (J.toPushforwardSubscheme_app t).symm))
-  exact (congrArg (fun f ↦ f.app U s) hψ).trans (happ U s)
+        (le_of_eq (by rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι])) s :=
+  I.pushforwardSubscheme_hom_app (inclusion h) (inclusion_subschemeι h) _
+    ((toPushforwardSubscheme_pushforwardSubschemeMap h).trans J.toPushforwardSubscheme_def) U s
 
 end PushforwardSubschemeMap
 
