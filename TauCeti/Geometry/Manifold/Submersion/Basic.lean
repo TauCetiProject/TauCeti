@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Submersion
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
+import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
@@ -79,6 +80,10 @@ constant on the fibres factors through a unique `C^m` map
   boundaryless manifold, maps open subsets of a neighbourhood of that point to open sets.
 * `Manifold.IsSubmersion.finrank_le`: a submersion out of a nonempty manifold does not raise
   dimension.
+* `Manifold.IsSubmersionAtOfComplement.exists_isOpen_subset_isPreconnected_inter_preimage` and
+  `Manifold.IsSubmersionAt.exists_isOpen_subset_isPreconnected_inter_preimage`: a real submersion
+  at `x` has arbitrarily small open neighbourhoods of `x` meeting every fibre in a preconnected
+  set.
 * `Manifold.IsSubmersionAt.contMDiffAt_comp_iff`, `Manifold.IsSubmersion.contMDiff_comp_iff`,
   `Manifold.IsSubmersionAt.mdifferentiableAt_comp_iff`: smoothness and differentiability descend
   along a submersion.
@@ -671,5 +676,79 @@ theorem IsSubmersion.existsUnique_contMDiff_comp_eq [I.Boundaryless] (h : IsSubm
 end Descent
 
 end LocalSection
+
+section PreconnectedSlice
+
+open Function Filter Metric Set
+open scoped Manifold Topology ContDiff
+
+universe u
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {H : Type*} [TopologicalSpace H] {G : Type*} [TopologicalSpace G]
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ E'' G}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
+  {n : ℕ∞ω} {f : M → N} {x : M}
+
+/-- **Preconnected fibre slices of a real submersion.** If `f` is a submersion at `x` with
+complement `F`, every neighbourhood `U` of `x` contains an open neighbourhood `W` of `x` meeting
+every fibre of `f` in a preconnected set. -/
+theorem IsSubmersionAtOfComplement.exists_isOpen_subset_isPreconnected_inter_preimage
+    (h : IsSubmersionAtOfComplement F I J n f x) {U : Set M} (hU : U ∈ 𝓝 x) :
+    ∃ W ⊆ U, IsOpen W ∧ x ∈ W ∧ ∀ y : N, IsPreconnected (W ∩ f ⁻¹' {y}) := by
+  -- In the extended normal-form chart, `W` is the trace of a ball on the convex range of the
+  -- model, and its fibre slices are the slices of that convex set by the affine subspaces
+  -- parallel to `F`.
+  set φ := h.domChart.extend I
+  have hxφ : x ∈ h.domChart.source := h.mem_domChart_source
+  have hφs : φ.source = h.domChart.source := h.domChart.extend_source
+  have hT : φ '' (U ∩ h.domChart.source) ∈ 𝓝[range I] (φ x) := by
+    rw [← h.domChart.map_extend_nhds hxφ]
+    exact image_mem_map (inter_mem hU (h.domChart.open_source.mem_nhds hxφ))
+  obtain ⟨r, hr, hrU⟩ := Metric.mem_nhdsWithin_iff.1 hT
+  have hBt : ball (φ x) r ∩ range I ⊆ φ.target := hrU.trans <|
+    (image_mono inter_subset_right).trans h.domChart.extend_target_eq_image_source.symm.subset
+  refine ⟨h.domChart.source ∩ φ ⁻¹' ball (φ x) r, fun z ⟨hz, hzr⟩ ↦ ?_,
+    h.domChart.isOpen_extend_preimage isOpen_ball, ⟨hxφ, mem_ball_self hr⟩, fun y ↦ ?_⟩
+  · obtain ⟨w, ⟨hwU, hw⟩, hwz⟩ := hrU ⟨hzr, by simp [φ]⟩
+    rwa [← φ.injOn (hφs ▸ hw) (hφs ▸ hz) hwz]
+  rcases (h.domChart.source ∩ φ ⁻¹' ball (φ x) r ∩ f ⁻¹' {y}).eq_empty_or_nonempty with
+    he | ⟨z₀, ⟨hz₀, -⟩, hfz₀⟩
+  · rw [he]
+    exact isPreconnected_empty
+  -- The slice over `y` is the image under `φ⁻¹` of the slice of `ball ∩ range I` on which the
+  -- normal-form projection takes its value at `z₀`.
+  have hslice : h.domChart.source ∩ φ ⁻¹' ball (φ x) r ∩ f ⁻¹' {y} = φ.symm ''
+      (ball (φ x) r ∩ range I ∩ (h.projection : E →ₗ[ℝ] E'') ⁻¹' {h.projection (φ z₀)}) := by
+    ext z
+    simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_image,
+      ContinuousLinearMap.coe_coe]
+    constructor
+    · rintro ⟨⟨hz, hzr⟩, hfz⟩
+      refine ⟨φ z, ⟨⟨hzr, by simp [φ]⟩, ?_⟩, φ.left_inv (hφs ▸ hz)⟩
+      rw [projection_apply, projection_apply, ← h.apply_eq_iff_equiv_fst_eq hz hz₀, hfz, hfz₀]
+    · rintro ⟨q, ⟨⟨hqr, hqI⟩, hq⟩, rfl⟩
+      have hqt := hBt ⟨hqr, hqI⟩
+      have hzs : φ.symm q ∈ h.domChart.source := hφs ▸ φ.map_target hqt
+      refine ⟨⟨hzs, by rwa [φ.right_inv hqt]⟩, ?_⟩
+      rw [← hfz₀, h.apply_eq_iff_equiv_fst_eq hzs hz₀, ← projection_apply, ← projection_apply,
+        φ.right_inv hqt, hq]
+  rw [hslice]
+  exact (((convex_ball _ _).inter I.convex_range).inter
+    ((convex_singleton _).linear_preimage _)).isPreconnected.image _
+    (h.domChart.continuousOn_extend_symm.mono (inter_subset_left.trans hBt))
+
+/-- **Preconnected fibre slices of a real submersion.** If `f` is a submersion at `x`, every
+neighbourhood `U` of `x` contains an open neighbourhood `W` of `x` meeting every fibre of `f` in a
+preconnected set. -/
+theorem IsSubmersionAt.exists_isOpen_subset_isPreconnected_inter_preimage
+    (h : IsSubmersionAt I J n f x) {U : Set M} (hU : U ∈ 𝓝 x) :
+    ∃ W ⊆ U, IsOpen W ∧ x ∈ W ∧ ∀ y : N, IsPreconnected (W ∩ f ⁻¹' {y}) :=
+  h.isSubmersionAtOfComplement_complement.exists_isOpen_subset_isPreconnected_inter_preimage hU
+
+end PreconnectedSlice
 
 end Manifold

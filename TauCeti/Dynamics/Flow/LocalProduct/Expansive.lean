@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Expansive.Flow.Basic
 public import TauCeti.Dynamics.Flow.LocalProduct
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Dynamics.Flow.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Flows with hyperbolic local product structure are expansive
@@ -129,9 +130,8 @@ private theorem eq_apply_of_phase_sub_lag_eq {δ δs κ c : ℝ} (hκ : 0 < κ) 
       congr 1
       ring
     rw [hback a, hback b]
-    linarith [dist_triangle4 (g (-r t) (g (t + r t) a)) (g (t + r t) a) (g (t + r t) b)
-      (g (-r t) (g (t + r t) b)), hdisp _ hlag (g (t + r t) a), hdisp _ hlag (g (t + r t) b),
-      hab t, dist_comm (g (t + r t) b) (g (-r t) (g (t + r t) b))]
+    linarith [dist_le_dist_add_add (hdisp _ hlag (g (t + r t) a)) (hdisp _ hlag (g (t + r t) b)),
+      hab t]
   have hstable : g (v 0) x = w 0 := by
     refine eq_of_dist_le_forall_time_of_contraction hκ hc hs
       (hall fun t ↦ ?_) (mem_localStrongStableSet_iff.1 hws₀).2

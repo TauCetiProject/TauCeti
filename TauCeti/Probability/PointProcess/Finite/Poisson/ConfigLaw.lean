@@ -40,6 +40,8 @@ multiplicities; for `μ W = ∞`, the measure is zero.
   is measurable.
 * `TauCeti.pi_preimage_toConfig_eq_zero_of_poissonConfigLaw`: for `μ W ≠ ∞`, the tuple preimages
   of a null set of `poissonConfigLaw μ W` are null for the products of `μ.restrict W`.
+* `MeasureTheory.StronglyMeasurable.sum_config`: the sum of a strongly measurable function over the
+  points of a configuration is strongly measurable.
 * `TauCeti.measurable_sum_erase`: for a jointly measurable `g`, the sum
   `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable.
 * `TauCeti.poissonConfigLaw_toMeasurable`: a window can be replaced by a measurable hull.
@@ -406,6 +408,37 @@ theorem measurable_prod_config [MeasurableEq S] {M : Type*} [CommMonoid M] [Meas
       · rw [prod_insert hx]
     simp_rw [h]
     exact Measurable.ite hmem htail ((hg.comp (measurable_pi_apply 0)).mul htail)
+
+/-- For a measurable diagonal and a strongly measurable `f`, the sum `x ↦ ∑_{u ∈ x} f(u)` over the
+points of a configuration is strongly measurable. -/
+theorem _root_.MeasureTheory.StronglyMeasurable.sum_config [MeasurableEq S]
+    {M : Type*} [AddCommMonoid M]
+    [TopologicalSpace M] [ContinuousAdd M] {f : S → M} (hf : StronglyMeasurable f) :
+    StronglyMeasurable fun x : Finset S ↦ ∑ u ∈ x, f u := by
+  classical
+  -- Approximate `f` by simple functions and count the points in each fibre, at most `n` times.
+  let R (n : ℕ) : Finset M := (hf.approx n).range
+  let N (n : ℕ) (x : Finset S) (c : R n) : ℕ := ∑ u ∈ x, if hf.approx n u = c then 1 else 0
+  let F (n : ℕ) (k : R n → ℕ) : M := ∑ c, min n (k c) • (c : M)
+  have hN (n : ℕ) : Measurable (N n) := .of_eval fun c ↦ measurable_sum_config
+    (.ite ((hf.approx n).measurableSet_fiber c) measurable_const measurable_const)
+  have hfin (n : ℕ) : (Set.range (F n ∘ N n)).Finite := by
+    refine (Set.finite_range fun k : R n → Fin (n + 1) ↦ ∑ c, (k c : ℕ) • (c : M)).subset ?_
+    rintro _ ⟨x, rfl⟩
+    exact ⟨fun c ↦ ⟨min n (N n x c), by lia⟩, rfl⟩
+  refine ⟨fun n ↦ ⟨F n ∘ N n, fun m ↦ hN n (Set.to_countable (F n ⁻¹' {m})).measurableSet, hfin n⟩,
+    fun x ↦ ?_⟩
+  refine (tendsto_finsetSum x fun u _ ↦ hf.tendsto_approx u).congr' ?_
+  filter_upwards [Filter.eventually_ge_atTop x.card] with n hn
+  have hle (c : R n) : N n x c ≤ n := by
+    refine (Finset.sum_le_card_nsmul _ _ 1 fun u _ ↦ ?_).trans (by simpa using hn)
+    split_ifs <;> simp
+  simp only [SimpleFunc.coe_mk, Function.comp_apply, F]
+  simp only [min_eq_right (hle _), N, Finset.sum_smul, ite_smul, one_smul, zero_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun u _ ↦ ?_
+  rw [Finset.sum_coe_sort (R n) fun c ↦ if hf.approx n u = c then c else 0]
+  simp [R]
 
 /-- The **Poisson reference law** on the window `W` with intensity measure `μ`: the sum of
 pushforward measures `∑ₙ e^{-μ(W)} / n! · toConfig_* (μ|W)ⁿ` on finite configurations.

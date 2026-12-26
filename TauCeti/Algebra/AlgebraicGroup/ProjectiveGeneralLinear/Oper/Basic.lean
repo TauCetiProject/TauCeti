@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Gauge
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.Derivation.Matrix.UpperTriangular
 public import TauCeti.RingTheory.Derivation.Schwarzian
@@ -61,6 +62,8 @@ which follow from them, are in `TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneral
   between the matrices.
 * `TauCeti.ProjectiveGeneralLinear.tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff`: the
   gauge transformations to canonical form.
+* `TauCeti.ProjectiveGeneralLinear.exists_isOper_pointGauge`: over a differential field with a
+  nonzero derivation every `PGL₂`-connection is gauge equivalent to an oper.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff`: if `2` is not a zero divisor,
   opers in canonical form have no automorphisms and are pairwise not isomorphic. The isomorphisms
   over any `B` are in `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff_exists`.
@@ -97,6 +100,17 @@ theorem matrixGauge_GL2Borel_mk {R A : Type*} [CommSemiring R] [CommRing A] [Alg
   · linear_combination (-(↑d⁻¹ : A) * b * M 0 0) * ha
   · ring
   · linear_combination (M 1 1 - ↑a⁻¹ * b * M 1 0) * hd
+
+/-- The lower-left entry of the gauge transform of a `2 × 2` connection matrix by the lower
+transvection `[[1, 0], [x, 1]]`. -/
+theorem matrixGauge_transvection_one_zero_apply_one_zero {R A : Type*} [CommSemiring R]
+    [CommRing A] [Algebra R A] (D : Derivation R A A) (h : (1 : Fin 2) ≠ 0) (x : A)
+    (M : Matrix (Fin 2) (Fin 2) A) :
+    D.matrixGauge (SpecialLinearGroup.transvection h x : GL (Fin 2) A) M 1 0 =
+      M 1 0 + x * (M 0 0 - M 1 1) - x ^ 2 * M 0 1 - D x := by
+  rw [matrixGauge_def, Matrix.eta_fin_two M]
+  simp [Matrix.inv_def, Matrix.mul_apply, Fin.sum_univ_two, adjugate_fin_two_of]
+  ring
 
 end Derivation
 
@@ -383,6 +397,33 @@ theorem pointGauge_operTangent_ne {g : GL (Fin 2) B} (hg : g ∈ GL2Borel B) {q 
   rintro ⟨x, hx, -, rfl⟩
   have hD : 2 * D x = 0 := by simpa [two_mul] using congrArg D hx
   exact hq (by linear_combination hD - x * hx)
+
+/-- **Rank-one oper reduction.** Over a field `K` with a nonzero derivation, of any characteristic,
+every connection on the trivial `PGL₂`-torsor is a gauge transform of an oper. The gauge
+transformation can be taken in the unipotent group opposite to the Borel subgroup. -/
+theorem exists_isOper_pointGauge {K : Type*} [Field K] [Algebra R K] {D : Derivation R K K}
+    (hD : D ≠ 0) (d : Derivation R (coordinateHopfAlgebra 2 R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) K)) :
+    ∃ x : K, IsOper (D.pointGauge (pointOfMatrix 2
+      (SpecialLinearGroup.transvection (one_ne_zero' (Fin 2)) x : GL (Fin 2) K)) d) := by
+  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective 2 d
+  suffices ∃ x, A 1 0 + x * (A 0 0 - A 1 1) - x ^ 2 * A 0 1 - D x ≠ 0 from this.imp fun x hx ↦ by
+    rwa [pointGauge_pointOfMatrix_tangentOfMatrix, isOper_tangentOfMatrix_two_iff,
+      D.matrixGauge_transvection_one_zero_apply_one_zero, isUnit_iff_ne_zero]
+  -- Otherwise `D x = A 0 1 * (x * (1 - x))` for all `x`, and the Leibniz rule for `x ^ 2` forces
+  -- `D = 0`.
+  by_contra! h
+  have h0 : A 1 0 = 0 := by simpa using h 0
+  have h1 : A 0 0 - A 1 1 = A 0 1 := by
+    linear_combination h 1 - h0 + D.map_one_eq_zero
+  have hx (x : K) : D x = A 0 1 * (x * (1 - x)) := by
+    linear_combination -h x + h0 + x * h1
+  have h2 (x : K) : A 0 1 * (x * (1 - x)) ^ 2 = 0 := by
+    have := D.leibniz_pow x 2
+    rw [hx x, hx (x ^ 2)] at this
+    simp only [Nat.add_one_sub_one, pow_one, nsmul_eq_mul, smul_eq_mul, Nat.cast_ofNat] at this
+    linear_combination -this
+  exact hD (Derivation.ext fun x ↦ by simpa [hx x] using h2 x)
 
 /-! ### Change of variables -/
 

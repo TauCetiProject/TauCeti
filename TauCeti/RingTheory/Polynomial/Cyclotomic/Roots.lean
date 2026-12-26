@@ -80,6 +80,16 @@ theorem aeval_sub_one_cyclotomic_comp_X_add_one {e : ℕ} {S R : Type*} [CommRin
     aeval (r - 1) ((cyclotomic e S).comp (X + 1)) = 0 := by
   simpa [aeval_comp] using hr.aeval_cyclotomic (S := S)
 
+/-- An integer polynomial vanishing at a primitive root of positive order in characteristic
+zero vanishes at every primitive root of the same order in any integral domain. -/
+theorem aeval_eq_zero_of_aeval_eq_zero {n : ℕ} [NeZero n] {R S : Type*}
+    [CommRing R] [IsDomain R] [CommRing S] [IsDomain S] [CharZero S]
+    {ζ : R} {μ : S} (hζ : IsPrimitiveRoot ζ n) (hμ : IsPrimitiveRoot μ n)
+    {g : ℤ[X]} (hg : aeval μ g = 0) : aeval ζ g = 0 := by
+  refine aeval_eq_zero_of_dvd_aeval_eq_zero ?_ (hζ.aeval_cyclotomic (S := ℤ))
+  rw [cyclotomic_eq_minpoly hμ (NeZero.pos n)]
+  exact minpoly.isIntegrallyClosed_dvd (hμ.isIntegral (NeZero.pos n)) hg
+
 end IsPrimitiveRoot
 
 namespace Polynomial

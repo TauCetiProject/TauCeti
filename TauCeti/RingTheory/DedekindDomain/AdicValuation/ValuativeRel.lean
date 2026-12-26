@@ -62,7 +62,8 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
   zero-preserving normalized valuation of such a completion is the inverse of its adic valuation;
   consequently a unit of `K_v` is a uniformizer exactly when its adic valuation is `exp (-1)`
   (`isUniformizer_iff_valued_eq_exp_neg_one`), an element of `K` of valuation `exp (-1)` is a
-  uniformizer of `K_v` (`exists_isUniformizer_coe_eq_algebraMap`), `adicCompletionCongr` preserves
+  uniformizer of `K_v` (`isUniformizer_unitsMap_algebraMap_iff`,
+  `exists_isUniformizer_coe_eq_algebraMap`), `adicCompletionCongr` preserves
   uniformizers (`isUniformizer_unitsMap_adicCompletionCongr_iff`), and the fractional ideal `𝓂 ^ m`
   of the valuative relation is the ball `Valued.v x ≤ exp (-m)`
   (`valuation_le_uniformizer_zpow_iff_valued_le`).
@@ -350,6 +351,14 @@ theorem exists_isUniformizer_coe_eq_algebraMap [Finite (R ⧸ v.asIdeal)] {ϖ : 
   have h0 : algebraMap K (v.adicCompletion K) ϖ ≠ 0 := fun h0 ↦
     WithZero.exp_ne_zero (hval.symm.trans (by rw [h0, map_zero]))
   exact ⟨Units.mk0 _ h0, rfl, v.isUniformizer_iff_valued_eq_exp_neg_one.mpr hval⟩
+
+/-- A unit of `K` is a uniformizer of `K_v` exactly when its `v`-adic valuation is `exp (-1)`. -/
+theorem isUniformizer_unitsMap_algebraMap_iff [Finite (R ⧸ v.asIdeal)] {π : Kˣ} :
+    TauCeti.IsUniformizer (v.adicCompletion K)
+        (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) π) ↔
+      v.valuation K π = WithZero.exp (-1) := by
+  rw [isUniformizer_iff_valued_eq_exp_neg_one, Units.coe_map, MonoidHom.coe_ofClass,
+    valuedAdicCompletion_algebraMap]
 
 /-- `adicCompletionCongr` preserves uniformizers. -/
 theorem isUniformizer_unitsMap_adicCompletionCongr_iff

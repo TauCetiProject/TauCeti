@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Expanders.RotationMap.Power
-public import TauCeti.Combinatorics.Expanders.RotationMap.ZigZag
+public import TauCeti.Combinatorics.Expanders.RotationMap.ZigZag.Basic
 public import TauCeti.Data.IteratedProd
 
 /-!

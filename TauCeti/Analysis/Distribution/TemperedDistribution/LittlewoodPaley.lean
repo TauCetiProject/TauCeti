@@ -55,7 +55,7 @@ Blocks far from the spectrum of `u` vanish: if `𝓕 u` vanishes outside the clo
 `2^j a`, `a > 0`, then `Δₖ u = 0` for `k + L ≤ j`, with `L` depending only on `φ` and `R`,
 respectively `a`. So a distribution whose spectrum lies in the dyadic annulus
 `2^j a ≤ ‖ξ‖ ≤ 2^j R` is the sum of its boundedly many blocks of index near `j`. Being Fourier
-multipliers, the blocks commute with every Fourier multiplier of temperate growth, in particular
+multipliers, the blocks commute with every Fourier multiplier, in particular
 with the Bessel potentials `J^s` of Mathlib's Bessel-potential spaces.
 
 The blocks are bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in `j`: there is `C`, depending only
@@ -359,8 +359,7 @@ theorem isVanishingOn_fourier_sum_littlewoodPaleyBlock {s : Finset ℕ} {n : ℕ
 /-- The Littlewood–Paley blocks commute with directional derivatives. -/
 theorem littlewoodPaleyBlock_lineDerivOp (j : ℕ) (m : E) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ j (∂_{m} u) = ∂_{m} (littlewoodPaleyBlock F φ j u) := by
-  rw [littlewoodPaleyBlock_apply, littlewoodPaleyBlock_apply, lineDerivOp_fourierMultiplierCLM
-    (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j)]
+  rw [littlewoodPaleyBlock_apply, littlewoodPaleyBlock_apply, lineDerivOp_fourierMultiplierCLM]
 
 /-- The Littlewood–Paley blocks commute with iterated directional derivatives. -/
 theorem littlewoodPaleyBlock_iteratedLineDerivOp (j : ℕ) {k : ℕ} (m : Fin k → E)
@@ -780,16 +779,12 @@ theorem exists_littlewoodPaleyBlock_sub_sum_range_eq :
   · simp [hj, not_le.2 hj]
   · simp [hj, not_lt.2 hj]
 
-/-- The Littlewood–Paley blocks commute with every Fourier multiplier of temperate growth. -/
-theorem littlewoodPaleyBlock_fourierMultiplierCLM_comm {g : E → ℂ} (hg : g.HasTemperateGrowth)
-    (j : ℕ) (u : 𝓢'(E, F)) :
+/-- The Littlewood–Paley blocks commute with every Fourier multiplier. -/
+theorem littlewoodPaleyBlock_fourierMultiplierCLM_comm (g : E → ℂ) (j : ℕ) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ j (fourierMultiplierCLM F g u) =
       fourierMultiplierCLM F g (littlewoodPaleyBlock F φ j u) := by
   rw [littlewoodPaleyBlock_apply, littlewoodPaleyBlock_apply,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply hg
-      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j),
-    fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hg, mul_comm]
+    fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
 /-- **The Littlewood–Paley blocks commute with translations**: `Δⱼ (T (· + a)) = (Δⱼ T) (· + a)`. -/
 theorem littlewoodPaleyBlock_compCLM_addRight (j : ℕ) (a : E)
@@ -805,15 +800,14 @@ theorem littlewoodPaleyBlock_comm (j k : ℕ) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ j (littlewoodPaleyBlock F φ k u) =
       littlewoodPaleyBlock F φ k (littlewoodPaleyBlock F φ j u) := by
   simp only [littlewoodPaleyBlock_apply φ k]
-  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ
-    (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley k) j u
+  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ _ j u
 
 /-- The Littlewood–Paley blocks commute with the Bessel potentials `J^s`. -/
 theorem littlewoodPaleyBlock_besselPotential_comm (s : ℝ) (j : ℕ) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ j (besselPotential E F s u) =
       besselPotential E F s (littlewoodPaleyBlock F φ j u) := by
   simp only [besselPotential]
-  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ (by fun_prop) j u
+  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ _ j u
 
 /-- Littlewood–Paley blocks commute with post-composition by a continuous linear map on the fiber:
 `Δⱼ` acts on test functions, whereas `L` acts on values. -/

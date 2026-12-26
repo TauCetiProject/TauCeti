@@ -62,12 +62,18 @@ homomorphism whose prime values are the global Artin symbols of the prime idele 
 * `TauCeti.ClassFieldTheory.globalArtinMap_isArithFrobAt` and
   `TauCeti.ClassFieldTheory.ideleClassArtinMap_isArithFrobAt`: the same for the prime idele class
   and for `ideleClassArtinMap`.
+* `TauCeti.ClassFieldTheory.orderOf_ideleClassArtinMap_ofAdicCompletion_of_isUniformizer`: for
+  `L/K` abelian and `v` unramified, the value of `ideleClassArtinMap` at any uniformizer has order
+  the residue degree.
 * `TauCeti.ClassFieldTheory.addOrderOf_globalArtinMap_primeIdeleClass` and
   `globalArtinMap_primeIdeleClass_eq_zero_iff_inertiaDeg_eq_one`: for `L/K` abelian and `v`
   unramified, the Artin symbol of the prime idele class has order the residue degree, and is
   trivial exactly when the residue degree is `1`.
 * `TauCeti.ClassFieldTheory.globalArtinMap_quadratic_prime`: in a quadratic extension, the Artin
   symbol of an unramified prime is the nontrivial automorphism exactly when the prime is inert.
+* `TauCeti.ClassFieldTheory.ideleClassArtinMap_ofAdicCompletion_eq_artinHomAway`: for `L/K`
+  abelian, the value of `ideleClassArtinMap` at any uniformizer at `v ∉ S` is the ideal-theoretic
+  Artin symbol of `v`.
 * `TauCeti.ClassFieldTheory.globalArtinMap_ideal`: for `L/K` abelian, the global Artin symbol of
   the prime idele class at `v ∉ S` is the class of the ideal-theoretic Artin symbol of `v`.
 * `TauCeti.ClassFieldTheory.eq_artinHomAway_of_globalArtinMap`: a homomorphism on the ideals
@@ -176,17 +182,30 @@ theorem ideleClassArtinMap_isArithFrobAt [IsAbelianGalois K L] :
   globalArtinMap_isArithFrobAt L IsSepClosed.lift v Q
     (globalArtinMap_eq_ofMul_ideleClassArtinMap K L IsSepClosed.lift (primeIdeleClass K v))
 
+omit [IsGalois K L] in
+/-- **The Artin symbol of any uniformizer has order the residue degree.** For a finite abelian
+extension `L/K` of number fields and a finite place `v` of `K` unramified at a prime `Q` of `L`
+above it, let `π` be any uniformizer of `K_v`. The value of `ideleClassArtinMap` at the class of
+the idele with `π` at `v` and `1` elsewhere has order `f(Q | v)`. -/
+theorem orderOf_ideleClassArtinMap_ofAdicCompletion_of_isUniformizer [IsAbelianGalois K L]
+    {π : (v.adicCompletion K)ˣ} (hπ : IsUniformizer (v.adicCompletion K) π) :
+    orderOf (ideleClassArtinMap K L (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v π)) =
+      Q.inertiaDeg (𝓞 K) :=
+  Ideal.orderOf_eq_inertiaDeg_of_isArithFrobAt Q
+    (isArithFrobAt_of_globalArtinMap_ofAdicCompletion_eq L IsSepClosed.lift v Q hπ
+      (globalArtinMap_eq_ofMul_ideleClassArtinMap K L IsSepClosed.lift _))
+
 /-- **The order of the Artin symbol of a prime is its residue degree.** For a finite abelian
 extension `L/K` of number fields and a finite place `v` of `K` unramified at a prime `Q` of `L`
 above it, the global Artin symbol of the prime idele class at `v` has order the residue degree
 `f(Q | v)`. -/
 theorem addOrderOf_globalArtinMap_primeIdeleClass [IsMulCommutative Gal(L/K)] :
     addOrderOf (globalArtinMap K L ι (.ofMul (primeIdeleClass K v))) = Q.inertiaDeg (𝓞 K) := by
-  have hQ := Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q
-  obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt K Q hQ
-  rw [globalArtinMap_primeIdeleClass_eq_of_isArithFrobAt L ι v Q hσ, addOrderOf_ofMul_eq_orderOf,
-    orderOf_injective _ Group.Abelianization.of_injective,
-    Ideal.orderOf_eq_inertiaDeg_of_isArithFrobAt Q hσ]
+  have : IsAbelianGalois K L := {}
+  obtain ⟨π, hπ, h⟩ := exists_isUniformizer_primeIdeleClass_eq K v
+  rw [globalArtinMap_eq_ofMul_ideleClassArtinMap, addOrderOf_ofMul_eq_orderOf,
+    orderOf_injective _ Group.Abelianization.of_injective, h,
+    orderOf_ideleClassArtinMap_ofAdicCompletion_of_isUniformizer L v Q hπ]
 
 /-- **Splitting criterion through the Artin symbol.** For a finite abelian extension `L/K` of
 number fields and a finite place `v` of `K` unramified at a prime `Q` of `L` above it, the global
@@ -228,6 +247,26 @@ variable [IsAbelianGalois K L] (ι : L →ₐ[K] SeparableClosure K)
   (hur : ∀ v : HeightOneSpectrum (𝓞 K), v ∉ S →
     ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver v.asIdeal], Algebra.IsUnramifiedAt (𝓞 K) Q)
 
+/-- **The Artin symbol of any uniformizer is the ideal-theoretic Artin symbol.** For a finite
+abelian extension `L/K` of number fields, unramified outside a finite set `S` of finite places of
+`K`, let `π` be any uniformizer at a finite place `v` whose prime ideal `I` is prime to `S`. The
+value of `ideleClassArtinMap` at the class of the idele with `π` at `v` and `1` elsewhere is the
+value of `NumberFieldArithmetic.artinHomAway` at `I`. -/
+theorem ideleClassArtinMap_ofAdicCompletion_eq_artinHomAway {v : HeightOneSpectrum (𝓞 K)}
+    {π : (v.adicCompletion K)ˣ} (hπ : IsUniformizer (v.adicCompletion K) π)
+    (I : NumberFieldArithmetic.idealsAway K S)
+    (hI : ((I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) =
+      (v.asIdeal : FractionalIdeal (𝓞 K)⁰ K)) :
+    ideleClassArtinMap K L (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v π) =
+      NumberFieldArithmetic.artinHomAway algEquiv_commute_of_isAbelianGalois S hur I := by
+  -- `I` is prime to `S` and has multiplicity one at `v`, so `v ∉ S`.
+  have hv : v ∉ S := NumberFieldArithmetic.notMem_of_coe_eq_asIdeal I.property hI
+  obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 L)))
+  have := hur v hv Q
+  exact (NumberFieldArithmetic.artinHomAway_apply_prime _ S hur I v hI Q _
+    (isArithFrobAt_of_globalArtinMap_ofAdicCompletion_eq L IsSepClosed.lift v Q hπ
+      (globalArtinMap_eq_ofMul_ideleClassArtinMap K L IsSepClosed.lift _))).symm
+
 /-- **Comparison with the ideal-theoretic Artin map.** For a finite abelian extension `L/K` of
 number fields, unramified outside a finite set `S` of finite places of `K`, and a finite place `v`
 whose prime ideal `I` is prime to `S` (so `v ∉ S`), the global Artin symbol of the prime idele class
@@ -240,14 +279,9 @@ theorem globalArtinMap_ideal (v : HeightOneSpectrum (𝓞 K))
     globalArtinMap K L ι (.ofMul (primeIdeleClass K v)) =
       .ofMul (Group.Abelianization.of
         (NumberFieldArithmetic.artinHomAway algEquiv_commute_of_isAbelianGalois S hur I)) := by
-  -- `I` is prime to `S` and has multiplicity one at `v`, so `v ∉ S`.
-  have hv : v ∉ S := NumberFieldArithmetic.notMem_of_coe_eq_asIdeal I.property hI
-  obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 L)))
-  have := hur v hv Q
-  obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt K Q
-    (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
-  rw [globalArtinMap_primeIdeleClass_eq_of_isArithFrobAt L ι v Q hσ,
-    NumberFieldArithmetic.artinHomAway_apply_prime _ S hur I v hI Q σ hσ]
+  obtain ⟨π, hπ, h⟩ := exists_isUniformizer_primeIdeleClass_eq K v
+  rw [globalArtinMap_eq_ofMul_ideleClassArtinMap, h,
+    ideleClassArtinMap_ofAdicCompletion_eq_artinHomAway L S hur hπ I hI]
 
 /-- **The global Artin symbols of the prime idele classes determine the ideal-theoretic Artin
 map.** For a finite abelian extension `L/K` of number fields, unramified outside a finite set `S`

@@ -107,7 +107,7 @@ theorem eulerDegree_determinant_obj_eq_add_eulerCharBelow_cokernel [X.IsCurveOve
   have hχ := eulerCharBelow_cokernel_exteriorPower_top k
     (Scheme.IsCurveOver.coheight_le_one (k := k)) φ.hom E.rank_apply F.rank_apply
     (finite_setOf_nontrivial_stalk_cokernel (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
-      φ.hom ((E.rank_apply _).trans (F.rank_apply _).symm)) 1
+      φ.hom fun x _ ↦ (E.rank_apply x).trans (F.rank_apply x).symm) 1
   rw [FiniteLocallyFreeSheaf.exteriorPower_map_hom] at hχ
   rw [h]
   exact congrArg _ ((hcongr _ _ _).trans ((hcongr _ _ _).symm.trans hχ))
