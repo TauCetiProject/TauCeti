@@ -30,13 +30,14 @@ every action is a convergence action, and all points are conical.
 ## Main declarations
 
 * `TauCeti.IsGeometricallyFiniteAction`: geometrically finite convergence actions.
-* `TauCeti.peripheralSubgroups`: the set of peripheral subgroups of an action. It is closed under
-  conjugation.
+* `TauCeti.peripheralSubgroups`: the set of peripheral subgroups of an action. For an action by
+  homeomorphisms it is closed under conjugation (`TauCeti.conj_smul_mem_peripheralSubgroups_iff`).
 * `TauCeti.HasFinitelyGeneratedPeripherals`: the condition that all peripheral subgroups are
   finitely generated. It holds for finitely generated commutative groups
   (`TauCeti.hasFinitelyGeneratedPeripherals_of_commGroup`).
-* `TauCeti.IsGeometricallyFiniteAction.of_forall_isConicalPoint`: convergence actions all of whose
-  points are conical, called uniform by Blayac and Viaggi, are geometrically finite.
+* `TauCeti.IsGeometricallyFiniteAction.of_forall_isConicalPoint`: convergence actions by
+  homeomorphisms on compact metrizable spaces with at least three points, all of whose points are
+  conical, are geometrically finite. Blayac and Viaggi call such actions uniform.
 * `TauCeti.isGeometricallyFiniteAction_congr`, `TauCeti.map_mem_peripheralSubgroups_iff`:
   invariance under equivariant homeomorphisms.
 * `TauCeti.IsCollapsing.not_isGeometricallyFiniteAction`: an action for which the whole group is

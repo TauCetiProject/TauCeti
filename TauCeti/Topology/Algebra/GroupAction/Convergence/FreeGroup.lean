@@ -25,11 +25,12 @@ products have different first letters, because `xâ‚™` is not the inverse of `xâ‚
 
 ## Main declarations
 
-* `TauCeti.FreeGroup.InfiniteReducedWord.isConvergenceAction`: the action is a convergence action.
-* `TauCeti.FreeGroup.InfiniteReducedWord.isConicalPoint`: every infinite reduced word is a conical
-  point.
-* `TauCeti.FreeGroup.InfiniteReducedWord.isGeometricallyFiniteAction`: the action is geometrically
-  finite.
+* `TauCeti.FreeGroup.InfiniteReducedWord.isConvergenceAction`: the action is a convergence action,
+  for any set of generators.
+* `TauCeti.FreeGroup.InfiniteReducedWord.isConicalPoint`: for finitely many generators, every
+  infinite reduced word is a conical point.
+* `TauCeti.FreeGroup.InfiniteReducedWord.isGeometricallyFiniteAction`: for finitely many, but at
+  least two, generators, the action is geometrically finite.
 
 ## References
 

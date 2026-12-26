@@ -28,11 +28,13 @@ every action.
   particular the set of conical points grows with the group.
 * `TauCeti.isConicalPoint_smul_iff`: the set of conical points is invariant.
 * `TauCeti.isConicalPoint_of_card_eq_two`: on a space with two points, both points are conical.
-* `TauCeti.tendsto_cofinite_of_forall_ne_tendsto_smul`: a family of group elements moving all points
-  but one towards a single point leaves every finite subset of the group.
-* `TauCeti.IsCollapsing.not_isConicalPoint`: there are no conical points if the whole group is
-  collapsing for a pair `(p, p)`, for example for a group of translations of `ℝⁿ` acting properly
-  discontinuously, on the one-point compactification.
+* `TauCeti.tendsto_cofinite_of_forall_ne_tendsto_smul`: on a T1 space with at least three points, a
+  family of group elements moving all points but one towards a single point leaves every finite
+  subset of the group.
+* `TauCeti.IsCollapsing.not_isConicalPoint`: on a T1 space with at least three points, there are no
+  conical points if the whole group is collapsing for a pair `(p, p)`. An example is a group of
+  translations of `ℝⁿ`, for `n ≥ 1`, that acts properly discontinuously, on the one-point
+  compactification.
 
 ## References
 
