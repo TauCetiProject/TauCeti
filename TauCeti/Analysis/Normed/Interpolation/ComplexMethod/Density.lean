@@ -25,8 +25,9 @@ This file proves Bergh–Löfström §4.2 (Lemmas 4.2.1 and 4.2.3, Theorem 4.2.2
 * **Maps from elementary traces:** a continuous linear map `L` of the ambient spaces restricts to
   a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`, for `K ≥ 0`, as soon as every elementary
   admissible
-  function `G` is matched by a bounded-boundary strip function with value `L (G θ)` at `θ` and
-  traces of norm at most `K ‖G‖`
+  function `G` is matched by a bounded-boundary strip function with value `L (stripEval θ G)` at
+  `θ` and traces of norm at most `K ‖G‖`, where `stripEval θ G` is the value `G θ`, extended by
+  zero for `θ` outside `[0, 1]`
   (`TauCeti.CompatibleCouple.ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces`). This
   is the density and extension step of Stein's interpolation theorem for analytic families defined
   on `X₀ ∩ X₁`: it reduces the theorem to elementary admissible functions, for which the caller
@@ -468,8 +469,9 @@ variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] 
 `(Y₀, Y₁)` be Banach couples in Hausdorff ambient spaces `V` and `W`, let `L : V →L[ℂ] W`,
 `θ : ℝ` and `K ≥ 0`. Suppose that every elementary admissible function `G` of `(X₀, X₁)`
 (`CompatibleCouple.elementaryStripTraces`) is matched by a bounded-boundary strip function `Ψ` of
-`(Y₀, Y₁)` with `Ψ θ = L (G θ)` in `W`, whose boundary traces have norm at most `K` times those of
-`G`. Then `L` restricts to a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`.
+`(Y₀, Y₁)` with `Ψ θ = L (C.stripEval θ G)` in `W`, whose boundary traces have norm at most `K`
+times those of `G`. Here `C.stripEval θ G` is the value `G θ` extended by zero: it vanishes for
+`θ` outside `[0, 1]`, even when the formula defining `G` does not. Then `L` restricts to a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`.
 For `θ` outside `[0, 1]` the space `[X₀, X₁]_θ` is zero.
 
 This is the density and extension step of Stein's interpolation theorem for analytic families

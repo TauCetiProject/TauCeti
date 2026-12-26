@@ -56,8 +56,9 @@ variable {α E F : Type*} [MeasurableSpace α] {μ : Measure α}
 omit [Fact (1 ≤ p)] in
 include h in
 /-- **Riesz–Thorin for a common target.** The sum of the compatible endpoint operators obeys
-the interpolated norm bound on every decomposition of an `Lᵖ` function, for `0 ≤ θ ≤ 1`. The
-target is any complex normed space, and the exponents and the measure are arbitrary. -/
+the interpolated norm bound on every decomposition of an `Lᵖ` function, for `0 ≤ θ ≤ 1`,
+`1 ≤ p₀, p₁ ≤ ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`. The target is any complex normed space,
+and the measure is arbitrary. -/
 theorem norm_add_le_rpow_mul_rpow_mul_norm (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {M₀ M₁ : ℝ}
     (h₀ : ∀ f, ‖T₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖T₁ f‖ ≤ M₁ * ‖f‖)

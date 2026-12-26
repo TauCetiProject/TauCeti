@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 import TauCeti.Analysis.Normed.Group.Basic
+public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Map
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
@@ -53,11 +54,10 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
 * Retracts: for maps of couples `(I₀, I₁)` from `(X₀, X₁)` to `(Y₀, Y₁)` and `(P₀, P₁)` back, if
   `P₀ ∘ I₀ = id` or `P₁ ∘ I₁ = id`, the induced map of `P` is a left inverse of that of `I`
   (`ComplexMethodSpace.leftInverse_map`), so the norms of `u` and `I u` are equivalent
-  (`ComplexMethodSpace.norm_le_mul_norm_map_of_leftInverse`). If both identities hold, an element
-  `u` of the sum space lies
-  in `[X₀, X₁]_θ` exactly when `I u` lies in `[Y₀, Y₁]_θ`
-  (`ComplexMethodSpace.range_toSum_eq_comap_of_leftInverse`), and `[X₀, X₁]_θ` is the image of
-  `[Y₀, Y₁]_θ` under `P` (`ComplexMethodSpace.range_toSum_eq_map_of_leftInverse`).
+  (`ComplexMethodSpace.norm_le_mul_norm_map_of_leftInverse`), and `[X₀, X₁]_θ` is the image of
+  `[Y₀, Y₁]_θ` under `P` (`ComplexMethodSpace.range_toSum_eq_map_of_leftInverse`). If both
+  identities hold, an element `u` of the sum space lies in `[X₀, X₁]_θ` exactly when `I u` lies in
+  `[Y₀, Y₁]_θ` (`ComplexMethodSpace.range_toSum_eq_comap_of_leftInverse`).
 * `ComplexMethodSpace.mapEquiv`: isomorphisms of the endpoints that, as do their inverses, agree on
   the intersections induce an isomorphism of the complex interpolation spaces. If the endpoint
   isomorphisms multiply norms by constants `a`, `b`, it multiplies norms by
@@ -541,6 +541,13 @@ theorem toSum_map (u : C.ComplexMethodSpace θ) :
   obtain ⟨g, rfl⟩ := mk_surjective u
   rw [map_mk, toSum_mk, toSum_mk, stripEval_stripTracesMap]
 
+/-- If `T₀` and `T₁` are both restrictions of one linear map `L` of the ambient spaces, the
+induced map of the interpolation spaces lies over `L`. -/
+theorem sumSpaceEmbed_toSum_map (L : V →ₗ[ℂ] W) (h₀ : ∀ x, D.embed₀ (T₀ x) = L (C.embed₀ x))
+    (h₁ : ∀ x, D.embed₁ (T₁ x) = L (C.embed₁ x)) (u : C.ComplexMethodSpace θ) :
+    D.sumSpaceEmbed (toSum (map θ T₀ T₁ h u)) = L (C.sumSpaceEmbed (toSum u)) := by
+  rw [toSum_map, sumSpaceEmbed_sumLift_of_embed_eq T₀ T₁ L h₀ h₁]
+
 @[simp] theorem toFst_map (u : C.ComplexMethodSpace 0) : toFst (map 0 T₀ T₁ h u) = T₀ (toFst u) :=
   toFst_analyticFamilyMap (IsBoundedAnalyticFamily.const T₀ T₁ h) u
 @[simp] theorem toSnd_map (u : C.ComplexMethodSpace 1) : toSnd (map 1 T₀ T₁ h u) = T₁ (toSnd u) :=
@@ -707,10 +714,11 @@ theorem range_toSum_eq_comap_of_leftInverse (hPI₀ : Function.LeftInverse P₀ 
     rw [toSum_map, hw, leftInverse_sumLift I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁]
 
 include hI in
-/-- **Retracts.** If `P₀`, `P₁` are left inverses of `I₀`, `I₁`, then `[X₀, X₁]_θ` is the image
-of `[Y₀, Y₁]_θ` under the map `y₀ + y₁ ↦ P₀ y₀ + P₁ y₁` of sum spaces. -/
-theorem range_toSum_eq_map_of_leftInverse (hPI₀ : Function.LeftInverse P₀ I₀)
-    (hPI₁ : Function.LeftInverse P₁ I₁) :
+/-- **Retracts.** If `P₀` is a left inverse of `I₀` or `P₁` is a left inverse of `I₁`, then
+`[X₀, X₁]_θ` is the image of `[Y₀, Y₁]_θ` under the map `y₀ + y₁ ↦ P₀ y₀ + P₁ y₁` of sum
+spaces. -/
+theorem range_toSum_eq_map_of_leftInverse
+    (hPI : Function.LeftInverse P₀ I₀ ∨ Function.LeftInverse P₁ I₁) :
     LinearMap.range (toSum (C := C) (θ := θ) : C.ComplexMethodSpace θ →ₗ[ℂ] C.SumSpace) =
       (LinearMap.range (toSum (C := D) (θ := θ) : D.ComplexMethodSpace θ →ₗ[ℂ] D.SumSpace)).map
         (D.sumLift (C.fstToSum.comp P₀) (C.sndToSum.comp P₁) hP :
@@ -720,7 +728,7 @@ theorem range_toSum_eq_map_of_leftInverse (hPI₀ : Function.LeftInverse P₀ I�
   constructor
   · rintro ⟨v, rfl⟩
     refine ⟨toSum (map θ I₀ I₁ hI v), ⟨_, rfl⟩, ?_⟩
-    rw [toSum_map, leftInverse_sumLift I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁]
+    rw [← toSum_map P₀ P₁ hP, leftInverse_map I₀ I₁ hI P₀ P₁ hP hPI v]
   · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
     exact ⟨map θ P₀ P₁ hP w, toSum_map P₀ P₁ hP w⟩
 

@@ -59,6 +59,8 @@ The main results are:
   every slab of a proper space;
 * `TauCeti.periodizedMovingCone_pos_iff`: its positive set at time `t` is the union of the
   `Λ`-translates of the ball of radius `R - M (t - t₀)` about `x₀ + (t - t₀) w`;
+* `TauCeti.closure_lens_periodizedMovingCone_bot_subset`: without periods, the closure of the lens
+  on `[t₀, t]` lies in a cylinder of radius `R + (t - t₀) ‖w‖` about `x₀ + (t - t₀) w`;
 * `TauCeti.mul_norm_fderiv_comp_inr_le_of_eventually_le`: if `0 ≤ M` and `φ` lies above the
   backward cone `φ(q) - ‖ξ - τ w‖ - M τ` near `q`, then `-dφ(q)` satisfies
   `M ‖dφ(q)|_E‖ ≤ -dφ(q)(1, w)`, the defining inequality of the covectors tested by a round cone
@@ -566,6 +568,33 @@ theorem periodizedMovingCone_bot (t : ℝ) (x : E) :
     periodizedMovingCone ⊥ t₀ x₀ w R M (t, x) = R - ‖x - x₀ - (t - t₀) • w‖ - M * (t - t₀) := by
   rw [periodizedMovingCone_apply, QuotientAddGroup.norm_mk, AddSubgroup.coe_bot,
     Metric.infDist_singleton, dist_zero_right]
+
+/-- Without periods and for a speed `M ≥ 0`, the closure of the lens on `[t₀, t]` of the moving
+cone with apex `(t₀, x₀)`, radius `R` and velocity `w` lies in the cylinder of the points `z` with
+`z.1 ∈ [t₀, t]` and `‖z.2 - (x₀ + (t - t₀) w)‖ ≤ R + (t - t₀) ‖w‖`. -/
+theorem closure_lens_periodizedMovingCone_bot_subset (hM : 0 ≤ M) (t : ℝ) :
+    closure (lens t₀ t (periodizedMovingCone ⊥ t₀ x₀ w R M)) ⊆
+      {z | z.1 ∈ Icc t₀ t ∧ ‖z.2 - (x₀ + (t - t₀) • w)‖ ≤ R + (t - t₀) * ‖w‖} := by
+  set P := {z : ℝ × E | z.1 ∈ Icc t₀ t ∧ ‖z.2 - x₀ - (z.1 - t₀) • w‖ ≤ R}
+  have hPc : IsClosed P := (isClosed_Icc.preimage continuous_fst).inter
+    (isClosed_le (by fun_prop : Continuous fun z : ℝ × E ↦ ‖z.2 - x₀ - (z.1 - t₀) • w‖)
+      continuous_const)
+  have hlensP : lens t₀ t (periodizedMovingCone ⊥ t₀ x₀ w R M) ⊆ P := by
+    rintro ⟨z₁, z₂⟩ hz
+    obtain ⟨hz₁, hz₂⟩ := mem_lens.1 hz
+    rw [periodizedMovingCone_bot] at hz₂
+    have := mul_nonneg hM (sub_nonneg.2 hz₁.1)
+    exact ⟨hz₁, by linarith⟩
+  intro z hz
+  obtain ⟨hz₁, hz⟩ := closure_minimal hlensP hPc hz
+  refine ⟨hz₁, ?_⟩
+  have hdecomp : z.2 - (x₀ + (t - t₀) • w) = (z.2 - x₀ - (z.1 - t₀) • w) + (z.1 - t) • w := by
+    simp only [sub_smul]
+    abel
+  rw [hdecomp]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, Real.norm_eq_abs, abs_of_nonpos (by linarith [hz₁.2])]
+  nlinarith [mul_nonneg (sub_nonneg.2 hz₁.1) (norm_nonneg w)]
 
 /-- The periodised moving cone is the supremum over `ℓ ∈ Λ` of the moving cones with apexes
 `(t₀, x₀ + ℓ)`. -/
