@@ -13,7 +13,8 @@ public import TauCeti.MeasureTheory.Measure.BoundedFn
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Normed.Lp.Infty
 import TauCeti.Data.Real.Supremum
-import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Tight
 
 /-!
 # The argmax continuous mapping theorem
@@ -64,10 +65,11 @@ variable {ι H : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   {M : ∀ i, Ω i → H → ℝ} {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'}
   [IsProbabilityMeasure μ'] {M₀ : Ω' → H → ℝ} {Tn : ∀ i, Ω i → H} {R : ∀ i, Ω i → ℝ}
 
-/-- On sets `K` and `F` with `(F ∩ K).Nonempty`, the event `Tn i ∈ F ∩ K` forces the supremum
-gap `Φ (Z i) = sup_{F ∩ K} M i - sup_K M i` to be at least `-δ` unless `δ ≤ |R i|`, yielding the
-upper bound `(μ'.map (Φ ∘ Z₀)) (Ici 0)` for the limsup of outer probabilities. -/
-private theorem limsup_measure_preimage_inter_compact_le_supDiff [l.NeBot]
+/-- On sets `K` and `F` with `(F ∩ K).Nonempty`, the event `Tn i ∈ F ∩ K` forces
+`0 ≤ Φ (Z i) + R i` for the supremum gap `Φ (Z i) = sup_{F ∩ K} M i - sup_K M i`, yielding the
+upper bound `(μ'.map (Φ ∘ Z₀)) (Ici 0)` for the limsup of outer probabilities by Slutsky's lemma
+and the portmanteau theorem. -/
+private theorem limsup_measure_preimage_inter_compact_le_supDiff
     {K F : Set H} (hFK : (F ∩ K).Nonempty)
     (hΦ : Continuous fun z : BoundedFn K ↦
       (⨆ h : ((↑) : K → H) ⁻¹' F, z h.val) - ⨆ h : K, z h)
@@ -85,49 +87,28 @@ private theorem limsup_measure_preimage_inter_compact_le_supDiff [l.NeBot]
   have : Nonempty K := ⟨⟨hFK.some, hFK.some_mem.2⟩⟩
   set Z : ∀ i, Ω i → BoundedFn K := fun i ω ↦ lp.ofCoeffs ∞ fun h : K ↦ M i ω h
   set Z₀ : Ω' → BoundedFn K := fun ω ↦ lp.ofCoeffs ∞ fun h : K ↦ M₀ ω h
-  have hδ_le (δ : ℝ) (hδ : 0 < δ) :
-      limsup (fun i ↦ μ i (Tn i ⁻¹' (F ∩ K))) l ≤ (μ'.map (Φ ∘ Z₀)) (Ici (-δ)) := by
-    have hev : ∀ᶠ i in l, μ i (Tn i ⁻¹' (F ∩ K)) ≤
-        μ i ((Φ ∘ Z i) ⁻¹' Ici (-δ)) + μ i {ω | δ ≤ dist (R i ω) 0} := by
-      filter_upwards [hMbdd, hmax] with i hmem hm
-      refine (measure_mono_ae ?_).trans (measure_union_le _ _)
-      filter_upwards [hmem, hm] with ω hmemω hmω hTn
-      by_cases hRδ : δ ≤ R i ω
-      · exact Or.inr (hRδ.trans (by rw [Real.dist_0_eq_abs]; exact le_abs_self _))
-      · refine Or.inl ?_
-        have hsup : ⨆ h : K, Z i ω h ≤ (⨆ y : FK, Z i ω y.val) + R i ω := by
-          refine ciSup_le fun h ↦ ?_
-          rw [lp.ofCoeffs_apply hmemω]
-          have h2 : M i ω (Tn i ω) ≤ ⨆ y : FK, Z i ω y.val := by
-            rw [← lp.ofCoeffs_apply hmemω ⟨Tn i ω, hTn.2⟩]
-            exact le_ciSup (lp.infty_bddAbove_range_comp (Z i ω) Subtype.val)
-              ⟨⟨Tn i ω, hTn.2⟩, hTn.1⟩
-          linarith [hmω h.val]
-        simp only [Function.comp_apply, mem_preimage, mem_Ici, Φ]
-        linarith
-    have hcomp := (hlim.comp hΦ).limsup_measure_preimage_le (F := Ici (-δ)) isClosed_Ici
-    rw [AEMeasurable.map_map_of_aemeasurable hΦ.measurable.aemeasurable hM₀meas] at hcomp
-    calc limsup (fun i ↦ μ i (Tn i ⁻¹' (F ∩ K))) l
-        ≤ limsup (fun i ↦ μ i ((Φ ∘ Z i) ⁻¹' Ici (-δ)) + μ i {ω | δ ≤ dist (R i ω) 0}) l :=
-          limsup_le_limsup hev
-      _ ≤ limsup (fun i ↦ μ i ((Φ ∘ Z i) ⁻¹' Ici (-δ))) l +
-            limsup (fun i ↦ μ i {ω | δ ≤ dist (R i ω) 0}) l := ENNReal.limsup_add_le _ _
-      _ ≤ (μ'.map (Φ ∘ Z₀)) (Ici (-δ)) + 0 :=
-          add_le_add hcomp (tendstoInProbability_iff_dist.1 hR δ hδ).limsup_eq.le
-      _ = (μ'.map (Φ ∘ Z₀)) (Ici (-δ)) := add_zero _
-  have hIci : Ici (0 : ℝ) = ⋂ m : ℕ, Ici (-((m : ℝ) + 1)⁻¹) := by
-    refine Set.ext fun x ↦
-      ⟨fun hx ↦ mem_iInter.2 fun m ↦ le_trans (neg_nonpos.2 (by positivity)) hx, fun hx ↦ ?_⟩
-    by_contra hlt
-    obtain ⟨m, hm⟩ := exists_nat_one_div_lt (neg_pos.2 (lt_of_not_ge (mem_Ici.not.1 hlt)))
-    have hxm : -((m : ℝ) + 1)⁻¹ ≤ x := mem_iInter.1 hx m
-    rw [one_div] at hm
+  set Y : ∀ i, Ω i → ℝ := fun i ω ↦ Φ (Z i ω) + R i ω
+  have hcomp : TendstoInOuterDistribution (fun i ω ↦ Φ (Z i ω)) l (μ'.map (Φ ∘ Z₀)) μ := by
+    simpa only [AEMeasurable.map_map_of_aemeasurable hΦ.measurable.aemeasurable hM₀meas] using
+      hlim.comp hΦ
+  have hY : TendstoInOuterDistribution Y l (μ'.map (Φ ∘ Z₀)) μ :=
+    hcomp.of_tendstoInProbability_dist
+      (hR.of_dist_le (.of_forall fun _ ↦ .of_forall fun _ ↦ by simp [Y]))
+  have hev : ∀ᶠ i in l, μ i (Tn i ⁻¹' (F ∩ K)) ≤ μ i (Y i ⁻¹' Ici 0) := by
+    filter_upwards [hMbdd, hmax] with i hmem hm
+    refine measure_mono_ae ?_
+    filter_upwards [hmem, hm] with ω hmemω hmω hTn
+    have hsup : ⨆ h : K, Z i ω h ≤ (⨆ y : FK, Z i ω y.val) + R i ω := by
+      refine ciSup_le fun h ↦ ?_
+      rw [lp.ofCoeffs_apply hmemω]
+      have h2 : M i ω (Tn i ω) ≤ ⨆ y : FK, Z i ω y.val := by
+        rw [← lp.ofCoeffs_apply hmemω ⟨Tn i ω, hTn.2⟩]
+        exact le_ciSup (lp.infty_bddAbove_range_comp (Z i ω) Subtype.val)
+          ⟨⟨Tn i ω, hTn.2⟩, hTn.1⟩
+      linarith [hmω h.val]
+    simp only [mem_preimage, mem_Ici, Y, Φ]
     linarith
-  have hanti : Antitone (fun m : ℕ ↦ Ici (-((m : ℝ) + 1)⁻¹)) := fun m n hmn ↦
-    Ici_subset_Ici.2 (neg_le_neg (inv_anti₀ (by positivity) (by gcongr)))
-  rw [hIci, hanti.measure_iInter (fun _ ↦ isClosed_Ici.measurableSet.nullMeasurableSet)
-    ⟨0, measure_ne_top _ _⟩]
-  exact le_iInf fun m ↦ hδ_le _ (by positivity)
+  exact (limsup_le_limsup hev).trans (hY.limsup_measure_preimage_le isClosed_Ici)
 
 variable [TopologicalSpace H] [T2Space H] [MeasurableSpace H] [OpensMeasurableSpace H] {T : Ω' → H}
 
@@ -295,15 +276,9 @@ theorem tendstoInOuterDistribution_argmax_of_isBoundedInProbabilityAlong
     (hmax : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, ∀ h, M i ω h ≤ M i ω (Tn i ω) + R i ω) :
     TendstoInOuterDistribution Tn l (μ'.map T) μ := by
   have hTtight : IsTightMeasureSet {μ'.map T} := by
-    rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le]
-    intro ε hε
-    obtain ⟨n, hn⟩ :=
-      ((Measure.tendsto_measure_nndist_ge_atTop (μ'.map T) 0).eventually (gt_mem_nhds hε)).exists
-    refine ⟨Metric.closedBall 0 (n : ℝ), isCompact_closedBall 0 n, ?_⟩
-    rintro _ rfl
-    refine (measure_mono fun x hx ↦ ?_).trans hn.le
-    rw [mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le] at hx
-    simpa [← NNReal.coe_le_coe] using hx.le
+    simpa only [range_const] using
+      (hT.aestronglyMeasurable.isBoundedInProbabilityAlong_const (ι := Unit)
+        ⊤).isTightMeasureSet_range_map
   have htight : ∀ ε > 0, ∃ K : Set H, IsCompact K ∧
       ∀ᶠ i in l, (μ i).real {ω | Tn i ω ∉ K} ≤ ε := by
     intro ε hε
