@@ -56,6 +56,8 @@ particular `u_λ ≠ 0`.
   spanned by the `F`-words on `u_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_irreducibleIntegrable`: `V(λ)` is a
   type-1 weight module.
+* `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_irreducibleIntegrable`: the positive
+  half acts locally finitely on `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot`:
   for generic `q`, the weights of `V(λ)` lie in `λ - Q⁺`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_irreducibleIntegrable_self`: for generic `q`,
@@ -289,6 +291,12 @@ theorem span_list_prod_f_smul_highestVector_eq_top :
 theorem isTypeOneWeightModule_irreducibleIntegrable :
     IsTypeOneWeightModule D q (IrreducibleIntegrable D q lam) :=
   isTypeOneWeightModule_of_span_singleton_eq_top highestVector_mem_weightSpace
+    e_smul_highestVector span_highestVector
+
+/-- The positive half acts locally finitely on `V(λ)`. -/
+theorem isPositiveLocallyFinite_irreducibleIntegrable :
+    IsPositiveLocallyFinite D q (IrreducibleIntegrable D q lam) :=
+  isPositiveLocallyFinite_of_span_singleton_eq_top highestVector_mem_weightSpace
     e_smul_highestVector span_highestVector
 
 /-- For generic `q`, the weights of `V(λ)` lie in `λ - Q⁺`: if `V(λ)_μ ≠ 0` then `λ - μ` is a sum
