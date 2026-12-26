@@ -96,6 +96,14 @@ namespace TauCeti
 open MeasureTheory Metric Set Function Module
 open scoped Laplacian Topology ContDiff
 
+/-- On a proper space, a function vanishing outside the closed ball `{‖x‖ ≤ r}` has compact
+support. -/
+private theorem hasCompactSupport_of_forall_lt_norm {E M : Type*} [SeminormedAddCommGroup E]
+    [ProperSpace E] [Zero M] {f : E → M} {r : ℝ} (hf : ∀ x, r < ‖x‖ → f x = 0) :
+    HasCompactSupport f :=
+  HasCompactSupport.intro (isCompact_closedBall 0 r) fun x hx ↦
+    hf x (not_le.1 (mt mem_closedBall_zero_iff.2 hx))
+
 section Blowup
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -109,9 +117,7 @@ private theorem mul_integral_abs_rpow_le {u : ℝ → E → ℝ} {U : Set ℝ} (
     (htU : t ∈ U) (hs : ∀ s, 0 ≤ s → ∀ x, R + s < ‖x‖ → u s x = 0)
     (hwave : ∀ x, A * |u t x| ^ q ≤ waveOp u t x) :
     A * ∫ x, |u t x| ^ q ∂μ ≤ ∫ x, deriv (fun s ↦ timeDeriv u s x) t ∂μ := by
-  have hc : HasCompactSupport (u t) :=
-    HasCompactSupport.intro (isCompact_closedBall (0 : E) (R + t))
-      fun x hx ↦ hs t ht x (not_le.1 (mt mem_closedBall_zero_iff.2 hx))
+  have hc : HasCompactSupport (u t) := hasCompactSupport_of_forall_lt_norm (hs t ht)
   have hU_at (x : E) : ContDiffAt ℝ 2 (uncurry u) (t, x) :=
     hu.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨htU, mem_univ x⟩)
   have hut : ContDiff ℝ 2 (u t) := contDiff_iff_contDiffAt.2 fun x ↦ (hU_at x).uncurry_left
@@ -130,9 +136,7 @@ private theorem mul_integral_abs_rpow_le {u : ℝ → E → ℝ} {U : Set ℝ} (
       (fun r hr y hy ↦ deriv_eq_zero_of_cone_support hs hr hy) hs' hx
   have hutt : Integrable (fun x ↦ deriv (fun s ↦ timeDeriv u s x) t) μ := by
     simp only [timeDeriv_def]
-    exact hu₂.integrable_of_hasCompactSupport
-      (HasCompactSupport.intro (isCompact_closedBall (0 : E) (R + t))
-        fun x hx ↦ hs₂ t ht x (not_le.1 (mt mem_closedBall_zero_iff.2 hx)))
+    exact hu₂.integrable_of_hasCompactSupport (hasCompactSupport_of_forall_lt_norm (hs₂ t ht))
   calc A * ∫ x, |u t x| ^ q ∂μ
       = ∫ x, (A * |u t x| ^ q + Δ (u t) x) ∂μ := by
         rw [integral_add (hpow.const_mul A) hΔ, integral_const_mul,
@@ -143,6 +147,35 @@ private theorem mul_integral_abs_rpow_le {u : ℝ → E → ℝ} {U : Set ℝ} (
           rw [waveOp_def] at this
           simp only [timeDeriv_def]
           linarith
+
+/-- For a function jointly `C²` on `U ×ˢ univ` for an open set `U ⊇ [0, ∞)` and supported in the
+forward cone `{‖x‖ ≤ R + t}`, the velocity integral `P(t) = ∫ timeDeriv u t x dx` is continuous on
+every `[0, T]`. If moreover `A |u|^q ≤ waveOp u` at positive times (`A ≥ 0`, `q > 0`), then at each
+`t > 0` the function `P` has derivative `Q(t) = ∫ ∂ₜ²u(t)`, with `A ∫ |u(t)|^q ≤ Q(t)` and
+`0 ≤ Q(t)`. -/
+private theorem integral_timeDeriv_cone {u : ℝ → E → ℝ} {U : Set ℝ} (hU : IsOpen U)
+    (hU0 : Ici 0 ⊆ U) (hu : ContDiffOn ℝ 2 (uncurry u) (U ×ˢ univ)) {A q R : ℝ} (hA : 0 ≤ A)
+    (hq : 0 < q) (hs : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → u t x = 0)
+    (hwave : ∀ t, 0 < t → ∀ x, A * |u t x| ^ q ≤ waveOp u t x) :
+    (∀ T, ContinuousOn (fun s ↦ ∫ x, timeDeriv u s x ∂μ) (Icc 0 T)) ∧
+      ∀ t, 0 < t → HasDerivAt (fun s ↦ ∫ x, timeDeriv u s x ∂μ)
+          (∫ x, deriv (fun s ↦ timeDeriv u s x) t ∂μ) t ∧
+        A * ∫ x, |u t x| ^ q ∂μ ≤ ∫ x, deriv (fun s ↦ timeDeriv u s x) t ∂μ ∧
+        0 ≤ ∫ x, deriv (fun s ↦ timeDeriv u s x) t ∂μ := by
+  have hu₁ : ContDiffOn ℝ 1 (uncurry fun s x ↦ deriv (fun r ↦ u r x) s) (U ×ˢ univ) := fun p hp ↦
+    ((hu.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨hp.1, mem_univ p.2⟩)).contDiffAt_deriv_fst
+      (m := 1) (by norm_num)).contDiffWithinAt
+  have hs₁ : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → deriv (fun r ↦ u r x) t = 0 :=
+    fun t ht x hx ↦ deriv_eq_zero_of_cone_support hs ht hx
+  simp only [timeDeriv_def]
+  refine ⟨fun T ↦ continuousOn_integral_of_cone_support
+    (hu₁.continuousOn.mono (prod_mono (Icc_subset_Ici_self.trans hU0) Subset.rfl)) hs₁,
+    fun t ht ↦ ?_⟩
+  have hQ : A * ∫ x, |u t x| ^ q ∂μ ≤ ∫ x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t ∂μ := by
+    simpa only [timeDeriv_def] using
+      mul_integral_abs_rpow_le hU hu hq ht.le (hU0 ht.le) hs (hwave t ht)
+  exact ⟨hasDerivAt_integral_of_cone_support ht (hU.mem_nhds (hU0 ht.le)) hu₁ hs₁, hQ,
+    (mul_nonneg hA (integral_nonneg fun _ ↦ by positivity)).trans hQ⟩
 
 /-- **Kato's blow-up theorem (inequality form).** On a finite-dimensional real inner product space
 `E` of dimension `d`, let `A > 0` and `q > 1` with `(d - 1)(q - 1) ≤ 2`. A function
@@ -157,31 +190,21 @@ theorem not_forall_mul_abs_rpow_le_waveOp {u : ℝ → E → ℝ} {U : Set ℝ} 
     (hg : 0 < ∫ x, timeDeriv u 0 x ∂μ) :
     ¬ ∀ t, 0 < t → ∀ x, A * |u t x| ^ q ≤ waveOp u t x := by
   intro hwave
-  have hu₁ : ContDiffOn ℝ 1 (uncurry fun s x ↦ deriv (fun r ↦ u r x) s) (U ×ˢ univ) := fun p hp ↦
-    ((hu.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨hp.1, mem_univ p.2⟩)).contDiffAt_deriv_fst
-      (m := 1) (by norm_num)).contDiffWithinAt
-  have hs₁ : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → deriv (fun r ↦ u r x) t = 0 :=
-    fun t ht x hx ↦ deriv_eq_zero_of_cone_support hs ht hx
+  obtain ⟨hPc, hPQ⟩ := integral_timeDeriv_cone (μ := μ) hU hU0 hu hA.le (by linarith) hs hwave
   set F : ℝ → ℝ := fun t ↦ ∫ x, u t x ∂μ
-  set P : ℝ → ℝ := fun t ↦ ∫ x, deriv (fun r ↦ u r x) t ∂μ
-  set Q : ℝ → ℝ := fun t ↦ ∫ x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t ∂μ
-  have hF (t : ℝ) (ht : 0 < t) : HasDerivAt F (P t) t :=
-    hasDerivAt_integral_of_cone_support ht (hU.mem_nhds (hU0 ht.le)) (hu.of_le one_le_two) hs
-  have hP (t : ℝ) (ht : 0 < t) : HasDerivAt P (Q t) t :=
-    hasDerivAt_integral_of_cone_support ht (hU.mem_nhds (hU0 ht.le)) hu₁ hs₁
-  have hQ_ge (t : ℝ) (ht : 0 < t) : A * ∫ x, |u t x| ^ q ∂μ ≤ Q t := by
-    simpa only [Q, timeDeriv_def] using
-      mul_integral_abs_rpow_le hU hu (by linarith) ht.le (hU0 ht.le) hs (hwave t ht)
-  have hQ (t : ℝ) (ht : 0 < t) : 0 ≤ Q t :=
-    (mul_nonneg hA.le (integral_nonneg fun _ ↦ by positivity)).trans (hQ_ge t ht)
+  set P : ℝ → ℝ := fun t ↦ ∫ x, timeDeriv u t x ∂μ
+  set Q : ℝ → ℝ := fun t ↦ ∫ x, deriv (fun s ↦ timeDeriv u s x) t ∂μ
+  have hF (t : ℝ) (ht : 0 < t) : HasDerivAt F (P t) t := by
+    simpa only [P, timeDeriv_def] using hasDerivAt_integral_of_cone_support (μ := μ) ht
+      (hU.mem_nhds (hU0 ht.le)) (hu.of_le one_le_two) hs
+  have hP (t : ℝ) (ht : 0 < t) : HasDerivAt P (Q t) t := (hPQ t ht).1
+  have hQ_ge (t : ℝ) (ht : 0 < t) : A * ∫ x, |u t x| ^ q ∂μ ≤ Q t := (hPQ t ht).2.1
   have hFlin (t : ℝ) (ht : 0 ≤ t) : F 0 + P 0 * t ≤ F t := by
-    have hsub : Icc 0 t ×ˢ (univ : Set E) ⊆ U ×ˢ univ :=
-      prod_mono (Icc_subset_Ici_self.trans hU0) Subset.rfl
     simpa only [sub_zero] using add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg ht
-      (continuousOn_integral_of_cone_support (hu.continuousOn.mono hsub) hs)
-      (continuousOn_integral_of_cone_support (hu₁.continuousOn.mono hsub) hs₁)
-      (fun s hs' ↦ hF s hs'.1) (fun s hs' ↦ hP s hs'.1) (fun s hs' ↦ hQ s hs'.1)
-  have hH : 0 < P 0 := by simpa only [P, timeDeriv_def] using hg
+      (continuousOn_integral_of_cone_support
+        (hu.continuousOn.mono (prod_mono (Icc_subset_Ici_self.trans hU0) Subset.rfl)) hs)
+      (hPc t) (fun s hs' ↦ hF s hs'.1) (fun s hs' ↦ hP s hs'.1) fun s hs' ↦ (hPQ s hs'.1).2.2
+  have hH : 0 < P 0 := hg
   obtain ⟨a, ha₀, haR, ha⟩ : ∃ a : ℝ, 0 < a ∧ 0 < R + a ∧ R + 2 * |F 0| / P 0 ≤ a :=
     ⟨max (max 1 (1 - R)) (R + 2 * |F 0| / P 0), by positivity, by
       linarith [le_max_left (max 1 (1 - R)) (R + 2 * |F 0| / P 0), le_max_right 1 (1 - R)],
@@ -258,31 +281,21 @@ private theorem eq_zero_of_integral_timeDeriv_nonpos {u : ℝ → E → ℝ} {U 
     (hg : 0 ≤ ∫ x, timeDeriv u 0 x ∂μ) (hneg : ∀ t, 0 < t → ∫ x, timeDeriv u t x ∂μ ≤ 0)
     (hwave : ∀ t, 0 < t → ∀ x, A * |u t x| ^ q ≤ waveOp u t x) {t : ℝ} (ht : 0 < t) (x : E) :
     u t x = 0 := by
-  have hu₁ : ContDiffOn ℝ 1 (uncurry fun s x ↦ deriv (fun r ↦ u r x) s) (U ×ˢ univ) := fun p hp ↦
-    ((hu.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨hp.1, mem_univ p.2⟩)).contDiffAt_deriv_fst
-      (m := 1) (by norm_num)).contDiffWithinAt
-  have hs₁ : ∀ t, 0 ≤ t → ∀ x, R + t < ‖x‖ → deriv (fun r ↦ u r x) t = 0 :=
-    fun t ht x hx ↦ deriv_eq_zero_of_cone_support hs ht hx
-  simp only [timeDeriv_def] at hg hneg
-  set P : ℝ → ℝ := fun t ↦ ∫ x, deriv (fun r ↦ u r x) t ∂μ
-  set Q : ℝ → ℝ := fun t ↦ ∫ x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t ∂μ
-  have hP (t : ℝ) (ht : 0 < t) : HasDerivAt P (Q t) t :=
-    hasDerivAt_integral_of_cone_support ht (hU.mem_nhds (hU0 ht.le)) hu₁ hs₁
-  have hQ (t : ℝ) (ht : 0 < t) : A * ∫ x, |u t x| ^ q ∂μ ≤ Q t := by
-    simpa only [Q, timeDeriv_def] using
-      mul_integral_abs_rpow_le hU hu hq ht.le (hU0 ht.le) hs (hwave t ht)
+  obtain ⟨hPc, hPQ⟩ := integral_timeDeriv_cone (μ := μ) hU hU0 hu hA.le hq hs hwave
+  set P : ℝ → ℝ := fun t ↦ ∫ x, timeDeriv u t x ∂μ
+  set Q : ℝ → ℝ := fun t ↦ ∫ x, deriv (fun s ↦ timeDeriv u s x) t ∂μ
+  have hP (t : ℝ) (ht : 0 < t) : HasDerivAt P (Q t) t := (hPQ t ht).1
+  have hQ (t : ℝ) (ht : 0 < t) : A * ∫ x, |u t x| ^ q ∂μ ≤ Q t := (hPQ t ht).2.1
   -- `P` is nondecreasing on `[0, ∞)`, so it vanishes on `(0, ∞)`.
   have hP0 (t : ℝ) (ht : 0 < t) : P t = 0 := by
     have hmono : MonotoneOn P (Icc 0 t) :=
-      monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 t)
-        (continuousOn_integral_of_cone_support (hu₁.continuousOn.mono
-          (prod_mono (Icc_subset_Ici_self.trans hU0) Subset.rfl)) hs₁)
+      monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 t) (hPc t)
         (fun s hs' ↦ by
           rw [interior_Icc] at hs'
           exact (hP s hs'.1).hasDerivWithinAt)
         (fun s hs' ↦ by
           rw [interior_Icc] at hs'
-          exact (mul_nonneg hA.le (integral_nonneg fun _ ↦ by positivity)).trans (hQ s hs'.1))
+          exact (hPQ s hs'.1).2.2)
     exact le_antisymm (hneg t ht)
       (hg.trans (hmono (left_mem_Icc.2 ht.le) (right_mem_Icc.2 ht.le) ht.le))
   -- Hence `Q = P' = 0` on `(0, ∞)`, which forces `∫ |u(t)|^q = 0`.
@@ -293,9 +306,8 @@ private theorem eq_zero_of_integral_timeDeriv_nonpos {u : ℝ → E → ℝ} {U 
     Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero
       ((continuousOn_univ.1 (hu.continuousOn.uncurry_left t (hU0 ht.le))).abs.rpow_const
         fun _ ↦ Or.inr hq.le)
-      (HasCompactSupport.intro (isCompact_closedBall (0 : E) (R + t)) fun y hy ↦ by
-        rw [hs t ht.le y (not_le.1 (mt mem_closedBall_zero_iff.2 hy)), abs_zero,
-          Real.zero_rpow hq.ne'])
+      (hasCompactSupport_of_forall_lt_norm fun y hy ↦ by
+        rw [hs t ht.le y hy, abs_zero, Real.zero_rpow hq.ne'])
       (fun _ ↦ by positivity) (Real.rpow_pos_of_pos (abs_pos.2 hx) q).ne'
   nlinarith [hQ t ht]
 
