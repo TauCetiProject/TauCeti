@@ -592,8 +592,8 @@ private theorem exists_completedTensor_isPullback_of_chart {f : X ⟶ S} {g : Y 
       ← comp_hom_base_apply eW.hom, hfac_f', hfac_g', comp_hom_base_apply, comp_hom_base_apply,
       hxy]
   obtain ⟨z₀, hz₀C, hz₀B⟩ := hpts _ _ hab
-  exact ⟨z₀, by rw [comp_hom_base_apply, hz₀C, ← comp_hom_base_apply, Iso.hom_inv_id]; rfl,
-    by rw [comp_hom_base_apply, hz₀B, ← comp_hom_base_apply, Iso.hom_inv_id]; rfl⟩
+  exact ⟨z₀, by rw [comp_hom_base_apply, hz₀C, ← comp_hom_base_apply, Iso.hom_inv_id]; simp,
+    by rw [comp_hom_base_apply, hz₀B, ← comp_hom_base_apply, Iso.hom_inv_id]; simp⟩
 
 /-- **Affinoid charts of a fibre product over a chart of `f`**: in a pullback square
 `IsPullback p q f g` with `g` adic, let `(U, V)` be a chart of `f` with complete Hausdorff rings on
