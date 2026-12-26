@@ -57,6 +57,9 @@ nondecreasing in the spins are the antitone functions of the configuration.
 * `TauCeti.IsPlusState.isMinusState_map_spinFlip`: the spin flip maps the plus state at field `h`
   to the minus state at field `-h`; `TauCeti.IsMinusState.isPlusState_map_spinFlip` is the
   same statement for the minus state.
+* `TauCeti.IsIsingGibbs.integral_le_integral_isingKernel_plusConfig`: for `β ≥ 0`, every Gibbs
+  measure gives an integrable function nondecreasing in the spins at most its expectation in a
+  finite volume with the plus boundary condition.
 * `TauCeti.IsIsingGibbs.integral_between`: for `β ≥ 0`, every Ising Gibbs measure lies between the
   minus and plus states on nondecreasing local functions.
 * `TauCeti.IsPlusState.mem_extremePoints_gibbsMeasures`: for `β ≥ 0`, the plus state is extremal
@@ -324,6 +327,30 @@ theorem exists_isMinusState (hβ : 0 ≤ β) (h : ℝ) : ∃ μ, IsMinusState d 
 
 /-! ### Bracketing and extremality -/
 
+-- If the kernel of the volume `Λ` gives `f` its largest expectation with the boundary condition
+-- `ξ`, then every Gibbs measure gives it at most that, by the DLR equation.
+private theorem IsIsingGibbs.integral_le_integral_isingKernel {ν : Measure (IsingConfig d)}
+    (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ} (hf : Integrable f ν)
+    {Λ : Finset (Site d)} {ξ : IsingConfig d}
+    (hle : ∀ ω, ∫ x, f x ∂isingKernel d β h Λ ω ≤ ∫ x, f x ∂isingKernel d β h Λ ξ) :
+    ∫ x, f x ∂ν ≤ ∫ x, f x ∂isingKernel d β h Λ ξ := by
+  obtain ⟨_, hνG⟩ := isIsingGibbs_def.1 hν
+  have hint := hνG.integrable_integral_kernel Λ hf
+  rw [← hνG.integral_integral_kernel Λ hf]
+  rw [← isingKernel_eq_gibbsSpecification_kernel] at hint ⊢
+  calc ∫ ω, ∫ x, f x ∂isingKernel d β h Λ ω ∂ν
+      ≤ ∫ _, ∫ x, f x ∂isingKernel d β h Λ ξ ∂ν := integral_mono hint (integrable_const _) hle
+    _ = ∫ x, f x ∂isingKernel d β h Λ ξ := by simp
+
+/-- For `β ≥ 0`, every Ising Gibbs measure gives an integrable function nondecreasing in the spins
+at most its expectation in every finite volume with the plus boundary condition. -/
+theorem IsIsingGibbs.integral_le_integral_isingKernel_plusConfig (hβ : 0 ≤ β)
+    {ν : Measure (IsingConfig d)} (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ}
+    (hf : Antitone f) (hint : Integrable f ν) (Λ : Finset (Site d)) :
+    ∫ x, f x ∂ν ≤ ∫ x, f x ∂isingKernel d β h Λ (plusConfig d) :=
+  hν.integral_le_integral_isingKernel hint fun ω ↦
+    isingKernel_mono_boundary hβ h Λ (plusConfig_le ω) hf
+
 -- Apply this upper bound to the negated function for the lower bound.
 private theorem integral_le_of_isingKernelLimit {μ ν : Measure (IsingConfig d)}
     {ξ : IsingConfig d} (hμ : IsingKernelLimit β h ξ μ)
@@ -331,15 +358,10 @@ private theorem integral_le_of_isingKernelLimit {μ ν : Measure (IsingConfig d)
     (hle : ∀ Λ ω, ∫ x, f x ∂isingKernel d β h Λ ω ≤ ∫ x, f x ∂isingKernel d β h Λ ξ) :
     ∫ x, f x ∂ν ≤ ∫ x, f x ∂μ := by
   have := hμ.isProbabilityMeasure
-  obtain ⟨_, hνG⟩ := isIsingGibbs_def.1 hν
+  have := (isIsingGibbs_def.1 hν).1
   obtain ⟨Λ, hΛ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
-  refine ge_of_tendsto' (hloc.tendsto_integral (hμ Λ hΛ)) fun n ↦ ?_
-  rw [← hνG.integral_integral_kernel (Λ n) (hloc.integrable ν),
-    ← isingKernel_eq_gibbsSpecification_kernel]
-  calc ∫ ω, ∫ x, f x ∂isingKernel d β h (Λ n) ω ∂ν
-      ≤ ∫ _, ∫ x, f x ∂isingKernel d β h (Λ n) ξ ∂ν :=
-        integral_mono (hloc.integrable_integral_isingKernel _ _) (integrable_const _) (hle (Λ n))
-    _ = ∫ x, f x ∂isingKernel d β h (Λ n) ξ := by simp
+  exact ge_of_tendsto' (hloc.tendsto_integral (hμ Λ hΛ)) fun n ↦
+    hν.integral_le_integral_isingKernel (hloc.integrable ν) (hle (Λ n))
 
 /-- For `β ≥ 0`, the plus state maximizes the expectation of each local function nondecreasing
 in the spins among Ising Gibbs measures. -/
@@ -374,6 +396,18 @@ theorem IsIsingGibbs.measure_plusOn_le (hβ : 0 ≤ β) {μ ν : Measure (IsingC
   have := hμ.isProbabilityMeasure
   have := (isIsingGibbs_def.1 hν).1
   have := hν.integral_le_of_isPlusState hβ hμ (antitone_indicator_plusOn A)
+    (isLocal_indicator_plusOn A)
+  rw [integral_indicator_one (measurableSet_plusOn A),
+    integral_indicator_one (measurableSet_plusOn A)] at this
+  exact (ENNReal.toReal_le_toReal (measure_ne_top _ _) (measure_ne_top _ _)).1 this
+
+/-- For `β ≥ 0`, the minus state minimizes the mass of `plusOn A` among Ising Gibbs measures. -/
+theorem IsIsingGibbs.le_measure_plusOn (hβ : 0 ≤ β) {μ ν : Measure (IsingConfig d)}
+    (hμ : IsMinusState d β h μ) (hν : IsIsingGibbs d β h ν) (A : Finset (Site d)) :
+    μ (plusOn A) ≤ ν (plusOn A) := by
+  have := hμ.isProbabilityMeasure
+  have := (isIsingGibbs_def.1 hν).1
+  have := hν.le_integral_of_isMinusState hβ hμ (antitone_indicator_plusOn A)
     (isLocal_indicator_plusOn A)
   rw [integral_indicator_one (measurableSet_plusOn A),
     integral_indicator_one (measurableSet_plusOn A)] at this

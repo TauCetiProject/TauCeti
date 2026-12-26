@@ -59,6 +59,12 @@ The kernels are covariant under the translations of `ℤ^d`, and the global spin
   decrease as the volume grows.
 * `TauCeti.measure_ext_of_plusOn`: a finite measure is determined by its masses of the events
   `TauCeti.plusOn A`.
+* `TauCeti.isingKernel_mono_field`, `TauCeti.continuous_integral_isingKernel_field`: in finite
+  volume, expectations of functions nondecreasing in the spins are nondecreasing in the field, and
+  all expectations are continuous in it, as the energy is affine in the field
+  (`TauCeti.hamiltonian_isingPotential_eq_sub`).
+* `TauCeti.integral_spin_eq_two_mul_measureReal_plusOn_sub_one`: the magnetization
+  `E[σ_i] = 2 P(σ_i = +1) - 1`.
 * `TauCeti.measure_plusOn_singleton_eq`: under a translation-invariant measure all spins have the
   same probability to be `+1`.
 * `TauCeti.isingKernel_map_smul`, `TauCeti.isingKernel_map_spinFlip`: the images of the kernels
@@ -270,6 +276,31 @@ theorem antitone_indicator_plusOn (A : Finset (Site d)) :
   · rw [Set.indicator_of_notMem hω']
     exact Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
 
+/-- The number of spins `+1` in `A`, less the indicator that all of them are `+1`, is nondecreasing
+in the spins. -/
+theorem antitone_sum_indicator_plusOn_sub (A : Finset (Site d)) :
+    Antitone (∑ i ∈ A, (plusOn {i}).indicator (1 : IsingConfig d → ℝ) -
+      (plusOn A).indicator 1) := by
+  intro ω ω' hω
+  simp only [Pi.sub_apply, Finset.sum_apply]
+  have hi (i : Site d) : (plusOn {i}).indicator (1 : IsingConfig d → ℝ) ω' ≤
+      (plusOn {i}).indicator 1 ω := antitone_indicator_plusOn {i} hω
+  by_cases hA : ω ∈ plusOn A
+  · by_cases hA' : ω' ∈ plusOn A
+    · simpa [Set.indicator_of_mem hA, Set.indicator_of_mem hA'] using
+        Finset.sum_le_sum fun i (_ : i ∈ A) ↦ hi i
+    · -- One spin in `A` changes, and this makes up for the indicator.
+      obtain ⟨j, hj, hj'⟩ : ∃ j ∈ A, ω' ∉ plusOn {j} := by
+        simpa [mem_plusOn] using hA'
+      have h := Finset.sum_le_sum fun i (_ : i ∈ A.erase j) ↦ hi i
+      rw [← Finset.add_sum_erase _ _ hj, ← Finset.add_sum_erase _ _ hj,
+        Set.indicator_of_notMem hj', Set.indicator_of_notMem hA', Set.indicator_of_mem hA,
+        Set.indicator_of_mem (show ω ∈ plusOn {j} by simpa using mem_plusOn.1 hA j hj)]
+      simpa using h
+  · have hA' : ω' ∉ plusOn A := fun h ↦ hA (mem_plusOn_of_le hω h)
+    simpa [Set.indicator_of_notMem hA, Set.indicator_of_notMem hA'] using
+      Finset.sum_le_sum fun i (_ : i ∈ A) ↦ hi i
+
 /-- **The events `plusOn A` determine a finite measure.** -/
 theorem measure_ext_of_plusOn {μ ν : Measure (IsingConfig d)} [IsFiniteMeasure μ]
     (h : ∀ A, μ (plusOn A) = ν (plusOn A)) : μ = ν := by
@@ -294,6 +325,26 @@ theorem measure_plusOn_singleton_eq {μ : Measure (IsingConfig d)}
   congr 1
   ext ω
   simp
+
+/-- The magnetization of a spin is determined by its probability to be `+1`:
+`E[σ_i] = 2 P(σ_i = +1) - 1`. -/
+theorem integral_spin_eq_two_mul_measureReal_plusOn_sub_one (μ : Measure (IsingConfig d))
+    [IsProbabilityMeasure μ] (i : Site d) :
+    ∫ ω, spin ω.val i ∂μ = 2 * μ.real (plusOn {i}) - 1 := by
+  have h (ω : IsingConfig d) :
+      spin ω.val i = 2 * (plusOn {i}).indicator (1 : IsingConfig d → ℝ) ω - 1 := by
+    by_cases hω : ω ∈ plusOn {i}
+    · have : ω.val i = false := by simpa using hω
+      rw [Set.indicator_of_mem hω, spin_def, this]
+      norm_num
+    · have : ω.val i = true := by simpa using hω
+      rw [Set.indicator_of_notMem hω, spin_def, this]
+      norm_num
+  simp only [h]
+  have hint : Integrable ((plusOn {i}).indicator (1 : IsingConfig d → ℝ)) μ :=
+    (integrable_const (1 : ℝ)).indicator (measurableSet_plusOn _)
+  rw [integral_sub (hint.const_mul 2) (integrable_const _), integral_const_mul,
+    integral_indicator_one (measurableSet_plusOn _), integral_const, probReal_univ, one_smul]
 
 /-- The spin flip exchanges the probabilities of the spins `+1` and `-1`. -/
 theorem _root_.MeasureTheory.Measure.real_map_spinFlip_plusOn (μ : Measure (IsingConfig d))
@@ -557,6 +608,79 @@ theorem isingKernel_mono_boundary (hβ : 0 ≤ β) (h : ℝ) (Λ : Finset (Site 
     (isAbsSummable_isingPotential d β h) (isSubmodular_isingPotential d hβ h) Λ
     (Subtype.coe_le_coe.mpr hηω)
     (hf.comp_monotone fun _ _ hab ↦ Subtype.mk_le_mk.mpr hab)
+
+/-- **The energy of a configuration is affine in the field**: the field contributes
+`-h ∑_{i ∈ Λ} σ_i` to the Hamiltonian of the finite volume `Λ`. -/
+theorem hamiltonian_isingPotential_eq_sub (Λ : Finset (Site d)) (ω : Site d → Bool) :
+    (isingPotential d β h).hamiltonian Λ ω =
+      (isingPotential d β 0).hamiltonian Λ ω - h * ∑ i ∈ Λ, spin ω i := by
+  have hs (h : ℝ) := (isAbsSummable_isingPotential d β h).hasSum_hamiltonian Λ
+    (fun B _ ↦ (isingPotential d β h).bddAbove_range_abs_apply B) ω
+  -- The two potentials differ on the singletons only.
+  let g : Λ → {B : Finset (Site d) | ¬Disjoint B Λ} := fun i ↦ ⟨{i.val}, by simp⟩
+  have hg : Function.Injective g := fun i j hij ↦
+    Subtype.ext (Finset.singleton_injective (congrArg Subtype.val hij))
+  have hfield : HasSum (fun B : {B : Finset (Site d) | ¬Disjoint B Λ} ↦
+      isingPotential d β h B ω - isingPotential d β 0 B ω) (∑ i : Λ, -h * spin ω i) := by
+    have h1 : (fun i : Λ ↦ -h * spin ω i) = (fun B : {B : Finset (Site d) | ¬Disjoint B Λ} ↦
+        isingPotential d β h B ω - isingPotential d β 0 B ω) ∘ g := by
+      ext i
+      simp [g, isingPotential_singleton]
+    refine (hg.hasSum_iff fun B hB ↦ ?_).1 (h1 ▸ hasSum_fintype _)
+    have h₂ : ¬∃ i : Site d, B.val = {i} := fun ⟨i, hi⟩ ↦
+      hB ⟨⟨i, by simpa [hi] using B.property⟩, Subtype.ext hi.symm⟩
+    by_cases h₁ : ∃ i j : Site d, B.val = {i, j} ∧ (latticeGraph d).Adj i j
+    · obtain ⟨i, j, hij, hadj⟩ := h₁
+      rw [hij, isingPotential_pair hadj, isingPotential_pair hadj, sub_self]
+    · rw [isingPotential_eq_zero h₁ h₂, isingPotential_eq_zero h₁ h₂, sub_self]
+  have key := ((hs h).sub (hs 0)).unique hfield
+  rw [Finset.sum_coe_sort Λ fun i ↦ -h * spin ω i, ← Finset.mul_sum] at key
+  linarith
+
+/-- The expectation of a function under the finite-volume kernel is continuous in the field. -/
+theorem continuous_integral_isingKernel_field (Λ : Finset (Site d)) (ω : IsingConfig d)
+    (f : IsingConfig d → ℝ) : Continuous fun h ↦ ∫ x, f x ∂isingKernel d β h Λ ω := by
+  classical
+  simp only [integral_isingKernel, Potential.integral_gibbsDistribution_eq_sum_updateFinset,
+    Potential.partitionFunction_eq_sum_updateFinset]
+  have hcont (x : Site d → Bool) :
+      Continuous fun h ↦ Real.exp (-(isingPotential d β h).hamiltonian Λ x) :=
+    (by fun_prop : Continuous fun h : ℝ ↦
+      Real.exp (-((isingPotential d β 0).hamiltonian Λ x - h * ∑ i ∈ Λ, spin x i))).congr
+        fun h ↦ by rw [← hamiltonian_isingPotential_eq_sub]
+  exact continuous_finsetSum _ fun ζ _ ↦ ((hcont _).div
+    (continuous_finsetSum _ fun ζ _ ↦ hcont _) fun h ↦
+      (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty).ne').fun_smul
+        continuous_const
+
+/-- For `h ≤ h'` the interaction energies at field `h'` less those at field `h` are nonincreasing in
+the spins. -/
+theorem monotone_isingPotential_sub {h h' : ℝ} (hh : h ≤ h') (B : Finset (Site d)) :
+    Monotone (isingPotential d β h' B - isingPotential d β h B) := by
+  by_cases h₁ : ∃ i j : Site d, B = {i, j} ∧ (latticeGraph d).Adj i j
+  · obtain ⟨i, j, rfl, hij⟩ := h₁
+    intro x y _
+    simp [isingPotential_pair hij]
+  by_cases h₂ : ∃ i : Site d, B = {i}
+  · obtain ⟨i, rfl⟩ := h₂
+    intro x y hxy
+    simp only [Pi.sub_apply, isingPotential_singleton]
+    nlinarith [antitone_spin i hxy]
+  rw [isingPotential_eq_zero h₁ h₂, isingPotential_eq_zero h₁ h₂, sub_self]
+  exact monotone_const
+
+/-- **Monotonicity in the field.** For `β ≥ 0`, the expectation of a function nondecreasing in the
+spins under the finite-volume kernel is nondecreasing in the field. -/
+theorem isingKernel_mono_field (hβ : 0 ≤ β) (Λ : Finset (Site d)) (ω : IsingConfig d)
+    {f : IsingConfig d → ℝ} (hf : Antitone f) :
+    Monotone fun h ↦ ∫ x, f x ∂isingKernel d β h Λ ω := by
+  intro h h' hh
+  have key := Potential.integral_gibbsDistribution_le_of_monotone_sub
+    (isAbsSummable_isingPotential d β h') (isAbsSummable_isingPotential d β h)
+    (isSubmodular_isingPotential d hβ h') (monotone_isingPotential_sub hh) Λ (le_refl ω.val)
+    (f := fun x ↦ -f ⟨x, Subshift.mem_top x⟩) fun _ _ hab ↦ neg_le_neg (hf hab)
+  rw [integral_neg, integral_neg, neg_le_neg_iff] at key
+  simpa only [integral_isingKernel] using key
 
 /-- **The plus boundary condition is antitone in the volume.** For `β ≥ 0` and `Λ₁ ⊆ Λ₂`, the
 expectation of a function nondecreasing in the spins under the plus kernel of `Λ₂` is at most
