@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Basic
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Character
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Raised weight-two series as weighted series
@@ -213,18 +214,13 @@ theorem weightedG2_raisedWeight (z : ℍ) :
   have hM : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne M)
   have hrows : ∑' c, weightedG2Row (raisedWeight t W) z c =
       ∑' q, weightedG2Row W (scaleGL t • z) q := by
-    have hinj : Function.Injective fun q : ℤ ↦ (t : ℤ) * q :=
-      mul_right_injective₀ (by exact_mod_cast NeZero.ne t)
-    rw [← hinj.tsum_eq]
-    · refine tsum_congr fun q ↦ ?_
-      rw [weightedG2Row_raisedWeight, ite_eq_left (dvd_mul_right _ _),
-        Int.mul_ediv_cancel_left _ (by exact_mod_cast NeZero.ne t)]
-    · intro c hc
-      rw [Function.mem_support, weightedG2Row_raisedWeight] at hc
-      split_ifs at hc with h
-      · obtain ⟨q, rfl⟩ := h
-        exact ⟨q, rfl⟩
-      · exact absurd rfl hc
+    simp_rw [weightedG2Row_raisedWeight]
+    have ht : (t : ℤ) ≠ 0 := by exact_mod_cast NeZero.ne t
+    apply tsum_eq_tsum_of_hasSum_iff_hasSum
+    intro s
+    simpa only [Int.mul_ediv_cancel_left _ ht] using
+      (TauCeti.hasSum_ite_dvd_iff ht
+        (fun c ↦ weightedG2Row W (scaleGL t • z) (c / t)) s).symm
   have h₁ := tsum_weightedG2Row (raisedWeight t W) z
   have h₂ := tsum_weightedG2Row W (scaleGL t • z)
   rw [hrows, h₂, sum_raisedWeight] at h₁

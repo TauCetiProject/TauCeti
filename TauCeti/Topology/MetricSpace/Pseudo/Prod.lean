@@ -31,9 +31,16 @@ that exhaust a cylinder: if `σₙ → -∞`, every ball eventually lies in the 
 `σ ≤ s ≤ τ` (`Prod.ball_subset_Icc_prod`), and if moreover `τₙ → ∞`, every ball eventually lies in
 the bands `σₙ ≤ s ≤ τₙ` (`Filter.Tendsto.eventually_ball_subset_Icc_prod`), as for long necks.
 
+A Euclidean bound `dist z.1 z'.1 ^ 2 + dist z.2 z'.2 ^ 2 < c ^ 2` on the components of two points
+of a product of pseudometric spaces bounds their sup distance by `c`
+(`Prod.dist_lt_of_dist_sq_add_dist_sq_lt`).
+
 A neighbourhood of `(t, x)` in a product contains every point `(s, y)` with `dist s t < r` and
 `y ∈ ball x r` for small `r > 0`, and `r` can be chosen so that a function continuous at `x` also
 moves by less than a given `δ` on that ball (`TauCeti.exists_pos_forall_mem_of_mem_nhds`).
+
+For compact parameter sets, `IsCompact.eventually_prod_closedBall_subset` gives uniform
+containment in a joint neighbourhood as the radius tends to zero.
 
 Over a compact space `S`, a property holds near the zero section `{q | q.2 = 0}` of `S × V`, for a
 seminormed group `V`, exactly when it holds on `S × {‖v‖ < δ}` for some uniform radius `δ > 0`
@@ -66,6 +73,16 @@ for the sup distance. -/
 theorem Prod.dist_round_le (y : ℝ × ℝ) : dist y ((round y.1 : ℝ), (round y.2 : ℝ)) ≤ 1 / 2 := by
   rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
   exact max_le (abs_sub_round _) (abs_sub_round _)
+
+/-- In a product of pseudometric spaces, a Euclidean bound
+`dist z.1 z'.1 ^ 2 + dist z.2 z'.2 ^ 2 < c ^ 2` on the components bounds the sup distance:
+`dist z z' < c`. -/
+theorem Prod.dist_lt_of_dist_sq_add_dist_sq_lt {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {z z' : X × Y} {c : ℝ} (hc : 0 ≤ c)
+    (h : dist z.1 z'.1 ^ 2 + dist z.2 z'.2 ^ 2 < c ^ 2) : dist z z' < c := by
+  rw [Prod.dist_eq]
+  exact max_lt (lt_of_pow_lt_pow_left₀ 2 hc (by nlinarith [sq_nonneg (dist z.2 z'.2)]))
+    (lt_of_pow_lt_pow_left₀ 2 hc (by nlinarith [sq_nonneg (dist z.1 z'.1)]))
 
 /-- In `ℝ × Y`, with the sup distance, the ball of radius `r` about `w` lies in the half-space
 `[σ, ∞) × Y` as soon as `σ ≤ w.1 - r`. -/
@@ -121,6 +138,18 @@ theorem exists_pos_forall_mem_of_mem_nhds {N : Set (X × Y)} {t : X} {x : Y} (hN
     exact mem_Ioo.2 (abs_lt.1 this)
 
 end Neighbourhood
+
+open Metric in
+/-- A joint neighbourhood of `K × {z}` contains `K × closedBall z r` for all small radii. -/
+theorem _root_.IsCompact.eventually_prod_closedBall_subset {P : Type*} [TopologicalSpace P]
+    {X : Type*} [PseudoMetricSpace X] {K : Set P} (hK : IsCompact K) {z : X} {U : Set (P × X)}
+    (hU : ∀ p ∈ K, U ∈ 𝓝 (p, z)) :
+    ∀ᶠ r in 𝓝 (0 : ℝ), K ×ˢ closedBall z r ⊆ U := by
+  have ht : {y : X | ∀ p ∈ K, (p, y) ∈ U} ∈ 𝓝 z :=
+    hK.eventually_forall_of_forall_eventually (P := fun y p ↦ (p, y) ∈ U)
+      fun p hp ↦ (continuous_swap.tendsto (z, p)).eventually_mem (hU p hp)
+  filter_upwards [eventually_closedBall_subset ht] with r hr q hq
+  exact hr hq.2 q.1 hq.1
 
 /-- **A uniform normal radius around the zero section.** Over a compact space `S`, a property holds
 near the zero section of `S × V` exactly when it holds on `S × {‖v‖ < δ}` for some `δ > 0`. -/

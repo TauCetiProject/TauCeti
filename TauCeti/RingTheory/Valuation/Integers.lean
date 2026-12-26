@@ -32,6 +32,7 @@ valuations on Witt vectors, apply to a perfect field with its trivial valuation.
 
 Multiplication by a unit of valuation one maps the ring of integers `v.integer` onto itself; on a
 local field this says that the units of `𝒪[K]` preserve additive Haar measure.
+If `v` is at most `1` everywhere, every divisor of an element of valuation `1` has valuation `1`.
 
 For a ring homomorphism `σ : S → R`, the elements `e` of `S` with `σ e` integral form the ring of
 integers of the pulled-back valuation `v.comap σ`. A bound `v (f y) ≤ γ` on the values of a
@@ -53,6 +54,8 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 * `Valuation.integers_self_iff`: a ring is the ring of integers of a valuation on it iff the
   valuation is at most `1` everywhere.
 * `Valuation.units_smul_integer`: a unit of valuation one maps the ring of integers onto itself.
+* `Valuation.map_eq_one_of_dvd`: for `v` at most `1` everywhere, a divisor of an element of
+  valuation `1` has valuation `1`.
 * `Valuation.map_apply_le_of_mem_span_comap_integer`: a valuation bound on the values of a
   semilinear map on a set holds on its span over the pulled-back ring of integers.
 * `Valuation.eventually_pow_mul_mem_integer`, `Valuation.exists_pow_mul_mem_integer`: for a
@@ -163,6 +166,14 @@ theorem units_smul_integer {u : Rˣ} (hu : v u = 1) : u • (v.integer : Set R) 
   ext y
   rw [Set.mem_smul_set_iff_inv_smul_mem]
   simp [Units.smul_def, Valuation.mem_integer_iff, hu]
+
+/-- **Divisors of a valuation unit.** Let `v` be at most `1` everywhere on `R`. If `a` divides `y`
+and `v y = 1`, then `v a = 1`. -/
+theorem map_eq_one_of_dvd (hv : ∀ x, v x ≤ 1) {a y : R} (h : a ∣ y) (hvy : v y = 1) :
+    v a = 1 := by
+  obtain ⟨c, rfl⟩ := h
+  rw [map_mul] at hvy
+  exact eq_one_of_one_le_mul_left (hv a) (hv c) hvy.ge
 
 /-- **A valuation bound on the values of a semilinear map persists on spans over the pulled-back
 integers.** For `σ : S →+* R` and a `σ`-semilinear `f : M → R`, if `v (f y) ≤ γ` for `y ∈ T`, the

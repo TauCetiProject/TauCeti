@@ -126,6 +126,23 @@ lemma map_map (g : Y ⟶ Z) (hz : g.app _ y = z) (a : π n X x) :
     map g hz (map f hy a) = map (f ≫ g) (by simp [hy, hz]) a := by
   induction a with | mk p => rfl
 
+/-- The identity induces the identity on homotopy classes. -/
+lemma map_id_eq : map (n := n) (𝟙 X) (x := x) rfl = id :=
+  funext map_id
+
+/-- The map induced by a composite is the composite of the induced maps. -/
+lemma map_comp (g : Y ⟶ Z) (hz : g.app _ y = z) (hfg : (f ≫ g).app _ x = z) :
+    map (n := n) (f ≫ g) hfg = map g hz ∘ map f hy :=
+  funext fun a ↦ (map_map f hy g hz a).symm
+
+/-- Two equal maps induce simultaneously bijective maps on homotopy classes, whatever names are
+given to their values at the base vertex. -/
+lemma bijective_map_congr {φ ψ : X ⟶ Y} (e : φ = ψ) {y' : Y _⦋0⦌} (hφ : φ.app _ x = y)
+    (hψ : ψ.app _ x = y') :
+    Function.Bijective (map (n := n) φ hφ) ↔ Function.Bijective (map (n := n) ψ hψ) := by
+  subst e hφ hψ
+  rfl
+
 end map
 
 /-- Degree-zero pointed homotopy classes are the connected components of the simplicial set.

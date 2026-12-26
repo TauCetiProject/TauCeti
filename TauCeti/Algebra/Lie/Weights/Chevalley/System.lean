@@ -197,8 +197,8 @@ makes them equal. -/
 theorem eq_or_eq_neg {y : Weight K H L → L} (hy : IsChevalleySystem ω y) (α : Weight K H L) :
     y α = x α ∨ y α = -x α := by
   by_cases hα : α.IsNonZero
-  · obtain ⟨c, -, hc⟩ := hx.toIsSl2System.exists_ne_zero_eq_smul α hy.toIsSl2System hα
-    obtain ⟨d, -, hd⟩ := hx.toIsSl2System.exists_ne_zero_eq_smul (-α) hy.toIsSl2System hα.neg
+  · obtain ⟨c, -, hc⟩ := hx.toIsSl2System.exists_ne_zero_eq_smul α hy.toIsSl2System
+    obtain ⟨d, -, hd⟩ := hx.toIsSl2System.exists_ne_zero_eq_smul (-α) hy.toIsSl2System
     have hcd : c * d = 1 :=
       hx.toIsSl2System.mul_eq_one_of_eq_smul α hy.toIsSl2System hα hc hd
     have hdc : d = c := by

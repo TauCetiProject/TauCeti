@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Etale
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Etale.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.FiniteEtale
 
 /-!
@@ -104,39 +104,15 @@ theorem IsEtaleLocalDescription.pullback_fst [HasPullback f g] (hg : IsEtaleLoca
 
 /-- **Compatible points lift to the base change of an étale morphism** (Scholze, *Perfectoid
 spaces*, Lemma 7.3(i)): if `f : X ⟶ S` is étale and `Y` is locally stably sheafy, every pair of
-points `x : X` and `y : Y` with the same image in `S` comes from a point of `X ×_S Y`. -/
+points `x : X` and `y : Y` with the same image in `S` comes from a point of `X ×_S Y`. This is
+`TauCeti.AdicSpace.exists_pullback_point`, since `f` is locally of finite type and `g` is adic
+over the analytic space `S`. -/
 theorem IsEtaleLocalDescription.exists_point_of_isPullback (hs : IsPullback p q f g)
     (hf : IsEtaleLocalDescription f) (hY : Y.IsLocallyStablySheafy) (x : X.obj) (y : Y.obj)
     (hxy : f.hom.base x = g.hom.base y) :
-    ∃ z : Z.obj, p.hom.base z = x ∧ q.hom.base z = y := by
-  obtain ⟨c⟩ := hf.exists_affinoid_factorization x
-  obtain ⟨x₀, hx⟩ := c.mem
-  set φ := comapOfPair c.data.isSheafyTarget c.data.isSheafySource c.data.pairHom
-  have hx₀ : c.i.hom.base (φ.hom.base (c.j.hom.base x₀)) = g.hom.base y :=
-    calc c.i.hom.base (φ.hom.base (c.j.hom.base x₀))
-      _ = (c.j ≫ φ ≫ c.i).hom.base x₀ := by simp only [comp_hom_base_apply]
-      _ = f.hom.base (c.u.hom.base x₀) := by rw [← c.fac, comp_hom_base_apply]
-      _ = g.hom.base y := (congrArg f.hom.base hx).trans hxy
-  -- a stably sheafy affinoid neighbourhood of `y` over the affinoid `Spa(A, A⁺)` of `S`
-  obtain ⟨V, k, l, -, ⟨y₀, rfl⟩, hl, E, a, b, hE, -, hpt⟩ :=
-    hY.exists_isPullback_comapOfPair_of_isFiniteEtale c.data.isSheafyTarget
-      c.data.isSheafySource c.data.isFiniteEtale (i := c.i) ⟨_, hx₀⟩
-  obtain ⟨e, hea, heb⟩ := hpt (c.j.hom.base x₀) y₀ <|
-    c.isOpenImmersion_i.base_open.injective <| by
-      rw [hx₀, ← comp_hom_base_apply, ← comp_hom_base_apply, hl]
-  -- the part of the affinoid fibre product `E` lying over the open `U` of `Spa(B, B⁺)`
-  obtain ⟨t, ht⟩ : e ∈ Set.range (pullback.snd c.j a).hom.base := by
-    rw [range_pullback_snd_of_isOpenImmersion_left]
-    exact ⟨x₀, hea.symm⟩
-  have ht' : (pullback.fst c.j a).hom.base t = x₀ :=
-    c.isOpenImmersion_j.base_open.injective <| by
-      rw [← comp_hom_base_apply, pullback.condition, comp_hom_base_apply, ht, hea]
-  have hcond : (pullback.fst c.j a ≫ c.u) ≫ f = (pullback.snd c.j a ≫ b ≫ k) ≫ g := by
-    simp only [Category.assoc, c.fac, ← hl]
-    rw [pullback.condition_assoc, reassoc_of% hE.w]
-  refine ⟨(hs.lift _ _ hcond).hom.base t, ?_, ?_⟩
-  · rw [← comp_hom_base_apply, hs.lift_fst, comp_hom_base_apply, ht', hx]
-  · rw [← comp_hom_base_apply, hs.lift_snd, comp_hom_base_apply, comp_hom_base_apply, ht, heb]
+    ∃ z : Z.obj, p.hom.base z = x ∧ q.hom.base z = y :=
+  exists_pullback_point hs hf.locallyOfFiniteType.locallyOfWeaklyFiniteType
+    (IsAdic.of_isAnalytic g hf.isAnalytic_target) hY x y hxy
 
 /-- The image of the base change of an étale morphism `f` along `g` is the preimage under `g` of the
 image of `f`. -/

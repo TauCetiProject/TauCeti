@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.PowerSeries.AdamsExpand
+public import TauCeti.RingTheory.QCalculus.Plethystic.Logarithm
 import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.RingTheory.PowerSeries.LaurentSupport
 import TauCeti.RingTheory.PowerSeries.Log.Basic
@@ -24,7 +26,8 @@ using `PowerSeries.adamsExpand` (`ψ ^ n`) from `TauCeti.RingTheory.PowerSeries.
 * `PowerSeries.plethysticLogSum F` and `PowerSeries.plethysticLogSumHom`:
   `∑_{n ≥ 1} ψ ^ n (F - C (constantCoeff F)) / n` (which agrees with `∑_{n ≥ 1} ψ ^ n (F) / n`
   when `constantCoeff F = 0`, and whose `t ^ k` coefficient for `k ≥ 1` depends only on
-  `1 ≤ n ≤ k`).
+  `1 ≤ n ≤ k`). It is the case of one variable of the sum `MvPowerSeries.adamsSum` with all
+  weights `1` (`PowerSeries.plethysticLogSum_eq_adamsSum`).
 * `PowerSeries.plethysticExp F`, `PowerSeries.plethysticExpMonoidHom`, and
   `PowerSeries.plethysticExpUnitsHom`: `PE(F) = exp (plethysticLogSum F)`, satisfying
   additivity-to-multiplicativity (`_add`, `_neg`, `_sub`, `_nsmul`, `_zsmul`, `_sum`), Adams
@@ -43,7 +46,7 @@ using `PowerSeries.adamsExpand` (`ψ ^ n`) from `TauCeti.RingTheory.PowerSeries.
 public section
 
 open Finset HahnSeries
-open scoped LaurentSeries PowerSeries
+open scoped ArithmeticFunction.zeta LaurentSeries PowerSeries
 
 namespace PowerSeries
 
@@ -67,6 +70,28 @@ noncomputable def plethysticLogSum (F : (A⸨X⸩)⟦X⟧) : (A⸨X⸩)⟦X⟧ :
       ∑ n ∈ range k, ((n + 1 : ℕ) : ℚ)⁻¹ • coeff k (adamsExpand A n.succPNat F) :=
   coeff_mk k _
 
+/-- The plethystic logarithmic sum is the case of one variable of `MvPowerSeries.adamsSum`, with all
+weights `1`. -/
+theorem plethysticLogSum_eq_adamsSum (F : (A⸨X⸩)⟦X⟧) :
+    plethysticLogSum F = MvPowerSeries.adamsSum (LaurentSeries.expandMonoidHom A)
+      ((ζ : ArithmeticFunction ℕ) : ArithmeticFunction ℚ) F := by
+  ext1 k
+  have hcoeff (G : (A⸨X⸩)⟦X⟧) : MvPowerSeries.coeff (Finsupp.single () k) G = coeff k G := by
+    rw [coeff_def (s := Finsupp.single () k) (by simp)]
+  rw [coeff_plethysticLogSum, ← hcoeff (MvPowerSeries.adamsSum _ _ F),
+    MvPowerSeries.coeff_adamsSum_zeta, Finsupp.degree_single]
+  simp only [← adamsExpand_eq_mvPowerSeries_adamsExpand, hcoeff]
+  -- The terms of the right side are those of the left side at the divisors of `k`.
+  rw [Nat.divisors, sum_filter_of_ne fun r hr h0 ↦ ?_, sum_Ico_eq_sum_range]
+  · refine sum_congr (by simp) fun n _ ↦ ?_
+    rw [add_comm 1 n, PNat.eq (n := n.succPNat)
+      ((PNat.toPNat'_coe n.succ_pos).trans (Nat.succPNat_coe n).symm)]
+    -- The two sides use two instances of the unique `ℚ`-module structure on `A⸨X⸩`.
+    exact @inv_natCast_smul_eq A⸨X⸩ ℚ ℚ _ _ _ HahnSeries.instModule Algebra.toModule _ _
+  · by_contra hdvd
+    rw [← PNat.toPNat'_coe (mem_Ico.1 hr).1] at hdvd
+    exact h0 (by rw [coeff_adamsExpand_of_not_dvd _ F hdvd, Algebra.smul_def, mul_zero])
+
 /-- The `t`-constant term of `plethysticLogSum F` is `0`. -/
 @[simp] theorem constantCoeff_plethysticLogSum (F : (A⸨X⸩)⟦X⟧) :
     constantCoeff (plethysticLogSum F) = 0 := by
@@ -88,14 +113,15 @@ theorem coeff_plethysticLogSum_eq_sum_range_of_le (F : (A⸨X⸩)⟦X⟧) {k N :
       (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hk0) hkn), smul_zero]
 
 /-- The plethystic logarithmic sum of `0` is `0`. -/
-@[simp] theorem plethysticLogSum_zero : plethysticLogSum (0 : (A⸨X⸩)⟦X⟧) = 0 := by ext k; simp
+@[simp] theorem plethysticLogSum_zero : plethysticLogSum (0 : (A⸨X⸩)⟦X⟧) = 0 := by
+  rw [plethysticLogSum_eq_adamsSum, map_zero]
 
 /-- The plethystic logarithmic sum is additive: `plethysticLogSum (F + G) = plethysticLogSum F +
 plethysticLogSum G`. This is the additive law behind `plethysticExp` converting sums into
 products (`plethysticExp_add`). -/
 theorem plethysticLogSum_add (F G : (A⸨X⸩)⟦X⟧) :
     plethysticLogSum (F + G) = plethysticLogSum F + plethysticLogSum G := by
-  ext k; simp [Finset.sum_add_distrib, smul_add]
+  simp only [plethysticLogSum_eq_adamsSum, map_add]
 
 /-- `plethysticLogSum` bundled as an additive monoid homomorphism. -/
 noncomputable def plethysticLogSumHom : (A⸨X⸩)⟦X⟧ →+ (A⸨X⸩)⟦X⟧ where
@@ -142,33 +168,15 @@ theorem plethysticLogSum_sub_C_constantCoeff (F : (A⸨X⸩)⟦X⟧) :
 /-- Combined Adams dilation commutes with `plethysticLogSum`. -/
 theorem adamsExpand_plethysticLogSum (m : ℕ+) (F : (A⸨X⸩)⟦X⟧) :
     adamsExpand A m (plethysticLogSum F) = plethysticLogSum (adamsExpand A m F) := by
-  apply PowerSeries.ext; intro k
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp [coeff_zero_eq_constantCoeff_apply]
-  by_cases hmd : (m : ℕ) ∣ k
-  · obtain ⟨d, rfl⟩ := hmd
-    rw [coeff_adamsExpand_mul, coeff_plethysticLogSum, map_sum, coeff_plethysticLogSum]
-    refine Finset.sum_subset_zero_on_sdiff (range_mono (Nat.le_mul_of_pos_left d m.pos))
-      (fun n hn ↦ ?_) (fun n _ ↦ ?_)
-    · simp only [mem_sdiff, mem_range, not_lt] at hn
-      have hlt : (m : ℕ) * d < (n + 1) * (m : ℕ) := by
-        rw [mul_comm (n + 1)]; exact Nat.mul_lt_mul_of_pos_left (by omega) m.pos
-      rw [adamsExpand_adamsExpand, coeff_adamsExpand_of_not_dvd (n.succPNat * m) F
-        (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hk0) hlt), smul_zero]
-    · rw [map_rat_smul (LaurentSeries.expand A m), ← coeff_adamsExpand_mul m,
-        adamsExpand_adamsExpand, adamsExpand_adamsExpand, mul_comm m]
-  · rw [coeff_adamsExpand_of_not_dvd m _ hmd, coeff_plethysticLogSum]
-    symm; refine Finset.sum_eq_zero fun n _ ↦ ?_
-    rw [adamsExpand_adamsExpand, coeff_adamsExpand_of_not_dvd (n.succPNat * m) F
-      (fun h ↦ hmd (dvd_trans (dvd_mul_left _ _) h)), smul_zero]
+  simp only [adamsExpand_eq_mvPowerSeries_adamsExpand, plethysticLogSum_eq_adamsSum,
+    MvPowerSeries.adamsSum_adamsExpand]
 
 /-- Coefficientwise ring homomorphisms between `ℚ`-algebras commute with `plethysticLogSum`. -/
 theorem map_plethysticLogSum (φ : A →+* B) (F : (A⸨X⸩)⟦X⟧) :
     PowerSeries.map (HahnSeries.mapRingHom φ) (plethysticLogSum F) =
       plethysticLogSum (PowerSeries.map (HahnSeries.mapRingHom φ) F) := by
-  apply PowerSeries.ext; intro k; simp only [coeff_map, coeff_plethysticLogSum, map_sum]
-  exact Finset.sum_congr rfl fun n _ ↦ by
-    rw [map_rat_smul (HahnSeries.mapRingHom φ), ← coeff_map, map_adamsExpand]
+  rw [plethysticLogSum_eq_adamsSum, plethysticLogSum_eq_adamsSum, map_eq_mvPowerSeries_map,
+    MvPowerSeries.map_adamsSum (ψ' := LaurentSeries.expandMonoidHom B) fun n f ↦ by simp]
 
 /-- The **plethystic exponential** `PE(F) = exp (∑_{n ≥ 1} ψ ^ n (F - C (constantCoeff F)) / n)`
 on `(A⸨X⸩)⟦X⟧`, agreeing with `exp (∑_{n ≥ 1} ψ ^ n (F) / n)` when `constantCoeff F = 0`. -/
@@ -374,13 +382,11 @@ positive `t`-coefficient of `PE(F)` vanishes below `q`-degree `N`. -/
 theorem coeff_plethysticExp_eq_zero_of_lt {F : (A⸨X⸩)⟦X⟧} {N : ℤ} (hN : 0 ≤ N)
     (hF : ∀ a, 1 ≤ a → ∀ s < N, (coeff a F).coeff s = 0) :
     ∀ a, 1 ≤ a → ∀ s < N, (coeff a (plethysticExp F)).coeff s = 0 := by
-  have hLpow := coeff_coeff_pow_eq_zero_of_lt_of_constantCoeff_eq_zero hN
-    (constantCoeff_plethysticLogSum F) (coeff_plethysticLogSum_eq_zero_of_lt hN hF)
   intro a ha s hs
-  refine coeff_coeff_plethysticExp_eq_zero_of_pow fun d ↦ ?_
-  rcases d with _ | d
-  · simp [Nat.ne_of_gt ha]
-  · exact hLpow (d + 1) (Nat.succ_pos d) a ha s hs
+  exact coeff_coeff_plethysticExp_eq_zero_of_pow fun d ↦
+    coeff_coeff_pow_eq_zero_of_lt_of_coeff_constantCoeff_eq_zero hN
+      (by simp [constantCoeff_plethysticLogSum F])
+      (coeff_plethysticLogSum_eq_zero_of_lt hN hF) d a ha s hs
 
 /-- If every positive `t`-coefficient of `F` vanishes below `q`-degree `m ≤ 0`, then
 `plethysticLogSum F` satisfies the slope-`m` lower support bound. -/
