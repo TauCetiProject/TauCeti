@@ -172,6 +172,12 @@ theorem stoppedValue_of_eq {i : ι} {ω : Ω} (h : τ ω = i) :
     stoppedValue u τ ω = u i ω := by
   simp [stoppedValue, h]
 
+/-- The stopped value at a finite random time `σ` is the value of the process at time `σ`. -/
+@[simp]
+theorem stoppedValue_coe (u : ι → Ω → β) (σ : Ω → ι) :
+    stoppedValue u (fun ω ↦ (σ ω : WithTop ι)) = fun ω ↦ u (σ ω) ω :=
+  funext fun _ ↦ stoppedValue_of_eq rfl
+
 /-- The stopped value of the positive part of a process is the positive part of its stopped
 value. -/
 @[simp]
