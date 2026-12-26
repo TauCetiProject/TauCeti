@@ -89,8 +89,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
   {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ}
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {x y : criticalPoints 𝓘(ℝ, E) f}
+  {x y : criticalPoints 𝓘(ℝ, E) f} (hdense : Ioo (f y) (f x) ⊆ closure (range c))
 
 /-- A break of a trajectory lies strictly between its ends in value. -/
 theorem value_mem_Ioo_of_mem_range_morseBrokenTrajectorySpaceComp {q : criticalPoints 𝓘(ℝ, E) f}
@@ -116,10 +115,10 @@ private theorem le_value_of_eq_or_mem_range {q : criticalPoints 𝓘(ℝ, E) f}
 
 include hc hdense in
 /-- **The point of a broken trajectory on a level lies between two of its breaks.** Let `w` be a
-broken trajectory from `x` to `y` and `a` a level strictly between `f y` and `f x` which is not the
-value of a critical point at which `w` breaks. Then the point of `w` on the level `a` lies on a
-trajectory from `q` to `q'`, where `f q' < a < f q`, `q` is `x` or a break of `w`, and `q'` is `y`
-or a break of `w`. -/
+broken trajectory from `x` to `y`, recorded on levels dense between `f y` and `f x`, and `a` a level
+strictly between `f y` and `f x` which is not the value of a critical point at which `w` breaks.
+Then the point of `w` on the level `a` lies on a trajectory from `q` to `q'`, where
+`f q' < a < f q`, `q` is `x` or a break of `w`, and `q'` is `y` or a break of `w`. -/
 theorem exists_morseLevelPoint_mem_unstableSet_inter_stableSet (hf : IsMorse 𝓘(ℝ, E) f)
     (w : hX.morseBrokenTrajectorySpace c x y) {a : ℝ} (ha : a ∈ Ioo (f y) (f x))
     (hreg : ∀ q : criticalPoints 𝓘(ℝ, E) f, f q = a →
@@ -143,25 +142,26 @@ theorem exists_morseLevelPoint_mem_unstableSet_inter_stableSet (hf : IsMorse �
     rcases hza.lt_or_gt with hlt | hgt
     · -- Above the first break the trajectory is its unbroken first factor.
       refine ⟨x, z, .inl rfl, .inr hz, ⟨hlt, ha.2⟩, ?_⟩
-      rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_le hc (hdense x y) (hdense x z) hf
-        _ hlt.le]
-      exact hX.morseLevelPoint_mem_of_notMem_morseBrokenTrajectorySpaceBoundary hf (hdense x z) ha₀
+      have hdz : Ioo (f z) (f x) ⊆ closure (range c) := (Ioo_subset_Ioo_left
+        (value_lt_of_mem_morseBrokenTrajectorySpace b₀.property).le).trans hdense
+      rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_le hc hdense hdz hf _ hlt.le]
+      exact hX.morseLevelPoint_mem_of_notMem_morseBrokenTrajectorySpaceBoundary hf hdz ha₀
         ⟨hlt, ha.2⟩
     · -- Below the first break it is the second factor, which starts lower.
       have hzx : f z < f x := value_lt_of_mem_morseBrokenTrajectorySpace a₀.property
       have hlt : {q : criticalPoints 𝓘(ℝ, E) f | f q < f z}.ncard < n :=
         hn ▸ ncard_lt_ncard ((ssubset_iff_of_subset fun q hq ↦ lt_trans hq hzx).2
           ⟨z, hzx, by simp⟩)
-      obtain ⟨q, q', hq, hq', haq, hm⟩ := ih _ hlt b₀ ⟨ha.1, hgt⟩
+      have hdz : Ioo (f y) (f z) ⊆ closure (range c) := (Ioo_subset_Ioo_right hzx.le).trans hdense
+      obtain ⟨q, q', hq, hq', haq, hm⟩ := ih _ hlt hdz b₀ ⟨ha.1, hgt⟩
         (fun q hqa hb ↦ hreg q hqa (hX.mem_range_morseBrokenTrajectorySpaceComp_of_snd hc hb)) rfl
       refine ⟨q, q', ?_, hq'.imp_right (hX.mem_range_morseBrokenTrajectorySpaceComp_of_snd hc), haq,
         ?_⟩
       · rcases hq with rfl | hq
         exacts [.inr hz, .inr (hX.mem_range_morseBrokenTrajectorySpaceComp_of_snd hc hq)]
-      · rwa [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense x y) (hdense z y)
-          hf _ hgt.le]
+      · rwa [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc hdense hdz hf _ hgt.le]
   · exact ⟨x, y, .inl rfl, .inl rfl, ha,
-      hX.morseLevelPoint_mem_of_notMem_morseBrokenTrajectorySpaceBoundary hf (hdense x y) hw ha⟩
+      hX.morseLevelPoint_mem_of_notMem_morseBrokenTrajectorySpaceBoundary hf hdense hw ha⟩
 
 include hc hdense in
 /-- **At the level of a break, the point of a trajectory is the break.** If `w` breaks at `q`, its
@@ -171,8 +171,9 @@ theorem morseLevelPoint_eq_of_mem_range_morseBrokenTrajectorySpaceComp (hf : IsM
     (hw : w ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q y)) :
     hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w (f q) = q := by
   obtain ⟨⟨a, b⟩, rfl⟩ := hw
-  rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense x y) (hdense q y) hf _
-    le_rfl]
+  have hdq : Ioo (f y) (f q) ⊆ closure (range c) := (Ioo_subset_Ioo_right
+    (value_lt_of_mem_morseBrokenTrajectorySpace a.property).le).trans hdense
+  rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc hdense hdq hf _ le_rfl]
   exact hX.morseLevelPoint_of_apply_le le_rfl
 
 include hc hdense in
@@ -253,7 +254,7 @@ theorem eq_of_forall_morseLevelPoint_eq (hf : IsMorse 𝓘(ℝ, E) f)
       hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w₂ a) :
     w₁ = w₂ := by
   have := hf.finite_criticalPoints.to_subtype
-  have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y)
+  have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo hdense
   have hwr₁ := (mem_morseBrokenTrajectorySpace.1 w₁.property).2
   have hwr₂ := (mem_morseBrokenTrajectorySpace.1 w₂.property).2
   refine Subtype.ext (funext fun i ↦ ?_)
