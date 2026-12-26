@@ -81,7 +81,9 @@ variable {Ω : Type*} [MeasurableSpace Ω] {ρ : (Ω → ℝ) → ℝ} {X Y : Ω
 
 /-- The **minimal penalty** of `ρ` at a probability measure `Q`: the supremum of the expected
 losses `E_Q[-X]` over the acceptable positions `X`, in `EReal`. It is `⊤` when these expected
-losses are unbounded, and `⊥` when no position is acceptable. -/
+losses are unbounded, and `⊥` when no position is acceptable. The expected loss is the Bochner
+integral, so a non-integrable position contributes `0`; the definition is meant for positions
+integrable under `Q`, as on a finite `Ω`. -/
 noncomputable def minimalPenalty (ρ : (Ω → ℝ) → ℝ) (Q : ProbabilityMeasure Ω) : EReal :=
   ⨆ X ∈ acceptanceSet ρ, ((∫ ω, -X ω ∂(Q : Measure Ω) : ℝ) : EReal)
 
