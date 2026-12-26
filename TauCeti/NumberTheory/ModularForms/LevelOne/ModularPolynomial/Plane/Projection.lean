@@ -102,6 +102,9 @@ def modularPolynomialCoordinateRingOneEquiv :
   (Ideal.quotientEquivAlgOfEq K[X] (modularPolynomialPlaneIdeal_one K)).trans
     (quotientSpanXSubCAlgEquiv (X : K[X]))
 
+instance [IsDomain K] : IsDomain (ModularPolynomialCoordinateRing 1 K) :=
+  MulEquiv.isDomain K[X] (modularPolynomialCoordinateRingOneEquiv K).toMulEquiv
+
 /-- Under the level-one identification both coordinates are $j$. A polynomial function
 therefore restricts to its value on the diagonal. -/
 @[simp] theorem modularPolynomialCoordinateRingOneEquiv_mk (p : K[X][Y]) :

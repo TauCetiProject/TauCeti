@@ -23,6 +23,12 @@ On the summand `i` the equivalence is the map that the inclusion of the stabiliz
 `m ↦ [x i] ⊗ m` induce. The case of one orbit is Shapiro's lemma for a transitive permutation
 representation, `TauCeti.groupHomology.ofMulActionTensorStabilizerIso`.
 
+For a single point `x` of an arbitrary action, the map `Hₙ(Stab x, k) ⟶ Hₙ(G, k[X])` of Shapiro's
+lemma is injective (`TauCeti.groupHomology.mono_map_stabilizerSingleHom`). So the map
+`TauCeti.groupHomology.fixedPointMap` of a point fixed by the image of a homomorphism `f` is
+injective exactly when `f` is so on the homology of the stabilizer
+(`TauCeti.groupHomology.mono_fixedPointMap_iff`).
+
 The coinvariant description of `groupHomology.H0Iso` and the computation of the coinvariants
 `Representation.ofMulActionCoinvariantsEquiv` identify `H₀(G, k[X])` with the free module
 on the orbits. This computes the components in permutation-coefficient models of covers,
@@ -94,6 +100,48 @@ open _root_.groupHomology
 
 variable {k G : Type u} [CommRing k] [Group G] {X : Type u} [MulAction G X]
 
+variable (k) in
+/-- The inclusion `k[G x] ⟶ k[X]` of the permutation representation on the orbit of `x`. -/
+private abbrev orbitHom (x : X) : Rep.ofMulAction k G (orbit G x) ⟶ Rep.ofMulAction k G X :=
+  (MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G)
+
+/-- The inclusion of `k[G x]` in `k[X]` sends `[x]` to `[x]`. -/
+private theorem orbitHom_hom_single (x : X) :
+    (orbitHom k x).hom (MonoidAlgebra.single (⟨x, mem_orbit_self x⟩ : orbit G x) 1) =
+      MonoidAlgebra.single x 1 :=
+  ((MulAction.orbitInclusion G x).toRepRes_hom_single (φ := MonoidHom.id G) _ (1 : k)).trans
+    congr(MonoidAlgebra.single $(MulAction.orbitInclusion_apply G x ⟨x, mem_orbit_self x⟩) 1)
+
+/-- **Shapiro's lemma for one orbit.** For an arbitrary action of `G` on `X` the map
+`Hₙ(Stab x, k) ⟶ Hₙ(G, k[X])` induced by the inclusion of the stabilizer and by `r ↦ r • [x]` is
+injective, since the orbit of `x` gives a direct summand of `k[X]`. -/
+instance mono_map_stabilizerSingleHom (x : X) (n : ℕ) :
+    Mono (map (stabilizer G x).subtype (stabilizerSingleHom k G x) n) := by
+  let x' : orbit G x := ⟨x, mem_orbit_self x⟩
+  have h : stabilizer G x' = stabilizer G x := TauCeti.stabilizer_orbit_coe x'
+  have : IsIso (map (Subgroup.inclusion h.le)
+      (isIntertwiningMap_trivial (R := k) k _).toRes n) := by
+    -- both coefficient maps are the identity of `k`
+    rw [map_congr (φ := (isIntertwiningMap_trivial (R := k) k (Subgroup.inclusion h.le)).toRes)
+      (ψ := resInclusionHom (Rep.trivial k G k) h.le) rfl (LinearMap.ext fun v ↦
+        (Representation.IsIntertwiningMap.toRes_hom_apply _ v).trans
+          (resInclusionHom_hom_apply (Rep.trivial k G k) h.le v).symm) n]
+    exact isIso_map_inclusion_of_eq h (Rep.trivial k G k) n
+  have hm := mono_comp (map (stabilizer G x').subtype (stabilizerSingleHom k G x') n)
+    ((functor k G n).map (orbitHom k x))
+  rw [functor_map, map_stabilizerSingleHom_comp_map _ (orbitHom_hom_single x) h.le n] at hm
+  exact (mono_comp_iff_of_isIso _ _).1 hm
+
+/-- `fixedPointMap k f x` is injective exactly when `f` induces an injection into the homology of
+the stabilizer of `x`. The action need not be transitive. -/
+theorem mono_fixedPointMap_iff {H : Type u} [Group H] (f : H →* G) (x : X)
+    (hx : f.range ≤ stabilizer G x) (n : ℕ) :
+    Mono (fixedPointMap k f x hx n) ↔
+      Mono (map (f.codRestrict (stabilizer G x) fun h ↦ hx ⟨h, rfl⟩)
+        (isIntertwiningMap_trivial (R := k) k _).toRes n) := by
+  rw [fixedPointMap_def]
+  exact mono_comp_iff_of_mono _ _
+
 /-- Shapiro's lemma for the orbit of `x`, with the stabilizer of `x` in `X`. -/
 private def stabilizerIsoOrbit (x : X) (M : Rep.{u} k G) (n : ℕ) :
     groupHomology (res (stabilizer G x).subtype M) n ≅
@@ -107,21 +155,13 @@ private def stabilizerIsoOrbit (x : X) (M : Rep.{u} k G) (n : ℕ) :
 /-- Inclusion of the orbit gives the stabilizer map on homology. -/
 private theorem stabilizerIsoOrbit_hom_comp (x : X) (M : Rep.{u} k G) (n : ℕ) :
     (stabilizerIsoOrbit x M n).hom ≫
-      map (MonoidHom.id G) (((MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G) :
-        Rep.ofMulAction k G (orbit G x) ⟶ Rep.ofMulAction k G X) ▷ M) n =
+      map (MonoidHom.id G) (orbitHom k x ▷ M) n =
       map (stabilizer G x).subtype (stabilizerSingleTensorHom x M) n := by
   have h := TauCeti.stabilizer_orbit_coe (⟨x, mem_orbit_self x⟩ : orbit G x)
   have := isIso_map_inclusion_of_eq h M n
   simp only [stabilizerIsoOrbit, Iso.trans_hom, Iso.symm_hom, asIso_inv, Category.assoc]
   rw [IsIso.inv_comp_eq, ofMulActionTensorStabilizerIso_inv]
-  let F : Rep.ofMulAction k G (orbit G x) ⟶ Rep.ofMulAction k G X :=
-    (MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G)
-  have hF : F.hom (MonoidAlgebra.single (⟨x, mem_orbit_self x⟩ : orbit G x) 1) =
-      MonoidAlgebra.single x 1 :=
-    ((MulAction.orbitInclusion G x).toRepRes_hom_single (φ := MonoidHom.id G) _ (1 : k)).trans
-      congr(MonoidAlgebra.single $(MulAction.orbitInclusion_apply G x ⟨x, mem_orbit_self x⟩) 1)
-  exact map_stabilizerSingleTensorHom_comp_map_whiskerRight F hF
-    h.le M n
+  exact map_stabilizerSingleTensorHom_comp_map_whiskerRight _ (orbitHom_hom_single x) h.le M n
 
 variable {ι : Type u} {x : ι → X} (M : Rep.{u} k G)
   (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X)) (n : ℕ)

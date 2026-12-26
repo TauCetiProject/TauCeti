@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Derivative
+public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Operator
+import TauCeti.Data.Nat.Factorial.Field
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
 
 /-!
 # Coefficientwise derivations of formal power series
@@ -17,7 +19,10 @@ This is the formal power series analogue of `Derivation.mapCoeffs` in
 A derivation of the coefficient algebra extends coefficientwise to the entire formal power
 series algebra. The extension satisfies the Leibniz rule and commutes with formal differentiation.
 It is the action of a constant power series of operators (`Derivation.endEquiv_C_apply`).
-No convergence, rank, or characteristic assumption is required.
+The extension requires no convergence, rank, or characteristic assumption.
+
+Over a `ℚ`-algebra the extension satisfies the chain rule `D (exp (a X)) = D a X exp (a X)`
+(`Derivation.mapCoeffsPowerSeries_rescale_exp`).
 -/
 
 public section
@@ -98,6 +103,23 @@ theorem mapCoeffsPowerSeries_derivative (D : Derivation R A A) (f : PowerSeries 
   simp only [coeff_mapCoeffsPowerSeries, coeff_derivative]
   simp only [← Nat.cast_add_one]
   rw [mul_comm, ← nsmul_eq_mul, map_nsmul, nsmul_eq_mul, mul_comm]
+
+/-- **The chain rule for the exponential series** `exp (a X)`, with the derivation acting on the
+coefficients: `D (exp (a X)) = D a X exp (a X)`. -/
+theorem mapCoeffsPowerSeries_rescale_exp {A : Type*} [CommRing A] [Algebra R A] [Algebra ℚ A]
+    (D : Derivation R A A) (a : A) :
+    D.mapCoeffsPowerSeries (rescale a (exp A)) = C (D a) * X * rescale a (exp A) := by
+  ext n
+  rw [coeff_mapCoeffsPowerSeries, coeff_rescale_exp, map_rat_smul, leibniz_pow, mul_assoc,
+    coeff_C_mul]
+  cases n with
+  | zero => simp
+  | succ n =>
+    have hfac : (1 / (n + 1).factorial : ℚ) * (n + 1 : ℕ) = 1 / n.factorial := by
+      rw [Nat.cast_add_one, mul_comm, Nat.natCast_add_one_mul_div_factorial_succ]
+    simp only [coeff_succ_X_mul, coeff_rescale_exp, ← hfac, Nat.add_sub_cancel, smul_eq_mul,
+      mul_comm (D a), smul_mul_assoc]
+    module
 
 /-- The constant series `D` of operators acts on `A⟦X⟧` as the coefficientwise extension of the
 derivation `D`. -/

@@ -17,7 +17,8 @@ A plane partition is an array `π (i, j)` of natural numbers, indexed by the cel
 `ℕ × ℕ` (row `i`, column `j`, both numbered from zero), with finitely many nonzero entries,
 weakly decreasing along every row and down every column. This file defines plane partitions with
 no bound on their numbers of rows and columns or on their entries, their basic statistics and
-their transposition. The plane partitions in a fixed box are `TauCeti.BoxPlanePartition`.
+their transposition. The plane partitions in a fixed box correspond to the
+antitone maps `TauCeti.BoxPlanePartition`.
 
 There are finitely many plane partitions of each size, so they can be counted by the
 coefficients of a formal power series.

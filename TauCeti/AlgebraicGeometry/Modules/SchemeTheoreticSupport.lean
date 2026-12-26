@@ -7,19 +7,20 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.Modules.Annihilator
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Iso
+import TauCeti.CategoryTheory.Adjunction.IsoUnit
 
 /-!
 # The scheme-theoretic support of a quasi-coherent module
@@ -45,11 +46,10 @@ curve, the support is finite as soon as it misses the generic point, that is, as
 of `M` at the generic point vanishes.
 
 For a closed immersion `i` whose ideal sheaf annihilates `M`, the module on `Z` is the pullback
-`i^* M`: over an affine open `U ⊆ X`, the sections of `i^* M` over `i⁻¹ U` are
-`Γ(Z, i⁻¹ U) ⊗ Γ(M, U)` with `Γ(Z, i⁻¹ U) = Γ(X, U) ⧸ I(U)`, and this is `Γ(M, U)` because
-`I(U)` kills `Γ(M, U)`. So the unit `M ⟶ i_* i^* M` of the pullback-pushforward adjunction is an
-isomorphism. Conversely, functions in the ideal sheaf of any morphism `f : Z ⟶ X` act by zero on
-every pushforward `f_* G`.
+`i^* M`: on the stalks at `x` the unit `M ⟶ i_* i^* M` of the pullback-pushforward adjunction is the
+quotient map `M_x → M_x ⧸ I_x M_x`, and `I_x` kills `M_x`. So the unit is an isomorphism. This does
+not use that `M` is quasi-coherent. Conversely, functions in the ideal sheaf of any morphism
+`f : Z ⟶ X` act by zero on every pushforward `f_* G`.
 
 ## Main results
 
@@ -60,9 +60,15 @@ every pushforward `f_* G`.
 * `Scheme.Modules.finite_setOf_nontrivial_stalk_of_subsingleton_stalk_genericPoint`:
   on a Noetherian irreducible scheme of dimension at most one, a quasi-coherent module of finite
   type whose stalk at the generic point vanishes has finite support.
+* `AlgebraicGeometry.Scheme.Modules.stalkIdeal_le_annihilator_stalk`: if an ideal sheaf annihilates
+  the sections of `M` over the affine opens, then its stalks annihilate the stalks of `M`.
 * `AlgebraicGeometry.Scheme.Modules.isIso_unit_app_of_ker_ideal_le_annihilator`: if the ideal
-  sheaf of a closed immersion `i` annihilates the sections of a quasi-coherent `M`, then
+  sheaf of a closed immersion `i` annihilates the sections of a sheaf of modules `M`, then
   `M ⟶ i_* i^* M` is an isomorphism.
+* `AlgebraicGeometry.Scheme.Modules.isIso_pullbackPushforwardAdjunction_unit_app_pushforward` and
+  `AlgebraicGeometry.Scheme.Modules.isIso_pullbackPushforwardAdjunction_counit_app`: for a closed
+  immersion `i` and any sheaf of modules `E`, the unit at `i_* E` and the counit `i^* i_* E ⟶ E` are
+  isomorphisms.
 * `AlgebraicGeometry.Scheme.Modules.exists_iso_pushforward_iff_ker_le_annihilator`: `M` is the
   pushforward of a module along a closed immersion `i` exactly when `i.ker ≤ Ann(M)`.
 * `AlgebraicGeometry.Scheme.Modules.exists_iso_pushforward_subschemeι_annihilator`: `M` is the
@@ -198,24 +204,53 @@ theorem ker_le_annihilator_of_iso_pushforward {M : X.Modules} [M.IsQuasicoherent
     rw [annihilator_ideal, (sectionsLinearEquiv e U).annihilator_eq]
     exact f.ker_ideal_le_annihilator_pushforward G U
 
+/-- If an ideal sheaf `I` annihilates the sections of `M` over every affine open, then the stalk
+`I_x` annihilates `M_x`. -/
+theorem stalkIdeal_le_annihilator_stalk {I : X.IdealSheafData} {M : X.Modules}
+    (h : ∀ U : X.affineOpens, I.ideal U ≤ Module.annihilator Γ(X, U) Γ(M, U)) (x : X) :
+    I.stalkIdeal x ≤ Module.annihilator (X.presheaf.stalk x) (M.presheaf.stalk x) := by
+  intro r hr
+  refine Module.mem_annihilator.2 fun m ↦ ?_
+  obtain ⟨U, hxU, s, rfl⟩ := M.presheaf.exists_germ_eq m
+  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open hxU U.isOpen
+  rw [← M.presheaf.germ_res_apply (homOfLE hVU) x hxV s]
+  -- the elements killing this germ form an ideal, which contains the germs of `I(V)`
+  suffices I.stalkIdeal x ≤ Ideal.torsionOf (X.presheaf.stalk x) (M.presheaf.stalk x)
+      (M.presheaf.germ V x hxV (M.presheaf.map (homOfLE hVU).op s)) from
+    (Ideal.mem_torsionOf_iff _ _).1 (this hr)
+  rw [I.stalkIdeal_eq_map ⟨V, hV⟩ x hxV, Ideal.map_le_iff_le_comap]
+  intro a ha
+  rw [Ideal.mem_comap, Ideal.mem_torsionOf_iff]
+  exact (M.germ_smul x V hxV a _).symm.trans
+    ((congrArg _ (Module.mem_annihilator.1 (h ⟨V, hV⟩ ha) _)).trans (map_zero _))
+
 /-- **Modules annihilated by the ideal of a closed immersion.** If the ideal sheaf of a closed
-immersion `i : Z ⟶ X` annihilates the sections of a quasi-coherent `M` over every affine open,
+immersion `i : Z ⟶ X` annihilates the sections of a sheaf of modules `M` over every affine open,
 then the unit `M ⟶ i_* i^* M` of the pullback-pushforward adjunction is an isomorphism, so `M`
 is the pushforward of the module `i^* M` on `Z`. -/
 theorem isIso_unit_app_of_ker_ideal_le_annihilator (i : Z ⟶ X) [IsClosedImmersion i]
-    (M : X.Modules) [M.IsQuasicoherent]
+    (M : X.Modules)
     (h : ∀ U : X.affineOpens, i.ker.ideal U ≤ Module.annihilator Γ(X, U) Γ(M, U)) :
     IsIso ((pullbackPushforwardAdjunction i).unit.app M) := by
-  refine Hom.isIso_of_bijective_app (M := M) (N := (pushforward i).obj ((pullback i).obj M)) _
-    (U := fun U : X.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top X) fun U ↦ ?_
-  -- Pulling back sections over `U` is onto with kernel `i.ker(U) · Γ(M, U)`, and this kernel
-  -- vanishes since `i.ker(U)` annihilates `Γ(M, U)`.
-  have hp : Function.Bijective (i.pullbackSections M U) := by
-    refine ⟨?_, i.pullbackSections_surjective_of_isClosedImmersion M U.property⟩
-    rw [← LinearMap.ker_eq_bot, i.ker_pullbackSections_of_isClosedImmersion M U]
-    exact Submodule.le_annihilator_iff.mp ((h U).trans_eq Submodule.annihilator_top.symm)
-  -- `Scheme.Hom.pullbackSections` is the unit on sections over `U`.
-  rwa [show ⇑(i.pullbackSections M U) = _ from funext (i.pullbackSections_apply M U)] at hp
+  refine (Hom.isIso_iff_forall_bijective_stalkₗ _).2 fun x ↦
+    ⟨LinearMap.ker_eq_bot.1 ((i.ker_stalkₗ_unit_app_of_isClosedImmersion M x).trans ?_),
+      i.stalkₗ_unit_app_surjective_of_isClosedImmersion M x⟩
+  exact Submodule.le_annihilator_iff.1
+    ((stalkIdeal_le_annihilator_stalk h x).trans_eq Submodule.annihilator_top.symm)
+
+/-- For a closed immersion `i` and any sheaf of modules `E`, the unit `M ⟶ i_* i^* M` is an
+isomorphism at the pushforward `M = i_* E`. -/
+instance isIso_pullbackPushforwardAdjunction_unit_app_pushforward (i : Z ⟶ X)
+    [IsClosedImmersion i] (E : Z.Modules) :
+    IsIso ((pullbackPushforwardAdjunction i).unit.app ((pushforward i).obj E)) :=
+  isIso_unit_app_of_ker_ideal_le_annihilator i _ (i.ker_ideal_le_annihilator_pushforward E)
+
+/-- For a closed immersion `i` and any sheaf of modules `E`, the counit `i^* i_* E ⟶ E` is an
+isomorphism. -/
+instance isIso_pullbackPushforwardAdjunction_counit_app (i : Z ⟶ X) [IsClosedImmersion i]
+    (E : Z.Modules) : IsIso ((pullbackPushforwardAdjunction i).counit.app E) :=
+  (pullbackPushforwardAdjunction i).isIso_counit_app_of_isIso_unit_app E
 
 /-- **Pushforwards along a closed immersion.** A quasi-coherent module `M` of finite type is the
 pushforward of a module along a closed immersion `i : Z ⟶ X` exactly when the ideal sheaf of `i`

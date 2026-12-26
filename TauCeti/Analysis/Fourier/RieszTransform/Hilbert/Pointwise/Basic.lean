@@ -42,6 +42,11 @@ value are stated through `TauCeti.HasHilbertTransformAt`. Since the maximal trun
 values in `[0, ∞]`, it dominates the principal value at every point
 (`TauCeti.enorm_hilbertTransform_le_maximalHilbertTransform`).
 
+The substitution `y = x - t` centres the truncation at `x`
+(`TauCeti.hilbertTruncated_eq_integral_hilbertKernel`). Where the truncations converge absolutely,
+the principal value commutes with continuous linear maps
+(`TauCeti.HasHilbertTransformAt.continuousLinearMap_comp`).
+
 For `0 ≤ ε`, folding the truncated integral along `y = x ∓ t` writes it as an integral of the
 odd difference of `f` around `x`:
 
@@ -161,6 +166,22 @@ private theorem setIntegral_inv_sub_smul_eq_integral_indicator :
       ∫ t, ({t : ℝ | ε < |t|}.indicator fun t ↦ t⁻¹ • f (x - t)) t := by
   rw [← integral_indicator (measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
     integral_sub_left_eq_self]
+
+/-- The truncated integral at `x` converges absolutely if and only if the centred integrand
+`f (x - t) / (π t)` is integrable on `{t | ε < |t|}`. -/
+theorem integrableOn_inv_sub_smul_iff_integrableOn_hilbertKernel :
+    IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} ↔
+      IntegrableOn (fun t ↦ (Real.pi * t)⁻¹ • f (x - t)) {t : ℝ | ε < |t|} := by
+  simp only [integrableOn_inv_sub_smul_iff, mul_inv, mul_smul]
+  rw [integrable_indicator_iff (measurableSet_lt measurable_const (by fun_prop))]
+  exact (integrable_smul_iff (inv_ne_zero Real.pi_ne_zero) _).symm
+
+/-- **The centred truncation**: `H^{(ε)} f (x) = ∫_{ε < |t|} f (x - t) / (π t) dt`. -/
+theorem hilbertTruncated_eq_integral_hilbertKernel (f : ℝ → E) (ε x : ℝ) :
+    hilbertTruncated f ε x = ∫ t in {t : ℝ | ε < |t|}, (Real.pi * t)⁻¹ • f (x - t) := by
+  rw [hilbertTruncated_def, setIntegral_inv_sub_smul_eq_integral_indicator,
+    integral_indicator (measurableSet_lt measurable_const (by fun_prop)), ← integral_smul]
+  simp only [mul_inv, mul_smul]
 
 /-! ### The maximal truncation dominates every truncation -/
 
@@ -376,6 +397,31 @@ theorem maximalHilbertTransform_add_le
   exact (eNorm_add_le _ _).trans (add_le_add
     (enorm_hilbertTruncated_le_maximalHilbertTransform f ε x)
     (enorm_hilbertTruncated_le_maximalHilbertTransform g ε x))
+
+/-! ### Continuous linear maps -/
+
+section ContinuousLinearMap
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace E] [CompleteSpace F]
+
+/-- The truncated Hilbert transform commutes with a continuous linear map, on functions whose
+truncated integral at `x` converges absolutely. -/
+theorem hilbertTruncated_continuousLinearMap_comp (A : E →L[ℝ] F)
+    (hf : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) :
+    hilbertTruncated (fun y ↦ A (f y)) ε x = A (hilbertTruncated f ε x) := by
+  simp only [hilbertTruncated_def, map_smul, ← A.integral_comp_comm hf]
+
+/-- The principal value commutes with a continuous linear map, on functions whose truncated
+integrals at `x` converge absolutely for all small `ε > 0`. -/
+theorem HasHilbertTransformAt.continuousLinearMap_comp (h : HasHilbertTransformAt f L x)
+    (hf : ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|})
+    (A : E →L[ℝ] F) : HasHilbertTransformAt (fun y ↦ A (f y)) (A L) x := by
+  rw [hasHilbertTransformAt_iff_tendsto] at h ⊢
+  refine ((A.continuous.tendsto L).comp h).congr' ?_
+  filter_upwards [hf] with ε hfε
+  exact (hilbertTruncated_continuousLinearMap_comp A hfε).symm
+
+end ContinuousLinearMap
 
 /-! ### Absolute convergence of the truncations on `Lᵖ` -/
 

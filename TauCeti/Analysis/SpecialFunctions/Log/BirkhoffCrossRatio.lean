@@ -41,8 +41,8 @@ theorem in two dimensions.
   `1 ≤ R` and `1 ≤ l`.
 * `TauCeti.log_birkhoff_div_le_tanh_mul_log`: the same bound with slope `tanh (Δ / 4)`, in the
   form used for Birkhoff's theorem on cones (`PointedCone.birkhoff_contraction`).
-* `TauCeti.log_sub_sub_le_of_bounds`: a one-sided estimate for the signed difference of two
-  logarithmic ratios, used for the half-step contraction of the Schrödinger system.
+* `TauCeti.log_cross_ratio_le_tanh_mul_log`: the form in which a positive kernel uses it, with the
+  contraction factor `tanh (Δ / 4)`.
 
 ## References
 
@@ -194,63 +194,33 @@ theorem log_birkhoff_div_le_tanh_mul_log {a b α β Δ : ℝ} (ha : 0 < a) (hab 
   convert key using 2
   field_simp
 
-/-- **A one-sided scalar estimate for the half-step contraction of the Schrödinger system.** For
-a positive real `B₂` and `0 ≤ M` with `exp m * A₂ ≤ A₁ ≤ exp (m + ω) * A₂`,
-`exp (-2M) * B₂ ≤ A₂` and `exp (-2M) * (A₁ - exp m * A₂) ≤ B₁ - exp m * B₂`, the signed difference
-`(log A₁ - log A₂) - (log B₁ - log B₂)` is at most `(1 - exp (-4M)) * ω`. Only this one-sided bound
-is claimed. -/
-theorem log_sub_sub_le_of_bounds {A₁ A₂ B₁ B₂ M m ω : ℝ} (hM0 : 0 ≤ M)
-    (hB₂ : 0 < B₂) (hA₁lo : exp m * A₂ ≤ A₁)
-    (hA₁hi : A₁ ≤ exp (m + ω) * A₂) (hB₂A₂ : exp (-(2 * M)) * B₂ ≤ A₂)
-    (hBA : exp (-(2 * M)) * (A₁ - exp m * A₂) ≤ B₁ - exp m * B₂) :
-    (log A₁ - log A₂) - (log B₁ - log B₂) ≤ (1 - exp (-(4 * M))) * ω := by
-  have hA₂ : 0 < A₂ := lt_of_lt_of_le (mul_pos (exp_pos (-(2 * M))) hB₂) hB₂A₂
-  have hA₁ : 0 < A₁ := lt_of_lt_of_le (mul_pos (exp_pos m) hA₂) hA₁lo
-  have hB₁ : 0 < B₁ := by
-    have := mul_nonneg (exp_pos (-(2 * M))).le (sub_nonneg.2 hA₁lo)
-    linarith [mul_pos (exp_pos m) hB₂]
-  -- With `s = exp (-4M)`: `s * A₁ * B₂ + (1 - s) * exp m * A₂ * B₂ ≤ B₁ * A₂`.
-  have hss : exp (-(2 * M)) * exp (-(2 * M)) = exp (-(4 * M)) := by
-    rw [← exp_add]
-    ring_nf
-  set s := exp (-(4 * M))
-  have hkey : s * A₁ * B₂ + (1 - s) * exp m * A₂ * B₂ ≤ B₁ * A₂ := by
-    have h₁ : 0 ≤ A₁ - exp m * A₂ := sub_nonneg.2 hA₁lo
-    have h₂ := mul_le_mul hBA hB₂A₂ (by positivity)
-      ((mul_nonneg (exp_pos _).le h₁).trans hBA)
-    have h₃ : exp (-(2 * M)) * (A₁ - exp m * A₂) * (exp (-(2 * M)) * B₂) =
-        s * (A₁ - exp m * A₂) * B₂ := by
-      rw [← hss]
-      ring
-    rw [h₃] at h₂
-    linarith
-  -- With `E = exp ((1 - s) * ω)`, convexity of `exp` and `A₁ ≤ exp (m + ω) * A₂` give
-  -- `A₁ ≤ E * (s * A₁ + (1 - s) * exp m * A₂)`, which with `hkey` yields `A₁ * B₂ ≤ E * (A₂ * B₁)`.
-  have hs0 : 0 < s := exp_pos _
-  have hs1 : s ≤ 1 := exp_le_one_iff.2 (by linarith)
-  have hconv : exp (s * ω) ≤ s * exp ω + (1 - s) := by
-    simpa using convexOn_exp.2 (Set.mem_univ ω) (Set.mem_univ 0) hs0.le (sub_nonneg.2 hs1) (by ring)
-  set E := exp ((1 - s) * ω)
-  have hE : E * exp (s * ω) = exp ω := by
-    rw [← exp_add]
-    ring_nf
-  have hEpos : 0 < E := exp_pos _
-  have h₁ : A₁ * exp ω ≤
-      E * (s * A₁ * exp ω + (1 - s) * exp m * exp ω * A₂) := by
-    have h₁a : A₁ * exp ω = E * A₁ * exp (s * ω) := by
-      rw [← hE]
-      ring
-    have h₁b := mul_le_mul_of_nonneg_left hconv (mul_nonneg hEpos.le hA₁.le)
-    have h₁c := mul_le_mul_of_nonneg_left ((exp_add m ω) ▸ hA₁hi)
-      (mul_nonneg hEpos.le (sub_nonneg.2 hs1))
-    linarith
-  have h₂ : A₁ ≤ E * (s * A₁ + (1 - s) * exp m * A₂) := by
-    have hω0 := exp_pos ω
-    nlinarith [h₁]
-  have hmain : A₁ * B₂ ≤ E * (A₂ * B₁) := by nlinarith [hkey, h₂, hB₂, hEpos]
-  have := log_le_log (by positivity) hmain
-  rw [log_mul hA₁.ne' hB₂.ne', log_mul (exp_pos _).ne' (by positivity),
-    log_exp, log_mul hA₂.ne' hB₁.ne'] at this
-  linarith
+/-- **Birkhoff's theorem for one pair of cross ratios.** Let `m * y ≤ x ≤ M * y` and
+`m * y' ≤ x' ≤ M * y'` with `0 < m ≤ M`, and let the pairs `(x - m * y, M * y - x)` and
+`(x' - m * y', M * y' - x')` have cross ratio at most `exp Δ`, for `0 ≤ Δ`. Then the logarithmic
+cross ratio of `(x, y)` and `(x', y')` is at most `tanh (Δ / 4) * log (M / m)`. When `x, y` and
+`x', y'` are the values at two points of the images of two functions `u, v` with `m * v ≤ u ≤ M * v`
+under a positive kernel, the hypothesis on the pairs is the bound by `Δ` of the projective diameter
+of the kernel. -/
+theorem log_cross_ratio_le_tanh_mul_log {x y x' y' m M Δ : ℝ} (hm : 0 < m) (hmM : m ≤ M)
+    (hΔ : 0 ≤ Δ) (hx : m * y ≤ x) (hxM : x ≤ M * y) (hx' : m * y' ≤ x') (hxM' : x' ≤ M * y')
+    (h : (x - m * y) * (M * y' - x') ≤ exp Δ * ((M * y - x) * (x' - m * y'))) :
+    log (x * y' / (y * x')) ≤ tanh (Δ / 4) * log (M / m) := by
+  rcases hmM.eq_or_lt with rfl | hmM
+  · -- `(x, y)` and `(x', y')` are proportional
+    obtain rfl := le_antisymm hxM hx
+    obtain rfl := le_antisymm hxM' hx'
+    rw [div_self hm.ne', log_one, mul_zero, show y * (m * y') = m * y * y' by ring]
+    rcases eq_or_ne (m * y * y') 0 with h0 | h0 <;> simp [h0]
+  have hl : exp (Δ / 2) ^ 2 = exp Δ := by rw [← exp_natCast_mul]; ring_nf
+  have key := log_birkhoff_cross_ratio_le (R := M / m) (l := exp (Δ / 2)) (sub_nonneg.2 hx)
+    (sub_nonneg.2 hxM) (sub_nonneg.2 hxM') ((one_le_div hm).2 hmM.le)
+    (one_le_exp (by linarith)) (hl ▸ h)
+  rw [← tanh_half, div_div, show (2 : ℝ) * 2 = 4 by norm_num] at key
+  have hc : (M - m) / m * (M - m) ≠ 0 := by
+    have := sub_pos.2 hmM
+    positivity
+  convert key using 2
+  rw [← mul_div_mul_left (x * y') (y * x') hc]
+  congr 1 <;> field_simp <;> ring
 
 end TauCeti
