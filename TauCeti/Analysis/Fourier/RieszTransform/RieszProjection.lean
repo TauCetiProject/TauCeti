@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 public import Mathlib.Algebra.Star.StarProjection
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Indicator
 import TauCeti.Analysis.Fourier.LpSpace
-import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -229,6 +228,7 @@ theorem norm_rieszProjection [Nontrivial F] : ‖rieszProjection F‖ = 1 := by
 
 /-- The Riesz projection on `L²(ℝ, F)` is not the identity when `F` is nonzero: it annihilates
 the nonzero functions without positive frequencies (`TauCeti.rieszProjection_eq_zero_iff`). -/
+@[simp]
 theorem rieszProjection_ne_one [Nontrivial F] : rieszProjection F ≠ 1 := by
   obtain ⟨x, hx⟩ := exists_ne (0 : F)
   set g : Lp F 2 (volume : Measure ℝ) :=
@@ -245,6 +245,7 @@ theorem rieszProjection_ne_one [Nontrivial F] : rieszProjection F ≠ 1 := by
   exact hg0 hPg
 
 /-- The Riesz projection on `L²(ℝ, F)` is nonzero when `F` is nonzero. -/
+@[simp]
 theorem rieszProjection_ne_zero [Nontrivial F] : rieszProjection F ≠ 0 := fun h ↦ by
   have h1 := norm_rieszProjection (F := F)
   rw [h, ContinuousLinearMap.opNorm_zero] at h1

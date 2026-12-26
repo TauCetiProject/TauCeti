@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.RieszProjection
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Algebra.Algebra.Spectrum.Idempotents
 import TauCeti.LinearAlgebra.Eigenspace.Idempotents
 
@@ -115,8 +114,7 @@ theorem hasEigenvalue_rieszTransform_real_iff [Nontrivial F] {v : ℝ} {μ : ℂ
       ContinuousLinearMap.toLinearMapRingHom)
   have hP0 : ∀ i, ![P, 1 - P] i ≠ 0 := by
     refine Fin.forall_fin_two.2
-      ⟨fun h ↦ rieszProjection_ne_zero (F := F) ?_, fun h ↦ rieszProjection_ne_one (F := F) ?_⟩
-    · exact ContinuousLinearMap.coe_injective (by simpa [P] using h)
+      ⟨by simp [P], fun h ↦ rieszProjection_ne_one (F := F) ?_⟩
     · have h' : P = 1 := (sub_eq_zero.1 (by simpa using h)).symm
       exact ContinuousLinearMap.coe_injective (by simpa [P] using h')
   -- The diagonalization, with the coercions to linear maps pushed through the sum.
