@@ -56,11 +56,15 @@ corresponding equivalence for contravariant additive functors.
 * `CategoryTheory.Mat_.isoOfEquiv_refl`, `CategoryTheory.Mat_.isoOfEquiv_trans`,
   `CategoryTheory.Mat_.isoOfEquiv_symm`: monomial isomorphisms over the identity, a composite and
   an inverse equivalence.
+* `CategoryTheory.Functor.mapMatrix`: the entrywise action of an additive functor on matrices, for
+  categories with independent morphism universes.
 * `CategoryTheory.Functor.liftToBiproducts`: the extension of an additive functor to matrices.
 * `CategoryTheory.Functor.embeddingLiftToBiproductsIso`: the restriction of the extension to
   one-term families recovers the original functor.
 * `CategoryTheory.Functor.FullyFaithful.liftToBiproducts`: the extension of a fully faithful
   additive functor is fully faithful.
+* `CategoryTheory.Functor.FullyFaithful.isIso_biproductMatrix_iff`: a matrix is invertible exactly
+  when the morphism between biproducts with the images of its entries as components is.
 * `CategoryTheory.Functor.liftToBiproductsUnique`: comparison with any additive extension
   equipped with a restriction isomorphism.
 * `CategoryTheory.Functor.retractClosure_essImage_liftToBiproducts_eq_top`: if every object of
@@ -492,6 +496,57 @@ end CategoryTheory.Mat_
 
 namespace CategoryTheory.Functor
 
+section MapMatrix
+
+variable {C D : Type*} [Category* C] [Preadditive C] [Category* D] [Preadditive D]
+
+/-- The functor between matrix categories which applies an additive functor to each entry. This
+version of `CategoryTheory.Functor.mapMat_` allows the source and target to have independent
+morphism universes. -/
+@[expose]
+def mapMatrix (F : C ⥤ D) [F.Additive] : Mat_ C ⥤ Mat_ D where
+  obj X := ⟨X.ι, fun i ↦ F.obj (X.X i)⟩
+  map f i j := F.map (f i j)
+  map_id X := by
+    refine Mat_.hom_ext _ _ fun i j ↦ ?_
+    by_cases h : i = j
+    · subst h
+      exact (congrArg F.map (Mat_.id_apply_self X i)).trans <|
+        (F.map_id _).trans (Mat_.id_apply_self (⟨X.ι, fun i ↦ F.obj (X.X i)⟩ : Mat_ D) i).symm
+    · exact (congrArg F.map (Mat_.id_apply_of_ne X i j h)).trans <| (F.map_zero _ _).trans
+        (Mat_.id_apply_of_ne (⟨X.ι, fun i ↦ F.obj (X.X i)⟩ : Mat_ D) i j h).symm
+  map_comp f g := by
+    refine Mat_.hom_ext _ _ fun i k ↦ ?_
+    rw [Mat_.comp_apply, F.map_sum]
+    exact (Finset.sum_congr rfl fun j _ ↦ F.map_comp (f i j) (g j k)).trans
+      (Mat_.comp_apply (M := ⟨_, fun i ↦ F.obj _⟩) (N := ⟨_, fun j ↦ F.obj _⟩)
+        (K := ⟨_, fun k ↦ F.obj _⟩) (fun i j ↦ F.map (f i j)) (fun j k ↦ F.map (g j k)) i k).symm
+
+@[simp]
+theorem mapMatrix_obj_X (F : C ⥤ D) [F.Additive] (X : Mat_ C) (i : X.ι) :
+    (F.mapMatrix.obj X).X i = F.obj (X.X i) := rfl
+
+/-- The entries of the image of a matrix are the images of its entries. -/
+@[simp]
+theorem mapMatrix_map_apply (F : C ⥤ D) [F.Additive] {X Y : Mat_ C} (f : X ⟶ Y) (i : X.ι)
+    (j : Y.ι) : F.mapMatrix.map f i j = F.map (f i j) := rfl
+
+instance (F : C ⥤ D) [F.Additive] : F.mapMatrix.Additive where
+  map_add {_ _ f g} := Mat_.hom_ext _ _ fun i j ↦ F.map_add (f := f i j) (g := g i j)
+
+/-- The entrywise images of two matrices compose to the identity exactly when the functor kills
+every entry of the difference between their composite and the identity. -/
+theorem mapMatrix_map_comp_map_eq_id_iff (F : C ⥤ D) [F.Additive] {X Y : Mat_ C} (f : X ⟶ Y)
+    (g : Y ⟶ X) : F.mapMatrix.map f ≫ F.mapMatrix.map g = 𝟙 (F.mapMatrix.obj X) ↔
+      ∀ i i', F.map ((f ≫ g) i i' - (𝟙 X : X ⟶ X) i i') = 0 := by
+  rw [← F.mapMatrix.map_comp, ← F.mapMatrix.map_id, Mat_.hom_ext_iff]
+  refine forall₂_congr fun (i i' : X.ι) ↦ ?_
+  -- The entries of both sides are images under `F`, by `mapMatrix_map_apply`.
+  rw [F.map_sub, sub_eq_zero]
+  exact Iff.rfl
+
+end MapMatrix
+
 open Limits
 
 variable {C E : Type*} [Category* C] [Preadditive C]
@@ -608,6 +663,17 @@ theorem FullyFaithful.liftToBiproducts_preimage_apply {F : C ⥤ E} [F.Additive]
     (i : X.ι) (j : Y.ι) :
     hF.liftToBiproducts.preimage f i j = hF.preimage (biproduct.components
       ((F.liftToBiproductsObjIso X).inv ≫ f ≫ (F.liftToBiproductsObjIso Y).hom) i j) := (rfl)
+
+/-- For a fully faithful additive functor `F` to a category with finite biproducts, a matrix is
+invertible exactly when the morphism between biproducts with the images of its entries as components
+is invertible. -/
+theorem FullyFaithful.isIso_biproductMatrix_iff {F : C ⥤ E} [F.Additive] (hF : F.FullyFaithful)
+    {X Y : Mat_ C} (f : X ⟶ Y) :
+    IsIso (biproduct.matrix fun i j ↦ F.map (f i j)) ↔ IsIso f := by
+  have := hF.liftToBiproducts.full
+  have := hF.liftToBiproducts.faithful
+  rw [← F.liftToBiproducts_map f, isIso_comp_left_iff, isIso_comp_right_iff,
+    isIso_iff_of_reflects_iso]
 
 /-- A transformation from the restriction of an additive functor induces a transformation
 to the biproduct lift by applying its components to each summand. -/
