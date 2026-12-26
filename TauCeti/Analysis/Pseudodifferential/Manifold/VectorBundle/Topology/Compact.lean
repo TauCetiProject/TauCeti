@@ -366,20 +366,6 @@ theorem continuous_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
         sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem P.property hφ hχφ
           (sub_self m).ge (Q.val u)
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [NeZero n] [FiniteDimensional ℂ V]
-  [FiniteDimensional ℂ W] in
-/-- Continuity into the operators of order `m` only depends on the value of `m`, not on the way it
-is written. -/
-theorem continuous_mk_congr {X : Type*} [TopologicalSpace X]
-    {P : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    {m' : ℝ} (h : m = m') {hP : ∀ x, P x ∈ sectionClassicalPseudodifferentialOperators m}
-    (hc : Continuous fun x ↦
-      (⟨P x, hP x⟩ : sectionClassicalPseudodifferentialOperators (n := n) m)) :
-    Continuous fun x ↦
-      (⟨P x, h ▸ hP x⟩ : sectionClassicalPseudodifferentialOperators (n := n) m') := by
-  subst h
-  exact hc
-
 /-- The classical pseudodifferential operators on the sections of `E`, by their order. -/
 local notation "Ψ" => sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
   (W := V) (F := E)
@@ -387,7 +373,7 @@ local notation "Ψ" => sectionClassicalPseudodifferentialOperators (n := n) (V :
 /-- Composition of classical pseudodifferential operators of order `0` is jointly continuous. -/
 instance instContinuousMul : ContinuousMul (Ψ 0) where
   continuous_mul := (continuous_mk_congr (add_zero 0) continuous_comp).congr fun _ ↦
-    Subtype.ext (by rw [SetLike.GradeZero.coe_mul, Module.End.mul_eq_comp])
+    Subtype.ext (coe_mul_eq_comp _ _)
 
 /-- The powers `P x ^ k`, `k : ℕ`, of a continuous family of classical pseudodifferential operators
 of order `m` form a continuous family of operators of order `k m`, on a compact manifold. -/

@@ -111,12 +111,15 @@ private theorem exists_seq_tendsto_prod {M : Type*} [Monoid M] [TopologicalSpace
   let F (k : ℕ) : Finset M := Nat.rec {1} (fun n F ↦ insert 1 (F.image (· * X F n))) k
   let x (k : ℕ) : M := X (F k) k
   let p (j k : ℕ) : M := ((List.range k).map fun i ↦ x (j + i)).prod
+  -- The defining equations of the recursion `F`.
+  have hF0 : F 0 = {1} := rfl
+  have hF (k : ℕ) : F (k + 1) = insert 1 ((F k).image (· * x k)) := rfl
   have hp (j k : ℕ) : p j (k + 1) = p j k * x (j + k) := by simp [p, List.range_succ]
   have hpF (j k : ℕ) : p j k ∈ F (j + k) := by
     induction k with
-    | zero => cases j <;> simp [p, F]
+    | zero => cases j <;> simp [p, hF0, hF]
     | succ k ih =>
-      rw [hp]
+      rw [hp, ← add_assoc, hF]
       exact mem_insert_of_mem (mem_image_of_mem _ ih)
   have hd (j k : ℕ) : dist (p j k) (p j (k + 1)) ≤ ε / 2 / 2 ^ j / 2 / 2 ^ k := by
     rw [hp, div_right_comm (ε / 2), div_div _ (2 ^ j), ← pow_add]

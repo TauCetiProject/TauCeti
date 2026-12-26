@@ -101,16 +101,6 @@ theorem isOpen_setOf_isSectionClassicalElliptic_and_bijective :
 local notation "Ψ" => sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
   (W := V) (F := E)
 
-omit [CompactSpace M] [NeZero n] in
-/-- Multiplication in the operators of order `0` is composition. -/
-private theorem val_mul (a b : Ψ 0) : (a * b).val = a.val ∘ₗ b.val := by
-  rw [SetLike.GradeZero.coe_mul, Module.End.mul_eq_comp]
-
-omit [CompactSpace M] [NeZero n] in
-/-- The unit of the operators of order `0` is the identity. -/
-private theorem val_one : (1 : Ψ 0).val = LinearMap.id := by
-  rw [SetLike.GradeZero.coe_one, Module.End.one_eq_id]
-
 /-- An operator of order `0` is invertible in the algebra of classical pseudodifferential operators
 of order `0` exactly when it is elliptic and bijective on smooth sections. -/
 theorem isUnit_iff {P : Ψ 0} :
@@ -118,9 +108,9 @@ theorem isUnit_iff {P : Ψ 0} :
   constructor
   · rintro ⟨u, rfl⟩
     have h₁ : (↑u⁻¹ : Ψ 0).val ∘ₗ (u : Ψ 0).val = LinearMap.id := by
-      rw [← val_mul, u.inv_mul, val_one]
+      rw [← coe_mul_eq_comp, u.inv_mul, coe_one_eq_id]
     have h₂ : (u : Ψ 0).val ∘ₗ (↑u⁻¹ : Ψ 0).val = LinearMap.id := by
-      rw [← val_mul, u.mul_inv, val_one]
+      rw [← coe_mul_eq_comp, u.mul_inv, coe_one_eq_id]
     refine ⟨(mem_sectionClassicalPseudodifferentialOperators_neg_iff_isSectionClassicalElliptic rfl
       (u : Ψ 0).property h₁).1 (by simp), ?_⟩
     exact Function.bijective_iff_has_inverse.2
@@ -133,8 +123,8 @@ theorem isUnit_iff {P : Ψ 0} :
       LinearMap.ext fun s ↦ e.apply_symm_apply s
     have hQ := hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id P.property h₁
     rw [neg_zero] at hQ
-    exact ⟨⟨P, ⟨_, hQ⟩, Subtype.ext (by rw [val_mul, val_one, ← h₂]),
-      Subtype.ext (by rw [val_mul, val_one, ← h₁])⟩, rfl⟩
+    exact ⟨⟨P, ⟨_, hQ⟩, Subtype.ext (by rw [coe_mul_eq_comp, coe_one_eq_id, ← h₂]),
+      Subtype.ext (by rw [coe_mul_eq_comp, coe_one_eq_id, ← h₁])⟩, rfl⟩
 
 /-- **Inversion is continuous in order `0`.** On a compact manifold modelled on `ℝⁿ`, `n ≠ 0`, the
 algebra of classical pseudodifferential operators of order `0` on the sections of `E` has open
@@ -175,7 +165,7 @@ theorem continuousAt_of_comp_eq_id {X : Type*} [TopologicalSpace X]
     continuous_mk_congr (neg_add_cancel m) (continuous_comp.comp (.prodMk_right (Q x₀)))
   have hR : Continuous R :=
     continuous_mk_congr (zero_add (-m)) (continuous_comp.comp (.prodMk_left (Q x₀)))
-  have hL₁ : L (P x₀) = 1 := Subtype.ext (hQP.self_of_nhds.trans val_one.symm)
+  have hL₁ : L (P x₀) = 1 := Subtype.ext (hQP.self_of_nhds.trans coe_one_eq_id.symm)
   have hu : ContinuousAt (fun x ↦ L (P x)) x₀ := hL.continuousAt.comp hP
   have hinv : ContinuousAt (fun x ↦ Ring.inverse (L (P x))) x₀ := by
     refine ContinuousAt.comp (g := Ring.inverse) ?_ hu
@@ -191,8 +181,8 @@ theorem continuousAt_of_comp_eq_id {X : Type*} [TopologicalSpace X]
       exact comp_mem_sectionClassicalPseudodifferentialOperators (Q x).property (P x₀).property⟩
   have hw : w * v = 1 := by
     rw [hv]
-    refine Subtype.ext ((val_mul _ _).trans ((LinearMap.comp_assoc _ _ _).trans ?_))
-    rw [← LinearMap.comp_assoc (P x).val, hPQ, LinearMap.id_comp, hx, val_one]
+    refine Subtype.ext ((coe_mul_eq_comp _ _).trans ((LinearMap.comp_assoc _ _ _).trans ?_))
+    rw [← LinearMap.comp_assoc (P x).val, hPQ, LinearMap.id_comp, hx, coe_one_eq_id]
   rw [Function.comp_apply, ← hv, Ring.inverse_unit, Units.inv_eq_of_mul_eq_one_left hw]
   exact Subtype.ext ((LinearMap.comp_assoc _ _ _).trans (by rw [hPQ, LinearMap.comp_id]))
 
