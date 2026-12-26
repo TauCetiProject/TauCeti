@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Floor.Semifield
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
 
 /-!
@@ -28,7 +29,8 @@ limit under the correction `d / (n + 1)`, with the equality of the averaged limi
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
 from above for `0 < C`, with the invariance of a sublevel set `u < r` under a contraction
 that holds only on it, and with the comparison, for large `s`, of a finite sum of powers
-`(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
+`(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`. If `a → ∞` and `c ^ 2 / a` converges,
+then `c / a → 0`.
 
 ## Main results
 
@@ -52,6 +54,8 @@ that holds only on it, and with the comparison, for large `s`, of a finite sum o
   `MulActionWithZero ℝ M` action (given `[Zero M]`, `[MulActionWithZero ℝ M]`,
   `[TopologicalSpace M]`, and `[ContinuousSMul ℝ M]`), if `(n : ℝ)⁻¹ • u n → c`, then
   `(n : ℝ)⁻¹ • u (n / m) → (m : ℝ)⁻¹ • c` for every `m : ℕ`.
+* `TauCeti.tendsto_div_zero_of_tendsto_sq_div`: if `a → ∞` and `c ^ 2 / a` converges, then
+  `c / a → 0`.
 * `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c`
   and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)` if some real `L` satisfies `L ≤ aᵢ` for
   arbitrarily large `i`.
@@ -287,6 +291,14 @@ theorem tendsto_inv_natCast_add_one_pow_atTop_nhds_zero {𝕜 : Type*} [Semifiel
     Tendsto (fun n : ℕ ↦ (((n : 𝕜) + 1) ^ k)⁻¹) atTop (nhds 0) :=
   tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop hk).comp
     (tendsto_atTop_mono (fun _ ↦ le_add_of_nonneg_right zero_le_one) tendsto_natCast_atTop_atTop))
+
+/-- If `a → ∞` and `c ^ 2 / a` converges, then `c / a → 0`. -/
+theorem tendsto_div_zero_of_tendsto_sq_div {α : Type*} {l : Filter α} {a c : α → ℝ} {s : ℝ}
+    (ha : Tendsto a l atTop) (hc : Tendsto (fun x ↦ c x ^ 2 / a x) l (nhds s)) :
+    Tendsto (fun x ↦ c x / a x) l (nhds 0) := by
+  rw [tendsto_zero_iff_abs_tendsto_zero, ← Real.sqrt_zero]
+  refine (hc.div_atTop ha).sqrt.congr fun x ↦ ?_
+  rw [Function.comp_apply, ← Real.sqrt_sq_eq_abs, div_pow, div_div, sq (a x)]
 
 /-- A sequence keeps its limit after the correction `d / (n + 1)` is added. -/
 theorem _root_.Filter.Tendsto.add_div_natCast_add_one {𝕜 : Type*} [DivisionSemiring 𝕜]

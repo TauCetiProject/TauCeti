@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Process.Telegraph.Basic
 import Mathlib.MeasureTheory.Measure.LevyConvergence
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Probability.Process.Telegraph.CharFun
 
 /-!
@@ -75,13 +76,11 @@ private theorem tendsto_div_mul_mul_inv {a c e ρ : ℕ → ℝ} {s ξ : ℝ} (h
     (hc : Tendsto (fun m ↦ c m ^ 2 / a m) atTop (𝓝 s)) (he : ∀ m, ‖e m‖ ≤ 1)
     (hρ : Tendsto ρ atTop (𝓝 1)) :
     Tendsto (fun m ↦ c m / a m * ξ * e m * (ρ m)⁻¹) atTop (𝓝 0) := by
-  have h₁ : Tendsto (fun m ↦ c m / a m) atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_abs_tendsto_zero, ← Real.sqrt_zero]
-    refine (hc.div_atTop ha).sqrt.congr fun m ↦ ?_
-    rw [Function.comp_apply, ← Real.sqrt_sq_eq_abs, div_pow, div_div, sq (a m)]
-  have h₂ : Tendsto (fun m ↦ c m / a m * ξ * e m) atTop (𝓝 0) :=
-    Tendsto.zero_mul_isBoundedUnder_le (by simpa using h₁.mul_const ξ) (isBoundedUnder_of ⟨1, he⟩)
-  simpa using h₂.mul (hρ.inv₀ one_ne_zero)
+  have h : Tendsto (fun m ↦ c m / a m * ξ * e m) atTop (𝓝 0) :=
+    Tendsto.zero_mul_isBoundedUnder_le
+      (by simpa using (tendsto_div_zero_of_tendsto_sq_div ha hc).mul_const ξ)
+      (isBoundedUnder_of ⟨1, he⟩)
+  simpa using h.mul (hρ.inv₀ one_ne_zero)
 
 /-- The limit of the right-hand side of `exp_mul_cosh_add_eq` for `a → ∞`, `c² / a → s` and
 `ρ → 1`. -/

@@ -68,21 +68,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0} {a : ℝ≥0}
 
-omit [MeasurableSpace Ω] in
-/-- A continuous function is bounded on the values `y + X_s` of the shifted telegraph position for
-`|y| ≤ R`, `|s| ≤ R` and an initial sign of absolute value at most `C`. -/
-theorem exists_bound_comp_add_telegraphPosition {g : ℝ → ℝ} (hg : Continuous g)
-    (σ : Ω → ℝ) (T : ℕ → Ω → ℝ≥0) (c C R : ℝ) : ∃ M, ∀ y s ω, |y| ≤ R → |s| ≤ R → |σ ω| ≤ C →
-      |g (y + telegraphPosition c σ T s ω)| ≤ M := by
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℝ) (R + |c| * C * R)).exists_bound_of_continuousOn
-    hg.continuousOn
-  refine ⟨M, fun y s ω hy hs hω ↦ hM _ (mem_closedBall_zero_iff.2 ?_)⟩
-  rw [Real.norm_eq_abs]
-  refine (abs_add_telegraphPosition_le c σ T y s ω).trans (add_le_add hy ?_)
-  rw [abs_mul]
-  exact mul_le_mul (mul_le_mul_of_nonneg_left hω (abs_nonneg c)) hs (abs_nonneg s)
-    (mul_nonneg (abs_nonneg c) ((abs_nonneg _).trans hω))
-
 variable {σ : Ω → ℝ} {C : ℝ}
 
 /-- For a finite measure, almost everywhere measurable holding times and initial sign, a bounded
@@ -90,7 +75,7 @@ sign and a continuous `g`, the function `g` of the shifted telegraph position is
 theorem integrable_comp_add_telegraphPosition [IsFiniteMeasure P] (hT : ∀ n, AEMeasurable (T n) P)
     (hσm : AEMeasurable σ P) (hσ : ∀ᵐ ω ∂P, |σ ω| ≤ C) {g : ℝ → ℝ} (hg : Continuous g)
     (c s y : ℝ) : Integrable (fun ω ↦ g (y + telegraphPosition c σ T s ω)) P := by
-  obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition hg σ T c C (|y| + |s|)
+  obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition c σ T hg C (|y| + |s|)
   refine .of_bound (by fun_prop) M ?_
   filter_upwards [hσ] with ω hω
   rw [Real.norm_eq_abs]
@@ -104,7 +89,7 @@ theorem continuous_integral_comp_telegraphPosition [IsFiniteMeasure P]
     {g : ℝ → ℝ} (hg : Continuous g) (c : ℝ) :
     Continuous fun p : ℝ × ℝ ↦ ∫ ω, g (p.2 + telegraphPosition c σ T p.1 ω) ∂P := by
   refine continuous_iff_continuousAt.2 fun p₀ ↦ ?_
-  obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition hg σ T c C (|p₀.1| + |p₀.2| + 1)
+  obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition c σ T hg C (|p₀.1| + |p₀.2| + 1)
   refine continuousAt_of_dominated (bound := fun _ ↦ M) (Eventually.of_forall fun p ↦ ?_) ?_
     (integrable_const M) (ae_of_all _ fun ω ↦ ?_)
   · exact (integrable_comp_add_telegraphPosition hT hσm hσ hg c p.1 p.2).aestronglyMeasurable
@@ -126,7 +111,7 @@ theorem hasDerivAt_integral_comp_add_telegraphPosition [IsFiniteMeasure P]
     HasDerivAt (fun y ↦ ∫ ω, f (y + telegraphPosition c σ T s ω) ∂P)
       (∫ ω, deriv f (y + telegraphPosition c σ T s ω) ∂P) y := by
   have hf' := hf.continuous_deriv le_rfl
-  obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition hf' σ T c C (|y| + |s| + 1)
+  obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition c σ T hf' C (|y| + |s| + 1)
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds y one_pos)
     (F' := fun z ω ↦ deriv f (z + telegraphPosition c σ T s ω)) (bound := fun _ ↦ M)
     (Eventually.of_forall fun z ↦ (integrable_comp_add_telegraphPosition hT hσm hσ

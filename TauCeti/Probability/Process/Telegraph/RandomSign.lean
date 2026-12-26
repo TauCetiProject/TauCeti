@@ -37,8 +37,6 @@ times those at the speeds `c` and `-c` with the constant sign `1`.
 
 ## Main statements
 
-* `TauCeti.Probability.hasDerivAt_telegraphPosition`: the derivative of a path at a time without a
-  switch.
 * `TauCeti.Probability.hasDerivAt_time_integral_comp_telegraphPosition`: `∂_t u = v`.
 * `TauCeti.Probability.hasDerivAt_time_integral_comp_telegraphPosition_zero`:
   `∂_t u(0, x) = c E[σ] f′(x)`.
@@ -61,32 +59,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*}
 
-/-- **The derivative of a path.** On a nonexplosive path the position is differentiable, with
-derivative `V_t`, at every time `t` that is not the time of a switch. -/
-theorem hasDerivAt_telegraphPosition (c : ℝ) (σ : Ω → ℝ) {T : ℕ → Ω → ℝ≥0} {ω : Ω}
-    (hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop) {t : ℝ}
-    (ht : ∀ n, arrival T (n + 1) ω ≠ t.toNNReal) :
-    HasDerivAt (fun s ↦ telegraphPosition c σ T s ω) (telegraphVelocity c σ T t ω) t := by
-  -- The number of switches is constant near `t`.
-  have hev : (fun s ↦ telegraphVelocity c σ T s ω) =ᶠ[𝓝 t]
-      fun _ ↦ telegraphVelocity c σ T t ω := by
-    obtain ⟨h₁, h₂⟩ := (renewalCountNat_eq_iff hω).1 (rfl : renewalCountNat T t.toNNReal ω = _)
-    have h₁' : ∀ᶠ s : ℝ in 𝓝 t, arrival T (renewalCountNat T t.toNNReal ω) ω ≤ s.toNNReal := by
-      cases hn : renewalCountNat T t.toNNReal ω with
-      | zero => simp
-      | succ n =>
-        rw [hn] at h₁
-        exact ((continuous_real_toNNReal.tendsto t).eventually
-          (lt_mem_nhds (h₁.lt_of_ne (ht n)))).mono fun _ hs ↦ hs.le
-    filter_upwards [h₁', (continuous_real_toNNReal.tendsto t).eventually (gt_mem_nhds h₂)]
-      with s hs hs'
-    rw [telegraphVelocity_def, telegraphVelocity_def, (renewalCountNat_eq_iff hω).2 ⟨hs, hs'⟩]
-  simp only [telegraphPosition_def]
-  exact intervalIntegral.integral_hasDerivAt_right
-    (intervalIntegrable_telegraphVelocity c σ T ω 0 t)
-    (measurable_telegraphVelocity_apply c σ T ω).stronglyMeasurable.stronglyMeasurableAtFilter
-    (tendsto_const_nhds.congr' hev.symm)
-
 variable [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0} {a : ℝ≥0} {σ : Ω → ℝ} {C : ℝ}
   {f g : ℝ → ℝ}
 
@@ -102,7 +74,7 @@ theorem ae_hasDerivAt_telegraphPosition (hindep : iIndepFun T P)
       (measurableSet_setOfPred.1 (measurableSet_singleton _).compl)).2 hne] with ω hω h
     exact hω (congrArg _ h)
   filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw, ae_all_iff.2 h] with ω h₁ h₂
-  exact hasDerivAt_telegraphPosition c σ h₁ h₂
+  exact hasDerivAt_telegraphPosition c σ T h₁ h₂
 
 /-! ### The first time derivative -/
 

@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Complex.RealDeriv
 
 /-!
 # Second-order linear equations with constant coefficients
@@ -33,6 +34,7 @@ have derivative zero. Their values at `0` determine `φ`, since `cosh² (r t) - 
 public section
 
 open Set
+open Complex (hasDerivAt_const_mul_ofReal)
 
 namespace TauCeti
 
@@ -46,13 +48,10 @@ private theorem mul_sinhDiv (r : ℂ) (t : ℝ) : r * sinhDiv r t = Complex.sinh
   · simp [h]
   · field_simp
 
-private theorem hasDerivAt_mul_ofReal (r : ℂ) (t : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ r * (t : ℂ)) r t := by
-  simpa using (Complex.ofRealCLM.hasDerivAt (x := t)).const_mul r
-
 private theorem hasDerivAt_cosh_mul (r : ℂ) (t : ℝ) :
     HasDerivAt (fun t : ℝ ↦ Complex.cosh (r * t)) (r ^ 2 * sinhDiv r t) t := by
-  refine ((Complex.hasDerivAt_cosh (r * t)).comp t (hasDerivAt_mul_ofReal r t)).congr_deriv ?_
+  refine ((Complex.hasDerivAt_cosh (r * t)).comp t (hasDerivAt_const_mul_ofReal r
+    t)).congr_deriv ?_
   rw [← mul_sinhDiv]
   ring
 
@@ -63,13 +62,13 @@ private theorem hasDerivAt_sinhDiv (r : ℂ) (t : ℝ) :
       ext t
       simp [sinhDiv, h]
     rw [this, h]
-    simpa using hasDerivAt_mul_ofReal 1 t
+    simpa using hasDerivAt_const_mul_ofReal 1 t
   · have : sinhDiv r = fun t : ℝ ↦ Complex.sinh (r * t) / r := by
       ext t
       simp [sinhDiv, h]
     rw [this]
-    exact (((Complex.hasDerivAt_sinh (r * t)).comp t (hasDerivAt_mul_ofReal r t)).div_const
-      r).congr_deriv (mul_div_cancel_right₀ _ h)
+    exact (((Complex.hasDerivAt_sinh (r * t)).comp t (hasDerivAt_const_mul_ofReal r
+      t)).div_const r).congr_deriv (mul_div_cancel_right₀ _ h)
 
 /-- **The solution of a second-order linear equation with constant coefficients.** If `φ` solves
 `φ'' + 2a φ' + (a² - r²) φ = 0` on `[0, ∞)`, written as a system for `φ` and its derivative `χ`,
@@ -84,12 +83,11 @@ theorem secondOrder_const_eq_of_hasDerivWithinAt {φ χ : ℝ → ℂ} {a r : �
         (χ 0 + a * φ 0) * if r = 0 then (t : ℂ) else Complex.sinh (r * t) / r) := by
   rw [← sinhDiv]
   have hconst {W : ℝ → ℂ} (hW : ∀ s ≥ 0, HasDerivWithinAt W 0 (Ici 0) s) : W t = W 0 :=
-    constant_of_has_deriv_right_zero
-      (fun s hs ↦ (hW s hs.1).continuousWithinAt.mono Icc_subset_Ici_self)
-      (fun s hs ↦ (hW s hs.1).mono (Ici_subset_Ici.2 hs.1)) t (right_mem_Icc.2 ht)
+    isPreconnected_Ici.eq_of_hasDerivWithinAt_zero hW ht le_rfl
   have hexp (s : ℝ) : HasDerivWithinAt (fun s : ℝ ↦ Complex.exp (a * s))
       (Complex.exp (a * s) * a) (Ici 0) s :=
-    ((Complex.hasDerivAt_exp (a * s)).comp s (hasDerivAt_mul_ofReal a s)).hasDerivWithinAt
+    ((Complex.hasDerivAt_exp (a * s)).comp s
+      (hasDerivAt_const_mul_ofReal a s)).hasDerivWithinAt
   have h₁ := hconst (W := fun s ↦ Complex.exp (a * s) *
     (φ s * Complex.cosh (r * s) - (χ s + a * φ s) * sinhDiv r s)) fun s hs ↦
       ((hexp s).fun_mul (((hφ s hs).fun_mul (hasDerivAt_cosh_mul r s).hasDerivWithinAt).fun_sub

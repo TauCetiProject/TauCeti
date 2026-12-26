@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Renewal.Count
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -24,12 +26,13 @@ the random telegraph process of Goldstein and Kac; its moments are computed in
 `TauCeti.Probability.Process.Telegraph.FirstSwitch`, and Kac's first-order system in
 `TauCeti.Probability.Process.Telegraph.KacSystem`.
 
-This file records the pathwise facts. The velocity and the position are the speed times the
-sign times those of the unit-speed process with sign `1`; the position vanishes at time `0` and
-is Lipschitz in time with constant `|c σ|`; up to the first switch, at time `T 0`, the particle
-moves at velocity `c σ`, and after it the particle moves as the telegraph process with speed `-c`
-driven by the holding times `T 1, T 2, …`; and, for measurable holding times and sign, the
-velocity and the position are jointly measurable in time and the sample point.
+This file records the pathwise facts. The velocity and the position are the speed times the sign
+times those of the unit-speed process with sign `1`; the position vanishes at time `0`, is Lipschitz
+in time with constant `|c σ|` and has derivative `V_t` at a time `t` without a switch; up to the
+first switch, at time `T 0`, the particle moves at velocity `c σ`, and after it the particle moves
+as the telegraph process with speed `-c` driven by the holding times `T 1, T 2, …`; and, for
+measurable holding times and sign, the velocity and the position are jointly measurable in time and
+the sample point.
 
 ## Main definitions
 
@@ -41,6 +44,8 @@ velocity and the position are jointly measurable in time and the sample point.
 * `TauCeti.Probability.telegraphPosition_eq_mul`: `X_t = c σ X¹_t` for the unit-speed position
   `X¹` with sign `1`.
 * `TauCeti.Probability.abs_telegraphPosition_sub_le`: `|X_t - X_s| ≤ |c σ| |t - s|`.
+* `TauCeti.Probability.hasDerivAt_telegraphPosition`: the derivative of a path at a time without a
+  switch.
 * `TauCeti.Probability.telegraphPosition_eq_add_telegraphPosition_sub`: the first-switch
   decomposition `X_t = c σ T 0 + X'_(t - T 0)` for `T 0 ≤ t`, where `X'` has speed `-c` and holding
   times `T 1, T 2, …`.
@@ -61,7 +66,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set Topology
 open scoped NNReal Interval
 
 namespace TauCeti.Probability
@@ -158,10 +163,50 @@ theorem abs_add_telegraphPosition_le (y t : ℝ) (ω : Ω) :
     |y + telegraphPosition c σ T t ω| ≤ |y| + |c * σ ω| * |t| :=
   (abs_add_le _ _).trans (add_le_add_right (abs_telegraphPosition_le c σ T t ω) _)
 
+/-- A continuous function is bounded on the values `y + X_s` of the shifted telegraph position for
+`|y| ≤ R`, `|s| ≤ R` and an initial sign of absolute value at most `C`. -/
+theorem exists_bound_comp_add_telegraphPosition {g : ℝ → ℝ} (hg : Continuous g)
+    (C R : ℝ) : ∃ M, ∀ y s ω, |y| ≤ R → |s| ≤ R → |σ ω| ≤ C →
+      |g (y + telegraphPosition c σ T s ω)| ≤ M := by
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℝ) (R + |c| * C * R)).exists_bound_of_continuousOn
+    hg.continuousOn
+  refine ⟨M, fun y s ω hy hs hω ↦ hM _ (mem_closedBall_zero_iff.2 ?_)⟩
+  rw [Real.norm_eq_abs]
+  refine (abs_add_telegraphPosition_le c σ T y s ω).trans (add_le_add hy ?_)
+  rw [abs_mul]
+  exact mul_le_mul (mul_le_mul_of_nonneg_left hω (abs_nonneg c)) hs (abs_nonneg s)
+    (mul_nonneg (abs_nonneg c) ((abs_nonneg _).trans hω))
+
 /-- For a fixed sample point the position is continuous in time. -/
 theorem continuous_telegraphPosition (ω : Ω) : Continuous fun t ↦ telegraphPosition c σ T t ω :=
   (LipschitzWith.of_dist_le_mul (K := ‖c * σ ω‖₊) fun t s ↦ by
     simpa [Real.dist_eq] using abs_telegraphPosition_sub_le c σ T s t ω).continuous
+
+/-- **The derivative of a path.** On a nonexplosive path the position is differentiable, with
+derivative `V_t`, at every time `t` that is not the time of a switch. -/
+theorem hasDerivAt_telegraphPosition {ω : Ω}
+    (hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop) {t : ℝ}
+    (ht : ∀ n, arrival T (n + 1) ω ≠ t.toNNReal) :
+    HasDerivAt (fun s ↦ telegraphPosition c σ T s ω) (telegraphVelocity c σ T t ω) t := by
+  -- The number of switches is constant near `t`.
+  have hev : (fun s ↦ telegraphVelocity c σ T s ω) =ᶠ[𝓝 t]
+      fun _ ↦ telegraphVelocity c σ T t ω := by
+    obtain ⟨h₁, h₂⟩ := (renewalCountNat_eq_iff hω).1 (rfl : renewalCountNat T t.toNNReal ω = _)
+    have h₁' : ∀ᶠ s : ℝ in 𝓝 t, arrival T (renewalCountNat T t.toNNReal ω) ω ≤ s.toNNReal := by
+      cases hn : renewalCountNat T t.toNNReal ω with
+      | zero => simp
+      | succ n =>
+        rw [hn] at h₁
+        exact ((continuous_real_toNNReal.tendsto t).eventually
+          (lt_mem_nhds (h₁.lt_of_ne (ht n)))).mono fun _ hs ↦ hs.le
+    filter_upwards [h₁', (continuous_real_toNNReal.tendsto t).eventually (gt_mem_nhds h₂)]
+      with s hs hs'
+    rw [telegraphVelocity_def, telegraphVelocity_def, (renewalCountNat_eq_iff hω).2 ⟨hs, hs'⟩]
+  simp only [telegraphPosition_def]
+  exact intervalIntegral.integral_hasDerivAt_right
+    (intervalIntegrable_telegraphVelocity c σ T ω 0 t)
+    (measurable_telegraphVelocity_apply c σ T ω).stronglyMeasurable.stronglyMeasurableAtFilter
+    (tendsto_const_nhds.congr' hev.symm)
 
 /-! ### The first switch -/
 

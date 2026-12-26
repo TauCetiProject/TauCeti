@@ -43,6 +43,24 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0} {a : ℝ≥0} {σ : Ω → ℝ}
 
+private theorem deriv_cos_const_mul (ξ : ℝ) :
+    deriv (fun y ↦ Real.cos (ξ * y)) = fun y ↦ -ξ * Real.sin (ξ * y) :=
+  deriv_eq fun y ↦ ((hasDerivAt_const_mul ξ).cos).congr_deriv (by ring)
+
+private theorem deriv_sin_const_mul (ξ : ℝ) :
+    deriv (fun y ↦ Real.sin (ξ * y)) = fun y ↦ ξ * Real.cos (ξ * y) :=
+  deriv_eq fun y ↦ ((hasDerivAt_const_mul ξ).sin).congr_deriv (by ring)
+
+private theorem deriv_deriv_cos_const_mul (ξ : ℝ) :
+    deriv (deriv fun y ↦ Real.cos (ξ * y)) = fun y ↦ -ξ ^ 2 * Real.cos (ξ * y) := by
+  rw [deriv_cos_const_mul]
+  exact deriv_eq fun y ↦ (((hasDerivAt_const_mul ξ).sin).const_mul (-ξ)).congr_deriv (by ring)
+
+private theorem deriv_deriv_sin_const_mul (ξ : ℝ) :
+    deriv (deriv fun y ↦ Real.sin (ξ * y)) = fun y ↦ -ξ ^ 2 * Real.sin (ξ * y) := by
+  rw [deriv_sin_const_mul]
+  exact deriv_eq fun y ↦ (((hasDerivAt_const_mul ξ).cos).const_mul ξ).congr_deriv (by ring)
+
 /-- **The characteristic function of the telegraph process.** Let the holding times be independent
 with exponential law of rate `a`, and let the initial sign `σ = ±1` be independent of them. For
 `t ≥ 0`, real `ξ` and complex `r` with `r² = a² - c² ξ²`, the characteristic function of the
@@ -64,9 +82,8 @@ theorem charFun_map_telegraphPosition (hindep : iIndepFun T P)
   let f₂ : ℝ → ℝ := fun y ↦ Real.sin (ξ * y)
   have hf₁ : ContDiff ℝ 2 f₁ := by fun_prop
   have hf₂ : ContDiff ℝ 2 f₂ := by fun_prop
-  have hlin (y : ℝ) : HasDerivAt (fun y ↦ ξ * y) ξ y := by simpa using (hasDerivAt_id y).const_mul ξ
-  have hd₁ : deriv f₁ = fun y ↦ -ξ * f₂ y := deriv_eq fun y ↦ (hlin y).cos.congr_deriv (by ring)
-  have hd₂ : deriv f₂ = fun y ↦ ξ * f₁ y := deriv_eq fun y ↦ (hlin y).sin.congr_deriv (by ring)
+  have hd₁ : deriv f₁ = fun y ↦ -ξ * f₂ y := deriv_cos_const_mul ξ
+  have hd₂ : deriv f₂ = fun y ↦ ξ * f₁ y := deriv_sin_const_mul ξ
   -- The expectations of a test function and of the velocity times its derivative.
   let u (f : ℝ → ℝ) (s : ℝ) : ℝ := ∫ ω, f (0 + telegraphPosition c σ T s ω) ∂P
   let v (f : ℝ → ℝ) (s : ℝ) : ℝ :=
@@ -78,12 +95,8 @@ theorem charFun_map_telegraphPosition (hindep : iIndepFun T P)
     refine (hasDerivWithinAt_telegraph_equation hindep hlaw hσm hσ hσT hf c 0 s).congr_deriv ?_
     simp only [hdd, integral_const_mul, u, v]
     ring
-  have hdd₁ : deriv (deriv f₁) = fun y ↦ -ξ ^ 2 * f₁ y := by
-    rw [hd₁]
-    exact deriv_eq fun y ↦ ((hlin y).sin.const_mul (-ξ)).congr_deriv (by ring)
-  have hdd₂ : deriv (deriv f₂) = fun y ↦ -ξ ^ 2 * f₂ y := by
-    rw [hd₂]
-    exact deriv_eq fun y ↦ ((hlin y).cos.const_mul ξ).congr_deriv (by ring)
+  have hdd₁ : deriv (deriv f₁) = fun y ↦ -ξ ^ 2 * f₁ y := deriv_deriv_cos_const_mul ξ
+  have hdd₂ : deriv (deriv f₂) = fun y ↦ -ξ ^ 2 * f₂ y := deriv_deriv_sin_const_mul ξ
   have h := secondOrder_const_eq_of_hasDerivWithinAt
     (φ := fun s ↦ (u f₁ s : ℂ) + Complex.I * u f₂ s)
     (χ := fun s ↦ (v f₁ s : ℂ) + Complex.I * v f₂ s) (a := a) (r := r)
