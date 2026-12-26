@@ -428,12 +428,12 @@ theorem serreIter_isBigO_exp {f : ℍ → ℂ} (hf : MDiff f) {C : ℝ}
       have hn := serreIter_isBigO_exp hf hgrowth k n
       have hderiv := normalizedDerivOfComplex_isBigO_exp
         (TauCeti.mdifferentiable_serreIter hf k n) hn
-      have hcorr : (fun τ ↦ ((k + 2 * n : ℤ) : ℂ) * 12⁻¹ *
+      have hcorr : (fun τ ↦ ((k : ℂ) + 2 * n) * 12⁻¹ *
           EisensteinSeries.E2 τ * serreIter k n f τ) =O[atImInfty]
           fun τ ↦ Real.exp (C * τ.im) := by
         simpa only [Function.const_apply, Pi.mul_apply, Pi.one_apply, one_mul] using
           Asymptotics.IsBigO.mul ((Filter.const_boundedAtFilter atImInfty
-              (((k + 2 * n : ℤ) : ℂ) * 12⁻¹)).mul
+              (((k : ℂ) + 2 * n) * 12⁻¹)).mul
             EisensteinSeries.isBoundedAtImInfty_E2) hn
       rw [TauCeti.serreIter_succ, Derivative.serreDerivative_eq]
       exact hderiv.sub hcorr
