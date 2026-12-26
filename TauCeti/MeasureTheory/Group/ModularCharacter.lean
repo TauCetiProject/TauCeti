@@ -154,13 +154,6 @@ theorem modularCharacter_eq_one_of_discreteTopology {G : Type*} [Group G] [Topol
   rw [Measure.modularCharacter_eq_one_of_isMulRightInvariant (Measure.count : Measure G),
     one_apply]
 
-/-- If the modular character of `G` is trivial on a discrete subgroup `Γ`, for instance if `G` is
-unimodular, then it agrees on `Γ` with the modular character of `Γ`, which is trivial. -/
-theorem _root_.Subgroup.modularCharacter_coe_eq_of_discreteTopology (Γ : Subgroup G)
-    [DiscreteTopology Γ] (hΓ : ∀ γ : Γ, Measure.modularCharacter (γ : G) = 1) (γ : Γ) :
-    Measure.modularCharacter (γ : G) = Measure.modularCharacter γ := by
-  rw [hΓ, modularCharacter_eq_one_of_discreteTopology]
-
 /-- A nonzero test integral computes the modular character by right translation.
 No regularity assumption on the Haar measure is needed. -/
 theorem modularCharacter_eq_integral_div [MeasurableSpace G] [BorelSpace G]

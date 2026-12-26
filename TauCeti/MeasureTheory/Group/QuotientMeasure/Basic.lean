@@ -237,9 +237,13 @@ theorem quotientMeasure_smul_right {R : Type*} [SMul R ℝ≥0∞] [IsScalarTowe
     smul_one_smul]
 
 /-- The quotient measure of a measurable set `U` of orbits is the cutoff measure of the union of the
-orbits in `U`. -/
-@[to_additive (attr := simp) /-- The quotient measure of a measurable set `U` of orbits is the
-cutoff measure of the union of the orbits in `U`. -/]
+orbits in `U`. This is not a `simp` lemma, since the cutoff measure depends on the choice of an
+orbit cutoff, while the quotient measure does not under the hypotheses of
+`MeasureTheory.Measure.eq_quotientMeasure_iff`. -/
+@[to_additive /-- The quotient measure of a measurable set `U` of orbits is the cutoff measure of
+the union of the orbits in `U`. This is not a `simp` lemma, since the cutoff measure depends on the
+choice of an additive orbit cutoff, while the quotient measure does not under the hypotheses of
+`MeasureTheory.Measure.eq_addQuotientMeasure_iff`. -/]
 theorem quotientMeasure_apply (μ : Measure X) {U : Set (orbitRel.Quotient H X)}
     (hU : MeasurableSet U) :
     ν.quotientMeasure μ U = ν.cutoffMeasure μ (Quotient.mk (orbitRel H X) ⁻¹' U) := by

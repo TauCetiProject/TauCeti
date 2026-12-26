@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Quotient.Measure
-public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
+public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
 public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 import TauCeti.GroupTheory.Coset.Basic

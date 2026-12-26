@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.AxB
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
+public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
