@@ -14,7 +14,7 @@ import TauCeti.Analysis.Complex.AbsMax
 
 The `k`-step backward differentiation formula `TauCeti.bdf k` satisfies the root condition for
 `1 ≤ k ≤ 6` (`TauCeti.bdf_rootCondition_of_le_six`), so it is zero-stable. This fails for `k ≥ 7`
-by a theorem of Cryer, which is not proved here.
+by a theorem of Cryer (1972), which is not proved here.
 
 For `z ≠ 0` the formula for the first characteristic polynomial reads `ρ(z) = z ^ k (1 - u) Q(u)`
 with `u = 1 / z` and `Q(u) = ∑_(j < k) (1 - u) ^ j / (j + 1)` (`TauCeti.aeval_rho_bdf`). Since
@@ -30,6 +30,8 @@ maximum principle. For `k = 6` the same holds for `(5 + 4 u) Q(u)`.
 
 ## References
 
+* C. W. Cryer, *On the instability of high order backward-difference multistep methods*, BIT 12
+  (1972), 17–25.
 * D. Mirzaei, *Lecture notes: numerical solution of ODEs*, arXiv:2412.19959v1, 2024,
   Section 6.3.
 * E. Süli, *Numerical solution of ordinary differential equations*, lecture notes, Mathematical

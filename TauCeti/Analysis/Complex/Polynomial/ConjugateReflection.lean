@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 -- Proof-only: the values, roots and root multiplicities of reflected polynomials.
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Normed.Ring.Multiset
 
 /-!
@@ -121,16 +122,11 @@ theorem norm_pow_natDegree_mul_norm_eval_inv_conj_le {P : ℂ[X]} (hP : ∀ z �
   have key (z : ℂ) (hz : ‖z‖ ≤ 1) : ‖w‖ * ‖(conj w)⁻¹ - z‖ ≤ ‖w - z‖ := by
     have h : ‖w‖ * ‖(conj w)⁻¹ - z‖ = ‖1 - conj w * z‖ := by
       rw [← Complex.norm_conj w, ← norm_mul, mul_sub, mul_inv_cancel₀ hw0]
-    rw [h]
-    refine le_of_sq_le_sq ?_ (norm_nonneg _)
-    have h1 := one_le_pow₀ (n := 2) hw
-    have h2 := pow_le_one₀ (n := 2) (norm_nonneg z) hz
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply] at h1 h2
-    rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply,
-      Complex.normSq_apply]
-    simp only [Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im, Complex.mul_re,
-      Complex.mul_im, Complex.conj_re, Complex.conj_im]
-    nlinarith [mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)]
+    rw [h, norm_sub_rev w z]
+    refine le_of_sq_le_sq (sub_nonpos.1 ?_) (norm_nonneg _)
+    rw [TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub]
+    exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 (pow_le_one₀ (norm_nonneg z) hz))
+      (sub_nonpos.2 (one_le_pow₀ hw))
   have hs := IsAlgClosed.splits P
   rw [hs.eval_eq_prod_roots, hs.eval_eq_prod_roots, norm_mul, norm_mul, Multiset.norm_prod_map,
     Multiset.norm_prod_map, hs.natDegree_eq_card_roots, mul_left_comm]

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import TauCeti.Analysis.ODE.LinearMultistep.Order
+import Mathlib.NumberTheory.Harmonic.Int
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.RingTheory.Polynomial.Pochhammer
 import TauCeti.LinearAlgebra.Lagrange
@@ -171,8 +172,11 @@ theorem rho_bdf (k : ℕ) :
     have hβ : (bdf (k + 1)).β = (bdf k).shift.β := by
       funext j
       refine Fin.cases ?_ (fun i ↦ ?_) j <;> simp
-    obtain ⟨q, hq⟩ := ((bdf_orderConditions (k + 1)).1.mono k.le_succ).X_sub_one_pow_dvd_rho_sub_rho
-      ((bdf k).orderConditions_shift_iff.2 (bdf_orderConditions k).1) hβ
+    have hσ : (bdf (k + 1)).sigma = (bdf k).shift.sigma := by
+      rw [sigma_eq_sum_monomial, sigma_eq_sum_monomial, hβ]
+    obtain ⟨q, hq⟩ := (((bdf_orderConditions (k + 1)).1.mono
+      k.le_succ).X_sub_one_pow_dvd_rho_sub_rho_iff
+        ((bdf k).orderConditions_shift_iff.2 (bdf_orderConditions k).1)).2 (by simp [hσ])
     rw [rho_shift, sub_eq_iff_eq_add] at hq
     have hmonic : ((X - 1 : ℝ[X]) ^ (k + 1)).Monic := (monic_X_sub_C (1 : ℝ)).pow _
     have hdeg : ((X - 1 : ℝ[X]) ^ (k + 1)).natDegree = k + 1 := by
@@ -215,6 +219,11 @@ theorem bdf_α_last (k : ℕ) : (bdf k).α (Fin.last k) = harmonic k := by
   have h1 := ((monic_X_pow (R := ℝ) (k - j)).mul (hX1.pow j)).coeff_natDegree
   rw [hdeg] at h1
   rw [mul_assoc, coeff_C_mul, Fin.val_last, h1, mul_one, Rat.cast_inv, Rat.cast_natCast]
+
+/-- The newest state coefficient of `bdf k` does not vanish for `k ≠ 0`. -/
+theorem bdf_α_last_ne_zero (hk : k ≠ 0) : (bdf k).α (Fin.last k) ≠ 0 := by
+  rw [bdf_α_last]
+  exact_mod_cast (harmonic_pos hk).ne'
 
 /-- The one-step backward differentiation formula is the implicit Euler method:
 `α = (-1, 1)` and `β = (0, 1)`. -/
