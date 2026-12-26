@@ -121,7 +121,7 @@ theorem glaubermanCorrespondent_apply_pow (hcop : (Nat.card Γ).Coprime (Nat.car
     intro S _ _ _ T _ hprime ih _ hcop hχ
     have hχj := apply_pow_mem_invariantIrreducibleCharacters hχ hj
     have hT := ih (hcop.coprime_dvd_right T.card_subgroup_dvd_card)
-      (invariantIrreducibleCharacters_subset_subgroup T hχ)
+      (invariantIrreducibleCharacters_subset_invariantIrreducibleCharacters_subgroup T hχ)
     have : Fact (Nat.card (S ⧸ T)).Prime := ⟨T.index_eq_card ▸ hprime⟩
     have : IsCyclic (S ⧸ T) := isCyclic_of_prime_card rfl
     have hcopq := FixedPoints.coprime_natCard_quotient (H := T) hcop

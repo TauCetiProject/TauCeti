@@ -64,7 +64,7 @@ theorem cyclicCorrespondent_mem_invariantIrreducibleCharacters_quotient
     cyclicCorrespondent A χ ∈
       invariantIrreducibleCharacters k (B ⧸ A) (FixedPoints.subgroup A Γ) := by
   have hχinv := (mem_invariantIrreducibleCharacters_iff.1 hχ).2
-  have hχA := invariantIrreducibleCharacters_subset_subgroup A hχ
+  have hχA := invariantIrreducibleCharacters_subset_invariantIrreducibleCharacters_subgroup A hχ
   refine mem_invariantIrreducibleCharacters_iff.2
     ⟨cyclicCorrespondent_mem_irreducibleCharacters hcop hχA, ?_⟩
   intro q t
@@ -121,7 +121,8 @@ theorem cyclicCorrespondent_bijOn_invariantIrreducibleCharacters_quotient
       (invariantIrreducibleCharacters k A Γ) (irreducibleCharacters k (FixedPoints.subgroup A Γ)) :=
     ⟨fun _ hχ => cyclicCorrespondentInv_cyclicCorrespondent hcop hχ,
       fun _ hη => cyclicCorrespondent_cyclicCorrespondentInv hcop hη⟩
-  have hinv' := hinv.mono (invariantIrreducibleCharacters_subset_subgroup A)
+  have hinv' := hinv.mono
+    (invariantIrreducibleCharacters_subset_invariantIrreducibleCharacters_subgroup A)
     (invariantIrreducibleCharacters_subset_irreducibleCharacters (S := B ⧸ A))
   exact hinv'.bijOn
     (fun _ hχ => cyclicCorrespondent_mem_invariantIrreducibleCharacters_quotient hcop hχ)

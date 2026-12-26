@@ -164,7 +164,7 @@ theorem apply_eq_glaubermanCorrespondent (hπ : IsGlaubermanFamily π) {Γ : Typ
   · -- The families agree for `T` by induction, and for `S ⧸ T` by the case of a `p`-group.
     intro S _ _ _ T _ hprime ih _ hcop hχ
     have hT := ih (hcop.coprime_dvd_right T.card_subgroup_dvd_card)
-      (invariantIrreducibleCharacters_subset_subgroup T hχ)
+      (invariantIrreducibleCharacters_subset_invariantIrreducibleCharacters_subgroup T hχ)
     have hquot := hπ.apply_eq_glaubermanCorrespondent_of_isPGroup hprime
       (.of_card (n := 1) (by rw [← T.index_eq_card, pow_one]))
       (FixedPoints.coprime_natCard_quotient hcop)
