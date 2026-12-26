@@ -30,15 +30,16 @@ equally spaced in `[0, 1] × {0} ⊆ ℝ²` have density `1` almost everywhere a
 varifold of `[0, 1] × {0}`, of density `1 / 2`, while their first variations have mass `2i`.
 
 The bad points are controlled by a maximal inequality
-(`Euclidean.mul_weight_le_multiplicity_mul_firstVariationMass`): by the Besicovitch covering
-theorem, the weight of the set of centres of balls `B` with `Λ ‖V‖(B) ≤ ‖δV‖(B)` is at most `N / Λ`
-times the total first variation of a neighbourhood, where `N` is the Besicovitch constant of `E`.
+(`Euclidean.mul_weight_le_besicovitchMultiplicity_mul_firstVariationMass`): by the Besicovitch
+covering theorem, the weight of the set of centres of balls `B` with `Λ ‖V‖(B) ≤ ‖δV‖(B)` is at
+most `N / Λ` times the total first variation of a neighbourhood, where `N` is the Besicovitch
+constant of `E`.
 At the other points of density at least `1`, the monotonicity formula bounds `‖V_i‖(B_ρ(z))` below
 by `e^{-Λρ} ω_k ρᵏ` for all small `ρ`, uniformly in `i`, and these bounds pass to the limit.
 
 ## Main results
 
-* `Euclidean.mul_weight_le_multiplicity_mul_firstVariationMass`: the maximal inequality
+* `Euclidean.mul_weight_le_besicovitchMultiplicity_mul_firstVariationMass`: the maximal inequality
   `Λ ‖V‖(s) ≤ N ‖δV‖(U)` for a set `s` of centres of balls `B ⊆ U` with `Λ ‖V‖(B) ≤ ‖δV‖(B)`.
 * `Euclidean.ae_one_le_lowerDensity_of_varifoldTendsto`: lower density bounds `Θ ≥ 1` pass to
   varifold limits (Simon, 40.6).
@@ -62,9 +63,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-! ### A maximal inequality for the first variation -/
 
-/-- The maximal inequality `Euclidean.mul_weight_le_multiplicity_mul_firstVariationMass` when the
-radii of the balls are bounded by `R`, as the Besicovitch covering theorem requires. -/
-private theorem mul_weight_le_multiplicity_mul_firstVariationMass_of_le
+/-- The maximal inequality
+`Euclidean.mul_weight_le_besicovitchMultiplicity_mul_firstVariationMass` when the radii of
+the balls are bounded by `R`, as the Besicovitch covering theorem requires. -/
+private theorem mul_weight_le_besicovitchMultiplicity_mul_firstVariationMass_of_le
     {V : Measure (W × grassmannian ℝ E k)} {Λ : ℝ≥0∞} {s U : Set E} {R : ℝ}
     (hs : ∀ y ∈ s, ∃ r ∈ Ioc 0 R, ball y r ⊆ U ∧
       Λ * weight V (ball y r) ≤ firstVariationMass V (ball y r)) :
@@ -99,8 +101,8 @@ private theorem mul_weight_le_multiplicity_mul_firstVariationMass_of_le
 `s` is the centre of a ball `B_r(y) ⊆ U`, `r > 0`, with `Λ ‖V‖(B_r(y)) ≤ ‖δV‖(B_r(y))`, then
 `Λ ‖V‖(s) ≤ N ‖δV‖(U)`, where `N` is the Besicovitch constant `Besicovitch.multiplicity E` of `E`.
 No measurability of `s` is assumed. -/
-theorem mul_weight_le_multiplicity_mul_firstVariationMass {V : Measure (W × grassmannian ℝ E k)}
-    {Λ : ℝ≥0∞} {s U : Set E}
+theorem mul_weight_le_besicovitchMultiplicity_mul_firstVariationMass
+    {V : Measure (W × grassmannian ℝ E k)} {Λ : ℝ≥0∞} {s U : Set E}
     (hs : ∀ y ∈ s, ∃ r > 0, ball y r ⊆ U ∧
       Λ * weight V (ball y r) ≤ firstVariationMass V (ball y r)) :
     Λ * weight V s ≤ Besicovitch.multiplicity E * firstVariationMass V U := by
@@ -115,7 +117,8 @@ theorem mul_weight_le_multiplicity_mul_firstVariationMass {V : Measure (W × gra
     obtain ⟨n, hn⟩ := exists_nat_ge r
     exact mem_iUnion.2 ⟨n, hy, r, ⟨hr, hn⟩, hrU⟩
   rw [hst, ht.measure_iUnion, ENNReal.mul_iSup]
-  exact iSup_le fun n ↦ mul_weight_le_multiplicity_mul_firstVariationMass_of_le fun y hy ↦ hy.2
+  exact iSup_le fun n ↦
+    mul_weight_le_besicovitchMultiplicity_mul_firstVariationMass_of_le fun y hy ↦ hy.2
 
 /-! ### Lower density bounds under varifold convergence -/
 
@@ -197,7 +200,7 @@ private theorem mul_weight_diff_goodSet_le {V : Measure (W × grassmannian ℝ E
     · exact Or.inr fun h' ↦ hzg ⟨hb, h' hzB⟩
   have hbad : (Λ : ℝ≥0∞) * weight V bad ≤
       Besicovitch.multiplicity E * firstVariationMass V (ball x (2 * R)) := by
-    refine mul_weight_le_multiplicity_mul_firstVariationMass fun z ⟨hz, t, ht, hlt⟩ ↦
+    refine mul_weight_le_besicovitchMultiplicity_mul_firstVariationMass fun z ⟨hz, t, ht, hlt⟩ ↦
       ⟨t, ht.1, ball_subset_ball' ?_, hlt.le⟩
     rw [mem_ball] at hz
     linarith [ht.2]
