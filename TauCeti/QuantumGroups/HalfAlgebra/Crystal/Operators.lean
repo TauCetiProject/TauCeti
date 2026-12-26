@@ -117,17 +117,6 @@ theorem halfStringMap_single (n : ℕ) (c : 𝒦) :
     halfStringMap χ hχ i t (Finsupp.single n c) = θ^(n) * c :=
   Submodule.mulLeftMap_apply_single _ _ _
 
-/-- `[n + 1]_t ≠ 0` when all quantum factorials at `t` are nonzero. -/
-private theorem quantumInteger_succ_ne_zero (hgen : ∀ n, quantumFactorial t n ≠ 0) (n : ℕ) :
-    quantumInteger t ((n : ℤ) + 1) ≠ 0 := fun h =>
-  hgen (n + 1) (by rw [quantumFactorial_succ, h, mul_zero])
-
-/-- `θᵢ θᵢ^(n) = [n + 1]_t θᵢ^(n+1)` when `[n + 1]_t ≠ 0`. -/
-private theorem halfGenerator_mul_quantumDividedPower (hgen : ∀ n, quantumFactorial t n ≠ 0)
-    (n : ℕ) : θ i * θ^(n) = quantumInteger t ((n : ℤ) + 1) • θ^(n + 1) := by
-  rw [quantumDividedPower_succ, smul_smul, mul_inv_cancel₀ (quantumInteger_succ_ne_zero hgen n),
-    one_smul]
-
 /-- The string map is surjective when all `[n]_t!` are nonzero: its image contains `ker Lᵢ` and is
 stable under left multiplication by `θᵢ`, and `K[θᵢ] · ker Lᵢ` is the whole half algebra. -/
 theorem halfStringMap_surjective (hgen : ∀ n, quantumFactorial t n ≠ 0) :
@@ -137,7 +126,7 @@ theorem halfStringMap_surjective (hgen : ∀ n, quantumFactorial t n ≠ 0) :
     rintro _ ⟨cs, rfl⟩
     rw [halfStringMap_apply, Finsupp.mul_sum]
     refine Submodule.finsuppSum_mem (S := S) (f := cs) (h := fun n _ => ?_)
-    rw [← mul_assoc, halfGenerator_mul_quantumDividedPower hgen, smul_mul_assoc,
+    rw [← mul_assoc, mul_quantumDividedPower_self _ (hgen _), smul_mul_assoc,
       ← halfStringMap_single]
     exact S.smul_mem _ (LinearMap.mem_range_self _ _)
   have hadj : ∀ a ∈ Algebra.adjoin K {θ i}, ∀ x ∈ S, a * x ∈ S := by
@@ -374,8 +363,10 @@ theorem range_halfKashiwaraF :
       refine ⟨(quantumInteger t ((n : ℤ) + 1))⁻¹ • (θ^(n) * c), ?_⟩
       rw [coe_halfStringEquiv, halfStringMap_single,
         halfKashiwaraF_quantumDividedPower_mul ht hgen c.property, LinearMap.mulLeft_apply,
-        mul_smul_comm, ← mul_assoc, halfGenerator_mul_quantumDividedPower hgen, smul_mul_assoc,
-        smul_smul, inv_mul_cancel₀ (quantumInteger_succ_ne_zero hgen n), one_smul]
+        mul_smul_comm, ← mul_assoc, mul_quantumDividedPower_self _ (hgen _), smul_mul_assoc,
+        smul_smul,
+        inv_mul_cancel₀ (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero (hgen _)),
+        one_smul]
   · rintro _ ⟨P, rfl⟩
     obtain ⟨cs, rfl⟩ := (halfStringEquiv χ hχ i ht hgen).surjective P
     induction cs using Finsupp.induction_linear with
@@ -383,7 +374,7 @@ theorem range_halfKashiwaraF :
     | add a b ha hb => rw [map_add, map_add]; exact add_mem ha hb
     | single n c =>
       rw [coe_halfStringEquiv, halfStringMap_single, LinearMap.mulLeft_apply, ← mul_assoc,
-        halfGenerator_mul_quantumDividedPower hgen, smul_mul_assoc,
+        mul_quantumDividedPower_self _ (hgen _), smul_mul_assoc,
         ← halfKashiwaraF_quantumDividedPower_mul ht hgen c.property]
       exact (LinearMap.range _).smul_mem _ (LinearMap.mem_range_self _ _)
 
