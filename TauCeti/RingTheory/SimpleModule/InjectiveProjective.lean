@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Injective
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.SimpleModule.Basic
 
+import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.RingTheory.SimpleModule.Socle
 
@@ -30,6 +31,8 @@ have a simple complement.
 ## Main results
 
 * `Module.Baer.of_isSemisimpleRing`: every module over a semisimple ring satisfies Baer's criterion.
+* `IsSemisimpleRing.exists_leftInverse_of_isSimpleModule`: a simple module over a semisimple ring is
+  a direct summand of the ring.
 * `TauCeti.isSemisimpleRing_of_forall_isMaximal_projective_quotient`: a ring whose quotients by
   maximal left ideals are projective is semisimple.
 -/
@@ -47,6 +50,17 @@ theorem of_isSemisimpleRing (R M : Type*) [Ring R] [IsSemisimpleRing R] [AddComm
   ⟨g', fun x hx ↦ LinearMap.congr_fun hg' ⟨x, hx⟩⟩
 
 end Module.Baer
+
+/-- **A simple module over a semisimple ring is a direct summand of the regular module.** -/
+theorem IsSemisimpleRing.exists_leftInverse_of_isSimpleModule (R M : Type*) [Ring R]
+    [IsSemisimpleRing R] [AddCommGroup M] [Module R M] [IsSimpleModule R M] :
+    ∃ (i : M →ₗ[R] R) (p : R →ₗ[R] M), p ∘ₗ i = .id := by
+  have := Module.projective_of_isSemisimpleRing R M
+  have := IsSimpleModule.nontrivial R M
+  obtain ⟨x, hx⟩ := exists_ne (0 : M)
+  obtain ⟨i, hi⟩ := Module.projective_lifting_property (LinearMap.toSpanSingleton R M x) .id
+    (IsSimpleModule.toSpanSingleton_surjective R hx)
+  exact ⟨i, _, hi⟩
 
 namespace TauCeti
 
