@@ -87,14 +87,29 @@ lemma mapDerivedUnitIso_hom_comp_mapDerivedCategoryFactors_hom_app :
   exact congr(_ ≫ $(F.mapDerivedCategorySingleFunctor_inv_app_mapDerivedCategoryFactors_hom_app
     (𝟙_ C)))
 
+/-- The comparison of units for a left derived functor of `F`, applied to the derived functor of an
+exact functor `F`, is `mapDerivedUnitIso`. -/
+lemma leftDerivedUnitIso_mapDerivedCategoryFactors
+    [∀ X₂, PreservesColimit (Functor.empty.{0} C)
+      ((MonoidalCategory.curriedTensor C).flip.obj X₂)] :
+    leftDerivedUnitIso F.mapDerivedCategoryFactors.hom (fun _ _ ↦ inferInstance) =
+      F.mapDerivedUnitIso := by
+  ext
+  rw [← cancel_mono (F.mapDerivedCategoryFactors.hom.app (𝟙_ (CochainComplex C ℤ)))]
+  exact (leftDerivedUnitIso_hom_comp _ _).trans
+    F.mapDerivedUnitIso_hom_comp_mapDerivedCategoryFactors_hom_app.symm
+
 end Unit
 
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
+  [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).obj X₁)]
   [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).flip.obj X₂)]
   [∀ (X₁ X₂ X₃ X₄ : GradedObject ℤ C), GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄]
   [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensor₁₂Tensor X₁ X₂ X₃]
   [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
+  [BraidedCategory C]
+  [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
   [HasDerivedCategory.{w₁} C]
 variable {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]
   [∀ (X₁ X₂ : GradedObject ℤ D), GradedObject.HasTensor X₁ X₂]
@@ -109,84 +124,6 @@ variable {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPre
   (F : C ⥤ D) [F.Additive] [F.Monoidal] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
   [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
 
-/-- The left unit law after the source tensor counit, on a pair whose first factor is the unit
-complex. -/
-private lemma derivedUnit_comp_toCochain_left (K : CochainComplex C ℤ) :
-    ((TauCeti.derivedTensor D).map F.mapDerivedUnitIso.hom).app
-          (F.mapDerivedCategory.obj (DerivedCategory.Q.obj K)) ≫
-        ((F.derivedTensorOfMapToCochain F.mapCochainTensorCurriedIso.hom).app
-          (𝟙_ (CochainComplex C ℤ))).app K ≫
-        F.mapDerivedCategory.map (DerivedCategory.Q.map (λ_ K).hom) =
-      (TauCeti.derivedTensorLeftUnitor D).hom.app
-        (F.mapDerivedCategory.obj (DerivedCategory.Q.obj K)) := by
-  have hu : ((TauCeti.derivedTensor D).map F.mapDerivedUnitIso.hom).app
-        (F.mapDerivedCategory.obj (DerivedCategory.Q.obj K)) ≫
-      ((TauCeti.derivedTensor D).map (F.mapDerivedCategoryFactors.hom.app (𝟙_ _))).app
-        (F.mapDerivedCategory.obj (DerivedCategory.Q.obj K)) =
-      ((TauCeti.derivedTensor D).map (DerivedCategory.Q.map F.mapCochainUnitIso.hom)).app _ := by
-    rw [← mapDerivedUnitIso_hom_comp_mapDerivedCategoryFactors_hom_app, Functor.map_comp]
-    -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
-    rfl
-  have hε := TauCeti.derivedTensorCounit_naturality F.mapCochainUnitIso.hom
-    (𝟙 ((F.mapHomologicalComplex (.up ℤ)).obj K))
-  have hφ := F.mapDerivedCategoryFactors.inv.naturality (λ_ K).hom
-  have hid := F.mapDerivedCategoryFactors.inv_hom_id_app K
-  have hl := (TauCeti.derivedTensorLeftUnitor D).hom.naturality
-    (F.mapDerivedCategoryFactors.hom.app K)
-  rw [← cancel_mono (F.mapDerivedCategoryFactors.hom.app K)]
-  refine Eq.trans ?_ hl
-  simp only [Functor.map_id, Category.id_comp, MonoidalCategory.tensorHom_id, Functor.comp_obj,
-    Functor.comp_map] at hε hφ hid ⊢
-  simp only [derivedTensorOfMapToCochain_app_app, Category.assoc,
-    mapCochainTensorCurriedIso_hom_app_app, Functor.comp_obj]
-  rw [reassoc_of% hu, ← reassoc_of% hφ, hid, Category.comp_id,
-    ← NatTrans.naturality_assoc, reassoc_of% hε, ← Functor.map_comp, ← Functor.map_comp,
-    mapCochainTensorIso_left_unitality]
-  -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
-  exact congr(_ ≫ $((TauCeti.derivedTensorLeftUnitor_hom_app_Q D _).symm))
-
-/-- The right unit law after the source tensor counit, on a pair whose second factor is the unit
-complex. -/
-private lemma derivedUnit_comp_toCochain_right (K : CochainComplex C ℤ) :
-    ((TauCeti.derivedTensor D).obj
-          (F.mapDerivedCategory.obj (DerivedCategory.Q.obj K))).map F.mapDerivedUnitIso.hom ≫
-        ((F.derivedTensorOfMapToCochain F.mapCochainTensorCurriedIso.hom).app K).app
-          (𝟙_ (CochainComplex C ℤ)) ≫
-        F.mapDerivedCategory.map (DerivedCategory.Q.map (ρ_ K).hom) =
-      (TauCeti.derivedTensorRightUnitor D).hom.app
-        (F.mapDerivedCategory.obj (DerivedCategory.Q.obj K)) := by
-  have hu : ((TauCeti.derivedTensor D).obj
-        (F.mapDerivedCategory.obj (DerivedCategory.Q.obj K))).map F.mapDerivedUnitIso.hom ≫
-      ((TauCeti.derivedTensor D).map (F.mapDerivedCategoryFactors.hom.app K)).app
-        (F.mapDerivedCategory.obj (DerivedCategory.Q.obj (𝟙_ _))) ≫
-      ((TauCeti.derivedTensor D).obj _).map (F.mapDerivedCategoryFactors.hom.app (𝟙_ _)) =
-      ((TauCeti.derivedTensor D).map (F.mapDerivedCategoryFactors.hom.app K)).app _ ≫
-        ((TauCeti.derivedTensor D).obj _).map (DerivedCategory.Q.map F.mapCochainUnitIso.hom) := by
-    rw [← mapDerivedUnitIso_hom_comp_mapDerivedCategoryFactors_hom_app, Functor.map_comp]
-    -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
-    exact NatTrans.naturality_assoc _ _ _
-  have hε := TauCeti.derivedTensorCounit_naturality
-    (𝟙 ((F.mapHomologicalComplex (.up ℤ)).obj K)) F.mapCochainUnitIso.hom
-  have hφ := F.mapDerivedCategoryFactors.inv.naturality (ρ_ K).hom
-  have hid := F.mapDerivedCategoryFactors.inv_hom_id_app K
-  have hl := (TauCeti.derivedTensorRightUnitor D).hom.naturality
-    (F.mapDerivedCategoryFactors.hom.app K)
-  rw [← cancel_mono (F.mapDerivedCategoryFactors.hom.app K)]
-  refine Eq.trans ?_ hl
-  simp only [Functor.map_id, NatTrans.id_app, Category.id_comp, MonoidalCategory.id_tensorHom,
-    Functor.comp_obj, Functor.comp_map] at hε hφ hid ⊢
-  simp only [derivedTensorOfMapToCochain_app_app, Category.assoc,
-    mapCochainTensorCurriedIso_hom_app_app, Functor.comp_obj]
-  rw [reassoc_of% hu, ← reassoc_of% hφ, hid, Category.comp_id,
-    reassoc_of% hε, ← Functor.map_comp, ← Functor.map_comp,
-    mapCochainTensorIso_right_unitality]
-  -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
-  exact congr(_ ≫ $((TauCeti.derivedTensorRightUnitor_hom_app_Q D _).symm))
-
-variable [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).obj X₁)]
-  [BraidedCategory C]
-  [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
-
 /-- The canonical derived tensor comparison of an exact monoidal functor is compatible with the
 left unitors of the derived tensor products. -/
 @[reassoc]
@@ -195,20 +132,10 @@ theorem mapDerivedTensorComparison_left_unitality (X : DerivedCategory C) :
         ((F.mapDerivedTensorComparison F.mapCochainTensorCurriedIso.hom).app _).app X ≫
         F.mapDerivedCategory.map ((TauCeti.derivedTensorLeftUnitor C).hom.app X) =
       (TauCeti.derivedTensorLeftUnitor D).hom.app (F.mapDerivedCategory.obj X) := by
-  let τ : F.mapDerivedCategory ⋙ (TauCeti.derivedTensor D).obj
-      ((DerivedCategory.singleFunctor D 0).obj (𝟙_ D)) ⟶ F.mapDerivedCategory :=
-    whiskerLeft F.mapDerivedCategory ((TauCeti.derivedTensor D).map F.mapDerivedUnitIso.hom) ≫
-      (F.mapDerivedTensorComparison F.mapCochainTensorCurriedIso.hom).app _ ≫
-      whiskerRight (TauCeti.derivedTensorLeftUnitor C).hom F.mapDerivedCategory
-  suffices h : τ = whiskerLeft F.mapDerivedCategory (TauCeti.derivedTensorLeftUnitor D).hom from
-    congr($(h).app X)
-  refine Localization.natTrans_ext DerivedCategory.Q (quasiIso C (.up ℤ)) fun K ↦ ?_
-  simp only [τ, NatTrans.comp_app, whiskerLeft_app, whiskerRight_app,
-    TauCeti.derivedTensorLeftUnitor_hom_app_Q, Functor.map_comp]
-  rw [← F.derivedUnit_comp_toCochain_left K]
-  -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
-  exact congr(_ ≫ $(F.mapDerivedTensorComparison_fac_app_app_assoc
-    F.mapCochainTensorCurriedIso.hom (𝟙_ _) K _))
+  rw [← F.leftDerivedUnitIso_mapDerivedCategoryFactors,
+    mapDerivedTensorComparison_eq_leftDerivedTensorComparison]
+  exact leftDerivedTensorComparison_left_unitality F.mapDerivedCategoryFactors.hom
+    (fun _ _ ↦ inferInstance) X
 
 /-- The canonical derived tensor comparison of an exact monoidal functor is compatible with the
 right unitors of the derived tensor products. -/
@@ -218,21 +145,9 @@ theorem mapDerivedTensorComparison_right_unitality (X : DerivedCategory C) :
         ((F.mapDerivedTensorComparison F.mapCochainTensorCurriedIso.hom).app X).app _ ≫
         F.mapDerivedCategory.map ((TauCeti.derivedTensorRightUnitor C).hom.app X) =
       (TauCeti.derivedTensorRightUnitor D).hom.app (F.mapDerivedCategory.obj X) := by
-  let γ := F.mapDerivedTensorComparison F.mapCochainTensorCurriedIso.hom
-  let τ : F.mapDerivedCategory ⋙ (TauCeti.derivedTensor D).flip.obj
-      ((DerivedCategory.singleFunctor D 0).obj (𝟙_ D)) ⟶ F.mapDerivedCategory :=
-    whiskerLeft F.mapDerivedCategory
-        ((TauCeti.derivedTensor D).flip.map F.mapDerivedUnitIso.hom) ≫
-      ((flipFunctor _ _ _).map γ).app _ ≫
-      whiskerRight (TauCeti.derivedTensorRightUnitor C).hom F.mapDerivedCategory
-  suffices h : τ = whiskerLeft F.mapDerivedCategory (TauCeti.derivedTensorRightUnitor D).hom from
-    congr($(h).app X)
-  refine Localization.natTrans_ext DerivedCategory.Q (quasiIso C (.up ℤ)) fun K ↦ ?_
-  simp only [τ, NatTrans.comp_app, whiskerLeft_app, whiskerRight_app,
-    TauCeti.derivedTensorRightUnitor_hom_app_Q, Functor.map_comp]
-  rw [← F.derivedUnit_comp_toCochain_right K]
-  -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
-  exact congr(_ ≫ $(F.mapDerivedTensorComparison_fac_app_app_assoc
-    F.mapCochainTensorCurriedIso.hom K (𝟙_ _) _))
+  rw [← F.leftDerivedUnitIso_mapDerivedCategoryFactors,
+    mapDerivedTensorComparison_eq_leftDerivedTensorComparison]
+  exact leftDerivedTensorComparison_right_unitality F.mapDerivedCategoryFactors.hom
+    (fun _ _ ↦ inferInstance) X
 
 end CategoryTheory.Functor
