@@ -83,9 +83,11 @@ theorem dimVector_biprod (M N : QuiverRep k Q)
   let E := (evaluation (Paths Q) (ModuleCat k)).obj ((Paths.of Q).obj i)
   let : PreservesBinaryBiproduct M N E :=
     preservesBinaryBiproduct_of_preservesBiproduct E M N
-  refine (E.mapBiprodLinearEquiv M N).finrank_eq.trans ?_
-  change Module.finrank k (M.obj ((Paths.of Q).obj i) × N.obj ((Paths.of Q).obj i)) = _
-  rw [Module.finrank_prod]
+  -- Evaluation at i takes a representation to its module at that vertex.
+  let e : (M ⊞ N).obj ((Paths.of Q).obj i) ≃ₗ[k]
+      M.obj ((Paths.of Q).obj i) × N.obj ((Paths.of Q).obj i) :=
+    E.mapBiprodLinearEquiv M N
+  rw [e.finrank_eq, Module.finrank_prod]
 
 /-- In a short exact sequence of pointwise finite-dimensional quiver representations, the middle
 dimension vector is the sum of the outer dimension vectors. -/

@@ -220,6 +220,8 @@ noncomputable def biprodObjLinearEquiv : (M.obj x × N.obj x) ≃ₗ[A] (M ⊞ N
 lemma biprodObjLinearEquiv_symm_apply (y : (M ⊞ N).obj x) :
     (biprodObjLinearEquiv x).symm y =
       ((biprod.fst : M ⊞ N ⟶ M).app x y, (biprod.snd : M ⊞ N ⟶ N).app x y) := by
+  -- By definition biprodObjLinearEquiv is the inverse comparison for evalAt x,
+  -- and (evalAt x).map f is f.app x.
   exact (evalAt x).mapBiprodLinearEquiv_apply M N y
 
 @[simp]

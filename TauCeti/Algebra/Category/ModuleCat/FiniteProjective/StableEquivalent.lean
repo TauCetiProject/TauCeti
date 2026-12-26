@@ -85,6 +85,10 @@ noncomputable def FiniteProjectiveModules.biprodLinearEquiv
 
 section biprodLinearEquiv
 
+-- The following four formulas use biprodLinearEquiv X Y = ι.mapBiprodLinearEquiv X Y
+-- by definition. For the full-subcategory inclusion ι, the object ι.obj X is X.obj
+-- and the morphism ι.map f is f.hom.
+
 attribute [local instance] preservesBinaryBiproduct_of_preservesBinaryCoproduct
 
 variable {X Y : (finiteProjectiveModules R).FullSubcategory}

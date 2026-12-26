@@ -171,7 +171,7 @@ lemma tripleBiprod_iso_hom_map_fst (x y : T ⊡ T) :
     (tripleBiprod T x y).iso.hom ≫ T.map (biprod.fst : x.snd ⊞ y.snd ⟶ x.snd) =
       T.map biprod.fst ≫ x.iso.hom := by
   have := preservesBinaryBiproducts_of_preservesBiproducts T
-  exact Functor.mapBiprodIso_hom_fst x.iso y.iso
+  exact Functor.mapBiprodIso_hom_map_fst x.iso y.iso
 
 /-- The second component of the isomorphism of a direct sum of triples. -/
 @[reassoc (attr := simp)]
@@ -179,7 +179,7 @@ lemma tripleBiprod_iso_hom_map_snd (x y : T ⊡ T) :
     (tripleBiprod T x y).iso.hom ≫ T.map (biprod.snd : x.snd ⊞ y.snd ⟶ y.snd) =
       T.map biprod.snd ≫ y.iso.hom := by
   have := preservesBinaryBiproducts_of_preservesBiproducts T
-  exact Functor.mapBiprodIso_hom_snd x.iso y.iso
+  exact Functor.mapBiprodIso_hom_map_snd x.iso y.iso
 
 /-! ### Isomorphisms of direct sums of triples
 
@@ -197,11 +197,12 @@ noncomputable def tripleBiprodMapIso {x x' y y' : T ⊡ T} (e : x ≅ x') (e' : 
       have := preservesBinaryBiproducts_of_preservesBiproducts T
       dsimp only [tripleBiprod]
       refine Functor.map_biprod_hom_ext ?_ ?_ <;>
-        simp only [Category.assoc, Functor.mapBiprodIso_hom_fst, Functor.mapBiprodIso_hom_snd,
+        simp only [Category.assoc, Functor.mapBiprodIso_hom_map_fst,
+          Functor.mapBiprodIso_hom_map_snd,
           biprod.mapIso_hom, ← T.map_comp_assoc, ← T.map_comp, biprod.map_fst, biprod.map_snd,
           asIso_hom] <;>
-        simp only [T.map_comp, Category.assoc, Hom.w, Functor.mapBiprodIso_hom_fst_assoc,
-          Functor.mapBiprodIso_hom_snd_assoc])
+        simp only [T.map_comp, Category.assoc, Hom.w, Functor.mapBiprodIso_hom_map_fst_assoc,
+          Functor.mapBiprodIso_hom_map_snd_assoc])
 
 @[simp]
 lemma tripleBiprodMapIso_hom_fst {x x' y y' : T ⊡ T} (e : x ≅ x') (e' : y ≅ y') :
@@ -227,7 +228,7 @@ noncomputable def tripleBiprodComm (x y : T ⊡ T) :
     have := preservesBinaryBiproducts_of_preservesBiproducts T
     dsimp only [tripleBiprod]
     refine Functor.map_biprod_hom_ext ?_ ?_ <;>
-      simp only [Category.assoc, Functor.mapBiprodIso_hom_fst, Functor.mapBiprodIso_hom_snd,
+      simp only [Category.assoc, Functor.mapBiprodIso_hom_map_fst, Functor.mapBiprodIso_hom_map_snd,
         ← T.map_comp_assoc, ← T.map_comp, biprod.braiding_hom, biprod.lift_fst, biprod.lift_snd])
 
 @[simp]

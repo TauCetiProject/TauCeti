@@ -110,22 +110,22 @@ theorem mapBiprodIso_def :
   (rfl)
 
 @[reassoc (attr := simp)]
-theorem mapBiprodIso_hom_fst :
+theorem mapBiprodIso_hom_map_fst :
     (mapBiprodIso g h).hom ≫ G.map biprod.fst = F.map biprod.fst ≫ g.hom := by
   simp [mapBiprodIso]
 
 @[reassoc (attr := simp)]
-theorem mapBiprodIso_hom_snd :
+theorem mapBiprodIso_hom_map_snd :
     (mapBiprodIso g h).hom ≫ G.map biprod.snd = F.map biprod.snd ≫ h.hom := by
   simp [mapBiprodIso]
 
 @[reassoc (attr := simp)]
-theorem inl_mapBiprodIso_hom :
+theorem map_inl_mapBiprodIso_hom :
     F.map biprod.inl ≫ (mapBiprodIso g h).hom = g.hom ≫ G.map biprod.inl := by
   simp [mapBiprodIso]
 
 @[reassoc (attr := simp)]
-theorem inr_mapBiprodIso_hom :
+theorem map_inr_mapBiprodIso_hom :
     F.map biprod.inr ≫ (mapBiprodIso g h).hom = h.hom ≫ G.map biprod.inr := by
   simp [mapBiprodIso]
 
@@ -155,23 +155,23 @@ theorem inr_mapBiprodIso_hom :
   apply biprod.hom_ext <;> simp [← Functor.map_comp]
 
 @[reassoc (attr := simp)]
-theorem mapBiprodIso_inv_fst :
+theorem mapBiprodIso_inv_map_fst :
     (mapBiprodIso g h).inv ≫ F.map biprod.fst = G.map biprod.fst ≫ g.inv := by
-  rw [← Iso.symm_hom, mapBiprodIso_symm, mapBiprodIso_hom_fst, Iso.symm_hom]
+  rw [← Iso.symm_hom, mapBiprodIso_symm, mapBiprodIso_hom_map_fst, Iso.symm_hom]
 
 @[reassoc (attr := simp)]
-theorem mapBiprodIso_inv_snd :
+theorem mapBiprodIso_inv_map_snd :
     (mapBiprodIso g h).inv ≫ F.map biprod.snd = G.map biprod.snd ≫ h.inv := by
-  rw [← Iso.symm_hom, mapBiprodIso_symm, mapBiprodIso_hom_snd, Iso.symm_hom]
+  rw [← Iso.symm_hom, mapBiprodIso_symm, mapBiprodIso_hom_map_snd, Iso.symm_hom]
 
 @[reassoc (attr := simp)]
-theorem inl_mapBiprodIso_inv :
+theorem map_inl_mapBiprodIso_inv :
     G.map biprod.inl ≫ (mapBiprodIso g h).inv = g.inv ≫ F.map biprod.inl := by
-  rw [← Iso.symm_hom, mapBiprodIso_symm, inl_mapBiprodIso_hom, Iso.symm_hom]
+  rw [← Iso.symm_hom, mapBiprodIso_symm, map_inl_mapBiprodIso_hom, Iso.symm_hom]
 
 @[reassoc (attr := simp)]
-theorem inr_mapBiprodIso_inv :
+theorem map_inr_mapBiprodIso_inv :
     G.map biprod.inr ≫ (mapBiprodIso g h).inv = h.inv ≫ F.map biprod.inr := by
-  rw [← Iso.symm_hom, mapBiprodIso_symm, inr_mapBiprodIso_hom, Iso.symm_hom]
+  rw [← Iso.symm_hom, mapBiprodIso_symm, map_inr_mapBiprodIso_hom, Iso.symm_hom]
 
 end CategoryTheory.Functor
