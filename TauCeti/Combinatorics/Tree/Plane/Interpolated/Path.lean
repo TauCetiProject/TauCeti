@@ -98,7 +98,7 @@ private theorem lukasiewiczPath_add_div_vervaatIndex_mod_length (hsum : w.sum + 
   have hw : w ≠ [] := by rintro rfl; simp at hsum
   have hn : (0 : ℝ) < w.length := by exact_mod_cast List.length_pos_iff.2 hw
   have hend := List.lukasiewiczPath_length_eq_neg_one hsum
-  obtain ⟨-, hMn, hlt, hle⟩ := (List.vervaatIndex_eq_iff hw).1 rfl
+  obtain ⟨-, hMn, -, hle⟩ := (List.vervaatIndex_eq_iff hw).1 rfl
   have hdiv (k : ℕ) : 0 ≤ (k : ℝ) / w.length := by positivity
   rcases hMn.eq_or_lt with hM | hM
   · -- `W` stays nonnegative before the end point, where the drift-corrected path returns to `0`.
@@ -115,12 +115,8 @@ private theorem lukasiewiczPath_add_div_vervaatIndex_mod_length (hsum : w.sum + 
   · rw [Nat.mod_eq_of_lt hM]
     refine ⟨fun k hk ↦ ?_, fun k hkM hk ↦ ?_⟩
     · -- `W` takes integer values and `w.vervaatIndex / w.length < 1`.
-      have hk' : w.lukasiewiczPath w.vervaatIndex + 1 ≤ w.lukasiewiczPath k := by
-        rcases k.eq_zero_or_pos with rfl | hk₀
-        · have := hle w.length hMn le_rfl
-          rw [List.lukasiewiczPath_zero]
-          omega
-        · exact hlt k hk₀ hk
+      have hk' : w.lukasiewiczPath w.vervaatIndex + 1 ≤ w.lukasiewiczPath k :=
+        List.lukasiewiczPath_vervaatIndex_lt (by omega) hk
       have h₁ : (w.lukasiewiczPath w.vervaatIndex : ℝ) + 1 ≤ w.lukasiewiczPath k := by
         exact_mod_cast hk'
       have h₂ : (w.vervaatIndex : ℝ) / w.length < 1 := (div_lt_one hn).2 (by exact_mod_cast hM)
