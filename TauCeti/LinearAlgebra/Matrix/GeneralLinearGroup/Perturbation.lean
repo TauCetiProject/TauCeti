@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.RingTheory.Jacobson.Ideal
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
