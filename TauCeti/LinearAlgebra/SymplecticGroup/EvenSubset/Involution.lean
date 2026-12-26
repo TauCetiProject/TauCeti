@@ -78,7 +78,11 @@ theorems), which take different values on the four classes.
 The rank of `A - 1` only depends on the conjugacy class of `A`
 (`TauCeti.EvenSubset.rank_matrix_sub_one_eq_of_isConj`), so it is computed on the representatives
 above, each `A - 1` being a product through `𝔽₂ʳ` with an `r × r` identity submatrix. The
-diagonal of `A J` is evaluated by the kernel over all involutions of six letters.
+diagonal of `A J` is evaluated by the kernel over all involutions of six letters. Conversely,
+`rank (A - 1) = 1`, or `rank (A - 1) = 2` together with a vanishing diagonal of `A J`, forces `A` to
+be an involution: for every other permutation the kernel finds a nonzero `2 × 2`, respectively
+`3 × 3`, minor of `A - 1`. So the classes of `(12)` and `(12)(35)(46)` are cut out by the two
+invariants among all elements of `Sp₄(𝔽₂)`, not only among its involutions.
 
 ## References
 
@@ -98,13 +102,14 @@ open Matrix Equiv Finset
 theorem rank_matrix_sub_one_eq_of_isConj {σ τ : Perm (Fin 6)} (h : IsConj σ τ) :
     (matrix σ - 1).rank = (matrix τ - 1).rank := by
   obtain ⟨π, rfl⟩ := isConj_iff.mp h
-  have hπ : matrix π * matrix π⁻¹ = 1 := by rw [← matrix_mul, mul_inv_cancel, matrix_one]
-  let u : GL (Fin 4) (ZMod 2) :=
-    ⟨matrix π, matrix π⁻¹, hπ, by rw [← matrix_mul, inv_mul_cancel, matrix_one]⟩
-  rw [← rank_conjAct_smul (ConjAct.toConjAct u), ConjAct.units_smul_def,
-    ConjAct.ofConjAct_toConjAct, matrix_mul, matrix_mul]
-  simp only [u, Units.inv_mk, Units.val_mk]
-  rw [mul_sub, sub_mul, mul_one, hπ]
+  -- `matrix (π σ π⁻¹) - 1 = matrix π (matrix σ matrix π⁻¹) - 1` has the rank of
+  -- `matrix σ matrix π⁻¹ matrix π - 1 = matrix σ - 1`, `matrix π` being invertible.
+  have h := rank_mul_sub_one_comm (R := ZMod 2)
+    ⟨matrix π, matrix π⁻¹, by rw [← matrix_mul, mul_inv_cancel, matrix_one],
+      by rw [← matrix_mul, inv_mul_cancel, matrix_one]⟩ (matrix σ * matrix π⁻¹)
+  rw [Units.val_mk] at h
+  rw [matrix_mul, matrix_mul, Matrix.mul_assoc, h, Matrix.mul_assoc, ← matrix_mul π⁻¹,
+    inv_mul_cancel, matrix_one, mul_one]
 
 /-- If `matrix σ - 1` factors through `𝔽₂ʳ` and has an `r × r` identity submatrix, its rank
 is `r`. -/
@@ -220,6 +225,41 @@ private theorem cycleType_of_sq_eq_one {σ : Perm (Fin 6)} (h : σ ^ 2 = 1) :
   have hk : k ≤ 3 := by omega
   interval_cases k <;> simp [Multiset.replicate_succ]
 
+/-- A permutation of six letters that is not an involution has a nonzero `2 × 2` minor of
+`matrix σ - 1`, checked by the kernel over all permutations. -/
+private theorem exists_minor_two_ne_zero_of_sq_ne_one :
+    ∀ σ : Perm (Fin 6), σ ^ 2 ≠ 1 → ∃ i j k l : Fin 4,
+      (matrix σ - 1) i k * (matrix σ - 1) j l - (matrix σ - 1) i l * (matrix σ - 1) j k ≠ 0 := by
+  decide +kernel
+
+/-- A permutation of six letters that is not an involution, and for which the diagonal of
+`matrix σ * form` vanishes, has a nonzero `3 × 3` minor of `matrix σ - 1`, checked by the kernel
+over all permutations. -/
+private theorem exists_minor_three_ne_zero_of_sq_ne_one :
+    ∀ σ : Perm (Fin 6), σ ^ 2 ≠ 1 → diag (matrix σ * form) = 0 →
+      ∃ i k : Fin 4, ((matrix σ - 1).submatrix i.succAbove k.succAbove).det ≠ 0 := by
+  simp only [det_fin_three, submatrix_apply]
+  decide +kernel
+
+/-- A permutation `σ` of six letters with `rank (matrix σ - 1) = 1` is an involution. -/
+private theorem sq_eq_one_of_rank_matrix_sub_one_eq_one {σ : Perm (Fin 6)}
+    (h : (matrix σ - 1).rank = 1) : σ ^ 2 = 1 := by
+  by_contra hσ
+  obtain ⟨i, j, k, l, hikjl⟩ := exists_minor_two_ne_zero_of_sq_ne_one σ hσ
+  have hle := rank_submatrix_le_of_finite_width (matrix σ - 1) ![i, j] ![k, l]
+  rw [rank_of_det_ne_zero (by rwa [det_fin_two]), Fintype.card_fin, h] at hle
+  omega
+
+/-- A permutation `σ` of six letters with `rank (matrix σ - 1) = 2` and vanishing diagonal of
+`matrix σ * form` is an involution. -/
+private theorem sq_eq_one_of_rank_matrix_sub_one_eq_two {σ : Perm (Fin 6)}
+    (h : (matrix σ - 1).rank = 2) (hdiag : diag (matrix σ * form) = 0) : σ ^ 2 = 1 := by
+  by_contra hσ
+  obtain ⟨i, k, hik⟩ := exists_minor_three_ne_zero_of_sq_ne_one σ hσ hdiag
+  have hle := rank_submatrix_le_of_finite_width (matrix σ - 1) i.succAbove k.succAbove
+  rw [rank_of_det_ne_zero hik, Fintype.card_fin, h] at hle
+  omega
+
 /-- The values of the two invariants `rank (A - 1)` and the vanishing of the diagonal of `A J` on
 the four classes of involutions of six letters. -/
 private theorem rank_and_diag_of_sq_eq_one {σ : Perm (Fin 6)} (h : σ ^ 2 = 1) :
@@ -289,6 +329,31 @@ private theorem rank_and_diag_mul_J_of_sq_eq_one {A : symplecticGroup (Fin 2) (Z
   exact rank_and_diag_of_sq_eq_one
     (permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one]; exact hA))
 
+/-- An element of `Sp₄(𝔽₂)` conjugate to the image of an involution of six letters is an
+involution. -/
+private theorem sq_eq_one_of_isConj {A : symplecticGroup (Fin 2) (ZMod 2)} {σ : Perm (Fin 6)}
+    (h : IsConj A (permMulEquivSymplecticGroup σ)) (hσ : σ ^ 2 = 1) : A ^ 2 = 1 := by
+  rw [← isConj_one_left, ← map_one permMulEquivSymplecticGroup, ← hσ, map_pow]
+  exact h.pow 2
+
+/-- An element `A` of `Sp₄(𝔽₂)` with `rank (A - 1) = 1` is an involution. -/
+private theorem sq_eq_one_of_rank_sub_one_eq_one {A : symplecticGroup (Fin 2) (ZMod 2)}
+    (h : ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 1) : A ^ 2 = 1 := by
+  obtain ⟨σ, rfl⟩ := permMulEquivSymplecticGroup.surjective A
+  rw [rank_coe_permMulEquivSymplecticGroup_sub_one] at h
+  rw [← map_pow, sq_eq_one_of_rank_matrix_sub_one_eq_one h, map_one]
+
+/-- An element `A` of `Sp₄(𝔽₂)` with `rank (A - 1) = 2` and vanishing diagonal of `A J` is an
+involution. -/
+private theorem sq_eq_one_of_rank_sub_one_eq_two {A : symplecticGroup (Fin 2) (ZMod 2)}
+    (h : ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 2)
+    (hdiag : diag ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) *
+      J (Fin 2) (ZMod 2)) = 0) : A ^ 2 = 1 := by
+  obtain ⟨σ, rfl⟩ := permMulEquivSymplecticGroup.surjective A
+  rw [rank_coe_permMulEquivSymplecticGroup_sub_one] at h
+  rw [diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff] at hdiag
+  rw [← map_pow, sq_eq_one_of_rank_matrix_sub_one_eq_two h hdiag, map_one]
+
 /-- **The involutions of `Sp₄(𝔽₂)`.** Two involutions `A`, `B` of `Sp₄(𝔽₂)` are conjugate if and
 only if `rank (A - 1) = rank (B - 1)` and the diagonals of `A J` and `B J` vanish together. There
 are four classes, counting the identity: the images of the identity, the transpositions, the double
@@ -326,19 +391,26 @@ theorem eq_one_or_isConj_of_sq_eq_one {A : symplecticGroup (Fin 2) (ZMod 2)} (hA
   rcases rank_and_diag_mul_J_of_sq_eq_one hA with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;>
   simp only [h, true_or, or_true]
 
-/-- An involution `A` of `Sp₄(𝔽₂)` is conjugate to the image `I₄ + E₁₄` of the transposition `(12)`
-exactly when `rank (A - 1) = 1`, that is, when `A` is a transvection. -/
+/-- An element `A` of `Sp₄(𝔽₂)` is conjugate to the image of the transposition `(12)` (whose
+matrix in the basis `e₁, …, e₄` of `TauCeti.EvenSubset.matrix` is `I₄ + E₁₄`) exactly when
+`rank (A - 1) = 1`, that is, when `A` is a transvection. Both sides force `A` to be an
+involution. -/
 theorem isConj_permMulEquivSymplecticGroup_swap_zero_one_iff
-    {A : symplecticGroup (Fin 2) (ZMod 2)} (hA : A ^ 2 = 1) :
+    {A : symplecticGroup (Fin 2) (ZMod 2)} :
     IsConj A (permMulEquivSymplecticGroup (swap 0 1)) ↔
       ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 1 := by
-  rw [isConj_iff_cycleType_symm_eq, MulEquiv.symm_apply_apply, cycleType_swap_zero_one]
-  rcases rank_and_diag_mul_J_of_sq_eq_one hA with
-    ⟨h₁, h₂, -⟩ | ⟨h₁, h₂, -⟩ | ⟨h₁, h₂, -⟩ | ⟨h₁, h₂, -⟩ <;>
-  simp only [h₁, h₂] <;> decide
+  have key (hA : A ^ 2 = 1) : IsConj A (permMulEquivSymplecticGroup (swap 0 1)) ↔
+      ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 1 := by
+    rw [isConj_iff_cycleType_symm_eq, MulEquiv.symm_apply_apply, cycleType_swap_zero_one]
+    rcases rank_and_diag_mul_J_of_sq_eq_one hA with
+      ⟨h₁, h₂, -⟩ | ⟨h₁, h₂, -⟩ | ⟨h₁, h₂, -⟩ | ⟨h₁, h₂, -⟩ <;>
+    simp only [h₁, h₂] <;> decide
+  exact ⟨fun h ↦ (key (sq_eq_one_of_isConj h (by rw [sq, Equiv.swap_mul_self]))).mp h,
+    fun h ↦ (key (sq_eq_one_of_rank_sub_one_eq_one h)).mpr h⟩
 
-/-- An involution `A` of `Sp₄(𝔽₂)` is conjugate to the image `I₄ + E₁₄ + E₂₃` of the double
-transposition `(12)(34)` exactly when `rank (A - 1) = 2` and the diagonal of `A J` is nonzero. -/
+/-- An involution `A` of `Sp₄(𝔽₂)` is conjugate to the image of the double transposition
+`(12)(34)` (whose matrix in the basis `e₁, …, e₄` of `TauCeti.EvenSubset.matrix` is
+`I₄ + E₁₄ + E₂₃`) exactly when `rank (A - 1) = 2` and the diagonal of `A J` is nonzero. -/
 theorem isConj_permMulEquivSymplecticGroup_swap_zero_one_mul_swap_two_three_iff
     {A : symplecticGroup (Fin 2) (ZMod 2)} (hA : A ^ 2 = 1) :
     IsConj A (permMulEquivSymplecticGroup (swap 0 1 * swap 2 3)) ↔
@@ -351,24 +423,32 @@ theorem isConj_permMulEquivSymplecticGroup_swap_zero_one_mul_swap_two_three_iff
   · simp only [Ne, h₁, h₂, h₃]
     decide
 
-/-- An involution `A` of `Sp₄(𝔽₂)` is conjugate to the image `I₄ + E₁₂ + E₃₄` of the triple
-transposition `(12)(35)(46)` exactly when `rank (A - 1) = 2` and the diagonal of `A J`
-vanishes. -/
+/-- An element `A` of `Sp₄(𝔽₂)` is conjugate to the image of the triple transposition
+`(12)(35)(46)` (whose matrix in the basis `e₁, …, e₄` of `TauCeti.EvenSubset.matrix` is
+`I₄ + E₁₂ + E₃₄`) exactly when `rank (A - 1) = 2` and the diagonal of `A J` vanishes. Both sides
+force `A` to be an involution. -/
 theorem isConj_permMulEquivSymplecticGroup_swap_zero_one_mul_swap_two_four_mul_swap_three_five_iff
-    {A : symplecticGroup (Fin 2) (ZMod 2)} (hA : A ^ 2 = 1) :
+    {A : symplecticGroup (Fin 2) (ZMod 2)} :
     IsConj A (permMulEquivSymplecticGroup (swap 0 1 * swap 2 4 * swap 3 5)) ↔
       ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 2 ∧
         diag ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) * J (Fin 2) (ZMod 2)) = 0 := by
-  rw [isConj_iff_cycleType_symm_eq, MulEquiv.symm_apply_apply,
-    cycleType_swap_zero_one_mul_swap_two_four_mul_swap_three_five]
-  rcases rank_and_diag_mul_J_of_sq_eq_one hA with
-    ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ <;>
-  · simp only [h₁, h₂, h₃]
-    decide
+  have key (hA : A ^ 2 = 1) :
+      IsConj A (permMulEquivSymplecticGroup (swap 0 1 * swap 2 4 * swap 3 5)) ↔
+        ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 2 ∧
+          diag ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) *
+            J (Fin 2) (ZMod 2)) = 0 := by
+    rw [isConj_iff_cycleType_symm_eq, MulEquiv.symm_apply_apply,
+      cycleType_swap_zero_one_mul_swap_two_four_mul_swap_three_five]
+    rcases rank_and_diag_mul_J_of_sq_eq_one hA with
+      ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ <;>
+    · simp only [h₁, h₂, h₃]
+      decide
+  exact ⟨fun h ↦ (key (sq_eq_one_of_isConj h (by decide))).mp h,
+    fun h ↦ (key (sq_eq_one_of_rank_sub_one_eq_two h.1 h.2)).mpr h⟩
 
 /-- **The diagonal test for the involutions of `Sp₄(𝔽₂)`.** For an involution `A`, the diagonal
 of `A J` is nonzero exactly when `rank (A - 1) = 1`, or `rank (A - 1) = 2` and `A` is conjugate to
-the image `I₄ + E₁₄ + E₂₃` of `(12)(34)`. -/
+the image of `(12)(34)`. -/
 theorem diag_mul_J_ne_zero_iff_of_sq_eq_one {A : symplecticGroup (Fin 2) (ZMod 2)}
     (hA : A ^ 2 = 1) :
     diag ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) * J (Fin 2) (ZMod 2)) ≠ 0 ↔
