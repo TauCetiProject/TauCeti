@@ -12,7 +12,10 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 # Real eigenspaces of the antiperiodic Fourier Laplacian
 
 In the real Fourier eigenspace the two opposite coefficients are conjugate. Either coefficient
-therefore gives two real coordinates, and the continuous representative is real-valued.
+therefore gives two real coordinates, and the continuous representative is
+`x ↦ e_n(x) z + e_{-n}(x) star z`, where `z` is the coefficient at the positive frequency `n`
+(`TauCeti.CircleSobolev.toContinuousMap_apply_of_mem_realAntiperiodicLaplacianEigenspace`). In
+particular it is real-valued.
 -/
 
 public noncomputable section
@@ -39,7 +42,9 @@ theorem mem_realAntiperiodicLaplacianEigenspace_iff {μ : ℝ} {a : H[2]} :
       a ∈ antiperiodicLaplacianEigenspace μ ∧ ∀ n : ℤ, a.coeff (-n) = star (a.coeff n) := by
   simp [realAntiperiodicLaplacianEigenspace, LinearMap.mem_eqLocus, funext_iff]
 
-private theorem eq_opposite_single_of_mem (j : ℕ) {a : H[2]}
+/-- An element of the real eigenspace is the sum of its positive and negative modes, whose
+coefficients are conjugate. -/
+theorem eq_single_add_single_of_mem_realAntiperiodicLaplacianEigenspace (j : ℕ) {a : H[2]}
     (ha : a ∈ realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2)) :
     a = single (2 * (j : ℤ) + 1) (a.coeff (2 * (j : ℤ) + 1)) +
       single (-(2 * (j : ℤ) + 1)) (star (a.coeff (2 * (j : ℤ) + 1))) := by
@@ -66,7 +71,8 @@ def realAntiperiodicLaplacianEigenspaceEquiv (j : ℕ) :
     left_inv := by
       intro a
       apply Subtype.ext
-      simpa using (eq_opposite_single_of_mem j a.property).symm
+      simpa using
+        (eq_single_add_single_of_mem_realAntiperiodicLaplacianEigenspace j a.property).symm
     right_inv := by
       intro z
       simp (disch := omega) }
@@ -115,18 +121,25 @@ theorem isLeast_setOf_exists_ne_zero_mem_realAntiperiodicLaplacianEigenspace :
 
 local instance : Fact (0 < 4 * π) := ⟨by positivity⟩
 
+/-- The continuous representative of an element of the real eigenspace is the sum of its two
+Fourier modes, with conjugate coefficients. -/
+theorem toContinuousMap_apply_of_mem_realAntiperiodicLaplacianEigenspace
+    (j : ℕ) {a : H[2]}
+    (ha : a ∈ realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2))
+    (x : AddCircle (4 * π)) :
+    toContinuousMap (4 * π) (by norm_num : (1 / 2 : ℝ) < 2) a x =
+      AddCircle.fourier (2 * (j : ℤ) + 1) x * a.coeff (2 * (j : ℤ) + 1) +
+        AddCircle.fourier (-(2 * (j : ℤ) + 1)) x * star (a.coeff (2 * (j : ℤ) + 1)) := by
+  conv_lhs => rw [eq_single_add_single_of_mem_realAntiperiodicLaplacianEigenspace j ha]
+  simp [toContinuousMap_single]
+
 /-- The continuous representative of a conjugate-symmetric antiperiodic eigenmode is real. -/
 theorem toContinuousMap_im_eq_zero_of_mem_realAntiperiodicLaplacianEigenspace
     (j : ℕ) {a : H[2]}
     (ha : a ∈ realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2))
     (x : AddCircle (4 * π)) :
     (toContinuousMap (4 * π) (by norm_num : (1 / 2 : ℝ) < 2) a x).im = 0 := by
-  let n : ℤ := 2 * (j : ℤ) + 1
-  let z : ℂ := a.coeff n
-  have h : a = single n z + single (-n) (star z) := eq_opposite_single_of_mem j ha
-  rw [h, map_add, toContinuousMap_single, toContinuousMap_single]
-  simp only [smul_eq_mul, add_apply, mul_apply,
-    ContinuousMap.const_apply]
-  simp [add_assoc]
+  rw [toContinuousMap_apply_of_mem_realAntiperiodicLaplacianEigenspace j ha, AddCircle.fourier_neg,
+    Complex.star_def, ← map_mul, Complex.add_conj, Complex.ofReal_im]
 
 end TauCeti.CircleSobolev
