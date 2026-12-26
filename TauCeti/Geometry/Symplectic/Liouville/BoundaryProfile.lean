@@ -59,7 +59,8 @@ theorem existsUnique_boundaryProfile (h : IsLiouvilleCompletion σ α W)
   obtain ⟨K, hK, hscale⟩ := hd.exists_isCompact_apply_flowOf_eq (h.isCompleteVectorField hZ)
     ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hF
   obtain ⟨T, hT⟩ := eventually_atTop.1
-    (h.eventually_forall_frontier_flowOf hZ ((eventually_mem_set.mpr hK.compl_mem_cocompact).and hF))
+    (h.eventually_forall_frontier_flowOf hZ
+      ((eventually_mem_set.mpr hK.compl_mem_cocompact).and hF))
   have hc : Continuous (fun y : ↥(frontier W) ↦ F (flowOf Z T y)) := by
     refine continuous_iff_continuousAt.2 fun y ↦ ?_
     have := h.finiteDimensional y
