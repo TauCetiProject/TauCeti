@@ -59,6 +59,10 @@ compact.
 
 ## Main results
 
+* `Measure.measure_singleton_eq_of_isMulLeftInvariant`,
+  `Measure.measure_singleton_eq_of_isAddLeftInvariant`: a left-invariant measure gives the same
+  mass to all points; `Measure.measureReal_singleton_eq_of_isMulLeftInvariant` and
+  `Measure.measureReal_singleton_eq_of_isAddLeftInvariant` are the real-valued forms.
 * `Measure.measure_biUnion_sub_mem`: a finite disjoint union of translates has measure
   equal to the number of translates times the measure of the original set.
 * `Measure.measure_inter_addSubgroup_eq_zero_of_encard_le`: if `x + w j ∈ Z` holds for at most
@@ -268,6 +272,21 @@ theorem map_mul_right_mul {G : Type*} [Semigroup G] [MeasurableSpace G] [Measura
     (μ : Measure G) (a b : G) : μ.map (· * (a * b)) = (μ.map (· * a)).map (· * b) := by
   rw [Measure.map_map (measurable_mul_const _) (measurable_mul_const _)]
   simp only [Function.comp_def, mul_assoc]
+
+/-- A left-invariant measure gives the same mass to all points. For a Haar measure on a topological
+group this is Mathlib's `haar_singleton`. -/
+@[to_additive /-- A left-invariant measure gives the same mass to all points. For a Haar measure on
+a topological additive group this is Mathlib's `addHaar_singleton`. -/]
+theorem measure_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] (x : G) : μ {x} = μ {1} := by
+  rw [← measure_preimage_mul μ x {x}, Set.preimage_mul_left_singleton, inv_mul_cancel]
+
+/-- A left-invariant measure gives the same real mass to all points. -/
+@[to_additive /-- A left-invariant measure gives the same real mass to all points. -/]
+theorem measureReal_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] (x : G) :
+    μ.real {x} = μ.real {1} := by
+  rw [measureReal_def, measure_singleton_eq_of_isMulLeftInvariant, measureReal_def]
 
 /-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
 `K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to
