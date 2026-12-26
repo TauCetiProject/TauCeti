@@ -287,8 +287,10 @@ theorem tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero [CompleteSpace 
 integrable on `[0, ∞)` with values in a complex Banach space, let `Re ν > -1`, and let
 `t^{-ν} e^{-s₀t} f(t) → A` as `t → ∞`. Then
 `(s - s₀)^{ν + 1} ∫₀^∞ e^{-st} f(t) dt → Γ(ν + 1) A` as `s → s₀` in every sector
-`δ |s - s₀| ≤ Re (s - s₀)` with `δ > 0`. The integral converges absolutely for `Re s > Re s₀`.
-The case `s₀ = 0` is `TauCeti.tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero`. -/
+`δ |s - s₀| ≤ Re (s - s₀)` with `δ > 0`. The integral converges absolutely for `Re s > Re s₀`,
+by `TauCeti.integrableOn_cexp_neg_mul_smul_of_tendsto_cpow_neg_smul` applied to `e^{-s₀t} f(t)`
+at `s - s₀`. The case `s₀ = 0` is
+`TauCeti.tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero`. -/
 theorem tendsto_sub_cpow_smul_setIntegral_cexp_neg_mul_smul_nhds [CompleteSpace E] {f : ℝ → E}
     {ν s₀ : ℂ} {A : E} (hf : LocallyIntegrableOn f (Ici 0)) (hν : -1 < ν.re)
     (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • Complex.exp (-s₀ * t) • f t) atTop (𝓝 A))

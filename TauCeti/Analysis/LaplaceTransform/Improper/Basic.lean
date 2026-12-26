@@ -54,8 +54,8 @@ convention, and they would converge.
   `‖φ(t)‖ ≤ C e^{σt}` and `Re (s - s₀) > σ`.
 * `TauCeti.HasImproperLaplace.exists_hasLaplace_primitive`: the same when the improper integral
   converges at `s₀`, so that `φ` is bounded.
-* `MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_isBigO`: convergence at every
-  `s` with `Re s > σ`, and `𝓛f(s) = s 𝓛Φ(s)`, when the primitive `Φ(t) = ∫₀^t f` is `O(e^{σt})`.
+* `MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_isBigO`: the same when `φ` is
+  only `O(e^{σt})` as `t → ∞`.
 * `TauCeti.ImproperLaplaceConvergent.of_re_lt`: convergence at `s₀` gives convergence at every `s`
   with `Re s > Re s₀`.
 
@@ -333,23 +333,27 @@ theorem HasImproperLaplace.exists_hasLaplace_primitive (h : HasImproperLaplace f
     (fun t ht ↦ by simpa using hC t ht) (by simpa using hs)
 
 /-- **Convergence under a growth bound on the primitive.** If `f` is locally integrable on
-`[0, ∞)` and its primitive `Φ(t) = ∫₀^t f` is `O(e^{σt})` as `t → ∞`, then for `Re s > σ` the
-Laplace transform of `Φ` converges absolutely at `s`, the improper Laplace integral of `f`
-converges at `s`, and `𝓛f(s) = s 𝓛Φ(s)`. -/
+`[0, ∞)` and its primitive `φ(t) = ∫₀^t e^{-s₀u} f(u) du` is `O(e^{σt})` as `t → ∞`, then for
+`Re (s - s₀) > σ` the Laplace transform of `φ` converges absolutely at `s - s₀`, the improper
+Laplace integral of `f` converges at `s`, and `𝓛f(s) = (s - s₀) 𝓛φ(s - s₀)`. -/
 theorem _root_.MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_isBigO
     (hf : LocallyIntegrableOn f (Ici 0)) {σ : ℝ}
-    (hΦ : (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) =O[atTop] fun t ↦ Real.exp (σ * t))
-    (hs : σ < s.re) :
-    ∃ G : E, HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) s G ∧
-      HasImproperLaplace f s (s • G) := by
-  -- Pass to a rate `σ'` strictly between `σ` and `Re s`; then `e^{-σ't} Φ(t) → 0`, and with
-  -- continuity this gives `‖Φ(t)‖ ≤ M e^{σ't}` for all `t ≥ 0`.
+    (hφ : (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) =O[atTop]
+      fun t ↦ Real.exp (σ * t))
+    (hs : σ < (s - s₀).re) :
+    ∃ G : E, HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) (s - s₀) G ∧
+      HasImproperLaplace f s ((s - s₀) • G) := by
+  -- Pass to a rate `σ'` strictly between `σ` and `Re (s - s₀)`; then `e^{-σ't} φ(t) → 0`, and
+  -- with continuity this gives `‖φ(t)‖ ≤ M e^{σ't}` for all `t ≥ 0`.
   obtain ⟨σ', hσσ', hσ's⟩ := exists_between hs
-  have hcont : ContinuousOn (fun t : ℝ ↦ Real.exp (-(σ' * t)) • ∫ u in (0 : ℝ)..t, f u) (Ici 0) :=
+  have hcont : ContinuousOn
+      (fun t : ℝ ↦ Real.exp (-(σ' * t)) • ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) (Ici 0) :=
     (by fun_prop : Continuous fun t : ℝ ↦ Real.exp (-(σ' * t))).continuousOn.smul
-      (by simpa using hf.continuousOn_intervalIntegral_cexp_neg_mul_smul 0)
-  obtain ⟨C, hC⟩ := hΦ.bound
-  have hlim : Tendsto (fun t : ℝ ↦ Real.exp (-(σ' * t)) • ∫ u in (0 : ℝ)..t, f u) atTop (𝓝 0) := by
+      (hf.continuousOn_intervalIntegral_cexp_neg_mul_smul s₀)
+  obtain ⟨C, hC⟩ := hφ.bound
+  have hlim : Tendsto
+      (fun t : ℝ ↦ Real.exp (-(σ' * t)) • ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) atTop
+      (𝓝 0) := by
     refine squeeze_zero_norm' ?_
       (Real.tendsto_const_mul_exp_neg_mul_atTop C (κ := σ' - σ) (sub_pos.mpr hσσ'))
     filter_upwards [hC] with t ht
@@ -360,13 +364,10 @@ theorem _root_.MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_
         rw [mul_left_comm, ← Real.exp_add]
         ring_nf
   obtain ⟨M, hM⟩ := hcont.exists_forall_ge_norm_le_of_tendsto hlim
-  have hbound (t : ℝ) (ht : 0 ≤ t) :
-      ‖∫ u in (0 : ℝ)..t, cexp (-0 * u) • f u‖ ≤ M * Real.exp (σ' * t) := by
-    have h := hM t ht
-    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_neg,
-      inv_mul_le_iff₀ (Real.exp_pos _), mul_comm] at h
-    simpa using h
-  simpa using hf.exists_hasLaplace_primitive (s₀ := 0) hbound (by simpa using hσ's)
+  refine hf.exists_hasLaplace_primitive (C := M) (σ := σ') (fun t ht ↦ ?_) hσ's
+  have h := hM t ht
+  rwa [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_neg,
+    inv_mul_le_iff₀ (Real.exp_pos _), mul_comm (Real.exp _)] at h
 
 /-- **Convergence persists to the right**: if the improper Laplace integral of `f` converges at
 `s₀`, it converges at every `s` with `Re s > Re s₀`. -/

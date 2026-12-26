@@ -30,8 +30,9 @@ with `ν = 0` when `Φ(t) → A`, and with `ν = 1` when `t⁻¹ Φ(t) → A`.
 
 The converses fail: `f = sin` has `F(s) = 1/(s² + 1) → 1`, while `∫₀^T sin = 1 - cos T`
 diverges; and `f(t) = t sin t` has `s F(s) = 2s²/(s² + 1)² → 0`, while its Cesàro means
-`sin t / t - cos t` diverge. The variable `s` must stay in a sector: for `Re s < 0` the integral
-of `f(t) = (1 + t)⁻²` diverges.
+`sin t / t - cos t` diverge. The variable `s` must stay in the open right half-plane: for
+`Re s < 0` the integral of `f(t) = (1 + t)⁻²` diverges. The theorems are proved in sectors, as in
+Doetsch's Theorem 34.3, because the Abelian theorem at the origin is.
 
 ## Main results
 
@@ -46,6 +47,10 @@ of `f(t) = (1 + t)⁻²` diverges.
   (1974), Theorem 34.3, p. 233.
 * W. Arendt, C. J. K. Batty, M. Hieber and F. Neubrander, *Vector-Valued Laplace Transforms and
   Cauchy Problems*, 2nd ed., Birkhäuser (2011), Theorem 4.1.2(c) and (d), p. 245, for real `s`.
+* The final value theorem and the Cesàro form at real points, and the sine counterexample, are
+  also proved in B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>, commit
+  `33d8c89`), file `SFIT/Laplace/Abelian.lean`. That file was not used for the statements or the
+  proofs here.
 -/
 
 public section
@@ -99,9 +104,10 @@ private theorem exists_hasLaplace_primitive_of_tendsto_average
     rw [norm_smul, norm_inv, Real.norm_of_nonneg ht.le, inv_mul_lt_iff₀ ht] at hbound
     rw [Real.norm_of_nonneg ht.le, mul_comm]
     exact hbound.le
-  exact hf.exists_hasLaplace_primitive_of_isBigO
-    (hO.trans (by simpa using (isLittleO_pow_exp_pos_mul_atTop 1 (half_pos hs)).isBigO))
-    (half_lt_self hs)
+  have hexp : (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) =O[atTop] fun t ↦ Real.exp (s.re / 2 * t) :=
+    hO.trans (by simpa using (isLittleO_pow_exp_pos_mul_atTop 1 (half_pos hs)).isBigO)
+  simpa using hf.exists_hasLaplace_primitive_of_isBigO (s₀ := 0) (by simpa using hexp)
+    (by simpa using half_lt_self hs)
 
 /-- If the Cesàro means `t⁻¹ ∫₀^t f` converge, the improper Laplace integral of `f` converges on
 the open right half-plane. -/
