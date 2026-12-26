@@ -283,16 +283,18 @@ theorem stalkResidueFieldCompletionEquiv_coe (x : spa Aplus)
 /-- The isomorphism of completed residue fields is continuous. -/
 theorem continuous_stalkResidueFieldCompletionEquiv (x : spa Aplus) :
     letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
-    Continuous (stalkResidueFieldCompletionEquiv P Aplus hAplus hP x) :=
-  letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
-  Valuation.continuous_completionRingEquivOfDense _ _
+    Continuous (stalkResidueFieldCompletionEquiv P Aplus hAplus hP x) := by
+  have := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+  rw [stalkResidueFieldCompletionEquiv]
+  exact Valuation.continuous_completionRingEquivOfDense _ _
 
 /-- The inverse of the isomorphism of completed residue fields is continuous. -/
 theorem continuous_stalkResidueFieldCompletionEquiv_symm (x : spa Aplus) :
     letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
-    Continuous (stalkResidueFieldCompletionEquiv P Aplus hAplus hP x).symm :=
-  letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
-  Valuation.continuous_completionRingEquivOfDense_symm _ _
+    Continuous (stalkResidueFieldCompletionEquiv P Aplus hAplus hP x).symm := by
+  have := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+  rw [stalkResidueFieldCompletionEquiv]
+  exact Valuation.continuous_completionRingEquivOfDense_symm _ _
 
 /-- The isomorphism of completed residue fields is compatible with the extended valuations. -/
 theorem isEquiv_comap_stalkResidueFieldCompletionEquiv (x : spa Aplus) :
@@ -300,9 +302,10 @@ theorem isEquiv_comap_stalkResidueFieldCompletionEquiv (x : spa Aplus) :
     ((Valued.v :
         Valuation (presentationLimitStalkResidueValuation hAplus hP x).valuation.Completion _).comap
       (stalkResidueFieldCompletionEquiv P Aplus hAplus hP x).toRingHom).IsEquiv
-      (Valued.v : Valuation (residueFieldValuation x.val).Completion _) :=
-  letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
-  Valuation.isEquiv_comap_completionRingEquivOfDense _ _
+      (Valued.v : Valuation (residueFieldValuation x.val).Completion _) := by
+  have := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+  rw [stalkResidueFieldCompletionEquiv]
+  exact Valuation.isEquiv_comap_completionRingEquivOfDense _ _
 
 end TauCeti.ValuationSpectrum
 

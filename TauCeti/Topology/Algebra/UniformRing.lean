@@ -533,8 +533,9 @@ variable {R S : Type*} [Ring R] [UniformSpace R] [IsTopologicalRing R] [IsUnifor
 
 /-- A uniformly inducing ring map induces a uniformly inducing map of completions. -/
 theorem isUniformInducing_mapRingHom (hf : IsUniformInducing f) :
-    IsUniformInducing (Completion.mapRingHom f hf.uniformContinuous.continuous) :=
-  Completion.isUniformInducing_extension ((Completion.isUniformInducing_coe _).comp hf)
+    IsUniformInducing (Completion.mapRingHom f hf.uniformContinuous.continuous) := by
+  rw [Completion.coe_mapRingHom]
+  exact Completion.isUniformInducing_extension ((Completion.isUniformInducing_coe _).comp hf)
 
 /-- A uniformly inducing ring map with dense range induces an isomorphism of completions. -/
 noncomputable def completionRingEquiv (hf : IsUniformInducing f) (hd : DenseRange f) :
@@ -559,14 +560,14 @@ theorem coe_completionRingEquiv (hf : IsUniformInducing f) (hd : DenseRange f) :
 /-- The isomorphism of completions is uniformly inducing. -/
 theorem isUniformInducing_completionRingEquiv (hf : IsUniformInducing f) (hd : DenseRange f) :
     IsUniformInducing (hf.completionRingEquiv hd) := by
-  rw [coe_completionRingEquiv]
+  rw [coe_completionRingEquiv, ← Completion.coe_mapRingHom f hf.uniformContinuous.continuous]
   exact isUniformInducing_mapRingHom hf
 
 /-- The isomorphism of completions extends `f`. -/
 @[simp]
 theorem completionRingEquiv_coe (hf : IsUniformInducing f) (hd : DenseRange f) (a : R) :
-    hf.completionRingEquiv hd a = (f a : Completion S) :=
-  Completion.mapRingHom_coe hf.uniformContinuous.continuous a
+    hf.completionRingEquiv hd a = (f a : Completion S) := by
+  rw [coe_completionRingEquiv, Completion.map_coe hf.uniformContinuous]
 
 end IsUniformInducing
 

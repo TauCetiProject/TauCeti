@@ -67,21 +67,23 @@ variable {v w ι}
 @[simp]
 theorem completionRingEquivOfDense_coe (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) (a : WithVal v) :
-    completionRingEquivOfDense v w ι h hd a = (WithVal.map v w ι a : w.Completion) :=
-  IsUniformInducing.completionRingEquiv_coe _ _ a
+    completionRingEquivOfDense v w ι h hd a = (WithVal.map v w ι a : w.Completion) := by
+  rw [completionRingEquivOfDense, IsUniformInducing.completionRingEquiv_coe]
 
 /-- The isomorphism of completions is continuous. -/
 theorem continuous_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
-    Continuous (completionRingEquivOfDense v w ι h hd) :=
-  (IsUniformInducing.isUniformInducing_completionRingEquiv _ _).uniformContinuous.continuous
+    Continuous (completionRingEquivOfDense v w ι h hd) := by
+  rw [completionRingEquivOfDense]
+  exact (IsUniformInducing.isUniformInducing_completionRingEquiv _ _).uniformContinuous.continuous
 
 /-- The inverse of the isomorphism of completions is continuous. -/
 theorem continuous_completionRingEquivOfDense_symm (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
     Continuous (completionRingEquivOfDense v w ι h hd).symm := by
-  have hΦ : IsUniformInducing (completionRingEquivOfDense v w ι h hd) :=
-    IsUniformInducing.isUniformInducing_completionRingEquiv _ _
+  have hΦ : IsUniformInducing (completionRingEquivOfDense v w ι h hd) := by
+    rw [completionRingEquivOfDense]
+    exact IsUniformInducing.isUniformInducing_completionRingEquiv _ _
   exact ((completionRingEquivOfDense v w ι h hd).toEquiv.toHomeomorphOfIsInducing
     hΦ.isInducing).continuous_symm
 
@@ -97,7 +99,8 @@ theorem isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
   have he : (completionRingEquivOfDense v w ι h hd).toRingHom =
       Completion.mapRingHom (WithVal.map v w ι) hι := by
     refine Completion.ringHom_ext_of_continuous (continuous_completionRingEquivOfDense h hd)
-      Completion.continuous_map (RingHom.ext fun a ↦ ?_)
+      (by rw [Completion.coe_mapRingHom]; exact Completion.continuous_map)
+      (RingHom.ext fun a ↦ ?_)
     exact (completionRingEquivOfDense_coe h hd a).trans (Completion.mapRingHom_coe hι a).symm
   rw [he]
   exact isEquiv_comap_completionMapRingHom h hι

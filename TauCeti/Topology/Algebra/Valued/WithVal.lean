@@ -196,14 +196,20 @@ theorem isUniformInducing_withValMap {K L Γ₀ Λ₀ : Type*} [Field K] [Field 
     (hc : ∀ r : L, r ≠ 0 → ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r) :
     IsUniformInducing (WithVal.map v w ι) := by
   let := (WithVal.map v w ι).toAlgebra
-  have : ValuativeExtension (WithVal v) (WithVal w) := ⟨fun {a b} ↦
-    (WithVal.valuation w).vle_iff_le.trans <|
-      (h a.ofVal b.ofVal).trans (WithVal.valuation v).vle_iff_le.symm⟩
+  have : ValuativeExtension (WithVal v) (WithVal w) := ⟨fun {a b} ↦ by
+    rw [(WithVal.valuation w).vle_iff_le, (WithVal.valuation v).vle_iff_le,
+      RingHom.algebraMap_toAlgebra, WithVal.map_apply, WithVal.map_apply,
+      WithVal.valuation_toVal, WithVal.valuation_toVal, WithVal.valuation_apply_eq_ofVal,
+      WithVal.valuation_apply_eq_ofVal, ← Valuation.comap_apply ι w,
+      ← Valuation.comap_apply ι w]
+    exact h _ _⟩
   refine (TauCeti.isUniformEmbedding_algebraMap_of_coinitial (WithVal v) (WithVal w)
     fun r hr ↦ ?_).isUniformInducing
   obtain ⟨a, ha, hwa⟩ := hc r.ofVal ((WithVal.ofVal_eq_zero w r).not.mpr hr)
-  exact ⟨WithVal.toVal v a, (WithVal.toVal_eq_zero v a).not.mpr ha,
-    (WithVal.valuation w).vle_iff_le.mpr hwa⟩
+  refine ⟨WithVal.toVal v a, (WithVal.toVal_eq_zero v a).not.mpr ha, ?_⟩
+  rw [(WithVal.valuation w).vle_iff_le, RingHom.algebraMap_toAlgebra, WithVal.map_apply,
+    WithVal.ofVal_toVal, WithVal.valuation_toVal, WithVal.valuation_apply_eq_ofVal]
+  exact hwa
 
 end Valuation
 
