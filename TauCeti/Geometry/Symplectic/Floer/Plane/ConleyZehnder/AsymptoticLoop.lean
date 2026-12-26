@@ -17,7 +17,6 @@ import TauCeti.Analysis.ODE.DysonSeries.Reflection
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.ChangeEnd
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Propagator
-import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath
 import TauCeti.Geometry.Symplectic.Floer.Plane.Index
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart
