@@ -150,7 +150,7 @@ theorem mvfderiv_norm_riemannianLog_sq_riemannianExp_apply (h : IsNormalDomain I
       mvfderiv I (g.normalQuadratic (leviCivitaConnection I M) p U) x a =
         2 * g x ((leviCivitaConnection I M).positionField p U x) a := by
     subst hx
-    exact hg.mvfderiv_normalQuadratic hU hv (hinv v hv) a
+    exact hg.mvfderiv_normalQuadratic (WithTop.coe_le_coe.2 le_top) hU hv (hinv v hv) a
   have hP : ((leviCivitaConnection I M).positionField p U (riemannianExp I M p v) : E) =
       mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v := by
     rw [mfderiv_riemannianExp_eq_mfderivExp (h.subset_expDomain hv) v, ← hU.positionField_exp hv,

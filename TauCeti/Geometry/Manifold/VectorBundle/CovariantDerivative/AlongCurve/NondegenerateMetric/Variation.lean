@@ -13,8 +13,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCu
 
 Let `F : ℝ → ℝ → M` be a two-parameter family of points, whose first argument is the variation
 parameter `s` and whose second argument is the curve parameter `t`, and let `∇` be a connection
-compatible with a nondegenerate metric `g` of any signature. This file records two pointwise
-derivative formulas, valid where the family is `C²`:
+compatible with a nondegenerate metric `g` of any signature, of class `C^k` with `k ≠ 0`. This file
+records two pointwise derivative formulas, valid where the family is `C²`:
 
 * `∂/∂s g(∂_t F, ∂_t F) = 2 g(D_t ∂_s F, ∂_t F)`, for a torsion-free `∇`;
 * `d/dt g(V, γ') = g(D_t V, γ') + g(V, D_t γ')` for the variation field `V` of `γ = F 0`.
@@ -51,7 +51,7 @@ namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
+  {k : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
   {F : ℝ → ℝ → M} {s t : ℝ}
 
@@ -59,14 +59,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 the derivative in the first parameter of `g(∂_t F, ∂_t F)` is `2 g(D_t ∂_s F, ∂_t F)`, for a
 Levi-Civita connection of the nondegenerate metric `g`. -/
 theorem IsLeviCivitaConnection.hasDerivAt_apply_curveVelocity_self
-    (h : g.IsLeviCivitaConnection cov)
+    (h : g.IsLeviCivitaConnection cov) (hk : k ≠ 0)
     (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (s, t)) :
     HasDerivAt (fun q ↦ g (F q t) (curveVelocity I (F q) t) (curveVelocity I (F q) t))
       (2 * g (F s t) (alongCurve cov (F s) (fun r ↦ curveVelocity I (fun q ↦ F q r) s) t)
         (curveVelocity I (F s) t)) s :=
   have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
   CovariantDerivative.hasDerivAt_apply_curveVelocity_self
-    (fun _ _ hY hZ ↦ g.mdifferentiableAt_apply (by simp) hY hZ)
+    (fun _ _ hY hZ ↦ g.mdifferentiableAt_apply hk hY hZ)
     (fun _ _ hY hZ v ↦ h.isMetricCompatible.mvfderiv_eq hY hZ v)
     (g.apply_comm (F s t)) h.isTorsionFree hF
 
@@ -75,14 +75,14 @@ at `(0, t)`, the derivative at `t` of `g(V, γ')` along the central curve `γ = 
 `g(D_t V, γ') + g(V, D_t γ')`, for the variation field `V` and a connection compatible with the
 nondegenerate metric `g`. -/
 theorem IsMetricCompatible.hasDerivAt_apply_variationField_curveVelocity
-    (h : g.IsMetricCompatible cov)
+    (h : g.IsMetricCompatible cov) (hk : k ≠ 0)
     (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t)) :
     HasDerivAt (fun r ↦ g (F 0 r) (variationField I F r) (curveVelocity I (F 0) r))
       (g (F 0 t) (alongCurve cov (F 0) (variationField I F) t) (curveVelocity I (F 0) t) +
         g (F 0 t) (variationField I F t) (acceleration cov (F 0) t)) t :=
   have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
   CovariantDerivative.hasDerivAt_apply_variationField_curveVelocity
-    (fun _ _ hY hZ ↦ g.mdifferentiableAt_apply (by simp) hY hZ)
+    (fun _ _ hY hZ ↦ g.mdifferentiableAt_apply hk hY hZ)
     (fun _ _ hY hZ v ↦ h.mvfderiv_eq hY hZ v) hF
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

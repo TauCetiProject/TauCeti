@@ -25,19 +25,19 @@ open scoped ContDiff Manifold
 namespace TauCeti.Examples.MinkowskiGauss
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {cov : CovariantDerivative 𝓘(ℝ, ℝ × E) (ℝ × E)
+  {k : ℕ∞ω} {cov : CovariantDerivative 𝓘(ℝ, ℝ × E) (ℝ × E)
     (fun x : ℝ × E ↦ TangentSpace 𝓘(ℝ, ℝ × E) x)}
 
 /-- The normal quadratic function at the origin of Minkowski space is `-t² + ‖x‖²`. -/
-example (h : (minkowskiMetric E).val.IsLeviCivitaConnection cov) (x : ℝ × E) :
-    (minkowskiMetric E).val.normalQuadratic cov 0 univ x = -x.1 ^ 2 + ‖x.2‖ ^ 2 := by
+example (h : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (x : ℝ × E) :
+    (minkowskiMetric E k).val.normalQuadratic cov 0 univ x = -x.1 ^ 2 + ‖x.2‖ ^ 2 := by
   rw [val_minkowskiMetric_eq_const] at h ⊢
   rw [h.normalQuadratic_const, sub_zero, lorentzForm_apply, real_inner_self_eq_norm_sq]
   ring
 
 /-- The Gauss lemma at the origin of Minkowski space. -/
-example (h : (minkowskiMetric E).val.IsLeviCivitaConnection cov) (x y : ℝ × E) :
-    mvfderiv 𝓘(ℝ, ℝ × E) ((minkowskiMetric E).val.normalQuadratic cov 0 univ) x y =
+example (h : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (x y : ℝ × E) :
+    mvfderiv 𝓘(ℝ, ℝ × E) ((minkowskiMetric E k).val.normalQuadratic cov 0 univ) x y =
       2 * (-(x.1 * y.1) + inner ℝ x.2 y.2) := by
   rw [val_minkowskiMetric_eq_const] at h ⊢
   refine (h.mvfderiv_normalQuadratic_const 0 x y).trans ?_

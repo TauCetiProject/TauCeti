@@ -14,9 +14,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Non
 /-!
 # The Gauss lemma for a nondegenerate metric
 
-Let `g` be a smooth nondegenerate metric, of any signature, on a smooth Hausdorff manifold without
-boundary, and let `∇` be a Levi-Civita connection of `g`. The **Gauss lemma** says that the
-differential of the exponential map of `∇` preserves pairings with the radial direction:
+Let `g` be a nondegenerate metric, of any signature and of class `C^k` with `3 ≤ k`, on a smooth
+Hausdorff manifold without boundary, and let `∇` be a Levi-Civita connection of `g`, which is then
+of class `C²`. The **Gauss lemma** says that the differential of the exponential map of `∇`
+preserves pairings with the radial direction:
 
 `g(d(exp_p)_v v, d(exp_p)_v w) = g_p(v, w)`
 
@@ -97,21 +98,27 @@ theorem normalQuadratic_exp {k : ℕ∞ω} (g : ContMDiffNondegenerateMetric (I 
     (hv : v ∈ U) : g.normalQuadratic cov p U (cov.exp p v) = g p v v := by
   rw [normalQuadratic_apply, hU.log_exp hv]
 
-variable [T2Space M] [I.Boundaryless]
-  {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
+variable {k : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+
+/-- A Levi-Civita connection of a `C³` metric is `C¹`. -/
+private theorem IsLeviCivitaConnection.contMDiffCovariantDerivative_one
+    (h : g.IsLeviCivitaConnection cov) (hk : 3 ≤ k) : ContMDiffCovariantDerivative cov 1 :=
+  h.contMDiffCovariantDerivative (by simp) ((by norm_num : (1 : ℕ∞ω) + 1 ≤ 3).trans hk)
+
+variable [T2Space M] [I.Boundaryless]
   {p : M} {U : Set (TangentSpace I p)} {v w : TangentSpace I p} {t : ℝ}
 
 /-- **The squared speed of a maximal geodesic** is that of its initial velocity:
 `g(γ_v'(t), γ_v'(t)) = g_p(v, v)`, for a `C¹` connection compatible with `g`. -/
 theorem IsMetricCompatible.apply_curveVelocity_maximalGeodesic_self
-    [ContMDiffCovariantDerivative cov 1] (h : g.IsMetricCompatible cov)
+    [ContMDiffCovariantDerivative cov 1] (h : g.IsMetricCompatible cov) (hk : k ≠ 0)
     (ht : t ∈ cov.geodesicInterval p v) :
     g (cov.maximalGeodesic p v t) (curveVelocity I (cov.maximalGeodesic p v) t)
       (curveVelocity I (cov.maximalGeodesic p v) t) = g p v v := by
   have hopen := cov.isOpen_geodesicInterval p v
   have h0 := cov.zero_mem_geodesicInterval p v
-  have hconst := (cov.isGeodesicOn_maximalGeodesic p v).apply_curveVelocityWithin_self_eq h
+  have hconst := (cov.isGeodesicOn_maximalGeodesic p v).apply_curveVelocityWithin_self_eq h hk
     (cov.isPreconnected_geodesicInterval p v) ht h0
   rw [curveVelocityWithin_of_mem_nhds (hopen.mem_nhds ht),
     curveVelocityWithin_of_mem_nhds (hopen.mem_nhds h0),
@@ -120,13 +127,14 @@ theorem IsMetricCompatible.apply_curveVelocity_maximalGeodesic_self
 
 /-- Along the radial variation, `g(V, γ')` has derivative `g_p(v, w)`. -/
 private theorem IsLeviCivitaConnection.hasDerivAt_radialVariation
-    (h : g.IsLeviCivitaConnection cov) {F : ℝ → ℝ → M}
+    (h : g.IsLeviCivitaConnection cov) (hk : 3 ≤ k) {F : ℝ → ℝ → M}
     (hF : ∀ u t : ℝ, F u t = cov.exp p (t • (v + u • w))) (ht : t ∈ cov.geodesicInterval p v) :
     HasDerivAt (fun r ↦ g (F 0 r) (variationField I F r) (curveVelocity I (F 0) r))
       (g p v w) t := by
-  have : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp) (by simp)
+  have hk0 : k ≠ 0 := (zero_lt_three.trans_le hk).ne'
+  have := h.contMDiffCovariantDerivative_one hk
   have : ContMDiffCovariantDerivative cov ((2 : ℕ∞) : ℕ∞ω) :=
-    h.contMDiffCovariantDerivative (mod_cast le_top) (mod_cast le_top)
+    h.contMDiffCovariantDerivative (mod_cast le_top) ((by norm_num : (2 : ℕ∞ω) + 1 = 3).trans_le hk)
   have hdom : t • (v + (0 : ℝ) • w) ∈ cov.expDomain p := by simpa using ht
   have hsurface : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t) :=
     cov.contMDiffAt_radialVariation (n := 2) (mod_cast one_le_two) hF hdom
@@ -135,27 +143,27 @@ private theorem IsLeviCivitaConnection.hasDerivAt_radialVariation
       fun u : ℝ ↦ g p (v + u • w) (v + u • w) := by
     filter_upwards [cov.eventually_mem_geodesicInterval_add_smul ht] with u hu
     rw [cov.radialVariation_eq_maximalGeodesic hF u,
-      h.isMetricCompatible.apply_curveVelocity_maximalGeodesic_self hu]
+      h.isMetricCompatible.apply_curveVelocity_maximalGeodesic_self hk0 hu]
   have htransverse := mul_left_cancel₀ two_ne_zero
-    ((h.hasDerivAt_apply_curveVelocity_self hsurface).unique
+    ((h.hasDerivAt_apply_curveVelocity_self hk0 hsurface).unique
       ((g.hasDerivAt_apply_add_smul_self v w).congr_of_eventuallyEq hspeed))
   rw [← variationField_def] at htransverse
   have hacc : acceleration cov (F 0) t = 0 :=
     cov.acceleration_radialVariation_eq_zero hF (cov.smul_mem_expDomain_iff.1 hdom)
-  have hprod := h.isMetricCompatible.hasDerivAt_apply_variationField_curveVelocity hsurface
+  have hprod := h.isMetricCompatible.hasDerivAt_apply_variationField_curveVelocity hk0 hsurface
   rwa [hacc, map_zero, add_zero, htransverse] at hprod
 
 /-- **The Gauss lemma** for a nondegenerate metric `g` of any signature: the differential of the
 exponential map of a Levi-Civita connection of `g` preserves pairings with the radial direction,
 `g(d(exp_p)_v v, d(exp_p)_v w) = g_p(v, w)`, at every `v` in its domain. -/
 theorem IsLeviCivitaConnection.apply_mfderivExp_radial (h : g.IsLeviCivitaConnection cov)
-    (hv : v ∈ cov.expDomain p) (w : TangentSpace I p) :
+    (hk : 3 ≤ k) (hv : v ∈ cov.expDomain p) (w : TangentSpace I p) :
     g (cov.exp p v) (cov.mfderivExp p v v) (cov.mfderivExp p v w) = g p v w := by
-  have : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp) (by simp)
+  have := h.contMDiffCovariantDerivative_one hk
   let F : ℝ → ℝ → M := fun u t ↦ cov.exp p (t • (v + u • w))
   have hF : ∀ u t : ℝ, F u t = cov.exp p (t • (v + u • w)) := fun _ _ ↦ rfl
   have h1 : (1 : ℝ) ∈ cov.geodesicInterval p v := cov.mem_expDomain_iff.1 hv
-  have hderiv (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := h.hasDerivAt_radialVariation hF
+  have hderiv (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := h.hasDerivAt_radialVariation hk hF
     ((cov.ordConnected_geodesicInterval p v).out (cov.zero_mem_geodesicInterval p v) h1 ht)
   -- `g(V, γ')` and `t g_p(v, w)` have the same derivative on `[0, 1]` and vanish at `0`.
   have hone := eq_of_has_deriv_right_eq (f' := fun _ ↦ g p v w) (g := fun r : ℝ ↦ r * g p v w)
@@ -178,15 +186,15 @@ theorem IsLeviCivitaConnection.apply_mfderivExp_radial (h : g.IsLeviCivitaConnec
 /-- **The differential of the exponential map preserves the squared length of the radial
 direction**, whatever its sign. -/
 theorem IsLeviCivitaConnection.apply_mfderivExp_self (h : g.IsLeviCivitaConnection cov)
-    (hv : v ∈ cov.expDomain p) :
+    (hk : 3 ≤ k) (hv : v ∈ cov.expDomain p) :
     g (cov.exp p v) (cov.mfderivExp p v v) (cov.mfderivExp p v v) = g p v v :=
-  h.apply_mfderivExp_radial hv v
+  h.apply_mfderivExp_radial hk hv v
 
 /-! ### The normal quadratic function -/
 
 /-- The normal quadratic function vanishes at the base point. -/
 @[simp]
-theorem normalQuadratic_self {k : ℕ∞ω} (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+theorem normalQuadratic_self (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     [ContMDiffCovariantDerivative cov 1] (hU : cov.IsNormalDomain p U) :
     g.normalQuadratic cov p U p = 0 := by
   rw [normalQuadratic_apply, hU.log_self, map_zero]
@@ -194,49 +202,51 @@ theorem normalQuadratic_self {k : ℕ∞ω} (g : ContMDiffNondegenerateMetric (I
 /-- **The normal quadratic function is the squared length of the position vector field**:
 `q = g(P, P)` on a normal neighbourhood. -/
 theorem IsLeviCivitaConnection.normalQuadratic_eq_apply_positionField
-    (h : g.IsLeviCivitaConnection cov) (hU : cov.IsNormalDomain p U) {x : M}
+    (h : g.IsLeviCivitaConnection cov) (hk : 3 ≤ k) (hU : cov.IsNormalDomain p U) {x : M}
     (hx : x ∈ cov.exp p '' U) :
     g.normalQuadratic cov p U x = g x (cov.positionField p U x) (cov.positionField p U x) := by
-  have : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp) (by simp)
+  have := h.contMDiffCovariantDerivative_one hk
   obtain ⟨v, hv, rfl⟩ := hx
   rw [g.normalQuadratic_exp hU hv, hU.positionField_exp hv,
-    h.apply_mfderivExp_self (hU.subset_expDomain hv)]
+    h.apply_mfderivExp_self hk (hU.subset_expDomain hv)]
 
-/-- The normal quadratic function is smooth at `exp_p v`, for every `v` in the normal domain at
-which the differential of the exponential map is invertible. -/
-theorem IsLeviCivitaConnection.contMDiffAt_normalQuadratic
-    (h : g.IsLeviCivitaConnection cov) (hU : cov.IsNormalDomain p U) (hv : v ∈ U)
-    (hinv : (cov.mfderivExp p v).IsInvertible) :
-    ContMDiffAt I 𝓘(ℝ) ∞ (g.normalQuadratic cov p U) (cov.exp p v) := by
-  have : ContMDiffCovariantDerivative cov ((⊤ : ℕ∞) : ℕ∞ω) :=
-    h.contMDiffCovariantDerivative le_rfl (by simp)
+/-- The normal quadratic function of a metric of class `C^k` is `C^n` at `exp_p v`, for
+`1 ≤ n ≤ ∞` with `n + 1 ≤ k` and for every `v` in the normal domain at which the differential of the
+exponential map is invertible. -/
+theorem IsLeviCivitaConnection.contMDiffAt_normalQuadratic {n : ℕ∞}
+    (h : g.IsLeviCivitaConnection cov) (hn : 1 ≤ n) (hnk : (n : ℕ∞ω) + 1 ≤ k)
+    (hU : cov.IsNormalDomain p U) (hv : v ∈ U) (hinv : (cov.mfderivExp p v).IsInvertible) :
+    ContMDiffAt I 𝓘(ℝ) n (g.normalQuadratic cov p U) (cov.exp p v) := by
+  have : ContMDiffCovariantDerivative cov n :=
+    h.contMDiffCovariantDerivative (mod_cast le_top) hnk
   let L := tangentSpaceCastModel I p
   -- In the model space `q` is the quadratic polynomial `e ↦ g_p(e, e)` of the logarithm.
   let B : E →L[ℝ] E →L[ℝ] ℝ :=
     (L.symm.toContinuousLinearMap.precomp ℝ).comp ((g p).comp L.symm.toContinuousLinearMap)
-  have hB : ContDiff ℝ ∞ fun e : E ↦ B e e := B.contDiff.clm_apply contDiff_id
+  have hB : ContDiff ℝ n fun e : E ↦ B e e := B.contDiff.clm_apply contDiff_id
   refine (hB.contMDiff.contMDiffAt.comp _
-    (hU.contMDiffAt_log (n := ⊤) le_top hv hinv)).congr_of_eventuallyEq (.of_forall fun x ↦ ?_)
+    (hU.contMDiffAt_log hn hv hinv)).congr_of_eventuallyEq (.of_forall fun x ↦ ?_)
   simp [normalQuadratic_apply, B, L]
 
 /-- **The Gauss lemma on a normal neighbourhood**: `dq = 2 g(P, ·)` at `exp_p v`, for every `v` in
 the normal domain at which the differential of the exponential map is invertible, where
 `q (exp_p v) = g_p(v, v)` and `P` is the position vector field. -/
 theorem IsLeviCivitaConnection.mvfderiv_normalQuadratic
-    (h : g.IsLeviCivitaConnection cov) (hU : cov.IsNormalDomain p U) (hv : v ∈ U)
+    (h : g.IsLeviCivitaConnection cov) (hk : 3 ≤ k) (hU : cov.IsNormalDomain p U) (hv : v ∈ U)
     (hinv : (cov.mfderivExp p v).IsInvertible) (a : TangentSpace I (cov.exp p v)) :
     mvfderiv I (g.normalQuadratic cov p U) (cov.exp p v) a =
       2 * g (cov.exp p v) (cov.positionField p U (cov.exp p v)) a := by
-  have : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp) (by simp)
+  have := h.contMDiffCovariantDerivative_one hk
   obtain ⟨w, rfl⟩ := hinv.surjective a
-  rw [hU.positionField_exp hv, h.apply_mfderivExp_radial (hU.subset_expDomain hv)]
+  rw [hU.positionField_exp hv, h.apply_mfderivExp_radial hk (hU.subset_expDomain hv)]
   -- Differentiate `q` along `s ↦ exp_p (v + s w)`, on which it is `g_p(v + s w, v + s w)`.
   have hv0 : v + (0 : ℝ) • w = v := by simp
   have hdom : v + (0 : ℝ) • w ∈ cov.expDomain p := hv0.symm ▸ hU.subset_expDomain hv
   have hline : Continuous fun s : ℝ ↦ v + s • w := by fun_prop
   have hq : MDifferentiableAt I 𝓘(ℝ) (g.normalQuadratic cov p U)
       (cov.exp p (v + (0 : ℝ) • w)) :=
-    hv0.symm ▸ (h.contMDiffAt_normalQuadratic hU hv hinv).mdifferentiableAt (by simp)
+    hv0.symm ▸ (h.contMDiffAt_normalQuadratic (n := 1) le_rfl
+      ((by norm_num : (1 : ℕ∞ω) + 1 ≤ 3).trans hk) hU hv hinv).mdifferentiableAt one_ne_zero
   have hchain := deriv_comp_curve hq (cov.mdifferentiableAt_exp_add_smul hdom)
   rw [cov.curveVelocity_exp_add_smul hdom, hv0] at hchain
   rw [← hchain]
@@ -251,12 +261,12 @@ theorem IsLeviCivitaConnection.mvfderiv_normalQuadratic
 `grad q = 2 P`, at `exp_p v` for every `v` in the normal domain at which the differential of the
 exponential map is invertible. -/
 theorem IsLeviCivitaConnection.gradient_normalQuadratic
-    (h : g.IsLeviCivitaConnection cov) (hU : cov.IsNormalDomain p U) (hv : v ∈ U)
+    (h : g.IsLeviCivitaConnection cov) (hk : 3 ≤ k) (hU : cov.IsNormalDomain p U) (hv : v ∈ U)
     (hinv : (cov.mfderivExp p v).IsInvertible) :
     g.gradient (g.normalQuadratic cov p U) (cov.exp p v) =
       (2 : ℝ) • cov.positionField p U (cov.exp p v) :=
   (g.eq_gradient_iff.2 fun a ↦ by
-    rw [h.mvfderiv_normalQuadratic hU hv hinv, map_smul, smul_apply, smul_eq_mul]).symm
+    rw [h.mvfderiv_normalQuadratic hk hU hv hinv, map_smul, smul_apply, smul_eq_mul]).symm
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
 

@@ -56,16 +56,16 @@ theorem expDomain_of_eq_fderiv (p : E) : cov.expDomain p = univ := by
     (curveVelocityLift_add_smul_zero p v)]
   exact mem_univ _
 
-variable [ContMDiffCovariantDerivative cov 1]
-
 /-- **The exponential map of the flat connection is translation**: `exp_p v = p + v`. -/
 theorem exp_of_eq_fderiv (p v : E) : cov.exp p v = p + v := by
+  have := contMDiffCovariantDerivative_of_eq_fderiv hcov 1
   have hgeo := (isGeodesicOn_add_smul_of_eq_fderiv hcov p v).maximalGeodesic_eq
     (curveVelocityLift_add_smul_zero p v)
   exact (cov.exp_def p v).trans <| (congrFun hgeo 1).trans (congrArg (p + ·) (one_smul ℝ v))
 
 /-- The differential of the exponential map of the flat connection is the identity. -/
 theorem mfderivExp_apply_of_eq_fderiv (p v w : E) : (cov.mfderivExp p v w : E) = w := by
+  have := contMDiffCovariantDerivative_of_eq_fderiv hcov 1
   have hexp : (fun w : E ↦ cov.exp p ((tangentSpaceCastModel 𝓘(ℝ, E) p).symm w)) = (p + ·) :=
     funext fun w ↦ exp_of_eq_fderiv hcov p _
   let L := tangentSpaceCastModel 𝓘(ℝ, E) p
@@ -85,6 +85,7 @@ theorem isInvertible_mfderivExp_of_eq_fderiv (p v : E) : (cov.mfderivExp p v).Is
 
 /-- **The whole tangent space is a normal domain** of the flat connection. -/
 theorem isNormalDomain_univ_of_eq_fderiv (p : E) : cov.IsNormalDomain p univ := by
+  have := contMDiffCovariantDerivative_of_eq_fderiv hcov 1
   refine isNormalDomain_of_isInvertible_mfderivExp isOpen_univ (mem_univ _) (starConvex_univ _)
     (expDomain_of_eq_fderiv hcov p).ge (fun v _ w _ hvw ↦ ?_)
     fun v _ ↦ isInvertible_mfderivExp_of_eq_fderiv hcov p v
@@ -93,12 +94,14 @@ theorem isNormalDomain_univ_of_eq_fderiv (p : E) : cov.IsNormalDomain p univ := 
 
 /-- The logarithm of the flat connection is `log_p x = x - p`. -/
 theorem log_of_eq_fderiv (p x : E) : (cov.log p univ x : E) = x - p := by
+  have := contMDiffCovariantDerivative_of_eq_fderiv hcov 1
   have hx : cov.exp p (x - p : E) = x := (exp_of_eq_fderiv hcov p _).trans (add_sub_cancel p x)
   have hlog := (isNormalDomain_univ_of_eq_fderiv hcov p).log_exp (mem_univ (x - p : E))
   rwa [hx] at hlog
 
 /-- The position vector field of the flat connection at `p` is `x ↦ x - p`. -/
 theorem positionField_of_eq_fderiv (p x : E) : (cov.positionField p univ x : E) = x - p := by
+  have := contMDiffCovariantDerivative_of_eq_fderiv hcov 1
   have hx : cov.exp p (x - p : E) = x := (exp_of_eq_fderiv hcov p _).trans (add_sub_cancel p x)
   have hpos := (isNormalDomain_univ_of_eq_fderiv hcov p).positionField_exp (mem_univ (x - p : E))
   have hval := (congrArg (fun a : TangentSpace 𝓘(ℝ, E) _ ↦ (a : E)) hpos).trans

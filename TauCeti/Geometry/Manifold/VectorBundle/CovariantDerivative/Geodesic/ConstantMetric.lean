@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesi
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Flat.Exponential
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ModelSpace
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
 /-!
 # The Gauss lemma for a constant nondegenerate metric
@@ -18,7 +17,9 @@ Let `B` be a symmetric nondegenerate bilinear form, of any signature, on a finit
 vector space `E`, regarded as a constant metric on `E`. Its Levi-Civita connection is the Fréchet
 derivative, so its exponential map is `exp_p v = p + v`, and all of `T_p E` is a normal domain at
 `p` (`CovariantDerivative.isNormalDomain_univ_of_eq_fderiv`). Hence the normal quadratic function of
-`B` at `p` is `x ↦ B (x - p) (x - p)`, and the Gauss lemma computes its differential.
+`B` at `p` is `x ↦ B (x - p) (x - p)`, and its differential is the one given by the Gauss lemma, `2
+B (x - p)`. As the connection does not depend on the regularity `C^k` in which the metric is
+considered, `k` is arbitrary here.
 
 ## Main results
 
@@ -45,12 +46,12 @@ namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {B : E →L[ℝ] E →L[ℝ] ℝ} {hsymm : B.toBilinForm.IsSymm} {hnd : B.toBilinForm.Nondegenerate}
-  {cov : CovariantDerivative 𝓘(ℝ, E) E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)}
+  {k : ℕ∞ω} {cov : CovariantDerivative 𝓘(ℝ, E) E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)}
 
 /-- The Levi-Civita connection of a constant metric is the Fréchet derivative on differentiable
 vector fields. -/
 private theorem IsLeviCivitaConnection.eq_fderiv_const
-    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).IsLeviCivitaConnection cov)
+    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) k).IsLeviCivitaConnection cov)
     (V : Π x : E, TangentSpace 𝓘(ℝ, E) x) (x : E) (v : TangentSpace 𝓘(ℝ, E) x)
     (hV : DifferentiableAt ℝ V x) : cov V x v = fderiv ℝ V x v :=
   h.isMetricCompatible.eq_fderiv_of_forall_apply_eq h.isTorsionFree
@@ -58,31 +59,27 @@ private theorem IsLeviCivitaConnection.eq_fderiv_const
 
 /-- The normal quadratic function of the constant metric `B` at `p` is `x ↦ B (x - p) (x - p)`. -/
 theorem IsLeviCivitaConnection.normalQuadratic_const
-    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).IsLeviCivitaConnection cov)
+    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) k).IsLeviCivitaConnection cov)
     (p x : E) :
-    (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).normalQuadratic cov p univ x =
+    (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) k).normalQuadratic cov p univ x =
       B (x - p) (x - p) := by
-  have : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp) (by simp)
   rw [normalQuadratic_apply, const_apply]
   exact congrArg (fun v : E ↦ B v v) (log_of_eq_fderiv h.eq_fderiv_const p x)
 
 /-- **The Gauss lemma for a constant metric**: the differential of `x ↦ B (x - p) (x - p)` at `x`
 is `2 B (x - p)`. -/
 theorem IsLeviCivitaConnection.mvfderiv_normalQuadratic_const
-    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).IsLeviCivitaConnection cov)
+    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) k).IsLeviCivitaConnection cov)
     (p x a : E) :
     mvfderiv 𝓘(ℝ, E)
-      ((const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).normalQuadratic cov p univ)
+      ((const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) k).normalQuadratic cov p univ)
         x a = 2 * B (x - p) a := by
-  have : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp) (by simp)
-  have hflat := h.eq_fderiv_const
-  have hx : cov.exp p (x - p : E) = x := (exp_of_eq_fderiv hflat p _).trans (add_sub_cancel p x)
-  have hgauss := h.mvfderiv_normalQuadratic (isNormalDomain_univ_of_eq_fderiv hflat p)
-    (mem_univ (x - p : E)) (isInvertible_mfderivExp_of_eq_fderiv hflat p (x - p))
-  rw [hx] at hgauss
-  refine (hgauss a).trans (congrArg (2 * ·) ?_)
-  exact (const_apply B hsymm hnd x _ a).trans
-    (congrArg (fun v : E ↦ B v a) (positionField_of_eq_fderiv hflat p x))
+  have hsub : HasFDerivAt (fun y : E ↦ y - p) (.id ℝ E) x := (hasFDerivAt_id x).sub_const p
+  have hquad := (B.hasFDerivAt.comp x hsub).clm_apply hsub
+  have hcomm : B a (x - p) = B (x - p) a := (hsymm.eq (x - p) a).symm
+  rw [funext (h.normalQuadratic_const p), mvfderiv_eq_fderiv, two_mul]
+  -- The derivative of `B (y - p) (y - p)` in the direction `a` is `B (x - p) a + B a (x - p)`.
+  exact (DFunLike.congr_fun hquad.fderiv a).trans (congrArg (B (x - p) a + ·) hcomm)
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
 
