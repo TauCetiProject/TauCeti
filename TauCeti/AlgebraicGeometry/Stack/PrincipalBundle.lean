@@ -37,7 +37,9 @@ on automorphisms it restricts the sections along `T' ×_B X ⟶ T ×_B X`
 Up to isomorphism, the `𝒢`-bundles on `T ×_B X` are classified by the first cohomology
 `H¹(T ×_B X, 𝒢)` of the sheaf of points of `𝒢` on the big fppf site of `T ×_B X`
 (`TauCeti.AlgebraicGeometry.principalBundleStack.bundleClass`), with the trivial bundle as base
-point, and base change of bundles is restriction of classes
+point; a bundle is trivial if and only if it has a section
+(`TauCeti.AlgebraicGeometry.principalBundleStack.nonempty_iso_trivial_iff_exists_section`), and
+base change of bundles is restriction of classes
 (`TauCeti.AlgebraicGeometry.principalBundleStack.bundleClass_map`). These statements are the case
 `W = T ×_B X` of those about the fibres of the stack of torsors over any `W` over `X`, in
 `TauCeti.AlgebraicGeometry.GroupScheme.ClassifyingStack.Fiber`.
@@ -182,6 +184,22 @@ theorem bundleClass_surjective (T : Over B) :
 theorem bundleClass_eq_one_iff {T : Over B} (P : (principalBundleStack X G).obj (.mk (op T))) :
     bundleClass X G P = 1 ↔ Nonempty (P ≅ trivial X G T) :=
   GroupScheme.torsorPseudofunctor.torsorClass_eq_one_iff G P
+
+/-- **Section criterion for triviality.** A `𝒢`-bundle on `T ×_B X` is isomorphic to the trivial
+bundle if and only if the scheme underlying it has a section over `T ×_B X`. -/
+theorem nonempty_iso_trivial_iff_exists_section {T : Over B}
+    (P : (principalBundleStack X G).obj (.mk (op T))) :
+    Nonempty (P ≅ trivial X G T) ↔
+      ∃ s : pullback T.hom X.hom ⟶ P.obj.X.left, s ≫ P.obj.X.hom = 𝟙 (pullback T.hom X.hom) :=
+  GroupScheme.torsorPseudofunctor.nonempty_iso_trivial_iff_exists_section G P
+
+/-- A `𝒢`-bundle on `T ×_B X` has the trivial class in `H¹(T ×_B X, 𝒢)` if and only if the scheme
+underlying it has a section over `T ×_B X`. -/
+theorem bundleClass_eq_one_iff_exists_section {T : Over B}
+    (P : (principalBundleStack X G).obj (.mk (op T))) :
+    bundleClass X G P = 1 ↔
+      ∃ s : pullback T.hom X.hom ⟶ P.obj.X.left, s ≫ P.obj.X.hom = 𝟙 (pullback T.hom X.hom) :=
+  GroupScheme.torsorPseudofunctor.torsorClass_eq_one_iff_exists_section G P
 
 /-- **Base change of `𝒢`-bundles is restriction of classes.** The class of the base change of a
 `𝒢`-bundle along `g : T' ⟶ T` is the restriction of its class along `T' ×_B X ⟶ T ×_B X`. -/
