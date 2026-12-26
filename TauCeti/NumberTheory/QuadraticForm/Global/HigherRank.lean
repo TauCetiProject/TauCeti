@@ -22,7 +22,8 @@ rank two, three and four, this is the inductive structure of the Hasse–Minkows
 
 * `QuadraticForm.not_anisotropic_prod_of_isLocallyIsotropic`: if `U ⊥ W` is locally isotropic,
   with `U` on a nonzero finite-dimensional space and `W` of rank at least
-  three, and every locally isotropic form `⟨c⟩ ⊥ W` is isotropic over `K`, then `U ⊥ W` is isotropic over `K`.
+  three, and every locally isotropic form `⟨c⟩ ⊥ W` is isotropic over `K`, then `U ⊥ W` is
+  isotropic over `K`.
 * `QuadraticForm.not_anisotropic_of_isLocallyIsotropic_of_five_le_finrank`: the induction step
   from rank `n - 1` to rank `n ≥ 5`, with the induction hypothesis stated for diagonal forms.
 
@@ -56,10 +57,10 @@ variable {K : Type*} [Field K] [NumberField K]
   {X Y : Type*} [AddCommGroup X] [Module K X] [AddCommGroup Y] [Module K Y]
 
 /-- Let `U` be a quadratic form on a nonzero finite-dimensional space and `W` a quadratic form of
-rank at least three over a number field, such that `U ⊥ W` is isotropic at every finite and real place. If every form
-`⟨c⟩ ⊥ W` with `c ≠ 0` that is isotropic at every finite and real place is isotropic over `K`, then
-`U ⊥ W` is isotropic over `K`. Regularity is not assumed: if `U` or `W` is not regular, then it is
-isotropic, and so is `U ⊥ W`. -/
+rank at least three over a number field, such that `U ⊥ W` is isotropic at every finite and real
+place. If every form `⟨c⟩ ⊥ W` with `c ≠ 0` that is isotropic at every finite and real place is
+isotropic over `K`, then `U ⊥ W` is isotropic over `K`. Regularity is not assumed: if `U` or `W` is
+not regular, then it is isotropic, and so is `U ⊥ W`. -/
 theorem not_anisotropic_prod_of_isLocallyIsotropic [FiniteDimensional K X] [Nontrivial X]
     {U : QuadraticForm K X} {W : QuadraticForm K Y} (hY : 3 ≤ Module.finrank K Y)
     (hUW : QuadraticForm.IsLocallyIsotropic (U.prod W))
