@@ -17,9 +17,14 @@ horizon, fixed-set evaluations of the finite-horizon Stieltjes vector measure
 have gaps, as in `ℕ`. This supplies finite-variation integrators without assuming that the original
 path is increasing or globally BV. The open initial endpoint excludes an initial atom.
 
-For continuous real paths, the predictable variation parts from
-`MeasureTheory.StronglyAdapted.exists_stieltjesFunction_sub_stieltjesFunction` identify it with
-the difference of the parts' restricted Stieltjes measures via
+The time index is a second-countable, densely ordered linear order with its order topology, in which
+closed intervals are compact, such as `ℝ` or `ℝ≥0`. Discrete indices such as `ℕ` are excluded.
+
+If such an index also has a least element, then for right-continuous real paths of locally bounded
+variation the positive and negative variation parts
+`LocallyBoundedVariationOn.posVariationStieltjesFunction` and
+`LocallyBoundedVariationOn.negVariationStieltjesFunction` identify the derivative vector measure on
+a finite horizon with the difference of the parts' restricted Stieltjes measures via
 `BoundedVariationOn.vectorMeasureIcc_eq_toSignedMeasure_sub`.
 -/
 
