@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Projective
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # Conjugation from the special linear group to the projective general linear group
@@ -212,10 +213,8 @@ theorem pointOfMatrix_mem_range_mapDomain_conjugationMap_iff {R : Type u} [CommR
         (BialgHom.mapDomain (A := B) (conjugationMap n R).hom).range ↔
       ∃ c : Bˣ, c ^ n = Matrix.GeneralLinearGroup.det g := by
   have hscalar (c : Bˣ) : ProjectiveGeneralLinear.pointOfMatrix (R := R) n
-      (Matrix.GeneralLinearGroup.scalar (Fin n) c) = 1 := by
-    rw [ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff,
-      Matrix.GeneralLinearGroup.center_eq_range_scalar]
-    exact ⟨c, rfl⟩
+      (Matrix.GeneralLinearGroup.scalar (Fin n) c) = 1 :=
+    (ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff n).mpr (scalar_mem_center c)
   constructor
   · rintro ⟨s, hs⟩
     rw [mapDomain_conjugationMap, eq_comm, ← mul_inv_eq_one, ← map_inv, ← map_mul,

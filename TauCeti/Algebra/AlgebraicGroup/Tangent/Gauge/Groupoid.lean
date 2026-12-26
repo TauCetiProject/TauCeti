@@ -345,8 +345,10 @@ theorem gauge_mapDomain_map {a b : D.GaugeGroupoid H} (f : a ⟶ b) :
 
 /-- Change of group along a homomorphism that is injective on `B`-points is faithful. -/
 theorem faithful_mapDomain (h : Function.Injective (BialgHom.mapDomain (A := B) φ)) :
-    (mapDomain D φ).Faithful where
-  map_injective hf := hom_ext <| h <| by simpa using congrArg gauge hf
+    (mapDomain D φ).Faithful :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.faithful_map _ _ h
 
 variable (H) in
 /-- Change of group along the identity is the identity functor. -/
@@ -387,22 +389,27 @@ noncomputable def mapDomainFiberMk {A' : Derivation R H' (Bialgebra.CounitAlgebr
     (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) (k : WithConv (H' →ₐ[R] B))
     (h : D.pointGauge k (derivationComp (B := B) φ A) = A') :
     CostructuredArrow (mapDomain D φ) (objEquiv D A') :=
-  CostructuredArrow.mk (Y := objEquiv D A) (eqToHom (mapDomain_obj_objEquiv D φ A) ≫ homMk k h)
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrowMk A k ((D.pointGauge_smul_def k _).trans h)
 
 @[simp]
 theorem mapDomainFiberMk_left {A' : Derivation R H' (Bialgebra.CounitAlgebra R H' B)}
     (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) (k : WithConv (H' →ₐ[R] B))
     (h : D.pointGauge k (derivationComp (B := B) φ A) = A') :
     (mapDomainFiberMk A k h).left = objEquiv D A :=
-  (rfl)
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrowMk_left A k ((D.pointGauge_smul_def k _).trans h)
 
 @[simp]
 theorem gauge_mapDomainFiberMk_hom {A' : Derivation R H' (Bialgebra.CounitAlgebra R H' B)}
     (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) (k : WithConv (H' →ₐ[R] B))
     (h : D.pointGauge k (derivationComp (B := B) φ A) = A') :
-    gauge (mapDomainFiberMk A k h).hom = k := by
-  rw [mapDomainFiberMk, CostructuredArrow.mk_hom_eq_self, gauge_comp, gauge_eqToHom, gauge_homMk,
-    mul_one]
+    gauge (mapDomainFiberMk A k h).hom = k :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrowMk_hom_hom A k ((D.pointGauge_smul_def k _).trans h)
 
 /-- Two lifts of a connection along a homomorphism with injective differential are isomorphic
 exactly when their gauge transformations lie in the same left coset of the image of

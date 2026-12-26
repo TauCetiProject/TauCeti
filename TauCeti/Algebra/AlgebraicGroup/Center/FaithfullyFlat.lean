@@ -179,8 +179,7 @@ theorem commutator_le_range_mapDomain :
 of affine groups with central kernel. By `TauCeti.CommHopfAlgCat.commutator_le_range_mapDomain` and
 `Subgroup.Normal.quotient_commutative_iff_commutator_le`, the quotient group is commutative. -/
 theorem normal_range_mapDomain : (BialgHom.mapDomain (A := B) f.hom).range.Normal :=
-  Subgroup.commutator_top_left_le_iff.mp <| (Subgroup.commutator_mono_right le_top).trans <|
-    (commutator_def _).symm.trans_le (commutator_le_range_mapDomain hf hker B)
+  .of_commutator_le _ (commutator_le_range_mapDomain hf hker B)
 
 end Commutator
 
