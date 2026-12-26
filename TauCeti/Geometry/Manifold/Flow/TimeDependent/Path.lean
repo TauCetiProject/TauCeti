@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.ContinuousMap.Family
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Global
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Linearized
 
 /-!
 # Moving paths by a time-dependent flow
