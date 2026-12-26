@@ -53,6 +53,7 @@ Killing form, and is not compact.
 
 ## Main results
 
+* `TauCeti.Lie.adjointGroup_le_range_Ad`: the image of `Ad` contains `Int(𝔤)` for every Lie group.
 * `TauCeti.Lie.range_Ad_eq_adjointGroup`: the image of `Ad` is `Int(𝔤)` for a connected Lie group.
 * `TauCeti.Lie.isOpenMap_Ad`, `TauCeti.Lie.isOpenMap_rangeRestrict_Ad`: `Ad` is open, to `Aut(𝔤)`
   and onto its image, when the Killing form of `𝔤` is nondegenerate.
@@ -88,6 +89,13 @@ local instance instFiniteDimensionalLeftInvariantDerivationOfLieGroup :
     FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+
+/-- The image of the adjoint representation contains the adjoint group of the Lie algebra,
+without a connectedness assumption on the Lie group. -/
+theorem adjointGroup_le_range_Ad :
+    LieAlgebra.adjointGroup ℝ (LeftInvariantDerivation I G) ≤ (Ad (I := I) (G := G)).range := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  exact adjointGroup_le_iff.mpr fun X ↦ ⟨lieExp X, X.Ad_lieExp_eq_normedExp⟩
 
 /-- **The image of the adjoint representation of a connected Lie group is the adjoint group** of
 its Lie algebra. -/

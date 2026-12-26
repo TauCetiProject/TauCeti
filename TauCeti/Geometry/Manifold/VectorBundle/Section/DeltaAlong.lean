@@ -475,7 +475,7 @@ private theorem exists_restrictCLM_chartComponent_deltaAlong_eq
       (continuousAt_comp_symmL_of_contMDiffOn hι.continuous hℓ) hc hct hmaps hcL φ.open_source
       subset_rfl hint hχU hBO _ hψ v
     simp only [Distribution.restrictCLM_apply, Bundle.Trivialization.chartComponent_apply,
-      deltaAlong_apply, Distribution.smulLeftCLM_apply_apply]
+      Complex.coe_algebraMap, deltaAlong_apply, Distribution.smulLeftCLM_apply_apply]
     rw [hpair,
       Distribution.ofFun_apply (f := 1) ((locallyIntegrable_const 1).locallyIntegrableOn _)]
     simp only [Pi.one_apply]
@@ -552,7 +552,7 @@ private theorem isMicrolocallySmoothAt_deltaAlong_of_notMem (hι : Topology.IsCl
   convert Distribution.isMicrolocallySmoothAt_zero hxB _
   ext ψ
   rw [Distribution.restrictCLM_apply, Bundle.Trivialization.chartComponent_apply,
-    deltaAlong_apply, _root_.zero_apply, Complex.ofReal_eq_zero]
+    deltaAlong_apply, _root_.zero_apply, map_eq_zero]
   refine integral_eq_zero_of_ae (Eventually.of_forall fun y ↦ ?_)
   beta_reduce
   by_cases hy : ι y ∈ c.source

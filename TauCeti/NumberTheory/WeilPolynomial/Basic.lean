@@ -22,6 +22,9 @@ are nonzero by `IsWeilPolynomial.ne_zero_of_mem_aroots`. Over `ℂ` the polynomi
 For `1 < q`, `isWeilPolynomial_iff_isWeilNumber_of_one_lt` expresses the modulus condition
 in terms of the weight-one case of `IsWeilNumber`.
 
+For `q ≠ 0` the constant term is nonzero (`IsWeilPolynomial.coeff_zero_ne_zero`), and hence
+`P.natTrailingDegree = 0` (`IsWeilPolynomial.natTrailingDegree_eq_zero`).
+
 Weil `q`-polynomials are closed under products (`IsWeilPolynomial.mul`,
 `isWeilPolynomial_multiset_prod`) and under passing to monic divisors in `ℤ[X]`
 (`IsWeilPolynomial.of_dvd`). The norms of the complex roots, counted with multiplicity, are
@@ -219,6 +222,16 @@ theorem IsWeilPolynomial.unique {q q' : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial
     (hP' : IsWeilPolynomial q' P) (hdeg : 0 < P.natDegree) : q = q' := by
   have h : (q : ℤ) ^ P.natDegree = (q' : ℤ) ^ P.natDegree := hP.coeff_zero_sq ▸ hP'.coeff_zero_sq
   exact Nat.pow_left_injective hdeg.ne' (by exact_mod_cast h)
+
+/-- The constant term of a Weil `q`-polynomial is nonzero when `q` is. -/
+theorem IsWeilPolynomial.coeff_zero_ne_zero {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P)
+    (hq : q ≠ 0) : P.coeff 0 ≠ 0 := fun h ↦
+  pow_ne_zero P.natDegree (Int.natCast_ne_zero.mpr hq) (by simpa [h] using hP.coeff_zero_sq.symm)
+
+/-- A Weil `q`-polynomial with `q ≠ 0` has trailing degree `0`. -/
+theorem IsWeilPolynomial.natTrailingDegree_eq_zero {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P)
+    (hq : q ≠ 0) : P.natTrailingDegree = 0 :=
+  natTrailingDegree_eq_zero_of_constantCoeff_ne_zero (by simpa using hP.coeff_zero_ne_zero hq)
 
 /-- The Weil `0`-polynomials are exactly the powers of `X`. -/
 theorem isWeilPolynomial_zero_iff_exists_eq_X_pow {P : ℤ[X]} :
