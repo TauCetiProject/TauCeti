@@ -82,8 +82,9 @@ def toeplitz :
       map_smul' c a := by
         simp only [Lp.multiplicationOperator_smul, ContinuousLinearMap.smul_comp,
           ContinuousLinearMap.comp_smul, RingHom.id_apply] }
-    1 fun a ↦ (one_mul ‖a‖).symm ▸ (hardySubmodule.norm_orthogonalCompression_le _).trans
-      (Lp.norm_multiplicationOperator_le a)
+    1 fun a ↦ (one_mul ‖a‖).symm ▸
+      (hardySubmodule.norm_orthogonalProjectionOnto_comp_comp_subtypeL_le hardySubmodule _).trans
+        (Lp.norm_multiplicationOperator_le a)
 
 /-- The Toeplitz operator of `a` compresses the multiplication operator of `a` to Hardy space. -/
 theorem toeplitz_apply (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
@@ -346,7 +347,8 @@ theorem ker_toeplitz_fourierLp_neg_one :
 theorem norm_toeplitz_le (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
     ‖toeplitz a‖ ≤ ‖a‖ := by
   rw [toeplitz_apply]
-  exact (hardySubmodule.norm_orthogonalCompression_le _).trans (Lp.norm_multiplicationOperator_le a)
+  exact (hardySubmodule.norm_orthogonalProjectionOnto_comp_comp_subtypeL_le hardySubmodule _).trans
+    (Lp.norm_multiplicationOperator_le a)
 
 /-- Multiplication by `a` on circle `L²` has norm at most the norm of `T_a`. -/
 private theorem norm_multiplicationOperator_le_norm_toeplitz

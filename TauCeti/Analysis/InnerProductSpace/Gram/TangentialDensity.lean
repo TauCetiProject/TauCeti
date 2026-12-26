@@ -45,7 +45,7 @@ theorem exists_pos_abs_sqrt_detRatio_sub_one_le (r : ℕ) :
       change (B - 1) z = S.orthogonalProjectionOnto ((A - 1) (z : E))
       simp [B, sub_apply, map_sub, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
     rw [heval]
-    exact S.norm_orthogonalCompression_le (A - 1)
+    exact S.norm_orthogonalProjectionOnto_comp_comp_subtypeL_le S (A - 1)
   -- In an orthonormal basis of the plane, compare the matrix of the compression with `1`.
   let b := (stdOrthonormalBasis ℝ S).reindex (finCongr hr)
   let M := LinearMap.toMatrix b.toBasis b.toBasis (B : S →ₗ[ℝ] S)

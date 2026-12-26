@@ -41,8 +41,8 @@ in particular to a complete subspace, is invertible, with an explicit bound on t
 For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projection,
 `Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
 
-Orthogonal compression on a complemented subspace does not increase the operator norm
-(`Submodule.norm_orthogonalCompression_le`).
+Restricting an operator to a subspace and projecting its values onto a subspace of the target does
+not increase the operator norm (`Submodule.norm_orthogonalProjectionOnto_comp_comp_subtypeL_le`).
 
 Compressions model operators on a trial subspace in the Rayleigh–Ritz procedure, and compress
 representations to invariant subspaces.
@@ -309,14 +309,15 @@ theorem norm_inverse_compression_subtypeL_le_of_norm_sub_one_lt_one
 
 end Norm
 
-/-- Restricting an operator to a subspace and projecting its values onto that subspace
+/-- Restricting an operator to a subspace and projecting its values onto a subspace of the target
 does not increase its operator norm. -/
-theorem norm_orthogonalCompression_le {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
-    [InnerProductSpace 𝕜 V] (Z : Submodule 𝕜 V) [Z.HasOrthogonalProjection] (A : V →L[𝕜] V) :
-    ‖Z.orthogonalProjectionOnto ∘L A ∘L Z.subtypeL‖ ≤ ‖A‖ := by
+theorem norm_orthogonalProjectionOnto_comp_comp_subtypeL_le {𝕜 E F : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    (W : Submodule 𝕜 F) [W.HasOrthogonalProjection] (V : Submodule 𝕜 E) (A : E →L[𝕜] F) :
+    ‖W.orthogonalProjectionOnto ∘L A ∘L V.subtypeL‖ ≤ ‖A‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_
-  change ‖Z.orthogonalProjectionOnto (A (z : V))‖ ≤ ‖A‖ * ‖z‖
-  exact (Z.norm_orthogonalProjectionOnto_apply_le (A (z : V))).trans (A.le_opNorm (z : V))
+  simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+  exact (W.norm_orthogonalProjectionOnto_apply_le (A z)).trans (A.le_opNorm (z : E))
 
 /-- Compression of an ambient operator to `Z` by orthogonal projection. -/
 def orthogonalCompression {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
