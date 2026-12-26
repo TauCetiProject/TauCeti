@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Cohomology
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.Sections
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.Relative
 
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.Sites.Zariski.Pair
-import TauCeti.CategoryTheory.Sites.Sieves.Basic
+import TauCeti.Topology.Sets.Closeds
 
 /-!
 # Fppf cohomology with supports
@@ -39,12 +40,6 @@ sequence of the triple
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.overOpens T W`: an open subscheme `W` of the `S`-scheme `T`, as an
-  `S`-scheme, with its inclusion `AlgebraicGeometry.Scheme.overOpensι T W`;
-* `AlgebraicGeometry.Scheme.overComplMap`: the restriction `T' ∖ Z' ⟶ T ∖ Z` of a morphism
-  `f : T' ⟶ T` with `f⁻¹ Z ⊆ Z'`;
-* `AlgebraicGeometry.Scheme.existsUnique_map_eq_of_sup_eq_top`: sections of an abelian fppf sheaf
-  glue along a cover of an `S`-scheme by two opens;
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport F T Z n`: the group `Hⁿ_Z(T, F)`;
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.zeroEquiv`: `H⁰_Z(T, F)` is the kernel of
   `F(T) ⟶ F(T ∖ Z)`;
@@ -80,107 +75,6 @@ open CategoryTheory Limits Opposite Abelian TopologicalSpace TauCeti TauCeti.Cat
 namespace AlgebraicGeometry.Scheme
 
 variable {S : Scheme.{u}}
-
-/-- An open subscheme `W` of an `S`-scheme `T`, as an `S`-scheme through `W ⟶ T ⟶ S`. -/
-abbrev overOpens (T : Over S) (W : T.left.Opens) : Over S :=
-  Over.mk (W.ι ≫ T.hom)
-
-/-- The inclusion of an open subscheme of an `S`-scheme, as a morphism of `S`-schemes. -/
-abbrev overOpensι (T : Over S) (W : T.left.Opens) : overOpens T W ⟶ T :=
-  Over.homMk W.ι
-
-/-- If a morphism of schemes `f` maps the complement of a closed subset `Z'` of its source into the
-complement of a closed subset `Z` of its target, that is if `f⁻¹ Z ⊆ Z'`, then the complement of
-`Z'` lies in the preimage of the complement of `Z`. -/
-lemma compl_le_preimage_compl {X Y : Scheme.{u}} (f : X ⟶ Y) {Z' : Closeds X} {Z : Closeds Y}
-    (h : f ⁻¹' Z ⊆ Z') : Z'.compl ≤ f ⁻¹ᵁ Z.compl := by
-  intro x hx hfx
-  exact hx (h hfx)
-
-section complMap
-
-variable {T' T : Over S} (f : T' ⟶ T) {Z' : Closeds T'.left} {Z : Closeds T.left}
-  (h : f.left ⁻¹' Z ⊆ Z')
-
-/-- For a morphism `f : T' ⟶ T` of `S`-schemes and closed subsets `Z ⊆ T` and `Z' ⊆ T'` with
-`f⁻¹ Z ⊆ Z'`, the restriction `T' ∖ Z' ⟶ T ∖ Z` of `f`. -/
-noncomputable def overComplMap : overOpens T' Z'.compl ⟶ overOpens T Z.compl :=
-  Over.homMk (f.left.resLE Z.compl Z'.compl (compl_le_preimage_compl f.left h)) (by
-    dsimp only [overOpens, Over.mk_hom]
-    rw [Hom.resLE_comp_ι_assoc, Over.w])
-
-@[reassoc (attr := simp)]
-lemma overComplMap_comp_overOpensι :
-    overComplMap f h ≫ overOpensι T Z.compl = overOpensι T' Z'.compl ≫ f := by
-  ext1
-  simp only [Over.comp_left, overComplMap, overOpensι, Over.homMk_left]
-  rw [Hom.resLE_comp_ι]
-
-@[simp]
-lemma overComplMap_id (h : Over.Hom.left (𝟙 T) ⁻¹' Z ⊆ Z) : overComplMap (𝟙 T) h = 𝟙 _ := by
-  rw [← cancel_mono (overOpensι T Z.compl), overComplMap_comp_overOpensι, Category.id_comp,
-    Category.comp_id]
-
-lemma overComplMap_comp {T'' : Over S} (g : T'' ⟶ T') {Z'' : Closeds T''.left}
-    (h' : g.left ⁻¹' Z' ⊆ Z'') :
-    overComplMap g h' ≫ overComplMap f h =
-      overComplMap (g ≫ f) (by intro x hx; exact h' (h (by simpa using hx))) := by
-  rw [← cancel_mono (overOpensι T Z.compl), Category.assoc, overComplMap_comp_overOpensι,
-    overComplMap_comp_overOpensι_assoc, overComplMap_comp_overOpensι]
-
-end complMap
-
-/-- The inclusion of an open `V` of an `S`-scheme `T` pulls a closed subset `Z ⊆ T` back to its
-trace `Z ∩ V` on `V`, the closed subset `Z.preimage V.ι.continuous` of `V`. -/
-lemma preimage_overOpensι_subset {T : Over S} (Z : Closeds T.left) (V : T.left.Opens) :
-    (overOpensι T V).left ⁻¹' Z ⊆ (Z.preimage V.ι.continuous : Set V) := by
-  simp
-
-/-- For closed subsets `Z' ⊆ Z` of an `S`-scheme `T`, the identity of `T` pulls `Z'` back into `Z`.
--/
-lemma preimage_id_subset {T : Over S} {Z' Z : Closeds T.left} (hZ : (Z' : Set T.left) ⊆ Z) :
-    Over.Hom.left (𝟙 T) ⁻¹' Z' ⊆ Z := by
-  intro x hx
-  exact hZ (by simpa using hx)
-
-section Gluing
-
-variable {T : Over S}
-
-/-- **Gluing along two opens.** Let `W₁` and `W₂` be opens covering an `S`-scheme `T`. Sections of
-an abelian sheaf on the big fppf site over `W₁` and over `W₂` that agree on every `S`-scheme mapping
-compatibly to both are the restrictions of a unique section over `T`. -/
-theorem existsUnique_map_eq_of_sup_eq_top (G : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1})
-    {W₁ W₂ : T.left.Opens} (hW : W₁ ⊔ W₂ = ⊤) (s₁ : G.obj.obj (op (overOpens T W₁)))
-    (s₂ : G.obj.obj (op (overOpens T W₂)))
-    (h : ∀ ⦃Y : Over S⦄ (g₁ : Y ⟶ overOpens T W₁) (g₂ : Y ⟶ overOpens T W₂),
-      g₁ ≫ overOpensι T W₁ = g₂ ≫ overOpensι T W₂ → G.obj.map g₁.op s₁ = G.obj.map g₂.op s₂) :
-    ∃! t : G.obj.obj (op T),
-      G.obj.map (overOpensι T W₁).op t = s₁ ∧ G.obj.map (overOpensι T W₂).op t = s₂ := by
-  have hcov : Sieve.ofTwoArrows (overOpensι T W₁) (overOpensι T W₂) ∈ fppfTopology.over S T := by
-    rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
-    refine GrothendieckTopology.superset_covering _ (Sieve.ofArrows_le_iff.mpr fun k ↦ ?_)
-      (zariskiTopology_le_fppfTopology _ (ofTwoArrows_mem_zariskiTopology hW))
-    cases k
-    · exact Sieve.ofArrows_mk _ _ WalkingPair.left
-    · exact Sieve.ofArrows_mk _ _ WalkingPair.right
-  have hG := (isSheaf_iff_isSheaf_of_type _ _).1
-    ((Presheaf.isSheaf_iff_isSheaf_forget _ G.obj
-      (CategoryTheory.forget AddCommGrpCat.{u + 1})).1 G.property)
-  have hsheaf := (Presieve.isSheafFor_arrows_iff _ _).1 ((Presieve.isSheafFor_iff_generate
-    (Presieve.ofArrows (pairFunction (overOpens T W₁) (overOpens T W₂))
-      fun k ↦ WalkingPair.casesOn k (overOpensι T W₁) (overOpensι T W₂))).2 (hG _ hcov))
-  obtain ⟨t, ht, huniq⟩ := hsheaf (fun k ↦ WalkingPair.casesOn k s₁ s₂) (by
-    rintro (_ | _) (_ | _) Y g₁ g₂ hg
-    · exact congrArg (fun g ↦ G.obj.map (Quiver.Hom.op g) s₁)
-        ((cancel_mono (overOpensι T W₁)).1 hg)
-    · exact h g₁ g₂ hg
-    · exact (h g₂ g₁ hg.symm).symm
-    · exact congrArg (fun g ↦ G.obj.map (Quiver.Hom.op g) s₂)
-        ((cancel_mono (overOpensι T W₂)).1 hg))
-  exact ⟨t, ⟨ht .left, ht .right⟩, fun t' ht' ↦ huniq t' (by rintro (_ | _); exacts [ht'.1, ht'.2])⟩
-
-end Gluing
 
 /-- **Fppf cohomology with supports** `Hⁿ_Z(T, F)` of an `S`-scheme `T` with supports in a closed
 subset `Z` and coefficients in an abelian sheaf `F` on the big fppf site of `S`: the relative
@@ -229,20 +123,12 @@ lemma fppfCohomology_zeroEquiv_toFppfCohomology (x : fppfCohomologyWithSupport F
 
 /-- Forgetting the supports is injective in degree zero. -/
 theorem toFppfCohomology_zero_injective : Function.Injective (toFppfCohomology F T Z 0) := by
-  intro x y h
-  apply (zeroEquiv F T Z).injective
-  apply Subtype.ext
-  rw [← fppfCohomology_zeroEquiv_toFppfCohomology, ← fppfCohomology_zeroEquiv_toFppfCohomology, h]
-
-variable {F} in
-/-- Restriction in fppf cohomology is precomposition with the map of free sheaves, the form in
-which the long exact sequences of `TauCeti.RelativeExt` are stated. -/
-private lemma restrict_eq_precomp {T T' : Over S} (f : T ⟶ T') (n : ℕ) :
-    fppfCohomology.restrict F f n =
-      (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).map f)).precomp F
-        (zero_add n) := by
+  have := Ext.precomp_mk₀_injective_of_epi F
+    (cokernel.π ((uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).map
+      (overOpensι T Z.compl)))
+  convert this using 1
   ext x
-  exact fppfCohomology.restrict_apply f x
+  exact toFppfCohomology_apply x
 
 /-- The connecting map `Hⁿ_fppf(T ∖ Z, F) ⟶ Hⁿ⁺¹_Z(T, F)` of the long exact sequence of supports. -/
 def δ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
@@ -253,13 +139,13 @@ def δ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
 theorem exact_toFppfCohomology_restrict (n : ℕ) :
     Function.Exact (toFppfCohomology F T Z n)
       (fppfCohomology.restrict F (overOpensι T Z.compl) n) := by
-  rw [toFppfCohomology, restrict_eq_precomp]
+  rw [toFppfCohomology, fppfCohomology.restrict_eq_precomp]
   exact RelativeExt.exact_toExt_precomp _ F _ n
 
 /-- The long exact sequence of supports is exact at `Hⁿ_fppf(T ∖ Z, F)`. -/
 theorem exact_restrict_δ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     Function.Exact (fppfCohomology.restrict F (overOpensι T Z.compl) n₀) (δ F T Z h) := by
-  rw [δ, restrict_eq_precomp]
+  rw [δ, fppfCohomology.restrict_eq_precomp]
   exact RelativeExt.exact_precomp_δ _ F _ h
 
 /-- The long exact sequence of supports is exact at `Hⁿ⁺¹_Z(T, F)`. -/
@@ -363,6 +249,7 @@ lemma restrict_id (h : Over.Hom.left (𝟙 T) ⁻¹' Z ⊆ Z) {n : ℕ}
   simp only [overComplMap_id]
   exact RelativeExt.map_id _ F _ x
 
+@[simp]
 lemma restrict_restrict {T'' : Over S} (g : T'' ⟶ T') {Z'' : Closeds T''.left}
     (h' : g.left ⁻¹' Z' ⊆ Z'') {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) :
     restrict F g h' n (restrict F f h n x) =
@@ -375,11 +262,10 @@ variable (F T) in
 /-- With empty support the cohomology vanishes, since the complement of `∅` is all of `T`. -/
 instance subsingleton_bot (n : ℕ) : Subsingleton (fppfCohomologyWithSupport F T ⊥ n) := by
   have hι : IsIso (overOpensι T (⊥ : Closeds T.left).compl) := by
-    have : IsIso (Scheme.Opens.ι (⊥ : Closeds T.left).compl) := by
-      rw [show (⊥ : Closeds T.left).compl = ⊤ by ext; simp, ← Scheme.topIso_hom]
-      infer_instance
     have : IsIso ((Over.forget S).map (overOpensι T (⊥ : Closeds T.left).compl)) := by
-      exact this
+      simp only [Over.forget_map, overOpensι, Over.homMk_left]
+      rw [Closeds.compl_bot, ← Scheme.topIso_hom]
+      infer_instance
     exact isIso_of_reflects_iso _ (Over.forget S)
   exact RelativeExt.subsingleton_of_epi _ F _ n
 
@@ -390,7 +276,7 @@ private lemma isZero_uliftFreeYonedaSheaf_compl_top :
     IsZero ((uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).obj
       (overOpens T (⊤ : Closeds T.left).compl)) := by
   have : IsEmpty (overOpens T (⊤ : Closeds T.left).compl).left :=
-    ⟨fun x ↦ x.property (by simp)⟩
+    ⟨fun x ↦ Closeds.mem_compl.1 x.property (Set.mem_univ _)⟩
   refine isZero_uliftFreeYonedaSheaf_of_bot_mem _ ?_
   rw [GrothendieckTopology.mem_over_iff, map_bot]
   exact bot_mem_grothendieckTopology _
@@ -426,7 +312,7 @@ private lemma exists_comp_overOpensι_eq {Y : Over S} (g₁ : Y ⟶ overOpens T 
     rintro _ ⟨y, rfl⟩ hy
     have e : V.ι (g₂.left y) ∉ Z := by
       rw [← Scheme.Hom.comp_apply, ← hg', Scheme.Hom.comp_apply]
-      exact (g₁.left y).property
+      exact Closeds.mem_compl.1 (g₁.left y).property
     exact e (by simpa using hy)
   refine ⟨Over.homMk (IsOpenImmersion.lift _ g₂.left hr) ?_, ?_⟩
   · dsimp only [overOpens, Over.mk_hom]
@@ -435,40 +321,33 @@ private lemma exists_comp_overOpensι_eq {Y : Over S} (g₁ : Y ⟶ overOpens T 
   · ext1
     simp
 
-variable (F) in
-/-- **Excision** for an open `V ⊆ T` containing `Z`: restriction `Hⁿ_Z(T, F) ⟶ Hⁿ_{Z ∩ V}(V, F)` is
-bijective. -/
-theorem restrict_overOpensι_bijective (hV : (Z : Set T.left) ⊆ V) (n : ℕ) :
-    Function.Bijective (restrict F (overOpensι T V) (Z := Z) (Z' := Z.preimage V.ι.continuous)
-      (preimage_overOpensι_subset Z V) n) := by
-  have : IsIso (relativeCokernelMap (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S))
+/-- For an open `V ⊆ T` containing `Z`, the square formed by `V ∖ Z ⟶ V`, `T ∖ Z ⟶ T` and the
+inclusions of `V` induces an isomorphism of relative cokernels, the excision isomorphism of free
+sheaves. -/
+private lemma isIso_relativeCokernelMap_overOpensι (hV : (Z : Set T.left) ⊆ V) :
+    IsIso (relativeCokernelMap (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S))
       (overOpensι (overOpens T V) (Z.preimage V.ι.continuous).compl) (overOpensι T Z.compl)
       (overComplMap (overOpensι T V) (preimage_overOpensι_subset Z V)) (overOpensι T V)
       (overComplMap_comp_overOpensι (overOpensι T V) (preimage_overOpensι_subset Z V)).symm) := by
-    refine ((uliftFreeYonedaSheafSections.{u + 1}
-      (fppfTopology.over S)).isIso_relativeCokernelMap_iff _ _ _ _ _).2 fun G s hs ↦ ?_
-    have hW : Z.compl ⊔ V = ⊤ := by
-      refine eq_top_iff.2 fun x _ ↦ Opens.mem_sup.2 ?_
-      by_cases hx : x ∈ Z
-      · exact Or.inr (hV hx)
-      · exact Or.inl hx
-    obtain ⟨t, ht, huniq⟩ := existsUnique_map_eq_of_sup_eq_top G hW 0 s fun Y g₁ g₂ hg ↦ by
+  refine ((uliftFreeYonedaSheafSections.{u + 1}
+    (fppfTopology.over S)).isIso_relativeCokernelMap_iff _ _ _ _ _).2 fun G s hs ↦ ?_
+  have hW : Z.compl ⊔ V = ⊤ := by
+    refine eq_top_iff.2 fun x _ ↦ Opens.mem_sup.2 ?_
+    by_cases hx : x ∈ Z
+    · exact Or.inr (hV hx)
+    · exact Or.inl (Closeds.mem_compl.2 hx)
+  have hG : Presieve.IsSheaf (fppfTopology.over S) (G.obj ⋙ CategoryTheory.forget _) :=
+    (isSheaf_iff_isSheaf_of_type _ _).1
+      ((Presheaf.isSheaf_iff_isSheaf_forget _ G.obj _).1 G.property)
+  obtain ⟨t, ht, huniq⟩ := existsUnique_map_eq_of_sup_eq_top zariskiTopology_le_fppfTopology hG hW
+    (0 : G.obj.obj _) s fun Y g₁ g₂ hg ↦ by
       obtain ⟨c, rfl⟩ := exists_comp_overOpensι_eq V g₁ g₂ hg
-      rw [map_zero, op_comp, Functor.map_comp, ConcreteCategory.comp_apply,
-        (AddMonoidHom.mem_ker).1 hs, map_zero]
-    exact ⟨t, ⟨(AddMonoidHom.mem_ker).2 ht.1, ht.2⟩,
-      fun t' ht' ↦ huniq t' ⟨(AddMonoidHom.mem_ker).1 ht'.1, ht'.2⟩⟩
-  have hbij := (RelativeExt.mapAddEquiv (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S))
-    F _ _ _ _
-    (overComplMap_comp_overOpensι (overOpensι T V) (Z := Z) (Z' := Z.preimage V.ι.continuous)
-      (preimage_overOpensι_subset Z V)).symm n).bijective
-  rwa [show ⇑(RelativeExt.mapAddEquiv (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S))
-    F _ _ _ _
-    (overComplMap_comp_overOpensι (overOpensι T V) (Z := Z) (Z' := Z.preimage V.ι.continuous)
-      (preimage_overOpensι_subset Z V)).symm n) =
-      ⇑(restrict F (overOpensι T V) (Z := Z) (Z' := Z.preimage V.ι.continuous)
-      (preimage_overOpensι_subset Z V) n) from
-    funext fun x ↦ RelativeExt.mapAddEquiv_apply _ _ _ _ _ _ _ x] at hbij
+      simp only [Functor.comp_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, map_zero, op_comp,
+        Functor.map_comp, AddCommGrpCat.hom_comp, AddMonoidHom.coe_comp, Function.comp_apply,
+        (AddMonoidHom.mem_ker).1 hs]
+  simp only [Functor.comp_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] at ht huniq
+  exact ⟨t, ⟨(AddMonoidHom.mem_ker).2 ht.1, ht.2⟩,
+    fun t' ht' ↦ huniq t' ⟨(AddMonoidHom.mem_ker).1 ht'.1, ht'.2⟩⟩
 
 variable (F) in
 /-- **Excision** for an open `V ⊆ T` containing `Z`: `Hⁿ_Z(T, F) ≃ Hⁿ_{Z ∩ V}(V, F)` through
@@ -476,7 +355,9 @@ restriction. -/
 noncomputable def excisionAddEquiv (hV : (Z : Set T.left) ⊆ V) (n : ℕ) :
     fppfCohomologyWithSupport F T Z n ≃+
       fppfCohomologyWithSupport F (overOpens T V) (Z.preimage V.ι.continuous) n :=
-  AddEquiv.ofBijective _ (restrict_overOpensι_bijective F V hV n)
+  haveI := isIso_relativeCokernelMap_overOpensι V hV
+  RelativeExt.mapAddEquiv _ F _ _ _ _
+    (overComplMap_comp_overOpensι (overOpensι T V) (preimage_overOpensι_subset Z V)).symm n
 
 @[simp]
 lemma excisionAddEquiv_apply (hV : (Z : Set T.left) ⊆ V) {n : ℕ}
@@ -484,7 +365,18 @@ lemma excisionAddEquiv_apply (hV : (Z : Set T.left) ⊆ V) {n : ℕ}
     excisionAddEquiv F V hV n x =
       restrict F (overOpensι T V) (Z := Z) (Z' := Z.preimage V.ι.continuous)
       (preimage_overOpensι_subset Z V) n x :=
-  (rfl)
+  haveI := isIso_relativeCokernelMap_overOpensι V hV
+  RelativeExt.mapAddEquiv_apply _ _ _ _ _ _ _ x
+
+variable (F) in
+/-- **Excision** for an open `V ⊆ T` containing `Z`: restriction `Hⁿ_Z(T, F) ⟶ Hⁿ_{Z ∩ V}(V, F)` is
+bijective. -/
+theorem restrict_overOpensι_bijective (hV : (Z : Set T.left) ⊆ V) (n : ℕ) :
+    Function.Bijective (restrict F (overOpensι T V) (Z := Z) (Z' := Z.preimage V.ι.continuous)
+      (preimage_overOpensι_subset Z V) n) := by
+  convert (excisionAddEquiv F V hV n).bijective using 1
+  ext x
+  exact (excisionAddEquiv_apply V hV x).symm
 
 end Excision
 
@@ -506,21 +398,21 @@ private lemma isIso_overComplMap_overOpensι :
     have := congrArg CommaMorphism.left
       (overComplMap_comp_overOpensι (overOpensι T Z'.compl) (preimage_overOpensι_subset Z Z'.compl))
     simpa only [Over.comp_left, overOpensι, Over.homMk_left] using this
-  have hr : Set.range (Scheme.Opens.ι Z.compl) ⊆ Set.range
-      (Scheme.Opens.ι (Z.preimage (Scheme.Opens.ι Z'.compl).continuous).compl ≫
-        Scheme.Opens.ι Z'.compl) := by
+  have hrange : Set.range (Scheme.Opens.ι (Z.preimage (Scheme.Opens.ι Z'.compl).continuous).compl ≫
+      Scheme.Opens.ι Z'.compl) = Set.range (Scheme.Opens.ι Z.compl) := by
+    refine Set.Subset.antisymm ?_ ?_
+    · rintro _ ⟨y, rfl⟩
+      exact ⟨e.left y, by rw [← Scheme.Hom.comp_apply, he]⟩
     rw [Scheme.Opens.range_ι]
     intro x hx
-    have hx' : x ∉ Z := hx
-    exact ⟨⟨⟨x, fun h ↦ hx' (hZ h)⟩, hx'⟩, rfl⟩
-  let g := IsOpenImmersion.lift _ _ hr
-  have hg : g ≫ e.left = 𝟙 _ := by
-    rw [← cancel_mono (Scheme.Opens.ι Z.compl), Category.assoc, he, IsOpenImmersion.lift_fac,
-      Category.id_comp]
-  have hg' : e.left ≫ g = 𝟙 _ := by
-    rw [← cancel_mono (Scheme.Opens.ι (Z.preimage (Scheme.Opens.ι Z'.compl).continuous).compl ≫
-      Scheme.Opens.ι Z'.compl), Category.assoc, IsOpenImmersion.lift_fac, he, Category.id_comp]
-  have : IsIso ((Over.forget S).map e) := ⟨g, hg', hg⟩
+    have hx' : x ∉ Z := Closeds.mem_compl.1 hx
+    exact ⟨⟨⟨x, Closeds.mem_compl.2 fun h ↦ hx' (hZ h)⟩, Closeds.mem_compl.2 hx'⟩, rfl⟩
+  have : IsIso e.left := by
+    rw [(cancel_mono (Scheme.Opens.ι Z.compl)).1 (he.trans
+      (IsOpenImmersion.isoOfRangeEq_hom_fac _ _ hrange).symm)]
+    infer_instance
+  have : IsIso ((Over.forget S).map e) := by
+    rwa [Over.forget_map]
   exact isIso_of_reflects_iso e (Over.forget S)
 
 variable (F) in

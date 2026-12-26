@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.BigZariski
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.Topology.Sheaves.Adapted
 import TauCeti.AlgebraicGeometry.Sites.Big.Zariski.Comparison
 
@@ -23,7 +24,6 @@ is small, unlike the category of all affine schemes over `X`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.overOpensFunctor`: the opens of `X` as schemes over `S`.
 * `AlgebraicGeometry.Scheme.isSheaf_overOpensFunctor_op_comp`: a big Zariski sheaf restricts to
   a sheaf on the opens of `X`.
 * `AlgebraicGeometry.Scheme.affineOpensCone`,
@@ -39,16 +39,7 @@ universe w u
 
 namespace AlgebraicGeometry.Scheme
 
-variable {S : Scheme.{u}} (X : Over S)
-
-/-- The opens `U` of a scheme `X` over `S`, as schemes over `S` through the inclusion
-`U ⟶ X`, with the inclusions of opens as morphisms: Mathlib's `Scheme.restrictFunctor` followed by
-composition with the structure morphism of `X`. -/
-@[expose, implicit_reducible, simps! obj_left obj_hom map_left]
-noncomputable def overOpensFunctor : X.left.Opens ⥤ Over S :=
-  X.left.restrictFunctor ⋙ Over.map X.hom
-
-variable {X}
+variable {S : Scheme.{u}} {X : Over S}
 
 /-- Two morphisms into opens `U` and `V` of `X` that agree as morphisms into an open `W` containing
 both factor through `U ⊓ V`, which is the pullback of `U` and `V` over `W`. -/

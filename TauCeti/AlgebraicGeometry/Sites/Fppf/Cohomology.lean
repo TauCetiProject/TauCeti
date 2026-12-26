@@ -150,6 +150,13 @@ lemma restrict_apply {T T' : Over S} (f : T ⟶ T') {n : ℕ} (x : fppfCohomolog
         (zero_add n) :=
   (rfl)
 
+/-- Restriction in fppf cohomology is precomposition with the map of free sheaves. -/
+lemma restrict_eq_precomp {T T' : Over S} (f : T ⟶ T') (n : ℕ) :
+    restrict F f n =
+      (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).map f)).precomp F
+        (zero_add n) :=
+  (rfl)
+
 @[simp]
 lemma restrict_id {T : Over S} {n : ℕ} (x : fppfCohomology F T n) : restrict F (𝟙 T) n x = x := by
   rw [restrict_apply, CategoryTheory.Functor.map_id, Ext.mk₀_id_comp]
