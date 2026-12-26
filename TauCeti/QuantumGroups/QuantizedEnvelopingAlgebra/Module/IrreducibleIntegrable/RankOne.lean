@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.Vector
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
@@ -22,7 +23,9 @@ unity) in a field `K` of any characteristic, and let `U = QuantizedEnvelopingAlg
 
 `Kᵢ u_k = qᵢ^(l - 2k) u_k`, `Eᵢ u_k = [l - k + 1]ᵢ u_(k-1)`, `Fᵢ u_k = [k + 1]ᵢ u_(k+1)`,
 
-where `u_(-1) = u_(l+1) = 0`. This is the module `Vᵢ(l)` of the rank-one theory. We prove that every
+where `u_(-1) = u_(l+1) = 0` (`simpleK_smul_quantumDividedPower_f_smul`,
+`e_smul_quantumDividedPower_f_succ_smul_highestVector`, `f_smul_quantumDividedPower_f_smul`, which
+hold for every Cartan datum). This is the module `Vᵢ(l)` of the rank-one theory. We prove that every
 integrable `U`-module, that is, every type-1 weight module on which `Eᵢ` and `Fᵢ` act locally
 nilpotently, is a direct sum of modules `V(λ)` with `λ` dominant, and that these are simple. There
 is no finiteness condition on the module.
@@ -45,10 +48,6 @@ apply to the restriction of an integrable module to the algebra of one simple ro
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.simpleK_smul_quantumDividedPower_f_smul_highestVector`,
-  `TauCeti.QuantizedEnvelopingAlgebra.f_smul_quantumDividedPower_f_smul_highestVector`: the action
-  of `Kᵢ` and `Fᵢ` on `Fᵢ^(k) u_λ`, for every Cartan datum. The action of `Eᵢ` is
-  `e_smul_quantumDividedPower_f_succ_smul_highestVector`.
 * `IrreducibleIntegrable.forall_e_smul_eq_zero_iff_of_subsingleton`, in the namespace
   `TauCeti.QuantizedEnvelopingAlgebra`: the vectors of `V(λ)` killed by `Eᵢ` are the multiples of
   `u_λ`.
@@ -78,28 +77,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K} {lam : X}
-
-/-! ### The action on the divided powers -/
-
-/-- `Kᵢ Fᵢ^(k) u_λ = qᵢ^(⟨λ, hᵢ⟩ - 2k) Fᵢ^(k) u_λ`, for every `q`. -/
-theorem simpleK_smul_quantumDividedPower_f_smul_highestVector (i : ι) (k : ℕ) :
-    simpleK D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) k •
-        highestVector D q lam =
-      (q ^ D.symmetrizer i) ^ (D.coweight lam i - 2 * k) •
-        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) k • highestVector D q lam := by
-  rw [simpleK_smul_of_mem_weightSpace
-    (quantumDividedPower_f_smul_mem_weightSpace highestVector_mem_weightSpace i k _) i,
-    ← D.coweight_def]
-  congr 2
-  simp [mul_comm]
-
-/-- `Fᵢ Fᵢ^(k) u_λ = [k + 1]ᵢ Fᵢ^(k+1) u_λ`, if `[k + 1]ᵢ ≠ 0`. -/
-theorem f_smul_quantumDividedPower_f_smul_highestVector (i : ι) {k : ℕ}
-    (hk : quantumInteger (q ^ D.symmetrizer i) ((k : ℤ) + 1) ≠ 0) :
-    f D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) k • highestVector D q lam =
-      quantumInteger (q ^ D.symmetrizer i) ((k : ℤ) + 1) •
-        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (k + 1) • highestVector D q lam := by
-  rw [quantumDividedPower_succ, smul_assoc, smul_inv_smul₀ hk, mul_smul]
 
 /-! ### The modules `V(λ)` in rank one -/
 
@@ -180,15 +157,12 @@ theorem isSimpleModule_irreducibleIntegrable_of_subsingleton (hq : IsGenericQuan
   -- A nonzero highest-weight vector of `N` is a nonzero multiple of `u_λ`.
   obtain ⟨_, n, -, hn0, hen⟩ :=
     ((inOint_irreducibleIntegrable hq).submodule N).exists_mem_weightSpace_forall_e_smul_eq_zero
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
-    ((IrreducibleIntegrable.forall_e_smul_eq_zero_iff_of_subsingleton hq).mp
-      fun i => congrArg Subtype.val (hen i))
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    exact hn0 (Subtype.ext (by rw [← hc, zero_smul, Submodule.coe_zero]))
-  rw [← top_le_iff, ← span_highestVector, Submodule.span_singleton_le_iff_mem,
-    ← inv_smul_smul₀ hc0 (highestVector D q lam), hc]
-  exact N.smul_of_tower_mem c⁻¹ n.property
+  have hen' (i : ι) : e D q i • (n : IrreducibleIntegrable D q lam) = 0 := by
+    rw [← Submodule.coe_smul, hen, Submodule.coe_zero]
+  rw [← top_le_iff, ← span_highestVector, Submodule.span_singleton_le_iff_mem]
+  exact Submodule.mem_of_mem_span_singleton_of_ne_zero (N.restrictScalars K) n.property
+    (mt Submodule.coe_eq_zero.mp hn0)
+    ((IrreducibleIntegrable.forall_e_smul_eq_zero_iff_of_subsingleton hq).mp hen')
 
 /-! ### Integrable modules in rank one -/
 
@@ -211,11 +185,12 @@ theorem IrreducibleIntegrable.toModule_injective_of_subsingleton
     ((InOint.directSum fun k => inOint_irreducibleIntegrable (lam := wt k) hq).submodule
       (LinearMap.ker (DirectSum.toModule (QuantizedEnvelopingAlgebra D q) κ M g))
       ).exists_mem_weightSpace_forall_e_smul_eq_zero
+  have hy' (i : ι) : e D q i • y = 0 := by
+    simpa only [Submodule.coe_smul, Submodule.coe_zero] using congrArg Subtype.val (hy i)
   have hc (k : κ) : ∃ c : K, c • highestVector D q (wt k) = y k :=
     Submodule.mem_span_singleton.mp <|
       (IrreducibleIntegrable.forall_e_smul_eq_zero_iff_of_subsingleton hq).mp fun i => by
-        rw [← DirectSum.smul_apply, show e D q i • y = 0 from congrArg Subtype.val (hy i),
-          DirectSum.zero_apply]
+        rw [← DirectSum.smul_apply, hy', DirectSum.zero_apply]
   choose c hc using hc
   classical
   have hsum : ∑ k ∈ y.support, c k • g k (highestVector D q (wt k)) = 0 := by
@@ -224,7 +199,7 @@ theorem IrreducibleIntegrable.toModule_injective_of_subsingleton
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [← DirectSum.lof_eq_of (QuantizedEnvelopingAlgebra D q), DirectSum.toModule_lof, ← hc,
       (g k).map_smul_of_tower]
-  refine hy0 (Submodule.coe_eq_zero.mp (DFinsupp.ext fun k => ?_))
+  refine hy0 (Submodule.coe_eq_zero.mp (DirectSum.ext fun k => ?_))
   by_cases hk : k ∈ y.support
   · rw [← hc, linearIndependent_iff'.mp hg _ c hsum k hk, zero_smul, DirectSum.zero_apply]
   · exact DFinsupp.notMem_support_iff.mp hk
