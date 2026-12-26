@@ -367,10 +367,9 @@ theorem existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint
       ∀ p : CodimensionOnePoint X, ∀ v ∈ localLattice E (p : X),
         f.hom v ∈ localLattice F (p : X) := by
   rw [existsUnique_genericFiber_map_eq_iff_forall_point]
-  refine ⟨fun h p ↦ h p, fun h x v hv ↦ ?_⟩
-  rcases eq_or_lt_of_le (hX x) with h1 | h0
-  · exact h ⟨x, h1⟩ v hv
-  · rw [localLattice_eq_top_of_coheight_eq_zero F (Order.lt_one_iff.mp h0)]; trivial
+  refine CodimensionOnePoint.forall_iff_of_coheight_le_one hX _ fun x hx v _ ↦ ?_
+  rw [localLattice_eq_top_of_coheight_eq_zero F hx]
+  exact Submodule.mem_top
 
 /-- A generic-fiber isomorphism extends uniquely to a bundle isomorphism iff it maps each local
 lattice onto the target local lattice. -/
@@ -401,13 +400,10 @@ theorem existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint
         (localLattice E (p : X)).map (e.hom.hom.hom.restrictScalars (X.stalkSubring (p : X))) =
           localLattice F (p : X) := by
   rw [existsUnique_genericFiber_mapIso_eq_iff_forall_point]
-  refine ⟨fun h p ↦ h p, fun h x ↦ ?_⟩
-  rcases eq_or_lt_of_le (hX x) with h1 | h0
-  · exact h ⟨x, h1⟩
-  · rw [localLattice_eq_top_of_coheight_eq_zero E (Order.lt_one_iff.mp h0),
-      localLattice_eq_top_of_coheight_eq_zero F (Order.lt_one_iff.mp h0)]
-    rw [ModuleCat.fullSubcategory_map_submodule_eq_iff]
-    simp
+  refine CodimensionOnePoint.forall_iff_of_coheight_le_one hX _ fun x hx ↦ ?_
+  rw [localLattice_eq_top_of_coheight_eq_zero E hx, localLattice_eq_top_of_coheight_eq_zero F hx,
+    ModuleCat.fullSubcategory_map_submodule_eq_iff]
+  simp
 
 /-! ### Pullback of local lattices -/
 
