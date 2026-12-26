@@ -37,7 +37,7 @@ theorem variance_withDensity_maxwellian (β : ℝ≥0) (u : ℝ) :
   · simp
   have h : volume.withDensity (fun v ↦ ENNReal.ofReal (maxwellian β u v)) = gaussianReal u β⁻¹ := by
     simp only [maxwellian_eq_gaussianPDFReal]
-    exact (gaussianReal_of_var_ne_zero u (inv_ne_zero hβ)).symm
+    simpa only [gaussianPDF_def] using (gaussianReal_of_var_ne_zero u (inv_ne_zero hβ)).symm
   rw [h, variance_id_gaussianReal, NNReal.coe_inv]
 
 /-- The Maxwellian with `β = 1` and `u = 0` on the line has the value `1 / √(2π)` at `0`. -/

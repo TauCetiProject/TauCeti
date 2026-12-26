@@ -134,7 +134,7 @@ section Integral
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- A Maxwellian is integrable. -/
+/-- For `β ≥ 0` a Maxwellian is integrable. -/
 theorem integrable_maxwellian {β : ℝ} (hβ : 0 ≤ β) (u : E) : Integrable (maxwellian β u) := by
   rcases subsingleton_or_nontrivial E with _ | _
   · exact .of_finite
@@ -144,13 +144,14 @@ theorem integrable_maxwellian {β : ℝ} (hβ : 0 ≤ β) (u : E) : Integrable (
   simp only [funext (maxwellian_eq_heatKernel β u)]
   exact (integrable_heatKernel (by positivity)).comp_sub_right u
 
-/-- The integral of a Maxwellian is `1`. -/
+/-- For `β > 0` the integral of a Maxwellian is `1`. -/
 @[simp]
 theorem integral_maxwellian {β : ℝ} (hβ : 0 < β) (u : E) : ∫ v, maxwellian β u v = 1 := by
   simp only [maxwellian_eq_heatKernel]
   rw [integral_sub_right_eq_self (heatKernel (β⁻¹ / 2)), integral_heatKernel (by positivity)]
 
-/-- The lower Lebesgue integral of a Maxwellian is `1`: it is a probability density. -/
+/-- For `β > 0` the lower Lebesgue integral of a Maxwellian is `1`: it is a probability density. -/
+@[simp]
 theorem lintegral_maxwellian {β : ℝ} (hβ : 0 < β) (u : E) :
     ∫⁻ v, ENNReal.ofReal (maxwellian β u v) = 1 := by
   rw [← ofReal_integral_eq_lintegral_ofReal (integrable_maxwellian hβ.le u)
@@ -174,8 +175,8 @@ theorem maxwellian_eq_multivariateGaussianPDFReal {β : ℝ} (hβ : 0 ≤ β) (u
     · rw [maxwellian_zero_left, inv_zero, zero_smul, multivariateGaussianPDFReal_zero_covariance]
   · rw [maxwellian_eq_heatKernel, multivariateGaussianPDFReal_smul_one (inv_pos.2 hβ)]
 
-/-- Lebesgue measure with a Maxwellian density is the Gaussian law with mean `u` and covariance
-`β⁻¹ • 1`. -/
+/-- For `β > 0`, Lebesgue measure with a Maxwellian density is the Gaussian law with mean `u` and
+covariance `β⁻¹ • 1`. -/
 theorem withDensity_maxwellian {β : ℝ} (hβ : 0 < β) (u : EuclideanSpace ℝ ι) :
     volume.withDensity (fun v ↦ ENNReal.ofReal (maxwellian β u v)) =
       multivariateGaussian u (β⁻¹ • 1) := by
