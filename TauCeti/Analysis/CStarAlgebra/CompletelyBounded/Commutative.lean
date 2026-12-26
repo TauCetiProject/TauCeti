@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.CompletelyBounded.Basic
 import Mathlib.Analysis.CStarAlgebra.GelfandDuality
 import Mathlib.Algebra.Order.Star.Unitization
-import TauCeti.Analysis.CStarAlgebra.CompletelyBounded.Isometry
+import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 import Mathlib.Analysis.CStarAlgebra.Unitization
 
 /-!
@@ -91,8 +91,8 @@ private theorem norm_map_le_opNorm_mul_of_comm (u : A →L[ℂ] B) {κ : Type*} 
   let ι := Unitization.inrNonUnitalStarAlgHom ℂ B
   have hbound (a : A) : ‖((ι : B →ₗ[ℂ] Unitization ℂ B) ∘ₗ u) a‖ ≤ ‖u‖ * ‖a‖ := by
     simpa [ι, Unitization.norm_inr] using u.le_opNorm a
-  have hι := NonUnitalStarAlgHom.isCompleteIsometry ι Unitization.inr_injective
-  rw [← hι.norm_map (x.map (u : A →ₗ[ℂ] B)), CStarMatrix.map_map, ← LinearMap.coe_comp,
+  rw [← CStarMatrix.norm_map_of_injective ι Unitization.inr_injective (x.map (u : A →ₗ[ℂ] B)),
+    CStarMatrix.map_map, ← LinearMap.coe_ofClass (f := ι), ← LinearMap.coe_comp,
     ← LinearMap.mkContinuous_coe _ _ hbound]
   exact (norm_map_le_opNorm_mul_of_unital (LinearMap.mkContinuous _ _ hbound) x).trans (by
     gcongr

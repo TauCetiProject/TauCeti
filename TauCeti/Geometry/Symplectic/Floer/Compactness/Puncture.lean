@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 import TauCeti.Analysis.Hofer
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
@@ -40,7 +40,7 @@ first step of the removal of the puncture, the manifold counterpart of
 squares for its sup norm, and `|z - z₀|` is the sup distance.
 
 The proof has two steps, each local in the target through the closed-manifold estimates of
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`.
+`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`.
 
 * **Boundedness.** `|z - z₀| √ρ(z)` stays bounded near `z₀`. Otherwise Hofer's lemma
   (`TauCeti.hofer_of_continuousOn_closedBall`), applied to `√ρ` on the disc of radius
@@ -79,23 +79,16 @@ its values: near a puncture of finite energy the energy density blows up strictl
   rescaled map on the disc of radius `r / ε` and letting `ε → ∞` removes the term `r²`:
   `r² ρ(z₀) ≤ C ∫_{B_r(z₀)} ρ`, as long as the energy is below a threshold and the image of the
   disc is small, measured through an injective map `e : M → X`.
-* **Small energy, small density**
-  (`IsNondegenerate.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt`).
-  For every `η > 0` there is `δ > 0` such that a `J₀`-holomorphic map on the unit disc of energy
-  less than `δ` has energy density less than `η` at the centre. Otherwise there are maps `uₖ` with
-  energies tending to zero and densities at the centre bounded below. Along a subsequence the maps
-  converge off finitely many bubbling points by the compactness theorem in a closed manifold
-  (`IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset`). Every
-  bubbling point carries a fixed amount of energy, so there is none, and the energy densities are
-  bounded on the disc of radius `1 / 2`. The maps are then uniformly Lipschitz through `e`
-  (`IsNondegenerate.lipschitzOnWith_comp_of_floerEnergyDensity_le`), so a disc of a fixed small
-  radius has small image, and the mean-value inequality without constant term bounds the density
-  at the centre by a multiple of the energy, which tends to zero. Its rescaled form
-  (`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt`), for the
-  rescaled maps of `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_rescale_ball`,
-  says that on a disc `B_s(p)` of any radius, energy less than `δ` gives `s² ρ(p) < η`; so if the
-  energies over discs `B_{s a}(p a)` tend to zero along any filter, then so do the scaled
-  densities `(s a)² ρ(p a)`
+* **Small energy, small density, at every scale**
+  (`IsNondegenerate.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt`,
+  `IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt`). On a disc
+  `B_s(p)` of any radius, energy less than `δ` gives `s² ρ(p) < η`, uniformly over a compact
+  family of structures `J_q`, `C²` jointly in the parameter `q` and the point of `M`. The disc is
+  rescaled, as in `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_rescale_ball`, to a disc
+  of a fixed small radius, where the small-disc estimate in a closed manifold
+  (`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt`)
+  applies. So if the energies over discs `B_{s a}(p a)` tend to zero along any filter, then so do
+  the scaled densities `(s a)² ρ(p a)`
   (`IsNondegenerate.tendsto_sq_mul_floerEnergyDensity_of_tendsto_setIntegral`).
 * **Decay at a puncture** (`IsNondegenerate.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE`,
   `IsNondegenerate.tendsto_norm_sub_mul_norm_fderiv_comp_nhdsNE`). For a `J₀`-holomorphic map of
@@ -127,8 +120,8 @@ removal of the singularity at infinity of a bubble in
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Section 4.2
-  (Hofer's lemma), Section 4.3 (the mean-value inequality), Section 4.5 (removal of
-  singularities) and Section 4.6 (bubbling off finitely many points).
+  (Hofer's lemma), Section 4.3 (the mean-value inequality) and Section 4.5 (removal of
+  singularities).
 -/
 
 public section
@@ -216,15 +209,20 @@ private theorem IsNondegenerate.exists_pos_forall_le_setIntegral_floerEnergyDens
   have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
       ((univ ×ˢ U) ×ˢ (extChartAt I α).target) (U ×ˢ (extChartAt I α).target) :=
     fun q hq ↦ ⟨hq.1.2, hq.2⟩
+  have : T2Space M := .of_injective_continuous he_inj
+    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨σ, hσ, δ, hδ, κ, hκ, hdisc⟩ :=
     hω.exists_pos_forall_le_setIntegral_floerEnergyDensity_of_sqrt_le
-      (J := fun _ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (C := univ) he he_inj
+      (J := fun _ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (C := univ)
+      isCompact_univ (fun x _ ↦ he x) he_inj.injOn
       (isOpen_univ.prod hU) isCompact_univ hD (prod_mono subset_rfl hDU)
       (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hπ α))
       (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs α) (hπ α))
       (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt α) (hπ α))
-      (fun _ _ ↦ hJt) hc (fun _ _ ↦ hJc) (fun _ _ ↦ hBs) fun _ _ ↦ hBt
-  exact ⟨σ, hσ, δ, hδ, κ, hκ, fun u Ω T z₀ N ↦ hdisc (p := ()) (mem_univ _)⟩
+      (fun _ _ z hz x _ ↦ hJt z hz x) hc (fun _ _ z hz x _ ↦ hJc z hz x)
+      (fun _ _ z hz x _ ↦ hBs z hz x) fun _ _ z hz x _ ↦ hBt z hz x
+  exact ⟨σ, hσ, δ, hδ, κ, hκ, fun u Ω T z₀ N hΩ hΩD ↦
+    hdisc (p := ()) (mem_univ _) hΩ hΩD (mapsTo_univ _ _)⟩
 
 /-- Near a finite-energy puncture, `|z - z₀| √ρ(z)` is bounded. -/
 private theorem IsNondegenerate.exists_eventually_dist_mul_sqrt_floerEnergyDensity_le
@@ -352,15 +350,17 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_o
   have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
       ((univ ×ˢ U) ×ˢ (extChartAt I α).target) (U ×ˢ (extChartAt I α).target) :=
     fun q hq ↦ ⟨hq.1.2, hq.2⟩
+  have hec : Continuous e := continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt
+  have : T2Space M := .of_injective_continuous he_inj hec
   obtain ⟨l, hl, η, hη, C', hC', hmv⟩ :=
     hω.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_dist_lt
       (J := fun _ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (C := univ)
-      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
+      isCompact_univ hec.continuousOn he_inj.injOn
       (isOpen_univ.prod hU) isCompact_univ hD (prod_mono subset_rfl hDU)
       (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hπ α))
       (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs α) (hπ α))
       (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt α) (hπ α))
-      fun _ _ ↦ hJt
+      fun _ _ z hz x _ ↦ hJt z hz x
   -- The ratio `θ` makes the Lipschitz constant `2 (A / (d √c) + B₀)` times `θ d` less than `l`.
   set B₀ := max B 0
   have hB₀ : 0 ≤ B₀ := le_max_right _ _
@@ -392,7 +392,7 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_o
     refine (hLip.dist_le_mul y hy z (mem_closedBall_self hr0.le)).trans_lt ?_
     rw [Real.coe_toNNReal _ (by positivity)]
     exact (mul_le_mul_of_nonneg_left (mem_closedBall.1 hy) (by positivity)).trans_lt hLr
-  exact hmv (p := ()) (mem_univ _) hΩ hr0.le hrΩ (hrΩ.trans hΩD) hu
+  exact hmv (p := ()) (mem_univ _) hΩ hr0.le hrΩ (hrΩ.trans hΩD) (mapsTo_univ _ _) hu
     (fun y hy ↦ hfl y (hrΩ (ball_subset_closedBall hy))) hdist
     (hint.mono_set (ball_subset_closedBall.trans hrΩ)) hsm
 
@@ -580,17 +580,18 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIn
   have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
       (univ ×ˢ (extChartAt I α).target) (univ ×ˢ (extChartAt I α).target) :=
     fun _ hq ↦ ⟨mem_univ _, hq.2⟩
+  have : T2Space M := .of_injective_continuous he_inj he
   obtain ⟨l, hl, δ, hδ, C, hC, hmv⟩ := hω.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_dist_lt
     (P := Unit) (J := fun _ _ ↦ J₀.almostComplexStructureAt) (Ks := fun _ _ _ ↦ 0)
-    (Kt := fun _ _ _ ↦ 0) he he_inj (W := univ) (C := univ) (D := closedBall 0 1) isOpen_univ
-    isCompact_univ (isCompact_closedBall _ _) (subset_univ _)
+    (Kt := fun _ _ _ ↦ 0) isCompact_univ he.continuousOn he_inj.injOn (W := univ) (C := univ)
+    (D := closedBall 0 1) isOpen_univ isCompact_univ (isCompact_closedBall _ _) (subset_univ _)
     (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const
       (Floer.contDiffOn_almostComplexInChartAt_const J₀ α) (hπ α))
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const
       (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (hπ α))
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const
       (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (hπ α))
-    (fun _ _ _ _ x ↦ hJ₀ x)
+    (fun _ _ _ _ x _ ↦ hJ₀ x)
   refine ⟨l, hl, δ, hδ, C, hC, fun u Ω z₀ r hΩ hr hrΩ hu hhol hdist hint hE ↦ ?_⟩
   set ρ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u
   rcases hr.eq_or_lt with rfl | hr
@@ -613,7 +614,7 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIn
       (Ω := (fun w ↦ z₀ + ε • w) ⁻¹' Ω) (z₀ := 0) (r := ρ') (mem_univ _)
       (hΩ.preimage (continuous_const.add (continuous_const_smul _))) hρ'.1.le
       (fun w hw ↦ hrΩ (add_smul_mem_closedBall hε.le hw))
-      (closedBall_subset_closedBall hρ'.2) (hu.comp_add_smul z₀ ε)
+      (closedBall_subset_closedBall hρ'.2) (mapsTo_univ _ _) (hu.comp_add_smul z₀ ε)
       (fun w hw ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff hε.ne').2
         (hhol _ (add_smul_mem_ball hε hw)))
       (fun w hw ↦ by simpa using hdist _ (add_smul_mem_closedBall hε.le hw))
@@ -626,159 +627,91 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIn
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The case of `IsNondegenerate.tendsto_floerEnergyDensity_of_tendsto_setIntegral` where the
-energy densities are uniformly bounded on `closedBall 0 (1 / 2)`. The maps are then uniformly
-Lipschitz there through `e`, so on the closed ball of a small fixed radius `r` their images are
-within the constant `l` of the mean-value inequality, and that inequality bounds `r² ρₖ(0)` by a
-constant times the energy. -/
-private theorem IsNondegenerate.tendsto_floerEnergyDensity_of_tendsto_setIntegral_of_le
-    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
-    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
-    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (ball 0 1))
-    (hhol : ∀ k, ∀ y ∈ ball (0 : ℝ × ℝ) 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (u k y))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k) y).toLinearMap)
-    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k)) (ball 0 1))
-    (hE : Tendsto (fun k ↦ ∫ y in ball (0 : ℝ × ℝ) 1,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k) y) atTop (𝓝 0))
-    {A : ℝ} (hA : ∀ k, ∀ y ∈ closedBall (0 : ℝ × ℝ) (1 / 2),
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k) y ≤ A) :
-    Tendsto (fun k ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k) 0) atTop (𝓝 0) := by
-  set ρ : ℕ → ℝ × ℝ → ℝ := fun k ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k)
-  obtain ⟨l, hl, δ, hδ, C, hC, hmv⟩ :=
-    hω.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIntegral J₀ hJ₀
-      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
-  -- The Lipschitz constant `2 (√(A / c) + B)` of `lipschitzOnWith_comp_of_floerEnergyDensity_le`,
-  -- with `B = 0` since the pushforwards of the Hamiltonian vector fields vanish.
-  set L := 2 * (√(A / c) + 0)
-  have hL : 0 ≤ L := by positivity
-  have hlip (k : ℕ) : LipschitzOnWith L.toNNReal (e ∘ u k) (closedBall 0 (1 / 2)) := by
-    have hsub : closedBall (0 : ℝ × ℝ) (1 / 2) ⊆ ball 0 1 := closedBall_subset_ball (by norm_num)
-    exact hω.lipschitzOnWith_comp_of_floerEnergyDensity_le (convex_closedBall _ _)
-      (fun z ↦ J₀.almostComplexStructureAt (u k z)) hc (fun _ _ ↦ he _)
-      (fun z hz ↦ ((hu k).mdifferentiableOn (by norm_num)).mdifferentiableAt
-        (isOpen_ball.mem_nhds (hsub hz))) (fun _ _ ↦ hJc _)
-      (fun _ _ ↦ norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e _)
-      (fun _ _ ↦ norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e _)
-      (fun z hz ↦ hhol k z (hsub hz)) (fun z hz ↦ hA k z hz)
-  set r := min (1 / 2) (l / (2 * (L + 1)))
-  have hr : 0 < r := lt_min (by norm_num) (by positivity)
-  have hr1 : r < 1 := (min_le_left _ _).trans_lt (by norm_num)
-  have hdist (k : ℕ) : ∀ y ∈ closedBall (0 : ℝ × ℝ) r, dist (e (u k y)) (e (u k 0)) < l := by
-    intro y hy
-    calc dist (e (u k y)) (e (u k 0))
-        ≤ L.toNNReal * dist y 0 :=
-          (hlip k).dist_le_mul y (closedBall_subset_closedBall (min_le_left _ _) hy) 0 (by simp)
-      _ ≤ L * (l / (2 * (L + 1))) := by
-          rw [Real.coe_toNNReal _ hL]
-          exact mul_le_mul_of_nonneg_left ((mem_closedBall.1 hy).trans (min_le_right _ _)) hL
-      _ < l := by
-          rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-          nlinarith
-  have hbound : ∀ᶠ k in atTop, ρ k 0 ≤ C / r ^ 2 * ∫ y in ball 0 1, ρ k y := by
-    filter_upwards [hE.eventually (gt_mem_nhds hδ)] with k hk
-    have hsub : ball (0 : ℝ × ℝ) r ⊆ ball 0 1 := ball_subset_ball hr1.le
-    have hmono := hω.setIntegral_floerEnergyDensity_mono_set hsub (hint k)
-      (fun _ _ ↦ hJ₀ _) (hhol k)
-    have h := hmv isOpen_ball hr.le (closedBall_subset_ball hr1) (hu k)
-      (fun y hy ↦ hhol k y (hsub hy)) (hdist k) ((hint k).mono_set hsub)
-      (hmono.trans_lt hk)
-    rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm]
-    exact h.trans (mul_le_mul_of_nonneg_left hmono hC)
-  refine squeeze_zero' (Eventually.of_forall fun k ↦ floerEnergyDensity_nonneg hω (hJ₀ _)
-    (hhol k 0 (mem_ball_self one_pos))) hbound ?_
-  simpa only [mul_zero] using hE.const_mul (C / r ^ 2)
-
-/-- The sequential form of
-`IsNondegenerate.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt`: if `J₀`-holomorphic
-maps `uₖ` on the unit ball have energies tending to `0`, their energy densities at the centre tend
-to `0`. -/
-private theorem IsNondegenerate.tendsto_floerEnergyDensity_of_tendsto_setIntegral
-    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
-    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
-    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (ball 0 1))
-    (hhol : ∀ k, ∀ y ∈ ball (0 : ℝ × ℝ) 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (u k y))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k) y).toLinearMap)
-    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k)) (ball 0 1))
-    (hE : Tendsto (fun k ↦ ∫ y in ball (0 : ℝ × ℝ) 1,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k) y) atTop (𝓝 0)) :
-    Tendsto (fun k ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k) 0) atTop (𝓝 0) := by
-  -- The compactness theorem on the closed unit ball.
-  obtain ⟨δ₀, hδ₀, hconv⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset
-    (Ks := fun _ _ ↦ 0) (Kt := fun _ _ ↦ 0) (J := fun _ ↦ J₀.almostComplexStructureAt) he he_inj
-    isOpen_univ (isCompact_closedBall (0 : ℝ × ℝ) 1) (subset_univ _)
-    (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_const J₀ α)
-    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
-    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (fun _ _ x ↦ hJ₀ x) hc
-    (fun _ _ ↦ hJc)
-    (fun _ _ ↦ norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e)
-    (fun _ _ ↦ norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e)
-  obtain ⟨E₀, hE₀⟩ := hE.bddAbove_range
-  refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
-  obtain ⟨φ, hφ, Z, -, -, hZ, hbd, -⟩ := hconv isOpen_ball ball_subset_closedBall
-    (fun k ↦ hu (ns k)) (fun k ↦ hhol (ns k)) (fun k ↦ hint (ns k))
-    (fun k ↦ hE₀ ⟨ns k, rfl⟩)
-  have hEφ : Tendsto (fun n ↦ ∫ y in ball (0 : ℝ × ℝ) 1,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u (ns (φ n))) y) atTop (𝓝 0) :=
-    hE.comp (hns.comp hφ.tendsto_atTop)
-  -- Energy at least `δ₀` concentrates at every bubbling point, while the energies tend to `0`.
-  have hZe : Z = ∅ := by
-    refine Finset.eq_empty_of_forall_notMem fun z hz ↦ ?_
-    obtain ⟨n, hn₁, hn₂⟩ := ((hZ z hz 1 one_pos).and (hEφ.eventually (gt_mem_nhds hδ₀))).exists
-    exact hn₂.not_ge (hn₁.trans (hω.setIntegral_floerEnergyDensity_mono_set inter_subset_right
-      (hint (ns (φ n))) (fun _ _ ↦ hJ₀ _) (hhol (ns (φ n)))))
-  -- So the energy densities are bounded on `closedBall 0 (1 / 2)`.
-  obtain ⟨A, hA⟩ := hbd (closedBall 0 (1 / 2)) (isCompact_closedBall _ _) (by
-    rw [hZe, Finset.coe_empty, sdiff_empty]
-    exact closedBall_subset_ball (by norm_num))
-  exact ⟨φ, hω.tendsto_floerEnergyDensity_of_tendsto_setIntegral_of_le J₀ hJ₀ he he_inj hc hJc
-    (fun k ↦ hu (ns (φ k))) (fun k ↦ hhol (ns (φ k))) (fun k ↦ hint (ns (φ k))) hEφ hA⟩
-
-/-- **Small energy, small energy density.** Let `ω` be a nondegenerate two-form on a compact
-boundaryless manifold `M` taming a smooth almost complex structure `J₀`, and let `e : M → F` be an
-injective differentiable map into a normed space, such as the Whitney embedding, with `J₀`
-uniformly tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, J₀ v)` with `c > 0`. For every `η > 0`
-there is `δ > 0` with the following property. Let `u` be `C³` on the unit ball `B_1(0)` of
-`ℝ × ℝ`, `J₀`-holomorphic there, with integrable energy density `ρ`. If the energy `∫_{B_1(0)} ρ`
-is less than `δ`, then `ρ(0) < η`. No condition is put on where the map takes its values. -/
-theorem IsNondegenerate.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt
-    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
-    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
+/-- **Small energy, small energy density, at every scale, uniformly over a compact family.** Let
+`ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, and let `J p` be smooth
+almost complex structures, `C²` jointly in the point of `M` and a parameter `p` in an open subset
+`U` of a finite-dimensional space, tamed by `ω` for `p` in a compact set `C ⊆ U`. Let `e : M → F`
+be an injective differentiable map into a normed space, such as the Whitney embedding, with the
+structures uniformly tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, J_p v)` with `c > 0`, for
+`p ∈ C`. For every `η > 0` there is `δ > 0` with the following property. Let `p ∈ C`, and let `u`
+be `C³` and `J p`-holomorphic on a ball `B_s(z)` of `ℝ × ℝ`, `s > 0`, with integrable energy
+density `ρ`. If the energy `∫_{B_s(z)} ρ` is less than `δ`, then `s² ρ(z) < η`. The threshold does
+not depend on the radius: the disc `B_s(z)` is rescaled to a disc of a fixed small radius, where
+`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt`
+applies. -/
+theorem IsNondegenerate.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    (hω : ω.IsNondegenerate) {J : P → SmoothAlmostComplexStructure I M} {U C : Set P}
+    (hU : IsOpen U) (hC : IsCompact C) (hCU : C ⊆ U)
+    (hJ : ∀ α : M, ContDiffOn ℝ 2 (fun q : P × E ↦ (J q.1).inChart α q.2)
+      (U ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ C, ∀ x, (hω.symplecticFormAt x).Tames ((J p).almostComplexStructureAt x))
+    {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ}
+    (hc : 0 < c) (hJc : ∀ p ∈ C, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v ((J p).almostComplexStructureAt x v))
     {η : ℝ} (hη : 0 < η) :
-    ∃ δ > 0, ∀ ⦃u : ℝ × ℝ → M⦄, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball 0 1) →
-      (∀ y ∈ ball (0 : ℝ × ℝ) 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (J₀.almostComplexStructureAt (u y))
+    ∃ δ > 0, ∀ ⦃p : P⦄, p ∈ C → ∀ ⦃u : ℝ × ℝ → M⦄ ⦃z : ℝ × ℝ⦄ ⦃s : ℝ⦄, 0 < s →
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z s) →
+      (∀ y ∈ ball z s, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((J p).almostComplexStructureAt (u y))
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y).toLinearMap) →
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball 0 1) →
-      ∫ y in ball (0 : ℝ × ℝ) 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y < δ →
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u 0 < η := by
-  -- Otherwise there are maps `uₖ` of energy less than `1 / (k + 1)` with `ρₖ(0) ≥ η`.
-  by_contra! h
-  choose u hu hhol hint hE hρ using fun k : ℕ ↦ h (1 / (k + 1)) Nat.one_div_pos_of_nat
-  have hlim := hω.tendsto_floerEnergyDensity_of_tendsto_setIntegral J₀ hJ₀ he he_inj hc hJc hu
-    hhol hint (squeeze_zero (fun k ↦ setIntegral_nonneg measurableSet_ball fun y hy ↦
-      floerEnergyDensity_nonneg hω (hJ₀ _) (hhol k y hy)) (fun k ↦ (hE k).le)
-      tendsto_one_div_add_atTop_nhds_zero_nat)
-  obtain ⟨k, hk⟩ := (hlim.eventually (gt_mem_nhds hη)).exists
-  exact (hρ k).not_gt hk
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball z s) →
+      ∫ y in ball z s, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y < δ →
+      s ^ 2 * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z < η := by
+  have : T2Space M := .of_injective_continuous he_inj
+    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
+  obtain ⟨δ, hδ, h⟩ := hω.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt
+    (J := fun p (_ : ℝ × ℝ) ↦ (J p).almostComplexStructureAt) (Ks := fun _ _ _ ↦ 0)
+    (Kt := fun _ _ _ ↦ 0) (W := U ×ˢ univ) (C := C) (D := closedBall 0 1) (B := 0)
+    isCompact_univ (fun x _ ↦ he x) he_inj.injOn (hU.prod isOpen_univ) hC
+    (isCompact_closedBall _ _) (prod_mono hCU (subset_univ _))
+    (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_comp (f := Prod.fst)
+      ((hJ α).congr fun q _ ↦ Floer.almostComplexInChartAt_almostComplexStructureAt J α q)
+      contDiff_fst fun _ hq ↦ ⟨hq.1.1, hq.2⟩)
+    (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
+    (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
+    (fun p hp _ _ x _ ↦ hJt p hp x) hc (fun p hp _ _ x _ ↦ hJc p hp x)
+    (fun _ _ _ _ x _ ↦ ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x)
+    (fun _ _ _ _ x _ ↦ ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x)
+    (by positivity : 0 < η / 4)
+  -- The rescaled map `w ↦ u(z + (s / t) • w)` on the disc of a fixed small radius `t`, whose
+  -- half carries the energy of `B_{s/2}(z)`.
+  set t := min 1 δ
+  have ht : 0 < t := lt_min one_pos hδ
+  have ht1 : t ≤ 1 := min_le_left _ _
+  have htδ : t ≤ δ := min_le_right _ _
+  refine ⟨δ / 2, by positivity, fun p hp u z s hs hu hhol hint hE ↦ ?_⟩
+  have hst : 0 < s / t := by positivity
+  have hmem {w : ℝ × ℝ} (hw : w ∈ ball (0 : ℝ × ℝ) t) : z + (s / t) • w ∈ ball z s := by
+    simpa only [div_mul_cancel₀ _ ht.ne'] using add_smul_mem_ball (c := z) hst hw
+  have hEv := ω.setIntegral_floerEnergyDensity_rescale_ball (c := z) (u := u)
+    (Ks := fun _ _ ↦ 0) (Kt := fun _ _ ↦ 0) hst 0 (t / 2)
+  have hhalf : s / t * (t / 2) = s / 2 := by field_simp
+  simp only [mul_zero, smul_zero, add_zero, hhalf] at hEv
+  have hle : ∫ y in ball z (s / 2), ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y ≤
+      ∫ y in ball z s, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y :=
+    hω.setIntegral_floerEnergyDensity_mono_set (ball_subset_ball (by linarith)) hint
+      (fun _ _ ↦ hJt p hp _) hhol
+  have h1 := h (u := fun w ↦ u (z + (s / t) • w)) (Ω := ball 0 t) (z₀ := 0) (s := t / 2) hp
+    isOpen_ball (ball_subset_closedBall.trans (closedBall_subset_closedBall ht1))
+    (mapsTo_univ _ _) ((hu.comp_add_smul z (s / t)).mono fun w hw ↦ hmem hw)
+    (fun w hw ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff hst.ne').2
+      (hhol _ (hmem hw))) (by positivity) (closedBall_subset_ball (by linarith))
+    (by rw [hEv]; nlinarith)
+  rw [floerEnergyDensity_zero_rescale, smul_zero, add_zero, ← mul_assoc, ← mul_pow,
+    mul_comm (t / 2), hhalf] at h1
+  nlinarith
 
-/-- **Small energy, small energy density, at every scale.** Under the hypotheses of
-`IsNondegenerate.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt`, for every `η > 0`
-there is `δ > 0` with the following property. Let `u` be `C³` and `J₀`-holomorphic on a ball
+/-- **Small energy, small energy density, at every scale.** Let `ω` be a nondegenerate two-form on
+a compact boundaryless manifold `M` taming a smooth almost complex structure `J₀`, and let
+`e : M → F` be an injective differentiable map into a normed space, such as the Whitney embedding,
+with `J₀` uniformly tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, J₀ v)` with `c > 0`. For every
+`η > 0` there is `δ > 0` with the following property. Let `u` be `C³` and `J₀`-holomorphic on a ball
 `B_s(p)` of `ℝ × ℝ`, `s > 0`, with integrable energy density `ρ`. If the energy `∫_{B_s(p)} ρ` is
-less than `δ`, then the scaled energy density `s² ρ(p)` at the centre is less than `η`. This is
-the unit-ball statement for the rescaled map `w ↦ u(p + s • w)`; the threshold does not depend on
-the radius. -/
+less than `δ`, then the scaled energy density `s² ρ(p)` at the centre is less than `η`; the
+threshold does not depend on the radius, and no condition is put on where the map takes its values.
+This is the case of a constant family of
+`IsNondegenerate.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt`. -/
 theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
@@ -794,30 +727,19 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setInt
       IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball p s) →
       ∫ y in ball p s, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y < δ →
       s ^ 2 * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u p < η := by
-  obtain ⟨δ, hδ, hsmall⟩ :=
-    hω.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt J₀ hJ₀ he he_inj hc hJc hη
-  refine ⟨δ, hδ, fun u p s hs hu hhol hint hE ↦ ?_⟩
-  have hball : ball p (s * 1) = ball p s := by rw [mul_one]
-  -- The rescaled map `w ↦ u(p + s • w)` on the unit ball.
-  have hmem {w : ℝ × ℝ} (hw : w ∈ ball (0 : ℝ × ℝ) 1) : p + s • w ∈ ball p s :=
-    hball ▸ add_smul_mem_ball hs hw
-  have hintv := ω.integrableOn_floerEnergyDensity_rescale (s := ball 0 1) (c := p) (ε := s)
-    (hint.mono_set (image_subset_iff.2 fun _ hw ↦ hmem hw))
-  have hEv := ω.setIntegral_floerEnergyDensity_rescale_ball (c := p) (u := u)
-    (Ks := fun _ _ ↦ 0) (Kt := fun _ _ ↦ 0) hs 0 1
-  simp only [mul_zero, smul_zero, add_zero, mul_one] at hintv hEv
-  have h := hsmall ((hu.comp_add_smul p s).mono fun w hw ↦ hmem hw)
-    (fun w hw ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff hs.ne').2
-      (hhol _ (hmem hw))) hintv (hEv.trans_lt hE)
-  rwa [floerEnergyDensity_zero_rescale, smul_zero, add_zero] at h
+  obtain ⟨δ, hδ, h⟩ :=
+    hω.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt (P := ℝ)
+      (J := fun _ ↦ J₀) (C := {0}) isOpen_univ isCompact_singleton (subset_univ _)
+      (fun α ↦ ((J₀.contDiffOn_inChart α).of_le (by simp)).comp contDiff_snd.contDiffOn
+        fun _ h ↦ h.2) (fun _ _ ↦ hJ₀) he he_inj hc (fun _ _ ↦ hJc) hη
+  exact ⟨δ, hδ, fun u p s hs ↦ h rfl hs⟩
 
 /-- **Small energy, small energy density, along a filter.** Under the hypotheses of
-`IsNondegenerate.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt`, let `u` be `C³` on a
-set `U ⊆ ℝ × ℝ` and `J₀`-holomorphic there, with energy density `ρ`. Let `B_{s a}(p a)` be
-discs, indexed by `a` along a filter `l`, that eventually have positive radius, lie in `U` and
-carry integrable `ρ`. If the energies `∫_{B_{s a}(p a)} ρ` tend to `0` along `l`, then so do the
-scaled energy densities `(s a)² ρ(p a)` at the centres
-(`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt`). -/
+`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt` on `ω`, `J₀` and
+`e`, let `u` be `C³` on a set `U ⊆ ℝ × ℝ` and `J₀`-holomorphic there, with energy density `ρ`. Let
+`B_{s a}(p a)` be discs, indexed by `a` along a filter `l`, that eventually have positive radius,
+lie in `U` and carry integrable `ρ`. If the energies `∫_{B_{s a}(p a)} ρ` tend to `0` along `l`,
+then so do the scaled energy densities `(s a)² ρ(p a)` at the centres. -/
 theorem IsNondegenerate.tendsto_sq_mul_floerEnergyDensity_of_tendsto_setIntegral
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}

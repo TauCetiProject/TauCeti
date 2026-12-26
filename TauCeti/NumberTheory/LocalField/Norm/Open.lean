@@ -91,12 +91,7 @@ private theorem normGroup_mem_nhds_one : (normGroup K L : Set Kˣ) ∈ nhds (1 :
   refine mem_of_superset hpreimage fun y hy ↦ ?_
   rw [Set.mem_preimage, Set.mem_range] at hy
   obtain ⟨t, ht⟩ := hy
-  have hne : 1 + t • x ≠ 0 := by
-    intro h
-    have hy0 : (y : K) = 0 := by rw [← ht, hPeval, h, Algebra.norm_zero]
-    exact y.ne_zero hy0
-  refine mem_normGroup_iff.2 ⟨Units.mk0 (1 + t • x) hne, ?_⟩
-  rw [Units.val_mk0, ← hPeval, ht]
+  exact mem_normGroup_of_norm_eq (x := 1 + t • x) (by rw [← hPeval, ht])
 
 /-- **Norm groups of finite separable local-field extensions are open.** -/
 theorem isOpen_normGroup : IsOpen (normGroup K L : Set Kˣ) :=
@@ -149,8 +144,7 @@ theorem finiteIndex_normGroup : (normGroup K L).FiniteIndex := by
   rw [MonoidHom.coe_ofClass, unitsEquivIntProd_symm_apply, ← hk]
   apply mul_mem
   · -- `ϖ ^ n` is the norm of `ϖ ∈ Lˣ`, so the norm group contains all integer powers of it.
-    have hϖn : ϖ ^ n ∈ normGroup K L :=
-      mem_normGroup_iff.2 ⟨Units.map (algebraMap K L : K →* L) ϖ, by simp [n]⟩
+    have hϖn : ϖ ^ n ∈ normGroup K L := pow_finrank_mem_normGroup L ϖ
     simpa [← zpow_natCast, ← zpow_mul, mul_comm] using zpow_mem hϖn k.toAdd
   · exact hm hu
 

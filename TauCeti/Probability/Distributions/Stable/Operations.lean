@@ -110,6 +110,11 @@ theorem stableMeasure_map_neg (α β : ℝ) (s : ℝ≥0) (m : ℝ) :
   rw [hneg, stableMeasure_map_affine (Or.inl (by norm_num))]
   simp [Real.sign_neg]
 
+/-- The stable laws of skewness and location zero are symmetric. -/
+instance isNegInvariant_stableMeasure_zero_skew_zero_location (α : ℝ) (s : ℝ≥0) :
+    (stableMeasure α 0 s 0).IsNegInvariant where
+  neg_eq_self := by simp [Measure.neg_def]
+
 /-- Affine transport of a stable random variable. For `b ≠ 0` no validity hypothesis is
 needed; for valid parameters this includes constant maps. -/
 theorem hasLaw_affine_stableMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}

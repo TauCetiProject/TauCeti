@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Poisson.Mecke
+public import TauCeti.Probability.PointProcess.Poisson.Covariance
 public import TauCeti.Probability.RandomMeasure.ShotNoise.Field
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 
@@ -73,7 +73,7 @@ theorem lintegral_shotNoiseField_mul (hΦ : IsPoissonRandomMeasure P Φ ζ)
   simp only [shotNoiseField_def]
   rw [hΦ.lintegral_lintegral_mul_lintegral
     (by fun_prop : Measurable fun p : S × ℝ≥0 ↦ (p.2 : ℝ≥0∞) * k p.1 x).aemeasurable
-    (by fun_prop : Measurable fun p : S × ℝ≥0 ↦ (p.2 : ℝ≥0∞) * k p.1 y).aemeasurable]
+    (by fun_prop : Measurable fun p : S × ℝ≥0 ↦ (p.2 : ℝ≥0∞) * k p.1 y).aemeasurable, add_comm]
   congr 1
   exact lintegral_congr fun p ↦ by ring
 

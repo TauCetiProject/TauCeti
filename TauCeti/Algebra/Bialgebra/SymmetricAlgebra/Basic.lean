@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Bialgebra.SymmetricAlgebra
 
@@ -19,6 +20,8 @@ of two `R`-algebra maps out of `SymmetricAlgebra R M` adds their values on gener
 
 * `SymmetricAlgebra.convMul_apply_ι`: convolution of algebra maps evaluates on generators by
   adding their values.
+* `SymmetricAlgebra.counit_aeval_ι`: the counit of a polynomial in a generator is its constant
+  coefficient.
 
 ## References
 
@@ -30,6 +33,15 @@ bialgebra is `Mathlib.RingTheory.Bialgebra.Convolution`.
 public section
 
 namespace SymmetricAlgebra
+
+/-- The counit sends a polynomial in a generator to its constant coefficient. -/
+@[simp]
+theorem counit_aeval_ι {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] (x : M)
+    (p : Polynomial R) :
+    Coalgebra.counit (R := R) (Polynomial.aeval (ι R M x) p) = p.coeff 0 := by
+  rw [← Bialgebra.counitAlgHom_apply R, ← Polynomial.aeval_algHom_apply,
+    Bialgebra.counitAlgHom_apply, counit_ι, ← Polynomial.coeff_zero_eq_aeval_zero',
+    Algebra.algebraMap_self_apply]
 
 /-- The convolution product of two points of a symmetric algebra is, on each generator, the sum
 of their values: `(F * G)(ι x) = F(ι x) + G(ι x)`. -/
