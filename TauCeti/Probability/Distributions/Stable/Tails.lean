@@ -48,6 +48,11 @@ def stableTailConstant (α : ℝ) : ℝ :=
 theorem stableTailConstant_def (α : ℝ) :
     stableTailConstant α = Gamma α * sin (π * α / 2) / π := (rfl)
 
+/-- At the Gaussian shape the stable tail constant vanishes. -/
+@[simp]
+theorem stableTailConstant_two : stableTailConstant 2 = 0 := by
+  simp [stableTailConstant_def]
+
 /-- The stable tail constant is positive throughout the non-Gaussian shape range. -/
 theorem stableTailConstant_pos (hα : α ∈ Ioo 0 2) : 0 < stableTailConstant α := by
   rw [stableTailConstant]
