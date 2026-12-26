@@ -17,9 +17,9 @@ import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 
 Let `K` be a closed subgroup of a finite-dimensional real Lie group. Suppose that `s`
 normalizes `K` and that conjugation by `s` contracts every element of `K` to the identity.
-Then `Subgroup.coe_eq_image_lieExp_of_le_contractingSubgroup` identifies `K` with the
+Then `TauCeti.Lie.coe_eq_image_lieExp_of_le_contractingSubgroup` identifies `K` with the
 exponential image of its Lie algebra. Thus `K` is connected
-(`Subgroup.connectedSpace_of_le_contractingSubgroup`). For algebra units,
+(`TauCeti.Lie.connectedSpace_of_le_contractingSubgroup`). For algebra units,
 `Subgroup.coe_eq_image_expUnit_of_le_contractingSubgroup` gives the same formula in the
 ambient algebra.
 
@@ -37,14 +37,16 @@ open ContinuousMulEquiv (contractingSubgroup mem_contractingSubgroup)
 open Set Filter TauCeti TauCeti.Lie TauCeti.ContinuousAut
 open scoped Topology ContDiff Manifold
 
-namespace Subgroup
+namespace TauCeti.Lie
+
+open Subgroup
 
 section LieGroup
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [IsTopologicalGroup G]
-  [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] {s : G} {K : Subgroup G}
+  [FiniteDimensional ℝ E] [LieGroup I ∞ G] {s : G} {K : Subgroup G}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
@@ -52,8 +54,11 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 /-- A closed subgroup normalized by `s` and contained in the contraction group of conjugation
 by `s` is the exponential image of its Lie algebra. -/
 theorem coe_eq_image_lieExp_of_le_contractingSubgroup (hc : IsClosed (K : Set G))
-    (hn : s ∈ Subgroup.normalizer (K : Set G)) (h : K ≤ contractingSubgroup (conj s)) :
+    (hn : s ∈ Subgroup.normalizer (K : Set G))
+    (h : K ≤ contractingSubgroup (TauCeti.ContinuousAut.conj s)) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     (K : Set G) = lieExp (I := I) '' (lieSubalgebraOfSubgroup (I := I) K : Set _) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
   ext g
   constructor
   · intro hg
@@ -78,7 +83,8 @@ theorem coe_eq_image_lieExp_of_le_contractingSubgroup (hc : IsClosed (K : Set G)
 by `s` is connected. -/
 theorem connectedSpace_of_le_contractingSubgroup (I : ModelWithCorners ℝ E H) [LieGroup I ∞ G]
     (hc : IsClosed (K : Set G)) (hn : s ∈ Subgroup.normalizer (K : Set G))
-    (h : K ≤ contractingSubgroup (conj s)) : ConnectedSpace K := by
+    (h : K ≤ contractingSubgroup (TauCeti.ContinuousAut.conj s)) : ConnectedSpace K := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
   apply isConnected_iff_connectedSpace.mp
   rw [coe_eq_image_lieExp_of_le_contractingSubgroup (I := I) hc hn h]
   let L := lieSubalgebraOfSubgroup (I := I) K
@@ -86,6 +92,10 @@ theorem connectedSpace_of_le_contractingSubgroup (I : ModelWithCorners ℝ E H) 
     contMDiff_lieExp.continuous.continuousOn
 
 end LieGroup
+
+end TauCeti.Lie
+
+namespace Subgroup
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 attribute [local instance 100] LieRing.ofAssociativeRing

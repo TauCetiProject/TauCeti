@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Map
+public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.RiemannSurface
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
+public import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.PrincipalLevel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
-import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Checks for the adelic quotients for `GL₂` over `ℚ`
@@ -22,13 +23,14 @@ These are checks of the decomposition of the level space `X_U = GL₂(ℚ)^+\(�
 * For `U = K(N)`, `X_U` is a disjoint union of copies of `Γ(N)\ℍ`, indexed by the components.
 * For `U = K(3)` there are two components.
 * The change-of-level map `X_{K(3)} → X_{K₁(3)}` is not injective, since `X_{K₁(3)}` is connected.
+* The change-of-level map `X_{K(3)} → X_{K₁(3)}` is holomorphic.
 -/
 
 public section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix MulAction
 open TauCeti.AdelicExamples.GL2
-open scoped MatrixGroups UpperHalfPlane
+open scoped Manifold MatrixGroups UpperHalfPlane
 
 namespace TauCeti.Examples.AdelicLevelSpace
 
@@ -90,5 +92,17 @@ theorem not_injective_levelMap_principalLevel_three :
     ⟨⟨c, Quotient.mk _ UpperHalfPlane.I⟩, trivial, _, rfl⟩
     (Set.mem_univ ⟨d, Quotient.mk _ UpperHalfPlane.I⟩)
   exact hcd (congrArg Sigma.fst hx)
+
+/-- The change-of-level map `X_{K(3)} → X_{K₁(3)}` is holomorphic for the complex structures of the
+level spaces. -/
+theorem mdifferentiable_levelMap_principalLevel_three :
+    letI := levelSpaceChartedSpace (isCompact_principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)}))
+      (isOpen_principalLevel ℚ (Fin 2) (Ideal.span_singleton_natCast_ne_bot three_ne_zero))
+    letI := levelSpaceChartedSpace (isCompact_level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))
+      (isOpen_level1 ℚ (Ideal.span_singleton_natCast_ne_bot three_ne_zero))
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ)
+      (levelMap (principalLevel_le_level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))) :=
+  mdifferentiable_levelMap (isCompact_level1 ℚ _)
+    (isOpen_principalLevel ℚ (Fin 2) (Ideal.span_singleton_natCast_ne_bot three_ne_zero)) _
 
 end TauCeti.Examples.AdelicLevelSpace

@@ -19,6 +19,7 @@ import TauCeti.AlgebraicGeometry.Hilbert.RelativeDivisor
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Geometry of the Hilbert schemes of smooth proper curves
@@ -143,6 +144,17 @@ theorem isProper_reprX_hilbertFunctor_of_isProper
   exact isProper_of_representableBy_hilbertFunctor g d
     (fun n _ ↦ isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper g n)
     (Functor.representableBy _)
+
+/-- The chosen degree-`d` Hilbert representative of a smooth proper curve over a field is a
+Noetherian scheme. -/
+theorem isNoetherian_reprX_hilbertFunctor_of_isProper
+    {k : Type u} [Field k] {C : Scheme.{u}} (g : C ⟶ Spec (.of k))
+    [IsProper g] [SmoothOfRelativeDimension 1 g] (d : ℕ) :
+    letI := isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper g d
+    IsNoetherian (hilbertFunctor g d).reprX.left := by
+  let := isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper g d
+  have := isProper_reprX_hilbertFunctor_of_isProper g d
+  exact isNoetherian_of_finiteType (hilbertFunctor g d).reprX.hom
 
 /-- The chosen degree-`d` Hilbert representative of a nonempty smooth proper curve over a field
 has dimension `d`. -/

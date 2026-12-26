@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Distribution.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.Product
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 import TauCeti.Algebra.Coalgebra.Convolution
@@ -37,6 +38,13 @@ Cocommutativity of `Dist(G)` comes from the commutativity of `A`.
 The push-forward of distributions along a morphism of monoid schemes is a morphism of bialgebras
 (`BialgHom.distributionAlgebraBialgHom`).
 
+The bialgebra of distributions commutes with every scalar extension `R → S`: scalar extension of
+distributions is an equivalence of bialgebras from `S ⊗[R] Dist(G)` to `Dist(G_S)`
+(`TauCeti.Bialgebra.distributionAlgebraBaseChangeBialgEquiv`). No flatness of `S` is needed. For
+group schemes it commutes with the antipodes, as every morphism of bialgebras between Hopf
+algebras does. So the Hopf algebra of distributions of a smooth group scheme over `ℤ` gives, by
+scalar extension, the Hopf algebra of distributions over every commutative ring.
+
 Over a field, the coalgebra structure of a subspace of the finite dual can also be obtained from
 `TauCeti.ConvolutionDual.IsSubcoalgebra.coalgebra`; the construction here works over every
 commutative base ring, as is needed for the integral form `Dist_ℤ(G)` of a Chevalley group.
@@ -54,6 +62,8 @@ commutative base ring, as is needed for the integral form `Dist_ℤ(G)` of a Che
   affine group scheme `G`.
 * `BialgHom.distributionAlgebraBialgHom`: the push-forward of distributions as a morphism of
   bialgebras.
+* `TauCeti.Bialgebra.distributionAlgebraBaseChangeBialgEquiv`: the bialgebra of distributions
+  commutes with scalar extension.
 
 ## References
 
@@ -329,6 +339,120 @@ theorem distributionAlgebraBialgHom_apply (f : A →ₐc[R] B) (μ : distributio
 
 end BialgHom
 
+/-! ### Base change -/
+
+namespace TauCeti
+
+namespace Bialgebra
+
+variable (R S A : Type*) [CommRing R] [CommRing S] [CommRing A] [Algebra R S] [Bialgebra R A]
+
+variable {R S A} in
+/-- The exterior product over `S` of the scalar extension of a tensor `q` of distributions, with
+scalar coefficient `s'` on the right leg, evaluates on pure tensors by scalar extension of the
+values of the exterior product of `q`. -/
+private theorem ofConv_distributionAlgebraTensor_map_distributionAlgebraBaseChange
+    (q : distributionAlgebra R A ⊗[R] distributionAlgebra R A) (s' s t : S) (a b : A) :
+    (distributionAlgebraTensor S (S ⊗[R] A) (S ⊗[R] A)
+        (Algebra.TensorProduct.map (distributionAlgebraBaseChange R S A)
+          (distributionAlgebraBaseChange R S A)
+          (TensorProduct.AlgebraTensorModule.tensorTensorTensorComm R S R S S S
+            (distributionAlgebra R A) (distributionAlgebra R A) ((1 ⊗ₜ[S] s') ⊗ₜ[R] q))) :
+        ConvolutionDual S ((S ⊗[R] A) ⊗[S] (S ⊗[R] A))).ofConv
+          ((s ⊗ₜ[R] a) ⊗ₜ[S] (t ⊗ₜ[R] b)) =
+      s' * s * t * algebraMap R S
+        ((distributionAlgebraTensor R A A q : ConvolutionDual R (A ⊗[R] A)).ofConv
+          (a ⊗ₜ[R] b)) := by
+  induction q with
+  | tmul μ ν => simp; ring
+  | add q r hq hr => simp_all [TensorProduct.tmul_add, mul_add]
+
+variable [∀ n, Module.Finite R (A ⧸ AugmentationIdeal R A ^ (n + 1))]
+  [∀ n, Module.Projective R (A ⧸ AugmentationIdeal R A ^ (n + 1))]
+
+/-- Scalar extension of distributions respects the counits. -/
+private theorem counitAlgHom_comp_distributionAlgebraBaseChange :
+    (_root_.Bialgebra.counitAlgHom S (distributionAlgebra S (S ⊗[R] A))).comp
+        (distributionAlgebraBaseChange R S A) =
+      _root_.Bialgebra.counitAlgHom S (S ⊗[R] distributionAlgebra R A) := by
+  refine AlgHom.ext fun z ↦ ?_
+  induction z with
+  | tmul s μ => simp [Algebra.TensorProduct.one_def, Algebra.smul_def, mul_comm]
+  | add z w hz hw => simp only [map_add, hz, hw]
+
+/-- Scalar extension of distributions respects the comultiplications. -/
+private theorem map_distributionAlgebraBaseChange_comp_comulAlgHom :
+    (Algebra.TensorProduct.map (distributionAlgebraBaseChange R S A)
+        (distributionAlgebraBaseChange R S A)).comp
+        (_root_.Bialgebra.comulAlgHom S (S ⊗[R] distributionAlgebra R A)) =
+      (_root_.Bialgebra.comulAlgHom S (distributionAlgebra S (S ⊗[R] A))).comp
+        (distributionAlgebraBaseChange R S A) := by
+  refine AlgHom.ext fun z ↦ ?_
+  induction z with
+  | add z w hz hw => simp only [map_add, hz, hw]
+  | tmul s' μ =>
+    simp only [AlgHom.comp_apply, _root_.Bialgebra.comulAlgHom_apply, comul_distributionAlgebra]
+    refine (distributionAlgebraComul_eq_iff.2 fun x y ↦ ?_).symm
+    -- both sides are bilinear in `x` and `y`, so it suffices to compare them on pure tensors
+    induction x with
+    | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, add_mul, hx, hx']
+    | tmul s a =>
+      induction y with
+      | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, mul_add, hy, hy']
+      | tmul t b =>
+        rw [TensorProduct.comul_tmul, CommSemiring.comul_apply,
+          ofConv_distributionAlgebraTensor_map_distributionAlgebraBaseChange,
+          comul_distributionAlgebra, distributionAlgebraTensor_distributionAlgebraComul]
+        simp
+        ring
+
+/-- **The bialgebra of distributions commutes with base change.** When the jets of `G` of every
+order are finite projective over `R`, scalar extension of distributions identifies the scalar
+extension of the bialgebra of distributions of `G` with the bialgebra of distributions of the
+scalar extension `G_S`, for every commutative `R`-algebra `S`. -/
+noncomputable def distributionAlgebraBaseChangeBialgEquiv :
+    S ⊗[R] distributionAlgebra R A ≃ₐc[S] distributionAlgebra S (S ⊗[R] A) :=
+  BialgEquiv.ofAlgEquiv (distributionAlgebraBaseChangeEquiv R S A)
+    (by
+      rw [coe_distributionAlgebraBaseChangeEquiv]
+      exact counitAlgHom_comp_distributionAlgebraBaseChange R S A)
+    (by
+      rw [coe_distributionAlgebraBaseChangeEquiv]
+      exact map_distributionAlgebraBaseChange_comp_comulAlgHom R S A)
+
+variable {R S A}
+
+/-- The algebra equivalence underlying `distributionAlgebraBaseChangeBialgEquiv` is
+`distributionAlgebraBaseChangeEquiv`. -/
+@[simp]
+theorem distributionAlgebraBaseChangeBialgEquiv_toAlgEquiv :
+    (distributionAlgebraBaseChangeBialgEquiv R S A).toAlgEquiv =
+      distributionAlgebraBaseChangeEquiv R S A :=
+  (rfl)
+
+/-- The identification of `S ⊗ Dist(G)` with `Dist(G_S)` as bialgebras is scalar extension of
+distributions. -/
+@[simp]
+theorem distributionAlgebraBaseChangeBialgEquiv_apply (z : S ⊗[R] distributionAlgebra R A) :
+    distributionAlgebraBaseChangeBialgEquiv R S A z = distributionAlgebraBaseChange R S A z := by
+  rw [distributionAlgebraBaseChangeBialgEquiv, BialgEquiv.ofAlgEquiv_apply]
+  exact distributionAlgebraBaseChangeEquiv_apply z
+
+/-- The inverse of the identification of `S ⊗ Dist(G)` with `Dist(G_S)` as bialgebras is the
+inverse of `distributionAlgebraBaseChangeEquiv`. -/
+@[simp]
+theorem distributionAlgebraBaseChangeBialgEquiv_symm_apply
+    (ξ : distributionAlgebra S (S ⊗[R] A)) :
+    (distributionAlgebraBaseChangeBialgEquiv R S A).symm ξ =
+      (distributionAlgebraBaseChangeEquiv R S A).symm ξ := by
+  apply EquivLike.injective (distributionAlgebraBaseChangeBialgEquiv R S A)
+  rw [BialgEquiv.apply_symm_apply, distributionAlgebraBaseChangeBialgEquiv_apply,
+    distributionAlgebraBaseChange_distributionAlgebraBaseChangeEquiv_symm_apply]
+
+end Bialgebra
+
+end TauCeti
+
 /-! ### The antipode -/
 
 namespace TauCeti
@@ -341,26 +465,22 @@ variable (R A) in
 /-- The antipode of the algebra of distributions: precomposition with the antipode of `A`, the
 push-forward of distributions along the inversion of the group scheme. -/
 noncomputable def distributionAlgebraAntipode :
-    distributionAlgebra R A →ₗ[R] distributionAlgebra R A where
-  toFun μ := ⟨toConv ((μ : ConvolutionDual R A).ofConv ∘ₗ HopfAlgebraStruct.antipode R), by
-    obtain ⟨n, hn⟩ := mem_distributionAlgebra_iff.1 μ.property
-    exact mem_distributionAlgebra_iff.2 ⟨n, AlgHom.toConv_comp_mem_distributions _
-      AlgHom.counitAlgHom_comp_antipodeAlgHom hn⟩⟩
-  map_add' _ _ := Subtype.ext <| ofConv_injective <| LinearMap.ext fun _ ↦ by simp
-  map_smul' _ _ := Subtype.ext <| ofConv_injective <| LinearMap.ext fun _ ↦ by simp
+    distributionAlgebra R A →ₗ[R] distributionAlgebra R A :=
+  (HopfAlgebra.antipodeAlgHom R A).distributionLinearMap
+    AlgHom.counitAlgHom_comp_antipodeAlgHom
 
 /-- The antipode of a distribution `μ` takes `a` to the value of `μ` at the antipode of `a`. -/
 @[simp]
 theorem ofConv_distributionAlgebraAntipode_apply (μ : distributionAlgebra R A) (a : A) :
     (distributionAlgebraAntipode R A μ : ConvolutionDual R A).ofConv a =
       (μ : ConvolutionDual R A).ofConv (HopfAlgebraStruct.antipode R a) :=
-  (rfl)
+  AlgHom.ofConv_distributionLinearMap_apply _ _ μ a
 
 /-- The antipode preserves the order filtration. -/
 theorem distributionAlgebraAntipode_mem_distributions {n : ℕ} {μ : distributionAlgebra R A}
     (hμ : (μ : ConvolutionDual R A) ∈ distributions R A n) :
     (distributionAlgebraAntipode R A μ : ConvolutionDual R A) ∈ distributions R A n :=
-  (HopfAlgebra.antipodeAlgHom R A).toConv_comp_mem_distributions
+  (HopfAlgebra.antipodeAlgHom R A).distributionLinearMap_mem_distributions
     AlgHom.counitAlgHom_comp_antipodeAlgHom hμ
 
 /-- Multiplying the legs of a tensor of distributions after applying the antipode to the left leg
@@ -373,7 +493,8 @@ private theorem ofConv_mul'_rTensor_distributionAlgebraAntipode
       (distributionAlgebraTensor R A A t : ConvolutionDual R (A ⊗[R] A)).ofConv
         ((HopfAlgebraStruct.antipode R).rTensor A (Coalgebra.comul (R := R) a)) := by
   simp only [coe_distributionAlgebraTensor, LinearMap.rTensor_def]
-  exact ofConv_mul'_map_apply (fun _ ↦ rfl) (fun _ ↦ rfl) t a
+  exact ofConv_mul'_map_apply
+    (fun μ ↦ LinearMap.ext (ofConv_distributionAlgebraAntipode_apply μ)) (fun _ ↦ rfl) t a
 
 /-- Multiplying the legs of a tensor of distributions after applying the antipode to the right leg
 evaluates its exterior product at `(id ⊗ S) (Δ a)`. -/
@@ -385,7 +506,8 @@ private theorem ofConv_mul'_lTensor_distributionAlgebraAntipode
       (distributionAlgebraTensor R A A t : ConvolutionDual R (A ⊗[R] A)).ofConv
         ((HopfAlgebraStruct.antipode R).lTensor A (Coalgebra.comul (R := R) a)) := by
   simp only [coe_distributionAlgebraTensor, LinearMap.lTensor_def]
-  exact ofConv_mul'_map_apply (fun _ ↦ rfl) (fun _ ↦ rfl) t a
+  exact ofConv_mul'_map_apply (fun _ ↦ rfl)
+    (fun μ ↦ LinearMap.ext (ofConv_distributionAlgebraAntipode_apply μ)) t a
 
 variable [∀ n, Module.Finite R (A ⧸ AugmentationIdeal R A ^ (n + 1))]
   [∀ n, Module.Projective R (A ⧸ AugmentationIdeal R A ^ (n + 1))]

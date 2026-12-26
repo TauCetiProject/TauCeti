@@ -12,7 +12,7 @@ import TauCeti.LinearAlgebra.Projection
 import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 
 /-!
-# The positive and negative normal spaces of a Morse–Bott critical submanifold
+# The positive and negative normal spaces of a critical submanifold
 
 Let `i : S → M` be a critical submanifold of a function `f` on a boundaryless manifold, with its
 normal Hessian `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.normalHessian`, a symmetric bilinear
@@ -25,15 +25,17 @@ normal space** is the span of those with `μ > 0`
 (`LinearMap.BilinForm.relativeSpectralSubspace`).
 
 The normal Hessian is negative definite on the negative normal space and positive definite on the
-positive one, and the two spaces are orthogonal both for `g` and for the normal Hessian. For a
-Morse–Bott submanifold the normal Hessian is nondegenerate, so the two spaces are complementary,
-and their dimensions are the Morse indices of `f` and of `-f` at `i s`. In particular these
-dimensions do not depend on the metric `g`, and they are locally constant along `S`. The subspaces
-themselves do depend on `g`: as `g` varies, the negative normal space at `s` runs through all
-subspaces of dimension the Morse index on which the normal Hessian is negative definite, so it
-changes with `g` unless one of the Morse indices of `f` and `-f` at `i s` vanishes. These are the
-fibres of the negative and positive normal bundles `ν⁻` and `ν⁺`, whose disc bundles are attached
-when a Morse–Bott critical level is crossed.
+positive one, and the two spaces are orthogonal both for `g` and for the normal Hessian. Their
+dimensions are the Morse indices of `f` and of `-f` at `i s`, so they do not depend on the metric
+`g`. The subspaces themselves do depend on `g`: as `g` varies, the negative normal space at `s`
+runs through all subspaces of dimension the Morse index on which the normal Hessian is negative
+definite.
+
+For a Morse–Bott submanifold the normal Hessian is nondegenerate, so the two spaces are
+complementary, their dimensions are locally constant along `S`, and the negative normal space
+changes with `g` unless one of the Morse indices of `f` and `-f` at `i s` vanishes. These spaces
+are then the fibres of the negative and positive normal bundles `ν⁻` and `ν⁺`, whose disc bundles
+are attached when a Morse–Bott critical level is crossed.
 
 The complementarity holds across metrics: the negative normal space for one fibre metric `g` and
 the positive normal space for another metric `g'` are complementary as well, because the normal
@@ -76,8 +78,8 @@ In the namespace `TauCeti.SmoothEmbedding`:
   component of a normal vector, in particular projecting it onto the negative normal space, does
   not raise the normal Hessian (`normalHessian_negativeNormalProjection_add_smul_apply_self_le`
   and `normalHessian_negativeNormalProjection_apply_self_le`).
-* `IsNondegenerateCriticalSubmanifold.finrank_negativeNormalSpace` and
-  `IsNondegenerateCriticalSubmanifold.finrank_positiveNormalSpace`: their dimensions are the
+* `IsCriticalSubmanifold.finrank_negativeNormalSpace` and
+  `IsCriticalSubmanifold.finrank_positiveNormalSpace`: their dimensions are the
   Morse indices of `f` and of `-f`.
 * `IsNondegenerateCriticalSubmanifold.exists_negativeNormalSpace_ne_iff` and
   `IsNondegenerateCriticalSubmanifold.exists_positiveNormalSpace_ne_iff`: the negative,
@@ -90,7 +92,7 @@ In the namespace `TauCeti.SmoothEmbedding`:
 * `IsNondegenerateCriticalSubmanifold.isLocallyConstant_finrank_negativeNormalSpace` and
   `IsNondegenerateCriticalSubmanifold.isLocallyConstant_finrank_positiveNormalSpace`: these
   dimensions are locally constant along the submanifold.
-* `IsNondegenerateCriticalSubmanifold.exists_linearEquiv_negativeNormalSpace`: the negative
+* `IsCriticalSubmanifold.exists_linearEquiv_negativeNormalSpace`: the negative
   normal space, with minus half the normal Hessian as squared norm, is a Euclidean space whose
   dimension is the Morse index.
 
@@ -231,14 +233,6 @@ theorem exists_positiveNormalSpace_eq_iff
   rw [LinearMap.BilinForm.exists_relativeSpectralSubspace_Ioi_eq_iff (h.isSymm_normalHessian hn s),
     h.sigPos_normalHessian hn s]
 
-end IsCriticalSubmanifold
-
-namespace IsNondegenerateCriticalSubmanifold
-
-variable [I.Boundaryless] [IsManifold I 2 M] [FiniteDimensional ℝ E]
-  (h : i.IsNondegenerateCriticalSubmanifold f)
-      (g g' : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn)
-
 /-- **The negative normal space has the dimension of the Morse index**, for every fibre metric. -/
 theorem finrank_negativeNormalSpace (s : S) :
     Module.finrank ℝ (h.negativeNormalSpace hn g s) = manifoldMorseIndex I f (i s) := by
@@ -257,6 +251,35 @@ theorem finrank_positiveNormalSpace (s : S) :
       (g.isSymm_toBilinForm_inner s) (g.pos s)
       (h.isSymm_normalHessian hn s),
     h.sigPos_normalHessian hn s]
+
+/-- **The negative normal space is Euclidean for minus half the normal Hessian.** There is a linear
+equivalence onto the negative normal space at `s` from the Euclidean space whose dimension is the
+Morse index at `i s`, along which `-½ Hessₛ (v, v)` is the squared norm. -/
+theorem exists_linearEquiv_negativeNormalSpace (s : S) :
+    ∃ e : EuclideanSpace ℝ (Fin (manifoldMorseIndex I f (i s))) ≃ₗ[ℝ] h.negativeNormalSpace hn g s,
+      ∀ x, -(2⁻¹ * h.normalHessian hn s (e x) (e x)) = ‖x‖ ^ 2 := by
+  rw [← h.finrank_negativeNormalSpace hn g s]
+  obtain ⟨e, he⟩ := LinearMap.BilinForm.exists_linearEquiv_euclideanSpace_apply_apply
+    (((h.isSymm_normalHessian hn s).restrict (h.negativeNormalSpace hn g s)).smul (-2⁻¹ : ℝ))
+    fun v hv ↦ by
+      have := h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn g v.property
+        (Submodule.coe_eq_zero.not.2 hv)
+      simp only [LinearMap.smul_apply, LinearMap.BilinForm.restrict_apply,
+        LinearMap.domRestrict_apply, smul_eq_mul]
+      linarith
+  refine ⟨e, fun x ↦ ?_⟩
+  have hx := he x x
+  simp only [LinearMap.smul_apply, LinearMap.BilinForm.restrict_apply,
+    LinearMap.domRestrict_apply, smul_eq_mul, real_inner_self_eq_norm_sq] at hx
+  linarith
+
+end IsCriticalSubmanifold
+
+namespace IsNondegenerateCriticalSubmanifold
+
+variable [I.Boundaryless] [IsManifold I 2 M] [FiniteDimensional ℝ E]
+  (h : i.IsNondegenerateCriticalSubmanifold f)
+      (g g' : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn)
 
 /-- **The normal space of a Morse–Bott submanifold splits into its negative and positive parts.**
 Since the normal Hessian is nondegenerate, the negative normal space relative to a fibre metric `g`
@@ -589,27 +612,6 @@ theorem exists_positiveNormalSpace_ne_iff (s : S) :
       (g.pos s) (h.isSymm_normalHessian hn s), h.sigPos_normalHessian hn s,
       ← h.manifoldMorseIndex_add_manifoldMorseIndex_neg hn s]
   omega
-
-/-- **The negative normal space is Euclidean for minus half the normal Hessian.** There is a linear
-equivalence onto the negative normal space at `s` from the Euclidean space whose dimension is the
-Morse index at `i s`, along which `-½ Hessₛ (v, v)` is the squared norm. -/
-theorem exists_linearEquiv_negativeNormalSpace (s : S) :
-    ∃ e : EuclideanSpace ℝ (Fin (manifoldMorseIndex I f (i s))) ≃ₗ[ℝ] h.negativeNormalSpace hn g s,
-      ∀ x, -(2⁻¹ * h.normalHessian hn s (e x) (e x)) = ‖x‖ ^ 2 := by
-  rw [← h.finrank_negativeNormalSpace hn g s]
-  obtain ⟨e, he⟩ := LinearMap.BilinForm.exists_linearEquiv_euclideanSpace_apply_apply
-    (((h.isSymm_normalHessian hn s).restrict (h.negativeNormalSpace hn g s)).smul (-2⁻¹ : ℝ))
-    fun v hv ↦ by
-      have := h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn g v.property
-        (Submodule.coe_eq_zero.not.2 hv)
-      simp only [LinearMap.smul_apply, LinearMap.BilinForm.restrict_apply,
-        LinearMap.domRestrict_apply, smul_eq_mul]
-      linarith
-  refine ⟨e, fun x ↦ ?_⟩
-  have hx := he x x
-  simp only [LinearMap.smul_apply, LinearMap.BilinForm.restrict_apply,
-    LinearMap.domRestrict_apply, smul_eq_mul, real_inner_self_eq_norm_sq] at hx
-  linarith
 
 end IsNondegenerateCriticalSubmanifold
 

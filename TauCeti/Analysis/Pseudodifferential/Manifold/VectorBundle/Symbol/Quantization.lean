@@ -119,8 +119,11 @@ Neumann series.
   readings are smooth over the support of the cutoff.
 * `TauCeti.continuousOn_chartCotangentSymbol_of_continuousAt`: the cut-off chart readings of a
   family of linear maps are continuous once they are continuous over the support of the cutoff.
-* `TauCeti.mem_sectionHomogeneousCotangentSymbols_of_contDiffOn_frameMatrix`: the same once, near
-  every point, its matrix in the preferred trivializations there is smooth.
+* `TauCeti.mem_sectionHomogeneousCotangentSymbols_of_contDiffOn_frameMatrix`: a homogeneous family
+  of linear maps vanishing at the zero covector is a smooth homogeneous symbol once, near every
+  point, its matrix in the preferred trivializations there is smooth.
+* `TauCeti.contDiffOn_chartCotangentSymbol_add_sum_smul`: a finite combination of fixed smooth
+  symbols with coefficients smooth in a real parameter has jointly smooth readings.
 * `OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
   `OpenPartialHomeomorph.chartHomogeneousSymbol_smul`: the readings of a smooth homogeneous symbol
   in a chart and trivializations are linear in the symbol.
@@ -319,6 +322,44 @@ theorem continuousOn_chartCotangentSymbol_of_continuousAt
     have h0 : χ (e.symm q.1) * ψ (e.symm q.1) = 0 :=
       image_eq_zero_of_notMem_tsupport (f := fun y ↦ χ y * ψ y) hq
     rw [chartCotangentSymbol_apply, h0, Complex.ofReal_zero, zero_mul]
+
+omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
+/-- **Smooth combinations of symbols.** For smooth homogeneous symbols `a` and `sᵢ` and smooth real
+functions `wᵢ`, the readings of `p ↦ a + ∑ᵢ wᵢ(p) sᵢ` in all trivializations, read in every chart
+of the maximal atlas, are jointly smooth in the parameter, the position and the nonzero
+frequency. -/
+theorem contDiffOn_chartCotangentSymbol_add_sum_smul {ι : Type*} (I : Finset ι)
+    (a : sectionHomogeneousCotangentSymbols n V E W F m)
+    (s : ι → sectionHomogeneousCotangentSymbols n V E W F m) {w : ι → ℝ → ℝ}
+    (hw : ∀ i, ContDiff ℝ ∞ (w i)) (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+    (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+    (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+    (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet)
+    (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
+    (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) :
+    ContDiffOn ℝ ∞ (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
+      chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) * ℓ (t₀'.continuousLinearMapAt ℂ x
+        ((a + ∑ i ∈ I, ((w i q.1 : ℝ) : ℂ) • s i :
+          sectionHomogeneousCotangentSymbols n V E W F m).val x ξ (t₀.symm x v)))) e₀ q.2)
+      (univ ×ˢ (e₀.target ×ˢ {η | η ≠ 0})) := by
+  -- The reading of a smooth homogeneous symbol is smooth over the chart target.
+  have hr (s : sectionHomogeneousCotangentSymbols n V E W F m) :
+      ContDiffOn ℝ ∞ (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
+        chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) * ℓ (t₀'.continuousLinearMapAt ℂ x
+          (s.val x ξ (t₀.symm x v)))) e₀ q.2)
+        (univ ×ˢ (e₀.target ×ˢ {η | η ≠ 0})) :=
+    ((mem_homogeneousCotangentSymbols_iff.1
+      (mem_sectionHomogeneousCotangentSymbols_iff.1 s.property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ)).2.2 e₀
+        he₀).comp contDiff_snd.contDiffOn fun _ hq ↦ hq.2
+  -- The reading is linear in the symbol.
+  refine ((hr a).add (ContDiffOn.sum (s := I) fun i _ ↦
+    (Complex.ofRealCLM.contDiff.comp ((hw i).comp contDiff_fst)).contDiffOn.mul (hr (s i)))).congr
+    fun q _ ↦ ?_
+  simp only [chartCotangentSymbol_apply, Submodule.coe_add, Submodule.coe_sum,
+    Submodule.coe_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, LinearMap.add_apply,
+    LinearMap.sum_apply, LinearMap.smul_apply, map_add, map_sum, map_smul, smul_eq_mul, mul_add,
+    Finset.mul_sum, Function.comp_apply, Complex.ofRealCLM_apply]
+  exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by ring)
 
 /-! ### Chart readings of symbols -/
 
