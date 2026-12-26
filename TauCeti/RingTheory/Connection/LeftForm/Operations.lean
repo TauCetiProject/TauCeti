@@ -20,6 +20,9 @@ unit connection, horizontal maps, covariant derivatives, tensor products and Hom
 * `TauCeti.ModuleConnection.isHorizontal_iff_leftForm`: horizontality is `∇ (f m) = (1 ⊗ f) (∇ m)`.
 * `TauCeti.ModuleConnection.leftForm_tensor_tmul`:
   `∇ (m ⊗ n) = ∇ m ⊗ n + τ (m ⊗ ∇ n)`, where `τ` exchanges `M` and `Ω`.
+* `TauCeti.ModuleConnection.contract_eq_lid_rTensor_leftForm`,
+  `TauCeti.ModuleConnection.evalDerivation_eq_lid_rTensor_leftForm`: contraction and covariant
+  derivative expressed via `leftForm`.
 * `TauCeti.ModuleConnection.lTensorHomToHomLTensor_leftForm_hom`:
   `(∇ φ) (m) = ∇ (φ m) - (1 ⊗ φ) (∇ m)`.
 
@@ -67,22 +70,26 @@ theorem leftForm_tensor_tmul (c : ModuleConnection d M) (c' : ModuleConnection d
     | tmul x ω => simp
     | add x y hx hy => simp only [map_add, tmul_add, hx, hy]
 
+/-- Contracting a connection with `φ : Ω →ₗ[A] A` contracts its left form on the left. -/
+theorem contract_eq_lid_rTensor_leftForm [Module R M] [IsScalarTower R A M]
+    (c : ModuleConnection d M) (φ : Ω →ₗ[A] A) (m : M) :
+    c.contract φ m = TensorProduct.lid A M (φ.rTensor M (c.leftForm m)) := by
+  rw [contract_apply, LinearMap.tensorComponent_def, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, leftForm_apply, LinearMap.rTensor_comm, TensorProduct.lid_comm]
+
 end Semiring
 
 /-- The covariant derivative along `D` contracts the left form of the connection with `D`. -/
 theorem evalDerivation_eq_lid_rTensor_leftForm {R A M : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+    [Algebra R A] [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
     (c : ModuleConnection (KaehlerDifferential.D R A) M) (D : Derivation R A A) (m : M) :
     c.evalDerivation D m =
       TensorProduct.lid A M (D.liftKaehlerDifferential.rTensor M (c.leftForm m)) := by
-  rw [evalDerivation_apply, leftForm_apply]
-  induction c m using TensorProduct.inductionOn with
-  | tmul x ω => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [evalDerivation_eq_contract, contract_eq_lid_rTensor_leftForm]
 
 /-- **The Hom connection with the forms on the left**: `(∇ φ) (m) = ∇ (φ m) - (1 ⊗ φ) (∇ m)`. -/
-theorem lTensorHomToHomLTensor_leftForm_hom {R A Ω M N : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [AddCommGroup Ω] [Module A Ω] [Module R Ω] [AddCommGroup M] [Module A M]
+theorem lTensorHomToHomLTensor_leftForm_hom {R A Ω M N : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [AddCommGroup Ω] [Module A Ω] [Module R Ω] [AddCommMonoid M] [Module A M]
     [AddCommGroup N] [Module A N] [Module.Projective A M] [Module.Finite A M]
     {d : Derivation R A Ω} (c : ModuleConnection d M) (c' : ModuleConnection d N) (φ : M →ₗ[A] N)
     (m : M) :
