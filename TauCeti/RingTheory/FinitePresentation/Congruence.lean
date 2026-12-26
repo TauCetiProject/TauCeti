@@ -313,6 +313,14 @@ theorem CongrFinitePresentation.comp {g : B →+* C} {f : A →+* B}
   algebraize [f, g, g.comp f]
   exact Algebra.CongrFinitePresentation.trans A B C
 
+/-- If `g.comp f` is congruence-finitely presented and `f` is of finite type, then `g` is
+congruence-finitely presented. -/
+theorem CongrFinitePresentation.of_comp_finiteType {f : A →+* B} {g : B →+* C}
+    (hg : (g.comp f).CongrFinitePresentation) (hf : @Algebra.FiniteType A B _ _ f.toAlgebra) :
+    g.CongrFinitePresentation := by
+  algebraize [f, g, g.comp f]
+  exact Algebra.CongrFinitePresentation.of_restrictScalars A B C
+
 /-- The composite of a congruence-finitely presented homomorphism with a surjective one whose kernel
 congruence is finitely generated is congruence-finitely presented. -/
 theorem CongrFinitePresentation.comp_surjective {f : A →+* B} {g : B →+* C}

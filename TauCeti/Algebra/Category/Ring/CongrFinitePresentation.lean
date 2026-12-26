@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.FinitePresentation.Congruence
 
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Category.Ring.Colimits
+import TauCeti.Algebra.Category.Ring.DirectedUnion
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 
 /-!
@@ -160,23 +161,20 @@ open CommSemiRingCat in
 finite type. -/
 theorem FiniteType.of_isFinitelyPresentable
     [IsFinitelyPresentable.{u} (Under.mk (ofHom (algebraMap R A)))] : FiniteType R A := by
-  let F : Finset A ⥤ CommSemiRingCat.{u} :=
-    { obj s := of (adjoin R (s : Set A))
-      map h := ofHom (Subalgebra.inclusion (adjoin_mono (Finset.coe_subset.mpr h.le))).toRingHom }
-  let c : Cocone F := { pt := of A, ι := { app s := ofHom (adjoin R (s : Set A)).val.toRingHom } }
-  have : ReflectsColimit F (forget CommSemiRingCat.{u}) :=
-    reflectsColimit_of_reflectsIsomorphisms ..
-  have hc : IsColimit c := isColimitOfReflects (forget _) <|
-    Types.FilteredColimit.isColimitOf' _ ((forget CommSemiRingCat).mapCocone c)
-      (fun (x : A) ↦
-        ⟨{x}, (⟨x, subset_adjoin (by simp)⟩ : adjoin R (({x} : Finset A) : Set A)), rfl⟩)
-      fun s x y h ↦ ⟨s, 𝟙 s, congrArg (F.map (𝟙 s)) (Subtype.ext h)⟩
+  let S : Finset A →o Subalgebra R A :=
+    { toFun s := adjoin R (s : Set A)
+      monotone' _ _ h := adjoin_mono (Finset.coe_subset.mpr h) }
+  have hS : ⨆ s, S s = ⊤ := Algebra.eq_top_iff.mpr fun x ↦
+    le_iSup S {x} (subset_adjoin (by simp))
+  have hc := TauCeti.CommSemiRingCat.isColimitSubalgebraCocone S hS
   obtain ⟨s, q, -, hq⟩ := IsFinitelyPresentable.exists_hom_of_isColimit_under hc
     (ofHom (algebraMap R A)) { app s := ofHom (algebraMap R (adjoin R (s : Set A))) } (𝟙 _)
     fun _ ↦ rfl
   refine ⟨s, eq_top_iff.mpr fun x ↦ ?_⟩
-  have h : ((q x : adjoin R (s : Set A)) : A) = x := (ConcreteCategory.congr_hom hq x :)
-  exact h ▸ (q x : adjoin R (s : Set A)).property
+  -- The stage of the diagram at `s` is definitionally `adjoin R s`.
+  let y : adjoin R (s : Set A) := q.hom x
+  have h : (y : A) = x := (ConcreteCategory.congr_hom hq x :)
+  exact h ▸ y.property
 
 open CommSemiRingCat in
 /-- If `f : P → A` is surjective and `A` is finitely presentable in the category of commutative
