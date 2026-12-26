@@ -9,13 +9,10 @@ public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Data.Nat.Choose.Cast
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
-import TauCeti.Analysis.SpecialFunctions.Beta.Complex
+import TauCeti.Analysis.SpecialFunctions.Zonal.Disk.Orthogonality
 import TauCeti.MeasureTheory.Integral.Circle.Average
 import TauCeti.MeasureTheory.Integral.PolarCoord
-import TauCeti.MeasureTheory.Integral.Radial.Plane
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The weighted Bergman measures of the unit disc
@@ -51,7 +48,7 @@ measure is zero.
 * W. Miller, *Lie Theory and Special Functions*, Academic Press, 1968, §5-18,
   (5.171)–(5.176), pp. 234–236.
 
-The computation of the monomial norms by a Beta integral in polar coordinates follows
+We specialize disk-polynomial orthogonality for the monomial norms. For a direct proof see
 B. Braams, `lean-CKMA` (<https://github.com/bjbraams/lean-CKMA>), file
 `CKMA/Analysis/Complex/Bergman/Monomial.lean`, where the weight exponent is real.
 -/
@@ -119,57 +116,54 @@ theorem isBergmanMeasure_bergmanMeasure_iff {k : ℕ} :
     have := one_sub_sq_norm_pos_of_norm_lt_one (mem_unitBallOpens.1 hz)
     positivity
 
+instance (k : ℕ) [Fact (2 ≤ k)] : IsBergmanMeasure (unitBallOpens ℂ) (bergmanMeasure k) :=
+  isBergmanMeasure_bergmanMeasure_iff.2 Fact.out
+
 /-! ### Monomial norms -/
+
+private theorem diskPolynomial_monomial_norm (m j : ℕ) :
+    (m + 1 : ℝ) / (j + m + 1) * j.factorial / (ascPochhammer ℝ j).eval (m + 1 : ℝ) =
+      ((m + 1 + j).choose j : ℝ)⁻¹ := by
+  rw [← Nat.cast_succ, ← ascPochhammer_eval_cast, ascPochhammer_nat_eq_ascFactorial,
+    show (j : ℝ) + m + 1 = ↑(m.succ + j) by push_cast; ring,
+    div_mul_eq_mul_div, div_div, ← Nat.cast_mul (m.succ + j),
+    ← Nat.succ_ascFactorial,
+    Nat.ascFactorial_eq_factorial_mul_choose, Nat.cast_mul, Nat.cast_mul]
+  have hj : (j.factorial : ℝ) ≠ 0 := by positivity
+  have hm : (m.succ : ℝ) ≠ 0 := by positivity
+  rw [← mul_assoc, ← div_div, div_self (mul_ne_zero hm hj), one_div]
 
 /-- **Monomial norms.** For `k ≥ 2` the square norm of `z ^ j` for the weighted Bergman measure is
 `((k - 1 + j).choose j)⁻¹`. -/
 theorem lintegral_enorm_pow_sq_bergmanMeasure {k : ℕ} (hk : 2 ≤ k) (j : ℕ) :
     ∫⁻ z, ‖z ^ j‖ₑ ^ 2 ∂bergmanMeasure k = ((k - 1 + j).choose j : ℝ≥0∞)⁻¹ := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  set w : ℂ → ℝ := fun z ↦ (m + 1) / π * ((‖z‖ ^ 2) ^ j * (1 - ‖z‖ ^ 2) ^ m) with hw
-  have hwc : Continuous w := by fun_prop
-  have hwint : IntegrableOn w (closedBall 0 1) :=
-    hwc.continuousOn.integrableOn_compact (isCompact_closedBall 0 1)
-  have hpos : 0 ≤ᵐ[volume.restrict (closedBall 0 1)] w :=
-    (ae_restrict_iff' measurableSet_closedBall).2 <| ae_of_all _ fun z hz ↦ by
+  let w : ℂ → ℝ := fun z ↦ (m + 1) / π * (1 - ‖z‖ ^ 2) ^ m * ‖z ^ j‖ ^ 2
+  have hwc : Continuous w := by unfold w; fun_prop
+  have hwint : IntegrableOn w (ball 0 1) :=
+    (hwc.continuousOn.integrableOn_compact (isCompact_closedBall 0 1)).mono_set
+      ball_subset_closedBall
+  have hpos : 0 ≤ᵐ[volume.restrict (ball 0 1)] w :=
+    (ae_restrict_iff' measurableSet_ball).2 <| ae_of_all _ fun z hz ↦ by
       have : 0 ≤ 1 - ‖z‖ ^ 2 :=
-        sub_nonneg.2 (pow_le_one₀ (norm_nonneg z) (mem_closedBall_zero_iff.1 hz))
-      simp only [hw, Pi.zero_apply]
+        sub_nonneg.2 (pow_le_one₀ (norm_nonneg z) (mem_ball_zero_iff.1 hz).le)
+      simp only [w, Pi.zero_apply]
       positivity
-  -- The weight is radial, so in polar coordinates its integral is the Beta integral.
-  have hpolar : ∫ z in closedBall (0 : ℂ) 1, w z =
-      (m + 1) * (j.factorial * m.factorial / (j + m + 1).factorial : ℝ) := by
-    have hbeta : ∫ t in (0 : ℝ)..1, t ^ j * (1 - t) ^ m =
-        (j.factorial * m.factorial / (j + m + 1).factorial : ℝ) := by
-      apply Complex.ofReal_injective
-      rw [← intervalIntegral.integral_ofReal]
-      push_cast
-      exact Complex.integral_pow_mul_one_sub_pow j m
-    rw [hw, setIntegral_closedBall_comp_norm_sq_of_finrank_eq_two Complex.finrank_real_complex
-      (V := fun t ↦ (m + 1) / π * (t ^ j * (1 - t) ^ m)) (by fun_prop) zero_le_one,
-      one_pow, intervalIntegral.integral_const_mul, hbeta, ← mul_assoc,
-      mul_div_cancel₀ _ Real.pi_ne_zero]
-  have hchoose : ((m + 1) * (j.factorial * m.factorial / (j + m + 1).factorial : ℝ)) =
-      ((m + 2 - 1 + j).choose j : ℝ)⁻¹ := by
-    rw [show m + 2 - 1 + j = j + (m + 1) by omega, Nat.cast_add_choose ℝ, Nat.factorial_succ m,
-      ← add_assoc, inv_div]
-    push_cast
-    ring
-  calc
-    _ = ∫⁻ z in closedBall 0 1, ENNReal.ofReal (w z) := by
-      rw [lintegral_bergmanMeasure, ← volume.restrict_closedBall_eq_restrict_ball (0 : ℂ) 1]
-      refine lintegral_congr fun z ↦ ?_
-      rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_mul'
-        (by positivity)]
-      congr 1
-      simp only [hw, norm_pow, Nat.add_sub_cancel]
-      push_cast
-      ring
-    _ = ENNReal.ofReal ((m + 2 - 1 + j).choose j : ℝ)⁻¹ := by
-      rw [← ofReal_integral_eq_lintegral_ofReal hwint hpos, hpolar, hchoose]
-    _ = _ := by
-      rw [ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 (Nat.choose_pos (Nat.le_add_left _ _))),
-        ENNReal.ofReal_natCast]
+  -- The disk polynomials with second index zero are precisely the monomials.
+  have hw : ∫ z in ball (0 : ℂ) 1, w z = ((m + 1 + j).choose j : ℝ)⁻¹ := by
+    apply Complex.ofReal_injective
+    rw [← integral_complex_ofReal, ← diskPolynomial_monomial_norm]
+    have h := integral_diskPolynomial_mul_conj (α := m) (by linarith) j 0 j 0
+    simp only [diskPolynomial_zero_right, Real.rpow_natCast, mul_assoc, Complex.mul_conj,
+      ← Complex.sq_norm, ← Complex.ofReal_mul] at h
+    simpa [w, mul_assoc] using h
+  rw [lintegral_bergmanMeasure, show m + 2 - 1 = m + 1 by omega, Nat.add_sub_cancel,
+    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_inv_of_pos
+      (Nat.cast_pos.2 (Nat.choose_pos (Nat.le_add_left _ _))), ← hw,
+    ofReal_integral_eq_lintegral_ofReal hwint hpos]
+  refine lintegral_congr fun z ↦ ?_
+  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_mul' (by positivity)]
+  simp only [w, Nat.cast_add, Nat.cast_ofNat, show (m : ℝ) + 2 - 1 = m + 1 by ring]
 
 /-- **Monomial norms and kernel series.** For `k ≥ 2` the square norm of `z ^ j` for the weighted
 Bergman measure is `((k - 1 + j).choose j)⁻¹`, and the series `∑ⱼ zʲ conj (wʲ) / ‖zʲ‖²` of the
@@ -191,6 +185,9 @@ theorem bergman_monomial_kernel {k : ℕ} (hk : 2 ≤ k) (j : ℕ) {z w : ℂ} (
 theorem isProbabilityMeasure_bergmanMeasure {k : ℕ} (hk : 2 ≤ k) :
     IsProbabilityMeasure (bergmanMeasure k) :=
   ⟨by simpa using lintegral_enorm_pow_sq_bergmanMeasure hk 0⟩
+
+instance (k : ℕ) [Fact (2 ≤ k)] : IsProbabilityMeasure (bergmanMeasure k) :=
+  isProbabilityMeasure_bergmanMeasure Fact.out
 
 /-- For every `k` the weighted Bergman measure is finite. -/
 instance (k : ℕ) : IsFiniteMeasure (bergmanMeasure k) := by

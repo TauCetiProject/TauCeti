@@ -206,8 +206,8 @@ theorem norm_diskAct_lt_one (g : SU11) {z : ℂ} (hz : ‖z‖ < 1) : ‖diskAct
     positivity
   exact (sq_lt_one_iff₀ (norm_nonneg _)).1 (sub_pos.1 h)
 
-/-- The Bergman kernel with centre `diskAct g 0` at the moved point `diskAct g z`, in terms of the
-denominators. -/
+/-- For `w = diskAct g 0`, we have `conj a * (1 - w * conj (diskAct g z)) = (conj (b z + conj a))⁻¹`
+whenever `b z + conj a ≠ 0`. -/
 theorem one_sub_diskAct_zero_mul_conj_diskAct (g : SU11) {z : ℂ}
     (hz : g.circleDenominator z ≠ 0) :
     conj (g.entryA) * (1 - g.diskAct 0 * conj (g.diskAct z)) =
@@ -226,10 +226,15 @@ theorem hasDerivAt_circleDenominator (g : SU11) (z : ℂ) :
   simpa [funext (circleDenominator_def g)] using
     ((hasDerivAt_id z).const_mul (entryB g)).add_const (conj (entryA g))
 
+/-- The denominator is entire. -/
+@[fun_prop]
+theorem differentiable_circleDenominator (g : SU11) : Differentiable ℂ (circleDenominator g) :=
+  fun z ↦ (hasDerivAt_circleDenominator g z).differentiableAt
+
 /-- The denominator `b z + conj a` is a continuous function of `z`. -/
 @[fun_prop]
 theorem continuous_circleDenominator (g : SU11) : Continuous (circleDenominator g) :=
-  continuous_iff_continuousAt.2 fun z ↦ (hasDerivAt_circleDenominator g z).continuousAt
+  (differentiable_circleDenominator g).continuous
 
 /-- The fractional linear map of `g` is measurable. -/
 @[fun_prop]
@@ -244,6 +249,18 @@ theorem hasDerivAt_diskAct (g : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 
   rw [circleDenominator_def] at hz
   simpa only [mul_comm (conj (entryB g)) (entryB g), entryA_mul_conj_sub_entryB_mul_conj,
     one_div] using hasDerivAt_mul_add_div_mul_add (k := entryA g) (l := conj (entryB g)) hz
+
+/-- The fractional linear map is differentiable on the closed unit disc. -/
+theorem differentiableOn_diskAct_closedBall (g : SU11) :
+    DifferentiableOn ℂ (diskAct g) (Metric.closedBall 0 1) :=
+  fun _ hz ↦ (hasDerivAt_diskAct g (circleDenominator_ne_zero g
+    (mem_closedBall_zero_iff.1 hz))).differentiableAt.differentiableWithinAt
+
+/-- The fractional linear map is holomorphic on the open unit disc. -/
+@[fun_prop]
+theorem differentiableOn_diskAct (g : SU11) :
+    DifferentiableOn ℂ (diskAct g) (Metric.ball 0 1) :=
+  (differentiableOn_diskAct_closedBall g).mono Metric.ball_subset_closedBall
 
 /-- The fractional linear map of `g⁻¹` undoes that of `g`, at every point where the denominator
 does not vanish. -/
@@ -418,8 +435,7 @@ private theorem integral_fourier_natCast_circleAct (g : SU11) (n : ℕ) :
   have hdiff : DiffContOnCl ℂ (fun z ↦ diskAct g z) (Metric.ball 0 1) := by
     refine DifferentiableOn.diffContOnCl ?_
     rw [closure_ball (0 : ℂ) one_ne_zero]
-    exact fun z hz ↦ (hasDerivAt_diskAct g (circleDenominator_ne_zero g
-      (by simpa using hz))).differentiableAt.differentiableWithinAt
+    exact differentiableOn_diskAct_closedBall g
   have hpow : DiffContOnCl ℂ (fun z ↦ diskAct g z ^ n) (Metric.ball 0 |(1 : ℝ)|) := by
     rw [abs_one]
     exact ⟨hdiff.differentiableOn.pow n, hdiff.continuousOn.pow n⟩

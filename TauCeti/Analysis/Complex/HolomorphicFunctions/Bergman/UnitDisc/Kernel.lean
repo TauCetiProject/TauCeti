@@ -102,10 +102,10 @@ Bergman measure for the disc, that is for `k ≥ 2`
 (`TauCeti.isBergmanMeasure_bergmanMeasure_iff`), the reproducing kernel of the weighted Bergman
 space of the disc is `(1 - z conj w) ^ (-k)`. -/
 theorem kernel_weightedBergmanSpace_unitBall (k : ℕ)
-    [IsBergmanMeasure (unitBallOpens ℂ) (bergmanMeasure k)] (z w : unitBallOpens ℂ) :
+    [Fact (2 ≤ k)] (z w : unitBallOpens ℂ) :
     RKHS.kernel (weightedBergmanSpace ℂ (unitBallOpens ℂ) (bergmanMeasure k)) z w 1 =
       (1 - (z : ℂ) * conj (w : ℂ)) ^ (-(k : ℤ)) := by
-  have hk : 2 ≤ k := isBergmanMeasure_bergmanMeasure_iff.1 inferInstance
+  have hk : 2 ≤ k := Fact.out
   have hw : ‖(w : ℂ)‖ < 1 := mem_unitBallOpens.1 w.property
   set K : ℂ → ℂ := fun x ↦ (1 - x * conj (w : ℂ)) ^ (-(k : ℤ)) with hK
   have hconj (x : ℂ) : conj (K x) = (1 - (w : ℂ) * conj x) ^ (-(k : ℤ)) := by

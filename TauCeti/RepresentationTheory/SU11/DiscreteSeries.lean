@@ -142,12 +142,9 @@ theorem differentiableOn_discreteAction (k : ℕ) (g : SU11) {h : ℂ → ℂ}
     DifferentiableOn ℂ (discreteAction k g h) (ball 0 1) := by
   have hne (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : circleDenominator g z ≠ 0 :=
     circleDenominator_ne_zero g (mem_ball_zero_iff.1 hz).le
-  have hden : DifferentiableOn ℂ (circleDenominator g) (ball 0 1) := fun z _ ↦
-    (hasDerivAt_circleDenominator g z).differentiableAt.differentiableWithinAt
-  have hact : DifferentiableOn ℂ (diskAct g) (ball 0 1) := fun z hz ↦
-    (hasDerivAt_diskAct g (hne z hz)).differentiableAt.differentiableWithinAt
   rw [funext (discreteAction_def k g h)]
-  exact (hden.zpow (Or.inl hne)).mul (hh.comp hact (bijOn_diskAct_ball g).mapsTo)
+  exact ((differentiable_circleDenominator g).differentiableOn.zpow (Or.inl hne)).mul
+    (hh.comp (differentiableOn_diskAct g) (bijOn_diskAct_ball g).mapsTo)
 
 /-! ### The transformation law of the weighted Bergman measure -/
 
