@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Reciprocit
 import TauCeti.NumberTheory.NumberField.Kummer.Ramification
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Product
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.Data.ZMod.Pow
 
 /-!
 # Fixed-numerator power residue characters
@@ -30,7 +31,7 @@ product and power laws identify characters with numerators that are related mult
 after inducing them to a common modulus.
 
 For finitely many nonzero numerators `g i`,
-`RingHom.exists_rayClassCharacter_prod_pow_powerResidueSymbolIdeal` places the characters of all
+`RingHom.exists_rayClassCharacter_powerResidueSymbolIdeal_prod_pow` places the characters of all
 the products `∏ g i ^ e i` on one modulus, supported on the primes dividing `n ∏ g i`. Since these
 characters have order dividing `n`, they are indexed by the exponents modulo `n` and form a finite
 family.
@@ -278,16 +279,10 @@ theorem RayClassCharacter.pow_eq_one_of_powerResidueSymbolIdeal
     {𝔪 : Modulus K} (χ : RayClassCharacter 𝔪) (ι : 𝓞 K →+* ℂ) {a : 𝓞 K}
     (hχ : ∀ I : integralIdealsPrimeTo 𝔪,
       (χ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
-        (Ideal.Quotient.mk _ a))) : χ ^ n = 1 := by
-  apply RayClassCharacter.ext
-  intro I
-  apply Units.ext
-  rw [onIdeals_apply, onIdeals_apply, pow_apply, one_apply, Units.val_pow_eq_pow_val, hχ I,
-    Units.val_one, ← map_pow]
-  rcases powerResidueSymbolIdeal_eq_zero_or_pow_eq_one (I : Ideal (𝓞 K))
-      (Ideal.Quotient.mk _ a) (n := n) with h0 | h1
-  · exact False.elim ((χ (idealClass 𝔪 I)).ne_zero (by rw [hχ I, h0, map_zero]))
-  · rw [h1, map_one]
+        (Ideal.Quotient.mk _ a))) : χ ^ n = 1 :=
+  -- `χ ^ n` represents the symbol of the `n`-th power `a ^ n`.
+  (χ ^ n).eq_one_of_powerResidueSymbolIdeal_pow ι (a := a) fun I ↦ by
+    rw [pow_apply, Units.val_pow_eq_pow_val, hχ I, map_pow, map_pow, map_pow]
 
 /-- Inducing a fixed-numerator character to a multiple of its modulus gives the fixed-numerator
 character of the same numerator at the larger modulus. -/
@@ -351,7 +346,7 @@ by exponent vectors `r` modulo `n`, such that for every exponent vector `e` the 
 `(∏ g i ^ e i / I)ₙ` are the values of `Ψ (e mod n)` on the ideals `I` prime to `𝔪`. In
 particular these symbols depend only on the residues of the exponents modulo `n`, and they form
 at most `n ^ card β` characters. -/
-theorem _root_.RingHom.exists_rayClassCharacter_prod_pow_powerResidueSymbolIdeal
+theorem _root_.RingHom.exists_rayClassCharacter_powerResidueSymbolIdeal_prod_pow
     (ι : 𝓞 K →+* ℂ) {β : Type*} [Fintype β] {g : β → 𝓞 K} (hg : ∀ i, g i ≠ 0) :
     ∃ (𝔪 : Modulus K) (Ψ : (β → ZMod n) → RayClassCharacter 𝔪),
       (∀ v : HeightOneSpectrum (𝓞 K),
@@ -368,7 +363,7 @@ theorem _root_.RingHom.exists_rayClassCharacter_prod_pow_powerResidueSymbolIdeal
   have hpow (i : β) (c : RayClassGroup 𝔪) : χ i c ^ (e i : ZMod n).val = χ i c ^ e i := by
     have h := DFunLike.congr_fun ((χ i).pow_eq_one_of_powerResidueSymbolIdeal ι (hχ i)) c
     rw [pow_apply, one_apply] at h
-    rw [ZMod.val_natCast, ← pow_eq_pow_mod _ h]
+    exact pow_val_natCast h (e i)
   simp only [prod_apply, pow_apply, hpow, Units.coe_prod, Units.val_pow_eq_pow_val, hχ,
     map_prod, map_pow]
 

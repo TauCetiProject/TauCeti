@@ -9,27 +9,28 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.Basic
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.RayClass
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Sextic
-import Mathlib.NumberTheory.NumberField.Cyclotomic.Three
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
 # Finite families of sextic fixed-numerator characters over `ℚ(ω)`
 
 Let `K = ℚ(ω)` and fix a finite set `S` of primes of `𝓞 K` containing those above `2` and `3`,
-together with finitely many nonzero numerators `π i` whose prime factors lie in `S` (for
-instance a generator of each prime of `S`). For a unit `u` and exponents `e`, the sextic symbol
-`χ_A(u ∏ π i ^ e i)`, as a function of the denominator `A`, is a ray class character. All these
-characters live on one modulus supported on `S`, depend only on `u` and the residues of the
-exponents modulo six, and are at most `6 ^ (#β + 1)` in number.
+together with finitely many numerators `π i` whose prime factors lie in `S` (for instance a
+generator of each prime of `S`); they are nonzero, since infinitely many primes lie outside `S`.
+For a unit `u` and exponents `e`, the sextic symbol `χ_A(u ∏ π i ^ e i)`, as a function of the
+denominator `A`, is a ray class character. All these characters live on one modulus supported
+on `S`, depend only on `u` and the residues of the exponents modulo six, and are at most
+`6 ^ (#β + 1)` in number.
 
 These are the characters by which sums over primary denominators prime to `S` are twisted when
 the numerator varies only over `S`-units: every such twist is one of finitely many characters of
 a single ray class group. The construction is the general finite-family theorem
-`RingHom.exists_rayClassCharacter_prod_pow_powerResidueSymbolIdeal` with one extra generator
+`RingHom.exists_rayClassCharacter_powerResidueSymbolIdeal_prod_pow` with one extra generator
 `-ω`, a primitive sixth root of unity, whose powers are all the units of `𝓞 K`.
 
 ## Main results
 
-* `TauCeti.exists_rayClassCharacter_sexticResidueSymbol_unit_mul_prod_pow`: the common modulus
+* `RingHom.exists_rayClassCharacter_sexticResidueSymbol_unit_mul_prod_pow`: the common modulus
   and the finite family of characters.
 
 ## References
@@ -45,32 +46,18 @@ namespace TauCeti
 
 variable {K : Type} [Field K] [NumberField K] [IsCyclotomicExtension {3} ℚ K]
 
--- Each of the six units `±1, ±ω, ±ω²` is a power of the primitive sixth root `-ω`.
-private theorem exists_coe_unit_eq_neg_pow {ζ : K} (hζ : IsPrimitiveRoot ζ 3) (u : (𝓞 K)ˣ) :
-    ∃ k : ℕ, (u : 𝓞 K) = (-hζ.toInteger) ^ k := by
-  have h := IsCyclotomicExtension.Rat.Three.Units.mem hζ u
-  have h3 := hζ.toInteger_cube_eq_one
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp only [Units.val_neg, Units.val_pow_eq_pow_val, Units.val_one, IsUnit.unit_spec]
-  · exact ⟨0, by simp⟩
-  · exact ⟨3, by linear_combination h3⟩
-  · exact ⟨4, by linear_combination -hζ.toInteger * h3⟩
-  · exact ⟨1, by ring⟩
-  · exact ⟨2, by ring⟩
-  · exact ⟨5, by linear_combination hζ.toInteger ^ 2 * h3⟩
-
 /-- **Finite families of sextic fixed-numerator characters over `ℚ(ω)`.** Let `S` be a finite set
-of primes containing every prime above `2` and `3`, and let `π i` be finitely many nonzero
-elements of `𝓞 K` whose prime factors lie in `S`. There are a modulus `𝔪` supported on `S` and
+of primes containing every prime above `2` and `3`, and let `π i` be finitely many elements of
+`𝓞 K` whose prime factors lie in `S`. There are a modulus `𝔪` supported on `S` and
 ray class characters `Ψ (u, r)`, indexed by a unit `u` and exponents `r` modulo six, such that
 for every unit `u` and exponents `e` the sextic symbol `χ_I(u ∏ π i ^ e i)` is the value of
 `Ψ (u, e mod 6)` at every ideal `I` prime to `𝔪`. These characters number at most
 `6 ^ (#β + 1)`. -/
-theorem exists_rayClassCharacter_sexticResidueSymbol_unit_mul_prod_pow (ι : 𝓞 K →+* ℂ)
+theorem _root_.RingHom.exists_rayClassCharacter_sexticResidueSymbol_unit_mul_prod_pow
+    (ι : 𝓞 K →+* ℂ)
     {S : Finset (HeightOneSpectrum (𝓞 K))}
     (hS : ∀ v : HeightOneSpectrum (𝓞 K), (6 : 𝓞 K) ∈ v.asIdeal → v ∈ S)
-    {β : Type*} [Fintype β] {π : β → 𝓞 K} (hπ : ∀ i, π i ≠ 0)
+    {β : Type*} [Fintype β] {π : β → 𝓞 K}
     (hπS : ∀ i (v : HeightOneSpectrum (𝓞 K)), π i ∈ v.asIdeal → v ∈ S) :
     ∃ (𝔪 : Modulus K) (Ψ : (𝓞 K)ˣ × (β → ZMod 6) → RayClassCharacter 𝔪),
       𝔪.support ⊆ S ∧ Nat.card (Set.range Ψ) ≤ 6 ^ (Fintype.card β + 1) ∧
@@ -84,10 +71,14 @@ theorem exists_rayClassCharacter_sexticResidueSymbol_unit_mul_prod_pow (ι : �
   have hg (o : Option β) : g o ≠ 0 := by
     cases o with
     | none => exact neg_ne_zero.mpr (hζ.toInteger_isPrimitiveRoot.ne_zero (by decide))
-    | some i => exact hπ i
+    | some i =>
+      -- `π i = 0` would put every prime of `𝓞 K` into the finite set `S`.
+      intro (h0 : π i = 0)
+      obtain ⟨v, hv⟩ := Infinite.exists_notMem_finset S
+      exact hv (hπS i v (h0 ▸ v.asIdeal.zero_mem))
   obtain ⟨𝔪, Ψ, hs, -, hΨ⟩ :=
-    ι.exists_rayClassCharacter_prod_pow_powerResidueSymbolIdeal (n := 6) hg
-  choose k hk using exists_coe_unit_eq_neg_pow hζ
+    ι.exists_rayClassCharacter_powerResidueSymbolIdeal_prod_pow (n := 6) hg
+  choose k hk using hζ.exists_coe_unit_eq_neg_toInteger_pow
   refine ⟨𝔪, fun p ↦ Ψ fun o ↦ o.elim (k p.1 : ZMod 6) p.2, fun v hv ↦ ?_, ?_, fun u e I ↦ ?_⟩
   · have hvp := v.isPrime
     rw [hs, Fintype.prod_option, Nat.cast_ofNat] at hv
