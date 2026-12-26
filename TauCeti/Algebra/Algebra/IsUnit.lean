@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Field.Basic
-import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Algebra.Group.Submonoid.Membership
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Scalars mapping to units of an algebra
@@ -70,15 +70,14 @@ theorem Function.Injective.val_inv_zpow_mul_algebraMap_mem_range_iff
     (↑((π ^ a)⁻¹) : K) * algebraMap S K r ∈ (algebraMap S K).range ↔ ϖ ^ a.toNat ∣ r := by
   rw [RingHom.mem_range]
   rcases le_total 0 a with ha | ha
-  · lift a to ℕ using ha
-    rw [Int.toNat_natCast, zpow_natCast, dvd_def]
+  · rw [dvd_def]
     refine exists_congr fun x ↦ ?_
-    rw [eq_comm, Units.inv_mul_eq_iff_eq_mul, ← hinj.eq_iff, map_mul, map_pow, hπ,
-      Units.val_pow_eq_pow_val]
+    rw [eq_comm, Units.inv_mul_eq_iff_eq_mul, ← hinj.eq_iff, map_mul,
+      TauCeti.map_pow_toNat_eq_val_zpow (algebraMap S K) hπ ha]
   · rw [Int.toNat_eq_zero.mpr ha, pow_zero]
     refine iff_of_true ⟨ϖ ^ (-a).toNat * r, ?_⟩ (one_dvd _)
-    rw [map_mul, map_pow, hπ, ← Units.val_pow_eq_pow_val, ← zpow_natCast,
-      Int.toNat_of_nonneg (neg_nonneg.mpr ha), zpow_neg]
+    rw [map_mul, TauCeti.map_pow_toNat_eq_val_zpow (algebraMap S K) hπ (Int.neg_nonneg.mpr ha),
+      zpow_neg]
 
 /-- After embedding a ring in a division ring, division by a signed power of a nonzero scalar
 stays in the ring precisely when the corresponding natural power divides the numerator. -/

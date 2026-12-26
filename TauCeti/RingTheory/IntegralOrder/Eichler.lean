@@ -15,7 +15,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- Clearing the denominators of a matrix over the fraction field.
 import TauCeti.RingTheory.Localization.IntegerMultiple
 -- Divisibility characterizes when a fraction lies in the coefficient ring.
-public import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.Algebra.IsUnit
 -- Idempotents preserving the column span of a matrix, from a Smith normal form.
 import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
