@@ -88,6 +88,18 @@ lemma sigmaPresheafRestrict_comp_sigmaPresheafFst (q : S' ⟶ S) (P : (Over S)�
   ext T x
   simp
 
+/-- The morphism `sigmaPresheafRestrict q P` is natural in `P`. -/
+@[reassoc]
+lemma sigmaPresheafMap_whiskerLeft_comp_sigmaPresheafRestrict (q : S' ⟶ S)
+    {P Q : (Over S)ᵒᵖ ⥤ Type v} (φ : P ⟶ Q) :
+    sigmaPresheafMap (Functor.whiskerLeft (Over.map q).op φ) ≫ sigmaPresheafRestrict q Q =
+      sigmaPresheafRestrict q P ≫ sigmaPresheafMap φ := by
+  ext T x
+  exact ((congrArg _ (sigmaPresheafMap_app_apply _ T x)).trans
+    (sigmaPresheafRestrict_app_apply q Q T _)).trans
+      ((congrArg _ (sigmaPresheafRestrict_app_apply q P T x)).trans
+        (sigmaPresheafMap_app_apply φ T _)).symm
+
 /-- **Base change of the total presheaf.** For `q : S' ⟶ S`, the total presheaf of the restriction
 of `P` to `Over S'` is the fibre product over `S` of `S'` and the total presheaf of `P`. -/
 theorem isPullback_sigmaPresheafRestrict (q : S' ⟶ S) (P : (Over S)ᵒᵖ ⥤ Type v) :
