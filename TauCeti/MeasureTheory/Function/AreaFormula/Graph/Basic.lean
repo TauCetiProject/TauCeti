@@ -61,8 +61,9 @@ reduces to the normal-graph factor `sqrt (1 + ‖Dφ‖²)` when `F = ℝ`.
   namespaces `LipschitzWith` and `LipschitzOnWith`: weighted surface integration on the graph of a
   Lipschitz function, on the whole space or on an open set. The surface factor
   `sqrt (1 + ‖Dφ‖²)` is defined almost everywhere, by Rademacher's theorem.
-* `LipschitzWith.integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv_sq_smul`:
-  Bochner surface integration on the graph of a Lipschitz function.
+* `integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv_sq_smul`, in the
+  namespaces `LipschitzWith` and `LipschitzOnWith`: Bochner surface integration on the graph of a
+  Lipschitz function, on the whole space or on an open set.
 * `restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_withDensity`, in the
   namespace `LipschitzOnWith`: the **Lipschitz-graph surface measure**. For `φ` Lipschitz on an
   open `U`, surface measure on the graph of `φ` over a measurable `s ⊆ U` is the pushforward of
@@ -416,10 +417,15 @@ theorem integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv
   have hm : MeasurableEmbedding (TauCeti.normalGraphEmbedding φ) :=
     hφ.normalGraphEmbedding.continuous.measurableEmbedding (injective_normalGraphEmbedding φ)
   have hd := (measurable_sqrt_one_add_norm_fderiv_sq φ).ennreal_ofReal
-  rw [← Measure.restrict_restrict_of_subset (image_mono (subset_univ s)),
-    hφ.restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_withDensity .univ,
-    hm.restrict_map, preimage_image_eq _ hm.injective, Measure.restrict_univ,
-    restrict_withDensity', hm.integral_map,
+  -- Restricting the formula for the graph over `univ` avoids assuming that `s` is measurable.
+  have hμ : (μHE[finrank ℝ E]).restrict (TauCeti.normalGraphEmbedding φ '' s) =
+      ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal √(1 + ‖fderiv ℝ φ x‖ ^ 2)).map
+        (TauCeti.normalGraphEmbedding φ) := by
+    rw [← Measure.restrict_restrict_of_subset (image_mono (subset_univ s)),
+      hφ.restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_withDensity .univ,
+      hm.restrict_map, preimage_image_eq _ hm.injective, Measure.restrict_univ,
+      restrict_withDensity']
+  rw [hμ, hm.integral_map,
     integral_withDensity_eq_integral_toReal_smul hd (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   simp only [ENNReal.toReal_ofReal (Real.sqrt_nonneg _)]
 
@@ -481,6 +487,24 @@ theorem restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_wit
     hψ.restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_withDensity hs, hdens]
   refine Measure.map_congr ((withDensity_absolutelyContinuous _ _).ae_le ?_)
   exact (ae_restrict_iff' hs).2 (Filter.Eventually.of_forall fun x hx => (heq (hsU hx)).symm)
+
+/-- **Bochner surface integration on a Lipschitz normal graph over an open set.** For `φ` Lipschitz
+on an open set `U` and any `s ⊆ U`, the integral of `g` over the graph of `φ` above `s`, against the
+normalized Euclidean Hausdorff measure, is the integral over `s` of `g` along the graph
+parametrization `x ↦ (φ x, x)` against `sqrt (1 + ‖Dφ‖²) dx`. Neither `s` nor `g` need be
+measurable. -/
+theorem integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv_sq_smul
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (hφ : LipschitzOnWith K φ U)
+    (hU : IsOpen U) (hsU : s ⊆ U) (g : WithLp 2 (ℝ × E) → F) :
+    ∫ y in TauCeti.normalGraphEmbedding φ '' s, g y ∂μHE[finrank ℝ E] =
+      ∫ x in s, √(1 + ‖fderiv ℝ φ x‖ ^ 2) • g (TauCeti.normalGraphEmbedding φ x) := by
+  obtain ⟨ψ, hψ, heq, hfd⟩ := hφ.exists_lipschitzWith_eqOn_normalGraphEmbedding_and_fderiv_eq hU
+  rw [image_congr (heq.mono hsU),
+    hψ.integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv_sq_smul s g]
+  -- The integrands agree on `U`, which is measurable although `s` need not be.
+  refine integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hsU ?_)
+  exact (ae_restrict_iff' hU.measurableSet).2 (Filter.Eventually.of_forall fun x hx => by
+    simp only [hfd x hx, heq hx])
 
 end LipschitzOnWith
 
