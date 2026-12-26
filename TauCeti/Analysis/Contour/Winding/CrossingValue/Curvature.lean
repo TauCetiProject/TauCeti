@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Contour.Winding.CrossingValue.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RealDeriv
@@ -185,16 +185,9 @@ theorem tendsto_realWindingIntegrand_at_crossing_of_contDiffAt {z₀ : ℂ}
     Tendsto (fun t ↦ realWindingIntegrand (γ t - z₀) (deriv γ t)) (𝓝[≠] t₀)
       (𝓝 (((deriv γ t₀).re * (deriv (deriv γ) t₀).im
             - (deriv γ t₀).im * (deriv (deriv γ) t₀).re) /
-        (2 * ((deriv γ t₀).re ^ 2 + (deriv γ t₀).im ^ 2)))) := by
-  obtain ⟨u, hu, hcd⟩ := hγ.contDiffOn le_rfl (by simp)
-  obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.1 hu
-  have hVopen : IsOpen (Metric.ball t₀ δ) := Metric.isOpen_ball
-  have ht₀ : t₀ ∈ Metric.ball t₀ δ := Metric.mem_ball_self hδ
-  have hcdV : ContDiffOn ℝ 2 γ (Metric.ball t₀ δ) := hcd.mono hsub
-  have hA : HasDerivAt (deriv γ) (deriv (deriv γ) t₀) t₀ :=
-    ((hcdV.deriv_of_isOpen (m := 1) hVopen (by norm_num)).differentiableOn_one t₀
-      ht₀).differentiableAt (hVopen.mem_nhds ht₀) |>.hasDerivAt
-  exact tendsto_realWindingIntegrand_at_crossing_of_hasDerivAt_deriv hcross hL hA
+        (2 * ((deriv γ t₀).re ^ 2 + (deriv γ t₀).im ^ 2)))) :=
+  tendsto_realWindingIntegrand_at_crossing_of_hasDerivAt_deriv hcross hL
+    hγ.differentiableAt_deriv_two.hasDerivAt
 
 /-- **The smooth-crossing check.** At every parameter of a circle of nonzero radius, the real
 winding integrand about the point of the circle reached there tends to `½`: the circle has signed
