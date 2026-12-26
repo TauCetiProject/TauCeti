@@ -13,8 +13,8 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Abeli
 
 The parameter space `V` of a polarized period map has complex dimension `n·f`, where `f` is the
 number of embeddings in the CM type `Φ` (`TauCeti.PolarizedPeriodMap.finrank_eq`). An abelian
-scheme over `ℂ` that is smooth of relative dimension `d` and uniformised by `V` therefore has
-`d = n·f`.
+scheme over `ℂ` that is smooth of relative dimension `d` and uniformised by `V` has `d = dim_ℂ V`
+(`TauCeti.AlgebraicGeometry.AbelianScheme.finrank_eq_of_isUniformization`), hence `d = n·f`.
 
 ## Main results
 
@@ -45,8 +45,6 @@ theorem relativeDimension_eq_of_isUniformization (x : PolarizedPeriodMap D g ℓ
     (A : AbelianScheme (Spec (.of ℂ))) {d : ℕ} [SmoothOfRelativeDimension d A.toOver.hom]
     {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)} (he : IsUniformization e) :
     d = Nat.card Φ * Fintype.card n := by
-  have := x.finiteDimensional
-  obtain ⟨u, hu⟩ := A.exists_isUniformization_of_smoothOfRelativeDimension d
-  rw [← x.finrank_eq, ← he.finrank_eq hu, Module.finrank_fin_fun]
+  rw [← x.finrank_eq, A.finrank_eq_of_isUniformization (g := d) he]
 
 end TauCeti.PolarizedPeriodMap
