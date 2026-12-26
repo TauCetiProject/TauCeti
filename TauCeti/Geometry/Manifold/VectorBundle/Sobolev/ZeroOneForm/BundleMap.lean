@@ -178,14 +178,4 @@ theorem zeroOneBundleMapL_almostComplexStructure (w : zeroOneSobolevSections A �
   ext v
   simp
 
-/-- A smooth complex linear bundle map `Ψ` from `W` back to `V` sends Sobolev `(0,1)`-forms, taken
-in the charts `A.ofBaseSet h` of `W`, to Sobolev `(0,1)`-forms in the charts `A` of `V`. -/
-theorem ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections {Ψ : ∀ x, W x →L[ℂ] V x}
-    (hΨ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G →L[ℝ] F)) ∞ fun x ↦
-      TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x ((Ψ x).restrictScalars ℝ))
-    {w : SobolevSection (A.ofBaseSet h).tangentHom μ p k}
-    (hw : w ∈ zeroOneSobolevSections (A.ofBaseSet h) μ p k) :
-    (A.isCoeffMap_ofBaseSet_tangentHomMap h hΨ).mapL μ p k w ∈ zeroOneSobolevSections A μ p k :=
-  (A.isCoeffMap_ofBaseSet_tangentHomMap h hΨ).mapL_mem_zeroOneSobolevSections μ p k hw
-
 end TauCeti

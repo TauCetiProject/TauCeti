@@ -106,7 +106,7 @@ theorem exact_zeroOneBundleMapL :
   have hq := (A.ofBaseSet h₂).isCoeffMap_tangentHomMap h₃ hS.contMDiff_right
   intro w
   refine ⟨fun hw ↦ ⟨⟨hr'.mapL μ p k w,
-    ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections A h₂ μ p k hr w.property⟩,
+    hr'.mapL_mem_zeroOneSobolevSections μ p k w.property⟩,
       Subtype.ext ?_⟩, ?_⟩
   · have hw' := congrArg Subtype.val hw
     simp only [coe_zeroOneBundleMapL_apply, SobolevSection.tangentHomMapL_eq_mapL,
@@ -133,7 +133,7 @@ theorem zeroOneBundleMapL_surjective :
     ((A.ofBaseSet h₂).isCoeffMap_tangentHomMap h₃ hS.contMDiff_right)
       fun θ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ hqs x (θ x v)
   exact fun w ↦ ⟨⟨hs'.mapL μ p k w,
-    ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections (A.ofBaseSet h₂) h₃ μ p k hs w.property⟩,
+    hs'.mapL_mem_zeroOneSobolevSections μ p k w.property⟩,
     Subtype.ext (by
       rw [coe_zeroOneBundleMapL_apply, SobolevSection.tangentHomMapL_eq_mapL]
       exact this w)⟩

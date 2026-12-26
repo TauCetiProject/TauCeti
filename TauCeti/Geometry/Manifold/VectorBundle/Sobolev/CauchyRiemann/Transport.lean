@@ -144,8 +144,8 @@ def zeroOneTransportEquivL :
           SobolevSection A.tangentHom μ p k).comp
       (zeroOneSobolevSections (A.ofBaseSet h) μ p k).subtypeL).codRestrict _ fun w ↦ by
         rw [ContinuousLinearMap.comp_apply, SobolevSection.coe_tangentHomEquivL_symm_eq_mapL]
-        exact ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections A h μ p k
-          hΦ.clm_bundle_coe_symm_restrictScalars w.property)
+        exact (A.isCoeffMap_ofBaseSet_tangentHomMap h
+          hΦ.clm_bundle_coe_symm_restrictScalars).mapL_mem_zeroOneSobolevSections μ p k w.property)
     (ContinuousLinearMap.ext fun _ ↦ Subtype.ext <|
       (SobolevSection.tangentHomEquivL A h μ p k hΦ).apply_symm_apply _)
     (ContinuousLinearMap.ext fun _ ↦ Subtype.ext <|
