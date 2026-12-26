@@ -11,11 +11,11 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Convex.Strong
 
 /-!
-# Primary Hamiltonians and convex conjugates
+# Hamiltonians on Legendre images and convex conjugates
 
 For a differentiable velocity-convex Lagrangian, a momentum is admissible precisely when
-the supremum defining the velocity conjugate is attained. The primary Hamiltonian is the
-value of that maximum. This allows a singular Hessian and multiple maximizing velocities.
+the supremum defining the velocity conjugate is attained. The Hamiltonian on the image
+is the value of that maximum. A singular Hessian and multiple maximizers are allowed.
 
 The comparison with `TauCeti.legendreTransformOn` only uses descent of the energy. It holds
 even for a nonconvex Lagrangian, where the stationary value need not be a supremum.
@@ -82,10 +82,10 @@ theorem linearLagrangianEnergy_factorsThrough_of_convexOn
 
 /-- The inverse chosen in the slope-based Legendre transform has the same energy as any
 other lift if the energy descends. This does not require convexity. -/
-theorem primaryHamiltonian_eq_legendreTransformOn
+theorem legendreImageHamiltonian_eq_legendreTransformOn
     (h : FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
     (z : range (linearLegendreMap L)) :
-    primaryHamiltonian h z =
+    legendreImageHamiltonian h z =
       legendreTransformOn (fun v ↦ L (z.val.1, v)) univ z.val.2 := by
   let η := fun v ↦ L (z.val.1, v)
   have hm : ∃ v ∈ univ, fderiv ℝ η v = z.val.2 := by
@@ -98,21 +98,23 @@ theorem primaryHamiltonian_eq_legendreTransformOn
     refine Prod.ext (linearLegendreMap_fst ..) ?_
     rw [linearLegendreMap_snd]
     exact (invFunOn_pos hm).2
-  rw [primaryHamiltonian_eq_legendreHamiltonian h z (w := w) hw,
+  rw [legendreImageHamiltonian_eq_legendreHamiltonian h z (w := w) hw,
     legendreHamiltonian_apply, legendreTransformOn_def]
 
-/-- For a convex differentiable density the primary Hamiltonian agrees with the finite
-value of the Legendre–Fenchel conjugate at every admissible momentum. -/
-theorem primaryHamiltonian_eq_fenchelConjugate
-    (hc : ∀ q, ConvexOn ℝ univ fun w ↦ L (q, w))
-    (hd : ∀ q, Differentiable ℝ fun w ↦ L (q, w))
-    (z : range (linearLegendreMap L)) :
-    (primaryHamiltonian (linearLagrangianEnergy_factorsThrough_of_convexOn hc hd) z : EReal) =
+/-- At an admissible point where the velocity density is convex and differentiable,
+the descended energy equals the Legendre–Fenchel conjugate. The energy may descend
+for a different reason at other configurations. -/
+theorem legendreImageHamiltonian_eq_fenchelConjugate
+    (h : FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
+    (z : range (linearLegendreMap L))
+    (hc : ConvexOn ℝ univ fun w ↦ L (z.val.1, w))
+    (hd : Differentiable ℝ fun w ↦ L (z.val.1, w)) :
+    (legendreImageHamiltonian h z : EReal) =
       fenchelConjugate (topDualPairing ℝ E).flip (fun v ↦ (L (z.val.1, v) : EReal)) z.val.2 := by
-  rw [primaryHamiltonian_eq_legendreTransformOn]
+  rw [legendreImageHamiltonian_eq_legendreTransformOn]
   obtain ⟨_, ⟨q, v⟩, rfl⟩ := z
-  simp only [linearLegendreMap_fst, linearLegendreMap_snd]
-  simpa using legendreTransformOn_fderiv_eq_fenchelConjugate (hc q)
-    (fun u _ ↦ hd q u) (mem_univ v)
+  simp only [linearLegendreMap_fst, linearLegendreMap_snd] at hc hd ⊢
+  simpa using legendreTransformOn_fderiv_eq_fenchelConjugate hc
+    (fun u _ ↦ hd u) (mem_univ v)
 
 end TauCeti

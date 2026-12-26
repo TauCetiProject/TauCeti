@@ -35,16 +35,24 @@ section Affine
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable (α : E → StrongDual ℝ E) (U : E → ℝ)
 
+/-- A density affine in the velocity, with one-form `α` and potential `U`. -/
+def affineLagrangian (x : E × E) : ℝ :=
+  α x.1 x.2 - U x.1
+
+theorem affineLagrangian_apply (x : E × E) :
+    affineLagrangian α U x = α x.1 x.2 - U x.1 :=
+  (rfl)
+
 /-- The velocity-affine Legendre map forgets the velocity. -/
 theorem linearLegendreMap_affineLagrangian (x : E × E) :
-    linearLegendreMap (fun y ↦ α y.1 y.2 - U y.1) x = (x.1, α x.1) := by
+    linearLegendreMap (affineLagrangian α U) x = (x.1, α x.1) := by
   refine Prod.ext (by simp) ?_
   rw [linearLegendreMap_snd]
   exact ((α x.1).hasFDerivAt.sub_const (U x.1)).fderiv
 
 /-- The primary constraint set is exactly the graph of the one-form. -/
 theorem range_linearLegendreMap_affineLagrangian :
-    range (linearLegendreMap (fun y ↦ α y.1 y.2 - U y.1)) = {z | z.2 = α z.1} := by
+    range (linearLegendreMap (affineLagrangian α U)) = {z | z.2 = α z.1} := by
   ext z
   constructor
   · rintro ⟨x, rfl⟩
@@ -57,7 +65,7 @@ theorem range_linearLegendreMap_affineLagrangian :
 
 /-- There is no inverse recovering the time velocity on a nontrivial space. -/
 theorem not_injective_linearLegendreMap_affineLagrangian [Nontrivial E] :
-    ¬Function.Injective (linearLegendreMap (fun y ↦ α y.1 y.2 - U y.1)) := by
+    ¬Function.Injective (linearLegendreMap (affineLagrangian α U)) := by
   obtain ⟨v, w, h⟩ := exists_pair_ne E
   intro hinj
   apply h
@@ -66,25 +74,25 @@ theorem not_injective_linearLegendreMap_affineLagrangian [Nontrivial E] :
 
 /-- The kinetic contribution cancels before any choice of velocity. -/
 theorem linearLagrangianEnergy_affineLagrangian (x : E × E) :
-    linearLagrangianEnergy (fun y ↦ α y.1 y.2 - U y.1) x = U x.1 := by
-  rw [linearLagrangianEnergy_apply, linearLegendreMap_affineLagrangian]
+    linearLagrangianEnergy (affineLagrangian α U) x = U x.1 := by
+  rw [linearLagrangianEnergy_apply, linearLegendreMap_affineLagrangian, affineLagrangian_apply]
   exact sub_sub_cancel _ _
 
-/-- The primary Hamiltonian exists despite the undetermined velocity. -/
+/-- The energy descends despite the undetermined velocity. -/
 theorem linearLagrangianEnergy_affineLagrangian_factorsThrough :
-    Function.FactorsThrough (linearLagrangianEnergy (fun y ↦ α y.1 y.2 - U y.1))
-      (linearLegendreMap (fun y ↦ α y.1 y.2 - U y.1)) := by
+    Function.FactorsThrough (linearLagrangianEnergy (affineLagrangian α U))
+      (linearLegendreMap (affineLagrangian α U)) := by
   intro x y h
   rw [linearLagrangianEnergy_affineLagrangian, linearLagrangianEnergy_affineLagrangian]
   exact congrArg U (by simpa using congrArg Prod.fst h)
 
 /-- The Hamiltonian on the graph of the one-form is the potential. -/
-theorem primaryHamiltonian_affineLagrangian
-    (z : range (linearLegendreMap (fun y ↦ α y.1 y.2 - U y.1))) :
-    primaryHamiltonian (linearLagrangianEnergy_affineLagrangian_factorsThrough α U) z =
+theorem legendreImageHamiltonian_affineLagrangian
+    (z : range (linearLegendreMap (affineLagrangian α U))) :
+    legendreImageHamiltonian (linearLagrangianEnergy_affineLagrangian_factorsThrough α U) z =
       U z.val.1 := by
   obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
-  rw [primaryHamiltonian_rangeFactorization, linearLagrangianEnergy_affineLagrangian,
+  rw [legendreImageHamiltonian_rangeFactorization, linearLagrangianEnergy_affineLagrangian,
     subtypeVal_rangeFactorization, linearLegendreMap_fst]
 
 end Affine
@@ -97,7 +105,7 @@ variable {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
 
 /-- The velocity derivative of the commuting Dirac density, with any velocity-independent
 spatial and mass terms. -/
-theorem hasFDerivAt_diracLagrangian (ψ v : S) (u : ℂ) :
+theorem hasFDerivAt_I_mul_inner_sub_const (ψ v : S) (u : ℂ) :
     HasFDerivAt (fun w ↦ I * inner ℂ ψ w - u) (I • innerSL ℂ ψ) v := by
   simpa only [innerSL_apply_apply] using
     (((innerSL ℂ ψ).hasFDerivAt (x := v)).const_mul I).sub_const u
@@ -110,8 +118,8 @@ def diracMomentum (ψ : S) : StrongDual ℝ S :=
 
 @[simp]
 theorem diracMomentum_apply (ψ v : S) :
-    diracMomentum ψ v = (I * inner ℂ ψ v).re :=
-  (rfl)
+    diracMomentum ψ v = (I * inner ℂ ψ v).re := by
+  simp [diracMomentum, StrongDual.extendRCLikeₗ_symm_apply, innerSL_apply_apply]
 
 /-- Complex extension recovers the full temporal covector from the real momentum. -/
 @[simp]
@@ -119,29 +127,32 @@ theorem extendRCLike_diracMomentum (ψ : S) :
     (diracMomentum ψ).extendRCLike = I • innerSL ℂ ψ :=
   (StrongDual.extendRCLikeₗ (𝕜 := ℂ)).apply_symm_apply _
 
+/-- Real density for an ordinary commuting spinor, with fixed spatial and mass terms. -/
+def diracLagrangian (U : S → ℝ) : S × S → ℝ :=
+  affineLagrangian diracMomentum U
+
+theorem diracLagrangian_apply (U : S → ℝ) (x : S × S) :
+    diracLagrangian U x = (I * inner ℂ x.1 x.2).re - U x.1 := by
+  rw [diracLagrangian, affineLagrangian_apply, diracMomentum_apply]
+
 /-- The real commuting Dirac density has a primary momentum constraint independent of all
 terms without time velocities. -/
 theorem linearLegendreMap_diracLagrangian (U : S → ℝ) (x : S × S) :
-    linearLegendreMap (fun y ↦ (I * inner ℂ y.1 y.2).re - U y.1) x =
-      (x.1, diracMomentum x.1) := by
-  simpa only [diracMomentum_apply] using linearLegendreMap_affineLagrangian diracMomentum U x
+    linearLegendreMap (diracLagrangian U) x = (x.1, diracMomentum x.1) :=
+  linearLegendreMap_affineLagrangian diracMomentum U x
 
 /-- The real Dirac energy is independent of the time velocity on each momentum fibre. -/
 theorem linearLagrangianEnergy_diracLagrangian_factorsThrough (U : S → ℝ) :
-    Function.FactorsThrough
-      (linearLagrangianEnergy (fun y ↦ (I * inner ℂ y.1 y.2).re - U y.1))
-      (linearLegendreMap (fun y ↦ (I * inner ℂ y.1 y.2).re - U y.1)) := by
-  simpa only [diracMomentum_apply] using
-    linearLagrangianEnergy_affineLagrangian_factorsThrough diracMomentum U
+    Function.FactorsThrough (linearLagrangianEnergy (diracLagrangian U))
+      (linearLegendreMap (diracLagrangian U)) :=
+  linearLagrangianEnergy_affineLagrangian_factorsThrough diracMomentum U
 
 /-- On the primary constraint set only the velocity-independent potential remains. -/
-theorem primaryHamiltonian_diracLagrangian (U : S → ℝ)
-    (z : range (linearLegendreMap (fun y ↦ (I * inner ℂ y.1 y.2).re - U y.1))) :
-    primaryHamiltonian (linearLagrangianEnergy_diracLagrangian_factorsThrough U) z =
-      U z.val.1 := by
-  obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
-  rw [primaryHamiltonian_rangeFactorization, subtypeVal_rangeFactorization, linearLegendreMap_fst]
-  simpa only [diracMomentum_apply] using linearLagrangianEnergy_affineLagrangian diracMomentum U x
+theorem legendreImageHamiltonian_diracLagrangian (U : S → ℝ)
+    (z : range (linearLegendreMap (diracLagrangian U))) :
+    legendreImageHamiltonian (linearLagrangianEnergy_diracLagrangian_factorsThrough U) z =
+      U z.val.1 :=
+  legendreImageHamiltonian_affineLagrangian diracMomentum U z
 
 end Dirac
 

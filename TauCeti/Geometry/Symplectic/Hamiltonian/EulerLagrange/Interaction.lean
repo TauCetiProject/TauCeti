@@ -93,12 +93,12 @@ theorem linearLagrangianEnergy_add_comp_fst_factorsThrough_iff (L : E × E → �
 
 /-- At the same admissible phase point the Hamiltonian interaction is the negative of the
 Lagrangian interaction. This also holds for a singular kinetic term. -/
-theorem primaryHamiltonian_add_comp_fst
+theorem legendreImageHamiltonian_add_comp_fst
     (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
     (U : E → ℝ) (z : range (linearLegendreMap L)) :
-    primaryHamiltonian ((linearLagrangianEnergy_add_comp_fst_factorsThrough_iff L U).mpr h)
+    legendreImageHamiltonian ((linearLagrangianEnergy_add_comp_fst_factorsThrough_iff L U).mpr h)
       ⟨z.val, by rw [linearLegendreMap_add_comp_fst]; exact z.property⟩ =
-      primaryHamiltonian h z - U z.val.1 := by
+      legendreImageHamiltonian h z - U z.val.1 := by
   obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
   simp only [subtypeVal_rangeFactorization]
   let K := fun x ↦ L x + U x.1
@@ -106,27 +106,40 @@ theorem primaryHamiltonian_add_comp_fst
     congrFun (linearLegendreMap_add_comp_fst L U) x
   have hz : (⟨linearLegendreMap L x, he ▸ mem_range_self x⟩ : range (linearLegendreMap K)) =
       rangeFactorization (linearLegendreMap K) x := Subtype.ext he.symm
-  rw [hz, primaryHamiltonian_rangeFactorization, primaryHamiltonian_rangeFactorization,
+  rw [hz, legendreImageHamiltonian_rangeFactorization, legendreImageHamiltonian_rangeFactorization,
     linearLegendreMap_fst]
   exact linearLagrangianEnergy_add_comp_fst L U x
 
-/-- Comparison of the integrated Hamiltonians at a phase field valued in the pointwise
-Legendre image. Integrability of the perturbed Hamiltonian follows from the two inputs. -/
-theorem integral_primaryHamiltonian_add_comp_fst {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {L : X → E × E → ℝ} (U : X → E → ℝ)
-    (h : ∀ x, Function.FactorsThrough (linearLagrangianEnergy (L x)) (linearLegendreMap (L x)))
-    (z : ∀ x, range (linearLegendreMap (L x)))
-    (h₀ : Integrable (fun x ↦ primaryHamiltonian (h x) (z x)) μ)
+section Integral
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+variable {L : X → E × E → ℝ} (U : X → E → ℝ)
+variable (h : ∀ x, Function.FactorsThrough (linearLagrangianEnergy (L x)) (linearLegendreMap (L x)))
+variable (z : ∀ x, range (linearLegendreMap (L x)))
+
+/-- An integrable Hamiltonian remains integrable after an integrable interaction
+independent of the velocity. -/
+theorem integrable_legendreImageHamiltonian_add_comp_fst
+    (h₀ : Integrable (fun x ↦ legendreImageHamiltonian (h x) (z x)) μ)
     (hU : Integrable (fun x ↦ U x (z x).val.1) μ) :
-    let H := fun x ↦ primaryHamiltonian
+    Integrable (fun x ↦ legendreImageHamiltonian
       ((linearLagrangianEnergy_add_comp_fst_factorsThrough_iff (L x) (U x)).mpr (h x))
-      ⟨(z x).val, by rw [linearLegendreMap_add_comp_fst]; exact (z x).property⟩
-    Integrable H μ ∧ (∫ x, H x ∂μ) =
-      (∫ x, primaryHamiltonian (h x) (z x) ∂μ) - ∫ x, U x (z x).val.1 ∂μ := by
-  intro H
-  have he : H = fun x ↦ primaryHamiltonian (h x) (z x) - U x (z x).val.1 :=
-    funext fun x ↦ primaryHamiltonian_add_comp_fst (h x) (U x) (z x)
-  rw [he]
-  exact ⟨h₀.sub hU, integral_sub h₀ hU⟩
+      ⟨(z x).val, by rw [linearLegendreMap_add_comp_fst]; exact (z x).property⟩) μ := by
+  refine (h₀.sub hU).congr (.of_forall fun x ↦ ?_)
+  exact (legendreImageHamiltonian_add_comp_fst (h x) (U x) (z x)).symm
+
+/-- The integrated Hamiltonian decreases by the integral of the added density.
+The phase field takes values in the pointwise Legendre image. -/
+theorem integral_legendreImageHamiltonian_add_comp_fst
+    (h₀ : Integrable (fun x ↦ legendreImageHamiltonian (h x) (z x)) μ)
+    (hU : Integrable (fun x ↦ U x (z x).val.1) μ) :
+    (∫ x, legendreImageHamiltonian
+      ((linearLagrangianEnergy_add_comp_fst_factorsThrough_iff (L x) (U x)).mpr (h x))
+      ⟨(z x).val, by rw [linearLegendreMap_add_comp_fst]; exact (z x).property⟩ ∂μ) =
+      (∫ x, legendreImageHamiltonian (h x) (z x) ∂μ) - ∫ x, U x (z x).val.1 ∂μ := by
+  refine (integral_congr_ae (.of_forall fun x ↦ ?_)).trans (integral_sub h₀ hU)
+  exact legendreImageHamiltonian_add_comp_fst (h x) (U x) (z x)
+
+end Integral
 
 end TauCeti

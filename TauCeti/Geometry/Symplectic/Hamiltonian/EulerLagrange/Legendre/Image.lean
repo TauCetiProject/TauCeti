@@ -16,7 +16,7 @@ Fix the spatial jets and any external parameters of a first-order field density.
 velocity may fail to be determined by the momentum. The energy still gives a Hamiltonian on
 the primary constraint set precisely when it is constant on the fibres of the Legendre map.
 
-* `TauCeti.primaryHamiltonian` has domain `Set.range (linearLegendreMap L)`. It agrees with
+* `TauCeti.legendreImageHamiltonian` has domain `Set.range (linearLegendreMap L)`. It agrees with
   `TauCeti.legendreHamiltonian` for every choice of a velocity solving the momentum equation.
 * `TauCeti.linearLagrangianEnergy_factorsThrough_of_convex` gives a sufficient condition.
   On a convex velocity fibre the derivative of the Lagrangian is the fixed momentum, so the
@@ -49,47 +49,47 @@ variable {L : E × E → ℝ}
 
 /-- The energy descends to a unique function on the primary constraint set exactly when it
 takes the same value at every pair of velocities giving the same phase point. -/
-theorem existsUnique_primaryHamiltonian_iff :
+theorem existsUnique_rangeFactorization_eq_linearLagrangianEnergy_iff :
     (∃! H : range (linearLegendreMap L) → ℝ,
       ∀ x, H (rangeFactorization (linearLegendreMap L) x) = linearLagrangianEnergy L x) ↔
     Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L) :=
   Function.existsUnique_rangeFactorization_iff_factorsThrough _ _
 
-/-- The Hamiltonian on the primary constraint set. No value is assigned at momenta outside
-the Legendre image. -/
-def primaryHamiltonian
+/-- The Hamiltonian on the Legendre image. This is the descended energy, with no
+constraint multipliers and no extension to momenta outside the image. -/
+def legendreImageHamiltonian
     (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L)) :
     range (linearLegendreMap L) → ℝ :=
-  (existsUnique_primaryHamiltonian_iff.mpr h).exists.choose
+  (existsUnique_rangeFactorization_eq_linearLagrangianEnergy_iff.mpr h).exists.choose
 
-/-- Pullback of the primary Hamiltonian along the Legendre map. -/
+/-- Pullback of the Hamiltonian along the Legendre map. -/
 @[simp]
-theorem primaryHamiltonian_rangeFactorization
+theorem legendreImageHamiltonian_rangeFactorization
     (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L)) (x : E × E) :
-    primaryHamiltonian h (rangeFactorization (linearLegendreMap L) x) =
+    legendreImageHamiltonian h (rangeFactorization (linearLegendreMap L) x) =
       linearLagrangianEnergy L x :=
-  (existsUnique_primaryHamiltonian_iff.mpr h).exists.choose_spec x
+  (existsUnique_rangeFactorization_eq_linearLagrangianEnergy_iff.mpr h).exists.choose_spec x
 
 /-- Evaluate the Hamiltonian at an explicit image point, for any membership proof. -/
 @[simp]
-theorem primaryHamiltonian_mk
+theorem legendreImageHamiltonian_mk
     (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
     (x : E × E) (hx : linearLegendreMap L x ∈ range (linearLegendreMap L)) :
-    primaryHamiltonian h ⟨linearLegendreMap L x, hx⟩ = linearLagrangianEnergy L x := by
+    legendreImageHamiltonian h ⟨linearLegendreMap L x, hx⟩ = linearLagrangianEnergy L x := by
   rw [show (⟨linearLegendreMap L x, hx⟩ : range (linearLegendreMap L)) =
       rangeFactorization (linearLegendreMap L) x from Subtype.ext
-        (subtypeVal_rangeFactorization _ _).symm, primaryHamiltonian_rangeFactorization]
+        (subtypeVal_rangeFactorization _ _).symm, legendreImageHamiltonian_rangeFactorization]
 
 /-- Any lift of the momentum at the given phase point computes the same Hamiltonian.
 The lift need not recover the original velocity. -/
-theorem primaryHamiltonian_eq_legendreHamiltonian
+theorem legendreImageHamiltonian_eq_legendreHamiltonian
     (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
     (z : range (linearLegendreMap L)) {w : E × StrongDual ℝ E → E}
     (hw : linearLegendreMap L (z.val.1, w z) = z.val) :
-    primaryHamiltonian h z = legendreHamiltonian L w z := by
+    legendreImageHamiltonian h z = legendreHamiltonian L w z := by
   have hz : rangeFactorization (linearLegendreMap L) (z.val.1, w z) = z := Subtype.ext hw
-  exact (congrArg (primaryHamiltonian h) hz.symm).trans
-    ((primaryHamiltonian_rangeFactorization h _).trans (by
+  exact (congrArg (legendreImageHamiltonian h) hz.symm).trans
+    ((legendreImageHamiltonian_rangeFactorization h _).trans (by
       rw [linearLagrangianEnergy_apply, hw, legendreHamiltonian_apply]))
 
 /-- If the velocities giving a fixed momentum form a convex set, differentiability in the

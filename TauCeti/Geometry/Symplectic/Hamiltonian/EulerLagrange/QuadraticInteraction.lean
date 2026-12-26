@@ -58,19 +58,25 @@ theorem linearLagrangianEnergy_kinetic_sub_potential_factorsThrough :
   rw [innerSL_apply_norm, innerSL_apply_norm] at he
   rw [he]
 
-/-- The momentum norm recovers the kinetic energy times twice the mass. The identity
-holds on the whole Legendre image with no completeness or nonzero mass assumption. -/
-theorem norm_sq_eq_mul_primaryHamiltonian_kinetic_sub_potential
-    (z : range (linearLegendreMap (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1))) :
-    ‖z.val.2‖ ^ 2 = 2 * m *
-      (primaryHamiltonian (linearLagrangianEnergy_kinetic_sub_potential_factorsThrough m U) z -
-        U z.val.1) := by
-  obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
-  rw [primaryHamiltonian_rangeFactorization, linearLagrangianEnergy_kinetic_sub_potential,
-    subtypeVal_rangeFactorization, linearLegendreMap_kinetic_sub_potential]
+/-- The quadratic momentum norm identity before passing to the Legendre image. -/
+theorem norm_sq_linearLegendreMap_kinetic_sub_potential (x : E × E) :
+    ‖(linearLegendreMap (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1) x).2‖ ^ 2 =
+      2 * m * (linearLagrangianEnergy (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1) x - U x.1) := by
+  rw [linearLegendreMap_kinetic_sub_potential, linearLagrangianEnergy_kinetic_sub_potential]
   simp only [add_sub_cancel_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs,
     innerSL_apply_norm]
   ring
+
+/-- The momentum norm recovers the kinetic energy times twice the mass. The identity
+holds on the whole Legendre image with no completeness or nonzero mass assumption. -/
+theorem norm_sq_eq_mul_legendreImageHamiltonian_kinetic_sub_potential
+    (z : range (linearLegendreMap (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1))) :
+    ‖z.val.2‖ ^ 2 = 2 * m *
+      (legendreImageHamiltonian
+        (linearLagrangianEnergy_kinetic_sub_potential_factorsThrough m U) z - U z.val.1) := by
+  obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
+  rw [legendreImageHamiltonian_rangeFactorization, subtypeVal_rangeFactorization,
+    linearLegendreMap_fst, norm_sq_linearLegendreMap_kinetic_sub_potential]
 
 end Kinetic
 
@@ -123,57 +129,55 @@ theorem linearLagrangianEnergy_quadraticInteractionLagrangian_factorsThrough (g 
 variable (g : ℝ)
 
 /-- A division-free relation between the physical momentum and the Hamiltonian. -/
-theorem norm_sq_eq_mul_primaryHamiltonian_quadraticInteractionLagrangian
+theorem norm_sq_eq_mul_legendreImageHamiltonian_quadraticInteractionLagrangian
     (z : range (linearLegendreMap (quadraticInteractionLagrangian (E := E) g))) :
     ‖z.val.2‖ ^ 2 =
       2 * (1 + 2 * g) *
-        primaryHamiltonian
+        legendreImageHamiltonian
           (linearLagrangianEnergy_quadraticInteractionLagrangian_factorsThrough g) z := by
   obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
-  rw [primaryHamiltonian_rangeFactorization, subtypeVal_rangeFactorization,
-    quadraticInteractionLagrangian_eq]
-  have h := norm_sq_eq_mul_primaryHamiltonian_kinetic_sub_potential (1 + 2 * g) (0 : E → ℝ)
-    (rangeFactorization _ x)
-  simpa only [primaryHamiltonian_rangeFactorization, subtypeVal_rangeFactorization,
-    Pi.zero_apply, sub_zero] using h
+  rw [legendreImageHamiltonian_rangeFactorization, subtypeVal_rangeFactorization,
+    quadraticInteractionLagrangian_eq, norm_sq_linearLegendreMap_kinetic_sub_potential,
+    Pi.zero_apply, sub_zero]
 
 /-- At zero momentum the energy vanishes, even when the kinetic coefficient vanishes. -/
-theorem primaryHamiltonian_quadraticInteractionLagrangian_eq_zero_iff
+theorem legendreImageHamiltonian_quadraticInteractionLagrangian_eq_zero_iff
     (z : range (linearLegendreMap (quadraticInteractionLagrangian (E := E) g))) :
-    primaryHamiltonian
+    legendreImageHamiltonian
         (linearLagrangianEnergy_quadraticInteractionLagrangian_factorsThrough g) z = 0 ↔
       z.val.2 = 0 := by
   constructor
   · intro hz
-    have he := norm_sq_eq_mul_primaryHamiltonian_quadraticInteractionLagrangian g z
+    have he := norm_sq_eq_mul_legendreImageHamiltonian_quadraticInteractionLagrangian g z
     rw [hz, mul_zero] at he
     simpa using he
   · obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
-    rw [subtypeVal_rangeFactorization, primaryHamiltonian_rangeFactorization,
+    rw [subtypeVal_rangeFactorization, legendreImageHamiltonian_rangeFactorization,
       linearLagrangianEnergy_quadraticInteractionLagrangian]
     intro hz
     rw [hz, zero_apply, zero_div]
 
 /-- Exact error in evaluating the interaction at the free velocity. At a free momentum p the
 squared norm of that velocity is `‖p‖²`. -/
-theorem primaryHamiltonian_quadraticInteractionLagrangian_sub_free
+theorem legendreImageHamiltonian_quadraticInteractionLagrangian_sub_eq_mul
     (z : range (linearLegendreMap (quadraticInteractionLagrangian (E := E) g))) :
-    let H := primaryHamiltonian
-      (linearLagrangianEnergy_quadraticInteractionLagrangian_factorsThrough g) z
-    H - (‖z.val.2‖ ^ 2 / 2 - g * ‖z.val.2‖ ^ 2) = 4 * g ^ 2 * H := by
-  dsimp only
-  rw [norm_sq_eq_mul_primaryHamiltonian_quadraticInteractionLagrangian g z]
+    legendreImageHamiltonian
+        (linearLagrangianEnergy_quadraticInteractionLagrangian_factorsThrough g) z -
+        (‖z.val.2‖ ^ 2 / 2 - g * ‖z.val.2‖ ^ 2) =
+      4 * g ^ 2 * legendreImageHamiltonian
+        (linearLagrangianEnergy_quadraticInteractionLagrangian_factorsThrough g) z := by
+  rw [norm_sq_eq_mul_legendreImageHamiltonian_quadraticInteractionLagrangian g z]
   ring
 
 /-- At a nonzero admissible momentum the free substitution is correct only for zero
 coupling. -/
-theorem primaryHamiltonian_quadraticInteractionLagrangian_eq_free_iff
+theorem legendreImageHamiltonian_quadraticInteractionLagrangian_eq_sub_iff
     (z : range (linearLegendreMap (quadraticInteractionLagrangian (E := E) g))) :
-    primaryHamiltonian
+    legendreImageHamiltonian
         (linearLagrangianEnergy_quadraticInteractionLagrangian_factorsThrough g) z =
         ‖z.val.2‖ ^ 2 / 2 - g * ‖z.val.2‖ ^ 2 ↔ g = 0 ∨ z.val.2 = 0 := by
-  rw [← sub_eq_zero, primaryHamiltonian_quadraticInteractionLagrangian_sub_free]
-  simp [primaryHamiltonian_quadraticInteractionLagrangian_eq_zero_iff]
+  rw [← sub_eq_zero, legendreImageHamiltonian_quadraticInteractionLagrangian_sub_eq_mul]
+  simp [legendreImageHamiltonian_quadraticInteractionLagrangian_eq_zero_iff]
 
 /-- The Riesz velocity solves the momentum equation when the effective mass is nonzero. -/
 theorem linearLegendreMap_quadraticInteractionLagrangian_toDual_symm [CompleteSpace E]
