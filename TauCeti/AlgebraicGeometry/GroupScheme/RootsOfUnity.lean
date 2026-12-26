@@ -35,6 +35,9 @@ the power map `[a]` carries a point `x` to `x ^ a` (`TauCeti.GroupScheme.comp_mu
   `muPow_one`, `muPow_mul` and, for a unit `a`, the automorphism `muPowIso` (`muPowIso_hom`,
   `muPowIso_inv`).
 * `TauCeti.GroupScheme.muSectionPullback N f`: base change of sections of `μ_N` along `f`.
+* `TauCeti.GroupScheme.muTautologicalSection S N`: the section of `μ_N` over the scheme `μ_N` given
+  by the diagonal, of which every section of a base change of `μ_N` is a base change
+  (`TauCeti.GroupScheme.eq_muSectionPullback_muTautologicalSection_iff`).
 -/
 
 public section
@@ -160,6 +163,47 @@ theorem muSectionPullback_comp (f : S' ⟶ S) (f' : S'' ⟶ S') (ζ : 𝟙_ (Ove
     muSectionPullback N (f' ≫ f) ζ = muSectionPullback N f' (muSectionPullback N f ζ) := by
   simp only [muSectionPullback, diagonalizableBaseChangeMap_comp]
   exact Over.sectionsPullback_comp _ _ _ _ ζ
+
+/-- The pullbacks of a section `ζ` of `μ_N` over `K` to `K`-algebras are compatible with
+homomorphisms of `K`-algebras. -/
+theorem muSectionPullback_algebraMap {K A B : Type u} [CommRing K] [CommRing A] [CommRing B]
+    [Algebra K A] [Algebra K B]
+    (ζ : 𝟙_ (Over (Spec (.of K))) ⟶ (mu (Spec (.of K)) N).X) (φ : A →ₐ[K] B) :
+    muSectionPullback N (Spec.map (CommRingCat.ofHom (φ : A →+* B)))
+        (muSectionPullback N (Spec.map (CommRingCat.ofHom (algebraMap K A))) ζ) =
+      muSectionPullback N (Spec.map (CommRingCat.ofHom (algebraMap K B))) ζ := by
+  rw [← muSectionPullback_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, φ.comp_algebraMap]
+
+variable (S N) in
+/-- The **tautological section** of `μ_N` over the scheme `μ_N` itself: the section of
+`μ_N ×_S μ_N` over `μ_N` given by the diagonal. Every section of a base change of `μ_N` is a base
+change of it (`eq_muSectionPullback_muTautologicalSection_iff`). -/
+noncomputable def muTautologicalSection :
+    𝟙_ (Over (mu S N).X.left) ⟶ (mu (mu S N).X.left N).X :=
+  -- the underlying scheme of `𝟙_ (Over (mu S N).X.left)` is `(mu S N).X.left` by definition
+  Over.homMk ((isPullback_diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) (mu S N).X.hom).lift
+    (𝟙 _) (𝟙 _) (by simp)) (IsPullback.lift_snd _ _ _ _)
+
+/-- The tautological section, followed by the projection to `μ_N`, is the identity. -/
+@[reassoc (attr := simp)]
+theorem muTautologicalSection_left_comp :
+    (muTautologicalSection S N).left ≫
+      diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) (mu S N).X.hom = 𝟙 (mu S N).X.left :=
+  IsPullback.lift_fst _ _ _ _
+
+/-- **The universal property of the tautological section.** For a point `z` of `μ_N` with values in
+`S'`, the base change of the tautological section along `z` is the only section of `μ_{N,S'}` whose
+composite with the projection to `μ_N` is `z`. -/
+theorem eq_muSectionPullback_muTautologicalSection_iff (z : S' ⟶ (mu S N).X.left)
+    {ζ : 𝟙_ (Over S') ⟶ (mu S' N).X} :
+    ζ = muSectionPullback N z (muTautologicalSection S N) ↔
+      ζ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) (z ≫ (mu S N).X.hom) = z := by
+  have h : (muSectionPullback N z (muTautologicalSection S N)).left ≫
+      diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) (z ≫ (mu S N).X.hom) = z := by
+    rw [diagonalizableBaseChangeMap_comp, muSectionPullback_left_comp_assoc,
+      muTautologicalSection_left_comp, Category.comp_id]
+  exact ⟨fun hζ ↦ hζ ▸ h, fun hζ ↦ Over.hom_ext_of_isPullback
+    (isPullback_diagonalizableBaseChangeMap _ (z ≫ (mu S N).X.hom)) (hζ.trans h.symm)⟩
 
 end Points
 

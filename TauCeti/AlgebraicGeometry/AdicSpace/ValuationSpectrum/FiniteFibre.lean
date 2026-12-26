@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Basic
 import Mathlib.RingTheory.Artinian.Module
+import Mathlib.RingTheory.LocalRing.ResidueField.Instances
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.LinearIndependent
 
@@ -52,6 +54,8 @@ lift along the surjection `C → κ(Q)`.
   number of points of `Spv C` over a point of `Spv K` is at most `dim_K C`.
 * `TauCeti.ValuationSpectrum.ncard_preimage_comap_singleton_le_rankAtStalk`: for `B` finite and
   flat, it is at most the rank of `B` at the support `𝔭`.
+* `TauCeti.ValuationSpectrum.eq_of_specializes_of_comap_eq`: for `B` integral over `A`, distinct
+  points of `Spv B` over the same point of `Spv A` do not specialize to each other.
 
 ## References
 
@@ -245,6 +249,43 @@ private theorem exists_comap_includeRight_eq (v : Spv A) {w : Spv B}
     refine comap_algebraMap_residueField_injective v.supp ?_
     rw [comap_comap, comap_comap, hφA, ← comap_comap, hw', hw,
       comap_algebraMap_residueField_ofValuation]
+
+/-- **Incomparability in the fibres of an integral extension.** If `B` is integral over `A`, a
+specialization `w ⤳ w'` between points of `Spv B` with the same pullback to `Spv A` is an
+equality. -/
+theorem eq_of_specializes_of_comap_eq [Algebra.IsIntegral A B] {w w' : Spv B} (h : w ⤳ w')
+    (hcomap : comap (algebraMap A B) w = comap (algebraMap A B) w') : w = w' := by
+  have hsupp : w.supp = w'.supp := by
+    have hle : w.supp ≤ w'.supp := by
+      simpa [← PrimeSpectrum.asIdeal_le_asIdeal] using
+        (PrimeSpectrum.le_iff_specializes _ _).mpr (h.map continuous_suppFun)
+    refine hle.eq_of_not_lt fun hlt ↦ (Ideal.IsIntegral.under_lt_under (R := A) hlt).ne ?_
+    simpa only [supp_comap] using congrArg supp hcomap
+  -- both points come from the residue field of their common support
+  obtain ⟨u, hu⟩ := (mem_range_comap_algebraMap_residueField_iff w.supp w).mpr rfl
+  obtain ⟨u', hu'⟩ := (mem_range_comap_algebraMap_residueField_iff w.supp w').mpr hsupp.symm
+  set p := w.supp.under A
+  let := Localization.AtPrime.algebraOfLiesOver p w.supp
+  have hA : comap (algebraMap p.ResidueField w.supp.ResidueField) u =
+      comap (algebraMap p.ResidueField w.supp.ResidueField) u' := by
+    refine comap_algebraMap_residueField_injective p ?_
+    rw [comap_comap, comap_comap, ← IsScalarTower.algebraMap_eq,
+      IsScalarTower.algebraMap_eq A B w.supp.ResidueField, ← comap_comap, ← comap_comap, hu, hu',
+      hcomap]
+  have hO : u'.valuation.valuationSubring = u.valuation.valuationSubring := by
+    refine ValuationSubring.eq_of_le_of_comap_eq (K := p.ResidueField) (fun x hx ↦ ?_) ?_
+    · -- write `x` as a fraction `b / s` of elements of `B`
+      obtain ⟨b, s, hs, rfl⟩ := IsFractionRing.div_surjective (A := B ⧸ w.supp) x
+      obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
+      obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s
+      have hs0 : algebraMap (B ⧸ w.supp) w.supp.ResidueField (Ideal.Quotient.mk _ s) ≠ 0 :=
+        IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hs
+      rw [Valuation.mem_valuationSubring_iff, map_div₀,
+        div_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hs0))] at hx ⊢
+      exact (valuation_map_le_iff hu _ _).mpr
+        (valuation_le_of_specializes_of_supp_eq h hsupp ((valuation_map_le_iff hu' _ _).mp hx))
+    · exact (comap_eq_comap_iff_valuationSubring_comap_eq _).mp hA.symm
+  rw [← hu, ← hu', valuationSubring_valuation_injective hO.symm]
 
 variable [Module.Finite A B]
 

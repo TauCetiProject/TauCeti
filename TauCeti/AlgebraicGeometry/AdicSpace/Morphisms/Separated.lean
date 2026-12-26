@@ -49,6 +49,8 @@ components `𝟙 X`, and its image is closed exactly when that of `pullback.diag
   `TauCeti.AdicSpace.isSeparated_id_iff`: a monomorphism locally of weakly finite type out of a
   locally stably sheafy space is separated, since its diagonal is an isomorphism; in particular so
   are open immersions and identities of such spaces.
+* `TauCeti.AdicSpace.IsSeparated.of_isEmpty`: morphisms out of the empty adic space are
+  separated.
 * `TauCeti.AdicSpace.isSeparated_comapOfPair`: for a morphism of complete Hausdorff Huber pairs
   `(A, A⁺) → (B, B⁺)` topologically of finite type with `B` stably sheafy, the morphism
   `Spa(B, B⁺) ⟶ Spa(A, A⁺)` is separated, because its diagonal is the closed immersion cut out by
@@ -189,6 +191,12 @@ theorem IsSeparated.of_isOpenImmersion (f : X ⟶ Y) [PreAdicSpace.IsOpenImmersi
 theorem isSeparated_id_iff : IsSeparated (𝟙 X) ↔ X.IsLocallyStablySheafy :=
   ⟨IsSeparated.isLocallyStablySheafy,
     IsSeparated.of_mono _ (MorphismProperty.id_mem _ X)⟩
+
+/-- **Morphisms out of the empty adic space are separated**: if the underlying space of `X` is
+empty, every morphism `f : X ⟶ Y` of adic spaces is separated, since it is an open immersion out
+of a locally stably sheafy space. -/
+theorem IsSeparated.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : IsSeparated f :=
+  .of_isOpenImmersion f (isLocallyStablySheafy_of_isEmpty X)
 
 section Affinoid
 

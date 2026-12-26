@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Polynomial.Gauss.Valuation.Basic
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Valuations of polynomial expressions
@@ -29,6 +30,8 @@ algebra over a field.
 
 * `Valuation.aeval_le_one`: `v (Polynomial.aeval t p) ≤ 1` whenever `v t ≤ 1` and the images of
   the coefficients have value at most `1`.
+* `Valuation.map_sq_sub_three_mul_le_one`: `v (a ^ 2 - 3 * b) ≤ 1` whenever `v a ≤ 1` and
+  `v b ≤ 1`.
 * `Valuation.exists_C_mul_coeff_eq_one`: a nonzero polynomial over a valued field has a scalar
   multiple with all coefficients of value at most `1`, a coefficient equal to `1`, and all
   coefficients of higher degree of value below `1`.
@@ -57,6 +60,13 @@ theorem aeval_le_one (v : Valuation L Γ₀) (hR : ∀ r : R, v (algebraMap R L 
     (Polynomial.gaussValuation_le_iff v 1).mpr fun i ↦ by
       rw [Polynomial.coeff_map, one_pow, mul_one]
       exact hR (p.coeff i)
+
+/-- If `a` and `b` are integral, then so is `a² - 3b`. -/
+theorem map_sq_sub_three_mul_le_one (v : Valuation L Γ₀) {a b : L} (ha : v a ≤ 1) (hb : v b ≤ 1) :
+    v (a ^ 2 - 3 * b) ≤ 1 := by
+  refine v.map_sub_le (by rw [map_pow]; exact pow_le_one₀ zero_le ha) ?_
+  rw [map_mul]
+  exact mul_le_one (mod_cast v.map_natCast_le_one 3) hb
 
 end Valuation
 

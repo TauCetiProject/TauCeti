@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Twist
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.DualPair
 import Mathlib.Tactic.NoncommRing
 
@@ -68,22 +68,6 @@ section NormalOrder
 
 variable {K A R C : Type*} [CommRing K] [Ring A] [Algebra K A] [Fintype R] [DecidableEq R]
   [Fintype C] [DecidableEq C]
-
-/-- Adding a scalar `t` to the diagonal of a square array `F` adds `2 t ∑ F a a + n t²` to the
-sum `∑ F a b F b a`, where `n` is the size of the array. -/
-theorem sum_add_scalar_mul_add_scalar (F : R → R → A) (t : K) :
-    ∑ a, ∑ b, (F a b + if a = b then t • 1 else 0) * (F b a + if b = a then t • 1 else 0) =
-      ∑ a, ∑ b, F a b * F b a + (2 * t) • ∑ a, F a a + (card R * t ^ 2) • (1 : A) := by
-  have h_term (a b : R) :
-      (F a b + if a = b then t • 1 else 0) * (F b a + if b = a then t • 1 else 0) =
-        F a b * F b a + if a = b then (2 * t) • F a a + t ^ 2 • (1 : A) else 0 := by
-    obtain rfl | hab := eq_or_ne a b
-    · simp only [ite_true, add_mul, mul_add, mul_smul_comm, smul_mul_assoc, mul_one, one_mul]
-      module
-    · simp [hab, hab.symm]
-  simp only [h_term, sum_add_distrib, sum_ite_eq, mem_univ, ite_true, ← smul_sum, sum_const,
-    card_univ, ← Nat.cast_smul_eq_nsmul K]
-  module
 
 /-- **Normal ordering.** Let `x`, `d` be arrays in an algebra with
 `d r c x r c' = x r c' d r c + δ c c'`. Then the Casimir sum of the elements

@@ -47,6 +47,9 @@ the ambient group.
   equalizer of the differentials.
 * `TauCeti.HopfIdeal.quotientLieEquiv`: the closed subgroup's Lie algebra is Lie-equivalent to
   that image.
+* `TauCeti.HopfIdeal.quotientLieHom_quotientLieEquiv_symm` and
+  `TauCeti.HopfIdeal.quotientLieEquiv_symm_mapValue`: the inverse equivalence is a section of the
+  differential, and it commutes with extension of the coefficient algebra.
 * `TauCeti.HopfIdeal.lieSubalgebra_map`: tangent Lie algebras commute with inverse images of
   closed subgroups under arbitrary group homomorphisms.
 * `TauCeti.HopfIdeal.derivationComp_mem_lieSubalgebra_comapOfSurjective_iff`: along a closed
@@ -512,6 +515,25 @@ theorem quotientLieEquiv_apply_coe (I : HopfIdeal R H)
     (LieHom.equivRangeOfInjective_apply (quotientLieHom (B := B) I)
       (quotientLieHom_injective I) d)
 
+/-- The differential of the closed-subgroup inclusion sends the tangent vector of the subgroup
+attached to `d` back to `d`. -/
+@[simp]
+theorem quotientLieHom_quotientLieEquiv_symm (I : HopfIdeal R H)
+    (d : lieSubalgebra (B := B) I) :
+    quotientLieHom I ((quotientLieEquiv I).symm d) = d := by
+  rw [← quotientLieEquiv_apply_coe, LieEquiv.apply_symm_apply]
+
+/-- The inverse of the canonical Lie equivalence commutes with extension of the coefficient
+algebra. -/
+theorem quotientLieEquiv_symm_mapValue (I : HopfIdeal R H) {C : Type*} [CommRing C] [Algebra R C]
+    (φ : B →ₐ[R] C) (d : lieSubalgebra (B := B) I) :
+    (quotientLieEquiv I).symm
+        ⟨Derivation.mapValue φ d, I.mapValue_mem_lieSubalgebra φ d.property⟩ =
+      Derivation.mapValue φ ((quotientLieEquiv I).symm d) := by
+  apply quotientLieHom_injective I
+  rw [quotientLieHom_quotientLieEquiv_symm, quotientLieHom_mapValue,
+    quotientLieHom_quotientLieEquiv_symm]
+
 /-- Descending a tangent vector through a quotient identifies membership in the tangent Lie
 algebra cut out by a mapped Hopf ideal with membership in the original tangent Lie algebra. -/
 theorem quotientLieEquiv_symm_mem_lieSubalgebra_map_iff (I J : HopfIdeal R H)
@@ -520,7 +542,7 @@ theorem quotientLieEquiv_symm_mem_lieSubalgebra_map_iff (I J : HopfIdeal R H)
         (J.map (Bialgebra.Quotient.mkBialgHom I.toIdeal)).lieSubalgebra ↔
       d.val ∈ J.lieSubalgebra := by
   rw [lieSubalgebra_map, LieSubalgebra.mem_comap, derivationCompLieHom_apply,
-    ← quotientLieHom_apply, ← quotientLieEquiv_apply_coe, LieEquiv.apply_symm_apply]
+    ← quotientLieHom_apply, quotientLieHom_quotientLieEquiv_symm]
 
 /-- The inverse of the canonical Lie equivalence descends an ambient derivation by evaluating
 on representatives of the quotient. -/
@@ -529,11 +551,8 @@ theorem quotientLieEquiv_symm_apply_mk (I : HopfIdeal R H)
     (d : lieSubalgebra (B := B) I) (x : H) :
     (quotientLieEquiv (B := B) I).symm d (Ideal.Quotient.mk I.toIdeal x) =
       (d : Derivation R H (Bialgebra.CounitAlgebra R H B)) x := by
-  have h : quotientLieHom I ((quotientLieEquiv (B := B) I).symm d) =
-      (d : Derivation R H (Bialgebra.CounitAlgebra R H B)) :=
-    (quotientLieEquiv_apply_coe I ((quotientLieEquiv (B := B) I).symm d)).symm.trans
-      (congrArg Subtype.val ((quotientLieEquiv (B := B) I).apply_symm_apply d))
-  have hx := congrArg (fun e : Derivation R H (Bialgebra.CounitAlgebra R H B) => e x) h
+  have hx := congrArg (fun e : Derivation R H (Bialgebra.CounitAlgebra R H B) => e x)
+    (quotientLieHom_quotientLieEquiv_symm I d)
   rw [quotientLieHom_apply_apply] at hx
   rw [← Ideal.Quotient.mkₐ_eq_mk (R₁ := R)]
   exact (Bialgebra.CounitAlgebra.algEquivSelf_apply R (H ⧸ I.toIdeal) B _).symm.trans hx

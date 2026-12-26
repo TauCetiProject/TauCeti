@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Rational matrices in adelic matrices
@@ -43,6 +44,8 @@ and `K^ι`:
   domain of `M_{m×n}(K)` in `M_{m×n}(𝔸)`.
 * `TauCeti.GlobalNumberFields.finite_setOf_map_mem_of_isCompact`: finitely many rational matrices
   in a compact set.
+* `TauCeti.GlobalNumberFields.finite_setOf_map_mem_of_isCompact_prod`: the same, for compact sets
+  of archimedean and finite-adelic components.
 * `TauCeti.GlobalNumberFields.forall_adeleAddChar_trace_map_mul_eq_one_iff`,
   `TauCeti.GlobalNumberFields.forall_adeleAddChar_trace_mul_eq_one_iff`,
   `TauCeti.GlobalNumberFields.adeleAddChar_trace_map_mul_injective`: self-duality of
@@ -180,6 +183,18 @@ theorem finite_setOf_map_mem_of_isCompact [Finite m] [Finite n] {s : Set (Matrix
     (hs.image (continuous_id.matrix_elem i j))).subset
     -- the `(i, j)` entry of `x.map (algebraMap K 𝔸[K])` is `algebraMap K 𝔸[K] (x i j)`
     fun _ hx _ _ ↦ ⟨_, hx, rfl⟩
+
+/-- **Finitely many rational matrices lie in a compact set, by components.** The rational
+matrices whose archimedean image lies in a compact `D₁` and whose finite-adelic image lies in a
+compact `D₂` form a finite set. -/
+theorem finite_setOf_map_mem_of_isCompact_prod [Finite m] [Finite n]
+    {D₁ : Set (Matrix m n (InfiniteAdeleRing K))} {D₂ : Set (Matrix m n 𝔸ᶠ[K])}
+    (hD₁ : IsCompact D₁) (hD₂ : IsCompact D₂) :
+    {x : Matrix m n K | x.map (algebraMap K (InfiniteAdeleRing K)) ∈ D₁ ∧
+      x.map (algebraMap K 𝔸ᶠ[K]) ∈ D₂}.Finite :=
+  (finite_setOf_map_mem_of_isCompact
+    ((hD₁.prod hD₂).image (Matrix.prodHomeomorph m n _ _).symm.continuous)).subset
+      fun _ hx ↦ ⟨(_, _), hx, Matrix.ext fun _ _ ↦ Prod.ext (by simp) (by simp)⟩
 
 /-! ### Self-duality for the trace pairing -/
 

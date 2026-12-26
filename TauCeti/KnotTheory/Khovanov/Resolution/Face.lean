@@ -130,13 +130,21 @@ theorem resolutionSplitMap_comp_resolutionMergeMap_eq_resolutionMergeMap_comp_re
 
 /-- **Merging and then splitting along both routes.** If both routes around a face merge and then
 split, the two composites agree. This is the face of two crossings joining the same two circles in
-a planar diagram. -/
+a planar diagram. The second terminal split count is derived from the other three counts. -/
 theorem resolutionSplitMap_comp_resolutionMergeMap_comm
     (hs : #(D.circlesAt s c) = 2) (hu : #(D.circlesAt u c') = 2)
-    (hs' : #(D.circlesAt s c') = 2) (hu' : #(D.circlesAt u c) = 2) :
-    D.resolutionSplitMap ht₁u hc₁' hu R ∘ₗ (D.resolutionMergeMap hst₁ hc₁ hs R).toLinearMap =
-      D.resolutionSplitMap ht₂u hc₂' hu' R ∘ₗ
-        (D.resolutionMergeMap hst₂ hc₂ hs' R).toLinearMap := by
+    (hs' : #(D.circlesAt s c') = 2) :
+    ∃ hu' : #(D.circlesAt u c) = 2,
+      D.resolutionSplitMap ht₁u hc₁' hu R ∘ₗ (D.resolutionMergeMap hst₁ hc₁ hs R).toLinearMap =
+        D.resolutionSplitMap ht₂u hc₂' hu' R ∘ₗ
+          (D.resolutionMergeMap hst₂ hc₂ hs' R).toLinearMap := by
+  have h₁ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₁ hc₁).mp hs
+  have h₂ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₂ hc₂).mp hs'
+  have h₃ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one
+    (fun j hj ↦ (ht₁u j hj).symm) hc₁'.symm).mp hu
+  have hu' := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one
+    (fun j hj ↦ (ht₂u j hj).symm) hc₂'.symm).mpr (by omega)
+  refine ⟨hu', ?_⟩
   -- The two middle states have a single circle through both crossings, so they have the same
   -- circles.
   have ht₁c := D.card_circlesAt_eq_one_of_card_circlesAt_eq_two hst₁ hc₁ hs

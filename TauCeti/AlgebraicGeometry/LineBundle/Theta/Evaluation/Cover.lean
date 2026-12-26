@@ -25,12 +25,18 @@ under the lifts `Λ a` when `W` contains its preimages under the `g a`; if `W` c
 nonvanishing loci of the `t k`, this module contains sections with theta evaluations `θ_i`, which
 have the nonvanishing loci of the `s i`
 (`TauCeti.AlgebraicGeometry.HasThetaCoordinates.nonvanishingLocus_eq_of_thetaEval_eq`), so `W`
-contains these. When the `g a` compose additively, this applies to the union of the nonvanishing
-loci of the translates `Λ a (t k)`: these vanish together only where the `s i` do, so nowhere if
-the `s i` have no common zero.
+contains these
+(`TauCeti.AlgebraicGeometry.HasThetaCoordinates.iSup_nonvanishingLocus_le_of_forall_mem`). When
+the `g a` compose additively, this applies to the union of the nonvanishing loci of the translates
+`Λ a (t k)`: these vanish together only where the `s i` do, so nowhere if the `s i` have no common
+zero.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.iSup_nonvanishingLocus_le_of_forall_mem`: if
+  every module of sections stable under the lifts that contains sections `t k` contains sections
+  with the theta evaluations of the `s i`, an open set that contains the nonvanishing loci of the
+  `t k` and its own preimages under the `g a` contains the nonvanishing loci of the `s i`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_ne_zero_forall_iSup_nonvanishingLocus_le`:
   when the points `φ z` are dense in `X`, a scalar `γ ≠ 0` and sections with theta evaluations
   `γ • f k`; for any such sections, an open set that contains their nonvanishing loci and its own
@@ -65,6 +71,46 @@ variable {O : Type} [CommRing O] [IsDomain O] [ValuationRing O] [Algebra O ℂ] 
   {M : X.Modules} [SheafOfModules.isInvertible X M] {ι : Type*} [Finite ι]
   {s : ι → Γ(M, ⊤)} {D : AppellHumbertData L} {θ : V → ι → ℂ}
 
+omit [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ] [FiniteDimensional ℂ V]
+  [DiscreteTopology L] [IsZLattice ℝ L] [Finite ι] in
+/-- **Open sets stable under translation that contain the nonvanishing loci of generators.** Let
+the points `φ z` be dense in `X`, let `Λ a` lift `g a` for `a ∈ L^⊥`, and let `t k` be sections
+such that every `O`-module of sections stable under the `Λ a` that contains the `t k` contains
+sections with the theta evaluations `θ_i` of the coordinate sections. Then an open set `W` that
+contains the nonvanishing loci of the `t k` and its own preimages under the `g a` contains the
+nonvanishing loci of the `s i`: the sections whose nonvanishing locus lies in `W` form such a
+module. -/
+theorem iSup_nonvanishingLocus_le_of_forall_mem
+    (h : HasThetaCoordinates M s (fun z ↦ (φ z).val) D θ)
+    (hd : Dense (Set.range fun z ↦ (φ z).val (IsLocalRing.closedPoint ℂ)))
+    {g : V → (X ⟶ X)} {Λ : V → Γ(M, ⊤) → Γ(M, ⊤)}
+    (hΛ : ∀ a ∈ D.riemannForm.dualSubmodule L, (g a).IsSectionLift M M (Λ a))
+    {κ : Type*} {t : κ → Γ(M, ⊤)}
+    (hM : ∀ P : Submodule O Γ(M, ⊤), (∀ a ∈ D.riemannForm.dualSubmodule L, ∀ t ∈ P, Λ a t ∈ P) →
+      (∀ k, t k ∈ P) → ∀ i, ∃ σ ∈ P, h.thetaEval σ = fun z ↦ θ z i)
+    {W : X.Opens} (htW : ∀ k, M.nonvanishingLocus (t k) ≤ W)
+    (hW : ∀ a ∈ D.riemannForm.dualSubmodule L, g a ⁻¹ᵁ W ≤ W) :
+    (⨆ i, M.nonvanishingLocus (s i)) ≤ W := by
+  -- the sections whose nonvanishing locus lies in `W` form an `O`-module stable under the lifts
+  let Q : Submodule O Γ(M, ⊤) :=
+    { carrier := {t | M.nonvanishingLocus t ≤ W}
+      add_mem' := fun ha hb ↦ (M.nonvanishingLocus_add_le _ _).trans (sup_le ha hb)
+      zero_mem' := by simp
+      smul_mem' := fun r t ht ↦ by
+        rw [Set.mem_ofPred_eq, Scheme.Modules.base_smul_globalSections,
+          Scheme.Modules.nonvanishingLocus_smul]
+        exact inf_le_right.trans ht }
+  -- membership in `Q` is, by definition, the inclusion of the nonvanishing locus in `W`
+  have mem_Q (t : Γ(M, ⊤)) : t ∈ Q ↔ M.nonvanishingLocus t ≤ W := Iff.rfl
+  have hQ : ∀ a ∈ D.riemannForm.dualSubmodule L, ∀ t ∈ Q, Λ a t ∈ Q := fun a ha t ht ↦ by
+    rw [mem_Q, (hΛ a ha).nonvanishingLocus_apply]
+    exact ((g a).preimage_mono ((mem_Q t).1 ht)).trans (hW a ha)
+  refine iSup_le fun i ↦ ?_
+  obtain ⟨σ, hσ, hσe⟩ := hM Q hQ (fun k ↦ (mem_Q _).2 (htW k)) i
+  -- `σ` has the theta evaluation of `s i`, hence the same nonvanishing locus, which lies in `W`
+  rw [h.nonvanishingLocus_eq_of_thetaEval_eq hd ((funext (h.thetaEval_section i)).trans hσe.symm)]
+  exact (mem_Q σ).1 hσ
+
 /-- **Open sets stable under translation that contain the nonvanishing loci.** In the situation
 of `exists_ne_zero_forall_exists_mem_thetaEval_eq_iff`, let the points `φ z` be dense in `X`. For
 every finite family `f` of theta functions of type `D`, not all zero, there is `γ ≠ 0` such that
@@ -96,25 +142,8 @@ theorem exists_ne_zero_forall_iSup_nonvanishingLocus_le
   · obtain ⟨t, -, ht⟩ := (hM ⊤ fun _ _ _ _ ↦ Submodule.mem_top).1
       (fun i ↦ ⟨s i, Submodule.mem_top, funext (h.thetaEval_section i)⟩) k
     exact ⟨t, ht⟩
-  -- the sections whose nonvanishing locus lies in `W` form an `O`-module stable under the lifts
-  let Q : Submodule O Γ(M, ⊤) :=
-    { carrier := {t | M.nonvanishingLocus t ≤ W}
-      add_mem' := fun ha hb ↦ (M.nonvanishingLocus_add_le _ _).trans (sup_le ha hb)
-      zero_mem' := by simp
-      smul_mem' := fun r t ht ↦ by
-        rw [Set.mem_ofPred_eq, Scheme.Modules.base_smul_globalSections,
-          Scheme.Modules.nonvanishingLocus_smul]
-        exact inf_le_right.trans ht }
-  -- membership in `Q` is, by definition, the inclusion of the nonvanishing locus in `W`
-  have mem_Q (t : Γ(M, ⊤)) : t ∈ Q ↔ M.nonvanishingLocus t ≤ W := Iff.rfl
-  have hQ : ∀ a ∈ D.riemannForm.dualSubmodule L, ∀ t ∈ Q, Λ a t ∈ Q := fun a ha t ht ↦ by
-    rw [mem_Q, (hΛ a ha).nonvanishingLocus_apply]
-    exact ((g a).preimage_mono ((mem_Q t).1 ht)).trans (hW a ha)
-  refine iSup_le fun i ↦ ?_
-  obtain ⟨σ, hσ, hσe⟩ := (hM Q hQ).2 (fun k ↦ ⟨t k, (mem_Q _).2 (htW k), ht k⟩) i
-  -- `σ` has the theta evaluation of `s i`, hence the same nonvanishing locus, which lies in `W`
-  rw [h.nonvanishingLocus_eq_of_thetaEval_eq hd ((funext (h.thetaEval_section i)).trans hσe.symm)]
-  exact (mem_Q σ).1 hσ
+  exact iSup_nonvanishingLocus_le_of_forall_mem h hd hΛ
+    (fun P hP htP ↦ (hM P hP).2 fun k ↦ ⟨t k, htP k, ht k⟩) htW hW
 
 /-- **The translates of sections with given theta evaluations vanish together only at common
 zeros of the coordinate sections.** In the situation of

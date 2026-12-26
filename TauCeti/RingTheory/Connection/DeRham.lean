@@ -65,10 +65,14 @@ forms.
 * `TauCeti.ModuleConnection.extDeriv_extDeriv_tmul`: `d∇ (d∇ (m ⊗ ξ)) = K m ∧ ξ`.
 * `TauCeti.ModuleConnection.extDeriv_comp_extDeriv_eq_zero_iff`: `d∇` squares to zero if and
   only if the connection is integrable.
+* `TauCeti.ModuleConnection.isIntegrable_of_span_eq_top`: a connection whose horizontal sections
+  span the module is integrable.
 * `TauCeti.ModuleConnection.extDeriv_mem_range_lTensor_exteriorPower`: `d∇` raises the exterior
   degree by one.
 * `TauCeti.ModuleConnection.curvature_mem_range_lTensor_exteriorPower`: the curvature takes values
   in forms of degree two.
+* `TauCeti.ModuleConnection.isGriffithsTransversal_of_horizontal`: a descending filtration by
+  horizontal submodules satisfies Griffiths transversality.
 * `TauCeti.ModuleConnection.extDeriv_mem_range_map_of_isGriffithsTransversal`: under Griffiths
   transversality, the forms `F (-n) ⊗ ⋀ⁿΩ` form a subcomplex.
 * `TauCeti.ModuleConnection.IsSemilinearHorizontal.map_extDeriv`: semilinear horizontal maps
@@ -165,6 +169,17 @@ theorem isGriffithsTransversal_ite (c : ModuleConnection d M) (k : ℤ) :
   · simp only [hj, ite_false, Submodule.mem_bot] at hm
     rw [hm, map_zero]
     exact zero_mem _
+
+omit [IsScalarTower R A Ω] in
+/-- A descending filtration whose steps are all horizontal satisfies Griffiths transversality. -/
+theorem isGriffithsTransversal_of_horizontal (c : ModuleConnection d M) {F : ℤ → Submodule A M}
+    (hF : Antitone F)
+    (hhoriz : ∀ i, ∀ m ∈ F i, c m ∈ LinearMap.range ((F i).subtype.rTensor Ω)) :
+    c.IsGriffithsTransversal F := by
+  intro i m hm
+  exact TensorProduct.range_map_mono
+    (by simpa only [Submodule.range_subtype] using hF (by omega : i - 1 ≤ i)) le_rfl
+    (hhoriz i m hm)
 
 variable [Module R M] [IsScalarTower R A M]
 
@@ -399,5 +414,12 @@ theorem isIntegrable_moduleConnection (hD : d.IsExtDeriv D) :
   rw [isIntegrable_iff]
   intro a
   simp [curvature_apply, hD.map_ι_d]
+
+/-- A connection whose horizontal sections span the module is integrable. -/
+theorem isIntegrable_of_span_eq_top {c : ModuleConnection d M} (hD : d.IsExtDeriv D)
+    (h : Submodule.span A {m : M | c m = 0} = ⊤) : c.IsIntegrable hD :=
+  (isIntegrable_iff c hD).mpr <| LinearMap.congr_fun
+    (show c.curvature hD = 0 from LinearMap.ext_on h fun m hm ↦ by
+      rw [c.curvature_apply, hm, map_zero, map_zero, LinearMap.zero_apply])
 
 end TauCeti.ModuleConnection

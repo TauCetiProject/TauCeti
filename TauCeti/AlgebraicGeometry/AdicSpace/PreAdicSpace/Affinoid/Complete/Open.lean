@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.PairEqui
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 
 import Mathlib.RingTheory.RingHom.FinitePresentation
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Discrete
 import TauCeti.RingTheory.Huber.LocalizationTopology.Discrete
 import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
@@ -21,7 +22,9 @@ This module bundles a complete Hausdorff sheafy affinoid open immersion `Spa(A, 
 `TauCeti.PreAdicSpace.CompleteAffinoidOpen X` and develops the chart API shared across local
 morphism properties: `space`, `isSheafyForEveryPresentation`, `pairComap`,
 `pairComap_comp_hom_injective`, `existsUnique_pairHom_of_range_subset`, `ofRestrictIso`,
-`ofDiscrete`, `ringEquivOfIso`,
+`exists_mem_range_hom_base` (complete affinoid opens through every point of an adic space),
+`spectralSpace_range_hom_base` and `isCompact_range_hom_base` (their images are spectral, hence
+quasi-compact), `ofDiscrete`, `ringEquivOfIso`,
 `ofRationalLocalization`, `rationalLocalization`, `exists_ofRationalLocalization_lift`,
 `exists_rationalLocalization_lift_sq`, and discrete rational-chart descent
 `ringHom_prop_of_forall_rational_chart_discrete`.
@@ -215,6 +218,32 @@ theorem ofRestrictIso_pairComap_comp_hom (φ : Pair.Hom S T) {f : Y ⟶ X}
     Iso.inv_hom_id_assoc eV _).symm
 
 end OfRestrictIso
+
+/-- **Complete affinoid opens through every point**: every point of a sheafy locally affinoid
+pre-adic space, for instance of an adic space, lies in the image of a complete affinoid open
+immersion. -/
+theorem exists_mem_range_hom_base {X : PreAdicSpace.{u}} (hX : isLocallyAffinoid X)
+    (hs : isSheafy X) (x : X) : ∃ C : CompleteAffinoidOpen X, x ∈ Set.range C.hom.base := by
+  obtain ⟨U, hU, hxU⟩ := hX x
+  obtain ⟨A, _, _, _, _, _, _, _, S, P, hP, hsheaf, ⟨eU⟩⟩ :=
+    hs.exists_complete_isSheaf_of_mem_affinoidOpens hU
+  exact ⟨ofRestrictIso S P hP hsheaf eU, _, ofRestrictIso_hom_base S P hP hsheaf eU hxU⟩
+
+/-- The image of a complete affinoid open immersion is a spectral subspace: it is homeomorphic to
+the adic spectrum `Spa(A, A⁺)`. In particular it is a quasi-compact open subset
+(`TauCeti.PreAdicSpace.CompleteAffinoidOpen.isCompact_range_hom_base`). -/
+instance spectralSpace_range_hom_base {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) :
+    SpectralSpace (Set.range C.hom.base) := by
+  have := spectralSpace_of_isAffinoid
+    (isAffinoid_presentationLimitPreAdicSpace C.pair C.pairOfDefinition C.le_plus)
+  let h := C.hom.isOpenEmbedding.isEmbedding.toHomeomorph
+  have : CompactSpace (Set.range C.hom.base) := h.compactSpace
+  exact h.symm.isOpenEmbedding.spectralSpace
+
+/-- The image of a complete affinoid open immersion is quasi-compact. -/
+theorem isCompact_range_hom_base {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) :
+    IsCompact (Set.range C.hom.base) :=
+  isCompact_iff_compactSpace.mpr inferInstance
 
 section OfDiscrete
 
@@ -450,6 +479,15 @@ noncomputable abbrev rationalLocalizationHom {X : PreAdicSpace.{u}}
     (hT : IsOpen (Ideal.span (T : Set C.Ring) : Set C.Ring)) :
     Pair.Hom C.pair (C.rationalLocalization T s hT).pair :=
   toRationalLocalizationHom C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT
+
+/-- The rational localisation `C.rationalLocalization T s hT` is a complete affinoid open contained
+in `C`. -/
+theorem range_rationalLocalization_hom_base_subset {X : PreAdicSpace.{u}}
+    (C : CompleteAffinoidOpen X) (T : Finset C.Ring) (s : C.Ring)
+    (hT : IsOpen (Ideal.span (T : Set C.Ring) : Set C.Ring)) :
+    Set.range (C.rationalLocalization T s hT).hom.base ⊆ Set.range C.hom.base := by
+  rw [range_ofRationalLocalization_hom_base]
+  exact Set.image_subset_range _ _
 
 /-- `CY.pairComap` along `CY.rationalLocalizationHom TA sA hTA` is
 `toRationalLocalizationComap`. -/

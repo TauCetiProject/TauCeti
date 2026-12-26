@@ -47,7 +47,7 @@ theorem toGLReal_smul_smul (hn : n ≠ 0) (g : SL(2, ℤ)) (A : FixedDetMatrix (
 holomorphic. -/
 theorem mdifferentiable_toGLReal_smul (hn : 0 < n) (A : FixedDetMatrix (Fin 2) ℤ n) :
     MDiff fun τ : ℍ ↦ toGLReal hn.ne' A • τ :=
-  mdifferentiable_smul (by rw [det_toGLReal]; exact_mod_cast hn)
+  mdifferentiable_smul (det_toGLReal_pos hn A)
 
 /-- The ratio `a / d` of the diagonal entries of a representative `(a b; 0 d)` of positive
 determinant, as a positive real number. -/

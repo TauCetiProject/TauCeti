@@ -21,12 +21,15 @@ Evaluation at `X` is a group homomorphism `(End F)ˣ →* Aut (F.obj X)`
 (`CategoryTheory.NatTrans.unitsEndEval`).
 
 The action `Functor.mapAut` of a composite functor on automorphisms is the composite of the
-actions (`CategoryTheory.Functor.comp_mapAut`). The monoid homomorphism `Functor.mapEnd X` is the
+actions (`CategoryTheory.Functor.comp_mapAut`), and it is injective for a faithful functor
+(`CategoryTheory.Functor.mapAut_injective`). The monoid homomorphism `Functor.mapEnd X` is the
 functor's action on `X ⟶ X` read through `End.homEquiv`
 (`CategoryTheory.Functor.coe_mapEnd_eq_comp`), so it is injective, surjective or bijective exactly
 when the functor is so on `X ⟶ X`
 (`CategoryTheory.Functor.mapEnd_injective_iff`, `CategoryTheory.Functor.mapEnd_surjective_iff`,
-`CategoryTheory.Functor.mapEnd_bijective_iff`).
+`CategoryTheory.Functor.mapEnd_bijective_iff`). If it is surjective, then the functor is surjective
+on `X ⟶ Y` for every object `Y` isomorphic to `X`
+(`CategoryTheory.Functor.map_surjective_of_mapEnd_surjective`).
 
 An object with more than one endomorphism is nonzero (`TauCeti.not_isZero_of_nontrivial_end`), and
 conversely a nonzero object in a category with zero morphisms has more than one endomorphism
@@ -96,6 +99,10 @@ theorem comp_mapAut (G : C ⥤ D) (H : D ⥤ E) (y : C) (b : Aut y) :
     (G ⋙ H).mapAut y b = H.mapAut (G.obj y) (G.mapAut y b) :=
   Aut.ext (Iso.ext (by simp))
 
+/-- A faithful functor is injective on the automorphisms of an object. -/
+theorem mapAut_injective (F : C ⥤ D) [F.Faithful] (X : C) : Function.Injective (F.mapAut X) :=
+  fun _ _ h ↦ Aut.ext (F.mapIso_injective congr(($h).asIso))
+
 /-- The induced monoid homomorphism on `End X` is the functor's action on `X ⟶ X`, read through
 the bijection `End.homEquiv` on both sides. -/
 theorem coe_mapEnd_eq_comp (F : C ⥤ D) (X : C) :
@@ -120,6 +127,14 @@ theorem mapEnd_surjective_iff (F : C ⥤ D) (X : C) :
       Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
   rw [coe_mapEnd_eq_comp]
   exact (End.homEquiv.symm.comp_surjective _).trans (End.homEquiv.surjective_comp F.map)
+
+/-- If a functor is surjective on the endomorphisms of `X`, then it is surjective on the morphisms
+from `X` to every object isomorphic to `X`. -/
+theorem map_surjective_of_mapEnd_surjective (F : C ⥤ D) {X Y : C} (e : X ≅ Y)
+    (h : Function.Surjective (F.mapEnd X)) :
+    Function.Surjective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y)) := fun p ↦ by
+  obtain ⟨f, hf⟩ := (F.mapEnd_surjective_iff X).1 h (p ≫ F.map e.inv)
+  exact ⟨f ≫ e.hom, by simp [hf]⟩
 
 /-- The induced monoid homomorphism on `End X` is bijective exactly when the functor is bijective
 on the endomorphisms of `X`. -/

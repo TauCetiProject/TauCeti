@@ -406,6 +406,14 @@ theorem projectPlaces_apply (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAd
     projectPlaces S x i v = if v ∈ S then x i v else 0 := by
   simp [projectPlaces, mul_apply, indicatorOne_apply]
 
+/-- At a place `v ∈ S`, a vector `x′` that agrees with `t x` at the places of `S` has entries
+`t_v x_v`. -/
+theorem apply_eq_mul_apply_of_projectPlaces_eq {S : Set (HeightOneSpectrum R)}
+    {t : FiniteAdeleRing R K} {x x' : ι → FiniteAdeleRing R K}
+    (hx : projectPlaces S x' = projectPlaces S (t • x)) {v : HeightOneSpectrum R} (hv : v ∈ S)
+    (i : ι) : x' i v = t v * x i v := by
+  simpa [projectPlaces_apply, hv] using congrFun (congrArg (fun y ↦ fun i ↦ y i v) hx) i
+
 /-- Projection onto places is continuous, also for an infinite set of places. -/
 @[fun_prop]
 theorem continuous_projectPlaces (S : Set (HeightOneSpectrum R)) :

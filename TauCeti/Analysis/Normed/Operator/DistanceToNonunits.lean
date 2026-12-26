@@ -43,7 +43,7 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜
 
 /-- For every nonzero `x`, some operator `Δ` of norm `‖A x‖ / ‖x‖` makes `x` a zero of
 `A + Δ`. -/
-theorem exists_norm_eq_and_add_apply_eq_zero {F : Type*} [NormedAddCommGroup F]
+theorem exists_norm_eq_and_add_apply_eq_zero {F : Type*} [SeminormedAddCommGroup F]
     [NormedSpace 𝕜 F] (A : E →L[𝕜] F) {x : E} (hx : x ≠ 0) :
     ∃ Δ : E →L[𝕜] F, ‖Δ‖ = ‖A x‖ / ‖x‖ ∧ (A + Δ) x = 0 := by
   have hx' : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx

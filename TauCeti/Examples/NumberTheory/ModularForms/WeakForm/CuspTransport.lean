@@ -29,20 +29,13 @@ open scoped MatrixGroups ModularForm
 
 namespace TauCeti.Examples.CuspTransport
 
-/-- `2` is a legal period of `Γ(2)` at every cusp representative. -/
-theorem conj_T_sq_mem_Gamma_two (g : SL(2, ℤ)) : g * T ^ 2 * g⁻¹ ∈ Gamma 2 := by
-  have hT : T ^ 2 ∈ Gamma 2 := by
-    rw [← zpow_natCast, Gamma_mem]
-    simp only [Nat.cast_ofNat, zpow_ofNat, Fin.isValue, coe_pow, coe_T]
-    decide
-  exact (Gamma_normal 2).conj_mem _ hT g
-
 /-- On `Γ(2)`, matrices representing the same cusp orbit give expansions of the same order at
 period `2`. -/
 example {k : ℤ} {f : ℍ → ℂ} (hf : IsWeakForm (Gamma 2) k f) {g g' : SL(2, ℤ)}
     (hc : (Gamma 2).cuspOrbitOfSL2Z g = (Gamma 2).cuspOrbitOfSL2Z g') :
     (laurentQExpansion 2 (f ∣[k] g')).orderTop = (laurentQExpansion 2 (f ∣[k] g)).orderTop := by
-  simpa using hf.orderTop_laurentQExpansion_slash_eq (p := 2) two_pos (conj_T_sq_mem_Gamma_two g)
+  simpa using hf.orderTop_laurentQExpansion_slash_eq (p := 2) two_pos
+    (Subgroup.strictLevel_dvd_iff.mp (CongruenceSubgroup.strictLevel_Gamma 2).dvd g)
     (((Gamma 2).cuspOrbitOfSL2Z_eq_iff g g').mp hc)
 
 /-- The real scaling `diag(2, 1)`. -/

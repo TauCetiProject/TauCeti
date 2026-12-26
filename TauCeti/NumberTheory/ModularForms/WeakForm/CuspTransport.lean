@@ -8,11 +8,10 @@ module
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+import TauCeti.RingTheory.HahnSeries.Addition
 import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
-import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 
 /-!
@@ -32,7 +31,7 @@ all choices.
   rescaling of the expansion at `g` by the `p`-th root of unity `𝕢 p j`: its coefficients are
   `εᵏ e^{2πijn/p} aₙ`. The sign and the phase are read off from `M = g⁻¹ γ g'`, so no compatible
   choice of representatives is needed. In particular the order of the expansion, hence the order
-  of the pole, and the vanishing pattern of the principal part do not depend on the representative.
+  of the pole and the coefficientwise vanishing pattern do not depend on the representative.
 * **Periods.** Refining the period from `p` to `d p` substitutes `q ↦ q ᵈ`
   (`LaurentSeries.expand`). The two transports combine: at the period `d p` the expansion at `g'`
   is `εᵏ` times a rescaling of the expanded expansion at `g`.
@@ -43,21 +42,17 @@ all choices.
   and the same expansion there are equal. This is the `q`-expansion principle at an arbitrary
   cusp and period, for arbitrary groups.
 
-The order-invariance statements use `LaurentSeries.orderTop_rescale`; the sign `ε` comes from
-`TauCeti.ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero`.
-
 ## Main results
 
 * `TauCeti.conj_T_pow_mem_mul_mul_iff`: legal periods depend only on the cusp.
-* `TauCeti.periodic_slash_of_conj_T_pow_mem`,
-  `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem`: periodicity and
-  meromorphy at a legal period.
 * `TauCeti.IsWeakForm.laurentQExpansion_slash_mul_of_c_eq_zero`: the transport along a right
   factor fixing `∞`.
 * `TauCeti.IsWeakForm.exists_laurentQExpansion_slash_eq`: the transport between any two
   representatives of a cusp.
 * `TauCeti.IsWeakForm.orderTop_laurentQExpansion_slash_eq`: the order at a cusp does not depend
   on the representative.
+* `TauCeti.IsWeakForm.support_laurentQExpansion_slash_eq`: the coefficientwise vanishing pattern
+  at a cusp does not depend on the representative.
 * `TauCeti.IsWeakForm.exists_laurentQExpansion_slash_eq_rescale_expand`: the combined transport
   for a change of representative and a refinement of the period.
 * `TauCeti.IsWeakForm.laurentQExpansion_slash_mul_upperTriangular`: the transport to an arbitrary
@@ -82,21 +77,10 @@ open TauCeti.UpperHalfPlane
 
 variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {f : ℍ → ℂ} {g : SL(2, ℤ)} {p : ℕ}
 
-/-! ### Legal periods -/
+/-! ### Legal periods
 
-/-- **Legal periods depend only on the cusp.** Replacing `g` by `γ g M`, with `γ ∈ Γ` and `M`
-fixing `∞`, does not change whether `Γ` contains `g Tᵖ g⁻¹`. -/
-theorem conj_T_pow_mem_mul_mul_iff {γ M : SL(2, ℤ)} (hγ : γ ∈ Γ) (hM : M 1 0 = 0) :
-    γ * g * M * ModularGroup.T ^ p * (γ * g * M)⁻¹ ∈ Γ ↔
-      g * ModularGroup.T ^ p * g⁻¹ ∈ Γ := by
-  rw [← zpow_natCast, ModularGroup.mul_mul_T_zpow_mul_inv_of_c_eq_zero γ g hM,
-    Subgroup.mul_mem_cancel_right _ (inv_mem hγ), Subgroup.mul_mem_cancel_left _ hγ]
-
-/-- A multiple of a legal period is a legal period. -/
-theorem conj_T_pow_mul_mem {d : ℕ} (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) :
-    g * ModularGroup.T ^ (d * p) * g⁻¹ ∈ Γ := by
-  have h := Γ.pow_mem hΓ d
-  rwa [conj_pow, ← pow_mul, mul_comm] at h
+Periodicity and meromorphy at a legal period are proved in `WeakForm.Basic`.
+-/
 
 namespace IsWeakForm
 
@@ -173,6 +157,16 @@ theorem exists_laurentQExpansion_slash_eq (hf : IsWeakForm Γ k f) (hp : 0 < p)
   refine ⟨M 0 0, Int.eq_one_or_neg_one_of_mul_eq_one hdet, M 0 0 * M 0 1, ?_⟩
   rw [hg', hf.laurentQExpansion_slash_mul_of_c_eq_zero hp hΓ hM]
 
+/-- **The coefficientwise vanishing pattern at a cusp does not depend on the representative.** -/
+theorem support_laurentQExpansion_slash_eq (hf : IsWeakForm Γ k f) (hp : 0 < p)
+    (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) {g' : SL(2, ℤ)}
+    (hc : ∃ γ ∈ Γ, (g⁻¹ * γ * g') 1 0 = 0) :
+    (laurentQExpansion p (f ∣[k] g')).support =
+      (laurentQExpansion p (f ∣[k] g)).support := by
+  obtain ⟨ε, hε, j, h⟩ := hf.exists_laurentQExpansion_slash_eq hp hΓ hc
+  have hε0 : (ε : ℂ) ^ k ≠ 0 := zpow_ne_zero _ (by rcases hε with rfl | rfl <;> norm_num)
+  rw [h, HahnSeries.support_smul_of_ne_zero hε0, TauCeti.LaurentSeries.support_rescale]
+
 /-- **The order at a cusp does not depend on the representative.** -/
 theorem orderTop_laurentQExpansion_slash_eq (hf : IsWeakForm Γ k f) (hp : 0 < p)
     (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) {g' : SL(2, ℤ)}
@@ -180,30 +174,9 @@ theorem orderTop_laurentQExpansion_slash_eq (hf : IsWeakForm Γ k f) (hp : 0 < p
     (laurentQExpansion p (f ∣[k] g')).orderTop = (laurentQExpansion p (f ∣[k] g)).orderTop := by
   obtain ⟨ε, hε, j, h⟩ := hf.exists_laurentQExpansion_slash_eq hp hΓ hc
   have hε0 : (ε : ℂ) ^ k ≠ 0 := zpow_ne_zero _ (by rcases hε with rfl | rfl <;> norm_num)
-  rw [h, ← TauCeti.LaurentSeries.orderTop_rescale (Units.mk0 (Periodic.qParam p (j : ℝ))
-    (Periodic.qParam_ne_zero _)) (laurentQExpansion p (f ∣[k] g))]
-  set X := TauCeti.LaurentSeries.rescale (Units.mk0 (Periodic.qParam p (j : ℝ))
-    (Periodic.qParam_ne_zero _)) (laurentQExpansion p (f ∣[k] g))
-  refine le_antisymm ?_ (not_lt.mp (HahnSeries.orderTop_smul_not_lt _ X))
-  have h2 := HahnSeries.orderTop_smul_not_lt ((ε : ℂ) ^ k)⁻¹ ((ε : ℂ) ^ k • X)
-  rw [smul_smul, inv_mul_cancel₀ hε0, one_smul] at h2
-  exact not_lt.mp h2
+  rw [h, HahnSeries.orderTop_smul_of_ne_zero hε0, TauCeti.LaurentSeries.orderTop_rescale]
 
 /-! ### Real scaling matrices -/
-
-/-- Slashing by a real upper-triangular matrix with positive diagonal ratio acts by a positive
-rescaling followed by a translation, with a constant multiplier. -/
-private theorem slash_upperTriangular_eq (F : ℍ → ℂ) {u : GL (Fin 2) ℝ} (hu : u 1 0 = 0)
-    (hc : 0 < u 0 0 / u 1 1) :
-    F ∣[k] u = (((|u.det.val| : ℝ) : ℂ) ^ (k - 1) * ((u 1 1 : ℝ) : ℂ) ^ (-k)) •
-      fun τ ↦ F ((u 0 1 / u 1 1 : ℝ) +ᵥ ((⟨u 0 0 / u 1 1, hc⟩ : {x : ℝ // 0 < x}) • τ)) := by
-  have hdet := Matrix.GeneralLinearGroup.det_pos_of_lowerLeft_eq_zero hu hc
-  funext τ
-  rw [ModularForm.slash_apply, UpperHalfPlane.σ_eq_refl_of_det_pos hdet,
-    UpperHalfPlane.smul_eq_vadd_smul_of_lowerLeft_eq_zero hu hc, denom, hu]
-  simp only [ContinuousAlgEquiv.refl_apply, Complex.ofReal_zero, zero_mul, zero_add,
-    Pi.smul_apply, smul_eq_mul]
-  ring
 
 /-- **Arbitrary real scalings.** Let `p > 0` be a legal period at `g` and let `u` be a real
 upper-triangular matrix `[a, b; 0, d]` with `a / d > 0`, that is with positive determinant, so
@@ -224,7 +197,7 @@ theorem laurentQExpansion_slash_mul_upperTriangular (hf : IsWeakForm Γ k f) (hp
   have hmer' := meromorphicAt_cuspFunction_vadd hp' hper hmer (u 0 1 / u 1 1)
   have hslash : f ∣[k] (mapGL ℝ g * u) = (f ∣[k] g) ∣[k] u := by
     rw [SlashAction.slash_mul, ModularForm.SL_slash, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
-  rw [hslash, slash_upperTriangular_eq _ hu hc]
+  rw [hslash, ModularForm.slash_upperTriangular_eq k _ hu hc]
   rw [show (p : ℝ) / (u 0 0 / u 1 1) = (p : ℝ) / (c : ℝ) from rfl,
     laurentQExpansion_smul (meromorphicAt_cuspFunction_pos_real_smul hp' c hmer'),
     laurentQExpansion_pos_real_smul hp' c hmer', laurentQExpansion_vadd hp' hper hmer]

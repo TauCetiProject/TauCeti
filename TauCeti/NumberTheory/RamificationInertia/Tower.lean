@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.RamificationInertia.Unramified
 public import Mathlib.RingTheory.RamificationInertia.Basic
+import Mathlib.LinearAlgebra.Dimension.Domain
 
 /-!
 # Ramification indices in finite flat towers
@@ -35,6 +36,8 @@ the compositum is unramified over the quadratic base.
   finite flat extension.
 * `TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_eq_finrank_of_isLocalRing`: for a
   local ring `S`, the ramification index times the inertia degree of its maximal ideal is the rank.
+* `Ideal.ramificationIdx_eq_finrank_iff_tower`: total ramification in a finite flat tower
+  is equivalent to total ramification in both steps.
 * `TauCeti.RamificationInertia.ramificationIdx_eq_one_iff_ramificationIdx_eq`: the relative
   ramification index in a tower is one if and only if the absolute ramification indices at the
   two levels agree.
@@ -126,6 +129,22 @@ theorem ramificationIdx_mul_inertiaDeg_eq_finrank_of_isLocalRing [IsLocalRing S]
   exact absurd (Subtype.ext (IsLocalRing.eq_maximalIdeal this)) hne
 
 end Bounds
+
+/-- In a finite flat tower with domain base and intermediate rings, the ramification index
+equals the rank exactly when it does in both steps, at the given prime and its contraction. -/
+theorem _root_.Ideal.ramificationIdx_eq_finrank_iff_tower {R S T : Type*}
+    [CommRing R] [IsDomain R] [CommRing S] [IsDomain S] [CommRing T]
+    [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T]
+    [Module.Finite R S] [Module.Flat R S] [Module.Finite S T] [Module.Flat S T]
+    (Q : Ideal T) [Q.IsPrime] :
+    Q.ramificationIdx R = finrank R T ↔
+      (Q.under S).ramificationIdx R = finrank R S ∧
+        Q.ramificationIdx S = finrank S T := by
+  rw [Ideal.ramificationIdx_tower (Q.under S) Q,
+    ← Module.IsTorsionFree.finrank_mul_finrank R S T]
+  have h := ramificationIdx_le_finrank R (Q.under S)
+  exact mul_eq_mul_iff_eq_and_eq_of_pos' h (ramificationIdx_le_finrank S Q)
+    (((Q.under S).ramificationIdx_pos R).trans_le h) (Q.ramificationIdx_pos S)
 
 section Tower
 

@@ -110,7 +110,9 @@ inclusion.
 * `TauCeti.integrableOn_exp_neg_mul_mul_pow_smul_of_isBigO_one`: exponential-polynomial moment
   integrability on `(0, ∞)` for a function continuous on `[0, ∞)` and bounded at `+∞`.
 * `TauCeti.integrableOn_and_norm_integral_exp_neg_mul_mul_pow_smul_le`: quantitative moment
-  integrability and norm bound on `(0, ∞)` for a locally integrable function bounded on a tail.
+  integrability and norm bound on `(0, ∞)` for a locally integrable function bounded almost
+  everywhere on a tail. `TauCeti.integrableOn_exp_neg_mul_smul_of_ae_norm_le` is the absolute
+  convergence of the Laplace integral of such a function.
 * `TauCeti.memLp_exp_mul_mul_of_eventually_eq`,
   `TauCeti.not_memLp_exp_mul_of_eventually_eq_one`: a cutoff `χ` equal to `1` near `-∞` and `0`
   near `+∞` stays in every `Lᵖ` against a growing exponential, `exp (c s) χ s` for `c > 0`, but
@@ -836,16 +838,20 @@ theorem integrableOn_exp_neg_mul_mul_pow_smul_of_isBigO_one {E : Type*} [NormedA
     measurableSet_Ioi).smul_of_continuousOn_of_isBigO_one Ioi_subset_Ici_self hh_cont hh_top
 
 /-- Quantitative exponential-polynomial moment integrability and norm bound on `(0, ∞)`: if `h` is
-locally integrable on `[0, ∞)` and bounded by `c` on `(T, ∞)` (`0 ≤ T`), then
+locally integrable on `[0, ∞)` and bounded by `c` almost everywhere on `(T, ∞)` (`0 ≤ T`), then
 `t ↦ (exp (-(p * t)) * t ^ j) • h t` is integrable on `(0, ∞)` with norm integral at most
 `T ^ j * ∫ t in Ioc 0 T, ‖h t‖ + c * (j ! / p ^ (j + 1))`. -/
 theorem integrableOn_and_norm_integral_exp_neg_mul_mul_pow_smul_le {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {h : ℝ → E} {p T c : ℝ} (hp : 0 < p) (hT : 0 ≤ T)
-    (j : ℕ) (hh : LocallyIntegrableOn h (Ici 0)) (hbound : ∀ t ∈ Ioi T, ‖h t‖ ≤ c) :
+    (j : ℕ) (hh : LocallyIntegrableOn h (Ici 0))
+    (hbound : ∀ᵐ t ∂volume.restrict (Ioi T), ‖h t‖ ≤ c) :
     IntegrableOn (fun t : ℝ ↦ (Real.exp (-(p * t)) * t ^ j) • h t) (Ioi 0) ∧
       ‖∫ t in Ioi 0, (Real.exp (-(p * t)) * t ^ j) • h t‖ ≤
         T ^ j * (∫ t in Ioc 0 T, ‖h t‖) + c * (j.factorial / p ^ (j + 1)) := by
-  have hc : 0 ≤ c := (norm_nonneg (h (T + 1))).trans (hbound (T + 1) (lt_add_one T))
+  have hc : 0 ≤ c := by
+    have : (ae (volume.restrict (Ioi T))).NeBot := ae_restrict_neBot.2 (by simp)
+    obtain ⟨t, ht⟩ := hbound.exists
+    exact (norm_nonneg _).trans ht
   have hh_Ioc : IntegrableOn h (Ioc 0 T) :=
     (hh.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set Ioc_subset_Icc_self
   have h1_w : ∀ t ∈ Ioc 0 T, ‖Real.exp (-(p * t)) * t ^ j‖ ≤ T ^ j := fun t ht ↦ by
@@ -860,11 +866,11 @@ theorem integrableOn_and_norm_integral_exp_neg_mul_mul_pow_smul_le {E : Type*}
     ((integrableOn_pow_mul_exp_neg_mul_Ioi j hp).mono_set (Ioi_subset_Ioi hT)).const_mul c
   have h2_ae : ∀ᵐ t ∂volume.restrict (Ioi T),
       ‖(Real.exp (-(p * t)) * t ^ j) • h t‖ ≤ c * (t ^ j * Real.exp (-(p * t))) := by
-    filter_upwards [self_mem_ae_restrict measurableSet_Ioi] with t ht
+    filter_upwards [self_mem_ae_restrict measurableSet_Ioi, hbound] with t ht htc
     have ht0 : 0 ≤ t := hT.trans (mem_Ioi.mp ht).le
     rw [norm_smul, Real.norm_of_nonneg (mul_nonneg (Real.exp_pos _).le (pow_nonneg ht0 _)),
       mul_comm (Real.exp _), mul_comm c]
-    exact mul_le_mul_of_nonneg_left (hbound t ht)
+    exact mul_le_mul_of_nonneg_left htc
       (mul_nonneg (pow_nonneg ht0 _) (Real.exp_pos _).le)
   have h2_int : IntegrableOn (fun t : ℝ ↦ (Real.exp (-(p * t)) * t ^ j) • h t) (Ioi T) :=
     hdom_T.mono' ((by fun_prop : Continuous fun t : ℝ ↦ Real.exp (-(p * t)) * t ^ j
@@ -883,6 +889,16 @@ theorem integrableOn_and_norm_integral_exp_neg_mul_mul_pow_smul_le {E : Type*}
       (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
         mul_nonneg hc (mul_nonneg (pow_nonneg (mem_Ioi.mp ht).le _) (Real.exp_pos _).le))
       (Eventually.of_forall (Ioi_subset_Ioi hT))
+
+/-- If `f` is locally integrable on `[0, ∞)` and bounded almost everywhere on `[τ, ∞)`, then its
+Laplace integral converges absolutely at every real `x > 0`. -/
+theorem integrableOn_exp_neg_mul_smul_of_ae_norm_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {τ M x : ℝ} (hf : LocallyIntegrableOn f (Ici 0))
+    (hM : ∀ᵐ t ∂volume.restrict (Ici τ), ‖f t‖ ≤ M) (hx : 0 < x) :
+    IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0) := by
+  simpa using (integrableOn_and_norm_integral_exp_neg_mul_mul_pow_smul_le hx (le_max_right τ 0) 0
+    hf (ae_restrict_of_ae_restrict_of_subset
+      ((Ioi_subset_Ioi (le_max_left τ 0)).trans Ioi_subset_Ici_self) hM)).1
 
 section Cutoff
 

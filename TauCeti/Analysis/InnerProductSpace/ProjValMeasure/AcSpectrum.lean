@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectrumOf
+public import TauCeti.MeasureTheory.Measure.Support.EssentialClosure
 
 /-!
 # The absolutely continuous spectrum of a projection-valued measure
@@ -19,9 +20,8 @@ of `t` is charged by `μ_f` for some `f` of absolutely continuous type. For the 
 a self-adjoint operator `A` and `ν` Lebesgue measure, this is the spectrum of the absolutely
 continuous part of `A` (`IsSelfAdjoint.spectrum_restrict_acSubspace`).
 
-No separability of the Hilbert space and no maximal spectral vector are assumed. The vectors of
-absolutely continuous type need not be the range of a spectral projection, and the definition
-quantifies over them directly.
+The definition and the neighbourhood criteria apply on arbitrary Hilbert spaces, without a
+dominating vector. The definition quantifies directly over vectors of absolutely continuous type.
 
 ## Main results
 
@@ -30,6 +30,11 @@ quantifies over them directly.
   basis tests are the general `TauCeti.ProjValMeasure.isClosed_spectrumOf`,
   `TauCeti.ProjValMeasure.spectrumOf_eq_empty_iff`, `Filter.HasBasis.mem_spectrumOf_iff` and
   `TauCeti.ProjValMeasure.mem_spectrumOf_iff_forall_Ioo`.
+* `TauCeti.ProjValMeasure.acSpectrum_eq_support_withDensity_rnDeriv` and
+  `TauCeti.ProjValMeasure.acSpectrum_eq_essentialClosure`: if a vector's diagonal measure
+  dominates all absolutely continuous diagonal measures and admits a Lebesgue decomposition
+  relative to `ν`, then `σ_ac(P)` is the support of its absolutely continuous part. Equivalently,
+  it is the essential closure of the positive set of any version of its Radon–Nikodym derivative.
 * `TauCeti.ProjValMeasure.mem_acSpectrum_iff_forall_exists_withDensity_rnDeriv`: for `σ`-finite
   `ν`, `t ∈ σ_ac(P)` exactly when every neighbourhood of `t` carries absolutely continuous mass
   `ν.withDensity (μ_f.rnDeriv ν)` of some vector `f`.
@@ -83,6 +88,29 @@ theorem support_withDensity_rnDeriv_diag_subset_acSpectrum (f : H) :
   obtain ⟨g, hg⟩ := P.exists_diag_eq_withDensity_rnDeriv ν f
   rw [← hg]
   exact support_diag_subset_spectrumOf (hg ▸ withDensity_absolutelyContinuous _ _)
+
+/-- If a vector's diagonal measure dominates every absolutely continuous diagonal measure,
+the support of its absolutely continuous part is the absolutely continuous spectrum. -/
+theorem acSpectrum_eq_support_withDensity_rnDeriv (P : ProjValMeasure X H) {ψ : H}
+    [(P.diag ψ).HaveLebesgueDecomposition ν]
+    (hψ : ∀ x, P.diag x ≪ ν → P.diag x ≪ P.diag ψ) :
+    P.acSpectrum ν = (ν.withDensity ((P.diag ψ).rnDeriv ν)).support := by
+  refine subset_antisymm (fun t ht ↦ ?_) (support_withDensity_rnDeriv_diag_subset_acSpectrum ψ)
+  refine (mem_support_iff_forall _).2 fun U hU ↦ ?_
+  obtain ⟨x, hx, hpos⟩ := mem_spectrumOf_iff.1 ht U hU
+  exact ((hψ x hx).withDensity_rnDeriv hx).pos_mono hpos
+
+/-- If a vector's diagonal measure dominates every absolutely continuous diagonal measure,
+the absolutely continuous spectrum is the essential closure of the positive set of any version
+of the Radon–Nikodym derivative of its diagonal measure. -/
+theorem acSpectrum_eq_essentialClosure (P : ProjValMeasure X H) {ψ : H}
+    [(P.diag ψ).HaveLebesgueDecomposition ν]
+    (hψ : ∀ x, P.diag x ≪ ν → P.diag x ≪ P.diag ψ) {h : X → ℝ≥0∞}
+    (hh : h =ᵐ[ν] (P.diag ψ).rnDeriv ν) :
+    P.acSpectrum ν = ν.essentialClosure {x | 0 < h x} := by
+  rw [P.acSpectrum_eq_support_withDensity_rnDeriv hψ, ← withDensity_congr_ae hh]
+  exact support_withDensity_eq_essentialClosure
+    ((measurable_rnDeriv _ _).aemeasurable.congr hh.symm)
 
 /-- For `σ`-finite `ν`, a point lies in the absolutely continuous spectrum exactly when every
 neighbourhood of it carries absolutely continuous mass of some diagonal measure. -/

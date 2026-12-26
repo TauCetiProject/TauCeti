@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
 
 /-!
 # Local lattices and regular extension for rational difference connections
@@ -17,11 +17,15 @@ generic-fiber map sends `E.bundle.localLattice x` into (resp. onto) `F.bundle.lo
 every point `x : X`, and in dimension at most one it suffices to check codimension-one points. The
 local lattice conditions on `E.connectionIso` also translate directly to conditions on the
 semilinear operator `Φ = A⁻¹ ∘ σ_X` of `E.toFrobeniusModule`.
+
+On a Noetherian space, for all but finitely many codimension-one points `x`, Frobenius sends
+the lattice at `σ.hom x` onto the lattice at `x`. The exceptional codimension-one points are
+called singular points.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory TopologicalSpace
 open scoped AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.RationalDifferenceConnection
@@ -135,5 +139,26 @@ theorem connectionIso_map_localLattice_eq_iff_image_frobenius_eq
   rw [ModuleCat.fullSubcategory_map_submodule_eq_iff, Set.image_eq_iff_surjOn_mapsTo]
   exact and_congr (mapsTo_connectionIso_localLattice_iff_surjOn_frobenius E x)
     (mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius E x)
+
+/-- Frobenius maps the lattice at `σ.hom x` onto the lattice at `x` at all but finitely
+many codimension-one points `x`. At these singular points either inclusion may fail,
+even when the determinant has order zero. -/
+theorem finite_setOfPred_image_frobenius_ne [NoetherianSpace X]
+    (E : RationalDifferenceConnection σ) :
+    {x : CodimensionOnePoint X |
+      E.toFrobeniusModule.obj.frobenius '' (E.bundle.localLattice (σ.hom x) : Set _) ≠
+        (E.bundle.localLattice x : Set _)}.Finite := by
+  let F := (FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle
+  let e := ((finiteProjectiveModules X.functionField).ι.mapIso E.connectionIso).toLinearEquiv
+  refine (E.bundle.finite_setOfPred_image_localLattice_ne F e).subset ?_
+  intro x hx h
+  apply hx
+  rw [← connectionIso_map_localLattice_eq_iff_image_frobenius_eq]
+  apply SetLike.coe_injective
+  rw [Submodule.map_coe, LinearMap.coe_restrictScalars]
+  have he : ⇑e = ⇑E.connectionIso.hom.hom.hom :=
+    funext fun v ↦ CategoryTheory.Iso.toLinearEquiv_apply _ v
+  rw [← he]
+  exact h
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection

@@ -260,7 +260,7 @@ theorem exists_isUniformization_of_chart (A : AbelianScheme (Spec (.of ℂ))) {V
   refine ⟨_, isUniformization_chartExp (φ := fun x ↦ c x - c 1) (ψ := fun v ↦ c.symm (v + c 1))
     (sub_self _) ?_ ?_ ?_ ?_ (fun P _ _ γ w hγ hγ1 ↦ (hca P γ w hγ hγ1).sub analyticAt_const)
     (fun P _ _ γ w hγ hγ1 v hv ↦ by rw [fderiv_sub_const]; exact hcd P γ w hγ hγ1 v hv)
-    fun n hn ↦ A.surjective_pow_points (Nat.cast_ne_zero.2 hn)⟩
+    fun _ ↦ A.surjective_pow_points⟩
   · filter_upwards [c.open_source.mem_nhds h1] with x hx
     simp [c.left_inv hx]
   · filter_upwards [hcont.eventually (c.open_target.mem_nhds (c.map_source h1))] with v hv

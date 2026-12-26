@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.RingTheory.FittingIdeal.Basic
 
+import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 import TauCeti.LinearAlgebra.Matrix.Compound
 import TauCeti.RingTheory.FittingIdeal.Determinant
 
@@ -48,6 +49,10 @@ of `⋀[R]^r N`.
 For a map between finite free modules of the same rank, passing to its top exterior power
 preserves the zeroth Fitting ideal of its cokernel
 (`LinearMap.fittingIdeal_coker_zero_exteriorPower_top`).
+
+For a map into a projective module, the ideal of `p × p` minors is zero exactly when the `p`-th
+exterior power of the map is zero
+(`LinearMap.minorsIdeal_range_eq_bot_iff_exteriorPower_map_eq_zero`).
 
 ## Implementation notes
 
@@ -177,6 +182,24 @@ theorem fittingIdeal_coker_zero_exteriorPower_top (f : M →ₗ[R] N) {n : ℕ}
   simp [hdim]
 
 end Top
+
+/-- **Minors and exterior powers.** For a linear map `f : P → M` into a projective module, all
+`p × p` minors of `f` vanish exactly when its `p`-th exterior power vanishes. -/
+theorem minorsIdeal_range_eq_bot_iff_exteriorPower_map_eq_zero {R P M : Type*}
+    [CommRing R] [AddCommGroup P] [Module R P] [AddCommGroup M] [Module R M] [Projective R M]
+    (f : P →ₗ[R] M) (p : ℕ) :
+    (range f).minorsIdeal p = ⊥ ↔ exteriorPower.map p f = 0 := by
+  rw [← le_bot_iff, minorsIdeal_le_iff]
+  refine ⟨fun h ↦ exteriorPower.linearMap_ext (AlternatingMap.ext fun x ↦ ?_), fun h g v hv ↦ ?_⟩
+  · -- The minors are the pairings of the wedge of the `f (x i)` with wedges of functionals on `M`.
+    have h₀ : (1 : R) ⊗ₜ[R] exteriorPower.ιMulti R p (fun i ↦ f (x i)) = 0 :=
+      exteriorPower.tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti fun g ↦ by
+        simpa [exteriorPower.pairingDual_ιMulti_ιMulti] using
+          h g (fun i ↦ f (x i)) fun i ↦ ⟨x i, rfl⟩
+    simpa using congr(TensorProduct.lid R _ $h₀)
+  · choose x hx using hv
+    simpa [hx] using congr(exteriorPower.pairingDual R M p (exteriorPower.ιMulti R p g)
+      ($h (exteriorPower.ιMulti R p x)))
 
 end LinearMap
 

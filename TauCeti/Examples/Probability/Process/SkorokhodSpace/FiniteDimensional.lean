@@ -61,6 +61,13 @@ theorem jumpSize_unitStep_self {a : ℝ≥0} (ha : 0 < a) : (unitStep a).jumpSiz
   have : (𝓝[<] a).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ha⟩
   simp [jumpSize_eq_dist, funext (unitStep_apply a)]
 
+/-- For `a > 0`, the jumps of `1_{[a, ∞)}` have size `1` at `a` and `0` at every other time. -/
+theorem jumpSize_unitStep {a : ℝ≥0} (ha : 0 < a) (t : ℝ≥0) :
+    (unitStep a).jumpSize t = if t = a then 1 else 0 := by
+  split_ifs with h
+  · rw [h, jumpSize_unitStep_self ha]
+  · exact (jumpSize_eq_zero_iff _ _).2 (continuousAt_unitStep h)
+
 /-- For `a > 0`, the path `1_{[a, ∞)}` is discontinuous at `a`. -/
 theorem not_continuousAt_unitStep {a : ℝ≥0} (ha : 0 < a) : ¬ContinuousAt (unitStep a) a :=
   (jumpSize_pos_iff _ _).1 (by simp [jumpSize_unitStep_self ha, -jumpSize_pos_iff])

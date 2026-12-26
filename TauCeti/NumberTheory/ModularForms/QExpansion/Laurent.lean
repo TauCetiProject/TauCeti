@@ -13,6 +13,9 @@ public import TauCeti.RingTheory.LaurentSeries.BoundedDenominators
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Analysis.Complex.TaylorSeries
+import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
@@ -33,10 +36,10 @@ with Mathlib's `UpperHalfPlane.qExpansion` when the cusp function is analytic at
 its constant term is the value of the cusp function at `0`.
 
 The Laurent `q`-expansion is compatible with the field operations: it is additive and
-multiplicative, and it commutes with scalars, powers, finite products, inverses, quotients and
-polynomials. It only depends on the cusp function on a punctured neighbourhood of `0`. Its order is
-the order of the cusp function at `0`, so it vanishes exactly when the cusp function vanishes near
-`0`, and for a periodic function it converges to the function sufficiently high in the upper
+multiplicative, and it commutes with scalars, powers, finite sums and products, inverses, quotients
+and polynomials. It only depends on the cusp function on a punctured neighbourhood of `0`. Its order
+is the order of the cusp function at `0`, so it vanishes exactly when the cusp function vanishes
+near `0`, and for a periodic function it converges to the function sufficiently high in the upper
 half-plane. This gives the `q`-expansion principle: two periodic functions meromorphic at `i∞` have
 the same Laurent `q`-expansion exactly when they agree near `i∞`. Passing from the period `h` to a
 multiple `d * h` substitutes `q ^ d` for `q`, so whether the expansion has bounded denominators does
@@ -70,8 +73,8 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero`: without negative powers, the
   function tends to the constant coefficient at `i∞`.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq_laurentQExpansion_iff`: the `q`-expansion
-  principle for germs at `i∞`. For holomorphic functions,
-  `TauCeti.UpperHalfPlane.eq_of_laurentQExpansion_eq` gives equality on the whole upper half-plane.
+  principle, and `TauCeti.UpperHalfPlane.eq_of_laurentQExpansion_eq`: a holomorphic function
+  meromorphic at `i∞` is determined by its expansion.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul`: the expansion at period `d * h` is the
   expansion at period `h` in the variable `q ^ d`, and
   `TauCeti.UpperHalfPlane.hasBoundedDenominators_laurentQExpansion_pnat_mul_iff`: bounded
@@ -420,6 +423,30 @@ theorem laurentQExpansion_add (hf : MeromorphicAt (cuspFunction h f) 0)
     (analyticAt_cuspFunction_qParam_pow_mul hf hkf)
     (analyticAt_cuspFunction_qParam_pow_mul hg hkg), PowerSeries.coe_add, mul_add]
 
+/-- The Laurent `q`-expansion commutes with finite sums. -/
+theorem laurentQExpansion_sum {ι : Type*} {s : Finset ι} {F : ι → ℍ → ℂ}
+    (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) :
+    laurentQExpansion h (∑ i ∈ s, F i) = ∑ i ∈ s, laurentQExpansion h (F i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    have hs : ∀ k ∈ s, MeromorphicAt (cuspFunction h (F k)) 0 :=
+      fun k hk ↦ hF k (Finset.mem_insert_of_mem hk)
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, laurentQExpansion_add
+      (hF i (Finset.mem_insert_self i s)) (Finset.sum_induction _
+        (fun f ↦ MeromorphicAt (cuspFunction h f) 0) (fun _ _ ↦ meromorphicAt_cuspFunction_add)
+        (meromorphicAt_cuspFunction_const 0) hs), ih hs]
+
+/-- The Laurent `q`-expansion of a finite sum of products `∑ Gᵢ Fᵢ` is computed termwise. -/
+theorem laurentQExpansion_sum_mul {ι : Type*} {s : Finset ι} {G F : ι → ℍ → ℂ}
+    (hG : ∀ i ∈ s, MeromorphicAt (cuspFunction h (G i)) 0)
+    (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) :
+    laurentQExpansion h (∑ i ∈ s, G i * F i) =
+      ∑ i ∈ s, laurentQExpansion h (G i) * laurentQExpansion h (F i) :=
+  (laurentQExpansion_sum fun i hi ↦ meromorphicAt_cuspFunction_mul (hG i hi) (hF i hi)).trans
+    (Finset.sum_congr rfl fun i hi ↦ laurentQExpansion_mul (hG i hi) (hF i hi))
+
 /-- The Laurent `q`-expansion commutes with scalar multiplication. -/
 theorem laurentQExpansion_smul (hf : MeromorphicAt (cuspFunction h f) 0) (c : ℂ) :
     laurentQExpansion h (c • f) = c • laurentQExpansion h f := by
@@ -655,16 +682,6 @@ theorem laurentQExpansion_eq_of_eventuallyEq (hh : 0 < h) (hfg : f =ᶠ[atImInft
   rw [cuspFunction_of_ne_zero hq, cuspFunction_of_ne_zero hq]
   exact hq'
 
-/-- Equal Laurent `q`-expansions of meromorphic cusp functions determine the same germ. -/
-private theorem cuspFunction_eventuallyEq_of_laurentQExpansion_eq
-    (hf : MeromorphicAt (cuspFunction h f) 0) (hg : MeromorphicAt (cuspFunction h g) 0)
-    (hfg : laurentQExpansion h f = laurentQExpansion h g) :
-    cuspFunction h f =ᶠ[𝓝[≠] 0] cuspFunction h g := by
-  have hzero := (laurentQExpansion_eq_zero_iff (meromorphicAt_cuspFunction_sub hf hg)).mp
-    (by rw [laurentQExpansion_sub hf hg, hfg, sub_self])
-  filter_upwards [cuspFunction_map₂_eventuallyEq (· - ·) f g, hzero] with q hq hz
-  exact sub_eq_zero.mp (hq.symm.trans hz)
-
 /-- **The `q`-expansion principle.** Two periodic functions whose cusp functions are meromorphic
 at `0` have the same Laurent `q`-expansion exactly when they agree sufficiently high in the upper
 half-plane. -/
@@ -673,40 +690,45 @@ theorem laurentQExpansion_eq_laurentQExpansion_iff (hh : 0 < h)
     (hf : MeromorphicAt (cuspFunction h f) 0) (hg : MeromorphicAt (cuspFunction h g) 0) :
     laurentQExpansion h f = laurentQExpansion h g ↔ f =ᶠ[atImInfty] g := by
   refine ⟨fun H ↦ ?_, laurentQExpansion_eq_of_eventuallyEq hh⟩
-  have hq := TauCeti.UpperHalfPlane.tendsto_qParam_atImInfty hh
-  filter_upwards [hq.eventually (cuspFunction_eventuallyEq_of_laurentQExpansion_eq hf hg H)]
-    with τ hτ
-  rwa [eq_cuspFunction τ hh.ne' hfper, eq_cuspFunction τ hh.ne' hgper] at hτ
+  have hzero := (laurentQExpansion_eq_zero_iff (meromorphicAt_cuspFunction_sub hf hg)).mp
+    (by rw [laurentQExpansion_sub hf hg, H, sub_self])
+  have hq : Tendsto (fun τ : ℍ ↦ 𝕢 h τ) atImInfty (𝓝[≠] 0) :=
+    tendsto_nhdsWithin_iff.mpr
+      ⟨qParam_tendsto_atImInfty hh, .of_forall fun τ ↦ Periodic.qParam_ne_zero _⟩
+  have hper : Periodic ((f - g) ∘ ofComplex) h := hfper.sub hgper
+  filter_upwards [hq.eventually hzero] with τ hτ
+  rw [eq_cuspFunction τ hh.ne' hper, Pi.sub_apply, sub_eq_zero] at hτ
+  exact hτ
 
-/-- Two holomorphic functions on the upper half-plane with meromorphic cusp functions at the same
-positive period are equal if their Laurent `q`-expansions agree. Agreement on the inverse
-`q`-parameter branch suffices by the identity theorem. -/
-theorem eq_of_laurentQExpansion_eq (hh : 0 < h) (hfhol : MDiff f) (hghol : MDiff g)
-    (hf : MeromorphicAt (cuspFunction h f) 0) (hg : MeromorphicAt (cuspFunction h g) 0)
-    (hfg : laurentQExpansion h f = laurentQExpansion h g) : f = g := by
-  have hq := TauCeti.UpperHalfPlane.tendsto_qParam_atImInfty hh
-  obtain ⟨R, hR⟩ := (atImInfty_mem _).mp
-    (hq.eventually (cuspFunction_eventuallyEq_of_laurentQExpansion_eq hf hg hfg))
-  let q : ℂ := (Real.exp (-2 * Real.pi * (max R 0 + 1) / h) : ℝ)
-  have hqmem : q ∈ Complex.slitPlane := by
-    apply Complex.ofReal_mem_slitPlane.2
-    positivity
-  have him : (Periodic.invQParam h q).im = max R 0 + 1 := by
-    rw [Periodic.im_invQParam]
-    simp only [q, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.log_exp]
-    field_simp [hh.ne', Real.pi_ne_zero]
-  let τ₀ : ℍ := ⟨Periodic.invQParam h q, by rw [him]; linarith [le_max_right R 0]⟩
-  have hR₀ : R < τ₀.im := by dsimp [τ₀]; rw [him]; linarith [le_max_left R 0]
-  have hinv := Periodic.invQParam_qParam_eventuallyEq hh.ne' hqmem
-  apply eq_of_eventuallyEq (τ := τ₀)
-    ((UpperHalfPlane.mdifferentiable_iff.mp hfhol).analyticOnNhd isOpen_upperHalfPlaneSet)
-    ((UpperHalfPlane.mdifferentiable_iff.mp hghol).analyticOnNhd isOpen_upperHalfPlaneSet)
-  filter_upwards [(isOpen_lt continuous_const UpperHalfPlane.continuous_im).mem_nhds hR₀,
-    UpperHalfPlane.continuous_coe.continuousAt.eventually hinv] with τ hτ hτinv
-  have he : cuspFunction h f (𝕢 h (τ : ℂ)) = cuspFunction h g (𝕢 h (τ : ℂ)) := hR τ hτ.le
-  simpa only [cuspFunction_of_ne_zero (Periodic.qParam_ne_zero (τ : ℂ)), hτinv, id_eq,
-    ofComplex_apply]
-    using he
+/-- **The `q`-expansion principle for holomorphic functions.** Two holomorphic functions on the
+upper half-plane whose cusp functions at a period `h > 0` are meromorphic at `0` are equal if they
+have the same Laurent `q`-expansion. They need not be assumed `h`-periodic. -/
+theorem eq_of_laurentQExpansion_eq (hh : 0 < h) (hf : MDiff f) (hg : MDiff g)
+    (hfm : MeromorphicAt (cuspFunction h f) 0) (hgm : MeromorphicAt (cuspFunction h g) 0)
+    (H : laurentQExpansion h f = laurentQExpansion h g) : f = g := by
+  have hzero := (laurentQExpansion_eq_zero_iff (meromorphicAt_cuspFunction_sub hfm hgm)).mp
+    (by rw [laurentQExpansion_sub hfm hgm, H, sub_self])
+  have hlim : Tendsto ((↑) : ℝ → ℂ) (𝓝[>] 0) (𝓝[≠] 0) :=
+    by simpa using Complex.tendsto_ofReal_nhdsGT_nhdsNE 0
+  -- the two cusp functions agree near some real `x` with `0 < x < 1`
+  obtain ⟨x, hx, hx0, hx1⟩ := ((hlim.eventually (eventually_eventually_nhdsWithin.mpr hzero)).and
+    (Ioo_mem_nhdsGT one_pos)).exists
+  have hx0' : (x : ℂ) ≠ 0 := by exact_mod_cast hx0.ne'
+  rw [isOpen_compl_singleton.nhdsWithin_eq hx0'] at hx
+  -- so `f` and `g` agree near the logarithm `τ` of `x`, where `invQParam` inverts `𝕢`
+  let τ : ℍ := ⟨Periodic.invQParam h x, Periodic.im_invQParam_pos_of_norm_lt_one hh
+    (by simpa [abs_of_pos hx0] using hx1) hx0'⟩
+  have hτ : Tendsto (fun σ : ℍ ↦ 𝕢 h σ) (𝓝 τ) (𝓝 x) :=
+    (Periodic.continuous_qParam.comp continuous_coe).tendsto' τ x
+      (Periodic.qParam_right_inv hh.ne' hx0')
+  refine eq_of_eventuallyEq (τ := τ)
+    ((UpperHalfPlane.mdifferentiable_iff.mp hf).analyticOnNhd isOpen_upperHalfPlaneSet)
+    ((UpperHalfPlane.mdifferentiable_iff.mp hg).analyticOnNhd isOpen_upperHalfPlaneSet) ?_
+  filter_upwards [hτ.eventually hx, continuous_coe.continuousAt.eventually
+    (TauCeti.Periodic.invQParam_qParam_eventuallyEq hh.ne'
+      (Complex.ofReal_mem_slitPlane.mpr hx0))] with σ hσ hinv
+  rw [cuspFunction_of_ne_zero (Periodic.qParam_ne_zero _), hinv, id, ofComplex_apply] at hσ
+  exact sub_eq_zero.mp hσ
 
 /-! ### Changing the period -/
 
