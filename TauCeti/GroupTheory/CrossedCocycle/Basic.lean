@@ -58,6 +58,8 @@ Related files:
   homomorphisms.
 * `TauCeti.CrossedCocycle.ofMonoidHom`: a homomorphism with values fixed by the action, as a
   crossed cocycle.
+* `TauCeti.CrossedCocycle.toMonoidHom`: the homomorphism `γ ↦ f (c γ) * s γ`, for homomorphisms `f`
+  and `s` with `s γ * f h = f (α γ h) * s γ`.
 * `TauCeti.CrossedCocycle.conjInv`: the crossed cocycle `γ ↦ γ⁻¹` for conjugation.
 
 ## Main results
@@ -67,6 +69,8 @@ Related files:
 * `TauCeti.CrossedCocycle.map_smul`: change of coefficients commutes with gauge.
 * `TauCeti.CrossedCocycle.map_id` and `TauCeti.CrossedCocycle.map_map`: change of coefficients
   is functorial.
+* `TauCeti.CrossedCocycle.comapOfEq_id` and `TauCeti.CrossedCocycle.comapOfEq_comapOfEq`:
+  restriction for equal actions is functorial.
 
 ## References
 
@@ -437,6 +441,63 @@ theorem comapOfEq_apply (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* M
 theorem comapOfEq_rfl (c : CrossedCocycle α) (f : Δ →* Γ) : c.comapOfEq f rfl = c.comap f :=
   ext fun δ ↦ by simp
 
+/-- The kernel of a restriction for an equal action is the preimage of the kernel. -/
+@[simp]
+theorem ker_comapOfEq {Γ Δ : Type*} [Group Γ] [Group Δ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    (f : Δ →* Γ) {β : Δ →* MulAut H} (h : α.comp f = β) :
+    (c.comapOfEq f h).ker = c.ker.comap f := by
+  ext
+  simp
+
+/-- Restriction along the identity does nothing. This is not a `simp` lemma, because `simp` proves
+it with `comapOfEq_rfl` and `comap_id`. -/
+theorem comapOfEq_id (c : CrossedCocycle α) (h : α.comp (MonoidHom.id Γ) = α) :
+    c.comapOfEq (MonoidHom.id Γ) h = c :=
+  ext fun γ ↦ by simp
+
+/-- Successive restrictions for equal actions agree with the restriction along the composite. -/
+@[simp]
+theorem comapOfEq_comapOfEq (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* MulAut H}
+    (h : α.comp f = β) (g : Θ →* Δ) {β' : Θ →* MulAut H} (h' : β.comp g = β') :
+    (c.comapOfEq f h).comapOfEq g h' =
+      c.comapOfEq (f.comp g) (by rw [← MonoidHom.comp_assoc, h, h']) :=
+  ext fun θ ↦ by simp
+
+/-- A restriction, followed by a restriction for an equal action, is the restriction for the equal
+action along the composite. -/
+@[simp]
+theorem comapOfEq_comap (c : CrossedCocycle α) (f : Δ →* Γ) (g : Θ →* Δ) {β : Θ →* MulAut H}
+    (h : (α.comp f).comp g = β) :
+    (c.comap f).comapOfEq g h = c.comapOfEq (f.comp g) (by rw [← MonoidHom.comp_assoc, h]) :=
+  ext fun θ ↦ by simp
+
+/-- A restriction for an equal action, followed by a restriction, is the restriction for the equal
+action along the composite. -/
+@[simp]
+theorem comap_comapOfEq (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* MulAut H}
+    (h : α.comp f = β) (g : Θ →* Δ) :
+    (c.comapOfEq f h).comap g = c.comapOfEq (f.comp g) (by rw [← MonoidHom.comp_assoc, h]) :=
+  ext fun θ ↦ by simp
+
+/-- The restriction of the unit crossed cocycle for an equal action is the unit. -/
+@[simp]
+theorem one_comapOfEq (f : Δ →* Γ) {β : Δ →* MulAut H} (h : α.comp f = β) :
+    (1 : CrossedCocycle α).comapOfEq f h = 1 :=
+  ext fun δ ↦ by simp
+
+/-- The restriction along the trivial homomorphism for an equal action is the unit. -/
+@[simp]
+theorem comapOfEq_one (c : CrossedCocycle α) {β : Δ →* MulAut H}
+    (h : α.comp (1 : Δ →* Γ) = β) : c.comapOfEq (1 : Δ →* Γ) h = 1 :=
+  ext fun δ ↦ by simp
+
+/-- Restriction for an equal action along a surjective homomorphism is injective. -/
+theorem comapOfEq_injective {f : Δ →* Γ} (hf : Function.Surjective f) {β : Δ →* MulAut H}
+    (h : α.comp f = β) : Function.Injective fun c : CrossedCocycle α ↦ c.comapOfEq f h :=
+  fun c c' hc ↦ ext fun γ ↦ by
+    obtain ⟨δ, rfl⟩ := hf γ
+    simpa using congr($hc δ)
+
 /-- Restriction for an equal action commutes with gauge. -/
 @[simp]
 theorem comapOfEq_smul (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* MulAut H}
@@ -494,6 +555,36 @@ theorem ofMonoidHom_eq_equivMonoidHom_symm (c : Γ →* H)
     (hc : ∀ γ δ, (1 : Γ →* MulAut H) γ (c δ) = c δ) :
     ofMonoidHom c hc = equivMonoidHom.symm c :=
   ext fun _ ↦ by simp
+
+/-! ### The homomorphism attached to a crossed cocycle -/
+
+section ToMonoidHom
+
+variable {M : Type*} [Monoid M]
+
+/-- Let `f : H →* M` and `s : Γ →* M` be homomorphisms with `s γ * f h = f (α γ h) * s γ`. A crossed
+cocycle `c` for `α` gives the homomorphism `γ ↦ f (c γ) * s γ` from `Γ` to `M`. -/
+def toMonoidHom (c : CrossedCocycle α) (f : H →* M) (s : Γ →* M)
+    (hs : ∀ γ h, s γ * f h = f (α γ h) * s γ) : Γ →* M where
+  toFun γ := f (c γ) * s γ
+  map_one' := by simp
+  map_mul' γ δ := by
+    rw [c.apply_mul, map_mul, map_mul, mul_assoc, ← mul_assoc (f (α γ (c δ))), ← hs]
+    simp only [mul_assoc]
+
+@[simp]
+theorem toMonoidHom_apply (c : CrossedCocycle α) (f : H →* M) (s : Γ →* M)
+    (hs : ∀ γ h, s γ * f h = f (α γ h) * s γ) (γ : Γ) :
+    c.toMonoidHom f s hs γ = f (c γ) * s γ :=
+  (rfl)
+
+/-- The unit crossed cocycle gives the homomorphism `s`. -/
+@[simp]
+theorem toMonoidHom_one (f : H →* M) (s : Γ →* M) (hs : ∀ γ h, s γ * f h = f (α γ h) * s γ) :
+    (1 : CrossedCocycle α).toMonoidHom f s hs = s :=
+  MonoidHom.ext fun _ ↦ by simp
+
+end ToMonoidHom
 
 /-! ### The conjugation action -/
 

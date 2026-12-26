@@ -229,8 +229,7 @@ theorem map_comapHom_homEquiv_id_apply (δ : Δ) :
 @[simp]
 theorem comapHom_id :
     comapHom E' E' (MonoidHom.id Γ) (fun X ↦ MonoidHom.comp_id (φ X)) = 𝟙 D' :=
-  (Equiv.symm_apply_eq (E'.homEquiv (Y := D'))).mpr <| CrossedCocycle.ext fun γ ↦
-    CrossedCocycle.comapOfEq_apply _ _ _ γ
+  (Equiv.symm_apply_eq (E'.homEquiv (Y := D'))).mpr (CrossedCocycle.comapOfEq_id _ _)
 
 /-- Restriction along a composite of homomorphisms is the composite of the restrictions. -/
 @[reassoc (attr := simp)]
@@ -239,13 +238,9 @@ theorem comapHom_comp_comapHom {Θ : Type w''} [Monoid Θ] {χ : ∀ X, Θ →* 
     {D'' : C} (E'' : (crossedCocycleFunctor P χ hχ).CorepresentableBy D'')
     (f' : Γ →* Θ) (h' : ∀ X, (χ X).comp f' = φ X) :
     comapHom E E' f h ≫ comapHom E' E'' f' h' =
-      comapHom E E'' (f'.comp f) (fun X ↦ by rw [← MonoidHom.comp_assoc, h', h]) := by
-  let c : CrossedCocycle (χ D'') := E''.homEquiv (𝟙 D'')
-  have hc : (c.comapOfEq f' (h' D'')).comapOfEq f (h D'') =
-      c.comapOfEq (f'.comp f) (by rw [← MonoidHom.comp_assoc, h', h]) :=
-    CrossedCocycle.ext fun δ ↦ by simp
-  exact (comapHom_comp_homEquiv_symm E E' f h (c.comapOfEq f' (h' D''))).trans
-    (congrArg (E.homEquiv (Y := D'')).symm hc)
+      comapHom E E'' (f'.comp f) (fun X ↦ by rw [← MonoidHom.comp_assoc, h', h]) :=
+  (comapHom_comp_homEquiv_symm E E' f h _).trans
+    (congrArg (E.homEquiv (Y := D'')).symm (CrossedCocycle.comapOfEq_comapOfEq _ f' _ f _))
 
 end crossedCocycleFunctor
 

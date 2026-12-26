@@ -124,16 +124,6 @@ private theorem universal_eq :
     universal φ hφ E = (E.homEquiv (𝟙 D) : CrossedCocycle ((φ D).comp η)) :=
   rfl
 
-private theorem homEquiv_eq_change {R : CommAlgCat.{a} k} (g : D ⟶ R) :
-    E.homEquiv g = change φ hφ g (universal φ hφ E) := by
-  unfold change universal
-  exact (E.homEquiv_eq g).trans (crossedCocycleFunctor_map_eq_map _ _ _ g _)
-
-private theorem change_universal {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η)) :
-    change φ hφ (classify φ hφ E c) (universal φ hφ E) = c := by
-  unfold classify
-  exact (homEquiv_eq_change φ hφ E _).symm.trans (E.homEquiv.apply_symm_apply c)
-
 /-- The coordinate `h` of the universal crossed cocycle at `δ`. -/
 private def coordinate (δ : Δ) (h : H) : D :=
   WithConv.ofConv (universal φ hφ E δ) h
@@ -173,16 +163,17 @@ private theorem averageInvariant_eq_self (hl1 : l 1 = 1)
     (F : cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ η) :
     averageInvariant φ hφ E hl (F.val D (universal φ hφ E)) = F := by
   let := (gauge φ hφ E).toComoduleAlgebra
-  have ha : F.val D (universal φ hφ E) ∈ ComoduleAlgebra.coinvariants k H D := by
-    have h := (cocycleInvariantsEquiv _ φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) η E F).property
-    rw [universal_eq]
-    rwa [coe_cocycleInvariantsEquiv_apply] at h
-  have hfix : Comodule.coactComponent (C := H) l (F.val D (universal φ hφ E)) =
-      F.val D (universal φ hφ E) :=
+  let e := cocycleInvariantsEquiv (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ (𝟙 _)
+    (fun _ ↦ Function.surjective_id) η E
+  have hF : (e F : D) = F.val D (universal φ hφ E) :=
+    (coe_cocycleInvariantsEquiv_apply _ φ hφ (𝟙 _) _ η E F).trans
+      (congrArg (F.val D) (universal_eq φ hφ E).symm)
+  -- The coinvariant `e F` is fixed by the average.
+  have hfix : Comodule.coactComponent (C := H) l (e F : D) = e F :=
     (hl.isProj_coactComponent hl1 D).map_id _
-      (ComoduleAlgebra.mem_coinvariants_iff_mem_fixedSubcomodule.mp ha)
-  refine Subtype.ext (funext fun R ↦ funext fun c ↦ ?_)
-  rw [averageInvariant_val, hfix, val_change φ hφ F, change_universal]
+      (ComoduleAlgebra.mem_coinvariants_iff_mem_fixedSubcomodule.mp (e F).property)
+  rw [← hF, averageInvariant, LinearMap.comp_apply]
+  exact (congrArg e.symm (Subtype.ext hfix)).trans (e.symm_apply_apply F)
 
 end Coordinates
 

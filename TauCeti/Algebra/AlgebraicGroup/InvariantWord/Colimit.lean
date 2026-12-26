@@ -150,7 +150,7 @@ theorem cocycleInvariantsMap_apply_eq (f : Δ →* Δ') (h : η'.comp f = η)
 theorem cocycleInvariantsMap_id :
     cocycleInvariantsMap N φ hφ (MonoidHom.id Δ) (MonoidHom.comp_id η) = AlgHom.id k _ :=
   AlgHom.ext fun F ↦ Subtype.ext <| funext fun _ ↦ funext fun c ↦
-    cocycleInvariantsMap_apply_eq N φ hφ _ _ F c c fun _ ↦ rfl
+    congrArg (F.val _) (c.comapOfEq_id _)
 
 /-- The pullback along a composite is the composite of the pullbacks. -/
 theorem cocycleInvariantsMap_comp (f : Δ →* Δ') (h : η'.comp f = η) (g : Δ' →* Δ'')
@@ -158,7 +158,7 @@ theorem cocycleInvariantsMap_comp (f : Δ →* Δ') (h : η'.comp f = η) (g : �
     cocycleInvariantsMap N φ hφ (g.comp f) (by rw [← MonoidHom.comp_assoc, h', h]) =
       (cocycleInvariantsMap N φ hφ g h').comp (cocycleInvariantsMap N φ hφ f h) :=
   AlgHom.ext fun F ↦ Subtype.ext <| funext fun _ ↦ funext fun c ↦
-    cocycleInvariantsMap_apply_eq N φ hφ _ _ F c _ fun δ ↦ by simp
+    congrArg (F.val _) (c.comapOfEq_comapOfEq g _ f _).symm
 
 /-- The pullback along `g` of the pullback along `f` is the pullback along `g.comp f`. -/
 @[simp]

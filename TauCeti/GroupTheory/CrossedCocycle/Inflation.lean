@@ -131,7 +131,7 @@ theorem inflate_apply_of_mem (d : CrossedCocycle α') {p : Γ} (hp : p ∈ P) :
 
 @[simp]
 theorem inflate_one : (1 : CrossedCocycle α').inflate hα = 1 :=
-  ext fun _ ↦ by simp
+  one_comapOfEq _ _
 
 /-- Inflation commutes with gauge. -/
 @[simp]
@@ -148,8 +148,7 @@ theorem inflate_eq_comap (d : CrossedCocycle α')
 
 /-- Inflation from `Γ ⧸ P` to `Γ` is injective. -/
 theorem inflate_injective : Function.Injective fun d : CrossedCocycle α' ↦ d.inflate hα :=
-  fun _ _ h ↦ comap_injective (QuotientGroup.mk'_surjective P)
-    (ext fun γ ↦ by simpa using congr($h γ))
+  comapOfEq_injective (QuotientGroup.mk'_surjective P) _
 
 @[simp]
 theorem inflate_inj {d d' : CrossedCocycle α'} : d.inflate hα = d'.inflate hα ↔ d = d' :=
