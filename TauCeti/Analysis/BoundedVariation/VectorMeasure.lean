@@ -315,20 +315,10 @@ measure of `u` on `U` gives every set `s ⊆ U` the value that the derivative me
 theorem derivativeMeasure_apply_eq_image_inclusion (hU : U ≤ Ω) (s : Set U) :
     derivativeMeasure μ U u s =
       derivativeMeasure μ Ω u (inclusion (SetLike.coe_subset_coe.2 hU) '' s) := by
-  have hemb := (Opens.isOpenEmbedding_of_le hU).measurableEmbedding
-  -- Both sides vanish on a non-measurable set, whose image is not measurable either.
-  by_cases hs : MeasurableSet s
-  swap
-  · rw [VectorMeasure.not_measurable _ hs,
-      VectorMeasure.not_measurable _ (mt hemb.measurableSet_image.1 hs)]
-  have hs' := hemb.measurableSet_image.2 hs
-  have hU' : MeasurableSet (((↑) : Ω → E) ⁻¹' (U : Set E)) :=
-    measurable_subtypeVal U.isOpen.measurableSet
-  have h := congr($(map_inclusion_derivativeMeasure hu hfin hU)
-    (inclusion (SetLike.coe_subset_coe.2 hU) '' s))
-  rwa [VectorMeasure.map_apply _ hemb.measurable hs', hemb.injective.preimage_image,
-    VectorMeasure.restrict_apply _ hU' hs', inter_eq_left.2 ?_] at h
-  rintro - ⟨x, -, rfl⟩
+  refine VectorMeasure.apply_eq_apply_image_of_map_eq_restrict
+    (Opens.isOpenEmbedding_of_le hU).measurableEmbedding
+    (measurable_subtypeVal U.isOpen.measurableSet) ?_ (map_inclusion_derivativeMeasure hu hfin hU) s
+  rintro - ⟨x, rfl⟩
   exact x.property
 
 end Restriction
