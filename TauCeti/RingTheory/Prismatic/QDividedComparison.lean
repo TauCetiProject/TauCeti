@@ -39,7 +39,7 @@ local notation "C" => AdicCompletion (Ideal.map (algebraMap A B) I) B
 local notation "D" => algebraMap A C δ
 
 /-- The closed span in the reduction of all normalized monomials of exponent below `m`. -/
-def truncatedSpan (m : ℕ) : Submodule A (C ⧸ span {D}) :=
+@[expose] def truncatedSpan (m : ℕ) : Submodule A (C ⧸ span {D}) :=
   let π := Ideal.Quotient.mk (span {D})
   ⨅ k : ℕ, Submodule.span A ((fun i ↦ π (algebraMap B C (generator K q weight i))) ''
     {i : rootExponents p | (i : ℚ≥0) < ↑m}) ⊔ I ^ k • ⊤
