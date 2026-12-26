@@ -23,7 +23,8 @@ when those of `F ⊣ G` are isomorphisms at all its homology objects
 (`CategoryTheory.Adjunction.isIso_mapDerivedCategory_unit_app_iff`,
 `CategoryTheory.Adjunction.isIso_mapDerivedCategory_counit_app_iff`). In particular
 `G.mapDerivedCategory` is fully faithful if `G` is
-(`CategoryTheory.Adjunction.fullyFaithfulMapDerivedCategory`).
+(`CategoryTheory.Adjunction.fullyFaithfulMapDerivedCategory`), and `F.mapDerivedCategory` is fully
+faithful if `F` is (`CategoryTheory.Adjunction.fullyFaithfulMapDerivedCategoryLeft`).
 
 If the identity functor of `C` is a retract of `F ⋙ G`, then `F.mapDerivedCategory` is faithful,
 because the retraction induces one of derived functors. For an adjunction `F ⊣ G`, this is a natural
@@ -136,6 +137,15 @@ noncomputable def fullyFaithfulMapDerivedCategory [G.Full] [G.Faithful] :
     (adj.isIso_mapDerivedCategory_counit_app_iff K).2 fun _ ↦ inferInstance
   haveI := NatIso.isIso_of_isIso_app adj.mapDerivedCategory.counit
   adj.mapDerivedCategory.fullyFaithfulROfIsIsoCounit
+
+/-- **Exact coreflections derive to coreflections.** If an exact functor `F` with an exact right
+adjoint is fully faithful, then so is the functor that it induces on derived categories. -/
+noncomputable def fullyFaithfulMapDerivedCategoryLeft [F.Full] [F.Faithful] :
+    F.mapDerivedCategory.FullyFaithful :=
+  haveI (K : DerivedCategory C) : IsIso (adj.mapDerivedCategory.unit.app K) :=
+    (adj.isIso_mapDerivedCategory_unit_app_iff K).2 fun _ ↦ inferInstance
+  haveI := NatIso.isIso_of_isIso_app adj.mapDerivedCategory.unit
+  adj.mapDerivedCategory.fullyFaithfulLOfIsIsoUnit
 
 end CategoryTheory.Adjunction
 
