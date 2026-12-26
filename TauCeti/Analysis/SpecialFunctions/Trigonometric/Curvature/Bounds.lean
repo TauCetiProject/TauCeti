@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Cotangent
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Bounds for the nonpositive-curvature model cotangent
+# Bounds for the model cotangent
 
 For nonpositive curvature, the model cotangent is at most the sum of the square root of
 minus the curvature and the reciprocal of the radial parameter. At positive radii this
@@ -26,6 +27,10 @@ transverse direction: multiplying by `n - 1` gives the full distance-support tra
 comparison, which is strict only when `n > 1`. For nonpositive curvature and any signed
 radius, the model cotangent equals the linear-profile expression exactly when curvature
 or radius vanishes.
+
+For nonnegative curvature `κ` and `0 ≤ r` below the radius `π / √κ`, the product of the radius and
+the model cotangent is at most one, its value in curvature zero at `r > 0`. For every `κ` and
+`0 < r` with `√κ r ≤ π / 2` it is at least `1 - √κ r`, which is `1` for nonpositive curvature.
 
 The elementary hyperbolic estimate follows from `1 + 2x ≤ exp (2x)`.
 
@@ -42,6 +47,9 @@ The linear-profile comparison is adapted from Otis Chodosh's formalization in
 -/
 
 public noncomputable section
+
+open Real (pi_pos)
+open scoped Real
 
 namespace TauCeti
 
@@ -125,5 +133,52 @@ linear-profile expression exactly when curvature or radius vanishes. -/
       linarith
     · exact (curvatureCotangent_lt_inv_sub_mul_div_three hklt hrpos).ne heq
   · rintro (rfl | rfl) <;> simp
+
+/-- For nonnegative curvature the product of the radius and the model cotangent is at most one. -/
+theorem mul_curvatureCotangent_le_one {κ r : ℝ} (hκ : 0 ≤ κ) (hr : 0 ≤ r)
+    (hmodel : 0 < κ → r < π / √κ) : r * curvatureCotangent κ r ≤ 1 := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp
+  rcases hκ.eq_or_lt with rfl | hκ
+  · simp [hr.ne']
+  have ha : 0 < √κ := Real.sqrt_pos.2 hκ
+  have hx : 0 < √κ * r := mul_pos ha hr
+  have hxπ : √κ * r < π := by simpa [mul_comm] using (lt_div_iff₀ ha).1 (hmodel hκ)
+  have hsin : 0 < Real.sin (√κ * r) := Real.sin_pos_of_pos_of_lt_pi hx hxπ
+  have key : √κ * r * Real.cos (√κ * r) ≤ Real.sin (√κ * r) := by
+    rcases lt_or_ge (√κ * r) (π / 2) with h | h
+    · have hcos : 0 < Real.cos (√κ * r) := Real.cos_pos_of_mem_Ioo ⟨by linarith, h⟩
+      have := (Real.lt_tan hx h).le
+      rwa [Real.tan_eq_sin_div_cos, le_div_iff₀ hcos] at this
+    · exact (mul_nonpos_of_nonneg_of_nonpos hx.le
+        (Real.cos_nonpos_of_pi_div_two_le_of_le h (by linarith))).trans hsin.le
+  rw [curvatureCotangent_of_pos hκ, Real.cot_eq_cos_div_sin]
+  calc r * (√κ * (Real.cos (√κ * r) / Real.sin (√κ * r)))
+      = √κ * r * Real.cos (√κ * r) / Real.sin (√κ * r) := by ring
+    _ ≤ 1 := (div_le_one hsin).2 key
+
+/-- For `0 < r` with `√κ r ≤ π / 2`, the product of the radius and the model cotangent of curvature
+`κ` is at least `1 - √κ r`. For `κ ≤ 0`, where `√κ = 0`, this says that the product is at least
+one. -/
+theorem one_sub_sqrt_mul_le_mul_curvatureCotangent {κ r : ℝ} (hr : 0 < r)
+    (hmodel : √κ * r ≤ π / 2) : 1 - √κ * r ≤ r * curvatureCotangent κ r := by
+  rcases lt_trichotomy κ 0 with hκ | rfl | hκ
+  · have hx : 0 < √(-κ) * r := mul_pos (Real.sqrt_pos.2 (neg_pos.2 hκ)) hr
+    rw [Real.sqrt_eq_zero_of_nonpos hκ.le, zero_mul, sub_zero, curvatureCotangent_of_neg hκ,
+      show r * (√(-κ) * (Real.cosh (√(-κ) * r) / Real.sinh (√(-κ) * r))) =
+        √(-κ) * r * Real.cosh (√(-κ) * r) / Real.sinh (√(-κ) * r) by ring,
+      one_le_div (Real.sinh_pos_iff.2 hx)]
+    exact (Real.sinh_lt_mul_cosh_of_pos hx).le
+  · simp [hr.ne']
+  have hx : 0 < √κ * r := mul_pos (Real.sqrt_pos.2 hκ) hr
+  have hsin : 0 < Real.sin (√κ * r) := Real.sin_pos_of_pos_of_lt_pi hx (by linarith [pi_pos])
+  have hcos : 0 ≤ Real.cos (√κ * r) := Real.cos_nonneg_of_mem_Icc ⟨by linarith, hmodel⟩
+  have hsum : 1 ≤ Real.sin (√κ * r) + Real.cos (√κ * r) := by
+    nlinarith [Real.sin_sq_add_cos_sq (√κ * r), mul_nonneg hsin.le hcos]
+  rw [curvatureCotangent_of_pos hκ, Real.cot_eq_cos_div_sin]
+  calc 1 - √κ * r ≤ √κ * r * Real.cos (√κ * r) / Real.sin (√κ * r) := by
+        rw [le_div_iff₀ hsin]
+        nlinarith [Real.sin_le hx.le, mul_le_mul_of_nonneg_left hsum hx.le]
+    _ = _ := by ring
 
 end TauCeti
