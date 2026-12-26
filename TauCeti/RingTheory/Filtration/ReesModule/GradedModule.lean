@@ -16,9 +16,10 @@ Let `I` be an ideal of a commutative ring `R` and `F` an `I`-filtration of an `R
 Rees module `⨁ₙ F.N n tⁿ` is Mathlib's `F.submodule`, the `R[It]`-submodule of the polynomial
 module `M[t]` of the polynomials whose degree-`n` coefficient lies in `F.N n`. For the `I`-adic
 filtration `Iⁿ M` (`I.stableFiltration ⊤`) this is the Rees module `⊕ₙ IⁿM tⁿ` of `M`, whose
-sheaf on `Proj R[It]` is the blowing-up of `M` along `I`. Note that it is not `M ⊗_R R[It]`,
-which can have `t`-torsion: for `R = ℤ`, `I = (2)` and `M = ℤ/2`, the monomial `1·t` is not in
-the Rees module, since `2M = 0`.
+sheaf on `Proj R[It]` is the blowing-up of `M` along `I`. Note that it is not `M ⊗_R R[It]`:
+the natural map `M ⊗_R R[It] → M[t]` has image the Rees module but need not be injective. For
+`R = ℤ`, `I = (2)` and `M = ℤ/2`, the degree-one part `ℤ/2 ⊗ 2ℤ` of the tensor product is nonzero,
+whereas the degree-one part `2M` of the Rees module is zero.
 
 This file makes the Rees module a graded module over the Rees algebra with its grading
 `reesAlgebra.grade I`, and makes it functorial. The degree-`n` piece `F.submoduleGrade n` consists
@@ -48,7 +49,6 @@ applying `f` coefficientwise; for adic filtrations every map that sends `N₁` i
 ## References
 
 * K. Česnavičius, *Macaulayfication of Noetherian schemes*, Duke Math. J. 170 (2021), §3.13.
-* The Stacks project, Algebra, Section 10.58 (the Rees module of a filtration).
 -/
 
 public section
@@ -191,7 +191,7 @@ theorem coe_decompose_submoduleGrade (x : F.submodule) (n : ℕ) :
     (decompose F.submoduleGrade x n : F.submodule) =
       F.submoduleSingle n (F.submoduleCoeff n x) := by
   conv_lhs => rw [← sum_single_coeff x]
-  rw [decompose_sum, DFinsupp.finsetSum_apply, Submodule.coe_sum]
+  rw [coe_decompose_sum]
   refine (Finset.sum_eq_single n (fun k _ hk ↦ ?_) fun hn ↦ ?_).trans
     (decompose_of_mem_same _ (submoduleSingle_mem_submoduleGrade n _))
   · exact decompose_of_mem_ne _ (submoduleSingle_mem_submoduleGrade k _) hk
