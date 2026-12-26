@@ -190,9 +190,8 @@ theorem maximalCommonDevelopment_collision :
   · rintro ⟨hp, hpast⟩
     refine ⟨⟨hp, hpast (self_mem_causalPast.2 hp)⟩, ?_⟩
     by_contra hp₁
-    obtain ⟨q, hq, hq₁⟩ := exists_mem_causalPast_fst_eq h₁.isHalfSpaceDomain.subset
-      (prod_mono_right (subset_univ _)) (h₁.mem_futureDomainOfDependence hp)
-      ⟨zero_le_one, not_lt.1 hp₁⟩
+    obtain ⟨q, hq, hq₁⟩ := exists_mem_causalPast_fst_eq (prod_mono_right (subset_univ _))
+      (h₁.mem_futureDomainOfDependence hp) ⟨zero_le_one, not_lt.1 hp₁⟩
     -- At the time `1` the first domain lies in `x > 0` and the second one in `x < 0`.
     have hq₂ := (causalPast_subset hq).resolve_right fun h ↦ h.2.ne hq₁
     have hq₃ := (hpast hq).resolve_right fun h ↦ h.2.ne hq₁
