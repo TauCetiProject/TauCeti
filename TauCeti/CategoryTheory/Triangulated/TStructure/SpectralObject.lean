@@ -50,7 +50,7 @@ first quadrant when `a < 0`, but its filtrations are still finite: for `H` vanis
 objects `≥ b` it has convergence bounds `a` and `n + b` in each degree `n`
 (`hasConvergenceBounds_mapHomologicalFunctor_spectralObject`), so its spectral sequence still
 converges strongly. Its page-two terms `E₂^{p,q}` vanish for `p + b ≤ 0`
-(`isZero_mapHomologicalFunctor_spectralObject_page_two_X_of_add_le`).
+(`isZero_mapHomologicalFunctor_spectralObject_spectralSequence_page_two_X_of_add_le`).
 
 ## Main results
 
@@ -209,7 +209,7 @@ lemma hasConvergenceBounds_mapHomologicalFunctor_spectralObject {b : ℤ}
 spectral sequence of the truncations of any object `X` under `H` vanishes when `p + b ≤ 0`: it is
 `H^{p+q}(q ≤ q + 1)`, the value of `H.shift (p + q)` on an object `≥ q`. For `b = 1` these are
 the columns `p < 0`. -/
-lemma isZero_mapHomologicalFunctor_spectralObject_page_two_X_of_add_le {b : ℤ}
+lemma isZero_mapHomologicalFunctor_spectralObject_spectralSequence_page_two_X_of_add_le {b : ℤ}
     (hH : ∀ Y : C, t.IsGE Y b → IsZero (H.obj Y)) (X : C) {p : ℤ} (hp : p + b ≤ 0) (q : ℤ) :
     IsZero (((((t.spectralObject X).mapHomologicalFunctor H).spectralSequence
       Abelian.SpectralObject.coreE₂Cohomological).page 2).X (p, q)) :=

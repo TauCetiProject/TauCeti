@@ -49,8 +49,9 @@ first quadrant when `K ≥ 0`. Its abutment is identified with `H^{p+q}(R(F ⋙ 
 * `CategoryTheory.Functor.rightDerivedCompSpectralSequenceSecondPageXIso`: the page-two terms
   `RᵖG(RᵠF(X))`, with their naturality in `X`.
 * `CategoryTheory.Functor.rightDerivedFunctorCompSpectralSequence`: the spectral sequence of a
-  complex `K`, with `rightDerivedFunctorCompSpectralSequenceStrongConvergence` for `K ≥ a` and
-  the page-two terms `RᵖG(Hᵠ(RF(K)))` in `rightDerivedFunctorCompSpectralSequenceSecondPageXIso`.
+  complex `K`, with `rightDerivedFunctorCompSpectralSequenceStrongConvergence` for `K ≥ a`; its
+  page-two terms `RᵖG(Hᵠ(RF(K)))` are those of the hypercohomology spectral sequence of `G` on
+  `RF(K)` (`CategoryTheory.Functor.rightHyperderivedSpectralSequenceSecondPageXIso`).
 
 ## References
 
@@ -199,42 +200,6 @@ theorem rightDerivedFunctorCompSpectralSequenceStrongConvergence_comparison
   have : (F.rightDerivedFunctor.obj K).IsGE a := F.isGE_rightDerivedFunctor_obj K a
   G.rightHyperderivedSpectralSequenceStrongConvergence_comparison (F.rightDerivedFunctor.obj K) a
     pq hab
-
-omit [EnoughInjectives C]
-
-omit [HasInjectiveResolutions C] [EnoughInjectives D] in
-/-- The degree `p, q` term on page `2` of the spectral sequence of a composite on a complex `K`
-is `RᵖG(Hᵠ(RF(K)))`: the page-two identification
-`rightHyperderivedSpectralSequenceSecondPageXIso` of the hypercohomology spectral sequence of
-`G` on `RF(K)`. -/
-noncomputable def rightDerivedFunctorCompSpectralSequenceSecondPageXIso (K : DerivedCategory C)
-    (p : ℕ) (q : ℤ) :
-    ((rightDerivedFunctorCompSpectralSequence F G K).page 2).X (p, q) ≅
-      (G.rightDerived p).obj ((homologyFunctor D q).obj (F.rightDerivedFunctor.obj K)) :=
-  G.rightHyperderivedSpectralSequenceSecondPageXIso (F.rightDerivedFunctor.obj K) p q
-
-omit [HasInjectiveResolutions C] [EnoughInjectives D] in
-/-- The page-two identification for complexes is the page-two term of the truncation spectral
-object of `RF(K)`, followed by the identification `Hᵖ(RG(M[0])) ≅ RᵖG(M)`. -/
-lemma rightDerivedFunctorCompSpectralSequenceSecondPageXIso_hom (K : DerivedCategory C) (p : ℕ)
-    (q : ℤ) :
-    (rightDerivedFunctorCompSpectralSequenceSecondPageXIso F G K p q).hom =
-      (spectralSequenceFirstPageXIso (G.rightDerivedFunctor ⋙ homologyFunctor E 0)
-          (F.rightDerivedFunctor.obj K) p q).hom ≫
-        (G.rightDerivedFunctorHomologyIso p).hom.app _ :=
-  G.rightHyperderivedSpectralSequenceSecondPageXIso_hom _ p q
-
-omit [HasInjectiveResolutions C] [EnoughInjectives D] in
-/-- The page-two identification for complexes commutes with morphisms in `D(C)`. -/
-@[reassoc]
-lemma rightDerivedFunctorCompSpectralSequenceSecondPageXIso_hom_naturality
-    {K L : DerivedCategory C} (f : K ⟶ L) (p : ℕ) (q : ℤ) :
-    spectralSequencePageXMap coreE₂Cohomological
-        ((rightDerivedFunctorCompSpectralObjectFunctor F G).map f) 2 le_rfl (p, q) ≫
-        (rightDerivedFunctorCompSpectralSequenceSecondPageXIso F G L p q).hom =
-      (rightDerivedFunctorCompSpectralSequenceSecondPageXIso F G K p q).hom ≫
-        (G.rightDerived p).map ((homologyFunctor D q).map (F.rightDerivedFunctor.map f)) :=
-  G.rightHyperderivedSpectralSequenceSecondPageXIso_hom_naturality (F.rightDerivedFunctor.map f) p q
 
 end Complex
 

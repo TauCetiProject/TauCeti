@@ -275,22 +275,24 @@ theorem derivedLocalToGlobalSpectralSequenceStrongConvergence_comparison (a : �
 /-- The degree `p, q` term on page `2` of the local-to-global spectral sequence of a complex `K`
 is the cohomology `Hᵖ(X, 𝓗^q_Z(K))` of the local cohomology sheaf `𝓗^q_Z(K) = Hᵠ(RH_Z(K))`, as an
 `R`-module. The terms with `p < 0` vanish
-(`TStructure.isZero_mapHomologicalFunctor_spectralObject_page_two_X_of_add_le`). -/
+(`TStructure.isZero_mapHomologicalFunctor_spectralObject_spectralSequence_page_two_X_of_add_le`). -/
 def derivedLocalToGlobalSpectralSequenceSecondPageXIso (p : ℕ) (q : ℤ) :
     ((derivedLocalToGlobalSpectralSequence Z R K).page 2).X (p, q) ≅
       (integerCoherentCohomologyFunctor R X p).obj
         ((homologyFunctor X.Modules q).obj
           ((supportedSubsheafFunctor Z).rightDerivedFunctor.obj K)) :=
-  (supportedSubsheafFunctor Z).rightDerivedFunctorCompSpectralSequenceSecondPageXIso _ K p q ≪≫
+  (globalSectionsBaseFunctor R X).rightHyperderivedSpectralSequenceSecondPageXIso
+      ((supportedSubsheafFunctor Z).rightDerivedFunctor.obj K) p q ≪≫
     (rightDerivedGlobalSectionsBaseFunctorIso R X p).app _
 
 /-- The page-two identification of the local-to-global spectral sequence of a complex is the
-page-two identification `E₂^{p,q} ≅ Rᵖ Γ_R(X, -)(Hᵠ(RH_Z(K)))` of the composite spectral sequence,
-followed by the identification of `Rᵖ Γ_R(X, -)` with sheaf cohomology. -/
+page-two identification `E₂^{p,q} ≅ Rᵖ Γ_R(X, -)(Hᵠ(RH_Z(K)))` of the hypercohomology spectral
+sequence of `Γ_R(X, -)` on `RH_Z(K)`, followed by the identification of `Rᵖ Γ_R(X, -)` with sheaf
+cohomology. -/
 lemma derivedLocalToGlobalSpectralSequenceSecondPageXIso_hom (p : ℕ) (q : ℤ) :
     (derivedLocalToGlobalSpectralSequenceSecondPageXIso Z R K p q).hom =
-      ((supportedSubsheafFunctor Z).rightDerivedFunctorCompSpectralSequenceSecondPageXIso
-          (globalSectionsBaseFunctor R X) K p q).hom ≫
+      ((globalSectionsBaseFunctor R X).rightHyperderivedSpectralSequenceSecondPageXIso
+          ((supportedSubsheafFunctor Z).rightDerivedFunctor.obj K) p q).hom ≫
         (rightDerivedGlobalSectionsBaseFunctorIso R X p).hom.app _ :=
   (rfl)
 
@@ -307,8 +309,8 @@ lemma derivedLocalToGlobalSpectralSequenceSecondPageXIso_hom_naturality
         (integerCoherentCohomologyFunctor R X p).map
           ((homologyFunctor X.Modules q).map
             ((supportedSubsheafFunctor Z).rightDerivedFunctor.map f)) := by
-  have h := Functor.rightDerivedFunctorCompSpectralSequenceSecondPageXIso_hom_naturality
-    (supportedSubsheafFunctor Z) (globalSectionsBaseFunctor R X) f p q
+  have h := Functor.rightHyperderivedSpectralSequenceSecondPageXIso_hom_naturality
+    (globalSectionsBaseFunctor R X) ((supportedSubsheafFunctor Z).rightDerivedFunctor.map f) p q
   simp only [derivedLocalToGlobalSpectralSequenceSecondPageXIso_hom, Category.assoc,
     ← NatTrans.naturality]
   exact (reassoc_of% h) _

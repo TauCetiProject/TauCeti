@@ -36,8 +36,9 @@ For an additive functor `G : D ⥤ E` and any complex `L` in `D(D)`, the truncat
 (`CategoryTheory.Functor.rightHyperderivedSpectralSequence`), natural in `L`, which strongly
 converges for `L ≥ a` (`rightHyperderivedSpectralSequenceStrongConvergence`) and is first quadrant
 when `L ≥ 0`. Its terms with `p < 0` vanish
-(`TStructure.isZero_mapHomologicalFunctor_spectralObject_page_two_X_of_add_le`), and its abutment
-in degree `n` is `Hⁿ(RG(L))` (`CategoryTheory.Functor.rightHyperderivedSpectralObjectAbutmentIso`).
+(`TStructure.isZero_mapHomologicalFunctor_spectralObject_spectralSequence_page_two_X_of_add_le`),
+and its abutment in degree `n` is `Hⁿ(RG(L))`
+(`CategoryTheory.Functor.rightHyperderivedSpectralObjectAbutmentIso`).
 
 ## Main definitions and results
 
@@ -406,7 +407,7 @@ omit [EnoughInjectives D] in
 complex `L` is `RᵖG(Hᵠ(L))`. The `p`th shift of `H⁰ ∘ RG` (for the composite shift sequence) is
 `RG ⋙ homologyFunctor E p`, so `rightDerivedFunctorHomologyIso` identifies it with `RᵖG` on
 objects in degree `0`. Only `p ≥ 0` is needed, the terms with `p < 0` vanishing
-(`TStructure.isZero_mapHomologicalFunctor_spectralObject_page_two_X_of_add_le`),
+(`TStructure.isZero_mapHomologicalFunctor_spectralObject_spectralSequence_page_two_X_of_add_le`),
 while `q` ranges over the integers since `L` need not lie in `D^{≥0}`. -/
 noncomputable def rightHyperderivedSpectralSequenceSecondPageXIso (L : DerivedCategory D)
     (p : ℕ) (q : ℤ) :
