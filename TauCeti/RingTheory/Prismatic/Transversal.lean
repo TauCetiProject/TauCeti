@@ -25,7 +25,8 @@ Let `(A, I)` be a transversal prism, that is, `p` is a nonzerodivisor on `A / I`
 `I_r = I · φ(I) A ⋯ φ^(r - 1)(I) A` (`TauCeti.Prismatic.BKTwist.Ir`). Following Bhatt and Lurie
 (§2.2), this file shows:
 
-* each quotient `A / φ^s(I) A` has no `p`-torsion, and each ideal `φ^s(I) A` is faithful;
+* each quotient `A / φ^s(I) A` has no `p`-torsion, and each ideal `φ^s(I) A`, hence each `I_r`, is
+  faithful;
 * `I_r` is the intersection of the ideals `φ^s(I) A` for `s < r`, and in particular
   `I_r ∩ φ^r(I) A = I_(r + 1)`;
 * `A / I_r` and `A / φ(I_r) A` have no `p`-torsion;
@@ -54,6 +55,7 @@ inverse limit `A{1} = lim_r I_r / I_r ^ 2` along the maps `c_r`.
   `p`-torsion.
 * `TauCeti.Prism.IsTransversal.frobeniusIdeal_sup_Ir`: `φ^r(I) A + I_r = (p) + I_r`.
 * `TauCeti.Prism.IsTransversal.faithfulSMul_frobeniusIdeal`: `φ^s(I) A` is a faithful `A`-module.
+* `TauCeti.Prism.IsTransversal.faithfulSMul_Ir`: `I_r` is a faithful `A`-module.
 * `TauCeti.Prism.IsTransversal.isSMulRegular_cotangent_Ir`: `I_r / I_r ^ 2` has no `p`-torsion.
 * `TauCeti.Prism.IsTransversal.Ir_sq_inf_Ir_succ`: `I_r ^ 2 ∩ I_(r + 1) = I_r I_(r + 1)`.
 * `TauCeti.Prism.IsTransversal.cotangentTransition`: the divided transition map `c_r`, with
@@ -491,6 +493,27 @@ theorem faithfulSMul_frobeniusIdeal (k : ℕ) :
   refine hP.isLeftRegular_natCast ?_
   simp only [Submodule.coe_smul, smul_eq_mul, Submodule.coe_zero, mul_zero]
   linear_combination hzJ y y.property
+
+/-- For a transversal prism `(B, I)`, each ideal `I_r = I · φ(I) B ⋯ φ^(r - 1)(I) B` is a faithful
+`B`-module, since each of its factors `φ^s(I) B` is. -/
+theorem faithfulSMul_Ir (r : ℕ) : FaithfulSMul B (Ir (frobenius p B) P.ideal r) := by
+  rw [← Module.annihilator_eq_bot, eq_bot_iff]
+  induction r with
+  | zero =>
+    intro z hz
+    simpa using congrArg Subtype.val
+      (Module.mem_annihilator.mp hz ⟨1, by rw [Ir_zero]; exact Submodule.mem_top⟩)
+  | succ r ih =>
+    -- If `z` kills `I_(r + 1) = I_r φ^r(I) B`, then `z y` kills `φ^r(I) B` for each `y ∈ I_r`.
+    intro z hz
+    have hJ := Module.annihilator_eq_bot.mpr (hP.faithfulSMul_frobeniusIdeal r)
+    refine ih (Module.mem_annihilator.mpr fun y ↦ Subtype.ext ?_)
+    have hzy : z * y ∈ Module.annihilator B (frobeniusIdeal (frobenius p B) P.ideal r) :=
+      Module.mem_annihilator.mpr fun w ↦ Subtype.ext <| by
+        have h := congrArg Subtype.val <| Module.mem_annihilator.mp hz
+          ⟨y * w, by rw [Ir_succ]; exact mul_mem_mul y.property w.property⟩
+        simpa [mul_assoc] using h
+    simpa [hJ] using hzy
 
 /-- Near each maximal ideal `m` of a transversal prism, the transversal chain generating the ideals
 `φ^k(I) B_m` consists of nonzerodivisors. -/
