@@ -9,6 +9,7 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Analysis.Convex.MeanWidth
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Convex.Hyperplane
 import TauCeti.Analysis.Convex.Radial.Planar
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 import TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner
@@ -30,14 +31,14 @@ length of the boundary is `π w`, the perimeter of a disc of diameter `w`
 The proof projects the boundary onto lines. A line that meets the interior of `K` meets the frontier
 in two points, so by Banach's indicatrix formula the projection to a direction `u` of any simple
 parametrization of the frontier has variation twice the width of `K` in the direction `u`
-(`Convex.eVariationOn_inner_eq_ofReal_widthFunction`). For a Lipschitz parametrization `γ` this
-variation is the integral of `|⟪γ' t, u⟫|`, whose average over the unit directions `u` is `2 / π`
-times the integral of `‖γ' t‖`, the length of the frontier.
+(`Convex.eVariationOn_inner_eq_ofReal_two_mul_widthFunction`). For a Lipschitz parametrization `γ`
+this variation is the integral of `|⟪γ' t, u⟫|`, whose average over the unit directions `u` is
+`2 / π` times the integral of `‖γ' t‖`, the length of the frontier.
 
 ## Main statements
 
-* `Convex.eVariationOn_inner_eq_ofReal_widthFunction`: the projection of the boundary curve to the
-  direction `u` has variation `2 * widthFunction K u`.
+* `Convex.eVariationOn_inner_eq_ofReal_two_mul_widthFunction`: the projection of the boundary
+  curve to the direction `u` has variation `2 * widthFunction K u`.
 * `Convex.euclideanHausdorffMeasure_frontier`: Cauchy's perimeter formula.
 * `Convex.euclideanHausdorffMeasure_frontier_of_widthFunction_eq`: Barbier's theorem.
 
@@ -61,7 +62,7 @@ with nonempty interior in a two-dimensional real inner product space, and let `�
 `[a, b]`, injective on `(a, b)`, whose trace is the frontier of `K`. Then `t ↦ ⟪γ t, u⟫` has
 variation twice the width of `K` in the direction `u`: the projection of the boundary runs back
 and forth once over the projection of `K`. -/
-theorem Convex.eVariationOn_inner_eq_ofReal_widthFunction (hK : Convex ℝ K)
+theorem Convex.eVariationOn_inner_eq_ofReal_two_mul_widthFunction (hK : Convex ℝ K)
     (hE : finrank ℝ E = 2) (hb : IsBounded K) (hint : (interior K).Nonempty) {γ : ℝ → E} {a b : ℝ}
     (hγ : ContinuousOn γ (Icc a b)) (hinj : InjOn γ (Ioo a b)) (himg : γ '' Icc a b = frontier K)
     (u : E) :
@@ -87,13 +88,12 @@ theorem Convex.eVariationOn_inner_eq_ofReal_widthFunction (hK : Convex ℝ K)
     by_cases hy : y ∈ Ioo (sInf A) (sSup A)
     · obtain ⟨_, ⟨x₁, hx₁, rfl⟩, h₁⟩ := exists_lt_of_csInf_lt hA hy.1
       obtain ⟨_, ⟨x₂, hx₂, rfl⟩, h₂⟩ := exists_lt_of_lt_csSup hA hy.2
-      have hu0 : u ≠ 0 := by
-        rintro rfl
-        simp only [inner_zero_right] at h₁ h₂
-        exact h₁.not_gt h₂
-      rw [indicator_of_mem hy, hK.encard_frontier_inter_setOf_inner_eq hE hb hu0
-        (hK.exists_mem_interior_inner_eq hint ⟨x₁, hx₁, h₁⟩ ⟨x₂, hx₂, h₂⟩)]
-      rfl
+      have hu0 : (innerₗ E).flip u ≠ 0 := fun h ↦ (h₁.trans h₂).ne <|
+        (LinearMap.congr_fun h x₁).trans (LinearMap.congr_fun h x₂).symm
+      have h2 := hK.encard_frontier_inter_setOf_apply_eq hE hb hu0
+        (hK.exists_mem_interior_eq hint hu ⟨x₁, hx₁, h₁⟩ ⟨x₂, hx₂, h₂⟩)
+      simp only [LinearMap.flip_apply, innerₗ_apply_apply] at h2
+      rw [indicator_of_mem hy, h2, ENat.toENNReal_ofNat]
     · have hempty : frontier K ∩ {x | ⟪x, u⟫ = y} = ∅ := by
         refine eq_empty_of_forall_notMem ?_
         rintro x ⟨hx, rfl⟩
@@ -142,7 +142,7 @@ theorem Convex.euclideanHausdorffMeasure_frontier (hK : Convex ℝ K) (hE : finr
         ((integrable_widthFunction_uniformSphereMeasure hb).const_mul 2)
         (.of_forall fun u ↦ mul_nonneg zero_le_two (widthFunction_nonneg hb _))]
     refine lintegral_congr fun u ↦ ?_
-    rw [← hdir, huIcc, hK.eVariationOn_inner_eq_ofReal_widthFunction hE hb hint
+    rw [← hdir, huIcc, hK.eVariationOn_inner_eq_ofReal_two_mul_widthFunction hE hb hint
       hγ.continuous.continuousOn hinj' himg]
   calc μHE[1] (frontier K)
       = ENNReal.ofReal (Real.pi / 2) * (ENNReal.ofReal (2 / Real.pi) * μHE[1] (frontier K)) := by

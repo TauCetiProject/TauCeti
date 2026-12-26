@@ -54,7 +54,7 @@ integrable in the centre `p`, and the average over the centre is controlled by
 * `TauCeti.frontierRadialProjection_frontierRadialProjection`: it is idempotent.
 * `TauCeti.bijOn_frontierRadialProjection_sphere`: it maps spheres centred at `p` bijectively onto
   the frontier.
-* `TauCeti.encard_frontier_inter_line`: a line through `p` meets the frontier in two points.
+* `Convex.encard_frontier_inter_line`: a line through `p` meets the frontier in two points.
 * `TauCeti.norm_frontierRadialProjection_sub_le`: its values lie in `closedBall p R` when `K`
   does.
 * `TauCeti.continuousOn_frontierRadialProjection`: it is continuous away from `p`.
@@ -214,8 +214,8 @@ theorem bijOn_frontierRadialProjection_sphere (hK : Convex ℝ K) (hp : K ∈ �
 
 /-- A line through an interior point `p` of a bounded convex set `K` meets the frontier of `K` in
 exactly two points. -/
-theorem encard_frontier_inter_line (hK : Convex ℝ K) (hp : K ∈ 𝓝 p) (hb : Bornology.IsBounded K)
-    (hx : x ≠ p) : (frontier K ∩ line[ℝ, p, x]).encard = 2 := by
+theorem _root_.Convex.encard_frontier_inter_line (hK : Convex ℝ K) (hp : K ∈ 𝓝 p)
+    (hb : Bornology.IsBounded K) (hx : x ≠ p) : (frontier K ∩ line[ℝ, p, x]).encard = 2 := by
   have hx' : p + -(x - p) ≠ p := by simpa [sub_eq_zero, eq_comm] using hx
   -- The two points are the projections of `x` and of its reflection in `p`.
   have heq : frontier K ∩ line[ℝ, p, x] =
