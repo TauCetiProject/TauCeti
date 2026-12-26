@@ -36,8 +36,8 @@ of elements is in general neither.
   of the induced topology.
 * `CategoryTheory.Functor.isCocontinuous_inducedTopology_of_essSurj_of_full_post`: `G` is
   cocontinuous for the induced topology.
-* `CategoryTheory.Functor.inducedTopology_comp_of_isEquivalence_post`: the topology induced along a
-  composite.
+* `CategoryTheory.Functor.inducedTopology_comp_of_essSurj_of_full_post`: the topology induced along
+  a composite.
 * `CategoryTheory.GrothendieckTopology.over_eq_inducedTopology`: the topology of a slice category is
   induced along the forgetful functor.
 -/
@@ -77,15 +77,13 @@ variable [∀ X : C, (Over.post (X := X) G).Full]
 pullback. -/
 theorem functorPushforward_pullback_of_essSurj_of_full_post {X Y : C} (S : Sieve X) (f : Y ⟶ X) :
     (S.pullback f).functorPushforward G = (S.functorPushforward G).pullback (G.map f) := by
-  refine le_antisymm ?_ fun Z h hh ↦ ?_
-  · rintro Z _ ⟨W, g, i, hg, rfl⟩
-    exact ⟨W, g ≫ f, i, hg, by simp⟩
-  · obtain ⟨W, g, i, hg, hi⟩ := hh
-    obtain ⟨V, v, q, -, hq⟩ := Over.exists_lift_factorizations (h ≫ G.map f)
-    obtain ⟨k, hk, rfl⟩ := hq h rfl
-    obtain ⟨l, hl, -⟩ := hq i hi.symm
-    refine ⟨V, k, q, ?_, rfl⟩
-    simpa only [Sieve.pullback_apply, hk, ← hl] using S.downward_closed hg l
+  refine le_antisymm (Sieve.functorPushforward_pullback_le G f S) fun Z h hh ↦ ?_
+  obtain ⟨W, g, i, hg, hi⟩ := hh
+  obtain ⟨V, v, q, -, hq⟩ := Over.exists_lift_factorizations (h ≫ G.map f)
+  obtain ⟨k, hk, rfl⟩ := hq h rfl
+  obtain ⟨l, hl, -⟩ := hq i hi.symm
+  refine ⟨V, k, q, ?_, rfl⟩
+  simpa only [Sieve.pullback_apply, hk, ← hl] using S.downward_closed hg l
 
 /-- A functor that is essentially surjective and full on slices preserves covers for the restricted
 topology. -/
@@ -144,14 +142,18 @@ instance (priority := 900) isCocontinuous_inducedTopology_of_essSurj_of_full_pos
     G.IsCocontinuous (G.inducedTopology K) K where
   cover_lift hS := functorPullback_mem_inducedTopology_iff_of_essSurj_of_full_post.2 hS
 
-omit [∀ X : C, (Over.post (X := X) G).EssSurj] [∀ X : C, (Over.post (X := X) G).Full] in
-/-- For functors that are equivalences on slices, the topology induced along a composite `G ⋙ H` is
-induced along `G` from the topology induced along `H`. -/
-theorem inducedTopology_comp_of_isEquivalence_post (H : D ⥤ E)
-    [∀ Y : D, (Over.post (X := Y) H).IsEquivalence]
-    [∀ X : C, (Over.post (X := X) (G ⋙ H)).IsEquivalence] (L : GrothendieckTopology E) :
+/-- For functors that are essentially surjective and full on slices, the topology induced along a
+composite `G ⋙ H` is induced along `G` from the topology induced along `H`. -/
+theorem inducedTopology_comp_of_essSurj_of_full_post (H : D ⥤ E)
+    [∀ Y : D, (Over.post (X := Y) H).EssSurj] [∀ Y : D, (Over.post (X := Y) H).Full]
+    (L : GrothendieckTopology E) :
     (G ⋙ H).inducedTopology L = G.inducedTopology (H.inducedTopology L) := by
-  have := isEquivalence_post_of_comp G H
+  have (X : C) : (Over.post (X := X) (G ⋙ H)).EssSurj := by
+    rw [Over.post_comp]
+    infer_instance
+  have (X : C) : (Over.post (X := X) (G ⋙ H)).Full := by
+    rw [Over.post_comp]
+    infer_instance
   ext X S
   rw [mem_inducedTopology_iff_of_essSurj_of_full_post,
     mem_inducedTopology_iff_of_essSurj_of_full_post,

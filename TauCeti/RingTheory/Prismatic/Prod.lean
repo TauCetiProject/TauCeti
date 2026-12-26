@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Prod
 public import TauCeti.RingTheory.DeltaRing.Prod
-public import TauCeti.RingTheory.Prismatic.Flat.Family
+public import TauCeti.RingTheory.Prismatic.Flat
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Prod
 import TauCeti.RingTheory.PicardGroup.Prod
 import TauCeti.RingTheory.Prismatic.Bounded
@@ -20,8 +20,10 @@ For prisms `(A, I)` and `(B, J)` over `p`, the product ring `A × B` with its co
 category of prisms. It is bounded exactly when `(A, I)` and `(B, J)` are.
 
 The projections of `A × B` onto its two factors are flat, and every proper ideal of `A × B`
-generates a proper ideal in one of the factors, so together they are faithfully flat. If `B` is not
-zero, the projection to `(A, I)` alone is not faithfully flat.
+generates a proper ideal in one of the factors, so together they are faithfully flat
+(`TauCeti.PrismCat.jointlyFaithfullyFlat_prodProj`, in
+`TauCeti.RingTheory.Prismatic.Flat.Prod`). If `B` is not zero, the projection to `(A, I)` alone is
+not faithfully flat.
 
 ## Main definitions
 
@@ -198,10 +200,8 @@ theorem isFaithfullyFlat_fst_iff : (fst P Q).IsFaithfullyFlat ↔ Subsingleton B
   by_contra hB
   have := not_subsingleton_iff_nontrivial.1 hB
   -- The ideal `A × 0` is proper, but it generates the unit ideal of `A`.
-  obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal ((⊤ : Ideal A).prod (⊥ : Ideal B))
-    fun htop ↦ bot_ne_top (Ideal.prod_eq_top_iff.1 htop).2
-  refine (isFaithfullyFlat_iff_forall_isMaximal.1 h).2 𝔪 h𝔪 (top_unique ?_)
-  simpa using Ideal.map_mono (f := RingHom.fst A B) hle
+  exact h.map_ne_top (𝔞 := (⊤ : Ideal A).prod (⊥ : Ideal B))
+    (fun htop ↦ bot_ne_top (Ideal.prod_eq_top_iff.1 htop).2) (Ideal.map_fst_prod _ _)
 
 /-- The second projection of `(A × B, I × J)` is faithfully flat exactly when `A` is zero. -/
 theorem isFaithfullyFlat_snd_iff : (snd P Q).IsFaithfullyFlat ↔ Subsingleton A := by
@@ -210,10 +210,8 @@ theorem isFaithfullyFlat_snd_iff : (snd P Q).IsFaithfullyFlat ↔ Subsingleton A
   by_contra hA
   have := not_subsingleton_iff_nontrivial.1 hA
   -- The ideal `0 × B` is proper, but it generates the unit ideal of `B`.
-  obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal ((⊥ : Ideal A).prod (⊤ : Ideal B))
-    fun htop ↦ bot_ne_top (Ideal.prod_eq_top_iff.1 htop).1
-  refine (isFaithfullyFlat_iff_forall_isMaximal.1 h).2 𝔪 h𝔪 (top_unique ?_)
-  simpa using Ideal.map_mono (f := RingHom.snd A B) hle
+  exact h.map_ne_top (𝔞 := (⊥ : Ideal A).prod (⊤ : Ideal B))
+    (fun htop ↦ bot_ne_top (Ideal.prod_eq_top_iff.1 htop).1) (Ideal.map_snd_prod _ _)
 
 end Hom
 

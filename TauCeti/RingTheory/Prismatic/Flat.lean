@@ -40,6 +40,8 @@ when every maximal ideal of `A` generates a proper ideal of `B`.
 * `TauCeti.Prism.Hom.isFaithfullyFlat_of_bijective`, `TauCeti.Prism.Hom.isFaithfullyFlat_id`:
   bijective maps, and identities, are faithfully flat.
 * `TauCeti.Prism.Hom.isFaithfullyFlat_iff_forall_isMaximal`: the criterion by maximal ideals.
+* `TauCeti.Prism.Hom.IsFaithfullyFlat.map_ne_top`: a faithfully flat map sends proper ideals to
+  proper ideals.
 
 ## References
 
@@ -142,5 +144,13 @@ theorem isFaithfullyFlat_iff_forall_isMaximal {f : Hom P Q} : f.IsFaithfullyFlat
       P.isDerivedComplete.le_jacobson,
     and_iff_right (isCompletelyFlatModule_iff.1 (f.isFlat_iff.1 hflat)).2]
   simp only [ne_eq, smul_top_module_eq_top_iff]
+
+/-- A faithfully flat map of prisms `(A, I) → (B, J)` takes every proper ideal of `A` to a
+proper ideal of `B`: if `𝔞 ≠ A`, then `𝔞 B ≠ B`. -/
+theorem IsFaithfullyFlat.map_ne_top {f : Hom P Q} (hf : f.IsFaithfullyFlat) {𝔞 : Ideal A}
+    (h𝔞 : 𝔞 ≠ ⊤) : 𝔞.map f.toRingHom ≠ ⊤ := by
+  obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal 𝔞 h𝔞
+  exact ne_top_of_le_ne_top ((isFaithfullyFlat_iff_forall_isMaximal.1 hf).2 𝔪 h𝔪)
+    (Ideal.map_mono hle)
 
 end TauCeti.Prism.Hom

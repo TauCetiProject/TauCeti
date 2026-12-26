@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Sites.Sheaf
 public import TauCeti.RingTheory.Prismatic.Flat.Family
 public import TauCeti.RingTheory.Prismatic.Prod
 public import TauCeti.RingTheory.Prismatic.Reduction
-import TauCeti.RingTheory.Ideal.Prod
+import TauCeti.RingTheory.Prismatic.Flat.Prod
 
 /-!
 # The site of bounded prisms
@@ -141,22 +141,19 @@ theorem generate_singleton_mem_flatTopology {Y : BoundedPrismCat.{u} p} {f : X �
 theorem bot_mem_flatTopology [Subsingleton X.obj] : ⊥ ∈ flatTopology p (op X) := by
   have h := ofArrows_mem_flatTopology (X := X) (ι := Empty) (Y := fun i ↦ i.elim)
     (f := fun i ↦ i.elim) (Prism.Hom.jointlyFaithfullyFlat_iff_of_isEmpty.2 inferInstance)
-  refine GrothendieckTopology.superset_covering _ ?_ h
-  rw [Sieve.ofArrows, Sieve.generate_le_iff]
-  rintro _ _ ⟨i⟩
-  exact i.elim
+  rwa [Sieve.ofArrows, Presieve.ofArrows_of_isEmpty, Sieve.generate_bot] at h
 
 /-- A sheaf on the site of bounded prisms takes a terminal value on the zero prism. -/
-noncomputable def isTerminalOfSubsingleton {C : Type*} [Category* C]
+noncomputable def isTerminalSheafObjOfSubsingleton {C : Type*} [Category* C]
     (F : Sheaf (flatTopology.{u} p) C) [Subsingleton X.obj] :
     Limits.IsTerminal (F.obj.obj (op (op X))) :=
   F.isTerminalOfBotCover (op X) bot_mem_flatTopology
 
 /-- **Sheaves of rings on the zero prism.** A sheaf of rings on the site of bounded prisms takes the
 zero prism to the zero ring. -/
-theorem subsingleton_of_sheaf (F : Sheaf (flatTopology.{u} p) CommRingCat.{w})
+theorem subsingleton_sheaf_obj (F : Sheaf (flatTopology.{u} p) CommRingCat.{w})
     [Subsingleton X.obj] : Subsingleton (F.obj.obj (op (op X))) :=
-  CommRingCat.subsingleton_of_isTerminal (isTerminalOfSubsingleton F)
+  CommRingCat.subsingleton_of_isTerminal (isTerminalSheafObjOfSubsingleton F)
 
 section Prod
 
@@ -174,13 +171,13 @@ abbrev prodProj : ∀ b : Bool, X.prod Y ⟶ cond b X Y
 /-- The two projections out of a product of bounded prisms are jointly faithfully flat. -/
 theorem jointlyFaithfullyFlat_prodProj :
     Prism.Hom.JointlyFaithfullyFlat fun b ↦ (X.prodProj Y b).hom := by
-  refine Prism.Hom.jointlyFaithfullyFlat_iff_forall_isMaximal.2 ⟨?_, fun 𝔪 h𝔪 ↦ ?_⟩
-  · rintro (_ | _)
-    · exact Prism.Hom.isFlat_snd _ _
-    · exact Prism.Hom.isFlat_fst _ _
-  · rcases Ideal.map_fst_ne_top_or_map_snd_ne_top h𝔪.ne_top with h | h
-    · exact ⟨true, by simpa using h⟩
-    · exact ⟨false, by simpa using h⟩
+  have h := Prism.Hom.jointlyFaithfullyFlat_iff_forall_isMaximal.1
+    (X.obj.jointlyFaithfullyFlat_prodProj Y.obj)
+  -- The two families agree at `true` and at `false`, but not for a variable index.
+  refine Prism.Hom.jointlyFaithfullyFlat_iff_forall_isMaximal.2
+    ⟨Bool.rec (h.1 false) (h.1 true), fun 𝔪 h𝔪 ↦ ?_⟩
+  obtain ⟨_ | _, hb⟩ := h.2 𝔪 h𝔪
+  exacts [⟨false, hb⟩, ⟨true, hb⟩]
 
 /-- **The projections of a product are a covering.** The two projections from the product of two
 bounded prisms generate a covering sieve, although neither of them is faithfully flat if both prisms

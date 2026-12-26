@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
-import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.Flat.Pi
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.TensorProduct

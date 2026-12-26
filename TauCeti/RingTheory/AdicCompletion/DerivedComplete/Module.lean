@@ -71,7 +71,8 @@ derived completeness for `Ideal.span s` may be tested on the generators in `s` (
   `TauCeti.IsDerivedComplete.range`, `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels,
   images and extensions of derived complete modules are derived complete;
   `TauCeti.IsDerivedComplete.span_singleton`: so are cyclic submodules when `R` is.
-* `TauCeti.IsDerivedComplete.pi`: products of derived complete modules are derived complete.
+* `TauCeti.IsDerivedComplete.prod`, `TauCeti.IsDerivedComplete.pi`: products of derived complete
+  modules are derived complete.
 * `TauCeti.telescope_injective_of_isHausdorff`: injectivity of `telescope M f` on an
   `(f)`-adically Hausdorff module.
 * `TauCeti.mem_range_of_telescope_approx`, `TauCeti.IsDerivedComplete.mem_range_of_approx`:
@@ -408,6 +409,11 @@ theorem of_exact {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCom
       (telescope M₂ f) 0 (compLeft_comp_telescope f g) (compLeft_comp_telescope f g')
       (by ext) hex₁ hex hex₁ (h₁.bijective hf).2 (h₂.bijective hf).2
       (fun _ _ _ ↦ Subsingleton.elim _ _)⟩
+
+/-- The product `M × N` of two derived complete modules is derived complete. -/
+protected theorem prod (hM : IsDerivedComplete I M) (hN : IsDerivedComplete I N) :
+    IsDerivedComplete I (M × N) :=
+  .of_exact LinearMap.inl_injective Function.Exact.inl_snd LinearMap.snd_surjective hM hN
 
 /-- Products of derived complete modules are derived complete. -/
 theorem pi {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]

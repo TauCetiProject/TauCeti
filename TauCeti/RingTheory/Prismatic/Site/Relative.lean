@@ -312,7 +312,7 @@ prisms. -/
 theorem flatTopology_eq_inducedTopology_toOver : flatTopology A R =
     (toOver A R).inducedTopology ((BoundedPrismCat.flatTopology p).over (op A)) := by
   rw [flatTopology_def, ← toOver_comp_forget, GrothendieckTopology.over_eq_inducedTopology,
-    Functor.inducedTopology_comp_of_isEquivalence_post]
+    Functor.inducedTopology_comp_of_essSurj_of_full_post]
 
 /-- The functor from `(R/A)_Δ` to the slice over `(A, I)` of the site of bounded prisms is
 continuous. -/
@@ -397,7 +397,7 @@ instance isEquivalence_post_restrict (X : (RelativePrismCat A S)ᵒᵖ) :
 theorem flatTopology_eq_inducedTopology_restrict :
     flatTopology A S = (restrict φ).op.inducedTopology (flatTopology A R) := by
   rw [flatTopology_def, flatTopology_def, ← op_restrict_comp_op_forget φ,
-    Functor.inducedTopology_comp_of_isEquivalence_post]
+    Functor.inducedTopology_comp_of_essSurj_of_full_post]
 
 /-- Restriction `(S/A)_Δ → (R/A)_Δ` is continuous. -/
 instance isContinuous_restrict :

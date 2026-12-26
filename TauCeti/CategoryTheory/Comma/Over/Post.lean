@@ -153,8 +153,9 @@ variable {C D E : Type*} [Category* C] [Category* D] [Category* E] (G : C ⥤ D)
 theorem isEquivalence_post_of_comp (H : D ⥤ E) [∀ Y : D, (Over.post (X := Y) H).IsEquivalence]
     [∀ X : C, (Over.post (X := X) (G ⋙ H)).IsEquivalence] (X : C) :
     (Over.post (X := X) G).IsEquivalence := by
-  have : (Over.post (X := X) G ⋙ Over.post (X := G.obj X) H).IsEquivalence :=
-    inferInstanceAs (Over.post (X := X) (G ⋙ H)).IsEquivalence
+  have : (Over.post (X := X) G ⋙ Over.post (X := G.obj X) H).IsEquivalence := by
+    rw [← Over.post_comp]
+    infer_instance
   exact isEquivalence_of_comp_right _ (Over.post (X := G.obj X) H)
 
 end CategoryTheory.Functor

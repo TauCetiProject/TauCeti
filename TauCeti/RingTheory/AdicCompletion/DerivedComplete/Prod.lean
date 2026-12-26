@@ -31,10 +31,6 @@ theorem IsDerivedComplete.idealProd {I : Ideal A} {J : Ideal B} (hA : IsDerivedC
     isDerivedComplete_map_iff.1 ((Ideal.map_fst_prod I J).symm ▸ hA)
   have hJ : IsDerivedComplete (I.prod J) B :=
     isDerivedComplete_map_iff.1 ((Ideal.map_snd_prod I J).symm ▸ hB)
-  exact .of_exact (g := (⟨⟨fun a ↦ (a, 0), fun _ _ ↦ by simp⟩, fun r a ↦
-      Prod.ext rfl (mul_zero r.2).symm⟩ : A →ₗ[A × B] A × B)) (g' := Algebra.linearMap (A × B) B)
-    (fun _ _ h ↦ congrArg Prod.fst h)
-    (fun x ↦ ⟨fun hx ↦ ⟨x.1, Prod.ext rfl hx.symm⟩, fun ⟨a, ha⟩ ↦ ha ▸ rfl⟩)
-    Prod.snd_surjective hI hJ
+  exact (hI.prod hJ).of_linearEquiv { AddEquiv.refl (A × B) with map_smul' := fun _ _ ↦ rfl }
 
 end TauCeti

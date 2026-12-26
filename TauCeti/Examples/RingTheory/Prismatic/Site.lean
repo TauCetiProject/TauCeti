@@ -15,8 +15,10 @@ On the site of bounded prisms:
 
 * the two projections from a product of nonzero bounded prisms generate a covering sieve, although
   neither of them is faithfully flat;
-* the empty sieve covers the zero prism, every sheaf of rings takes the zero prism to the zero ring,
-  and the empty family covers no other prism.
+* the empty sieve covers the zero prism, and every sheaf of rings takes the zero prism to the zero
+  ring;
+* the empty family of maps out of a bounded prism is jointly faithfully flat exactly when that prism
+  is zero.
 
 On the affine relative prismatic site `(R/A)_Δ` of a bounded prism `(A, I)`:
 
@@ -72,9 +74,10 @@ ring. -/
 example [Subsingleton X.obj]
     (F : Sheaf (BoundedPrismCat.flatTopology.{u} p) CommRingCat.{v}) :
     ⊥ ∈ BoundedPrismCat.flatTopology p (op X) ∧ Subsingleton (F.obj.obj (op (op X))) :=
-  ⟨BoundedPrismCat.bot_mem_flatTopology, BoundedPrismCat.subsingleton_of_sheaf F⟩
+  ⟨BoundedPrismCat.bot_mem_flatTopology, BoundedPrismCat.subsingleton_sheaf_obj F⟩
 
-/-- The empty family covers a bounded prism only if that prism is zero. -/
+/-- The empty family of maps out of a bounded prism is jointly faithfully flat exactly when that
+prism is zero. -/
 example {Y : Empty → BoundedPrismCat.{u} p} (f : ∀ i, X ⟶ Y i) :
     Prism.Hom.JointlyFaithfullyFlat (fun i ↦ (f i).hom) ↔ Subsingleton X.obj :=
   Prism.Hom.jointlyFaithfullyFlat_iff_of_isEmpty
