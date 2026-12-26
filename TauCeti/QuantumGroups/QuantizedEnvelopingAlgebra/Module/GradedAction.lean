@@ -24,6 +24,10 @@ only finitely many `μ + γ` with `γ ∈ Q⁺` are weights, and in particular i
 `λ - Q⁺`. For finitely many simple roots it holds if each vector is killed by all words of some
 length in the `Eᵢ`, as in the modules in `O_int`. All results are for an arbitrary parameter `q`.
 
+If `q` is nonzero and not a root of unity, the weight spaces are independent. So if `m` has weight
+`λ` and `x⁻ m` has weight `λ - γ`, then `x⁻ m = (x_γ)⁻ m`, where `x_γ` is the component of `x` of
+degree `γ`.
+
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeHalfSmul`: the map `f → M`, `x ↦ x⁻ m`.
@@ -42,6 +46,11 @@ length in the `Eᵢ`, as in the modules in `O_int`. All results are for an arbit
 * `isPositiveLocallyFinite_of_forall_exists_list_prod_e_smul_eq_zero`: for finitely many simple
   roots, local finiteness from the vanishing of all `E`-words of some length on each vector, with
   the case `InOint.isPositiveLocallyFinite` of the modules in `O_int`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_smul_eq_zero_of_forall_decompose_eq_zero`: for
+  `q` nonzero and not a root of unity and `m` of weight `λ`, a weight vector `x⁻ m` of weight `μ`
+  is `0` if `x` has no component in a degree `γ` with `μ + γ = λ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_decompose_smul_eq`: for `q` nonzero and not a
+  root of unity and `m` of weight `λ`, `(x_γ)⁻ m = x⁻ m` when `x⁻ m` has weight `λ - γ`.
 
 ## References
 
@@ -51,12 +60,15 @@ length in the `Eᵢ`, as in the modules in `O_int`. All results are for an arbit
 
 public section
 
+open DirectSum Finset
+
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K}
 
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
+local notation "𝒢" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
 
 /-! ### Local finiteness for the positive half -/
 
@@ -216,5 +228,47 @@ theorem InOint.isPositiveLocallyFinite [Finite ι] (hM : InOint D q M) :
     IsPositiveLocallyFinite D q M :=
   isPositiveLocallyFinite_of_forall_exists_list_prod_e_smul_eq_zero
     hM.exists_list_prod_e_smul_eq_zero
+
+/-! ### Components of a weight vector -/
+
+variable {lam mu : X} {m : M}
+
+/-- Assume that `q` is nonzero and not a root of unity, and let `m` have weight `λ`. If `x⁻ m` has
+weight `μ` and `x` has no component in a degree `γ` with `μ + γ = λ`, then `x⁻ m = 0`. -/
+theorem negativeHalf_smul_eq_zero_of_forall_decompose_eq_zero (hq : IsGenericQuantumParameter q)
+    (hm : m ∈ weightSpace D q M lam) {x : H} (hx : negativeHalf D q x • m ∈ weightSpace D q M mu)
+    (h : ∀ γ, mu + Finsupp.linearCombination ℕ D.root γ = lam → (decompose 𝒢 x γ : H) = 0) :
+    negativeHalf D q x • m = 0 := by
+  classical
+  have hd := (iSupIndep_weightSpace (D := D) (M := M) hq).disjoint_biSup
+    (x := mu) (y := {nu | nu ≠ mu}) (by simp)
+  refine Submodule.disjoint_def.1 hd _ hx ?_
+  rw [← sum_support_decompose 𝒢 x, map_sum, sum_smul]
+  refine sum_mem fun γ _ => ?_
+  by_cases hγ : mu + Finsupp.linearCombination ℕ D.root γ = lam
+  · rw [h γ hγ, map_zero, zero_smul]
+    exact zero_mem _
+  · have hne : lam - Finsupp.linearCombination ℕ D.root γ ≠ mu :=
+      fun h' => hγ (by rw [← h', sub_add_cancel])
+    exact Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem hne
+      (negativeHalf_smul_mem_weightSpace hm (SetLike.coe_mem _) (sub_add_cancel lam _)))
+
+/-- Assume that `q` is nonzero and not a root of unity, and let `m` have weight `λ`. If `x⁻ m` has
+weight `λ - γ`, then `x⁻ m = (x_γ)⁻ m` for the component `x_γ` of degree `γ`. -/
+theorem negativeHalf_decompose_smul_eq (hq : IsGenericQuantumParameter q)
+    (hm : m ∈ weightSpace D q M lam) {x : H} (hx : negativeHalf D q x • m ∈ weightSpace D q M mu)
+    {γ : ι →₀ ℕ} (hγ : mu + Finsupp.linearCombination ℕ D.root γ = lam) :
+    negativeHalf D q (decompose 𝒢 x γ : H) • m = negativeHalf D q x • m := by
+  have hsub : negativeHalf D q (x - decompose 𝒢 x γ) • m =
+      negativeHalf D q x • m - negativeHalf D q (decompose 𝒢 x γ : H) • m := by
+    rw [map_sub, sub_smul]
+  refine (sub_eq_zero.1 (hsub.symm.trans ?_)).symm
+  refine negativeHalf_smul_eq_zero_of_forall_decompose_eq_zero hq hm (mu := mu) ?_ fun δ hδ => ?_
+  · rw [hsub]
+    exact sub_mem hx (negativeHalf_smul_mem_weightSpace hm (SetLike.coe_mem _) hγ)
+  · obtain rfl : δ = γ :=
+      (D.linearIndependent_root.restrict_scalars' ℕ) (add_left_cancel (hδ.trans hγ.symm))
+    rw [decompose_sub, DirectSum.sub_apply, AddSubgroupClass.coe_sub,
+      decompose_of_mem_same _ (SetLike.coe_mem _), sub_self]
 
 end TauCeti.QuantizedEnvelopingAlgebra
