@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Perfect.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Generator
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Koszul
-import TauCeti.AlgebraicGeometry.Modules.Derived.GluingTwoOpens
 import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
 import TauCeti.AlgebraicGeometry.Modules.Perfect.DirectImage
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Extension
@@ -22,24 +21,18 @@ An object `G` of `D(𝒪_X)` *generates* `D_QCoh(𝒪_X)` if every `E ∈ D_QCoh
 `Hom(G⟦n⟧, E) = 0` for all integers `n` is zero. This file shows that on a quasi-compact
 quasi-separated scheme some perfect object generates `D_QCoh(𝒪_X)`.
 
-* `Scheme.Modules.exists_isPerfect_nonempty_derivedRestrict_iso_biprod_shift_of_isAffineOpen`: let
-  opens `U` and `V` cover `X`, with `V` affine and `U ⊓ V` quasi-compact. For every perfect `F` on
-  `U`, the object `F ⊞ F⟦1⟧` is the restriction of a perfect object of `D(𝒪_X)`
-  (the step across one affine open in the induction behind
-  [Stacks, Lemma 36.15.1](https://stacks.math.columbia.edu/tag/09IQ) and Lemma 36.13.11).
-* `Scheme.Modules.exists_isPerfect_isZero_of_forall_shift_hom_eq_zero_of_isAffineOpen`: if
-  moreover `U ⟶ X` is quasi-compact and `D_QCoh(𝒪_U)` has a perfect generator, so does
-  `D_QCoh(𝒪_X)`.
+* `Scheme.Modules.exists_isPerfect_isZero_of_forall_shift_hom_eq_zero_of_isAffineOpen`: let
+  opens `U` and `V` cover `X`, with `V` affine and `U ⟶ X` quasi-compact. If `D_QCoh(𝒪_U)` has a
+  perfect generator, so does `D_QCoh(𝒪_X)`.
 * `Scheme.Modules.exists_isPerfect_isZero_of_forall_shift_hom_eq_zero`: on a quasi-compact
   quasi-separated scheme, `D_QCoh(𝒪_X)` has a perfect generator
   ([Stacks, Theorem 36.15.3](https://stacks.math.columbia.edu/tag/09IS)).
 
-For the first statement, the affine extension result
-`Scheme.Modules.exists_isPerfect_nonempty_derivedRestrict_iso_biprod_shift_of_isCompact` extends
-`F|_{U ⊓ V} ⊞ F|_{U ⊓ V}⟦1⟧` to a perfect object `P` on `V`, and
-`TauCeti.AlgebraicGeometry.Coherent.exists_derivedGluing_two_opens` glues `F ⊞ F⟦1⟧` and `P`
-along `U ⊓ V`. For the second, `F` is the generator `G` of `D_QCoh(𝒪_U)`, which is a direct summand
-of the restriction of the glued object `Q`. A Koszul object `K` on `V` cuts out the complement of
+The affine-open extension result
+`Scheme.Modules.exists_isPerfect_nonempty_derivedRestrict_iso_biprod_shift_of_isAffineOpen` from
+`TauCeti.AlgebraicGeometry.Modules.Perfect.Extension` extends `G ⊞ G⟦1⟧` to a perfect object `Q`
+on `X`. Thus the generator `G` of `D_QCoh(𝒪_U)` is a direct summand of the restriction of `Q`.
+A Koszul object `K` on `V` cuts out the complement of
 `V ⊓ U` (`TauCeti.AlgebraicGeometry.Coherent.exists_isPerfect_isZero_derivedRestrict_of_isCompact`),
 its total direct image is perfect (`Scheme.Modules.isPerfect_totalDirectImage_obj_iff`), and
 `Scheme.isZero_of_forall_shift_totalDirectImage_biprod_hom_eq_zero` shows that the sum of this
@@ -58,63 +51,11 @@ public section
 open CategoryTheory Limits DerivedCategory TauCeti.AlgebraicGeometry.Coherent
 open scoped ZeroObject
 
-universe w₁ w₂ w₃ u
+universe w₁ u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-section Lemmas
-
-variable {X : Scheme.{u}}
-
-/-- The derived restriction of `A ⊞ A⟦1⟧` along an open immersion `f` is `f^* A ⊞ (f^* A)⟦1⟧`. -/
-private noncomputable def derivedRestrictBiprodShiftIso [HasDerivedCategory.{w₁} X.Modules]
-    {Y : Scheme.{u}} [HasDerivedCategory.{w₂} Y.Modules] (f : X ⟶ Y) [IsOpenImmersion f]
-    (A : DerivedCategory Y.Modules) :
-    f.derivedRestrict.obj (A ⊞ A⟦(1 : ℤ)⟧) ≅
-      f.derivedRestrict.obj A ⊞ (f.derivedRestrict.obj A)⟦(1 : ℤ)⟧ :=
-  have := preservesBinaryBiproduct_of_preservesBiproduct f.derivedRestrict A (A⟦(1 : ℤ)⟧)
-  f.derivedRestrict.mapBiprod _ _ ≪≫
-    biprod.mapIso (Iso.refl _) ((f.derivedRestrict.commShiftIso (1 : ℤ)).app A)
-
-end Lemmas
-
 variable {X : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules] {U V : X.Opens}
-
-/-- **Extension of perfect objects across an affine open** (the step across one affine open in the
-induction behind Stacks, Lemma 36.15.1, Tag 09IQ, and Lemma 36.13.11). Let opens `U` and `V`
-cover `X`, with `V` affine and `U ⊓ V` quasi-compact. For every perfect object `F` of `D(𝒪_U)`, the
-object `F ⊞ F⟦1⟧` is the restriction of a perfect object of `D(𝒪_X)`. -/
-theorem exists_isPerfect_nonempty_derivedRestrict_iso_biprod_shift_of_isAffineOpen
-    (hUV : U ⊔ V = ⊤) (hV : IsAffineOpen V) (hUVc : IsCompact ((U ⊓ V : X.Opens) : Set X))
-    [HasDerivedCategory.{w₂} U.toScheme.Modules] {F : DerivedCategory U.toScheme.Modules}
-    (hF : isPerfect U F) :
-    ∃ P, isPerfect X P ∧ Nonempty (U.ι.derivedRestrict.obj P ≅ F ⊞ F⟦(1 : ℤ)⟧) := by
-  have : IsAffine V := hV
-  let W := V.ι ⁻¹ᵁ (U ⊓ V)
-  let := IsGrothendieckAbelian.hasDerivedCategory V.toScheme.Modules
-  let := IsGrothendieckAbelian.hasDerivedCategory W.toScheme.Modules
-  let := IsGrothendieckAbelian.hasDerivedCategory (U ⊓ V).toScheme.Modules
-  let c := (Scheme.Opens.isoOfLE (inf_le_right : U ⊓ V ≤ V)).inv
-  let g : W.toScheme ⟶ U.toScheme :=
-    (Scheme.Opens.isoOfLE (inf_le_right : U ⊓ V ≤ V)).hom ≫ X.homOfLE inf_le_left
-  -- Extend `F|_W ⊞ F|_W⟦1⟧` from the open `W ≅ U ⊓ V` of the affine scheme `V`.
-  obtain ⟨P, hP, ⟨eP⟩⟩ := exists_isPerfect_nonempty_derivedRestrict_iso_biprod_shift_of_isCompact W
-    (V.ι.isOpenEmbedding.isInducing.isCompact_preimage' hUVc (by simp))
-    (isPerfect_derivedRestrict g hF)
-  let eF : (X.homOfLE inf_le_left).derivedRestrict.obj F ≅
-      c.derivedRestrict.obj (g.derivedRestrict.obj F) :=
-    ((Scheme.Hom.derivedRestrictComp c g _ (by simp [c, g])).app F).symm
-  -- Glue `F ⊞ F⟦1⟧` on `U` and `P` on `V` along `U ⊓ V`.
-  let φ := derivedRestrictBiprodShiftIso (X.homOfLE inf_le_left) F ≪≫
-    biprod.mapIso eF ((shiftFunctor _ (1 : ℤ)).mapIso eF) ≪≫
-    (derivedRestrictBiprodShiftIso c _).symm ≪≫ c.derivedRestrict.mapIso eP.symm ≪≫
-    (Scheme.Hom.derivedRestrictComp c W.ι _
-      (Scheme.Opens.isoOfLE_inv_preimage_ι inf_le_right)).app P
-  obtain ⟨K, -, -, α, β, -⟩ := exists_derivedGluing_two_opens U V _ P φ
-  refine ⟨K, (isPerfect_iff_of_sup_eq_top hUV K).2
-    ⟨(isPerfect U).prop_of_iso α.symm ?_, (isPerfect V).prop_of_iso β.symm hP⟩, ⟨α⟩⟩
-  exact (isPerfect U).prop_biprod_of_isClosedUnderBinaryProducts hF
-    ((isPerfect U).le_shift 1 F hF)
 
 /-- **Gluing perfect generators across an affine open** (the inductive step of Stacks,
 Theorem 36.15.3, Tag 09IS). Let opens `U` and `V` cover `X`, with `V` affine and `U ⟶ X`
