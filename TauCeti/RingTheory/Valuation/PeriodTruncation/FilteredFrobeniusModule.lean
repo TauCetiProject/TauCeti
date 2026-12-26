@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Basic
 public import TauCeti.RingTheory.Valuation.PeriodTruncation
+import TauCeti.Algebra.CharP.LinearMaps
 
 /-!
 # Fontaine's truncated valuation ring as a filtered Frobenius module
@@ -39,6 +40,8 @@ subcategory.
 
 * `Valuation.PeriodTruncation.filteredFrobeniusModule`: the truncation `A` as a filtered
   Frobenius module over `(Λ, σ, p)`.
+* `Valuation.PeriodTruncation.instModuleZModHom`: morphisms into the truncation form an
+  `𝔽ₚ`-vector space.
 * `Valuation.PeriodTruncation.filteredFrobeniusModuleMap`: the `Λ`-algebra map of truncations
   `Valuation.PeriodTruncation.mapAlgHom` induced by a field map compatible with the valuations
   and the actions of `Λ`, as a morphism of filtered Frobenius modules.
@@ -176,6 +179,17 @@ theorem isSupportedIn_filteredFrobeniusModule :
         periodFiltration_eq_bot hp0 hp1 hr (Nat.lt_succ_self r), Submodule.restrictScalars_bot]
       -- The two bottoms differ only in the instance path to the module structure of the carrier.
       rfl⟩
+
+/-- Period morphisms form an `𝔽ₚ`-vector space because the truncation is killed by `p`,
+regardless of the torsion exponent of the source. -/
+noncomputable instance instModuleZModHom {M : FilteredFrobeniusModule.{u} σ (p : Λ)} :
+    Module (ZMod p) (M ⟶ filteredFrobeniusModule v p r hσ hp0 hp1 hr) :=
+  FilteredFrobeniusModule.homZModModule (by
+    -- The bundled carrier has the quotient's natural scalar action definitionally.
+    -- Work in the quotient to make its ring structure and characteristic available.
+    change ∀ y : v.PeriodTruncation p r, p • y = 0
+    have := charP_periodTruncation hp0 hp1 hr
+    exact Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero (v.PeriodTruncation p r) p))
 
 /-! ### Functoriality -/
 
