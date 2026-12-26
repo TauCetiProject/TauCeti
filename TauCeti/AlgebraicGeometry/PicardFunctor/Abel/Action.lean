@@ -7,13 +7,16 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.CurveDifference
 
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.GroupScheme.Separated
+import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Displacement
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.PicardScheme
 import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
+import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 import TauCeti.AlgebraicGeometry.Rigidity.Action
 
 /-!
-# Point displacement under connected algebraic actions on curves
+# Connected algebraic actions on curves: point displacement and triviality
 
 Let a geometrically integral monoid scheme act on a smooth proper geometrically connected
 curve over a field. The class of the displacement of a point is independent of that point:
@@ -29,6 +32,17 @@ of the Abel map. For a connected algebraic family of automorphisms, it supplies 
 point-displacement class used to detect the identity in genus at least two. No characteristic
 or genus restriction is needed for the displacement identity itself; translations of elliptic
 curves satisfy the same identity.
+
+In genus at least two over an algebraically closed field, constant displacement forces the
+identity. So translation by every rational point of a geometrically integral group scheme
+acting on such a curve is the identity
+(`TauCeti.AlgebraicGeometry.translation_hom_eq_id_of_two_le_genus`). When the group is
+locally of finite type, its rational points determine the action, which is therefore the
+second projection `G × X ⟶ X` (`TauCeti.AlgebraicGeometry.smul_eq_snd_of_two_le_genus`).
+This is the step of Rosenlicht's finiteness theorem for automorphism groups in genus at
+least two showing that the reduced identity component of an algebraic group acting on the
+curve, such as that of the stabilizer of a projective model, acts trivially. The elliptic
+translations show that the genus bound is needed.
 
 ## References
 
@@ -109,3 +123,60 @@ theorem graphDivisorIdealClass_div_smul_eq_of_isSepClosed [IsSepClosed k] {K : T
 end
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+variable {k : Type u} [Field k] [IsAlgClosed k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [IsIntegral X] [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
+  {G : Over (Spec (.of k))} [GrpObj G] [ModObj G (Over.mk (X ↘ Spec (.of k)))]
+  [GeometricallyIntegral G.hom]
+
+/-- **A connected algebraic group acts trivially on a curve of genus at least two**
+(Rosenlicht, §2). Over an algebraically closed field, let a geometrically integral group scheme
+act on a smooth proper integral curve whose function field has genus at least two. Then
+translation by every rational point of the group is the identity of the curve. -/
+theorem translation_hom_eq_id_of_two_le_genus (hg : 2 ≤ TauCeti.genus k X.functionField)
+    (g : 𝟙_ (Over (Spec (.of k))) ⟶ G) :
+    (translation (Over.mk (X ↘ Spec (.of k))) g).hom = 𝟙 _ := by
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
+  obtain ⟨z, -, hz⟩ := isClosed_univ.exists_closed_singleton (Set.univ_nonempty (α := X))
+  have : LocallyOfFiniteType (Over.mk (X ↘ Spec (.of k))).hom :=
+    inferInstanceAs (LocallyOfFiniteType (X ↘ Spec (.of k)))
+  let x₀ := RationalPoint.pointOfClosedPoint (A := Over.mk (X ↘ Spec (.of k))) z hz
+  -- A connected curve with a rational point is geometrically connected.
+  have : GeometricallyConnected (X ↘ Spec (.of k)) :=
+    TauCeti.geometricallyConnected_of_section (s := x₀.left) (Over.w x₀)
+  refine Iso.hom_eq_id_of_forall_graphDivisorIdealClass_div_eq _ hg x₀ fun x ↦ ?_
+  have h := Scheme.Hom.graphDivisorIdealClass_div_smul_eq_of_isSepClosed (X ↘ Spec (.of k))
+    (𝟙 _) (toUnit _ ≫ g) x x₀
+  rw [comp_translation_hom, comp_translation_hom]
+  simpa only [inv_div] using congrArg Inv.inv h
+
+/-- **A connected algebraic group acts trivially on a curve of genus at least two**, as a
+morphism of schemes. Over an algebraically closed field, the action morphism `G × X ⟶ X` of a
+geometrically integral group scheme locally of finite type on a smooth proper integral curve of
+genus at least two is the second projection. The identity holds on points valued in every test
+scheme, not only on rational points. -/
+theorem smul_eq_snd_of_two_le_genus [LocallyOfFiniteType G.hom]
+    (hg : 2 ≤ TauCeti.genus k X.functionField) :
+    γ[G, Over.mk (X ↘ Spec (.of k))] = snd G (Over.mk (X ↘ Spec (.of k))) := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  -- The product `G ⊗ X` in `Over (Spec k)` is the fibre product over `Spec k` by definition, so
+  -- it is reduced and locally of finite type.
+  have : IsReduced (G ⊗ Over.mk (X ↘ Spec (.of k))).left :=
+    inferInstanceAs (IsReduced (pullback G.hom (X ↘ Spec (.of k))))
+  have : LocallyOfFiniteType (G ⊗ Over.mk (X ↘ Spec (.of k))).hom :=
+    inferInstanceAs (LocallyOfFiniteType (pullback.fst G.hom (X ↘ Spec (.of k)) ≫ G.hom))
+  ext1
+  refine Scheme.Hom.ext_of_rationalPoints (G ⊗ Over.mk (X ↘ Spec (.of k))).hom fun p hp ↦ ?_
+  let q : 𝟙_ (Over (Spec (.of k))) ⟶ G ⊗ Over.mk (X ↘ Spec (.of k)) := Over.homMk p hp
+  have h : (q ≫ snd _ _) ≫ (translation _ (q ≫ fst _ _)).hom = q ≫ snd _ _ := by
+    rw [translation_hom_eq_id_of_two_le_genus hg, Category.comp_id]
+  rw [comp_translation_hom, toUnit_unit, Category.id_comp, ← comp_smul_eq_fst_smul_snd] at h
+  simpa only [Over.comp_left, q, Over.homMk_left] using congrArg CommaMorphism.left h
+
+end TauCeti.AlgebraicGeometry
