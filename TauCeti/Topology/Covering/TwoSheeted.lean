@@ -5,37 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Data.Set.Card
-public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.Covering.Basic
 
-import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Topology.Covering.Clopen
-import TauCeti.Topology.SeparatedMap
 
 /-!
-# Sections of coverings, and two-sheeted coverings
+# Sections of two-sheeted coverings
 
-The image of a continuous section of a covering map is clopen. For a two-sheeted covering
-`p : E → X` of a preconnected space the converse holds: a nonempty proper clopen subset of `E` meets
-every fibre in exactly one point, so it is the image of a continuous section. Hence a two-sheeted
-covering of a connected space has a continuous section if and only if its total space is
-disconnected; both statements hold over the empty base.
-
-Over a simply connected, locally path-connected space every covering with nonempty total space has a
-continuous section, by lifting the identity.
+The image of a continuous section of a covering map is clopen
+(`IsCoveringMap.isClopen_range_of_rightInverse`). For a two-sheeted covering `p : E → X` of a
+preconnected space the converse holds: a nonempty proper clopen subset of `E` meets every fibre in
+exactly one point, so it is the image of a continuous section. Hence a two-sheeted covering of a
+preconnected space has a continuous section if and only if its total space is not connected. The
+base may be empty: Mathlib's `ConnectedSpace` requires a point, and `PreconnectedSpace` does not.
 
 ## Main results
 
-* `IsCoveringMap.isClopen_range_of_rightInverse`: the image of a continuous section of a covering
-  map is clopen.
 * `IsCoveringMap.exists_rightInverse_of_isClopen`: a nonempty proper clopen subset of the total
   space of a two-sheeted covering of a preconnected space is the image of a continuous section.
 * `IsCoveringMap.exists_rightInverse_iff_not_connectedSpace`: a two-sheeted covering of a
   preconnected space has a continuous section if and only if its total space is not connected.
-* `IsCoveringMap.exists_rightInverse_of_simplyConnectedSpace`: a covering of a simply connected,
-  locally path-connected space has a continuous section through every point.
 -/
 
 public section
@@ -45,18 +35,6 @@ open Function Set
 namespace IsCoveringMap
 
 variable {E X : Type*} [TopologicalSpace E] [TopologicalSpace X] {p : E → X}
-
-/-- The image of a continuous section of a covering map is clopen. -/
-theorem isClopen_range_of_rightInverse (hp : IsCoveringMap p) {s : X → E} (hs : Continuous s)
-    (hsp : RightInverse s p) : IsClopen (range s) := by
-  have hrange : range s = {e | (s ∘ p) e = id e} := by
-    ext e
-    exact ⟨by rintro ⟨x, rfl⟩; exact congrArg s (hsp x), fun h ↦ ⟨p e, h⟩⟩
-  have hcomp : p ∘ s ∘ p = p ∘ id := funext fun e ↦ hsp (p e)
-  rw [hrange]
-  exact ⟨hp.isSeparatedMap.isClosed_eqLocus (hs.comp hp.continuous) continuous_id hcomp,
-    hp.isLocalHomeomorph.isLocallyInjective.isOpen_eqLocus (hs.comp hp.continuous) continuous_id
-      hcomp⟩
 
 /-- A nonempty proper clopen subset of the total space of a two-sheeted covering of a preconnected
 space is the image of a continuous section: the covering restricts to coverings of the base by the
@@ -97,9 +75,9 @@ theorem exists_rightInverse_of_isClopen [PreconnectedSpace X] (hp : IsCoveringMa
   rw [hpre]
   exact hp.isOpenMap _ (hV.inter hC.isOpen)
 
-/-- A two-sheeted covering of a connected space has a continuous section if and only if its total
-space is not connected. The base may be empty: then the total space is empty as well, so it is not
-connected, and the empty map is a section. -/
+/-- A two-sheeted covering of a preconnected space has a continuous section if and only if its
+total space is not connected. The base may be empty: then the total space is empty as well, so it
+is not connected, and the empty map is a section. -/
 theorem exists_rightInverse_iff_not_connectedSpace [PreconnectedSpace X] (hp : IsCoveringMap p)
     (h2 : ∀ x, (p ⁻¹' {x}).ncard = 2) :
     (∃ s : X → E, Continuous s ∧ RightInverse s p) ↔ ¬ ConnectedSpace E := by
@@ -126,14 +104,5 @@ theorem exists_rightInverse_iff_not_connectedSpace [PreconnectedSpace X] (hp : I
     obtain ⟨C, hC, hC₀, hCuniv⟩ := hnc hne
     obtain ⟨s, hs, hsp, -⟩ := hp.exists_rightInverse_of_isClopen h2 hC hC₀ hCuniv
     exact ⟨s, hs, hsp⟩
-
-/-- A covering map of a simply connected, locally path-connected space has a continuous section
-through every point of its total space. -/
-theorem exists_rightInverse_of_simplyConnectedSpace [SimplyConnectedSpace X]
-    [LocallyPathConnectedSpace X] (hp : IsCoveringMap p) (e₀ : E) :
-    ∃ s : X → E, Continuous s ∧ RightInverse s p ∧ s (p e₀) = e₀ := by
-  obtain ⟨s, ⟨hs₀, hs⟩, -⟩ := hp.existsUnique_continuousMap_lifts (ContinuousMap.id X) (p e₀) e₀
-    (ContinuousMap.id_apply _).symm
-  exact ⟨s, s.continuous, congrFun (hs.trans (ContinuousMap.coe_id X)), hs₀⟩
 
 end IsCoveringMap

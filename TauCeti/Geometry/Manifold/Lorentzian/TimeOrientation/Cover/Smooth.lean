@@ -122,7 +122,7 @@ theorem contMDiff_iff {F H' N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F
 theorem contMDiff_deck {n : ℕ∞ω} :
     ContMDiff I I n (deck : TimeOrientationCover g → TimeOrientationCover g) := by
   refine contMDiff_iff.mpr ⟨deck.continuous, ?_⟩
-  simpa only [Function.comp_def, deck_apply, proj_neg] using contMDiff_proj (g := g) (n := n)
+  simpa only [Function.comp_def, proj_deck] using contMDiff_proj (g := g) (n := n)
 
 variable (g) in
 /-- The deck involution of the time-orientation double cover as a diffeomorphism. -/
@@ -134,11 +134,11 @@ def deckDiffeomorph (n : ℕ∞ω) : TimeOrientationCover g ≃ₘ^n⟮I, I⟯ T
     rw [h]
     exact contMDiff_deck
 
-/-- The deck diffeomorphism sends a point to its opposite. -/
+/-- The deck diffeomorphism acts as the deck involution. -/
 @[simp]
 theorem deckDiffeomorph_apply (n : ℕ∞ω) (p : TimeOrientationCover g) :
-    deckDiffeomorph g n p = -p :=
-  deck_apply p
+    deckDiffeomorph g n p = deck p :=
+  (rfl)
 
 /-- The deck diffeomorphism is its own inverse. -/
 @[simp]
@@ -146,7 +146,7 @@ theorem deckDiffeomorph_symm (n : ℕ∞ω) :
     (deckDiffeomorph g n).symm = deckDiffeomorph g n :=
   Diffeomorph.ext fun p ↦ congr($(deck_symm (g := g)) p)
 
-/-- The differentials of the projection at `-p` and of the deck involution at `p` compose to the
+/-- The differentials of the projection at `deck p` and of the deck involution at `p` compose to the
 differential of the projection at `p`. -/
 theorem mfderiv_proj_mfderiv_deck (p : TimeOrientationCover g) (v : TangentSpace I p) :
     mfderiv I I (proj : TimeOrientationCover g → M) (deck p)
@@ -155,7 +155,7 @@ theorem mfderiv_proj_mfderiv_deck (p : TimeOrientationCover g) (v : TangentSpace
   rw [← mfderiv_comp_apply p ((contMDiff_proj (n := 1)).mdifferentiableAt one_ne_zero)
     ((contMDiff_deck (n := 1)).mdifferentiableAt one_ne_zero)]
   have h : proj ∘ (deck : TimeOrientationCover g → TimeOrientationCover g) = proj :=
-    funext fun q ↦ by rw [Function.comp_apply, deck_apply, proj_neg]
+    funext proj_deck
   rw [h]
 
 /-! ### The metric of the cover -/
@@ -187,7 +187,7 @@ theorem coverMetric_mfderiv_deck (p : TimeOrientationCover g) (v w : TangentSpac
       (mfderiv I I (deck : TimeOrientationCover g → TimeOrientationCover g) p w) =
         coverMetric g p v w := by
   rw [coverMetric_apply, coverMetric_apply, mfderiv_proj_mfderiv_deck, mfderiv_proj_mfderiv_deck,
-    deck_apply, proj_neg]
+    proj_deck]
 
 /-! ### The canonical time orientation -/
 
@@ -253,8 +253,8 @@ theorem isFutureTimelike_mfderiv_deck_iff {p : TimeOrientationCover g} {v : Tang
         (-canonicalTimeOrientation g).IsFutureTimelike v := by
   rw [isFutureTimelike_canonicalTimeOrientation_iff, mfderiv_proj_mfderiv_deck,
     TimeOrientation.isFutureTimelike_neg_iff, isFutureTimelike_canonicalTimeOrientation_iff,
-    map_neg, deck_apply]
-  exact mem_cone_neg_iff
+    map_neg]
+  exact mem_cone_deck_iff
 
 end Canonical
 

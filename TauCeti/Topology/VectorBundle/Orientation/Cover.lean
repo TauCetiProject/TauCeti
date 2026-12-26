@@ -33,9 +33,10 @@ section of the cover is continuous (`TauCeti.VectorBundleOrientation.continuous_
 `TauCeti.VectorBundleOrientation.coverSection` and
 `TauCeti.VectorBundleOrientation.ofContinuous`), so a bundle is orientable if and only if its
 orientation double cover has a continuous section
-(`TauCeti.VectorBundleOrientation.nonempty_iff_exists_section`). Over a connected base, a
-nonempty proper clopen subset of the cover is the image of such a section, so a bundle is
-orientable if and only if its orientation double cover is disconnected
+(`TauCeti.VectorBundleOrientation.nonempty_iff_exists_section`). Over a preconnected base, a
+nonempty proper clopen subset of the cover is the image of such a section
+(`IsCoveringMap.exists_rightInverse_of_isClopen`), so a bundle is orientable if and only if its
+orientation double cover is not connected
 (`TauCeti.VectorBundleOrientation.nonempty_iff_not_connectedSpace`). An orientation also
 trivializes the cover over the base as `B × Fin 2`
 (`TauCeti.VectorBundleOrientation.coverHomeomorph`), with the two sheets given by the chosen
@@ -65,16 +66,14 @@ in a trivialization have locally constant determinant sign.
 * `TauCeti.VectorBundleOrientationCover.isCoveringMap_proj`: the projection is a covering map.
 * `TauCeti.VectorBundleOrientationCover.continuous_mk_basis_orientation`: continuously varying
   bases of the fibres give a continuous map to the cover.
-* `TauCeti.VectorBundleOrientationCover.exists_section_of_isClopen`: over a preconnected base, a
-  nonempty proper clopen subset of the cover is the image of a continuous section.
 * `TauCeti.VectorBundleOrientationCover.mem_sheet_of_forall_proj_mem_baseSet`: a path in the
   cover over the base set of a trivialization stays in the sheet through its starting point.
 * `TauCeti.VectorBundleOrientation.nonempty_iff_exists_section`: a bundle is orientable if and
   only if its orientation double cover has a continuous section.
 * `TauCeti.VectorBundleOrientation.nonempty_iff_exists_homeomorph`: a bundle is orientable if
   and only if its orientation double cover is a product with `Fin 2` over the base.
-* `TauCeti.VectorBundleOrientation.nonempty_iff_not_connectedSpace`: over a connected base, a
-  bundle is orientable if and only if its orientation double cover is disconnected.
+* `TauCeti.VectorBundleOrientation.nonempty_iff_not_connectedSpace`: over a preconnected base,
+  a bundle is orientable if and only if its orientation double cover is not connected.
 * `TauCeti.VectorBundleOrientation.isEmpty_of_continuous_of_eq_deck`: a bundle is not orientable
   when a continuous family of fibre orientations over a preconnected space reaches both
   orientations of one fibre.
@@ -480,16 +479,6 @@ theorem deck_mem_iff_notMem_of_isClopen [PreconnectedSpace B]
     · exact (hC₀.ne_empty (compl_univ_iff.1
         (eq_univ_of_univ_subset (h.symm.subset.trans inter_subset_left)))).elim
 
-/-- Over a preconnected base, a nonempty proper clopen subset of the orientation double cover is
-the image of a continuous section, provided `ι` has cardinality the rank of the bundle. -/
-theorem exists_section_of_isClopen [PreconnectedSpace B] (hι : Fintype.card ι = finrank ℝ F)
-    {C : Set (VectorBundleOrientationCover F E ι)} (hC : IsClopen C) (hC₀ : C.Nonempty)
-    (hCuniv : C ≠ univ) :
-    ∃ s : B → VectorBundleOrientationCover F E ι,
-      Continuous s ∧ (∀ b, (s b).proj = b) ∧ range s = C :=
-  (isCoveringMap_proj (F := F) (E := E) hι).exists_rightInverse_of_isClopen (ncard_fiber hι) hC hC₀
-    hCuniv
-
 /-- **Paths over a trivializing set stay in a sheet**: a path in the orientation double cover over
 the base set of a trivialization `e` of the atlas, starting in the sheet read as `ω`, stays in that
 sheet, provided `ι` has cardinality the rank of the bundle. -/
@@ -809,8 +798,8 @@ theorem nonempty_iff_exists_homeomorph (hι : Fintype.card ι = finrank ℝ F) :
 
 variable [FiniteDimensional ℝ F]
 
-/-- Over a connected base, a bundle of rank `card ι` is orientable if and only if its orientation
-double cover is not connected. The base may be empty. -/
+/-- Over a preconnected base, a bundle of rank `card ι` is orientable if and only if its
+orientation double cover is not connected. The base may be empty. -/
 theorem nonempty_iff_not_connectedSpace [PreconnectedSpace B] (hι : Fintype.card ι = finrank ℝ F) :
     Nonempty (VectorBundleOrientation F E ι) ↔
       ¬ ConnectedSpace (VectorBundleOrientationCover F E ι) :=

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.Covering.Proper
+import TauCeti.Topology.Covering.SimplyConnected
 import TauCeti.Topology.Covering.TwoSheeted
 import TauCeti.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Maps.Proper.Paracompact
@@ -31,9 +32,9 @@ covering map. Exchanging the two cones over every point is a deck involution wit
 A time orientation `τ` gives the continuous section sending `x` to the cone of future-directed
 timelike vectors at `x`. On a paracompact Hausdorff manifold every continuous section of the cover
 comes from exactly one time orientation, so a time orientation is the same as a continuous choice of
-time cone. For a connected such manifold it follows that `g` is time-orientable, that is, has a time
-orientation, if and only if the cover is disconnected. If the manifold is simply connected, then
-every Lorentzian metric on it is time-orientable.
+time cone. For a preconnected such manifold it follows that `g` is time-orientable, that is, has a
+time orientation, if and only if the cover is not connected. If the manifold is moreover simply
+connected, then every Lorentzian metric on it is time-orientable.
 
 The metric may be of any class `C^k`, continuous metrics included. The smooth structure of the
 cover, its metric and its canonical time orientation are in
@@ -62,12 +63,14 @@ cover, its metric and its canonical time orientation are in
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientationCover.isCoveringMap_proj` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientationCover.ncard_fiber`: the projection is a covering
   map whose fibres have two points.
-* `TauCeti.Manifold.LorentzianMetric.nonempty_timeOrientation_iff_exists_section`: a metric is
-  time-orientable if and only if its cover has a continuous section.
+* `TauCeti.Manifold.LorentzianMetric.nonempty_timeOrientation_iff_exists_section`: on a
+  paracompact Hausdorff manifold, a metric is time-orientable if and only if its cover has a
+  continuous section.
 * `TauCeti.Manifold.LorentzianMetric.nonempty_timeOrientation_iff_not_connectedSpace`: on a
-  connected manifold, a metric is time-orientable if and only if its cover is not connected.
+  preconnected paracompact Hausdorff manifold, a metric is time-orientable if and only if its cover
+  is not connected.
 * `TauCeti.Manifold.LorentzianMetric.nonempty_timeOrientation_of_simplyConnectedSpace`: a Lorentzian
-  metric on a simply connected manifold is time-orientable.
+  metric on a simply connected paracompact Hausdorff manifold is time-orientable.
 
 ## References
 
@@ -185,44 +188,6 @@ theorem surjective_proj : Function.Surjective (proj : TimeOrientationCover g →
   obtain ⟨v, hv⟩ := (g.isLorentzian x).exists_apply_self_neg
   exact ⟨ofTimelike g x v (LinearMap.BilinForm.isTimelike_iff.mpr hv), rfl⟩
 
-/-! ### The deck involution on points -/
-
-/-- The point of the cover with the same base point and the opposite cone. This is the function
-underlying the homeomorphism `TimeOrientationCover.deck`. -/
-instance instNeg : Neg (TimeOrientationCover g) where
-  neg p := ⟨p.proj, -p.cone, by
-    obtain ⟨v, hv, hC⟩ := p.exists_cone_eq
-    exact ⟨-v, hv.neg, by rw [hC, LinearMap.BilinForm.timeCone_neg]⟩⟩
-
-/-- The opposite point lies over the same base point. -/
-@[simp]
-theorem proj_neg (p : TimeOrientationCover g) : (-p).proj = p.proj :=
-  (rfl)
-
-/-- A vector lies in the opposite cone exactly when its negative lies in the cone. -/
-@[simp]
-theorem mem_cone_neg_iff {p : TimeOrientationCover g} {v : TangentSpace I p.proj} :
-    v ∈ (-p).cone ↔ -v ∈ p.cone :=
-  Set.mem_neg
-
-/-- The opposite of the point `(x, C)` is `(x, -C)`. -/
-theorem neg_mk {x : M} {C : Set (TangentSpace I x)} (hC) (hC') :
-    -(⟨x, C, hC⟩ : TimeOrientationCover g) = ⟨x, -C, hC'⟩ :=
-  (rfl)
-
-/-- The opposite of the point given by `v` is the point given by `-v`. -/
-theorem neg_ofTimelike {x : M} {v : TangentSpace I x} (hv : (g x).toBilinForm.IsTimelike v) :
-    -ofTimelike g x v hv = ofTimelike g x (-v) hv.neg := by
-  rw [ofTimelike_def, ofTimelike_def,
-    neg_mk _ ⟨-v, hv.neg, (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, mk_eq_mk_iff,
-    LinearMap.BilinForm.timeCone_neg]
-
-instance instInvolutiveNeg : InvolutiveNeg (TimeOrientationCover g) where
-  neg_neg p := by
-    obtain ⟨x, C, v, hv, hC⟩ := p
-    rw [neg_mk _ ⟨-v, hv.neg, by rw [hC, LinearMap.BilinForm.timeCone_neg]⟩,
-      neg_mk _ ⟨v, hv, by rw [neg_neg, hC]⟩, mk_eq_mk_iff, neg_neg]
-
 /-- A timelike vector at the base point of a point of the cover lies outside its cone exactly when
 the opposite vector lies in it. -/
 theorem notMem_cone_iff {p : TimeOrientationCover g} {v : TangentSpace I p.proj}
@@ -232,40 +197,6 @@ theorem notMem_cone_iff {p : TimeOrientationCover g} {v : TangentSpace I p.proj}
   simp only [hC, LinearMap.BilinForm.mem_timeCone, hv, hv.neg, true_and, map_neg, neg_lt_zero,
     not_lt]
   exact h.symm.le_iff_lt
-
-/-- No point of the cover is its own opposite: a time cone is disjoint from the opposite cone. -/
-theorem neg_ne_self (p : TimeOrientationCover g) : -p ≠ p := by
-  obtain ⟨x, C, v, hv, rfl⟩ := p
-  rw [neg_mk _ ⟨-v, hv.neg, (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, ne_eq, mk_eq_mk_iff,
-    ← LinearMap.BilinForm.timeCone_neg]
-  exact (LinearMap.BilinForm.timeCone_ne_timeCone_neg
-    ⟨v, LinearMap.BilinForm.mem_timeCone_self.mpr hv⟩).symm
-
-/-- Two points of the cover over the same base point are equal or opposite. -/
-theorem eq_or_eq_neg_of_proj_eq {p q : TimeOrientationCover g} (h : p.proj = q.proj) :
-    p = q ∨ p = -q := by
-  obtain ⟨x, C, v, hv, rfl⟩ := p
-  obtain ⟨y, C', w, hw, rfl⟩ := q
-  obtain rfl : x = y := h
-  rw [neg_mk _ ⟨-w, hw.neg, (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, mk_eq_mk_iff,
-    mk_eq_mk_iff, ← LinearMap.BilinForm.timeCone_neg]
-  exact (g.isLorentzian x).timeCone_eq_or_eq_neg hv.isCausal hw.isCausal
-
-/-- The fibre of the cover through a point consists of the point and its opposite. -/
-theorem fiber_eq_pair (p : TimeOrientationCover g) : proj ⁻¹' {p.proj} = {p, -p} := by
-  ext q
-  refine ⟨fun hq ↦ eq_or_eq_neg_of_proj_eq hq, ?_⟩
-  rintro (rfl | rfl)
-  exacts [rfl, proj_neg p]
-
-/-- Every fibre of the time-orientation double cover has two points. -/
-theorem ncard_fiber (x : M) : (proj ⁻¹' {x} : Set (TimeOrientationCover g)).ncard = 2 := by
-  obtain ⟨p, rfl⟩ := surjective_proj (g := g) x
-  rw [fiber_eq_pair, ncard_pair (neg_ne_self p).symm]
-
-/-- The fibres of the time-orientation double cover are finite. -/
-theorem finite_fiber (x : M) : Finite (proj ⁻¹' {x} : Set (TimeOrientationCover g)) :=
-  (finite_of_ncard_ne_zero (by rw [ncard_fiber]; exact two_ne_zero)).to_subtype
 
 /-! ### Sheets and the topology -/
 
@@ -369,29 +300,97 @@ theorem continuous_ofTimelike {X : Type*} [TopologicalSpace X] {f : X → M}
   rw [LinearMap.BilinForm.mem_timeCone, LinearMap.BilinForm.isTimelike_iff]
   exact ⟨hz₁, hz₂⟩
 
+/-! ### The deck involution -/
+
+/-- The opposite of the cone of a point of the cover is again a time cone. -/
+private theorem exists_neg_cone_eq (p : TimeOrientationCover g) :
+    ∃ v, (g p.proj).toBilinForm.IsTimelike v ∧ -p.cone = (g p.proj).toBilinForm.timeCone v := by
+  obtain ⟨v, hv, hC⟩ := p.exists_cone_eq
+  exact ⟨-v, hv.neg, by rw [hC, LinearMap.BilinForm.timeCone_neg]⟩
+
 /-- The deck involution of the time-orientation double cover, exchanging the two time cones over
 every point. -/
 def deck : TimeOrientationCover g ≃ₜ TimeOrientationCover g :=
-  have h : Continuous (Neg.neg : TimeOrientationCover g → TimeOrientationCover g) := by
+  have h : Continuous fun p : TimeOrientationCover g ↦
+      (⟨p.proj, -p.cone, p.exists_neg_cone_eq⟩ : TimeOrientationCover g) := by
     refine continuous_of_isOpen_preimage_sheet fun U S hU hS ↦ ?_
-    have hpre : Neg.neg ⁻¹' sheet g U S = sheet g U (-S) := by
-      ext ⟨x, C, hC⟩
-      exact and_congr_right fun _ ↦ Set.mem_neg
-    rw [hpre]
-    exact isOpen_sheet hU (hS.neg_section ℝ)
-  { toEquiv := Equiv.neg _
+    convert isOpen_sheet hU (hS.neg_section ℝ) using 1
+    ext p
+    simp only [mem_preimage, mem_sheet_iff, Set.mem_neg]
+  { toFun p := ⟨p.proj, -p.cone, p.exists_neg_cone_eq⟩
+    invFun p := ⟨p.proj, -p.cone, p.exists_neg_cone_eq⟩
+    left_inv := fun ⟨_, C, _⟩ ↦ mk_eq_mk_iff.mpr (neg_neg C)
+    right_inv := fun ⟨_, C, _⟩ ↦ mk_eq_mk_iff.mpr (neg_neg C)
     continuous_toFun := h
     continuous_invFun := h }
 
-/-- The deck involution sends a point to its opposite. -/
-@[simp]
-theorem deck_apply (p : TimeOrientationCover g) : deck p = -p :=
+/-- The deck involution sends the point `(x, C)` to `(x, -C)`. -/
+theorem deck_mk {x : M} {C : Set (TangentSpace I x)} (hC) (hC') :
+    deck (⟨x, C, hC⟩ : TimeOrientationCover g) = ⟨x, -C, hC'⟩ :=
   (rfl)
+
+/-- The deck involution lies over the base. -/
+@[simp]
+theorem proj_deck (p : TimeOrientationCover g) : (deck p).proj = p.proj :=
+  (rfl)
+
+/-- A vector lies in the cone of `deck p` exactly when its negative lies in the cone of `p`. -/
+@[simp]
+theorem mem_cone_deck_iff {p : TimeOrientationCover g} {v : TangentSpace I p.proj} :
+    v ∈ (deck p).cone ↔ -v ∈ p.cone :=
+  Set.mem_neg
+
+/-- The deck involution sends the point given by `v` to the point given by `-v`. -/
+theorem deck_ofTimelike {x : M} {v : TangentSpace I x} (hv : (g x).toBilinForm.IsTimelike v) :
+    deck (ofTimelike g x v hv) = ofTimelike g x (-v) hv.neg := by
+  rw [ofTimelike_def, ofTimelike_def,
+    deck_mk _ ⟨-v, hv.neg, (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, mk_eq_mk_iff,
+    LinearMap.BilinForm.timeCone_neg]
 
 /-- The deck involution is its own inverse. -/
 @[simp]
 theorem deck_symm : (deck : TimeOrientationCover g ≃ₜ TimeOrientationCover g).symm = deck :=
-  Homeomorph.ext fun _ ↦ rfl
+  (rfl)
+
+/-- Applying the deck involution twice gives back the point. -/
+@[simp]
+theorem deck_deck (p : TimeOrientationCover g) : deck (deck p) = p :=
+  deck.symm_apply_apply p
+
+/-- The deck involution has no fixed points: a time cone is disjoint from the opposite cone. -/
+theorem deck_ne_self (p : TimeOrientationCover g) : deck p ≠ p := by
+  obtain ⟨x, C, v, hv, rfl⟩ := p
+  rw [deck_mk _ ⟨-v, hv.neg, (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, ne_eq, mk_eq_mk_iff,
+    ← LinearMap.BilinForm.timeCone_neg]
+  exact (LinearMap.BilinForm.timeCone_ne_timeCone_neg
+    ⟨v, LinearMap.BilinForm.mem_timeCone_self.mpr hv⟩).symm
+
+/-- Two points of the cover over the same base point are equal or exchanged by the deck
+involution. -/
+theorem eq_or_eq_deck {p q : TimeOrientationCover g} (h : q.proj = p.proj) :
+    q = p ∨ q = deck p := by
+  obtain ⟨x, C, v, hv, rfl⟩ := q
+  obtain ⟨y, C', w, hw, rfl⟩ := p
+  obtain rfl : x = y := h
+  rw [deck_mk _ ⟨-w, hw.neg, (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, mk_eq_mk_iff,
+    mk_eq_mk_iff, ← LinearMap.BilinForm.timeCone_neg]
+  exact (g.isLorentzian x).timeCone_eq_or_eq_neg hv.isCausal hw.isCausal
+
+/-- The fibre of the cover through `p` consists of `p` and `deck p`. -/
+theorem fiber_eq_pair (p : TimeOrientationCover g) : proj ⁻¹' {p.proj} = {p, deck p} := by
+  ext q
+  refine ⟨fun hq ↦ eq_or_eq_deck hq, ?_⟩
+  rintro (rfl | rfl)
+  exacts [rfl, proj_deck p]
+
+/-- Every fibre of the time-orientation double cover has two points. -/
+theorem ncard_fiber (x : M) : (proj ⁻¹' {x} : Set (TimeOrientationCover g)).ncard = 2 := by
+  obtain ⟨p, rfl⟩ := surjective_proj (g := g) x
+  rw [fiber_eq_pair, ncard_pair (deck_ne_self p).symm]
+
+/-- The fibres of the time-orientation double cover are finite. -/
+theorem finite_fiber (x : M) : Finite (proj ⁻¹' {x} : Set (TimeOrientationCover g)) :=
+  (finite_of_ncard_ne_zero (by rw [ncard_fiber]; exact two_ne_zero)).to_subtype
 
 /-! ### The covering projection -/
 
@@ -551,13 +550,14 @@ theorem coverSection_eq_ofTimelike {x : M} {v : TangentSpace I x} (hv : τ.IsFut
     τ.coverSection x = TimeOrientationCover.ofTimelike g x v hv.isTimelike :=
   (TimeOrientationCover.ofTimelike_eq_of_mem_cone (p := τ.coverSection x) hv).symm
 
-/-- The section given by the opposite time orientation is the opposite section. -/
+/-- The deck involution exchanges the sections given by `τ` and by the opposite time orientation. -/
 @[simp]
-theorem coverSection_neg (x : M) : (-τ).coverSection x = -τ.coverSection x := by
+theorem deck_coverSection (x : M) :
+    TimeOrientationCover.deck (τ.coverSection x) = (-τ).coverSection x := by
   obtain ⟨v, hv⟩ := τ.exists_isFutureTimelike x
   have hv' : (-τ).IsFutureTimelike (-v) := by rwa [isFutureTimelike_neg_iff, neg_neg]
   rw [coverSection_eq_ofTimelike _ hv, coverSection_eq_ofTimelike _ hv',
-    TimeOrientationCover.neg_ofTimelike]
+    TimeOrientationCover.deck_ofTimelike]
 
 /-- A time orientation is determined by its section of the cover. -/
 theorem coverSection_injective :
@@ -617,9 +617,26 @@ def equivCoverSection [T2Space M] [ParacompactSpace M] :
 
 /-- The section corresponding to a time orientation is `TimeOrientation.coverSection`. -/
 @[simp]
-theorem coe_equivCoverSection [T2Space M] [ParacompactSpace M] :
+theorem coe_equivCoverSection_apply [T2Space M] [ParacompactSpace M] :
     (equivCoverSection τ : C(M, TimeOrientationCover g)) = τ.coverSection :=
   (rfl)
+
+/-- The time orientation corresponding to a continuous section `s` of the cover has `s` as its
+section. -/
+@[simp]
+theorem coverSection_equivCoverSection_symm [T2Space M] [ParacompactSpace M]
+    (s : {s : C(M, TimeOrientationCover g) // ∀ x, (s x).proj = x}) :
+    (equivCoverSection.symm s).coverSection = s :=
+  congrArg Subtype.val (equivCoverSection.apply_symm_apply s)
+
+/-- The future-directed timelike vectors at `x` of the time orientation corresponding to a
+continuous section `s` of the cover are the vectors of the cone of `s x`. -/
+@[simp]
+theorem isFutureTimelike_equivCoverSection_symm_iff [T2Space M] [ParacompactSpace M]
+    {s : {s : C(M, TimeOrientationCover g) // ∀ x, (s x).proj = x}} {x : M}
+    {v : TangentSpace I x} :
+    (equivCoverSection.symm s).IsFutureTimelike v ↔ v ∈ (s.val x).cone := by
+  rw [← mem_cone_coverSection_iff, coverSection_equivCoverSection_symm]
 
 end TimeOrientation
 
@@ -637,8 +654,8 @@ theorem nonempty_timeOrientation_iff_exists_section :
   obtain ⟨τ, -⟩ := TimeOrientation.exists_coverSection_eq hs hsp
   exact ⟨τ⟩
 
-/-- **A Lorentzian metric on a connected paracompact Hausdorff manifold is time-orientable if and
-only if its time-orientation double cover is not connected.** The manifold may be empty. -/
+/-- **A Lorentzian metric on a preconnected paracompact Hausdorff manifold is time-orientable if
+and only if its time-orientation double cover is not connected.** The manifold may be empty. -/
 theorem nonempty_timeOrientation_iff_not_connectedSpace [PreconnectedSpace M] :
     Nonempty g.TimeOrientation ↔ ¬ ConnectedSpace (TimeOrientationCover g) := by
   rw [nonempty_timeOrientation_iff_exists_section,
