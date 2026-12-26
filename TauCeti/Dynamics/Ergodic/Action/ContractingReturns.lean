@@ -63,14 +63,10 @@ theorem MeasureTheory.Conservative.ae_smul_left_injective_of_tendsto_iterate
       measurableSet_thinPart (isSigmaCompact_iff_sigmaCompactSpace.mpr inferInstance)
     exact hT.ae_mem_imp_frequently_image_mem hm.compl.nullMeasurableSet
   filter_upwards [hret] with x hx hd
-  obtain ⟨U, ⟨hU, h1⟩, hu⟩ :=
-    (isBasis_countableBasis G).nhds_hasBasis.exists_inter_eq_singleton_of_mem_discrete
-      hd (show (1 : G) ∈ (stabilizer G x : Set G) from (stabilizer G x).one_mem)
-  have hxU : x ∈ (thinPart X U)ᶜ := by
-    apply mem_compl_thinPart_iff.mpr
-    intro g hg hfix
-    have hm : g ∈ U ∩ (stabilizer G x : Set G) := ⟨hg, hfix⟩
-    rwa [hu, mem_singleton_iff] at hm
+  have := isDiscrete_iff_discreteTopology.mp hd
+  obtain ⟨W, hW, hxW⟩ := exists_notMem_thinPart_of_discreteTopology_stabilizer (G := G) x
+  obtain ⟨U, hU, h1, hUW⟩ := (isBasis_countableBasis G).mem_nhds_iff.mp hW
+  have hxU : x ∈ (thinPart X U)ᶜ := fun h ↦ hxW (thinPart_mono hUW h)
   apply smul_left_injective_of_stabilizer_eq_bot
   refine (Subgroup.eq_bot_iff_forall _).mpr fun g hg ↦ ?_
   have hnhds := (isOpen_of_mem_countableBasis hU).mem_nhds h1

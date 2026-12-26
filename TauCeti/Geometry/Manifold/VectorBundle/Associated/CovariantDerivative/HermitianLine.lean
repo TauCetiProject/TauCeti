@@ -42,7 +42,7 @@ evaluates its integrals over closed surfaces by the Euler class of `V`:
   (`TauCeti.AssociatedBundle.covariantDerivative`) is metric, so `(V, J, ∇)` is a Hermitian line
   (`TauCeti.AssociatedBundle.isHermitianLine_covariantDerivative`).
 * **Its curvature.** The curvature of `∇` is `ρ_*(F_A)`
-  (`TauCeti.AssociatedBundle.curvatureOperator_covariantDerivative_of_eventuallyEq_mk`), which here
+  (`TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_mk`), which here
   is `R(a, b) = c_L(A)(a, b) J`
   (`TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_eq_smul`). So the real curvature
   form `f` of the Hermitian line, with `R = f J`, is `c_L(A)`
