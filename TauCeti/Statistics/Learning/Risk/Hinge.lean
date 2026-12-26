@@ -35,6 +35,11 @@ gives the results.
 
 ## Main results
 
+* `TauCeti.convexOn_hingeLoss`, `TauCeti.lipschitzWith_one_hingeLoss`: the hinge loss is convex
+  and `1`-Lipschitz.
+* `TauCeti.ofReal_classificationError_signClassifier_le_surrogateRisk_hingeLoss`: for every
+  measurable score `h`, the misclassification risk of `signClassifier h` is at most the hinge risk
+  of `h`.
 * `TauCeti.two_mul_min_le_condSurrogateRisk_hingeLoss`,
   `TauCeti.condSurrogateRisk_hingeLoss_labelSign_bayesClassifier`,
   `TauCeti.one_le_condSurrogateRisk_hingeLoss`: the pointwise facts above.
@@ -77,6 +82,14 @@ theorem hingeLoss_nonneg (u : ℝ) : 0 ≤ hingeLoss u :=
 @[fun_prop]
 theorem continuous_hingeLoss : Continuous hingeLoss :=
   continuous_const.max (continuous_const.add continuous_id)
+
+/-- The hinge loss is convex. -/
+theorem convexOn_hingeLoss : ConvexOn ℝ univ hingeLoss :=
+  (convexOn_const 0 convex_univ).sup ((convexOn_const 1 convex_univ).add (convexOn_id convex_univ))
+
+/-- The hinge loss is `1`-Lipschitz. -/
+theorem lipschitzWith_one_hingeLoss : LipschitzWith 1 hingeLoss :=
+  (LipschitzWith.of_dist_le_mul fun u v ↦ by simp [Real.dist_eq]).const_max 0
 
 /-- The conditional hinge risk `η max(0, 1 - u) + (1 - η) max(0, 1 + u)`. -/
 theorem condSurrogateRisk_hingeLoss (η u : ℝ) :
@@ -135,6 +148,18 @@ theorem one_le_condSurrogateRisk_hingeLoss {η u : ℝ} (hu : 0 ≤ (1 - 2 * η)
   · have hη : η ≤ 1 / 2 := by nlinarith
     rw [max_eq_left (by linarith : 1 - u ≤ 0), max_eq_right (by linarith : (0 : ℝ) ≤ 1 + u)]
     nlinarith
+
+/-- The hinge loss is at least `1` at nonnegative arguments. -/
+theorem one_le_hingeLoss {u : ℝ} (hu : 0 ≤ u) : 1 ≤ hingeLoss u :=
+  le_max_of_le_right (le_add_of_nonneg_right hu)
+
+/-- **Misclassification risk is at most hinge risk.** For every measure `P` on `X × Bool` and
+every measurable score `h`, the misclassification risk of `signClassifier h` is at most the hinge
+risk of `h`. -/
+theorem ofReal_classificationError_signClassifier_le_surrogateRisk_hingeLoss {X : Type*}
+    [MeasurableSpace X] (P : Measure (X × Bool)) {h : X → ℝ} (hh : Measurable h) :
+    ENNReal.ofReal (classificationError P (signClassifier h)) ≤ surrogateRisk P hingeLoss h :=
+  ofReal_classificationError_signClassifier_le_surrogateRisk P (fun _ ↦ one_le_hingeLoss) hh
 
 /-- Pointwise, the integrand of the excess misclassification risk of `signClassifier h` plus
 `2 min(η, 1 - η)` is at most the conditional hinge risk of `h`. -/
