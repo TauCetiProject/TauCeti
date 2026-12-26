@@ -64,23 +64,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 private theorem laplacian_inv_norm_sq_add {ε : ℝ} (hε : 0 < ε) (x : E) :
     Δ (fun y : E ↦ (‖y‖ ^ 2 + ε)⁻¹) x =
       8 * ‖x‖ ^ 2 / (‖x‖ ^ 2 + ε) ^ 3 - 2 * finrank ℝ E / (‖x‖ ^ 2 + ε) ^ 2 := by
-  have hd {t : ℝ} (ht : t + ε ≠ 0) :
-      HasDerivAt (fun t : ℝ ↦ (t + ε)⁻¹) (-((t + ε) ^ 2)⁻¹) t := by
-    simpa [neg_div] using ((hasDerivAt_id t).add_const ε).fun_inv ht
   have hx : ‖x‖ ^ 2 + ε ≠ 0 := by positivity
-  have hd₂ : deriv (deriv fun t : ℝ ↦ (t + ε)⁻¹) (‖x‖ ^ 2) = 2 / (‖x‖ ^ 2 + ε) ^ 3 := by
-    have hev : deriv (fun t : ℝ ↦ (t + ε)⁻¹) =ᶠ[𝓝 (‖x‖ ^ 2)] fun t ↦ -((t + ε) ^ 2)⁻¹ :=
-      ((continuous_id.add continuous_const).continuousAt.eventually_ne hx).mono
-        fun t ht ↦ (hd ht).deriv
-    rw [hev.deriv_eq]
-    have h := (((hasDerivAt_id (‖x‖ ^ 2)).add_const ε).fun_pow 2).fun_inv (pow_ne_zero 2 hx)
-    refine h.neg.deriv.trans ?_
-    simp only [id]
-    field_simp
-    ring
+  have hd (k : ℕ) := congrFun (iter_deriv_inv_linear k (1 : ℝ) ε) (‖x‖ ^ 2)
+  have hd₁ : deriv (fun t : ℝ ↦ (t + ε)⁻¹) (‖x‖ ^ 2) = -(‖x‖ ^ 2 + ε) ^ (-2 : ℤ) := by
+    simpa using hd 1
+  have hd₂ : deriv (deriv fun t : ℝ ↦ (t + ε)⁻¹) (‖x‖ ^ 2) = 2 * (‖x‖ ^ 2 + ε) ^ (-3 : ℤ) := by
+    simpa using hd 2
   have hC : ContDiffAt ℝ 2 (fun t : ℝ ↦ (t + ε)⁻¹) (‖x‖ ^ 2) :=
     (contDiffAt_id.add contDiffAt_const).inv hx
-  rw [hC.laplacian_comp_norm_sq, hd₂, (hd hx).deriv]
+  rw [hC.laplacian_comp_norm_sq, hd₂, hd₁]
   field_simp
   ring
 
