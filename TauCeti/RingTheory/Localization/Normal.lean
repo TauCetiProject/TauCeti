@@ -51,7 +51,7 @@ instance Localization.AtPrime.isIntegrallyClosed {R : Type*} [CommRing R] [IsDom
 /-- **A localization of a normal ring is normal.** If every localization of `R` at a prime is an
 integrally closed domain, then so is every localization at a prime of a localization `S` of `R`:
 it is a localization of `R` at a prime. Stacks, Lemma 10.37.13 (037C). -/
-@[stacks 030B]
+@[stacks 037C]
 theorem IsLocalization.forall_isDomain_and_isIntegrallyClosed {R : Type*} [CommRing R]
     (M : Submonoid R)
     (S : Type*) [CommRing S] [Algebra R S] [IsLocalization M S]
