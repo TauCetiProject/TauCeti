@@ -326,6 +326,14 @@ theorem hamiltonianVectorField_eq_zero_of_eventuallyEq {x : M} {c : ℝ}
   rw [hamiltonianVectorField_def, h.mvfderiv_eq]
   simp [mvfderiv_const]
 
+/-- The Hamiltonian vector field `X_{K z}` of a family `K` of Hamiltonians vanishes at every point
+`(z, x)` off the topological support of the family. -/
+theorem hamiltonianVectorField_eq_zero_of_notMem_tsupport_uncurry (σ : SmoothTwoForm I M)
+    {P : Type*} [TopologicalSpace P] {K : P → M → ℝ} {z : P} {x : M}
+    (h : (z, x) ∉ tsupport (Function.uncurry K)) : σ.hamiltonianVectorField (K z) x = 0 :=
+  hamiltonianVectorField_eq_zero_of_eventuallyEq (c := 0) <|
+    (Continuous.prodMk_right z).continuousAt.eventually (notMem_tsupport_iff_eventuallyEq.1 h)
+
 /-- The Hamiltonian vector field vanishes at every point where the Hamiltonian is not
 differentiable, by the convention `mfderiv = 0` there. -/
 theorem hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt {x : M}

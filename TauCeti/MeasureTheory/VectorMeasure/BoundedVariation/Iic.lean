@@ -254,8 +254,8 @@ theorem stieltjesMeasureIic_sub (hf : LocallyBoundedVariationOn f univ)
 theorem stieltjesMeasureIic_Ioc (hf : LocallyBoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) (hab : a ≤ b) :
     stieltjesMeasureIic f t (Ioc a b) = f (min b t) - f (min a t) := by
-  rw [hf.stieltjesMeasureIic_eq, BoundedVariationOn.stieltjesMeasure_Ioc _ hab,
-    (hf_rc.comp_min_const t).rightLim_eq]
+  rw [hf.stieltjesMeasureIic_eq,
+    BoundedVariationOn.stieltjesMeasure_Ioc_of_isRightContinuous _ (hf_rc.comp_min_const t) hab]
 
 /-- The Stieltjes vector measure of `f` up to `t` gives no mass to the bottom element. -/
 @[simp]
@@ -270,30 +270,14 @@ theorem stieltjesMeasureIic_botSet (hf : LocallyBoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) : stieltjesMeasureIic f t botSet = 0 := by
   rw [botSet_eq_singleton_of_isBot isBot_bot, hf.stieltjesMeasureIic_singleton_bot hf_rc]
 
-/-- For `s ≤ t`, the restriction to `Iic s` of the Stieltjes vector measure of `f` up to `t` is the
-Stieltjes vector measure of `f` up to `s`. -/
-theorem restrict_Iic_stieltjesMeasureIic_of_le (hf : LocallyBoundedVariationOn f univ)
-    (hf_rc : IsRightContinuous f) (hst : s ≤ t) :
-    (stieltjesMeasureIic f t).restrict (Iic s) = stieltjesMeasureIic f s := by
-  rw [← restrict_Iic_stieltjesMeasureIic f s]
-  refine ext_of_Ioc (fun a b hab ↦ ?_) ?_
-  · simp only [restrict_apply _ measurableSet_Iic measurableSet_Ioc, Ioc_inter_Iic]
-    rcases le_total a s with has | hsa
-    · rw [hf.stieltjesMeasureIic_Ioc hf_rc (le_min hab has),
-        hf.stieltjesMeasureIic_Ioc hf_rc (le_min hab has), min_eq_left has,
-        min_eq_left (has.trans hst), min_assoc, min_assoc, min_self, min_eq_left hst]
-    · simp [Ioc_eq_empty_of_le ((min_le_right b s).trans hsa)]
-  · have h_inter : botSet ∩ Iic s = botSet := inter_eq_left.2 fun x hx ↦ hx s
-    simp only [restrict_apply _ measurableSet_Iic measurableSet_botSet, h_inter,
-      hf.stieltjesMeasureIic_botSet hf_rc]
-
 /-- The variation of the Stieltjes vector measure of `f` up to `t` on `(a, b]` is the variation of
 `f` on `[min a t, min b t]`. -/
 theorem variation_stieltjesMeasureIic_Ioc (hf : LocallyBoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) :
     (stieltjesMeasureIic f t).variation (Ioc a b) = eVariationOn f (Icc (min a t) (min b t)) := by
-  rw [hf.stieltjesMeasureIic_eq, BoundedVariationOn.variation_stieltjesMeasure_Ioc,
-    (hf_rc.comp_min_const t).rightLim_eq, eVariationOn.comp_min_Icc]
+  rw [hf.stieltjesMeasureIic_eq,
+    BoundedVariationOn.variation_stieltjesMeasure_Ioc_of_isRightContinuous _
+      (hf_rc.comp_min_const t), eVariationOn.comp_min_Icc]
 
 /-- The variation of the Stieltjes vector measure of `f` up to `t` gives no mass to the bottom
 element. -/
@@ -321,6 +305,22 @@ theorem restrict_Ioc_bot_stieltjesMeasureIic (hf : LocallyBoundedVariationOn f u
     (stieltjesMeasureIic f t).restrict (Ioc ⊥ t) = stieltjesMeasureIic f t :=
   (restrict_eq_self_iff_variation_compl_eq_zero measurableSet_Ioc).2
     (hf.variation_stieltjesMeasureIic_compl_Ioc_bot hf_rc)
+
+/-- For `s ≤ t`, the restriction to `Iic s` of the Stieltjes vector measure of `f` up to `t` is the
+Stieltjes vector measure of `f` up to `s`. -/
+theorem restrict_Iic_stieltjesMeasureIic_of_le (hf : LocallyBoundedVariationOn f univ)
+    (hf_rc : IsRightContinuous f) (hst : s ≤ t) :
+    (stieltjesMeasureIic f t).restrict (Iic s) = stieltjesMeasureIic f s := by
+  have h := (hf.boundedVariationOn_comp_min t).restrict_Ioc_stieltjesMeasure_of_eq_comp_min
+    (hf.boundedVariationOn_comp_min s) (hf_rc.comp_min_const t) (a := ⊥) (b := s) (c := s)
+    fun x ↦ by rw [min_assoc, min_eq_left hst]
+  rw [min_self, ← hf.stieltjesMeasureIic_eq, ← hf.stieltjesMeasureIic_eq,
+    hf.restrict_Ioc_bot_stieltjesMeasureIic hf_rc] at h
+  rw [h, ← hf.restrict_Ioc_bot_stieltjesMeasureIic hf_rc (t := t),
+    restrict_restrict _ measurableSet_Iic measurableSet_Ioc,
+    restrict_restrict _ measurableSet_Ioc measurableSet_Ioc]
+  congr 1
+  grind
 
 /-- The total variation of the Stieltjes vector measure of `f` up to `t` is the variation of `f` on
 `Iic t`. -/

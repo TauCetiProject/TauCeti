@@ -31,8 +31,7 @@ its endpoint values (`IsCadlag.IccExtend`). Two càdlàg functions on a canonica
 domain with continuous truncated subtraction, such as the half-line `ℝ≥0`, can be concatenated at
 a time `s`, following the first one before `s` and the second one restarted at `s`
 (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
-also preserves right continuity (`IsRightContinuous.comp_monotone`), in particular stopping at a
-deterministic horizon does (`IsRightContinuous.comp_min_const`). A right-continuous function is
+also preserves right continuity (`IsRightContinuous.comp_monotone`). A right-continuous function is
 equal to its right limit (`IsRightContinuous.rightLim_eq`), and a function whose increments
 are bounded by those of a right-continuous real function is right-continuous
 (`IsRightContinuous.of_dist_le_sub`). A function that agrees on every
@@ -48,6 +47,9 @@ right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`
 `IsRightContinuous.eventually_eq`), as for counting paths. A function whose squared increments are
 bounded by the products of the increments of two right-continuous real functions is right-continuous
 (`IsRightContinuous.of_sq_dist_le`).
+
+Stopping a right-continuous path at a deterministic horizon preserves right continuity
+(`IsRightContinuous.comp_min_const`).
 
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
@@ -78,11 +80,11 @@ a predecessor: it is then the value of the path there. If `s` has no predecessor
 
 ## Provenance
 
-`IsRightContinuous.comp_min_const` and `IsRightContinuous.rightLim_eq` are adapted from
-brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`IsRightContinuous.rightLim_eq` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
-`BrownianMotion/FiniteVariation/StieltjesIntegral.lean` by Rémy Degenne, declarations
-`IsRightContinuous.comp_min` and `IsRightContinuous.rightLim_eq`.
+`BrownianMotion/FiniteVariation/StieltjesIntegral.lean` by Rémy Degenne, declaration
+`IsRightContinuous.rightLim_eq`.
 -/
 
 public section
@@ -232,13 +234,6 @@ theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [Topolog
   exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
 
-/-- Stopping a right-continuous function at a deterministic horizon preserves right continuity. -/
-theorem IsRightContinuous.comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
-    [OrderClosedTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsRightContinuous f) (u : X) :
-    IsRightContinuous (fun t ↦ f (min t u)) :=
-  hf.comp_monotone (monotone_id.min monotone_const)
-    (continuous_id.min continuous_const).isRightContinuous
-
 /-- A right-continuous function is equal to its right limit. -/
 theorem IsRightContinuous.rightLim_eq {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [OrderTopology X] [TopologicalSpace Y] [T2Space Y] {f : X → Y} (hf : IsRightContinuous f) :
@@ -259,6 +254,13 @@ theorem IsRightContinuous.of_sq_dist_le {ι E : Type*} [Preorder ι] [Topologica
   filter_upwards [self_mem_nhdsWithin] with x hx
   rw [dist_comm]
   exact hg a x (le_of_lt hx)
+
+/-- Stopping a right-continuous path at a deterministic horizon preserves right continuity. -/
+theorem IsRightContinuous.comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderClosedTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsRightContinuous f) (u : X) :
+    IsRightContinuous fun t ↦ f (min t u) :=
+  hf.comp_monotone (monotone_id.min monotone_const)
+    (continuous_id.min continuous_const).isRightContinuous
 
 /-- A function whose increments are bounded by those of a right-continuous real function `g`, in the
 sense that `dist (f x) (f y) ≤ g y - g x` for `x ≤ y`, is right-continuous. -/
