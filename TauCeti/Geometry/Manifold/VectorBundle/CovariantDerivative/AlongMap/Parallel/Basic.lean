@@ -37,10 +37,8 @@ section along the curve.
   space.
 * `CovariantDerivative.IsParallelAlong.congr`: being parallel on `[a, b]` depends only on the values
   of the section on `[a, b]`.
-* `CovariantDerivative.exists_contMDiff_alongMap_eq_zero`: existence of parallel sections along a
-  curve inside a chart.
-* `CovariantDerivative.exists_isParallelAlong`: the same existence result, stated with
-  `CovariantDerivative.IsParallelAlong`.
+* `CovariantDerivative.exists_isParallelAlong`: existence of parallel sections along a curve inside
+  a chart.
 
 ## References
 
@@ -234,13 +232,11 @@ variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
 /-- **Existence of parallel sections along a curve in a chart.** Let `∇` be a continuous connection
 and `γ : ℝ → M` a `C¹` curve that stays in the base sets of the preferred trivializations of `V`
 and of the tangent bundle at a point `p`. Every vector of the fibre over `γ t₀` is the value at `t₀`
-of a `C¹` section along `γ` whose covariant derivative vanishes at all times. -/
-theorem exists_contMDiff_alongMap_eq_zero [ContMDiffCovariantDerivative cov 0]
+of a section along `γ` that is parallel on every interval `[a, b]`. -/
+theorem exists_isParallelAlong [ContMDiffCovariantDerivative cov 0]
     (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (hp : ∀ t, γ t ∈ (trivializationAt F V p).baseSet)
     (hpT : ∀ t, γ t ∈ (trivializationAt E (TangentSpace I) p).baseSet) (t₀ : ℝ) (v : V (γ t₀)) :
-    ∃ W : ∀ t, V (γ t), W t₀ = v ∧
-      ContMDiff 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, F)) 1 (fun t ↦ TotalSpace.mk' F (γ t) (W t)) ∧
-      ∀ t, cov.alongMap 𝓘(ℝ, ℝ) γ W t = 0 := by
+    ∃ W : ∀ t, V (γ t), W t₀ = v ∧ ∀ a b, cov.IsParallelAlong γ W a b := by
   set e := trivializationAt F V p
   set Γ := bundleChristoffelMap (e := e) (Module.finBasis ℝ F)
     (trivializationAt E (TangentSpace I) p) (cov.isCovariantDerivativeOn (s := e.baseSet))
@@ -271,23 +267,12 @@ theorem exists_contMDiff_alongMap_eq_zero [ContMDiffCovariantDerivative cov 0]
   have hWC : ContMDiff 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, F)) 1 (fun t ↦ TotalSpace.mk' F (γ t) (W t)) :=
     fun t ↦ contMDiffWithinAt_univ.1 <| (contMDiffWithinAt_sectionCoord_iff γ W
       (hγ t).contMDiffWithinAt (hp t)).1 (hWw ▸ hwC.contMDiff t).contMDiffWithinAt
-  refine ⟨W, ?_, hWC, fun t ↦ ?_⟩
+  refine ⟨W, ?_, fun _ _ ↦ ⟨hWC.contMDiffOn, fun t _ ↦ ?_⟩⟩
   · simp only [W, w, sub_self, TauCeti.dysonSeriesLeft_zero, one_apply_eq_self]
     exact e.symmL_continuousLinearMapAt (hp t₀) v
   · rw [alongMap_eq_zero_iff_deriv_sectionCoord ((hWC t).mdifferentiableAt one_ne_zero) (hp t)
       (hpT t), hWw, (hw t).deriv]
     simp [A, Γ, e]
-
-/-- **Existence of parallel sections along a curve in a chart**, as `IsParallelAlong`. Let `∇` be a
-continuous connection and `γ : ℝ → M` a `C¹` curve that stays in the base sets of the preferred
-trivializations of `V` and of the tangent bundle at a point `p`. Every vector of the fibre over
-`γ t₀` is the value at `t₀` of a section along `γ` that is parallel on every interval `[a, b]`. -/
-theorem exists_isParallelAlong [ContMDiffCovariantDerivative cov 0]
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (hp : ∀ t, γ t ∈ (trivializationAt F V p).baseSet)
-    (hpT : ∀ t, γ t ∈ (trivializationAt E (TangentSpace I) p).baseSet) (t₀ : ℝ) (v : V (γ t₀)) :
-    ∃ W : ∀ t, V (γ t), W t₀ = v ∧ ∀ a b, cov.IsParallelAlong γ W a b := by
-  obtain ⟨W, hW0, hWC, hWp⟩ := exists_contMDiff_alongMap_eq_zero (cov := cov) hγ hp hpT t₀ v
-  exact ⟨W, hW0, fun _ _ ↦ ⟨hWC.contMDiffOn, fun t _ ↦ hWp t⟩⟩
 
 end Existence
 
