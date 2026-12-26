@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Fredholm.Calkin
 public import TauCeti.Analysis.Fredholm.HilbertBasis
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Shift
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
+import TauCeti.Algebra.Star.Subalgebra
 import TauCeti.Analysis.CStarAlgebra.Quotient
 import TauCeti.Analysis.Normed.Operator.Compact.Ideal
 
@@ -192,14 +193,9 @@ def symbol : toeplitzAlgebra b →⋆ₐ[ℂ] C(Circle, ℂ) :=
 
 private theorem calkinHom_symbol (a : toeplitzAlgebra b) :
     calkinHom b (symbol b a) = CalkinAlgebra.mk ℂ H a := by
-  have h (y : (calkinHom b).range) :
-      calkinHom b ((StarAlgEquiv.ofInjective _ (calkinHom_injective b)).symm y) = y := by
-    conv_rhs => rw [← (StarAlgEquiv.ofInjective _ (calkinHom_injective b)).apply_symm_apply y]
-    rw [StarAlgEquiv.ofInjective_apply]
-    -- `rangeRestrict` is by definition a `codRestrict`; Mathlib has no lemma for its coercion.
-    exact (StarAlgHom.coe_codRestrict (calkinHom b) _ _ _).symm
-  rw [symbol, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply, h, StarAlgHom.coe_codRestrict,
-    StarAlgHom.comp_apply, StarSubalgebra.subtype_apply, CalkinAlgebra.coe_mkStarAlgHom]
+  rw [symbol, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply,
+    StarAlgHom.apply_ofInjective_symm, StarAlgHom.coe_codRestrict, StarAlgHom.comp_apply,
+    StarSubalgebra.subtype_apply, CalkinAlgebra.coe_mkStarAlgHom]
 
 /-- **The symbol map in terms of the Calkin algebra.** The symbol `f` of `a` satisfies `f(s) = a`
 modulo compact operators, where `s` is the class of the unilateral shift in the Calkin algebra, a
