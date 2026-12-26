@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Rat
+public import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Rational algebras
@@ -74,6 +75,6 @@ See note [reducible non-instances]. -/
 noncomputable abbrev invertibleTwoOfAlgebraRat (k : Type*) [Ring k] [Algebra ℚ k] :
     Invertible (2 : k) :=
   letI : Invertible (2 : ℚ) := invertibleOfNonzero (OfNat.ofNat_ne_zero 2)
-  (Invertible.map (algebraMap ℚ k) 2).copy 2 (map_ofNat _ 2).symm
+  invertibleTwoOfRingHom (algebraMap ℚ k)
 
 end TauCeti

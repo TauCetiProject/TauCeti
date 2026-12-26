@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.MonotoneSet
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.CTransform.Rockafellar
+import TauCeti.Analysis.Convex.CyclicallyMonotone
 import TauCeti.Analysis.Convex.Subdifferential.Strong.ConvexMinimizer
 import TauCeti.Analysis.InnerProductSpace.Minty
 
@@ -30,17 +31,25 @@ conjugate (`TauCeti.IsCyclicallyMonotone.exists_fenchelConjugate_subset_subdiffe
 is again cyclically monotone; conversely the subdifferential graph of a proper closed convex
 function is maximal even among monotone sets.
 
+On a real inner product space of dimension at most one, such as `ℝ`, monotone sets are cyclically
+monotone, so the maximal monotone sets are exactly these subdifferential graphs. In the plane this
+fails: the graph of the rotation by a right angle is maximal monotone and is the graph of no
+subdifferential.
+
 ## Main results
 
 * `TauCeti.maximal_isMonotoneSet_subdifferential`: **Rockafellar's maximal monotonicity
   theorem**.
 * `TauCeti.maximal_isCyclicallyMonotone_iff`: **Rockafellar's cyclic monotonicity theorem**.
+* `TauCeti.maximal_isMonotoneSet_iff_exists_subdifferential_of_rank_le_one`: in dimension at most
+  one, the maximal monotone sets are the graphs of the subdifferentials of proper lower
+  semicontinuous convex functions.
 
 ## References
 
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017, Theorem 20.25, p. 354, Theorem
-  22.18, p. 389, and Proposition 22.14, p. 388.
+  22.18, p. 389, Proposition 22.14, p. 388, and Corollary 22.23, p. 391.
 * J. M. Borwein and J. D. Vanderwerff, *Convex Functions: Constructions, Characterizations and
   Counterexamples*, Cambridge University Press, 2010, Theorem 6.1.5, p. 278.
 * R. T. Rockafellar, On the maximal monotonicity of subdifferential mappings, *Pacific J. Math.*
@@ -114,5 +123,22 @@ theorem maximal_isCyclicallyMonotone_iff (Γ : Set (H × H)) :
     obtain ⟨g, hg⟩ := hΓ'.exists_fenchelConjugate_subset_subdifferential
     exact hg.trans ((maximal_isMonotoneSet_subdifferential hf hbot hdom hlsc).eq_of_subset
       (isMonotoneSet_subdifferential _ _) (hsub.trans hg)).ge
+
+omit [CompleteSpace H] in
+/-- **Maximal monotone sets on a line are subdifferentials.** On a real inner product space of
+dimension at most one, a set `Γ ⊆ H × H` is maximal monotone for the inner product exactly when it
+is the graph of the subdifferential of a proper lower semicontinuous function with convex real
+epigraph. For `H = ℝ` the hypothesis is `(Module.rank_self ℝ).le`. -/
+theorem maximal_isMonotoneSet_iff_exists_subdifferential_of_rank_le_one
+    (hH : Module.rank ℝ H ≤ 1) (Γ : Set (H × H)) :
+    Maximal (IsMonotoneSet (innerₗ H)) Γ ↔
+      ∃ f : H → EReal, Convex ℝ {p : H × ℝ | f p.1 ≤ p.2} ∧ (∀ x, f x ≠ ⊥) ∧
+        (∃ x, f x ≠ ⊤) ∧ LowerSemicontinuous f ∧
+        Γ = {p : H × H | p.2 ∈ subdifferential (innerₗ H) f p.1} := by
+  have : FiniteDimensional ℝ H :=
+    Module.rank_lt_aleph0_iff.1 (hH.trans_lt Cardinal.one_lt_aleph0)
+  have : CompleteSpace H := FiniteDimensional.completeSpace ℝ H
+  rw [← maximal_isCyclicallyMonotone_pairingCost_iff_maximal_isMonotoneSet
+    ((innerₗ H).rank_le_domain.trans hH), maximal_isCyclicallyMonotone_iff]
 
 end TauCeti

@@ -10,7 +10,8 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
-import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Edge
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Component
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 
 /-!
 # CoCartesian edges and coCartesian fibrations
@@ -312,11 +313,9 @@ lemma exists_isCoCartesian {p : X ⟶ S} {s t : S _⦋0⦌} {e : Edge s t}
   have h₁ : (T.functor ≫ (fiber p t).ι).app _ x = (T.functor.app _ x).val := by
     rw [NatTrans.comp_app_apply, Subfunctor.ι_app, TypeCat.ofHom_apply]
   let g : Edge x.val (T.functor.app _ x).val :=
-    (Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x).ofEq h₀ h₁
+    (H.component x).ofEq h₀ h₁
   have hg : g.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ T.homotopy) :=
-    (Edge.ofEq_edge _ h₀ h₁).trans (by
-      rw [H.ofSimplicialObjectHomotopy_edge_eq, ← yonedaEquiv_lift_const_id, ← yonedaEquiv_comp,
-        Homotopy.mk'_h])
+    (Edge.ofEq_edge _ h₀ h₁).trans (by rw [H.component_edge, Homotopy.mk'_h])
   refine ⟨g, (T.isCoCartesian x).of_edge_eq hg.symm, ?_, hg⟩
   rw [Edge.map_edge, hg, ← yonedaEquiv_comp, Category.assoc, T.homotopy_comp,
     lift_snd_assoc, Category.id_comp, Equiv.apply_symm_apply]
@@ -354,12 +353,11 @@ noncomputable def ofIsIso (p : X ⟶ S) [IsIso p] {s t : S _⦋0⦌} (e : Edge s
   ι₀_homotopy := by
     rw [← cancel_mono p]
     simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
-    rw [ι₀_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_zero, fiber.ι_comp]
+    rw [e.ι₀_snd_yonedaEquiv_symm_edge, fiber.ι_comp]
   ι₁_homotopy := by
     rw [← cancel_mono p]
     simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
-    rw [ι₁_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_one, fiber.ι_comp,
-      comp_const]
+    rw [e.ι₁_snd_yonedaEquiv_symm_edge, fiber.ι_comp, comp_const]
   homotopy_comp := by simp
   isCoCartesian _ := Edge.isCoCartesian_of_isIso _ _
 

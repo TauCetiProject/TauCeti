@@ -15,6 +15,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod
+import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Data.Finsupp.Choose
 
@@ -31,6 +32,9 @@ from the finitely supported form `Finsupp.prod_choose_eq_zero_iff` and
 family, Pascal's rule reads
 `Σ_{β ≤ α + eᵢ} (α + eᵢ choose β) T β = Σ_{β ≤ α} (α choose β) (T (β + eᵢ) + T β)`
 (`TauCeti.sum_Iic_add_single_multiIndexChoose`), the inductive step of multi-index Leibniz rules.
+The binomial theorem is
+`∏ᵢ (aᵢ + bᵢ) ^ αᵢ = Σ_{β ≤ α} (α choose β) (∏ᵢ aᵢ ^ βᵢ) (∏ᵢ bᵢ ^ (αᵢ - βᵢ))`
+(`TauCeti.sum_Iic_multiIndexChoose_mul_prod_pow`).
 
 The multi-indices of order `|α| = Σᵢ αᵢ ≤ r` form the finite set `TauCeti.multiIndicesLE ι r`
 (`TauCeti.mem_multiIndicesLE`); for `r = 0` it is `{0}` (`TauCeti.multiIndicesLE_zero`). For
@@ -151,6 +155,20 @@ theorem sum_Iic_add_single_multiIndexChoose {E : Type*} [AddCommMonoid E] (α : 
   refine (Finset.sum_subset (fun β (hβ : β ∈ Iic α) ↦ mem_Iic.2 ((mem_Iic.1 hβ).trans le_self_add))
     fun β _ hβ ↦ ?_).symm
   rw [multiIndexChoose_eq_zero_of_not_le (mt mem_Iic.2 hβ), zero_smul]
+
+/-- **The multi-index binomial theorem.** For `a b : ι → R` in a commutative semiring,
+`Σ_{β ≤ α} (α choose β) (∏ᵢ aᵢ ^ βᵢ) (∏ᵢ bᵢ ^ (αᵢ - βᵢ)) = ∏ᵢ (aᵢ + bᵢ) ^ αᵢ`. -/
+theorem sum_Iic_multiIndexChoose_mul_prod_pow {R : Type*} [CommSemiring R] (α : ι → ℕ)
+    (a b : ι → R) :
+    ∑ β ∈ Iic α, (multiIndexChoose α β : R) * ((∏ i, a i ^ β i) * ∏ i, b i ^ (α i - β i)) =
+      ∏ i, (a i + b i) ^ α i := by
+  have hset : Iic α = Fintype.piFinset fun i ↦ range (α i + 1) := by
+    ext β
+    simp [Pi.le_def]
+  simp only [add_pow]
+  rw [prod_univ_sum, hset]
+  refine sum_congr rfl fun β _ ↦ ?_
+  rw [multiIndexChoose_def, Nat.cast_prod, mul_comm, prod_mul_distrib, prod_mul_distrib]
 
 /-! ### Multi-indices of bounded order -/
 

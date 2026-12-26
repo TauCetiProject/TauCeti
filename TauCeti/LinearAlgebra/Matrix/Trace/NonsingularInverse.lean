@@ -16,9 +16,13 @@ For an invertible matrix `G` and any square matrix `P`, the trace of `G⁻¹ (P�
 `2 trace P`. This is the algebra that turns Jacobi's formula into the derivative of a Gram
 determinant: if a Gram matrix varies as `dG = Pᵀ G + G P`, then `d (det G) = 2 det G trace P`.
 
+The trace `tr (Q X)` is unchanged when `X` is conjugated by an invertible matrix commuting with
+`Q` (`Matrix.trace_mul_conj`).
+
 ## Main results
 
 * `Matrix.trace_nonsing_inv_mul_transpose_mul_add_mul`: `trace (G⁻¹ (Pᵀ G + G P)) = 2 trace P`.
+* `Matrix.trace_mul_conj`: `tr (Q (U X U⁻¹)) = tr (Q X)` for an invertible `U` commuting with `Q`.
 * `LinearMap.trace_ringInverse_mul_eq_matrix_trace`: the matrix formula for `trace (A⁻¹ B)`.
 -/
 
@@ -34,6 +38,13 @@ theorem trace_nonsing_inv_mul_transpose_mul_add_mul {G : Matrix n n R} (hG : IsU
   rw [Matrix.mul_add, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hG,
     Matrix.one_mul, Matrix.trace_add, Matrix.trace_conj' ((Matrix.isUnit_iff_isUnit_det G).mpr hG),
     Matrix.trace_transpose, two_mul]
+
+/-- The trace `tr (Q X)` is invariant under conjugation of `X` by an invertible matrix commuting
+with `Q`. -/
+theorem trace_mul_conj {Q U : Matrix n n R} (hU : IsUnit U) (hQU : Commute Q U)
+    (X : Matrix n n R) : (Q * (U * X * U⁻¹)).trace = (Q * X).trace := by
+  rw [← trace_conj hU (Q * X)]
+  simp only [← Matrix.mul_assoc, hQU.eq]
 
 end Matrix
 
