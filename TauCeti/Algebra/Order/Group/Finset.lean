@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
+public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
 public import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Algebra.Order.Group.Abs
 
 /-!
-# Addition distributes over finite suprema and infima
+# Addition and finite suprema and infima
 
 In `WithBot α`, for a linearly ordered `α` with monotone addition, adding an element `a` is a
 monotone map sending `⊥` to `⊥`, so it commutes with `Finset.sup`, the supremum of the empty family
@@ -22,12 +25,20 @@ ordered additive monoid and for nonempty finite sets, and Mathlib's `Finset.sup'
 versions `Finset.inf'_mul`, `Finset.inf'_add`, `Finset.mul_inf'` and `Finset.add_inf'` are proved
 here, for any linear order in which multiplication (addition) on that side is monotone.
 
+The infimum of a function over a larger finite set is close to the infimum over a smaller one if
+each value on the larger set is almost bounded below by a value on the smaller set. For a sequence,
+this bounds the variation of its running minimum by that of the sequence.
+
 ## Main results
 
 * `WithBot.finset_sup_add`: `s.sup f + a = s.sup fun i ↦ f i + a`.
 * `WithBot.add_finset_sup`: `a + s.sup f = s.sup fun i ↦ a + f i`.
 * `Finset.inf'_add`: `s.inf' hs f + a = s.inf' hs fun i ↦ f i + a`.
 * `Finset.add_inf'`: `a + s.inf' hs f = s.inf' hs fun i ↦ a + f i`.
+* `Finset.abs_inf'_sub_inf'_le`: `|t.inf' _ f - s.inf' _ f| ≤ c` for `s ⊆ t`, if for every `i ∈ t`
+  there is `j ∈ s` with `f j ≤ f i + c`.
+* `Finset.abs_sub_inf'_range_sub_le`: the height of a sequence above its running minimum moves by at
+  most twice as much as the sequence.
 -/
 
 public section
@@ -51,6 +62,34 @@ left addition is monotone. -/]
 theorem mul_inf' [MulLeftMono M] (s : Finset ι) (f : ι → M) (a : M) (hs : s.Nonempty) :
     a * s.inf' hs f = s.inf' hs fun i ↦ a * f i :=
   apply_inf'_eq_inf'_comp hs (a * ·) fun _ _ ↦ mul_min a _ _
+
+/-- Let `s ⊆ t` be finite sets, `s` nonempty. If every value of `f` on `t` is at least some value
+of `f` on `s` minus `c`, then the infima of `f` over `s` and `t` differ by at most `c`. -/
+theorem abs_inf'_sub_inf'_le {α : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
+    {s t : Finset ι} (hs : s.Nonempty) (hst : s ⊆ t) {f : ι → α} {c : α}
+    (h : ∀ i ∈ t, ∃ j ∈ s, f j ≤ f i + c) :
+    |t.inf' (hs.mono hst) f - s.inf' hs f| ≤ c := by
+  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (inf'_mono f hst hs)), sub_le_comm]
+  refine le_inf' _ _ fun i hi ↦ ?_
+  obtain ⟨j, hj, hji⟩ := h i hi
+  exact sub_le_iff_le_add.2 ((inf'_le f hj).trans hji)
+
+/-- If a sequence `f` stays within `c` of `f i` from time `i` to time `j`, then its height above its
+running minimum, `f k - min (f 0) … (f k)`, differs by at most `2 c` at the times `i` and `j`. -/
+theorem abs_sub_inf'_range_sub_le {α : Type*} [AddCommGroup α] [LinearOrder α]
+    [IsOrderedAddMonoid α] {f : ℕ → α} {i j : ℕ} (hij : i ≤ j) {c : α}
+    (h : ∀ l, i ≤ l → l ≤ j → |f l - f i| ≤ c) :
+    |(f j - (range (j + 1)).inf' nonempty_range_add_one f) -
+      (f i - (range (i + 1)).inf' nonempty_range_add_one f)| ≤ 2 • c := by
+  have hinf := abs_inf'_sub_inf'_le (nonempty_range_add_one (n := i))
+    (range_subset_range.2 (Nat.add_le_add_right hij 1)) (f := f) (c := c) fun l hl ↦ by
+      rcases le_total l i with hli | hil
+      · exact ⟨l, mem_range_succ_iff.2 hli,
+          le_add_of_nonneg_right ((abs_nonneg _).trans (h i le_rfl hij))⟩
+      · exact ⟨i, self_mem_range_succ i, sub_le_iff_le_add.1
+          (sub_le_of_abs_sub_le_left (h l hil (mem_range_succ_iff.1 hl)))⟩
+  rw [sub_sub_sub_comm, two_nsmul]
+  exact (abs_sub _ _).trans (add_le_add (h j hij le_rfl) hinf)
 
 end Finset
 

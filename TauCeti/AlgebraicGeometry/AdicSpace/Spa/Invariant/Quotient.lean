@@ -113,13 +113,10 @@ map from a Tate ring whose image contains every invariant, and a morphism of Hub
 `φ : (R, R⁺) → (A, A⁺)` with underlying map `algebraMap R A` and `R⁺ ⊇ A⁺ ∩ R`. -/
 theorem isOpenQuotientMap_spaComap_of_isInvariant {φ : Hom S T}
     (hφ : φ.toRingHom = algebraMap R A) (hι : IsInducing (algebraMap R A))
-    (hS : T.plus.comap (algebraMap R A) ≤ S.plus) : IsOpenQuotientMap φ.spaComap := by
-  have h : φ.spaComap =
-      orbitRelQuotientHomeomorphOfIsInvariant (G := G) hφ hι hS ∘ Quotient.mk _ :=
-    funext fun x ↦ (orbitRelQuotientHomeomorphOfIsInvariant_mk hφ hι hS x).symm
-  rw [h]
-  exact (orbitRelQuotientHomeomorphOfIsInvariant hφ hι hS).isOpenQuotientMap.comp
-    MulAction.isOpenQuotientMap_quotientMk
+    (hS : T.plus.comap (algebraMap R A) ≤ S.plus) : IsOpenQuotientMap φ.spaComap :=
+  (isQuotientMap_spaComap_of_isInvariant (G := G) hφ hι hS
+      fun g _ ha ↦ IsInvariantSubring.smul_mem g ha).isOpenQuotientMap_of_fibers_eq_orbits
+    (G := G) fun _ _ ↦ spaComap_eq_spaComap_iff_mem_orbit_of_isInvariant hφ
 
 end TauCeti.Huber.Pair.Hom
 

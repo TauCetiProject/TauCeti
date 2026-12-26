@@ -84,6 +84,8 @@ pseudouniformiser.
   particular after inverting an element of `m`, is the classical setup.
 * `TauCeti.Almost.BasicSetup.isAlmostZero_baseChange_iff`: a `W`-module is almost zero for
   `(W, mW)` iff it is killed by the image of `m`.
+* `TauCeti.Almost.BasicSetup.isAlmostIso_baseChange_iff`: a map of `W`-modules is an almost
+  isomorphism for `(W, mW)` iff it is one of `V`-modules for `(V, m)`.
 * `TauCeti.Almost.BasicSetup.IsAlmostZero.subsingleton_tensorProduct` and
   `TauCeti.Almost.BasicSetup.IsAlmostIso.bijective_lTensor`: base-changing along an algebra `W`
   with `mW = W` kills almost zero modules and turns almost isomorphisms into bijections.
@@ -660,6 +662,19 @@ theorem isAlmostZero_baseChange_iff {X : Type*} [AddCommGroup X] [Module W X] :
     (S.baseChange W).IsAlmostZero X ↔ ∀ ε ∈ S.ideal, ∀ x : X, algebraMap V W ε • x = 0 := by
   rw [isAlmostZero_iff_le_annihilator, baseChange_ideal, Ideal.map_le_iff_le_comap]
   simp [IsMemLE.le_iff_mem_imp_mem, Module.mem_annihilator]
+
+variable {S W} in
+/-- A linear map of modules over a `V`-algebra `W` is an almost isomorphism for the setup `(W, mW)`
+iff it is an almost isomorphism of `V`-modules. -/
+theorem isAlmostIso_baseChange_iff {X Y : Type*} [AddCommGroup X] [Module W X] [Module V X]
+    [IsScalarTower V W X] [AddCommGroup Y] [Module W Y] [Module V Y] [IsScalarTower V W Y]
+    {f : X →ₗ[W] Y} : (S.baseChange W).IsAlmostIso f ↔ S.IsAlmostIso (f.restrictScalars V) := by
+  rw [isAlmostIso_iff, isAlmostIso_iff, LinearMap.ker_restrictScalars,
+    LinearMap.range_restrictScalars,
+    (((LinearMap.ker f).restrictScalarsEquiv V W X).restrictScalars V).isAlmostZero_iff S,
+    (Submodule.Quotient.restrictScalarsEquiv V (LinearMap.range f)).isAlmostZero_iff S,
+    isAlmostZero_baseChange_iff, isAlmostZero_baseChange_iff]
+  simp only [algebraMap_smul, isAlmostZero_iff]
 
 /-- Base change preserves the classical setup. -/
 @[simp]
