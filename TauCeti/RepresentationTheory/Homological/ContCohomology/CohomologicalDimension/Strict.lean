@@ -125,19 +125,17 @@ private theorem nsmul_right_injective_of_shortExact {K M I Q : Type u}
   have hinj₁ := S₁.coeffMap_proj_injective (n := j + 1)
   have hinj₂ := S₂.coeffMap_incl_injective (n := j)
   -- multiplication by `p` on `M`, as the composite `M → I → M`
-  have hfac : p • 𝟙 (ofDiscreteModule ℤ G M) =
+  have hfac : ofDiscreteModuleMap (nsmulAddMonoidHom p : M →+ M).toIntLinearMap
+        (fun g m ↦ smul_comm p g m) =
       ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant ≫
         ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant := by
-    -- Both sides send `m` to `p • m`: the left-hand side by definition, since Mathlib's `TopRep`
-    -- states no lemma for `(p • f).hom` (the `ℕ`-action on morphisms is transported from
-    -- `ContIntertwiningMap`), and the right-hand side by `hS`.
     ext m
     exact (hS m).symm
-  -- `Hⁱ(G, -)` is additive, so it sends `p • 𝟙` to `p • 𝟙`
-  have hmap : (continuousCohomologyFunctor _ _ (j + 1)).map (p • 𝟙 (ofDiscreteModule ℤ G M)) =
-    p • 𝟙 _ :=
-    (continuousCohomologyFunctor ℤ G (j + 1)).map_nsmul.trans
-      (congrArg (p • ·) ((continuousCohomologyFunctor ℤ G (j + 1)).map_id _))
+  have hmap : (continuousCohomologyFunctor ℤ G (j + 1)).map
+      (ofDiscreteModuleMap (nsmulAddMonoidHom p : M →+ M).toIntLinearMap
+        (fun g m ↦ smul_comm p g m)) =
+      p • 𝟙 (continuousCohomology (j + 1) (ofDiscreteModule ℤ G M)) :=
+    ContinuousCohomology.coeffMap_nsmulAddMonoidHom (G := G) p (j + 1)
   rw [hfac, CategoryTheory.Functor.map_comp] at hmap
   have hcomp (x : continuousCohomology (j + 1) (ofDiscreteModule ℤ G M)) :
       p • x = (continuousCohomologyFunctor _ _ (j + 1)).map
