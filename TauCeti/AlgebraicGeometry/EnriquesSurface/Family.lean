@@ -57,8 +57,14 @@ over `S` is the groupoid of families of Enriques surfaces over `S` and their iso
 * `TauCeti.AlgebraicGeometry.IsEnriquesFamily.of_isPullback`: base change of families.
 * `TauCeti.AlgebraicGeometry.IsEnriquesFamily.descendsAlong`: descent of families along
   surjective flat quasi-compact morphisms.
+* `TauCeti.AlgebraicGeometry.isEnriquesFamily_iff_isEnriques`: over the spectrum of a field, the
+  families are the Enriques surfaces.
+* `TauCeti.AlgebraicGeometry.isEnriquesFamily_pullback_snd_iff`: the constant family `X ×_k T ⟶ T`
+  over a nonempty `T` is a family exactly when `X` is an Enriques surface.
 * `TauCeti.AlgebraicGeometry.EnriquesFamily`: the category of families and cartesian squares,
   fibred in groupoids over schemes.
+* `TauCeti.AlgebraicGeometry.IsEnriques.constantFamily`: the constant family with fibre a given
+  Enriques surface, as an object of `EnriquesFamily`.
 
 ## References
 
@@ -258,6 +264,48 @@ theorem isEnriques_of_isEnriquesFamily_pullback_snd {k : Type u} [Field k] {X T 
   rw [hr, Category.comp_id] at H'
   exact isEnriques_of_isPullback H' (IsEnriquesFamily.isEnriques_of_isPullback H)
 
+/-- **An Enriques surface is a family over its base field.** The structure morphism of an Enriques
+surface over `k` is a family of Enriques surfaces over `Spec k`: each of its geometric fibres is a
+base change of the surface along a field extension of `k`. -/
+theorem IsEnriques.isEnriquesFamily {k : Type u} [Field k] {X : Scheme.{u}}
+    [X.Over (Spec (.of k))] (h : IsEnriques k X) : IsEnriquesFamily (X ↘ Spec (.of k)) where
+  flat :=
+    have := h.smoothOfRelativeDimension
+    have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
+    inferInstance
+  isProper := h.isProper
+  locallyOfFinitePresentation :=
+    have := h.smoothOfRelativeDimension
+    have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
+    inferInstance
+  isEnriques_pullback_of_isAlgClosed Ω _ _ s := by
+    -- The geometric point `s` is a field extension `Ω / k`.
+    obtain ⟨φ, rfl⟩ := Spec.map_surjective s
+    let : Algebra k Ω := φ.hom.toAlgebra
+    exact h.of_isPullback (.of_hasPullback _ _)
+
+/-- **Families over a field.** The structure morphism of a scheme over a field `k` is a family of
+Enriques surfaces exactly when the scheme is an Enriques surface over `k`. -/
+theorem isEnriquesFamily_iff_isEnriques {k : Type u} [Field k] {X : Scheme.{u}}
+    [X.Over (Spec (.of k))] : IsEnriquesFamily (X ↘ Spec (.of k)) ↔ IsEnriques k X :=
+  ⟨fun _ ↦ IsEnriquesFamily.isEnriques_of_isPullback (.id_horiz _), fun h ↦ h.isEnriquesFamily⟩
+
+/-- **Constant families.** If `X` is an Enriques surface over `k`, then the constant family
+`X ×_k T ⟶ T` over a scheme `T` over `k`, reduced or not, is a family of Enriques surfaces. -/
+theorem IsEnriques.isEnriquesFamily_pullback_snd {k : Type u} [Field k] {X T : Scheme.{u}}
+    [X.Over (Spec (.of k))] (h : IsEnriques k X) (t : T ⟶ Spec (.of k)) :
+    IsEnriquesFamily (pullback.snd (X ↘ Spec (.of k)) t) :=
+  have := h.isEnriquesFamily
+  inferInstance
+
+/-- **Constant families.** Over a nonempty scheme `T` over a field `k`, the constant family
+`X ×_k T ⟶ T` is a family of Enriques surfaces exactly when `X` is an Enriques surface over
+`k`. -/
+theorem isEnriquesFamily_pullback_snd_iff {k : Type u} [Field k] {X T : Scheme.{u}}
+    [X.Over (Spec (.of k))] [Nonempty T] (t : T ⟶ Spec (.of k)) :
+    IsEnriquesFamily (pullback.snd (X ↘ Spec (.of k)) t) ↔ IsEnriques k X :=
+  ⟨fun _ ↦ isEnriques_of_isEnriquesFamily_pullback_snd t, fun h ↦ h.isEnriquesFamily_pullback_snd t⟩
+
 /-! ### The category of families -/
 
 /-- The property of morphisms of schemes of being a family of Enriques surfaces. This is
@@ -275,5 +323,53 @@ abbrev EnriquesFamily := enriquesFamilies.{u}.CartesianArrow
 /-- The structure morphism of an object of `EnriquesFamily` is a family of Enriques surfaces. -/
 instance EnriquesFamily.isEnriquesFamily (X : EnriquesFamily.{u}) : IsEnriquesFamily X.hom :=
   X.prop
+
+namespace IsEnriques
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] (h : IsEnriques k X)
+
+/-- An Enriques surface `X` over a field `k`, as a family of Enriques surfaces over `Spec k`. -/
+@[expose, simps]
+noncomputable def toEnriquesFamily : EnriquesFamily.{u} where
+  base := Spec (.of k)
+  total := X
+  hom := X ↘ Spec (.of k)
+  prop := h.isEnriquesFamily
+
+/-- The **constant family** `X ×_k T ⟶ T` with fibre an Enriques surface `X` over `k`, over a scheme
+`T` with a morphism `t : T ⟶ Spec k`: the base change of `X` along `t`. Its morphism to `X`, lying
+over `t`, is `MorphismProperty.CartesianArrow.baseChangeHom`. -/
+noncomputable abbrev constantFamily {T : Scheme.{u}} (t : T ⟶ Spec (.of k)) : EnriquesFamily.{u} :=
+  h.toEnriquesFamily.baseChange t
+
+/-- The morphism from the constant family over `T'` to the constant family over `T` attached to a
+morphism `q : T' ⟶ T` of schemes over `k`: it lies over `q` and is compatible with the projections
+to `X` (`constantFamilyMap_comp_baseChangeHom`). -/
+noncomputable def constantFamilyMap {T T' : Scheme.{u}} (t : T ⟶ Spec (.of k))
+    (t' : T' ⟶ Spec (.of k)) (q : T' ⟶ T) (hq : q ≫ t = t') :
+    h.constantFamily t' ⟶ h.constantFamily t :=
+  MorphismProperty.CartesianArrow.lift (h.toEnriquesFamily.baseChangeHom t)
+    (h.toEnriquesFamily.baseChangeHom t') q
+    ((congrArg (q ≫ ·) (h.toEnriquesFamily.baseChangeHom_base t)).trans
+      (hq.trans (h.toEnriquesFamily.baseChangeHom_base t').symm))
+
+section
+
+variable {T T' : Scheme.{u}} (t : T ⟶ Spec (.of k)) (t' : T' ⟶ Spec (.of k)) (q : T' ⟶ T)
+  (hq : q ≫ t = t')
+
+@[simp]
+theorem constantFamilyMap_base : (h.constantFamilyMap t t' q hq).base = q :=
+  MorphismProperty.CartesianArrow.lift_base _ _ _ _
+
+@[reassoc (attr := simp)]
+theorem constantFamilyMap_comp_baseChangeHom :
+    h.constantFamilyMap t t' q hq ≫ h.toEnriquesFamily.baseChangeHom t =
+      h.toEnriquesFamily.baseChangeHom t' :=
+  MorphismProperty.CartesianArrow.lift_comp _ _ _ _
+
+end
+
+end IsEnriques
 
 end TauCeti.AlgebraicGeometry

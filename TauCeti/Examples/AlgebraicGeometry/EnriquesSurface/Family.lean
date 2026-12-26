@@ -17,6 +17,9 @@ geometrically integral over `k`, but it is not an Enriques surface: its canonica
 over a nonempty `k`-scheme `T`, for instance over `T = Spec k[t]`, is smooth and proper but is not
 a family of Enriques surfaces.
 
+For an Enriques surface `X` over `k`, the constant family over `Spec k[t]` is a family of Enriques
+surfaces, and so is its restriction to the nonreduced base `Spec k[t]/(t²)`.
+
 The file also records that families of Enriques surfaces restrict to closed subschemes of the base,
 reduced or not, and that they form a category fibred in groupoids over schemes, in which an arrow
 over an isomorphism of bases is an isomorphism.
@@ -58,6 +61,36 @@ example (hV : Module.finrank k V = 3) :
     ¬IsEnriquesFamily (pullback.snd (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
       (Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k))))) :=
   not_isEnriquesFamily_projectivePlane hV _
+
+/-- The constant family over the affine line `Spec k[t]` with fibre an Enriques surface over `k` is
+a family of Enriques surfaces. -/
+theorem isEnriquesFamily_constant_affineLine {X : Scheme.{u}} [X.Over (Spec (.of k))]
+    (h : IsEnriques k X) :
+    IsEnriquesFamily (pullback.snd (X ↘ Spec (.of k))
+      (Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k))))) :=
+  h.isEnriquesFamily_pullback_snd _
+
+/-- The restriction of this constant family to the nonreduced closed subscheme `Spec k[t]/(t²)` of
+the affine line is a family of Enriques surfaces. -/
+example {X : Scheme.{u}} [X.Over (Spec (.of k))] (h : IsEnriques k X) :
+    IsEnriquesFamily (pullback.snd
+      (pullback.snd (X ↘ Spec (.of k))
+        (Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))))
+      (Spec.map (CommRingCat.ofHom
+        (Ideal.Quotient.mk (Ideal.span {(Polynomial.X ^ 2 : Polynomial k)}))))) :=
+  have := isEnriquesFamily_constant_affineLine h
+  inferInstance
+
+/-- The constant families over `Spec k[t]/(t²)` and over the affine line, as objects of the category
+of families, are related by a cartesian square over the inclusion of the closed subscheme. -/
+example {X : Scheme.{u}} [X.Over (Spec (.of k))] (h : IsEnriques k X) :
+    ∃ φ : h.constantFamily (Spec.map (CommRingCat.ofHom (algebraMap k
+          (Polynomial k ⧸ Ideal.span {(Polynomial.X ^ 2 : Polynomial k)})))) ⟶
+        h.constantFamily (Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))),
+      φ.base = Spec.map (CommRingCat.ofHom
+        (Ideal.Quotient.mk (Ideal.span {(Polynomial.X ^ 2 : Polynomial k)}))) :=
+  ⟨h.constantFamilyMap _ _ _ (by rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]),
+    h.constantFamilyMap_base _ _ _ _⟩
 
 /-- Restricting a family of Enriques surfaces to a closed subscheme of the base, reduced or not,
 gives a family of Enriques surfaces. Here a family over the affine line `Spec k[t]` is restricted
