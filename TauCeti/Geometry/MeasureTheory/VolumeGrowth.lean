@@ -49,8 +49,9 @@ sets as `R → ∞`, so that tangent cones at infinity can be extracted.
   `μ_{x,r}(A) = r⁻ᵏ μ (x + r A)` (`MeasureTheory.Measure.blowUp`) have the same upper density and
   density at infinity as `μ`, and a bound `Λ Rᵏ` on all balls about `0` exactly when `μ` has one
   on all balls about `x`.
-* `Submodule.hasDensityAtTop_euclideanHausdorffMeasure_restrict`: for a `k`-dimensional subspace
-  `T`, the measure `μHE[k]⌞T` has density `1` at infinity about every point of the space.
+* `AffineSubspace.hasDensityAtTop_euclideanHausdorffMeasure_restrict`: for a nonempty
+  `k`-dimensional affine subspace `s`, the measure `μHE[k]⌞s` has density `1` at infinity about
+  every point of the space.
 
 ## Implementation notes
 
@@ -409,28 +410,37 @@ end BlowUp
 
 end MeasureTheory.Measure
 
-/-! ### Subspaces -/
+/-! ### Affine subspaces -/
 
-namespace Submodule
+namespace AffineSubspace
 
 open MeasureTheory MeasureTheory.Measure TauCeti Module
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
 
-/-- **A subspace has density `1` at infinity about every point**: for a `k`-dimensional subspace
-`T`, the measure `μHE[k]⌞T` has `Θ^k(μHE[k]⌞T, ∞) = 1`, also about points at positive distance from
-`T`, about which its density ratios are not constant. -/
-theorem hasDensityAtTop_euclideanHausdorffMeasure_restrict (T : Submodule ℝ E) (y : E) :
-    (μHE[finrank ℝ T].restrict (T : Set E)).HasDensityAtTop (finrank ℝ T) y 1 := by
-  refine (hasDensityAtTop_iff_hasDensityAtTop (x := 0)).1 ?_
+/-- **An affine subspace has density `1` at infinity about every point**: for a nonempty
+`k`-dimensional affine subspace `s`, the measure `μHE[k]⌞s` has `Θ^k(μHE[k]⌞s, ∞) = 1`, also about
+points at positive distance from `s`, about which its density ratios are not constant. -/
+theorem hasDensityAtTop_euclideanHausdorffMeasure_restrict (s : AffineSubspace ℝ P) [Nonempty s]
+    (y : P) :
+    (μHE[finrank ℝ s.direction].restrict (s : Set P)).HasDensityAtTop
+      (finrank ℝ s.direction) y 1 := by
+  obtain ⟨⟨q, hq⟩⟩ := ‹Nonempty s›
+  refine (hasDensityAtTop_iff_hasDensityAtTop (x := q)).1 ?_
   exact tendsto_const_nhds.congr' ((eventually_gt_atTop 0).mono fun R hR ↦
-    (T.densityRatio_euclideanHausdorffMeasure_restrict T.zero_mem hR).symm)
+    (densityRatio_euclideanHausdorffMeasure_restrict hq hR).symm)
 
-/-- A `k`-dimensional subspace has Euclidean volume growth in dimension `k`. -/
-theorem hasEuclideanVolumeGrowth_euclideanHausdorffMeasure_restrict (T : Submodule ℝ E) :
-    (μHE[finrank ℝ T].restrict (T : Set E)).HasEuclideanVolumeGrowth (finrank ℝ T) :=
-  (T.hasDensityAtTop_euclideanHausdorffMeasure_restrict 0).hasEuclideanVolumeGrowth
-    ENNReal.one_ne_top
+/-- A `k`-dimensional affine subspace, possibly empty, has Euclidean volume growth in
+dimension `k`. -/
+theorem hasEuclideanVolumeGrowth_euclideanHausdorffMeasure_restrict (s : AffineSubspace ℝ P) :
+    (μHE[finrank ℝ s.direction].restrict (s : Set P)).HasEuclideanVolumeGrowth
+      (finrank ℝ s.direction) := by
+  rcases isEmpty_or_nonempty s with hs | hs
+  · intro x
+    simp [Set.eq_empty_of_isEmpty (s : Set P)]
+  · obtain ⟨⟨q, -⟩⟩ := id hs
+    exact (s.hasDensityAtTop_euclideanHausdorffMeasure_restrict q).hasEuclideanVolumeGrowth
+      ENNReal.one_ne_top
 
-end Submodule
+end AffineSubspace

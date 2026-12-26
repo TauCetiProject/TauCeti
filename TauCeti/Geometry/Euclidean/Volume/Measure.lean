@@ -95,10 +95,13 @@ For a linear subspace `T` of dimension `k` of a finite-dimensional real inner pr
 points of `T` the volume of the balls of the same radius in `EuclideanSpace ℝ (Fin k)`
 (`Submodule.euclideanHausdorffMeasure_restrict_apply_ball`,
 `Submodule.euclideanHausdorffMeasure_restrict_apply_closedBall`), hence gives every ball of
-radius `R` mass at most `ω_k Rᵏ` (`Submodule.euclideanHausdorffMeasure_restrict_ball_le`), gives
-spheres of nonzero radius about points of `T` measure zero
+radius `R` mass at most `ω_k Rᵏ` (`Submodule.euclideanHausdorffMeasure_restrict_apply_ball_le`),
+gives spheres of nonzero radius about points of `T` measure zero
 (`Submodule.euclideanHausdorffMeasure_restrict_apply_sphere`), and determines `T`
-(`Submodule.eq_of_euclideanHausdorffMeasure_restrict_eq`).
+(`Submodule.eq_of_euclideanHausdorffMeasure_restrict_eq`). Translating by a base point, the same
+bound `ω_k Rᵏ` holds for every ball and the measure `μHE[k]⌞s` of an affine subspace `s` of
+dimension `k`, including the empty one
+(`AffineSubspace.euclideanHausdorffMeasure_restrict_apply_ball_le`).
 
 The intrinsic Lᵖ seminorm comparisons for Lipschitz images and inverse-Lipschitz pullbacks
 use `μHE[n]` and the factor `(K ^ n) ^ (1 / p).toReal`, where `K` is the corresponding
@@ -616,7 +619,7 @@ theorem euclideanHausdorffMeasure_restrict_apply_ball {T : Submodule ℝ E} {x :
 `μHE[k]⌞T (B_R(x)) ≤ ω_k Rᵏ` for every radius `R` and every point `x` of the space, with equality
 about the points of `T` for `R > 0`: the ball about `x` meets `T` inside the ball of the same radius
 about the orthogonal projection of `x` to `T`. -/
-theorem euclideanHausdorffMeasure_restrict_ball_le (T : Submodule ℝ E) (x : E) (R : ℝ) :
+theorem euclideanHausdorffMeasure_restrict_apply_ball_le (T : Submodule ℝ E) (x : E) (R : ℝ) :
     μHE[finrank ℝ T].restrict (T : Set E) (Metric.ball x R) ≤
       TauCeti.unitBallVolume (finrank ℝ T) * ENNReal.ofReal R ^ finrank ℝ T := by
   rcases le_or_gt R 0 with hR | hR
@@ -667,6 +670,34 @@ theorem eq_of_euclideanHausdorffMeasure_restrict_eq {T₁ T₂ : Submodule ℝ E
     (le_of_euclideanHausdorffMeasure_restrict_eq h.symm h₂)
 
 end Submodule
+
+namespace AffineSubspace
+
+variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
+
+/-- The measure `μHE[k]⌞s` of an affine subspace `s` of dimension `k` satisfies the bound
+`μHE[k]⌞s (B_R(x)) ≤ ω_k Rᵏ` for every radius `R` and every point `x`: translating by a base point
+`q` of `s` carries it to the bound for the direction of `s` about `x -ᵥ q`. -/
+theorem euclideanHausdorffMeasure_restrict_apply_ball_le (s : AffineSubspace ℝ P) (x : P) (R : ℝ) :
+    μHE[finrank ℝ s.direction].restrict (s : Set P) (Metric.ball x R) ≤
+      TauCeti.unitBallVolume (finrank ℝ s.direction) *
+        ENNReal.ofReal R ^ finrank ℝ s.direction := by
+  rcases isEmpty_or_nonempty s with hs | hs
+  · simp [Set.eq_empty_of_isEmpty (s : Set P)]
+  borelize V
+  rw [Measure.restrict_apply measurableSet_ball]
+  obtain ⟨q⟩ := id hs
+  have hpre : (fun v : s.direction ↦ ((v +ᵥ q : s) : P)) ⁻¹' Metric.ball x R =
+      Subtype.val ⁻¹' Metric.ball (x -ᵥ (q : P)) R := by
+    ext v
+    rw [mem_preimage, mem_preimage, Metric.mem_ball, Metric.mem_ball, coe_vadd,
+      dist_eq_norm_vsub V, dist_eq_norm, vadd_vsub_assoc, ← neg_vsub_eq_vsub_rev, ← sub_eq_add_neg]
+  rw [← s.volume_preimage_coe_vadd q, hpre,
+    ← s.direction.euclideanHausdorffMeasure_restrict_apply measurableSet_ball]
+  exact s.direction.euclideanHausdorffMeasure_restrict_apply_ball_le _ R
+
+end AffineSubspace
 
 namespace TauCeti
 

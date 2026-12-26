@@ -55,9 +55,9 @@ This file proves:
   `μ = θ μHE[k]⌞Γ` and the complement of `Γ`, the last statement says that such a measure, when it
   is outer regular (for instance, when it is locally finite on a Euclidean space), has upper
   density zero at `μHE[k]`-almost every point off its carrier;
-* for a `k`-dimensional subspace `T`, the measure `μHE[k]⌞T` has density ratio `1` about every
-  point of `T` at every positive radius
-  (`Submodule.densityRatio_euclideanHausdorffMeasure_restrict`).
+* for a `k`-dimensional affine subspace `s`, the measure `μHE[k]⌞s` has density ratio `1` about
+  every point of `s` at every positive radius
+  (`AffineSubspace.densityRatio_euclideanHausdorffMeasure_restrict`).
 
 ## References
 
@@ -607,23 +607,28 @@ end Hausdorff
 
 end MeasureTheory.Measure
 
-/-! ### Subspaces -/
+/-! ### Affine subspaces -/
 
-namespace Submodule
+namespace AffineSubspace
 
 open MeasureTheory MeasureTheory.Measure TauCeti Module
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
 
-/-- The measure `μHE[k]⌞T` of a `k`-dimensional subspace `T` gives every ball of radius `R` about a
-point of `T` the mass `ω_k Rᵏ`: its density ratios about such a point are `1` at every positive
-radius. -/
-theorem densityRatio_euclideanHausdorffMeasure_restrict (T : Submodule ℝ E) {x : E} (hx : x ∈ T)
-    {R : ℝ} (hR : 0 < R) :
-    (μHE[finrank ℝ T].restrict (T : Set E)).densityRatio (finrank ℝ T) x R = 1 := by
+/-- The measure `μHE[k]⌞s` of an affine subspace `s` of dimension `k` gives every ball of radius `R`
+about a point of `s` the mass `ω_k Rᵏ`: its density ratios about such a point are `1` at every
+positive radius. -/
+theorem densityRatio_euclideanHausdorffMeasure_restrict {s : AffineSubspace ℝ P} {x : P}
+    (hx : x ∈ s) {R : ℝ} (hR : 0 < R) :
+    (μHE[finrank ℝ s.direction].restrict (s : Set P)).densityRatio (finrank ℝ s.direction) x R =
+      1 := by
+  borelize V
+  have : Nonempty s := ⟨⟨x, hx⟩⟩
+  have hpre := (s.isometry_coe_vadd ⟨x, hx⟩).preimage_ball 0 R
+  rw [zero_vadd] at hpre
   refine densityRatio_eq_of_measure_ball_eq hR ?_
-  rw [T.euclideanHausdorffMeasure_restrict_apply_ball hx, volume_ball_eq_unitBallVolume_mul _ hR,
-    finrank_euclideanSpace_fin, one_mul]
+  rw [Measure.restrict_apply measurableSet_ball, ← s.volume_preimage_coe_vadd ⟨x, hx⟩, hpre,
+    volume_ball_eq_unitBallVolume_mul _ hR, one_mul]
 
-end Submodule
+end AffineSubspace
