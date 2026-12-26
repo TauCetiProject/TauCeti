@@ -17,7 +17,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 -- Proof-only: the torsion of the nonsingular points of a singular cubic.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Singular
 -- Proof-only: integers outside `u` are nonzero in the residue field.
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 
 /-!
 # Torsion and reduction

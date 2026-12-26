@@ -268,6 +268,12 @@ instance (t : K) : IsFractionRing (regularSubring t) (RatFunc K) :=
   inferInstanceAs
     (IsFractionRing (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers (RatFunc K))
 
+/-- `Rₜ` is a discrete valuation ring, being the valuation ring of the place `T = t`. In particular
+it is a Dedekind domain. -/
+instance (t : K) : IsDiscreteValuationRing (regularSubring t) :=
+  inferInstanceAs
+    (IsDiscreteValuationRing (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers)
+
 /-- Constants are regular everywhere, so the functions regular at `t` form a `K`-algebra. -/
 noncomputable instance (t : K) : Algebra K (regularSubring t) :=
   inferInstanceAs (Algebra K (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers)
