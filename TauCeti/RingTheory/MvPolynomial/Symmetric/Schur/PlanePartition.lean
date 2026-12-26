@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Ring.QInteger
-public import TauCeti.Combinatorics.Young.Rect.PlanePartition
+public import TauCeti.Combinatorics.Young.PlanePartition.Box
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.HookContent
 
@@ -45,6 +45,9 @@ partitions in the box: for `a = b = c = 2` there are `(3 · 4 · 4 · 5) / (1 ·
   at every element `q` of every commutative semiring.
 * `TauCeti.card_boxPlanePartition_mul_prod`: its value at `q = 1`, the number of plane partitions in
   the box times `∏_(i < a) ∏_(j < b) (i + j + 1)` is `∏_(i < a) ∏_(j < b) (i + j + c + 1)`.
+* `TauCeti.PlanePartition.boxPoly_mul_prod`, `TauCeti.PlanePartition.card_isInBox_mul_prod`: the
+  same two formulas for the `TauCeti.PlanePartition`s with at most `a` rows, at most `b` columns and
+  no part larger than `c`.
 
 ## References
 
@@ -108,5 +111,34 @@ theorem card_boxPlanePartition_mul_prod (a b c : ℕ) :
     Fintype.card (BoxPlanePartition a b c) * ∏ i ∈ range a, ∏ j ∈ range b, (i + j + 1) =
       ∏ i ∈ range a, ∏ j ∈ range b, (i + j + c + 1) := by
   simpa using sum_boxPlanePartition_mul_prod a b c (1 : ℕ)
+
+namespace PlanePartition
+
+/-- **MacMahon's box formula for plane partitions.** The generating polynomial by size of the plane
+partitions with at most `a` rows, at most `b` columns and no part larger than `c` satisfies
+`(∑_π X ^ |π|) · ∏_(i < a) ∏_(j < b) [i + j + 1]_X = ∏_(i < a) ∏_(j < b) [i + j + c + 1]_X`,
+where `[m]_X = 1 + X + ⋯ + X ^ (m - 1)` is the `q`-integer at `q = X`. -/
+theorem boxPoly_mul_prod (R : Type*) [CommSemiring R] (a b c : ℕ) :
+    boxPoly R a b c * ∏ i ∈ range a, ∏ j ∈ range b, qInteger Polynomial.X (i + j + 1) =
+      ∏ i ∈ range a, ∏ j ∈ range b, qInteger Polynomial.X (i + j + c + 1) := by
+  rw [boxPoly_eq_sum_boxPlanePartition, sum_boxPlanePartition_mul_prod]
+
+/-- **The number of plane partitions in a box**: the number of plane partitions with at most `a`
+rows, at most `b` columns and no part larger than `c`, times `∏_(i < a) ∏_(j < b) (i + j + 1)`, is
+`∏_(i < a) ∏_(j < b) (i + j + c + 1)`. -/
+theorem card_isInBox_mul_prod (a b c : ℕ) :
+    Nat.card {π : PlanePartition // π.IsInBox a b c} *
+        ∏ i ∈ range a, ∏ j ∈ range b, (i + j + 1) =
+      ∏ i ∈ range a, ∏ j ∈ range b, (i + j + c + 1) := by
+  rw [Nat.card_congr (boxEquiv a b c), Nat.card_eq_fintype_card, card_boxPlanePartition_mul_prod]
+
+/-! The `2 × 2 × 2` box contains twenty plane partitions. -/
+
+example : Nat.card {π : PlanePartition // π.IsInBox 2 2 2} = 20 := by
+  have h := card_isInBox_mul_prod 2 2 2
+  simp only [prod_range_succ, prod_range_zero] at h
+  omega
+
+end PlanePartition
 
 end TauCeti
