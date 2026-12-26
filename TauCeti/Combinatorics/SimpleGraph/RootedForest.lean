@@ -1034,10 +1034,7 @@ theorem pathCrossing_of_mk_mem (hT : T ∈ G.spanningTrees) (h : s(a, z) ∈ T) 
       (if (a, z) = (x, y) then 1 else 0) - (if (a, z) = (y, x) then 1 else 0) := by
   have hne : a ≠ z := (adj_of_mk_mem_spanningTrees hT h).ne
   by_cases he : s(a, z) = s(x, y)
-  · have hnot : ¬(fromEdgeSet ((T.erase s(a, z) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable z a :=
-      fun hza => (reachable_erase_iff_not_reachable_erase hT h z).1 hza .rfl
-    have hone : pathCrossing T a z a z = 1 := by
-      rw [pathCrossing_eq_ite_sub_ite hT, ite_eq_left .rfl, ite_eq_right hnot, sub_zero]
+  · have hone : pathCrossing T a z a z = 1 := (pathCrossing_eq_one_iff hT h a z).2 ⟨.rfl, .rfl⟩
     rcases Sym2.eq_iff.1 he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · simp [hone, hne]
     · simp [pathCrossing_swap_right T a z a z, hone, hne]

@@ -40,7 +40,7 @@ open Finset MeasureTheory SimpleGraph
 namespace TauCeti.Examples.ElectricalNetworkUnitCurrent
 
 open TauCeti ElectricalNetwork ElectricalNetworkCommuteTime ElectricalNetworkTransferCurrent
-open ElectricalNetworkEffectiveResistance (unitSquare unitSquare_cond unitSquare_preconnected)
+open ElectricalNetworkEffectiveResistance (unitSquare unitSquare_cond voltage_unitSquare_zero_two)
 
 /-! ### The unit triangle -/
 
@@ -79,18 +79,6 @@ theorem pathCrossing_triangle_of_mem {T : Finset (Sym2 (Fin 3))}
   simp [pathCrossing_of_mk_mem hT h]
 
 /-! ### The unit 4-cycle -/
-
-/-- On the unit 4-cycle, the voltage of the unit current from `0` to `2` is `(1, 1/2, 0, 1/2)`. -/
-theorem voltage_unitSquare_zero_two :
-    unitSquare.voltage 0 2 = ![1, 1 / 2, 0, 1 / 2] := by
-  refine unitSquare.voltage_eq_of_harmonicAt unitSquare_preconnected
-    (fun x hx => ?_) (by simp) ?_
-  · fin_cases x
-    · simp at hx
-    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
-    · simp at hx
-    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
-  · norm_num [Fin.sum_univ_four, unitSquare_cond]
 
 /-- On the unit 4-cycle, the expected signed crossing of `(0, 1)` by the path from `0` to `2` in the
 uniform spanning tree is `1/2`: the path takes either side of the cycle with probability `1/2`. -/
