@@ -190,7 +190,7 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
   case is extended here to arbitrary local rings. See also
   [Tag 046Y](https://stacks.math.columbia.edu/tag/046Y) for the finitely presented variant.
 * [The Stacks Project, Tag 00MK](https://stacks.math.columbia.edu/tag/00MK), the local criterion
-  for flatness, and Tag 00ML, its variant for an arbitrary ideal.
+  for flatness, and Tag 00ML, its variant for an arbitrary proper ideal.
 * [The Stacks Project, Tag 00MP](https://stacks.math.columbia.edu/tag/00MP), flatness over the
   fibres.
 * [The Stacks Project, Tag 00R4](https://stacks.math.columbia.edu/tag/00R4), miracle flatness,
