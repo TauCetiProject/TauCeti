@@ -13,6 +13,7 @@ public import TauCeti.Topology.SeparatedMap
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Analysis.Convex.PathConnected
+import TauCeti.Topology.ContinuousOn.Extension
 
 /-!
 # Integral curves and maximal flows on differentiable coverings
@@ -47,28 +48,32 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 namespace IsCoveringMapOn
 
 /-- An integral curve on an interval lifts through an immersive covering with prescribed initial
-point. All three hypotheses on the map are required only over the image of the curve. -/
+point. The lift is unique on the interval among continuous lifts with that initial value. All
+three hypotheses on the map are required only over the image of the curve. -/
 theorem exists_isMIntegralCurveOn_lift {γ : ℝ → N} {s : Set ℝ}
     (hcov : IsCoveringMapOn p (γ '' s)) (hp : ∀ z, p z ∈ γ '' s → IsDiffImmersionAt I J p z)
     (hXY : ∀ z, p z ∈ γ '' s → mfderiv I J p z (X z) = Y (p z))
     (hs : s.OrdConnected) {t₀ : ℝ} (ht₀ : t₀ ∈ s) (hγ : IsMIntegralCurveOn γ Y s)
     (x : M) (hx : γ t₀ = p x) :
-    ∃ Γ : ℝ → M, Γ t₀ = x ∧ IsMIntegralCurveOn Γ X s ∧ EqOn (p ∘ Γ) γ s := by
+    ∃ Γ : ℝ → M, Γ t₀ = x ∧ IsMIntegralCurveOn Γ X s ∧ EqOn (p ∘ Γ) γ s ∧
+      ∀ Γ' : ℝ → M, Γ' t₀ = x → ContinuousOn Γ' s → EqOn (p ∘ Γ') γ s → EqOn Γ' Γ s := by
   have := hs.convex.contractibleSpace ⟨t₀, ht₀⟩
   have := hs.convex.locallyPathConnectedSpace'
-  obtain ⟨G, ⟨hG₀, hGγ⟩, -⟩ := hcov.existsUnique_continuousMap_lifts
+  obtain ⟨G, ⟨hG₀, hGγ⟩, hu⟩ := hcov.existsUnique_continuousMap_lifts
     ⟨s.domRestrict γ, hγ.continuousOn.domRestrict⟩ (a₀ := ⟨t₀, ht₀⟩) hx.symm
     (fun t ↦ mem_image_of_mem γ t.property)
   -- Extend the lift from the subtype. Values outside the interval do not enter the equation.
   have : Nonempty M := ⟨x⟩
-  obtain ⟨Γ, hΓ⟩ := (factorsThrough_iff _).mp (Subtype.val_injective.factorsThrough (G : s → M))
-  have hGc := G.continuous
-  rw [hΓ] at hGc hG₀ hGγ
-  have hΓc : ContinuousOn Γ s := continuousOn_iff_continuous_domRestrict.mpr hGc
-  have hΓγ : EqOn (p ∘ Γ) γ s := fun t ht ↦ congrFun hGγ ⟨t, ht⟩
+  obtain ⟨Γ, hΓc, hΓ⟩ := G.continuous.exists_continuousOn_eq
+  have hΓγ : EqOn (p ∘ Γ) γ s := fun t ht ↦
+    (congrArg p (hΓ ⟨t, ht⟩)).trans (congrFun hGγ ⟨t, ht⟩)
   have hmem (t : ℝ) (ht : t ∈ s) : p (Γ t) ∈ γ '' s := ⟨t, ht, (hΓγ ht).symm⟩
-  exact ⟨Γ, hG₀, (hγ.congr hΓγ).of_comp (fun t ht ↦ hp _ (hmem t ht))
-    (fun t ht ↦ hXY _ (hmem t ht)) hΓc, hΓγ⟩
+  refine ⟨Γ, (hΓ ⟨t₀, ht₀⟩).trans hG₀, (hγ.congr hΓγ).of_comp (fun t ht ↦ hp _ (hmem t ht))
+    (fun t ht ↦ hXY _ (hmem t ht)) hΓc, hΓγ, ?_⟩
+  intro Γ' hΓ'₀ hΓ'c hΓ'γ t ht
+  have he := hu ⟨s.domRestrict Γ', hΓ'c.domRestrict⟩
+    ⟨hΓ'₀, funext fun u ↦ hΓ'γ u.property⟩
+  exact (DFunLike.congr_fun he ⟨t, ht⟩).trans (hΓ ⟨t, ht⟩).symm
 
 /-- A global integral curve lifts uniquely through an immersive covering once its initial point is
 specified. Uniqueness here is uniqueness of lifts of the specified curve, requiring no regularity
@@ -78,17 +83,15 @@ theorem existsUnique_isMIntegralCurve_lift {γ : ℝ → N} (hcov : IsCoveringMa
     (hXY : ∀ z, p z ∈ range γ → mfderiv I J p z (X z) = Y (p z))
     (hγ : IsMIntegralCurve γ Y) {t₀ : ℝ} (x : M) (hx : γ t₀ = p x) :
     ∃! Γ : ℝ → M, Γ t₀ = x ∧ IsMIntegralCurve Γ X ∧ p ∘ Γ = γ := by
-  obtain ⟨Γ, ⟨hΓ₀, hΓγ⟩, hu⟩ := hcov.existsUnique_continuousMap_lifts
-    ⟨γ, hγ.continuous⟩ hx.symm (fun t ↦ mem_range_self t)
-  have hproj : p ∘ Γ = γ := hΓγ
-  have hmem (t : ℝ) : p (Γ t) ∈ range γ := ⟨t, (congrFun hproj t).symm⟩
-  refine ⟨Γ, ⟨hΓ₀, ?_, hproj⟩, ?_⟩
-  · rw [← hproj] at hγ
-    exact isMIntegralCurve_iff_isMIntegralCurveOn.mpr
-      ((hγ.isMIntegralCurveOn univ).of_comp (fun t _ ↦ hp _ (hmem t))
-        (fun t _ ↦ hXY _ (hmem t)) Γ.continuous.continuousOn)
-  · rintro Γ' ⟨hΓ'₀, hΓ', hΓ'γ⟩
-    exact congrArg DFunLike.coe (hu ⟨Γ', hΓ'.continuous⟩ ⟨hΓ'₀, hΓ'γ⟩)
+  have hcov' : IsCoveringMapOn p (γ '' univ) := by rwa [image_univ]
+  obtain ⟨Γ, hΓ₀, hΓ, hΓγ, hu⟩ := hcov'.exists_isMIntegralCurveOn_lift
+    (fun z hz ↦ hp z (image_subset_range _ _ hz))
+    (fun z hz ↦ hXY z (image_subset_range _ _ hz)) ordConnected_univ (mem_univ t₀)
+    (hγ.isMIntegralCurveOn univ) x hx
+  simp only [eqOn_univ, continuousOn_univ] at hΓγ hu
+  refine ⟨Γ, ⟨hΓ₀, isMIntegralCurve_iff_isMIntegralCurveOn.mpr hΓ, hΓγ⟩, ?_⟩
+  rintro Γ' ⟨hΓ'₀, hΓ', hΓ'γ⟩
+  exact hu Γ' hΓ'₀ hΓ'.continuous hΓ'γ
 
 end IsCoveringMapOn
 
@@ -154,8 +157,9 @@ theorem apply_globalFlow (hcov : IsCoveringMap p) (hp : ∀ x, IsDiffImmersionAt
       exact (hp _).isInteriorPoint_of_section (e.symm.continuousAt (e.map_source he))
         (e.eventually_right_inverse (e.map_source he)) BoundarylessManifold.isInteriorPoint⟩
     haveI : T2Space M := hcov.t2Space
-    haveI : CompleteSpace E := ContinuousLinearMap.HasLeftInverse.completeSpace
-      (E := E) (F := E') (isDiffImmersionAt_iff.mp (hp x))
+    haveI : CompleteSpace E := ((tangentSpaceCastModel J (p x)).hasLeftInverse.comp
+      ((isDiffImmersionAt_iff.mp (hp x)).comp
+        (tangentSpaceCastModel I x).symm.hasLeftInverse)).completeSpace
     p (globalFlow X hX (hcov.isCompleteVectorField hp hXY
       (fun _ ↦ hYc.maximalIntegralCurveInterval_eq_univ _)) t x) =
       globalFlow Y hY hYc t (p x) := by
