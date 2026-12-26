@@ -143,8 +143,8 @@ theorem cycleWalk_real_singleton (p : I) (x y : ZMod n) :
 theorem cycleWalk_real_singleton_add_one (hn : 2 < n) (p : I) (x : ZMod n) :
     (cycleWalk n p x).real {x + 1} = (p : ℝ) / 2 := by
   have : Fact (2 < n) := ⟨hn⟩
-  have h₁ : x ≠ x + 1 := fun h ↦
-    (ZMod.one_eq_zero_iff (n := n)).not.2 (by omega) (by linear_combination -h)
+  have : Fact (1 < n) := ⟨by omega⟩
+  have h₁ := (succ_ne_self x).symm
   have h₂ := ZMod.sub_one_ne_add_one x
   rw [cycleWalk_real_singleton]
   simp [h₁, h₂]
@@ -154,8 +154,8 @@ theorem cycleWalk_real_singleton_add_one (hn : 2 < n) (p : I) (x : ZMod n) :
 theorem cycleWalk_real_singleton_sub_one (hn : 2 < n) (p : I) (x : ZMod n) :
     (cycleWalk n p x).real {x - 1} = (1 - (p : ℝ)) / 2 := by
   have : Fact (2 < n) := ⟨hn⟩
-  have h₁ : x ≠ x - 1 := fun h ↦
-    (ZMod.one_eq_zero_iff (n := n)).not.2 (by omega) (by linear_combination h)
+  have : Fact (1 < n) := ⟨by omega⟩
+  have h₁ := (pred_ne_self x).symm
   have h₂ := (ZMod.sub_one_ne_add_one x).symm
   rw [cycleWalk_real_singleton]
   simp [h₁, h₂]

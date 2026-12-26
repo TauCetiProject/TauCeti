@@ -10,6 +10,7 @@ public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.Basic
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Geodesic paths on the lazy walk on the cycle
@@ -300,17 +301,12 @@ private theorem edgeLoad_cycleGeodesicFlow_eq (z w : ZMod n) :
 
 /-! ### The value of the load -/
 
-private theorem geodesicSum_eq_sum_range :
-    geodesicSum n = ∑ k ∈ range n, geodesicWeight n k * (k : ℝ) ^ 2 :=
-  sum_nbij' (fun u ↦ u.val) (fun k ↦ (k : ZMod n)) (fun u _ ↦ mem_range.2 (ZMod.val_lt u))
-    (fun _ _ ↦ mem_univ _) (fun u _ ↦ ZMod.natCast_zmod_val u)
-    (fun _ hk ↦ ZMod.val_cast_of_lt (mem_range.1 hk)) fun _ _ ↦ rfl
-
 /-- For odd `n = 2 m + 1` the pairs at clockwise distance at most `m` go clockwise. -/
 private theorem twentyFour_mul_geodesicSum_of_odd (hn : Odd n) :
     24 * geodesicSum n = n * (n ^ 2 - 1) := by
   obtain ⟨m, rfl⟩ := hn
-  rw [geodesicSum_eq_sum_range, show 2 * m + 1 = (m + 1) + m by ring, sum_range_add]
+  rw [geodesicSum, ZMod.sum_val_eq_sum_range (fun k ↦ geodesicWeight _ k * (k : ℝ) ^ 2),
+    show 2 * m + 1 = (m + 1) + m by ring, sum_range_add]
   have h₁ : ∑ k ∈ range (m + 1), geodesicWeight (m + 1 + m) k * (k : ℝ) ^ 2 =
       ∑ k ∈ range (m + 1), (k : ℝ) ^ 2 :=
     sum_congr rfl fun k hk ↦ by rw [geodesicWeight_of_lt (by grind), one_mul]
@@ -328,8 +324,9 @@ private theorem twentyFour_mul_geodesicSum_of_even (hn : Even n) :
     24 * geodesicSum n = n * (n ^ 2 + 2) := by
   obtain ⟨m, rfl⟩ := hn
   obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by have := NeZero.pos (m + m); omega⟩
-  rw [geodesicSum_eq_sum_range, sum_range_add, sum_range_succ' (fun k ↦
-    geodesicWeight (m + 1 + (m + 1)) (m + 1 + k) * ((m + 1 + k : ℕ) : ℝ) ^ 2) m]
+  rw [geodesicSum, ZMod.sum_val_eq_sum_range (fun k ↦ geodesicWeight _ k * (k : ℝ) ^ 2),
+    sum_range_add, sum_range_succ' (fun k ↦
+      geodesicWeight (m + 1 + (m + 1)) (m + 1 + k) * ((m + 1 + k : ℕ) : ℝ) ^ 2) m]
   have h₁ : ∑ k ∈ range (m + 1), geodesicWeight (m + 1 + (m + 1)) k * (k : ℝ) ^ 2 =
       ∑ k ∈ range (m + 1), (k : ℝ) ^ 2 :=
     sum_congr rfl fun k hk ↦ by rw [geodesicWeight_of_lt (by grind), one_mul]
@@ -413,9 +410,9 @@ private theorem div_le_spectralGap_cycleWalk_of_twentyFour_mul_geodesicSum_le (h
   have hp₀ : 0 < (p : ℝ) := hm.trans_le (min_le_left _ _)
   have hp₁ : (p : ℝ) < 1 := by linarith [hm.trans_le (min_le_right _ _)]
   have hn₀ : (0 : ℝ) < n := by exact_mod_cast NeZero.pos n
-  have h01 : (0 : ZMod n) ≠ 1 := Ne.symm ((ZMod.one_eq_zero_iff (n := n)).not.2 (by omega))
+  have : Fact (1 < n) := ⟨hn⟩
   rw [show 12 * m / C = (C / (12 * m))⁻¹ by rw [inv_div]]
-  refine inv_le_spectralGap_of_edgeLoad_le _ _ ⟨0, 1, h01, ?_, ?_⟩
+  refine inv_le_spectralGap_of_edgeLoad_le _ _ ⟨0, 1, zero_ne_one, ?_, ?_⟩
     (isPathFlow_cycleGeodesicFlow hp₀ hp₁) fun z w hzw _ ↦ ?_
   · exact pos_iff_ne_zero.2 (uniformOn_univ_singleton_ne_zero 0)
   · exact pos_iff_ne_zero.2 (uniformOn_univ_singleton_ne_zero 1)
