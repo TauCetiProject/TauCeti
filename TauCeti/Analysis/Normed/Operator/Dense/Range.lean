@@ -61,8 +61,8 @@ theorem opNorm_le_of_denseRange (f : E →SL[σ₁₂] F) (he : DenseRange e) {C
     (h : ∀ i, ‖f (e i)‖ ≤ C * ‖e i‖) : ‖f‖ ≤ C :=
   f.opNorm_le_bound hC fun x ↦ he.induction_on x (isClosed_le (by fun_prop) (by fun_prop)) h
 
-/-- The operator norm of a continuous semilinear map is the supremum of the ratios `‖f v‖ / ‖v‖` over
-a dense range of vectors `v`, for instance over the values of a surjective family. -/
+/-- The operator norm of a continuous semilinear map is the supremum of the ratios `‖f v‖ / ‖v‖`
+over a dense range of vectors `v`, for instance over the values of a surjective family. -/
 theorem opENorm_eq_iSup_of_denseRange [RingHomIsometric σ₁₂] (f : E →SL[σ₁₂] F)
     (he : DenseRange e) : ‖f‖ₑ = ⨆ i, ‖f (e i)‖ₑ / ‖e i‖ₑ := by
   refine le_antisymm ?_ (iSup_le fun i ↦ ENNReal.div_le_of_le_mul (f.le_opENorm _))
