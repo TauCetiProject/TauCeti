@@ -160,6 +160,7 @@ theorem pullbackDifferential_id (X : EllObj (Spec (.of R))) :
       (Scheme.Hom.linearMap_isSectionLift_of_iso_pullbackId R _)
 
 /-- Pullback along a composite arrow is the composite of the pullbacks. -/
+@[simp]
 theorem pullbackDifferential_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
     pullbackDifferential (f ≫ g) = pullbackDifferential f ∘ₗ pullbackDifferential g := by
   -- the morphism of bases of `f ≫ g` is `f.base ≫ g.base` by definition
@@ -214,6 +215,7 @@ theorem pullbackDifferentialPower_id (X : EllObj (Spec (.of R))) (k : ℕ) :
   exact pullbackTensorPowSectionsOfIso_pullbackId R _ k
 
 /-- Pullback along a composite arrow is the composite of the pullbacks. -/
+@[simp]
 theorem pullbackDifferentialPower_comp (f : X ⟶ Y) (g : Y ⟶ Z) (k : ℕ) :
     pullbackDifferentialPower (f ≫ g) k =
       pullbackDifferentialPower f k ∘ₗ pullbackDifferentialPower g k := by
@@ -274,6 +276,17 @@ theorem bijective_mapDifferentialPowerSections (X : EllObj (Spec (.of R'))) (k :
     Function.Bijective (mapDifferentialPowerSections φ X k) :=
   -- the underlying function is the identity by definition
   Function.bijective_id
+
+/-- Pullback of invariant differentials along an arrow of `Ell/R'` does not change when the arrow is
+regarded as an arrow of `Ell/R`. -/
+@[simp]
+theorem pullbackDifferential_map_map {X Y : EllObj (Spec (.of R'))} (f : X ⟶ Y)
+    (η : Γ(Y.curve.invariantDifferentialLine.obj, ⊤)) :
+    ((map (Spec.map (CommRingCat.ofHom φ))).map f).pullbackDifferential η =
+      f.pullbackDifferential η :=
+  -- `EllObj.map` leaves the curves, the morphism of bases and the cartesian square of `f`
+  -- unchanged by definition, so both sides are given by the same formula
+  (Hom.pullbackDifferential_apply _ _).trans (Hom.pullbackDifferential_apply f _).symm
 
 /-- Pullback of sections of `ω^{⊗k}` along an arrow of `Ell/R'` does not change when the arrow is
 regarded as an arrow of `Ell/R`. -/

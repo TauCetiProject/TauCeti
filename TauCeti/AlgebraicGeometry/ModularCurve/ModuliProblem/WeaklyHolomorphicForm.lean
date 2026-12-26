@@ -350,6 +350,17 @@ theorem coefficient_add (G : P.weaklyHolomorphicForms k) :
     coefficient (F + G) α hη = coefficient F α hη + coefficient G α hη := by
   simp [coefficient]
 
+/-- The coefficient of `-F` is the negative of the coefficient of `F`. -/
+@[simp]
+theorem coefficient_neg : coefficient (-F) α hη = -coefficient F α hη := by
+  simp [coefficient]
+
+/-- The coefficient of a difference of forms is the difference of their coefficients. -/
+@[simp]
+theorem coefficient_sub (G : P.weaklyHolomorphicForms k) :
+    coefficient (F - G) α hη = coefficient F α hη - coefficient G α hη := by
+  simp [coefficient]
+
 /-- The coefficient of `r • F`, for `r` in the base ring `R`, is the function on `S` given by `r`
 times the coefficient of `F`. -/
 @[simp]
