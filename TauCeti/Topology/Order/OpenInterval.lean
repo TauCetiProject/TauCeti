@@ -32,6 +32,9 @@ order-connected set inside `U`, the connected component of `U` containing it
 In `ℝ` the bounded and unbounded cases combine: a nonempty open order-connected set is the set of
 real numbers strictly between two extended real numbers `a < b`
 (`Set.OrdConnected.exists_ereal_eq_of_isOpen`).
+
+In a densely ordered conditionally complete linear order, local connectedness is automatic
+(`TauCeti.locallyConnectedSpace_of_denselyOrdered`).
 -/
 
 public section
@@ -96,3 +99,17 @@ theorem Set.OrdConnected.exists_ereal_eq_of_isOpen {s : Set ℝ} (hs : s.OrdConn
   obtain ⟨u, hu, huy⟩ := by simpa only [iInf_lt_iff, exists_prop] using hy.1
   obtain ⟨v, hv, hyv⟩ := by simpa only [lt_iSup_iff, exists_prop] using hy.2
   exact hs.out hu hv ⟨(EReal.coe_lt_coe_iff.1 huy).le, (EReal.coe_lt_coe_iff.1 hyv).le⟩
+
+namespace TauCeti
+
+omit [NoMinOrder α] [NoMaxOrder α] in
+/-- In a densely ordered conditionally complete linear order, local connectedness is automatic:
+every neighbourhood of a point `x` contains a closed interval that is itself a neighbourhood of
+`x`, and closed intervals are preconnected. The instance has low priority so that more specific
+instances are preferred. -/
+instance (priority := 50) locallyConnectedSpace_of_denselyOrdered : LocallyConnectedSpace α :=
+  locallyConnectedSpace_iff_connected_subsets.2 fun _ _ hU =>
+    let ⟨b, c, _, hn, hs⟩ := exists_Icc_mem_subset_of_mem_nhds hU
+    ⟨Icc b c, hn, isPreconnected_Icc, hs⟩
+
+end TauCeti
