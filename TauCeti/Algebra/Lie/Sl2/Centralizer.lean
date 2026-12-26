@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.Algebra.BigOperators.Module
 import TauCeti.Algebra.Lie.Sl2.WeightMultiplicity
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
@@ -374,17 +375,6 @@ theorem card_highestWeights (t : IsSl2Triple h e f) :
   rw [← t.map_univ_eq_highestWeights p hp, Multiset.card_map, Finset.card_val, Finset.card_univ,
     Fintype.card_fin]
 
-/-- Summation by parts for the second differences `d n - d (n + 2)`. -/
-private theorem sum_range_sub_mul_add_one (d : ℤ → ℤ) (N : ℕ) :
-    ∑ n ∈ Finset.range (N + 1), (d n - d (n + 2)) * (n + 1) =
-      2 * ∑ n ∈ Finset.range (N + 1), d n - d 0 - N * d (N + 1) - (N + 1) * d (N + 2) := by
-  induction N with
-  | zero => simp; ring
-  | succ N ih =>
-    rw [Finset.sum_range_succ, ih, Finset.sum_range_succ _ (N + 1)]
-    push_cast
-    ring_nf
-
 /-- **The dimension of `M` from its highest weights**: `dim M = ∑ (n + 1)` over the highest weights
 `n` of `M`, a highest weight `n` accounting for the weights `n, n - 2, …, -n`. -/
 theorem sum_map_add_one_highestWeights (t : IsSl2Triple h e f) :
@@ -427,10 +417,11 @@ theorem sum_map_add_one_highestWeights (t : IsSl2Triple h e f) :
       exact Multiset.count_ne_zero.2 (Multiset.mem_toFinset.1 hn) this
     · intro n _ hn
       rw [Multiset.count_eq_zero.2 (by simpa using hn), zero_smul]
-  rw [← Nat.cast_inj (R := ℤ), hsum, hdim, Finset.sum_Icc_of_even_eq_range heven]
-  simp only [hc]
-  rw [sum_range_sub_mul_add_one, hN (N + 1) (by omega), hN (N + 2) (by omega)]
-  simp
+  have hparts := Finset.sum_range_add_one_nsmul_sub_add_two (fun n : ℕ ↦ d n) (N + 1)
+  rw [hN (N + 1 : ℕ) (by omega), hN (N + 1 + 1 : ℕ) (by omega), add_zero, add_zero, smul_zero,
+    sub_zero, Nat.cast_zero] at hparts
+  rw [← Nat.cast_inj (R := ℤ), hsum, hdim, Finset.sum_Icc_of_even_eq_range heven, ← hparts]
+  exact Finset.sum_congr rfl fun n _ ↦ by simp [hc, mul_comm]
 
 /-! ### The adjoint action -/
 

@@ -120,7 +120,10 @@ private theorem exists_mem_lieInvariants_restrictAffine_eq_of_isAlgClosed [IsAlg
     (by simp [hr])
     (by
       have : ∑ i, (n i + 2) = ∑ i, (n i + 1) + LieAlgebra.rank K L := by
-        rw [← hr]; simp [Finset.sum_add_distrib]; ring
+        rw [← hr]
+        simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+          smul_eq_mul]
+        ring
       rw [← Finset.mul_sum, hsum, this, hn])
   rw [hcomp] at key
   obtain ⟨p, hp⟩ := key.2 (equivMvPolynomial b.dualBasis q)

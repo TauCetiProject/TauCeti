@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import Mathlib.RingTheory.GradedAlgebra.TensorProduct
+import TauCeti.LinearAlgebra.Dual.BaseChange
 
 /-!
 # Graded base change of symmetric algebras
@@ -27,6 +28,11 @@ The image computation follows the image-of-powers argument in
 restricts the graded comparison to each homogeneous component, using
 `Submodule.baseChange_map` and `Submodule.baseChange_pow` over commutative semirings.
 
+For the dual `M*` of a finite projective module `M` over a commutative ring, `S ⊗[R] M*` is the dual
+of `S ⊗[R] M`. So polynomial functions, the elements of `Sym(M*)`, commute with scalar extension:
+`S ⊗[R] Sym(M*) ≃ Sym((S ⊗[R] M)*)`. At the point `1 ⊗ x`, the image of `s ⊗ p` takes the value
+`s * p x`.
+
 ## Main declarations
 
 * `TauCeti.SymmetricAlgebra.homogeneousSubmoduleEquivBaseChange`: symmetric powers commute
@@ -40,6 +46,10 @@ restricts the graded comparison to each homogeneous component, using
   of homogeneous degree in both directions.
 * `TauCeti.SymmetricAlgebra.scalarTensorGradedAlgHom_gradedZeroRingHom_comp_algebraMap` and
   its inverse counterpart: the degree-zero comparisons preserve scalars.
+* `SymmetricAlgebra.dualBaseChangeEquiv`: polynomial functions on a finite projective module
+  commute with scalar extension.
+* `SymmetricAlgebra.lift_eval_dualBaseChangeEquiv_tmul`: the values of an extended polynomial
+  function at the points `1 ⊗ x`.
 
 Naturality is provided by `LinearMap.scalarTensorBialgEquiv_comp_map` in
 `TauCeti.Algebra.Bialgebra.SymmetricAlgebra.BaseChange`.
@@ -310,5 +320,55 @@ theorem scalarTensorBialgEquiv_symm_mem_baseChange_iff {n : ℕ}
       x ∈ homogeneousSubmodule S (S ⊗[R] M) n := by
   rw [← TensorProduct.scalarTensorBialgEquiv_mem_homogeneousSubmodule_iff,
     BialgEquiv.apply_symm_apply]
+
+/-! ### Polynomial functions -/
+
+section Dual
+
+open Module TauCeti.Module.Dual
+
+variable {R M : Type*} (S : Type*) [CommRing R] [CommRing S] [Algebra R S]
+  [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+
+variable (R M) in
+/-- **Polynomial functions commute with extension of scalars.** For a finite projective module `M`,
+the algebra isomorphism from `S ⊗[R] Sym(M*)` to the polynomial functions on `S ⊗[R] M` that sends
+`s ⊗ φ`, for a linear form `φ` on `M`, to `s` times the extension of `φ`. -/
+noncomputable def dualBaseChangeEquiv :
+    S ⊗[R] SymmetricAlgebra R (Dual R M) ≃ₐ[S] SymmetricAlgebra S (Dual S (S ⊗[R] M)) :=
+  (scalarTensorBialgEquiv (k := R) (K := S) (M := Dual R M)).toAlgEquiv.trans
+    (mapEquiv S baseChangeEvaluationEquiv)
+
+/-- On a pure tensor of a linear form, `dualBaseChangeEquiv` is the extension of that linear
+form. -/
+@[simp]
+theorem dualBaseChangeEquiv_tmul_ι (s : S) (φ : Dual R M) :
+    dualBaseChangeEquiv R M S (s ⊗ₜ[R] ι R (Dual R M) φ) =
+      s • ι S (Dual S (S ⊗[R] M)) (Dual.baseChange S φ) := by
+  rw [dualBaseChangeEquiv, AlgEquiv.trans_apply, BialgEquiv.coe_toAlgEquiv,
+    scalarTensorBialgEquiv_tmul_ι, mapEquiv_ι, baseChangeEvaluationEquiv_apply,
+    Module.Dual.baseChangeEvaluation_tmul_eq_smul, map_smul]
+
+/-- The inverse of `dualBaseChangeEquiv` sends the extension of a linear form `φ` to `1 ⊗ φ`. -/
+@[simp]
+theorem dualBaseChangeEquiv_symm_ι_baseChange (φ : Dual R M) :
+    (dualBaseChangeEquiv R M S).symm (ι S (Dual S (S ⊗[R] M)) (Dual.baseChange S φ)) =
+      1 ⊗ₜ[R] ι R (Dual R M) φ := by
+  rw [AlgEquiv.symm_apply_eq, dualBaseChangeEquiv_tmul_ι, one_smul]
+
+/-- **Values of an extended polynomial function**: at the point `1 ⊗ x`, the polynomial function
+corresponding to `s ⊗ p` takes the value `s * p x`. -/
+@[simp]
+theorem lift_eval_dualBaseChangeEquiv_tmul (s : S) (p : SymmetricAlgebra R (Dual R M)) (x : M) :
+    lift (Dual.eval S (S ⊗[R] M) (1 ⊗ₜ[R] x)) (dualBaseChangeEquiv R M S (s ⊗ₜ[R] p)) =
+      s * algebraMap R S (lift (Dual.eval R M x) p) := by
+  have h : (lift (Dual.eval S (S ⊗[R] M) (1 ⊗ₜ[R] x))).comp (dualBaseChangeEquiv R M S).toAlgHom =
+      Algebra.TensorProduct.lift (AlgHom.id S S) ((Algebra.ofId R S).comp (lift (Dual.eval R M x)))
+        fun _ _ ↦ Commute.all _ _ := by
+    ext φ
+    simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
+  simpa [Algebra.ofId_apply] using DFunLike.congr_fun h (s ⊗ₜ[R] p)
+
+end Dual
 
 end SymmetricAlgebra

@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Module
 
 /-!
 # Sums in modules: summation by parts and centring at a weighted mean
@@ -32,6 +33,8 @@ sums — expresses `∑ i ∈ Icc 1 (m + 2), f i • g i` in terms of the second
   summation by parts on `Icc 1 (m + 2)` with and without a constant shift `μ` subtracted from the
   first partial sums.
 * `Finset.sum_range_one_sub_div_smul_sub`: summation by parts with the Cesàro weights `1 - t / n`.
+* `Finset.sum_range_add_one_nsmul_sub_add_two`: summation by parts for the differences
+  `f i - f (i + 2)` with the weights `i + 1`.
 * `TauCeti.sum_smul_sub_sum_smul`: weights summing to one centre points at their weighted mean,
   `∑ j, p_j • (x_j - ∑ l, p_l • x_l) = 0`.
 * `TauCeti.sum_smul_sub_eq_sum_erase`: for weights summing to one, the weighted sum minus a point
@@ -109,6 +112,17 @@ theorem sum_range_one_sub_div_smul_sub {K M : Type*} [DivisionRing K] [AddCommGr
       simp only [sub_smul, add_smul, smul_sub, smul_add, one_smul]
       abel
   rw [h n, div_self hn, sub_self, zero_smul, sub_zero]
+
+/-- **Summation by parts for differences at distance two.** Weighting `f i - f (i + 2)` by `i + 1`
+gives `2 • ∑_{i < n} f i - f 0` up to terms at `n` and `n + 1`. -/
+theorem sum_range_add_one_nsmul_sub_add_two {M : Type*} [AddCommGroup M] (f : ℕ → M) (n : ℕ) :
+    ∑ i ∈ range n, (i + 1) • (f i - f (i + 2)) =
+      2 • ∑ i ∈ range n, f i - f 0 + f n - n • (f n + f (n + 1)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, ih, sum_range_succ]
+    module
 
 end Finset
 
