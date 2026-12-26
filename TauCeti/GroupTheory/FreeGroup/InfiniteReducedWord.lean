@@ -15,9 +15,10 @@ import TauCeti.GroupTheory.FreeGroup.Reduce
 # The action of a free group on infinite reduced words
 
 An infinite reduced word in the generators of a free group is a sequence of letters in which no
-letter is followed by its inverse. These words are the points at infinity of the Cayley tree of the
-free group. The free group acts on them by multiplication on the left: multiplying by a letter `x`
-deletes the first letter if that is `x⁻¹`, and puts `x` in front otherwise.
+letter is followed by its inverse. These words correspond to the ends of the Cayley tree of the free
+group; this is not formalized here. The free group acts on them by multiplication on the left:
+multiplying by a letter `x` deletes the first letter if that is `x⁻¹`, and puts `x` in front
+otherwise.
 
 As in Mathlib's `FreeGroup`, a letter is a pair `(a, b) : α × Bool`, standing for the generator `a`
 if `b` is true and for its inverse if `b` is false. So the inverse of the letter `x` is

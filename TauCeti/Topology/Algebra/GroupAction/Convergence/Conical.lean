@@ -14,7 +14,8 @@ import TauCeti.Data.Fin.Tuple.Basic
 A point `p` of a space with an action of a group `G` is *conical* if some sequence of elements of
 `G` moves `p` towards a point `a` and every other point towards a single point `b ≠ a`. For the
 action of a discrete group of isometries of a hyperbolic space on the boundary at infinity, these
-are the points approached by an orbit within bounded distance of a geodesic ray.
+are the points approached by an orbit within bounded distance of a geodesic ray; this
+characterization is not formalized here.
 
 The definition is meant for actions by homeomorphisms on compact metrizable spaces with at least
 three points. On such a space the elements of the sequence leave every finite subset of the group,

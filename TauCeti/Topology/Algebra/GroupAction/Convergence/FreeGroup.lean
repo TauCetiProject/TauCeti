@@ -11,12 +11,15 @@ import Mathlib.Data.Set.Finite.List
 import Mathlib.Topology.Sequences
 
 /-!
-# The free group acting on its boundary
+# The free group acting on infinite reduced words
 
-The boundary of a free group is the space of infinite reduced words, with the topology of pointwise
-convergence of letters (`TauCeti.Topology.FreeGroup.InfiniteReducedWord`). This file shows that a
-free group with finitely many, but at least two, generators acts on it by a geometrically finite
-convergence action, all of whose points are conical.
+The free group acts on the space of infinite reduced words, with the topology of pointwise
+convergence of letters (`TauCeti.Topology.FreeGroup.InfiniteReducedWord`). This file shows that for
+finitely many, but at least two, generators this is a geometrically finite convergence action, all
+of whose points are conical.
+
+For finitely many generators this space is a model of the Gromov boundary of the free group. That
+identification is not formalized here.
 
 If an infinite reduced word starts with the letters `x₀, x₁, …`, then multiplication by the inverse
 of `x₀ ⋯ xₙ₋₁` deletes the first `n` letters. An infinite reduced word that differs from the first
