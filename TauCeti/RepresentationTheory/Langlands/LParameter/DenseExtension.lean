@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebr
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CondensedFamily
 import TauCeti.Topology.Algebra.Group.DenseRange
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Extending L-parameters from a dense subgroup
@@ -100,11 +101,8 @@ theorem exists_forall_apply_eq [IsTopologicalGroup Γ] {D : Type*} [Group D] {ι
         rw [← hx, Subgroup.coe_mul, ← mul_assoc, hdn]
       exact (funext fun u ↦ congr($(hu u).ofConv h)) ▸ isCondensedFamily_iff.1 h' h
   -- The cocycle identity holds on the dense image of `D × D`, hence everywhere.
-  have hηc : IsLocallyConstant η := (IsLocallyConstant.iff_eventually_eq _).2 fun g ↦ by
-    have : (fun y ↦ g⁻¹ * y) ⁻¹' (N : Set Γ) ∈ 𝓝 g :=
-      (hN.preimage (by fun_prop)).mem_nhds (by simp)
-    filter_upwards [this] with y hy
-    simpa using hη g hy
+  have hηc : IsLocallyConstant η :=
+    (η : Γ →* Q).isLocallyConstant_of_isOpen_ker (Subgroup.isOpen_mono hNη hN)
   have hmul (g h : Γ) : x (g * h) = x g * pointsAction ρ A (η g) (x h) := by
     have hcl := (hxc.comp (g := fun p : Γ × Γ ↦ p.1 * p.2) (by fun_prop)).isClosed_eq
       ((hxc.comp continuous_fst).mul ((hxc.comp continuous_snd).pointsAction ρ

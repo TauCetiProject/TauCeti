@@ -225,11 +225,7 @@ theorem exists_monoidHom_mapDomain_eq [IsTopologicalRing R] [CompactSpace R] [T2
     ext a
     exact Eq.trans (by simp) (AlgHom.liftOfSurjective_apply (f : K →ₐ[R] H) hf (x γ).ofConv
       (fun a ha ↦ hker γ a ha) a)
-  have hinj : Function.Injective
-      (BialgHom.mapDomain f : WithConv (H →ₐ[R] A) →* WithConv (K →ₐ[R] A)) := fun y z hyz ↦ by
-    ext a
-    obtain ⟨b, rfl⟩ := hf a
-    simpa using congr($(hyz).ofConv b)
+  have hinj := BialgHom.mapDomain_injective_of_surjective (A := A) f hf
   choose Φ hΦ using hlift
   refine ⟨⟨⟨Φ, hinj (by rw [hΦ, map_one, map_one])⟩,
     fun a b ↦ hinj (by simp only [map_mul, hΦ])⟩, ?_,
