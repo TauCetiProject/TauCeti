@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 
 /-!
 # Slutsky's lemma on varying probability spaces
@@ -20,8 +21,9 @@ distance `dist (Y i) (X i)` need not be measurable: convergence in probability i
 outer measure (`TauCeti.TendstoInProbability`). With a constant `c`, `Y i → Z` in distribution and
 `W i → c` in probability, with every `W i` almost everywhere measurable, give the joint convergence
 `(Y i, W i) → (Z, c)` (van der Vaart, Theorem 2.7 (v)) whenever the open sets of `E × F` are
-measurable for the product σ-algebra (for instance when one factor is second countable), and a
-family converging in distribution is bounded in probability.
+measurable for the product σ-algebra (for instance when one factor is second countable). A family
+converging in distribution is bounded in probability, and converges in probability if its limit is
+almost surely constant (van der Vaart, Theorem 2.7 (iii)).
 
 More generally, the random elements `X k i` which approximate `Y i` may depend on a further index
 `k`. If `X k i → W k` in distribution for each `k`, if `W k → Z` in distribution, and if for every
@@ -50,6 +52,8 @@ bounded continuous function is approximated from below and above by bounded Lips
   Mathlib's form, `Y i - X i → 0` in measure on one space, without second countability.
 * `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability`: the joint form with a
   constant limit.
+* `MeasureTheory.TendstoInDistribution.tendstoInProbability_of_ae_eq_const`: convergence in
+  distribution to an almost surely constant limit implies convergence in probability.
 * `MeasureTheory.TendstoInDistribution.isBoundedInProbabilityAlong`: convergence in distribution
   implies boundedness in probability.
 
@@ -217,6 +221,19 @@ theorem TendstoInDistribution.prodMk_of_tendstoInProbability {E F : Type*}
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
   simpa only [Prod.dist_eq, dist_self, dist_nonneg, sup_of_le_right, Real.dist_eq, sub_zero,
     abs_dist] using tendstoInProbability_iff_dist.1 hWc ε hε
+
+/-- **Convergence in distribution to a constant** (van der Vaart, Theorem 2.7 (iii)). If `X i → Z`
+in distribution along any filter and `Z` is almost surely equal to a constant `c`, then `X i → c` in
+probability. -/
+theorem TendstoInDistribution.tendstoInProbability_of_ae_eq_const {E : Type*} [PseudoMetricSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {X : ∀ i, Ω i → E} {Z : Ω' → E} {c : E}
+    (h : TendstoInDistribution X l Z μ μ') (hZ : ∀ᵐ ω ∂μ', Z ω = c) :
+    TendstoInProbability μ X l c := by
+  have hc : μ'.map Z = (Measure.dirac c).map id := by
+    rw [Measure.map_congr (show Z =ᵐ[μ'] fun _ ↦ c from hZ)]
+    simp
+  exact tendstoInOuterDistribution_dirac_iff.1 (h.congr_map h.forall_aemeasurable
+    aemeasurable_id (.of_forall fun _ ↦ rfl) hc).tendstoInOuterDistribution
 
 /-- **Convergence in distribution implies boundedness in probability.** If `X i → Z` in
 distribution along `l`, then `X` is bounded in probability along `l`. -/
