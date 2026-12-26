@@ -58,9 +58,8 @@ theorem isHodgeGeneric_dual_iff [Module.Free ℤ Vℤ] [Module.Finite ℤ Vℤ] 
     b.dualBasis
   have hbij := ConcreteCategory.bijective_of_isIso
     (inverseTransposeCoordinateIso ℚ (Module.finrank ℤ Vℤ)).hom
-  have hGd : IsUnit (P.gramMatrix hℚ b)⁻¹ᵀ.det := by
-    rw [Matrix.det_transpose]
-    exact Matrix.isUnit_nonsing_inv_det _ hG
+  have hGd : IsUnit (P.gramMatrix hℚ b)⁻¹ᵀ.det :=
+    Matrix.isUnit_det_transpose _ (Matrix.isUnit_nonsing_inv_det _ hG)
   have hθ := comapOfSurjective_inverseTransposeCoordinateIso_similitudeHopfIdeal hG
   rw [isHodgeGeneric_iff b.dualBasis, isHodgeGeneric_iff b, odd_neg]
   rw [HodgeStructureOn.mumfordTateHopfIdeal_dual] at hle' ⊢

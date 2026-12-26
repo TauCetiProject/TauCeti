@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Hodge.WeightOne.ComplexTorus
 import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
 import TauCeti.Analysis.Complex.AppellHumbert.Pullback
 import TauCeti.Geometry.Hodge.SelfDuality
+import TauCeti.Geometry.Hodge.WeightOne.ComplexTorus.AppellHumbert
 import TauCeti.Geometry.Hodge.WeightOne.RiemannForm.Homological
 
 /-!
@@ -58,28 +59,12 @@ theorem exists_isRiemannForm_of_finrank_le_one (hE : finrank ℂ E ≤ 1) :
     let Λ' : Submodule ℤ ℂ := _root_.ZLattice.comap ℝ Λ e.toLinearMap
     have hL : Set.MapsTo (L : E →L[ℂ] ℂ) Λ Λ' := fun x hx ↦ by
       simpa [Λ', e, _root_.ZLattice.comap] using hx
-    refine ⟨(_root_.ZLattice.sigmaSignData Λ').pullback L hL,
-      (AppellHumbertData.isPositive_iff _).2 fun v hv ↦ ?_⟩
-    rw [AppellHumbertData.riemannForm_pullback_apply, map_smul]
-    exact (_root_.ZLattice.isPositive_sigmaSignData Λ').pos ((map_ne_zero_iff L L.injective).2 hv)
-  -- Its Riemann form is integral on `Λ`, hence the real extension of an integral form.
-  let B : LinearMap.BilinForm ℤ Λ :=
-    (D.riemannForm.dualSubmoduleToDual Λ).comp (Submodule.inclusion D.le_dualSubmodule)
-  have hB (x y : Λ) : (B x y : ℝ) = D.riemannForm x y := by
-    simpa [B] using
-      D.riemannForm.dualSubmodulePairing_spec (Submodule.inclusion D.le_dualSubmodule x) y
-  have hreal : realForm Λ B = D.riemannForm :=
-    LinearMap.ext_on (IsZLattice.span_top (K := ℝ) (L := Λ)) fun x hx ↦
-      LinearMap.ext_on (IsZLattice.span_top (K := ℝ) (L := Λ)) fun y hy ↦
-        (realForm_coe Λ B ⟨x, hx⟩ ⟨y, hy⟩).trans (hB ⟨x, hx⟩ ⟨y, hy⟩)
-  refine ⟨B, (isRiemannForm_iff Λ B).2 ⟨fun x ↦ ?_, fun v w ↦ ?_, fun v hv ↦ ?_⟩⟩
-  · exact_mod_cast (hB x x).trans (D.riemannForm_self x)
-  · have h := D.form.riemannForm_I_smul_comm D.re_form_comm v (Complex.I • w)
-    rw [← D.riemannForm_eq_form_riemannForm] at h
-    rw [hreal, h, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg, LinearMap.neg_apply,
-      ← D.riemannForm_swap]
-  · rw [hreal]
-    exact hD.pos hv
+    refine ⟨(_root_.ZLattice.sigmaSignData Λ').pullback L hL, ?_⟩
+    rw [AppellHumbertData.isPositive_iff_hasPositiveRiemannForm, AppellHumbertData.form_pullback]
+    exact ((_root_.ZLattice.sigmaSignData Λ').isPositive_iff_hasPositiveRiemannForm.1
+      (_root_.ZLattice.isPositive_sigmaSignData Λ')).pullbackForm L.injective
+  obtain ⟨B, hB, -⟩ := exists_isRiemannForm_of_isPositive hD
+  exact ⟨B, hB⟩
 
 /-- **The first cohomology of a complex torus of dimension at most one is polarizable.** -/
 theorem isPolarizable_cohomological_of_finrank_le_one (hE : finrank ℂ E ≤ 1) {Λℂ : Type*}

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.GeneralLinear
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -45,9 +46,8 @@ private theorem similitudeHopfIdeal_inv_transpose_le (hG : IsUnit G.det) :
     similitudeHopfIdeal G⁻¹ᵀ ≤
       (similitudeHopfIdeal G).comapOfSurjective (inverseTransposeCoordinateIso k n).hom.hom
         (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso k n).hom).2 := by
-  have hG' : IsUnit (G⁻¹ᵀ).det := by
-    rw [Matrix.det_transpose]
-    exact Matrix.isUnit_nonsing_inv_det G hG
+  have hG' : IsUnit (G⁻¹ᵀ).det :=
+    Matrix.isUnit_det_transpose _ (Matrix.isUnit_nonsing_inv_det G hG)
   let π := Ideal.Quotient.mkₐ k (similitudeHopfIdeal G).toIdeal
   let θ : coordinateHopfAlgebra k n →ₐ[k] coordinateHopfAlgebra k n :=
     (inverseTransposeCoordinateIso k n).hom.hom
@@ -62,15 +62,12 @@ private theorem similitudeHopfIdeal_inv_transpose_le (hG : IsUnit G.det) :
     set Γ := G.map (algebraMap k (coordinateHopfAlgebra k n ⧸ (similitudeHopfIdeal G).toIdeal))
     have : Nontrivial (coordinateHopfAlgebra k n ⧸ (similitudeHopfIdeal G).toIdeal) :=
       Bialgebra.nontrivial k
-    have hΓ : IsUnit Γ.det := (Matrix.isUnit_det_map_iff _ G).2 hG
     have hinv : G⁻¹ᵀ.map (algebraMap k _) = Γ⁻¹ᵀ := by
       rw [Matrix.transpose_map, Matrix.map_nonsing_inv]
     rw [hinv, Matrix.transpose_transpose]
-    -- Invert and transpose `Mᵀ Γ M = r Γ`.
-    have h := congrArg (fun X ↦ X⁻¹ᵀ) hr
-    simp only [Matrix.mul_inv_rev, Matrix.transpose_mul] at h
-    rw [← Units.smul_def, Matrix.inv_smul' (A := Γ) r hΓ, Matrix.transpose_smul] at h
-    simpa [Matrix.mul_assoc, Matrix.transpose_nonsing_inv, Units.smul_def] using h
+    -- The inverse transpose of `M` scales `Γ⁻¹` by `r⁻¹`; transpose this.
+    simpa [Matrix.mul_assoc] using
+      congrArg Matrix.transpose (transpose_smul_transpose_inv_mul_inv_mul_eq_smul 1 hr)
   intro x hx
   rw [HopfIdeal.mem_comapOfSurjective]
   exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp (hle hx))
@@ -83,9 +80,8 @@ theorem comapOfSurjective_inverseTransposeCoordinateIso_similitudeHopfIdeal (hG 
         (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso k n).hom).2 =
       similitudeHopfIdeal G⁻¹ᵀ := by
   refine le_antisymm (fun x hx ↦ ?_) (similitudeHopfIdeal_inv_transpose_le hG)
-  have hG' : IsUnit (G⁻¹ᵀ).det := by
-    rw [Matrix.det_transpose]
-    exact Matrix.isUnit_nonsing_inv_det G hG
+  have hG' : IsUnit (G⁻¹ᵀ).det :=
+    Matrix.isUnit_det_transpose _ (Matrix.isUnit_nonsing_inv_det G hG)
   -- The dual form of the dual form is `G`, and inverse transpose is an involution.
   have h := similitudeHopfIdeal_inv_transpose_le hG'
   rw [← Matrix.transpose_nonsing_inv, Matrix.transpose_transpose,

@@ -103,6 +103,15 @@ theorem IsHodgeGeneric.relativeDimension_pos (h : A.IsHodgeGeneric) :
 
 /-! ### Independence of the models and of the polarization -/
 
+/-- If a composite `f ∘ g` of integral maps is multiplication by `m`, then so is the composite of
+the dual maps. -/
+private theorem dualMap_comp_dualMap_eq_zsmul {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+    {f : M →ₗ[ℤ] N} {g : N →ₗ[ℤ] M} {m : ℤ} (h : f ∘ₗ g = m • LinearMap.id) :
+    g.dualMap ∘ₗ f.dualMap = m • LinearMap.id := by
+  rw [LinearMap.dualMap_comp_dualMap, h]
+  ext φ x
+  simp
+
 /-- Two polarizations of the cohomological Hodge structures of `A` and `B` are Hodge generic at the
 same time if a homomorphism `f : A ⟶ B` is invertible up to a nonzero integer on the period
 lattices. -/
@@ -117,12 +126,8 @@ private theorem polarization_isHodgeGeneric_iff (hℚ : IsBaseChange ℚ ιℚ) 
       P.IsHodgeGeneric (isBaseChange_dualLatticeMap hℚ) := by
   refine Polarization.isHodgeGeneric_iff_of_comp_eq_zsmul P' P _ _ (cohomologicalHodgeMap hℂ hℂ' f)
     g.dualMap hm ?_ ?_
-  · rw [cohomologicalHodgeMap_toIntLinearMap, LinearMap.dualMap_comp_dualMap, hfg]
-    ext φ x
-    simp
-  · rw [cohomologicalHodgeMap_toIntLinearMap, LinearMap.dualMap_comp_dualMap, hgf]
-    ext φ x
-    simp
+  · rw [cohomologicalHodgeMap_toIntLinearMap, dualMap_comp_dualMap_eq_zsmul hfg]
+  · rw [cohomologicalHodgeMap_toIntLinearMap, dualMap_comp_dualMap_eq_zsmul hgf]
 
 /-- If a homomorphism `f : A ⟶ B` is invertible up to a nonzero integer on the period lattices and
 the cohomological Hodge structure of `A` is polarizable, then so is that of `B`. -/
@@ -131,12 +136,9 @@ private theorem isPolarizable_of_comp_eq_zsmul {hℂ : IsBaseChange ℂ ιℂ} {
     (f : A ⟶ B) (g : B.periodLattice →ₗ[ℤ] A.periodLattice) {m : ℤ} (hm : m ≠ 0)
     (hfg : periodLatticeMap f ∘ₗ g = m • LinearMap.id) :
     IsPolarizable (isBaseChange_dualLatticeMap hℂ') (B.cohomologicalHodgeStructure hℂ') := by
-  refine h.of_injective (cohomologicalHodgeMap hℂ hℂ' f) fun φ ψ hφ ↦ ?_
-  rw [cohomologicalHodgeMap_toIntLinearMap] at hφ
-  refine LinearMap.ext fun x ↦ mul_left_cancel₀ hm ?_
-  have hx : periodLatticeMap f (g x) = m • x := by simpa using LinearMap.congr_fun hfg x
-  have h := LinearMap.congr_fun hφ (g x)
-  simpa only [LinearMap.dualMap_apply, hx, map_zsmul, smul_eq_mul] using h
+  refine h.of_injective (cohomologicalHodgeMap hℂ hℂ' f) ?_
+  rw [cohomologicalHodgeMap_toIntLinearMap]
+  exact LinearMap.injective_of_comp_eq_smul_id (.of_ne_zero hm) (dualMap_comp_dualMap_eq_zsmul hfg)
 
 /-- **Hodge genericity of a complex abelian scheme can be tested on any polarization**, and for any
 models of its rational and complex homology: for a polarization `P` of the weight-one Hodge
