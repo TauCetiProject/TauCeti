@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.Shapiro
 public import TauCeti.RingTheory.Etale.Torsor.GaloisMap
 import TauCeti.Algebra.TensorProduct.BaseChange
@@ -20,8 +21,10 @@ Let `G₀` be an affine group scheme over a commutative ring `R`, with coordinat
 `I_δ : A ↦ {x ∈ G₀(A ⊗[R] S) | δ * σ x = x * δ}`
 
 on commutative `R`-algebras `A`, where `σ` acts on `G₀(A ⊗[R] S)` through the factor `S`, and `δ`
-stands for its image in `G₀(A ⊗[R] S)`. In this file `I_δ(A)` is the fixed subgroup
-(`TauCeti.fixedSubgroup`) of the inner twist `x ↦ δ * σ x * δ⁻¹`, and
+stands for its image in `G₀(A ⊗[R] S)`. Here `I_δ(A)` is
+`AlgHom.twistedCentralizerBaseChange` from
+`TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer`, the fixed subgroup of the inner twist
+`x ↦ δ * σ x * δ⁻¹`, and
 `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul` is the equation above. If `σ ^ r = 1`, the
 *Frobenius norm* of `δ` is `γ = δ * σ δ * ⋯ * σ^(r - 1) δ` (`MonoidHom.twistedNorm`).
 
@@ -50,22 +53,22 @@ inverses of points are stated for a bialgebra `H` and for the action of a monoid
 
 ## Main definitions
 
-* `TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizer`: the isomorphism from `I_δ(A)` to the
-  centralizer of `γ` in `G₀(A)`, for an algebra `A` over a cyclic finite étale torsor `S`.
-* `TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizerPow`: the isomorphism from the
+* `TauCeti.HopfAlgebra.twistedCentralizerBaseChangeEquivCentralizer`: the isomorphism from `I_δ(A)`
+  to the centralizer of `γ` in `G₀(A)`, for an algebra `A` over a cyclic finite étale torsor `S`.
+* `TauCeti.HopfAlgebra.twistedCentralizerBaseChangeEquivCentralizerPow`: the isomorphism from the
   twisted centralizer over `S'` to the centralizer of `γ ^ n`.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.fixedSubgroup_conj_comp_mapValue_le_centralizer`: `I_δ(A)` centralizes `γ`,
+* `TauCeti.HopfAlgebra.twistedCentralizerBaseChange_le_centralizer`: `I_δ(A)` centralizes `γ`,
   for every `R`-algebra `A`.
 * `TauCeti.HopfAlgebra.iterate_conj_comp_mapValue_apply_eq_self_iff`: the inner twist
   `x ↦ δ * σ x * δ⁻¹` has period `r` exactly on the centralizer of `γ` in `G₀(A ⊗[R] S)`.
-* `AlgHom.mapValue_tensorFixedSubgroupEquivCentralizer`: naturality in `A`.
+* `AlgHom.mapValue_twistedCentralizerBaseChangeEquivCentralizer`: naturality in `A`.
 * `TauCeti.HopfAlgebra.twistedNorm_mapValue_eq_mapValue_twistedNorm_pow`: the norm with `r * n`
   factors of the image of `δ` is the `n`-th power of the image of `γ`.
-* `TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizerPow_fixedSubgroupMap`: compatibility of
-  the two isomorphisms with `S → S'`.
+* `TauCeti.HopfAlgebra.twistedCentralizerBaseChangeEquivCentralizerPow_mapValue_map`: compatibility
+  of the two isomorphisms with `S → S'`.
 
 ## References
 
@@ -244,52 +247,16 @@ theorem iterate_conj_comp_mapValue_apply_eq_self_iff {σ : G} {n : ℕ} (hσ : �
 /-- **The twisted centralizer centralizes the norm.** Let `σ ^ n = 1`. For every `R`-algebra `A`, a
 point `x` of `G₀(A ⊗[R] S)` with `δ * σ x * δ⁻¹ = x` commutes with the Frobenius norm
 `δ * σ δ * ⋯ * σ^(n - 1) δ`. -/
-theorem fixedSubgroup_conj_comp_mapValue_le_centralizer {σ : G} {n : ℕ} (hσ : σ ^ n = 1)
+theorem twistedCentralizerBaseChange_le_centralizer {σ : G} {n : ℕ} (hσ : σ ^ n = 1)
     (δ : WithConv (H →ₐ[R] S)) :
-    fixedSubgroup ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp act[R, S, A, σ]) ≤
+    AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom R S σ) A δ ≤
       Subgroup.centralizer {incl[R, S, A] (act[R, S, σ].twistedNorm n δ)} := by
-  rw [mapValue_includeRight_twistedNorm]
+  rw [mapValue_includeRight_twistedNorm,
+    AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup]
   exact MonoidHom.fixedSubgroup_conj_comp_le_centralizer act[R, S, A, σ]
     (iterate_mapValue_map_toAlgHom_of_pow_eq_one A hσ) _
 
 end Periodic
-
-section Functoriality
-
-variable {A B S' G' : Type*} [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B]
-  [CommSemiring S'] [Algebra R S'] [Monoid G'] [MulSemiringAction G' S'] [SMulCommClass G' R S']
-
-/-- **Functoriality of the inner twists.** Let `φ : A → B` be any homomorphism of `R`-algebras and
-let `ψ : S → S'` intertwine `σ` and `σ'`. Then `G₀(A ⊗[R] S) → G₀(B ⊗[R] S')` intertwines the inner
-twist of `σ` by `δ` with the inner twist of `σ'` by the image of `δ`. By
-`MonoidHom.fixedSubgroupMap` it restricts to the twisted centralizers. -/
-theorem _root_.AlgHom.mapValue_map_comp_conj_comp (φ : A →ₐ[R] B) {ψ : S →ₐ[R] S'} {σ : G}
-    {σ' : G'} (hψ : ∀ s, ψ (σ • s) = σ' • ψ s) (δ : WithConv (H →ₐ[R] S)) :
-    (mapValue (H := H) (map φ ψ)).comp
-        ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp act[R, S, A, σ]) =
-      ((MulAut.conj (incl[R, S', B] (mapValue ψ δ)) : _ →* _).comp act[R, S', B, σ']).comp
-        (mapValue (map φ ψ)) := by
-  have h : (map φ ψ).comp (map (.id R A) (MulSemiringAction.toAlgHom R S σ)) =
-      (map (.id R B) (MulSemiringAction.toAlgHom R S' σ')).comp (map φ ψ) := by
-    ext <;> simp [hψ]
-  have hδ : mapValue (map φ ψ) (incl[R, S, A] δ) = incl[R, S', B] (mapValue ψ δ) := by
-    rw [mapValue_mapValue, mapValue_mapValue, map_comp_includeRight]
-  rw [← hδ]
-  refine MonoidHom.comp_conj_comp_of_comp_eq _ ?_ _
-  rw [← AlgHom.mapValue_comp, h, AlgHom.mapValue_comp]
-
-/-- **Functoriality of the inner twist in the value algebra.** For every homomorphism `φ : A → B` of
-`R`-algebras, `G₀(A ⊗[R] S) → G₀(B ⊗[R] S)` commutes with the inner twists of `σ` by `δ`. -/
-theorem _root_.AlgHom.mapValue_map_id_comp_conj_comp (φ : A →ₐ[R] B) (σ : G)
-    (δ : WithConv (H →ₐ[R] S)) :
-    (mapValue (H := H) (map φ (.id R S))).comp
-        ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp act[R, S, A, σ]) =
-      ((MulAut.conj (incl[R, S, B] δ) : _ →* _).comp act[R, S, B, σ]).comp
-        (mapValue (map φ (.id R S))) := by
-  simpa only [AlgHom.mapValue_id, MonoidHom.id_apply] using
-    AlgHom.mapValue_map_comp_conj_comp φ (ψ := .id R S) (σ := σ) (σ' := σ) (fun _ ↦ by simp) δ
-
-end Functoriality
 
 end HopfAlgebra
 
@@ -328,10 +295,12 @@ fields of degree `r`. For `δ : G₀(S)` and an `S`-algebra `A`, the multiplicat
 induces an isomorphism from the twisted centralizer
 `{x ∈ G₀(A ⊗[R] S) | δ * σ x * δ⁻¹ = x}` to the centralizer in `G₀(A)` of the Frobenius norm
 `δ * σ δ * ⋯ * σ^(r - 1) δ`. -/
-noncomputable def tensorFixedSubgroupEquivCentralizer (hσ : ∀ g, g ∈ Subgroup.zpowers σ)
+noncomputable def twistedCentralizerBaseChangeEquivCentralizer (hσ : ∀ g, g ∈ Subgroup.zpowers σ)
     (δ : WithConv (H →ₐ[R] S)) :
-    ↥(fixedSubgroup ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp act[R, S, A, σ])) ≃*
+    ↥(AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom R S σ) A δ) ≃*
       ↥(Subgroup.centralizer {base[R, S, A] (act[R, S, σ].twistedNorm (orderOf σ) δ)}) :=
+  (MulEquiv.subgroupCongr
+    (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup ..)).trans <|
   (MonoidHom.fixedSubgroupConjCompEquivCentralizer _ eval[R, S, A] (orderOf_pos σ).ne'
     (iterate_mapValue_map_toAlgHom_of_pow_eq_one A (pow_orderOf_eq_one σ))
     (bijective_mapValue_productMap_iterate A hσ) (incl[R, S, A] δ)).trans <|
@@ -341,28 +310,29 @@ noncomputable def tensorFixedSubgroupEquivCentralizer (hσ : ∀ g, g ∈ Subgro
 /-- The isomorphism from the twisted centralizer to the centralizer of the norm is the evaluation
 `G₀(A ⊗[R] S) → G₀(A)`. -/
 @[simp]
-theorem coe_tensorFixedSubgroupEquivCentralizer_apply (hσ : ∀ g, g ∈ Subgroup.zpowers σ)
+theorem coe_twistedCentralizerBaseChangeEquivCentralizer_apply (hσ : ∀ g, g ∈ Subgroup.zpowers σ)
     (δ : WithConv (H →ₐ[R] S))
-    (x : fixedSubgroup ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp act[R, S, A, σ])) :
-    (tensorFixedSubgroupEquivCentralizer A hσ δ x : WithConv (H →ₐ[R] A)) =
+    (x : AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom R S σ) A δ) :
+    (twistedCentralizerBaseChangeEquivCentralizer A hσ δ x : WithConv (H →ₐ[R] A)) =
       eval[R, S, A] x := by
-  rw [tensorFixedSubgroupEquivCentralizer, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
-    MonoidHom.coe_fixedSubgroupConjCompEquivCentralizer_apply]
+  simp only [twistedCentralizerBaseChangeEquivCentralizer, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply, MonoidHom.coe_fixedSubgroupConjCompEquivCentralizer_apply]
 
 /-- The point `x` of the twisted centralizer that corresponds to `h` in the centralizer of the norm.
 Its value under `a ⊗ s ↦ a * σ^n s` is the conjugate of `h` by the inverse of the twisted norm of
 `δ` of length `n`. For `n = 0, …, r - 1` these values determine `x`. -/
-theorem mapValue_tensorFixedSubgroupEquivCentralizer_symm_apply
+theorem mapValue_twistedCentralizerBaseChangeEquivCentralizer_symm_apply
     (hσ : ∀ g, g ∈ Subgroup.zpowers σ) (δ : WithConv (H →ₐ[R] S))
     (h : Subgroup.centralizer {base[R, S, A] (act[R, S, σ].twistedNorm (orderOf σ) δ)}) (n : ℕ) :
     mapValue (productMap (.id R A)
         ((IsScalarTower.toAlgHom R S A).comp (MulSemiringAction.toAlgHom R S (σ ^ n))))
-      ((tensorFixedSubgroupEquivCentralizer A hσ δ).symm h : WithConv (H →ₐ[R] A ⊗[R] S)) =
+      ((twistedCentralizerBaseChangeEquivCentralizer A hσ δ).symm h : WithConv (H →ₐ[R] A ⊗[R] S)) =
       (base[R, S, A] (act[R, S, σ].twistedNorm n δ))⁻¹ * h *
         base[R, S, A] (act[R, S, σ].twistedNorm n δ) := by
-  rw [← mapValue_productMap_iterate, tensorFixedSubgroupEquivCentralizer,
-    MulEquiv.symm_trans_apply,
-    MonoidHom.apply_iterate_fixedSubgroupConjCompEquivCentralizer_symm_apply,
+  rw [← mapValue_productMap_iterate]
+  simp only [twistedCentralizerBaseChangeEquivCentralizer, MulEquiv.symm_trans_apply,
+    MulEquiv.subgroupCongr_symm_apply]
+  rw [MonoidHom.apply_iterate_fixedSubgroupConjCompEquivCentralizer_symm_apply,
     ← mapValue_includeRight_twistedNorm, mapValue_productMap_includeRight,
     MulEquiv.subgroupCongr_symm_apply]
 
@@ -370,18 +340,18 @@ variable {A} in
 /-- **Naturality in the value algebra.** For a homomorphism `φ : A → B` of `S`-algebras, the
 isomorphisms from the twisted centralizers to the centralizers of the norm commute with the maps
 induced by `φ`. -/
-theorem _root_.AlgHom.mapValue_tensorFixedSubgroupEquivCentralizer {B : Type*} [CommRing B]
+theorem _root_.AlgHom.mapValue_twistedCentralizerBaseChangeEquivCentralizer {B : Type*} [CommRing B]
     [Algebra R B] [Algebra S B] [IsScalarTower R S B] (φ : A →ₐ[S] B)
     (hσ : ∀ g, g ∈ Subgroup.zpowers σ) (δ : WithConv (H →ₐ[R] S))
-    (x : fixedSubgroup ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp act[R, S, A, σ])) :
-    mapValue (φ.restrictScalars R) (tensorFixedSubgroupEquivCentralizer A hσ δ x) =
-      (tensorFixedSubgroupEquivCentralizer B hσ δ
-        (MonoidHom.fixedSubgroupMap _
-          (AlgHom.mapValue_map_id_comp_conj_comp (φ.restrictScalars R) σ δ) x) :
+    (x : AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom R S σ) A δ) :
+    mapValue (φ.restrictScalars R) (twistedCentralizerBaseChangeEquivCentralizer A hσ δ x) =
+      (twistedCentralizerBaseChangeEquivCentralizer B hσ δ
+        (AlgHom.twistedCentralizerBaseChangeMap (MulSemiringAction.toAlgHom R S σ) δ
+          (φ.restrictScalars R) x) :
         WithConv (H →ₐ[R] B)) := by
-  rw [coe_tensorFixedSubgroupEquivCentralizer_apply,
-    coe_tensorFixedSubgroupEquivCentralizer_apply,
-    MonoidHom.coe_fixedSubgroupMap_apply, mapValue_productMap_mapValue_map]
+  rw [coe_twistedCentralizerBaseChangeEquivCentralizer_apply,
+    coe_twistedCentralizerBaseChangeEquivCentralizer_apply,
+    AlgHom.coe_twistedCentralizerBaseChangeMap_apply, mapValue_productMap_mapValue_map]
   simp
 
 end Torsor
@@ -403,13 +373,15 @@ over `R` under a cyclic group with generator `σ'` of order `r * n`, and let `S 
 automorphism `σ` with `σ ^ r = 1` and `σ'`. For `δ : G₀(S)` with norm
 `γ = δ * σ δ * ⋯ * σ^(r - 1) δ` and an `S'`-algebra `A`, the twisted centralizer of `δ` in
 `G₀(A ⊗[R] S')` is isomorphic to the centralizer of `γ ^ n` in `G₀(A)`. -/
-noncomputable def tensorFixedSubgroupEquivCentralizerPow (hσ' : ∀ g, g ∈ Subgroup.zpowers σ')
+noncomputable def twistedCentralizerBaseChangeEquivCentralizerPow
+    (hσ' : ∀ g, g ∈ Subgroup.zpowers σ')
     (hσσ' : ∀ s, algebraMap S S' (σ • s) = σ' • algebraMap S S' s) (hr : σ ^ r = 1)
     (hn : orderOf σ' = r * n) (δ : WithConv (H →ₐ[R] S)) :
-    ↥(fixedSubgroup
-        ((MulAut.conj (incl[R, S', A] (base[R, S, S'] δ)) : _ →* _).comp act[R, S', A, σ'])) ≃*
+    ↥(AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom R S' σ') A
+      (base[R, S, S'] δ)) ≃*
       ↥(Subgroup.centralizer {base[R, S, A] (act[R, S, σ].twistedNorm r δ) ^ n}) :=
-  (tensorFixedSubgroupEquivCentralizer A hσ' (base[R, S, S'] δ)).trans <| .subgroupCongr <| by
+  (twistedCentralizerBaseChangeEquivCentralizer A hσ' (base[R, S, S'] δ)).trans <|
+    .subgroupCongr <| by
     have h : (IsScalarTower.toAlgHom R S' A).comp (IsScalarTower.toAlgHom R S S') =
         IsScalarTower.toAlgHom R S A := by
       ext s
@@ -419,15 +391,17 @@ noncomputable def tensorFixedSubgroupEquivCentralizerPow (hσ' : ∀ g, g ∈ Su
 /-- The isomorphism from the twisted centralizer over `S'` to the centralizer of `γ ^ n` is the
 evaluation `G₀(A ⊗[R] S') → G₀(A)`. -/
 @[simp]
-theorem coe_tensorFixedSubgroupEquivCentralizerPow_apply (hσ' : ∀ g, g ∈ Subgroup.zpowers σ')
+theorem coe_twistedCentralizerBaseChangeEquivCentralizerPow_apply
+    (hσ' : ∀ g, g ∈ Subgroup.zpowers σ')
     (hσσ' : ∀ s, algebraMap S S' (σ • s) = σ' • algebraMap S S' s) (hr : σ ^ r = 1)
     (hn : orderOf σ' = r * n) (δ : WithConv (H →ₐ[R] S))
-    (x : fixedSubgroup
-      ((MulAut.conj (incl[R, S', A] (base[R, S, S'] δ)) : _ →* _).comp act[R, S', A, σ'])) :
-    (tensorFixedSubgroupEquivCentralizerPow A hσ' hσσ' hr hn δ x : WithConv (H →ₐ[R] A)) =
+    (x : AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom R S' σ') A
+      (base[R, S, S'] δ)) :
+    (twistedCentralizerBaseChangeEquivCentralizerPow A hσ' hσσ' hr hn δ x : WithConv (H →ₐ[R] A)) =
       eval[R, S', A] x := by
-  rw [tensorFixedSubgroupEquivCentralizerPow, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
-    coe_tensorFixedSubgroupEquivCentralizer_apply]
+  rw [twistedCentralizerBaseChangeEquivCentralizerPow, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply,
+    coe_twistedCentralizerBaseChangeEquivCentralizer_apply]
 
 end Monoid
 
@@ -435,21 +409,22 @@ end Monoid
 over `R` under cyclic groups with generators `σ` and `σ'`. Under the isomorphisms with `Z(γ)` and
 `Z(γ ^ n)`, the map from the twisted centralizer of `δ` in `G₀(A ⊗[R] S)` to the one in
 `G₀(A ⊗[R] S')` becomes the inclusion of `Z(γ)` in `Z(γ ^ n)`. -/
-theorem tensorFixedSubgroupEquivCentralizerPow_fixedSubgroupMap [Group G]
+theorem twistedCentralizerBaseChangeEquivCentralizerPow_mapValue_map [Group G]
     [MulSemiringAction G S] [SMulCommClass G R S] [Finite G] [Algebra.IsFiniteEtaleTorsor G R S]
     {σ : G} (hσ : ∀ g, g ∈ Subgroup.zpowers σ)
     (hσ' : ∀ g, g ∈ Subgroup.zpowers σ')
     (hσσ' : ∀ s, algebraMap S S' (σ • s) = σ' • algebraMap S S' s)
     (hn : orderOf σ' = orderOf σ * n) (δ : WithConv (H →ₐ[R] S))
-    (x : fixedSubgroup ((MulAut.conj (incl[R, S, A] δ) : _ →* _).comp act[R, S, A, σ])) :
-    (tensorFixedSubgroupEquivCentralizerPow A hσ' hσσ' (pow_orderOf_eq_one σ) hn δ
-        (MonoidHom.fixedSubgroupMap _
-          (AlgHom.mapValue_map_comp_conj_comp (.id R A) (fun s ↦ by simpa using hσσ' s) δ) x) :
+    (x : AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom R S σ) A δ) :
+    (twistedCentralizerBaseChangeEquivCentralizerPow A hσ' hσσ' (pow_orderOf_eq_one σ) hn δ
+        ⟨_, AlgHom.mapValue_map_mem_twistedCentralizerBaseChange
+          (ψ := IsScalarTower.toAlgHom R S S') (σ' := MulSemiringAction.toAlgHom R S' σ')
+          _ (AlgHom.ext fun s ↦ by simpa using hσσ' s) (.id R A) x.property⟩ :
         WithConv (H →ₐ[R] A)) =
-      tensorFixedSubgroupEquivCentralizer A hσ δ x := by
-  rw [coe_tensorFixedSubgroupEquivCentralizerPow_apply,
-    coe_tensorFixedSubgroupEquivCentralizer_apply,
-    MonoidHom.coe_fixedSubgroupMap_apply, mapValue_productMap_mapValue_map,
+      twistedCentralizerBaseChangeEquivCentralizer A hσ δ x := by
+  rw [coe_twistedCentralizerBaseChangeEquivCentralizerPow_apply,
+    coe_twistedCentralizerBaseChangeEquivCentralizer_apply,
+    mapValue_productMap_mapValue_map,
     AlgHom.mapValue_id, MonoidHom.id_apply]
   intro s
   rw [AlgHom.id_apply, IsScalarTower.toAlgHom_apply, ← IsScalarTower.algebraMap_apply]

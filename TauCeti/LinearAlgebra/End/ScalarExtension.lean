@@ -131,12 +131,8 @@ theorem eq_mapValue (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M))
     (h : ψ.restrictScalars R ∘ₗ LinearMap.rTensor M f.toLinearMap =
       LinearMap.rTensor M f.toLinearMap ∘ₗ φ.restrictScalars R) :
     ψ = mapValue f φ := by
-  apply (LinearMap.liftBaseChangeEquiv B).symm.injective
-  refine LinearMap.ext fun m ↦ ?_
-  have hm := LinearMap.congr_fun h (1 ⊗ₜ[R] m)
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
-    LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at hm
-  simpa only [LinearMap.liftBaseChangeEquiv_symm_apply, mapValue_tmul, one_smul] using hm
+  refine LinearMap.ext_of_comp_rTensor f fun x ↦ ?_
+  exact (LinearMap.congr_fun h x).trans (LinearMap.congr_fun (mapValue_comp_rTensor f φ) x).symm
 
 /-- Base change preserves the identity endomorphism. -/
 @[simp]
