@@ -583,13 +583,13 @@ theorem isLocalDiffeomorphAt_riemannianExp_zero [T2Space M] (p : M) :
 theorem isLocalDiffeomorphOn_riemannianExp_ball [T2Space M] {p : M} {R : ℝ}
     (hinj : ∀ v ∈ Metric.ball (0 : TangentSpace I p) R,
       Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v)) :
-    IsLocalDiffeomorphOn 𝓘(ℝ, TangentSpace I p) I 1 (riemannianExp I M p)
+    IsLocalDiffeomorphOn 𝓘(ℝ, TangentSpace I p) I ∞ (riemannianExp I M p)
       (Metric.ball 0 R) := by
   have hdom := ball_subset_expDomain_of_injective_mfderiv_riemannianExp hinj
   intro v
   exact isLocalDiffeomorphAt_of_injective_mfderiv
-    (((contMDiffOn_riemannianExp (I := I) p).of_le (by simp)).mono hdom)
-    Metric.isOpen_ball v.property BoundarylessManifold.isInteriorPoint le_rfl
+    ((contMDiffOn_riemannianExp (I := I) p).mono hdom)
+    Metric.isOpen_ball v.property BoundarylessManifold.isInteriorPoint (by simp)
     (hinj v v.property) (tangentSpaceCastModel I p).toLinearEquiv.finrank_eq
 
 /-- The exponential restricted to a tangent ball with injective differential is a local

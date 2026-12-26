@@ -61,16 +61,6 @@ private theorem inner_eq_of_eqOn_expPullback (p : M) {U : Opens (TangentSpace I 
   rw [hG hx]
   exact riemannianExpPullbackMetric_apply (I := I) p x (v : TangentSpace I p) (w : TangentSpace I p)
 
-omit [T2Space M] [I.Boundaryless] in
-private theorem subset_expDomain_of_eqOn_expPullback (p : M) {U : Opens (TangentSpace I p)}
-    {G : ContMDiffRiemannianMetric 𝓘(ℝ, TangentSpace I p) ∞ (TangentSpace I p)
-      (fun v : TangentSpace I p ↦ TangentSpace 𝓘(ℝ, TangentSpace I p) v)}
-    (hG : EqOn G.inner (riemannianExpPullbackMetric I M p) U) :
-    (U : Set (TangentSpace I p)) ⊆ expDomain I M p := by
-  intro x hx
-  apply mem_expDomain_of_injective_mfderiv_riemannianExp
-  exact (isInvertible_mfderiv_riemannianExp_of_posDef p x fun v hv ↦ hG hx ▸ G.pos x v hv).injective
-
 /-- On an open set, a metric agreeing with the exponential pullback makes the restricted
 exponential a local Riemannian isometry. Positive definiteness ensures the open set lies in
 the exponential domain and the differential is invertible there. -/
@@ -172,6 +162,73 @@ private theorem riemannianExpBlendedMetric_radial (x v : TangentSpace I p) :
 
 end
 
+private theorem exists_riemannianExpPullbackMetric_blend (p : M)
+    {ρ R : ℝ} (hρR : ρ < R)
+    (hinjR : ∀ x ∈ Metric.ball (0 : TangentSpace I p) R,
+      Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) x)) :
+    ∃ G : ContMDiffRiemannianMetric 𝓘(ℝ, TangentSpace I p) ∞ (TangentSpace I p)
+        (fun v : TangentSpace I p ↦ TangentSpace 𝓘(ℝ, TangentSpace I p) v),
+      EqOn G.inner (riemannianExpPullbackMetric I M p) (Metric.ball 0 ρ) ∧
+      (∀ {a b : ℝ},
+        (∀ v : TangentSpace I p, inner ℝ v v ∈ Icc (a * ‖v‖ ^ 2) (b * ‖v‖ ^ 2)) →
+        (∀ x ∈ Metric.ball 0 R, ∀ v : TangentSpace I p,
+          riemannianExpPullbackMetric I M p x v v ∈ Icc (a * ‖v‖ ^ 2) (b * ‖v‖ ^ 2)) →
+        ∀ x v : TangentSpace I p, G.inner x v v ∈ Icc (a * ‖v‖ ^ 2) (b * ‖v‖ ^ 2)) ∧
+      (∀ x v : TangentSpace I p, G.inner x x v = inner ℝ x v) ∧
+      (∀ x, R ≤ ‖x‖ → G.inner x = innerSL ℝ) ∧
+      ∀ x ∈ Metric.ball 0 ρ, G.riemannCurvatureNorm x =
+        (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureNorm
+          (riemannianExp I M p x) := by
+  have hdom := ball_subset_expDomain_of_injective_mfderiv_riemannianExp hinjR
+  obtain ⟨f, hsmooth, hf01, hplateau, -, hf⟩ :=
+    (isCompact_closedBall (0 : TangentSpace I p) ρ).exists_contDiff_cutoff
+      Metric.isOpen_ball (Metric.closedBall_subset_ball hρR)
+  have h₀ (x) := (hf01 (mem_range_self x)).1
+  have h₁ (x) := (hf01 (mem_range_self x)).2
+  have hfs : support f ⊆ Metric.ball 0 R := subset_tsupport f |>.trans hf
+  have hinj (x : TangentSpace I p) (hx : f x = 1) :=
+    hinjR x (hfs (mem_support.mpr (by rw [hx]; exact one_ne_zero)))
+  let G := riemannianExpBlendedMetric p f hsmooth h₀ h₁ hf hdom hinj
+  have hblend (x v w : TangentSpace I p) :
+      G.inner x v w = (1 - f x) * inner ℝ v w + f x * riemannianExpPullbackMetric I M p x v w := by
+    simpa only [NormedSpace.fromTangentSpace_symm_apply] using
+      riemannianExpBlendedMetric_inner p f hsmooth h₀ h₁ hf hdom hinj x v w
+  have hG : EqOn G.inner (riemannianExpPullbackMetric I M p) (Metric.ball 0 ρ) := by
+    intro x hx
+    have hone : f x = 1 := interior_subset (hplateau (Metric.ball_subset_closedBall hx))
+    exact ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ by
+      have heval := hblend x v w
+      simp only [hone, sub_self, zero_mul, one_mul, zero_add] at heval
+      exact heval
+  let U : Opens (TangentSpace I p) := ⟨Metric.ball 0 ρ, Metric.isOpen_ball⟩
+  refine ⟨G, hG, ?_,
+    riemannianExpBlendedMetric_radial p f hsmooth h₀ h₁ hf hdom hinj, ?_,
+    riemannCurvatureNorm_eq_of_expPullback p U hG⟩
+  · intro a b hflat hbound
+    exact riemannianExpBlendedMetric_bounds p f hsmooth h₀ h₁ hf hdom hinj hflat hbound
+  · intro x hx
+    have hzero : f x = 0 := notMem_support.mp (fun h ↦ hx.not_gt (by simpa using hfs h))
+    exact ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ by
+      have heval := hblend x v w
+      simp only [hzero, sub_zero, one_mul, zero_mul, add_zero] at heval
+      exact heval.trans (innerSL_apply_apply ℝ _ _).symm
+
+/-- If the exponential differential is injective on the ball of radius `R`, its pullback
+metric extends to the whole tangent space with agreement and curvature transfer on the
+open ball of any radius `ρ < R`. -/
+theorem exists_riemannianExpPullbackMetric_extension_of_injective_mfderiv (p : M)
+    {ρ R : ℝ} (hρR : ρ < R)
+    (hinj : ∀ x ∈ Metric.ball (0 : TangentSpace I p) R,
+      Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) x)) :
+    ∃ G : ContMDiffRiemannianMetric 𝓘(ℝ, TangentSpace I p) ∞ (TangentSpace I p)
+        (fun v : TangentSpace I p ↦ TangentSpace 𝓘(ℝ, TangentSpace I p) v),
+      EqOn G.inner (riemannianExpPullbackMetric I M p) (Metric.ball 0 ρ) ∧
+      ∀ x ∈ Metric.ball 0 ρ, G.riemannCurvatureNorm x =
+        (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureNorm
+          (riemannianExp I M p x) := by
+  obtain ⟨G, hG, -, -, -, hcurv⟩ := exists_riemannianExpPullbackMetric_blend p hρR hinj
+  exact ⟨G, hG, hcurv⟩
+
 /-- Extend the exponential pullback metric from the ball of radius `R`. The extension agrees
 with the pullback and preserves ambient curvature norms on the open ball of radius `ρ`.
 The two-sided quadratic bounds and the radial Gauss identity hold globally, and the extension
@@ -191,45 +248,15 @@ theorem exists_riemannianExpPullbackMetric_extension (p : M)
       ∀ x ∈ Metric.ball 0 ρ, G.riemannCurvatureNorm x =
         (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureNorm
           (riemannianExp I M p x) := by
-  have hinv (x) (hx : x ∈ Metric.ball 0 R) :=
-    isInvertible_mfderiv_riemannianExp_of_posDef p x fun v hv ↦
-      (mul_pos ha (pow_pos (norm_pos_iff.mpr hv) 2)).trans_le (hbound x hx v).1
-  have hdom := ball_subset_expDomain_of_injective_mfderiv_riemannianExp fun x hx ↦
-    (hinv x hx).injective
-  obtain ⟨f, hsmooth, hf01, hplateau, -, hf⟩ :=
-    (isCompact_closedBall (0 : TangentSpace I p) ρ).exists_contDiff_cutoff
-      Metric.isOpen_ball (Metric.closedBall_subset_ball hρR)
-  have h₀ (x) := (hf01 (mem_range_self x)).1
-  have h₁ (x) := (hf01 (mem_range_self x)).2
-  have hfs : support f ⊆ Metric.ball 0 R := subset_tsupport f |>.trans hf
-  have hinj (x : TangentSpace I p) (hx : f x = 1) :=
-    (hinv x (hfs (mem_support.mpr (by rw [hx]; exact one_ne_zero)))).injective
-  let G := riemannianExpBlendedMetric p f hsmooth h₀ h₁ hf hdom hinj
-  have hblend (x v w : TangentSpace I p) :
-      G.inner x v w = (1 - f x) * inner ℝ v w + f x * riemannianExpPullbackMetric I M p x v w := by
-    simpa only [NormedSpace.fromTangentSpace_symm_apply] using
-      riemannianExpBlendedMetric_inner p f hsmooth h₀ h₁ hf hdom hinj x v w
-  have hG : EqOn G.inner (riemannianExpPullbackMetric I M p) (Metric.ball 0 ρ) := by
-    intro x hx
-    have hone : f x = 1 := interior_subset (hplateau (Metric.ball_subset_closedBall hx))
-    exact ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ by
-      have heval := hblend x v w
-      simp only [hone, sub_self, zero_mul, one_mul, zero_add] at heval
-      exact heval
-  have hflat (v : TangentSpace I p) : inner ℝ v v ∈ Icc (a * ‖v‖ ^ 2) (b * ‖v‖ ^ 2) := by
-    apply mem_Icc.mpr
+  have hinj (x) (hx : x ∈ Metric.ball 0 R) :=
+    (isInvertible_mfderiv_riemannianExp_of_mul_norm_sq_le p x ha
+      fun v ↦ (hbound x hx v).1).injective
+  obtain ⟨G, hG, hquad, hrad, hflat, hcurv⟩ :=
+    exists_riemannianExpPullbackMetric_blend p hρR hinj
+  have hflat' (v : TangentSpace I p) : inner ℝ v v ∈ Icc (a * ‖v‖ ^ 2) (b * ‖v‖ ^ 2) := by
     have h := hbound 0 (Metric.mem_ball_self hR) v
     rw [riemannianExpPullbackMetric_zero] at h
     exact h
-  let U : Opens (TangentSpace I p) := ⟨Metric.ball 0 ρ, Metric.isOpen_ball⟩
-  refine ⟨G, hG, fun x v ↦ riemannianExpBlendedMetric_bounds p f hsmooth h₀ h₁ hf hdom hinj
-    hflat hbound x v, riemannianExpBlendedMetric_radial p f hsmooth h₀ h₁ hf hdom hinj, ?_,
-    riemannCurvatureNorm_eq_of_expPullback p U hG⟩
-  intro x hx
-  have hzero : f x = 0 := notMem_support.mp (fun h ↦ hx.not_gt (by simpa using hfs h))
-  exact ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ by
-    have heval := hblend x v w
-    simp only [hzero, sub_zero, one_mul, zero_mul, add_zero] at heval
-    exact heval.trans (innerSL_apply_apply ℝ _ _).symm
+  exact ⟨G, hG, hquad hflat' hbound, hrad, hflat, hcurv⟩
 
 end TauCeti.Manifold
