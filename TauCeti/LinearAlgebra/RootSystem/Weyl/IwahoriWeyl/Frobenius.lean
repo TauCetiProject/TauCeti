@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Hom
-import TauCeti.LinearAlgebra.RootSystem.CorootKer
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Displacement
 import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.BaseChange
@@ -52,6 +51,8 @@ that last sum.
   with `g ν = ν` that satisfies the condition is the dominant Newton point of some `w`.
 * `RootPairing.IsInnerFrobenius.map_apply_zero_sub_mem_corootSpan`: `σ` acts on the translation
   parts modulo `ℤΦ^∨` as `g`.
+* `RootPairing.IsInnerFrobenius.extendedAffineWeylGroupToCoinvariants_map`: the Kottwitz
+  homomorphism is invariant under `σ`.
 * `RootPairing.IsInnerFrobenius.dominantNewtonPoint_eq_of_mem_corootKer`: if `Γ` acts through the
   powers of `g`, a dominant Newton point on which all roots vanish is determined by the Kottwitz
   class in `(N ⧸ ℤΦ^∨)_Γ`.
@@ -167,6 +168,15 @@ theorem map_apply_zero_sub_mem_corootSpan (h : P.IsInnerFrobenius g σ F)
     abel
   exact hqw' ▸ hq
 
+/-- **The Kottwitz homomorphism is invariant under the action `σ` of an inner form** of an element
+`φ` of `Γ`. So the Kottwitz class is defined on the `σ`-conjugacy classes, by
+`RootPairing.twistedConjClassesToCoinvariants`. -/
+theorem extendedAffineWeylGroupToCoinvariants_map {Γ : Type*} [Monoid Γ] {μ : Γ →* P.Aut} {φ : Γ}
+    (h : P.IsInnerFrobenius (μ φ) σ F) (f : P.extendedAffineWeylGroup) :
+    P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
+      P.extendedAffineWeylGroupToCoinvariants μ f :=
+  extendedAffineWeylGroupToCoinvariants_map_of_sub_mem (h.map_apply_zero_sub_mem_corootSpan f)
+
 /-- The characterization of the Newton point of `w` by the axis of `w F`, in terms of the Weyl
 group: if the linear parts of `F` and of `w` are `v g` and `w'`, then `w F` is the affine map
 `y ↦ w' v g y + (w' F(0) + 1 ⊗ w(0))`. As in `MonoidHom.IsAffineFrobenius.newtonPoint_eq_iff`, `w`
@@ -197,9 +207,12 @@ private theorem eq_zero_of_sub_mem_rootSpan (h : P.IsInnerFrobenius g σ F) {d e
   -- The component `c` of `e` orthogonal to the roots satisfies `d = c - g c`.
   let c := e - (π e : ℚ ⊗[ℤ] N)
   have hc : c ∈ (P.flip.baseChange ℚ).corootKer := sub_coe_rootSpanProj_mem_corootKer _ e
+  -- The action of `gQ` is its weight map by definition.
+  have hgc {x : ℚ ⊗[ℤ] N} (hx : x ∈ (P.flip.baseChange ℚ).corootKer) :
+      gQ • x ∈ (P.flip.baseChange ℚ).corootKer := (Equiv.weightMap_mem_corootKer_iff gQ).mpr hx
   have hdc : gQ • c = c - d := by
     refine (sub_eq_zero.mp (disjoint_def.mp (isCompl_rootSpan_corootKer _).disjoint _ ?_
-      (sub_mem (sub_mem hc hd) (smul_mem_corootKer gQ hc)))).symm
+      (sub_mem (sub_mem hc hd) (hgc hc)))).symm
     convert neg_mem (add_mem hde (sub_mem (π e).property (π (gQ • e)).property)) using 1
     simp only [c, π, coe_rootSpanProj_smul, smul_sub]
     abel
@@ -209,7 +222,7 @@ private theorem eq_zero_of_sub_mem_rootSpan (h : P.IsInnerFrobenius g σ F) {d e
   have hF {x : ℚ ⊗[ℤ] N} (hx : x ∈ (P.flip.baseChange ℚ).corootKer) : F (x + p) = gQ • x + p := by
     have hFx := F.map_vadd p x
     rwa [vadd_eq_add, vadd_eq_add, hp.eq, hv,
-      weylGroup_smul_eq_self_of_mem_corootKer (smul_mem_corootKer gQ hx)] at hFx
+      weylGroup_smul_eq_self_of_mem_corootKer (hgc hx)] at hFx
   have hiter (k : ℕ) : F^[k] (c + p) = c - (k : ℚ) • d + p := by
     induction k with
     | zero => simp
@@ -242,7 +255,9 @@ private theorem exists_sub_mem_rootSpan (h : P.IsInnerFrobenius g σ F)
     rw [← Base.dominantNewtonPoint_def] at hu
     exact (eq_inv_smul_iff.mpr hu).trans (weylGroup_smul_eq_self_of_mem_corootKer hw u⁻¹)
   obtain ⟨hfix, y, hy⟩ := (h.newtonPoint_eq_iff_smul (h.exists_isNormTranslation w) hv hw').mp hν
-  have hgν := smul_mem_corootKer gQ hw
+  -- The action of `gQ` is its weight map by definition.
+  have hgν : gQ • b.dominantNewtonPoint σ w ∈ (P.flip.baseChange ℚ).corootKer :=
+    (Equiv.weightMap_mem_corootKer_iff gQ).mpr hw
   rw [weylGroup_smul_eq_self_of_mem_corootKer hgν, weylGroup_smul_eq_self_of_mem_corootKer hgν]
     at hfix
   refine ⟨hfix, y, ?_⟩
@@ -266,14 +281,14 @@ theorem dominantNewtonPoint_eq_of_mem_corootKer {Γ : Type*} [Monoid Γ] {μ : �
   obtain ⟨hgw, e', he'⟩ := h.exists_sub_mem_rootSpan hw
   obtain ⟨z, hz⟩ := (P.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers μ hφ).mp hvw
   obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply, dualGaloisAction_apply,
+  rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
     ← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_sub, Submodule.Quotient.eq] at hz
   have hzQ : 1 ⊗ₜ _ ∈ (P.flip.baseChange ℚ).rootSpan ℚ :=
     span_subset_span ℤ ℚ _ (mem_rootSpan_baseChange_iff.mpr ⟨_, hz, rfl⟩)
   refine sub_eq_zero.mp (h.eq_zero_of_sub_mem_rootSpan (e := e' - e - 1 ⊗ₜ z) (sub_mem hv hw)
     (by rw [smul_sub, hgv, hgw]) ?_)
   convert sub_mem (sub_mem he' he) hzQ using 1
-  simp only [smul_sub, tmul_sub, Equiv.baseChangeHom_smul_tmul]
+  simp only [smul_sub, tmul_sub, Equiv.baseChangeHom_smul_tmul, Equiv.autFlip_smul_coweight]
   abel
 
 /-- **The Newton point is constrained by the Kottwitz class.** For an inner form `F` of the based

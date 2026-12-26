@@ -31,8 +31,8 @@ by the same coinvariants.
 
 ## Main results
 
-* `RootPairing.Base.mk_eq_mk_iff_of_mem_componentAlcoveStabilizer`: two elements of `Ω` are
-  `σ`-conjugate in `N ⋊ W` exactly when they have the same Kottwitz class.
+* `RootPairing.Base.twistedConjClassesMk_eq_iff_of_mem_componentAlcoveStabilizer`: two elements of
+  `Ω` are `σ`-conjugate in `N ⋊ W` exactly when they have the same Kottwitz class.
 * `RootPairing.IsInnerFrobenius.isStraight_and_mem_corootKer_iff`: the basic straight classes are
   the classes of the elements of `Ω`.
 * `RootPairing.IsInnerFrobenius.bijOn_twistedConjClassesToCoinvariants`: **the basic straight
@@ -62,7 +62,7 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι 
 /-- **The elements of `Ω` are classified up to `σ`-conjugacy by the Kottwitz class.** Here `σ` maps
 `Ω` into itself and acts on the translation parts modulo the coroot lattice as `μ φ`, and `Γ` acts
 through the powers of `μ φ`. -/
-theorem Base.mk_eq_mk_iff_of_mem_componentAlcoveStabilizer (b : P.Base)
+theorem Base.twistedConjClassesMk_eq_iff_of_mem_componentAlcoveStabilizer (b : P.Base)
     (hΩ : ∀ f : P.extendedAffineWeylGroup, f.val ∈ P.componentAlcoveStabilizer b →
       (σ f).val ∈ P.componentAlcoveStabilizer b)
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
@@ -75,7 +75,7 @@ theorem Base.mk_eq_mk_iff_of_mem_componentAlcoveStabilizer (b : P.Base)
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa using congrArg (twistedConjClassesToCoinvariants fun f ↦
       extendedAffineWeylGroupToCoinvariants_map_of_sub_mem (hσ f)) h
-  -- The class of the translation part, as a homomorphism. It is injective on `Ω`.
+  -- The class of the translation part, as a homomorphism.
   let κ : P.extendedAffineWeylGroup →* Multiplicative (N ⧸ P.corootSpan ℤ) :=
     (P.componentAlcoveStabilizerEquivQuotient b).toMonoidHom.comp <|
       SemidirectProduct.rightHom.comp (P.componentAlcoveStabilizerMulEquiv b).symm.toMonoidHom
@@ -83,24 +83,20 @@ theorem Base.mk_eq_mk_iff_of_mem_componentAlcoveStabilizer (b : P.Base)
     simp [κ, componentAlcoveStabilizerMulEquiv_symm_apply_right,
       -componentAlcoveStabilizerEquivQuotient_apply]
   have hκσ (f) : κ (σ f) = .ofAdd (P.fundamentalGroupRepresentation μ φ (κ f).toAdd) := by
-    rw [hκ, hκ, toAdd_ofAdd, fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply,
-      dualGaloisAction_apply, Equiv.autFlip_smul_coweight, (Submodule.Quotient.eq _).mpr (hσ f)]
-  have hinj {f g : P.extendedAffineWeylGroup} (hf : f.val ∈ P.componentAlcoveStabilizer b)
-      (hg : g.val ∈ P.componentAlcoveStabilizer b) (hfg : κ f = κ g) : f = g := by
-    have := (P.componentAlcoveStabilizerEquivQuotient b).injective (a₁ := ⟨_, hf⟩) (a₂ := ⟨_, hg⟩)
-      (by simpa [hκ] using hfg)
-    exact Subtype.ext congr(($this).val)
+    rw [hκ, hκ, toAdd_ofAdd, fundamentalGroupRepresentation_mk,
+      dualGaloisRepresentation_apply_eq_coweightEquiv_symm, (Submodule.Quotient.eq _).mpr (hσ f)]
+  have hbij := bijOn_quotientMk_apply_zero_componentAlcoveStabilizer b
   obtain ⟨z, hz⟩ := (P.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers μ hφ).mp h
-  obtain ⟨g, hg⟩ := (P.componentAlcoveStabilizerEquivQuotient b).surjective (.ofAdd z)
-  let g' := Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) g
-  have hκg : κ g' = .ofAdd z := by
-    rw [← hg, hκ, componentAlcoveStabilizerEquivQuotient_apply, Subgroup.coe_inclusion]
-  -- The element `v` is `g'⁻¹ w σ(g')`, as both lie in `Ω` and have the same class.
-  suffices hvw : v = g'⁻¹ * w * σ g' by rw [hvw, TwistedConjClasses.mk_inv_mul_mul]
-  refine hinj hv (mul_mem (mul_mem (inv_mem g.property) hw) (hΩ g' g.property)) ?_
-  rw [map_mul, map_mul, map_inv, hκσ, hκg, hκ, hκ, toAdd_ofAdd, ← ofAdd_neg, ← ofAdd_add,
-    ← ofAdd_add, sub_eq_iff_eq_add.mp hz.symm]
-  congr 1
+  obtain ⟨g, hg, rfl⟩ := hbij.surjOn (mem_univ z)
+  beta_reduce at hz
+  -- The element `v` is `g⁻¹ w σ(g)`, as both lie in `Ω` and have the same class.
+  suffices hvw : v = g⁻¹ * w * σ g by rw [hvw, TwistedConjClasses.mk_inv_mul_mul]
+  suffices hκv : κ v = κ (g⁻¹ * w * σ g) from
+    hbij.injOn hv (mul_mem (mul_mem (inv_mem hg) hw) (hΩ g hg))
+      (Multiplicative.ofAdd.injective (by simpa only [hκ] using hκv))
+  refine Multiplicative.toAdd.injective ?_
+  simp only [map_mul, map_inv, hκσ, hκ v, hκ w, hκ g, toAdd_mul, toAdd_inv, toAdd_ofAdd]
+  rw [sub_eq_iff_eq_add.mp hz.symm]
   abel
 
 namespace IsInnerFrobenius
@@ -152,9 +148,7 @@ theorem bijOn_twistedConjClassesToCoinvariants (h : P.IsInnerFrobenius (μ φ) �
     (hΩ : ∀ f : P.extendedAffineWeylGroup, f.val ∈ P.componentAlcoveStabilizer b →
       (σ f).val ∈ P.componentAlcoveStabilizer b)
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) :
-    BijOn (twistedConjClassesToCoinvariants fun f ↦
-        extendedAffineWeylGroupToCoinvariants_map_of_sub_mem
-          (h.map_apply_zero_sub_mem_corootSpan f))
+    BijOn (twistedConjClassesToCoinvariants h.extendedAffineWeylGroupToCoinvariants_map)
       {c | c.IsStraight b.iwahoriWeylLength ∧
         b.twistedConjClassesNewtonPoint h.mem_periodicPts c ∈ (P.flip.baseChange ℚ).corootKer}
       univ := by
@@ -162,16 +156,13 @@ theorem bijOn_twistedConjClassesToCoinvariants (h : P.IsInnerFrobenius (μ φ) �
   refine ⟨mapsTo_univ _ _, ?_, fun c _ ↦ ?_⟩
   · rintro _ ⟨v, rfl, hv⟩ _ ⟨w, rfl, hw⟩ hvw
     rw [twistedConjClassesToCoinvariants_mk, twistedConjClassesToCoinvariants_mk] at hvw
-    exact (b.mk_eq_mk_iff_of_mem_componentAlcoveStabilizer hΩ hφ
+    exact (b.twistedConjClassesMk_eq_iff_of_mem_componentAlcoveStabilizer hΩ hφ
       h.map_apply_zero_sub_mem_corootSpan hv hw).mpr hvw
   · obtain ⟨x, rfl⟩ := P.hodgeSharp_surjective μ c
-    obtain ⟨ω, hω⟩ := (P.componentAlcoveStabilizerEquivQuotient b).surjective
-      (.ofAdd (Submodule.Quotient.mk x))
-    refine ⟨_, ⟨Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω,
-      rfl, ω.property⟩, ?_⟩
-    rw [componentAlcoveStabilizerEquivQuotient_apply, Multiplicative.ofAdd.injective.eq_iff] at hω
-    rw [twistedConjClassesToCoinvariants_mk, hodgeSharp_apply, hodgeSharp_apply, ← hω,
-      Subgroup.coe_inclusion]
+    obtain ⟨f, hf, hfx⟩ := (bijOn_quotientMk_apply_zero_componentAlcoveStabilizer b).surjOn
+      (mem_univ (Submodule.Quotient.mk x))
+    refine ⟨_, ⟨f, rfl, hf⟩, ?_⟩
+    rw [twistedConjClassesToCoinvariants_mk, hodgeSharp_apply, hodgeSharp_apply, ← hfx]
 
 /-- **Every basic class has the invariants of a unique straight class.** If all roots vanish on the
 Newton point of the `σ`-conjugacy class `c`, there is exactly one straight class with the same
@@ -186,10 +177,8 @@ theorem existsUnique_isStraight_of_mem_corootKer (h : P.IsInnerFrobenius (μ φ)
     ∃! c' : σ.TwistedConjClasses, c'.IsStraight b.iwahoriWeylLength ∧
       b.twistedConjClassesNewtonPoint h.mem_periodicPts c' =
         b.twistedConjClassesNewtonPoint h.mem_periodicPts c ∧
-      twistedConjClassesToCoinvariants (fun f ↦ extendedAffineWeylGroupToCoinvariants_map_of_sub_mem
-        (h.map_apply_zero_sub_mem_corootSpan f)) c' =
-      twistedConjClassesToCoinvariants (fun f ↦ extendedAffineWeylGroupToCoinvariants_map_of_sub_mem
-        (h.map_apply_zero_sub_mem_corootSpan f)) c := by
+      twistedConjClassesToCoinvariants h.extendedAffineWeylGroupToCoinvariants_map c' =
+        twistedConjClassesToCoinvariants h.extendedAffineWeylGroupToCoinvariants_map c := by
   have hbij := h.bijOn_twistedConjClassesToCoinvariants hΩ hφ
   obtain ⟨c', ⟨hs, hν⟩, hκ⟩ := hbij.surjOn (mem_univ (twistedConjClassesToCoinvariants _ c))
   refine ⟨c', ⟨hs, ?_, hκ⟩, fun d ⟨hd, hdν, hdκ⟩ ↦

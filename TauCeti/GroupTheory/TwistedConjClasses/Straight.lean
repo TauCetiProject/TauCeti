@@ -23,12 +23,9 @@ one element of minimal length.
 
 ## Main results
 
-Both results assume that `ℓ` is subadditive and that `τ` does not increase it.
-
-* `MonoidHom.IsStraight.isStraight_iff_length_le`: an element of the class of a straight element `w`
-  is straight exactly when it is not longer than `w`.
-* `MonoidHom.TwistedConjClasses.isStraight_mk_iff_of_forall_length_le`: the class of an element of
-  minimal length is straight exactly when that element is.
+* `MonoidHom.TwistedConjClasses.isStraight_mk_iff_of_forall_length_le`: if `ℓ` is subadditive and
+  `τ` does not increase it, the class of an element of minimal length is straight exactly when that
+  element is.
 
 ## References
 
@@ -40,19 +37,7 @@ public section
 
 namespace MonoidHom
 
-variable {G : Type*} [Group G] {τ : G →* G} {ℓ : G → ℕ} {v w : G}
-
-/-- **The straight elements of the class of a straight element `w`** are the elements which are not
-longer than `w`. -/
-theorem IsStraight.isStraight_iff_length_le (hw : τ.IsStraight ℓ w)
-    (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hτ : ∀ x, ℓ (τ x) ≤ ℓ x)
-    (hvw : TwistedConjClasses.mk τ v = TwistedConjClasses.mk τ w) :
-    τ.IsStraight ℓ v ↔ ℓ v ≤ ℓ w := by
-  refine ⟨fun hv ↦ ?_, fun hle ↦ ?_⟩
-  · obtain ⟨g, rfl⟩ := TwistedConjClasses.mk_eq_mk_iff.mp hvw.symm
-    exact hv.length_le hmul hτ g
-  · obtain ⟨g, rfl⟩ := TwistedConjClasses.mk_eq_mk_iff.mp hvw
-    exact hw.of_length_le hmul hτ hle
+variable {G : Type*} [Group G] {τ : G →* G} {ℓ : G → ℕ} {w : G}
 
 namespace TwistedConjClasses
 
@@ -76,8 +61,11 @@ theorem isStraight_mk_iff_of_forall_length_le (hmul : ∀ x y, ℓ (x * y) ≤ �
     (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (hw : ∀ g, ℓ w ≤ ℓ (g * w * (τ g)⁻¹)) :
     (mk τ w).IsStraight ℓ ↔ τ.IsStraight ℓ w := by
   refine ⟨fun ⟨v, hvw, hv⟩ ↦ ?_, IsStraight.mk⟩
-  obtain ⟨g, rfl⟩ := mk_eq_mk_iff.mp hvw
-  exact (hv.isStraight_iff_length_le hmul hτ hvw.symm).mpr (hw g)
+  have hle : ℓ w ≤ ℓ v := by
+    obtain ⟨g, rfl⟩ := mk_eq_mk_iff.mp hvw
+    exact hw g
+  obtain ⟨g, rfl⟩ := mk_eq_mk_iff.mp hvw.symm
+  exact hv.of_length_le hmul hτ hle
 
 end TwistedConjClasses
 

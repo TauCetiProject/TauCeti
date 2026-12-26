@@ -39,9 +39,8 @@ variable {ι M N Γ : Type*} [IsEmpty ι] [AddCommGroup M] [AddCommGroup N] {P :
 
 /-- The `σ`-conjugacy classes of a torus are classified by the Kottwitz class. -/
 example (b : P.Base) (h : P.IsInnerFrobenius (μ φ) σ F) (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) :
-    Function.Bijective (twistedConjClassesToCoinvariants fun f ↦
-      extendedAffineWeylGroupToCoinvariants_map_of_sub_mem
-        (h.map_apply_zero_sub_mem_corootSpan f)) := by
+    Function.Bijective
+      (twistedConjClassesToCoinvariants h.extendedAffineWeylGroupToCoinvariants_map) := by
   classical
   have := Fintype.ofFinite P.rationalRootSystem.Component
   have hΩ (f : P.extendedAffineWeylGroup) : f.val ∈ P.componentAlcoveStabilizer b := by
