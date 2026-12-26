@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.NormalForm.Relative
 public import TauCeti.Examples.Analysis.Calculus.NormalForm.Theorem
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Topology.Algebra.Module.Complement
 
 /-!
@@ -65,12 +64,6 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 E' G} [I.Boundaryless]
   {n : WithTop ℕ∞} [IsManifold I n M] {f : M → N} {s : Set M} {x : M}
 
-/-- Every chart `ψ` of `N` flattens `N` onto `⊤`. -/
-theorem isSliceChart_univ_top (ψ : PartialDiffeomorph J 𝓘(𝕜, E') N E' n) :
-    IsSliceChart ψ.toOpenPartialHomeomorph (⊤ : Submodule 𝕜 E') univ := by
-  rw [top_coe, isSliceChart_univ_iff]
-  exact subset_univ _
-
 /-- **The relative normal form with respect to the whole manifold.** Every `C^n` map, `1 ≤ n`,
 has a relative normal form with respect to `P = N`, flattened by any chart `ψ` onto `Z = ⊤`. -/
 theorem exists_relativeNormalForm_top [CompleteSpace E] (hf : ContMDiffOn I J n f s)
@@ -98,7 +91,7 @@ theorem exists_relativeNormalForm_top [CompleteSpace E] (hf : ContMDiffOn I J n 
     exact isTopCompl_top_bot
   obtain ⟨κ, ρ, A, g, hκx, hκs, hκ0, hκd, hρ0, hρP, hmaps, hA, hAC, hAQ, hκA, hg, heq⟩ :=
     hf.exists_relativeNormalForm hs hx hn (mem_univ (f x)) hψx isTopCompl_bot_top
-      (isSliceChart_univ_top ψ) (hT ▸ hasGeneralizedInverse_zero) hC hQ
+      isSliceChart_univ_top (hT ▸ hasGeneralizedInverse_zero) hC hQ
   exact ⟨κ, ρ, A, g, hκx, hκs, hκ0, hκd, hρ0, hρP, hmaps, hA.trans hT, hAC, hAQ, hκA, hg, heq⟩
 
 /-- **The preimage of the whole manifold.** Every `C^n` map, `1 ≤ n`, is transverse to `P = N`,
@@ -116,7 +109,7 @@ theorem exists_isSliceChart_preimage_univ [CompleteSpace E] (hf : ContMDiffOn I 
     ⟨0, fun _ ↦ Subsingleton.elim _ _⟩
   obtain ⟨φ, hφx, hφs, hφ0, hφd, hφ⟩ :=
     hf.exists_isSliceChart_preimage_of_transverse hs hx hn (mem_univ (f x)) hψx
-      isTopCompl_bot_top (isSliceChart_univ_top ψ) hT
+      isTopCompl_bot_top isSliceChart_univ_top hT
   have hker : ((⊥ : Submodule 𝕜 E').projectionOntoL ⊤ isTopCompl_bot_top ∘L
       mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x).ker = ⊤ :=
     (ker_projectionOntoL_comp (mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x : E →L[𝕜] E')
@@ -138,13 +131,6 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 E' G} [I.Boundaryless]
   {n : WithTop ℕ∞} [IsManifold I n M] {f : M → N} {s : Set M} {x : M}
   {ψ : PartialDiffeomorph J 𝓘(𝕜, E') N E' n}
-
-/-- A chart centred at `p` flattens the point `p` onto `Z = ⊥`. -/
-theorem isSliceChart_singleton_bot {p : N} (hp : p ∈ ψ.source) (hψ0 : ψ p = 0) :
-    IsSliceChart ψ.toOpenPartialHomeomorph (⊥ : Submodule 𝕜 E') {p} := by
-  have h := isSliceChart_singleton (φ := ψ.toOpenPartialHomeomorph)
-    (by rwa [ψ.toOpenPartialHomeomorph_source])
-  rwa [ψ.toFun'_toOpenPartialHomeomorph, hψ0, ← bot_coe (R := 𝕜)] at h
 
 /-- **The relative normal form with respect to a point.** For `P = {f x}`, flattened by a chart
 `ψ` centred at `f x` onto `Z = ⊥`, the relative normal form is a normal form: `f` reads
@@ -168,7 +154,8 @@ theorem exists_relativeNormalForm_singleton [CompleteSpace E] (hf : ContMDiffOn 
       κ.target ⊆ A.source ∧ EqOn (ρ ∘ f ∘ κ.symm) (fun y ↦ (A y : E')) κ.target := by
   obtain ⟨κ, ρ, A, g, hκx, hκs, hκ0, hκd, hρ0, hρP, hmaps, hA, hAC, hAQ, hκA, -, heq⟩ :=
     hf.exists_relativeNormalForm hs hx hn (mem_singleton (f x)) hψx isTopCompl_top_bot
-      (isSliceChart_singleton_bot hψx hψ0) hT hC hQ
+      (isSliceChart_singleton_bot (by rwa [ψ.toOpenPartialHomeomorph_source])
+        (by rwa [ψ.toFun'_toOpenPartialHomeomorph])) hT hC hQ
   refine ⟨κ, ρ, A, hκx, hκs, hκ0, hκd, hρ0, hρP, hmaps, hA, hAC, hAQ, hκA, fun y hy ↦ ?_⟩
   -- The part in `Z = ⊥` vanishes.
   rw [heq hy]
@@ -192,7 +179,8 @@ theorem exists_isSliceChart_preimage_singleton [CompleteSpace E] (hf : ContMDiff
     ⟨(⊤ : Submodule 𝕜 E').subtypeL, projectionOntoL_apply_left isTopCompl_top_bot⟩
   obtain ⟨φ, hφx, hφs, hφ0, hφd, hφ⟩ :=
     hf.exists_isSliceChart_preimage_of_transverse hs hx hn (mem_singleton (f x)) hψx
-      isTopCompl_top_bot (isSliceChart_singleton_bot hψx hψ0) (hpr.comp hT)
+      isTopCompl_top_bot (isSliceChart_singleton_bot (by rwa [ψ.toOpenPartialHomeomorph_source])
+        (by rwa [ψ.toFun'_toOpenPartialHomeomorph])) (hpr.comp hT)
   have hker : ((⊤ : Submodule 𝕜 E').projectionOntoL ⊥ isTopCompl_top_bot ∘L
       mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x).ker = (mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x).ker :=
     (ker_projectionOntoL_comp (mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x : E →L[𝕜] E')
@@ -339,18 +327,38 @@ def squareVline : AbstractNormalForm ℝ ℝ vline n where
     simpa [Function.comp_def, -coe_inr, -coe_rangeRestrict] using
       (inr ℝ ℝ ℝ).rangeRestrict.hasFDerivAt.comp (0 : ℝ) (hasDerivAt_pow 2 (0 : ℝ)).hasFDerivAt
 
+@[simp]
+theorem squareVline_linear : (squareVline n).linear = 0 := (rfl)
+
+@[simp]
+theorem squareVline_coimage : (squareVline n).coimage = ⊥ := (rfl)
+
+@[simp]
+theorem squareVline_cokernel : (squareVline n).cokernel = ⊤ := (rfl)
+
+@[simp]
+theorem squareVline_source : (squareVline n).source = univ := (rfl)
+
+theorem squareVline_singular (t : ℝ) :
+    (squareVline n).singular t = (inr ℝ ℝ ℝ).rangeRestrict (t ^ 2) := (rfl)
+
+@[simp]
+theorem coe_squareVline_singular_apply (t : ℝ) :
+    ((squareVline n).singular t : ℝ × ℝ) = (0, t ^ 2) := by
+  rw [squareVline_singular, coe_codRestrict_apply, inr_apply]
+
+@[simp]
 theorem coe_squareVline_apply (t : ℝ) : (squareVline n t : ℝ × ℝ) = (0, t ^ 2) := by
-  simp only [AbstractNormalForm.apply_def, squareVline, zero_apply, zero_add]
-  rw [coe_codRestrict_apply, inr_apply]
+  rw [AbstractNormalForm.apply_def, squareVline_linear, zero_apply, zero_add,
+    coe_squareVline_singular_apply]
 
 /-- The Kuranishi map of `squareVline` is `t ↦ (0, t²)`. -/
 theorem coe_kuranishiMap_squareVline_apply (u : (squareVline n).linear.ker) :
     ((squareVline n).kuranishiMap u : ℝ × ℝ) = (0, (u : ℝ) ^ 2) := by
-  rw [AbstractNormalForm.coe_kuranishiMap_apply]
-  simp only [squareVline]
-  rw [coe_codRestrict_apply, inr_apply]
+  rw [AbstractNormalForm.coe_kuranishiMap_apply, coe_squareVline_singular_apply]
 
 /-- The zeros of `squareVline` are `{0}`. -/
+@[simp]
 theorem setOf_squareVline_eq_zero : {t | squareVline n t = 0} = {0} := by
   ext t
   rw [mem_ofPred_eq, mem_singleton_iff, ← ZeroMemClass.coe_eq_zero, coe_squareVline_apply,

@@ -81,6 +81,8 @@ locally flat embedded discs are the objects used to define topological sliceness
   `φ` flattens `f⁻¹ B` onto the zeros of `a`.
 * `TauCeti.isSliceChart_singleton`: a chart flattens each point of its source onto its
   coordinates.
+* `TauCeti.isSliceChart_univ_top` and `TauCeti.isSliceChart_singleton_bot`: a chart flattens its
+  whole space onto the top submodule of the model, and a point it sends to `0` onto the bottom one.
 * `TauCeti.isLocallyFlat_iff_isSliceEmbedding`, `TauCeti.isLocallyFlat_iff` and
   `TauCeti.IsLocallyFlat.exists_isSliceChart`: the defining flattening charts, as the slice
   embedding for the standard slice, in pointwise form, and as an eliminator.
@@ -550,6 +552,24 @@ theorem isSliceChart_singleton {p : M} (hp : p ∈ φ.source) : IsSliceChart φ 
   isSliceChart_iff.2 fun _ hy ↦ by
     rw [mem_singleton_iff, mem_singleton_iff]
     exact (φ.injOn.eq_iff hy hp).symm
+
+section Submodule
+
+variable {R : Type*} [Semiring R] [AddCommMonoid F] [Module R F]
+
+/-- A chart is a slice chart of its whole space onto the top submodule of the model. -/
+theorem isSliceChart_univ_top : IsSliceChart φ (⊤ : Submodule R F) univ := by
+  rw [Submodule.top_coe, isSliceChart_univ_iff]
+  exact subset_univ _
+
+/-- A chart is a slice chart of a point of its source that it sends to `0` onto the bottom
+submodule of the model. -/
+theorem isSliceChart_singleton_bot {p : M} (hp : p ∈ φ.source) (hφ0 : φ p = 0) :
+    IsSliceChart φ (⊥ : Submodule R F) {p} := by
+  rw [Submodule.bot_coe, ← hφ0]
+  exact isSliceChart_singleton hp
+
+end Submodule
 
 /-- A topological embedding `f : N → M` is a *slice embedding* for the model slice `S ⊆ F` if
 around every point of its image there is a chart of `M` with values in the model space `F` carrying
