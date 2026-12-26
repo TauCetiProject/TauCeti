@@ -8,13 +8,11 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Holomorphic
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Analysis.Calculus.DSlope
-import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.FrameChange
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Isolating
 import TauCeti.Analysis.Analytic.IsolatedCriticalPoints
 import TauCeti.Analysis.Calculus.DSlope.Analytic
 import TauCeti.Analysis.Calculus.DSlope.Continuous
-import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Geometry.Symplectic.JHolomorphic.Coincidence
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -153,26 +151,6 @@ theorem localIndex_dslope_pos {z₀ : ℂ} (hu : AnalyticAt ℂ u z₀) (hinj : 
   · exact hne (hinj h₁.2 h₂ h)
   · exact h₁.1 (fun h ↦ hpne (Prod.ext h (heq ▸ h))) h
 
-/-- A compact set of double points of a holomorphic curve, relatively open in the set of all of them
-and at which the curve is immersed, is finite. -/
-private theorem finite_doublePoints_of_isCompact {U : Set ℂ} (hU : IsOpen U)
-    (hu : DifferentiableOn ℂ u U) (hS : IsCompact {q ∈ U.offDiag | u q.1 = u q.2})
-    (himm : ∀ z ∈ U, deriv u z ≠ 0) : {q ∈ U.offDiag | u q.1 = u q.2}.Finite := by
-  have hfd {z : ℂ} (hz : z ∈ U) (v : ℂ) : fderiv ℝ u z v = v • deriv u z :=
-    ((hu z hz).differentiableAt (hU.mem_nhds hz)).fderiv_restrictScalars_eq_smul_deriv ℝ v
-  have hCR : ∀ z ∈ U, fderiv ℝ u z 1 + (Complex.I •
-      ContinuousLinearMap.id ℂ (ℂ × ℂ)).restrictScalars ℝ (fderiv ℝ u z Complex.I) = 0 := by
-    intro z hz
-    simp [hfd hz, smul_smul]
-  have hC (m : WithTop ℕ∞) : ContDiffOn ℝ m u U := (hu.contDiffOn hU).restrict_scalars ℝ
-  refine finite_setOf_apply_eq_of_isCompact
-    (J := fun _ ↦ (Complex.I • ContinuousLinearMap.id ℂ (ℂ × ℂ)).restrictScalars ℝ) hU
-    isOpen_univ (hC 2) contDiffOn_const (mapsTo_univ _ _)
-    (fun _ _ v ↦ by simp [smul_smul]) hCR hU (hC 1) hCR hU.offDiag
-    (fun q hq ↦ ⟨hq.1, hq.2.1⟩) hS
-    fun q hq _ h ↦ himm _ hq.1 ?_
-  simpa [h] using (hfd hq.1 1).symm
-
 /-- The open bidisc of radius `r` about `(z₀, z₀)`. -/
 private def bidisc (z₀ : ℂ) (r : ℝ) : Opens (ℂ × ℂ) :=
   ⟨ball z₀ r ×ˢ ball z₀ r, isOpen_ball.prod isOpen_ball⟩
@@ -216,8 +194,10 @@ private theorem finite_and_finsum_localIndex_eq_localDegree {z₀ : ℂ} {r : �
     Subset.antisymm (inter_subset_inter_right _ subset_closure) fun q hq ↦ ⟨hq.1,
       by_contra fun hqV ↦ hfr q (V.isOpen.frontier_eq ▸ ⟨hq.2, hqV⟩) hq.1⟩
   have hfin : {q ∈ (ball z₀ r).offDiag | u q.1 = u q.2}.Finite :=
-    finite_doublePoints_of_isCompact isOpen_ball hu (hS ▸ hScl ▸
-      (isCompact_closure_bidisc z₀ hr).inter_left (isClosed_singleton.preimage D.continuous)) himm
+    finite_setOf_apply_eq_of_isCompact_of_differentiableOn isOpen_ball hu isOpen_ball hu
+      isOpen_ball.offDiag (fun q hq ↦ ⟨hq.1, hq.2.1⟩) (hS ▸ hScl ▸
+        (isCompact_closure_bidisc z₀ hr).inter_left (isClosed_singleton.preimage D.continuous))
+      fun q hq _ ↦ himm _ hq.1
   refine ⟨hfin, fun F hF ↦ ?_⟩
   have hfinD : (D ⁻¹' {0} ∩ V).Finite := hS ▸ hfin
   rw [o.localDegree_restrict_eq_sum_localIndex o hn hn hfinD,

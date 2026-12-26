@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.Analysis.Complex.CauchyRiemann.Similarity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.AdaptedChart
 import Mathlib.Topology.DerivedSet
+import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Topology.Separation.Hausdorff
@@ -59,6 +60,8 @@ regularity, which is not used here.
   coincidences.
 * `TauCeti.finite_setOf_apply_eq_of_isCompact`: a compact set of coincidences `u₀ z = u₁ ζ`,
   relatively open in the set of all coincidences and at which `u₀` is immersed, is finite.
+* `TauCeti.finite_setOf_apply_eq_of_isCompact_of_differentiableOn`: the same for two holomorphic
+  curves in a finite-dimensional complex normed space.
 
 ## References
 
@@ -284,5 +287,35 @@ theorem finite_setOf_apply_eq_of_isCompact [FiniteDimensional ℝ V]
       (hdu₀ _ hqW hab) hU₁ (hWU hqW).2 hu₁ hCR₁ hW hqW hab hq
   have huniv := IsClopen.eq_univ ⟨hcomp.isClosed, hopen⟩ ⟨_, q₀, hq₀, rfl⟩
   exact noncompact_univ ℂ (huniv ▸ hcomp)
+
+/-- **A compact set of coincidences of holomorphic curves is finite.** Let `v₀` and `v₁` be
+holomorphic curves in a finite-dimensional complex normed space, defined on open sets `U` and `U₁`,
+and let `S` be the set of pairs `(z, ζ)` in an open set `W ⊆ U × U₁` with `v₀ z = v₁ ζ`. If `S` is
+compact and `v₀' z ≠ 0` for each `(z, ζ) ∈ S`, then `S` is finite. For `v₀ = v₁` and `W` the
+off-diagonal of `U`, the set `S` consists of the double points of the curve. -/
+theorem finite_setOf_apply_eq_of_isCompact_of_differentiableOn {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [FiniteDimensional ℂ E] {v₀ v₁ : ℂ → E} (hU : IsOpen U)
+    (hv₀ : DifferentiableOn ℂ v₀ U) (hU₁ : IsOpen U₁) (hv₁ : DifferentiableOn ℂ v₁ U₁)
+    {W : Set (ℂ × ℂ)} (hW : IsOpen W) (hWU : W ⊆ U ×ˢ U₁)
+    (hS : IsCompact {q ∈ W | v₀ q.1 = v₁ q.2})
+    (hdv₀ : ∀ q ∈ W, v₀ q.1 = v₁ q.2 → deriv v₀ q.1 ≠ 0) :
+    {q ∈ W | v₀ q.1 = v₁ q.2}.Finite := by
+  have := FiniteDimensional.completeSpace ℂ E
+  have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
+  have hfd {v : ℂ → E} {O : Set ℂ} (hO : IsOpen O) (hv : DifferentiableOn ℂ v O) {z : ℂ}
+      (hz : z ∈ O) (c : ℂ) : fderiv ℝ v z c = c • deriv v z :=
+    (hv.differentiableAt (hO.mem_nhds hz)).fderiv_restrictScalars_eq_smul_deriv ℝ c
+  have hCR {v : ℂ → E} {O : Set ℂ} (hO : IsOpen O) (hv : DifferentiableOn ℂ v O) :
+      ∀ z ∈ O, fderiv ℝ v z 1 +
+        (I • ContinuousLinearMap.id ℂ E).restrictScalars ℝ (fderiv ℝ v z I) = 0 := by
+    intro z hz
+    simp [hfd hO hv hz, smul_smul]
+  refine finite_setOf_apply_eq_of_isCompact
+    (J := fun _ ↦ (I • ContinuousLinearMap.id ℂ E).restrictScalars ℝ) hU isOpen_univ
+    ((hv₀.contDiffOn hU).restrict_scalars ℝ) contDiffOn_const (mapsTo_univ _ _)
+    (fun _ _ v ↦ by simp [smul_smul]) (hCR hU hv₀) hU₁
+    ((hv₁.contDiffOn hU₁).restrict_scalars ℝ) (hCR hU₁ hv₁) hW hWU hS
+    fun q hq h h0 ↦ hdv₀ q hq h ?_
+  simpa [h0] using (hfd hU hv₀ (hWU hq).1 1).symm
 
 end TauCeti
