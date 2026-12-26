@@ -158,10 +158,6 @@ theorem isRelNef_iff_forall_isRegular [IsSeparated f] [LocallyOfFiniteType f] :
         C ↘ Spec (.of (S.residueField s)) = i ≫ f.fiberToSpecResidueField s →
           0 ≤ intersectionNumber (S.residueField s) i (pullback (f.fiberι s) a) := by
   refine (isRelNef_iff f a).trans (forall_congr' fun s ↦ ?_)
-  have : IsSeparated (f.fiberToSpecResidueField s) :=
-    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹_›
-  have : LocallyOfFiniteType (f.fiberToSpecResidueField s) :=
-    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹_›
   exact isNef_iff_forall_isRegular
 
 /-- **Relative numerical triviality tested on regular curves in the fibres.** For a proper

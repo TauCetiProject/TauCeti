@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.BundleMap
 
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Continuous linear group actions on vector bundles

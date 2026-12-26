@@ -31,6 +31,9 @@ differentials of functions on `M` (`TauCeti.hasWeakMFDerivMap_modelWithCornersSe
 The name `TauCeti.HasWeakMFDeriv` is used by the weak differential of a map from a Riemann surface;
 the two notions are compared in `TauCeti.hasWeakMFDeriv_iff_hasWeakMFDerivMap`.
 
+A weak differential can be transported along an equality of maps
+(`TauCeti.HasWeakMFDerivMap.congr_of_eq`).
+
 For a manifold modelled on a finite-dimensional space with Haar `volume`:
 
 * changing `Df` on a null set of `M` (`TauCeti.Manifold.ae`) gives a weak differential
@@ -39,7 +42,8 @@ For a manifold modelled on a finite-dimensional space with Haar `volume`:
 * a `C¹` map has the weak differential `mfderiv` (`ContMDiff.hasWeakMFDerivMap_mfderiv`).
 
 For boundaryless `C¹` manifolds `M` and `N`, `M` modelled on a finite-dimensional space and `N` on a
-Banach space, and continuous `f`:
+normed space, and continuous `f` (completeness of the model of `N` is not assumed, since a weak
+derivative in a chart supplies it):
 
 * the chart expression of a weak differential in any charts `e` and `e'` of the `C¹` maximal
   atlases is a weak derivative of the representative `e'.extend J ∘ f ∘ (e.extend I).symm`
@@ -91,6 +95,14 @@ theorem hasWeakMFDerivMap_iff : HasWeakMFDerivMap I J f Df ↔ ∀ x : M,
     HasWeakFDerivOn volume (chartDomain I J f x) (writtenInExtChartAt I J x f)
       (chartTangentHom I J (chartAt H x) (chartAt H' (f x)) f Df) :=
   Iff.rfl
+
+/-- A weak differential of `g` is a weak differential of every map `f` equal to `g`, once the two
+families of linear maps agree, the tangent spaces being read as the model spaces. -/
+theorem HasWeakMFDerivMap.congr_of_eq {g : M → N}
+    {Dg : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (g x)} (h : HasWeakMFDerivMap I J g Dg)
+    (hfg : g = f) (hD : ∀ x (v : E), (Dg x v : E') = Df x v) : HasWeakMFDerivMap I J f Df := by
+  subst hfg
+  rwa [show Df = Dg from funext fun x ↦ ContinuousLinearMap.ext fun v ↦ (hD x v).symm]
 
 /-- The defining condition of `HasWeakMFDerivMap` at `x`, written with the charts `chartAt H x`
 and `chartAt H' (f x)` of the maximal atlases. -/
@@ -208,7 +220,7 @@ end AE
 section Atlas
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
-  [I.Boundaryless] [J.Boundaryless] [CompleteSpace E'] {e₁ e₂ : OpenPartialHomeomorph M H}
+  [I.Boundaryless] [J.Boundaryless] {e₁ e₂ : OpenPartialHomeomorph M H}
   {e₁' e₂' : OpenPartialHomeomorph N H'}
 
 /-- **Change of charts.** Let `f` be continuous. If the chart expression of `Df` in charts `e₁` of
@@ -228,6 +240,7 @@ theorem hasWeakFDerivOn_extend_comp_extend_symm_of_mem_maximalAtlas (hf : Contin
         e₂.isOpen_extend_target_inter_preimage
           (e₁.open_source.inter ((e₁'.open_source.inter e₂'.open_source).preimage hf))⟩
       (e₂'.extend J ∘ f ∘ (e₂.extend I).symm) (chartTangentHom I J e₂ e₂' f Df) := by
+  have := h.completeSpace
   have hΩ₁ := e₁.isOpen_extend_target_inter_preimage (I := I)
     ((e₁'.open_source.inter e₂'.open_source).preimage hf)
   have hsub : (e₂.extend I).target ∩
@@ -257,8 +270,9 @@ atlases of `M` and `N`. If every point of the source of `e₂` that `f` maps int
 lies in the source of a chart `e₁` of the maximal atlas of `M`, with its image in the source of a
 chart `e₁'` of the maximal atlas of `N`, such that the chart expression of `Df` in `e₁` and `e₁'`
 is a weak derivative of the representative of `f`, then the same holds in `e₂` and `e₂'`. -/
-theorem hasWeakFDerivOn_extend_comp_extend_symm_of_forall_exists (hf : Continuous f)
-    (he₂ : e₂ ∈ IsManifold.maximalAtlas I 1 M) (he₂' : e₂' ∈ IsManifold.maximalAtlas J 1 N)
+theorem hasWeakFDerivOn_extend_comp_extend_symm_of_forall_exists [CompleteSpace E']
+    (hf : Continuous f) (he₂ : e₂ ∈ IsManifold.maximalAtlas I 1 M)
+    (he₂' : e₂' ∈ IsManifold.maximalAtlas J 1 N)
     (h : ∀ x ∈ e₂.source ∩ f ⁻¹' e₂'.source,
       ∃ e₁ ∈ IsManifold.maximalAtlas I 1 M, ∃ e₁' ∈ IsManifold.maximalAtlas J 1 N,
         x ∈ e₁.source ∧ f x ∈ e₁'.source ∧ HasWeakFDerivOn volume ⟨interior ((e₁.extend I).target ∩
@@ -310,8 +324,10 @@ theorem HasWeakMFDerivMap.hasWeakFDerivOn_extend_comp_extend_symm (h : HasWeakMF
     {e' : OpenPartialHomeomorph N H'} (he' : e' ∈ IsManifold.maximalAtlas J 1 N) :
     HasWeakFDerivOn volume ⟨interior ((e.extend I).target ∩
         (e.extend I).symm ⁻¹' (f ⁻¹' e'.source)), isOpen_interior⟩
-      (e'.extend J ∘ f ∘ (e.extend I).symm) (chartTangentHom I J e e' f Df) :=
-  hasWeakFDerivOn_extend_comp_extend_symm_of_forall_exists hf he he' fun x _ ↦
+      (e'.extend J ∘ f ∘ (e.extend I).symm) (chartTangentHom I J e e' f Df) := by
+  -- The chart `e` gives a point of `M`, where the weak differential supplies completeness.
+  have := (h (e.symm (I.symm 0))).completeSpace
+  exact hasWeakFDerivOn_extend_comp_extend_symm_of_forall_exists hf he he' fun x _ ↦
     ⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x, chartAt H' (f x),
       IsManifold.chart_mem_maximalAtlas (f x), mem_chart_source H x, mem_chart_source H' (f x),
       (hasWeakFDerivOn_chartDomain_iff x).1 (h x)⟩
@@ -343,10 +359,14 @@ theorem hasWeakMFDerivMap_iff_of_iUnion_source_eq_univ (hf : Continuous f) {ι �
           ((e i).extend I).symm ⁻¹' (f ⁻¹' (e' j).source)), isOpen_interior⟩
         ((e' j).extend J ∘ f ∘ ((e i).extend I).symm) (chartTangentHom I J (e i) (e' j) f Df) := by
   refine (hasWeakMFDerivMap_iff_forall_mem_maximalAtlas hf).trans
-    ⟨fun h i j ↦ h _ (he i) _ (he' j), fun h e₂ he₂ e₂' he₂' ↦
-      hasWeakFDerivOn_extend_comp_extend_symm_of_forall_exists hf he₂ he₂' fun x _ ↦ ?_⟩
-  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover ▸ mem_univ x)
-  obtain ⟨j, hj⟩ := mem_iUnion.1 (hcover' ▸ mem_univ (f x))
+    ⟨fun h i j ↦ h _ (he i) _ (he' j), fun h e₂ he₂ e₂' he₂' ↦ ?_⟩
+  -- The chart `e₂` gives a point of `M`, and a pair of charts around it supplies completeness.
+  obtain ⟨i₀, -⟩ := iUnion_eq_univ_iff.1 hcover (e₂.symm (I.symm 0))
+  obtain ⟨j₀, -⟩ := iUnion_eq_univ_iff.1 hcover' (f (e₂.symm (I.symm 0)))
+  have := (h i₀ j₀).completeSpace
+  refine hasWeakFDerivOn_extend_comp_extend_symm_of_forall_exists hf he₂ he₂' fun x _ ↦ ?_
+  obtain ⟨i, hi⟩ := iUnion_eq_univ_iff.1 hcover x
+  obtain ⟨j, hj⟩ := iUnion_eq_univ_iff.1 hcover' (f x)
   exact ⟨e i, he i, e' j, he' j, hi, hj, h i j⟩
 
 /-- A weak differential of a continuous map is chart measurable: its chart expressions, being weak

@@ -14,10 +14,11 @@ import Mathlib.MeasureTheory.Function.Jacobian
 /-!
 # Support and singularity of multivariate log-normal laws
 
-For positive semidefinite log-covariance `S`, the multivariate log-normal law is concentrated
-on the coordinatewise exponential of the affine space `m + range S`. Its topological support
-is the ambient closure of this image. The closure matters: exponentiation can approach the
-boundary of the positive orthant along unbounded sequences in the Gaussian affine space.
+For every matrix `S` as log-covariance, the multivariate log-normal law is concentrated on the
+coordinatewise exponential of the affine space `m + range S`. If `S` is positive semidefinite,
+its topological support is the ambient closure of this image. The closure matters: exponentiation
+can approach the boundary of the positive orthant along unbounded sequences in the Gaussian affine
+space.
 
 When `S` is not positive definite, the law is singular relative to ambient Euclidean volume.
 This includes the Dirac fallback at invalid covariances. The proof transports a Gaussian
@@ -37,9 +38,9 @@ namespace TauCeti.Probability
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A multivariate log-normal vector is almost surely the exponential of a point in the
-affine range of its positive semidefinite log-covariance. -/
+affine range of its log-covariance, for every matrix `S`. -/
 theorem ae_mem_exp_affineRange_multivariateLogNormalMeasure (m : EuclideanSpace ℝ ι)
-    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
+    (S : Matrix ι ι ℝ) :
     ∀ᵐ x ∂multivariateLogNormalMeasure m S,
       x ∈ (fun y : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 (fun i ↦ Real.exp (y i))) ''
         (AffineSubspace.mk' m (LinearMap.range S.toEuclideanLin) :
@@ -47,10 +48,11 @@ theorem ae_mem_exp_affineRange_multivariateLogNormalMeasure (m : EuclideanSpace 
   have hf : Continuous (fun y : EuclideanSpace ℝ ι ↦
       WithLp.toLp 2 (fun i ↦ Real.exp (y i))) := by fun_prop
   have he := hf.measurableEmbedding (PiLp.exp_injective 2)
+  have hm := he.measurableSet_image' <| (AffineSubspace.mk' m
+    (LinearMap.range S.toEuclideanLin)).isClosed_of_finiteDimensional.measurableSet
   rw [multivariateLogNormalMeasure_def]
-  exact (ae_map_iff he.measurable.aemeasurable
-    (he.measurableSet_image' (AffineSubspace.isClosed_of_finiteDimensional _).measurableSet)).2 <|
-      (ae_mem_affineRange_multivariateGaussian hS m).mono fun _ hx ↦ mem_image_of_mem _ hx
+  exact (ae_map_iff he.measurable.aemeasurable hm).2 <|
+    (ae_mem_affineRange_multivariateGaussian m S).mono fun _ hx ↦ mem_image_of_mem _ hx
 
 /-- The topological support of a multivariate log-normal law is the closure of the
 exponential image of its Gaussian affine support, including singular and zero covariances. -/
@@ -108,12 +110,12 @@ namespace ProbabilityTheory
 
 open TauCeti.Probability
 
-/-- A log-normal random vector with positive semidefinite log-covariance lies almost surely
-in the exponential image of the corresponding Gaussian affine space. -/
+/-- A log-normal random vector lies almost surely in the exponential image of the affine space
+`m + range S`, for every log-covariance `S`. -/
 theorem HasLaw.ae_mem_exp_affineRange_multivariateLogNormalMeasure
     {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → EuclideanSpace ℝ ι} {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
-    (hX : HasLaw X (multivariateLogNormalMeasure m S) P) (hS : S.PosSemidef) :
+    (hX : HasLaw X (multivariateLogNormalMeasure m S) P) :
     ∀ᵐ ω ∂P, X ω ∈
       (fun y : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 (fun i ↦ Real.exp (y i))) ''
         (AffineSubspace.mk' m (LinearMap.range S.toEuclideanLin) :
@@ -123,6 +125,6 @@ theorem HasLaw.ae_mem_exp_affineRange_multivariateLogNormalMeasure
   have he := hf.measurableEmbedding (PiLp.exp_injective 2)
   exact (hX.ae_iff (measurableSet_setOfPred.mp
     (he.measurableSet_image' (AffineSubspace.isClosed_of_finiteDimensional _).measurableSet))).2
-      (TauCeti.Probability.ae_mem_exp_affineRange_multivariateLogNormalMeasure m hS)
+      (TauCeti.Probability.ae_mem_exp_affineRange_multivariateLogNormalMeasure m S)
 
 end ProbabilityTheory
