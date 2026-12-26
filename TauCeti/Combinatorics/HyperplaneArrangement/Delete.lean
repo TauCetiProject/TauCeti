@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.HyperplaneArrangement.Whitney
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Deleting a repeated hyperplane
@@ -56,17 +57,6 @@ theorem charPoly_delete_eq_sum [Fintype ι] (i₀ : ι) :
     exact subtype_map_of_mem fun i hi ↦ ne_of_mem_of_not_mem hi hB.2
   · rw [flat_delete, card_map]
 
-/-- If `H_i = H_(i₀)` and `i₀ ∈ B`, then adding or removing `i` does not change the flat of `B`. -/
-private lemma flat_toggle_of_hyperplane_eq [DecidableEq ι] {i₀ i : ι} (hi : i ≠ i₀)
-    (h : A.hyperplane i = A.hyperplane i₀) {B : Finset ι} (hB : i₀ ∈ B) :
-    A.flat (if i ∈ B then B.erase i else insert i B) = A.flat B := by
-  have key {C : Finset ι} (hC : i₀ ∈ C) : A.flat (insert i C) = A.flat C :=
-    A.flat_insert_of_subset (h ▸ subset_flat_iff.1 le_rfl i₀ hC)
-  split_ifs with hiB
-  · conv_rhs => rw [← insert_erase hiB]
-    exact (key (mem_erase.2 ⟨hi.symm, hB⟩)).symm
-  · exact key hB
-
 /-- **Deletion of a repeated hyperplane.** If some index `i ≠ i₀` has the same hyperplane as `i₀`,
 then deleting `i₀` does not change the characteristic polynomial: `χ_A = χ_(A ∖ i₀)`. -/
 theorem charPoly_delete_of_hyperplane_eq [Finite ι] {i₀ i : ι} (hi : i ≠ i₀)
@@ -75,27 +65,23 @@ theorem charPoly_delete_of_hyperplane_eq [Finite ι] {i₀ i : ι} (hi : i ≠ i
   have := Fintype.ofFinite ι
   rw [charPoly_delete_eq_sum, charPoly_eq_sum, ← sum_filter_add_sum_filter_not
     (univ.filter fun B ↦ (A.flat B).Nonempty) (fun B ↦ i₀ ∉ B), filter_filter, filter_filter,
-    left_eq_add]
-  -- Toggling `i` is a sign-reversing involution on the sets with a common point containing `i₀`.
-  refine sum_involution (fun B _ ↦ if i ∈ B then B.erase i else insert i B)
-    (fun B hB ↦ ?_) (fun B _ _ ↦ ?_) (fun B hB ↦ ?_) fun B _ ↦ ?_
-  · simp only [mem_filter, mem_univ, true_and, not_not] at hB
-    rw [A.flat_toggle_of_hyperplane_eq hi h hB.2, ← add_mul]
-    split_ifs with hiB
-    · rw [← card_erase_add_one hiB, pow_succ]
-      ring
-    · rw [card_insert_of_notMem hiB, pow_succ]
-      ring
-  · split_ifs with hiB
-    · exact fun he ↦ notMem_erase i B (by rwa [he])
-    · exact fun he ↦ hiB (he ▸ mem_insert_self i B)
-  · simp only [mem_filter, mem_univ, true_and, not_not] at hB ⊢
-    refine ⟨A.flat_toggle_of_hyperplane_eq hi h hB.2 ▸ hB.1, ?_⟩
-    split_ifs
-    · exact mem_erase.2 ⟨hi.symm, hB.2⟩
-    · exact mem_insert_of_mem hB.2
-  · by_cases hiB : i ∈ B
-    · simp [hiB, insert_erase hiB]
-    · simp [hiB, erase_insert hiB]
+    left_eq_add, sum_filter]
+  -- Adding `i` to a set containing `i₀` keeps its flat, so the sets `B ∌ i` and `insert i B`
+  -- cancel in pairs.
+  let F (B : Finset ι) : ℤ[X] :=
+    if (A.flat B).Nonempty ∧ i₀ ∈ B then Polynomial.X ^ Module.finrank K (vectorSpan K (A.flat B))
+    else 0
+  have hF := sum_powerset_neg_one_pow_mul_eq_zero univ (fun j B ↦ if j = i then F B else 0)
+    (fun _ _ ↦ 0) fun j _ t _ ↦ ?_
+  · simp only [sum_ite_eq', mem_univ, ↓reduceIte, sum_const_zero, add_zero, powerset_univ] at hF
+    exact (sum_congr rfl fun B _ ↦ by simp only [F, not_not, mul_ite, mul_zero]).trans hF
+  · split_ifs with hj
+    · subst hj
+      by_cases h₀ : i₀ ∈ t
+      · simp only [F, add_zero]
+        rw [A.flat_insert_of_subset (h ▸ subset_flat_iff.1 le_rfl i₀ h₀)]
+        simp [h₀]
+      · simp [F, h₀, hi.symm]
+    · simp
 
 end TauCeti.Arrangement

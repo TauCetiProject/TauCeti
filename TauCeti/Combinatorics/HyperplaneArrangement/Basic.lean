@@ -16,7 +16,9 @@ public import Mathlib.LinearAlgebra.Matrix.DotProduct
 An arrangement `A : TauCeti.Arrangement K ι d` is a family, indexed by `ι`, of affine hyperplanes
 `{x | a i ⬝ᵥ x = c i}` in `d → K`, with every normal `a i` nonzero. Repeated hyperplanes are
 allowed. The structure asks only for a zero in `K`, so that an arrangement with integer equations is
-an `Arrangement ℤ ι d`; the geometry is over a field.
+an `Arrangement ℤ ι d`. Hyperplanes, flats and the intersection poset are defined over any semiring
+`K`, as subsets of `d → K` (so for `K = ℤ` they consist of integer points); the characteristic
+polynomial is defined over a field.
 
 For a finite set `B` of indices, `A.flat B` is the intersection of the hyperplanes indexed by `B`,
 the whole space when `B = ∅`. The intersection poset `A.IntersectionPoset` is the set of nonempty
@@ -55,7 +57,9 @@ namespace TauCeti
 
 /-- A hyperplane arrangement in `d → K`: the affine hyperplanes `{x | normal i ⬝ᵥ x = offset i}`,
 indexed by `ι`, with nonzero normals. The coefficients need only a zero, so that an arrangement with
-integer equations is an `Arrangement ℤ ι d`; the geometry is over a field. -/
+integer equations is an `Arrangement ℤ ι d`. Hyperplanes, flats and the intersection poset are
+defined over any semiring `K`, as subsets of `d → K` (so for `K = ℤ` they consist of integer
+points); the characteristic polynomial is defined over a field. -/
 @[ext]
 structure Arrangement (K ι d : Type*) [Zero K] where
   /-- The normal vector of the `i`-th hyperplane. -/
