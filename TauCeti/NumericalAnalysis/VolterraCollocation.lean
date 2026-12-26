@@ -56,9 +56,12 @@ current-cell term can be absorbed on the left, and the discrete Grönwall inequa
   fine meshes.
 * `TauCeti.IsVolterraMesh.le_of_volterra_error_recurrence`: a discrete Grönwall bound for an
   implicit recurrence with sufficiently small weighted widths through the cell of interest.
-* `TauCeti.IsVolterraCollocation.sub_eval_eq` and `TauCeti.IsVolterraCollocation.abs_sub_eval_le`:
-  the error at a collocation point as integrals of the kernel row at that point times the
-  cell errors, and a bound for it.
+* `TauCeti.IsVolterraCollocation.sub_eval_eq`: the error at a collocation point as integrals
+  of the kernel row at that point times the cell errors.
+* `TauCeti.IsVolterraCollocation.abs_sub_eval_le_sum_integral`,
+  `TauCeti.IsVolterraCollocation.abs_sub_eval_le_integral` and
+  `TauCeti.IsVolterraCollocation.abs_sub_eval_le`: nodal bounds from cellwise majorants,
+  a common majorant and a bounded kernel, respectively.
 * `TauCeti.IsVolterraCollocation.abs_sub_eval_le_of_continuousOn`: the nodal bound on a mesh
   for a continuous kernel and a continuous solution.
 * `TauCeti.exists_volterraCollocation_error_le`: global order `m` for `Cᵐ` data.
@@ -387,6 +390,56 @@ theorem IsVolterraCollocation.sub_eval_eq (hp : IsVolterraCollocation t c K g p)
   rw [sum_sub_distrib] at hsum
   linear_combination hsum + hsub i τ (Set.uIcc_subset_uIcc_right (hmem ha))
 
+/-- Cellwise integrable majorants of the absolute kernel-weighted errors bound the
+nodal error by the sum of their integrals, stopping at the collocation point in cell `i`. -/
+theorem IsVolterraCollocation.abs_sub_eval_le_sum_integral (hp : IsVolterraCollocation t c K g p)
+    (ht : Monotone t) (h0 : t 0 = 0) {i : Fin N} {j : Fin m} {τ : ℝ}
+    (hτ : t i.castSucc + c j * (t i.succ - t i.castSucc) = τ) (ha : t i.castSucc ≤ τ)
+    (hb : τ ≤ t i.succ) (hK : IntervalIntegrable (K τ) volume 0 τ)
+    (hy : IntervalIntegrable (fun s ↦ K τ s * y s) volume 0 τ)
+    (heq : y τ = g τ + ∫ s in (0 : ℝ)..τ, K τ s * y s)
+    {F : Fin N → ℝ → ℝ} (hF : ∀ k ≤ i, IntervalIntegrable (F k) volume 0 τ)
+    (he : ∀ k ≤ i, ∀ s ∈ Icc (t k.castSucc) (t k.succ), s ≤ τ →
+      |K τ s * (y s - (p k).eval s)| ≤ F k s) :
+    |y τ - (p i).eval τ| ≤
+      (∑ k ∈ univ.filter (· < i), ∫ s in t k.castSucc..t k.succ, F k s) +
+        ∫ s in t i.castSucc..τ, F i s := by
+  have hcell (k : Fin N) (hk : k ≤ i) {b : ℝ} (ha' : t k.castSucc ≤ b) (hb' : b ≤ t k.succ)
+      (hbτ : b ≤ τ) : |∫ s in t k.castSucc..b, K τ s * (y s - (p k).eval s)| ≤
+        ∫ s in t k.castSucc..b, F k s := by
+    have hn := h0.ge.trans (ht (Fin.zero_le k.castSucc))
+    rw [← Real.norm_eq_abs]
+    refine intervalIntegral.norm_integral_le_of_norm_le ha' (ae_of_all _ fun s hs ↦ ?_)
+      ((hF k hk).mono_set ?_)
+    · rw [Real.norm_eq_abs]
+      exact he k hk s ⟨hs.1.le, hs.2.trans hb'⟩ (hs.2.trans hbτ)
+    · rw [uIcc_of_le ha', uIcc_of_le (hn.trans (ha'.trans hbτ))]
+      exact Icc_subset_Icc hn hbτ
+  rw [hp.sub_eval_eq ht h0 hτ ha hK hy heq]
+  refine (abs_add_le _ _).trans (add_le_add ((abs_sum_le_sum_abs _ _).trans ?_)
+    (hcell i le_rfl ha hb le_rfl))
+  refine sum_le_sum fun k hk ↦ ?_
+  have hki : k < i := (mem_filter.mp hk).2
+  obtain ⟨hk₁, hk₂⟩ := ht.succ_mem_Icc_of_lt hki ha
+  exact hcell k hki.le hk₁ le_rfl hk₂
+
+/-- A common integrable majorant of the absolute kernel-weighted errors on the cells
+up to a collocation point bounds the nodal error by its integral. -/
+theorem IsVolterraCollocation.abs_sub_eval_le_integral (hp : IsVolterraCollocation t c K g p)
+    (ht : Monotone t) (h0 : t 0 = 0) {i : Fin N} {j : Fin m} {τ : ℝ}
+    (hτ : t i.castSucc + c j * (t i.succ - t i.castSucc) = τ) (ha : t i.castSucc ≤ τ)
+    (hb : τ ≤ t i.succ) (hK : IntervalIntegrable (K τ) volume 0 τ)
+    (hy : IntervalIntegrable (fun s ↦ K τ s * y s) volume 0 τ)
+    (heq : y τ = g τ + ∫ s in (0 : ℝ)..τ, K τ s * y s)
+    {F : ℝ → ℝ} (hF : IntervalIntegrable F volume 0 τ)
+    (he : ∀ k ≤ i, ∀ s ∈ Icc (t k.castSucc) (t k.succ), s ≤ τ →
+      |K τ s * (y s - (p k).eval s)| ≤ F s) :
+    |y τ - (p i).eval τ| ≤ ∫ s in (0 : ℝ)..τ, F s := by
+  have hsplit := ht.integral_eq_sum_add ha (f := F) (μ := volume) (by rwa [h0])
+  rw [h0] at hsplit
+  rw [hsplit]
+  exact hp.abs_sub_eval_le_sum_integral ht h0 hτ ha hb hK hy heq (fun _ _ ↦ hF) he
+
 /-- Let the knots be nondecreasing starting at zero. Suppose `y` solves the equation
 at a collocation point `τ` in cell `i` and the kernel row and its product with `y` are
 integrable up to `τ`. If the row is bounded by `B` in absolute value there, the nodal error
@@ -405,29 +458,18 @@ theorem IsVolterraCollocation.abs_sub_eval_le (hp : IsVolterraCollocation t c K 
       B * prefixSum (i.val + 1) (fun k ↦ (t k.succ - t k.castSucc) * e k) := by
   have hn (k : Fin (N + 1)) := h0.ge.trans (ht (Fin.zero_le k))
   have hB₀ := (abs_nonneg _).trans (hB τ ⟨(hn _).trans hi.1, le_rfl⟩)
-  have hcell (k : Fin N) (hk : k ≤ i) {b : ℝ} (ha : t k.castSucc ≤ b) (hb : b ≤ t k.succ)
-      (hbτ : b ≤ τ) : |∫ s in t k.castSucc..b, K τ s * (y s - (p k).eval s)| ≤
-        B * ((t k.succ - t k.castSucc) * e k) := by
-    have he₀ := (abs_nonneg _).trans (he k hk b ⟨ha, hb⟩ hbτ)
-    calc _ ≤ B * e k * |b - t k.castSucc| := by
-            refine intervalIntegral.abs_integral_le_of_abs_le_const fun s hs ↦ ?_
-            rw [uIoc_of_le ha] at hs
-            rw [abs_mul]
-            have hsτ := hs.2.trans hbτ
-            exact mul_le_mul (hB s ⟨(hn _).trans hs.1.le, hsτ⟩)
-              (he k hk s ⟨hs.1.le, hs.2.trans hb⟩ hsτ) (abs_nonneg _) hB₀
-      _ ≤ B * e k * (t k.succ - t k.castSucc) := by
-        rw [abs_of_nonneg (sub_nonneg.mpr ha)]
-        gcongr
-      _ = _ := by ring
-  rw [hp.sub_eval_eq ht h0 hτ hi.1 hK hy heq, prefixSum_succ i.isLt, mul_add]
-  refine (abs_add_le _ _).trans (add_le_add ?_ (hcell i le_rfl hi.1 hi.2 le_rfl))
-  rw [prefixSum_def, mul_sum]
-  simp only [Fin.lt_def]
-  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k hk ↦ ?_)
-  have hki : k < i := (mem_filter.mp hk).2
-  obtain ⟨hk₁, hk₂⟩ := ht.succ_mem_Icc_of_lt hki hi.1
-  exact hcell k hki.le hk₁ le_rfl hk₂
+  refine (hp.abs_sub_eval_le_sum_integral ht h0 hτ hi.1 hi.2 hK hy heq
+    (F := fun k _ ↦ B * e k) (fun _ _ ↦ intervalIntegrable_const) ?_).trans ?_
+  · intro k hk s hs hsτ
+    rw [abs_mul]
+    exact mul_le_mul (hB s ⟨(hn _).trans hs.1, hsτ⟩) (he k hk s hs hsτ) (abs_nonneg _) hB₀
+  rw [prefixSum_succ i.isLt, mul_add, prefixSum_def, mul_sum]
+  simp only [intervalIntegral.integral_const, smul_eq_mul, Fin.lt_def]
+  refine add_le_add (le_of_eq (sum_congr rfl fun k _ ↦ by ring)) ?_
+  have he₀ := (abs_nonneg _).trans (he i le_rfl τ hi le_rfl)
+  rw [mul_left_comm]
+  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
+    (sub_le_sub_right hi.2 _) he₀) hB₀
 
 /-- On a Volterra mesh with parameters in `[0, 1]`, let `y` be a continuous solution and
 let the continuous kernel be bounded in absolute value by `B` on the triangle. At every
