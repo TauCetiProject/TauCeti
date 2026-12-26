@@ -102,18 +102,16 @@ lemma map_const_castSucc_of_δ_last {n : ℕ} {σ : X _⦋n + 1⦌} {x : X _⦋0
     (hσ : X.δ (Fin.last (n + 1)) σ = X.map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op x)
     (j : Fin (n + 1)) :
     X.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ j.castSucc).op σ = x := by
-  have h := congrArg (X.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ j).op) hσ
-  rw [SimplicialObject.δ_def, map_const_map, map_const_map] at h
-  simpa [SimplexCategory.δ, Fin.succAbove_last] using h
+  simpa [SimplexCategory.const_eq_id] using map_eq_map_const_of_δ_eq_map_const hσ
+    (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ j.castSucc) fun _ ↦ Fin.castSucc_ne_last j
 
 /-- If the face of an `(n + 1)`-simplex `σ` opposite to its initial vertex is the constant simplex
 at a vertex `y`, then the vertex `j.succ` of `σ` is `y`, since it is the vertex `j` of that face. -/
 lemma map_const_succ_of_δ_zero {n : ℕ} {σ : X _⦋n + 1⦌} {y : X _⦋0⦌}
     (hσ : X.δ 0 σ = X.map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op y) (j : Fin (n + 1)) :
     X.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ j.succ).op σ = y := by
-  have h := congrArg (X.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ j).op) hσ
-  rw [SimplicialObject.δ_def, map_const_map, map_const_map] at h
-  simpa [SimplexCategory.δ, Fin.succAbove_zero] using h
+  simpa [SimplexCategory.const_eq_id] using map_eq_map_const_of_δ_eq_map_const hσ
+    (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ j.succ) fun _ ↦ Fin.succ_ne_zero j
 
 /-- The constant map `Δ[1] ⟶ X` at a vertex `x` is the degenerate edge at `x`. -/
 lemma yonedaEquiv_const_one (x : X _⦋0⦌) :
