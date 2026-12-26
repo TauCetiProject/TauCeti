@@ -9,6 +9,7 @@ public import TauCeti.Probability.LevyProcesses.SmallTime
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Function.DeLaValleePoussin
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Topology.Order.Cadlag.GridSum
@@ -146,12 +147,12 @@ private lemma tendsto_mul_integral_div (hX : IsLevyProcessInLaw X P)
   field_simp
 
 /-- The sums of a bounded continuous `f`, zero near `0`, over the increments of `X` along the
-uniform grids of `[a, b]`, `a < b`, are bounded in `L²`. -/
-private lemma exists_eLpNorm_sum_grid_le (hX : IsLevyProcessInLaw X P) (f : ℝ →ᵇ ℝ)
+uniform grids of `[a, b]`, `a < b`, have bounded second moments. -/
+private lemma exists_integral_norm_sum_grid_sq_le (hX : IsLevyProcessInLaw X P) (f : ℝ →ᵇ ℝ)
     (hf : ∃ ε > 0, ∀ x, |x| < ε → f x = 0) {a b : ℝ≥0} (hab : a < b) :
-    ∃ M : ℝ, ∀ n : ℕ, eLpNorm (fun ω ↦ ∑ i ∈ range n,
-      f (X (a + ((i + 1 : ℕ) : ℝ≥0) * ((b - a) / n)) ω - X (a + i * ((b - a) / n)) ω)) 2 P ≤
-        ENNReal.ofReal M := by
+    ∃ C : ℝ, ∀ n : ℕ, ∫ ω, ‖∑ i ∈ range n,
+      f (X (a + ((i + 1 : ℕ) : ℝ≥0) * ((b - a) / n)) ω - X (a + i * ((b - a) / n)) ω)‖ ^ 2 ∂P ≤
+        C := by
   obtain ⟨T, hT⟩ := hX.exists_hasLevyTriplet
   obtain ⟨ε, hε, hf0⟩ := hf
   -- `n E f²(X ((b - a) / n))` and `n E f(X ((b - a) / n))` converge, hence are bounded.
@@ -159,15 +160,10 @@ private lemma exists_eLpNorm_sum_grid_le (hX : IsLevyProcessInLaw X P) (f : ℝ 
     ⟨ε, hε, fun x hx ↦ by simp [hf0 x hx]⟩ hab).bddAbove_range
   obtain ⟨B, hB⟩ := (continuous_abs.tendsto _ |>.comp
     (hX.tendsto_mul_integral_div hT f ⟨ε, hε, hf0⟩ hab)).bddAbove_range
-  refine ⟨√(A + B ^ 2), fun n ↦ ?_⟩
-  set S : Ω → ℝ := fun ω ↦ ∑ i ∈ range n,
-    f (X (a + ((i + 1 : ℕ) : ℝ≥0) * ((b - a) / n)) ω - X (a + i * ((b - a) / n)) ω)
-  have hS : MemLp S 2 P := memLp_finsetSum _ fun i _ ↦
-    hX.memLp_two_comp f ((hX.measurable _).sub (hX.measurable _))
-  have hle : ∫ ω, S ω ^ 2 ∂P ≤ A + B ^ 2 :=
-    (hX.integral_sum_grid_sq_le f a ((b - a) / n) n).trans (add_le_add (hA ⟨n, rfl⟩)
-      (by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hB ⟨n, rfl⟩) 2))
-  simpa using hS.eLpNorm_two_le_ofReal_mul_sqrt zero_le_one (c := A + B ^ 2) (by simpa using hle)
+  refine ⟨A + B ^ 2, fun n ↦ ?_⟩
+  simp only [Real.norm_eq_abs, sq_abs]
+  exact (hX.integral_sum_grid_sq_le f a ((b - a) / n) n).trans (add_le_add (hA ⟨n, rfl⟩)
+    (by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hB ⟨n, rfl⟩) 2))
 
 end IsLevyProcessInLaw
 
@@ -198,10 +194,18 @@ private lemma integrable_and_integral_finsum_mem_jump (hX : IsLevyProcess X P)
   · -- An empty window carries no jumps.
     simp [Ioc_eq_empty (not_lt.2 hba), tsub_eq_zero_of_le hba]
   -- The sums of `f` over the increments along the uniform grids converge to the sum over the
-  -- jumps almost surely and stay bounded in `L²`, so their expectations converge.
-  obtain ⟨M, hM⟩ := hX.exists_eLpNorm_sum_grid_le f hf hab
-  obtain ⟨hint, hconv⟩ := integrable_and_tendsto_integral_of_eLpNorm_le ENNReal.one_lt_two
-    ENNReal.ofReal_ne_top hM (hX.ae_tendsto_sum_grid f hf hab.le)
+  -- jumps almost surely and stay bounded in `L²`, so the limit is integrable and their
+  -- expectations converge.
+  have hae := hX.ae_tendsto_sum_grid f hf hab.le
+  obtain ⟨C, hC⟩ := hX.exists_integral_norm_sum_grid_sq_le f hf hab
+  have hS (n : ℕ) : MemLp (fun ω ↦ ∑ i ∈ range n,
+      f (X (a + ((i + 1 : ℕ) : ℝ≥0) * ((b - a) / n)) ω - X (a + i * ((b - a) / n)) ω)) 2 P :=
+    memLp_finsetSum _ fun i _ ↦ hX.memLp_two_comp f ((hX.measurable _).sub (hX.measurable _))
+  have hint := (uniformIntegrable_of_eLpNorm_le ENNReal.one_lt_two ENNReal.ofReal_ne_top fun n ↦
+    (hS n).eLpNorm_two_le_ofReal_mul_sqrt zero_le_one
+      (by simpa only [one_pow, one_mul] using hC n)).integrable_of_ae_tendsto hae
+  have hconv := tendsto_integral_of_integral_norm_sq_le (.of_forall hS) (.of_forall hC)
+    (tendstoInMeasure_of_tendsto_ae (fun n ↦ (hS n).aestronglyMeasurable) hae)
   -- Their expectations are `n E f(X ((b - a) / n))`, which tend to `(b - a) ∫ f dν`.
   exact ⟨hint, tendsto_nhds_unique hconv
     ((hX.tendsto_mul_integral_div hT f hf hab).congr fun n ↦ (hX.integral_sum_grid f a _ n).symm)⟩

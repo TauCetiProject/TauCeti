@@ -45,9 +45,6 @@ convergent sequence of their finite `Lᵖ` norms is bounded, and this bound upgr
   absolutely continuous `Lᵖ` integrals for `p < q`, on arbitrary measures;
 * `MeasureTheory.uniformIntegrable_of_eLpNorm_le` — on finite measures, the same bound
   also gives a uniform `Lᵖ` bound;
-* `MeasureTheory.integrable_and_tendsto_integral_of_eLpNorm_le` — on finite measures, an almost
-  everywhere convergent sequence bounded in `Lᵠ`, `q > 1`, has integrable limit and convergent
-  integrals;
 * `MeasureTheory.UniformIntegrable.ae_mono` — uniform integrability, including a uniform `Lᵖ`
   bound, passes to a family dominated almost everywhere in norm, even with a different codomain;
 * `MeasureTheory.UniformIntegrable.eventually_forall_eLpNorm_sub_indicator_le` — truncating the
@@ -217,22 +214,6 @@ theorem MeasureTheory.uniformIntegrable_of_eLpNorm_le {α β ι : Type*}
       (ENNReal.rpow_lt_top_of_nonneg ha (measure_lt_top μ univ).ne))
   exact (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq.le (hf i)).trans
     (mul_le_mul' (hbound i) le_rfl)
-
-/-- **Vitali convergence under an `Lᵠ` bound.** On a finite measure space, a sequence bounded in
-`Lᵠ` for some `q > 1` and converging almost everywhere has an integrable limit, and its integrals
-converge to the integral of the limit. -/
-theorem MeasureTheory.integrable_and_tendsto_integral_of_eLpNorm_le {α E : Type*}
-    [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α}
-    [IsFiniteMeasure μ] {f : ℕ → α → E} {g : α → E} {q C : ℝ≥0∞} (hq : 1 < q) (hC : C ≠ ∞)
-    (hbound : ∀ n, eLpNorm (f n) q μ ≤ C)
-    (hfg : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) :
-    Integrable g μ ∧ Tendsto (fun n ↦ ∫ x, f n x ∂μ) atTop (𝓝 (∫ x, g x ∂μ)) := by
-  have hui := uniformIntegrable_of_eLpNorm_le hq hC hbound
-  have hg := hui.integrable_of_ae_tendsto hfg
-  exact ⟨hg, tendsto_integral_of_L1' g
-    (Eventually.of_forall fun n ↦ memLp_one_iff_integrable.1 (hui.memLp one_ne_zero n))
-    (tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hui.aestronglyMeasurable
-      (memLp_one_iff_integrable.2 hg) hui.unifIntegrable hfg)⟩
 
 namespace TauCeti
 
