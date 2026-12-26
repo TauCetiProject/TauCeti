@@ -283,15 +283,12 @@ theorem abs_sub_le_of_dist_lt (hg : FollowsRule g) {x y : Plane} (hx : x ∈ ver
     (hy : y ∈ vertexSet) {m : ℕ} (hxy : dist x y < Real.sqrt 3 / 2 * (1 / 2) ^ m) :
     |g x - g y| ≤ 2 * (3 / 5) ^ m *
       (univ.sup' univ_nonempty (g ∘ corner) - univ.inf' univ_nonempty (g ∘ corner)) := by
-  have hT {z : Plane} (hz : z ∈ vertexSet) : z ∈ convexHull ℝ (Set.range corner) := by
-    obtain ⟨n, hn⟩ := mem_vertexSet.1 hz
-    obtain ⟨w, j, rfl⟩ := mem_vertices.1 hn
-    exact mapsTo_wordMap_convexHull _ (subset_convexHull ℝ _ (Set.mem_range_self j))
   -- Both points lie in cells of level `m`, and these two cells share a corner.
   obtain ⟨u, hu, x', hx', rfl⟩ := exists_mem_wordMap_image_vertexSet hx m
   obtain ⟨v, hv, y', hy', rfl⟩ := exists_mem_wordMap_image_vertexSet hy m
   obtain ⟨a, b, hab⟩ := exists_common_corner_of_dist_lt (hu.trans hv.symm)
-    (Set.mem_image_of_mem _ (hT hx')) (Set.mem_image_of_mem _ (hT hy')) (hu ▸ hxy)
+    (Set.mem_image_of_mem _ (vertexSet_subset_convexHull hx'))
+    (Set.mem_image_of_mem _ (vertexSet_subset_convexHull hy')) (hu ▸ hxy)
   -- In each cell, compare the vertex with the shared corner.
   have hc (c : Fin 3) : corner c ∈ vertexSet :=
     vertices_subset_vertexSet 0 (mem_vertices_zero.2 ⟨c, rfl⟩)
