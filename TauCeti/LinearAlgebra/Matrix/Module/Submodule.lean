@@ -52,8 +52,9 @@ of the submodule may be a larger algebra `A` than those of the matrix. -/
 theorem Module.smul_apply_mem {R A m V : Type*} [Ring R] [Semiring A] [SMul R A] [Fintype m]
     [DecidableEq m] [AddCommGroup V] [Module A V] [Module R V] [IsScalarTower R A V]
     {P : Submodule A V} (y : Matrix m m R) {x : m → V} (hx : ∀ a, x a ∈ P) (a : m) :
-    (y • x) a ∈ P :=
-  sum_mem fun b _ ↦ P.smul_of_tower_mem (y a b) (hx b)
+    (y • x) a ∈ P := by
+  rw [Module.smul_apply]
+  exact sum_mem fun b _ ↦ P.smul_of_tower_mem (y a b) (hx b)
 
 end Matrix
 

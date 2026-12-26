@@ -673,6 +673,7 @@ theorem map_toSubmodule_baseChangeEquiv_le_iff {l : ℕ} {M' : Type*} [AddCommGr
     (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) (P : G(l, A ⊗[R'] (R' ⊗[R] M'); A)) (f : M →ₗ[R] M') :
     (baseChangeEquiv R' N).toSubmodule.map (f.baseChange A) ≤ (baseChangeEquiv R' P).toSubmodule ↔
       N.toSubmodule.map ((f.baseChange R').baseChange A) ≤ P.toSubmodule := by
+  -- by definition `f.baseChange A` is `AlgebraTensorModule.lTensor A A f`
   have h : f.baseChange A ∘ₗ (AlgebraTensorModule.cancelBaseChange R R' A A M).toLinearMap =
       (AlgebraTensorModule.cancelBaseChange R R' A A M').toLinearMap ∘ₗ
         (f.baseChange R').baseChange A :=

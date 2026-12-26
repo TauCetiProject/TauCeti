@@ -136,8 +136,11 @@ theorem quotientDetPoly_baseChangeEquiv {R' : Type*} [CommRing R'] [Algebra R R'
     ((Submodule.mkQ_surjective _).comp c.surjective) ?_ fun k ↦ ?_).symm
   · rw [LinearMap.ker_comp, Submodule.ker_mkQ, toSubmodule_baseChangeEquiv,
       Submodule.comap_map_eq_of_injective c.injective]
-  · have h := AlgebraTensorModule.lTensor_comp_cancelBaseChange R R' A (M := A) (φ k)
-    exact congrArg ((baseChangeEquiv R' N).toSubmodule.mkQ ∘ₗ ·) h
+  · -- by definition `(φ k).baseChange A` is `AlgebraTensorModule.lTensor A A (φ k)`
+    have h : (φ k).baseChange A ∘ₗ c.toLinearMap =
+        c.toLinearMap ∘ₗ ((φ k).baseChange R').baseChange A :=
+      AlgebraTensorModule.lTensor_comp_cancelBaseChange R R' A (M := A) (φ k)
+    rw [← LinearMap.comp_assoc, Submodule.mapQ_mkQ, LinearMap.comp_assoc, h, LinearMap.comp_assoc]
 
 /-- On the quotient by any point of quotient rank `d`, a family of scalars `c k` has determinant
 polynomial `(∑ k, c k X k) ^ d`. -/

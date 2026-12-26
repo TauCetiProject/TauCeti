@@ -67,11 +67,11 @@ theorem projectiveDet_piMap {R ι : Type*} [CommRing R] [Fintype ι] {M : ι →
     [∀ i, Module.Projective R (M i)] (f : ∀ i, Module.End R (M i)) :
     projectiveDet (piMap f) = ∏ i, projectiveDet (f i) := by
   choose n π σ _ _ h using fun i ↦ Module.Finite.exists_comp_eq_id_of_projective R (M i)
-  have hp : piMap π ∘ₗ piMap σ = id := LinearMap.ext fun x ↦ funext fun i ↦
-    LinearMap.congr_fun (h i) (x i)
+  have hp : piMap π ∘ₗ piMap σ = id := LinearMap.ext fun x ↦ funext fun i ↦ by
+    simpa using LinearMap.congr_fun (h i) (x i)
   simp_rw [projectiveDet_eq_det_of_comp_eq_id _ _ hp,
     fun i ↦ projectiveDet_eq_det_of_comp_eq_id (π i) (σ i) (h i), ← det_piMap]
-  exact congrArg LinearMap.det (LinearMap.ext fun x ↦ funext fun i ↦ rfl)
+  exact congrArg LinearMap.det (LinearMap.ext fun x ↦ funext fun i ↦ by simp)
 
 /-- **The determinant of the transpose** of an endomorphism of a finite projective module is its
 determinant. -/

@@ -131,8 +131,7 @@ private theorem projectiveDetPoly_one_lowerEnd (a b : R) :
     LinearMap.projectiveDetPoly ![1, lowerEnd a b] = (X 0 + C a * X 1) * (X 0 + C b * X 1) := by
   rw [LinearMap.projectiveDetPoly_def, LinearMap.projectiveDet_eq_det, ← LinearMap.det_toMatrix
     (Algebra.TensorProduct.basis (MvPolynomial (Fin 2) R) (Pi.basisFun R (Fin 2)))]
-  simp [Matrix.det_fin_two, lowerEnd]
-  ring
+  simp [Matrix.det_fin_two, lowerEnd, mul_comm]
 
 variable (A : Type u) [CommRing A] [Algebra R A]
 
@@ -420,7 +419,9 @@ private theorem span_ramifiedQuadratic {a b : R} (hab : IsUnit (a - b)) :
   ext i j k
   fin_cases i <;> fin_cases j <;> fin_cases k
   · simp
-  · simp
+  · simp only [Fin.mk_one, Fin.zero_eta, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      Matrix.add_apply, Pi.add_apply, Pi.smul_apply, Pi.one_apply, Matrix.smul_apply,
+      Matrix.one_apply_eq, smul_eq_mul, mul_one]
     linear_combination (-(y 0 0 0 - y 1 0 0)) * h
 
 open scoped Matrix.Module in
@@ -452,13 +453,16 @@ theorem exists_isSplit_baseChange_ramifiedQuadraticDatum {a b : R} {K : Type u} 
     · simp [ramifiedQuadraticDatum]
     · simp [ramifiedQuadraticDatum]
     · simp [ramifiedQuadraticCoords_apply, ramifiedQuadraticDatum, hx]
-    · simp [ramifiedQuadraticCoords_apply, ramifiedQuadraticDatum, hx, hc, -algebraMap_smul]
+    · simp only [ramifiedQuadraticDatum, Fin.mk_one, Fin.zero_eta, Matrix.cons_val_one,
+        Matrix.cons_val_fin_one, LinearEquiv.trans_apply, hx, ramifiedQuadraticEnd_apply,
+        ramifiedQuadraticCoords_apply, hc, smul_add, Pi.sub_apply, Pi.add_apply, Pi.smul_apply,
+        Pi.smul_apply', Matrix.Module.smul_apply, Finset.univ_unique, Fin.default_eq_zero,
+        Finset.sum_singleton, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one]
       ring
   · rw [Subsingleton.elim i j]
     exact .refl _
   · simp [ramifiedQuadraticDatum]
-  · simp [ramifiedQuadraticDatum, Fin.prod_univ_two, Fin.sum_univ_two, -algebraMap_smul]
-    ring
+  · simp [ramifiedQuadraticDatum, Fin.prod_univ_two, Fin.sum_univ_two, mul_comm, -algebraMap_smul]
 
 end Split
 

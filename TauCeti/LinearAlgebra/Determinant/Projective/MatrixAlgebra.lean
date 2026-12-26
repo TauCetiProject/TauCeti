@@ -87,7 +87,9 @@ theorem projectiveDet_lsmul_pi_matrix {d : ι → ℕ}
     (hd : ∀ i p, rankAtStalk (R := A) (Q i) p = d i) (B : ∀ i, Matrix (m i) (m i) A) :
     projectiveDet (Algebra.lsmul A A (∀ i, m i → Q i) B) = ∏ i, (B i).det ^ d i := by
   have h : (Algebra.lsmul A A (∀ i, m i → Q i) B : Module.End A (∀ i, m i → Q i)) =
-      piMap fun i ↦ Algebra.lsmul A A (m i → Q i) (B i) := rfl
+      piMap fun i ↦ Algebra.lsmul A A (m i → Q i) (B i) :=
+    LinearMap.ext fun x ↦ funext fun i ↦ by
+      simp only [Algebra.lsmul_coe, Pi.smul_apply', coe_piMap, Pi.map_apply]
   rw [h, projectiveDet_piMap]
   exact Finset.prod_congr rfl fun i _ ↦ projectiveDet_lsmul_matrix (hd i) (B i)
 

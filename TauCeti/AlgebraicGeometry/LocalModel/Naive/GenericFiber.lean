@@ -177,7 +177,7 @@ private noncomputable def hom (h : D.IsSplit e ρ d) : flagGrassmannianProduct R
     h.point_comp) <|
       Scheme.hom_ext_of_forall_spec_over (flagGrassmannianProduct R W d).hom fun A _ _ g hg ↦ by
         rw [Scheme.comp_homOfAffinePointsOver_assoc _ _ _ _ hg, hg, point, Over.w]
-        rfl
+        simp only [Over.mk_hom]
 
 private theorem comp_hom (h : D.IsSplit e ρ d)
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ flagGrassmannianProduct R W d) :
