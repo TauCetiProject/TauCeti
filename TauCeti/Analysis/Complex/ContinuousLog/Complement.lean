@@ -75,9 +75,8 @@ theorem hasContinuousLogOn_sub_div_sub_compl (hK : IsClosed K) (hKc : IsPreconne
   have hlog : EqOn (fun z => (z - p)⁻¹ - (z - q)⁻¹)
       (logDeriv fun z => (z - p) / (z - q)) Kᶜ := by
     intro z hz
-    have h := logDeriv_div (f := fun z => z - p) (g := fun z => z - q) z (hne p hp z hz)
-      (hne q hq z hz) (by fun_prop) (by fun_prop)
-    rw [show (fun z => (z - p) / (z - q)) = (fun z => z - p) / fun z => z - q from rfl, h]
+    rw [logDeriv_fun_div (f := fun z => z - p) (g := fun z => z - q) z (hne p hp z hz)
+      (hne q hq z hz) (by fun_prop) (by fun_prop)]
     simp [logDeriv_apply]
   obtain ⟨F, hF⟩ := hex
   obtain ⟨L, hLd, hL⟩ := Contour.exists_differentiableOn_eqOn_exp_comp_of_isExactOn
