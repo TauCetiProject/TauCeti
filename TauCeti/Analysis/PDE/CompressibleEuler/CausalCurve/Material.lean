@@ -193,8 +193,9 @@ theorem exists_material_curve_of_mem_futureDomainOfDependence [CompleteSpace E]
     (futureDomainOfDependence_subset hp)).exists_isPastInextendible
   have hxκ : IsPastCausalCurve κ D p J x :=
     hx.mono_cone fun q hq ↦ by simpa using hc q hq
+  have hinextκ : IsPastInextendible κ D p J x := hinext.of_material_curve hD hv hx
   obtain ⟨rfl, hxS⟩ :=
-    (hinext.of_material_curve hD hv hx).eq_Icc_and_mem_of_mem_futureDomainOfDependence hxκ hD.subset hS hp
+    hinextκ.eq_Icc_and_mem_of_mem_futureDomainOfDependence hxκ hD.subset hS hp
   exact ⟨x, hx.apply_fst, hxS, hx.mem, fun t ht ↦ hx.hasDerivWithinAt hv.continuousOn ht⟩
 
 end TauCeti.CompressibleEuler
