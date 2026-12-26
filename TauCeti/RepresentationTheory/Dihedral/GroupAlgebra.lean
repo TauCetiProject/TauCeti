@@ -19,6 +19,7 @@ import Mathlib.RingTheory.FiniteType
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.MonoidAlgebra.Adjoin
 import TauCeti.Algebra.MonoidAlgebra.CharP
+import TauCeti.Algebra.MonoidAlgebra.NotReduced
 import TauCeti.GroupTheory.Coxeter.FiniteType.Basic
 import TauCeti.GroupTheory.Coxeter.NilCoxeter.Algebra
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
@@ -165,10 +166,6 @@ theorem span_range_word_eq_top [NeZero q] : Submodule.span R (Set.range (word R 
       rintro _ ⟨j, rfl⟩
       exact letter_mul_word_mem R q i j
     exact hs hb
-
-/-- At q = 1 the letters commute, as in the Klein four group algebra in characteristic two. -/
-theorem commute_letter_wordAlgebra_one : Commute (letter R 1 false) (letter R 1 true) := by
-  simpa only [Commute, SemiconjBy, pow_one] using letter_mul_pow_comm R 1
 
 variable {R q}
 
@@ -343,7 +340,6 @@ def reflectionDiff (i : Bool) : MonoidAlgebra R D :=
 theorem reflectionDiff_def (i : Bool) :
     reflectionDiff R m i = ι (sr (if i then 1 else 0)) - 1 := (rfl)
 
-open scoped Pointwise in
 /-- The two adjacent reflection differences generate the entire group algebra. -/
 @[simp↓]
 theorem adjoin_range_reflectionDiff :
@@ -352,11 +348,9 @@ theorem adjoin_range_reflectionDiff :
   have hs (i : Bool) : ι (sr (if i then 1 else 0)) ∈ S := by
     have h : reflectionDiff R m i ∈ S := Algebra.subset_adjoin ⟨i, rfl⟩
     simpa only [reflectionDiff, sub_add_cancel] using S.add_mem h S.one_mem
-  have hM : Submonoid.closure ({sr 0, sr 1} : Set D) = ⊤ := by
-    simpa [Subgroup.closure_toSubmonoid, Set.inv_insert, inv_sr] using
-      congrArg Subgroup.toSubmonoid (closure_dihedralSr_add_one (0 : ZMod m))
   have h : Algebra.adjoin R (ι '' {sr 0, sr 1}) = ⊤ :=
-    top_unique fun f _ => MonoidAlgebra.mem_adjoin_image_of_iff.mpr (by simp [hM])
+    top_unique fun f _ => MonoidAlgebra.mem_adjoin_image_of_iff.mpr
+      (by simp [submonoidClosure_dihedralSr_zero_one])
   rw [← top_le_iff, ← h]
   apply Algebra.adjoin_le
   rintro _ ⟨_, (rfl | rfl), rfl⟩
@@ -369,9 +363,9 @@ local notation "y₀" => reflectionDiff R m true
 
 @[simp]
 theorem reflectionDiff_mul_self (i : Bool) : reflectionDiff R m i * reflectionDiff R m i = 0 := by
-  simp only [reflectionDiff, CharTwo.sub_eq_add, add_mul, mul_add, one_mul, mul_one,
-    ← map_mul, sr_mul_self, map_one]
-  rw [add_comm 1, CharTwo.add_self_eq_zero]
+  simpa only [reflectionDiff, MonoidAlgebra.of_apply, pow_one, sq] using
+    single_sub_one_pow_eq_zero (R := R) 2 (n := 1)
+      (g := (sr (if i then 1 else 0) : D)) (by rw [pow_one, sq, sr_mul_self])
 
 /-- The anticommutator of the two differences is supported on the two rotations by one step. -/
 theorem reflectionDiff_mul_add_mul :

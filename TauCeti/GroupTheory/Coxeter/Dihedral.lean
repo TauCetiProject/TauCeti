@@ -247,8 +247,8 @@ theorem wordProd_alternatingWord_ne_comm (i i' : B) {m : ℕ} (hm : 0 < m)
     (hlt : m < orderOf (s i * s i')) :
     π (alternatingWord i i' m) ≠ π (alternatingWord i' i m) := by
   intro h
-  have hd := orderOf_dvd_of_pow_eq_one ((cs.wordProd_alternatingWord_eq_comm_iff i i' m).mp h)
-  exact hlt.not_ge (Nat.le_of_dvd hm hd)
+  exact pow_ne_one_of_lt_orderOf hm.ne' hlt
+    ((cs.wordProd_alternatingWord_eq_comm_iff i i' m).mp h)
 
 /-- **The products of the alternating words repeat with period twice the order of the rotation
 `s i * s i'`.** Only `(s i * s i') ^ n = 1` is used, so the period may be read off any exponent
