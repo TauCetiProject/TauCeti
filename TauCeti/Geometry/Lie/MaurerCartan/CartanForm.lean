@@ -19,12 +19,20 @@ Let `G` be a Lie group with Lie algebra `𝔤` and `f` an invariant polynomial o
 the transgression form `ω_f = T_f(-θ_R)` (`TauCeti.gaugeTransgression`), a form of degree `2k + 1`
 on `G`. It is closed, and invariant under left and right translations.
 
-For a smooth map `u : M → G` the one-form `u^*(-θ_R)`, which is `-du u⁻¹` for a matrix group, is the
-gauge transform of the zero potential by `u`. Its transgression form is `u^* ω_f`.
+As in `TauCeti.gaugeTransgression`, the bracket enters the definition as a continuous bilinear map
+`β` on the model space of `𝔤`. It is meant to be the Lie bracket of `𝔤`. The flatness of `-θ_R`, the
+closedness and left invariance of `ω_f`, and the formula for bilinear `f` assume this, as the
+hypothesis `β a b = ⁅a, b⁆`. The right invariance and the pullback formula below hold for any `β`.
+
+For a smooth map `u : M → G`, the transgression form of the one-form `u^*(-θ_R)` is `u^* ω_f`. For a
+matrix group this one-form is `-du u⁻¹`, the image of the zero potential under the gauge action
+`u · A = u A u⁻¹ - du u⁻¹` of Oh and Tataru. The file `TauCeti.Geometry.Lie.MaurerCartan.Equation`
+uses the other convention, in which `u` carries `A` to `u⁻¹ A u + u⁻¹ du`, and so `0` to
+`u^* θ = u⁻¹ du`. The two differ by replacing `u` with `u⁻¹`: `u^*(-θ_R) = (u⁻¹)^* θ`.
 
 ## Main definitions
 
-* `TauCeti.Lie.cartanForm β f`: the Cartan form `ω_f`.
+* `TauCeti.Lie.cartanForm β f`: the Cartan form `ω_f`, for the bracket `β` of `𝔤`.
 
 ## Main results
 
@@ -61,9 +69,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {k : ℕ}
 
-/-- The **Cartan form** `ω_f = T_f(-θ_R)` of a `(k + 1)`-linear map `f` on the Lie algebra: the
-transgression form of `-θ_R`, for the right Maurer–Cartan form `θ_R`
-(`TauCeti.rightMaurerCartanForm`). The definition follows Oh and Tataru. -/
+/-- The **Cartan form** `ω_f = T_f(-θ_R)` of an invariant polynomial `f` of degree `k + 1` on the
+Lie algebra: the transgression form of `-θ_R`, for the right Maurer–Cartan form `θ_R`
+(`TauCeti.rightMaurerCartanForm`). The definition follows Oh and Tataru.
+
+The map `β` is meant to be the bracket of the Lie algebra of `G`. The definition makes sense for any
+continuous bilinear `β`, but the closedness (`TauCeti.Lie.isClosed_cartanForm`) and the left
+invariance (`TauCeti.Lie.mpullback_mul_left_cartanForm`) assume `β a b = ⁅a, b⁆`. -/
 def cartanForm (β : E →L[ℝ] E →L[ℝ] E) (f : invariantPolynomials I G W (k + 1)) :
     SmoothForm I G W (2 * k + 1) :=
   gaugeTransgression β f.val (-rightMaurerCartanForm I G)
@@ -86,7 +98,8 @@ theorem cartanForm_smul (β : E →L[ℝ] E →L[ℝ] E) (c : ℝ)
   simp only [cartanForm_def, Submodule.coe_smul, smul_gaugeTransgression]
 
 /-- **The transgression form of a pure gauge.** For a smooth map `u : M → G`, the transgression form
-of `(u⁻¹)^* θ`, which is `-du u⁻¹` for a matrix group, is `u^* ω_f`. -/
+of `(u⁻¹)^* θ = u^*(-θ_R)`, which is `-du u⁻¹` for a matrix group, is `u^* ω_f`. This holds for any
+continuous bilinear `β`. -/
 theorem gaugeTransgression_mpullback_inv_leftMaurerCartanForm [CompleteSpace W]
     {E' H' M : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     {J : ModelWithCorners ℝ E' H'} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold J ∞ M]
@@ -99,7 +112,8 @@ theorem gaugeTransgression_mpullback_inv_leftMaurerCartanForm [CompleteSpace W]
     SmoothForm.mpullback_mpullback]
   exact congrArg _ (SmoothForm.mpullback_congr _ _ rfl _)
 
-/-- **The Cartan form is invariant under right translations.** -/
+/-- **The Cartan form is invariant under right translations.** This holds for any continuous
+bilinear `β`. -/
 @[simp]
 theorem mpullback_mul_right_cartanForm [CompleteSpace W] (β : E →L[ℝ] E →L[ℝ] E)
     (f : invariantPolynomials I G W (k + 1)) (g : G) :
@@ -114,7 +128,7 @@ variable [FiniteDimensional ℝ E] {β : E →L[ℝ] E →L[ℝ] E}
 
 include hβ
 
-/-- **The Cartan form is invariant under left translations.** -/
+/-- **The Cartan form is invariant under left translations**, when `β` is the Lie bracket. -/
 theorem mpullback_mul_left_cartanForm [CompleteSpace W] (f : invariantPolynomials I G W (k + 1))
     (g : G) :
     SmoothForm.mpullback (g * ·) contMDiff_mul_left (cartanForm β f) = cartanForm β f := by
@@ -122,15 +136,15 @@ theorem mpullback_mul_left_cartanForm [CompleteSpace W] (f : invariantPolynomial
     mpullback_mul_left_rightMaurerCartanForm, ← map_neg]
   exact gaugeTransgression_mapCoeff_adjoint hβ f g _
 
-/-- **The Cartan form is closed.** -/
+/-- **The Cartan form is closed**, when `β` is the Lie bracket. -/
 theorem isClosed_cartanForm [I.Boundaryless] [CompleteSpace W]
     (f : invariantPolynomials I G W (k + 1)) : (cartanForm β f).IsClosed :=
   isClosed_gaugeTransgression_of_gaugeCurvature_eq_zero hβ f
     (gaugeCurvature_neg_rightMaurerCartanForm hβ)
 
 /-- **The Cartan form of a bilinear invariant polynomial** `f(X, Y) = B X Y` is the three-form
-`-⅙ B([θ' ∧ θ'] ∧ θ')`, where `θ' = -θ_R` for the right Maurer–Cartan form `θ_R`. For a matrix
-group and `B X Y = tr (X Y)` this is `⅓ tr (dg g⁻¹)³`. -/
+`-⅙ B([θ' ∧ θ'] ∧ θ')`, where `θ' = -θ_R` for the right Maurer–Cartan form `θ_R` and `β` is the Lie
+bracket. For a matrix group and `B X Y = tr (X Y)` this is `⅓ tr (dg g⁻¹)³`. -/
 theorem cartanForm_eq_of_bilinear [CompleteSpace W] (f : invariantPolynomials I G W 2)
     {B : E →L[ℝ] E →L[ℝ] W} (hB : ∀ v, f.val v = B (v 0) (v 1)) :
     cartanForm (k := 1) β f = -(6 : ℝ)⁻¹ • SmoothForm.wedgeWith B
