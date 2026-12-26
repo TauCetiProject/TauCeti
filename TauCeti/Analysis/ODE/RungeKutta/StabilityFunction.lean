@@ -73,6 +73,8 @@ at the constant vector `(z, …, z)`, that is, for an autonomous test equation.
 * `TauCeti.ButcherTableau.stabilityFunction_explicitEuler`,
   `TauCeti.ButcherTableau.stabilityFunction_heun`: the explicit Euler method has `R z = 1 + z`, and
   Heun's method `R z = 1 + z + z ^ 2 / 2`.
+* `TauCeti.ButcherTableau.increment_smul_of_isExplicit`: the increment of an explicit method on
+  `y' = λ y` with real `λ`, in a real vector space.
 
 ## References
 
@@ -341,6 +343,35 @@ theorem stabilityFunction_eq_of_isExplicit (hT : T.IsExplicit) (z : ℂ) :
   refine sum_congr rfl fun m _ ↦ sum_congr rfl fun i _ ↦ ?_
   ring
 
+/-- **The increment of an explicit method on `y' = λ y`** with real `λ`, in every real vector space,
+is `∑ m < s, h ^ m λ ^ (m + 1) (bᵀ A ^ m 𝟙)` times the initial value. -/
+theorem increment_smul_of_isExplicit {E : Type*} [AddCommGroup E] [Module ℝ E] (hT : T.IsExplicit)
+    (lam t h : ℝ) (y : E) :
+    T.increment (fun _ u ↦ lam • u) t y h =
+      (∑ m ∈ range s, h ^ m * lam ^ (m + 1) * (T.b ⬝ᵥ (T.A ^ m *ᵥ fun _ ↦ 1))) • y := by
+  set u : Fin s → ℝ := ∑ m ∈ range s, (h * lam) ^ m • (T.A ^ m *ᵥ fun _ ↦ 1) with hu
+  -- By `A ^ s = 0` the vector `u` solves `u = 𝟙 + h λ A u`.
+  have hstep : u = (fun _ ↦ 1) + (h * lam) • (T.A *ᵥ u) := by
+    have h1 := sum_range_succ (fun m ↦ (h * lam) ^ m • (T.A ^ m *ᵥ fun _ ↦ (1 : ℝ))) s
+    rw [hT.pow_eq_zero, zero_mulVec, smul_zero, add_zero, sum_range_succ'] at h1
+    refine h1.symm.trans ((add_comm _ _).trans ?_)
+    simp [hu, mulVec_sum, smul_sum, mulVec_smul, smul_smul, pow_succ']
+  have hstage : T.IsStage (fun _ u ↦ lam • u) t y h fun i ↦ (lam * u i) • y := by
+    refine isStage_iff.2 fun i ↦ ?_
+    have hi : u i = 1 + h * lam * ∑ j, T.A i j * u j := by
+      simpa [mulVec, dotProduct] using congrFun hstep i
+    rw [mul_smul, hi, add_smul, one_smul, mul_sum, sum_smul, smul_sum]
+    refine congrArg _ (congrArg _ (sum_congr rfl fun j _ ↦ ?_))
+    simp only [smul_smul]
+    exact congrArg (· • y) (by ring)
+  rw [increment_def, (existsUnique_isStage_of_isExplicit hT _ _ _ _).unique
+    hT.isStage_stages hstage]
+  simp only [smul_smul, ← sum_smul]
+  refine congrArg (· • y) ?_
+  simp only [hu, dotProduct, mul_sum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  rw [sum_comm]
+  exact sum_congr rfl fun m _ ↦ sum_congr rfl fun i _ ↦ by ring
+
 /-- The stability function of an explicit tableau with `bᵀ A ^ m 𝟙 = 1 / (m + 1)!` for `m < s` is
 the Taylor polynomial of degree `s` of the exponential, `R z = ∑ k ≤ s, z ^ k / k!`. -/
 theorem stabilityFunction_eq_sum_of_forall_dotProduct_pow_mulVec_one (hT : T.IsExplicit)
@@ -367,12 +398,15 @@ theorem stabilityFunction_eq_sum_of_treeConditions (hT : T.IsExplicit) (hTC : T.
 theorem stabilityFunction_explicitEuler (z : ℂ) : explicitEuler.stabilityFunction z = 1 + z := by
   simp [stabilityFunction_eq_of_isExplicit explicitEuler_isExplicit, dotProduct]
 
+/-- Heun's method satisfies the tree conditions through `2`. -/
+theorem heun_treeConditions_two : heun.TreeConditions 2 :=
+  treeConditions_two_iff.mpr
+    ⟨by norm_num [heun_b, Fin.sum_univ_two], by simp [Fin.sum_univ_two, heun_A, heun_b]⟩
+
 /-- The stability function of Heun's method is `R z = 1 + z + z ^ 2 / 2`. -/
 @[simp]
 theorem stabilityFunction_heun (z : ℂ) : heun.stabilityFunction z = 1 + z + z ^ 2 / 2 := by
-  have hTC : heun.TreeConditions 2 := treeConditions_two_iff.mpr
-    ⟨by norm_num [heun_b, Fin.sum_univ_two], by simp [Fin.sum_univ_two, heun_A, heun_b]⟩
-  rw [stabilityFunction_eq_sum_of_treeConditions heun_isExplicit hTC]
+  rw [stabilityFunction_eq_sum_of_treeConditions heun_isExplicit heun_treeConditions_two]
   simp [sum_range_succ]
 
 end TauCeti.ButcherTableau
