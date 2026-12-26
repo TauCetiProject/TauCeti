@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.EraseLead
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.Algebra.Polynomial.Monic
 import Mathlib.Tactic.Ring
 
 /-!
@@ -28,6 +29,7 @@ while the formula below gives `2`. The formula is the computation behind centred
 
 * `Polynomial.nextCoeff_mul`: `nextCoeff (p * q) = lc p · nextCoeff q + nextCoeff p · lc q`.
 * `Polynomial.nextCoeff_pow`: `nextCoeff (p ^ n) = n · lc p ^ (n - 1) · nextCoeff p`.
+* `Polynomial.nextCoeff_X_sub_C_pow`: `nextCoeff ((X - C a) ^ n) = -(n * a)`, over any ring.
 * `Polynomial.nextCoeff_comp`: for `2 ≤ natDegree B`,
   `nextCoeff (A.comp B) = lc A · deg A · lc B ^ (deg A - 1) · nextCoeff B`.
 
@@ -106,5 +108,10 @@ theorem nextCoeff_comp (A : R[X]) {B : R[X]} (hB : 2 ≤ B.natDegree) :
   ring
 
 end CommSemiring
+
+/-- The subleading coefficient of `(X - a) ^ n` is `-(n * a)`. -/
+theorem nextCoeff_X_sub_C_pow [CommRing R] (a : R) (n : ℕ) :
+    ((X - C a) ^ n).nextCoeff = -(n * a) := by
+  rw [(monic_X_sub_C a).nextCoeff_pow, nextCoeff_X_sub_C, nsmul_eq_mul, mul_neg]
 
 end Polynomial

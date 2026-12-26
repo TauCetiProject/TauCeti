@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Basic.Real.Basic
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Degree.NextCoeff
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.MeanInequalities.OneLeProd
 
 /-!
@@ -62,22 +65,6 @@ private theorem one_le_prod_abs_sub (hm : h.Monic) (hs : (h.map (algebraMap ℤ 
   rw [Multiset.map_map, ← hprod] at habs
   exact (by exact_mod_cast Int.one_le_abs h0 : (1 : ℝ) ≤ |((h.eval k : ℤ) : ℝ)|).trans_eq habs
 
-/-- If every root of `h` is `m`, then `h = (X - m) ^ n`. -/
-private theorem eq_X_sub_C_pow (hm : h.Monic) (hs : (h.map (algebraMap ℤ ℝ)).Splits)
-    (H : ∀ x ∈ h.aroots ℝ, x = m) : h = (X - C m) ^ h.natDegree := by
-  apply map_injective (algebraMap ℤ ℝ) (algebraMap ℤ ℝ).injective_int
-  conv_lhs => rw [hs.eq_prod_roots_of_monic (hm.map _), ← aroots_def,
-    Multiset.eq_replicate_card.2 H]
-  rw [Multiset.map_replicate, Multiset.prod_replicate, aroots_def, ← hs.natDegree_eq_card_roots,
-    hm.natDegree_map]
-  simp
-
-/-- The next-to-leading coefficient of `(X - m) ^ n`. -/
-private theorem neg_nextCoeff_X_sub_C_pow (m : ℤ) (n : ℕ) :
-    -((X - C m) ^ n).nextCoeff = n * m := by
-  rw [(monic_X_sub_C m).nextCoeff_pow, nextCoeff_X_sub_C]
-  simp
-
 /-- The number of roots of `h` in `ℝ`. -/
 private theorem card_aroots (hm : h.Monic) (hs : (h.map (algebraMap ℤ ℝ)).Splits) :
     (h.aroots ℝ).card = h.natDegree := by
@@ -95,44 +82,59 @@ private theorem natDegree_le_and_eq_iff (hm : h.Monic) (hs : (h.map (algebraMap 
   have hpos' : ∀ y ∈ (h.aroots ℝ).map fun x ↦ |(k : ℝ) - x|, 0 < y := by simpa using hpos
   have hsum : ((h.aroots ℝ).map fun x ↦ |(k : ℝ) - x|).sum =
       ε * (h.natDegree * k + h.nextCoeff) := by
-    rw [Multiset.map_congr rfl hε, Multiset.sum_map_mul_left, Multiset.sum_map_sub,
-      Multiset.map_const', Multiset.sum_replicate, Multiset.map_id', sum_aroots hm hs,
-      card_aroots hm hs, nsmul_eq_mul, sub_neg_eq_add]
+    rw [Multiset.map_congr rfl hε, Multiset.sum_map_mul_left, Multiset.sum_map_sub]
+    simp [sum_aroots hm hs, card_aroots hm hs]
   have hle := Multiset.card_le_sum_of_one_le_prod hpos' hprod
   have heq := Multiset.sum_eq_card_iff_of_one_le_prod hpos' hprod
   rw [hsum, Multiset.card_map, card_aroots hm hs] at hle heq
   exact ⟨hle, heq.trans (by simp)⟩
+
+/-- Both trace bounds and their common equality case, for `ε = 1` (roots less than `m + 1`) and
+`ε = -1` (roots greater than `m - 1`). -/
+private theorem nonneg_and_eq_iff (hm : h.Monic) (hs : (h.map (algebraMap ℤ ℝ)).Splits)
+    {ε : ℤ} (hε : |ε| = 1) (hpos : ∀ x ∈ h.aroots ℝ, 0 < (ε : ℝ) * (m + ε - x)) :
+    0 ≤ ε * (h.natDegree * m + h.nextCoeff) ∧
+      (-h.nextCoeff = h.natDegree * m ↔ h = (X - C m) ^ h.natDegree) := by
+  have hε' : |(ε : ℝ)| = 1 := by exact_mod_cast hε
+  have hsq : (ε : ℝ) * ε = 1 := by rw [← abs_mul_abs_self, hε', one_mul]
+  have habs (x) (hx : x ∈ h.aroots ℝ) :
+      |((m + ε : ℤ) : ℝ) - x| = ε * (((m + ε : ℤ) : ℝ) - x) := by
+    rw [Int.cast_add, ← abs_of_pos (hpos x hx), abs_mul, hε', one_mul]
+  have key := natDegree_le_and_eq_iff hm hs (m + ε) habs fun x hx ↦ by
+    rw [habs x hx, Int.cast_add]
+    exact hpos x hx
+  push_cast at key habs
+  refine ⟨?_, fun H ↦ ?_, fun H ↦ ?_⟩
+  · have : (0 : ℝ) ≤ ε * (h.natDegree * m + h.nextCoeff) := by
+      linear_combination key.1 + (h.natDegree : ℝ) * hsq
+    exact_mod_cast this
+  · have H' : -(h.nextCoeff : ℝ) = h.natDegree * m := by exact_mod_cast H
+    have h1 := key.2.1 (by linear_combination (h.natDegree : ℝ) * hsq - (ε : ℝ) * H')
+    -- all roots are `m`, so `h` is a power of `X - m` over `ℝ`, and hence over `ℤ`
+    have hroots : ∀ x ∈ (h.map (algebraMap ℤ ℝ)).roots, x = algebraMap ℤ ℝ m := fun x hx ↦ by
+      have h2 := (habs x hx).symm.trans (h1 x hx)
+      rw [algebraMap_int_eq, eq_intCast]
+      linear_combination (m - x) * hsq - (ε : ℝ) * h2 + (ε : ℝ) * hsq
+    apply map_injective (algebraMap ℤ ℝ) (algebraMap ℤ ℝ).injective_int
+    simpa [hm.natDegree_map] using hs.eq_X_sub_C_pow_of_forall_mem_roots (hm.map _) hroots
+  · conv_lhs => rw [H]
+    rw [nextCoeff_X_sub_C_pow, neg_neg]
 
 /-- **The trace bound from above.** Let `h` be a monic integer polynomial with only real roots, all
 less than `m + 1` for an integer `m`. Then the sum `-h.nextCoeff` of the roots is at most
 `h.natDegree * m`. -/
 theorem neg_nextCoeff_le_natDegree_mul (hm : h.Monic) (hs : (h.map (algebraMap ℤ ℝ)).Splits)
     (hlt : ∀ x ∈ h.aroots ℝ, x < m + 1) : -h.nextCoeff ≤ h.natDegree * m := by
-  have habs (x) (hx : x ∈ h.aroots ℝ) : |((m + 1 : ℤ) : ℝ) - x| = 1 * (((m + 1 : ℤ) : ℝ) - x) := by
-    rw [one_mul, abs_of_pos (by push_cast; linarith [hlt x hx])]
-  have := (natDegree_le_and_eq_iff hm hs (m + 1) habs fun x hx ↦ by
-    rw [habs x hx]; push_cast; linarith [hlt x hx]).1
-  have : (-h.nextCoeff : ℝ) ≤ h.natDegree * m := by push_cast at this; linarith
-  exact_mod_cast this
+  linarith [(nonneg_and_eq_iff (m := m) hm hs (ε := 1) (by simp)
+    fun x hx ↦ by push_cast; linarith [hlt x hx]).1]
 
 /-- **Equality in the trace bound from above.** Let `h` be a monic integer polynomial with only real
 roots, all less than `m + 1` for an integer `m`. The sum `-h.nextCoeff` of the roots is equal to
 `h.natDegree * m` exactly when `h = (X - m) ^ h.natDegree`. -/
 theorem neg_nextCoeff_eq_natDegree_mul_iff_of_lt (hm : h.Monic)
     (hs : (h.map (algebraMap ℤ ℝ)).Splits) (hlt : ∀ x ∈ h.aroots ℝ, x < m + 1) :
-    -h.nextCoeff = h.natDegree * m ↔ h = (X - C m) ^ h.natDegree := by
-  refine ⟨fun H ↦ eq_X_sub_C_pow hm hs fun x hx ↦ ?_, fun H ↦ ?_⟩
-  · have habs (x) (hx : x ∈ h.aroots ℝ) :
-        |((m + 1 : ℤ) : ℝ) - x| = 1 * (((m + 1 : ℤ) : ℝ) - x) := by
-      rw [one_mul, abs_of_pos (by push_cast; linarith [hlt x hx])]
-    have H' : (-h.nextCoeff : ℝ) = h.natDegree * m := by exact_mod_cast H
-    have := (natDegree_le_and_eq_iff hm hs (m + 1) habs fun x hx ↦ by
-      rw [habs x hx]; push_cast; linarith [hlt x hx]).2.1 (by push_cast; linarith) x hx
-    rw [habs x hx] at this
-    push_cast at this
-    linarith
-  · conv_lhs => rw [H]
-    exact neg_nextCoeff_X_sub_C_pow m _
+    -h.nextCoeff = h.natDegree * m ↔ h = (X - C m) ^ h.natDegree :=
+  (nonneg_and_eq_iff hm hs (ε := 1) (by simp) fun x hx ↦ by push_cast; linarith [hlt x hx]).2
 
 /-- **The trace bound from below.** Let `h` be a monic integer polynomial with only real roots, all
 greater than `m - 1` for an integer `m`. Then the sum `-h.nextCoeff` of the roots is at least
@@ -140,31 +142,15 @@ greater than `m - 1` for an integer `m`. Then the sum `-h.nextCoeff` of the root
 trace at least `n`. -/
 theorem natDegree_mul_le_neg_nextCoeff (hm : h.Monic) (hs : (h.map (algebraMap ℤ ℝ)).Splits)
     (hgt : ∀ x ∈ h.aroots ℝ, m - 1 < x) : h.natDegree * m ≤ -h.nextCoeff := by
-  have habs (x) (hx : x ∈ h.aroots ℝ) :
-      |((m - 1 : ℤ) : ℝ) - x| = -1 * (((m - 1 : ℤ) : ℝ) - x) := by
-    rw [neg_one_mul, abs_of_neg (by push_cast; linarith [hgt x hx])]
-  have := (natDegree_le_and_eq_iff hm hs (m - 1) habs fun x hx ↦ by
-    rw [habs x hx]; push_cast; linarith [hgt x hx]).1
-  have : (h.natDegree * m : ℝ) ≤ -h.nextCoeff := by push_cast at this; linarith
-  exact_mod_cast this
+  linarith [(nonneg_and_eq_iff (m := m) hm hs (ε := -1) (by simp)
+    fun x hx ↦ by push_cast; linarith [hgt x hx]).1]
 
 /-- **Equality in the trace bound from below.** Let `h` be a monic integer polynomial with only real
 roots, all greater than `m - 1` for an integer `m`. The sum `-h.nextCoeff` of the roots is equal to
 `h.natDegree * m` exactly when `h = (X - m) ^ h.natDegree`. -/
 theorem neg_nextCoeff_eq_natDegree_mul_iff_of_gt (hm : h.Monic)
     (hs : (h.map (algebraMap ℤ ℝ)).Splits) (hgt : ∀ x ∈ h.aroots ℝ, m - 1 < x) :
-    -h.nextCoeff = h.natDegree * m ↔ h = (X - C m) ^ h.natDegree := by
-  refine ⟨fun H ↦ eq_X_sub_C_pow hm hs fun x hx ↦ ?_, fun H ↦ ?_⟩
-  · have habs (x) (hx : x ∈ h.aroots ℝ) :
-        |((m - 1 : ℤ) : ℝ) - x| = -1 * (((m - 1 : ℤ) : ℝ) - x) := by
-      rw [neg_one_mul, abs_of_neg (by push_cast; linarith [hgt x hx])]
-    have H' : (-h.nextCoeff : ℝ) = h.natDegree * m := by exact_mod_cast H
-    have := (natDegree_le_and_eq_iff hm hs (m - 1) habs fun x hx ↦ by
-      rw [habs x hx]; push_cast; linarith [hgt x hx]).2.1 (by push_cast; linarith) x hx
-    rw [habs x hx] at this
-    push_cast at this
-    linarith
-  · conv_lhs => rw [H]
-    exact neg_nextCoeff_X_sub_C_pow m _
+    -h.nextCoeff = h.natDegree * m ↔ h = (X - C m) ^ h.natDegree :=
+  (nonneg_and_eq_iff hm hs (ε := -1) (by simp) fun x hx ↦ by push_cast; linarith [hgt x hx]).2
 
 end Polynomial.Monic

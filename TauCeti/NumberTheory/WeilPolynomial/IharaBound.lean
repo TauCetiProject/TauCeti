@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.WeilPolynomial.PointCount
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.NumberTheory.WeilPolynomial.QuadraticFactorization
+import TauCeti.NumberTheory.WeilPolynomial.RealWeil
 
 /-!
 # Ihara's bound for the curve counts of a symmetric Weil polynomial

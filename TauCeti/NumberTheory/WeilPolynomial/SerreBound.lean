@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilPolynomial.PointCount
-import TauCeti.Analysis.Polynomial.RealRootedTrace
+import TauCeti.Analysis.Polynomial.RealRoots.Trace
 import TauCeti.NumberTheory.WeilPolynomial.QuadraticFactorization
+import TauCeti.NumberTheory.WeilPolynomial.RealWeil
 
 /-!
 # Serre's bound for the curve counts of a symmetric Weil polynomial
@@ -68,20 +69,20 @@ private theorem abs_lt_of_mem_aroots (hP : IsWeilPolynomial q P) (hs : IsWeilSym
 private theorem neg_nextCoeff_le_and (hP : IsWeilPolynomial q P) (hs : IsWeilSymmetric q g P) :
     -P.nextCoeff ≤ g * Nat.sqrt (4 * q) ∧ (-P.nextCoeff = g * Nat.sqrt (4 * q) →
       realWeilPolynomial q g P = (X - C (Nat.sqrt (4 * q) : ℤ)) ^ g) := by
-  have hm := hP.monic_realWeilPolynomial hs
+  have hm := hs.monic_realWeilPolynomial hP.monic
   have hsp := hP.splits_realWeilPolynomial hs
   have hlt : ∀ x ∈ (realWeilPolynomial q g P).aroots ℝ, x < ((Nat.sqrt (4 * q) : ℤ) : ℝ) + 1 :=
     fun x hx ↦ by simpa using (abs_lt.1 (abs_lt_of_mem_aroots hP hs hx)).2
   have h₁ := hm.neg_nextCoeff_le_natDegree_mul hsp hlt
   have h₂ := hm.neg_nextCoeff_eq_natDegree_mul_iff_of_lt hsp hlt
-  rw [hP.nextCoeff_realWeilPolynomial hs, hP.natDegree_realWeilPolynomial hs] at h₁ h₂
+  rw [nextCoeff_realWeilPolynomial hs.natDegree_eq, hs.natDegree_realWeilPolynomial] at h₁ h₂
   exact ⟨h₁, h₂.1⟩
 
 /-- The lower bound for the sum of the roots of `P`, and its equality case. -/
 private theorem le_neg_nextCoeff_and (hP : IsWeilPolynomial q P) (hs : IsWeilSymmetric q g P) :
     g * -(Nat.sqrt (4 * q) : ℤ) ≤ -P.nextCoeff ∧ (-P.nextCoeff = g * -(Nat.sqrt (4 * q) : ℤ) →
       realWeilPolynomial q g P = (X - C (-(Nat.sqrt (4 * q) : ℤ))) ^ g) := by
-  have hm := hP.monic_realWeilPolynomial hs
+  have hm := hs.monic_realWeilPolynomial hP.monic
   have hsp := hP.splits_realWeilPolynomial hs
   have hgt : ∀ x ∈ (realWeilPolynomial q g P).aroots ℝ,
       ((-(Nat.sqrt (4 * q) : ℤ) : ℤ) : ℝ) - 1 < x := fun x hx ↦ by
@@ -90,7 +91,7 @@ private theorem le_neg_nextCoeff_and (hP : IsWeilPolynomial q P) (hs : IsWeilSym
     linarith
   have h₁ := hm.natDegree_mul_le_neg_nextCoeff hsp hgt
   have h₂ := hm.neg_nextCoeff_eq_natDegree_mul_iff_of_gt hsp hgt
-  rw [hP.nextCoeff_realWeilPolynomial hs, hP.natDegree_realWeilPolynomial hs] at h₁ h₂
+  rw [nextCoeff_realWeilPolynomial hs.natDegree_eq, hs.natDegree_realWeilPolynomial] at h₁ h₂
   exact ⟨h₁, h₂.1⟩
 
 /-- A symmetric Weil polynomial whose real Weil polynomial is `(X - m) ^ g` is
@@ -99,15 +100,7 @@ private theorem eq_of_realWeilPolynomial_eq (hP : IsWeilPolynomial q P)
     (hs : IsWeilSymmetric q g P) {m : ℤ} (h : realWeilPolynomial q g P = (X - C m) ^ g) :
     P = (X ^ 2 - C m * X + C (q : ℤ)) ^ g := by
   rw [hP.eq_weilLift_realWeilPolynomial hs, h]
-  simpa using weilLift_prod_X_sub_C (q : ℤ) (Multiset.replicate g m)
-
-/-- The next-to-leading coefficient of `(X ^ 2 - m X + q) ^ g` is `-g m`. -/
-private theorem nextCoeff_pow_eq (m q : ℤ) (g : ℕ) :
-    ((X ^ 2 - C m * X + C q) ^ g).nextCoeff = -(g * m) := by
-  have h := weilPowerSum_X_sq_sub_C_mul_X_add_C m q 1
-  rw [weilPowerSum_one, dickson_one, eval_X] at h
-  rw [(monic_X_sq_sub_C_mul_X_add_C m q).nextCoeff_pow, neg_eq_iff_eq_neg.1 h, nsmul_eq_mul,
-    mul_neg]
+  simpa using weilLift_multiset_prod_X_sub_C (q : ℤ) (Multiset.replicate g m)
 
 /-- **Serre's bound for the trace.** For a Weil `q`-polynomial `P` which is `q`-symmetric of genus
 `g`, the coefficient of `X ^ (2 g - 1)`, which is minus the sum of the roots of `P`, has absolute
@@ -129,7 +122,7 @@ theorem IsWeilPolynomial.nextCoeff_eq_mul_sqrt_iff (hP : IsWeilPolynomial q P)
   rw [hC]
   refine ⟨fun h ↦ eq_of_realWeilPolynomial_eq hP hs ((le_neg_nextCoeff_and hP hs).2 ?_), fun h ↦ ?_⟩
   · rw [h, mul_neg]
-  · rw [h, nextCoeff_pow_eq, mul_neg, neg_neg]
+  · rw [h, nextCoeff_X_sq_sub_C_mul_X_add_C_pow, mul_neg, neg_neg]
 
 /-- **The equality case of Serre's bound, at the largest trace.** The coefficient of
 `X ^ (2 g - 1)` in `P` is `-g m`, for `m = ⌊2 √q⌋`, exactly when `P = (X ^ 2 - m X + q) ^ g`. -/
@@ -138,12 +131,7 @@ theorem IsWeilPolynomial.nextCoeff_eq_neg_mul_sqrt_iff (hP : IsWeilPolynomial q 
       P = (X ^ 2 - C (Nat.sqrt (4 * q) : ℤ) * X + C (q : ℤ)) ^ g := by
   refine ⟨fun h ↦ eq_of_realWeilPolynomial_eq hP hs ((neg_nextCoeff_le_and hP hs).2 ?_), fun h ↦ ?_⟩
   · rw [h, neg_neg]
-  · rw [h, nextCoeff_pow_eq]
-
-/-- The curve count `N_r` in terms of the next-to-leading coefficient of the `r`-th Weil power. -/
-private theorem virtualCurveCount_eq_add_nextCoeff (hP : P.Monic) (r : ℕ) :
-    virtualCurveCount q hP r = q ^ r + 1 + (weilPower hP r).nextCoeff := by
-  rw [virtualCurveCount_def, weilPowerSum_eq_neg_nextCoeff, sub_neg_eq_add]
+  · rw [h, nextCoeff_X_sq_sub_C_mul_X_add_C_pow]
 
 /-- **Serre's bound.** For a Weil `q`-polynomial `P` which is `q`-symmetric of genus `g`, the curve
 counts satisfy `|N_r - (q ^ r + 1)| ≤ g ⌊2 √(q ^ r)⌋`. -/

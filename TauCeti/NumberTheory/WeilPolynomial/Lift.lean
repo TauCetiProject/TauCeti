@@ -33,7 +33,7 @@ symmetric polynomial `P` to its real Weil polynomial `TauCeti.realWeilPolynomial
   coefficient of `X ^ g` in `h`.
 * `TauCeti.map_weilLift`: the Weil lift commutes with ring homomorphisms.
 * `TauCeti.weilLift_mul`: the Weil lift is multiplicative, the genera adding up.
-* `TauCeti.weilLift_prod_X_sub_C`: the Weil lift of `∏ (X - xᵢ)` is `∏ (X ^ 2 - xᵢ X + q)`.
+* `TauCeti.weilLift_multiset_prod_X_sub_C`: the Weil lift of `∏ (X - xᵢ)` is `∏ (X ^ 2 - xᵢ X + q)`.
 
 ## References
 
@@ -109,6 +109,7 @@ theorem monic_weilLift {q : R} {g : ℕ} {h : R[X]} (hh : h.coeff g = 1) :
   exact degree_le_natDegree.trans_lt (by exact_mod_cast hlt)
 
 /-- The Weil lift commutes with ring homomorphisms. -/
+@[simp]
 theorem map_weilLift {S : Type*} [CommSemiring S] (f : R →+* S) (q : R) (g : ℕ) (h : R[X]) :
     (weilLift q g h).map f = weilLift (f q) g (h.map f) := by
   simp [weilLift_def, Polynomial.map_sum]
@@ -146,7 +147,7 @@ theorem weilLift_one_X_sub_C (q x : A) : weilLift q 1 (X - C x) = X ^ 2 - C x * 
 
 /-- **The Weil lift of a split monic polynomial**: the Weil lift of `∏ (X - x)`, over a multiset of
 elements `x`, is `∏ (X ^ 2 - x X + q)`. -/
-theorem weilLift_prod_X_sub_C (q : A) (s : Multiset A) :
+theorem weilLift_multiset_prod_X_sub_C (q : A) (s : Multiset A) :
     weilLift q s.card (s.map fun x ↦ X - C x).prod =
       (s.map fun x ↦ X ^ 2 - C x * X + C q).prod := by
   nontriviality A
