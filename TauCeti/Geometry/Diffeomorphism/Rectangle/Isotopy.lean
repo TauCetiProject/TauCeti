@@ -12,13 +12,13 @@ import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.ContinuousLog.Basic
-import TauCeti.Analysis.Convex.PathConnected
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Dynamics.Flow.Plane.CompactInvariant
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Family
 import TauCeti.Geometry.Diffeomorphism.Rectangle.RightEdge
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
+import TauCeti.Topology.Connected.Prod
 
 /-!
 # Diffeomorphisms of the plane supported in a rectangle are isotopic to the identity
@@ -42,8 +42,9 @@ which comes in from the left at height `y`. The field `v` has no zeros and is `(
   the theorem on compact invariant sets of planar flows, no orbit stays in a compact set, so every
   orbit comes from the left of `R` (`TauCeti.exists_flowOfLipschitz_fst_le`) and reaches the right
   of it (`TauCeti.exists_le_flowOfLipschitz_fst`). Hence `Φ (x, y) = φ_(x - a) (a, y)` is a
-  diffeomorphism of the plane. It is the identity to the left of, below and above `R`, and to the
-  right of `R` it has the form `(x, y) ↦ (x + τ y, σ y)`.
+  diffeomorphism of the plane. It is the identity to the left of, below and above `R`. At the
+  points with `b ≤ x + τ y`, which are those it sends to the right of `R`, it has the form
+  `(x, y) ↦ (x + τ y, σ y)`.
 * **Correcting the right side.** By `TauCeti.exists_diffeomorph_family_comp_eq_self` there are
   diffeomorphisms `C`, depending smoothly on the field, such that `Φ ∘ C` is the identity outside
   `R`, and `C` is the identity if `Φ` already was. For `v` coming from `f` one has `Φ = f`, so the
@@ -226,9 +227,9 @@ section Family
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {n : ℕ∞} {K : ℝ≥0}
   {v : P × (ℝ × ℝ) → ℝ × ℝ}
 
-/-- **The holonomy and the advance.** To the right of the rectangle, the map
-`(x, y) ↦ φ_(x - a) (a, y)` has the form `(x + τ y, σ y)`, where `σ` and `τ` are as smooth as the
-flow `φ`, also in a parameter. -/
+/-- **The holonomy and the advance.** At the points with `b ≤ x + τ y`, which are those it sends to
+the right of the rectangle, the map `(x, y) ↦ φ_(x - a) (a, y)` has the form `(x + τ y, σ y)`, where
+`σ` and `τ` are as smooth as the flow `φ`, also in a parameter. -/
 private theorem exists_holonomy_advance (hv : ∀ p, LipschitzWith K fun z ↦ v (p, z))
     (hφ : ContDiff ℝ n fun q : P × ℝ × (ℝ × ℝ) ↦
       flowOfLipschitz (fun z ↦ v (q.1, z)) (hv q.1) q.2.1 q.2.2)
@@ -373,7 +374,9 @@ private theorem exists_contDiff_exp_eq {v : ℝ × ℝ → ℝ × ℝ} (hv : Con
   have hexp (z : ℝ × ℝ) : Complex.exp (L (e.symm z)) = e.symm (v z) := by
     simpa using hLv (mem_univ (e.symm z))
   have : PreconnectedSpace ↥(Ioo a b ×ˢ Ioo c d)ᶜ :=
-    isPreconnected_iff_preconnectedSpace.1 (isPreconnected_compl_Ioo_prod_Ioo a b c d)
+    isPreconnected_iff_preconnectedSpace.1 <|
+      isPreconnected_compl_prod (ne_univ_iff_exists_notMem _ |>.2 ⟨a, by simp⟩)
+        (ne_univ_iff_exists_notMem _ |>.2 ⟨c, by simp⟩)
   have hexp1 (z : ℝ × ℝ) (hz : z ∉ Ioo a b ×ˢ Ioo c d) : Complex.exp (L (e.symm z)) = 1 := by
     rw [hexp, hoff z hz, ContinuousLinearEquiv.symm_apply_eq]
     simp [e, Complex.equivRealProdCLM_apply]

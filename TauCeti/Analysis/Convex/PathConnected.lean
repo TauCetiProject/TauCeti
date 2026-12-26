@@ -26,8 +26,6 @@ since near any point only the sets containing that point contribute to the union
 
 A set closed under scaling by every `t ∈ [0, 1]` is preconnected
 (`TauCeti.isPreconnected_of_forall_smul_mem`): it is empty, or it is star-convex about the origin.
-The complement of an open rectangle in the plane is preconnected
-(`TauCeti.isPreconnected_compl_Ioo_prod_Ioo`), as the union of four overlapping closed half-planes.
 -/
 
 public section
@@ -95,20 +93,5 @@ theorem isPreconnected_of_forall_smul_mem (hs : ∀ x ∈ s, ∀ t ∈ Icc (0 : 
   have h0 : (0 : E) ∈ s := by simpa using hs x hx 0 ⟨le_rfl, zero_le_one⟩
   exact (StarConvex.isPathConnected (starConvex_zero_iff.2 fun y hy t ht₀ ht₁ ↦
     hs y hy t ⟨ht₀, ht₁⟩) h0).isConnected.isPreconnected
-
-/-- The complement of an open rectangle in the plane is preconnected, as the union of four
-closed half-planes. -/
-theorem isPreconnected_compl_Ioo_prod_Ioo (a b c d : ℝ) :
-    IsPreconnected (Ioo a b ×ˢ Ioo c d)ᶜ := by
-  have hu : Convex ℝ (univ : Set ℝ) := convex_univ
-  have h := (((convex_Iic a).prod hu).isPreconnected.union' ⟨(a, c), by simp⟩
-    (hu.prod (convex_Iic c)).isPreconnected).union' ⟨(b, c), by simp⟩
-    ((convex_Ici b).prod hu).isPreconnected |>.union' ⟨(b, d), by simp⟩
-    (hu.prod (convex_Ici d)).isPreconnected
-  convert h using 1
-  ext z
-  simp only [mem_compl_iff, mem_prod, mem_Ioo, mem_union, mem_Iic, mem_Ici, mem_univ, and_true,
-    true_and, not_and_or, not_lt]
-  tauto
 
 end TauCeti
