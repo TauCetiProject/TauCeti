@@ -10,6 +10,10 @@ public import TauCeti.LinearAlgebra.RootSystem.LacingNumber
 
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.SimpleRoots
 import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Gram.Spanning
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.SimplyLaced
 
 /-!
 # Determinants and invariants of standard Dynkin types
@@ -25,6 +29,8 @@ via determinants.
 
 * `TauCeti.DynkinType.eq_of_valid_of_rank_eq_of_det_eq_of_occCount_eq`: rank, determinant, and the
   number of simple roots of length `2` uniquely determine a valid `DynkinType`.
+* `TauCeti.DynkinType.eq_of_gram_eq`: the Gram matrix of lattice generators determines a valid
+  simply-laced type.
 -/
 
 public section
@@ -173,5 +179,24 @@ theorem eq_of_valid_of_rank_eq_of_det_eq_of_occCount_eq {t₁ t₂ : DynkinType}
     exact (hG2 ht₂ (lacingNumber_eq_one_iff.mp hl₂) hrank.symm hdet.symm).elim
   · have := hlacing.mpr hl₂; omega
   · rw [hG2_of t₁ hl₁, hG2_of t₂ hl₂]
+
+open Matrix Set Submodule in
+/-- The pairings of an integrally spanning family determine the valid simply-laced type,
+even if the generators are dependent. -/
+theorem eq_of_gram_eq {ι : Type*} {t u : DynkinType} (ht : t.Valid)
+    (hu : u.Valid) (hst : t.IsSimplyLaced) (hsu : u.IsSimplyLaced)
+    {f : ι → Fin t.rank → ℤ} {g : ι → Fin u.rank → ℤ}
+    (hf : span ℤ (range f) = ⊤) (hg : span ℤ (range g) = ⊤)
+    (heq : ∀ i j, f i ⬝ᵥ t.cartanMatrix *ᵥ f j = g i ⬝ᵥ u.cartanMatrix *ᵥ g j) :
+    t = u := by
+  have h := (posDef_map_intCast_iff.mp hst.posDef_map_intCast_cartanMatrix)
+  have h' := (posDef_map_intCast_iff.mp hsu.posDef_map_intCast_cartanMatrix)
+  obtain ⟨hr, hd⟩ := h.card_eq_and_det_eq_of_gram_eq (F := (Matrix.of f)ᵀ)
+    (G := (Matrix.of g)ᵀ) h' (by rwa [col_transpose, row_of]) (by rwa [col_transpose, row_of])
+    (by ext i j; simpa only [conjTranspose_mul_mul_apply, star_trivial, col_transpose, row_of]
+      using heq i j)
+  refine eq_of_valid_of_rank_eq_of_det_eq_of_occCount_eq ht hu (by simpa using hr) hd ?_
+  simp [rootLength_eq_one_of_isSimplyLaced hst,
+    rootLength_eq_one_of_isSimplyLaced hsu]
 
 end TauCeti.DynkinType
