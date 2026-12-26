@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.Unramified.Basic
 import Mathlib.Algebra.Exact.Basic
+import TauCeti.RingTheory.Kaehler.Basic
 
 /-!
 # Base-change maps for Kähler differentials
@@ -34,7 +35,14 @@ For a base change `B = S ⊗[R] A`, Mathlib's isomorphism `B ⊗[A] Ω[A⁄R] �
 (`KaehlerDifferential.tensorKaehlerEquiv`) is the base-change map into `Ω[B⁄R]` followed by the
 map `Ω[B⁄R] → Ω[B⁄S]` sending `d_R b` to `d_S b`.
 
+For a formally unramified algebra `B` over `S`, the images of algebra generators of `S`
+over `A` give differentials spanning `Ω[B⁄A]`. For `S = A ⊗[R] C` one can use `1 ⊗ c`.
+
 ## Main results
+
+* `TauCeti.KaehlerDifferential.span_image_D_algebraMap_eq_top_of_adjoin_eq_top`
+* `TauCeti.KaehlerDifferential.span_range_D_algebraMap_eq_top_of_formallyUnramified`
+* `TauCeti.KaehlerDifferential.span_range_D_algebraMap_one_tmul_eq_top_of_formallyUnramified`
 
 * `TauCeti.mapBaseChange_eq_liftBaseChange`
 * `TauCeti.kaehlerBaseChange_linearMap_ext`
@@ -63,7 +71,7 @@ noncomputable section
 
 namespace TauCeti
 
-open KaehlerDifferential TensorProduct
+open _root_.KaehlerDifferential TensorProduct
 
 variable (R A B : Type*) [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
   [Algebra A B] [IsScalarTower R A B]
@@ -221,7 +229,7 @@ end KaehlerDifferential
 
 namespace TauCeti
 
-open KaehlerDifferential TensorProduct
+open _root_.KaehlerDifferential TensorProduct
 
 /-- **Differentials of a field unramified over a polynomial ring.** If a field `L` over a ring `K`
 is a formally unramified algebra over the polynomial ring `K[X_i]`, then `Ω[L⁄K]` is spanned by the
@@ -239,3 +247,52 @@ theorem finrank_kaehlerDifferential_le_of_formallyUnramified_mvPolynomial {σ K 
     _ = Nat.card σ := by rw [Module.finrank_eq_nat_card_basis b]
 
 end TauCeti
+
+namespace TauCeti.KaehlerDifferential
+
+open _root_.KaehlerDifferential TensorProduct
+
+/-- If `B` is formally unramified over `S`, the differentials of the images of any family of
+`A`-algebra generators of `S` span `Ω[B⁄A]`. -/
+theorem span_image_D_algebraMap_eq_top_of_adjoin_eq_top {A S B : Type*}
+    [CommRing A] [CommRing S] [CommRing B] [Algebra A S] [Algebra A B] [Algebra S B]
+    [IsScalarTower A S B] [Algebra.FormallyUnramified S B] {s : Set S}
+    (hs : Algebra.adjoin A s = ⊤) :
+    Submodule.span B ((fun x ↦ D A B (algebraMap S B x)) '' s) = ⊤ := by
+  have h := TauCeti.range_mapBaseChange_eq_span_image A S B
+    (span_image_D_eq_top_of_adjoin_eq_top hs)
+  rw [LinearMap.range_eq_top.mpr (mapBaseChange_surjective_of_formallyUnramified A S B)] at h
+  simpa only [Set.image_image, map_D] using h.symm
+
+/-- If `B` is formally unramified over `S`, the differentials over `A` of the images of `S`
+span `Ω[B⁄A]`. The maps from `A` and `S` to `B` need not form a tower.
+
+Adapted from Claude's [EtaleSliceGeneration.lean at f27f369](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Stacks/EtaleSliceGeneration.lean) (Apache 2.0). -/
+theorem span_range_D_algebraMap_eq_top_of_formallyUnramified (A S B : Type*)
+    [CommRing A] [CommRing S] [CommRing B] [Algebra A B] [Algebra S B]
+    [Algebra.FormallyUnramified S B] :
+    Submodule.span B (Set.range fun x : S ↦ D A B (algebraMap S B x)) = ⊤ := by
+  have hs := span_image_D_algebraMap_eq_top_of_adjoin_eq_top (B := B) (Algebra.adjoin_univ ℤ S)
+  rw [Set.image_univ] at hs
+  have hm := congrArg (Submodule.map (map ℤ A B B)) hs
+  rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top,
+    LinearMap.range_eq_top.mpr (map_surjective ℤ A B)] at hm
+  simpa only [Function.comp_def, map_D, Algebra.algebraMap_self_apply] using hm
+
+/-- If `B` is formally unramified over `A ⊗[R] C`, the differentials over `A` of the images
+in `B` of the second factor `C` span `Ω[B⁄A]`.
+
+Adapted from Claude's [EtaleSliceGeneration.lean at f27f369](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Stacks/EtaleSliceGeneration.lean) (Apache 2.0). -/
+theorem span_range_D_algebraMap_one_tmul_eq_top_of_formallyUnramified (R A C B : Type*)
+    [CommSemiring R] [CommRing A] [CommSemiring C] [CommRing B]
+    [Algebra R A] [Algebra R C] [Algebra A B] [Algebra (A ⊗[R] C) B]
+    [IsScalarTower A (A ⊗[R] C) B] [Algebra.FormallyUnramified (A ⊗[R] C) B] :
+    Submodule.span B (Set.range fun c : C ↦ D A B
+      (algebraMap (A ⊗[R] C) B ((1 : A) ⊗ₜ[R] c))) = ⊤ := by
+  have hadj := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := A) Set.univ
+    (Algebra.adjoin_univ R C)
+  rw [Set.image_univ] at hadj
+  simpa only [← Set.range_comp, Function.comp_def] using
+    span_image_D_algebraMap_eq_top_of_adjoin_eq_top (B := B) hadj
+
+end TauCeti.KaehlerDifferential
