@@ -95,6 +95,11 @@ def cutoffSplice (β g₀ g₁ : X → ℝ) (y : X) : ℝ :=
 theorem cutoffSplice_apply (β g₀ g₁ : X → ℝ) (y : X) :
     cutoffSplice β g₀ g₁ y = AffineMap.lineMap (g₀ y) (g₁ y) (β y) := (rfl)
 
+/-- The splice in terms of the ring operations of `ℝ`. -/
+theorem cutoffSplice_apply_eq (β g₀ g₁ : X → ℝ) (y : X) :
+    cutoffSplice β g₀ g₁ y = (1 - β y) * g₀ y + β y * g₁ y :=
+  AffineMap.lineMap_apply_ring _ _ _
+
 /-- Splicing a function with itself does not change it. -/
 @[simp]
 theorem cutoffSplice_self (β g : X → ℝ) : cutoffSplice β g g = g :=
@@ -123,7 +128,12 @@ end Splice
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  {β g : M → ℝ} {f : ℝ → M → ℝ} {t a b : ℝ} {x : M} {n : ℕ∞ω}
+  {β g g₀ g₁ : M → ℝ} {f : ℝ → M → ℝ} {t a b : ℝ} {x : M} {n : ℕ∞ω}
+
+/-- The splice of two `C^n` functions along a `C^n` function is `C^n`. -/
+theorem _root_.ContMDiff.cutoffSplice (hβ : ContMDiff I 𝓘(ℝ) n β) (h₀ : ContMDiff I 𝓘(ℝ) n g₀)
+    (h₁ : ContMDiff I 𝓘(ℝ) n g₁) : ContMDiff I 𝓘(ℝ) n (TauCeti.cutoffSplice β g₀ g₁) :=
+  h₀.lineMap h₁ hβ
 
 /-- The splices `cutoffSplice β (f s₀) (f s₁)` of the members of a jointly `C^n` family along a
 `C^n` function depend jointly `C^n`-smoothly on `s₀`, `s₁` and the point. -/
@@ -252,7 +262,7 @@ end Eventually
 
 section Morse
 
-variable [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [IsManifold I ∞ M]
+variable [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [IsManifold I 3 M]
 
 /-- **The splices near a birth–death point are Morse functions.** Let `x` be a birth–death point of
 `f t` crossed transversally by a smooth family `f` on a compact manifold, and let all other critical
@@ -263,8 +273,8 @@ theorem eventually_isMorse_cutoffSplice (hβ : IsCriticalPointCutoff I (f t) x �
     (htr : IsManifoldTransverseBirthDeath I f t x)
     (hnd : ∀ y ∈ criticalPoints I (f t), y ≠ x → IsManifoldNondegenerateCriticalPoint I (f t) y) :
     ∀ᶠ p : ℝ × ℝ in 𝓝 (t, t), p.2 ≠ t → IsMorse I (cutoffSplice β (f p.1) (f p.2)) := by
-  have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  have : IsManifold I 3 M := IsManifold.of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
+  have : IsManifold I 1 M := IsManifold.of_le (n := 3) (by norm_num)
+  have : IsManifold I 2 M := IsManifold.of_le (n := 3) (by norm_num)
   have hf3 : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 3 (uncurry f) := hf.of_le (WithTop.coe_le_coe.2 le_top)
   -- Near `(t, x)` only `x` itself is degenerate.
   have hnear := ((hx.hasManifoldBirthDeathCriticalPointsOn_singleton_iff (hf3 _)).2 htr
@@ -273,28 +283,14 @@ theorem eventually_isMorse_cutoffSplice (hβ : IsCriticalPointCutoff I (f t) x �
   obtain ⟨T, hT, U, hU, hTU⟩ := eventually_prod_iff.1 hnear
   -- Off the support of the cutoff the nearby members have only nondegenerate critical points.
   obtain ⟨O, hO1, hOo, hxO⟩ := eventually_nhds_iff.1 hβ.eventually_eq_one
-  have hfar : ∀ᶠ s in 𝓝 t, ∀ y ∈ Oᶜ, y ∈ criticalPoints I (f s) →
-      IsManifoldNondegenerateCriticalPoint I (f s) y := by
-    refine hOo.isClosed_compl.isCompact.eventually_forall_of_forall_eventually fun y hy ↦ ?_
-    have hyx : y ≠ x := fun h ↦ hy (h ▸ hxO)
-    by_cases hyc : y ∈ criticalPoints I (f t)
-    · have h := ((hasManifoldBirthDeathCriticalPointsOn_singleton_iff_of_mem_criticalPoints
-        (hf3 (t, y)) hyc).2 (.inl (hnd y hyc hyx))
-        ).eventually_isManifoldNondegenerateCriticalPoint (hf3 _)
-      filter_upwards [eventually_nhdsWithin_iff.1 h] with z hz hzc
-      by_cases hzy : z = (t, y)
-      · subst hzy
-        exact hnd y hyc hyx
-      · exact hz hzy hzc
-    · have hcl := (hf.of_le (by simp)).isClosed_setOf_mem_criticalPoints_curry
-      filter_upwards [hcl.isOpen_compl.mem_nhds (x := (t, y)) hyc] with z hz hzc
-      exact (hz hzc).elim
+  have hfar := (hf.of_le (by simp)).eventually_forall_isManifoldNondegenerateCriticalPoint_curry
+    hOo.isClosed_compl.isCompact fun y hy hyc ↦ hnd y hyc fun h ↦ hy (h ▸ hxO)
   filter_upwards [hβ.eventually_forall_mem_criticalPoints_cutoffSplice (hf.of_le (by simp)) hU,
     continuous_fst.continuousAt.eventually hfar, continuous_snd.continuousAt.eventually hT]
     with p hp hfar hT hpt
   refine isMorseOn_univ.1 (isMorseOn_iff_criticalPoints.2 ⟨?_, fun y _ hy ↦ ?_⟩)
-  · exact ((contMDiff_uncurry_cutoffSplice hβ.contMDiff hf).comp
-      (contMDiff_const.prodMk contMDiff_id)).contMDiffOn
+  · exact (hβ.contMDiff.cutoffSplice (hf.comp (contMDiff_const.prodMk contMDiff_id))
+      (hf.comp (contMDiff_const.prodMk contMDiff_id))).contMDiffOn
   · rcases hp y hy with ⟨hyU, hyc, h⟩ | ⟨hyβ, hyc, h⟩
     · exact h.isManifoldNondegenerateCriticalPoint_iff.2
         (hTU hT hyU (fun h ↦ hpt (congrArg Prod.fst h)) hyc)
@@ -310,12 +306,12 @@ end IsCriticalPointCutoff
 section LocalBirth
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] {β : M → ℝ} {f : ℝ → M → ℝ} {x : M}
-  [FiniteDimensional ℝ E] [CompactSpace M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [FiniteDimensional ℝ E] [CompactSpace M]
 
 /-- Let the critical points of `f s` in a neighbourhood `U` of `x`, on which the cutoff `β` is
 locally `1`, be absent eventually along `l₀` and a pair of indices `k + 1` and `k` eventually along
 `l₁`. Then the members along `l₀` and their splices with the members along `l₁` are local births. -/
-private theorem IsCriticalPointCutoff.eventually_isLocalBirth_of_inter_eq
+private theorem IsCriticalPointCutoff.eventually_isLocalBirth_of_inter_eq [IsManifold 𝓘(ℝ, E) 1 M]
     (hβ : IsCriticalPointCutoff 𝓘(ℝ, E) (f t) x β a b)
     (hf : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) 1 (uncurry f)) {l₀ l₁ : Filter ℝ} (hl₀ : l₀ ≤ 𝓝 t)
     (hl₁ : l₁ ≤ 𝓝 t) {U : Set M} (hU : U ∈ 𝓝 x) (hUβ : ∀ y ∈ U, ∀ᶠ z in 𝓝 y, β z = 1) {k : ℕ}
@@ -331,7 +327,6 @@ private theorem IsCriticalPointCutoff.eventually_isLocalBirth_of_inter_eq
         IsManifoldNondegenerateCriticalPoint 𝓘(ℝ, E) (cutoffSplice β (f p.1) (f p.2)) s ∧
         manifoldMorseIndex 𝓘(ℝ, E) (cutoffSplice β (f p.1) (f p.2)) r = k + 1 ∧
         manifoldMorseIndex 𝓘(ℝ, E) (cutoffSplice β (f p.1) (f p.2)) s = k := by
-  have : IsManifold 𝓘(ℝ, E) 1 M := IsManifold.of_le (n := ∞) (by simp)
   have hl : l₀ ×ˢ l₁ ≤ 𝓝 (t, t) := nhds_prod_eq (x := t) (y := t) ▸ prod_mono hl₀ hl₁
   have hmaps := hβ.eventually_mapsTo_cutoffSplice hf.continuous
   have hcrit := hβ.eventually_forall_mem_criticalPoints_cutoffSplice_mem hf hU
@@ -387,7 +382,7 @@ and `f s₁` form a local birth in the support of `β`. Here `s₀ < t < s₁` i
 points is born at `t`, and `s₁ < t < s₀` if it dies there; the filters `l₀` and `l₁` record the
 sides of `s₀` and `s₁`. The two critical points are
 nondegenerate, of indices `k + 1` and `k`, where `k` is the index of `f t` at `x`. -/
-theorem IsCriticalPointCutoff.exists_eventually_isLocalBirth
+theorem IsCriticalPointCutoff.exists_eventually_isLocalBirth [IsManifold 𝓘(ℝ, E) 3 M]
     (hβ : IsCriticalPointCutoff 𝓘(ℝ, E) (f t) x β a b)
     (hf : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) 3 (uncurry f))
     (hx : IsManifoldBirthDeathPoint 𝓘(ℝ, E) (f t) x)
@@ -402,7 +397,7 @@ theorem IsCriticalPointCutoff.exists_eventually_isLocalBirth
             manifoldMorseIndex 𝓘(ℝ, E) (f t) x + 1 ∧
           manifoldMorseIndex 𝓘(ℝ, E) (cutoffSplice β (f p.1) (f p.2)) s =
             manifoldMorseIndex 𝓘(ℝ, E) (f t) x := by
-  have : IsManifold 𝓘(ℝ, E) 3 M := IsManifold.of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
+  have : IsManifold 𝓘(ℝ, E) 1 M := IsManifold.of_le (n := 3) (by norm_num)
   obtain ⟨U, hU, hUβ, -, ⟨h₀, h₁⟩ | ⟨h₀, h₁⟩⟩ :=
     ((hx.hasManifoldBirthDeathCriticalPointsOn_singleton_iff (hf _)).2 htr
       ).exists_mem_nhds_criticalPoints_inter_eq_pair (hf _) hx.mem_criticalPoints
@@ -427,6 +422,7 @@ to `t` on the two sides of `t`, where the pair of critical points exists on the 
   `σ = s₀` this is the second function of the local birth, and for `σ = s₁` it is `f s₁`
   (`TauCeti.cutoffSplice_self`). The path is smooth (`TauCeti.contMDiff_uncurry_cutoffSplice`). -/
 theorem IsManifoldBirthDeathPoint.exists_isLocalBirth_and_isMorse [T2Space M]
+    [IsManifold 𝓘(ℝ, E) ∞ M]
     (hx : IsManifoldBirthDeathPoint 𝓘(ℝ, E) (f t) x)
     (hf : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) ∞ (uncurry f))
     (htr : IsManifoldTransverseBirthDeath 𝓘(ℝ, E) f t x)
