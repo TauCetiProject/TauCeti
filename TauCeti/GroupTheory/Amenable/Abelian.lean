@@ -10,7 +10,7 @@ import TauCeti.GroupTheory.Amenable.DirectedUnion
 import TauCeti.GroupTheory.Amenable.DiscreteFoelner
 import TauCeti.GroupTheory.Amenable.Prod
 import TauCeti.GroupTheory.Finiteness
-import TauCeti.GroupTheory.NoncommPiCoprod
+import TauCeti.GroupTheory.NoncommPiCoprod.Basic
 
 /-!
 # Amenability of commutative groups

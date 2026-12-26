@@ -13,7 +13,7 @@ public import TauCeti.FieldTheory.FrobeniusWeil.PartialFrobenius
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
-import TauCeti.GroupTheory.NoncommPiCoprod
+import TauCeti.GroupTheory.NoncommPiCoprod.Basic
 
 /-!
 # The Frobenius–Weil group

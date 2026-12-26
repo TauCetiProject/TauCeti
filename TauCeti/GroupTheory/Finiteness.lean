@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import Mathlib.GroupTheory.Torsion
-public import TauCeti.GroupTheory.NoncommPiCoprod
+public import TauCeti.GroupTheory.NoncommPiCoprod.Basic
 public import Mathlib.GroupTheory.FiniteAbelian.Basic
 
 import Mathlib.Algebra.EuclideanDomain.Int
