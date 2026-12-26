@@ -52,10 +52,10 @@ minima. These hypotheses concern the untwisted chain systems only.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`, from the untwisted equalities in homology:
 
-* `homologyMap_dgMorseComplexTwistedUmkehrHom_eq_negTwistedContinuationHom_comp`: continuation on
-  the target.
-* `homologyMap_dgMorseComplexTwistedUmkehrHom_eq_comp_negTwistedContinuationHom`: continuation on
-  the source.
+* `homologyMap_dgMorseComplexTwistedUmkehrHom_eq_negTwistedContinuationHom_comp_of_homologyMap_eq`:
+  continuation on the target.
+* `homologyMap_dgMorseComplexTwistedUmkehrHom_eq_comp_negTwistedContinuationHom_of_homologyMap_eq`:
+  continuation on the source.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`, over any coefficient ring:
 
@@ -168,7 +168,8 @@ from `T''` is the continuation map of the backward reading of `C'` followed by t
 `-f₂` to `-f₀` built from `T`, with coefficients in `𝓕 ⊗ L₁`, then the same holds for the Umkehr
 maps twisted by `L₀`, `L₁` and `N` and the continuation map twisted by `L₁`, with coefficients in
 `𝓕`. -/
-theorem homologyMap_dgMorseComplexTwistedUmkehrHom_eq_negTwistedContinuationHom_comp
+theorem
+    homologyMap_dgMorseComplexTwistedUmkehrHom_eq_negTwistedContinuationHom_comp_of_homologyMap_eq
     [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₂))]
     [Fintype (criticalPoints 𝓘(ℝ, E') (-f₃))] (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ)
     (h : homologyMap (hX₀.dgMorseComplexUmkehrHom φ hX₃ h₀ h₃ hf₀ hf₃ hc₀ hc₃ hdense₀ hdense₃
@@ -208,7 +209,8 @@ from `T''` is the Umkehr map from `-f₃` to `-f₁` built from `T'` followed by
 the backward reading of `C`, with coefficients in `𝓕 ⊗ L₁` and in `g^*(𝓕 ⊗ L₁)`, then the same holds
 for the Umkehr maps twisted by `L₀`, `L₁` and `N` and the continuation map twisted by `L₀`, with
 coefficients in `𝓕` and in `g^* 𝓕 ⊗ N`. -/
-theorem homologyMap_dgMorseComplexTwistedUmkehrHom_eq_comp_negTwistedContinuationHom
+theorem
+    homologyMap_dgMorseComplexTwistedUmkehrHom_eq_comp_negTwistedContinuationHom_of_homologyMap_eq
     [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E) (-f₁))]
     [Fintype (criticalPoints 𝓘(ℝ, E') (-f₃))] (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ)
     (h : homologyMap (hX₀.dgMorseComplexUmkehrHom φ hX₃ h₀ h₃ hf₀ hf₃ hc₀ hc₃ hdense₀ hdense₃
@@ -436,8 +438,9 @@ theorem homologyMap_dgMorseComplexTwistedUmkehrHom_eq_negTwistedContinuationHom_
           hdense₃ hθ₂ hθ₃ L₁ C' 𝓕 ≫
         hX₀.dgMorseComplexTwistedUmkehrHom φ hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂
           hθ₀ hθφ₀ hθ₂ g hg H Tm₀ T hN 𝓕) k :=
-  homologyMap_dgMorseComplexTwistedUmkehrHom_eq_negTwistedContinuationHom_comp hX₀ hX₂ hX₃ h₀ h₂ h₃
-    hf₀ hf₂ hf₃ hc₀ hc₂ hc₃ hdense₀ hdense₂ hdense₃ hθ₀ hθ₂ hθ₃ hθφ₀ g hg H H'' Tm₀ T T'' C' hN 𝓕 k
+  homologyMap_dgMorseComplexTwistedUmkehrHom_eq_negTwistedContinuationHom_comp_of_homologyMap_eq
+    hX₀ hX₂ hX₃ h₀ h₂ h₃ hf₀ hf₂ hf₃ hc₀ hc₂ hc₃ hdense₀ hdense₂ hdense₃ hθ₀ hθ₂ hθ₃ hθφ₀ g hg H H''
+    Tm₀ T T'' C' hN 𝓕 k
     (homologyMap_dgMorseComplexUmkehrHom_eq_dgMorseComplexContinuationHom_comp_of_augment_eq h₀ h₂
       h₃ hf₀ hf₂ hf₃ hc₀ hc₂ hc₃ hdense₀ hdense₂ hdense₃ hθ₀ hθ₂ hθ₃ hθφ₀ g hg H H'' Tm₀ T T'' C' K
       Γ₀ Γ₂ Γ₃ hε₀ hε₂ hε₃ hnormT hnormT'' hnormC' (L₁.tensor.obj 𝓕) k)
@@ -477,9 +480,9 @@ theorem homologyMap_dgMorseComplexTwistedUmkehrHom_eq_comp_negTwistedContinuatio
           hdense₁ hθ₀ hθ₁ L₀ C
           (N.tensor.obj ((DGLocalSystem.pullback R g hg).obj 𝓕)))⟦(Module.finrank ℝ E' : ℤ) -
             Module.finrank ℝ E⟧') k :=
-  homologyMap_dgMorseComplexTwistedUmkehrHom_eq_comp_negTwistedContinuationHom hX₀ hX₁ hX₃ h₀ h₁ h₃
-    hf₀ hf₁ hf₃ hc₀ hc₁ hc₃ hdense₀ hdense₁ hdense₃ hθ₀ hθ₁ hθ₃ hθφ₀ hθφ₁ g hg H' H'' Tm₀ Tm₁ T' T''
-    C hN 𝓕 k
+  homologyMap_dgMorseComplexTwistedUmkehrHom_eq_comp_negTwistedContinuationHom_of_homologyMap_eq
+    hX₀ hX₁ hX₃ h₀ h₁ h₃ hf₀ hf₁ hf₃ hc₀ hc₁ hc₃ hdense₀ hdense₁ hdense₃ hθ₀ hθ₁ hθ₃ hθφ₀ hθφ₁ g
+    hg H' H'' Tm₀ Tm₁ T' T'' C hN 𝓕 k
     (homologyMap_dgMorseComplexUmkehrHom_eq_comp_dgMorseComplexContinuationHom_of_augment_eq h₀ h₁
       h₃ hf₀ hf₁ hf₃ hc₀ hc₁ hc₃ hdense₀ hdense₁ hdense₃ hθ₀ hθ₁ hθ₃ hθφ₀ hθφ₁ g hg H' H'' Tm₀ Tm₁
       T' T'' C K Γ₀ Γ₁ Γ₃ hε₀ hε₁ hε₃ hnormT' hnormT'' hnormC (L₁.tensor.obj 𝓕) k)
