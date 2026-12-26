@@ -257,7 +257,8 @@ theorem gauge_mul [CompleteSpace R] [NeZero p] [CharP R p] (x y : R) :
     rw [gauge_eq_spectralSeminorm]
     refine spectralSeminorm_eq_zero_of_mem_closure ϖ.normDatum ?_
     rw [← div_mul_cancel₀ z (show a ≠ 0 from ha0)]
-    exact map_mem_closure (continuous_const.mul continuous_id) ha fun b hb ↦ by simp_all
+    exact map_mem_closure (continuous_const.mul continuous_id) ha fun b hb ↦ by
+      rw [Set.mem_singleton_iff.mp hb, mul_zero, Set.mem_singleton_iff]
   simp [h0]
 
 end Uniform
@@ -279,12 +280,14 @@ theorem exists_absoluteValue_of_isField_of_charP (p : ℕ) [Fact p.Prime] {R : T
   have := IsPerfectoidTateRing.isUniform p (R := R)
   obtain ⟨ϖ⟩ := PseudoUniformizerRoots.nonempty (p := p) (R := R)
   let := hR.toField
-  refine ⟨{ toFun := ϖ.gauge
-            map_mul' := ϖ.gauge_mul
-            nonneg' := apply_nonneg _
-            eq_zero' := fun _ ↦ ϖ.gauge_eq_zero_iff
-            add_le' := map_add_le_add _ }, ϖ.isNonarchimedean_gauge, ⟨ϖ.root 0, ?_, ?_⟩,
-    ϖ.gauge_hasBasis_nhds_zero⟩ <;>
-  norm_num
+  have hpos : 0 < ϖ.gauge (ϖ.root 0) := by
+    rw [ϖ.gauge_root]
+    positivity
+  exact ⟨{ toFun := ϖ.gauge
+           map_mul' := ϖ.gauge_mul
+           nonneg' := apply_nonneg _
+           eq_zero' := fun _ ↦ ϖ.gauge_eq_zero_iff
+           add_le' := map_add_le_add _ }, ϖ.isNonarchimedean_gauge,
+    ⟨ϖ.root 0, hpos, ϖ.gauge_root_lt_one 0⟩, ϖ.gauge_hasBasis_nhds_zero⟩
 
 end TauCeti.Perfectoid
