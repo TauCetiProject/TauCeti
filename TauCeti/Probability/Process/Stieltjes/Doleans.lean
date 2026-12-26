@@ -35,8 +35,8 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
 ## Main statements
 
 * `MeasureTheory.Measure.doleansMeasureOfMono_apply`, `lintegral_doleansMeasureOfMono`,
-  `integral_doleansMeasureOfMono`: the Doléans measure of a set, and the integral of a function for
-  the Doléans measure, are iterated integrals.
+  `setLIntegral_doleansMeasureOfMono_prod`, `integral_doleansMeasureOfMono`: the Doléans measure of
+  a set, and the integral of a function for the Doléans measure, are iterated integrals.
 * `MeasureTheory.Measure.doleansMeasureOfMono_Ioc_prod`: if `a ≤ b` and `A b - A a` is integrable
   on `F`, the mass of `(a, b] × F` is `E[1_F (A b - A a)]`, with variants for `[⊥, b] × F` and
   `(a, ⊤] × F`. The increment is integrable if and only if `(a, b] × Ω` has finite mass
@@ -158,6 +158,23 @@ theorem doleansMeasureOfMono_prod {s : Set ι} {F : Set Ω} (hs : MeasurableSet 
     P.doleansMeasureOfMono A (s ×ˢ F) = ∫⁻ ω in F, stieltjesMeasureOfMono (A · ω) s ∂P := by
   rw [doleansMeasureOfMono, swapCompProd_prod _ _ hs hF]
   simp only [stieltjesKernelOfMono_apply hA]
+
+/-- The integral of a nonnegative function over a measurable rectangle `s ×ˢ F` for the Doléans
+measure is the iterated integral `E[1_F ∫_s f(t, ω) dA_t(ω)]`. -/
+theorem setLIntegral_doleansMeasureOfMono_prod {f : ι × Ω → ℝ≥0∞} (hf : Measurable f) {s : Set ι}
+    {F : Set Ω} (hs : MeasurableSet s) (hF : MeasurableSet F) :
+    ∫⁻ p in s ×ˢ F, f p ∂P.doleansMeasureOfMono A
+      = ∫⁻ ω in F, ∫⁻ t in s, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
+  rw [← lintegral_indicator (hs.prod hF), lintegral_doleansMeasureOfMono hA
+    (hf.indicator (hs.prod hF)).aemeasurable, ← lintegral_indicator hF]
+  refine lintegral_congr fun ω ↦ ?_
+  by_cases hω : ω ∈ F
+  · rw [indicator_of_mem hω, ← lintegral_indicator hs]
+    refine lintegral_congr fun t ↦ ?_
+    by_cases ht : t ∈ s
+    · simp [hω, ht]
+    · simp [ht]
+  · simp [hω]
 
 /-- If `f` is integrable for the Doléans measure, then its pathwise integrals `∫ f(t, ω) dA_t(ω)`
 are integrable. -/
