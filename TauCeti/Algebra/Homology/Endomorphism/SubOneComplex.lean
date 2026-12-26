@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.Algebra.Ring.GeomSum
 public import TauCeti.Algebra.Homology.CochainComplex.Double
 public import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 
@@ -44,6 +45,10 @@ convention puts `ker (ψ - 1)` in degree `1`, matching `H¹_Iw(K, T) ≅ D(T)^{�
 * `Module.End.subOneComplexHomologyIso₀` and `Module.End.subOneComplexHomologyIso₁`: the
   identifications `H^{i₀} ≅ ker (T - 1)` and `H^{i₁} ≅ M ⧸ range (T - 1)`.
 * `Module.End.psiComplex`: the ψ complex, in degrees `1` and `2`.
+* `Module.End.subOneComplexPow`: the map from the complex of `T - 1` to that of `T ^ n - 1` with the
+  identity in degree `i₀` and `1 + T + ⋯ + T ^ (n - 1)` in degree `i₁`.
+* `Module.End.subOneComplexMapPowHomotopy`: the homotopy from the action of `T ^ n` on the complex
+  of `T - 1` to the identity.
 
 ## Main results
 
@@ -59,11 +64,14 @@ convention puts `ker (ψ - 1)` in degree `1`, matching `H¹_Iw(K, T) ≅ D(T)^{�
 * `Module.End.isZero_subOneComplex_homology₀_iff` and
   `Module.End.isZero_subOneComplex_homology₁_iff`: `H^{i₀}` vanishes exactly when `T - 1` is
   injective, and `H^{i₁}` exactly when `T - 1` is surjective.
+* `Module.End.isIso_subOneComplexPow`: `subOneComplexPow` is an isomorphism if
+  `1 + T + ⋯ + T ^ (n - 1)` is invertible.
+* `Module.End.homologyMap_subOneComplexMap_pow`: `T ^ n` acts trivially on the cohomology.
 
 ## References
 
 * K. S. Kedlaya, J. Pottharst and L. Xiao, *Cohomology of arithmetic families of
-  (φ, Γ)-modules*, J. Amer. Math. Soc. 27 (2014), Definition 4.2.2.
+  (φ, Γ)-modules*, J. Amer. Math. Soc. 27 (2014), §2.3 and Definition 4.2.2.
 -/
 
 public section
@@ -267,5 +275,112 @@ noncomputable abbrev psiComplex (ψ : Module.End C M) : CochainComplex (ModuleCa
   ψ.subOneComplex (show (ComplexShape.up ℤ).Rel 1 2 by simp)
 
 end Psi
+
+section Power
+
+variable (n : ℕ)
+
+/-- The map from the complex of `T - 1` to the complex of `T ^ n - 1` that is the identity in degree
+`i₀` and `1 + T + ⋯ + T ^ (n - 1)` in degree `i₁`. -/
+noncomputable def subOneComplexPow : T.subOneComplex hi₀₁ ⟶ (T ^ n).subOneComplex hi₀₁ :=
+  HomologicalComplex.doubleMap _ (ne_of_up_rel hi₀₁) (𝟙 _)
+    (ModuleCat.ofHom (∑ i ∈ Finset.range n, T ^ i))
+    (by rw [Category.id_comp, ← ModuleCat.ofHom_comp, ← mul_eq_comp, geom_sum_mul])
+
+/-- The degree-`i₀` component of `subOneComplexPow` is the identity. -/
+@[simp]
+theorem subOneComplexPow_f₀ : (T.subOneComplexPow hi₀₁ n).f i₀ =
+    (T.subOneComplexXIso₀ hi₀₁).hom ≫ ((T ^ n).subOneComplexXIso₀ hi₀₁).inv :=
+  (HomologicalComplex.doubleMap_f₀ _ _ _ _ _).trans (by rw [Category.id_comp]; rfl)
+
+/-- The degree-`i₁` component of `subOneComplexPow` is `1 + T + ⋯ + T ^ (n - 1)`. -/
+@[simp]
+theorem subOneComplexPow_f₁ : (T.subOneComplexPow hi₀₁ n).f i₁ =
+    (T.subOneComplexXIso₁ hi₀₁).hom ≫ ModuleCat.ofHom (∑ i ∈ Finset.range n, T ^ i) ≫
+      ((T ^ n).subOneComplexXIso₁ hi₀₁).inv :=
+  HomologicalComplex.doubleMap_f₁ _ _ _ _ _
+
+variable {T} in
+/-- The map `subOneComplexPow` is natural in the module with its endomorphism. -/
+theorem subOneComplexMap_comp_subOneComplexPow {N : Type v} [AddCommGroup N] [Module C N]
+    {T' : Module.End C N} (f : M →ₗ[C] N) (hf : f ∘ₗ T = T' ∘ₗ f) :
+    subOneComplexMap hi₀₁ f hf ≫ T'.subOneComplexPow hi₀₁ n =
+      T.subOneComplexPow hi₀₁ n ≫ subOneComplexMap hi₀₁ f
+        (commute_pow_left_of_commute hf.symm n).symm := by
+  have hsum : (∑ i ∈ Finset.range n, T' ^ i) ∘ₗ f = f ∘ₗ ∑ i ∈ Finset.range n, T ^ i := by
+    ext x
+    simp only [LinearMap.comp_apply, LinearMap.sum_apply, map_sum]
+    exact Finset.sum_congr rfl fun i _ ↦
+      LinearMap.congr_fun (commute_pow_left_of_commute hf.symm i) x
+  have hcomm : ModuleCat.ofHom f ≫ ModuleCat.ofHom (∑ i ∈ Finset.range n, T' ^ i) =
+      ModuleCat.ofHom (∑ i ∈ Finset.range n, T ^ i) ≫ ModuleCat.ofHom f :=
+    congrArg ModuleCat.ofHom hsum
+  refine HomologicalComplex.from_double_hom_ext ?_ ?_
+  · simp only [HomologicalComplex.comp_f, subOneComplexMap_f₀, subOneComplexPow_f₀, Category.assoc,
+      Iso.inv_hom_id_assoc]
+    rfl
+  · simp only [HomologicalComplex.comp_f, subOneComplexMap_f₁, subOneComplexPow_f₁, Category.assoc,
+      Iso.inv_hom_id_assoc]
+    exact congrArg (_ ≫ ·) <| (Category.assoc _ _ _).symm.trans <|
+      (congrArg (· ≫ _) hcomm).trans (Category.assoc _ _ _)
+
+/-- **Change of the generator.** If `1 + T + ⋯ + T ^ (n - 1)` is invertible, the complexes of
+`T - 1` and `T ^ n - 1` are isomorphic by `subOneComplexPow`. -/
+theorem isIso_subOneComplexPow (h : IsUnit (∑ i ∈ Finset.range n, T ^ i)) :
+    IsIso (T.subOneComplexPow hi₀₁ n) := by
+  have hQ : IsIso (ModuleCat.ofHom (∑ i ∈ Finset.range n, T ^ i)) :=
+    (ConcreteCategory.isIso_iff_bijective _).2 ((isUnit_iff _).1 h)
+  have (k : ℤ) : IsIso ((T.subOneComplexPow hi₀₁ n).f k) := by
+    by_cases h₀ : k = i₀
+    · subst h₀
+      rw [subOneComplexPow_f₀]
+      infer_instance
+    by_cases h₁ : k = i₁
+    · subst h₁
+      rw [subOneComplexPow_f₁]
+      infer_instance
+    exact ⟨0, (T.isZero_subOneComplex_X hi₀₁ k h₀ h₁).eq_of_src _ _,
+      ((T ^ n).isZero_subOneComplex_X hi₀₁ k h₀ h₁).eq_of_src _ _⟩
+  exact HomologicalComplex.Hom.isIso_of_components _
+
+private theorem ofHom_pow_eq₀ : ModuleCat.ofHom (T ^ n) =
+    ModuleCat.ofHom (T - 1) ≫ ModuleCat.ofHom (∑ i ∈ Finset.range n, T ^ i) + 𝟙 _ := by
+  rw [← ModuleCat.ofHom_comp, ← mul_eq_comp, geom_sum_mul, ← ModuleCat.ofHom_id,
+    ← ModuleCat.ofHom_add]
+  exact congrArg ModuleCat.ofHom (sub_add_cancel _ _).symm
+
+private theorem ofHom_pow_eq₁ : ModuleCat.ofHom (T ^ n) =
+    ModuleCat.ofHom (∑ i ∈ Finset.range n, T ^ i) ≫ ModuleCat.ofHom (T - 1) + 𝟙 _ := by
+  rw [← ModuleCat.ofHom_comp, ← mul_eq_comp, mul_geom_sum, ← ModuleCat.ofHom_id,
+    ← ModuleCat.ofHom_add]
+  exact congrArg ModuleCat.ofHom (sub_add_cancel _ _).symm
+
+/-- The action of `T ^ n` on the complex of `T - 1` is homotopic to the identity, by the morphism
+`1 + T + ⋯ + T ^ (n - 1)` from degree `i₁` to degree `i₀`. -/
+noncomputable def subOneComplexMapPowHomotopy :
+    Homotopy (subOneComplexMap hi₀₁ (T ^ n) (Commute.pow_self T n).eq)
+      (𝟙 (T.subOneComplex hi₀₁)) :=
+  HomologicalComplex.doubleHomotopy hi₀₁ (ne_of_up_rel hi₀₁)
+    (ModuleCat.ofHom (∑ i ∈ Finset.range n, T ^ i))
+    (by
+      refine (subOneComplexMap_f₀ hi₀₁ _ _).trans ?_
+      rw [ofHom_pow_eq₀, Preadditive.add_comp, Preadditive.comp_add, Category.id_comp,
+        Iso.hom_inv_id, Category.assoc]
+      rfl)
+    (by
+      refine (subOneComplexMap_f₁ hi₀₁ _ _).trans ?_
+      rw [ofHom_pow_eq₁, Preadditive.add_comp, Preadditive.comp_add, Category.id_comp,
+        Iso.hom_inv_id, Category.assoc]
+      rfl)
+
+/-- `T ^ n` acts trivially on the cohomology of the complex of `T - 1`. -/
+theorem homologyMap_subOneComplexMap_pow (k : ℤ) :
+    HomologicalComplex.homologyMap
+        (subOneComplexMap hi₀₁ (T ^ n) (Commute.pow_self T n).eq) k =
+      𝟙 ((T.subOneComplex hi₀₁).homology k) :=
+  ((T.subOneComplexMapPowHomotopy hi₀₁ n).homologyMap_eq k).trans
+    (HomologicalComplex.homologyMap_id _ k)
+
+end Power
 
 end Module.End
