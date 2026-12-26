@@ -36,7 +36,8 @@ measurable function supported in the box is an atom in the sense of this file as
   `TauCeti.IsTentAtom.mono_ae`: characterizations, and the comparison of `F` and `G` by `‖F ·‖ₑ`.
 * `TauCeti.IsTentAtom.lintegral_areaFunctional_le_one`: the area functional of an atom of any
   aperture `α ≤ 1` has integral at most `1`.
-* `TauCeti.IsTentAtom.memLp_areaFunctional`: it lies in `L¹`, that is, atoms lie in `T¹₂`.
+* `TauCeti.IsTentAtom.memLp_areaFunctional`: the area functional of an atom of any aperture lies in
+  `L¹`; in particular, atoms lie in `T¹₂`.
 * `TauCeti.IsDoubling.lintegral_areaFunctional_le_rpow_of_carlesonBox`: the bound `D^(1/2)` for the
   normalization by Carleson boxes.
 * `TauCeti.IsDoubling.isTentAtom_of_carlesonBox`: a function supported in the Carleson box over
@@ -152,25 +153,30 @@ theorem IsTentAtom.lintegral_areaFunctional_le_one [TopologicalSpace E] [ENorm E
   exact ENNReal.rpow_le_one (ENNReal.le_inv_iff_mul_le.1 hint) h0
 
 /-- **Atoms lie in `T¹₂`.** Let `X` be second countable with measurable open sets, let `μ` be finite
-on balls, and let `α ≤ 1`. Then the area functional of aperture `α` of every `T¹₂`-atom lies in
-`L¹(μ)`. -/
+on balls. Then the area functional of every aperture `α` of every `T¹₂`-atom lies in `L¹(μ)`. For
+`α ≤ 1` its integral is at most `1`, by `TauCeti.IsTentAtom.lintegral_areaFunctional_le_one`. -/
 theorem IsTentAtom.memLp_areaFunctional [TopologicalSpace E] [ENorm E] [SecondCountableTopology X]
-    {F : X × ℝ → E} (hF : IsTentAtom F μ) (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) {α : ℝ}
-    (hα : α ≤ 1) : MemLp (μ.areaFunctional α F) 1 μ := by
-  have : IsLocallyFiniteMeasure μ :=
-    Measure.isLocallyFiniteMeasure_of_forall_measure_ball_ne_top one_pos fun x => hfin x 1
-  rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero, eLpNorm_one_eq_lintegral_eNorm
-    (Measure.measurable_areaFunctional measurable_dist α F).aestronglyMeasurable]
-  simp only [eNorm_eq_self]
-  exact (hF.lintegral_areaFunctional_le_one hfin hα).trans_lt ENNReal.one_lt_top
+    {F : X × ℝ → E} (hF : IsTentAtom F μ) (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) (α : ℝ) :
+    MemLp (μ.areaFunctional α F) 1 μ := by
+  obtain ⟨-, c, r, -, hsupp, hint⟩ := hF
+  refine Measure.memLp_areaFunctional_of_tent hfin α isBounded_ball hsupp ?_ one_le_two
+  rcases eq_or_ne (μ (ball c r)) 0 with h0 | h0
+  · -- The tent over a null ball is a null set, so `F` vanishes almost everywhere.
+    have hT : μ.upperHalfSpaceMeasure (tent (ball c r)) = 0 :=
+      measure_mono_null (tent_subset_prod _) (by simp [h0])
+    have hF0 : ∀ᵐ p ∂μ.upperHalfSpaceMeasure, ‖F p‖ₑ ^ 2 = 0 := by
+      filter_upwards [hsupp, measure_eq_zero_iff_ae_notMem.1 hT] with p hp hpT
+      simp [hp hpT]
+    simp [lintegral_eq_zero_of_ae_eq_zero hF0]
+  · exact ne_top_of_le_ne_top (ENNReal.inv_ne_top.2 h0) hint
 
-/-- **The area functional of an atom normalized by a Carleson box.** Let `X` be second countable
-with measurable open sets, let `μ` be a locally finite doubling measure with constant `D`, and let
-`α ≤ 1`. If `‖F ·‖ₑ` vanishes a.e. outside the Carleson box over `B(c, r)` and the integral of
-`‖F ·‖ₑ²` is at most `μ(B(c, r))⁻¹`, both for `μ.upperHalfSpaceMeasure`, then the area functional of
-`F` of aperture `α` has integral at most `D^(1/2)`. The function `F` need not be measurable. -/
+/-- **The area functional of an atom normalized by a Carleson box.** Let open subsets of `X` be
+measurable, let `μ` be a locally finite doubling measure with constant `D`, and let `α ≤ 1`. If
+`‖F ·‖ₑ` vanishes a.e. outside the Carleson box over `B(c, r)` and the integral of `‖F ·‖ₑ²` is at
+most `μ(B(c, r))⁻¹`, both for `μ.upperHalfSpaceMeasure`, then the area functional of `F` of aperture
+`α` has integral at most `D^(1/2)`. The function `F` need not be measurable. -/
 theorem IsDoubling.lintegral_areaFunctional_le_rpow_of_carlesonBox [ENorm E]
-    [SecondCountableTopology X] [IsLocallyFiniteMeasure μ] {D : ℝ≥0} (hD : IsDoubling μ D)
+    [IsLocallyFiniteMeasure μ] {D : ℝ≥0} (hD : IsDoubling μ D)
     {F : X × ℝ → E} {α : ℝ} (hα : α ≤ 1) {c : X} {r : ℝ}
     (hsupp : ∀ᵐ p ∂μ.upperHalfSpaceMeasure, p ∉ carlesonBox c r → ‖F p‖ₑ = 0)
     (hint : ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤ (μ (ball c r))⁻¹) :
@@ -227,17 +233,6 @@ theorem isTentAtom_indicator_const [TopologicalSpace E] [ESeminormedAddMonoid E]
     comp_indicator_const e (fun y => ‖y‖ₑ ^ 2) (by simp)
   rwa [h, lintegral_indicator_const hS]
 
-private lemma upperHalfSpaceMeasure_ball_prod_Ioo (c : X) (r : ℝ) :
-    μ.upperHalfSpaceMeasure (ball c (r / 2) ×ˢ Ioo (r / 4) (r / 2)) =
-      μ (ball c (r / 2)) * ENNReal.ofReal (Real.log 2) := by
-  rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.2 (show r / 2 ≤ 0 by linarith)]
-  rw [Measure.upperHalfSpaceMeasure_prod_Ioo μ _ (by positivity) (by positivity),
-    ← Real.log_div (by positivity) (by positivity)]
-  congr 3
-  field_simp
-  norm_num
-
 /-- Let open subsets of `X` be measurable, and let `‖e‖ₑ ≤ μ(B(c, r))⁻¹`. Then the function that is
 `e` on `B(c, r / 2) × (r / 4, r / 2)` and zero elsewhere is a `T¹₂`-atom. -/
 theorem isTentAtom_indicator_ball_prod_Ioo [OpensMeasurableSpace X] [TopologicalSpace E]
@@ -253,7 +248,10 @@ theorem isTentAtom_indicator_ball_prod_Ioo [OpensMeasurableSpace X] [Topological
     exact (prod_mono_right (Ioo_subset_Ioo_left (by positivity))).trans h
   · have hlog : ENNReal.ofReal (Real.log 2) ≤ 1 :=
       ENNReal.ofReal_le_one.2 ((Real.log_le_sub_one_of_pos two_pos).trans (by norm_num))
-    rw [upperHalfSpaceMeasure_ball_prod_Ioo c r, sq, mul_assoc]
+    have h := μ.upperHalfSpaceMeasure_prod_Ioo_mul (ball c (r / 2))
+      (by positivity : 0 < r / 4) two_pos
+    rw [show 2 * (r / 4) = r / 2 by ring] at h
+    rw [h, sq, mul_assoc]
     refine (mul_le_of_le_one_right' ?_).trans he
     refine (mul_le_mul' he (mul_le_mul'
       (measure_mono (ball_subset_ball (half_le_self hr.le))) hlog)).trans ?_
@@ -276,8 +274,10 @@ theorem exists_isTentAtom_not_ae_eq_zero [OpensMeasurableSpace X] {c : X} {r : �
     (e := ((μ (ball c r))⁻¹).toReal) ?_, ?_⟩
   · rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg]
     exact ENNReal.ofReal_toReal_le
-  · rw [indicator_ae_eq_zero, Function.support_const he, inter_univ,
-      upperHalfSpaceMeasure_ball_prod_Ioo c r]
+  · have h := μ.upperHalfSpaceMeasure_prod_Ioo_mul (ball c (r / 2))
+      (by positivity : 0 < r / 4) two_pos
+    rw [show 2 * (r / 4) = r / 2 by ring] at h
+    rw [indicator_ae_eq_zero, Function.support_const he, inter_univ, h]
     exact mul_ne_zero hpos (ENNReal.ofReal_pos.2 (Real.log_pos one_lt_two)).ne'
 
 end Example

@@ -87,6 +87,7 @@ theorem areaFunctional_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMo
 
 /-- The area functional of aperture `α ≤ 0` is zero, since no point of positive height lies in a
 cone of such an aperture. -/
+@[simp]
 theorem areaFunctional_of_nonpos (μ : Measure X) {α : ℝ} (hα : α ≤ 0) (F : X × ℝ → E) :
     μ.areaFunctional α F = 0 := by
   ext x
