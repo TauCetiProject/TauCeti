@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Derivation.CyclicVector
 import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.SpecificLimits.RootTest
 
 /-!
 # The spectral norm of a differential module
