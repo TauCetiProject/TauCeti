@@ -948,7 +948,8 @@ theorem toMonoidHom_unitsMapCharacter (χ : Γ →ₜ* Aˣ) :
 
 omit [IsTopologicalSemiring B] in
 /-- Extending the coefficients of a character of a group along an injective map `A → B` preserves
-its kernel. -/
+its kernel. Injectivity is needed: along `ℤ → ZMod 2` every character becomes trivial, also the
+identity of `ℤˣ`. -/
 theorem ker_unitsMapCharacter {G : Type*} [Group G] [TopologicalSpace G]
     (h : Function.Injective (algebraMap A B)) (χ : G →ₜ* Aˣ) :
     (unitsMapCharacter B χ : G →* Bˣ).ker = (χ : G →* Aˣ).ker := by
