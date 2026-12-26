@@ -134,12 +134,9 @@ theorem nonempty_imaginaryRep_specialLinearAut_equiv_iff [IsAlgClosed K]
     rw [Representation.nonempty_prod_dual_equiv_prod_dual_iff (by simp) (hdet τ) (hdet τ')] at h
     rw [exists_mem_normalizer_conj_specialLinearAut_iff]
     refine h.imp (fun ⟨φ⟩ => nonempty_equiv_comp_stdSLRep_iff.1 ⟨φ.symm⟩) fun ⟨φ⟩ =>
-      (nonempty_equiv_comp_stdSLRep_iff
-        (σ := (SpecialLinearGroup.typeAGraphAutomorphism 2 K).toMonoidHom.comp τ)).1 ⟨?_⟩
-    rw [← MonoidHom.comp_assoc]
-    refine ((stdSLRepCompTypeAGraphAutomorphismEquiv K 2).res τ).trans ?_
+      nonempty_equiv_comp_stdSLDualRep_iff.1 ⟨?_⟩
     rw [stdSLDualRep_eq_dual, ← Representation.dual_comp]
-    exact φ.symm
+    exact φ
   · -- A conjugating automorphism is an equivalence.
     exact ⟨imaginaryRepConjEquiv g hg⟩
 

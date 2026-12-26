@@ -203,53 +203,62 @@ theorem comp_eq_comp_iff_letter_comp_eq {F : C →ₗ[R] ReducedTensorWords R N}
 
 end General
 
-/-- The Taylor expansion of components of degree zero has degree zero: every word
-`f(B₁) ⋯ f(B_k)` it produces from a homogeneous word has the total degree of that word. -/
-theorem isHomogeneous_coalgHom {f : ReducedTensorWords R M →ₗ[R] N}
-    (hf : LinearMap.IsHomogeneous f (gradedPiece G) H.piece 0) :
-    LinearMap.IsHomogeneous (coalgHom R f) (gradedPiece G) (gradedPiece H) 0 := by
+/-- **A map out of `Tᶜ(M)` is homogeneous of degree `p` as soon as it is so on the blocks of
+homogeneous words**: for every word `x₁ ⋯ xₙ` of homogeneous letters, of degrees `g 0, …, g (n - 1)`
+extended arbitrarily past `n`, it sends each block `x_{a+1} ⋯ x_{a+b}` into the degree of the
+block shifted by `p`.  Stating the condition on all blocks, rather than on whole words only, lets
+it be proved by induction on the length of the block. -/
+theorem isHomogeneous_of_subword_mem {X : Type*} [AddCommMonoid X] [Module R X]
+    {𝒩 : ℤ → Submodule R X} {Φ : ReducedTensorWords R M →ₗ[R] X} {p : ℤ}
+    (hΦ : ∀ {n : ℕ} (x : Fin n → M) (g : ℕ → ℤ), (∀ i : Fin n, x i ∈ G.piece (g i)) →
+      ∀ b a : ℕ, a + b ≤ n → Φ (subword R x a b) ∈ 𝒩 ((∑ j ∈ Finset.range b, g (a + j)) + p)) :
+    LinearMap.IsHomogeneous Φ (gradedPiece G) 𝒩 p := by
   rw [LinearMap.isHomogeneous_def]
   intro D z hz
-  rw [add_zero]
-  refine gradedPiece_induction (motive := fun w ↦ coalgHom R f w ∈ gradedPiece H D) hz ?_ ?_ ?_
+  refine gradedPiece_induction (motive := fun w ↦ Φ w ∈ 𝒩 (D + p)) hz ?_ ?_ ?_
   · intro n hn 𝒟 x hx hD
-    -- Extend the degrees to absolute positions, and induct on the length of a block.
+    -- Extend the degrees to absolute positions.
     set g : ℕ → ℤ := fun k ↦ if h : k < n then 𝒟 ⟨k, h⟩ else 0 with hg
-    have hxg : ∀ i : Fin n, x i ∈ G.piece (g i) := fun i ↦ by simpa [hg] using hx i
-    have key : ∀ b a : ℕ, a + b ≤ n →
-        coalgHom R f (subword R x a b) ∈ gradedPiece H (∑ j ∈ Finset.range b, g (a + j)) := by
-      intro b
-      induction b using Nat.strong_induction_on with
-      | _ b ih =>
-        intro a hab
-        rw [coalgHom_subword]
-        refine add_mem ?_ (Submodule.sum_mem _ fun d hd ↦ ?_)
-        · refine ofLetter_mem_gradedPiece H ?_
-          simpa only [add_zero] using hf.map_mem (subword_mem_gradedPiece x g hxg a b)
-        · rw [Finset.mem_range] at hd
-          rcases Nat.eq_zero_or_pos d with rfl | hd0
-          · rw [subword_length_zero, map_zero, LinearMap.map_zero₂]
-            exact zero_mem _
-          · have hsum : ∑ j ∈ Finset.range b, g (a + j) =
-                (∑ j ∈ Finset.range d, g (a + j)) +
-                  ∑ j ∈ Finset.range (b - d), g (a + d + j) := by
-              rw [← Nat.add_sub_cancel' hd.le, Finset.sum_range_add, Nat.add_sub_cancel_left]
-              simp only [Nat.add_assoc]
-            rw [hsum]
-            refine prepend_mem_gradedPiece ?_ (ih (b - d) (by omega) (a + d) (by omega))
-            simpa only [add_zero] using
-              hf.map_mem (subword_mem_gradedPiece x g hxg a d)
     have hsum : ∑ j ∈ Finset.range n, g (0 + j) = D := by
       rw [← hD, ← Fin.sum_univ_eq_sum_range (fun j ↦ g (0 + j)) n]
       exact Finset.sum_congr rfl fun i _ ↦ by simp [hg]
     rw [of_tprod_eq_subword R hn, ← hsum]
-    exact key n 0 (by omega)
+    exact hΦ x g (fun i ↦ by simpa [hg] using hx i) n 0 (by omega)
   · intro u v _ _ hu hv
     rw [map_add]
     exact add_mem hu hv
   · intro c u _ hu
     rw [map_smul]
     exact Submodule.smul_mem _ _ hu
+
+/-- The Taylor expansion of components of degree zero has degree zero: every word
+`f(B₁) ⋯ f(B_k)` it produces from a homogeneous word has the total degree of that word. -/
+theorem isHomogeneous_coalgHom {f : ReducedTensorWords R M →ₗ[R] N}
+    (hf : LinearMap.IsHomogeneous f (gradedPiece G) H.piece 0) :
+    LinearMap.IsHomogeneous (coalgHom R f) (gradedPiece G) (gradedPiece H) 0 := by
+  refine isHomogeneous_of_subword_mem fun {n} x g hxg b ↦ ?_
+  simp only [add_zero]
+  -- By induction on the length of a block.
+  induction b using Nat.strong_induction_on with
+  | _ b ih =>
+    intro a hab
+    rw [coalgHom_subword]
+    refine add_mem ?_ (Submodule.sum_mem _ fun d hd ↦ ?_)
+    · refine ofLetter_mem_gradedPiece H ?_
+      simpa only [add_zero] using hf.map_mem (subword_mem_gradedPiece x g hxg a b)
+    · rw [Finset.mem_range] at hd
+      rcases Nat.eq_zero_or_pos d with rfl | hd0
+      · rw [subword_length_zero, map_zero, LinearMap.map_zero₂]
+        exact zero_mem _
+      · have hsum : ∑ j ∈ Finset.range b, g (a + j) =
+            (∑ j ∈ Finset.range d, g (a + j)) +
+              ∑ j ∈ Finset.range (b - d), g (a + d + j) := by
+          rw [← Nat.add_sub_cancel' hd.le, Finset.sum_range_add, Nat.add_sub_cancel_left]
+          simp only [Nat.add_assoc]
+        rw [hsum]
+        refine prepend_mem_gradedPiece ?_ (ih (b - d) (by omega) (a + d) (by omega))
+        simpa only [add_zero] using
+          hf.map_mem (subword_mem_gradedPiece x g hxg a d)
 
 /-! ### Coderivations along coalgebra morphisms -/
 

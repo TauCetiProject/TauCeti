@@ -16,6 +16,7 @@ import Mathlib.Data.ZMod.QuotientRing
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Reduction
 -- Non-public: the general linear version of `vecMul_eq_iff_eq_vecMul_inv` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Special linear groups: reduction, centers, and coordinate descriptions
@@ -161,6 +162,8 @@ proof is independent of the source's.
   `(2 : R) ≠ 0`, the centre of `SL₂(R)` admits no complement in `SL₂(R)`.
 * `Matrix.SpecialLinearGroup.finite_center`: the centre of `SL(n, R)` is finite when `R` has no
   zero divisors.
+* `Matrix.SpecialLinearGroup.card_center_dvd`: the order of the centre of `SL(n, R)` divides `n`
+  when `R` has no zero divisors.
 * `Matrix.SpecialLinearGroup.card_center_le_two`: the centre of `SL₂` has order at most two.
 * `Matrix.SpecialLinearGroup.card_center_eq_two` and
   `Matrix.SpecialLinearGroup.card_center_eq_two_of_neZero`: it has order exactly two when
@@ -628,6 +631,23 @@ instance finite_center {n : Type*} [Fintype n] [DecidableEq n] [NoZeroDivisors R
   · have := NoZeroDivisors.to_isDomain R
     have : NeZero (max (Fintype.card n) 1) := ⟨by positivity⟩
     exact Finite.of_equiv _ center_equiv_rootsOfUnity.symm.toEquiv
+
+/-- **The order of the centre of `SL(n, R)` divides `n`** over a commutative ring without zero
+divisors: the centre consists of the scalar matrices `ζ • I` with `ζ ^ n = 1`
+(`Matrix.SpecialLinearGroup.center_equiv_rootsOfUnity'`), and the `n`-th roots of unity of a domain
+form a cyclic group of order dividing `n` (`TauCeti.card_rootsOfUnity_dvd`). -/
+theorem card_center_dvd {n : Type*} [Fintype n] [DecidableEq n] [NoZeroDivisors R] :
+    Nat.card (Subgroup.center (SpecialLinearGroup n R)) ∣ Fintype.card n := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · have : Subsingleton (SpecialLinearGroup n R) := ⟨fun _ _ ↦ Subtype.ext (Subsingleton.elim _ _)⟩
+    rw [Nat.card_of_subsingleton (1 : Subgroup.center (SpecialLinearGroup n R))]
+    exact one_dvd _
+  have := NoZeroDivisors.to_isDomain R
+  rcases isEmpty_or_nonempty n with hn | ⟨⟨i⟩⟩
+  · rw [Fintype.card_eq_zero]
+    exact dvd_zero _
+  · rw [Nat.card_congr (center_equiv_rootsOfUnity' i).toEquiv]
+    exact TauCeti.card_rootsOfUnity_dvd _
 
 /-- **The centre of `SL₂` has at most two elements.** Stated as a bound rather than an equality
 because `1 = -1` when `R` has characteristic `2`, where the centre is trivial.

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weight
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weight.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
@@ -465,11 +465,7 @@ private theorem map_universalAdjointAction_eq_single_of_mem_adjointWeightSpace
   rw [LinearMap.lTensor_def, ← TensorProduct.map_comm] at h
   simp only [AlgHom.id_comp, AlgHom.id_apply, one_mul, TensorProduct.comm_comm,
     TensorProduct.map_map, LinearMap.comp_id] at h
-  have hπ : (π : H →ₐ[R] MonoidAlgebra R M).toLinearMap =
-      π.toCoalgHom.toLinearMap := by
-    rw [CoalgHom.toLinearMap_eq_ofClass]
-    exact BialgHom.toAlgHom_toLinearMap π
-  rw [hπ] at h
+  rw [← BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap] at h
   exact h
 
 /-- **The bracket of an `α`-weight vector and a `β`-weight vector has weight `α * β`.**
@@ -488,14 +484,10 @@ theorem lie_mem_adjointWeightSpace_mul {π : H →ₐc[R] MonoidAlgebra R M} {α
   let q : U →ₐ[R] MonoidAlgebra R M :=
     (π : H →ₐ[R] MonoidAlgebra R M).comp
       (ULift.algEquiv (R := R) : U ≃ₐ[R] H).toAlgHom
-  have hπ : (π : H →ₐ[R] MonoidAlgebra R M).toLinearMap =
-      π.toCoalgHom.toLinearMap := by
-    rw [CoalgHom.toLinearMap_eq_ofClass]
-    exact BialgHom.toAlgHom_toLinearMap π
   have hq : q.toLinearMap =
       (π.toCoalgHom.toLinearMap ∘ₗ
         (ULift.algEquiv (R := R) : U ≃ₐ[R] H).toLinearMap) := by
-    rw [← hπ]
+    rw [BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap]
     exact AlgHom.comp_toLinearMap _ _
   have key : ∀ {a : M} {z : Module.Dual R (Bialgebra.CotangentSpace R H)},
       z ∈ adjointWeightSpace π a →

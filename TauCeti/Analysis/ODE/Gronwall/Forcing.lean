@@ -26,6 +26,13 @@ which is the solution of the comparison equation `B' = K B + δ` with `B a = ‖
 (`TauCeti.norm_le_mul_exp_add_integral_of_norm_deriv_right_le`). That this function solves the
 comparison equation is `TauCeti.hasDerivAt_mul_exp_add_integral_exp_mul`.
 
+For a real function a one-sided bound `f' ≤ K f + δ` on the open interval suffices, with `δ` only
+integrable and `K` of any sign, and gives the same bound for `f b`
+(`TauCeti.le_mul_exp_add_integral_of_hasDerivWithinAt_le`). If `K` and `δ` are nonnegative, then
+`f b ≤ exp (K (b - a)) (f a + ∫ s in a..b, δ s)`
+(`TauCeti.le_exp_mul_add_integral_of_hasDerivWithinAt_le_of_nonneg`), the form used in energy
+estimates.
+
 Applied to the difference of an integral curve `γ₁` of a field `u` and an integral curve `γ₂` of a
 spatially `K`-Lipschitz field `w`, it bounds their distance on `[a, b]` by
 `dist (γ₁ a) (γ₂ a) exp (K (t - a)) + ∫ s in a..t, exp (K (t - s)) δ s` whenever the defect
@@ -93,6 +100,42 @@ theorem norm_le_mul_exp_add_integral_of_norm_deriv_right_le {f f' : ℝ → E} {
   refine hBt ▸ le_iff_forall_pos_le_add.mpr fun η hη ↦ ?_
   have hexp := Real.exp_pos ((K + 1) * (t - a))
   simpa [div_mul_cancel₀ η hexp.ne'] using hε (η / Real.exp ((K + 1) * (t - a))) (by positivity)
+
+/-- **One-sided Grönwall inequality with an integrable forcing term.** If `f : ℝ → ℝ` is continuous
+on `[a, b]`, has right derivative `f' t` at every `t ∈ (a, b)`, and `f' t ≤ K f t + δ t` there with
+`δ` integrable on `[a, b]`, then `f b ≤ f a exp (K (b - a)) + ∫ s in a..b, exp (K (b - s)) δ s`. -/
+theorem le_mul_exp_add_integral_of_hasDerivWithinAt_le {f f' δ : ℝ → ℝ} {a b K : ℝ} (hab : a ≤ b)
+    (hf : ContinuousOn f (Icc a b)) (hf' : ∀ t ∈ Ioo a b, HasDerivWithinAt f (f' t) (Ioi t) t)
+    (hδ : MeasureTheory.IntegrableOn δ (Icc a b)) (bound : ∀ t ∈ Ioo a b, f' t ≤ K * f t + δ t) :
+    f b ≤ f a * Real.exp (K * (b - a)) + ∫ s in a..b, Real.exp (K * (b - s)) * δ s := by
+  have hcont : Continuous fun s ↦ Real.exp (K * (b - s)) := by fun_prop
+  have hexp (t : ℝ) :
+      HasDerivAt (fun s ↦ Real.exp (K * (b - s))) (Real.exp (K * (b - t)) * -K) t := by
+    simpa using (((hasDerivAt_id t).const_sub b).const_mul K).exp
+  -- the function `exp (K (b - s)) f s` has right derivative at most `exp (K (b - s)) δ s`
+  have h := intervalIntegral.sub_le_integral_of_hasDeriv_right_of_le hab
+    (hcont.continuousOn.mul hf) (fun t ht ↦ (hexp t).hasDerivWithinAt.mul (hf' t ht))
+    (hδ.continuousOn_mul hcont.continuousOn isCompact_Icc) fun t ht ↦ by
+      linarith [mul_le_mul_of_nonneg_left (bound t ht) (Real.exp_nonneg (K * (b - t)))]
+  simp only [Pi.mul_apply, sub_self, mul_zero, Real.exp_zero, one_mul] at h
+  linarith
+
+/-- **One-sided Grönwall inequality, energy form.** If `f : ℝ → ℝ` is continuous on `[a, b]`, has
+right derivative `f' t` at every `t ∈ (a, b)`, and `f' t ≤ K f t + δ t` there with `K ≥ 0` and
+`δ ≥ 0` integrable on `[a, b]`, then `f b ≤ exp (K (b - a)) (f a + ∫ s in a..b, δ s)`. -/
+theorem le_exp_mul_add_integral_of_hasDerivWithinAt_le_of_nonneg {f f' δ : ℝ → ℝ} {a b K : ℝ}
+    (hab : a ≤ b) (hf : ContinuousOn f (Icc a b))
+    (hf' : ∀ t ∈ Ioo a b, HasDerivWithinAt f (f' t) (Ioi t) t)
+    (hδ : MeasureTheory.IntegrableOn δ (Icc a b)) (hK : 0 ≤ K)
+    (hδ₀ : ∀ t ∈ Ioo a b, 0 ≤ δ t) (bound : ∀ t ∈ Ioo a b, f' t ≤ K * f t + δ t) :
+    f b ≤ Real.exp (K * (b - a)) * (f a + ∫ s in a..b, δ s) := by
+  refine (le_mul_exp_add_integral_of_hasDerivWithinAt_le hab hf hf' hδ bound).trans ?_
+  rw [mul_add, mul_comm (f a), add_le_add_iff_left, ← intervalIntegral.integral_const_mul]
+  have hδ' := (intervalIntegrable_iff_integrableOn_Icc_of_le hab).2 hδ
+  refine intervalIntegral.integral_mono_on_of_le_Ioo hab
+    (hδ'.continuousOn_mul (by fun_prop)) (hδ'.const_mul _) fun s hs ↦ ?_
+  exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2
+    (mul_le_mul_of_nonneg_left (sub_le_sub_left hs.1.le b) hK)) (hδ₀ s hs)
 
 end TauCeti
 

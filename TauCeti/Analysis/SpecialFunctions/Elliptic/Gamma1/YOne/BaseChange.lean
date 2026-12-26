@@ -19,17 +19,24 @@ Let `Y₁(N)_ℂ` be the base change to `ℂ` of the scheme `Y₁(N)`. It is clo
 `Spec ℂ × Spec ℤ[A, B][Δ⁻¹]`, so it is affine. For `N ≥ 4` the uniformisation
 `TauCeti.gamma1QuotientEquivYOnePoints` gives for every `z ∈ ℍ` the complex point
 `u₁(z) = (E_z, 1 / N)` of `Y₁(N)_ℂ`, where `E_z = ℂ / (ℤ z + ℤ)`, and every point over `ℂ` is of
-this form. As `Y₁(N)_ℂ` is smooth, its points over `ℂ` are dense, so a regular function is
-determined by its values at the points `u₁(z)`.
+this form. More generally a complex elliptic curve with a point of exact order `N` gives a point of
+`Y₁(N)_ℂ`, which depends only on its isomorphism class. As `Y₁(N)_ℂ` is smooth, its points over `ℂ`
+are dense, so a regular function is determined by its values at the points `u₁(z)`.
 
 ## Main definitions
 
 * `TauCeti.complexYOne`: the scheme `Y₁(N)_ℂ` over `ℂ`.
 * `TauCeti.complexYOnePoint`: its complex point `u₁(z) = (E_z, 1 / N)`, for `z ∈ ℍ`.
+* `TauCeti.exactOrderToComplexYOne`: the complex point of `Y₁(N)_ℂ` given by an elliptic curve with
+  a point of exact order `N`.
 
 ## Main results
 
+* `TauCeti.smooth_complexYOne_over`: the scheme `Y₁(N)_ℂ` is smooth over `ℂ`.
 * `TauCeti.exists_complexYOnePoint_eq`: every point of `Y₁(N)_ℂ` over `ℂ` is `u₁(z)` for some `z`.
+* `TauCeti.exactOrderToComplexYOne_eq_iff_exists_smul_eq` and
+  `TauCeti.exists_exactOrderToComplexYOne_eq`: the points of `Y₁(N)_ℂ` over `ℂ` are the isomorphism
+  classes of complex elliptic curves with a point of exact order `N`.
 * `TauCeti.eq_of_sectionValue_complexYOnePoint_eq`: a regular function on an open subset of
   `Y₁(N)_ℂ` is determined by its values at the points `u₁(z)`.
 * `TauCeti.isAffine_complexYOne`: the scheme `Y₁(N)_ℂ` is affine.
@@ -43,7 +50,7 @@ determined by its values at the points `u₁(z)`.
 public section
 
 open CategoryTheory Limits AlgebraicGeometry CongruenceSubgroup UpperHalfPlane
-open TauCeti.AlgebraicGeometry.UniversalTate
+open TauCeti.AlgebraicGeometry.UniversalTate TauCeti.PointedWeierstrassCurve
 
 namespace TauCeti
 
@@ -59,6 +66,18 @@ noncomputable instance (N : ℕ) : (complexYOne N).Over (Spec (.of ℂ)) :=
 @[simp]
 theorem complexYOne_over (N : ℕ) : complexYOne N ↘ Spec (.of ℂ) = prod.fst :=
   (rfl)
+
+/-- The scheme `Y₁(N)_ℂ` is smooth over `ℂ`. For `N ≥ 4` it is a curve; for `N = 0` it is the base
+change of `Spec ℤ[A, B][Δ⁻¹]`. -/
+instance smooth_complexYOne_over (N : ℕ) : Smooth (complexYOne N ↘ Spec (.of ℂ)) := by
+  obtain rfl | hN := eq_or_ne N 0
+  · have : Smooth (terminal.from (yOne.{0} 0)) := by
+      rw [← terminal.comp_from (yOneι 0)]
+      infer_instance
+    exact MorphismProperty.of_isPullback (P := @Smooth)
+      (IsPullback.of_hasBinaryProduct' _ _).flip this
+  · exact (smoothOfRelativeDimension_one_prod_fst_yOne fun b ↦
+      (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 hN)).smooth
 
 variable {N : ℕ}
 
@@ -85,15 +104,81 @@ theorem exists_complexYOnePoint_eq (hN : 4 ≤ N) {x : Spec (.of ℂ) ⟶ comple
   obtain ⟨z, rfl⟩ := Quotient.exists_rep q
   exact ⟨z, by ext1 <;> simp [hx, hq]⟩
 
+/-! ### The point of `Y₁(N)_ℂ` of an elliptic curve with a point of exact order `N` -/
+
+/-- The complex point of `Y₁(N)_ℂ` given by a complex elliptic curve with a point of exact order
+`N`, for `N ≥ 4`. Its coordinates are the coefficients of the Tate normal form. -/
+noncomputable def exactOrderToComplexYOne (hN : 4 ≤ N) (X : exactOrder ℂ N) :
+    Spec (.of ℂ) ⟶ complexYOne N :=
+  have : NeZero N := ⟨by omega⟩
+  prod.lift (𝟙 _) ((yOnePointsEquiv ℂ N).symm
+    ⟨X.val.tateNormalFormCoeffs, tateNormalFormCoeffs_mem_tateNormalFormExactOrder hN X.property⟩)
+
+/-- The point of `Y₁(N)_ℂ` given by `X` is a point over `ℂ`. -/
+@[reassoc (attr := simp)]
+theorem exactOrderToComplexYOne_fst (hN : 4 ≤ N) (X : exactOrder ℂ N) :
+    exactOrderToComplexYOne hN X ≫ prod.fst = 𝟙 _ :=
+  prod.lift_fst _ _
+
+/-- The point of `Y₁(N)_ℂ` given by `X` lies over the point of `Y₁(N)` with coordinates the
+coefficients of the Tate normal form of `X`. -/
+@[reassoc (attr := simp)]
+theorem exactOrderToComplexYOne_snd (hN : 4 ≤ N) (X : exactOrder ℂ N) :
+    letI : NeZero N := ⟨by omega⟩
+    exactOrderToComplexYOne hN X ≫ prod.snd = (yOnePointsEquiv ℂ N).symm
+      ⟨X.val.tateNormalFormCoeffs,
+        tateNormalFormCoeffs_mem_tateNormalFormExactOrder hN X.property⟩ :=
+  prod.lift_snd _ _
+
+/-- Two pairs `(E, P)` give the same point of `Y₁(N)_ℂ` exactly when their Tate normal forms have
+the same coefficients. -/
+theorem exactOrderToComplexYOne_eq_iff (hN : 4 ≤ N) {X X' : exactOrder ℂ N} :
+    exactOrderToComplexYOne hN X = exactOrderToComplexYOne hN X' ↔
+      X.val.tateNormalFormCoeffs = X'.val.tateNormalFormCoeffs := by
+  have : NeZero N := ⟨by omega⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp only [exactOrderToComplexYOne, h]⟩
+  simpa using congrArg (· ≫ prod.snd) h
+
+/-- Two pairs `(E, P)` give the same point of `Y₁(N)_ℂ` exactly when they are isomorphic. -/
+theorem exactOrderToComplexYOne_eq_iff_exists_smul_eq (hN : 4 ≤ N) {X X' : exactOrder ℂ N} :
+    exactOrderToComplexYOne hN X = exactOrderToComplexYOne hN X' ↔
+      ∃ C : WeierstrassCurve.VariableChange ℂ, C • X = X' :=
+  (exactOrderToComplexYOne_eq_iff hN).trans (tateNormalFormCoeffs_eq_iff_exists_smul_eq hN)
+
+/-- Isomorphic pairs `(E, P)` give the same point of `Y₁(N)_ℂ`. -/
+@[simp]
+theorem exactOrderToComplexYOne_smul (hN : 4 ≤ N) (C : WeierstrassCurve.VariableChange ℂ)
+    (X : exactOrder ℂ N) :
+    exactOrderToComplexYOne hN (C • X) = exactOrderToComplexYOne hN X := by
+  simp [exactOrderToComplexYOne_eq_iff]
+
+/-- The pair `(E_z, 1 / N)` gives the point `u₁(z)` of `Y₁(N)_ℂ`. -/
+@[simp]
+theorem exactOrderToComplexYOne_pointedWeierstrassCurve [NeZero N] (hN : 4 ≤ N) (z : ℍ) :
+    exactOrderToComplexYOne hN
+      ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ =
+        complexYOnePoint hN z := by
+  ext1
+  · simp
+  · rw [exactOrderToComplexYOne_snd, complexYOnePoint_snd, Equiv.symm_apply_eq,
+      yOnePointsEquiv_gamma1QuotientEquivYOnePoints_mk]
+
+/-- Every point of `Y₁(N)_ℂ` over `ℂ` is given by a complex elliptic curve with a point of exact
+order `N`. -/
+theorem exists_exactOrderToComplexYOne_eq (hN : 4 ≤ N) {x : Spec (.of ℂ) ⟶ complexYOne N}
+    (hx : x ≫ prod.fst = 𝟙 _) : ∃ X, exactOrderToComplexYOne hN X = x := by
+  have : NeZero N := ⟨by omega⟩
+  obtain ⟨z, rfl⟩ := exists_complexYOnePoint_eq hN hx
+  exact ⟨_, exactOrderToComplexYOne_pointedWeierstrassCurve hN z⟩
+
+/-! ### Regular functions on `Y₁(N)_ℂ` -/
+
 /-- A regular function on an open subset of `Y₁(N)_ℂ` is determined by its values at the points
 `u₁(z)`. -/
 theorem eq_of_sectionValue_complexYOnePoint_eq (hN : 4 ≤ N) {U : (complexYOne N).Opens}
     {s t : Γ(complexYOne N, U)}
     (h : ∀ z, (complexYOnePoint hN z).sectionValue s = (complexYOnePoint hN z).sectionValue t) :
     s = t := by
-  have : Smooth (complexYOne N ↘ Spec (.of ℂ)) :=
-    (smoothOfRelativeDimension_one_prod_fst_yOne fun b ↦
-      (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 (by omega))).smooth
   refine (complexYOne N ↘ Spec (.of ℂ)).eq_of_sectionValue_points_eq (K := ℂ) fun x ↦ ?_
   have hx : x.val ≫ complexYOne N ↘ Spec (.of ℂ) = 𝟙 _ := by
     rw [x.property, Spec.algebraMap, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]

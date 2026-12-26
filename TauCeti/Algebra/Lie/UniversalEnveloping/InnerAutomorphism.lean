@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Nilpotent
+import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
 /-!
 # Inner automorphisms fix the centre of the enveloping algebra
@@ -29,6 +30,8 @@ An automorphism that is not inner may move the centre: for `L = K` abelian of di
 * `TauCeti.UniversalEnvelopingAlgebra.map_taylorExp`: the endomorphism of `U(L)` induced by the
   exponential of a locally nilpotent derivation `D` is the exponential of the derivation extending
   `D`.
+* `TauCeti.UniversalEnvelopingAlgebra.map_expAd_eq_locallyNilpotentExp`: the endomorphism of `U(L)`
+  induced by `exp (ad x)` is the exponential of the adjoint action of `x` on `U(L)`.
 * `TauCeti.UniversalEnvelopingAlgebra.map_eq_self_of_mem_intLieAlgebra`: inner automorphisms of `L`
   fix the centre of `U(L)` pointwise.
 
@@ -59,19 +62,23 @@ theorem map_taylorExp [Module ℚ L] [Module ℚ U] (D : LieDerivation K L L)
           (by simpa only [pow_apply_eq_iterate, LieDerivation.coeFn_coe] using hD)) u := by
   have hD' : ∀ x, ∃ n, (D.toLinearMap ^ n) x = 0 := by
     simpa only [pow_apply_eq_iterate, LieDerivation.coeFn_coe] using hD
-  induction u using UniversalEnvelopingAlgebra.induction_ι with
-  | ι x =>
-    rw [map_ι, LieEquiv.coe_toLieHom, LieDerivation.taylorExp_apply_eq_locallyNilpotentExp]
-    exact Module.End.map_locallyNilpotentExp _ hD' _ (_root_.UniversalEnvelopingAlgebra.ι K)
-      (fun y ↦ (envelopingDerivation_ι K L D y).symm) x
-  | algebraMap r =>
-    rw [AlgHom.commutes, Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := 1)
-      (by simp [derivationLieAlgebra.map_algebraMap])]
-    simp
-  | add a b ha hb => rw [map_add, map_add, ha, hb]
-  | mul a b ha hb =>
-    rw [map_mul, ha, hb,
-      Module.End.locallyNilpotentExp_mul_of_leibniz (envelopingDerivation_mul K L D)]
+  refine Module.End.algHom_apply_eq_locallyNilpotentExp (envelopingDerivation_mul K L D) _
+    (adjoin_range_ι K L) _ ?_ u
+  rintro _ ⟨x, rfl⟩
+  rw [map_ι, LieEquiv.coe_toLieHom, LieDerivation.taylorExp_apply_eq_locallyNilpotentExp]
+  exact Module.End.map_locallyNilpotentExp _ hD' _ (_root_.UniversalEnvelopingAlgebra.ι K)
+    (fun y ↦ (envelopingDerivation_ι K L D y).symm) x
+
+/-- The endomorphism of `U(L)` induced by the inner automorphism `exp (ad x)` of `L`, for `x` with
+locally nilpotent `ad x`, is the exponential of the adjoint action of `x` on `U(L)`. -/
+theorem map_expAd_eq_locallyNilpotentExp [LieAlgebra ℚ L] [Module ℚ U] {x : L}
+    (hx : ∀ y, ∃ n, ((LieAlgebra.ad K L x) ^ n) y = 0) (u : U) :
+    map K (expAd x hx).toLieHom u =
+      Module.End.locallyNilpotentExp
+        (LieAlgebra.ad K U (_root_.UniversalEnvelopingAlgebra.ι K x))
+        (exists_ad_ι_pow_apply_eq_zero hx) u := by
+  rw [expAd_eq_taylorExp x hx, map_taylorExp]
+  simp only [envelopingDerivation_ad, coe_innerDerivation]
 
 variable [LieAlgebra ℚ L] [Algebra ℚ K]
 
@@ -81,10 +88,9 @@ theorem map_expAd_eq_self_of_mem_center {x : L}
     (hx : ∀ y, ∃ n, ((LieAlgebra.ad K L x) ^ n) y = 0) {u : U}
     (hu : u ∈ Subalgebra.center K U) : map K (expAd x hx).toLieHom u = u := by
   let _ : Module ℚ U := Module.compHom U (algebraMap ℚ K)
-  rw [expAd_eq_taylorExp x hx, map_taylorExp,
-    Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := 1)
-    (by rw [envelopingDerivation_ad, pow_one, coe_innerDerivation, LieAlgebra.ad_apply, ← lie_skew,
-      (mem_center_iff_forall_lie_ι K L).1 hu, neg_zero])]
+  rw [map_expAd_eq_locallyNilpotentExp hx, Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := 1)
+    (by rw [pow_one, LieAlgebra.ad_apply, ← lie_skew, (mem_center_iff_forall_lie_ι K L).1 hu,
+      neg_zero])]
   simp
 
 /-- **Inner automorphisms fix the centre of the enveloping algebra pointwise.** If the endomorphism

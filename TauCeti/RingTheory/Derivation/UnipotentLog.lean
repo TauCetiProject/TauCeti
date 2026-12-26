@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.End.Log
 public import TauCeti.RingTheory.Derivation.TaylorExp
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 
 /-!
 # The logarithm of a locally unipotent algebra endomorphism

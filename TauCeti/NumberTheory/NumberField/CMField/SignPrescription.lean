@@ -16,7 +16,6 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.Kummer.Index
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Extension
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
-import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.IdealExtension
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
@@ -70,7 +69,7 @@ then `∏_w Φ_w(a) > 0` for every CM type `Φ`
 lies in `L⁺ˣ`, and the idele
 `a · N_{L/L⁺}(y)` of `L⁺`, for `y` the idele with finite part `z` and infinite part `1`, has
 finite part `1`, as the extension map of finite adeles is injective
-(`TauCeti.GlobalNumberFields.finiteAdeleExtension_injective`). It lies in the kernel of `φ_b` by
+(`IsDedekindDomain.finiteAdeleExtension_injective`). It lies in the kernel of `φ_b` by
 Hilbert's product formula, so the real symbols `(a, b)_v` multiply to `1`, and `a` is negative at
 an even number of real places of `L⁺`.
 
@@ -388,7 +387,8 @@ theorem prod_embedding_pos_of_algebraMap_mul_mul_star_eq_one (Φ : CMType L) {a 
     rw [IdeleGroup.toFiniteIdele_ofFiniteIdele, ha₀, hz, toFiniteIdele_ideleExtension,
       Units.coe_map] at h
     have hx : IdeleGroup.toFiniteIdele (𝓞 K) K x = 1 :=
-      Units.ext (finiteAdeleExtension_injective K L (by rw [Units.val_one, map_one]; exact h.symm))
+      Units.ext (IsDedekindDomain.finiteAdeleExtension_injective (𝓞 K) K (𝓞 L) L
+        (by rw [Units.val_one, map_one]; exact h.symm))
     exact Units.ext (by simp [← IdeleGroup.coe_toFiniteIdele, hx])
   -- `φ_b(x) = 1`, by the product formula and as norms are local norms, so the product of the
   -- real symbols `(a₀, b)_v` is `1`.

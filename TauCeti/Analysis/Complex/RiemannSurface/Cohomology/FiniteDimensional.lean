@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Cech
-import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.CechDolbeault
+import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.CechDolbeault.Isomorphism
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Holomorphic
 import TauCeti.Topology.Sheaves.Cech.Cocycle.Class
 
@@ -20,9 +20,9 @@ for the holomorphic structure sheaf (Forster, Theorem 14.9).
 
 The proof combines two inputs.
 
-* The Čech–Dolbeault comparison: Čech one-cocycles of `𝒪(V)` correspond to smooth `V`-valued
-  `(0,1)`-forms, coboundaries to `∂bar` of smooth sections, so `H¹(X, 𝒪(V))` is finite-dimensional
-  as soon as the cokernel of `∂bar` on smooth sections is
+* The Dolbeault isomorphism `TauCeti.dolbeaultEquiv`: `H¹(X, 𝒪(V))` is the space of smooth
+  `V`-valued `(0,1)`-forms modulo `∂bar` of smooth sections, so it is finite-dimensional as soon as
+  the cokernel of `∂bar` on smooth sections is
   (`TauCeti.finite_cechCohomology_one_of_finite_quotient_range_dbarSmoothL`).
 * The elliptic theory of the Cauchy–Riemann operator: on a closed surface the cokernel of `∂bar` on
   smooth sections is finite-dimensional (`TauCeti.finiteDimensional_quotient_range_dbarSmoothL`).

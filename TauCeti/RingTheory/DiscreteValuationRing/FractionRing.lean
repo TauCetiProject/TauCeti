@@ -26,17 +26,25 @@ membership in a submodule over the ring (`IsDiscreteValuationRing.smul_smul_mem_
 
 public section
 
+/-- A ring over a discrete valuation ring is a localization at the powers of a uniformizer exactly
+when it is a fraction field. Here uniformizers are expressed using Mathlib's equivalent
+`Irreducible` predicate. -/
+theorem Irreducible.isLocalizationAway_iff_isFractionRing {R K : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] [CommSemiring K] [Algebra R K] {ϖ : R} (hϖ : Irreducible ϖ) :
+    IsLocalization.Away ϖ K ↔ IsFractionRing R K :=
+  IsLocalization.iff_of_le_of_exists_dvd _ _
+    (powers_le_nonZeroDivisors_of_noZeroDivisors hϖ.ne_zero) fun _ hx ↦
+      have ⟨n, hn⟩ :=
+        IsDiscreteValuationRing.associated_pow_irreducible (nonZeroDivisors.ne_zero hx) hϖ
+      ⟨ϖ ^ n, pow_mem (Submonoid.mem_powers ϖ) n, hn.dvd⟩
+
 /-- The fraction field of a discrete valuation ring is the localization away from any
 uniformizer. Here uniformizers are expressed using Mathlib's equivalent `Irreducible` predicate.
 -/
 lemma Irreducible.isLocalizationAway_fractionRing {R K : Type*} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [CommSemiring K] [Algebra R K] [IsFractionRing R K]
     {ϖ : R} (hϖ : Irreducible ϖ) : IsLocalization.Away ϖ K :=
-  (IsLocalization.iff_of_le_of_exists_dvd _ _
-    (powers_le_nonZeroDivisors_of_noZeroDivisors hϖ.ne_zero) fun _ hx ↦
-      have ⟨n, hn⟩ :=
-        IsDiscreteValuationRing.associated_pow_irreducible (nonZeroDivisors.ne_zero hx) hϖ
-      ⟨ϖ ^ n, pow_mem (Submonoid.mem_powers ϖ) n, hn.dvd⟩).mpr inferInstance
+  hϖ.isLocalizationAway_iff_isFractionRing.mpr inferInstance
 
 /-- A discrete valuation ring has an irreducible element (uniformizer) whose image in its
 fraction ring is a unit. -/

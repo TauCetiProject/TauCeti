@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.Units.Basic
 public import Mathlib.Data.Fintype.EquivFin
-public import Mathlib.Data.Fintype.Pigeonhole
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+public import TauCeti.Dynamics.FirstExit
 public import TauCeti.KnotTheory.Foam.ClosedWeb.Labeled
 import Mathlib.Tactic.FinCases
 import TauCeti.GroupTheory.Perm.Basic
@@ -228,114 +228,65 @@ theorem edgeLabel_iterate_stepEdge {b : Bool} {e : W.Edge} (he : W.edgeLabel e �
     have ih := ih fun m hm ↦ h m (Nat.lt_succ_of_lt hm)
     rw [Function.iterate_succ_apply', edgeLabel_stepEdge (ih ▸ he) (h n n.lt_succ_self), ih]
 
-/-- Walking back along a chain that meets no retained vertex undoes the forward steps. -/
-theorem iterate_stepEdge_not_iterate_stepEdge {b : Bool} {e : W.Edge}
-    (he : W.edgeLabel e ≠ 0) {n : ℕ}
-    (h : ∀ m < n, ¬W.IsNonzeroVertex (W.incident ((W.stepEdge b)^[m] e, b))) {i : ℕ}
-    (hi : i ≤ n) :
-    (W.stepEdge (!b))^[i] ((W.stepEdge b)^[n] e) = (W.stepEdge b)^[n - i] e := by
-  induction i with
-  | zero => rfl
-  | succ i ih =>
-    rw [Function.iterate_succ_apply', ih (Nat.le_of_succ_le hi)]
-    obtain ⟨k, hk⟩ : ∃ k, n - i = k + 1 := ⟨n - i - 1, by omega⟩
-    have hkn : k < n := by omega
-    rw [hk, Function.iterate_succ_apply',
-      stepEdge_not_stepEdge
-        ((edgeLabel_iterate_stepEdge he fun m hm ↦ h m (by omega)).trans_ne he) (h k hkn)]
-    congr 1
-    omega
+/-- A step through a smoothed vertex in direction `b` leads from a nonzero edge whose end of
+direction `b` is not retained to a nonzero edge whose end of direction `!b` is not retained. -/
+theorem mapsTo_stepEdge (b : Bool) :
+    Set.MapsTo (W.stepEdge b)
+      ({e | W.edgeLabel e ≠ 0} \ {e | W.IsNonzeroVertex (W.incident (e, b))})
+      ({e | W.edgeLabel e ≠ 0} \ {e | W.IsNonzeroVertex (W.incident (e, !b))}) :=
+  fun _ ⟨he, hv⟩ ↦ ⟨(edgeLabel_stepEdge he hv).trans_ne he, by
+    simpa only [Set.mem_ofPred_eq, incident_stepEdge he hv] using hv⟩
 
-/-- After a step through a vertex that is not retained, the next edge starts, in the opposite
-direction, at the vertex just passed. -/
-theorem incident_iterate_succ_stepEdge {b : Bool} {e : W.Edge} (he : W.edgeLabel e ≠ 0) {k : ℕ}
-    (h : ∀ m ≤ k, ¬W.IsNonzeroVertex (W.incident ((W.stepEdge b)^[m] e, b))) :
-    W.incident ((W.stepEdge b)^[k + 1] e, !b) = W.incident ((W.stepEdge b)^[k] e, b) := by
-  rw [Function.iterate_succ_apply']
-  exact incident_stepEdge ((edgeLabel_iterate_stepEdge he fun m hm ↦ h m hm.le).trans_ne he)
-    (h k le_rfl)
+/-- Stepping in direction `!b` undoes a step through a smoothed vertex in direction `b`. -/
+theorem leftInvOn_stepEdge (b : Bool) :
+    Set.LeftInvOn (W.stepEdge (!b)) (W.stepEdge b)
+      ({e | W.edgeLabel e ≠ 0} \ {e | W.IsNonzeroVertex (W.incident (e, b))}) :=
+  fun _ ⟨he, hv⟩ ↦ stepEdge_not_stepEdge he hv
 
 /-- A chain starting at a retained vertex reaches a retained vertex again. -/
 theorem exists_isNonzeroVertex_iterate_stepEdge (b : Bool) {e : W.Edge}
     (he : W.IsNonzeroVertex (W.incident (e, b))) :
-    ∃ k, W.IsNonzeroVertex (W.incident ((W.stepEdge (!b))^[k] e, !b)) := by
-  by_contra h
-  push Not at h
-  have hl : W.edgeLabel e ≠ 0 := he.edgeLabel_ne_zero
-  obtain ⟨i, j, hij, heq⟩ :=
-    Finite.exists_ne_map_eq_of_infinite fun k : ℕ ↦ (W.stepEdge (!b))^[k] e
-  -- Walking back reduces a repetition of the chain to a return to its first edge, whose
-  -- `b`-end lies at a retained vertex, while every later edge enters a smoothed vertex.
-  have key : ∀ {i j : ℕ}, i < j →
-      (W.stepEdge (!b))^[i] e = (W.stepEdge (!b))^[j] e → False := by
-    intro i j hlt heq
-    have hback := congrArg ((W.stepEdge (!(!b)))^[i]) heq
-    rw [iterate_stepEdge_not_iterate_stepEdge hl (fun m _ ↦ h m) le_rfl,
-      iterate_stepEdge_not_iterate_stepEdge hl (fun m _ ↦ h m) hlt.le, Nat.sub_self,
-      Function.iterate_zero_apply] at hback
-    obtain ⟨k, hk⟩ : ∃ k, j - i = k + 1 := ⟨j - i - 1, by omega⟩
-    rw [hk] at hback
-    have hinc := incident_iterate_succ_stepEdge (k := k) hl fun m _ ↦ h m
-    rw [Bool.not_not, ← hback] at hinc
-    exact h k (hinc ▸ he)
-  rcases Nat.lt_or_gt_of_ne hij with hlt | hlt
-  · exact key hlt heq
-  · exact key hlt heq.symm
+    ∃ k, W.IsNonzeroVertex (W.incident ((W.stepEdge (!b))^[k] e, !b)) :=
+  (W.mapsTo_stepEdge (!b)).exists_iterate_mem (W.leftInvOn_stepEdge (!b)).injOn
+    (fun _ h ↦ h.edgeLabel_ne_zero) (Set.toFinite _) (by simpa using he)
 
-open scoped Classical in
 /-- The last edge of the chain that starts with `e` at its retained `b`-end and passes
 through smoothed vertices until it reaches a retained vertex at an end of direction `!b`. -/
 def chainEnd (b : Bool) (e : {e : W.Edge // W.IsNonzeroVertex (W.incident (e, b))}) :
     {e : W.Edge // W.IsNonzeroVertex (W.incident (e, !b))} :=
-  ⟨(W.stepEdge (!b))^[Nat.find (exists_isNonzeroVertex_iterate_stepEdge b e.property)] e.val,
-    Nat.find_spec (exists_isNonzeroVertex_iterate_stepEdge b e.property)⟩
+  ⟨(W.stepEdge (!b)).firstExit (fun e ↦ W.IsNonzeroVertex (W.incident (e, !b))) e.val,
+    (Function.apply_firstExit_iff (p := fun e ↦ W.IsNonzeroVertex (W.incident (e, !b)))).2
+      (exists_isNonzeroVertex_iterate_stepEdge b e.property)⟩
 
-open scoped Classical in
 theorem chainEnd_coe (b : Bool) (e : {e : W.Edge // W.IsNonzeroVertex (W.incident (e, b))}) :
     (W.chainEnd b e).val =
-      (W.stepEdge (!b))^[Nat.find (exists_isNonzeroVertex_iterate_stepEdge b e.property)] e.val :=
+      (W.stepEdge (!b)).firstExit (fun e ↦ W.IsNonzeroVertex (W.incident (e, !b))) e.val :=
   (rfl)
 
 /-- A chain whose first edge also ends at a retained vertex consists of that edge alone. -/
 theorem chainEnd_of_isNonzeroVertex {b : Bool}
     {e : {e : W.Edge // W.IsNonzeroVertex (W.incident (e, b))}}
     (h : W.IsNonzeroVertex (W.incident (e.val, !b))) : W.chainEnd b e = ⟨e.val, h⟩ := by
-  classical
   apply Subtype.ext
-  rw [chainEnd_coe, (Nat.find_eq_zero _).mpr h, Function.iterate_zero_apply]
+  simp [chainEnd_coe, h]
 
 /-- The two ends of a chain carry the same label. -/
 theorem edgeLabel_chainEnd (b : Bool)
     (e : {e : W.Edge // W.IsNonzeroVertex (W.incident (e, b))}) :
     W.edgeLabel (W.chainEnd b e).val = W.edgeLabel e.val := by
-  classical
-  rw [chainEnd_coe]
-  exact edgeLabel_iterate_stepEdge e.property.edgeLabel_ne_zero fun m hm ↦ Nat.find_min _ hm
+  obtain ⟨n, hn, -, h⟩ := Function.exists_firstExit_eq_iterate
+    (p := fun e ↦ W.IsNonzeroVertex (W.incident (e, !b)))
+    (exists_isNonzeroVertex_iterate_stepEdge b e.property)
+  rw [chainEnd_coe, hn]
+  exact edgeLabel_iterate_stepEdge e.property.edgeLabel_ne_zero h
 
 /-- Following a chain backwards from its last edge returns to its first edge. -/
 theorem chainEnd_chainEnd (b : Bool)
     (e : {e : W.Edge // W.IsNonzeroVertex (W.incident (e, b))}) :
     (W.chainEnd (!b) ⟨(W.chainEnd b e).val, (W.chainEnd b e).property⟩).val = e.val := by
-  classical
-  have hl : W.edgeLabel e.val ≠ 0 := e.property.edgeLabel_ne_zero
-  have hmin : ∀ m < Nat.find (exists_isNonzeroVertex_iterate_stepEdge b e.property),
-      ¬W.IsNonzeroVertex (W.incident ((W.stepEdge (!b))^[m] e.val, !b)) :=
-    fun m hm ↦ Nat.find_min _ hm
-  set k := Nat.find (exists_isNonzeroVertex_iterate_stepEdge b e.property) with hk
-  have hback : ∀ i ≤ k, (W.stepEdge (!(!b)))^[i] (W.chainEnd b e).val =
-      (W.stepEdge (!b))^[k - i] e.val := fun i hi ↦ by
-    rw [chainEnd_coe, ← hk]
-    exact iterate_stepEdge_not_iterate_stepEdge hl hmin hi
-  have hfind :
-      Nat.find (exists_isNonzeroVertex_iterate_stepEdge (!b) (W.chainEnd b e).property) = k := by
-    rw [Nat.find_eq_iff]
-    refine ⟨?_, fun m hm ↦ ?_⟩
-    · rw [hback k le_rfl, Nat.sub_self, Function.iterate_zero_apply, Bool.not_not]
-      exact e.property
-    · obtain ⟨j, hj⟩ : ∃ j, k - m = j + 1 := ⟨k - m - 1, by omega⟩
-      rw [hback m hm.le, hj, incident_iterate_succ_stepEdge hl fun m' hm' ↦ hmin m' (by omega)]
-      exact hmin j (by omega)
-  rw [chainEnd_coe, hfind, hback k le_rfl, Nat.sub_self, Function.iterate_zero_apply]
+  have h := (W.leftInvOn_stepEdge (!b)).firstExit (W.mapsTo_stepEdge (!b))
+    (fun _ h ↦ h.edgeLabel_ne_zero) (by simpa using e.property)
+  simpa only [chainEnd_coe, Set.mem_ofPred_eq, Bool.not_not] using h
 
 variable (W)
 
@@ -702,10 +653,10 @@ variable [AddMonoid Λ] [IsDedekindFiniteAddMonoid Λ] [Subsingleton (AddUnits �
 theorem chainEnd_edge (b : Bool) (e : {e : W.Edge // W.IsNonzeroVertex (W.incident (e, b))}) :
     (V.chainEnd b ⟨f.edge e.val, by simpa using e.property⟩).val =
       f.edge (W.chainEnd b e).val := by
-  classical
-  rw [chainEnd_coe, chainEnd_coe, iterate_stepEdge_edge]
-  congr 2
-  exact Nat.find_congr' (by simp [iterate_stepEdge_edge])
+  have h : Function.Semiconj f.edge (W.stepEdge (!b)) (V.stepEdge (!b)) :=
+    fun e ↦ (f.stepEdge_edge (!b) e).symm
+  simpa [chainEnd_coe] using
+    (h.firstExit (fun e ↦ V.IsNonzeroVertex (V.incident (e, !b))) e.val).symm
 
 theorem chainEquiv_symm_edge (e : {e : W.Edge // W.IsNonzeroVertex (W.target e)}) :
     (V.chainEquiv.symm ⟨f.edge e.val, by simpa using e.property⟩).val =
