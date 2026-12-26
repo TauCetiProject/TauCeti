@@ -135,6 +135,14 @@ theorem integralGL_mem_mixedLevel_iff {g : GL (Fin 2) (integralAdeles R K)} :
 
 variable (K n T)
 
+/-- Pulling the mixed level back along extension by identity at `v` gives the image
+of its integral factor in GL₂ over the completion. -/
+theorem comap_ofAdicCompletionGL_mixedLevel (v : HeightOneSpectrum R) :
+    (mixedLevel K n T).comap (ofAdicCompletionGL K v) =
+      (mixedLevelFactor K n T v).map
+        (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
+  rw [mixedLevel_eq_iInf, comap_ofAdicCompletionGL_iInf]
+
 /-- Projection of the mixed level onto a single place gives its full local factor. -/
 theorem map_proj_mixedLevel (v : HeightOneSpectrum R) :
     (mixedLevel K n T).map (GeneralLinearGroup.map (proj K v)) =
@@ -143,7 +151,7 @@ theorem map_proj_mixedLevel (v : HeightOneSpectrum R) :
   refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun g hg ↦
     mem_mixedLevel_iff_forall_map.mp hg v) fun g hg ↦ ?_
   refine Subgroup.mem_map.mpr ⟨ofAdicCompletionGL K v g, ?_, map_proj_ofAdicCompletionGL_self v g⟩
-  rwa [← Subgroup.mem_comap, mixedLevel_eq_iInf, comap_ofAdicCompletionGL_iInf]
+  rwa [← Subgroup.mem_comap, comap_ofAdicCompletionGL_mixedLevel]
 
 variable {n T} {m : HeightOneSpectrum R →₀ ℕ} {U : Set (HeightOneSpectrum R)}
 
@@ -193,7 +201,7 @@ theorem ofAdicCompletionGL_map_mem_mixedLevel_iff
     {g : GL (Fin 2) (v.adicCompletionIntegers K)} :
     ofAdicCompletionGL K v (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype g) ∈
       mixedLevel K n T ↔ g ∈ mixedLevelFactor K n T v := by
-  rw [← Subgroup.mem_comap, mixedLevel_eq_iInf, comap_ofAdicCompletionGL_iInf,
+  rw [← Subgroup.mem_comap, comap_ofAdicCompletionGL_mixedLevel,
     Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective Subtype.val_injective)]
 
 /-! ### Elementary matrices and scalar units -/

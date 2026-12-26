@@ -14,8 +14,8 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import Mathlib.Topology.Algebra.Group.Matrix
-import TauCeti.Topology.Algebra.Algebra.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Algebra.Basic
 
 /-!
 # Matrices over the finite adeles, place by place
