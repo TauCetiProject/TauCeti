@@ -29,7 +29,7 @@ evaluating at `1` gives `φ x = τ(x) φ(1)`, so `τ = φ(1)⁻¹ φ` is multipl
 ## Main declarations
 
 * `TauCeti.lmulUnitsRange`: the units of `E` acting by multiplication, in `GL_F(E)`.
-* `Subalgebra.units_range_lmul`: these are the units of the algebra of multiplications by `E`.
+* `TauCeti.units_range_lmul`: these are the units of the algebra of multiplications by `E`.
 * `TauCeti.mulGalois`: the automorphism `v ↦ c τ(v)`.
 * `TauCeti.mem_normalizer_lmulUnitsRange_iff`: the normalizer of `Eˣ` in `GL_F(E)` consists of
   the maps `v ↦ c τ(v)`.
@@ -61,7 +61,7 @@ theorem units_map_lmul_mem_lmulUnitsRange (x : Eˣ) :
 variable (F E) in
 /-- The units of the algebra of multiplications by the elements of a field `E` are the
 multiplications by the units of `E`. -/
-theorem _root_.Subalgebra.units_range_lmul :
+theorem units_range_lmul :
     (Algebra.lmul F E).range.toSubmonoid.units = lmulUnitsRange F E := by
   ext w
   rw [Submonoid.mem_units_iff, mem_lmulUnitsRange_iff]

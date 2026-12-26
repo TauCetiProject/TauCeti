@@ -48,11 +48,11 @@ namespace Subalgebra
 variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
 
 /-- **Conjugation preserving a finite-dimensional subalgebra is onto it.** If conjugation by a unit
-`x` maps a finite-dimensional subalgebra `C` into itself, then so does conjugation by `x⁻¹`: the
-conjugation is an injective `k`-linear endomorphism of `C`, hence onto. -/
+`x` maps a finite-dimensional subalgebra `C` into itself, then so does conjugation by `x⁻¹`. -/
 theorem inv_mul_mul_mem_of_forall_mul_mul_inv_mem {C : Subalgebra k A} [FiniteDimensional k C]
     {x : Aˣ} (h : ∀ c ∈ C, (x : A) * c * ↑x⁻¹ ∈ C) {c : A} (hc : c ∈ C) :
     ↑x⁻¹ * c * x ∈ C := by
+  -- conjugation by `x` is an injective `k`-linear endomorphism of `C`, hence onto
   let φ : C →ₗ[k] C :=
     { toFun c := ⟨x * c * ↑x⁻¹, h c c.property⟩
       map_add' a b := Subtype.ext (by simp [mul_add, add_mul])

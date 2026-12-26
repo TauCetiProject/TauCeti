@@ -8,9 +8,9 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.NonsplitCartan
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Normalizer
-import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.Algebra.Algebra.Subalgebra.Normalizer
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.RingTheory.Adjoin.Unit
 
 /-!
 # Representations with image in the normalizer of a nonsplit Cartan subgroup
@@ -119,12 +119,13 @@ theorem imageInNonsplitCartanNormalizer_iff_exists_orderOf [Finite k] (hV : finr
     obtain ⟨u, hu, hz⟩ := hC.exists_orderOf_eq_and_zpowers_eq
     exact ⟨u, hu, hz ▸ h⟩
   · rintro ⟨u, hu, h⟩
+    have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ hV
     have hC := Subalgebra.isNonsplitCartan_adjoin_singleton_of_orderOf_eq hV hu
-    have hpos : 0 < orderOf u := by
-      have := Nat.one_lt_pow two_ne_zero (Finite.one_lt_card (α := k))
-      omega
     refine ⟨_, hC, ?_⟩
-    rwa [← hC.zpowers_eq_units (Subalgebra.mem_units_adjoin_singleton (orderOf_pos_iff.mp hpos)) hu]
+    have hu' : u ∈ (Algebra.adjoin k {(u : Module.End k V)}).toSubmonoid.units :=
+      (Submonoid.mem_units_iff _ _).mpr
+        ⟨Algebra.self_mem_adjoin_singleton k _, Units.inv_mem_adjoin u (IsIntegral.of_finite k _)⟩
+    rwa [← hC.zpowers_eq_units hu' hu]
 
 /-- **A nonsplit Cartan normalizer is a group of maps `v ↦ c τ(v)`.** Over a finite field `k`
 and in dimension two, let `E` be a quadratic extension of `k`. The image of `ρ` lies in the
@@ -142,7 +143,7 @@ theorem imageInNonsplitCartanNormalizer_iff_exists_linearEquiv [Finite k] (hV : 
   · rintro ⟨C, hC, h⟩
     obtain ⟨e, he⟩ := hC.exists_linearEquiv E hV
     refine ⟨e, ?_⟩
-    rw [← Subalgebra.units_range_lmul k E, ← he, ← Subalgebra.map_units_congrLinearEquiv,
+    rw [← TauCeti.units_range_lmul k E, ← he, ← Subalgebra.map_units_congrLinearEquiv,
       ← Subgroup.map_equiv_normalizer_eq]
     exact Subgroup.map_mono h
   · rintro ⟨e, h⟩
@@ -158,7 +159,7 @@ theorem imageInNonsplitCartanNormalizer_iff_exists_linearEquiv [Finite k] (hV : 
       (f := (LinearMap.GeneralLinearGroup.congrLinearEquiv e).toMonoidHom)
       (LinearMap.GeneralLinearGroup.congrLinearEquiv e).injective,
       Subgroup.map_equiv_normalizer_eq, Subalgebra.map_units_congrLinearEquiv, hCe,
-      Subalgebra.units_range_lmul]
+      TauCeti.units_range_lmul]
     exact h
 
 /-- **A nonsplit Cartan normalizer in a basis.** Over a finite field `k` and in dimension two, let
@@ -198,7 +199,7 @@ theorem imageInNonsplitCartanNormalizer_normalizerLmulUnitsRange (E : Type*) [Fi
           Set (LinearMap.GeneralLinearGroup k E))).subtype) := by
   refine imageInNonsplitCartanNormalizer_iff_range_le_normalizer_units.mpr
     ⟨_, Subalgebra.isNonsplitCartan_range_lmul k E, ?_⟩
-  rw [Subalgebra.units_range_lmul]
+  rw [TauCeti.units_range_lmul]
   rintro _ ⟨g, rfl⟩
   convert g.property using 1
   exact Units.ext (asGroupHom_apply _ g)
