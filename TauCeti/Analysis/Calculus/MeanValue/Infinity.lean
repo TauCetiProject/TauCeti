@@ -42,8 +42,8 @@ from its derivative up to a constant.
 * `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_ray`: the increment of `f` along a ray.
 * `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_radial`: for `Df = O(‖x‖ ^ (-τ - 1))`, the
   increment `‖f z - f ((r / ‖z‖) z)‖ ≤ C / τ r ^ (-τ)` from the sphere of radius `r` out to `z`.
-* `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_chord`: the increment of `f` along a nonacute
-  chord of the sphere of radius `r`, in an inner product space.
+* `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_chord`: the increment of `f` along a chord of
+  the sphere of radius `r` whose endpoints make a nonobtuse angle, in an inner product space.
 * `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow`: the quantitative form of the first statement,
   `‖f x - f y‖ ≤ C (2 / τ + 2 ^ (3 + τ)) r ^ (-τ)` for `‖x‖, ‖y‖ ≥ r`.
 * `TauCeti.exists_isBigO_sub_rpow_of_isBigO_fderiv`: `f` converges at infinity at rate
@@ -155,9 +155,9 @@ section InnerProductSpace
 
 variable [InnerProductSpace ℝ E]
 
-/-- The increment of `f` along a nonacute chord of the sphere of radius `r`: if
-`‖Df(z)‖ ≤ C ‖z‖ ^ β` for `‖z‖ > R` with `β ≤ 0`, and `2 R < r`, then
-`‖f w - f a‖ ≤ 2 r C (r / 2) ^ β`. -/
+/-- The increment of `f` along the chord between two points `a`, `w` of the sphere of radius `r`
+making a nonobtuse angle (`0 ≤ ⟪a, w⟫`): if `‖Df(z)‖ ≤ C ‖z‖ ^ β` for `‖z‖ > R` with `β ≤ 0`,
+and `2 R < r`, then `‖f w - f a‖ ≤ 2 r C (r / 2) ^ β`. -/
 theorem norm_image_sub_le_of_norm_fderiv_le_rpow_chord {f : E → F} {C R β : ℝ}
     (hβ : β ≤ 0) (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
     (hC : ∀ z : E, R < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ β) {a w : E} {r : ℝ} (hRr : 2 * R < r)
@@ -196,7 +196,7 @@ theorem norm_image_sub_le_of_norm_fderiv_le_rpow (hE : 1 < Module.rank ℝ E) {f
     rw [norm_smul, Real.norm_of_nonneg (div_nonneg hr.le (norm_nonneg _)),
       div_mul_cancel₀ _ (hr.trans_le hz).ne']
   -- Move `x` and `y` radially onto the sphere of radius `r`, and join them there through a point
-  -- `w` making nonacute angles with both.
+  -- `w` making nonobtuse angles with both.
   set x' := (r / ‖x‖) • x
   set y' := (r / ‖y‖) • y
   obtain ⟨w, hw, hxw, hyw, -⟩ := exists_norm_eq_inner_nonneg hE x' y' hr.le
