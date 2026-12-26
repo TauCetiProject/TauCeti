@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.DualNumber.Convolution
 import TauCeti.Algebra.TensorProduct.MapLinear
@@ -252,7 +251,8 @@ theorem cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_iff
       (toConv π.toAlgHom),
     Derivation.tangentScalarExtensionEquiv_tmul, one_smul,
     Derivation.tangentScalarExtensionEquiv_tmul, ← MonoidAlgebra.one_def, one_smul,
-    HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span _ (centralizerHopfIdeal_toIdeal π)]
+    HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span _
+      (centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient π)]
   simp only [Set.forall_mem_range, Prod.forall]
   set d := Derivation.cotangentLinearEquiv (B := R) x
   set A := CommAlgCat.of R (MonoidAlgebra R X)
