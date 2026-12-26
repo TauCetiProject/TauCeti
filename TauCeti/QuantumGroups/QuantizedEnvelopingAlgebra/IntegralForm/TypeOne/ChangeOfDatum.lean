@@ -210,7 +210,9 @@ theorem changeOfDatumEquiv_map {M N : TypeOneModuleCat D' k} (f : M ⟶ N)
 theorem restrictScalarsEquiv_changeOfDatumCompιIso_hom_app (M : TypeOneModuleCat D' k)
     (m : ((changeOfDatum k φ).obj M).obj) :
     restrictScalarsEquiv (specializedFormMap k φ) M.obj
-        (((changeOfDatumCompιIso k φ).hom.app M).hom.hom m) =
+        (ModuleCat.Hom.hom (A := ((changeOfDatum k φ).obj M).obj.obj)
+          (B := ((restrictScalars (specializedFormMap k φ)).obj M.obj).obj)
+          ((changeOfDatumCompιIso k φ).hom.app M).hom m) =
       changeOfDatumEquiv k φ M m := (rfl)
 
 /-- The weight grading of the restriction of `M` is the grading of `M`, with a vector of weight `μ`
