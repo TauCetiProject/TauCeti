@@ -38,6 +38,8 @@ The converse, that integral radicial maps bijective on spectra are `p`-radical, 
   with a `p`-radical map `i : K →+* L` is a bijection `(L →+* M) → (K →+* M)`.
 * `IsPRadical.liftEquiv`: the inverse of this bijection, the extension along `i`, as an
   equivalence `(K →+* M) ≃ (L →+* M)`.
+* `IsPRadical.bijective_of_perfectRing`: a `p`-radical map from a perfect ring in which `p = 0` to a
+  reduced ring is bijective.
 
 ## References
 
@@ -162,5 +164,20 @@ theorem liftEquiv_comp [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] (j : 
 theorem liftEquiv_comp_self [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing M p] (f : L →+* M) :
     liftEquiv i p hK (f.comp i) = f := by
   simpa only [liftEquiv_symm_apply] using (liftEquiv i p hK).apply_symm_apply f
+
+/-- A `p`-radical map from a perfect ring in which `p = 0` to a reduced ring is bijective: a perfect
+ring has no proper `p`-radical extension which is reduced. -/
+theorem bijective_of_perfectRing [Fact p.Prime] (hK : (p : K) = 0) [PerfectRing K p] [IsReduced L] :
+    Function.Bijective i := by
+  -- `i` has a retraction `j`, and `i.comp j = id` because `L` is reduced.
+  obtain ⟨j, hj⟩ := (bijective_comp (M := K) i p hK).2 (RingHom.id K)
+  refine ⟨Function.LeftInverse.injective (RingHom.congr_fun hj), ?_⟩
+  rcases subsingleton_or_nontrivial L with _ | _
+  · exact Function.surjective_to_subsingleton _
+  have : CharP L p :=
+    (CharP.charP_iff_prime_eq_zero Fact.out).2 (by rw [← map_natCast i, hK, map_zero])
+  have h : i.comp j = RingHom.id L := injective_comp L i p <| by
+    simp only [RingHom.comp_assoc, hj, RingHom.comp_id, RingHom.id_comp]
+  exact Function.RightInverse.surjective (RingHom.congr_fun h)
 
 end IsPRadical

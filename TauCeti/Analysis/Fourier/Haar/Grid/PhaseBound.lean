@@ -72,10 +72,9 @@ theorem eLpNorm_steinhausMoment_haarShiftGeneration_haarStep_le
   refine congrArg ENNReal.ofReal (congrArg (steinhausMoment p) (funext fun i ↦ ?_))
   have hk : ∀ u : ℝ, haarStep u =
       ∑ j ∈ Finset.range (2 ^ 0), (1 : ℝ) * haarStep (2 ^ (0 : ℕ) * u - j) := by simp
-  rw [← haarShiftGeneration_add_zsmul_div_two_pow b]
-  refine (haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff
-    (f := f) (d := 0) (c := fun _ ↦ 1) hk hL (ℓ i) ht (hg.integrable hq)).trans
-      (Finset.sum_congr rfl fun j hj ↦ ?_)
+  rw [haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff_on_cell
+    (d := 0) (c := fun _ ↦ 1) hk hL a b (ℓ i) ht (hg.integrable hq)]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
   rw [haarBlockGenerator_zero_depth, one_mul,
     Nat.sub_add_cancel (Nat.one_le_two_pow.trans (Finset.mem_Ico.mp hj).1), Function.comp_def]
 
