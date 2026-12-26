@@ -45,7 +45,8 @@ The symbol `b` of the formal adjoint has the same asymptotic expansion as `TauCe
 
 with remainders whose estimates are uniform in the position
 (`TauCeti.Symbol.IsUniform.isUniformAsymptoticSum_adjointTerm_of_forall_integral_inner_eq`). In
-particular `b` is the pointwise adjoint `a†` up to a uniform symbol of order `m - 1`.
+particular `b` is the pointwise adjoint `a†` up to a uniform symbol of order `m - 1`. The symbol `b`
+is studied as a function of `a` in `TauCeti.Analysis.Pseudodifferential.Adjoint.Uniform.Symbol`.
 
 ## The construction
 
@@ -101,6 +102,8 @@ so the series `∑ⱼ rⱼ` converges to a uniform symbol of order `m - N`.
   asymptotic expansion of the adjoint**. This symbol satisfies `b ∼ ∑ₖ adjointTerm a k` with
   remainders `b - ∑_{k < N} adjointTerm a k` of order `m - N` whose estimates are uniform in the
   position.
+* `TauCeti.Symbol.exists_forall_norm_mixedDeriv_sub_sum_adjointTerm_le`: the remainder estimates
+  hold with common constants for a family of symbols whose estimates have common constants.
 * `TauCeti.Symbol.IsUniform.exists_isUniform_eq_map_adjointRealCLM_add_of_forall_integral_inner_eq`:
   `b = a† + r` with `r` a uniform symbol of order `m - 1`.
 
@@ -548,6 +551,32 @@ private theorem hasSum_coefficient_adjointTerm_latticePiece (a : Symbol n V W m)
   exact (hasSum_sum fun w _ ↦ (hasSum_mixedDeriv_latticePiece a (List.ofFn w)
     (List.ofFn w) x ξ).mapL adjointRealCLM).const_smul _
 
+/-- The uniform symbol `b` whose quantization is the formal adjoint of `Op(a)`, minus the first `N`
+terms of its expansion, is the sum of the remainders of the lattice pieces of `a`. -/
+private theorem IsUniform.hasSum_coefficient_adjointRemainder_latticePiece {a : Symbol n V W m}
+    (ha : a.IsUniform) {b : Symbol n W V m} (hb : b.IsUniform)
+    (h : ∀ (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)), HasCompactSupport u →
+      HasCompactSupport v →
+        ∫ x, inner ℂ (quantizeUniformCLM a ha u x) (v x) =
+          ∫ x, inner ℂ (u x) (quantizeUniformCLM b hb v x)) (N : ℕ)
+    (q : CoordinateSpace n × CoordinateSpace n) :
+    HasSum (fun j ↦ (adjointRemainder (a.latticePiece j)
+      ((isBallFamily_latticePiece ha).hasCompactSpatialSupport j) N).coefficient q)
+      ((b.coefficient - ∑ k ∈ Finset.range N, (a.adjointTerm k).coefficient) q) := by
+  have hfam := isBallFamily_latticePiece ha
+  obtain ⟨b', hb', hbsum, hbq⟩ := (ha.map adjointRealCLM).exists_hasSum_ofRight_latticePiece
+  -- By uniqueness of symbols, `b` is the sum `b'` of the adjoint symbols of the lattice pieces.
+  obtain rfl : b = b' := quantizeSchwartzValue_injective <| funext fun u ↦ funext fun x ↦ by
+    simpa only [quantizeUniformCLM_apply] using congrArg (fun T ↦ T u x)
+      ((eq_quantizeRightUniformCLM_of_forall_integral_inner_eq ha h).trans hbq)
+  have hpiece (j : Fin n → ℤ) : adjoint _ (hfam.hasCompactSpatialSupport j) = ofRight _
+      ((isBallFamily_latticePiece (ha.map adjointRealCLM)).hasCompactSpatialSupport j) := by
+    rw [adjoint_eq_ofRight]
+    congr 1
+    exact map_latticePiece _ a j
+  simp only [coefficient_adjointRemainder, hpiece, Pi.sub_apply, Finset.sum_apply]
+  exact (hbsum q).sub (hasSum_sum fun k _ ↦ hasSum_coefficient_adjointTerm_latticePiece a k q)
+
 /-- **The asymptotic expansion of the adjoint of a uniform symbol.** Let `a` be a symbol of order
 `m` whose estimates hold uniformly in the position, with values in operators between complex Hilbert
 spaces, and let `b` be the uniform symbol of order `m` whose quantization is the formal adjoint of
@@ -566,16 +595,6 @@ theorem IsUniform.isUniformAsymptoticSum_adjointTerm_of_forall_integral_inner_eq
     IsUniformAsymptoticSum (m := fun k : ℕ ↦ m - k) (Symbol.inclusion (by simp) b)
       a.adjointTerm := by
   have hfam := isBallFamily_latticePiece ha
-  obtain ⟨b', hb', hbsum, hbq⟩ := (ha.map adjointRealCLM).exists_hasSum_ofRight_latticePiece
-  -- By uniqueness of symbols, `b` is the sum `b'` of the adjoint symbols of the lattice pieces.
-  obtain rfl : b = b' := quantizeSchwartzValue_injective <| funext fun u ↦ funext fun x ↦ by
-    simpa only [quantizeUniformCLM_apply] using congrArg (fun T ↦ T u x)
-      ((eq_quantizeRightUniformCLM_of_forall_integral_inner_eq ha h).trans hbq)
-  have hpiece (j : Fin n → ℤ) : adjoint _ (hfam.hasCompactSpatialSupport j) = ofRight _
-      ((isBallFamily_latticePiece (ha.map adjointRealCLM)).hasCompactSpatialSupport j) := by
-    rw [adjoint_eq_ofRight]
-    congr 1
-    exact map_latticePiece _ a j
   refine isUniformAsymptoticSum_iff.2 fun N ↦ ?_
   -- The remainders of the pieces decay away from their lattice points, so their series converges
   -- to a uniform symbol of order `m - N`.
@@ -586,11 +605,37 @@ theorem IsUniform.isUniformAsymptoticSum_adjointTerm_of_forall_integral_inner_eq
     tsum_one_add_norm_sub_latticePoint_sq_pow_inv_le
     (hfam.exists_norm_mixedDeriv_adjointRemainder_le N)
   refine ⟨r, hr, funext fun q ↦ ?_⟩
-  have hq := hrsum q
-  simp only [coefficient_adjointRemainder, hpiece, Pi.sub_apply, Finset.sum_apply] at hq
-  simp only [coefficient_inclusion, Pi.sub_apply, Finset.sum_apply]
-  exact ((hbsum q).sub (hasSum_sum fun k _ ↦
-    hasSum_coefficient_adjointTerm_latticePiece a k q)).unique hq
+  simpa using (ha.hasSum_coefficient_adjointRemainder_latticePiece hb h N q).unique (hrsum q)
+
+/-- **The remainders of the adjoint expansion on bounded families.** Let `aᵢ` be symbols of order
+`m` whose estimates hold with constants independent of the position and of `i`, and let `bᵢ` be the
+uniform symbols of order `m` whose quantizations are the formal adjoints of the `Op(aᵢ)`, tested on
+compactly supported Schwartz functions. Then, for every `N`, the estimates of order `m - N` of the
+remainders `bᵢ - ∑_{k < N} adjointTerm aᵢ k` hold with constants independent of the position and
+of `i`. -/
+theorem exists_forall_norm_mixedDeriv_sub_sum_adjointTerm_le {ι : Type*} {a : ι → Symbol n V W m}
+    (ha : ∀ i, (a i).IsUniform)
+    (hbd : ∀ α β : List (Fin n), ∃ C, ∀ i x ξ,
+      ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
+    {b : ι → Symbol n W V m} (hb : ∀ i, (b i).IsUniform)
+    (h : ∀ i (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)), HasCompactSupport u →
+      HasCompactSupport v →
+        ∫ x, inner ℂ (quantizeUniformCLM (a i) (ha i) u x) (v x) =
+          ∫ x, inner ℂ (u x) (quantizeUniformCLM (b i) (hb i) v x)) (N : ℕ) (α β : List (Fin n)) :
+    ∃ C, ∀ i x ξ, ‖mixedDeriv α β
+      ((b i).coefficient - ∑ k ∈ Finset.range N, ((a i).adjointTerm k).coefficient) x ξ‖ ≤
+        C * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
+  have hfam := isBallFamily_latticePiece_of_forall_exists_le hbd
+  have hle := hfam.exists_norm_mixedDeriv_adjointRemainder_le N
+  obtain ⟨C, hC0, hC⟩ := hle α β
+  exact ⟨_, fun i ↦ norm_mixedDeriv_le_of_hasSum_coefficient
+    (fun j ↦ adjointRemainder _ (hfam.hasCompactSpatialSupport (i, j)) N)
+    (fun j x ↦ ((1 + ‖x - latticePoint j‖ ^ 2) ^ n)⁻¹) (fun _ _ ↦ by positivity)
+    exists_summable_forall_one_add_norm_sub_latticePoint_sq_pow_inv_le
+    tsum_one_add_norm_sub_latticePoint_sq_pow_inv_le
+    (fun α β ↦ (hle α β).imp fun _ hD ↦ ⟨hD.1, fun j ↦ hD.2 (i, j)⟩)
+    ((ha i).hasSum_coefficient_adjointRemainder_latticePiece (hb i) (h i) N) hC0
+    fun j ↦ hC (i, j)⟩
 
 /-- **Adjoints of uniform symbols.** For a symbol `a` of order `m` whose estimates hold uniformly
 in the position, with values in operators between complex Hilbert spaces, the formal adjoint of
