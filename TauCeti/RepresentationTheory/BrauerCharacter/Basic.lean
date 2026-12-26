@@ -127,6 +127,15 @@ theorem rootsOfUnityLift_coe (ζ : rootsOfUnity m k) :
   ext
   rw [rootsOfUnity.coe_mkOfPowEq]
 
+/-- Lifting the image of an `m`-th root of unity recovers that root when the inverse
+equivalence agrees with the monoid homomorphism on roots of unity. -/
+theorem rootsOfUnityLift_map_of_pow_eq_one (f : L →* k)
+    (hf : ∀ ζ : rootsOfUnity m L, ((τ.symm ζ : kˣ) : k) = f ((ζ : Lˣ) : L))
+    {x : L} (hx : x ^ m = 1) : rootsOfUnityLift τ (f x) = x := by
+  let ζ := rootsOfUnity.mkOfPowEq x hx
+  simpa only [hf, MulEquiv.apply_symm_apply, ζ, rootsOfUnity.coe_mkOfPowEq] using
+    rootsOfUnityLift_coe τ (τ.symm ζ)
+
 /-- The lift of `1` is `1`. -/
 @[simp]
 theorem rootsOfUnityLift_one : rootsOfUnityLift τ (1 : k) = 1 := by

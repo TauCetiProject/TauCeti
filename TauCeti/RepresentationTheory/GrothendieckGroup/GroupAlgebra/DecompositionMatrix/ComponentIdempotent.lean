@@ -6,35 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-public import Mathlib.RingTheory.Henselian
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Idempotent
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Osima
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 import TauCeti.Algebra.MonoidAlgebra.Basic
-import TauCeti.RepresentationTheory.AsModule.Indecomposable
 import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.AsModule.Projective.Character
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Split
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Block
-import TauCeti.RepresentationTheory.GroupAlgebra.Split
 import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
 import TauCeti.RingTheory.Idempotents.Combination
-import TauCeti.RingTheory.RootsOfUnity.Henselian
+import TauCeti.RingTheory.RootsOfUnity.LocalRing
 
 /-!
-# Integral idempotents from the Brauer graph
+# Blocks and integral idempotents of the Brauer graph
 
-In a splitting modular system, the sum of the ordinary character idempotents over any union
-of connected components of the Brauer graph is already in the group algebra over the valuation
-ring. At a `p`-regular element, Osima's formula expresses the coefficient using the degrees of
-projective characters divided by the group order. The degree of a projective character is divisible
-by the full `p`-part of the group order, so each ratio belongs to the valuation ring.
-At a `p`-singular element, the projective characters vanish.
+In a splitting modular system, the ordinary characters of a block form exactly one connected
+component of the Brauer graph. Work over a discrete valuation ring `O` containing the prime-to-`p`
+roots of unity of orders dividing the exponent of `G`. The field `K` of characteristic zero and the
+residue field of characteristic `p` split `G`, with projective covers lifted to `O[G]`.
 
-Edges of the Brauer graph preserve block membership by the block diagonal form of the
-decomposition matrix. Conversely, the integral idempotent for a component containing a character
-of a block absorbs that block's idempotent by primitivity. All the block's characters therefore
-lie in that component.
+Osima's formula gives integral coefficients for the sum of ordinary character idempotents over
+a union of components. The idempotent of a component absorbs any block idempotent with which
+it shares a character, by primitivity.
+
+## Main results
+
+* `TauCeti.coeff_sum_classFunctionIdempotent_mem_range`: the coefficients of the sum lie in `O`.
+* `TauCeti.existsUnique_isIdempotentElem_mapRingHom_eq_sum_classFunctionIdempotent`: the sum
+  descends to a unique central idempotent.
+* `TauCeti.brauerLinkageGraph_reachable_iff_mem_blockCharacters`: reachability from a character
+  of a block is equivalent to membership in that block.
 
 ## References
 
@@ -51,8 +53,37 @@ namespace TauCeti
 
 universe u v
 
+section Reachable
+
+variable {O : Type*} [CommRing O] [IsLocalRing O] [IsDomain O] {K : Type*} [Field K] [CharZero K]
+  [Algebra O K] [FaithfulSMul O K] {G : Type*} [Group G] [Finite G] {κ ι : Type*} {L : κ → Type*}
+  [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)] [∀ c, Module.Finite O (L c)]
+  [∀ c, Module.Free O (L c)] {ρ : ∀ c, Representation O G (L c)}
+  [∀ c, (Representation.baseChange K (ρ c)).IsIrreducible]
+  {S : ι → Type*} [∀ i, AddCommGroup (S i)] [∀ i, Module (ResidueField O)[G] (S i)]
+
+/-- Reachable ordinary characters belong to the same blocks: each edge has a common
+indecomposable residue-field module with nonzero decomposition numbers at both endpoints. -/
+theorem character_mem_blockCharacters_iff_of_brauerLinkageGraph_reachable
+    (hS : ∀ i, IsIndecomposableModule (ResidueField O)[G] (S i))
+    {b : Subalgebra.center O O[G]} (hb : IsBlockIdempotent b) {c d : κ}
+    (h : (brauerLinkageGraph ρ S).Reachable c d) :
+    (Representation.baseChange K (ρ c)).character ∈ blockCharacters K (b : O[G]) ↔
+      (Representation.baseChange K (ρ d)).character ∈ blockCharacters K (b : O[G]) := by
+  rw [SimpleGraph.reachable_iff_reflTransGen] at h
+  induction h with
+  | refl => rfl
+  | @tail j k _ hjk hj =>
+    obtain ⟨_, i, hi, hi'⟩ := brauerLinkageGraph_adj.mp hjk
+    exact hj.trans ((character_mem_blockCharacters_iff_block_eq_of_decompositionMatrix_ne_zero
+      hi (hS i) hb).trans
+        (character_mem_blockCharacters_iff_block_eq_of_decompositionMatrix_ne_zero
+          hi' (hS i) hb).symm)
+
+end Reachable
+
 variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-  [HenselianLocalRing O] (K : Type u) [Field K] [Algebra O K] [CharZero K]
+  (K : Type u) [Field K] [Algebra O K]
   {G : Type u} [Group G] [Fintype G]
   {κ : Type v} [Fintype κ] {L : κ → Type u} [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)]
   [∀ c, Module.Finite O (L c)] [∀ c, Module.Free O (L c)] (ρ : ∀ c, Representation O G (L c))
@@ -88,7 +119,7 @@ include hρ hcompK hendK hσ hcomp hend hq hA
 
 /-- For a union of connected components of the Brauer graph, the sum of the ordinary character
 idempotents has coefficients in the valuation ring (Martínez, Proposition 2.5). -/
-theorem coeff_sum_classFunctionIdempotent_mem_range
+theorem coeff_sum_classFunctionIdempotent_mem_range [NeZero (Nat.card G : K)]
     (p : ℕ) [Fact p.Prime] [CharP (ResidueField O) p]
     [HasEnoughRootsOfUnity O (ordCompl[p] (Monoid.exponent G))] (g : G) :
     (∑ c with c ∈ A, Representation.classFunctionIdempotent
@@ -104,7 +135,6 @@ theorem coeff_sum_classFunctionIdempotent_mem_range
     (Fact.out : p.Prime).coprime_iff_not_dvd.mpr
       (Nat.not_dvd_ordCompl Fact.out Monoid.exponent_ne_zero_of_finite) |>.symm.isUnit_natCast hp
   have : NeZero m := ⟨fun h ↦ hm.ne_zero (by simp [h])⟩
-  have : NeZero (Nat.card G : K) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
   have hcoeff :
       (∑ c with c ∈ A, Representation.classFunctionIdempotent
         (ClassFunction.ofCharacter (Representation.baseChange K (ρ c)))).coeff g =
@@ -115,12 +145,12 @@ theorem coeff_sum_classFunctionIdempotent_mem_range
       map_one, LinearMap.trace_one, map_sum, map_mul, ← Finset.mul_sum, mul_assoc]
   rw [hcoeff]
   by_cases hg : p.Coprime (orderOf g⁻¹)
-  · let τ := (rootsOfUnityEquivResidueField hm).symm
+  · let e := MulEquiv.ofBijective (rootsOfUnityResidue m)
+        (rootsOfUnityResidue_bijective_of_hasEnoughRootsOfUnity hm)
+    let τ := e.symm
     have hτ (y : O) (hy : y ^ m = 1) :
-        rootsOfUnityLift τ (residue O y) = RingHom.id O y := by
-      rw [rootsOfUnityLift_of_pow_eq_one τ (by rw [← map_pow, hy, map_one]),
-        rootsOfUnityEquivResidueField_symm_mkOfPowEq hm hy, rootsOfUnity.coe_mkOfPowEq]
-      rfl
+        rootsOfUnityLift τ (residue O y) = RingHom.id O y :=
+      rootsOfUnityLift_map_of_pow_eq_one τ (residue O).toMonoidHom (coe_rootsOfUnityResidue m) hy
     have hgm : orderOf g⁻¹ ∣ m :=
       Nat.dvd_ordCompl_of_dvd_not_dvd (Monoid.order_dvd_exponent _)
         ((Fact.out : p.Prime).coprime_iff_not_dvd.mp hg)
@@ -131,14 +161,19 @@ theorem coeff_sum_classFunctionIdempotent_mem_range
     simp_rw [mul_comm ((LinearMap.trace O _ _) : O)] at hosima
     rw [hosima, map_sum, Finset.mul_sum]
     refine Submodule.sum_mem (LinearMap.range (Algebra.linearMap O K)) fun i _ ↦ ?_
-    obtain ⟨a, ha⟩ := Representation.finrank_div_natCard_mem_range (ξ i) K hp
+    obtain ⟨a, ha⟩ := (ξ i).natCard_dvd_finrank hp
+    have ha' : algebraMap O K a = (finrank O (X i) : K) / (Nat.card G : K) := by
+      apply (eq_div_iff (NeZero.ne _)).2
+      simpa only [map_mul, map_natCast, mul_comm] using congrArg (algebraMap O K) ha.symm
     refine ⟨a * (σ i).brauerCharacter p τ g⁻¹, ?_⟩
-    rw [Algebra.linearMap_apply, map_mul, ha, map_mul, map_natCast, div_eq_mul_inv]
+    rw [Algebra.linearMap_apply, map_mul, ha', map_mul, map_natCast, div_eq_mul_inv]
     ring
   · rw [sum_finrank_mul_trace_eq_sum_finrank_mul_trace K ρ hρ hcompK hendK
       σ hσ hcomp hend ξ hq hA]
     have hd : p ∣ orderOf g⁻¹ := by simpa [(Fact.out : p.Prime).coprime_iff_not_dvd] using hg
     simp [fun i ↦ Representation.trace_eq_zero_of_dvd_orderOf (ξ i) hp hd]
+
+variable [CharZero K]
 
 /-- The sum of the ordinary character idempotents over any union of connected components of the
 Brauer graph is the image of a unique central idempotent over the valuation ring. Its
@@ -167,12 +202,12 @@ theorem existsUnique_isIdempotentElem_mapRingHom_eq_sum_classFunctionIdempotent
     simpa only [f, Representation.classFunctionIdempotent_ofCharacter] using
       Representation.orthogonalIdempotents_primitiveCentralIdempotent_of_isAbsolutelyIrreducible
         (fun c ↦ Representation.baseChange K (ρ c)) habs hρ
-  have he : e ∈ Set.range (MonoidAlgebra.map (M := G) (algebraMap O K).toAddMonoidHom) := by
-    rw [MonoidAlgebra.range_map]
+  have he : e ∈ (mapRingHom G (algebraMap O K)).rangeS := by
+    rw [MonoidAlgebra.mem_rangeS_mapRingHom_iff]
     intro g
-    exact coeff_sum_classFunctionIdempotent_mem_range K ρ hρ hcompK hendK
-      σ hσ hcomp hend ξ hq hA p g
-  obtain ⟨z, (hz : mapRingHom G (algebraMap O K) z = e)⟩ := he
+    exact RingHom.mem_rangeS'.mpr (coeff_sum_classFunctionIdempotent_mem_range K ρ hρ hcompK
+      hendK σ hσ hcomp hend ξ hq hA p g)
+  obtain ⟨z, hz⟩ := RingHom.mem_rangeS.mp he
   have hmap := mapRingHom_injective (M := G) (FaithfulSMul.algebraMap_injective O K)
   have hecenter : e ∈ Subalgebra.center K K[G] :=
     Subalgebra.sum_mem _ fun c _ ↦ Representation.classFunctionIdempotent_mem_center (f c)
@@ -218,25 +253,8 @@ theorem brauerLinkageGraph_reachable_iff_mem_blockCharacters [Finite G] [Finite 
   let _ := Fintype.ofFinite κ
   let Γ := brauerLinkageGraph ρ (fun i ↦ (σ i).asModule)
   refine ⟨fun h ↦ ?_, fun hd ↦ ?_⟩
-  · rw [SimpleGraph.reachable_iff_reflTransGen] at h
-    have hK (j : κ) := Representation.IsIrreducible.isIndecomposableModule_asModule
-      (ρ := Representation.baseChange K (ρ j)) inferInstance
-    have hL (j : κ) := Representation.isIndecomposableModule_asModule_of_baseChange (hK j)
-    have hS (i : ι) : IsIndecomposableModule (ResidueField O)[G] (σ i).asModule :=
-      IsSimpleModule.isIndecomposableModule
-    induction h with
-    | refl => exact hc
-    | @tail j k _ hjk hj =>
-      obtain ⟨_, i, hi, hi'⟩ := brauerLinkageGraph_adj.mp hjk
-      have hblock {j : κ} (hj : decompositionMatrix ρ (fun i ↦ (σ i).asModule) j i ≠ 0) :
-          (hL j).block O = (hS i).block O :=
-        not_imp_comm.mp (decompositionMatrix_apply_eq_zero_of_block_ne ρ
-          (fun i ↦ (σ i).asModule) (hL j) (hS i)) hj
-      rw [(hK j).character_mem_blockCharacters_iff (b := ⟨b, hb⟩),
-        (hL j).block_baseChange (hK j)] at hj
-      rw [(hK k).character_mem_blockCharacters_iff (b := ⟨b, hb⟩),
-        (hL k).block_baseChange (hK k), hblock hi', ← hblock hi]
-      exact hj
+  · exact (character_mem_blockCharacters_iff_of_brauerLinkageGraph_reachable
+      (fun _ ↦ IsSimpleModule.isIndecomposableModule) hb h).mp hc
   · let C := Γ.connectedComponentMk c
     have hclosed ⦃j k : κ⦄ (hjk : Γ.Adj j k) (hj : j ∈ C.supp) : k ∈ C.supp :=
       (C.mem_supp_congr_adj hjk).mp hj
