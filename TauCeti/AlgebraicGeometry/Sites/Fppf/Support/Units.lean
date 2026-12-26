@@ -1,0 +1,90 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support
+
+/-!
+# Units on the complement and degree-one cohomology with supports
+
+Let `T` be an `S`-scheme and `Z` a closed subset of `T`. The long exact sequence of the pair
+`(T, T ∖ Z)` with coefficients in `𝔾_m` starts with
+
+`Γ(T, 𝒪_T)ˣ ⟶ Γ(T ∖ Z, 𝒪_T)ˣ ⟶ H¹_Z(T, 𝔾_m) ⟶ H¹(T, 𝔾_m)`.
+
+This file writes its connecting map on units. A unit on `T ∖ Z` has trivial class exactly when it
+extends to a unit on `T`, and every class comes from a unit when `H¹(T, 𝔾_m) = 0`.
+
+## Main declarations
+
+* `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.unitsδ`: the class in `H¹_Z(T, 𝔾_m)` of a unit
+  on `T ∖ Z`;
+* `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.unitsδ_eq_zero_iff`: its kernel;
+* `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.unitsδ_surjective`: surjectivity when
+  `H¹(T, 𝔾_m)` vanishes.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory Opposite TopologicalSpace
+
+namespace AlgebraicGeometry.Scheme.fppfCohomologyWithSupport
+
+variable {S : Scheme.{u}} (T : Over S) (Z : Closeds T.left)
+
+/-- The class in `H¹_Z(T, 𝔾_m)` of a unit on `T ∖ Z`: the connecting map of the long exact sequence
+of the pair `(T, T ∖ Z)`. -/
+noncomputable def unitsδ :
+    Additive Γ((overOpens T Z.compl).left, ⊤)ˣ →+
+      fppfCohomologyWithSupport ((fppfSheafLift S).obj (Gm S)) T Z 1 :=
+  (δ ((fppfSheafLift S).obj (Gm S)) T Z (add_zero 1)).comp
+    ((AddEquiv.ulift.symm.trans (fppfSheafLiftGmObjEquiv S (overOpens T Z.compl))).trans
+      (fppfCohomology.zeroEquiv ((fppfSheafLift S).obj (Gm S)) (overOpens T Z.compl)).symm)
+
+/-- The class of a unit is the image under the connecting map of the corresponding degree-zero
+class. -/
+lemma unitsδ_apply (u : Additive Γ((overOpens T Z.compl).left, ⊤)ˣ) :
+    unitsδ T Z u =
+      δ ((fppfSheafLift S).obj (Gm S)) T Z (add_zero 1)
+        ((fppfCohomology.zeroEquiv ((fppfSheafLift S).obj (Gm S)) (overOpens T Z.compl)).symm
+          (fppfSheafLiftGmObjEquiv S (overOpens T Z.compl) (ULift.up u))) :=
+  (rfl)
+
+variable {T Z}
+
+/-- A unit on `T ∖ Z` has trivial class in `H¹_Z(T, 𝔾_m)` exactly when it extends to a unit
+on `T`. -/
+theorem unitsδ_eq_zero_iff {u : Γ((overOpens T Z.compl).left, ⊤)ˣ} :
+    unitsδ T Z (Additive.ofMul u) = 0 ↔
+      ∃ v : Γ(T.left, ⊤)ˣ, Units.map (overOpensι T Z.compl).left.appTop.hom v = u := by
+  rw [unitsδ_apply, exact_restrict_δ _ T Z (add_zero 1)]
+  constructor
+  · rintro ⟨x, hx⟩
+    rw [AddEquiv.eq_symm_apply, fppfCohomology.zeroEquiv_restrict, fppfSheafLift_Gm_map_apply,
+      EmbeddingLike.apply_eq_iff_eq] at hx
+    exact ⟨_, congrArg (fun y ↦ y.down.toMul) hx⟩
+  · rintro ⟨v, rfl⟩
+    refine ⟨(fppfCohomology.zeroEquiv _ T).symm
+      (fppfSheafLiftGmObjEquiv S T (ULift.up (Additive.ofMul v))), ?_⟩
+    rw [AddEquiv.eq_symm_apply, fppfCohomology.zeroEquiv_restrict, AddEquiv.apply_symm_apply,
+      fppfSheafLift_Gm_map_apply, AddEquiv.symm_apply_apply]
+    rfl
+
+/-- If `H¹(T, 𝔾_m) = 0`, every class in `H¹_Z(T, 𝔾_m)` is the class of a unit on `T ∖ Z`. -/
+theorem unitsδ_surjective
+    [Subsingleton (fppfCohomology ((fppfSheafLift S).obj (Gm S)) T 1)] :
+    Function.Surjective (unitsδ T Z) := fun x ↦ by
+  obtain ⟨y, rfl⟩ := (exact_δ_toFppfCohomology _ T Z (add_zero 1) x).1 (Subsingleton.elim _ _)
+  let a := (fppfSheafLiftGmObjEquiv S (overOpens T Z.compl)).symm (fppfCohomology.zeroEquiv _ _ y)
+  refine ⟨a.down, ?_⟩
+  rw [unitsδ_apply]
+  -- `ULift.up a.down` is `a`
+  exact congrArg _ (((fppfCohomology.zeroEquiv _ _).symm_apply_eq).2
+    ((fppfSheafLiftGmObjEquiv S _).apply_symm_apply _))
+
+end AlgebraicGeometry.Scheme.fppfCohomologyWithSupport
