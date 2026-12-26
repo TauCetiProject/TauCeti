@@ -152,6 +152,9 @@ theorem ker_map_mkQ_ofList_smul_top_of_bounded_torsion {rs : List R}
     set e := Submodule.quotOfListConsSMulTopEquivQuotSMulTopInner M r rs
     -- the completed projection onto `M ⧸ r M`, as an `R`-linear map
     set f := (map I (r • ⊤ : Submodule R M).mkQ).restrictScalars R
+    -- `e` sends the class of `m` to the class of the class of `m`: it is built from
+    -- `Submodule.quotEquivOfEq` and `Submodule.quotientQuotientEquivQuotientSup`, which act on
+    -- representatives in exactly this way (Mathlib proves its naturality the same way)
     have hcomp : e.toLinearMap ∘ₗ (Ideal.ofList (r :: rs) • ⊤ : Submodule R M).mkQ =
         (Ideal.ofList rs • ⊤ : Submodule R (QuotSMulTop r M)).mkQ ∘ₗ
           (r • ⊤ : Submodule R M).mkQ :=
@@ -162,13 +165,21 @@ theorem ker_map_mkQ_ofList_smul_top_of_bounded_torsion {rs : List R}
         (Ideal.ofList rs • ⊤ : Submodule R (AdicCompletion I M)).map f := by
       rw [Submodule.map_smul'', Submodule.map_top, hf]
     have he : Function.Injective (map I e.toLinearMap) := (map_bijective _ e.bijective).1
-    ext y
-    rw [LinearMap.mem_ker, LinearMap.restrictScalars_apply,
-      ← (map I e.toLinearMap).map_eq_zero_iff he,
-      ← LinearMap.comp_apply, map_comp, hcomp, ← map_comp, LinearMap.comp_apply,
-      ← LinearMap.restrictScalars_apply R, ← LinearMap.mem_ker, ih h1, hmap,
-      ← LinearMap.restrictScalars_apply R, ← Submodule.mem_comap, Submodule.comap_map_eq,
-      ker_map_mkQ_smul_top_of_bounded_torsion hk₀, Ideal.ofList_cons_smul, sup_comm]
+    -- transporting along `e`, the kernel of the projection out of `M̂` is the preimage under `f`
+    -- of the kernel of the completed projection out of `(M ⧸ r M)^`
+    have hker : LinearMap.ker ((map I
+          (Ideal.ofList (r :: rs) • ⊤ : Submodule R M).mkQ).restrictScalars R) =
+        (LinearMap.ker ((map I (Ideal.ofList rs • ⊤ :
+          Submodule R (QuotSMulTop r M)).mkQ).restrictScalars R)).comap f := by
+      ext y
+      rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.mem_ker,
+        LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply,
+        LinearMap.restrictScalars_apply, ← (map I e.toLinearMap).map_eq_zero_iff he,
+        ← LinearMap.comp_apply, map_comp, hcomp, ← map_comp, LinearMap.comp_apply]
+    -- by induction that kernel is `(r₂, …, rₙ)` times `(M ⧸ r M)^`, the image under `f` of
+    -- `(r₂, …, rₙ) M̂`, whose preimage is `(r₂, …, rₙ) M̂ ⊔ ker f = (r₂, …, rₙ) M̂ ⊔ r M̂`
+    rw [hker, ih h1, hmap, Submodule.comap_map_eq, ker_map_mkQ_smul_top_of_bounded_torsion hk₀,
+      Ideal.ofList_cons_smul, sup_comm]
 
 /-- If each quotient `M ⧸ (r₁, …, rᵢ) M`, `1 ≤ i ≤ n`, has bounded `a`-power torsion, then
 `(a)`-adic completion commutes with the quotient by `rs = [r₁, …, rₙ]`:
@@ -199,7 +210,7 @@ end AdicCompletion
 
 namespace RingTheory.Sequence.IsWeaklyRegular
 
-/-- **Regular sequences survive principal-adic completion under bounded torsion.** If
+/-- **Weakly regular sequences survive principal-adic completion under bounded torsion.** If
 `rs = [r₁, …, rₙ]` is weakly regular on `M` and each quotient `M ⧸ (r₁, …, rᵢ) M`, `1 ≤ i ≤ n`,
 has bounded `a`-power torsion, then `rs` is weakly regular on the `(a)`-adic completion of `M`. -/
 theorem adicCompletion_of_bounded_torsion {rs : List R} (hrs : IsWeaklyRegular M rs)
@@ -220,11 +231,12 @@ theorem adicCompletion_of_bounded_torsion {rs : List R} (hrs : IsWeaklyRegular M
 `(a)`-adic completion of `A`. -/
 theorem map_algebraMap_adicCompletion_of_bounded_torsion {A : Type*} [CommRing A] {a : A}
     {rs : List A} (hrs : IsWeaklyRegular A rs)
-    (htors : ∀ i < rs.length, ∃ k, ∀ (n : ℕ)
-      (y : A ⧸ (Ideal.ofList (rs.take (i + 1)) • ⊤ : Submodule A A)),
+    (htors : ∀ i < rs.length, ∃ k, ∀ (n : ℕ) (y : A ⧸ Ideal.ofList (rs.take (i + 1))),
         a ^ n • y = 0 → a ^ k • y = 0) :
     IsWeaklyRegular (AdicCompletion (Ideal.span {a}) A)
       (rs.map (algebraMap A (AdicCompletion (Ideal.span {a}) A))) :=
-  (isWeaklyRegular_map_algebraMap_iff _ _ rs).mpr (hrs.adicCompletion_of_bounded_torsion htors)
+  -- `I • ⊤ = I` for an ideal `I` viewed as a submodule of `A`
+  (isWeaklyRegular_map_algebraMap_iff _ _ rs).mpr (hrs.adicCompletion_of_bounded_torsion
+    fun i hi ↦ by rw [Ideal.smul_eq_mul, Ideal.mul_top]; exact htors i hi)
 
 end RingTheory.Sequence.IsWeaklyRegular
