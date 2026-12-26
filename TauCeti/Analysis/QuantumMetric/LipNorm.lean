@@ -97,15 +97,11 @@ of a Lip-norm. -/
 theorem IsLipNorm.stateEDist_ne_top (hL : L.IsLipNorm) {φ ψ : WeakDual ℝ E} (h : φ e = ψ e) :
     L.stateEDist φ ψ ≠ ∞ := by
   obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hL.isBounded
-  have hker : ℝ ∙ e ≤ (WeakDual.toStrongDual (φ - ψ)).ker := by
-    rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
-    simp [h]
   refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := ‖WeakDual.toStrongDual (φ - ψ)‖ * R))
     (stateEDist_le_iff.2 fun a ha => ?_)
   rw [edist_dist, Real.dist_eq]
-  refine ENNReal.ofReal_le_ofReal ?_
-  simpa using ((ℝ ∙ e).norm_apply_le_norm_mul_norm_quotientMk _ hker a).trans
-    (mul_le_mul_of_nonneg_left (hR _ (mem_image_of_mem _ ha)) (norm_nonneg _))
+  exact ENNReal.ofReal_le_ofReal ((abs_apply_sub_apply_le_norm_mul_norm_quotient_mk h a).trans
+    (mul_le_mul_of_nonneg_left (hR _ (mem_image_of_mem _ ha)) (norm_nonneg _)))
 
 /-- **Rieffel's criterion, (b) → (a), for functionals.** For a Lip-norm, an eventually
 norm-bounded family of continuous functionals that eventually agrees with `ψ` at `e` and converges
@@ -114,20 +110,18 @@ theorem IsLipNorm.tendsto_stateEDist_zero_of_tendsto (hL : L.IsLipNorm) {ι : Ty
     {l : Filter ι} {φ : ι → WeakDual ℝ E} {ψ : WeakDual ℝ E} {C : ℝ}
     (hbound : ∀ᶠ i in l, ‖WeakDual.toStrongDual (φ i)‖ ≤ C) (heq : ∀ᶠ i in l, φ i e = ψ e)
     (h : Tendsto φ l (𝓝 ψ)) : Tendsto (fun i => L.stateEDist (φ i) ψ) l (𝓝 0) := by
-  have hker {i : ι} (hi : φ i e = ψ e) : ℝ ∙ e ≤ (WeakDual.toStrongDual (φ i - ψ)).ker := by
-    rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
-    simp [hi]
   -- Where `φ i` agrees with `ψ` at `e`, the difference `φ i - ψ` descends to the quotient by the
   -- scalar line; these descended maps are eventually uniformly Lipschitz.
   let g (i : ι) : E ⧸ (ℝ ∙ e) → ℝ :=
-    if hi : φ i e = ψ e then (ℝ ∙ e).liftQL _ (hker hi) else 0
+    if hi : φ i e = ψ e then (ℝ ∙ e).liftQL _ (span_singleton_le_ker_toStrongDual_sub hi) else 0
   have hg : ∀ᶠ i in l, ∀ a, g i (Submodule.Quotient.mk a) = φ i a - ψ a := by
     filter_upwards [heq] with i hi a
     simp [g, hi]
   have hlip : ∀ᶠ i in l, LipschitzWith (C + ‖WeakDual.toStrongDual ψ‖).toNNReal (g i) := by
     filter_upwards [heq, hbound] with i hi hC
-    rw [show g i = (ℝ ∙ e).liftQL _ (hker hi) from dite_eq_left hi]
-    refine ((ℝ ∙ e).liftQL _ (hker hi)).lipschitzWith.weaken ?_
+    rw [show g i = (ℝ ∙ e).liftQL _ (span_singleton_le_ker_toStrongDual_sub hi) from
+      dite_eq_left hi]
+    refine ((ℝ ∙ e).liftQL _ (span_singleton_le_ker_toStrongDual_sub hi)).lipschitzWith.weaken ?_
     rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal', Submodule.norm_liftQL, map_sub]
     exact (norm_sub_le _ _).trans ((add_le_add_left hC _).trans (le_max_left _ _))
   have hpt : ∀ x ∈ Submodule.Quotient.mk (p := ℝ ∙ e) '' {a | L a ≤ 1},
@@ -158,13 +152,13 @@ theorem IsLipNorm.ediam_ne_top (he : IsOrderUnitNorm e) (hL : L.IsLipNorm) :
     letI := L.stateEMetricSpace
     ediam (univ : Set (OrderUnit.stateSpace e)) ≠ ∞ := by
   obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hL.isBounded
-  rw [ediam_eq_iSup_stateEDist]
-  refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := 2 * R))
-    (iSup₂_le fun φ ψ => stateEDist_le_iff.2 fun a ha => ?_)
-  rw [edist_dist, Real.dist_eq]
-  refine ENNReal.ofReal_le_ofReal
-    ((he.abs_apply_sub_apply_le_two_mul_norm_quotient_mk φ.property ψ.property a).trans ?_)
-  linarith [hR _ (mem_image_of_mem _ ha)]
+  refine ne_top_of_le_ne_top (b := 2 * ENNReal.ofReal R)
+    (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top)
+    ((L.ediam_le_two_mul_iSup_enorm_quotient_mk he).trans ?_)
+  gcongr
+  refine iSup₂_le fun a ha => ?_
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal (hR _ (mem_image_of_mem _ ha))
 
 /-- **Rieffel's criterion, (b) → (a).** Under `IsOrderUnitNorm e`, convergence of states for the
 state distance of a Lip-norm is weak-star convergence, along any filter. -/

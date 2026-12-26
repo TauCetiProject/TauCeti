@@ -28,7 +28,8 @@ of the whole state space for it.
 ## Main statements
 
 * `ediam_eq_two_mul_iSup_enorm_quotient_mk`: the diameter of the state space is
-  `2 * ⨆ (a) (_ : L a ≤ 1), ‖q a‖ₑ`.
+  `2 * ⨆ (a) (_ : L a ≤ 1), ‖q a‖ₑ`; its upper bound `ediam_le_two_mul_iSup_enorm_quotient_mk`
+  needs no compatibility of the order with addition.
 * `ediam_le_two_mul_iff`: the diameter is at most `2 * r` exactly when `‖q a‖ₑ ≤ r * L a` for
   every `a`; `ediam_le_two_mul_coe_iff` is the finite form on the finite domain of `L`.
 * `ediam_eq_zero_iff`: the diameter vanishes exactly when `E` is the line spanned by `e`.
@@ -115,31 +116,42 @@ private theorem exists_edist_eq_two_mul_enorm_quotient_mk (he : IsOrderUnitNorm 
   rw [edist_dist, Real.dist_eq, hφψ, two_mul_enorm_quotient_mk_eq_ofReal,
     abs_of_nonneg (by positivity)]
 
+omit [IsOrderedAddMonoid E] in
+/-- **The radius bound from above.** The diameter of the state space for the state distance of `L`
+is at most twice the supremum of the quotient norms modulo the order unit over the unit ball of
+`L`. -/
+theorem ediam_le_two_mul_iSup_enorm_quotient_mk (he : IsOrderUnitNorm e) :
+    letI := L.stateEMetricSpace
+    ediam (univ : Set (OrderUnit.stateSpace e)) ≤
+      2 * ⨆ (a : E) (_ : L a ≤ 1), ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ := by
+  rw [ediam_eq_iSup_stateEDist]
+  refine iSup₂_le fun φ ψ => stateEDist_le_iff.2 fun a ha => ?_
+  calc edist (φ.val a) (ψ.val a)
+      ≤ 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ := by
+        rw [edist_dist, Real.dist_eq, two_mul_enorm_quotient_mk_eq_ofReal]
+        exact ENNReal.ofReal_le_ofReal
+          (he.abs_apply_sub_apply_le_two_mul_norm_quotient_mk φ.property ψ.property a)
+    _ ≤ 2 * ⨆ (a : E) (_ : L a ≤ 1), ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ := by
+        gcongr
+        exact le_iSup₂ (f := fun a (_ : L a ≤ 1) => ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ)
+          a ha
+
 /-- **The radius identity.** The diameter of the state space for the state distance of `L` is
 twice the supremum of the quotient norms modulo the order unit over the unit ball of `L`. -/
 theorem ediam_eq_two_mul_iSup_enorm_quotient_mk (he : IsOrderUnitNorm e) :
     letI := L.stateEMetricSpace
     ediam (univ : Set (OrderUnit.stateSpace e)) =
       2 * ⨆ (a : E) (_ : L a ≤ 1), ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ := by
+  refine le_antisymm (L.ediam_le_two_mul_iSup_enorm_quotient_mk he) ?_
   rw [ediam_eq_iSup_stateEDist]
-  refine le_antisymm (iSup₂_le fun φ ψ => stateEDist_le_iff.2 fun a ha => ?_) ?_
-  · calc edist (φ.val a) (ψ.val a)
-        ≤ 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ := by
-          rw [edist_dist, Real.dist_eq, two_mul_enorm_quotient_mk_eq_ofReal]
-          exact ENNReal.ofReal_le_ofReal
-            (he.abs_apply_sub_apply_le_two_mul_norm_quotient_mk φ.property ψ.property a)
-      _ ≤ 2 * ⨆ (a : E) (_ : L a ≤ 1), ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ := by
-          gcongr
-          exact le_iSup₂ (f := fun a (_ : L a ≤ 1) => ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ)
-            a ha
-  · simp only [ENNReal.mul_iSup]
-    refine iSup₂_le fun a ha => ?_
-    obtain ⟨φ, hφ, ψ, hψ, hφψ⟩ := exists_edist_eq_two_mul_enorm_quotient_mk he a
-    calc 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ = edist (φ a) (ψ a) := hφψ.symm
-      _ ≤ L.stateEDist φ ψ := edist_apply_le_stateEDist ha
-      _ ≤ ⨆ (φ : OrderUnit.stateSpace e) (ψ : OrderUnit.stateSpace e), L.stateEDist φ ψ :=
-          le_iSup₂ (f := fun φ ψ : OrderUnit.stateSpace e => L.stateEDist φ ψ)
-            ⟨φ, hφ⟩ ⟨ψ, hψ⟩
+  simp only [ENNReal.mul_iSup]
+  refine iSup₂_le fun a ha => ?_
+  obtain ⟨φ, hφ, ψ, hψ, hφψ⟩ := exists_edist_eq_two_mul_enorm_quotient_mk he a
+  calc 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ = edist (φ a) (ψ a) := hφψ.symm
+    _ ≤ L.stateEDist φ ψ := edist_apply_le_stateEDist ha
+    _ ≤ ⨆ (φ : OrderUnit.stateSpace e) (ψ : OrderUnit.stateSpace e), L.stateEDist φ ψ :=
+        le_iSup₂ (f := fun φ ψ : OrderUnit.stateSpace e => L.stateEDist φ ψ)
+          ⟨φ, hφ⟩ ⟨ψ, hψ⟩
 
 /-- **The radius bound.** The diameter of the state space for the state distance of `L` is at
 most `2 * r` exactly when `‖q a‖ ≤ r * L a` for every `a`, where `q` is the quotient map modulo
