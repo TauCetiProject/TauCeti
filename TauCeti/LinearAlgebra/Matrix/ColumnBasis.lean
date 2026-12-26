@@ -88,6 +88,10 @@ theorem injective (e : A.ColumnBasis) : Injective e := by
   by_contra hne
   exact e.det_submatrix_ne_zero (det_zero_of_column_eq hne fun i => by simp [hkl])
 
+/-- A matrix with a column basis has linearly independent rows. -/
+theorem linearIndependent_row (e : A.ColumnBasis) : LinearIndependent ℤ A.row :=
+  .of_comp (LinearMap.funLeft ℤ ℤ e) (linearIndependent_rows_of_det_ne_zero e.det_submatrix_ne_zero)
+
 /-- The real square matrix of a column basis is invertible. -/
 theorem isUnit_det_map (e : A.ColumnBasis) :
     IsUnit ((A.map (Int.cast : ℤ → ℝ)).submatrix id e).det := by
@@ -190,6 +194,15 @@ theorem mem_basisCone_iff (e : A.ColumnBasis) {b : κ → ℝ} :
   have hb : ⇑e.basis = fun k i => (A i (e k) : ℝ) := funext e.basis_apply
   rw [basisCone, ← hb, e.basis.mem_pointedCone_hull_range_iff, Pi.le_def]
   simp
+
+/-- The basis cone depends only on the set of columns of the basis, not on their order. -/
+theorem basisCone_eq_of_range_eq {e f : A.ColumnBasis} (h : Set.range e = Set.range f) :
+    e.basisCone = f.basisCone := by
+  have hcone (e : A.ColumnBasis) : e.basisCone =
+      PointedCone.hull ℝ ((fun j i => (A i j : ℝ)) '' Set.range e) := by
+    rw [basisCone, ← Set.range_comp]
+    rfl
+  rw [hcone, hcone, h]
 
 variable [Fintype ι]
 

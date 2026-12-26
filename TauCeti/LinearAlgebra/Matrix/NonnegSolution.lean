@@ -52,7 +52,8 @@ system has an integer solution.
 ## Main results
 
 * `Matrix.exists_pos_vecMul_iff`, `Matrix.exists_pos_vecMul_iff_forall_nonneg`: integer heights.
-* `Matrix.exists_columnBasis_submatrix_mulVec_eq_of_nonneg`: basic solutions.
+* `Matrix.exists_columnBasis_submatrix_mulVec_eq_of_nonneg`: basic solutions, and
+  `Matrix.exists_columnBasis_submatrix_mulVec_eq_and_sum_mul_le`: basic solutions of bounded cost.
 * `Matrix.exists_natCast_mulVec_eq_of_nonneg`: integral basic solutions.
 * `Matrix.isUnit_det_of_forall_nonneg_mulVec_eq_intCast`,
   `Matrix.det_ne_zero_of_forall_nonneg_mulVec_eq_intCast`: unit determinants.
@@ -136,17 +137,20 @@ section Field
 
 variable [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
-/-- **Basic solutions.** Let `A` be an integer matrix with linearly independent rows. If `x` is
-nonnegative over a linearly ordered field, then `A *ᵥ x` is a nonnegative combination of the
-columns of some column basis `e` of `A`. -/
-theorem exists_columnBasis_submatrix_mulVec_eq_of_nonneg [Fintype κ] [DecidableEq κ]
-    {A : Matrix κ ι ℤ} (hA : LinearIndependent ℤ A.row) {x : ι → K} (hx : 0 ≤ x) :
+/-- **Basic solutions of bounded cost.** Let `A` be an integer matrix with linearly independent rows
+and `w` a nonnegative weight on its columns. If `x` is nonnegative over a linearly ordered field,
+then `A *ᵥ x` is a nonnegative combination `z` of the columns of some column basis `e` of `A`, of
+cost `∑ k, w (e k) * z k` at most `∑ j, w j * x j`. -/
+theorem exists_columnBasis_submatrix_mulVec_eq_and_sum_mul_le [Fintype κ] [DecidableEq κ]
+    {A : Matrix κ ι ℤ} (hA : LinearIndependent ℤ A.row) {w x : ι → K} (hw : 0 ≤ w) (hx : 0 ≤ x) :
     ∃ (e : A.ColumnBasis) (z : κ → K), 0 ≤ z ∧
-      (A.map (Int.cast : ℤ → K)).submatrix id e *ᵥ z = A.map Int.cast *ᵥ x := by
+      (A.map (Int.cast : ℤ → K)).submatrix id e *ᵥ z = A.map Int.cast *ᵥ x ∧
+      ∑ k, w (e k) * z k ≤ ∑ j, w j * x j := by
   classical
   -- A nonnegative solution with linearly independent support, by Carathéodory's theorem.
-  obtain ⟨y, hy, -, hsum, hli⟩ :=
-    TauCeti.exists_nonneg_sum_smul_eq_and_linearIndepOn (A.map (Int.cast : ℤ → K)).col hx
+  obtain ⟨y, hy, -, hsum, hcost, hli⟩ :=
+    TauCeti.exists_nonneg_sum_smul_eq_and_sum_mul_le_and_linearIndepOn
+      (A.map (Int.cast : ℤ → K)).col hw hx
   have hyx : A.map (Int.cast : ℤ → K) *ᵥ y = A.map Int.cast *ᵥ x := by
     simpa only [mulVec_eq_sum, op_smul_eq_smul, col_def] using hsum
   have hrow : LinearIndependent K (A.map (Int.cast : ℤ → K)).row := by
@@ -154,10 +158,22 @@ theorem exists_columnBasis_submatrix_mulVec_eq_of_nonneg [Fintype κ] [Decidable
   -- Its support extends to a column basis `e`, and `y` is `y ∘ e` extended by zero.
   obtain ⟨f, hyf, hdet⟩ := hrow.exists_subset_range_det_submatrix_ne_zero hli
   let e : A.ColumnBasis := ⟨f, det_submatrix_ne_zero_of_map (Int.castRingHom K) hdet⟩
-  have hext : y = extend e (y ∘ e) 0 := (extend_comp_eq_of_forall_notMem_range
-    fun _ hj => by_contra fun hyj => hj (hyf hyj)).symm
-  refine ⟨e, y ∘ e, fun k => hy (e k), ?_⟩
-  rw [← mulVec_extend_zero e.injective, ← hext, hyx]
+  have h0 : ∀ j ∉ Set.range e, y j = 0 := fun j hj => by_contra fun hyj => hj (hyf hyj)
+  have hext : y = extend e (y ∘ e) 0 := (extend_comp_eq_of_forall_notMem_range h0).symm
+  refine ⟨e, y ∘ e, fun k => hy (e k), ?_, le_of_eq_of_le ?_ hcost⟩
+  · rw [← mulVec_extend_zero e.injective, ← hext, hyx]
+  · exact Fintype.sum_of_injective e e.injective _ _ (fun j hj => by simp [h0 j hj]) fun _ => rfl
+
+/-- **Basic solutions.** Let `A` be an integer matrix with linearly independent rows. If `x` is
+nonnegative over a linearly ordered field, then `A *ᵥ x` is a nonnegative combination of the
+columns of some column basis `e` of `A`. -/
+theorem exists_columnBasis_submatrix_mulVec_eq_of_nonneg [Fintype κ] [DecidableEq κ]
+    {A : Matrix κ ι ℤ} (hA : LinearIndependent ℤ A.row) {x : ι → K} (hx : 0 ≤ x) :
+    ∃ (e : A.ColumnBasis) (z : κ → K), 0 ≤ z ∧
+      (A.map (Int.cast : ℤ → K)).submatrix id e *ᵥ z = A.map Int.cast *ᵥ x := by
+  obtain ⟨e, z, hz, hzx, -⟩ :=
+    exists_columnBasis_submatrix_mulVec_eq_and_sum_mul_le hA (le_refl (0 : ι → K)) hx
+  exact ⟨e, z, hz, hzx⟩
 
 /-- **Integral basic solutions.** Let `A` be an integer matrix with linearly independent rows all of
 whose maximal minors are `0`, `1` or `-1`. If an integer vector `b` is the image `A *ᵥ x` of a

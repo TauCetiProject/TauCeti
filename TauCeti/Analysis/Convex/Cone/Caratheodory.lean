@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.Analysis.Normed.Module.LinearIndependent
+import TauCeti.Geometry.Convex.Cone.Relations
 
 /-!
 # Carathéodory's theorem for cones, bounded coefficients and relative openness
@@ -17,7 +18,10 @@ Let `g k`, for `k` in a finite type `κ`, be finitely many vectors. A nonnegativ
 does, such that the vectors `g k` carrying nonzero coefficients are linearly independent
 (`TauCeti.exists_nonneg_sum_smul_eq_and_linearIndepOn`). This is Carathéodory's theorem for
 cones: if the vectors with nonzero coefficients satisfy a linear relation, subtracting a suitable
-multiple of it kills one more coefficient while keeping all of them nonnegative.
+multiple of it kills one more coefficient while keeping all of them nonnegative. For a nonnegative
+weight `w` this can be done without increasing the cost `∑ k, w k * c k`
+(`TauCeti.exists_nonneg_sum_smul_eq_and_sum_mul_le_and_linearIndepOn`), by choosing the sign of the
+relation.
 
 Over `ℝ`, with the `g k` in a normed space, coordinates with respect to a linearly independent
 family are bounded by a multiple of the norm (`LinearIndepOn.exists_norm_le_mul_norm_sum_smul`),
@@ -35,7 +39,9 @@ into the orthant form a finitely generated cone.
 
 ## Main results
 
-* `TauCeti.exists_nonneg_sum_smul_eq_and_linearIndepOn`: Carathéodory's theorem for cones.
+* `TauCeti.exists_nonneg_sum_smul_eq_and_linearIndepOn`: Carathéodory's theorem for cones, and
+  `TauCeti.exists_nonneg_sum_smul_eq_and_sum_mul_le_and_linearIndepOn`, the same without increasing
+  a given cost.
 * `TauCeti.exists_forall_exists_nonneg_sum_smul_eq_and_le`: nonnegative combinations with
   coefficients bounded by a multiple of the norm.
 * `LinearMap.exists_forall_exists_map_eq_sub_and_norm_le`: from a point `s` of the orthant, every
@@ -63,45 +69,65 @@ section Field
 variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E]
 
-/-- One step of Carathéodory's reduction: if the vectors carrying nonzero coefficients of a
-nonnegative combination are linearly dependent, there is another nonnegative combination with the
-same value and strictly fewer nonzero coefficients, all among the original ones. -/
-private theorem exists_nonneg_sum_smul_eq_card_lt (g : κ → E) {c : κ → 𝕜}
+/-- One step of Carathéodory's reduction, for a nonnegative weight `w` on the vectors: if the
+vectors carrying nonzero coefficients of a nonnegative combination are linearly dependent, there is
+another nonnegative combination with the same value, no larger cost `∑ k, w k * c k`, and strictly
+fewer nonzero coefficients, all among the original ones. -/
+private theorem exists_nonneg_sum_smul_eq_support_ssubset (g : κ → E) {w c : κ → 𝕜} (hw : 0 ≤ w)
     (hc : 0 ≤ c) (hdep : ¬LinearIndepOn 𝕜 g (support c)) :
-    ∃ c₁ : κ → 𝕜, 0 ≤ c₁ ∧ (∀ k, c k = 0 → c₁ k = 0) ∧
-      ∑ k, c₁ k • g k = ∑ k, c k • g k ∧
-      (Finset.univ.filter fun k ↦ c₁ k ≠ 0).card < (Finset.univ.filter fun k ↦ c k ≠ 0).card := by
+    ∃ c₁ : κ → 𝕜, 0 ≤ c₁ ∧ ∑ k, c₁ k • g k = ∑ k, c k • g k ∧
+      ∑ k, w k * c₁ k ≤ ∑ k, w k * c k ∧ support c₁ ⊂ support c := by
   rw [Fintype.linearIndepOn_iff] at hdep
   push Not at hdep
   obtain ⟨a, has, hsum, k₀, hk₀⟩ := hdep
-  -- Some relation among these vectors has a positive coefficient.
-  obtain ⟨b, hbs, hbsum, hpos⟩ : ∃ b : κ → 𝕜, (∀ k ∉ support c, b k = 0) ∧
-      ∑ k, b k • g k = 0 ∧ ∃ k, 0 < b k := by
-    rcases hk₀.lt_or_gt with h | h
-    · refine ⟨-a, fun k hk ↦ by simp [has k hk], ?_, k₀, by simpa using h⟩
-      simp [neg_smul, Finset.sum_neg_distrib, hsum]
-    · exact ⟨a, has, hsum, k₀, h⟩
+  -- Some relation among these vectors has a positive coefficient and a nonnegative cost.
+  obtain ⟨b, hbs, hbsum, hpos, hcost⟩ : ∃ b : κ → 𝕜, (∀ k ∉ support c, b k = 0) ∧
+      ∑ k, b k • g k = 0 ∧ (∃ k, 0 < b k) ∧ 0 ≤ ∑ k, w k * b k := by
+    have hneg : (∀ k ∉ support c, (-a) k = 0) ∧ ∑ k, (-a) k • g k = 0 :=
+      ⟨fun k hk ↦ by simp [has k hk], by simp [neg_smul, Finset.sum_neg_distrib, hsum]⟩
+    have hle (d : κ → 𝕜) (hd : ∀ k, d k ≤ 0) : ∑ k, w k * d k ≤ 0 :=
+      Finset.sum_nonpos fun k _ ↦ mul_nonpos_of_nonneg_of_nonpos (hw k) (hd k)
+    have hcneg : ∑ k, w k * (-a) k = -∑ k, w k * a k := by simp
+    rcases le_total 0 (∑ k, w k * a k) with h0 | h0
+    · by_cases hp : ∃ k, 0 < a k
+      · exact ⟨a, has, hsum, hp, h0⟩
+      · push Not at hp
+        exact ⟨-a, hneg.1, hneg.2, ⟨k₀, by simpa using (hp k₀).lt_of_ne hk₀⟩,
+          by rw [hcneg]; exact neg_nonneg.2 (hle a hp)⟩
+    · by_cases hp : ∃ k, 0 < (-a) k
+      · exact ⟨-a, hneg.1, hneg.2, hp, by rw [hcneg]; exact neg_nonneg.2 h0⟩
+      · push Not at hp
+        have h1 := hle (-a) hp
+        rw [hcneg] at h1
+        exact ⟨a, has, hsum, ⟨k₀, (by simpa using hp k₀ : 0 ≤ a k₀).lt_of_ne' hk₀⟩,
+          neg_nonpos.1 h1⟩
   -- Subtract the largest multiple `τ b` keeping all coefficients nonnegative.
-  obtain ⟨k₁, hk₁P, hk₁⟩ := (Finset.univ.filter fun k ↦ 0 < b k).exists_min_image
-    (fun k ↦ c k / b k) (by obtain ⟨k, hk⟩ := hpos; exact ⟨k, by simpa using hk⟩)
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk₁P hk₁
-  set τ := c k₁ / b k₁ with hτ_def
-  have hτ : 0 ≤ τ := div_nonneg (hc k₁) hk₁P.le
-  have hck₁ : c k₁ ≠ 0 := fun h ↦ hk₁P.ne' (hbs k₁ (by simpa using h))
-  refine ⟨c - τ • b, fun k ↦ ?_, fun k hk ↦ ?_, ?_, Finset.card_lt_card ?_⟩
-  · simp only [Pi.zero_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_nonneg]
-    rcases lt_or_ge 0 (b k) with hbk | hbk
-    · exact (le_div_iff₀ hbk).1 (hk₁ k hbk)
-    · exact (mul_nonpos_of_nonneg_of_nonpos hτ hbk).trans (hc k)
-  · simp [hk, hbs k (by simpa using hk)]
+  obtain ⟨τ, hτ, hnn, hlt⟩ := exists_pos_sub_smul_nonneg_support_ssubset hc (Set.toFinite _)
+    (fun k hk ↦ hbs k (by simpa using hk)) hpos
+  refine ⟨c - τ • b, hnn, ?_, ?_, hlt⟩
   · simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_smul, mul_smul,
       Finset.sum_sub_distrib, ← Finset.smul_sum, hbsum, smul_zero, sub_zero]
-  · refine Finset.ssubset_iff_of_subset (fun k ↦ ?_) |>.2 ⟨k₁, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      intro hk hck
-      simp [hck, hbs k (by simpa using hck)] at hk
-    · simpa using hck₁
-    · simp [hτ_def, div_mul_cancel₀ _ hk₁P.ne']
+  · simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, mul_sub, Finset.sum_sub_distrib,
+      mul_left_comm _ τ, ← Finset.mul_sum]
+    exact sub_le_self _ (mul_nonneg hτ.le hcost)
+
+/-- **Carathéodory's theorem for cones, with a cost.** Let `w` be a nonnegative weight. A
+nonnegative combination `∑ k, c k • g k` of finitely many vectors is also a nonnegative combination
+`∑ k, c' k • g k` in which the vectors carrying nonzero coefficients are linearly independent, with
+`c' k = 0` wherever `c k = 0`, and whose cost `∑ k, w k * c' k` is at most `∑ k, w k * c k`. -/
+theorem exists_nonneg_sum_smul_eq_and_sum_mul_le_and_linearIndepOn (g : κ → E) {w c : κ → 𝕜}
+    (hw : 0 ≤ w) (hc : 0 ≤ c) :
+    ∃ c' : κ → 𝕜, 0 ≤ c' ∧ (∀ k, c k = 0 → c' k = 0) ∧
+      ∑ k, c' k • g k = ∑ k, c k • g k ∧ ∑ k, w k * c' k ≤ ∑ k, w k * c k ∧
+      LinearIndepOn 𝕜 g (support c') := by
+  induction hn : (support c).ncard using Nat.strong_induction_on generalizing c with
+  | _ n ih =>
+  by_cases hli : LinearIndepOn 𝕜 g (support c)
+  · exact ⟨c, hc, fun _ h ↦ h, rfl, le_rfl, hli⟩
+  obtain ⟨c₁, hc₁, hsum₁, hcost₁, hlt⟩ := exists_nonneg_sum_smul_eq_support_ssubset g hw hc hli
+  obtain ⟨c', hc', hzero', hsum', hcost', hli'⟩ := ih _ (hn ▸ Set.ncard_lt_ncard hlt) hc₁ rfl
+  have hzero (k : κ) (hk : c k = 0) : c₁ k = 0 := notMem_support.1 fun h ↦ hlt.subset h hk
+  exact ⟨c', hc', fun k hk ↦ hzero' k (hzero k hk), hsum'.trans hsum₁, hcost'.trans hcost₁, hli'⟩
 
 /-- **Carathéodory's theorem for cones.** A nonnegative combination `∑ k, c k • g k` of finitely
 many vectors is also a nonnegative combination `∑ k, c' k • g k` in which the vectors carrying
@@ -109,15 +135,9 @@ nonzero coefficients are linearly independent, with `c' k = 0` wherever `c k = 0
 theorem exists_nonneg_sum_smul_eq_and_linearIndepOn (g : κ → E) {c : κ → 𝕜} (hc : 0 ≤ c) :
     ∃ c' : κ → 𝕜, 0 ≤ c' ∧ (∀ k, c k = 0 → c' k = 0) ∧
       ∑ k, c' k • g k = ∑ k, c k • g k ∧ LinearIndepOn 𝕜 g (support c') := by
-  classical
-  induction hn : (Finset.univ.filter fun k ↦ c k ≠ 0).card using Nat.strong_induction_on
-    generalizing c with
-  | _ n ih =>
-  by_cases hli : LinearIndepOn 𝕜 g (support c)
-  · exact ⟨c, hc, fun _ h ↦ h, rfl, hli⟩
-  obtain ⟨c₁, hc₁, hzero₁, hsum₁, hlt⟩ := exists_nonneg_sum_smul_eq_card_lt g hc hli
-  obtain ⟨c', hc', hzero', hsum', hli'⟩ := ih _ (hn ▸ hlt) hc₁ rfl
-  exact ⟨c', hc', fun k hk ↦ hzero' k (hzero₁ k hk), hsum'.trans hsum₁, hli'⟩
+  obtain ⟨c', hc', hzero, hsum, -, hli⟩ :=
+    exists_nonneg_sum_smul_eq_and_sum_mul_le_and_linearIndepOn g (le_refl (0 : κ → 𝕜)) hc
+  exact ⟨c', hc', hzero, hsum, hli⟩
 
 end Field
 
