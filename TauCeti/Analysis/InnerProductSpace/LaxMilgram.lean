@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LaxMilgram
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import TauCeti.Analysis.Normed.Operator.Coercive
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.Dual
@@ -92,22 +93,6 @@ public section
 noncomputable section
 
 open scoped InnerProductSpace
-
-namespace IsCoercive
-
-section Seminormed
-
-variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
-variable {B : V →L[ℝ] V →L[ℝ] ℝ}
-
-/-- A coercive form has nonnegative diagonal. -/
-theorem apply_self_nonneg (hB : IsCoercive B) (v : V) : 0 ≤ B v v :=
-  let ⟨C, hC, hle⟩ := hB
-  (by positivity : 0 ≤ C * ‖v‖ * ‖v‖).trans (hle v)
-
-end Seminormed
-
-end IsCoercive
 
 namespace TauCeti
 

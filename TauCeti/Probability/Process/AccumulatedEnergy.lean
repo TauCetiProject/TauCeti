@@ -179,15 +179,13 @@ theorem accumulatedEnergy_finiteEnergyCutoff_le (μ : Measure ℝ≥0)
   split_ifs <;> simp
 
 /-- Up to any horizon with finite original accumulated energy, the finite-energy cutoff has the
-same accumulated energy as the original integrand. -/
-theorem accumulatedEnergy_finiteEnergyCutoff_of_lt_top (μ : Measure ℝ≥0) [NullSingletonClass μ]
+same accumulated energy as the original integrand. The time measure may have atoms. -/
+theorem accumulatedEnergy_finiteEnergyCutoff_of_lt_top (μ : Measure ℝ≥0)
     {H : ℝ≥0 → Ω → E} {t : ℝ≥0} {ω : Ω} (h : μ.accumulatedEnergy H t ω < ∞) :
     μ.accumulatedEnergy (μ.finiteEnergyCutoff H) t ω = μ.accumulatedEnergy H t ω := by
-  rw [μ.accumulatedEnergy_eq_setLIntegral_Ioc _ t ω, μ.accumulatedEnergy_eq_setLIntegral_Ioc H t ω]
-  exact setLIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by
-    have hfe := μ.finiteEnergyCutoff_eqOn h hs.2
-    dsimp only at hfe
-    rw [hfe]
+  simp only [accumulatedEnergy_def]
+  exact setLIntegral_congr_fun measurableSet_Iic fun s hs ↦
+    congrArg (‖·‖ₑ ^ 2) (μ.finiteEnergyCutoff_eqOn h hs)
 
 /-- Product-space L² convergence implies uniform convergence in outer probability over all
 times of the real-valued accumulated square energies obtained via `ENNReal.toReal`. -/

@@ -161,9 +161,7 @@ def simpleClassesEquiv : ι ≃ SimpleClasses C := by
   · intro X _
     obtain ⟨i, ⟨e⟩⟩ := hS.exists_nonempty_iso X
     exact ⟨i, ⟨e.symm⟩⟩
-  · rintro i j ⟨e⟩
-    by_contra hij
-    exact hS.id_ne_zero i (by rw [← e.hom_inv_id, hS.homOrthogonal.eq_zero hij e.hom, zero_comp])
+  · exact fun i j ⟨e⟩ ↦ hS.eq_of_iso e
 
 /-- The simple class indexed by `i` is the class of `S i`. -/
 @[simp]
@@ -339,9 +337,9 @@ variable {ι : Type*} {S : ι → C}
 the members of the family are simple. -/
 theorem isFiniteSemisimpleCategory (hS : IsSplitSimpleFamily k S) :
     IsFiniteSemisimpleCategory C where
-  exists_biproduct_simples X := by
+  isSemisimpleObject X := by
     obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
-    exact ⟨κ, inferInstance, fun l ↦ S (f l), fun l ↦ hS.simple (f l), inferInstance, ⟨e⟩⟩
+    exact IsSemisimpleObject.of_iso_biproduct (fun l ↦ hS.simple (f l)) e
 
 /-- **Representatives of the simple classes form a split simple family** in a finite semisimple
 category over a field, as soon as their endomorphism algebras are one-dimensional. -/
@@ -362,7 +360,8 @@ theorem of_isFiniteSemisimpleCategory [IsFiniteSemisimpleCategory C] (e : ι ≃
     have := isIso_of_hom_simple hf
     exact hij (e.injective ((SimpleClasses.eq_iff_nonempty_iso _ _).2 ⟨φ.symm ≪≫ asIso f ≪≫ ψ⟩))
   exists_iso_biproduct X := by
-    obtain ⟨κ, _, f, _, _, ⟨i⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
+    obtain ⟨κ, _, f, _, _, ⟨i⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+      (IsFiniteSemisimpleCategory.isSemisimpleObject X)
     have hf (l : κ) : Nonempty (S (e.symm (SimpleClasses.classOf (f l))) ≅ f l) := by
       obtain ⟨φ⟩ := he (e.symm (SimpleClasses.classOf (f l)))
       rw [e.apply_symm_apply] at φ

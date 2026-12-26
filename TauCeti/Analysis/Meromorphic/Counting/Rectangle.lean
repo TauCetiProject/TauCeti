@@ -26,7 +26,9 @@ As the upper height increases, the zero count is monotone and locally constant f
 right, even at a height carrying zeros. The symmetric closed-rectangle count has the same
 properties as both height bounds expand. In particular both counts are right-continuous.
 These facts allow an asymptotic zero-counting formula to pass from heights avoiding zeros to
-all heights. The lemma `zeroCount_reProdIm_Icc_eq_add_of_zero` splits a product with a closed height
+all heights. Dually, `eventually_nhdsNE_forall_divisor_eq_zero` shows that the heights
+carrying divisor points along a segment in the domain are isolated. The lemma
+`zeroCount_reProdIm_Icc_eq_add_of_zero` splits a product with a closed height
 interval at a zero-free height. The lemma `zeroCount_reProdIm_Ioc_eq_of_conj` uses
 `Complex.conj_bijOn_reProdIm_Ioc` to compare a product with its reflection when conjugation
 preserves the positive divisor multiplicities.
@@ -97,6 +99,17 @@ theorem exists_lt_gt_reProdIm_inter_divisor_support_finite
   apply hAB
   rw [equivRealProdCLM_apply]
   exact ⟨subset_of_mem_nhdsSet hA hz.1.1, interior_subset (hcdB (habcd hz.1.2))⟩
+
+/-- **Discreteness of divisor heights.** If the horizontal segment `[σ₁, σ₂] + iT` lies in the
+divisor domain, then at every height `x ≠ T` close enough to `T` the divisor vanishes along the
+whole segment `[σ₁, σ₂] + ix`. -/
+theorem eventually_nhdsNE_forall_divisor_eq_zero (T : ℝ) (hU : Icc σ₁ σ₂ ×ℂ Icc T T ⊆ U) :
+    ∀ᶠ x : ℝ in 𝓝[≠] T, ∀ σ ∈ Icc σ₁ σ₂, MeromorphicOn.divisor f U (σ + x * I) = 0 := by
+  obtain ⟨a, ha, b, hb, hfin⟩ := exists_lt_gt_reProdIm_inter_divisor_support_finite (f := f) hU
+  filter_upwards [(hfin.image im).eventually_cofinite_notMem.filter_mono (nhdsNE_le_cofinite T),
+    nhdsWithin_le_nhds (Ioo_mem_nhds ha hb)] with x hx hab σ hσ
+  by_contra h
+  exact hx ⟨σ + x * I, ⟨by simpa [mem_reProdIm] using ⟨hσ, hab.1.le, hab.2.le⟩, h⟩, by simp⟩
 
 private theorem rectangle_partition
     (ht12 : t₁ ≤ t₂) (ht23 : t₂ ≤ t₃)

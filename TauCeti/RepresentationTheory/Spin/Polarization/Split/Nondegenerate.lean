@@ -19,8 +19,8 @@ The standard split forms `TauCeti.splitEvenForm` and `TauCeti.splitOddForm` are 
 the sense of `QuadraticForm.IsDiscrNondegenerate` over every commutative ring, with no
 invertibility of `2`. In the basis of `M* × M` given by the dual coordinate functionals and the
 coordinate vectors, the polar form of `(f, x) ↦ f x` has Gram matrix `fromBlocks 0 1 1 0`, of
-determinant `±1`. The form `((f, x), z) ↦ f x + z²` is `xᵀ A x` for the block-diagonal matrix with
-blocks `fromBlocks 0 1 0 0` and `1`, so its half-discriminant is `det (fromBlocks 0 1 1 0) * 1`.
+determinant `±1`. The form `((f, x), z) ↦ f x + z²` is the orthogonal sum of this form of even rank
+and `z²`, so it is nondegenerate too (`QuadraticForm.isDiscrNondegenerate_prod_iff`).
 
 This nondegeneracy gives a criterion for an even-rank form to be split. Let `q` be a quadratic
 form on a free module of rank `2n` with `n` mutually orthogonal hyperbolic pairs `(eᵢ, fᵢ)`, and
@@ -39,8 +39,9 @@ split form to `q`, and it is bijective because the split form is nondegenerate
 ## Main results
 
 * `TauCeti.isDiscrNondegenerate_splitEvenForm`: the standard split even form is nondegenerate.
-* `TauCeti.isDiscrNondegenerate_splitForm_two_mul`: so is its coordinate version `q_{2n}`.
 * `TauCeti.isDiscrNondegenerate_splitOddForm`: the standard split odd form is nondegenerate.
+* `TauCeti.isDiscrNondegenerate_splitForm`: the coordinate split form `q_l` is nondegenerate in
+  every rank.
 * `QuadraticMap.IsHyperbolicFamily.equivalent_splitEvenForm`: a full hyperbolic family splits a
   quadratic form.
 
@@ -64,28 +65,21 @@ theorem isDiscrNondegenerate_splitEvenForm : IsDiscrNondegenerate (splitEvenForm
     toMatrix_polarBilin_splitEvenForm]
   simpa using isUnit_neg_one.pow n
 
-/-- The split form `q_{2n}(x) = Σ_{i < n} x_i x_{2n-1-i}` on `K^{2n}` is nondegenerate over every
-commutative ring. -/
-theorem isDiscrNondegenerate_splitForm_two_mul :
-    IsDiscrNondegenerate (QuadraticForm.splitForm K (2 * n)) :=
-  (isDiscrNondegenerate_splitEvenForm K n).of_equivalent ⟨(splitFormIsometryEquiv K n).symm⟩
-
 /-- The standard split odd form is nondegenerate over every commutative ring. -/
 theorem isDiscrNondegenerate_splitOddForm : IsDiscrNondegenerate (splitOddForm K n) := by
-  let B : LinearMap.BilinForm K (SplitOddSpace K n) :=
-    LinearMap.mk₂ K (fun u v => u.1.1 v.1.2 + u.2 * v.2) (by intros; simp; ring)
-      (by intros; simp; ring) (by intros; simp; ring) (by intros; simp; ring)
-  have hB : B.toQuadraticMap = splitOddForm K n := by ext; simp [B]
-  let b := (splitEvenDualBasis K n).prod (Basis.singleton Unit K)
-  rw [isDiscrNondegenerate_iff_of_odd b (by simp [Fintype.card_sum, ← two_mul]),
-    halfDiscr_eq_halfDet b hB]
-  have hM : LinearMap.BilinForm.toMatrix b B =
-      fromBlocks (fromBlocks 0 1 0 0) 0 0 (of fun _ _ => 1) := by
-    ext ((i | i) | i) ((j | j) | j) <;>
-      simp [b, B, LinearMap.BilinForm.toMatrix_apply, Matrix.one_apply, Pi.single_apply]
-  rw [hM, halfDet_fromBlocks_zero₁₂_zero₂₁ (by simp), halfDet_unique,
-    fromBlocks_transpose, fromBlocks_add]
-  simpa using isUnit_neg_one.pow n
+  rw [splitOddForm_eq_prod, isDiscrNondegenerate_prod_iff (by simp) (splitEvenDualBasis K n)
+    (Basis.singleton Unit K)]
+  exact ⟨isDiscrNondegenerate_splitEvenForm K n, isDiscrNondegenerate_sq⟩
+
+/-- The split form `q_l(x) = Σ_{2i < l} x_i x_{l-1-i}` on `Kˡ` is nondegenerate over every
+commutative ring, in every rank. -/
+theorem isDiscrNondegenerate_splitForm (l : ℕ) :
+    IsDiscrNondegenerate (QuadraticForm.splitForm K l) := by
+  obtain ⟨n, rfl | rfl⟩ := l.even_or_odd'
+  · exact (isDiscrNondegenerate_splitEvenForm K n).of_equivalent
+      ⟨(splitFormIsometryEquiv K n).symm⟩
+  · exact (isDiscrNondegenerate_splitOddForm K n).of_equivalent
+      ⟨(splitFormOddIsometryEquiv K n).symm⟩
 
 section HyperbolicFamily
 
@@ -163,24 +157,30 @@ theorem splitEvenFormIsometry_single (h : IsHyperbolicFamily q e f) (i : Fin n) 
     h.splitEvenFormIsometry (0, Pi.single i 1) = f i := by
   simp [splitEvenFormIsometry_apply, Pi.single_apply]
 
+/-- The standard split even form is the pullback of `q` along the isometry of a hyperbolic
+family. -/
+private theorem comp_splitEvenFormIsometry (h : IsHyperbolicFamily q e f) :
+    q.comp h.splitEvenFormIsometry.toLinearMap = splitEvenForm K n := by
+  ext
+  simp
+
+/-- A module of rank `2n` has the rank of the split even space. Over the zero ring every rank is
+`1`, so there is no such module. -/
+private theorem finrank_eq_splitEvenSpace (hn : finrank K W = 2 * n) :
+    finrank K W = finrank K (SplitEvenSpace K n) := by
+  cases subsingleton_or_nontrivial K
+  · rw [finrank_subsingleton] at hn
+    omega
+  · rw [hn, finrank_splitEvenSpace]
+
 variable [Module.Free K W] [Module.Finite K W]
 
 /-- The isometry of a full hyperbolic family, one of `n` pairs in a free module of rank `2n`, is
 bijective. -/
 theorem splitEvenFormIsometry_bijective (h : IsHyperbolicFamily q e f)
-    (hn : finrank K W = 2 * n) : Function.Bijective h.splitEvenFormIsometry := by
-  rcases subsingleton_or_nontrivial K with hK | hK
-  · have : Subsingleton W := Module.subsingleton K W
-    have : Subsingleton (SplitEvenSpace K n) := Module.subsingleton K _
-    exact ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
-  -- The isometry is bijective because the split form is nondegenerate.
-  have hcomp : q.comp h.splitEvenFormIsometry.toLinearMap = splitEvenForm K n := by ext; simp
-  have hunit : IsUnit (normalizedDiscr (q.comp h.splitEvenFormIsometry.toLinearMap)
-      (splitEvenDualBasis K n)) := by
-    rw [hcomp]
-    exact (isDiscrNondegenerate_iff _).mp (isDiscrNondegenerate_splitEvenForm K n)
-  simpa using bijective_of_isUnit_normalizedDiscr_comp q (splitEvenDualBasis K n)
-    ((finBasisOfFinrankEq K W (hn.trans (two_mul n))).reindex finSumFinEquiv.symm) _ hunit
+    (hn : finrank K W = 2 * n) : Function.Bijective h.splitEvenFormIsometry :=
+  (isDiscrNondegenerate_splitEvenForm K n).bijective_of_comp_eq (finrank_eq_splitEvenSpace hn)
+    h.comp_splitEvenFormIsometry
 
 /-- **The splitting given by a full hyperbolic family.** If a free module `W` of rank `2n` carries
 `n` mutually orthogonal hyperbolic pairs `(e i, f i)` for `q`, this is the isometry from `q` to the
@@ -188,10 +188,8 @@ standard split even form `TauCeti.splitEvenForm K n` sending `e i` to `δᵢ*` a
 inverse is `QuadraticMap.IsHyperbolicFamily.splitEvenFormIsometry`. -/
 noncomputable def isometryEquivSplitEvenForm (h : IsHyperbolicFamily q e f)
     (hn : finrank K W = 2 * n) : q.IsometryEquiv (splitEvenForm K n) :=
-  IsometryEquiv.symm
-    { toLinearEquiv := LinearEquiv.ofBijective h.splitEvenFormIsometry.toLinearMap
-        (h.splitEvenFormIsometry_bijective hn)
-      map_app' := h.splitEvenFormIsometry.map_app }
+  ((isDiscrNondegenerate_splitEvenForm K n).isometryEquivOfCompEq (finrank_eq_splitEvenSpace hn)
+    h.splitEvenFormIsometry.toLinearMap h.comp_splitEvenFormIsometry).symm
 
 /-- The inverse of the splitting given by a full hyperbolic family is the isometry of the
 family. -/
@@ -199,9 +197,8 @@ family. -/
 theorem isometryEquivSplitEvenForm_symm_apply (h : IsHyperbolicFamily q e f)
     (hn : finrank K W = 2 * n) (x : SplitEvenSpace K n) :
     (h.isometryEquivSplitEvenForm hn).symm x = h.splitEvenFormIsometry x := by
-  -- The splitting is defined as the inverse of the equivalence with this underlying function, and
-  -- inverting an equivalence twice gives it back by definition.
-  rfl
+  rw [IsometryEquiv.symm_apply_eq, isometryEquivSplitEvenForm, IsometryEquiv.eq_symm_apply,
+    IsDiscrNondegenerate.isometryEquivOfCompEq_apply, Isometry.coe_toLinearMap]
 
 /-- The splitting given by a full hyperbolic family sends `e i` to the dual coordinate vector
 `δᵢ*`. -/

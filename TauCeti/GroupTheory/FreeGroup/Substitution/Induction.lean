@@ -26,7 +26,8 @@ inverse is `(x, y) ↦ (x, x⁻¹ * y)`. The choice `y = x` gives the empty word
 `y = 1` gives the inverse letter.
 
 The condition `n ≥ 1` is necessary. The property "if `n = 0`, then `m = 0`" holds for reindexings
-and for the multiplication, and it passes to composites and inverses.
+and for the multiplication, and it passes to composites and inverses. For the evaluations no
+condition is necessary: if `n = 0`, one more letter with the value `1` does not change the tuple.
 
 ## Main definitions and results
 
@@ -181,8 +182,8 @@ end Induction
 /-- **Compatible evaluations.** Let `C n` be functions on `n`-tuples, with a pullback `pull t` along
 each substitution of words `t`, and let `θ n f` be a function on `n`-tuples in a group `Γ` for each
 `f` in `C n`. If `θ` is compatible with reindexing and with the multiplication of the last two
-entries, then it is compatible with each substitution of words in `n ≥ 1` letters, including inverse
-letters and the empty word. -/
+entries, then it is compatible with each substitution of words, including inverse letters and the
+empty word. -/
 theorem apply_pull_eq_of_reindex_of_mulLast {C : ℕ → Type*} {Γ A : Type*} [Group Γ]
     (pull : ∀ {m n : ℕ}, (Fin m → FreeGroup (Fin n)) → C m → C n)
     (pull_of : ∀ {n : ℕ} (f : C n), pull of f = f)
@@ -193,15 +194,24 @@ theorem apply_pull_eq_of_reindex_of_mulLast {C : ℕ → Type*} {Γ A : Type*} [
       θ n (pull (of ∘ g) f) γ = θ m f (γ ∘ g))
     (mul : ∀ {n : ℕ} (f : C (n + 1)) (γ : Fin (n + 2) → Γ), θ (n + 2) (pull (mulLast n) f) γ =
       θ (n + 1) f (Fin.contractNth (Fin.last n).castSucc (· * ·) γ))
-    {m n : ℕ} [NeZero n] (t : Fin m → FreeGroup (Fin n)) (f : C m) (γ : Fin n → Γ) :
+    {m n : ℕ} (t : Fin m → FreeGroup (Fin n)) (f : C m) (γ : Fin n → Γ) :
     θ n (pull t f) γ = θ m f (lift γ ∘ t) := by
-  induction t using substitution_induction with
-  | reindex g => rw [reindex]; congr 1; funext i; simp
-  | mul n => rw [mul, lift_comp_mulLast]
-  | comp hs ht => rw [← pull_pull, hs, ht, _root_.FreeGroup.lift_comp_lift_comp]
-  | @inv n s t hst hts ht =>
-    have h := ht (pull s f) (lift γ ∘ s)
-    rw [pull_pull, hts, pull_of, ← _root_.FreeGroup.lift_comp_lift_comp, hst] at h
-    simpa [Function.comp_def] using h.symm
+  have pos {m n : ℕ} [NeZero n] (t : Fin m → FreeGroup (Fin n)) (f : C m) (γ : Fin n → Γ) :
+      θ n (pull t f) γ = θ m f (lift γ ∘ t) := by
+    induction t using substitution_induction with
+    | reindex g => rw [reindex]; congr 1; funext i; simp
+    | mul n => rw [mul, lift_comp_mulLast]
+    | comp hs ht => rw [← pull_pull, hs, ht, _root_.FreeGroup.lift_comp_lift_comp]
+    | @inv n s t hst hts ht =>
+      have h := ht (pull s f) (lift γ ∘ s)
+      rw [pull_pull, hts, pull_of, ← _root_.FreeGroup.lift_comp_lift_comp, hst] at h
+      simpa [Function.comp_def] using h.symm
+  obtain _ | n := n
+  · -- Without letters, add one letter with the value `1`.
+    have e (δ : Fin 0 → Γ) : δ = γ := Subsingleton.elim _ _
+    have h := pos (lift (of ∘ Fin.castSucc) ∘ t) f fun _ ↦ 1
+    rw [← pull_pull, reindex, _root_.FreeGroup.lift_comp_lift_comp] at h
+    rwa [e ((fun _ ↦ 1) ∘ Fin.castSucc), e (lift (fun _ ↦ 1) ∘ of ∘ Fin.castSucc)] at h
+  · exact pos t f γ
 
 end FreeGroup

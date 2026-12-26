@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+import Mathlib.Algebra.MvPolynomial.Eval
 
 /-!
 # Localization at the maximal ideal of a local ring and at its preimages, and local lifts
@@ -32,6 +33,10 @@ A homomorphism `ψ : R →+* T` to a local ring which inverts the complement of 
 at `p`. For instance, a homomorphism to a field factors locally through the localization at its
 kernel.
 
+A homomorphism from a domain to a local ring therefore extends to a local domain that contains the
+domain. It follows that every prime ideal in the kernel of a homomorphism `A → k` to a local ring is
+the kernel of a homomorphism from `A` to a local domain that surjects onto `k` over `A`.
+
 ## Main results
 
 * `IsLocalRing.algEquivLocalizationAtMaximalIdeal R S`: the `R`-algebra isomorphism from a local
@@ -46,9 +51,15 @@ kernel.
 * `TauCeti.algebraMap_notMem_maximalIdeal_pow`: an element whose image under `f : A →+* R` is not
   in `𝔪_Rⁿ` does not lie in the `n`-th power of the maximal ideal of a localization of `A` at
   `f⁻¹(𝔪_R)`.
+* `AlgHom.exists_isLocalRing_comp_eq`: a homomorphism from a domain to a local ring extends to a
+  local domain that contains the domain.
+* `Ideal.exists_isLocalRing_ker_algebraMap_eq`: a prime ideal in the kernel of `A → k` is the kernel
+  of `A → R` for a local domain `R` over `A` that surjects onto the local ring `k`.
 -/
 
 public section
+
+universe u
 
 namespace IsLocalRing
 
@@ -154,3 +165,36 @@ theorem algebraMap_notMem_maximalIdeal_pow {L : Type*} [CommSemiring L] [Algebra
   exact le_comap_pow _ n (maximalIdeal_comap (IsLocalization.lift (S := L) hf) ▸ h)
 
 end TauCeti
+
+/-- A homomorphism of algebras from a domain `R` to a local ring `k` extends to a local domain that
+contains `R`: the localization of `R` at the preimage of the maximal ideal of `k`. -/
+theorem AlgHom.exists_isLocalRing_comp_eq {A k : Type*} {R : Type u} [CommRing A] [CommRing R]
+    [IsDomain R] [CommRing k] [IsLocalRing k] [Algebra A R] [Algebra A k] (f : R →ₐ[A] k) :
+    ∃ (L : Type u) (_ : CommRing L) (_ : IsDomain L) (_ : IsLocalRing L) (_ : Algebra A L)
+      (i : R →ₐ[A] L) (g : L →ₐ[A] k), Function.Injective i ∧ g.comp i = f := by
+  let P : Ideal R := (IsLocalRing.maximalIdeal k).comap f
+  let g : Localization.AtPrime P →ₐ[A] k :=
+    IsLocalization.liftAlgHom (M := P.primeCompl) (f := f) fun y ↦
+      IsLocalRing.notMem_maximalIdeal.1 y.property
+  exact ⟨Localization.AtPrime P, inferInstance,
+    IsLocalization.isDomain_localization P.primeCompl_le_nonZeroDivisors, inferInstance,
+    inferInstance, IsScalarTower.toAlgHom A R _, g,
+    IsLocalization.injective _ P.primeCompl_le_nonZeroDivisors, AlgHom.ext fun x ↦ by simp [g]⟩
+
+/-- Let `k` be a local ring over `A`. Every prime ideal `𝔮` of `A` in the kernel of `A → k` is the
+kernel of the structure map of a local domain over `A` that surjects onto `k`. -/
+theorem Ideal.exists_isLocalRing_ker_algebraMap_eq {A k : Type u} [CommRing A] [CommRing k]
+    [IsLocalRing k] [Algebra A k] {𝔮 : Ideal A} [𝔮.IsPrime]
+    (h𝔮 : 𝔮 ≤ RingHom.ker (algebraMap A k)) :
+    ∃ (R : Type u) (_ : CommRing R) (_ : IsDomain R) (_ : IsLocalRing R) (_ : Algebra A R)
+      (f : R →ₐ[A] k), Function.Surjective f ∧ RingHom.ker (algebraMap A R) = 𝔮 := by
+  -- localize the polynomial ring over `A ⧸ 𝔮` in one variable for each element of `k`
+  let f : MvPolynomial k (A ⧸ 𝔮) →ₐ[A] k :=
+    MvPolynomial.aevalTower (Ideal.Quotient.liftₐ 𝔮 (Algebra.ofId A k) h𝔮) id
+  obtain ⟨L, _, _, _, _, i, g, hi, hg⟩ := f.exists_isLocalRing_comp_eq
+  refine ⟨L, _, inferInstance, inferInstance, _, g, fun x ↦ ⟨i (.X x), ?_⟩, ?_⟩
+  · rw [← AlgHom.comp_apply, hg]
+    simp [f]
+  · rw [← i.comp_algebraMap, IsScalarTower.algebraMap_eq A (A ⧸ 𝔮)]
+    exact (RingHom.ker_comp_of_injective _ hi).trans
+      ((RingHom.ker_comp_of_injective _ (MvPolynomial.C_injective _ _)).trans 𝔮.mk_ker)

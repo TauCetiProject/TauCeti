@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.Algebra.BigOperators.Group.Finset.Attach
 
 /-!
@@ -32,6 +33,8 @@ of `I_D`, inverting gives `[𝒪_X(D + E)] = [𝒪_X(D)] * [𝒪_X(E)]`, which i
 
 * `Scheme.IdealSheafData.tensorProductSheafIso`: `I ⊗ J ≅ I * J` when `J` is effective Cartier,
   with `Scheme.IdealSheafData.tensorProductSheafIso_hom_tmul` computing it on pure tensors;
+* `Scheme.IdealSheafData.IsEffectiveCartier.isEquivalence_tensorRight`: tensoring with `J` is an
+  equivalence when `J` is effective Cartier;
 * `Scheme.IdealSheafData.isIso_sheafMul`: the multiplication `sheafMul I J` out of the monoidal
   tensor product is an isomorphism when `J` is effective Cartier;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_toInvertibleSheaf_congr`: the line-bundle class of
@@ -134,13 +137,7 @@ private lemma isIso_sheafification_map_tensorPresheafHom :
       (𝟙 X.ringCatSheaf.obj)).map (tensorPresheafHom I J)) := by
   have := isLocallySurjective_tensorPresheafHom I J
   have := isLocallyInjective_tensorPresheafHom I hJ
-  -- Mathlib identifies local bijectivity with the inverse image of isomorphisms under
-  -- sheafification; the two sides have different categorical wrappers.
-  change ((MorphismProperty.isomorphisms _).inverseImage
-    (PresheafOfModules.sheafification (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)))
-      (tensorPresheafHom I J)
-  rw [← PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms]
-  exact (Opens.grothendieckTopology X).W_of_isLocallyBijective _
+  exact PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective _ _
 
 /-- **The ideal sheaf of a sum of divisors.** If `J` is the ideal sheaf of an effective Cartier
 divisor, multiplication of local functions is an isomorphism `I ⊗ J ≅ I * J` for every ideal
@@ -193,6 +190,11 @@ theorem tensorProductSheafIso_hom_tmul (U : X.Opens) (s : Γ(I.sheaf, U)) (t : �
   exact (congrArg (fun f ↦ f.app (op U) (s ⊗ₜ t)) h).trans (tensorPresheafHom_app_tmul I J U s t)
 
 open MonoidalCategory in
+/-- Tensoring on the right by the ideal sheaf of an effective Cartier divisor is an equivalence. -/
+theorem IsEffectiveCartier.isEquivalence_tensorRight : (tensorRight J.sheaf).IsEquivalence :=
+  hJ.toInvertibleSheaf_obj ▸ inferInstance
+
+open MonoidalCategory in
 /-- **Multiplication by an effective Cartier divisor is an isomorphism.** If `J` is the ideal sheaf
 of an effective Cartier divisor, the multiplication `sheafMul I J : I ⊗ J ⟶ I * J` of the monoidal
 tensor product is an isomorphism, for every ideal sheaf `I`. -/
@@ -202,12 +204,9 @@ theorem isIso_sheafMul : IsIso (sheafMul I J) := by
   let j : J.sheaf ⟶ 𝟙_ X.Modules := J.sheafι
   -- `i ⊗ j` is a monomorphism: tensoring with the line bundle `J` is an equivalence, and `j` is a
   -- monomorphism.
-  have h₁ := (TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorRightDualEquivalence
-    hJ.toInvertibleSheaf).inverse.map_mono i
-  rw [TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorRightDualEquivalence_inverse,
-    hJ.toInvertibleSheaf_obj] at h₁
+  have := hJ.isEquivalence_tensorRight
   -- The action of `tensorRight J.sheaf` on `i` is right whiskering by `J.sheaf`.
-  have : Mono (i ▷ J.sheaf) := h₁
+  have : Mono (i ▷ J.sheaf) := (tensorRight J.sheaf).map_mono i
   have : Mono (𝟙_ X.Modules ◁ j) := by
     rw [((λ_ (𝟙_ X.Modules)).eq_comp_inv).mpr (leftUnitor_naturality j)]
     infer_instance
@@ -231,6 +230,18 @@ noncomputable def toInvertibleSheafCongr {X : Scheme.{u}} {I J : X.IdealSheafDat
 theorem toInvertibleSheafCongr_refl {X : Scheme.{u}} {I : X.IdealSheafData}
     (hI hI' : I.IsEffectiveCartier) :
     toInvertibleSheafCongr hI hI' rfl = Iso.refl _ := (rfl)
+
+open MonoidalCategory TauCeti.AlgebraicGeometry
+
+/-- The ideal of a Cartier divisor cancels its associated line bundle. -/
+theorem nonempty_tensor_sheaf_iso_unit
+    (I : X.IdealSheafData)
+    (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
+    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹) :
+    Nonempty (L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules) := by
+  rw [← hI.toInvertibleSheaf_obj,
+    ← ObjectProperty.tensorObj_obj (SheafOfModules.isInvertible X) L hI.toInvertibleSheaf,
+    ← LineBundleClass.mk_eq_one_iff, LineBundleClass.mk_tensorObj, hL, mul_inv_cancel]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

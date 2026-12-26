@@ -7,8 +7,11 @@ module
 
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 import TauCeti.Algebra.Group.Hom.Powers
+import TauCeti.NumberTheory.WeilNumber.Power
+import TauCeti.NumberTheory.WeilNumber.Twist
 import TauCeti.RepresentationTheory.Charpoly
 
 /-!
@@ -37,7 +40,9 @@ choice of the Frobenius lift, and geometricity may be tested on a single element
 generates the degrees, such as one Frobenius lift
 (`Representation.isGeometric_iff_isMixed_apply`). This applies to the Weil action of a raw
 Weil–Deligne parameter `D` of a local field, whose inertia image is finite because the inertia group
-is compact (`TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`).
+is compact (`TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`). The common
+power also shows that the weight decomposition of `V` under a Frobenius lift does not depend on the
+lift, so it is stable under `W`.
 
 ## Main definitions
 
@@ -47,6 +52,8 @@ is compact (`TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`).
 
 * `Representation.isGeometric_trivial`: the trivial representation is geometric relative to every
   `q > 1`.
+* `Representation.isGeometric_ofLinearCharacter_iff`: a character is geometric exactly when all its
+  values are Weil `q`-numbers of integer weights.
 * `Representation.isMixed_apply_inv_iff`, `TauCeti.IsMixed.apply_zpow`: if `ρ(w)` is mixed, so are
   `ρ(w⁻¹)` and every `ρ(w ^ k)`.
 * `Representation.isGeometric_iff_of_exact`, `Representation.isGeometric_prod_iff`,
@@ -61,11 +68,15 @@ is compact (`TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`).
 * `Representation.isGeometric_iff_isMixed_apply`: if `ρ` has finite image on the kernel of `d`, it
   is geometric exactly when `ρ(Φ)` is mixed for one element `Φ` for which `d Φ` generates the image
   of `d`.
+* `Representation.weightPart_apply_eq_of_finite_image_ker`,
+  `Representation.weightPart_apply_le_comap_of_finite_image_ker`: if `ρ` has finite image on the
+  kernel of `d`, elements with the same image under `d` have the same weight parts, and, for `d`
+  with commutative target, these are stable under `ρ`.
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*,
-  §2.3, Definition 2.5.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3, Definition 2.5.
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.2, (1.2.1)–(1.2.2) and
   Stabilités (1.2.5).
 -/
@@ -107,6 +118,20 @@ variable (V) in
 theorem isGeometric_trivial (hq : 1 < q) : (trivial E W V).IsGeometric q :=
   isGeometric_iff.mpr fun _ ↦ (isMixed_iff_forall_mem_aroots (AlgebraicClosure E)).mpr
     fun _ hα ↦ ⟨0, by rw [eq_one_of_mem_roots_map_charpoly_trivial hα]; exact isWeilNumber_one hq⟩
+
+/-- The one-dimensional representation of a character `χ` is mixed at `w` exactly when `χ(w)` is a
+Weil `q`-number of some integer weight. -/
+@[simp]
+theorem isMixed_ofLinearCharacter_apply_iff (χ : W →* Eˣ) (w : W) :
+    IsMixed q (ofLinearCharacter χ w) ↔ ∃ n : ℤ, IsWeilNumber q n (χ w : E) := by
+  rw [ofLinearCharacter_eq_smul_one, isMixed_smul_one_iff]
+
+/-- The one-dimensional representation of a character `χ` is geometric exactly when every value of
+`χ` is a Weil `q`-number of some integer weight. -/
+@[simp]
+theorem isGeometric_ofLinearCharacter_iff (χ : W →* Eˣ) :
+    (ofLinearCharacter χ).IsGeometric q ↔ ∀ w, ∃ n : ℤ, IsWeilNumber q n (χ w : E) := by
+  simp only [isGeometric_iff, isMixed_ofLinearCharacter_apply_iff]
 
 /-- The restriction of a geometric representation along a monoid homomorphism is geometric. -/
 theorem IsGeometric.comp {W' : Type*} [Monoid W'] (h : ρ.IsGeometric q) (f : W' →* W) :
@@ -246,6 +271,32 @@ theorem isGeometric_iff_isMixed_apply [Group N] {d : W →* N}
     Subgroup.mem_zpowers_iff.mp (hΦ ▸ MonoidHom.mem_range.mpr ⟨w, rfl⟩)
   rw [isMixed_apply_iff_of_finite_image_ker hd (w' := Φ ^ k) (by rw [map_zpow, hk])]
   exact h.apply_zpow k
+
+/-- **The weight decomposition is independent of the Frobenius lift.** If the image under `ρ` of the
+kernel of a homomorphism `d` is finite, two elements with the same image under `d` have the same
+weight parts, because they act on `V` with a common nonzero power. -/
+theorem weightPart_apply_eq_of_finite_image_ker [MulOneClass N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) {w w' : W} (h : d w = d w') (k : ℤ) :
+    weightPart q k (ρ w) = weightPart q k (ρ w') := by
+  obtain ⟨n, hn, hpow⟩ := ρ.exists_pow_eq_pow_of_finite_image_ker d hd h
+  by_cases hq : 0 ≤ q
+  · rw [← weightPart_pow hn hq, hpow, weightPart_pow hn hq]
+  · -- For `q < 0` there are no Weil `q`-numbers, so the weight parts vanish.
+    have hbot (F : End E V) : weightPart q k F = ⊥ :=
+      weightPart_eq_bot_iff.2 fun _ _ hα ↦ hq (zero_le_one.trans hα.one_lt.le)
+    rw [hbot, hbot]
+
+/-- If the image under `ρ` of the kernel of a homomorphism `d` to a commutative monoid is finite,
+as for the degree of a Weil group, the weight parts of every `ρ(x)` are stable under `ρ`. -/
+theorem weightPart_apply_le_comap_of_finite_image_ker [CommMonoid N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) (x y : W) (k : ℤ) :
+    weightPart q k (ρ x) ≤ (weightPart q k (ρ x)).comap (ρ y) := by
+  -- `ρ(y)` carries the weight parts of `ρ(x)` to those of `ρ(y x y⁻¹)`, and `d (y x y⁻¹) = d x`.
+  rw [← Submodule.map_le_iff_le_comap]
+  refine ((ρ y).map_weightPart_le (G := ρ (y * x * y⁻¹)) ?_).trans_eq
+    (weightPart_apply_eq_of_finite_image_ker hd ?_ k)
+  · simp [← Module.End.mul_eq_comp, ← map_mul]
+  · rw [map_mul, map_mul, mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
 
 end Degree
 

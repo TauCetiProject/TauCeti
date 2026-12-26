@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Extension
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
+public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
@@ -27,6 +28,12 @@ If every subobject of an object with `P` in an abelian category has a finite fla
 `P`, then so does every subobject of an object with such a flag (`hasFiniteFlag_of_mono`), and the
 same holds for quotients (`hasFiniteFlag_of_epi`). A simple object with a finite flag with factors
 in `P` has `P`, if `P` is closed under isomorphisms (`hasFiniteFlag.prop_of_simple`).
+
+For a family `L` of objects of an abelian category and a set `s` of indices, `filteredBy L s` is the
+class of the objects with a finite filtration whose factors are isomorphic to objects `L σ` with
+`σ ∈ s`. It is the least class that contains zero and these `L σ` and is closed under extensions
+(`filteredBy_le_iff`). A simple object in it is isomorphic to one of these `L σ`
+(`exists_iso_of_filteredBy`).
 
 For minimality see Enomoto, *Schur’s lemma for exact categories implies abelian*, Lemma 3.3.
 The empty flag accounts for the zero object even if the allowed class is empty.
@@ -251,5 +258,40 @@ theorem of_factors (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
   rwa [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
 
 end hasFiniteFlag
+
+/-! ### Objects filtered by the members of a family -/
+
+section Family
+
+variable {A I : Type*} [Category* A] [Abelian A] {L : I → A} {s t : Set I}
+
+/-- The objects of an abelian category with a finite filtration whose factors are isomorphic to
+objects `L σ` with `σ ∈ s`. -/
+abbrev filteredBy (L : I → A) (s : Set I) : ObjectProperty A :=
+  (abelian A).hasFiniteFlag (ObjectProperty.ofObjOn L s)
+
+/-- `filteredBy L s` grows with `s`. -/
+theorem filteredBy_mono (h : s ⊆ t) : filteredBy L s ≤ filteredBy L t :=
+  hasFiniteFlag_monotone _ (ObjectProperty.ofObjOn_monotone L h)
+
+/-- The object `L σ` is filtered by the members of the family with index in `s`, for `σ ∈ s`. -/
+theorem filteredBy_apply {σ : I} (hσ : σ ∈ s) : filteredBy L s (L σ) :=
+  le_hasFiniteFlag _ _ _ (ObjectProperty.ofObjOn_apply L hσ)
+
+/-- A class that contains zero and is closed under extensions contains the objects filtered by the
+`L σ` with `σ ∈ s` if and only if it contains these `L σ`. -/
+theorem filteredBy_le_iff {Q : ObjectProperty A} [Q.ContainsZero] [Q.IsClosedUnderExtensions] :
+    filteredBy L s ≤ Q ↔ ∀ σ ∈ s, Q (L σ) := by
+  have hQ : (abelian A).IsExtensionClosed Q := (isExtensionClosed_abelian_iff Q).mpr inferInstance
+  have := hQ.isClosedUnderIsomorphisms
+  rw [hasFiniteFlag_le_iff hQ, ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff,
+    Subtype.forall]
+
+/-- A simple object that is filtered by the `L σ` with `σ ∈ s` is isomorphic to one of them. -/
+theorem exists_iso_of_filteredBy {X : A} [Simple X] (h : filteredBy L s X) :
+    ∃ σ ∈ s, Nonempty (X ≅ L σ) :=
+  (ObjectProperty.ofObjOn_iff L).mp h.prop_of_simple
+
+end Family
 
 end TauCeti.ExactStructure

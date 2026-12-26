@@ -15,7 +15,7 @@ Let `R` be a commutative topological ring and `𝒪` a subring. The congruence s
 `TauCeti.subringCongruenceSubgroup n 𝒪 c` of `GL_n(R)` are open if `𝒪` is open
 (`TauCeti.isOpen_subringCongruenceSubgroup`), and compact if `𝒪` is compact and `R` is Hausdorff
 (`TauCeti.isCompact_subringCongruenceSubgroup`). For the valuation subring of a
-valued field see `Valued.isOpen_range_generalLinearGroup_map_valuationSubring`.
+valued field see `Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring`.
 -/
 
 public section

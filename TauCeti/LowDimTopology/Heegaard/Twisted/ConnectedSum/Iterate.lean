@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Homology
 public import TauCeti.LowDimTopology.Heegaard.Twisted.ConnectedSum.Basic
 import TauCeti.Algebra.MonoidAlgebra.Exactness.Pi
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.LowDimTopology.Heegaard.Twisted.LensSpace
 
 /-!
 # The twisted hat homology of a `k`-fold connected sum with `S¹ × S²`
@@ -58,6 +59,10 @@ and weakly admissible, and that its twisted hat differential squares to zero. Th
   (`TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphereTwistedHomologyEquiv_smul`), so that
   each `1 + tᵢ` acts by zero
   (`TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphere_one_add_single_smul_eq_zero`).
+
+For the diagram of `#ᵏ (S¹ × S²)` obtained from the genus-one diagram of `S³` the hypotheses hold,
+so its twisted hat differential squares to zero for all reference domains
+(`twistedHatDifferential_iterateSumCircleTimesSphere_lensSpace_comp_self_eq_zero`).
 
 For a diagram of a rational homology sphere, which has no periodic domains, `R` is the group ring
 of the trivial group, a copy of `𝔽₂`, and the group ring `𝔽₂[t₁^{±1}, …, t_k^{±1}]` of the
@@ -657,6 +662,20 @@ theorem iterateSumCircleTimesSphere_one_add_single_smul_eq_zero
     iterateSumCircleTimesSphereTwistedRetraction_one_add_single, zero_smul, map_zero]
 
 end Homology
+
+/-- For every choice of reference domains, the twisted hat differential of the diagram of
+`#ᵏ (S¹ × S²)` obtained from the genus-one diagram of `S³` squares to zero. -/
+theorem twistedHatDifferential_iterateSumCircleTimesSphere_lensSpace_comp_self_eq_zero
+    {k : ℕ} (r : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).ReferenceDomains) :
+    ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).twistedHatDifferential r
+        (iterateSumCircleTimesSphereEuler 1 0 k) ∘ₗ
+      ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).twistedHatDifferential r
+        (iterateSumCircleTimesSphereEuler 1 0 k) = 0 := by
+  obtain ⟨r₀⟩ := ReferenceDomains.instNonempty (H := lensSpace 1 1 0)
+  exact (twistedHatDifferential_comp_self_eq_zero_iff _ r).mp
+    (twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero _ r₀
+      mem_range_basepoint_lensSpace isNice_lensSpace weaklyAdmissible_lensSpace
+      (twistedHatDifferential_lensSpace_comp_self_eq_zero r₀) k)
 
 end HeegaardRegionSystem
 

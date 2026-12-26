@@ -383,11 +383,16 @@ theorem convolution_biotSavartKernel_eq_circularFlow (hW : Continuous W)
   · simp
   rw [radialVortexProfile_norm_sq_eq hW hx]
 
-/-- **The Lamb–Oseen vortex is the Biot–Savart velocity of a heat kernel.** For `τ > 0`, the
-vorticity `Γ K_τ` has the Lamb–Oseen velocity of circulation `Γ` at heat time `τ`. -/
-theorem lambOseenVelocity_eq_convolution_biotSavartKernel (Γ : ℝ) {τ : ℝ} (hτ : 0 < τ) :
+/-- **The Lamb–Oseen vortex is the Biot–Savart velocity of a heat kernel.** For `τ ≥ 0`, the
+vorticity `Γ K_τ` has the Lamb–Oseen velocity of circulation `Γ` at heat time `τ`; at `τ = 0` both
+are `0`. -/
+theorem lambOseenVelocity_eq_convolution_biotSavartKernel (Γ : ℝ) {τ : ℝ} (hτ : 0 ≤ τ) :
     o.lambOseenVelocity Γ τ =
       (fun y : E ↦ Γ * heatKernel τ y) ⋆[lsmul ℝ ℝ] o.biotSavartKernel := by
+  rcases hτ.eq_or_lt with rfl | hτ
+  · ext x
+    simp [lambOseenVelocity_apply, heatKernel_apply_of_finrank_eq_two (E := E) Fact.out,
+      convolution_def]
   set W : ℝ → ℝ := fun s ↦ Γ * (exp (-s / (4 * τ)) / (4 * π * τ))
   have hW : ContDiff ℝ 1 W := by fun_prop
   have hω : (fun y : E ↦ Γ * heatKernel τ y) = fun y ↦ W (‖y‖ ^ 2) := by
@@ -399,7 +404,7 @@ theorem lambOseenVelocity_eq_convolution_biotSavartKernel (Γ : ℝ) {τ : ℝ} 
       differentiableAt_id.mul ((contDiff_lambOseenProfile Γ τ (n := 1)).differentiable
         one_ne_zero r)
     convert hdiff.hasDerivAt using 1
-    rw [deriv_mul_lambOseenProfile Γ hτ.ne']
+    rw [deriv_mul_lambOseenProfile]
     simp only [W]
     field_simp
     ring

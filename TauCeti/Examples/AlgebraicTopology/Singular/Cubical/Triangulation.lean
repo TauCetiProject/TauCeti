@@ -57,26 +57,9 @@ lemma positive_interval_boundary :
         (TopCat.toSSetObj₀Equiv.symm 1)).hom 1 -
       ((TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex (R := ModuleCat.of ℤ ℤ)
         (TopCat.toSSetObj₀Equiv.symm 0)).hom 1 := by
-  rw [positive_interval]
-  have hc := SSet.ιChainComplex_d (TopCat.toSSet.obj (TopCat.of unitInterval))
-    (ModuleCat.of ℤ ℤ)
-      (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval) (ContinuousMap.id unitInterval))
-  have hc' : (TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex
-      (R := ModuleCat.of ℤ ℤ)
-      (TauCeti.TopCat.simplex₁ (ContinuousMap.id unitInterval)) ≫
-      ((TopCat.toSSet.obj (TopCat.of unitInterval)).chainComplex (ModuleCat.of ℤ ℤ)).d 1 0 =
-        (TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex
-          (TopCat.toSSetObj₀Equiv.symm 1) -
-        (TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex
-          (TopCat.toSSetObj₀Equiv.symm 0) := by
-    simpa only [Nat.zero_add, Fin.succ_zero_eq_one, Fin.sum_univ_succ,
-      Fin.sum_univ_zero, Fin.val_zero, Fin.val_succ,
-      pow_zero, pow_one, one_smul, neg_one_zsmul, add_zero, sub_eq_add_neg,
-      TauCeti.TopCat.δ_zero_simplex₁, TauCeti.TopCat.δ_one_simplex₁,
-      ContinuousMap.id_apply] using hc
-  have h := congrArg (fun f ↦ f.hom (1 : ℤ)) hc'
-  simpa only [ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.hom_sub, LinearMap.sub_apply] using h
+  rw [positive_interval, SSet.ιChainComplex_d_apply]
+  simp [Fin.sum_univ_two, TauCeti.TopCat.δ_zero_simplex₁, TauCeti.TopCat.δ_one_simplex₁,
+    sub_eq_add_neg]
 
 /-- The native degree-one boundary is `[0] − [1]`, rather than the positive reference. -/
 lemma native_interval_boundary :

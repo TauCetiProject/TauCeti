@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import TauCeti.LinearAlgebra.Dimension.BaseChange
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Module-finiteness, monomial coordinates, and linear maps on multivariate polynomials
@@ -103,8 +104,7 @@ theorem smul_monomial_one {σ R : Type*} [CommSemiring R] (ν : σ →₀ ℕ) (
 /-- The monomials `xˢ` generate the integral polynomial ring `ℤ[σ]` as an additive group. -/
 theorem addSubgroupClosure_range_monomial_one {σ : Type*} :
     AddSubgroup.closure (Set.range fun s : σ →₀ ℕ => (monomial s 1 : MvPolynomial σ ℤ)) = ⊤ := by
-  rw [← Submodule.span_int_eq_addSubgroupClosure, ← coe_basisMonomials, Module.Basis.span_eq,
-    Submodule.top_toAddSubgroup]
+  simpa only [coe_basisMonomials] using (basisMonomials σ ℤ).addSubgroupClosure_range_eq_top
 
 /-- An `R`-linear map on `MvPolynomial σ R` is determined by its values on monomials:
 `m ψ = ∑ α ∈ ψ.support, ψ.coeff α • m (monomial α 1)`. -/

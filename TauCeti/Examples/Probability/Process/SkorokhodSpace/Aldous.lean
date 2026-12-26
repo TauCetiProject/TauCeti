@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Measure.Tight
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import Mathlib.Probability.Process.Stopping
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Tight
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Process.Poisson.Stopping
 import TauCeti.Probability.Process.SkorokhodSpace.Aldous
@@ -33,8 +34,9 @@ bound and all constants `δ n → 0`. We examine it for the paths `c 1_{[s, ∞)
   jump satisfy the condition for all heights `c n`
   (`TauCeti.Examples.Aldous.tendstoInProbability_dist_jumpPath`), because a stopping time takes a
   single value on the event that the jump comes after it
-  (`TauCeti.Examples.Aldous.eq_of_isStoppingTime`). For `c n = n` their càdlàg modulus is therefore
-  small in probability, uniformly in `n`. Their values at time `0` vanish almost surely, but their
+  (`TauCeti.Examples.Aldous.eq_of_isStoppingTime`). If the heights are bounded, the laws of
+  these paths are therefore tight, by Aldous's criterion. For `c n = n` the càdlàg modulus is still
+  small in probability, uniformly in `n`. The values at time `0` vanish almost surely, but their
   laws at time `1 / 2` are not tight. The condition thus does not control the size of the values.
 * The single path `1_{[1/2, ∞)}` violates the condition for every filtration, although a single law
   on the Skorokhod space of the real line is tight. The condition is not necessary for tightness.
@@ -179,8 +181,22 @@ example {T : ℝ≥0} (hT : 0 < T) {ε η : ℝ≥0∞} (hε : 0 < ε) (hη : 0 
     (fun n ↦ adapted_jumpPath n) (fun _ _ _ hτ _ hδ ↦ tendstoInProbability_dist_jumpPath _ hτ hδ) hT
     hε hη
 
--- Their values at time `0` vanish almost surely, but their values at time `1 / 2` are not tight.
--- Aldous's condition alone thus does not give tightness, even with tight initial values.
+-- **Aldous's criterion** gives tightness if the heights `c n` are bounded.
+example {c : ℕ → ℝ} {C : ℝ} (hc : ∀ n, |c n| ≤ C) :
+    IsTightMeasureSet (range fun n ↦ uniformLaw.map (jumpPath (c n))) := by
+  refine Cadlag.isTightMeasureSet_of_aldous (μ := fun _ ↦ uniformLaw) (F := fun _ ↦ jumpFiltration)
+    (fun n ↦ adapted_jumpPath (c n)) dense_univ (fun t _ ↦ ?_)
+    (fun _ _ _ hτ _ hδ ↦ tendstoInProbability_dist_jumpPath c hτ hδ)
+  refine (isBoundedInProbabilityAlong_of_norm_le (C := C) <| .of_forall fun n ↦
+    .of_forall fun s ↦ ?_).isTightMeasureSet_range_map
+  rw [jumpPath_apply, Real.norm_eq_abs]
+  split_ifs
+  · exact hc n
+  · simpa using (abs_nonneg _).trans (hc n)
+
+-- Without this bound tightness can fail. The values of the paths `n 1_{[U, ∞)}` at time `0` vanish
+-- almost surely, but their values at time `1 / 2` are not tight. Aldous's condition alone thus
+-- does not give tightness, even with tight initial values.
 example : (∀ n : ℕ, ∀ᵐ s ∂uniformLaw, jumpPath n s 0 = 0) ∧
     ¬ IsTightMeasureSet (range fun n : ℕ ↦ uniformLaw.map fun s ↦ jumpPath n s (1 / 2)) := by
   refine ⟨fun n ↦ ?_, fun htight ↦ ?_⟩

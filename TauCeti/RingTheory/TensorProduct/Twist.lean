@@ -558,7 +558,7 @@ def moduleTwistEquiv : AlgebraTwist φ A ≃ₗ[k] TensorAlong φ A :=
     | smul_mk μ a =>
       rw [smul_smul, smul_mk_eq_tensorEquiv, smul_mk_eq_tensorEquiv,
         moduleTwistAddEquiv_tensorEquiv_tmul, moduleTwistAddEquiv_tensorEquiv_tmul,
-        TensorAlong.smul_tmul']
+        TensorAlong.smul_tmul', smul_eq_mul]
     | add x y hx hy => rw [smul_add, map_add, map_add, hx, hy, smul_add]
 
 /-- On the tensor product `Coeff φ ⊗[k] A` underlying the twist, `moduleTwistEquiv` is
@@ -576,7 +576,7 @@ theorem moduleTwistEquiv_mk (a : A) :
 theorem moduleTwistEquiv_symm_tmul (μ : k) (a : A) :
     (moduleTwistEquiv φ A).symm (TensorAlong.tmul μ a) = μ • mk φ A a := by
   rw [LinearEquiv.symm_apply_eq, map_smul, moduleTwistEquiv_mk, TensorAlong.includeRight_apply,
-    TensorAlong.smul_tmul', mul_one]
+    TensorAlong.smul_tmul', smul_eq_mul, mul_one]
 
 end ModuleTwist
 

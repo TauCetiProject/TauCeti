@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
-import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 
 /-!
 # The Néron–Severi group of an abelian variety
@@ -25,9 +25,10 @@ line bundle on `Spec K` is trivial, it consists of the classes with `m^*c = p₁
 Mumford's definition of `Pic⁰` by `T_x^*L ≅ L` for all closed points `x`, which are the
 `K`-points (Mumford, §8): this is the seesaw argument of
 `AbelianVariety.mem_picZero_iff_forall_pullback_mulLeft`. These are the classes algebraically
-equivalent to zero (Mumford, §8). Over a general field the condition
-must be imposed on all `T`-points `x : T ⟶ A`, as in the characterization by `φ_L` above, not only
-on `K`-points.
+equivalent to zero (Mumford, §8). Over a general field the condition on `K`-points does not
+suffice, but translations by all geometric points do: `c ∈ Pic⁰(A)` exactly when `c` is invariant
+under translation by every point of `A` with values in an algebraically closed field
+(`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_geometricPoint_pullback_mul_eq`).
 
 The Néron–Severi group `AbelianVariety.NeronSeveri A` is the quotient `Pic(A) / Pic⁰(A)`, that is,
 `TauCeti.GroupScheme.MumfordQuotient A.toOver`. Its API (the class map, the criterion for two

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Conorm
-import TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing
+import TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing.Basic
 
 /-!
 # Multiplication by the pencil of a function

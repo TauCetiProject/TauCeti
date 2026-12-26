@@ -11,15 +11,18 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
 /-!
 # Series of smooth functions
 
-This file adapts Mathlib's `contDiff_tsum` and `iteratedFDeriv_tsum` in three directions: to
-bounds on the derivatives that decay geometrically, to summable bounds that only hold near each
-point, and to telescoping series whose terms are of growing regularity. It also records that a sum
-which is locally a finite sum of functions smooth at a point is smooth there.
+This file adapts Mathlib's `contDiff_tsum` and `iteratedFDeriv_tsum` in four directions: to bounds
+on the derivatives that decay geometrically, to summable bounds that fail for finitely many terms,
+to summable bounds that only hold near each point, and to telescoping series whose terms are of
+growing regularity. It also records that a series which can be differentiated term by term still can
+be after composition with a smooth map, and that a sum which is locally a finite sum of functions
+smooth at a point is smooth there.
 
 ## Geometric bounds
 
@@ -31,6 +34,14 @@ derivatives, and its `m`-th derivative is bounded by `B m / (1 - q)`.
 * `TauCeti.iteratedFDeriv_tsum_of_norm_iteratedFDeriv_le_geometric`: its derivatives through
   order `k` are the sums of the derivatives.
 * `TauCeti.norm_iteratedFDeriv_tsum_le_of_geometric`: the bound `B m / (1 - q)` on them.
+
+## Bounds for all but finitely many terms
+
+Mathlib's `contDiff_tsum_of_eventually` shows that a series is smooth if, for each order, the
+derivatives of all but finitely many terms have summable bounds.
+
+* `TauCeti.hasSum_iteratedFDeriv_tsum_of_eventually`: the derivatives of such a series are the sums
+  of the derivatives.
 
 ## Locally summable bounds
 
@@ -61,6 +72,17 @@ converges to a smooth function, although no `f n` needs to be smooth.
 * `TauCeti.contDiffOn_one_tsum_of_isPreconnected`: a series of functions with continuous
   derivatives on an open preconnected set, summable at one point and with summable bounds on the
   derivatives over the set, is `C¹` there.
+
+## Composition with a smooth map
+
+If the derivatives of `g` are the sums of the derivatives of functions `f i`, then the derivatives
+of `g ∘ h` are the sums of the derivatives of `f i ∘ h`, for every smooth map `h`. No bound on the
+derivatives of `h` is needed: by Faà di Bruno's formula, the `n`-th derivative of a composition at a
+point is a continuous linear function of the derivatives of order at most `n` of the outer function.
+
+* `TauCeti.hasSum_iteratedFDeriv_comp`: the statement for the Fréchet derivatives of `g ∘ h`.
+* `TauCeti.hasSum_iteratedDeriv_comp`: the statement for the derivatives of `g ∘ h` along a curve
+  `h`.
 
 ## Locally finite sums
 
@@ -108,6 +130,57 @@ theorem norm_iteratedFDeriv_tsum_le_of_geometric (hG : ∀ j, ContDiff 𝕜 k (G
   rw [iteratedFDeriv_tsum_of_norm_iteratedFDeriv_le_geometric hG hq0 hq1 hbd hi]
   exact tsum_of_norm_bounded ((hasSum_geometric_of_lt_one hq0 hq1).mul_left (B i))
     fun j ↦ hbd i hi j x
+
+section CofinitelyMany
+
+variable {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [CompleteSpace F] {f : ι → E → F} {v : ℕ → ι → ℝ} {N : ℕ∞}
+
+/-- **Derivatives of a series with bounds for all but finitely many terms.** Consider a series of
+`C^N` functions such that, for every order `k ≤ N`, the derivatives of order `k` of all but finitely
+many terms are uniformly bounded by the terms of a summable series. Then the derivatives of the sum
+through order `N` are the sums of the derivatives. The sum is `C^N` by Mathlib's
+`contDiff_tsum_of_eventually`. -/
+theorem hasSum_iteratedFDeriv_tsum_of_eventually (hf : ∀ i, ContDiff 𝕜 N (f i))
+    (hv : ∀ k : ℕ, k ≤ N → Summable (v k))
+    (h : ∀ k : ℕ, k ≤ N → ∀ᶠ i in Filter.cofinite, ∀ x, ‖iteratedFDeriv 𝕜 k (f i) x‖ ≤ v k i)
+    {k : ℕ} (hk : k ≤ N) (x : E) :
+    HasSum (fun i ↦ iteratedFDeriv 𝕜 k (f i) x) (iteratedFDeriv 𝕜 k (fun y ↦ ∑' i, f i y) x) := by
+  classical
+  have hle {j : ℕ} (hj : (j : ℕ∞) ≤ k) : (j : ℕ∞) ≤ N := hj.trans hk
+  -- The finitely many terms whose bounds fail for some order at most `k` are treated separately.
+  have hfin : ∀ᶠ i in Filter.cofinite, ∀ j ∈ Finset.range (k + 1), ∀ x,
+      ‖iteratedFDeriv 𝕜 j (f i) x‖ ≤ v j i :=
+    (Filter.eventually_all_finset _).2 fun j hj ↦
+      h j (hle (by exact_mod_cast Finset.mem_range_succ_iff.1 hj))
+  set T : Finset ι := (Filter.eventually_cofinite.1 hfin).toFinset
+  have hT (j : ℕ) (i : {i // i ∉ T}) (x : E) (hj : (j : ℕ∞) ≤ k) :
+      ‖iteratedFDeriv 𝕜 j (f i) x‖ ≤ v j i :=
+    not_not.1 (fun hi ↦ i.property ((Set.Finite.mem_toFinset _).2 hi)) j
+      (Finset.mem_range_succ_iff.2 (by exact_mod_cast hj)) x
+  have hfk (i : ι) : ContDiff 𝕜 k (f i) := (hf i).of_le (by exact_mod_cast hk)
+  have hvT (j : ℕ) (hj : (j : ℕ∞) ≤ k) : Summable fun i : {i // i ∉ T} ↦ v j i :=
+    (hv j (hle hj)).subtype _
+  have hsplit : (fun y ↦ ∑' i, f i y) =
+      (∑ i ∈ T, f i) + fun y ↦ ∑' i : {i // i ∉ T}, f i y := by
+    funext y
+    rw [Pi.add_apply, Finset.sum_apply]
+    refine (Summable.sum_add_tsum_subtype_compl ?_ T).symm
+    refine .of_norm_bounded_eventually (hv 0 zero_le) ((h 0 zero_le).mono fun i hi ↦ ?_)
+    simpa only [norm_iteratedFDeriv_zero] using hi y
+  have hsum : HasSum (fun i : {i // i ∉ T} ↦ iteratedFDeriv 𝕜 k (f i) x)
+      (iteratedFDeriv 𝕜 k (fun y ↦ ∑' i : {i // i ∉ T}, f i y) x) := by
+    rw [iteratedFDeriv_tsum_apply (f := fun i : {i // i ∉ T} ↦ f i) (N := k)
+      (fun i ↦ hfk i) hvT hT le_rfl x]
+    exact (Summable.of_norm_bounded (hvT k le_rfl) fun i ↦ hT k i x le_rfl).hasSum
+  rw [hsplit, iteratedFDeriv_add_apply
+    (by simpa only [Finset.sum_fn] using (ContDiff.sum fun i (_ : i ∈ T) ↦ hfk i).contDiffAt)
+    (contDiff_tsum (f := fun i : {i // i ∉ T} ↦ f i) (N := k) (fun i ↦ hfk i) hvT hT).contDiffAt,
+    iteratedFDeriv_sum_apply fun i _ ↦ (hfk i).contDiffAt]
+  exact (T.hasSum fun i ↦ iteratedFDeriv 𝕜 k (f i) x).add_compl hsum
+
+end CofinitelyMany
 
 section Locally
 
@@ -269,6 +342,40 @@ theorem contDiffOn_one_tsum_of_isPreconnected (hu : Summable u) (hs : IsOpen s)
       hasFDerivAt_tsum_of_isPreconnected hu hs h's hf hf' hx₀ hf0 hy⟩).contDiffWithinAt
 
 end OpenSet
+
+section Comp
+
+variable {𝕜 E F G α : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {f : α → F → G} {g : F → G} {n : ℕ}
+
+/-- **Differentiating a series after composition.** If at the point `h x` the derivatives of `g` of
+every order `k ≤ n` are the sums of the derivatives of the functions `f i`, then the `n`-th
+derivative of `g ∘ h` at `x` is the sum of the `n`-th derivatives of the functions `f i ∘ h`. -/
+theorem hasSum_iteratedFDeriv_comp {h : E → F} {x : E}
+    (hs : ∀ k ≤ n, HasSum (fun i ↦ iteratedFDeriv 𝕜 k (f i) (h x)) (iteratedFDeriv 𝕜 k g (h x)))
+    (hf : ∀ i, ContDiffAt 𝕜 n (f i) (h x)) (hg : ContDiffAt 𝕜 n g (h x))
+    (hh : ContDiffAt 𝕜 n h x) :
+    HasSum (fun i ↦ iteratedFDeriv 𝕜 n (f i ∘ h) x) (iteratedFDeriv 𝕜 n (g ∘ h) x) := by
+  -- By Faà di Bruno's formula the `n`-th derivative of a composition depends linearly and
+  -- continuously on the derivatives of order at most `n` of the outer function.
+  rw [_root_.iteratedFDeriv_comp hg hh le_rfl]
+  simp_rw [_root_.iteratedFDeriv_comp (hf _) hh le_rfl]
+  exact hasSum_sum fun c _ ↦
+    ((hs c.length c.length_le).mapL (c.compAlongOrderedFinpartitionL 𝕜 E F G)).mapL
+      (ContinuousMultilinearMap.apply 𝕜 _ _ fun m ↦ ftaylorSeries 𝕜 h x (c.partSize m))
+
+/-- **Differentiating a series along a curve.** If at the point `h t` the derivatives of `g` of
+every order `k ≤ n` are the sums of the derivatives of the functions `f i`, then the `n`-th
+derivative of `g ∘ h` at `t` is the sum of the `n`-th derivatives of the functions `f i ∘ h`. -/
+theorem hasSum_iteratedDeriv_comp {h : 𝕜 → F} {t : 𝕜}
+    (hs : ∀ k ≤ n, HasSum (fun i ↦ iteratedFDeriv 𝕜 k (f i) (h t)) (iteratedFDeriv 𝕜 k g (h t)))
+    (hf : ∀ i, ContDiffAt 𝕜 n (f i) (h t)) (hg : ContDiffAt 𝕜 n g (h t))
+    (hh : ContDiffAt 𝕜 n h t) :
+    HasSum (fun i ↦ iteratedDeriv n (f i ∘ h) t) (iteratedDeriv n (g ∘ h) t) :=
+  (hasSum_iteratedFDeriv_comp hs hf hg hh).mapL (ContinuousMultilinearMap.apply 𝕜 _ _ fun _ ↦ 1)
+
+end Comp
 
 section Eventually
 
