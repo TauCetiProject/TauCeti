@@ -43,7 +43,10 @@ This is how wrapped laws on the circle obtain their densities.
 
 Reading the circle in the symmetric chart `(-T/2, T/2]`, on which the distance to `0` is `|x|`,
 also bounds the integral of a radial function `h ↦ g ‖h‖` by twice the integral of `g` over the
-half line (`AddCircle.lintegral_comp_norm_le`).
+half line (`AddCircle.lintegral_comp_norm_le`). In the same way a function integrable for the
+normalized Haar measure lifts to a function integrable on every closed period `[a, a + T]` of the
+real line (`AddCircle.integrableOn_comp_coe_Icc`), and almost-everywhere properties lift likewise
+(`AddCircle.ae_comp_coe_Icc`).
 
 Mathlib's translation action of `ℝ` on `AddCircle T`, `t +ᵥ x = t + x` (`AddCircle.vadd_eq_add`),
 is jointly measurable and preserves every additively left-invariant measure, such as circle
@@ -57,6 +60,11 @@ the average by a bounded amount (`AddCircle.norm_intervalIntegral_translationFlo
 For the normalized Haar measure, the closed ball of radius `r ≥ 0` has mass `min T (2 * r) / T`
 (`AddCircle.measureReal_haarAddCircle_closedBall`), and the Fourier mode `fourier n` has integral
 `1` for `n = 0` and `0` otherwise (`AddCircle.integral_fourier_haarAddCircle`).
+
+## References
+
+`AddCircle.integrableOn_comp_coe_Icc` is adapted from the closed Tau Ceti PR #62527 by bjbraams
+(<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 -/
 
 public section
@@ -321,5 +329,27 @@ theorem lintegral_comp_norm_le {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
         rw [lintegral_add_left (hg.indicator measurableSet_Ici),
           lintegral_neg_eq_self fun x ↦ (Ici 0).indicator g x,
           lintegral_indicator measurableSet_Ici, Measure.restrict_congr_set Ioi_ae_eq_Ici, two_mul]
+
+/-- A function integrable for the normalized Haar measure of `AddCircle T` lifts to a function
+integrable on every closed period `[a, a + T]` of the real line: the covering map is measure
+preserving from `(a, a + T]` to the circle, and the endpoint `a` is a null set. -/
+theorem integrableOn_comp_coe_Icc {E : Type*} [NormedAddCommGroup E] {f : AddCircle T → E}
+    (hf : Integrable f haarAddCircle) (a : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ f t) (Icc a (a + T)) := by
+  have hv : Integrable f := by
+    rw [volume_eq_smul_haarAddCircle]
+    exact hf.smul_measure ENNReal.ofReal_ne_top
+  rw [integrableOn_Icc_iff_integrableOn_Ioc]
+  exact ((AddCircle.measurePreserving_mk T a).integrable_comp hv.aestronglyMeasurable).2 hv
+
+/-- A property that holds almost everywhere on `AddCircle T` for the normalized Haar measure holds
+at the image of almost every point of each closed period `[a, a + T]` of the real line. -/
+theorem ae_comp_coe_Icc {p : AddCircle T → Prop} (hp : ∀ᵐ x ∂haarAddCircle, p x) (a : ℝ) :
+    ∀ᵐ t : ℝ ∂volume.restrict (Icc a (a + T)), p t := by
+  have hv : ∀ᵐ x : AddCircle T, p x := by
+    rw [volume_eq_smul_haarAddCircle]
+    exact Measure.ae_smul_measure hp _
+  rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc]
+  exact (AddCircle.measurePreserving_mk T a).quasiMeasurePreserving.ae hv
 
 end AddCircle

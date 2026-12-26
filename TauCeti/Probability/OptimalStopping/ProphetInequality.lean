@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Probability.Distributions.Bernoulli
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.StopLoss
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Process.Stopping
@@ -215,27 +215,11 @@ theorem prophet_inequality (hindep : iIndepFun (fun i : Fin (n + 1) ↦ X i) μ)
   set M := (Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X
   have hprob : IsProbabilityMeasure μ := hindep.isProbabilityMeasure
   set t := μ[M] / 2 with ht
-  have hM : Integrable M μ := by
-    simpa only [← Finset.sup'_apply] using integrable_finset_sup' Finset.nonempty_range_add_one
-      fun i hi ↦ hint i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
-  have hg (i : ℕ) (hi : i ∈ Finset.range (n + 1)) :
-      Integrable (fun ω ↦ max (X i ω - t) 0) μ :=
-    ((hint i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).sub (integrable_const t)).pos_part
   -- The expected maximum exceeds `t` by at most the sum of the expected excesses over `t`.
   have hsum : μ[M] - t ≤ ∑ i ∈ Finset.range (n + 1), ∫ ω, max (X i ω - t) 0 ∂μ := by
-    have hsub : μ[M] - t = ∫ ω, M ω - t ∂μ := by
-      rw [integral_sub hM (integrable_const t)]
-      simp
-    rw [hsub, ← integral_finsetSum _ hg]
-    refine integral_mono (hM.sub (integrable_const t)) (integrable_finsetSum _ hg) fun ω ↦ ?_
-    have hle (i : ℕ) (hi : i ∈ Finset.range (n + 1)) :
-        X i ω ≤ t + ∑ j ∈ Finset.range (n + 1), max (X j ω - t) 0 := by
-      have h1 := Finset.single_le_sum (f := fun j ↦ max (X j ω - t) 0)
-        (fun j _ ↦ le_max_right _ _) hi
-      have h2 := le_max_left (X i ω - t) 0
-      linarith
-    have hMω : M ω ≤ t + ∑ j ∈ Finset.range (n + 1), max (X j ω - t) 0 := by
-      simpa only [M, Finset.sup'_apply] using Finset.sup'_le _ _ hle
+    have h := TauCeti.integral_sup'_le_add_sum_integral_max_sub_zero Finset.nonempty_range_add_one
+      (fun i hi ↦ hint i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))) t
+    simp only [M, Finset.sup'_apply]
     linarith
   have hbound := hindep.add_measureReal_mul_le_integral_stoppedValue_hittingBtwn hint hnonneg t
   have hS : t ≤ ∑ i ∈ Finset.range (n + 1), ∫ ω, max (X i ω - t) 0 ∂μ := by linarith

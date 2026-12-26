@@ -37,6 +37,9 @@ right derived functor: `F.rightDerivedFunctor ≅ F.mapDerivedCategory`
 functor of the identity is the identity (`CategoryTheory.Functor.rightDerivedFunctorIdIso`).
 Isomorphic functors have isomorphic right derived functors
 (`CategoryTheory.NatIso.rightDerivedFunctor`). The transformation `F.rightDerivedFunctorUnith`
+is invertible on a complex `P` when `F` sends the quasi-isomorphisms from `P` to K-injective
+complexes to quasi-isomorphisms
+(`CategoryTheory.Functor.isIso_rightDerivedFunctorUnith_app_of_quasiIso_map`). It
 commutes with the shifts, and on single complexes it gives the comparison
 `F(X)[n] ⟶ RF(X[n])` (`CategoryTheory.Functor.rightDerivedFunctorSingleUnit`).
 
@@ -86,6 +89,24 @@ lemma rightDerivedFunctorUnith_app (K : HomotopyCategory C (.up ℤ)) :
       Qh.map ((F.mapHomotopyCategory _).map ((kInjectiveReplacementAdjunction C).unit.app K)) ≫
         F.rightDerivedFunctorIsoKInjectiveReplacement.inv.app (Qh.obj K) :=
   (Adjunction.whiskerRightUnit_app _ _ _).trans (Category.comp_id _).symm
+
+/-- Let `P` be a cochain complex such that `F` sends every quasi-isomorphism from `P` to a
+K-injective complex to a quasi-isomorphism. Then the comparison `F(P) ⟶ RF(P)` is an isomorphism
+at `P`. -/
+lemma isIso_rightDerivedFunctorUnith_app_of_quasiIso_map {P : CochainComplex C ℤ}
+    (hP : ∀ {I : CochainComplex C ℤ} [I.IsKInjective] (g : P ⟶ I) [QuasiIso g],
+      QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map g)) :
+    IsIso (F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient _ _).obj P)) := by
+  rw [rightDerivedFunctorUnith_app]
+  have : IsIso (Qh.map ((F.mapHomotopyCategory _).map
+      ((kInjectiveReplacementAdjunction C).unit.app ((HomotopyCategory.quotient _ _).obj P)))) := by
+    obtain ⟨g, hg⟩ := (HomotopyCategory.quotient _ _).map_surjective
+      ((kInjectiveReplacementAdjunction C).unit.app ((HomotopyCategory.quotient _ _).obj P))
+    have := quasiIso_of_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app g hg
+    rw [isIso_Qh_map_iff, ← hg, Functor.mapHomotopyCategory_map,
+      HomotopyCategory.quotient_map_mem_quasiIso_iff, HomologicalComplex.mem_quasiIso_iff]
+    exact hP g
+  infer_instance
 
 instance : F.rightDerivedFunctor.IsRightDerivedFunctor F.rightDerivedFunctorUnith
     (HomotopyCategory.quasiIso C (.up ℤ)) :=

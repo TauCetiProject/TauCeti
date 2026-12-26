@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.RingTheory.MilnorK.Transfer.BaseChange
+import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -30,10 +32,23 @@ with `m_τ = deg π`. This identity is the input, in Weibel's proof that the sim
 normal extension of prime degree does not depend on the generator, for the fact that the
 difference of two such transfers vanishes in `K_*ᴹ(L)`.
 
+The multiplicities `m_τ` do not depend on `τ`: they are all the inseparable degree of `F[t]/(π)`
+over `F` (`TauCeti.rootMultiplicity_map_minpoly_eq_finInsepDegree`). For the simple transfer of
+`F⟮a⟯ / F` and a field `L` over which the minimal polynomial of `a` splits, the identity therefore
+reads
+
+`res_{L/F} ∘ N_{a/F} = [F⟮a⟯ : F]_i · Σ_σ σ_*`,
+
+the sum over the `F`-embeddings `σ : F⟮a⟯ → L`
+(`TauCeti.MilnorK.degreeMap_algebraMap_simpleTransfer_of_splits`). In this form the generator `a`
+no longer appears.
+
 ## Main results
 
 * `TauCeti.MilnorK.degreeMap_algebraMap_ratFuncPlaceTransfer_of_splits`: if `π` splits over `L`,
   then `res_{L/F} ∘ N_π = Σ_τ m_τ · τ_*`.
+* `TauCeti.MilnorK.degreeMap_algebraMap_simpleTransfer_of_splits`: if the minimal polynomial of `a`
+  splits over `L`, then `res_{L/F} ∘ N_{a/F} = [F⟮a⟯ : F]_i · Σ_σ σ_*`.
 
 ## References
 
@@ -44,6 +59,7 @@ difference of two such transfers vanishes in `K_*ᴹ(L)`.
 public section
 
 open Polynomial
+open scoped IntermediateField
 
 namespace TauCeti.MilnorK
 
@@ -113,6 +129,32 @@ theorem degreeMap_algebraMap_ratFuncPlaceTransfer_of_splits
   -- is the map induced by `τ`.
   simp only [rootMultiplicity_eq_multiplicity, hf0, ↓reduceIte]
   exact congrArg _ (ratFuncPlaceTransfer_X_sub_C τ rfl (dvd_iff_isRoot.2 (hroot τ)) x).symm
+
+/-- **The simple transfer restricted to a splitting field.** Let `a` be integral over `F`, with
+minimal polynomial split over `L`. For `x ∈ K_nᴹ(F⟮a⟯)`, the image of `N_{a/F}(x)` in `K_nᴹ(L)` is
+`[F⟮a⟯ : F]_i Σ_σ σ_*(x)`, the sum over the `F`-algebra maps `σ : F⟮a⟯ → L`. -/
+theorem degreeMap_algebraMap_simpleTransfer_of_splits {E : Type*} [Field E] [Algebra F E] {a : E}
+    (h : IsIntegral F a) (ha : ((minpoly F a).map (algebraMap F L)).Splits) {n : ℕ}
+    (x : degree F⟮a⟯ n) :
+    degreeMap (algebraMap F L) n (simpleTransfer h n x) =
+      Field.finInsepDegree F F⟮a⟯ • ∑ᶠ σ : F⟮a⟯ →ₐ[F] L, degreeMap (σ : F⟮a⟯ →+* L) n x := by
+  have := IntermediateField.adjoin.finiteDimensional h
+  -- `AdjoinRoot (minpoly F a)` is by definition `F[t]/(π)`, and `minpoly F a` is by definition the
+  -- polynomial of `minpolyPlace h`, as in `simpleTransfer` itself.
+  let e : F⟮a⟯ ≃ₐ[F] (F[X] ⧸ Ideal.span {minpoly F a}) :=
+    (IntermediateField.adjoinRootEquivAdjoin F h).symm
+  rw [simpleTransfer_apply, smul_finsum' _ (Set.toFinite _)]
+  refine (degreeMap_algebraMap_ratFuncPlaceTransfer_of_splits (minpolyPlace h) ha _).trans ?_
+  -- Reindex the sum by `τ ↦ τ ∘ e`.
+  refine finsum_eq_of_bijective _ (e.symm.arrowCongr (AlgEquiv.refl (A₁ := L))).bijective
+    fun (τ : (F[X] ⧸ Ideal.span {minpoly F a}) →ₐ[F] L) ↦ ?_
+  have hτ : (e.symm.arrowCongr AlgEquiv.refl τ : F⟮a⟯ →+* L) =
+      (τ : (F[X] ⧸ Ideal.span {minpoly F a}) →+* L).comp (e : F⟮a⟯ →+* _) := by
+    ext
+    simp
+  rw [hτ, ← degreeMap_degreeMap]
+  exact congrArg (· • _)
+    (rootMultiplicity_map_minpoly_eq_finInsepDegree (aeval_algHom_quotientSpan_mk_X_eq_zero τ))
 
 end Splits
 

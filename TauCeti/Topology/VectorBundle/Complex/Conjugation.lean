@@ -182,15 +182,12 @@ theorem clutchingNumberHom_fiber_neg (x : X) :
     exact neg_eq_iff_eq_neg.1 h.symm
 
 /-- **The opposite complex structure has the opposite torus clutching numbers.** On every map `u`
-of the torus, read as a map of the square agreeing on opposite edges, the torus clutching number of
-the complex vector bundle of `-J` is the negative of that of `J`, for any complex model fibres `F'`
-and `F`. -/
-theorem torusClutchingNumber_fiber_neg (u : C(Fin 2 → unitInterval, X))
-    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+of the square, the torus clutching number of the complex vector bundle of `-J` is the negative of
+that of `J`, for any complex model fibres `F'` and `F`. -/
+theorem torusClutchingNumber_fiber_neg (u : C(Fin 2 → unitInterval, X)) :
     torusClutchingNumber F' (-J).Fiber u = -torusClutchingNumber F J.Fiber u := by
-  have h := torusClutchingNumber_map_of_conjugateLinear (F := F') (F' := F) (ContinuousMap.id X)
-    J.negFiberEquiv (J.continuous_negFiberEquiv F F') u hR hT
-  rw [ContinuousMap.id_comp] at h
+  have h := torusClutchingNumber_eq_neg_of_conjugateLinear (F := F') (F' := F) J.negFiberEquiv
+    (J.continuous_negFiberEquiv F F') u
   omega
 
 end Bundle.ContinuousComplexStructure

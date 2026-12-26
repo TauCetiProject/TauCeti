@@ -46,7 +46,8 @@ against a function `p` of `n × a` matrices,
 `next(p)` (`TauCeti.nextDatum`) is `p (-η) / #M_{n×b}(R)` at the block matrix `(η s; 0 1)` and
 `0` elsewhere, `(y; 1; 0)` stacks `y` over the inclusion of `a` in `a ⊕ b`, and `(1 x)` places
 the inclusion of `n` in `n ⊕ b` left of `x`. Iterating `next` builds the finite data of the
-descents along a chain of lifts.
+descents along a chain of lifts. To bring a law into this shape, it can be reindexed along
+equivalences of the two index types (`MulChar.SquareLaw.reindex`).
 
 For complex values, a primitive additive character `ψ` and a primitive `χ`, the same relation
 holds between Fourier transforms for the trace pairing (`AddChar.traceFourier`): for a function
@@ -154,6 +155,42 @@ theorem SquareLaw.card_mul_apply_eq [CommSemiring Λ] {χ : MulChar R Λ} {c : �
     Nat.card_congr
       (Units.mapEquiv ((Subring.topEquiv (R := R)).mapMatrix (m := a)).toMulEquiv).toEquiv] at h
   simpa [f, hz₁, hz₂, mul_assoc] using h
+
+/-- **Reindexing the square law** along equivalences `a ≃ a'` and `b ≃ b'` of the two index
+types. -/
+theorem SquareLaw.reindex {a' b' : Type*} [Fintype a'] [Fintype b'] [DecidableEq a']
+    [DecidableEq b'] [CommSemiring Λ] {χ : MulChar R Λ} {c : Λ}
+    {L : Matrix a (b ⊕ a) R → Λ} {L' : Matrix (b ⊕ a) b R → Λ} (hL : χ.SquareLaw c L L')
+    (ea : a ≃ a') (eb : b ≃ b') :
+    χ.SquareLaw c (fun x ↦ L (Matrix.reindex ea.symm (eb.sumCongr ea).symm x))
+      (fun y ↦ L' (Matrix.reindex (eb.sumCongr ea).symm eb.symm y)) where
+  apply_mul_left h x := by
+    have h_det :
+        (GeneralLinearGroup.reindex _ ea.symm h).val.det = (h : Matrix a' a' R).det := by
+      simp
+    have := hL.apply_mul_left (GeneralLinearGroup.reindex _ ea.symm h)
+      (Matrix.reindex ea.symm (eb.sumCongr ea).symm x)
+    rw [h_det] at this
+    rw [← this]
+    congr 1
+    exact (submatrix_mul_equiv (h : Matrix a' a' R) x ea ea (eb.sumCongr ea)).symm
+  apply_mul_right h y := by
+    have h_det :
+        (GeneralLinearGroup.reindex _ eb.symm h).val.det = (h : Matrix b' b' R).det := by
+      simp
+    have := hL.apply_mul_right (GeneralLinearGroup.reindex _ eb.symm h)
+      (Matrix.reindex (eb.sumCongr ea).symm eb.symm y)
+    rw [h_det] at this
+    rw [← this]
+    congr 1
+    exact (submatrix_mul_equiv y (h : Matrix b' b' R) (eb.sumCongr ea) eb eb).symm
+  sum_mul_eq Φ Ψ h := by
+    have := hL.sum_mul_eq _ _ (h.reindex ea.symm eb.symm)
+    rw [← (Matrix.reindex (eb.sumCongr ea) eb).sum_comp,
+      ← (Matrix.reindex ea (eb.sumCongr ea)).sum_comp]
+    have h_id : ⇑(eb.symm.sumCongr ea.symm) ∘ ⇑(eb.sumCongr ea) = id :=
+      (eb.sumCongr ea).symm_comp_self
+    simpa [h_id] using this
 
 end MulChar
 

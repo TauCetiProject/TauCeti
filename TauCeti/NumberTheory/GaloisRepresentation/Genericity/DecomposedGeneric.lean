@@ -20,7 +20,6 @@ import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
-import TauCeti.NumberTheory.NumberField.SplittingField
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -342,10 +341,8 @@ private theorem natCast_absNorm_eq_of_mem_frobeniusPrimeSet {p : ℕ} [Fact p.Pr
   have := Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v₀ Q₀
   -- `ℓ` lies outside a prime of `𝓞 ℚ` exactly when that prime's norm differs from `ℓ`.
   have hm (w : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ)) (hw : absNorm w.asIdeal ≠ ringChar k) :
-      ((ringChar k : ℕ) : 𝓞 ℚ) ∉ w.asIdeal := by
-    rw [Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd]
-    exact fun h ↦ hw ((Nat.prime_dvd_prime_iff_eq
-      (Rat.HeightOneSpectrum.prime_absNorm_asIdeal w) hℓ).mp h)
+      ((ringChar k : ℕ) : 𝓞 ℚ) ∉ w.asIdeal :=
+    fun h ↦ hw (Rat.HeightOneSpectrum.absNorm_asIdeal_eq_of_natCast_mem hℓ h)
   -- `σ` raises the `ℓ`-th roots of unity to the norms of both primes, which are then equal in `k`.
   have h := Chebotarev.natCast_absNorm_eq_of_mem_frobeniusPrimeSet hζ (hm v₀ hpk) Q₀
     ((isArithFrobAt_ringOfIntegers_rat_iff σ Q₀).mpr hσ) hv (hm v hvk)
@@ -409,55 +406,6 @@ theorem IsCompletelySplitStronglyGenericPrime.absNorm_of_mem_frobeniusPrimeSet
 
 end Chebotarev
 
-omit [NumberField F] [IsGalois F L] in
-open Polynomial in
-/-- **The Chebotarev step.** Let `ℓ > 0` and let `p` be a prime. Suppose that, for every finite
-Galois extension `N / ℚ` containing `L` and a primitive `ℓ`-th root of unity and every Frobenius
-element `σ` at a prime of `N` above `p`, the norms other than `ℓ` of the primes in the Frobenius
-fibre of `σ` satisfy `P`. Then infinitely many natural numbers satisfy `P`. -/
-private theorem infinite_setOf_of_forall_mem_frobeniusPrimeSet {P : ℕ → Prop} {p : ℕ}
-    (hp : p.Prime) (ℓ : ℕ) [NeZero ℓ]
-    (h : ∀ (N : Type) [Field N] [NumberField N] [IsGalois ℚ N] [Algebra F N] [Algebra L N]
-      [IsScalarTower F L N] {ζ : N}, IsPrimitiveRoot ζ ℓ → ∀ (Q₀ : Ideal (𝓞 N)) [Q₀.IsPrime]
-      [Q₀.LiesOver (span {(p : ℤ)})] {σ : Gal(N/ℚ)}, IsArithFrobAt ℤ σ Q₀ →
-      ∀ v ∈ Chebotarev.frobeniusPrimeSet ℚ N (ConjClasses.mk σ), absNorm v.asIdeal ≠ ℓ →
-        P (absNorm v.asIdeal)) :
-    {p | P p}.Infinite := by
-  -- Embed `L` in the splitting field `N` over `ℚ` of `g = m_θ · Φ_ℓ`, with `θ` a primitive
-  -- element of `L / ℚ`; `N` is Galois over `ℚ` and contains a primitive `ℓ`-th root of unity.
-  obtain ⟨θ, hθ⟩ := Field.exists_primitive_element ℚ L
-  set g : ℚ[X] := minpoly ℚ θ * cyclotomic ℓ ℚ
-  have hg : g ≠ 0 :=
-    mul_ne_zero (minpoly.ne_zero (Algebra.IsIntegral.isIntegral θ)) (cyclotomic_ne_zero _ _)
-  have hsplits (f : ℚ[X]) (hf : f ∣ g) : (f.map (algebraMap ℚ g.SplittingField)).Splits :=
-    (SplittingField.splits g).of_dvd (Polynomial.map_ne_zero hg) (Polynomial.map_dvd _ hf)
-  obtain ⟨i⟩ : Nonempty (L →ₐ[ℚ] g.SplittingField) :=
-    IntermediateField.nonempty_algHom_of_adjoin_splits (fun s hs ↦ by
-      rw [Set.mem_singleton_iff.mp hs]
-      exact ⟨Algebra.IsIntegral.isIntegral θ, hsplits _ (dvd_mul_right _ _)⟩) hθ
-  let _ : Algebra L g.SplittingField := i.toRingHom.toAlgebra
-  let _ : Algebra F g.SplittingField :=
-    ((algebraMap L g.SplittingField).comp (algebraMap F L)).toAlgebra
-  have : IsScalarTower F L g.SplittingField := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have : IsGalois ℚ g.SplittingField := isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
-  obtain ⟨ζ, hζ⟩ := (hsplits _ (dvd_mul_left _ _)).exists_eval_eq_zero (by
-    rw [degree_map]
-    exact (degree_cyclotomic_pos _ ℚ (NeZero.pos _)).ne')
-  rw [map_cyclotomic, ← IsRoot.def, isRoot_cyclotomic_iff] at hζ
-  -- The norms of the primes of the Frobenius fibre of a Frobenius element above `p`, other than
-  -- `ℓ`, all satisfy `P`.
-  have : Fact p.Prime := ⟨hp⟩
-  obtain ⟨Q₀, hQ₀⟩ : ((span {(p : ℤ)}).primesOver (𝓞 g.SplittingField)).Nonempty :=
-    Set.nonempty_coe_sort.mp inferInstance
-  have := hQ₀.1
-  have := hQ₀.2
-  obtain ⟨σ, hσ⟩ := exists_isArithFrobAt_int_of_liesOver (K := g.SplittingField) (p := p) Q₀
-  refine (((Chebotarev.infinite_frobeniusPrimeSet ℚ g.SplittingField (ConjClasses.mk σ)).image
-    Rat.HeightOneSpectrum.absNorm_asIdeal_injective.injOn).sdiff
-      (Set.finite_singleton ℓ)).mono ?_
-  rintro _ ⟨⟨v, hv, rfl⟩, hvk⟩
-  exact h g.SplittingField hζ Q₀ hσ v hv hvk
-
 /-- **Infinitely many decomposed generic primes** (ACC+ Lemma 4.3.2). If the coefficient field
 `k` has positive characteristic and `r : Gal(L/F) →* GL n k` is decomposed generic, then there are
 infinitely many rational primes that are decomposed generic for `r`. Positive characteristic
@@ -466,8 +414,10 @@ theorem IsDecomposedGeneric.infinite_setOf_isDecomposedGenericPrime (h : r.IsDec
     (hk : ringChar k ≠ 0) : {p | r.IsDecomposedGenericPrime p}.Infinite := by
   obtain ⟨p, hp⟩ := h
   have : NeZero (ringChar k) := ⟨hk⟩
-  refine infinite_setOf_of_forall_mem_frobeniusPrimeSet (F := F) (L := L) hp.prime (ringChar k) ?_
-  intro N _ _ _ _ _ _ ζ hζ Q₀ _ _ σ hσ v hv hvk
+  refine Chebotarev.infinite_setOf_of_forall_mem_frobeniusPrimeSet L hp.prime (ringChar k) ?_
+  intro N _ _ _ _ ζ hζ Q₀ _ _ σ hσ v hv hvk
+  let _ : Algebra F N := ((algebraMap L N).comp (algebraMap F L)).toAlgebra
+  have : IsScalarTower F L N := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   exact hp.absNorm_of_mem_frobeniusPrimeSet hk hζ Q₀ hσ hv hvk
 
 /-- **Decomposed generic primes avoid any finite set.** If `k` has positive characteristic and
@@ -493,8 +443,10 @@ theorem IsCompletelySplitStronglyGenericPrime.infinite_setOf_isCompletelySplitSt
     {p | r.IsCompletelySplitStronglyGenericPrime p}.Infinite := by
   have hk := h.ringChar_ne_zero
   have : NeZero (ringChar k) := ⟨hk⟩
-  refine infinite_setOf_of_forall_mem_frobeniusPrimeSet (F := F) (L := L) h.prime (ringChar k) ?_
-  intro N _ _ _ _ _ _ ζ hζ Q₀ _ _ σ hσ v hv hvk
+  refine Chebotarev.infinite_setOf_of_forall_mem_frobeniusPrimeSet L h.prime (ringChar k) ?_
+  intro N _ _ _ _ ζ hζ Q₀ _ _ σ hσ v hv hvk
+  let _ : Algebra F N := ((algebraMap L N).comp (algebraMap F L)).toAlgebra
+  have : IsScalarTower F L N := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   exact h.absNorm_of_mem_frobeniusPrimeSet hζ Q₀ hσ hv hvk
 
 /-- **Completely split strongly generic primes avoid any finite set.** If one rational prime is

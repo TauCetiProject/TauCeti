@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 public import TauCeti.Topology.Algebra.Group.Profinite.Presentation.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Procyclic
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Ring.Card
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.Basic
 
@@ -50,7 +51,8 @@ surjection is an isomorphism.
   `σ ↦ zHat.gen` and `τ ↦ 1`.
 * `TauCeti.tameQuotientEquiv hσ τ hτ`: for a Frobenius lift `σ` and a tame inertia generator `τ`,
   the topological isomorphism `G_K^t ≃ₜ* IwasawaGroup K` sending the classes of `σ` and `τ` to
-  the marked generators.
+  the marked generators, and `TauCeti.toIwasawaGroup hσ τ hτ`: the resulting quotient map
+  `G_K →ₜ* IwasawaGroup K`.
 
 ## Main results
 
@@ -72,6 +74,8 @@ surjection is an isomorphism.
 * `TauCeti.map_tameQuotientEquiv_tameInertia`,
   `TauCeti.IsArithFrobeniusLift.inv_iwasawaSigma_mul_tameQuotientEquiv_mem`: whatever the
   marking, tame inertia goes to `⟨⟨τ⟩⟩` and every Frobenius lift to the coset `σ ⟨⟨τ⟩⟩`.
+* `TauCeti.ker_toIwasawaGroup`, `TauCeti.isQuotientMap_toIwasawaGroup`: the projection
+  `G_K → IwasawaGroup K` is a quotient map with kernel wild inertia.
 * `TauCeti.nonempty_continuousMulEquiv_iwasawaGroup`: `G_K^t ≅ ⟨σ, τ | σ τ σ⁻¹ = τ ^ q⟩`.
 
 ## References
@@ -354,12 +358,8 @@ private theorem toZMod_eq_zero_of_zpowHat_eq_one {τ : inertiaSubgroup K}
       (show y ∈ closedZpowers χ by rw [closedZpowers_def, hτ]; trivial)
     rw [← zpowHat_mul, mul_comm, zpowHat_mul, hχ, one_zpowHat]
   -- `n` is prime to the residue characteristic `p`, which divides `q`.
-  have hp : ringChar 𝓀[K] ∣ Nat.card 𝓀[K] := by
-    let _ := Fintype.ofFinite 𝓀[K]
-    rw [← CharP.cast_eq_zero_iff 𝓀[K] (ringChar 𝓀[K]), Nat.card_eq_fintype_card,
-      Nat.cast_card_eq_zero]
   let m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])} :=
-    ⟨n, n.ne_zero, hn.coprime_dvd_right hp⟩
+    ⟨n, n.ne_zero, hn.coprime_dvd_right (ringChar_dvd_natCard 𝓀[K])⟩
   -- A point whose level-`n` component is a primitive `n`-th root of unity `ζ`.
   have : NeZero (n : ℕ) := ⟨n.ne_zero⟩
   have : NeZero ((n : ℕ) : K) := ⟨natCast_ne_zero_of_isUnit
@@ -460,6 +460,14 @@ def tameQuotientEquiv (hσ : IsArithFrobeniusLift K σ) (τ : inertiaSubgroup K)
     ((iwasawaGroupToTameQuotient hσ τ).continuous.continuous_symm_of_equiv_compact_to_t2
       (f := e.toEquiv))).symm
 
+/-- The projection `G_K → G_K^t ≃ₜ* ⟨σ, τ | σ τ σ⁻¹ = τ ^ q⟩` onto the Iwasawa group determined by
+an arithmetic Frobenius lift `σ` and a tame inertia generator `τ`: the quotient map by wild inertia
+followed by `tameQuotientEquiv hσ τ hτ`. -/
+def toIwasawaGroup (hσ : IsArithFrobeniusLift K σ) (τ : inertiaSubgroup K)
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) :
+    Field.absoluteGaloisGroup K →ₜ* IwasawaGroup K :=
+  (tameQuotientEquiv hσ τ hτ).toContinuousMonoidHom.comp (toTameQuotient K)
+
 variable (hσ : IsArithFrobeniusLift K σ)
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
 
@@ -539,6 +547,46 @@ theorem IsArithFrobeniusLift.inv_iwasawaSigma_mul_tameQuotientEquiv_mem
       (Subgroup.normalClosure {iwasawaTau K}).topologicalClosure := by
   rw [← ker_iwasawaCoordinate, MonoidHom.mem_ker]
   simp [hφ.tameQuotientToZHat_eq_gen]
+
+/-! ### The projection onto the Iwasawa group -/
+
+/-- The projection onto the Iwasawa group is the quotient map by wild inertia followed by
+`tameQuotientEquiv hσ τ hτ`. -/
+theorem toIwasawaGroup_apply (g : Field.absoluteGaloisGroup K) :
+    toIwasawaGroup hσ τ hτ g = tameQuotientEquiv hσ τ hτ (toTameQuotient K g) :=
+  (rfl)
+
+/-- The projection onto the Iwasawa group sends the Frobenius lift `σ` to the marked generator. -/
+@[simp]
+theorem toIwasawaGroup_frobenius : toIwasawaGroup hσ τ hτ σ = iwasawaSigma K := by
+  rw [toIwasawaGroup_apply, tameQuotientEquiv_toTameQuotient_frobenius]
+
+/-- The projection onto the Iwasawa group sends the tame inertia generator `τ` to the marked
+generator. -/
+@[simp]
+theorem toIwasawaGroup_tameGenerator : toIwasawaGroup hσ τ hτ τ = iwasawaTau K := by
+  rw [toIwasawaGroup_apply, tameQuotientEquiv_toTameQuotient_tameGenerator]
+
+/-- The projection onto the Iwasawa group sends exactly the wild inertia to the identity. -/
+@[simp]
+theorem toIwasawaGroup_eq_one_iff {g : Field.absoluteGaloisGroup K} :
+    toIwasawaGroup hσ τ hτ g = 1 ↔ g ∈ wildInertiaSubgroup K := by
+  rw [toIwasawaGroup_apply, map_eq_one_iff _ (tameQuotientEquiv hσ τ hτ).injective,
+    toTameQuotient_eq_one_iff]
+
+/-- The kernel of the projection onto the Iwasawa group is wild inertia. -/
+theorem ker_toIwasawaGroup :
+    (toIwasawaGroup hσ τ hτ : Field.absoluteGaloisGroup K →* IwasawaGroup K).ker =
+      wildInertiaSubgroup K :=
+  Subgroup.ext fun _ ↦ toIwasawaGroup_eq_one_iff hσ hτ
+
+/-- The projection onto the Iwasawa group is a quotient map. -/
+theorem isQuotientMap_toIwasawaGroup : Topology.IsQuotientMap (toIwasawaGroup hσ τ hτ) := by
+  have h : ⇑(toIwasawaGroup hσ τ hτ) = tameQuotientEquiv hσ τ hτ ∘ (↑) :=
+    funext fun g ↦ by rw [toIwasawaGroup_apply, toTameQuotient_apply, Function.comp_apply]
+  rw [h]
+  exact (tameQuotientEquiv hσ τ hτ).toHomeomorph.isQuotientMap.comp
+    (QuotientGroup.isQuotientMap_mk _)
 
 variable (K) in
 /-- **Iwasawa's theorem**: the tame quotient of the absolute Galois group of `K` is isomorphic, as

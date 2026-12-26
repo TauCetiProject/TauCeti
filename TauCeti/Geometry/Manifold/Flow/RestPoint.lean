@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorField.ZeroIndex
 import TauCeti.Analysis.Calculus.Deriv.FixedVector
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Geometry.Manifold.Flow.Variational
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
@@ -23,7 +24,9 @@ If a vector field `v` vanishes at `p`, then `p` lies in the flow domain at every
 is C¹ at `p`, every time-`t` map fixes `p` (`ContMDiffAt.flowOf_eq_self_of_eq_zero`). On a
 boundaryless Hausdorff manifold modelled on a Banach space, for a C¹ field, the differentials
 `dφ_t(p) : T_p M → T_p M` of these maps form a one-parameter family of operators on
-the single tangent space `T_p M`.
+the single tangent space `T_p M`. If moreover `df(v) ≥ 0` near `p` for a differentiable real
+function `f`, then `f` is monotone, for any given bounded time interval, along the trajectories of
+all points close enough to `p`.
 
 Read `v` in the preferred chart at `p`, as the inverse-chart pullback
 `V = VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm v (range I)`. Its derivative
@@ -55,10 +58,14 @@ nondegeneracy there.
 
 * `TauCeti.mem_flowDomain_of_eq_zero`, `ContMDiffAt.flowOf_eq_self_of_eq_zero`: the flow is defined
   at a rest point for all time and fixes it if the field is C¹ there.
+* `ContMDiffAt.eq_of_flowOf_eq_of_eq_zero`: the flow reaches a rest point, at which the field is
+  C¹, only from the rest point itself.
 * `ContMDiffAt.apply_ne_zero_of_forall_flowOf_ne`: a closed orbit of positive least period is not a
   rest point.
 * `TauCeti.mdifferentiableAt_flowOf_of_eq_zero`: the time-`t` maps are differentiable at a rest
   point.
+* `TauCeti.eventually_monotoneOn_apply_flowOf_of_eq_zero`: near a zero of `v` around which
+  `df(v) ≥ 0`, `f` is monotone along the trajectories on a given compact time interval.
 * `TauCeti.hasDerivAt_mfderiv_flowOf_of_eq_zero`: the differentials of the time-`t` maps at a rest
   point have derivative the linearization of the field at `t = 0`.
 * `TauCeti.hasDerivAt_mfderiv_flowOf_of_eq_zero_of_finiteDimensional`: the same linearization for
@@ -102,6 +109,22 @@ theorem _root_.ContMDiffAt.flowOf_eq_self_of_eq_zero [IsManifold I 1 M]
     flowOf v t p = p := by
   rw [flowOf_apply, hv.maximalIntegralCurve_eq_const_of_eq_zero hp]
 
+/-- **The flow reaches a rest point only from the rest point itself.** Let `v` be C¹ at a point
+`p` with `v p = 0`. If the flow carries `x` to `p`, then `x = p`. At a time of the flow domain, an
+integral curve from `x` passes through `p` and is therefore constant
+(`IsMIntegralCurveOn.apply_eq_of_eq_zero`). At any other time the flow takes the junk value `x`.
+Neither a Hausdorff base nor the absence of boundary is needed. -/
+theorem _root_.ContMDiffAt.eq_of_flowOf_eq_of_eq_zero [IsManifold I 1 M]
+    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p) (hp : v p = 0) {t : ℝ} {x : M}
+    (hx : flowOf v t x = p) : x = p := by
+  by_cases ht : (t, x) ∈ flowDomain v
+  · obtain ⟨γ, a, b, hγ, rfl, h0, htab, hγt⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 ht)
+    rw [flowOf_apply, hγt] at hx
+    subst hx
+    exact hγ.apply_eq_of_eq_zero isPreconnected_Ioo htab hv hp h0
+  · rwa [flowOf_of_notMem ht] at hx
+
 /-- If the flow does not return to `p` at any time in `(0, T₀)`, with `T₀ > 0`, and the field
 is C¹ at `p`, then it does not vanish there. -/
 theorem _root_.ContMDiffAt.apply_ne_zero_of_forall_flowOf_ne [IsManifold I 1 M]
@@ -119,6 +142,35 @@ theorem mdifferentiableAt_flowOf_of_eq_zero [CompleteSpace E] [IsManifold I 1 M]
     (hp : v p = 0) (t : ℝ) : MDifferentiableAt I I (flowOf v t) p :=
   (contMDiffAt_flowOf_comp le_rfl hv contMDiffAt_const contMDiffAt_id
     (mem_flowDomain_of_eq_zero hp t)).mdifferentiableAt one_ne_zero
+
+/-- **Near a rest point, a function with `df(v) ≥ 0` increases along the flow.** Let `p` be a zero
+of the `C¹` field `v`, and let `f` be differentiable with `df(v) ≥ 0` at every point near `p`. Then,
+for every compact time interval `[a, b]`, the maximal flow of `v` is defined on `[a, b]` at every
+point close enough to `p`, and `f` is monotone along its trajectory there. No completeness of `v` is
+needed. -/
+theorem eventually_monotoneOn_apply_flowOf_of_eq_zero [CompleteSpace E] [IsManifold I 1 M]
+    [BoundarylessManifold I M] {f : M → ℝ}
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hp : v p = 0)
+    (hf : ∀ᶠ x in 𝓝 p, MDifferentiableAt I 𝓘(ℝ) f x ∧ 0 ≤ mvfderiv I f x (v x)) (a b : ℝ) :
+    ∀ᶠ x in 𝓝 p, (∀ t ∈ Icc a b, (t, x) ∈ flowDomain v) ∧
+      MonotoneOn (fun t ↦ f (flowOf v t x)) (Icc a b) := by
+  have hev : ∀ᶠ x in 𝓝 p, ∀ t ∈ Icc a b, (t, x) ∈ flowDomain v ∧
+      MDifferentiableAt I 𝓘(ℝ) f (flowOf v t x) ∧
+        0 ≤ mvfderiv I f (flowOf v t x) (v (flowOf v t x)) := by
+    refine isCompact_Icc.eventually_forall_of_forall_eventually fun t _ ↦ ?_
+    have ht := mem_flowDomain_of_eq_zero hp t
+    have hc : Tendsto (fun q : M × ℝ ↦ flowOf v q.2 q.1) (𝓝 (p, t)) (𝓝 p) := by
+      simpa only [(hv p).flowOf_eq_self_of_eq_zero hp] using
+        (contMDiffAt_flowOf_comp le_rfl hv (J := I.prod 𝓘(ℝ)) (z := (p, t)) contMDiffAt_snd
+          contMDiffAt_fst ht).continuousAt.tendsto
+    exact ((isOpen_setOf_mem_flowDomain hv continuous_snd continuous_fst).eventually_mem
+      (x := (p, t)) ht).and (hc.eventually hf)
+  filter_upwards [hev] with x hx
+  have hd (t) (ht : t ∈ Icc a b) := hasDerivAt_comp_flowOf hv (hx t ht).1 (hx t ht).2.1
+  exact ⟨fun t ht ↦ (hx t ht).1, monotoneOn_of_deriv_nonneg (convex_Icc a b)
+    (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hd t (interior_subset ht)).differentiableAt.differentiableWithinAt)
+    fun t ht ↦ (hd t (interior_subset ht)).deriv ▸ (hx t (interior_subset ht)).2.2⟩
 
 variable [CompleteSpace E] [I.Boundaryless] [IsManifold I 2 M]
 
@@ -166,12 +218,9 @@ theorem hasDerivAt_mfderiv_flowOf_of_eq_zero_of_finiteDimensional [FiniteDimensi
   -- there, so the chart reading of `dφ_t(p)` is `dφ_t(p)` itself.
   have hread (t : ℝ) : (mfderiv I 𝓘(ℝ, E) (extChartAt I p ∘ flowOf v t) p : E →L[ℝ] E) =
       mfderiv I I (flowOf v t) p := by
-    have hchart : HasMFDerivAt I 𝓘(ℝ, E) (extChartAt I p) (flowOf v t p)
-        (ContinuousLinearMap.id ℝ E) := by
-      rw [hv.contMDiffAt.flowOf_eq_self_of_eq_zero hp t]
-      exact hasMFDerivAt_extChartAt_self p
-    rw [(hchart.comp p (mdifferentiableAt_flowOf_of_eq_zero hv hp t).hasMFDerivAt).mfderiv]
-    exact ContinuousLinearMap.id_comp _
+    have h := mfderiv_extChartAt_comp_self (I := I) (I' := I)
+      (mdifferentiableAt_flowOf_of_eq_zero hv hp t).continuousAt
+    rwa [hv.contMDiffAt.flowOf_eq_self_of_eq_zero hp t] at h
   have h := hasDerivAt_mfderiv_extChartAt_comp_flowOf hv (mem_flowDomain_of_eq_zero hp 0)
     (z := p) (by rw [flowOf_zero]; exact mem_extChartAt_source p)
   simp only [hread, flowOf_zero] at h

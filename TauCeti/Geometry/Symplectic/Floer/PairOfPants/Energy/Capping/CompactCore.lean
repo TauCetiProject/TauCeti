@@ -104,8 +104,7 @@ private theorem plumbedPerturbation_single_inf_add_aux (hω : ω.IsNondegenerate
     (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0)
     (hu : ContinuousOn u thricePuncturedSphereReal) {K : ℂ → M → ℂ →L[ℝ] ℝ}
     (hKdef : K = fun w x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L w x +
-      (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-        δt (Complex.equivRealProdCLM w) x • Complex.imCLM)) :
+      perturbationOfComponents δs δt w x) :
     ((fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) =
       fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
         (Complex.equivRealProdCLM.symm z) x 1 + δs z x) ∧
@@ -226,8 +225,7 @@ theorem
             (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z (u z) := by
   -- The perturbed datum `K_L + δ` as a one-form on `ℂ`, and its components.
   set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L w x +
-    (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) x • Complex.imCLM) with hKdef
+    perturbationOfComponents δs δt w x with hKdef
   obtain ⟨hKs, hKt, hK, hKH, hHp, hHc, hR⟩ := hω.plumbedPerturbation_single_inf_add_aux hq hH hHs
     hL hδs hδt hD hU hDU hcore hs ht hu.continuousOn hKdef
   rw [← hKs, ← hKt] at hE ⊢
@@ -325,8 +323,7 @@ theorem setIntegral_le_action_add_action_sub_action_add_of_plumbedPerturbation_s
       hHs hB hL hD.isClosed hU hDU hcore hs ht hC₀ hC thricePuncturedSphereReal
   -- The perturbed datum `K_L + δ` as a one-form on `ℂ`, and its components.
   set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L w x +
-    (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) x • Complex.imCLM) with hKdef
+    perturbationOfComponents δs δt w x with hKdef
   obtain ⟨hKs, hKt, hK, hKH, hHp, hHc, hR⟩ := hω.plumbedPerturbation_single_inf_add_aux hq hH hHs
     hL hδs hδt hD hU hDU hcore hs ht hu.continuousOn hKdef
   rw [← hKs, ← hKt] at hfloer hRC ⊢

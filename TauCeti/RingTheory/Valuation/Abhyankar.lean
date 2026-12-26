@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Algebra.BigOperators.Finsupp.ZPow
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.Order.KrullDimension
+import TauCeti.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.RingTheory.Valuation.Height
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -136,12 +137,10 @@ private lemma map_sum_algebraMap_mul_prod_eq_one {κ σ : Type*} {y : κ → L�
   -- The residues of the monomials `y ^ β i` with `i ∈ s` are linearly independent.
   have hli : LinearIndepOn (ResidueField K₀)
       (fun i ↦ residue L₀ ((β i).prod fun j k ↦ y j ^ k)) (s : Set σ) := by
-    have hmon := (basisMonomials κ (ResidueField K₀)).linearIndependent.map'
-      (aeval fun j ↦ residue L₀ (y j)).toLinearMap
-      (LinearMap.ker_eq_bot.2 (algebraicIndependent_iff_injective_aeval.1 hy))
+    have hmon := TauCeti.algebraicIndependent_iff_linearIndependent_monomial.1 hy
     convert (hmon.linearIndepOn _).comp_of_image hβ using 1
     ext i
-    simp [aeval_monomial, map_finsuppProd]
+    simp [map_finsuppProd]
   simp_rw [← Algebra.smul_def]
   rw [map_sum_smul_eq_sup vK vL hli]
   refine le_antisymm (Finset.sup_le fun i hi ↦ (val_map_le_one_iff vK vL _).2 (hc i hi)) ?_

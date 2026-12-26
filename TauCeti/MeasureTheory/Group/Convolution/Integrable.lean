@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.MeasureTheory.Group.Convolution.Power
 
 /-!
 # Moments of convolutions
@@ -20,6 +21,10 @@ law of a sum of independent variables in `Lᵖ` is again in `Lᵖ`. For probabil
 real inner product space with finite second moments, `MeasureTheory.Measure.integral_norm_sq_conv`
 computes the second moment of the convolution: `E‖X + Y‖² = E‖X‖² + 2 ⟪E X, E Y⟫ + E‖Y‖²` for
 independent `X` and `Y`.
+
+For convolution powers, `MeasureTheory.Measure.integrable_mconvolutionPower_of_le_add` says that a
+nonnegative measurable subadditive function, such as a length function on a group, that is
+integrable under a finite measure `μ` is integrable under every convolution power of `μ`.
 -/
 
 public section
@@ -85,5 +90,23 @@ theorem integral_norm_sq_conv {E : Type*} [NormedAddCommGroup E] [InnerProductSp
     integral_fun_fst (fun x : E ↦ ‖x‖ ^ 2), integral_fun_snd (fun y : E ↦ ‖y‖ ^ 2),
     integral_const_mul, hcross]
   simp
+
+/-- A nonnegative measurable function `ℓ` with `ℓ (a * b) ≤ ℓ a + ℓ b` that is integrable under a
+finite measure `μ` is integrable under every convolution power of `μ`. -/
+@[to_additive integrable_convolutionPower_of_le_add
+  /-- A nonnegative measurable function `ℓ` with `ℓ (a + b) ≤ ℓ a + ℓ b` that is integrable under a
+  finite measure `μ` is integrable under every convolution power of `μ`. -/]
+theorem integrable_mconvolutionPower_of_le_add {α : Type*} [Monoid α] [MeasurableSpace α]
+    [MeasurableMul₂ α] {μ : Measure α} [IsFiniteMeasure μ] {ℓ : α → ℝ} (hℓm : Measurable ℓ)
+    (h0 : ∀ a, 0 ≤ ℓ a) (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b) (hℓ : Integrable ℓ μ) (n : ℕ) :
+    Integrable ℓ (μ.mconvolutionPower n) := by
+  induction n with
+  | zero => exact mconvolutionPower_zero μ ▸ integrable_dirac' hℓm.stronglyMeasurable (by simp)
+  | succ n ih =>
+    rw [mconvolutionPower_succ, Measure.mconv,
+      integrable_map_measure hℓm.aestronglyMeasurable (by fun_prop)]
+    refine ((ih.comp_fst μ).add (hℓ.comp_snd _)).mono'
+      (hℓm.comp measurable_mul).aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
+    simpa [abs_of_nonneg (h0 _)] using hmul p.1 p.2
 
 end MeasureTheory.Measure

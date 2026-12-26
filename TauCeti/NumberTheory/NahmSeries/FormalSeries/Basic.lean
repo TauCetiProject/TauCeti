@@ -93,6 +93,20 @@ theorem constantCoeff_formalNahmSeries (A : Matrix ι ι ℤ) (q : Rˣ) :
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_formalNahmSeries, h]
   simp
 
+/-- If `1 - q` is not a unit, then the inverses in the coefficients are `0` by convention, and the
+formal Nahm series is `1`. -/
+theorem formalNahmSeries_eq_one_of_not_isUnit (A : Matrix ι ι ℤ) {q : Rˣ}
+    (hq : ¬ IsUnit (1 - (q : R))) : formalNahmSeries A q = 1 := by
+  classical
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  obtain ⟨j, hj⟩ := Finsupp.ne_iff.1 hn
+  rw [coeff_one, ite_eq_right hn, coeff_formalNahmSeries, Finset.prod_eq_zero (Finset.mem_univ j),
+    mul_zero]
+  refine Ring.inverse_non_unit _ fun h ↦ hq ?_
+  simpa using (isUnit_qPochhammer_self_iff _ _).1 h 0 (Nat.pos_of_ne_zero hj)
+
 /-- Without variables the formal Nahm series is `1`. -/
 @[simp]
 theorem formalNahmSeries_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℤ) (q : Rˣ) :
@@ -169,9 +183,7 @@ theorem formalNahmSeries_qDifference [DecidableEq ι] {A : Matrix ι ι ℤ} (hA
     formalNahmSeries A q - torusScale q (Pi.single j 1) (formalNahmSeries A q) =
       C (((-q) ^ A j j : Rˣ) : R) * X j * torusScale q (A.col j) (formalNahmSeries A q) := by
   refine sub_torusScale_single_eq_iff.2 fun m ↦ ?_
-  have hsum : (m.sum fun i k ↦ A.col j i * (k : ℤ)) = A.col j ⬝ᵥ fun i ↦ (m i : ℤ) :=
-    Finsupp.sum_fintype _ _ (by simp)
-  rw [coeff_torusScale, hsum]
+  rw [coeff_torusScale_eq_zpow_dotProduct]
   exact one_sub_pow_mul_coeff_formalNahmSeries hA hq j m
 
 /-- **Characterization of the formal Nahm series.** For a symmetric integral matrix `A` and a unit
@@ -212,21 +224,14 @@ theorem formalNahmSeries_fromBlocks {A : Matrix ι ι ℤ} (hA : A.IsSymm) (B : 
         rename Function.Embedding.inr (formalNahmSeries B q) := by
   ext n
   obtain ⟨⟨m, k⟩, rfl⟩ := Finsupp.sumFinsuppEquivProdFinsupp.symm.surjective n
-  have hsplit : Finsupp.sumFinsuppEquivProdFinsupp.symm (m, k) =
-      m.embDomain (Function.Embedding.inl : ι ↪ ι ⊕ κ) +
-        k.embDomain (Function.Embedding.inr : κ ↪ ι ⊕ κ) := by
-    ext (i | i) <;> simp [Finsupp.embDomain_inl, Finsupp.embDomain_inr]
-  have hn : (fun i ↦ ((Finsupp.sumFinsuppEquivProdFinsupp.symm (m, k)) i : ℤ)) =
+  have hn : (fun i ↦ ((m.sumElim k) i : ℤ)) =
       Sum.elim (fun i ↦ (m i : ℤ)) fun i ↦ (k i : ℤ) := by
     ext (i | i) <;> simp
-  have hcoeff := coeff_embDomain_add_embDomain_rename_mul_rename (formalNahmSeries A q)
-    (formalNahmSeries B q) (e₁ := Function.Embedding.inl) (e₂ := Function.Embedding.inr)
-    (by simp) m k
-  rw [← hsplit] at hcoeff
-  rw [hcoeff, coeff_formalNahmSeries, hn, formalExponent_fromBlocks hA, diag_fromBlocks,
-    sumElim_dotProduct_sumElim]
+  rw [Finsupp.sumFinsuppEquivProdFinsupp_symm_apply]
+  rw [coeff_sumElim_rename_inl_mul_rename_inr, coeff_formalNahmSeries, hn,
+    formalExponent_fromBlocks hA, diag_fromBlocks, sumElim_dotProduct_sumElim]
   simp only [coeff_formalNahmSeries, Fintype.prod_sum_type, _root_.zpow_add, Units.val_mul,
-    Finsupp.sumFinsuppEquivProdFinsupp_symm_inl, Finsupp.sumFinsuppEquivProdFinsupp_symm_inr]
+    Finsupp.sumElim_inl, Finsupp.sumElim_inr]
   ring
 
 /-- Reindexing a formal Nahm datum renames the variables of its formal Nahm series. -/

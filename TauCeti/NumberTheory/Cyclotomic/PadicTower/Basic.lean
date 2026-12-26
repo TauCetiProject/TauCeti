@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.Cyclotomic.Tower
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.NumberTheory.Cyclotomic.IntegralClosure
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Cyclotomic
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.PowerBasis
 
 /-!
@@ -123,7 +124,7 @@ noncomputable def root (n : ℕ) : padicCyclotomicField p Ω n :=
 @[simp]
 theorem coe_root (n : ℕ) : (root p Ω n : Ω) = compatibleCyclotomicRoot p Ω n := (rfl)
 
-local instance : NeZero (p : Ω) := NeZero.nat_of_injective (algebraMap ℚ_[p] Ω).injective
+attribute [local instance] neZero_natCast_p
 
 variable [IsAlgClosed Ω]
 

@@ -88,10 +88,11 @@ def circleUnitClass :
 
 /-- The native duality map of the integral unit is the actual oriented fundamental class. -/
 theorem circle_duality_unit :
-    circleOrientation.dualityMap (by simp) ℤₘ 0 1 rfl
+    (circleOrientation.relativeClassFamily (by simp)).dualityMap ℤₘ 0 1 rfl
         circleUnitClass = circleOrientation.fundamentalClass (by simp) := by
-  rw [circleUnitClass,
-    circleOrientation.dualityMap_compactSupportCohomologyIsoOfCompactSpace_inv]
+  rw [circleUnitClass, ← HomologicalOrientation.ofHomology_fundamentalClass]
+  refine (RelativeClassFamily.dualityMap_compactSupportCohomologyIsoOfCompactSpace_inv
+    ..).trans ?_
   have hc := singularCap_constSingularCocycle
     (X := TopCat.of (S¹)) ℤ (ρ_ ℤₘ).inv (ρ_ ℤₘ).hom
     (𝟙 ℤₘ) 1
@@ -106,7 +107,7 @@ theorem two_smul_circleMV_duality_unit_ne_zero (p : S¹) :
           (X := TopCat.of (S¹))
           (U := {p}ᶜ) (V := {-p}ᶜ) isOpen_compl_singleton isOpen_compl_singleton
           (compl_singleton_union_compl_singleton_neg one_ne_zero p) 1 0)
-          (circleOrientation.dualityMap (by simp) ℤₘ
+          ((circleOrientation.relativeClassFamily (by simp)).dualityMap ℤₘ
             0 1 rfl circleUnitClass) ≠ 0 := by
   rw [circle_duality_unit]
   exact two_smul_circleMV_fundamentalClass_ne_zero p
@@ -117,15 +118,16 @@ theorem circle_signed_square (L : ModuleCat.{0} ℤ) (pole : S¹) :
     let V : Opens (TopCat.of (S¹)) := ⟨{-pole}ᶜ, isOpen_compl_singleton⟩
     let hUV : U ⊔ V = ⊤ :=
       SetLike.coe_injective (compl_singleton_union_compl_singleton_neg one_ne_zero pole)
-    circleOrientation.dualityMap (by simp) L 0 1 rfl ≫
+    (circleOrientation.relativeClassFamily (by simp)).dualityMap L 0 1 rfl ≫
         TopCat.mayerVietorisδ L U.isOpen V.isOpen
           (congrArg (fun W : Opens (TopCat.of (S¹)) ↦
             (W : Set (S¹))) hUV) 1 0 rfl =
       -(TopCat.compactSupportCohomologyMayerVietorisδ ℤₘ ℤ L U V hUV 0 1 rfl ≫
-        (circleOrientation.comap (j := (Opens.inclusion' (U ⊓ V)).hom)
-          (U ⊓ V).isOpenEmbedding).dualityMap (by simp) L 1 0 (by omega)) := by
+        ((circleOrientation.relativeClassFamily (by simp)).comap
+          (j := (Opens.inclusion' (U ⊓ V)).hom) (U ⊓ V).isOpenEmbedding).dualityMap
+            L 1 0 (by omega)) := by
   dsimp only
-  have h := TauCeti.HomologicalOrientation.dualityMap_mayerVietorisδ L circleOrientation (by simp)
+  have h := (circleOrientation.relativeClassFamily (by simp)).dualityMap_mayerVietorisδ L
       ⟨{pole}ᶜ, isOpen_compl_singleton⟩ ⟨{-pole}ᶜ, isOpen_compl_singleton⟩
       (SetLike.coe_injective (compl_singleton_union_compl_singleton_neg one_ne_zero pole))
       0 0 rfl
@@ -163,10 +165,12 @@ def finiteUnitClass (m : ℕ) :
 
 /-- Degree-zero duality of the actual unit is the native fundamental class, including no points. -/
 theorem finite_duality_unit (m : ℕ) :
-    (finiteOrientation m).dualityMap (by simp) ℤₘ 0 0 rfl (finiteUnitClass m) =
+    ((finiteOrientation m).relativeClassFamily (by simp)).dualityMap ℤₘ 0 0 rfl
+        (finiteUnitClass m) =
       (finiteOrientation m).fundamentalClass (by simp) := by
-  rw [finiteUnitClass,
-    (finiteOrientation m).dualityMap_compactSupportCohomologyIsoOfCompactSpace_inv]
+  rw [finiteUnitClass, ← HomologicalOrientation.ofHomology_fundamentalClass]
+  refine (RelativeClassFamily.dualityMap_compactSupportCohomologyIsoOfCompactSpace_inv
+    ..).trans ?_
   rw [singularCap_constSingularCocycle (X := TopCat.of (Fin m)) ℤ (ρ_ ℤₘ).inv (ρ_ ℤₘ).hom (𝟙 ℤₘ) 0]
   simp only [MonoidalCategory.id_whiskerRight, Category.id_comp, Iso.inv_hom_id,
     CategoryTheory.Functor.map_id, NatTrans.id_app, ModuleCat.hom_id]
@@ -181,7 +185,7 @@ end ZeroDimension
 
 -- The global equation also applies when the intersection is empty.
 example (L : ModuleCat.{0} ℤ) :=
-  TauCeti.HomologicalOrientation.dualityMap_mayerVietorisδ L circleOrientation (by simp)
+  (circleOrientation.relativeClassFamily (by simp)).dualityMap_mayerVietorisδ L
     ⊥ ⊤ (bot_sup_eq _) 0 0 rfl
 
 /-- The native empty atlas over the real line. -/
@@ -195,7 +199,7 @@ def emptyOrientation : HomologicalOrientation Empty ℝ 1 where
     exact (isEmptyElim x.as : False).elim
 
 example (L : ModuleCat.{0} ℤ) :=
-  TauCeti.HomologicalOrientation.dualityMap_mayerVietorisδ L emptyOrientation (by simp)
+  (emptyOrientation.relativeClassFamily (by simp)).dualityMap_mayerVietorisδ L
     ⊥ ⊤ (bot_sup_eq _) 0 0 rfl
 
 end TauCeti.Examples.CapMayerVietoris

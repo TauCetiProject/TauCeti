@@ -315,23 +315,6 @@ private theorem torusClutchingNumber_mul_two_pi_eq
     rw [hΘ, hΘ', hk]
     exact mk_mfderivMkEquiv_congr φ ((hu.apply_zero t).trans (hu'.apply_zero t).symm) _
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] in
-/-- The square glued from two smooth `φ⁻¹`-seamed cylinders from `γ` to `γ₀`, `u` run backwards
-followed by `u'`, sweeps a map of the torus into the mapping torus: it agrees on the left and right
-edges, where it runs along `γ₀`, and on the top and bottom edges, by the seam relation. -/
-private theorem rectangleTrans_mk_apply_eq {γ γ₀ : ℝ → M} {u u' : ℝ × ℝ → M}
-    (hu : IsSmoothSeamedCylinder I φ.symm γ γ₀ u) (hu' : IsSmoothSeamedCylinder I φ.symm γ γ₀ u')
-    {w : C(Fin 2 → unitInterval, SmoothMappingTorus φ)}
-    (hw : ∀ y, w y = mk φ (y 1)
-      (rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' ((y 0 : ℝ), (y 1 : ℝ)))) :
-    (∀ t, w ![1, t] = w ![0, t]) ∧ ∀ s, w ![s, 1] = w ![s, 0] := by
-  have hcyl := hu.comp_prodMap_one_sub_trans hu'
-  refine ⟨fun t ↦ ?_, fun s ↦ ?_⟩ <;> rw [hw, hw] <;>
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Icc.coe_one, Icc.coe_zero]
-  · rw [hcyl.apply_one t t.property, hcyl.apply_zero, hu.apply_one t t.property]
-  · rw [hcyl.seam s s.property]
-    simpa using mk_add_one φ 0 (φ.symm _)
-
 end SmoothMappingTorus
 
 open SmoothMappingTorus
@@ -409,8 +392,7 @@ private theorem IsSmoothSeamedCylinder.exists_conleyZehnderIndex_eq_sub_two_mul
       (D := D (γ 0)) (hχ.apply_zero_one hu) (hχ'.apply_zero_one hu')) hχk θ.continuous hθ hΦ hΦσ
   have hc := torusClutchingNumber_mul_two_pi_eq J hDφ hu hu' hχs hχ hχK hχs' hχ' hχK' hχk
     θ.continuous hθ hw
-  obtain ⟨hR, hT⟩ := rectangleTrans_mk_apply_eq hu hu' hw
-  rw [torusClutchingNumber_eq_verticalTorusChernNumber hσ h G' G w hR hT J
+  rw [torusClutchingNumber_eq_verticalTorusChernNumber hσ h G' G w J
     fun y ↦ (hJc y).tames] at hc
   refine mul_right_cancel₀ (by positivity : (2 * Real.pi : ℝ) ≠ 0) ?_
   linear_combination hm + 2 * hc

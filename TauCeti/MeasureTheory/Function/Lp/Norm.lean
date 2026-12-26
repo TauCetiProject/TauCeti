@@ -18,6 +18,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -51,6 +52,8 @@ bounds.
   measurable `g` by that of `f ∈ Lᵖ`.
 * `MeasureTheory.Lp.integral_norm_rpow_eq_norm_rpow`: for `0 < p < ∞`, the integral of the `p`-th
   power of the pointwise norm of an `Lᵖ` function is the `p`-th power of its `Lᵖ` norm.
+* `MeasureTheory.Lp.norm_rpow_eq_sum_of_ae_eq`: the `p`-th power of the `Lᵖ` norm is additive
+  over a finite sum of measures.
 * `MeasureTheory.Lp.norm_add_rpow_add_mul_norm_sub_rpow_le_mul_of_forall`: a two-point bound
   `‖a + b‖ ^ p + δ ‖a - b‖ ^ p ≤ C (‖a‖ ^ p + ‖b‖ ^ p)` holds for all `f g : Lp E p μ`.
 * `MeasureTheory.Lp.integral_norm_sq_eq_norm_sq`: the integral of the squared pointwise
@@ -68,9 +71,7 @@ bounds.
   norm of any a.e. strongly measurable function is its squared `L²` seminorm, as a real number.
 * `MeasureTheory.integral_norm_sq_eq_toReal_lintegral_enorm` and
   `MeasureTheory.integral_sq_eq_toReal_lintegral_enorm`: the integral of `‖f‖²` (and `f²` for
-  real-valued `f`) is the real part of `∫⁻ ‖f‖ₑ²` for any a.e. strongly measurable function;
-  `MeasureTheory.MemLp.ofReal_integral_norm_sq_eq_lintegral_enorm`: for `f ∈ L²` the two
-  integrals agree, `ENNReal.ofReal (∫ ‖f‖²) = ∫⁻ ‖f‖ₑ²`.
+  real-valued `f`) is the real part of `∫⁻ ‖f‖ₑ²` for any a.e. strongly measurable function.
 * `MeasureTheory.MemLp.eLpNorm_two_eq_ofReal_sqrt_integral`: the `L²` seminorm of a
   square-integrable function is the square root of the integral of its squared norm.
 * `MeasureTheory.MemLp.eLpNorm_two_le_ofReal_mul_sqrt`: `∫ ‖g‖² ≤ M² c` with `0 ≤ M` bounds
@@ -550,6 +551,21 @@ theorem Lp.integral_norm_rpow_eq_norm_rpow {alpha F : Type*} [MeasurableSpace al
     lpNorm_eq_integral_norm_rpow_toReal hp0 hp (Lp.aestronglyMeasurable f),
     ← Real.rpow_mul h_nonneg, inv_mul_cancel₀ (ENNReal.toReal_pos hp0 hp).ne', Real.rpow_one]
 
+/-- For `0 < p < ∞` and a finite sum of measures `μ = ∑ᵢ νᵢ`, the `p`-th power of the norm of
+`f ∈ Lᵖ(μ)` is the sum of the corresponding powers for any `gᵢ ∈ Lᵖ(νᵢ)` agreeing with `f`
+almost everywhere with respect to `νᵢ`. -/
+theorem Lp.norm_rpow_eq_sum_of_ae_eq {α ι F : Type*} [MeasurableSpace α] [Fintype ι]
+    [NormedAddCommGroup F] {μ : Measure α} {ν : ι → Measure α} {p : ℝ≥0∞}
+    (hμ : μ = Measure.sum ν) (hp₀ : p ≠ 0) (hp : p ≠ ∞) (f : Lp F p μ)
+    (g : ∀ i, Lp F p (ν i)) (hg : ∀ i, g i =ᵐ[ν i] f) :
+    ‖f‖ ^ p.toReal = ∑ i, ‖g i‖ ^ p.toReal := by
+  subst μ
+  rw [← Lp.integral_norm_rpow_eq_norm_rpow hp₀ hp,
+    integral_sum_measure ((Lp.memLp f).integrable_norm_rpow hp₀ hp), tsum_fintype]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Lp.integral_norm_rpow_eq_norm_rpow hp₀ hp]
+  exact integral_congr_ae ((hg i).symm.fun_comp fun y ↦ ‖y‖ ^ p.toReal)
+
 /-- **Integrating a two-point bound.** If
 `‖a + b‖ ^ p + δ * ‖a - b‖ ^ p ≤ C * (‖a‖ ^ p + ‖b‖ ^ p)` for all `a b : F`, then the same bound
 holds for all `f g : Lp F p m`. -/
@@ -704,15 +720,6 @@ theorem integral_norm_sq_eq_toReal_lintegral_enorm {alpha F : Type*} [Measurable
     ∫ x, ‖f x‖ ^ 2 ∂m = (∫⁻ x, ‖f x‖ₑ ^ 2 ∂m).toReal := by
   rw [integral_norm_sq_eq_toReal_eLpNorm_sq hf, ← ENNReal.toReal_pow,
     TauCeti.eLpNorm_two_sq_eq_lintegral hf]
-
-/-- For a square-integrable function, the lower integral of its squared extended norm is the
-integral of its squared norm. -/
-theorem MemLp.ofReal_integral_norm_sq_eq_lintegral_enorm {alpha F : Type*}
-    [MeasurableSpace alpha] {m : Measure alpha} [SeminormedAddGroup F] {f : alpha → F}
-    (hf : MemLp f 2 m) : ENNReal.ofReal (∫ x, ‖f x‖ ^ 2 ∂m) = ∫⁻ x, ‖f x‖ₑ ^ 2 ∂m := by
-  rw [integral_norm_sq_eq_toReal_lintegral_enorm hf.aestronglyMeasurable, ENNReal.ofReal_toReal]
-  rw [← TauCeti.eLpNorm_two_sq_eq_lintegral hf.aestronglyMeasurable]
-  exact ENNReal.pow_ne_top hf.eLpNorm_ne_top
 
 /-- The integral of the square of an a.e. strongly measurable real-valued function is the real
 part of the lower integral of its squared extended norm. -/

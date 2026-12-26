@@ -27,8 +27,9 @@ computes that singularity and the resulting integrability of the derivative.
 
 * **The branch point.** The substitution maps the disc `B(0, ρ)` onto the disc `B(x, ρᵈ)`
   (`TauCeti.image_add_pow_ball`), so it maps the neighbourhoods of `0` onto those of `x`
-  (`TauCeti.map_add_pow_nhds_zero`), and a branch `V` over `B(x, ρᵈ)` with `V (x + zᵈ) = u z`, with
-  values in any topological space, is continuous at `x` when `u` is continuous at `0`
+  (`TauCeti.map_add_pow_nhds_zero`; for `x = 0`, `TauCeti.eventually_pow_nhds_zero_iff`), and a
+  branch `V` over `B(x, ρᵈ)` with `V (x + zᵈ) = u z`, with values in any topological space, is
+  continuous at `x` when `u` is continuous at `0`
   (`TauCeti.continuousAt_of_forall_add_pow_eq`).
 * **The branch derivative.** If `s` is a neighbourhood of `z ≠ 0` and `u` is real differentiable
   at `z`, then `V` is real differentiable at `x + zᵈ`, and its derivative is the derivative of
@@ -94,9 +95,11 @@ variable {d : ℕ} {x : ℂ} {s : Set ℂ} {u V : ℂ → E}
 /-! ### The margin exponent -/
 
 /-- The exponent `p_m = 2 + 2 / m` of the coefficient estimates for `m` sheets satisfies
-`p_m (1 - 1 / m) = 2 - 2 / m²`. -/
-theorem two_add_two_div_mul_one_sub_inv {m : ℝ} (hm : m ≠ 0) :
+`p_m (1 - 1 / m) = 2 - 2 / m²`. For `m = 0` both sides are `2`. -/
+theorem two_add_two_div_mul_one_sub_inv (m : ℝ) :
     (2 + 2 / m) * (1 - m⁻¹) = 2 - 2 / m ^ 2 := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
   field_simp
   ring
 
@@ -107,7 +110,7 @@ theorem two_add_two_div_mul_one_sub_inv_lt_two {m d : ℝ} (hd : 0 < d) (hdm : d
     (2 + 2 / m) * (1 - d⁻¹) < 2 := by
   have hm : 0 < m := hd.trans_le hdm
   calc (2 + 2 / m) * (1 - d⁻¹) ≤ (2 + 2 / m) * (1 - m⁻¹) := by gcongr
-    _ = 2 - 2 / m ^ 2 := two_add_two_div_mul_one_sub_inv hm.ne'
+    _ = 2 - 2 / m ^ 2 := two_add_two_div_mul_one_sub_inv m
     _ < 2 := by have : 0 < 2 / m ^ 2 := by positivity
                 linarith
 
@@ -116,7 +119,7 @@ theorem two_add_two_div_mul_one_sub_inv_lt_two {m d : ℝ} (hd : 0 < d) (hdm : d
 theorem mul_two_add_two_div_mul_one_sub_inv_lt_two_iff {m : ℝ} (hm : m ≠ 0) (K : ℝ) :
     K * ((2 + 2 / m) * (1 - m⁻¹)) < 2 ↔ K * (m ^ 2 - 1) < m ^ 2 := by
   have hm2 : 0 < m ^ 2 := by positivity
-  rw [two_add_two_div_mul_one_sub_inv hm, ← mul_lt_mul_iff_of_pos_right hm2]
+  rw [two_add_two_div_mul_one_sub_inv, ← mul_lt_mul_iff_of_pos_right hm2]
   have : K * (2 - 2 / m ^ 2) * m ^ 2 = 2 * (K * (m ^ 2 - 1)) := by field_simp
   constructor <;> intro h <;> nlinarith
 
@@ -183,6 +186,13 @@ theorem map_add_pow_nhds_zero (hd : d ≠ 0) (x : ℂ) :
     (by simp [zero_pow hd])) ((nhds_basis_ball.map _).ge_iff.2 fun ρ hρ ↦ ?_)
   rw [image_add_pow_ball hd x hρ.le]
   exact ball_mem_nhds x (pow_pos hρ d)
+
+/-- **Germs at the branch point of a power map.** For `d ≠ 0`, a property holds near `0` if and
+only if it holds at `z ^ d` for all `z` near `0` (`TauCeti.map_add_pow_nhds_zero`). -/
+theorem eventually_pow_nhds_zero_iff (hd : d ≠ 0) {p : ℂ → Prop} :
+    (∀ᶠ z in 𝓝 0, p (z ^ d)) ↔ ∀ᶠ y in 𝓝 0, p y := by
+  conv_rhs => rw [← map_add_pow_nhds_zero hd 0]
+  simp only [zero_add, eventually_map]
 
 /-- **Continuity of a branch at the branch point.** If `V (x + zᵈ) = u z` on a disc `B(0, ρ)` and
 `u` is continuous at `0`, then `V` is continuous at `x`: the substitution `z ↦ x + zᵈ` maps the

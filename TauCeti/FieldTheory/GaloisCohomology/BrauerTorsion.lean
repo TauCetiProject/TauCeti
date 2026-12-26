@@ -51,12 +51,17 @@ with the injection here gives `H²(G_K, μₙ) ≃ ℤ/n`.
   objects.
 * `TauCeti.h2KummerToUnits`: the induced map `H²(G_K, μₙ) → H²(G_K, (Kˢ)ˣ)` on Mathlib's continuous
   cohomology.
+* `IsPrimitiveRoot.h2ZModEquivTorsionBy`: for a primitive `n`-th root of unity `ζ` of `K`, the
+  isomorphism of `H²(G_K, ℤ/n)` with the `n`-torsion of `H²(G_K, (Kˢ)ˣ)`, by `k ↦ ζ ^ k`.
 
 ## Main results
 
 * `TauCeti.explicitCoeff2_kummerShortExact_incl_injective` and
   `TauCeti.mem_range_explicitCoeff2_kummerShortExact_incl_iff`: injectivity and the image, on the
   explicit model.
+* `IsPrimitiveRoot.explicitCoeff2_zmodCoeffToUnits_injective` and
+  `IsPrimitiveRoot.mem_range_explicitCoeff2_zmodCoeffToUnits_iff`: the same statements for the
+  coefficients `ℤ/n` and the map `k ↦ ζ ^ k` of a primitive `n`-th root of unity `ζ` of `K`.
 * `TauCeti.H2pi_kummerCoeff_eq_zero_iff`: a continuous `2`-cocycle into `μₙ` has zero class in
   `H²(G_K, μₙ)` exactly when, read in `(Kˢ)ˣ`, it is a continuous `2`-coboundary.
 * `TauCeti.explicitCoeff2_kummerShortExact_restrict_incl_injective` and
@@ -146,6 +151,70 @@ theorem mem_range_explicitCoeff2_kummerShortExact_incl_iff
     explicitCoeff2_kummerShortExact_proj]
 
 end Explicit
+
+/-! ### The coefficients `ℤ/n` for a primitive `n`-th root of unity -/
+
+section PrimitiveRoot
+
+variable {K : Type u} [Field K] {n : ℕ} [NeZero n] {ζ : Kˣ} (hζ : IsPrimitiveRoot ζ n)
+  [DistribMulAction (AbsoluteGaloisGroup K) (ZMod n)]
+  [ContinuousSMul (AbsoluteGaloisGroup K) (ZMod n)]
+  (hZ : ∀ (g : AbsoluteGaloisGroup K) (x : ZMod n), g • x = x)
+
+/-- The map `H²(G_K, ℤ/n) → H²(G_K, (Kˢ)ˣ)` of `k ↦ ζ ^ k` factors through `H²(G_K, μₙ)`. -/
+theorem _root_.IsPrimitiveRoot.explicitCoeff2_zmodCoeffToUnits :
+    explicitCoeff2 _ _ (hζ.zmodCoeffToUnits hZ) continuous_of_discreteTopology =
+      (explicitCoeff2 _ _ (kummerCoeffInclHom K n) continuous_of_discreteTopology).comp
+        (explicitCoeff2 _ _ (hζ.zmodToKummerCoeff hZ) continuous_of_discreteTopology) := by
+  rw [hζ.zmodCoeffToUnits_eq_comp hZ]
+  exact explicitCoeff2_comp _ _ (hζ.zmodToKummerCoeff hZ) (kummerCoeffInclHom K n)
+    continuous_of_discreteTopology continuous_of_discreteTopology
+
+/-- **`H²(G_K, ℤ/n) → H²(G_K, (Kˢ)ˣ)` is injective**, for the map `k ↦ ζ ^ k` of a primitive
+`n`-th root of unity `ζ ∈ K`. -/
+theorem _root_.IsPrimitiveRoot.explicitCoeff2_zmodCoeffToUnits_injective :
+    Function.Injective (explicitCoeff2 _ _ (hζ.zmodCoeffToUnits hZ)
+      continuous_of_discreteTopology) := by
+  -- the primitive root of unity makes `n` invertible in `K`
+  have hn : IsUnit (n : K) := .mk0 _ (IsPrimitiveRoot.coe_units_iff.2 hζ).neZero'.out
+  have h := explicitCoeff2_kummerShortExact_incl_injective K hn
+  rw [kummerShortExact_inclDistribMulActionHom] at h
+  rw [hζ.explicitCoeff2_zmodCoeffToUnits hZ]
+  exact h.comp (explicitCoeff2_bijective _ _ (hζ.zmodToKummerCoeff_bijective hZ)).injective
+
+/-- **The image of `H²(G_K, ℤ/n)` in `H²(G_K, (Kˢ)ˣ)` is the `n`-torsion**, for the map
+`k ↦ ζ ^ k` of a primitive `n`-th root of unity `ζ ∈ K`. -/
+theorem _root_.IsPrimitiveRoot.mem_range_explicitCoeff2_zmodCoeffToUnits_iff
+    (x : H2 (AbsoluteGaloisGroup K) (UnitsCoeff K)) :
+    x ∈ (explicitCoeff2 _ _ (hζ.zmodCoeffToUnits hZ) continuous_of_discreteTopology).range ↔
+      n • x = 0 := by
+  have hn : IsUnit (n : K) := .mk0 _ (IsPrimitiveRoot.coe_units_iff.2 hζ).neZero'.out
+  rw [← mem_range_explicitCoeff2_kummerShortExact_incl_iff K hn,
+    kummerShortExact_inclDistribMulActionHom, hζ.explicitCoeff2_zmodCoeffToUnits hZ,
+    AddMonoidHom.range_comp_of_surjective _ _
+      (explicitCoeff2_bijective _ _ (hζ.zmodToKummerCoeff_bijective hZ)).surjective]
+
+/-- **`H²(G_K, ℤ/n)` is the `n`-torsion of the cohomological Brauer group** of a field `K` with a
+primitive `n`-th root of unity `ζ`, by the coefficient map `k ↦ ζ ^ k`. -/
+def _root_.IsPrimitiveRoot.h2ZModEquivTorsionBy :
+    H2 (AbsoluteGaloisGroup K) (ZMod n) ≃+
+      AddSubgroup.torsionBy (H2 (AbsoluteGaloisGroup K) (UnitsCoeff K)) (n : ℤ) :=
+  (AddMonoidHom.ofInjective (hζ.explicitCoeff2_zmodCoeffToUnits_injective hZ)).trans <|
+    AddEquiv.addSubgroupCongr <| AddSubgroup.ext fun x ↦
+      (hζ.mem_range_explicitCoeff2_zmodCoeffToUnits_iff hZ x).trans
+        (AddSubgroup.torsionBy.nsmul_iff
+          (A := H2 (AbsoluteGaloisGroup K) (UnitsCoeff K))).symm
+
+/-- The isomorphism with the `n`-torsion is the coefficient map of `k ↦ ζ ^ k`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.coe_h2ZModEquivTorsionBy_apply
+    (x : H2 (AbsoluteGaloisGroup K) (ZMod n)) :
+    (hζ.h2ZModEquivTorsionBy hZ x : H2 (AbsoluteGaloisGroup K) (UnitsCoeff K)) =
+      explicitCoeff2 _ _ (hζ.zmodCoeffToUnits hZ) continuous_of_discreteTopology x := by
+  rw [IsPrimitiveRoot.h2ZModEquivTorsionBy, AddEquiv.trans_apply,
+    AddEquiv.addSubgroupCongr_apply, AddMonoidHom.ofInjective_apply]
+
+end PrimitiveRoot
 
 /-! ### Subgroups -/
 

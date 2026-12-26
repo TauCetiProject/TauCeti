@@ -86,6 +86,14 @@ theorem tangent_anchor_apply (x : M) (v : TangentSpace I x) : (tangent I M).anch
 @[simp] theorem tangent_bracket_apply (X Y : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (x : M) :
     (tangent I M).bracket X Y x = mlieBracket I X Y x := (rfl)
 
+/-- The anchor of a smooth vector field, as a section of the tangent Lie algebroid, is the vector
+field itself. -/
+@[simp]
+theorem _root_.ContMDiffSection.tangent_anchorField
+    (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
+    (tangent I M).anchorField X = X :=
+  ContMDiffSection.ext fun x ↦ by rw [anchorField_apply, tangent_anchor_apply]
+
 /-- The bracket of smooth vector fields, as sections of the tangent Lie algebroid, is the Lie
 bracket `VectorField.mlieBracket` of the underlying vector fields. -/
 theorem coe_tangent_sectionsEquiv_lie (X Y : (tangent I M).Sections) :

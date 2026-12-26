@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 public import TauCeti.RingTheory.Isocrystal.Equiv
 public import TauCeti.RingTheory.Isocrystal.GeneralLinearGroup
@@ -12,6 +13,7 @@ public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
 import TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup
+import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.ResidueField
 
@@ -26,7 +28,9 @@ is algebraically closed, then every finite-dimensional isocrystal over `K(p, k)`
 by `TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`, and `φ` has elements of every minimal
 period. So the results of `TauCeti.RingTheory.Isocrystal.DecentBasis.Classification` apply too, and
 finite-dimensional isocrystals over `K(p, k)` are classified up to isomorphism by their Newton
-slopes. In terms of matrices, the `φ`-conjugacy classes in `GL_n(K(p, k))` correspond to the Newton
+slopes. Each of them is a direct sum of blocks `D(s, r)` with `s` and `r` coprime, and the multiset
+of the slopes of the blocks is unique, by `TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes`.
+In terms of matrices, the `φ`-conjugacy classes in `GL_n(K(p, k))` correspond to the Newton
 vectors of length `n`.
 
 ## Main definitions
@@ -47,6 +51,8 @@ vectors of length `n`.
   of bijective Frobenius-semilinear maps on `K(p, k) ^ n`.
 * `WittVector.existsUnique_isNewtonVector_hasNewtonSlopes`: over an algebraically closed field, a
   finite-dimensional isocrystal has exactly one Newton vector of Newton slopes.
+* `WittVector.existsUnique_hasBlockSlopes`: over an algebraically closed field, the Frobenius of a
+  finite-dimensional isocrystal is a direct sum of coprime blocks with a unique multiset of slopes.
 * `WittVector.nonempty_isocrystalEquiv_of_hasNewtonSlopes`: over an algebraically closed field,
   isocrystals with the same Newton slopes are isomorphic.
 * `WittVector.nonempty_isocrystalEquiv_iff_card_filter_eq` and
@@ -57,6 +63,10 @@ vectors of length `n`.
   `TauCeti.WittVector.newtonVectorEquiv_mk_frobeniusMatrix_eq_iff`: the class of `b` corresponds to
   `ν` exactly when `ν` is a tuple of Newton slopes of the isocrystal defined by `b`, or of any
   isocrystal whose Frobenius has matrix `b` in some basis.
+* `TauCeti.WittVector.newtonVectorEquiv_mk_eq_iff_mulVecSemilinear`: the same in terms of the
+  semilinear map `x ↦ b φ(x)` on column vectors.
+* `TauCeti.WittVector.newtonVectorEquiv_mk_diagonal_zpow`: for a decreasing integral vector `w`, the
+  class of `diag(p ^ w)` has the Newton vector `w`.
 
 ## References
 
@@ -90,8 +100,7 @@ theorem hasNewtonSlopes_standardOneDimIsocrystal_iff (m : ℤ) (s : ℚ) :
       fun x => TauCeti.standardBlockFrobenius_one_apply_zero_eq_frobenius p k m x
   refine ⟨fun h => ?_, fun h => h ▸ hm⟩
   have hπ := FractionRing.isUniformizer_natCast p k
-  have := h.card_filter_eq (FractionRing.valuation_frobenius p k) hπ.ne_zero hπ.val_lt_one.ne
-    (map_natCast _ p) hm s
+  have := h.card_filter_eq (FractionRing.valuation_frobenius p k) hπ.ne_zero hπ.val_lt_one.ne hm s
   by_contra hs
   simp [Ne.symm hs] at this
 
@@ -193,6 +202,20 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes (V : Type*) [AddCommGroup V]
     (Isocrystal.frobenius p k (V := V)).injective hn
   simpa using h
 
+/-- **The Dieudonné–Manin classification over Witt vectors.** Over an algebraically closed field `k`
+of characteristic `p`, the Frobenius of a finite-dimensional isocrystal over `K(p, k)` is a direct
+sum of blocks `D(s, r)` with `s` and `r` coprime, with respect to `p`, and the multiset of the
+slopes `s / r` is unique. -/
+theorem existsUnique_hasBlockSlopes (V : Type*) [AddCommGroup V] [Isocrystal p k V]
+    [FiniteDimensional K(p, k) V] :
+    ∃! S : Multiset ℚ,
+      (Isocrystal.frobenius p k (V := V)).toLinearMap.HasBlockSlopes (p : K(p, k)) S := by
+  have h := LinearMap.existsUnique_hasBlockSlopes (O := WittVector p k)
+    (φ := WittVector.frobenius) (f := 1) (FractionRing.frobenius_algebraMap p k) one_ne_zero
+    (fun x => by rw [residue_frobenius, pow_one])
+    (WittVector.irreducible p) (map_natCast _ p) (Isocrystal.frobenius p k (V := V)).injective
+  simpa using h
+
 end IsAlgClosed
 
 end WittVector
@@ -241,5 +264,21 @@ theorem newtonVectorEquiv_mk_eq_iff {b : GL (Fin n) K(p, k)} :
         (p : K(p, k)) (ν : Fin n → ℚ) := by
   rw [← newtonVectorEquiv_mk_frobeniusMatrix_eq_iff (MatrixIsocrystal.basisFun b),
     MatrixIsocrystal.frobeniusMatrix_basisFun]
+
+/-- The class of `b` corresponds to the Newton vector `ν` exactly when `ν` is a tuple of Newton
+slopes of the semilinear map `x ↦ b φ(x)` on column vectors. -/
+theorem newtonVectorEquiv_mk_eq_iff_mulVecSemilinear {b : GL (Fin n) K(p, k)} :
+    newtonVectorEquiv p k n (.mk _ b) = ν ↔
+      ((b : Matrix (Fin n) (Fin n) K(p, k)).mulVecSemilinear φ(p, k)).HasNewtonSlopes
+        (p : K(p, k)) (ν : Fin n → ℚ) := by
+  rw [newtonVectorEquiv, IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff, map_natCast]
+
+/-- For a decreasing integral vector `w`, the class of `diag(p ^ w)` has the Newton vector `w`. -/
+theorem newtonVectorEquiv_mk_diagonal_zpow {u : K(p, k)ˣ} (hu : (u : K(p, k)) = p) {w : Fin n → ℤ}
+    (hw : Antitone w) :
+    newtonVectorEquiv p k n (.mk _ (Matrix.GeneralLinearGroup.diagonal fun i ↦ u ^ w i)) =
+      ⟨fun i ↦ (w i : ℚ), isNewtonVector_intCast hw⟩ := by
+  rw [newtonVectorEquiv, IsDiscreteValuationRing.newtonVectorEquiv_mk_diagonal_zpow
+    (hu := by rw [hu, map_natCast]) (hw := hw)]
 
 end TauCeti.WittVector

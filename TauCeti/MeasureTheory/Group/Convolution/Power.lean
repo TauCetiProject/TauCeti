@@ -18,16 +18,21 @@ This file defines `MeasureTheory.Measure.mconvolutionPower` and its additive cou
 `MeasureTheory.Measure.convolutionPower`, using the corresponding convolution operations from
 Mathlib. The lemma `mconvolutionPower_succ_of_not_sfinite` records vanishing when the measure is
 not s-finite.
-Both powers preserve s-finiteness, finiteness, and probability. The algebraic laws include
+Both powers preserve s-finiteness, finiteness, probability, and being zero or a probability measure.
+The algebraic laws include
 `mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`,
-`mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their
-additive counterparts. The file
-also records measure-theoretic, measurability, and integration properties of additive powers, the
-distributivity of convolution over countable sums (`conv_sum`), the bound of the mass of `Iic t`
-under a convolution in a canonically ordered monoid (`conv_Iic_le`), the compatibility of
-mixtures of a convolution-additive family with convolution (`bind_conv_bind`) and of
-composition-products with a convolution-additive kernel (`compProd_conv_compProd`), and the
-characteristic function of a convolution power (`charFun_convolutionPower`).
+`mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their additive
+counterparts. The masses of sets are supermultiplicative along convolution powers
+(`mconvolutionPower_apply_mul_mconvolutionPower_apply_le`, `apply_pow_le_mconvolutionPower`), in
+particular the masses of points
+(`mconvolutionPower_apply_singleton_mul_mconvolutionPower_apply_singleton_le`,
+`apply_singleton_pow_le_mconvolutionPower`). The file also records measure-theoretic, measurability,
+and integration properties of additive powers, the distributivity of convolution over countable sums
+(`conv_sum`), the bound of the mass of `Iic t` under a convolution in a canonically ordered monoid
+(`conv_Iic_le`), the compatibility of mixtures of a convolution-additive family with convolution
+(`bind_conv_bind`) and of composition-products with a convolution-additive kernel
+(`compProd_conv_compProd`), and the characteristic function of a convolution power
+(`charFun_convolutionPower`).
 -/
 
 public section
@@ -35,7 +40,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal MeasureTheory
+open scoped ENNReal MeasureTheory Pointwise
 
 namespace MeasureTheory.Measure
 
@@ -101,6 +106,22 @@ instance isProbabilityMeasure_mconvolutionPower (μ : Measure α) [IsProbability
   | zero => simp only [mconvolutionPower_zero]; infer_instance
   | succ n ih => simp only [mconvolutionPower_succ]; infer_instance
 
+/-- Multiplicative convolution powers of a probability measure or of the zero measure are
+probability measures or the zero measure: the powers of positive order of the zero measure vanish,
+and its zeroth power is the point mass at `1`. -/
+@[to_additive isZeroOrProbabilityMeasure_convolutionPower
+  /-- Additive convolution powers of a probability measure or of the zero measure are probability
+  measures or the zero measure: the powers of positive order of the zero measure vanish, and its
+  zeroth power is the point mass at `0`. -/]
+instance isZeroOrProbabilityMeasure_mconvolutionPower (μ : Measure α)
+    [IsZeroOrProbabilityMeasure μ] (n : ℕ) :
+    IsZeroOrProbabilityMeasure (μ.mconvolutionPower n) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · cases n with
+    | zero => rw [mconvolutionPower_zero]; infer_instance
+    | succ n => rw [mconvolutionPower_succ, mconv_zero]; infer_instance
+  · infer_instance
+
 end
 
 section
@@ -130,6 +151,49 @@ theorem mconvolutionPower_add (μ : Measure α) (m n : ℕ) :
 theorem mconvolutionPower_succ' (μ : Measure α) [SFinite μ] (n : ℕ) :
     μ.mconvolutionPower (n + 1) = μ ∗ₘ μ.mconvolutionPower n := by
   rw [Nat.add_comm, mconvolutionPower_add, mconvolutionPower_one]
+
+/-- The masses of sets under multiplicative convolution powers are supermultiplicative with respect
+to the product of sets. The sets need not be measurable. -/
+@[to_additive convolutionPower_apply_mul_convolutionPower_apply_le
+  /-- The masses of sets under convolution powers are supermultiplicative with respect to the sum of
+  sets. The sets need not be measurable. -/]
+theorem mconvolutionPower_apply_mul_mconvolutionPower_apply_le (μ : Measure α) (m n : ℕ)
+    (s t : Set α) :
+    μ.mconvolutionPower m s * μ.mconvolutionPower n t ≤ μ.mconvolutionPower (m + n) (s * t) := by
+  rw [mconvolutionPower_add]
+  exact apply_mul_apply_le_mconv _ _ s t
+
+/-- The masses of points under multiplicative convolution powers are supermultiplicative. -/
+@[to_additive convolutionPower_apply_singleton_mul_convolutionPower_apply_singleton_le
+  /-- The masses of points under convolution powers are supermultiplicative. -/]
+theorem mconvolutionPower_apply_singleton_mul_mconvolutionPower_apply_singleton_le (μ : Measure α)
+    (m n : ℕ) (x y : α) :
+    μ.mconvolutionPower m {x} * μ.mconvolutionPower n {y} ≤
+      μ.mconvolutionPower (m + n) {x * y} := by
+  simpa only [Set.singleton_mul_singleton] using
+    mconvolutionPower_apply_mul_mconvolutionPower_apply_le μ m n {x} {y}
+
+/-- The mass of the `n`-fold product set `s ^ n` under the `n`-th multiplicative convolution power
+is at least the `n`-th power of the mass of `s`. The set need not be measurable. -/
+@[to_additive apply_pow_le_convolutionPower
+  /-- The mass of the `n`-fold sumset `n • s` under the `n`-th convolution power is at least the
+  `n`-th power of the mass of `s`. The set need not be measurable. -/]
+theorem apply_pow_le_mconvolutionPower (μ : Measure α) [SFinite μ] (n : ℕ) (s : Set α) :
+    μ s ^ n ≤ μ.mconvolutionPower n (s ^ n) := by
+  induction n with
+  | zero => simp [Set.mem_one]
+  | succ n ih =>
+    rw [pow_succ, pow_succ, mconvolutionPower_succ]
+    exact (mul_le_mul_left ih _).trans (apply_mul_apply_le_mconv _ _ _ _)
+
+/-- The mass of `x ^ n` under the `n`-th multiplicative convolution power is at least the `n`-th
+power of the mass of `x`. -/
+@[to_additive apply_singleton_pow_le_convolutionPower
+  /-- The mass of `n • x` under the `n`-th convolution power is at least the `n`-th power of the
+  mass of `x`. -/]
+theorem apply_singleton_pow_le_mconvolutionPower (μ : Measure α) [SFinite μ] (n : ℕ) (x : α) :
+    μ {x} ^ n ≤ μ.mconvolutionPower n {x ^ n} := by
+  simpa only [Set.singleton_pow] using apply_pow_le_mconvolutionPower μ n {x}
 
 /-- Multiplicative convolution powers of a point mass multiply its atom repeatedly. -/
 @[to_additive convolutionPower_dirac
