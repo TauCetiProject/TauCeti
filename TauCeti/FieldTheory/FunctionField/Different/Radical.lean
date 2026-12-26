@@ -51,7 +51,7 @@ places over `P` ramify exactly when `ord_P f` is odd, each with different expone
 * `TauCeti.Place.differentExponent_eq_of_pow_eq_of_prime` and
   `TauCeti.Place.ramificationIdx_eq_of_pow_eq_of_prime`: the different exponent and ramification
   index at every place of a radical extension `y ^ n = u` with `n` prime.
-* `TauCeti.Place.isTotallyRamified_of_pow_eq_of_prime` and
+* `TauCeti.Place.isTotallyRamified_of_one_lt_ramificationIdx_of_pow_eq_of_prime` and
   `TauCeti.Divisor.mem_support_different_iff_one_lt_ramificationIdx_of_pow_eq_of_prime`: for `n`
   prime a ramified place is totally ramified, and the support of the different is the set of
   ramified places, so its places are totally ramified
@@ -328,8 +328,8 @@ theorem ramificationIdx_eq_of_pow_eq_of_prime {y : F'} {n : ℕ} {u : F} (hp : n
 /-- **A ramified place of a radical extension of prime exponent is totally ramified**: if
 `F' = F(y)` with `y ^ n = u` for `u ∈ F`, `n` is prime and invertible in `k`, and `P'` ramifies
 over `F`, then `e(P' ∣ P) = n ≥ [F' : F]`, the largest value the ramification index can take. -/
-theorem isTotallyRamified_of_pow_eq_of_prime {y : F'} {n : ℕ} {u : F} (hp : n.Prime)
-    (hgen : F⟮y⟯ = ⊤) (hy : y ^ n = algebraMap F F' u) (hn : (n : k) ≠ 0)
+theorem isTotallyRamified_of_one_lt_ramificationIdx_of_pow_eq_of_prime {y : F'} {n : ℕ} {u : F}
+    (hp : n.Prime) (hgen : F⟮y⟯ = ⊤) (hy : y ^ n = algebraMap F F' u) (hn : (n : k) ≠ 0)
     (he : 1 < ramificationIdx F P') : IsTotallyRamified F P' := by
   have hle : Module.finrank F F' ≤ n :=
     IntermediateField.finrank_le_of_adjoin_simple_eq_top_of_pow_mem hgen hp.ne_zero ⟨u, hy.symm⟩
@@ -363,12 +363,13 @@ theorem mem_support_different_iff_one_lt_ramificationIdx_of_pow_eq_of_prime
 /-- **The places in the support of the different of a radical extension of prime exponent are
 totally ramified**: they are the ramified places
 (`TauCeti.Divisor.mem_support_different_iff_one_lt_ramificationIdx_of_pow_eq_of_prime`), and a
-ramified place is totally ramified (`TauCeti.Place.isTotallyRamified_of_pow_eq_of_prime`). -/
+ramified place is totally ramified
+(`TauCeti.Place.isTotallyRamified_of_one_lt_ramificationIdx_of_pow_eq_of_prime`). -/
 theorem isTotallyRamified_of_mem_support_different_of_pow_eq_of_prime
     (hF : IsFunctionField k F) {y : F'} {n : ℕ} {u : F} (hp : n.Prime) (hgen : F⟮y⟯ = ⊤)
     (hy : y ^ n = algebraMap F F' u) (hn : (n : k) ≠ 0) {P' : Place k' F'}
     (hP' : P' ∈ (different k' F' hF).support) : Place.IsTotallyRamified F P' :=
-  Place.isTotallyRamified_of_pow_eq_of_prime k F hp hgen hy hn
+  Place.isTotallyRamified_of_one_lt_ramificationIdx_of_pow_eq_of_prime k F hp hgen hy hn
     ((mem_support_different_iff_one_lt_ramificationIdx_of_pow_eq_of_prime hF hp hgen hy hn).mp hP')
 
 end Divisor

@@ -35,12 +35,12 @@ distinct rational places is the identity, is sharp.
 
 ## Main results
 
-* `TauCeti.Place.degree_eq_one_of_mem_support_different_of_sq_eq`: for `y ^ 2 = f(x)` with `f`
-  split, the ramified places are rational.
-* `TauCeti.card_support_different_ratFunc_of_sq_eq`: for `f` split, exactly `2g + 2` places of `F`
-  ramify over `k(x)`.
-* `TauCeti.exists_ne_one_and_card_eq_two_mul_genus_add_two_and_forall_smul_eq_of_sq_eq`: for `f`
-  split, the involution `y ↦ -y` is a nontrivial automorphism of `F / k` fixing each of the
+* `TauCeti.Place.degree_eq_one_of_mem_support_different_of_sq_eq_of_splits`: for `y ^ 2 = f(x)`
+  with `f` split, the ramified places are rational.
+* `TauCeti.card_support_different_ratFunc_of_sq_eq_of_splits`: for `f` split, exactly `2g + 2`
+  places of `F` ramify over `k(x)`.
+* `TauCeti.exists_ne_one_and_card_eq_two_mul_genus_add_two_and_forall_smul_eq_of_sq_eq_of_splits`:
+  for `f` split, the involution `y ↦ -y` is a nontrivial automorphism of `F / k` fixing each of the
   `2g + 2` rational places in the support of the different of `F / k(x)`.
 
 ## References
@@ -71,7 +71,7 @@ include h2 hf hsplit hgen hy
 /-- **The ramified places of `y ^ 2 = f(x)` are rational when `f` splits**: they lie over the place
 at infinity or over the place of a linear factor of `f`, both of degree one, and, being totally
 ramified, have the degree of the place below them. -/
-theorem Place.degree_eq_one_of_mem_support_different_of_sq_eq {P : Place k F}
+theorem Place.degree_eq_one_of_mem_support_different_of_sq_eq_of_splits {P : Place k F}
     (hP : P ∈ (Divisor.different k F (IsFunctionField.ratFunc k)).support) :
     P.degree = 1 := by
   have h2' : ((2 : ℕ) : k) ≠ 0 := by exact_mod_cast h2
@@ -91,7 +91,7 @@ theorem Place.degree_eq_one_of_mem_support_different_of_sq_eq {P : Place k F}
 /-- **Exactly `2g + 2` places ramify in `y ^ 2 = f(x)` when `f` splits**: every ramified place is
 rational with different exponent `2 - 1 = 1`, so their number is the degree `m + (m mod 2)` of the
 different of `F / k(x)`, which is `2g + 2` by the genus formula `g = ⌊(m - 1) / 2⌋`. -/
-theorem card_support_different_ratFunc_of_sq_eq (hdeg : 0 < f.natDegree) :
+theorem card_support_different_ratFunc_of_sq_eq_of_splits (hdeg : 0 < f.natDegree) :
     (Divisor.different k F (IsFunctionField.ratFunc k)).support.card = 2 * genus k F + 2 := by
   have h2' : ((2 : ℕ) : k) ≠ 0 := by exact_mod_cast h2
   have hcoeff : ∀ P ∈ (Divisor.different k F (IsFunctionField.ratFunc k)).support,
@@ -106,7 +106,7 @@ theorem card_support_different_ratFunc_of_sq_eq (hdeg : 0 < f.natDegree) :
     · simp
   have h := degree_different_ratFunc_of_sq_eq h2 hf hgen hy
   rw [Divisor.degree_eq_card_support fun P hP ↦ ⟨hcoeff P hP,
-    Place.degree_eq_one_of_mem_support_different_of_sq_eq h2 hf hsplit hgen hy hP⟩] at h
+    Place.degree_eq_one_of_mem_support_different_of_sq_eq_of_splits h2 hf hsplit hgen hy hP⟩] at h
   rw [genus_eq_of_sq_eq h2 hf hdeg hgen hy]
   omega
 
@@ -116,7 +116,7 @@ nontrivial automorphism of `F / k` fixing each place in the support of the diffe
 `F / k(x)`, and these places are rational and number `2g + 2`. So `2g + 2` fixed rational places do
 not force an automorphism of such a field to be the identity, while `2g + 3` do, by
 `TauCeti.eq_one_of_two_mul_genus_add_three_le_card`. -/
-theorem exists_ne_one_and_card_eq_two_mul_genus_add_two_and_forall_smul_eq_of_sq_eq
+theorem exists_ne_one_and_card_eq_two_mul_genus_add_two_and_forall_smul_eq_of_sq_eq_of_splits
     (hdeg : 0 < f.natDegree) :
     ∃ σ : F ≃ₐ[RatFunc k] F, σ y = -y ∧ σ.restrictScalars k ≠ 1 ∧
       (Divisor.different k F (IsFunctionField.ratFunc k)).support.card = 2 * genus k F + 2 ∧
@@ -125,8 +125,9 @@ theorem exists_ne_one_and_card_eq_two_mul_genus_add_two_and_forall_smul_eq_of_sq
   have h2' : ((2 : ℕ) : k) ≠ 0 := by exact_mod_cast h2
   obtain ⟨σ, hσ⟩ := exists_algEquiv_apply_eq_neg_of_sq_eq
     (finrank_ratFunc_eq_two_of_sq_eq hf hdeg hgen hy) hgen hy
-  refine ⟨σ, hσ, fun h ↦ ?_, card_support_different_ratFunc_of_sq_eq h2 hf hsplit hgen hy hdeg,
-    fun P hP ↦ ⟨Place.degree_eq_one_of_mem_support_different_of_sq_eq h2 hf hsplit hgen hy hP, ?_⟩⟩
+  refine ⟨σ, hσ, fun h ↦ ?_,
+    card_support_different_ratFunc_of_sq_eq_of_splits h2 hf hsplit hgen hy hdeg, fun P hP ↦
+      ⟨Place.degree_eq_one_of_mem_support_different_of_sq_eq_of_splits h2 hf hsplit hgen hy hP, ?_⟩⟩
   · -- the involution moves `y`, which is nonzero since `y ^ 2 = f ≠ 0`
     have hy0 : y ≠ 0 := by
       rintro rfl

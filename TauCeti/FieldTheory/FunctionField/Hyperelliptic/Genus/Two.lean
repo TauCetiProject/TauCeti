@@ -225,7 +225,7 @@ theorem exists_ne_one_and_card_eq_six_and_forall_smul_eq {ζ : k} (hζ : IsPrimi
       ∀ P ∈ (Divisor.different k (FunctionField k) (IsFunctionField.ratFunc k)).support,
         P.degree = 1 ∧ σ.restrictScalars k • P = P := by
   have h5 : (5 : k) ≠ 0 := by exact_mod_cast hζ.neZero'.out
-  have h := exists_ne_one_and_card_eq_two_mul_genus_add_two_and_forall_smul_eq_of_sq_eq
+  have h := exists_ne_one_and_card_eq_two_mul_genus_add_two_and_forall_smul_eq_of_sq_eq_of_splits
     (NeZero.ne (2 : k)) (squarefree k h5) (X_pow_sub_one_splits hζ) (adjoin_genY_eq_top k)
     (genY_sq k) (odd_natDegree k).pos
   rwa [genus_eq_two k (NeZero.ne (2 : k)) h5] at h

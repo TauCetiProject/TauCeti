@@ -233,11 +233,13 @@ theorem separable_cyclotomic_of_irreducible {K : Type*} [Field K] {n : ℕ}
 
 /-- **An irreducible `Φ_p` for an odd prime `p` forces `p ≠ 0`**: in characteristic `p` one has
 `Φ_p = Φ₁ ^ (p - 1) = (X - 1) ^ (p - 1)`, a proper power since `p - 1 ≠ 1`. -/
-theorem natCast_ne_zero_of_irreducible_cyclotomic {K : Type*} [Field K] {p : ℕ} [hp : Fact p.Prime]
-    (hp2 : p ≠ 2) (h : Irreducible (cyclotomic p K)) : (p : K) ≠ 0 := by
-  intro hpK
-  have : CharP K p := (CharP.charP_iff_prime_eq_zero hp.out).mpr hpK
-  have hpow := cyclotomic_mul_prime_eq_pow_of_not_dvd K (n := 1) (p := p)
+theorem natCast_ne_zero_of_irreducible_cyclotomic {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2)
+    (h : Irreducible (cyclotomic p R)) : (p : R) ≠ 0 := by
+  intro hpR
+  have : Nontrivial R := not_subsingleton_iff_nontrivial.1 fun hR ↦
+    h.not_isUnit ((isUnit_cyclotomic_iff hp.out.ne_zero).2 hR)
+  have : CharP R p := (CharP.charP_iff_prime_eq_zero hp.out).mpr hpR
+  have hpow := cyclotomic_mul_prime_eq_pow_of_not_dvd R (n := 1) (p := p)
     (Nat.Prime.not_dvd_one hp.out)
   rw [one_mul] at hpow
   have := hp.out.two_le
