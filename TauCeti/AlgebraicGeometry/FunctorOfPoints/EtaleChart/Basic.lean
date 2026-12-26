@@ -72,8 +72,12 @@ not treated in this file.
 * `TauCeti.FunctorOfPoints.EtaleChart.map`: a chart pushed forward along an open immersion;
   and `TauCeti.FunctorOfPoints.EtaleChart.isChartingSubfunctor_top`: a presheaf with a chart étale
   over a torus whose locus is everything is charting in itself.
+* `TauCeti.FunctorOfPoints.EtaleChart.codRestrict`: a chart whose locus lies in a subfunctor `V`,
+  as a chart of `V` (`TauCeti.FunctorOfPoints.EtaleChart.mem_locus_codRestrict_obj_iff`).
 * `TauCeti.FunctorOfPoints.EtaleChart.hom_ext_of_comp_eq`: two maps out of the algebra of a chart
   agree once they agree on the coordinates and after a map with nilpotent kernel.
+* `TauCeti.FunctorOfPoints.EtaleChart.exists_map_pt_eq_of_surjective`: along a surjection with
+  nilpotent kernel, a point over `F(ζ)` of the point of a chart is `F(χ)` of it for a lift `χ`.
 
 ## References
 
@@ -155,6 +159,19 @@ lemma hom_ext_of_comp_eq {C D : CommAlgCat.{u} k} (π : C ⟶ D)
     α = β :=
   CommAlgCat.hom_ext (c.etale_aeval.formallyUnramified.algHom_ext_aeval (π := π.hom) hπ
     (CommAlgCat.hom_ext_iff.1 h_comp) h_coord)
+
+/-- Let `π : A ⟶ B` be onto with kernel in the nilradical. A point `z` of `F(A)` whose image in
+`F(B)` is `F(ζ)` of the point of the chart is `F(χ)` of that point, for a lift `χ` of `ζ`. -/
+lemma exists_map_pt_eq_of_surjective {A B : CommAlgCat.{u} k} (π : A ⟶ B)
+    (hπ : Function.Surjective π.hom) (hker : RingHom.ker (π.hom : A →+* B) ≤ nilradical A)
+    {ζ : c.R ⟶ B} {z : F.obj (op (op A))} (hz : F.map π.op.op z = F.map ζ.op.op c.pt) :
+    ∃ χ : c.R ⟶ A, F.map χ.op.op c.pt = z ∧ χ ≫ π = ζ := by
+  -- `z` lies in the open locus of the chart, since its image does
+  obtain ⟨χ, hχ⟩ := c.mem_locus_obj_iff.1
+    (c.isOpenSubfunctor_locus.mem_of_map_mem π hπ hker (hz ▸ c.mem_locus_obj_iff.2 ⟨ζ, rfl⟩))
+  refine ⟨χ, hχ, c.map_injective ?_⟩
+  dsimp only
+  rw [op_comp, op_comp, Functor.map_comp_apply, hχ, hz]
 
 /-- The maps `R ⟶ A` out of the algebra of an étale chart correspond bijectively to the points of
 its locus with values in `A`, through `φ ↦ F(φ)(y)`. Stated on its own so that the equivalence of
@@ -468,6 +485,47 @@ lemma EtaleChart.locus_map_eq_top {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type
     (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) [Epi p] (h : c.locus = ⊤) :
     (c.map p hp).locus = ⊤ := by
   simp [h, Subfunctor.image_top, Subfunctor.range_eq_top]
+
+/-- An étale chart of `F` whose locus lies in a subfunctor `V` is an étale chart of `V`, with the
+same algebra and coordinates. -/
+@[expose] def EtaleChart.codRestrict {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (V : Subfunctor F) (hc : c.locus ≤ V) : EtaleChart V.toFunctor d where
+  R := c.R
+  coord := c.coord
+  etale_aeval := c.etale_aeval
+  pt := ⟨c.pt, hc _ c.pt_mem_locus⟩
+  isOpenImmersion := IsOpenImmersion.of_comp (p := V.ι) <| by
+    rw [yonedaEquiv_symm_naturality_right]
+    exact c.isOpenImmersion
+
+/-- Restricting the codomain of a chart keeps its algebra. -/
+@[simp]
+lemma EtaleChart.codRestrict_R {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (V : Subfunctor F) (hc : c.locus ≤ V) : (c.codRestrict V hc).R = c.R :=
+  rfl
+
+/-- Restricting the codomain of a chart keeps its coordinates. -/
+@[simp]
+lemma EtaleChart.codRestrict_coord {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (V : Subfunctor F) (hc : c.locus ≤ V) :
+    (c.codRestrict V hc).coord = c.coord :=
+  rfl
+
+/-- Restricting the codomain of a chart keeps its point, now seen in `V`. -/
+@[simp]
+lemma EtaleChart.codRestrict_pt_val {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (V : Subfunctor F) (hc : c.locus ≤ V) :
+    (c.codRestrict V hc).pt.val = c.pt :=
+  rfl
+
+/-- A point of `V` lies in the locus of the chart `c.codRestrict V hc` of `V` exactly when it lies
+in the locus of `c`. -/
+lemma EtaleChart.mem_locus_codRestrict_obj_iff {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (V : Subfunctor F) (hc : c.locus ≤ V) {A : CommAlgCat.{u} k}
+    {x : V.toFunctor.obj (op (op A))} :
+    x ∈ (c.codRestrict V hc).locus.obj (op (op A)) ↔ x.val ∈ c.locus.obj (op (op A)) := by
+  rw [EtaleChart.mem_locus_obj_iff, EtaleChart.mem_locus_obj_iff]
+  exact ⟨fun ⟨φ, hφ⟩ ↦ ⟨φ, congrArg Subtype.val hφ⟩, fun ⟨φ, hφ⟩ ↦ ⟨φ, Subtype.ext hφ⟩⟩
 
 /-- An atlas transfers along an isomorphism of presheaves: separatedness passes to `G` through the
 monomorphism `G ⟶ F`, and the charts are pushed forward along `F ≅ G`. -/
