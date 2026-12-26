@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.AddChar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
@@ -66,6 +67,8 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   pairing `(x, y) ↦ ψ_f (x y)` (`TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar_mul`).
 * `TauCeti.GlobalNumberFields.forall_finiteAdeleAddChar_mul_eq_one_iff`: the annihilator of `Ô`
   under `(z, u) ↦ ψ_f (z u)` is the finite adelic ideal of the inverse different.
+* `TauCeti.GlobalNumberFields.forall_finiteAdeleAddChar_neg_mul_inv_eq_one_iff`: `Ô` is self-dual
+  for the character `x ↦ ψ_f (-x / ϖ)`, where `ϖ` generates the different.
 * `TauCeti.GlobalNumberFields.algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal`:
   the elements of the different multiply that annihilator into `Ô`.
 * `TauCeti.GlobalNumberFields.finiteAdeleAddChar_finiteAdeleExtension_mul_eq_one`,
@@ -80,6 +83,9 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
 * `TauCeti.GlobalNumberFields.continuous_adeleAddChar`: `ψ` is continuous.
 * `TauCeti.GlobalNumberFields.adeleAddChar_apply_of_isTotallyComplex`: the formula for `ψ` over a
   totally complex field.
+* `TauCeti.GlobalNumberFields.infiniteAdeleAddChar_half_mul`: over a totally complex field,
+  `ψ_∞(½ x) = 𝐞(-∑_v Re x_v)`, with the case `x = r c` for real components `r` and `c ∈ K`
+  (`TauCeti.GlobalNumberFields.infiniteAdeleAddChar_half_infiniteAdeleOfReals_mul_algebraMap`).
 
 ## References
 
@@ -96,6 +102,15 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   and its density argument; file `grh/src/Lib/Shimura/IntegralModel/PELDataExistence.lean`:
   `algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal` is the direction of
   `New.forall_ψf_mul_eq_one_iff` used there in `New.Variety.map_dualOfIntegral_le_torsionBySet`.
+
+## Attribution
+
+`TauCeti.GlobalNumberFields.infiniteAdeleAddChar_half_mul` and
+`TauCeti.GlobalNumberFields.infiniteAdeleAddChar_half_infiniteAdeleOfReals_mul_algebraMap` are
+steps of `integral_gaussian_fourierCoeff_eq_mul_normDensity` in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (Apache 2.0), which descends from grh-lean.
 -/
 
 public section
@@ -229,6 +244,33 @@ theorem forall_finiteAdeleAddChar_mul_eq_one_iff (z : FiniteAdeleRing (𝓞 K) K
     obtain ⟨_, hy, x, hx, rfl⟩ := mem_closure_iff.mp hcl _ hU (by simp)
     exact ⟨x, hx, hy⟩
 
+/-- **`Ô` is self-dual for the character `x ↦ ψ_f (-x / ϖ)`**, where `ϖ` generates the different of
+`K`: a finite adele `z` is integral exactly when `ψ_f (-(z u) / ϖ) = 1` for every integral finite
+adele `u`. Dividing by `ϖ` turns the annihilator `𝔇⁻¹ Ô` of `Ô` under `ψ_f` into `Ô`. -/
+theorem forall_finiteAdeleAddChar_neg_mul_inv_eq_one_iff {ϖ : 𝓞 K}
+    (hϖ : differentIdeal ℤ (𝓞 K) = Ideal.span {ϖ}) (z : FiniteAdeleRing (𝓞 K) K) :
+    (∀ u ∈ integralAdeles (𝓞 K) K,
+      finiteAdeleAddChar K (-(z * u) * algebraMap K _ (ϖ : K)⁻¹) = 1) ↔
+      z ∈ integralAdeles (𝓞 K) K := by
+  have h_diff := coeIdeal_differentIdeal ℤ ℚ K (𝓞 K)
+  rw [hϖ, FractionalIdeal.coeIdeal_span_singleton] at h_diff
+  have h₀ : algebraMap (𝓞 K) K ϖ ≠ 0 := fun h ↦
+    inv_ne_zero (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)
+      (h_diff.symm.trans (by rw [h, map_zero]))
+  -- the principal idele `t` of `ϖ⁻¹` generates the inverse different
+  let t := unitEmbedding (𝓞 K) K (Units.mk0 _ h₀)⁻¹
+  have ht : toFractionalIdeal t = Units.mk0 (FractionalIdeal.dual ℤ ℚ 1)
+      (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero) := Units.ext <| by
+    rw [toFractionalIdeal_unitEmbedding, coe_toPrincipalIdeal, Units.val_inv_eq_inv_val,
+      Units.val_mk0, Units.val_mk0, ← FractionalIdeal.spanSingleton_inv, h_diff, inv_inv]
+  have ht' : (t : FiniteAdeleRing (𝓞 K) K) = algebraMap K _ (ϖ : K)⁻¹ := by
+    rw [unitEmbedding_apply, Units.val_inv_eq_inv_val, Units.val_mk0]
+  have h_comm (u : FiniteAdeleRing (𝓞 K) K) :
+      -(z * u) * algebraMap K _ (ϖ : K)⁻¹ = -(t * z) * u := by rw [ht']; ring
+  simp_rw [h_comm]
+  rw [forall_finiteAdeleAddChar_mul_eq_one_iff, neg_mem_iff, mem_finiteAdelicIdeal_iff t ht,
+    Units.inv_mul_cancel_left]
+
 /-- **The different times the annihilator of `Ô` is integral.** If `ψ_f (z u) = 1` for every
 integral finite adele `u`, then `m z` is an integral finite adele for every `m` in the different
 `𝔇` of `K`: `z` lies in `𝔇⁻¹ Ô` (`forall_finiteAdeleAddChar_mul_eq_one_iff`) and `𝔇 𝔇⁻¹ = 1`. -/
@@ -337,6 +379,29 @@ theorem infiniteAdeleAddChar_algebraMap (x : K) :
 @[continuity, fun_prop]
 theorem continuous_infiniteAdeleAddChar : Continuous (infiniteAdeleAddChar K) :=
   Real.continuous_fourierChar.comp continuous_infiniteAdeleTrace.neg
+
+/-- For a totally complex field, `ψ_∞(½ x) = 𝐞(-∑_v Re x_v)`: the trace of `K_v = ℂ` over `ℝ` is
+twice the real part. -/
+theorem infiniteAdeleAddChar_half_mul [IsTotallyComplex K] (x : InfiniteAdeleRing K) :
+    infiniteAdeleAddChar K (⅟2 * x) =
+      Real.fourierChar (-∑ v, (infiniteAdeleToComplex K v x).re) := by
+  rw [infiniteAdeleAddChar_apply, infiniteAdeleTrace_apply]
+  congr 2
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  rw [IsTotallyComplex.mult_eq, ← infiniteAdeleToComplex_apply, map_mul,
+    infiniteAdeleToComplex_invOf_two, ← Complex.ofReal_ofNat, ← Complex.ofReal_inv,
+    Complex.re_ofReal_mul, Nat.cast_ofNat, mul_inv_cancel_left₀ two_ne_zero]
+
+/-- For a totally complex field, `ψ_∞(½ r c) = 𝐞(-∑_v r_v Re v(c))` for real components `r` and
+`c ∈ K`. -/
+theorem infiniteAdeleAddChar_half_infiniteAdeleOfReals_mul_algebraMap [IsTotallyComplex K]
+    (r : InfinitePlace K → ℝ) (c : K) :
+    infiniteAdeleAddChar K
+        (⅟2 * (infiniteAdeleOfReals K r * algebraMap K (InfiniteAdeleRing K) c)) =
+      Real.fourierChar (-∑ v, r v * (v.embedding c).re) := by
+  simp only [infiniteAdeleAddChar_half_mul, map_mul, infiniteAdeleToComplex_infiniteAdeleOfReals,
+    Complex.re_ofReal_mul]
+  simp only [infiniteAdeleToComplex_apply, InfiniteAdeleRing.extensionEmbedding_algebraMap_apply]
 
 /-! ### The standard character of the adeles -/
 

@@ -133,8 +133,7 @@ theorem monic_charPoly : (charPoly O M).Monic :=
 /-- The characteristic polynomial of a torsion module is read off its characteristic divisor. -/
 theorem charPoly_eq_prod_charDivisor (hM : Module.IsTorsion O⟦X⟧ M) :
     charPoly O M = (charDivisor O⟦X⟧ M).prod fun 𝔭 n ↦ 𝔭.distinguishedGenerator ^ n := by
-  rw [charPoly_def, (LinearEquiv.ofTop _
-    (eq_top_iff.mpr fun x _ ↦ (mem_torsion_iff x).mpr (@hM x))).charDivisor_eq]
+  rw [charPoly_def, hM.charDivisor_torsion_eq]
 
 /-- The characteristic polynomial of `M` is that of its torsion submodule. -/
 @[simp]

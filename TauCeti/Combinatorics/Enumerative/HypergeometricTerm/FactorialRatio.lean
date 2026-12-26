@@ -37,6 +37,8 @@ of the factors `ℓ + m` is, for `m` in `(0, d]` or `(d, 0]`.
 * `TauCeti.factorialRatio_add_of_ne_zero`, `TauCeti.factorialRatio_add`: the cocycle identity
   `(ℓ + d + e)! / ℓ! = ((ℓ + d)! / ℓ!) ((ℓ + d + e)! / (ℓ + d)!)`, if the first ratio on the right
   is not zero, and in particular if `ℓ` is not an integer.
+* `TauCeti.factorialRatio_add_of_mul_nonneg`: the cocycle identity for every `ℓ`, if `d` and `e`
+  have the same sign.
 * `TauCeti.factorialRatio_ne_zero`: the ratio is not zero if `ℓ` is not an integer.
 * `TauCeti.factorial_mul_factorialRatio`: for natural numbers `n` and `d`, `n!` times
   `factorialRatio n d` is `(n + d)!`.
@@ -152,6 +154,26 @@ theorem factorialRatio_natCast_add_natCast (ℓ : L) (d e : ℕ) :
   rw [← Nat.cast_add, factorialRatio_natCast, factorialRatio_natCast, factorialRatio_natCast,
     ascPochhammer_add_eval, add_right_comm]
 
+/-- The cocycle identity for integers `d` and `e` of the same sign, `0 ≤ d e`, which holds for
+every `ℓ`. -/
+theorem factorialRatio_add_of_mul_nonneg (ℓ : L) {d e : ℤ} (h : 0 ≤ d * e) :
+    factorialRatio ℓ (d + e) = factorialRatio ℓ d * factorialRatio (ℓ + d) e := by
+  obtain ⟨d, rfl | rfl⟩ := d.eq_nat_or_neg <;> obtain ⟨e, rfl | rfl⟩ := e.eq_nat_or_neg
+  · exact_mod_cast factorialRatio_natCast_add_natCast ℓ d e
+  · obtain rfl | rfl : d = 0 ∨ e = 0 := by
+      rw [← Nat.cast_eq_zero (R := ℤ), ← Nat.cast_eq_zero (R := ℤ), ← mul_eq_zero]
+      nlinarith
+    all_goals simp
+  · obtain rfl | rfl : d = 0 ∨ e = 0 := by
+      rw [← Nat.cast_eq_zero (R := ℤ), ← Nat.cast_eq_zero (R := ℤ), ← mul_eq_zero]
+      nlinarith
+    all_goals simp
+  · have key := factorialRatio_natCast_add_natCast (ℓ - d - e) e d
+    have h1 : ℓ - ((d + e : ℤ) : L) = ℓ - d - e := by push_cast; ring
+    rw [← neg_add, factorialRatio_neg, factorialRatio_neg, factorialRatio_neg, h1, Int.cast_neg,
+      ← sub_eq_add_neg, Int.cast_natCast, Int.cast_natCast, add_comm (d : ℤ), key, sub_add_cancel,
+      mul_inv_rev]
+
 /-- The **cocycle identity** `(ℓ + d + e)! / ℓ! = ((ℓ + d)! / ℓ!) ((ℓ + d + e)! / (ℓ + d)!)` for
 integers `d` and `e`, provided `(ℓ + d)! / ℓ!` is not zero. If it is zero, then the identity holds
 only when the left side is zero too. -/
@@ -188,11 +210,7 @@ theorem factorialRatio_add_of_ne_zero {ℓ : L} {d : ℤ} (h : factorialRatio �
     · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hed
       have key := factorialRatio_natCast_add_natCast (ℓ - d) d k
       rw [Nat.cast_add, key, inv_mul_cancel_left₀ h, neg_add_cancel_left, sub_add_cancel]
-  · have key := factorialRatio_natCast_add_natCast (ℓ - d - e) e d
-    have h1 : ℓ - ((d + e : ℤ) : L) = ℓ - d - e := by push_cast; ring
-    rw [← neg_add, factorialRatio_neg, factorialRatio_neg, factorialRatio_neg, h1, Int.cast_neg,
-      ← sub_eq_add_neg, Int.cast_natCast, Int.cast_natCast, add_comm (d : ℤ), key, sub_add_cancel,
-      mul_inv_rev]
+  · exact factorialRatio_add_of_mul_nonneg ℓ (by rw [neg_mul_neg]; positivity)
 
 /-- The **cocycle identity** `(ℓ + d + e)! / ℓ! = ((ℓ + d)! / ℓ!) ((ℓ + d + e)! / (ℓ + d)!)` for
 integers `d` and `e`, if `ℓ` is not an integer. -/

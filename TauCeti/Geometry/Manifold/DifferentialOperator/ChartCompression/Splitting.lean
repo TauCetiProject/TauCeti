@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Support
 import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
 
 /-!
@@ -23,18 +24,20 @@ but the maximal atlas contains a chart whose source contains both, with disjoint
 in every chart of the maximal atlas, each piece `φᵢ P ψᵢ` is then described by a single chart
 compression of `P`. No compactness of `M` is needed, since `ρ` and `τ` have compact supports.
 
-On a compact manifold `ρ P` and `P` itself are such finite sums: for cutoffs `ρₖ` in charts whose
-pullbacks add up to `1` (`IsCompact.exists_sum_cutoffPullback_eq_one`), every operator is
-`ρ P = ∑ₗ ρ P ρₗ` and `P = ∑ₖ ∑ₗ ρₖ P ρₗ`, and each piece splits as above.
+For compactly supported smooth functions `f` and `g`, take cutoffs `ρₖ` in charts whose pullbacks
+add up to `1` on the support of `f`, and `τₗ` for the support of `g`
+(`IsCompact.exists_sum_cutoffPullback_eq_one`). Then `f P g = f (∑ₖ ∑ₗ ρₖ P τₗ) g`, and each piece
+splits as above. On a compact manifold this applies to `f = g = 1`, so `P` itself is such a finite
+sum.
 
 ## Main results
 
 * `TauCeti.exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_mulLeft_comp_comp_mulLeft`: for cutoffs
   `ρ` and `τ` in charts, finitely many pairs of cutoffs `φᵢ`, `ψᵢ`, each pair in one chart, split
   every operator as `ρ P τ = ∑ᵢ φᵢ P ψᵢ`.
-* `TauCeti.exists_forall_mulLeft_comp_eq_sum_mulLeft_comp_comp_mulLeft`: on a compact manifold,
-  for a cutoff `ρ` in a chart, finitely many pairs of cutoffs `φᵢ`, `ψᵢ`, each pair in one chart,
-  split every operator as `ρ P = ∑ᵢ φᵢ P ψᵢ`.
+* `TauCeti.exists_forall_mulLeft_comp_comp_mulLeft_eq_of_hasCompactSupport`: for compactly
+  supported smooth functions `f` and `g`, finitely many pairs of cutoffs `φᵢ`, `ψᵢ`, each pair in
+  one chart, satisfy `f P g = f (∑ᵢ φᵢ P ψᵢ) g` for every operator `P`.
 * `TauCeti.exists_forall_eq_sum_mulLeft_comp_comp_mulLeft`: on a compact manifold, finitely many
   pairs of cutoffs `φᵢ`, `ψᵢ`, each pair in one chart, split every operator as `P = ∑ᵢ φᵢ P ψᵢ`.
 
@@ -111,39 +114,49 @@ theorem exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_mulLeft_comp_comp_mulLeft
   simp only [hρ', LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.sum_apply,
     ← Finset.mul_sum, ← map_sum, hτ]
 
+/-- **Splitting `f P g` along cutoffs in common charts.** Let `f` and `g` be compactly supported
+smooth functions on a manifold, not necessarily compact, modelled on a nontrivial finite-dimensional
+real space. There are finitely many charts `eᵢ` of the maximal atlas and cutoffs `φᵢ`, `ψᵢ` in their
+targets such that every complex-linear operator `P` on the complex-valued smooth functions on `M`
+satisfies `f P g = f (∑ᵢ φᵢ P ψᵢ) g`, with the cutoffs read on `M` through the charts. -/
+theorem exists_forall_mulLeft_comp_comp_mulLeft_eq_of_hasCompactSupport
+    {f g : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) (hg : HasCompactSupport g) :
+    ∃ (ι : Type u) (_ : Fintype ι) (e : ι → OpenPartialHomeomorph M E)
+      (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+      (φ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
+      ∀ P : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        LinearMap.mulLeft ℂ f ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ g =
+          LinearMap.mulLeft ℂ f ∘ₗ
+            (∑ i, LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (φ i) 1) ∘ₗ P ∘ₗ
+              LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (ψ i) 1)) ∘ₗ
+            LinearMap.mulLeft ℂ g := by
+  -- Cutoffs `ρₖ` in charts adding up to `1` on the support of `f`, and `τₗ` on that of `g`; each
+  -- `ρₖ P τₗ` splits along cutoffs in common charts.
+  obtain ⟨N, c, ρ, hρ⟩ := hf.isCompact.exists_sum_cutoffPullback_eq_one (E := E)
+  obtain ⟨N', c', τ, hτ⟩ := hg.isCompact.exists_sum_cutoffPullback_eq_one (E := E)
+  choose ι _ e he φ ψ hP using fun (k : Fin N) (l : Fin N') ↦
+    exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_mulLeft_comp_comp_mulLeft
+      (IsManifold.chart_mem_maximalAtlas (c k)) (ρ k) (IsManifold.chart_mem_maximalAtlas (c' l))
+      (τ l)
+  have hfρ : f * ∑ k, (chartAt E (c k)).complexCutoffPullback
+      (IsManifold.chart_mem_maximalAtlas (c k)) (ρ k) 1 = f :=
+    (mul_comm _ _).trans <| ContMDiffMap.mul_eq_right_of_eqOn_one fun x hx ↦ by
+      simp [OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_sum,
+        hρ x (subset_tsupport _ hx)]
+  have hgτ : (∑ l, (chartAt E (c' l)).complexCutoffPullback
+      (IsManifold.chart_mem_maximalAtlas (c' l)) (τ l) 1) * g = g :=
+    ContMDiffMap.mul_eq_right_of_eqOn_one fun x hx ↦ by
+      simp [OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_sum,
+        hτ x (subset_tsupport _ hx)]
+  refine ⟨Σ k, Σ l, ι k l, inferInstance, fun p ↦ e _ _ p.2.2, fun p ↦ he _ _ p.2.2,
+    fun p ↦ φ _ _ p.2.2, fun p ↦ ψ _ _ p.2.2, fun P ↦ LinearMap.ext fun u ↦ ?_⟩
+  simp only [Fintype.sum_sigma, ← hP]
+  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.sum_apply,
+    ← Finset.mul_sum, ← map_sum, ← Finset.sum_mul, ← mul_assoc, hfρ, hgτ]
+
 section Compact
 
 variable [CompactSpace M]
-
-/-- **Splitting `ρ P` along cutoffs in common charts.** Let `ρ` be a cutoff in a chart `e` of a
-compact manifold modelled on a nontrivial finite-dimensional real space. There are finitely many
-charts `eᵢ` of the maximal atlas and cutoffs `φᵢ`, `ψᵢ` in their targets such that every
-complex-linear operator `P` on the complex-valued smooth functions on `M` satisfies
-`ρ P = ∑ᵢ φᵢ P ψᵢ`, with the cutoffs read on `M` through the charts. -/
-theorem exists_forall_mulLeft_comp_eq_sum_mulLeft_comp_comp_mulLeft
-    {e : OpenPartialHomeomorph M E} (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
-    (ρ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
-    ∃ (ι : Type u) (_ : Fintype ι) (e' : ι → OpenPartialHomeomorph M E)
-      (he' : ∀ i, e' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
-      (φ ψ : ∀ i, 𝓓(⟨(e' i).target, (e' i).open_target⟩, ℝ)),
-      ∀ P : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯,
-        LinearMap.mulLeft ℂ (e.complexCutoffPullback he ρ 1) ∘ₗ P =
-          ∑ i, LinearMap.mulLeft ℂ ((e' i).complexCutoffPullback (he' i) (φ i) 1) ∘ₗ P ∘ₗ
-            LinearMap.mulLeft ℂ ((e' i).complexCutoffPullback (he' i) (ψ i) 1) := by
-  -- Cutoffs `τₗ` in the charts at finitely many points `cₗ`, with pullbacks adding up to `1`;
-  -- each `ρ P τₗ` splits along cutoffs in common charts.
-  obtain ⟨N, c, τ, hτ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one (E := E) (M := M)
-  choose ι _ e' he' φ ψ hP using fun l ↦
-    exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_mulLeft_comp_comp_mulLeft he ρ
-      (IsManifold.chart_mem_maximalAtlas (c l)) (τ l)
-  refine ⟨Σ l, ι l, inferInstance, fun p ↦ e' _ p.2, fun p ↦ he' _ p.2, fun p ↦ φ _ p.2,
-    fun p ↦ ψ _ p.2, fun P ↦ ?_⟩
-  simp only [Fintype.sum_sigma, ← hP]
-  -- `ρ P u = ∑ₗ ρ P (τₗ u)`, since `∑ₗ τₗ = 1`.
-  ext u p
-  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.sum_apply,
-    ← Finset.mul_sum, ← map_sum, ← Finset.sum_mul, sum_complexCutoffPullback_one_eq_one _ τ
-      fun q ↦ hτ q (mem_univ q), one_mul]
 
 /-- **Splitting operators along pairs of cutoffs in common charts.** On a compact manifold modelled
 on a nontrivial finite-dimensional real space, there are finitely many charts `eᵢ` of the maximal
@@ -158,19 +171,10 @@ theorem exists_forall_eq_sum_mulLeft_comp_comp_mulLeft :
       ∀ P : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯,
         P = ∑ i, LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (φ i) 1) ∘ₗ P ∘ₗ
           LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (ψ i) 1) := by
-  -- Cutoffs `ρₖ` in the charts at finitely many points `cₖ`, with pullbacks adding up to `1`;
-  -- each `ρₖ P` splits along cutoffs in common charts.
-  obtain ⟨N, c, ρ, hρ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one (E := E) (M := M)
-  choose ι _ e he φ ψ hP using fun k ↦ exists_forall_mulLeft_comp_eq_sum_mulLeft_comp_comp_mulLeft
-    (IsManifold.chart_mem_maximalAtlas (c k)) (ρ k)
-  refine ⟨Σ k, ι k, inferInstance, fun p ↦ e _ p.2, fun p ↦ he _ p.2, fun p ↦ φ _ p.2,
-    fun p ↦ ψ _ p.2, fun P ↦ ?_⟩
-  simp only [Fintype.sum_sigma, ← hP]
-  -- `P u = ∑ₖ ρₖ P u`, since `∑ₖ ρₖ = 1`.
-  ext u p
-  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.sum_apply,
-    ← Finset.sum_mul, sum_complexCutoffPullback_one_eq_one _ ρ fun q ↦ hρ q (mem_univ q),
-    one_mul]
+  -- On a compact manifold the cutoffs `f = 1` and `g = 1` have compact support.
+  obtain ⟨ι, hι, e, he, φ, ψ, h⟩ := exists_forall_mulLeft_comp_comp_mulLeft_eq_of_hasCompactSupport
+    (E := E) (M := M) (f := 1) (g := 1) (.of_compactSpace _) (.of_compactSpace _)
+  exact ⟨ι, hι, e, he, φ, ψ, fun P ↦ by simpa using h P⟩
 
 end Compact
 

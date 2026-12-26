@@ -7,32 +7,55 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
-import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
-import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
+import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
-import TauCeti.Topology.Order.Cadlag
+import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
+import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Continuity of evaluations on the Skorokhod space
 
 Evaluation at a time `t` is continuous at a half-line càdlàg path exactly when the path is
 continuous at `t`, and evaluation at time `0` is continuous everywhere. Together, these give
-continuity of evaluation at `t` at every path continuous at `t`. The results hold for paths
-valued in an arbitrary extended pseudometric space.
+continuity of evaluation at `t` at every path continuous at `t`. Evaluation is also jointly
+continuous in the path and the time at such pairs. The results hold for paths valued in an arbitrary
+extended pseudometric space. At a time `t` where the path `x` may jump, `x` and a path close to `x`
+differ, at times close to `t`, by asymptotically at most the jump of `x` at `t`.
 
 Consequently, J1 convergence of paths gives convergence of their values at every time where the
 limit is continuous, that is, at all but countably many times
-(`TauCeti.Cadlag.countable_setOf_not_continuousAt`).
+(`TauCeti.Cadlag.countable_setOf_not_continuousAt`). At every time before `T`, a limit of paths
+takes a value in the closure of the values that these paths take on `[0, T]`.
+
+A family of paths can have a cluster point without converging. If its values converge at the times
+of a set `S`, then every cluster point is the right limit along `S` of the limiting values. So, if
+`E` is separated, the limiting values at the times of a dense set determine the cluster point.
 
 ## Main declarations
 
+* `TauCeti.Cadlag.continuousAt_eval₂_iff`: the characterization of joint continuity of evaluation
+  in the path and the time.
 * `TauCeti.Cadlag.continuousAt_eval_iff`: the characterization of continuity of an evaluation.
 * `TauCeti.Cadlag.continuous_eval_zero`: continuity of evaluation at the initial time.
+* `TauCeti.Cadlag.eventually_nhds_edist_apply_lt`: near any time `t`, paths close to `x`
+  differ from `x` by less than any bound exceeding the jump of `x` at `t`.
+* `TauCeti.Cadlag.eventually_nhds_apply_mem`: near any time `t`, the values of paths close to `x`
+  lie in every common neighbourhood of `x t` and of the left limit of `x` at `t`.
+* `TauCeti.Cadlag.lowerSemicontinuous_min_leftLim`: joint lower semicontinuity of the smaller of the
+  value and the left limit.
+* `TauCeti.Cadlag.apply_mem_closure_biUnion_image_Iic_of_mem_closure`: the values before `T` of a
+  path in the closure of `A` are limits of values on `[0, T]` of paths of `A`.
+* `MapClusterPt.edist_cadlag_apply_le`: where the values of a family of paths converge at `t`, their
+  limit differs from the value at `t` of a cluster point by at most its jump at `t`.
+* `MapClusterPt.tendsto_cadlag_nhdsWithin`: the values of a cluster point are the right limits of
+  the limiting values.
 
 ## References
 
 * S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley,
-  1986, Chapter 3, Proposition 5.2, p. 118.
+  1986, Chapter 3, Proposition 5.2, p. 118, and Proposition 6.5(a), p. 125.
 * P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999,
   Theorem 16.6(i), p. 172.
 -/
@@ -46,26 +69,21 @@ namespace TauCeti.Cadlag
 
 variable {E : Type*} [PseudoEMetricSpace E] {x : Cadlag E} {t : ℝ≥0}
 
+/-- **Joint continuity of evaluation.** Evaluation of a path at a time is jointly continuous, for
+the J1 topology on paths, at `(x, t)` exactly when `x` is continuous at `t`. -/
+@[simp] theorem continuousAt_eval₂_iff :
+    ContinuousAt (fun p : Cadlag E × ℝ≥0 ↦ p.1 p.2) (x, t) ↔ ContinuousAt x t := by
+  refine ⟨fun h ↦ h.comp (f := fun s ↦ (x, s)) (by fun_prop), fun hx ↦ ?_⟩
+  rw [ContinuousAt, nhds_prod_eq]
+  obtain ⟨r, hr, hx'⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto
+    (tendsto_fst : Tendsto Prod.fst (𝓝 x ×ˢ 𝓝 t) (𝓝 x))
+  simpa only [OrderIso.apply_symm_apply] using
+    hx'.tendsto_comp hx (hr.tendsto_comp continuousAt_id tendsto_snd)
+
 /-- If a path is continuous at `t`, evaluation at `t` is J1-continuous at it. -/
 private theorem continuousAt_eval_of_continuousAt (hx : ContinuousAt x t) :
-    ContinuousAt (fun y : Cadlag E ↦ y t) x := by
-  obtain ⟨clocks, hlog, hstate⟩ := tendsto_iff_exists_logSlope.1
-    (tendsto_id : Tendsto (id : Cadlag E → Cadlag E) (𝓝 x) (𝓝 x))
-  rw [ContinuousAt]
-  have hclock : Tendsto (fun y : Cadlag E ↦ (clocks y).symm t) (𝓝 x) (𝓝 t) :=
-    OrderIso.tendsto_symm_apply_of_tendsto_logSlope hlog t
-  have hclockWithin : Tendsto (fun y : Cadlag E ↦ (clocks y).symm t)
-      (𝓝 x) (𝓝[Iic (t + 1)] t) := tendsto_nhdsWithin_iff.mpr
-    ⟨hclock, hclock.eventually (Iic_mem_nhds (lt_add_one t))⟩
-  have hunif : TendstoUniformlyOn (fun y : Cadlag E ↦ fun s ↦ y (clocks y s))
-      x (𝓝 x) (Iic (t + 1)) := by
-    rw [EMetric.tendstoUniformlyOn_iff]
-    intro ε hε
-    filter_upwards [(hstate (t + 1)).eventually_lt_const hε] with y hy s hs
-    rw [edist_comm]
-    exact (le_iSup₂_of_le s hs le_rfl).trans_lt hy
-  simpa only [(clocks _).apply_symm_apply] using
-    hunif.tendsto_comp hx.continuousWithinAt hclockWithin
+    ContinuousAt (fun y : Cadlag E ↦ y t) x :=
+  (continuousAt_eval₂_iff.2 hx).comp (f := fun y : Cadlag E ↦ (y, t)) (by fun_prop)
 
 /-- The dilation with ratio `max s (t / 2) / t`, which is multiplication by `s / t`
 when `t / 2 ≤ s`. -/
@@ -138,7 +156,125 @@ private theorem continuousAt_of_continuousAt_eval
 theorem continuous_eval_zero : Continuous fun y : Cadlag E ↦ y 0 := by
   rw [continuous_iff_continuousAt]
   intro x
-  exact continuousAt_eval_of_continuousAt
-    (x.isCadlag.isRightContinuous 0 |>.continuousAt_of_isBot isBot_zero)
+  exact continuousAt_eval_of_continuousAt x.continuousAt_zero
+
+/-- **Aligned times.** Near `(x, t)`, the value `y s` of a path `y` is close to the value of `x` at
+a time `σ (y, s)` that tends to `t`. -/
+private theorem exists_tendsto_edist_apply (x : Cadlag E) (t : ℝ≥0) :
+    ∃ σ : Cadlag E × ℝ≥0 → ℝ≥0, Tendsto σ (𝓝 (x, t)) (𝓝 t) ∧
+      Tendsto (fun p ↦ edist (p.1 p.2) (x (σ p))) (𝓝 (x, t)) (𝓝 0) := by
+  rw [nhds_prod_eq]
+  obtain ⟨r, hr, hx⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto
+    (tendsto_fst : Tendsto Prod.fst (𝓝 x ×ˢ 𝓝 t) (𝓝 x))
+  have hσ : Tendsto (fun p : Cadlag E × ℝ≥0 ↦ (r p).symm p.2) (𝓝 x ×ˢ 𝓝 t) (𝓝 t) :=
+    hr.tendsto_comp continuousAt_id tendsto_snd
+  refine ⟨_, hσ, ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_⟩
+  have h := (tendstoLocallyUniformly_iff_forall_tendsto.1 hx t).comp (tendsto_id.prodMk hσ)
+  filter_upwards [h.eventually (edist_mem_uniformity hε)] with p hp
+  simpa only [comp_apply, id_eq, OrderIso.apply_symm_apply, edist_comm] using hp.le
+
+/-- If the jump of `x` at `t` is less than `c`, then for every path `y` close enough to `x` in the
+J1 topology and every time `s` close enough to `t`, the values `y s` and `x s` are at distance less
+than `c`. -/
+theorem eventually_nhds_edist_apply_lt {c : ℝ≥0∞} (hc : edist (leftLim x t) (x t) < c) :
+    ∀ᶠ p : Cadlag E × ℝ≥0 in 𝓝 (x, t), edist (p.1 p.2) (x p.2) < c := by
+  obtain ⟨σ, hσ, hclose⟩ := exists_tendsto_edist_apply x t
+  obtain ⟨d, hd, hdc⟩ := exists_between hc
+  filter_upwards [hclose.eventually_lt_const (tsub_pos_of_lt hdc),
+    (hσ.prodMk_nhds continuousAt_snd).eventually (x.isCadlag.eventually_edist_lt hd)] with p hp hq
+  calc edist (p.1 p.2) (x p.2)
+      ≤ edist (p.1 p.2) (x (σ p)) + edist (x (σ p)) (x p.2) := edist_triangle _ _ _
+    _ < c - d + d := ENNReal.add_lt_add hp hq
+    _ = c := tsub_add_cancel_of_le hdc.le
+
+/-- If a set `U` is a neighbourhood of the left limit of `x` at `t` and of `x t`, then `y s ∈ U` for
+every path `y` close enough to `x` in the J1 topology and every time `s` close enough to `t`. -/
+theorem eventually_nhds_apply_mem {U : Set E} (hl : U ∈ 𝓝 (leftLim x t)) (hr : U ∈ 𝓝 (x t)) :
+    ∀ᶠ p : Cadlag E × ℝ≥0 in 𝓝 (x, t), p.1 p.2 ∈ U := by
+  obtain ⟨σ, hσ, hclose⟩ := exists_tendsto_edist_apply x t
+  obtain ⟨ε, hε, hεl⟩ := EMetric.mem_nhds_iff.1 hl
+  obtain ⟨δ, hδ, hδr⟩ := EMetric.mem_nhds_iff.1 hr
+  -- At times close to `t`, the values of `x` are close to `leftLim x t` or to `x t`.
+  have hev : ∀ᶠ s in 𝓝 t, x s ∈ Metric.eball (leftLim x t) (ε / 2) ∪ Metric.eball (x t) (δ / 2) :=
+    x.isCadlag.eventually_mem
+      (mem_of_superset (Metric.eball_mem_nhds _ (ENNReal.half_pos hε.ne')) subset_union_left)
+      (mem_of_superset (Metric.eball_mem_nhds _ (ENNReal.half_pos hδ.ne')) subset_union_right)
+  filter_upwards [hσ.eventually hev, hclose.eventually_lt_const (ENNReal.half_pos hε.ne'),
+    hclose.eventually_lt_const (ENNReal.half_pos hδ.ne')] with p hp hpε hpδ
+  rcases hp with hp | hp
+  · exact hεl ((edist_triangle _ _ _).trans_lt
+      ((ENNReal.add_lt_add hpε hp).trans_eq (ENNReal.add_halves ε)))
+  · exact hδr ((edist_triangle _ _ _).trans_lt
+      ((ENNReal.add_lt_add hpδ hp).trans_eq (ENNReal.add_halves δ)))
+
+/-- For paths valued in a linear order, the smaller of the value and the left limit of a path at a
+time is a jointly lower semicontinuous function of the path and the time. -/
+theorem lowerSemicontinuous_min_leftLim [LinearOrder E] [OrderClosedTopology E] :
+    LowerSemicontinuous fun p : Cadlag E × ℝ≥0 ↦ min (leftLim p.1 p.2) (p.1 p.2) := by
+  intro (x, t) c hc
+  -- Replace the bound `c` by a larger one `d`, which passes to left limits as `≤`.
+  obtain ⟨d, hcd, hd⟩ : ∃ d, c < d ∧ ∀ a, min (leftLim x t) (x t) ≤ a → Ici d ∈ 𝓝 a := by
+    by_cases h : ∃ d, c < d ∧ d < min (leftLim x t) (x t)
+    · obtain ⟨d, hcd, hd⟩ := h
+      exact ⟨d, hcd, fun a ha ↦ Ici_mem_nhds (hd.trans_le ha)⟩
+    · push Not at h
+      exact ⟨_, hc, fun a ha ↦ mem_of_superset (Ioi_mem_nhds (hc.trans_le ha)) h⟩
+  filter_upwards [eventually_eventually_nhds.2
+    (eventually_nhds_apply_mem (hd _ (min_le_left _ _)) (hd _ (min_le_right _ _)))] with p hp
+  have hp' : ∀ᶠ s in 𝓝 p.2, d ≤ p.1 s :=
+    (Continuous.prodMk_right p.1).continuousAt.eventually hp
+  exact hcd.trans_le (le_min (le_leftLim_of_eventually_le (nhdsWithin_le_nhds hp'))
+    hp'.self_of_nhds)
+
+/-- The values before `T` of a path in the J1 closure of `A` lie in the closure of the values of
+the paths of `A` on `[0, T]`. The value at `T` itself need not: `1_{[1, ∞)}` is the limit of
+`1_{[1 + 1/n, ∞)}`. -/
+theorem apply_mem_closure_biUnion_image_Iic_of_mem_closure {A : Set (Cadlag E)}
+    {y : Cadlag E} (hy : y ∈ closure A) {t T : ℝ≥0} (ht : t < T) :
+    y t ∈ closure (⋃ x ∈ A, x '' Iic T) := by
+  have : (𝓝[A] y).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hy
+  obtain ⟨clocks, hlog, hstate⟩ := tendsto_iff_exists_logSlope.1
+    (tendsto_id.mono_left nhdsWithin_le_nhds : Tendsto (id : Cadlag E → Cadlag E) (𝓝[A] y) (𝓝 y))
+  have hlim : Tendsto (fun x : Cadlag E ↦ x (clocks x t)) (𝓝[A] y) (𝓝 (y t)) :=
+    tendsto_iff_edist_tendsto_0.2 <| tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (hstate t) (fun _ ↦ zero_le) fun x ↦ le_iSup₂_of_le t (mem_Iic.2 le_rfl) le_rfl
+  refine mem_closure_of_tendsto hlim ?_
+  filter_upwards [self_mem_nhdsWithin,
+    (OrderIso.tendsto_apply_of_tendsto_logSlope hlog t).eventually_lt_const ht] with x hx hxt
+  exact mem_biUnion hx (mem_image_of_mem x hxt.le)
+
+variable {ι : Type*} {l : Filter ι} {Z : ι → Cadlag E}
+
+/-- If `x` is a cluster point of the paths `Z i` and the values `Z i t` converge to `a`, then `a` is
+at distance at most the jump of `x` at `t` from `x t`. So `a` and `x t` are at distance `0` if `x`
+is continuous at `t`. -/
+theorem _root_.MapClusterPt.edist_cadlag_apply_le (hx : MapClusterPt x l Z) {t : ℝ≥0} {a : E}
+    (ha : Tendsto (fun i ↦ Z i t) l (𝓝 a)) : edist a (x t) ≤ edist (leftLim x t) (x t) := by
+  by_contra! hlt
+  obtain ⟨c, hc, hca⟩ := exists_between hlt
+  have hnear : ∀ᶠ y : Cadlag E in 𝓝 x, edist (y t) (x t) < c :=
+    (Continuous.prodMk_left t).continuousAt.eventually (eventually_nhds_edist_apply_lt hc)
+  obtain ⟨i, hi, hi'⟩ := ((hx.frequently hnear).and_eventually
+    ((ha.edist tendsto_const_nhds).eventually_const_lt hca)).exists
+  exact lt_asymm hi hi'
+
+/-- **Cluster points are right limits of the limiting values.** If `x` is a cluster point of the
+paths `Z i` and the values `Z i s` converge to `f s` for every `s ∈ S`, then `f s` tends to `x t` as
+`s` decreases to `t` in `S`. If `t` is not a limit from the right of points of `S`, this says
+nothing. -/
+theorem _root_.MapClusterPt.tendsto_cadlag_nhdsWithin (hx : MapClusterPt x l Z) {S : Set ℝ≥0}
+    {f : ℝ≥0 → E} (hf : ∀ s ∈ S, Tendsto (fun i ↦ Z i s) l (𝓝 (f s))) (t : ℝ≥0) :
+    Tendsto f (𝓝[S ∩ Ioi t] t) (𝓝 (x t)) := by
+  have hr : 𝓝[S ∩ Ioi t] t ≤ 𝓝[>] t := nhdsWithin_mono t inter_subset_right
+  have hxt : Tendsto x (𝓝[S ∩ Ioi t] t) (𝓝 (x t)) :=
+    (x.isCadlag.isRightContinuous t).tendsto.mono_left hr
+  have hjump := ((x.isCadlag.tendsto_nhdsGT_leftLim t).mono_left hr).edist hxt
+  have hlim := hjump.add (tendsto_iff_edist_tendsto_0.1 hxt)
+  simp only [edist_self, add_zero] at hlim
+  refine tendsto_iff_edist_tendsto_0.2
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+      (.of_forall fun _ ↦ zero_le) ?_)
+  filter_upwards [self_mem_nhdsWithin] with s hs
+  exact (edist_triangle _ (x s) _).trans (by gcongr; exact hx.edist_cadlag_apply_le (hf s hs.1))
 
 end TauCeti.Cadlag

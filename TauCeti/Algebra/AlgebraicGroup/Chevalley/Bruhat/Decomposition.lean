@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Coordinates
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Root
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.RootSystem.LongestElement
@@ -53,8 +54,14 @@ unique factorization on every cell and across `D.extendedElementarySubgroup K`.
 * `TauCeti.DynkinType.ChevalleyDatum.map_negativePoints_conj_eq_positivePoints` and
   `TauCeti.DynkinType.ChevalleyDatum.map_positivePoints_conj_eq_negativePoints`: a Weyl lift whose
   projection inverts every positive root exchanges `U⁻(K)` and `U(K)` by conjugation.
+* `TauCeti.DynkinType.ChevalleyDatum.map_positivePoints_inf_conj_eq_negativePoints_inf`: such a
+  lift conjugates `U(K) ∩ L` onto `U⁻(K) ∩ L`, for every subgroup `L` containing it.
 * `TauCeti.DynkinType.ChevalleyDatum.borelSubgroup_inf_map_borelSubgroup_conj_eq_range_torusPoints`:
   for a Weyl lift whose projection inverts every positive root, `B(K) ∩ n₀ B(K) n₀⁻¹ = T(K)`.
+* `normalCore_subgroupOf_le_range_torusPoints_of_le_borelSubgroup` and
+  `normalCore_subgroupOf_inf_subgroupOf_eq_bot_of_le_borelSubgroup`, in the namespace
+  `TauCeti.DynkinType.ChevalleyDatum`: in a subgroup `H` containing such a lift, the normal core
+  of a subgroup of `B(K) ∩ H` lies in `T(K)`, so it meets every subgroup of `U(K) ∩ H` trivially.
 * `TauCeti.DynkinType.ChevalleyDatum.existsUnique_mul_mul_eq_of_mem_bruhatCell` and
   `TauCeti.DynkinType.ChevalleyDatum.existsUnique_bruhatNormalForm`: Steinberg's sharp Bruhat
   normal form on each cell and on `D.extendedElementarySubgroup K`.
@@ -241,6 +248,18 @@ theorem map_positivePoints_conj_eq_negativePoints (n : D.weylSubgroup K)
     posRoots_rationalRootSystem, negRoots_rationalRootSystem,
     eq_longestElement_of_inversions_eq_posRoots hn, image_weylGroupToPerm_longestElement_posRoots]
 
+/-- **A lift of the longest Weyl element conjugates `U ∩ L` onto `U⁻ ∩ L`**, for every subgroup
+`L` containing the lift. If the Weyl projection of `n ∈ N(K)` inverts every positive root and
+`n ∈ L`, then `n (U(K) ∩ L) n⁻¹ = U⁻(K) ∩ L`. -/
+theorem map_positivePoints_inf_conj_eq_negativePoints_inf (n : D.weylSubgroup K)
+    (hn : inversions (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht)
+        (D.weylProjection K n) =
+      posRoots (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht))
+    {L : Subgroup (D.points K)} (hL : (n : D.points K) ∈ L) :
+    (D.positivePoints K ⊓ L).map (MulAut.conj (n : D.points K)).toMonoidHom =
+      D.negativePoints K ⊓ L := by
+  rw [Subgroup.map_inf_conj_of_mem hL, D.map_positivePoints_conj_eq_negativePoints K n hn]
+
 /-- **A lift of the longest Weyl element intersects the Borel subgroup in the torus.** If the
 Weyl projection of `n₀ ∈ N(K)` inverts every positive root, then
 `B(K) ∩ n₀ B(K) n₀⁻¹ = T(K)`. -/
@@ -297,6 +316,49 @@ theorem borelSubgroup_inf_map_borelSubgroup_conj_eq_range_torusPoints (n₀ : D.
           (D.weylSubgroup_le_normalizer_range_torusPoints K n₀.property)
           (D.torusPoints K s)).mp ⟨s, rfl⟩)
     · simp [MulAut.conj_apply, mul_assoc]
+
+/-- **In a subgroup containing a lift of the longest Weyl element, the normal core of a subgroup
+of the Borel subgroup lies in the torus.** Let the Weyl projection of `n₀ ∈ N(K)` invert every
+positive root, let `H` be a subgroup of `D.points K` containing `n₀`, and let `B' ≤ B(K)`. The
+normal core of `B' ∩ H` in `H`, the intersection of its conjugates by the elements of `H`, lies in
+`B(K) ∩ n₀ B(K) n₀⁻¹ = T(K)`. -/
+theorem normalCore_subgroupOf_le_range_torusPoints_of_le_borelSubgroup (n₀ : D.weylSubgroup K)
+    (hn₀ : inversions (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht)
+        (D.weylProjection K n₀) =
+      posRoots (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht))
+    {H B' : Subgroup (D.points K)} (hH : (n₀ : D.points K) ∈ H) (hB : B' ≤ D.borelSubgroup K) :
+    (B'.subgroupOf H).normalCore ≤ (D.torusPoints K).range.subgroupOf H := by
+  intro z hz
+  let g₀ : H := ⟨n₀, hH⟩
+  have hzB : (z : D.points K) ∈ D.borelSubgroup K :=
+    hB (Subgroup.mem_subgroupOf.mp (Subgroup.normalCore_le _ hz))
+  have hconj : ((g₀⁻¹ * z * g₀⁻¹⁻¹ : H) : D.points K) ∈ D.borelSubgroup K :=
+    hB (Subgroup.mem_subgroupOf.mp (Subgroup.normalCore_le _
+      ((Subgroup.normalCore_normal _).conj_mem z hz g₀⁻¹)))
+  refine Subgroup.mem_subgroupOf.mpr
+    ((D.borelSubgroup_inf_map_borelSubgroup_conj_eq_range_torusPoints K n₀ hn₀).le
+      ⟨hzB, _, hconj, ?_⟩)
+  simp [g₀, MulAut.conj_apply, mul_assoc]
+
+/-- **In a subgroup containing a lift of the longest Weyl element, the normal core of a subgroup
+of the Borel subgroup meets every subgroup of the positive unipotent subgroup trivially.** Let the
+Weyl projection of `n₀ ∈ N(K)` invert every positive root, let `H` be a subgroup of `D.points K`
+containing `n₀`, and let `B' ≤ B(K)` and `U' ≤ U(K)`. The normal core of `B' ∩ H` in `H` meets
+`U' ∩ H` trivially: it lies in the torus, which meets `U(K)` trivially. -/
+theorem normalCore_subgroupOf_inf_subgroupOf_eq_bot_of_le_borelSubgroup (n₀ : D.weylSubgroup K)
+    (hn₀ : inversions (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht)
+        (D.weylProjection K n₀) =
+      posRoots (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht))
+    {H B' U' : Subgroup (D.points K)} (hH : (n₀ : D.points K) ∈ H)
+    (hB : B' ≤ D.borelSubgroup K) (hU : U' ≤ D.positivePoints K) :
+    (B'.subgroupOf H).normalCore ⊓ U'.subgroupOf H = ⊥ := by
+  rw [eq_bot_iff]
+  rintro z ⟨hzZ, hzU⟩
+  have hmem : (z : D.points K) ∈ D.positivePoints K ⊓ (D.torusPoints K).range :=
+    ⟨hU (Subgroup.mem_subgroupOf.mp hzU), Subgroup.mem_subgroupOf.mp
+      (D.normalCore_subgroupOf_le_range_torusPoints_of_le_borelSubgroup K n₀ hn₀ hH hB hzZ)⟩
+  rw [D.positivePoints_inf_range_torusPoints_eq_bot K, Subgroup.mem_bot] at hmem
+  exact Subgroup.mem_bot.mpr (Subtype.ext hmem)
 
 /-- A positive point factors as an inversion point times a point of `U(K) ∩ n U(K) n⁻¹`. -/
 private theorem exists_inversionPoints_mul_eq_of_mem_positivePoints

@@ -174,11 +174,12 @@ theorem ofCoeffList_replicate_zero (n : ℕ) :
   | zero => simp
   | succ n ih => simp [List.replicate_succ, ofCoeffList_cons, ih]
 
-/-- Splitting off the leading coefficient of a nonempty list of coefficients. -/
-theorem ofCoeffList_reverse_eq_headD_add_tail {l : List R} (hl : l ≠ []) :
+/-- Splitting off the leading entry of a list of coefficients. For the empty list both sides are
+`0`. -/
+theorem ofCoeffList_reverse_eq_headD_add_tail (l : List R) :
     ofCoeffList l.reverse = C (l.headD 0) * X ^ l.tail.length + ofCoeffList l.tail.reverse := by
   cases l with
-  | nil => exact absurd rfl hl
+  | nil => simp
   | cons a l => exact ofCoeffList_reverse_cons a l
 
 /-- The top coefficient of `ofCoeffList l.reverse` is the head of `l`. -/
@@ -307,10 +308,9 @@ a computed coefficient list is recognized as a divisor for `TauCeti.Polynomial.d
 theorem X_pow_add_ofCoeffList_reverse_tail {l : List R} (hhead : l.headD 0 ≠ 0)
     (hmonic : (ofCoeffList l.reverse).Monic) :
     X ^ l.tail.length + ofCoeffList l.tail.reverse = ofCoeffList l.reverse := by
-  have hl : l ≠ [] := by rintro rfl; exact hhead rfl
   have ha : l.headD 0 = 1 := by
     rw [← leadingCoeff_ofCoeffList_reverse (Or.inr hhead), hmonic.leadingCoeff]
-  rw [ofCoeffList_reverse_eq_headD_add_tail hl, ha, map_one, one_mul]
+  rw [ofCoeffList_reverse_eq_headD_add_tail l, ha, map_one, one_mul]
 
 end Semiring
 
@@ -410,7 +410,7 @@ theorem ofCoeffList_reverse_divModByMonicList (t l : List R) :
         = ofCoeffList (divModByMonicList t l).2.reverse * X + C a
           - X ^ t.length * C (((divModByMonicList t l).2 ++ [a]).headD 0) := by
       rw [eq_sub_iff_add_eq, X_pow_mul_C, add_comm, ← hwlen,
-        ← ofCoeffList_reverse_eq_headD_add_tail (by simp), ofCoeffList_reverse_concat]
+        ← ofCoeffList_reverse_eq_headD_add_tail, ofCoeffList_reverse_concat]
     simp only [ofCoeffList_reverse_concat, ih, divModByMonicList_concat, divModByMonicStep_fst,
       divModByMonicStep_snd, ofCoeffList_reverse_zipWith_sub _ hwlen, hw]
     noncomm_ring

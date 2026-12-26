@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.LeftInverse
 
 /-!
 # Smoothness of the restriction of a smooth operator to an invariant subbundle
@@ -77,26 +77,17 @@ theorem contMDiffCovariantDerivativeOn_operatorCompression {k : WithTop ℕ∞} 
     (hinv : ∀ ⦃σ : Π x : M, V x⦄, CMDiff[u] (k + 1) (T% σ) →
       ∀ x ∈ u, ∀ v, D (fun y ↦ i y (σ y)) x v ∈ range (i x)) :
     ContMDiffCovariantDerivativeOn F k (operatorCompression i r D) u where
-  contMDiff {σ} hσ := by
+  contMDiff {σ} hσ x₀ hx₀ := by
     have hiσ : CMDiff[u] (k + 1) (T% fun y ↦ i y (σ y)) :=
       ContMDiffOn.clm_bundle_apply hi.contMDiffOn hσ
-    intro x₀ hx₀
-    -- Near `x₀` the maps `i x` have `Cᵏ` real linear left inverses `r' x`.
-    obtain ⟨t, ht, -, r', hr', hri⟩ :=
-      (hi.of_le le_self_add).contMDiffOn.exists_mem_nhds_clm_bundle_leftInverse Filter.univ_mem
-        ⟨(r x₀).restrictScalars ℝ, hr x₀ hx₀⟩
-    have hri' (x : M) (hx : x ∈ t) (w : V x) : r' x (i x w) = w := DFunLike.congr_fun (hri x hx) w
-    -- On the image of `i` the left inverses `r` and `r'` agree.
-    have heq (x : M) (hx : x ∈ t) (hxu : x ∈ u) :
-        operatorCompression i r D σ x = (r' x).comp (D (fun y ↦ i y (σ y)) x) :=
-      ContinuousLinearMap.ext fun v ↦ by
-        obtain ⟨w, hw⟩ := hinv hσ x hxu v
-        simp [← hw, hr x hxu, hri' x hx]
-    refine ((hr'.contMDiffAt ht).contMDiffWithinAt.clm_bundle_comp (V₁ := TangentSpace I)
-      (hDs.contMDiff hiσ x₀ hx₀)).congr_of_eventuallyEq ?_
-      (congrArg (TotalSpace.mk x₀) (heq x₀ (mem_of_mem_nhds ht) hx₀))
-    filter_upwards [mem_nhdsWithin_of_mem_nhds ht, self_mem_nhdsWithin] with x hx hxu
-    exact congrArg (TotalSpace.mk x) (heq x hx hxu)
+    -- Composed with `i`, the compression is `D (i σ)`, and `i` reflects regularity.
+    have h (x : M) (hx : x ∈ u) : ((i x).restrictScalars ℝ).comp (operatorCompression i r D σ x) =
+        D (fun y ↦ i y (σ y)) x :=
+      comp_operatorCompression (hr x hx) (hinv hσ x hx)
+    exact ((hi.of_le le_self_add) x₀).contMDiffWithinAt.of_clm_bundle_comp (W := TangentSpace I)
+      ((hDs.contMDiff hiσ x₀ hx₀).congr (fun x hx ↦ congrArg (TotalSpace.mk x) (h x hx))
+        (congrArg (TotalSpace.mk x₀) (h x₀ hx₀)))
+      ⟨(r x₀).restrictScalars ℝ, hr x₀ hx₀⟩
 
 end Bundle
 

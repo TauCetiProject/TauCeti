@@ -188,7 +188,7 @@ private lemma norm_integral_Ioi_le (hχ : χ ≠ 1) {s : ℂ} (hs : 0 < s.re) :
   have hN0 : (0 : ℝ) < N := zero_lt_one.trans hN1
   have ha : -(s.re + 1) < -1 := by linarith
   have h_int₁ := (integrableOn_Ioi_rpow_of_lt ha hN0).const_mul (N : ℝ)
-  have h_int₂ := (TauCeti.integrableOn_Ioi_rpow_mul_log_of_lt ha hN0).const_mul ((N : ℝ) * ‖s‖)
+  have h_int₂ := (TauCeti.integrableOn_Ioi_rpow_mul_log_iff.2 ⟨ha, hN0⟩).const_mul ((N : ℝ) * ‖s‖)
   calc
     _ ≤ ∫ t in Set.Ioi (N : ℝ),
         ((N : ℝ) * t ^ (-(s.re + 1)) + (N : ℝ) * ‖s‖ * (t ^ (-(s.re + 1)) * Real.log t)) := by
@@ -214,7 +214,7 @@ private lemma norm_integral_Ioi_le (hχ : χ ≠ 1) {s : ℂ} (hs : 0 < s.re) :
               (N : ℝ) * ‖s‖ * (t ^ (-(s.re + 1)) * Real.log t) := by ring
     _ = (N : ℝ) ^ (1 - s.re) * ((1 + ‖s‖ * Real.log N) / s.re + ‖s‖ / s.re ^ 2) := by
       rw [integral_add h_int₁ h_int₂, integral_const_mul, integral_const_mul,
-        integral_Ioi_rpow_of_lt ha hN0, TauCeti.integral_Ioi_rpow_mul_log_of_lt ha hN0]
+        integral_Ioi_rpow_of_lt ha hN0, TauCeti.integral_Ioi_rpow_mul_log_of_le ha.le hN0.le]
       have hN_pow : (N : ℝ) * (N : ℝ) ^ (-(s.re + 1) + 1) = (N : ℝ) ^ (1 - s.re) := by
         calc
           (N : ℝ) * (N : ℝ) ^ (-(s.re + 1) + 1) =

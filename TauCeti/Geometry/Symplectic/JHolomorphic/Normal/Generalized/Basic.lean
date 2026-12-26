@@ -413,9 +413,9 @@ theorem contMDiff_generalizedNormalProjection :
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   let := (generalizedNormalPrebundle hJu hne).toFiberBundle
   let := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  exact (P).contMDiff_hom_fiberMapOfIntertwines K _ _ G G'
-    (fun x ↦ J.contMDiffAt_pullbackComplexStructure (u.contMDiff x))
-    (contMDiff_generalizedNormalComplexStructure hJu hne)
+  exact (P).contMDiff_hom_fiberMapOfIntertwines_id G
+    (fun x ↦ J.contMDiffAt_pullbackComplexStructure (u.contMDiff x)) G'
+    (contMDiff_generalizedNormalComplexStructure hJu hne) _
     ((contMDiff_hom_bundle_iff (E₁ := V) (E₂ := fun x ↦ V x ⧸ generalizedTangentSpace I u x)
       (fun y ↦ (generalizedTangentSpace I u y).mkQL)).2
         (contMDiff_totalSpace_mkQ_generalizedNormalPrebundle hJu hne))

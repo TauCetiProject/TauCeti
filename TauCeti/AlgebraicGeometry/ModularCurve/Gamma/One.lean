@@ -33,8 +33,10 @@ The problem `[Γ₁(N)]` is relatively representable (`ModuliProblem.gammaOneRel
 object `(E/S)` and a scheme `T` over `S`, the `[Γ₁(N)]`-structures on the base change `E_T` are the
 morphisms from `T` to the exact-order scheme `E.exactOrderScheme N` over `S`
 (`ModuliProblem.gammaOneBaseChangeEquiv`), the closed subscheme of `E` on which the universal point
-has exact order `N`. It lies in `E[N]`, so for `N ≠ 0` the problem `[Γ₁(N)]` is finite over `Ell/B`
-(`ModuliProblem.hasProperty_isFinite_gammaOneRelRepData`). No hypothesis is placed on `B`.
+has exact order `N`. It lies in `E[N]`, and it is empty for `N = 0`, so the problem `[Γ₁(N)]` is
+finite over `Ell/B` (`ModuliProblem.hasProperty_isFinite_gammaOneRelRepData`). No hypothesis is
+placed on `B`. For `N = 1` the representing schemes add no parameter
+(`ModuliProblem.isIso_gammaOneRelRepData_one_rep_hom`).
 
 ## Main definitions
 
@@ -64,8 +66,8 @@ has exact order `N`. It lies in `E[N]`, so for `N ≠ 0` the problem `[Γ₁(N)]
   problem.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneBaseChangeEquiv_map`: the correspondence with
   morphisms to the exact-order scheme is natural in `T`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_gammaOneRelRepData`: for `N ≠ 0`,
-  `[Γ₁(N)]` is finite over `Ell/B`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_gammaOneRelRepData`: `[Γ₁(N)]` is
+  finite over `Ell/B`.
 
 ## References
 
@@ -336,13 +338,29 @@ theorem gammaOneRelRepData_homEquiv (X : EllObj B) {T : Over X.base}
   congrArg (gammaOneBaseChangeEquiv X T).symm (Category.comp_id a).symm
 
 variable (B N) in
-/-- **The moduli problem `[Γ₁(N)]` is finite over `Ell/B`** (Katz–Mazur, 3.6.0) for `N ≠ 0`: each
-representing scheme, the exact-order scheme of an elliptic curve `E/S`, is a closed subscheme of
-`E[N]` and hence finite over `S`. -/
-theorem hasProperty_isFinite_gammaOneRelRepData [NeZero N] :
+/-- **The moduli problem `[Γ₁(N)]` is finite over `Ell/B`** (Katz–Mazur, 3.6.0): each
+representing scheme, the exact-order scheme of an elliptic curve `E/S`, is finite over `S`
+(`EllipticCurveGeom.isFinite_exactOrderScheme_hom`). For `N ≠ 0` it is a closed subscheme of
+`E[N]`, and for `N = 0` it is empty. -/
+theorem hasProperty_isFinite_gammaOneRelRepData :
     (gammaOneRelRepData B N).HasProperty @IsFinite :=
   (RelRepData.hasProperty_iff _).mpr fun X ↦
     EllipticCurveGeom.isFinite_exactOrderScheme_hom X.curve N
+
+/-- The scheme representing `[Γ₁(N)]`-structures on base changes of an object of `Ell/B` is finite
+over its base. -/
+instance isFinite_gammaOneRelRepData_rep_hom (X : EllObj B) :
+    IsFinite ((gammaOneRelRepData B N).rep X).hom :=
+  (RelRepData.hasProperty_iff _).mp (hasProperty_isFinite_gammaOneRelRepData B N) X
+
+/-- **A level-one generator adds no parameter**: the scheme representing `[Γ₁(1)]`-structures on
+base changes of an object `X` of `Ell/B` is the base of `X`. -/
+instance isIso_gammaOneRelRepData_one_rep_hom (X : EllObj B) :
+    IsIso ((gammaOneRelRepData B 1).rep X).hom :=
+  -- `[Γ₁(1)]` is the trivial moduli problem, represented over each object by the base itself
+  (RelRepData.hasProperty_iff _).mp
+    (((gammaOneRelRepData B 1).hasProperty_iff_of_iso (RelRepData.tensorUnit B) (gammaOneOneIso B)
+      (.isomorphisms Scheme.{u})).mpr (RelRepData.hasProperty_tensorUnit _)) X
 
 end RelRep
 

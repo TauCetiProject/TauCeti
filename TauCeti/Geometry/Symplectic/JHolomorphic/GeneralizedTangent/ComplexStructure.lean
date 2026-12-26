@@ -255,9 +255,9 @@ theorem contMDiff_generalizedTangentInclusion :
   have hT := hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne
   let := hT.fiberBundle
   let := hT.vectorBundle
-  exact (T).contMDiff_hom_fiberMapOfIntertwines P _ _ G G'
-    (contMDiff_generalizedTangentComplexStructure hJu hne)
-    (fun x ↦ J.contMDiffAt_pullbackComplexStructure (u.contMDiff x))
+  exact (T).contMDiff_hom_fiberMapOfIntertwines_id G
+    (contMDiff_generalizedTangentComplexStructure hJu hne) G'
+    (fun x ↦ J.contMDiffAt_pullbackComplexStructure (u.contMDiff x)) _
     ((contMDiff_hom_bundle_iff _).2 hT.contMDiff_totalSpace_inclusion)
 
 end ComplexStructure

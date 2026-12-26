@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
+public import TauCeti.Analysis.PDE.Ellipticity.Cordes
 import Mathlib.Analysis.Matrix.MeasurableSpace
 import TauCeti.LinearAlgebra.Projectivization.Projector
 
@@ -42,6 +43,8 @@ rays carry different values, it has no limit at the origin. Meyers' planar coeff
   points whose open rays lie in `s`, it has no limit at the origin within `s`;
   `TauCeti.PDE.not_exists_tendsto_radialCoefficient`: for `n ≥ 2` and `β ≠ 0` it has no limit at
   the origin.
+* `TauCeti.PDE.exists_isCordes_radialCoefficient_iff`: for `n ≥ 3`, `b > -1` and `x ≠ 0`, the
+  matrix `I + b x̂ x̂ᵀ` satisfies Cordes' condition exactly when `b < n / (n - 2)`.
 -/
 
 public section
@@ -250,6 +253,38 @@ theorem not_exists_tendsto_radialCoefficient (hn : 2 ≤ n) (hβ : β ≠ 0) :
   refine not_exists_tendsto_radialCoefficient_of_ne (hray i₀) (hray i₁) fun h => hβ ?_
   have h00 := congrFun (congrFun h i₀) i₀
   simpa [radialCoefficient_apply_apply, hne] using h00
+
+section Cordes
+
+variable {b : ℝ}
+
+/-- `radialCoefficient 1 b x = I + b x̂ x̂ᵀ` with `x̂ = ‖x‖⁻¹ x`, the unit vector of `x` away from
+the origin and `0` at it, where both sides are `I`. -/
+theorem radialCoefficient_one_eq_one_add_smul_vecMulVec (x : EuclideanSpace ℝ (Fin n)) :
+    radialCoefficient 1 b x =
+      1 + b • Matrix.vecMulVec (‖x‖⁻¹ • WithLp.ofLp x) (‖x‖⁻¹ • WithLp.ofLp x) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [radialCoefficient_zero]
+  have : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
+  ext i j
+  simp only [radialCoefficient_apply_apply, Matrix.add_apply, Matrix.one_apply,
+    Matrix.smul_apply, Matrix.vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
+  field_simp
+
+/-- **Cordes' condition for the radial coefficient.** For `n ≥ 3`, `b > -1` and `x ≠ 0`, the
+matrix `a(x) = I + b x̂ x̂ᵀ` of `TauCeti.PDE.radialCoefficient 1 b` satisfies Cordes' condition with
+some `ε` if and only if `b < n / (n - 2)`. -/
+theorem exists_isCordes_radialCoefficient_iff (hn : 3 ≤ n) (hb : -1 < b)
+    {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
+    (∃ ε, (radialCoefficient 1 b x).IsCordes ε) ↔ b < (n : ℝ) / ((n : ℝ) - 2) := by
+  rw [radialCoefficient_one_eq_one_add_smul_vecMulVec x]
+  refine Matrix.isCordes_one_add_proj_iff hn hb ?_
+  have : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
+  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum]
+  rw [← EuclideanSpace.real_norm_sq_eq x]
+  field_simp
+
+end Cordes
 
 end PDE
 

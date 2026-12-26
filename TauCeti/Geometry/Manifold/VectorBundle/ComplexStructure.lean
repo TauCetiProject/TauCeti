@@ -8,6 +8,8 @@ module
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
+public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+public import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Geometry.Manifold.Notation
@@ -47,12 +49,16 @@ vector bundle, the induced bundle `J.Fiber`, viewed as a real vector bundle, has
 operators and so is a `C^n` vector bundle
 (`TauCeti.Bundle.ContinuousComplexStructure.contMDiffVectorBundle_fiber`).
 
-Let `K` be a continuous complex structure on a second real vector bundle `W`, and let
-`L b : V b → W b` be real linear maps with `L b (J b v) = K b (L b v)`, so that the `L b` are
-complex linear maps between the fibres of `J.Fiber` and `K.Fiber`
-(`TauCeti.Bundle.ContinuousComplexStructure.fiberMapOfIntertwines`). If `J`, `K` and `L` are
-`C^n`, then this is a `C^n` bundle map between the complex bundles, seen as real bundles
-(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberMapOfIntertwines`).
+Real linear maps of fibres covering a map of the bases and intertwining two `C^n` complex structures
+are `C^n` between the complex bundles when they are `C^n` between the real bundles
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_totalSpace_fiberMapOfIntertwines`), that is,
+they form a `C^n` section of the bundle of real linear maps into the pulled-back complex bundle
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberMapOfIntertwines`). Over the identity
+of the base, they form a `C^n` section of the bundle of real linear maps between the two complex
+bundles (`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberMapOfIntertwines_id`). The
+corresponding results for isomorphisms are
+`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_totalSpace_fiberEquivOfIntertwines` and
+`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberEquivOfIntertwines`.
 -/
 
 public section
@@ -381,54 +387,134 @@ theorem contMDiffVectorBundle_fiber :
 
 end ContMDiffVectorBundle
 
-end Smooth
-
-end TauCeti.Bundle.ContinuousComplexStructure
-
 /-! ### Bundle maps intertwining complex structures -/
 
-namespace TauCeti.Bundle.ContinuousComplexStructure
+section Intertwines
 
-variable {B : Type*} [TopologicalSpace B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : B → Type*} [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)] [∀ b, TopologicalSpace (V b)]
-  [∀ b, IsTopologicalAddGroup (V b)] [∀ b, ContinuousSMul ℝ (V b)]
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
-  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
-  {W : B → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)] [∀ b, TopologicalSpace (W b)]
+variable {EB' HB' B' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB'] [TopologicalSpace HB']
+  {IB' : ModelWithCorners ℝ EB' HB'} [TopologicalSpace B'] [ChartedSpace HB' B']
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)] [∀ b, TopologicalSpace (W b)]
   [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
   [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
-  (J : ContinuousComplexStructure F V) (K : ContinuousComplexStructure F' W)
-  (L : ∀ b, V b →L[ℝ] W b) (hL : ∀ b v, L b (J b v) = K b (L b v))
-
-variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
-  {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB B] {n : ℕ∞ω}
-  [FiniteDimensional ℝ F] [FiniteDimensional ℝ F']
-  (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ F = 2 * finrank ℂ G)]
   (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
-  [Fact (finrank ℝ F' = 2 * finrank ℂ G')]
+  [Fact (finrank ℝ F' = 2 * finrank ℂ G')] {K : ContinuousComplexStructure F' W}
+  (hK : ContMDiff IB' (IB'.prod 𝓘(ℝ, F' →L[ℝ] F')) n
+    (fun b ↦ TotalSpace.mk' (F' →L[ℝ] F') (E := fun b ↦ W b →L[ℝ] W b) b (K b)))
 
-/-- A `C^n` bundle map that intertwines two `C^n` complex structures is a `C^n` bundle map between
-the complex bundles, seen as real bundles, for any complex model fibres. -/
-theorem contMDiff_hom_fiberMapOfIntertwines
-    (hJ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
-      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)))
-    (hK : ContMDiff IB (IB.prod 𝓘(ℝ, F' →L[ℝ] F')) n
-      (fun b ↦ TotalSpace.mk' (F' →L[ℝ] F') (E := fun b ↦ W b →L[ℝ] W b) b (K b)))
-    (hLn : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F')) n
-      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F') (E := fun b ↦ V b →L[ℝ] W b) b (L b))) :
+include hJ hK in
+/-- If `J` and `K` are `C^n` and the real linear maps `L b : V b → W (f b)` are `C^n` on total
+spaces, then so are the complex linear maps `J.fiberMapOfIntertwines K L hL`. This is the `C^n`
+counterpart of `TauCeti.Bundle.ContinuousComplexStructure.continuous_fiberMapOfIntertwines`. -/
+theorem contMDiff_totalSpace_fiberMapOfIntertwines {f : B → B'} {L : ∀ b, V b →L[ℝ] W (f b)}
+    (hL : ∀ b v, L b (J b v) = K (f b) (L b v))
+    (hc : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB'.prod 𝓘(ℝ, F')) n
+      fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (L p.proj p.snd)) :
+    ContMDiff (IB.prod 𝓘(ℝ, G)) (IB'.prod 𝓘(ℝ, G')) n fun p : TotalSpace G J.Fiber ↦
+      TotalSpace.mk' G' (f p.proj) (J.fiberMapOfIntertwines K L hL p.proj p.snd) :=
+  -- Both sides are `(K.fiberEquiv (f b))⁻¹ ∘ L b ∘ J.fiberEquiv b` on the fibre over `b`.
+  ((K.contMDiff_totalSpace_fiberEquiv_symm G' hK).comp
+    (hc.comp (J.contMDiff_totalSpace_fiberEquiv G hJ))).congr fun _ ↦ by
+      simp only [Function.comp_apply, fiberMapOfIntertwines_apply]
+
+include hJ hK in
+/-- If `J` and `K` are `C^n` and the real linear isomorphisms `e b : V b ≃ W (f b)` are `C^n` on
+total spaces, then so are the complex linear isomorphisms `J.fiberEquivOfIntertwines K e he`. This
+is the `C^n` counterpart of
+`TauCeti.Bundle.ContinuousComplexStructure.continuous_fiberEquivOfIntertwines`. -/
+theorem contMDiff_totalSpace_fiberEquivOfIntertwines {f : B → B'} {e : ∀ b, V b ≃L[ℝ] W (f b)}
+    (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+    (hc : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB'.prod 𝓘(ℝ, F')) n
+      fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (e p.proj p.snd)) :
+    ContMDiff (IB.prod 𝓘(ℝ, G)) (IB'.prod 𝓘(ℝ, G')) n fun p : TotalSpace G J.Fiber ↦
+      TotalSpace.mk' G' (f p.proj) (J.fiberEquivOfIntertwines K e he p.proj p.snd) :=
+  J.contMDiff_totalSpace_fiberMapOfIntertwines G hJ G' hK
+    (L := fun b ↦ (e b : V b →L[ℝ] W (f b))) he hc
+
+section Pullback
+
+variable {Φ : Type*} [FunLike Φ B B'] [ContinuousMapClass Φ B B'] {f : Φ}
+
+include hJ hK in
+/-- If `J` and `K` are `C^n` and the real linear maps `L b : V b → W (f b)` over a map `f` are
+`C^n` on total spaces, then the complex linear maps `J.fiberMapOfIntertwines K L hL` form a `C^n`
+section of the bundle of real linear maps from `J.Fiber` to the pullback of `K.Fiber` along `f`. For
+maps over the identity, see
+`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberMapOfIntertwines_id`. -/
+theorem contMDiff_hom_fiberMapOfIntertwines {L : ∀ b, V b →L[ℝ] W (f b)}
+    (hL : ∀ b v, L b (J b v) = K (f b) (L b v))
+    (hc : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB'.prod 𝓘(ℝ, F')) n
+      fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (L p.proj p.snd)) :
     letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
     letI := VectorBundle.restrictScalars ℝ ℂ G' K.Fiber
-    ContMDiff IB (IB.prod 𝓘(ℝ, G →L[ℝ] G')) n
-      (fun b ↦ TotalSpace.mk' (G →L[ℝ] G') (E := fun b ↦ J.Fiber b →L[ℝ] K.Fiber b) b
-        ((J.fiberMapOfIntertwines K (f := id) L hL b).restrictScalars ℝ)) := by
+    ContMDiff IB (IB.prod 𝓘(ℝ, G →L[ℝ] G')) n (fun b ↦
+      TotalSpace.mk' (G →L[ℝ] G')
+        (E := fun b ↦ J.Fiber b →L[ℝ] ((f : B → B') *ᵖ K.Fiber) b) b
+        ((J.fiberMapOfIntertwines K L hL b).restrictScalars ℝ :
+          J.Fiber b →L[ℝ] K.Fiber (f b))) := by
   let := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
   let := VectorBundle.restrictScalars ℝ ℂ G' K.Fiber
-  exact fun b ↦ ((K.contMDiff_hom_fiberEquiv_symm G' hK b).clm_bundle_comp ((hLn b).clm_bundle_comp
-    (J.contMDiffAt_hom_fiberEquiv G (hJ b)))).congr_of_eventuallyEq (.of_forall fun b ↦
-      congrArg (TotalSpace.mk b) (ContinuousLinearMap.ext fun v ↦ by
-        simp only [ContinuousLinearMap.coe_restrictScalars', fiberMapOfIntertwines_apply,
-          ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, id_eq]))
+  -- The base map is the projection of the total-space map along the zero section of `V`.
+  have hf : ContMDiff IB IB' n f :=
+    (contMDiff_proj W).comp (hc.comp (contMDiff_zeroSection ℝ (F := F) (E := V)))
+  refine (contMDiff_hom_bundle_iff (E₁ := J.Fiber) (E₂ := (f : B → B') *ᵖ K.Fiber) _).2
+    ((Bundle.Pullback.contMDiff_iff (E := K.Fiber) f hf).2 ⟨contMDiff_proj _, ?_⟩)
+  -- `Pullback.lift f` reads a point of the pullback in `K.Fiber` over `f`, and `restrictScalars`
+  -- does not change the underlying map (`ContinuousLinearMap.coe_restrictScalars'`).
+  refine (J.contMDiff_totalSpace_fiberMapOfIntertwines G hJ G' hK hL hc).congr fun p ↦ ?_
+  exact (Pullback.lift_mk (E := K.Fiber) (f : B → B') p.proj _).trans
+    (congrArg (TotalSpace.mk' G' (E := K.Fiber) (f p.proj))
+      (congrFun (ContinuousLinearMap.coe_restrictScalars' (R := ℝ)
+        (J.fiberMapOfIntertwines K L hL p.proj)) p.snd))
+
+include hJ hK in
+/-- If `J` and `K` are `C^n` and the real linear isomorphisms `e b : V b ≃ W (f b)` over a map `f`
+are `C^n` on total spaces, then the complex linear isomorphisms `J.fiberEquivOfIntertwines K e he`
+form a `C^n` section of the bundle of real linear maps from `J.Fiber` to the pullback of `K.Fiber`
+along `f`. -/
+theorem contMDiff_hom_fiberEquivOfIntertwines {e : ∀ b, V b ≃L[ℝ] W (f b)}
+    (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+    (hc : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB'.prod 𝓘(ℝ, F')) n
+      fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (e p.proj p.snd)) :
+    letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+    letI := VectorBundle.restrictScalars ℝ ℂ G' K.Fiber
+    ContMDiff IB (IB.prod 𝓘(ℝ, G →L[ℝ] G')) n (fun b ↦
+      TotalSpace.mk' (G →L[ℝ] G')
+        (E := fun b ↦ J.Fiber b →L[ℝ] ((f : B → B') *ᵖ K.Fiber) b) b
+        ((J.fiberEquivOfIntertwines K e he b).restrictScalars' ℝ :
+          J.Fiber b →L[ℝ] K.Fiber (f b))) := by
+  simp only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars',
+    coe_fiberEquivOfIntertwines]
+  exact J.contMDiff_hom_fiberMapOfIntertwines G hJ G' hK he hc
+
+end Pullback
+
+variable {W₀ : B → Type*} [∀ b, AddCommGroup (W₀ b)] [∀ b, Module ℝ (W₀ b)]
+  [∀ b, TopologicalSpace (W₀ b)] [∀ b, IsTopologicalAddGroup (W₀ b)] [∀ b, ContinuousSMul ℝ (W₀ b)]
+  [TopologicalSpace (TotalSpace F' W₀)] [FiberBundle F' W₀] [VectorBundle ℝ F' W₀]
+  {K₀ : ContinuousComplexStructure F' W₀}
+  (hK₀ : ContMDiff IB (IB.prod 𝓘(ℝ, F' →L[ℝ] F')) n
+    (fun b ↦ TotalSpace.mk' (F' →L[ℝ] F') (E := fun b ↦ W₀ b →L[ℝ] W₀ b) b (K₀ b)))
+
+include hJ hK₀ in
+/-- A `C^n` bundle map over the identity that intertwines two `C^n` complex structures is a `C^n`
+bundle map between the complex bundles, seen as real bundles, for any complex model fibres. -/
+theorem contMDiff_hom_fiberMapOfIntertwines_id {L : ∀ b, V b →L[ℝ] W₀ b}
+    (hL : ∀ b v, L b (J b v) = K₀ b (L b v))
+    (hLn : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F')) n
+      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F') (E := fun b ↦ V b →L[ℝ] W₀ b) b (L b))) :
+    letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+    letI := VectorBundle.restrictScalars ℝ ℂ G' K₀.Fiber
+    ContMDiff IB (IB.prod 𝓘(ℝ, G →L[ℝ] G')) n
+      (fun b ↦ TotalSpace.mk' (G →L[ℝ] G') (E := fun b ↦ J.Fiber b →L[ℝ] K₀.Fiber b) b
+        ((J.fiberMapOfIntertwines K₀ (f := id) L hL b).restrictScalars ℝ)) :=
+  letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+  letI := VectorBundle.restrictScalars ℝ ℂ G' K₀.Fiber
+  (contMDiff_hom_bundle_iff _).2 (J.contMDiff_totalSpace_fiberMapOfIntertwines G hJ G' hK₀
+    (f := id) hL ((contMDiff_hom_bundle_iff _).1 hLn))
+
+end Intertwines
+
+end Smooth
 
 end TauCeti.Bundle.ContinuousComplexStructure

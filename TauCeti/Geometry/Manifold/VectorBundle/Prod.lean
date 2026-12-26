@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.VectorBundle.Prod
@@ -30,6 +31,11 @@ the chart expression of the product map is the pair of the chart expressions of 
 is the form in which a group action on a Whitney sum, such as the componentwise action
 `TauCeti.IsometricBundleAction.prod`, is asked to be smooth when operators between Whitney sums
 are averaged over the group.
+
+An odd fibrewise multiplication `c(w) (s₁, s₂) = (c₁(w) s₂, c₂(w) s₁)` of `V₁ ⊕ V₂` by the vectors
+of a third bundle, with `c₁` and `c₂` of class `C^n`, carries `C^n` sections to `C^n` sections
+(`Bundle.contMDiff_apply_apply_of_eq_prod`). Clifford multiplication on a direct sum of
+half-spinor bundles is of this form.
 -/
 
 public section
@@ -94,6 +100,45 @@ theorem Bundle.contMDiffAt_section_prod_iff {σ : Π x, E₁ x × E₂ x} {x : B
       ContMDiffAt I (I.prod 𝓘(𝕜, F₁)) n (fun y ↦ TotalSpace.mk' F₁ y (σ y).1) x ∧
       ContMDiffAt I (I.prod 𝓘(𝕜, F₂)) n (fun y ↦ TotalSpace.mk' F₂ y (σ y).2) x :=
   Bundle.contMDiffAt_totalSpace_prod_iff
+
+section OddMultiplication
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {W V₁ V₂ : B → Type*} [∀ x, TopologicalSpace (W x)] [∀ x, TopologicalSpace (V₁ x)]
+  [∀ x, TopologicalSpace (V₂ x)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module 𝕜 (W x)]
+  [∀ x, AddCommGroup (V₁ x)] [∀ x, Module 𝕜 (V₁ x)] [∀ x, IsTopologicalAddGroup (V₁ x)]
+  [∀ x, ContinuousSMul 𝕜 (V₁ x)]
+  [∀ x, AddCommGroup (V₂ x)] [∀ x, Module 𝕜 (V₂ x)] [∀ x, IsTopologicalAddGroup (V₂ x)]
+  [∀ x, ContinuousSMul 𝕜 (V₂ x)]
+  [TopologicalSpace (TotalSpace G W)] [TopologicalSpace (TotalSpace F₁ V₁)]
+  [TopologicalSpace (TotalSpace F₂ V₂)]
+  [FiberBundle G W] [VectorBundle 𝕜 G W] [FiberBundle F₁ V₁] [VectorBundle 𝕜 F₁ V₁]
+  [FiberBundle F₂ V₂] [VectorBundle 𝕜 F₂ V₂]
+
+/-- An odd multiplication `c(w) (s₁, s₂) = (c₁(w) s₂, c₂(w) s₁)` with `c₁` and `c₂` of class `C^n`
+carries a `C^n` section `Y` of `W` and a `C^n` section `s` of `V₁ ⊕ V₂` to a `C^n` section
+`c(Y) s`. -/
+theorem Bundle.contMDiff_apply_apply_of_eq_prod
+    {c : Π x, W x →L[𝕜] V₁ x × V₂ x →L[𝕜] V₁ x × V₂ x}
+    {c₁ : Π x, W x →L[𝕜] V₂ x →L[𝕜] V₁ x} {c₂ : Π x, W x →L[𝕜] V₁ x →L[𝕜] V₂ x}
+    (hc : ∀ x w s, c x w s = (c₁ x w s.2, c₂ x w s.1))
+    (hc₁ : ContMDiff I (I.prod 𝓘(𝕜, G →L[𝕜] F₂ →L[𝕜] F₁)) n (fun y ↦ TotalSpace.mk'
+      (G →L[𝕜] F₂ →L[𝕜] F₁) (E := fun z ↦ W z →L[𝕜] V₂ z →L[𝕜] V₁ z) y (c₁ y)))
+    (hc₂ : ContMDiff I (I.prod 𝓘(𝕜, G →L[𝕜] F₁ →L[𝕜] F₂)) n (fun y ↦ TotalSpace.mk'
+      (G →L[𝕜] F₁ →L[𝕜] F₂) (E := fun z ↦ W z →L[𝕜] V₁ z →L[𝕜] V₂ z) y (c₂ y)))
+    {Y : Π y, W y} (hY : ContMDiff I (I.prod 𝓘(𝕜, G)) n (fun y ↦ TotalSpace.mk' G y (Y y)))
+    {s : Π y, V₁ y × V₂ y} (hs : ContMDiff I (I.prod 𝓘(𝕜, F₁ × F₂)) n
+      (fun y ↦ TotalSpace.mk' (F₁ × F₂) (E := V₁ ×ᵇ V₂) y (s y))) :
+    ContMDiff I (I.prod 𝓘(𝕜, F₁ × F₂)) n
+      (fun y ↦ TotalSpace.mk' (F₁ × F₂) (E := V₁ ×ᵇ V₂) y (c y (Y y) (s y))) := by
+  have hs' := fun z ↦ Bundle.contMDiffAt_section_prod_iff.1 (hs z)
+  simp only [hc]
+  exact fun y ↦ Bundle.contMDiffAt_section_prod_iff.2
+    ⟨hc₁.clm_bundle_apply₂ hY (fun z ↦ (hs' z).2) y,
+      hc₂.clm_bundle_apply₂ hY (fun z ↦ (hs' z).1) y⟩
+
+end OddMultiplication
 
 namespace Bundle.Prod
 

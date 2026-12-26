@@ -21,12 +21,16 @@ metric space, the one from which Bridgeland builds the topology on stability con
 
 * `TauCeti.Slicing.edist_le_coe_iff`: Bridgeland's Lemma 6.1 in its infimum form. Each of the two
   conditions on the slices implies the other, so either one alone bounds the distance.
+* `TauCeti.Slicing.edist_le_coe_of_phiPlus_le`: the distance is at most `ε` when `φ⁺` of every
+  semistable object of either slicing, for the other, exceeds its phase by at most `ε`.
 * `TauCeti.Slicing.edist_eq_iSup_P`: Bayer's Lemma 2.8. The distance is the supremum, over the
   objects `E` of the slices of `s`, of the distances between the extreme phases `φ⁺(E)` and
   between `φ⁻(E)` for `s` and for `t`.
 * `TauCeti.Slicing.edist_eq_iSup`: Bridgeland's Lemma 6.1. The same supremum, taken over all
   objects of `C`.
 * `TauCeti.Slicing.instEMetricSpace`: the extended metric space of slicings.
+* `TauCeti.Slicing.lipschitzWith_phiPlus`, `TauCeti.Slicing.lipschitzWith_phiMinus`: at every
+  object, the extreme phases are `1`-Lipschitz functions of the slicing.
 * `TauCeti.Slicing.interval_le_interval_of_edist_le`: within distance `ε`, an interval subcategory
   of `t` lies in the interval subcategory of `s` widened by `ε`.
 * `TauCeti.Slicing.lipschitzWith_shift`, `TauCeti.Slicing.edist_shift_cancel_right`:
@@ -144,6 +148,32 @@ theorem edist_le_coe_iff {ε : ℝ≥0} :
   rw [edist_eq_iSup_P, iSup_P_le_iff]
   exact ⟨forall_P_le_interval_Icc_symm s t, forall_P_le_interval_Icc_symm t s⟩
 
+/-- The distance between two slicings is at most `ε` when the largest phase of every semistable
+object of either slicing for the other exceeds its phase by at most `ε`. It is enough to test phases
+in one interval `(c, c + 1]` of length one. No bound on the smallest phases is needed. -/
+theorem edist_le_coe_of_phiPlus_le {ε : ℝ≥0} (c : ℝ)
+    (hs : ∀ φ ∈ Ioc c (c + 1), ∀ E, s.P φ E → ¬ IsZero E → t.phiPlus E ≤ φ + ε)
+    (ht : ∀ φ ∈ Ioc c (c + 1), ∀ E, t.P φ E → ¬ IsZero E → s.phiPlus E ≤ φ + ε) :
+    edist s t ≤ ε := by
+  -- a phase `φ` is moved into `(c, c + 1]` by an integer, shifting the object
+  have key (s t : Slicing C)
+      (h : ∀ φ ∈ Ioc c (c + 1), ∀ E, s.P φ E → ¬ IsZero E → t.phiPlus E ≤ φ + ε)
+      {φ : ℝ} {E : C} (hE : s.P φ E) (hE₀ : ¬ IsZero E) : t.phiPlus E ≤ φ + ε := by
+    obtain ⟨n, hn, -⟩ := existsUnique_add_zsmul_mem_Ioc one_pos φ c
+    have := h _ (by simpa using hn) _ ((s.shift_int_iff φ n E).2 hE)
+      (fun h₀ ↦ hE₀ (.of_full_of_faithful_of_isZero (shiftFunctor C n) E h₀))
+    rw [t.phiPlus_shift hE₀] at this
+    linarith
+  rw [edist_le_coe_iff]
+  intro φ E hE
+  by_cases hE₀ : IsZero E
+  · exact (s.interval _).prop_of_isZero hE₀
+  refine (s.interval_Icc_iff hE₀).2 ⟨?_, key t s ht hE hE₀⟩
+  -- `E` maps nonzero to an object of `s.P (φ⁻_s(E))`, so its `t`-phase `φ` is at most `φ⁺_t` there
+  obtain ⟨B, f, hB, hf⟩ := (s.isLeast_phiMinus hE₀).1
+  have := t.le_phiPlus_of_hom_ne_zero hE hf
+  linarith [key s t hs hB fun h₀ ↦ hf (h₀.eq_of_tgt _ _)]
+
 /-- Within distance `ε`, the interval subcategory `t.interval I` lies in `s.interval J` for every
 `J` such that `s.interval J` is closed under extensions and `J` contains `[φ - ε, φ + ε]` for
 each `φ ∈ I`. -/
@@ -207,6 +237,14 @@ noncomputable instance instEMetricSpace : EMetricSpace (Slicing C) where
     have hst := forall_P_le_interval_Icc_symm t s hts
     simp only [NNReal.coe_zero, sub_zero, add_zero, Icc_self, interval_singleton] at hts hst
     exact Slicing.ext (funext fun φ ↦ le_antisymm (hst φ) (hts φ))
+
+/-- At every object `E`, `s ↦ φ⁺_s(E)` is `1`-Lipschitz for the distance between slicings. -/
+theorem lipschitzWith_phiPlus (E : C) : LipschitzWith 1 fun s : Slicing C ↦ s.phiPlus E :=
+  .of_edist_le fun s t ↦ s.edist_phiPlus_le_edist t
+
+/-- At every object `E`, `s ↦ φ⁻_s(E)` is `1`-Lipschitz for the distance between slicings. -/
+theorem lipschitzWith_phiMinus (E : C) : LipschitzWith 1 fun s : Slicing C ↦ s.phiMinus E :=
+  .of_edist_le fun s t ↦ s.edist_phiMinus_le_edist t
 
 /-- At a nonzero object, the extreme phases for `s.shift a` and for `s.shift b` are `edist a b`
 apart. -/

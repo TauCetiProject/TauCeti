@@ -136,10 +136,15 @@ the isomorphism is the one for `r + k m` conjugated by the isomorphisms
 * `TauCeti.IsSectionClassicalElliptic.range_negPow_sectionChartSobolevRealization`,
   `TauCeti.IsSectionClassicalElliptic.domain_posPow_sectionChartSobolevRealization`: for real
   `s ≥ 0`, the range of `A^{-s}` and the domain of `A^s` are `H^{s m}(M; E)`.
+* `TauCeti.IsSectionClassicalElliptic.range_negPow_eq_domain_sectionChartSobolevRealization`: for
+  `s m = r`, the range of `A^{-s}` is the domain `H^r(M; E)` of the realization of every operator
+  `Γ(E) → Γ(F)` of order `r`.
 * `exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow` and
   `exists_norm_le_mul_norm_posPow` in the namespace `TauCeti.IsSectionClassicalElliptic`: for real
   `s ≥ 0`, `A^{-s}` is an isomorphism of `L²(E, μ)` onto `H^{s m}(M; E)`, and the norm of
   `H^{s m}(M; E)` is equivalent to `‖A^s x‖`.
+* `TauCeti.IsSectionClassicalElliptic.exists_norm_sq_le_mul_re_inner_and_re_inner_le_mul_norm_sq`:
+  the quadratic form `re ⟪A f, f⟫` is equivalent to the squared norm of `H^{m/2}(M; E)`.
 * `exists_continuousLinearEquiv_sectionChartSobolevSpace_eq_negPow` and
   `negPow_sectionChartSobolevRealization_mem_range_iff` in the namespace
   `TauCeti.IsSectionClassicalElliptic`: for real `σ, τ ≥ 0`, `A^{-σ}` is an isomorphism of
@@ -626,6 +631,41 @@ theorem domain_posPow_sectionChartSobolevRealization
         sectionChartSobolevSpace he ψ t ρ hρ b (s * m) →ₗ[ℂ] LpSection ℂ V E 2 μ) := by
   rw [LinearPMap.posPow_domain, hPe.range_negPow_sectionChartSobolevRealization hA h hpos hP hker]
 
+section TargetBundle
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
+  {ι' κ' : Type*} [Fintype ι'] [Fintype κ'] {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ)}
+  {t' : ι' → Trivialization W (π W F)} [∀ j, MemTrivializationAtlas (t' j)]
+  {χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet}
+  {b' : Module.Basis κ' ℂ W}
+  {hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1}
+  {hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1}
+
+/-- **The range of `A^{-s}` is the domain of every operator of order `s m`.** Let
+`P : Γ(E) → Γ(E)` be elliptic of order `m ≥ 0`, with a strictly positive self-adjoint realization
+`A` in `L²(E, μ)` that has compact resolvent. For real `s ≥ 0` with `s m = r`, the range of
+`A^{-s}` is the domain `H^r(M; E)` of the realization of every operator `D : Γ(E) → Γ(F)` of
+order `r`. -/
+theorem range_negPow_eq_domain_sectionChartSobolevRealization
+    {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {r : ℝ} {hr : 0 ≤ r} {s : ℝ≥0} (hs : s * m = r) :
+    LinearMap.range ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+          hm).negPow hA h s : LpSection ℂ V E 2 μ →ₗ[ℂ] LpSection ℂ V E 2 μ) =
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ D
+        hr).domain := by
+  ext f
+  rw [mem_domain_sectionChartSobolevRealization_iff,
+    hPe.range_negPow_sectionChartSobolevRealization hA h hpos hP hker s, LinearMap.mem_range]
+  exact Set.ext_iff.1 (range_sectionChartSobolevToLpSection_congr he ψ t ρ hρ b hμ hψ hρψ hs
+    (mul_nonneg s.coe_nonneg hm) hr) f
+
+end TargetBundle
+
 /-- **`A^{-s}` is an isomorphism of `L²(E, μ)` onto `H^{s m}(M; E)`.** Let `P : Γ(E) → Γ(E)` be
 elliptic of order `m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(E, μ)`
 that has compact resolvent. For every real `s ≥ 0`, there is an isomorphism of Banach spaces
@@ -665,6 +705,33 @@ theorem exists_norm_le_mul_norm_posPow
     hPe.exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow hA h hpos hP hker s
   obtain ⟨C, hC⟩ := LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq hpos hker L hL
   exact ⟨C, fun x ↦ hC x _⟩
+
+include hA h in
+/-- **The quadratic form of `A` is equivalent to the squared norm of `H^{m/2}(M; E)`.** Let
+`P : Γ(E) → Γ(E)` be elliptic of order `m ≥ 0`, with a strictly positive self-adjoint realization
+`A` in `L²(E, μ)` that has compact resolvent, and let `r + r = m`. There is a constant `C` such
+that whenever `f` in the domain `H^m(M; E)` of `A` is the image in `L²(E, μ)` of `y ∈ H^r(M; E)`,
+`‖y‖²_{H^r} ≤ C re ⟪A f, f⟫` and `re ⟪A f, f⟫ ≤ C ‖y‖²_{H^r}`: both sides are equivalent to
+`‖A^{1/2} f‖² = re ⟪A f, f⟫`. -/
+theorem exists_norm_sq_le_mul_re_inner_and_re_inner_le_mul_norm_sq {r : ℝ} (hr : r + r = m) :
+    ∃ C, ∀ (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+        hm).domain) (y : sectionChartSobolevSpace he ψ t ρ hρ b r),
+      sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (by linarith) y = f →
+        ‖y‖ ^ 2 ≤ C * RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
+          hρ b hψ hρψ P hm f, (f : LpSection ℂ V E 2 μ)⟫_ℂ ∧
+        RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
+          f, (f : LpSection ℂ V E 2 μ)⟫_ℂ ≤ C * ‖y‖ ^ 2 := by
+  -- The orders `r` and `(1 / 2) m` are equal but not definitionally so.
+  obtain rfl : r = ((1 / 2 : ℝ≥0) : ℝ) * m := by push_cast; linarith
+  obtain ⟨C, hC⟩ := hPe.exists_norm_le_mul_norm_posPow hA h hpos hP hker (1 / 2)
+  refine ⟨C ^ 2, fun f y hy ↦ ?_⟩
+  -- `re ⟪A f, f⟫ = ‖A^{1/2} f‖²`, and `f` is the image of `y`.
+  obtain ⟨hu, hAu⟩ := LinearPMap.re_inner_apply_eq_norm_posPow_half_sq hpos hker f
+  obtain ⟨h₁, h₂⟩ := hC y
+  rw [show (⟨_, hA.sectionChartSobolevToLpSection_mem_domain_posPow h hpos hP hker y⟩ :
+      (LinearPMap.posPow _ hA h (1 / 2)).domain) = ⟨f, hu⟩ from Subtype.ext hy] at h₁ h₂
+  rw [hAu, ← mul_pow, ← mul_pow]
+  exact ⟨pow_le_pow_left₀ (norm_nonneg _) h₁ 2, pow_le_pow_left₀ (norm_nonneg _) h₂ 2⟩
 
 /-! ### Shifting the Sobolev order -/
 

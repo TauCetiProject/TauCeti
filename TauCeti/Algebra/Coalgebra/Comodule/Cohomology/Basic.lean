@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Bialgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Complex
 public import TauCeti.Algebra.Coalgebra.Comodule.Hom
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
 # Hochschild cohomology of a comodule
@@ -49,6 +50,13 @@ That comparison, which needs the acyclicity of cofree comodules, is not part of 
 * `TauCeti.Comodule.Cohomology.cohomologyZeroIso`: the degree-zero cohomology is `Mᴴ`.
 
 ## Main results
+
+* `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_iff`: vanishing is equivalent to every
+  positive-degree cocycle being a coboundary.
+* `TauCeti.Comodule.Cohomology.exists_homologyπ_cocyclesMk_eq`: every cohomology class is the
+  class of a cocycle.
+* `TauCeti.Comodule.Cohomology.homologyπ_cocyclesMk_eq_iff`: two cocycles have the same class
+  exactly when they differ by a coboundary.
 
 * `TauCeti.Comodule.Cohomology.hochschildDifferential_comp_cochainsMap`: the maps induced on
   cochains by a comodule morphism commute with the differential.
@@ -207,6 +215,44 @@ theorem iCycles_cocyclesMk {n : ℕ} (x : hochschildCochains.{u, v, max v w} R H
     ((hochschildComplex.{u, v, max v w} R H M).iCycles n).hom (cocyclesMk x hx) = x :=
   (hochschildComplex.{u, v, max v w} R H M).i_cyclesMk x (n + 1) (by simp) _
 
+/-- Every cohomology class of the Hochschild complex is the class of a cocycle. -/
+theorem exists_homologyπ_cocyclesMk_eq {n : ℕ} (z : cohomology.{u, v, w} R H M n) :
+    ∃ (x : hochschildCochains.{u, v, max v w} R H M n)
+      (hx : hochschildDifferential.{u, v, max v w} R H M n x = 0),
+      ((hochschildComplex.{u, v, max v w} R H M).homologyπ n).hom (cocyclesMk x hx) = z := by
+  obtain ⟨x, hx, rfl⟩ :=
+    (hochschildComplex.{u, v, max v w} R H M).exists_homologyπ_moduleCatCyclesMk_eq (n + 1)
+      (by simp) z
+  have hx' : hochschildDifferential.{u, v, max v w} R H M n x = 0 := by
+    rwa [hochschildComplex_d] at hx
+  exact ⟨x, hx', congrArg _ ((hochschildComplex.{u, v, max v w} R H M).moduleCat_iCycles_injective n
+    ((iCycles_cocyclesMk x hx').trans
+      ((hochschildComplex.{u, v, max v w} R H M).iCycles_moduleCatCyclesMk n x (n + 1) (by simp)
+        hx).symm))⟩
+
+/-- **Two cocycles have the same cohomology class exactly when they differ by a coboundary.** -/
+theorem homologyπ_cocyclesMk_eq_iff {n : ℕ} (x y : hochschildCochains.{u, v, max v w} R H M (n + 1))
+    (hx : hochschildDifferential.{u, v, max v w} R H M (n + 1) x = 0)
+    (hy : hochschildDifferential.{u, v, max v w} R H M (n + 1) y = 0) :
+    ((hochschildComplex.{u, v, max v w} R H M).homologyπ (n + 1)).hom (cocyclesMk x hx) =
+        ((hochschildComplex.{u, v, max v w} R H M).homologyπ (n + 1)).hom (cocyclesMk y hy) ↔
+      ∃ a : hochschildCochains.{u, v, max v w} R H M n,
+        y = x + hochschildDifferential.{u, v, max v w} R H M n a := by
+  refine eq_comm.trans (((hochschildComplex.{u, v, max v w} R H M).moduleCat_homologyπ_eq_iff
+    (m := n) (by simp) _ _).trans ?_)
+  -- The differential of the complex is the Hochschild differential, and the underlying cochains
+  -- of the two cocycles are `y` and `x`.
+  have hd (b : hochschildCochains.{u, v, max v w} R H M n) :
+      ((hochschildComplex.{u, v, max v w} R H M).d n (n + 1)).hom b =
+        hochschildDifferential.{u, v, max v w} R H M n b :=
+    ConcreteCategory.congr_hom (hochschildComplex_d R H M n) b
+  have hyx := congrArg₂ (· - ·) (iCycles_cocyclesMk y hy) (iCycles_cocyclesMk x hx)
+  constructor
+  · rintro ⟨b, hb⟩
+    exact ⟨b, eq_add_of_sub_eq' ((hyx.symm.trans hb.symm).trans (hd b))⟩
+  · rintro ⟨a, ha⟩
+    exact ⟨a, (hd a).trans ((eq_sub_iff_add_eq'.mpr ha.symm).trans hyx.symm)⟩
+
 /-- In degree zero, the class of an invariant vector, as a cocycle, is its preimage under
 `cohomologyZeroIso`. -/
 theorem homologyπ_cocyclesMk_zero (m : fixedSubcomodule R H M) :
@@ -326,6 +372,13 @@ theorem hochschildDifferential_comp_cochainsMap (f : Hom R H M N) (n : ℕ) :
     rw [hochschildDifferential_succ_eq, hochschildDifferential_succ_eq, LinearMap.add_comp,
       LinearMap.comp_add, LinearMap.smul_comp, LinearMap.comp_smul, h₁, h₂]
 
+/-- The Hochschild differential commutes with the map on individual cochains. -/
+theorem hochschildDifferential_cochainsMap_apply (f : Hom R H M N) (n : ℕ)
+    (x : hochschildCochains.{u, v, max v w} R H M n) :
+    hochschildDifferential R H N n (cochainsMap f n x) =
+      cochainsMap f (n + 1) (hochschildDifferential R H M n x) :=
+  LinearMap.congr_fun (hochschildDifferential_comp_cochainsMap f n) x
+
 /-- The cochain map between Hochschild complexes induced by a comodule morphism. -/
 noncomputable def cochainComplexMap (f : Hom R H M N) :
     hochschildComplex.{u, v, max v w} R H M ⟶ hochschildComplex.{u, v, max v w} R H N where
@@ -409,5 +462,21 @@ theorem homologyMap_comp_cohomologyZeroIso_hom (f : Hom R H M N) :
   exact hx
 
 end Functoriality
+
+section Vanishing
+
+variable {R H M}
+
+/-- The cohomology in degree `n + 1` vanishes if and only if each cocycle of degree `n + 1` is a
+coboundary. -/
+theorem isZero_cohomology_succ_iff (n : ℕ) :
+    Limits.IsZero (cohomology.{u, v, w} R H M (n + 1)) ↔
+      ∀ z : hochschildCochains.{u, v, max v w} R H M (n + 1),
+        hochschildDifferential R H M (n + 1) z = 0 →
+          ∃ c : hochschildCochains.{u, v, max v w} R H M n, hochschildDifferential R H M n c = z :=
+  (HomologicalComplex.exactAt_iff_isZero_homology _ _).symm.trans
+    (exactAt_hochschildComplex_succ_iff R H M n)
+
+end Vanishing
 
 end TauCeti.Comodule.Cohomology

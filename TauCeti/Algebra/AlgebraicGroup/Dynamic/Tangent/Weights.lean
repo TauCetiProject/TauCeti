@@ -12,7 +12,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import Mathlib.Algebra.DirectSum.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Order.SupIndep
 
 /-!
@@ -24,11 +26,19 @@ sum of the strictly positive weight spaces, and that of its dynamic Levi subgrou
 zero adjoint weight space. The coefficient of infinitesimal conjugation extracts the
 corresponding weight component.
 
+Over an arbitrary, not necessarily flat, coefficient algebra `B` the Lie algebras of the dynamic
+parabolic and unipotent subgroups are the scalar extensions of the corresponding steps of the weight
+filtration of the adjoint representation
+(`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`,
+`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`).
+
 Consequently the dynamic parabolic has the full Lie algebra exactly when the cocharacter has no
-negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`), and
-the dynamic Levi subgroup has the full Lie algebra exactly when the cocharacter has no nontrivial
-adjoint weights (`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff`). Dually, the dynamic
-unipotent subgroup has zero Lie algebra exactly when the cocharacter has no positive adjoint weights
+negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`). The
+dynamic Levi subgroup is the centralizer of the cocharacter
+(`BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal`), so it has the full Lie algebra exactly
+when the cocharacter has no nontrivial adjoint weights
+(`BialgHom.lieSubalgebra_centralizerHopfIdeal_eq_top_iff`). Dually, the dynamic unipotent subgroup
+has zero Lie algebra exactly when the cocharacter has no positive adjoint weights
 (`BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_eq_bot_iff`). The opposite
 cocharacter has the opposite adjoint weights (`BialgHom.adjointWeightSpace_oppositeCocharacter`),
 so the Lie algebras of the dynamic unipotent subgroup and the opposite dynamic parabolic are
@@ -158,6 +168,76 @@ private theorem cotangentLinearEquiv_decompose_adjointWeightSpace_apply
   | add y z _ _ hy hz =>
     simpa only [map_add, _root_.add_apply, DirectSum.decompose_add,
       DirectSum.add_apply, Submodule.coe_add] using congrArg₂ (· + ·) hy hz
+
+section ScalarExtension
+
+variable {B : Type*} [CommRing B] [Algebra R B]
+
+/-- Differentiating the `n`th universal conjugation coefficient along a `B`-valued tangent vector
+extracts its component of weight `n`. -/
+theorem tangentScalarExtensionEquiv_coeff_conjugationAlgHom (l : H →ₐc[R] LaurentPolynomial R)
+    (x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) (h : H) (n : ℤ) :
+    Derivation.tangentScalarExtensionEquiv x ((Cocharacter.conjugationAlgHom l h).coeff n) =
+      Derivation.tangentScalarExtensionEquiv ((l.cocharacterWeightProj
+        (Module.Dual R (Bialgebra.CotangentSpace R H)) n).baseChange B x) h := by
+  induction x using TensorProduct.inductionOn_iSup (l.iSup_cocharacterWeightSpace_eq_top
+    (Module.Dual R (Bialgebra.CotangentSpace R H))) with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, _root_.add_apply, hx, hy]
+  | tmul m c v hv =>
+    have hc := cotangentLinearEquiv_coeff_conjugationAlgHom_of_mem_adjointWeightSpace l
+      (l.adjointWeightSpace_eq_cocharacterWeightSpace m ▸ hv) h n
+    apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+    simp only [LinearMap.baseChange_tmul, Derivation.tangentScalarExtensionEquiv_tmul,
+      TauCeti.algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply, hc]
+    split_ifs with hnm
+    · rw [hnm, l.cocharacterWeightProj_of_mem hv]
+    · rw [l.cocharacterWeightProj_of_mem_of_ne hnm hv, map_zero, _root_.zero_apply]
+
+/-- The `n`th conjugation coefficients of a `B`-valued tangent vector all vanish exactly when its
+component of weight `n` does. -/
+private theorem forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} {n : ℤ} :
+    (∀ h, Derivation.tangentScalarExtensionEquiv x
+        ((Cocharacter.conjugationAlgHom l h).coeff n) = 0) ↔
+      (l.cocharacterWeightProj (Module.Dual R (Bialgebra.CotangentSpace R H)) n).baseChange B x =
+        0 := by
+  simp only [tangentScalarExtensionEquiv_coeff_conjugationAlgHom]
+  refine ⟨fun h ↦ Derivation.tangentScalarExtensionEquiv.injective (Derivation.ext fun y ↦ ?_),
+    fun h y ↦ by rw [h, map_zero, _root_.zero_apply]⟩
+  rw [h y, map_zero, _root_.zero_apply]
+
+/-- **The Lie algebra of the dynamic parabolic subgroup over any coefficient algebra** `B` is the
+scalar extension to `B` of the filtration step of nonnegative weights of the adjoint
+representation. No flatness of `B` is assumed. -/
+theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    Derivation.tangentScalarExtensionEquiv x ∈
+        (parabolicDefiningHopfIdeal l).lieSubalgebra (B := B) ↔
+      x ∈ (l.weightFiltration (Module.Dual R (Bialgebra.CotangentSpace R H)) 0).baseChange B := by
+  rw [mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff, mem_baseChange_weightFiltration_iff,
+    forall_comm]
+  simp only [forall_comm (α := H),
+    forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff]
+
+/-- **The Lie algebra of the dynamic unipotent subgroup over any coefficient algebra** `B` is the
+scalar extension to `B` of the filtration step of positive weights of the adjoint representation.
+No flatness of `B` is assumed. -/
+theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    Derivation.tangentScalarExtensionEquiv x ∈
+        l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B) ↔
+      x ∈ (l.weightFiltration (Module.Dual R (Bialgebra.CotangentSpace R H)) 1).baseChange B := by
+  have hlt (n : ℤ) : n < 1 ↔ n ≤ 0 := Int.lt_add_one_iff (b := 0)
+  rw [mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff, mem_baseChange_weightFiltration_iff,
+    forall_comm]
+  simp only [forall_comm (α := H), hlt,
+    forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff]
+
+end ScalarExtension
 
 /-- The sum of a set of adjoint weight spaces is characterized by vanishing of the
 infinitesimal conjugation coefficients at all weights outside that set. -/
@@ -296,16 +376,6 @@ theorem lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff (l : H →ₐc[R] La
     Derivation.iSup_adjointWeightSpace_eq_top_iff]
   exact ⟨fun h n hn ↦ h (Multiplicative.ofAdd n) (not_le.mpr hn),
     fun h α hα ↦ h α.toAdd (not_le.mp hα)⟩
-
-/-- **The dynamic Levi subgroup has the full Lie algebra exactly when the cocharacter has no
-nontrivial adjoint weights**, that is, when it acts trivially on the Lie algebra. -/
-theorem lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff (l : H →ₐc[R] LaurentPolynomial R) :
-    (leviDefiningHopfIdeal l).lieSubalgebra (B := R) = ⊤ ↔
-      Derivation.nontrivialAdjointWeights
-        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l) = ∅ := by
-  rw [← LieSubalgebra.toSubmodule_inj, lieSubalgebra_leviDefiningHopfIdeal_toSubmodule,
-    LieSubalgebra.top_toSubmodule, Submodule.map_eq_top_iff, ofAdd_zero,
-    Derivation.nontrivialAdjointWeights_eq_empty_iff]
 
 /-- **The dynamic unipotent subgroup has zero Lie algebra exactly when the cocharacter has no
 positive adjoint weights.** -/

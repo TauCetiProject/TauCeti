@@ -37,6 +37,9 @@ coherent.
   `(m - 1)`-pseudocoherent module into an `m`-pseudocoherent module is `m`-pseudocoherent.
 * `TauCeti.Huber.IsPseudoCoherentOver.kernel`: the kernel of a surjection from an
   `m`-pseudocoherent module onto an `(m + 1)`-pseudocoherent module is `m`-pseudocoherent.
+* `TauCeti.Huber.IsPseudoCoherentOver.prod_iff`: a product of two modules is `m`-pseudocoherent
+  exactly when both factors are. In particular a direct summand of an `m`-pseudocoherent module is
+  `m`-pseudocoherent.
 
 ## References
 
@@ -61,7 +64,8 @@ section ShortExact
 combine, after lifting `Rᵇ → M₂` along `g`, to a surjection `Rᵃ × Rᵇ → M` whose kernel is an
 extension of the two kernels (the horseshoe step `TauCeti.exists_surjective_ker_exact`). The other
 two statements reduce to it through the short exact sequence `0 → ker π → ker (g ∘ π) → ker g → 0`
-attached to a surjection `π : Rᵏ → M` (`TauCeti.exact_ker_comp`). -/
+attached to a surjection `π : Rᵏ → M` (`LinearMap.exact_inclusion_kerCompToKer`,
+`LinearMap.surjective_kerCompToKer`). -/
 
 variable {M₁ M M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M] [Module R M]
   [AddCommGroup M₂] [Module R M₂] {f : M₁ →ₗ[R] M} {g : M →ₗ[R] M₂}
@@ -132,10 +136,10 @@ theorem cokernel (hf : Function.Injective f) (hfg : Function.Exact f g)
   · exact zero_iff.mpr (.of_surjective g hg)
   -- For a surjection `π : Rᵏ → M`, `ker (g ∘ π)` is an extension of `ker g ≃ M₁` by `ker π`.
   obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' R M
-  obtain ⟨hi, hip, hp⟩ := exact_ker_comp hπ g
   rw [← tsub_add_cancel_of_le (Order.one_le_iff_pos.mpr hm)] at hM ⊢
   exact (succ_iff_ker (f := g ∘ₗ π) (hg.comp hπ)).mpr
-    (extension hi hip hp (hM.ker_of_projective hπ) ((h₁ hm).of_equiv e))
+    (extension (Submodule.inclusion_injective _) (π.exact_inclusion_kerCompToKer g)
+      (π.surjective_kerCompToKer g hπ) (hM.ker_of_projective hπ) ((h₁ hm).of_equiv e))
 
 /-- **A kernel loses at most one degree of pseudocoherence.** If `0 → M₁ → M → M₂ → 0` is exact,
 `M` is `m`-pseudocoherent and `M₂` is `(m + 1)`-pseudocoherent, then `M₁` is `m`-pseudocoherent
@@ -148,13 +152,37 @@ theorem kernel (hf : Function.Injective f) (hfg : Function.Exact f g)
   have e : M₁ ≃ₗ[R] ker g :=
     (LinearEquiv.ofInjective f hf).trans (.ofEq _ _ (exact_iff.mp hfg).symm)
   obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' R M
-  obtain ⟨hi, hip, hp⟩ := exact_ker_comp hπ g
-  refine (cokernel hi hip hp (fun hm ↦ ?_)
+  refine (cokernel (Submodule.inclusion_injective _) (π.exact_inclusion_kerCompToKer g)
+    (π.surjective_kerCompToKer g hπ) (fun hm ↦ ?_)
     (h₂.ker_of_projective (f := g ∘ₗ π) (hg.comp hπ))).of_equiv e.symm
   rw [← tsub_add_cancel_of_le (Order.one_le_iff_pos.mpr hm)] at hM
   exact hM.ker_of_projective hπ
 
 end ShortExact
+
+/-- **A product is `m`-pseudocoherent exactly when both factors are.** -/
+theorem prod_iff {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {m : ℕ∞} : IsPseudoCoherentOver R (M × N) m ↔
+      IsPseudoCoherentOver R M m ∧ IsPseudoCoherentOver R N m := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.1.prod h.2⟩
+  -- Each factor is the cokernel of the inclusion of the other one, so the degrees of both can be
+  -- raised by one as long as the product allows it.
+  have hnat (n : ℕ) (h : IsPseudoCoherentOver R (M × N) n) :
+      IsPseudoCoherentOver R M n ∧ IsPseudoCoherentOver R N n := by
+    induction n with
+    | zero =>
+      have := h.finite
+      exact ⟨zero_iff.mpr (.of_surjective (fst R M N) fst_surjective),
+        zero_iff.mpr (.of_surjective (snd R M N) snd_surjective)⟩
+    | succ n ih =>
+      obtain ⟨hM, hN⟩ := ih (h.mono (by gcongr; exact n.le_succ))
+      exact ⟨.cokernel inr_injective .inr_fst fst_surjective (fun _ ↦ by simpa using hN) h,
+        .cokernel inl_injective .inl_snd snd_surjective (fun _ ↦ by simpa using hM) h⟩
+  induction m using ENat.recTopCoe with
+  | top =>
+    rw [top_iff] at h
+    exact ⟨top_iff.mpr fun n ↦ (hnat n (h n)).1, top_iff.mpr fun n ↦ (hnat n (h n)).2⟩
+  | coe n => exact hnat n h
 
 end TauCeti.Huber.IsPseudoCoherentOver
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Extend
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
 /-!
@@ -18,6 +19,13 @@ This gives the iterated derivatives in the argument, which all vanish at the bre
 derivative in the breakpoint
 (`TauCeti.iteratedDeriv_truncatedPower` and `TauCeti.hasDerivAt_iteratedDeriv_truncatedPower`).
 The degree-zero convention makes the function vanish at the breakpoint.
+
+In positive degree the truncated power is `max (y − x) 0 ^ k`, jointly continuous in the
+breakpoint and the argument (`TauCeti.continuousAt_truncatedPower`). Hence its iterated derivative
+of order `n < k` at `τ` is continuous in the breakpoint also at `x = τ`
+(`TauCeti.continuousAt_iteratedDeriv_truncatedPower`). For degree `k + 1` and `n < k`, the
+derivative in the breakpoint exists at `x = τ` as well
+(`TauCeti.hasDerivAt_iteratedDeriv_truncatedPower`).
 
 ## References
 
@@ -124,9 +132,45 @@ theorem iteratedDeriv_truncatedPower_succ (x τ : ℝ) (k n : ℕ) :
       · simp
   · ring
 
-/-- Differentiating the truncated power `(y − x)₊ ^ (k + 1)` in `x` lowers its degree:
-away from `x`, `∂ₓ ∂ʸⁿ (y − x)₊ ^ (k + 1) = −(k + 1) ∂ʸⁿ (y − x)₊ ^ k`. -/
-theorem hasDerivAt_iteratedDeriv_truncatedPower {x τ : ℝ} (hτ : τ ≠ x) (k n : ℕ) :
+/-- In positive degree the truncated power is `max (y − x) 0 ^ k`. -/
+theorem truncatedPower_eq_max_pow {k : ℕ} (hk : k ≠ 0) (x y : ℝ) :
+    truncatedPower x k y = max (y - x) 0 ^ k := by
+  rcases lt_or_ge x y with h | h
+  · rw [truncatedPower_of_lt h, max_eq_left (sub_nonneg.2 h.le)]
+  · rw [truncatedPower_of_le h, max_eq_right (sub_nonpos.2 h), zero_pow hk]
+
+/-- The truncated power `(y − x)₊ ^ k` is jointly continuous in the breakpoint `x` and the
+argument `y`, except in degree `0` on the diagonal `x = y`, where it jumps. -/
+theorem continuousAt_truncatedPower {x y : ℝ} {k : ℕ} (h : x ≠ y ∨ k ≠ 0) :
+    ContinuousAt (fun p : ℝ × ℝ => truncatedPower p.1 k p.2) (x, y) := by
+  rcases h with h | hk
+  · rcases h.lt_or_gt with h | h
+    · refine ContinuousAt.congr (f := fun p : ℝ × ℝ => (p.2 - p.1) ^ k) (by fun_prop) ?_
+      filter_upwards [(isOpen_lt continuous_fst continuous_snd).mem_nhds h] with p hp
+      exact (truncatedPower_of_lt hp k).symm
+    · refine ContinuousAt.congr (f := fun _ : ℝ × ℝ => (0 : ℝ)) continuousAt_const ?_
+      filter_upwards [(isOpen_lt continuous_snd continuous_fst).mem_nhds h] with p hp
+      exact (truncatedPower_of_le hp.le k).symm
+  · simp_rw [truncatedPower_eq_max_pow hk]
+    fun_prop
+
+/-- The iterated derivative of order `n` of the truncated power `(y − x)₊ ^ k` at `τ` is
+continuous in the breakpoint `x`, away from `τ`, and also at `x = τ` when `n < k`. -/
+theorem continuousAt_iteratedDeriv_truncatedPower {x τ : ℝ} {k n : ℕ} (h : τ ≠ x ∨ n < k) :
+    ContinuousAt (fun x' => iteratedDeriv n (truncatedPower x' k) τ) x := by
+  have hfun : (fun x' => iteratedDeriv n (truncatedPower x' k) τ) =
+      fun x' => (k.descFactorial n : ℝ) * truncatedPower x' (k - n) τ := by
+    funext x'
+    rw [iteratedDeriv_truncatedPower, truncatedPower_def, mul_ite, mul_zero]
+  have hc : ContinuousAt (fun x' => truncatedPower x' (k - n) τ) x :=
+    (continuousAt_truncatedPower (h.imp Ne.symm (by omega))).comp (f := fun x' => (x', τ))
+      (by fun_prop)
+  rw [hfun]
+  exact continuousAt_const.mul hc
+
+/-- Differentiating the truncated power `(y − x)₊ ^ (k + 1)` in `x` lowers its degree, away
+from `τ`. -/
+private theorem hasDerivAt_iteratedDeriv_truncatedPower_of_ne {x τ : ℝ} (hτ : τ ≠ x) (k n : ℕ) :
     HasDerivAt (fun x' => iteratedDeriv n (truncatedPower x' (k + 1)) τ)
       (-(k + 1) * iteratedDeriv n (truncatedPower x k) τ) x := by
   have hev : (fun x' => iteratedDeriv n (truncatedPower x' (k + 1)) τ) =ᶠ[𝓝 x]
@@ -153,5 +197,20 @@ theorem hasDerivAt_iteratedDeriv_truncatedPower {x τ : ℝ} (hτ : τ ≠ x) (k
       simp only [id]
       linear_combination ((τ - x) ^ (k - n)) * hc
   · simpa using hasDerivAt_const x (0 : ℝ)
+
+/-- Differentiating the truncated power `(y − x)₊ ^ (k + 1)` in `x` lowers its degree:
+`∂ₓ ∂ʸⁿ (y − x)₊ ^ (k + 1) = −(k + 1) ∂ʸⁿ (y − x)₊ ^ k` at `y = τ`, away from `x = τ`, and also
+at `x = τ` when `n < k`. -/
+theorem hasDerivAt_iteratedDeriv_truncatedPower {x τ : ℝ} {k n : ℕ} (h : τ ≠ x ∨ n < k) :
+    HasDerivAt (fun x' => iteratedDeriv n (truncatedPower x' (k + 1)) τ)
+      (-(k + 1) * iteratedDeriv n (truncatedPower x k) τ) x := by
+  rcases eq_or_ne τ x with rfl | hτ
+  · -- At the breakpoint, both sides are continuous and the formula holds at every other point.
+    have hn : n < k := h.resolve_left (not_not.2 rfl)
+    exact hasDerivAt_of_hasDerivAt_of_ne
+      (fun y hy => hasDerivAt_iteratedDeriv_truncatedPower_of_ne hy.symm k n)
+      (continuousAt_iteratedDeriv_truncatedPower (Or.inr (by omega)))
+      (continuousAt_const.mul (continuousAt_iteratedDeriv_truncatedPower (Or.inr hn)))
+  · exact hasDerivAt_iteratedDeriv_truncatedPower_of_ne hτ k n
 
 end TauCeti

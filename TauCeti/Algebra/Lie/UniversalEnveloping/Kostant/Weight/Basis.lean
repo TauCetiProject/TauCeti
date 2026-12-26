@@ -62,8 +62,8 @@ choice is confined to one weight space at a time.
   maps the span of the integral joint weight spaces into that of its target.
 * `TauCeti.UniversalEnvelopingAlgebra.eq_zero_of_isCartanWeightVector_of_sum_eq_zero`: vectors of
   pairwise distinct integral weights are independent.
-* `TauCeti.UniversalEnvelopingAlgebra.IsCartanWeightVector.eq_zero_of_forall_ne`: in a space spanned
-  by weight vectors, a weight vector of any other weight is zero.
+* `TauCeti.UniversalEnvelopingAlgebra.IsCartanWeightVector.eq_zero_of_forall_ne`: in the span of a
+  family of weight vectors, a weight vector of any other weight is zero.
 * `TauCeti.UniversalEnvelopingAlgebra.isNilpotent_of_isCartanWeightVector`: on a space spanned by
   finitely many weight vectors, a root vector with a nonzero root acts nilpotently.
 * `TauCeti.UniversalEnvelopingAlgebra.isInternal_weightSublattice`: a Kostant-stable subgroup lying
@@ -185,13 +185,12 @@ theorem eq_zero_of_isCartanWeightVector_of_sum_eq_zero {s : Finset (κ → ℤ)}
     (fun l hl => (mem_jointWeightSpace_iff h ρ).2 (hw l hl)) hsum l₀ hl₀
 
 variable {h ρ} in
-/-- **A weight vector of a weight missing from a spanning family of weight vectors is zero.** If
-`V` is spanned by weight vectors `b k` of weights `wt k`, then `V` is the sum of the joint weight
-spaces of the weights `wt k`, which meets the joint weight space of any other weight only in zero.
--/
+/-- **A weight vector in the span of weight vectors of other weights is zero.** The span of weight
+vectors `b k` of weights `wt k` lies in the sum of the joint weight spaces of the weights `wt k`,
+which meets the joint weight space of any other weight only in zero. -/
 theorem IsCartanWeightVector.eq_zero_of_forall_ne {η : Type*} {b : η → V} {wt : η → κ → ℤ}
-    (hb : ∀ k, IsCartanWeightVector h ρ (wt k) (b k))
-    (hspan : Submodule.span ℚ (Set.range b) = ⊤) {μ : κ → ℤ} {v : V}
+    (hb : ∀ k, IsCartanWeightVector h ρ (wt k) (b k)) {μ : κ → ℤ} {v : V}
+    (hspan : v ∈ Submodule.span ℚ (Set.range b))
     (hv : IsCartanWeightVector h ρ μ v) (hμ : ∀ k, wt k ≠ μ) : v = 0 := by
   have hle : Submodule.span ℚ (Set.range b) ≤
       ⨆ (ν : κ → ℤ) (_ : ν ≠ μ), jointWeightSpace h ρ ν := by
@@ -199,9 +198,8 @@ theorem IsCartanWeightVector.eq_zero_of_forall_ne {η : Type*} {b : η → V} {w
     rintro _ ⟨k, rfl⟩
     exact Submodule.mem_iSup_of_mem (wt k) <| Submodule.mem_iSup_of_mem (hμ k) <|
       (mem_jointWeightSpace_iff h ρ).2 (hb k)
-  rw [hspan] at hle
   exact (Submodule.disjoint_def.1 (iSupIndep_jointWeightSpace h ρ μ)) v
-    ((mem_jointWeightSpace_iff h ρ).2 hv) (hle Submodule.mem_top)
+    ((mem_jointWeightSpace_iff h ρ).2 hv) (hle hspan)
 
 /-! ## Nilpotence of root vectors -/
 
@@ -225,7 +223,7 @@ theorem isNilpotent_of_isCartanWeightVector {η : Type*} [Finite η] {b : η →
   refine ⟨N + 1, LinearMap.ext_on_range hspan fun k => ?_⟩
   rw [LinearMap.zero_apply]
   refine (IsCartanWeightVector.pow_rootVector (fun _ : Unit => x) (i := ()) hα (hb k)
-    (N + 1)).eq_zero_of_forall_ne hb hspan fun k' hk' => ?_
+    (N + 1)).eq_zero_of_forall_ne hb (hspan ▸ Submodule.mem_top) fun k' hk' => ?_
   have : N + 1 ≤ N := hN ⟨k, k', hk'⟩
   omega
 
