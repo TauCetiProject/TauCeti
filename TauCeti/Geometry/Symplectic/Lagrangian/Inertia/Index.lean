@@ -25,7 +25,8 @@ test function `φ` is shifted by `½(τ(λ₀, T_pΛ, T_pΛ_φ) + n - dim(λ₀ 
 tangent space of the cotangent fibre and `Λ_φ` the graph of `dφ`.
 
 The cyclic order of the three terms of `q` is part of the definition: with `σ(x₁, x₃)` in place of
-`σ(x₃, x₁)` the index changes. The computed value
+`σ(x₃, x₁)` the index is negated by
+`TauCeti.SymplecticForm.signature_eq_neg_inertiaIndex_of_reverse_last`. The computed value
 `TauCeti.SymplecticForm.inertiaIndex_span_singleton_add_eq_neg_one` pins the sign.
 
 ## Main definitions
@@ -413,6 +414,61 @@ theorem inertiaIndex_modEq [FiniteDimensional ℝ V] {n : ℕ} (hn : finrank ℝ
   omega
 
 end Parity
+
+/-! ### Changing the coefficients of the cyclic pairings -/
+
+/-- Weighting the three cyclic pairings multiplies the inertia index by the sign of
+the product of the weights. If one pairing is omitted, negating the variable shared
+by the remaining two negates the whole form. Otherwise scaling each variable by the
+weight of the opposite pairing makes all three coefficients equal. -/
+theorem signature_eq_sign_mul_inertiaIndex {a b c : ℝ} {Q : QuadraticForm ℝ (L₁ × L₂ × L₃)}
+    (hQ : ∀ x, Q x = a * σ x.1 x.2.1 + b * σ x.2.1 x.2.2 + c * σ x.2.2 x.1) :
+    (sigPos Q : ℤ) - sigNeg Q =
+      (SignType.sign (a * b * c) : ℤ) * σ.inertiaIndex L₁ L₂ L₃ := by
+  by_cases h : a * b * c = 0
+  · simp only [h, sign_zero, SignType.coe_zero, zero_mul]
+    suffices sigNeg Q = sigPos Q by rw [this, sub_self]
+    simp only [mul_eq_zero] at h
+    rcases h with (rfl | rfl) | rfl
+    · apply QuadraticForm.sigNeg_eq_sigPos_of_comp_eq_neg Q
+        ((LinearEquiv.refl ℝ L₁).prodCongr
+          ((LinearEquiv.refl ℝ L₂).prodCongr (LinearEquiv.neg ℝ)))
+      intro x
+      simp [hQ]
+      ring
+    · apply QuadraticForm.sigNeg_eq_sigPos_of_comp_eq_neg Q
+        ((LinearEquiv.neg ℝ).prodCongr (LinearEquiv.refl ℝ (L₂ × L₃)))
+      intro x
+      simp [hQ]
+      ring
+    · apply QuadraticForm.sigNeg_eq_sigPos_of_comp_eq_neg Q
+        ((LinearEquiv.refl ℝ L₁).prodCongr
+          ((LinearEquiv.neg ℝ).prodCongr (LinearEquiv.refl ℝ L₃)))
+      intro x
+      simp [hQ]
+      ring
+  obtain ⟨⟨ha, hb⟩, hc⟩ := (mul_ne_zero_iff.mp h).imp_left mul_ne_zero_iff.mp
+  let e := (LinearEquiv.smulOfNeZero ℝ L₁ b hb).prodCongr
+    ((LinearEquiv.smulOfNeZero ℝ L₂ c hc).prodCongr (LinearEquiv.smulOfNeZero ℝ L₃ a ha))
+  have he : ((a * b * c) • σ.inertiaForm L₁ L₂ L₃).Equivalent Q := by
+    refine ⟨⟨e, fun x ↦ ?_⟩⟩
+    simp [e, hQ, map_smul, LinearMap.smul_apply]
+    ring
+  rw [← he.sigPos_eq, ← he.sigNeg_eq, inertiaIndex_def]
+  rcases lt_or_gt_of_ne h with hn | hp
+  · rw [QuadraticForm.sigPos_smul_of_neg _ hn, QuadraticForm.sigNeg_smul_of_neg _ hn]
+    simp [sign_neg hn]
+  · rw [QuadraticForm.sigPos_smul_of_pos _ hp, QuadraticForm.sigNeg_smul_of_pos _ hp]
+    simp [sign_pos hp]
+
+/-- Writing the last pairing in increasing order instead of cyclic order reverses
+the signature. In particular this exchanges the signs for the two quadratic test graphs. -/
+theorem signature_eq_neg_inertiaIndex_of_reverse_last {Q : QuadraticForm ℝ (L₁ × L₂ × L₃)}
+    (hQ : ∀ x, Q x = σ x.1 x.2.1 + σ x.2.1 x.2.2 + σ x.1 x.2.2) :
+    (sigPos Q : ℤ) - sigNeg Q = -σ.inertiaIndex L₁ L₂ L₃ := by
+  have h := signature_eq_sign_mul_inertiaIndex (σ := σ) (Q := Q)
+    (a := 1) (b := 1) (c := -1) (fun x ↦ by simp [hQ, σ.neg_eq])
+  simpa using h
 
 /-! ### A computed value -/
 
