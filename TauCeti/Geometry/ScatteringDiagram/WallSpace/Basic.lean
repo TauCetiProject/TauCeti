@@ -186,10 +186,14 @@ theorem lie_eq_zero_of_same_normal {n n' : Γ} {m : Λ →+ ℤ} {x y : L}
   exact H.lie_eq_zero_of_normal_total_eq_zero hx hy htotal htotal
 
 /-- Rationally proportional integral normals give commuting wall elements.
-Proportionality is expressed by a common nonzero integral rescaling. -/
+Proportionality is expressed by an integral rescaling `c • m = d • m'` with `c` nonzero. For `d = 0`
+the normal `m` is zero, and so is its wall space. -/
 theorem lie_eq_zero_of_proportional {n n' : Γ} {m m' : Λ →+ ℤ} {x y : L}
     (hx : x ∈ H.wall n m) (hy : y ∈ H.wall n' m')
-    {c d : ℤ} (hc : c ≠ 0) (hd : d ≠ 0) (h : c • m = d • m') : ⁅x, y⁆ = 0 := by
+    {c d : ℤ} (hc : c ≠ 0) (h : c • m = d • m') : ⁅x, y⁆ = 0 := by
+  obtain rfl | hd := eq_or_ne d 0
+  · rw [← H.rescale n m c hc, h, zero_smul, H.zero_normal, Submodule.mem_bot] at hx
+    rw [hx, zero_lie]
   apply H.lie_eq_zero_of_same_normal (n := n) (n' := n') (m := c • m)
   · simpa only [H.rescale n m c hc] using hx
   · simpa only [h, H.rescale n' m' d hd] using hy

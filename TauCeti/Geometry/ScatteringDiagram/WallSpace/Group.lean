@@ -118,13 +118,14 @@ theorem commute_of_mem_wallGroup {w v : SupportedRay d} {m m' : Λ →+ ℤ}
   exact (BCHGroup.commute_of_lie_log_eq_zero (L := d.truncatedLie ℒ k) hlog).eq
 
 /-- Wall groups with rationally proportional normals commute elementwise, even when their
-supported rays differ. Proportionality is a common nonzero integral rescaling. -/
+supported rays differ. Proportionality is an integral rescaling `c • m = e • m'` with `c`
+nonzero. -/
 theorem commute_of_mem_wallGroup_of_proportional {w v : SupportedRay d} {m m' : Λ →+ ℤ}
-    {c e : ℤ} (hc : c ≠ 0) (he : e ≠ 0) (hm : c • m = e • m')
+    {c e : ℤ} (hc : c ≠ 0) (hm : c • m = e • m')
     {θ θ' : d.completedBCHGroup ℒ} (hθ : θ ∈ H.wallGroup d w m)
     (hθ' : θ' ∈ H.wallGroup d v m') : Commute θ θ' :=
   commute_of_mem_wallGroup
-    (fun _ hx _ hy => H.lie_eq_zero_of_mem_raySubmodule_of_proportional hx hy hc he hm) hθ hθ'
+    (fun _ hx _ hy => H.lie_eq_zero_of_mem_raySubmodule_of_proportional hx hy hc hm) hθ hθ'
 
 /-- Elements of the wall groups of `(w, m)` and `(v, m')` commute if `m` annihilates the geometric
 direction of the generator of `v` and `m'` annihilates that of `w`. The normals need not be
@@ -139,7 +140,7 @@ theorem commute_of_mem_wallGroup_of_apply_eq_zero {w v : SupportedRay d} {m m' :
 /-- Every wall group is abelian. -/
 instance wallGroup_isMulCommutative (w : SupportedRay d) (m : Λ →+ ℤ) :
     IsMulCommutative (H.wallGroup d w m) :=
-  ⟨⟨fun a b => Subtype.ext (commute_of_mem_wallGroup_of_proportional one_ne_zero one_ne_zero rfl
+  ⟨⟨fun a b => Subtype.ext (commute_of_mem_wallGroup_of_proportional one_ne_zero rfl
     a.property b.property).eq⟩⟩
 
 /-- The wall group is monotone in the ray wall sum. -/
