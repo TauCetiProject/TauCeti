@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.Over.Basic
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
 public import TauCeti.AlgebraicTopology.CyclicCategory.Factorization
+public import TauCeti.CategoryTheory.Comma.Over.Components
 
 /-!
 # The simplex category as a slice of the cyclic category
@@ -18,11 +19,16 @@ Conversely, a map to `mk 0` can be put in standard form by a rotation of its sou
 
 This is Corollary B.2 of T. Nikolaus and P. Scholze, *On topological cyclic homology*,
 Acta Math. 221 (2018), 203–409. Their cyclic ordinal of cardinality one is `mk 0`.
+
+The equivalence also computes the left Kan extension of the point along the opposite
+inclusion. The result is the cyclic set represented by `mk 0`. In the pointwise homotopy
+calculation the classifying space of the comma category is naturally homotopy equivalent
+to the classifying space of the discrete category of cyclic arrows to `mk 0`.
 -/
 
 public section
 
-open CategoryTheory Simplicial
+open CategoryTheory Simplicial TauCeti.CategoryTheory
 
 namespace TauCeti.CyclicCategory
 
@@ -90,5 +96,46 @@ instance isEquivalence_fromSimplexOver : fromSimplexOver.IsEquivalence where
     simp only [e, asIso_hom, fromSimplexOver_obj_hom]
     -- Every object of the cyclic category is definitionally `mk` of its length.
     exact h
+
+/-- The constant point on the simplex category extends along the opposite of the
+simplicial inclusion to the cyclic set represented by the one-element cyclic ordinal.
+At each simplex the unit picks the simplicial map to that ordinal. -/
+instance isLeftKanExtension_yoneda_mk_zero :
+    (yoneda.obj (mk 0)).IsLeftKanExtension
+      (show (Functor.const SimplexCategoryᵒᵖ).obj (PUnit.{1}) ⟶
+        fromSimplex.op ⋙ yoneda.obj (mk 0) from Over.yonedaUnit fromSimplexOver) :=
+  (Over.isPointwiseLeftKanExtensionYonedaUnit fromSimplexOver).isLeftKanExtension
+
+/-- The pointwise homotopy left Kan extension of the point, in the classifying-space
+model. At `X` the indexing category has the homotopy type of the discrete category of
+cyclic arrows `X ⟶ mk 0`. The forward functor composes each arrow to a simplex with its
+simplicial map to `mk 0`, naturally in `X` by `Over.map_comp_commaProjection`. -/
+noncomputable def commaClassifyingSpaceHomotopyEquiv (X : CyclicCategory) :
+    ContinuousMap.HomotopyEquiv
+      (classifyingSpace (CostructuredArrow fromSimplex.op (Opposite.op X)))
+      (classifyingSpace (Discrete (X ⟶ mk 0))) :=
+  Adjunction.classifyingSpaceHomotopyEquiv
+    (Adjunction.ofIsLeftAdjoint (Over.commaProjection fromSimplexOver X))
+
+/-- The homotopy equivalence is induced by the component projection. -/
+@[simp]
+lemma commaClassifyingSpaceHomotopyEquiv_apply (X : CyclicCategory)
+    (x : classifyingSpace (CostructuredArrow fromSimplex.op (Opposite.op X))) :
+    commaClassifyingSpaceHomotopyEquiv X x =
+      (Over.commaProjection fromSimplexOver X).classifyingSpaceMap x :=
+  Adjunction.classifyingSpaceHomotopyEquiv_apply _ _
+
+/-- The component comparison commutes with precomposition by every cyclic arrow. -/
+lemma commaClassifyingSpaceHomotopyEquiv_naturality {X Y : CyclicCategory} (g : Y ⟶ X)
+    (x : classifyingSpace (CostructuredArrow fromSimplex.op (Opposite.op X))) :
+    commaClassifyingSpaceHomotopyEquiv Y
+      ((CostructuredArrow.map (S := fromSimplex.op) g.op).classifyingSpaceMap x) =
+    (Discrete.functor (fun f : X ⟶ mk 0 ↦ Discrete.mk (g ≫ f))).classifyingSpaceMap
+      (commaClassifyingSpaceHomotopyEquiv X x) := by
+  have h := congrArg Functor.classifyingSpaceMap
+    (Over.map_comp_commaProjection fromSimplexOver X g)
+  rw [Functor.classifyingSpaceMap_comp, Functor.classifyingSpaceMap_comp] at h
+  rw [commaClassifyingSpaceHomotopyEquiv_apply, commaClassifyingSpaceHomotopyEquiv_apply]
+  exact ConcreteCategory.congr_hom h x
 
 end TauCeti.CyclicCategory
