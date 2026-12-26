@@ -198,18 +198,12 @@ theorem surjective_mfderiv_smul_coe_crossSection
   have := h.isManifold_crossSection hreg hn
   have hS := hD.forall_eq_zero_of_forall_apply_lie_eq_zero
     (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hp
-  -- `T_y M = 𝔪 · y ⊕ (𝔪 · y)^σ`, and `(𝔪 · y)^σ` is the tangent space of `Y`.
-  have hcompl := hσn.isCompl_map_eval (h.momentCocycle_eq_zero (y : M))
-    (hS y y.property.1 y.property.2)
+  -- `T_y M = 𝔪 · y ⊕ T_y Y`.
+  have hcompl := h.isCompl_map_eval_range_mfderiv_coe_crossSection hreg hn hσn y
+    (h.momentCocycle_eq_zero (y : M)) (hS y y.property.1 y.property.2)
   intro (w : TangentSpace I' (y : M))
-  have hw : w ∈ (⨆ i, F i).map ((InfinitesimalAction.fundamental I G I' M).eval y) ⊔
-      (hσn.symplecticFormAt y).orthogonal
-        ((⨆ i, F i).map ((InfinitesimalAction.fundamental I G I' M).eval y)) := by
-    rw [hcompl.sup_eq_top]
-    exact Submodule.mem_top
-  obtain ⟨_, ⟨Z, -, rfl⟩, v, hv, rfl⟩ := Submodule.mem_sup.1 hw
-  rw [← h.range_mfderiv_coe_crossSection_eq_orthogonal hreg hn hσn y] at hv
-  obtain ⟨v, rfl⟩ := hv
+  obtain ⟨_, ⟨Z, -, rfl⟩, _, ⟨v, rfl⟩, rfl⟩ :=
+    Submodule.mem_sup.1 (Submodule.eq_top_iff'.mp hcompl.sup_eq_top w)
   exact ⟨(Z, v), by
     rw [mfderiv_smul_slice_apply ((h.contMDiff_coe_crossSection hreg hn).mdifferentiableAt
       (by simp)), InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,

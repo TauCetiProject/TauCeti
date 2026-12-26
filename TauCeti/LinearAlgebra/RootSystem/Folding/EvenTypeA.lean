@@ -8,8 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.KostantPartition.TypeA
 import TauCeti.Data.Fin.Rev
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.NonSimplyLaced
-import TauCeti.Logic.Equiv.Fin.Basic
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.NumberOfRoots
+import TauCeti.LinearAlgebra.RootSystem.Folding.Reversal
 
 /-!
 # Folding the even type-A chain by reversal
@@ -27,9 +27,9 @@ both a fixed lift and a lift meeting the central letter, so counting orbits woul
 the roots.
 
 The Cartan and counting theorems apply to any realization, in particular the general fold
-`RootPairing.orbitSumRealization` over a linearly ordered field. The count uses the pinned
-type-B datum via `RootPairing.Base.indexEquivOfCartanMatrixEq`. The vector description only
-needs a finite reduced crystallographic pairing over a characteristic-zero domain.
+`RootPairing.orbitSumRealization` over a linearly ordered field. The count is that of any pairing
+of type `Bₙ`, `RootPairing.natCard_eq_of_hasCartanType_B`. The vector description only needs a
+finite reduced crystallographic pairing over a characteristic-zero domain.
 
 We use the distinct sums of J. R. Stembridge, *Folding by Automorphisms* (2008), p. 1.
 His orthogonality condition (1) excludes this reversal. The calculation here uses the coroot
@@ -67,37 +67,13 @@ variable (F : P.OrbitSumRealization b σ)
 /-- The simple roots of the fold under chain reversal, numbered by the first half of
 the original chain. Each node represents the pair consisting of it and its mirror. -/
 noncomputable def evenTypeASupportEquiv : Fin n ≃ F.base.support :=
-  Equiv.ofBijective (fun i : Fin n ↦
-    ⟨_, F.orbitSum_mem_support_base (e (i.castLE (by omega))).property⟩) (by
-    constructor
-    · intro i j hij
-      classical
-      have h := (b.orbitSum_eq_orbitSum_iff_of_mem_support
-        (Base.indexEquiv_mem_support_of_rev hrev)
-        (e (i.castLE (by omega))).property (e (j.castLE (by omega))).property).mp
-        (congrArg Subtype.val (congrArg Subtype.val hij))
-      rw [orbitIndices_eq_pair (by rw [hrev, hrev, Fin.rev_rev]), hrev] at h
-      simp only [Finset.mem_insert, Finset.mem_singleton, Subtype.coe_inj,
-        e.injective.eq_iff, Fin.ext_iff, Fin.val_rev, Fin.val_castLE] at h
-      omega
-    · intro u
-      obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp u.property
-      obtain ⟨k, hk⟩ := e.surjective ⟨j, hj⟩
-      have hku : P.orbitSum σ (e k) = (u.val : M) := by rw [hk]; exact hju
-      have hleft (i : Fin n) :
-          finSumFinRevEquiv n n (2 * n) (two_mul n).symm (.inl i) = i.castLE (by omega) :=
-        Fin.ext (finSumFinRevEquiv_inl_val _ _ _ _ i)
-      obtain ⟨i | i, rfl⟩ := (finSumFinRevEquiv n n (2 * n) (two_mul n).symm).surjective k
-      · rw [hleft] at hku
-        exact ⟨i, Subtype.ext (Subtype.ext hku)⟩
-      · rw [← Sum.swap_inl (x := i), finSumFinRevEquiv_swap, hleft, ← hrev,
-          orbitSum_indexEquiv] at hku
-        exact ⟨i, Subtype.ext (Subtype.ext hku)⟩)
+  F.revSupportEquiv hrev n (by omega) (by omega)
 
 @[simp]
 theorem coe_evenTypeASupportEquiv (i : Fin n) :
     (F.evenTypeASupportEquiv hrev i : P.foldedIndices σ) =
-      ⟨P.orbitSum σ (e (i.castLE (by omega))), P.orbitSum_mem_foldedIndices σ _⟩ := (rfl)
+      ⟨P.orbitSum σ (e (i.castLE (by omega))), P.orbitSum_mem_foldedIndices σ _⟩ :=
+  F.coe_revSupportEquiv hrev _ _ _ i
 
 variable [P.IsCrystallographic]
   (he : ∀ i j, b.cartanMatrix (e i) (e j) = CartanMatrix.A (2 * n) i j)
@@ -130,13 +106,13 @@ theorem coroot'_evenTypeASupportEquiv (i : Fin n) (x : LinearMap.fixedSubmodule 
   split
   next h =>
     apply F.coroot'_orbitSum_of_coroot'_orbitSum_self_eq_one
-      (Base.indexEquiv_mem_support_of_rev hrev)
+      (Base.indexEquiv_mem_support_of_apply_eq hrev)
     simpa [h] using hi
   next h =>
     rw [one_mul]
     apply F.coroot'_orbitSum_of_pairwise
     apply P.pairwise_isOrthogonal_orbitIndices_of_coroot'_orbitSum_self_eq_two
-      (Base.indexEquiv_mem_support_of_rev hrev)
+      (Base.indexEquiv_mem_support_of_apply_eq hrev)
     simpa [h] using hi
 
 include he in
@@ -158,23 +134,17 @@ theorem cartanMatrix_evenTypeASupportEquiv (i j : Fin n) :
 include he hrev in
 /-- Reversal of the chain of type `A₂ₙ` folds to type `Bₙ` in the distinct-sum normalization. -/
 theorem hasCartanType_B_of_evenTypeA :
-    HasCartanType F.pairing F.base (.B n) := by
-  let f := F.evenTypeASupportEquiv hrev
-  refine (hasCartanType_iff _ _).mpr ⟨f.symm, fun i j ↦ ?_⟩
-  have h := F.cartanMatrix_evenTypeASupportEquiv hrev he (f.symm i) (f.symm j)
-  rw [f.apply_symm_apply, f.apply_symm_apply] at h
-  rw [DynkinType.cartanMatrix_B]
-  exact h
+    HasCartanType F.pairing F.base (.B n) :=
+  hasCartanType_of_cartanMatrix_eq (F.evenTypeASupportEquiv hrev) fun i j ↦ by
+    rw [DynkinType.cartanMatrix_B]
+    exact F.cartanMatrix_evenTypeASupportEquiv hrev he i j
 
 include F he hrev in
 /-- There are `2n²` distinct orbit sums. The comparison with the pinned datum also works
 in rank one, where `CartanMatrix.B_one` identifies the matrix with that of type `A₁`. -/
 theorem natCard_foldedIndices_of_evenTypeA :
-    Nat.card (P.foldedIndices σ) = 2 * n ^ 2 := by
-  obtain ⟨f, hf⟩ := (F.hasCartanType_B_of_evenTypeA hrev he).exists_supportEquiv_cartanMatrix_eq
-    (DynkinType.hasCartanType_typeBSimplyConnectedRootDatum n)
-  rw [Nat.card_congr (F.base.indexEquivOfCartanMatrixEq
-    (DynkinType.typeBSimplyConnectedBase n) f hf), Nat.card_fin]
+    Nat.card (P.foldedIndices σ) = 2 * n ^ 2 :=
+  F.pairing.natCard_eq_of_hasCartanType_B F.base (F.hasCartanType_B_of_evenTypeA hrev he)
 
 end OrbitSumRealization
 

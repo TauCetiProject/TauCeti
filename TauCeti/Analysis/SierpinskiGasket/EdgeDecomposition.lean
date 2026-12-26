@@ -115,14 +115,7 @@ theorem card_edges (m : ℕ) : (edges m).card = 3 ^ (m + 1) := by
   classical
   induction m with
   | zero =>
-    have he : edges 0 = Finset.univ.image (fun i : Fin 3 ↦ s(corner i, corner (i + 1))) := by
-      ext e
-      simp
-    have hinj : Function.Injective (fun i : Fin 3 ↦ s(corner i, corner (i + 1))) := by
-      intro i j h
-      have hcoord := congrArg (Sym2.map (fun x : Plane ↦ x 0)) h
-      fin_cases i <;> fin_cases j <;> norm_num [Sym2.eq_iff, corner_apply_zero] at hcoord <;> rfl
-    rw [he, Finset.card_image_of_injective _ hinj]
+    rw [Finset.card_eq_sum_ones, sum_edges_zero]
     simp
   | succ m ih =>
     have h := sum_edges_succ m (fun _ ↦ (1 : ℕ))

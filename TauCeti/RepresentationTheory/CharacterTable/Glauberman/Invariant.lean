@@ -8,6 +8,8 @@ module
 public import TauCeti.GroupTheory.SemidirectProduct
 public import TauCeti.RepresentationTheory.CharacterTable.Automorphism
 public import TauCeti.RepresentationTheory.Induction.Inertia
+import TauCeti.GroupTheory.GroupAction.FixedPoints
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Normalizer
 import TauCeti.GroupTheory.CoprimeAction.FixedPoints
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 
@@ -36,6 +38,8 @@ an invariant character from `Γ` to `Γ ⋊ S`:
 * `TauCeti.invariantIrreducibleCharacters`: the invariant irreducible characters `Irr_S(Γ)`.
 * `TauCeti.coe_mem_invariantIrreducibleCharacters_iff`: `Irr_S(Γ)` is the fixed set of the action
   of `S` on the irreducible characters through `MulAut Γ`.
+* `TauCeti.invariantIrreducibleCharacters_subset_invariantIrreducibleCharacters_subgroup`:
+  `Irr_S(Γ) ⊆ Irr_T(Γ)` for a subgroup `T` of `S`.
 * `TauCeti.invariantIrreducibleCharacters_range_toMulAut`: `Irr_S(Γ)` only depends on the image of
   `S` in `MulAut Γ`, so the kernel of the action can be divided out. The same holds for `C_Γ(S)`
   (`FixedPoints.subgroup_range_toMulAut` in `TauCeti.GroupTheory.GroupAction.FixedPoints`).
@@ -97,6 +101,12 @@ theorem mem_invariantIrreducibleCharacters_iff {χ : Γ → k} :
 theorem invariantIrreducibleCharacters_subset_irreducibleCharacters :
     invariantIrreducibleCharacters k S Γ ⊆ irreducibleCharacters k Γ :=
   fun _ hχ ↦ hχ.1
+
+/-- An irreducible character invariant under `S` is invariant under every subgroup of `S`. -/
+theorem invariantIrreducibleCharacters_subset_invariantIrreducibleCharacters_subgroup
+    (T : Subgroup S) :
+    invariantIrreducibleCharacters k S Γ ⊆ invariantIrreducibleCharacters k T Γ :=
+  fun _ hχ ↦ ⟨hχ.1, fun t g ↦ by rw [Subgroup.smul_def, hχ.2]⟩
 
 /-- **The invariant irreducible characters are the fixed points** of the action of `S` on the
 irreducible characters through `MulDistribMulAction.toMulAut S Γ`, under which `s` sends `χ` to
@@ -168,6 +178,38 @@ theorem natCard_invariantIrreducibleCharacters_eq_natCard_irreducibleCharacters_
   exact Nat.card_congr
     ((Equiv.subtypeEquivRight fun _ => mem_invariantIrreducibleCharacters_iff).trans
       (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm)
+
+section FixedSubgroupTransport
+
+open _root_.Subgroup
+
+/-- Twisting a function by an element normalizing `U` preserves irreducibility on `C_Γ(U)`. -/
+theorem comp_smul_mem_irreducibleCharacters {U : Subgroup S} {b : S}
+    (hb : b ∈ normalizer U) {μ : Γ → k} (hμ : (fun x : FixedPoints.subgroup U Γ ↦ μ x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup U Γ)) :
+    (fun x : FixedPoints.subgroup U Γ ↦ μ (b • (x : Γ))) ∈
+      irreducibleCharacters k (FixedPoints.subgroup U Γ) := by
+  convert (smulFixedPointsEquiv hb).comp_mem_irreducibleCharacters_iff.2 hμ using 1
+  funext x
+  simp
+
+/-- Twisting a function along a surjection `e : S' →* S` and an isomorphism
+`f : Γ' ≃* Γ` with `f (s • g) = e s • f g` carries irreducibility on `C_Γ(T)` to
+irreducibility on `C_Γ'(e⁻¹(T))`. -/
+theorem comp_mulEquiv_mem_irreducibleCharacters {S' Γ' : Type*}
+    [Group S'] [Group Γ'] [MulDistribMulAction S' Γ'] {T : Subgroup S}
+    {e : S' →* S} (he : Function.Surjective e) {f : Γ' ≃* Γ}
+    (hf : ∀ (s : S') (g : Γ'), f (s • g) = e s • f g) {μ : Γ → k}
+    (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup T Γ)) :
+    (fun x : FixedPoints.subgroup (T.comap e) Γ' ↦ μ (f x)) ∈
+      irreducibleCharacters k (FixedPoints.subgroup (T.comap e) Γ') := by
+  convert (Subgroup.congrOfMapEq f (FixedPoints.map_subgroup_comap (e := e)
+    he hf T)).comp_mem_irreducibleCharacters_iff.2 hμ using 1
+  funext x
+  simp only [Function.comp_apply, Subgroup.coe_congrOfMapEq_apply]
+
+end FixedSubgroupTransport
 
 section Twist
 

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Words.CyclicFactor
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # de Bruijn sequences
@@ -26,6 +28,16 @@ length `n` occurs exactly once as a cyclic factor.
   `n`, each once.
 * `TauCeti.isDeBruijn_of_forall_exists`: it suffices that every word of length `n` occurs at
   least once as a cyclic factor, since there are as many cyclic factors as words.
+* `TauCeti.isDeBruijn_comp_add_right_iff`: the rotations of a de Bruijn sequence are de Bruijn
+  sequences.
+* `TauCeti.card_isDeBruijn_eq_pow_mul`: the de Bruijn sequences of order `n` on `k` letters are `kⁿ`
+  times as many as those with a prescribed cyclic factor of length `n` at a prescribed position.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press, 1999, §5.6,
+  pp. 63–65, for the comparison on two letters of all de Bruijn sequences with those beginning
+  with `n` zeros.
 -/
 
 public section
@@ -69,5 +81,48 @@ theorem isDeBruijn_of_forall_exists {k n : ℕ} {s : Fin (k ^ n) → Fin k}
   intro u
   obtain ⟨i, hi, huniq⟩ := hF.existsUnique u
   exact ⟨i, congrFun hi, fun i' hi' ↦ huniq i' (funext hi')⟩
+
+/-- A word is a de Bruijn sequence exactly when any of its rotations is one. -/
+@[simp]
+theorem isDeBruijn_comp_add_right_iff {k n : ℕ} (s : Fin (k ^ n) → Fin k) (a : Fin (k ^ n)) :
+    IsDeBruijn k n (fun i ↦ s (i + a)) ↔ IsDeBruijn k n s := by
+  have : NeZero (k ^ n) := ⟨a.pos.ne'⟩
+  have h : cyclicFactor (fun i ↦ s (i + a)) n = cyclicFactor s n ∘ Equiv.addRight a :=
+    funext fun i ↦ cyclicFactor_comp_add_right s n a i
+  rw [isDeBruijn_iff_bijective_cyclicFactor, isDeBruijn_iff_bijective_cyclicFactor, h,
+    (Equiv.addRight a).bijective_comp]
+
+/-- Rotation by `j - i` matches the de Bruijn sequences that read `u` at position `j` with those
+that read `u` at position `i`. -/
+private theorem card_isDeBruijn_cyclicFactor_eq_congr {k n : ℕ} (i j : Fin (k ^ n))
+    (u : Fin n → Fin k) :
+    Nat.card {s : Fin (k ^ n) → Fin k // IsDeBruijn k n s ∧ cyclicFactor s n j = u} =
+      Nat.card {s : Fin (k ^ n) → Fin k // IsDeBruijn k n s ∧ cyclicFactor s n i = u} := by
+  have : NeZero (k ^ n) := ⟨i.pos.ne'⟩
+  refine Nat.card_congr
+    (((Equiv.addRight (j - i)).symm.arrowCongr (Equiv.refl _)).subtypeEquiv fun s ↦ ?_)
+  have h : (Equiv.addRight (j - i)).symm.arrowCongr (Equiv.refl _) s = fun l ↦ s (l + (j - i)) := by
+    ext
+    simp
+  rw [h, isDeBruijn_comp_add_right_iff, cyclicFactor_comp_add_right, add_sub_cancel]
+
+/-- For every position `i` and every word `u` of length `n`, the de Bruijn sequences of order `n`
+on `k` letters are `kⁿ` times as many as those whose cyclic factor of length `n` at `i` is `u`:
+the word `u` occurs at exactly one of the `kⁿ` positions, and by rotation each position is
+equally frequent. -/
+theorem card_isDeBruijn_eq_pow_mul {k n : ℕ} (u : Fin n → Fin k) (i : Fin (k ^ n)) :
+    Nat.card {s : Fin (k ^ n) → Fin k // IsDeBruijn k n s} =
+      k ^ n * Nat.card {s : Fin (k ^ n) → Fin k // IsDeBruijn k n s ∧ cyclicFactor s n i = u} := by
+  have hu (s : {s : Fin (k ^ n) → Fin k // IsDeBruijn k n s}) :
+      ∃! j, cyclicFactor s.val n j = u :=
+    (isDeBruijn_iff_bijective_cyclicFactor.mp s.property).existsUnique u
+  choose p hp hp' using hu
+  have e (j : Fin (k ^ n)) : {s // p s = j} ≃
+      {s : Fin (k ^ n) → Fin k // IsDeBruijn k n s ∧ cyclicFactor s n j = u} :=
+    (Equiv.subtypeEquivRight fun s ↦ ⟨fun h ↦ h ▸ hp s, fun h ↦ (hp' s j h).symm⟩).trans
+      (Equiv.subtypeSubtypeEquivSubtypeInter _ fun s ↦ cyclicFactor s n j = u)
+  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv p), Nat.card_sigma_of_forall_card_eq fun j ↦
+    (Nat.card_congr (e j)).trans (card_isDeBruijn_cyclicFactor_eq_congr i j u),
+    Nat.card_fin, mul_comm]
 
 end TauCeti

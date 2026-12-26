@@ -17,7 +17,7 @@ import TauCeti.Topology.Algebra.GroupAction.Covering
 The constructor `OrbitLift.ofSection` uses a measurable section of the orbit map.
 Sigma compactness of the group gives measurability of the orbit.
 
-For a countable discrete stabilizer and a measure finite on compact sets,
+For a countable discrete stabilizer and a finite measure on the orbit,
 the lifted measure is locally finite. This permits the use of continuous
 test functions in the proof of invariance under the full group.
 -/
@@ -74,9 +74,8 @@ theorem OrbitLift.ofSection_repr_of_mem {x : X} (hx : x ∈ orbit G y) :
 
 end
 
-/-- A lift through a countable discrete stabilizer is locally finite if the base measure
-is finite on compact sets. -/
-theorem OrbitLift.isLocallyFiniteMeasure_measure [IsFiniteMeasureOnCompacts μ] :
+/-- The lift of a finite measure through a countable discrete stabilizer is locally finite. -/
+theorem OrbitLift.isLocallyFiniteMeasure_measure [IsFiniteMeasure μ] :
     IsLocallyFiniteMeasure a.measure := by
   constructor
   intro g
@@ -87,6 +86,6 @@ theorem OrbitLift.isLocallyFiniteMeasure_measure [IsFiniteMeasureOnCompacts μ] 
   refine ⟨K, mem_interior_iff_mem_nhds.mp hg, ?_⟩
   rw [a.measure_eq_of_injOn hK.isClosed.measurableSet hm (hi.mono hk)
     (fun _ _ ↦ Iff.rfl)]
-  exact (hK.image hc).measure_lt_top
+  exact measure_lt_top _ _
 
 end MulAction

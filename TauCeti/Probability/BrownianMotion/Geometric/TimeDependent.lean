@@ -24,7 +24,9 @@ solution of the linear stochastic differential equation `dS_t = μ_t S_t dt + σ
 Here `∫₀ᵗ σ dB` is the deterministic Wiener integral, a Gaussian `L²` class; the process uses
 its chosen representative at each time. That `S` solves the differential equation requires
 Itô calculus and is not proved here. For constant coefficients `S` agrees almost surely with
-`TauCeti.Probability.geometricBrownianMotion` at every time.
+`TauCeti.Probability.geometricBrownianMotion` at every time, and that process is a strong solution
+if `B` is progressive with almost surely continuous paths
+(`TauCeti.Probability.IsFilteredPreBrownianReal.isStrongSolution_geometricBrownianMotion`).
 
 For `s > 0`, `log S_t` is Gaussian with mean `log s + ∫₀ᵗ (μ - σ² / 2)` and variance
 `∫₀ᵗ σ²`, so `S_t` is log-normal. Every real absolute moment is

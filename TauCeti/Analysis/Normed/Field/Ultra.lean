@@ -8,14 +8,18 @@ module
 public import Mathlib.Analysis.Normed.Field.Ultra
 public import Mathlib.Algebra.Algebra.Equiv
 
+import Mathlib.NumberTheory.Ostrowski
+import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Analysis.Normed.Group.Ultra
 
 /-!
-# Ultrametric normed fields from algebra maps
+# Ultrametric normed fields
 
 A normed field is ultrametric as soon as the image of some algebra's scalars lies in its
 closed unit ball, since the natural numbers then lie there too. This is the algebra-map form
-of Mathlib's `IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one`.
+of Mathlib's `IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one`. A single natural
+number `m > 1` in the closed unit ball already suffices
+(`IsUltrametricDist.isUltrametricDist_of_norm_natCast_le_one`).
 
 In an ultrametric normed field, relative closeness passes to quotients: if `a'` and `b'` are
 relatively `ε`-close to `a` and `b ≠ 0`, and `‖b'‖ = ‖b‖`, then `a' / b'` is relatively `ε`-close
@@ -38,6 +42,20 @@ theorem isUltrametricDist_of_forall_norm_algebraMap_le_one {R C : Type*}
     (hR : ∀ r : R, ‖algebraMap R C r‖ ≤ 1) : IsUltrametricDist C :=
   isUltrametricDist_of_forall_norm_natCast_le_one fun n ↦ by
     simpa using hR (n : R)
+
+/-- A normed division ring is ultrametric if some natural number `m > 1` has norm at most one in
+it. -/
+theorem isUltrametricDist_of_norm_natCast_le_one {R : Type*} [NormedDivisionRing R] {m : ℕ}
+    (hm : 1 < m) (hmR : ‖(m : R)‖ ≤ 1) : IsUltrametricDist R := by
+  refine isUltrametricDist_of_forall_norm_natCast_le_one fun n ↦ not_lt.1 fun hn ↦ ?_
+  have : CharZero R := NormedField.charZero_of_norm_natCast_ne_one hn.ne'
+    (norm_pos_iff.1 (one_pos.trans hn))
+  let v : AbsoluteValue ℚ ℝ :=
+    (IsAbsoluteValue.toAbsoluteValue (norm : R → ℝ)).comp (f := Rat.castHom R) Rat.cast_injective
+  have hv (k : ℕ) : v k = ‖(k : R)‖ := by simp [v]
+  have hlt := Rat.AbsoluteValue.one_lt_of_not_bounded (f := v)
+    (fun hb ↦ (hb n).not_gt (by rwa [hv])) hm
+  exact hlt.not_ge (by rwa [hv])
 
 /-- In an ultrametric normed field, if `a'` and `b'` are relatively `ε`-close to `a` and `b ≠ 0`,
 and `‖b'‖ = ‖b‖`, then `a' / b'` is relatively `ε`-close to `a / b`. -/

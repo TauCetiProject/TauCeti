@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.MDifferentia
 public import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
 public import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Slash
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The corrected weight-two Eisenstein series
@@ -122,19 +123,16 @@ theorem hasSum_correctedE2 (z : ℍ) :
     simpa [a, Function.Periodic.qParam] using _root_.EisensteinSeries.hasSum_qExpansion_E2 (z := z)
   have hscale : HasSum (fun n ↦ b n • Function.Periodic.qParam 1 z ^ n)
       (_root_.EisensteinSeries.E2 (scaleGL t • z)) := by
-    refine (Function.Injective.hasSum_iff (mul_right_injective₀ (NeZero.ne t)) ?_).mp ?_
-    · intro n hn
-      have hnt : ¬t ∣ n := fun ⟨m, hm⟩ ↦ hn ⟨m, hm.symm⟩
-      simp [b, hnt]
-    · have hE' : HasSum (fun n ↦ a n •
-          Function.Periodic.qParam 1 (↑(scaleGL t • z : ℍ) : ℂ) ^ n)
-          (_root_.EisensteinSeries.E2 (scaleGL t • z)) := by
-        simpa [a, Function.Periodic.qParam] using
-          _root_.EisensteinSeries.hasSum_qExpansion_E2 (z := scaleGL t • z)
-      refine hE'.congr_fun fun n ↦ ?_
-      simp only [Function.comp_apply, b, dvd_mul_right, ite_true,
-        Nat.mul_div_right _ (Nat.pos_of_ne_zero (NeZero.ne t)), pow_mul,
-        qParam_scaleGL_smul]
+    have hE' : HasSum (fun n ↦ a n •
+        Function.Periodic.qParam 1 (↑(scaleGL t • z : ℍ) : ℂ) ^ n)
+        (_root_.EisensteinSeries.E2 (scaleGL t • z)) := by
+      simpa [a, Function.Periodic.qParam] using
+        _root_.EisensteinSeries.hasSum_qExpansion_E2 (z := scaleGL t • z)
+    refine ((TauCeti.hasSum_ite_dvd_iff (NeZero.ne t)
+      (fun n ↦ a (n / t) • Function.Periodic.qParam 1 z ^ n) _).mp
+      (hE'.congr_fun fun n ↦ ?_)).congr_fun fun n ↦ ?_
+    · simp only [Nat.mul_div_right _ (NeZero.pos t), pow_mul, qParam_scaleGL_smul]
+    · simp only [b, ite_smul, zero_smul]
   rw [correctedE2_apply]
   convert hE.sub (hscale.const_smul (t : ℂ)) using 1
   ext n

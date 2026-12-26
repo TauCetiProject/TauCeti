@@ -15,7 +15,11 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 /-!
 # Invariant measures on a single orbit
 
-An invariant s-finite measure carried by one orbit is ergodic. Two σ-finite
+Let `G` be a locally compact second countable Hausdorff group with the Borel σ-algebra.
+Let `X` be a Hausdorff space with a σ-algebra that contains all open sets. Assume that
+the action of `G` on `X` is continuous and separately measurable.
+
+An s-finite invariant measure carried by one orbit is ergodic. Two σ-finite
 invariant measures on the same orbit are proportional if the second measure
 is nonzero. In particular, there is at most one invariant probability on an orbit.
 The stabilizer need not be discrete.
@@ -25,6 +29,9 @@ The stabilizer need not be discrete.
 For the orbit measure argument see G. A. Margulis and G. M. Tomanov,
 *Invariant measures for actions of unipotent groups over local fields on homogeneous spaces*,
 Invent. Math. 116 (1994), §10, pp. 386–387.
+
+For the application to orbit averages see N. A. Shah, *Unipotent flows on homogeneous spaces*
+(1994), Theorem 2.29, pp. 29–30.
 -/
 
 public section
@@ -39,13 +46,12 @@ open Filter
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
   [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  [MulAction G X] [ContinuousSMul G X] [@MeasurableSMul G X _ (borel G) _] {μ ν : Measure X} {y : X}
-  [SMulInvariantMeasure G X μ]
+  [MeasurableSpace G] [BorelSpace G] [MulAction G X] [ContinuousSMul G X]
+  [MeasurableSMul G X] {μ ν : Measure X} {y : X} [SMulInvariantMeasure G X μ]
 
-/-- An invariant measure carried by one orbit is ergodic. -/
+/-- An s-finite invariant measure carried by one orbit is ergodic. -/
 theorem ergodicSMul_of_measure_compl_orbit_eq_zero [SFinite μ] (hμ : μ (orbit G y)ᶜ = 0) :
     ErgodicSMul G X μ := by
-  borelize G
   let m : Measure G := Measure.haar
   refine ⟨fun {s} hs hi ↦ ?_⟩
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
@@ -81,7 +87,6 @@ theorem smulInvariantMeasure_eq_smul_of_measure_compl_orbit_eq_zero
     [SigmaFinite ν] [NeZero ν] [SMulInvariantMeasure G X ν]
     (hμ : μ (orbit G y)ᶜ = 0) (hν : ν (orbit G y)ᶜ = 0) :
     ∃ c : ℝ≥0, μ = c • ν := by
-  borelize G
   have : ErgodicSMul G X (μ + ν) :=
     ergodicSMul_of_measure_compl_orbit_eq_zero (y := y) (by simp [hμ, hν])
   obtain ⟨a, ha⟩ := ErgodicSMul.eq_smul_of_absolutelyContinuous_of_sigmaFinite G

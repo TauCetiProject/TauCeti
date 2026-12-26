@@ -33,6 +33,11 @@ descended from `grh-lean`).
 
 Partners can be reindexed along equivalences of the two index types
 (`Subring.AreMatrixPartners.reindex`).
+
+The scaling of the column partner by a unit follows `New.AreMatched.right_eq_pow_mul_apply_smul`
+in `src/New/Determinant/Exchange/TheoremForPartners.lean` of
+https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0),
+which descends from `grh-lean`.
 -/
 
 public section
@@ -107,20 +112,36 @@ theorem AreMatrixPartners.col_eq (h : O.AreMatrixPartners χ Φ Ψ)
   · obtain ⟨k, rfl⟩ := h.col_support y hy
     exact heq k
 
-/-- The column value transforms by the inverse determinant character under a change of basis. -/
-theorem AreMatrixPartners.col_mul_right (h : O.AreMatrixPartners χ Φ Ψ)
-    (g : GL (b ⊕ a) O) (u : GL b O) :
-    χ u.val.det * Ψ ((g.val.toCols₁ * u.val).map Subtype.val) =
-      Ψ (g.val.toCols₁.map Subtype.val) := by
-  have hg : IsUnit (χ g.val.det) := g.det.isUnit.map χ
-  apply hg.mul_left_cancel
-  have h' := h.apply_toRows₂_inv_eq (g * fromBlocksGL (u, (1 : GL a O)))
-  have hdet : (g * fromBlocksGL (u, (1 : GL a O))).val.det = g.val.det * u.val.det := by
-    simp only [Units.val_mul, det_mul, det_fromBlocksGL, Units.val_one, det_one, mul_one]
-  rw [GeneralLinearGroup.toRows₂_coe_mul_fromBlocksGL_inv,
-    GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, hdet] at h'
-  simpa only [inv_one, Units.val_one, Matrix.one_mul, map_mul, mul_assoc,
-    h.apply_toRows₂_inv_eq g] using h'.symm
+/-- The column value transforms by the inverse determinant character under a change of basis:
+`χ(det u) Ψ(y u) = Ψ(y)` for `u ∈ GL_b(O)`. -/
+theorem AreMatrixPartners.col_mul_right (h : O.AreMatrixPartners χ Φ Ψ) (u : GL b O)
+    (y : Matrix (b ⊕ a) b A) : χ u.val.det * Ψ (y * u.val.map Subtype.val) = Ψ y := by
+  -- At the first columns of `g`, `u` moves to the completion `g (u ⊕ 1)`.
+  have key (u : GL b O) (g : GL (b ⊕ a) O) :
+      χ u.val.det * Ψ (g.val.toCols₁.map Subtype.val * u.val.map Subtype.val) =
+        Ψ (g.val.toCols₁.map Subtype.val) := by
+    apply (g.det.isUnit.map χ).mul_left_cancel
+    have h' := h.apply_toRows₂_inv_eq (g * fromBlocksGL (u, (1 : GL a O)))
+    have hdet : (g * fromBlocksGL (u, (1 : GL a O))).val.det = g.val.det * u.val.det := by
+      simp only [Units.val_mul, det_mul, det_fromBlocksGL, Units.val_one, det_one, mul_one]
+    rw [GeneralLinearGroup.toRows₂_coe_mul_fromBlocksGL_inv,
+      GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, hdet, ← coe_subtype,
+      Matrix.map_mul (f := O.subtype) (L := g.val.toCols₁)] at h'
+    simpa only [inv_one, Units.val_one, Matrix.one_mul, map_mul, mul_assoc, coe_subtype,
+      GeneralLinearGroup.val_det_apply, h.apply_toRows₂_inv_eq g] using h'.symm
+  by_cases hy : Ψ y = 0
+  · -- Then `Ψ (y u) = 0` too: otherwise `y u`, and so `y = (y u) u⁻¹`, is a first-columns frame.
+    by_cases hyu : Ψ (y * u.val.map Subtype.val) = 0
+    · rw [hy, hyu, mul_zero]
+    obtain ⟨g, hg⟩ := h.col_support _ hyu
+    have h₁ := key u⁻¹ g
+    have hu : u.val.map Subtype.val * u⁻¹.val.map Subtype.val = (1 : Matrix b b A) := by
+      rw [← coe_subtype, ← Matrix.map_mul, Units.mul_inv]
+      simp
+    rw [hg, Matrix.mul_assoc, hu, Matrix.mul_one, hy, mul_zero] at h₁
+    exact absurd h₁.symm hyu
+  · obtain ⟨g, rfl⟩ := h.col_support y hy
+    exact key u g
 
 /-- The row value transforms by the inverse determinant character under a change of basis:
 `χ(det u) Φ(u x) = Φ(x)` for `u ∈ GL_a(O)`. -/
@@ -157,6 +178,18 @@ theorem AreMatrixPartners.row_mul_left (h : O.AreMatrixPartners χ Φ Ψ) (u : G
     exact absurd h₁.symm hux
   · obtain ⟨g, rfl⟩ := h.row_support x hx
     exact key u g
+
+/-- Multiplying the argument of a column partner by a unit `ε` of `O` divides its value by
+`χ ε ^ #b`. -/
+theorem AreMatrixPartners.col_eq_pow_mul_col_smul (h : O.AreMatrixPartners χ Φ Ψ) (ε : Oˣ)
+    (y : Matrix (b ⊕ a) b A) :
+    Ψ y = χ ε ^ Fintype.card b * Ψ (((ε : O) : A) • y) := by
+  have h_smul : y * (GeneralLinearGroup.scalar b ε).val.map Subtype.val = ((ε : O) : A) • y := by
+    ext i j
+    simp [Matrix.mul_apply, Matrix.diagonal_apply, apply_ite, mul_comm]
+  rw [← h.col_mul_right (GeneralLinearGroup.scalar b ε) y, h_smul,
+    ← GeneralLinearGroup.val_det_apply, GeneralLinearGroup.det_scalar, Units.val_pow_eq_pow_val,
+    map_pow]
 
 variable (O χ Ψ) in
 /-- The candidate row partner evaluates the determinant-weighted column datum at a completion
@@ -201,7 +234,9 @@ theorem areMatrixPartners_matrixRowPartner
 /-- Any row partner is equal to the one constructed by `matrixRowPartner`. -/
 theorem AreMatrixPartners.eq_matrixRowPartner (h : O.AreMatrixPartners χ Φ Ψ) :
     Φ = O.matrixRowPartner χ Ψ :=
-  h.row_eq (areMatrixPartners_matrixRowPartner h.col_support h.col_mul_right)
+  h.row_eq (areMatrixPartners_matrixRowPartner h.col_support fun g u ↦ by
+    rw [← coe_subtype, Matrix.map_mul]
+    exact h.col_mul_right u _)
 
 /-- A column datum has a unique row partner exactly when it has frame support and transforms
 by the inverse determinant character under changes of basis on frames. -/
@@ -211,7 +246,9 @@ theorem existsUnique_areMatrixPartners_iff :
       ∀ (g : GL (b ⊕ a) O) (u : GL b O),
         χ u.val.det * Ψ ((g.val.toCols₁ * u.val).map Subtype.val) =
           Ψ (g.val.toCols₁.map Subtype.val) := by
-  refine ⟨fun ⟨_, h, _⟩ ↦ ⟨h.col_support, h.col_mul_right⟩, fun ⟨hs, he⟩ ↦ ?_⟩
+  refine ⟨fun ⟨_, h, _⟩ ↦ ⟨h.col_support, fun g u ↦ ?_⟩, fun ⟨hs, he⟩ ↦ ?_⟩
+  · rw [← coe_subtype, Matrix.map_mul]
+    exact h.col_mul_right u _
   exact ⟨O.matrixRowPartner χ Ψ, areMatrixPartners_matrixRowPartner hs he,
     fun _ h ↦ h.eq_matrixRowPartner⟩
 

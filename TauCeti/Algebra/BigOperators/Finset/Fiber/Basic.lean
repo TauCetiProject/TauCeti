@@ -36,6 +36,9 @@ for the fibre sums over the range holds for the fibre sum over every value of th
   product, over the values `g` takes, of the products of `F` over the fibres of `g`.
 * `Equiv.prod_fiber_eq`, `Equiv.sum_fiber_eq`: taking a product or sum over a fibre of an
   equivalence selects its unique term.
+* `TauCeti.prod_fiberwise_apply`, `TauCeti.sum_fiberwise_apply`: multiplying (summing) `F i j`
+  over each `j` and then over the fibre of `g` above `j` is multiplying (summing) `F i (g i)` over
+  all `i`.
 * `TauCeti.prod_pow_card_filter_eq_prod_comp`, `TauCeti.sum_card_filter_nsmul_eq_sum_comp`: for
   `g` mapping `s` into `t`, `∏ i ∈ s, f (g i)` is the product over `j ∈ t` of `f j` raised to the
   size of the fibre of `g` over `j`.
@@ -102,6 +105,20 @@ theorem prod_eq_prod_image_fiber {ι κ M : Type*} [Fintype ι] [DecidableEq κ]
     ∏ i, F i = ∏ k ∈ univ.image g, ∏ i : {i // g i = k}, F i := by
   rw [← prod_fiberwise_of_maps_to (g := g) fun i _ ↦ mem_image_of_mem _ (mem_univ i)]
   exact prod_congr rfl fun k _ ↦ prod_subtype _ (by simp) _
+
+/-- **A product over the fibres of a map, with a summand depending on the fibre.** Multiplying
+`F i j` over each `j` and then over the indices `i` that `g` sends to `j` is multiplying `F i (g i)`
+over all indices. This extends `Fintype.prod_fiberwise` and `Fintype.prod_fiberwise'`, where the
+factor depends only on `i` or only on `j`. -/
+@[to_additive /-- **A sum over the fibres of a map, with a summand depending on the fibre.**
+Summing `F i j` over each `j` and then over the indices `i` that `g` sends to `j` is summing
+`F i (g i)` over all indices. This extends `Fintype.sum_fiberwise` and `Fintype.sum_fiberwise'`,
+where the summand depends only on `i` or only on `j`. -/]
+theorem prod_fiberwise_apply {ι κ M : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    [CommMonoid M] (g : ι → κ) (F : ι → κ → M) :
+    ∏ j, ∏ i : {i // g i = j}, F i j = ∏ i, F i (g i) := by
+  rw [← Fintype.prod_fiberwise g fun i ↦ F i (g i)]
+  exact prod_congr rfl fun j _ ↦ prod_congr rfl fun i _ ↦ by rw [i.property]
 
 /-- **A product of values along a map, counted by fibres.** If `g` maps `s` into `t`, then
 `∏ i ∈ s, f (g i)` is the product over `j ∈ t` of `f j` raised to the number of `i ∈ s` that `g`

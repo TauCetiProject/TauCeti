@@ -37,6 +37,8 @@ base change as well, with no projectivity hypothesis
 
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_centerDefiningIdeal`: the defining ideal of the
   center commutes with every base change.
+* `TauCeti.CommHopfAlgCat.isCentralPoint_iff_forall_mem_centerDefiningIdeal`: a point of a base
+  change is central exactly when it kills the ideal defining the center over the original ring.
 * `TauCeti.CommHopfAlgCat.centerDefiningIdeal_baseChange_eq_augmentation_iff`: a faithfully flat
   base change preserves and reflects triviality of the center.
 * `TauCeti.CommHopfAlgCat.centerCoordinateBaseChangeIso`: the coordinate isomorphism between
@@ -58,10 +60,11 @@ open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
 
 open CategoryTheory AlgebraicGeometry
 open WithConv
+open scoped TensorProduct
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v w
+universe u v w x
 
 variable {k : Type u} {K : Type w} [CommRing k] [CommRing K] [Algebra k K]
 
@@ -77,6 +80,20 @@ theorem baseChangeHopfIdeal_centerDefiningIdeal
   ext g
   rw [mem_quotientPointsSubgroup_baseChangeHopfIdeal_iff, mem_centerPointsSubgroup_iff,
     isCentralPoint_baseChangePointsMulEquiv_iff, mem_centerPointsSubgroup_iff]
+
+/-- **Centrality of a point of a base change, in terms of the center over the original ring.** A
+point of `K ⊗[k] H` with values in a `K`-algebra is central exactly when it kills `1 ⊗ x` for every
+`x` in the ideal defining the center of `H`. -/
+theorem isCentralPoint_iff_forall_mem_centerDefiningIdeal {H : Type v} [CommRing H]
+    [HopfAlgebra k H] [Module.Projective k H] {A : Type x} [CommRing A] [Algebra K A]
+    (g : WithConv (K ⊗[k] H →ₐ[K] A)) :
+    HopfAlgebra.IsCentralPoint g ↔
+      ∀ x ∈ centerDefiningIdeal (.of k H), g.ofConv (1 ⊗ₜ x) = 0 := by
+  let _ : Algebra k A := Algebra.compHom A (algebraMap k K)
+  let _ : IsScalarTower k K A := IsScalarTower.of_algebraMap_eq' rfl
+  rw [← HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff,
+    ← mem_centerPointsSubgroup_iff (.of k H) (CommAlgCat.of k A), mem_quotientPointsSubgroup_iff]
+  simp only [AlgHom.baseChangePointsMulEquiv_symm_apply]
 
 /-- A faithfully flat base change preserves and reflects triviality of the scheme-theoretic
 center.
