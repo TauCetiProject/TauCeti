@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.QuantumGroups.QuantumInteger.Basic
@@ -108,9 +108,9 @@ theorem halfRemoveRight_halfTorusAction (y : Y) (i : I) (x : H) :
 theorem halfTorusAction_of_mem_wordSpan (y : Y) {ν : I →₀ ℕ} {x : H}
     (hx : x ∈ GradedAlgebra.wordSpan K (halfGenerator χ hχ) (fun i => Finsupp.single i 1) ν) :
     halfTorusAction D hq (Multiplicative.ofAdd y) x =
-      q ^ D.pairing (Finsupp.linearCombination ℕ D.root ν) y • x := by
+      q ^ D.pairing (D.degreeWeight ν) y • x := by
   let ψ : AddChar (I →₀ ℕ) K :=
-    { toFun := fun μ => q ^ D.pairing (Finsupp.linearCombination ℕ D.root μ) y
+    { toFun := fun μ => q ^ D.pairing (D.degreeWeight μ) y
       map_zero_eq_one' := by simp
       map_add_eq_mul' := fun μ μ' => by simp [zpow_add₀ hq] }
   rw [← AlgEquiv.coe_toAlgHom, halfTorusAction_toAlgHom]
