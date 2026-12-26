@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Presentation.Serre
 public import Mathlib.Algebra.Lie.Basis.Base
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.Algebra.Lie.Weights.Killing
+import TauCeti.Algebra.Lie.Weights.Sl2System
 import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
@@ -53,7 +54,9 @@ convention `⁅Hᵢ, Eⱼ⁆ = CMᵢⱼ Eⱼ`, whereas `RootPairing.Base.cartanM
   Cartan matrix of the base.
 * `TauCeti.lieSpan_eq_top_of_isSerreSystem`: the raising and lowering families of any Serre system
   for the simple coroots generate `L`.
-* `TauCeti.exists_isSerreSystem_of_base`: such a Serre system exists.
+* `TauCeti.exists_isSerreSystem_of_mem_rootSpace` and `TauCeti.exists_isSerreSystem_of_base`: every
+  choice of nonzero simple root vectors is the raising family of such a Serre system, so one
+  exists.
 * `TauCeti.exists_surjective_serreLift_of_base`: `L` is a quotient of the Serre algebra of its
   Cartan matrix, by a homomorphism sending `Hᵢ` to the simple coroot `αᵢ∨`.
 
@@ -228,18 +231,29 @@ theorem lieSpan_eq_top_of_isSerreSystem {b : (rootSystem H).Base} {e f : ↥b.su
       fun k ↦ ?_
     rw [hS.lie_H_F_smul, hpair, LinearMap.neg_apply, Weight.toLinear_apply]
 
+/-- **Every choice of nonzero simple root vectors is the raising family of a Serre system.** -/
+theorem exists_isSerreSystem_of_mem_rootSpace (b : (rootSystem H).Base) {e : ↥b.support → L}
+    (he : ∀ i : ↥b.support, e i ∈ rootSpace H (⇑((i : H.root) : Weight K H L)))
+    (he0 : ∀ i, e i ≠ 0) :
+    ∃ f : ↥b.support → L,
+      IsSerreSystem K b.cartanMatrixᵀ (fun i ↦ (((rootSystem H).coroot i : H) : L)) e f := by
+  have nonZero (i : ↥b.support) : ((i : H.root) : Weight K H L).IsNonZero :=
+    H.isNonZero_coe_root _
+  choose f hf hef using fun i ↦ exists_mem_rootSpace_neg_lie_eq_coroot (nonZero i) (he i) (he0 i)
+  refine ⟨f, isSerreSystem_coroot b (fun i ↦ ?_) he hf⟩
+  refine ⟨by simp, hef i, ?_, ?_⟩
+  · rw [← LieSubalgebra.coe_bracket_of_module, lie_eq_smul_of_mem_rootSpace (he i),
+      rootSystem_coroot_apply, root_apply_coroot (nonZero i), two_smul, two_smul]
+  · rw [← LieSubalgebra.coe_bracket_of_module, lie_eq_smul_of_mem_rootSpace (hf i),
+      rootSystem_coroot_apply, Pi.neg_apply, root_apply_coroot (nonZero i), neg_smul, two_smul,
+      two_smul]
+
 /-- **A split semisimple Lie algebra carries a Serre system for its Cartan matrix.** -/
 theorem exists_isSerreSystem_of_base (b : (rootSystem H).Base) :
     ∃ e f : ↥b.support → L,
       IsSerreSystem K b.cartanMatrixᵀ (fun i ↦ (((rootSystem H).coroot i : H) : L)) e f := by
-  have nonZero (i : ↥b.support) : ((i : H.root) : Weight K H L).IsNonZero :=
-    H.isNonZero_coe_root _
-  choose h e f hsl2 he hf using fun i ↦ exists_isSl2Triple_of_weight_isNonZero (nonZero i)
-  have hh (i : ↥b.support) : h i = (((rootSystem H).coroot i : H) : L) := by
-    rw [rootSystem_coroot_apply]
-    exact (hsl2 i).h_eq_coroot (nonZero i) (he i) (hf i)
-  simp_rw [hh] at hsl2
-  exact ⟨e, f, isSerreSystem_coroot b hsl2 he hf⟩
+  choose e he he0 using fun i : ↥b.support ↦ ((i : H.root) : Weight K H L).exists_ne_zero
+  exact ⟨e, exists_isSerreSystem_of_mem_rootSpace b he he0⟩
 
 open scoped Classical in
 /-- **A split semisimple Lie algebra is a quotient of the Serre algebra of its Cartan matrix**,
