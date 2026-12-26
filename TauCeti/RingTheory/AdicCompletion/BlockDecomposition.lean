@@ -25,7 +25,7 @@ namespace TauCeti
 variable {A R : Type*} [CommRing A] [CommRing R] [Algebra A R] (I : Ideal A)
 
 /-- The adically closed linear span, computed by approximation modulo every ideal power. -/
-def adicSpan (s : Set R) : Submodule A R :=
+@[expose] def adicSpan (s : Set R) : Submodule A R :=
   ⨅ k : ℕ, Submodule.span A s ⊔ I ^ k • (⊤ : Submodule A R)
 
 namespace adicSpan
@@ -61,7 +61,7 @@ namespace AdicBlock
 variable {ι : Type*} (v : ℕ → ι → R)
 
 /-- The first `n+1` blocks, with no finiteness restriction inside each block. -/
-def step (n : ℕ) : Submodule A R :=
+@[expose] def step (n : ℕ) : Submodule A R :=
   adicSpan I {x | ∃ m ≤ n, ∃ j, v m j = x}
 
 variable {I v} {P : ℕ → R →ₗ[A] R} {z : ℕ → R} {u : ℕ → ι → Aˣ}
