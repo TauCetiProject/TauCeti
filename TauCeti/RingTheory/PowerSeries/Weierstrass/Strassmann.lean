@@ -147,7 +147,7 @@ private theorem IsDistinguished.evalAt_ne_zero_of_nonpos (hf : IsDistinguished c
   obtain rfl : x = 0 := norm_le_zero_iff.mp (hx.trans hc)
   obtain rfl : c = 0 := le_antisymm hc ((norm_nonneg _).trans hx)
   rw [_root_.PowerSeries.evalAt_at_zero, map_ne_zero_iff _ (algebraMap K L).injective]
-  exact hf.constantCoeff_ne_zero
+  exact hf.constantCoeff_ne_zero_of_radius_eq_zero
 
 /-- **Strassmann's theorem.** Let `f` be a power series over an ultrametric normed field
 `K`, restricted at a radius `c` and distinguished of degree `s` there, that is, `s` is the

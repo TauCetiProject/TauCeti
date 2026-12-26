@@ -17,29 +17,30 @@ import TauCeti.RingTheory.Polynomial.Roots
 /-!
 # Counting zeros with multiplicity by Newton polygons
 
-Let `K` be a complete ultrametric normed field whose norm comes from a real additive valuation `v`
+Let `K` be an ultrametric normed field whose norm comes from a real additive valuation `v`
 with base `b > 1`, so `‖x‖ = b ^ (-v x)` for `x ≠ 0`. Let `f` be a series restricted at `b ^ σ`,
 prepared there as `f = u * P` with `u` a unit of the ring of series restricted at `b ^ σ` and `P`
 a polynomial. The multiplicity of a zero `a` of `f` in the closed disc `‖a‖ ≤ b ^ σ`, the order of
 the good zero `PowerSeries.IsGoodZero f a h`, is the root multiplicity of `a` in `P`
 (`PowerSeries.isGoodZero_iff_rootMultiplicity_eq_of_isUnit_mul`), and every root of `P` lies in
 that closed disc (`TauCeti.PowerSeries.IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul`), so
-over an algebraically closed `K` the zeros of `f` there number the degree in which `f` is
+over a complete algebraically closed `K` the zeros of `f` there number the degree in which `f` is
 distinguished (`TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`), both proved with
 Strassmann's theorem. Reading the roots of `P` off its Newton polygon turns this into
 exact counts with multiplicity on spheres and open discs:
 
 * when the Newton polygon of `f` has a finite face of slope `σ` and `P` splits, the multiplicity
   of the slope `σ` is the number of roots of `P` on the sphere `‖a‖ = b ^ σ`, counted with
-  multiplicity (`PowerSeries.newtonSlopeMultiplicity_eq_card_filter_roots_of_isUnit_mul`). Over an
-  algebraically closed `K` it is therefore the number of zeros of `f` of norm `b ^ σ`, counted
+  multiplicity (`PowerSeries.newtonSlopeMultiplicity_eq_card_filter_roots_of_isUnit_mul`). Over a
+  complete algebraically closed `K` it is therefore the number of zeros of `f` of norm `b ^ σ`, counted
   with multiplicity (`PowerSeries.exists_card_eq_newtonSlopeMultiplicity_isGoodZero`). If that
   face runs from `l` to `j` and `P` splits, then `P` has exactly `l` roots in the open disc
-  `‖a‖ < b ^ σ` (`PowerSeries.card_filter_roots_norm_lt_of_isUnit_mul`), so over an algebraically
-  closed `K` the zeros of `f` there number `l`, counted with multiplicity
+  `‖a‖ < b ^ σ` (`PowerSeries.card_filter_roots_norm_lt_of_isUnit_mul`), so over a complete
+  algebraically closed `K` the zeros of `f` there number `l`, counted with multiplicity
   (`PowerSeries.exists_card_eq_isGoodZero_of_isFiniteFace`).
 
-The sphere count also holds in any algebraically closed complete normed field extension `L`, in
+The sphere count also holds in any algebraically closed complete normed field extension `L` (here
+`K` itself need not be complete), in
 terms of the multiset of zeros of `f` in `L`: the endpoints `l ≤ u` of the face
 are the lowest dominant and distinguished degrees of `f` at `b ^ σ`
 (`PowerSeries.isLowestDominant_and_isDistinguished_of_isFiniteFace_newtonPolygon`), the slope
@@ -47,7 +48,8 @@ multiplicity is the width `u - l` of the face, and there are exactly `u - l` zer
 (`TauCeti.PowerSeries.card_filter_zeroMultiset_norm_eq_eq`), giving
 `PowerSeries.newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq`.
 
-A nonzero entire series has a finite face of every slope, so over an algebraically closed field
+A nonzero entire series has a finite face of every slope, so over a complete algebraically closed
+field
 the multiplicity of each slope `σ` of its Newton polygon is the number of its zeros of norm
 `b ^ σ`, counted with multiplicity
 (`PowerSeries.IsEntire.exists_card_eq_newtonSlopeMultiplicity_isGoodZero`, and

@@ -22,11 +22,11 @@ The polynomial root estimate is
 `Polynomial.Monic.exists_apply_pow_le_apply_coeff_of_eval_eq_zero`.
 
 Over an ultrametric normed field the two dominant degrees of a nonzero polynomial `P` at a
-radius `c > 0` count its roots, with multiplicity: the distinguished degree (the last index
+radius `c` count its roots, with multiplicity: the distinguished degree (the last index
 attaining the Gauss norm) bounds the number of roots in the closed disc `‖x‖ ≤ c`, and the
 lowest dominant degree (the first such index) bounds the number in the open disc `‖x‖ < c`.
-When `P` splits both bounds are equalities, so their difference counts the roots on the sphere
-`‖x‖ = c`. The linear factor `X - b` has distinguished degree `1` or `0` according as `‖b‖ ≤ c`
+These two upper bounds hold at every radius `c`. If `c ≥ 0` and `P` splits, both bounds are
+equalities, so their difference counts the roots on the sphere `‖x‖ = c`. The linear factor `X - b` has distinguished degree `1` or `0` according as `‖b‖ ≤ c`
 or not, and lowest dominant degree `1` or `0` according as `‖b‖ < c` or not; both degrees add
 under products, and the factor of `P` without roots contributes nonnegative degrees. No
 valuation, Newton polygon or completeness is involved; the counts in terms of the endpoints of a
@@ -41,12 +41,13 @@ finite Newton face for a real additive valuation are
 * `TauCeti.PowerSeries.gaussNorm_X_sub_C`: the Gauss norm of `X - b` at a radius `c` is `max c ‖b‖`.
 * `TauCeti.PowerSeries.IsDistinguished.card_filter_roots_norm_le_le` and
   `TauCeti.PowerSeries.IsDistinguished.card_filter_roots_norm_le_eq`: the distinguished degree
-  bounds, and for a split polynomial equals, the number of roots in the closed disc.
+  bounds, and for a split polynomial at a radius `c ≥ 0` equals, the number of roots in the closed
+  disc.
 * `TauCeti.PowerSeries.IsLowestDominant.card_filter_roots_norm_lt_le` and
   `TauCeti.PowerSeries.IsLowestDominant.card_filter_roots_norm_lt_eq`: the same for the lowest
   dominant degree and the open disc.
 * `TauCeti.PowerSeries.card_filter_roots_norm_eq_eq`: for a split polynomial the difference of the
-  two degrees is the number of roots on the sphere.
+  two degrees at a radius `c ≥ 0` is the number of roots on the sphere.
 
 ## References
 
@@ -193,8 +194,8 @@ theorem IsDistinguished.card_filter_roots_norm_le_le
       have hc0 : c = 0 := le_antisymm hc ((norm_nonneg x).trans hxc)
       have hx0 : x = 0 := norm_le_zero_iff.mp (hc0 ▸ hxc)
       subst hc0 hx0
-      exact hP.constantCoeff_ne_zero (by simpa using
-        Polynomial.coeff_zero_eq_zero_of_zero_isRoot (Polynomial.mem_roots'.mp hx).2)
+      have h0 := Polynomial.coeff_zero_eq_zero_of_zero_isRoot (Polynomial.mem_roots'.mp hx).2
+      exact hP.constantCoeff_ne_zero_of_radius_eq_zero (by simpa using h0)
     rw [Multiset.filter_eq_nil.mpr hroot]
     simp
 

@@ -58,7 +58,7 @@ open _root_.PowerSeries
 
 variable {K : Type*} [NormedField K] [IsUltrametricDist K]
   {L : Type*} [NormedField L] [NormedAlgebra K L] [CompleteSpace L]
-  {f g : PowerSeries K} {r : ℝ} {d : ℕ}
+  {f g : PowerSeries K} {r : ℝ}
 
 omit [IsUltrametricDist K] [CompleteSpace L] in
 /-- At a radius `r ≤ 0`, neither of two series with `‖f - g‖_r < ‖f‖_r` has a zero in the closed
@@ -69,7 +69,8 @@ private theorem zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (hr : r ≤ 0
   rcases hr.lt_or_eq with hr | rfl
   · exact ⟨zeroMultiset_eq_zero_of_neg hr, zeroMultiset_eq_zero_of_neg hr⟩
   · rw [gaussNorm_zero_right, gaussNorm_zero_right, map_sub] at h
-    refine ⟨zeroMultiset_zero_right fun h0 ↦ ?_, zeroMultiset_zero_right fun h0 ↦ ?_⟩
+    refine ⟨zeroMultiset_zero_right_of_constantCoeff_ne_zero fun h0 ↦ ?_,
+      zeroMultiset_zero_right_of_constantCoeff_ne_zero fun h0 ↦ ?_⟩
     · exact h.not_ge (by simp [h0])
     · simp [h0] at h
 
@@ -79,73 +80,76 @@ variable {e e' : PowerSeries.IsRestricted.subring (R := K) r} {P Q : Polynomial 
 
 /-- **Closed-disc zero counts are stable, split case.** Let `f = e * P` and `g = e' * Q` over an
 ultrametric normed field, with `e` and `e'` units of the ring of series restricted at `r` and
-`P`, `Q` monic of the distinguished degree `d` of `f` at `r`. If `‖f - g‖_r < ‖f‖_r`, then in
-any complete normed field extension over which `P` and `Q` split, `f` and `g` have the same
+`P`, `Q` polynomials. If `‖f - g‖_r < ‖f‖_r`, then in any
+complete normed field extension over which `P` and `Q` split, `f` and `g` have the same
 number of zeros in the closed disc of radius `r`, counted with multiplicity. -/
 theorem card_zeroMultiset_eq_of_gaussNorm_sub_lt_of_splits
-    (hd : IsDistinguished r d f) (h : (f - g).gaussNorm norm r < f.gaussNorm norm r)
-    (he : IsUnit e) (hP : P.IsMonicOfDegree d) (hf : (e : PowerSeries K) * P = f)
+    (h : (f - g).gaussNorm norm r < f.gaussNorm norm r)
+    (he : IsUnit e) (hf : (e : PowerSeries K) * P = f)
     (hsP : (P.map (algebraMap K L)).Splits)
-    (he' : IsUnit e') (hQ : Q.IsMonicOfDegree d) (hg : (e' : PowerSeries K) * Q = g)
+    (he' : IsUnit e') (hg : (e' : PowerSeries K) * Q = g)
     (hsQ : (Q.map (algebraMap K L)).Splits) :
     (f.zeroMultiset r L).card = (g.zeroMultiset r L).card := by
   rcases le_or_gt r 0 with hr | hr
   · obtain ⟨hf0, hg0⟩ := zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (L := L) hr h
     rw [hf0, hg0]
+  have hfr : f.IsRestricted r := hf ▸ e.property.mul (isRestricted_polynomial P)
+  obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr (ne_zero_of_gaussNorm_sub_lt h)
   have hd' := (isDistinguished_iff_of_gaussNorm_sub_lt hr.le hd.hasGaussNorm
     (hasGaussNorm_of_isRestricted (hg ▸ e'.property.mul (isRestricted_polynomial Q))) h).mp hd
-  rw [hd.card_zeroMultiset_eq_of_splits hr.le he hP hf hsP,
-    hd'.card_zeroMultiset_eq_of_splits hr.le he' hQ hg hsQ]
+  rw [hd.card_zeroMultiset_eq_of_splits hr.le he hf hsP,
+    hd'.card_zeroMultiset_eq_of_splits hr.le he' hg hsQ]
 
 /-- **Open-disc zero counts are stable, split case.** Let `f = e * P` and `g = e' * Q` over an
 ultrametric normed field, with `e` and `e'` units of the ring of series restricted at `r` and
-`P`, `Q` monic of the distinguished degree `d` of `f` at `r`. If `‖f - g‖_r < ‖f‖_r`, then in
-any complete normed field extension over which `P` and `Q` split, `f` and `g` have the same
+`P`, `Q` polynomials. If `‖f - g‖_r < ‖f‖_r`, then in any
+complete normed field extension over which `P` and `Q` split, `f` and `g` have the same
 number of zeros in the open disc of radius `r`, counted with multiplicity. -/
 theorem card_filter_zeroMultiset_norm_lt_eq_of_gaussNorm_sub_lt_of_splits
-    (hd : IsDistinguished r d f) (h : (f - g).gaussNorm norm r < f.gaussNorm norm r)
-    (he : IsUnit e) (hP : P.IsMonicOfDegree d) (hf : (e : PowerSeries K) * P = f)
+    (h : (f - g).gaussNorm norm r < f.gaussNorm norm r)
+    (he : IsUnit e) (hf : (e : PowerSeries K) * P = f)
     (hsP : (P.map (algebraMap K L)).Splits)
-    (he' : IsUnit e') (hQ : Q.IsMonicOfDegree d) (hg : (e' : PowerSeries K) * Q = g)
+    (he' : IsUnit e') (hg : (e' : PowerSeries K) * Q = g)
     (hsQ : (Q.map (algebraMap K L)).Splits) :
     ((f.zeroMultiset r L).filter (‖·‖ < r)).card =
       ((g.zeroMultiset r L).filter (‖·‖ < r)).card := by
   rcases le_or_gt r 0 with hr | hr
   · obtain ⟨hf0, hg0⟩ := zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (L := L) hr h
     rw [hf0, hg0]
-  have hfn := hd.hasGaussNorm
+  have hfr : f.IsRestricted r := hf ▸ e.property.mul (isRestricted_polynomial P)
+  have hfn : f.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hfr
   have hgn := hasGaussNorm_of_isRestricted (hg ▸ e'.property.mul (isRestricted_polynomial Q))
-  have hd' := (isDistinguished_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hd
-  obtain ⟨l, hl⟩ := exists_isLowestDominant hr (hf ▸ e.property.mul (isRestricted_polynomial P))
-    hd.ne_zero
+  obtain ⟨l, hl⟩ := exists_isLowestDominant hr hfr (ne_zero_of_gaussNorm_sub_lt h)
   have hl' := (isLowestDominant_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hl
-  rw [hl.card_filter_zeroMultiset_norm_lt_eq_of_splits hd hr.le he hP hf hsP,
-    hl'.card_filter_zeroMultiset_norm_lt_eq_of_splits hd' hr.le he' hQ hg hsQ]
+  rw [hl.card_filter_zeroMultiset_norm_lt_eq_of_splits hr.le he hf hsP,
+    hl'.card_filter_zeroMultiset_norm_lt_eq_of_splits hr.le he' hg hsQ]
 
 /-- **Sphere zero counts are stable, split case.** Let `f = e * P` and `g = e' * Q` over an
 ultrametric normed field, with `e` and `e'` units of the ring of series restricted at `r` and
-`P`, `Q` monic of the distinguished degree `d` of `f` at `r`. If `‖f - g‖_r < ‖f‖_r`, then in
-any complete normed field extension over which `P` and `Q` split, `f` and `g` have the same
+`P`, `Q` polynomials. If `‖f - g‖_r < ‖f‖_r`, then in any
+complete normed field extension over which `P` and `Q` split, `f` and `g` have the same
 number of zeros `x` with `‖x‖ = r`, counted with multiplicity. -/
 theorem card_filter_zeroMultiset_norm_eq_eq_of_gaussNorm_sub_lt_of_splits
-    (hd : IsDistinguished r d f) (h : (f - g).gaussNorm norm r < f.gaussNorm norm r)
-    (he : IsUnit e) (hP : P.IsMonicOfDegree d) (hf : (e : PowerSeries K) * P = f)
+    (h : (f - g).gaussNorm norm r < f.gaussNorm norm r)
+    (he : IsUnit e) (hf : (e : PowerSeries K) * P = f)
     (hsP : (P.map (algebraMap K L)).Splits)
-    (he' : IsUnit e') (hQ : Q.IsMonicOfDegree d) (hg : (e' : PowerSeries K) * Q = g)
+    (he' : IsUnit e') (hg : (e' : PowerSeries K) * Q = g)
     (hsQ : (Q.map (algebraMap K L)).Splits) :
     ((f.zeroMultiset r L).filter (‖·‖ = r)).card =
       ((g.zeroMultiset r L).filter (‖·‖ = r)).card := by
   rcases le_or_gt r 0 with hr | hr
   · obtain ⟨hf0, hg0⟩ := zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (L := L) hr h
     rw [hf0, hg0]
-  have hfn := hd.hasGaussNorm
+  have hfr : f.IsRestricted r := hf ▸ e.property.mul (isRestricted_polynomial P)
+  have hf0 := ne_zero_of_gaussNorm_sub_lt h
+  have hfn : f.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hfr
   have hgn := hasGaussNorm_of_isRestricted (hg ▸ e'.property.mul (isRestricted_polynomial Q))
+  obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hf0
+  obtain ⟨l, hl⟩ := exists_isLowestDominant hr hfr hf0
   have hd' := (isDistinguished_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hd
-  obtain ⟨l, hl⟩ := exists_isLowestDominant hr (hf ▸ e.property.mul (isRestricted_polynomial P))
-    hd.ne_zero
   have hl' := (isLowestDominant_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hl
-  rw [card_filter_zeroMultiset_norm_eq_eq_of_splits hd hl hr.le he hP hf hsP,
-    card_filter_zeroMultiset_norm_eq_eq_of_splits hd' hl' hr.le he' hQ hg hsQ]
+  rw [card_filter_zeroMultiset_norm_eq_eq_of_splits hd hl hr.le he hf hsP,
+    card_filter_zeroMultiset_norm_eq_eq_of_splits hd' hl' hr.le he' hg hsQ]
 
 end Splits
 
