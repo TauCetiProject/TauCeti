@@ -685,24 +685,7 @@ end Spreading
 
 section SpreadingMember
 
-variable [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)]
-
-/-! The members of `D` over a quasi-compact quasi-separated member `Dᵢ` form the diagram
-`Over.forget i ⋙ D`, which again has affine transition maps and whose members are all
-quasi-compact and quasi-separated. -/
-
-local instance {i : I} {j k : Over i} (f : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ D).map f) :=
-  inferInstanceAs (IsAffineHom (D.map f.left))
-
-local instance {i : I} [CompactSpace (D.obj i)] (j : Over i) :
-    CompactSpace ((Over.forget i ⋙ D).obj j) :=
-  QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
-
-local instance {i : I} [QuasiSeparatedSpace (D.obj i)] (j : Over i) :
-    QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
-  quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
-
-variable [IsCofiltered I] (hc : IsLimit c)
+variable [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] [IsCofiltered I] (hc : IsLimit c)
 
 include hc in
 /-- **Spreading out schemes with an action.** Let `S = lim Dⱼ` be a cofiltered limit of schemes
@@ -727,7 +710,7 @@ theorem exists_modObj_pullback_iso {i : I} [CompactSpace (D.obj i)] [QuasiSepara
         ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
           (X := (Over.pullback (c.π.app j)).obj Y) ≫ e.hom := by
   -- The members `Dⱼ` over `Dᵢ` form the diagram `Over.forget i ⋙ D`, whose members are
-  -- quasi-compact and quasi-separated by the local instances above, with the same limit `c.pt`.
+  -- quasi-compact and quasi-separated since `Dᵢ` is, with the same limit `c.pt`.
   have hc' : IsLimit (c.whisker (Over.forget i)) :=
     (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
   -- The leg of the whiskered cone at `Over.mk (𝟙 i)` is `c.π.app i` by definition, so the given
@@ -767,7 +750,7 @@ theorem exists_isTorsor_pullback_iso {i : I} [CompactSpace (D.obj i)]
         ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).mapGrp.obj
           G).X) (X := (Over.pullback (c.π.app j)).obj Y) ≫ e.hom := by
   -- The members `Dⱼ` over `Dᵢ` form the diagram `Over.forget i ⋙ D`, whose members are
-  -- quasi-compact and quasi-separated by the local instances above, with the same limit `c.pt`.
+  -- quasi-compact and quasi-separated since `Dᵢ` is, with the same limit `c.pt`.
   have hc' : IsLimit (c.whisker (Over.forget i)) :=
     (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
   -- The leg of the whiskered cone at `Over.mk (𝟙 i)` is `c.π.app i` by definition, so the given

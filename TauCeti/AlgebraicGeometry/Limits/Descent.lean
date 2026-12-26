@@ -450,13 +450,6 @@ theorem exists_isPullback_of_finitePresentation (i₀ : I)
       (_ : LocallyOfFinitePresentation p) (_ : QuasiCompact p)
       (_ : QuasiSeparated p) (a : X ⟶ Y),
       IsPullback a f p (c.π.app i) := by
-  let D' := Over.forget i₀ ⋙ D
-  have {i j : Over i₀} (t : i ⟶ j) : IsAffineHom (D'.map t) :=
-    inferInstanceAs (IsAffineHom (D.map t.left))
-  have (i : Over i₀) : CompactSpace (D'.obj i) :=
-    QuasiCompact.compactSpace_of_compactSpace (D.map i.hom)
-  have (i : Over i₀) : QuasiSeparatedSpace (D'.obj i) :=
-    quasiSeparatedSpace_of_quasiSeparated (D.map i.hom)
   have hc' : IsLimit (c.whisker (Over.forget i₀)) :=
     (Functor.Initial.isLimitWhiskerEquiv (Over.forget i₀) c).symm hc
   obtain ⟨i, Y, p, hfp, hqc, hqs, a, hsq⟩ :=
