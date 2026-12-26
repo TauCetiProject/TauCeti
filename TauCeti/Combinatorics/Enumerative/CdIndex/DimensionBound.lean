@@ -71,16 +71,12 @@ theorem finrank_span_eulerianFlagHVectors_le_fib {n : ℕ} (hn : 0 < n) :
     simpa only [C, Nat.sub_add_cancel hn] using
       finrank_range_cdSubst_inf_wordSpan ℚ (n - 1)
   have : FiniteDimensional ℚ C := Module.finite_of_finrank_pos (hdim ▸ (Nat.fib_pos.2 hn))
-  let f : V →ₗ[ℚ] C := ((flagPolynomial ℚ n).domRestrict V).codRestrict C fun v =>
-    map_flagPolynomial_span_eulerianFlagHVectors_le n ⟨v, v.property, rfl⟩
-  have hf : Function.Injective f := by
-    intro v w h
-    apply Subtype.ext
-    apply flagPolynomial_injOn ℚ n
-    · exact fun S hS => apply_eq_zero_of_mem_span_eulerianFlagHVectors v.property hS
-    · exact fun S hS => apply_eq_zero_of_mem_span_eulerianFlagHVectors w.property hS
-    · exact congrArg Subtype.val h
-  exact hdim ▸ LinearMap.finrank_le_finrank_of_injective hf
+  have hinj : Set.InjOn (flagPolynomial ℚ n) V := by
+    apply (flagPolynomial_injOn ℚ n).mono
+    exact fun _ hv _ hS => apply_eq_zero_of_mem_span_eulerianFlagHVectors hv hS
+  exact (LinearMap.finrank_le_finrank_of_injective
+    (LinearMap.submoduleMap_injective_of_injOn hinj)).trans
+    ((Submodule.finrank_mono (map_flagPolynomial_span_eulerianFlagHVectors_le n)).trans_eq hdim)
 
 /-- The affine span of the flag h-vectors of Eulerian posets of rank `n` has
 dimension at most `Nat.fib n - 1`. -/

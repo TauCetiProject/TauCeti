@@ -129,12 +129,9 @@ theorem apply_eq_zero_of_mem_eulerianFlagHVectors (hv : v ∈ eulerianFlagHVecto
 theorem apply_eq_zero_of_mem_span_eulerianFlagHVectors
     (hv : v ∈ Submodule.span ℚ (eulerianFlagHVectors n))
     {S : Finset ℕ} (hS : ¬S ⊆ Ioo 0 n) : v S = 0 := by
-  have hker : v ∈ LinearMap.ker (LinearMap.proj S) :=
-    ((Submodule.span_le (p := LinearMap.ker (LinearMap.proj S))).2 fun u hu =>
-      LinearMap.mem_ker.2 (by
-        rw [LinearMap.proj_apply]
-        exact apply_eq_zero_of_mem_eulerianFlagHVectors hu hS)) hv
-  simpa only [LinearMap.proj_apply] using LinearMap.mem_ker.1 hker
+  exact LinearMap.eqOn_span
+    (f := LinearMap.proj (R := ℚ) (φ := fun _ : Finset ℕ => ℚ) S) (g := 0)
+    (fun _ hu => apply_eq_zero_of_mem_eulerianFlagHVectors hu hS) hv
 
 /-- The flag h-vector of an Eulerian poset of rank `n` has the value `β({1, …, n - 1}) = 1` at the
 largest set of grades. This is `(-1)^n μ(⊥, ⊤)`. -/
