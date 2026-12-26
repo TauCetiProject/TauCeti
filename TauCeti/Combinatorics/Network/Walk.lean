@@ -18,46 +18,27 @@ public import TauCeti.Combinatorics.Quiver.Vertices
 /-!
 # Directed walks along an explicit arrow family
 
-A directed walk along an arrow family `Q : V → V → Type*` is a Mathlib `Quiver.Path` for the
-quiver whose arrows from `v` to `w` are the terms of `Q v w`. The quiver is supplied explicitly,
-as `@Quiver.Path V ⟨Q⟩ s t`, so that several arrow families on one vertex type, such as a network
-and its residual network, have their own walks without competing `Quiver` instances.
-`TauCeti.ArrowWalk Q s t` abbreviates this type, and the abbreviations in its namespace expose the
-Mathlib path operations through dot notation.
+For an arrow family `Q : V → V → Type*`, `TauCeti.ArrowWalk Q s t` abbreviates
+`@Quiver.Path V ⟨Q⟩ s t`. This lets a network and its residual network share vertices
+without competing quiver instances. Dot notation exposes the Mathlib path operations.
 
-A walk records the identities of the arrows it traverses, which `TauCeti.ArrowWalk.arrows` lists
-in order with repetitions. A directed *path* repeats no vertex, and a directed *cycle* is a closed
-walk of positive length that repeats no vertex other than its common endpoints. Since the target
-of each traversed arrow is a later vertex of the walk, neither repeats an arrow; this is what
-bounds the value a path or cycle places on a single arrow in flow augmentation. Every walk
-contains a path between the same endpoints that uses only arrows of the walk, and every closed
-walk of positive length contains a cycle at the same vertex that uses only arrows of the walk.
-The *bottleneck* of a walk for capacities `c` is the least capacity of an arrow it traverses, and
-a vertex is *positively reachable* from another when some walk joins them along arrows of positive
-capacity; for residual capacities these are augmenting walks.
+`TauCeti.ArrowWalk.arrows` lists the traversed arrows in order, with repetitions.
+At a fixed source, this list determines the walk and its target
+(`TauCeti.ArrowWalk.arrows_sigma_injective`). A path repeats no vertex. A cycle is a
+nonempty closed walk whose only repeated vertex is its common endpoint. Neither repeats
+an arrow, since each arrow contributes its target to the vertex sequence.
 
 ## Main definitions
 
-* `TauCeti.ArrowWalk Q s t`: directed walks from `s` to `t` along the arrow family `Q`.
-* `TauCeti.ArrowWalk.arrows`: the arrows traversed by a walk, in order.
-* `TauCeti.ArrowWalk.IsPath` and `TauCeti.ArrowWalk.IsCycle`: directed paths and cycles.
-* `TauCeti.ArrowWalk.extractPath`: a simple path extracted from a walk without introducing arrows
-  or vertices.
-* `TauCeti.Assignment.IsAcyclic`: arrow assignments whose positive support contains no directed
-  cycle.
-* `TauCeti.ArrowWalk.bottleneck`: the least capacity along a walk that traverses an arrow.
-* `TauCeti.PositiveReachable c s t`: some walk from `s` to `t` traverses only arrows of positive
-  capacity for `c`.
-* `TauCeti.PositiveHom c`: the arrow family of the arrows of positive capacity, with its
-  inclusion `TauCeti.PositiveHom.incl c` into `Q`.
-* `TauCeti.ReachableWithout F s t`: some walk from `s` to `t` traverses no arrow of the set `F`
-  of arrows, so `t` stays reachable from `s` after deleting the arrows of `F`.
-* `TauCeti.WithoutHom F`: the arrow family of the arrows outside `F`, with its inclusion
-  `TauCeti.WithoutHom.incl F` into `Q`.
-* `TauCeti.ReachableAvoiding Q X s t`: some walk from `s` to `t` visits no vertex of `X`, so `t`
-  stays reachable from `s` after deleting the vertices of `X`.
-* `TauCeti.ArrowWalk.InternallyDisjoint`: two walks from `s` to `t` sharing no vertex other than
-  `s` and `t`.
+* `TauCeti.ArrowWalk.IsPath` and `TauCeti.ArrowWalk.IsCycle` define paths and cycles.
+* `TauCeti.ArrowWalk.extractPath` extracts a simple path using only the walk's arrows.
+* `TauCeti.Assignment.IsAcyclic` excludes cycles in the positive support.
+* `TauCeti.ArrowWalk.bottleneck` is the minimum capacity along a nonempty walk.
+* `TauCeti.PositiveReachable` uses positive-capacity arrows (`TauCeti.PositiveHom`).
+  In a residual network these walks are augmenting walks.
+* `TauCeti.ReachableWithout` excludes specified arrows (`TauCeti.WithoutHom`),
+  while `TauCeti.ReachableAvoiding` excludes specified vertices.
+* `TauCeti.ArrowWalk.InternallyDisjoint` permits shared vertices only at the endpoints.
 
 ## Main results
 
@@ -158,6 +139,11 @@ theorem arrows_cons {s t x : V} (p : ArrowWalk Q s t) (e : Q t x) :
     (p.cons e).arrows = p.arrows ++ [⟨_, _, e⟩] :=
   (rfl)
 
+@[simp]
+theorem arrows_toPath {s t : V} (e : Q s t) :
+    arrows (Q := Q) (@Quiver.Hom.toPath V ⟨Q⟩ s t e) = [⟨s, t, e⟩] := by
+  simp [Quiver.Hom.toPath]
+
 /-- The ordered list of arrows determines a walk with given endpoints. -/
 theorem arrows_injective {s t : V} :
     Function.Injective (arrows : ArrowWalk Q s t → List (Σ x y, Q x y)) := by
@@ -174,6 +160,28 @@ theorem arrows_injective {s t : V} :
       obtain ⟨rfl, he⟩ := Sigma.mk.inj_iff.1 h.1
       obtain rfl := eq_of_heq (Sigma.mk.inj_iff.1 (eq_of_heq he)).2
       rw [ih h.2]
+
+/-- With the source fixed, the arrows determine both the target and the walk. -/
+theorem arrows_sigma_injective (s : V) :
+    Function.Injective (fun p : Σ t, ArrowWalk Q s t => p.2.arrows) := by
+  rintro ⟨t, p⟩ ⟨u, q⟩ h
+  change p.arrows = q.arrows at h
+  have ht : t = u := by
+    cases p with
+    | nil =>
+      cases q with
+      | nil => rfl
+      | cons => simp at h
+    | cons p e =>
+      cases q with
+      | nil => simp at h
+      | cons q f =>
+        have he := congrArg List.reverse h
+        simp only [arrows_cons, List.reverse_append, List.reverse_singleton,
+          List.singleton_append, List.cons.injEq] at he
+        exact congrArg (fun a : Σ x y, Q x y => a.2.1) he.1
+  subst u
+  exact congrArg (Sigma.mk t) (arrows_injective h)
 
 @[simp]
 theorem arrows_inj {s t : V} {p q : ArrowWalk Q s t} : p.arrows = q.arrows ↔ p = q :=
