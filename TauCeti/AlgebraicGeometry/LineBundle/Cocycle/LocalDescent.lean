@@ -80,9 +80,11 @@ theorem exists_pullback_iso_of_locally_trivial
   let E' := D.obj (𝟙_ (QuasicoherentSheaf ((Over.pullback f).obj T).left))
   have eq (i : ι) : (qcohPseudofunctor.map (d i).op.toLoc).toFunctor =
       QuasicoherentSheaf.pullback (d i) := qcohPseudofunctor_map_toFunctor _
+  -- `εIso` is stated for the units of the categories `qcohPseudofunctor.obj`. By definition these
+  -- are the units of `QuasicoherentSheaf`, where `hK i` ends.
   let τ (i : ι) : E.obj i ≅ E'.obj i :=
     eqToIso (congrArg (·.obj K) (eq i)) ≪≫ (hK i).some ≪≫
-      (qcohPseudofunctorPullbackUnitIso (d i)).symm
+      Functor.Monoidal.εIso (qcohPseudofunctor.map (d i).op.toLoc).toFunctor
   have inv (i : ι) : SheafOfModules.isInvertible _ (E'.obj i).obj := by
     -- The component of the trivial descent datum is the quasi-coherent pullback of the unit.
     change SheafOfModules.isInvertible _
