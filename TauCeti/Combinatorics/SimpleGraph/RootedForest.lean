@@ -995,8 +995,7 @@ theorem pathCrossing_eq_ite_sub_ite (hT : T ∈ G.spanningTrees) (a z x y : V) :
         then 1 else 0) := by
   by_cases h : s(x, y) ∈ T
   · -- Each of `a` and `z` lies on exactly one side of `s(x, y)`.
-    have key := reachable_iff_not_reachable_of_mem_rootedForests_pair
-      (erase_mem_rootedForests_pair hT h) (adj_of_mk_mem_spanningTrees hT h).ne
+    have key := reachable_erase_iff_not_reachable_erase hT h
     rw [pathCrossing_of_mem h, reachable_comm (u := y), reachable_comm (u := x), key a, key z]
     split_ifs <;> simp_all
   · have hconn := (mem_spanningTrees.1 hT).2.connected
@@ -1009,8 +1008,7 @@ theorem pathCrossing_eq_zero_iff (hT : T ∈ G.spanningTrees) (a z x y : V) :
     pathCrossing T a z x y = 0 ↔
       (fromEdgeSet ((T.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a z := by
   by_cases h : s(x, y) ∈ T
-  · have key := reachable_iff_not_reachable_of_mem_rootedForests_pair
-      (erase_mem_rootedForests_pair hT h) (adj_of_mk_mem_spanningTrees hT h).ne
+  · have key := reachable_erase_iff_not_reachable_erase hT h
     rw [pathCrossing_eq_ite_sub_ite hT, sub_eq_zero]
     split_ifs with hax hzx hzx
     · exact iff_of_true rfl (hax.trans hzx.symm)
@@ -1037,8 +1035,7 @@ theorem pathCrossing_of_mk_mem (hT : T ∈ G.spanningTrees) (h : s(a, z) ∈ T) 
   have hne : a ≠ z := (adj_of_mk_mem_spanningTrees hT h).ne
   by_cases he : s(a, z) = s(x, y)
   · have hnot : ¬(fromEdgeSet ((T.erase s(a, z) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable z a :=
-      fun hza => (reachable_iff_not_reachable_of_mem_rootedForests_pair
-        (erase_mem_rootedForests_pair hT h) hne z).1 hza .rfl
+      fun hza => (reachable_erase_iff_not_reachable_erase hT h z).1 hza .rfl
     have hone : pathCrossing T a z a z = 1 := by
       rw [pathCrossing_eq_ite_sub_ite hT, ite_eq_left .rfl, ite_eq_right hnot, sub_zero]
     rcases Sym2.eq_iff.1 he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩

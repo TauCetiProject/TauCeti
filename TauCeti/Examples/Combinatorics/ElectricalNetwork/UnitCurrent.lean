@@ -7,6 +7,7 @@ module
 
 import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.UnitCurrent
+public import TauCeti.Examples.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TransferCurrent
 
 /-!
@@ -39,6 +40,7 @@ open Finset MeasureTheory SimpleGraph
 namespace TauCeti.Examples.ElectricalNetworkUnitCurrent
 
 open TauCeti ElectricalNetwork ElectricalNetworkCommuteTime ElectricalNetworkTransferCurrent
+open ElectricalNetworkEffectiveResistance (unitSquare unitSquare_cond unitSquare_preconnected)
 
 /-! ### The unit triangle -/
 
@@ -78,61 +80,36 @@ theorem pathCrossing_triangle_of_mem {T : Finset (Sym2 (Fin 3))}
 
 /-! ### The unit 4-cycle -/
 
-/-- The unit 4-cycle `0, 1, 2, 3`. -/
-noncomputable def unitFourCycle : ElectricalNetwork (Fin 4) where
-  cond i j := ![![0, 1, 0, 1], ![1, 0, 1, 0], ![0, 1, 0, 1], ![1, 0, 1, 0]] i j
-  symm i j := by fin_cases i <;> fin_cases j <;> rfl
-  nonneg i j := by fin_cases i <;> fin_cases j <;> norm_num
-
-/-- The conductances of the unit 4-cycle. -/
-theorem unitFourCycle_cond (i j : Fin 4) :
-    unitFourCycle.cond i j =
-      ![![0, 1, 0, 1], ![1, 0, 1, 0], ![0, 1, 0, 1], ![1, 0, 1, 0]] i j :=
-  (rfl)
-
-/-- The unit 4-cycle is preconnected. -/
-theorem unitFourCycle_preconnected : unitFourCycle.graph.Preconnected := by
-  have h01 : unitFourCycle.graph.Adj 0 1 := by norm_num [unitFourCycle_cond]
-  have h12 : unitFourCycle.graph.Adj 1 2 := by norm_num [unitFourCycle_cond]
-  have h03 : unitFourCycle.graph.Adj 0 3 := by norm_num [unitFourCycle_cond]
-  have h0 (x : Fin 4) : unitFourCycle.graph.Reachable 0 x := by
-    fin_cases x
-    · exact .refl _
-    · exact h01.reachable
-    · exact h01.reachable.trans h12.reachable
-    · exact h03.reachable
-  exact fun x y => (h0 x).symm.trans (h0 y)
-
 /-- On the unit 4-cycle, the voltage of the unit current from `0` to `2` is `(1, 1/2, 0, 1/2)`. -/
-theorem voltage_unitFourCycle_zero_two :
-    unitFourCycle.voltage 0 2 = ![1, 1 / 2, 0, 1 / 2] := by
-  refine unitFourCycle.voltage_eq_of_harmonicAt unitFourCycle_preconnected
+theorem voltage_unitSquare_zero_two :
+    unitSquare.voltage 0 2 = ![1, 1 / 2, 0, 1 / 2] := by
+  refine unitSquare.voltage_eq_of_harmonicAt unitSquare_preconnected
     (fun x hx => ?_) (by simp) ?_
   · fin_cases x
     · simp at hx
-    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitFourCycle_cond]
+    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
     · simp at hx
-    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitFourCycle_cond]
-  · norm_num [Fin.sum_univ_four, unitFourCycle_cond]
+    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
+  · norm_num [Fin.sum_univ_four, unitSquare_cond]
 
 /-- On the unit 4-cycle, the expected signed crossing of `(0, 1)` by the path from `0` to `2` in the
 uniform spanning tree is `1/2`: the path takes either side of the cycle with probability `1/2`. -/
-theorem integral_pathCrossing_unitFourCycle :
-    ∫ T, (pathCrossing T 0 2 0 1 : ℝ) ∂unitFourCycle.ust = 1 / 2 := by
+theorem integral_pathCrossing_unitSquare :
+    ∫ T, (pathCrossing T 0 2 0 1 : ℝ) ∂unitSquare.ust = 1 / 2 := by
   rw [← transferCurrent_eq_integral_pathCrossing]
-  norm_num [transferCurrent_apply, voltage_unitFourCycle_zero_two, unitFourCycle_cond]
+  norm_num [transferCurrent_apply, voltage_unitSquare_zero_two, unitSquare_cond]
 
 /-- **The sign of the crossing matters.** On the unit 4-cycle, the unit current from `0` to `2`
 across `(1, 0)` is `-1/2`, but the expected number of crossings of `(1, 0)` by the path from `0` to
 `2`, counted without sign, is `1/2`. -/
-theorem integral_abs_pathCrossing_unitFourCycle :
-    unitFourCycle.transferCurrent (0, 2) (1, 0) = -(1 / 2) ∧
-      ∫ T, |(pathCrossing T 0 2 1 0 : ℝ)| ∂unitFourCycle.ust = 1 / 2 := by
+theorem integral_abs_pathCrossing_unitSquare :
+    unitSquare.transferCurrent (0, 2) (1, 0) = -(1 / 2) ∧
+      ∫ T, |(pathCrossing T 0 2 1 0 : ℝ)| ∂unitSquare.ust = 1 / 2 := by
   classical
   constructor
-  · norm_num [transferCurrent_apply, voltage_unitFourCycle_zero_two, unitFourCycle_cond]
-  · rw [← integral_pathCrossing_unitFourCycle]
-    refine integral_congr_ae (unitFourCycle.ae_ust_mem_spanningTrees.mono fun T hT => ?_)
+  · norm_num [transferCurrent_apply, voltage_unitSquare_zero_two, unitSquare_cond]
+  · rw [← integral_pathCrossing_unitSquare]
+    refine integral_congr_ae (unitSquare.ae_ust_mem_spanningTrees.mono fun T hT => ?_)
     -- A path from `0` never steps from `1` to `0`.
     have h : 0 ≤ pathCrossing T 0 2 0 1 := by
       rw [pathCrossing_eq_ite_sub_ite hT, ite_eq_left .rfl]
