@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Grading
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Relations
+import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
@@ -48,6 +51,8 @@ generating `V`, is in `TauCeti.FieldTheory.IntermediateField.Adjoin.RelationIdea
   relation exactly when its value vanishes.
 * `Submodule.mem_relationIdeal_iff`: an element is a relation exactly when the values of all its
   homogeneous components vanish.
+* `Submodule.comap_equivMvPolynomial_homogeneousRelations`: in the polynomial coordinates of a
+  basis, the ideal of relations is the ideal of homogeneous relations of the basis vectors.
 * `Submodule.comap_symmetricAlgebraMap_relationIdeal_eq_of_forall_eq_mul`: twisted field
   automorphisms preserve the relations.
 
@@ -62,6 +67,8 @@ public section
 namespace Submodule
 
 open TauCeti.SymmetricAlgebra
+
+attribute [local instance] MvPolynomial.gradedAlgebra
 
 section CommSemiring
 
@@ -107,6 +114,43 @@ theorem mem_relationIdeal_iff (a : SymmetricAlgebra k V) :
   rw [(isHomogeneous_relationIdeal V).mem_iff]
   exact forall_congr' fun n ↦
     mem_relationIdeal_iff_of_mem_homogeneousSubmodule V (SetLike.coe_mem _)
+
+/-- **The ideal of relations in coordinates.** In the polynomial coordinates of a basis `b` of `V`,
+the ideal of relations of `V` is the ideal of homogeneous relations of the tuple `b` in `F`: a form
+in the variables is a relation exactly when it vanishes at the basis vectors. -/
+theorem comap_equivMvPolynomial_homogeneousRelations {ι : Type*} (b : Module.Basis ι k V) :
+    (TauCeti.MvPolynomial.homogeneousRelations k (fun i ↦ (b i : F))).toIdeal.comap
+        (SymmetricAlgebra.equivMvPolynomial b) = V.relationIdeal := by
+  -- evaluation at the basis vectors is the evaluation `Sym V → F` in these coordinates
+  have heval (a : SymmetricAlgebra k V) :
+      MvPolynomial.aeval (fun i ↦ (b i : F)) (SymmetricAlgebra.equivMvPolynomial b a) =
+        SymmetricAlgebra.lift V.subtype a := by
+    have : (MvPolynomial.aeval fun i ↦ (b i : F)).comp
+        (SymmetricAlgebra.equivMvPolynomial b).toAlgHom = SymmetricAlgebra.lift V.subtype :=
+      SymmetricAlgebra.algHom_ext <| b.ext fun i ↦ by simp
+    exact AlgHom.congr_fun this a
+  apply le_antisymm
+  · -- the polynomial relations are spanned by forms, which pull back to forms vanishing in `F`
+    intro a ha
+    have hle : (TauCeti.MvPolynomial.homogeneousRelations k (fun i ↦ (b i : F))).toIdeal ≤
+        V.relationIdeal.comap ((SymmetricAlgebra.equivMvPolynomial b).symm :
+          MvPolynomial ι k →+* SymmetricAlgebra k V) := by
+      rw [TauCeti.MvPolynomial.homogeneousRelations_eq_span, Ideal.span_le]
+      rintro p ⟨⟨n, hp⟩, hp0⟩
+      rw [SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe,
+        mem_relationIdeal_iff_of_mem_homogeneousSubmodule V
+          (SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule b hp), ← heval,
+        AlgEquiv.apply_symm_apply, hp0]
+    simpa using hle ha
+  · -- the relations of `V` are spanned by forms, which map to forms vanishing at `b`
+    rw [← (isHomogeneous_relationIdeal V).toIdeal_homogeneousCore_eq_self]
+    refine Ideal.span_le.mpr ?_
+    rintro _ ⟨a, ha, rfl⟩
+    obtain ⟨n, hn⟩ := a.property
+    rw [SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe,
+      ((SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff k V b n a).mpr
+        hn).mem_homogeneousRelations_iff, heval]
+    exact (mem_relationIdeal_iff_of_mem_homogeneousSubmodule V hn).mp ha
 
 end CommSemiring
 

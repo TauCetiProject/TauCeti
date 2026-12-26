@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Differential.Pluricanonical
 public import TauCeti.FieldTheory.FunctionField.Consequences.LinearSystem.Generation
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.RelationIdeal
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearSystemStabilizer
 
 /-!
 # Automorphisms as projective transformations preserving the image of a curve
@@ -36,6 +37,19 @@ faithful (`TauCeti.pluricanonicalProjectiveHom_injective`). Since the dual actio
 the group of projective transformations of `Proj (Sym L(nW))` preserving the closure of the
 pluricanonical model.
 
+In coordinates this group is algebraic. A basis `b` of `L(D)` with `n` elements maps the curve to
+projective `(n - 1)`-space, with closure of the image the zero locus of the homogeneous
+relations of `b`. In every sufficiently large degree `d`, the rational points of the closed
+subgroup of `GLₙ` stabilizing the degree-`d` equations of this model
+(`Module.Basis.relationStabilizerHopfIdeal`) are exactly the matrices of the maps
+`f ↦ c σ(f)`
+(`exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_riemannRochSpace_iff`).
+For the `n`-canonical system they are exactly the scalar multiples of the pluricanonical action
+of the automorphisms of `F`
+(`exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_pluricanonical_iff`),
+in particular for the tricanonical system in genus at least two. This closed subgroup contains the
+scalar matrices, which act trivially on projective space.
+
 ## Main results
 
 * `TauCeti.comap_symmetricAlgebraMap_relationIdeal_riemannRochSpace_eq_iff`: the linear
@@ -44,6 +58,11 @@ pluricanonical model.
   sections, they are the scalar multiples of the pluricanonical representation.
 * `TauCeti.comap_symmetricAlgebraMap_relationIdeal_tricanonical_eq_iff`: the tricanonical case in
   genus at least two.
+* `exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_riemannRochSpace_iff`,
+  `exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_pluricanonical_iff`,
+  `exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_tricanonical_iff`:
+  the same groups as the rational points of a closed subgroup of `GLₙ`, cut out by the equations of
+  the projective model in one large degree.
 
 ## References
 
@@ -140,5 +159,84 @@ theorem comap_symmetricAlgebraMap_relationIdeal_tricanonical_eq_iff (hg : 2 ≤ 
   apply comap_symmetricAlgebraMap_relationIdeal_pluricanonical_eq_iff hF hex hmem hω 3
   rw [degree_weilDifferentialDivisor hF hex hmem hω]
   omega
+
+/-! ### The stabilizer of the projective model as a closed subgroup of `GLₙ` -/
+
+section Stabilizer
+
+open GeneralLinear
+
+include hF hex in
+/-- **Automorphisms as the rational points of a closed subgroup of `GLₙ`.** Let `D` be a divisor of
+degree at least `2g + 1` of a function field with exact constants and let `b` be a basis of
+`L(D)`. In every sufficiently large degree `d`, a rational point of `GLₙ` lies in the closed
+subgroup stabilizing the degree-`d` equations of the projective model defined by `b` exactly when
+its matrix in the basis `b` is `f ↦ c σ(f)` for a `k`-automorphism `σ` of `F` and some `c ∈ F`. -/
+theorem exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_riemannRochSpace_iff
+    {D : Divisor k F} (hdeg : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree D) {n : ℕ}
+    (b : Module.Basis (Fin n) k (riemannRochSpace D)) :
+    ∃ N : ℕ, ∀ d ≥ N, ∀ g : WithConv (coordinateHopfAlgebra k n →ₐ[k] k),
+      g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k n)
+          (b.relationStabilizerHopfIdeal d) (CommAlgCat.of k k) ↔
+        ∃ σ : F ≃ₐ[k] F, ∃ c : F, ∀ f : riemannRochSpace D,
+          (Matrix.toLin b b (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) k) f : F) =
+            c * σ f := by
+  obtain ⟨N, hN⟩ := b.exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_iff
+    (Divisor.riemannRochSpace_ne_bot_of_genus_le_degree hF (by omega))
+  refine ⟨N, fun d hd g ↦ ?_⟩
+  -- the matrix of a rational point of `GLₙ` is invertible, so it gives an automorphism of `L(D)`
+  have hg := Matrix.isUnit_det_of_left_inverse (Units.inv_mul (pointToGeneralLinear n g))
+  rw [hN d hd g, show Matrix.toLin b b (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) k) =
+    (Matrix.toLinearEquiv b _ hg : riemannRochSpace D →ₗ[k] riemannRochSpace D) from
+      LinearMap.ext fun _ ↦ (Matrix.toLinearEquiv_apply _ _ _ _).symm]
+  exact comap_symmetricAlgebraMap_relationIdeal_riemannRochSpace_eq_iff hF hex hdeg _
+
+/-- **Automorphisms as the rational points of a closed subgroup of `GLₙ`, pluricanonical form.**
+If `deg(nW) ≥ 2g + 1` and `b` is a basis of the `n`-canonical sections `L(nW)`, then in every
+sufficiently large degree `d`, a rational point of `GLₘ` lies in the closed subgroup stabilizing
+the degree-`d` equations of the `n`-canonical model exactly when its matrix in the basis `b` is a
+scalar multiple of the pluricanonical action of an automorphism of `F`. -/
+theorem exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_pluricanonical_iff
+    (n : ℕ) (hdeg : 2 * (genus k F : ℤ) <
+      (n : ℤ) * Divisor.degree (weilDifferentialDivisor hF hex hmem hω)) {m : ℕ}
+    (b : Module.Basis (Fin m) k (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω))) :
+    ∃ N : ℕ, ∀ d ≥ N, ∀ g : WithConv (coordinateHopfAlgebra k m →ₐ[k] k),
+      g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k m)
+          (b.relationStabilizerHopfIdeal d) (CommAlgCat.of k k) ↔
+        ∃ σ : F ≃ₐ[k] F, ∃ a : k,
+          Matrix.toLin b b (pointToGeneralLinear m g : Matrix (Fin m) (Fin m) k) =
+            a • pluricanonicalRepresentation hF hex hmem hω n σ := by
+  obtain ⟨N, hN⟩ := b.exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_iff
+    (Divisor.riemannRochSpace_ne_bot_of_genus_le_degree hF (by
+      rw [map_nsmul, nsmul_eq_mul]
+      omega))
+  refine ⟨N, fun d hd g ↦ ?_⟩
+  -- the matrix of a rational point of `GLₘ` is invertible, so it gives an automorphism of `L(nW)`
+  have hg := Matrix.isUnit_det_of_left_inverse (Units.inv_mul (pointToGeneralLinear m g))
+  rw [hN d hd g, show Matrix.toLin b b (pointToGeneralLinear m g : Matrix (Fin m) (Fin m) k) =
+    (Matrix.toLinearEquiv b _ hg).toLinearMap from
+      LinearMap.ext fun _ ↦ (Matrix.toLinearEquiv_apply _ _ _ _).symm]
+  exact comap_symmetricAlgebraMap_relationIdeal_pluricanonical_eq_iff hF hex hmem hω n hdeg _
+
+/-- **Automorphisms as the rational points of a closed subgroup of `GLₙ`, tricanonical form.** In
+genus at least two, let `b` be a basis of the tricanonical sections `L(3W)`. In every sufficiently
+large degree `d`, a rational point of `GLₙ` lies in the closed subgroup stabilizing the degree-`d`
+equations of the tricanonical model exactly when its matrix in the basis `b` is a scalar multiple
+of the tricanonical action of an automorphism of `F`. -/
+theorem exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_tricanonical_iff
+    (hg : 2 ≤ genus k F) {n : ℕ}
+    (b : Module.Basis (Fin n) k (riemannRochSpace (3 • weilDifferentialDivisor hF hex hmem hω))) :
+    ∃ N : ℕ, ∀ d ≥ N, ∀ g : WithConv (coordinateHopfAlgebra k n →ₐ[k] k),
+      g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k n)
+          (b.relationStabilizerHopfIdeal d) (CommAlgCat.of k k) ↔
+        ∃ σ : F ≃ₐ[k] F, ∃ a : k,
+          Matrix.toLin b b (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) k) =
+            a • pluricanonicalRepresentation hF hex hmem hω 3 σ := by
+  apply exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_pluricanonical_iff
+    hF hex hmem hω 3
+  rw [degree_weilDifferentialDivisor hF hex hmem hω]
+  omega
+
+end Stabilizer
 
 end TauCeti
