@@ -55,8 +55,6 @@ inclusion of subspaces is the inclusion of supports
 
 ## Main results
 
-* `TauCeti.LocalCoefficientSystem.smallTwistedChains_inf_smallTwistedChains`: the chains subordinate
-  to two families are those subordinate to the intersections of their members.
 * `TauCeti.LocalCoefficientSystem.quasiIso_smallTwistedChainComplexInclusion_of_finset_iInter`: the
   comparison of the chains subordinate to two families.
 * `TauCeti.LocalCoefficientSystem.quasiIso_smallTwistedChainComplexι_of_nhds_family`: subsets with
@@ -204,9 +202,9 @@ private lemma RelativelyAcyclic.sup {ι ι₁ ι₂ κ κ₁ κ₂ : Type*} {A :
       smallTwistedChains L A₁ k ⊓ smallTwistedChains L A₂ k := by
     constructor
     · rw [hz, map_sub, HomologicalComplex.d_comp_d_apply, zero_sub]
-      exact Submodule.neg_mem _ (d_mem_smallTwistedChains' ha₁)
+      exact Submodule.neg_mem _ (d_mem_smallTwistedChains _ _ ha₁)
     · rw [hz', map_sub, HomologicalComplex.d_comp_d_apply, sub_zero]
-      exact d_mem_smallTwistedChains' ha₂
+      exact d_mem_smallTwistedChains _ _ ha₂
   simp only [smallTwistedChains_inf_smallTwistedChains] at hzU hdz ⊢
   obtain ⟨b, hb, t, ht, hbt⟩ := h₁₂ m _ rfl z hzU (hdz _)
   rw [← smallTwistedChains_inf_smallTwistedChains] at hb

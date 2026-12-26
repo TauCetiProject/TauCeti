@@ -12,7 +12,9 @@ public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Pullback
 /-!
 # Cochains vanishing on a family of subspaces
 
-The intersection of the kernels of the restrictions to each member is a cochain subcomplex.
+`TauCeti.LocalCoefficientSystem.familyRelativeCochainComplex` is the complex of cochains vanishing
+on every member of the family. The intersection of the kernels of the restrictions
+to each member is a cochain subcomplex.
 Its inclusion is monic and admits a lift for maps that vanish on every member.
 -/
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Family
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Family.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Equivalence
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.MayerVietoris
 public import TauCeti.AlgebraicTopology.Singular.Excision
@@ -530,13 +530,30 @@ private lemma unionCochainComplexToSmall_f_eq_zero_iff (n : ℕ) (c : L.cochainC
     ((HomologicalComplex.biprod_inl_fst_add_inr_snd_f_apply _).symm.trans ?_)
   rw [h₁, h₂, map_zero, map_zero, add_zero, map_zero]
 
-/-- Cochains vanishing on both members of the binary family. -/
+/-- Cochains of `X` with values in `L` vanishing on the simplices of both `U` and `V`, i.e.
+the cochains relative to the family `Bool.rec U V`. -/
 def smallRelativeCochainComplex : CochainComplex (ModuleCat.{max v w} R) ℕ :=
   familyRelativeCochainComplex L (Bool.rec (motive := fun _ ↦ Set X) U V)
 
-/-- The inclusion from the binary family. -/
+/-- The inclusion of cochains vanishing on `U` and `V` into the cochains of `X`. -/
 def smallRelativeCochainComplexι : smallRelativeCochainComplex L U V ⟶ L.cochainComplex :=
   familyRelativeCochainComplexι L (Bool.rec (motive := fun _ ↦ Set X) U V)
+
+/-- Binary relative cochains restrict to zero on `V`. -/
+@[reassoc (attr := simp)]
+lemma smallRelativeCochainComplexι_comp_cochainComplexPullback_right :
+    smallRelativeCochainComplexι L U V ≫
+      cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal V)) L = 0 :=
+  familyRelativeCochainComplexι_comp_cochainComplexPullback L
+    (Bool.rec (motive := fun _ ↦ Set X) U V) true
+
+/-- Binary relative cochains restrict to zero on `U`. -/
+@[reassoc (attr := simp)]
+lemma smallRelativeCochainComplexι_comp_cochainComplexPullback_left :
+    smallRelativeCochainComplexι L U V ≫
+      cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal U)) L = 0 :=
+  familyRelativeCochainComplexι_comp_cochainComplexPullback L
+    (Bool.rec (motive := fun _ ↦ Set X) U V) false
 
 instance mono_smallRelativeCochainComplexι : Mono (smallRelativeCochainComplexι L U V) :=
   mono_familyRelativeCochainComplexι L (Bool.rec (motive := fun _ ↦ Set X) U V)
@@ -581,10 +598,7 @@ lemma shortExact_smallRelativeCochainShortComplex :
 `X` is injective in every degree. -/
 theorem smallRelativeCochainComplexι_f_injective (n : ℕ) :
     Function.Injective ((smallRelativeCochainComplexι L U V).f n).hom :=
-  (ModuleCat.mono_iff_injective _).1
-    ((HomologicalComplex.shortExact_iff_degreewise_shortExact _).1
-      (shortExact_smallRelativeCochainShortComplex L U V) n).mono_f
-
+  familyRelativeCochainComplexι_f_injective L (Bool.rec (motive := fun _ ↦ Set X) U V) n
 
 /-- The relative cochains of `(X, U ∪ V)` vanish on the simplices of `U` and of `V`. -/
 @[reassoc (attr := simp)]

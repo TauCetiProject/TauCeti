@@ -15,7 +15,7 @@ Let `L` be a local coefficient system on a space `X` and `U` a family of subsets
 cochains of `X` with values in `L` which restrict to zero on every member of `U` form a complex
 `TauCeti.LocalCoefficientSystem.familyRelativeCochainComplex`. For two subsets it is the complex
 `TauCeti.LocalCoefficientSystem.smallRelativeCochainComplex`
-(`TauCeti.LocalCoefficientSystem.smallRelativeCochainComplexIsoFamilyRelative`). It contains the
+by definition for `Bool.rec U V`. It contains the
 relative cochains of `(X, ⋃ᵢ Uᵢ)`, which vanish on all the singular simplices of the union, also
 those lying in no single member
 (`TauCeti.LocalCoefficientSystem.directCochainComplexToFamilyRelative`).
@@ -42,12 +42,8 @@ it is a quasi-isomorphism, and then so is the map on the first terms.
 
 ## Main definitions and results
 
-* `TauCeti.LocalCoefficientSystem.familyRelativeCochainComplex`: the cochains restricting to zero on
-  every member of a family.
 * `TauCeti.LocalCoefficientSystem.directCochainComplexToFamilyRelative`: the inclusion of the
   relative cochains of `(X, ⋃ᵢ Uᵢ)` into them.
-* `TauCeti.LocalCoefficientSystem.smallRelativeCochainComplexIsoFamilyRelative`: for two subsets,
-  the cochains relative to the family are those vanishing on the simplices of each.
 * `TauCeti.LocalCoefficientSystem.quasiIso_directCochainComplexToFamilyRelative_of_quasiIso`: it is
   a quasi-isomorphism for families which are excisive for twisted chains.
 
@@ -102,70 +98,6 @@ lemma directCochainComplexToFamilyRelative_ι :
 
 end Complex
 
-section Pair
-
-variable (L : LocalCoefficientSystem.{u, v, max v w} R X) (U : Bool → Set X)
-
-/-- The cochains vanishing on the simplices of `U false` and of `U true` restrict to zero on each
-member of `U`. -/
-private lemma smallRelativeCochainComplexι_comp_cochainComplexPullback (b : Bool) :
-    smallRelativeCochainComplexι.{u, v, w} L (U false) (U true) ≫
-      cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U b))) L = 0 := by
-  ext n c : 3
-  have h := (exists_smallRelativeCochainComplexι_f_apply_eq_iff.{u, v, w} L (U false) (U true) n
-    _).1 ⟨c, rfl⟩
-  cases b
-  exacts [h.1, h.2]
-
-/-- For a family `U` of two subsets, the cochains vanishing on the simplices of `U false` and of
-`U true` are the cochains relative to `U`. -/
-def smallRelativeCochainComplexIsoFamilyRelative :
-    smallRelativeCochainComplex.{u, v, w} L (U false) (U true) ≅
-      familyRelativeCochainComplex.{u, v, w} L U where
-  hom := familyRelativeCochainComplexLift _
-    (smallRelativeCochainComplexι_comp_cochainComplexPullback.{u, v, w} L U)
-  inv := smallRelativeCochainComplexLift (familyRelativeCochainComplexι.{u, v, w} L U) <| by
-    ext n c : 3
-    have h := (exists_familyRelativeCochainComplexι_f_apply_eq_iff.{u, v, w} L U n _).1 ⟨c, rfl⟩
-    obtain ⟨c', hc'⟩ := (exists_smallRelativeCochainComplexι_f_apply_eq_iff.{u, v, w} L (U false)
-      (U true) n _).2 ⟨h false, h true⟩
-    rw [HomologicalComplex.comp_f, ConcreteCategory.comp_apply, ← hc',
-      ← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f,
-      smallRelativeCochainComplexι_unionCochainComplexToSmall]
-    simp
-  hom_inv_id := by simp [← cancel_mono (smallRelativeCochainComplexι L (U false) (U true))]
-  inv_hom_id := by simp [← cancel_mono (familyRelativeCochainComplexι L U)]
-
-/-- The comparison for two subsets is the identity of the underlying cochains of `X`. -/
-@[reassoc (attr := simp)]
-lemma smallRelativeCochainComplexIsoFamilyRelative_hom_ι :
-    (smallRelativeCochainComplexIsoFamilyRelative.{u, v, w} L U).hom ≫
-        familyRelativeCochainComplexι.{u, v, w} L U =
-      smallRelativeCochainComplexι.{u, v, w} L (U false) (U true) :=
-  familyRelativeCochainComplexLift_ι _
-    (smallRelativeCochainComplexι_comp_cochainComplexPullback.{u, v, w} L U)
-
-/-- For two subsets, the relative cochains of the union compare by a quasi-isomorphism with the
-cochains vanishing on the simplices of each exactly when they do so with the cochains relative to
-the family. -/
-lemma quasiIso_directCochainComplexToSmallRelative_iff_family :
-    QuasiIso (directCochainComplexToSmallRelative.{u, v, w} L (U false) (U true)) ↔
-      QuasiIso (directCochainComplexToFamilyRelative.{u, v, w} L U) := by
-  have key {S : Set X} (hS : ⋃ i, U i = S)
-      (f : (TopPair.ofSubset S).directCochainComplex.{u, v, w} L ⟶
-        smallRelativeCochainComplex.{u, v, w} L (U false) (U true))
-      (hf : f ≫ smallRelativeCochainComplexι L _ _ =
-        (TopPair.ofSubset S).directCochainComplexι.{u, v, w} L) :
-      QuasiIso f ↔ QuasiIso (directCochainComplexToFamilyRelative.{u, v, w} L U) := by
-    subst hS
-    have h : f ≫ (smallRelativeCochainComplexIsoFamilyRelative.{u, v, w} L U).hom =
-        directCochainComplexToFamilyRelative L U := by
-      simp [← cancel_mono (familyRelativeCochainComplexι L U), hf]
-    rw [← h, quasiIso_iff_comp_right]
-  exact key (by ext; simp) _ (by simp)
-
-end Pair
-
 section QuasiIso
 
 variable (L : LocalCoefficientSystem.{u, v, max u v w} R X) {ι : Type*} (U : ι → Set X)
@@ -178,6 +110,18 @@ private def cochainsToSmallPathChainHom :
         (Opposite.op (smallPathChainComplex.{u, v, w} (R := R) U)) :=
   (pathChainLinearYonedaObjIso.{u, v, w} (𝟭 _) L).inv ≫
     (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).map (smallPathChainι.{u, v, w} U).op
+
+/-- Restriction to smaller supports factors through restriction to the larger supports. -/
+private lemma cochainsToSmallPathChainHom_comp {κ : Type*} (V : κ → Set X)
+    (h : ∀ x n, smallTwistedChains.{u, v, max u w}
+      ((pathClassSystem.{u, v, w} (R := R)).obj x) U n ≤
+      smallTwistedChains ((pathClassSystem (R := R)).obj x) V n) :
+    cochainsToSmallPathChainHom.{u, v, w} L V ≫
+      (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).map (smallPathChainInclusion h).op =
+        cochainsToSmallPathChainHom L U := by
+  -- The Yoneda complex agrees with the cochain complex after unfolding scalar restriction.
+  erw [cochainsToSmallPathChainHom, Category.assoc, ← Functor.map_comp, ← op_comp,
+    smallPathChainInclusion_smallPathChainι, cochainsToSmallPathChainHom]
 
 /-- A cochain of `X` restricts to zero on the path-class chains subordinate to `U` exactly when it
 restricts to zero on every member of `U`. -/
@@ -271,9 +215,12 @@ theorem quasiIso_directCochainComplexToFamilyRelative_of_quasiIso
         dsimp only
         rw [← Functor.map_comp, directCochainComplexToFamilyRelative_ι, Category.comp_id]
       comm₂₃ := by
-        dsimp only [cochainsToSmallPathChainHom]
-        erw [Category.id_comp, Category.assoc, ← Functor.map_comp, ← op_comp,
-          smallPathChainInclusion_smallPathChainι] }
+        dsimp only
+        erw [Category.id_comp]
+        exact Eq.symm <| cochainsToSmallPathChainHom_comp.{u, v, w} L U (fun _ : Unit ↦ ⋃ i, U i)
+          (fun x n ↦ smallTwistedChains_mono.{u, v, max u w}
+            ((pathClassSystem.{u, v, w} (R := R)).obj x) U _
+              (fun _ ↦ ()) (Set.subset_iUnion U) n) }
   have key : QuasiIso φ.τ₁ := HomologicalComplex.HomologySequence.quasiIso_τ₁ φ h₁ h₂
     (inferInstanceAs (QuasiIso (𝟙 _))) hr'
   exact (HomologicalComplex.quasiIso_map_iff_of_preservesHomology _

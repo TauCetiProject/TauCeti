@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Small.Excisive
 public import TauCeti.Topology.CWComplex.Classical.RadialNeighborhood
-public import TauCeti.Topology.Homotopy.DeformationRetract
 public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 
 /-!
@@ -148,7 +147,8 @@ theorem quasiIso_smallTwistedChainComplexι_preimage_iUnion (hp : serreFibration
   cases isEmpty_or_nonempty ι
   · exact quasiIso_smallTwistedChainComplexι L _ isEmptyElim <|
       Set.eq_univ_of_forall fun x ↦ (Set.mem_iUnion.1 x.property).elim fun i ↦ isEmptyElim i
-  · obtain ⟨S, hS⟩ := Subcomplex.exists_coe_eq_iUnion A
+  · let S := Subcomplex.iUnion A
+    have hS : (S : Set B) = ⋃ i, (A i : Set B) := Subcomplex.coe_iUnion A
     have hAS i : A i ≤ S := by
       rw [← SetLike.coe_subset_coe, hS]
       exact Set.subset_iUnion (fun i ↦ (A i : Set B)) i

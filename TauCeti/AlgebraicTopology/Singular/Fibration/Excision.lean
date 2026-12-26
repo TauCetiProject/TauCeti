@@ -292,17 +292,8 @@ theorem quasiIso_smallTwistedChainComplexι_preimage_subcomplex (hp : serreFibra
       (Bool.rec (Subtype.val ⁻¹' (p ⁻¹' A₁)) (Subtype.val ⁻¹' (p ⁻¹' A₂)))) := by
   let A : Bool → Subcomplex C := Bool.rec A₁ A₂
   have hcov : ⋃ i, (SetLike.coe (A i)) = C := by
-    have hu : ⋃ i, (SetLike.coe (A i)) = (SetLike.coe A₁) ∪ A₂ := by
-      ext x
-      rw [Set.mem_iUnion, Set.mem_union]
-      constructor
-      · rintro ⟨i, hi⟩
-        cases i
-        · exact Or.inl hi
-        · exact Or.inr hi
-      · rintro (h | h)
-        · exact ⟨false, h⟩
-        · exact ⟨true, h⟩
+    have hu : ⋃ i, (SetLike.coe (A i)) = (SetLike.coe A₁) ∪ A₂ :=
+      iSup_bool_eq.trans (Set.union_comm _ _)
     rw [hu, ← Subcomplex.coe_sup, hA, Subcomplex.coe_top]
   have h := quasiIso_smallTwistedChainComplexι_preimage_of_iUnion_eq (A := A) hp hcov L
   have he : (fun i : Bool ↦ (Subtype.val ⁻¹' (p ⁻¹' (SetLike.coe (A i))) : Set ↥(p ⁻¹' C))) =

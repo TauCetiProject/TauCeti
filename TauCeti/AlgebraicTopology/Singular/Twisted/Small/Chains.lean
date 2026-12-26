@@ -48,6 +48,9 @@ and are transported inside each simplex, with no triviality or freeness assumpti
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Proposition 2.21 and Section 3.H.
+
+* `TauCeti.LocalCoefficientSystem.smallTwistedChains_inf_smallTwistedChains`: the chains subordinate
+  to two families are those subordinate to the intersections of their members.
 -/
 
 public section
@@ -132,6 +135,18 @@ lemma smallTwistedChains_eq_iSup (n : ℕ) :
   · exact iSup_le fun i ↦ smallTwistedChains_mono L (fun _ : Unit ↦ U i) U
       (fun _ ↦ i) (fun _ ↦ Set.Subset.rfl) n
 
+variable {L} in
+/-- Chains subordinate to the members indexed by `insert j s` are sums of chains supported in
+`U j` and chains subordinate to the members indexed by `s`. -/
+lemma smallTwistedChains_finset_insert {ι : Type*} [DecidableEq ι] (U : ι → Set X) (j : ι)
+    (s : Finset ι) (n : ℕ) :
+    smallTwistedChains L (fun i : ↥(insert j s) ↦ U i) n =
+      smallTwistedChains L (fun _ : Unit ↦ U j) n ⊔ smallTwistedChains L (fun i : s ↦ U i) n := by
+  rw [smallTwistedChains_eq_iSup, smallTwistedChains_eq_iSup L (fun i : s ↦ U i),
+    iSup_subtype' (f := fun i _ ↦ smallTwistedChains L (fun _ : Unit ↦ U i) n) |>.symm,
+    iSup_subtype' (f := fun i _ ↦ smallTwistedChains L (fun _ : Unit ↦ U i) n) |>.symm,
+    Finset.iSup_insert]
+
 /-- A twisted chain is subordinate to a family `U` and to a family `V` exactly when it is
 subordinate to the family of the intersections `U i ∩ V j`. -/
 lemma smallTwistedChains_inf_smallTwistedChains {ι κ : Type*} (U : ι → Set X) (V : κ → Set X)
@@ -172,7 +187,7 @@ lemma smallTwistedChains_bool (U V : Set X) (n : ℕ) :
   rw [smallTwistedChains_eq_iSup, iSup_bool_eq, sup_comm]
 
 /-- The twisted singular boundary preserves chains subordinate to a family of subsets. -/
-lemma d_mem_smallTwistedChains {n : ℕ} {c : L.twistedChainComplex.X (n + 1)}
+private lemma d_mem_smallTwistedChains_succ {n : ℕ} {c : L.twistedChainComplex.X (n + 1)}
     (hc : c ∈ smallTwistedChains L U (n + 1)) :
     (L.twistedChainComplex.d (n + 1) n).hom c ∈ smallTwistedChains L U n := by
   refine smallTwistedChains_le_comap L U (n := n + 1)
@@ -183,12 +198,22 @@ lemma d_mem_smallTwistedChains {n : ℕ} {c : L.twistedChainComplex.X (n + 1)}
     (ιTwistedChainComplex_mem_smallTwistedChains L U
       ((X.smallSingularSubcomplex U).map (SimplexCategory.δ i).op hσ) _) _
 
+/-- The boundary between any two degrees preserves subordinate chains. -/
+lemma d_mem_smallTwistedChains {n m : ℕ} {c : L.twistedChainComplex.X n}
+    (hc : c ∈ smallTwistedChains L U n) :
+    L.twistedChainComplex.d n m c ∈ smallTwistedChains L U m := by
+  by_cases h : m + 1 = n
+  · subst h
+    exact d_mem_smallTwistedChains_succ L U hc
+  · rw [L.twistedChainComplex.shape n m h]
+    exact Submodule.zero_mem _
+
 /-- The complex of singular chains subordinate to `U`, with coefficients in `L`. -/
 def smallTwistedChainComplex : ChainComplex (ModuleCat.{max v w} R) ℕ :=
   ChainComplex.of (fun n ↦ ModuleCat.of R (smallTwistedChains L U n))
     (fun n ↦ ModuleCat.ofHom <|
       (L.twistedChainComplex.d (n + 1) n).hom.restrict
-        (fun _ hc ↦ d_mem_smallTwistedChains L U hc))
+        (fun _ hc ↦ d_mem_smallTwistedChains L U (m := n) hc))
     (fun n ↦ by
       ext c
       exact congrArg (fun f ↦ f.hom c.val) (L.twistedChainComplex.d_comp_d (n + 2) (n + 1) n))
@@ -202,7 +227,7 @@ lemma smallTwistedChainComplex_d (n : ℕ) :
     (smallTwistedChainComplex L U).d (n + 1) n =
       eqToHom (smallTwistedChainComplex_X L U (n + 1)) ≫
       ModuleCat.ofHom ((L.twistedChainComplex.d (n + 1) n).hom.restrict
-        (fun _ hc ↦ d_mem_smallTwistedChains L U hc)) ≫
+        (fun _ hc ↦ d_mem_smallTwistedChains L U (m := n) hc)) ≫
       eqToHom (smallTwistedChainComplex_X L U n).symm := by
   simp only [smallTwistedChainComplex, ChainComplex.of_d]
   -- The degree-object equalities are reflexive, so both `eqToHom` transports are identities.
@@ -258,6 +283,14 @@ lemma range_smallTwistedChainComplexι_f (n : ℕ) :
     refine ⟨(eqToHom (smallTwistedChainComplex_X L U n).symm).hom ⟨c, hc⟩, ?_⟩
     exact congrArg Subtype.val (ConcreteCategory.congr_hom
       (eqToIso (smallTwistedChainComplex_X L U n)).inv_hom_id ⟨c, hc⟩)
+
+variable {L} in
+/-- The chains subordinate to `U` are those in the image of the small-chain inclusion. -/
+lemma mem_smallTwistedChains_iff_exists {ι : Type*} {U : ι → Set X} {n : ℕ}
+    {c : L.twistedChainComplex.X n} :
+    c ∈ smallTwistedChains L U n ↔ ∃ a, (smallTwistedChainComplexι L U).f n a = c := by
+  rw [← range_smallTwistedChainComplexι_f]
+  exact LinearMap.mem_range
 
 instance (n : ℕ) : Mono ((smallTwistedChainComplexι L U).f n) := by
   have : Mono (ModuleCat.ofHom (smallTwistedChains L U n).subtype) :=
@@ -374,39 +407,6 @@ theorem exists_iterate_twistedSubdivision_small (hU : ∀ i, IsOpen (U i))
   rw [hc, map_sum]
   exact Submodule.sum_mem _ fun σ hσ ↦
     hN σ k ((Finset.le_sup (f := N) hσ).trans hk) _
-
-section FiniteSupport
-
-variable {L}
-
-/-- The boundary between any two degrees preserves subordinate chains. -/
-lemma d_mem_smallTwistedChains' {ι : Type*} {U : ι → Set X} {n m : ℕ}
-    {c : L.twistedChainComplex.X n} (hc : c ∈ smallTwistedChains L U n) :
-    L.twistedChainComplex.d n m c ∈ smallTwistedChains L U m := by
-  by_cases h : m + 1 = n
-  · subst h
-    exact d_mem_smallTwistedChains L U hc
-  · rw [L.twistedChainComplex.shape n m h]
-    exact Submodule.zero_mem _
-
-/-- The chains subordinate to `U` are those in the image of the small-chain inclusion. -/
-lemma mem_smallTwistedChains_iff_exists {ι : Type*} {U : ι → Set X} {n : ℕ}
-    {c : L.twistedChainComplex.X n} :
-    c ∈ smallTwistedChains L U n ↔ ∃ a, (smallTwistedChainComplexι L U).f n a = c := by
-  rw [← range_smallTwistedChainComplexι_f]
-  exact LinearMap.mem_range
-
-/-- The chains subordinate to the members with index in `insert j s`. -/
-lemma smallTwistedChains_finset_insert {ι : Type*} [DecidableEq ι] (U : ι → Set X) (j : ι)
-    (s : Finset ι) (n : ℕ) :
-    smallTwistedChains L (fun i : ↥(insert j s) ↦ U i) n =
-      smallTwistedChains L (fun _ : Unit ↦ U j) n ⊔ smallTwistedChains L (fun i : s ↦ U i) n := by
-  rw [smallTwistedChains_eq_iSup, smallTwistedChains_eq_iSup L (fun i : s ↦ U i),
-    iSup_subtype' (f := fun i _ ↦ smallTwistedChains L (fun _ : Unit ↦ U i) n) |>.symm,
-    iSup_subtype' (f := fun i _ ↦ smallTwistedChains L (fun _ : Unit ↦ U i) n) |>.symm,
-    Finset.iSup_insert]
-
-end FiniteSupport
 
 section Naturality
 
