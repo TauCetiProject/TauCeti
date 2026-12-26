@@ -19,6 +19,10 @@ commutative ring `A`. Write `J = (c,d)` for the section ideal, with `c = u - s` 
 `D = Hom_R(J,R)` for its dual, `ε` for Knudsen's `sectionDualGenerator`, and `Φ`, `Ψ` for the
 node-section matrix and its adjugate.
 
+Throughout this file, `Ext` is `CategoryTheory.Abelian.Ext` in `ModuleCat R`, the Ext-groups
+defined by localization at quasi-isomorphisms. Mathlib's derived-functor bifunctor `_root_.Ext`
+is not treated here.
+
 By `TauCeti.RingTheory.Node.DualPresentation`, the two ordered presentations `P_J : R² → J`
 and `P_D : R² → D` have syzygy modules isomorphic to `D` and `J` respectively:
 
@@ -169,21 +173,24 @@ private theorem ext_eq_zero_and_ext_eq_zero (n : ℕ) :
       (shortExact_sectionDualShortComplex γ δ s t).ext_X₃_eq_zero_of_ext_X₁_eq_zero ih.1⟩
 
 /-- **Positive Ext of the section ideal with arbitrary coefficients vanishes**:
-`Extⁿ⁺¹_R(J, R ⊗[A] M) = 0` for every `A`-module `M`, flat or not. -/
+`Extⁿ⁺¹_R(J, R ⊗[A] M) = 0` for every `A`-module `M`, flat or not, where `Ext` is
+`CategoryTheory.Abelian.Ext`. -/
 theorem subsingleton_ext_sectionIdeal_tensor (n : ℕ) :
     Subsingleton (Ext.{u} (ModuleCat.of R J) (ModuleCat.of R (R ⊗[A] M)) (n + 1)) :=
   ⟨fun x y ↦ by rw [(ext_eq_zero_and_ext_eq_zero γ δ s t M n).1 x,
     (ext_eq_zero_and_ext_eq_zero γ δ s t M n).1 y]⟩
 
 /-- **Positive Ext of the section dual with arbitrary coefficients vanishes**:
-`Extⁿ⁺¹_R(Hom_R(J,R), R ⊗[A] M) = 0` for every `A`-module `M`, flat or not. -/
+`Extⁿ⁺¹_R(Hom_R(J,R), R ⊗[A] M) = 0` for every `A`-module `M`, flat or not, where `Ext` is
+`CategoryTheory.Abelian.Ext`. -/
 theorem subsingleton_ext_sectionDual_tensor (n : ℕ) :
     Subsingleton (Ext.{u} (ModuleCat.of R D) (ModuleCat.of R (R ⊗[A] M)) (n + 1)) :=
   ⟨fun x y ↦ by rw [(ext_eq_zero_and_ext_eq_zero γ δ s t M n).2 x,
     (ext_eq_zero_and_ext_eq_zero γ δ s t M n).2 y]⟩
 
 omit M in
-/-- **Positive Ext of the section ideal into the ring vanishes**: `Extⁿ⁺¹_R(J, R) = 0`. -/
+/-- **Positive Ext of the section ideal into the ring vanishes**: `Extⁿ⁺¹_R(J, R) = 0`,
+where `Ext` is `CategoryTheory.Abelian.Ext`. -/
 theorem subsingleton_ext_sectionIdeal (n : ℕ) :
     Subsingleton (Ext.{u} (ModuleCat.of R J) (ModuleCat.of R R) (n + 1)) :=
   have := subsingleton_ext_sectionIdeal_tensor γ δ s t A n
@@ -192,7 +199,7 @@ theorem subsingleton_ext_sectionIdeal (n : ℕ) :
 
 omit M in
 /-- **Positive Ext of the section dual into the ring vanishes**:
-`Extⁿ⁺¹_R(Hom_R(J,R), R) = 0`. -/
+`Extⁿ⁺¹_R(Hom_R(J,R), R) = 0`, where `Ext` is `CategoryTheory.Abelian.Ext`. -/
 theorem subsingleton_ext_sectionDual (n : ℕ) :
     Subsingleton (Ext.{u} (ModuleCat.of R D) (ModuleCat.of R R) (n + 1)) :=
   have := subsingleton_ext_sectionDual_tensor γ δ s t A n
