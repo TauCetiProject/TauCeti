@@ -88,6 +88,21 @@ private theorem denseRange_fractionHom
       exact hinr c
   rwa [hR, RingHom.coe_range] at key
 
+omit [IsHuberRing B] [IsHuberRing C] in
+/-- The elements of the completed tensor ring which are fractions of elements of `B` are dense
+when the fractions of elements of `A` are dense in the second factor. -/
+theorem dense_setOf_mul_completedTensor_inl_eq
+    (hC : Dense {c : C | ∃ a s : A, IsUnit (algebraMap A C s) ∧
+      c * algebraMap A C s = algebraMap A C a}) :
+    Dense {c : CompletedTensor A B C | ∃ b s : B, IsUnit (CompletedTensor.inl A B C s) ∧
+      c * CompletedTensor.inl A B C s = CompletedTensor.inl A B C b} := by
+  refine (denseRange_fractionHom (B := B) hC).mono ?_
+  rintro _ ⟨q, rfl⟩
+  obtain ⟨b, y, rfl⟩ := IsLocalization.exists_mk'_eq (denominators A B C) q
+  refine ⟨b, y, isUnit_inl y, ?_⟩
+  rw [mul_comm]
+  exact ((IsLocalization.lift_mk'_spec _ _ _ _).mp rfl).symm
+
 /-- **The projection from a completed tensor product is an embedding of adic spectra** when the
 fractions of elements of `A` are dense in the second factor. -/
 theorem isEmbedding_spaComap_completedTensor_inl (S : Pair B) (T : Pair C)

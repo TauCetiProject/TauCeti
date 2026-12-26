@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Completion
+public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Map
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Fibre
 
 /-!
@@ -17,6 +18,8 @@ completed residue pair `(K, K⁺)`. The projection from `Spa ((B, B⁺) ⊗̂_A 
 When `x` has rank at most one, this is the fibre over `x`. The main theorem is
 `isEmbedding_and_range_spaComap_completedTensor_residueFieldCompletionPair`, and
 `range_spaComap_completedTensor_residueFieldCompletionPair_of_isRankLeOne` is the rank one case.
+For a point `z` of the source, the residue field of its image is dense in the residue field of `z`
+(`denseRange_withValMap_residueFieldMap_completedTensor_inl`).
 
 ## References
 
@@ -87,6 +90,22 @@ theorem range_spaComap_completedTensor_residueFieldCompletionPair_of_isRankLeOne
       halg] using h
   rw [range_spaComap_completedTensor_inl, hrange]
   simp only [Set.mem_singleton_iff]
+
+omit [IsHuberRing B] in
+/-- **Residue fields of the points over a point** (Huber (1.2.4), affinoid case). Let the completed
+residue field `κ(x)` be an `A`-algebra through the canonical map. For a continuous point `z` of
+`B ⊗̂_A κ(x)`, for example a point of its adic spectrum, the residue field of the image of `z` in
+`Spv B` is dense in the residue field of `z`. -/
+theorem denseRange_withValMap_residueFieldMap_completedTensor_inl (x : Spv A)
+    [Algebra A (residueFieldValuation x).Completion]
+    [IsAdicHom (algebraMap A (residueFieldValuation x).Completion)]
+    (halg : algebraMap A (residueFieldValuation x).Completion = residueFieldCompletionMap x)
+    {z : Spv (CompletedTensor A B (residueFieldValuation x).Completion)} (hz : z.IsContinuous) :
+    DenseRange (WithVal.map
+      (residueFieldValuation (comap (CompletedTensor.inl A B _) z)) (residueFieldValuation z)
+      (Ideal.ResidueField.map _ _ (CompletedTensor.inl A B _) (supp_comap _ z))) :=
+  denseRange_withValMap_residueFieldMap _ hz <| dense_setOf_mul_completedTensor_inl_eq <| by
+    simpa only [halg] using dense_setOf_mul_residueFieldCompletionMap_eq x
 
 end TauCeti.ValuationSpectrum
 
