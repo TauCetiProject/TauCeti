@@ -46,7 +46,8 @@ theorem mem_outerAut_orbit_iff_exists_reflTransGen_nielsenStep :
   simp only [reflTransGen_nielsenStep_iff_mem_orbit, mem_orbit_iff]
   rw [QuotientGroup.mk_surjective.exists]
   simp only [ConjugacyClass.outerAut_coe_smul, ConjugacyClass.smul_conjugacyClass,
-    MonoidHom.conjugacyClass_eq_iff, comp_lift]
+    MonoidHom.conjugacyClass_eq_iff, comp_lift, Function.comp_def, MulEquiv.coe_toMonoidHom,
+    MulAut.conj_apply]
   exact exists_comm
 
 /-- For a generating tuple, passing to conjugacy classes and outer automorphisms preserves
