@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.IdentDistribIndep
 public import TauCeti.Probability.Independence.Randomization
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Randomization of field-symmetric summands
@@ -90,9 +91,9 @@ law under negation. This also applies to complex vectors with their real scalar 
     SymmetricLaw ℝ Z P ↔ AEMeasurable Z P ∧ (P.map Z).IsNegInvariant := by
   constructor
   · intro h
-    refine ⟨h.aemeasurable, ⟨?_⟩⟩
-    rw [Measure.neg_def, measurable_neg.aemeasurable.map_map_of_aemeasurable h.aemeasurable]
-    simpa only [Function.comp_def, neg_one_smul] using (h (-1) (by simp)).map_eq
+    have hneg : IdentDistrib (fun ω ↦ -Z ω) Z P P := by
+      simpa only [neg_one_smul] using h (-1) (by simp)
+    exact ⟨h.aemeasurable, hneg.isNegInvariant_map⟩
   · rintro ⟨hZ, hneg⟩ a ha
     rcases eq_or_eq_neg_of_abs_eq (Real.norm_eq_abs a ▸ ha) with rfl | rfl
     · simpa only [one_smul] using IdentDistrib.refl hZ

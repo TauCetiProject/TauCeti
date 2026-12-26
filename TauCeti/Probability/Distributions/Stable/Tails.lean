@@ -23,6 +23,9 @@ and
 
 `Gamma α * sin (π * α / 2) / π * (1 - β)`.
 
+The constant `Gamma α * sin (π * α / 2) / π` is `TauCeti.Probability.stableTailConstant α`. For
+`α = 1 / 2` it is `1 / √(2 π)` (`TauCeti.Probability.stableTailConstant_one_half`).
+
 ## References
 
 * J. P. Nolan, *Univariate Stable Distributions: Models for Heavy Tailed Data*, Springer,
@@ -47,6 +50,14 @@ def stableTailConstant (α : ℝ) : ℝ :=
 /-- The stable tail constant in terms of the Gamma and sine functions. -/
 theorem stableTailConstant_def (α : ℝ) :
     stableTailConstant α = Gamma α * sin (π * α / 2) / π := (rfl)
+
+/-- The stable tail constant at shape one half, the shape of the Lévy laws, is `1 / √(2 π)`. -/
+@[simp]
+theorem stableTailConstant_one_half : stableTailConstant 2⁻¹ = (√(2 * π))⁻¹ := by
+  rw [stableTailConstant, ← one_div, Gamma_one_half_eq,
+    show π * (1 / 2) / 2 = π / 4 by ring, sin_pi_div_four, sqrt_mul zero_le_two]
+  field_simp
+  rw [sq_sqrt zero_le_two, sq_sqrt pi_pos.le, mul_comm]
 
 /-- The stable tail constant is positive throughout the non-Gaussian shape range. -/
 theorem stableTailConstant_pos (hα : α ∈ Ioo 0 2) : 0 < stableTailConstant α := by
