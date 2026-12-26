@@ -130,7 +130,8 @@ theorem capacity_le_sum_weight (A B : Finset V) : N.capacity A B ≤ ∑ x ∈ A
 
 /-- The capacity from a set to a set containing it is the total weight of its vertices. -/
 @[simp]
-theorem capacity_of_subset (hAB : A ⊆ B) : N.capacity A B = ∑ x ∈ A, N.weight x :=
+theorem capacity_eq_sum_weight_of_subset (hAB : A ⊆ B) :
+    N.capacity A B = ∑ x ∈ A, N.weight x :=
   sum_congr rfl fun x hx => by rw [escapeProb_eq_one_of_mem (mem_coe.2 (hAB hx)), mul_one]
 
 open Matrix in
@@ -343,7 +344,7 @@ theorem hitBefore_mul_capacity_le_of_subset {A C : Finset V} {B : Set V}
   by_cases hyB : y ∈ B
   · simpa [hitBefore_eq_zero_of_mem hyB] using capacity_nonneg _ _
   by_cases hyA : y ∈ (A : Set V)
-  · rw [capacity_of_subset (singleton_subset_iff.2 (mem_coe.1 hyA))]
+  · rw [capacity_eq_sum_weight_of_subset (singleton_subset_iff.2 (mem_coe.1 hyA))]
     exact (mul_le_of_le_one_left (capacity_nonneg _ _) (hitBefore_le_one _ _ y)).trans
       (capacity_le_sum_weight {y} C)
   have hyC : y ∉ (C : Set V) := fun h => (hC h).elim hyA hyB
@@ -407,10 +408,8 @@ theorem one_sub_le_hitBefore_of_capacity_le {y : V} {δ : ℝ} (hyB : y ∉ B)
     le_of_mul_le_mul_right ((hitBefore_mul_capacity_le_of_subset
       (Set.union_sdiff_self.symm ▸ Set.subset_union_right) y).trans h) hcapA
   -- Entering `A \ B` before `B` is in particular entering `A` before `B`.
-  have hmono : N.hitBefore (A \ B) B y ≤ N.hitBefore A B y := by
-    rw [hitBefore_def, hitBefore_def]
-    exact measureReal_mono fun ω hω =>
-      (Function.hittingAfter_set_antitone ω 0 Set.sdiff_subset).trans_lt hω
+  have hmono : N.hitBefore (A \ B) B y ≤ N.hitBefore A B y :=
+    hitBefore_mono_left Set.sdiff_subset B y
   linarith [hitBefore_add_hitBefore (N := N) (A := (A \ B : Set V)) (B := (B : Set V)) (x := y)
     Set.disjoint_sdiff_left ⟨b, Or.inr hb, hyb⟩]
 

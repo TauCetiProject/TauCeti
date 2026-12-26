@@ -40,8 +40,8 @@ edge, with `U = {x}` and `B = {z}`, the product `cap({x}, B) * E_x τ_B` is `1 =
 
 ## Main results
 
-* `TauCeti.ElectricalNetwork.le_capacity_mul_meanHittingTime`: the lower bound.
-* `TauCeti.ElectricalNetwork.capacity_mul_meanHittingTime_le`: the upper bound.
+* `TauCeti.ElectricalNetwork.le_ofReal_capacity_mul_meanHittingTime`: the lower bound.
+* `TauCeti.ElectricalNetwork.ofReal_capacity_mul_meanHittingTime_le`: the upper bound.
 
 ## References
 
@@ -63,7 +63,7 @@ Suppose every vertex can reach `B`, as on a connected network with `B` nonempty,
 `U` be a set of vertices, for instance a valley of `x` disjoint from `B`, and let `0 ≤ δ` be such
 that `cap({y}, B) ≤ δ * cap({y}, {x})` for every `y ∈ U` other than `x`. Then
 `(1 - δ) * ∑ y ∈ U, c y ≤ cap({x}, B) * E_x τ_B`. -/
-theorem le_capacity_mul_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
+theorem le_ofReal_capacity_mul_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
     (hxB : x ∉ B) (hδ : 0 ≤ δ)
     (hU : ∀ y ∈ U, y ≠ x → N.capacity {y} B ≤ δ * N.capacity {y} {x}) :
     ENNReal.ofReal ((1 - δ) * ∑ y ∈ U, N.weight y) ≤
@@ -78,7 +78,7 @@ theorem le_capacity_mul_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Reacha
   by_cases hyB : y ∈ B
   · -- On `B` the potential vanishes, and `c y = cap({y}, B) ≤ δ * cap({y}, {x}) ≤ δ * c y`.
     have h := (hU y hy hyx).trans (mul_le_mul_of_nonneg_left (capacity_le_sum_weight {y} {x}) hδ)
-    rw [capacity_of_subset (singleton_subset_iff.2 hyB), sum_singleton] at h
+    rw [capacity_eq_sum_weight_of_subset (singleton_subset_iff.2 hyB), sum_singleton] at h
     rw [hitBefore_eq_zero_of_mem (mem_coe.2 hyB)]
     linarith
   · rw [← coe_singleton]
@@ -89,7 +89,7 @@ theorem le_capacity_mul_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Reacha
 Suppose every vertex can reach `B`, as on a connected network with `B` nonempty. Let `W` be a set
 of vertices such that `cap({y}, {x}) ≤ δ * cap({y}, B)` for every `y ∈ W`. Then
 `cap({x}, B) * E_x τ_B ≤ ∑ y ∉ B ∪ W, c y + δ * ∑ y ∈ W, c y`. -/
-theorem capacity_mul_meanHittingTime_le [DecidableEq V]
+theorem ofReal_capacity_mul_meanHittingTime_le [DecidableEq V]
     (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
     (hW : ∀ y ∈ W, N.capacity {y} {x} ≤ δ * N.capacity {y} B) :
     ENNReal.ofReal (N.capacity {x} B) * N.walk.meanHittingTime (Measure.dirac x) B ≤
@@ -105,7 +105,7 @@ theorem capacity_mul_meanHittingTime_le [DecidableEq V]
   · by_cases hyB : y ∈ B
     · -- On `B` the potential vanishes and `cap({y}, B) = c y`, so `0 ≤ δ * c y`.
       have h := (capacity_nonneg _ _).trans (hW y hy)
-      rw [capacity_of_subset (singleton_subset_iff.2 hyB), sum_singleton] at h
+      rw [capacity_eq_sum_weight_of_subset (singleton_subset_iff.2 hyB), sum_singleton] at h
       rwa [hitBefore_eq_zero_of_mem (mem_coe.2 hyB), mul_zero]
     · rw [mul_comm, ← coe_singleton]
       exact mul_le_mul_of_nonneg_right
