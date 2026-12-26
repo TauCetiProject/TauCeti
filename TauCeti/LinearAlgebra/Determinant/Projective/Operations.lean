@@ -13,6 +13,7 @@ import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.LinearAlgebra.Charpoly.Comp
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.LinearAlgebra.Projection.LeftInverse
 
 /-!
 # Determinants of products, transposes and composites on finite projective modules
@@ -84,9 +85,7 @@ theorem exists_projectiveDet_smul_one_dvd_pow (c : R) :
   -- The multiplication by `c` on `M`, extended by the identity to the complement of `M` in `R ^ n`,
   -- composes with its analogue for the complement to the multiplication by `c` on `R ^ n`.
   let e : Module.End R (Fin n → R) := σ ∘ₗ π
-  have he : IsIdempotentElem e := by
-    simp only [IsIdempotentElem, e, Module.End.mul_eq_comp]
-    rw [comp_assoc, ← comp_assoc π, h, id_comp]
+  have he : IsIdempotentElem e := isIdempotentElem_comp_of_comp_eq_id h
   have hc : σ ∘ₗ (c • (1 : Module.End R M)) ∘ₗ π = c • e := by
     ext
     simp [e]

@@ -136,18 +136,6 @@ theorem mem_preimage_rigidifiedWittLatticeForget
     x ∈ (U.preimage (rigidifiedWittLatticeForget p h n)).obj A ↔ x.lattice ∈ U.obj A := by
   rw [Subfunctor.preimage_obj, Set.mem_preimage, rigidifiedWittLatticeForget_app]
 
-variable {p n} in
-/-- The map from the rigidified lattices over `U` to `U` forgets the trivialization. -/
-@[simp]
-theorem coe_fromPreimage_rigidifiedWittLatticeForget_app
-    (U : Subfunctor (perfectWittLatticeFunctor.{u} p n))
-    {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
-    (x : (U.preimage (rigidifiedWittLatticeForget p h n)).toFunctor.obj A) :
-    dsimp% ((U.fromPreimage (rigidifiedWittLatticeForget p h n)).app A x).val =
-      RigidifiedLattice.lattice x.val :=
-  -- `Subfunctor.fromPreimage` is by definition the restriction of the map to the preimage.
-  rigidifiedWittLatticeForget_app p h n x.val
-
 /-- Every Witt vector lattice has a rigidification locally for the fpqc topology. -/
 instance isLocallySurjective_rigidifiedWittLatticeForget :
     Presheaf.IsLocallySurjective (perfectFpqcTopology.{u} p)

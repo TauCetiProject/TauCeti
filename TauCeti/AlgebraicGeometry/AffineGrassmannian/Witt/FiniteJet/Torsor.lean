@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FiniteJet.Functo
 import TauCeti.Algebra.Category.Ring.WittVector
 import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 import TauCeti.CategoryTheory.Sites.KernelPair
+import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Functor
 
 /-!
@@ -162,7 +163,8 @@ noncomputable def rigidifiedWittLatticeSMul :
   app A := ↾fun x ↦ op (truncatedWittGLEquiv A x.2) • x.1
   naturality A B f := by
     refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-    -- By definition the maps of `FunctorToTypes.prod` act componentwise.
+    -- After rewriting with `FunctorToTypes.prod_map`, `simp` cannot evaluate the composite at `x`,
+    -- because the values of `FunctorToTypes.prod` are types of pairs only after unfolding it.
     change op (truncatedWittGLEquiv B ((truncatedWittGL p h n).map f x.2)) • x.1.map f.hom.hom =
       (op (truncatedWittGLEquiv A x.2) • x.1).map f.hom.hom
     rw [truncatedWittGLEquiv_map_apply, RigidifiedWittLattice.map_op_smul]
@@ -257,6 +259,9 @@ theorem rigidifiedWittLatticeSMulPreimage_comp_fromPreimage :
       FunctorToTypes.prod.fst ≫ U.fromPreimage (rigidifiedWittLatticeForget p h n) := by
   ext A : 2
   refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
+  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, Subfunctor.coe_fromPreimage_app_apply,
+    Subfunctor.coe_fromPreimage_app_apply]
   simp
 
 /-- **The torsor of rigidified lattices over a piece of the affine Grassmannian.** For a subfunctor
@@ -269,8 +274,8 @@ theorem isPullback_rigidifiedWittLatticeSMulPreimage :
       (U.fromPreimage (rigidifiedWittLatticeForget p h n)) := by
   refine FunctorToTypes.isPullback_prod_fst_of_existsUnique
     (rigidifiedWittLatticeSMulPreimage_comp_fromPreimage h U).symm fun A x y hxy ↦ ?_
-  rw [Subtype.ext_iff, coe_fromPreimage_rigidifiedWittLatticeForget_app,
-    coe_fromPreimage_rigidifiedWittLatticeForget_app] at hxy
+  rw [Subtype.ext_iff, Subfunctor.coe_fromPreimage_app_apply, Subfunctor.coe_fromPreimage_app_apply,
+    rigidifiedWittLatticeForget_app, rigidifiedWittLatticeForget_app] at hxy
   simpa [Subtype.ext_iff] using (truncatedWittGLEquiv A).bijective.existsUnique_iff.mp
     (RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr hxy)
 
