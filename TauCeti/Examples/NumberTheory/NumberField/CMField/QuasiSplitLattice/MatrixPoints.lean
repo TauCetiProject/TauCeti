@@ -13,7 +13,8 @@ import Mathlib.Tactic.NormNum
 
 For every unitary similitude datum, the scalar `2 ∈ ℚˣ` is a rational point of the similitude group
 `G`, with similitude factor `4`. As `4 ≠ 1`, multiplication by `2` is not an isometry, so
-`G⁰(ℚ) ≠ G(ℚ)`; likewise the scalar matrix `2` is not in the matrix group `{g | gᵀ J ḡ = J}`.
+`G⁰(ℚ) ≠ G(ℚ)`; likewise the scalar matrix `2` is not in the matrix group `{g | gᵀ J σ(g) = J}`,
+where `σ` is the conjugation of `ℚ ⊗[ℚ] F`.
 -/
 
 public section
@@ -45,7 +46,7 @@ example : D.scalarSimilitude (Units.mk0 (2 : ℚ) two_ne_zero) ∉ (D.similitude
   norm_num
 
 include D in
-/-- The scalar matrix `2` does not satisfy `gᵀ J ḡ = J`. -/
+/-- The scalar matrix `2` does not satisfy `gᵀ J σ(g) = J`. -/
 example : GeneralLinearGroup.scalar _ (Units.map (algebraMap ℚ (ℚ ⊗[ℚ] F))
     (Units.mk0 (2 : ℚ) two_ne_zero)) ∉ unitaryMatrices F n ℚ := by
   intro h
