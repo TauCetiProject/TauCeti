@@ -69,22 +69,18 @@ theorem exists_norm_sub_starProjection_brokenPolyLp_le (σ : ℝ) (r : ℕ) :
       (M.ae_restrict_domainOpens_iff.mp hsub i).filter_mono hcell] with x hx hv hq' hx'
     simp only [hx, v, hv, hx', Pi.sub_apply, hq', heval i]
   -- Sum the squared local bounds, then replace the cell diameters by the mesh size.
-  have hp : (2 : ENNReal) ≠ ⊤ := by simp
   have hpos : 0 < (2 : ENNReal).toReal := by simp
-  have hnonneg := mul_nonneg (pow_nonneg M.meshSize_nonneg (s + 1))
-    (apply_nonneg (Wkp.seminorm (s + 1) (s + 1) le_rfl) u)
-  rw [mul_assoc, ← Real.rpow_le_rpow_iff (norm_nonneg _) (mul_nonneg hC hnonneg) hpos,
-    M.norm_rpow_eq_sum_of_ae_eq (by simp) hp _ (fun i ↦ Wkp.value (s + 1) (w i)) he,
-    Real.mul_rpow hC hnonneg]
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left
-    (M.sum_cellDiam_pow_mul_seminorm_rpow_le hp (s + 1) le_rfl u) (Real.rpow_nonneg hC _))
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  rw [← Real.mul_rpow hC (mul_nonneg (pow_nonneg (M.cell i).cellDiam_nonneg _)
-    (apply_nonneg _ _))]
-  apply Real.rpow_le_rpow (norm_nonneg _) _ hpos.le
-  have h := hbound i 0 (Nat.zero_le _)
-  rw [Wkp.seminorm_zero_apply, Nat.sub_zero, mul_assoc] at h
-  exact h
+  refine (M.norm_le_mul_meshSize_pow_of_sum_le (s := s + 1) (hj := le_rfl) (by simp)
+    (Real.rpow_nonneg hC (2 : ENNReal).toReal) u _ (fun i ↦ Wkp.value (s + 1) (w i)) he
+    ?_).trans_eq ?_
+  · rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    rw [← Real.mul_rpow hC (mul_nonneg (pow_nonneg (M.cell i).cellDiam_nonneg _)
+      (apply_nonneg _ _))]
+    apply Real.rpow_le_rpow (norm_nonneg _) _ hpos.le
+    have h := hbound i 0 (Nat.zero_le _)
+    rw [Wkp.seminorm_zero_apply, Nat.sub_zero, mul_assoc] at h
+    exact h
+  · rw [Real.rpow_rpow_inv hC hpos.ne']
 
 end TauCeti.SimplicialMesh
