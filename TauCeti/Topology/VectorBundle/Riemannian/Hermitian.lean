@@ -64,6 +64,9 @@ vector bundle.
   compact subset of the base set of a linear trivialization.
 * `Bundle.Trivialization.exists_norm_continuousLinearMapAt_le_of_isCompact`: over a compact subset
   of the base set, coordinates are bounded by the fibre norm.
+* `Bundle.Trivialization.norm_symmL_comp_continuousLinearMapAt_le`: the identification of two
+  fibres with the same coordinates has operator norm at most `r` if it stretches norms by at most
+  the factor `r`.
 * `Bundle.Trivialization.exists_norm_mul_norm_continuousLinearMapAt_le`: over a linear
   trivialization, a continuous linear map of the coordinates, cut off by a continuous compactly
   supported function, is bounded by a constant times the fibre norm.
@@ -335,6 +338,23 @@ theorem exists_eventually_norm_le_mul_norm_symm (e : Trivialization F (π F E)) 
 end Bundle.Trivialization
 
 end Compact
+
+namespace Bundle.Trivialization
+
+/-- The identification of the fibre over `b'` with the fibre over `b` with the same coordinates in a
+linear trivialization `e` has operator norm at most `r`, if it does not increase norms by more than
+the factor `r`. Outside the base set of `e` the identification is `0`. -/
+theorem norm_symmL_comp_continuousLinearMapAt_le [NormedSpace ℝ F] [∀ x, NormedSpace ℝ (E x)]
+    [FiberBundle F E] (e : Trivialization F (π F E)) [e.IsLinear ℝ] {b b' : B} {r : ℝ}
+    (hr : 0 ≤ r) (h : ∀ v : F, ‖e.symmL ℝ b v‖ ≤ r * ‖e.symmL ℝ b' v‖) :
+    ‖e.symmL ℝ b ∘L e.continuousLinearMapAt ℝ b'‖ ≤ r := by
+  refine ContinuousLinearMap.opNorm_le_bound _ hr fun v ↦ ?_
+  by_cases hb' : b' ∈ e.baseSet
+  · have h := h (e.continuousLinearMapAt ℝ b' v)
+    rwa [e.symmL_continuousLinearMapAt hb', ← ContinuousLinearMap.comp_apply] at h
+  · simp [e.linearMapAt_def_of_notMem hb', mul_nonneg hr (norm_nonneg v)]
+
+end Bundle.Trivialization
 
 section FiniteDimensional
 

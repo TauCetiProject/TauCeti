@@ -287,9 +287,9 @@ theorem exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE :
   -- Join the points by a short curve and transport the value of `u` along it.
   obtain ⟨γ, hγ, rfl, rfl, hγO, hL⟩ := h₂ i x (subset_closure hx) x'
     (A.dom_subset_chart_source i hx') (hyz.trans ((min_le_left _ _).trans (hδ₂δ i)))
-  obtain ⟨W, hW0, hWC, hWp⟩ := exists_contMDiff_alongMap_eq_zero (cov := cov) hγ
+  obtain ⟨W, hW0, hWp⟩ := exists_isParallelAlong (cov := cov) hγ
     (fun t ↦ (hγO t).2) (fun t ↦ by simpa using (hγO t).1) 0 (u (γ 0))
-  have hW : cov.IsParallelAlong γ W 0 1 := ⟨hWC.contMDiffOn, fun t _ ↦ hWp t⟩
+  have hW : cov.IsParallelAlong γ W 0 1 := hWp 0 1
   set d := dist (A.chart i (γ 0)) (A.chart i (γ 1))
   have hd0 : 0 ≤ d := dist_nonneg
   have hℓd : pathELength 𝓘(ℝ, E) γ 0 1 ≤ ENNReal.ofReal ((C₂' + 1) * d) := by
