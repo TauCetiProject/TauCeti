@@ -257,13 +257,16 @@ theorem yang_baxter_comm_inv (r : RMatrix k H) :
   let U : ((H ⊗[k] H) ⊗[k] H)ˣ := Units.map
     (((includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H).comp
       (Algebra.TensorProduct.comm k H H).toAlgHom : H ⊗[k] H →* (H ⊗[k] H) ⊗[k] H)) r.R
-  have hU : SemiconjBy (U : (H ⊗[k] H) ⊗[k] H)
-      (map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
-        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H))
-      (map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
-        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H)) :=
-    (mul_assoc _ _ _).symm.trans h
-  exact (mul_assoc _ _ _).trans hU.units_inv_symm_left
+  have hUv : (U : (H ⊗[k] H) ⊗[k] H) = (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H)
+      (Algebra.TensorProduct.comm k H H r.R) := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  have hUi : (↑U⁻¹ : (H ⊗[k] H) ⊗[k] H) = (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H)
+      (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) := by
+    rw [Units.coe_map_inv, MonoidHom.coe_ofClass, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  -- The equation `h` says that `U = R₂₁` semiconjugates `R₂₃ R₁₃` to `R₁₃ R₂₃`; invert `U`.
+  rw [← hUv, mul_assoc, ← SemiconjBy] at h
+  rw [← hUi, mul_assoc]
+  exact h.units_inv_symm_left
 
 /-- The monodromy `R₂₁ R` of an R-matrix, where `R₂₁` is `R` with its two legs exchanged. It is `1`
 exactly when `R` is triangular, and its action on a tensor product of modules is the double
