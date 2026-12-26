@@ -406,9 +406,11 @@ theorem eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq
     {i : ℤ} (hi : i ≠ 0) {y : ℂ_[p]} (hy : ∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p,
       algebraMap ℚ_[p] ℂ_[p]
           (((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv ^ i : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
-        σ • y = y) : y = 0 :=
-  eq_zero_of_forall_twist_mul_smul_eq_of_finiteDimensional
-    (fun _ h ↦ eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq_ratPadic hi h) hy
+        σ • y = y) : y = 0 := by
+  simp only [← twist_def] at hy
+  exact eq_zero_of_forall_twist_mul_smul_eq_of_finiteDimensional
+    (fun _ h ↦ eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq_ratPadic hi
+      (by simpa only [twist_def] using h)) hy
 
 theorem twist_add (i j : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (i + j) σ = twist i σ * twist j σ := by

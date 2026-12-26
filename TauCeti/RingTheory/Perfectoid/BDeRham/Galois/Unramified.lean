@@ -60,8 +60,8 @@ invariants of `ℂ_p` are the span of `M` over the completion of `ℚ_p^{ur}`, a
   classes of `B_dR` modulo a `B_dR⁺`-submodule come from `G_M`-invariants of `B_dR⁺`.
 * `TauCeti.PadicComplexInt.mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff`: the image of the
   completion of `M` in `B_dR⁺` is the ring of `G_M`-invariants.
-* `TauCeti.PadicComplexInt.mem_range_algebraMap_fixedPoints_bDeRham_iff`: the image of the completion
-  of `M` in `B_dR` is the ring of `G_M`-invariants.
+* `TauCeti.PadicComplexInt.mem_range_algebraMap_fixedPoints_bDeRham_iff`: the image of the
+  completion of `M` in `B_dR` is the ring of `G_M`-invariants.
 
 ## References
 
@@ -137,18 +137,13 @@ theorem exists_smul_eq_and_bDeRhamPlusResidue_eq {y : ℂ_[p]}
       rw [← restrictScalars_smul_bDeRhamPlus (K := U), hb], h⟩
 
 omit [FiniteDimensional (maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)) M] in
-/-- `G_M` acts on `ℂ_p` through its restriction to `Gal(PadicAlgCl p / ℚ_p)`. -/
-private theorem restrictScalarsHom_smul (σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p) (y : ℂ_[p]) :
-    AlgEquiv.restrictScalarsHom ℚ_[p] σ • y = σ • y := by
-  rw [AlgEquiv.restrictScalarsHom_apply, UniformSpace.Completion.algEquiv_restrictScalars_smul]
-
-omit [FiniteDimensional (maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)) M] in
 /-- The residue map is equivariant for `G_M` acting on `ℂ_p` through `Gal(PadicAlgCl p / ℚ_p)`. -/
 private theorem bDeRhamPlusResidue_smul_eq_restrictScalarsHom_smul
     (σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p) (b : BDeRhamPlus O p) :
     bDeRhamPlusResidue O p ℂ_[p] (σ • b) =
       AlgEquiv.restrictScalarsHom ℚ_[p] σ • bDeRhamPlusResidue O p ℂ_[p] b := by
-  rw [bDeRhamPlusResidue_smul, restrictScalarsHom_smul]
+  rw [bDeRhamPlusResidue_smul, AlgEquiv.restrictScalarsHom_apply,
+    UniformSpace.Completion.algEquiv_restrictScalars_smul]
 
 /-- Tate's vanishing theorem over `M`, for `G_M` acting through `Gal(PadicAlgCl p / ℚ_p)`. -/
 private theorem eq_zero_of_forall_twist_mul_restrictScalarsHom_smul_eq (n : ℤ) (hn : n ≠ 0)
@@ -156,11 +151,8 @@ private theorem eq_zero_of_forall_twist_mul_restrictScalarsHom_smul_eq (n : ℤ)
       twist n (AlgEquiv.restrictScalarsHom ℚ_[p] σ).toRingEquiv *
         AlgEquiv.restrictScalarsHom ℚ_[p] σ • y = y) : y = 0 := by
   refine eq_zero_of_forall_twist_mul_smul_eq_maximalUnramifiedExtension (M := M) hn fun σ ↦ ?_
-  have h : (AlgEquiv.restrictScalarsHom ℚ_[p] σ).toRingEquiv = σ.toRingEquiv := by
-    ext
-    simp
-  rw [← h, ← restrictScalarsHom_smul]
-  exact hy σ
+  simpa only [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.toRingEquiv_restrictScalars,
+    UniformSpace.Completion.algEquiv_restrictScalars_smul] using hy σ
 
 section Invariants
 
@@ -185,8 +177,9 @@ theorem exists_sub_algebraMap_mem_of_forall_smul_sub_mem (S : Submodule (BDeRham
     (PadicAlgCl.toBDeRhamPlus p) (PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus p)
     (smul_bDeRhamLogarithm hε.untilt_eq_one) (irreducible_bDeRhamLogarithm hε)
     (fun σ r ↦ (algebraMap.smul' σ r B).symm) (fun _ hb ↦ hb)
-    (fun y hy ↦ exists_smul_eq_and_bDeRhamPlusResidue_eq fun σ ↦
-      (restrictScalarsHom_smul σ y).symm.trans (hy σ)) S hx
+    (fun y hy ↦ exists_smul_eq_and_bDeRhamPlusResidue_eq fun σ ↦ by
+      simpa only [AlgEquiv.restrictScalarsHom_apply,
+        UniformSpace.Completion.algEquiv_restrictScalars_smul] using hy σ) S hx
 
 /-- If `B_dR⁺` is an algebra over `L` such that the image of `L` contains the `G_M`-invariants, then
 modulo every `B_dR⁺`-submodule of `B_dR` each `G_M`-invariant class comes from `L`. -/

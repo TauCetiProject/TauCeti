@@ -201,7 +201,8 @@ noncomputable def bDeRhamFilSMul {t : BDeRhamPlus R p}
     bDeRhamFil ht n →ₛₗ[MulSemiringAction.toRingHom G (BDeRhamPlus R p) g] bDeRhamFil ht n where
   toFun x := ⟨g • (x : BDeRham R p), smul_mem_bDeRhamFil p ht hker g x.property⟩
   map_add' x y := Subtype.ext (smul_add g (x : BDeRham R p) y)
-  map_smul' a x := Subtype.ext (smul_distrib_smul g a (x : BDeRham R p))
+  map_smul' a x := Subtype.ext <| by
+    simp only [Submodule.coe_smul, smul_distrib_smul, MulSemiringAction.toRingHom_apply]
 
 /-- The action `TauCeti.bDeRhamFilSMul` of `g` on `Filⁿ` is its action on `B_dR`. -/
 @[simp]

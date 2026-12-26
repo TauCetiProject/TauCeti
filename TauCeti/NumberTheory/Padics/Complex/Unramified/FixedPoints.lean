@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Unramified
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
-import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 
 /-!
 # The completed maximal unramified extension of `ℚ_p` as a field of invariants

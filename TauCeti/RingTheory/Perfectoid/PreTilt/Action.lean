@@ -9,7 +9,8 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.Action
 import TauCeti.Algebra.Ring.Action.Invariant
-import TauCeti.RingTheory.AdicCompletion.Subalgebra
+import TauCeti.RingTheory.Ideal.Quotient.Frobenius
+import TauCeti.RingTheory.Invariant.AdicCompletion
 
 /-!
 # Group actions on tilts and on Fontaine's map
@@ -165,29 +166,31 @@ theorem fontaineTheta_smul (g : G) (w : WittVector p (PreTilt A p)) :
   rw [smul_def, PreTilt.toRingHom_eq_map, theta_natural, MulSemiringAction.toRingHom_apply]
 
 open Ideal in
-/-- **Lifting invariants along Fontaine's map.** Let `A` be `p`-adically complete and `p`-torsion
-free, and suppose that every `G`-invariant element of `A` is congruent modulo `p` to the `p`-th
+/-- **Lifting invariants along Fontaine's map.** Let a group `G` act on a `p`-adically complete and
+`p`-torsion free ring `A`, and suppose that every `G`-invariant element of `A` is congruent modulo `p` to the `p`-th
 power of a `G`-invariant element. Then every `G`-invariant element of `A` is the image under `θ` of
 a `G`-invariant element of `W(A♭)`. -/
-theorem exists_smul_eq_and_fontaineTheta_eq (hp : (p : A) ∈ nonZeroDivisors A)
+theorem exists_smul_eq_and_fontaineTheta_eq {G : Type*} [Group G] [MulSemiringAction G A]
+    (hp : (p : A) ∈ nonZeroDivisors A)
     (hF : ∀ x : A, (∀ g : G, g • x = x) → ∃ y : A, (∀ g : G, g • y = y) ∧ (p : A) ∣ x - y ^ p)
     {x : A} (hx : ∀ g : G, g • x = x) :
     ∃ w : WittVector p (PreTilt A p), (∀ g : G, g • w = w) ∧ fontaineTheta A p w = x := by
-  -- The Fontaine map of the ring of invariants `R` is surjective, and `G` acts trivially on the image
-  -- of `W(R♭)` in `W(A♭)`.
+  -- The Fontaine map of the ring of invariants `R` is surjective, and `G` acts trivially on the
+  -- image of `W(R♭)` in `W(A♭)`.
   let R := FixedPoints.subring A G
   have hpR : ((p : R) : A) = p := Subring.coe_natCast _ _
-  have : IsAdicComplete (span {((p : R) : A)}) A := by rwa [hpR]
-  have : IsAdicComplete (span {(p : R)}) R := FixedPoints.isAdicComplete_subring
+  have : IsAdicComplete (span {(p : R)}) A :=
+    (IsAdicComplete.map_algebraMap_iff (S := A) (span {(p : R)}) A).mp <| by
+      rwa [Ideal.map_span, Set.image_singleton, map_natCast]
+  have : IsAdicComplete (span {(p : R)}) R :=
+    TauCeti.Algebra.IsInvariant.isAdicComplete (A := A) G (Submodule.fg_span_singleton _)
   have : Fact ¬IsUnit (p : R) :=
     ⟨fun h ↦ (Fact.out : ¬IsUnit (p : A)) (by simpa using h.map R.subtype)⟩
-  have hsurj : Function.Surjective (_root_.frobenius (ModP R p) p) := fun y ↦ by
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  have hsurj := (TauCeti.surjective_frobenius_modP_iff (p := p) R).mpr fun y ↦ by
     obtain ⟨z, hz, h⟩ := hF y (FixedPoints.mem_subring.mp y.property)
-    refine ⟨Ideal.Quotient.mk _ ⟨z, FixedPoints.mem_subring.mpr hz⟩, ?_⟩
-    rw [_root_.frobenius_def, ← map_pow, eq_comm, Ideal.Quotient.mk_eq_mk_iff_sub_mem,
-      Ideal.mem_span_singleton, ← TauCeti.coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular
-        (by simpa [hpR] using (isRegular_iff_mem_nonZeroDivisors.mpr hp).left)]
+    refine ⟨⟨z, FixedPoints.mem_subring.mpr hz⟩, ?_⟩
+    rw [← TauCeti.coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular
+      (by simpa [hpR] using (isRegular_iff_mem_nonZeroDivisors.mpr hp).left)]
     simpa using h
   obtain ⟨v, hv⟩ := surjective_fontaineTheta hsurj ⟨x, FixedPoints.mem_subring.mpr hx⟩
   refine ⟨map (PreTilt.map p R.subtype) v, fun g ↦ ?_,

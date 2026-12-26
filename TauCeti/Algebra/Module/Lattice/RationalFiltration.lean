@@ -33,9 +33,9 @@ relative to the standard lattice bound the indices at which `F` jumps.
 Every decreasing filtration `F` of a vector space `D` over a field `L` is induced by an
 `A`-submodule, if `ϖ` is a nonzero nonunit and `A → B` is injective: the submodule
 `Fil⁰ (B ⊗ D) = ∑ᵢ t ^ (-i) A ⊗ F^i` induces `F`. It is a full lattice if `D` is finite-dimensional
-and `F` is exhaustive and separated. In the other direction, the filtration forgets a large part of `Λ` in general. The files in
-`TauCeti.Algebra.Module.Lattice.GaloisStable` show that it determines `Λ` if `Λ` is stable under a
-suitable group action.
+and `F` is exhaustive and separated. In the other direction, the filtration forgets a large part of
+`Λ` in general. The files in `TauCeti.Algebra.Module.Lattice.GaloisStable` show that it determines
+`Λ` if `Λ` is stable under a suitable group action.
 
 ## Main definitions
 
