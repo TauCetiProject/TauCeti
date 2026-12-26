@@ -36,7 +36,11 @@ characteristic function `φ` is integrable against a locally finite measure as s
 `t ↦ ‖t‖ * ‖φ t‖` is (`MeasureTheory.Integrable.integrable_charFun_of_norm_mul`).
 There, the integral of `cos ⟪x, t⟫` against a finite measure is the real part of its
 characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line,
-this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`),
+this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`,
+with the integrability `TauCeti.integrable_cos_mul`), equivalently
+`μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ` (`TauCeti.measureReal_univ_sub_re_charFun`), an
+integral that is nonnegative for every measure
+(`MeasureTheory.Measure.integral_one_sub_cos_mul_nonneg`),
 and the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t`
 after rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
 Multiplying the characteristic function of a measure on `ℝ` by the phase `exp (-(t * m) i)` gives
@@ -267,6 +271,17 @@ theorem _root_.MeasureTheory.Measure.charFun_mul_exp_neg_eq_charFun_map_add_cons
 
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
 
+/-- `w ↦ cos (u * w)` is integrable for every finite measure on `ℝ`. -/
+theorem integrable_cos_mul (u : ℝ) : Integrable (fun w ↦ Real.cos (u * w)) μ :=
+  Integrable.of_bound (by fun_prop) 1
+    (ae_of_all _ fun w ↦ (Real.norm_eq_abs _).trans_le (Real.abs_cos_le_one _))
+
+omit [IsFiniteMeasure μ] in
+/-- For every measure `μ` on `ℝ`, `0 ≤ ∫ (1 - cos (t x)) dμ`. -/
+theorem _root_.MeasureTheory.Measure.integral_one_sub_cos_mul_nonneg (μ : Measure ℝ) (t : ℝ) :
+    0 ≤ ∫ x, (1 - Real.cos (t * x)) ∂μ :=
+  integral_nonneg fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x))
+
 /-- The characteristic-function kernel `x ↦ exp (t x i)` on `ℝ` is integrable against every finite
 measure: the real-line form of `TauCeti.integrable_exp_inner_mul_I`. -/
 theorem integrable_exp_mul_mul_I (t : ℝ) : Integrable (fun x : ℝ ↦ cexp (t * x * I)) μ := by
@@ -288,6 +303,12 @@ theorem integral_cos_mul_sub_eq_re_exp_mul_charFun (v t : ℝ) :
     simp [sub_eq_add_neg]
   rw [hmap, integral_cos_mul_eq_re_charFun t, charFun_map_add_const]
   simp [mul_comm]
+
+/-- For a finite measure `μ` on `ℝ`, `μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ`. -/
+theorem measureReal_univ_sub_re_charFun (t : ℝ) :
+    μ.real Set.univ - (charFun μ t).re = ∫ x, (1 - Real.cos (t * x)) ∂μ := by
+  rw [integral_sub (integrable_const _) (integrable_cos_mul _), integral_cos_mul_eq_re_charFun,
+    integral_const, smul_eq_mul, mul_one]
 
 omit [IsFiniteMeasure μ] in
 /-- A measure `μ` on `ℝ` carried by `[-a, a]` has

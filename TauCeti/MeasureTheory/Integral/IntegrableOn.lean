@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Algebra.Order.Interval.Set.Group
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 
 /-!
@@ -35,6 +36,16 @@ public section
 open Function Set
 
 namespace MeasureTheory
+
+/-- A measure integrating the square integrates the identity outside `[-1, 1]`,
+where `|x| ≤ x²`. -/
+theorem Integrable.integrableOn_id_compl_Icc_of_sq {μ : Measure ℝ}
+    (h : Integrable (fun x ↦ x ^ 2) μ) : IntegrableOn id (Icc (-1) 1)ᶜ μ := by
+  refine h.integrableOn.mono' (by fun_prop)
+    ((ae_restrict_iff' measurableSet_Icc.compl).2 (ae_of_all _ fun x hx ↦ ?_))
+  rw [mem_compl_Icc_neg_self_iff] at hx
+  rw [id, Real.norm_eq_abs, ← sq_abs]
+  exact le_self_pow₀ hx.le (by decide : 2 ≠ 0)
 
 variable {G R E : Type*} [MeasurableSpace G] {μ : Measure G} [NormedAddCommGroup E]
   [TopologicalSpace G] [OpensMeasurableSpace G]

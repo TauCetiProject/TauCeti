@@ -264,15 +264,6 @@ private theorem integrable_indicator_one_of_subset {s : Set ℝ} (hs : Measurabl
   (integrable_indicator_iff hs).2 (integrableOn_const ((measure_mono (hs1.trans
     fun x hx ↦ (mem_ofPred.1 hx).le)).trans_lt (T.measure_abs_ge_lt_top one_pos)).ne)
 
-private theorem integrable_indicator_sq :
-    Integrable ((Icc (-1) 1).indicator fun x : ℝ ↦ x ^ 2) T.levyMeasure :=
-  T.integrable_min_one_sq.mono' ((by fun_prop : Measurable fun x : ℝ ↦ x ^ 2).indicator
-    measurableSet_Icc).aestronglyMeasurable (ae_of_all _ fun x ↦ by
-      by_cases hx : x ∈ Icc (-1) 1
-      · have : x ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one x).2 (abs_le.2 hx)
-        simp [hx, this]
-      · simp [hx, sq_nonneg])
-
 /-- The truncated second moment through the integrable weight `min 1 x²`:
 `σ² + ∫ min 1 x² dν - ν {x | 1 < |x|}`. -/
 theorem truncVar_eq_integral_min_one_sq :

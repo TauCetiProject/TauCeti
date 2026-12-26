@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Probability.InfinitelyDivisible.Exponent
+import TauCeti.Algebra.Order.Interval.Set.Group
+import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+
+/-!
+# Second moments of infinitely divisible laws
+
+Let `μ` be a law on `ℝ` with Lévy–Khintchine triplet `T = (b, σ², ν)` (truncation
+`x * 1_{|x| ≤ 1}`). This file proves **Kolmogorov's finite-variance form**: `μ` has a finite
+second moment iff `∫_{|x| > 1} x² dν < ∞`, and then the mean of `μ` is `b + ∫_{|x| > 1} x dν`
+and its variance is `σ² + ∫ x² dν`.
+
+The proof works with the exponent `ψ` of `T` alone. Its real part is
+`Re ψ(t) = -(σ² t² / 2 + ∫ (1 - cos (t x)) dν)`, so `‖charFun μ t‖ = exp (Re ψ(t))`, and `μ` has
+a second moment iff `1 - ‖charFun μ t‖ = O(t²)`
+(`TauCeti.memLp_two_iff_isBigO_sub_norm_charFun`), that is iff
+`∫ (1 - cos (t x)) dν = O(t²)`. Restricted to `|x| > 1`, where `ν` is finite, this is the
+criterion for the finite measure `ν|_{|x| > 1}` to have a second moment. If `∫ x² dν` is finite,
+then `ψ(t) = i m t + O(t²)` with `m = b + ∫_{|x| > 1} x dν`
+(`TauCeti.LevyTriplet.norm_exponent_sub_le`): this gives `charFun μ` the derivative `i m` at `0`,
+hence the mean, and comparing `2 (1 - Re charFun) / t²` for the centred law with `-2 Re ψ(t) / t²`
+gives the variance.
+
+## Main results
+
+* `TauCeti.LevyTriplet.integrable_sq_iff`: the Lévy measure integrates `x²` iff it does so over
+  `|x| > 1`.
+* `TauCeti.LevyTriplet.norm_exponent_sub_le`: if `∫ x² dν < ∞`, then
+  `‖ψ(t) - i (b + ∫_{|x| > 1} x dν) t‖ ≤ (σ² + ∫ x² dν) t² / 2`.
+* `TauCeti.HasLevyTriplet.memLp_two_iff`: a law with triplet `T` has a finite second moment iff
+  `∫_{|x| > 1} x² dν < ∞`.
+* `TauCeti.HasLevyTriplet.integral_id`: its mean is then `b + ∫_{|x| > 1} x dν`.
+* `TauCeti.HasLevyTriplet.variance_id`: its variance is then `σ² + ∫ x² dν`.
+
+## References
+
+* V. V. Petrov, *Sums of Independent Random Variables*, Springer, 1975, Theorem II.6, p. 32.
+* R. Durrett, *Probability: Theory and Examples*, 5th ed., Cambridge University Press, 2019,
+  Theorem 3.9.7, p. 170.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Complex Filter Topology Set Asymptotics
+open scoped ENNReal NNReal
+
+namespace TauCeti
+
+namespace LevyTriplet
+
+variable (T : LevyTriplet)
+
+/-- A Lévy measure integrates `x²` iff it integrates `x²` over `|x| > 1`: on `[-1, 1]`,
+`x² = min 1 x²` is integrable against every Lévy measure. -/
+theorem integrable_sq_iff :
+    Integrable (fun x ↦ x ^ 2) T.levyMeasure ↔
+      ∫⁻ x in (Icc (-1) 1)ᶜ, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞ := by
+  have hsmall := (integrable_indicator_iff measurableSet_Icc).1 T.integrable_indicator_sq
+  rw [← integrableOn_univ, ← union_compl_self (Icc (-1 : ℝ) 1), integrableOn_union,
+    and_iff_right hsmall, IntegrableOn, ← lintegral_ofReal_ne_top_iff_integrable
+      (by fun_prop) (ae_of_all _ fun x ↦ sq_nonneg x), lt_top_iff_ne_top]
+
+/-- **The exponent to first order.** If the Lévy measure integrates `x²`, then the exponent
+`ψ` of `T` is `i m t` up to `O(t²)`, where `m = b + ∫_{|x| > 1} x dν`:
+`‖ψ(t) - i m t‖ ≤ (σ² + ∫ x² dν) t² / 2`. -/
+theorem norm_exponent_sub_le (hν : Integrable (fun x ↦ x ^ 2) T.levyMeasure) (t : ℝ) :
+    ‖T.exponent t - (T.drift + ∫ x in (Icc (-1) 1)ᶜ, x ∂T.levyMeasure : ℝ) * t * I‖ ≤
+      (T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure) / 2 * t ^ 2 := by
+  set S : Set ℝ := (Icc (-1) 1)ᶜ
+  -- The integrand splits as `G x + i t x 1_S(x)` with `‖G x‖ ≤ t² x² / 2`.
+  let G : ℝ → ℂ := fun x ↦ cexp (↑(t * x) * I) - 1 - ↑(t * x) * I
+  have hG (x : ℝ) : ‖G x‖ ≤ t ^ 2 / 2 * x ^ 2 := by
+    calc ‖G x‖ ≤ (t * x) ^ 2 / 2 := norm_exp_ofReal_mul_I_sub_one_sub_le (t * x)
+      _ = t ^ 2 / 2 * x ^ 2 := by ring
+  have hGi : Integrable G T.levyMeasure :=
+    (hν.const_mul (t ^ 2 / 2)).mono' (by fun_prop) (ae_of_all _ hG)
+  have hSi : Integrable (fun x ↦ ((S.indicator id x : ℝ) : ℂ)) T.levyMeasure :=
+    (hν.integrableOn_id_compl_Icc_of_sq.integrable_indicator measurableSet_Icc.compl).ofReal
+  have hsplit (x : ℝ) :
+      levyIntegrand t x = G x + (t * I) * ((S.indicator id x : ℝ) : ℂ) := by
+    rw [levyIntegrand_def, Real.truncate_def, indicator_compl, Pi.sub_apply, id]
+    simp only [G]
+    push_cast
+    ring
+  have hint : ∫ x, levyIntegrand t x ∂T.levyMeasure =
+      ∫ x, G x ∂T.levyMeasure + t * I * ∫ x in S, x ∂T.levyMeasure := by
+    simp_rw [hsplit]
+    rw [integral_add hGi (hSi.const_mul _), integral_const_mul, integral_complex_ofReal,
+      integral_indicator measurableSet_Icc.compl]
+    simp only [id_eq, S]
+  have hle : ‖∫ x, G x ∂T.levyMeasure‖ ≤ t ^ 2 / 2 * ∫ x, x ^ 2 ∂T.levyMeasure := by
+    rw [← integral_const_mul]
+    exact norm_integral_le_of_norm_le (hν.const_mul _) (ae_of_all _ hG)
+  have heq : T.exponent t - (T.drift + ∫ x in S, x ∂T.levyMeasure : ℝ) * t * I =
+      -((T.gaussVar * t ^ 2 / 2 : ℝ) : ℂ) + ∫ x, G x ∂T.levyMeasure := by
+    rw [exponent_def, hint]
+    push_cast
+    ring
+  rw [heq]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_neg, norm_real, Real.norm_of_nonneg (by positivity)]
+  linarith
+
+end LevyTriplet
+
+variable {μ : Measure ℝ} {T : LevyTriplet}
+
+/-- The direction `⇒` of `HasLevyTriplet.memLp_two_iff`. -/
+private theorem HasLevyTriplet.lintegral_lt_top_of_memLp (h : HasLevyTriplet μ T)
+    (hμ : MemLp id 2 μ) :
+    ∫⁻ x in (Icc (-1) 1)ᶜ, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞ := by
+  have := h.isProbabilityMeasure
+  set u : ℝ → ℝ := fun t ↦ -(T.exponent t).re
+  have hc : Continuous u := (continuous_re.comp T.continuous_exponent).neg
+  have hlim : Tendsto u (𝓝 0) (𝓝 0) := by simpa [u] using hc.tendsto 0
+  -- `1 - exp (-u) = O(t²)`, and `u ≤ 2 (1 - exp (-u))` while `u ≤ 1`, so `u = O(t²)`.
+  have huO : u =O[𝓝 0] fun t ↦ t ^ 2 := by
+    refine IsBigO.trans (IsBigO.of_bound 2 ?_) (memLp_two_iff_isBigO_sub_norm_charFun.1 hμ)
+    filter_upwards [hlim.eventually (ge_mem_nhds one_pos)] with t ht
+    have hgap := min_one_div_two_le_one_sub_exp_neg (neg_nonneg.2 (T.re_exponent_nonpos t))
+    rw [min_eq_right ht, neg_neg] at hgap
+    rw [probReal_univ, h.norm_charFun, ← T.re_exponent,
+      Real.norm_of_nonneg (neg_nonneg.2 (T.re_exponent_nonpos t)),
+      Real.norm_of_nonneg (sub_nonneg.2 (T.exp_re_exponent_le_one t))]
+    linarith
+  -- The finite measure `ν|_{|x| > 1}` then has a second moment.
+  set S : Set ℝ := (Icc (-1) 1)ᶜ
+  have : IsFiniteMeasure (T.levyMeasure.restrict S) := by
+    rw [show S = {x | 1 < |x|} from Set.ext fun _ ↦ mem_compl_Icc_neg_self_iff]
+    exact isFiniteMeasure_restrict.2 (T.measure_abs_gt_lt_top one_pos).ne
+  have hS : MemLp id 2 (T.levyMeasure.restrict S) := by
+    refine memLp_two_iff_isBigO_sub_re_charFun.2 (IsBigO.trans (isBigO_of_le _ fun t ↦ ?_) huO)
+    rw [measureReal_univ_sub_re_charFun,
+      Real.norm_of_nonneg (Measure.integral_one_sub_cos_mul_nonneg _ t),
+      Real.norm_of_nonneg (neg_nonneg.2 (T.re_exponent_nonpos t)), T.re_exponent, neg_neg]
+    have := setIntegral_le_integral (s := S) (T.integrable_one_sub_cos_mul t)
+      (ae_of_all _ fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x)))
+    have : (0 : ℝ) ≤ T.gaussVar * t ^ 2 / 2 := by positivity
+    linarith
+  exact (aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.1 hS).lt_top
+
+/-- The direction `⇐` of `HasLevyTriplet.memLp_two_iff`. -/
+private theorem HasLevyTriplet.memLp_of_lintegral_lt_top (h : HasLevyTriplet μ T)
+    (hS : ∫⁻ x in (Icc (-1) 1)ᶜ, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞) :
+    MemLp id 2 μ := by
+  have := h.isProbabilityMeasure
+  have hν := T.integrable_sq_iff.2 hS
+  -- `1 - exp (-u) ≤ u ≤ (σ² + ∫ x² dν) t² / 2` for `u = -Re ψ(t)`.
+  refine memLp_two_iff_isBigO_sub_norm_charFun.2 (IsBigO.of_bound
+    ((T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure) / 2) (Eventually.of_forall fun t ↦ ?_))
+  have h1 := Real.one_sub_le_exp_neg (-(T.exponent t).re)
+  have h4 := T.exp_re_exponent_le_one t
+  have hJle := hν.integral_one_sub_cos_mul_le t
+  rw [probReal_univ, h.norm_charFun, ← T.re_exponent, Real.norm_of_nonneg (by linarith),
+    Real.norm_of_nonneg (sq_nonneg t)]
+  rw [neg_neg] at h1
+  have := T.re_exponent t
+  nlinarith
+
+/-- **Kolmogorov's finite-variance criterion.** A law with Lévy–Khintchine triplet `(b, σ², ν)`
+has a finite second moment iff `∫_{|x| > 1} x² dν < ∞`. -/
+theorem HasLevyTriplet.memLp_two_iff (h : HasLevyTriplet μ T) :
+    MemLp id 2 μ ↔ ∫⁻ x in (Icc (-1) 1)ᶜ, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞ :=
+  ⟨h.lintegral_lt_top_of_memLp, h.memLp_of_lintegral_lt_top⟩
+
+/-- **The mean of an infinitely divisible law.** A law with Lévy–Khintchine triplet
+`(b, σ², ν)` and a finite second moment has mean `b + ∫_{|x| > 1} x dν`. -/
+theorem HasLevyTriplet.integral_id (h : HasLevyTriplet μ T) (hμ : MemLp id 2 μ) :
+    ∫ x, x ∂μ = T.drift + ∫ x in (Icc (-1) 1)ᶜ, x ∂T.levyMeasure := by
+  have := h.isProbabilityMeasure
+  have hν := T.integrable_sq_iff.2 (h.memLp_two_iff.1 hμ)
+  set m : ℝ := T.drift + ∫ x in (Icc (-1) 1)ᶜ, x ∂T.levyMeasure
+  -- The exponent has derivative `i m` at `0`, hence so has `charFun μ = exp ∘ ψ`.
+  have hψ : HasDerivAt T.exponent (m * I) 0 := by
+    rw [hasDerivAt_iff_isLittleO_nhds_zero]
+    refine IsBigO.trans_isLittleO (IsBigO.of_bound ((T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure) / 2)
+      (Eventually.of_forall fun t ↦ ?_)) (isLittleO_pow_id (𝕜 := ℝ) one_lt_two)
+    simpa [m, T.exponent_zero, mul_comm (t : ℂ), mul_assoc, abs_of_nonneg (sq_nonneg t)] using
+      T.norm_exponent_sub_le hν t
+  have hφ : HasDerivAt (charFun μ) (m * I) 0 := by
+    have hc := hψ.cexp
+    rw [T.exponent_zero, Complex.exp_zero, one_mul] at hc
+    rwa [funext h.charFun_eq]
+  have hd := (hasDerivAt_charFun_zero (hμ.integrable one_le_two)).unique hφ
+  rw [mul_comm, mul_left_inj' I_ne_zero] at hd
+  exact_mod_cast hd
+
+/-- **The variance of an infinitely divisible law.** A law with Lévy–Khintchine triplet
+`(b, σ², ν)` and a finite second moment has variance `σ² + ∫ x² dν`. -/
+theorem HasLevyTriplet.variance_id (h : HasLevyTriplet μ T) (hμ : MemLp id 2 μ) :
+    variance id μ = T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure := by
+  have := h.isProbabilityMeasure
+  have hν := T.integrable_sq_iff.2 (h.memLp_two_iff.1 hμ)
+  set m : ℝ := ∫ x, x ∂μ with hm_def
+  set C : ℝ := (T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure) / 2
+  -- The centred law `μc` has characteristic function `exp z` with `z t = ψ t - i m t`.
+  set μc := μ.map fun x ↦ x - m
+  have hmc : AEMeasurable (fun x : ℝ ↦ x - m) μ := by fun_prop
+  have hvar : variance id μ = ∫ y, y ^ 2 ∂μc := by
+    rw [integral_map hmc (by fun_prop), variance_eq_integral measurable_id.aemeasurable]
+    simp only [id_eq, ← hm_def]
+  have hμc : Integrable (fun y ↦ y ^ 2) μc :=
+    ((hμ.sub (memLp_const m)).id_map : MemLp id 2 μc).integrable_sq
+  set z : ℝ → ℂ := fun t ↦ T.exponent t - m * t * I
+  have hz : z =O[𝓝[≠] 0] fun t ↦ t ^ 2 := by
+    refine IsBigO.of_bound C (Eventually.of_forall fun t ↦ ?_)
+    rw [Real.norm_of_nonneg (sq_nonneg t)]
+    simpa only [z, hm_def, h.integral_id hμ] using T.norm_exponent_sub_le hν t
+  have hzre (t : ℝ) : -(z t).re = T.gaussVar * t ^ 2 / 2 +
+      ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure := by
+    simp [z, T.re_exponent t]
+  have hchar (t : ℝ) : charFun μc t = cexp (z t) := by
+    rw [show μc = μ.map (· + -m) by simp only [μc, sub_eq_add_neg],
+      ← μ.charFun_mul_exp_neg_eq_charFun_map_add_const, h.charFun_eq, ← Complex.exp_add]
+    congr 1
+    simp only [z]
+    ring
+  -- `A t = 2 (1 - Re (charFun μc t)) / t²` tends to the variance.
+  have hA : Tendsto (fun t ↦ 2 * (1 - (charFun μc t).re) / t ^ 2) (𝓝[≠] 0)
+      (𝓝 (∫ y, y ^ 2 ∂μc)) := by
+    simpa only [← probReal_univ (μ := μc), measureReal_univ_sub_re_charFun] using
+      hμc.tendsto_two_mul_integral_one_sub_cos_mul_div_sq
+  -- `B t = -2 Re (z t) / t²` tends to `σ² + ∫ x² dν`.
+  have hB : Tendsto (fun t ↦ 2 * -(z t).re / t ^ 2) (𝓝[≠] 0)
+      (𝓝 (T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure)) := by
+    refine ((hν.tendsto_two_mul_integral_one_sub_cos_mul_div_sq).const_add (T.gaussVar : ℝ)).congr'
+      (eventually_nhdsWithin_of_forall fun t (ht : t ≠ 0) ↦ ?_)
+    dsimp only
+    rw [hzre]
+    field_simp
+  rw [hvar]
+  refine tendsto_nhds_unique hA ?_
+  simpa only [hchar] using Complex.tendsto_two_mul_one_sub_re_exp_div_sq hz hB
+
+end TauCeti
