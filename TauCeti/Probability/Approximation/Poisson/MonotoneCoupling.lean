@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.ConditionalProbability
+public import Mathlib.Probability.Moments.Variance
+public import TauCeti.MeasureTheory.OptimalTransport.Coupling
+public import TauCeti.Probability.Approximation.Poisson.ChenStein
+
+/-!
+# Poisson approximation under monotone couplings
+
+A family of indicators indexed by a finite type `ι` is described by its joint law, a probability
+measure `ξ` on `ι → Bool`. Suppose that for every `i` whose event has positive probability, `ξ`
+can be coupled with `ξ` conditioned on the `i`-th indicator being `true` so that, almost surely,
+no indicator other than the `i`-th is larger under the conditioned law. Such negatively related
+families include the indicators of empty boxes when balls are thrown independently into boxes.
+This file bounds the total variation distance between the law of the number `W` of indicators
+that are `true` and the Poisson law with the same mean `λ` by `2 (1 - e^(-λ)) / λ · (λ - Var W)`.
+
+Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measures takes values in
+`[0, 2]`. At intensity `0` the factor `(1 - exp (-λ)) / λ` is Lean's `0`, and the bound holds as
+written there.
+
+## Main statements
+
+* `TauCeti.Probability.variance_occurrences_le_intensity`: under monotone couplings the variance
+  of the count is at most its mean.
+* `TauCeti.Probability.tvDist_le_of_monotoneCoupling`: Poisson approximation under monotone
+  couplings, `2 (1 - e^(-λ)) / λ · (λ - Var W)`.
+
+## Implementation notes
+
+Write `pᵢ` for the probability that the `i`-th indicator is `true`. Then `E[xᵢ g(x)]` is `pᵢ`
+times the mean of `g` under the conditioned law. Under the coupling `γ` for the index `i`, with
+pairs `(x, y)`, this gives `E[pᵢ f(W + 1) - xᵢ f(W)] = pᵢ E_γ[f(W(x) + 1) - f(W(y))]`, and the
+monotonicity makes `W(x) + 1 - W(y)` nonnegative, so in the general coupling bound
+`TauCeti.Probability.abs_integral_stein_summand_le_of_isCoupling` the absolute value can be
+dropped. With the Lipschitz constant `D` of `f` each summand is at most
+`D (pᵢ (λ + 1) - E[xᵢ W])`, and these sum to `D (λ - Var W)`. The Chen-Stein
+reduction `TauCeti.Probability.tvDist_le_of_abs_integral_stein_le` turns this into the bound on
+`tvDist`.
+
+## References
+
+* Nathan Ross, *Fundamentals of Stein's method*, Probability Surveys 8 (2011), 210-293,
+  Theorem 4.19 and Example 4.15.
+* A. D. Barbour, Lars Holst and Svante Janson, *Poisson Approximation*, Oxford University Press,
+  1992, Chapter 2.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory
+open scoped NNReal
+
+namespace TauCeti.Probability
+
+variable {ι : Type*} [Fintype ι]
+
+/-- If no indicator other than the `i`-th is larger in `y` than in `x`, then `y` has at most one
+more occurrence than `x`. -/
+private theorem occurrences_le_occurrences_add_one {i : ι} {x y : ι → Bool}
+    (h : ∀ j, j ≠ i → y j ≤ x j) : occurrences y ≤ occurrences x + 1 := by
+  classical
+  rw [occurrences_def, occurrences_def]
+  refine (Finset.card_le_card fun j hj ↦ ?_).trans (Finset.card_insert_le i _)
+  rw [Finset.mem_filter] at hj
+  rw [Finset.mem_insert, Finset.mem_filter]
+  by_cases hji : j = i
+  · exact .inl hji
+  · exact .inr ⟨Finset.mem_univ j, Bool.le_iff_imp.1 (h j hji) hj.2⟩
+
+/-- The Chen-Stein bound for one index `i` under a monotone coupling, for a function `f` with
+Lipschitz constant `D`. -/
+private theorem abs_integral_stein_summand_le {ξ : Measure (ι → Bool)} [IsProbabilityMeasure ξ]
+    {i : ι} (hc : ξ {x | x i = true} ≠ 0 → ∃ γ : Measure ((ι → Bool) × (ι → Bool)),
+      IsCoupling γ ξ (ξ[|{x | x i = true}]) ∧ ∀ᵐ z ∂γ, ∀ j, j ≠ i → z.2 j ≤ z.1 j)
+    {f : ℕ → ℝ} {D : ℝ} (hf : ∀ m n : ℕ, |f m - f n| ≤ D * |(m : ℝ) - n|) :
+    |∫ x, (ξ.real {x | x i = true} * f (occurrences x + 1) - (x i).toNat * f (occurrences x)) ∂ξ| ≤
+      D * (ξ.real {x | x i = true} * (intensity ξ + 1) -
+        ∫ x, ((x i).toNat : ℝ) * occurrences x ∂ξ) := by
+  rcases eq_or_ne (ξ {x | x i = true}) 0 with h0 | h0
+  · have hp : ξ.real {x | x i = true} = 0 := by simp [measureReal_def, h0]
+    simp [hp, integral_neg, integral_toNat_mul_eq_measureReal_mul_integral_cond]
+  obtain ⟨γ, hγ, hmono⟩ := hc h0
+  rw [← measureReal_mul_integral_sub_eq_of_isCoupling hγ]
+  refine (abs_integral_stein_summand_le_of_isCoupling hγ hf).trans_eq ?_
+  congr 2
+  refine integral_congr_ae ?_
+  filter_upwards [hmono] with z hz
+  have hle : ((occurrences z.2 : ℕ) : ℝ) ≤ occurrences z.1 + 1 := by
+    exact_mod_cast occurrences_le_occurrences_add_one hz
+  exact abs_of_nonneg (by linarith)
+
+/-- Under monotone couplings, the variance of the number of occurrences is at most its mean, the
+intensity. Suppose that for each `i` with `P(xᵢ = true) ≠ 0` there is a coupling `γ` of `ξ` with
+`ξ` conditioned on `xᵢ = true` under which, almost surely, every indicator other than the `i`-th
+of the second coordinate is at most the same indicator of the first. No normalization of `ξ` is
+assumed: such a coupling forces `ξ` to be a probability measure as soon as some `P(xᵢ = true)` is
+nonzero, and otherwise the count is `0` almost surely. -/
+theorem variance_occurrences_le_intensity (ξ : Measure (ι → Bool))
+    (hc : ∀ i, ξ {x | x i = true} ≠ 0 → ∃ γ : Measure ((ι → Bool) × (ι → Bool)),
+      IsCoupling γ ξ (ξ[|{x | x i = true}]) ∧ ∀ᵐ z ∂γ, ∀ j, j ≠ i → z.2 j ≤ z.1 j) :
+    variance (fun x ↦ (occurrences x : ℝ)) ξ ≤ intensity ξ := by
+  by_cases h0 : ∀ i, ξ {x | x i = true} = 0
+  · have hae : (fun x ↦ (occurrences x : ℝ)) =ᵐ[ξ] 0 := by
+      filter_upwards [ae_occurrences_eq_zero h0] with x hx
+      simp [hx]
+    rw [variance_congr hae, variance_zero]
+    exact NNReal.coe_nonneg _
+  obtain ⟨i, hi⟩ := not_forall.1 h0
+  obtain ⟨γ, hγ, -⟩ := hc i hi
+  -- The coupling gives `ξ` the total mass of the conditioned law, which is `0` or `1`.
+  have : IsProbabilityMeasure ξ := by
+    have hu := hγ.measure_univ_eq
+    refine ⟨hu.trans ((IsZeroOrProbabilityMeasure.measure_univ
+      (μ := ξ[|{x | x i = true}])).resolve_left fun h ↦ hi ?_)⟩
+    exact measure_mono_null (Set.subset_univ _) (hu.trans h)
+  have h : 0 ≤ (intensity ξ : ℝ) - variance (fun x ↦ (occurrences x : ℝ)) ξ := by
+    rw [← sum_measureReal_mul_sub_integral_eq]
+    refine Finset.sum_nonneg fun i _ ↦ ?_
+    simpa using (abs_nonneg _).trans
+      (abs_integral_stein_summand_le (hc i) (f := Nat.cast) (D := 1) fun m n ↦ by simp)
+  linarith
+
+/-- **Poisson approximation under monotone couplings.** Suppose that for each `i` with
+`P(xᵢ = true) ≠ 0` there is a coupling `γ` of `ξ` with `ξ` conditioned on `xᵢ = true` under which,
+almost surely, every indicator other than the `i`-th of the second coordinate is at most the same
+indicator of the first. Then the law of the number `W` of occurrences is within
+`2 (1 - e^(-λ)) / λ · (λ - Var W)` of `Po(λ)`, where `λ` is the intensity. -/
+theorem tvDist_le_of_monotoneCoupling (ξ : Measure (ι → Bool)) [IsProbabilityMeasure ξ]
+    (hc : ∀ i, ξ {x | x i = true} ≠ 0 → ∃ γ : Measure ((ι → Bool) × (ι → Bool)),
+      IsCoupling γ ξ (ξ[|{x | x i = true}]) ∧ ∀ᵐ z ∂γ, ∀ j, j ≠ i → z.2 j ≤ z.1 j) :
+    tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
+      2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) *
+        ((intensity ξ : ℝ) - variance (fun x ↦ (occurrences x : ℝ)) ξ) := by
+  refine tvDist_le_of_abs_integral_stein_le ξ fun f hf ↦ ?_
+  rw [← sum_measureReal_mul_sub_integral_eq, Finset.mul_sum]
+  exact abs_integral_stein_le_sum fun i ↦ abs_integral_stein_summand_le (hc i) hf
+
+end TauCeti.Probability

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -24,11 +26,34 @@ with integral `2`: `TauCeti.integrable_one_div_cosh_sq` and `TauCeti.integral_on
 So `(cosh x)⁻¹` is square integrable (`TauCeti.memLp_inv_cosh`), which makes it the decaying
 solution of `v' = -tanh(s) v`. This scalar equation describes both the kernel of `d/ds + tanh` and
 the cokernel (the kernel of the formal adjoint) of `d/ds - tanh`.
+
+For `b > 0` and `a > -b`, `(a + b * cosh u)⁻¹` is integrable on `(0, ∞)`
+(`TauCeti.integrableOn_Ioi_inv_add_mul_cosh`). Its integral is evaluated for `0 ≤ b < a` by
+`TauCeti.integral_Ioi_inv_add_mul_cosh`.
 -/
 
 public section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set
+open scoped Topology
+
+open Real in
+/-- The exponential weight after division by `cosh (b x)` preserves integrability on the
+closed strip `|Re(z)| ≤ |b|`, including its boundary. -/
+theorem MeasureTheory.Integrable.div_cosh_mul_exp {μ : Measure ℝ} {f : ℝ → ℂ}
+    (hi : Integrable f μ) {b : ℝ} {z : ℂ} (hz : |z.re| ≤ |b|) :
+    Integrable (fun x : ℝ ↦ f x / (cosh (b * x) : ℂ) * Complex.exp (z * x)) μ := by
+  have hm := hi.aemeasurable
+  refine (hi.norm.mul_const 2).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
+  have hle : cosh (z.re * x) ≤ cosh (b * x) := by
+    rw [cosh_le_cosh, abs_mul, abs_mul]
+    exact mul_le_mul_of_nonneg_right hz (abs_nonneg x)
+  rw [norm_mul, Complex.norm_exp_mul_ofReal, norm_div, Complex.norm_real,
+    Real.norm_of_nonneg (cosh_pos _).le]
+  calc
+    _ ≤ ‖f x‖ / cosh (b * x) * (2 * cosh (b * x)) :=
+      mul_le_mul_of_nonneg_left ((exp_le_two_mul_cosh _).trans (by gcongr)) (by positivity)
+    _ = _ := by field_simp
 
 namespace TauCeti
 
@@ -78,5 +103,81 @@ theorem integral_one_div_cosh_sq : ∫ x : ℝ, 1 / Real.cosh x ^ 2 = 2 := by
 theorem memLp_inv_cosh : MemLp (fun x : ℝ ↦ (Real.cosh x)⁻¹) 2 :=
   (memLp_two_iff_integrable_sq (by fun_prop)).2 <| by
     simpa [inv_pow, one_div] using integrable_one_div_cosh_sq
+
+section AddMulCosh
+
+variable {a b : ℝ}
+
+/-- For `b > 0` and `a > -b`, the function `(a + b * cosh u)⁻¹` is integrable on `(0, ∞)`. -/
+theorem integrableOn_Ioi_inv_add_mul_cosh (hb : 0 < b) (hab : -b < a) :
+    IntegrableOn (fun u ↦ (a + b * Real.cosh u)⁻¹) (Ioi 0) := by
+  have hm : 0 < min b (a + b) := lt_min hb (by linarith)
+  refine ((exp_neg_integrableOn_Ioi 0 one_pos).const_mul (2 / min b (a + b))).mono'
+    (by fun_prop) (.of_forall fun u ↦ ?_)
+  -- The denominator is at least `min b (a + b) * cosh u`, as `cosh u ≥ 1`.
+  have hle : min b (a + b) * (Real.exp u / 2) ≤ a + b * Real.cosh u := by
+    have h₁ := Real.one_le_cosh u
+    have h₂ : Real.exp u / 2 ≤ Real.cosh u := by linarith [Real.exp_le_two_mul_cosh u]
+    refine (mul_le_mul_of_nonneg_left h₂ hm.le).trans ?_
+    rcases le_total 0 a with ha | ha
+    · exact (mul_le_mul_of_nonneg_right (min_le_left _ _) (by linarith)).trans (by linarith)
+    · exact (mul_le_mul_of_nonneg_right (min_le_right _ _) (by linarith)).trans (by nlinarith)
+  have hpos : 0 < min b (a + b) * (Real.exp u / 2) := by positivity
+  rw [Real.norm_of_nonneg (inv_nonneg.2 (hpos.le.trans hle))]
+  refine (inv_anti₀ hpos hle).trans_eq ?_
+  rw [neg_one_mul, Real.exp_neg]
+  field
+
+/-- A primitive of `(a + b * cosh u)⁻¹`. -/
+private theorem hasDerivAt_log_sub_log_div_sqrt (hb : 0 < b) (hab : b < a) (u : ℝ) :
+    HasDerivAt (fun u ↦ (Real.log (b * Real.exp u + (a - √(a ^ 2 - b ^ 2))) -
+      Real.log (b * Real.exp u + (a + √(a ^ 2 - b ^ 2)))) / √(a ^ 2 - b ^ 2))
+      (a + b * Real.cosh u)⁻¹ u := by
+  have hR₀ : 0 < a ^ 2 - b ^ 2 := by nlinarith
+  have hR : 0 < √(a ^ 2 - b ^ 2) := Real.sqrt_pos.2 hR₀
+  have hR₂ : √(a ^ 2 - b ^ 2) ^ 2 = a ^ 2 - b ^ 2 := Real.sq_sqrt hR₀.le
+  set R := √(a ^ 2 - b ^ 2)
+  have hRa : R < a := by nlinarith
+  have h₁ : 0 < b * Real.exp u + (a - R) := by have := Real.exp_pos u; nlinarith
+  have ha : 0 < a := hb.trans hab
+  have h₂ : 0 < b * Real.exp u + (a + R) := by positivity
+  have hd (c : ℝ) : HasDerivAt (fun u ↦ b * Real.exp u + c) (b * Real.exp u) u :=
+    ((Real.hasDerivAt_exp u).const_mul _).add_const c
+  refine ((((hd _).log h₁.ne').sub ((hd _).log h₂.ne')).div_const R).congr_deriv ?_
+  have hc : 0 < a + b * Real.cosh u := by have := Real.cosh_pos u; positivity
+  rw [Real.cosh_eq, Real.exp_neg] at hc ⊢
+  field_simp
+  linear_combination 2 * R * hR₂
+
+/-- `(log (b eᵘ + c) - log (b eᵘ + d)) / r → 0` as `u → ∞`. -/
+private theorem tendsto_log_sub_log_div (hb : 0 < b) (c d r : ℝ) :
+    Tendsto (fun u ↦ (Real.log (b * Real.exp u + c) - Real.log (b * Real.exp u + d)) / r)
+      atTop (𝓝 0) := by
+  simpa [Function.comp_def] using
+    (((Real.tendsto_log_comp_add_sub_log c).sub (Real.tendsto_log_comp_add_sub_log d)).comp
+      (Real.tendsto_exp_atTop.const_mul_atTop hb)).div_const r
+
+/-- For `0 ≤ b < a`, `∫₀^∞ du / (a + b cosh u) = log ((a + R) / b) / R` with `R = √(a² - b²)`.
+For `b = 0` both sides are `0`: the integral of a nonzero constant over `(0, ∞)` diverges. -/
+theorem integral_Ioi_inv_add_mul_cosh (hb : 0 ≤ b) (hab : b < a) :
+    ∫ u in Ioi 0, (a + b * Real.cosh u)⁻¹ =
+      Real.log ((a + √(a ^ 2 - b ^ 2)) / b) / √(a ^ 2 - b ^ 2) := by
+  rcases hb.eq_or_lt with rfl | hb
+  · simp [measureReal_def]
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun u _ ↦ hasDerivAt_log_sub_log_div_sqrt hb hab u)
+    (integrableOn_Ioi_inv_add_mul_cosh hb (by linarith)) (tendsto_log_sub_log_div hb _ _ _)]
+  have hR₀ : 0 < a ^ 2 - b ^ 2 := by nlinarith
+  have hR₂ : √(a ^ 2 - b ^ 2) ^ 2 = a ^ 2 - b ^ 2 := Real.sq_sqrt hR₀.le
+  set R := √(a ^ 2 - b ^ 2)
+  have hR : 0 ≤ R := Real.sqrt_nonneg _
+  have hRa : R < a := by nlinarith
+  have h₁ : 0 < b + (a - R) := by linarith
+  have h₂ : 0 < b + (a + R) := by linarith
+  rw [Real.exp_zero, mul_one, zero_sub, ← neg_div, neg_sub, ← Real.log_div h₂.ne' h₁.ne']
+  congr 2
+  rw [div_eq_div_iff h₁.ne' hb.ne']
+  linear_combination hR₂
+
+end AddMulCosh
 
 end TauCeti

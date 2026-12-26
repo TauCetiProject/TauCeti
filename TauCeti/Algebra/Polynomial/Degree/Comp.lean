@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.Algebra.Polynomial.Degree.PrimeQuotient
+import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 
 /-!
 # Right cancellation and compositional inverses
@@ -48,9 +49,16 @@ compositional inverse.
   a two-sided compositional inverse of degree one.
 * `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
   implies `p = q`.
+* `Polynomial.Monic.natDegree_comp`, `Polynomial.Monic.leadingCoeff_comp`,
+  `Polynomial.Monic.comp_eq_zero_iff`: over any semiring, composition on the right with a monic
+  polynomial multiplies degrees and, in positive degree, keeps the leading coefficient, so
+  `P(q) = 0` only for `P = 0`.
 * `Polynomial.exists_natDegree_eq_one_monic_comp`: over a field, a nonconstant polynomial becomes
   monic with value `0` at `0` after composition on the left with a polynomial of degree one;
   `Polynomial.Monic.comp_eq_self_of_natDegree_le_one` is the uniqueness of the result.
+* `Polynomial.exists_comp_eq_X_sq_add_C_comp`: a linear polynomial `l` with
+  `l ∘ s = (X ^ 2 + c) ∘ l`, for a quadratic polynomial `s` whose linear coefficient is divisible
+  by `2`.
 -/
 
 public section
@@ -113,6 +121,29 @@ theorem comp_right_cancel [NoZeroDivisors R] {p q h : R[X]} (hpq : p.comp h = q.
     (hh : 0 < h.natDegree) : p = q :=
   comp_left_injective hh hpq
 
+/-- Composition with a monic polynomial multiplies degrees. Unlike `Polynomial.natDegree_comp`,
+no assumption on zero divisors of `S` is needed. -/
+theorem Monic.natDegree_comp {S : Type*} [Semiring S] {q : S[X]} (hq : q.Monic) (P : S[X]) :
+    (P.comp q).natDegree = P.natDegree * q.natDegree := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · simp
+  exact natDegree_comp_eq_of_mul_ne_zero (by simpa [hq.leadingCoeff] using hP)
+
+/-- Composition with a monic polynomial of positive degree keeps the leading coefficient. -/
+theorem Monic.leadingCoeff_comp {S : Type*} [Semiring S] {q : S[X]} (hq : q.Monic)
+    (hdeg : q.natDegree ≠ 0) (P : S[X]) : (P.comp q).leadingCoeff = P.leadingCoeff := by
+  rw [Polynomial.leadingCoeff, hq.natDegree_comp, coeff_comp_degree_mul_degree hdeg,
+    hq.leadingCoeff, one_pow, mul_one]
+
+/-- For a monic polynomial `q` of positive degree, `P(q) = 0` only for `P = 0`. -/
+theorem Monic.comp_eq_zero_iff {S : Type*} [Semiring S] {q : S[X]} (hq : q.Monic)
+    (hdeg : q.natDegree ≠ 0) {P : S[X]} : P.comp q = 0 ↔ P = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  by_contra hP
+  have := hq.leadingCoeff_comp hdeg P
+  rw [h, leadingCoeff_zero, eq_comm, leadingCoeff_eq_zero] at this
+  exact hP this
+
 /-- Over a field, a polynomial of degree one has a two-sided inverse under composition, itself
 of degree one. -/
 theorem exists_comp_eq_X_of_natDegree_eq_one {K : Type*} [Field K] {l : K[X]}
@@ -170,5 +201,26 @@ theorem Monic.comp_eq_self_of_natDegree_le_one {S : Type*} [Semiring S] {h l : S
   rw [← hlh'] at hlh ⊢
   rw [Monic, leadingCoeff_mul_monic hh, leadingCoeff_C] at hlh
   rw [hlh, C_1, one_mul]
+
+/-- **The normal form `X ^ 2 + c` of a quadratic polynomial.** Over a commutative ring, let `s` be a
+quadratic polynomial whose linear coefficient is divisible by `2`; this holds for every `s` if `2`
+is a unit. Then a polynomial `l` of degree one satisfies `l ∘ s = (X ^ 2 + c) ∘ l` for some `c`.
+Over a field `l` has a compositional inverse, so `s` is conjugate to `X ^ 2 + c`. -/
+theorem exists_comp_eq_X_sq_add_C_comp {s : R[X]} (hs : s.natDegree = 2) (h2 : 2 ∣ s.coeff 1) :
+    ∃ (l : R[X]) (c : R), l.natDegree = 1 ∧ l.comp s = (X ^ 2 + C c).comp l := by
+  have ha : s.coeff 2 ≠ 0 := by
+    rw [← hs, coeff_natDegree]
+    exact leadingCoeff_ne_zero.mpr fun h0 ↦ by simp [h0] at hs
+  obtain ⟨b, hb⟩ := h2
+  have hexp : s = C (s.coeff 2) * X ^ 2 + C (2 * b) * X + C (s.coeff 0) := by
+    rw [← hb]
+    exact eq_quadratic_of_degree_le_two (natDegree_le_iff_degree_le.mp hs.le)
+  refine ⟨C (s.coeff 2) * X + C b, s.coeff 2 * s.coeff 0 + b - b ^ 2,
+    natDegree_linear ha, ?_⟩
+  generalize s.coeff 2 = a, s.coeff 0 = e at hexp
+  subst hexp
+  simp only [add_comp, sub_comp, pow_comp, mul_comp, C_comp, X_comp, map_add, map_sub, map_mul,
+    map_pow, map_ofNat]
+  ring
 
 end Polynomial

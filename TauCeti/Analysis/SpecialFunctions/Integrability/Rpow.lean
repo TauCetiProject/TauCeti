@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -24,7 +25,9 @@ On an interval `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite expon
 `-1 < s p` (`TauCeti.memLp_rpow_restrict_Ioo_iff`), the `Lᵖ` form of Mathlib's
 `intervalIntegral.integrableOn_Ioo_rpow_iff`; so `t ↦ t ^ (-a)` is in `Lᵖ` when `a p < 1`
 (`TauCeti.memLp_rpow_neg_restrict_Ioo`). For `a = 1 / 2` this shows that the derivative
-`(2 √t)⁻¹` of `t ↦ √t` is in `Lᵖ(0, c)` for `p < 2`. More generally, the `i`-th derivative of
+`(2 √t)⁻¹` of `t ↦ √t` is in `Lᵖ(0, c)` for `p < 2`. With `p = 2` and `c = 1`, the criterion
+shows that `t ↦ t ^ r` is in `L²(0, 1)` when `-1/2 < r` (`TauCeti.memLp_two_rpow_restrict_Ioo`).
+More generally, the `i`-th derivative of
 `t ↦ t ^ s` is `s (s - 1) ⋯ (s - i + 1) t ^ (s - i)`, so it is in `Lᵖ(0, c)` exactly when this
 coefficient vanishes or `-1 < (s - i) p`
 (`TauCeti.memLp_iteratedFDeriv_rpow_const_restrict_Ioo_iff`). Translating `(0, b - a)` to
@@ -34,10 +37,17 @@ if and only if `-1 < s`. On an upper ray `(a, ∞)`,
 `a > 0`, a power `t ^ p` with `p < -1` stays integrable after multiplication by the fractional part
 `{t} ∈ [0, 1)` (`TauCeti.integrableOn_rpow_mul_fract`).
 
-At infinity, the inverse natural power `t ↦ t⁻¹ ^ k` is integrable on `(c, ∞)` for `0 < c` and
-`2 ≤ k` (`TauCeti.integrableOn_Ioi_inv_pow`), the natural-power form of Mathlib's
-`integrableOn_Ioi_rpow_of_lt`. At the origin it is not integrable for `1 ≤ k`: its integral over
-`(0, c)` is infinite (`TauCeti.lintegral_Ioo_inv_pow_eq_top`).
+At the origin, comparison with a divergent power detects nonintegrability
+(`TauCeti.not_integrableOn_Ioo_of_rpow_le_mul`). In particular, the inverse natural power
+`t ↦ t⁻¹ ^ k` has infinite integral over `(0, c)` for `1 ≤ k` and `0 < c`
+(`TauCeti.lintegral_Ioo_inv_pow_eq_top`). On the ray `(c, ∞)`, the reciprocal `(t ^ k)⁻¹`
+is integrable exactly when `2 ≤ k` and `0 < c` (`TauCeti.integrableOn_Ioi_inv_pow_iff`,
+with `TauCeti.integrableOn_Ioi_inv_sq_iff` for squares). Both results use the identity
+`Real.rpow_neg_natCast_eq_inv_pow`, valid without a sign condition on the base.
+
+No power is integrable on the whole half-line `(0, ∞)`, but for `b < 1 < a` and `A, B ≥ 0` the
+minimum of `A z ^ (-a)` and `B z ^ (-b)` is (`TauCeti.integrableOn_Ioi_min_rpow`). Such a minimum is
+a common dominating function on `(0, ∞)`.
 
 On bounded intervals, the even power `x ↦ |x| ^ p` is interval integrable for every `p > -1`
 (`TauCeti.intervalIntegrable_abs_rpow`), the two-sided form of Mathlib's
@@ -100,6 +110,12 @@ theorem memLp_rpow_neg_restrict_Ioo {a c : ℝ} {p : ENNReal} (hc : 0 < c) (hp :
     (hap : a * p.toReal < 1) : MemLp (fun t : ℝ => t ^ (-a)) p (volume.restrict (Ioo 0 c)) :=
   (memLp_rpow_restrict_Ioo_iff hc hp).2 (by linarith [neg_mul a p.toReal])
 
+/-- For `r > -1/2` the power `x ↦ x ^ r` is in `L²(0, 1)`. -/
+theorem memLp_two_rpow_restrict_Ioo {r : ℝ} (hr : -1 / 2 < r) :
+    MemLp (fun x : ℝ ↦ x ^ r) 2 (volume.restrict (Ioo 0 1)) :=
+  (memLp_rpow_restrict_Ioo_iff zero_lt_one ENNReal.ofNat_ne_top).2
+    (by rw [ENNReal.toReal_ofNat]; linarith)
+
 /-- On `(a, b)` with `a < b`, the shifted power `t ↦ (t - a) ^ s` is integrable if and only if
 `-1 < s`. -/
 theorem integrableOn_Ioo_sub_rpow_iff {a b s : ℝ} (hab : a < b) :
@@ -111,14 +127,57 @@ theorem integrableOn_Ioo_sub_rpow_iff {a b s : ℝ} (hab : a < b) :
   simpa [Function.comp_def, add_sub_cancel_right] using
     intervalIntegral.integrableOn_Ioo_rpow_iff (sub_pos.mpr hab)
 
-/-- On `(c, ∞)` with `0 < c`, the inverse power `t ↦ t⁻¹ ^ k` is integrable for `2 ≤ k`. -/
-theorem integrableOn_Ioi_inv_pow {k : ℕ} {c : ℝ} (hk : 2 ≤ k) (hc : 0 < c) :
-    IntegrableOn (fun t : ℝ => t⁻¹ ^ k) (Ioi c) := by
-  refine (integrableOn_Ioi_rpow_of_lt (a := -(k : ℝ)) ?_ hc).congr_fun (fun t ht => ?_)
-    measurableSet_Ioi
-  · have : (2 : ℝ) ≤ k := by exact_mod_cast hk
-    linarith
-  · simp only [Real.rpow_neg (hc.trans ht).le, Real.rpow_natCast, inv_pow]
+/-- A function cannot be integrable on `(0, δ)` if a constant multiple dominates `x ^ a`
+almost everywhere there for some `a ≤ -1`. No sign condition on `C` is needed. -/
+theorem not_integrableOn_Ioo_of_rpow_le_mul {f : ℝ → ℝ} {a δ C : ℝ}
+    (ha : a ≤ -1) (hδ : 0 < δ)
+    (h : ∀ᵐ x ∂volume.restrict (Ioo 0 δ), x ^ a ≤ C * f x) : ¬ IntegrableOn f (Ioo 0 δ) := by
+  intro hf
+  apply ha.not_gt
+  apply (intervalIntegral.integrableOn_Ioo_rpow_iff hδ).mp
+  refine (hf.const_mul C).mono' (by fun_prop) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioo, h] with x hx hle
+  rwa [Real.norm_of_nonneg (Real.rpow_nonneg hx.1.le _)]
+
+/-- The inverse power `x ↦ (x ^ n)⁻¹` is integrable on `(c, ∞)` if and only if `2 ≤ n` and
+`0 < c`. -/
+theorem integrableOn_Ioi_inv_pow_iff {n : ℕ} {c : ℝ} :
+    IntegrableOn (fun x : ℝ ↦ (x ^ n)⁻¹) (Ioi c) ↔ 2 ≤ n ∧ 0 < c := by
+  rw [← funext fun x ↦ Real.rpow_neg_natCast_eq_inv_pow x n]
+  by_cases hc : 0 < c
+  · rw [integrableOn_Ioi_rpow_iff hc, and_iff_left hc, neg_lt_neg_iff]
+    norm_cast
+  · simp only [hc, and_false, iff_false]
+    exact fun h ↦ not_integrableOn_Ioi_rpow _ (h.mono_set (Ioi_subset_Ioi (le_of_not_gt hc)))
+
+/-- The function `x ↦ (x ^ 2)⁻¹` is integrable on `(c, ∞)` if and only if `0 < c`: the case
+`n = 2` of `TauCeti.integrableOn_Ioi_inv_pow_iff`. -/
+theorem integrableOn_Ioi_inv_sq_iff {c : ℝ} :
+    IntegrableOn (fun x : ℝ => (x ^ 2)⁻¹) (Ioi c) ↔ 0 < c := by
+  simpa using integrableOn_Ioi_inv_pow_iff (n := 2) (c := c)
+
+/-- For `b < 1 < a` and `A, B ≥ 0`, the smaller of `A z ^ (-a)` and `B z ^ (-b)` is integrable on
+`(0, ∞)`: the second power is integrable at the origin and the first at infinity. -/
+theorem integrableOn_Ioi_min_rpow {a b A B : ℝ} (hb : b < 1) (ha : 1 < a) (hA : 0 ≤ A)
+    (hB : 0 ≤ B) : IntegrableOn (fun z : ℝ ↦ min (A * z ^ (-a)) (B * z ^ (-b))) (Ioi 0) := by
+  have hm : Measurable fun z : ℝ ↦ min (A * z ^ (-a)) (B * z ^ (-b)) := by fun_prop
+  rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, integrableOn_union]
+  constructor
+  · have hint : IntegrableOn (fun z : ℝ ↦ B * z ^ (-b)) (Ioc 0 1) :=
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
+        (intervalIntegral.intervalIntegrable_rpow' (by linarith))).const_mul B
+    refine hint.mono' hm.aestronglyMeasurable ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+    have := hz.1
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact min_le_right _ _
+  · have hint : IntegrableOn (fun z : ℝ ↦ A * z ^ (-a)) (Ioi 1) :=
+      ((integrableOn_Ioi_rpow_iff one_pos).2 (by linarith)).const_mul A
+    refine hint.mono' hm.aestronglyMeasurable ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with z (hz : 1 < z)
+    have : 0 < z := one_pos.trans hz
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact min_le_left _ _
 
 /-- On `(0, c)` with `0 < c`, the inverse power `t ↦ t⁻¹ ^ k` has infinite integral for `1 ≤ k`. -/
 theorem lintegral_Ioo_inv_pow_eq_top {k : ℕ} {c : ℝ} (hk : 1 ≤ k) (hc : 0 < c) :
@@ -130,12 +189,10 @@ theorem lintegral_Ioo_inv_pow_eq_top {k : ℕ} {c : ℝ} (hk : 1 ≤ k) (hc : 0 
   have hint : IntegrableOn (fun t : ℝ ↦ t⁻¹ ^ k) (Ioo 0 c) :=
     ⟨(measurable_inv.pow_const k).aestronglyMeasurable,
       (hasFiniteIntegral_iff_ofReal hnonneg).2 (lt_top_iff_ne_top.2 h)⟩
-  have hrpow : IntegrableOn (fun t : ℝ ↦ t ^ (-(k : ℝ))) (Ioo 0 c) :=
-    hint.congr_fun (fun t ht ↦ by
-      simp only [Real.rpow_neg ht.1.le, Real.rpow_natCast, inv_pow]) measurableSet_Ioo
-  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have := (intervalIntegral.integrableOn_Ioo_rpow_iff hc).1 hrpow
-  linarith
+  have hk' : -(k : ℝ) ≤ -1 := neg_le_neg (by exact_mod_cast hk)
+  refine not_integrableOn_Ioo_of_rpow_le_mul (C := 1) hk' hc ?_ hint
+  filter_upwards with t
+  rw [Real.rpow_neg_natCast_eq_inv_pow, one_mul, inv_pow]
 
 /-- The fractional part `{t} ∈ [0, 1)` weighted by `t^p` is integrable on `(a, ∞)` for `a > 0`
 and `p < -1`. -/
