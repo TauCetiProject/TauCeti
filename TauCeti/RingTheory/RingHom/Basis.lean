@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Rank
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
 
 /-!
@@ -14,8 +15,9 @@ public import Mathlib.RingTheory.RingHom.Flat
 Let `φ : A →+* B` be a ring map and `L : B ≃+ (ι →₀ A)` an additive equivalence that is linear
 along `φ`, that is `L (φ a * b) = a • L b`. Then `L` is the coordinate map of a basis of `B` over
 `A` for the module structure `φ.toAlgebra`; this only needs commutative semirings. For commutative
-rings, `φ` is then flat and `RingHom.finrank φ` is the constant function `Nat.card ι`. Since
-`Nat.card ι = 0` for infinite `ι`, this is the rank of `φ` only when `ι` is finite.
+rings, `φ` is then flat, even faithfully flat if `ι` is nonempty, and `RingHom.finrank φ` is the
+constant function `Nat.card ι`. Since `Nat.card ι = 0` for infinite `ι`, this is the rank of `φ`
+only when `ι` is finite.
 
 The statements are about a ring map `φ` rather than an `A`-algebra `B`. Applied to an
 endomorphism `φ : A →+* A`, this keeps the module structure of `φ.toAlgebra` apart from the
@@ -33,6 +35,7 @@ basis of `B` over `A` along `φ`.
 * `RingHom.basisOfBijectiveSumMul`: the basis of `B` over `A` along `φ` given by a finite family `v`
   for which `a ↦ ∑ i, v i * φ (a i)` is bijective.
 * `RingHom.flat_of_addEquiv`: `φ` is flat.
+* `RingHom.faithfullyFlat_of_addEquiv`: `φ` is faithfully flat if `ι` is nonempty.
 * `RingHom.finrank_of_addEquiv`: `RingHom.finrank φ` is constantly `Nat.card ι`; for finite `ι`
   this says that `φ` has rank `Nat.card ι` at every prime.
 -/
@@ -101,6 +104,13 @@ theorem flat_of_addEquiv : φ.Flat :=
   letI := φ.toAlgebra
   have := Module.Free.of_basis (basisOfAddEquiv φ L hL)
   Module.Flat.of_free
+
+/-- `φ` is faithfully flat when `L` gives coordinates of `B` over `A` along `φ` for a nonempty
+index type `ι`. -/
+theorem faithfullyFlat_of_addEquiv [Nonempty ι] : φ.FaithfullyFlat := by
+  let := φ.toAlgebra
+  rw [← algebraMap_toAlgebra φ, faithfullyFlat_algebraMap_iff]
+  exact .of_linearEquiv _ _ (basisOfAddEquiv φ L hL).repr
 
 /-- `RingHom.finrank φ` is constantly `Nat.card ι` when `L` gives coordinates of `B` over `A`
 along `φ`. For finite `ι` this is the rank of `φ` at every prime; for infinite `ι` both sides are

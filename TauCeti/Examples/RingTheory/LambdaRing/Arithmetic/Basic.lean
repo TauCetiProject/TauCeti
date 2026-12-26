@@ -7,6 +7,7 @@ module
 
 import Mathlib.Data.ZMod.Basic
 import TauCeti.RingTheory.LambdaRing.Arithmetic.FrobeniusLift
+import TauCeti.RingTheory.LambdaRing.Arithmetic.MvPolynomial
 
 /-!
 # Checks for arithmetic `Λ`-rings
@@ -29,9 +30,9 @@ example : (int.coaction 2).coeff 2 = -1 := by
   lia
 
 -- `ψ_2(T) = T ^ 2` and `ψ_3(T) = T ^ 3` on the toric ring `ℤ[T]`.
-example : (toric Unit).adams 2 (X ()) = X () ^ 2 := by simp
+example : (int.mvPolynomial Unit).adams 2 (X ()) = X () ^ 2 := by simp
 
-example : (toric Unit).adams 3 (X ()) = X () ^ 3 := by simp
+example : (int.mvPolynomial Unit).adams 3 (X ()) = X () ^ 3 := by simp
 
 -- The identity of `𝔽₂` lifts the squaring map, but `𝔽₂` has no `Λ`-structure.
 example (a : ZMod 2) : RingHom.id (ZMod 2) a = a ^ 2 := by
@@ -42,6 +43,7 @@ example : IsEmpty (ArithmeticLambdaStructure (ZMod 2)) :=
 
 -- No `Λ`-map of the toric ring `ℤ[T]` sends `T` to `T + 1`: comparing the values at `T = 1` of
 -- `f(ψ_2(T)) = (T + 1) ^ 2` and `ψ_2(f(T)) = T ^ 2 + 1` gives `4 = 2`.
-example (f : ArithmeticLambdaHom (toric Unit) (toric Unit)) : f (X ()) ≠ X () + 1 := fun hf ↦ by
+example (f : ArithmeticLambdaHom (int.mvPolynomial Unit) (int.mvPolynomial Unit)) :
+    f (X ()) ≠ X () + 1 := fun hf ↦ by
   have h := congrArg (eval fun _ ↦ 1) (f.map_adams 2 (X ()))
   simp [hf] at h
