@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import Mathlib.Algebra.Module.Submodule.Map
-import TauCeti.Algebra.Module.Filtration.Jump
+import TauCeti.Algebra.Module.Filtration.GenEigenspace
 
 /-!
 # Endomorphisms acting as the identity on the graded pieces of a filtration
@@ -24,8 +24,6 @@ pieces. The filtration need not be separated or finite.
 
 public section
 
-open TauCeti
-
 namespace Module.End
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {F : ℤ → Submodule R M}
@@ -37,16 +35,10 @@ theorem comap_eq_of_sub_mem_filtration (hF : Antitone F) (hex : ⨆ i, F i = ⊤
     (hf : ∀ a, ∀ x ∈ F a, f x - x ∈ F (a + 1)) (a : ℤ) : (F a).comap f = F a := by
   ext x
   rw [Submodule.mem_comap]
-  refine ⟨fun hfx ↦ ?_, fun hx ↦
-    (Submodule.sub_mem_iff_left _ hx).mp (hF (Int.le_add_one le_rfl) (hf a x hx))⟩
-  obtain ⟨b, hb⟩ : ∃ b, x ∈ F b := by
-    rw [← Submodule.mem_iSup_of_directed F hF.directed_le, hex]
-    exact Submodule.mem_top
-  by_contra hx
-  -- At the last step `c < a` containing `x`, both `f x - x` and `f x` lie in the next one.
-  obtain ⟨c, -, hca, hc⟩ := exists_hasFiltrationJump_of_mem_of_notMem hF hb hx
-  exact hc.notMem_add_one
-    ((Submodule.sub_mem_iff_right _ (hF (Int.add_one_le_of_lt hca) hfx)).mp (hf c x hc.mem))
+  -- `f` acts by `1` on every graded piece, and `0 - 1` is a unit.
+  refine ⟨fun hfx ↦ mem_of_apply_sub_smul_mem hF hex (c := fun _ ↦ 1) (a := 0)
+      (fun i _ y hy ↦ by simpa using hf i y hy) (fun _ _ ↦ by simp) (by simpa using hfx),
+    fun hx ↦ (Submodule.sub_mem_iff_left _ hx).mp (hF (Int.le_add_one le_rfl) (hf a x hx))⟩
 
 /-- Let `F` be an exhaustive decreasing filtration. If `f` is surjective and moves each element of
 every step by an element of the next step, then `f` maps every step onto itself. -/
