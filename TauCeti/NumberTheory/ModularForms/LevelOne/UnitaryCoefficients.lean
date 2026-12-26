@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LucasSequence.Basic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Eigenbasis
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
@@ -26,9 +25,7 @@ choice of generator of the line. In this normalization the weight drops out of t
 product formula. In particular, `CuspForm.isHeckeEigensequence_unitaryHeckeCoeff` gives
 coprime multiplicativity and the recurrence with second Euler coefficient one via
 `TauCeti.IsHeckeEigensequence.apply_mul_of_coprime` and
-`TauCeti.IsHeckeEigensequence.apply_prime_pow_add_two`. Along the powers of a prime `p` this
-makes `λ(pⁿ)` the shifted Lucas sequence `TauCeti.lucasU (λ(p)) 1 (n + 1)`
-(`CuspForm.unitaryHeckeCoeff_prime_pow`).
+`TauCeti.IsHeckeEigensequence.apply_prime_pow_add_two`.
 
 At level one the nebentypus is trivial, so `HeckeRing.GL2.Newform.conj_eq_self_of_χ_eq_one`
 gives reality of the normalized coefficients. Thus the squares in the Rankin–Selberg
@@ -156,17 +153,5 @@ theorem unitaryHeckeCoeff_prime_sq (hf : f ≠ 0) {p : ℕ} (hp : p.Prime) :
     f.unitaryHeckeCoeff (p ^ 2) = f.unitaryHeckeCoeff p ^ 2 - 1 := by
   have ha := f.isHeckeEigensequence_unitaryHeckeCoeff h hf
   simpa [sq, ha.apply_one] using ha.apply_prime_pow_add_two hp 0
-
-include h in
-/-- Along the powers of a prime the unitary coefficients form the shifted Lucas sequence with
-parameters `λ(p)` and `1`: `λ(pⁿ) = lucasU (λ(p)) 1 (n + 1)`. -/
-theorem unitaryHeckeCoeff_prime_pow (hf : f ≠ 0) {p : ℕ} (hp : p.Prime) (n : ℕ) :
-    f.unitaryHeckeCoeff (p ^ n) = lucasU (f.unitaryHeckeCoeff p) 1 (n + 1) := by
-  have ha := f.isHeckeEigensequence_unitaryHeckeCoeff h hf
-  induction n using Nat.twoStepInduction with
-  | zero => simp [ha.apply_one]
-  | one => simp [lucasU_two]
-  | more n ih₀ ih₁ =>
-    rw [ha.apply_prime_pow_add_two hp, ih₀, ih₁, Pi.one_apply, lucasU_add_two _ _ (n + 1)]
 
 end CuspForm

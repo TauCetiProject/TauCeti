@@ -8,10 +8,13 @@ module
 public import TauCeti.NumberTheory.ModularForms.LevelOne.UnitaryCoefficients
 public import TauCeti.NumberTheory.ModularForms.Petersson.RankinSelberg
 public import TauCeti.NumberTheory.EulerProduct.RankinSelberg
-public import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
+public import Mathlib.NumberTheory.LSeries.RiemannZeta
+import TauCeti.Analysis.SpecialFunctions.Pow.EulerFactor
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.NumberTheory.ModularForms.LFunction.Basic
+import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.EulerProduct
+import TauCeti.NumberTheory.LSeries.Moebius
 
 /-!
 # The Rankin–Selberg residue and Euler product at level one
@@ -41,8 +44,9 @@ Petersson norm of a level-one eigenform through the value at `s = 1` of its adjo
 
 For an eigenform `f ≠ 0` of every `Tₚ`, the series `∑ λ(n)² n^(-s)` is an Euler product. Along
 the powers of `p` the coefficients obey `λ(p^(j+2)) = λ(p) λ(p^(j+1)) - λ(p^j)`. Thus, for unitary
-Satake parameters `α + β = λ(p)` and `α β = 1`, the generating function
-`TauCeti.mk_lucasU_succ_sq_mul_symPowerEulerPolynomial_two` of the squares gives the local identity
+Satake parameters `α + β = λ(p)` and `α β = 1`, the local identity
+`TauCeti.IsHeckeEigensequence.mk_apply_prime_pow_sq_mul_symPowerEulerPolynomial_two` of a Hecke
+eigensequence reads
 $$(1 - \alpha^2 x)(1 - x)(1 - \beta^2 x) \sum_{j \ge 0} \lambda(p^j)^2 x^j = 1 + x.$$
 Since `1 + x = (1 - x²) / (1 - x)`, for `Re s > 1` the Euler product
 `A₁(s) = ∏ₚ ((1 - α_p² p^(-s))(1 - p^(-s))(1 - β_p² p^(-s)))⁻¹` of the finite adjoint function
@@ -66,7 +70,8 @@ the Satake parameters.
 * `CuspForm.mk_unitaryHeckeCoeff_prime_pow_sq_mul_symPowerEulerPolynomial_two` and
   `CuspForm.symPowerEulerFactor_two_mul_tsum_unitaryHeckeCoeff_prime_pow_sq`: the local
   identity, formally and at `x = p^(-s)`.
-* `CuspForm.LSeries_unitaryHeckeCoeff_sq_hasProd`: the Euler product of `∑ λ(n)² n^(-s)`.
+* `CuspForm.LSeries_unitaryHeckeCoeff_sq_eulerProduct_hasProd`: the Euler product of
+  `∑ λ(n)² n^(-s)`.
 * `CuspForm.hasProd_inv_symPowerEulerFactor_two_unitaryHeckeCoeff` and
   `CuspForm.LSeries_unitaryHeckeCoeff_sq_eq_riemannZeta_mul_tprod_div`: convergence of the adjoint
   Euler product and `∑ λ(n)² n^(-s) = ζ(s) A₁(s) / ζ(2 s)`.
@@ -179,9 +184,8 @@ theorem mk_unitaryHeckeCoeff_prime_pow_sq_mul_symPowerEulerPolynomial_two (hf : 
     PowerSeries.mk (fun n ↦ f.unitaryHeckeCoeff (p ^ n) ^ 2) *
         (symPowerEulerPolynomial 2 α β : PowerSeries ℂ) =
       1 + PowerSeries.X := by
-  have key := mk_lucasU_succ_sq_mul_symPowerEulerPolynomial_two α β
-  rw [hsum, hprod, map_one, one_mul] at key
-  simpa only [f.unitaryHeckeCoeff_prime_pow h hf hp] using key
+  simpa using (f.isHeckeEigensequence_unitaryHeckeCoeff h hf)
+    |>.mk_apply_prime_pow_sq_mul_symPowerEulerPolynomial_two hp hsum hprod
 
 include h in
 /-- **The local Rankin–Selberg identity at level one.** Let `f ≠ 0` be a level-one eigenform of
@@ -197,23 +201,8 @@ theorem symPowerEulerFactor_two_mul_tsum_unitaryHeckeCoeff_prime_pow_sq (hf : f 
   have hsummable := ((f.LSeriesSummable_unitaryHeckeCoeff_sq hs).norm.comp_injective
     (Nat.pow_right_injective hp.two_le))
   simp only [Function.comp_def, TauCeti.LSeries.term_pow _ hp.ne_zero] at hsummable
-  have key := symPowerEulerFactor_two_mul_tsum_lucasU_succ_sq (α := α) (β := β)
-    (x := (p : ℂ) ^ (-s))
-  simp only [hsum, hprod, ← f.unitaryHeckeCoeff_prime_pow h hf hp, one_mul] at key
-  exact key hsummable
-
-/-- For `Re s > 0` and a prime `p`, the point `x = p^(-s)` lies in the open unit disc, so that
-`1 - x` and `1 + x` are nonzero. -/
-private theorem one_sub_ne_zero_and_one_add_ne_zero {p : ℕ} (hp : p.Prime) {s : ℂ}
-    (hs : 0 < s.re) : 1 - (p : ℂ) ^ (-s) ≠ 0 ∧ 1 + (p : ℂ) ^ (-s) ≠ 0 := by
-  have hx : ‖(p : ℂ) ^ (-s)‖ < 1 := by
-    rw [Complex.norm_natCast_cpow_of_pos hp.pos, Complex.neg_re]
-    exact Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast hp.one_lt) (neg_lt_zero.mpr hs)
-  constructor <;> intro h
-  · rw [← eq_of_sub_eq_zero h, norm_one] at hx
-    exact lt_irrefl _ hx
-  · rw [eq_neg_of_add_eq_zero_right h, norm_neg, norm_one] at hx
-    exact lt_irrefl _ hx
+  simpa using (f.isHeckeEigensequence_unitaryHeckeCoeff h hf)
+    |>.symPowerEulerFactor_two_mul_tsum_apply_prime_pow_sq hp hsum hprod hsummable
 
 include h in
 /-- **The Euler product of the Rankin–Selberg `L`-series at level one.** Let `f ≠ 0` be a level-one
@@ -221,31 +210,18 @@ eigenform of every `Tₚ` with unitary coefficients `λ = f.unitaryHeckeCoeff`, 
 `p` let `α p`, `β p` be unitary Satake parameters: `α p + β p = λ(p)` and `α p * β p = 1`. For
 `Re s > 1`,
 `∑ₙ λ(n)² n^(-s) = ∏ₚ (1 + p^(-s)) / ((1 - α_p² p^(-s))(1 - p^(-s))(1 - β_p² p^(-s)))`. -/
-theorem LSeries_unitaryHeckeCoeff_sq_hasProd (hf : f ≠ 0) (α β : ℕ → ℂ)
+theorem LSeries_unitaryHeckeCoeff_sq_eulerProduct_hasProd (hf : f ≠ 0) (α β : ℕ → ℂ)
     (hαβ : ∀ p : ℕ, p.Prime → α p + β p = f.unitaryHeckeCoeff p ∧ α p * β p = 1) {s : ℂ}
     (hs : 1 < s.re) :
     HasProd (fun p : Nat.Primes ↦
         (1 + (p : ℂ) ^ (-s)) / symPowerEulerFactor 2 (α p) (β p) ((p : ℂ) ^ (-s)))
       (LSeries (fun n ↦ f.unitaryHeckeCoeff n ^ 2) s) := by
-  have ha := f.isHeckeEigensequence_unitaryHeckeCoeff h hf
-  have hL := f.LSeriesSummable_unitaryHeckeCoeff_sq hs
-  have hlocal (p : Nat.Primes) : ∑' e : ℕ, LSeries.term (fun n ↦ f.unitaryHeckeCoeff n ^ 2) s
-      (p ^ e) = (1 + (p : ℂ) ^ (-s)) / symPowerEulerFactor 2 (α p) (β p) ((p : ℂ) ^ (-s)) := by
-    have key := f.symPowerEulerFactor_two_mul_tsum_unitaryHeckeCoeff_prime_pow_sq h hf p.prop
-      (hαβ p p.prop).1 (hαβ p p.prop).2 hs
-    have hx := (one_sub_ne_zero_and_one_add_ne_zero p.prop (zero_lt_one.trans hs)).2
-    rw [eq_div_iff_mul_eq (left_ne_zero_of_mul (key ▸ hx)), mul_comm, ← key]
-    simp only [TauCeti.LSeries.term_pow _ p.prop.ne_zero]
-  have H := EulerProduct.eulerProduct_hasProd
-    (f := LSeries.term (fun n ↦ f.unitaryHeckeCoeff n ^ 2) s) (by simp [ha.apply_one])
-    (TauCeti.LSeries.term_mul_of_coprime fun _ _ hmn ↦ by
-      rw [ha.apply_mul_of_coprime hmn, mul_pow])
-    hL.norm (LSeries.term_zero _ s)
-  rwa [funext hlocal] at H
+  simpa using (f.isHeckeEigensequence_unitaryHeckeCoeff h hf).LSeries_sq_eulerProduct_hasProd hαβ
+    (f.LSeriesSummable_unitaryHeckeCoeff_sq hs)
 
 include h in
 /-- **The adjoint Euler product at level one.** Under the hypotheses of
-`CuspForm.LSeries_unitaryHeckeCoeff_sq_hasProd`, the Euler product
+`CuspForm.LSeries_unitaryHeckeCoeff_sq_eulerProduct_hasProd`, the Euler product
 `∏ₚ ((1 - α_p² p^(-s))(1 - p^(-s))(1 - β_p² p^(-s)))⁻¹` of the finite adjoint function converges
 for `Re s > 1`, to `ζ(2 s) / ζ(s) · ∑ₙ λ(n)² n^(-s)`. -/
 theorem hasProd_inv_symPowerEulerFactor_two_unitaryHeckeCoeff (hf : f ≠ 0) (α β : ℕ → ℂ)
@@ -253,28 +229,22 @@ theorem hasProd_inv_symPowerEulerFactor_two_unitaryHeckeCoeff (hf : f ≠ 0) (α
     (hs : 1 < s.re) :
     HasProd (fun p : Nat.Primes ↦ (symPowerEulerFactor 2 (α p) (β p) ((p : ℂ) ^ (-s)))⁻¹)
       (riemannZeta (2 * s) / riemannZeta s * LSeries (fun n ↦ f.unitaryHeckeCoeff n ^ 2) s) := by
-  have hs₂ : 1 < (2 * s).re := by
-    rw [show (2 * s).re = 2 * s.re by simp]
-    linarith
-  have H := ((riemannZeta_eulerProduct_hasProd hs₂).div₀ (riemannZeta_eulerProduct_hasProd hs)
-    (riemannZeta_ne_zero_of_one_lt_re hs)).mul
-      (f.LSeries_unitaryHeckeCoeff_sq_hasProd h hf α β hαβ hs)
-  convert H using 1
-  funext p
-  obtain ⟨h₁, h₂⟩ := one_sub_ne_zero_and_one_add_ne_zero p.prop (zero_lt_one.trans hs)
-  rw [neg_mul_eq_mul_neg, show (2 : ℂ) = ((2 : ℕ) : ℂ) by norm_num, Complex.cpow_nat_mul]
-  generalize (p : ℂ) ^ (-s) = x at h₁ h₂ ⊢
-  have h₃ : 1 - x ^ 2 ≠ 0 := by
-    rw [show 1 - x ^ 2 = (1 - x) * (1 + x) by ring]
-    exact mul_ne_zero h₁ h₂
-  by_cases hF : symPowerEulerFactor 2 (α p) (β p) x = 0
-  · simp [hF]
-  field_simp
-  ring
+  -- Divide by the Euler product `∏ₚ (1 + p^(-s))` of `∑ μ(n)² n^(-s) = ζ(s) / ζ(2 s)`.
+  have hζ := riemannZeta_eq_mul_LSeries_moebius_sq hs
+  have hζ₀ := riemannZeta_ne_zero_of_one_lt_re hs
+  have hμ := right_ne_zero_of_mul (hζ ▸ hζ₀)
+  have hζ₂ := left_ne_zero_of_mul (hζ ▸ hζ₀)
+  convert (f.LSeries_unitaryHeckeCoeff_sq_eulerProduct_hasProd h hf α β hαβ hs).div₀
+    (LSeries_moebius_sq_eulerProduct_hasProd hs) hμ using 1
+  · funext p
+    rw [div_right_comm,
+      div_self (Complex.one_add_natCast_cpow_neg_ne_zero p (zero_lt_one.trans hs).ne'), one_div]
+  · rw [hζ]
+    field_simp
 
 include h in
 /-- **The Rankin–Selberg identity at level one, for `Re s > 1`.** Under the hypotheses of
-`CuspForm.LSeries_unitaryHeckeCoeff_sq_hasProd`,
+`CuspForm.LSeries_unitaryHeckeCoeff_sq_eulerProduct_hasProd`,
 `∑ₙ λ(n)² n^(-s) = ζ(s) A₁(s) / ζ(2 s)`, where
 `A₁(s) = ∏ₚ ((1 - α_p² p^(-s))(1 - p^(-s))(1 - β_p² p^(-s)))⁻¹` is the Euler product of the finite
 adjoint function. -/
@@ -285,9 +255,7 @@ theorem LSeries_unitaryHeckeCoeff_sq_eq_riemannZeta_mul_tprod_div (hf : f ≠ 0)
       riemannZeta s *
           (∏' p : Nat.Primes, (symPowerEulerFactor 2 (α p) (β p) ((p : ℂ) ^ (-s)))⁻¹) /
         riemannZeta (2 * s) := by
-  have hs₂ : 1 < (2 * s).re := by
-    rw [show (2 * s).re = 2 * s.re by simp]
-    linarith
+  have hs₂ := one_lt_re_two_mul hs
   rw [(f.hasProd_inv_symPowerEulerFactor_two_unitaryHeckeCoeff h hf α β hαβ hs).tprod_eq]
   field_simp [riemannZeta_ne_zero_of_one_lt_re hs, riemannZeta_ne_zero_of_one_lt_re hs₂]
 
