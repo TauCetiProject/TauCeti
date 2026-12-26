@@ -108,11 +108,11 @@ theorem eq_zero_of_forall_exists_smul_sub_notMem [Finite G] [IsDomain L] [Faithf
     eq_of_formallyUnramified (S := R') fun r ↦ by
       rw [IsScalarTower.algebraMap_apply R' S, extendOfFormallyEtale_algebraMap, hD,
         Algebra.algebraMap_ofSubsemiring_apply, hδ _ (hR'.mp r.property), map_zero,
-        Derivation.zero_apply]
+        _root_.zero_apply]
   ext s
   refine IsFractionRing.injective L (FractionRing L) ?_
   rw [← hD, ← extendOfFormallyEtale_algebraMap (T := Localization.AtPrime (Q.under S)) D, h0,
-    Derivation.zero_apply, Derivation.zero_apply, map_zero]
+    _root_.zero_apply, _root_.zero_apply, map_zero]
 
 /-- **Derivations over the invariants vanish at an ideal with trivial inertia.** Let a finite group
 `G` act on `B`, let `B → L` be a ring map to a domain whose kernel lies in an ideal `Q` with trivial

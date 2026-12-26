@@ -49,7 +49,8 @@ No hypothesis on the characteristic of `K`, nor on its size, is needed.
   Note Series 190, Cambridge University Press (1993), second proof of Theorem 7.2.1. Benson
   deduces the result from the triviality of the different of `Sym(V*)^H` over `Sym(V*)^G`. The
   proof here differs: it uses derivations into residue fields in place of the different.
-* For a prior formalization of the theorem, by the same route through derivations, see B. Braams,
+* For a prior formalization of the theorem, also through derivations into residue fields and the
+  Jacobian criterion, see B. Braams,
   `lean-POLY` (Apache-2.0), <https://github.com/bjbraams/lean-POLY>, revision `460a073`,
   `POLY/Invariants/ShephardToddConverse.lean`, `POLY.Representation.isUnit_det_pderiv_of_aeval_eq`.
   There the Jacobian determinant is assumed to be nonzero and `V` to be finite-dimensional; neither
