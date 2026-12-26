@@ -456,6 +456,21 @@ namespace RamifiedWittVector
 
 open TruncatedRamifiedWittVector hiding truncate coeff_truncate truncate_surjective
 
+/-- The ramified Witt vector whose `k`-th coordinate is the last coordinate of `x k`. -/
+private def ofCompatible (x : ∀ k, TW (k + 1) A) : W A :=
+  ⟨fun k ↦ (x k).coeff (Fin.last k)⟩
+
+/-- If `y : W_{O,n}(A)` restricts to `x k` for every `k + 1 ≤ n`, then it is the truncation of
+`ofCompatible x`. -/
+private theorem truncate_ofCompatible (x : ∀ k, TW (k + 1) A) (y : TW n A)
+    (hy : ∀ k (hk : k + 1 ≤ n), TruncatedRamifiedWittVector.truncate hk y = x k) :
+    truncate n (ofCompatible x) = y := by
+  ext i
+  rw [coeff_truncate, ofCompatible, coeff_mk, ← hy i i.isLt,
+    TruncatedRamifiedWittVector.coeff_truncate]
+  -- The indices `Fin.castLE _ (Fin.last i)` and `i` agree, both having value `i`.
+  exact congrArg _ (Fin.ext rfl)
+
 section Lift
 
 variable {S : Type*} [Semiring S] [Algebra O S]
@@ -465,15 +480,11 @@ variable {S : Type*} [Semiring S] [Algebra O S]
 
 /-- The ramified Witt vector whose `k`-th coordinate is the last coordinate of `f (k + 1) s`. -/
 private def liftFun (s : S) : W A :=
-  ⟨fun k ↦ (f (k + 1) s).coeff (Fin.last k)⟩
+  ofCompatible fun k ↦ f (k + 1) s
 
 include hf in
-private theorem truncate_liftFun (s : S) : truncate n (liftFun f s) = f n s := by
-  ext i
-  rw [coeff_truncate, liftFun, coeff_mk, ← hf (i + 1) n i.isLt, AlgHom.comp_apply,
-    TruncatedRamifiedWittVector.coeff_truncate]
-  -- The indices `Fin.castLE _ (Fin.last i)` and `i` agree, both having value `i`.
-  exact congrArg _ (Fin.ext rfl)
+private theorem truncate_liftFun (s : S) : truncate n (liftFun f s) = f n s :=
+  truncate_ofCompatible _ _ fun k hk ↦ by rw [← hf (k + 1) n hk, AlgHom.comp_apply]
 
 /-- Compatible algebra maps into all truncations lift to the ramified Witt vectors: `W_O(A)` is
 the inverse limit of the truncations. -/
@@ -520,15 +531,12 @@ theorem isRingTowerLimit_truncate :
       | base => ext; simp
       | succ k hik ih =>
         rw [← ih, ← hx k, RingHom.coe_coe, TruncatedRamifiedWittVector.truncate_truncate]
-    -- The `k`-th coordinate of the limit is the last coordinate of `x k`.
-    have hy (n : ℕ) : truncate (n + 1) (mk fun k ↦ (x k).coeff (Fin.last k)) = x n := by
-      ext i
-      rw [coeff_truncate, coeff_mk, ← hres (Nat.lt_succ_iff.mp i.isLt),
-        TruncatedRamifiedWittVector.coeff_truncate]
-      exact congrArg _ (Fin.ext rfl)
+    have hy (n : ℕ) : truncate (n + 1) (ofCompatible x) = x n :=
+      truncate_ofCompatible x (x n) fun k hk ↦ hres (Nat.le_of_succ_le_succ hk)
     refine ⟨_, hy, fun y hy' ↦ ext_truncate fun k ↦ ?_⟩
     rw [← TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate (Nat.le_succ k),
-      ← TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate (Nat.le_succ k) (mk _)]
+      ← TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate (Nat.le_succ k)
+        (ofCompatible x)]
     exact congrArg _ ((hy' k).trans (hy k).symm)
 
 /-- The first `n` coordinates of `x - y` lie in `J` if and only if those of `x` and `y` agree

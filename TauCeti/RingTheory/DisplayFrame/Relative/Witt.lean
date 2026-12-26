@@ -19,9 +19,10 @@ radical, for instance one in which `π` is nilpotent. The
 `(W_π(R), I_π(R), F, V⁻¹)`: the ring of ramified Witt vectors `W_π(R)` with its Frobenius `F`, the
 ideal `I_π(R) = V W_π(R)` of vectors with vanishing zeroth coordinate, and the inverse
 `V⁻¹ : I_π(R) → W_π(R)` of the Verschiebung as divided Frobenius. Its frame constant is `π`,
-because `F V = π` (`TauCeti.RelativeDisplayFrame.constant_ramifiedWittVector`). The windows over
-this frame (`TauCeti.RelativeDisplayFrame.Window`) are the `O`-displays over `R` of Ahsendorf,
-Cheng and Zink; the nilpotent ones correspond to strict formal `O`-modules over `R`.
+because `F V = π` (`TauCeti.RelativeDisplayFrame.constant_ramifiedWittVector`). When `π` is
+nilpotent in `R`, the windows over this frame (`TauCeti.RelativeDisplayFrame.Window`) are the
+`O`-displays over `R` of Ahsendorf, Cheng and Zink, and the nilpotent ones correspond to strict
+formal `O`-modules over `R`.
 
 The frame axioms are: `F` lifts the `q`-power map modulo `π`
 (`TauCeti.RamifiedWittVector.dvd_frobenius_sub_pow`); `V⁻¹` is `F`-semilinear, by the projection
@@ -32,11 +33,11 @@ only one that needs a hypothesis on `π`.
 
 An `O`-algebra map `f : R → R'` induces a strict homomorphism of Witt `O`-frames
 `W_π(f) : W_π(R) → W_π(R')` (`TauCeti.RelativeDisplayFrame.Hom.ramifiedWittVector`), compatibly
-with identities and composition, so windows over Witt `O`-frames, that is `O`-displays, base change
-along `f` (`TauCeti.RelativeDisplayFrame.Window.baseChange`).
+with identities and composition, so windows over Witt `O`-frames (the `O`-displays, when `π` is
+nilpotent) base change along `f` (`TauCeti.RelativeDisplayFrame.Window.baseChange`).
 
-For `O = ℤ_p` and `π = p` this is Zink's Witt frame of `R`, whose windows are Zink's 3n-displays
-(displays without the nilpotence condition).
+For `O = ℤ_p` and `π = p`, when `p` is nilpotent in `R`, this is Zink's Witt frame of `R`, whose
+windows are Zink's 3n-displays (displays without the nilpotence condition).
 In general the `O`-frame lifts the `q`-power Frobenius rather than the `p`-power one, and `V⁻¹`
 depends on the choice of `π`.
 
@@ -76,8 +77,8 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π 
 
 /-- The **Witt `O`-frame** `(W_π(R), I_π(R), F, V⁻¹)` of an `O`-algebra `R` in which `π` lies in
 the Jacobson radical: the ramified Witt vectors with their Frobenius `F`, the ideal
-`I_π(R) = V W_π(R)` and the inverse of the Verschiebung as divided Frobenius. Its windows are the
-`O`-displays over `R`. -/
+`I_π(R) = V W_π(R)` and the inverse of the Verschiebung as divided Frobenius. When `π` is
+nilpotent in `R`, its windows are the `O`-displays over `R`. -/
 noncomputable def ramifiedWittVector (hπ : algebraMap O R π ∈ Ring.jacobson R) :
     RelativeDisplayFrame π (Nat.card (ResidueField O)) (verschiebungIdeal π R) where
   frobenius := RamifiedWittVector.frobenius
