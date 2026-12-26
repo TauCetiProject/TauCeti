@@ -88,6 +88,13 @@ instance hasExt_fppfTopology_over_over (T : Over S) :
     HasExt.{u + 1} (Sheaf ((fppfTopology.over S).over T) AddCommGrpCat.{u + 1}) :=
   inferInstance
 
+/-- The free abelian fppf sheaf on an empty `S`-scheme is zero. -/
+lemma isZero_uliftFreeYonedaSheaf_of_isEmpty (T : Over S) [IsEmpty T.left] :
+    IsZero ((uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).obj T) := by
+  refine isZero_uliftFreeYonedaSheaf_of_bot_mem _ ?_
+  rw [GrothendieckTopology.mem_over_iff, map_bot]
+  exact bot_mem_grothendieckTopology T.left
+
 /-- **Fppf cohomology** `Hⁿ_fppf(T, F)` of an `S`-scheme `T` with coefficients in an abelian sheaf
 `F` on the big fppf site of `S`: the group `Extⁿ(ℤ_T, F)`, where `ℤ_T` is the free abelian fppf
 sheaf on `T`. -/
@@ -128,11 +135,8 @@ def zeroEquivFppfSheafLift (F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u}) (
 /-- The fppf cohomology of the empty scheme vanishes in every degree, since the empty family covers
 it. -/
 instance subsingleton_of_isEmpty (T : Over S) [IsEmpty T.left] (n : ℕ) :
-    Subsingleton (fppfCohomology F T n) := by
-  have hT : ⊥ ∈ fppfTopology.over S T := by
-    rw [GrothendieckTopology.mem_over_iff, map_bot]
-    exact bot_mem_grothendieckTopology T.left
-  exact TauCeti.subsingleton_ext_of_isZero_left (isZero_uliftFreeYonedaSheaf_of_bot_mem _ hT) F n
+    Subsingleton (fppfCohomology F T n) :=
+  TauCeti.subsingleton_ext_of_isZero_left (isZero_uliftFreeYonedaSheaf_of_isEmpty T) F n
 
 /-! ### Restriction and change of coefficients -/
 
@@ -147,6 +151,13 @@ variable {F G}
 lemma restrict_apply {T T' : Over S} (f : T ⟶ T') {n : ℕ} (x : fppfCohomology F T' n) :
     restrict F f n x =
       (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).map f)).comp x
+        (zero_add n) :=
+  (rfl)
+
+/-- Restriction in fppf cohomology is precomposition with the map of free sheaves. -/
+lemma restrict_eq_precomp {T T' : Over S} (f : T ⟶ T') (n : ℕ) :
+    restrict F f n =
+      (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).map f)).precomp F
         (zero_add n) :=
   (rfl)
 
