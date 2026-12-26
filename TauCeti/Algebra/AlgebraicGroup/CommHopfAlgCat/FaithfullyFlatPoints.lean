@@ -24,12 +24,12 @@ group onto its scheme-theoretic image, it lets properties of source points desce
 image points.
 
 Without the finite-type hypothesis, a point valued in an arbitrary `R`-algebra `B` still lifts
-after an injective extension of `B`, namely the base change of `K` along the point.
+after a faithfully flat extension of `B`, namely the base change of `K` along the point.
 
 ## Main declarations
 
-* `TauCeti.CommHopfAlgCat.exists_injective_mapDomain_eq_mapValue`: points lift along a faithfully
-  flat morphism after an injective extension of the value algebra.
+* `TauCeti.CommHopfAlgCat.exists_faithfullyFlat_mapDomain_eq_mapValue`: points lift along a
+  faithfully flat morphism after a faithfully flat extension of the value algebra.
 * `TauCeti.CommHopfAlgCat.mapPointsFunctor_app_surjective_of_faithfullyFlat`: a faithfully flat
   finite-type coordinate morphism induces a surjection on algebraically closed points.
 
@@ -52,13 +52,13 @@ variable {R : Type u} [CommRing R]
 variable {H K : _root_.CommHopfAlgCat.{v} R}
 
 /-- A point of the target of a faithfully flat affine group homomorphism lifts to the source
-after an injective extension of its value algebra. -/
-theorem exists_injective_mapDomain_eq_mapValue (f : H ⟶ K)
+after a faithfully flat extension of its value algebra. In particular the extension is injective. -/
+theorem exists_faithfullyFlat_mapDomain_eq_mapValue (f : H ⟶ K)
     (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat) {B : Type w} [CommRing B] [Algebra R B]
     (h : WithConv (H →ₐ[R] B)) :
     ∃ (C : Type (max v w)) (_ : CommRing C) (_ : Algebra R C) (i : B →ₐ[R] C)
       (l : WithConv (K →ₐ[R] C)),
-      Function.Injective i ∧ BialgHom.mapDomain f.hom l = AlgHom.mapValue i h := by
+      i.toRingHom.FaithfullyFlat ∧ BialgHom.mapDomain f.hom l = AlgHom.mapValue i h := by
   let _ : Algebra H K := f.hom.toAlgHom.toRingHom.toAlgebra
   let _ : Algebra H B := h.ofConv.toRingHom.toAlgebra
   have : IsScalarTower R H K := .of_algebraMap_eq fun x ↦ (f.hom.toAlgHom.commutes x).symm
@@ -67,7 +67,8 @@ theorem exists_injective_mapDomain_eq_mapValue (f : H ⟶ K)
   refine ⟨B ⊗[H] K, inferInstance, inferInstance,
     (Algebra.TensorProduct.includeLeft : B →ₐ[H] B ⊗[H] K).restrictScalars R,
     toConv ((Algebra.TensorProduct.includeRight : K →ₐ[H] B ⊗[H] K).restrictScalars R),
-    FaithfulSMul.algebraMap_injective B (B ⊗[H] K), ?_⟩
+    RingHom.faithfullyFlat_algebraMap_iff.mpr
+      (inferInstanceAs (Module.FaithfullyFlat B (B ⊗[H] K))), ?_⟩
   apply ofConv_injective
   ext x
   simp only [BialgHom.mapDomain_apply, AlgHom.mapValue_apply, ofConv_toConv]

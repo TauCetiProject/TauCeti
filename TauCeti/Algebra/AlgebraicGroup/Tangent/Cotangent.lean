@@ -57,6 +57,9 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
   `Derivation.cotangentLinearEquiv_dualCotangentMap`).
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
+* `BialgHom.derivationComp_bijective_of_dualCotangentMap_bijective`: if the cotangent spaces are
+  finite projective, a differential that is bijective on `R`-valued tangent vectors is bijective on
+  tangent vectors with values in every coefficient algebra.
 
 ## References
 
@@ -853,6 +856,24 @@ lemma tangentScalarExtensionEquiv_lTensor_dualCotangentMap {A' : Type*} [CommRin
       tangentScalarExtensionEquiv_tmul_apply, ← cotangentLinearEquiv_apply_apply,
       ← cotangentLinearEquiv_apply_apply, cotangentLinearEquiv_dualCotangentMap,
       derivationComp_apply]
+
+variable (B) in
+/-- If the cotangent spaces of `A` and `A'` are finite projective and the differential of `φ` is
+bijective on `R`-valued tangent vectors, then it is bijective on tangent vectors with values in
+every `R`-algebra `B`. -/
+theorem _root_.BialgHom.derivationComp_bijective_of_dualCotangentMap_bijective {A' : Type*}
+    [CommRing A'] [Bialgebra R A'] [Module.Finite R (Bialgebra.CotangentSpace R A')]
+    [Module.Projective R (Bialgebra.CotangentSpace R A')] {φ : A →ₐc[R] A'}
+    (hφ : Function.Bijective (dualCotangentMap φ)) :
+    Function.Bijective (derivationComp (B := B) φ) := by
+  have h : Function.Bijective ((dualCotangentMap φ).lTensor B) :=
+    ((LinearEquiv.ofBijective _ hφ).lTensor B).bijective
+  have he : derivationComp (B := B) φ ∘ tangentScalarExtensionEquiv =
+      tangentScalarExtensionEquiv ∘ (dualCotangentMap φ).lTensor B := funext fun x ↦ by
+    rw [Function.comp_apply, Function.comp_apply,
+      tangentScalarExtensionEquiv_lTensor_dualCotangentMap]
+  rw [← Function.Bijective.of_comp_iff _ (tangentScalarExtensionEquiv (R := R)).bijective, he]
+  exact tangentScalarExtensionEquiv.bijective.comp h
 
 open TrivSqZeroExt WithConv in
 /-- Extracting the infinitesimal coefficient after scalar extension to the dual numbers: the
