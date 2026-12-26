@@ -27,6 +27,8 @@ of `X`.
 ## Main results
 
 * `TauCeti.smoothLeftDeriv_smoothRightDeriv`: left and right differentiation commute.
+* `TauCeti.smoothLeftDeriv_conj`, `TauCeti.smoothRightDeriv_conj`: they commute with complex
+  conjugation.
 * `TauCeti.smoothLeftDeriv_eq_smoothRightDeriv`: on a commutative group they are equal.
 -/
 
@@ -67,6 +69,24 @@ theorem coe_smoothRightDeriv (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(�
     ⇑(smoothRightDeriv X f) = frameDeriv I mulInvariantVectorField X f :=
   funext fun g ↦ (ContMDiffSection.complexify_vectorFieldDerivation_apply_apply _ f g).trans
     (frameDeriv_apply mulInvariantVectorField X f g).symm
+
+/-! ### Complex conjugation -/
+
+/-- Left differentiation commutes with complex conjugation. -/
+theorem smoothLeftDeriv_conj (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothLeftDeriv X (ContMDiffMap.conj f) = ContMDiffMap.conj (smoothLeftDeriv X f) :=
+  ContMDiffMap.coe_injective <| by
+    rw [coe_smoothLeftDeriv, ContMDiffMap.coe_conj_eq_conjCLE_comp,
+      ContMDiffMap.coe_conj_eq_conjCLE_comp, coe_smoothLeftDeriv,
+      frameDeriv_clm_comp _ X _ (f.contMDiff.mdifferentiable (by simp))]
+
+/-- Right differentiation commutes with complex conjugation. -/
+theorem smoothRightDeriv_conj (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothRightDeriv X (ContMDiffMap.conj f) = ContMDiffMap.conj (smoothRightDeriv X f) :=
+  ContMDiffMap.coe_injective <| by
+    rw [coe_smoothRightDeriv, ContMDiffMap.coe_conj_eq_conjCLE_comp,
+      ContMDiffMap.coe_conj_eq_conjCLE_comp, coe_smoothRightDeriv,
+      frameDeriv_clm_comp _ X _ (f.contMDiff.mdifferentiable (by simp))]
 
 /-! ### Dependence on the Lie algebra element -/
 

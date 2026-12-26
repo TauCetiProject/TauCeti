@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Lie.SchwartzFunction.Basic
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Geometry.Lie.SchwartzFunction.Operations
+import TauCeti.Geometry.Lie.Tangent.Commutator
 
 /-!
 # A Schwartz function on `ℝˣ` without compact support
@@ -70,33 +71,24 @@ private def f (k : ℤ) : C^∞⟮𝓘(ℝ, ℝ), ℝˣ; 𝓘(ℝ, ℂ), ℂ⟯ 
 private theorem f_apply (k : ℤ) (t : ℝˣ) : f k t = (F k t : ℂ) :=
   rfl
 
-/-- The invariant vector field of `X` on `ℝˣ` is `c t d/dt`, with `c` the image of `X` in `ℝ`. -/
-private theorem mvfderiv_val_mulInvariantVectorField (X : GroupLieAlgebra 𝓘(ℝ, ℝ) ℝˣ) (t : ℝˣ) :
-    mvfderiv 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) t (mulInvariantVectorField X t) =
-      t * mvfderiv 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) 1 X := by
-  have hval : MDifferentiable 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) :=
-    (Units.contMDiff_val (n := ∞)).mdifferentiable (by simp)
-  have hfun : (Units.val : ℝˣ → ℝ) ∘ (t * ·) =
-      ((t : ℝ) • ContinuousLinearMap.id ℝ ℝ) ∘ Units.val := funext fun x ↦ by simp
-  rw [GroupLieAlgebra.mulInvariantVectorField_apply,
-    ← mvfderiv_comp_apply_of_eq (1 : ℝˣ) (hval t)
-      (mdifferentiableAt_mul_left (I := 𝓘(ℝ, ℝ)) (a := t) (b := 1)) (mul_one t) X,
-    hfun, ContinuousLinearMap.mvfderiv_comp_apply _ (hval 1), smul_apply,
-    ContinuousLinearMap.id_apply, smul_eq_mul]
-
 private theorem smoothRightDeriv_f (X : GroupLieAlgebra 𝓘(ℝ, ℝ) ℝˣ) (k : ℤ) :
     ∃ c : ℂ, smoothRightDeriv X (f k) =
       c • ((k : ℂ) • f k - (2 * Real.pi : ℂ) • f (k + 2) + (2 * Real.pi : ℂ) • f (k - 2)) := by
-  refine ⟨(mvfderiv 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) 1 X : ℝ), ContMDiffMap.ext fun t ↦ ?_⟩
-  have hval : MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) t :=
-    (Units.contMDiff_val (n := ∞)).mdifferentiable (by simp) t
+  refine ⟨(mvfderiv 𝓘(ℝ, ℝ) (Units.coeHom ℝ) 1 X : ℝ), ContMDiffMap.ext fun t ↦ ?_⟩
+  have hval : MDifferentiable 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Units.coeHom ℝ) :=
+    (Units.contMDiff_val (n := ∞)).mdifferentiable (by simp)
+  -- The invariant vector field of `X` on `ℝˣ` is `c t d/dt`, with `c` the image of `X` in `ℝ`.
+  have hv : mvfderiv 𝓘(ℝ, ℝ) (Units.coeHom ℝ) t (mulInvariantVectorField X t) =
+      t * mvfderiv 𝓘(ℝ, ℝ) (Units.coeHom ℝ) 1 X := by
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      MonoidHom.mfderiv_mulInvariantVectorField _ hval, Units.coeHom_apply]
   have hF : DifferentiableAt ℝ (F k) t := (contDiffAt_F k t.ne_zero).differentiableAt (by simp)
-  have hf : ⇑(f k) = Complex.ofRealCLM ∘ (F k ∘ Units.val) :=
+  have hf : ⇑(f k) = Complex.ofRealCLM ∘ (F k ∘ Units.coeHom ℝ) :=
     funext fun t ↦ by simp [f_apply]
   rw [coe_smoothRightDeriv, frameDeriv_apply, hf,
-    ContinuousLinearMap.mvfderiv_comp_apply _ (hF.mdifferentiableAt.comp t hval),
-    mvfderiv_comp_apply_of_differentiableAt hF hval, mvfderiv_val_mulInvariantVectorField,
-    fderiv_eq_smul_deriv, smul_eq_mul, mul_right_comm, mul_deriv_F k t.ne_zero]
+    ContinuousLinearMap.mvfderiv_comp_apply _ (hF.mdifferentiableAt.comp t (hval t)),
+    mvfderiv_comp_apply_of_differentiableAt hF (hval t), hv, fderiv_eq_smul_deriv, smul_eq_mul,
+    Units.coeHom_apply, mul_right_comm, mul_deriv_F k t.ne_zero]
   simp only [ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_add, ContMDiffMap.coe_sub,
     Pi.add_apply, Pi.sub_apply, f_apply, Complex.ofRealCLM_apply]
   push_cast

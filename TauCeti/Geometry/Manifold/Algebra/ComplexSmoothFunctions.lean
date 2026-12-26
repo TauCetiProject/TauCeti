@@ -340,6 +340,11 @@ def conj : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ ≃ₐ[ℝ] C^n⟮I, M; 𝓘(ℝ, 
 theorem conj_apply (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) : conj f x = star (f x) := by
   rfl
 
+/-- The conjugate of a smooth function as a composite with a real continuous linear map. -/
+theorem coe_conj_eq_conjCLE_comp (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ⇑(conj f) = Complex.conjCLE.toContinuousLinearMap ∘ f :=
+  funext fun x ↦ by simp
+
 @[simp]
 theorem conj_symm : (conj (I := I) (M := M) (n := n)).symm = conj := by
   ext f x

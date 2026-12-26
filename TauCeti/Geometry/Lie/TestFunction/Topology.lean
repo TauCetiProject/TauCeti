@@ -250,6 +250,11 @@ theorem leftDeriv_apply (X : GroupLieAlgebra I G) (a : LieTestFunction I G) (g :
     leftDeriv X a g = mvfderiv I a g (mulRightInvariantVectorField X g) :=
   (rfl)
 
+/-- Left differentiation of test functions is the derivative along right-invariant vector fields. -/
+theorem coe_leftDeriv (X : GroupLieAlgebra I G) (a : LieTestFunction I G) :
+    ⇑(leftDeriv X a) = frameDeriv I mulRightInvariantVectorField X a :=
+  funext fun g ↦ by rw [leftDeriv_apply, frameDeriv_apply]
+
 /-- Left differentiation does not enlarge the topological support. -/
 theorem tsupport_leftDeriv_subset (X : GroupLieAlgebra I G) (a : LieTestFunction I G) :
     tsupport (leftDeriv X a) ⊆ tsupport a :=
@@ -300,9 +305,7 @@ theorem coe_leftDerivWord (w : List (GroupLieAlgebra I G)) (a : LieTestFunction 
   induction w with
   | nil => simp
   | cons X w ih =>
-    funext g
-    rw [leftDerivWord_cons, LinearMap.comp_apply, leftDeriv_apply, ih, frameDerivWord_cons,
-      frameDeriv_apply]
+    rw [leftDerivWord_cons, LinearMap.comp_apply, coe_leftDeriv, ih, frameDerivWord_cons]
 
 /-- Iterated left differentiation along a word in a family `b` of Lie algebra elements is iterated
 differentiation along the right-invariant vector fields of `b`. -/

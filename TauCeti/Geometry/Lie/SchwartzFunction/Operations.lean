@@ -44,6 +44,10 @@ The conventions are those of test functions on `G` (`TauCeti.LieTestFunction`).
 * `TauCeti.LieSchwartzFunction.leftDeriv_inversion`,
   `TauCeti.LieSchwartzFunction.rightDeriv_inversion`: inversion exchanges left and right
   differentiation up to sign.
+* `TauCeti.LieSchwartzFunction.leftDeriv_conj`, `TauCeti.LieSchwartzFunction.rightDeriv_conj`:
+  conjugation commutes with differentiation, so the involution also exchanges left and right
+  differentiation up to sign (`TauCeti.LieSchwartzFunction.leftDeriv_involution`,
+  `TauCeti.LieSchwartzFunction.rightDeriv_involution`).
 * `TauCeti.subset_schwartzSubmodule`: a set of smooth functions stable under left and right
   differentiation consists of Schwartz functions if each of them decreases faster than every power
   of the height.
@@ -163,6 +167,12 @@ theorem rightDeriv_smul (c : ℝ) (X : GroupLieAlgebra I G) :
     rightDeriv (c • X) = (c : ℂ) • rightDeriv (H := H) X :=
   ContinuousLinearMap.ext fun f ↦ toContMDiffMap_injective <| by simp [smoothRightDeriv_smul]
 
+/-- Right differentiation commutes with the change of the height. -/
+theorem rightDeriv_ofPolyLE (h : H'.PolyLE H) (X : GroupLieAlgebra I G)
+    (f : LieSchwartzFunction I H) : rightDeriv X (ofPolyLE h f) = ofPolyLE h (rightDeriv X f) := by
+  rw [← DFunLike.coe_fn_eq, coe_rightDeriv, funext (ofPolyLE_apply h f),
+    funext (ofPolyLE_apply h _), coe_rightDeriv]
+
 /-- **A criterion for Schwartz functions.** If a set `S` of smooth functions is stable under left
 and right differentiation, and every function in `S` has bounded product with every power of the
 height, then all functions in `S` are Schwartz functions. -/
@@ -240,6 +250,12 @@ theorem rightDeriv_lie (X Y : GroupLieAlgebra I G) (f : LieSchwartzFunction I H)
 theorem leftDeriv_lie (X Y : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
     leftDeriv ⁅X, Y⁆ f = leftDeriv Y (leftDeriv X f) - leftDeriv X (leftDeriv Y f) :=
   toContMDiffMap_injective <| by simp [smoothLeftDeriv_lie]
+
+/-- Left differentiation commutes with the change of the height. -/
+theorem leftDeriv_ofPolyLE (h : H'.PolyLE H) (X : GroupLieAlgebra I G)
+    (f : LieSchwartzFunction I H) : leftDeriv X (ofPolyLE h f) = ofPolyLE h (leftDeriv X f) := by
+  rw [← DFunLike.coe_fn_eq, coe_leftDeriv, funext (ofPolyLE_apply h f),
+    funext (ofPolyLE_apply h _), coe_leftDeriv]
 
 end LeftDeriv
 
@@ -354,21 +370,45 @@ def conj : LieSchwartzFunction I H →L⋆[ℂ] LieSchwartzFunction I H :=
     fun r w v ↦ ⟨seminorm r w v, continuous_seminorm _ _ _, fun f g ↦ by
       have h := congrFun
         (invariantDeriv_clm_comp f.contMDiff w v Complex.conjCLE.toContinuousLinearMap) g
-      have hf : ⇑(ContMDiffMap.conj (toContMDiffMap I H f)) =
-          Complex.conjCLE.toContinuousLinearMap ∘ f := funext fun x ↦ by simp
-      rw [LinearMap.coe_mk, AddHom.coe_mk, hf, h, comp_apply]
+      rw [LinearMap.coe_mk, AddHom.coe_mk, ContMDiffMap.coe_conj_eq_conjCLE_comp,
+        coe_toContMDiffMap, h, comp_apply]
       simpa using le_seminorm r w v f g⟩
 
 @[simp]
+theorem toContMDiffMap_conj (f : LieSchwartzFunction I H) :
+    toContMDiffMap I H (conj f) = ContMDiffMap.conj (toContMDiffMap I H f) := by
+  rw [conj, toContMDiffMap_mkCLM, LinearMap.coe_mk, AddHom.coe_mk]
+
+@[simp]
 theorem conj_apply (f : LieSchwartzFunction I H) (g : G) : conj f g = starRingEnd ℂ (f g) := by
-  rw [conj, coe_mkCLM, LinearMap.coe_mk, AddHom.coe_mk, ContMDiffMap.conj_apply,
-    coe_toContMDiffMap, starRingEnd_apply]
+  rw [← coe_toContMDiffMap, toContMDiffMap_conj, ContMDiffMap.conj_apply, coe_toContMDiffMap,
+    starRingEnd_apply]
 
 @[simp]
 theorem conj_conj (f : LieSchwartzFunction I H) : conj (conj f) = f :=
   ext fun g ↦ by simp
 
+theorem conj_leftTranslate (y : G) (f : LieSchwartzFunction I H) :
+    conj (leftTranslate y f) = leftTranslate y (conj f) :=
+  ext fun g ↦ by simp
+
+theorem conj_rightTranslate (y : G) (f : LieSchwartzFunction I H) :
+    conj (rightTranslate y f) = rightTranslate y (conj f) :=
+  ext fun g ↦ by simp
+
+/-- Right differentiation commutes with complex conjugation. -/
+theorem rightDeriv_conj (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
+    rightDeriv X (conj f) = conj (rightDeriv X f) :=
+  toContMDiffMap_injective <| by
+    simp only [toContMDiffMap_rightDeriv, toContMDiffMap_conj, smoothRightDeriv_conj]
+
 variable [CompleteSpace E]
+
+/-- Left differentiation commutes with complex conjugation. -/
+theorem leftDeriv_conj (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
+    leftDeriv X (conj f) = conj (leftDeriv X f) :=
+  toContMDiffMap_injective <| by
+    simp only [toContMDiffMap_leftDeriv, toContMDiffMap_conj, smoothLeftDeriv_conj]
 
 /-- **Inversion** `f ↦ f (·⁻¹)` of Schwartz functions, a continuous linear map. -/
 def inversion : LieSchwartzFunction I H →L[ℂ] LieSchwartzFunction I H :=
@@ -394,6 +434,9 @@ theorem inversion_leftTranslate (y : G) (f : LieSchwartzFunction I H) :
 
 theorem inversion_rightTranslate (y : G) (f : LieSchwartzFunction I H) :
     inversion (rightTranslate y f) = leftTranslate y (inversion f) :=
+  ext fun g ↦ by simp
+
+theorem conj_inversion (f : LieSchwartzFunction I H) : conj (inversion f) = inversion (conj f) :=
   ext fun g ↦ by simp
 
 /-- **Inversion exchanges left and right differentiation**: `L_X (f (·⁻¹)) = -(R_X f) (·⁻¹)`. -/
@@ -431,6 +474,26 @@ theorem involution_eq_conj_inversion (f : LieSchwartzFunction I H) :
 @[simp]
 theorem involution_involution (f : LieSchwartzFunction I H) : involution (involution f) = f :=
   ext fun g ↦ by simp
+
+theorem involution_leftTranslate (y : G) (f : LieSchwartzFunction I H) :
+    involution (leftTranslate y f) = rightTranslate y (involution f) :=
+  ext fun g ↦ by simp
+
+theorem involution_rightTranslate (y : G) (f : LieSchwartzFunction I H) :
+    involution (rightTranslate y f) = leftTranslate y (involution f) :=
+  ext fun g ↦ by simp
+
+/-- **The involution exchanges left and right differentiation**: `L_X (f^*) = -(R_X f)^*`. -/
+theorem leftDeriv_involution (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
+    leftDeriv X (involution f) = -involution (rightDeriv X f) := by
+  rw [involution_eq_conj_inversion, involution_eq_conj_inversion, leftDeriv_conj,
+    leftDeriv_inversion, map_neg]
+
+/-- **The involution exchanges right and left differentiation**: `R_X (f^*) = -(L_X f)^*`. -/
+theorem rightDeriv_involution (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
+    rightDeriv X (involution f) = -involution (leftDeriv X f) := by
+  rw [involution_eq_conj_inversion, involution_eq_conj_inversion, rightDeriv_conj,
+    rightDeriv_inversion, map_neg]
 
 end LieSchwartzFunction
 

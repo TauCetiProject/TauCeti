@@ -74,6 +74,11 @@ theorem rightDeriv_apply (X : GroupLieAlgebra I G) (a : LieTestFunction I G) (g 
     rightDeriv X a g = mvfderiv I a g (mulInvariantVectorField X g) :=
   vectorFieldDeriv_apply _ _ a g
 
+/-- Right differentiation of test functions is the derivative along left-invariant vector fields. -/
+theorem coe_rightDeriv (X : GroupLieAlgebra I G) (a : LieTestFunction I G) :
+    ⇑(rightDeriv X a) = frameDeriv I mulInvariantVectorField X a :=
+  funext fun g ↦ by rw [rightDeriv_apply, frameDeriv_apply]
+
 /-- Right differentiation does not enlarge the topological support. -/
 theorem tsupport_rightDeriv_subset (X : GroupLieAlgebra I G) (a : LieTestFunction I G) :
     tsupport (rightDeriv X a) ⊆ tsupport a :=
@@ -109,16 +114,10 @@ theorem rightDeriv_leftTranslate (X : GroupLieAlgebra I G) (g : G) (a : LieTestF
 right-invariant vector fields commute. -/
 theorem leftDeriv_rightDeriv [CompleteSpace E] (X Y : GroupLieAlgebra I G)
     (a : LieTestFunction I G) :
-    leftDeriv X (rightDeriv Y a) = rightDeriv Y (leftDeriv X a) := by
-  have hL (b : LieTestFunction I G) :
-      ⇑(leftDeriv X b) = frameDeriv I mulRightInvariantVectorField X b :=
-    funext fun g ↦ by rw [leftDeriv_apply, frameDeriv_apply]
-  have hR (b : LieTestFunction I G) :
-      ⇑(rightDeriv Y b) = frameDeriv I mulInvariantVectorField Y b :=
-    funext fun g ↦ by rw [rightDeriv_apply, frameDeriv_apply]
-  refine DFunLike.coe_injective ?_
-  rw [hL, hR, hR, hL,
-    frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y a.contMDiff]
+    leftDeriv X (rightDeriv Y a) = rightDeriv Y (leftDeriv X a) :=
+  DFunLike.coe_injective <| by
+    rw [coe_leftDeriv, coe_rightDeriv, coe_rightDeriv, coe_leftDeriv,
+      frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y a.contMDiff]
 
 /-- Iterated left differentiation commutes with right differentiation:
 `L_w (R(X) a) = R(X) (L_w a)`. -/

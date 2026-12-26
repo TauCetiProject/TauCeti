@@ -209,9 +209,9 @@ theorem exists_clm_frameDerivWord_mulInvariantVectorField {C : Set G} (hC : IsCo
   | nil => exact ⟨.id ℂ _, fun a ↦ by simp⟩
   | cons X v ih =>
     obtain ⟨T, hT⟩ := ih
-    refine ⟨(rightDeriv hC X).comp T, fun a ↦ funext fun g ↦ ?_⟩
-    rw [ContinuousLinearMap.comp_apply, inclusion_rightDeriv, rightDeriv_apply, hT,
-      frameDerivWord_cons, frameDeriv_apply]
+    refine ⟨(rightDeriv hC X).comp T, fun a ↦ ?_⟩
+    rw [ContinuousLinearMap.comp_apply, inclusion_rightDeriv, coe_rightDeriv, hT,
+      frameDerivWord_cons]
 
 end FixedSupport
 

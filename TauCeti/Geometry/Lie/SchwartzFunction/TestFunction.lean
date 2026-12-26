@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.SchwartzFunction.Basic
-public import TauCeti.Geometry.Lie.TestFunction.Topology
+public import TauCeti.Geometry.Lie.SchwartzFunction.Operations
+public import TauCeti.Geometry.Lie.TestFunction.RightDeriv.Basic
 import TauCeti.Geometry.Lie.TestFunction.RightDeriv.Continuity
 
 /-!
@@ -30,6 +30,12 @@ bounded because `R_v` is continuous on the fixed-support space.
 * `TauCeti.LieSchwartzFunction.ofTestFunction`: the inclusion of the test functions.
 * `TauCeti.LieSchwartzFunction.testFunctionEquiv`: on a compact group, test functions and Schwartz
   functions agree as topological vector spaces.
+
+## Main results
+
+* `TauCeti.LieSchwartzFunction.leftDeriv_ofTestFunction`,
+  `TauCeti.LieSchwartzFunction.rightDeriv_ofTestFunction`: the inclusion commutes with left and
+  right differentiation.
 
 ## References
 
@@ -124,6 +130,19 @@ theorem ofTestFunction_apply (a : LieTestFunction I G) (g : G) : ofTestFunction 
 
 theorem ofTestFunction_injective : Injective (ofTestFunction I H) := fun a b h ↦
   LieTestFunction.ext fun g ↦ by simpa using congrArg (fun f : LieSchwartzFunction I H ↦ f g) h
+
+/-- The inclusion of the test functions commutes with left differentiation. -/
+theorem leftDeriv_ofTestFunction [CompleteSpace E] (X : GroupLieAlgebra I G)
+    (a : LieTestFunction I G) :
+    leftDeriv X (ofTestFunction I H a) = ofTestFunction I H (LieTestFunction.leftDeriv X a) := by
+  rw [← DFunLike.coe_fn_eq, coe_leftDeriv, funext (ofTestFunction_apply a),
+    funext (ofTestFunction_apply _), LieTestFunction.coe_leftDeriv]
+
+/-- The inclusion of the test functions commutes with right differentiation. -/
+theorem rightDeriv_ofTestFunction (X : GroupLieAlgebra I G) (a : LieTestFunction I G) :
+    rightDeriv X (ofTestFunction I H a) = ofTestFunction I H (LieTestFunction.rightDeriv X a) := by
+  rw [← DFunLike.coe_fn_eq, coe_rightDeriv, funext (ofTestFunction_apply a),
+    funext (ofTestFunction_apply _), LieTestFunction.coe_rightDeriv]
 
 /-! ### Compact groups -/
 
