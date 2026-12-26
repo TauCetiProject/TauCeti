@@ -73,7 +73,7 @@ theorem latticeSections_span_range (b : Module.Basis ι (RatFunc K) V) :
   · obtain ⟨p, hp⟩ := hp i
     obtain ⟨r, hr⟩ := hr i
     obtain ⟨s, hs⟩ := hs i
-    exact exists_algebraMap_eq_iff_mem_range_laurentToRatFunc.2
+    exact exists_algebraMap_ratFunc_eq_iff.2
       ⟨hp ▸ p.property, hr ▸ r.property, hs ▸ s.property⟩
   all_goals
     obtain ⟨c, hc⟩ := h i

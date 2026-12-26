@@ -73,7 +73,7 @@ theorem LinearIndependent.eq_zero_of_mem_span_range_of_eq_smul {K O V ι : Type*
       Finsupp.sum_mapRange_index fun i => zero_smul O (v i)]
     simpa only [algebraMap_smul] using h
   ext i
-  exact (dvd_algebraMap_iff_eq_zero hu).1 ⟨r i, by simpa using DFunLike.congr_fun hc i⟩
+  exact (TauCeti.dvd_algebraMap_iff_eq_zero hu).1 ⟨r i, by simpa using DFunLike.congr_fun hc i⟩
 
 namespace Submodule
 

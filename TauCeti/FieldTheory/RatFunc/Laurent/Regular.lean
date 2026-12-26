@@ -42,7 +42,7 @@ Kashiwara's theory of crystal bases, with the bar involution `q ↦ q⁻¹`; cry
   positive coefficients vanish.
 * `TauCeti.laurentToRatFunc_mem_regularSubring_zero_and_mem_integers_infty_iff`: it is regular at
   both exactly when it is constant.
-* `TauCeti.exists_algebraMap_eq_iff_mem_range_laurentToRatFunc`: the same for an element of `K(T)`:
+* `TauCeti.exists_algebraMap_ratFunc_eq_iff`: the same for an element of `K(T)`:
   it is constant exactly when it lies in `K[T, T⁻¹]`, `A₀` and `A_∞`.
 * `TauCeti.RatFunc.branchPointAut_swap_zero_two_mem_regularSubring_zero_iff` and
   `TauCeti.RatFunc.branchPointAut_swap_zero_two_mem_integers_infty_iff`: `T ↦ T⁻¹` exchanges `A₀`
@@ -153,7 +153,7 @@ theorem laurentToRatFunc_mem_regularSubring_zero_and_mem_integers_infty_iff {p :
 
 /-- A rational function is constant exactly when it is a Laurent polynomial regular at both `T = 0`
 and `T = ∞`. -/
-theorem exists_algebraMap_eq_iff_mem_range_laurentToRatFunc {f : RatFunc K} :
+theorem exists_algebraMap_ratFunc_eq_iff {f : RatFunc K} :
     (∃ c : K, algebraMap K (RatFunc K) c = f) ↔
       f ∈ (laurentToRatFunc K).range ∧ f ∈ regularSubring 0 ∧ f ∈ (Place.infty K).integers := by
   constructor

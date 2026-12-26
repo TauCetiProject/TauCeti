@@ -25,11 +25,13 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
   integers `m ≤ n`, the power `a ^ n` in `A` is `a ^ m` times the image of `a ^ (n - m)`.
-* `dvd_algebraMap_iff_eq_zero`: over a field, a non-unit of a commutative algebra divides no nonzero
-  scalar.
+* `TauCeti.dvd_algebraMap_iff_eq_zero`: over a field, a non-unit of a commutative algebra divides no
+  nonzero scalar.
 -/
 
 public section
+
+namespace TauCeti
 
 /-- A non-unit of a commutative algebra over a field divides the image of a scalar only when the
 scalar is zero. -/
@@ -38,6 +40,8 @@ theorem dvd_algebraMap_iff_eq_zero {K A : Type*} [Semifield K] [CommSemiring A] 
   refine ⟨fun h => ?_, fun h => by simp [h]⟩
   by_contra hc
   exact ha (isUnit_of_dvd_unit h ((IsUnit.mk0 c hc).map (algebraMap K A)))
+
+end TauCeti
 
 namespace IsUnit
 
