@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Process.Stopping
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # The process stopped at a random time and killed where the time is `⊥`
@@ -43,8 +44,9 @@ This file gives the explicit value of `stopIndicator τ X`, its dependence only 
 path up to the current time, its values up to `τ`, where `τ = ⊥` and at the initial time, the
 constancy of its paths from `τ` on, its agreement with `X^τ` when `τ` is everywhere positive
 (`MeasureTheory.stopIndicator_eq_stoppedProcess`), the three possible forms of its paths
-(`MeasureTheory.stopIndicator_path_cases`), the bound of their variation on initial segments by that
-of the paths of `X` (`MeasureTheory.eVariationOn_stopIndicator_le`),
+(`MeasureTheory.stopIndicator_path_cases`), their variation on initial segments
+(`MeasureTheory.eVariationOn_stopIndicator`) and its bound by that of the paths of `X`
+(`MeasureTheory.eVariationOn_stopIndicator_le`),
 stopping twice (`MeasureTheory.stopIndicator_stopIndicator`), its commutation with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
@@ -63,8 +65,8 @@ The definition of `stopIndicator` and the statement of `stopIndicator_stopIndica
 brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: files
 `BrownianMotion/Auxiliary/StoppedProcess.lean` by Rémy Degenne and Etienne Marion, and
-`BrownianMotion/Auxiliary/StoppedValue.lean` by Etienne Marion. No code was copied; the proofs
-are written from the mathematics.
+`BrownianMotion/Auxiliary/StoppedValue.lean` by Etienne Marion. No code was copied for these; the
+proofs are written from the mathematics.
 
 The statement of `stopIndicator_path_cases` follows `BrownianMotion/FiniteVariation/Process.lean` by
 Rémy Degenne, the statement of `IsStable.stopIndicator_of_le` follows
@@ -72,6 +74,9 @@ Rémy Degenne, the statement of `IsStable.stopIndicator_of_le` follows
 the statements of `Locally.map` and `Locally.map₂` follow
 `BrownianMotion/SquareIntegrable/DoobMeyerLocalUnique.lean` by Rémy Degenne, at the same commit of
 brownian-motion.
+
+`eVariationOn_stopIndicator_le` is adapted from `BrownianMotion/FiniteVariation/Process.lean` by
+Rémy Degenne, at the same commit, Apache 2.0, Copyright (c) 2026 Rémy Degenne.
 -/
 
 public section
@@ -260,6 +265,21 @@ theorem stopIndicator_comp [Zero F] (τ : Ω → WithTop ι) (X : ι → Ω → 
   simp only [stopIndicator_apply]
   split_ifs <;> simp [hg]
 
+/-- Applying a pointwise map before stopping at `τ` is the same as applying it to
+`stopIndicator τ X` and stopping again at `τ`. The map need not send `0` to `0`. -/
+theorem stopIndicator_comp_stopIndicator [Zero F] (τ : Ω → WithTop ι) (X : ι → Ω → E)
+    (g : E → F) :
+    stopIndicator τ (fun t ω ↦ g (stopIndicator τ X t ω)) =
+      stopIndicator τ (fun t ω ↦ g (X t ω)) := by
+  ext t ω
+  have hne : min (t : WithTop ι) (τ ω) ≠ ⊤ :=
+    ((min_le_left _ _).trans_lt (WithTop.coe_lt_top t)).ne
+  by_cases h : ⊥ < τ ω
+  · simp only [stopIndicator_apply, h, ↓reduceIte]
+    rw [WithTop.untopA_eq_untop hne, WithTop.coe_untop, min_assoc, min_self,
+      WithTop.untopA_eq_untop hne]
+  · simp [stopIndicator_apply, h]
+
 /-- `stopIndicator τ` commutes with a pointwise operation sending `(0, 0)` to `0`. -/
 theorem stopIndicator_comp₂ [Zero F] [Zero G] (τ : Ω → WithTop ι) (X : ι → Ω → E)
     (Y : ι → Ω → F) (f : E → F → G) (hf : f 0 0 = 0) :
@@ -308,16 +328,31 @@ section Variation
 variable [Zero E] [TopologicalSpace E] [WeakPseudoEMetricSpace E] {X : ι → Ω → E} {ω : Ω}
   {s : Set ι}
 
+/-- The variation on an initial segment `s` of a path of `stopIndicator τ X` is the variation of the
+path of `X` on the times of `s` which are at most `τ`. -/
+theorem eVariationOn_stopIndicator (τ : Ω → WithTop ι) (X : ι → Ω → E) (ω : Ω)
+    (hs : IsLowerSet s) :
+    eVariationOn (stopIndicator τ X · ω) s =
+      eVariationOn (X · ω) (s ∩ {t | (t : WithTop ι) ≤ τ ω}) := by
+  rcases stopIndicator_path_cases τ X ω with ⟨h, hp⟩ | ⟨h, hp⟩ | ⟨a, h, hp⟩ <;> rw [hp, h]
+  · rw [Pi.zero_def, eVariationOn.const, eVariationOn.subsingleton]
+    exact subsingleton_singleton.anti fun t ht ↦ (by simpa using ht.2 : t = ⊥)
+  · simp
+  · have himage : (min · a) '' s = s ∩ {t | (t : WithTop ι) ≤ a} := by
+      ext t
+      simp only [mem_image, mem_inter_iff, mem_ofPred_eq, WithTop.coe_le_coe]
+      exact ⟨fun ⟨u, hu, hut⟩ ↦ hut ▸ ⟨hs (min_le_left u a) hu, min_le_right u a⟩,
+        fun ⟨ht, hta⟩ ↦ ⟨t, ht, min_eq_left hta⟩⟩
+    rw [← himage]
+    exact eVariationOn.comp_eq_of_monotoneOn (X · ω) (min · a)
+      fun _ _ _ _ h ↦ min_le_min_right a h
+
 /-- On an initial segment `s`, the variation of a path of `stopIndicator τ X` is at most the
 variation of the path of `X`. -/
 theorem eVariationOn_stopIndicator_le (τ : Ω → WithTop ι) (X : ι → Ω → E) (ω : Ω)
     (hs : IsLowerSet s) :
-    eVariationOn (stopIndicator τ X · ω) s ≤ eVariationOn (X · ω) s := by
-  rcases stopIndicator_path_cases τ X ω with ⟨-, h⟩ | ⟨-, h⟩ | ⟨a, -, h⟩ <;> rw [h]
-  · exact (eVariationOn.constant_on (subsingleton_singleton.anti
-      (image_subset_iff.2 fun _ _ ↦ rfl))).trans_le zero_le
-  · exact eVariationOn.comp_le_of_monotoneOn (X · ω) (min · a)
-      (fun _ _ _ _ hab ↦ min_le_min_right a hab) fun _ ht ↦ hs (min_le_left _ _) ht
+    eVariationOn (stopIndicator τ X · ω) s ≤ eVariationOn (X · ω) s :=
+  (eVariationOn_stopIndicator τ X ω hs).trans_le (eVariationOn.mono _ inter_subset_left)
 
 /-- If the path of `X` has bounded variation on an initial segment, then so does the path of
 `stopIndicator τ X`. -/

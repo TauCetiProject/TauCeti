@@ -10,6 +10,7 @@ public import Mathlib.Order.SuccPred.Limit
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LiminfLimsup
+import Mathlib.Order.SuccPred.LinearLocallyFinite
 import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
@@ -42,7 +43,8 @@ monotone path is right-continuous and exceeds some strictly earlier value by at 
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
-`IsRightContinuous.eventually_eq`), as for counting paths.
+`IsRightContinuous.eventually_eq`), as for counting paths. On a locally finite linear order with its
+order topology, such as `ℕ`, every function is càdlàg (`TauCeti.isCadlag_of_locallyFiniteOrder`).
 
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
@@ -70,6 +72,13 @@ A càdlàg path has a left value at every time `s`, namely its limit along `atTo
 (`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`). It differs from `Function.leftLim` when `s` has
 a predecessor: it is then the value of the path there. If `s` has no predecessor, the left value is
 `Function.leftLim` (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`).
+
+## Provenance
+
+`TauCeti.isCadlag_of_locallyFiniteOrder` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/FiniteVariation/Process.lean` by Rémy Degenne.
 -/
 
 public section
@@ -166,6 +175,15 @@ theorem isRightContinuous_iff_eventually_eq {X Y : Type*} [TopologicalSpace X] [
     [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y} :
     IsRightContinuous f ↔ ∀ a, ∀ᶠ x in 𝓝[>] a, f x = f a := by
   simp only [IsRightContinuous, ContinuousWithinAt, nhds_discrete, tendsto_pure]
+
+/-- On a locally finite linear order with its order topology, such as `ℕ`, every function is
+càdlàg. -/
+theorem isCadlag_of_locallyFiniteOrder {ι E : Type*} [LinearOrder ι] [LocallyFiniteOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E] (f : ι → E) : IsCadlag f := by
+  let := LinearLocallyFiniteOrder.succOrder ι
+  let := LinearLocallyFiniteOrder.predOrder ι
+  have : DiscreteTopology ι := .of_predOrder_succOrder
+  exact continuous_of_discreteTopology.isCadlag
 
 /-- A function that agrees on every lower ray `(-∞, b]` with some càdlàg function, which may depend
 on `b`, is càdlàg. -/
