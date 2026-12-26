@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.VectorBundle.Constructions
 public import TauCeti.Topology.FiberBundle.Trivial
 
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Bundle maps continuous in charts

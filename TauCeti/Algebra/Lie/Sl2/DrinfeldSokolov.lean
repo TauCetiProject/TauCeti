@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Sl2.Principal
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
@@ -69,6 +70,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.map_ad_f_layer_two_sup_ker_ad_e`, `IsSl2Triple.disjoint_map_ad_f_ker_ad_e` and
   `IsSl2Triple.map_ad_f_positiveNilradical_sup_ker_ad_e`: the slice decomposition, which for a
   principal triple reads `𝔟 = [f, 𝔫] ⊕ ker (ad e)`.
+* `IsSl2Triple.exists_add_lie_sub_sub_mem_ker_ad_e`: `B ⊗ ker (ad e)` is transverse to the image of
+  `x ↦ ⁅x, f⁆ - δ x - c x`, for every derivation `δ` of `B` and every scalar `c`.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
   arbitrary `sl₂` triple.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_eq_add_sum_tmul` and
@@ -220,6 +223,42 @@ theorem map_ad_f_layer_two_sup_ker_ad_e (t : IsSl2Triple h e f) :
 theorem disjoint_map_ad_f_ker_ad_e (t : IsSl2Triple h e f) (p : Submodule K 𝔤) :
     Disjoint (p.map (ad K 𝔤 f)) (ad K 𝔤 e).ker :=
   t.symm.isCompl_range_ad_e_ker_ad_f.disjoint.mono_left LinearMap.map_le_range
+
+/-- **Transversality of the slice for differential operators.** Let `δ` be a derivation of a
+commutative `K`-algebra `B`, and let `c ∈ B`. Every element of `B ⊗ 𝔤` becomes an element of
+`B ⊗ ker (ad e)` after adding `⁅x, f⁆ - δ x - c x` for some `x`. The operator `δ + c` preserves the
+weights and `x ↦ ⁅x, f⁆` lowers them, so `δ + c` does not affect the solvability. -/
+theorem exists_add_lie_sub_sub_mem_ker_ad_e (t : IsSl2Triple h e f) {B : Type*} [CommRing B]
+    [Algebra K B] (δ : Derivation K B B) (c : B) (y : B ⊗[K] 𝔤) :
+    ∃ x : B ⊗[K] 𝔤, y + ⁅x, (1 : B) ⊗ₜ[K] f⁆ - Lie.Derivation.ofDerivation 𝔤 δ x - c • x ∈
+      (ad K 𝔤 e).ker.baseChange B := by
+  obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  -- Solving for `δ + c = 0` leaves an error of larger weight, so the weight can be raised to `N`.
+  suffices key : ∀ (m : ℕ) (i : ℤ), N ≤ i + m →
+      ∀ y ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B, ∃ x : B ⊗[K] 𝔤,
+        y + ⁅x, (1 : B) ⊗ₜ[K] f⁆ - Lie.Derivation.ofDerivation 𝔤 δ x - c • x ∈
+          (ad K 𝔤 e).ker.baseChange B from
+    key (N - M).toNat M (by omega) y (by rw [hM, Submodule.baseChange_top]; exact Submodule.mem_top)
+  intro m
+  induction m with
+  | zero =>
+    intro i hi y hy
+    have hbot := (LieFiltration.ofEigenspaceAd K h).antitone (by simpa using hi)
+    rw [hN, le_bot_iff] at hbot
+    rw [hbot, Submodule.baseChange_bot, Submodule.mem_bot] at hy
+    exact ⟨0, by
+      simp only [hy, zero_lie, map_zero, smul_zero, add_zero, sub_zero, zero_mem]⟩
+  | succ m ih =>
+    intro i hi y hy
+    obtain ⟨x, hx, hxy⟩ := Submodule.exists_mem_baseChange_add_lie_mem
+      (fun _ ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e) hy
+    obtain ⟨z, hz⟩ := ih (i + 2) (by push_cast at hi ⊢; omega) _
+      (neg_mem (add_mem (Lie.Derivation.ofDerivation_mem_baseChange δ hx)
+        (Submodule.smul_mem _ c hx)))
+    refine ⟨x + z, ?_⟩
+    convert add_mem hxy hz using 1
+    rw [add_lie, map_add, smul_add]
+    abel
 
 /-- **Transversality of the slice, uniqueness.** An element `y` of weight at least `2` vanishes if
 `⁅y, f⁆` lies in the centralizer of `e`. -/

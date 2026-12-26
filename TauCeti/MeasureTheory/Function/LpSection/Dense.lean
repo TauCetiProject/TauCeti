@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.LpSection.Basic
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Geometry.Manifold.SmoothApprox.Lp
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.MeasureTheory.Function.LpSection.Chart
 
@@ -69,6 +70,9 @@ piece is at most a constant times the distance from `g` to `g'`.
 * `ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq`: if `Q` is a formal adjoint
   of an operator `P` on smooth sections of bundles with Hermitian fibres, then `P` is a formal
   adjoint of `Q`.
+* `ContMDiffSection.exists_forall_integral_inner_eq_of_finite`: over a finite manifold whose points
+  have positive measure, every operator on smooth sections of finite-rank bundles has a formal
+  adjoint.
 * `ContMDiffSection.integral_inner_sum_comp_comp`: an operator `∑ₖ Lₖ Tₖ Rₖ` assembled from
   blocks has the formal adjoint `∑ₖ R'ₖ T'ₖ L'ₖ` assembled from formal adjoints of the factors.
 * `ContMDiffSection.ker_comp_add_comp_eq_inf_ker`: for formally adjoint pairs `P`, `P'` and `Q`,
@@ -121,9 +125,7 @@ theorem _root_.ContMDiffSection.memLp_norm_of_mem_compactlySupported {n : ℕ∞
     (hs : s ∈ ContMDiffSection.compactlySupported I F n E) :
     MemLp (fun x ↦ ‖s x‖) p μ := by
   refine s.contMDiff.continuous.norm_bundle_of_continuousFiberNorm.memLp_of_hasCompactSupport ?_
-  have h : tsupport (fun x ↦ ‖s x‖) = s.tsupport := by
-    simp only [tsupport, Function.support, ne_eq, norm_eq_zero, ContMDiffSection.tsupport_def]
-  rw [HasCompactSupport, h]
+  rw [HasCompactSupport, ← s.tsupport_eq_tsupport_norm]
   exact ContMDiffSection.mem_compactlySupported.1 hs
 
 namespace LpSection
@@ -504,6 +506,28 @@ theorem re_integral_inner_comp_nonneg_of_forall_integral_inner_eq
   · rw [← integral_re h]
     exact integral_nonneg fun x ↦ inner_self_nonneg
   · rw [integral_undef h, map_zero]
+
+/-- **Formal adjoints over a finite manifold.** Over a finite manifold whose points have positive
+measure, every complex-linear `P : Γ(E) → Γ(E')` between sections of finite-rank bundles has a
+formal adjoint `Q` for `μ` and the Hermitian metrics: the smooth sections form finite-dimensional
+subspaces of the spaces of `L²` sections, and `Q` is the adjoint of `P` between these. -/
+theorem exists_forall_integral_inner_eq_of_finite [Finite B] [T2Space B] [BorelSpace B]
+    [IsFiniteMeasure μ] [μ.IsOpenPosMeasure] [FiniteDimensional ℂ F] [FiniteDimensional ℂ F']
+    [TauCeti.ContinuousFiberNorm F E] [TauCeti.ContinuousFiberNorm F' E']
+    (P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯) :
+    ∃ Q : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯,
+      ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ := by
+  have := finiteDimensional_of_finite ℂ I F ∞ E
+  have := finiteDimensional_of_finite ℂ I F' ∞ E'
+  -- Identify the smooth sections with subspaces of the `L²` sections.
+  let A := LinearEquiv.ofInjective (toLp 2 μ : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] _) (toLp_injective 2 μ)
+  let A' := LinearEquiv.ofInjective (toLp 2 μ : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] _) (toLp_injective 2 μ)
+  have hA (u u') : ⟪A u, A u'⟫_ℂ = ∫ x, ⟪u x, u' x⟫_ℂ ∂μ := inner_toLp μ u u'
+  have hA' (v v') : ⟪A' v, A' v'⟫_ℂ = ∫ x, ⟪v x, v' x⟫_ℂ ∂μ := inner_toLp μ v v'
+  refine ⟨A.symm.toLinearMap ∘ₗ LinearMap.adjoint (A'.toLinearMap ∘ₗ P ∘ₗ A.symm.toLinearMap) ∘ₗ
+    A'.toLinearMap, fun u v ↦ ?_⟩
+  rw [← hA, ← hA']
+  simp [LinearMap.adjoint_inner_right]
 
 end ContMDiffSection
 

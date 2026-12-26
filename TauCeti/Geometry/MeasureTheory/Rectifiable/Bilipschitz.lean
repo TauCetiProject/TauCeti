@@ -36,12 +36,13 @@ finite-dimensional real normed space,
 `LocallyLipschitzOn.exists_disjoint_measurable_bilipschitz_extension_cover` further refines the
 patches so that `g` agrees on each patch with a globally Lipschitz map.
 
-The image of a set `U ⊆ ℝ^k` under a map `f` into a finite-dimensional real normed space that is
+The image of a set `U ⊆ ℝ^k` under a map `f` into a second countable real normed space that is
 differentiable within `U` is countably `k`-rectifiable
 (`TauCeti.CountablyRectifiable.of_hasFDerivWithinAt`), since `U` is covered by countably many pieces
-on which `f` is Lipschitz. When `U` is measurable and `f` is an immersion, a map with injective
-derivatives within `U`, the image is covered by the images of countably many measurable pieces of
-`U` on which `f` is bi-Lipschitz (`TauCeti.exists_bilipschitz_cover_of_injective_fderiv`).
+on which `f` is Lipschitz. When `U` is measurable, the space is finite-dimensional and `f` is an
+immersion, a map with injective derivatives within `U`, the image is covered by the images of
+countably many measurable pieces of `U` on which `f` is bi-Lipschitz
+(`TauCeti.exists_bilipschitz_cover_of_injective_fderiv`).
 
 ## References
 
@@ -86,9 +87,10 @@ theorem exists_bilipschitz_cover_of_injective_fderiv (hU : MeasurableSet U)
     simpa only [finrank_euclideanSpace_fin] using (hK p).hausdorffMeasure_image_lt_top
       (Metric.isBounded_closedBall.subset inter_subset_right)
 
+omit [FiniteDimensional ℝ V] in
 /-- The image of a set of parameters under a map that is differentiable within it is countably
 `k`-rectifiable. -/
-theorem CountablyRectifiable.of_hasFDerivWithinAt
+theorem CountablyRectifiable.of_hasFDerivWithinAt [SecondCountableTopology V]
     (hd : ∀ u ∈ U, HasFDerivWithinAt f (f' u) U u) : CountablyRectifiable k (f '' U) := by
   obtain ⟨t, A, -, -, hU, hA, -⟩ := exists_partition_approximatesLinearOn_of_hasFDerivWithinAt
     f U f' hd (fun _ ↦ 1) fun _ ↦ one_ne_zero

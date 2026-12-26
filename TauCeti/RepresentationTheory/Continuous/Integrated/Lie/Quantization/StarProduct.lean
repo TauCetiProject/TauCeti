@@ -10,8 +10,13 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Geometry.Lie.Exponential.BCH.ModelSpace
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import Mathlib.Analysis.Fourier.Inversion
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.TestFunction.FiberIntegral
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.LocalMul
 import TauCeti.Geometry.Lie.Exponential.Smoothness
 
 /-!
@@ -27,10 +32,11 @@ space, and write `x ∗ y = log (exp x * exp y)` for the local group law in expo
 
 (`TauCeti.starProduct`): the inverse Fourier transform of the image under `(x, y) ↦ x ∗ y` of the
 product of the densities `χ 𝓕 a` and `χ 𝓕 b`. It replaces the pointwise product of symbols: for a
-vector group, `x ∗ y = x + y` for `x` and `y` near `0`, so if the supports of `𝓕 a` and `𝓕 b`
-lie in such a neighbourhood and `χ = 1` on them, the double integral factors as
-`𝓕⁻ (𝓕 a) · 𝓕⁻ (𝓕 b) = a b`. Since the logarithm inverts the exponential only near the identity,
-the definition has this meaning only for cutoffs `χ` supported near `0`.
+commutative group, `x ∗ y = x + y` for `x` and `y` near `0`, so if the supports of `𝓕 a` and
+`𝓕 b` lie in such a neighbourhood and `χ = 1` on them, the double integral factors as
+`𝓕⁻ (𝓕 a) · 𝓕⁻ (𝓕 b) = a b` (`TauCeti.exists_mem_nhds_starProduct_eq_mul`). Since the logarithm
+inverts the exponential only near the identity, the definition has this meaning only for cutoffs
+`χ` supported near `0`.
 
 The main result is the composition law of Nelson–Venkatesh, Lemma 2.1: there is a neighbourhood
 `𝒢` of `0`, depending only on `G`, such that for every strongly continuous representation `π`,
@@ -40,6 +46,18 @@ points `x ∗ y` with `x, y ∈ supp χ`, and all Schwartz symbols `a`, `b`,
 `Op(a, χ) Op(b, χ) = Op(a ⋆ b, χ')`
 
 (`TauCeti.exists_mem_nhds_quantize_quantize_eq_quantize_starProduct`).
+
+The semiclassical calculus rescales symbols: for real `h` write `c_h(η) = c (h • η)`, so that the
+rescaled quantization is `Op_h(c, χ) = Op(c_h, χ)`. The **rescaled star product** `a ⋆_h b` is
+defined by `(a ⋆_h b)_h = a_h ⋆ b_h` (`TauCeti.rescaledStarProduct`). Changing variables in the
+double integral gives
+
+`(a ⋆_h b)(η) = ∫∫ χ(h x) 𝓕 a(x) χ(h y) 𝓕 b(y) 𝐞 ⟪h x ∗ h y, h⁻¹ η⟫ dx dy`
+
+(`TauCeti.rescaledStarProduct_eq_integral`), the form in which `h x ∗ h y = h (x + y) + O(h²)` is
+expanded in powers of `h`. Applied to the dilated symbols, the composition law becomes
+`Op_h(a, χ) Op_h(b, χ) = Op_h(a ⋆_h b, χ')` with the same neighbourhood `𝒢` for every `h` and every
+`π` (`TauCeti.exists_mem_nhds_quantize_quantize_eq_quantize_rescaledStarProduct`).
 
 ## Proof
 
@@ -55,6 +73,7 @@ smooth and compactly supported (`TauCeti.exists_mem_nhds_fourier_starProduct`).
 ## Main definitions
 
 * `TauCeti.starProduct G χ a b`: the cutoff star product `a ⋆ b`.
+* `TauCeti.rescaledStarProduct G χ h a b`: the rescaled star product `a ⋆_h b`.
 
 ## Main statements
 
@@ -65,11 +84,18 @@ smooth and compactly supported (`TauCeti.exists_mem_nhds_fourier_starProduct`).
   symbols, `𝓕 (a ⋆ b)` is smooth and compactly supported.
 * `TauCeti.exists_mem_nhds_quantize_quantize_eq_quantize_starProduct`: the composition law
   `Op(a, χ) Op(b, χ) = Op(a ⋆ b, χ')`.
+* `TauCeti.rescaledStarProduct_comp_smul`: the defining identity `(a ⋆_h b)_h = a_h ⋆ b_h`.
+* `TauCeti.rescaledStarProduct_eq_integral`: `a ⋆_h b` as a double integral.
+* `TauCeti.exists_mem_nhds_quantize_quantize_eq_quantize_rescaledStarProduct`: the rescaled
+  composition law `Op_h(a, χ) Op_h(b, χ) = Op_h(a ⋆_h b, χ')`.
+* `TauCeti.exists_mem_nhds_rescaledStarProduct_eq_mul`,
+  `TauCeti.exists_mem_nhds_starProduct_eq_mul`: for a commutative group and symbols whose
+  transforms are supported where the cutoff is `1`, `a ⋆_h b = a b` and `a ⋆ b = a b`.
 
 ## References
 
 * P. D. Nelson, A. Venkatesh, *The orbit method and analysis of automorphic forms*, Acta Math.
-  226 (2021), §2.5, (2.4) and Lemma 2.1.
+  226 (2021), §2.5, (2.4) and Lemma 2.1, and §4, p. 32.
 -/
 
 public section
@@ -326,5 +352,190 @@ theorem exists_mem_nhds_quantize_quantize_eq_quantize_starProduct :
     _ = ∫ z, ρ z • ((χ' z : ℂ) • π (mulInvariantExp (I := 𝓘(ℝ, E)) (G := G) z) v) :=
         (hρint hg).symm
     _ = _ := by simp only [smul_smul, mul_comm]
+
+/-! ### The rescaled star product -/
+
+/-- The **rescaled star product** `a ⋆_h b` of two symbols `a`, `b : E → ℂ` against the cutoff
+`χ` (Nelson–Venkatesh, §4, p. 32), defined by `(a ⋆_h b)_h = a_h ⋆ b_h`, where
+`c_h(η) = c (h • η)` is the dilated symbol of the rescaled quantization
+`Op_h(c, χ) = π.quantize χ c_h`: `rescaledStarProduct G χ h a b η = (a_h ⋆ b_h)(h⁻¹ • η)`. For
+`h ≠ 0` it is the double integral of `χ(h x) 𝓕 a(x) χ(h y) 𝓕 b(y) 𝐞 ⟪h x ∗ h y, h⁻¹ η⟫`
+(`TauCeti.rescaledStarProduct_eq_integral`), and it composes rescaled quantizations
+(`TauCeti.exists_mem_nhds_quantize_quantize_eq_quantize_rescaledStarProduct`). -/
+def rescaledStarProduct (χ : E → ℝ) (h : ℝ) (a b : E → ℂ) (η : E) : ℂ :=
+  starProduct G χ (fun ξ ↦ a (h • ξ)) (fun ξ ↦ b (h • ξ)) (h⁻¹ • η)
+
+/-- Unfolding the rescaled star product into the star product of the dilated symbols. -/
+theorem rescaledStarProduct_def (χ : E → ℝ) (h : ℝ) (a b : E → ℂ) (η : E) :
+    rescaledStarProduct G χ h a b η =
+      starProduct G χ (fun ξ ↦ a (h • ξ)) (fun ξ ↦ b (h • ξ)) (h⁻¹ • η) :=
+  (rfl)
+
+/-- On a nonzero space the star product with a constant symbol on the left vanishes. -/
+private theorem starProduct_const_left [Nontrivial E] (χ : E → ℝ) (c : ℂ) (b : E → ℂ) :
+    starProduct G χ (fun _ ↦ c) b = 0 := by
+  ext η
+  simp [starProduct_def]
+
+/-- **The defining identity of the rescaled star product**: dilating `a ⋆_h b` by `h` gives the
+star product of the dilated symbols, `(a ⋆_h b)_h = a_h ⋆ b_h`. -/
+theorem rescaledStarProduct_comp_smul (χ : E → ℝ) (h : ℝ) (a b : E → ℂ) :
+    (fun η ↦ rescaledStarProduct G χ h a b (h • η)) =
+      starProduct G χ (fun ξ ↦ a (h • ξ)) (fun ξ ↦ b (h • ξ)) := by
+  ext η
+  rcases eq_or_ne h 0 with rfl | hh
+  · -- At `h = 0` both sides vanish, unless `E = 0`, where every point is `η`.
+    rcases subsingleton_or_nontrivial E with hE | hE
+    · rw [rescaledStarProduct_def, Subsingleton.elim ((0 : ℝ)⁻¹ • (0 : ℝ) • η) η]
+    · simp [rescaledStarProduct_def, starProduct_const_left]
+  · rw [rescaledStarProduct_def, inv_smul_smul₀ hh]
+
+/-- At `h = 1` the rescaled star product is the star product. -/
+@[simp]
+theorem rescaledStarProduct_one (χ : E → ℝ) (a b : E → ℂ) :
+    rescaledStarProduct G χ 1 a b = starProduct G χ a b := by
+  ext η
+  simp [rescaledStarProduct_def]
+
+/-- The rescaled star product with the zero symbol on the left vanishes. -/
+@[simp]
+theorem rescaledStarProduct_zero_left (χ : E → ℝ) (h : ℝ) (b : E → ℂ) :
+    rescaledStarProduct G χ h 0 b = 0 := by
+  ext η
+  simp [rescaledStarProduct_def, ← Pi.zero_def]
+
+/-- The rescaled star product with the zero symbol on the right vanishes. -/
+@[simp]
+theorem rescaledStarProduct_zero_right (χ : E → ℝ) (h : ℝ) (a : E → ℂ) :
+    rescaledStarProduct G χ h a 0 = 0 := by
+  ext η
+  simp [rescaledStarProduct_def, ← Pi.zero_def]
+
+/-- **The rescaled star product as a double integral**: for `h ≠ 0`,
+`(a ⋆_h b)(η) = ∫∫ χ(h x) 𝓕 a(x) χ(h y) 𝓕 b(y) 𝐞 ⟪h x ∗ h y, h⁻¹ η⟫ dx dy`, where
+`x ∗ y = log (exp x * exp y)` is the local group law `mulInvariantLocalMul`. -/
+theorem rescaledStarProduct_eq_integral (χ : E → ℝ) {h : ℝ} (hh : h ≠ 0) (a b : E → ℂ) (η : E) :
+    rescaledStarProduct G χ h a b η =
+      ∫ p : E × E, (χ (h • p.1) : ℂ) * 𝓕 a p.1 * ((χ (h • p.2) : ℂ) * 𝓕 b p.2) *
+        (𝐞 ⟪mulInvariantLocalMul 𝓘(ℝ, E) G (h • p), h⁻¹ • η⟫_ℝ : ℂ) := by
+  have : (volume : Measure (E × E)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  -- Change variables `p = h • q` in the defining integral of `a_h ⋆ b_h`, whose Fourier
+  -- transforms are `𝓕 (c_h) = |h ^ n|⁻¹ • 𝓕 c (h⁻¹ • ·)`.
+  have hcv := Measure.integral_comp_smul (volume : Measure (E × E)) (fun p : E × E ↦
+    (χ p.1 : ℂ) * 𝓕 a (h⁻¹ • p.1) * ((χ p.2 : ℂ) * 𝓕 b (h⁻¹ • p.2)) *
+      (𝐞 ⟪mulInvariantLocalMul 𝓘(ℝ, E) G p, h⁻¹ • η⟫_ℝ : ℂ)) h
+  simp only [Prod.smul_fst, Prod.smul_snd, inv_smul_smul₀ hh] at hcv
+  rw [hcv, rescaledStarProduct_def, starProduct_def, ← integral_smul]
+  refine integral_congr_ae (.of_forall fun p ↦ ?_)
+  simp only [fourier_comp_smul, Module.finrank_prod, Complex.real_smul]
+  have hpow : ((|(h ^ (Module.finrank ℝ E + Module.finrank ℝ E))⁻¹| : ℝ) : ℂ) =
+      (|h ^ Module.finrank ℝ E|⁻¹ : ℝ) * (|h ^ Module.finrank ℝ E|⁻¹ : ℝ) := by
+    rw [pow_add, mul_inv, abs_mul, abs_inv]
+    push_cast
+    ring
+  rw [hpow]
+  ring
+
+/-- **The composition law for rescaled quantizations.** There is a neighbourhood `𝒢` of `0` in
+the Lie algebra, depending only on `G`, with the following property. Let `π` be a strongly
+continuous representation of `G`, `χ` a smooth cutoff supported in `𝒢`, and `χ'` a continuous
+function equal to `1` at every point `x ∗ y = log (exp x * exp y)` with `x, y ∈ supp χ`. Then for
+every real `h` and all Schwartz symbols `a`, `b`, `Op_h(a, χ) Op_h(b, χ) = Op_h(a ⋆_h b, χ')`,
+where `Op_h(c, χ) = π.quantize χ (fun η ↦ c (h • η))` and `a ⋆_h b = rescaledStarProduct G χ h a b`.
+The neighbourhood `𝒢` depends neither on `h` nor on `π`. -/
+theorem exists_mem_nhds_quantize_quantize_eq_quantize_rescaledStarProduct :
+    ∃ 𝒢 ∈ 𝓝 (0 : E), ∀ {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+      (π : ContRepresentation ℂ G V), (∀ v, Continuous fun g ↦ π g v) →
+      ∀ {χ χ' : E → ℝ}, ContDiff ℝ ∞ χ → tsupport χ ⊆ 𝒢 →
+      Continuous χ' →
+      (∀ x ∈ tsupport χ, ∀ y ∈ tsupport χ, χ' (mulInvariantLocalMul 𝓘(ℝ, E) G (x, y)) = 1) →
+      ∀ (h : ℝ) (a b : 𝓢(E, ℂ)) (v : V),
+        π.quantize χ (fun η ↦ a (h • η)) (π.quantize χ (fun η ↦ b (h • η)) v) =
+          π.quantize χ' (fun η ↦ rescaledStarProduct G χ h a b (h • η)) v := by
+  obtain ⟨𝒢, h𝒢, H⟩ := exists_mem_nhds_quantize_quantize_eq_quantize_starProduct (E := E) G
+  refine ⟨𝒢, h𝒢, fun {V} _ _ π hπ χ χ' hχ hχ𝒢 hχ' hχχ' h a b v ↦ ?_⟩
+  rw [rescaledStarProduct_comp_smul]
+  rcases eq_or_ne h 0 with rfl | hh
+  · -- At `h = 0` both sides vanish, unless `E = 0`, where dilation does nothing.
+    rcases subsingleton_or_nontrivial E with hE | hE
+    · have hc (c : E → ℂ) : (fun η ↦ c ((0 : ℝ) • η)) = c :=
+        funext fun η ↦ congrArg c (Subsingleton.elim _ _)
+      simp only [hc]
+      exact H π hπ hχ hχ𝒢 hχ' hχχ' a b v
+    · simp only [zero_smul, starProduct_const_left, ContRepresentation.quantize_zero_left]
+      simp [ContRepresentation.quantize_def]
+  · rw [← SchwartzMap.coe_dilate a hh, ← SchwartzMap.coe_dilate b hh]
+    exact H π hπ hχ hχ𝒢 hχ' hχχ' _ _ v
+
+/-! ### Commutative groups -/
+
+/-- **The rescaled star product of a commutative group is the product.** There is a neighbourhood
+`𝒢` of `0` in the Lie algebra of a commutative Lie group `G` such that for every cutoff `χ`
+supported in `𝒢`, every `h ≠ 0`, and all continuous integrable symbols `a`, `b` with
+`χ (h • x) = 1` on the supports of `𝓕 a` and `𝓕 b`, the rescaled star product is the pointwise
+product, `a ⋆_h b = a b`. -/
+theorem exists_mem_nhds_rescaledStarProduct_eq_mul [IsMulCommutative G] :
+    ∃ 𝒢 ∈ 𝓝 (0 : E), ∀ {χ : E → ℝ}, tsupport χ ⊆ 𝒢 → ∀ {h : ℝ}, h ≠ 0 →
+      ∀ {a b : E → ℂ}, Continuous a → Integrable a → Continuous b → Integrable b →
+      (∀ x ∈ tsupport (𝓕 a), χ (h • x) = 1) → (∀ y ∈ tsupport (𝓕 b), χ (h • y) = 1) →
+      rescaledStarProduct G χ h a b = a * b := by
+  obtain ⟨u, hu, w, hw, huw⟩ := mem_nhds_prod_iff.1
+    (eventually_mulInvariantLocalMul_eq_add (I := 𝓘(ℝ, E)) (G := G))
+  refine ⟨u ∩ w ∩ Metric.closedBall 0 1, inter_mem (inter_mem hu hw)
+    (Metric.closedBall_mem_nhds 0 one_pos), fun {χ} hχ𝒢 {h} hh {a b} ha hai hb hbi hχa hχb ↦ ?_⟩
+  -- A point where `χ (h • x) = 1` has `h • x` in `supp χ ⊆ 𝒢`.
+  have hmem {x : E} (hx : χ (h • x) = 1) : h • x ∈ u ∩ w ∩ Metric.closedBall 0 1 :=
+    hχ𝒢 (subset_tsupport _ (by simp [Function.mem_support, hx]))
+  -- So `𝓕 c` is continuous and supported in the ball of radius `|h|⁻¹`, hence integrable, and
+  -- Fourier inversion gives `∫ 𝓕 c (x) 𝐞 ⟪x, η⟫ dx = c η`.
+  have hinv {c : E → ℂ} (hc : Continuous c) (hci : Integrable c)
+      (hχc : ∀ x ∈ tsupport (𝓕 c), χ (h • x) = 1) (η : E) :
+      ∫ x, 𝓕 c x * (𝐞 ⟪x, η⟫_ℝ : ℂ) = c η := by
+    have hsupp : tsupport (𝓕 c) ⊆ Metric.closedBall 0 |h|⁻¹ := fun x hx ↦ by
+      have hx1 := (hmem (hχc x hx)).2
+      rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_eq_abs] at hx1
+      rw [Metric.mem_closedBall, dist_zero_right, ← one_div, le_div_iff₀ (abs_pos.2 hh), mul_comm]
+      exact hx1
+    have hFc : Integrable (𝓕 c) := hci.continuous_fourier.integrable_of_hasCompactSupport
+      ((isCompact_closedBall 0 _).of_isClosed_subset (isClosed_tsupport _) hsupp)
+    rw [← congrFun (hc.fourierInv_fourier_eq hci hFc) η, Real.fourierInv_eq]
+    simp [Circle.smul_def, mul_comm]
+  ext η
+  rw [rescaledStarProduct_eq_integral G χ hh, Pi.mul_apply, ← hinv ha hai hχa η,
+    ← hinv hb hbi hχb η, ← integral_prod_mul, ← Measure.volume_eq_prod]
+  refine integral_congr_ae (.of_forall fun ⟨x, y⟩ ↦ ?_)
+  dsimp only
+  by_cases hx : x ∈ tsupport (𝓕 a)
+  swap
+  · simp [image_eq_zero_of_notMem_tsupport hx]
+  by_cases hy : y ∈ tsupport (𝓕 b)
+  swap
+  · simp [image_eq_zero_of_notMem_tsupport hy]
+  -- On the supports, `χ (h • ·) = 1` and `h x ∗ h y = h x + h y`.
+  have hxy : mulInvariantLocalMul 𝓘(ℝ, E) G (h • (x, y)) = h • x + h • y :=
+    huw ⟨(hmem (hχa x hx)).1.1, (hmem (hχb y hy)).1.2⟩
+  have hinner : ⟪h • x + h • y, h⁻¹ • η⟫_ℝ = ⟪x, η⟫_ℝ + ⟪y, η⟫_ℝ := by
+    simp only [inner_add_left, inner_smul_left, inner_smul_right, RCLike.conj_to_real]
+    field_simp
+  rw [hxy, hinner, hχa x hx, hχb y hy, AddChar.map_add_eq_mul, Circle.coe_mul]
+  push_cast
+  ring
+
+/-- **The star product of a commutative group is the product** (the abelian case of
+Nelson–Venkatesh (2.4)). There is a neighbourhood `𝒢` of `0` in the Lie algebra of a commutative
+Lie group `G` such that for every cutoff `χ` supported in `𝒢` and all continuous integrable symbols
+`a`, `b` with `χ = 1` on the supports of `𝓕 a` and `𝓕 b`, the star product is the pointwise
+product, `a ⋆ b = a b`. -/
+theorem exists_mem_nhds_starProduct_eq_mul [IsMulCommutative G] :
+    ∃ 𝒢 ∈ 𝓝 (0 : E), ∀ {χ : E → ℝ}, tsupport χ ⊆ 𝒢 →
+      ∀ {a b : E → ℂ}, Continuous a → Integrable a → Continuous b → Integrable b →
+      (∀ x ∈ tsupport (𝓕 a), χ x = 1) → (∀ y ∈ tsupport (𝓕 b), χ y = 1) →
+      starProduct G χ a b = a * b := by
+  obtain ⟨𝒢, h𝒢, H⟩ := exists_mem_nhds_rescaledStarProduct_eq_mul (E := E) G
+  refine ⟨𝒢, h𝒢, fun {χ} hχ𝒢 {a b} ha hai hb hbi hχa hχb ↦ ?_⟩
+  rw [← rescaledStarProduct_one]
+  exact H hχ𝒢 one_ne_zero ha hai hb hbi (by simpa using hχa) (by simpa using hχb)
 
 end TauCeti

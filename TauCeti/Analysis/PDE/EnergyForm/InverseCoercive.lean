@@ -54,6 +54,9 @@ the energy form is bounded and satisfies Gårding's inequality with the constant
 
 * `TauCeti.PDE.IsUniformlyEllipticAE.memLp_energyIntegrand`: the energy density is essentially
   bounded by `Λ + β + γ`;
+* `TauCeti.PDE.IsUniformlyEllipticAE.memLp_energyIntegrand_of_drift_ae_eq_zero`: the energy
+  density is essentially bounded when the drift vanishes almost everywhere and `c` is essentially
+  bounded;
 * `TauCeti.PDE.IsUniformlyEllipticAE.norm_energyFormH1_le`:
   `|a(u, v)| ≤ (Λ + β + γ) ‖u‖_{H¹} ‖v‖_{H¹}`, with the inverse-coercive `Λ`;
 * `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`:
@@ -333,6 +336,19 @@ theorem memLp_energyIntegrand
     MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
   memLp_energyIntegrand_of_ae_bounds (h.pos.le.trans h.le) ha hb hc h.ae_upper_bound hb_bound
     hc_bound
+
+omit [mu.IsAddHaarMeasure] in
+/-- **Drift-free inverse-coercive coefficients have an essentially bounded energy density.** For a
+measurable inverse-coercive principal coefficient `a`, a drift vanishing almost everywhere on `Ω`
+and an essentially bounded mass coefficient `c`, the pointwise energy forms are essentially bounded
+on `Ω`. -/
+theorem memLp_energyIntegrand_of_drift_ae_eq_zero
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.restrict Omega))
+    (hb : b =ᵐ[mu.restrict Omega] 0) :
+    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
+  h.memLp_energyIntegrand ha (aestronglyMeasurable_const.congr hb.symm) hc.aestronglyMeasurable
+    (beta := 0) (hb.mono fun x hx => by simp [hx]) (ae_le_lpNorm_exponent_top hc)
 
 /-- **Boundedness of the energy form for inverse-coercive coefficients.** For an inverse-coercive
 principal coefficient with upper constant `Λ` and lower-order coefficients with `‖b‖ ≤ β` and
