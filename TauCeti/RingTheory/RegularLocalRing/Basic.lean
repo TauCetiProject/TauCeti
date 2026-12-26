@@ -13,7 +13,10 @@ public import Mathlib.RingTheory.Localization.LocalizationLocalization
 public import Mathlib.RingTheory.Localization.Submodule
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.LocalProperties.Reduced
+import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.Ideal.Quotient.IsPrincipal
+import TauCeti.RingTheory.KrullDimension.Basic
+import TauCeti.RingTheory.Noetherian.Nilradical
 
 /-!
 # Regular local rings are domains, and localizations of regular rings
@@ -35,8 +38,9 @@ is a regular ring, so that every `Localization M` of a regular ring, including
   a nonzero `x ∈ 𝔪` this happens exactly when `x ∉ 𝔪²`, in which case
   `TauCeti.IsRegularLocalRing.spanFinrank_maximalIdeal_quotient_span_singleton_add_one` shows that
   the maximal ideal of `R ⧸ (x)` needs one generator fewer;
-* `Ideal.exists_mem_notMem_maximalIdeal_sq_of_quotient`: a nonzero ideal with regular quotient
-  contains an element outside `𝔪²`, also used by the one-element criterion;
+* `Ideal.exists_mem_notMem_maximalIdeal_sq_of_quotient`: a nonzero finitely generated
+  ideal of a local ring with regular quotient contains an element outside `𝔪²`, also used by the
+  one-element criterion;
 * `TauCeti.IsRegularLocalRing.span_singleton_isPrime_of_notMem_sq`: the quotient by such a
   parameter is a domain, so the ideal the parameter generates is prime, the hypothesis the
   statements for an irreducible first equation of `TauCeti.RingTheory.Intersection.Basic` take;
@@ -159,24 +163,53 @@ ringKrullDim_quotient_span_singleton_succ_eq_ringKrullDim_of_notMem_minimalPrime
 instance (priority := 100) isDomain : IsDomain R :=
   isDomain_of_ringKrullDim_eq _ R (spanFinrank_maximalIdeal (R := R)).symm
 
-/-- A nonzero ideal of a regular local ring with regular quotient contains a parameter. -/
-theorem _root_.Ideal.exists_mem_notMem_maximalIdeal_sq_of_quotient (I : Ideal R)
-    [IsRegularLocalRing (R ⧸ I)] (hne : I ≠ ⊥) :
-    ∃ parameter ∈ I, parameter ∉ maximalIdeal R ^ 2 := by
-  by_contra! hall
+/-- An ideal of a Noetherian local ring with regular quotient is zero if it is contained in the
+square of the maximal ideal. -/
+private theorem eq_bot_of_le_sq_of_quotient {R : Type*} [CommRing R] [_root_.IsLocalRing R]
+    [IsNoetherianRing R] {I : Ideal R} [IsRegularLocalRing (R ⧸ I)]
+    (hle : I ≤ maximalIdeal R ^ 2) : I = ⊥ := by
   have hemb := TauCeti.IsLocalRing.spanFinrank_map_maximalIdeal_quotient_of_le_sq
-    (maximalIdeal R).fg_of_isNoetherianRing hall
+    (maximalIdeal R).fg_of_isNoetherianRing hle
   rw [map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective] at hemb
-  obtain ⟨element, hmem, hzero⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-  have hle : span {element} ≤ I := (span_singleton_le_iff_mem _).mpr hmem
-  have hdim := ringKrullDim_le_of_surjective (Ideal.Quotient.factor hle)
-    (Ideal.Quotient.factor_surjective hle)
-  have hdrop := ringKrullDim_quotient_succ_le_of_nonZeroDivisor
-    (mem_nonZeroDivisors_of_ne_zero hzero)
-  have hbad := (add_le_add hdim (le_refl 1)).trans hdrop
-  rw [← spanFinrank_maximalIdeal (R := R ⧸ I),
-    ← spanFinrank_maximalIdeal (R := R), hemb] at hbad
-  exact absurd hbad (by norm_cast; omega)
+  -- The maximal ideals of `R` and of its quotient need equally many generators, so `R` is regular.
+  have : IsRegularLocalRing R := of_spanFinrank_maximalIdeal_le R <| by
+    rw [← hemb, spanFinrank_maximalIdeal]
+    exact ringKrullDim_quotient_le I
+  -- So `R` is a domain of the same dimension as its quotient.
+  have hinj := (RingHom.injective_iff_ringKrullDim_le_of_surjective (Ideal.Quotient.mk I)
+    Ideal.Quotient.mk_surjective).2 (by
+      rw [← spanFinrank_maximalIdeal (R := R ⧸ I), hemb, spanFinrank_maximalIdeal])
+  rwa [RingHom.injective_iff_ker_eq_bot, Ideal.mk_ker] at hinj
+
+/-- A nonzero finitely generated ideal of a local ring with regular quotient contains an element
+outside the square of the maximal ideal. -/
+theorem _root_.Ideal.exists_mem_notMem_maximalIdeal_sq_of_quotient {R : Type*} [CommRing R]
+    [_root_.IsLocalRing R] (I : Ideal R) [IsRegularLocalRing (R ⧸ I)] (hfg : I.FG)
+    (hne : I ≠ ⊥) : ∃ parameter ∈ I, parameter ∉ maximalIdeal R ^ 2 := by
+  by_contra! hall
+  -- By Nakayama's lemma it suffices that `I` vanishes in `R ⧸ J`, where `J = 𝔪I`.
+  refine hne (Submodule.eq_bot_of_le_smul_of_le_jacobson (maximalIdeal R) I hfg ?_
+    (ringJacobson_eq_maximalIdeal R).ge)
+  let J := maximalIdeal R * I
+  have hJI : J ≤ I := Ideal.mul_le_right
+  have hI : I ≤ maximalIdeal R := fun x hx ↦ Ideal.pow_le_self two_ne_zero (hall x hx)
+  have hJ : J ≠ ⊤ := ne_top_of_le_ne_top (maximalIdeal.isMaximal R).ne_top (hJI.trans hI)
+  have : Nontrivial (R ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr hJ
+  have : _root_.IsLocalRing (R ⧸ J) := .of_surjective' _ Ideal.Quotient.mk_surjective
+  let K := I.map (Ideal.Quotient.mk J)
+  have : IsRegularLocalRing ((R ⧸ J) ⧸ K) :=
+    .of_ringEquiv (DoubleQuot.quotQuotEquivQuotOfLE hJI).symm
+  -- The image `K` of `I` has square zero and `(R ⧸ J) ⧸ K = R ⧸ I` is Noetherian, so `R ⧸ J` is
+  -- Noetherian.
+  have hK : K ≤ nilradical (R ⧸ J) := by
+    refine Ideal.map_le_iff_le_comap.mpr fun x hx ↦ mem_nilradical.mpr ⟨2, ?_⟩
+    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem, pow_two]
+    exact Ideal.mul_mem_mul (hI hx) hx
+  have : IsNoetherianRing (R ⧸ J) := Ideal.isNoetherianRing_of_fg_of_le_nilradical (hfg.map _) hK
+  have hbot : K = ⊥ := eq_bot_of_le_sq_of_quotient <| by
+    rw [← map_maximalIdeal_of_surjective _ (Ideal.Quotient.mk_surjective (I := J)), ← Ideal.map_pow]
+    exact Ideal.map_mono hall
+  rwa [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker] at hbot
 
 /-- If `R` is a regular local ring and `x ∈ 𝔪 \ 𝔪²`, then `R ⧸ (x)` is a regular local ring. -/
 @[stacks 00NQ "second assertion, for one generator: the quotient is regular local"]
@@ -196,6 +229,7 @@ theorem quotient_span_singleton_iff {x : R} (hxm : x ∈ maximalIdeal R) (hx0 : 
   refine ⟨fun _ hx ↦ ?_, quotient_span_singleton hxm⟩
   obtain ⟨parameter, hmem, hnot⟩ :=
     _root_.Ideal.exists_mem_notMem_maximalIdeal_sq_of_quotient (span {x})
+      (Ideal.fg_of_isNoetherianRing _)
       (span_singleton_eq_bot.not.mpr hx0)
   exact hnot (((span_singleton_le_iff_mem _).mpr hx) hmem)
 
