@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap
 public import TauCeti.NumberTheory.LocalField.Tame.Character
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
-import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame
+import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame.Basic
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.AlgebraicClosure
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import TauCeti.NumberTheory.LocalField.Units.Decomposition

@@ -111,6 +111,46 @@ lemma ihomCompIhomIso_hom_app (A B X : C) [Closed A] [Closed B] :
       Functor.comp_map, curriedTensor_obj_map, ihom.ihom_adjunction_counit]
   · simp
 
+/-- Uncurrying both variables of an exchanged family amounts to braiding the two
+parameters, leaving the indexing object untouched. -/
+lemma uncurry_uncurry_comp_ihomCompIhomIso_hom_app {P : C} [Closed A] [Closed B]
+    (h : P ⟶ (ihom B).obj ((ihom A).obj X)) :
+    uncurry (uncurry (h ≫ (ihomCompIhomIso A B).hom.app X)) =
+      (α_ B A P).inv ≫ (β_ B A).hom ▷ P ≫ (α_ A B P).hom ≫ uncurry (uncurry h) := by
+  rw [uncurry_natural_left, uncurry_natural_left, ihomCompIhomIso_hom_app,
+    uncurry_curry, uncurry_curry, associator_inv_naturality_right_assoc,
+    whisker_exchange_assoc, associator_naturality_right_assoc,
+    ← MonoidalCategory.whiskerLeft_comp_assoc, ← uncurry_eq, ← uncurry_eq]
+
+/-- Naturality of the exchange in its first exponent. -/
+@[reassoc]
+lemma ihom_map_pre_app_comp_ihomCompIhomIso_hom_app [Closed A] [Closed A']
+    (i : A' ⟶ A) (B X : C) [Closed B] :
+    (ihom B).map ((pre i).app X) ≫ (ihomCompIhomIso A' B).hom.app X =
+      (ihomCompIhomIso A B).hom.app X ≫ (pre i).app ((ihom B).obj X) := by
+  apply uncurry_injective
+  apply uncurry_injective
+  rw [uncurry_uncurry_comp_ihomCompIhomIso_hom_app, uncurry_ihom_map,
+    uncurry_pre_app, uncurry_pre_app, uncurry_natural_left, ihomCompIhomIso_hom_app,
+    uncurry_curry, uncurry_curry, associator_inv_naturality_middle_assoc,
+    ← comp_whiskerRight_assoc, BraidedCategory.braiding_naturality_right,
+    comp_whiskerRight_assoc, associator_naturality_left_assoc,
+    uncurry_eq]
+
+/-- Naturality of the exchange in its second exponent. -/
+@[reassoc]
+lemma pre_app_comp_ihomCompIhomIso_hom_app [Closed B] [Closed B']
+    (i : B' ⟶ B) (A X : C) [Closed A] :
+    (pre i).app ((ihom A).obj X) ≫ (ihomCompIhomIso A B').hom.app X =
+      (ihomCompIhomIso A B).hom.app X ≫ (ihom A).map ((pre i).app X) := by
+  apply uncurry_injective
+  apply uncurry_injective
+  rw [uncurry_uncurry_comp_ihomCompIhomIso_hom_app, uncurry_pre,
+    uncurry_natural_left, uncurry_natural_right, uncurry_pre_app, ihomCompIhomIso_hom_app,
+    uncurry_curry, uncurry_curry, associator_inv_naturality_left_assoc,
+    ← comp_whiskerRight_assoc, BraidedCategory.braiding_naturality_left,
+    comp_whiskerRight_assoc, associator_naturality_middle_assoc, uncurry_eq]
+
 end Braided
 
 section Symmetric

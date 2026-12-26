@@ -33,6 +33,8 @@ The file also defines `q` as a unit of an algebra over a field of characteristic
 * `TauCeti.natCard_residueField_pow_mul_one_div_eq_one`: `q ^ k * (1 / q ^ k) = 1` in `ℝ≥0∞`.
 * `TauCeti.one_div_natCard_residueField_pow_mul_one_sub_ne_zero`: `q ^ (-n) · (1 - q⁻¹) ≠ 0`.
 * `TauCeti.one_div_natCard_residueField_pow_mul_one_sub_ne_top`: `q ^ (-n) · (1 - q⁻¹) ≠ ∞`.
+* `TauCeti.coe_residueCardUnit_zpow`: the integer powers of `TauCeti.residueCardUnit` are images of
+  the powers of `q` in any field that acts.
 * `TauCeti.isUnit_residueCardUnit_pow_sub_one`: `q ^ m - 1` is a unit for `m > 0`, in an algebra
   over a field of characteristic zero.
 -/
@@ -99,6 +101,21 @@ noncomputable def residueCardUnit : Λˣ :=
 @[simp]
 theorem coe_residueCardUnit : (residueCardUnit K k Λ : Λ) = Nat.card 𝓀[K] := by
   simp [residueCardUnit]
+
+/-- The powers of the unit given by the order of the residue field are the images of the powers in
+each field `F` over which `Λ` is an algebra. -/
+theorem coe_residueCardUnit_zpow (F : Type*) [Field F] [Algebra F Λ] (n : ℤ) :
+    ((residueCardUnit K k Λ ^ n : Λˣ) : Λ) = algebraMap F Λ ((Nat.card 𝓀[K] : F) ^ n) := by
+  nontriviality Λ
+  -- The field `F` has characteristic zero, as `Λ` contains `k`.
+  have : CharZero Λ := ((algebraMap k Λ).charZero_iff (algebraMap k Λ).injective).mp inferInstance
+  have : CharZero F := ((algebraMap F Λ).charZero_iff (algebraMap F Λ).injective).mpr this
+  have h : residueCardUnit K k Λ = Units.map (algebraMap F Λ)
+      (Units.mk0 (Nat.card 𝓀[K] : F) (natCard_residueField_ne_zero K)) := by
+    ext
+    simp
+  rw [h, ← map_zpow, Units.coe_map, Units.val_zpow_eq_zpow_val, Units.val_mk0,
+    MonoidHom.coe_ofClass]
 
 variable {Λ} in
 /-- The unit given by the order of the residue field is compatible with algebra homomorphisms. -/

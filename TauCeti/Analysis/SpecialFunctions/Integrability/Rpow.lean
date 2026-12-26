@@ -45,6 +45,10 @@ is integrable exactly when `2 ≤ k` and `0 < c` (`TauCeti.integrableOn_Ioi_inv_
 with `TauCeti.integrableOn_Ioi_inv_sq_iff` for squares). Both results use the identity
 `Real.rpow_neg_natCast_eq_inv_pow`, valid without a sign condition on the base.
 
+No power is integrable on the whole half-line `(0, ∞)`, but for `b < 1 < a` and `A, B ≥ 0` the
+minimum of `A z ^ (-a)` and `B z ^ (-b)` is (`TauCeti.integrableOn_Ioi_min_rpow`). Such a minimum is
+a common dominating function on `(0, ∞)`.
+
 On bounded intervals, the even power `x ↦ |x| ^ p` is interval integrable for every `p > -1`
 (`TauCeti.intervalIntegrable_abs_rpow`), the two-sided form of Mathlib's
 `intervalIntegral.intervalIntegrable_rpow'`, and so are its translates `x ↦ |x + h| ^ p`
@@ -151,6 +155,29 @@ theorem integrableOn_Ioi_inv_pow_iff {n : ℕ} {c : ℝ} :
 theorem integrableOn_Ioi_inv_sq_iff {c : ℝ} :
     IntegrableOn (fun x : ℝ => (x ^ 2)⁻¹) (Ioi c) ↔ 0 < c := by
   simpa using integrableOn_Ioi_inv_pow_iff (n := 2) (c := c)
+
+/-- For `b < 1 < a` and `A, B ≥ 0`, the smaller of `A z ^ (-a)` and `B z ^ (-b)` is integrable on
+`(0, ∞)`: the second power is integrable at the origin and the first at infinity. -/
+theorem integrableOn_Ioi_min_rpow {a b A B : ℝ} (hb : b < 1) (ha : 1 < a) (hA : 0 ≤ A)
+    (hB : 0 ≤ B) : IntegrableOn (fun z : ℝ ↦ min (A * z ^ (-a)) (B * z ^ (-b))) (Ioi 0) := by
+  have hm : Measurable fun z : ℝ ↦ min (A * z ^ (-a)) (B * z ^ (-b)) := by fun_prop
+  rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, integrableOn_union]
+  constructor
+  · have hint : IntegrableOn (fun z : ℝ ↦ B * z ^ (-b)) (Ioc 0 1) :=
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
+        (intervalIntegral.intervalIntegrable_rpow' (by linarith))).const_mul B
+    refine hint.mono' hm.aestronglyMeasurable ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+    have := hz.1
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact min_le_right _ _
+  · have hint : IntegrableOn (fun z : ℝ ↦ A * z ^ (-a)) (Ioi 1) :=
+      ((integrableOn_Ioi_rpow_iff one_pos).2 (by linarith)).const_mul A
+    refine hint.mono' hm.aestronglyMeasurable ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with z (hz : 1 < z)
+    have : 0 < z := one_pos.trans hz
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact min_le_left _ _
 
 /-- On `(0, c)` with `0 < c`, the inverse power `t ↦ t⁻¹ ^ k` has infinite integral for `1 ≤ k`. -/
 theorem lintegral_Ioo_inv_pow_eq_top {k : ℕ} {c : ℝ} (hk : 1 ≤ k) (hc : 0 < c) :
