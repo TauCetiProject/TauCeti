@@ -717,7 +717,6 @@ public noncomputable def fromRetract (hσ : X.δ 1 σ = X.σ 0 y) : (retract.{u}
     exact map_locHom hσ f.unop hs
 
 /-- The map `fromRetract` sends the retraction triangle to the given `2`-simplex. -/
-@[simp]
 public lemma fromRetract_app_retractionTriangle (hσ : X.δ 1 σ = X.σ 0 y) :
     (fromRetract hσ).app (op ⦋2⦌) ⟨retractionTriangle, retractionTriangle_mem_retract⟩ = σ := by
   change X.map (locHom retractionTriangle.{u} retractionTriangle_mem_retract).op σ = σ
