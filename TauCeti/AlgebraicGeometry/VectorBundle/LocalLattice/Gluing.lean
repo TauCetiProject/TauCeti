@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
-import TauCeti.Algebra.Module.Equiv.RestrictScalars.Basic
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Gluing local lattices inside a fixed generic vector space
@@ -450,7 +450,7 @@ theorem exists_forall_modelLattice_eq_of_locally
   refine ⟨ofLocalLattices L' h', (ofLocalLatticesEquiv L' h').trans e, fun x ↦ ?_⟩
   rw [modelLattice_trans, modelLattice_ofLocalLattices]
   apply (Submodule.map_symm_eq_iff (e.restrictScalars (X.stalkSubring x))).mp
-  rw [LinearEquiv.restrictScalars_symm]
+  rw [LinearEquiv.symm_restrictScalars]
 
 variable (E : FiniteLocallyFreeSheaf X)
   (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V)

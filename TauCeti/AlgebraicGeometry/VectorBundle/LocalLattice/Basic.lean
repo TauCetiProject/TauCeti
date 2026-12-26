@@ -8,7 +8,7 @@ module
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
-import TauCeti.Algebra.Module.Equiv.RestrictScalars.Basic
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
@@ -536,7 +536,7 @@ theorem modelLattice_trans {W : Type*} [AddCommGroup W] [Module X.functionField 
 @[simp]
 theorem mem_modelLattice_iff (x : X) (v : V) :
     v ∈ modelLattice E e x ↔ e.symm v ∈ E.localLattice x := by
-  rw [modelLattice, Submodule.mem_map_equiv, LinearEquiv.restrictScalars_symm,
+  rw [modelLattice, Submodule.mem_map_equiv, LinearEquiv.symm_restrictScalars,
     LinearEquiv.restrictScalars_apply]
 
 instance isFullLattice_modelLattice (x : X) :
