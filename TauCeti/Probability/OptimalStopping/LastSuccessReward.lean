@@ -98,10 +98,12 @@ theorem stoppedValue_lastSuccessReward_eq_indicator {τ : Ω → WithTop ℕ} :
     stoppedValue (lastSuccessReward n A) τ =
       {ω | stoppedValue (lastSuccessReward n A) τ ω = 1}.indicator 1 := by
   ext ω
+  -- `stoppedValue u τ ω` is by definition `u (τ ω).untopA ω`.
+  unfold stoppedValue
   simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
   split_ifs with h
   · exact h
-  · exact (lastSuccessReward_apply_eq_zero_or_eq_one ω).resolve_right h
+  · exact (lastSuccessReward_apply_eq_zero_or_eq_one (i := (τ ω).untopA) ω).resolve_right h
 
 /-- Before the horizon, the reward is the indicator that trial `i` succeeds and every later trial
 before `n` fails. -/
