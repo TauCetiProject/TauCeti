@@ -21,6 +21,6 @@ namespace TauCeti.Huber.Padic
 
 /-- For prime `p`, the dual numbers over `ℚ_[p]` with the product topology are not uniform. -/
 theorem not_isUniform_dualNumber (p : ℕ) [Fact p.Prime] : ¬ IsUniform (DualNumber ℚ_[p]) :=
-  TauCeti.Huber.not_isUniform_dualNumber (isPseudoUniformizer_p (p := p))
+  TauCeti.Huber.not_isUniform_dualNumber (isPseudoUniformizer_natCast (p := p) ℚ_[p])
 
 end TauCeti.Huber.Padic

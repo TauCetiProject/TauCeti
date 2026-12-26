@@ -16,6 +16,7 @@ import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.LowerSemicontinuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
 import TauCeti.Probability.Concentration.Poincare.CompactSupport
 
@@ -218,7 +219,8 @@ theorem LogSobolevInequality.klDiv_withDensity_le_relativeFisherInformation {μ 
   refine (hμ.klDiv_withDensity_le_liminf hsh hint hg hpt hm).trans_eq <|
     ((ENNReal.continuous_ofReal.tendsto _).comp
       ((hnum.const_mul (2 * C)).div hm one_ne_zero)).liminf_eq.trans ?_
-  rw [← hDs.ofReal_integral_norm_sq_eq_lintegral_enorm, div_one, ← ENNReal.ofReal_ofNat 4,
+  rw [(hDs.integrable_norm_pow two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral, div_one,
+    ← ENNReal.ofReal_ofNat 4,
     ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by linarith)]
   congr 1
   ring

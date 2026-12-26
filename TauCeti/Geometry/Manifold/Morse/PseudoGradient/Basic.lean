@@ -46,7 +46,11 @@ of `TauCeti.IsBottAdaptedPseudoGradient`.
 * `TauCeti.IsAdaptedPseudoGradient.eq_zero_iff`: the zeros of an adapted pseudo-gradient are
   exactly the critical points of `f`.
 * `TauCeti.MorseChart.coord_mfderiv_neg`: in the negated Morse chart, `-X` is the linear field.
+* `TauCeti.MorseChart.coord_mfderiv_restr`: a field agreeing near the centre with the linear field
+  of a Morse chart is the linear field of the restricted chart.
 * `TauCeti.IsAdaptedPseudoGradient.neg`: `-X` is a pseudo-gradient adapted to `-f`.
+* `TauCeti.IsAdaptedPseudoGradient.of_eventuallyEq`: near the critical points, being adapted is a
+  local condition on the field.
 * `TauCeti.IsAdaptedPseudoGradient.strictAnti_comp`: `f` is strictly antitone along an integral
   curve that never meets a critical point.
 
@@ -94,6 +98,25 @@ theorem MorseChart.coord_mfderiv_neg {x : M} (φ : MorseChart E f x)
         fun i ↦ -((φ.neg h).weight i * (φ.neg h).coord ((φ.neg h).toChart y) i) := by
   rw [MorseChart.toMorseBottChart_neg]
   exact φ.toMorseBottChart.coord_mfderiv_neg hφ
+
+omit [IsManifold 𝓘(ℝ, E) ∞ M] in
+/-- In a Morse chart `φ` for `f` in which `X` is the linear field `z ↦ (-wᵢ zᵢ)ᵢ`, a field `Y`
+which agrees with `X` on an open set `s` containing the centre is the linear field of the
+restricted chart `φ.restr hs hx`. -/
+theorem MorseChart.coord_mfderiv_restr {x : M} (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {s : Set M} (hs : IsOpen s) (hx : x ∈ s) {Y : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+    (hYX : ∀ y ∈ s, Y y = X y) :
+    ∀ y ∈ (φ.restr hs hx).toChart.source,
+      (φ.restr hs hx).coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.restr hs hx).toChart y (Y y)) =
+        fun i ↦ -((φ.restr hs hx).weight i *
+          (φ.restr hs hx).coord ((φ.restr hs hx).toChart y) i) := by
+  intro y hy
+  rw [MorseChart.restr_source] at hy
+  rw [MorseChart.restr_toChart, OpenPartialHomeomorph.restr_apply, MorseChart.restr_coord,
+    MorseChart.restr_weight, hYX y hy.2]
+  exact hφ y hy.1
 
 namespace IsAdaptedPseudoGradient
 
@@ -156,6 +179,23 @@ theorem neg (hX : IsAdaptedPseudoGradient f X) (hf : IsMorse 𝓘(ℝ, E) f) :
     obtain ⟨φ, hφ⟩ := hX.exists_morseChart y hy
     exact ⟨_, φ.coord_mfderiv_neg hφ
       (hf.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero hy)⟩
+
+/-- **Being adapted near the critical points is a local condition.** A smooth field `X` along which
+`f` strictly decreases at the regular points is adapted to `f` as soon as near each critical point
+of `f` it agrees with some pseudo-gradient adapted to `f`. -/
+theorem of_eventuallyEq
+    (hX : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞ (fun x ↦ (⟨x, X x⟩ : TangentBundle 𝓘(ℝ, E) M)))
+    (hneg : ∀ x, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x ≠ 0 → mvfderiv 𝓘(ℝ, E) f x (X x) < 0)
+    (hloc : ∀ x, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 → ∃ Y : (x : M) → TangentSpace 𝓘(ℝ, E) x,
+      IsAdaptedPseudoGradient f Y ∧ ∀ᶠ y in nhds x, X y = Y y) :
+    IsAdaptedPseudoGradient f X where
+  contMDiff := hX
+  mvfderiv_apply_lt_zero := hneg
+  exists_morseChart x hx := by
+    obtain ⟨Y, hY, hXY⟩ := hloc x hx
+    obtain ⟨φ, hφ⟩ := hY.exists_morseChart x hx
+    obtain ⟨s, hsXY, hs, hxs⟩ := eventually_nhds_iff.1 hXY
+    exact ⟨φ.restr hs hxs, φ.coord_mfderiv_restr hφ hs hxs hsXY⟩
 
 end IsAdaptedPseudoGradient
 

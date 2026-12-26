@@ -69,6 +69,8 @@ forms.
   degree by one.
 * `TauCeti.ModuleConnection.curvature_mem_range_lTensor_exteriorPower`: the curvature takes values
   in forms of degree two.
+* `TauCeti.ModuleConnection.isGriffithsTransversal_of_horizontal`: a descending filtration by
+  horizontal submodules satisfies Griffiths transversality.
 * `TauCeti.ModuleConnection.extDeriv_mem_range_map_of_isGriffithsTransversal`: under Griffiths
   transversality, the forms `F (-n) ⊗ ⋀ⁿΩ` form a subcomplex.
 * `TauCeti.ModuleConnection.IsSemilinearHorizontal.map_extDeriv`: semilinear horizontal maps
@@ -165,6 +167,17 @@ theorem isGriffithsTransversal_ite (c : ModuleConnection d M) (k : ℤ) :
   · simp only [hj, ite_false, Submodule.mem_bot] at hm
     rw [hm, map_zero]
     exact zero_mem _
+
+omit [IsScalarTower R A Ω] in
+/-- A descending filtration whose steps are all horizontal satisfies Griffiths transversality. -/
+theorem isGriffithsTransversal_of_horizontal (c : ModuleConnection d M) {F : ℤ → Submodule A M}
+    (hF : Antitone F)
+    (hhoriz : ∀ i, ∀ m ∈ F i, c m ∈ LinearMap.range ((F i).subtype.rTensor Ω)) :
+    c.IsGriffithsTransversal F := by
+  intro i m hm
+  exact TensorProduct.range_map_mono
+    (by simpa only [Submodule.range_subtype] using hF (by omega : i - 1 ≤ i)) le_rfl
+    (hhoriz i m hm)
 
 variable [Module R M] [IsScalarTower R A M]
 

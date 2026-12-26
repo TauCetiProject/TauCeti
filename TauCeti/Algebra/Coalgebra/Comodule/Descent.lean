@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.Algebra.Module.Submodule.Equiv
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Retraction
 
 /-!
 # Descending a coaction through a coalgebra inclusion
@@ -21,6 +23,18 @@ colimit (see `TauCeti.Algebra.Coalgebra.Comodule.DirectLimit`).
 Over a field, a comodule descends uniquely through a coalgebra inclusion exactly when its
 coaction lands in the image of the smaller coefficient coalgebra. This gives the extension
 criterion for rational representations whose coefficients lie in a coordinate subbialgebra.
+Over an arbitrary commutative semiring, a comodule `M` whose coaction lands in the image of
+`M ⊗ f`, for a coalgebra map `f` such that `M ⊗ f ⊗ f` is injective, descends along `f`
+(`CoalgHom.exists_corestrict_eq_of_map_injective`).
+
+Descent passes to subobjects: over a field, a subcomodule of a comodule that descends through an
+injective coalgebra map `f : C → D` descends too
+(`CoalgHom.existsUnique_comoduleFactor_of_injective`), and a comodule embedded in the regular
+comodule `D` descends exactly when its image lies in `f(C)`
+(`CoalgHom.existsUnique_comoduleFactor_iff_forall_apply_mem_range`). For the coordinate rings of
+an affine group scheme and of an affine monoid scheme in which it is dense, the second statement
+says that a subrepresentation of the regular representation of the group extends to the monoid
+exactly when it consists of functions that extend to the monoid.
 
 The construction uses `LinearMap.codRestrictOfInjective` and the existing comodule
 corestriction. See Sweedler, *Hopf Algebras*, Chapter 2, for coalgebra corestriction.
@@ -100,27 +114,6 @@ theorem comoduleFactor_unique [Module.Flat R M] (f : C →ₗc[R] D) (hf : Funct
   apply hi
   exact (LinearMap.congr_fun hσ m).trans (LinearMap.congr_fun hτ m).symm
 
-/-- Over flat modules, a coaction descends uniquely through a coalgebra inclusion
-exactly when it takes values in the tensor product with that coalgebra.
-In particular, no finiteness assumptions are needed over a field. -/
-theorem existsUnique_comoduleFactor_iff [Module.Flat R M] [Module.Flat R C]
-    [Module.Flat R D] (f : C →ₗc[R] D) (hf : Function.Injective f) :
-    (∃! σ : Comodule R C M,
-      f.toLinearMap.lTensor M ∘ₗ σ.coact = coact (R := R) (C := D)) ↔
-      ∀ m, coact (R := R) (C := D) m ∈ LinearMap.range (f.toLinearMap.lTensor M) := by
-  have hi := Module.Flat.lTensor_preserves_injective_linearMap (M := M) f.toLinearMap hf
-  constructor
-  · rintro ⟨σ, hσ, _⟩ m
-    exact ⟨σ.coact m, LinearMap.congr_fun hσ m⟩
-  · intro h
-    let ρ := LinearMap.codRestrictOfInjective (coact (R := R) (C := D) (M := M))
-      (f.toLinearMap.lTensor M) hi h
-    have hρ : f.toLinearMap.lTensor M ∘ₗ ρ = coact (R := R) (C := D) :=
-      LinearMap.codRestrictOfInjective_comp _ _ _ _
-    have hi₂ := TensorProduct.map_injective_of_flat_flat _ _ hf hf
-    have hi₃ := Module.Flat.lTensor_preserves_injective_linearMap (M := M) _ hi₂
-    exact ⟨comoduleOfFactor f ρ hi₃ hρ, hρ, fun σ hσ ↦ comoduleFactor_unique f hf hσ hρ⟩
-
 /-- A coaction factoring through a coalgebra map corestricts to the original
 comodule structure. The tensor map in corestriction is `f.toLinearMap.lTensor M`. -/
 theorem corestrict_eq_of_factor (f : C →ₗc[R] D) (σ : Comodule R C M)
@@ -130,4 +123,131 @@ theorem corestrict_eq_of_factor (f : C →ₗc[R] D) (σ : Comodule R C M)
   rw [corestrict_coact, corestrictCoact_eq_lTensor]
   exact hσ
 
+/-- If `M ⊗ f ⊗ f` is injective for a coalgebra map `f`, then so is `M ⊗ f`. -/
+theorem lTensor_injective_of_map_injective {M : Type*} [AddCommMonoid M] [Module R M]
+    (f : C →ₗc[R] D) (hi : Function.Injective
+      (TensorProduct.map (LinearMap.id : M →ₗ[R] M)
+        (TensorProduct.map f.toLinearMap f.toLinearMap))) :
+    Function.Injective (f.toLinearMap.lTensor M) := by
+  -- The comultiplication of `C` has a linear retraction, given by the counit.
+  have hr : Function.LeftInverse
+      ((TensorProduct.lid R C).toLinearMap ∘ₗ (Coalgebra.counit (R := R)).rTensor C)
+      (Coalgebra.comul (R := R) (A := C)) := fun c ↦ by simp
+  have hc := (TensorProduct.leftInverse_map (f := (.id : M →ₗ[R] M)) (g := .id)
+    (fun _ ↦ rfl) hr).injective
+  have h : ⇑(TensorProduct.map (LinearMap.id : M →ₗ[R] M)
+        (TensorProduct.map f.toLinearMap f.toLinearMap)) ∘
+        TensorProduct.map (LinearMap.id : M →ₗ[R] M) (Coalgebra.comul (R := R) (A := C)) =
+      TensorProduct.map (LinearMap.id : M →ₗ[R] M) (Coalgebra.comul (R := R) (A := D)) ∘
+        f.toLinearMap.lTensor M := by
+    rw [← LinearMap.coe_comp, ← LinearMap.coe_comp, ← TensorProduct.map_comp, f.map_comp_comul,
+      LinearMap.lTensor_def, ← TensorProduct.map_comp]
+  exact .of_comp (h ▸ hi.comp hc)
+
+/-- Let `f : C → D` be a coalgebra map such that `M ⊗ f ⊗ f` is injective. A `D`-comodule `M` whose
+coaction takes values in `M ⊗ f(C)` is the corestriction of a `C`-comodule. -/
+theorem exists_corestrict_eq_of_map_injective (f : C →ₗc[R] D)
+    (hi : Function.Injective (TensorProduct.map (LinearMap.id : M →ₗ[R] M)
+      (TensorProduct.map f.toLinearMap f.toLinearMap)))
+    (h : ∀ m, coact (R := R) (C := D) m ∈ LinearMap.range (f.toLinearMap.lTensor M)) :
+    ∃ σ : Comodule R C M, (letI := σ; Corestrict f) = (inferInstance : Comodule R D M) :=
+  have hρ := LinearMap.codRestrictOfInjective_comp (coact (R := R) (C := D) (M := M))
+    (f.toLinearMap.lTensor M) (f.lTensor_injective_of_map_injective hi) h
+  ⟨comoduleOfFactor f _ hi hρ, corestrict_eq_of_factor f _ hρ⟩
+
+/-- Over flat modules, a coaction descends uniquely through a coalgebra inclusion
+exactly when it takes values in the tensor product with that coalgebra.
+In particular, no finiteness assumptions are needed over a field. -/
+theorem existsUnique_comoduleFactor_iff [Module.Flat R M] [Module.Flat R C]
+    [Module.Flat R D] (f : C →ₗc[R] D) (hf : Function.Injective f) :
+    (∃! σ : Comodule R C M,
+      f.toLinearMap.lTensor M ∘ₗ σ.coact = coact (R := R) (C := D)) ↔
+      ∀ m, coact (R := R) (C := D) m ∈ LinearMap.range (f.toLinearMap.lTensor M) := by
+  constructor
+  · rintro ⟨σ, hσ, _⟩ m
+    exact ⟨σ.coact m, LinearMap.congr_fun hσ m⟩
+  · intro h
+    have hi₂ := TensorProduct.map_injective_of_flat_flat _ _ hf hf
+    obtain ⟨σ, hσ⟩ := f.exists_corestrict_eq_of_map_injective
+      (Module.Flat.lTensor_preserves_injective_linearMap (M := M) _ hi₂) h
+    have hρ : f.toLinearMap.lTensor M ∘ₗ σ.coact = coact (R := R) (C := D) := by
+      rw [← corestrictCoact_eq_lTensor, ← corestrict_coact, hσ]
+    exact ⟨σ, hρ, fun τ hτ ↦ comoduleFactor_unique f hf hτ hρ⟩
+
+/-- Let `f : C → D` be a coalgebra map and `φ : N → M` a morphism of `D`-comodules with a linear
+retraction. If the coaction of `φ n` takes its value in `M ⊗ f(C)`, then the coaction of `n` takes
+its value in `N ⊗ f(C)`. -/
+theorem coact_mem_range_lTensor_of_leftInverse {N : Type*} [AddCommMonoid N] [Module R N]
+    [Comodule R D N] (f : C →ₗc[R] D) (φ : Comodule.Hom R D N M) {r : M →ₗ[R] N}
+    (hr : Function.LeftInverse r φ) {n : N}
+    (h : coact (R := R) (C := D) (φ n) ∈ LinearMap.range (f.toLinearMap.lTensor M)) :
+    coact (R := R) (C := D) n ∈ LinearMap.range (f.toLinearMap.lTensor N) := by
+  obtain ⟨y, hy⟩ := h
+  have hrφ : r ∘ₗ φ.toLinearMap = LinearMap.id := LinearMap.ext hr
+  refine ⟨r.rTensor C y, ?_⟩
+  rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
+    LinearMap.comp_apply, hy, ← φ.map_coact_apply, ← LinearMap.rTensor_def,
+    ← LinearMap.rTensor_comp_apply, hrφ, LinearMap.rTensor_id_apply]
+
+/-- The comultiplication of an element in the image of a coalgebra map `f : C → D` lies in
+`D ⊗ f(C)`. -/
+theorem comul_apply_mem_range_lTensor (f : C →ₗc[R] D) (c : C) :
+    Coalgebra.comul (R := R) (f c) ∈ LinearMap.range (f.toLinearMap.lTensor D) :=
+  ⟨f.toLinearMap.rTensor C (Coalgebra.comul c), by
+    rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor]
+    exact LinearMap.congr_fun f.map_comp_comul c⟩
+
+/-- Let `f : C → D` be a coalgebra map and `ψ : M → D` a morphism from a `D`-comodule to the
+regular comodule. If the coaction of `m` takes its value in `M ⊗ f(C)`, then `ψ m` lies in
+`f(C)`. -/
+theorem apply_mem_range_of_coact_mem_range_lTensor (f : C →ₗc[R] D) (ψ : Comodule.Hom R D M D)
+    {m : M} (h : coact (R := R) (C := D) m ∈ LinearMap.range (f.toLinearMap.lTensor M)) :
+    ψ m ∈ LinearMap.range f.toLinearMap := by
+  obtain ⟨y, hy⟩ := h
+  -- The matrix coefficient of `m` against the functional `counit ∘ ψ` is `ψ m`; contract the
+  -- first leg of `y` with this functional.
+  refine ⟨TensorProduct.lid R C ((Coalgebra.counit (R := R) ∘ₗ ψ.toLinearMap).rTensor C y), ?_⟩
+  rw [← matrixCoefficient_counit_comp ψ m, matrixCoefficient_def, ← hy, ← LinearMap.rTensor_def,
+    ← LinearMap.lid_lTensor_apply, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
+    LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
+
 end CoalgHom
+
+section Field
+
+variable {k C D M N : Type*} [Field k]
+  [AddCommGroup C] [Module k C] [Coalgebra k C]
+  [AddCommGroup D] [Module k D] [Coalgebra k D]
+  [AddCommGroup M] [Module k M] [Comodule k D M]
+  [AddCommGroup N] [Module k N] [Comodule k D N]
+
+/-- **Descent passes to subcomodules.** Over a field, let `f : C → D` be an injective coalgebra
+map and `φ : N → M` an injective morphism of `D`-comodules. If the coaction of `M` descends to
+`C`, then so does the coaction of `N`. -/
+theorem CoalgHom.existsUnique_comoduleFactor_of_injective (f : C →ₗc[k] D)
+    (hf : Function.Injective f) (φ : Comodule.Hom k D N M) (hφ : Function.Injective φ)
+    (h : ∃! σ : Comodule k C M,
+      f.toLinearMap.lTensor M ∘ₗ σ.coact = coact (R := k) (C := D)) :
+    ∃! σ : Comodule k C N, f.toLinearMap.lTensor N ∘ₗ σ.coact = coact (R := k) (C := D) := by
+  rw [existsUnique_comoduleFactor_iff f hf] at h ⊢
+  obtain ⟨r, hr⟩ := φ.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hφ)
+  exact fun n ↦ f.coact_mem_range_lTensor_of_leftInverse φ (LinearMap.congr_fun hr) (h (φ n))
+
+/-- **Descent of a comodule embedded in the regular comodule.** Over a field, let `f : C → D` be
+an injective coalgebra map and `ψ : M → D` an injective morphism from a `D`-comodule to the
+regular comodule. The coaction of `M` descends to `C`, necessarily uniquely, exactly when the
+image of `ψ` lies in `f(C)`. -/
+theorem CoalgHom.existsUnique_comoduleFactor_iff_forall_apply_mem_range (f : C →ₗc[k] D)
+    (hf : Function.Injective f) (ψ : Comodule.Hom k D M D) (hψ : Function.Injective ψ) :
+    (∃! σ : Comodule k C M,
+      f.toLinearMap.lTensor M ∘ₗ σ.coact = coact (R := k) (C := D)) ↔
+      ∀ m, ψ m ∈ LinearMap.range f.toLinearMap := by
+  rw [existsUnique_comoduleFactor_iff f hf]
+  refine ⟨fun h m ↦ f.apply_mem_range_of_coact_mem_range_lTensor ψ (h m), fun h m ↦ ?_⟩
+  obtain ⟨r, hr⟩ := ψ.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hψ)
+  obtain ⟨c, hc⟩ := h m
+  refine f.coact_mem_range_lTensor_of_leftInverse ψ (LinearMap.congr_fun hr) ?_
+  rw [instSelf_coact, ← hc]
+  exact f.comul_apply_mem_range_lTensor c
+
+end Field

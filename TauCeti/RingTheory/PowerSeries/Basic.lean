@@ -29,6 +29,8 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.coeffZ f k`: the coefficient of `f` at an integer index, zero at negative indices.
 * `PowerSeries.lowerConvolution`: the strictly lower part of a Cauchy product coefficient.
 * `PowerSeries.constantCoeffAlgHom A`: the constant coefficient `S⟦X⟧ →ₐ[A] S`.
+* `PowerSeries.mapEquiv σ`: the isomorphism `R⟦X⟧ ≃+* S⟦X⟧` induced by `σ : R ≃+* S`.
+* `PowerSeries.constantCoeffAlgebra`: `R` as an `R⟦X⟧`-algebra through the constant coefficient.
 
 ## Main results
 
@@ -42,13 +44,21 @@ coefficients `map f` acts on the constant coefficient.
   most one solution `D`.
 * `PowerSeries.constantCoeffAlgHom_comp_toAlgHom`: evaluation at `X = 0` is a retraction of the
   inclusion of constants.
+* `PowerSeries.map_map_intCastRingHom`: mapping an integral power series to `R` and then along
+  `R →+* S` is mapping it to `S`.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
+* `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse coefficient changes.
+* `PowerSeries.mapAlgHom_id`, `PowerSeries.mapAlgHom_comp`: the change of coefficients along
+  algebra homomorphisms respects identities and composition.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
 * `PowerSeries.instCharZero`: power series over a semiring of characteristic zero have
   characteristic zero.
+* `PowerSeries.invertibleOfNat`, `PowerSeries.invOf_ofNat`: a numeral that is invertible in the
+  coefficients is invertible in the power series, with the constant series of its inverse as
+  inverse.
 * `PowerSeries.coeff_mul_of_ne_zero`: for `k ≠ 0`, the `Xᵏ`-coefficient of `f * g` is
   `f₀ * gₖ + fₖ * g₀ + Σ_{0 < i < k} fᵢ * g_{k - i}`.
 * `PowerSeries.coeff_succ_mul_eq_add_sum`: the `Xⁿ⁺¹`-coefficient of `f * g` is
@@ -58,10 +68,15 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.coeff_mul_of_constantCoeff_eq_zero_right`: if `g` has zero constant term, the
   degree-`n` coefficient of `f * g` uses only coefficients of `f` below degree `n`.
 * `PowerSeries.coeff_mul_mk_of_apply_zero`: the coefficients of `f * mk g` when `g 0 = 0`.
+* `PowerSeries.coeff_pow_nonneg`: over a preordered semiring with `0 ≤ 1`, monotone addition
+  and monotone left multiplication by nonnegative elements, nonnegativity through degree `k`
+  is preserved by natural powers.
 * `PowerSeries.mk_add`, `PowerSeries.C_mul_mk`: `PowerSeries.mk` is additive and commutes with
   multiplication by constants.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
   polynomial of degree less than `d₀`.
+* `PowerSeries.apply_coeff_X_pow_mul_mul_pow` gives the weighted coefficient of `X ^ k * f`
+  in degree `n + k` as `v (f.coeff n) * c ^ n * c ^ k` for any monoid-valued function `v`.
 * `PowerSeries.coeff_neg_X_pow_mul`: the `Xᵏ`-coefficient of `(-X) ^ n * f` is
   `(-1) ^ n * coeff (k - n) f` for `n ≤ k` and `0` otherwise.
 * `PowerSeries.not_finite`: over a nontrivial commutative ring `R`, `R⟦X⟧` is not a finite
@@ -77,6 +92,8 @@ coefficients `map f` acts on the constant coefficient.
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
   commutes with finite sums, and a polynomial acts on power series by multiplication.
+* `Polynomial.coe_comp`: the image of `f.comp g` in `A⟦X⟧` is `f`, with coefficients mapped by
+  `PowerSeries.C`, evaluated at the image of `g`.
 * `Polynomial.isRegular_coe_of_ne_zero`: over a ring without zero divisors, a nonzero polynomial
   is a nonzerodivisor in the power series ring.
 -/
@@ -205,6 +222,11 @@ theorem constantCoeffAlgHom_comp_toAlgHom {S : Type*} [CommSemiring S] [Algebra 
 
 end ConstantCoeff
 
+/-- `R` as an `R⟦X⟧`-algebra through the constant coefficient, so that `X` acts on `R` as zero. It
+is meant as a local instance, to view `R` as the fibre of `R⟦X⟧` at `X = 0`. -/
+noncomputable abbrev constantCoeffAlgebra {R : Type*} [CommSemiring R] : Algebra R⟦X⟧ R :=
+  constantCoeff.toAlgebra
+
 section Map
 
 variable {R S : Type*} [Semiring R] [Semiring S]
@@ -215,6 +237,13 @@ theorem map_eq_mvPowerSeries_map (f : R →+* S) :
   refine RingHom.ext fun φ ↦ PowerSeries.ext fun n ↦ ?_
   exact (PowerSeries.coeff_map f n φ).trans
     (MvPowerSeries.coeff_map f (Finsupp.single () n) φ).symm
+
+/-- An integral power series mapped to `R` and then along `f : R →+* S` is the same series mapped
+directly to `S`. -/
+@[simp]
+theorem map_map_intCastRingHom {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (φ : ℤ⟦X⟧) :
+    map f (map (Int.castRingHom R) φ) = map (Int.castRingHom S) φ := by
+  rw [← RingHom.comp_apply, ← map_comp, RingHom.ext_int (f.comp (Int.castRingHom R))]
 
 /-- A change of coefficients `map f` acts on the constant coefficient by `f`. -/
 @[simp]
@@ -227,6 +256,53 @@ theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
 theorem map_smul_eq_smul_map (f : R →+* S) (r : R) (φ : R⟦X⟧) :
     map f (r • φ) = f r • map f φ := by
   simp only [smul_eq_C_mul, map_mul, map_C]
+
+/-- Changing coefficients by an equivalence and then by its inverse restores the series. -/
+@[simp]
+theorem map_symm_map (σ : R ≃+* S) (f : R⟦X⟧) :
+    map (σ.symm : S →+* R) (map (σ : R →+* S) f) = f := by
+  ext
+  simp
+
+/-- Inverse changes of coefficients also cancel in the opposite order. -/
+@[simp]
+theorem map_map_symm (σ : R ≃+* S) (f : S⟦X⟧) :
+    map (σ : R →+* S) (map (σ.symm : S →+* R) f) = f := by
+  simpa only [RingEquiv.symm_symm] using map_symm_map σ.symm f
+
+/-- An isomorphism of coefficient semirings induces an isomorphism of power series semirings. -/
+noncomputable def mapEquiv (σ : R ≃+* S) : R⟦X⟧ ≃+* S⟦X⟧ :=
+  RingEquiv.ofRingHom (map (σ : R →+* S)) (map (σ.symm : S →+* R))
+    (RingHom.ext (map_map_symm σ)) (RingHom.ext (map_symm_map σ))
+
+@[simp]
+theorem mapEquiv_apply (σ : R ≃+* S) (f : R⟦X⟧) : mapEquiv σ f = map (σ : R →+* S) f :=
+  RingEquiv.ofRingHom_apply ..
+
+@[simp]
+theorem mapEquiv_symm_apply (σ : R ≃+* S) (f : S⟦X⟧) :
+    (mapEquiv σ).symm f = map (σ.symm : S →+* R) f :=
+  RingEquiv.ofRingHom_symm_apply ..
+
+section AlgHom
+
+variable {A R S T : Type*} [CommSemiring A] [Semiring R] [Semiring S] [Semiring T] [Algebra A R]
+  [Algebra A S] [Algebra A T]
+
+/-- The change of coefficients along the identity is the identity. -/
+@[simp]
+theorem mapAlgHom_id : mapAlgHom (AlgHom.id A R) = AlgHom.id A R⟦X⟧ :=
+  AlgHom.ext fun p => by
+    rw [mapAlgHom_apply, AlgHom.id_toRingHom, map_id, id_eq, AlgHom.id_apply]
+
+/-- The change of coefficients along a composite is the composite of the changes of coefficients. -/
+theorem mapAlgHom_comp (g : S →ₐ[A] T) (f : R →ₐ[A] S) :
+    mapAlgHom (g.comp f) = (mapAlgHom g).comp (mapAlgHom f) :=
+  AlgHom.ext fun p => by
+    simp only [mapAlgHom_apply, AlgHom.comp_apply, AlgHom.comp_toRingHom, map_comp,
+      RingHom.comp_apply]
+
+end AlgHom
 
 end Map
 
@@ -263,6 +339,17 @@ variable {R : Type*} [Semiring R]
 constant embedding `C` is injective. -/
 instance [CharZero R] : CharZero R⟦X⟧ :=
   charZero_of_injective_ringHom C_injective
+
+/-- A numeral that is invertible in the coefficients is invertible in the power series, with inverse
+the constant series of its inverse. -/
+noncomputable instance invertibleOfNat (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
+    Invertible (ofNat(n) : R⟦X⟧) :=
+  (Invertible.map (C : R →+* R⟦X⟧) ofNat(n)).copy _ (map_ofNat C n).symm
+
+/-- The inverse of a numeral in the power series is the constant series of its inverse. -/
+@[simp]
+theorem invOf_ofNat (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
+    ⅟(ofNat(n) : R⟦X⟧) = C ⅟(ofNat(n) : R) := (rfl)
 
 /-- For `k ≠ 0`, the `Xᵏ`-coefficient of `f * g` splits into the two end terms `f₀ * gₖ` and
 `fₖ * g₀` and the terms `fᵢ * g_{k - i}` with `0 < i < k`. -/
@@ -339,6 +426,18 @@ theorem coeff_mul_mk_of_apply_zero {g : ℕ → R} (hg : g 0 = 0) (f : R⟦X⟧)
   simp only [Nat.succ_eq_add_one, Finset.Ico_add_one_right_eq_Icc, Prod.swap_prod_mk, coeff_mk,
     hg, mul_zero, zero_add]
 
+/-- If the coefficients of `f` through degree `k` are nonnegative, so is the coefficient of
+degree `k` in every natural power of `f`. -/
+theorem coeff_pow_nonneg [Preorder R] [AddLeftMono R] [ZeroLEOneClass R] [PosMulMono R]
+    {f : R⟦X⟧} (n k : ℕ) (h : ∀ i ≤ k, 0 ≤ coeff i f) : 0 ≤ coeff k (f ^ n) := by
+  induction n generalizing k with
+  | zero => simp [coeff_one, apply_ite, zero_le_one]
+  | succ n ih =>
+    rw [pow_succ, coeff_mul]
+    exact Finset.sum_nonneg fun ij hij ↦ mul_nonneg
+      (ih _ fun i hi ↦ h i (hi.trans (Finset.HasAntidiagonal.antidiagonal.fst_le hij)))
+      (h _ (Finset.HasAntidiagonal.antidiagonal.snd_le hij))
+
 /-- A power series whose coefficients vanish from `d₀` on is a polynomial of degree less than `d₀`
 (the zero polynomial if `d₀ = 0`). -/
 theorem exists_degree_lt_coe_eq (f : R⟦X⟧) {d₀ : ℕ} (h : ∀ d ≥ d₀, coeff d f = 0) :
@@ -360,6 +459,13 @@ theorem mk_add (f g : ℕ → R) : (mk fun n ↦ f n + g n) = mk f + mk g := by
 theorem C_mul_mk (c : R) (f : ℕ → R) : C c * mk f = mk fun n ↦ c * f n := by
   ext n
   simp
+
+/-- For any monoid-valued function `v`, multiplication by `X ^ k` moves the coefficient
+of degree `n` to degree `n + k` and multiplies its weighted value on the right by `c ^ k`. -/
+theorem apply_coeff_X_pow_mul_mul_pow {S : Type*} [Semiring S]
+    {M : Type*} [Monoid M] (f : S⟦X⟧) (v : S → M) (c : M) (k n : ℕ) :
+    v ((X ^ k * f).coeff (n + k)) * c ^ (n + k) = v (f.coeff n) * c ^ n * c ^ k := by
+  rw [coeff_X_pow_mul, pow_add, mul_assoc]
 
 end Coeff
 
@@ -450,6 +556,14 @@ theorem smul_eq_coe_mul {R : Type*} [CommSemiring R] (p : R[X]) (φ : R⟦X⟧) 
     p • φ = (p : R⟦X⟧) * φ := by
   rw [Algebra.smul_def, PowerSeries.algebraMap_apply', Algebra.algebraMap_self, PowerSeries.map_id,
     id_eq]
+
+/-- The image in `A⟦X⟧` of a composite polynomial `f.comp g` is `f`, with coefficients mapped
+into `A⟦X⟧` by `PowerSeries.C`, evaluated at the image of `g`. -/
+theorem coe_comp {A : Type*} [CommSemiring A] (f g : A[X]) :
+    ((f.comp g : A[X]) : A⟦X⟧) = (f.map PowerSeries.C).eval (g : A⟦X⟧) := by
+  rw [eval_map, ← coeToPowerSeries.ringHom_apply, comp, hom_eval₂]
+  congr 1
+  ext; simp
 
 /-- Over a ring without zero divisors, a nonzero polynomial is a nonzerodivisor in the power series
 ring. -/

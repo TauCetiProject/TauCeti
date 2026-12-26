@@ -261,8 +261,8 @@ theorem submoduleZeta_integralAdeles [Infinite R] (s : ℕ) :
   have he : Function.Bijective e := by
     refine ⟨fun ⟨N₁, h₁⟩ ⟨N₂, h₂⟩ h ↦ Subtype.ext ?_, fun ⟨I, hI⟩ ↦ ?_⟩
     · have h_eq := congrArg (fun I ↦ Ideal.comap (algebraMap R (integralAdeles R K)) I.val) h
-      simpa only [e, comap_completedIdeal K (h_ne_bot h₁), comap_completedIdeal K (h_ne_bot h₂)]
-        using h_eq
+      simpa only [e, comap_completedIdeal K (.inl (h_ne_bot h₁)),
+        comap_completedIdeal K (.inl (h_ne_bot h₂))] using h_eq
     · obtain ⟨N, hN, rfl⟩ := exists_eq_completedIdeal_of_cardQuot_ne_zero hI
       exact ⟨⟨N, (cardQuot_completedIdeal K hN).symm.trans_ne hI⟩, rfl⟩
   rw [Module.submoduleZeta_def, Module.submoduleZeta_def, ← (Equiv.ofBijective e he).tsum_eq]

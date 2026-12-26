@@ -116,6 +116,12 @@ theorem mem_dual_iff_right (L : IntegralHermitianLattice R H) {x : V} :
 theorem carrier_le_dual (L : IntegralHermitianLattice R H) : L.carrier ≤ L.dual :=
   fun x hx ↦ L.mem_dual_iff.2 (L.integral x hx)
 
+/-- Taking duals reverses inclusions: if `L ⊆ L'` then `L'^∨ ⊆ L^∨`. -/
+theorem dual_le_dual {L L' : IntegralHermitianLattice R H} (h : L.carrier ≤ L'.carrier) :
+    L'.dual ≤ L.dual := by
+  rw [dual_def, dual_def]
+  exact H.dualSubmodule_anti L.starRingEnd_algebraMap_mem_one h
+
 /-- Transport along an isometry commutes with taking duals. -/
 @[simp]
 theorem dual_map (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W)

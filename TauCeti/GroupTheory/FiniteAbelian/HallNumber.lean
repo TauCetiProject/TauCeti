@@ -7,11 +7,13 @@ module
 
 public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.GroupTheory.FiniteAbelian.Duality
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
-# Hall numbers of abelian groups and their symmetry
+# Hall numbers of abelian groups: symmetry and associativity
 
 For an additive commutative group `G` and additive groups `A` and `B`, the Hall number
 `TauCeti.hallNumber G A B` counts the subgroups `H` of `G` with `G ⧸ H ≃+ A` and `H ≃+ B` (as a
@@ -22,14 +24,29 @@ cotype `μ` in the group of type `λ`. These numbers are the structure constants
 
 ## Main results
 
+* `TauCeti.card_eq_mul_of_hallNumber_ne_zero` gives `Nat.card G = Nat.card A * Nat.card B`
+  whenever `hallNumber G A B ≠ 0`.
 * `TauCeti.hallNumber_congr`: Hall numbers only depend on the isomorphism types of `G`, `A`
   and `B`.
 * `TauCeti.hallNumber_comm`: **symmetry of Hall numbers.** For a finite `G`, exchanging the
   roles of the subgroup and the quotient does not change the count:
   `hallNumber G A B = hallNumber G B A`.
 * `TauCeti.hallCoeff_comm`: `G^λ_{μν}(p) = G^λ_{νμ}(p)`.
+* `TauCeti.hallNumber_quotient_eq_natCard`, `TauCeti.hallNumber_addSubgroup_eq_natCard`: the
+  correspondence theorems for Hall numbers. The Hall number of `G ⧸ K` counts the subgroups `L`
+  of `G` containing `K`, with the conditions read off `G ⧸ L` and `L ⧸ K`, and that of a
+  subgroup `L` counts the subgroups `K` of `G` contained in `L`, with the conditions read off
+  `L ⧸ K` and `K`.
+* `TauCeti.finsum_hallNumber_quotient_eq_finsum_hallNumber`: when `G` has finitely many subgroups,
+  both `∑_{K ≃ C} hallNumber (G ⧸ K) A B` and `∑_{G ⧸ L ≃ A} hallNumber L B C` count the chains
+  `K ≤ L ≤ G` with `K ≃+ C`, `L ⧸ K ≃+ B` and `G ⧸ L ≃+ A`.
+* `TauCeti.sum_ite_hallCoeff_eq_hallNumber` expands a Hall number as a sum over the possible
+  partition classes of the ambient group.
+* `TauCeti.hallCoeff_assoc`: **associativity of Hall numbers.** For a prime `p`,
+  `∑_β G^β_{μν}(p) G^λ_{βρ}(p) = ∑_γ G^λ_{μγ}(p) G^γ_{νρ}(p)`, the sums running over the
+  partitions `β` of `|μ| + |ν|` and `γ` of `|ν| + |ρ|`.
 
-Finiteness of `G` is needed: in `ℤ` the subgroup `2ℤ` is the only subgroup `H` with
+Finiteness of `G` is needed for symmetry: in `ℤ` the subgroup `2ℤ` is the only subgroup `H` with
 `ℤ ⧸ H ≃+ ZMod 2` and `H ≃+ ℤ`, while no subgroup of `ℤ` is isomorphic to `ZMod 2`.
 
 ## Proof
@@ -43,12 +60,22 @@ subgroups counted by `hallNumber G A B` onto those counted by `hallNumber G^ B A
 `G^ ≃ G` finishes the proof. Mathlib's character duality is multiplicative, so the count is
 transported through `Multiplicative G`.
 
+For associativity, both sides of the general identity count the chains `K ≤ L ≤ G` of the
+prescribed types: by the correspondence theorem (`QuotientAddGroup.comapMk'OrderIso`) the
+subgroups of `G ⧸ K` are the images of the subgroups `L ≥ K`, with `(G ⧸ K) ⧸ (L ⧸ K) ≃ G ⧸ L`,
+and the subgroups of `L` are the subgroups of `G` below `L`. For the standard representatives,
+a group `Q` with a nonzero Hall number with respect to `A_μ` and `A_ν` has order
+`p ^ (|μ| + |ν|)`, so it is isomorphic to `A_β` for exactly one partition `β` of `|μ| + |ν|`, and
+then its Hall number is `G^β_{μν}(p)`. So sorting the chains by the type of `A_λ ⧸ K`, resp. of
+`L`, turns the general identity into the one for Hall coefficients.
+
 ## References
 
 * I. G. Macdonald, *Symmetric functions and Hall polynomials*, second edition, Oxford
   University Press, 1995, Chapter II.
 * O. Schiffmann, *Lectures on Hall algebras*, arXiv:math/0611617, Theorem 2.6 i) and its proof,
-  for nilpotent modules over `𝔽_q[t]` with the transpose in place of characters.
+  for nilpotent modules over `𝔽_q[t]` with the transpose in place of characters, and
+  Proposition 1.1 (Ringel) and its proof, associativity for any finitary abelian category.
 -/
 
 public section
@@ -65,6 +92,15 @@ theorem hallNumber_def (G A B : Type*) [AddCommGroup G] [AddGroup A] [AddGroup B
     hallNumber G A B =
       Nat.card {H : AddSubgroup G // Nonempty ((G ⧸ H) ≃+ A) ∧ Nonempty (H ≃+ B)} :=
   (rfl)
+
+/-- A nonzero Hall number forces the ambient order to be the product of the orders of
+the two factors. -/
+theorem card_eq_mul_of_hallNumber_ne_zero {G A B : Type*} [AddCommGroup G] [AddGroup A]
+    [AddGroup B] (h : hallNumber G A B ≠ 0) : Nat.card G = Nat.card A * Nat.card B := by
+  rw [hallNumber_def] at h
+  obtain ⟨H, ⟨e⟩, ⟨f⟩⟩ := (Nat.card_ne_zero.mp h).1
+  rw [H.card_eq_card_quotient_mul_card_addSubgroup, Nat.card_congr e.toEquiv,
+    Nat.card_congr f.toEquiv]
 
 /-- Hall numbers only depend on the isomorphism types of the three groups. -/
 theorem hallNumber_congr {G G' A A' B B' : Type*} [AddCommGroup G] [AddCommGroup G']
@@ -115,6 +151,59 @@ theorem hallNumber_comm (G A B : Type*) [AddCommGroup G] [AddGroup A] [AddGroup 
     _ = hallNumber G B A :=
         hallNumber_congr (MulEquiv.toAdditiveLeft e) (AddEquiv.refl B) (AddEquiv.refl A)
 
+/-- **Correspondence theorem for Hall numbers of a quotient.** The subgroups `L'` of `G ⧸ K`
+counted by `hallNumber (G ⧸ K) A B` correspond to the subgroups `L` of `G` containing `K` with
+`G ⧸ L ≃+ A` and `L ⧸ K ≃+ B`. -/
+theorem hallNumber_quotient_eq_natCard {G : Type*} [AddCommGroup G] (A B : Type*) [AddGroup A]
+    [AddGroup B] (K : AddSubgroup G) :
+    hallNumber (G ⧸ K) A B = Nat.card {L : AddSubgroup G //
+      K ≤ L ∧ Nonempty ((G ⧸ L) ≃+ A) ∧ Nonempty ((L ⧸ K.addSubgroupOf L) ≃+ B)} := by
+  rw [hallNumber_def]
+  -- `L ↦ L.map (mk' K)` identifies the subgroups `L ≥ K` with the subgroups of `G ⧸ K`.
+  refine Nat.card_congr <| (((QuotientAddGroup.comapMk'OrderIso K).symm.toEquiv.subtypeEquiv
+    fun L ↦ ?_).symm.trans (Equiv.subtypeSubtypeEquivSubtypeInter (K ≤ ·) _))
+  have eQ : (G ⧸ K) ⧸ L.val.map (QuotientAddGroup.mk' K) ≃+ G ⧸ L.val :=
+    QuotientAddGroup.quotientQuotientEquivQuotient K L.val L.property
+  -- The image of `L` in `G ⧸ K` is `L ⧸ K`, by the first isomorphism theorem for `L → G ⧸ K`.
+  have eL : L.val.map (QuotientAddGroup.mk' K) ≃+ L.val ⧸ K.addSubgroupOf L.val :=
+    AddEquiv.toMultiplicative.symm (Subgroup.quotientSubgroupOfMulEquivMap
+      (AddSubgroup.toSubgroup K) (AddSubgroup.toSubgroup L.val)).symm
+  exact and_congr (Nonempty.congr eQ.trans eQ.symm.trans) (Nonempty.congr eL.trans eL.symm.trans)
+
+/-- **Correspondence theorem for Hall numbers of a subgroup.** The subgroups of `L` counted by
+`hallNumber L B C` correspond to the subgroups `K` of `G` contained in `L` with `L ⧸ K ≃+ B` and
+`K ≃+ C`. -/
+theorem hallNumber_addSubgroup_eq_natCard {G : Type*} [AddCommGroup G] (B C : Type*) [AddGroup B]
+    [AddGroup C] (L : AddSubgroup G) :
+    hallNumber L B C = Nat.card {K : AddSubgroup G //
+      K ≤ L ∧ Nonempty ((L ⧸ K.addSubgroupOf L) ≃+ B) ∧ Nonempty (K ≃+ C)} := by
+  rw [hallNumber_def]
+  refine Nat.card_congr <| (((AddSubgroup.MapSubtype.orderIso L).symm.toEquiv.subtypeEquiv
+    fun K ↦ ?_).symm.trans (Equiv.subtypeSubtypeEquivSubtypeInter (· ≤ L) _))
+  have eK : K.val.addSubgroupOf L ≃+ K.val := AddSubgroup.addSubgroupOfEquivOfLe K.property
+  rw [OrderIso.coe_toEquiv, AddSubgroup.MapSubtype.orderIso_symm_apply]
+  exact and_congr Iff.rfl (Nonempty.congr eK.trans eK.symm.trans)
+
+/-- **Associativity of Hall numbers**, for a commutative group `G` with finitely many
+subgroups. Both sides count the chains `K ≤ L ≤ G` with `K ≃+ C`, `L ⧸ K ≃+ B` and `G ⧸ L ≃+ A`,
+the left side sorted by `K` and the right side by `L`. -/
+theorem finsum_hallNumber_quotient_eq_finsum_hallNumber {G : Type*} [AddCommGroup G]
+    [Finite (AddSubgroup G)]
+    (A B C : Type*) [AddGroup A] [AddGroup B] [AddGroup C] :
+    ∑ᶠ (K : AddSubgroup G) (_ : Nonempty (K ≃+ C)), hallNumber (G ⧸ K) A B =
+      ∑ᶠ (L : AddSubgroup G) (_ : Nonempty ((G ⧸ L) ≃+ A)), hallNumber L B C := by
+  classical
+  have := Fintype.ofFinite (AddSubgroup G)
+  simp only [finsum_eq_sum_of_fintype, finsum_eq_if, ← Finset.sum_filter,
+    hallNumber_quotient_eq_natCard, hallNumber_addSubgroup_eq_natCard, Nat.card_eq_fintype_card,
+    Fintype.card_subtype]
+  -- Both sides count the pairs `K ≤ L` with `L ⧸ K ≃+ B`, with `K ≃+ C` and `G ⧸ L ≃+ A`.
+  convert Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+    (fun K L : AddSubgroup G ↦ K ≤ L ∧ Nonempty ((L ⧸ K.addSubgroupOf L) ≃+ B)) using 3 <;>
+    ext <;>
+    simp only [Finset.bipartiteAbove, Finset.bipartiteBelow, Finset.mem_filter,
+      Finset.mem_univ, true_and] <;> tauto
+
 /-- Macdonald's Hall number `G^λ_{μν}(p)`: the number of subgroups `H` of the standard
 representative of the class `λ` with `H` isomorphic to the representative of `ν` and quotient
 isomorphic to the representative of `μ`. The second class is the cotype (quotient), the third
@@ -131,5 +220,86 @@ theorem hallCoeff_def (p : ℕ) (lam mu nu : FinAbPGroupClass) :
 theorem hallCoeff_comm (p : ℕ) [NeZero p] (lam mu nu : FinAbPGroupClass) :
     hallCoeff p lam mu nu = hallCoeff p lam nu mu :=
   hallNumber_comm _ _ _
+
+open Classical in
+/-- Sorting by type: the Hall number of a commutative group `Q` with respect to the
+representatives of `μ` and `ν` is the Hall coefficient `G^β_{μν}(p)` of the type `β` of `Q`, where
+only the partitions `β` of `|μ| + |ν|` need to be searched (both sides vanish when `Q` is not
+isomorphic to such a representative). -/
+theorem sum_ite_hallCoeff_eq_hallNumber {p : ℕ} (hp : p.Prime) (Q : Type*) [AddCommGroup Q]
+    (mu nu : FinAbPGroupClass) :
+    ∑ β : Nat.Partition (mu.1 + nu.1),
+        (if Nonempty (Q ≃+ FinAbPGroupClass.toGroup p ⟨_, β⟩) then hallCoeff p ⟨_, β⟩ mu nu
+          else 0) =
+      hallNumber Q (mu.toGroup p) (nu.toGroup p) := by
+  set h := hallNumber Q (mu.toGroup p) (nu.toGroup p)
+  have hterm (β : Nat.Partition (mu.1 + nu.1)) :
+      (if Nonempty (Q ≃+ FinAbPGroupClass.toGroup p ⟨_, β⟩) then hallCoeff p ⟨_, β⟩ mu nu
+        else 0) = if Nonempty (Q ≃+ FinAbPGroupClass.toGroup p ⟨_, β⟩) then h else 0 := by
+    split_ifs with hβ
+    · obtain ⟨e⟩ := hβ
+      exact hallNumber_congr e.symm (AddEquiv.refl _) (AddEquiv.refl _)
+    · rfl
+  simp_rw [hterm]
+  rcases eq_or_ne h 0 with h0 | h0
+  · simp [h0]
+  -- A nonzero Hall number forces `|Q| = p ^ (|μ| + |ν|)`, so `Q` is a finite `p`-group whose
+  -- type is a partition of `|μ| + |ν|`, and that partition is the only one isomorphic to `Q`.
+  have hcard : Nat.card Q = p ^ (mu.1 + nu.1) := by
+    rw [card_eq_mul_of_hallNumber_ne_zero h0, FinAbPGroupClass.card_toGroup,
+      FinAbPGroupClass.card_toGroup, pow_add]
+  have : Finite Q := Nat.finite_of_card_ne_zero (hcard ▸ pow_ne_zero _ hp.ne_zero)
+  obtain ⟨⟨n, β₀⟩, ⟨e⟩, huniq⟩ :=
+    FinAbPGroupClass.existsUnique_nonempty_addEquiv_toGroup hp Q (IsAddPGroup.of_card hcard)
+  have hn : n = mu.1 + nu.1 := Nat.pow_right_injective hp.two_le <|
+    (FinAbPGroupClass.card_toGroup p ⟨n, β₀⟩).symm.trans
+      ((Nat.card_congr e.toEquiv).symm.trans hcard)
+  subst hn
+  have hiff (β : Nat.Partition (mu.1 + nu.1)) :
+      Nonempty (Q ≃+ FinAbPGroupClass.toGroup p ⟨_, β⟩) ↔ β₀ = β :=
+    ⟨fun hf ↦ sigma_mk_injective (huniq _ hf).symm, fun hβ ↦ hβ ▸ ⟨e⟩⟩
+  simp_rw [hiff]
+  simp
+
+/-- **Associativity of Hall numbers.** For a prime `p` and classes `λ`, `μ`, `ν`, `ρ`,
+`∑_β G^β_{μν}(p) G^λ_{βρ}(p) = ∑_γ G^λ_{μγ}(p) G^γ_{νρ}(p)`, where `β` runs over the partitions of
+`|μ| + |ν|` and `γ` over those of `|ν| + |ρ|`. Both sides count the chains `K ≤ L ≤ A_λ` with
+`K ≃+ A_ρ`, `L ⧸ K ≃+ A_ν` and `A_λ ⧸ L ≃+ A_μ`. -/
+theorem hallCoeff_assoc {p : ℕ} (hp : p.Prime) (lam mu nu rho : FinAbPGroupClass) :
+    ∑ β : Nat.Partition (mu.1 + nu.1), hallCoeff p ⟨_, β⟩ mu nu * hallCoeff p lam ⟨_, β⟩ rho =
+      ∑ γ : Nat.Partition (nu.1 + rho.1),
+        hallCoeff p lam mu ⟨_, γ⟩ * hallCoeff p ⟨_, γ⟩ nu rho := by
+  classical
+  have : NeZero p := ⟨hp.ne_zero⟩
+  set G := lam.toGroup p
+  have := Fintype.ofFinite (AddSubgroup G)
+  have hcount (A B : FinAbPGroupClass) : hallCoeff p lam A B = ∑ H : AddSubgroup G,
+      if Nonempty ((G ⧸ H) ≃+ A.toGroup p) ∧ Nonempty (H ≃+ B.toGroup p) then 1 else 0 := by
+    rw [hallCoeff_def, hallNumber_def, Nat.card_eq_fintype_card, Fintype.card_subtype,
+      Finset.card_filter]
+  have key := finsum_hallNumber_quotient_eq_finsum_hallNumber (G := G) (mu.toGroup p)
+    (nu.toGroup p) (rho.toGroup p)
+  simp only [finsum_eq_sum_of_fintype, finsum_eq_if] at key
+  calc _ = ∑ K : AddSubgroup G, if Nonempty (K ≃+ rho.toGroup p) then
+          hallNumber (G ⧸ K) (mu.toGroup p) (nu.toGroup p) else 0 := by
+        -- Sort the subgroups `K` counted by `G^λ_{βρ}(p)` by the type `β` of `A_λ ⧸ K`.
+        simp_rw [hcount, Finset.mul_sum, mul_ite, mul_one, mul_zero]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun K _ ↦ ?_
+        by_cases hK : Nonempty (K ≃+ rho.toGroup p)
+        · simp only [hK, and_true, ite_true]
+          exact sum_ite_hallCoeff_eq_hallNumber hp _ mu nu
+        · simp [hK]
+    _ = ∑ L : AddSubgroup G, if Nonempty ((G ⧸ L) ≃+ mu.toGroup p) then
+          hallNumber L (nu.toGroup p) (rho.toGroup p) else 0 := key
+    _ = _ := by
+        -- Sort the subgroups `L` counted by `G^λ_{μγ}(p)` by their type `γ`.
+        simp_rw [hcount, Finset.sum_mul, ite_mul, one_mul, zero_mul]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun L _ ↦ ?_
+        by_cases hL : Nonempty ((G ⧸ L) ≃+ mu.toGroup p)
+        · simp only [hL, true_and, ite_true]
+          exact (sum_ite_hallCoeff_eq_hallNumber hp _ nu rho).symm
+        · simp [hL]
 
 end TauCeti

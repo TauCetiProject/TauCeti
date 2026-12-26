@@ -37,7 +37,7 @@ public section
 
 noncomputable section
 
-open scoped InnerProductSpace Topology
+open scoped ContDiff InnerProductSpace Topology
 
 namespace TauCeti
 
@@ -75,6 +75,11 @@ variable (p : hyperboloid E)
 /-- The position vector on the unit hyperboloid has Lorentz square `-1`. -/
 theorem lorentzForm_self_eq_neg_one : lorentzForm (p : ℝ × E) p = -1 := by
   rw [lorentzForm_self, (mem_hyperboloid.mp p.property).2]
+
+/-- The position vector on the unit hyperboloid has Minkowski square `-1`: this is
+`TauCeti.Hyperboloid.lorentzForm_self_eq_neg_one` for the bilinear form `minkowskiForm E`. -/
+theorem minkowskiForm_self_eq_neg_one : minkowskiForm E (p : ℝ × E) p = -1 := by
+  rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply, lorentzForm_self_eq_neg_one]
 
 /-- The tangent hyperplane, Lorentz-orthogonal to the position vector. -/
 def tangent : Submodule ℝ (ℝ × E) := (lorentzForm (p : ℝ × E)).ker
@@ -177,6 +182,12 @@ theorem hasFDerivAt_parametrization (x : E) :
         · simp [tangentLift_apply, div_eq_mul_inv]
           ring
         · simp [tangentLift_apply])
+
+/-- The graph parametrization is smooth, as a map to the ambient space. -/
+theorem contDiff_parametrization {n : ℕ∞ω} :
+    ContDiff ℝ n fun x : E ↦ (parametrization x : ℝ × E) := by
+  simp only [coe_parametrization]
+  exact ((contDiff_const.add (contDiff_norm_sq ℝ)).sqrt fun x ↦ by positivity).prodMk contDiff_id
 
 /-- The image of the parametrization differential is exactly the tangent hyperplane. -/
 theorem range_fderiv_parametrization (x : E) :

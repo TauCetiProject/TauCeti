@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
 /-!
 # Level-one forms: odd-weight vanishing, the dimension formula and `E₄`
@@ -26,11 +27,13 @@ records that the Eisenstein series `E₄` spans the modular forms of weight `4`,
   `k ≡ 2 (mod 12)` and `⌊k / 12⌋` otherwise.
 * `ModularForm.span_singleton_E₄_eq_top`: `E₄` spans the modular forms of weight `4` on
   `SL(2, ℤ)`.
+* `TauCeti.subsingleton_cuspForm_Gamma1_of_eq_one`: when there are no nonzero cusp forms of weight
+  `k` on `SL(2, ℤ)`, there are none on `Γ₁(M)` for any level `M` equal to `1`.
 -/
 
 public section
 
-open Module
+open Module CongruenceSubgroup Matrix.SpecialLinearGroup
 open scoped MatrixGroups
 
 namespace CuspForm
@@ -70,3 +73,17 @@ theorem span_singleton_E₄_eq_top : ℂ ∙ E₄ = ⊤ :=
       (rank_eq_one_iff_finrank_eq_one.1 levelOne_weight_four_rank_one)
 
 end ModularForm
+
+namespace TauCeti
+
+/-- **Level-one vanishing on `Γ₁(M)` with `M = 1`.** The image of `Γ₁(1)` in `GL(2, ℝ)` is
+`SL(2, ℤ)` (`TauCeti.Gamma1_one_map_eq_SL`), so the cusp forms on it vanish whenever those on
+`SL(2, ℤ)` do. The level is a variable equal to `1`, rather than `1` itself, so that the statement
+applies to a level such as `N / N` that is `1` only propositionally. -/
+theorem subsingleton_cuspForm_Gamma1_of_eq_one {k : ℤ} [Subsingleton (CuspForm 𝒮ℒ k)] {M : ℕ}
+    (hM : M = 1) : Subsingleton (CuspForm ((Gamma1 M).map (mapGL ℝ)) k) := by
+  subst hM
+  rw [Gamma1_one_map_eq_SL]
+  infer_instance
+
+end TauCeti

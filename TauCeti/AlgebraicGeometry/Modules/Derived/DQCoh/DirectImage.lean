@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Derived.BaseChange
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Pushforward
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
+import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Induction
 
 /-!
@@ -123,19 +124,18 @@ private theorem totalDirectImage_mem_DQCoh_of_isAffineTarget
   have h : P ⊤ := Scheme.Opens.induction_on_isCompact_isQuasiSeparated ⊤ isCompact_univ
     isQuasiSeparated_univ (P := P)
     (fun U hU T _ j _ hj L hL ↦ by
-      have : IsAffine j.opensRange.toScheme := hj ▸ hU
-      have := IsAffine.of_isIso j.isoOpensRange.hom
+      have := j.isAffine_of_isAffineOpen_opensRange (hj ▸ hU)
       exact (j ≫ f).totalDirectImage_mem_DQCoh_of_isAffine hL) (by
     intro U V _ _ _ hU hV hW T _ j _ hj L hL
     let A := j ⁻¹ᵁ U
     let B := j ⁻¹ᵁ V
     have hAB : A ⊔ B = ⊤ := by
-      rw [← j.preimage_sup, ← hj, j.preimage_opensRange]
+      rw [← j.preimage_sup]
+      exact j.preimage_eq_top_of_opensRange_le hj.le
     -- The induction hypotheses apply to the preimages, viewed as open subschemes of `X`.
     have range_preimage (W : X.Opens) (hW : W ≤ U ⊔ V) :
-        ((j ⁻¹ᵁ W).ι ≫ j).opensRange = W := by
-      rw [opensRange_comp, Opens.opensRange_ι, j.image_preimage_eq_opensRange_inf, hj,
-        inf_eq_right.mpr hW]
+        ((j ⁻¹ᵁ W).ι ≫ j).opensRange = W :=
+      j.opensRange_preimage_ι_comp_of_le (hW.trans hj.ge)
     refine (j ≫ f).totalDirectImage_mem_DQCoh_of_two_opens A B hAB (fun hM ↦ ?_)
       (fun hM ↦ ?_) (fun hM ↦ ?_) hL
     · rw [← Category.assoc]

@@ -1,0 +1,208 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
+public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.LeftResolution
+public import TauCeti.Algebra.Homology.LeftResolution
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
+
+/-!
+# Resolutions by free comodules
+
+Let `C` be a coalgebra over a commutative ring `R` whose underlying module is finite and
+projective. Every `C`-comodule `V` is a quotient of the free comodule on its underlying module,
+naturally in `V`. Iterating this on the kernels gives a resolution of `V` by free comodules, which
+is functorial in `V` and in general unbounded to the left. If `V` is finite and projective over
+`R`, then every term of the resolution is isomorphic to the free comodule on a finite projective
+module. Throughout, a comodule is called finite or projective if its underlying `R`-module is.
+
+The complex is Mathlib's `CategoryTheory.Abelian.LeftResolution.chainComplexFunctor`.
+
+## Main declarations
+
+* `TauCeti.ComoduleCat.freeCover`: comodules as quotients of free comodules, functorially.
+* `TauCeti.ComoduleCat.freeResolution`: the free resolution, as a functor to chain complexes.
+* `TauCeti.ComoduleCat.freeResolutionAugmentation`: its natural augmentation.
+* `TauCeti.ComoduleCat.isLeftResolution_freeResolutionAugmentation`: exactness of the augmented
+  complex.
+* `TauCeti.ComoduleCat.exists_freeResolution_X_iso`: the terms for a finite projective comodule.
+
+## References
+
+* M. Sweedler, *Hopf Algebras*, Chapter 2, comodules and modules over the dual algebra.
+-/
+
+public noncomputable section
+
+open CategoryTheory CategoryTheory.Limits
+
+namespace TauCeti.ComoduleCat
+
+universe u v w
+
+variable (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [Module.Projective R C] [Module.Finite R C]
+
+/-- The functorial presentation of comodules as quotients of free comodules. The definition is
+exposed because the two sides of `freeCover_π_app` have the same source only after unfolding the
+functor of the presentation. -/
+@[expose] def freeCover : Abelian.LeftResolution (𝟭 (ComoduleCat.{u, v, max u v w} R C)) where
+  F := freeOnUnderlying.{u, v, w} R C
+  π :=
+    { app V := freeCounit.{u, v, w} V
+      naturality _ _ f := freeOnUnderlying_map_comp_freeCounit.{u, v, w} f }
+  epi_π_app V := inferInstanceAs (Epi (freeCounit.{u, v, w} V))
+
+/-- The functor of the presentation `freeCover` is `freeOnUnderlying`. -/
+@[simp]
+theorem freeCover_F : (freeCover.{u, v, w} R C).F = freeOnUnderlying.{u, v, w} R C := (rfl)
+
+variable {R C} in
+/-- The epimorphism of the presentation `freeCover` at `V` is `freeCounit V`. -/
+@[simp]
+theorem freeCover_π_app (V : ComoduleCat.{u, v, max u v w} R C) :
+    (freeCover.{u, v, w} R C).π.app V = freeCounit.{u, v, w} V := (rfl)
+
+/-- The free resolution of a comodule, functorial in the comodule. The definition is exposed because
+the two sides of `freeResolution_map` and of `freeResolutionAugmentation_def` have the same source
+only after unfolding the object map. -/
+@[expose] def freeResolution : ComoduleCat.{u, v, max u v w} R C ⥤
+    ChainComplex (ComoduleCat.{u, v, max u v w} R C) ℕ :=
+  (freeCover.{u, v, w} R C).chainComplexFunctor
+
+variable {R C}
+
+/-- The free resolution of `V` is the resolution attached to the presentation `freeCover`. -/
+theorem freeResolution_obj (V : ComoduleCat.{u, v, max u v w} R C) :
+    (freeResolution.{u, v, w} R C).obj V = (freeCover.{u, v, w} R C).chainComplex V := (rfl)
+
+/-- The free resolution of a morphism is the morphism of resolutions attached to the presentation
+`freeCover`. -/
+theorem freeResolution_map {V W : ComoduleCat.{u, v, max u v w} R C} (f : V ⟶ W) :
+    (freeResolution.{u, v, w} R C).map f = (freeCover.{u, v, w} R C).chainComplexMap f := (rfl)
+
+/-- The augmentation of the free resolution of `V` towards `V`. -/
+def freeResolutionAugmentation (V : ComoduleCat.{u, v, max u v w} R C) :
+    ((freeResolution.{u, v, w} R C).obj V).X 0 ⟶ V :=
+  (freeCover.{u, v, w} R C).augmentation V
+
+/-- The augmentation of the free resolution is the augmentation attached to the presentation
+`freeCover`. -/
+theorem freeResolutionAugmentation_def (V : ComoduleCat.{u, v, max u v w} R C) :
+    freeResolutionAugmentation.{u, v, w} V = (freeCover.{u, v, w} R C).augmentation V := (rfl)
+
+-- The next two proofs apply lemmas on `Abelian.LeftResolution` to the presentation `freeCover`.
+-- These are stated for the image of `(freeCover R C).chainComplex V` under the identity functor,
+-- which `Functor.id_map` removes from the morphisms. After rewriting with `freeResolution_map` and
+-- `freeResolutionAugmentation_def`, the final `exact` identifies the objects
+-- `(freeResolution R C).obj V` and `(freeCover R C).chainComplex V`, by `freeResolution_obj`.
+
+/-- The augmentation of the free resolution is natural. -/
+@[reassoc (attr := simp)]
+theorem freeResolution_map_f_zero_comp_augmentation {V W : ComoduleCat.{u, v, max u v w} R C}
+    (f : V ⟶ W) :
+    ((freeResolution.{u, v, w} R C).map f).f 0 ≫ freeResolutionAugmentation.{u, v, w} W =
+      freeResolutionAugmentation.{u, v, w} V ≫ f := by
+  have h := (freeCover.{u, v, w} R C).map_chainComplexMap_f_zero_comp_augmentation f
+  rw [Functor.id_map] at h
+  rw [freeResolution_map, freeResolutionAugmentation_def, freeResolutionAugmentation_def]
+  exact h
+
+/-- The free resolution of `V`, with its augmentation, is a left resolution of `V`. -/
+theorem isLeftResolution_freeResolutionAugmentation (V : ComoduleCat.{u, v, max u v w} R C) :
+    IsLeftResolution (freeResolutionAugmentation.{u, v, w} V) where
+  surjective := by
+    rw [freeResolutionAugmentation_def]
+    exact surjective_of_epi ((freeCover.{u, v, w} R C).augmentation V)
+  exact_zero := by
+    have h := (freeCover.{u, v, w} R C).exact_augmentation V
+    rw [ShortComplex.comoduleCat_exact_iff_function_exact] at h
+    dsimp only [Functor.id_map] at h
+    rw [freeResolutionAugmentation_def]
+    exact h
+  exact_succ n := by
+    have h := (freeCover.{u, v, w} R C).exactAt_map_chainComplex_succ V n
+    rw [HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp),
+      ShortComplex.comoduleCat_exact_iff_function_exact] at h
+    dsimp only [HomologicalComplex.shortComplexFunctor'_obj_f,
+      HomologicalComplex.shortComplexFunctor'_obj_g, Functor.mapHomologicalComplex_obj_d,
+      Functor.id_map] at h
+    rw [freeResolution_obj]
+    exact h
+
+section FiniteProjective
+
+variable (V : ComoduleCat.{u, v, max u v w} R C) [Module.Finite R V] [Module.Projective R V]
+
+/-- If a differential `d` out of `X` is, up to an isomorphism `i`, the cover of a finite projective
+comodule `V` followed by a monomorphism, then its kernel is finite projective. -/
+private theorem finite_projective_kernel_of_eq {X Y : ComoduleCat.{u, v, max u v w} R C}
+    (i : X ≅ (𝟭 _).obj ((freeCover.{u, v, w} R C).F.obj V)) (m : V ⟶ Y) [Mono m] (d : X ⟶ Y)
+    (hd : d = i.hom ≫ (freeCover.{u, v, w} R C).π.app V ≫ m) :
+    Module.Finite R (kernel d : ComoduleCat.{u, v, max u v w} R C) ∧
+      Module.Projective R (kernel d : ComoduleCat.{u, v, max u v w} R C) := by
+  let e : X ≃ₗ[R] (freeOnUnderlying.{u, v, w} R C).obj V :=
+    isoToLinearEquiv R C (i ≪≫ eqToIso (by rw [Functor.id_obj, freeCover_F]))
+  have : Module.Finite R X := .equiv e.symm
+  have : Module.Projective R X := .of_equiv e.symm
+  rw [hd, ← Category.assoc]
+  -- The target of `(freeCover R C).π.app V` is `(𝟭 _).obj V`, that is, `V` (`Functor.id_obj`).
+  exact finite_projective_kernel_comp (K := V) (i.hom ≫ (freeCover.{u, v, w} R C).π.app V) m
+
+/-- The first syzygy of a finite projective comodule is finite projective. -/
+private theorem finite_projective_kernel_π :
+    Module.Finite R (kernel ((freeCover.{u, v, w} R C).π.app V) :
+        ComoduleCat.{u, v, max u v w} R C) ∧
+      Module.Projective R (kernel ((freeCover.{u, v, w} R C).π.app V) :
+        ComoduleCat.{u, v, max u v w} R C) :=
+  finite_projective_kernel_of_eq.{u, v, w} V (.refl _) (𝟙 V) _
+    ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- Every syzygy of the free resolution of a finite projective comodule is finite projective. The
+differentials are written as in `Abelian.LeftResolution.chainComplexXIso`. -/
+private theorem finite_projective_kernel_d (n : ℕ) :
+    Module.Finite R (kernel ((𝟭 (ComoduleCat.{u, v, max u v w} R C)).map
+        (((freeCover.{u, v, w} R C).chainComplex V).d (n + 1) n)) :
+          ComoduleCat.{u, v, max u v w} R C) ∧
+      Module.Projective R (kernel ((𝟭 (ComoduleCat.{u, v, max u v w} R C)).map
+        (((freeCover.{u, v, w} R C).chainComplex V).d (n + 1) n)) :
+          ComoduleCat.{u, v, max u v w} R C) := by
+  let Λ := freeCover.{u, v, w} R C
+  induction n with
+  | zero =>
+    obtain ⟨_, _⟩ := finite_projective_kernel_π.{u, v, w} V
+    exact finite_projective_kernel_of_eq.{u, v, w} (kernel (Λ.π.app V))
+      ((𝟭 _).mapIso (Λ.chainComplexXOneIso V))
+      (kernel.ι (Λ.π.app V) ≫ (𝟭 _).map (Λ.chainComplexXZeroIso V).inv) _
+      (Λ.map_chainComplex_d_1_0 V)
+  | succ n ih =>
+    obtain ⟨_, _⟩ := ih
+    exact finite_projective_kernel_of_eq.{u, v, w}
+      (kernel ((𝟭 _).map ((Λ.chainComplex V).d (n + 1) n)))
+      ((𝟭 _).mapIso (Λ.chainComplexXIso V n)) (kernel.ι _) _ (Λ.map_chainComplex_d V n)
+
+/-- Every term of the free resolution of a finite projective comodule is isomorphic to the free
+comodule on the underlying module of a finite projective comodule. -/
+theorem exists_freeResolution_X_iso (n : ℕ) :
+    ∃ K : ComoduleCat.{u, v, max u v w} R C, Module.Finite R K ∧ Module.Projective R K ∧
+      Nonempty (((freeResolution.{u, v, w} R C).obj V).X n ≅
+        (freeOnUnderlying.{u, v, w} R C).obj K) := by
+  let Λ := freeCover.{u, v, w} R C
+  rw [freeResolution_obj, ← freeCover_F]
+  match n with
+  | 0 => exact ⟨V, inferInstance, inferInstance, ⟨Λ.chainComplexXZeroIso V⟩⟩
+  | 1 =>
+    obtain ⟨h₁, h₂⟩ := finite_projective_kernel_π.{u, v, w} V
+    exact ⟨_, h₁, h₂, ⟨Λ.chainComplexXOneIso V⟩⟩
+  | n + 2 =>
+    obtain ⟨h₁, h₂⟩ := finite_projective_kernel_d.{u, v, w} V n
+    exact ⟨_, h₁, h₂, ⟨Λ.chainComplexXIso V n⟩⟩
+
+end FiniteProjective
+
+end TauCeti.ComoduleCat

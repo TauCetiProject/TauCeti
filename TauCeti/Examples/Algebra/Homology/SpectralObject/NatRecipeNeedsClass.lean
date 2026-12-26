@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.SpectralObject.HasSpectralSequence
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.SpectralObject
 import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.Algebra.Homology.SingleHomology
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!

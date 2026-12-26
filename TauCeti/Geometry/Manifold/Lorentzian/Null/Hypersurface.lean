@@ -62,6 +62,8 @@ The manifolds `M` and `S` may have boundary and corners.
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.mem_range_mfderiv` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.map_subtype_ker_restrict_eq_span`:
   a null normal is null, tangent, and spans the radical of the induced form.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.exists_mfderiv_eq`: a null normal is
+  the image of a tangent field of the hypersurface.
 * `TauCeti.Manifold.LorentzianMetric.existsUnique_isNormalOn_apply_eq_neg_one` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_isNormalOn_isFutureCausal`: the
   global future-directed null normal in a time-oriented Lorentzian manifold.
@@ -214,6 +216,13 @@ variable {L : (y : S) → TangentSpace I (F y)} {s : Set S} {y : S}
 theorem mem_range_mfderiv (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F)
     (hy : y ∈ s) : L y ∈ (mfderiv J I F y).range :=
   hF.orthogonal_le y (hL.mem_orthogonal hy)
+
+/-- A null normal of a null hypersurface is the image of a tangent field of the hypersurface. -/
+theorem exists_mfderiv_eq (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F) :
+    ∃ X : Π y : S, TangentSpace J y, ∀ y ∈ s, mfderiv J I F y (X y) = L y := by
+  have h (y : S) (hy : y ∈ s) : ∃ v, mfderiv J I F y v = L y := hL.mem_range_mfderiv hF hy
+  choose! X hX using h
+  exact ⟨X, hX⟩
 
 /-- A null normal of a null hypersurface is a null vector. -/
 theorem isNull (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F) (hy : y ∈ s) :

@@ -39,6 +39,8 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
   (`TauCeti.IsAdaptedPseudoGradient.exists_neg_flow_eq_iff`).
 * `TauCeti.IsAdaptedPseudoGradient.hasDerivAt_comp_flow`: the derivative of `f` along an orbit is
   `df(X)`.
+* `TauCeti.IsAdaptedPseudoGradient.apply_flow_eq_sub`: where `df(X) = -1`, the flow lowers `f` at
+  unit speed.
 * `TauCeti.IsAdaptedPseudoGradient.apply_le_apply_flow_neg`: moving a point back along the flow
   does not lower `f`.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_of_mfderiv_eq_zero`: critical points are rest points.
@@ -202,6 +204,19 @@ theorem hasDerivAt_comp_flow (y : M) (t : ℝ) :
 /-- `f` is antitone along every orbit of the flow. -/
 theorem antitone_flow (y : M) : Antitone fun t ↦ f (hX.flow t y) :=
   hX.isBottAdaptedPseudoGradient_flow ▸ hX.isBottAdaptedPseudoGradient.antitone_flow y
+
+/-- **Unit-speed descent along the flow.** Let `df(X) = -1` at the points whose value lies in an
+open interval `s`. If `f x` and `f x - t` lie in `s`, for `t` of either sign, then the flow for the
+time `t` lowers the value of `x` by `t`. -/
+theorem apply_flow_eq_sub {s : Set ℝ} (hs : IsOpen s) [hsc : s.OrdConnected]
+    (hunit : ∀ x, f x ∈ s → mvfderiv 𝓘(ℝ, E) f x (X x) = -1) {x : M} {t : ℝ} (hx : f x ∈ s)
+    (ht : f x - t ∈ s) : f (hX.flow t x) = f x - t := by
+  have hf : Continuous f := hX.mdifferentiable.continuous
+  have hsub : uIcc (f x) (f x - t) ⊆ s := hsc.uIcc_subset hx ht
+  have h := (globalFlow_mem_and_apply_eq_sub (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField
+    isOpen_univ (hs.preimage hf) (isClosed_univ.inter (isClosed_Icc.preimage hf))
+    (fun y hy ↦ hsub hy.2) hunit ⟨mem_univ x, left_mem_uIcc⟩ right_mem_uIcc t right_mem_uIcc).2
+  rwa [globalFlow_apply, ← hX.flow_apply] at h
 
 /-- For `t ≥ 0`, moving a point back along the flow for the time `t` does not lower `f`. -/
 theorem apply_le_apply_flow_neg {t : ℝ} (ht : 0 ≤ t) (y : M) : f y ≤ f (hX.flow (-t) y) := by

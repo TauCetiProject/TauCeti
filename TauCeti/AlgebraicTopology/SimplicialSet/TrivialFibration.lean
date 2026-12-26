@@ -305,13 +305,11 @@ lemma Homotopy.exists_lift_horn₂₀ [Fibration p] {Z : SSet.{u}} {f₀ f₁ f�
   have e₁ : horn₂₀.ι₀₁ ≫ Λ[2, 0].ι = stdSimplex.{u}.δ 2 := horn.ι_ι _ _ _
   have e₂ : horn₂₀.ι₀₂ ≫ Λ[2, 0].ι = stdSimplex.{u}.δ 1 := horn.ι_ι _ _ _
   have d₁ : Z ◁ stdSimplex.{u}.δ (1 : Fin 2) ≫ Z ◁ stdSimplex.δ (0 : Fin 3) =
-      Z ◁ stdSimplex.δ 0 ≫ Z ◁ stdSimplex.δ 2 := by
-    simp only [← MonoidalCategory.whiskerLeft_comp]
-    exact congrArg _ (CosimplicialObject.δ_comp_δ stdSimplex (i := 0) (j := 1) (by decide)).symm
+      Z ◁ stdSimplex.δ 0 ≫ Z ◁ stdSimplex.δ 2 :=
+    (whiskerLeft_stdSimplex_δ_comp_δ Z (i := 0) (j := 1) (by decide)).symm
   have d₂ : Z ◁ stdSimplex.{u}.δ (0 : Fin 2) ≫ Z ◁ stdSimplex.δ (0 : Fin 3) =
-      Z ◁ stdSimplex.δ 0 ≫ Z ◁ stdSimplex.δ 1 := by
-    simp only [← MonoidalCategory.whiskerLeft_comp]
-    exact congrArg _ (CosimplicialObject.δ_comp_δ stdSimplex (i := 0) (j := 0) (by decide)).symm
+      Z ◁ stdSimplex.δ 0 ≫ Z ◁ stdSimplex.δ 1 :=
+    (whiskerLeft_stdSimplex_δ_comp_δ Z (i := 0) (j := 0) le_rfl).symm
   have h₀ : ι₀ ≫ H₀₁.h = ι₀ ≫ H₀₂.h := by rw [H₀₁.h₀, H₀₂.h₀]
   let φ : Z ⊗ (Λ[2, 0] : SSet.{u}) ⟶ X := hpo.desc H₀₁.h H₀₂.h (by
     rw [whiskerLeft_stdSimplex_δ_one, Category.assoc, Category.assoc, h₀])
@@ -444,11 +442,8 @@ theorem exists_homotopy_inverse_of_rlp_monomorphisms {p : X ⟶ Y}
 /-- A morphism with the right lifting property with respect to all monomorphisms (a trivial
 fibration) induces a bijection on connected components. -/
 lemma bijective_mapπ₀_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p) :
-    Function.Bijective (mapπ₀ p) := by
-  obtain ⟨g, ⟨H₁⟩, ⟨H₂⟩⟩ := exists_homotopy_inverse_of_rlp_monomorphisms hp
-  refine Function.bijective_iff_has_inverse.2 ⟨mapπ₀ g, fun c ↦ ?_, fun c ↦ ?_⟩
-  · rw [← mapπ₀_comp_apply, H₁.mapπ₀_eq, mapπ₀_id_apply]
-  · rw [← mapπ₀_comp_apply, H₂.mapπ₀_eq, mapπ₀_id_apply]
+    Function.Bijective (mapπ₀ p) :=
+  bijective_mapπ₀_of_exists_homotopy_inverse (exists_homotopy_inverse_of_rlp_monomorphisms hp)
 
 /-- The opposite of a map `p` has the right lifting property with respect to `∂Δ[n] ⟶ Δ[n]`
 exactly when `p` has it. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Basic
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.ScaledJ
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.ScaledJ.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Compactified
 import TauCeti.FieldTheory.IntermediateField.FieldRange
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree

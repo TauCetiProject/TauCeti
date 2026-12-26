@@ -70,11 +70,9 @@ theorem gibbsMeasure_rademacherMeasure_eq_map_gibbs (J : Sym2 V → ℝ) :
       (gibbs (fun s : V → ℤˣ ↦ hamiltonian J fun x ↦ ((s x : ℤ) : ℝ)) 1).map
         fun s x ↦ ((s x : ℤ) : ℝ) := by
   -- The uniform law and the counting measure on the spin configurations have the same tilts.
-  have hunif : Measure.uniformOfFinset (univ : Finset (V → ℤˣ)) =
-      ((univ : Finset (V → ℤˣ)).card : ℝ≥0∞)⁻¹ • Measure.count := by
-    rw [Measure.uniformOfFinset, ← smul_sum, Measure.count, Measure.sum_fintype]
   rw [gibbsMeasure_def, ← uniformOfFinset_univ_map_pi_val_eq_pi_rademacherMeasure,
-    ← Measure.map_tilted _ Measurable.of_discrete (by fun_prop), hunif,
+    ← Measure.map_tilted _ Measurable.of_discrete (by fun_prop),
+    Measure.uniformOfFinset_univ_eq_smul_count,
     Measure.tilted_smul_measure _ _ (by simp) (by simp), gibbs_eq_tilted]
   simp only [one_mul, Function.comp_def]
 
