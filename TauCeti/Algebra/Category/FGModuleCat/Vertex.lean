@@ -22,8 +22,8 @@ import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 The regular module at either vertex gives an indecomposable object over
 any local coefficient ring. Right multiplication identifies the opposite coefficient
-ring with the endomorphism ring at each vertex. Over a local ring the regular module at the source of a
-comma object under a functor out of modules also gives an indecomposable object whenever
+ring with the endomorphism ring at each vertex. Over a local ring the regular module at the source
+of a comma object under a functor out of modules also gives an indecomposable object whenever
 the structure map is epic. Over division rings, the dimension vector detects the zero
 object and identifies the sink simple up to isomorphism. The effect of kernel
 and cokernel reflection on dimensions follows from rank-nullity.
