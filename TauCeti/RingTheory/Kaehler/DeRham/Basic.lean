@@ -726,6 +726,17 @@ theorem map_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) :
     map (g.comp f) = (map g).comp (map f) :=
   dgAlgHom_ext fun a ↦ by simp
 
+/-- An `A`-algebra homomorphism `g : B →ₐ[A] C` carries the pullback to `B` of a form of `A` to its
+pullback to `C`. -/
+@[simp]
+theorem map_restrictScalars_map_toAlgHom [Algebra A B] [Algebra A C] [IsScalarTower R A B]
+    [IsScalarTower R A C] (g : B →ₐ[A] C) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map (g.restrictScalars R) (map (IsScalarTower.toAlgHom R A B) x) =
+      map (IsScalarTower.toAlgHom R A C) x := by
+  have h : (g.restrictScalars R).comp (IsScalarTower.toAlgHom R A B) =
+      IsScalarTower.toAlgHom R A C := by ext; simp
+  rw [← h, map_comp, DGAlgHom.comp_apply]
+
 /-- `TauCeti.KaehlerDeRham.map f` agrees pointwise with
 `ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f)`. -/
 theorem map_eq_semilinearMap (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
