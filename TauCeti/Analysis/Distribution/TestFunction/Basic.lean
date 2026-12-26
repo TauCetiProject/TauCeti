@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
@@ -268,7 +269,7 @@ noncomputable def compOfIsProperMap {D : Type*} [NormedAddCommGroup D] [NormedSp
   have hs := tsupport_comp_subset_preimage (ψ : E → F) hfp.continuous
   ⟨ψ ∘ f, (ψ.contDiff.comp_contDiffOn hf).contDiff_of_tsupport_subset
       (Ω.isOpen.preimage hfp.continuous) (hs.trans (Set.preimage_mono ψ.tsupport_subset)),
-    (hfp.isCompact_preimage ψ.hasCompactSupport.isCompact).of_isClosed_subset isClosed_closure hs,
+    ψ.hasCompactSupport.comp_isProperMap hfp,
     hs.trans ((Set.preimage_mono ψ.tsupport_subset).trans hΩ)⟩
 
 /-- The composite of a test function `ψ` with a proper map `f` is the function `ψ ∘ f`. -/
