@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.MarkovChain.Inhomogeneous
+public import TauCeti.Probability.MarkovChain.Inhomogeneous.Basic
 import TauCeti.Probability.MarkovChain.Examples.Cycle
 
 /-!

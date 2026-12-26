@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Examples.Probability.MarkovChain.Inhomogeneous
-public import TauCeti.Probability.MarkovChain.InhomogeneousStrong
+public import TauCeti.Examples.Probability.MarkovChain.Inhomogeneous.Basic
+public import TauCeti.Probability.MarkovChain.Inhomogeneous.Strong
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 import TauCeti.MeasureTheory.Measure.TotalVariation.Limit
 
@@ -28,9 +28,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Filter Topology TauCeti.Probability
 
-namespace TauCeti.Examples.InhomogeneousStrong
-
-open Inhomogeneous
+namespace TauCeti.Examples.Inhomogeneous
 
 /-- The alternating reset chain is not strongly ergodic: its laws alternate between two point
 masses. -/
@@ -79,4 +77,4 @@ example : (twoStateEquilibrium up down).real {true} = 3 / 4 := by
   rw [twoStateEquilibrium_real_true]
   norm_num
 
-end TauCeti.Examples.InhomogeneousStrong
+end TauCeti.Examples.Inhomogeneous

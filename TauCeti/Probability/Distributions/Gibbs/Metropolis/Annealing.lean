@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.Distributions.Gibbs.Metropolis
-public import TauCeti.Probability.MarkovChain.InhomogeneousStrong
+public import TauCeti.Probability.MarkovChain.Inhomogeneous.Strong
 import Mathlib.Analysis.PSeries
 import TauCeti.Probability.Distributions.Gibbs.LowTemperature
 import TauCeti.Probability.Distributions.Gibbs.Metropolis.Dobrushin
