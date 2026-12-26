@@ -35,7 +35,7 @@ symbols is required.
 public noncomputable section
 
 open MeasureTheory WithLp
-open scoped ENNReal NNReal FourierTransform RealInnerProductSpace
+open scoped ENNReal FourierTransform RealInnerProductSpace
 
 namespace TauCeti
 
@@ -45,7 +45,7 @@ variable {E X Y Ω ι : Type*}
   [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
   [MeasurableSpace Ω] {ν : Measure Ω} [SFinite ν] [Fintype ι]
-  {p : ℝ≥0∞} {C : ℝ≥0} {r : ι → Ω → ℂ}
+  {p C : ℝ≥0∞} {r : ι → Ω → ℂ}
 
 /-- A randomized line-multiplier estimate acts in every unit direction with exactly the
 same constant. In particular it acts in a chosen Euclidean coordinate, independently
@@ -63,8 +63,9 @@ theorem eLpNorm_randomized_fourierInv_comp_inner_le
       𝓕⁻ (fun ξ ↦ m i ⟪ξ, v⟫ (a ξ)) z.1) p (volume.prod ν) ≤
         C * eLpNorm (𝓕⁻ a) p volume := by
   have hb := eLpNorm_randomized_fourierInv_comp_linearIsometryEquiv_le
-    (fun i ↦ isFourierSymbol_prod_fst_iff.mpr (hm i)) hr
-    (fun b hb hbp ↦ eLpNorm_randomized_fourierInv_prod_fst_le hm hr h hb hbp)
+    (m := fun i (ξ : WithLp 2 (ℝ × (ℝ ∙ v)ᗮ)) ↦ m i ξ.fst)
+    (r := r) (ν := ν) (p := p) (C := C)
+    (fun b ↦ eLpNorm_randomized_fourierInv_prod_fst_le (a := b) hm hr h)
     (lineOrthogonalIsometry v hv).symm ha hap
   simpa only [lineOrthogonalIsometry_symm_fst, real_inner_comm v] using hb
 

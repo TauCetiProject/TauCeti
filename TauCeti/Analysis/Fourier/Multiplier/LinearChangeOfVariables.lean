@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fourier.ChangeOfVariables
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Dilation
-import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Linear coordinate invariance of Banach-valued Fourier multiplier bounds
@@ -30,7 +29,7 @@ Linear isometries also transport the full multiplier condition and its optimal n
 frequency spaces with different underlying types. This permits orthogonal decompositions of
 frequency space without choosing a basis for its orthogonal complement. Finite randomized
 families acting on a common input retain the same estimate under these isometries, with
-a.e. strongly measurable coefficients on any s-finite measure space.
+arbitrary coefficients on any s-finite measure space.
 
 ## References
 
@@ -123,10 +122,10 @@ private theorem integrable_memLp_fourierInv_comp_linearIsometryEquiv
 
 omit [CompleteSpace X] [CompleteSpace Y] in
 /-- A randomized estimate on the full inverse Fourier core is invariant under a linear
-isometry of the frequency domain. The spatial and random measures remain separate. -/
+isometry of the frequency domain. Neither the symbols nor the random coefficients need
+measurability hypotheses for this transfer. -/
 theorem eLpNorm_randomized_fourierInv_comp_linearIsometryEquiv_le
-    {m : ι → E → X →L[ℂ] Y} (hm : ∀ i, IsFourierSymbol volume (m i))
-    (hr : ∀ i, AEStronglyMeasurable (r i) ν)
+    {C : ℝ≥0∞} {m : ι → E → X →L[ℂ] Y}
     (h : ∀ (a : E → X), Integrable a → MemLp (𝓕⁻ a) p volume →
       eLpNorm (fun z : E × Ω ↦ ∑ i, r i z.2 •
         𝓕⁻ (fun ξ ↦ m i ξ (a ξ)) z.1) p (volume.prod ν) ≤
@@ -140,21 +139,16 @@ theorem eLpNorm_randomized_fourierInv_comp_linearIsometryEquiv_le
     funext (Real.fourierInv_comp_linearIsometry A.symm a)
   obtain ⟨hai, hapi⟩ := integrable_memLp_fourierInv_comp_linearIsometryEquiv A ha hap
   have hb := h _ hai hapi
-  have hout (i : ι) : Integrable (fun ξ ↦ m i (A ξ) (a ξ)) :=
-    ((hm i).comp_quasiMeasurePreserving
-      A.measurePreserving.quasiMeasurePreserving).integrable_apply ha
-  have hmeas : AEStronglyMeasurable (fun z : D × Ω ↦ ∑ i, r i z.2 •
-      𝓕⁻ (fun ξ ↦ m i (A ξ) (a ξ)) z.1) (volume.prod ν) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hr i).comp_snd.smul (hout i).continuous_fourierInv.aestronglyMeasurable.comp_fst
   have heq (i : ι) : (fun ξ ↦ m i ξ ((a ∘ A.symm) ξ)) =
       (fun ξ ↦ m i (A ξ) (a ξ)) ∘ A.symm := by ext ξ; simp
   simp_rw [heq, Real.fourierInv_comp_linearIsometry] at hb
   rw [hcov, eLpNorm_comp_measurePreserving ha.continuous_fourierInv.aestronglyMeasurable
     A.symm.measurePreserving] at hb
-  simpa only [Function.comp_def, Prod.map_apply, id_eq] using
-    (eLpNorm_comp_measurePreserving hmeas
-      (A.symm.measurePreserving.prod (MeasurePreserving.id ν))).symm.trans_le hb
+  have he : MeasurableEmbedding (Prod.map A.symm (id : Ω → Ω)) :=
+    A.symm.toHomeomorph.measurableEmbedding.prodMap .id
+  rw [← (A.symm.measurePreserving.prod (MeasurePreserving.id ν)).map_eq,
+    he.eLpNorm_map_measure]
+  simpa only [Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq] using hb
 
 end Randomized
 
@@ -168,7 +162,7 @@ theorem FourierMultiplierBound.comp_linearIsometryEquiv
   refine ⟨hm, fun {g} hg hgp ↦ ?_⟩
   have hle := eLpNorm_randomized_fourierInv_comp_linearIsometryEquiv_le
     (ι := Unit) (ν := Measure.dirac ()) (r := fun _ _ ↦ 1)
-    (fun _ ↦ h.isFourierSymbol) (fun _ ↦ aestronglyMeasurable_const)
+    (m := fun _ ↦ m) (C := C)
     (fun b hb hbp ↦ by
       simpa only [Fintype.sum_unique, one_smul, Function.comp_def] using
         (eLpNorm_comp_measurePreserving
@@ -183,11 +177,10 @@ theorem FourierMultiplierBound.comp_linearIsometryEquiv
   -- Transport membership separately: at exponent zero the seminorm does not determine it.
   obtain ⟨hv, hvp⟩ := integrable_memLp_fourierInv_comp_linearIsometryEquiv A hg hgp
   have hout := (h.memLp_and_eLpNorm_le hv hvp).1
-  have heq : (fun ξ ↦ m ξ ((g ∘ A.symm) ξ)) =
-      (fun ξ ↦ m (A ξ) (g ξ)) ∘ A.symm := by ext ξ; simp
-  rw [heq, funext (Real.fourierInv_comp_linearIsometry A.symm _)] at hout
-  exact ⟨by simpa only [Function.comp_def, A.symm_apply_apply] using
-    hout.comp_measurePreserving A.measurePreserving, hnorm⟩
+  refine ⟨?_, hnorm⟩
+  simpa only [Function.comp_def, LinearIsometryEquiv.symm_symm, A.symm_apply_apply] using
+    (integrable_memLp_fourierInv_comp_linearIsometryEquiv A.symm
+      (h.isFourierSymbol.integrable_apply hv) hout).2
 
 /-- Linear isometries of frequency spaces preserve exactly the admissible multiplier
 constants, even when the spaces have different underlying types. -/

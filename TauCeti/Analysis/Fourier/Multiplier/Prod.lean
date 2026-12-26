@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.LinearChangeOfVariables
 public import TauCeti.Analysis.Fourier.Prod
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.WithLpVolume
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
@@ -81,7 +82,7 @@ variable {Ω ι : Type*} [MeasurableSpace Ω] {ν : Measure Ω} [SFinite ν]
 /-- A randomized family applied to a common input keeps its full-core bound on adjoining
 unused Euclidean frequencies. The bound is independent of the added dimension. -/
 theorem eLpNorm_randomized_fourierInv_prod_fst_le
-    {m : ι → E → X →L[ℂ] Y} (hm : ∀ i, IsFourierSymbol volume (m i))
+    {C : ℝ≥0∞} {m : ι → E → X →L[ℂ] Y} (hm : ∀ i, IsFourierSymbol volume (m i))
     (hr : ∀ i, AEStronglyMeasurable (r i) ν)
     (h : ∀ (a : E → X), Integrable a → MemLp (𝓕⁻ a) p volume →
       eLpNorm (fun z : E × Ω ↦ ∑ i, r i z.2 •
@@ -101,8 +102,8 @@ theorem eLpNorm_randomized_fourierInv_prod_fst_le
   let F : WithLp 2 (E × D) × Ω → Y := fun z ↦
     ∑ i, r i z.2 • 𝓕⁻ (fun ξ ↦ m i ξ.fst (a ξ)) z.1
   have hF : AEStronglyMeasurable F (volume.prod ν) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hr i).comp_snd.smul (hi i).continuous_fourierInv.aestronglyMeasurable.comp_fst
+    (aestronglyMeasurable_sum_smul_prod r _ hr
+      (fun i ↦ (hi i).continuous_fourierInv.aestronglyMeasurable)).prod_swap
   by_cases hp : p = 0
   · subst p
     exact (eLpNorm_exponent_zero hF).le.trans zero_le
@@ -145,7 +146,7 @@ theorem FourierMultiplierBound.prod_fst (h : FourierMultiplierBound p m C) (hp :
   apply FourierMultiplierBound.of_eLpNorm_le hp hm
   intro a ha hap
   have hle := eLpNorm_randomized_fourierInv_prod_fst_le
-    (ι := Unit) (ν := Measure.dirac ()) (r := fun _ _ ↦ 1)
+    (C := C) (ι := Unit) (ν := Measure.dirac ()) (r := fun _ _ ↦ 1)
     (fun _ ↦ h.isFourierSymbol) (fun _ ↦ aestronglyMeasurable_const)
     (fun b hb hbp ↦ by
       simpa only [Fintype.sum_unique, one_smul, Function.comp_def] using
