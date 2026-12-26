@@ -26,11 +26,11 @@ namespace FGModuleCat
 
 open CategoryTheory Opposite
 
-universe u
-
-variable {A : Type u} [Ring A] (T : FGModuleCat.{u} A)
+universe u v
 
 noncomputable section
+
+variable {A : Type u} [Ring A] (T : FGModuleCat.{u} A)
 
 /-- Evaluation at one identifies `Hom(A,T)`, with the postcomposition action,
 with `T` as a left module over its endomorphism ring. -/
@@ -59,13 +59,13 @@ end
 
 open CategoryTheory.ObjectProperty TauCeti
 
-variable {T}
+variable {A : Type u} [Ring A] {T : FGModuleCat.{v} A}
 
 variable (hfin : (additiveClosure T).IsContravariantlyFinite)
 
 /-- The functor `Hom(T, -)` from finitely generated left `A`-modules to finitely generated
 left modules over `(End T)ᵐᵒᵖ` when `add T` is contravariantly finite. -/
-@[expose] noncomputable def homFunctor : FGModuleCat.{u} A ⥤ FGModuleCat.{u} (End T)ᵐᵒᵖ :=
+@[expose] noncomputable def homFunctor : FGModuleCat.{v} A ⥤ FGModuleCat.{v} (End T)ᵐᵒᵖ :=
   (ModuleCat.isFG _).lift (preadditiveCoyonedaObj T) fun X ↦ by
     obtain ⟨_, _, hp⟩ := isContravariantlyFinite_iff.mp hfin X
     exact isFG_preadditiveCoyonedaObj_obj_of_isRightApproximation hp
@@ -74,10 +74,10 @@ instance : (homFunctor hfin).Additive := by
   unfold homFunctor
   infer_instance
 
-@[simp] theorem homFunctor_obj_obj (X : FGModuleCat.{u} A) :
+@[simp] theorem homFunctor_obj_obj (X : FGModuleCat.{v} A) :
     ((homFunctor hfin).obj X).obj = (preadditiveCoyonedaObj T).obj X := rfl
 
-@[simp] theorem homFunctor_map_hom {X Y : FGModuleCat.{u} A} (f : X ⟶ Y) :
+@[simp] theorem homFunctor_map_hom {X Y : FGModuleCat.{v} A} (f : X ⟶ Y) :
     ((homFunctor hfin).map f).hom = (preadditiveCoyonedaObj T).map f := rfl
 
 /-- Forgetting finite generation recovers the module-valued coyoneda functor. -/
@@ -85,10 +85,10 @@ noncomputable def homFunctorCompιIso :
     homFunctor hfin ⋙ (ModuleCat.isFG _).ι ≅ preadditiveCoyonedaObj T :=
   (ModuleCat.isFG _).liftCompιIso _ _
 
-@[simp] theorem homFunctorCompιIso_hom_app (X : FGModuleCat.{u} A) :
+@[simp] theorem homFunctorCompιIso_hom_app (X : FGModuleCat.{v} A) :
     (homFunctorCompιIso hfin).hom.app X = 𝟙 _ := by rfl
 
-@[simp] theorem homFunctorCompιIso_inv_app (X : FGModuleCat.{u} A) :
+@[simp] theorem homFunctorCompιIso_inv_app (X : FGModuleCat.{v} A) :
     (homFunctorCompιIso hfin).inv.app X = 𝟙 _ := by rfl
 
 end FGModuleCat
