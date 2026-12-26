@@ -75,14 +75,6 @@ private lemma resolutionExtClass_eq (n : ℕ) :
     rw [resolutionExtClass_succ, ih]
     exact h
 
-/-- Equal cocycles have equal classes; this transports the cocycle condition along the
-equality, so that it can be used where rewriting the cocycle would not type-check. -/
-private lemma extMk_congr {X : C} {n : ℕ} {f g : X ⟶ R.cocomplex.X n} (h : f = g) (m : ℕ)
-    (hm : n + 1 = m) (hf : f ≫ R.cocomplex.d n m = 0) :
-    R.extMk f m hm hf = R.extMk g m hm (h ▸ hf) := by
-  subst h
-  rfl
-
 /-- The class `CochainComplex.extMk` of a cocycle of an injective resolution is Mathlib's class of
 the same cocycle multiplied by the sign `(-1)^(n(n + 1)/2)`. -/
 lemma cocomplex_extMk_eq_negOnePow_smul {X : C} {n : ℕ} (f : X ⟶ R.cocomplex.X n)

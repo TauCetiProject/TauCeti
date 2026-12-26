@@ -81,6 +81,14 @@ lemma extMk_ι_f_zero :
     ShiftedHom.mk₀_comp_mk₀, ShiftedHom.mk₀_comp_mk₀]
   simp
 
+/-- Equal cocycles have equal classes. The cocycle condition is transported along the equality,
+so this applies where rewriting the cocycle inside `extMk` would not type-check. -/
+lemma extMk_congr {n : ℕ} {f g : X ⟶ R.cocomplex.X n} (h : f = g) (m : ℕ) (hm : n + 1 = m)
+    (hf : f ≫ R.cocomplex.d n m = 0) :
+    R.extMk f m hm hf = R.extMk g m hm (h ▸ hf) := by
+  subst h
+  rfl
+
 /-- The class of a degree-zero cocycle `f : X ⟶ I⁰` of an injective resolution in `Ext⁰` vanishes
 only if `f` is zero. This is the degree-zero counterpart of
 `CategoryTheory.InjectiveResolution.extMk_eq_zero_iff`. -/
