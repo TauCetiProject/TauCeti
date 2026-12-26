@@ -110,7 +110,7 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.invariantsTrivialEquiv`: the invariants of a trivial representation, restricted
   to any subgroup, are the whole module.
 * `Representation.le_stabilizer_ofMulAction`
-* `Representation.le_stabilizer_dual`
+* `Representation.mem_stabilizer_dual_iff`, `Representation.le_stabilizer_dual`
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
   `Representation.range_orbitMap`, `Representation.range_orbitMap_eq_of_mem_range`,
   `Representation.range_orbitMap_eq_singleton_of_forall`,
@@ -366,6 +366,13 @@ section CommSemiring
 
 variable {A G V : Type*} [CommSemiring A] [Group G] [AddCommMonoid V] [Module A V]
   {ρ : Representation A G V}
+
+/-- An element of the group fixes a linear form in the dual representation if and only if the linear
+form is invariant under that element. -/
+theorem mem_stabilizer_dual_iff {f : Module.Dual A V} {g : G} :
+    g ∈ ρ.dual.stabilizer f ↔ ∀ v, f (ρ g v) = f v := by
+  rw [← inv_mem_iff, mem_stabilizer, LinearMap.ext_iff]
+  simp only [dual_apply, inv_inv, Module.Dual.transpose_apply, LinearMap.comp_apply]
 
 /-- A subgroup fixing every vector fixes every linear form in the dual representation. -/
 theorem le_stabilizer_dual {U : Subgroup G} (h : ∀ v, U ≤ ρ.stabilizer v)

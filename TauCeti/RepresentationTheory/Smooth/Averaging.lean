@@ -58,6 +58,8 @@ Bernstein's notes onto `V^U`.
 * `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
   drops out of `φ (ρ t (e_C v))` whenever every `c ∈ C` factors as `a * b` with `t a t⁻¹ ∈ C` and
   `ρ b v = v`.
+* `Representation.exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors`: a smooth vector is
+  fixed by a compact open subgroup of invertible pro-order, as soon as one such subgroup exists.
 * `Representation.isSelfAdjoint_smoothAverage`: `e_K` is self-adjoint
   (`LinearMap.IsSelfAdjoint`) for every `σ`-invariant sesquilinear form.
 * `Representation.IntertwiningMap.invariantsMap_surjective`: a surjective intertwining map out of
@@ -100,6 +102,18 @@ variable {A K V W : Type*} [CommRing A] [Group K] [AddCommGroup V] [Module A V]
   [AddCommGroup W] [Module A W]
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
+
+/-- A smooth vector is fixed by a compact open subgroup of invertible pro-order, as soon as one
+compact open subgroup of invertible pro-order exists. -/
+theorem exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors {A G V : Type*} [Semiring A]
+    [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V]
+    (ρ : Representation A G V) {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
+    (hA : TauCeti.HasUnitProOrder A U₀) {v : V} (hv : v ∈ ρ.smoothVectors) :
+    ∃ (K : OpenSubgroup G) (_ : IsCompact (K : Set G)), TauCeti.HasUnitProOrder A K ∧
+      ∀ k ∈ K, ρ k v = v :=
+  have ⟨W, hW⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hv
+  ⟨U₀ ⊓ W, hU₀.inter_right W.isClosed, hA.mono_openSubgroup hU₀ inf_le_left,
+    fun _ hk ↦ mem_stabilizer.1 (hW (OpenSubgroup.mem_inf.1 hk).2)⟩
 
 section Compact
 
