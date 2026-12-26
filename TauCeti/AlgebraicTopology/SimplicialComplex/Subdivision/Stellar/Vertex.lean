@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Homeomorph
-public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Link
+public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Boundary
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Map
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Homogeneous
+import Mathlib.Tactic.TypeStar
 
 /-!
 # Making finitely many points of a polyhedron vertices
@@ -41,6 +42,10 @@ removed from a compact triangulated space when computing the homotopy type of th
 * `AbstractSimplicialComplex.exists_homeomorph_subset_range_vertex`: every point of a finite set
   of points of a finite polyhedron is a vertex of some triangulation of it, which keeps the old
   vertices and is a combinatorial manifold whenever the original complex is one.
+* `AbstractSimplicialComplex.exists_homeomorph_vertex_eq_preserving_boundary`: a point of a
+  finite combinatorial manifold is the image of a vertex of a finite triangulation of the same
+  dimension, and the new vertex lies on the combinatorial boundary exactly when the support of
+  the point lies on the original combinatorial boundary.
 
 ## References
 
@@ -144,14 +149,17 @@ private theorem exists_homeomorph_starOption (K : AbstractSimplicialComplex ι) 
     rw [he, vertex_val, vertex_val, Finset.stellarSubdivisionLinearMap_single_of_ne (by simp)]
     simp [Finsupp.single_apply]
 
-/-- One point of a space triangulated by a finite polyhedron is a vertex of some triangulation of
-it which keeps the old vertices and preserves combinatorial manifolds. -/
-private theorem exists_homeomorph_mem_range_vertex [Finite ι] {X : Type*} [TopologicalSpace X]
+/-- Place a point at a vertex while keeping the old vertices. For a combinatorial manifold the
+new triangulation has the same dimension and the marked vertex preserves boundary membership. -/
+private theorem exists_homeomorph_vertex_eq [Finite ι] {X : Type*} [TopologicalSpace X]
     (K : AbstractSimplicialComplex ι) (f : Realization K ≃ₜ X) (y : X) :
-    ∃ (κ : Type u) (_ : Finite κ) (L : AbstractSimplicialComplex κ) (g : Realization L ≃ₜ X),
-      y ∈ range (g ∘ L.vertex) ∧ range (f ∘ K.vertex) ⊆ range (g ∘ L.vertex) ∧
+    ∃ (κ : Type u) (_ : Finite κ) (L : AbstractSimplicialComplex κ) (v : κ)
+      (g : Realization L ≃ₜ X),
+      g (vertex L v) = y ∧ range (f ∘ K.vertex) ⊆ range (g ∘ L.vertex) ∧
       ∀ n, K.toPreAbstractSimplicialComplex.IsCombinatorialManifold n →
-        L.toPreAbstractSimplicialComplex.IsCombinatorialManifold n := by
+        L.toPreAbstractSimplicialComplex.IsCombinatorialManifold n ∧
+          (({v} : Finset κ) ∈ manifoldBoundary L.toPreAbstractSimplicialComplex ↔
+            (f.symm y).val.support ∈ manifoldBoundary K.toPreAbstractSimplicialComplex) := by
   set x := f.symm y
   set σ := x.val.support
   have hσK : σ ∈ K := support_mem K x
@@ -163,20 +171,48 @@ private theorem exists_homeomorph_mem_range_vertex [Finite ι] {X : Type*} [Topo
     have hfixv (i : ι) : h (vertex K i) = vertex K i := hfix _ fun hsub => by
       rw [he, support_vertex] at hsub
       exact (Finset.one_lt_card_iff_nontrivial.mp hσ).not_subset_singleton hsub
-    refine ⟨Option ι, inferInstance, starOption K σ hσK hσ, (e.trans h).trans f,
-      ⟨none, by simp [hh, x]⟩, ?_, fun n hn => ?_⟩
+    refine ⟨Option ι, inferInstance, starOption K σ hσK hσ, none, (e.trans h).trans f,
+      by simp [hh, x], ?_, fun n hn => ?_⟩
     · rintro _ ⟨i, rfl⟩
       exact ⟨some i, by simp [hvert, hfixv]⟩
-    · rw [toPreAbstractSimplicialComplex_starOption]
-      -- `convert` reconciles the two decidable-equality instances on `Option ι`.
-      convert (hn.map some (Option.some_injective ι)).stellarSubdivision (σ := σ.image some)
-        (singleton_none_notMem_map_some K)
+    · have hv := singleton_none_notMem_map_some K
+      have hm := hn.map some (Option.some_injective ι)
+      -- The conversions align the decidable-equality instances on `Option ι`.
+      constructor
+      · rw [toPreAbstractSimplicialComplex_starOption]
+        convert hm.stellarSubdivision (σ := σ.image some) hv
+      · have hboundary :
+            ({none} : Finset (Option ι)) ∈
+                manifoldBoundary (starOption K σ hσK hσ).toPreAbstractSimplicialComplex ↔
+              σ ∈ manifoldBoundary K.toPreAbstractSimplicialComplex := by
+          rw [toPreAbstractSimplicialComplex_starOption, hm.manifoldBoundary_stellarSubdivision hv,
+            singleton_mem_stellarSubdivision_iff, ← map_manifoldBoundary some
+              (Option.some_injective ι)]
+          exact image_mem_map_iff (Option.some_injective ι)
+        convert hboundary
   · -- A point whose support has at most one element is a vertex.
     obtain ⟨i, hi⟩ := Finset.card_eq_one.mp (le_antisymm (by omega)
       (Finset.card_pos.mpr (K.isRelLowerSet_faces.prop_of_mem hσK)))
-    exact ⟨ι, inferInstance, K, f,
-      ⟨i, by simp [← Realization.eq_vertex_of_support_eq K x hi, x]⟩, subset_rfl,
-      fun _ hn => hn⟩
+    exact ⟨ι, inferInstance, K, i, f,
+      by simp [← Realization.eq_vertex_of_support_eq K x hi, x], subset_rfl,
+      fun _ hn => ⟨hn, by rw [hi]⟩⟩
+
+/-- A point `x` of a finite combinatorial `n`-manifold `K` is the image of a vertex `v` under a
+homeomorphism from the realization of a finite combinatorial `n`-manifold `L`. The vertex `v`
+belongs to the combinatorial boundary of `L` exactly when the support of `x` belongs to the
+combinatorial boundary of `K`. -/
+theorem exists_homeomorph_vertex_eq_preserving_boundary [Finite ι]
+    (K : AbstractSimplicialComplex ι) {n : ℕ}
+    (hK : IsCombinatorialManifold K.toPreAbstractSimplicialComplex n) (x : Realization K) :
+    ∃ (κ : Type u) (_ : Finite κ) (L : AbstractSimplicialComplex κ) (v : κ)
+      (e : Realization L ≃ₜ Realization K),
+      IsCombinatorialManifold L.toPreAbstractSimplicialComplex n ∧ e (vertex L v) = x ∧
+        (({v} : Finset κ) ∈ manifoldBoundary L.toPreAbstractSimplicialComplex ↔
+          x.val.support ∈ manifoldBoundary K.toPreAbstractSimplicialComplex) := by
+  obtain ⟨κ, hκ, L, v, e, hv, -, hmanifold⟩ :=
+    exists_homeomorph_vertex_eq K (Homeomorph.refl _) x
+  obtain ⟨hL, hboundary⟩ := hmanifold n hK
+  exact ⟨κ, hκ, L, v, e, hL, hv, hboundary⟩
 
 /-- **Finitely many points of a polyhedron are vertices of a triangulation.** For a complex `K`
 on a finite vertex type, a homeomorphism `e : |K| ≃ₜ X` and a finite set `S` of points of `X`,
@@ -194,8 +230,8 @@ theorem exists_homeomorph_subset_range_vertex [Finite ι] {X : Type*} [Topologic
   | empty => exact ⟨ι, inferInstance, K, e, empty_subset _, subset_rfl, fun _ hn => hn⟩
   | @insert a S _ _ ih =>
     obtain ⟨κ, _, L, f, hS, hK, hmfd⟩ := ih
-    obtain ⟨κ', _, L', g, ha, hL, hmfd'⟩ := exists_homeomorph_mem_range_vertex L f a
-    exact ⟨κ', inferInstance, L', g, insert_subset ha (hS.trans hL), hK.trans hL,
-      fun n hn => hmfd' n (hmfd n hn)⟩
+    obtain ⟨κ', hκ', L', v, g, ha, hL, hmfd'⟩ := exists_homeomorph_vertex_eq L f a
+    exact ⟨κ', hκ', L', g, insert_subset ⟨v, ha⟩ (hS.trans hL), hK.trans hL,
+      fun n hn => (hmfd' n (hmfd n hn)).1⟩
 
 end AbstractSimplicialComplex
