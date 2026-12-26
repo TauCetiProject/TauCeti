@@ -75,22 +75,26 @@ private theorem exists_representatives [Finite Φ]
   let φ : M.lattice.toAddSubgroup →+ Φ := ψ.codRestrict Φ fun l ↦ by
     rw [hψ, hΦ]
     exact neg_mem l.property
+  have hφ_coe (l : M.lattice.toAddSubgroup) :
+      (φ l : (L.weierstrassCurve⁄ℂ).toAffine.Point) =
+        Point.equivBaseChangeSelf _ (L.weierstrassPoint (-l)) := by
+    simp only [φ, AddMonoidHom.codRestrict_apply, hψ]
   have hφ : Function.Surjective φ := by
     rintro ⟨P, hP⟩
     obtain ⟨P, rfl⟩ := (Point.equivBaseChangeSelf _).surjective P
     obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
-    exact ⟨⟨-z, neg_mem ((hΦ z).mp hP)⟩, Subtype.ext ((hψ _).trans (by simp))⟩
+    exact ⟨⟨-z, neg_mem ((hΦ z).mp hP)⟩, Subtype.ext (by simp [hφ_coe])⟩
   have hker : L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup = φ.ker := by
     ext l
-    rw [AddMonoidHom.mem_ker, ← Subtype.coe_inj]
-    refine Iff.trans ?_ (iff_of_eq (congrArg (· = 0) (hψ l))).symm
+    rw [AddMonoidHom.ker_codRestrict, AddMonoidHom.mem_ker, hψ]
     simp [AddSubgroup.mem_addSubgroupOf]
   let e := (QuotientAddGroup.liftEquiv _ hφ hker).toEquiv
   have he (P : Φ) : Point.equivBaseChangeSelf _
       (L.weierstrassPoint (-((e.symm P).out : M.lattice.toAddSubgroup))) = P := by
     have h := QuotientAddGroup.liftEquiv_mk _ hφ hker (e.symm P).out
     rw [QuotientAddGroup.out_eq'] at h
-    exact (hψ _).symm.trans (congrArg Subtype.val (h.symm.trans (e.apply_symm_apply P)))
+    rw [← hφ_coe, ← h]
+    exact congrArg Subtype.val (e.apply_symm_apply P)
   refine ⟨fun P ↦ -((e.symm P).out : M.lattice.toAddSubgroup), he, fun z ↦ ?_, fun z ↦ ?_⟩
   · rw [weierstrassP_eq_tsum_quotient hle, ← e.symm.tsum_eq, tsum_fintype]
     simp only [sub_eq_add_neg]
@@ -169,11 +173,9 @@ theorem veluCurve_eq_weierstrassCurve [Finite Φ]
     rw [Units.val_one, one_mul, ← hΦ, L.weierstrassPoint_of_mem hz, map_zero]
     exact Φ.zero_mem
   refine (eq_veluCurve_of_equation _ Φ ?_).symm
-  rw [← scalarFunctionFieldHom_one_genericX Φ hΦ h, ← scalarFunctionFieldHom_one_genericY Φ hΦ h,
-    equation_baseChange_iff]
-  have hM := congrArg (scalarFunctionFieldHom 1 h)
-    ((equation_baseChange_iff _ _ _).mp M.weierstrassCurve.toAffine.equation_genericX_genericY)
-  simpa only [map_add, map_mul, map_pow, AlgHom.commutes] using hM
+  rw [← scalarFunctionFieldHom_one_genericX Φ hΦ h, ← scalarFunctionFieldHom_one_genericY Φ hΦ h]
+  exact Equation.baseChange (scalarFunctionFieldHom 1 h)
+    M.weierstrassCurve.toAffine.equation_genericX_genericY
 
 /-- Vélu's quotient of `E_Λ` by the kernel of the isogeny induced by `Λ ⊆ Λ_M` is `E_{Λ_M}`. -/
 @[simp]

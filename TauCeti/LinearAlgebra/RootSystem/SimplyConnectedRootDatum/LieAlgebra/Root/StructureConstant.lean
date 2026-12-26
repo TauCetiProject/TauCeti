@@ -318,14 +318,8 @@ theorem lie_chevalleySystem_eq_zero_of_add_eq {α β γ : Fin t.numRoots}
     (h : (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root γ ∉
       Set.range (t.simplyConnectedRootDatum ht).root) :
     ⁅t.chevalleySystem ht α, t.chevalleySystem ht γ⁆ = 0 := by
-  let := t.isReduced_simplyConnectedRootDatum ht
-  apply lie_chevalleySystem_eq_zero h
-  intro hz
-  have hli := (t.simplyConnectedRootDatum ht).linearIndependent_of_add_mem_range_root'
-    ⟨γ, hadd⟩
-  have hcoeff := (LinearIndependent.pair_iff.mp hli) (2 : ℤ) 1
-    (by simpa only [hadd, two_smul, one_smul, add_assoc] using hz)
-  norm_num at hcoeff
+  have := t.isReduced_simplyConnectedRootDatum ht
+  exact lie_chevalleySystem_eq_zero h (RootPairing.root_add_root_ne_zero_of_root_eq_add _ hadd)
 
 end
 

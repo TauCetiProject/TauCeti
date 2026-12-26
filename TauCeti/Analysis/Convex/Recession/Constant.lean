@@ -27,6 +27,8 @@ genuinely converges to it (`ConvexOn.tendsto_div_recessionConstant`).
 
 ## Main results
 
+* `TauCeti.tendsto_div_atTop_of_tendsto_sub_const_div`: the slopes `(U(s) - c) / s` and `U(s) / s`
+  have the same limit at infinity.
 * `ConvexOn.tendsto_div_recessionConstant`: for `U` convex on `[0, ∞)`, `U(s) / s` tends to the
   recession constant.
 * `TauCeti.recessionConstant_mul_log`: the recession constant of `r ↦ r log r` is `⊤`.
@@ -64,6 +66,20 @@ theorem recessionConstant_eq_of_tendsto {U : ℝ → ℝ} {L : EReal}
     recessionConstant U = L :=
   h.limsup_eq
 
+/-- The slopes at infinity of `U` do not depend on the height they are measured from: if
+`(U(s) - c) / s` tends to `L` as `s → ∞` for some constant `c`, then so does `U(s) / s`. -/
+theorem tendsto_div_atTop_of_tendsto_sub_const_div {U : ℝ → ℝ} {c : ℝ} {L : EReal}
+    (h : Tendsto (fun s : ℝ ↦ (((U s - c) / s : ℝ) : EReal)) atTop (𝓝 L)) :
+    Tendsto (fun s : ℝ ↦ ((U s / s : ℝ) : EReal)) atTop (𝓝 L) := by
+  have h₀ : Tendsto (fun s : ℝ ↦ ((c / s : ℝ) : EReal)) atTop (𝓝 0) := by
+    rw [← EReal.coe_zero]
+    exact EReal.tendsto_coe.2 (tendsto_const_nhds.div_atTop tendsto_id)
+  have hsum := (EReal.continuousAt_add (.inr EReal.zero_ne_bot)
+    (.inr EReal.zero_ne_top)).tendsto.comp (h.prodMk_nhds h₀)
+  rw [add_zero] at hsum
+  refine hsum.congr fun s ↦ ?_
+  rw [Function.comp_apply, ← EReal.coe_add, ← add_div, sub_add_cancel]
+
 /-- The recession constant of `r ↦ r log r` is `⊤`: its slopes `log s` are unbounded. -/
 theorem recessionConstant_mul_log : recessionConstant (fun r ↦ r * Real.log r) = ⊤ := by
   refine recessionConstant_eq_of_tendsto <|
@@ -88,20 +104,8 @@ theorem ConvexOn.tendsto_div_recessionConstant {U : ℝ → ℝ} (hU : ConvexOn 
     simp only [sub_zero] at h₂
     exact EReal.coe_le_coe_iff.2 h₂
   have hg : Tendsto g atTop (𝓝 (⨆ s, g s)) := tendsto_atTop_iSup hg_mono
-  have h₀ : Tendsto (fun s : ℝ ↦ ((U 0 / s : ℝ) : EReal)) atTop (𝓝 0) := by
-    rw [← EReal.coe_zero]
-    exact EReal.tendsto_coe.2 (tendsto_const_nhds.div_atTop tendsto_id)
-  have hsum : Tendsto (fun s : ℝ ↦ g s + ((U 0 / s : ℝ) : EReal)) atTop
-      (𝓝 ((⨆ s, g s) + 0)) :=
-    (EReal.continuousAt_add (Or.inr EReal.zero_ne_bot) (Or.inr EReal.zero_ne_top)).tendsto.comp
-      (hg.prodMk_nhds h₀)
-  rw [add_zero] at hsum
   have hlim : Tendsto (fun s : ℝ ↦ ((U s / s : ℝ) : EReal)) atTop (𝓝 (⨆ s, g s)) := by
-    refine hsum.congr' ?_
+    refine tendsto_div_atTop_of_tendsto_sub_const_div (c := U 0) (hg.congr' ?_)
     filter_upwards [eventually_ge_atTop 1] with s hs
-    have hs₀ : s ≠ 0 := (one_pos.trans_le hs).ne'
-    simp only [hg_def, max_eq_left hs, ← EReal.coe_add]
-    congr 1
-    field_simp
-    ring
+    simp only [hg_def, max_eq_left hs]
   rwa [recessionConstant_eq_of_tendsto hlim]

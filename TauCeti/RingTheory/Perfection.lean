@@ -27,6 +27,8 @@ terms is, since the inverses of its terms are again compatible.
 
 ## Main results
 
+* `Perfection.ext_coeffMonoidHom_mul`: for positive `f`, the coordinates at the multiples of `f`
+  determine an element.
 * `Perfection.coeffMonoidHom_surjective`: if `x ↦ x ^ p` is surjective on `M`, so is every
   coordinate map `Perfection.coeffMonoidHom M p n`.
 * `Perfection.coeffMonoidHom_eq_coeffMonoidHom_zero_of_isIdempotentElem`: all coordinates of an
@@ -100,6 +102,30 @@ theorem coeffMonoidHom_powIndexEquiv_symm {f : ℕ} (hf : f ≠ 0)
     coeffMonoidHom M p n ((powIndexEquiv hf).symm x) =
       coeffMonoidHom M (p ^ f) n x ^ p ^ (n * (f - 1)) :=
   (rfl)
+
+-- This has high priority so that `simp` tries it before `coeffMonoidHom_powIndexEquiv_symm`, which
+-- gives a power of the coordinate of index `n * f`.
+/-- At the multiples of `f`, the inverse resampling map returns the given coordinates. -/
+@[simp high]
+theorem coeffMonoidHom_mul_powIndexEquiv_symm {f : ℕ} (hf : f ≠ 0)
+    (x : Perfection M (p ^ f)) (n : ℕ) :
+    coeffMonoidHom M p (n * f) ((powIndexEquiv hf).symm x) = coeffMonoidHom M (p ^ f) n x := by
+  rw [← coeffMonoidHom_powIndexEquiv hf, MulEquiv.apply_symm_apply]
+
+/-- Over a semiring of characteristic `p`, the inverse resampling map returns the given coordinates
+at the multiples of `f`. -/
+@[simp]
+theorem coeff_mul_powIndexEquiv_symm {R : Type*} [CommSemiring R] [Fact p.Prime] [CharP R p]
+    {f : ℕ} (hf : f ≠ 0) (x : Perfection R (p ^ f)) (n : ℕ) :
+    coeff R p (n * f) ((powIndexEquiv hf).symm x) = coeffMonoidHom R (p ^ f) n x := by
+  rw [← coeffMonoidHom_eq_coeff, coeffMonoidHom_mul_powIndexEquiv_symm]
+
+/-- For positive `f`, an element of the perfection is determined by its coordinates at the
+multiples of `f`. -/
+theorem ext_coeffMonoidHom_mul {f : ℕ} (hf : f ≠ 0) {x y : Perfection M p}
+    (h : ∀ n, coeffMonoidHom M p (n * f) x = coeffMonoidHom M p (n * f) y) : x = y :=
+  (powIndexEquiv hf).injective <| extMonoid fun n ↦ by
+    simpa only [coeffMonoidHom_powIndexEquiv] using h n
 
 /-- **If every element of `M` has a `p`-th root, every coordinate of `Perfection M p` is
 surjective.** -/

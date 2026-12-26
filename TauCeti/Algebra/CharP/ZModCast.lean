@@ -62,8 +62,9 @@ variable (p) in
 /-- In characteristic `p`, `x ^ p - x` is the product of the translates `x - i` over all
 residues `i ∈ ZMod p`. -/
 theorem prod_sub_zmodCast (x : R) : ∏ i : ZMod p, (x - (i.cast : R)) = x ^ p - x := by
-  simpa [map_prod] using congrArg (eval₂RingHom (ZMod.castHom dvd_rfl R) x)
-    (FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X (ZMod p))
+  let := (ZMod.castHom dvd_rfl R).toAlgebra
+  simpa only [ZMod.card, RingHom.algebraMap_toAlgebra, ZMod.castHom_apply] using
+    FiniteField.prod_sub_algebraMap_eq_pow_card_sub (ZMod p) x
 
 end CommRing
 
