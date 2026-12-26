@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.Types.Sym
 import TauCeti.CategoryTheory.Sites.LocallyBijective
@@ -32,6 +33,8 @@ For the v-topology and `F = Spd E/φ^ℤ` this is the sheaf `Div^d` of Fargues a
   `symmetricPowerSheaf.π` from `Fᵈ`.
 * `TauCeti.CategoryTheory.symmetricPowerSheaf.homEquiv`: the universal property.
 * `TauCeti.CategoryTheory.symmetricPowerSheaf.map`: the map induced by a map `F ⟶ F'`.
+* `TauCeti.CategoryTheory.symmetricPowerSheaf.concat`: concatenation
+  `Fᵈ/Σ_d × Fᵉ/Σ_e ⟶ Fᵈ⁺ᵉ/Σ_{d+e}`, when `J` has sheafification.
 
 ## Main results
 
@@ -40,6 +43,8 @@ For the v-topology and `F = Spd E/φ^ℤ` this is the sheaf `Div^d` of Fargues a
 * `TauCeti.CategoryTheory.symmetricPowerSheaf.π_app_eq_iff`: the fibres of the projection, under
   the same hypothesis.
 * `TauCeti.CategoryTheory.symmetricPowerSheaf.isTerminalZero`: the sheaf `F⁰/Σ_0` is terminal.
+* `TauCeti.CategoryTheory.symmetricPowerSheaf.concat_app_π`: concatenation appends ordered tuples;
+  it is associative, commutative and unital.
 
 ## References
 
@@ -53,7 +58,7 @@ For the v-topology and `F = Spd E/φ^ℤ` this is the sheaf `Div^d` of Fargues a
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits Opposite MonoidalCategory CartesianMonoidalCategory
 
 namespace TauCeti.CategoryTheory
 
@@ -68,6 +73,13 @@ unordered `d`-tuples of sections. -/
 abbrev symmetricPowerSheaf [HasWeakSheafify J (Type w)] (F : Cᵒᵖ ⥤ Type w) (d : ℕ) :
     Sheaf J (Type w) :=
   (presheafToSheaf J (Type w)).obj (F ⋙ symFunctor d)
+
+/-- Transporting unordered tuples along an equality of lengths is `Sym.cast`. -/
+private theorem eqToHom_symFunctor_app_apply {F : Cᵒᵖ ⥤ Type w} {m n : ℕ} (h : m = n)
+    (X : Cᵒᵖ) (s : Sym (F.obj X) m) :
+    (eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) h)).app X s = Sym.cast h s := by
+  subst h
+  rfl
 
 namespace symmetricPowerSheaf
 
@@ -228,6 +240,193 @@ def isTerminalZero [HasWeakSheafify J (Type w)] (F : Cᵒᵖ ⥤ Type w) :
       (presheafToSheaf J (Type w)).mapIso
         ((Functor.isTerminalConst _ Types.isTerminalPUnit).uniqueUpToIso
           (symFunctor.isTerminalZero F))
+
+/-- A functor which preserves finite products carries the inverses of its product comparisons
+through the associators. -/
+private theorem associator_hom_comp_inv_prodComparison {C₁ D₁ : Type*} [Category* C₁]
+    [Category* D₁] [CartesianMonoidalCategory C₁] [CartesianMonoidalCategory D₁] (L : C₁ ⥤ D₁)
+    [PreservesFiniteProducts L] (A B E : C₁) :
+    (α_ _ _ _).hom ≫ (L.obj A ◁ inv (CartesianMonoidalCategory.prodComparison L B E)) ≫
+        inv (CartesianMonoidalCategory.prodComparison L A (B ⊗ E)) =
+      (inv (CartesianMonoidalCategory.prodComparison L A B) ▷ L.obj E) ≫
+        inv (CartesianMonoidalCategory.prodComparison L (A ⊗ B) E) ≫ L.map (α_ A B E).hom := by
+  rw [← cancel_mono (CartesianMonoidalCategory.prodComparison L
+      A
+    (B ⊗ E))]
+  simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+  refine CartesianMonoidalCategory.hom_ext _ _ ?_ ?_
+  · simp only [Category.assoc, CartesianMonoidalCategory.prodComparison_fst, ← Functor.map_comp,
+      associator_hom_fst]
+    rw [whiskerLeft_fst, associator_hom_fst, Functor.map_comp,
+      CartesianMonoidalCategory.inv_prodComparison_map_fst_assoc, whiskerRight_fst_assoc,
+      CartesianMonoidalCategory.inv_prodComparison_map_fst]
+  · simp only [Category.assoc, CartesianMonoidalCategory.prodComparison_snd]
+    rw [whiskerLeft_snd]
+    rw [← cancel_mono (CartesianMonoidalCategory.prodComparison L
+      B E)]
+    simp only [Category.assoc]
+    rw [IsIso.inv_hom_id, Category.comp_id]
+    refine CartesianMonoidalCategory.hom_ext _ _ ?_ ?_
+    · simp only [Category.assoc, CartesianMonoidalCategory.prodComparison_fst, ← Functor.map_comp,
+        associator_hom_snd_fst]
+      rw [Functor.map_comp, CartesianMonoidalCategory.inv_prodComparison_map_fst_assoc,
+        whiskerRight_fst_assoc, CartesianMonoidalCategory.inv_prodComparison_map_snd]
+    · simp only [Category.assoc, CartesianMonoidalCategory.prodComparison_snd, ← Functor.map_comp,
+        associator_hom_snd_snd]
+      rw [CartesianMonoidalCategory.inv_prodComparison_map_snd, whiskerRight_snd]
+
+section concat
+
+variable [HasSheafify J (Type w)] (F : Cᵒᵖ ⥤ Type w) (d e f : ℕ)
+
+/-- **Concatenation** `Fᵈ/Σ_d × Fᵉ/Σ_e ⟶ Fᵈ⁺ᵉ/Σ_{d+e}` of symmetric powers. Sheafification
+preserves finite products, and concatenation is the sheafification of `symFunctor.append`. -/
+def concat : symmetricPowerSheaf J F d ⊗ symmetricPowerSheaf J F e ⟶
+    symmetricPowerSheaf J F (d + e) :=
+  inv (CartesianMonoidalCategory.prodComparison (presheafToSheaf J (Type w)) (F ⋙ symFunctor d)
+      (F ⋙ symFunctor e)) ≫
+    (presheafToSheaf J (Type w)).map (symFunctor.append F d e)
+
+/-- The unit of sheafification turns appending of unordered tuples into concatenation. -/
+@[reassoc]
+theorem toSheafify_tensorHom_concat :
+    (toSheafify J (F ⋙ symFunctor d) ⊗ₘ toSheafify J (F ⋙ symFunctor e)) ≫
+        (concat J F d e).hom =
+      symFunctor.append F d e ≫ toSheafify J (F ⋙ symFunctor (d + e)) := by
+  have h : toSheafify J (F ⋙ symFunctor d) ⊗ₘ toSheafify J (F ⋙ symFunctor e) =
+      toSheafify J ((F ⋙ symFunctor d) ⊗ (F ⋙ symFunctor e)) ≫
+        (CartesianMonoidalCategory.prodComparison (presheafToSheaf J (Type w)) (F ⋙ symFunctor d)
+          (F ⋙ symFunctor e)).hom := by
+    refine CartesianMonoidalCategory.hom_ext _ _ ?_ ?_
+    · rw [tensorHom_fst, Category.assoc]
+      exact (toSheafify_naturality J _).trans (congrArg (fun k ↦ toSheafify J _ ≫ k.hom)
+        (CartesianMonoidalCategory.prodComparison_fst (presheafToSheaf J (Type w)) _ _)).symm
+    · rw [tensorHom_snd, Category.assoc]
+      exact (toSheafify_naturality J _).trans (congrArg (fun k ↦ toSheafify J _ ≫ k.hom)
+        (CartesianMonoidalCategory.prodComparison_snd (presheafToSheaf J (Type w)) _ _)).symm
+  rw [h, concat, Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom,
+    IsIso.hom_inv_id_assoc, ← toSheafify_naturality]
+
+/-- Concatenation sends the classes of two ordered tuples to the class of the appended tuple. -/
+@[simp]
+theorem concat_app_π (X : Cᵒᵖ) (x : Fin d → F.obj X) (y : Fin e → F.obj X) :
+    dsimp% (concat J F d e).hom.app X ((π J F d).app X x, (π J F e).app X y) =
+      (π J F (d + e)).app X (Fin.append x y) := by
+  rw [π_app_apply, π_app_apply, π_app_apply, Sym.ofFn_fin_append]
+  exact congr($(toSheafify_tensorHom_concat J F d e).app X (Sym.ofFn x, Sym.ofFn y))
+
+/-- Concatenation is natural in the presheaf. -/
+@[reassoc]
+theorem concat_map {F' : Cᵒᵖ ⥤ Type w} (φ : F ⟶ F') :
+    concat J F d e ≫ map J φ (d + e) = (map J φ d ⊗ₘ map J φ e) ≫ concat J F' d e := by
+  have h : symFunctor.append F d e ≫ Functor.whiskerRight φ (symFunctor (d + e)) =
+      (Functor.whiskerRight φ (symFunctor d) ⊗ₘ Functor.whiskerRight φ (symFunctor e)) ≫
+        symFunctor.append F' d e := by
+    ext X ⟨s, t⟩
+    exact Sym.map_append (φ.app X) s t
+  simp only [concat, map_def, Category.assoc]
+  rw [← Functor.map_comp, h, Functor.map_comp,
+    reassoc_of% (CartesianMonoidalCategory.prodComparison_inv_natural (presheafToSheaf J (Type w))
+      (Functor.whiskerRight φ (symFunctor d)) (Functor.whiskerRight φ (symFunctor e)))]
+  rfl
+
+/-- Concatenation is associative. -/
+theorem concat_assoc :
+    (α_ _ _ _).hom ≫ (symmetricPowerSheaf J F d ◁ concat J F e f) ≫ concat J F d (e + f) =
+      (concat J F d e ▷ symmetricPowerSheaf J F f) ≫ concat J F (d + e) f ≫
+        eqToHom (congrArg (symmetricPowerSheaf J F) (add_assoc d e f)) := by
+  have h : (α_ _ _ _).hom ≫ ((F ⋙ symFunctor d) ◁ symFunctor.append F e f) ≫
+        symFunctor.append F d (e + f) =
+      (symFunctor.append F d e ▷ (F ⋙ symFunctor f)) ≫ symFunctor.append F (d + e) f ≫
+        eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (add_assoc d e f)) := by
+    ext X ⟨⟨s, t⟩, u⟩
+    -- `change`: the values of the functors are types of unordered tuples only by unfolding.
+    change s.append (t.append u) =
+      (eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (add_assoc d e f))).app X
+        ((s.append t).append u)
+    rw [eqToHom_symFunctor_app_apply]
+    · exact Sym.coe_injective (add_assoc _ _ _).symm
+    · exact add_assoc d e f
+  have hcast : (presheafToSheaf J (Type w)).map
+        (eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (add_assoc d e f))) =
+      eqToHom (congrArg (symmetricPowerSheaf J F) (add_assoc d e f)) :=
+    eqToHom_map _ _
+  have hα := associator_hom_comp_inv_prodComparison (presheafToSheaf J (Type w))
+    (F ⋙ symFunctor d) (F ⋙ symFunctor e) (F ⋙ symFunctor f)
+  simp only [concat, comp_whiskerRight, whiskerLeft_comp, Category.assoc]
+  -- `erw`: these sheaf tensor products are only definitionally the cartesian ones.
+  erw [← reassoc_of% (CartesianMonoidalCategory.prodComparison_inv_natural_whiskerLeft
+      (presheafToSheaf J (Type w))
+      (A := F ⋙ symFunctor d) (symFunctor.append F e f)),
+    ← reassoc_of% (CartesianMonoidalCategory.prodComparison_inv_natural_whiskerRight
+        (presheafToSheaf J (Type w))
+      (B := F ⋙ symFunctor f) (symFunctor.append F d e)),
+    reassoc_of% hα, ← hcast]
+  simp only [← Functor.map_comp, h]
+  rfl
+
+/-- Concatenation is commutative. -/
+theorem lift_snd_fst_concat :
+    lift (snd _ _) (fst _ _) ≫ concat J F e d =
+      concat J F d e ≫ eqToHom (congrArg (symmetricPowerSheaf J F) (add_comm d e)) := by
+  have h : lift (snd _ _) (fst _ _) ≫ symFunctor.append F e d =
+      symFunctor.append F d e ≫
+        eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (add_comm d e)) := by
+    ext X ⟨s, t⟩
+    -- `change`: the values of the functors are types of unordered tuples only by unfolding.
+    change t.append s =
+      (eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (add_comm d e))).app X (s.append t)
+    rw [eqToHom_symFunctor_app_apply]
+    · exact Sym.coe_injective (add_comm _ _)
+    · exact add_comm d e
+  have hswap : lift (snd _ _) (fst _ _) ≫
+        inv (CartesianMonoidalCategory.prodComparison (presheafToSheaf J (Type w))
+            (F ⋙ symFunctor e) (F ⋙ symFunctor d)) =
+      inv (CartesianMonoidalCategory.prodComparison (presheafToSheaf J (Type w))
+          (F ⋙ symFunctor d) (F ⋙ symFunctor e)) ≫
+        (presheafToSheaf J (Type w)).map (lift (snd _ _) (fst _ _)) := by
+    rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp]
+    refine CartesianMonoidalCategory.hom_ext _ _ ?_ ?_ <;> simp [← Functor.map_comp]
+  have hcast : (presheafToSheaf J (Type w)).map
+        (eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (add_comm d e))) =
+      eqToHom (congrArg (symmetricPowerSheaf J F) (add_comm d e)) :=
+    eqToHom_map _ _
+  rw [concat, concat, reassoc_of% hswap, ← Functor.map_comp, h, Functor.map_comp, hcast,
+    Category.assoc]
+
+/-- The empty tuple is a right unit of concatenation. -/
+@[simp]
+theorem concat_zero : concat J F d 0 = fst _ _ := by
+  have h : symFunctor.append F d 0 = fst (F ⋙ symFunctor d) (F ⋙ symFunctor 0) := by
+    ext X ⟨s, t⟩
+    -- `change`: the values of the functors are types of unordered tuples only by unfolding.
+    change s.append t = s
+    obtain rfl := Sym.eq_nil_of_card_zero t
+    exact Sym.coe_injective (add_zero _)
+  rw [concat, h, CartesianMonoidalCategory.inv_prodComparison_map_fst]
+
+/-- The empty tuple is a left unit of concatenation. -/
+@[simp]
+theorem zero_concat :
+    concat J F 0 d =
+      snd _ _ ≫ eqToHom (congrArg (symmetricPowerSheaf J F) (zero_add d).symm) := by
+  have h : symFunctor.append F 0 d = snd (F ⋙ symFunctor 0) (F ⋙ symFunctor d) ≫
+      eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (zero_add d).symm) := by
+    ext X ⟨s, t⟩
+    -- `change`: the values of the functors are types of unordered tuples only by unfolding.
+    change s.append t =
+      (eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (zero_add d).symm)).app X t
+    refine Eq.trans ?_ (eqToHom_symFunctor_app_apply (zero_add d).symm X t).symm
+    obtain rfl : s = Sym.nil := Sym.eq_nil_of_card_zero s
+    exact Sym.coe_injective (zero_add _)
+  have hcast : (presheafToSheaf J (Type w)).map
+        (eqToHom (congrArg (fun n ↦ F ⋙ symFunctor n) (zero_add d).symm)) =
+      eqToHom (congrArg (symmetricPowerSheaf J F) (zero_add d).symm) :=
+    eqToHom_map _ _
+  rw [concat, h, Functor.map_comp, hcast,
+      CartesianMonoidalCategory.inv_prodComparison_map_snd_assoc]
+
+end concat
 
 end symmetricPowerSheaf
 

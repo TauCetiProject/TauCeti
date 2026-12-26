@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
+public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.Data.Sym.Basic
 
 /-!
@@ -45,7 +47,7 @@ out of the second one are the natural maps out of the first one that are invaria
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits MonoidalCategory
 
 namespace TauCeti.CategoryTheory
 
@@ -218,6 +220,24 @@ theorem homEquiv_symm_apply
     (f : {f : F ⋙ tupleFunctor d ⟶ G // ∀ (X : D) (x : Fin d → F.obj X)
       (σ : Equiv.Perm (Fin d)), f.app X (x ∘ σ) = f.app X x}) :
     (homEquiv F G d).symm f = desc f.val f.property :=
+  (rfl)
+
+variable (F) in
+/-- Appending unordered tuples, `Sym (F(X)) d × Sym (F(X)) e → Sym (F(X)) (d + e)`, naturally in
+`X`. -/
+-- Exposed: statements about `append F d e` apply it to pairs of unordered tuples.
+@[expose]
+def append (d e : ℕ) : (F ⋙ symFunctor d) ⊗ (F ⋙ symFunctor e) ⟶ F ⋙ symFunctor (d + e) where
+  app X := ↾fun p : Sym (F.obj X) d × Sym (F.obj X) e ↦ p.1.append p.2
+  naturality _ _ g := by
+    ext ⟨s, t⟩
+    exact (Sym.map_append (F.map g) s t).symm
+
+variable (F) in
+/-- The value of `symFunctor.append` on a pair of unordered tuples. -/
+@[simp]
+theorem append_app_apply (d e : ℕ) (X : D) (s : Sym (F.obj X) d) (t : Sym (F.obj X) e) :
+    dsimp% (append F d e).app X (s, t) = s.append t :=
   (rfl)
 
 variable (F) in
