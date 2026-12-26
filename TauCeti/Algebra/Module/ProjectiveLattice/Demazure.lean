@@ -8,12 +8,10 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.Algebra.Module.ProjectiveLattice.Descent
-import TauCeti.Algebra.Module.PseudoCoherent.RegularSequence
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
-import TauCeti.RingTheory.Filtration.Demazure.ProjectiveDimension
 import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
@@ -64,6 +62,10 @@ the `B'`-span of its image, and is functorial in such `f`. Flatness of `f` is no
   `TauCeti.ProjectiveLattice.DemazureSublattice.step_eq_pow_smul_sup_iff`: the submodule `L i`
   contains `I ^ i Λ₀ + Λ`, with equality exactly when the `i`-th step of the filtration is the
   `I`-adic one.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.nonempty_unique_of_forall_eq_zero`: there is
+  exactly one point of type zero.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.finite_projective_rankAtStalk_stepQuotient`: the
+  quotients `L i ⧸ L (i + 1)` are finite projective of rank `#{j | i < μ j}` over `B ⧸ I`.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.lTensor_subtype_filtration_N_injective`: for
   `I = (n)`, the steps of the filtration embed after base change to a `B`-algebra in which `n` is a
   nonzerodivisor.
@@ -153,6 +155,12 @@ theorem smul_step_le (i : ℕ) : I • x.step i ≤ x.step (i + 1) := by
   rw [Submodule.map_smul'', Submodule.map_comap_eq_of_surjective (Submodule.mkQ_surjective _)]
   exact x.filtration.smul_le i
 
+/-- The submodule `L (i + 1)` of `L i` contains `I • L i`. -/
+theorem smul_top_le_comap_step (i : ℕ) :
+    I • (⊤ : Submodule B (x.step i)) ≤ (x.step (i + 1)).comap (x.step i).subtype := by
+  rw [← Submodule.map_le_iff_le_comap, Submodule.map_smul'', Submodule.map_subtype_top]
+  exact x.smul_step_le i
+
 private theorem map_comap_pow_smul_top (i : ℕ) :
     ((I ^ i • ⊤ : Submodule B (RelQuotient Λ₀ x.lattice)).comap (Submodule.mkQ _)).map
       Λ₀.toSubmodule.subtype = I ^ i • Λ₀.toSubmodule ⊔ x.lattice.toSubmodule := by
@@ -225,26 +233,50 @@ theorem stepQuotientEquiv_mk (i : ℕ) (v : x.step i) :
   rw [stepQuotientEquiv, LinearEquiv.trans_apply, Submodule.subquotientEquivOfEq_mk]
   exact Submodule.quotientSubquotientEquiv_mk (x.filtration.N (i + 1)) (x.filtration.N i) ⟨w, hw⟩
 
+/-- If all parts of `μ` are zero, there is exactly one point of type `μ`. -/
+theorem nonempty_unique_of_forall_eq_zero (hμ : ∀ j, μ j = 0) :
+    Nonempty (Unique (DemazureSublattice I μ Λ₀)) := by
+  obtain ⟨F⟩ := (Ideal.DemazureFiltration.nonempty_iff_of_forall_eq_zero (I := I)
+    (M := RelQuotient Λ₀ Λ₀) hμ).2 (subsingleton_relQuotient_iff.2 le_rfl)
+  have hstep (x : DemazureSublattice I μ Λ₀) (i : ℕ) : x.step i = Λ₀.toSubmodule := by
+    rw [x.step_eq_of_forall_le fun j ↦ (hμ j).trans_le i.zero_le,
+      ← x.step_eq_of_forall_le fun j ↦ (hμ j).le, x.step_zero]
+  exact ⟨⟨⟨⟨Λ₀, le_rfl, F⟩⟩, fun x ↦ ext fun i ↦ (hstep x i).trans (hstep _ i).symm⟩⟩
+
+/-- **The quotients of the chain are finite projective over `B ⧸ I`.** The base change to `B ⧸ I` of
+`L i ⧸ L (i + 1)`, which is this quotient itself, is finite projective of rank `#{j | i < μ j}`.
+These are the conditions on a chain in `TauCeti.ProjectiveLattice.DemazureSublattice.ofSteps`. -/
+theorem finite_projective_rankAtStalk_stepQuotient (i : ℕ) :
+    Module.Finite (B ⧸ I) ((B ⧸ I) ⊗[B] (↥(x.step i) ⧸ (x.step (i + 1)).comap (x.step i).subtype)) ∧
+      Module.Projective (B ⧸ I)
+        ((B ⧸ I) ⊗[B] (↥(x.step i) ⧸ (x.step (i + 1)).comap (x.step i).subtype)) ∧
+      ∀ 𝔭, rankAtStalk (R := B ⧸ I)
+        ((B ⧸ I) ⊗[B] (↥(x.step i) ⧸ (x.step (i + 1)).comap (x.step i).subtype)) 𝔭 =
+          #{j | i < μ j} := by
+  obtain ⟨_, _, hrank⟩ := x.filtration.finite_projective_rankAtStalk_gradedPiece (B ⧸ I)
+    Ideal.mk_ker.ge i
+  let e := (x.stepQuotientEquiv i).baseChange B (B ⧸ I)
+  exact ⟨.equiv e.symm, .of_equiv' e.symm,
+    fun 𝔭 ↦ (congrFun (rankAtStalk_eq_of_equiv e) 𝔭).trans (hrank 𝔭)⟩
+
 /-- **The members of the chain are finite projective.** If `I = (ϖ)` for a nonzerodivisor `ϖ` of
 `B`, then every `L i` is a finite projective `B`-module. -/
 theorem finite_projective_step {ϖ : B} (hϖ : ϖ ∈ nonZeroDivisors B)
     (x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀) (i : ℕ) :
     Module.Finite B (x.step i) ∧ Module.Projective B (x.step i) := by
-  -- Each quotient `L i ⧸ L (i + 1)` has projective dimension at most one over `B`, so `L (i + 1)`
-  -- is finite projective if `L i` is.
+  -- `L (i + 1)` is the kernel of a point of the Grassmannian of `L i ⧸ ϖ L i`, so it is finite
+  -- projective if `L i` is.
   induction i with
   | zero => exact x.step_zero ▸ ⟨inferInstance, inferInstance⟩
   | succ i ih =>
     obtain ⟨_, _⟩ := ih
-    let q := (x.stepQuotientEquiv i).toLinearMap ∘ₗ Submodule.mkQ _
-    have hq : Function.Surjective q :=
-      (x.stepQuotientEquiv i).surjective.comp (Submodule.mkQ_surjective _)
-    have hfpd := x.filtration.isFPD_gradedPiece (TauCeti.Module.isFPD_quotient_span_singleton
-      ((TauCeti.isSMulRegular_iff_mem_nonZeroDivisors ϖ).mpr hϖ)) i
-    have hker : LinearMap.ker q = (x.step (i + 1)).comap (x.step i).subtype := by simp [q]
-    rw [TauCeti.Module.IsFPD.succ_iff_ker hq, hker] at hfpd
-    exact TauCeti.Module.IsFPD.zero_iff.mp
-      (hfpd.of_equiv (Submodule.comapSubtypeEquivOfLe (x.step_antitone i.le_succ)))
+    obtain ⟨hfin, hproj, hrank⟩ := x.finite_projective_rankAtStalk_stepQuotient i
+    have h := (Grassmannian.ofSMulTopLE _ (x.smul_top_le_comap_step i) hfin hproj
+      hrank).finite_projective_comapMkQ hϖ
+    rw [Grassmannian.comapMkQ_ofSMulTopLE] at h
+    obtain ⟨_, _⟩ := h
+    let e := Submodule.comapSubtypeEquivOfLe (x.step_antitone i.le_succ)
+    exact ⟨.equiv e, .of_equiv e⟩
 
 /-- **The members of the chain as lattices**, for `I = (ϖ)` with `ϖ` a nonzerodivisor of `B`. -/
 def stepLattice {ϖ : B} (hϖ : ϖ ∈ nonZeroDivisors B)
