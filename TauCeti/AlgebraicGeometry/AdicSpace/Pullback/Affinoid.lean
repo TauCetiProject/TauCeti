@@ -49,9 +49,8 @@ tensor product is automatically sheafy
 (`TauCeti.Huber.isSheafyForEveryPresentation_completedTensor_of_isStablySheafyRing_left`), giving an
 unconditional affinoid fibre product
 (`TauCeti.AdicSpace.affinoid_isPullback_of_isStablySheafyRing_left`, the local step of Wedhorn's
-Theorem 8.56). Over a Tate base (`TauCeti.Huber.IsTateRing A`), compatible points of the two factors
-lift to a point of the fibre product
-(`TauCeti.AdicSpace.exists_ofPair_point_of_isCompletedPushout`).
+Theorem 8.56). Along adic structure maps, compatible points of the two factors lift to a point of
+the fibre product (`TauCeti.AdicSpace.exists_ofPair_point_of_isCompletedPushout`).
 
 For a finite `A`-algebra `B` with its natural topology the fibre product is given by the uncompleted
 tensor product `C ⊗[A] B`, with its natural topology over `C` and with plus ring the integral
@@ -79,8 +78,8 @@ including `(C ⊗[A] B, (C ⊗[A] B)⁺)`, are sheafy, the fibre product is `Spa
 * `TauCeti.AdicSpace.isAdic_comapOfPair_completedTensor_inl`,
   `TauCeti.AdicSpace.locallyOfWeaklyFiniteType_comapOfPair_completedTensor_inl` (and `_inr`):
   preservation of adicness and local weak finite type on projections.
-* `TauCeti.AdicSpace.exists_ofPair_point_of_isCompletedPushout`: lifting compatible points over a
-  Tate base to `Spa` of any sheafy completed pushout, with the special case
+* `TauCeti.AdicSpace.exists_ofPair_point_of_isCompletedPushout`: lifting compatible points along
+  adic structure maps to `Spa` of any sheafy completed pushout, with the special case
   `TauCeti.AdicSpace.exists_ofPair_completedTensor_point` of the completed tensor product.
 
 ## References
@@ -584,15 +583,14 @@ end CompletedTensor
 section Points
 
 variable {A B C E : Type u}
-  [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
+  [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
   [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
   [CommRing E] [TopologicalSpace E] [IsTopologicalRing E] [IsHuberRing E]
 
-/-- **Surjectivity onto compatible points over a Tate base**: for a completed pushout
-`(E, E⁺)` of Huber pairs `(B, B⁺)` and `(C, C⁺)` over `(A, A⁺)` with `A` a Tate ring, any two points
-of `Spa(B, B⁺)` and `Spa(C, C⁺)` with the same image in `Spa(A, A⁺)` lift to a point of
-`Spa(E, E⁺)`. -/
+/-- **Surjectivity onto compatible points**: for a completed pushout `(E, E⁺)` of Huber pairs
+`(B, B⁺)` and `(C, C⁺)` over `(A, A⁺)` along adic homomorphisms, any two points of `Spa(B, B⁺)` and
+`Spa(C, C⁺)` with the same image in `Spa(A, A⁺)` lift to a point of `Spa(E, E⁺)`. -/
 theorem exists_ofPair_point_of_isCompletedPushout
     {S : Pair A} {T : Pair B} {U : Pair C} {W : Pair E}
     (hS : IsSheafyForEveryPresentation S.plus)
@@ -600,14 +598,15 @@ theorem exists_ofPair_point_of_isCompletedPushout
     (hU : IsSheafyForEveryPresentation U.plus)
     (hW : IsSheafyForEveryPresentation W.plus)
     {f : Pair.Hom S T} {g : Pair.Hom S U} {i : Pair.Hom T W} {j : Pair.Hom U W}
-    (hpush : IsCompletedPushout f g i j) (x : (ofPair T hT).obj) (y : (ofPair U hU).obj)
+    (hpush : IsCompletedPushout f g i j) (hf : IsAdicHom f.toRingHom)
+    (hg : IsAdicHom g.toRingHom) (x : (ofPair T hT).obj) (y : (ofPair U hU).obj)
     (hxy : (comapOfPair hS hT f).hom.base x = (comapOfPair hS hU g).hom.base y) :
     ∃ z : (ofPair W hW).obj,
       (comapOfPair hT hW i).hom.base z = x ∧ (comapOfPair hU hW j).hom.base z = y := by
   have hxy' : f.spaComap (ofPairHomeomorph T hT x) = g.spaComap (ofPairHomeomorph U hU y) := by
     have h := congrArg (ofPairHomeomorph S hS) hxy
     simpa only [ofPairHomeomorph_comapOfPair_apply] using h
-  obtain ⟨z₀, hz₁, hz₂⟩ := exists_spaPoint_of_isCompletedPushout hpush
+  obtain ⟨z₀, hz₁, hz₂⟩ := exists_spaPoint_of_isCompletedPushout hpush hf hg
     (ofPairHomeomorph T hT x) (ofPairHomeomorph U hU y) hxy'
   exact ⟨(ofPairHomeomorph W hW).symm z₀, by simp [hz₁], by simp [hz₂]⟩
 
@@ -662,10 +661,10 @@ theorem locallyOfWeaklyFiniteType_comapOfPair_completedTensor_inr [IsHuberRing A
     rw [Pair.completedTensor.toRingHom_inr]
     exact CompletedTensor.isTopologicallyFiniteType_inr hB
 
-/-- **Surjectivity onto compatible points over a Tate base**: when `A` is a Tate ring, any two
+/-- **Surjectivity onto compatible points**: for adic structure maps `A → B` and `A → C`, any two
 points of `Spa(B, B⁺)` and `Spa(C, C⁺)` with the same image in `Spa(A, A⁺)` lift to a point of
 `Spa((B, B⁺) ⊗̂_A (C, C⁺))` under the two projections. -/
-theorem exists_ofPair_completedTensor_point [IsTateRing A]
+theorem exists_ofPair_completedTensor_point [IsHuberRing A]
     {S : Pair A} {T : Pair B} {U : Pair C}
     (hS : IsSheafyForEveryPresentation S.plus)
     (hT : IsSheafyForEveryPresentation T.plus)
@@ -679,7 +678,8 @@ theorem exists_ofPair_completedTensor_point [IsTateRing A]
       (comapOfPair hT hTU (Pair.completedTensor.inl A T U)).hom.base z = x ∧
         (comapOfPair hU hTU (Pair.completedTensor.inr A T U)).hom.base z = y :=
   exists_ofPair_point_of_isCompletedPushout hS hT hU hTU
-    (Pair.completedTensor.isCompletedPushout f g hf hg) x y hxy
+    (Pair.completedTensor.isCompletedPushout f g hf hg) (hf ▸ inferInstance)
+    (hg ▸ inferInstance) x y hxy
 
 end ProjectionsAndPoints
 

@@ -130,7 +130,9 @@ private theorem exists_isPullback_comapOfPair_of_isFiniteEtale_of_isSheafy [IsTa
   have hV := hsheafy hpush hj
   exact ⟨_, _, _, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, _, hV, _, _, hj,
     isPullback_comapOfPair_finiteAlgebra ψ hψA hS hR hT hV, fun x y hxy ↦
-      exists_ofPair_point_of_isCompletedPushout hS hT hR hV hpush x y hxy⟩
+      exists_ofPair_point_of_isCompletedPushout hS hT hR hV hpush
+        (IsAdicHom.of_isTateRing (Pair.Hom.continuous_toRingHom _))
+        (IsAdicHom.of_isTateRing ψ.continuous_toRingHom) x y hxy⟩
 
 /-- **Affinoid base change of finite étale morphisms along a stably sheafy affinoid.** Over a
 complete Hausdorff Tate ring `A`, let `φ : (A, A⁺) → (B, B⁺)` be finite étale and
