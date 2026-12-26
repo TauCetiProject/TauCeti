@@ -53,23 +53,35 @@ theorem gaussianPDFReal_sub_div_cdf_sub_le {c₁ d₁ c₂ d₂ : ℝ}
 
 /-- **Gaussian interval ratio comparison.** The ratio of Gaussian interval mass to
 the difference of its endpoint densities decreases when both endpoints increase,
-provided the first interval has positive midpoint. The intervals may overlap. -/
+provided the first interval has positive midpoint. The intervals may overlap. The second
+pair of endpoints need not be ordered, since the ratio is symmetric in them. -/
 theorem cdf_sub_div_gaussianPDFReal_sub_le {c₁ d₁ c₂ d₂ : ℝ}
-    (hc₁ : 0 < c₁ + d₁) (h₁ : c₁ < d₁) (h₂ : c₂ < d₂) (hc : c₁ ≤ c₂) (hd : d₁ ≤ d₂) :
+    (hc₁ : 0 < c₁ + d₁) (h₁ : c₁ < d₁) (hc : c₁ ≤ c₂) (hd : d₁ ≤ d₂) :
     (cdf (gaussianReal 0 1) d₂ - cdf (gaussianReal 0 1) c₂) /
         (gaussianPDFReal 0 1 c₂ - gaussianPDFReal 0 1 d₂) ≤
       (cdf (gaussianReal 0 1) d₁ - cdf (gaussianReal 0 1) c₁) /
         (gaussianPDFReal 0 1 c₁ - gaussianPDFReal 0 1 d₁) := by
   have hm := strictMono_cdf_gaussianReal 0 (one_ne_zero : (1 : NNReal) ≠ 0)
-  have h := gaussianPDFReal_sub_div_cdf_sub_le h₁ h₂ hc hd
   have hpos {c d : ℝ} (hmid : 0 < c + d) (hcd : c < d) :
       0 < gaussianPDFReal 0 1 c - gaussianPDFReal 0 1 d := by
     have hsq : c ^ 2 < d ^ 2 := by nlinarith [mul_pos (sub_pos.2 hcd) hmid]
     rw [sub_pos, gaussianPDFReal_zero_one, gaussianPDFReal_zero_one]
     gcongr
-  exact (div_le_div_iff₀ (hpos (by linarith) h₂) (hpos hc₁ h₁)).2
-    (by simpa only [mul_comm] using
-      (div_le_div_iff₀ (sub_pos.2 (hm h₁)) (sub_pos.2 (hm h₂))).1 h)
+  have key {c d : ℝ} (hcd : c < d) (hc : c₁ ≤ c) (hd : d₁ ≤ d) :
+      (cdf (gaussianReal 0 1) d - cdf (gaussianReal 0 1) c) /
+          (gaussianPDFReal 0 1 c - gaussianPDFReal 0 1 d) ≤
+        (cdf (gaussianReal 0 1) d₁ - cdf (gaussianReal 0 1) c₁) /
+          (gaussianPDFReal 0 1 c₁ - gaussianPDFReal 0 1 d₁) := by
+    have h := gaussianPDFReal_sub_div_cdf_sub_le h₁ hcd hc hd
+    exact (div_le_div_iff₀ (hpos (by linarith) hcd) (hpos hc₁ h₁)).2
+      (by simpa only [mul_comm] using
+        (div_le_div_iff₀ (sub_pos.2 (hm h₁)) (sub_pos.2 (hm hcd))).1 h)
+  rcases lt_trichotomy c₂ d₂ with h₂ | rfl | h₂
+  · exact key h₂ hc hd
+  · simpa using (div_pos (sub_pos.2 (hm h₁)) (hpos hc₁ h₁)).le
+  · -- Exchanging `c₂` and `d₂` negates both the numerator and the denominator.
+    rw [← neg_div_neg_eq, neg_sub, neg_sub]
+    exact key h₂ (h₁.le.trans hd) (hd.trans h₂.le)
 
 /-- **Gaussian interval-to-tail comparison.** The density difference on `(c, d)` is
 controlled by its mass and the density-to-tail ratio at any `s ≥ c`. There is no
