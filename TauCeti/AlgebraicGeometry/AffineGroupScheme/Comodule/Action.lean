@@ -19,6 +19,10 @@ inversion gives a left action on the same affine scheme, with Mathlib's native `
 Every action of an affine group scheme on an affine scheme arises in this way from exactly one
 comodule algebra structure, because the spectrum functor is fully faithful and monoidal.
 
+The group scheme `Spec H` is `(hopfSpec _).obj (op (.of R H))`. Its underlying scheme over `Spec R`
+is by definition `(algSpec _).obj (op (.of R H))`, with the monoid structure that the monoidal
+functor `algSpec` gives. The statements use the first form and the proofs the second one.
+
 ## Main declarations
 
 * `TauCeti.ComoduleAlgebra.specModObj`: the action of `Spec H` on `Spec A` of a coaction.
@@ -57,6 +61,12 @@ category of algebras. -/
 private def ofCoordinateMap (c : A →ₐ[R] A ⊗[R] H) :
     op (CommAlgCat.of R A) ⊗ op (CommAlgCat.of R H) ⟶ op (CommAlgCat.of R A) :=
   (CommAlgCat.ofHom c).op
+
+omit [ComoduleAlgebra R H A] in
+variable {R H A} in
+private theorem unop_hom_ofCoordinateMap (c : A →ₐ[R] A ⊗[R] H) :
+    (ofCoordinateMap c).unop.hom = c :=
+  rfl
 
 /-- The represented right action before conversion to a left action. -/
 private def rightAction :
@@ -193,14 +203,23 @@ private def coactOfModObj : A →ₐ[R] A ⊗[R] H :=
   (ModObj.rightSMul (op (CommAlgCat.of R H)) (op (CommAlgCat.of R A))).unop.hom
 
 variable (R H A) in
+private theorem ofCoordinateMap_coactOfModObj :
+    ofCoordinateMap (coactOfModObj R H A) =
+      ModObj.rightSMul (op (CommAlgCat.of R H)) (op (CommAlgCat.of R A)) :=
+  rfl
+
+variable (R H A) in
 /-- The comodule algebra of a left action on the opposite coordinate algebra. -/
 @[instance_reducible]
 private def ofModObj : ComoduleAlgebra R H A where
   coact := (coactOfModObj R H A).toLinearMap
-  coassoc := (rightAction_mul_iff (coactOfModObj R H A)).mp 
-    (ModObj.rightSMul_whiskerRight_comp_rightSMul _ _)
+  coassoc := (rightAction_mul_iff (coactOfModObj R H A)).mp <| by
+    rw [ofCoordinateMap_coactOfModObj]
+    exact ModObj.rightSMul_whiskerRight_comp_rightSMul _ _
   lTensor_counit_comp_coact :=
-    (rightAction_one_iff (coactOfModObj R H A)).mp (ModObj.whiskerLeft_one_comp_rightSMul _ _)
+    (rightAction_one_iff (coactOfModObj R H A)).mp <| by
+      rw [ofCoordinateMap_coactOfModObj]
+      exact ModObj.whiskerLeft_one_comp_rightSMul _ _
   coact_one := map_one (coactOfModObj R H A)
   coact_mul := map_mul (coactOfModObj R H A)
 
@@ -211,7 +230,7 @@ private theorem rightAction_ofModObj :
       ModObj.rightSMul (op (CommAlgCat.of R H)) (op (CommAlgCat.of R A)) := by
   let := ofModObj R H A
   have h : coactAlgHom R H A = coactOfModObj R H A := AlgHom.ext fun a ↦ coactAlgHom_apply a
-  exact congrArg ofCoordinateMap h
+  exact (congrArg ofCoordinateMap h).trans (ofCoordinateMap_coactOfModObj R H A)
 
 end OfModObj
 
@@ -223,7 +242,8 @@ private def coordinateModObjEquiv :
   left_inv _ := by
     let := coordinateModObj R H A
     have h : coactOfModObj R H A = coactAlgHom R H A :=
-      congrArg (fun f ↦ f.unop.hom) (rightSMul_coordinateModObj R H A)
+      (congrArg (fun f ↦ f.unop.hom) (rightSMul_coordinateModObj R H A)).trans
+        (unop_hom_ofCoordinateMap _)
     exact ComoduleAlgebra.ext <| Comodule.ext <| LinearMap.ext fun a ↦
       (AlgHom.congr_fun h a).trans (coactAlgHom_apply a)
   right_inv _ := by
@@ -316,7 +336,9 @@ private theorem coordinateModObj_isModHom_iff (f : A →ₐ[R] B) :
         (op (CommAlgCat.of R H)) ◁ _ ≫ lift (snd _ _) (fst _ _)⁻¹ ≫ rightAction R H A
       simp only [Category.assoc, hright, lift_whiskerRight_assoc, comp_lift_assoc,
         GrpObj.comp_inv, whiskerLeft_snd, whiskerLeft_fst]
-  · exact ⟨fun h ↦ congrArg (fun g ↦ g.unop.hom) h,
+  · -- In the opposite category of algebras, the two composites are the two composites of algebra
+    -- homomorphisms in the reverse order, and `f ▷ _` is `f ⊗ id`.
+    exact ⟨fun h ↦ congrArg (fun g ↦ g.unop.hom) h,
       fun h ↦ Quiver.Hom.unop_inj (CommAlgCat.hom_ext h)⟩
 
 /-- **Equivariant morphisms of affine schemes are colinear algebra homomorphisms.** -/
@@ -333,17 +355,6 @@ theorem specModObj_isModHom_iff (f : A →ₐ[R] B) :
   let _ := (AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   exact ((AlgebraicGeometry.algSpec (CommRingCat.of R)).isModHom_map_iff
     (op (CommAlgCat.of R H)) (CommAlgCat.ofHom f).op).trans (coordinateModObj_isModHom_iff f)
-
-/-- A colinear algebra homomorphism induces an equivariant morphism of affine schemes. -/
-theorem specModObj_isModHom (f : A →ₐ[R] B)
-    (hf : (coactAlgHom R H B).comp f =
-      (Algebra.TensorProduct.map f (AlgHom.id R H)).comp (coactAlgHom R H A)) :
-    letI := specModObj R H A
-    letI := specModObj R H B
-    IsModHom ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj
-      (op (CommHopfAlgCat.of R H))).X
-      ((AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom f).op) := by
-  exact (specModObj_isModHom_iff f).mpr hf
 
 end Spec
 
@@ -364,6 +375,11 @@ theorem specModObjEquiv_apply (c : ComoduleAlgebra R H A) :
     specModObjEquiv R H A c = letI := c; specModObj R H A :=
   (AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).modObjEquiv_apply _ _
     (coordinateModObjEquiv R H A c)
+
+/-- The coaction attached to the action `specModObj` is the original one. -/
+theorem specModObjEquiv_symm_specModObj [c : ComoduleAlgebra R H A] :
+    (specModObjEquiv R H A).symm (specModObj R H A) = c :=
+  (Equiv.symm_apply_eq _).mpr (specModObjEquiv_apply R H A c).symm
 
 end
 

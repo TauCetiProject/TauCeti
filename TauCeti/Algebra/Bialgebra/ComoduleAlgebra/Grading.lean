@@ -52,6 +52,8 @@ spectrum is in `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Connected`.
   multiplicative and unital iff its weight submodules form a graded monoid.
 * `TauCeti.Comodule.isRelativeHopfModule_iff_gradedSMul`: an `A`-module with a coaction of
   `R[ι]` is a relative Hopf module iff its weight submodules are compatible with those of `A`.
+* `TauCeti.GradedAlgebra.coactAlgHom_comp_eq_iff`: a homomorphism of graded algebras is colinear
+  iff it preserves the degrees.
 * `TauCeti.GradedAlgebra.coactComponent_comoduleAlgebra`: the coefficients of the coaction of a
   graded algebra are the homogeneous components.
 * `TauCeti.GradedAlgebra.mem_coinvariants_comoduleAlgebra`: the coinvariants of a graded algebra are
@@ -264,6 +266,26 @@ theorem addWeightSpace_comoduleAlgebra (i : ι) :
     Comodule.addWeightSpace R ι A i = 𝒜 i := by
   rw [toComodule_comoduleAlgebra]
   exact (DirectSum.Decomposition.isInternal 𝒜).addWeightSpace_addMonoidAlgebraComodule i
+
+/-- **Colinear algebra homomorphisms are graded homomorphisms.** A homomorphism `f` between graded
+algebras commutes with the coactions of `R[ι]` exactly when it maps elements of degree `i` to
+elements of degree `i`. -/
+theorem coactAlgHom_comp_eq_iff {B : Type*} [Semiring B] [Algebra R B] (ℬ : ι → Submodule R B)
+    [GradedAlgebra ℬ] (f : A →ₐ[R] B) :
+    letI := comoduleAlgebra 𝒜
+    letI := comoduleAlgebra ℬ
+    (ComoduleAlgebra.coactAlgHom R (AddMonoidAlgebra R ι) B).comp f =
+        (Algebra.TensorProduct.map f (AlgHom.id R (AddMonoidAlgebra R ι))).comp
+          (ComoduleAlgebra.coactAlgHom R (AddMonoidAlgebra R ι) A) ↔
+      ∀ i, ∀ a ∈ 𝒜 i, f a ∈ ℬ i := by
+  let := comoduleAlgebra 𝒜
+  let := comoduleAlgebra ℬ
+  have h := Comodule.map_id_comp_coact_eq_iff_forall_mem_addWeightSpace (ι := ι) f.toLinearMap
+  simp only [addWeightSpace_comoduleAlgebra, AlgHom.toLinearMap_apply] at h
+  rw [← h, eq_comm, ← AlgHom.toLinearMap_injective.eq_iff, AlgHom.comp_toLinearMap,
+    AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map, AlgHom.toLinearMap_id,
+    TensorProduct.AlgebraTensorModule.map_eq, ComoduleAlgebra.toLinearMap_coactAlgHom,
+    ComoduleAlgebra.toLinearMap_coactAlgHom]
 
 /-- **The coinvariants of a graded algebra are its elements of degree zero.** -/
 theorem mem_coinvariants_comoduleAlgebra {a : A} :

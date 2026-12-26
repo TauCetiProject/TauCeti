@@ -33,7 +33,7 @@ of `R[ι]`. For example, `𝔾ₘ` acts on the affine line by `t • x = t x` if
   of its comodule algebra `TauCeti.GradedAlgebra.comoduleAlgebra`.
 * `TauCeti.GradedAlgebra.apply_eq_mul_of_map_eq_smul_map`: the formula `a (g • x) = χ^i(g) a(x)`
   for `a` of degree `i`.
-* `TauCeti.GradedAlgebra.isModHom_specModObjOfIsCocomm_iff`: a morphism of affine schemes is
+* `TauCeti.GradedAlgebra.specModObjOfIsCocomm_isModHom_iff`: a morphism of affine schemes is
   equivariant if and only if the algebra homomorphism preserves degrees.
 
 ## References
@@ -87,8 +87,7 @@ theorem ComoduleAlgebra.coe_gradingEquivSpecModObj_symm_specModObjOfIsCocomm
     ((gradingEquivSpecModObj R ι A).symm (specModObjOfIsCocomm R (AddMonoidAlgebra R ι) A) :
       ι → Submodule R A) = Comodule.addWeightSpace R ι A := by
   rw [gradingEquivSpecModObj, Equiv.symm_trans_apply, Equiv.symm_symm,
-    (specModObjOfIsCocommEquiv R (AddMonoidAlgebra R ι) A).symm_apply_eq.mpr
-      (specModObjOfIsCocommEquiv_apply R (AddMonoidAlgebra R ι) A inferInstance).symm,
+    specModObjOfIsCocommEquiv_symm_specModObjOfIsCocomm,
     coe_addMonoidAlgebraEquiv_apply]
 
 /-- **The sign of the action of a grading.** Let `g` and `x` be points of `Spec R[ι]` and `Spec A`
@@ -111,9 +110,7 @@ theorem GradedAlgebra.apply_eq_mul_of_map_eq_smul_map (𝒜 : ι → Submodule R
   have h := AlgHom.congr_fun (congrArg (fun f ↦ f.unop.hom)
     ((AlgebraicGeometry.algSpec (CommRingCat.of R)).map_injective h)) a
   refine h.trans ?_
-  -- The left-hand side is the value of the composite algebra homomorphism at `a`.
-  change Algebra.TensorProduct.lift x g (fun _ _ ↦ Commute.all _ _)
-    (ComoduleAlgebra.coactAlgHom R _ A a) = _
+  simp only [Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, AlgHom.comp_apply]
   rw [ComoduleAlgebra.coactAlgHom_apply, coact_comoduleAlgebra_of_mem 𝒜 ha,
     Algebra.TensorProduct.lift_tmul, mul_comm]
 
@@ -123,7 +120,7 @@ variable {B : Type u} [CommRing B] [Algebra R B]
 morphism `Spec B ⟶ Spec A` of an algebra homomorphism `f` is equivariant for the actions of
 `Spec R[ι]` given by the gradings if and only if `f` maps elements of degree `i` to elements of
 degree `i`. -/
-theorem GradedAlgebra.isModHom_specModObjOfIsCocomm_iff (𝒜 : ι → Submodule R A) [GradedAlgebra 𝒜]
+theorem GradedAlgebra.specModObjOfIsCocomm_isModHom_iff (𝒜 : ι → Submodule R A) [GradedAlgebra 𝒜]
     (ℬ : ι → Submodule R B) [GradedAlgebra ℬ] (f : A →ₐ[R] B) :
     letI := comoduleAlgebra 𝒜
     letI := comoduleAlgebra ℬ
@@ -135,21 +132,8 @@ theorem GradedAlgebra.isModHom_specModObjOfIsCocomm_iff (𝒜 : ι → Submodule
       ∀ i, ∀ a ∈ 𝒜 i, f a ∈ ℬ i := by
   let := comoduleAlgebra 𝒜
   let := comoduleAlgebra ℬ
-  rw [ComoduleAlgebra.specModObjOfIsCocomm_isModHom_iff]
-  refine ⟨fun h i a ha ↦ ?_, fun h ↦ AlgHom.ext fun a ↦ ?_⟩
-  · have h := AlgHom.congr_fun h a
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, ComoduleAlgebra.coactAlgHom_apply,
-      ComoduleAlgebra.coactAlgHom_apply, coact_comoduleAlgebra_of_mem 𝒜 ha,
-      Algebra.TensorProduct.map_tmul, AlgHom.id_apply] at h
-    rw [← addWeightSpace_comoduleAlgebra ℬ i, Comodule.mem_addWeightSpace, h]
-  · induction a using DirectSum.Decomposition.inductionOn 𝒜 with
-    | zero => rw [map_zero, map_zero]
-    | add a b ha hb => rw [map_add, map_add, ha, hb]
-    | @homogeneous i a =>
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, ComoduleAlgebra.coactAlgHom_apply,
-        ComoduleAlgebra.coactAlgHom_apply, coact_comoduleAlgebra_of_mem 𝒜 a.property,
-        coact_comoduleAlgebra_of_mem ℬ (h i a a.property), Algebra.TensorProduct.map_tmul,
-        AlgHom.id_apply]
+  exact (ComoduleAlgebra.specModObjOfIsCocomm_isModHom_iff f).trans
+    (coactAlgHom_comp_eq_iff 𝒜 ℬ f)
 
 end
 

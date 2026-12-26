@@ -142,6 +142,13 @@ theorem FullyFaithful.modObjEquiv_apply (hF : F.FullyFaithful) (M X : C) [MonObj
     (m : ModObj M X) : hF.modObjEquiv M X m = letI := m; F.modObjObj M X :=
   (rfl)
 
+/-- The action morphism of the action of `M` on `X` that comes from an action of `F.obj M` on
+`F.obj X`. -/
+theorem FullyFaithful.map_modObjEquiv_symm_smul (hF : F.FullyFaithful) (M X : C) [MonObj M]
+    (m : ModObj (F.obj M) (F.obj X)) :
+    F.map ((hF.modObjEquiv M X).symm m).smul = δ F M X ≫ m.smul :=
+  hF.map_preimage _
+
 end FullyFaithful
 
 section Cartesian
