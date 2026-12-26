@@ -85,16 +85,12 @@ theorem isZero_sheafHigherDirectImage_aX_fppfSheaf_succ (F : S.Modules) [F.IsQua
   refine (L.sc' q (q + 1) (q + 2)).exact_iff_imageSieve_mem.2 fun {U} s hs ↦ ?_
   dsimp only [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor'] at s hs
   refine (mem_smallEtaleTopology_iff _).2 fun x ↦ ?_
-  obtain ⟨i, y, hy⟩ := U.left.affineCover.exists_eq x
-  let g : U.left.affineCover.X i ⟶ U.left := U.left.affineCover.f i
-  have : IsOpenImmersion g := U.left.affineCover.map_prop i
-  let V : S.Etale := Etale.mk (g ≫ U.hom)
-  let k : V ⟶ U := MorphismProperty.Over.homMk g rfl
+  obtain ⟨V, k, y, hV, -, hy⟩ := (mem_smallEtaleTopology_iff_isAffine (⊤ : Sieve U)).1
+    ((smallEtaleTopology S).top_mem U) x
   let t := (L.X (q + 1)).obj.map k.op s
   have ht : (L.d (q + 1) (q + 2)).hom.app (op V) t = 0 := by
     rw [NatTrans.naturality_apply, hs, map_zero]
-  have : IsAffine ((Etale.forget S).obj V).left :=
-    inferInstanceAs (IsAffine (U.left.affineCover.X i))
+  have : IsAffine ((Etale.forget S).obj V).left := hV
   -- Restriction along `Etale.forget S` evaluates the original resolution at its image;
   -- in particular, `t` and `ht` are a cycle in that fppf section complex.
   obtain ⟨b, hb⟩ := FreeSheafSections.exists_d_hom_app_eq_of_resolution
@@ -122,7 +118,8 @@ def etaleLiftCohomologyEquivFppf (F : S.Modules) [F.IsQuasicoherent] (n : ℕ) :
     ((sheafCompose (smallEtaleTopology S) AddCommGrpCat.uliftFunctor.{u + 1}).obj
       (etaleSheaf F)).H.{u + 1} n ≃+
         fppfCohomology (fppfSheaf F) (Over.mk (𝟙 S)) n :=
-  (TauCeti.extAddEquivOfIso (Iso.refl _) (aXPushforwardObjFppfSheafIso F).symm n).trans
+  ((Sheaf.functorH.{u + 1, u + 1, u, u + 1} (smallEtaleTopology S) n).mapIso
+      (aXPushforwardObjFppfSheafIso F).symm).addCommGroupIsoToAddEquiv.trans
       ((AddEquiv.ofBijective _ (lerayEdge_aX_fppfSheaf_bijective F n)).trans
         (fppfCohomology.equivH (fppfSheaf F) n).symm)
 
@@ -136,10 +133,6 @@ lemma equivH_etaleLiftCohomologyEquivFppf (F : S.Modules) [F.IsQuasicoherent] (n
         (aXPullbackConstantSheafIso S AddCommGrpCat.{u + 1}
           (AddCommGrpCat.of (ULift ℤ))).inv (fppfSheaf F) n
           (Sheaf.H.map (aXPushforwardObjFppfSheafIso F).inv n x) := by
-  rw [etaleLiftCohomologyEquivFppf, AddEquiv.trans_apply, AddEquiv.trans_apply,
-    AddEquiv.apply_symm_apply, AddEquiv.ofBijective_apply, TauCeti.extAddEquivOfIso_apply]
-  simp only [Iso.refl_inv, Iso.symm_hom, Abelian.Ext.mk₀_id_comp]
-  -- `H.map` is postcomposition by the degree-zero Ext class of the coefficient map.
-  rfl
+  exact (fppfCohomology.equivH (fppfSheaf F) n).apply_symm_apply _
 
 end AlgebraicGeometry.Scheme.Modules
