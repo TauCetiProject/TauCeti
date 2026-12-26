@@ -60,6 +60,8 @@ open scoped Matrix
 
 namespace TauCeti.Probability
 
+open SelfAdjointMatrix (hermInv coe_hermInv measurable_hermInv)
+
 variable {p : ℕ} {n : ℝ} {S : Matrix (Fin p) (Fin p) ℝ}
 
 /-- **The diagonal entries of an inverse-Wishart matrix are inverse gamma.** For a
@@ -125,14 +127,14 @@ theorem map_inv_inv_apply_nonsingularWishartMeasure (hS : S.PosDef) (hn : (p : �
   have hfun : (fun W : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
         ((W : Matrix (Fin p) (Fin p) ℝ)⁻¹ i i)⁻¹) =
       Inv.inv ∘ (fun B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-        (B : Matrix (Fin p) (Fin p) ℝ) i i) ∘ symmetricInv := by
+        (B : Matrix (Fin p) (Fin p) ℝ) i i) ∘ hermInv := by
     funext W
-    rw [Function.comp_apply, Function.comp_apply, coe_symmetricInv]
+    rw [Function.comp_apply, Function.comp_apply, coe_hermInv]
   have hiw : (nonsingularWishartMeasure n S⁻¹).map
         ((fun B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-          (B : Matrix (Fin p) (Fin p) ℝ) i i) ∘ symmetricInv) =
+          (B : Matrix (Fin p) (Fin p) ℝ) i i) ∘ hermInv) =
       (gammaMeasure ((n - p + 1) / 2) (S i i / 2)).map Inv.inv := by
-    rw [← Measure.map_map (selfAdjoint.measurable_coe_apply i i) measurable_symmetricInv,
+    rw [← Measure.map_map (selfAdjoint.measurable_coe_apply i i) measurable_hermInv,
       ← inverseWishartMeasure_def, map_coe_apply_inverseWishartMeasure hS i,
       inverseGammaMeasure_of_pos (by linarith) (by linarith)]
   calc (nonsingularWishartMeasure n S⁻¹).map
@@ -140,7 +142,7 @@ theorem map_inv_inv_apply_nonsingularWishartMeasure (hS : S.PosDef) (hn : (p : �
             ((W : Matrix (Fin p) (Fin p) ℝ)⁻¹ i i)⁻¹)
       _ = ((gammaMeasure ((n - p + 1) / 2) (S i i / 2)).map Inv.inv).map Inv.inv := by
         rw [hfun, ← Measure.map_map measurable_inv
-          ((selfAdjoint.measurable_coe_apply i i).comp measurable_symmetricInv), hiw]
+          ((selfAdjoint.measurable_coe_apply i i).comp measurable_hermInv), hiw]
       _ = gammaMeasure ((n - p + 1) / 2) (S i i / 2) := by
         rw [Measure.map_map measurable_inv measurable_inv, inv_involutive.comp_self,
           Measure.map_id]
@@ -208,9 +210,9 @@ theorem hasLaw_inv_inv_apply_nonsingularWishartMeasure
     HasLaw (fun ω ↦ ((W ω : Matrix (Fin p) (Fin p) ℝ)⁻¹ i i)⁻¹)
       ((chiSquaredMeasure (n - p + 1)).map ((S i i)⁻¹ * ·)) P := by
   have hm : Measurable fun W : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      ((symmetricInv W : Matrix (Fin p) (Fin p) ℝ) i i)⁻¹ :=
-    ((selfAdjoint.measurable_coe_apply i i).comp measurable_symmetricInv).inv
-  simp only [coe_symmetricInv] at hm
+      ((hermInv W : Matrix (Fin p) (Fin p) ℝ) i i)⁻¹ :=
+    ((selfAdjoint.measurable_coe_apply i i).comp measurable_hermInv).inv
+  simp only [coe_hermInv] at hm
   exact (⟨hm.aemeasurable, map_inv_inv_apply_nonsingularWishartMeasure hS hn i⟩ :
     HasLaw _ _ (nonsingularWishartMeasure n S⁻¹)).fun_comp hW
 

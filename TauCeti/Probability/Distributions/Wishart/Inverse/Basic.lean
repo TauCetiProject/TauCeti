@@ -20,7 +20,7 @@ totalized to zero on singular matrices, which is harmless: the source law lives 
 positive-definite cone, where inversion is a bijection.
 
 Reading the density off the source law is the change of variables
-`TauCeti.map_symmetricInv_symmetricLebesgue`, whose Jacobian weight `(det B) ^ (-(p + 1))` combines
+`TauCeti.map_hermInv_symmetricLebesgue`, whose Jacobian weight `(det B) ^ (-(p + 1))` combines
 with the Wishart exponent `(n - p - 1) / 2` at the inverted determinant to give the exponent
 `-((n + p + 1) / 2)`, while the scale determinant moves from the denominator of the Wishart
 constant to the numerator.
@@ -74,6 +74,8 @@ open MeasureTheory
 open scoped ENNReal Matrix MatrixOrder
 
 namespace TauCeti.Probability
+
+open SelfAdjointMatrix (hermInv coe_hermInv hermInv_hermInv measurable_hermInv)
 
 variable {p : ℕ} {n : ℝ} {S : Matrix (Fin p) (Fin p) ℝ}
 
@@ -285,11 +287,11 @@ which inversion is a bijection. Outside the classical parameter range the source
 this one, is zero. -/
 def inverseWishartMeasure (n : ℝ) (S : Matrix (Fin p) (Fin p) ℝ) :
     Measure (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :=
-  (nonsingularWishartMeasure n S⁻¹).map symmetricInv
+  (nonsingularWishartMeasure n S⁻¹).map hermInv
 
 /-- The defining expression of the inverse-Wishart law. -/
 theorem inverseWishartMeasure_def (n : ℝ) (S : Matrix (Fin p) (Fin p) ℝ) :
-    inverseWishartMeasure n S = (nonsingularWishartMeasure n S⁻¹).map symmetricInv :=
+    inverseWishartMeasure n S = (nonsingularWishartMeasure n S⁻¹).map hermInv :=
   (rfl)
 
 /-- At a scale that is not positive definite the inverse-Wishart law is zero: the inverted scale
@@ -313,10 +315,10 @@ theorem inverseWishartMeasure_compl_posDef (n : ℝ) (S : Matrix (Fin p) (Fin p)
         {B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
           (B : Matrix (Fin p) (Fin p) ℝ).PosDef}ᶜ = 0 := by
   rw [inverseWishartMeasure_def,
-    Measure.map_apply measurable_symmetricInv (measurableSet_posDefMatrix p).compl]
+    Measure.map_apply measurable_hermInv (measurableSet_posDefMatrix p).compl]
   refine measure_mono_null (fun A hA => ?_) (nonsingularWishartMeasure_compl_posDef n S⁻¹)
   -- Inversion maps the cone into itself, so a preimage point off the cone is itself off it.
-  exact fun hAcone => hA (by simpa [coe_symmetricInv] using hAcone.inv)
+  exact fun hAcone => hA (by simpa [coe_hermInv] using hAcone.inv)
 
 /-- A matrix sampled from the inverse-Wishart law is almost surely positive definite. -/
 theorem ae_posDef_inverseWishartMeasure (n : ℝ) (S : Matrix (Fin p) (Fin p) ℝ) :
@@ -344,18 +346,18 @@ private theorem rpow_neg_mul_rpow_inv_neg {d s E K G : ℝ} (hd : 0 < d) (hs : 0
 /-- **The pointwise density identity behind the inverse-Wishart law.** At a positive-definite `A`,
 the Jacobian weight of inversion times the inverse-Wishart density at `A⁻¹` is the Wishart density
 of the inverted scale at `A`. -/
-private theorem det_rpow_mul_inverseWishartPDFReal_symmetricInv (hS : S.PosDef)
+private theorem det_rpow_mul_inverseWishartPDFReal_hermInv (hS : S.PosDef)
     (hn : (p : ℝ) - 1 < n) {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)}
     (hA : (A : Matrix (Fin p) (Fin p) ℝ).PosDef) :
     (A : Matrix (Fin p) (Fin p) ℝ).det ^ (-((p : ℝ) + 1)) *
-        inverseWishartPDFReal n S (symmetricInv A) =
+        inverseWishartPDFReal n S (hermInv A) =
       nonsingularWishartPDFReal n S⁻¹ A := by
-  have hAinv : ((symmetricInv A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :
+  have hAinv : ((hermInv A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :
       Matrix (Fin p) (Fin p) ℝ).PosDef := by
-    rw [coe_symmetricInv]
+    rw [coe_hermInv]
     exact hA.inv
   rw [inverseWishartPDFReal_of_posDef n S hAinv, nonsingularWishartPDFReal_of_posDef n S⁻¹ hA,
-    coe_symmetricInv, Matrix.nonsing_inv_nonsing_inv (A : Matrix (Fin p) (Fin p) ℝ)
+    coe_hermInv, Matrix.nonsing_inv_nonsing_inv (A : Matrix (Fin p) (Fin p) ℝ)
       hA.det_pos.ne'.isUnit, Matrix.nonsing_inv_nonsing_inv S hS.det_pos.ne'.isUnit,
     Matrix.det_nonsing_inv, Matrix.det_nonsing_inv, Ring.inverse_eq_inv']
   exact rpow_neg_mul_rpow_inv_neg hA.det_pos hS.det_pos (Real.rpow_pos_of_pos two_pos _)
@@ -367,8 +369,8 @@ theorem inverseWishartMeasure_of_posDef (hS : S.PosDef) (hn : (p : ℝ) - 1 < n)
     inverseWishartMeasure n S =
       (symmetricLebesgue p).withDensity (inverseWishartPDF n S) := by
   set C : Set (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :=
-    {A | (A : Matrix (Fin p) (Fin p) ℝ).PosDef}
-  have hC : MeasurableSet C := measurableSet_posDefMatrix p
+    SelfAdjointMatrix.posCone ℝ p
+  have hC : MeasurableSet C := SelfAdjointMatrix.measurableSet_posCone
   set w : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) → ℝ≥0∞ :=
     fun B => ENNReal.ofReal ((B : Matrix (Fin p) (Fin p) ℝ).det ^ (-((p : ℝ) + 1))) with hw_def
   have hw : Measurable w := by
@@ -387,31 +389,31 @@ theorem inverseWishartMeasure_of_posDef (hS : S.PosDef) (hn : (p : ℝ) - 1 < n)
     have hsupp : Function.support f ⊆ C := by
       intro A hA
       by_contra h
-      exact hA (hf A h)
+      exact hA (hf A (mt SelfAdjointMatrix.mem_posCone.2 h))
     rw [← withDensity_indicator hC, Set.indicator_eq_self.2 hsupp]
   -- Inversion is an involution of the cone, so it carries the weighted restriction back.
-  have hmap : ((((symmetricLebesgue p).restrict C).withDensity w).map symmetricInv) =
+  have hmap : ((((symmetricLebesgue p).restrict C).withDensity w).map hermInv) =
       (symmetricLebesgue p).restrict C := by
-    rw [← map_symmetricInv_symmetricLebesgue p,
-      Measure.map_map measurable_symmetricInv measurable_symmetricInv]
+    rw [← map_hermInv_symmetricLebesgue p,
+      Measure.map_map measurable_hermInv measurable_hermInv]
     refine (Measure.map_congr ?_).trans (Measure.map_id)
     filter_upwards [ae_restrict_mem hC] with A hA
-    exact symmetricInv_symmetricInv (Matrix.PosDef.det_pos hA).ne'
+    exact hermInv_hermInv (SelfAdjointMatrix.mem_posCone.1 hA).det_pos.ne'
   have hfactor : ∀ᵐ A ∂((symmetricLebesgue p).restrict C),
-      w A * inverseWishartPDF n S (symmetricInv A) = nonsingularWishartPDF n S⁻¹ A := by
+      w A * inverseWishartPDF n S (hermInv A) = nonsingularWishartPDF n S⁻¹ A := by
     filter_upwards [ae_restrict_mem hC] with A hA
-    have hA' : (A : Matrix (Fin p) (Fin p) ℝ).PosDef := hA
+    have hA' : (A : Matrix (Fin p) (Fin p) ℝ).PosDef := SelfAdjointMatrix.mem_posCone.1 hA
     rw [hw_def, inverseWishartPDF_def, nonsingularWishartPDF_def,
       ← ENNReal.ofReal_mul (Real.rpow_nonneg hA'.det_pos.le _),
-      det_rpow_mul_inverseWishartPDFReal_symmetricInv hS hn hA']
+      det_rpow_mul_inverseWishartPDFReal_hermInv hS hn hA']
   calc inverseWishartMeasure n S
-      = ((symmetricLebesgue p).withDensity (nonsingularWishartPDF n S⁻¹)).map symmetricInv := by
+      = ((symmetricLebesgue p).withDensity (nonsingularWishartPDF n S⁻¹)).map hermInv := by
         rw [inverseWishartMeasure_def, nonsingularWishartMeasure_of_posDef hS.inv hn]
     _ = (((symmetricLebesgue p).restrict C).withDensity
-          (nonsingularWishartPDF n S⁻¹)).map symmetricInv := by
+          (nonsingularWishartPDF n S⁻¹)).map hermInv := by
         rw [hrestrict _ fun A hA => nonsingularWishartPDF_of_not_posDef n S⁻¹ hA]
     _ = ((symmetricLebesgue p).restrict C).withDensity (inverseWishartPDF n S) :=
-        Measure.map_withDensity_eq_withDensity measurable_symmetricInv.aemeasurable hw.aemeasurable
+        Measure.map_withDensity_eq_withDensity measurable_hermInv.aemeasurable hw.aemeasurable
           (measurable_inverseWishartPDF n S).aemeasurable hmap hfactor
     _ = (symmetricLebesgue p).withDensity (inverseWishartPDF n S) :=
         (hrestrict _ fun A hA => inverseWishartPDF_of_not_posDef n S hA).symm
@@ -489,13 +491,13 @@ theorem map_symmetricCongruence_inverseWishartMeasure (n : ℝ) (S : Matrix (Fin
     (Matrix.GeneralLinearGroup.symmetricCongruence C).continuous.measurable
   have hcongrD : Measurable (Matrix.GeneralLinearGroup.symmetricCongruence D) :=
     (Matrix.GeneralLinearGroup.symmetricCongruence D).continuous.measurable
-  have hfun : (Matrix.GeneralLinearGroup.symmetricCongruence C) ∘ symmetricInv =
-      symmetricInv ∘ (Matrix.GeneralLinearGroup.symmetricCongruence D) := by
+  have hfun : (Matrix.GeneralLinearGroup.symmetricCongruence C) ∘ hermInv =
+      hermInv ∘ (Matrix.GeneralLinearGroup.symmetricCongruence D) := by
     funext A
     refine Subtype.ext ?_
     have hMt : IsUnit (Mᵀ).det := by rwa [Matrix.det_transpose]
     simp only [Function.comp_apply, Matrix.GeneralLinearGroup.coe_symmetricCongruence_apply,
-      coe_symmetricInv, hDcoe, Matrix.transpose_transpose]
+      coe_hermInv, hDcoe, Matrix.transpose_transpose]
     rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, Matrix.nonsing_inv_nonsing_inv M hMdet,
       Matrix.transpose_nonsing_inv, Matrix.nonsing_inv_nonsing_inv _ hMt, Matrix.mul_assoc]
   have hscale : (D : Matrix (Fin p) (Fin p) ℝ) * S⁻¹ * (D : Matrix (Fin p) (Fin p) ℝ)ᵀ =
@@ -503,8 +505,8 @@ theorem map_symmetricCongruence_inverseWishartMeasure (n : ℝ) (S : Matrix (Fin
     rw [hDcoe, hDt, Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.transpose_nonsing_inv,
       Matrix.mul_assoc]
   rw [inverseWishartMeasure_def, inverseWishartMeasure_def,
-    Measure.map_map hcongrC measurable_symmetricInv, hfun,
-    ← Measure.map_map measurable_symmetricInv hcongrD,
+    Measure.map_map hcongrC measurable_hermInv, hfun,
+    ← Measure.map_map measurable_hermInv hcongrD,
     map_symmetricCongruence_nonsingularWishartMeasure n S⁻¹ D, hscale]
 
 /-! ### Dimension zero -/
@@ -514,7 +516,7 @@ matrix, the image under inversion of the Dirac Wishart law there. -/
 theorem inverseWishartMeasure_zero {n : ℝ} (hn : -1 < n) (S : Matrix (Fin 0) (Fin 0) ℝ) :
     inverseWishartMeasure n S = Measure.dirac 0 := by
   rw [inverseWishartMeasure_def, nonsingularWishartMeasure_zero hn,
-    Measure.map_dirac' measurable_symmetricInv, Subsingleton.elim (symmetricInv (0 :
+    Measure.map_dirac' measurable_hermInv, Subsingleton.elim (hermInv (0 :
       selfAdjoint.submodule ℝ (Matrix (Fin 0) (Fin 0) ℝ))) 0]
 
 /-- In dimension zero the symmetric space is a single point and the real-valued inverse-Wishart

@@ -121,15 +121,15 @@ private theorem map_coe_apply_last_inverseWishartMeasure_one {q : ℕ} (hn : (q 
     fun ij ↦ isProbabilityMeasure_bartlettCoordinateMeasure hn' ij
   have hIW : inverseWishartMeasure n (1 : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ) =
       (Measure.pi (bartlettCoordinateMeasure (p := q + 1) n)).map
-        (symmetricInv ∘ lowerTriangleGram (q + 1)) := by
+        (SelfAdjointMatrix.hermInv ∘ lowerTriangleGram (q + 1)) := by
     rw [inverseWishartMeasure_def, inv_one,
       nonsingularWishartMeasure_one_eq_map_lowerTriangleGram hn',
-      Measure.map_map measurable_symmetricInv (measurable_lowerTriangleGram _)]
+      Measure.map_map SelfAdjointMatrix.measurable_hermInv (measurable_lowerTriangleGram _)]
   rw [hIW, Measure.map_map (selfAdjoint.measurable_coe_apply _ _)
-    (measurable_symmetricInv.comp (measurable_lowerTriangleGram _))]
+    (SelfAdjointMatrix.measurable_hermInv.comp (measurable_lowerTriangleGram _))]
   have hcongr : (fun B : selfAdjoint.submodule ℝ (Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ) ↦
         (B : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ) (Fin.last q) (Fin.last q)) ∘
-        (symmetricInv ∘ lowerTriangleGram (q + 1)) =ᵐ[Measure.pi
+        (SelfAdjointMatrix.hermInv ∘ lowerTriangleGram (q + 1)) =ᵐ[Measure.pi
           (bartlettCoordinateMeasure (p := q + 1) n)]
       (fun t : ℝ ↦ (t ^ 2)⁻¹) ∘
         Function.eval (⟨(Fin.last q, Fin.last q), le_rfl⟩ : lowerTriangle (q + 1)) := by
