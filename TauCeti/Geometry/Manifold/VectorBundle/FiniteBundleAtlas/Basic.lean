@@ -78,8 +78,9 @@ closed upper half-plane are read in `ℂ` in
 * `TauCeti.FiniteBundleAtlas.exists_dom_eq`: on a compact manifold, finitely many of any family of
   admissible neighbourhoods of the points are the chart domains of a finite bundle atlas.
 * `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset`,
-  `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`: existence of atlases subordinate
-  to given neighbourhoods, and of joint atlases.
+  `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`,
+  `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet₂`: existence of atlases subordinate
+  to given neighbourhoods, and of joint atlases of two and of three bundles.
 * `TauCeti.FiniteBundleAtlas.compactSpace`: a manifold with a finite bundle atlas is compact.
 * `TauCeti.FiniteBundleAtlas.t2Space`: if the model is Hausdorff, so is the manifold.
 * `TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom`: the chart domains of a finite
@@ -220,6 +221,23 @@ theorem exists_closure_dom_subset_baseSet [CompactSpace M] [T2Space M] :
       ∀ i, closure (A.dom i) ⊆ (trivializationAt F' V' (A.center i)).baseSet :=
   exists_closure_dom_subset _ (fun x ↦ (trivializationAt F' V' x).open_baseSet)
     fun x ↦ mem_baseSet_trivializationAt F' V' x
+
+variable (F' V') in
+/-- **Joint atlases of three bundles.** A compact Hausdorff manifold has a finite bundle atlas of
+`V` whose chart domains have closures inside the base sets of the preferred trivializations of two
+further fibre bundles `V'` and `V''`. -/
+theorem exists_closure_dom_subset_baseSet₂ [CompactSpace M] [T2Space M]
+    (F'' : Type*) [TopologicalSpace F''] (V'' : M → Type*) [TopologicalSpace (TotalSpace F'' V'')]
+    [∀ x, TopologicalSpace (V'' x)] [FiberBundle F'' V''] :
+    ∃ A : FiniteBundleAtlas E M F V,
+      (∀ i, closure (A.dom i) ⊆ (trivializationAt F' V' (A.center i)).baseSet) ∧
+        ∀ i, closure (A.dom i) ⊆ (trivializationAt F'' V'' (A.center i)).baseSet := by
+  obtain ⟨A, hA⟩ := exists_closure_dom_subset (E := E) (F := F) (V := V)
+    (fun x ↦ (trivializationAt F' V' x).baseSet ∩ (trivializationAt F'' V'' x).baseSet)
+    (fun x ↦ (trivializationAt F' V' x).open_baseSet.inter
+      (trivializationAt F'' V'' x).open_baseSet)
+    fun x ↦ ⟨mem_baseSet_trivializationAt F' V' x, mem_baseSet_trivializationAt F'' V'' x⟩
+  exact ⟨A, fun i ↦ (hA i).trans inter_subset_left, fun i ↦ (hA i).trans inter_subset_right⟩
 
 variable (A : FiniteBundleAtlas E M F V)
 
