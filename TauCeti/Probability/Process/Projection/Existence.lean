@@ -191,7 +191,7 @@ theorem exists_isOptionalProjection (hX : StronglyMeasurable (uncurry X))
   -- the projection of the indicator of `[a, b] × G` is `1_{[a, b]} M`, where `M` is the càdlàg
   -- version of the martingale `E[1_G | 𝓕_t]`
   obtain ⟨M, hM, hMc, hMG⟩ :=
-    (martingale_condExp (G.indicator fun _ ↦ (1 : ℝ)) 𝓕 P).exists_isCadlag_ae_eq_real
+    (martingale_condExp (G.indicator fun _ ↦ (1 : ℝ)) 𝓕 P).exists_isCadlag_modification
   have hMo := hM.stronglyAdapted.isStronglyOptional_of_isCadlag hMc
   exact ⟨_, hMo.isOptionalProjection_indicator_prod
     (ae_of_all P fun ω ↦ (hMc ω).isRightContinuous) hG hMG measurableSet_Icc⟩

@@ -245,7 +245,6 @@ theorem isIso_adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap.hom)
 theorem augmentation_adjoint_ofTorus_eq_bot (T : TorusCommHopfAlgCat ℚ)
     (h : (Fℝ).obj T.obj.obj ⟶ S₀) :
     HopfIdeal.augmentation ℚ (ofTorus T h).adjoint.G.obj.obj = ⊥ := by
-  have := torusCommHopfAlgProperty.isCocomm ℚ T.obj T.property
   have hG : (ofTorus T h).adjoint.G.obj = T.obj.centerQuotient := by
     simp only [adjoint_G, ofTorus_G]
   rw [hG]

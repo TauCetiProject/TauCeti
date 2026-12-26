@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 public import TauCeti.Topology.Algebra.OpenMapping.Henkel
+public import TauCeti.Topology.Algebra.Module.Bounded
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -44,6 +45,11 @@ Mathlib's `IsModuleTopology.continuous_of_linearMap`.
 * `LinearMap.isQuotientMap_of_isTateRing`: the same map induces the quotient topology.
 * `LinearMap.isStrictMap_of_isClosed_range_of_isTateRing`: a linear map continuous at zero with
   closed range in a completely metrisable target is strict.
+* `LinearMap.eventually_pow_smul_inter_range_subset_image_of_isTateRing`: under the same closed
+  range hypothesis, powers of a topologically nilpotent element carry the bounded parts of the
+  range into the image of a neighbourhood of zero (bounded torsion).
+* `LinearMap.eventually_pow_smul_inter_ker_subset_image_of_isTateRing`: the same conclusion for
+  the kernel of the next map of an exact pair.
 * `TauCeti.Huber.IsTateRing.isOpenMap_linearCombination` and
   `TauCeti.Huber.IsTateRing.isQuotientMap_linearCombination`: a finite spanning family presents a
   Hausdorff Baire topological module as an open quotient of `ι → A`.
@@ -61,6 +67,10 @@ Mathlib's `IsModuleTopology.continuous_of_linearMap`.
   closedness of the range from `TauCeti.Huber.isClosed_of_isNoetherian`.
 * L. Henkel, *An Open Mapping Theorem for rings which have a zero sequence of units*,
   [arXiv:1407.5647](https://arxiv.org/abs/1407.5647).
+* P. Scholze, *Perfectoid spaces*, Publ. Math. IHÉS 116 (2012), §6, proof of
+  Proposition 6.10(iii): the open-mapping step giving bounded torsion, used by
+  `LinearMap.eventually_pow_smul_inter_range_subset_image_of_isTateRing` and
+  `LinearMap.eventually_pow_smul_inter_ker_subset_image_of_isTateRing`.
 
 ## Provenance
 
@@ -86,7 +96,7 @@ source lemma asks it to be complete, separated and countably uniform.
 
 public section
 
-open Filter Topology
+open Filter Pointwise Topology
 
 namespace LinearMap
 
@@ -132,6 +142,38 @@ theorem isStrictMap_of_isClosed_range_of_isTateRing
     Topology.IsStrictMap (f : M → N) :=
   f.isStrictMap_of_isClosed_range_of_hasZeroSequenceOfUnits hfc
     (fun _ ↦ (continuous_id.smul continuous_const).continuousAt) hr
+
+/-- **Bounded torsion from a closed range over a Tate ring.** Let `f` be a linear map, continuous
+at zero, from a complete first-countable uniform module to a completely metrisable module, with
+closed range. Let `a` be topologically nilpotent, `S` a bounded subset of the target and `V` a
+neighbourhood of zero in the source. Then all large powers of `a` carry `S ∩ range f` into `f '' V`.
+
+For an exact sequence, the range of `f` is the kernel of the next map. So, if `V` and `S` are
+integral lattices, a bounded power of a pseudouniformiser kills the integral cohomology. -/
+theorem eventually_pow_smul_inter_range_subset_image_of_isTateRing
+    [TopologicalSpace.IsCompletelyMetrizableSpace N] (f : M →ₗ[A] N)
+    (hfc : ContinuousAt (f : M → N) 0) (hr : IsClosed (f.range : Set N)) {a : A}
+    (ha : IsTopologicallyNilpotent a) {S : Set N} (hS : TauCeti.IsModuleBounded A S)
+    {V : Set M} (hV : V ∈ 𝓝 0) :
+    ∀ᶠ n : ℕ in atTop, a ^ n • (S ∩ (f.range : Set N)) ⊆ f '' V :=
+  Topology.IsStrictMap.eventually_pow_smul_inter_range_subset_image
+    (f.isStrictMap_of_isClosed_range_of_isTateRing hfc hr) ha hS hV
+
+/-- **Bounded torsion from exactness over a Tate ring.** The exact-pair form of
+`LinearMap.eventually_pow_smul_inter_range_subset_image_of_isTateRing`: if `f` and `g` are exact
+and `g` is continuous, then all large powers of a topologically nilpotent `a` carry the bounded
+part `S ∩ ker g` of the cocycles into `f '' V`. Here `g` maps into a `T1` module. -/
+theorem eventually_pow_smul_inter_ker_subset_image_of_isTateRing
+    [TopologicalSpace.IsCompletelyMetrizableSpace N] {P : Type*} [AddCommGroup P]
+    [TopologicalSpace P] [T1Space P] [Module A P] (f : M →ₗ[A] N) {g : N →ₗ[A] P}
+    (hex : Function.Exact f g) (hfc : ContinuousAt (f : M → N) 0) (hg : Continuous g) {a : A}
+    (ha : IsTopologicallyNilpotent a) {S : Set N} (hS : TauCeti.IsModuleBounded A S)
+    {V : Set M} (hV : V ∈ 𝓝 0) :
+    ∀ᶠ n : ℕ in atTop, a ^ n • (S ∩ (g.ker : Set N)) ⊆ f '' V := by
+  rw [hex.linearMap_ker_eq]
+  refine f.eventually_pow_smul_inter_range_subset_image_of_isTateRing hfc ?_ ha hS hV
+  rw [← hex.linearMap_ker_eq]
+  exact isClosed_singleton.preimage hg
 
 end LinearMap
 

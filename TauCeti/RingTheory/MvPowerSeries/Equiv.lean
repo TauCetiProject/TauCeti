@@ -42,6 +42,8 @@ series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
 * `PowerSeries.coeff_prod_toMvPowerSeries`: the coefficients of a product of one-variable series
   placed in separate variables.
 * `PowerSeries.toMvPowerSeries_unit`: for the index type `Unit`, the embedding is the identity.
+* `PowerSeries.toMvPowerSeries_bijective`: the embedding is bijective when there is only one
+  variable.
 * `PowerSeries.subst_toMvPowerSeries_toMvPowerSeries`: substituting `χ(X_t)` for every variable
   commutes with placing a one-variable series in a single variable.
 * `MvPowerSeries.finSuccEquiv_apply`: Mathlib's finite splitting as a renaming followed by
@@ -143,6 +145,16 @@ omit [DecidableEq σ] in
 @[simp]
 theorem toMvPowerSeries_unit (i : Unit) (w : PowerSeries R) : w.toMvPowerSeries i = w := by
   rw [toMvPowerSeries_apply, Subsingleton.elim (fun _ ↦ i) id, MvPowerSeries.rename_id,
+    AlgHom.id_apply]
+
+omit [DecidableEq σ] in
+/-- Viewing one-variable power series in the variable `i` is bijective when `i` is the only
+variable. -/
+theorem toMvPowerSeries_bijective [Subsingleton σ] (i : σ) :
+    Function.Bijective (toMvPowerSeries (R := R) i) := by
+  refine ⟨toMvPowerSeries_injective i, fun φ ↦ ⟨φ.rename fun _ ↦ (), ?_⟩⟩
+  have h : (fun _ : Unit ↦ i) ∘ (fun _ : σ ↦ ()) = id := Subsingleton.elim _ _
+  simp only [toMvPowerSeries_apply, MvPowerSeries.rename_rename, h, MvPowerSeries.rename_id,
     AlgHom.id_apply]
 
 omit [DecidableEq σ] in

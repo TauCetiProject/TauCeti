@@ -138,6 +138,9 @@ an algebra are those of the whole algebra.
 * `Representation.IsIrreducible.span_range_apply_eq_top`: an irreducible representation is
   spanned by the orbit of any nonzero vector, so it has countable dimension when that orbit is
   countable (`Representation.IsIrreducible.rank_le_aleph0`).
+* `Representation.IsIrreducible.of_semilinearMap`: irreducibility descends from `σ` over `K` to `ρ`
+  over `k` along an equivariant map, semilinear over a field embedding `k →+* K`, along which
+  functionals extend.
 * `Representation.IsIrreducible.iSup_map_eq_top`: more generally, the translates of any nonzero
   subspace of an irreducible representation span it.
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_lift_rank_lt`: Schur's
@@ -712,6 +715,39 @@ theorem IsIrreducible.span_range_apply_eq_top [ρ.IsIrreducible] {v : V} (hv : v
   rcases eq_bot_or_eq_top (cyclicSubrepresentation ρ v) with h | h
   · exact absurd (h ▸ mem_cyclicSubrepresentation_self v) (by simpa using hv)
   · simp [h]
+
+/-- **Irreducibility descends along a semilinear map.** Let `f : k →+* K` be a homomorphism of
+fields and `ψ : V → W` an `f`-semilinear equivariant map from a nonzero representation `ρ` over `k`
+to a representation `σ` over `K`, such that every functional `l` on `V` extends along `ψ` to a
+functional on `W`. If `σ` is irreducible, then so is `ρ`. For instance, `ψ` may be the map from
+`V` to its base change `K ⊗ V`. -/
+theorem IsIrreducible.of_semilinearMap [Nontrivial V] {K W : Type*} [Field K] [AddCommGroup W]
+    [Module K W] {f : k →+* K} {σ : Representation K G W} (hσ : σ.IsIrreducible) (ψ : V →ₛₗ[f] W)
+    (hψ : ∀ g v, ψ (ρ g v) = σ g (ψ v))
+    (hext : ∀ l : Module.Dual k V, ∃ L : Module.Dual K W, ∀ v, L (ψ v) = f (l v)) :
+    ρ.IsIrreducible := by
+  have hinj (v : V) (hv : ψ v = 0) : v = 0 :=
+    (Module.forall_dual_apply_eq_zero_iff k v).1 fun l ↦ by
+      obtain ⟨L, hL⟩ := hext l
+      exact f.injective (by rw [← hL, hv, map_zero, map_zero])
+  refine ⟨fun U ↦ or_iff_not_imp_left.2 fun hU ↦ Subrepresentation.toSubmodule_injective ?_⟩
+  obtain ⟨x, hx, hx0⟩ := U.toSubmodule.ne_bot_iff.1 fun h ↦
+    hU (Subrepresentation.toSubmodule_injective (h.trans Subrepresentation.toSubmodule_bot.symm))
+  rw [Subrepresentation.toSubmodule_top]
+  by_contra hU1
+  -- Otherwise a nonzero functional `l` vanishes on `U`; its extension `L` vanishes on the orbit of
+  -- `ψ x`, which spans `W`.
+  obtain ⟨l, hl0, hl⟩ := U.toSubmodule.exists_le_ker_of_lt_top (lt_top_iff_ne_top.2 hU1)
+  obtain ⟨L, hL⟩ := hext l
+  have hspan : Submodule.span K (Set.range fun g ↦ σ g (ψ x)) ≤ LinearMap.ker L := by
+    rw [Submodule.span_le]
+    rintro _ ⟨g, rfl⟩
+    simp only [SetLike.mem_coe]
+    rw [LinearMap.mem_ker, ← hψ, hL, LinearMap.mem_ker.1 (hl (U.apply_mem_toSubmodule g hx)),
+      map_zero]
+  rw [IsIrreducible.span_range_apply_eq_top (mt (hinj x) hx0)] at hspan
+  refine hl0 (LinearMap.ext fun v ↦ f.injective ?_)
+  rw [← hL, LinearMap.mem_ker.1 (hspan Submodule.mem_top), LinearMap.zero_apply, map_zero]
 
 /-- **One nonzero vector decides where an irreducible representation is mapped.** If an intertwining
 map from an irreducible representation sends some nonzero vector into a subrepresentation `P` of the
