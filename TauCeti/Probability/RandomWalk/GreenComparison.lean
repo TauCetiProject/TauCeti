@@ -33,14 +33,14 @@ independent and each of them jumps at rate one; the factor `d` is the reciprocal
 time.
 
 Since `e⁻ᵗ I₀(t) ≤ 1` for `t ≥ 0`, the integral decreases with `d`, so the Green sums `G_d` satisfy
-`G_e / e ≤ G_d / d` for `d ≤ e`.
+`G_{d'} / d' ≤ G_d / d` for dimensions `d ≤ d'`.
 
 ## Main results
 
 * `TauCeti.Probability.IsLatticeWalk.tsum_measure_partialSum_eq_zero_eq_mul_lintegral`: the
   integral formula for the Green sum.
-* `TauCeti.Probability.IsLatticeWalk.tsum_measure_partialSum_eq_zero_le_div_mul`: for `d ≤ e`, the
-  Green sum in `ℤ^e` is at most `e / d` times the Green sum in `ℤ^d`.
+* `TauCeti.Probability.IsLatticeWalk.tsum_measure_partialSum_eq_zero_le_div_mul`: for `d ≤ d'`, the
+  Green sum in `ℤ^d'` is at most `d' / d` times the Green sum in `ℤ^d`.
 
 ## References
 
@@ -173,12 +173,13 @@ theorem tsum_measure_partialSum_eq_zero_eq_mul_lintegral (h : IsLatticeWalk d P 
     lintegral_tsum fun n ↦ by fun_prop, ← ENNReal.tsum_mul_left]
   exact tsum_congr fun n ↦ h.measure_partialSum_two_mul_eq_zero_eq_mul_lintegral n
 
-/-- **Comparison of Green sums.** For `d ≤ e`, the mean number of visits to the origin of the
-simple random walk on `ℤ^e` is at most `e / d` times that of the simple random walk on `ℤ^d`. -/
-theorem tsum_measure_partialSum_eq_zero_le_div_mul {e : ℕ} {Ω' : Type*} [MeasurableSpace Ω']
-    {Q : Measure Ω'} {η : ℕ → Ω' → Fin e → ℤ} (h : IsLatticeWalk d P ξ) (h' : IsLatticeWalk e Q η)
-    (hde : d ≤ e) :
-    ∑' n, Q {ω | partialSum η n ω = 0} ≤ (e / d : ℝ≥0∞) * ∑' n, P {ω | partialSum ξ n ω = 0} := by
+/-- **Comparison of Green sums.** For dimensions `d ≤ d'`, the mean number of visits to the
+origin of the simple random walk on `ℤ^d'` is at most `d' / d` times that of the simple random walk
+on `ℤ^d`. -/
+theorem tsum_measure_partialSum_eq_zero_le_div_mul {d' : ℕ} {Ω' : Type*} [MeasurableSpace Ω']
+    {Q : Measure Ω'} {η : ℕ → Ω' → Fin d' → ℤ} (h : IsLatticeWalk d P ξ) (h' : IsLatticeWalk d' Q η)
+    (hdd' : d ≤ d') :
+    ∑' n, Q {ω | partialSum η n ω = 0} ≤ (d' / d : ℝ≥0∞) * ∑' n, P {ω | partialSum ξ n ω = 0} := by
   have hle {t : ℝ} (ht : 0 ≤ t) : ENNReal.ofReal (Real.exp (-t) * Real.besselI 0 t) ≤ 1 := by
     have hI := Real.besselI_zero_left_le_exp_abs t
     rw [abs_of_nonneg ht] at hI
@@ -189,7 +190,7 @@ theorem tsum_measure_partialSum_eq_zero_le_div_mul {e : ℕ} {Ω' : Type*} [Meas
     h'.tsum_measure_partialSum_eq_zero_eq_mul_lintegral, ← mul_assoc,
     ENNReal.div_mul_cancel (mod_cast h.dim_ne_zero) (ENNReal.natCast_ne_top d)]
   exact mul_le_mul_right (setLIntegral_mono' measurableSet_Ioi fun t ht ↦
-    pow_le_pow_right_of_le_one (hle (le_of_lt ht)) hde) _
+    pow_le_pow_right_of_le_one (hle (le_of_lt ht)) hdd') _
 
 end IsLatticeWalk
 
