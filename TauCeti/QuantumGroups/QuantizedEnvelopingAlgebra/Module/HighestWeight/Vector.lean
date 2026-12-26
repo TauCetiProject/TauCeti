@@ -29,8 +29,8 @@ condition as the one on the `qᵢ`. When there are none, the condition on the `q
 uniqueness of `λ` can fail without genericity of `q`: at `q = 1` every character `y ↦ q^⟨λ, y⟩` is
 trivial, so if `X ≠ 0` the one-dimensional module is a quotient of `V(λ)` for every `λ`.
 
-There is no restriction on the Cartan type or on the field. Simplicity of `V(λ)` is not proved
-here.
+There is no restriction on the Cartan type or on the field. Simplicity of `V(λ)`, by which these
+quotient maps are isomorphisms, is proved in `Module/IrreducibleIntegrable/Simple.lean`.
 
 ## Main results
 
@@ -39,6 +39,9 @@ here.
   killed by all words of some length in the `Eᵢ` has a nonzero highest-weight vector, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.InOint.exists_mem_weightSpace_forall_e_smul_eq_zero`: in
   particular, a nonzero module in `O_int` has one.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.mem_of_forall_e_smul_eq_zero`: in a
+  type-1 weight module, the vectors killed by every `Eᵢ` are sums of highest-weight vectors, for
+  every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isDominant_of_forall_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.isDominant`: for generic `qᵢ`, the weight of a
   nonzero highest-weight vector is dominant, if every `Fᵢ` acts nilpotently on the vector.
@@ -85,6 +88,25 @@ theorem IsTypeOneWeightModule.exists_mem_weightSpace_forall_e_smul_eq_zero [Nont
   obtain ⟨w, hw, hw'⟩ := exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero
     (e D q) hm0 (he m)
   exact ⟨_, _, list_prod_e_smul_mem_weightSpace hm w, hw, hw'⟩
+
+/-- In a type-1 weight module, a subspace that contains all weight vectors killed by every `Eᵢ`
+contains all vectors killed by every `Eᵢ`. So these are sums of highest-weight vectors, for every
+`q`. -/
+theorem IsTypeOneWeightModule.mem_of_forall_e_smul_eq_zero (h : IsTypeOneWeightModule D q M)
+    {P : Submodule K M}
+    (hP : ∀ mu, ∀ m ∈ weightSpace D q M mu, (∀ i, e D q i • m = 0) → m ∈ P) {m : M}
+    (hm : ∀ i, e D q i • m = 0) : m ∈ P := by
+  let S : Submodule K M := ⨅ i, LinearMap.ker (DistribSMul.toLinearMap K M (e D q i))
+  have hS {n : M} : n ∈ S ↔ ∀ i, e D q i • n = 0 := by simp [S]
+  -- `S` is stable under the `K_y`, so it is the sum of its intersections with the weight spaces.
+  have hstable (y : Y) : Set.MapsTo (DistribSMul.toLinearMap K M (k D q y)) S S := fun n hn =>
+    hS.mpr fun i => by
+      rw [DistribSMul.toLinearMap_apply, ← mul_smul, e_mul_k, smul_assoc, mul_smul, hS.mp hn i,
+        smul_zero, smul_zero]
+  have hsum := S.inf_iSup_iInf_eigenspace hstable fun lam y => q ^ D.pairing lam y
+  simp_rw [← weightSpace_eq_iInf_eigenspace, isTypeOneWeightModule_iff.mp h, inf_top_eq] at hsum
+  have hle : S ≤ P := hsum.le.trans (iSup_le fun mu n hn => hP mu n hn.2 (hS.mp hn.1))
+  exact hle (hS.mpr hm)
 
 /-- **A nonzero module in `O_int` has a nonzero highest-weight vector.** -/
 theorem InOint.exists_mem_weightSpace_forall_e_smul_eq_zero [Nontrivial M] (h : InOint D q M) :

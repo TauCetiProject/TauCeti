@@ -41,7 +41,9 @@ and to the modules `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_singleton_eq_top`: the
   positive half acts locally finitely on a highest-weight module.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_list_prod_e_smul_eq_zero_of_span_singleton_eq_top`:
-  every vector of a highest-weight module is killed by all words of some length in the `Eᵢ`.
+  every vector of a highest-weight module is killed by all words of some length in the `Eᵢ`; so an
+  integrable one lies in `O_int`
+  (`TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.inOint_of_span_singleton_eq_top`).
 * `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_of_span_singleton_eq_top`:
   a highest-weight module is a type-1 weight module.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_eq_map_negativeHalfSmul`: in a highest-weight
@@ -236,6 +238,12 @@ theorem exists_list_prod_e_smul_eq_zero_of_span_singleton_eq_top
   | smul c a _ ha =>
     obtain ⟨l, hl⟩ := ha
     exact ⟨l, fun w hw => by rw [smul_comm, hl w hw, smul_zero]⟩
+
+/-- An integrable highest-weight module lies in `O_int`, for every `q`. -/
+theorem IsIntegrable.inOint_of_span_singleton_eq_top (hM : IsIntegrable D q M)
+    (hv : v ∈ weightSpace D q M lam) (he : ∀ i, e D q i • v = 0)
+    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) : InOint D q M :=
+  .mk hM (exists_list_prod_e_smul_eq_zero_of_span_singleton_eq_top hv he hspan)
 
 /-- The positive half acts locally finitely on a highest-weight module, for every `q`. -/
 theorem isPositiveLocallyFinite_of_span_singleton_eq_top (hv : v ∈ weightSpace D q M lam)
