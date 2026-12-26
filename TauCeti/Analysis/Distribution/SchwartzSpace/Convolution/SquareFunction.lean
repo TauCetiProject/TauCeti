@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.Convolution
-import TauCeti.Analysis.MeanInequalities.CauchySchwarz
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.Duality.Series
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
@@ -69,8 +69,19 @@ theorem exists_linearMap_hasSum_integral_mul_convolution_and_norm_le {ι : Type*
     rw [eLpNorm_two_sq_eq_lintegral hm]
     simp only [hu, eNorm_mul, mul_pow]
   have hCS (f g : 𝓢(V, ℂ)) : ∑' i, eLpNorm (u i f) 2 volume * eLpNorm (v i g) 2 volume ≤
-      NNReal.sqrt (B * D) * eLpNorm f 2 volume * eLpNorm g 2 volume :=
-    ENNReal.tsum_mul_le_sqrt_mul_of_tsum_sq_le (hu₂ f) (by simpa only [hv] using hl g)
+      NNReal.sqrt (B * D) * eLpNorm f 2 volume * eLpNorm g 2 volume := by
+    have h := ENNReal.inner_le_Lp_mul_Lq_tsum (fun i ↦ eLpNorm (u i f) 2 volume)
+      (fun i ↦ eLpNorm (v i g) 2 volume) Real.HolderConjugate.two_two
+    simp only [ENNReal.rpow_two, hv] at h
+    simp only [hv]
+    refine h.trans <| (mul_le_mul' (ENNReal.rpow_le_rpow (hu₂ f) (by positivity))
+      (ENNReal.rpow_le_rpow (hl g) (by positivity))).trans_eq ?_
+    have hsq : B * eLpNorm f 2 volume ^ 2 * (D * eLpNorm g 2 volume ^ 2) =
+        (NNReal.sqrt (B * D) * eLpNorm f 2 volume * eLpNorm g 2 volume) ^ 2 := by
+      rw [mul_pow, mul_pow, ← ENNReal.coe_pow, NNReal.sq_sqrt, ENNReal.coe_mul]
+      ring
+    rw [← ENNReal.mul_rpow_of_nonneg _ _ (by positivity), hsq, one_div, ← ENNReal.rpow_two,
+      ENNReal.rpow_rpow_inv two_ne_zero]
   have hfin (f g : 𝓢(V, ℂ)) :
       NNReal.sqrt (B * D) * eLpNorm f 2 volume * eLpNorm g 2 volume ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top (f.eLpNorm_lt_top 2).ne)
