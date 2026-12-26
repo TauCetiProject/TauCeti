@@ -48,14 +48,7 @@ theorem nonempty_pointedWeierstrassAtlas_of_openCover (hs : s ≫ π = 𝟙 S) (
   let c (x : S) := (A x).chart (i x)
   exact ⟨{
     index := S
-    chart x :=
-      { c x with
-        baseMap := (c x).baseMap ≫ 𝒰.f (𝒰.idx x)
-        baseMap_open := inferInstance
-        toTotal := (c x).toTotal ≫ g x
-        isPullback := (c x).isPullback.paste_horiz (H x)
-        pulledZero_toTotal := by
-          rw [(c x).pulledZero_toTotal_assoc, h₀, Category.assoc] }
+    chart x := (c x).ofIsOpenImmersion (H x) (h₀ x)
     covers x := ⟨x, z x, (Scheme.Hom.comp_apply (c x).baseMap (𝒰.f (𝒰.idx x)) (z x)).trans
       (by rw [hz, hy])⟩ }⟩
 
