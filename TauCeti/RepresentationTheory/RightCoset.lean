@@ -55,8 +55,8 @@ theorem rightCosetRepresentation_eq_one_iff [Nontrivial R] (g : G) :
     apply eq_of_smul_eq_smul (α := H.RightCosetSpace → R)
     intro v
     funext x
-    change v (H.rightCosetPerm g x) = v x
-    simpa using congrFun (LinearMap.congr_fun h v) x
+    simpa [DomMulAct.smul_apply, Equiv.Perm.smul_def] using
+      congrFun (LinearMap.congr_fun h v) x
   · intro h
     ext v x
     simp [H.rightCosetRepresentation_apply, h]

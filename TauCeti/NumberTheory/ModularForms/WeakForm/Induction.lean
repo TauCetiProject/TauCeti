@@ -111,7 +111,8 @@ theorem scalarWeakCovariant_scalarWeakInduce {f : ℍ → ℂ}
             Γ.rightCosetPerm g (Quotient.mk'' (Γ.rightCosetRep x)) :=
           (Γ.rightCosetPerm_mk g _).symm
         _ = Γ.rightCosetPerm g x := congrArg _ (Γ.mk_rightCosetRep x)
-    _ = fun τ ↦ Γ.scalarWeakInduce k f τ (Γ.rightCosetPerm g x) := rfl
+    _ = fun τ ↦ Γ.scalarWeakInduce k f τ (Γ.rightCosetPerm g x) :=
+      (scalarWeakInduce_coord f (Γ.rightCosetPerm g x)).symm
 
 /-- Every induced coordinate is a native weak form on the normal core. -/
 theorem isWeakForm_scalarWeakInduce_coord {f : ℍ → ℂ}
