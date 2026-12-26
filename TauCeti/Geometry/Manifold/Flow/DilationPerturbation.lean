@@ -87,28 +87,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T₀ : ℝ} {u 
 section Manifold
 
 variable {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M]
-
--- The middle third lies inside the chart and avoids the closed tail of the orbit.
-private theorem middleThird_subset {γ : ℝ → M} {σ : ℝ} (hσ : 0 < σ)
-    (hR : IsClosed (γ '' Icc σ T₀))
-    (hne : ∀ ⦃s t : ℝ⦄, 0 < s → s < t → t ≤ T₀ → γ s ≠ γ t)
-    {n : ℕ∞ω} {φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n} {N : Set M}
-    (hseg : ∀ s ∈ Icc 0 σ, s • u ∈ φ.target ∩ φ.symm ⁻¹' interior N)
-    (haxis : ∀ s ∈ Icc 0 σ, γ s = φ.symm (s • u)) :
-    (fun s : ℝ ↦ s • u) '' Icc (σ / 3) (2 * σ / 3) ⊆
-      φ.target ∩ interior (φ.symm ⁻¹' (N \ γ '' Icc σ T₀)) := by
-  rintro _ ⟨s, hs, rfl⟩
-  have hsσ : s ∈ Icc 0 σ := ⟨by linarith [hs.1], by linarith [hs.2]⟩
-  obtain ⟨hφ, hN⟩ := hseg s hsσ
-  refine ⟨hφ, mem_interior_iff_mem_nhds.2 ?_⟩
-  apply (φ.symm.contMDiffOn.continuousOn.continuousAt (φ.open_target.mem_nhds hφ)).preimage_mem_nhds
-  refine inter_mem (mem_interior_iff_mem_nhds.1 hN) (hR.isOpen_compl.mem_nhds ?_)
-  rintro ⟨t, ht, hts⟩
-  rw [← haxis s hsσ] at hts
-  exact hne (by linarith [hs.1]) (by linarith [hs.2, ht.1]) ht.2 hts.symm
-
-variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [IsManifold I ∞ M]
+  [TopologicalSpace M] [ChartedSpace H M] [FiniteDimensional ℝ E] [T2Space M]
+  [BoundarylessManifold I M] [IsManifold I ∞ M]
 
 /-- **The flow-box dilation of a closed orbit on a manifold.** Let `v` be a `C¹` vector field on a
 finite-dimensional smooth boundaryless manifold, smooth near `p`, with a closed orbit through `p` of
@@ -128,7 +108,6 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
         ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g p → mvfderiv I g p (v p) ≠ 0 →
           returnDerivative (v + a • W) g T₀ p = Real.exp a • returnDerivative v g T₀ p := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hn : ((⊤ : ℕ∞) : ℕ∞ω) ≠ 0 := by simp
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, hv_deriv⟩ :=
     exists_partialDiffeomorph_axis (m := ⊤) (n := ∞) le_top (by simp)
       BoundarylessManifold.isInteriorPoint hvU hU
@@ -136,18 +115,19 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   obtain ⟨hvσ, hvσ_eq⟩ := hv_axis σ ⟨hσ.le, le_rfl⟩
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
     exists_contDiff_hasFDerivAt_flowOf_add_smul hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3) (by linarith)
+  obtain ⟨V, hV, hσV, hVφ, hVR⟩ := φ.exists_isOpen_image_symm_subset_sdiff_of_axis
+    (isCompact_Icc.image (continuous_flowOf_of_flowOf_eq hv hP hp hT₀.ne')).isClosed
+    (fun _ hs _ ht ↦ flowOf_ne_flowOf_of_lt hv hmin hs.1 (hs.2.trans_le ht.1) ht.2)
+    (fun τ hτ ↦ hrO (hball τ (Ioo_subset_Icc_self hτ)))
+    fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
+  have hmid : Icc (σ / 3) (2 * σ / 3) ⊆ Ioo 0 σ := Icc_subset_Ioo (by positivity) (by linarith)
   obtain ⟨χ, hχ, -, hχ1, -, -, W, hW, hWφ, hWzero, K, hKU, hK, hWK⟩ :=
-    φ.exists_contMDiff_cutoff_transplant (m := ⊤) (by simp)
-      (isCompact_Icc.image (continuous_id.smul (continuous_const (y := u))))
-      (middleThird_subset hσ
-        (isCompact_Icc.image (continuous_flowOf_of_flowOf_eq hv hP hp hT₀.ne')).isClosed
-        (fun _ _ ↦ flowOf_ne_flowOf_of_lt hv hmin) (fun s hs ↦ hrO (hball s hs))
-        (fun s hs ↦ (hv_axis s hs).2)) hZ.contDiffOn
-  have hKN : K ⊆ N \ (fun t ↦ flowOf v t p) '' Icc σ T₀ :=
-    hKU.trans (image_preimage_subset _ _)
-  have htail (t : ℝ) (ht : t ∈ Icc σ T₀) : flowOf v t p ∉ K :=
-    fun h ↦ (hKN h).2 ⟨t, ht, rfl⟩
-  refine ⟨W, hW, ⟨K, hKN.trans sdiff_subset, hK, hWK⟩, fun t ht ↦ ?_, fun a ↦ ?_⟩
+    φ.exists_contMDiff_cutoff_transplant (m := ⊤) (U := V) (by simp)
+      (isCompact_Icc.image (continuous_id.smul continuous_const))
+      (by rw [hV.interior_eq, inter_eq_self_of_subset_right hVφ]
+          exact (hσV.mono_left hmid).image_subset) hZ.contDiffOn
+  have htail : ∀ t ∈ Icc σ T₀, flowOf v t p ∉ K := fun t ht h ↦ (hVR (hKU h)).2 ⟨t, ht, rfl⟩
+  refine ⟨W, hW, ⟨K, hKU.trans (hVR.trans sdiff_subset), hK, hWK⟩, fun t ht ↦ ?_, fun a ↦ ?_⟩
   · rcases le_or_gt t σ with h | h
     · rw [(hv_axis t ⟨ht.1, h⟩).2]
       exact hWzero _ (hrO (hball t ⟨ht.1, h⟩)).1 (hZaxis t)
@@ -158,14 +138,14 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
       (by rw [hΨ₁ σ (by linarith), hΨ₀ 0 (by positivity), sub_zero]) (hZ.of_le (by simp))
       hZout (fun z ↦ (congrFun (hZa a).1 z).symm) (hχ.of_le (by simp)) (fun s hs ↦ hχ1 ⟨s, hs, rfl⟩)
   have hw : CMDiff 1 (T% (v + a • W)) := hv.add_section (hW.const_smul_section.of_le (by simp))
-  obtain ⟨hw_axis, hw_deriv⟩ := flowOf_eq_symm_smul_of_axis hn φ hpφ hφp (w := v + a • W)
+  obtain ⟨hw_axis, hw_deriv⟩ := flowOf_eq_symm_smul_of_axis (by simp) φ hpφ hφp (w := v + a • W)
     hF.contMDiffOn (fun y hy ↦ by
       rw [Pi.add_apply, Pi.smul_apply, map_add, map_smul, hφv y hy, hWφ y hy]
       -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
       rfl) (σ := σ) (by rw [uIcc_of_le hσ.le]; exact fun t ht ↦ (hrO (hball t ht)).1)
     (fun t _ ↦ hF_axis t) hF_deriv
   let A : TangentSpace I p →L[ℝ] E := mfderiv I 𝓘(ℝ, E) φ p
-  have hA : A.IsInvertible := φ.isInvertible_mfderiv hn hpφ
+  have hA : A.IsInvertible := φ.isInvertible_mfderiv (by simp) hpφ
   -- The tangent space of `E` at `φ p` is definitionally `E`, so `hφv p hpφ` gives `A (v p) = u`.
   have hAu : A.inverse u = v p := hA.inverse_apply_eq.mpr (hφv p hpφ).symm
   simpa only [add_sub_cancel] using returnDerivative_eq_smul_of_eqOn_compl hv hP hp
