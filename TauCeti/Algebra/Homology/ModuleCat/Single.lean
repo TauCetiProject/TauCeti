@@ -72,8 +72,8 @@ lemma singleObjXSelf_inv_apply (c : ComplexShape ℤ) (A : ModuleCat R) (a : A) 
 
 /-- If multiplication by `f` is injective on a module `N`, then it is injective on every term of
 the single complex on `N`. -/
-lemma isSMulRegular_single_obj_X {R : Type*} [CommRing R] {ι : Type*} [DecidableEq ι]
-    (c : ComplexShape ι) {N : ModuleCat R} {f : R} (hN : IsSMulRegular N f) (i n : ι) :
+lemma isSMulRegular_single_obj_X {ι : Type*} [DecidableEq ι] (c : ComplexShape ι)
+    {N : ModuleCat R} {f : R} (hN : IsSMulRegular N f) (i n : ι) :
     IsSMulRegular (((single (ModuleCat R) c i).obj N).X n) f := by
   by_cases hn : n = i
   · subst hn
