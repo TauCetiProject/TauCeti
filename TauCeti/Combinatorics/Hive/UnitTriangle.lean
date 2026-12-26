@@ -612,6 +612,15 @@ theorem IsRhombus.exists_adjacentUp {a b c d : Vertex (m + 2)} (hr : IsRhombus a
     refine ⟨Vertex.ofChart m i j hij (by omega), 0, Or.inl ⟨?_, ?_⟩, Or.inl ⟨?_, ?_⟩⟩
     all_goals (ext <;> simp [adjacentUp] <;> omega)
 
+/-- `IsAdjacent D U i`: the downward unit triangle `D` and the upward unit triangle `U` share their
+edges opposite their `i`-th vertices, that is `D = down s` and `U = adjacentUp s i`. The shared
+edge is an interior unit edge of `Δₙ`; dually, `(D, U)` is a bounded edge of the honeycomb graph,
+whose vertices are the unit triangles. -/
+inductive UnitTriangle.IsAdjacent : {n : ℕ} → UnitTriangle n → UnitTriangle n → Fin 3 → Prop
+  /-- The downward triangle `down s` is adjacent to `adjacentUp s i` across its `i`-th edge. -/
+  | down_adjacentUp {m : ℕ} (s : Vertex m) (i : Fin 3) :
+      IsAdjacent (UnitTriangle.down s) (adjacentUp s i) i
+
 /-- The union of the cells of `adjacentUp s i` and `down s`, a continuous unit rhombus inside
 `barycentricSimplex (m + 2)`. -/
 def adjacentCell (s : Vertex m) (i : Fin 3) : Set (Fin 3 → ℝ) :=
