@@ -204,6 +204,13 @@ theorem mapMat_map_inverse (I : (S.adjoinInverses D).Interpretation C) (t : D.In
     (Linearization.lift_map₂_embedding_map₂ I.lift _).trans <|
       (lift_map₂_cell I _).trans (I.inverseMatrix_apply t j i).symm
 
+/-- An additive functor sends the difference of a composite and the identity to the difference of
+the composite of the images and the identity. -/
+private theorem map_comp_sub_id {A B : Type*} [Category* A] [Category* B] [Preadditive A]
+    [Preadditive B] (F : A ⥤ B) [F.Additive] {X Y : A} (f : X ⟶ Y) (g : Y ⟶ X) :
+    F.map (f ≫ g - 𝟙 X) = F.map f ≫ F.map g - 𝟙 (F.obj X) := by
+  rw [F.map_sub, F.map_comp, F.map_id]
+
 /-- An interpretation of `S.adjoinInverses D` satisfies the relations
 `adjoinInversesRelations rels D` exactly when its restriction to `S` satisfies `rels` and the
 images of the adjoined generators form a two-sided inverse of the image of each matrix of `D`. -/
@@ -214,30 +221,25 @@ theorem satisfies_adjoinInversesRelations_iff {rels : S.LinearRelations R}
           I.inverseMatrix t = 𝟙 _ ∧
         I.inverseMatrix t ≫
           ((I.restrict.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t) = 𝟙 _ := by
-  -- The images of the matrices whose entries are the inverse relations.
+  -- The images of the matrices whose entries are the inverse relations. The families of
+  -- `1`-morphisms on the two sides agree by `mapMat_obj_linearInclusion`. That lemma cannot be used
+  -- to rewrite, since the types of the matrices mention the families, so the two sides are matched
+  -- up to this definitional equality.
   have hom_inv (t : D.Index) : ((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map
       (((addCells.linearInclusion D.InverseCell R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t) ≫
         D.inverse t - 𝟙 _) =
       ((I.restrict.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t) ≫
-        I.inverseMatrix t - 𝟙 _ := by
-    rw [CategoryTheory.Functor.map_sub, CategoryTheory.Functor.map_comp,
-      CategoryTheory.Functor.map_id, mapMat_map_linearInclusion,
-      mapMat_map_inverse]
-    -- The two identity matrices are over the same family of 1-morphisms of `C`, up to unfolding
-    -- the inclusion.
-    rfl
+        I.inverseMatrix t - 𝟙 _ :=
+    (map_comp_sub_id _ _ _).trans <|
+      congrArg₂ (· ≫ · - 𝟙 _) (mapMat_map_linearInclusion I _) (mapMat_map_inverse I t)
   have inv_hom (t : D.Index) : ((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map
       (D.inverse t ≫
         ((addCells.linearInclusion D.InverseCell R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t) -
           𝟙 _) =
       I.inverseMatrix t ≫
-        ((I.restrict.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t) - 𝟙 _ := by
-    rw [CategoryTheory.Functor.map_sub, CategoryTheory.Functor.map_comp,
-      CategoryTheory.Functor.map_id, mapMat_map_linearInclusion,
-      mapMat_map_inverse]
-    -- The two identity matrices are over the same family of 1-morphisms of `C`, up to unfolding
-    -- the inclusion.
-    rfl
+        ((I.restrict.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t) - 𝟙 _ :=
+    (map_comp_sub_id _ _ _).trans <|
+      congrArg₂ (· ≫ · - 𝟙 _) (mapMat_map_inverse I t) (mapMat_map_linearInclusion I _)
   rw [satisfies_iff, satisfies_iff]
   constructor
   · intro h
@@ -296,9 +298,11 @@ theorem satisfies_extend_inverseCells {rels : S.LinearRelations R} (I : S.Interp
     (h : ∀ t, IsIso (((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t))) :
     (I.extend (inverseCells I h)).Satisfies (adjoinInversesRelations rels D) :=
   (satisfies_adjoinInversesRelations_iff _).2 ⟨by rwa [restrict_extend], fun t ↦ by
+    have := h t
     rw [inverseMatrix_extend_inverseCells]
     -- The goal is about the restriction of the extension, which is `I` (`restrict_extend`).
-    exact ⟨@IsIso.hom_inv_id _ _ _ _ _ (h t), @IsIso.inv_hom_id _ _ _ _ _ (h t)⟩⟩
+    exact ⟨IsIso.hom_inv_id (((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t)),
+      IsIso.inv_hom_id (((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.mat t))⟩⟩
 
 /-- An interpretation of `S.adjoinInverses D` satisfying the relations is the extension of its
 restriction by the entries of the inverse matrices. -/
@@ -384,7 +388,7 @@ theorem mapMat_map_inverse_comp_adjoinInverses (t : D.Index) :
 
 /-- In the `2`-category presented by `S.adjoinInverses D` and `adjoinInversesRelations rels D`, each
 matrix of `D` becomes an isomorphism. -/
-theorem isIso_mapMat_map_adjoinInverses (t : D.Index) :
+instance isIso_mapMat_map_adjoinInverses (t : D.Index) :
     IsIso ((((addCells.linearInclusion D.InverseCell R).comp
       (quotientFunctor (adjoinInversesRelations rels D))).toPrelaxFunctor.mapMat_ _ _).map
         (D.mat t)) := by

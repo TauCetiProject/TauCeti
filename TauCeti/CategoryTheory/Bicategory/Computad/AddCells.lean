@@ -118,6 +118,8 @@ theorem inclusion_map_ofPath {a b : S.Obj} (p : Path a b) :
 theorem inclusion_map₂_cell {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) :
     (inclusion New).map₂ (Free.cell α) = Free.cell (S := S.addCells New) (.inl α) := by
   rw [Free.cell_def, Free.cell_def]
+  -- On `2`-morphisms `inclusion` is `Quot.map (exprInl New)`, which computes on `Quot.mk`, and
+  -- `exprInl New (.of α)` is `.of (.inl α)` by definition.
   rfl
 
 variable (R : Type w') [CommRing R]
@@ -131,8 +133,24 @@ def linearInclusion : StrictPseudofunctor (S.LinearFree R) ((S.addCells New).Lin
 instance : (linearInclusion New R).toPrelaxFunctor.LocallyLinear R :=
   Linearization.strictLift_locallyLinear _
 
+/-- On objects, the linear inclusion is the inclusion. On an object given as `embedding.obj x`,
+`simp` uses `linearInclusion_obj_embedding_obj` instead. -/
+@[simp low]
+theorem linearInclusion_obj (x : S.LinearFree R) :
+    (linearInclusion New R).obj x = (Linearization.embedding R).obj ((inclusion New).obj x.as) :=
+  (rfl)
+
+/-- On `1`-morphisms, which are those of the free `2`-category, the linear inclusion is the
+inclusion. On a `1`-morphism given as `embedding.map f`, `simp` uses
+`linearInclusion_map_embedding_map` instead. -/
+@[simp low]
+theorem linearInclusion_map {x y : S.LinearFree R} (f : x ⟶ y) :
+    (linearInclusion New R).map f =
+      (Linearization.embedding R).map ((inclusion New).map (X := x.as) (Y := y.as) f) :=
+  (rfl)
+
 @[simp]
-theorem linearInclusion_obj (x : S.Free) :
+theorem linearInclusion_obj_embedding_obj (x : S.Free) :
     (linearInclusion New R).obj ((Linearization.embedding R).obj x) =
       (Linearization.embedding R).obj ((inclusion New).obj x) := rfl
 
@@ -266,6 +284,17 @@ theorem linearInclusion_comp_strictLinearLift [Bicategory.Strict C]
     (I : (S.addCells New).Interpretation C) :
     (addCells.linearInclusion New R).comp (I.strictLinearLift R) = I.restrict.strictLinearLift R :=
   StrictPseudofunctor.ext (linearInclusion_comp_linearLift_toPrelaxFunctor I)
+
+/-- The linear pseudofunctor induced by an interpretation of `S.addCells New` and the one induced by
+the restricted interpretation send a finite family of `1`-morphisms of `S.LinearFree R` to the same
+family. -/
+@[simp]
+theorem mapMat_obj_linearInclusion (I : (S.addCells New).Interpretation C) {x y : S.LinearFree R}
+    (M : Mat_ (x ⟶ y)) :
+    ((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).obj
+        (((addCells.linearInclusion New R).toPrelaxFunctor.mapMat_ x y).obj M) =
+      ((I.restrict.linearLift R).toPrelaxFunctor.mapMat_ x y).obj M :=
+  (rfl)
 
 /-- The action on matrices of the linear pseudofunctor induced by an interpretation of
 `S.addCells New` restricts along the inclusion to that of the restricted interpretation. -/
