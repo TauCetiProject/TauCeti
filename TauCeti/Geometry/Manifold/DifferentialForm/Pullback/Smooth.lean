@@ -20,6 +20,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap.Comp
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Append
 
@@ -76,8 +77,10 @@ for `m + 1 ≤ n` (`TauCeti.contMDiffAt_mpullback_form_iff_of_section`).
 
 In tangent coordinates, pullback precomposes the form's coordinates with those of Mathlib's
 `mfderivWithin`, via `ContinuousAlternatingMap.compContinuousLinearMap`. This expresses
-pullback regularity in terms of maps between fixed model fibres. For bundle-valued forms,
-the file provides the coordinate identity `inCoordinates_bundleMpullbackWithin`.
+pullback regularity in terms of maps between fixed model fibres. For fixed coefficients it is the
+case of `ContMDiffWithinAt.compContinuousLinearMap_bundle` in which the linear maps are the
+derivatives. For bundle-valued forms, the file provides the coordinate identity
+`inCoordinates_bundleMpullbackWithin`.
 
 ## References
 
@@ -128,31 +131,6 @@ theorem inCoordinates_bundleMpullbackWithin
   rw [hb, inTangentCoordinates]
   exact h
 
-namespace RoughForm
-
-/-- In fibre coordinates, pullback precomposes the form's coordinates with the derivative's
-coordinates. The target tangent trivialization must be valid at `f y`. -/
-theorem inCoordinates_mpullbackWithin (ω : RoughForm I' M' F k) (f : M → M')
-    (s : Set M) (x y : M)
-    (hy : f y ∈ (trivializationAt E' (TangentSpace I') (f x)).baseSet) :
-    ContinuousAlternatingMap.inCoordinates E F x y x y (mpullbackWithin I I' f s ω y) =
-      (ContinuousAlternatingMap.inCoordinates E' F (f x) (f y) (f x) (f y)
-        (ω (f y))).compContinuousLinearMap
-          (inTangentCoordinates I I' id f (mfderivWithin I I' f s) x y) := by
-  have h := inCoordinates_bundleMpullbackWithin (I := I) (I' := I') (F := F)
-    (V' := Trivial M' F) ω f s x y hy
-  ext v
-  simpa only [ContinuousAlternatingMap.inCoordinates,
-    Bundle.Trivial.eq_trivialization M F (trivializationAt F (Trivial M F) x),
-    Bundle.Trivial.eq_trivialization M' F (trivializationAt F (Trivial M' F) (f x)),
-    Bundle.Trivial.continuousLinearMapAt_trivialization,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_def,
-    ContinuousLinearMap.id_apply, inTangentCoordinates, id_eq, mpullbackWithin_apply,
-    bundleMpullbackWithin_apply] using congrArg (fun a ↦ a v) h
-
-end RoughForm
-
 /-- A form of regularity `C^m` pulls back to a `C^m` section along a `C^n` map when `m + 1 ≤ n`.
 The derivative defining pullback is taken within the unique-differentiability set `s`. -/
 theorem _root_.ContMDiffWithinAt.mpullbackWithin_form
@@ -164,21 +142,19 @@ theorem _root_.ContMDiffWithinAt.mpullbackWithin_form
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (mpullbackWithin I I' f s ω y)) s x := by
   have hfm : ContMDiffWithinAt I I' m f s x :=
     hf.of_le ((le_add_of_nonneg_right zero_le_one).trans hmn)
-  have hcoeff := (contMDiffWithinAt_continuousAlternatingMap_bundle _).mp hω |>.2
-  have hc := hcoeff.comp x hfm hst
-  have hd := hf.mfderivWithin_const hmn hx hs
-  have hpre := ContinuousAlternatingMap.contDiff_compContinuousLinearMapCLM
-    (𝕜 := ℝ) (E := E) (F := E') (G := F) (ι := Fin k) m
-  have hp := (hpre.comp_contMDiffWithinAt hd).clm_apply hc
-  apply (contMDiffWithinAt_continuousAlternatingMap_bundle _).mpr
-  refine ⟨contMDiffWithinAt_id, hp.congr_of_eventuallyEq_of_mem ?_ hx⟩
-  have hmem : f ⁻¹' (trivializationAt E' (TangentSpace I') (f x)).baseSet ∈ 𝓝[s] x :=
-    hf.continuousWithinAt.preimage_mem_nhdsWithin
-      ((trivializationAt E' (TangentSpace I') (f x)).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt' (f x)))
-  filter_upwards [hmem] with y hy
-  simpa only [Function.comp_apply, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
-    using ω.inCoordinates_mpullbackWithin (I := I) f s x y hy
+  -- The pullback at `y` is `ω` at `f y` precomposed with the derivative of `f` within `s`.
+  have hpull (y : M) : mpullbackWithin I I' f s ω y =
+      (ω (f y)).compContinuousLinearMap (mfderivWithin I I' f s y) := by
+    ext v
+    rw [mpullbackWithin_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+      Function.comp_def]
+  -- The coordinates `inTangentCoordinates` of the derivative are by definition its
+  -- `ContinuousLinearMap.inCoordinates` for the tangent bundles.
+  exact (ContMDiffWithinAt.compContinuousLinearMap_bundle (V₁ := TangentSpace I)
+    (V₂ := TangentSpace I') (b₁ := fun y ↦ y) (α := fun y ↦ ω (f y))
+    (L := fun y ↦ mfderivWithin I I' f s y) (hω.comp x hfm hst) contMDiffWithinAt_id
+    (hf.mfderivWithin_const hmn hx hs)).congr
+      (fun y _ ↦ congrArg (TotalSpace.mk' _ y) (hpull y)) (congrArg (TotalSpace.mk' _ x) (hpull x))
 
 /-- Pullback within a unique-differentiability set preserves `C^m` sections when the map is
 `C^n` and `m + 1 ≤ n`. -/

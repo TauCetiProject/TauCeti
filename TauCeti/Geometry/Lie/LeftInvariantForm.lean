@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
-import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
+import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap.Comp
 
 /-!
 # Left-invariant differential forms on a Lie group
@@ -221,34 +221,24 @@ theorem isSmoothForm_leftInvariantForm [IsManifold I 1 G] {m n : WithTop ℕ∞}
     ContMDiffAt.mfderiv (fun x y : G ↦ x⁻¹ * y) id
       (((contMDiff_inv I n).comp contMDiff_fst).mul contMDiff_snd).contMDiffAt contMDiffAt_id
       hmn
-  have hc : ContMDiffAt I 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F) m (fun y : G ↦
-      ContinuousAlternatingMap.inCoordinates (E₁ := TangentSpace I) (E₂ := Trivial G F) E F
-        (x₀⁻¹ * x₀) (y⁻¹ * y) x₀ y α) x₀ := by
-    have h : (fun y : G ↦
-        ContinuousAlternatingMap.inCoordinates (E₁ := TangentSpace I) (E₂ := Trivial G F) E F
-          (x₀⁻¹ * x₀) (y⁻¹ * y) x₀ y α) = fun _ ↦
-        ContinuousAlternatingMap.inCoordinates (E₁ := TangentSpace I) (E₂ := Trivial G F) E F
-          (1 : G) (1 : G) x₀ x₀ α := by
-      funext y
-      rw [inv_mul_cancel, inv_mul_cancel]
-      ext v
-      simp [ContinuousAlternatingMap.inCoordinates,
-        Bundle.Trivial.continuousLinearMapAt_trivialization]
+  have hc : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) m
+      (fun y : G ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun z : G ↦ TangentSpace I z [⋀^Fin k]→L[ℝ] Trivial G F z) (y⁻¹ * y) α) x₀ := by
+    have h : (fun y : G ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun z : G ↦ TangentSpace I z [⋀^Fin k]→L[ℝ] Trivial G F z) (y⁻¹ * y) α) =
+        fun _ ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) (1 : G) α :=
+      -- `α` lies in the fibre over every `z`, all tangent spaces being the model space.
+      funext fun y ↦ congrArg (fun z : G ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun z : G ↦ TangentSpace I z [⋀^Fin k]→L[ℝ] Trivial G F z) z α) (inv_mul_cancel y)
     rw [h]
     exact contMDiffAt_const
-  have hpre := ContinuousAlternatingMap.contDiff_compContinuousLinearMapCLM
-    (𝕜 := ℝ) (E := E) (F := E) (G := F) (ι := Fin k) m
-  have hp := (hpre.comp_contMDiffAt hd).clm_apply hc
-  apply (contMDiffAt_continuousAlternatingMap_bundle _).mpr
-  refine ⟨contMDiffAt_id, hp.congr_of_eventuallyEq ?_⟩
-  filter_upwards with y
-  have hy : y⁻¹ * y ∈ (trivializationAt E (TangentSpace I) (x₀⁻¹ * x₀)).baseSet := by
-    rw [inv_mul_cancel, inv_mul_cancel]
-    exact FiberBundle.mem_baseSet_trivializationAt' _
-  rw [leftInvariantForm_def]
-  exact ContinuousAlternatingMap.inCoordinates_compContinuousLinearMap
-    (𝕜 := ℝ) (ι := Fin k) (V₂ := TangentSpace I) (F₂ := E) (V₃ := Trivial G F) (F₃ := F)
-    (y₀ := x₀⁻¹ * x₀) (y := y⁻¹ * y) (z₀ := x₀) (z := y) α _ hy
+  -- The coordinates `inTangentCoordinates` of the derivative are by definition its
+  -- `ContinuousLinearMap.inCoordinates` for the tangent bundles.
+  refine (ContMDiffAt.compContinuousLinearMap_bundle (V₁ := TangentSpace I)
+    (V₂ := TangentSpace I) (b₁ := fun y ↦ y) (b₂ := fun y : G ↦ y⁻¹ * y) (α := fun _ ↦ α)
+    (L := fun y ↦ mfderiv I I (y⁻¹ * ·) y) hc contMDiffAt_id hd).congr_of_eventuallyEq
+      (.of_forall fun y ↦ ?_)
+  exact congrArg (TotalSpace.mk' _ y) (leftInvariantForm_def α y)
 
 section Smooth
 
