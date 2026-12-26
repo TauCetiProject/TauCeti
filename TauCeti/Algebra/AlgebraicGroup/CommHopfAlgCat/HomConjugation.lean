@@ -122,6 +122,14 @@ theorem Hom.mem_stabilizer_iff (h : H ⟶ L)
       rw [← Hom.mapDomain_smul_apply, MulAction.mem_stabilizer_iff.mp hg],
     fun hg ↦ (h.mem_stabilizer_iff_commute_universal g).mpr (hg _ _)⟩
 
+/-- Conjugation fixes a homomorphism whose image of the universal point is central. -/
+theorem smul_hom_of_isCentralPoint
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) (h : H ⟶ L)
+    (hh : HopfAlgebra.IsCentralPoint (WithConv.toConv h.hom.toAlgHom)) : g • h = h := by
+  apply (h.mem_stabilizer_iff_commute_universal g).mpr
+  rw [BialgHom.mapDomain_apply, AlgHom.id_comp]
+  exact (hh.commute _).symm
+
 /-- Conjugation is trivial on homomorphisms into a commutative affine group. -/
 @[simp]
 theorem smul_hom_of_isCocomm [Coalgebra.IsCocomm R H]

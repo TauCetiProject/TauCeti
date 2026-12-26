@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Weight
 public import TauCeti.Geometry.Shimura.ShimuraData.CenterQuotient
+public import TauCeti.Geometry.Shimura.ShimuraData.Product
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Central
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
@@ -23,7 +24,8 @@ members of the conjugacy class, even across different connected components.
 
 `TauCeti.Shimura.PureDatum.weightCocharacter` is this common cocharacter.
 Its descent to the rational group is a separate condition, `HasRationalWeight`.
-Morphisms preserve the weight, and the adjoint datum has trivial weight.
+Morphisms preserve the weight. A product has rational weight exactly when both factors
+do, and a datum with trivial center (in particular the adjoint datum) has trivial weight.
 
 See J. S. Milne, *Introduction to Shimura Varieties*, §§4–5.
 -/
@@ -47,13 +49,11 @@ theorem adjointRealAction_weight [Module.Finite ℝ (Bialgebra.CotangentSpace �
   have hz : star (realPointsMulEquiv z) = realPointsMulEquiv z := by
     apply Units.ext
     simp [z]
-  have he : (adjointRealAction h z).baseChange ℂ = LinearMap.id := by
-    refine Submodule.hom_ext_of_iSup_eq_top hh.isHodgeDecomposition.iSup_eq_top fun p v hv ↦ ?_
-    rw [baseChange_adjointRealAction_of_mem_adjointHodgeComponent h z hv, hz, ← zpow_add]
-    simp
-  ext x : 1
-  apply Module.Flat.tensorProduct_mk_injective ℝ _ ℂ
-  simpa [z] using LinearMap.congr_fun he (1 ⊗ₜ[ℝ] x)
+  apply (LinearMap.baseChange_inj ℝ _ ℂ).mp
+  rw [LinearMap.baseChange_one]
+  refine Submodule.hom_ext_of_iSup_eq_top hh.isHodgeDecomposition.iSup_eq_top fun p v hv ↦ ?_
+  rw [baseChange_adjointRealAction_of_mem_adjointHodgeComponent h z hv, hz, ← zpow_add]
+  simp
 
 /-- For a connected real group of finite type, SV1 implies that the composite with the
 weight cocharacter of the Deligne torus is scheme-theoretically central. -/
@@ -78,16 +78,13 @@ theorem comp_weightCocharacter_eq_of_mem_orbit [Algebra.FiniteType ℝ H]
     {X : ShimuraData.ConjugacyClass H} {h' : H ⟶ CommHopfAlgCat.of ℝ S}
     (hx : h' ∈ X.orbit) (hy : h ∈ X.orbit) :
     h' ≫ CommHopfAlgCat.ofHom weightCocharacter = h ≫ CommHopfAlgCat.ofHom weightCocharacter := by
-  have hxy := (MulAction.orbitRel.Quotient.mem_orbit.mp hx).trans
-    (MulAction.orbitRel.Quotient.mem_orbit.mp hy).symm
-  obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.mp (Quotient.exact hxy)
-  dsimp only at hg
+  rw [← ShimuraData.ConjugacyClass.mem_orbit_iff.mp hy,
+    ShimuraData.ConjugacyClass.orbit_ofHom] at hx
+  obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp hx
   rw [← hg, CommHopfAlgCat.smul_hom_def, Category.assoc, ← CommHopfAlgCat.smul_hom_def]
-  -- Test the stabilizer on the universal point of the multiplicative group.
-  apply (CommHopfAlgCat.Hom.mem_stabilizer_iff_commute_universal _ g).mpr
-  simp only [BialgHom.mapDomain_apply, AlgHom.id_comp, CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.hom_ofHom]
-  exact (hh.isCentralPoint_weightCocharacter_comp.commute _).symm
+  apply CommHopfAlgCat.smul_hom_of_isCentralPoint
+  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom]
+  exact hh.isCentralPoint_weightCocharacter_comp
 
 end DeligneTorus.HasShimuraAdjointHodgeTypes
 
@@ -114,7 +111,7 @@ theorem isCentralPoint_weightCocharacter :
 variable {D} {E : PureDatum}
 
 /-- Every point of the conjugacy class gives the same weight cocharacter. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem comp_weightCocharacter (x : D.Point) :
     x.val ≫ CommHopfAlgCat.ofHom DeligneTorus.weightCocharacter = D.weightCocharacter := by
   have := (D.G.property.geometricallyConnected.baseChange ℚ ℝ D.G.obj.obj).connectedSpace
@@ -123,7 +120,7 @@ theorem comp_weightCocharacter (x : D.Point) :
     (Classical.arbitrary D.Point).property
 
 /-- A morphism of Shimura data carries the weight to the weight. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem Hom.map_weightCocharacter (f : D ⟶ E) :
     baseChangeMap (K := ℝ) f.comap ≫ D.weightCocharacter = E.weightCocharacter := by
   obtain ⟨x⟩ : Nonempty D.Point := inferInstance
@@ -156,6 +153,33 @@ theorem HasRationalWeight.map (h : D.HasRationalWeight) (f : D ⟶ E) : E.HasRat
   rw [BialgHom.baseChangeCocharacter_comp, hw, ← f.map_weightCocharacter,
     CommHopfAlgCat.hom_comp, hom_baseChangeMap]
 
+/-- A product has rational weight exactly when both factors have rational weight. -/
+@[simp]
+theorem hasRationalWeight_prod_iff :
+    (prod D E).HasRationalWeight ↔ D.HasRationalWeight ∧ E.HasRationalWeight := by
+  refine ⟨fun h ↦ ⟨h.map (prodFst D E), h.map (prodSnd D E)⟩, ?_⟩
+  rintro ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
+  let w := CommHopfAlgCat.tensorProductDesc (H := D.G.obj.obj) (K := E.G.obj.obj)
+    (CommHopfAlgCat.ofHom u) (CommHopfAlgCat.ofHom v)
+  let wℝ : baseChange (K := ℝ) (CommHopfAlgCat.of ℚ (D.G.obj.obj ⊗[ℚ] E.G.obj.obj)) ⟶
+      CommHopfAlgCat.of ℝ (LaurentPolynomial ℝ) :=
+    CommHopfAlgCat.ofHom (w.hom.baseChangeCocharacter ℝ)
+  have h₁ := (prodFst D E).map_weightCocharacter
+  have h₂ := (prodSnd D E).map_weightCocharacter
+  rw [prodFst_comap] at h₁
+  rw [prodSnd_comap] at h₂
+  -- The coordinate algebra of the product reduces to the tensor product of the two factors.
+  refine ⟨w.hom, congrArg CommHopfAlgCat.Hom.hom
+    (baseChange_tensorProduct_hom_ext (f := wℝ) (g := (prod D E).weightCocharacter)
+      (Eq.trans ?_ h₁.symm) (Eq.trans ?_ h₂.symm))⟩
+  all_goals
+    apply CommHopfAlgCat.hom_ext
+    dsimp only [wℝ]
+    rw [CommHopfAlgCat.hom_comp, hom_baseChangeMap, CommHopfAlgCat.hom_ofHom,
+      ← BialgHom.baseChangeCocharacter_comp, ← CommHopfAlgCat.hom_comp]
+  · rw [CommHopfAlgCat.includeLeft_tensorProductDesc, CommHopfAlgCat.hom_ofHom, hu]
+  · rw [CommHopfAlgCat.includeRight_tensorProductDesc, CommHopfAlgCat.hom_ofHom, hv]
+
 variable (D)
 
 /-- A datum with trivial center has trivial weight. -/
@@ -171,6 +195,15 @@ theorem weightCocharacter_eq_unit_comp_counit
   ext a : 1
   exact (congrArg (fun p ↦ p.ofConv a) hw).trans (AlgHom.convOne_apply a)
 
+/-- A datum with trivial center has rational weight. -/
+theorem hasRationalWeight_of_centerDefiningIdeal_eq_augmentation
+    (h : centerDefiningIdeal D.G.obj.obj = HopfIdeal.augmentation ℚ D.G.obj.obj) :
+    D.HasRationalWeight := by
+  refine ⟨(Bialgebra.unitBialgHom ℚ (LaurentPolynomial ℚ)).comp
+    (Bialgebra.counitBialgHom ℚ D.G.obj.obj), ?_⟩
+  rw [BialgHom.baseChangeCocharacter_unitBialgHom_comp_counitBialgHom,
+    D.weightCocharacter_eq_unit_comp_counit h, CommHopfAlgCat.hom_ofHom]
+
 /-- The adjoint datum has trivial weight. -/
 @[simp]
 theorem weightCocharacter_adjoint :
@@ -181,17 +214,8 @@ theorem weightCocharacter_adjoint :
 
 /-- The adjoint datum always has rational weight. -/
 @[simp]
-theorem hasRationalWeight_adjoint : D.adjoint.HasRationalWeight := by
-  refine ⟨(Bialgebra.unitBialgHom ℚ (LaurentPolynomial ℚ)).comp
-    (Bialgebra.counitBialgHom ℚ D.adjoint.G.obj.obj), ?_⟩
-  rw [weightCocharacter_adjoint, CommHopfAlgCat.hom_ofHom]
-  apply BialgHom.coe_toAlgHom_injective
-  apply Algebra.TensorProduct.ext'
-  intro s x
-  suffices s • Coalgebra.counit (R := ℚ) x • (1 : LaurentPolynomial ℝ) =
-      Coalgebra.counit (R := ℚ) x • s • (1 : LaurentPolynomial ℝ) by
-    simpa [Bialgebra.unitBialgHom, Algebra.algebraMap_eq_smul_one] using this
-  exact smul_comm _ _ _
+theorem hasRationalWeight_adjoint : D.adjoint.HasRationalWeight :=
+  D.adjoint.hasRationalWeight_of_centerDefiningIdeal_eq_augmentation D.centerDefiningIdeal_adjoint
 
 end
 
