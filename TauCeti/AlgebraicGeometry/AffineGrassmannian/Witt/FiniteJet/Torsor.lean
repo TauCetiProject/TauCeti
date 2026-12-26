@@ -170,6 +170,9 @@ noncomputable def rigidifiedWittLatticeSMul :
     rw [truncatedWittGLEquiv_map_apply, RigidifiedWittLattice.map_op_smul]
 
 /-- `rigidifiedWittLatticeSMul` sends `(x, γ)` to `x` with its trivialization changed by `γ`. -/
+-- This describes the component, as Mathlib's `FunctorToTypes.prod.fst_app` does. `simp` could not
+-- apply a version for the value at `(x, γ)`, because the type of the argument is a type of pairs
+-- only after unfolding `FunctorToTypes.prod`.
 @[simp]
 theorem rigidifiedWittLatticeSMul_app (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
     (rigidifiedWittLatticeSMul p h n).app A =
@@ -244,6 +247,7 @@ noncomputable def rigidifiedWittLatticeSMulPreimage :
 
 /-- `rigidifiedWittLatticeSMulPreimage` sends `(x, γ)` to `x` with its trivialization changed by
 `γ`. -/
+-- This describes the component for the same reason as `rigidifiedWittLatticeSMul_app`.
 @[simp]
 theorem rigidifiedWittLatticeSMulPreimage_app
     (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
