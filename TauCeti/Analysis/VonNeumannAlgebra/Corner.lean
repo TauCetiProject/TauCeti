@@ -70,8 +70,8 @@ namespace VonNeumannAlgebra
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {M : VonNeumannAlgebra H} {U : Submodule ℂ H} [CompleteSpace U]
 
-/-- The extensions by zero of the operators on `U` commuting with the compressions of all elements
-of `M.commutant` are exactly the elements of `M`, when `U.starProjection ∈ M`. -/
+/-- An operator `S` on `U` commutes with the compressions to `U` of all elements of `M.commutant`
+exactly when its extension by zero lies in `M`, provided `U.starProjection ∈ M`. -/
 theorem centralizer_image_commutant_eq_preimage_extendByZero (hU : U.starProjection ∈ M) :
     Set.centralizer
         ((fun y : H →L[ℂ] H ↦ U.orthogonalProjectionOnto ∘L y ∘L U.subtypeL) ''
@@ -169,13 +169,13 @@ variable {M} {U}
 
 /-- The restriction of `x ∈ M` to `U` is its compression `U.orthogonalProjectionOnto ∘L x ∘L
 U.subtypeL`. -/
-@[simp]
 theorem inducedHom_apply (hU : U.starProjection ∈ M.commutant) (x : M.toStarSubalgebra) :
     M.inducedHom U hU x = U.orthogonalProjectionOnto ∘L (x : H →L[ℂ] H) ∘L U.subtypeL := by
   rw [inducedHom, StarAlgHom.compression_apply, ContinuousLinearMap.compression_def,
     Submodule.subtypeₗᵢ_toContinuousLinearMap, U.adjoint_subtypeL, StarSubalgebra.subtype_apply]
 
 /-- The restriction of `x ∈ M` to `U` agrees with `x` on `U`. -/
+@[simp]
 theorem coe_inducedHom_apply_apply (hU : U.starProjection ∈ M.commutant) (x : M.toStarSubalgebra)
     (u : U) : (M.inducedHom U hU x u : H) = (x : H →L[ℂ] H) u :=
   StarAlgHom.apply_compression_apply M.toStarSubalgebra.subtype U.subtypeₗᵢ _ x u
@@ -198,8 +198,7 @@ theorem inducedHom_apply_eq_zero_iff (hU : U.starProjection ∈ M.commutant)
 change its restriction to `U`. -/
 theorem inducedHom_mul_centralSupport (hU : U.starProjection ∈ M.commutant)
     (x : M.toStarSubalgebra) :
-    M.inducedHom U hU (x * ⟨M.commutant.centralSupport U.starProjection, by
-      simpa using M.commutant.centralSupport_mem_commutant U.starProjection⟩) =
+    M.inducedHom U hU (x * ⟨_, M.centralSupport_commutant_mem U.starProjection⟩) =
       M.inducedHom U hU x := by
   refine U.extendByZero_injective ?_
   simp only [extendByZero_inducedHom_apply, MulMemClass.coe_mul, mul_assoc,
@@ -210,7 +209,7 @@ theorem inducedHom_mul_centralSupport (hU : U.starProjection ∈ M.commutant)
 theorem norm_inducedHom_apply (hU : U.starProjection ∈ M.commutant) (x : M.toStarSubalgebra) :
     ‖M.inducedHom U hU x‖ = ‖(x : H →L[ℂ] H) * M.commutant.centralSupport U.starProjection‖ := by
   set z := M.commutant.centralSupport U.starProjection with hz_def
-  have hzM : z ∈ M := by simpa using M.commutant.centralSupport_mem_commutant U.starProjection
+  have hzM : z ∈ M := M.centralSupport_commutant_mem U.starProjection
   have hzc : z ∈ M.commutant := M.commutant.centralSupport_mem _
   have hzz : z * z = z := (M.commutant.isStarProjection_centralSupport _).isIdempotentElem.eq
   have hzsa : star z = z := (M.commutant.isStarProjection_centralSupport _).isSelfAdjoint.star_eq
@@ -233,6 +232,7 @@ theorem norm_inducedHom_apply (hU : U.starProjection ∈ M.commutant) (x : M.toS
               mem_commutant_iff.1 hzc _ (star_mem a.property)
           _ = star ((a : H →L[ℂ] H) * z) := by rw [star_mul, hzsa]
           _ = star (a : H →L[ℂ] H) := by rw [ha] }
+  -- This instance makes `B` a nonunital C⋆-algebra, as `NonUnitalStarAlgHom.norm_map` needs.
   have : IsClosed (B : Set M.toStarSubalgebra) :=
     isClosed_eq (by fun_prop) continuous_subtypeVal
   let ψ : B →⋆ₙₐ[ℂ] (U →L[ℂ] U) :=
@@ -268,11 +268,9 @@ theorem inducedHom_injective_iff (hU : U.starProjection ∈ M.commutant) :
     Function.Injective (M.inducedHom U hU) ↔
       M.commutant.centralSupport U.starProjection = 1 := by
   refine ⟨fun h ↦ ?_, fun hz ↦ (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_⟩
-  · have hzM : M.commutant.centralSupport U.starProjection ∈ M := by
-      simpa using M.commutant.centralSupport_mem_commutant U.starProjection
-    have := congrArg Subtype.val (h ((one_mul (⟨_, hzM⟩ : M.toStarSubalgebra)).symm ▸
-      inducedHom_mul_centralSupport hU 1))
-    simpa using this
+  · have := h (show M.inducedHom U hU ⟨_, M.centralSupport_commutant_mem U.starProjection⟩ =
+        M.inducedHom U hU 1 by simpa using inducedHom_mul_centralSupport hU 1)
+    simpa using congrArg Subtype.val this
   · have h := norm_inducedHom_apply hU x
     rw [hx, hz, mul_one] at h
     exact Subtype.ext (norm_eq_zero.1 (h.symm.trans (norm_zero (E := U →L[ℂ] U))))
@@ -297,8 +295,7 @@ def induced (hU : U.starProjection ∈ M.commutant) : VonNeumannAlgebra U where
         Set (U →L[ℂ] U)) ∩ Metric.closedBall 0 1 =
         (fun x ↦ U.orthogonalProjectionOnto ∘L x ∘L U.subtypeL) ''
           ((M : Set (H →L[ℂ] H)) ∩ Metric.closedBall 0 1) := by
-      have hzM : M.commutant.centralSupport U.starProjection ∈ M := by
-        simpa using M.commutant.centralSupport_mem_commutant U.starProjection
+      have hzM := M.centralSupport_commutant_mem U.starProjection
       ext S
       simp only [Set.mem_inter_iff, SetLike.mem_coe, mem_range_inducedHom_iff, Set.mem_image]
       constructor
@@ -310,16 +307,9 @@ def induced (hU : U.starProjection ∈ M.commutant) : VonNeumannAlgebra U where
           exact inducedHom_mul_centralSupport hU ⟨x, hx⟩
       · rintro ⟨x, ⟨hx, hx1⟩, rfl⟩
         refine ⟨⟨x, hx, rfl⟩, (mem_closedBall_zero_iff (E := U →L[ℂ] U)).2 ?_⟩
-        calc ‖U.orthogonalProjectionOnto ∘L x ∘L U.subtypeL‖
-            ≤ ‖U.orthogonalProjectionOnto‖ * (‖x‖ * ‖U.subtypeL‖) :=
-              (ContinuousLinearMap.opNorm_comp_le _ _).trans
-                (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
-          _ ≤ 1 * (1 * 1) := by
-              gcongr
-              · exact U.orthogonalProjectionOnto_norm_le
-              · exact mem_closedBall_zero_iff.1 hx1
-              · exact Submodule.norm_subtypeL_le U
-          _ = 1 := by norm_num
+        have hle := NonUnitalStarAlgHom.norm_apply_le (M.inducedHom U hU) ⟨x, hx⟩
+        rw [inducedHom_apply] at hle
+        exact hle.trans (mem_closedBall_zero_iff.1 hx1)
     have hΦ_ofCLM (x : H →L[ℂ] H) : Φ (ContinuousLinearMapWOT.ofCLM x) =
         ContinuousLinearMapWOT.ofCLM (U.orthogonalProjectionOnto ∘L x ∘L U.subtypeL) :=
       ContinuousLinearMapWOT.ext fun u ↦ by simp [Φ]
@@ -375,11 +365,8 @@ a factor. -/
 theorem IsFactor.induced (hM : M.IsFactor) (hU : U.starProjection ∈ M.commutant) (hU0 : U ≠ ⊥) :
     (M.induced U hU).IsFactor := by
   have : Nontrivial U := Submodule.nontrivial_iff_ne_bot.2 hU0
-  have hp : U.starProjection ≠ 0 := fun h ↦ by
-    obtain ⟨u, hu⟩ := exists_ne (0 : U)
-    have hpu := U.starProjection_eq_self_iff.2 u.property
-    rw [h] at hpu
-    exact hu (Subtype.ext (by simpa using hpu.symm))
+  have hp : U.starProjection ≠ 0 := fun h ↦
+    hU0 (Submodule.starProjection_inj.1 (h.trans Submodule.starProjection_bot.symm))
   have hinj := (inducedHom_injective_iff hU).2 (hM.commutant.centralSupport_eq_one hp)
   refine (isFactor_def _).2 ⟨_root_.one_ne_zero, fun S hS hS' ↦ ?_⟩
   obtain ⟨x, hx, rfl⟩ := (mem_induced_iff hU).1 hS

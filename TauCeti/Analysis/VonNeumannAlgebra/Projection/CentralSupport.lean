@@ -81,6 +81,11 @@ theorem centralSupport_mem_commutant (M : VonNeumannAlgebra H) (a : H →L[ℂ] 
     M.centralSupport a ∈ M.commutant :=
   (mem_inf.1 (M.centralSupportProjection a).coe_mem).2
 
+/-- The central support of any operator in `M.commutant` lies in `M`. -/
+theorem centralSupport_commutant_mem (M : VonNeumannAlgebra H) (a : H →L[ℂ] H) :
+    M.commutant.centralSupport a ∈ M := by
+  simpa using M.commutant.centralSupport_mem_commutant a
+
 /-- The central support of any operator is a central projection of `M`. -/
 @[simp]
 theorem isCentralProjection_centralSupport (M : VonNeumannAlgebra H) (a : H →L[ℂ] H) :
