@@ -10,62 +10,86 @@ public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Dilation
+import TauCeti.Analysis.InnerProductSpace.Harmonic.RemovableSingularity
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.PDE.Harnack.Basic
+import TauCeti.Analysis.PDE.PoissonIntegral.Ball
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
-# Harmonic functions on a punctured ball: spherical means and Harnack ratios
+# Bôcher's theorem on isolated singularities of harmonic functions
 
-Let `E` be a finite-dimensional real inner product space of dimension `n` with an additive Haar
-measure `μ`, and let `u` be harmonic on the punctured ball `B_R(x₀) ∖ {x₀}`. This file proves the
-two lemmas on such functions that lead to Bôcher's theorem on isolated singularities of positive
-harmonic functions.
+Let `E` be a finite-dimensional real inner product space of dimension `n`. **Bôcher's theorem**
+(`TauCeti.bocher`) describes the isolated singularities of harmonic functions that are bounded
+below. For `n ≥ 3`, if `s` is a neighbourhood of `a` and `u` is harmonic on `s \ {a}` and bounded
+below near `a`, then `u x = v x + b ‖x - a‖ ^ (2 - n)` with `v` harmonic on `s` and `b ≥ 0`. A lower
+bound is needed: `-‖x - a‖ ^ (2 - n)` is not of this form. It follows that a nonnegative harmonic
+function on `E \ {a}` is `α + β ‖x - a‖ ^ (2 - n)` with `α, β ≥ 0`
+(`TauCeti.exists_eq_add_mul_norm_rpow_of_harmonicOnNhd_compl_singleton`).
 
-* **Spherical means.** For `n ≠ 2` the integral of `u` over the sphere of radius `s` about `x₀`,
-  against the surface measure `μ.toSphere` of the unit sphere `S`, has the form `α + β s ^ (2 - n)`
-  for `0 < s < R` (`InnerProductSpace.HarmonicOnNhd.exists_integral_toSphere_eq_add_mul_rpow`).
+The file also proves two results on a function `u` harmonic on a punctured ball `B_R(x₀) ∖ {x₀}`.
+
 * **Harnack ratios on spheres.** If `n ≥ 2`, there is `c > 0`, depending only on `E`, such that
   every nonnegative harmonic `u` on `B_R(x₀) ∖ {x₀}` satisfies `c u(y) ≤ u(x)` whenever
   `0 < ‖x - x₀‖ = ‖y - x₀‖ ≤ R / 2`
   (`TauCeti.harnack_inequality_sphere_of_harmonicOnNhd_ball_sdiff_singleton`).
+* **Spherical means.** Let `μ` be an additive Haar measure on `E`. For `n ≠ 2` the integral of `u`
+  over the sphere of radius `s` about `x₀`, against the surface measure `μ.toSphere` of the unit
+  sphere `S`, has the form `α + β s ^ (2 - n)` for `0 < s < R`
+  (`InnerProductSpace.HarmonicOnNhd.exists_integral_toSphere_eq_add_mul_rpow`).
 
 ## The argument
-
-Let `x₀ = 0`; the general case follows by translation. The source differentiates the spherical mean
-in the radius; here no derivative in the radius is taken. A `C¹` vector field `V` that is divergence
-free on `B_R ∖ {0}` has the same flux `Φ_V(s) = s ^ (n - 1) ∫_{θ ∈ S} ⟪V (s θ), θ⟫` through all the
-spheres `‖x‖ = s`, `0 < s < R` (`TauCeti.flux_sphere_eq_of_trace_fderiv_eq_zero`).
-Apply this to the two fields of Green's second identity, `∇u` and
-`u ∇g - g ∇u` with `g(x) = ‖x‖ ^ (2 - n)`, which are divergence free because `Δu = 0` and
-`Δg = 0` away from the origin. With `F(s) = ∫_{θ ∈ S} u (s θ)`, the second flux is
-`(2 - n) F(s) - s ^ (2 - n) Φ_{∇u}(s)`; both fluxes are constant, so
-`F(s) = α + β s ^ (2 - n)`.
 
 For the Harnack ratio, Harnack's inequality on the compact sphere `‖x‖ = 1 / 2` inside the
 connected punctured unit ball (`IsCompact.harnack_inequality`) gives a constant `C` valid for all
 nonnegative harmonic functions; it applies to the functions `z ↦ u (x₀ + l z)`, `0 < l ≤ R`, which
 carries it to every sphere `‖x - x₀‖ = l / 2`.
 
+For Bôcher's theorem, take a ball `B_r(a)` whose closure lies in `s`, let `P` be the harmonic
+function on it with the values of `u` on its sphere, and put
+`g(x) = ‖x - a‖ ^ (2 - n) - r ^ (2 - n)`. Then `w = u - P` and `g` are harmonic on the punctured
+ball and zero on the sphere, and `w ≥ 0`, by the maximum principle with an exceptional point,
+because `w` is bounded below near `a`. Let `b ≥ 0`
+be the largest number with `b g ≤ w`. For `ε > 0` the inequality `ε g ≤ w - b g` fails, and by the
+same maximum principle it fails at points `y` arbitrarily near `a`. By the Harnack ratio
+`c (w - b g) ≤ ε g` on the sphere through `y`, hence also outside that sphere, by the maximum
+principle on an annulus. So `c (w - b g) ≤ ε g` on the whole punctured ball for every `ε > 0`, and
+`w = b g`. The source compares `w` with its spherical means instead; they are not used here.
+
+For the spherical means, let `x₀ = 0`; the general case follows by translation. The source
+differentiates the spherical mean in the radius; here no derivative in the radius is taken. A `C¹`
+vector field `V` that is divergence free on `B_R ∖ {0}` has the same flux
+`Φ_V(s) = s ^ (n - 1) ∫_{θ ∈ S} ⟪V (s θ), θ⟫` through all the spheres `‖x‖ = s`, `0 < s < R`
+(`TauCeti.flux_sphere_eq_of_trace_fderiv_eq_zero`).
+Apply this to the two fields of Green's second identity, `∇u` and
+`u ∇g - g ∇u` with `g(x) = ‖x‖ ^ (2 - n)`, which are divergence free because `Δu = 0` and
+`Δg = 0` away from the origin. With `F(s) = ∫_{θ ∈ S} u (s θ)`, the second flux is
+`(2 - n) F(s) - s ^ (2 - n) Φ_{∇u}(s)`; both fluxes are constant, so
+`F(s) = α + β s ^ (2 - n)`.
+
 ## Main results
 
-* `InnerProductSpace.HarmonicOnNhd.exists_integral_toSphere_eq_add_mul_rpow`: the spherical
-  integrals of a function harmonic on a punctured ball are `α + β s ^ (2 - n)`.
+* `TauCeti.bocher`: **Bôcher's theorem**.
+* `TauCeti.exists_eq_add_mul_norm_rpow_of_harmonicOnNhd_compl_singleton`: the nonnegative harmonic
+  functions on the complement of a point.
 * `TauCeti.harnack_inequality_sphere_of_harmonicOnNhd_ball_sdiff_singleton`: Harnack's inequality
   on the spheres about the puncture.
+* `InnerProductSpace.HarmonicOnNhd.exists_integral_toSphere_eq_add_mul_rpow`: the spherical
+  integrals of a function harmonic on a punctured ball are `α + β s ^ (2 - n)`.
 
 ## References
 
 * S. Axler, P. Bourdon, W. Ramey, *Harmonic Function Theory*, 2nd edition, Springer GTM 137,
-  2001, Lemmas 3.10 and 3.11, pp. 51–52.
+  2001, Theorem 3.9, Lemmas 3.10–3.12 and Corollary 3.14, pp. 50–54, and Theorem 9.9, p. 197.
 -/
 
 public section
 
-open MeasureTheory Metric Set Module InnerProductSpace Laplacian
-open scoped RealInnerProductSpace Gradient
+open MeasureTheory Metric Set Module InnerProductSpace Laplacian Filter
+open scoped RealInnerProductSpace Gradient Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
@@ -155,6 +179,220 @@ theorem harnack_inequality_sphere_of_harmonicOnNhd_ball_sdiff_singleton (hE : 1 
   simp only [smul_smul, mul_inv_cancel₀ hl0.ne', one_smul, add_sub_cancel] at key
   rw [inv_mul_le_iff₀ (by positivity)]
   nlinarith [hu0 x ⟨mem_ball_iff_norm.2 (by linarith), hx⟩]
+
+/-- `h` is harmonic on `ball a r \ {a}`, continuous up to `sphere a r`, and zero there. -/
+private structure IsHarmonicZeroOnSphere (a : E) (r : ℝ) (h : E → ℝ) : Prop where
+  harmonicOnNhd : HarmonicOnNhd h (ball a r \ {a})
+  continuousOn : ContinuousOn h (closedBall a r \ {a})
+  eq_zero : ∀ x ∈ sphere a r, h x = 0
+
+variable {a : E} {r : ℝ} {g h w : E → ℝ}
+
+private theorem IsHarmonicZeroOnSphere.sub (hw : IsHarmonicZeroOnSphere a r w)
+    (hg : IsHarmonicZeroOnSphere a r g) : IsHarmonicZeroOnSphere a r (w - g) where
+  harmonicOnNhd := hw.harmonicOnNhd.sub hg.harmonicOnNhd
+  continuousOn := hw.continuousOn.sub hg.continuousOn
+  eq_zero x hx := by simp [hw.eq_zero x hx, hg.eq_zero x hx]
+
+private theorem IsHarmonicZeroOnSphere.const_smul (hw : IsHarmonicZeroOnSphere a r w) (t : ℝ) :
+    IsHarmonicZeroOnSphere a r (t • w) where
+  harmonicOnNhd := hw.harmonicOnNhd.const_smul
+  continuousOn := hw.continuousOn.const_smul t
+  eq_zero x hx := by simp [hw.eq_zero x hx]
+
+/-- **The minimum principle on a punctured ball.** In dimension at least two, a function harmonic on
+`ball a r \ {a}` with boundary values `0` is nonnegative if it is bounded below near `a`. -/
+private theorem IsHarmonicZeroOnSphere.nonneg_of_isBoundedUnder (hh : IsHarmonicZeroOnSphere a r h)
+    (hE : 2 ≤ finrank ℝ E) (hr : 0 < r) (hb : IsBoundedUnder (· ≥ ·) (𝓝[≠] a) h) :
+    ∀ x ∈ ball a r \ {a}, 0 ≤ h x := by
+  borelize E
+  intro x hx
+  have hc := hh.continuousOn
+  rw [← closure_ball a hr.ne'] at hc
+  refine (harmonicOnNhd_const (0 : ℝ)).subharmonicOn.le_of_le_frontier_of_isBoundedUnder
+    (u := fun _ ↦ 0) hE isOpen_ball isBounded_ball continuousOn_const
+    hh.harmonicOnNhd.neg.subharmonicOn hc ?_
+    (fun y hy _ ↦ (hh.eq_zero y (frontier_ball a hr.ne' ▸ hy)).ge) x ⟨subset_closure hx.1, hx.2⟩
+  obtain ⟨m, hm⟩ := hb
+  refine ⟨-m, ?_⟩
+  rw [eventually_map] at hm ⊢
+  filter_upwards [hm.filter_mono (nhdsWithin_mono a (sdiff_subset_compl _ _))] with y hy
+  simpa using hy
+
+/-- **The minimum principle on an annulus.** A function harmonic on `ball a r \ {a}` with boundary
+values `0` that is nonnegative on a sphere about `a` is nonnegative outside that sphere. -/
+private theorem IsHarmonicZeroOnSphere.nonneg_of_nonneg_sphere (hh : IsHarmonicZeroOnSphere a r h)
+    {ρ : ℝ} (hρ : 0 < ρ) (hρs : ∀ x ∈ sphere a ρ, 0 ≤ h x) :
+    ∀ x ∈ ball a r, ρ ≤ dist x a → 0 ≤ h x := by
+  intro x hx hxρ
+  rcases hxρ.eq_or_lt with hxρ | hxρ
+  · exact hρs x hxρ.symm
+  borelize E
+  have : Nontrivial E := ⟨x, a, dist_pos.1 (hρ.trans hxρ)⟩
+  set U : Set E := ball a r ∩ (closedBall a ρ)ᶜ
+  have hUo : IsOpen U := isOpen_ball.inter isClosed_closedBall.isOpen_compl
+  have hcl : closure U ⊆ closedBall a r ∩ {y | ρ ≤ dist y a} :=
+    closure_minimal (fun y hy ↦ ⟨ball_subset_closedBall hy.1,
+      le_of_not_ge fun h' ↦ hy.2 (mem_closedBall.2 h')⟩)
+      (isClosed_closedBall.inter
+        (isClosed_le continuous_const (continuous_id.dist continuous_const)))
+  have hsub : closure U ⊆ closedBall a r \ {a} := fun y hy ↦
+    ⟨(hcl hy).1, dist_pos.1 (hρ.trans_le (hcl hy).2)⟩
+  refine (harmonicOnNhd_const (0 : ℝ)).subharmonicOn.le_of_le_frontier (u := fun _ ↦ 0) hUo
+    (isBounded_ball.subset inter_subset_left) continuousOn_const
+    (hh.harmonicOnNhd.mono fun y hy ↦ ⟨hy.1, (hsub (subset_closure hy)).2⟩)
+    (hh.continuousOn.mono hsub) (fun y hy ↦ ?_) x
+    (subset_closure ⟨hx, fun h' ↦ hxρ.not_ge (mem_closedBall.1 h')⟩)
+  rw [hUo.frontier_eq] at hy
+  obtain ⟨hyr, hyρ⟩ := hcl hy.1
+  rcases (mem_closedBall.1 hyr).eq_or_lt with h' | h'
+  · exact (hh.eq_zero y h').ge
+  · exact hρs y (le_antisymm (not_lt.1 fun h'' ↦ hy.2 ⟨h', fun h₃ ↦ h''.not_ge h₃⟩) hyρ)
+
+/-- The function `‖x - a‖ ^ (2 - n) - r ^ (2 - n)`, where `n` is the dimension: for `n ≥ 3` it is
+harmonic and positive on `ball a r \ {a}`, zero on the sphere, and has a pole at `a`. -/
+private noncomputable def radialPole (a : E) (r : ℝ) (x : E) : ℝ :=
+  ‖x - a‖ ^ (2 - finrank ℝ E : ℝ) - r ^ (2 - finrank ℝ E : ℝ)
+
+private theorem isHarmonicZeroOnSphere_radialPole :
+    IsHarmonicZeroOnSphere a r (radialPole a r) := by
+  have hh : HarmonicOnNhd (radialPole a r) {a}ᶜ :=
+    (harmonicOnNhd_norm_sub_rpow_two_sub_finrank a).sub (harmonicOnNhd_const _)
+  exact ⟨hh.mono (sdiff_subset_compl _ _), hh.continuousOn.mono (sdiff_subset_compl _ _),
+    fun x hx ↦ by rw [radialPole, ← dist_eq_norm, mem_sphere.1 hx, sub_self]⟩
+
+omit [FiniteDimensional ℝ E] in
+private theorem radialPole_pos (hE : 3 ≤ finrank ℝ E) {x : E} (hx : x ∈ ball a r \ {a}) :
+    0 < radialPole a r x := by
+  have hE' : (3 : ℝ) ≤ finrank ℝ E := mod_cast hE
+  exact sub_pos.2 <| Real.rpow_lt_rpow_of_neg (norm_pos_iff.2 (sub_ne_zero.2 hx.2))
+    (mem_ball_iff_norm.1 hx.1) (by linarith)
+
+/-- There is `c > 0`, depending only on `E`, such that a nonnegative harmonic function `w` on
+`ball a r \ {a}` with boundary values `0` either dominates `ε (‖x - a‖ ^ (2 - n) - r ^ (2 - n))`
+or is at most `c⁻¹ ε (‖x - a‖ ^ (2 - n) - r ^ (2 - n))`. -/
+private theorem exists_forall_mul_radialPole_le_or (hE : 3 ≤ finrank ℝ E) :
+    ∃ c > 0, ∀ {a : E} {r : ℝ} {w : E → ℝ}, 0 < r → IsHarmonicZeroOnSphere a r w →
+      (∀ x ∈ ball a r \ {a}, 0 ≤ w x) → ∀ ε : ℝ,
+        (∀ x ∈ ball a r \ {a}, ε * radialPole a r x ≤ w x) ∨
+          ∀ x ∈ ball a r \ {a}, c * w x ≤ ε * radialPole a r x := by
+  obtain ⟨c, hc, hharnack⟩ :=
+    harnack_inequality_sphere_of_harmonicOnNhd_ball_sdiff_singleton (E := E) (by omega)
+  refine ⟨c, hc, fun {a r w} hr hw hw0 ε ↦ or_iff_not_imp_left.2 fun hε x hx ↦ ?_⟩
+  -- As `w` does not dominate `ε g`, there are points `y` arbitrarily near `a` with `w y < ε g y`.
+  obtain ⟨y, hya, hyx, hyr, hy⟩ : ∃ y, y ≠ a ∧ dist y a ≤ dist x a ∧ dist y a ≤ r / 2 ∧
+      w y < ε * radialPole a r y := by
+    by_contra! hcon
+    refine hε fun z hz ↦ sub_nonneg.1 <|
+      (hw.sub (isHarmonicZeroOnSphere_radialPole.const_smul ε)).nonneg_of_isBoundedUnder
+        (by omega) hr ⟨0, eventually_map.2 ?_⟩ z hz
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
+      (closedBall_mem_nhds a (lt_min (dist_pos.2 hx.2) (half_pos hr)))] with y hy hy'
+    have hy' := le_min_iff.1 (mem_closedBall.1 hy')
+    exact sub_nonneg.2 (hcon y hy hy'.1 hy'.2)
+  -- By Harnack's inequality `c w ≤ ε g` on the sphere through `y`, hence also outside it.
+  refine sub_nonneg.1 <| ((isHarmonicZeroOnSphere_radialPole.const_smul ε).sub
+    (hw.const_smul c)).nonneg_of_nonneg_sphere (dist_pos.2 hya) (fun z hz ↦ ?_) x hx.1 hyx
+  have hzy : ‖y - a‖ = ‖z - a‖ := by rw [← dist_eq_norm, ← dist_eq_norm, mem_sphere.1 hz]
+  refine sub_nonneg.2 ((hharnack hw.harmonicOnNhd hw0 hya hzy ?_).trans ?_)
+  · rw [← dist_eq_norm]
+    linarith
+  · simpa only [Pi.smul_apply, smul_eq_mul, radialPole, hzy] using hy.le
+
+/-- A nonnegative harmonic function on `ball a r \ {a}` with boundary values `0` on the sphere is a
+nonnegative multiple of `‖x - a‖ ^ (2 - n) - r ^ (2 - n)`, where `n ≥ 3` is the dimension. -/
+private theorem IsHarmonicZeroOnSphere.exists_eq_mul_radialPole (hw : IsHarmonicZeroOnSphere a r w)
+    (hE : 3 ≤ finrank ℝ E) (hr : 0 < r) (hw0 : ∀ x ∈ ball a r \ {a}, 0 ≤ w x) :
+    ∃ b : ℝ, 0 ≤ b ∧ ∀ x ∈ ball a r \ {a}, w x = b * radialPole a r x := by
+  obtain ⟨c, hc, h⟩ := exists_forall_mul_radialPole_le_or hE
+  have := (isConnected_ball_sdiff_singleton (Module.lt_rank_of_lt_finrank (by omega)) a
+    hr).nonempty.to_subtype
+  -- `b` is the largest `t` with `t g ≤ w`.
+  set b : ℝ := ⨅ x : ↥(ball a r \ {a}), w x / radialPole a r x
+  have h0 (x : ↥(ball a r \ {a})) : 0 ≤ w x / radialPole a r x :=
+    div_nonneg (hw0 x x.property) (radialPole_pos hE x.property).le
+  have hbw : ∀ x ∈ ball a r \ {a}, b * radialPole a r x ≤ w x := fun x hx ↦
+    (le_div_iff₀ (radialPole_pos hE hx)).1 (ciInf_le ⟨0, forall_mem_range.2 h0⟩ ⟨x, hx⟩)
+  refine ⟨b, le_ciInf h0, fun x hx ↦ le_antisymm (sub_nonpos.1 ?_) (hbw x hx)⟩
+  -- `w - b g` dominates no positive multiple of `g`, so it is below every positive multiple of `g`.
+  have key (ε : ℝ) (hε : 0 < ε) : c * (w x - b * radialPole a r x) ≤ ε * radialPole a r x := by
+    refine ((h hr (hw.sub (isHarmonicZeroOnSphere_radialPole.const_smul b))
+      (fun y hy ↦ sub_nonneg.2 (hbw y hy)) ε).resolve_left fun hcon ↦ ?_) x hx
+    have hle : b + ε ≤ b := le_ciInf fun y ↦ (le_div_iff₀ (radialPole_pos hE y.property)).2 <| by
+      rw [add_mul]
+      exact add_le_of_le_sub_left (hcon y y.property)
+    linarith
+  refine nonpos_of_mul_nonpos_right (le_of_forall_pos_le_add fun δ hδ ↦ ?_) hc
+  simpa [div_mul_cancel₀ _ (radialPole_pos hE hx).ne'] using
+    key _ (div_pos hδ (radialPole_pos hE hx))
+
+/-- **Bôcher's theorem.** Let `E` have dimension `n ≥ 3`, let `s` be a neighbourhood of `a`, and let
+`u` be harmonic on `s \ {a}` and bounded below near `a`; for instance, `u` may be positive near `a`.
+Then `u x = v x + b ‖x - a‖ ^ (2 - n)` on `s \ {a}` for a function `v` harmonic on `s` and a real
+number `b ≥ 0`. -/
+theorem bocher (hE : 3 ≤ finrank ℝ E) {s : Set E} (hs : s ∈ 𝓝 a) {u : E → ℝ}
+    (hu : HarmonicOnNhd u (s \ {a})) (hb : IsBoundedUnder (· ≥ ·) (𝓝[≠] a) u) :
+    ∃ (v : E → ℝ) (b : ℝ), HarmonicOnNhd v s ∧ 0 ≤ b ∧
+      ∀ x ∈ s \ {a}, u x = v x + b * ‖x - a‖ ^ (2 - finrank ℝ E : ℝ) := by
+  classical
+  obtain ⟨r, hr, hrs⟩ := nhds_basis_closedBall.mem_iff.1 hs
+  have huc : ContinuousOn u (closedBall a r \ {a}) :=
+    hu.continuousOn.mono (sdiff_subset_sdiff_left hrs)
+  obtain ⟨P, hP, hPc, hPs⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
+    (huc.mono fun x hx ↦ ⟨sphere_subset_closedBall hx, ne_of_mem_sphere hx hr.ne'⟩)
+  have hPa : Tendsto P (𝓝[≠] a) (𝓝 (P a)) :=
+    (hP a (mem_ball_self hr)).1.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  have hw : IsHarmonicZeroOnSphere a r (u - P) :=
+    ⟨(hu.mono (sdiff_subset_sdiff_left (ball_subset_closedBall.trans hrs))).sub
+      (hP.mono sdiff_subset), huc.sub (hPc.mono sdiff_subset),
+      fun x hx ↦ sub_eq_zero.2 (hPs hx).symm⟩
+  obtain ⟨b, hb0, hb⟩ := hw.exists_eq_mul_radialPole hE hr <|
+    hw.nonneg_of_isBoundedUnder (by omega) hr <| by
+      simpa only [sub_eq_add_neg, Pi.add_def, Pi.neg_apply] using
+        isBoundedUnder_ge_add hb hPa.neg.isBoundedUnder_ge
+  -- `u - b ‖x - a‖ ^ (2 - n)` agrees with `P - b r ^ (2 - n)` near `a`, so it extends across `a`.
+  refine ⟨_, b, harmonicOnNhd_update_of_tendsto (by omega) hs
+    (hu.sub (((harmonicOnNhd_norm_sub_rpow_two_sub_finrank a).mono
+      (sdiff_subset_compl s {a})).const_smul (c := b)))
+    ((hPa.sub_const (b * r ^ (2 - finrank ℝ E : ℝ))).congr' ?_), hb0, fun x hx ↦ ?_⟩
+  · filter_upwards [sdiff_mem_nhdsWithin_compl (ball_mem_nhds a hr) {a}] with x hx
+    have := hb x hx
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, radialPole] at this ⊢
+    linarith
+  · rw [Function.update_of_ne hx.2]
+    simp
+
+/-- **Nonnegative harmonic functions on the punctured space.** In dimension `n ≥ 3`, a nonnegative
+harmonic function on the complement of a point `a` is `α + β ‖x - a‖ ^ (2 - n)` with `α, β ≥ 0`. -/
+theorem exists_eq_add_mul_norm_rpow_of_harmonicOnNhd_compl_singleton (hE : 3 ≤ finrank ℝ E)
+    {u : E → ℝ} (hu : HarmonicOnNhd u {a}ᶜ) (hu0 : ∀ x, x ≠ a → 0 ≤ u x) :
+    ∃ α β : ℝ, 0 ≤ α ∧ 0 ≤ β ∧
+      ∀ x, x ≠ a → u x = α + β * ‖x - a‖ ^ (2 - finrank ℝ E : ℝ) := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  have hE' : (3 : ℝ) ≤ finrank ℝ E := mod_cast hE
+  obtain ⟨v, β, hv, hβ, h⟩ := bocher hE univ_mem (compl_eq_univ_sdiff ({a} : Set E) ▸ hu)
+    ⟨0, eventually_map.2 (eventually_mem_nhdsWithin.mono hu0)⟩
+  simp only [← compl_eq_univ_sdiff, mem_compl_singleton_iff] at h
+  -- `v` is bounded below: near `a` by continuity, and elsewhere since `v ≥ -β ‖x - a‖ ^ (2 - n)`.
+  obtain ⟨m, hm⟩ := (isCompact_closedBall a 1).bddBelow_image
+    (hv.continuousOn.mono (subset_univ _))
+  obtain ⟨α, hα⟩ := hv.exists_const_forall_eq_of_bddBelow ⟨min m (-β), forall_mem_range.2 fun x ↦ by
+    rcases le_or_gt ‖x - a‖ 1 with hx | hx
+    · exact (min_le_left _ _).trans (hm (mem_image_of_mem v (mem_closedBall_iff_norm.2 hx)))
+    · have hxa : x ≠ a := sub_ne_zero.1 (norm_pos_iff.1 (one_pos.trans hx))
+      have := mul_le_of_le_one_right hβ
+        (Real.rpow_le_one_of_one_le_of_nonpos hx.le (by linarith : (2 - finrank ℝ E : ℝ) ≤ 0))
+      linarith [min_le_right m (-β), hu0 x hxa, h x hxa]⟩
+  refine ⟨α, β, ?_, hβ, fun x hx ↦ by rw [h x hx, hα]⟩
+  -- Let `x → ∞` in `0 ≤ u x = α + β ‖x - a‖ ^ (2 - n)`.
+  have ht : Tendsto (fun x : E ↦ α + β * ‖x - a‖ ^ (2 - finrank ℝ E : ℝ)) (Bornology.cobounded E)
+      (𝓝 α) := by
+    simpa using (((tendsto_norm_rpow_cobounded (by linarith : (2 - finrank ℝ E : ℝ) < 0)).comp
+      (tendsto_sub_const_cobounded a)).const_mul β).const_add α
+  refine ge_of_tendsto ht ?_
+  filter_upwards [Bornology.eventually_ne_cobounded a] with x hx
+  rw [← hα x, ← h x hx]
+  exact hu0 x hx
 
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 

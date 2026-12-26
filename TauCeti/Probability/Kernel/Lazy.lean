@@ -36,6 +36,9 @@ is `(1 + P) / 2`.
   exactly when `κ` is.
 * `ProbabilityTheory.Kernel.transitionMatrix_lazyKernel`: the real transition matrix of the lazy
   kernel is `2⁻¹ • (1 + P)`.
+* `ProbabilityTheory.Kernel.comp_apply_eq_smul_dirac_add_smul`: kernels that stay put or move to
+  a fixed law `ρ`, with rows `a • δ_x + b • ρ`, are closed under composition, and the holding
+  weights multiply.
 
 ## References
 
@@ -76,6 +79,12 @@ instance isMarkovKernel_lazyKernel (κ : Kernel α α) [IsMarkovKernel κ] :
 theorem lazyKernel_apply_of_notMem (κ : Kernel α α) {x : α} {s : Set α} (hs : MeasurableSet s)
     (hx : x ∉ s) : lazyKernel κ x s = 2⁻¹ * κ x s := by
   simp [Measure.dirac_apply' x hs, hx]
+
+/-- Away from its starting point, the lazy kernel moves with half the probability of `κ`. -/
+theorem lazyKernel_real_apply_of_notMem (κ : Kernel α α) {x : α} {s : Set α}
+    (hs : MeasurableSet s) (hx : x ∉ s) : (lazyKernel κ x).real s = 2⁻¹ * (κ x).real s := by
+  rw [measureReal_def, lazyKernel_apply_of_notMem κ hs hx, ENNReal.toReal_mul, measureReal_def]
+  simp
 
 /-- On a set containing its starting point, the lazy kernel adds the holding weight `1 / 2` to half
 the weight of `κ`. In particular the holding probability `lazyKernel κ x {x}` is
@@ -135,6 +144,23 @@ theorem isReversible_lazyKernel_iff {κ : Kernel α α} {π : Measure α} :
   refine forall₂_congr fun A B => forall₃_congr fun hA hB hAB => ?_
   rw [hflux hA hB hAB, hflux hB hA hAB.symm]
   exact ENNReal.mul_right_inj (by simp) (by simp)
+
+/-- Composition of two kernels that stay put or move to the same law `ρ`. If the row of `κ` at
+`x` is `a • δ_x + b • ρ` and that of `η` is `c • δ_x + d • ρ`, then the kernel `η ∘ₖ κ`, which
+applies `κ` first, has row `(a * c) • δ_x + (a * d + b * (c + d * ρ univ)) • ρ`: it stays put only
+if both steps do. For probability measures `ρ` and weights with `a + b = c + d = 1`, the weight of
+`ρ` is `1 - a * c`. -/
+theorem comp_apply_eq_smul_dirac_add_smul {κ η : Kernel α α} {a b c d : ℝ≥0∞} {ρ : Measure α}
+    (hκ : ∀ x, κ x = a • Measure.dirac x + b • ρ) (hη : ∀ x, η x = c • Measure.dirac x + d • ρ)
+    (x : α) :
+    (η ∘ₖ κ) x = (a * c) • Measure.dirac x + (a * d + b * (c + d * ρ Set.univ)) • ρ := by
+  ext s hs
+  rw [comp_apply' _ _ _ hs, hκ x, lintegral_add_measure, lintegral_smul_measure,
+    lintegral_smul_measure, lintegral_dirac' _ (η.measurable_coe hs)]
+  simp_rw [hη, add_apply, smul_apply, smul_eq_mul, Measure.dirac_apply' _ hs]
+  rw [lintegral_add_right _ measurable_const, lintegral_const_mul _ (measurable_one.indicator hs),
+    lintegral_indicator_one hs, MeasureTheory.lintegral_const]
+  ring
 
 variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
 
