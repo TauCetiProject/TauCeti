@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
+public import Mathlib.Algebra.Polynomial.Degree.TrailingDegree
 
 /-!
 # Degrees of a polynomial under two coefficient maps
@@ -26,6 +27,9 @@ Monic polynomials, possibly over different semirings, with the same image under 
 homomorphisms have the same degree (`Polynomial.Monic.natDegree_eq_of_map_eq`, for a nontrivial
 target) and next-to-leading coefficients with the same image
 (`Polynomial.Monic.map_nextCoeff_eq_of_map_eq`).
+
+An injective ring homomorphism preserves the trailing degree
+(`Polynomial.natTrailingDegree_map_eq_of_injective`).
 -/
 
 public section
@@ -74,6 +78,11 @@ zero. For monic `p` and `n = p.natDegree`, this is the converse of
 theorem map_coeff_eq_zero_of_map_eq_X_pow {n i : ℕ} (hp : p.map φ = X ^ n) (hi : i ≠ n) :
     φ (p.coeff i) = 0 := by
   rw [← coeff_map, hp, coeff_X_pow, ite_eq_right hi]
+
+/-- Mapping coefficients along an injective ring homomorphism preserves the trailing degree. -/
+theorem natTrailingDegree_map_eq_of_injective (hφ : Function.Injective φ) (p : R[X]) :
+    (p.map φ).natTrailingDegree = p.natTrailingDegree := by
+  simp only [natTrailingDegree, trailingDegree, support_map_of_injective p hφ]
 
 section Monic
 
