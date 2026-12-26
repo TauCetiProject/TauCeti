@@ -29,6 +29,7 @@ group `G/N` there by flatness, and flat base change commutes with the invariants
 * `Representation.stabilizer_le_stabilizer_baseChange_tmul`: the stabilizer of `b ⊗ v` contains
   the stabilizer of `v`.
 * `Representation.isSmooth_baseChange`: base change preserves smoothness.
+* `Representation.isSmooth_restrictScalars`: restriction of scalars preserves smoothness.
 * `Representation.exists_isOpen_mem_range_lTensor_invariants`: every vector of `M ⊗_A V` comes from
   the invariants of an open subgroup.
 * `Representation.invariantsBaseChangeMap_bijective_of_compactSpace`: for a compact group `G` and
@@ -66,6 +67,16 @@ instance isSmooth_baseChange [IsSmooth ρ] : IsSmooth (baseChange B ρ) := by
   | tmul b v =>
     exact mem_smoothVectors_iff.2 (Subgroup.isOpen_mono
       (stabilizer_le_stabilizer_baseChange_tmul b v) (IsSmooth.isOpen_stabilizer v))
+
+/-- Restriction of scalars preserves smoothness: the operators do not change. -/
+instance isSmooth_restrictScalars {W : Type*} [AddCommMonoid W] [Module A W] [Module B W]
+    [LinearMap.CompatibleSMul W W A B] {σ : Representation B G W} [IsSmooth σ] :
+    IsSmooth (σ.restrictScalars A) := by
+  refine ⟨fun w ↦ ?_⟩
+  have h : (σ.restrictScalars A).stabilizer w = σ.stabilizer w := by
+    ext
+    simp [mem_stabilizer]
+  exact h ▸ IsSmooth.isOpen_stabilizer w
 
 end Smooth
 
