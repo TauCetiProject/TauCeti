@@ -390,6 +390,7 @@ theorem apply_torusNormalizerMatrix {A : Type w} [CommRing A] [Algebra k A]
     BialgHom.mapDomain_apply, ofConv_toConv]
 
 /-- A point of the normalizer is determined by its values on the coordinate matrix. -/
+@[ext high]
 theorem torusNormalizer_point_ext {A : Type w} [CommRing A] [Algebra k A]
     {g h : WithConv (diagonalTorusNormalizerCoordinateHopfAlgebra k →ₐ[k] A)}
     (hgh : ∀ i j, g.ofConv (torusNormalizerMatrix k i j) = h.ofConv (torusNormalizerMatrix k i j)) :

@@ -99,6 +99,7 @@ theorem lineHom_apply {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C 
   LinearMap.toSpanSingleton_apply R M m (g.lineEquiv x)
 
 /-- A morphism out of the line of `g` is determined by its value on the generator `1`. -/
+@[ext high]
 theorem line_hom_ext {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C M]
     {g : GroupLike R C} {f f' : Comodule.Hom R C g.line M}
     (h : f (g.lineEquiv.symm 1) = f' (g.lineEquiv.symm 1)) : f = f' := by

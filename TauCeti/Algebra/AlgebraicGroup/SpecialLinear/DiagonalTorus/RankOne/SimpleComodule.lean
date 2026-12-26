@@ -259,6 +259,7 @@ theorem basePointsRepresentation_torusNormalizerPowerRepresentationBasis_one (n 
   simp [Fin.sum_univ_two, zero_pow n.ne_zero]
 
 /-- A morphism out of `W_n` is determined by its value on the first basis vector. -/
+@[ext high]
 theorem torusNormalizerPowerRepresentation_hom_ext {V : Type v} [AddCommMonoid V] [Module k V]
     [Comodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) V] {n : ℕ+}
     {f g : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
