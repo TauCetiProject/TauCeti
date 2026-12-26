@@ -51,8 +51,8 @@ morphisms only, so no Reedy structure is assumed here.
 
 ## Implementation notes
 
-In the reference below the latching object is the colimit of `X` weighted by the boundary of the
-representable functor of `j`, and the matching object is the corresponding weighted limit. The
+In Riehl's Definitions 4.17 and 4.18, the latching object is the colimit of `X` weighted by the
+boundary of the representable functor of `j`. The matching object is the dual weighted limit. The
 definitions here use the smaller indexing categories. For a Reedy category the two agree by a
 finality argument, which is not proved in this file.
 
@@ -295,6 +295,19 @@ lemma relativeLatchingFunctor_map_inl [HasPushouts A]
         pushout.inl (latchingMap W g.left j) (latchingObjMap W j g.hom) := by
   apply IsPushout.inl_desc
 
+/-- The inl formula for the relative latching functor followed by a morphism. -/
+@[simp]
+lemma relativeLatchingFunctor_map_inl_assoc [HasPushouts A]
+    [HasColimitsOfShape (latchingIndex W j).FullSubcategory A]
+    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g)
+    {Z : A} (h : ((relativeLatchingFunctor A W j).obj g).left ⟶ Z) :
+    pushout.inl (latchingMap W f.left j) (latchingObjMap W j f.hom) ≫
+        ((relativeLatchingFunctor A W j).map φ).left ≫ h =
+      φ.left.app j ≫
+        pushout.inl (latchingMap W g.left j) (latchingObjMap W j g.hom) ≫ h := by
+  exact (Category.assoc _ _ h).symm.trans
+    ((congrArg (· ≫ h) (relativeLatchingFunctor_map_inl W j φ)).trans (Category.assoc _ _ h))
+
 @[simp]
 lemma relativeLatchingFunctor_map_inr [HasPushouts A]
     [HasColimitsOfShape (latchingIndex W j).FullSubcategory A]
@@ -304,6 +317,19 @@ lemma relativeLatchingFunctor_map_inr [HasPushouts A]
       latchingObjMap W j φ.right ≫
         pushout.inr (latchingMap W g.left j) (latchingObjMap W j g.hom) := by
   apply IsPushout.inr_desc
+
+/-- The inr formula for the relative latching functor followed by a morphism. -/
+@[simp]
+lemma relativeLatchingFunctor_map_inr_assoc [HasPushouts A]
+    [HasColimitsOfShape (latchingIndex W j).FullSubcategory A]
+    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g)
+    {Z : A} (h : ((relativeLatchingFunctor A W j).obj g).left ⟶ Z) :
+    pushout.inr (latchingMap W f.left j) (latchingObjMap W j f.hom) ≫
+        ((relativeLatchingFunctor A W j).map φ).left ≫ h =
+      latchingObjMap W j φ.right ≫
+        pushout.inr (latchingMap W g.left j) (latchingObjMap W j g.hom) ≫ h := by
+  exact (Category.assoc _ _ h).symm.trans
+    ((congrArg (· ≫ h) (relativeLatchingFunctor_map_inr W j φ)).trans (Category.assoc _ _ h))
 
 end Latching
 
@@ -477,6 +503,18 @@ lemma relativeMatchingFunctor_map_fst [HasPullbacks A]
       pullback.fst (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫ φ.right.app j := by
   apply IsPullback.lift_fst
 
+/-- The fst formula for the relative matching functor followed by a morphism. -/
+@[simp]
+lemma relativeMatchingFunctor_map_fst_assoc [HasPullbacks A]
+    [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
+    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g)
+    {Z : A} (h : g.right.obj j ⟶ Z) :
+    ((relativeMatchingFunctor A W j).map φ).right ≫
+        pullback.fst (matchingMap W g.right j) (matchingObjMap W j g.hom) ≫ h =
+      pullback.fst (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫ φ.right.app j ≫ h := by
+  exact (Category.assoc _ _ h).symm.trans
+    ((congrArg (· ≫ h) (relativeMatchingFunctor_map_fst W j φ)).trans (Category.assoc _ _ h))
+
 @[simp]
 lemma relativeMatchingFunctor_map_snd [HasPullbacks A]
     [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
@@ -486,6 +524,19 @@ lemma relativeMatchingFunctor_map_snd [HasPullbacks A]
       pullback.snd (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫
         matchingObjMap W j φ.left := by
   apply IsPullback.lift_snd
+
+/-- The snd formula for the relative matching functor followed by a morphism. -/
+@[simp]
+lemma relativeMatchingFunctor_map_snd_assoc [HasPullbacks A]
+    [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
+    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g)
+    {Z : A} (h : matchingObj W g.left j ⟶ Z) :
+    ((relativeMatchingFunctor A W j).map φ).right ≫
+        pullback.snd (matchingMap W g.right j) (matchingObjMap W j g.hom) ≫ h =
+      pullback.snd (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫
+        matchingObjMap W j φ.left ≫ h := by
+  exact (Category.assoc _ _ h).symm.trans
+    ((congrArg (· ≫ h) (relativeMatchingFunctor_map_snd W j φ)).trans (Category.assoc _ _ h))
 
 end Matching
 

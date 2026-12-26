@@ -59,6 +59,27 @@ variable {J : Type*} [Category* J] {A : Type*} [Category* A] (W : MorphismProper
 
 /-! ### The left class -/
 
+attribute [local instance] hasPushout_of_right_iso in
+/-- If `L` respects isomorphisms on the left and the map on latching objects at `j` is
+invertible, the relative latching map at `j` is in `L` if and only if `f.app j` is. -/
+lemma relativeLatchingMap_mem_iff (L : MorphismProperty A)
+    [L.RespectsLeft (isomorphisms A)] {X Y : J ⥤ A} (f : X ⟶ Y) (j : J)
+    [HasColimit (latchingDiagram W j ⋙ X)] [HasColimit (latchingDiagram W j ⋙ Y)]
+    [IsIso (latchingObjMap W j f)] :
+    L (relativeLatchingMap W j f) ↔ L (f.app j) := by
+  let e := arrowIsoRelativeLatchingMap W j f
+  constructor
+  · intro h
+    simpa [e] using RespectsLeft.precomp (P := L) (Q := isomorphisms A)
+      e.hom.left (by change IsIso _; infer_instance) _ h
+  · intro h
+    have hcomp := RespectsLeft.precomp (P := L) (Q := isomorphisms A)
+      e.inv.left (by change IsIso _; infer_instance) _ h
+    have w := e.inv.w
+    simp only [Arrow.mk_hom] at w
+    rw [w] at hcomp
+    simpa [e] using hcomp
+
 section Left
 
 variable [HasPushouts A] [∀ j, HasColimitsOfShape (latchingIndex W j).FullSubcategory A]
@@ -91,24 +112,6 @@ instance [L.RespectsIso] : (reedyLeft W L).RespectsIso :=
       rw [relativeLatchingFunctor_obj, relativeLatchingFunctor_obj] at u
       exact (L.arrow_mk_iso_iff u).1 (hf j)
 
-/-- When the map on latching objects is invertible, membership of the relative
-latching map in `L` is equivalent to membership of the component at `j`. -/
-lemma relativeLatchingMap_mem_iff [L.RespectsLeft (isomorphisms A)] (f : X ⟶ Y)
-    (j : J) [IsIso (latchingObjMap W j f)] :
-    L (relativeLatchingMap W j f) ↔ L (f.app j) := by
-  let e := arrowIsoRelativeLatchingMap W j f
-  constructor
-  · intro h
-    simpa [e] using RespectsLeft.precomp (P := L) (Q := isomorphisms A)
-      e.hom.left (by change IsIso _; infer_instance) _ h
-  · intro h
-    have hcomp := RespectsLeft.precomp (P := L) (Q := isomorphisms A)
-      e.inv.left (by change IsIso _; infer_instance) _ h
-    have w := e.inv.w
-    simp only [Arrow.mk_hom] at w
-    rw [w] at hcomp
-    simpa [e] using hcomp
-
 /-- The left class contains the identities if `L` contains identities
 and respects isomorphisms on the left. -/
 instance [L.ContainsIdentities] [L.RespectsLeft (isomorphisms A)] :
@@ -138,6 +141,27 @@ abbrev reedyCofibrations [CategoryWithCofibrations A] : MorphismProperty (J ⥤ 
 end Left
 
 /-! ### The right class -/
+
+attribute [local instance] hasPullback_of_right_iso in
+/-- If `R` respects isomorphisms on the right and the map on matching objects at `j` is
+invertible, the relative matching map at `j` is in `R` if and only if `f.app j` is. -/
+lemma relativeMatchingMap_mem_iff (R : MorphismProperty A)
+    [R.RespectsRight (isomorphisms A)] {X Y : J ⥤ A} (f : X ⟶ Y) (j : J)
+    [HasLimit (matchingDiagram W j ⋙ X)] [HasLimit (matchingDiagram W j ⋙ Y)]
+    [IsIso (matchingObjMap W j f)] :
+    R (relativeMatchingMap W j f) ↔ R (f.app j) := by
+  let e := arrowIsoRelativeMatchingMap W j f
+  constructor
+  · intro h
+    simpa [e] using RespectsRight.postcomp (P := R) (Q := isomorphisms A)
+      e.hom.right (by change IsIso _; infer_instance) _ h
+  · intro h
+    have hcomp := RespectsRight.postcomp (P := R) (Q := isomorphisms A)
+      e.inv.right (by change IsIso _; infer_instance) _ h
+    have w := e.inv.w.symm
+    simp only [Arrow.mk_hom] at w
+    rw [w] at hcomp
+    simpa [e] using hcomp
 
 section Right
 
@@ -170,24 +194,6 @@ instance [R.RespectsIso] : (reedyRight W R).RespectsIso :=
       have u := (relativeMatchingFunctor A W j).mapIso e
       rw [relativeMatchingFunctor_obj, relativeMatchingFunctor_obj] at u
       exact (R.arrow_mk_iso_iff u).1 (hf j)
-
-/-- When the map on matching objects is invertible, membership of the relative
-matching map in `R` is equivalent to membership of the component at `j`. -/
-lemma relativeMatchingMap_mem_iff [R.RespectsRight (isomorphisms A)] (f : X ⟶ Y)
-    (j : J) [IsIso (matchingObjMap W j f)] :
-    R (relativeMatchingMap W j f) ↔ R (f.app j) := by
-  let e := arrowIsoRelativeMatchingMap W j f
-  constructor
-  · intro h
-    simpa [e] using RespectsRight.postcomp (P := R) (Q := isomorphisms A)
-      e.hom.right (by change IsIso _; infer_instance) _ h
-  · intro h
-    have hcomp := RespectsRight.postcomp (P := R) (Q := isomorphisms A)
-      e.inv.right (by change IsIso _; infer_instance) _ h
-    have w := e.inv.w.symm
-    simp only [Arrow.mk_hom] at w
-    rw [w] at hcomp
-    simpa [e] using hcomp
 
 /-- The right class contains the identities if `R` contains identities
 and respects isomorphisms on the right. -/
