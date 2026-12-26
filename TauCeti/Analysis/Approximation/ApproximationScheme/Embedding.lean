@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Approximation.ApproximationScheme.ApproxSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -194,14 +195,9 @@ theorem approxSpace_le_approxSpace_of_le (hts : t ≤ s) (hq : q ≠ 0) (hqr : q
 `q ≠ 0` and every exponent `r`. -/
 theorem approxSpace_le_approxSpace_of_lt (hts : t < s) (hq : q ≠ 0) (r : ℝ≥0∞) :
     A.approxSpace s q ≤ A.approxSpace t r := fun f hf ↦ by
-  rcases eq_or_ne r 0 with rfl | hr
-  · simp
-  have hc : (1 - 2 ^ (-(s - t) * r.toReal))⁻¹ ^ (1 / r.toReal) ≠ ∞ := by
-    simpa only [ENNReal.rpow_mul] using ENNReal.rpow_inv_one_sub_rpow_ne_top
-      (ENNReal.rpow_lt_one_of_one_lt_of_neg ENNReal.one_lt_two (by linarith)) r.toReal
-  rw [mem_approxSpace_iff_approxNormDyadic_lt_top hr]
-  exact (A.approxNormDyadic_le_mul_approxNormDyadic hts.le hq r f).trans_lt <| ENNReal.mul_lt_top
-    hc.lt_top ((mem_approxSpace_iff_approxNormDyadic_lt_top hq).1 hf)
+  obtain ⟨C, hC⟩ := exists_approxNorm_le_mul_approxNorm_of_lt hts hq r
+  exact mem_approxSpace_iff.2 ((hC A f).trans_lt
+    (ENNReal.mul_lt_top ENNReal.coe_lt_top (mem_approxSpace_iff.1 hf)))
 
 end ApproximationScheme
 

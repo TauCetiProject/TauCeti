@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
 
 /-!
@@ -33,8 +34,6 @@ integral kernels, be read as estimates in `lp`.
 * `MeasureTheory.eLpNorm_count_le_of_exponent_le`: for `0 < p ≤ q`, the `ℓ^q` norm is at most
   the `ℓ^p` norm, including `q = ∞`.
 * `MeasureTheory.eLpNorm_count_pow`: the `ℓ^p` norm of a geometric sequence `(x ^ k)_k`, `x ≤ 1`.
-* `ENNReal.rpow_inv_one_sub_rpow_ne_top`: for `x < 1` this norm `(1 - x ^ p)⁻¹ ^ (1 / p)` is
-  finite.
 * `MeasureTheory.eLpNorm_count_fin_eq_sum_range`: on `Fin n`, the first formula for the first `n`
   terms of a sequence, as a finite sum.
 * `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`,
@@ -91,15 +90,8 @@ theorem eLpNorm_count_le_of_exponent_le {q : ℝ≥0∞} (hp : p ≠ 0) (hpq : p
     exact iSup_le fun i ↦ eNorm_le_eLpNorm_count f i hp
   have hp' : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
   have hq0 : q ≠ 0 := (pos_iff_ne_zero.2 hp |>.trans_le hpq).ne'
-  have hpr : 0 < p.toReal := ENNReal.toReal_pos hp hp'
-  have hqr : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
-  rw [eLpNorm_count_eq_tsum hq0 hq, eLpNorm_count_eq_tsum hp hp', one_div q.toReal,
-    ENNReal.rpow_inv_le_iff hqr, tsum_eq_iSup_sum]
-  -- the finite-sum inequality is Mathlib's `ENNReal.rpow_sum_rpow_le`
-  refine iSup_le fun s ↦ (ENNReal.rpow_inv_le_iff hqr).1 ?_
-  rw [← one_div]
-  exact (ENNReal.rpow_sum_rpow_le s _ hpr (ENNReal.toReal_mono hq hpq)).trans
-    (by gcongr; exact sum_le_tsum s)
+  rw [eLpNorm_count_eq_tsum hq0 hq, eLpNorm_count_eq_tsum hp hp']
+  exact ENNReal.Lq_le_Lp_tsum _ (ENNReal.toReal_pos hp hp') (ENNReal.toReal_mono hq hpq)
 
 /-- The `ℓ^p` norm of the geometric sequence `(x ^ k)_{k ∈ ℕ}` with ratio `x ≤ 1` is
 `((1 - x ^ p)⁻¹) ^ (1 / p)`, the `p`-th root of the sum of the geometric series of ratio `x ^ p`.
@@ -115,17 +107,6 @@ theorem eLpNorm_count_pow {x : ℝ≥0∞} (hx : x ≤ 1) (hp : p ≠ 0) :
     congr 2 with k
     rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
       mul_comm]
-
-/-- For `x < 1` and every real `p`, the constant `(1 - x ^ p)⁻¹ ^ (1 / p)` is finite. For
-`p = p'.toReal` with `p' ≠ 0` it is the `ℓ^{p'}` norm of the geometric sequence `(x ^ k)_k`
-(`MeasureTheory.eLpNorm_count_pow`), so that sequence lies in every `ℓ^{p'}`. -/
-theorem _root_.ENNReal.rpow_inv_one_sub_rpow_ne_top {x : ℝ≥0∞} (hx : x < 1) (p : ℝ) :
-    (1 - x ^ p)⁻¹ ^ (1 / p) ≠ ∞ := by
-  rw [Ne, ENNReal.rpow_eq_top_iff, ENNReal.inv_eq_zero, ENNReal.inv_eq_top, one_div_pos,
-    tsub_eq_zero_iff_le]
-  rintro (⟨h, -⟩ | ⟨h, hp⟩)
-  · exact ENNReal.sub_ne_top ENNReal.one_ne_top h
-  · exact (ENNReal.rpow_lt_one hx hp).not_ge h
 
 /-- Reindexing by an equivalence preserves the `L^p` seminorm for the counting measure. -/
 theorem eLpNorm_comp_equiv_count {β : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
