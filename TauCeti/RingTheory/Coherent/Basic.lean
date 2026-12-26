@@ -78,6 +78,10 @@ finite presentation over non-discrete rank-one valuation rings.
 * A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique I*, Ch. 0, 5.3.1–5.3.4.
 * S. Bosch and W. Lütkebohmert, *Formal and rigid geometry. I. Rigid spaces*,
   Math. Ann. 295 (1993), §1, p. 294.
+* H. Lombardi, *Platitude, localisation et anneaux de Prüfer : une approche constructive*,
+  Annexe I, Fait I.6, <https://pmb.centre-mersenne.org/item/10.5802/pmb.a-94.pdf>.
+* R. G. Swan, *K-Theory of Coherent Rings*, Lemma 3.1,
+  <https://math.uchicago.edu/~swan/coherent.pdf>.
 * [The Stacks Project, Section 10.90, Tags 05CU and 05CV](https://stacks.math.columbia.edu/tag/05CU).
 -/
 
@@ -94,8 +98,8 @@ namespace Module
 variable (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- An `R`-module `M` is *coherent* if it is finitely generated and every finitely generated
-submodule of `M` is finitely presented (Stacks, Definition 10.90.1, Tag 05CU). -/
-@[stacks 05CU]
+submodule of `M` is finitely presented (Stacks, Definition 10.90.1, Tag 05CV). -/
+@[stacks 05CV]
 class IsCoherent : Prop extends Module.Finite R M where
   /-- Every finitely generated submodule of a coherent module is finitely presented. -/
   finitePresentation_of_fg : ∀ ⦃N : Submodule R M⦄, N.FG → Module.FinitePresentation R N
@@ -110,8 +114,8 @@ end Module
 namespace TauCeti
 
 /-- A (left) *coherent ring* is a semiring that is coherent as a left module over itself, i.e.
-every finitely generated left ideal is finitely presented (Stacks, Definition 10.90.1, Tag 05CU). -/
-@[stacks 05CU]
+every finitely generated left ideal is finitely presented (Stacks, Definition 10.90.1, Tag 05CV). -/
+@[stacks 05CV]
 abbrev IsCoherentRing (R : Type*) [Semiring R] : Prop :=
   Module.IsCoherent R R
 
@@ -654,8 +658,7 @@ section Localization
 variable (T : Submonoid R) {Rₜ Mₜ : Type*} [CommRing Rₜ] [Algebra R Rₜ]
   [AddCommGroup Mₜ] [Module R Mₜ] [Module Rₜ Mₜ] [IsScalarTower R Rₜ Mₜ]
 
-/-- Localization preserves coherent modules (Stacks, Lemma 10.90.7, Tag 05CV). -/
-@[stacks 05CV]
+/-- Localization preserves coherent modules (Lombardi, Annexe I, Fait I.6). -/
 theorem Module.IsCoherent.of_isLocalizedModule [IsLocalization T Rₜ] [hM : Module.IsCoherent R M]
     (f : M →ₗ[R] Mₜ) [IsLocalizedModule T f] : Module.IsCoherent Rₜ Mₜ := by
   have hbc : IsBaseChange Rₜ f := (isLocalizedModule_iff_isBaseChange T Rₜ f).mp inferInstance
@@ -690,8 +693,7 @@ instance Module.IsCoherent.localizedModule [Module.IsCoherent R M] :
   .of_isLocalizedModule T (LocalizedModule.mkLinearMap T M)
 
 /-- Localization of a coherent commutative ring is a coherent ring
-(Stacks, Lemma 10.90.7, Tag 05CV). -/
-@[stacks 05CV]
+(Swan, Lemma 3.1). -/
 theorem TauCeti.IsCoherentRing.of_isLocalization [IsLocalization T Rₜ]
     [TauCeti.IsCoherentRing R] : TauCeti.IsCoherentRing Rₜ :=
   Module.IsCoherent.of_isLocalizedModule T (Algebra.linearMap R Rₜ)
