@@ -49,9 +49,9 @@ by the Lie algebra of the isotropy group.
 
 The computation of the Lie algebra rests on the derivative of the curve
 `t ↦ ν (Ad_{exp (t ξ)} η)`: it is `ν ⁅ξ, Ad_{exp (t ξ)} η⁆` at every time
-(`TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply`). If the one-parameter subgroup of
-`ξ` fixes `ν` the curve is constant, and its derivative at `0` is `ν ⁅ξ, η⁆`; conversely, if
-`ν ⁅ξ, ·⁆ = 0` the derivative vanishes identically and the curve is constant.
+(`TauCeti.Lie.hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul`). If the one-parameter
+subgroup of `ξ` fixes `ν` the curve is constant, and its derivative at `0` is `ν ⁅ξ, η⁆`;
+conversely, if `ν ⁅ξ, ·⁆ = 0` the derivative vanishes identically and the curve is constant.
 
 Covectors given by an invariant form have centralizers as stabilizers. Let `B` be a bilinear form
 on `𝔤` invariant under the adjoint action (`TauCeti.Representation.IsInvariantForm`), with trivial
