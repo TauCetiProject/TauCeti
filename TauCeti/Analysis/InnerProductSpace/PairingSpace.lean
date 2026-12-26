@@ -72,6 +72,14 @@ class IsPosDef (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) : Prop where
   isSymm : P.IsSymm
   re_apply_self_pos (v : W) : v ≠ 0 → 0 < RCLike.re (P v v)
 
+/-- A continuous hermitian (`hB`) form `B` with `0 < re (B x x)` for `x ≠ 0` (`hpos`) is positive
+definite as a sesquilinear form. -/
+theorem _root_.ContinuousLinearMap.isPosDef_toLinearMap₁₂ {X : Type*} [AddCommGroup X]
+    [TopologicalSpace X] [Module 𝕜 X] (B : X →L⋆[𝕜] X →L[𝕜] 𝕜)
+    (hB : ∀ x y, starRingEnd 𝕜 (B x y) = B y x) (hpos : ∀ x, x ≠ 0 → 0 < RCLike.re (B x x)) :
+    B.toLinearMap₁₂.IsPosDef :=
+  ⟨LinearMap.isSymm_def.2 hB, hpos⟩
+
 variable (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜)
 
 /-- The type synonym of `W` carrying the inner product `P`. -/

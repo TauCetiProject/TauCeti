@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Topology.Algebra.MvPolynomial
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 import TauCeti.Topology.Compactness.Normed
 
 /-!

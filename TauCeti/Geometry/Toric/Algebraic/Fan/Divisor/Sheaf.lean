@@ -188,6 +188,26 @@ theorem divisorSheafGlueData_map_toOpen (a : Φ.Ray → ℤ) {τ σ : Φ.cones} 
   TauCeti.AlgebraicGeometry.tildeToPushforward_comp_pushforwardCongr_toOpen
     (spec_map_chartRestrictRingHom R f) (coneDivisorSectionsRestrictHom R (leOfHom f) a) U x
 
+/-- Over an open of the toric scheme, the transition morphism of the glued sheaf sends the section
+of a monomial section on the chart of `σ` to the section of its restriction to the face `τ`. -/
+theorem divisorSheafGlueData_transition_toOpen (a : Φ.Ray → ℤ) {τ σ : Φ.cones} (f : τ ⟶ σ)
+    (U : (Limits.colimit (Φ.affineChartDiagram R)).Opens) (x : Φ.coneDivisorSections R σ a) :
+    ((Φ.divisorSheafGlueData R a).transition f).app U
+        (tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a)
+          (Limits.colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ U) x) =
+      tilde.toOpen (Φ.coneDivisorSectionsModuleCat R τ a)
+        (Limits.colimit.ι (Φ.affineChartDiagram R) τ ⁻¹ᵁ U)
+        (coneDivisorSectionsRestrictHom R (leOfHom f) a x) := by
+  refine ((Φ.divisorSheafGlueData R a).transition_app_apply f U _).trans ?_
+  -- The gluing formula uses `Hom.app`, whose underlying map is the presheaf's `val.app`.
+  refine (congrArg _ (Φ.divisorSheafGlueData_map_toOpen R a f
+    (Limits.colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ U) x)).trans ?_
+  exact ConcreteCategory.congr_hom (tilde.toOpen_res
+    (Φ.coneDivisorSectionsModuleCat R τ a)
+    ((Φ.affineChartDiagram R).map f ⁻¹ᵁ (Limits.colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ U))
+    (Limits.colimit.ι (Φ.affineChartDiagram R) τ ⁻¹ᵁ U)
+    (eqToHom (by rw [← Scheme.Hom.comp_preimage, Limits.colimit.w]))) _
+
 variable (Φ) in
 /-- The sheaf `O(D)` of the invariant divisor with integer ray coefficients `a` on the toric scheme
 `X_{Φ,R}`: the glued sheaf of the modules `S_σ(D)~` of monomial sections on the affine charts. -/

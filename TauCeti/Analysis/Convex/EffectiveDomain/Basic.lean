@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Analysis.Convex.Prod
@@ -24,6 +24,7 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 
 * `TauCeti.convex_epigraph_iff` — convexity of the real epigraph, unfolded into a bound at convex
   combinations;
+* `Convex.quasiconvexOn_of_convex_epigraph` — a function with convex real epigraph is quasiconvex;
 * `TauCeti.le_coe_of_convex_epigraph` — the epigraph gives a convex-combination bound;
 * `Convex.apply_add_smul_le_of_convex_epigraph` and
   `Convex.apply_add_smul_eq_bot_of_convex_epigraph` — along a ray the function lies below its
@@ -70,6 +71,15 @@ theorem convex_epigraph_iff :
   refine ⟨fun hf x y r s hx hy a b ha hb hab ↦ ?_, fun hf ⟨x, r⟩ hx ⟨y, s⟩ hy a b ha hb hab ↦ ?_⟩
   · simpa using hf (x := (x, r)) (y := (y, s)) hx hy ha hb hab
   · simpa using hf hx hy ha hb hab
+
+/-- A function `f : E → EReal` with convex real epigraph is quasiconvex: every sublevel set
+`{x | f x ≤ c}` with `c : EReal` is convex. The values `⊥` and `⊤` are allowed. -/
+theorem _root_.Convex.quasiconvexOn_of_convex_epigraph (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) :
+    QuasiconvexOn ℝ univ f := by
+  refine quasiconvexOn_iff_le_max.2 ⟨convex_univ, fun x _ y _ a b ha hb hab ↦
+    EReal.le_of_forall_lt_iff_le.1 fun t ht ↦ ?_⟩
+  obtain ⟨hx, hy⟩ := max_lt_iff.1 ht
+  simpa only [← add_mul, hab, one_mul] using convex_epigraph_iff.1 hf hx.le hy.le ha hb hab
 
 /-- A convex real epigraph bounds the value at a convex combination by the corresponding
 combination of the real representatives of its endpoint values. -/

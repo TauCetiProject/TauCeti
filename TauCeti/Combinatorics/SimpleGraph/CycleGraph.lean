@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Nat.Dist
+public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Combinatorics.SimpleGraph.Trails
 public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 public import TauCeti.Data.Fin.Basic
@@ -38,6 +39,8 @@ two arcs joining them.
 ## Main results
 
 * `SimpleGraph.connected_cycleGraph`: `C_n` is connected for `n ≥ 1`.
+* `SimpleGraph.Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two`: a preconnected graph on at
+  most two vertices is a cycle graph.
 * `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.maxDegree_cycleGraph`: for `n ≥ 3`,
   `C_n` is `2`-regular and has maximum degree `2`.
 * `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
@@ -45,9 +48,10 @@ two arcs joining them.
 * `TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj`: adjacent vertices differ by one.
 * `TauCeti.eq_or_eq_or_eq_of_cycleGraph_adj`: no vertex has three pairwise distinct neighbours,
   that is, every degree is at most two.
-* `TauCeti.cycleGraph_adj_add_one`: on at least three vertices a vertex is adjacent to its
-  successor.
 * `TauCeti.cycleGraph_adj_iff_val`: adjacency in terms of the values of the vertices in `ℕ`.
+* `TauCeti.cycleGraph_adj_finRotate`: unless `m = 1`, a vertex is adjacent to its image under the
+  rotation `finRotate m`.
+* `TauCeti.cycleGraph_adj_add_one`: unless `m = 1`, a vertex is adjacent to its successor.
 * `TauCeti.cycleGraphAddRightIso`, `TauCeti.cycleGraphSubLeftIso`: the rotations `v ↦ v + k` and
   the reflections `v ↦ k - v` are automorphisms of the cycle graph.
 * `TauCeti.isVertexTransitive_cycleGraph`: every cycle graph is vertex-transitive.
@@ -105,14 +109,6 @@ theorem eq_or_eq_or_eq_of_cycleGraph_adj {i j j' j'' : Fin m} (h : (cycleGraph m
   · exact Or.inl (add_right_cancel (hj.symm.trans hj'))
   · exact Or.inl (add_right_cancel (hj.symm.trans hj'))
 
-/-- **Consecutive vertices of a cycle graph on at least three vertices are adjacent.** -/
-theorem cycleGraph_adj_add_one (hm : 3 ≤ m) (v : Fin m) : (cycleGraph m).Adj v (v + 1) := by
-  obtain ⟨n, rfl⟩ : ∃ n, m = n + 2 := ⟨m - 2, by omega⟩
-  have hv : v + 1 ∈ (cycleGraph (n + 2)).neighborSet v := by
-    rw [cycleGraph_neighborSet]
-    exact Set.mem_insert_of_mem _ rfl
-  exact hv
-
 omit [NeZero m] in
 /-- **Adjacency in a cycle graph in terms of values**: unless `m = 1`, two vertices `i` and `j` are
 adjacent exactly when the value of one is the successor of the value of the other, or one of them is
@@ -130,6 +126,24 @@ theorem cycleGraph_adj_iff_val (hm : m ≠ 1) {i j : Fin m} :
     omega
   · rw [Fin.sub_val_of_le h.le, Fin.coe_sub_iff_lt.2 h]
     omega
+
+omit [NeZero m] in
+/-- **A vertex of a cycle graph is adjacent to its image under the rotation `finRotate m`**, which
+sends each vertex to the next one around the cycle, unless there is only one vertex. -/
+theorem cycleGraph_adj_finRotate (hm : m ≠ 1) (v : Fin m) :
+    (cycleGraph m).Adj v (finRotate m v) := by
+  obtain _ | k := m
+  · exact v.elim0
+  rw [cycleGraph_adj_iff_val hm, coe_finRotate]
+  split_ifs with h
+  · rw [h, Fin.val_last]
+    omega
+  · omega
+
+/-- **Consecutive vertices of a cycle graph are adjacent**, unless there is only one vertex. -/
+theorem cycleGraph_adj_add_one (hm : m ≠ 1) (v : Fin m) : (cycleGraph m).Adj v (v + 1) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne m)
+  simpa only [finRotate_apply] using cycleGraph_adj_finRotate hm v
 
 omit [NeZero m] in
 /-- **A cycle graph on at least four vertices has no triangle.** -/
@@ -153,7 +167,7 @@ theorem cliqueNum_cycleGraph (n : ℕ) :
   by_cases hn : n ≤ 3
   · rw [ite_eq_left hn, cycleGraph_eq_top_iff.2 hn, cliqueNum_top, Nat.card_fin]
   · have : NeZero n := ⟨by omega⟩
-    have hlo := (cycleGraph_adj_add_one (by omega : 3 ≤ n) (0 : Fin n)).two_le_cliqueNum
+    have hlo := (cycleGraph_adj_add_one (by omega : n ≠ 1) (0 : Fin n)).two_le_cliqueNum
     have hhi := (cliqueFree_three_cycleGraph (m := n) (by omega)).cliqueNum_lt
     rw [ite_eq_right hn]
     omega
@@ -209,6 +223,28 @@ variable {n : ℕ}
 theorem connected_cycleGraph [NeZero n] : (cycleGraph n).Connected := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   exact connected_cycleGraph_add_one
+
+/-- **Small connected graphs are cycle graphs.** A preconnected graph on at most two vertices is
+isomorphic to the cycle graph on as many vertices. -/
+theorem Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two {V : Type*} [Finite V]
+    {G : SimpleGraph V} (hG : G.Preconnected) (hV : Nat.card V ≤ 2) :
+    Nonempty (G ≃g cycleGraph (Nat.card V)) := by
+  classical
+  have := Fintype.ofFinite V
+  have htop : G = ⊤ := by
+    ext x y
+    refine ⟨fun h ↦ h.ne, fun hxy ↦ ?_⟩
+    have : Nontrivial V := ⟨x, y, hxy⟩
+    obtain ⟨z, hz⟩ := hG.exists_adj_of_nontrivial x
+    -- A third vertex would be one too many.
+    obtain rfl | hyz := eq_or_ne y z
+    · exact hz
+    have hcard := Finset.card_le_univ {x, y, z}
+    rw [Finset.card_eq_three.mpr ⟨x, y, z, hxy, hz.ne, hyz, rfl⟩, ← Nat.card_eq_fintype_card]
+      at hcard
+    omega
+  rw [htop, cycleGraph_eq_top_iff.mpr (by omega)]
+  exact ⟨.completeGraph (Finite.equivFin V)⟩
 
 /-- The cycle on at least three vertices is `2`-regular. -/
 theorem isRegularOfDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).IsRegularOfDegree 2 := by

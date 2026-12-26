@@ -23,7 +23,9 @@ a smooth Clifford multiplication `c`, a smooth section of `Hom(TM, End V)`. The 
 `D σ = ∑ᵢ c(eᵢ) ∇_{eᵢ} σ` (`CovariantDerivative.diracOperator`) sends smooth sections to smooth
 sections (`CovariantDerivative.contMDiff_diracOperator`): near a point it is the finite sum
 `∑ᵢ c(Fᵢ) ∇_{Dᵢ} σ` over the chart frame `Fᵢ` and its metric-dual frame `Dᵢ`, which depend smoothly
-on the point. So `D` is a real-linear endomorphism of the smooth sections
+on the point. So `D` is a real-linear endomorphism of the smooth sections, and for a multiplication
+`c(v) : V → V'` between two bundles, such as the halves of a graded Clifford module, a real-linear
+map from the smooth sections of `V` to those of `V'`
 (`CovariantDerivative.smoothDiracOperator`), on the carrier of differential operators, principal
 symbols and formal adjoints used for the rough Laplacian in
 `TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator`.
@@ -73,8 +75,8 @@ identity through which the Weitzenböck formula for `D²` becomes an integral en
 
 ## Main definitions
 
-* `CovariantDerivative.smoothDiracOperator`: the Dirac operator as a real-linear endomorphism of
-  the smooth sections.
+* `CovariantDerivative.smoothDiracOperator`: the Dirac operator of a Clifford multiplication
+  `c(v) : V → V'` as a real-linear map from the smooth sections of `V` to those of `V'`.
 
 ## Main results
 
@@ -132,18 +134,19 @@ variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M �
   [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V]
   (cov : _root_.CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
-  {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x}
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+  [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+  [∀ x, TopologicalSpace (V' x)] [∀ x, IsTopologicalAddGroup (V' x)]
+  [∀ x, ContinuousSMul ℝ (V' x)]
+  [FiberBundle F' V'] [VectorBundle ℝ F' V']
+  {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V' x}
 
 /-- **The Dirac operator is smooth.** For a smooth connection `∇` and a Clifford multiplication
 `c(v) : V → V'` which is a smooth section of `Hom(TM, Hom(V, V'))`, such as `Hom(TM, End V)` or the
 multiplication between the two halves of a graded Clifford module, the Dirac operator `D σ` of a
 smooth section `σ` is smooth. -/
-theorem contMDiff_diracOperator {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
-    {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
-    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
-    [∀ x, TopologicalSpace (V' x)] [∀ x, IsTopologicalAddGroup (V' x)]
-    [∀ x, ContinuousSMul ℝ (V' x)] [FiberBundle F' V'] [VectorBundle ℝ F' V']
-    {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V' x}
+theorem contMDiff_diracOperator
     (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F')) ∞
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F')
         (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V' y) x (c x)))
@@ -167,13 +170,14 @@ theorem contMDiff_diracOperator {F' : Type*} [NormedAddCommGroup F'] [NormedSpac
   simp
 
 /-- The Dirac operator `D σ = ∑ᵢ c(eᵢ) ∇_{eᵢ} σ` (`CovariantDerivative.diracOperator`) of a smooth
-connection `∇` and a smooth Clifford multiplication `c`, as a real-linear endomorphism of the smooth
-sections of `V`. -/
+connection `∇` on `V` and a smooth Clifford multiplication `c(v) : V → V'`, as a real-linear map
+from the smooth sections of `V` to those of `V'`. For `V' = V` this is an endomorphism of the smooth
+sections; between the two halves of a graded Clifford module it is a chiral Dirac operator. -/
 def smoothDiracOperator
-    (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
-        (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V y) x (c x))) :
-    Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯ where
+    (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F')) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F')
+        (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V' y) x (c x))) :
+    Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', V'⟯ where
   toFun σ := ⟨cov.diracOperator c σ, cov.contMDiff_diracOperator hc σ.contMDiff⟩
   map_add' σ τ := ContMDiffSection.ext fun x ↦ by
     simpa using cov.diracOperator_add c (σ.contMDiff.mdifferentiableAt (by simp))
@@ -181,15 +185,16 @@ def smoothDiracOperator
   map_smul' a σ := ContMDiffSection.ext fun x ↦ by
     simpa using cov.diracOperator_const_smul c a (σ.contMDiff.mdifferentiableAt (by simp)) (x := x)
 
-variable (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F)) ∞
-  (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
-    (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V y) x (c x)))
+variable (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F')) ∞
+  (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F')
+    (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V' y) x (c x)))
 
 omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
 include hc in
 /-- Clifford multiplication `c(Y) τ` of a smooth section `τ` by a smooth vector field `Y`, for a
-Clifford multiplication `c` which is a smooth section of `Hom(TM, End V)`, is smooth. -/
+Clifford multiplication `c` which is a smooth section of `Hom(TM, Hom(V, V'))`, is smooth. -/
 theorem contMDiff_clifford_apply {Y : Π y : M, TangentSpace I y} (hY : CMDiff ∞ (T% Y))
     {τ : Π y : M, V y} (hτ : CMDiff ∞ (T% τ)) :
     CMDiff ∞ (T% (fun y ↦ c y (Y y) (τ y))) :=
@@ -215,7 +220,7 @@ theorem smulCommutator_smoothDiracOperator_apply (f : C^∞⟮I, M; ℝ⟯) (σ 
 smooth sections, since its commutators with multiplication by smooth functions are of order zero. -/
 theorem smoothDiracOperator_mem_differentialOperators_one :
     cov.smoothDiracOperator hc ∈
-      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F, V⟯ 1 := by
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', V'⟯ 1 := by
   refine mem_differentialOperators_succ_iff.2 fun f ↦ mem_differentialOperators_zero_iff.2
     fun a σ ↦ ContMDiffSection.ext fun x ↦ ?_
   simp only [smulCommutator_smoothDiracOperator_apply, ContMDiffSection.smul_apply, map_smul]
@@ -228,7 +233,7 @@ theorem sectionPrincipalSymbol_smoothDiracOperator [T2Space M] [FiniteDimensiona
     (hx : I.IsInteriorPoint x) (ξ : TangentSpace I x →L[ℝ] ℝ) :
     sectionPrincipalSymbol I hx
       ⟨cov.smoothDiracOperator hc, cov.smoothDiracOperator_mem_differentialOperators_one hc⟩ ξ =
-        (c x (rieszDual x ξ) : V x →ₗ[ℝ] V x) := by
+        (c x (rieszDual x ξ) : V x →ₗ[ℝ] V' x) := by
   obtain ⟨f, rfl⟩ : ∃ f : C^∞⟮I, M; ℝ⟯, mvfderiv I f x = ξ := ⟨_, mvfderiv_covectorLift hx ξ⟩
   refine LinearMap.ext fun v ↦ ?_
   obtain ⟨σ, rfl⟩ := ContMDiffSection.evalLinearMap_surjective (I := I) (F := F) (V := V) ∞ x v
@@ -240,7 +245,10 @@ theorem sectionPrincipalSymbol_smoothDiracOperator [T2Space M] [FiniteDimensiona
 `c(v) c(v) = -⟪v, v⟫`, then `D² = D ∘ D` is of Laplace type with constant `1`: its principal
 symbol is `c(ξ♯) c(ξ♯) = -‖ξ‖² Id`. -/
 theorem isSectionLaplaceType_smoothDiracOperator_comp [T2Space M] [FiniteDimensional ℝ F]
-    [ContMDiffVectorBundle ∞ F V I]
+    [ContMDiffVectorBundle ∞ F V I] {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x}
+    (hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
+        (E := fun y ↦ TangentSpace I y →L[ℝ] V y →L[ℝ] V y) x (c x)))
     (hcl : ∀ x (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s) :
     IsSectionLaplaceType ⟨cov.smoothDiracOperator hc ∘ₗ cov.smoothDiracOperator hc,
       comp_mem_differentialOperators (cov.smoothDiracOperator_mem_differentialOperators_one hc)

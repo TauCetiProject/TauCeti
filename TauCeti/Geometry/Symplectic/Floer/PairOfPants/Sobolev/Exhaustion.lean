@@ -103,22 +103,10 @@ theorem exists_forall_inv_sqrt_cylindricalWeight_mul_norm_fderiv_truncationCutof
     calc ‖deriv Real.smoothTransition (ζ.1 - T)‖ * ‖ContinuousLinearMap.fst ℝ ℝ ℝ‖ ≤ L * 1 :=
           mul_le_mul (hL _) (ContinuousLinearMap.norm_fst_le ℝ ℝ ℝ) (norm_nonneg _) hL0
       _ = L := mul_one L
-  have hA := (positiveEndBandChart q).norm_fderiv_le_two_mul_norm_fderiv_comp_chart_div
-    ((contDiff_truncationCutoff T (n := 1)).differentiable one_ne_zero
-      ((positiveEndBandChart q).chart ζ))
-  have hπ := two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ
-  rw [positiveEndBandChart_chart, hzζ] at hA hπ
-  have hr := (positiveEndBandChart q).scale_pos ζ
-  have hsq : 0 < √(cylindricalWeight z) :=
-    pos_of_mul_pos_right (hπ.trans_lt' (by positivity)) hr.le
-  calc (√(cylindricalWeight z))⁻¹ * ‖fderiv ℝ (truncationCutoff T) z‖ ≤
-        (√(cylindricalWeight z))⁻¹ * (2 * L / (positiveEndBandChart q).scale ζ) := by
-        gcongr
-        exact hA.trans (by gcongr)
-    _ = 2 * L / ((positiveEndBandChart q).scale ζ * √(cylindricalWeight z)) := by
-        field_simp
-    _ ≤ 2 * L / (2 * π) := by gcongr
-    _ = L / π := by field_simp
+  have h := inv_sqrt_cylindricalWeight_mul_norm_fderiv_le_div_pi q
+    ((contDiff_truncationCutoff T (n := 1)).differentiable one_ne_zero (positiveEndChart q ζ))
+  rw [hzζ] at h
+  exact h.trans (by gcongr)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 

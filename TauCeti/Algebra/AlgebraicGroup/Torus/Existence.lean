@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Augmentation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Relative
 public import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 
 /-!
@@ -16,7 +16,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 Every finite-type affine group over a field has a maximal torus, and more precisely every torus
 closed subgroup is contained in a maximal one. The argument is the standard dimension count: tori
 are smooth and connected, so a torus of maximal Lie dimension among those containing a given one
-cannot be enlarged.
+cannot be enlarged. The same argument works for tori whose rational points lie in a given
+subset, provided the subset contains the identity.
 
 Two ingredients make the count work. The identity subgroup, cut out by the augmentation ideal, is
 the rank-zero split torus, so the family of tori is never empty; for a group with no nontrivial
@@ -33,6 +34,8 @@ algebraic closure; comparing the two is again a separate theorem.
 
 * `TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_augmentation`: the identity subgroup of a
   finite-type affine group is a torus.
+* `TauCeti.HopfIdeal.exists_isMaximalTorusIn_le`: extend a torus under a point condition.
+* `TauCeti.HopfIdeal.exists_isMaximalTorusIn`: existence under a point condition containing `1`.
 * `TauCeti.HopfIdeal.exists_isMaximalTorus_le`: every torus closed subgroup is contained in a
   maximal torus.
 * `TauCeti.HopfIdeal.exists_isMaximalTorus`: every finite-type affine group over a field has a
@@ -73,6 +76,37 @@ theorem torusCommHopfAlgProperty_quotient_augmentation
 
 variable (H : FiniteTypeCommHopfAlgCat.{u, u} k)
 
+open TauCeti.CommHopfAlgCat
+
+/-- Every torus with rational points in `S` is contained in a torus maximal among those
+with rational points in `S`. -/
+theorem exists_isMaximalTorusIn_le {S : Set (WithConv (H →ₐ[k] k))} {I : HopfIdeal k H}
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    (hS : ↑(quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) ⊆ S) :
+    ∃ J : HopfIdeal k H, J ≤ I ∧ IsMaximalTorusIn H S J := by
+  obtain ⟨J, ⟨⟨hJ, hJS, hJI⟩, hJmin⟩⟩ :=
+    exists_minimal_of_smooth_of_connected
+      (fun J : HopfIdeal k H ↦
+        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧
+          ↑(quotientPointsSubgroup H.obj J (CommAlgCat.of k k)) ⊆ S ∧ J ≤ I)
+      (fun ⟨hJ, _⟩ ↦ torusCommHopfAlgProperty.smooth k _ hJ)
+      (fun ⟨hJ, _⟩ ↦ geometricallyConnectedCommHopfAlgProperty.connectedSpace
+        (torusCommHopfAlgProperty.geometricallyConnected k _ hJ))
+      ⟨I, hI, hS, le_rfl⟩
+  refine ⟨J, hJI, isMaximalTorusIn_iff.mpr ⟨hJ, hJS, fun _ hK hKS hKJ ↦ ?_⟩⟩
+  exact le_antisymm (hJmin ⟨hK, hKS, hKJ.trans hJI⟩ hKJ) hKJ
+
+/-- A set of rational points containing the identity admits a torus maximal among the tori
+with all rational points in the set. -/
+theorem exists_isMaximalTorusIn {S : Set (WithConv (H →ₐ[k] k))} (hS : 1 ∈ S) :
+    ∃ J : HopfIdeal k H, IsMaximalTorusIn H S J := by
+  have h : ↑(quotientPointsSubgroup H.obj (augmentation k H) (CommAlgCat.of k k)) ⊆ S := by
+    intro x hx
+    rwa [eq_one_of_mem_quotientPointsSubgroup_augmentation H.obj (CommAlgCat.of k k) hx]
+  obtain ⟨J, _, hJ⟩ :=
+    exists_isMaximalTorusIn_le H (torusCommHopfAlgProperty_quotient_augmentation H) h
+  exact ⟨J, hJ⟩
+
 /-- **Every torus closed subgroup is contained in a maximal torus.**
 
 Because Hopf ideals reverse inclusion of closed subgroups, the conclusion `J ≤ I` says that the
@@ -80,17 +114,8 @@ maximal torus cut out by `J` contains the torus cut out by `I`. -/
 theorem exists_isMaximalTorus_le {I : HopfIdeal k H}
     (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) :
     ∃ J : HopfIdeal k H, J ≤ I ∧ IsMaximalTorus k H.obj J := by
-  obtain ⟨J, ⟨⟨hJ, hJI⟩, hJmin⟩⟩ :=
-    exists_minimal_of_smooth_of_connected
-      (fun J : HopfIdeal k H ↦
-        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ J ≤ I)
-      (fun ⟨hJ, _⟩ ↦ torusCommHopfAlgProperty.smooth k _ hJ)
-      (fun ⟨hJ, _⟩ ↦ geometricallyConnectedCommHopfAlgProperty.connectedSpace
-        (torusCommHopfAlgProperty.geometricallyConnected k _ hJ))
-      ⟨I, hI, le_rfl⟩
-  refine ⟨J, hJI, ?_⟩
-  exact (isMaximalTorus_iff k H.obj J).mpr
-    ⟨hJ, fun K hK hKJ ↦ hJmin ⟨hK, hKJ.trans hJI⟩ hKJ⟩
+  obtain ⟨J, hJI, hJ⟩ := exists_isMaximalTorusIn_le H hI (Set.subset_univ _)
+  exact ⟨J, hJI, isMaximalTorusIn_univ_iff.mp hJ⟩
 
 /-- **Every finite-type affine group over a field has a maximal torus.**
 

@@ -86,7 +86,7 @@ theorem isUnramified_iff :
   · rintro ⟨L⟩
     exact ⟨L.field.val, inferInstance, L.field.le_maximalUnramifiedExtension, L.split⟩
   · rintro ⟨L, hL, hle, hs⟩
-    have hun := (isFiniteUnramifiedSubextension_iff_le_maximalUnramifiedExtension
+    have hun := (isFiniteUnramifiedSubextension_iff_finite_and_le_maximalUnramifiedExtension
       k (AlgebraicClosure k) L).mpr ⟨hL, hle⟩
     exact (⟨⟨L, hun⟩, hs⟩ : T.UnramifiedSplittingField).isUnramified
 
