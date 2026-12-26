@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IsRealClosed.Basic
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.Hilbert90
@@ -57,6 +58,8 @@ in `E` and `C` is an algebraically closed quadratic extension of `E`, which is i
 * `TauCeti.RealClosure.orderOf_eq_two_of_isOfFinOrder` and
   `TauCeti.RealClosure.isRealClosed_fixedField_zpowers`: automorphisms of finite order of an
   algebraically closed field.
+* `TauCeti.RealClosure.apply_eq_inv_of_pow_eq_one`: such an automorphism, if it is not trivial,
+  inverts the roots of unity.
 
 ## References
 
@@ -237,5 +240,31 @@ real closed. -/
 theorem isRealClosed_fixedField_zpowers {k : Type*} [Field k] [Algebra k C] {σ : C ≃ₐ[k] C}
     (hσ : IsOfFinOrder σ) (h1 : σ ≠ 1) : IsRealClosed (fixedField (Subgroup.zpowers σ)) :=
   isRealClosed_of_isAlgClosed_of_one_lt_finrank (one_lt_finrank_fixedField_zpowers hσ h1)
+
+/-- **A nontrivial automorphism `σ` of finite order of an algebraically closed field inverts the
+roots of unity.** For a root of unity `z = w ^ 2`, the product `w * σ w` is a root of unity in the
+real closed fixed field of `σ`. Its square `z * σ z` is a nonnegative root of unity, hence `1`. -/
+theorem apply_eq_inv_of_pow_eq_one {k : Type*} [Field k] [Algebra k C] {σ : C ≃ₐ[k] C}
+    (hσ : IsOfFinOrder σ) (h1 : σ ≠ 1) {n : ℕ} (hn : n ≠ 0) {z : C} (hz : z ^ n = 1) :
+    σ z = z⁻¹ := by
+  have := isRealClosed_fixedField_zpowers hσ h1
+  obtain ⟨_, _⟩ := IsSemireal.exists_linearOrder (K := fixedField (Subgroup.zpowers σ))
+  have hσσ (x : C) : σ (σ x) = x := by
+    rw [← AlgEquiv.mul_apply, ← sq, ← orderOf_eq_two_of_isOfFinOrder hσ h1, pow_orderOf_eq_one,
+      AlgEquiv.one_apply]
+  obtain ⟨w, rfl⟩ := IsAlgClosed.exists_pow_nat_eq z two_pos
+  have hmem : w * σ w ∈ fixedField (Subgroup.zpowers σ) := by
+    refine (mem_fixedField_iff _ _).mpr fun τ hτ ↦ ?_
+    have hle : Subgroup.zpowers σ ≤ MulAction.stabilizer (C ≃ₐ[k] C) (w * σ w) := by
+      rw [Subgroup.zpowers_le, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, map_mul, hσσ,
+        mul_comm]
+    exact MulAction.mem_stabilizer_iff.mp (hle hτ)
+  have hpow : ((⟨w * σ w, hmem⟩ : fixedField (Subgroup.zpowers σ)) ^ 2) ^ n = 1 :=
+    Subtype.ext <| by
+      push_cast
+      rw [mul_pow, mul_pow, ← map_pow, ← map_pow, hz, map_one, one_mul]
+  have hone := congrArg Subtype.val ((pow_eq_one_iff_of_nonneg (sq_nonneg _) hn).mp hpow)
+  push_cast at hone
+  exact eq_inv_of_mul_eq_one_right (by rw [map_pow, ← mul_pow, hone])
 
 end TauCeti.RealClosure
