@@ -24,6 +24,10 @@ space of continuous functions on the (compact) ball of radius `r`, with the sup 
 Its norm is at most `max r 0`, so at most `r` when `0 ≤ r`, and it is `0` when `r ≤ 0`. On the
 unit ball it is the canonical map of `E` into `C(B, 𝕜)` through which Pietsch factorization
 passes to `Lᵖ`.
+
+Compactness is also recorded as a statement about the normed dual itself: a family of closed balls
+of `StrongDual 𝕜 E` with the finite intersection property has a common point
+(`StrongDual.nonempty_iInter_closedBall`).
 -/
 
 public section
@@ -107,3 +111,24 @@ theorem evalClosedBall_eq_zero_of_nonpos {r : ℝ} (hr : r ≤ 0) :
   simpa using h
 
 end WeakDual
+
+/-- **Finite intersection property for dual balls.** Over a proper field, a family of closed balls
+in the dual of a seminormed space whose finite subfamilies have a common point has a common point.
+-/
+theorem StrongDual.nonempty_iInter_closedBall {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [ProperSpace 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {ι : Type*}
+    (c : ι → StrongDual 𝕜 E) (r : ι → ℝ)
+    (h : ∀ s : Finset ι, (⋂ i ∈ s, Metric.closedBall (c i) (r i)).Nonempty) :
+    (⋂ i, Metric.closedBall (c i) (r i)).Nonempty := by
+  classical
+  cases isEmpty_or_nonempty ι with
+  | inl _ => simp
+  | inr hι =>
+    obtain ⟨i₀⟩ := hι
+    obtain ⟨φ, -, hφ⟩ := (WeakDual.isCompact_closedBall (c i₀) (r i₀)).inter_iInter_nonempty
+      (fun i ↦ WeakDual.toStrongDual ⁻¹' Metric.closedBall (c i) (r i))
+      (fun i ↦ WeakDual.isClosed_closedBall _ _) fun s ↦ by
+        obtain ⟨v, hv⟩ := h (insert i₀ s)
+        simp only [Set.mem_iInter, Finset.mem_insert, forall_eq_or_imp] at hv
+        exact ⟨StrongDual.toWeakDual v, hv.1, Set.mem_iInter₂.2 fun i hi ↦ hv.2 i hi⟩
+    exact ⟨WeakDual.toStrongDual φ, Set.mem_iInter.2 fun i ↦ Set.mem_iInter.1 hφ i⟩
