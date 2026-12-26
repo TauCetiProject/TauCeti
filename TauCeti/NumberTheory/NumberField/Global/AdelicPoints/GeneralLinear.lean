@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedPro
 public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Right
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # The finite adelic points of `GLₙ` as a restricted product
@@ -25,10 +26,11 @@ Through the model over `R` itself (`S = ∅`), the comparison of the finite adel
 restricted product of the local points, followed in each factor by the matrix of coordinates
 `GLₙ(K_v)`, identifies the finite adelic points of `GLₙ` with the restricted product
 `Πʳ v, [GLₙ(K_v), GLₙ(𝒪_v)]` as topological groups. Composing with the matrix of coordinates over
-the finite adeles gives the same statement for the matrix group: taking local components is an
-isomorphism of topological groups `GLₙ(𝔸_{K,f}) ≃ₜ* Πʳ v, [GLₙ(K_v), GLₙ(𝒪_v)]`, for the topology
-of the unit group of `Mₙ(𝔸_{K,f})` on the left. Under it, the everywhere-integral matrices
-`GLₙ(Ô)` correspond to `∏_v GLₙ(𝒪_v)`.
+the finite adeles, and reindexing rows and columns along `ι ≃ Fin n`, gives the same statement for
+invertible matrices indexed by any finite type `ι`: taking local components is an isomorphism of
+topological groups `GL_ι(𝔸_{K,f}) ≃ₜ* Πʳ v, [GL_ι(K_v), GL_ι(𝒪_v)]`, for the topology of the unit
+group of `M_ι(𝔸_{K,f})` on the left. Under it, the everywhere-integral matrices `GL_ι(Ô)`
+correspond to `∏_v GL_ι(𝒪_v)`.
 
 ## Main declarations
 
@@ -37,15 +39,17 @@ of the unit group of `Mₙ(𝔸_{K,f})` on the left. Under it, the everywhere-in
   a place `v ∉ S` are `GLₙ(𝒪_v)`.
 * `TauCeti.IntegralModel.SIntegerModel.bijOn_pointsMulEquiv_localPoints_generalLinear`: reading
   local points as matrices carries these integral points bijectively onto `GLₙ(𝒪_v)`.
-* `TauCeti.RestrictedProductGL`: the restricted product `Πʳ v, [GLₙ(K_v), GLₙ(𝒪_v)]`.
+* `TauCeti.RestrictedProductGL`: the restricted product `Πʳ v, [GL_ι(K_v), GL_ι(𝒪_v)]`.
 * `TauCeti.AdelicPoints.generalLinearRestrictedProductContinuousMulEquiv`: the isomorphism of
   topological groups `GLₙ(𝔸_{K,f}) ≃ₜ* Πʳ v, [GLₙ(K_v), GLₙ(𝒪_v)]` on the points of `GLₙ`.
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv`: the same isomorphism on
-  invertible matrices over the finite adeles, given by the local components
-  (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`); it sends a rational matrix to its
-  entrywise images (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_map_algebraMap`).
+  invertible matrices over the finite adeles indexed by any finite type `ι`, given by the local
+  components (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`); it sends a rational
+  matrix to its entrywise images
+  (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_map_algebraMap`, through the simp lemma
+  `FiniteAdeleRing.map_proj_map_algebraMap`).
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_mem_integralSubgroup_iff`:
-  it carries `GLₙ(Ô)` onto `∏_v GLₙ(𝒪_v)`.
+  it carries `GL_ι(Ô)` onto `∏_v GL_ι(𝒪_v)`.
 
 ## References
 
@@ -105,16 +109,17 @@ theorem mem_localPoints_generalLinear_iff {v : HeightOneSpectrum R} (hv : v ∉ 
         (Matrix.GeneralLinearGroup.map (n := Fin n)
           (v.adicCompletionIntegers K).subtype).range := by
   rw [mem_localPoints_iff_of_adjoin_eq_top _ v hv
-    (GeneralLinear.adjoin_coordinateHopfAlgebra_X_union_antipode_X (S.integer K) n),
-    Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective
-      (ValuationSubring.subtype_injective _)]
+    (GeneralLinear.adjoin_coordinateHopfAlgebra_X_union_antipode_X (S.integer K) n)]
+  refine Iff.trans ?_ (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff
+    (v.adicCompletionIntegers K).toSubring).symm
   -- The generators over the `S`-integers are carried to the entries of the generic matrix and of
   -- its inverse over `K`, whose values at `g` are the entries of the matrix of `g` and its inverse.
   have hX (i j : Fin n) : g ((generalLinear K n S).genericFiberEquiv (1 ⊗ₜ
       GeneralLinear.coordinateHopfAlgebraAlgEquiv (S.integer K) n
         (GeneralLinear.coordinateRingMap (S.integer K) n (MvPolynomial.X (i, j))))) =
-      (GeneralLinear.pointsMulEquiv n g : Matrix (Fin n) (Fin n) (v.adicCompletion K)) i j :=
-    (congrArg g.ofConv (GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_X
+      (GeneralLinear.pointsMulEquiv n g : Matrix (Fin n) (Fin n) (v.adicCompletion K)) i j := by
+    rw [generalLinear_genericFiberEquiv_apply]
+    exact (congrArg g.ofConv (GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_X
       (S.integer K) K n i j)).trans (by
         rw [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointToGeneralLinear_apply])
   -- Base change commutes with the antipodes.
@@ -131,15 +136,13 @@ theorem mem_localPoints_generalLinear_iff {v : HeightOneSpectrum R} (hv : v ∉ 
         (A := GeneralLinear.coordinateHopfAlgebra (S.integer K) n)
         (GeneralLinear.coordinateHopfAlgebraAlgEquiv (S.integer K) n
           (GeneralLinear.coordinateRingMap (S.integer K) n (MvPolynomial.X (i, j)))))) =
-      (↑(GeneralLinear.pointsMulEquiv n g)⁻¹ : Matrix (Fin n) (Fin n) (v.adicCompletion K)) i j :=
-    (congrArg g.ofConv ((hanti _).trans (congrArg (HopfAlgebra.antipode K)
+      (↑(GeneralLinear.pointsMulEquiv n g)⁻¹ : Matrix (Fin n) (Fin n) (v.adicCompletion K))
+        i j := by
+    rw [generalLinear_genericFiberEquiv_apply]
+    exact (congrArg g.ofConv ((hanti _).trans (congrArg (HopfAlgebra.antipode K)
       (GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_X
         (S.integer K) K n i j)))).trans
       (GeneralLinear.coe_inv_pointsMulEquiv_apply n g i j).symm
-  have hO (x : v.adicCompletion K) :
-      x ∈ (v.adicCompletionIntegers K).subtype.range ↔ x ∈ v.adicCompletionIntegers K :=
-    ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun h ↦ ⟨⟨x, h⟩, rfl⟩⟩
-  simp only [hO]
   constructor
   · intro h
     exact ⟨fun i j ↦ hX i j ▸ h _ (.inl ⟨(i, j), rfl⟩),
@@ -163,12 +166,12 @@ theorem bijOn_pointsMulEquiv_localPoints_generalLinear {v : HeightOneSpectrum R}
 end IntegralModel.SIntegerModel
 
 variable (R) in
-/-- The restricted product `Πʳ v, [GLₙ(K_v), GLₙ(𝒪_v)]` of the general linear groups of the
-completions of `K` at the finite places, with respect to their subgroups `GLₙ(𝒪_v)` of matrices with
-entries and inverse entries in `𝒪_v`. -/
-abbrev RestrictedProductGL :=
-  Πʳ v : HeightOneSpectrum R, [GL (Fin n) (v.adicCompletion K),
-    (Matrix.GeneralLinearGroup.map (n := Fin n) (v.adicCompletionIntegers K).subtype).range]
+/-- The restricted product `Πʳ v, [GL_ι(K_v), GL_ι(𝒪_v)]` of the general linear groups of the
+completions of `K` at the finite places, for a finite index type `ι`, with respect to their
+subgroups `GL_ι(𝒪_v)` of matrices with entries and inverse entries in `𝒪_v`. -/
+abbrev RestrictedProductGL (ι : Type*) [Fintype ι] [DecidableEq ι] :=
+  Πʳ v : HeightOneSpectrum R, [GL ι (v.adicCompletion K),
+    (Matrix.GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range]
 
 namespace AdelicPoints
 
@@ -183,7 +186,7 @@ point topology, to the restricted product of the local matrix groups with respec
 integral matrix groups (Arthur, §2). -/
 noncomputable def generalLinearRestrictedProductContinuousMulEquiv :
     FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n) ≃ₜ*
-      RestrictedProductGL R K n :=
+      RestrictedProductGL R K (Fin n) :=
   ((generalLinear K n (∅ : Set (HeightOneSpectrum R))).restrictedProductContinuousMulEquiv
       Set.finite_empty).trans
     (.mk (restrictedProductCongrRight _ _
@@ -215,7 +218,7 @@ theorem generalLinearRestrictedProductContinuousMulEquiv_apply
 the point of the matrix at `v`. -/
 @[simp]
 theorem finiteLocalProjection_generalLinearRestrictedProductContinuousMulEquiv_symm
-    (y : RestrictedProductGL R K n)
+    (y : RestrictedProductGL R K (Fin n))
     (v : HeightOneSpectrum R) :
     finiteLocalProjection R K _ v
         ((generalLinearRestrictedProductContinuousMulEquiv R K n).symm y) =
@@ -232,30 +235,53 @@ namespace IsDedekindDomain.FiniteAdeleRing
 open TauCeti RestrictedProduct
 
 variable (R : Type*) [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Algebra R K]
-  [IsFractionRing R K] (n : ℕ)
+  [IsFractionRing R K] (ι : Type*) [Fintype ι] [DecidableEq ι]
 
-/-- **`GLₙ` of the finite adeles is a restricted product.** Taking local components is an
-isomorphism of topological groups `GLₙ(𝔸_{K,f}) ≃ₜ* Πʳ v, [GLₙ(K_v), GLₙ(𝒪_v)]`
+/-- **`GL_ι` of the finite adeles is a restricted product.** For a finite index type `ι`, taking
+local components is an isomorphism of topological groups
+`GL_ι(𝔸_{K,f}) ≃ₜ* Πʳ v, [GL_ι(K_v), GL_ι(𝒪_v)]`
 (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`), for the topology of the unit group
-of `Mₙ(𝔸_{K,f})` on the left and the restricted-product topology of the local matrix groups with
-respect to `GLₙ(𝒪_v)` on the right (Arthur, §2). -/
+of `M_ι(𝔸_{K,f})` on the left and the restricted-product topology of the local matrix groups with
+respect to `GL_ι(𝒪_v)` on the right (Arthur, §2). -/
 noncomputable def generalLinearGroupContinuousMulEquiv :
-    GL (Fin n) (FiniteAdeleRing R K) ≃ₜ*
-      RestrictedProductGL R K n :=
-  (GeneralLinear.pointsContinuousMulEquiv (k := K) n).symm.trans
-    (AdelicPoints.generalLinearRestrictedProductContinuousMulEquiv R K n)
+    GL ι (FiniteAdeleRing R K) ≃ₜ* RestrictedProductGL R K ι :=
+  -- Reindex along `ι ≃ Fin n`, pass through the points of `GLₙ`, and reindex back in each factor.
+  ((Matrix.GeneralLinearGroup.reindexContinuousMulEquiv _ (Fintype.equivFin ι)).trans
+    ((GeneralLinear.pointsContinuousMulEquiv (k := K) _).symm.trans
+      (AdelicPoints.generalLinearRestrictedProductContinuousMulEquiv R K _))).trans
+    (.mk (restrictedProductCongrRight _ _
+        (fun _ ↦ Matrix.GeneralLinearGroup.reindex _ (Fintype.equivFin ι).symm)
+        (.of_forall fun v ↦ by
+          -- Reindexing commutes with `GeneralLinearGroup.map`, so it preserves `GL(𝒪_v)`.
+          refine ⟨?_, (Matrix.GeneralLinearGroup.reindex _ _).injective.injOn, ?_⟩
+          · rintro _ ⟨g, rfl⟩
+            exact ⟨Matrix.GeneralLinearGroup.reindex _ (Fintype.equivFin ι).symm g, rfl⟩
+          · rintro _ ⟨g, rfl⟩
+            refine ⟨_, ⟨Matrix.GeneralLinearGroup.reindex _ (Fintype.equivFin ι) g, rfl⟩, ?_⟩
+            rw [Matrix.GeneralLinearGroup.reindex_map, ← Matrix.GeneralLinearGroup.symm_reindex,
+              MulEquiv.symm_apply_apply]))
+      (continuous_restrictedProductCongrRight _ _ _ _ fun _ ↦
+        (map_continuous (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv _ _)).congr
+          (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv_apply _))
+      (continuous_restrictedProductCongrRight_symm _ _ _ _ fun _ ↦
+        (map_continuous (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv _
+          (Fintype.equivFin ι))).congr fun g ↦ by
+            rw [Matrix.GeneralLinearGroup.reindexContinuousMulEquiv_apply,
+              Matrix.GeneralLinearGroup.symm_reindex, Equiv.symm_symm]))
 
-variable {R K n}
+variable {R K ι}
 
-/-- The component at `v` of the image of a matrix `g ∈ GLₙ(𝔸_{K,f})` is its local component
-`g_v ∈ GLₙ(K_v)`. -/
+/-- The component at `v` of the image of a matrix `g ∈ GL_ι(𝔸_{K,f})` is its local component
+`g_v ∈ GL_ι(K_v)`. -/
 @[simp]
-theorem generalLinearGroupContinuousMulEquiv_apply (g : GL (Fin n) (FiniteAdeleRing R K))
+theorem generalLinearGroupContinuousMulEquiv_apply (g : GL ι (FiniteAdeleRing R K))
     (v : HeightOneSpectrum R) :
-    generalLinearGroupContinuousMulEquiv R K n g v =
+    generalLinearGroupContinuousMulEquiv R K ι g v =
       Matrix.GeneralLinearGroup.map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) g := by
   rw [generalLinearGroupContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
-    AdelicPoints.generalLinearRestrictedProductContinuousMulEquiv_apply,
+    ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.trans_apply]
+  refine (restrictedProductCongrRight_apply _ _ _ _ _ v).trans ?_
+  rw [AdelicPoints.generalLinearRestrictedProductContinuousMulEquiv_apply,
     AdelicPoints.finiteLocalProjection_def, GeneralLinear.pointsMulEquiv_mapValue,
     GeneralLinear.pointsContinuousMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
   exact Units.ext <| Matrix.ext fun i j ↦ by simp [Matrix.GeneralLinearGroup.map_apply]
@@ -263,34 +289,40 @@ theorem generalLinearGroupContinuousMulEquiv_apply (g : GL (Fin n) (FiniteAdeleR
 /-- The matrix attached to a family of local matrices has local component `y v` at every `v`. -/
 @[simp]
 theorem map_proj_generalLinearGroupContinuousMulEquiv_symm
-    (y : RestrictedProductGL R K n)
+    (y : RestrictedProductGL R K ι)
     (v : HeightOneSpectrum R) :
     Matrix.GeneralLinearGroup.map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
-        ((generalLinearGroupContinuousMulEquiv R K n).symm y) = y v := by
+        ((generalLinearGroupContinuousMulEquiv R K ι).symm y) = y v := by
   rw [← generalLinearGroupContinuousMulEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
 
-/-- A rational matrix `γ ∈ GLₙ(K)`, viewed in `GLₙ(𝔸_{K,f})` through the diagonal embedding, has
-the entrywise image of `γ` in `GLₙ(K_v)` as its component at every `v`, with neither transpose nor
+/-- The local component at `v` of a rational matrix `γ ∈ GL_ι(K)`, viewed in `GL_ι(𝔸_{K,f})` through
+the diagonal embedding, is the entrywise image of `γ` in `GL_ι(K_v)`. -/
+@[simp]
+theorem map_proj_map_algebraMap (γ : GL ι K) (v : HeightOneSpectrum R) :
+    Matrix.GeneralLinearGroup.map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
+        (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ) =
+      Matrix.GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) γ :=
+  Matrix.GeneralLinearGroup.map_algHom_map_algebraMap (proj K v).toAlgHom γ
+
+/-- A rational matrix `γ ∈ GL_ι(K)`, viewed in `GL_ι(𝔸_{K,f})` through the diagonal embedding, has
+the entrywise image of `γ` in `GL_ι(K_v)` as its component at every `v`, with neither transpose nor
 inversion. -/
-theorem generalLinearGroupContinuousMulEquiv_map_algebraMap (γ : GL (Fin n) K)
+theorem generalLinearGroupContinuousMulEquiv_map_algebraMap (γ : GL ι K)
     (v : HeightOneSpectrum R) :
-    generalLinearGroupContinuousMulEquiv R K n
+    generalLinearGroupContinuousMulEquiv R K ι
         (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ) v =
       Matrix.GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) γ := by
-  rw [generalLinearGroupContinuousMulEquiv_apply]
-  refine Units.ext (Matrix.ext fun i j ↦ ?_)
-  simp only [Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe]
-  exact AlgHomClass.commutes (proj K v) _
+  simp
 
 /-- **The integral matrices are the everywhere-integral families.** Under
-`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv`, a matrix of `GLₙ(𝔸_{K,f})` lies in the
-image of `GLₙ(Ô)`, that is, has entries and inverse entries in the integral adeles, exactly when
-every component of its image lies in `GLₙ(𝒪_v)`. -/
+`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv`, a matrix of `GL_ι(𝔸_{K,f})` lies in the
+image of `GL_ι(Ô)`, that is, has entries and inverse entries in the integral adeles, exactly when
+every component of its image lies in `GL_ι(𝒪_v)`. -/
 theorem generalLinearGroupContinuousMulEquiv_mem_integralSubgroup_iff
-    {g : GL (Fin n) (FiniteAdeleRing R K)} :
-    generalLinearGroupContinuousMulEquiv R K n g ∈ integralSubgroup (fun v : HeightOneSpectrum R ↦
-        (Matrix.GeneralLinearGroup.map (n := Fin n) (v.adicCompletionIntegers K).subtype).range) ↔
-      g ∈ (integralGL K (Fin n)).range := by
+    {g : GL ι (FiniteAdeleRing R K)} :
+    generalLinearGroupContinuousMulEquiv R K ι g ∈ integralSubgroup (fun v : HeightOneSpectrum R ↦
+        (Matrix.GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range) ↔
+      g ∈ (integralGL K ι).range := by
   rw [mem_integralSubgroup, mem_range_integralGL_iff_forall_place]
   simp only [generalLinearGroupContinuousMulEquiv_apply]
 
