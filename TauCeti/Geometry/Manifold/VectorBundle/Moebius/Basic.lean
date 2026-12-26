@@ -9,14 +9,21 @@ public import TauCeti.Topology.VectorBundle.Moebius
 public import TauCeti.Topology.VectorBundle.Coordinates
 public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.LocalFrame
 
 /-!
 # The smooth Möbius line bundle
 
 The locally constant transitions of `moebiusCore` define a smooth vector bundle
 (`instIsContMDiffMoebiusCore`). The chart angles from the topological bundle API are smooth
-on their chart domains (`contMDiffAt_moebiusAngle`).
+on their chart domains (`contMDiffAt_moebiusAngle`), and the fibre metric is `Cⁿ` for every `n`
+(`instIsContMDiffRiemannianBundleMoebiusCore`). The local frame of a chart, for the basis `1` of
+the model fibre `ℝ`, is its unit section `moebiusUnitSection`
+(`localFrame_moebiusCore_localTriv_singleton`).
 -/
 
 public noncomputable section
@@ -49,6 +56,29 @@ instance instIsContMDiffMoebiusCore (n : ℕ∞ω) : moebiusCore.IsContMDiff (�
   contMDiffOn_coordChange i j _ hz :=
     (contMDiffAt_const.congr_of_eventuallyEq
       (eventuallyEq_moebiusCoordChange i j hz)).contMDiffWithinAt
+
+/-- The local frame of the standard trivialization `i`, for the basis `1` of the model fibre `ℝ`,
+is the unit section of chart `i`. Both are zero off the chart. -/
+@[simp]
+theorem localFrame_moebiusCore_localTriv_singleton (i : Bool) (k : Unit) :
+    (moebiusCore.localTriv i).localFrame (Module.Basis.singleton Unit ℝ) k =
+      moebiusUnitSection i := by
+  funext z
+  rw [← Manifold.symmL_basis_eq_localFrame, Module.Basis.singleton_apply, moebiusUnitSection_apply]
+
+/-- The fibre metric of the Möbius line is `Cⁿ` for every `n`, in particular analytic. -/
+instance instIsContMDiffRiemannianBundleMoebiusCore (n : ℕ∞ω) :
+    IsContMDiffRiemannianBundle (𝓡 1) n ℝ moebiusCore.Fiber := by
+  refine isContMDiffRiemannianBundle_of_contMDiffOn_inner_localFrame
+    (Module.Basis.singleton Unit ℝ) fun x i j ↦
+      (contMDiffOn_const (c := (1 : ℝ))).congr fun z hz ↦ ?_
+  have he : trivializationAt ℝ moebiusCore.Fiber x =
+      moebiusCore.localTriv (moebiusCore.indexAt x) :=
+    (moebiusCore.trivializationAt x).trans (moebiusCore.localTrivAt_def x).symm
+  have hz' : z ∈ moebiusBaseSet (moebiusCore.indexAt x) := by
+    rwa [he, moebiusCore_localTriv_baseSet] at hz
+  simp only [he, localFrame_moebiusCore_localTriv_singleton]
+  rw [real_inner_self_eq_norm_sq, norm_moebiusUnitSection _ hz', one_pow]
 
 /-- The selected angle is Cⁿ at every point of its chart domain. -/
 theorem contMDiffAt_moebiusAngle (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i)

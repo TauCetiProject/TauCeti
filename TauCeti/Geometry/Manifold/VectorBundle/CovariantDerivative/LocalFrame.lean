@@ -67,6 +67,8 @@ they give the classical coordinate formula for `∇ σ` along a frame direction.
 * `TauCeti.Manifold.covariantDerivative_eq_of_localFrame_eq`: two covariant derivatives which
   agree on the frame sections at a point agree at that point on every section differentiable
   there.
+* `TauCeti.Manifold.snd_covariantDerivative_eq_mvfderiv_of_parallel`: at a point where the frame
+  sections are parallel, a covariant derivative differentiates the coordinates of a section.
 * `TauCeti.Manifold.christoffelForm`: the Christoffel form of a covariant derivative in a local
   frame, with `TauCeti.Manifold.christoffelForm_apply` computing it,
   `TauCeti.Manifold.covariantDerivative_eq_add_christoffelForm` expressing the covariant
@@ -405,6 +407,29 @@ theorem covariantDerivative_eq_of_localFrame_eq [Finite ι]
     covariantDerivative_eq_frameCovariantDerivative_add_sum b hcov' hx hσ]
   congr 1
   exact Finset.sum_congr rfl fun i _ ↦ by rw [hframe i]
+
+omit [Fintype ι] [FiniteDimensional 𝕜 F] in
+/-- A covariant derivative over the base set of a trivialization, for which the frame sections are
+parallel at a point, is there the derivative of the coordinates: the coordinate of `∇_v σ` is the
+derivative along `v` of the coordinate of `σ`. -/
+theorem snd_covariantDerivative_eq_mvfderiv_of_parallel [Finite ι]
+    (hcov : IsCovariantDerivativeOn F cov e.baseSet) (hx : x ∈ e.baseSet)
+    (hσ : MDiffAt (T% σ) x) (hframe : ∀ i, cov (e.localFrame b i) x = 0)
+    (v : TangentSpace I x) :
+    (e ⟨x, cov σ x v⟩).2 = mvfderiv I (fun y ↦ (e ⟨y, σ y⟩).2) x v := by
+  have : Fintype ι := Fintype.ofFinite ι
+  -- `mvfderiv` has values in `F`, `mfderiv` in the definitionally equal tangent space of `F`.
+  have hg : HasMFDerivAt I 𝓘(𝕜, F) (fun y ↦ (e ⟨y, σ y⟩).2) x
+      (mvfderiv I (fun y ↦ (e ⟨y, σ y⟩).2) x) :=
+    ((e.mdifferentiableAt_section_iff I σ hx).1 hσ).hasMFDerivAt
+  have hcoeff (i : ι) : (fun y ↦ e.localFrameCoeff I b i y (σ y)) =ᶠ[𝓝 x]
+      fun y ↦ b.coord i (e ⟨y, σ y⟩).2 := by
+    filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
+    rw [e.localFrameCoeff_eq_coeff (b := b) (s := σ) hy, Basis.coord_apply]
+  rw [covariantDerivative_eq_frameCovariantDerivative_add_sum b hcov hx hσ,
+    frameCovariantDerivative_eq_symmL_comp b hg hcoeff]
+  simp only [hframe, smul_zero, Finset.sum_const_zero, add_zero]
+  rw [ContinuousLinearMap.comp_apply, e.symmL_apply hx, e.apply_mk_symm hx]
 
 /-! ### The Christoffel form -/
 

@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Topology.VectorBundle.UnitSection
 
 /-!
 # Metric compatibility and higher metric product rules
@@ -124,6 +125,18 @@ theorem IsMetricCompatible.inner_apply_self_eq_zero_of_eventually_norm_eq_one
     (v : TangentSpace I x) : inner ℝ (cov σ x v) (σ x) = 0 :=
   hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hσ (c := 1)
     (hσ₁.mono fun y hy ↦ by simp [hy]) v
+
+/-- A metric-compatible covariant derivative annihilates a differentiable section of locally
+unit length in a real line bundle. -/
+theorem IsMetricCompatible.apply_eq_zero_of_finrank_eq_one_of_eventually_norm_eq_one
+    (hcov : cov.IsMetricCompatible) (hF : Module.finrank ℝ F = 1) {σ : Π x : M, V x} {x : M}
+    (hσ : MDiffAt (T% σ) x) (hunit : ∀ᶠ y in 𝓝 x, ‖σ y‖ = 1) : cov σ x = 0 := by
+  ext v
+  have h := hcov.inner_apply_self_eq_zero_of_eventually_norm_eq_one hσ hunit v
+  have hv := TauCeti.VectorBundle.inner_smul_eq_of_finrank_eq_one F hF hunit.self_of_nhds
+    (cov σ x v)
+  rw [h, zero_smul] at hv
+  simpa only [zero_apply] using hv.symm
 
 /-- For a metric-compatible connection, the inner product of two sections that are differentiable
 and parallel at `x` has vanishing differential at `x`. -/

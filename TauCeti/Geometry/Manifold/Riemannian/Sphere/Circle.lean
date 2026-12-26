@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Inner
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
@@ -104,6 +105,19 @@ theorem mfderiv_coe_circleRotationField (z : sphere (0 : ℂ) 1) :
 theorem mvfderiv_coe_circleRotationField (z : sphere (0 : ℂ) 1) :
     mvfderiv (𝓡 1) ((↑) : sphere (0 : ℂ) 1 → ℂ) z (circleRotationField z) = Complex.I * z :=
   ContinuousLinearMap.mvfderiv_coe_sphereSkewField _ _ z
+
+/-- The derivative of the angular parametrization is the rotation field of the round circle. -/
+theorem curveVelocity_circleExp (t : ℝ) :
+    Manifold.curveVelocity (𝓡 1) Circle.exp t = circleRotationField (Circle.exp t) := by
+  have hc : MDifferentiableAt (M := Circle) (𝓡 1) 𝓘(ℝ, ℂ) ((↑) : Circle → ℂ) (Circle.exp t) :=
+    (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
+  have hexp : MDifferentiableAt 𝓘(ℝ) (𝓡 1) Circle.exp t :=
+    (contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero
+  have h : mvfderiv (M := Circle) (𝓡 1) ((↑) : Circle → ℂ) (Circle.exp t)
+      (Manifold.curveVelocity (𝓡 1) Circle.exp t) = Complex.I * Circle.exp t := by
+    rw [← Manifold.deriv_comp_curve hc hexp]
+    exact (hasDerivAt_coe_circleExp t).deriv
+  exact injective_mvfderiv_subtypeVal_sphere _ (h.trans (mvfderiv_coe_circleRotationField _).symm)
 
 /-- The rotation field has unit length. -/
 theorem norm_circleRotationField (z : sphere (0 : ℂ) 1) : ‖circleRotationField z‖ = 1 := by
