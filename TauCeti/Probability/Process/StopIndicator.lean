@@ -44,7 +44,9 @@ path up to the current time, its values up to `τ`, where `τ = ⊥` and at the 
 constancy of its paths from `τ` on, its agreement with `X^τ` when `τ` is everywhere positive
 (`MeasureTheory.stopIndicator_eq_stoppedProcess`), the three possible forms of its paths
 (`MeasureTheory.stopIndicator_path_cases`), the bound of their variation on initial segments by that
-of the paths of `X` (`MeasureTheory.eVariationOn_stopIndicator_le`),
+of the paths of `X` (`MeasureTheory.eVariationOn_stopIndicator_le`), the bound of their total
+variation by the variations of the paths of `X` up to the times `t ≤ τ`
+(`MeasureTheory.eVariationOn_stopIndicator_univ_le_biSup`),
 stopping twice (`MeasureTheory.stopIndicator_stopIndicator`), its commutation with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
@@ -325,6 +327,20 @@ theorem _root_.BoundedVariationOn.stopIndicator (h : BoundedVariationOn (X · ω
     (hs : IsLowerSet s) (τ : Ω → WithTop ι) :
     BoundedVariationOn (MeasureTheory.stopIndicator τ X · ω) s :=
   ne_top_of_le_ne_top h (eVariationOn_stopIndicator_le τ X ω hs)
+
+/-- The total variation of a path of `stopIndicator τ X` is at most the supremum over the times
+`t ≤ τ` of the variation of the path of `X` up to `t`. -/
+theorem eVariationOn_stopIndicator_univ_le_biSup (τ : Ω → WithTop ι) (X : ι → Ω → E) (ω : Ω) :
+    eVariationOn (stopIndicator τ X · ω) univ ≤
+      ⨆ (t : ι) (_ : (t : WithTop ι) ≤ τ ω), eVariationOn (X · ω) (Iic t) := by
+  rcases stopIndicator_path_cases τ X ω with ⟨-, h⟩ | ⟨hτ, h⟩ | ⟨a, hτ, h⟩ <;> rw [h]
+  · exact (eVariationOn.constant_on (subsingleton_singleton.anti
+      (image_subset_iff.2 fun _ _ ↦ rfl))).trans_le zero_le
+  · rw [eVariationOn.eq_biSup_inter_Icc]
+    exact iSup₂_le fun p _ ↦ le_iSup₂_of_le p.2 (hτ ▸ le_top)
+      (eVariationOn.mono _ fun _ ht ↦ ht.2.2)
+  · exact le_iSup₂_of_le a hτ.ge (eVariationOn.comp_le_of_monotoneOn (X · ω) (min · a)
+      (fun _ _ _ _ hab ↦ min_le_min_right a hab) fun _ _ ↦ min_le_right _ _)
 
 end Variation
 
