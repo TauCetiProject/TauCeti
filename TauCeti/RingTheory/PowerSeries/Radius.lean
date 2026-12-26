@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Analytic.RadiusLiminf
+public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Entire.Basic
 public import TauCeti.RingTheory.PowerSeries.GaussNorm
 
@@ -28,6 +29,11 @@ formal multilinear series with the same coefficient norms. Through this comparis
 `FormalMultilinearSeries.radius_inv_eq_limsup`, and Mathlib's ratio tests for
 `FormalMultilinearSeries.ofScalars` apply to series over a nontrivially normed field.
 
+Over a normed `ℚ`-algebra, a solution `f` of the linear differential equation `f' = g f` has
+positive radius whenever `g` has: the recursion `(n + 1) fₙ₊₁ = ∑ᵢ₊ⱼ₌ₙ gᵢ fⱼ` propagates a
+geometric bound on the coefficients of `g` to those of `f`. The same holds for unit solutions of
+`Xᵏ f' = g f`, the scalar linear equation of Poincaré rank `k - 1` at `0`.
+
 ## Main definitions
 
 * `PowerSeries.radius f`: the supremum of the radii `r ≥ 0` at which `f` is restricted.
@@ -44,6 +50,8 @@ formal multilinear series with the same coefficient norms. Through this comparis
   particular `PowerSeries.radius_coe`: polynomials have infinite radius.
 * `PowerSeries.radius_pos_iff`: the radius is positive exactly when the series is restricted at
   some positive radius.
+* `PowerSeries.radius_pos_iff_exists_norm_coeff_le_mul_pow`: the radius is positive exactly when
+  the coefficients grow at most geometrically.
 * `PowerSeries.radius_le_radius_ofScalars`: the scalar formal multilinear series has radius at
   least that of the power series, without assuming `NormOneClass`.
 * `PowerSeries.radius_eq_radius_of_norm_eq` and `PowerSeries.radius_eq_radius_ofScalars`: the
@@ -51,8 +59,13 @@ formal multilinear series with the same coefficient norms. Through this comparis
 * `PowerSeries.radius_eq_liminf` and `PowerSeries.radius_inv_eq_limsup`: the Cauchy–Hadamard
   formula.
 * `PowerSeries.radius_map`: isometric coefficient maps preserve the radius.
+* `PowerSeries.min_radius_le_radius_sub` and `PowerSeries.inf_radius_le_radius_sum`: differences
+  and finite sums have radius at least the smallest radius of their terms.
 * `PowerSeries.radius_mk_pow`: over a ring with multiplicative norm, the geometric series
   `∑ aⁿ Xⁿ` has radius `‖a‖⁻¹`.
+* `PowerSeries.radius_pos_of_derivative_eq_mul` and
+  `PowerSeries.radius_pos_of_X_pow_mul_derivative_eq_mul`: solutions of `f' = g f`, and unit
+  solutions of `Xᵏ f' = g f`, have positive radius when `g` has.
 
 ## References
 
@@ -156,6 +169,20 @@ theorem radius_pos_iff : 0 < f.radius ↔ ∃ r : ℝ, 0 < r ∧ f.IsRestricted 
     exact ⟨r, by simpa using hr, isRestricted_of_lt_radius (by simpa using hrf)⟩
   · exact (eNorm_pos.mpr hr.ne').trans_le (le_radius_of_isRestricted hf)
 
+/-- The radius is positive exactly when the coefficients grow at most geometrically:
+`‖coeff n f‖ ≤ B * Cⁿ` for some constants `B` and `C`. -/
+theorem radius_pos_iff_exists_norm_coeff_le_mul_pow :
+    0 < f.radius ↔ ∃ (B : ℝ) (C : ℝ≥0), ∀ n, ‖coeff n f‖ ≤ B * (C : ℝ) ^ n := by
+  refine ⟨fun h ↦ ?_, fun ⟨B, C, h⟩ ↦ ?_⟩
+  · obtain ⟨r, hr, hf⟩ := radius_pos_iff.mp h
+    obtain ⟨B, -, hB⟩ := hf.exists_nonneg_norm_coeff_mul_pow_le
+    refine ⟨B, r.toNNReal⁻¹, fun n ↦ ?_⟩
+    rw [NNReal.coe_inv, Real.coe_toNNReal _ hr.le, inv_pow, ← div_eq_mul_inv,
+      le_div_iff₀ (pow_pos hr n)]
+    simpa [abs_of_pos hr] using hB n
+  · exact (ENNReal.inv_pos.mpr ENNReal.coe_ne_top).trans_le
+      (inv_le_radius_of_norm_coeff_le_mul_pow h)
+
 /-- **Comparison with formal multilinear series.** The radius of `f` is the radius of any formal
 multilinear series whose terms have the norms of the coefficients of `f`. -/
 theorem radius_eq_radius_of_norm_eq {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
@@ -188,12 +215,32 @@ theorem radius_map (φ : R →+* S) (hφ : ∀ x, ‖φ x‖ = ‖x‖) :
   le_antisymm (radius_le_radius_of_norm_coeff_le fun n ↦ by simp [hφ])
     (radius_le_radius_of_norm_coeff_le fun n ↦ by simp [hφ])
 
+/-- Negation does not change the radius. -/
+@[simp]
+theorem radius_neg (f : R⟦X⟧) : (-f).radius = f.radius :=
+  le_antisymm (radius_le_radius_of_norm_coeff_le fun n ↦ by simp)
+    (radius_le_radius_of_norm_coeff_le fun n ↦ by simp)
+
 /-- The radius of a sum is at least the smaller of the two radii. -/
 theorem min_radius_le_radius_add (f g : R⟦X⟧) : min f.radius g.radius ≤ (f + g).radius := by
   refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
   have hf := isRestricted_of_lt_radius (f := f) (r := r) (by simpa using (lt_min_iff.mp hr).1)
   have hg := isRestricted_of_lt_radius (f := g) (r := r) (by simpa using (lt_min_iff.mp hr).2)
   simpa using le_radius_of_isRestricted (hf.add hg)
+
+/-- The radius of a difference is at least the smaller of the two radii. -/
+theorem min_radius_le_radius_sub (f g : R⟦X⟧) : min f.radius g.radius ≤ (f - g).radius := by
+  simpa [sub_eq_add_neg] using min_radius_le_radius_add f (-g)
+
+/-- The radius of a finite sum is at least the smallest of the radii of its terms. -/
+theorem inf_radius_le_radius_sum {ι : Type*} (s : Finset ι) (f : ι → R⟦X⟧) :
+    s.inf (fun i ↦ (f i).radius) ≤ (∑ i ∈ s, f i).radius := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.inf_insert, Finset.sum_insert hi]
+    exact (inf_le_inf_left _ ih).trans (min_radius_le_radius_add _ _)
 
 /-- The radius of a product is at least the smaller of the two radii. -/
 theorem min_radius_le_radius_mul (f g : R⟦X⟧) : min f.radius g.radius ≤ (f * g).radius := by
@@ -238,6 +285,71 @@ theorem radius_mk_pow [NormMulClass R] (a : R) :
       mul_inv_cancel₀ (norm_ne_zero_iff.mpr ha), one_pow]
 
 end NormedRing
+
+/-! ### Solutions of linear differential equations -/
+
+section Derivative
+
+variable {R : Type*} [NormedCommRing R] [NormedAlgebra ℚ R] {f g : R⟦X⟧}
+
+/-- **Convergence of solutions of `f' = g f`.** Over a normed `ℚ`-algebra, if `f' = g f` and `g`
+has positive radius, then so has `f`. -/
+theorem radius_pos_of_derivative_eq_mul (hg : 0 < g.radius) (h : d⁄dX f = g * f) :
+    0 < f.radius := by
+  obtain ⟨B, C, hB⟩ := radius_pos_iff_exists_norm_coeff_le_mul_pow.mp hg
+  set M : ℝ≥0 := max C B.toNNReal
+  have hCM : (C : ℝ) ≤ M := by exact_mod_cast le_max_left C B.toNNReal
+  have hBM : B ≤ M := (Real.le_coe_toNNReal B).trans (by exact_mod_cast le_max_right C _)
+  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (by simpa using hB 0)
+  refine radius_pos_iff_exists_norm_coeff_le_mul_pow.mpr ⟨‖coeff 0 f‖, M, fun n ↦ ?_⟩
+  induction n using Nat.strong_induction_on with | _ n ih => ?_
+  rcases n with _ | n
+  · simp
+  -- The equation of order `n` reads `(n + 1) f_{n+1} = ∑_{i + j = n} gᵢ fⱼ`.
+  have hrec : ((n + 1 : ℕ) : ℤ) • coeff (n + 1) f =
+      ∑ x ∈ Finset.antidiagonal n, coeff x.1 g * coeff x.2 f := by
+    rw [natCast_zsmul, nsmul_eq_mul', Nat.cast_succ, ← coeff_derivative, h, coeff_mul]
+  have hterm : ∀ x ∈ Finset.antidiagonal n,
+      ‖coeff x.1 g * coeff x.2 f‖ ≤ B * (‖coeff 0 f‖ * (M : ℝ) ^ n) := by
+    rintro ⟨i, j⟩ hij
+    rw [Finset.mem_antidiagonal] at hij
+    calc ‖coeff i g * coeff j f‖ ≤ (B * (M : ℝ) ^ i) * (‖coeff 0 f‖ * (M : ℝ) ^ j) := by
+          refine (norm_mul_le _ _).trans (mul_le_mul ((hB i).trans ?_) (ih j (by omega))
+            (norm_nonneg _) (by positivity))
+          gcongr
+      _ = B * (‖coeff 0 f‖ * (M : ℝ) ^ n) := by rw [← hij, pow_add]; ring
+  have hsum := (norm_sum_le _ _).trans (Finset.sum_le_sum hterm)
+  have hnorm : ‖((n + 1 : ℕ) : ℤ) • coeff (n + 1) f‖ = (n + 1) * ‖coeff (n + 1) f‖ := by
+    rw [norm_zsmul ℚ]
+    simp [← Rat.norm_cast_real, (Nat.cast_add_one_pos n).le]
+  rw [← hrec, hnorm] at hsum
+  have hn : (0 : ℝ) < n + 1 := by positivity
+  rw [pow_succ]
+  calc ‖coeff (n + 1) f‖ ≤ B * (‖coeff 0 f‖ * (M : ℝ) ^ n) := by
+        refine le_of_mul_le_mul_left ?_ hn
+        simpa [Finset.Nat.card_antidiagonal] using hsum
+    _ ≤ ‖coeff 0 f‖ * ((M : ℝ) ^ n * M) := by
+        rw [mul_comm B, mul_assoc]
+        gcongr
+
+/-- **Convergence of unit solutions of `Xᵏ f' = g f`.** Over a normed `ℚ`-algebra, if `f` is a
+unit, `Xᵏ f' = g f` and `g` has positive radius, then `f` has positive radius. For `k ≥ 2` this is
+a scalar equation with an irregular singular point of Poincaré rank `k - 1` at `0`. -/
+theorem radius_pos_of_X_pow_mul_derivative_eq_mul {k : ℕ} (hf : IsUnit f) (hg : 0 < g.radius)
+    (h : X ^ k * d⁄dX f = g * f) : 0 < f.radius := by
+  obtain ⟨u, rfl⟩ := hf
+  -- `g = Xᵏ e` with `e = f' f⁻¹`, so the coefficients of `e` are shifted coefficients of `g`.
+  set e := d⁄dX (u : R⟦X⟧) * ↑u⁻¹ with he_def
+  have hge : g = X ^ k * e := by
+    rw [he_def, ← mul_assoc, h, mul_assoc, Units.mul_inv, mul_one]
+  have he : 0 < e.radius := by
+    obtain ⟨B, C, hB⟩ := radius_pos_iff_exists_norm_coeff_le_mul_pow.mp hg
+    refine radius_pos_iff_exists_norm_coeff_le_mul_pow.mpr ⟨B * (C : ℝ) ^ k, C, fun n ↦ ?_⟩
+    have := hB (n + k)
+    rwa [hge, coeff_X_pow_mul, pow_add, mul_comm ((C : ℝ) ^ n), ← mul_assoc] at this
+  exact radius_pos_of_derivative_eq_mul he (by rw [he_def, mul_assoc, Units.inv_mul, mul_one])
+
+end Derivative
 
 /-- The radius of a scalar power series `f` is a lower bound for the radius of
 `FormalMultilinearSeries.ofScalars E (coeff · f)` in any normed algebra `E`. -/

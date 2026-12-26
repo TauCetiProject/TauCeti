@@ -38,6 +38,8 @@ blowup is the blowup away from the closure of `x`.
   special fibre, as a model of `C`.
 * `TauCeti.Model.normalizedBlowupHom M x hx`: the normalized blowup morphism, as a morphism of
   models.
+* `TauCeti.Model.IsNormalizedBlowupSequence f`: the morphism of models `f` is a composite of
+  finitely many normalized blowups in closed points of special fibres.
 
 ## Main results
 
@@ -46,6 +48,11 @@ blowup is the blowup away from the closure of `x`.
   is a proper normal model with finitely many singular points.
 * `TauCeti.Model.centre_normalizedBlowupHom_subset`: a normalized blowup of a normal model in `x`
   is an isomorphism away from the closure of `x`.
+* `TauCeti.Model.IsNormalizedBlowupSequence.trans`,
+  `TauCeti.Model.IsNormalizedBlowupSequence.isProper` and
+  `TauCeti.Model.IsNormalizedBlowupSequence.isNormalScheme_total`: sequences of normalized
+  blowups compose, and lead from a proper, respectively normal, model to proper, respectively
+  normal, models.
 
 ## References
 
@@ -156,6 +163,60 @@ theorem centre_normalizedBlowupHom_subset [IsNormalScheme M.total]
     TopologicalSpace.Closeds.coe_mk, Set.disjoint_compl_left_iff_subset] at h
 
 end NormalizedBlowup
+
+section Sequence
+
+variable [SmoothOfRelativeDimension 1 toK] {M}
+
+/-- **Sequences of normalized blowups.** A morphism of models `f : N ⟶ M` is a sequence of
+normalized blowups if it is a composite of finitely many normalized blowups, each in a closed point
+of the special fibre of the model reached so far: either `f` is the identity of `M`, or it is the
+normalized blowup of `N` in such a point followed by a sequence of normalized blowups `N ⟶ M`.
+These are the sequences along which Lipman resolves the singularities of a normal model. -/
+inductive IsNormalizedBlowupSequence : {N : Model R K C toK} → (N ⟶ M) → Prop
+  /-- The identity of `M` is the empty sequence of normalized blowups. -/
+  | id : IsNormalizedBlowupSequence (𝟙 M)
+  /-- The normalized blowup of `N` in a closed point `x` of its special fibre, followed by a
+  sequence of normalized blowups `f : N ⟶ M`. -/
+  | comp {N : Model R K C toK} {f : N ⟶ M} (hf : IsNormalizedBlowupSequence f) (x : N.total)
+      (hx : N.toBase x = closedPoint R) (hxc : IsClosed {x}) :
+      IsNormalizedBlowupSequence (N.normalizedBlowupHom x hx ≫ f)
+
+/-- A single normalized blowup in a closed point of the special fibre is a sequence of normalized
+blowups. -/
+theorem isNormalizedBlowupSequence_normalizedBlowupHom {x : M.total}
+    (hx : M.toBase x = closedPoint R) (hxc : IsClosed {x}) :
+    IsNormalizedBlowupSequence (M.normalizedBlowupHom x hx) := by
+  simpa using IsNormalizedBlowupSequence.id.comp x hx hxc
+
+namespace IsNormalizedBlowupSequence
+
+/-- **Sequences of normalized blowups compose.** A sequence of normalized blowups `g : P ⟶ N`
+followed by a sequence of normalized blowups `f : N ⟶ M` is a sequence of normalized blowups. -/
+theorem trans {N P : Model R K C toK} {f : N ⟶ M} (hf : IsNormalizedBlowupSequence f) {g : P ⟶ N}
+    (hg : IsNormalizedBlowupSequence g) : IsNormalizedBlowupSequence (g ≫ f) := by
+  induction hg with
+  | id => simpa using hf
+  | comp _ x hx hxc ih => simpa using ih.comp x hx hxc
+
+/-- A sequence of normalized blowups of a proper model leads to a proper model. -/
+theorem isProper [M.IsProper] {N : Model R K C toK} {f : N ⟶ M}
+    (hf : IsNormalizedBlowupSequence f) : N.IsProper := by
+  induction hf with
+  | id => infer_instance
+  | comp _ x hx _ ih => exact isProper_normalizedBlowup _ hx
+
+/-- A sequence of normalized blowups of a model with normal total space leads to a model with
+normal total space. -/
+theorem isNormalScheme_total [IsNormalScheme M.total] {N : Model R K C toK} {f : N ⟶ M}
+    (hf : IsNormalizedBlowupSequence f) : IsNormalScheme N.total := by
+  induction hf with
+  | id => infer_instance
+  | comp _ x hx _ _ => exact isNormalScheme_normalizedBlowup _ hx
+
+end IsNormalizedBlowupSequence
+
+end Sequence
 
 end Model
 

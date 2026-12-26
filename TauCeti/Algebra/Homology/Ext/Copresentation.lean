@@ -49,6 +49,7 @@ theorem ker_covariantHomBoundary :
 /-- When the middle term is injective, every extension class is the pullback along a map. -/
 theorem covariantHomBoundary_surjective [Injective S.X₂] :
     Function.Surjective (covariantHomBoundary R hS X) := fun e ↦ by
+  have := Ext.subsingleton_of_injective.{w} X S.X₂ 0
   simpa using hS.exists_mk₀_comp_extClass_eq e
 
 /-- The Hom cokernel of an injective copresentation computes `Ext¹`. -/
