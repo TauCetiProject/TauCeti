@@ -31,6 +31,8 @@ system works with probability `reliability W p`.
   set fails and the full set works.
 * `TauCeti.Reliability.reliability`: the reliability function
   `∑ s ∈ W, (∏ i ∈ s, p i) * ∏ i ∈ sᶜ, (1 - p i)`, for every `p : ι → ℝ`.
+* `TauCeti.Reliability.dual`: the dual system `{s | sᶜ ∉ W}`.
+* `TauCeti.Reliability.parallelSystem`: the parallel system `{s | s.Nonempty}`.
 
 ## Main statements
 
@@ -53,6 +55,17 @@ system works with probability `reliability W p`.
 * `TauCeti.Reliability.reliability_update_zero_lt_one`: for a coherent system and `p j ∈ (0, 1)`
   for every `j ≠ i`, the value with coordinate `i` set to `0` is strictly smaller than the value
   with coordinate `i` set to `1`.
+* `TauCeti.Reliability.dual_dual`, `TauCeti.Reliability.isUpperSet_dual`,
+  `TauCeti.Reliability.isMonotoneSystem_dual`, `TauCeti.Reliability.isCoherent_dual`,
+  `TauCeti.Reliability.reliability_dual`: duality is involutive, preserves closure upwards,
+  monotonicity and coherence, and satisfies
+  `reliability (dual W) p = 1 - reliability W fun i ↦ 1 - p i`.
+* `TauCeti.Reliability.isCoherent_parallelSystem`,
+  `TauCeti.Reliability.isCoherent_singleton_univ`,
+  `TauCeti.Reliability.reliability_singleton_univ`,
+  `TauCeti.Reliability.reliability_parallelSystem`,
+  `TauCeti.Reliability.reliability_filter_mem`: coherence and closed-form reliability formulas
+  for the series, parallel and dictatorship systems.
 
 ## References
 
@@ -339,5 +352,164 @@ theorem reliability_update_zero_lt_one {W : Finset (Finset ι)} (hW : IsCoherent
     reliability W (update p i 0) < reliability W (update p i 1) := by
   obtain ⟨u, -, huW, hiuW⟩ := hW.exists_notMem_insert_mem i
   exact reliability_update_zero_lt_one_of_isUpperSet hW.isUpperSet huW hiuW hp
+
+/-! ### Duality and standard systems -/
+
+/-- The dual system: `s` belongs to `dual W` when `sᶜ ∉ W`. -/
+def dual (W : Finset (Finset ι)) : Finset (Finset ι) :=
+  univ.filter fun s ↦ sᶜ ∉ W
+
+/-- A set belongs to `dual W` exactly when its complement fails in `W`. -/
+@[simp]
+theorem mem_dual {W : Finset (Finset ι)} {s : Finset ι} :
+    s ∈ dual W ↔ sᶜ ∉ W := by
+  simp [dual]
+
+/-- Duality is an involution on systems. -/
+@[simp]
+theorem dual_dual (W : Finset (Finset ι)) : dual (dual W) = W := by
+  ext s
+  simp
+
+/-- The dual of a system closed upwards is closed upwards. -/
+theorem isUpperSet_dual {W : Finset (Finset ι)}
+    (hW : IsUpperSet (W : Set (Finset ι))) : IsUpperSet (dual W : Set (Finset ι)) := by
+  intro s t hst hs
+  rw [mem_coe, mem_dual] at hs ⊢
+  intro ht
+  exact hs (mem_coe.mp (hW (Finset.compl_subset_compl.mpr hst) (mem_coe.mpr ht)))
+
+/-- The dual of a monotone system is a monotone system. -/
+theorem isMonotoneSystem_dual {W : Finset (Finset ι)} (hW : IsMonotoneSystem W) :
+    IsMonotoneSystem (dual W) := by
+  rw [isMonotoneSystem_iff]
+  exact ⟨isUpperSet_dual hW.isUpperSet, by simp [hW.univ_mem], by simp [hW.empty_notMem]⟩
+
+/-- The dual of a coherent system is coherent. -/
+theorem isCoherent_dual {W : Finset (Finset ι)} (hW : IsCoherent W) :
+    IsCoherent (dual W) := by
+  rw [isCoherent_iff]
+  refine ⟨isUpperSet_dual hW.isUpperSet, fun i ↦ ?_⟩
+  obtain ⟨s, his, hsW, hiuW⟩ := hW.exists_notMem_insert_mem i
+  refine ⟨(insert i s)ᶜ, by simp, by simp [hiuW], ?_⟩
+  rw [mem_dual]
+  have hcomp : (insert i (insert i s)ᶜ)ᶜ = s := by
+    ext j
+    by_cases hj : j = i
+    · subst hj
+      simp [his]
+    · simp [hj]
+  rwa [hcomp]
+
+/-- The reliabilities of a family `W` and its complement `Wᶜ` sum to `1`. -/
+theorem reliability_add_reliability_compl (W : Finset (Finset ι)) (p : ι → ℝ) :
+    reliability W p + reliability Wᶜ p = 1 := by
+  rw [reliability_def, reliability_def, Finset.sum_add_sum_compl, ← reliability_def,
+    reliability_univ]
+
+/-- Duality for the reliability function: `reliability (dual W) p = 1 - reliability W (1 - p)`,
+for every family `W` and every real vector `p`. -/
+theorem reliability_dual (W : Finset (Finset ι)) (p : ι → ℝ) :
+    reliability (dual W) p = 1 - reliability W fun i ↦ 1 - p i := by
+  have hsum : reliability (dual W) p = reliability Wᶜ fun i ↦ 1 - p i := by
+    rw [reliability_def, reliability_def]
+    refine Finset.sum_nbij' (fun s ↦ sᶜ) (fun s ↦ sᶜ) ?_ ?_ ?_ ?_ ?_
+    · intro s hs
+      simpa using hs
+    · intro s hs
+      simpa using hs
+    · intro s _
+      exact compl_compl s
+    · intro s _
+      exact compl_compl s
+    · intro s _
+      rw [compl_compl, mul_comm]
+      simp [sub_sub_cancel]
+  linarith [reliability_add_reliability_compl W (fun i ↦ 1 - p i)]
+
+/-- In a coherent system with at least two components, if `{i}` is a working set then so is its
+complement `{i}ᶜ`. -/
+theorem IsCoherent.compl_singleton_mem_of_singleton_mem {W : Finset (Finset ι)}
+    (hW : IsCoherent W) (hι : 2 ≤ Fintype.card ι) {i : ι} (hi : {i} ∈ W) :
+    ({i} : Finset ι)ᶜ ∈ W := by
+  obtain ⟨k, hki⟩ := Fintype.exists_ne_of_one_lt_card hι i
+  obtain ⟨u, _, huW, hkuW⟩ := hW.exists_notMem_insert_mem k
+  have hiu : i ∉ u := fun hmem ↦
+    huW (mem_coe.mp (hW.isUpperSet (Finset.singleton_subset_iff.mpr hmem) (mem_coe.mpr hi)))
+  have hsub : insert k u ⊆ ({i} : Finset ι)ᶜ := by
+    intro x hx
+    rcases Finset.mem_insert.mp hx with rfl | hxu
+    · simp [hki]
+    · simp [show x ≠ i from fun h ↦ hiu (h ▸ hxu)]
+  exact mem_coe.mp (hW.isUpperSet hsub (mem_coe.mpr hkuW))
+
+/-- The parallel system on `ι`: it works when at least one component works. -/
+def parallelSystem (ι : Type*) [Fintype ι] : Finset (Finset ι) :=
+  univ.filter Finset.Nonempty
+
+omit [DecidableEq ι] in
+/-- A set belongs to `parallelSystem ι` exactly when it is nonempty. -/
+@[simp]
+theorem mem_parallelSystem {s : Finset ι} : s ∈ parallelSystem ι ↔ s.Nonempty := by
+  simp [parallelSystem]
+
+omit [DecidableEq ι] in
+/-- The parallel system is closed upwards. -/
+theorem isUpperSet_parallelSystem : IsUpperSet (parallelSystem ι : Set (Finset ι)) := by
+  intro s t hst hs
+  exact mem_coe.mpr (mem_parallelSystem.mpr ((mem_parallelSystem.mp (mem_coe.mp hs)).mono hst))
+
+/-- The dual of the parallel system is the series system `{univ}`. -/
+theorem dual_parallelSystem : dual (parallelSystem ι) = {Finset.univ} := by
+  ext s
+  simp [← Finset.ne_empty_iff_nonempty, compl_eq_empty_iff]
+
+/-- The dual of the series system `{univ}` is the parallel system. -/
+theorem dual_singleton_univ : dual ({Finset.univ} : Finset (Finset ι)) = parallelSystem ι := by
+  rw [← dual_parallelSystem, dual_dual]
+
+/-- The parallel system is coherent. -/
+theorem isCoherent_parallelSystem : IsCoherent (parallelSystem ι) := by
+  rw [isCoherent_iff]
+  exact ⟨isUpperSet_parallelSystem, fun i ↦ ⟨∅, Finset.notMem_empty i, by simp, by simp⟩⟩
+
+/-- The series system `{univ}` is coherent. -/
+theorem isCoherent_singleton_univ : IsCoherent ({Finset.univ} : Finset (Finset ι)) :=
+  dual_parallelSystem (ι := ι) ▸ isCoherent_dual isCoherent_parallelSystem
+
+/-- The series system `{univ}` has reliability `∏ i, p i`. -/
+@[simp]
+theorem reliability_singleton_univ (p : ι → ℝ) :
+    reliability ({Finset.univ} : Finset (Finset ι)) p = ∏ i, p i := by
+  simp [reliability_def]
+
+/-- The parallel system has reliability `1 - ∏ i, (1 - p i)`. -/
+@[simp]
+theorem reliability_parallelSystem (p : ι → ℝ) :
+    reliability (parallelSystem ι) p = 1 - ∏ i, (1 - p i) := by
+  rw [← dual_singleton_univ, reliability_dual, reliability_singleton_univ]
+
+/-- The dictatorship system `{s | i ∈ s}` has reliability `p i`. -/
+@[simp]
+theorem reliability_filter_mem (i : ι) (p : ι → ℝ) :
+    reliability (Finset.univ.filter fun s : Finset ι ↦ i ∈ s) p = p i := by
+  let D : Finset (Finset ι) := Finset.univ.filter fun s : Finset ι ↦ i ∈ s
+  have h1 : reliability D (update p i 1) = 1 := by
+    have hcompl : reliability Dᶜ (update p i 1) = 0 := by
+      rw [reliability_def]
+      refine Finset.sum_eq_zero fun s hs ↦ ?_
+      have his : i ∉ s := by simpa [D] using hs
+      have hprod : (∏ j ∈ sᶜ, (1 - update p i 1 j)) = 0 :=
+        Finset.prod_eq_zero (Finset.mem_compl.mpr his) (by simp)
+      rw [hprod, mul_zero]
+    linarith [reliability_add_reliability_compl D (update p i 1)]
+  have h0 : reliability D (update p i 0) = 0 := by
+    rw [reliability_def]
+    refine Finset.sum_eq_zero fun s hs ↦ ?_
+    have hprod : (∏ j ∈ s, update p i 0 j) = 0 :=
+      Finset.prod_eq_zero (Finset.mem_filter.mp hs).right (by simp)
+    rw [hprod, zero_mul]
+  rw [reliability_eq_mul_update_one_add_mul_update_zero D p i, h1, h0]
+  ring
 
 end TauCeti.Reliability
