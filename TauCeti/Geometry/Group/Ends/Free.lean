@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Group.Ends.Basic
+import TauCeti.Combinatorics.SimpleGraph.Cayley.FreeGroup
 import TauCeti.GroupTheory.FreeGroup.Reduce
 
 /-!
@@ -33,21 +34,12 @@ namespace Group.Generators
 
 variable {G ι : Type*} [Group G] (P : Generators G ι)
 
-/-- Along an edge of the Cayley graph of a free basis, one reduced word is obtained from the other
-by appending a letter. -/
-private theorem exists_toWord_eq_append_or_eq_append_of_adj [DecidableEq ι] (e : FreeGroup ι ≃* G)
-    (he : ∀ i, e (FreeGroup.of i) = P.val i) {g h : G}
-    (hadj : (mulCayley (range P.val)).Adj g h) : ∃ s, (e.symm h).toWord = (e.symm g).toWord ++ [s] ∨
-      (e.symm g).toWord = (e.symm h).toWord ++ [s] := by
-  have key (g : G) (i : ι) : ∃ s, (e.symm (g * P.val i)).toWord = (e.symm g).toWord ++ [s] ∨
-      (e.symm g).toWord = (e.symm (g * P.val i)).toWord ++ [s] := by
-    rw [map_mul, ← he, e.symm_apply_apply, ← FreeGroup.mk_eq_of]
-    exact (FreeGroup.toWord_mul_mk_eq_append_or_eq_append i true (e.symm g)).elim
-      (fun h ↦ ⟨_, .inl h⟩) fun h ↦ ⟨_, .inr h⟩
-  rw [mulCayley_adj'] at hadj
-  obtain ⟨-, _, ⟨i, rfl⟩, rfl | rfl⟩ := hadj
-  · exact key g i
-  · exact (key h i).imp fun _ ↦ Or.symm
+/-- An isomorphism from the free group that sends the free generators to the family `P` preserves
+adjacency in the Cayley graphs. -/
+private theorem adj_symm_of_adj (e : FreeGroup ι ≃* G) (he : ∀ i, e (FreeGroup.of i) = P.val i)
+    {g h : G} (hadj : (mulCayley (range P.val)).Adj g h) :
+    (mulCayley (range FreeGroup.of)).Adj (e.symm g) (e.symm h) := by
+  simpa [mulCayley_adj', ← he, e.symm_apply_eq, e.eq_symm_apply] using hadj
 
 /-- Let `w` be the reduced word of `g₀` and `s` a letter. For a vertex of the Cayley graph of a free
 basis, beginning with `ws` depends only on the component of the vertex outside `g₀`. -/
@@ -63,7 +55,7 @@ private theorem append_prefix_toWord_iff_of_mem [DecidableEq ι] (e : FreeGroup 
             (e.symm g₀).toWord ++ [s] ≠ (e.symm g).toWord ++ [t] := fun ht ↦ by
           have := FreeGroup.toWord_injective (List.append_inj_left' ht rfl)
           exact hg (by simpa using (e.symm.injective this).symm)
-        obtain ⟨t, ht | ht⟩ := P.exists_toWord_eq_append_or_eq_append_of_adj e he hgh
+        obtain ⟨t, ht | ht⟩ := FreeGroup.mulCayley_range_of_adj_iff.1 (P.adj_symm_of_adj e he hgh)
         · rw [ht, List.prefix_concat_iff, or_iff_right (hword hg t)]
         · rw [ht, List.prefix_concat_iff, or_iff_right (hword hh t)]
   obtain ⟨hg, rfl⟩ := ComponentCompl.mem_supp_iff.1 hg

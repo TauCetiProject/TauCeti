@@ -26,6 +26,8 @@ The direction matters here. For `C • W = W'` the isogeny goes from `W` to `W'`
 Consequently an isomorphism of pointed Weierstrass curves is realised by an isogeny of degree one
 carrying one marked point to the other
 (`TauCeti.PointedWeierstrassCurve.exists_degree_eq_one_and_pointMap_eq_of_smul_eq`).
+Conversely, a single change of variables realizes a degree-one isogeny on all points
+(`TauCeti.PointedWeierstrassCurve.exists_smul_eq_of_degree_eq_one`).
 
 Since this isogeny has degree one, a change of variables preserves the Weil pairing
 (`WeierstrassCurve.VariableChange.weilPairing_eq_of_smul_eq`).
@@ -107,5 +109,20 @@ theorem exists_degree_eq_one_and_pointMap_eq_of_smul_eq {F : Type*} [Field F] [D
   rw [VariableChange.pointMap_ofIsogeny_variableChangeIsogeny, ← eq_of_heq h,
     AddEquiv.cast_apply, cast_eq]
   exact congrFun (Point.coe_addEquivVariableChange_symm V C) Q
+
+/-- An isogeny `V → W` of degree one is a change of variables that carries each point `Q` of `V`
+to its image. -/
+theorem exists_smul_eq_of_degree_eq_one {F : Type*} [Field F] [DecidableEq F]
+    {V W : WeierstrassCurve F} [V.IsElliptic] [W.IsElliptic]
+    {α : Isogeny V.toAffine W.toAffine} (hα : α.degree = 1) :
+    ∃ C : VariableChange F, ∀ Q : V.toAffine.Point,
+      C • (⟨V, Q⟩ : PointedWeierstrassCurve F) =
+        ⟨W, (Hom.ofIsogeny α).pointMap Q⟩ := by
+  obtain ⟨C, (h : C • V = W), rfl⟩ := exists_variableChangeIsogeny_eq_of_degree_eq_one α hα
+  clear hα
+  subst h
+  refine ⟨C, fun Q ↦ ?_⟩
+  rw [smul_mk, VariableChange.pointMap_ofIsogeny_variableChangeIsogeny, AddEquiv.cast_apply,
+    cast_eq, Point.coe_addEquivVariableChange_symm]
 
 end TauCeti.PointedWeierstrassCurve

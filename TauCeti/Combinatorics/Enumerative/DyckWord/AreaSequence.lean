@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.Composition
 public import Mathlib.Combinatorics.Enumerative.DyckWord
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.List.ChainOfFn
+import TauCeti.Combinatorics.Enumerative.Composition
 
 /-!
 # Area sequences of Dyck paths
@@ -43,6 +44,8 @@ words of semilength `n`, North steps being `U` and East steps `D`.
 * `TauCeti.DyckArea.coarea_ofDyckWord`: the coarea `j - a j` is the number of East steps before
   the `j`-th North step.
 * `TauCeti.DyckArea.card_eq_catalan`: there are `catalan n` area sequences of size `n`.
+* `TauCeti.DyckArea.touchComposition_eq_iff`: a composition is the touch composition exactly when
+  its boundaries other than `n` are the rows of area `0`.
 * `TauCeti.DyckArea.mem_touchComposition_boundaries_ofDyckWord`: the boundaries of the touch
   composition are exactly the diagonal points `(k, k)` visited by the path.
 * `TauCeti.DyckArea.touchComposition_eq_ones_iff` and
@@ -526,6 +529,15 @@ theorem touchComposition_boundaries (a : DyckArea n) :
 theorem castSucc_mem_touchComposition_boundaries (a : DyckArea n) (j : Fin n) :
     j.castSucc ∈ a.touchComposition.boundaries ↔ a j = 0 := by
   simp [touchComposition_boundaries, Fin.castSucc_ne_last]
+
+/-- An area sequence has touch composition `c` exactly when its rows of area `0` are the boundaries
+of `c` other than `n`. -/
+theorem touchComposition_eq_iff (a : DyckArea n) {c : Composition n} :
+    a.touchComposition = c ↔ ∀ j : Fin n, a j = 0 ↔ j.castSucc ∈ c.boundaries := by
+  refine ⟨?_, fun h => Composition.eq_of_forall_castSucc_mem_boundaries_iff fun _ k _ => ?_⟩
+  · rintro rfl j
+    exact (a.castSucc_mem_touchComposition_boundaries j).symm
+  · rw [castSucc_mem_touchComposition_boundaries, h]
 
 /-- The touch composition has one block for each row of area `0`. -/
 theorem length_touchComposition (a : DyckArea n) :

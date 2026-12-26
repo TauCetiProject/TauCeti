@@ -14,8 +14,9 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
 Let `X` be a pseudometric space with a measure `μ`. The **area functional** `A_α(F)` of aperture `α`
 of a function `F` on `X × ℝ` is the square root of the integral of `‖F p‖ₑ² / μ (B(p.1, α * p.2))`
 over the cone `Γ_α(x)` (`TauCeti.Carleson.coneAt`), with respect to `μ.upperHalfSpaceMeasure`, which
-is `dμ dt / t` on `X × (0, ∞)`. The tent space `T^p₂` consists of the functions `F` for which `A(F)`
-lies in `L^p`.
+is `dμ dt / t` on `X × (0, ∞)`. For `0 < p < ∞` the tent space `T^p₂` consists of the
+measurable functions `F` for which `A(F)` lies in `L^p`; the space `T^∞₂` is defined by a Carleson
+condition on `‖F ·‖ₑ²`.
 
 ## Main definition
 
@@ -28,15 +29,15 @@ lies in `L^p`.
 * `MeasureTheory.Measure.measurable_areaFunctional`: the area functional of every `F` is measurable,
   if `μ` is s-finite and the distance is measurable.
 * `MeasureTheory.Measure.lintegral_areaFunctional_sq`: the identity `T²₂ = L²(dμ dt / t)`,
-  `∫⁻ x, A_α(F) x ^ 2 ∂μ = ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure`, for `0 < α` and `μ` finite
-  on balls.
-* `MeasureTheory.Measure.setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: if every ball
-  `B(y, α * t)` with `(y, t) ∈ S` has measure at most `c` times that of its part in `T`, then the
-  integral of `‖F ·‖ₑ²` over `S` is at most `c` times the integral of `A_α(F)²` over `T`. For
-  `S = X × ℝ` and `T = X` this is one half of the identity `T²₂ = L²(dμ dt / t)`
-  (`lintegral_areaFunctional_sq`); the bound for
-  smaller sets is used to divide a function in a tent space into atoms, and in the duality of `T¹₂`
-  and `T^∞₂`.
+  `∫⁻ x, A_α(F) x ^ 2 ∂μ = ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure`, for `0 < α`, `μ` finite on
+  balls, and `X` second countable with measurable open sets.
+* `MeasureTheory.Measure.setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: under the
+  same conditions, if `S` is measurable and every ball `B(y, α * t)` with `(y, t) ∈ S` and `0 < t`
+  has measure at most `c` times that of its part in `T`, then the integral of `‖F ·‖ₑ²` over `S` is
+  at most `c` times the integral of `A_α(F)²` over `T`. For `S = X × ℝ` and `T = X` this is one half
+  of the identity `T²₂ = L²(dμ dt / t)` (`lintegral_areaFunctional_sq`); the bound for smaller sets
+  is used in the duality inequality for tent spaces,
+  `TauCeti.IsDoubling.lintegral_enorm_mul_enorm_le_carlesonNorm_rpow_mul_lintegral_areaFunctional`.
 
 ## References
 

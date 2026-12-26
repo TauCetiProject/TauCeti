@@ -56,6 +56,9 @@ no meaning (`Real.toNNReal` clips a negative power to `0`).
   `TauCeti.Probability.stableDensity_zero_right` and `TauCeti.Probability.stableDensity_zero_pos`:
   the value of `p_t(0)` and its positivity.
 * `TauCeti.Probability.continuous_stableDensity`: `p_t` is continuous.
+* `TauCeti.Probability.cgf_id_stableMeasure_one_skew` and
+  `TauCeti.Probability.stablePDFReal_one_skew`: the Laplace exponent and the density of
+  `S₀(α, 1, s, m)`, for every scale `s` and location `m`.
 
 ## References
 
@@ -155,16 +158,23 @@ theorem stableS1Location_stableScale_stableLocation (α : ℝ) :
     rw [h0, stableS1Location_zero_scale, stableLocation_def, h0, NNReal.coe_zero, zero_mul]
   · rw [stableS1Location_of_ne_one hα, stableLocation_def, one_mul, sub_self]
 
+/-- **The Laplace exponent of a spectrally positive stable law.** For `1 < α ≤ 2` and `l ≥ 0`, the
+law `S₀(α, 1, s, m)` has `log E e^{-l X} = (s / s_α) ^ α l ^ α - l m₁`, where the `S₁` location `m₁`
+is its mean. -/
+theorem cgf_id_stableMeasure_one_skew (hα : α ∈ Ioc 1 2) (s : ℝ≥0) (m : ℝ) {l : ℝ} (hl : 0 ≤ l) :
+    cgf id (stableMeasure α 1 s m) (-l) =
+      (s / stableScale α : ℝ) ^ α * l ^ α - l * stableS1Location α 1 s m := by
+  rw [cgf_id_stableMeasure_of_ne_one ⟨by linarith [hα.1], hα.2⟩ hα.1.ne' abs_one _ _ (by linarith),
+    abs_neg, abs_of_nonneg hl, Real.mul_rpow s.coe_nonneg hl,
+    Real.div_rpow s.coe_nonneg (stableScale α).coe_nonneg, stableScale_rpow hα, div_neg]
+  ring
+
 /-- **The Laplace exponent.** For `1 < α ≤ 2` and `λ ≥ 0`, the law `S₀(α, 1, s_α, m_α)` has
 `log E e^{-λ X} = λ ^ α`. -/
 theorem cgf_id_stableMeasure_stableScale (hα : α ∈ Ioc 1 2) {l : ℝ} (hl : 0 ≤ l) :
     cgf id (stableMeasure α 1 (stableScale α) (stableLocation α)) (-l) = l ^ α := by
-  have hcos : Real.cos (π * α / 2) ≠ 0 := by linarith [neg_cos_pos hα]
-  rw [cgf_id_stableMeasure_of_ne_one ⟨by linarith [hα.1], hα.2⟩ (by linarith [hα.1]) abs_one _ _
-    (by linarith), stableS1Location_stableScale_stableLocation, abs_neg, abs_of_nonneg hl,
-    Real.mul_rpow (stableScale α).coe_nonneg hl, stableScale_rpow hα]
-  field_simp
-  ring
+  simpa [div_self (coe_stableScale_pos hα).ne'] using
+    cgf_id_stableMeasure_one_skew hα (stableScale α) (stableLocation α) hl
 
 /-- **The characteristic function.** For `1 < α ≤ 2` and `t ≥ 0`, the law `S₀(α, 1, s_α, m_α)`
 has `E e^{itX} = exp (t ^ α e^{-iπα/2}) = exp ((-it) ^ α)`. -/
@@ -338,5 +348,22 @@ theorem stableDensity_zero_pos (hα : α ∈ Ioc 1 2) {t : ℝ} (ht : 0 < t) :
     Real.Gamma_pos_of_pos (sub_pos.2 ((div_lt_one hα0).2 hα.1))
   rw [stableDensity_zero_right hα]
   positivity
+
+/-! ### The density of a spectrally positive law of any scale and location -/
+
+/-- **The density of a spectrally positive stable law.** For `1 < α ≤ 2`, the density of
+`S₀(α, 1, s, m)` is `y ↦ p_t(y - m₁)` with `t = (s / s_α) ^ α`, where the `S₁` location `m₁` is its
+mean. For `s = 0`, and for the invalid shapes `α > 2`, both sides are `0` by convention. -/
+theorem stablePDFReal_one_skew (hα : 1 < α) (s : ℝ≥0) (m y : ℝ) :
+    stablePDFReal α 1 s m y =
+      stableDensity α ((s / stableScale α : ℝ) ^ α) (y - stableS1Location α 1 s m) := by
+  rcases lt_or_ge 2 α with hα2 | hα2
+  · simp [stableDensity_def, stablePDFReal_of_invalid (.inr (.inl hα2))]
+  have hσ := (stableScale_pos ⟨hα, hα2⟩).ne'
+  have hr : (0 : ℝ) ≤ s / stableScale α := by positivity
+  rw [← stablePDFReal_rpow_inv_mul_stableScale (Real.rpow_nonneg hr α),
+    Real.rpow_rpow_inv hr (by linarith), ← NNReal.coe_div, Real.toNNReal_coe,
+    div_mul_cancel₀ _ hσ, stableS1Location_of_ne_one hα.ne', stableLocation_def, one_mul,
+    ← mul_assoc, ← NNReal.coe_mul, div_mul_cancel₀ _ hσ, sub_add_cancel]
 
 end TauCeti.Probability

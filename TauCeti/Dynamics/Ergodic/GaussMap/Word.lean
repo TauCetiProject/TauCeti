@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.Data.Nat.Fib.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -46,8 +47,12 @@ are the bounds behind the cylinder geometry in the metric theory of continued fr
 * `TauCeti.one_le_gaussWordMatrix_one_zero`, `TauCeti.gaussWordMatrix_one_zero_le_one_one`: for
   a word of positive letters, the bottom row `(r, q)` satisfies `r ≤ q`, and `1 ≤ r` when the
   word is nonempty.
+* `TauCeti.fib_length_add_one_le_gaussWordMatrix_one_one`: for a word of positive letters of
+  length `n`, the continuant `q` is at least the Fibonacci number `fib (n + 1)`.
 * `TauCeti.gaussInverseWord_eq_div`: for a word of positive letters and `0 ≤ y`, the inverse word
   is the fractional linear map `y ↦ (W₀₀ y + W₀₁) / (W₁₀ y + W₁₁)` of its word matrix `W`.
+* `TauCeti.gaussInverseWord_sub`: for a word of positive letters of length `n` and `x, y ≥ 0`,
+  the exact difference `v_w x - v_w y = (-1) ^ n (x - y) / ((r x + q) (r y + q))`.
 
 ## References
 
@@ -247,6 +252,26 @@ theorem one_le_gaussWordMatrix_one_one {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) 
   · simp
   · exact (one_le_gaussWordMatrix_one_zero hw hne).trans (gaussWordMatrix_one_zero_le_one_one hw)
 
+/-- The two entries of the right column of the word matrix of a word of positive letters of
+length `n` are at least `fib n` and `fib (n + 1)`. -/
+private theorem fib_le_gaussWordMatrix_right {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
+    (Nat.fib w.length : ℝ) ≤ gaussWordMatrix w 0 1 ∧
+      (Nat.fib (w.length + 1) : ℝ) ≤ gaussWordMatrix w 1 1 := by
+  induction w with
+  | nil => simp
+  | cons a w ih =>
+    have ha : 1 ≤ (a : ℝ) := Nat.one_le_cast.2 (hw a List.mem_cons_self)
+    obtain ⟨h₀, h₁⟩ := ih fun b hb => hw b (List.mem_cons_of_mem a hb)
+    rw [gaussWordMatrix_cons_apply_zero_one, gaussWordMatrix_cons_apply_one_one, List.length_cons,
+      Nat.fib_add_two, Nat.cast_add]
+    exact ⟨h₁, by nlinarith [gaussWordMatrix_nonneg w 1 1]⟩
+
+/-- **Fibonacci lower bound for continuants.** For a word of positive letters of length `n`, the
+bottom-right entry `q` of the word matrix is at least `fib (n + 1)`. -/
+theorem fib_length_add_one_le_gaussWordMatrix_one_one {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
+    (Nat.fib (w.length + 1) : ℝ) ≤ gaussWordMatrix w 1 1 :=
+  (fib_le_gaussWordMatrix_right hw).2
+
 /-- For a word of positive letters and `0 ≤ y`, the denominator `r y + q` of the bottom row of
 the word matrix is positive. -/
 theorem gaussWordMatrix_one_zero_mul_add_one_one_pos {w : List ℕ} (hw : ∀ a ∈ w, 0 < a)
@@ -271,6 +296,23 @@ theorem gaussInverseWord_eq_div {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {y : �
       gaussInverseWord_cons, ih hw', add_div' _ _ _ hd.ne', inv_div]
     congr 1
     ring
+
+/-- **Difference of an inverse word.** For a word of positive letters and `x, y ≥ 0`,
+`v_w x - v_w y = (-1) ^ n (x - y) / ((r x + q) (r y + q))`, where `n = w.length` and `(r, q)` is
+the bottom row of the word matrix. -/
+theorem gaussInverseWord_sub {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {x y : ℝ} (hx : 0 ≤ x)
+    (hy : 0 ≤ y) :
+    gaussInverseWord w x - gaussInverseWord w y =
+      (-1) ^ w.length * (x - y) / ((gaussWordMatrix w 1 0 * x + gaussWordMatrix w 1 1) *
+        (gaussWordMatrix w 1 0 * y + gaussWordMatrix w 1 1)) := by
+  have hdet : gaussWordMatrix w 0 0 * gaussWordMatrix w 1 1 -
+      gaussWordMatrix w 0 1 * gaussWordMatrix w 1 0 = (-1) ^ w.length := by
+    rw [← Matrix.det_fin_two, det_gaussWordMatrix]
+  rw [gaussInverseWord_eq_div hw hx, gaussInverseWord_eq_div hw hy,
+    div_sub_div _ _ (gaussWordMatrix_one_zero_mul_add_one_one_pos hw hx).ne'
+      (gaussWordMatrix_one_zero_mul_add_one_one_pos hw hy).ne', ← hdet]
+  congr 1
+  ring
 
 /-! ### Examples -/
 

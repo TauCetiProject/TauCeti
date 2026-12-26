@@ -266,15 +266,15 @@ theorem apply_eq_integral_polarDensity (hT : HasLocallyFiniteMass T) (φ : 𝓓(
     T φ = ∫ x, polarDensity T x (φ x) ∂massMeasure T :=
   (polarDensity_spec hT).2 φ
 
-/-- The polar density of a functional of locally finite mass has dual norm one at `‖T‖`-almost
-every point. -/
-theorem ae_norm_polarDensity_eq_one (hT : HasLocallyFiniteMass T) :
-    ∀ᵐ x ∂massMeasure T, ‖polarDensity T x‖ = 1 :=
-  (polarDensity_spec hT).1
+/-- The polar density has dual norm one at `‖T‖`-almost every point. Without locally finite mass,
+`‖T‖` is the zero measure. -/
+theorem ae_norm_polarDensity_eq_one : ∀ᵐ x ∂massMeasure T, ‖polarDensity T x‖ = 1 := by
+  by_cases hT : HasLocallyFiniteMass T
+  · exact (polarDensity_spec hT).1
+  · simp [massMeasure_of_not_hasLocallyFiniteMass hT]
 
-/-- The polar density of a functional of locally finite mass is locally integrable with respect
-to its mass measure. -/
-theorem locallyIntegrable_polarDensity (hT : HasLocallyFiniteMass T) :
+/-- The polar density is locally integrable with respect to the mass measure. -/
+theorem locallyIntegrable_polarDensity :
     LocallyIntegrable (polarDensity T) (massMeasure T) := by
   by_cases hE : FiniteDimensional ℝ E
   swap
@@ -283,21 +283,23 @@ theorem locallyIntegrable_polarDensity (hT : HasLocallyFiniteMass T) :
   have := Ω.isOpen.locallyCompactSpace
   exact locallyIntegrable_iff.2 fun K hK => Measure.integrableOn_of_bounded hK.measure_lt_top.ne
     measurable_polarDensity.aestronglyMeasurable (M := 1)
-    (ae_restrict_of_ae ((ae_norm_polarDensity_eq_one hT).mono fun x hx => hx.le))
+    (ae_restrict_of_ae (ae_norm_polarDensity_eq_one.mono fun x hx => hx.le))
 
 /-- The pairing `x ↦ τ(x) (φ x)` of a test with the polar density is integrable with respect to
-the mass measure, for a functional of locally finite mass. -/
-theorem integrable_polarDensity_apply (hT : HasLocallyFiniteMass T) (φ : 𝓓(Ω, F)) :
+the mass measure. -/
+theorem integrable_polarDensity_apply (φ : 𝓓(Ω, F)) :
     Integrable (fun x : Ω => polarDensity T x (φ x)) (massMeasure T) :=
-  φ.integrable_bilin_subtype (ContinuousLinearMap.apply ℝ ℝ) (locallyIntegrable_polarDensity hT)
+  φ.integrable_bilin_subtype (ContinuousLinearMap.apply ℝ ℝ) locallyIntegrable_polarDensity
 
 /-- **Uniqueness of the polar density.** A locally integrable field `τ : Ω → StrongDual ℝ F` with
 `T φ = ∫ τ(x) (φ x) d‖T‖` for every test `φ` agrees with the polar density of `T` at `‖T‖`-almost
 every point. -/
-theorem ae_eq_polarDensity (hT : HasLocallyFiniteMass T) {τ : Ω → StrongDual ℝ F}
-    (hτ : LocallyIntegrable τ (massMeasure T))
+theorem ae_eq_polarDensity {τ : Ω → StrongDual ℝ F} (hτ : LocallyIntegrable τ (massMeasure T))
     (h : ∀ φ : 𝓓(Ω, F), T φ = ∫ x, τ x (φ x) ∂massMeasure T) :
     τ =ᵐ[massMeasure T] polarDensity T := by
+  by_cases hT : HasLocallyFiniteMass T
+  swap
+  · simp [massMeasure_of_not_hasLocallyFiniteMass hT, Filter.EventuallyEq]
   by_cases hE : FiniteDimensional ℝ E
   swap
   · rw [massMeasure_eq_zero_of_not_finiteDimensional hE, ae_zero]
@@ -306,10 +308,10 @@ theorem ae_eq_polarDensity (hT : HasLocallyFiniteMass T) {τ : Ω → StrongDual
   have hint (φ : 𝓓(Ω, F)) : Integrable (fun x : Ω => τ x (φ x)) (massMeasure T) :=
     φ.integrable_bilin_subtype (ContinuousLinearMap.apply ℝ ℝ) hτ
   have h0 := TauCeti.ae_enorm_le_of_forall_enorm_integral_apply_le (k := 0)
-    (hτ.sub (locallyIntegrable_polarDensity hT)) measurable_const (by simp)
+    (hτ.sub locallyIntegrable_polarDensity) measurable_const (by simp)
     fun U _ φ _ _ => by
       simp only [Pi.sub_apply, sub_apply]
-      rw [integral_sub (hint φ) (integrable_polarDensity_apply hT φ), ← h,
+      rw [integral_sub (hint φ) (integrable_polarDensity_apply φ), ← h,
         ← apply_eq_integral_polarDensity hT]
       simp
   filter_upwards [h0] with x hx
@@ -394,7 +396,7 @@ theorem massMeasure_eq_of_apply_eq_integral (hτm : AEStronglyMeasurable τ μ)
   have hτ1 : ∀ᵐ x ∂μ, ‖τ x‖ ≤ 1 := hτ.mono fun _ hx => hx.le
   have hT := hasLocallyFiniteMass_of_apply_eq_integral hτ1 h
   refine eq_of_le_of_integral_apply_eq hτm hτ measurable_polarDensity
-    (ae_norm_polarDensity_eq_one hT) (massMeasure_le_of_enorm_apply_le μ fun φ => ?_)
+    ae_norm_polarDensity_eq_one (massMeasure_le_of_enorm_apply_le μ fun φ => ?_)
     fun φ => by rw [← h, ← apply_eq_integral_polarDensity hT]
   rw [h φ]
   exact TauCeti.enorm_integral_apply_le_lintegral_enorm hτ1 fun x : Ω => φ x
@@ -410,8 +412,7 @@ theorem ae_eq_polarDensity_of_apply_eq_integral (hτm : AEStronglyMeasurable τ 
   have hτ1 : ∀ᵐ x ∂μ, ‖τ x‖ ≤ 1 := hτ.mono fun _ hx => hx.le
   have hμ := massMeasure_eq_of_apply_eq_integral hτm hτ h
   rw [← hμ] at hτm hτ1 h ⊢
-  exact ae_eq_polarDensity (hasLocallyFiniteMass_of_apply_eq_integral hτ1 h)
-    ((memLp_top_of_bound hτm 1 hτ1).locallyIntegrable le_top) h
+  exact ae_eq_polarDensity ((memLp_top_of_bound hτm 1 hτ1).locallyIntegrable le_top) h
 
 end Uniqueness
 

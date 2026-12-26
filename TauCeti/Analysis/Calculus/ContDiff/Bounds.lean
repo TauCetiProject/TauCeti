@@ -73,8 +73,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   `ℝ^ι` whose derivative has compact support has bounded squared gradient.
 * `ContDiffAt.exists_ball_bound_iteratedFDeriv`: on some ball around a point where a map is
   `C^n`, its derivatives of order at most `n` are bounded by one constant.
-* `ContDiffAt.exists_closedBall_differentiableAt_lipschitz_fderiv`: on some closed ball around a
-  point where a map is `C²`, it is differentiable with Lipschitz derivative.
+* `ContDiffAt.exists_lipschitzOnWith_fderiv`: near a point where a map is `C²`, it is `C¹` and has
+  Lipschitz derivative.
 * `ContDiffOn.exists_norm_iteratedFDerivWithin_clm_apply_comp_le`: the linear bound on the
   derivatives of `z ↦ L z (φ (τ z))`.
 * `ContDiffOn.tendstoUniformlyOn_iteratedFDerivWithin_clm_apply_comp`: its consequence for uniform
@@ -116,6 +116,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   `‖v‖`.
 * `ContDiff.norm_iteratedFDeriv_comp_const_smul_le`: rescaling the variable by `c` with
   `1 ≤ ‖c‖` multiplies uniform derivative bounds of order at most `N` by at most `‖c‖ ^ N`.
+* `ContDiff.norm_iteratedFDeriv_comp_const_smul_sub_comp_const_smul_le`: if `‖D^k f‖ ≤ M`, then
+  the `k`-th derivative of `f (a ·) - f (b ·)` is at most `(‖a‖ ^ k + ‖b‖ ^ k) M`.
 * `ContinuousLinearMap.isBigO_iteratedFDeriv_of_bilinear`: along any filter, if the derivatives of
   order at most `n` of `f` and `g` are `O(ρ₁)` and `O(ρ₂)`, then the order-`n` derivative of
   `y ↦ B (f y) (g y)` is `O(ρ₁ ρ₂)`.
@@ -359,19 +361,15 @@ theorem ContDiffAt.exists_ball_bound_iteratedFDeriv {f : E → F} {x : E} {n : �
   exact (hr y hy i hi').le.trans (Finset.single_le_sum
     (f := fun i ↦ ‖iteratedFDeriv 𝕜 i f x‖ + 1) (fun _ _ ↦ by positivity) hi')
 
-/-- On some closed ball around a point `x` at which `f` is `C²`, the map `f` is differentiable
-and its derivative is Lipschitz. -/
-theorem ContDiffAt.exists_closedBall_differentiableAt_lipschitz_fderiv {𝕂 : Type*} [RCLike 𝕂]
-    {E' F' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕂 E'] [NormedAddCommGroup F']
-    [NormedSpace 𝕂 F'] {f : E' → F'} {x : E'} (hf : ContDiffAt 𝕂 2 f x) :
-    ∃ r > 0, ∃ K : NNReal, (∀ y ∈ Metric.closedBall x r, DifferentiableAt 𝕂 f y) ∧
-      ∀ y ∈ Metric.closedBall x r, ∀ z ∈ Metric.closedBall x r,
-        ‖fderiv 𝕂 f y - fderiv 𝕂 f z‖ ≤ K * ‖y - z‖ := by
-  obtain ⟨K, t₀, ht₀, hK⟩ := (hf.fderiv_right (m := 1) (by norm_num)).exists_lipschitzOnWith
-  obtain ⟨r, hr, hrf⟩ := Metric.nhds_basis_closedBall.eventually_iff.mp
-    ((hf.eventually (by simp)).and ht₀)
-  exact ⟨r, hr, K, fun y hy ↦ (hrf hy).1.differentiableAt (by norm_num), fun y hy z hz ↦ by
-    simpa [dist_eq_norm] using hK.dist_le_mul y (hrf hy).2 z (hrf hz).2⟩
+/-- Near a point at which a map is `C²`, it is `C¹` and its derivative is Lipschitz. -/
+theorem ContDiffAt.exists_lipschitzOnWith_fderiv {𝕂 : Type*} [RCLike 𝕂] {E' F' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace 𝕂 E'] [NormedAddCommGroup F'] [NormedSpace 𝕂 F']
+    {f : E' → F'} {x : E'} (hf : ContDiffAt 𝕂 2 f x) :
+    ∃ L : NNReal, ∃ t ∈ nhds x, LipschitzOnWith L (fderiv 𝕂 f) t ∧ ∀ z ∈ t, ContDiffAt 𝕂 1 f z := by
+  obtain ⟨L, t, ht, hL⟩ := (hf.fderiv_right (m := 1) (by norm_num)).exists_lipschitzOnWith
+  have h1 := (hf.of_le (show (1 : WithTop ℕ∞) ≤ 2 by norm_num)).eventually (by simp)
+  exact ⟨L, t ∩ {z | ContDiffAt 𝕂 1 f z}, Filter.inter_mem ht h1, hL.mono inter_subset_left,
+    fun z hz ↦ hz.2⟩
 
 /-- On a compact set `K`, the order-`n` derivative of `z ↦ L z (φ (τ z))` is bounded by a constant
 multiple of any common bound `δ` for the derivatives of `φ` of order at most `n` along `τ '' K`.
@@ -683,6 +681,19 @@ theorem ContDiff.norm_iteratedFDeriv_comp_const_smul_le {N : ℕ} {f : E → F}
     ‖iteratedFDeriv 𝕜 p (fun y ↦ f (c • y)) x‖ ≤ ‖c‖ ^ N * C := by
   rw [iteratedFDeriv_comp_const_smul c (hf.of_le (by exact_mod_cast hp)), norm_smul, norm_pow]
   exact mul_le_mul (pow_le_pow_right₀ hc hp) (hC p hp _) (norm_nonneg _) (by positivity)
+
+/-- **Derivatives of a difference of rescalings.** If the `k`-th derivative of a `C^k` map `f` is
+bounded by `M`, then that of `y ↦ f (a • y) - f (b • y)` is bounded by
+`(‖a‖ ^ k + ‖b‖ ^ k) * M`. -/
+theorem ContDiff.norm_iteratedFDeriv_comp_const_smul_sub_comp_const_smul_le {f : E → F} {k : ℕ}
+    {M : ℝ} (hf : ContDiff 𝕜 k f) (hM : ∀ x, ‖iteratedFDeriv 𝕜 k f x‖ ≤ M) (a b : 𝕜) (x : E) :
+    ‖iteratedFDeriv 𝕜 k (fun y ↦ f (a • y) - f (b • y)) x‖ ≤ (‖a‖ ^ k + ‖b‖ ^ k) * M := by
+  have hsmooth (c : 𝕜) : ContDiff 𝕜 k fun y ↦ f (c • y) := hf.comp (contDiff_const_smul c)
+  have hterm (c : 𝕜) : ‖iteratedFDeriv 𝕜 k (fun y ↦ f (c • y)) x‖ ≤ ‖c‖ ^ k * M := by
+    rw [iteratedFDeriv_comp_const_smul c hf, norm_smul, norm_pow]
+    exact mul_le_mul_of_nonneg_left (hM _) (by positivity)
+  rw [fun_iteratedFDeriv_sub_apply (hsmooth a).contDiffAt (hsmooth b).contDiffAt, add_mul]
+  exact (norm_sub_le _ _).trans (add_le_add (hterm a) (hterm b))
 
 /-- The order-`k` derivative of `y ↦ f y • v` at `x`, for a scalar-valued `f` that is `C^k` at `x`
 and a fixed vector `v`, is at most that of `f` times `‖v‖`. -/

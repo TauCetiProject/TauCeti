@@ -131,7 +131,7 @@ theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V)
       (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) Hv v).ker := by
   simpa only [endRotation_def] using
-    ker_jetOperator_rotation_comp_floerJetCoeff ω hHv hJe hv
+    ker_jetOperator_rotation_comp_floerJetCoeff ω 2 hHv hJe hv
       (e := fun ζ ↦ (cos (2 * π * ζ.2), sin (2 * π * ζ.2))) (by fun_prop)
       (fun _ ↦ cos_sq_add_sin_sq _) hvB
 

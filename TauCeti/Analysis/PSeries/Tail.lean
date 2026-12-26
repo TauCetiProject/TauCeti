@@ -28,6 +28,8 @@ For `p = 2`, telescoping gives the sharper `∑_{n > T} 1 / n² ≤ 1 / (T + 1/2
   `p`-series is at most `p / (p - 1)`, the first term plus the bound on the tail beyond it.
 * `TauCeti.tsum_one_div_natCast_add_sq_le`: `∑_{n > T} 1 / n² ≤ 1 / (T + 1/2)` for every `T ≥ 0`, by
   telescoping rather than by the integral.
+* `TauCeti.abs_tsum_nat_add_le_of_abs_le_one_div_sq`: the same bound for the tail beyond `T`
+  of any real series whose terms satisfy `|f n| ≤ 1 / n²` for `n > T`.
 
 The two integral-comparison bounds, `tsum_natCast_add_rpow_neg_le` and
 `tsum_compl_Icc_abs_int_rpow_neg_le`, are stated for `1 ≤ p`; at `p = 1` the series diverges and
@@ -151,5 +153,16 @@ theorem tsum_one_div_natCast_add_sq_le (T : ℕ) :
         have : 0 ≤ a K := by positivity
         simp only [ha, Nat.cast_zero, zero_add] at this ⊢
         linarith
+
+/-- **The tail of a series dominated by `1 / n²`.** If `|f n| ≤ 1 / n²` for every `n > T`, then
+`|∑_{n > T} f n| ≤ 1 / (T + 1/2)`, by comparison with `tsum_one_div_natCast_add_sq_le`. -/
+theorem abs_tsum_nat_add_le_of_abs_le_one_div_sq {f : ℕ → ℝ} {T : ℕ}
+    (hf : ∀ n, T < n → |f n| ≤ 1 / (n : ℝ) ^ 2) :
+    |∑' k : ℕ, f (k + (T + 1))| ≤ 1 / ((T : ℝ) + 1 / 2) := by
+  have hs : Summable fun k : ℕ ↦ 1 / ((k + (T + 1) : ℕ) : ℝ) ^ 2 :=
+    (summable_nat_add_iff (T + 1)).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
+  rw [← Real.norm_eq_abs]
+  exact (tsum_of_norm_bounded hs.hasSum fun k ↦ hf _ (by omega)).trans
+    (tsum_one_div_natCast_add_sq_le T)
 
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import TauCeti.Algebra.Polynomial.Decomposition
+import TauCeti.Algebra.Polynomial.Decomposition.Basic
 import TauCeti.Algebra.Polynomial.Degree.Comp
 
 /-!

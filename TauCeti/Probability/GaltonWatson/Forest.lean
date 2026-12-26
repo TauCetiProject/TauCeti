@@ -11,6 +11,7 @@ public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.Combinatorics.Tree.Plane.CycleLemma
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.ProductMeasure
 
@@ -53,6 +54,8 @@ A function `G` of the word of a forest is integrated in the form
 * `MeasureTheory.Measure.bgwForestLaw_exists_not_isFinite` and
   `MeasureTheory.Measure.bgwLaw_not_isFinite`: the probability of an infinite tree is that of a
   walk without first passage.
+* `MeasureTheory.Measure.ae_exists_forestWalk_eq_neg`: for an offspring law of mean at most `1`,
+  other than the point mass at `1`, the walk almost surely reaches every level `-r`.
 * `MeasureTheory.Measure.bgwForestLaw_exists_generationSize_ne_zero_eq_hittingAfter_forestHeight`
   and `MeasureTheory.Measure.bgwLaw_generationSize_ne_zero_eq_hittingAfter_forestHeight`: one of
   the trees, or the tree, reaches generation `h` with the probability that the height process
@@ -224,6 +227,23 @@ theorem bgwForestLaw_exists_not_isFinite (r : ℕ) :
 theorem bgwLaw_not_isFinite :
     bgwLaw ν {T | ¬T.IsFinite} = infinitePi (fun _ : ℕ ↦ ν) {x | ∀ n, forestWalk x n ≠ -1} := by
   simpa [toPlaneTree?_eq_none_iff] using bgwLaw_degrees_mem ν {none}
+
+/-- If the offspring mean is at most `1` and the offspring law is not the point mass at `1`, the
+walk with steps `x i - 1` almost surely reaches every level `-r`. -/
+theorem ae_exists_forestWalk_eq_neg {ν : Measure ℕ} (hmean : ν.offspringMean ≤ 1)
+    (hν : ν {1} ≠ 1) (r : ℕ) : ∀ᵐ x ∂infinitePi (fun _ : ℕ ↦ ν), ∃ n, forestWalk x n = -r := by
+  by_cases hP : IsProbabilityMeasure ν
+  swap
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hP (h 0)]
+  have hF : ∀ᵐ F ∂bgwForestLaw ν r, ∀ i, (F i).IsFinite := by
+    rw [bgwForestLaw_def]
+    exact ae_all_iff.2 fun i ↦ (measurePreserving_eval _ i).quasiMeasurePreserving.ae
+      ((ae_isFinite_bgwLaw_iff ν).2 ⟨hmean, hν⟩)
+  have h0 : bgwForestLaw ν r {F | ∃ i, ¬(F i).IsFinite} = 0 := by
+    simpa only [ae_iff, not_forall] using hF
+  rw [bgwForestLaw_exists_not_isFinite] at h0
+  simpa only [ae_iff, not_exists] using h0
 
 /-! ### The height -/
 
