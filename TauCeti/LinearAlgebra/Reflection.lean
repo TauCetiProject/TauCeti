@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+public import TauCeti.QuantumGroups.QuantumInteger.TwoColored
 public import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
@@ -19,6 +22,11 @@ import TauCeti.LinearAlgebra.Dual.Basis
 This file computes the determinant of Mathlib's `Module.reflection` on a finite free module, and
 records that a reflection negates the linear form defining it. Consequently a free module of
 positive `Module.finrank` has a linear automorphism of determinant `-1`.
+
+Pre-reflections are compatible with duality and with extension of scalars: the transpose of
+`y ↦ y - f y • x` is the pre-reflection of the dual module in `f` and evaluation at `x`
+(`Module.transpose_preReflection`), and its base change is the pre-reflection in `1 ⊗ x` and the
+base change of `f` (`Module.baseChange_preReflection`).
 
 The pre-reflection of an integral character along evaluation at a chosen point can be written
 using natural scalar multiples, as in `AddMonoidHom.preReflection_eval_of_nonneg` and
@@ -38,6 +46,11 @@ needed), read off the `f`-coordinate of `(r₁ r₂)ⁿ x`, which avoids the val
 zero, an integral Cartan product `c ≥ 4` gives infinite order for linearly independent `x` and `y`.
 This is the rank-two computation behind the Weyl group of a Kac–Moody realization, where the
 simple roots need not belong to any finite root system.
+
+The same iterates of `r₁ r₂` on `x` and `y` have as coefficients the two-colored quantum numbers
+`TauCeti.twoColoredQInt` at the two values `f(y)` and `g(x)`
+(`Module.preReflection_mul_preReflection_pow_apply_self` and
+`Module.preReflection_mul_preReflection_pow_succ_apply_right`).
 
 Two reflections in the same vector, `y ↦ y - f y • x` and `y ↦ y - g y • x`, have as product the
 shear `y ↦ y + (g y - f y) • x`. Over a ring without additive torsion it has finite order only if
@@ -93,6 +106,21 @@ theorem apply_preReflection_of_eq_one (h : f x = 1) (y : M) :
 /-- A pre-reflection fixes vectors in the kernel of its defining linear form. -/
 theorem preReflection_apply_of_eq_zero {y : M} (h : f y = 0) : preReflection x f y = y := by
   rw [preReflection_apply, h, zero_smul, sub_zero]
+
+/-- The transpose of the pre-reflection `y ↦ y - f y • x` is the pre-reflection of the dual module
+in the form `f` and evaluation at `x`. -/
+theorem transpose_preReflection (x : M) (f : Dual R M) :
+    Dual.transpose (R := R) (preReflection x f) = preReflection f (Dual.eval R M x) := by
+  ext g y
+  simp [Dual.transpose_apply, preReflection_apply, mul_comm]
+
+open TensorProduct in
+/-- The base change of the pre-reflection `y ↦ y - f y • x` is the pre-reflection in `1 ⊗ x` and
+the base change of `f`. -/
+theorem baseChange_preReflection (A : Type*) [CommRing A] [Algebra R A] (x : M) (f : Dual R M) :
+    (preReflection x f).baseChange A = preReflection (1 ⊗ₜ[R] x) (f.baseChange A) := by
+  ext y
+  simp [preReflection_apply, tmul_sub, smul_tmul']
 
 section IntegralCharacters
 
@@ -213,9 +241,61 @@ end ListProd
 
 section Pair
 
-open Polynomial.Chebyshev
+open Polynomial.Chebyshev TauCeti
 
 variable {x y : M} {f g : Dual R M} (hf : f x = 2) (hg : g y = 2)
+
+include hf in
+/-- The pre-reflection in `x` on a combination of `x` and `y`. -/
+private theorem preReflection_smul_sub_smul (a b : R) :
+    preReflection x f (a • x - b • y) = (f y * b - a) • x - b • y := by
+  rw [preReflection_apply, map_sub, map_smul, map_smul, hf, smul_eq_mul, smul_eq_mul]
+  module
+
+include hg in
+/-- The pre-reflection in `y` on a combination of `x` and `y`. -/
+private theorem preReflection_smul_sub_smul' (a b : R) :
+    preReflection y g (a • x - b • y) = a • x - (g x * a - b) • y := by
+  rw [preReflection_apply, map_sub, map_smul, map_smul, hg, smul_eq_mul, smul_eq_mul]
+  module
+
+include hf hg in
+/-- **The iterates of a product of two reflections on the first vector**, with two-colored quantum
+numbers as coefficients: `(r₁ r₂)ⁿ x = [2n + 1]₁ x - [2n]₂ y` for `[2]₁ = f y` and `[2]₂ = g x`.
+Mathlib's `Module.reflection_mul_reflection_pow_apply_self` writes the same vector in terms of
+Chebyshev polynomials at `f y * g x - 2`. -/
+theorem preReflection_mul_preReflection_pow_apply_self (n : ℕ) :
+    ((preReflection x f * preReflection y g) ^ n) x =
+      twoColoredQInt (f y) (g x) (2 * n + 1) • x - twoColoredQInt (g x) (f y) (2 * n) • y := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show 2 * (n + 1) + 1 = 2 * n + 1 + 2 by ring, show 2 * (n + 1) = 2 * n + 2 by ring,
+      pow_succ', mul_apply_eq_comp, ih, mul_apply_eq_comp, preReflection_smul_sub_smul' hg,
+      preReflection_smul_sub_smul hf, ← twoColoredQInt_add_two, ← twoColoredQInt_add_two]
+
+include hf hg in
+/-- One more reflection applied to the iterates on the first vector:
+`r₂ (r₁ r₂)ⁿ x = [2n + 1]₁ x - [2n + 2]₂ y` for `[2]₁ = f y` and `[2]₂ = g x`. -/
+theorem preReflection_preReflection_mul_preReflection_pow_apply_self (n : ℕ) :
+    preReflection y g (((preReflection x f * preReflection y g) ^ n) x) =
+      twoColoredQInt (f y) (g x) (2 * n + 1) • x -
+        twoColoredQInt (g x) (f y) (2 * n + 2) • y := by
+  rw [preReflection_mul_preReflection_pow_apply_self hf hg, preReflection_smul_sub_smul' hg,
+    ← twoColoredQInt_add_two]
+
+include hf hg in
+/-- **The iterates of a product of two reflections on the second vector**:
+`(r₁ r₂)ⁿ⁺¹ y = [2n + 2]₁ x - [2n + 1]₂ y` for `[2]₁ = f y` and `[2]₂ = g x`. -/
+theorem preReflection_mul_preReflection_pow_succ_apply_right (n : ℕ) :
+    ((preReflection x f * preReflection y g) ^ (n + 1)) y =
+      twoColoredQInt (f y) (g x) (2 * n + 2) • x -
+        twoColoredQInt (g x) (f y) (2 * n + 1) • y := by
+  have h : (preReflection x f * preReflection y g) ^ (n + 1) =
+      preReflection x f * (preReflection y g * preReflection x f) ^ n * preReflection y g := by
+    rw [pow_succ, ← mul_assoc, mul_pow_mul]
+  rw [h, mul_apply_eq_comp, mul_apply_eq_comp, preReflection_apply_self hg, map_neg, map_neg,
+    preReflection_preReflection_mul_preReflection_pow_apply_self hg hf, neg_sub]
 
 /-- **Two reflections each fixing the other's vector commute**, and their product is an
 involution: if `f y = 0` and `g x = 0`, then `(r₁ r₂)² = 1`. -/
