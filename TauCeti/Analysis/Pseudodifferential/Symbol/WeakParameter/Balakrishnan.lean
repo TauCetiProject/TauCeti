@@ -145,7 +145,7 @@ parametric calculus.
 
 The weak class has no joint regularity in `(x, ξ)` and `r`, so differentiation under the integral
 sign uses that the derivatives in `(x, ξ)` of `a(·, -t⁻¹)` are measurable in `t` because the values
-are (`TauCeti.aestronglyMeasurable_iteratedFDeriv_of_ae_contDiff`). The estimates come from two
+are (`TauCeti.aestronglyMeasurable_iteratedFDeriv_of_ae_contDiffAt`). The estimates come from two
 bounds on the integrand, uniform in the parameter: `‖∂ₓ^α ∂_ξ^β a‖ ≤ C ⟨ξ⟩ ^ (m - |β|)` and, from
 the decay, `t⁻¹ ‖∂ₓ^α ∂_ξ^β a‖ ≤ C' ⟨ξ⟩ ^ (m - d - |β|)` at `r = -t⁻¹`. Splitting the integral at
 `t = ⟨ξ⟩ ^ d`, the first bound controls `t ≥ ⟨ξ⟩ ^ d` and the second `t ≤ ⟨ξ⟩ ^ d`, each part
@@ -369,9 +369,10 @@ private theorem aestronglyMeasurable_iteratedFDeriv_integrand (k : ℕ)
     AEStronglyMeasurable
       (fun t : ℝ ↦ iteratedFDeriv ℝ k (fun q ↦ t ^ (-σ - 1) • a.coefficient q (-(t : ℂ)⁻¹)) q)
       (volume.restrict (Ioi 0)) :=
-  aestronglyMeasurable_iteratedFDeriv_of_ae_contDiff
+  aestronglyMeasurable_iteratedFDeriv_of_ae_contDiffAt
     (.of_forall fun q ↦ (a.continuousOn_integrand hR q).aestronglyMeasurable measurableSet_Ioi)
-    ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun _ ht ↦ a.contDiff_integrand hR ht))
+    (.of_forall fun _ ↦ (ae_restrict_iff' measurableSet_Ioi).2
+      (.of_forall fun _ ht ↦ (a.contDiff_integrand hR ht).contDiffAt))
     (by exact_mod_cast le_top)
 
 variable {a} (hσ0 : 0 < σ) (hσ1 : σ < 1) (ha : a.HasParameterDecay)

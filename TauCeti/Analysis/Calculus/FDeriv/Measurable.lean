@@ -62,7 +62,8 @@ strongly measurable.
   an almost everywhere differentiable family is measurable, if the functions of the family are for
   parameters arbitrarily close to the point.
 * `TauCeti.aestronglyMeasurable_of_hasDerivAt_Ioi` gives the corresponding result on moving
-  open rays, assuming measurability only for nearby parameter values on their own rays.
+  open rays, assuming measurability only for parameters arbitrarily close to the point, each slice
+  on its own ray.
 * `TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt`: the derivative at a fixed point
   of a family of functions on a finite-dimensional space is measurable in the parameter when the
   values near that point are and almost every member is differentiable there.
@@ -113,24 +114,25 @@ theorem aestronglyMeasurable_deriv_of_ae_differentiableAt {𝕜 α F : Type*}
 open Filter Set in
 open scoped Topology in
 /-- A derivative in the parameter at `x` is almost everywhere strongly measurable on
-`(x, ∞)` if, for `s` near `x`, the slice `f s` is almost everywhere strongly
-measurable on `(s, ∞)`. Extend each slice by zero. For fixed `v > x` this leaves a whole
-neighbourhood of `x` unchanged. -/
+`(x, ∞)` if, for parameters `s ≠ x` arbitrarily close to `x`, the slice `f s` is almost
+everywhere strongly measurable on `(s, ∞)`. Nothing is assumed on the other slices.
+The proof extends each slice by zero. For fixed `v > x` this leaves a whole neighbourhood of `x`
+unchanged. -/
 theorem aestronglyMeasurable_of_hasDerivAt_Ioi {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {μ : Measure ℝ} {x : ℝ} {f : ℝ → ℝ → E} {g : ℝ → E}
-    (hm : ∀ᶠ s in 𝓝 x, AEStronglyMeasurable (f s) (μ.restrict (Ioi s)))
+    (hm : ∃ᶠ s in 𝓝[≠] x, AEStronglyMeasurable (f s) (μ.restrict (Ioi s)))
     (hd : ∀ᵐ v ∂μ.restrict (Ioi x), HasDerivAt (fun y ↦ f y v) (g v) x) :
     AEStronglyMeasurable g (μ.restrict (Ioi x)) := by
   let G := fun s ↦ (Ioi s).indicator (f s)
-  have hG : ∀ᶠ s in 𝓝 x, AEStronglyMeasurable (G s) (μ.restrict (Ioi x)) := hm.mono fun s hs ↦
+  have hG : ∃ᶠ s in 𝓝[≠] x, AEStronglyMeasurable (G s) (μ.restrict (Ioi x)) := hm.mono fun s hs ↦
     ((aestronglyMeasurable_indicator_iff measurableSet_Ioi).2 hs).restrict
   have hD : ∀ᵐ v ∂μ.restrict (Ioi x), HasDerivAt (fun y ↦ G y v) (g v) x := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi, hd] with v hv hdv
     refine hdv.congr_of_eventuallyEq ?_
     filter_upwards [gt_mem_nhds hv] with s hsv
     exact indicator_of_mem (mem_Ioi.2 hsv) _
-  refine (aestronglyMeasurable_deriv_of_ae_differentiableAt (f := G)
-    (hG.filter_mono nhdsWithin_le_nhds).frequently (hD.mono fun _ h ↦ h.differentiableAt)).congr ?_
+  refine (aestronglyMeasurable_deriv_of_ae_differentiableAt (f := G) hG
+    (hD.mono fun _ h ↦ h.differentiableAt)).congr ?_
   exact hD.mono fun _ h ↦ h.deriv
 
 open Filter in
