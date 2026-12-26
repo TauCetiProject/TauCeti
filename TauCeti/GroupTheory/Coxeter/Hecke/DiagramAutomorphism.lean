@@ -30,6 +30,8 @@ is the counterpart of `CoxeterSystem.diagramAut`.
 
 * `CoxeterMatrix.HeckeAlgebra.parabolicHom_Tw`, `CoxeterMatrix.HeckeAlgebra.diagramAut_Tw`: the
   images of the elements `T_w`.
+* `CoxeterMatrix.HeckeAlgebra.diagramAut_refl`, `CoxeterMatrix.HeckeAlgebra.diagramAut_symm`,
+  `CoxeterMatrix.HeckeAlgebra.diagramAut_trans`: functoriality in the diagram automorphism.
 
 ## References
 
@@ -109,7 +111,7 @@ theorem diagramAut_apply (x : M.HeckeAlgebra c) :
 /-- The automorphism induced by a diagram automorphism `e` sends `T i` to `T (e i)`. -/
 @[simp]
 theorem diagramAut_T (i : B) : diagramAut c e he (T M c i) = T M c (e i) :=
-  parabolicHom_T c _ i
+  (diagramAut_apply c e he _).trans (parabolicHom_T c _ i)
 
 /-- The inverse of the automorphism induced by a diagram automorphism `e` sends `T i` to
 `T (e⁻¹ i)`. -/
@@ -119,9 +121,28 @@ theorem diagramAut_symm_T (i : B) : (diagramAut c e he).symm (T M c i) = T M c (
 
 /-- The identity permutation induces the identity automorphism. -/
 @[simp]
-theorem diagramAut_refl :
-    diagramAut c (Equiv.refl B) (fun _ _ ↦ rfl) = (AlgEquiv.refl : M.HeckeAlgebra c ≃ₐ[R] _) :=
-  AlgEquiv.ext fun x ↦ DFunLike.congr_fun (parabolicHom_id c fun _ _ ↦ rfl) x
+theorem diagramAut_refl (hrefl : ∀ i j, M (Equiv.refl B i) (Equiv.refl B j) = M i j) :
+    diagramAut c (Equiv.refl B) hrefl = AlgEquiv.refl :=
+  AlgEquiv.coe_toAlgHom_injective (hom_ext fun i ↦ by simp)
+
+/-- The inverse of the automorphism induced by `e` is the automorphism induced by `e.symm`. -/
+theorem diagramAut_symm (he' : ∀ i j, M (e.symm i) (e.symm j) = M i j) :
+    (diagramAut c e he).symm = diagramAut c e.symm he' :=
+  AlgEquiv.coe_toAlgHom_injective (hom_ext fun i ↦ by simp)
+
+/-- **Diagram automorphisms compose**: applying the automorphism induced by `e` and then the one
+induced by `e'` is the automorphism induced by `e.trans e'`. -/
+theorem diagramAut_trans (e' : B ≃ B) (he' : ∀ i j, M (e' i) (e' j) = M i j)
+    (hee' : ∀ i j, M ((e.trans e') i) ((e.trans e') j) = M i j) :
+    (diagramAut c e he).trans (diagramAut c e' he') = diagramAut c (e.trans e') hee' :=
+  AlgEquiv.coe_toAlgHom_injective (hom_ext fun i ↦ by simp)
+
+/-- Applying the automorphisms induced by `e` and then by `e'` is applying the automorphism induced
+by `e.trans e'`. -/
+theorem diagramAut_apply_diagramAut (e' : B ≃ B) (he' : ∀ i j, M (e' i) (e' j) = M i j)
+    (hee' : ∀ i j, M ((e.trans e') i) ((e.trans e') j) = M i j) (x : M.HeckeAlgebra c) :
+    diagramAut c e' he' (diagramAut c e he x) = diagramAut c (e.trans e') hee' x := by
+  rw [← diagramAut_trans c e he e' he' hee', AlgEquiv.trans_apply]
 
 /-- The automorphism of the Hecke algebra induced by a diagram automorphism sends `T_w` to the basis
 element of the image of `w` under the automorphism of the Coxeter group. -/
@@ -129,6 +150,14 @@ element of the image of `w` under the automorphism of the Coxeter group. -/
 theorem diagramAut_Tw {W : Type*} [Group W] (cs : CoxeterSystem M W) (w : W) :
     diagramAut c e he (Tw c cs w) = Tw c cs (cs.diagramAut e he w) := by
   rw [diagramAut_apply, parabolicHom_Tw c _ cs cs, CoxeterSystem.diagramAut_apply]
+
+/-- The inverse of the automorphism of the Hecke algebra induced by a diagram automorphism sends
+`T_w` to the basis element of the image of `w` under the inverse of the automorphism of the Coxeter
+group. -/
+@[simp]
+theorem diagramAut_symm_Tw {W : Type*} [Group W] (cs : CoxeterSystem M W) (w : W) :
+    (diagramAut c e he).symm (Tw c cs w) = Tw c cs ((cs.diagramAut e he).symm w) := by
+  rw [AlgEquiv.symm_apply_eq, diagramAut_Tw, MulEquiv.apply_symm_apply]
 
 end DiagramAut
 

@@ -30,7 +30,7 @@ on the left by multiplication, and on the right by multiplication through `σ`. 
   commutators do.
 * `TauCeti.twistedCommutatorSubmodule_le_ker_iff`: a linear map kills it exactly when it is a
   twisted trace.
-* `TauCeti.sModEq_map_twistedCommutatorSubmodule`: `σ` acts trivially on the twisted cocenter.
+* `TauCeti.self_sModEq_map`: `σ` acts trivially on the twisted cocenter.
 * `TauCeti.sModEq_twistedCommutatorSubmodule_of_isUnit_of_mul_eq`: twisted conjugate elements have
   the same class.
 
@@ -79,11 +79,11 @@ theorem mul_sub_mul_map_mem_twistedCommutatorSubmodule (x y : A) :
 theorem twistedCommutatorSubmodule_le_ker_iff {M : Type*} [AddCommMonoid M] [Module k M]
     (f : A →ₗ[k] M) :
     twistedCommutatorSubmodule k σ ≤ LinearMap.ker f ↔ ∀ x y : A, f (x * y) = f (y * σ x) := by
-  refine twistedCommutatorSubmodule_le_iff.trans (forall₂_congr fun x y ↦ ?_)
-  rw [LinearMap.mem_ker]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← sub_add_cancel (x * y) (y * σ x), map_add, h, zero_add]
-  · rw [sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]
+  let _ : Module Aᵐᵒᵖ A := Module.compHom A (RingHom.op σ)
+  -- By the definition of `Module.compHom`, the right action of `x` on `y` is `y * σ x`.
+  have h (x y : A) : op x • y = y * σ x := rfl
+  rw [twistedCommutatorSubmodule, bimoduleCommutator_le_ker_iff]
+  simp only [h, smul_eq_mul, eq_comm]
 
 /-- Twisting by the identity gives the commutator submodule. -/
 @[simp]
@@ -104,8 +104,7 @@ theorem mul_sModEq_mul_map (x y : A) : x * y ≡ y * σ x [SMOD twistedCommutato
   SModEq.sub_mem.mpr (mul_sub_mul_map_mem_twistedCommutatorSubmodule x y)
 
 /-- The endomorphism `σ` acts trivially on the twisted cocenter. -/
-theorem sModEq_map_twistedCommutatorSubmodule (x : A) :
-    x ≡ σ x [SMOD twistedCommutatorSubmodule k σ] := by
+theorem self_sModEq_map (x : A) : x ≡ σ x [SMOD twistedCommutatorSubmodule k σ] := by
   simpa using mul_sModEq_mul_map k σ x 1
 
 variable {σ} in
