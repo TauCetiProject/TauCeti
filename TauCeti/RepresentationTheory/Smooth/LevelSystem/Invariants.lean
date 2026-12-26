@@ -114,18 +114,17 @@ section Trace
 variable [SeparatelyContinuousMul G] (V : Rep.{w} A G)
 
 /-- The relative norm `V^K → V^L`, `v ↦ ∑_{γ ∈ L / K} γ v`. -/
-private def invariantsTr {K L : CompactOpenSubgroup G} :
+private def invariantsTr {K L : CompactOpenSubgroup G} (h : K ≤ L) :
     (ofRep V).level K →ₗ[A] (ofRep V).level L :=
   letI := Fintype.ofFinite (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)
   (ofRepEquiv V L).symm.toLinearMap ∘ₗ
-    (relNorm (V.ρ.comp L.toSubgroup.subtype) (K.toSubgroup.subgroupOf L.toSubgroup)).restrict
-      (fun _ hv ↦ (mem_invariants _ _).2 <| relNorm_apply_eq_self _ fun k ↦
-        (mem_invariants _ _).1 hv ⟨_, k.property⟩) ∘ₗ
-    (ofRepEquiv V K).toLinearMap
+    relNormInvariants (V.ρ.comp L.toSubgroup.subtype) (K.toSubgroup.subgroupOf L.toSubgroup) ∘ₗ
+    (ofRepEquiv V K ≪≫ₗ
+      .ofEq _ _ (V.ρ.invariants_comp_subtype_subgroupOf h).symm).toLinearMap
 
-private theorem coe_invariantsTr {K L : CompactOpenSubgroup G}
+private theorem coe_invariantsTr {K L : CompactOpenSubgroup G} (h : K ≤ L)
     [hK : Fintype (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)] (v : (ofRep V).level K) :
-    (ofRepEquiv V L (invariantsTr V v) : V) = relNorm (V.ρ.comp L.toSubgroup.subtype)
+    (ofRepEquiv V L (invariantsTr V h v) : V) = relNorm (V.ρ.comp L.toSubgroup.subtype)
       (K.toSubgroup.subgroupOf L.toSubgroup) (ofRepEquiv V K v) := by
   rw [Subsingleton.elim hK (Fintype.ofFinite _)]
   simp [invariantsTr]
@@ -133,7 +132,7 @@ private theorem coe_invariantsTr {K L : CompactOpenSubgroup G}
 /-- The **trace on the invariants**: on the level system `K ↦ V^K`, the relative norms
 `V^K → V^L`, `v ↦ ∑_{γ ∈ L / K} γ v`, are a trace. -/
 def invariantsTrace : (ofRep V).Trace where
-  tr _ := invariantsTr V
+  tr h := invariantsTr V h
   tr_tr {K L M} h h' v := by
     have := Fintype.ofFinite (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)
     have := Fintype.ofFinite (M.toSubgroup ⧸ K.toSubgroup.subgroupOf M.toSubgroup)
@@ -170,7 +169,7 @@ theorem coe_ofRepEquiv_invariantsTrace_tr {K L : CompactOpenSubgroup G} (h : K �
     [Fintype (L.toSubgroup ⧸ K.toSubgroup.subgroupOf L.toSubgroup)] (v : (ofRep V).level K) :
     (ofRepEquiv V L ((invariantsTrace V).tr h v) : V) = relNorm (V.ρ.comp L.toSubgroup.subtype)
       (K.toSubgroup.subgroupOf L.toSubgroup) (ofRepEquiv V K v) :=
-  coe_invariantsTr V v
+  coe_invariantsTr V h v
 
 end Trace
 

@@ -44,7 +44,8 @@ norm `∑_{γ ∈ L / K} γ` of the representation `F_∞`.
   `TauCeti.LevelSystem.Trace.range_toColimit`,
   `TauCeti.LevelSystem.Trace.toColimitInvariants_bijective`: when the pro-order of `K` is
   invertible, `F(K)` maps isomorphically onto the `K`-fixed vectors of `F_∞`.
-* `TauCeti.LevelSystem.Trace.toColimit_tr`: the trace is the relative norm on `F_∞`.
+* `TauCeti.LevelSystem.Trace.toColimit_tr`: for `K ≤ L`, when the pro-order of `K` is invertible,
+  the image in `F_∞` of the trace of `x ∈ F(K)` is the relative norm `∑_{γ ∈ L / K} γ x`.
 
 ## References
 
@@ -78,9 +79,13 @@ theorem toColimit_relNorm [SeparatelyContinuousMul G] (F : LevelSystem.{w} A G)
     F.toColimit K
         (Representation.relNorm ((F.normalizerRep K).comp (Subgroup.inclusion hn)) H x) =
       Representation.relNorm (F.colimitRep.comp L.toSubgroup.subtype) H (F.toColimit K x) := by
-  simp only [Representation.relNorm_apply, map_sum, MonoidHom.comp_apply, normalizerRep_apply,
-    Subgroup.coe_inclusion, Subgroup.subtype_apply]
-  exact Finset.sum_congr rfl fun q _ ↦ (F.colimitRep_toColimit (q.out : G) _ x).symm
+  let f := (F.toColimit K).intertwiningMap_of_isIntertwiningMap
+    ((F.normalizerRep K).comp (Subgroup.inclusion hn)) (F.colimitRep.comp L.toSubgroup.subtype)
+    fun l y ↦ by
+      rw [MonoidHom.comp_apply, normalizerRep_apply]
+      exact (F.colimitRep_toColimit (l : G) _ y).symm
+  -- By definition, the linear map underlying `f` is `F.toColimit K`.
+  exact f.map_relNorm H x
 
 /-- A **trace** on a level system `F`: maps `F(K) → F(L)` for `K ≤ L`, in the direction opposite to
 the pullback maps, with the formal properties of the trace maps of a tower of finite coverings. The
