@@ -190,6 +190,29 @@ theorem range_cauchyProjector (μ : {μ : d.Partition // μ.parts.card ≤ min m
   rw [cauchyProjector, LinearMap.range_comp_of_range_eq_top _
     (LinearMap.range_eq_top.mpr (internalProjection_surjective _ _ μ)), Submodule.range_subtype]
 
+/-- The projector of `μ` takes every form into the summand of `μ`. -/
+theorem cauchyProjector_apply_mem_cauchySummand
+    (μ : {μ : d.Partition // μ.parts.card ≤ min m n})
+    (P : homogeneousSubmodule (Fin m × Fin n) k d) :
+    cauchyProjector k m n d μ P ∈ cauchySummand k m n d μ :=
+  (range_cauchyProjector μ).le (LinearMap.mem_range_self _ P)
+
+/-- Projecting twice onto the summand of `μ` is projecting once. -/
+@[simp]
+theorem cauchyProjector_cauchyProjector (μ : {μ : d.Partition // μ.parts.card ≤ min m n})
+    (P : homogeneousSubmodule (Fin m × Fin n) k d) :
+    cauchyProjector k m n d μ (cauchyProjector k m n d μ P) = cauchyProjector k m n d μ P :=
+  cauchyProjector_apply_of_mem (cauchyProjector_apply_mem_cauchySummand μ P)
+
+/-- Projecting onto the summand of `μ` and then onto that of another shape `ν` gives zero. -/
+@[simp]
+theorem cauchyProjector_cauchyProjector_of_ne
+    {μ ν : {μ : d.Partition // μ.parts.card ≤ min m n}} (h : μ ≠ ν)
+    (P : homogeneousSubmodule (Fin m × Fin n) k d) :
+    cauchyProjector k m n d ν (cauchyProjector k m n d μ P) = 0 :=
+  cauchyProjector_apply_eq_zero_of_mem_cauchySummand h
+    (cauchyProjector_apply_mem_cauchySummand μ P)
+
 /-- The projector of `μ` has kernel the sum of the summands of the other shapes. -/
 theorem ker_cauchyProjector (μ : {μ : d.Partition // μ.parts.card ≤ min m n}) :
     LinearMap.ker (cauchyProjector k m n d μ) = ⨆ ν, ⨆ (_ : ν ≠ μ), cauchySummand k m n d ν := by
