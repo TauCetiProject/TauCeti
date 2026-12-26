@@ -183,25 +183,25 @@ theorem mapRingAction_functor : (E.mapRingAction B).functor = E.functor.mapRingA
 theorem mapRingAction_inverse : (E.mapRingAction B).inverse = E.inverse.mapRingAction B := (rfl)
 
 @[simp]
-theorem mapRingAction_unitIso_hom_app (X : (isAdditive C B).FullSubcategory) :
+theorem mapRingAction_unitIso_hom_app_hom_hom (X : (isAdditive C B).FullSubcategory) :
     ((E.mapRingAction B).unitIso.hom.app X).hom.hom = E.unitIso.hom.app X.obj.V := by
   simp [mapRingAction]
   simp [CategoryTheory.Equivalence.mapAction]
 
 @[simp]
-theorem mapRingAction_unitIso_inv_app (X : (isAdditive C B).FullSubcategory) :
+theorem mapRingAction_unitIso_inv_app_hom_hom (X : (isAdditive C B).FullSubcategory) :
     ((E.mapRingAction B).unitIso.inv.app X).hom.hom = E.unitIso.inv.app X.obj.V := by
   simp [mapRingAction]
   simp [CategoryTheory.Equivalence.mapAction]
 
 @[simp]
-theorem mapRingAction_counitIso_hom_app (Y : (isAdditive D B).FullSubcategory) :
+theorem mapRingAction_counitIso_hom_app_hom_hom (Y : (isAdditive D B).FullSubcategory) :
     ((E.mapRingAction B).counitIso.hom.app Y).hom.hom = E.counitIso.hom.app Y.obj.V := by
   simp [mapRingAction]
   simp [CategoryTheory.Equivalence.mapAction]
 
 @[simp]
-theorem mapRingAction_counitIso_inv_app (Y : (isAdditive D B).FullSubcategory) :
+theorem mapRingAction_counitIso_inv_app_hom_hom (Y : (isAdditive D B).FullSubcategory) :
     ((E.mapRingAction B).counitIso.inv.app Y).hom.hom = E.counitIso.inv.app Y.obj.V := by
   simp [mapRingAction]
   simp [CategoryTheory.Equivalence.mapAction]
