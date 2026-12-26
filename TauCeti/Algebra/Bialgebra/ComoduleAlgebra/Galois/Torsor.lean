@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange
 
 import TauCeti.Algebra.Bialgebra.FaithfullyFlat
-import TauCeti.LinearAlgebra.TensorProduct.Tower
-import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Affine torsors as comodule algebras
@@ -101,29 +100,12 @@ theorem bijective_of_coact_eq (hA' : IsTorsor R H B A')
       Algebra.TensorProduct.map (f.restrictScalars R) (AlgHom.id R H)
         (Comodule.coact (R := R) (C := H) a)) : Function.Bijective f := by
   have := hA'.faithfullyFlat
-  let := f.toRingHom.toAlgebra
-  have : IsScalarTower B A A' := .of_algebraMap_eq fun b ↦ (f.commutes b).symm
-  have : IsScalarTower R A A' := .of_algebraMap_eq fun r ↦ ((f.restrictScalars R).commutes r).symm
-  -- The base change along `f` of the Galois map of `A` is `a' ⊗ a ↦ a' • coact (f a)`.
-  let β := LinearEquiv.ofBijective (galoisMap B hB).toLinearMap hβ
-  have hβ' (a : A) : β (1 ⊗ₜ a) = Comodule.coact (R := R) (C := H) a :=
-    (galoisMap_tmul _ 1 a).trans (one_mul _)
-  let e : A' ⊗[B] A ≃ₗ[A'] A' ⊗[R] H :=
-    (TensorProduct.AlgebraTensorModule.cancelBaseChange B A A' A' A).symm ≪≫ₗ
-      TensorProduct.AlgebraTensorModule.congr (.refl A' A') β ≪≫ₗ
-      TensorProduct.AlgebraTensorModule.cancelBaseChange R A A' A' H
-  have hcancel (x : A ⊗[R] H) :
-      TensorProduct.AlgebraTensorModule.cancelBaseChange R A A' A' H (1 ⊗ₜ x) =
-        Algebra.TensorProduct.map (f.restrictScalars R) (AlgHom.id R H) x := by
-    have hA : IsScalarTower.toAlgHom R A A' = f.restrictScalars R := by
-      ext
-      simp [RingHom.algebraMap_toAlgebra]
-    rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul,
-      AlgHom.rTensor_toLinearMap_apply, hA]
+  let e := (isBaseChange_map_comp_coactAlgHomOver hβ f).equiv
   have he : e.toLinearMap =
       (galoisMap B hA'.algebraMap_mem).toLinearMap ∘ₗ f.toLinearMap.baseChange A' := by
     ext a
-    simp [e, hcancel, hβ', hf, ← Algebra.TensorProduct.one_def]
+    simp [e, hf, Algebra.TensorProduct.map_restrictScalars_left_apply,
+      ← Algebra.TensorProduct.one_def, -Algebra.TensorProduct.toLinearMap_map]
   refine (Module.FaithfullyFlat.lTensor_bijective_iff_bijective B A' f.toLinearMap).1 <|
     (Function.Bijective.of_comp_iff' hA'.bijective_galoisMap _).1 ?_
   have := e.bijective

@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.TwistedConj
 
+import TauCeti.Algebra.Algebra.Equiv
+
 /-!
 # Twisted conjugacy on the points of an affine group
 
@@ -207,6 +209,19 @@ theorem congrValue_functor (e : A ≃ₐ[R] B)
       (by rw [← mapValue_comp, he, mapValue_comp]) :=
   (congr_functor _ _).trans <|
     map_congr (MonoidHom.ext e.mapValueMulEquiv_apply) _ _
+
+/-- The equivalence induced by an isomorphism `e` of value algebras applies `e` to conjugators. -/
+theorem conjugator_congrValue_functor_map (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) {b c : σ.TwistedConjGroupoid H}
+    (g : b ⟶ c) : conjugator ((congrValue e he).functor.map g) =
+      mapValue (e : A →ₐ[R] B) (conjugator g) := by
+  -- `rw` cannot replace the functor, because the type of its value on `g` depends on it.
+  have h (F : σ.TwistedConjGroupoid H ⥤ τ.TwistedConjGroupoid H) {hκ}
+      (hF : F = map (mapValue (H := H) (e : A →ₐ[R] B)) hκ) :
+      conjugator (F.map g) = mapValue (e : A →ₐ[R] B) (conjugator g) := by
+    subst hF
+    exact conjugator_map _ _ g
+  exact h _ (congrValue_functor e he)
 
 /-- The inverse of the equivalence induced by an isomorphism of value algebras is the functor
 induced by the action of the inverse isomorphism on points. -/

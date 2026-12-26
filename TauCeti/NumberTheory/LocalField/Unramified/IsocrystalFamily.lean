@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.NumberTheory.LocalField.Unramified.RamifiedWittVector
 public import TauCeti.RingTheory.WittVector.Ramified.Functor
 
+import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -249,7 +250,7 @@ theorem coefficientEquiv_frobenius
 
 section KottwitzSet
 
-open MonoidHom.TwistedConjGroupoid (objEquiv)
+open MonoidHom.TwistedConjGroupoid (conjugator conjugator_mul_mul_inv objEquiv)
 
 variable {H : Type v} [CommRing H] [HopfAlgebra E H]
 
@@ -271,12 +272,29 @@ noncomputable def kottwitzFunctor : KottwitzGroupoid E H ⥤
 
 /-- The isocrystal of `b` is the trivial torsor with Frobenius `b σ`, for the point of `G` with
 values in `L_R` that corresponds to `b`. -/
-theorem kottwitzFunctor_obj_objEquiv (b : WithConv (H →ₐ[E] Breve E)) :
-    (kottwitzFunctor π).obj (objEquiv _ b) = FrobeniusTorsor.ofPoint _
-      (AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) b) := by
+@[simp]
+theorem kottwitzFunctor_obj (b : KottwitzGroupoid E H) :
+    (kottwitzFunctor π).obj b = FrobeniusTorsor.ofPoint _
+      (AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) ((objEquiv _).symm b)) := by
   rw [kottwitzFunctor, Functor.comp_obj, AlgHom.TwistedConjGroupoid.congrValue_functor,
-    MonoidHom.TwistedConjGroupoid.map_obj_objEquiv, FrobeniusTorsor.ofPointFunctor_obj,
-    Equiv.symm_apply_apply]
+    FrobeniusTorsor.ofPointFunctor_obj, MonoidHom.TwistedConjGroupoid.objEquiv_symm_map_obj]
+
+/-- The functor `kottwitzFunctor π` sends an arrow `b ⟶ c`, given by a point `g` with
+`g * b * (σ g)⁻¹ = c`, to the left translation by the point of `G` with values in `L_R` that
+corresponds to `g`. -/
+@[simp]
+theorem kottwitzFunctor_map {b c : KottwitzGroupoid E H} (g : b ⟶ c) :
+    (kottwitzFunctor π).map g = eqToHom (kottwitzFunctor_obj π b) ≫
+      FrobeniusTorsor.ofPointMap
+        (AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) (conjugator g)) (by
+          have h := conjugator_mul_mul_inv ((AlgHom.TwistedConjGroupoid.congrValue
+            (coefficientEquiv π).symm (coefficientEquiv_symm_comp_frobenius π)).functor.map g)
+          simpa [AlgHom.TwistedConjGroupoid.conjugator_congrValue_functor_map] using h) ≫
+      eqToHom (kottwitzFunctor_obj π c).symm := by
+  unfold kottwitzFunctor
+  rw [Functor.comp_map, FrobeniusTorsor.ofPointFunctor_map]
+  exact FrobeniusTorsor.ofPointMap_congr (by simp) (by simp)
+    (AlgHom.TwistedConjGroupoid.conjugator_congrValue_functor_map _ _ g) _ _
 
 instance : (kottwitzFunctor (H := H) π).Full := by
   unfold kottwitzFunctor
@@ -329,7 +347,7 @@ theorem nonempty_map_ofPoint_iso_kottwitzFunctor_obj
         (FrobeniusTorsor.ofPoint ((coefficientFrobenius π).app R).hom b) ≅
       (kottwitzFunctor π).obj (objEquiv _ (AlgHom.mapValue
         ((coefficientEquiv π : _ →ₐ[E] Breve E).comp ((coefficientFunctor π).map x).hom) b))) := by
-  rw [kottwitzFunctor_obj_objEquiv, FrobeniusTorsor.pseudofunctor_map_toFunctor]
+  rw [kottwitzFunctor_obj, Equiv.symm_apply_apply, FrobeniusTorsor.pseudofunctor_map_toFunctor]
   refine ⟨(FrobeniusTorsor.pullbackOfPoint _ _ ?_).symm⟩
   rw [← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, ← AlgHom.comp_assoc, AlgEquiv.symm_comp,
     AlgHom.id_comp, Quiver.Hom.toLoc_as]

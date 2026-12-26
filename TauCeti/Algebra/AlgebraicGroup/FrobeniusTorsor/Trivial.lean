@@ -77,12 +77,13 @@ section OfPoint
 
 variable [Module.Flat k H] {σ : L →ₐ[k] L} {σ' : L' →ₐ[k] L'}
 
+attribute [local instance] cofree
+
 /-- **The trivial torsor with Frobenius `b σ`**, for a point `b` of `G` with values in `L`: the
 torsor `Spec L × G` with the left translation by `b` as isomorphism from its pullback along `σ`. The
 `σ`-semilinear map of coordinate rings belongs to the inverse of this isomorphism, so it is the
 translation by `b⁻¹`. -/
 noncomputable def ofPoint (σ : L →ₐ[k] L) (b : WithConv (H →ₐ[k] L)) : FrobeniusTorsor H σ :=
-  letI := cofree k H L
   { carrier := L ⊗[k] H
     isTorsor := ComoduleAlgebra.isTorsor_cofree k H L
     frob := translate σ b⁻¹
@@ -103,18 +104,35 @@ theorem frob_ofPointEquiv (b : WithConv (H →ₐ[k] L)) (x : L ⊗[k] H) :
 /-- The coaction on the coordinate ring of the trivial torsor is that of the cofree comodule. -/
 theorem coact_ofPointEquiv (b : WithConv (H →ₐ[k] L)) (x : L ⊗[k] H) :
     Comodule.coact (R := k) (C := H) (ofPointEquiv σ b x) =
-      Algebra.TensorProduct.map ((ofPointEquiv σ b : _ →ₐ[L] _).restrictScalars k) (AlgHom.id k H)
-        (Comodule.cofreeCoact k H L x) :=
+      Algebra.TensorProduct.map ((ofPointEquiv σ b : L ⊗[k] H →ₐ[L] _).restrictScalars k)
+        (AlgHom.id k H) (Comodule.coact (R := k) (C := H) x) :=
   -- `ofPointEquiv σ b` is by definition the identity of `L ⊗[k] H`.
   (DFunLike.congr_fun (Algebra.TensorProduct.map_id (R := k) (A := L ⊗[k] H) (B := H)) _).symm
 
-omit [Module.Flat k H] in
-/-- The intertwining equation of the translation by `g`, in terms of inverses. -/
-private theorem mapValue_inv_mul_eq {θ : L →ₐ[k] L'} {b : WithConv (H →ₐ[k] L)}
-    {c g : WithConv (H →ₐ[k] L')} :
-    AlgHom.mapValue θ b⁻¹ * g = AlgHom.mapValue σ' g * c⁻¹ ↔
-      g * c * (AlgHom.mapValue σ' g)⁻¹ = AlgHom.mapValue θ b := by
-  rw [map_inv, inv_mul_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq]
+/-- The inverse of `ofPointEquiv` respects the coactions. -/
+theorem coact_ofPointEquiv_symm (b : WithConv (H →ₐ[k] L)) (y : (ofPoint σ b).carrier) :
+    Comodule.coact (R := k) (C := H) ((ofPointEquiv σ b).symm y) =
+      Algebra.TensorProduct.map (((ofPointEquiv σ b).symm : _ →ₐ[L] L ⊗[k] H).restrictScalars k)
+        (AlgHom.id k H) (Comodule.coact (R := k) (C := H) y) := by
+  obtain ⟨x, rfl⟩ := (ofPointEquiv σ b).surjective y
+  have h : (((ofPointEquiv σ b).symm : _ →ₐ[L] L ⊗[k] H).restrictScalars k).comp
+      ((ofPointEquiv σ b : L ⊗[k] H →ₐ[L] (ofPoint σ b).carrier).restrictScalars k) =
+        AlgHom.id k _ :=
+    AlgHom.ext fun x ↦ by simp
+  rw [coact_ofPointEquiv, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, h,
+    AlgHom.id_comp, Algebra.TensorProduct.map_id, AlgHom.id_apply, AlgEquiv.symm_apply_apply]
+
+/-- An algebra map to `L ⊗[k] H` that respects the coactions, regarded as a map to the coordinate
+ring of the torsor of `b`, respects the coactions. -/
+private theorem coact_ofPointEquiv_comp {A : Type*} [Semiring A] [Algebra k A]
+    [ComoduleAlgebra k H A] (b : WithConv (H →ₐ[k] L)) {φ : A →ₐ[k] L ⊗[k] H}
+    (hφ : ∀ a, Comodule.coact (R := k) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a)) (a : A) :
+    Comodule.coact (R := k) (C := H) (ofPointEquiv σ b (φ a)) =
+      Algebra.TensorProduct.map (((ofPointEquiv σ b : L ⊗[k] H →ₐ[L] _).restrictScalars k).comp φ)
+        (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a) := by
+  rw [coact_ofPointEquiv, hφ, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp,
+    AlgHom.id_comp]
 
 /-- **The translation by `g`**, as a map over `θ` from the coordinate ring of the torsor of `b` to
 that of the torsor of `c`. It commutes with the Frobenii if `g * c * (σ' g)⁻¹` is the image `θ(b)`
@@ -123,21 +141,31 @@ noncomputable def ofPointHom (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp 
     {b : WithConv (H →ₐ[k] L)} {c : WithConv (H →ₐ[k] L')} (g : WithConv (H →ₐ[k] L'))
     (h : g * c * (AlgHom.mapValue σ' g)⁻¹ = AlgHom.mapValue θ b) :
     SemilinearHom θ (ofPoint σ b) (ofPoint σ' c) where
-  toAlgHom := translate θ g
-  map_algebraMap := ComoduleAlgebra.translate_algebraMap θ g
-  coact_map := ComoduleAlgebra.coact_translate θ g
-  map_frob := DFunLike.congr_fun <| show (translate θ g).comp (translate σ b⁻¹) =
-      (translate σ' c⁻¹).comp (translate θ g) by
-    rw [ComoduleAlgebra.translate_comp_translate, ComoduleAlgebra.translate_comp_translate,
-      mapValue_inv_mul_eq.2 h, hθ]
+  toAlgHom := ((ofPointEquiv σ' c : L' ⊗[k] H →ₐ[L'] _).restrictScalars k).comp <|
+    (translate θ g).comp
+      (((ofPointEquiv σ b).symm : (ofPoint σ b).carrier →ₐ[L] L ⊗[k] H).restrictScalars k)
+  map_algebraMap l := by
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+      AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.coe_toAlgHom,
+      AlgEquiv.commutes, ComoduleAlgebra.translate_algebraMap, AlgEquiv.commutes]
+  coact_map := coact_ofPointEquiv_comp c (φ := (translate θ g).comp
+      (((ofPointEquiv σ b).symm : (ofPoint σ b).carrier →ₐ[L] L ⊗[k] H).restrictScalars k))
+      fun a ↦ by
+    rw [AlgHom.comp_apply, ComoduleAlgebra.coact_translate, AlgHom.restrictScalars_apply,
+      AlgEquiv.coe_toAlgHom, coact_ofPointEquiv_symm, ← AlgHom.comp_apply,
+      ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
+  map_frob a := by
+    obtain ⟨x, rfl⟩ := (ofPointEquiv σ b).surjective a
+    simpa using DFunLike.congr_fun
+      ((ComoduleAlgebra.translate_comp_translate_inv_eq_iff hθ).2 h) x
 
 @[simp]
 theorem ofPointHom_ofPointEquiv (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
     {b : WithConv (H →ₐ[k] L)} {c : WithConv (H →ₐ[k] L')} (g : WithConv (H →ₐ[k] L'))
     (h : g * c * (AlgHom.mapValue σ' g)⁻¹ = AlgHom.mapValue θ b) (x : L ⊗[k] H) :
     (ofPointHom θ hθ g h).toAlgHom (ofPointEquiv σ b x) =
-      ofPointEquiv σ' c (translate θ g x) :=
-  (rfl)
+      ofPointEquiv σ' c (translate θ g x) := by
+  simp [ofPointHom]
 
 /-- Two maps out of the coordinate ring of the torsor of a point are equal if they agree on the
 elements of `L ⊗[k] H`. -/
@@ -162,14 +190,29 @@ the Frobenii. -/
 theorem SemilinearHom.exists_eq_ofPointHom {θ : L →ₐ[k] L'} (hθ : σ'.comp θ = θ.comp σ)
     {b : WithConv (H →ₐ[k] L)} {c : WithConv (H →ₐ[k] L')}
     (φ : SemilinearHom θ (ofPoint σ b) (ofPoint σ' c)) : ∃ g h, φ = ofPointHom θ hθ g h := by
-  obtain ⟨g, hg, -⟩ :=
-    ComoduleAlgebra.existsUnique_eq_translate (φ := φ.toAlgHom) φ.map_algebraMap φ.coact_map
-  have h : (translate θ g).comp (translate σ b⁻¹) = (translate σ' c⁻¹).comp (translate θ g) := by
-    rw [← hg]
-    exact AlgHom.ext φ.map_frob
-  rw [ComoduleAlgebra.translate_comp_translate, ComoduleAlgebra.translate_comp_translate, hθ] at h
-  exact ⟨g, mapValue_inv_mul_eq.1 (ComoduleAlgebra.translate_injective _ h),
-    SemilinearHom.ext (DFunLike.congr_fun hg)⟩
+  -- `ψ` is the map `φ` between the coordinate rings, read as a map between tensor products.
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : L ⊗[k] H →ₐ[k] L' ⊗[k] H,
+      ∀ x, ofPointEquiv σ' c (ψ x) = φ.toAlgHom (ofPointEquiv σ b x) :=
+    ⟨(((ofPointEquiv σ' c).symm : _ →ₐ[L'] L' ⊗[k] H).restrictScalars k).comp <|
+      φ.toAlgHom.comp ((ofPointEquiv σ b : L ⊗[k] H →ₐ[L] _).restrictScalars k), fun x ↦ by simp⟩
+  have hψ_comp : (((ofPointEquiv σ' c).symm : _ →ₐ[L'] L' ⊗[k] H).restrictScalars k).comp
+      (φ.toAlgHom.comp ((ofPointEquiv σ b : L ⊗[k] H →ₐ[L] _).restrictScalars k)) = ψ :=
+    AlgHom.ext fun x ↦ by simp [← hψ]
+  have hψ_coact (x : L ⊗[k] H) : Comodule.coact (R := k) (C := H) (ψ x) =
+      Algebra.TensorProduct.map ψ (AlgHom.id k H) (Comodule.coact (R := k) (C := H) x) := by
+    rw [← (ofPointEquiv σ' c).symm_apply_apply (ψ x), coact_ofPointEquiv_symm, hψ,
+      φ.coact_map, coact_ofPointEquiv, ← AlgHom.comp_apply, ← AlgHom.comp_apply,
+      ← Algebra.TensorProduct.map_comp, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp,
+      AlgHom.id_comp, AlgHom.comp_assoc, hψ_comp]
+  obtain ⟨g, hg, -⟩ := ComoduleAlgebra.existsUnique_eq_translate (θ := θ) (φ := ψ)
+    (fun l ↦ (ofPointEquiv σ' c).injective (by
+      rw [hψ, AlgEquiv.commutes, φ.map_algebraMap, AlgEquiv.commutes]))
+    hψ_coact
+  refine ⟨g, (ComoduleAlgebra.translate_comp_translate_inv_eq_iff hθ).1 ?_,
+    SemilinearHom.ofPoint_ext fun x ↦ by rw [ofPointHom_ofPointEquiv, ← hg, hψ]⟩
+  refine AlgHom.ext fun x ↦ (ofPointEquiv σ' c).injective ?_
+  rw [← hg, AlgHom.comp_apply, AlgHom.comp_apply, hψ, ← frob_ofPointEquiv, φ.map_frob, ← hψ,
+    frob_ofPointEquiv]
 
 /-! ### Pullback -/
 
@@ -244,6 +287,16 @@ theorem ofPointMap_inj {b c g g' : WithConv (H →ₐ[k] L)}
     ofPointMap g h = ofPointMap g' h' ↔ g = g' := by
   rw [ofPointMap, ofPointMap, Hom.mk.injEq, ofPointHom_inj]
 
+/-- Equal points define equal morphisms, up to the identifications of the torsors of equal
+points. -/
+theorem ofPointMap_congr {b b' c c' g g' : WithConv (H →ₐ[k] L)} (hb : b = b') (hc : c = c')
+    (hg : g = g') (h : g * b * (AlgHom.mapValue σ g)⁻¹ = c)
+    (h' : g' * b' * (AlgHom.mapValue σ g')⁻¹ = c') :
+    ofPointMap g h = eqToHom (congrArg (ofPoint σ) hb) ≫ ofPointMap g' h' ≫
+      eqToHom (congrArg (ofPoint σ) hc).symm := by
+  subst hb hc hg
+  rw [eqToHom_refl, eqToHom_refl, Category.comp_id, Category.id_comp]
+
 /-- **The morphisms from the torsor of `b` to that of `c`** are the left translations by the points
 `g` with `g * b * (σ g)⁻¹ = c`. -/
 theorem exists_eq_ofPointMap {b c : WithConv (H →ₐ[k] L)} (f : ofPoint σ b ⟶ ofPoint σ c) :
@@ -267,7 +320,7 @@ noncomputable def ofPointFunctor (σ : L →ₐ[k] L) :
 
 instance : (ofPointFunctor (H := H) σ).Faithful where
   map_injective {_ _ g g'} h := MonoidHom.TwistedConjGroupoid.hom_ext <|
-    (ofPointMap_inj (h := conjugator_mul_mul_inv g) (h' := conjugator_mul_mul_inv g')).1 h
+    ofPointMap_inj.1 <| by rwa [ofPointFunctor_map, ofPointFunctor_map] at h
 
 instance : (ofPointFunctor (H := H) σ).Full where
   map_surjective {b c} f := by
@@ -276,7 +329,7 @@ instance : (ofPointFunctor (H := H) σ).Full where
     obtain ⟨c, rfl⟩ := (objEquiv _).surjective c
     let g' : objEquiv _ b ⟶ objEquiv _ c :=
       homMk g (by simpa only [Equiv.symm_apply_apply] using h)
-    exact ⟨g', (ofPointMap_inj (h := conjugator_mul_mul_inv g') (h' := h)).2 (conjugator_homMk g _)⟩
+    exact ⟨g', (ofPointFunctor_map σ g').trans (ofPointMap_inj.2 (conjugator_homMk g _))⟩
 
 /-- **The torsors of two points are isomorphic if and only if the points are `σ`-conjugate.** -/
 theorem nonempty_iso_ofPoint_iff {b c : WithConv (H →ₐ[k] L)} :
@@ -303,40 +356,21 @@ noncomputable def ofPointFunctorCompPullbackIso (θ : L →ₐ[k] L') (hθ : σ'
       have e : ofPointMap (conjugator g') (conjugator_mul_mul_inv g') =
           ofPointMap (AlgHom.mapValue θ (conjugator g)) (hg' ▸ conjugator_mul_mul_inv g') :=
         ofPointMap_inj.2 hg'
+      -- The composite functors have the values `ofPoint`, `ofPointMap` and their pullbacks by
+      -- definition (`ofPointFunctor_map`, `pullbackFunctor_map`). These lemmas cannot be used for
+      -- rewriting here, since they also change the types of the arrows.
       exact (congrArg (· ≫ _) e).trans
         (pullbackOfPoint_hom_naturality θ hθ _ _ (conjugator g) (conjugator_mul_mul_inv g) _)
 
 /-! ### Torsors with a section -/
 
 omit [Module.Flat k H] in
-/-- The orbit map `(l, x) ↦ s(l) * x` of a section `s` of a torsor is a map over `L`. -/
-private theorem cofreeLift_algebraMap (P : FrobeniusTorsor H σ) (s : P.carrier →ₐ[L] L) (l : L) :
-    cofreeLift (s.restrictScalars k) (algebraMap L P.carrier l) = algebraMap L (L ⊗[k] H) l := by
-  rw [ComoduleAlgebra.cofreeLift_apply_of_mem_coinvariants _ (P.isTorsor.algebraMap_mem l)]
-  simp [Algebra.TensorProduct.algebraMap_apply]
-
-/-- The isomorphism `Spec L × G ≅ P` of torsors, `(l, x) ↦ s(l) * x`, that is given by a section `s`
-of `P`. -/
-private noncomputable def sectionEquiv (P : FrobeniusTorsor H σ) (s : P.carrier →ₐ[L] L) :
-    P.carrier ≃ₐ[L] L ⊗[k] H :=
-  letI := cofree k H L
-  let φ : P.carrier →ₐ[L] L ⊗[k] H :=
-    { (cofreeLift (s.restrictScalars k)).toRingHom with
-      commutes' := P.cofreeLift_algebraMap s }
-  .ofBijective φ <| (ComoduleAlgebra.isTorsor_cofree k H L).bijective_of_coact_eq
-    P.isTorsor.bijective_galoisMap φ (ComoduleAlgebra.coact_cofreeLift (s.restrictScalars k))
-
-private theorem restrictScalars_sectionEquiv (P : FrobeniusTorsor H σ) (s : P.carrier →ₐ[L] L) :
-    (P.sectionEquiv s).toAlgHom.restrictScalars k = cofreeLift (s.restrictScalars k) :=
-  rfl
-
 /-- A section identifies the Frobenius of a torsor with a translation. -/
 private theorem exists_cofreeLift_comp_frob_eq (P : FrobeniusTorsor H σ)
     (s : P.carrier →ₐ[L] L) : ∃ g : WithConv (H →ₐ[k] L),
       (cofreeLift (s.restrictScalars k)).comp P.frob =
         (translate σ g).comp (cofreeLift (s.restrictScalars k)) := by
-  let := cofree k H L
-  let e := P.sectionEquiv s
+  let e := ComoduleAlgebra.equivCofree P.isTorsor.bijective_galoisMap s
   -- The Frobenius moves the section `s` to `s ∘ frob`, which is over `σ`.
   let q : L ⊗[k] H →ₐ[k] L :=
     (s.restrictScalars k).comp (P.frob.comp (e.symm.toAlgHom.restrictScalars k))
@@ -347,9 +381,11 @@ private theorem exists_cofreeLift_comp_frob_eq (P : FrobeniusTorsor H σ)
         Algebra.algebraMap_self_apply]
     simp [q, hl]
   have hqe : q.comp (cofreeLift (s.restrictScalars k)) = (s.restrictScalars k).comp P.frob := by
-    rw [← restrictScalars_sectionEquiv]
+    have he : cofreeLift (s.restrictScalars k) = (e : _ →ₐ[L] L ⊗[k] H).restrictScalars k :=
+      (ComoduleAlgebra.restrictScalars_equivCofree P.isTorsor.bijective_galoisMap s).symm
+    rw [he]
     ext a
-    simp [q, e]
+    simp [q]
   refine ⟨toConv (q.comp includeRight), ?_⟩
   rw [ComoduleAlgebra.cofreeLift_comp _ _ P.coact_frob, ComoduleAlgebra.translate_def,
     ComoduleAlgebra.cofreeLift_comp _ _ (ComoduleAlgebra.coact_cofreeLift _), ofConv_toConv, hq,
@@ -367,12 +403,13 @@ theorem exists_nonempty_iso_ofPoint_iff {P : FrobeniusTorsor H σ} :
   · rintro ⟨s⟩
     obtain ⟨g, hg⟩ := P.exists_cofreeLift_comp_frob_eq s
     let φ : SemilinearHom (AlgHom.id k L) P (ofPoint σ g⁻¹) :=
-      { toAlgHom := ((ofPointEquiv σ g⁻¹).toAlgHom.restrictScalars k).comp
+      { toAlgHom := ((ofPointEquiv σ g⁻¹ : L ⊗[k] H →ₐ[L] _).restrictScalars k).comp
           (cofreeLift (s.restrictScalars k))
         map_algebraMap l := by
-          rw [AlgHom.comp_apply, cofreeLift_algebraMap]
-          exact (ofPointEquiv σ g⁻¹).commutes l
-        coact_map := ComoduleAlgebra.coact_cofreeLift _
+          rw [AlgHom.comp_apply,
+            ← ComoduleAlgebra.equivCofree_apply P.isTorsor.bijective_galoisMap, AlgEquiv.commutes,
+            AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.commutes, AlgHom.id_apply]
+        coact_map := coact_ofPointEquiv_comp g⁻¹ (ComoduleAlgebra.coact_cofreeLift _)
         map_frob a := by
           simpa using congrArg (ofPointEquiv σ g⁻¹) (DFunLike.congr_fun hg a) }
     exact ⟨g⁻¹, ⟨((Groupoid.isoEquivHom (ofPoint σ g⁻¹) P).symm (Hom.mk φ)).symm⟩⟩

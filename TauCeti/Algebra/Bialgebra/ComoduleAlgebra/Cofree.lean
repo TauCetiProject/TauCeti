@@ -32,10 +32,14 @@ rings, `q` is the pair of `θ` and of a point `g` of `G` with values in `T`, and
 * `TauCeti.ComoduleAlgebra.cofree R H S`: the comodule algebra `S ⊗[R] H`.
 * `TauCeti.ComoduleAlgebra.cofreeLift q`: the equivariant map `A → S ⊗[R] H` of a point `q : A → S`.
 * `TauCeti.ComoduleAlgebra.cofreeLiftEquiv`: the universal property of the cofree comodule algebra.
+* `TauCeti.ComoduleAlgebra.equivCofree`: the isomorphism of a torsor that has a section with the
+  trivial torsor.
 * `TauCeti.ComoduleAlgebra.translate θ g`: the translation by `g` over `θ`.
 
 ## Main results
 
+* `TauCeti.ComoduleAlgebra.galoisMap_cofree_bijective`: for a commutative Hopf algebra `H` and any
+  `S`, the Galois map of `S ⊗[R] H` over `S` is bijective.
 * `TauCeti.ComoduleAlgebra.isTorsor_cofree`: the trivial torsor of a flat affine group.
 * `TauCeti.ComoduleAlgebra.translate_comp_translate`: the composite of two translations.
 * `TauCeti.ComoduleAlgebra.existsUnique_eq_translate`: every equivariant map between trivial torsors
@@ -240,6 +244,31 @@ theorem baseChange_self_eq_cofree (R H S : Type*) [CommSemiring R] [CommSemiring
   | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
   | tmul x y => simp
 
+/-- The algebra `S` acts on the cofree comodule algebra `S ⊗[R] H` by coinvariants. -/
+theorem algebraMap_mem_coinvariants_cofree (R H S : Type*) [CommSemiring R] [Semiring H]
+    [Bialgebra R H] [CommSemiring S] [Algebra R S] (s : S) :
+    letI := cofree R H S
+    algebraMap S (S ⊗[R] H) s ∈ coinvariants R H (S ⊗[R] H) := by
+  let := cofree R H S
+  rw [mem_coinvariants, Algebra.TensorProduct.algebraMap_apply, Comodule.cofree_coact_tmul]
+  simp [Algebra.TensorProduct.one_def]
+
+/-- **The trivial torsor over any base.** For a commutative Hopf algebra `H` over `R` and an
+`R`-algebra `S`, the comodule algebra `S ⊗[R] H` has bijective Galois map over `S`: the action of
+`Spec H` on `Spec S × Spec H` by right translation on the second factor makes it a torsor over
+`Spec S` as soon as it is faithfully flat. -/
+theorem galoisMap_cofree_bijective (R H S : Type*) [CommSemiring R] [CommSemiring H]
+    [HopfAlgebra R H] [CommSemiring S] [Algebra R S] :
+    letI := cofree R H S
+    Function.Bijective (galoisMap S (algebraMap_mem_coinvariants_cofree R H S)) := by
+  have h (i : ComoduleAlgebra R H (S ⊗[R] H))
+      (hi : baseChange S (fun r ↦ (coinvariants R H H).algebraMap_mem r) = i)
+      (hS : ∀ s, algebraMap S (S ⊗[R] H) s ∈ coinvariants R H (S ⊗[R] H)) :
+      Function.Bijective (galoisMap S hS) := by
+    subst hi
+    exact galoisMap_baseChange_bijective S _ galoisMap_self_bijective
+  exact h _ (baseChange_self_eq_cofree R H S) _
+
 /-- **The trivial torsor.** For a flat affine group `G = Spec H`, the comodule algebra `S ⊗[R] H` is
 a `G`-torsor over `S`. -/
 theorem isTorsor_cofree (R H S : Type*) [CommRing R] [CommRing H] [HopfAlgebra R H]
@@ -258,13 +287,57 @@ theorem IsTorsor.bijective_algebraMap {R B A : Type*} [CommRing R] [CommRing B] 
   let e := Algebra.TensorProduct.rid R B B
   let f : B ⊗[R] R →ₐ[B] A := (Algebra.ofId B A).comp e.toAlgHom
   have hf : Function.Bijective f :=
-    hA.bijective_of_coact_eq (isTorsor_cofree R R B).bijective_galoisMap f fun x ↦ by
+    hA.bijective_of_coact_eq (galoisMap_cofree_bijective R R B) f fun x ↦ by
       rw [Comodule.fixedSubcomodule_eq_top_iff.1 (Comodule.fixedSubcomodule_self_eq_top R _),
         Comodule.fixedSubcomodule_eq_top_iff.1 (Comodule.fixedSubcomodule_self_eq_top R _)]
       simp
   exact (Function.Bijective.of_comp_iff _ e.bijective).1 hf
 
 end Torsor
+
+/-! ### Torsors with a section -/
+
+section Section
+
+variable {R H B A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring A]
+  [Algebra R A] [ComoduleAlgebra R H A] [CommSemiring B] [Algebra R B] [Algebra B A]
+  [IsScalarTower R B A] {hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A}
+
+/-- **A torsor with a section is trivial.** Let `B` act by coinvariants on the comodule algebra `A`,
+and let the Galois map of `A` be bijective, as for a torsor. Then a section `s : A → B` of
+`X = Spec A` over `Y = Spec B` gives the isomorphism `Y × G ≅ X`, `(y, g) ↦ s(y) · g`. On coordinate
+rings it is the map `cofreeLift s`. -/
+noncomputable def equivCofree (hβ : Function.Bijective (galoisMap B hB)) (s : A →ₐ[B] B) :
+    A ≃ₐ[B] B ⊗[R] H :=
+  .ofBijective ((Algebra.TensorProduct.map s (AlgHom.id R H)).comp (coactAlgHomOver B hB)) <| by
+    let e := (TensorProduct.lid B A).symm ≪≫ₗ
+      (isBaseChange_map_comp_coactAlgHomOver hβ s).equiv
+    have he : ⇑e = (Algebra.TensorProduct.map s (AlgHom.id R H)).comp (coactAlgHomOver B hB) :=
+      funext fun a ↦ by
+        rw [LinearEquiv.trans_apply, TensorProduct.lid_symm_apply, IsBaseChange.equiv_tmul,
+          one_smul, AlgHom.toLinearMap_apply]
+    exact he ▸ e.bijective
+
+@[simp]
+theorem equivCofree_apply (hβ : Function.Bijective (galoisMap B hB)) (s : A →ₐ[B] B) (a : A) :
+    equivCofree hβ s a = cofreeLift (s.restrictScalars R) a := by
+  rw [equivCofree, AlgEquiv.ofBijective_apply, AlgHom.comp_apply, coactAlgHomOver_apply,
+    cofreeLift_apply, Algebra.TensorProduct.map_restrictScalars_left_apply]
+
+/-- As a map of algebras over `R`, the isomorphism given by a section `s` is `cofreeLift s`. -/
+theorem restrictScalars_equivCofree (hβ : Function.Bijective (galoisMap B hB)) (s : A →ₐ[B] B) :
+    (equivCofree hβ s : A →ₐ[B] B ⊗[R] H).restrictScalars R = cofreeLift (s.restrictScalars R) :=
+  AlgHom.ext fun a ↦ by simp
+
+/-- The isomorphism given by a section respects the coactions. -/
+theorem coact_equivCofree (hβ : Function.Bijective (galoisMap B hB)) (s : A →ₐ[B] B) (a : A) :
+    letI := cofree R H B
+    coact (R := R) (C := H) (equivCofree hβ s a) =
+      Algebra.TensorProduct.map ((equivCofree hβ s : A →ₐ[B] B ⊗[R] H).restrictScalars R)
+        (AlgHom.id R H) (coact (R := R) (C := H) a) := by
+  rw [equivCofree_apply, restrictScalars_equivCofree, coact_cofreeLift]
+
+end Section
 
 /-! ### Translations -/
 
@@ -340,13 +413,26 @@ theorem translate_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →ₐ[
 /-- A translation determines its point. -/
 theorem translate_injective (θ : S →ₐ[R] T) : Function.Injective (translate (H := H) θ) :=
   fun g g' h ↦ ofConv_injective <| by
-    have h := (cofreeLiftEquiv R H T (S ⊗[R] H)).injective (Subtype.ext h)
-    simpa using congrArg (·.comp (includeRight : H →ₐ[R] S ⊗[R] H)) h
+    rw [translate_def, translate_def] at h
+    simpa only [← AlgHom.comp_assoc, cofreeCounitAlgHom_comp_cofreeLift,
+      Algebra.TensorProduct.lift_comp_includeRight'] using
+      congrArg (fun φ ↦ (cofreeCounitAlgHom R H T).comp (φ.comp includeRight)) h
 
 @[simp]
 theorem translate_inj {θ : S →ₐ[R] T} {g g' : WithConv (H →ₐ[R] T)} :
     translate θ g = translate θ g' ↔ g = g' :=
   (translate_injective θ).eq_iff
+
+/-- The translation by `g` over `θ` intertwines the translation by `b⁻¹` over `σ` with the
+translation by `c⁻¹` over `σ'` if and only if `g * c * (σ' g)⁻¹` is the image `θ(b)` of `b`. -/
+theorem translate_comp_translate_inv_eq_iff {R H S T : Type*} [CommSemiring R] [CommSemiring H]
+    [HopfAlgebra R H] [CommSemiring S] [Algebra R S] [CommSemiring T] [Algebra R T]
+    {θ : S →ₐ[R] T} {σ : S →ₐ[R] S} {σ' : T →ₐ[R] T} (hθ : σ'.comp θ = θ.comp σ)
+    {b : WithConv (H →ₐ[R] S)} {c g : WithConv (H →ₐ[R] T)} :
+    (translate θ g).comp (translate σ b⁻¹) = (translate σ' c⁻¹).comp (translate θ g) ↔
+      g * c * (AlgHom.mapValue σ' g)⁻¹ = AlgHom.mapValue θ b := by
+  rw [translate_comp_translate, translate_comp_translate, hθ, translate_inj, map_inv,
+    inv_mul_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq]
 
 /-- **Every equivariant map between trivial torsors is a translation**, by a unique point. -/
 theorem existsUnique_eq_translate {θ : S →ₐ[R] T} {φ : S ⊗[R] H →ₐ[R] T ⊗[R] H}
