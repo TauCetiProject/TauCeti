@@ -30,6 +30,8 @@ discrete valuation ring.
 
 ## Main results
 
+* `TopologicalSpace.Closeds.vanishingIdeal_closure_compl_inf_vanishingIdeal_eq_bot`: on a reduced
+  scheme, the vanishing ideals of `Z` and of the closure of its complement intersect in zero.
 * `Scheme.IdealSheafData.isReduced_subscheme_vanishingIdeal`: the reduced induced closed
   subscheme is reduced.
 * `Scheme.IdealSheafData.isIntegral_subscheme_vanishingIdeal`: on an irreducible closed subset it
@@ -104,6 +106,27 @@ theorem vanishingIdeal_closure_singleton_inj {p q : X} :
       vanishingIdeal ⟨closure {q}, isClosed_closure⟩ ↔ p = q := by
   rw [vanishingIdeal_inj, Closeds.ext_iff, Closeds.coe_mk, Closeds.coe_mk]
   exact inseparable_iff_closure_eq.symm.trans inseparable_iff_eq
+
+/-- The ideal sheaves of a closed subset `Z` and of the closure of the complement of `Z` intersect
+in the nilradical of the scheme. -/
+@[simp low]
+theorem
+    _root_.TopologicalSpace.Closeds.vanishingIdeal_closure_compl_inf_vanishingIdeal_eq_nilradical
+    (Z : Closeds X) :
+    vanishingIdeal (Closeds.closure (Z : Set X)ᶜ) ⊓ vanishingIdeal Z = X.nilradical := by
+  have htop : Closeds.closure (Z : Set X)ᶜ ⊔ Z = ⊤ := by
+    rw [← Closeds.coe_eq_univ, Closeds.coe_sup, Set.union_comm, ← Set.compl_subset_iff_union,
+      Closeds.coe_closure]
+    exact subset_closure
+  rw [← vanishingIdeal_sup, htop, vanishingIdeal_top]
+
+/-- A reduced scheme is the union of a closed subset `Z` and the closure of the complement of `Z`,
+as a scheme: the intersection of their ideal sheaves is zero. -/
+@[simp]
+theorem _root_.TopologicalSpace.Closeds.vanishingIdeal_closure_compl_inf_vanishingIdeal_eq_bot
+    [IsReduced X] (Z : Closeds X) :
+    vanishingIdeal (Closeds.closure (Z : Set X)ᶜ) ⊓ vanishingIdeal Z = ⊥ := by
+  rw [Z.vanishingIdeal_closure_compl_inf_vanishingIdeal_eq_nilradical, nilradical_eq_bot]
 
 /-- The vanishing ideal of the closed complement of an open has that open as its support
 complement. -/
