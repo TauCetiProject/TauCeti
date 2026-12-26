@@ -30,16 +30,12 @@ theorem norm_le_norm_of_le_of_nonneg {x y : E} (hxy : x ≤ y) (hx : 0 ≤ x) :
 /-- Taking the positive part is norm nonincreasing. -/
 theorem norm_posPart_le (x : E) : ‖x⁺‖ ≤ ‖x‖ := by
   rw [← norm_abs_eq_norm x]
-  exact norm_le_norm_of_le_of_nonneg (by
-    rw [← posPart_add_negPart]
-    exact le_add_of_nonneg_right (negPart_nonneg x)) (posPart_nonneg x)
+  exact norm_le_norm_of_le_of_nonneg (posPart_le_abs x) (posPart_nonneg x)
 
 /-- Taking the negative part is norm nonincreasing. -/
 theorem norm_negPart_le (x : E) : ‖x⁻‖ ≤ ‖x‖ := by
   rw [← norm_abs_eq_norm x]
-  exact norm_le_norm_of_le_of_nonneg (by
-    rw [← posPart_add_negPart]
-    exact le_add_of_nonneg_left (posPart_nonneg x)) (negPart_nonneg x)
+  exact norm_le_norm_of_le_of_nonneg (negPart_le_abs x) (negPart_nonneg x)
 
 end TauCeti
 

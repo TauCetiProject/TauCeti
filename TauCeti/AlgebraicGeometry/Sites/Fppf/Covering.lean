@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
+public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.CategoryTheory.Sites.Over
 import Mathlib.AlgebraicGeometry.Cover.QuasiCompact
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
@@ -21,15 +22,19 @@ import TauCeti.CategoryTheory.Sites.Over.Basic
 
 Isomorphisms form singleton coverings in `AlgebraicGeometry.Scheme.fppfPrecoverage`
 (`AlgebraicGeometry.Scheme.hasIsos_fppfPrecoverage`), and the fppf precoverage of `Scheme.{u}` is
-`u`-small (`AlgebraicGeometry.Scheme.small_fppfPrecoverage`). A finite map between field spectra is
-a singleton fppf cover. The pullback of a singleton fppf cover is again a cover, so sheaves
+`u`-small (`AlgebraicGeometry.Scheme.small_fppfPrecoverage`) and jointly surjective
+(`AlgebraicGeometry.Scheme.jointlySurjective_fppfPrecoverage`). A finite map between field spectra
+is a singleton fppf cover. The pullback of a singleton fppf cover is again a cover, so sheaves
 satisfy the sheaf condition for the base change counit.
 
 Two morphisms from `yoneda.obj T` to a presheaf `F` lift, over the members of an fppf covering of
 `T`, along any fppf locally surjective morphism `yoneda.obj U ⟶ F`
-(`AlgebraicGeometry.Scheme.exists_fppfCover_yoneda_map_comp_eq`). An fppf covering sieve of a
-scheme with quasi-compact underlying space contains the members of a finite affine flat cover by
-morphisms locally of finite presentation
+(`AlgebraicGeometry.Scheme.exists_fppfCover_yoneda_map_comp_eq`). Hence joint surjectivity of a
+family of representable morphisms to `F` can be checked after base change along `yoneda.obj U ⟶ F`
+(`AlgebraicGeometry.Scheme.exists_mem_range_snd_of_isLocallySurjective`).
+
+An fppf covering sieve of a scheme with quasi-compact underlying space contains the members of a
+finite affine flat cover by morphisms locally of finite presentation
 (`AlgebraicGeometry.Scheme.exists_affineCover_flat_of_mem_fppfTopology`): the members of an fppf
 cover are open maps, so finitely many affine opens of them already cover the scheme.
 
@@ -54,6 +59,11 @@ instance hasIsos_fppfPrecoverage : fppfPrecoverage.{u}.HasIsos :=
 target. Instance search does not see `fppfPrecoverage` as `precoverage _`. -/
 instance small_fppfPrecoverage : Precoverage.Small.{u} fppfPrecoverage.{u} :=
   inferInstanceAs (Precoverage.Small.{u} (precoverage _))
+
+/-- Fppf covering families are jointly surjective. Instance search does not see `fppfPrecoverage`
+as `precoverage _`. -/
+instance jointlySurjective_fppfPrecoverage : JointlySurjective fppfPrecoverage.{u} :=
+  inferInstanceAs (JointlySurjective (precoverage _))
 
 section Singleton
 
@@ -122,6 +132,31 @@ theorem exists_fppfCover_yoneda_map_comp_eq {F : Scheme.{u}ᵒᵖ ⥤ Type u} {U
   refine ⟨𝒰, fun i ↦ ?_⟩
   obtain ⟨⟨v, hv⟩, w, hw⟩ := h𝒰 _ _ ⟨i⟩
   exact ⟨v, w, key hv, key hw⟩
+
+/-- **Joint surjectivity descends along fppf locally surjective morphisms.** Let `f i : G i ⟶ F` be
+morphisms of presheaves on schemes, each of them representable by schemes, and let `a : h_U ⟶ F` be
+fppf locally surjective. If the base changes of the `f i` along `a` are jointly surjective onto `U`,
+then their base changes along every morphism `g : h_T ⟶ F` are jointly surjective onto `T`. -/
+theorem exists_mem_range_snd_of_isLocallySurjective {F : Scheme.{u}ᵒᵖ ⥤ Type u} {ι : Type*}
+    {G : ι → Scheme.{u}ᵒᵖ ⥤ Type u} {f : ∀ i, G i ⟶ F}
+    (hf : ∀ i, yoneda.relativelyRepresentable (f i)) {U : Scheme.{u}} (a : yoneda.obj U ⟶ F)
+    [Presheaf.IsLocallySurjective fppfTopology a]
+    (ha : ∀ x : U, ∃ i, x ∈ Set.range ((hf i).snd a)) {T : Scheme.{u}} (g : yoneda.obj T ⟶ F)
+    (x : T) : ∃ i, x ∈ Set.range ((hf i).snd g) := by
+  -- Lift `g` to a morphism `v` to `U` on a member of a covering whose image contains `x`.
+  obtain ⟨𝒰, h𝒰⟩ := exists_fppfCover_yoneda_map_comp_eq (a := a) g g
+  obtain ⟨j, y, rfl⟩ := 𝒰.exists_eq x
+  obtain ⟨v, -, hv, -⟩ := h𝒰 j
+  obtain ⟨i, z, hz⟩ := ha (v y)
+  obtain ⟨c, -, rfl⟩ := Pullback.exists_preimage_pullback z y hz
+  have h : (yoneda.map (Limits.pullback.fst ((hf i).snd a) v) ≫ (hf i).fst a) ≫ f i =
+      yoneda.map (Limits.pullback.snd ((hf i).snd a) v ≫ 𝒰.f j) ≫ g := calc
+    _ = yoneda.map (Limits.pullback.fst ((hf i).snd a) v ≫ (hf i).snd a) ≫ a := by
+      rw [Category.assoc, (hf i).w, Functor.map_comp_assoc]
+    _ = yoneda.map (Limits.pullback.snd ((hf i).snd a) v ≫ v) ≫ a := by
+      rw [Limits.pullback.condition]
+    _ = _ := by rw [Functor.map_comp_assoc, hv, Functor.map_comp_assoc]
+  exact ⟨i, (hf i).lift _ _ h c, by rw [← Hom.comp_apply, (hf i).lift_snd, Hom.comp_apply]⟩
 
 /-- **Finite affine refinement of fppf coverings.** Every fppf covering sieve `R` of a scheme `X`
 with quasi-compact underlying space contains the members of a finite affine flat cover of `X`
