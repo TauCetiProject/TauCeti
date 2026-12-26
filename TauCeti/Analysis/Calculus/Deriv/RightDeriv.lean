@@ -11,9 +11,10 @@ import Mathlib.Analysis.Calculus.MeanValue
 /-!
 # Functions with a continuous right derivative
 
-A continuous curve on `[a, b]` whose right derivative exists on `[a, b)` and extends to a continuous
-function on `[a, b]` is differentiable within `[a, b]`, endpoints included. Continuity of the right
-derivative cannot be dropped: `t ↦ |t|` has a right derivative everywhere and no derivative at `0`.
+Let `f` be a continuous curve on `[a, b]` with right derivative `f' s` at every `s ∈ [a, b)`. At
+every point `t ∈ [a, b]` where `f'` is continuous within `[a, b]`, endpoints included, `f` has
+derivative `f' t` within `[a, b]`. Continuity of `f'` at `t` cannot be dropped: `t ↦ |t|` has a
+right derivative everywhere and no derivative at `0`.
 This turns solutions of an ordinary differential equation in the sense of right derivatives, the
 form in which Mathlib states Grönwall's inequality, into solutions within a closed interval. The
 values may lie in any real normed space; no completeness is needed.
@@ -29,17 +30,17 @@ open Set
 
 namespace TauCeti
 
-/-- If `f` is continuous on `[a, b]` and has right derivative `f' t` at every `t ∈ [a, b)`, where
-`f'` is continuous on `[a, b]`, then `f` has derivative `f' t` within `[a, b]` at every
-`t ∈ [a, b]`. -/
+/-- If `f` is continuous on `[a, b]` and has right derivative `f' s` at every `s ∈ [a, b)`, and `f'`
+is continuous within `[a, b]` at the point `t ∈ [a, b]`, then `f` has derivative `f' t` within
+`[a, b]` at `t`. -/
 theorem hasDerivWithinAt_Icc_of_hasDerivWithinAt_Ici {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f f' : ℝ → E} {a b : ℝ} (hf : ContinuousOn f (Icc a b))
-    (hf' : ContinuousOn f' (Icc a b))
-    (hderiv : ∀ t ∈ Ico a b, HasDerivWithinAt f (f' t) (Ici t) t) {t : ℝ} (ht : t ∈ Icc a b) :
+    [NormedSpace ℝ E] {f f' : ℝ → E} {a b t : ℝ} (hf : ContinuousOn f (Icc a b))
+    (hf' : ContinuousWithinAt f' (Icc a b) t)
+    (hderiv : ∀ s ∈ Ico a b, HasDerivWithinAt f (f' s) (Ici s) s) (ht : t ∈ Icc a b) :
     HasDerivWithinAt f (f' t) (Icc a b) t := by
   rw [hasDerivWithinAt_iff_isLittleO, Asymptotics.isLittleO_iff]
   intro η hη
-  obtain ⟨δ, hδ, hclose⟩ := Metric.continuousWithinAt_iff.1 (hf' t ht) η hη
+  obtain ⟨δ, hδ, hclose⟩ := Metric.continuousWithinAt_iff.1 hf' η hη
   have hS : OrdConnected (Icc a b ∩ Metric.ball t δ) :=
     ordConnected_Icc.inter (convex_ball t δ).ordConnected
   have hline (r : ℝ) : HasDerivWithinAt (fun r : ℝ ↦ r • f' t) (f' t) (Ici r) r := by

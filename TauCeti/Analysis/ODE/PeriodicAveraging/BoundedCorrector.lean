@@ -249,6 +249,23 @@ theorem norm_sub_le_mul_exp_add_mul_of_corrector {f U : ℝ → E → E} {F : E 
     hUJ hε h₀ hx hz hδ ht
   linarith
 
+/-- Curves `x` and `z` that are continuous on `[0, T]`, with right derivatives `f (t / ε) (x t)` and
+`F (z t)` on `[0, T)` for continuous fields `f` and `F`, are integral curves of the fast and of the
+slow equation within `[0, T]`. -/
+private theorem isIntegralCurveOn_of_hasDerivWithinAt_Ici {f : ℝ → E → E} {F : E → E}
+    (hf : Continuous ↿f) (hF : Continuous F) {ε T : ℝ} {x z : ℝ → E}
+    (hx : ContinuousOn x (Icc 0 T))
+    (hx' : ∀ t ∈ Ico 0 T, HasDerivWithinAt x (f (t / ε) (x t)) (Ici t) t)
+    (hz : ContinuousOn z (Icc 0 T))
+    (hz' : ∀ t ∈ Ico 0 T, HasDerivWithinAt z (F (z t)) (Ici t) t) :
+    IsIntegralCurveOn x (fun t ↦ f (t / ε)) (Icc 0 T) ∧
+      IsIntegralCurveOn z (fun _ ↦ F) (Icc 0 T) := by
+  have hfx : ContinuousOn (fun t ↦ f (t / ε) (x t)) (Icc 0 T) :=
+    hf.comp_continuousOn ((continuousOn_id.div_const ε).prodMk hx)
+  have hFz : ContinuousOn (fun t ↦ F (z t)) (Icc 0 T) := hF.comp_continuousOn hz
+  exact ⟨fun t ht ↦ hasDerivWithinAt_Icc_of_hasDerivWithinAt_Ici hx (hfx t ht) hx' ht,
+    fun t ht ↦ hasDerivWithinAt_Icc_of_hasDerivWithinAt_Ici hz (hFz t ht) hz' ht⟩
+
 /-- **Comparison through a bounded corrector.** Let `U` be a corrector for the fast field
 `f (t / ε)` and the slow field `F`: `U 0 = 0`, `U` has jointly continuous time derivative
 `f τ x - F x` and state derivative `DU τ x`, and `‖U‖ ≤ K`, `‖DU‖ ≤ J`. Suppose `f τ` is
@@ -269,11 +286,9 @@ theorem norm_sub_le_mul_add_gronwallBound_of_corrector {f U : ℝ → E → E} {
     ∀ t ∈ Icc 0 T,
       ‖x t - z t‖ ≤ ε * K + gronwallBound δ L (ε * (L * K + J * M)) t := by
   intro t ht
+  obtain ⟨hxI, hzI⟩ := isIntegralCurveOn_of_hasDerivWithinAt_Ici hf hF hx hx' hz hz'
   have h := norm_sub_le_mul_add_gronwallBound_abs_of_corrector hf hF hDU hUt hUx hU₀ hfL hFM hUK
-    hUJ hε (left_mem_Icc.2 (ht.1.trans ht.2))
-    (fun _ ↦ hasDerivWithinAt_Icc_of_hasDerivWithinAt_Ici hx
-      (hf.comp_continuousOn ((continuousOn_id.div_const ε).prodMk hx)) hx')
-    (fun _ ↦ hasDerivWithinAt_Icc_of_hasDerivWithinAt_Ici hz (hF.comp_continuousOn hz) hz') hδ ht
+    hUJ hε (left_mem_Icc.2 (ht.1.trans ht.2)) hxI hzI hδ ht
   rwa [abs_of_nonneg ht.1] at h
 
 /-- **Explicit averaging bound through a bounded corrector.** Under the hypotheses of
@@ -294,11 +309,11 @@ theorem norm_sub_le_mul_of_corrector {f U : ℝ → E → E} {F : E → E}
     ∀ t ∈ Icc 0 H,
       ‖x t - z t‖ ≤ ε * (K + (L * K + J * M) * H * exp (L * H)) := by
   intro t ht
-  have hr := (norm_nonneg _).trans (norm_add_smul_sub_le hfL hFM hUK hUJ hε.le 0 0)
-  have hg := gronwallBound_le_mul_exp_add_mul_exp le_rfl L.coe_nonneg hr ht.2
-  have h := norm_sub_le_mul_add_gronwallBound_of_corrector hf hF hDU hUt hUx hU₀ hfL hFM hUK
-    hUJ hε hx hx' hz hz' (δ := 0) (by rw [hx₀, sub_self, norm_zero]) t ht
-  linarith
+  obtain ⟨hxI, hzI⟩ := isIntegralCurveOn_of_hasDerivWithinAt_Ici hf hF hx hx' hz hz'
+  have h := norm_sub_le_mul_exp_add_mul_of_corrector hf hF hDU hUt hUx hU₀ hfL hFM hUK hUJ hε
+    (left_mem_Icc.2 (ht.1.trans ht.2)) hxI hzI (δ := 0) (by rw [hx₀, sub_self, norm_zero]) ht
+    ((abs_of_nonneg ht.1).trans_le ht.2)
+  simpa only [zero_mul, zero_add] using h
 
 /-! ### A field without a common period -/
 
