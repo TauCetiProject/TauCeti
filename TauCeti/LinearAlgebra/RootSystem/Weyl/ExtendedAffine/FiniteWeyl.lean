@@ -87,35 +87,41 @@ theorem weylGroupToExtendedAffine_conjWeylGroup {b : P.Base} (δ : b.basedAut) (
     simp only [coe_weylGroupToExtendedAffine, coe_conjExtendedAffineWeylGroup_apply,
       Base.coe_conjWeylGroup_apply, map_mul, map_inv]
 
-/-- The Weyl group acts faithfully on the coweight space, and its elements act by the linear parts
-of the elements of the extended affine Weyl group. -/
-private theorem exists_linearHom_weylGroup : ∃ φ : P.weylGroup →* N ≃ₗ[R] N, Injective φ ∧
-    (∀ w : P.weylGroup, φ w = (w : P.Aut).coweightEquiv.symm) ∧
-      ∀ f : P.extendedAffineWeylGroup, f.val.linear ∈ φ.range := by
-  have h (w : P.weylGroup) : (AffineEquiv.linearHom.comp
-      (P.coweightAffineHom.comp P.weylGroup.subtype)) w = (w : P.Aut).coweightEquiv.symm := by simp
-  refine ⟨_, fun v w hvw ↦ P.weylGroupToExtendedAffine_injective <| Subtype.ext <|
-    AffineEquiv.ext fun x ↦ ?_, h, fun f ↦ ?_⟩
-  · rw [h, h] at hvw
-    simp [hvw]
-  · obtain ⟨w, hw, hwf⟩ := P.mem_closure_range_coreflection_iff.mp
-      (P.mem_extendedAffineWeylGroup_iff.mp f.property).1
-    exact ⟨⟨w, hw⟩, (h _).trans hwf⟩
+/-- The action of the Weyl group on the coweight space, by linear automorphisms. -/
+private noncomputable def weylGroupLinearHom : P.weylGroup →* N ≃ₗ[R] N :=
+  AffineEquiv.linearHom.comp (P.coweightAffineHom.comp P.weylGroup.subtype)
+
+private theorem weylGroupLinearHom_apply (w : P.weylGroup) :
+    P.weylGroupLinearHom w = (w : P.Aut).coweightEquiv.symm := by
+  simp [weylGroupLinearHom]
+
+private theorem weylGroupLinearHom_injective : Injective P.weylGroupLinearHom := fun v w h ↦ by
+  rw [weylGroupLinearHom_apply, weylGroupLinearHom_apply] at h
+  exact P.weylGroupToExtendedAffine_injective (Subtype.ext <| AffineEquiv.ext fun x ↦ by simp [h])
+
+/-- The linear parts of the elements of the extended affine Weyl group are the actions of the
+elements of the Weyl group. -/
+private theorem linearHom_mem_range_weylGroupLinearHom (f : P.extendedAffineWeylGroup) :
+    AffineEquiv.linearHom.comp P.extendedAffineWeylGroup.subtype f ∈
+      P.weylGroupLinearHom.range := by
+  obtain ⟨w, hw, hwf⟩ := P.mem_closure_range_coreflection_iff.mp
+    (P.mem_extendedAffineWeylGroup_iff.mp f.property).1
+  exact MonoidHom.mem_range.mpr ⟨⟨w, hw⟩, by simp [weylGroupLinearHom_apply, hwf]⟩
 
 /-- **The finite part** of an element of the extended affine Weyl group: the element of the Weyl
 group which acts on the coweight space by its linear part. This is a retraction of the embedding
 of the Weyl group (`RootPairing.extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine`). -/
 noncomputable def extendedAffineWeylGroupToWeylGroup : P.extendedAffineWeylGroup →* P.weylGroup :=
-  (MonoidHom.ofInjective P.exists_linearHom_weylGroup.choose_spec.1).symm.toMonoidHom.comp
+  (MonoidHom.ofInjective P.weylGroupLinearHom_injective).symm.toMonoidHom.comp
     ((AffineEquiv.linearHom.comp P.extendedAffineWeylGroup.subtype).codRestrict _
-      P.exists_linearHom_weylGroup.choose_spec.2.2)
+      P.linearHom_mem_range_weylGroupLinearHom)
 
 /-- The finite part of `f` acts on the coweight space by the linear part of `f`. -/
 @[simp]
 theorem coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup (f : P.extendedAffineWeylGroup) :
     (P.extendedAffineWeylGroupToWeylGroup f : P.Aut).coweightEquiv.symm = f.val.linear := by
-  rw [← P.exists_linearHom_weylGroup.choose_spec.2.1]
-  exact MonoidHom.apply_ofInjective_symm P.exists_linearHom_weylGroup.choose_spec.1 _
+  rw [← weylGroupLinearHom_apply]
+  simp [extendedAffineWeylGroupToWeylGroup]
 
 /-- An element `w` of the Weyl group is the finite part of `f` exactly when `w` acts on the
 coweight space by the linear part of `f`. -/

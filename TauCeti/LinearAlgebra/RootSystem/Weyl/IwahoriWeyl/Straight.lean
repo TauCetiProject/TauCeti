@@ -98,9 +98,8 @@ theorem alcoveShift_twistedNorm_mul_add (b : P.Base)
     · simp
     · exact twistedNorm_eq_cocharacterTranslation (h.mul_right hq)
   rw [MonoidHom.twistedNorm_add, MonoidHom.iterate_twistedNorm, (h.isPeriodicPt.mul_const q).eq,
-    hx, alcoveShift_mul, alcoveShift_cocharacterTranslation, toAdd_ofAdd, map_nsmul, nsmul_eq_mul,
-    extendedAffineWeylGroupToWeylGroup_cocharacterTranslation, map_one, ← Equiv.Perm.inv_def,
-    inv_one, Equiv.Perm.one_apply]
+    alcoveShift_mul, hx, alcoveShift_cocharacterTranslation]
+  simp
 
 /-- If the `n`-th twisted norm of `w` is the translation by `x`, it shifts the fundamental alcove
 along `αⱼ` by `αⱼ(x)`. -/
@@ -120,10 +119,6 @@ private theorem root'_newtonPoint_nonneg_iff
     0 ≤ (P.baseChange ℚ).root' j ν ↔ 0 ≤ P.root' j x := by
   have hn : (0 : ℚ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero h.ne_zero)
   rw [root'_newtonPoint h, le_div_iff₀ hn, zero_mul, Int.cast_nonneg_iff]
-
-private theorem root'_reflectionPerm_self_newtonPoint (j : ι) :
-    (P.baseChange ℚ).root' (P.reflectionPerm j j) ν = -(P.baseChange ℚ).root' j ν := by
-  rw [← P.baseChange_reflectionPerm ℚ, root'_reflectionPerm_self, LinearMap.neg_apply]
 
 /-- **Contraction.** The twisted norms of `w` shift the fundamental alcove arbitrarily far along
 every root which is positive on the Newton point of `w`. -/
@@ -151,7 +146,7 @@ theorem tendsto_alcoveShift_twistedNorm_atBot (b : P.Base)
     (hj : (P.baseChange ℚ).root' j ν < 0) :
     Tendsto (fun m ↦ b.alcoveShift (σ.twistedNorm m w) j) atTop atBot := by
   have h := b.tendsto_alcoveShift_twistedNorm_atTop (σ := σ) (w := w) (j := P.reflectionPerm j j)
-    (by rwa [root'_reflectionPerm_self_newtonPoint, neg_pos])
+    (by simpa using hj)
   simpa using h
 
 /-! ### Straight elements are the fundamental ones -/
@@ -168,8 +163,8 @@ private theorem mul_iwahoriWeylLength_eq_sum [Fintype ι] (b : P.Base) (φ : Equ
   have h (i : ℕ) : ∑ j, (b.alcoveShift w (φ^[i] j)).toNat = b.iwahoriWeylLength w := by
     rw [iwahoriWeylLength_eq_sum_toNat_alcoveShift, Equiv.Perm.iterate_eq_pow]
     exact Equiv.sum_comp (φ ^ i) fun j ↦ (b.alcoveShift w j).toNat
-  rw [Finset.sum_comm, Finset.sum_congr rfl fun i _ ↦ h i, Finset.sum_const, Finset.card_range,
-    smul_eq_mul]
+  rw [Finset.sum_comm]
+  simp [h]
 
 /-- If the `n`-th twisted norm of `w` is the translation by `x` and has length `n ℓ(w)`, then `w`
 does not shift the alcove down along a root which is nonnegative on `x`. -/
@@ -262,8 +257,7 @@ theorem isStraight_iff_alcoveShift (hδ : δ ∈ b.basedAut)
   rw [isStraight_iff_forall_alcoveShift_nonneg hδ hσ hw]
   refine ⟨fun h ↦ ?_, fun ⟨h0, h1, _⟩ j hj ↦ hj.eq_or_lt.elim (fun h ↦ (h0 j h.symm).ge) (h1 j)⟩
   have h' (j : ι) (hj : (P.baseChange ℚ).root' j ν ≤ 0) : b.alcoveShift w j ≤ 0 := by
-    simpa using h (P.reflectionPerm j j)
-      (by rwa [root'_reflectionPerm_self_newtonPoint, neg_nonneg])
+    simpa using h (P.reflectionPerm j j) (by simpa using hj)
   exact ⟨fun j hj ↦ (h' j hj.le).antisymm (h j hj.ge), fun j hj ↦ h j hj.le, fun j hj ↦ h' j hj.le⟩
 
 /-- **The length of a straight element** is the sum of its shifts of the fundamental alcove along
@@ -327,8 +321,8 @@ theorem iwahoriWeylLength_twistedNorm_of_isNormTranslation (b : P.Base)
   have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h.ne_zero
   have hl := b.iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_dominantRepresentative x
   rw [twistedNorm_eq_cocharacterTranslation h, ← Int.cast_natCast, hl,
-    b.dominantNewtonPoint_eq_tmul h, twoWeylVector_baseChange, baseChange_toLinearMap,
-    LinearMap.baseChangePairing_tmul_tmul, one_mul, eq_intCast, mul_inv_cancel_left₀ hn]
+    b.dominantNewtonPoint_eq_tmul h]
+  simp [twoWeylVector_baseChange, hn]
 
 /-- **The length of `w` is at least `⟨2ρ, ν⁺⟩`**, for the dominant Newton point `ν⁺` of `w` and the
 sum `2ρ` of the positive roots. -/

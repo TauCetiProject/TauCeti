@@ -337,8 +337,8 @@ theorem iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber {x : N}
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have h := coroot'_nonneg_of_mem_posRoots P.flip b.flip hx (i := i) (by
     simpa [isPos_flip_iff] using hi)
-  -- The coroot functionals of `P.flip` are the root functionals of `P`, by definition.
-  exact Int.natAbs_of_nonneg h
+  rw [flip_coroot'] at h
+  rw [Int.natAbs_of_nonneg h]
 
 /-- **The length restricts to the length on the Weyl group**, the number of inversions. -/
 @[simp]
@@ -408,11 +408,14 @@ theorem iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_dominantRepresen
       P.toLinearMap (twoWeylVector P b) (P.flip.dominantRepresentative b.flip x) := by
   rw [← b.iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber
     (P.flip.dominantRepresentative_mem_dominantChamber b.flip x)]
-  obtain ⟨w, hw⟩ := P.flip.dominantRepresentative_mem_orbit b.flip x
-  refine congrArg Nat.cast (b.iwahoriWeylLength_cocharacterTranslation_of_mem_orbit ?_).symm
-  refine ⟨⟨Equiv.weightHom P.flip w, ?_⟩, hw⟩
-  rw [funext P.coreflection_eq_flip_reflection, ← P.flip.range_weylGroup_weightHom]
-  exact ⟨w, rfl⟩
+  obtain ⟨w, hw⟩ := MulAction.mem_orbit_iff.mp (P.flip.dominantRepresentative_mem_orbit b.flip x)
+  have hmem : Equiv.weightHom P.flip w ∈ Subgroup.closure (range P.coreflection) := by
+    rw [funext P.coreflection_eq_flip_reflection, ← P.flip.range_weylGroup_weightHom]
+    exact MonoidHom.mem_range.mpr ⟨w, rfl⟩
+  refine congrArg Nat.cast (b.iwahoriWeylLength_cocharacterTranslation_of_mem_orbit
+    (MulAction.mem_orbit_iff.mpr ⟨⟨_, hmem⟩, ?_⟩)).symm
+  rw [Subgroup.mk_smul, LinearEquiv.smul_def, Equiv.weightHom_apply_eq_smul, ← Subgroup.smul_def,
+    hw]
 
 /-- The Weyl group preserves the length of a translation. -/
 @[simp]

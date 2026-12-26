@@ -100,8 +100,9 @@ theorem alcoveShift_mul (f g : P.extendedAffineWeylGroup) (j : ι) :
   classical
   have h : P.root' j ((f * g).val 0) = P.root' j (f.val 0) +
       P.root' ((P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f)).symm j) (g.val 0) := by
-    rw [Subgroup.coe_mul, AffineEquiv.coe_mul, comp_apply, AffineEquiv.apply_eq_linear_add f.val,
-      map_add, root'_linear_extendedAffineWeylGroup, add_comm]
+    rw [← root'_linear_extendedAffineWeylGroup, ← map_add, add_comm,
+      ← AffineEquiv.apply_eq_linear_add f.val]
+    simp
   simp only [alcoveShift_def, h, map_mul, Equiv.Perm.mul_def, _root_.Equiv.symm_trans_apply]
   ring
 
@@ -180,8 +181,7 @@ theorem root'_baseChange_apply_mem_Ioo [Module.Free ℤ N] [Module.Finite ℤ N]
     push_cast
     constructor <;> linarith
   · have h' := hy (-i) ((IsPos.neg_iff_not b i).mpr h)
-    rw [P.indexNeg_neg, ← P.baseChange_reflectionPerm K, root'_reflectionPerm_self,
-      LinearMap.neg_apply, mem_Ioo] at h'
+    rw [P.indexNeg_neg, root'_baseChange_reflectionPerm_self, LinearMap.neg_apply, mem_Ioo] at h'
     simp only [h, hj, ite_true, ite_false, mem_Ioo]
     push_cast
     constructor <;> linarith [h'.1, h'.2]
