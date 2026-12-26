@@ -187,6 +187,13 @@ theorem wordMap_injective (hF : ∀ i, Injective (F i)) (w : List ι) : Injectiv
   | nil => exact injective_id
   | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih
 
+/-- If every map of the system is surjective, so is the composite along every word. -/
+theorem wordMap_surjective (hF : ∀ i, Surjective (F i)) (w : List ι) :
+    Surjective (F.wordMap w) := by
+  induction w with
+  | nil => exact surjective_id
+  | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih
+
 /-- A fixed point of a map is fixed by every constant word in that map. -/
 theorem isFixedPt_wordMap_replicate {i : ι} {x : X} (hx : IsFixedPt (F i) x) (m : ℕ) :
     IsFixedPt (F.wordMap (List.replicate m i)) x := by
