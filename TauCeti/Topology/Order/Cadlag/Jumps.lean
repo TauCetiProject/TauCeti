@@ -15,6 +15,7 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Data.Set.Finite
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.EMetricSpace.Truncated
 import TauCeti.Topology.Sequences
 
@@ -27,6 +28,8 @@ facts that make the Skorokhod space of càdlàg paths workable.
 * `IsCadlag.exists_partition_dist_lt`: for every `ε > 0` and horizon `T`, there is a partition
   `⊥ = t₀ < t₁ < ⋯ < tᵥ = T` such that any two values of `f` on each half-open interval
   `[tᵢ, tᵢ₊₁)` lie at distance less than `ε` (Billingsley's Lemma 1 of §12).
+* `IsCadlag.exists_finset_forall_dist_lt`: a càdlàg path varies by less than `ε` between any two
+  times before a horizon that are not separated by a point of a suitable finite set.
 * `IsCadlag.exists_partition_edist_lt`: the same partition lemma for paths valued in a
   pseudo-emetric space, with `edist (f s) (f r) < ε` on every cell.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
@@ -129,6 +132,23 @@ theorem exists_partition_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T 
       (WithTop.coe_lt_coe.2 hs.2).trans_le ((hq _).trans_le (min_le_left _ _))⟩
   exact (TauCeti.dist_lt_two_mul_of_mem_Ico_oscillationExitAfter (half_pos hε) (hmem hs)
     (hmem hr)).trans_eq (mul_div_cancel₀ ε two_ne_zero)
+
+/-- For `ε > 0` and every horizon `T`, there is a finite set `P` of times such that a càdlàg path
+varies by less than `ε` between any two times `x ≤ y ≤ T` with no point of `P` in `(x, y]`. -/
+theorem exists_finset_forall_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T : X) :
+    ∃ P : Finset X, ∀ x y, x ≤ y → y ≤ T → (∀ p ∈ P, p ∉ Ioc x y) → dist (f x) (f y) < ε := by
+  classical
+  obtain ⟨v, p, hp0, hpT, -, hp⟩ := hf.exists_partition_dist_lt hε T
+  refine ⟨Finset.univ.image p, fun x y hxy hyT hP ↦ ?_⟩
+  rcases hxy.eq_or_lt with rfl | hxy
+  · simpa using hε
+  -- The cell `[p i, p (i + 1))` containing `x` also contains `y`.
+  obtain ⟨i, hi⟩ := TauCeti.exists_Icc_subset_Icc_castSucc_succ (hp0 ▸ bot_le) hxy (hpT ▸ hyT)
+    fun i hi ↦ hP _ (Finset.mem_image_of_mem p (Finset.mem_univ i)) (Ioo_subset_Ioc_self hi)
+  have hxi := (hi (left_mem_Icc.2 hxy.le)).1
+  have hyi : y < p i.succ := (hi (right_mem_Icc.2 hxy.le)).2.lt_of_ne fun h ↦
+    hP _ (Finset.mem_image_of_mem p (Finset.mem_univ i.succ)) (h ▸ right_mem_Ioc.2 hxy)
+  exact hp i x ⟨hxi, hxy.trans hyi⟩ y ⟨hxi.trans hxy.le, hyi⟩
 
 end Jumps
 

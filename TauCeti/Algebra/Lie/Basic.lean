@@ -90,9 +90,9 @@ missing from Mathlib.
   `TauCeti.ad_neg_pow_apply_eq_zero_iff`, and `LieSubalgebra.engel_neg`: basic identities for
   iterated adjoint actions and Engel subalgebras.
 * `LieHom.map_ad_pow`, `LieEquiv.map_engel`, `LieEquiv.ker_ad_apply`,
-  `LieHom.isNilpotent_ad_of_surjective`, `LieHom.isNilpotent_ad_of_ker_le_center`, and
-  `LieEquiv.isNilpotent_ad_apply_iff`: transport of iterated adjoint actions, Engel subalgebras,
-  centralizers, and ad-nilpotence.
+  `LieHom.isNilpotent_ad_of_surjective`, `LieHom.isNilpotent_ad_of_ker_le_center`,
+  `LieHom.isNilpotent_ad_of_injective`, and `LieEquiv.isNilpotent_ad_apply_iff`: transport of
+  iterated adjoint actions, Engel subalgebras, centralizers, and ad-nilpotence.
 * `TauCeti.restrictScalars_ad`: the adjoint action is compatible with restriction of
   scalars.
 
@@ -771,14 +771,20 @@ theorem _root_.LieHom.isNilpotent_ad_of_ker_le_center (f : L →ₗ⁅R⁆ L')
   exact (LieModule.mem_maxTrivSubmodule R L L _).1
     (hf (by rw [LieHom.mem_ker, f.map_ad_pow, hn, LinearMap.zero_apply])) x
 
+/-- Adjoint nilpotence is reflected by an injective Lie homomorphism. -/
+theorem _root_.LieHom.isNilpotent_ad_of_injective
+    (f : L →ₗ⁅R⁆ L') (hf : Function.Injective f) {x : L}
+    (hx : IsNilpotent (LieAlgebra.ad R L' (f x))) :
+    IsNilpotent (LieAlgebra.ad R L x) :=
+  f.isNilpotent_ad_of_ker_le_center (by rw [f.ker_eq_bot.2 hf]; exact bot_le) hx
+
 /-- A Lie algebra isomorphism preserves and reflects ad-nilpotence, without finiteness or
 characteristic assumptions. -/
 @[simp]
 theorem _root_.LieEquiv.isNilpotent_ad_apply_iff (e : L ≃ₗ⁅R⁆ L') (x : L) :
-    IsNilpotent (LieAlgebra.ad R L' (e x)) ↔ IsNilpotent (LieAlgebra.ad R L x) := by
-  refine ⟨fun h ↦ ?_, e.toLieHom.isNilpotent_ad_of_surjective e.surjective⟩
-  simpa only [LieEquiv.coe_toLieHom, LieEquiv.symm_apply_apply] using
-    e.symm.toLieHom.isNilpotent_ad_of_surjective e.symm.surjective h
+    IsNilpotent (LieAlgebra.ad R L' (e x)) ↔ IsNilpotent (LieAlgebra.ad R L x) :=
+  ⟨e.toLieHom.isNilpotent_ad_of_injective e.injective,
+    e.toLieHom.isNilpotent_ad_of_surjective e.surjective⟩
 
 end Adjoint
 

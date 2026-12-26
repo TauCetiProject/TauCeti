@@ -189,7 +189,8 @@ private theorem exists_eigenvalue_of_mapsTo_rotation {s : Set (Fin 3 → K)}
       (orderOf_le_of_pow_eq_one (by decide) hp).trans (by omega)⟩
   have hc : x ∈ markoffHurwitzConic 1 0 i (x i) :=
     mem_markoffHurwitzConic_iff.mpr ⟨hm, hx0, rfl⟩
-  have ht := minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzConic hc (by simpa)
+  have ht := minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzConic hc
+    (or_iff_not_imp_left.2 fun h ↦ by simpa [not_not.1 h, eq_comm] using ha)
   rw [one_mul, traceOrder_eq_orderOf hμ ha] at ht
   rw [← ht]
   exact ⟨minimalPeriod_pos_of_mem_periodicPts (hr.mem_periodicPts hs

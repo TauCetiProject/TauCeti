@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Field
 
 /-!
 # The weighted variance decomposition
@@ -29,6 +32,10 @@ with distinct points `b i`, the weighted variance vanishes exactly when the weig
 a single point. Applied pointwise to quantile
 functions, the identity describes quadratic Wasserstein barycenters on the real line.
 
+Over a field the weights only need a nonzero sum `W`: then `∑ i, w i * (b i - a) ^ 2` is
+`W * (a - m) ^ 2`, for `m = (∑ i, w i * b i) / W`, plus a term free of `a`, which is nonnegative for
+nonnegative weights.
+
 The same weights also express the defect of a quadratic form from the weighted average of its
 diagonal through second differences: for any family `B i j` in a module over the ring `R` of
 weights,
@@ -42,6 +49,10 @@ weighted variance `∑ i, w i * b i ^ 2 - m ^ 2`.
 ## Main results
 
 * `Finset.sum_mul_sub_sq_eq`: the weighted variance decomposition.
+* `Finset.sum_mul_sub_sq_eq_of_sum_ne_zero`: completing the square with arbitrary weights of nonzero
+  sum, over a field.
+* `Finset.sum_mul_sq_sub_sq_sum_mul_div_nonneg`: for nonnegative weights in a linearly ordered
+  field, the term that remains is nonnegative.
 * `Finset.eq_one_and_sum_mul_eq_of_sum_eq_one`: weights summing to one and carried by one point
   give that point weight one, and their weighted sum evaluates at that point.
 * `Finset.sum_mul_sub_sq_eq_zero_iff`: with nonnegative weights and distinct points, the weighted
@@ -69,6 +80,34 @@ theorem sum_mul_sub_sq_eq {ι R : Type*} [CommRing R] (s : Finset ι) {w : ι �
     exact sum_congr rfl fun i _ ↦ by ring
   rw [hexpand, hexpand, hw]
   ring
+
+/-- **Completing the square with arbitrary weights.** If the weights `w i`, `i ∈ s`, have nonzero
+sum, the weighted squared deviations of the points `t i` from `c` add up to the total weight times
+the squared deviation of `c` from the weighted mean, plus a term free of `c`. -/
+theorem sum_mul_sub_sq_eq_of_sum_ne_zero {ι R : Type*} [Field R] (s : Finset ι) {w : ι → R}
+    (hw : ∑ i ∈ s, w i ≠ 0) (t : ι → R) (c : R) :
+    ∑ i ∈ s, w i * (t i - c) ^ 2 =
+      (∑ i ∈ s, w i) * (c - (∑ i ∈ s, w i * t i) / ∑ i ∈ s, w i) ^ 2 +
+        (∑ i ∈ s, w i * t i ^ 2 - (∑ i ∈ s, w i * t i) ^ 2 / ∑ i ∈ s, w i) := by
+  have h : ∑ i ∈ s, w i * (t i - c) ^ 2 =
+      ∑ i ∈ s, w i * t i ^ 2 - 2 * c * ∑ i ∈ s, w i * t i + (∑ i ∈ s, w i) * c ^ 2 := by
+    rw [mul_sum, sum_mul, ← sum_sub_distrib, ← sum_add_distrib]
+    exact sum_congr rfl fun i _ ↦ by ring
+  rw [h]
+  field_simp
+  ring
+
+/-- For nonnegative weights the term free of `c` in `Finset.sum_mul_sub_sq_eq_of_sum_ne_zero` is
+nonnegative, over any linearly ordered field. If the weights sum to zero, the quotient is zero by
+convention. -/
+theorem sum_mul_sq_sub_sq_sum_mul_div_nonneg {ι R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : Finset ι) {w : ι → R} (hw : ∀ i ∈ s, 0 ≤ w i) (t : ι → R) :
+    0 ≤ ∑ i ∈ s, w i * t i ^ 2 - (∑ i ∈ s, w i * t i) ^ 2 / ∑ i ∈ s, w i := by
+  have hterm (i : ι) : w i * t i ^ 2 = (w i * t i) ^ 2 / w i := by
+    rw [mul_pow, sq (w i), mul_div_right_comm, mul_self_div_self]
+  simp only [hterm]
+  rw [sum_sq_div_sub_sq_sum_div s fun i _ hi ↦ by rw [hi, zero_mul]]
+  exact sum_nonneg fun i hi ↦ div_nonneg (sq_nonneg _) (hw i hi)
 
 /-- If weights sum to `1` over `s` and vanish away from `i ∈ s`, then `w i = 1` and the weighted
 sum of any family `b` is `b i`. -/
