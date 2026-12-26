@@ -37,6 +37,8 @@ pullback of the representation.
 * `TauCeti.RelativeHopfModuleCat.free`: the functor `V ↦ A ⊗[R] V` on all comodules.
 * `TauCeti.RelativeHopfModuleCat.freeHomEquiv`: for commutative `A`, the morphisms `A ⊗[R] V ⟶ N`
   are the morphisms of comodules `V → N`.
+* `TauCeti.RelativeHopfModuleCat.freeAdjunction`: for commutative `A`, the functor `free` is left
+  adjoint to the functor that forgets the action of `A`.
 * `TauCeti.RelativeHopfModuleCat.freeFG`: the restriction of `free` to the finitely generated
   comodules.
 * `TauCeti.RelativeHopfModuleCat.freeFGMonoidal`, `TauCeti.RelativeHopfModuleCat.freeFGBraided`: for
@@ -206,6 +208,77 @@ theorem freeHomEquiv_naturality_right (f : (free A).obj V ⟶ N) (g : N ⟶ P) :
     _ = g.hom (freeHomEquiv f v) := congrArg g.hom (freeHomEquiv_apply f v).symm
     _ = (Hom.toComoduleHom g).comp (freeHomEquiv f) v := (Hom.toComoduleHom_apply g _).symm
 
+variable (R H A) in
+/-- For commutative `A`, the functor `V ↦ A ⊗[R] V` is left adjoint to the functor that forgets the
+action of `A`. -/
+noncomputable def freeAdjunction : free.{u, v, max t w} A ⊣
+    forget₂ (RelativeHopfModuleCat.{max t w} R H A) (ComoduleCat.{u, v, max t w} R H) :=
+  -- A morphism of `ComoduleCat R H` is by definition a `Comodule.Hom`.
+  Adjunction.mkOfHomEquiv
+    { homEquiv _ _ := freeHomEquiv
+      homEquiv_naturality_left_symm f g := (Equiv.symm_apply_eq _).mpr <|
+        ((freeHomEquiv_naturality_left f _).trans
+          (congrArg (Comodule.Hom.comp · f) (freeHomEquiv.apply_symm_apply g))).symm
+      homEquiv_naturality_right := freeHomEquiv_naturality_right }
+
+section Adjunction
+
+variable {V : ComoduleCat.{u, v, max t w} R H} {N : RelativeHopfModuleCat.{max t w} R H A}
+
+/-- The equivalence of the adjunction is `freeHomEquiv`. -/
+theorem freeAdjunction_homEquiv (f : (free A).obj V ⟶ N) :
+    (freeAdjunction.{u, v, w} R H A).homEquiv V N f = ComoduleCat.ofHom R H (freeHomEquiv f) := by
+  rw [freeAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+
+/-- The inverse equivalence of the adjunction is the inverse of `freeHomEquiv`. -/
+theorem freeAdjunction_homEquiv_symm (g : Comodule.Hom R H V N) :
+    ((freeAdjunction.{u, v, w} R H A).homEquiv V N).symm (ComoduleCat.ofHom R H g) =
+      freeHomEquiv.symm g := by
+  rw [freeAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+
+/-- The adjunction sends `f` to the morphism `v ↦ f (1 ⊗ v)`. -/
+@[simp↓]
+theorem freeAdjunction_homEquiv_apply (f : (free A).obj V ⟶ N) (v : V) :
+    (freeAdjunction.{u, v, w} R H A).homEquiv V N f v = f.hom ((1 : A) ⊗ₜ[R] v) :=
+  (DFunLike.congr_fun (freeAdjunction_homEquiv f) v).trans (freeHomEquiv_apply f v)
+
+/-- The inverse equivalence of the adjunction sends `g` to the morphism `a ⊗ v ↦ a • g v`. -/
+@[simp↓]
+theorem freeAdjunction_homEquiv_symm_tmul (g : V ⟶ ComoduleCat.of R H N) (a : A) (v : V) :
+    (((freeAdjunction.{u, v, w} R H A).homEquiv V N).symm g).hom (no_index (a ⊗ₜ[R] v)) =
+      a • (g v : N) :=
+  (LinearMap.congr_fun (congrArg Hom.hom (freeAdjunction_homEquiv_symm g)) _).trans
+    (freeHomEquiv_symm_tmul g a v)
+
+variable (V N)
+
+/-- The unit of the adjunction sends `v` to `1 ⊗ v`. -/
+@[simp↓]
+theorem freeAdjunction_unit_app_apply (v : V) :
+    (freeAdjunction.{u, v, w} R H A).unit.app V v = (1 : A) ⊗ₜ[R] v :=
+  (DFunLike.congr_fun ((freeAdjunction R H A).homEquiv_id V) v).symm.trans
+    (freeAdjunction_homEquiv_apply (𝟙 _) v)
+
+/-- The counit of the adjunction sends `a ⊗ n` to `a • n`. -/
+@[simp↓]
+theorem freeAdjunction_counit_app_tmul (a : A) (n : N) :
+    ((freeAdjunction.{u, v, w} R H A).counit.app N).hom (no_index (a ⊗ₜ[R] n)) = a • n :=
+  (LinearMap.congr_fun
+    (congrArg Hom.hom ((freeAdjunction R H A).homEquiv_symm_id N)) _).symm.trans <|
+    (freeAdjunction_homEquiv_symm_tmul (𝟙 (ComoduleCat.of R H N)) a n)
+
+end Adjunction
+
+/-- For commutative `A`, the functor `free A` preserves colimits, because it is a left adjoint. -/
+instance : (free.{u, v, max t w} (R := R) (H := H) A).IsLeftAdjoint :=
+  (freeAdjunction.{u, v, w} R H A).isLeftAdjoint
+
+/-- For commutative `A`, the functor that forgets the action of `A` preserves limits, because it is
+a right adjoint. -/
+instance : (forget₂ (RelativeHopfModuleCat.{max t w} R H A)
+    (ComoduleCat.{u, v, max t w} R H)).IsRightAdjoint :=
+  (freeAdjunction.{u, v, w} R H A).isRightAdjoint
+
 end UniversalProperty
 
 section Monoidal
@@ -217,14 +290,15 @@ variable {R : Type u} {H : Type v} (A : Type u) [CommSemiring R] [CommSemiring H
   [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
 
 /-- The isomorphism `A ≅ A ⊗[R] R` for the trivial comodule `R`. -/
-noncomputable def freeFGUnitIso : 𝟙_ (RelativeHopfModuleCat.{u} R H A) ≅ (freeFG A).obj (𝟙_ _) :=
+private noncomputable def freeFGUnitIso :
+    𝟙_ (RelativeHopfModuleCat.{u} R H A) ≅ (freeFG A).obj (𝟙_ _) :=
   letI : Comodule R H R := .trivial
   isoMk (R := R) (H := H) (M := A) (N := A ⊗[R] R)
     (TensorProduct.AlgebraTensorModule.rid R A A).symm <|
       (Comodule.Hom.ridSymm R H A).coact_apply_of_toLinearMap_eq Comodule.Hom.ridSymm_toLinearMap
 
 /-- The isomorphism `(A ⊗[R] V) ⊗[A] (A ⊗[R] W) ≅ A ⊗[R] (V ⊗[R] W)`. -/
-noncomputable def freeFGTensorIso (V W : FGComoduleCat.{u, v, u} R H) :
+private noncomputable def freeFGTensorIso (V W : FGComoduleCat.{u, v, u} R H) :
     (freeFG A).obj V ⊗ (freeFG A).obj W ≅ (freeFG A).obj (V ⊗ W) :=
   isoMk (R := R) (H := H) (M := (freeFG A).obj V ⊗[A] (freeFG A).obj W)
     (N := A ⊗[R] (V ⊗ W : FGComoduleCat.{u, v, u} R H))
@@ -233,25 +307,25 @@ noncomputable def freeFGTensorIso (V W : FGComoduleCat.{u, v, u} R H) :
         IsRelativeHopfModule.freeTensor_toLinearMap
 
 /-- The linear map under `freeFGUnitIso` is `a ↦ a ⊗ 1`. -/
-theorem freeFGUnitIso_hom_hom : (freeFGUnitIso (R := R) (H := H) A).hom.hom =
+private theorem freeFGUnitIso_hom_hom : (freeFGUnitIso (R := R) (H := H) A).hom.hom =
     (TensorProduct.AlgebraTensorModule.rid R A A).symm.toLinearMap :=
   letI : Comodule R H R := .trivial
   isoMk_hom_hom (R := R) (H := H) (M := A) (N := A ⊗[R] R) _ _
 
 /-- The linear map under the inverse of `freeFGUnitIso` is `a ⊗ r ↦ r • a`. -/
-theorem freeFGUnitIso_inv_hom : (freeFGUnitIso (R := R) (H := H) A).inv.hom =
+private theorem freeFGUnitIso_inv_hom : (freeFGUnitIso (R := R) (H := H) A).inv.hom =
     (TensorProduct.AlgebraTensorModule.rid R A A).toLinearMap :=
   letI : Comodule R H R := .trivial
   isoMk_inv_hom (R := R) (H := H) (M := A) (N := A ⊗[R] R) _ _
 
 /-- The linear map under `freeFGTensorIso` is the inverse of `distribBaseChange`. -/
-theorem freeFGTensorIso_hom_hom (V W : FGComoduleCat.{u, v, u} R H) :
+private theorem freeFGTensorIso_hom_hom (V W : FGComoduleCat.{u, v, u} R H) :
     (freeFGTensorIso A V W).hom.hom = (distribBaseChange R A V W).symm.toLinearMap :=
   isoMk_hom_hom (R := R) (H := H) (M := (freeFG A).obj V ⊗[A] (freeFG A).obj W)
     (N := A ⊗[R] (V ⊗ W : FGComoduleCat.{u, v, u} R H)) _ _
 
 /-- The linear map under the inverse of `freeFGTensorIso` is `distribBaseChange`. -/
-theorem freeFGTensorIso_inv_hom (V W : FGComoduleCat.{u, v, u} R H) :
+private theorem freeFGTensorIso_inv_hom (V W : FGComoduleCat.{u, v, u} R H) :
     (freeFGTensorIso A V W).inv.hom = (distribBaseChange R A V W).toLinearMap :=
   isoMk_inv_hom (R := R) (H := H) (M := (freeFG A).obj V ⊗[A] (freeFG A).obj W)
     (N := A ⊗[R] (V ⊗ W : FGComoduleCat.{u, v, u} R H)) _ _
@@ -261,6 +335,51 @@ theorem freeFGTensorIso_inv_hom (V W : FGComoduleCat.{u, v, u} R H) :
 private noncomputable abbrev toSemimoduleCat :
     RelativeHopfModuleCat.{u} R H A ⥤ SemimoduleCat.{u} A :=
   forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A) ⋙ ModuleCat.equivalenceSemimoduleCat.functor
+
+/-- The functor `toSemimoduleCat` does not change the linear map under a morphism. -/
+-- By definition: `forget₂` and `equivalenceSemimoduleCat` keep the module and the linear map.
+private theorem toSemimoduleCat_map_hom {X Y : RelativeHopfModuleCat.{u} R H A} (g : X ⟶ Y) :
+    ((toSemimoduleCat A).map g).hom = g.hom :=
+  rfl
+
+/-- The unit comparison of `toSemimoduleCat` is the identity of `A`. -/
+-- By definition: the monoidal structures on `RelativeHopfModuleCat R H A` and on `ModuleCat A` are
+-- induced from the one on `SemimoduleCat A` with identities as comparison maps.
+private theorem toSemimoduleCat_ε_hom :
+    (Functor.LaxMonoidal.ε (toSemimoduleCat (R := R) (H := H) A)).hom = (.id : A →ₗ[A] A) :=
+  rfl
+
+/-- The tensor comparison of `toSemimoduleCat` is the identity of `X ⊗[A] Y`. -/
+-- By definition, for the same reason as `toSemimoduleCat_ε_hom`.
+private theorem toSemimoduleCat_μ_hom (X Y : RelativeHopfModuleCat.{u} R H A) :
+    (Functor.LaxMonoidal.μ (toSemimoduleCat A) X Y).hom = (.id : X ⊗[A] Y →ₗ[A] X ⊗[A] Y) :=
+  rfl
+
+/-- Without the coactions, `(freeFG A).map f` is the base change of `f`. -/
+private theorem toSemimoduleCat_map_freeFG_map {V W : FGComoduleCat.{u, v, u} R H} (f : V ⟶ W) :
+    (toSemimoduleCat A).map ((freeFG A).map f) =
+      SemimoduleCat.ofHom (f.hom.toLinearMap.baseChange A) :=
+  SemimoduleCat.hom_ext ((toSemimoduleCat_map_hom A _).trans (freeFG_map_hom A f))
+
+/-- Without the coactions, the unit comparison is the inverse of `rid`. -/
+private theorem ε_toSemimoduleCat_map_freeFGUnitIso :
+    Functor.LaxMonoidal.ε (toSemimoduleCat A) ≫
+        (toSemimoduleCat A).map (freeFGUnitIso (R := R) (H := H) A).hom =
+      SemimoduleCat.ofHom (TensorProduct.AlgebraTensorModule.rid R A A).symm.toLinearMap := by
+  refine SemimoduleCat.hom_ext ?_
+  rw [SemimoduleCat.hom_comp, toSemimoduleCat_map_hom, toSemimoduleCat_ε_hom,
+    freeFGUnitIso_hom_hom]
+  exact LinearMap.comp_id _
+
+/-- Without the coactions, the tensor comparison is the inverse of `distribBaseChange`. -/
+private theorem μ_toSemimoduleCat_map_freeFGTensorIso (V W : FGComoduleCat.{u, v, u} R H) :
+    Functor.LaxMonoidal.μ (toSemimoduleCat A) _ _ ≫
+        (toSemimoduleCat A).map (freeFGTensorIso A V W).hom =
+      SemimoduleCat.ofHom (distribBaseChange R A V W).symm.toLinearMap := by
+  refine SemimoduleCat.hom_ext ?_
+  rw [SemimoduleCat.hom_comp, toSemimoduleCat_map_hom, toSemimoduleCat_μ_hom,
+    freeFGTensorIso_hom_hom]
+  exact LinearMap.comp_id _
 
 /-- Without the coactions, `freeFG A` is the scalar extension of finitely generated comodules. -/
 private noncomputable def freeFGCompIso : freeFG.{u, v, u} (R := R) (H := H) A ⋙
@@ -273,6 +392,9 @@ private noncomputable def freeFGCompIso : freeFG.{u, v, u} (R := R) (H := H) A �
               (FGComoduleCat.scalarExtensionFunctor R H A).map f := by
         rw [FGComoduleCat.scalarExtensionFunctor_map, eqToHom_trans_assoc, eqToHom_refl,
           Category.id_comp]
+      rw [Functor.comp_map, toSemimoduleCat_map_freeFG_map]
+      -- By definition `(toSemimoduleCat A).obj ((freeFG A).obj V)` is
+      -- `SemimoduleCat.of A (A ⊗[R] V)`, and `(eqToIso _).hom` is `eqToHom _`.
       exact h
 
 /-- The functor `V ↦ A ⊗[R] V` on the finitely generated comodules is monoidal. The coherence laws
@@ -283,9 +405,10 @@ noncomputable instance freeFGMonoidal : (freeFG.{u, v, u} (R := R) (H := H) A).M
   Functor.CoreMonoidal.toMonoidal <|
     Functor.CoreMonoidal.ofFaithful (freeFGCompIso A) (freeFGUnitIso A) (freeFGTensorIso A)
       (by
-        rw [FGComoduleCat.scalarExtensionFunctor_ε, ← Category.assoc]
-        refine congrArg (· ≫ _) (SemimoduleCat.hom_ext (LinearMap.ext fun a ↦ ?_))
-        exact LinearMap.congr_fun (freeFGUnitIso_hom_hom A) a)
+        rw [FGComoduleCat.scalarExtensionFunctor_ε, ← Category.assoc,
+          ε_toSemimoduleCat_map_freeFGUnitIso]
+        -- The component of `freeFGCompIso A` is `eqToHom _` by definition.
+        rfl)
       fun V W ↦ by
         have h : (eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A V).symm ⊗ₘ
             eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A W).symm) ≫
@@ -298,9 +421,9 @@ noncomputable instance freeFGMonoidal : (freeFG.{u, v, u} (R := R) (H := H) A).M
           -- Both sides agree by definition, but not at the transparency of `rw`.
           rfl
         refine Eq.trans ?_ h.symm
-        rw [← Category.assoc]
-        refine congrArg (· ≫ _) (SemimoduleCat.hom_ext (TensorProduct.ext' fun x y ↦ ?_))
-        exact LinearMap.congr_fun (freeFGTensorIso_hom_hom A V W) (x ⊗ₜ y)
+        rw [← Category.assoc, μ_toSemimoduleCat_map_freeFGTensorIso]
+        -- The component of `freeFGCompIso A` is `eqToHom _` by definition.
+        rfl
 
 /-- The unit comparison of `freeFG A` is `freeFGUnitIso`. -/
 private theorem freeFGMonoidal_εIso :
@@ -371,6 +494,8 @@ noncomputable instance freeFGBraided : (freeFG.{u, v, u} (R := R) (H := H) A).Br
       TensorProduct.ext' FGComoduleCat.braiding_hom_apply
     refine hom_ext ?_
     rw [hom_comp, hom_comp, braiding_hom_hom, freeFG_μ_hom, freeFG_μ_hom, freeFG_map_hom, h]
+    -- `exact` identifies the carrier `↑((freeFG A).obj (V ⊗ W))` with `A ⊗[R] (V ⊗[R] W)`, which
+    -- holds by definition.
     exact TensorProduct.ext' fun x y ↦
       baseChange_comm_distribBaseChange_symm_tmul (R := R) (A := A) (M := V) (N := W) x y
 
