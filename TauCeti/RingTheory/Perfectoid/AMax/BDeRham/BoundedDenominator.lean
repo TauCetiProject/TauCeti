@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.Plus
 
 import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.RingTheory.Perfectoid.AMax.Contraction
-import TauCeti.RingTheory.Perfectoid.AMax.Reduction
+import TauCeti.RingTheory.WittVector.Primitive.Torsion
 
 /-!
 # Bounded denominators in `B_dR⁺`
@@ -106,12 +106,16 @@ theorem fontaineThetaBDeRhamPlus_natCast_pow_mul_mem_range {m : ℕ} {a : AMax p
       (algebraMap A (Localization.Away (p : A))).range := by
   set ξ := TauCeti.toBDeRhamPlus A p (xi p ε)
   have hθ := PreTilt.fontaineTheta_xi_eq_zero_of_ker hker
+  -- `θ ξ = 0` makes `ξ` distinguished, hence regular in `W(A♭)`
+  have hreg : IsRegular (xi p ε) := isRegular_iff_mem_nonZeroDivisors.mpr <|
+    (ε.isDistinguished_xi <| sub_eq_zero.mp <| by
+      rw [← geom_sum_mul, ← PreTilt.fontaineTheta_xi, hθ, zero_mul]).mem_nonZeroDivisors
   obtain ⟨a', ha'⟩ := exists_toBDeRhamPlus_xi_pow_mul_eq_natCast_pow_mul hξ hker
     ⟨y - ξ * v, by linear_combination h⟩
   have hy : (p : BDeRhamPlus A p) ^ (2 * m) * y =
       BMaxPlus.toBDeRhamPlus p hξ hker (algebraMap (AMax p ε) (BMaxPlus p ε) a') +
         ξ * ((p : BDeRhamPlus A p) ^ (2 * m) * v) :=
-    ((BMaxPlus.isRegular_toBDeRhamPlus_xi p hξ hker).pow m).left
+    ((TauCeti.isRegular_toBDeRhamPlus A p hreg hker).pow m).left
       (by linear_combination (-(p : BDeRhamPlus A p) ^ (2 * m)) * h - ha')
   refine ⟨AMax.theta p ε hξ hθ a', ?_⟩
   rw [hy, map_add, map_mul, BMaxPlus.fontaineThetaBDeRhamPlus_toBDeRhamPlus p hξ hker hθ,
@@ -161,10 +165,9 @@ theorem exists_fontaineThetaBDeRhamPlus_mul_mem_range
       refine Submodule.mem_sup.mpr ⟨_, ⟨a, rfl⟩, _, mem_span_singleton.mpr ha, ?_⟩
       rw [Algebra.linearMap_apply, halg, hsmul, add_sub_cancel]
   obtain ⟨c, rfl⟩ := (Submonoid.mem_powers_iff _ _).mp hs
-  have hpu : IsUnit (p : BDeRhamPlus A p) := by
-    simpa using (BMaxPlus.isUnit_natCast p ε).map (BMaxPlus.toBDeRhamPlus p hξ hker)
   refine ⟨(p : BDeRhamPlus A p) ^ (2 * m + c) * δ, ?_, fun z ⟨x, hx⟩ ↦ ?_⟩
-  · rw [map_mul, Ne, IsUnit.mul_right_eq_zero ((hpu.pow _).map (fontaineThetaBDeRhamPlus A p))]
+  · rw [map_mul, Ne, IsUnit.mul_right_eq_zero
+    (((TauCeti.isUnit_natCast_bDeRhamPlus A p).pow _).map (fontaineThetaBDeRhamPlus A p))]
     exact hθδ
   -- `p ^ c e z = a + ξ ^ (m + 1) v`
   have hcx : (p : AMax p ε) ^ c • O x ∈ P := by
