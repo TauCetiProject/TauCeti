@@ -635,6 +635,11 @@ theorem modifiedLattice_def (x : X) :
   rw [modifiedLattice_eq_modelLattice, modelLattice_def,
     ModuleCat.fullSubcategory_toLinearEquiv_restrictScalars, Iso.symm_hom]
 
+/-- The modified lattice as the image of the target lattice under the inverse gauge. -/
+theorem coe_modifiedLattice (x : X) :
+    (modifiedLattice g x : Set _) = g.inv.hom '' (F.localLattice x : Set _) := by
+  rw [modifiedLattice_def, Submodule.map_coe, LinearMap.coe_restrictScalars]
+
 /-- The modified lattice remains full in the original generic fiber. -/
 instance isFullLattice_modifiedLattice (x : X) :
     (modifiedLattice g x).IsFullLattice X.functionField := by
