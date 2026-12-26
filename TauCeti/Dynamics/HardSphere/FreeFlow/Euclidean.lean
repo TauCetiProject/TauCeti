@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.HardSphere.Configurations
 public import TauCeti.Dynamics.HardSphere.FreeFlow.Basic
 public import TauCeti.Dynamics.Flow.OfLipschitz
 
