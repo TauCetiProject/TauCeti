@@ -632,12 +632,14 @@ theorem isZero_obj_iff [IsNoetherianRing A] :
 end pullbackTilde
 
 /-- For `A` noetherian, `M ↦ M^Δ` is full as a functor into all `𝒪`-modules on `Spf A`. -/
-instance [IsNoetherianRing A] : (completedTilde A ⋙ Coh.ι (ofSpf A)).Full :=
-  inferInstanceAs (forget₂ (FGModuleCat A) (ModuleCat A) ⋙ pullbackTilde A).Full
+instance [IsNoetherianRing A] : (completedTilde A ⋙ Coh.ι (ofSpf A)).Full := by
+  rw [completedTilde_comp_ι]
+  infer_instance
 
 /-- For `A` noetherian, `M ↦ M^Δ` is faithful as a functor into all `𝒪`-modules on `Spf A`. -/
-instance [IsNoetherianRing A] : (completedTilde A ⋙ Coh.ι (ofSpf A)).Faithful :=
-  inferInstanceAs (forget₂ (FGModuleCat A) (ModuleCat A) ⋙ pullbackTilde A).Faithful
+instance [IsNoetherianRing A] : (completedTilde A ⋙ Coh.ι (ofSpf A)).Faithful := by
+  rw [completedTilde_comp_ι]
+  infer_instance
 
 /-- For `A` noetherian, the functor `M ↦ M^Δ` from finite `A`-modules to coherent modules on `Spf A`
 is full. -/
@@ -653,7 +655,7 @@ instance [IsNoetherianRing A] : (completedTilde A).Faithful :=
 module `M` is. -/
 theorem isZero_completedTilde_obj_iff [IsNoetherianRing A] (M : FGModuleCat.{u} A) :
     IsZero ((completedTilde A).obj M) ↔ Subsingleton M := by
-  rw [← (Coh.ι (ofSpf A)).isZero_obj_iff]
+  rw [← (Coh.ι (ofSpf A)).isZero_obj_iff, ObjectProperty.ι_obj, completedTilde_obj_obj]
   exact pullbackTilde.isZero_obj_iff M.obj
 
 end TauCeti.FormalScheme.Spf

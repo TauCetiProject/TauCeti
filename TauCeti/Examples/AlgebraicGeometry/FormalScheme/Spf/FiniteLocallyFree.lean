@@ -38,7 +38,7 @@ theorem not_isFiniteLocallyFree_quotient_span_p :
   intro (h : Module.Projective ℤ_[p] (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p])}))
   -- a projective module over the domain `ℤ_p` is torsion-free, but `p` kills `1 ≠ 0`
   have h1 : (p : ℤ_[p]) • (1 : ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p])}) = 0 := by
-    rw [Algebra.smul_def, mul_one]
+    rw [Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq]
     exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)
   have : Nontrivial (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p])}) :=
     Ideal.Quotient.nontrivial_iff.mpr <| by

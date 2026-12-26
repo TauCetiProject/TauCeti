@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedTilde.Sections
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
@@ -174,6 +173,6 @@ theorem isFiniteLocallyFree_completedTilde_obj_iff (M : FGModuleCat.{u} A) :
     SheafOfModules.isFiniteLocallyFree (ofSpf A).ringCatSheaf ((completedTilde A).obj M).obj ↔
       Module.Projective A M := by
   rw [completedTilde_obj_obj, isFiniteLocallyFree_pullbackTilde_obj_iff]
-  exact and_iff_right M.property
+  exact and_iff_right inferInstance
 
 end TauCeti.FormalScheme.Spf
