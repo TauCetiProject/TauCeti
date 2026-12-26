@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
-import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
+import TauCeti.Analysis.PSeries.Shifted
 
 /-!
 # Averaging iterations with step sizes of divergent sum
@@ -137,16 +137,6 @@ theorem tendsto_zero_of_tendsto_sum_range_smul {α : ℕ → ℝ} {w W : ℕ →
     fun t ↦ by simp only [hR_def, sum_range_succ, hW]; module
   simpa using hZ.sub hR
 
-/-- Shifted harmonic steps `d / (t + N + θ + 1)`, `d ≠ 0`, are not summable. -/
-private theorem not_summable_const_div_natCast_add {d : ℝ} (hd : d ≠ 0) (N : ℕ) (θ : ℝ)
-    (hpos : ∀ t : ℕ, 0 < ((t + N : ℕ) : ℝ) + θ) :
-    ¬Summable fun t : ℕ ↦ d / (((t + N : ℕ) : ℝ) + θ + 1) := by
-  intro hs
-  refine lt_irrefl (1 : ℝ) ((Real.summable_one_div_nat_add_rpow (N + θ + 1) 1).1
-    ((hs.div_const d).congr fun t ↦ ?_))
-  have h₁ : (t : ℝ) + (N + θ + 1) = ((t + N : ℕ) : ℝ) + θ + 1 := by push_cast; ring
-  rw [Real.rpow_one, h₁, abs_of_pos (add_pos (hpos t) one_pos), div_right_comm, div_self hd]
-
 /-- **Linear growth from a noisy recursion.** Suppose that eventually
 `u (n + 1) = (1 - b / (n + θ)) * u n + a n + (S (n + 1) - S n)` with `b > -1`, where the forcing
 `a n` tends to `c` and the accumulated noise `S n` is `o(n)`. Then `u n / n → c / (1 + b)`. -/
@@ -188,7 +178,7 @@ theorem tendsto_div_natCast_of_succ_eq_one_sub_div_mul_add {u a S : ℕ → ℝ}
     simp only [Pi.div_apply, Function.comp_apply]
     field_simp
     ring
-  · exact not_summable_const_div_natCast_add hb'.ne' N θ hpos
+  · simpa [add_assoc] using Real.not_summable_div_natCast_add hb'.ne' (N + (θ + 1))
   · have := ((ha.comp (tendsto_add_atTop_nat N)).sub_const c).sub
       ((hSθ.comp (tendsto_add_atTop_nat N)).const_mul b)
     simpa using this.div_const (1 + b)

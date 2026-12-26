@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.Probability.RandomRecursiveTree.Growth
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Constructions.Cylinder.Integrable
 import TauCeti.Probability.StochasticApproximation.Noise
 
 /-!
@@ -38,29 +39,6 @@ namespace History
 
 variable {α θ : ℝ} {μ : Measure History} {n : ℕ}
 
-/-- A function of the first `n` entries of the history takes finitely many values, so it is
-integrable for every finite measure. -/
-private theorem integrable_of_dependsOn [IsFiniteMeasure μ] {f : History → ℝ}
-    (hf : DependsOn f (Set.Iio n)) : Integrable f μ := by
-  obtain ⟨g, rfl⟩ := dependsOn_iff_exists_comp.mp hf
-  exact (Integrable.of_finite (μ := μ.map (Set.Iio n).domRestrict)).comp_measurable
-    (Set.measurable_restrict _)
-
-/-- The average over the possible parents of the vertex `n + 1` depends only on the first `n`
-entries of the history. -/
-private theorem dependsOn_sum_chance_mul (α θ : ℝ) {f : History → ℝ}
-    (hf : DependsOn f (Set.Iio (n + 1))) :
-    DependsOn (fun g : History ↦ ∑ i : Fin (n + 1), g.chance α θ n i * f (update g n i))
-      (Set.Iio n) := by
-  intro g h hgh
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [show chance α θ g n i = chance α θ h n i from dependsOn_chance α θ n i hgh]
-  congr 1
-  refine hf fun k hk ↦ ?_
-  rcases eq_or_ne k n with rfl | hkn
-  · simp
-  · rw [update_of_ne hkn, update_of_ne hkn, hgh k (by grind)]
-
 /-- **Conditional means under the growth law.** For a function `f` of the first `n + 1` entries of
 the history, the conditional expectation given the first `n` entries is the average of `f` over the
 possible entries `i` at position `n`, weighted by their chances. -/
@@ -69,8 +47,9 @@ theorem FollowsGrowth.condExp_ae_eq_sum_chance_mul [IsFiniteMeasure μ]
     μ[f | cylinderEvents (Set.Iio n)] =ᵐ[μ]
       fun g ↦ ∑ i : Fin (n + 1), g.chance α θ n i * f (update g n i) := by
   have hA := dependsOn_sum_chance_mul α θ hf
-  refine (ae_eq_condExp_of_forall_setIntegral_eq cylinderEvents_le_pi (integrable_of_dependsOn hf)
-    (fun _ _ _ ↦ (integrable_of_dependsOn hA).integrableOn) (fun s hs _ ↦ ?_)
+  refine (ae_eq_condExp_of_forall_setIntegral_eq cylinderEvents_le_pi
+    (hf.integrable (Set.finite_Iio _))
+    (fun _ _ _ ↦ (hA.integrable (Set.finite_Iio n)).integrableOn) (fun s hs _ ↦ ?_)
     (hA.measurable_cylinderEvents (Set.finite_Iio n)).stronglyMeasurable.aestronglyMeasurable).symm
   have hs' : DependsOn (· ∈ s) (Set.Iio n) := hs.dependsOn_of_cylinderEvents
   have hsm : MeasurableSet s := cylinderEvents_le_pi _ hs
@@ -117,22 +96,23 @@ theorem FollowsGrowth.ae_tendsto_sum_sub_sum_chance_mul_div [IsFiniteMeasure μ]
       (m := cylinderEvents (Set.Iio m)) (.of_forall (hC m))] with h h₁ h₂
     exact (abs_sub _ _).trans (add_le_add (hC m h) (h₁ ▸ h₂))
   have hint (m : ℕ) : Integrable ((f m - A m) ^ 2) μ :=
-    integrable_of_dependsOn (n := m + 1) fun g h hgh ↦ by simp only [Pi.pow_apply, hwdep m hgh]
+    DependsOn.integrable (Δ := Set.Iio (m + 1))
+      (fun g h hgh ↦ by simp only [Pi.pow_apply, hwdep m hgh]) (Set.finite_Iio _)
   have key := ae_tendsto_zero_noise (P := μ) (ℱ := prefixFiltration)
     (α := fun t _ ↦ ((t : ℝ) + 1)⁻¹) (w := fun m ↦ f m - A m) (B := fun _ _ ↦ (C + C) ^ 2)
     (W := fun n h ↦ (∑ m ∈ range n, (f m h - A m h)) / n)
     (fun _ ↦ measurable_const) (fun _ _ ↦ by positivity)
     (fun m ↦ (hwdep m).measurable_cylinderEvents (Set.finite_Iio _))
-    (fun m ↦ MemLp.of_bound (integrable_of_dependsOn (hwdep m)).aestronglyMeasurable (C + C)
+    (fun m ↦ MemLp.of_bound ((hwdep m).integrable (Set.finite_Iio _)).aestronglyMeasurable (C + C)
       (hbound m))
     (fun m ↦ ?_) (fun m ↦ ?_) (.of_forall fun _ ↦ ⟨(C + C) ^ 2, by simp⟩)
     (.of_forall fun _ ↦ ?_) (.of_forall fun _ ↦ ?_) (fun n h ↦ ?_)
   · exact key
-  · have hAint : Integrable (A m) μ := integrable_of_dependsOn (hAdep m)
+  · have hAint : Integrable (A m) μ := (hAdep m).integrable (Set.finite_Iio m)
     have hself : μ[A m | cylinderEvents (Set.Iio m)] = A m :=
       condExp_of_stronglyMeasurable cylinderEvents_le_pi
         ((hAdep m).measurable_cylinderEvents (Set.finite_Iio m)).stronglyMeasurable hAint
-    filter_upwards [condExp_sub (integrable_of_dependsOn (hf m)) hAint
+    filter_upwards [condExp_sub ((hf m).integrable (Set.finite_Iio _)) hAint
       (cylinderEvents (Set.Iio m)), hAcond m] with h h₁ h₂
     rw [prefixFiltration_apply, h₁, Pi.sub_apply, h₂, hself, sub_self, Pi.zero_apply]
   · have hle : (f m - A m) ^ 2 ≤ᵐ[μ] fun _ ↦ (C + C) ^ 2 := by
