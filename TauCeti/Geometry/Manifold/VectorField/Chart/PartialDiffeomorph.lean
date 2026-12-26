@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # Vector fields through partial diffeomorphisms
@@ -194,7 +195,7 @@ theorem exists_contMDiff_mfderiv_apply_eq {m : ℕ∞ω} (Φ : PartialDiffeomorp
   have hn : n ≠ 0 := ne_bot_of_le_ne_bot (by simp) hmn
   set K := Φ.symm '' tsupport W₀
   have hK : IsCompact K :=
-    hc.isCompact.image_of_continuousOn (Φ.symm.contMDiffOn.continuousOn.mono hsupp)
+    Φ.toOpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport hc hsupp
   have hKs : K ⊆ Φ.source := image_subset_iff.2 fun y hy ↦ Φ.map_target (hsupp hy)
   -- Off `K`, the pullback of `W₀` vanishes at the points of the source.
   have hW₀K {x : M} (hx : x ∈ Φ.source) (hxK : x ∉ K) : W₀ (Φ x) = 0 :=
@@ -340,7 +341,8 @@ theorem exists_contMDiff_cutoff_transplant {m : ℕ∞} (Φ : PartialDiffeomorph
     hχc.smul_right ht
   refine ⟨W, hW, hWΦ, fun y hy hz ↦ ?_, Φ.symm '' tsupport W₀,
     image_mono (hs.trans (inter_subset_right.trans interior_subset)),
-    hχc.smul_right.isCompact.image_of_continuousOn (Φ.symm.contMDiffOn.continuousOn.mono ht), hWK⟩
+    Φ.toOpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport
+      (g := W₀) hχc.smul_right ht, hWK⟩
   have hzero : W₀ y = 0 := by simp [W₀, hz]
   rw [← Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn (Y := W₀) hWΦ hy, hzero]
   exact map_zero (mfderiv 𝓘(ℝ, V) I Φ.symm y)

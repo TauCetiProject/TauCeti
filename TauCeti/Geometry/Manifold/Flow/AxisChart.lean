@@ -77,8 +77,8 @@ theorem PartialDiffeomorph.exists_isOpen_image_symm_subset_sdiff_of_axis
     ∃ V : Set F, IsOpen V ∧ MapsTo (fun s : ℝ ↦ s • u) (Ioo 0 σ) V ∧ V ⊆ φ.target ∧
       φ.symm '' V ⊆ N \ γ '' Icc σ T₀ := by
   refine ⟨φ.target ∩ φ.symm ⁻¹' (interior N \ γ '' Icc σ T₀),
-    φ.symm.contMDiffOn.continuousOn.isOpen_inter_preimage φ.symm.open_source
-      (isOpen_interior.sdiff hR), fun s hs ↦ ⟨(hseg s hs).1, (hseg s hs).2, ?_⟩,
+    φ.toOpenPartialHomeomorph.isOpen_inter_preimage_symm (isOpen_interior.sdiff hR),
+    fun s hs ↦ ⟨(hseg s hs).1, (hseg s hs).2, ?_⟩,
     inter_subset_left, image_subset_iff.mpr fun _ hz ↦ ⟨interior_subset hz.2.1, hz.2.2⟩⟩
   rintro ⟨t, ht, hts⟩
   exact hne s hs t ht ((haxis s hs).trans hts.symm)
@@ -166,10 +166,10 @@ theorem TauCeti.exists_partialDiffeomorph_axis [FiniteDimensional ℝ E]
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu
   -- A ball around `0 = φ p` in the target of `φ`, which `φ⁻¹` maps into the interior of `N`.
   have hO : φ.target ∩ φ.symm ⁻¹' interior N ∈ 𝓝 (0 : E) := by
-    refine (φ.symm.contMDiffOn.continuousOn.isOpen_inter_preimage φ.symm.open_source
-      isOpen_interior).mem_nhds ⟨hφp ▸ φ.map_source hpφ, ?_⟩
-    rw [mem_preimage, ← hφp, PartialDiffeomorph.symm_toPartialEquiv, φ.left_inv hpφ]
-    exact mem_interior_iff_mem_nhds.2 hN
+    refine (φ.toOpenPartialHomeomorph.isOpen_inter_preimage_symm isOpen_interior).mem_nhds
+      ⟨hφp ▸ φ.map_source hpφ, ?_⟩
+    change φ.toPartialEquiv.symm 0 ∈ interior N
+    rwa [← hφp, φ.left_inv hpφ, mem_interior_iff_mem_nhds]
   obtain ⟨r, hr, hrO⟩ := Metric.mem_nhds_iff.1 hO
   obtain ⟨σ, hball, hσ, hσT⟩ :=
     ((eventually_nhdsGT_forall_Icc_smul_mem (ball_mem_nhds 0 hr) u).and (Ioo_mem_nhdsGT hT₀)).exists

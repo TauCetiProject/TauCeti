@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # Flow-box translations of a closed orbit on a manifold
@@ -143,8 +144,8 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
   obtain ⟨W, hW, hWφ, hW0⟩ :=
     φ.exists_contMDiff_mfderiv_apply_apply_eq hmn (hZ.of_le (by simp)) hZc hZt
   refine ⟨W, hW, ⟨φ.symm '' tsupport Z, image_mono hZV,
-    hZc.isCompact.image_of_continuousOn (φ.symm.contMDiffOn.continuousOn.mono hZt), hW0⟩, δ, hδ,
-    fun w z hw hz ↦ ?_⟩
+    φ.toOpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport hZc hZt, hW0⟩,
+    δ, hδ, fun w z hw hz ↦ ?_⟩
   -- On the source of `φ`, the field `v + W · w` is carried to `x ↦ u + Z x w`, whose trajectory of
   -- `z` stays in `U` up to time `σ`.
   obtain ⟨hE_dom, hE_traj, hE_eq⟩ := hflowE w z hw hz
