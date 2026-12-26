@@ -298,10 +298,23 @@ theorem almostSimpleFactorNoncommPiCoprod_mulSingle
   Subgroup.noncommPiCoprod_mulSingle ..
 
 variable (I G) in
+/-- The multiplication homomorphism as a product of homomorphisms, to which the results on
+`MonoidHom.noncommPiCoprod` apply. -/
+private theorem almostSimpleFactorNoncommPiCoprod_eq :
+    almostSimpleFactorNoncommPiCoprod I G =
+      MonoidHom.noncommPiCoprod
+        (fun 𝔞 : {𝔞 : LieIdeal ℝ (LeftInvariantDerivation I G) // IsAtom 𝔞} ↦
+          (almostSimpleFactor 𝔞).subtype)
+        (fun _ _ h x y ↦ commute_of_mem_almostSimpleFactor h x.property y.property) := by
+  unfold almostSimpleFactorNoncommPiCoprod Subgroup.noncommPiCoprod
+  rfl
+
+variable (I G) in
 /-- The multiplication homomorphism is continuous. -/
 theorem continuous_almostSimpleFactorNoncommPiCoprod :
     Continuous (almostSimpleFactorNoncommPiCoprod I G) := by
   have : ContinuousMul G := (topologicalGroup_of_lieGroup I ∞).toContinuousMul
+  rw [almostSimpleFactorNoncommPiCoprod_eq]
   exact MonoidHom.continuous_noncommPiCoprod _ fun _ ↦ continuous_subtypeVal
 
 variable (I G) in
@@ -314,8 +327,9 @@ theorem range_almostSimpleFactorNoncommPiCoprod :
 variable (I G) in
 /-- **The kernel of the multiplication homomorphism is central.** -/
 theorem ker_almostSimpleFactorNoncommPiCoprod_le_center :
-    (almostSimpleFactorNoncommPiCoprod I G).ker ≤ Subgroup.center _ :=
-  MonoidHom.ker_noncommPiCoprod_le_center fun _ ↦ Subtype.val_injective
+    (almostSimpleFactorNoncommPiCoprod I G).ker ≤ Subgroup.center _ := by
+  rw [almostSimpleFactorNoncommPiCoprod_eq]
+  exact MonoidHom.ker_noncommPiCoprod_le_center fun _ ↦ Subtype.val_injective
 
 variable [PreconnectedSpace G] [IsSemisimple ℝ (LeftInvariantDerivation I G)]
 
@@ -334,15 +348,17 @@ theorem mem_center_of_mem_ker_almostSimpleFactorNoncommPiCoprod
     {x : ∀ 𝔞 : {𝔞 : LieIdeal ℝ (LeftInvariantDerivation I G) // IsAtom 𝔞}, almostSimpleFactor 𝔞}
     (hx : x ∈ (almostSimpleFactorNoncommPiCoprod I G).ker)
     (𝔞 : {𝔞 : LieIdeal ℝ (LeftInvariantDerivation I G) // IsAtom 𝔞}) :
-    (x 𝔞 : G) ∈ Subgroup.center G :=
-  MonoidHom.apply_mem_center_of_mem_ker_noncommPiCoprod
+    (x 𝔞 : G) ∈ Subgroup.center G := by
+  rw [almostSimpleFactorNoncommPiCoprod_eq] at hx
+  exact MonoidHom.apply_mem_center_of_mem_ker_noncommPiCoprod
     (by simpa only [Subgroup.range_subtype] using iSup_almostSimpleFactor_eq_top I G) hx 𝔞
 
 variable (I G) in
 /-- **If `G` has finite centre, the multiplication homomorphism has finite kernel.** -/
 theorem finite_ker_almostSimpleFactorNoncommPiCoprod [Finite (Subgroup.center G)] :
-    Finite (almostSimpleFactorNoncommPiCoprod I G).ker :=
-  MonoidHom.finite_ker_noncommPiCoprod (fun _ ↦ Subtype.val_injective)
+    Finite (almostSimpleFactorNoncommPiCoprod I G).ker := by
+  rw [almostSimpleFactorNoncommPiCoprod_eq]
+  exact MonoidHom.finite_ker_noncommPiCoprod (fun _ ↦ Subtype.val_injective)
     (by simpa only [Subgroup.range_subtype] using iSup_almostSimpleFactor_eq_top I G)
 
 variable (I G) in
