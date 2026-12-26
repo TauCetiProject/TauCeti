@@ -71,7 +71,6 @@ def expansion (c : ℕ) (T : ℕ → M →+ N) : SingerModule M →+ (ℤ → N)
 variable {c : ℕ} (T : ℕ → M →+ N)
 
 /-- The coefficients of the expansion of `t_d ⊗ a`. -/
-@[simp]
 theorem expansion_single (d m : ℤ) (a : M) : expansion c T (single d a) m =
     if m ≤ d ∧ (c : ℤ) ∣ d - m then
       (-1 : ℤ) ^ ((d - m) / c).toNat • T ((d - m) / c).toNat a else 0 := by
@@ -90,6 +89,7 @@ theorem expansion_single_eq_zero {d m : ℤ} (h : ∀ n : ℕ, m ≠ d - c * n) 
     exact h 0 (by simp)
 
 /-- The coefficient of `t_(d - c n)` in the expansion of `t_d ⊗ a`. -/
+@[simp]
 theorem expansion_single_sub (hc : c ≠ 0) (d : ℤ) (n : ℕ) (a : M) :
     expansion c T (single d a) (d - c * n) = (-1 : ℤ) ^ n • T n a := by
   have hn : (d - (d - c * n)) / c = (n : ℤ) := by
@@ -165,7 +165,7 @@ private theorem expansion_apply_of_forall_lt (v : SingerModule M) (m : ℤ)
   intro r
   rcases lt_trichotomy m r with hr | rfl | hr
   · simp [hv r hr]
-  · simp
+  · simp [expansion_single]
   · rw [coeff_single_of_ne hr.ne, expansion_single, ite_eq_right fun h ↦ hr.not_ge h.1, map_zero]
 
 /-- The expansion is injective if `T 0` is, since it takes leading terms to leading terms. -/
@@ -225,6 +225,10 @@ private theorem add_mul_ediv (hp : 0 < p) (hk : k ≠ 0) (e i : ℤ) :
     (e + (k * (p - 1) : ℕ) * i) / k = e / k + (p - 1) * i := by
   rw [Nat.cast_mul, Nat.cast_pred hp, mul_assoc, Int.add_mul_ediv_left _ _ (by exact_mod_cast hk)]
 
+private theorem sub_mul_ediv (hp : 0 < p) (hk : k ≠ 0) (e i : ℤ) :
+    (e - (k * (p - 1) : ℕ) * i) / k = e / k - (p - 1) * i := by
+  simpa [sub_eq_add_neg] using add_mul_ediv hp hk e (-i)
+
 /-- The coefficient of `t_m` in the operator given by the Cartan formula depends only on the
 coefficients in the degrees `m - k (p - 1) i`. -/
 theorem cartanHom_congr {s : ℕ} {F G : ℤ → M} {m : ℤ}
@@ -240,7 +244,7 @@ theorem cartanHom_succ_sub (hp : 0 < p) {e m : ℤ} (hm : m / k = (m - e) / k + 
       cartanHom p k T s F (m - e - (k * (p - 1) : ℕ)) := by
   have hk : k ≠ 0 := by rintro rfl; simp at hm
   have h : (m - e - (k * (p - 1) : ℕ)) / k = (m - e) / k - (p - 1) := by
-    simpa [sub_eq_add_neg] using add_mul_ediv hp hk (m - e) (-1)
+    simpa using sub_mul_ediv hp hk (m - e) 1
   simp only [cartanHom_apply, Nat.sum_antidiagonal_succ, hm, h, Ring.choose_zero_right, add_assoc]
   congr 1
   · simp
@@ -388,8 +392,7 @@ theorem isAdemFamily_cartanHom (hk : k ≠ 0) (hN : ∀ x : N, p • x = 0) {T :
     (fun e ↦ hT _) (m / k) using 3 with i j
   simp only [cartanHom_apply, map_sum, map_zsmul, smul_sum, smul_smul]
   refine sum_congr rfl fun ii _ ↦ sum_congr rfl fun jj _ ↦ ?_
-  rw [sub_eq_add_neg m, ← mul_neg, add_mul_ediv hp hk, mul_neg, mul_neg, ← sub_eq_add_neg,
-    ← sub_eq_add_neg, Nat.cast_add, mul_add, ← sub_sub m]
+  rw [sub_mul_ediv hp hk, Nat.cast_add, mul_add, ← sub_sub m]
 
 /-- The expansion takes Singer's formula to the Cartan formula. -/
 theorem expansion_singerHom (hk : k ≠ 0) (hM : ∀ x : M, p • x = 0) {T : ℕ → M →+ M}

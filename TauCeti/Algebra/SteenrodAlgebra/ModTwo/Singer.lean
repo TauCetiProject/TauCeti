@@ -103,7 +103,7 @@ private theorem toSeries_injective : Function.Injective (toSeries (M := M)) :=
 private theorem toSeries_single (r m : ℤ) (a : M) :
     toSeries (single r a) m = if m ≤ r then steenrodSq (r - m).toNat • a else 0 := by
   let _ : Module (ZMod 2) M := AddCommGroup.zmodModule ModTwoSteenrodAlgebra.two_nsmul_eq_zero
-  simp [toSeries, sqAddHom, ZModModule.neg_one_pow_zsmul]
+  simp [toSeries, expansion_single, sqAddHom, ZModModule.neg_one_pow_zsmul]
 
 private theorem toSeries_sqHom (s : ℕ) (v : SingerModule M) :
     toSeries (sqHom s v) = cartanHom 2 1 (sqAddHom M) s (toSeries v) :=

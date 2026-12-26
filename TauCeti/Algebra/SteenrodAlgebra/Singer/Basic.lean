@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.Exact.Basic
-public import Mathlib.Data.Finsupp.SMul
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Finsupp.MapRange
 
@@ -137,7 +136,9 @@ theorem linearMap_ext {R A : Type*} [Semiring R] [Module R (SingerModule M)] [Ad
   LinearMap.toAddMonoidHom_injective <| addHom_ext fun r ↦ AddMonoidHom.ext fun a ↦ by
     simpa using h r a
 
-/-! ### Functoriality for additive maps -/
+/-! ### Functoriality for additive maps
+
+`mapAddHom` is `Finsupp.mapRange` on the underlying type `ℤ →₀ M`, whose properties are used here. -/
 
 section MapAddHom
 
@@ -231,7 +232,7 @@ private def singleGrading (r e : ℤ) : ℳ e →+ grading ℳ (r + 1 + e) :=
 
 /-- The decomposition of an element of the Singer construction into homogeneous components. -/
 private def decomposeHom : SingerModule M →+ DirectSum ℤ fun d ↦ grading ℳ d :=
-  Finsupp.liftAddHom fun r ↦ (DirectSum.toAddMonoid fun e ↦
+  liftAddHom fun r ↦ (DirectSum.toAddMonoid fun e ↦
     (DirectSum.of (fun d ↦ grading ℳ d) (r + 1 + e)).comp (singleGrading ℳ r e)).comp
       (DirectSum.decomposeAddEquiv ℳ).toAddMonoidHom
 
@@ -239,7 +240,7 @@ private theorem decomposeHom_single (r e d : ℤ) (hd : r + 1 + e = d) (a : M) (
     (h : single r a ∈ grading ℳ d) :
     decomposeHom ℳ (single r a) = DirectSum.of (fun d ↦ grading ℳ d) d ⟨single r a, h⟩ := by
   subst hd
-  refine (Finsupp.liftAddHom_apply_single _ r a).trans ?_
+  rw [decomposeHom, liftAddHom_single]
   simp [DirectSum.decompose_of_mem ℳ ha, singleGrading]
 
 /-- A grading of `M` induces a grading of the Singer construction. -/

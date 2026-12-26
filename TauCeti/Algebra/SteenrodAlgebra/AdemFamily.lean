@@ -32,8 +32,8 @@ other Adem relations, which express `P^i β P^j`, say that the family
 `P^(i + 1) β P^j - β P^(i + 1) P^j` is an Adem family as well
 (`TauCeti.IsAdemFamily.succ_sub_succ_iff`).
 
-This file proves two facts about Adem families in an `𝔽_p`-vector space, which are used to construct
-modules over the Steenrod algebra.
+This file proves three facts about Adem families in an `𝔽_p`-vector space, which are used to
+construct modules over the Steenrod algebra.
 
 * In each degree `n` an Adem family satisfies, for every integer `r` and every natural number `s`,
   the identity
@@ -42,6 +42,13 @@ modules over the Steenrod algebra.
   (`TauCeti.IsAdemFamily.sum_antidiagonal_choose_smul_eq`). The binomial coefficients have integral
   upper argument, and vanish for negative lower argument. The Adem relation for `i < p j` is the
   case `n = i + j`, `s = i`, `r = (p - 1) j - 1`.
+* The analogous identity for the other Adem relations: if `a` and `b` are families in the place of
+  `β P^k P^l` and `P^k β P^l`, then in each degree `n`, for every integer `r` and every natural
+  number `s`,
+  `∑_{k + l = n} (-1)^k (r - (p - 1) l choose s - p l) b k l +
+      ∑_{k + l = n} (-1)^l (r - (p - 1) l choose s + 1 - k) b k l =
+    ∑_{k + l = n} (-1)^l (r + 1 - (p - 1) l choose s + 1 - k) a k l`
+  (`TauCeti.IsAdemFamily.sum_antidiagonal_choose_smul_add_eq`).
 * The families obtained from Adem families by the Cartan formula, with the operations
   `P^i y^q = (q choose i) y^(q + (p - 1) i)` on the powers of a class `y` in the other factor, are
   Adem families (`TauCeti.isAdemFamily_sum_antidiagonal_choose_mul_choose_smul`). Negative `q` are
@@ -49,13 +56,14 @@ modules over the Steenrod algebra.
 
 ## The proof
 
-By linear functionals both statements reduce to families with values in `𝔽_p`. The proof
-characterizes the Adem families `a` among these by a symmetry of the polynomials
-`∑_{k + l = n} a k l x ^ k y ^ l`: their value depends only on `x + y` and `x ^ p * y`. This is a
-form of the description of the Adem relations by Bullett and Macdonald. The first statement
-compares the values of the polynomial at `(X, -(1 + X) ^ (1 - p))` and
-`(-1, X ^ p * (1 + X) ^ (1 - p))`, and the second one holds because the symmetry is inherited by
-products.
+The second identity follows from the first one, applied to `a` and to `b - a`, by Pascal's rule. By
+linear functionals the first identity and the statement on the Cartan formula reduce to families
+with values in `𝔽_p`. The proof characterizes the Adem families `a` among these by a symmetry of
+the polynomials `∑_{k + l = n} a k l x ^ k y ^ l`: their value depends only on `x + y` and
+`x ^ p * y`. This is a form of the description of the Adem relations by Bullett and Macdonald. The
+first identity compares the values of the polynomial at `(X, -(1 + X) ^ (1 - p))` and
+`(-1, X ^ p * (1 + X) ^ (1 - p))`, and the statement on the Cartan formula holds because the
+symmetry is inherited by products.
 
 ## References
 
@@ -613,12 +621,16 @@ theorem IsAdemFamily.sum_antidiagonal_choose_smul_add_eq {M : Type*} [AddCommGro
           (b kl.1 kl.2 - a kl.1 kl.2) = 0 := by
     rcases n with - | n
     · simp [h₀]
-    · have h := hb.sum_antidiagonal_choose_smul_eq n s r
+    · -- The terms with `k = 0` vanish. After the shift of `k` by one, the first relation for `hb`
+      -- says that the two sums are the same up to the sign `(-1) ^ (k + 1)`.
+      have h := hb.sum_antidiagonal_choose_smul_eq n s r
+      beta_reduce at h
       simp only [Nat.sum_antidiagonal_succ, h₀, sub_self, smul_zero, zero_add,
-        Nat.add_le_add_iff_right, Nat.add_sub_add_right, h, pow_succ, mul_neg_one, neg_mul,
-        ← sum_add_distrib, ← add_smul]
+        Nat.add_le_add_iff_right, Nat.add_sub_add_right]
+      rw [h, ← sum_add_distrib]
       refine sum_eq_zero fun kl _ ↦ ?_
-      split_ifs <;> simp
+      rw [← add_smul]
+      split_ifs <;> simp [pow_succ]
   -- Pascal's rule gives the part with `a`.
   have hc : ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s + 1 then
         (-1) ^ kl.2 * Ring.choose (r + 1 - (p - 1) * kl.2) (s + 1 - kl.1) else 0) • a kl.1 kl.2 =

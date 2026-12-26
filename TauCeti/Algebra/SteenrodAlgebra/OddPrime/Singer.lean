@@ -294,12 +294,31 @@ private theorem toSeries_bocksteinHom (v : SingerModule M) :
     have hshift' : expansion (2 * (p - 1)) (powerAddHom p M) (single (d + 1) a) (m + 1) =
         expansion (2 * (p - 1)) (powerAddHom p M) (single d a) m := by
       simp only [expansion_single, add_le_add_iff_right, add_sub_add_right_eq_sub]
-    have hodd : Odd m ↔ ¬Even m := Int.not_even_iff_odd.symm
+    have hm₁ : Even (m - 1) ↔ ¬Even m := by simp
     rw [bocksteinHom_single, seriesBockstein_apply]
-    by_cases hd : Even d <;> by_cases hm : Even m <;>
-      simp [toSeries, shear_apply, hd, hm, hshift, hshift', hodd,
-        bocksteinAddHom_bocksteinAddHom, expansion_single_of_parity, -expansion_single,
-        -Int.not_even_iff_odd]
+    simp only [toSeries, AddMonoidHom.comp_apply]
+    by_cases hd : Even d
+    · -- Both sides vanish.
+      rw [ite_eq_left hd, map_zero, map_zero, Pi.zero_apply]
+      by_cases hm : Even m
+      · have h : expansion (2 * (p - 1)) (powerAddHom p M) (single d a) (m - 1) = 0 :=
+          expansion_single_of_parity (by simp [hm₁, hm, hd]) a
+        simp [shear_apply, hm, hm₁, h]
+      · have h : expansion (2 * (p - 1)) (powerAddHom p M) (single d a) m = 0 :=
+          expansion_single_of_parity (by simp [hm, hd]) a
+        simp only [shear_apply, hm, ite_false, h, zero_sub, map_neg,
+          bocksteinAddHom_bocksteinAddHom, neg_zero]
+    · rw [ite_eq_right hd, map_neg, map_neg, Pi.neg_apply]
+      by_cases hm : Even m
+      · -- Both sides are the coefficient of `t_(m - 1)`, up to the sign.
+        have h : expansion (2 * (p - 1)) (powerAddHom p M) (single d a) m = 0 :=
+          expansion_single_of_parity (by simp [hm, hd]) a
+        simp [shear_apply, hm, hm₁, hshift, h]
+      · -- Both sides are the image of the coefficient of `t_m` under `β`.
+        have h : expansion (2 * (p - 1)) (powerAddHom p M) (single d a) (m - 1) = 0 :=
+          expansion_single_of_parity (by simp [hm₁, hm, hd]) a
+        simp only [shear_apply, hm, ite_false, hshift, hshift', h, zero_sub, neg_neg, map_sub,
+          bocksteinAddHom_bocksteinAddHom, sub_zero]
 
 private theorem toSeries_injective : Function.Injective (toSeries p (M := M)) :=
   shear_injective.comp (expansion_injective fun a b h ↦ by simpa [powerAddHom] using h)
@@ -371,12 +390,17 @@ private theorem toSeries_powerHom (s : ℕ) (v : SingerModule M) :
     rw [ite_eq_right hm, ite_eq_right hm, expansion_powerBocksteinHom_of_even hm', map_zero,
       sub_zero]
     by_cases hd : Even d
-    · rw [cartanHom_eq_zero_of_parity _ fun i hi ↦ expansion_single_of_parity (by simp_all) a,
-        ← expansion_powerBocksteinHom_add hd hm, zero_sub, neg_add_rev, neg_add_cancel_right,
-        ← Pi.neg_apply, ← map_neg]
-      exact cartanHom_congr _ fun i ↦ by
-        rw [shear_apply, ite_eq_right (by rwa [hE]), expansion_single_of_parity (by simp_all)]
-        simp
+    · have h : cartanHom p 2 (powerAddHom p M) (s + 1)
+            (shear p (expansion (2 * (p - 1)) (powerAddHom p M) (single d a))) m =
+          -cartanHom p 2 (powerAddHom p M) (s + 1) (fun i ↦ bocksteinAddHom p M
+            (expansion (2 * (p - 1)) (powerAddHom p M) (single d a) (i + 1))) m := by
+        rw [← Pi.neg_apply, ← map_neg]
+        exact cartanHom_congr _ fun i ↦ by
+          rw [shear_apply, ite_eq_right (by rwa [hE]), expansion_single_of_parity (by simp_all)]
+          simp
+      rw [h, ← expansion_powerBocksteinHom_add hd hm,
+        cartanHom_eq_zero_of_parity _ fun i hi ↦ expansion_single_of_parity (by simp_all) a]
+      abel
     · rw [powerBocksteinHom_single, ite_eq_right hd, map_zero, Pi.zero_apply, add_zero,
         cartanHom_eq_zero_of_parity (m := m + 1) _ fun i hi ↦
           expansion_single_of_parity (by simp_all) a, map_zero, sub_zero]
@@ -427,8 +451,8 @@ from the suspension. -/
 @[simp]
 theorem bockstein_smul_single_two_mul_add_one (r : ℤ) (a : M) :
     (bockstein : OddPrimeSteenrodAlgebra p) • single (2 * r + 1) a = -single (2 * (r + 1)) a := by
-  rw [bockstein_smul_eq, bocksteinHom_single, ite_eq_right (by simp), add_assoc, one_add_one_eq_two,
-    mul_add, mul_one]
+  rw [bockstein_smul_eq, bocksteinHom_single, ite_eq_right (by simp),
+    show 2 * r + 1 + 1 = 2 * (r + 1) by ring]
 
 private theorem natCast_step (p : ℕ) [Fact p.Prime] :
     ((2 * (p - 1) : ℕ) : ℤ) = 2 * ((p : ℤ) - 1) := by
