@@ -282,6 +282,8 @@ theorem splitRingEquiv_symm_algebraMap_X (i : Fin N) :
 theorem splitRingEquiv_X_natAdd (j : Fin M) :
     splitRingEquiv (X (N + M) A (Fin.natAdd N j)) = X M (tateSeries N A) j := by
   refine Subtype.ext <| map_subtype_injective ?_
+  -- The underlying function of `splitRingEquiv` is `slices` by definition. Only its coefficients
+  -- have a lemma, and the formal value `map_slices` is needed here.
   change MvPowerSeries.map toFormal (slices (X (N + M) A (Fin.natAdd N j))) =
     MvPowerSeries.map toFormal (X M (tateSeries N A) j : MvPowerSeries (Fin M) (tateSeries N A))
   rw [map_slices, coe_X, MvPowerSeries.finAddAlgEquiv_X_natAdd, coe_X, MvPowerSeries.map_X]

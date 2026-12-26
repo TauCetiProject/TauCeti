@@ -488,6 +488,8 @@ theorem _root_.IsOpenQuotientMap.map_mapRingHom_tateSeriesPlus [(𝓝 (0 : A)).I
     hφ.map_weightedNhd isWeightFamily_one_weight isWeightFamily_one_weight (fun _ ↦ by simp)
       ⟨R.toAddSubgroup, hR⟩
   apply Subring.toAddSubgroup_injective
+  -- `(S.map f).toAddSubgroup` is `S.toAddSubgroup.map f` by the definition of `Subring.map`, and
+  -- Mathlib has no lemma for this equality.
   change (tateSeriesPlus N A R).toAddSubgroup.map
       (tateSeries.mapRingHom (N := N) hφ.continuous).toAddMonoidHom =
     (tateSeriesPlus N B (R.map φ)).toAddSubgroup
