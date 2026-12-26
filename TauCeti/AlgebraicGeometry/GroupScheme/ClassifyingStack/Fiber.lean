@@ -270,7 +270,9 @@ theorem nonempty_trivial_iso_regular : Nonempty (trivial G W ≅ regular G W) :=
   ⟨e.symm⟩
 
 /-- **Pullback of torsors is restriction of classes.** The class of the pullback of a torsor along
-`a : W' ⟶ W` is the restriction of its class along `Over.map a`. -/
+`a : W' ⟶ W` is the restriction of its class along `Over.map a`. It is tagged `simp↓`, so that it
+applies before `torsorPseudofunctor_map_toFunctor` unfolds the pullback functor. -/
+@[simp↓]
 theorem torsorClass_map (a : W' ⟶ W) (P : (torsorPseudofunctor G).obj (.mk (op W))) :
     torsorClass G (((torsorPseudofunctor G).map a.op.toLoc).toFunctor.obj P) =
       Sheaf.NonabelianH1.restrict ((Scheme.fppfTopology.over S).over W') (Over.map a)

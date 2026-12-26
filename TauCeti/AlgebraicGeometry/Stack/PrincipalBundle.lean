@@ -202,7 +202,10 @@ theorem bundleClass_eq_one_iff_exists_section {T : Over B}
   GroupScheme.torsorPseudofunctor.torsorClass_eq_one_iff_exists_section G P
 
 /-- **Base change of `𝒢`-bundles is restriction of classes.** The class of the base change of a
-`𝒢`-bundle along `g : T' ⟶ T` is the restriction of its class along `T' ×_B X ⟶ T ×_B X`. -/
+`𝒢`-bundle along `g : T' ⟶ T` is the restriction of its class along `T' ×_B X ⟶ T ×_B X`. It is
+tagged `simp↓`, so that it applies before `principalBundleStack_map_toFunctor` rewrites the base
+change functor. -/
+@[simp↓]
 theorem bundleClass_map {T T' : Over B} (g : T' ⟶ T)
     (P : (principalBundleStack X G).obj (.mk (op T))) :
     bundleClass X G (((principalBundleStack X G).map g.op.toLoc).toFunctor.obj P) =
