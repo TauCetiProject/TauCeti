@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.Connection.Basic
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # The connection on a horizontal submodule
@@ -120,9 +121,7 @@ theorem IsHorizontal.apply_mem_range_rTensor_ker {cN : ModuleConnection d N} {f 
     {m : M} (hm : m ∈ LinearMap.ker f) :
     c m ∈ LinearMap.range ((LinearMap.ker f).subtype.rTensor Ω) := by
   have hex : Function.Exact ((LinearMap.ker f).subtype.rTensor Ω) (f.rangeRestrict.rTensor Ω) :=
-    rTensor_exact Ω
-      (by rw [LinearMap.exact_iff, LinearMap.ker_rangeRestrict, Submodule.range_subtype])
-      f.surjective_rangeRestrict
+    rTensor_exact Ω f.exact_subtype_rangeRestrict f.surjective_rangeRestrict
   refine (hex (c m)).1 (hr ?_)
   rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, LinearMap.subtype_comp_rangeRestrict,
     ← (isHorizontal_iff ..).1 hf m, LinearMap.mem_ker.1 hm, map_zero, map_zero]
