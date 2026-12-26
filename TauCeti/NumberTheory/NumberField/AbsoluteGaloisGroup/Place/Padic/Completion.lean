@@ -36,6 +36,8 @@ image of some `σ ∈ G_{K_v}`, and if `g` lies in the inertia group `I_Q` then 
 * `IsDedekindDomain.HeightOneSpectrum.exists_absoluteGaloisGroupMap_eq_of_mem_decompositionGroup`:
   there is an embedding `τ : Kˢ →ₐ[K] K_vˢ` such that every element of `D_Q` is the image of some
   `σ ∈ G_{K_v}`, with `σ ∈ I_{K_v}` if the element lies in `I_Q`.
+* `exists_absoluteGaloisGroup_map_eq_conj_of_mem_decompositionGroup`, in the same namespace: the
+  statement for Mathlib's `Field.absoluteGaloisGroup.map`, up to conjugation by an element of `G_K`.
 -/
 
 public section
@@ -83,5 +85,29 @@ theorem exists_absoluteGaloisGroupMap_eq_of_mem_decompositionGroup
     rw [inertiaGroup_eq_map_inertiaSubgroup, ← he] at hgI
     rw [mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e, hσ]
     exact (Subgroup.mem_map_iff_mem (Subgroup.subtype_injective _)).mp hgI
+
+/-- **The decomposition group at `Q` is conjugate to the image of the local Galois group** under
+Mathlib's `Field.absoluteGaloisGroup.map`: there is `a ∈ G_K` such that every element of
+`a⁻¹ D_Q a` is the image of an element of `G_{K_v}`. The element `a` compares the embedding
+`K^alg → K_v^alg` that Mathlib chooses with one that induces `Q`. -/
+theorem exists_absoluteGaloisGroup_map_eq_conj_of_mem_decompositionGroup
+    (v : HeightOneSpectrum (𝓞 K))
+    (Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K))) [Q.IsPrime] [Q.LiesOver v.asIdeal] :
+    ∃ a : Field.absoluteGaloisGroup K, ∀ g ∈ decompositionGroup K Q,
+      ∃ σ : Field.absoluteGaloisGroup (v.adicCompletion K),
+        Field.absoluteGaloisGroup.map (algebraMap K (v.adicCompletion K)) σ = a⁻¹ * g * a := by
+  have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
+  obtain ⟨e, he, hv⟩ := ValuationSubring.exists_padicEmbedding_of_liesOver v Q
+  rw [← hv]
+  obtain ⟨a, ha⟩ := exists_absoluteGaloisGroup_map_eq_conj (algebraMap K _)
+    (toAlgebraicClosureAdicCompletion K e).toRingHom
+    (fun c ↦ ((toAlgebraicClosureAdicCompletion K e).commutes c).trans
+      (IsScalarTower.algebraMap_apply K _ _ c))
+    (fun σ ↦ (absoluteGaloisGroupEquivDecompositionSubgroup K e σ).val)
+    (toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e)
+  refine ⟨a, fun g hg ↦ ?_⟩
+  rw [decompositionGroup_eq_decompositionSubgroup, ← he] at hg
+  obtain ⟨σ, hσ⟩ := (absoluteGaloisGroupEquivDecompositionSubgroup K e).surjective ⟨g, hg⟩
+  exact ⟨σ, by rw [ha, hσ]⟩
 
 end IsDedekindDomain.HeightOneSpectrum
