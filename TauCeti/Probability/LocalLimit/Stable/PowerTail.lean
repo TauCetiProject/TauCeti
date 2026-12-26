@@ -41,8 +41,12 @@ where
   is the density of `stableMeasure α 0 s 0`.
 
 The location `β s tan (π α / 2)` is the one for which the stable law is strictly stable: in Nolan's
-`S₁` parametrization its location is zero. Laws with `α = 1` that are not symmetric are not covered,
-since they need a different centering.
+`S₁` parametrization its location is zero. For `α = 1` this file
+treats symmetric laws only. The other laws of index one are treated in
+`TauCeti.Probability.LocalLimit.Stable.TailAttraction`, with the centering expressed through
+truncated means: see `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_one`, and
+`ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails` for every `α ∈ (0, 2)`. When the
+two tails are not balanced, `β ≠ 0`, the centering at index one is of order `n log n`.
 
 By `TauCeti.isLittleO_charFun_sub_of_tendsto_tails_of_lt_one` and its companions, the
 characteristic function of `X 0` agrees with that of the stable law up to `o(|t| ^ α)`, because the
@@ -94,14 +98,7 @@ private theorem abs_le_one_and_tendsto_map_tails {Y : Ω → ℝ} (hY : AEMeasur
         (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 + β))) ∧
       Tendsto (fun x : ℝ ↦ x ^ α * (P.map Y).real (Iio (-x))) atTop
         (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 - β))) := by
-  have hK : 0 < stableTailConstant α * (s : ℝ) ^ α :=
-    mul_pos (stableTailConstant_pos hα) (rpow_pos_of_pos (NNReal.coe_pos.2 hs) α)
-  have hnn {A : ℝ → Set Ω} : ∀ᶠ x : ℝ in atTop, 0 ≤ x ^ α * P.real (A x) := by
-    filter_upwards [eventually_ge_atTop 0] with x hx
-    positivity
-  have h1 := nonneg_of_mul_nonneg_right (ge_of_tendsto hright hnn) hK
-  have h2 := nonneg_of_mul_nonneg_right (ge_of_tendsto hleft hnn) hK
-  refine ⟨abs_le.2 ⟨by linarith, by linarith⟩, ?_, ?_⟩
+  refine ⟨abs_le_one_of_tendsto_tails hα hs hright hleft, ?_, ?_⟩
   · simpa only [measureReal_lt_eq_map_real_Ioi hY] using hright
   · refine hleft.congr fun x ↦ ?_
     congr 1
