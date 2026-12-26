@@ -11,8 +11,8 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Stirling
-import TauCeti.Algebra.Order.BigOperators.Powerset
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Data.Nat.Squarefree
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 
@@ -69,8 +69,7 @@ left-limit products `∏_{p < min T}` of the first-failure identity are used thr
   The lower main-term factor printed there as `1 + δ` is `1 - δ`.
 
 An earlier formalization of this estimate, for a list form of Brun's prefix conditions, is in the
-closed Tau Ceti pull request TauCetiProject/TauCeti#43126 by Moritz Firsching; the bound
-`Finset.factorial_mul_sum_powersetCard_prod_le_sum_pow` used here is taken from it.
+closed Tau Ceti pull request TauCetiProject/TauCeti#43126 by Moritz Firsching.
 -/
 
 public section
@@ -642,7 +641,7 @@ private theorem sum_powersetCard_ite_le (s : BoundingSieve) {F : Finset ℕ → 
         rw [mul_div_cancel_left₀ _ hfac.ne', ← sum_mul]
         ring
     _ ≤ _ := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right
-          (factorial_mul_sum_powersetCard_prod_le_sum_pow (fun p hp ↦ hnu p (hBA hp)) n) hfac.le)
+          (factorial_mul_sum_powersetCard_prod_le_sum_pow B (fun p hp ↦ hnu p (hBA hp)) n) hfac.le)
           hD0) hV0
 
 /-- The primes of a first failure `T` of parity `ε` among the primes of `P` are at least
