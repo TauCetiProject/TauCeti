@@ -12,6 +12,7 @@ import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Approximation
 import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.FacetError
+import TauCeti.NumericalAnalysis.FiniteElement.Green
 
 /-!
 # Approximation in the augmented interior penalty norm
@@ -69,10 +70,7 @@ private theorem jumpForm_le_sum_facetTrace_error {u : W1p volume M.domainOpens 2
     (fun _ _ ↦ Lp.memLp _) ?_ (fun _ _ _ _ h ↦
       M.facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some ENNReal.ofNat_ne_top h u)
   intro i a hb
-  rw [(M.cell i).facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule
-    finrank_euclideanSpace_fin ENNReal.ofNat_ne_top a (M.cellOpen_le_domainOpens i)
-    (by simpa only [M.coe_domainOpens, M.frontier_interior_domain]
-      using hb.closedInterior_subset_frontier) hu]
+  rw [M.facetTrace_restrictL_eq_zero_of_isBoundaryFacet ENNReal.ofNat_ne_top hb hu]
   exact Lp.coeFn_zero _ _ _
 
 /-- **Global approximation in the augmented SIPG norm.** In dimension `n + 2`, the squared

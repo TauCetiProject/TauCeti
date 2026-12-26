@@ -10,20 +10,24 @@ public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Locality
-import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
-import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 
 /-!
-# Matching Sobolev traces on a simplicial mesh
+# Facet traces of Sobolev functions on a simplicial mesh
 
-A global Sobolev function has the same trace from both sides of each interior facet.
-Consequently the traces of its outward normal derivatives have opposite signs when
-the function has two weak derivatives. These identities allow the interior penalty
-method to use a single trace on each facet without requiring a continuous representative.
+Let two cells of a conforming simplicial mesh of `ℝᵈ` (`d = n + 1`) meet in a common closed facet.
+This file proves that a function in `W^{1,p}` of the open mesh region, `1 ≤ p < ∞`, has the same
+trace on that facet from both cells
+(`TauCeti.SimplicialMesh.facetTrace_restrictL_ae_eq_of_closedInterior_faceOpposite_eq`). So a
+Sobolev function has no jump across the shared facets of a mesh.
 
-The mesh domain need not be Lipschitz. For functions smooth in the open domain, trace
-locality suffices because almost every point of a shared facet is interior. The result
-then extends by Meyers–Serrin density on the open domain.
+The traces from two simplices inside an open set agree almost everywhere on the part of the common
+facet inside that set (`Affine.Simplex.facetTrace_restrictL_ae_eq_facetTrace_restrictL`). For the
+mesh region, the remaining part of the facet is null
+(`TauCeti.SimplicialMesh.SharesFacet.euclideanHausdorffMeasure_inter_sdiff_eq_zero`).
+
+For an interior facet indexed by its two orientations, the same comparison applies to
+weak directional derivatives. The two outward normals are opposite, so the normal
+derivative traces of a global Sobolev function of order at least two sum to zero.
 
 ## References
 
@@ -33,19 +37,54 @@ then extends by Meyers–Serrin density on the open domain.
 
 public section
 
-open MeasureTheory Set
+open Affine MeasureTheory Set
 open scoped ENNReal
 
 namespace TauCeti.SimplicialMesh
 
-variable {n : ℕ} (M : SimplicialMesh (n + 1))
+variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **Traces of a Sobolev function from two cells sharing a facet agree.** If the closed facets
+of the cells `j` and `j'` opposite `l` and `l'` are both the intersection of the two cells, then
+the facet traces of the restrictions of `u ∈ W^{1,p}` of the mesh region to the two cells agree
+almost everywhere on the whole common facet, for `1 ≤ p < ∞`. -/
+theorem facetTrace_restrictL_ae_eq_of_closedInterior_faceOpposite_eq (hp : p ≠ ⊤)
+    {M : SimplicialMesh (n + 1)} {j j' : Fin M.numCells} {l l' : Fin (n + 2)}
+    (hl : ((M.cell j).faceOpposite l).closedInterior =
+      (M.cell j).closedInterior ∩ (M.cell j').closedInterior)
+    (hl' : ((M.cell j').faceOpposite l').closedInterior =
+      (M.cell j').closedInterior ∩ (M.cell j).closedInterior)
+    (u : W1p volume M.domainOpens p) :
+    (M.cell j).facetTrace finrank_euclideanSpace_fin hp l
+        (W1p.restrictL (M.cellOpen_le_domainOpens j) u) =ᵐ[(μHE[n] : Measure _).restrict
+          ((M.cell j).closedInterior ∩ (M.cell j').closedInterior)]
+      (M.cell j').facetTrace finrank_euclideanSpace_fin hp l'
+        (W1p.restrictL (M.cellOpen_le_domainOpens j') u) := by
+  rw [← hl]
+  have htr := (M.cell j).facetTrace_restrictL_ae_eq_facetTrace_restrictL (M.cell j')
+    finrank_euclideanSpace_fin hp (by rw [hl, hl', inter_comm]) (M.cellOpen_le_domainOpens j)
+    (M.cellOpen_le_domainOpens j') u
+  -- The common facet lies in the open region up to a null set.
+  have hnull := SharesFacet.euclideanHausdorffMeasure_inter_sdiff_eq_zero
+    (M.sharesFacet_of_closedInterior_faceOpposite_eq hl)
+  rw [Nat.add_sub_cancel, ← hl] at hnull
+  have hae : ∀ᵐ x ∂(μHE[n] : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+      ((M.cell j).faceOpposite l).closedInterior, x ∈ M.domainOpens :=
+    (ae_restrict_iff' ((M.cell j).faceOpposite l).isClosed_closedInterior.measurableSet).2
+      (ae_subset.2 hnull)
+  filter_upwards [hae, (ae_restrict_iff' M.domainOpens.isOpen.measurableSet).1 htr] with x hx h
+  exact h hx
+
+section OrientedFacets
+
+variable (M : SimplicialMesh (n + 1))
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 local notation "μF(" i ", " a ")" =>
   Measure.restrict (μHE[n] : Measure E)
     (Affine.Simplex.closedInterior (Affine.Simplex.faceOpposite (M.cell i) a))
 
-variable {μ : Measure (EuclideanSpace ℝ (Fin (n + 1)))} [μ.IsAddHaarMeasure] {p : ℝ≥0∞}
-  [Fact (1 ≤ p)] (hp : p ≠ ∞)
+variable {μ : Measure (EuclideanSpace ℝ (Fin (n + 1)))} [μ.IsAddHaarMeasure]
+  (hp : p ≠ ∞)
   {i j : Fin M.numCells} {a b : Fin (n + 2)}
 
 local notation "tr(" i ", " a ")" =>
@@ -77,24 +116,13 @@ theorem facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some
     (h : M.neighborFacet i a = some (j, b)) (u : W1p μ M.domainOpens p) :
     tr(i, a) (W1p.restrictL (M.cellOpen_le_domainOpens i) u) =ᵐ[μF(i, a)]
       tr(j, b) (W1p.restrictL (M.cellOpen_le_domainOpens j) u) := by
-  have he : μF(j, b) = μF(i, a) := by
-    rw [M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h]
-  let T (l : Fin M.numCells) (c : Fin (n + 2)) :=
-    (tr(l, c)).comp (W1p.restrictL (M.cellOpen_le_domainOpens l))
-  let S := (Lp.ofMeasureLE he.ge).comp (T j b)
-  suffices T i a u = S u by
-    exact (congrArg (fun v : Lp ℝ p μF(i, a) ↦ (v : E → ℝ)) this).eventuallyEq.trans
-      (Lp.coeFn_ofMeasureLE he.ge (T j b u))
-  refine closure_minimal ?_ (isClosed_eq (T i a).continuous S.continuous)
-    (Wkp.dense_contDiffOn_representatives hp 1 u)
-  rintro w ⟨f, hf, hw⟩
-  rw [Wkp.value_one w] at hw
+  have htr := (M.cell i).facetTrace_restrictL_ae_eq_facetTrace_restrictL (M.cell j)
+    finrank_euclideanSpace_fin hp (M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h).symm
+    (M.cellOpen_le_domainOpens i) (M.cellOpen_le_domainOpens j) u
   have hi : ¬ M.IsBoundaryFacet i a := by simp [← M.neighborFacet_eq_none_iff, h]
-  have hj : ¬ M.IsBoundaryFacet j b := by
-    simp [← M.neighborFacet_eq_none_iff, M.neighborFacet_eq_some_symm h]
-  have ht := M.facetTrace_restrictL_ae_eq_of_continuousOn hp hi hf.continuousOn hw
-  have ht' := M.facetTrace_restrictL_ae_eq_of_continuousOn hp hj hf.continuousOn hw
-  exact Lp.ext (ht.trans ((Lp.coeFn_ofMeasureLE he.ge (T j b w)).trans (ae_mono he.ge ht')).symm)
+  have hmem : ∀ᵐ x ∂μF(i, a), x ∈ (M.domainOpens : Set E) :=
+    M.ae_mem_domainOpens_of_not_isBoundaryFacet hi
+  rwa [Measure.restrict_eq_self_of_ae_mem hmem] at htr
 
 variable {m : ℕ}
 
@@ -147,5 +175,7 @@ theorem normalDerivTrace_ae_eq_neg_of_neighborFacet_eq_some
     (M.cellOpen_le_domainOpens j) (Wkp.firstOrderL m
       (Wkp.lineDerivL ((M.cell i).facetNormal a) (m + 1) u)))))] with x hx
   simp only [hx, Pi.neg_apply, neg_neg]
+
+end OrientedFacets
 
 end TauCeti.SimplicialMesh
