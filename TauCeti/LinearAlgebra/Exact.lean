@@ -33,7 +33,8 @@ exactness of products with an identity factor (`Function.Exact.prodMap_id_comp_f
 sequence with projective quotient (`LinearMap.lcomp_surjective_of_exact_of_projective`), so that a
 sequence of finitely generated projective modules is short exact if and only if its transpose is
 (`LinearMap.shortExact_dualMap_iff`), the generators and relations of an extension
-(`Function.Exact.surjective_coprod`, `TauCeti.ker_coprod_eq_map_prod_top`), the horseshoe step
+(`Function.Exact.surjective_coprod`, `Function.Exact.span_range_sumElim_eq_top`,
+`TauCeti.ker_coprod_eq_map_prod_top`), the horseshoe step
 `TauCeti.exists_surjective_ker_exact`, the exact sequence
 `G ⊓ P → G → G ⧸ (G ⊓ P)` for submodules `G` and `P`
 (`Submodule.exists_exact_codRestrict_mkQ`), the short exact sequence `0 → ker f → M → range f → 0`
@@ -293,6 +294,21 @@ theorem surjective_coprod {R : Type*} [Semiring R] {M₁ M M₂ : Type*} [AddCom
   obtain ⟨m₁, hm₁⟩ := LinearMap.mem_range.mp hsub
   obtain ⟨x, rfl⟩ := hπ₁ m₁
   exact ⟨(x, y), by simp [hm₁]⟩
+
+/-- Let `M₁ → M₂ → M₃` be exact with maps `f` and `g`. If `a` spans `M₁` and the `g (v i)` span
+`M₃`, then the `v i` and the `f (a k)` together span `M₂`. -/
+theorem span_range_sumElim_eq_top {R M₁ M₂ M₃ ι κ : Type*} [Ring R] [AddCommGroup M₁]
+    [AddCommGroup M₂] [AddCommGroup M₃] [Module R M₁] [Module R M₂] [Module R M₃]
+    {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃} (hfg : Exact f g) {v : ι → M₂}
+    (hv : Submodule.span R (Set.range (g ∘ v)) = ⊤) {a : κ → M₁}
+    (ha : Submodule.span R (Set.range a) = ⊤) :
+    Submodule.span R (Set.range (Sum.elim v (f ∘ a))) = ⊤ := by
+  have hv' : (Submodule.span R (Set.range v)).map g = ⊤ := by
+    rwa [Submodule.map_span, ← Set.range_comp]
+  have ha' : Submodule.span R (Set.range (f ∘ a)) = LinearMap.ker g := by
+    rw [hfg.linearMap_ker_eq, Set.range_comp, ← Submodule.map_span, ha, Submodule.map_top]
+  rw [Set.Sum.elim_range, Submodule.span_union, ha', ← Submodule.comap_map_eq, hv',
+    Submodule.comap_top]
 
 /-- If `M --f--> N --g--> P` is exact at `N` and both `range f` and `range g` are finitely
 generated (for instance when `M` is finite and `P` is Noetherian), then `N` is finite. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.Difference.Finite
 public import Mathlib.Probability.Independence.Integration
+public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.Process.Filtration.Draw
 import Mathlib.Probability.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
@@ -37,6 +38,10 @@ factor known before it is drawn leaves them orthogonal, so the second moment of 
 of the products of the second moments (`TauCeti.integral_sq_sum_range_mul_of_indep`). With the
 factors `1_{ρ ≤ j < τ}` this computes the second moment of the increment of a random walk between
 two bounded stopping times `ρ ≤ τ`.
+
+The partial sums of independent, strongly measurable, integrable, centred variables form a
+martingale for the filtration of the past draws
+(`ProbabilityTheory.iIndepFun.martingale_partialSum`).
 
 ## References
 
@@ -142,6 +147,15 @@ theorem iIndepFun.condExp_drawFiltration_ae_eq_of_stronglyMeasurable {f : ℕ �
   exact condExp_indep_eq (hm j).comap_le ((TauCeti.Probability.drawFiltration f hm).le i)
     hcomap hind
 
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- Each draw is strongly measurable for the σ-algebra of the draws up to and including it. -/
+private theorem stronglyMeasurable_drawFiltration_succ {f : ℕ → Ω → E}
+    (hf : ∀ t, StronglyMeasurable (f t)) (t : ℕ) :
+    StronglyMeasurable[TauCeti.Probability.drawFiltration f (fun k ↦ (hf k).measurable) (t + 1)]
+      (f t) := by
+  rw [stronglyMeasurable_iff_measurable_separable]
+  exact ⟨TauCeti.Probability.measurable_drawFiltration _ t.lt_succ_self, (hf t).isSeparable_range⟩
+
 /-- **A centred independent sequence has zero conditional means given its past.** There is a
 filtration `ℱ` for which each `f t` is `ℱ (t + 1)`-measurable and `μ[f t | ℱ t] = 0` almost
 everywhere. When each `f t` is moreover integrable, `f` is thus a martingale difference sequence
@@ -151,14 +165,22 @@ theorem iIndepFun.exists_filtration_condExp_eq_zero {f : ℕ → Ω → E}
     (hf : ∀ t, StronglyMeasurable (f t)) (hfi : iIndepFun f μ) (hmean : ∀ t, μ[f t] = 0) :
     ∃ ℱ : Filtration ℕ m, (∀ t, StronglyMeasurable[ℱ (t + 1)] (f t)) ∧
       ∀ t, μ[f t | ℱ t] =ᵐ[μ] 0 := by
-  have hm (t : ℕ) : Measurable (f t) := (hf t).measurable
-  refine ⟨TauCeti.Probability.drawFiltration f hm, fun t ↦ ?_, fun t ↦ ?_⟩
-  · have hcomap : StronglyMeasurable[MeasurableSpace.comap (f t) inferInstance] (f t) := by
-      rw [stronglyMeasurable_iff_measurable_separable]
-      exact ⟨measurable_iff_comap_le.2 le_rfl, (hf t).isSeparable_range⟩
-    exact hcomap.mono (measurable_iff_comap_le.1
-      (TauCeti.Probability.measurable_drawFiltration hm t.lt_succ_self))
-  · filter_upwards [hfi.condExp_drawFiltration_ae_eq_of_stronglyMeasurable hf le_rfl] with ω hω
-    rw [hω, hmean t, Pi.zero_apply]
+  refine ⟨_, stronglyMeasurable_drawFiltration_succ hf, fun t ↦ ?_⟩
+  filter_upwards [hfi.condExp_drawFiltration_ae_eq_of_stronglyMeasurable hf le_rfl] with ω hω
+  rw [hω, hmean t, Pi.zero_apply]
+
+/-- The partial sums `S k` of independent, strongly measurable, integrable, centred random variables
+`f i` form a martingale, for the filtration `σ(f 0, …, f (k - 1))`. -/
+theorem iIndepFun.martingale_partialSum {f : ℕ → Ω → E} (hfi : iIndepFun f μ)
+    (hf : ∀ t, StronglyMeasurable (f t)) (hint : ∀ t, Integrable (f t) μ)
+    (hmean : ∀ t, μ[f t] = 0) :
+    Martingale (TauCeti.Probability.partialSum f)
+      (TauCeti.Probability.drawFiltration f fun t ↦ (hf t).measurable) μ := by
+  have := hfi.isProbabilityMeasure
+  rw [show TauCeti.Probability.partialSum f = fun k ω ↦ ∑ i ∈ Finset.range k, f i ω from
+    funext fun k ↦ funext (TauCeti.Probability.partialSum_apply f k)]
+  exact TauCeti.MeasureTheory.martingale_sum_range (stronglyMeasurable_drawFiltration_succ hf) hint
+    fun t ↦ (hfi.condExp_drawFiltration_ae_eq_of_stronglyMeasurable hf le_rfl).trans
+      (.of_eq (funext fun _ ↦ hmean t))
 
 end ProbabilityTheory

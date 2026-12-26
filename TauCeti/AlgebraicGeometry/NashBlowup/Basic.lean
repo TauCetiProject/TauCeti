@@ -242,15 +242,8 @@ theorem isModification_nashBlowupHom (h : Dense (smoothLocusOfDim R X d : Set X)
 Nash blowup over `Spec R`. -/
 theorem preimage_smoothLocusOfDim_le_smoothLocusOfDim_nashBlowup :
     nashBlowupHom R X d ⁻¹ᵁ smoothLocusOfDim R X d ≤
-      smoothLocusOfDim R (nashBlowup R X d) d := by
-  let V := smoothLocusOfDim R X d
-  have h : (nashBlowupHom R X d ∣_ V) ≫ (V.toScheme ↘ Spec (.of R)) =
-      (nashBlowupHom R X d ⁻¹ᵁ V).toScheme ↘ Spec (.of R) := by
-    rw [← Scheme.Opens.ι_comp_over, ← Scheme.Opens.ι_comp_over, morphismRestrict_ι_assoc,
-      HomIsOver.comp_over]
-  rw [← smoothOfRelativeDimension_iff_le_smoothLocusOfDim, ← h,
-    MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension d)]
-  infer_instance
+      smoothLocusOfDim R (nashBlowup R X d) d :=
+  preimage_le_smoothLocusOfDim (nashBlowupHom R X d) le_rfl
 
 end Noetherian
 
