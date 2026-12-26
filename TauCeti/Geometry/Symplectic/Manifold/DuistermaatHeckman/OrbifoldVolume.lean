@@ -558,8 +558,8 @@ theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_weightedIntegral 
     ⟨MonoidHom.injective_groupLieAlgebraMap_of_isotropy_fundamental_eq_bot _ hφd hsmul hx,
       Subgroup.surjective_groupLieAlgebraMap_mk' hK⟩
   have hφs : Surjective φ := QuotientGroup.mk'_surjective _
-  obtain ⟨ν, ⟨h', hν⟩, -⟩ :=
-    h.existsUnique_comp_eq (φ : G →* G ⧸ (toPermHom G M).ker) hφd hsmul hφs hφ
+  obtain ⟨ν, ⟨h', hν⟩, -⟩ := h.existsUnique_comp_eq φ.toMonoidHom hφd hsmul hφs hφ.2
+    fun x _ hξ ↦ (congrArg (μ x) ((map_eq_zero_iff _ hφ.1).1 hξ)).trans (map_zero _)
   -- The action of `G ⧸ ker` on the levels.
   have hact (c : StrongDual ℝ E) : ∃ _ : MulAction (G ⧸ (toPermHom G M).ker) (Z c),
       ContMDiffSMul 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker) IZ ∞
