@@ -95,6 +95,16 @@ theorem mapValue_baseChangePointsMulEquiv_symm_genericPoint (σ : S ≃ₐ[R] S)
   ext h
   simp [genericPoint_ofConv]
 
+/-- The trivial cocharacter is fixed by the automorphisms of the coefficients. -/
+@[simp]
+theorem scalarConjCocharacter_convOne (σ : S ≃ₐ[R] S) :
+    (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv.scalarConjCocharacter σ =
+      (1 : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)).ofConv := by
+  apply genericPoint_injective
+  apply (AlgHom.baseChangePointsMulEquiv (k := R)).symm.injective
+  rw [← mapValue_baseChangePointsMulEquiv_symm_genericPoint]
+  simp only [genericPoint_self, toAlgHom_convOne, map_one]
+
 /-- The action of `σ` on cocharacters commutes with taking powers. -/
 theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
     (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) (n : ℤ) :
@@ -108,6 +118,22 @@ theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
       AddMonoidAlgebra.mapRingHom ℤ (σ.toRingEquiv : S →+* S) p :=
     DFunLike.congr_fun (AddMonoidAlgebra.toRingHom_mapRingEquiv σ.toRingEquiv) p
   rw [hσ, hσ, AddMonoidAlgebra.mapRingHom_mapDomain]
+
+/-- The automorphisms of the coefficients act on the cocharacters of a commutative group by
+homomorphisms. -/
+@[simp]
+theorem scalarConjCocharacter_convMul [Coalgebra.IsCocomm R H] (σ : S ≃ₐ[R] S)
+    (l l' : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)) :
+    (l * l').ofConv.scalarConjCocharacter σ =
+      (toConv (l.ofConv.scalarConjCocharacter σ) *
+        toConv (l'.ofConv.scalarConjCocharacter σ)).ofConv := by
+  have h (m m' : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)) :
+      genericPoint S (m * m').ofConv = genericPoint S m.ofConv * genericPoint S m'.ofConv := by
+    simp only [genericPoint_self, toAlgHom_convMul]
+  apply genericPoint_injective
+  apply (AlgHom.baseChangePointsMulEquiv (k := R)).symm.injective
+  rw [← mapValue_baseChangePointsMulEquiv_symm_genericPoint, h, h]
+  simp only [map_mul, mapValue_baseChangePointsMulEquiv_symm_genericPoint]
 
 end Points
 
