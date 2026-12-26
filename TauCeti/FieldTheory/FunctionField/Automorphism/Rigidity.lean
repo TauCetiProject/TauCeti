@@ -23,6 +23,8 @@ of that set.
   least `2g + 3` rational places is the identity.
 * `TauCeti.eq_of_forall_smul_eq_of_two_mul_genus_add_three_le_card`: two automorphisms agreeing
   on at least `2g + 3` rational places are equal.
+* `TauCeti.encard_setOf_degree_eq_one_inter_fixedBy_le`: an automorphism of `F / k` other than
+  the identity fixes at most `2g + 2` rational places.
 
 ## References
 
@@ -138,6 +140,25 @@ theorem eq_of_forall_smul_eq_of_two_mul_genus_add_three_le_card (hF : IsFunction
   refine (inv_mul_eq_one.mp (eq_one_of_two_mul_genus_add_three_le_card hF hex
     (fun P hP ↦ ⟨(hS P hP).1, ?_⟩) hcard)).symm
   rw [mul_smul, (hS P hP).2, inv_smul_smul]
+
+/-- **Rigidity as a bound on fixed rational places**: over an exact constant field, an
+automorphism of `F / k` other than the identity fixes at most `2g + 2` rational places. -/
+theorem encard_setOf_degree_eq_one_inter_fixedBy_le (hF : IsFunctionField k F)
+    (hex : IsIntegrallyClosedIn k F) {σ : F ≃ₐ[k] F} (hσ : σ ≠ 1) :
+    ({P : Place k F | P.degree = 1} ∩ MulAction.fixedBy (Place k F) σ).encard ≤
+      2 * genus k F + 2 := by
+  by_contra! h
+  have h3 : ((2 * genus k F + 3 : ℕ) : ℕ∞) ≤
+      ({P : Place k F | P.degree = 1} ∩ MulAction.fixedBy (Place k F) σ).encard := by
+    rw [show 2 * genus k F + 3 = 2 * genus k F + 2 + 1 by ring]
+    push_cast
+    exact Order.add_one_le_of_lt h
+  obtain ⟨t, hts, ht⟩ := Set.exists_subset_encard_eq h3
+  have htfin : t.Finite := Set.finite_of_encard_eq_coe ht
+  refine hσ (eq_one_of_two_mul_genus_add_three_le_card hF hex (S := htfin.toFinset)
+    (fun P hP ↦ hts (htfin.mem_toFinset.mp hP)) ?_)
+  rw [htfin.encard_eq_coe_toFinset_card] at ht
+  exact_mod_cast ht.ge
 
 end Aut
 
