@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.Truncated
 public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 import TauCeti.RingTheory.AdicCompletion.Coordinates
 import TauCeti.RingTheory.Ideal.Span.Pair
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # The `(π, [ϖ])`-adic topology on ramified Witt vectors
@@ -33,6 +34,9 @@ the `ϖ`-adic topology, and that `W_O(A)` is `(π, [ϖ])`-adically complete when
   `(π, [ϖ])`-adically complete.
 * `TauCeti.RamifiedWittVector.adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff`: the
   `(π, [ϖ])`-adic topology is the product topology on coordinates.
+* `TauCeti.RamifiedWittVector.isOpenMap_ghostComponent_zero`: the reduction `W_O(A) → A` is open.
+* `TauCeti.RamifiedWittVector.isTopologicallyNilpotent_iff_coeff_zero`: topological nilpotence is
+  detected by the zeroth coordinate.
 
 ## References
 
@@ -182,5 +186,80 @@ theorem adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff (hπ : al
     refine (pow_dvd_pow ϖ (Nat.mul_le_mul_left N (Nat.pow_le_pow_right Nat.card_pos hi.le))).trans
       (mem_span_singleton.1 <| (forall_coeff_sub_mem_iff y x _ N).2
         (fun j hj ↦ hy j (Finset.mem_range.2 hj)) i hi)
+
+section Topology
+
+variable [TopologicalSpace A] [TopologicalSpace (RamifiedWittVector π A)] {ϖ : A}
+  (hI : IsAdic (span {algebraMap O (RamifiedWittVector π A) π, teichmuller ϖ}))
+  (hϖ : IsAdic (span {ϖ}))
+
+include hI hϖ
+
+/-- If `π = 0` in `A` and the `q`-power map of `A` is surjective, every Witt coordinate is
+continuous from the `(π, [ϖ])`-adic to the `ϖ`-adic topology. -/
+theorem continuous_coeff (hπ : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q)
+    (n : ℕ) : Continuous fun x : W A ↦ x.coeff n := by
+  have h := Eq.trans hI (adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff hπ hA ϖ)
+  rw [← show _ = (span {ϖ}).adicTopology from hϖ] at h
+  exact (continuous_apply n).comp (continuous_iff_le_induced.2 h.le)
+
+/-- The zeroth ghost component, which is the zeroth coordinate, is open from the `(π, [ϖ])`-adic to
+the `ϖ`-adic topology. -/
+theorem isOpenMap_ghostComponent_zero : IsOpenMap (ghostComponent 0 : W A →ₐ[O] A) := by
+  have : IsTopologicalRing A := by
+    have h := (span {ϖ}).nonarchimedean.toIsTopologicalRing
+    rwa [← show _ = (span {ϖ}).adicTopology from hϖ] at h
+  have : IsTopologicalRing (W A) := by
+    have h := (span {algebraMap O (W A) π, teichmuller ϖ}).nonarchimedean.toIsTopologicalRing
+    rwa [← show _ = Ideal.adicTopology _ from hI] at h
+  refine (IsTopologicalAddGroup.isOpenMap_iff_nhds_zero
+    (f := ((ghostComponent 0 : W A →ₐ[O] A) : W A →+ A))).2 ?_
+  refine (hI.hasBasis_nhds_zero.map _).ge_iff.2 fun n _ ↦
+    Filter.mem_of_superset (hϖ.hasBasis_nhds_zero.mem_of_mem (i := n) trivial) fun x hx ↦ ?_
+  rw [SetLike.mem_coe, span_singleton_pow, mem_span_singleton'] at hx
+  obtain ⟨c, rfl⟩ := hx
+  exact ⟨teichmuller c * teichmuller ϖ ^ n,
+    mul_mem_left _ _ (pow_mem_pow (subset_span (by simp)) n), by
+      rw [← map_pow teichmuller, ← map_mul teichmuller]
+      exact (ghostComponent_zero _).trans (coeff_zero_teichmuller _)⟩
+
+omit [TopologicalSpace A] hϖ in
+/-- Every neighbourhood of zero in `W_O(A)` contains a power of the kernel of the zeroth ghost
+component, if `π = 0` in `A` and the `q`-power map of `A` is surjective. -/
+theorem exists_ker_ghostComponent_zero_pow_subset (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) {U : Set (W A)} (hU : U ∈ 𝓝 0) :
+    ∃ n : ℕ,
+      ((RingHom.ker ((ghostComponent 0 : W A →ₐ[O] A) : W A →+* A) ^ n : Ideal (W A)) :
+        Set (W A)) ⊆ U := by
+  obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.1 hU
+  refine ⟨n, (SetLike.coe_subset_coe.2 (pow_right_mono (fun x hx ↦ ?_) n)).trans hn⟩
+  rw [RingHom.mem_ker, RingHom.coe_coe, ghostComponent_zero] at hx
+  simpa using (mem_span_algebraMap_self_pow_teichmuller_pow_iff hπ hA
+    (ϖ := ϖ) (x := x) (n := 1) (m := 1)).2 fun i hi ↦ by
+      rw [Nat.lt_one_iff.1 hi, hx]
+      exact dvd_zero _
+
+/-- If `π = 0` in `A` and the `q`-power map of `A` is surjective, a ramified Witt vector is
+topologically nilpotent for the `(π, [ϖ])`-adic topology exactly when its zeroth coordinate is
+topologically nilpotent for the `ϖ`-adic topology. -/
+theorem isTopologicallyNilpotent_iff_coeff_zero (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) {x : W A} :
+    IsTopologicallyNilpotent x ↔ IsTopologicallyNilpotent (x.coeff 0) := by
+  have : IsTopologicalRing (W A) := by
+    have h := (span {algebraMap O (W A) π, teichmuller ϖ}).nonarchimedean.toIsTopologicalRing
+    rwa [← show _ = Ideal.adicTopology _ from hI] at h
+  have : IsLinearTopology (W A) (W A) := by
+    have h := (span {algebraMap O (W A) π, teichmuller ϖ}).isLinearTopology
+    rwa [← show _ = Ideal.adicTopology _ from hI] at h
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have h' := (continuous_coeff hI hϖ hπ hA 0).tendsto 0 |>.comp h
+    simpa [IsTopologicallyNilpotent, Function.comp_def, ← ghostComponent_zero] using h'
+  · refine IsLinearTopology.isTopologicallyNilpotent_of_map
+      (f := ((ghostComponent 0 : W A →ₐ[O] A) : W A →+* A)) (isOpenMap_ghostComponent_zero hI hϖ)
+      (fun _ ↦ Ideal.isTopologicallyNilpotent_of_mem fun U hU ↦
+        exists_ker_ghostComponent_zero_pow_subset hI hπ hA hU) ?_
+    simpa using h
+
+end Topology
 
 end TauCeti.RamifiedWittVector
