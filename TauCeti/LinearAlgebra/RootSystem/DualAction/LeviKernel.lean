@@ -198,6 +198,10 @@ theorem linearIndependent_coinvariantsMk_mk_coroot {κ : Type*} {s : κ → b.su
   let : MulAction Γ b.support := compHom b.support (b.basedAutSupportPerm.comp μ)
   -- This is the definition of the action by `compHom`.
   have hsmul (γ : Γ) (j : b.support) : γ • j = b.basedAutSupportPerm (μ γ) j := rfl
+  -- The element of the range subgroup given by `γ` acts as `γ`, by the same definition.
+  have hrange (γ : Γ) (j : b.support) :
+      (⟨b.basedAutSupportPerm (μ γ), γ, rfl⟩ : (b.basedAutSupportPerm.comp μ).range) • j =
+        γ • j := rfl
   have hli : LinearIndependent R fun j : b.support ↦ P.coroot j := b.linearIndepOn_coroot
   -- `J` is stable under the group `Γ`, so its complement is stable.
   let X : SubMulAction Γ b.support := ⟨Jᶜ, fun γ j hj hγ ↦ hj <| by
@@ -216,7 +220,7 @@ theorem linearIndependent_coinvariantsMk_mk_coroot {κ : Type*} {s : κ → b.su
   · rw [mkQ_apply, mkQ_apply, Subrepresentation.quotient_mk,
       dualGaloisRepresentation_coroot_basedAutSupportPerm, SubMulAction.val_smul, hsmul]
   · obtain ⟨γ, hγ⟩ := Quotient.exact h
-    exact Quotient.sound ⟨⟨_, γ, rfl⟩, (hsmul γ (s i')).symm.trans (congrArg Subtype.val hγ)⟩
+    exact Quotient.sound ⟨⟨_, γ, rfl⟩, (hrange γ (s i')).trans (congrArg Subtype.val hγ)⟩
 
 omit [IsDomain R] [CharZero R] [μ.ker.FiniteIndex] in
 /-- Each `Γ`-orbit of simple roots outside `J` has a member outside `J`. -/
