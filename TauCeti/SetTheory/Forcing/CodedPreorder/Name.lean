@@ -118,6 +118,9 @@ set of elements of `M`, as the definability of forcing over the ground requires.
   model over a set `G` of conditions is the valuation at `G` of a ground name.
 * `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_iff`: over a transitive model of
   ZF, the extension has the same ordinals as the ground.
+* `TauCeti.Forcing.CodedPreorder.definable_decodeName_checkCode`: over a transitive model of ZF, a
+  relation definable in the codes of names, such as atomic forcing, between the canonical name of
+  an element of the model, a fixed ground name and a condition is definable over the model.
 
 ## References
 
@@ -674,6 +677,51 @@ theorem exists_mem_groundNames_mk_val_eq_iff {G : Set P.Cond} (hG : G.Nonempty) 
   refine ⟨?_, P.exists_mem_groundNames_mk_val_eq hM hG⟩
   rintro ⟨τ, hτ, rfl⟩
   exact (hM.mem_iff_mem_toZFSet_rank hx).2 (P.mk_val_mem_toZFSet_rank hτ hx)
+
+/-- Over a transitive model `M` of ZF, let `R` be a relation between two names and a condition,
+definable over `M` in the codes of the names, as atomic forcing is, and let `τ` be a ground name.
+For a condition `o`, the relation between elements `y` and `q` of `M` saying that `q` is a
+condition and `R` relates the canonical name of `y` built from `o`, the name `τ` and `q`, is
+definable over `M`. -/
+theorem definable_decodeName_checkCode {o : P.Cond} {τ : PName.{u + 1, u} P.Cond}
+    {R : PName.{u + 1, u} P.Cond → PName.{u + 1, u} P.Cond → P.Cond → Prop}
+    (hR : (Set.univ : Set M).Definable Language.set {v : Fin 3 → M |
+      ∃ h : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
+        R (P.decodeName (v 1)) (P.decodeName (v 2)) ⟨v 0, h⟩})
+    (hτ : τ ∈ P.groundNames) {β : Type} (i j : β) :
+    (Set.univ : Set M).Definable Language.set {v : β → M |
+      ∃ h : (v j : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
+        R (P.decodeName (checkCode o.val (v i))) τ ⟨v j, h⟩} := by
+  obtain ⟨t, ht, -, rfl⟩ := mem_groundNames_iff.1 hτ
+  have hoM := o.val_mem hM
+  have hcheck {γ : Type} (a b : γ) : (Set.univ : Set M).Definable Language.set
+      {w : γ → M | (w b : ZFSet.{u}) = checkCode o.val (w a)} := by
+    simpa using (definable_eq_checkCode hM hoM).preimage_comp ![a, b]
+  have hR' {γ : Type} (a b c : γ) : (Set.univ : Set M).Definable Language.set {w : γ → M |
+      ∃ h : (w a : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
+        R (P.decodeName (w b)) (P.decodeName (w c)) ⟨w a, h⟩} := by
+    simpa using hR.preimage_comp ![a, b, c]
+  -- The canonical name of `y` is coded by an element `c` of `M`; the code `t` of `τ` is a
+  -- parameter.
+  have hdef {γ : Type} (a b k : γ) : (Set.univ : Set M).Definable Language.set {w : γ → M |
+      ∃ c : M, (c : ZFSet.{u}) = checkCode o.val (w a) ∧
+        ∃ h : (w b : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
+          R (P.decodeName c) (P.decodeName (w k)) ⟨w b, h⟩} :=
+    Set.Definable.ofPred_exists (L := Language.set) <| (hcheck _ _).inter (hR' _ _ _)
+  -- The parameter `t` fills the last variable of `hdef`.
+  have hpar : (Set.univ : Set M).DefinableMap Language.set
+      fun (v : β → M) ↦ Sum.elim (v ∘ ![i, j]) ![⟨t, ht⟩] := fun
+    | .inl _ => Set.DefinableFun.proj Language.set
+    | .inr _ => Language.set.definableFun_const _ (Set.mem_univ _)
+  convert (hdef (.inl 0) (.inl 1) (.inr 0)).preimage_map hpar using 1
+  ext v
+  simp only [Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨h, hR⟩
+    exact ⟨⟨_, checkCode_mem hM hoM (v i).prop⟩, rfl, h, hR⟩
+  · rintro ⟨c, hc, h, hR⟩
+    rw [hc] at hR
+    exact ⟨h, hR⟩
 
 end Ground
 
