@@ -86,6 +86,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   root of unity has `n ≠ 2`.
 * `IsPrimitiveRoot.neg_of_odd`: when `2 ≠ 0`, the negative of a primitive root of unity of odd
   order `n` is a primitive `2n`-th root of unity.
+* `IsPrimitiveRoot.toRootsOfUnity_zpow_surjective`: in a domain, every `n`-th root of unity is an
+  integer power of a given primitive one.
 * `IsPrimitiveRoot.sq_eq_neg_one`: a primitive fourth root of unity squares to `-1`.
 * `IsPrimitiveRoot.one_add_add_sq`: a primitive cube root of unity is a root of `1 + X + X²`.
 * `HasEnoughRootsOfUnity.of_injective`: a domain receiving an injective homomorphism from a
@@ -367,6 +369,17 @@ theorem _root_.IsPrimitiveRoot.neg_of_odd {ζ : R} {n : ℕ} (hζ : IsPrimitiveR
   rw [IsPrimitiveRoot.iff_orderOf, neg_eq_neg_one_mul,
     (Commute.all _ _).orderOf_mul_eq_mul_orderOf_of_coprime, ← hneg.eq_orderOf, ← hζ.eq_orderOf]
   rwa [← hneg.eq_orderOf, ← hζ.eq_orderOf, Nat.coprime_two_left]
+
+/-- In a domain, every `n`-th root of unity is an integer power of a given primitive `n`-th root of
+unity. -/
+theorem _root_.IsPrimitiveRoot.toRootsOfUnity_zpow_surjective [IsDomain R] {ζ : R} {n : ℕ}
+    [NeZero n] (hζ : IsPrimitiveRoot ζ n) :
+    Function.Surjective fun k : ℤ ↦ hζ.toRootsOfUnity ^ k := by
+  intro ξ
+  have h : IsPrimitiveRoot (hζ.toRootsOfUnity : Rˣ) n :=
+    IsPrimitiveRoot.coe_units_iff.1 (by rwa [IsPrimitiveRoot.val_toRootsOfUnity_coe])
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (h.zpowers_eq.ge ξ.property)
+  exact ⟨k, Subtype.ext ((Subgroup.coe_zpow _ _ _).trans hk)⟩
 
 /-- In a commutative ring without zero divisors, a primitive fourth root of unity is a square root
 of `-1`: its square is a primitive square root of unity. -/
