@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 public import TauCeti.CategoryTheory.Functor.MapBijective
+public import TauCeti.CategoryTheory.ObjectProperty.Approximation
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Basic
 public import TauCeti.CategoryTheory.Preadditive.Yoneda
@@ -46,6 +47,9 @@ Dually, `Hom(-, M)` takes values in left `Γ`-modules (Mathlib's
 `M` and its finite biproducts, make it an anti-equivalence
 `TauCeti.contravariantProjectivizationFunctor M` between `add M` and the finitely generated
 projective left `Γ`-modules when idempotents split in `C`.
+
+When `add T` is contravariantly finite, `TauCeti.homFunctor` takes all objects of `C`
+to finitely generated modules over the opposite endomorphism ring of `T`.
 
 ## Main definitions
 
@@ -171,6 +175,54 @@ theorem finiteProjectiveModules_preadditiveCoyonedaObj_obj {X : C} (hX : additiv
   refine (finiteProjectiveModules _).prop_of_retract (e.map _) ?_
   exact (finiteProjectiveModules _).prop_of_iso (preadditiveCoyonedaObjBiproductIso M n).symm
     (finiteProjectiveModules_iff.mpr ⟨inferInstance, inferInstance⟩)
+
+/-- A right approximation by `add T` gives finite generation of the corresponding
+Hom module over the opposite endomorphism ring of `T`. -/
+theorem isFG_preadditiveCoyonedaObj_obj_of_isRightApproximation
+    {T X V : C} {p : V ⟶ X} (hp : (additiveClosure T).IsRightApproximation p) :
+    ModuleCat.isFG _ ((preadditiveCoyonedaObj T).obj X) := by
+  have := (finiteProjectiveModules_iff.mp
+    (finiteProjectiveModules_preadditiveCoyonedaObj_obj hp.prop)).1
+  -- Postcomposition with p is the coyoneda map by definition.
+  exact (ModuleCat.isFG_iff _).2 (Module.Finite.of_surjective
+    ((preadditiveCoyonedaObj T).map p).hom fun f ↦ hp.factors (additiveClosure_self T) f)
+
+section
+
+open CategoryTheory.ObjectProperty
+
+variable {T : C}
+variable (hfin : (additiveClosure T).IsContravariantlyFinite)
+
+/-- The functor `Hom(T, -)` from `C` to finitely generated left modules
+over `(End T)ᵐᵒᵖ` when `add T` is contravariantly finite. -/
+@[expose] noncomputable def homFunctor : C ⥤ FGModuleCat.{v} (End T)ᵐᵒᵖ :=
+  (ModuleCat.isFG _).lift (preadditiveCoyonedaObj T) fun X ↦ by
+    obtain ⟨_, _, hp⟩ := isContravariantlyFinite_iff.mp hfin X
+    exact isFG_preadditiveCoyonedaObj_obj_of_isRightApproximation hp
+
+instance : (homFunctor hfin).Additive := by
+  unfold homFunctor
+  infer_instance
+
+@[simp] theorem homFunctor_obj_obj (X : C) :
+    ((homFunctor hfin).obj X).obj = (preadditiveCoyonedaObj T).obj X := rfl
+
+@[simp] theorem homFunctor_map_hom {X Y : C} (f : X ⟶ Y) :
+    ((homFunctor hfin).map f).hom = (preadditiveCoyonedaObj T).map f := rfl
+
+/-- Forgetting finite generation recovers the module-valued coyoneda functor. -/
+noncomputable def homFunctorCompιIso :
+    homFunctor hfin ⋙ (ModuleCat.isFG _).ι ≅ preadditiveCoyonedaObj T :=
+  (ModuleCat.isFG _).liftCompιIso _ _
+
+@[simp] theorem homFunctorCompιIso_hom_app (X : C) :
+    (homFunctorCompιIso hfin).hom.app X = 𝟙 _ := by rfl
+
+@[simp] theorem homFunctorCompιIso_inv_app (X : C) :
+    (homFunctorCompιIso hfin).inv.app X = 𝟙 _ := by rfl
+
+end
 
 /-- In an idempotent-complete category, every finitely generated projective `Γᵐᵒᵖ`-module is
 isomorphic to `Hom(M, X)` for some `X` in the additive closure of `M`, where `Γ = End M`. -/
