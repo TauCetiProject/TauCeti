@@ -69,8 +69,7 @@ theorem lerayGraphForm_prod_equivalent (hA : σ.IsIsotropic A) (hB : σ.IsIsotro
   have hs : (a : V) + c = (b : V) + d :=
     (A.prodEquivOfIsCompl C h).apply_symm_apply ((b : V) + d)
   have hz : σ ((a : V) + c) ((b : V) + d) = 0 := by
-    rw [hs]
-    linarith [σ.neg_eq ((b : V) + d) ((b : V) + d)]
+    rw [hs, σ.self_eq_zero]
   simp only [map_add, LinearMap.add_apply] at hz
   have ht : (d : V) + b = (a : V) + c := (add_comm _ _).trans hs.symm
   change σ.toBilinForm.lerayGraphForm k.symm A a + σ.toBilinForm.lerayGraphForm k C c =
