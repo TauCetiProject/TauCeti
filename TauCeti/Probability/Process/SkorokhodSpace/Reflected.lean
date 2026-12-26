@@ -25,7 +25,7 @@ process without negative jumps:
   `-a`, the first-passage time `TauCeti.Cadlag.firstPassage` of the negated path.
 * `TauCeti.Cadlag.runningInf x` is the running infimum `I t = inf_{s ≤ t} x s` of `x`, the
   negated running supremum of the negated path, again a càdlàg path: its value at `t` is
-  `TauCeti.Cadlag.runningInf_def` and equals the infimum `TauCeti.Cadlag.pathInf x 0 t` over
+  `TauCeti.Cadlag.runningInf_apply` and equals the infimum `TauCeti.Cadlag.pathInf x 0 t` over
   `[0, t]`. The map `runningInf` is J1-continuous (`TauCeti.Cadlag.continuous_runningInf`) and
   Borel measurable (`TauCeti.Cadlag.measurable_runningInf`).
 * `TauCeti.Cadlag.reflected x` is the path reflected at its running infimum,
@@ -113,7 +113,7 @@ end NegPath
 
 section FirstPassageBelow
 
-variable {x : Cadlag ℝ} {a : ℝ} {τ : ℝ≥0∞}
+variable {x : Cadlag ℝ} {a : ℝ} {τ : ℝ≥0∞} {t : ℝ≥0}
 
 /-- The first-passage time below `-a` is the first-passage time above `a` of the negated
 path. -/
@@ -141,6 +141,20 @@ theorem firstPassageBelow_lt_iff :
   rw [firstPassageBelow_def, firstPassage_eq_top_iff]
   exact forall_congr' fun t ↦ by rw [negPath_apply, neg_le]
 
+/-- The first-passage time below `-a` is at most every time at which the path is below `-a`. -/
+theorem firstPassageBelow_le_of_apply_lt (h : x t < -a) : firstPassageBelow a x ≤ t := by
+  rw [firstPassageBelow_def]
+  exact firstPassage_le_of_lt_apply (x := negPath x) (by
+    rw [negPath_apply, lt_neg]
+    exact h)
+
+/-- The first-passage time below `-a` is the infimum of the times at which the path is below
+`-a`. -/
+theorem firstPassageBelow_eq_iInf (a : ℝ) (x : Cadlag ℝ) :
+    firstPassageBelow a x = ⨅ (t : ℝ≥0) (_ : x t < -a), (t : ℝ≥0∞) := by
+  rw [firstPassageBelow_def, firstPassage_eq_iInf]
+  simp only [negPath_apply, lt_neg]
+
 end FirstPassageBelow
 
 section RunningInf
@@ -148,13 +162,13 @@ section RunningInf
 variable (x : Cadlag ℝ) {s t : ℝ≥0} {a : ℝ}
 
 /-- At each time, the running infimum is minus the running supremum of the negated path. -/
-theorem runningInf_def (t : ℝ≥0) : runningInf x t = -(negPath x).runningSup t := by
+theorem runningInf_apply (t : ℝ≥0) : runningInf x t = -(negPath x).runningSup t := by
   simp only [runningInf, negPath_apply]
 
 /-- The running infimum of a path is the infimum of the path over `[0, t]`. -/
 theorem runningInf_eq_pathInf : runningInf x t = x.pathInf 0 t := by
   refine eq_of_forall_le_iff fun a ↦ ?_
-  rw [runningInf_def, le_neg, runningSup_le_iff, x.le_pathInf_iff zero_le]
+  rw [runningInf_apply, le_neg, runningSup_le_iff, x.le_pathInf_iff zero_le]
   simp
 
 /-- A level is at most the running infimum at `t` exactly when the path is at least that level up
@@ -188,6 +202,38 @@ theorem continuous_runningInf : Continuous (runningInf : Cadlag ℝ → Cadlag �
 /-- The running infimum is Borel measurable in the path. -/
 theorem measurable_runningInf : Measurable (runningInf : Cadlag ℝ → Cadlag ℝ) :=
   continuous_runningInf.measurable
+
+/-- Before its first-passage time below `-a`, a path's running infimum stays at least `-a`. -/
+theorem le_runningInf_of_lt_firstPassageBelow (h : (t : ℝ≥0∞) < firstPassageBelow a x) :
+    -a ≤ runningInf x t := by
+  rw [runningInf_apply]
+  exact neg_le_neg (runningSup_le_of_lt_firstPassage (x := negPath x)
+    (by rw [← firstPassageBelow_def]; exact h))
+
+/-- The first-passage time below `-a` is at most `t` when the running infimum falls below
+`-a` by time `t`. -/
+theorem firstPassageBelow_le_of_runningInf_lt (h : runningInf x t < -a) :
+    firstPassageBelow a x ≤ t := by
+  rw [firstPassageBelow_def]
+  exact firstPassage_le_of_lt_runningSup (x := negPath x) (by
+    rw [runningInf_apply] at h
+    simpa using h)
+
+/-- A time is at most the first-passage time below `-a` when the running infimum at that time is
+at least `-a`. -/
+theorem le_firstPassageBelow_of_le_runningInf (h : -a ≤ runningInf x t) :
+    (t : ℝ≥0∞) ≤ firstPassageBelow a x := by
+  rw [firstPassageBelow_def]
+  exact le_firstPassage_of_runningSup_le (x := negPath x) (by
+    rw [runningInf_apply] at h
+    simpa using h)
+
+/-- A path and its running infimum have the same first-passage times below each level. -/
+@[simp] theorem firstPassageBelow_runningInf (a : ℝ) (x : Cadlag ℝ) :
+    firstPassageBelow a (runningInf x) = firstPassageBelow a x := by
+  have h : negPath (runningInf x) = (negPath x).runningSup :=
+    Cadlag.ext fun t ↦ by simp only [negPath_apply, runningInf_apply, neg_neg]
+  rw [firstPassageBelow_def, firstPassageBelow_def, h, firstPassage_runningSup]
 
 /-- The running infimum starts at the initial value of the path. -/
 @[simp] theorem runningInf_zero : runningInf x 0 = x 0 := by

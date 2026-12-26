@@ -34,7 +34,7 @@ noncomputable def descendingPath : Cadlag ℝ :=
   simp [descendingPath]
 
 /-- The running infimum of `t ↦ -t` at time `t` is `-t`. -/
-theorem runningInf_descendingPath (t : ℝ≥0) : runningInf descendingPath t = -(t : ℝ) := by
+theorem runningInf_descendingPath_apply (t : ℝ≥0) : runningInf descendingPath t = -(t : ℝ) := by
   refine le_antisymm ?_ ?_
   · simpa only [descendingPath_apply] using
       (runningInf_le (x := descendingPath) (s := t) (t := t) le_rfl)
@@ -44,13 +44,13 @@ theorem runningInf_descendingPath (t : ℝ≥0) : runningInf descendingPath t = 
     exact neg_le_neg (NNReal.coe_le_coe.2 hs)
 
 /-- The reflected path of `t ↦ -t` vanishes at every time. -/
-theorem reflected_descendingPath (t : ℝ≥0) : reflected descendingPath t = 0 := by
-  rw [reflected_apply, runningInf_descendingPath, descendingPath_apply]
+theorem reflected_descendingPath_apply (t : ℝ≥0) : reflected descendingPath t = 0 := by
+  rw [reflected_apply, runningInf_descendingPath_apply, descendingPath_apply]
   ring
 
 /-- The reflected path of `t ↦ -t` is the zero path. -/
-theorem reflected_descendingPath_eq : reflected descendingPath = const 0 :=
-  Cadlag.ext fun t ↦ by simpa using reflected_descendingPath t
+theorem reflected_descendingPath : reflected descendingPath = const 0 :=
+  Cadlag.ext fun t ↦ by simpa using reflected_descendingPath_apply t
 
 /-- The first-passage time of `t ↦ -t` strictly below the level `-a` is `max a 0`, for every
 real `a`. -/
@@ -60,8 +60,7 @@ theorem firstPassageBelow_descendingPath (a : ℝ) :
   rcases lt_or_ge a 0 with ha | ha
   · rw [max_eq_right ha.le, ENNReal.ofReal_zero]
     exact firstPassage_eq_zero_of_lt_apply_zero (by simp [descendingPath_apply, negPath_apply, ha])
-  · rw [max_eq_left ha]
-    change firstPassage a (negPath descendingPath) = (Real.toNNReal a : ℝ≥0∞)
+  · rw [max_eq_left ha, ← ENNReal.ofNNReal_toNNReal]
     refine firstPassage_eq_coe_of_forall_lt_apply_iff (a := a)
       (x := negPath descendingPath) (t := Real.toNNReal a) fun s ↦ ?_
     simp [negPath_apply, descendingPath_apply, Real.toNNReal_lt_iff_lt_coe ha]
