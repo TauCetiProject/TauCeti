@@ -54,6 +54,8 @@ cellular cochains with values in a local system
   cohomology, the map to absolute cohomology and the connecting morphism of the pair.
 * `TopPair.directCochainComplexι_ofSubset_univ` and `TopPair.directCohomologyπ_ofSubset_univ`: the
   relative cochains of `(X, X)` vanish, and so does the map `Hⁿ(X, X; L) ⟶ Hⁿ(X; L)`.
+* `TopPair.isIso_directCochainComplexι_of_isEmpty`: the relative cochains of `(X, ∅)` are the
+  cochains of `X`, so the map `Hⁿ(X, ∅; L) ⟶ Hⁿ(X; L)` is an isomorphism.
 
 ## References
 
@@ -225,6 +227,16 @@ instance mono_directCohomologyπ_zero : Mono (P.directCohomologyπ L 0) := by
   exact HomologicalComplex.mono_homologyMap_of_mono_of_not_rel _ 0 fun i h ↦ by
     rw [ComplexShape.up_Rel] at h
     omega
+
+/-- **The relative cochains of `(X, ∅)` are the cochains of `X`**: when the subspace is empty,
+every cochain of the ambient space vanishes on its simplices. -/
+instance isIso_directCochainComplexι_of_isEmpty [IsEmpty P.snd] :
+    IsIso (P.directCochainComplexι L) := by
+  have (n : ℕ) : IsIso ((P.directCochainComplexι L).f n) :=
+    (ConcreteCategory.isIso_iff_bijective _).2 ⟨P.directCochainComplexι_f_injective L n, fun c ↦
+      (P.exists_directCochainComplexι_f_apply_eq_iff L n c).2 fun σ ↦
+        isEmptyElim (initialVertex σ).as⟩
+  exact HomologicalComplex.Hom.isIso_of_components _
 
 /-- **The relative cochains of `(X, X)` vanish**: a relative cochain of the pair of `X` and its
 subset `X` vanishes on every simplex of the subspace, which are all the simplices of `X`. -/

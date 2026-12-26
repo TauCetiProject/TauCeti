@@ -58,6 +58,7 @@ inner products in `L²(W, μ)`, and `TauCeti.ReproducingModel.norm_coeffL2` its 
 public noncomputable section
 
 open MeasureTheory
+open ContinuousLinearMap (denseRange_toHilbertCompletion inner_toHilbertCompletion)
 open scoped ComplexConjugate InnerProductSpace
 
 namespace TauCeti
@@ -143,7 +144,8 @@ private theorem memLp_innerSL_heisenbergRep (v a : ReproducingModel β μ e) :
       RCLike.re_to_complex, Complex.ofReal_re] using
       (integrable_innerSL_heisenbergRep_mul_conj v a v a).re
   have h := integral_innerSL_heisenbergRep_mul_conj v a v a
-  rw [← inner_toHilbertCompletion v v, ← inner_toHilbertCompletion a a,
+  rw [← inner_toHilbertCompletion (hB := (conj_innerSL · ·)) (hpos := re_innerSL_self_pos) v v,
+    ← inner_toHilbertCompletion (hB := (conj_innerSL · ·)) (hpos := re_innerSL_self_pos) a a,
     inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h
   simp only [RCLike.mul_conj, RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_pow,
     integral_complex_ofReal, Complex.conj_ofReal, ← Complex.ofReal_mul, Complex.ofReal_inj] at h

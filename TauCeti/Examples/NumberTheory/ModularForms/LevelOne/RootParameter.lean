@@ -53,8 +53,7 @@ open scoped PowerSeries
 example {k : ℤ} {f : Universal.EllipticRing} (hf : IsWeaklyHolomorphicModularForm k f) :
     ∃ σ : ℤ⸨X⸩ →+* ℤ⸨X⸩,
       (∀ p : ℤ⟦X⟧, σ p = ((p.subst ((X : ℤ⟦X⟧) ^ 2 * (1 + X)) : ℤ⟦X⟧) : ℤ⸨X⸩)) ∧
-        (σ (((tateCurve.baseChange ℤ⸨X⸩).map
-          (HahnSeries.mapRingHom (Int.castRingHom ℤ))).specializeElliptic f) ∈
+        (σ ((tateCurveLaurent ℤ).specializeElliptic f) ∈
           Set.range (algebraMap ℤ⟦X⟧ ℤ⸨X⸩) ↔
             ∃ p, IsIntegralModularForm k.toNat p ∧ f = algebraMap _ _ p) := by
   let ψ : ℤ⟦X⟧ := X ^ 2 * (1 + X)

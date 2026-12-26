@@ -12,6 +12,7 @@ public import Mathlib.Topology.Category.TopCat.Opens
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Sets.OpenCover
 import Mathlib.Topology.ContinuousMap.Sigma
+import TauCeti.Topology.Maps.OpenQuotient
 import TauCeti.Topology.Sets.Opens
 
 /-!
@@ -76,12 +77,11 @@ theorem openCoverMap_surjective_iff :
     @Function.Surjective (Σ i, U i) X
         (DFunLike.coe (F := no_index _) (ConcreteCategory.hom (openCoverMap U))) ↔
       IsOpenCover U := by
-  refine ⟨fun h ↦ .of_sets (fun i ↦ (U i).isOpen) (Set.eq_univ_of_forall fun x ↦ ?_),
-    fun hU x ↦ ?_⟩
-  · obtain ⟨⟨i, y⟩, rfl⟩ := h x
-    exact Set.mem_iUnion.2 ⟨i, y.property⟩
-  · obtain ⟨i, hi⟩ := hU.exists_mem x
-    exact ⟨⟨i, x, hi⟩, rfl⟩
+  -- By definition, `openCoverMap U` is the map of `isOpenQuotientMap_sigma_val_of_isOpen`.
+  refine ⟨fun h ↦ .of_sets (fun i ↦ (U i).isOpen) (Set.eq_univ_of_forall fun x ↦ ?_), fun hU ↦
+    (isOpenQuotientMap_sigma_val_of_isOpen (fun i ↦ (U i).isOpen) hU.exists_mem).surjective⟩
+  obtain ⟨⟨i, y⟩, rfl⟩ := h x
+  exact Set.mem_iUnion.2 ⟨i, y.property⟩
 
 /-- The disjoint-union map is an open quotient map exactly when the family is an open cover. -/
 @[simp]
@@ -90,9 +90,9 @@ theorem isOpenQuotientMap_openCoverMap_iff :
     @IsOpenQuotientMap (Σ i, U i) X _ _
         (DFunLike.coe (F := no_index _) (ConcreteCategory.hom (openCoverMap U))) ↔
       IsOpenCover U :=
+  -- By definition, `openCoverMap U` is the map of `isOpenQuotientMap_sigma_val_of_isOpen`.
   ⟨fun h ↦ (openCoverMap_surjective_iff U).1 h.surjective, fun hU ↦
-    ⟨(openCoverMap_surjective_iff U).2 hU, (openCoverMap U).hom.continuous,
-      isOpenMap_openCoverMap U⟩⟩
+    isOpenQuotientMap_sigma_val_of_isOpen (fun i ↦ (U i).isOpen) hU.exists_mem⟩
 
 /-- A map of covered spaces gives a map of the corresponding arrows. -/
 def openCoverArrowMap {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y)

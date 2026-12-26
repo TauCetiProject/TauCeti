@@ -19,9 +19,11 @@ For an ideal `I` of a commutative ring, every linear map is continuous for the `
 module topologies, and every surjective linear map is an open quotient map. These assertions
 need neither finite generation nor completeness.
 
-The topology is also the initial topology of the discrete reductions `M / I^n M`, and the
-reduction maps are open quotient maps. Thus continuity into an adic module can be checked on
-its discrete reductions, and continuous actions can be descended to those reductions.
+The topology is Hausdorff when the module is `I`-adically Hausdorff. It is also the initial
+topology of the discrete reductions `M / I^n M`, and the reduction maps are open quotient maps.
+Thus continuity into an adic module can be checked on its discrete reductions, and continuous
+actions can be descended to those reductions. On an algebra `S` it is the adic topology of the
+extended ideal `I S`.
 
 Whenever a submodule `P` of a module `M` satisfies an Artin–Rees bound
 `∃ k, ∀ n, P ⊓ (I ^ (n + k) • ⊤) ≤ I ^ n • P` — for instance when `R` is noetherian and `M` is
@@ -63,6 +65,31 @@ theorem hasBasis_nhds_adicModule (I : Ideal R) (x : M) :
   let := I.adicModuleTopology M
   have h := (I.hasBasis_nhds_zero_adicModule (M := M)).map (fun y ↦ x + y)
   rwa [map_add_left_nhds_zero x] at h
+
+/-- For an `R`-algebra `S`, the adic topology of the extended ideal `I S` is the `I`-adic module
+topology of `S`. -/
+theorem adicTopology_map_algebraMap {S : Type*} [CommRing S] [Algebra R S] (I : Ideal R) :
+    (I.map (algebraMap R S)).adicTopology = I.adicModuleTopology S := by
+  have h : @IsTopologicalAddGroup S (I.map (algebraMap R S)).adicTopology _ := by
+    let := (I.map (algebraMap R S)).adicTopology
+    have := (I.map (algebraMap R S)).nonarchimedean
+    infer_instance
+  have h' : @IsTopologicalAddGroup S (I.adicModuleTopology S) _ := by
+    let := I.adicModuleTopology S
+    infer_instance
+  refine h.ext h' ?_
+  refine (hasBasis_nhds_zero_adic _).eq_of_same_basis ?_
+  simpa [smul_top_eq_map, Ideal.map_pow] using I.hasBasis_nhds_zero_adicModule (M := S)
+
+/-- The `I`-adic topology of an `I`-adically Hausdorff module is Hausdorff. -/
+theorem t2Space_adicModuleTopology (I : Ideal R) [IsHausdorff I M] :
+    @T2Space M (I.adicModuleTopology M) := by
+  let := I.adicTopology
+  let := I.adicModuleTopology M
+  refine IsTopologicalAddGroup.t2Space_of_zero_sep fun x hx ↦ ?_
+  by_contra! h
+  exact hx <| IsHausdorff.haus ‹_› x fun n ↦ SModEq.zero.mpr <|
+    h _ ((I.hasBasis_nhds_zero_adicModule (M := M)).mem_of_mem (i := n) trivial)
 
 /-- The adic module topology is the initial topology of the reductions modulo `I^n M`,
 each given the discrete topology. No completeness or finiteness assumption is needed. -/

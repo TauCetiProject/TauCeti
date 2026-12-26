@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilNumber.Mixed
+public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
@@ -72,6 +73,10 @@ lift, so it is stable under `W`.
   `Representation.weightPart_apply_le_comap_of_finite_image_ker`: if `ρ` has finite image on the
   kernel of `d`, elements with the same image under `d` have the same weight parts, and, for `d`
   with commutative target, these are stable under `ρ`.
+* `Representation.iotaWeightPart_apply_eq_of_finite_image_ker`,
+  `Representation.iotaWeightPart_apply_le_comap_of_finite_image_ker`: the same for the parts of a
+  given weight at a field embedding `ι` into `ℂ`, for elements whose characteristic polynomials
+  split.
 
 ## References
 
@@ -299,5 +304,35 @@ theorem weightPart_apply_le_comap_of_finite_image_ker [CommMonoid N] {d : W →*
   · rw [map_mul, map_mul, mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
 
 end Degree
+
+section DegreeIota
+
+variable {E W V N : Type*} [Field E] [Group W] [AddCommGroup V] [Module E V]
+  [FiniteDimensional E V] {ρ : Representation E W V} {ι : E →+* ℂ}
+
+/-- **The `ι`-weight decomposition is independent of the Frobenius lift.** If the image under `ρ` of
+the kernel of a homomorphism `d` is finite, two elements with the same image under `d`, whose
+characteristic polynomials split, have the same `ι`-weight parts. -/
+theorem iotaWeightPart_apply_eq_of_finite_image_ker [MulOneClass N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) {w w' : W} (hw : (ρ w).charpoly.Splits)
+    (hw' : (ρ w').charpoly.Splits) (h : d w = d w') (q β : ℝ) :
+    iotaWeightPart ι q β (ρ w) = iotaWeightPart ι q β (ρ w') := by
+  obtain ⟨n, hn, hpow⟩ := ρ.exists_pow_eq_pow_of_finite_image_ker d hd h
+  rw [← iotaWeightPart_pow hw hn, hpow, iotaWeightPart_pow hw' hn]
+
+/-- If the image under `ρ` of the kernel of a homomorphism `d` to a commutative monoid is finite,
+as for the degree of a Weil group, the `ι`-weight parts of `ρ(x)` are stable under `ρ` for every `x`
+such that the characteristic polynomial of `ρ(x)` splits. -/
+theorem iotaWeightPart_apply_le_comap_of_finite_image_ker [CommMonoid N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) {x : W} (hx : (ρ x).charpoly.Splits) (y : W) (q β : ℝ) :
+    iotaWeightPart ι q β (ρ x) ≤ (iotaWeightPart ι q β (ρ x)).comap (ρ y) := by
+  -- `ρ(y)` carries the parts of `ρ(x)` to those of `ρ(y x y⁻¹)`, and `d (y x y⁻¹) = d x`.
+  rw [← Submodule.map_le_iff_le_comap]
+  refine ((ρ y).map_iotaWeightPart_le (G := ρ (y * x * y⁻¹)) ?_).trans_eq
+    (iotaWeightPart_apply_eq_of_finite_image_ker hd (by rwa [charpoly_apply_conj]) hx ?_ q β)
+  · simp [← Module.End.mul_eq_comp, ← map_mul]
+  · rw [map_mul, map_mul, mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
+
+end DegreeIota
 
 end Representation

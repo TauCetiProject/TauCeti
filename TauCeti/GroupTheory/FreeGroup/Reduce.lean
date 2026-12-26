@@ -509,12 +509,18 @@ theorem mk_append_cons_cons_of_ne {X Y : List (α × Bool)} {x : α} {b c : Bool
   obtain rfl := Bool.eq_not_of_ne hbc.symm
   exact Red.Step.not.mk_eq
 
+/-- Two letters are not inverse to each other exactly when they satisfy the condition on consecutive
+letters in Mathlib's `FreeGroup.IsReduced`. -/
+theorem ne_inv_letter_iff {a b : α × Bool} : b ≠ (a.1, !a.2) ↔ (a.1 = b.1 → a.2 = b.2) := by
+  rw [Ne, Prod.ext_iff, not_and, eq_comm]
+  refine imp_congr_right fun _ ↦ ?_
+  cases a.2 <;> cases b.2 <;> simp
+
 /-- In a reduced word, the second letter is not the inverse of the first: a letter is never
 immediately followed by its inverse. -/
 theorem ne_inv_of_isReduced_cons_cons {a b : α × Bool} {l : List (α × Bool)}
-    (h : IsReduced (a :: b :: l)) : b ≠ (a.1, !a.2) := by
-  rintro rfl
-  simpa using (isReduced_cons_cons.1 h).1 rfl
+    (h : IsReduced (a :: b :: l)) : b ≠ (a.1, !a.2) :=
+  ne_inv_letter_iff.2 (isReduced_cons_cons.1 h).1
 
 section Prefix
 

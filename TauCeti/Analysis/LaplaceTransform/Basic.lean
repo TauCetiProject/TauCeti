@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The one-sided Laplace transform
@@ -57,7 +58,10 @@ the integral to `z`.
   Taylor term of the transform at `b - t` as the real integral of
   `u ↦ (t * u) ^ n / n ! * (exp (-b * u) * f u)`.
 * Transform of a derivative: `intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral`
-  establishes the finite-cutoff identity on `[0, T]`; `TauCeti.hasLaplace_deriv_of_primitive` proves
+  establishes the finite-cutoff identity on `[0, T]`; for `σ < Re s`,
+  `tendsto_intervalIntegral_cexp_neg_mul_smul` lets `T → ∞` when `‖∫₀ᵀ g(u) du‖ ≤ M exp (σ T)` for
+  `T ≥ 0`, where the integral `∫₀^∞ exp (-s t) • g t dt` need only converge conditionally;
+  `TauCeti.hasLaplace_deriv_of_primitive` proves
   `HasLaplace g s (s • z - f 0)` for a primitive `f(t) = f(0) + ∫₀ᵗ g(u) du` on `[0, ∞)` assuming
   only `HasLaplace f s z` and integrability of `exp (-s * t) • g t` on `(0, ∞)`, with no growth
   bound and no sign condition on `Re s`; `TauCeti.hasLaplace_deriv` deduces the rule for functions
@@ -277,8 +281,7 @@ theorem HasLaplace.const_smul {R E : Type*} [NormedRing R] [NormedAddCommGroup E
     {f : ℝ → E} {s : ℂ} {z : E} {μ : Measure ℝ}
     (hf : HasLaplace f s z μ) (c : R) :
     HasLaplace (c • f) s (c • z) μ := by
-  have : SMulCommClass ℝ R E := ⟨fun r c x ↦
-    (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
+  have := (ContinuousConstSMul.smulCommClass_real R E).symm
   refine ⟨?_, ?_⟩
   · simpa only [Pi.smul_def, Pi.smul_apply, smul_comm _ c] using hf.1.smul c
   · simpa only [Pi.smul_apply, smul_comm _ c, ← hf.2] using hf.1.integral_smul c
@@ -753,6 +756,43 @@ theorem intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral {f g : ℝ
     eq_sub_of_add_eq' (add_eq_of_eq_sub hibp)
   rw [heq, smul_sub, sub_smul, one_smul, neg_smul]
   abel
+
+omit [CompleteSpace E] in
+/-- **Laplace integrals of a function with primitive of exponential growth.** If `g` is integrable
+on `[0, T]` and `‖∫₀ᵀ g(u) du‖ ≤ M exp (σ T)` for every `T ≥ 0`, then for `Re s > σ` the truncated
+Laplace integrals `∫₀ᵀ exp (-s t) • g t dt` converge, as `T → ∞`, to `s` times the Laplace transform
+of the primitive `t ↦ ∫₀ᵗ g(u) du`. The case `σ = 0` is that of a bounded primitive. -/
+theorem tendsto_intervalIntegral_cexp_neg_mul_smul {g : ℝ → E} {σ M : ℝ} {s : ℂ}
+    (hg : ∀ T, 0 ≤ T → IntervalIntegrable g volume 0 T)
+    (hB : ∀ T, 0 ≤ T → ‖∫ u in (0 : ℝ)..T, g u‖ ≤ M * Real.exp (σ * T)) (hs : σ < s.re) :
+    Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, Complex.exp (-s * t) • g t) atTop
+      (𝓝 (s • ∫ t in Ioi (0 : ℝ), Complex.exp (-s * t) • ∫ u in (0 : ℝ)..t, g u)) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [intervalIntegral, integral_of_not_completeSpace hE]
+  set G : ℝ → E := fun t ↦ ∫ u in (0 : ℝ)..t, g u
+  have hG0 : G 0 = 0 := intervalIntegral.integral_same
+  have hGc : ContinuousOn G (Ioi 0) := fun t (ht : 0 < t) ↦ by
+    have h := intervalIntegral.continuousOn_primitive_interval' (hg (t + 1) (by linarith))
+      left_mem_uIcc
+    rw [uIcc_of_le (by linarith)] at h
+    exact (h.continuousAt (Icc_mem_nhds ht (by linarith))).continuousWithinAt
+  have hint : IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • G t) (Ioi 0) :=
+    integrable_cexp_neg_mul_smul_of_norm_le_mul_exp (hGc.aestronglyMeasurable measurableSet_Ioi)
+      ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ hB t (le_of_lt ht)) hs
+  have hbd : Tendsto (fun T : ℝ ↦ Complex.exp (-s * T) • G T) atTop (𝓝 0) := by
+    refine squeeze_zero_norm' ((eventually_ge_atTop 0).mono fun T hT ↦
+      norm_cexp_neg_mul_smul_le_mul_exp (hB T hT)) ?_
+    simpa only [Function.comp_def, id, neg_mul, mul_zero] using
+      (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+        (tendsto_id.const_mul_atTop (sub_pos.2 hs))).const_mul M
+  have hlim := hbd.add
+    ((intervalIntegral_tendsto_integral_Ioi 0 hint tendsto_id).const_smul s)
+  rw [zero_add] at hlim
+  refine hlim.congr' ((eventually_ge_atTop 0).mono fun T hT ↦ ?_)
+  have hparts := intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral (f := G) s hT
+    (hg T hT) fun t _ ↦ by rw [hG0, zero_add]
+  simp only [id, hparts, hG0, sub_zero]
 
 /-- **The Laplace transform of a derivative, primitive form.** If `f(t) = f(0) + ∫₀ᵗ g(u) du` for
 every `t ≥ 0`, `HasLaplace f s z`, and `t ↦ exp (-s * t) • g t` is integrable on `(0, ∞)`, then

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Basic
+import TauCeti.RingTheory.BlochGroup.Exterior
+import TauCeti.LinearAlgebra.TensorProduct.ScaledInverse
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -49,6 +51,10 @@ surjective, and `𝔽₃`, where its kernel is infinite cyclic.
   `B(F) ∩ H` over every field.
 * `TauCeti.modifiedBlochGroup.two_nsmul_eq_zero_of_ofBlochGroup_eq_zero`: for `|F| ≥ 4` the kernel
   of `κ` is killed by two.
+* `TauCeti.modifiedBlochGroup.card_mul_two`: `|B_new(F)| * 2 = |B(F)|` if `|F| ≥ 4` and
+  `⟨-1⟩ ≠ 0`.
+* `TauCeti.modifiedBlochGroup.baseChange_ofBlochGroup_bijective`: for `|F| ≥ 4`, `κ` becomes an
+  isomorphism over a ring in which two is invertible.
 * `TauCeti.modifiedBlochGroup.ofBlochGroup_blochC`: `κ(c) = [0]` if `|F| ≥ 3`.
 * `TauCeti.modifiedBlochGroup.map_ofBlochGroup`: `κ` is natural in the field.
 
@@ -96,6 +102,13 @@ theorem ofPreBloch_surjective (hF : 3 ≤ ENat.card F) : Function.Surjective (of
   rcases eq_or_ne x 0 with rfl | hx
   · exact ⟨blochC F, ofPreBloch_blochC hF⟩
   · exact ⟨preBlochSymbol x, ofPreBloch_preBlochSymbol hx⟩
+
+/-- If the pre-Bloch group of `F` is cyclic, so is the extended pre-Bloch group, and with it each of
+its subgroups. -/
+instance [IsAddCyclic (preBloch F)] : IsAddCyclic (extendedPreBloch F) := by
+  by_cases hF : 3 ≤ ENat.card F
+  · exact isAddCyclic_of_surjective _ (ofPreBloch_surjective hF)
+  · exact ⟨_, (AddSubgroup.eq_top_iff' _).1 (zmultiples_mk_of_zero_eq_top (not_le.1 hF))⟩
 
 /-- The quotient map `P(F) → P(F) / H` by the inversion symbols factors through the extended
 pre-Bloch group. The factorization sends `[0]` to `c`, `[∞]` to `-c` and `[x]` to `[x]` for
@@ -240,6 +253,17 @@ theorem ofBlochGroup_surjective (hF : 3 ≤ ENat.card F) :
   rw [coe_equivKerBoundary_ofBlochGroup, ← hz, map_add,
     extendedPreBloch.ofPreBloch_eq_zero_iff.2 hh, add_zero]
 
+/-- Let `F` have at least four elements. The comparison `B(F) → B_new(F)` is an isomorphism after a
+change of coefficients to a ring in which two is invertible, for instance `ℤ[1/2]`, `ℚ`, or `ℤ/n`
+for odd `n`. -/
+theorem baseChange_ofBlochGroup_bijective (R : Type*) [Ring R] (hF : 4 ≤ ENat.card F)
+    (h2 : IsUnit (2 : R)) :
+    Function.Bijective ((ofBlochGroup F).toIntLinearMap.baseChange R) :=
+  AddMonoidHom.baseChange_toIntLinearMap_bijective_of_forall_nsmul_mem_range (n := 2)
+    (fun _ => two_nsmul_eq_zero_of_ofBlochGroup_eq_zero hF)
+    (fun w => AddMonoidHom.mem_range.2 (ofBlochGroup_surjective (le_trans (by norm_num) hF) _))
+    R (by exact_mod_cast h2)
+
 /-- If `F` has at least three elements, the modified Bloch group is the quotient of the Bloch group
 by the sums of inversion symbols it contains: `B(F) / (B(F) ∩ H) ≃ B_new(F)`. -/
 noncomputable def quotientBlochGroupEquiv (hF : 3 ≤ ENat.card F) :
@@ -252,6 +276,16 @@ theorem quotientBlochGroupEquiv_mk (hF : 3 ≤ ENat.card F) (β : blochGroup F) 
       (β : blochGroup F ⧸ (preBlochInvSubgroup F).addSubgroupOf (blochGroup F)) =
       ofBlochGroup F β :=
   QuotientAddGroup.liftEquiv_coe _ _ _ β
+
+/-- Let `F` have at least four elements. If `⟨-1⟩ ≠ 0`, the order of `B(F)` is twice that of
+`B_new(F)`: the kernel of `B(F) → B_new(F)` is `{0, ⟨-1⟩}`. -/
+theorem card_mul_two (hF : 4 ≤ ENat.card F)
+    (h : preBlochInvSymbol (-1 : F) ≠ 0) :
+    Nat.card (modifiedBlochGroup F) * 2 = Nat.card (blochGroup F) := by
+  rw [← AddSubgroup.card_ker_mul_card_of_surjective
+      (ofBlochGroup_surjective (le_trans (by norm_num) hF)), ker_ofBlochGroup,
+    card_preBlochInvSubgroup_addSubgroupOf hF h preBlochInvSymbol_neg_one_mem_blochGroup
+      (blochGroup_le_exteriorBlochGroup F), mul_comm]
 
 variable (F) in
 /-- The homomorphism `B(F) + H → B_new(F)` induced by `[x] ↦ [x]`. It extends
