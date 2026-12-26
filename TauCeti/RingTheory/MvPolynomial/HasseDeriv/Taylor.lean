@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
+public import TauCeti.RingTheory.MvPolynomial.Line.Derivation
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.RingTheory.MvPolynomial.DirectionalOrder
@@ -58,6 +59,10 @@ exactly when all Taylor forms vanish at `(p, v)`; this follows from
 * `MvPolynomial.eval₂_taylorForm`,
   `MvPolynomial.aeval_C_add_C_mul_X_eq_zero_iff_forall_taylorForm`: the Taylor forms at `(p, v)`
   are the coefficients of the restriction `P(p + t v)`.
+* `MvPolynomial.totalDegree_taylor_sub_le`, `MvPolynomial.homogeneousComponent_taylor_sub`: the
+  difference `P(X + h) - P(X)` of a polynomial of degree at most `m + 1` has degree at most `m`,
+  and its component of degree `m` is the derivative in the direction `h` of the component of degree
+  `m + 1` of `P`.
 
 ## References
 
@@ -285,5 +290,101 @@ theorem aeval_C_add_C_mul_X_eq_zero_iff_forall_taylorForm (P : MvPolynomial σ R
     simpa [eval₂_taylorForm] using h s
 
 end TaylorForm
+
+/-! ### The first-order Taylor remainder -/
+
+section Remainder
+
+variable {R : Type*} [CommRing R]
+
+/-- A directional derivative of a polynomial of degree at most `n` has monomials of degree at most
+`n - 1`. -/
+private theorem lineDerivation_mem_restrictSupport (h : σ → R) {p : MvPolynomial σ R}
+    {n : ℕ} (hp : ∀ d ∈ p.support, d.degree ≤ n) :
+    lineDerivation h p ∈ restrictSupport R {d : σ →₀ ℕ | d.degree + 1 ≤ n} := by
+  rw [lineDerivation_apply_of_vars_subset h subset_rfl]
+  refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
+  rw [mem_restrictSupport_iff]
+  intro d hd
+  rw [Finset.mem_coe, mem_support_iff, coeff_pderiv] at hd
+  simpa using hp _ (mem_support_iff.2 (left_ne_zero_of_mul hd))
+
+/-- The case of a monomial of `taylor_sub_sub_lineDerivation_mem_restrictSupport`. -/
+private theorem taylor_monomial_sub_sub_mem_restrictSupport (h : σ → R) (s : σ →₀ ℕ)
+    (a : R) : ∀ n : ℕ, (∀ d ∈ (monomial s a).support, d.degree ≤ n) →
+    taylor h (monomial s a) - monomial s a - lineDerivation h (monomial s a) ∈
+      restrictSupport R {d : σ →₀ ℕ | d.degree + 2 ≤ n} := by
+  classical
+  have hmul {q : MvPolynomial σ R} {k n : ℕ} (i : σ)
+      (hq : q ∈ restrictSupport R {d : σ →₀ ℕ | d.degree + k ≤ n}) :
+      q * X i ∈ restrictSupport R {d : σ →₀ ℕ | d.degree + k ≤ n + 1} := by
+    rw [mem_restrictSupport_iff] at hq ⊢
+    intro d hd
+    rw [Finset.mem_coe, support_mul_X, Finset.mem_map] at hd
+    obtain ⟨d, hd, rfl⟩ := hd
+    have := hq hd
+    simp at this ⊢
+    omega
+  refine induction_on_monomial (fun a ↦ by simp) (fun p i ih n hn ↦ ?_) s a
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  have hn' (d) (hd : d ∈ p.support) : d.degree + 1 ≤ n := by
+    have h := hn (d + Finsupp.single i 1) (by simpa [support_mul_X] using hd)
+    rwa [map_add, Finsupp.degree_single] at h
+  obtain ⟨d, hd⟩ := support_nonempty.2 hp
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' ((Nat.le_add_left _ _).trans (hn' d hd))
+  have hp' : ∀ d ∈ p.support, d.degree ≤ n := fun d hd ↦ Nat.le_of_succ_le_succ (hn' d hd)
+  have hr := ih n hp'
+  have hD := lineDerivation_mem_restrictSupport h hp'
+  have hsplit : taylor h (p * X i) - p * X i - lineDerivation h (p * X i) =
+      (taylor h p - p - lineDerivation h p) * X i +
+        h i • ((taylor h p - p - lineDerivation h p) + lineDerivation h p) := by
+    simp only [map_mul, taylor_X, Derivation.leibniz, lineDerivation_X, smul_eq_mul, smul_eq_C_mul]
+    ring
+  rw [hsplit]
+  refine Submodule.add_mem _ (hmul i hr) (Submodule.smul_mem _ _ (Submodule.add_mem _ ?_ ?_))
+  · exact restrictSupport_mono R (fun d hd ↦ by simp at hd ⊢; omega) hr
+  · exact restrictSupport_mono R (fun d hd ↦ by simp at hd ⊢; omega) hD
+
+/-- The first-order Taylor remainder `p(X + h) - p(X) - ∂_h p` of a polynomial of degree at most `n`
+has monomials of degree at most `n - 2`. -/
+private theorem taylor_sub_sub_lineDerivation_mem_restrictSupport (h : σ → R)
+    {p : MvPolynomial σ R} {n : ℕ} (hp : p.totalDegree ≤ n) :
+    taylor h p - p - lineDerivation h p ∈
+      restrictSupport R {d : σ →₀ ℕ | d.degree + 2 ≤ n} := by
+  conv in taylor h p - p - lineDerivation h p => rw [p.as_sum]
+  simp only [map_sum, ← Finset.sum_sub_distrib]
+  refine Submodule.sum_mem _ fun s hs ↦
+    taylor_monomial_sub_sub_mem_restrictSupport h s _ n fun d hd ↦ ?_
+  rw [Finset.mem_singleton.1 (support_monomial_subset hd)]
+  exact (le_totalDegree hs).trans hp
+
+/-- The difference `p(X + h) - p(X)` of a polynomial of degree at most `m + 1` has degree at
+most `m`. -/
+theorem totalDegree_taylor_sub_le {m : ℕ} {p : MvPolynomial σ R} (hp : p.totalDegree ≤ m + 1)
+    (h : σ → R) : (taylor h p - p).totalDegree ≤ m := by
+  have hr := taylor_sub_sub_lineDerivation_mem_restrictSupport h hp
+  have hD := lineDerivation_mem_restrictSupport h fun d hd ↦ (le_totalDegree hd).trans hp
+  have hmem := Submodule.add_mem _
+    (restrictSupport_mono R (t := {d | d.degree ≤ m}) (fun d hd ↦ by simp at hd ⊢; omega) hr)
+    (restrictSupport_mono R (fun d hd ↦ by simpa using hd) hD)
+  rw [sub_add_cancel, mem_restrictSupport_iff] at hmem
+  exact Finset.sup_le fun d hd ↦ hmem hd
+
+/-- The component of degree `m` of the difference `p(X + h) - p(X)` of a polynomial of degree at
+most `m + 1` is the derivative in the direction `h` of the component of degree `m + 1` of `p`. -/
+theorem homogeneousComponent_taylor_sub {m : ℕ} {p : MvPolynomial σ R}
+    (hp : p.totalDegree ≤ m + 1) (h : σ → R) :
+    homogeneousComponent m (taylor h p - p) =
+      lineDerivation h (homogeneousComponent (m + 1) p) := by
+  have hr := taylor_sub_sub_lineDerivation_mem_restrictSupport h hp
+  rw [mem_restrictSupport_iff] at hr
+  rw [← homogeneousComponent_lineDerivation, ← sub_eq_zero, ← map_sub]
+  refine homogeneousComponent_eq_zero' _ _ fun d hd ↦ ?_
+  have := hr hd
+  rw [Set.mem_ofPred_eq] at this
+  omega
+
+end Remainder
 
 end MvPolynomial
