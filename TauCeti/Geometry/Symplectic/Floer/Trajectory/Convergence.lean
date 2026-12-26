@@ -297,23 +297,10 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_floer
   have hLu (k : ℕ) : LipschitzWith L (u k) :=
     hL (hu k) (fun s t ↦ hper k s t) (hfloer k) (huK k) (hE k)
   -- So the energy of `u k` is the difference of the actions of its end orbits.
-  have hEu (k : ℕ) : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) =
-        ENNReal.ofReal (ω.hamiltonianAction H x₁ - ω.hamiltonianAction H x₀) := by
-    have hukper (s : ℝ) : u k (s, 1) = u k (s, 0) := by simpa using hper k s 0
-    have hu2 : ContDiff ℝ 2 (u k) := (hu k).of_le (WithTop.coe_le_coe.2 le_top)
-    have hend {x : ℝ → V} {l : Filter ℝ} [l.IsCountablyGenerated] (hxper : Periodic x 1)
-        (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-        (hl : TendstoUniformly (fun s t ↦ u k (s, t)) x l) :=
-      ω.tendsto_hamiltonianAction_slice_of_tendstoUniformly hH1.continuous (hu2.of_le one_le_two)
-        hukper (fun z ↦ norm_fderiv_le_of_lipschitz ℝ (hLu k))
-        (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField hH1 hx) (by simpa using hxper 0) hl
-    exact ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction
-      (J := fun z ↦ J z.2 (u k z)) (fun z _ ↦ hJt _ _ (huK k z)) hH1 isOpen_univ hu2.contDiffOn
-      (subset_univ _) hukper
-      (fun z _ ↦ by
-        simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ _ z).1 (hfloer k z))
-      (hend hx₀per hx₀ (hbot k)) (hend hx₁per hx₁ (htop k))
+  have hEu (k : ℕ) := ω.lintegral_floerEnergyDensity_eq_of_tendstoUniformly
+    (J := fun z ↦ J z.2 (u k z)) hH1 ((hu k).of_le (WithTop.coe_le_coe.2 le_top))
+    (fun s ↦ by simpa using hper k s 0) (fun z ↦ norm_fderiv_le_of_lipschitz ℝ (hLu k))
+    (fun z ↦ hJt _ _ (huK k z)) (hfloer k) hx₀ hx₁ (hbot k) (htop k)
   obtain ⟨φ, hφ, ℓ, τ, g, y, hy0, hyl, hy, hconv, hdiv, hns', hends⟩ :=
     exists_subseq_levels hH hHper hJ hJper hK hJt hL' hnd
       (fun k ↦ (hu k).of_le (WithTop.coe_le_coe.2 le_top)) hper huK (fun k z _ ↦ hfloer k z) hLu
