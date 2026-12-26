@@ -9,9 +9,12 @@ public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Shear
 
 /-!
-# Antipode identities for comodules over a commutative Hopf algebra
+# Antipode identities for comodules
 
-Let `N` be a right comodule over a commutative Hopf algebra `H`. The map
+Let `N` be a right comodule over a Hopf algebra `H` with antipode `S`. The antipode axiom gives
+`∑ n₀ ⊗ n₁ S n₂ = n ⊗ 1`.
+
+Now let `N` be a right comodule over a commutative Hopf algebra `H`. The map
 `TauCeti.Comodule.mulCoact : H ⊗[R] N → N ⊗[R] H`, `h ⊗ n ↦ ∑ n₀ ⊗ h n₁`, multiplies the coaction
 by `h` in the `H` factor. Geometrically, for `G = Spec H` acting on `N`, it is the shear
 `(g, n) ↦ (g n, g)`. Its inverse is built from the antipode `S`: it is the composite of the
@@ -26,6 +29,7 @@ so that `n ⊗ h ↦ ∑ S n₁ h ⊗ n₀`.
 
 ## Main results
 
+* `TauCeti.Comodule.lTensor_mul_map_coact_antipode_coact`: `∑ n₀ ⊗ n₁ S n₂ = n ⊗ 1`.
 * `TauCeti.Comodule.mulCoact_antipodeShear_coact` and `TauCeti.Comodule.antipodeShear_mulCoact`:
   `n ⊗ h ↦ ∑ S n₁ h ⊗ n₀` is a two-sided inverse of `TauCeti.Comodule.mulCoact`.
 -/
@@ -73,6 +77,21 @@ noncomputable def antipodeShear : (N ⊗[R] H) ⊗[R] H →ₗ[R] H ⊗[R] N :=
 theorem antipodeShear_tmul (n : N) (c h : H) :
     antipodeShear R H N ((n ⊗ₜ c) ⊗ₜ h) = (HopfAlgebra.antipode R c * h) ⊗ₜ[R] n := by
   simp [antipodeShear]
+
+/-- The antipode on the second coefficient of the iterated coaction cancels the first one:
+`∑ n₀ ⊗ n₁ S n₂ = n ⊗ 1`. -/
+theorem lTensor_mul_map_coact_antipode_coact [Comodule R H N] (n : N) :
+    (LinearMap.mul' R H).lTensor N (TensorProduct.assoc R N H H
+      (TensorProduct.map (coact (R := R) (C := H) (M := N)) (HopfAlgebra.antipode R)
+        (coact (R := R) (C := H) n))) = n ⊗ₜ[R] (1 : H) := by
+  have h := lTensor_map_comp_comul_rTensor_coact (R := R) (C := H) (.id : N →ₗ[R] N)
+    (.id : H →ₗ[R] H) (HopfAlgebra.antipode R) n
+  rw [TensorProduct.map_id, LinearMap.id_comp, LinearMap.rTensor_id, LinearMap.id_apply] at h
+  rw [← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, ← h,
+    ← LinearMap.lTensor_comp_apply, ← LinearMap.lTensor_def,
+    HopfAlgebra.mul_antipode_lTensor_comul]
+  simp only [LinearMap.lTensor_comp_apply, lTensor_counit_coact, LinearMap.lTensor_tmul,
+    Algebra.linearMap_apply, map_one]
 
 end HopfAlgebra
 

@@ -14,7 +14,8 @@ import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 On the fixed exterior square of the tangent space, the curvature bilinear form scales by
 `c` under the metric change `g ↦ c g`, whereas the exterior-square inner product scales by
-`c²`. Consequently the lower bound of the curvature operator scales by `c⁻¹`.
+`c²`. Consequently the lower bound of the curvature operator scales by `c⁻¹`, and
+nonnegativity is preserved and reflected.
 
 ## References
 
@@ -69,5 +70,13 @@ theorem curvatureOperatorForm_lowerBound_rescale_const_iff {c : ℝ} (hc : 0 < c
   refine forall_congr' fun z ↦ ?_
   rw [← mul_assoc, hscale, mul_assoc]
   exact mul_le_mul_iff_of_pos_left hc
+
+/-- Positive constant rescaling preserves and reflects nonnegativity of the curvature
+operator. -/
+@[simp] theorem hasNonnegativeCurvatureOperatorAt_rescale_const_iff {c : ℝ} (hc : 0 < c) (x : M) :
+    (g.rescale (fun _ ↦ c) contMDiff_const (fun _ ↦ hc)).HasNonnegativeCurvatureOperatorAt x ↔
+      g.HasNonnegativeCurvatureOperatorAt x := by
+  simpa only [hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm, zero_div, zero_mul]
+    using g.curvatureOperatorForm_lowerBound_rescale_const_iff hc x 0
 
 end Bundle.ContMDiffRiemannianMetric

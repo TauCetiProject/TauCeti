@@ -99,6 +99,8 @@ corepresented by its algebra.
   corepresentation of a functor to types, and
   `CategoryTheory.Functor.CorepresentableBy.precompEndo_app_apply`: the endomorphism attached to
   `g : A ⟶ A` precomposes with `g`.
+* `CategoryTheory.Functor.CorepresentableBy.homOfNatTrans`: the morphism of corepresenting objects
+  induced by a transformation of functors, compatible with identities and composition.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between
   two corepresenting objects classifies the universal element of the second.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp`: precomposition with
@@ -386,6 +388,42 @@ theorem homEquiv_comp_eq_app {G : C ⥤ Type w} {B : C} (e' : G.CorepresentableB
     e'.homEquiv (p ≫ g) = φ.app c (e.homEquiv g) := by
   rw [e'.homEquiv_comp, hp, e.homEquiv_eq g]
   exact (NatTrans.naturality_apply φ g _).symm
+
+section HomOfNatTrans
+
+variable {G H : C ⥤ Type w} {B D : C} (e' : G.CorepresentableBy B)
+
+/-- A transformation of corepresented functors induces a morphism of corepresenting objects in the
+opposite direction. It is classified by the image of the universal element of the source. -/
+def homOfNatTrans (φ : Y ⟶ G) : B ⟶ A :=
+  e'.homEquiv.symm (φ.app A (e.homEquiv (𝟙 A)))
+
+/-- The class of the induced morphism is the image of the universal element. -/
+@[simp]
+theorem homEquiv_homOfNatTrans (φ : Y ⟶ G) :
+    e'.homEquiv (e.homOfNatTrans e' φ) = φ.app A (e.homEquiv (𝟙 A)) :=
+  e'.homEquiv.apply_symm_apply _
+
+/-- Precomposing a point with the induced morphism applies the transformation to its class. -/
+@[simp]
+theorem homEquiv_homOfNatTrans_comp (φ : Y ⟶ G) {c : C} (g : A ⟶ c) :
+    e'.homEquiv (e.homOfNatTrans e' φ ≫ g) = φ.app c (e.homEquiv g) :=
+  e.homEquiv_comp_eq_app e' (e.homEquiv_homOfNatTrans e' φ) g
+
+/-- The identity transformation induces the identity on a corepresenting object. -/
+@[simp]
+theorem homOfNatTrans_id : e.homOfNatTrans e (𝟙 Y) = 𝟙 A := by
+  apply e.homEquiv.injective
+  simp only [homEquiv_homOfNatTrans, NatTrans.id_app, types_id_apply]
+
+/-- A composite of transformations induces the composite of the corepresenting morphisms. -/
+theorem homOfNatTrans_comp (e'' : H.CorepresentableBy D) (φ : Y ⟶ G) (ψ : G ⟶ H) :
+    e.homOfNatTrans e'' (φ ≫ ψ) = e'.homOfNatTrans e'' ψ ≫ e.homOfNatTrans e' φ := by
+  apply e''.homEquiv.injective
+  rw [homEquiv_homOfNatTrans, homEquiv_homOfNatTrans_comp, homEquiv_homOfNatTrans]
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply]
+
+end HomOfNatTrans
 
 /-- The endomorphism of a functor `Y` corepresented by `A` induced by `g : A ⟶ A`: the natural
 transformation that the Yoneda bijection `e.natTransEquiv Y` attaches to the element of `Y(A)`

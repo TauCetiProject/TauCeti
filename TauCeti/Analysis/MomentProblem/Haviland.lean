@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Eval
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-public import Mathlib.MeasureTheory.Constructions.Pi
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Topology.Algebra.MvPolynomial
-import TauCeti.Analysis.MomentProblem.AdaptedSpace
+public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Adapted
+public import TauCeti.Topology.ContinuousMap.MvPolynomial
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.Analysis.MomentProblem.SupportFromMoments
+import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
 # Haviland's theorem
 
-A linear functional `L` on the real polynomials in finitely many variables is a `K`-*moment
-functional* when some measure carried by `K ⊆ ℝ^ι` integrates every polynomial `p` to `L p`.
-**Haviland's theorem** says that for closed `K` this happens exactly when `L p ≥ 0` for every
+A linear functional `L` on the real polynomials in the variables `ι` is a `K`-*moment functional*
+when some measure carried by `K ⊆ ℝ^ι` integrates every polynomial `p` to `L p`. **Haviland's
+theorem** says that for finite `ι` and closed `K` this happens exactly when `L p ≥ 0` for every
 polynomial `p` that is nonnegative on `K`.
 
 ## Main definitions
@@ -28,6 +27,10 @@ polynomial `p` that is nonnegative on `K`.
 ## Main statements
 
 * `TauCeti.haviland`: **Haviland's theorem**.
+* `TauCeti.isAdapted_range_toContinuousMapOnAlgHom`: the restrictions of polynomials to a closed
+  set `K ⊆ ℝ^ι`, for finite `ι`, form an adapted subspace of `C(K, ℝ)`.
+* `TauCeti.IsMomentFunctional.mono`, `TauCeti.IsMomentFunctional.nonneg`: a `K`-moment functional
+  is a `K'`-moment functional for `K ⊆ K'`, and is nonnegative on polynomials nonnegative on `K`.
 * `TauCeti.isMomentFunctional_empty_iff`: the only `∅`-moment functional is `0`.
 * `TauCeti.isMomentFunctional_aeval_iff`: evaluation at `a` is a `K`-moment functional exactly when
   `a ∈ K`, for countable `ι`.
@@ -37,7 +40,7 @@ polynomial `p` that is nonnegative on `K`.
 The restrictions of polynomials to `K` form a subalgebra of `C(K, ℝ)` containing `∑ xᵢ²`, which
 tends to infinity at infinity, so they are an adapted space. A functional nonnegative on the
 polynomials nonnegative on `K` factors through restriction to `K`, and the representation theorem on
-adapted spaces, `Submodule.IsAdapted.nonneg_iff_exists_measure`, applies on the locally compact
+adapted spaces, `TauCeti.nonneg_iff_exists_measure_of_isAdapted`, applies on the locally compact
 space `K`.
 
 ## References
@@ -63,6 +66,8 @@ def IsMomentFunctional (K : Set (ι → ℝ)) (L : MvPolynomial ι ℝ →ₗ[�
   ∃ μ : Measure (ι → ℝ), μ Kᶜ = 0 ∧
     ∀ p : MvPolynomial ι ℝ, Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p
 
+/-- `L` is a `K`-moment functional exactly when some measure carried by `K` makes every polynomial
+`p` integrable, with integral `L p`. -/
 theorem isMomentFunctional_iff : IsMomentFunctional K L ↔
     ∃ μ : Measure (ι → ℝ), μ Kᶜ = 0 ∧
       ∀ p : MvPolynomial ι ℝ, Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p :=
@@ -94,90 +99,77 @@ theorem isMomentFunctional_empty_iff : IsMomentFunctional ∅ L ↔ L = 0 := by
   · rintro rfl
     exact ⟨0, by simp, fun p ↦ by simp⟩
 
-/-- Evaluation at a point `a` is a `K`-moment functional exactly when `a ∈ K`. In particular
-evaluation at `2` is not a `[-1, 1]`-moment functional. -/
+/-- For countably many variables, evaluation at a point `a` is a `K`-moment functional exactly when
+`a ∈ K`. In particular, in one variable, evaluation at `2` is not a `[-1, 1]`-moment functional. -/
 @[simp]
 theorem isMomentFunctional_aeval_iff [Countable ι] {a : ι → ℝ} :
     IsMomentFunctional K (aeval a : MvPolynomial ι ℝ →ₐ[ℝ] ℝ).toLinearMap ↔ a ∈ K := by
   constructor
   · rintro ⟨μ, hμK, hμ⟩
     by_contra ha
-    -- the polynomials `(xᵢ - aᵢ)²` have integral zero, so `μ` is carried by `{a} ⊆ Kᶜ`
-    have h0 (i : ι) : ∀ᵐ x ∂μ, x i = a i := by
-      have h := hμ ((X i - C (a i)) ^ 2)
-      filter_upwards [(integral_eq_zero_iff_of_nonneg (fun x ↦ by simp [sq_nonneg]) h.1).1
-        (by simpa using h.2)] with x hx
-      simpa [sub_eq_zero] using hx
+    have hμa (p : MvPolynomial ι ℝ) : ∫ x, eval x p ∂μ = eval a p :=
+      (hμ p).2.trans (by simp [aeval_eq_eval])
+    -- `μ` is carried by the zero set of the polynomials vanishing at `a`, which is `{a} ⊆ Kᶜ`
+    have hμz := (integral_eq_zero_and_measure_compl_zeroLocus (fun p ↦ (hμ p).1)
+      (RingHom.ker (eval a)) fun p hp ↦ ((hμa p).trans (RingHom.mem_ker.1 hp)).ge).2
     have hμ0 : μ = 0 := by
       refine ae_eq_bot.1 (eventually_false_iff_eq_bot.1 ?_)
-      filter_upwards [ae_all_iff.2 h0, measure_eq_zero_iff_ae_notMem.1 hμK] with x hx hxK
-      exact ha (funext hx ▸ notMem_compl_iff.1 hxK)
-    simpa [hμ0] using (hμ 1).2
+      filter_upwards [measure_eq_zero_iff_ae_notMem.1 hμz,
+        measure_eq_zero_iff_ae_notMem.1 hμK] with x hx hxK
+      have hxa (i : ι) : x i = a i := by
+        have := (notMem_compl_iff.1 hx) (X i - C (a i)) (by simp [RingHom.mem_ker])
+        simpa [sub_eq_zero] using this
+      exact ha (funext hxa ▸ notMem_compl_iff.1 hxK)
+    simpa [hμ0] using hμa 1
   · intro ha
     refine ⟨Measure.dirac a, by simp [ha], fun p ↦ ⟨integrable_dirac (by simp), ?_⟩⟩
     simp [integral_dirac, aeval_eq_eval]
 
-/-- Restriction of polynomials to a set `K`, as an algebra homomorphism to `C(K, ℝ)`. -/
-private noncomputable def restrictHom (K : Set (ι → ℝ)) : MvPolynomial ι ℝ →ₐ[ℝ] C(K, ℝ) :=
-  aeval fun i ↦ ⟨fun x ↦ x.val i, (continuous_apply i).comp continuous_subtypeVal⟩
+/-- The restrictions of polynomials to a closed set `K ⊆ ℝ^ι`, for finite `ι`, form an adapted
+subspace of `C(K, ℝ)`. -/
+theorem isAdapted_range_toContinuousMapOnAlgHom [Finite ι] (hK : IsClosed K) :
+    IsAdapted (LinearMap.range (toContinuousMapOnAlgHom K).toLinearMap) := by
+  have := Fintype.ofFinite ι
+  -- the squared Euclidean norm is a polynomial tending to infinity at infinity
+  have h : Tendsto (fun x : ι → ℝ ↦ ∑ i, x i ^ 2) (cocompact (ι → ℝ)) atTop :=
+    tendsto_atTop_mono (fun x ↦ by simpa using Pi.norm_pow_le_sum_norm_pow x two_ne_zero)
+      ((tendsto_pow_atTop two_ne_zero).comp tendsto_norm_cocompact_atTop)
+  rw [AlgHom.range_toLinearMap]
+  refine isAdapted_toSubmodule_of_tendsto_atTop _ (AlgHom.mem_range_self _ (∑ i, X i ^ 2))
+    ((h.comp hK.isClosedEmbedding_subtypeVal.tendsto_cocompact).congr fun x ↦ ?_)
+  rw [Function.comp_apply, toContinuousMapOnAlgHom_apply]
+  simp
 
-private theorem restrictHom_apply (p : MvPolynomial ι ℝ) (x : K) :
-    restrictHom K p x = eval x.val p := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simp [restrictHom]
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p i hp =>
-    rw [map_mul, mul_apply, hp]
-    simp [restrictHom]
-
-/-- The sum of the squares of the coordinates tends to infinity at infinity on a closed subset of
-`ℝ^ι`. -/
-private theorem tendsto_restrictHom_sum_sq [Fintype ι] (hK : IsClosed K) :
-    Tendsto (restrictHom K (∑ i, X i ^ 2)) (cocompact K) atTop := by
-  have h : Tendsto (fun x : ι → ℝ ↦ ‖x‖ ^ 2) (cocompact (ι → ℝ)) atTop :=
-    (tendsto_pow_atTop two_ne_zero).comp tendsto_norm_cocompact_atTop
-  refine tendsto_atTop_mono (fun x ↦ ?_) (h.comp hK.isClosedEmbedding_subtypeVal.tendsto_cocompact)
-  rw [Function.comp_apply, restrictHom_apply]
-  simp only [map_sum, map_pow, eval_X]
-  have hs : 0 ≤ ∑ i, x.val i ^ 2 := Finset.sum_nonneg fun i _ ↦ sq_nonneg _
-  rw [← Real.le_sqrt (norm_nonneg _) hs, pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)]
-  exact fun i ↦ Real.abs_le_sqrt
-    (Finset.single_le_sum (fun j _ ↦ sq_nonneg (x.val j)) (Finset.mem_univ i))
-
-/-- **Haviland's theorem** (Schmüdgen, Theorem 1.12). For a closed set `K ⊆ ℝ^ι`, a linear
-functional on polynomials is nonnegative on every polynomial nonnegative on `K` exactly when it is
-integration against a measure carried by `K`. -/
+/-- **Haviland's theorem** (Schmüdgen, Theorem 1.12). For finite `ι` and a closed set `K ⊆ ℝ^ι`, a
+linear functional on the real polynomials in the variables `ι` is nonnegative on every polynomial
+nonnegative on `K` exactly when it is integration against a measure carried by `K`. -/
 theorem haviland [Finite ι] (hK : IsClosed K) (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ) :
     (∀ p : MvPolynomial ι ℝ, (∀ x ∈ K, 0 ≤ eval x p) → 0 ≤ L p) ↔ IsMomentFunctional K L := by
   refine ⟨fun hL ↦ ?_, fun h p hp ↦ h.nonneg hp⟩
-  have := Fintype.ofFinite ι
   have : LocallyCompactSpace K := hK.isClosedEmbedding_subtypeVal.locallyCompactSpace
-  let R : MvPolynomial ι ℝ →ₗ[ℝ] C(K, ℝ) := (restrictHom K).toLinearMap
-  have hR (p : MvPolynomial ι ℝ) (x : K) : R p x = eval x.val p := restrictHom_apply p x
-  have hE : (LinearMap.range R).IsAdapted :=
-    (restrictHom K).range.isAdapted_toSubmodule ⟨_, rfl⟩ (tendsto_restrictHom_sum_sq hK)
+  let R := (toContinuousMapOnAlgHom K).toLinearMap.rangeRestrict
+  have hRs : Function.Surjective R := LinearMap.surjective_rangeRestrict _
+  have hR (p : MvPolynomial ι ℝ) (x : K) : (R p : C(K, ℝ)) x = eval x.val p := by simp [R]
   -- a polynomial vanishing on `K` is in the kernel of `L`, so `L` descends to restrictions to `K`
   have hker : LinearMap.ker R ≤ LinearMap.ker L := fun p hp ↦ by
     have hp0 (x) (hx : x ∈ K) : eval x p = 0 := by
-      rw [← hR p ⟨x, hx⟩, LinearMap.mem_ker.1 hp, zero_apply]
+      rw [← hR p ⟨x, hx⟩, LinearMap.mem_ker.1 hp]
+      simp
     refine LinearMap.mem_ker.2 (le_antisymm ?_ (hL p fun x hx ↦ (hp0 x hx).ge))
     simpa using hL (-p) fun x hx ↦ by simp [hp0 x hx]
-  let L' : LinearMap.range R →ₗ[ℝ] ℝ :=
-    (LinearMap.ker R).liftQ L hker ∘ₗ R.quotKerEquivRange.symm.toLinearMap
-  have hL' (p : MvPolynomial ι ℝ) : L' ⟨R p, p, rfl⟩ = L p := by
-    have : R.quotKerEquivRange.symm ⟨R p, p, rfl⟩ = (LinearMap.ker R).mkQ p :=
-      R.quotKerEquivRange_symm_apply_image p _
-    simp [L', this]
-  obtain ⟨μ, -, hμ⟩ := (hE.nonneg_iff_exists_measure L').1 <| by
-    rintro ⟨_, p, rfl⟩ hp
+  let L' := LinearMap.liftOfSurjective hRs ⟨L, hker⟩
+  have hL' (p : MvPolynomial ι ℝ) : L' (R p) = L p := LinearMap.equivOfSurjective_apply hRs hker
+  obtain ⟨μ, -, hμ⟩ := (nonneg_iff_exists_measure_of_isAdapted
+      (isAdapted_range_toContinuousMapOnAlgHom hK) L').1 fun f hf ↦ by
+    obtain ⟨p, rfl⟩ := hRs f
     rw [hL']
-    exact hL p fun x hx ↦ (hp ⟨x, hx⟩).trans_eq (hR p ⟨x, hx⟩)
+    exact hL p fun x hx ↦ by simpa [hR] using ContinuousMap.le_def.1 hf ⟨x, hx⟩
   have hemb : MeasurableEmbedding (Subtype.val : K → ι → ℝ) := .subtypeVal hK.measurableSet
   refine ⟨μ.map Subtype.val, ?_, fun p ↦ ?_⟩
   · rw [hemb.map_apply]
     simp
-  · have hRp : (fun x : K ↦ eval x.val p) = R p := funext fun x ↦ (hR p x).symm
-    rw [hemb.integrable_map_iff, hemb.integral_map, Function.comp_def, hRp, ← hL']
-    exact hμ ⟨R p, p, rfl⟩
+  · have hRp : ⇑(R p : C(K, ℝ)) = fun x : K ↦ eval x.val p := funext (hR p)
+    rw [hemb.integrable_map_iff, hemb.integral_map, Function.comp_def, ← hL']
+    simpa only [hRp] using hμ (R p)
 
 end TauCeti
