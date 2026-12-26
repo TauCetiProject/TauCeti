@@ -68,6 +68,7 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   mixed relations and the toral commutation rules are transported.
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
   diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
+  `TauCeti.QuantizedEnvelopingAlgebra.conjK_eq_rescale`: conjugation by `K_y` is a rescaling;
   `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.halfEquiv`: the isomorphism of half algebras along
   `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
@@ -934,6 +935,43 @@ noncomputable def rescale (c : ι → Kˣ) :
     rescale D q c (k D q y) = k D q y := lift_k (rescaleTuple D q c) y
 @[simp] theorem rescale_symm (c : ι → Kˣ) :
     (rescale D q c).symm = rescale D q (fun i => (c i)⁻¹) := by ext; rfl
+
+/-- The composite of the diagonal rescalings by `c` and `d` is the diagonal rescaling by `c * d`. -/
+theorem rescale_mul_rescale (c d : ι → Kˣ) :
+    rescale D q c * rescale D q d = rescale D q (c * d) := by
+  refine AlgEquiv.coe_toAlgHom_injective (hom_ext (fun i => ?_) (fun i => ?_) fun y => ?_)
+  · simp [AlgEquiv.mul_apply, smul_smul, mul_comm]
+  · simp [AlgEquiv.mul_apply, smul_smul]
+  · simp [AlgEquiv.mul_apply]
+
+/-- For `q ≠ 0`, conjugation by `K_y` is the diagonal rescaling `Eᵢ ↦ q^⟨αᵢ, y⟩ Eᵢ`,
+`Fᵢ ↦ q^(-⟨αᵢ, y⟩) Fᵢ`. -/
+theorem conjK_eq_rescale (hq : q ≠ 0) (y : Y) :
+    conjK D q y = rescale D q (fun i => Units.mk0 q hq ^ D.pairing (D.root i) y) := by
+  refine AlgEquiv.coe_toAlgHom_injective (hom_ext (fun i => ?_) (fun i => ?_) fun z => ?_)
+  · simp [k_mul_e_mul_k_neg]
+  · simp [k_mul_f_mul_k_neg]
+  · simp
+
+/-- For `q ≠ 0`, conjugation by `Kᵢ` is the diagonal rescaling `Eⱼ ↦ qᵢ^(aᵢⱼ) Eⱼ`,
+`Fⱼ ↦ qᵢ^(-aᵢⱼ) Fⱼ`. -/
+theorem conjK_simpleTorus (hq : q ≠ 0) (i : ι) :
+    conjK D q (D.simpleTorus i) =
+      rescale D q (fun j => (Units.mk0 q hq ^ D.symmetrizer i) ^ D.cartan i j) := by
+  rw [conjK_eq_rescale D q hq]
+  congr 1
+  ext j
+  simp [zpow_pairing_simpleTorus]
+
+/-- For `q ≠ 0`, conjugation by `Kᵢ` followed by the signs `Eⱼ ↦ (-1)^(aᵢⱼ) Eⱼ`,
+`Fⱼ ↦ (-1)^(aᵢⱼ) Fⱼ` is the diagonal rescaling `Eⱼ ↦ (-qᵢ)^(aᵢⱼ) Eⱼ`, `Fⱼ ↦ (-qᵢ)^(-aᵢⱼ) Fⱼ`. -/
+theorem rescale_mul_conjK_simpleTorus (hq : q ≠ 0) (i : ι) :
+    rescale D q (fun j => (-1) ^ D.cartan i j) * conjK D q (D.simpleTorus i) =
+      rescale D q (fun j => (-Units.mk0 q hq ^ D.symmetrizer i) ^ D.cartan i j) := by
+  rw [conjK_simpleTorus D q hq, rescale_mul_rescale]
+  congr 1
+  ext j
+  rw [Pi.mul_apply, ← mul_zpow, neg_one_mul]
 
 private noncomputable def chevalleyTuple :
     GeneratorTuple D q (QuantizedEnvelopingAlgebra D q) where
