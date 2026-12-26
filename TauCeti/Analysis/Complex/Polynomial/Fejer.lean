@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.DirichletSineSum
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # Fejér polynomials
@@ -214,11 +215,8 @@ theorem fejerPoly_exp_mul_I (m : ℕ) (θ : ℝ) :
     ring
   have hsin : exp (-((j : ℂ) * θ * I)) - exp ((j : ℂ) * θ * I) =
       -2 * I * ((Real.sin (j * θ) : ℝ) : ℂ) := by
-    have htwo := congrArg (· * (-I)) (Complex.two_sin ((j * θ : ℝ) : ℂ))
-    simp only [mul_assoc, neg_mul, mul_neg, Complex.I_mul_I, neg_neg, mul_one] at htwo
-    rw [← Complex.ofReal_sin] at htwo
-    push_cast at htwo ⊢
-    linear_combination -htwo
+    push_cast
+    exact (neg_two_mul_I_mul_sin _).symm
   rw [h1, h2, ← mul_sub, hsin, ofReal_div, ofReal_natCast]
   ring
 
