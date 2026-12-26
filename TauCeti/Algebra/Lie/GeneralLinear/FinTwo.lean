@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
 
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Ring.Units
 
 /-!
 # Representations of `gl 2` by four operators, and the action of an Euler operator
@@ -179,14 +180,9 @@ private theorem mul_units_mul_eq (hN : N * t = t * (N + 1)) (y : A) :
     N * (t * y) = t * (N * y) + t * y := by
   rw [← mul_assoc, mul_units_eq hN, add_mul, mul_assoc]
 
-private theorem mul_units_inv_eq (hN : N * t = t * (N + 1)) :
-    N * ↑t⁻¹ = ↑t⁻¹ * N - ↑t⁻¹ := by
-  rw [← Units.mul_left_inj t, Units.inv_mul_cancel_right, sub_mul, mul_assoc, hN,
-    Units.inv_mul_cancel_left, Units.inv_mul, add_sub_cancel_right]
-
 private theorem mul_units_inv_mul_eq (hN : N * t = t * (N + 1)) (y : A) :
     N * (↑t⁻¹ * y) = ↑t⁻¹ * (N * y) - ↑t⁻¹ * y := by
-  rw [← mul_assoc, mul_units_inv_eq hN, sub_mul, mul_assoc]
+  rw [← mul_assoc, Units.mul_inv_eq_inv_mul_sub_inv (mul_units_eq hN), sub_mul, mul_assoc]
 
 private theorem glTwoLieHomOfEuler_relations (k e : R) (hN : N * t = t * (N + 1)) :
     let d := (k - 1) • (1 : A) - N
@@ -197,8 +193,8 @@ private theorem glTwoLieHomOfEuler_relations (k e : R) (hN : N * t = t * (N + 1)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
   simp only [d, w, mul_add, add_mul, mul_sub, sub_mul, mul_assoc, mul_neg, neg_mul,
     mul_smul_comm, smul_mul_assoc, mul_one, one_mul, mul_units_eq hN, mul_units_mul_eq hN,
-    mul_units_inv_eq hN, mul_units_inv_mul_eq hN, Units.inv_mul_cancel_left,
-    Units.mul_inv_cancel_left, Units.inv_mul, Units.mul_inv] <;>
+    Units.mul_inv_eq_inv_mul_sub_inv (mul_units_eq hN), mul_units_inv_mul_eq hN,
+    Units.inv_mul_cancel_left, Units.mul_inv_cancel_left, Units.inv_mul, Units.mul_inv] <;>
   module
 
 /-- **The `gl 2`-action of an Euler operator.** Let `N` and `t` be elements of an associative
