@@ -222,6 +222,20 @@ def finiteRankAtlasFiberEquiv (e : A ≅ D) (x : X) : A.Fiber x ≃L[𝕜] D.Fib
 @[simp] theorem finiteRankAtlasFiberEquiv_symm (e : A ≅ D) (x : X) :
     e.symm.finiteRankAtlasFiberEquiv x = (e.finiteRankAtlasFiberEquiv x).symm := (rfl)
 
+@[simp] theorem finiteRankAtlasFiberEquiv_refl (A : FiniteRankAtlas 𝕜 X) (x : X) :
+    (Iso.refl A).finiteRankAtlasFiberEquiv x = .refl 𝕜 (A.Fiber x) := by
+  refine ContinuousLinearEquiv.ext (funext fun v ↦ ?_)
+  rw [finiteRankAtlasFiberEquiv_apply, refl_hom, FiniteRankAtlas.fiberMap_id, LinearMap.id_apply,
+    ContinuousLinearEquiv.refl_apply]
+
+@[simp] theorem finiteRankAtlasFiberEquiv_trans {C : FiniteRankAtlas 𝕜 X} (e : A ≅ D) (e' : D ≅ C)
+    (x : X) : (e ≪≫ e').finiteRankAtlasFiberEquiv x =
+      (e.finiteRankAtlasFiberEquiv x).trans (e'.finiteRankAtlasFiberEquiv x) := by
+  refine ContinuousLinearEquiv.ext (funext fun v ↦ ?_)
+  rw [ContinuousLinearEquiv.trans_apply]
+  simp only [finiteRankAtlasFiberEquiv_apply, trans_hom, FiniteRankAtlas.fiberMap_comp,
+    LinearMap.comp_apply]
+
 /-- The inverse of an isomorphism of atlases undoes it on every fibre. -/
 @[simp] theorem finiteRankAtlas_fiberMap_hom_inv_id (e : A ≅ D) (x : X) :
     e.inv.fiberMap x ∘ₗ e.hom.fiberMap x = LinearMap.id := by

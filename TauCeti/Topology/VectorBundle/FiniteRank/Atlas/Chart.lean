@@ -262,10 +262,10 @@ theorem continuousAt_chartCLM_comp_iff [Finite ι] (hb : ContinuousAt b y₀)
   TauCeti.continuousAt_pi_clm_iff_apply_single_one.trans <| forall_congr' fun _ ↦
     ((and_iff_right hb).symm.trans continuousAt_mk_iff.symm)
 
-/-- **Continuity of transitions.** Let `φ y` and `ψ y` be operators from coordinate spaces to the
-fibres of `A` over `b y` that send the basis vectors to maps into the total space continuous at
-`y₀`. If `ψ y₀` is invertible, then the operators `(ψ y)⁻¹ ∘ φ y` between coordinate spaces are
-continuous at `y₀`. -/
+/-- **Continuity of transitions.** Let `φ y` and `ψ y` be operators from coordinate spaces, that of
+`φ` being finite-dimensional, to the fibres of `A` over `b y` that send the basis vectors to maps
+into the total space continuous at `y₀`. If `ψ y₀` is invertible, then the operators `(ψ y)⁻¹ ∘ φ y`
+between coordinate spaces are continuous at `y₀`. -/
 theorem continuousAt_inverse_comp [Finite ι]
     {φ : ∀ y, (ι → 𝕜) →L[𝕜] A.Fiber (b y)} {ψ : ∀ y, (κ → 𝕜) →L[𝕜] A.Fiber (b y)}
     (hφ : ∀ i, ContinuousAt

@@ -112,9 +112,9 @@ theorem exists_hom_fiberMap_eq_of_isQuotientMap_sumElim {X : Type w} [Topologica
 
 /-- Let `V` be a family of topological vector spaces over `B` whose pullback along `p : Y → B` is
 identified with the fibres of a bundle `C`, and let `f` and `f'` be families of operators from
-coordinate spaces to `V` whose pullbacks to `Y` are continuous over an open set `U` when read in
-`C`. If `f'` is invertible over `U`, then the pullback of `b ↦ (f' b)⁻¹ ∘ f b` is continuous over
-`U`. -/
+coordinate spaces, that of `f` being finite-dimensional, to `V`. Suppose that over an open set `U`
+the pullbacks of `f` and `f'` to `Y` send the basis vectors to continuous sections of `C`. If `f'`
+is invertible over `U`, then the pullback of `b ↦ (f' b)⁻¹ ∘ f b` is continuous over `U`. -/
 private theorem continuousOn_inverse_comp_comp {Y : Type*} [TopologicalSpace Y]
     {C : FiniteRankAtlas 𝕜 Y} {p : Y → B} (hp : Continuous p) {V : B → Type*}
     [∀ b, AddCommGroup (V b)] [∀ b, Module 𝕜 (V b)] [∀ b, TopologicalSpace (V b)]
@@ -140,8 +140,9 @@ private theorem continuousOn_inverse_comp_comp {Y : Type*} [TopologicalSpace Y]
 /-- **Descent of continuity of transitions.** Let `i : X → B` and `j : W → B` be jointly a quotient
 map, let `V` be a family of topological vector spaces over `B` whose pullbacks along `i` and `j` are
 identified with the fibres of bundles `E` and `F`, and let `f` and `f'` be families of operators
-from coordinate spaces to `V` which over an open set `U` are continuous when read in `E` and in `F`.
-If `f'` is invertible over `U`, then the operators `(f' b)⁻¹ ∘ f b` between coordinate spaces are
+from coordinate spaces, that of `f` being finite-dimensional, to `V`. Suppose that over an open set
+`U` the pullbacks of `f` and `f'` send the basis vectors to continuous sections of `E` and `F`. If
+`f'` is invertible over `U`, then the operators `(f' b)⁻¹ ∘ f b` between coordinate spaces are
 continuous on `U`. -/
 theorem continuousOn_inverse_comp_of_isQuotientMap_sumElim {X : Type w} [TopologicalSpace X]
     {W : Type w'} [TopologicalSpace W] {i : C(X, B)} {j : C(W, B)}

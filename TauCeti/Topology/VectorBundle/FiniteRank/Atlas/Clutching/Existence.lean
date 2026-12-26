@@ -315,8 +315,8 @@ variable (𝕜) in
 /-- **Clutching.** Let `X` be the pushout of `m : S ⟶ A` and `g : S ⟶ B`, where `m` is a closed
 embedding, `A` is normal and paracompact and `B` is regular. Then real or complex bundles over `X`
 are equivalent to clutching data: triples of a bundle over `A`, a bundle over `B` and an isomorphism
-of their pullbacks to `S`. The inverse functor sends a clutching datum to the clutched bundle, and
-the counit identifies the pullbacks of the clutched bundle to `A` and `B` with the given ones. -/
+of their pullbacks to `S`. The inverse functor sends a clutching datum to the clutched bundle, whose
+pullbacks to `A` and `B` are identified with the given ones by `clutchingInverseCompPatchingIso`. -/
 noncomputable def clutchingEquivalence [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
     (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     FiniteRankAtlas 𝕜 X ≌ (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom) :=
@@ -334,6 +334,18 @@ noncomputable def clutchingEquivalence [NormalSpace A] [ParacompactSpace A] [Reg
     (clutchingEquivalence 𝕜 sq hm).functor =
       CategoricalPullback.patchingFunctor
         (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq) := (rfl)
+
+variable (𝕜) in
+/-- **The pullbacks of a clutched bundle.** The bundle that the inverse of `clutchingEquivalence`
+assigns to a clutching datum `(E, F, φ)` has pullbacks to the two sides that are isomorphic to `E`
+and `F`, compatibly with `φ` over the attaching space and naturally in the datum. This is the counit
+of `clutchingEquivalence`. -/
+noncomputable def clutchingInverseCompPatchingIso [NormalSpace A] [ParacompactSpace A]
+    [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
+    (clutchingEquivalence 𝕜 sq hm).inverse ⋙ CategoricalPullback.patchingFunctor
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq) ≅ 𝟭 _ :=
+  Functor.isoWhiskerLeft _ (eqToIso (clutchingEquivalence_functor sq hm).symm) ≪≫
+    (clutchingEquivalence 𝕜 sq hm).counitIso
 
 end RCLike
 

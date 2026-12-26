@@ -123,8 +123,9 @@ noncomputable def stratumCharts (n : ℕ) : VectorBundleCore 𝕜 {x // F.rank x
     (F.stratumCharts n).indexAt x = x := (rfl)
 
 /-- The chart of `F.stratumCharts n` at `z` has the domain of the frame at `z`. -/
-@[simp] theorem baseSet_stratumCharts (n : ℕ) (z : {x // F.rank x = n}) :
-    (F.stratumCharts n).baseSet z = Subtype.val ⁻¹' F.domain z := (rfl)
+-- `simp` writes `(F.stratumCharts n).baseSet z` as this base set (`VectorBundleCore.baseSet_at`).
+@[simp] theorem baseSet_localTriv_stratumCharts (n : ℕ) (z : {x // F.rank x = n}) :
+    ((F.stratumCharts n).localTriv z).baseSet = Subtype.val ⁻¹' F.domain z := (rfl)
 
 /-- The transitions of `F.stratumCharts n` are those of the frames: the coordinates of a vector in
 the frame at `z` are sent to its coordinates in the frame at `w`. -/
