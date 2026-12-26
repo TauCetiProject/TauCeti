@@ -43,14 +43,20 @@ theorem finrank_selfAdjoint_continuousLinearMap :
     (nondegenerate_inner (E := E))]
   refine (LinearEquiv.ofSubmodules LinearMap.toContinuousLinearMap _ _ ?_).finrank_eq.symm
   ext A
-  rw [Submodule.mem_map_equiv, LinearMap.mem_selfAdjointSubmodule]
   -- Both conditions say that `⟪A x, y⟫ = ⟪x, A y⟫` for all `x` and `y`.
-  exact Iff.trans Iff.rfl (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric (A := A)).symm
+  rw [Submodule.mem_map_equiv, LinearMap.mem_selfAdjointSubmodule, LinearMap.IsSelfAdjoint,
+    LinearMap.isAdjointPair_iff_comp_eq_compl₂, ← Submodule.mem_toAddSubgroup,
+    selfAdjoint.toAddSubgroup_submodule, selfAdjoint.mem_iff, ← isSelfAdjoint_iff,
+    ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric, LinearMap.IsSymmetric, LinearMap.ext_iff₂]
+  simp
 
 /-- The skew-adjoint operators on a real inner product space of dimension `n` form a real vector
 space of dimension `n (n - 1) / 2`. -/
 theorem finrank_skewAdjoint_continuousLinearMap :
     finrank ℝ (skewAdjoint.submodule ℝ (E →L[ℝ] E)) = (finrank ℝ E).choose 2 := by
+  -- `StarModule.decomposeProdAdjoint` is stated for the additive subgroups `selfAdjoint` and
+  -- `skewAdjoint`. The submodules have the same carriers and the same module structure, so their
+  -- finiteness instances apply to the subgroups.
   have : Module.Finite ℝ (selfAdjoint (E →L[ℝ] E)) :=
     inferInstanceAs (Module.Finite ℝ (selfAdjoint.submodule ℝ (E →L[ℝ] E)))
   have : Module.Finite ℝ (skewAdjoint (E →L[ℝ] E)) :=

@@ -9,15 +9,16 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.Trace
+public import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import Mathlib.Analysis.Complex.Conformal
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Asymptotics.VectorPolynomial
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Finrank
-import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
+import TauCeti.Analysis.InnerProductSpace.KulkarniNomizu
 
 /-!
 # The conformal Killing operator on Euclidean space
@@ -102,16 +103,20 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 `X` on a real inner product space of dimension `n`, where `div X = tr DX`. It is the trace-free part
 of the Lie derivative of the metric along `X`. -/
 noncomputable def conformalKillingOperator (X : E → E) (x : E) : E →L[ℝ] E :=
-  fderiv ℝ X x + adjoint (fderiv ℝ X x) -
-    (2 / (finrank ℝ E : ℝ) * LinearMap.trace ℝ E (fderiv ℝ X x).toLinearMap) •
-      ContinuousLinearMap.id ℝ E
+  traceFreePart ℝ E (fderiv ℝ X x + adjoint (fderiv ℝ X x))
+
+/-- The conformal Killing operator is the trace-free part of `DX + (DX)†`. -/
+theorem conformalKillingOperator_eq_traceFreePart (X : E → E) (x : E) :
+    conformalKillingOperator X x = traceFreePart ℝ E (fderiv ℝ X x + adjoint (fderiv ℝ X x)) :=
+  (rfl)
 
 /-- The conformal Killing operator, written out. -/
 theorem conformalKillingOperator_def (X : E → E) (x : E) :
     conformalKillingOperator X x = fderiv ℝ X x + adjoint (fderiv ℝ X x) -
       (2 / (finrank ℝ E : ℝ) * LinearMap.trace ℝ E (fderiv ℝ X x).toLinearMap) •
-        ContinuousLinearMap.id ℝ E :=
-  (rfl)
+        ContinuousLinearMap.id ℝ E := by
+  rw [conformalKillingOperator_eq_traceFreePart, traceFreePart_apply, toLinearMap_add, map_add,
+    trace_adjoint, RCLike.conj_to_real, ← two_mul, mul_div_right_comm]
 
 /-- The conformal Killing operator as a bilinear form:
 `⟪(L X) u, v⟫ = ⟪DX u, v⟫ + ⟪u, DX v⟫ - (2 / n) (div X) ⟪u, v⟫`. -/
@@ -125,30 +130,14 @@ theorem inner_conformalKillingOperator_apply (X : E → E) (x u v : E) :
 @[simp]
 theorem adjoint_conformalKillingOperator (X : E → E) (x : E) :
     adjoint (conformalKillingOperator X x) = conformalKillingOperator X x := by
-  refine ContinuousLinearMap.ext fun u ↦ ext_inner_right ℝ fun v ↦ ?_
-  rw [adjoint_inner_left, ← real_inner_comm, inner_conformalKillingOperator_apply,
-    inner_conformalKillingOperator_apply, real_inner_comm u v,
-    real_inner_comm u (fderiv ℝ X x v), real_inner_comm (fderiv ℝ X x u) v]
-  ring
+  rw [← star_eq_adjoint, conformalKillingOperator_eq_traceFreePart, ← star_eq_adjoint]
+  exact (IsSelfAdjoint.add_star_self (fderiv ℝ X x)).traceFreePart.star_eq
 
 /-- The conformal Killing operator takes values in the trace-free operators. -/
 @[simp]
 theorem trace_conformalKillingOperator (X : E → E) (x : E) :
     LinearMap.trace ℝ E (conformalKillingOperator X x).toLinearMap = 0 := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · rw [show (conformalKillingOperator X x).toLinearMap = 0 from Subsingleton.elim _ _, map_zero]
-  · have hn : (finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast (finrank_pos (R := ℝ) (M := E)).ne'
-    let b := stdOrthonormalBasis ℝ E
-    rw [LinearMap.trace_eq_sum_inner _ b]
-    simp only [coe_coe, real_inner_comm (conformalKillingOperator X x _),
-      inner_conformalKillingOperator_apply, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-      ← Finset.mul_sum]
-    simp only [LinearMap.trace_eq_sum_inner _ b, real_inner_self_eq_norm_sq, b.norm_eq_one,
-      coe_coe, real_inner_comm (b _) (fderiv ℝ X x _)]
-    simp only [one_pow, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      mul_one]
-    field_simp
-    ring
+  rw [conformalKillingOperator_eq_traceFreePart, trace_traceFreePart]
 
 /-- `L X` vanishes at `x` exactly when the symmetric part of `DX` at `x` is a multiple `c` of the
 identity. -/
@@ -178,19 +167,36 @@ theorem conformalKillingOperator_congr (h : X =ᶠ[𝓝 x] Y) :
     conformalKillingOperator X x = conformalKillingOperator Y x := by
   rw [conformalKillingOperator_def, conformalKillingOperator_def, h.fderiv_eq]
 
+/-- The conformal Killing operator of the zero field. -/
+@[simp]
+theorem conformalKillingOperator_zero (x : E) : conformalKillingOperator (0 : E → E) x = 0 := by
+  simp [conformalKillingOperator_eq_traceFreePart]
+
 /-- The conformal Killing operator of a sum. -/
 theorem conformalKillingOperator_add (hX : DifferentiableAt ℝ X x) (hY : DifferentiableAt ℝ Y x) :
     conformalKillingOperator (X + Y) x =
       conformalKillingOperator X x + conformalKillingOperator Y x := by
-  simp only [conformalKillingOperator_def, fderiv_add hX hY, map_add, toLinearMap_add]
-  module
+  simp only [conformalKillingOperator_eq_traceFreePart, fderiv_add hX hY, map_add]
+  abel
+
+/-- The conformal Killing operator of the negative of a field. -/
+@[simp]
+theorem conformalKillingOperator_neg (X : E → E) (x : E) :
+    conformalKillingOperator (-X) x = -conformalKillingOperator X x := by
+  simp only [conformalKillingOperator_eq_traceFreePart, fderiv_neg, map_neg, ← neg_add]
+
+/-- The conformal Killing operator of a difference. -/
+theorem conformalKillingOperator_sub (hX : DifferentiableAt ℝ X x) (hY : DifferentiableAt ℝ Y x) :
+    conformalKillingOperator (X - Y) x =
+      conformalKillingOperator X x - conformalKillingOperator Y x := by
+  rw [sub_eq_add_neg, conformalKillingOperator_add hX hY.neg, conformalKillingOperator_neg,
+    sub_eq_add_neg]
 
 /-- The conformal Killing operator of a constant multiple. -/
 theorem conformalKillingOperator_const_smul (c : ℝ) (X : E → E) (x : E) :
     conformalKillingOperator (c • X) x = c • conformalKillingOperator X x := by
-  simp only [conformalKillingOperator_def, fderiv_const_smul_field, toLinearMap_smul, map_smul,
-    smul_eq_mul, Pi.smul_apply, ← star_eq_adjoint]
-  module
+  simp only [conformalKillingOperator_eq_traceFreePart, fderiv_const_smul_field, Pi.smul_apply,
+    map_smulₛₗ, RCLike.conj_to_real, ← smul_add, RingHom.id_apply]
 
 /-! ### The explicit fields -/
 
@@ -230,17 +236,6 @@ private theorem inner_fderiv_quadratic_add (b x u v : E) :
   rw [real_inner_comm u x, real_inner_comm u b]
   ring
 
-omit [FiniteDimensional ℝ E] in
-private theorem hasFDerivAt_explicit (a b : E) (A : E →L[ℝ] E) (c : ℝ) (x : E) :
-    HasFDerivAt (fun x : E ↦ a + A x + c • x + (2 * ⟪b, x⟫) • x - ‖x‖ ^ 2 • b)
-      (A + c • ContinuousLinearMap.id ℝ E +
-        ((2 * ⟪b, x⟫) • ContinuousLinearMap.id ℝ E + ((2 : ℝ) • innerSL ℝ b).smulRight x -
-          ((2 : ℝ) • innerSL ℝ x).smulRight b)) x := by
-  have h := (((A.hasFDerivAt (x := x)).const_add a).add
-    ((hasFDerivAt_id x).const_smul c)).add (hasFDerivAt_quadratic b x)
-  refine h.congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
-  simp [add_sub_assoc]
-
 /-- **The explicit conformal Killing fields.** In every dimension, the field
 `x ↦ a + A x + c x + 2 ⟪b, x⟫ x - ‖x‖² b` with `A` skew-adjoint is a conformal Killing field. -/
 theorem conformalKillingOperator_affine_add_quadratic (a b : E) {A : E →L[ℝ] E}
@@ -250,23 +245,45 @@ theorem conformalKillingOperator_affine_add_quadratic (a b : E) {A : E →L[ℝ]
   refine conformalKillingOperator_eq_zero_iff.mpr ⟨c + 2 * ⟪b, x⟫, fun u v ↦ ?_⟩
   have h : ⟪A u, v⟫ = -⟪u, A v⟫ := by
     rw [← adjoint_inner_right, hA, neg_apply, inner_neg_right]
-  rw [(hasFDerivAt_explicit a b A c x).fderiv]
-  simp only [add_apply, sub_apply, smul_apply, id_apply, smulRight_apply, innerSL_apply_apply,
-    inner_add_left, inner_add_right, inner_sub_left, inner_sub_right, real_inner_smul_left,
-    real_inner_smul_right, smul_eq_mul, h]
-  rw [real_inner_comm u x, real_inner_comm u b]
-  ring
+  have hD : fderiv ℝ (fun x ↦ a + A x + c • x + (2 * ⟪b, x⟫) • x - ‖x‖ ^ 2 • b) x =
+      A + c • ContinuousLinearMap.id ℝ E +
+        fderiv ℝ (fun x : E ↦ (2 * ⟪b, x⟫) • x - ‖x‖ ^ 2 • b) x := by
+    have h1 := ((A.hasFDerivAt.const_add a).add ((hasFDerivAt_id x).const_smul c)).add
+      (hasFDerivAt_quadratic b x).differentiableAt.hasFDerivAt
+    exact (h1.congr_of_eventuallyEq (.of_forall fun y ↦ by simp [add_sub_assoc])).fderiv
+  simp only [hD, add_apply, smul_apply, id_apply, inner_add_left, inner_add_right,
+    real_inner_smul_left, real_inner_smul_right, h]
+  linear_combination inner_fderiv_quadratic_add b x u v
 
 /-! ### The derivatives of a conformal Killing field and of its conformal factor -/
+
+omit [FiniteDimensional ℝ E] in
+/-- The conformal factor `f` is one derivative less regular than `X`, because `f = ⟪DX e, e⟫` for
+a unit vector `e`. -/
+private theorem contDiffAt_of_inner_fderiv_add [Nontrivial E] {f : E → ℝ} {m n : ℕ∞ω}
+    (hX : ContDiffAt ℝ n X x) (hmn : m + 1 ≤ n)
+    (h : ∀ᶠ y in 𝓝 x, ∀ u v, ⟪fderiv ℝ X y u, v⟫ + ⟪u, fderiv ℝ X y v⟫ = 2 * f y * ⟪u, v⟫) :
+    ContDiffAt ℝ m f x := by
+  obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
+  have hf : ContDiffAt ℝ m (fun y ↦ ⟪fderiv ℝ X y e, e⟫) x :=
+    ((hX.fderiv_right hmn).clm_apply contDiffAt_const).inner ℝ contDiffAt_const
+  refine hf.congr_of_eventuallyEq (h.mono fun y hy ↦ ?_)
+  have := hy e e
+  rw [real_inner_self_eq_norm_sq, he, real_inner_comm (fderiv ℝ X y e) e] at this
+  linarith
 
 omit [FiniteDimensional ℝ E] in
 /-- **The second derivative of a conformal Killing field.** If the symmetric part of `DX` is
 `f • id` near `x`, then `D²X(w, u) = ⟪∇f, w⟫ u + ⟪∇f, u⟫ w - ⟪w, u⟫ ∇f` at `x`. -/
 theorem fderiv_fderiv_apply_eq_of_inner_fderiv_add [CompleteSpace E] {f : E → ℝ}
-    (hX : ContDiffAt ℝ 2 X x) (hf : DifferentiableAt ℝ f x)
+    (hX : ContDiffAt ℝ 2 X x)
     (h : ∀ᶠ y in 𝓝 x, ∀ u v, ⟪fderiv ℝ X y u, v⟫ + ⟪u, fderiv ℝ X y v⟫ = 2 * f y * ⟪u, v⟫)
     (w u : E) :
     fderiv ℝ (fderiv ℝ X) x w u = ⟪∇ f x, w⟫ • u + ⟪∇ f x, u⟫ • w - ⟪w, u⟫ • ∇ f x := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact Subsingleton.elim _ _
+  have hf : DifferentiableAt ℝ f x :=
+    (contDiffAt_of_inner_fderiv_add (m := 1) hX (by norm_num) h).differentiableAt one_ne_zero
   -- Differentiate the identity in the direction `w`.
   have hd (w u v : E) : ⟪fderiv ℝ (fderiv ℝ X) x w u, v⟫ + ⟪fderiv ℝ (fderiv ℝ X) x w v, u⟫ =
       2 * ⟪∇ f x, w⟫ * ⟪u, v⟫ := by
@@ -292,52 +309,22 @@ theorem fderiv_fderiv_apply_eq_of_inner_fderiv_add [CompleteSpace E] {f : E → 
   simp only [inner_sub_left, inner_add_left, real_inner_smul_left]
   linear_combination (h1 + h2 - h3) / 2
 
-omit [FiniteDimensional ℝ E] in
-/-- In dimension at least `3`, an operator `G` is zero if the expression
-`⟪G z, w⟫ u + ⟪G z, u⟫ w - ⟪w, u⟫ G z` is symmetric in `z` and `w`. -/
-private theorem eq_zero_of_inner_smul_symm (hn : 3 ≤ finrank ℝ E) {G : E →L[ℝ] E}
-    (h : ∀ z w u, ⟪G z, w⟫ • u + ⟪G z, u⟫ • w - ⟪w, u⟫ • G z =
-      ⟪G w, z⟫ • u + ⟪G w, u⟫ • z - ⟪z, u⟫ • G w) : G = 0 := by
-  classical
-  -- Pairing the identity with a unit vector `w` orthogonal to `z` and `u`.
-  have key (z w u : E) (hw : ‖w‖ = 1) (hz : ⟪z, w⟫ = 0) (hu : ⟪u, w⟫ = 0) :
-      ⟪G z, u⟫ = -(⟪z, u⟫ * ⟪G w, w⟫) := by
-    have := congr(⟪$(h z w u), w⟫)
-    simp only [inner_sub_left, inner_add_left, real_inner_smul_left, hz, hu,
-      real_inner_self_eq_norm_sq, hw, real_inner_comm u w] at this
-    linear_combination this
-  have hex (z u : E) : ∃ w : E, ‖w‖ = 1 ∧ ⟪z, w⟫ = 0 ∧ ⟪u, w⟫ = 0 := by
-    obtain ⟨w, hw, hw'⟩ := exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank (𝕜 := ℝ)
-      {z, u} (Finset.card_le_two.trans_lt hn)
-    exact ⟨w, hw, hw' z (by simp), hw' u (by simp)⟩
-  -- The quadratic form of `G` changes sign between orthogonal unit vectors, so it vanishes.
-  have hq (w : E) (hw : ‖w‖ = 1) : ⟪G w, w⟫ = 0 := by
-    obtain ⟨b, hb, hwb, -⟩ := hex w w
-    obtain ⟨c, hc, hwc, hbc⟩ := hex w b
-    have h1 := key w b w hb hwb hwb
-    have h2 := key w c w hc hwc hwc
-    have h3 := key b c b hc hbc hbc
-    rw [real_inner_self_eq_norm_sq, hw] at h1 h2
-    rw [real_inner_self_eq_norm_sq, hb] at h3
-    linarith
-  refine ContinuousLinearMap.ext fun z ↦ ext_inner_right ℝ fun u ↦ ?_
-  obtain ⟨w, hw, hz, hu⟩ := hex z u
-  rw [key z w u hw hz hu, hq w hw, mul_zero, neg_zero, zero_apply, inner_zero_left]
-
 /-- **The conformal factor of a conformal Killing field has zero Hessian** in dimension at least
 `3`: if the symmetric part of `DX` is `f • id` near `x`, then `Hess f = 0` at `x`. -/
 theorem fderiv_gradient_eq_zero_of_inner_fderiv_add (hn : 3 ≤ finrank ℝ E) {f : E → ℝ}
-    (hX : ContDiffAt ℝ 3 X x) (hf : ContDiffAt ℝ 2 f x)
+    (hX : ContDiffAt ℝ 3 X x)
     (h : ∀ᶠ y in 𝓝 x, ∀ u v, ⟪fderiv ℝ X y u, v⟫ + ⟪u, fderiv ℝ X y v⟫ = 2 * f y * ⟪u, v⟫) :
     fderiv ℝ (∇ f) x = 0 := by
+  have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  have hf : ContDiffAt ℝ 2 f x := contDiffAt_of_inner_fderiv_add hX (by norm_num) h
   have hg : HasFDerivAt (∇ f) (fderiv ℝ (∇ f) x) x :=
     ((hf.gradient_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
   have hDX : ContDiffAt ℝ 2 (fderiv ℝ X) x := hX.fderiv_right (by norm_num)
   have hD2 : ∀ᶠ y in 𝓝 x, ∀ w u, fderiv ℝ (fderiv ℝ X) y w u =
       ⟪∇ f y, w⟫ • u + ⟪∇ f y, u⟫ • w - ⟪w, u⟫ • ∇ f y := by
     filter_upwards [h.eventually_nhds, (hX.of_le (by norm_num : (2 : ℕ∞ω) ≤ 3)).eventually
-      (by simp), hf.eventually (by simp)] with y hy hXy hfy
-    exact fderiv_fderiv_apply_eq_of_inner_fderiv_add hXy (hfy.differentiableAt (by simp)) hy
+      (by simp)] with y hy hXy
+    exact fderiv_fderiv_apply_eq_of_inner_fderiv_add hXy hy
   -- The third derivative of `X`, computed from the formula for the second derivative.
   have hD3 (z w u : E) : fderiv ℝ (fderiv ℝ (fderiv ℝ X)) x z w u =
       ⟪fderiv ℝ (∇ f) x z, w⟫ • u + ⟪fderiv ℝ (∇ f) x z, u⟫ • w -
@@ -347,8 +334,23 @@ theorem fderiv_gradient_eq_zero_of_inner_fderiv_add (hn : 3 ≤ finrank ℝ E) {
     have h2 := (((hin w).smul_const u).add ((hin u).smul_const w)).sub (hg.const_smul ⟪w, u⟫)
     have h3 := congr($((h1.congr_of_eventuallyEq (hD2.mono fun y hy ↦ (hy w u).symm)).unique h2) z)
     simpa [fderivInnerCLM_apply] using h3
-  refine eq_zero_of_inner_smul_symm hn fun z w u ↦ ?_
-  rw [← hD3, ← hD3, hDX.isSymmSndFDerivAt (by simp) z w]
+  have hG (a b : E) : ⟪fderiv ℝ (∇ f) x a, b⟫ = ⟪fderiv ℝ (∇ f) x b, a⟫ :=
+    (isSymmetric_of_hasFDerivAt_gradient
+      ((hf.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by simp)) hg a b).trans
+      (real_inner_comm _ _)
+  -- The symmetry of `D³X` says that the Kulkarni–Nomizu product of `Hess f` with `⟪·, ·⟫` is zero.
+  have hK : LinearMap.BilinForm.kulkarniNomizu
+      ((innerₗ E).comp (fderiv ℝ (∇ f) x : E →ₗ[ℝ] E)) (innerₗ E) = 0 := by
+    ext z w v u
+    have h1 := congr(⟪$(hDX.isSymmSndFDerivAt (by simp) z w) u, v⟫)
+    rw [hD3, hD3] at h1
+    simp only [inner_sub_left, inner_add_left, real_inner_smul_left] at h1
+    simp only [LinearMap.BilinForm.kulkarniNomizu_apply, LinearMap.comp_apply, coe_coe,
+      innerₗ_apply_apply, LinearMap.zero_apply]
+    linear_combination (norm := (simp only [real_inner_comm]; ring)) h1 - ⟪u, v⟫ * hG z w
+  have hB := (LinearMap.BilinForm.kulkarniNomizu_innerₗ_eq_zero_iff hn).1 hK
+  exact ContinuousLinearMap.ext fun a ↦ ext_inner_right ℝ fun b ↦ by
+    simpa using congr($hB a b)
 
 /-! ### Classification -/
 
@@ -356,18 +358,21 @@ theorem fderiv_gradient_eq_zero_of_inner_fderiv_add (hn : 3 ≤ finrank ℝ E) {
 least `3`, then on `U` the field `X` is the sum of `x ↦ 2 ⟪b, x⟫ x - ‖x‖² b` for a vector `b` and
 an affine map `x ↦ B x + a`. -/
 private theorem exists_eq_quadratic_add (hn : 3 ≤ finrank ℝ E) {f : E → ℝ}
-    (hX : ContDiffOn ℝ 3 X U) (hf : ContDiffOn ℝ 2 f U) (hU : IsOpen U) (hU' : IsPreconnected U)
+    (hX : ContDiffOn ℝ 3 X U) (hU : IsOpen U) (hU' : IsPreconnected U)
     (h : ∀ x ∈ U, ∀ u v, ⟪fderiv ℝ X x u, v⟫ + ⟪u, fderiv ℝ X x v⟫ = 2 * f x * ⟪u, v⟫) :
     ∃ (a b : E) (B : E →L[ℝ] E),
       ∀ x ∈ U, X x = (2 * ⟪b, x⟫) • x - ‖x‖ ^ 2 • b + B x + a := by
   have hev : ∀ x ∈ U, ∀ᶠ y in 𝓝 x, ∀ u v,
       ⟪fderiv ℝ X y u, v⟫ + ⟪u, fderiv ℝ X y v⟫ = 2 * f y * ⟪u, v⟫ := fun x hx ↦
     (hU.eventually_mem hx).mono h
+  have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  have hf : ContDiffOn ℝ 2 f U := fun x hx ↦
+    (contDiffAt_of_inner_fderiv_add (hX.contDiffAt (hU.mem_nhds hx)) (by norm_num)
+      (hev x hx)).contDiffWithinAt
   -- The gradient of `f` is a constant vector `2 b`.
   obtain ⟨g, hg⟩ := hU.exists_is_const_of_fderiv_eq_zero hU'
     ((hf.gradient_of_isOpen hU (m := 1) (by norm_num)).differentiableOn one_ne_zero) fun x hx ↦
-      fderiv_gradient_eq_zero_of_inner_fderiv_add hn (hX.contDiffAt (hU.mem_nhds hx))
-        (hf.contDiffAt (hU.mem_nhds hx)) (hev x hx)
+      fderiv_gradient_eq_zero_of_inner_fderiv_add hn (hX.contDiffAt (hU.mem_nhds hx)) (hev x hx)
   obtain ⟨b, rfl⟩ : ∃ b : E, (2 : ℝ) • b = g :=
     ⟨(2 : ℝ)⁻¹ • g, smul_inv_smul₀ two_ne_zero g⟩
   -- So `X` has the same second derivative as the quadratic field `P` of `b`.
@@ -379,10 +384,9 @@ private theorem exists_eq_quadratic_add (hn : 3 ≤ finrank ℝ E) {f : E → �
         hasGradientAt_inner_const_left (𝕜 := ℝ) ((2 : ℝ) • b) x
     ext w u
     rw [fderiv_fderiv_apply_eq_of_inner_fderiv_add
-        ((hX.contDiffAt (hU.mem_nhds hx)).of_le (by norm_num))
-        ((hf.contDiffAt (hU.mem_nhds hx)).differentiableAt (by simp)) (hev x hx),
+        ((hX.contDiffAt (hU.mem_nhds hx)).of_le (by norm_num)) (hev x hx),
       fderiv_fderiv_apply_eq_of_inner_fderiv_add (hP.contDiffAt.of_le (by norm_num))
-        hgb.differentiableAt (.of_forall (inner_fderiv_quadratic_add b)), hg x hx, hgb.gradient]
+        (.of_forall (inner_fderiv_quadratic_add b)), hg x hx, hgb.gradient]
   -- Integrate twice.
   obtain ⟨B, hB⟩ := hU.exists_eq_add_of_fderiv_eq hU'
     ((hX.fderiv_of_isOpen hU (m := 2) (by norm_num)).differentiableOn (by simp))
@@ -403,10 +407,8 @@ private theorem exists_eq_of_conformalKillingOperator_eq_zero (hn : 3 ≤ finran
   · exact ⟨0, 0, 0, 0, by simp, by simp⟩
   have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
-  -- The conformal factor is `f = ⟪DX e, e⟫` for a unit vector `e`, a `C²` function on `U`.
+  -- The conformal factor is `f = ⟪DX e, e⟫` for a unit vector `e`.
   let f : E → ℝ := fun x ↦ ⟪fderiv ℝ X x e, e⟫
-  have hf : ContDiffOn ℝ 2 f U :=
-    ((hX.fderiv_of_isOpen hU (by norm_num)).clm_apply contDiffOn_const).inner ℝ contDiffOn_const
   have hfX : ∀ x ∈ U, ∀ u v,
       ⟪fderiv ℝ X x u, v⟫ + ⟪u, fderiv ℝ X x v⟫ = 2 * f x * ⟪u, v⟫ := fun x hx ↦ by
     obtain ⟨c, hc⟩ := conformalKillingOperator_eq_zero_iff.mp (hL x hx)
@@ -415,7 +417,7 @@ private theorem exists_eq_of_conformalKillingOperator_eq_zero (hn : 3 ≤ finran
       rw [real_inner_self_eq_norm_sq, he, real_inner_comm (fderiv ℝ X x e) e] at this
       linarith
     exact this ▸ hc
-  obtain ⟨a, b, B, hB⟩ := exists_eq_quadratic_add hn hX hf hU hU' hfX
+  obtain ⟨a, b, B, hB⟩ := exists_eq_quadratic_add hn hX hU hU' hfX
   -- The symmetric part of `B` is a multiple `c` of the identity.
   set c : ℝ := f x₀ - 2 * ⟪b, x₀⟫ with hc
   have hD : fderiv ℝ X x₀ = fderiv ℝ (fun x : E ↦ (2 * ⟪b, x⟫) • x - ‖x‖ ^ 2 • b) x₀ + B := by
@@ -463,26 +465,6 @@ theorem forall_conformalKillingOperator_eq_zero_iff (hn : 3 ≤ finrank ℝ E)
 
 /-! ### Conformal Killing fields vanishing at infinity -/
 
-/-- A quadratic polynomial with vector coefficients that tends to `0` at infinity is `0`. -/
-private theorem eq_zero_of_tendsto_quadratic {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {a p q : F}
-    (h : Tendsto (fun t : ℝ ↦ a + t • p + t ^ 2 • q) atTop (𝓝 0)) : a = 0 ∧ p = 0 ∧ q = 0 := by
-  have hi : Tendsto (fun t : ℝ ↦ t⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero
-  have hq : q = 0 := by
-    have h1 := ((hi.pow 2).smul h).sub (((hi.pow 2).smul_const a).add (hi.smul_const p))
-    refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) (by simpa using h1)
-    filter_upwards [eventually_ne_atTop 0] with t ht
-    match_scalars <;> field_simp <;> ring
-  subst hq
-  have hp : p = 0 := by
-    have h1 := (hi.smul h).sub (hi.smul_const a)
-    refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) (by simpa using h1)
-    filter_upwards [eventually_ne_atTop 0] with t ht
-    match_scalars
-    field_simp
-  subst hp
-  exact ⟨by simpa using h, rfl, rfl⟩
-
 /-- If an explicit conformal Killing field `x ↦ a + A x + c x + 2 ⟪b, x⟫ x - ‖x‖² b`, with `A`
 skew-adjoint, tends to `0` at infinity, then all its coefficients are zero. In particular the
 coefficients are determined by the field. -/
@@ -496,19 +478,24 @@ theorem affine_add_quadratic_eq_zero_of_tendsto_zero [Nontrivial E] {a b : E}
       rw [← Metric.cobounded_eq_cocompact, ← tendsto_norm_atTop_iff_cobounded]
       simp only [norm_smul]
       exact tendsto_norm_atTop_atTop.atTop_mul_const (norm_pos_iff.mpr hv)
-    refine eq_zero_of_tendsto_quadratic ((h.comp hv').congr fun t ↦ ?_)
-    simp only [Function.comp_apply, map_smul, real_inner_smul_right, norm_smul, mul_pow,
-      Real.norm_eq_abs, sq_abs]
-    module
+    -- Along the line `t ↦ t • v` the field is a quadratic polynomial in `t`.
+    let q : ℕ → E
+      | 0 => a
+      | 1 => A v + c • v
+      | _ => (2 * ⟪b, v⟫) • v - ‖v‖ ^ 2 • b
+    have hq := eq_zero_of_tendsto_sum_pow_smul (n := 3) (a := q)
+      IsOrderBornology.atTop_le_cobounded ((h.comp hv').congr fun t ↦ by
+        simp only [Function.comp_apply, map_smul, real_inner_smul_right, norm_smul, mul_pow,
+          Real.norm_eq_abs, sq_abs, Finset.sum_range_succ, Finset.sum_range_zero, q]
+        module)
+    exact ⟨hq 0 (by norm_num), hq 1 (by norm_num), hq 2 (by norm_num)⟩
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   have hb : b = 0 := by
     by_contra hb
-    have := (key b hb).2.2
-    rw [real_inner_self_eq_norm_sq, ← sub_smul, smul_eq_zero] at this
-    have := norm_pos_iff.mpr hb
-    rcases ‹_ ∨ _› with h | h
-    · nlinarith
-    · exact hb h
+    have h0 := (key b hb).2.2
+    rw [real_inner_self_eq_norm_sq, ← sub_smul, smul_eq_zero, or_iff_left hb] at h0
+    have hpos : 0 < ‖b‖ ^ 2 := by positivity
+    linarith
   have hskew (u : E) : ⟪A u, u⟫ = 0 := by
     have h1 : ⟪A u, u⟫ = -⟪u, A u⟫ := by
       rw [← adjoint_inner_right, hA, neg_apply, inner_neg_right]
@@ -545,8 +532,7 @@ def conformalKillingFields : Submodule ℝ (E → E) where
   add_mem' hX hY := ⟨hX.1.add hY.1, fun x ↦ by
     rw [conformalKillingOperator_add (hX.1.differentiable (by simp) x)
       (hY.1.differentiable (by simp) x), hX.2, hY.2, add_zero]⟩
-  zero_mem' := ⟨contDiff_const, fun x ↦ by
-    simpa using conformalKillingOperator_const_smul 0 (0 : E → E) x⟩
+  zero_mem' := ⟨contDiff_const, conformalKillingOperator_zero⟩
   smul_mem' c X hX := ⟨hX.1.const_smul c, fun x ↦ by
     rw [conformalKillingOperator_const_smul, hX.2, smul_zero]⟩
 
@@ -580,8 +566,10 @@ private noncomputable def explicitField :
 theorem finrank_conformalKillingFields (hn : 3 ≤ finrank ℝ E) :
     finrank ℝ (conformalKillingFields E) = (finrank ℝ E + 1) * (finrank ℝ E + 2) / 2 := by
   have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have hskew {A : E →L[ℝ] E} : A ∈ skewAdjoint.submodule ℝ (E →L[ℝ] E) ↔ adjoint A = -A :=
-    Iff.rfl
+  have hskew {A : E →L[ℝ] E} : A ∈ skewAdjoint.submodule ℝ (E →L[ℝ] E) ↔ adjoint A = -A := by
+    -- The analogue of Mathlib's `selfAdjoint.toAddSubgroup_submodule`.
+    have h : (skewAdjoint.submodule ℝ (E →L[ℝ] E)).toAddSubgroup = skewAdjoint (E →L[ℝ] E) := rfl
+    rw [← Submodule.mem_toAddSubgroup, h, skewAdjoint.mem_iff, star_eq_adjoint]
   have hinj : Function.Injective (explicitField E) := by
     refine (injective_iff_map_eq_zero _).mpr fun ⟨a, A, c, b⟩ h ↦ ?_
     obtain ⟨rfl, rfl, hA, rfl⟩ := affine_add_quadratic_eq_zero_of_tendsto_zero (a := a)
@@ -599,10 +587,14 @@ theorem finrank_conformalKillingFields (hn : 3 ≤ finrank ℝ E) :
   rw [← hrange, LinearMap.finrank_range_of_inj hinj, finrank_prod, finrank_prod, finrank_prod,
     finrank_self, finrank_skewAdjoint_continuousLinearMap]
   generalize finrank ℝ E = n
-  rw [mul_comm, ← Nat.add_sub_cancel (n := n + 1) (m := 1), ← Nat.choose_two_right,
-    Nat.choose_succ_succ' (n + 1) 1, Nat.choose_succ_succ' n 1]
-  simp only [Nat.choose_one_right, Nat.reduceAdd]
-  ring
+  -- `n + (n.choose 2 + (1 + n)) = (n + 1) (n + 2) / 2`
+  refine (Nat.div_eq_of_eq_mul_left two_pos ?_).symm
+  have h2 : n.choose 2 * 2 = n * (n - 1) := by
+    rw [Nat.choose_two_right, Nat.div_mul_cancel (Nat.even_mul_pred_self n).two_dvd]
+  rcases n with _ | n
+  · simp
+  · rw [Nat.add_sub_cancel] at h2
+    linear_combination -h2
 
 /-! ### The complex plane -/
 
@@ -625,12 +617,25 @@ theorem conformalKillingOperator_eq_zero_iff_differentiableAt_complex {X : ℂ �
     have h1 := hc 1 1
     have h2 := hc 1 Complex.I
     have h3 := hc Complex.I Complex.I
-    simp [Complex.inner] at h1 h2 h3
-    apply Complex.ext <;> simp <;> linarith
+    simp only [Complex.inner, one_mul, Complex.conj_re, map_one, mul_one, Complex.one_re,
+      Complex.mul_re, Complex.I_re, zero_mul, Complex.I_im, Complex.conj_im, mul_neg,
+      sub_neg_eq_add, zero_add, mul_zero, Complex.conj_I, Complex.neg_re,
+      zero_sub, neg_neg] at h1 h2 h3
+    apply Complex.ext
+    · simp only [smul_eq_mul, Complex.mul_re, Complex.I_re, zero_mul, Complex.I_im, one_mul,
+        zero_sub]
+      linarith
+    · simp only [smul_eq_mul, Complex.mul_im, Complex.I_re, zero_mul, Complex.I_im, one_mul,
+        zero_add]
+      linarith
   · intro h
     refine ⟨(L 1).re, fun u v ↦ ?_⟩
     rw [hL u, hL v, h]
-    simp [Complex.inner]
+    simp only [Complex.real_smul, smul_eq_mul, Complex.inner, map_add, map_mul,
+      Complex.conj_ofReal, Complex.conj_I, neg_mul, mul_neg, Complex.mul_re, Complex.add_re,
+      Complex.ofReal_re, Complex.conj_re, Complex.ofReal_im, Complex.conj_im, zero_mul, neg_zero,
+      sub_zero, Complex.neg_re, Complex.I_re, Complex.I_im, one_mul, sub_neg_eq_add, zero_add,
+      Complex.mul_im, Complex.add_im, add_zero, Complex.neg_im, zero_sub]
     ring
 
 end TauCeti
