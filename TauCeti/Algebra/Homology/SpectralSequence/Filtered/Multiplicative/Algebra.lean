@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.InducedFiltration
+public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Multiplicative
 
 /-!
 # Unit and associativity laws for the products on the pages of a filtration
