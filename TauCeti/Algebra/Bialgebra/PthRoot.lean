@@ -40,11 +40,16 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Bialgebra R A] (p : ℕ) [Fact
 
 /-- In characteristic `p`, a `p`-th root of a group-like element is group-like, if the tensor square
 of the bialgebra is reduced. -/
-theorem IsGroupLikeElem.of_pow [IsReduced R] (h : IsGroupLikeElem R (a ^ p)) :
-    IsGroupLikeElem R a where
-  counit_eq_one := powRingHom_injective (natCast_eq_zero_of_algebra R p R) <| by
+theorem IsGroupLikeElem.of_pow (h : IsGroupLikeElem R (a ^ p)) : IsGroupLikeElem R a where
+  counit_eq_one := by
+    -- The unit `R → A ⊗[R] A` has a retraction, so `R` is reduced as well.
+    have : IsReduced R := isReduced_of_injective (algebraMap R (A ⊗[R] A)) <|
+      Function.LeftInverse.injective
+        ((Bialgebra.counitAlgHom R A).comp (Algebra.TensorProduct.lmul' R)).commutes
+    refine powRingHom_injective (CharP.cast_eq_zero R p) ?_
     rw [powRingHom_apply, map_one, ← Bialgebra.counit_pow, h.counit_eq_one]
-  comul_eq_tmul_self := powRingHom_injective (natCast_eq_zero_of_algebra R p (A ⊗[R] A)) <| by
+  comul_eq_tmul_self := powRingHom_injective
+      (natCast_eq_zero_of_algebra (CharP.cast_eq_zero R p) (A ⊗[R] A)) <| by
     rw [powRingHom_apply, powRingHom_apply, ← Bialgebra.comul_pow, h.comul_eq_tmul_self,
       Algebra.TensorProduct.tmul_pow]
 
@@ -53,7 +58,7 @@ of the bialgebra is reduced. -/
 theorem Bialgebra.IsPrimitiveElem.of_pow (h : Bialgebra.IsPrimitiveElem R (a ^ p)) :
     Bialgebra.IsPrimitiveElem R a := by
   rw [Bialgebra.isPrimitiveElem_iff_comul_eq_tmul_add_tmul]
-  refine powRingHom_injective (natCast_eq_zero_of_algebra R p (A ⊗[R] A)) ?_
+  refine powRingHom_injective (natCast_eq_zero_of_algebra (CharP.cast_eq_zero R p) (A ⊗[R] A)) ?_
   rw [map_add, powRingHom_apply, powRingHom_apply, powRingHom_apply, ← Bialgebra.comul_pow,
     h.comul_eq_tmul_add_tmul, Algebra.TensorProduct.tmul_pow, Algebra.TensorProduct.tmul_pow,
     one_pow]

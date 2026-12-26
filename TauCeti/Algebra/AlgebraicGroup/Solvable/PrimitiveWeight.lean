@@ -301,7 +301,7 @@ private theorem HasWeight.of_pow [IsReduced (H ⊗[k] CommHopfAlgCat.quotient H 
     (toConv Algebra.TensorProduct.includeRight)
   rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv] at hn
   rw [hasWeight_iff_universal]
-  refine powRingHom_injective (p := p) (natCast_eq_zero_of_algebra k p _) ?_
+  refine powRingHom_injective (p := p) (natCast_eq_zero_of_algebra (CharP.cast_eq_zero k p) _) ?_
   rw [powRingHom_apply, powRingHom_apply, hχ.conj_pow hI hf _ _ _ hn,
     Algebra.TensorProduct.tmul_pow, hψ]
   simp [Algebra.TensorProduct.tmul_pow]

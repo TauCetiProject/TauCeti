@@ -51,6 +51,13 @@ theorem injective_comp_mkQuotient_identityComponent
     (connectedSpace_identityComponent F).toNonempty.elim fun x ↦
       x.nontrivial
   have h : Module.IsTorsionFree D C := inferInstance
+  -- The coordinate map of the restriction is the algebra map `D → C`.
+  have hmap (d : D) : (p ≫ CommHopfAlgCat.mkQuotient F.obj
+      (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := F))).hom d = algebraMap D C d := by
+    rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.mkQuotient_apply,
+      Ideal.Quotient.mkₐ_eq_mk, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
+      Ideal.Quotient.algebraMap_eq, RingHom.coe_coe]
+  rw [funext hmap]
   exact h.to_faithfulSMul.algebraMap_injective
 
 end TauCeti.FiniteTypeCommHopfAlgCat

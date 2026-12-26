@@ -20,7 +20,6 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Kaehler
 import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
-import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 import TauCeti.RingTheory.Kaehler.Transcendental
@@ -29,10 +28,11 @@ import TauCeti.RingTheory.Kaehler.Transcendental
 # Homomorphisms to the additive group given by primitive elements
 
 A primitive element `f` of the coordinate algebra of an affine group `N` is a homomorphism
-`f : N → 𝔾ₐ`. Let `N` be integral and of finite type over an algebraically closed field, and let
-`f ≠ 0`. Then `f` is transcendental, so the homomorphism is dominant and hence surjective on points.
-If `N` is smooth and the differential of `f` at the identity is nonzero, then the kernel of `f` is
-smooth. In characteristic zero the differential of `f` at the identity is always nonzero.
+`f : N → 𝔾ₐ`. Let `N` be integral, over a field, and let `f ≠ 0`. Then `f` is transcendental, so the
+homomorphism is dominant. If `N` is of finite type and the ground field is algebraically closed, it
+is surjective on rational points. If `N` is smooth and the differential of `f` at the identity is
+nonzero, then the kernel of `f` is smooth. In characteristic zero the differential of `f` at the
+identity is always nonzero.
 
 ## Main declarations
 
@@ -130,17 +130,19 @@ namespace Bialgebra.IsPrimitiveElem
 
 open TauCeti TauCeti.AdditiveGroup
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+section Field
 
-/-- **Nonzero primitive elements are transcendental**, over an algebraically closed field: an
-integral affine group has no nontrivial homomorphism to `𝔾ₐ` with finite image. -/
+variable {k : Type*} [Field k]
+
+/-- **Nonzero primitive elements are transcendental**: an integral affine group over a field has no
+nontrivial homomorphism to `𝔾ₐ` with finite image. -/
 theorem transcendental {A : Type*} [CommRing A] [IsDomain A] [Bialgebra k A] {f : A}
     (hf : IsPrimitiveElem k f) (h0 : f ≠ 0) : Transcendental k f := fun hint ↦ by
-  obtain ⟨c, hc⟩ := RingHom.mem_range.mp
-    (TauCeti.IsAlgClosed.isIntegral_iff_mem_range.mp hint.isIntegral)
-  have := hf.counit_eq_zero
-  rw [← hc, Bialgebra.counit_algebraMap] at this
-  exact h0 (by rw [← hc, this, map_zero])
+  -- The counit sends `f` to `0`, so `0` is a root of the minimal polynomial of `f`.
+  refine h0 ((minpoly.coeff_zero_eq_zero hint.isIntegral).mp ?_)
+  have h := congrArg (Bialgebra.counitAlgHom k A) (minpoly.aeval k f)
+  rwa [← Polynomial.aeval_algHom_apply, Bialgebra.counitAlgHom_apply, hf.counit_eq_zero, map_zero,
+    ← Polynomial.coeff_zero_eq_aeval_zero] at h
 
 /-- In characteristic zero, a nonzero homomorphism from an integral affine group to `𝔾ₐ` has nonzero
 differential at the identity: a function with zero differential is algebraic over the ground
@@ -155,11 +157,14 @@ theorem cotangentMap_ne_zero [CharZero k] {A : Type*} [CommRing A] [IsDomain A] 
   exact (hf.transcendental h0) ((isAlgebraic_algebraMap_iff
     (IsFractionRing.injective A (FractionRing A))).mp (D_eq_zero_iff_isAlgebraic.mp hF))
 
-variable {H : Type u} [CommRing H] [IsDomain H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+end Field
+
+variable {k : Type u} [Field k]
+  {H : Type u} [CommRing H] [IsDomain H] [HopfAlgebra k H] [Algebra.FiniteType k H]
 
 /-- A nonzero homomorphism to `𝔾ₐ` from an integral affine group of finite type over an
 algebraically closed field is surjective on points. -/
-theorem exists_ofConv_eq {f : H} (hf : IsPrimitiveElem k f) (h0 : f ≠ 0) (c : k) :
+theorem exists_ofConv_eq [IsAlgClosed k] {f : H} (hf : IsPrimitiveElem k f) (h0 : f ≠ 0) (c : k) :
     ∃ y : WithConv (H →ₐ[k] k), y.ofConv f = c := by
   have : Algebra.FiniteType k (_root_.CommHopfAlgCat.of k (SymmetricAlgebra k k)) :=
     SymmetricAlgebra.instFiniteType k k
@@ -171,9 +176,9 @@ theorem exists_ofConv_eq {f : H} (hf : IsPrimitiveElem k f) (h0 : f ≠ 0) (c : 
   rw [← gaPointsMulEquiv_mapDomain_ofPrimitiveElem hf, ← MulEquiv.eq_symm_apply]
   exact hy
 
-/-- **Separable additive characters have smooth kernel.** Over an algebraically closed field, the
-kernel of a homomorphism from a smooth connected affine group to `𝔾ₐ` with nonzero differential at
-the identity is smooth. -/
+/-- **Separable additive characters have smooth kernel.** The kernel of a homomorphism from a
+smooth integral affine group over a field to `𝔾ₐ` with nonzero differential at the identity is
+smooth. -/
 theorem smooth_quotient_ofPrimitive [Algebra.Smooth k H] {f : H} (hf : IsPrimitiveElem k f)
     (h0 : TauCeti.Bialgebra.cotangentMap k H f ≠ 0) :
     Algebra.Smooth k (H ⧸ (HopfIdeal.ofPrimitive hf).toIdeal) := by
