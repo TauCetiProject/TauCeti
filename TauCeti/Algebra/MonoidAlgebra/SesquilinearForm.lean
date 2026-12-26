@@ -10,13 +10,16 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Star.Basic
 import Mathlib.Algebra.Star.BigOperators
+public import TauCeti.RepresentationTheory.PermutationForm
 
 /-!
 # The sesquilinear form on a monoid algebra with orthonormal basis
 
 Let `R` be a commutative star semiring and `X` a type. The free module `R[X]` has the
 sesquilinear form `⟨f', f⟩ = ∑ x, f x * star (f' x)`, for which the basis `X` is orthonormal. It
-is conjugate linear in the first argument, as the inner product of Mathlib. The form is Hermitian,
+is conjugate linear in the first argument, as the inner product of Mathlib. It is the bilinear
+form `TauCeti.permutationForm` with the coefficients of the first argument conjugated.
+The form is Hermitian,
 and it is definite over a star-ordered ring with proper star (for instance `ℝ` and `ℂ`).
 
 ## Main definitions
@@ -39,16 +42,22 @@ namespace MonoidAlgebra
 variable {R X : Type*} [CommSemiring R] [StarRing R]
 
 /-- The sesquilinear form `⟨f', f⟩ = ∑ x, f x * star (f' x)` on `R[X]`, conjugate linear in the
-first argument `f'`. -/
+first argument `f'`. It is `TauCeti.permutationForm` applied to the conjugate of `f'`. -/
 noncomputable def sesqForm : R[X] →ₗ⋆[R] R[X] →ₗ[R] R where
-  toFun f' := Finsupp.linearCombination R (fun x ↦ star (f'.coeff x)) ∘ₗ
-    (coeffLinearEquiv R).toLinearMap
-  map_add' _ _ := by ext; simp
-  map_smul' _ _ := by ext; simp [starRingEnd_apply]
+  toFun f' := TauCeti.permutationForm R X (MonoidAlgebra.map (starRingEnd R : R →+ R) f')
+  map_add' _ _ := by ext; simp [MonoidAlgebra.coeff_map]
+  map_smul' _ _ := by ext; simp [MonoidAlgebra.coeff_map]
+
+/-- The form is `TauCeti.permutationForm` with the coefficients of the first argument conjugated. -/
+theorem sesqForm_eq_permutationForm (f' f : R[X]) :
+    sesqForm f' f =
+      TauCeti.permutationForm R X (MonoidAlgebra.map (starRingEnd R : R →+ R) f') f :=
+  (rfl)
 
 theorem sesqForm_apply (f' f : R[X]) :
     sesqForm f' f = f.coeff.sum fun x r ↦ r * star (f'.coeff x) := by
-  simp [sesqForm, Finsupp.linearCombination_apply]
+  rw [sesqForm_eq_permutationForm, TauCeti.permutationForm_comm, TauCeti.permutationForm_apply]
+  simp [MonoidAlgebra.coeff_map, starRingEnd_apply]
 
 @[simp]
 theorem sesqForm_single_right (f' : R[X]) (x : X) (r : R) :
