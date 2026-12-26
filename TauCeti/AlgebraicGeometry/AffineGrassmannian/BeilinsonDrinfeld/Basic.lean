@@ -108,7 +108,7 @@ lemma mem_legsCompl_iff [IsSeparated f] {p : I → Fin k} {T : Over B} {x : I �
 /-- If `f` is separated, the complement of the graphs commutes with base change in `T`. -/
 lemma legsCompl_comp [IsSeparated f] (p : I → Fin k) {T T' : Over B} (φ : T' ⟶ T)
     (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
-    legsCompl p (fun i ↦ φ ≫ x i) j = ((Over.pullback f).map φ).left ⁻¹ᵁ legsCompl p x j := by
+    legsCompl p (fun i ↦ φ ≫ x i) j = baseChangeMap f φ ⁻¹ᵁ legsCompl p x j := by
   simp only [legsCompl, ker_graphSection_comp, ← Scheme.IdealSheafData.comap_prod,
     Scheme.IdealSheafData.compl_support_comap]
 
@@ -310,17 +310,19 @@ section BaseChange
 
 variable [IsSeparated f]
 
-/-- Pullback of framed chains modified at the legs `x_i` along `T' ×_B X ⟶ T ×_B X`. -/
+/-- Pullback of framed chains modified at the legs `x_i` along
+`φ × id_X : T' ×_B X ⟶ T ×_B X`. -/
 def baseChange (φ : T' ⟶ T) (x : I → (T ⟶ Over.mk f)) :
     FramedModificationChain n (legsCompl p x) ⥤
       FramedModificationChain n (legsCompl p fun i ↦ φ ≫ x i) :=
-  FramedModificationChain.pullback ((Over.pullback f).map φ).left
+  FramedModificationChain.pullback (baseChangeMap f φ)
     fun j ↦ (legsCompl_comp p φ x j).le
 
-/-- `baseChange φ x` is the pullback of framed chains along `T' ×_B X ⟶ T ×_B X`. -/
+/-- `baseChange φ x` is the pullback of framed chains along
+`φ × id_X : T' ×_B X ⟶ T ×_B X`. -/
 lemma baseChange_def (φ : T' ⟶ T) (x : I → (T ⟶ Over.mk f)) :
     baseChange (n := n) (p := p) φ x =
-      FramedModificationChain.pullback ((Over.pullback f).map φ).left
+      FramedModificationChain.pullback (baseChangeMap f φ)
         fun j ↦ (legsCompl_comp p φ x j).le := (rfl)
 
 /-- Pullback of points of the Beilinson–Drinfeld Grassmannian along `φ : T' ⟶ T`. -/
@@ -338,7 +340,8 @@ def Point.map (φ : T' ⟶ T) (a : Point f p n T) : Point f p n T' :=
 @[simp] lemma Point.map_id (a : Point f p n T) : a.map (𝟙 T) = a := by
   obtain ⟨x, C, rfl⟩ := a.exists_mk_eq
   rw [Point.map_mk, baseChange_def, Point.mk_eq_mk_iff]
-  exact ⟨by simp, FramedModificationChain.nonempty_restrict_pullback_iso_of_eq_id (by simp) _ _ C⟩
+  exact ⟨by simp, FramedModificationChain.nonempty_restrict_pullback_iso_of_eq_id
+    (baseChangeMap_id f T) _ _ C⟩
 
 /-- Pulling a point back twice is pulling it back along the composite. -/
 @[simp] lemma Point.map_map (φ : T' ⟶ T) (ψ : T'' ⟶ T') (a : Point f p n T) :
@@ -346,7 +349,8 @@ def Point.map (φ : T' ⟶ T) (a : Point f p n T) : Point f p n T' :=
   obtain ⟨x, C, rfl⟩ := a.exists_mk_eq
   simp only [Point.map_mk, baseChange_def]
   refine Eq.symm <| Point.mk_eq_mk_iff.mpr ⟨by simp, ?_⟩
-  exact FramedModificationChain.nonempty_restrict_pullback_iso_of_eq_comp (by simp) _ _ _ _ C
+  exact FramedModificationChain.nonempty_restrict_pullback_iso_of_eq_comp
+    (baseChangeMap_comp f ψ φ) _ _ _ _ C
 
 @[simp] lemma Point.map_unit (φ : T' ⟶ T) (x : I → (T ⟶ Over.mk f)) :
     (Point.unit p n x).map φ = Point.unit p n fun i ↦ φ ≫ x i := by
