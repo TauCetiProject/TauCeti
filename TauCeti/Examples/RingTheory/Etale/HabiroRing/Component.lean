@@ -37,7 +37,7 @@ example : 5 ∈ orderComponent 6 1 ∧ 35 ∈ orderComponent 6 1 := by
   decide
 
 example : 10 ∈ orderComponent 6 2 :=
-  (mem_orderComponent_iff_of_eq_mul (k := 5) (m := 2) (by decide) rfl).mpr
+  (mem_orderComponent_iff_of_eq_mul (k := 5) (m := 2) (by decide) (by simp)).mpr
     (self_mem_orderComponent 6 2)
 
 example : 18 ∈ primaryOrders 6 := by
@@ -68,9 +68,9 @@ private theorem map_zetaFour {B : Type*} [CommRing B] (g : R →+* B) {m : ℕ} 
 /-- The orders in the component of `4` for `Δ = 4` are the products `4 * k` with `k` odd. -/
 private theorem mem_component_four {m : ℕ+} :
     m ∈ orderComponent 4 4 ↔ ∃ k : ℕ, Odd k ∧ (m : ℕ) = 4 * k := by
-  have h4 : (4 : ℕ+) ∈ primaryOrders 4 := (mem_primaryOrders_iff (by decide)).mpr fun _ _ h ↦ h
-  have hc (k : ℕ) : k.Coprime 4 ↔ Odd k :=
-    (Nat.coprime_pow_right_iff two_pos k 2).trans Nat.coprime_two_right
+  have h4 : (4 : ℕ+) ∈ primaryOrders 4 := by simp [mem_primaryOrders_iff]
+  have hc (k : ℕ) : k.Coprime 4 ↔ Odd k := by
+    rw [show 4 = 2 ^ 2 by norm_num, Nat.coprime_pow_right_iff two_pos, Nat.coprime_two_right]
   simp only [mem_orderComponent_iff_exists_eq_mul (by decide : 4 ≠ 0) h4, hc, PNat.val_ofNat]
 
 private theorem four_dvd (m : orderComponent 4 4) : 4 ∣ ((m : ℕ+) : ℕ) := by
@@ -139,7 +139,7 @@ private theorem halfSub_mem {i c : R} (hi : i ^ 2 = -1) (hc : 2 * c = 1) :
   have hφi : isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R
       (algebraMap R _ (i ^ l)) = algebraMap R _ (i ^ k) := by
     rw [isFrobeniusLift_id_int.completedEtaleFrobenius_algebraMap_of_pow_eq_one (n := 4)
-      ((Nat.coprime_pow_left_iff two_pos 2 p).mpr (Nat.coprime_two_left.mpr hpo))
+      (by rwa [show 4 = 2 ^ 2 by norm_num, Nat.coprime_pow_left_iff two_pos, Nat.coprime_two_left])
       (by rw [pow_right_comm, hi4, one_pow])]
     obtain ⟨t, rfl⟩ := hpo
     rw [hlk, ← pow_mul, show (2 * t + 1) * k * (2 * t + 1) = 4 * (t * (t + 1) * k) + k by ring,
