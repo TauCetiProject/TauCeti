@@ -63,6 +63,8 @@ to Habiro's restriction theorem.
 * `TauCeti.cycloAdjIndex_one_left`, `TauCeti.cycloAdjIndex_eq_one_of_coprime`: the adjacency index
   of the order one and `n` is `0`, the prime `p`, or `1`, as `n` is one, a power of `p`, or neither;
   two coprime orders other than one have adjacency index one.
+* `TauCeti.factorization_ne_of_cycloAdjIndex_eq_prime`: two orders whose adjacency index is a
+  prime `p` have different multiplicities at `p`.
 * `TauCeti.coprime_cycloAdjIndex_prime_pow_mul`: for distinct `m` and `n` prime to `p`, the
   adjacency index of `p ^ i * m` and `p ^ j * n` is prime to `p`.
 * `TauCeti.cycloAdjIndex_dvd_mul`: the adjacency index of two distinct orders divides their
@@ -327,6 +329,19 @@ theorem eq_cycloAdjIndex_of_factorization_ne {m n p : ℕ} (h : cycloAdjIndex m 
     (hp : m.factorization p ≠ n.factorization p) : p = cycloAdjIndex m n :=
   by_contra fun hne ↦ hp (factorization_eq_of_ne_cycloAdjIndex h hne)
 
+/-- Two orders whose adjacency index is a prime `p` have different multiplicities at `p`. -/
+theorem factorization_ne_of_cycloAdjIndex_eq_prime {m n p : ℕ} (hp : p.Prime)
+    (h : cycloAdjIndex m n = p) : m.factorization p ≠ n.factorization p := by
+  obtain ⟨hmn, a, ha, hrat⟩ := (cycloAdjIndex_eq_iff_of_prime hp).1 h
+  have hmul {k : ℕ} (hk : k ≠ 0) : (k * p ^ a).factorization p = k.factorization p + a := by
+    rw [mul_comm, hp.factorization_pow_mul_apply a hk]
+    simp [add_comm]
+  rcases hrat with rfl | rfl
+  · rw [hmul fun hn ↦ hmn (by rw [hn, zero_mul])]
+    omega
+  · rw [hmul fun hm ↦ hmn (by rw [hm, zero_mul])]
+    omega
+
 /-- Let the orders `s` and `t` have different multiplicities at `p`. An order `u` whose adjacency
 indices with `s`, with `t`, and that of `s` with `t`, are not one has the same multiplicity as `s`
 at every prime other than `p`. -/
@@ -368,12 +383,9 @@ theorem exists_prime_subset_range_mul_pow {S : Set ℕ}
     exact h 0 hu w hw (cycloAdjIndex_eq_one_iff.2 ⟨hw0.symm, fun q b hq _ ↦
       ⟨(mul_ne_zero hw0 (pow_ne_zero _ hq.ne_zero)).symm, by simpa using hw0⟩⟩)
   -- `s` and `t` have different multiplicities at `p`.
-  have hst_ne : s.factorization p ≠ t.factorization p := by
-    have hmul (k : ℕ) (hk : k ≠ 0) : (k * p ^ a).factorization p = k.factorization p + a := by
-      simp [Nat.factorization_mul hk (pow_ne_zero _ hp.ne_zero), hp.factorization_pow]
-    rcases hpa with rfl | rfl
-    · rw [hmul t (h0 t ht)]; omega
-    · rw [hmul s (h0 s hs)]; omega
+  have hst_ne : s.factorization p ≠ t.factorization p :=
+    factorization_ne_of_cycloAdjIndex_eq_prime hp
+      ((cycloAdjIndex_eq_iff_of_prime hp).2 ⟨hst, a, ha, hpa⟩)
   -- Every order of `S` agrees with `s` away from `p`, so it is the `p`-free part of `s` times a
   -- power of `p`.
   refine ⟨p, ordCompl[p] s, hp, fun u hu ↦ ⟨u.factorization p, ?_⟩⟩
