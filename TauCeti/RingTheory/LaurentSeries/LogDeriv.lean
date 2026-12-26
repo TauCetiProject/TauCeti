@@ -85,10 +85,7 @@ theorem logDeriv_unitX_zpow (n : ℤ) :
 theorem logDeriv_map_ofPowerSeries (v : R⟦X⟧ˣ) :
     (laurentSeriesDerivation R).logDeriv (.ofMul (Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) v)) =
       ofPowerSeries ℤ R (↑v⁻¹ * d⁄dX (v : R⟦X⟧)) := by
-  rw [Derivation.logDeriv_apply, laurentSeriesDerivation_apply, ← map_inv, Units.coe_map,
-    Units.coe_map]
-  simp only [MonoidHom.coe_ofClass]
-  rw [← coe_derivative, smul_eq_mul, map_mul]
+  simp [Derivation.logDeriv_apply]
 
 /-- Over an integral domain, the logarithmic derivative of a unit is `n X⁻¹ + v⁻¹ v'` for `n` the
 order of the unit and a unit power series `v`. -/

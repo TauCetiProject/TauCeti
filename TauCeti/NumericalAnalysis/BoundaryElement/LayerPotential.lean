@@ -47,6 +47,8 @@ is a uniform limit of continuous potentials.
 * `TauCeti.doubleLayerKernel`: the double-layer kernel;
   `TauCeti.doubleLayerKernel_eq_inner_div`: its explicit form, and
   `TauCeti.doubleLayerKernel_eq_fderiv`: it is the derivative of `Φ(x - ·)` at the source point.
+* `ContinuousOn.uncurry_doubleLayerKernel`: the double-layer kernel is continuous off the diagonal
+  where the normal field is continuous at the source point.
 * `TauCeti.singleLayerPotential`, `TauCeti.doubleLayerPotential`: the layer potentials, and
   `TauCeti.adjointDoubleLayer`: the adjoint double-layer operator, with the transposed kernel.
 * `TauCeti.harmonicOnNhd_singleLayerPotential`, `TauCeti.harmonicOnNhd_doubleLayerPotential`:
@@ -111,6 +113,24 @@ theorem doubleLayerKernel_eq_inner_div [Nontrivial F] (ν : F → F) (x y : F) :
 @[simp]
 theorem doubleLayerKernel_self (ν : F → F) (x : F) : doubleLayerKernel ν x x = 0 := by
   simp [doubleLayerKernel]
+
+/-- The double-layer kernel is continuous off the diagonal, at the source points `y` of a set `s`
+on which `ν` is continuous. -/
+theorem _root_.ContinuousOn.uncurry_doubleLayerKernel {ν : F → F} {s : Set F}
+    (hν : ContinuousOn ν s) :
+    ContinuousOn (Function.uncurry (doubleLayerKernel ν)) {p | p.1 ≠ p.2 ∧ p.2 ∈ s} := by
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · exact (continuous_of_discreteTopology).continuousOn
+  have h : Function.uncurry (doubleLayerKernel ν) = fun p ↦ ⟪ν p.2, p.1 - p.2⟫ /
+      (roundSphereVolume (finrank ℝ F - 1) * ‖p.1 - p.2‖ ^ finrank ℝ F) :=
+    funext fun p ↦ doubleLayerKernel_eq_inner_div ν p.1 p.2
+  rw [h]
+  have hs : MapsTo Prod.snd {p : F × F | p.1 ≠ p.2 ∧ p.2 ∈ s} s := fun _ hp ↦ hp.2
+  refine ((hν.comp continuousOn_snd hs).inner
+    (by fun_prop)).div (by fun_prop) fun p hp ↦ ?_
+  have := norm_pos_iff.2 (sub_ne_zero.2 hp.1)
+  have := roundSphereVolume_pos (finrank ℝ F - 1)
+  positivity
 
 /-- **The double-layer kernel is the normal derivative of the fundamental solution at the source
 point**: `∂Φ(x - y)/∂ν(y)` is the derivative of `Φ(x - ·)` at `y` in the direction `ν y`. -/

@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteArti
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Compatibility
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
-import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 
 /-!
 # Global Artin maps at a finite place

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
+import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # The number field of an irreducible Weil polynomial
@@ -63,7 +63,8 @@ theorem finrank_weilNumberField (P : ℤ[X]) :
   finrank_quotient_span_eq_natDegree.trans
     (natDegree_map_eq_of_injective (RingHom.injective_int _) P)
 
-/-- The complex roots of a Weil `q`-polynomial `P`, seen over `ℚ`, lie on the circle `z̄ z = q`. -/
+/-- The complex roots of a Weil `q`-polynomial `P`, seen over `ℚ`,
+lie on the circle `star z * z = q`. -/
 private theorem IsWeilPolynomial.star_mul_self_of_mem_roots_map {q : ℕ} {P : ℤ[X]}
     (hP : IsWeilPolynomial q P) (σ : ℚ →+* ℂ) (r : ℂ)
     (hr : r ∈ ((P.map (Int.castRingHom ℚ)).map σ).roots) : star r * r = σ q := by
@@ -122,9 +123,7 @@ theorem IsWeilPolynomial.two_mul_finrank_adjoin_root_add_div (hP : IsWeilPolynom
       Module.finrank ℚ (IntermediateField.adjoin ℚ
         {(AdjoinRoot.root (P.map (Int.castRingHom ℚ)) +
            q / AdjoinRoot.root (P.map (Int.castRingHom ℚ)) : weilNumberField P)}) := by
-    rw [hP.maximalRealSubfield_weilNumberField]
-    -- both sides are the degree of one set, as a subfield and as an intermediate field
-    rfl
+    rw [hP.maximalRealSubfield_weilNumberField, IntermediateField.finrank_toSubfield_left]
   rw [← h, ← finrank_weilNumberField P,
     IsCMField.finrank_eq_two_mul_finrank_maximalRealSubfield (weilNumberField P)]
 

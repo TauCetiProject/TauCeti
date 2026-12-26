@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
+import TauCeti.Algebra.GroupAction.Equiv
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 
 /-!
@@ -138,3 +139,59 @@ theorem exists_discreteTopRep_res_iso (X : TopRep.{w} R H) [DiscreteTopology X.V
 end Quotient
 
 end TauCeti
+
+namespace TopRep
+
+open CategoryTheory
+
+/-- An additive map between topological representations that commutes with the scalars and with the
+group is a morphism if the source is discrete. -/
+def homOfAddMonoidHom {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
+    {Y W : TopRep k G} [DiscreteTopology Y.V] (q : Y.V →+ W.V)
+    (hq : ∀ (c : k) (m : Y.V), q (c • m) = c • q m)
+    (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) : Y ⟶ W :=
+  TopRep.ofHom ⟨⟨{ toFun := q, map_add' := q.map_add, map_smul' := hq },
+    continuous_of_discreteTopology⟩, fun h ↦ ContinuousLinearMap.ext (hρ h)⟩
+
+/-- `homOfAddMonoidHom q hq hρ` acts as `q`. -/
+@[simp]
+theorem homOfAddMonoidHom_apply {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
+    {Y W : TopRep k G} [DiscreteTopology Y.V] (q : Y.V →+ W.V)
+    (hq : ∀ (c : k) (m : Y.V), q (c • m) = c • q m)
+    (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) (m : Y.V) :
+    (homOfAddMonoidHom q hq hρ).hom m = q m :=
+  (rfl)
+
+/-- An additive isomorphism between discrete topological representations that commutes with the
+scalars and with the group is an isomorphism of representations. -/
+def isoOfAddEquiv {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
+    {Y W : TopRep k G} [DiscreteTopology Y.V] [DiscreteTopology W.V] (q : Y.V ≃+ W.V)
+    (hq : ∀ (c : k) (m : Y.V), q (c • m) = c • q m)
+    (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) : Y ≅ W where
+  hom := homOfAddMonoidHom q.toAddMonoidHom hq hρ
+  inv := homOfAddMonoidHom q.symm.toAddMonoidHom
+    (q.symm_map_smul_of_map_smul hq)
+    fun h m ↦ q.injective <| by
+      rw [AddEquiv.coe_toAddMonoidHom, hρ, q.apply_symm_apply, q.apply_symm_apply]
+  hom_inv_id := by ext m; exact q.symm_apply_apply m
+  inv_hom_id := by ext m; exact q.apply_symm_apply m
+
+/-- `isoOfAddEquiv q hq hρ` acts as `q`. -/
+@[simp]
+theorem isoOfAddEquiv_hom_apply {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
+    {Y W : TopRep k G} [DiscreteTopology Y.V] [DiscreteTopology W.V] (q : Y.V ≃+ W.V)
+    (hq : ∀ (c : k) (m : Y.V), q (c • m) = c • q m)
+    (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) (m : Y.V) :
+    (isoOfAddEquiv q hq hρ).hom.hom m = q m :=
+  (rfl)
+
+/-- The inverse of `isoOfAddEquiv q hq hρ` acts as the inverse of `q`. -/
+@[simp]
+theorem isoOfAddEquiv_inv_apply {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
+    {Y W : TopRep k G} [DiscreteTopology Y.V] [DiscreteTopology W.V] (q : Y.V ≃+ W.V)
+    (hq : ∀ (c : k) (m : Y.V), q (c • m) = c • q m)
+    (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) (m : W.V) :
+    (isoOfAddEquiv q hq hρ).inv.hom m = q.symm m :=
+  (rfl)
+
+end TopRep
