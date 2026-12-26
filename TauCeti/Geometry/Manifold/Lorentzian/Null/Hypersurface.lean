@@ -9,8 +9,7 @@ public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Normal
 import TauCeti.Geometry.Manifold.Immersion.Basic
-import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.RegularValue
+import TauCeti.Geometry.Manifold.RegularValue.Rank
 import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -115,13 +114,6 @@ variable {g} {F : S → M}
 section FiniteDimensional
 
 variable [FiniteDimensional ℝ E]
-
-omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
-/-- The tangent image of a codimension-one immersion is a hyperplane. -/
-private theorem finrank_range_mfderiv_add_one {y : S} (hinj : Injective (mfderiv J I F y))
-    (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
-    finrank ℝ (mfderiv J I F y).range + 1 = finrank ℝ (TangentSpace I (F y)) := by
-  rw [LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace, hdim]
 
 /-- A codimension-one immersion is a null hypersurface exactly when each normal line is contained
 in the tangent image. -/

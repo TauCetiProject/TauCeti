@@ -254,13 +254,7 @@ theorem _root_.IsStarProjection.suspensionBottLoop_map_eval {e : Matrix n n (Uni
 theorem _root_.IsStarProjection.suspensionBottLoop_mem_unitary {e : Matrix n n (Unitization ℂ A)}
     (he : IsStarProjection e) :
     e.suspensionBottLoop ∈ unitary (Matrix n n (Unitization ℂ (CStarSuspension A))) := by
-  have hext {X Y : Matrix n n (Unitization ℂ (CStarSuspension A))}
-      (h : ∀ t : Ioo (0 : ℝ) 1,
-        X.map (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t)) =
-          Y.map (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t))) :
-      X = Y :=
-    have : Nonempty (Ioo (0 : ℝ) 1) := ⟨⟨1 / 2, by norm_num, by norm_num⟩⟩
-    Matrix.ext fun i j ↦ ZeroAtInftyContinuousMap.unitization_ext fun t ↦ congr_fun₂ (h t) i j
+  have : Nonempty (Ioo (0 : ℝ) 1) := nonempty_Ioo_subtype zero_lt_one
   have hstar (X : Matrix n n (Unitization ℂ (CStarSuspension A))) (t : Ioo (0 : ℝ) 1) :
       (star X).map (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t))
         = star (X.map
@@ -272,7 +266,7 @@ theorem _root_.IsStarProjection.suspensionBottLoop_mem_unitary {e : Matrix n n (
         unitary (Matrix n n (Unitization ℂ A)) :=
     mul_mem (he.bottLoop_mem_unitary t) ((he.matrix_map _).bottLoop_mem_unitary (-t))
   rw [Unitary.mem_iff]
-  constructor <;> refine hext fun t ↦ ?_ <;>
+  constructor <;> refine ZeroAtInftyContinuousMap.matrix_unitization_ext fun t ↦ ?_ <;>
     rw [Matrix.map_mul, hstar, he.suspensionBottLoop_map_eval,
       Matrix.map_one _ (map_zero _) (map_one _)]
   exacts [Unitary.star_mul_self_of_mem (hu t), Unitary.mul_star_self_of_mem (hu t)]

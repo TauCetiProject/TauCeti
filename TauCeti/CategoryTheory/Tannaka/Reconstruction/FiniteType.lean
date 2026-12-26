@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.TensorGenerator
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Tensor.Generator
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.HopfAlgebra
 
 /-!

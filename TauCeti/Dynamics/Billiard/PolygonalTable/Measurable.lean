@@ -196,6 +196,17 @@ theorem measurable_inwardRep : Measurable (T.inwardRep) := by
   exact Measurable.ite measurableSet_setOf_pointsInward measurable_id
     (measurable_fst.prodMk measurable_reflectAt)
 
+/-- The inward representative of a state of the phase space is a Borel function of the state. -/
+theorem PhaseSpace.measurable_inwardRep : Measurable (PhaseSpace.inwardRep T) := by
+  have h : PhaseSpace.inwardRep T = PhaseSpace.lift (fun p => T.inwardRep ((p.1 : ℂ), p.2))
+      fun _ _ h => h.inwardRep_eq.symm := by
+    funext z
+    induction z using PhaseSpace.ind
+    rw [PhaseSpace.inwardRep_mk, PhaseSpace.lift_mk]
+  rw [h]
+  exact PhaseSpace.measurable_lift <| PolygonalTable.measurable_inwardRep.comp
+    ((measurable_subtypeVal.comp measurable_fst).prodMk measurable_snd)
+
 /-- **The forward regular states form a Borel set.** -/
 theorem measurableSet_setOf_isForwardRegular :
     MeasurableSet {q : ℂ × Circle | T.IsForwardRegular q} := by

@@ -12,7 +12,7 @@ import TauCeti.Analysis.Real.Sqrt
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.MeasureTheory.Measure.Dirac
+public import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.MulAction
@@ -67,13 +67,17 @@ for set and probability integrals.
 * `TauCeti.MeasureTheory.eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero`: a function `g` of
   integral zero lies at `L¹` distance at least `‖∫ f‖` from every function `f`, with no
   integrability assumption.
+* `TauCeti.integral_add_of_integral_eq_zero`: adding an integrable function with integral zero does
+  not change a Bochner integral, whether or not the other summand is integrable.
 
-## Finite averages and weighted double sums
+## Finite averages, weighted double sums and product expansions
 
 * `MeasureTheory.integrable_expect` and `MeasureTheory.integral_expect`: a finite average of
   integrable functions is integrable, and its integral is the average of the integrals.
 * `MeasureTheory.integral_sum_smul_sum` and `MeasureTheory.integral_sum_mul_sum`: commute Bochner
   integration with a weighted finite sum of finite sums of integrable functions.
+* `MeasureTheory.integral_sub_mul_sub`: the integral of `(u₁ - u₂) (v₁ - v₂)` expands into the
+  integrals of the four products when these are integrable.
 
 ## Counting measures of multisets
 
@@ -82,6 +86,9 @@ for set and probability integrals.
   of its values over `s`. Its measure-level facts are in `TauCeti.MeasureTheory.Measure.Dirac`.
 * `Multiset.integral_sum_map_dirac_eq_zero_of_forall_mem`: a function vanishing on `s` has
   integral zero against that counting measure, with no measurability assumption on singletons.
+* `TauCeti.integral_finiteBoltzmannMeasure`: for a weight `f` nonnegative on a finite set `S`,
+  the integral against `TauCeti.finiteBoltzmannMeasure` is the weighted average
+  `Σ_{ω ∈ S} (f ω / Σ_{ω' ∈ S} f ω') • g ω`.
 
 ## Measures carried by the roots of a polynomial
 
@@ -117,6 +124,8 @@ for set and probability integrals.
   function with that of its pointwise minimum or maximum with another integrable function.
 * `integral_mono_of_integral_nonneg` gives `∫ g ≤ ∫ h` for `g ≤ h` almost everywhere,
   with `h` integrable and `∫ h ≥ 0`, without assuming `g` integrable.
+* `MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral` reads the lower integral of
+  `‖g‖ₑ ^ n` as `ENNReal.ofReal` of the Bochner integral of `‖g‖ ^ n`.
 * `MeasureTheory.Integrable.integral_le_integral_max_sub_add` gives `∫ f ≤ ∫ (f - h)⁺ + ∫ h` for
   `h` integrable with `∫ h ≥ 0`, without assuming `f` integrable.
 * `ofReal_setIntegral_norm_sq_eq` reads the set integral of `‖f‖²` in `ℝ≥0∞` as the lower
@@ -414,6 +423,20 @@ end Multiset
 
 namespace TauCeti
 
+/-- **Expectations under a finite Boltzmann measure**: for a weight `f` nonnegative on `S`, the
+integral of `g` is the sum over `S` of `(f ω / Σ_{ω' ∈ S} f ω') • g ω`. -/
+theorem integral_finiteBoltzmannMeasure {α E : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {S : Set α} (hS : S.Finite) {f : α → ℝ} (hf : ∀ ω ∈ S, 0 ≤ f ω) (g : α → E) :
+    ∫ ω, g ω ∂finiteBoltzmannMeasure hS f =
+      ∑ ω ∈ hS.toFinset, (f ω / ∑ ω' ∈ hS.toFinset, f ω') • g ω := by
+  have hf' : ∀ ω ∈ hS.toFinset, 0 ≤ f ω := fun ω hω => hf ω (hS.mem_toFinset.1 hω)
+  rw [finiteBoltzmannMeasure_def, integral_finsetSum_measure fun ω _ =>
+    (integrable_dirac eNorm_lt_top).smul_measure ENNReal.ofReal_ne_top]
+  refine Finset.sum_congr rfl fun ω hω => ?_
+  rw [integral_smul_measure, integral_dirac,
+    ENNReal.toReal_ofReal (div_nonneg (hf' ω hω) (Finset.sum_nonneg hf'))]
+
 /-- On a finite measure space, an a.e. norm bound bounds the second moment by the squared
 bound times the total mass. No measurability assumption is needed for this upper bound. -/
 theorem integral_norm_sq_le_of_ae_bound {Ω E : Type*} [MeasurableSpace Ω]
@@ -596,6 +619,21 @@ theorem _root_.MeasureTheory.integral_sum_mul_sum {α ι 𝕜 : Type*} {κ : ι 
     ∫ y, (∑ i ∈ s, w i * ∑ k ∈ t i, g i k y) ∂μ =
       ∑ i ∈ s, w i * ∑ k ∈ t i, ∫ y, g i k y ∂μ :=
   _root_.MeasureTheory.integral_sum_smul_sum s t w g hg
+
+/-- The integral of the product of two differences expands into the integrals of the four
+products, provided each of these products is integrable. -/
+theorem _root_.MeasureTheory.integral_sub_mul_sub {α R : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedRing R] [NormedSpace ℝ R] {u₁ u₂ v₁ v₂ : α → R}
+    (h₁₁ : Integrable (fun x ↦ u₁ x * v₁ x) μ) (h₁₂ : Integrable (fun x ↦ u₁ x * v₂ x) μ)
+    (h₂₁ : Integrable (fun x ↦ u₂ x * v₁ x) μ) (h₂₂ : Integrable (fun x ↦ u₂ x * v₂ x) μ) :
+    ∫ x, (u₁ x - u₂ x) * (v₁ x - v₂ x) ∂μ =
+      ∫ x, u₁ x * v₁ x ∂μ - ∫ x, u₁ x * v₂ x ∂μ - ∫ x, u₂ x * v₁ x ∂μ +
+        ∫ x, u₂ x * v₂ x ∂μ := by
+  simp_rw [sub_mul, mul_sub]
+  rw [integral_sub (f := fun x ↦ u₁ x * v₁ x - u₁ x * v₂ x)
+    (g := fun x ↦ u₂ x * v₁ x - u₂ x * v₂ x) (h₁₁.sub h₁₂) (h₂₁.sub h₂₂), integral_sub h₁₁ h₁₂,
+    integral_sub h₂₁ h₂₂]
+  abel
 
 /-- The negative exponential of an almost-everywhere nonnegative, almost-everywhere measurable
 function is integrable on a finite measure space. -/
@@ -1047,14 +1085,23 @@ theorem ofReal_integral_add_ofReal_integral_le {Ω : Type*} [MeasurableSpace Ω]
     · rw [integral_undef hG]
       simp
 
+/-- For an integrable `n`-th power of the norm of `g`, the lower Lebesgue integral of `‖g‖ₑ ^ n`
+equals `ENNReal.ofReal` of the Bochner integral of `‖g‖ ^ n`. -/
+theorem _root_.MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral {Ω E : Type*}
+    [MeasurableSpace Ω] [SeminormedAddGroup E] {ν : Measure Ω} {n : ℕ} {g : Ω → E}
+    (hg : Integrable (fun x ↦ ‖g x‖ ^ n) ν) :
+    ∫⁻ x, ‖g x‖ₑ ^ n ∂ν = ENNReal.ofReal (∫ x, ‖g x‖ ^ n ∂ν) := by
+  rw [ofReal_integral_eq_lintegral_ofReal hg (.of_forall fun _ ↦ by positivity)]
+  exact lintegral_congr fun _ ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
 /-- The set integral of `‖f‖²`, read in `ℝ≥0∞`, is the lower integral of `‖f‖ₑ ^ 2`. -/
 theorem ofReal_setIntegral_norm_sq_eq {X V : Type*} [MeasurableSpace X] {μ : Measure X}
     [SeminormedAddGroup V] {f : X → V} {S : Set X}
     (hf : IntegrableOn (fun x => ‖f x‖ ^ 2) S μ) :
     ENNReal.ofReal (∫ x in S, ‖f x‖ ^ 2 ∂μ) = ∫⁻ x in S, ‖f x‖ₑ ^ (2 : ℝ) ∂μ := by
-  rw [ofReal_integral_eq_lintegral_ofReal hf (ae_of_all _ fun _ => sq_nonneg _)]
-  refine lintegral_congr fun x => ?_
-  rw [ENNReal.rpow_two, ← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
+  simpa only [ENNReal.rpow_two] using
+    (_root_.MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral
+      (ν := μ.restrict S) (n := 2) hf).symm
 
 /-- The integral of `‖f‖ g` for an almost everywhere nonnegative weight `g`, read in `ℝ≥0∞`, is the
 lower integral of `‖f‖ₑ * ofReal g`. -/
@@ -1334,6 +1381,15 @@ theorem aestronglyMeasurable_of_integrableOn_sub_pow_smul {E : Type*} [Seminorme
     (by fun_prop : Continuous fun t : ℝ ↦ (t - y) ^ m).aestronglyMeasurable
     (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : y < t)
         exact pow_ne_zero _ (sub_pos.mpr ht).ne')).mp hf.aestronglyMeasurable
+
+/-- Adding an integrable function with integral zero does not change an integral, whether or not
+the other summand is integrable. -/
+theorem integral_add_of_integral_eq_zero {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {g h : α → E} (hh : Integrable h μ)
+    (h0 : ∫ x, h x ∂μ = 0) : ∫ x, (g x + h x) ∂μ = ∫ x, g x ∂μ := by
+  by_cases hg : Integrable g μ
+  · rw [integral_add hg hh, h0, add_zero]
+  · rw [integral_undef hg, integral_undef (mt (integrable_add_iff_integrable_left' hh).mp hg)]
 
 end TauCeti
 
