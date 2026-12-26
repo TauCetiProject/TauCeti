@@ -16,8 +16,7 @@ Restriction of vector bundles along an open immersion `j : Y ⟶ X` is an equiva
 takes vector bundles on `Y` to vector bundles on `X`
 (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.restrictEquiv`). The first condition says that
 sections of vector bundles extend uniquely from `Y` to `X`; it holds when the complement of `Y` has
-depth at least two. The second is a genuine condition on `X` and `Y`. For the punctured spectrum of
-`A_inf` both are verified in `TauCeti.AlgebraicGeometry.PuncturedSpectrum.WittVector`.
+depth at least two. The second is a genuine condition on `X` and `Y`.
 -/
 
 public section
