@@ -18,6 +18,10 @@ identifies with the linear dual of the generic fiber. Under this identification
 `map_localLattice_dual` takes the lattice of the dual at a point to the integral dual:
 the functionals whose values on the original lattice belong to the local ring.
 
+For a generic isomorphism `g`, the target lattice pulled back along the inverse transpose
+is the integral dual of the target lattice pulled back along `g`
+(`map_modifiedLattice_contragredientGenericIso`).
+
 The comparison rules run before simplification expands the generic maps and lattice membership.
 -/
 
@@ -137,5 +141,92 @@ when it is integral on the lattice at `x`. -/
     dualGenericFiberEquiv_stalkToGenericFiber]
   exact congrArg (fun r ↦ (X.stalkSubringEquiv (genericPoint X) r : X.functionField))
     (Scheme.Modules.dualStalkLinearEquiv_stalkₗ_pre_apply f.hom _ s m)
+
+
+section Contragredient
+
+variable {E F H : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ≅ (genericFiber X).obj F)
+
+/-- The inverse transpose of a rational bundle isomorphism, in the same direction as
+the original map. In particular this is the dual gauge acting on the dual bundles. -/
+def contragredientGenericIso :
+    (genericFiber X).obj (dual E) ≅ (genericFiber X).obj (dual F) :=
+  ObjectProperty.isoMk _ (E.dualGenericFiberEquiv.trans
+    ((((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv.dualMap).trans
+      F.dualGenericFiberEquiv.symm)).toModuleIso
+
+@[simp↓] theorem dualGenericFiberEquiv_contragredientGenericIso_hom
+    (v : ((genericFiber X).obj (dual E)).obj) :
+    F.dualGenericFiberEquiv ((contragredientGenericIso g).hom.hom v) =
+      g.inv.hom.hom.dualMap (E.dualGenericFiberEquiv v) := by
+  -- The underlying map is the dual of the inverse, transported to the two dual fibers.
+  change F.dualGenericFiberEquiv (F.dualGenericFiberEquiv.symm _) = _
+  rw [LinearEquiv.apply_symm_apply]
+  rfl
+
+@[simp↓] theorem dualGenericFiberEquiv_contragredientGenericIso_inv
+    (v : ((genericFiber X).obj (dual F)).obj) :
+    E.dualGenericFiberEquiv ((contragredientGenericIso g).inv.hom v) =
+      g.hom.hom.hom.dualMap (F.dualGenericFiberEquiv v) := by
+  change E.dualGenericFiberEquiv (E.dualGenericFiberEquiv.symm _) = _
+  rw [LinearEquiv.apply_symm_apply]
+  rfl
+
+@[simp] theorem contragredientGenericIso_refl (E : FiniteLocallyFreeSheaf X) :
+    contragredientGenericIso (Iso.refl ((genericFiber X).obj E)) = Iso.refl _ := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  ext v
+  apply E.dualGenericFiberEquiv.injective
+  ext w
+  simp
+
+@[simp] theorem contragredientGenericIso_symm :
+    contragredientGenericIso g.symm = (contragredientGenericIso g).symm := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  ext v
+  apply E.dualGenericFiberEquiv.injective
+  simp
+
+@[simp] theorem contragredientGenericIso_trans
+    (h : (genericFiber X).obj F ≅ (genericFiber X).obj H) :
+    contragredientGenericIso (g ≪≫ h) =
+      contragredientGenericIso g ≪≫ contragredientGenericIso h := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  ext v
+  apply H.dualGenericFiberEquiv.injective
+  ext w
+  simp
+
+@[simp] theorem contragredientGenericIso_mapIso (e : E ≅ F) :
+    contragredientGenericIso ((genericFiber X).mapIso e) =
+      (genericFiber X).mapIso (dualFunctor.mapIso e.symm.op) := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  ext v
+  apply F.dualGenericFiberEquiv.injective
+  rw [dualGenericFiberEquiv_contragredientGenericIso_hom]
+  exact (dualGenericFiberEquiv_naturality e.inv v).symm
+
+/-- Under inverse transpose the modified lattice becomes the integral dual of the
+modified lattice of the original map. -/
+theorem map_modifiedLattice_contragredientGenericIso (x : X) :
+    (modifiedLattice (contragredientGenericIso g) x).map
+        (E.dualGenericFiberEquiv.toLinearMap.restrictScalars (X.stalkSubring x)) =
+      (modifiedLattice g x).dualLattice X.functionField := by
+  ext φ
+  rw [Submodule.mem_map, modifiedLattice_def g, Submodule.dualLattice_map, Submodule.mem_comap]
+  simp only [LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+    ← LinearEquiv.eq_symm_apply, exists_eq_right, mem_modifiedLattice_iff]
+  rw [← F.dualGenericFiberEquiv_symm_mem_localLattice_iff]
+  suffices (contragredientGenericIso g).hom.hom (E.dualGenericFiberEquiv.symm φ) =
+      F.dualGenericFiberEquiv.symm (g.inv.hom.hom.dualMap φ) by rw [this]
+  apply F.dualGenericFiberEquiv.injective
+  simp only [dualGenericFiberEquiv_contragredientGenericIso_hom, LinearEquiv.apply_symm_apply]
+
+end Contragredient
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
