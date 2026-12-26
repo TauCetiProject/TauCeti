@@ -37,11 +37,12 @@ the comaximality of cyclotomic polynomials, this gives Habiro's examples of unit
   (`Odd.prod_cyclotomic_two_mul_eq_sum_neg_X_pow`). The order `2 d` has two distinct prime
   factors and is coprime to every order of `S`, so `Φ_{2 d}` is comaximal with every `Φ_n`, `n ∈ S`.
 
-For a finite set `S` of orders, with `Φ_S = ∏_{n ∈ S} Φ_n`, the inverse of a unit is an explicit
-convergent series. If `p b + Φ_S g = 1` then `p⁻¹ = ∑ b (Φ_S g) ^ k` in `R[q]^S`
-(`TauCeti.CycloCompletion.hasSum_ringInverse_fromPoly`), and a partial sum gives the inverse modulo
-a power of `Φ_S` (`TauCeti.CycloCompletion.proj_ringInverse_fromPoly`). For `a : R`, the element
-`a - q` is a unit exactly when every value `Φ_n(a)`, `n ∈ S`, is a unit
+For a finite set `S` of orders, with `Φ_S = ∏_{n ∈ S} Φ_n`, a polynomial `p` is a unit exactly when
+it is coprime to `Φ_S` (`TauCeti.CycloCompletion.isUnit_fromPoly_iff_isCoprime_cycloProd`), and its
+inverse is an explicit convergent series. If `p b + Φ_S g = 1` then `p⁻¹ = ∑ b (Φ_S g) ^ k` in
+`R[q]^S` (`TauCeti.CycloCompletion.hasSum_ringInverse_fromPoly`), and a partial sum gives the
+inverse modulo a power of `Φ_S` (`TauCeti.CycloCompletion.proj_ringInverse_fromPoly`). For `a : R`,
+the element `a - q` is a unit exactly when every value `Φ_n(a)`, `n ∈ S`, is a unit
 (`TauCeti.CycloCompletion.isUnit_fromPoly_C_sub_X_iff`), and for finite `S` its inverse is
 `∑ b Φ_S ^ k / Φ_S(a) ^ (k + 1)`, where `b` is the quotient of `Φ_S` by `q - a`
 (`TauCeti.CycloCompletion.hasSum_ringInverse_fromPoly_C_sub_X`).
@@ -113,8 +114,16 @@ theorem isUnit_fromPoly_C_sub_X_iff {a : R} :
   simp_rw [isUnit_fromPoly_iff_forall_isCoprime, ← neg_sub X (C a), IsCoprime.neg_right_iff,
     isCoprime_comm (y := X - C a), isCoprime_X_sub_C_iff_isUnit_eval]
 
+/-- For a finite set `S` of orders, a polynomial `p` is a unit of `R[q]^S` exactly when it is
+coprime to `Φ_S = ∏_{n ∈ S} Φ_n`, that is, when `p b + Φ_S g = 1` for some polynomials `b` and `g`.
+-/
+theorem isUnit_fromPoly_iff_isCoprime_cycloProd (hS : S.Finite) {p : R[X]} :
+    IsUnit (fromPoly R S p) ↔ IsCoprime (cycloProd R hS) p := by
+  simp [isUnit_fromPoly_iff_forall_isCoprime, cycloProd_def, IsCoprime.prod_left_iff]
+
 /-- **Inverses as convergent series.** Let `S` be a finite set of orders and `Φ_S = ∏_{n ∈ S} Φ_n`.
-If `p b + Φ_S g = 1`, then the inverse of `p` in `R[q]^S` is `∑ b (Φ_S g) ^ k`. -/
+If `p b + Φ_S g = 1`, then the inverse of `p` in `R[q]^S` is `∑ b (Φ_S g) ^ k`. Such `b` and `g`
+exist for every unit `p` (`TauCeti.CycloCompletion.isUnit_fromPoly_iff_isCoprime_cycloProd`). -/
 theorem hasSum_ringInverse_fromPoly (hS : S.Finite) {p b g : R[X]}
     (h : p * b + cycloProd R hS * g = 1) :
     HasSum (fun k : ℕ ↦ fromPoly R S (b * (cycloProd R hS * g) ^ k)) (fromPoly R S p)⁻¹ʳ := by
