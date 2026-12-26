@@ -42,7 +42,10 @@ example {B X : SchemePresheaf.{u}} (hB : IsAlgebraicSpace B) (hX : IsAlgebraicSp
     (π : X ⟶ B) :
     IsIso ((Groupoid.discrete hB (𝟙 B)).restrict hX π).stabilizer.hom := by
   refine (GroupoidObject.isIso_stabilizer_hom_iff _).2 ?_
-  rintro U ⟨⟨⟨x, y⟩, b⟩, hx, hy⟩ (h : x = y)
+  rintro U ⟨⟨⟨x, y⟩, b⟩, hx, hy⟩ h
+  -- the source and the target of the arrow `(x, y, b)` are `x` and `y`
+  have h : x = y := (GroupoidObject.restrict_s_app_apply _ _ _).symm.trans
+    (h.trans (GroupoidObject.restrict_t_app_apply _ _ _))
   subst h
   exact Subtype.ext (Prod.ext rfl hx)
 

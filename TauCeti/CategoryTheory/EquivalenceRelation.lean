@@ -7,6 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 
 /-!
 # Internal equivalence relations through their points
@@ -27,6 +30,9 @@ is an equivalence relation (Stacks, Definition 39.3.1 (022P), for schemes).
   `Rel.ofPairHom p₁ p₂ T` is an equivalence for every `T`.
 * `CategoryTheory.IsEquivalenceRelation.refl`, `.symm`, `.trans`: chosen reflexivity, symmetry
   and transitivity morphisms of an internal equivalence relation, with their laws.
+* `CategoryTheory.IsEquivalenceRelation.mono_lift`: the total space `R` of an internal equivalence
+  relation is a subobject of `X × X`, and `CategoryTheory.IsEquivalenceRelation.app_ext`: for
+  functors to types, its elements are determined by their projections.
 * `CategoryTheory.IsEquivalenceRelation.swap`: exchanging the projections of an internal
   equivalence relation gives an internal equivalence relation.
 * `CategoryTheory.IsEquivalenceRelation.map`: a functor that preserves pullbacks and the joint
@@ -56,6 +62,8 @@ is an equivalence relation (Stacks, Definition 39.3.1 (022P), for schemes).
 -/
 
 public section
+
+universe w
 
 namespace TauCeti.CategoryTheory
 
@@ -179,6 +187,21 @@ with both projections agree. -/
 theorem hom_ext (_ : IsEquivalenceRelation p₁ p₂) {T : C} {f g : T ⟶ R} (h₁ : f ≫ p₁ = g ≫ p₁)
     (h₂ : f ≫ p₂ = g ≫ p₂) : f = g :=
   JointlyMono₂.right_cancellation f g h₁ h₂
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- For an internal equivalence relation, `(p₁, p₂) : R ⟶ X × X` is a monomorphism. -/
+theorem mono_lift [CartesianMonoidalCategory C] (h : IsEquivalenceRelation p₁ p₂) :
+    Mono (lift p₁ p₂) :=
+  ⟨fun f g hfg ↦ h.hom_ext (by simpa using congr($hfg ≫ fst _ _))
+    (by simpa using congr($hfg ≫ snd _ _))⟩
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- An element of the total space of an internal equivalence relation in functors to types is
+determined by its two projections. -/
+theorem app_ext {R X : C ⥤ Type w} {p₁ p₂ : R ⟶ X} (h : IsEquivalenceRelation p₁ p₂) {U : C}
+    {r r' : R.obj U} (h₁ : p₁.app U r = p₁.app U r') (h₂ : p₂.app U r = p₂.app U r') : r = r' :=
+  (mono_iff_injective _).1 ((NatTrans.mono_iff_mono_app _).1 h.mono_lift U)
+    ((Functor.Monoidal.lift_app_apply_eq_iff p₁ p₂).2 ⟨h₁, h₂⟩)
 
 /-- Exchanging the two projections of an internal equivalence relation gives an internal
 equivalence relation. -/
@@ -496,7 +519,6 @@ variable {C : Type*} [Category* C] {S : C} {R X : Over S}
 of the underlying objects. -/
 theorem isEquivalenceRelation_left {p₁ p₂ : R ⟶ X} [h : IsEquivalenceRelation p₁ p₂] :
     IsEquivalenceRelation p₁.left p₂.left := by
-  let e := h.nonempty_equivalenceRelation.some
   -- two morphisms into `R.left` that agree after both projections lie over `S` in the same way, so
   -- they underlie two morphisms over `S`, which agree
   have : JointlyMono₂ ((Over.forget S).map p₁) ((Over.forget S).map p₂) := by
@@ -507,10 +529,6 @@ theorem isEquivalenceRelation_left {p₁ p₂ : R ⟶ X} [h : IsEquivalenceRelat
     exact congrArg CommaMorphism.left (JointlyMono₂.right_cancellation (p₁ := p₁) (p₂ := p₂)
       (Over.homMk f rfl : Over.mk (f ≫ R.hom) ⟶ R) (Over.homMk g hg)
       (Over.OverMorphism.ext h₁) (Over.OverMorphism.ext h₂))
-  -- the forgetful functor preserves pullbacks, so it maps the structure morphisms of the relation
-  exact EquivalenceRelation.isEquivalenceRelation
-    { __ := e.toReflexiveRelation.map (Over.forget S)
-      __ := e.toSymmetricRelation.map (Over.forget S)
-      __ := e.toTransitiveRelation.map (Over.forget S) }
+  exact h.map (Over.forget S)
 
 end CategoryTheory.Over

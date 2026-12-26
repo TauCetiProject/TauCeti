@@ -8,8 +8,11 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Constructions
+public import TauCeti.CategoryTheory.Subfunctor.Equalizer
 
 import Mathlib.Algebra.Group.MinimalAxioms
+import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
@@ -26,10 +29,9 @@ this convention the stabilizer of an action groupoid multiplies as the group doe
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.GroupoidObject.e_unique`, `TauCeti.CategoryTheory.GroupoidObject.i_i`: the
-  identities are determined by the other data, and the inverse is an involution.
 * `TauCeti.CategoryTheory.GroupoidObject.stabilizer G`: the stabilizer, as an object over `G.X`,
-  with its inclusion `stabilizerι G` in `G.R`.
+  with its inclusion `stabilizerι G` in `G.R`. Its presheaf is Mathlib's
+  `CategoryTheory.Subfunctor.equalizer` of the source and the target.
 * `TauCeti.CategoryTheory.GroupoidObject.isPullback_stabilizer`,
   `TauCeti.CategoryTheory.GroupoidObject.exists_comp_stabilizerι_iff`: it is the fibre product, and
   a morphism to `R` factors through it if and only if its composites with `s` and `t` agree.
@@ -40,9 +42,13 @@ this convention the stabilizer of an action groupoid multiplies as the group doe
   `TauCeti.CategoryTheory.GroupoidObject.mono_lift_iff_isIso_stabilizer_hom`: the stabilizer is
   trivial if and only if the only arrows with equal source and target are the identities, or
   equivalently if `(s, t) : R ⟶ X × X` is a monomorphism.
-* `TauCeti.CategoryTheory.GroupoidObject.Hom.IsRestriction.isPullback_stabilizerMap`: the
-  stabilizer of a restriction is the base change of the stabilizer. See also
-  `TauCeti.CategoryTheory.GroupoidObject.isPullback_stabilizerMap_baseChangeHom`.
+* `TauCeti.CategoryTheory.GroupoidObject.Hom.stabilizerComparison`: the homomorphism from the
+  stabilizer of `G` to the base change of the stabilizer of `G'` given by a morphism `G ⟶ G'`.
+* `TauCeti.CategoryTheory.GroupoidObject.Hom.IsRestriction.isPullback_stabilizerMap`,
+  `TauCeti.CategoryTheory.GroupoidObject.Hom.IsRestriction.isIso_stabilizerComparison`: the
+  stabilizer of a restriction is the base change of the stabilizer, as a group object. See also
+  `TauCeti.CategoryTheory.GroupoidObject.isPullback_stabilizerMap_baseChangeHom` and
+  `TauCeti.CategoryTheory.GroupoidObject.isIso_stabilizerComparison_baseChangeHom`.
 
 ## References
 
@@ -64,89 +70,68 @@ section
 
 variable (G : GroupoidObject.{w} C)
 
-/-- The composite of arrows depends only on the arrows. -/
-lemma c_congr {U : Cᵒᵖ} {f f' g g' : G.R.obj U} (hf : f = f') (hg : g = g')
-    (h : G.t.app U f = G.s.app U g) : G.c f g h = G.c f' g' (by rw [← hf, ← hg, h]) := by
-  subst hf hg
-  rfl
-
-variable {G} in
-/-- **Identities are unique**: a morphism `e' : X ⟶ R` which sends `x` to an arrow with target `x`
-that is a left unit for composition is `e`. -/
-lemma e_unique {e' : G.X ⟶ G.R}
-    (ht : ∀ ⦃U⦄ (x : G.X.obj U), G.t.app U (e'.app U x) = x)
-    (h : ∀ ⦃U⦄ (f : G.R.obj U), G.c (e'.app U (G.s.app U f)) f (ht _) = f) : e' = G.e := by
-  ext U x
-  have h₁ := h (G.e.app U x)
-  rw [c_e'] at h₁
-  rwa [G.s_e] at h₁
-
-/-- **The inverse is an involution.** -/
-@[simp]
-lemma i_i {U : Cᵒᵖ} (f : G.R.obj U) : G.i.app U (G.i.app U f) = f := by
-  let φ : (⟨G.s.app U f⟩ : Fiber.{w} G U) ⟶ ⟨G.t.app U f⟩ := ⟨f, rfl, rfl⟩
-  have h := congrArg Fiber.Hom.arr (IsIso.inv_inv (f := φ))
-  rwa [Fiber.inv_arr, Fiber.inv_arr] at h
-
-/-- The presheaf of arrows of `G` whose source and target agree. -/
-@[expose, simps]
-def stabilizerPresheaf : Cᵒᵖ ⥤ Type w where
-  obj U := {r : G.R.obj U // G.s.app U r = G.t.app U r}
-  map φ := ↾fun r ↦ ⟨G.R.map φ r.val, by
-    rw [NatTrans.naturality_apply, NatTrans.naturality_apply, r.property]⟩
-  map_id U := by ext r; simp
-  map_comp φ ψ := by ext r; simp
+/-- The presheaf of arrows of `G` whose source and target agree: the equalizer of the source and the
+target, as a subfunctor of the presheaf of arrows. -/
+abbrev stabilizerPresheaf : Cᵒᵖ ⥤ Type w :=
+  (Subfunctor.equalizer ((⊤ : Subfunctor G.R).ι ≫ G.s) ((⊤ : Subfunctor G.R).ι ≫ G.t)).toFunctor
 
 /-- The inclusion of the stabilizer in the presheaf of arrows. -/
-@[expose, simps]
-def stabilizerι : G.stabilizerPresheaf ⟶ G.R where
-  app U := ↾Subtype.val
+abbrev stabilizerι : G.stabilizerPresheaf ⟶ G.R :=
+  Subfunctor.ι _
 
-instance mono_stabilizerι : Mono G.stabilizerι :=
-  have (U : Cᵒᵖ) : Mono (G.stabilizerι.app U) :=
-    (mono_iff_injective _).2 Subtype.val_injective
-  NatTrans.mono_of_mono_app _
+variable {G} in
+/-- The source and the target of a section of the stabilizer agree. -/
+lemma s_app_eq_t_app {U : Cᵒᵖ} (r : G.stabilizerPresheaf.obj U) :
+    G.s.app U r.val = G.t.app U r.val :=
+  (Subfunctor.mem_equalizer_top_iff _).1 r.property
+
+variable {G} in
+/-- The section of the stabilizer given by an arrow whose source and target agree. -/
+abbrev stabilizerMk {U : Cᵒᵖ} (r : G.R.obj U) (h : G.s.app U r = G.t.app U r) :
+    G.stabilizerPresheaf.obj U :=
+  ⟨r, (Subfunctor.mem_equalizer_top_iff _).2 h⟩
 
 /-- The source and the target agree on the stabilizer. -/
 @[reassoc]
 lemma stabilizerι_s_eq_t : G.stabilizerι ≫ G.s = G.stabilizerι ≫ G.t := by
   ext U r
-  exact r.property
+  exact s_app_eq_t_app r
 
 /-- The **stabilizer** of a groupoid object `G = (X, R)`: the presheaf of arrows `r` with
 `s r = t r`, over `X` (Stacks, Definition 78.16.2 (0448)). -/
-@[expose, simps!]
+@[expose, simps! left]
 def stabilizer : Over G.X :=
   Over.mk (G.stabilizerι ≫ G.s)
 
+/-- The structure morphism of the stabilizer is the source, or equivalently the target. -/
+lemma stabilizer_hom : G.stabilizer.hom = G.stabilizerι ≫ G.s :=
+  rfl
+
+variable {G} in
+/-- The structure morphism of the stabilizer sends an arrow to its source. -/
+@[simp]
+lemma stabilizer_hom_app_apply {U : Cᵒᵖ} (r : G.stabilizerPresheaf.obj U) :
+    G.stabilizer.hom.app U r = G.s.app U r.val :=
+  rfl
+
 /-- The factorization through the stabilizer of a morphism `r` to the presheaf of arrows whose
 composites with the source and the target agree. -/
-@[expose, simps]
-def stabilizerLift {T : Cᵒᵖ ⥤ Type w} (r : T ⟶ G.R) (h : r ≫ G.s = r ≫ G.t) :
-    T ⟶ G.stabilizerPresheaf where
-  app U := ↾fun x ↦ ⟨r.app U x, congr($(h).app U x)⟩
-  naturality U V φ := by
-    ext x
-    have h' := NatTrans.naturality_apply r φ x
-    exact Subtype.ext h'
-
-/-- The morphism `stabilizerLift r` factors `r`. -/
-@[reassoc (attr := simp)]
-lemma stabilizerLift_comp_stabilizerι {T : Cᵒᵖ ⥤ Type w} (r : T ⟶ G.R)
-    (h : r ≫ G.s = r ≫ G.t) : G.stabilizerLift r h ≫ G.stabilizerι = r :=
-  (rfl)
+abbrev stabilizerLift {T : Cᵒᵖ ⥤ Type w} (r : T ⟶ G.R) (h : r ≫ G.s = r ≫ G.t) :
+    T ⟶ G.stabilizerPresheaf :=
+  Subfunctor.lift r (by
+    rintro U _ ⟨x, rfl⟩
+    exact (Subfunctor.mem_equalizer_top_iff _).2 congr($(h).app U x))
 
 /-- **Points of the stabilizer**: a morphism `r` to the presheaf of arrows factors through the
 stabilizer if and only if its composites with the source and the target agree. -/
 lemma exists_comp_stabilizerι_iff {T : Cᵒᵖ ⥤ Type w} (r : T ⟶ G.R) :
     (∃ r' : T ⟶ G.stabilizerPresheaf, r' ≫ G.stabilizerι = r) ↔ r ≫ G.s = r ≫ G.t := by
-  refine ⟨?_, fun h ↦ ⟨G.stabilizerLift r h, rfl⟩⟩
+  refine ⟨?_, fun h ↦ ⟨G.stabilizerLift r h, Subfunctor.lift_ι _ _⟩⟩
   rintro ⟨r', rfl⟩
-  simp [stabilizerι_s_eq_t]
+  rw [Category.assoc, Category.assoc, stabilizerι_s_eq_t]
 
 /-- The morphisms over `X` from `a : T ⟶ X` to the stabilizer are the morphisms `r` from `T` to the
 presheaf of arrows whose composites with the source and the target are both `a`. -/
-@[expose, simps apply_coe]
 def stabilizerHomEquiv {T : Cᵒᵖ ⥤ Type w} (a : T ⟶ G.X) :
     (Over.mk a ⟶ G.stabilizer) ≃ {r : T ⟶ G.R // r ≫ G.s = a ∧ r ≫ G.t = a} where
   toFun φ := ⟨φ.left ≫ G.stabilizerι, (Category.assoc _ _ _).trans (Over.w φ),
@@ -157,17 +142,25 @@ def stabilizerHomEquiv {T : Cᵒᵖ ⥤ Type w} (a : T ⟶ G.X) :
   left_inv _ := Over.OverMorphism.ext ((cancel_mono G.stabilizerι).1 rfl)
   right_inv _ := Subtype.ext rfl
 
-/-- The stabilizer is the equalizer of the source and the target. -/
-noncomputable def isLimitForkStabilizerι : IsLimit (Fork.ofι G.stabilizerι G.stabilizerι_s_eq_t) :=
-  Fork.IsLimit.ofExistsUnique fun s ↦ by
-    obtain ⟨l, hl⟩ := (G.exists_comp_stabilizerι_iff s.ι).2 s.condition
-    exact ⟨l, hl, fun m hm ↦ (cancel_mono G.stabilizerι).1 (Eq.trans hm hl.symm)⟩
+/-- The morphism to the presheaf of arrows given by a morphism to the stabilizer is its composite
+with the inclusion. -/
+@[simp]
+lemma stabilizerHomEquiv_apply_coe {T : Cᵒᵖ ⥤ Type w} (a : T ⟶ G.X)
+    (φ : Over.mk a ⟶ G.stabilizer) :
+    (G.stabilizerHomEquiv a φ).val = φ.left ≫ G.stabilizerι :=
+  (rfl)
+
+/-- The morphism to the stabilizer given by `r` is the factorization of `r`. -/
+@[reassoc, simp]
+lemma stabilizerHomEquiv_symm_apply_left_comp {T : Cᵒᵖ ⥤ Type w} (a : T ⟶ G.X)
+    (r : {r : T ⟶ G.R // r ≫ G.s = a ∧ r ≫ G.t = a}) :
+    ((G.stabilizerHomEquiv a).symm r).left ≫ G.stabilizerι = r.val :=
+  (rfl)
 
 /-- **The stabilizer is the fibre product of `(t, s) : R ⟶ X × X` and the diagonal** (Stacks,
 Definition 78.16.2 (0448)). -/
 theorem isPullback_stabilizer :
     IsPullback G.stabilizerι G.stabilizer.hom (lift G.t G.s) (lift (𝟙 G.X) (𝟙 G.X)) := by
-  have hs : G.stabilizer.hom = G.stabilizerι ≫ G.s := rfl
   have key (k : PullbackCone (lift G.t G.s) (lift (𝟙 G.X) (𝟙 G.X))) :
       k.fst ≫ G.t = k.snd ∧ k.fst ≫ G.s = k.snd := by
     have h₁ := congr($(k.condition) ≫ fst _ _)
@@ -177,20 +170,35 @@ theorem isPullback_stabilizer :
   choose l hl using fun k : PullbackCone (lift G.t G.s) (lift (𝟙 G.X) (𝟙 G.X)) ↦
     (G.exists_comp_stabilizerι_iff k.fst).2 ((key k).2.trans (key k).1.symm)
   refine ⟨⟨?_⟩, ⟨PullbackCone.IsLimit.mk _ l hl (fun k ↦ ?_) fun k m h₁ _ ↦ ?_⟩⟩
-  · rw [hs, comp_lift, comp_lift, Category.comp_id, G.stabilizerι_s_eq_t]
-  · rw [hs, ← Category.assoc, hl k]
+  · rw [stabilizer_hom, comp_lift, comp_lift, Category.comp_id, G.stabilizerι_s_eq_t]
+  · rw [stabilizer_hom, ← Category.assoc, hl k]
     exact (key k).2
   · exact (cancel_mono G.stabilizerι).1 (h₁.trans (hl k).symm)
 
 /-- The sections of the stabilizer over a section `x` of `X` are the endomorphisms of `x` in the
 groupoid of sections. -/
-@[expose, simps apply_coe]
 def stabilizerFiberEquiv {U : Cᵒᵖ} (x : Fiber.{w'} G U) :
     (x ⟶ x) ≃ {r : G.stabilizer.left.obj U // G.stabilizer.hom.app U r = x.as} where
-  toFun φ := ⟨⟨φ.arr, φ.s_arr.trans φ.t_arr.symm⟩, φ.s_arr⟩
-  invFun r := ⟨r.val.val, r.property, r.val.property.symm.trans r.property⟩
+  toFun φ := ⟨stabilizerMk φ.arr (φ.s_arr.trans φ.t_arr.symm),
+    (stabilizer_hom_app_apply _).trans φ.s_arr⟩
+  invFun r := ⟨r.val.val, (stabilizer_hom_app_apply _).symm.trans r.property,
+    (s_app_eq_t_app r.val).symm.trans ((stabilizer_hom_app_apply _).symm.trans r.property)⟩
   left_inv _ := rfl
   right_inv _ := rfl
+
+/-- The section of the stabilizer given by an endomorphism has the same underlying arrow. -/
+@[simp]
+lemma stabilizerFiberEquiv_apply_coe_coe {U : Cᵒᵖ} (x : Fiber.{w'} G U) (φ : x ⟶ x) :
+    Subtype.val (G.stabilizerFiberEquiv x φ).val = φ.arr :=
+  (rfl)
+
+/-- The endomorphism of `x` given by a section of the stabilizer has the underlying arrow of the
+section. -/
+@[simp]
+lemma stabilizerFiberEquiv_symm_apply_arr {U : Cᵒᵖ} (x : Fiber.{w'} G U)
+    (r : {r : G.stabilizer.left.obj U // G.stabilizer.hom.app U r = x.as}) :
+    ((G.stabilizerFiberEquiv x).symm r).arr = r.val.val :=
+  (rfl)
 
 end
 
@@ -200,89 +208,65 @@ section GrpObj
 
 variable {G : GroupoidObject.{w} C} {U V : Cᵒᵖ}
 
-/-- The product of two sections of the stabilizer over the same section of `X`. -/
-private def stabMul (a b : G.stabilizerPresheaf.obj U) (h : G.s.app U a.val = G.s.app U b.val) :
-    G.stabilizerPresheaf.obj U :=
-  ⟨G.c b.val a.val (b.property.symm.trans h.symm), by rw [G.s_c, G.t_c, ← h, a.property]⟩
-
-/-- The unit section of the stabilizer over a section of `X`. -/
-private def stabOne (x : G.X.obj U) : G.stabilizerPresheaf.obj U :=
-  ⟨G.e.app U x, by rw [G.s_e, G.t_e]⟩
-
-/-- The inverse of a section of the stabilizer. -/
-private def stabInv (a : G.stabilizerPresheaf.obj U) : G.stabilizerPresheaf.obj U :=
-  ⟨G.i.app U a.val, by rw [G.s_i, G.t_i, a.property]⟩
-
-private lemma s_stabMul (a b : G.stabilizerPresheaf.obj U) (h : G.s.app U a.val = G.s.app U b.val) :
-    G.s.app U (stabMul a b h).val = G.s.app U a.val :=
-  (G.s_c _ _ _).trans h.symm
-
-private lemma map_stabMul (φ : U ⟶ V) (a b : G.stabilizerPresheaf.obj U)
-    (h : G.s.app U a.val = G.s.app U b.val) (a' b' : G.stabilizerPresheaf.obj V)
-    (ha : a' = G.stabilizerPresheaf.map φ a) (hb : b' = G.stabilizerPresheaf.map φ b)
-    (h' : G.s.app V a'.val = G.s.app V b'.val) :
-    stabMul a' b' h' = G.stabilizerPresheaf.map φ (stabMul a b h) := by
-  subst ha hb
-  exact Subtype.ext (G.map_c φ b.val a.val _).symm
+/-- The composite of `a` followed by `b`, for two morphisms to the presheaf of arrows. -/
+private def compArrows {T : Cᵒᵖ ⥤ Type w} (a b : T ⟶ G.R) (h : a ≫ G.t = b ≫ G.s) : T ⟶ G.R where
+  app U := ↾fun x ↦ G.c (a.app U x) (b.app U x) congr($(h).app U x)
+  naturality U V φ := by
+    ext x
+    exact (G.c_congr (NatTrans.naturality_apply a φ x) (NatTrans.naturality_apply b φ x) _).trans
+      (G.map_c φ _ _ _).symm
 
 variable {A : Over G.X}
 
+private lemma left_comp_s (a : A ⟶ G.stabilizer) : (a.left ≫ G.stabilizerι) ≫ G.s = A.hom :=
+  (Category.assoc _ _ _).trans (Over.w a)
+
+private lemma left_comp_t (a : A ⟶ G.stabilizer) : (a.left ≫ G.stabilizerι) ≫ G.t = A.hom :=
+  (Category.assoc _ _ _).trans
+    ((congrArg (a.left ≫ ·) G.stabilizerι_s_eq_t.symm).trans (Over.w a))
+
+/-- The source of the arrow defined by a section of `A` and a point of the stabilizer. -/
 private lemma s_left_app (a : A ⟶ G.stabilizer) (y : A.left.obj U) :
     G.s.app U (Subtype.val (a.left.app U y)) = A.hom.app U y :=
-  congr($(Over.w a).app U y)
+  congr($(left_comp_s a).app U y)
+
+/-- The target of the arrow defined by a section of `A` and a point of the stabilizer. -/
+private lemma t_left_app (a : A ⟶ G.stabilizer) (y : A.left.obj U) :
+    G.t.app U (Subtype.val (a.left.app U y)) = A.hom.app U y :=
+  congr($(left_comp_t a).app U y)
 
 private lemma hom_ext_app {a b : A ⟶ G.stabilizer}
-    (h : ∀ (U : Cᵒᵖ) (y : A.left.obj U), a.left.app U y = b.left.app U y) : a = b := by
+    (h : ∀ (U : Cᵒᵖ) (y : A.left.obj U), Subtype.val (a.left.app U y) =
+      Subtype.val (b.left.app U y)) : a = b := by
   refine Over.OverMorphism.ext (NatTrans.ext (funext fun U ↦ ?_))
   ext y
-  exact h U y
+  exact Subtype.ext (h U y)
 
 variable (G A) in
 /-- The unit of the group of morphisms over `X` to the stabilizer. -/
 private def homOne : A ⟶ G.stabilizer :=
-  Over.homMk
-    { app U := ↾fun y ↦ stabOne (A.hom.app U y)
-      naturality U V φ := by
-        ext y
-        have h := (congrArg (G.e.app V) (NatTrans.naturality_apply A.hom φ y)).trans
-          (NatTrans.naturality_apply G.e φ (A.hom.app U y))
-        exact Subtype.ext h }
-    (by ext U y; exact G.s_e _)
+  (G.stabilizerHomEquiv A.hom).symm ⟨A.hom ≫ G.e, by ext U y; exact G.s_e _,
+    by ext U y; exact G.t_e _⟩
 
 /-- The product of two morphisms over `X` to the stabilizer. -/
 private def homMul (a b : A ⟶ G.stabilizer) : A ⟶ G.stabilizer :=
-  Over.homMk
-    { app U := ↾fun y ↦ stabMul (a.left.app U y) (b.left.app U y)
-        ((s_left_app a y).trans (s_left_app b y).symm)
-      naturality U V φ := by
-        ext y
-        have ha := NatTrans.naturality_apply a.left φ y
-        have hb := NatTrans.naturality_apply b.left φ y
-        exact map_stabMul φ (a.left.app U y) (b.left.app U y)
-          ((s_left_app a y).trans (s_left_app b y).symm) _ _ ha hb
-          ((s_left_app a _).trans (s_left_app b _).symm) }
-    (by
-      ext U y
-      exact (s_stabMul (a.left.app U y) (b.left.app U y)
-        ((s_left_app a y).trans (s_left_app b y).symm)).trans (s_left_app a y))
+  (G.stabilizerHomEquiv A.hom).symm
+    ⟨compArrows (b.left ≫ G.stabilizerι) (a.left ≫ G.stabilizerι)
+        ((left_comp_t b).trans (left_comp_s a).symm),
+      by ext U y; exact (G.s_c _ _ _).trans (s_left_app b y),
+      by ext U y; exact (G.t_c _ _ _).trans (t_left_app a y)⟩
 
 /-- The inverse of a morphism over `X` to the stabilizer. -/
 private def homInv (a : A ⟶ G.stabilizer) : A ⟶ G.stabilizer :=
-  Over.homMk
-    { app U := ↾fun y ↦ stabInv (a.left.app U y)
-      naturality U V φ := by
-        ext y
-        have h := (congrArg (fun r : G.stabilizerPresheaf.obj V ↦ G.i.app V r.val)
-          (NatTrans.naturality_apply a.left φ y)).trans
-            (NatTrans.naturality_apply G.i φ (a.left.app U y).val)
-        exact Subtype.ext h }
-    (by ext U y; exact ((G.s_i _).trans (a.left.app U y).property.symm).trans (s_left_app a y))
+  (G.stabilizerHomEquiv A.hom).symm ⟨(a.left ≫ G.stabilizerι) ≫ G.i,
+    by ext U y; exact (G.s_i _).trans (t_left_app a y),
+    by ext U y; exact (G.t_i _).trans (s_left_app a y)⟩
 
 private lemma homOne_homMul (a : A ⟶ G.stabilizer) : homMul (homOne G A) a = a :=
-  hom_ext_app fun _ _ ↦ Subtype.ext (G.c_e' _ _ _)
+  hom_ext_app fun _ _ ↦ G.c_e' _ _ _
 
 private lemma homInv_homMul (a : A ⟶ G.stabilizer) : homMul (homInv a) a = homOne G A :=
-  hom_ext_app fun U y ↦ Subtype.ext ((G.c_i _).trans (congrArg (G.e.app U) (s_left_app a y)))
+  hom_ext_app fun U y ↦ (G.c_i _).trans (congrArg (G.e.app U) (s_left_app a y))
 
 variable (G A) in
 /-- The group of morphisms over `X` to the stabilizer, used only to construct `grpObjStabilizer`. -/
@@ -292,7 +276,7 @@ private def homGroup : Group (A ⟶ G.stabilizer) :=
   letI : One (A ⟶ G.stabilizer) := ⟨homOne G A⟩
   letI : Inv (A ⟶ G.stabilizer) := ⟨homInv⟩
   Group.ofLeftAxioms
-    (fun _ _ _ ↦ hom_ext_app fun _ _ ↦ Subtype.ext (G.c_assoc _ _ _ _ _).symm)
+    (fun _ _ _ ↦ hom_ext_app fun _ _ ↦ (G.c_assoc _ _ _ _ _).symm)
     homOne_homMul homInv_homMul
 
 variable (G) in
@@ -304,7 +288,7 @@ private def homGrp : (Over G.X)ᵒᵖ ⥤ GrpCat.{max u w} where
     letI := homGroup G B.unop
     GrpCat.ofHom
       { toFun a := f.unop ≫ a
-        map_one' := hom_ext_app fun U y ↦ congrArg stabOne congr($(Over.w f.unop).app U y)
+        map_one' := hom_ext_app fun U y ↦ congrArg (G.e.app U) congr($(Over.w f.unop).app U y)
         map_mul' _ _ := rfl }
 
 variable (G) in
@@ -331,23 +315,51 @@ private lemma homOne_eq_one : homOne G A = 1 :=
   mul_eq_left.1 ((mul_eq_homMul _ _).trans (homOne_homMul _))
 
 /-- The product of two points of the stabilizer is computed by composition. -/
+@[simp]
 lemma coe_stabilizer_mul_app (a b : A ⟶ G.stabilizer) (y : A.left.obj U) :
     Subtype.val ((a * b).left.app U y) = G.c (Subtype.val (b.left.app U y))
-      (Subtype.val (a.left.app U y)) ((Subtype.prop (b.left.app U y)).symm.trans
+      (Subtype.val (a.left.app U y)) ((s_app_eq_t_app (b.left.app U y)).symm.trans
         (congr($(Over.w b).app U y).trans congr($(Over.w a).app U y).symm)) :=
   congrArg Subtype.val congr($(mul_eq_homMul a b).left.app U y)
 
 /-- The unit point of the stabilizer is given by the identities. -/
+@[simp]
 lemma coe_stabilizer_one_app (y : A.left.obj U) :
     Subtype.val ((1 : A ⟶ G.stabilizer).left.app U y) = G.e.app U (A.hom.app U y) :=
   congrArg Subtype.val congr($((homOne_eq_one (G := G) (A := A)).symm).left.app U y)
 
 /-- The inverse of a point of the stabilizer is given by the inverses of arrows. -/
+@[simp]
 lemma coe_stabilizer_inv_app (a : A ⟶ G.stabilizer) (y : A.left.obj U) :
     Subtype.val (a⁻¹.left.app U y) = G.i.app U (Subtype.val (a.left.app U y)) := by
   have h : homInv a = a⁻¹ := eq_inv_of_mul_eq_one_left
     ((mul_eq_homMul _ _).trans ((homInv_homMul a).trans homOne_eq_one))
   exact congrArg Subtype.val congr($(h.symm).left.app U y)
+
+/-- The product of two points of the stabilizer, as a morphism to the presheaf of arrows, evaluated
+on sections: the arrow of `b` followed by the arrow of `a`. -/
+lemma stabilizerHomEquiv_mul_app {T : Cᵒᵖ ⥤ Type w} (x : T ⟶ G.X) (a b : Over.mk x ⟶ G.stabilizer)
+    (y : T.obj U) : (G.stabilizerHomEquiv x (a * b)).val.app U y =
+      G.c ((G.stabilizerHomEquiv x b).val.app U y) ((G.stabilizerHomEquiv x a).val.app U y)
+        (congr($((G.stabilizerHomEquiv x b).property.2).app U y).trans
+          congr($((G.stabilizerHomEquiv x a).property.1).app U y).symm) :=
+  coe_stabilizer_mul_app a b y
+
+/-- The unit point of the stabilizer, as a morphism to the presheaf of arrows, is given by the
+identities. This is not a `simp` lemma because
+`stabilizerHomEquiv_apply_coe` rewrites its left-hand side. -/
+lemma stabilizerHomEquiv_one {T : Cᵒᵖ ⥤ Type w} (x : T ⟶ G.X) :
+    (G.stabilizerHomEquiv x 1).val = x ≫ G.e := by
+  ext U y
+  exact coe_stabilizer_one_app (A := Over.mk x) y
+
+/-- The inverse of a point of the stabilizer, as a morphism to the presheaf of arrows, is its
+composite with the inverse. This is not a `simp` lemma because
+`stabilizerHomEquiv_apply_coe` rewrites its left-hand side. -/
+lemma stabilizerHomEquiv_inv {T : Cᵒᵖ ⥤ Type w} (x : T ⟶ G.X) (a : Over.mk x ⟶ G.stabilizer) :
+    (G.stabilizerHomEquiv x a⁻¹).val = (G.stabilizerHomEquiv x a).val ≫ G.i := by
+  ext U y
+  exact coe_stabilizer_inv_app a y
 
 end GrpObj
 
@@ -363,12 +375,15 @@ theorem isIso_stabilizer_hom_iff : IsIso G.stabilizer.hom ↔
     ∀ ⦃U : Cᵒᵖ⦄ (r : G.R.obj U), G.s.app U r = G.t.app U r → r = G.e.app U (G.s.app U r) := by
   rw [NatTrans.isIso_iff_isIso_app]
   refine forall_congr' fun U ↦ (isIso_iff_bijective _).trans ⟨fun h r hr ↦ ?_, fun h ↦ ⟨?_, ?_⟩⟩
-  · exact congrArg Subtype.val (@h.1 (⟨r, hr⟩ : G.stabilizerPresheaf.obj U)
-      ⟨G.e.app U (G.s.app U r), by rw [G.s_e, G.t_e]⟩ (G.s_e _).symm)
-  · intro a b (hab : G.s.app U a.val = G.s.app U b.val)
-    exact Subtype.ext
-      ((h a.val a.property).trans ((congrArg _ hab).trans (h b.val b.property).symm))
-  · exact fun x ↦ ⟨⟨G.e.app U x, by rw [G.s_e, G.t_e]⟩, G.s_e x⟩
+  · refine congrArg Subtype.val (@h.1 (stabilizerMk r hr)
+      (stabilizerMk (G.e.app U (G.s.app U r)) (by rw [G.s_e, G.t_e])) ?_)
+    rw [stabilizer_hom_app_apply, stabilizer_hom_app_apply, G.s_e]
+  · intro a b hab
+    have hab := (stabilizer_hom_app_apply a).symm.trans (hab.trans (stabilizer_hom_app_apply b))
+    exact Subtype.ext ((h a.val (s_app_eq_t_app a)).trans
+      ((congrArg _ hab).trans (h b.val (s_app_eq_t_app b)).symm))
+  · exact fun x ↦ ⟨stabilizerMk (G.e.app U x) (by rw [G.s_e, G.t_e]),
+      (stabilizer_hom_app_apply _).trans (G.s_e x)⟩
 
 /-- The stabilizer is trivial if and only if `(s, t) : R ⟶ X × X` is a monomorphism, that is, if `R`
 is an equivalence relation on `X`. -/
@@ -376,9 +391,9 @@ theorem mono_lift_iff_isIso_stabilizer_hom :
     Mono (lift G.s G.t) ↔ IsIso G.stabilizer.hom := by
   rw [isIso_stabilizer_hom_iff, NatTrans.mono_iff_mono_app]
   refine forall_congr' fun U ↦ (mono_iff_injective _).trans ⟨fun h r hr ↦ h ?_, fun h f g hfg ↦ ?_⟩
-  · exact Prod.ext (G.s_e _).symm (hr.symm.trans (G.t_e _).symm)
-  · have hs : G.s.app U f = G.s.app U g := congrArg Prod.fst hfg
-    have ht : G.t.app U f = G.t.app U g := congrArg Prod.snd hfg
+  · exact (Functor.Monoidal.lift_app_apply_eq_iff _ _).2
+      ⟨(G.s_e _).symm, hr.symm.trans (G.t_e _).symm⟩
+  · obtain ⟨hs, ht⟩ := (Functor.Monoidal.lift_app_apply_eq_iff _ _).1 hfg
     -- `f` followed by the inverse of `g` is an arrow from the source of `f` to itself
     let φ : (⟨G.s.app U f⟩ : Fiber.{w} G U) ⟶ ⟨G.t.app U f⟩ := ⟨f, rfl, rfl⟩
     let ψ : (⟨G.s.app U f⟩ : Fiber.{w} G U) ⟶ ⟨G.t.app U f⟩ := ⟨g, hs.symm, ht.symm⟩
@@ -401,18 +416,21 @@ namespace Hom
 variable {G G' : GroupoidObject.{w} C} (F : Hom G G')
 
 /-- The morphism of stabilizers induced by a morphism of groupoid objects. -/
-@[expose]
-def stabilizerMap : G.stabilizerPresheaf ⟶ G'.stabilizerPresheaf where
-  app U := ↾fun r ↦ ⟨F.homR.app U r.val, by rw [F.s_homR, F.t_homR, r.property]⟩
-  naturality U V φ := by
-    ext r
-    have h := NatTrans.naturality_apply F.homR φ r.val
-    exact Subtype.ext h
+def stabilizerMap : G.stabilizerPresheaf ⟶ G'.stabilizerPresheaf :=
+  G'.stabilizerLift (G.stabilizerι ≫ F.homR) (by
+    ext U r
+    exact (F.s_homR r.val).trans ((congrArg _ (s_app_eq_t_app r)).trans (F.t_homR r.val).symm))
 
 /-- The morphism of stabilizers is the restriction of the morphism on arrows. -/
 @[reassoc (attr := simp)]
 lemma stabilizerMap_comp_stabilizerι :
     F.stabilizerMap ≫ G'.stabilizerι = G.stabilizerι ≫ F.homR :=
+  (rfl)
+
+/-- On sections, the morphism of stabilizers is the morphism on arrows. This is not a `simp` lemma
+because `simp` first rewrites the type of the section with `Subfunctor.toFunctor_obj`. -/
+lemma coe_stabilizerMap_app {U : Cᵒᵖ} (r : G.stabilizerPresheaf.obj U) :
+    Subtype.val (F.stabilizerMap.app U r) = F.homR.app U r.val :=
   (rfl)
 
 /-- The morphism of stabilizers is compatible with the morphism on objects. -/
@@ -422,24 +440,100 @@ lemma stabilizerMap_comp_stabilizer_hom :
   ext U r
   exact F.s_homR r.val
 
+section Comparison
+
+attribute [local instance] Over.cartesianMonoidalCategory
+
+open scoped MonObj Obj
+
+/-- The morphism of stabilizers induced by `F : G ⟶ G'`, as a morphism over the presheaf of objects
+of `G'`. -/
+private def overStabilizerMap : (Over.map F.homX).obj G.stabilizer ⟶ G'.stabilizer :=
+  Over.homMk F.stabilizerMap F.stabilizerMap_comp_stabilizer_hom
+
+private lemma map_one_comp_overStabilizerMap (A : Over G.X) :
+    (Over.map F.homX).map (1 : A ⟶ G.stabilizer) ≫ F.overStabilizerMap = 1 :=
+  hom_ext_app fun U y ↦ by
+    refine (congrArg (F.homR.app U) (coe_stabilizer_one_app (A := A) y)).trans ?_
+    rw [F.homR_e, coe_stabilizer_one_app]
+    rfl
+
+private lemma map_mul_comp_overStabilizerMap {A : Over G.X} (a b : A ⟶ G.stabilizer) :
+    (Over.map F.homX).map (a * b) ≫ F.overStabilizerMap =
+      ((Over.map F.homX).map a ≫ F.overStabilizerMap) *
+        ((Over.map F.homX).map b ≫ F.overStabilizerMap) :=
+  hom_ext_app fun U y ↦ by
+    refine (congrArg (F.homR.app U) (coe_stabilizer_mul_app a b y)).trans ?_
+    rw [F.homR_c, coe_stabilizer_mul_app]
+    rfl
+
+/-- The morphism from the stabilizer of `G` to the base change along `X ⟶ X'` of the stabilizer of
+`G'` induced by a morphism `(X, R) ⟶ (X', R')` of groupoid objects. It is a homomorphism of group
+objects over `X`. -/
+noncomputable def stabilizerComparison :
+    G.stabilizer ⟶ (Over.pullback F.homX).obj G'.stabilizer :=
+  (Over.mapPullbackAdj F.homX).homEquiv _ _ F.overStabilizerMap
+
+/-- The first component of the comparison morphism is the morphism of stabilizers. -/
+@[reassoc (attr := simp)]
+lemma stabilizerComparison_left_fst :
+    F.stabilizerComparison.left ≫ pullback.fst G'.stabilizer.hom F.homX = F.stabilizerMap := by
+  have h := Over.mapPullbackAdj_homEquiv_symm_left F.homX _ _ F.stabilizerComparison
+  rw [stabilizerComparison, Equiv.symm_apply_apply] at h
+  exact h.symm
+
+/-- **The comparison of stabilizers is a homomorphism of group objects.** -/
+instance isMonHom_stabilizerComparison : IsMonHom F.stabilizerComparison := by
+  refine (isMonHom_iff_forall_one_comp_mul_comp _).2 fun A ↦ ⟨?_, fun x y ↦ ?_⟩ <;>
+    apply ((Over.mapPullbackAdj F.homX).homEquiv _ _).symm.injective
+  · rw [Adjunction.homEquiv_naturality_left_symm, Adjunction.homEquiv_symm_one,
+      stabilizerComparison, Equiv.symm_apply_apply, map_one_comp_overStabilizerMap]
+  · rw [Adjunction.homEquiv_symm_mul, Adjunction.homEquiv_naturality_left_symm,
+      Adjunction.homEquiv_naturality_left_symm, Adjunction.homEquiv_naturality_left_symm,
+      stabilizerComparison, Equiv.symm_apply_apply, map_mul_comp_overStabilizerMap]
+
+variable {F} in
+/-- The comparison of stabilizers is an isomorphism if the square of stabilizers is cartesian. -/
+lemma isIso_stabilizerComparison_of_isPullback
+    (h : IsPullback F.stabilizerMap G.stabilizer.hom G'.stabilizer.hom F.homX) :
+    IsIso F.stabilizerComparison := by
+  have h' : (Over.forget _).map F.stabilizerComparison = h.isoPullback.hom :=
+    -- both sides are the morphism to the fibre product with the same two components
+    pullback.hom_ext ((F.stabilizerComparison_left_fst).trans h.isoPullback_hom_fst.symm)
+      ((Over.w F.stabilizerComparison).trans h.isoPullback_hom_snd.symm)
+  have : IsIso ((Over.forget _).map F.stabilizerComparison) := h' ▸ h.isoPullback.isIso_hom
+  exact isIso_of_reflects_iso _ (Over.forget _)
+
+end Comparison
+
 variable {F}
 
 /-- **Base change of stabilizers**: the stabilizer of the restriction of `G'` along `X ⟶ X'` is the
-base change of the stabilizer of `G'`. The group laws correspond, because `F` is compatible with
-composition. -/
+base change of the stabilizer of `G'`. This is the statement on underlying presheaves; for the group
+laws see `IsRestriction.isIso_stabilizerComparison`. -/
 theorem IsRestriction.isPullback_stabilizerMap (hF : F.IsRestriction) :
     IsPullback F.stabilizerMap G.stabilizer.hom G'.stabilizer.hom F.homX := by
   refine IsPullback.iff_app.2 fun U ↦ (Limits.Types.isPullback_iff _ _ _ _).2
     ⟨?_, fun r r' ⟨h₁, h₂⟩ ↦ ?_, fun r x h ↦ ?_⟩
   · exact congr($(F.stabilizerMap_comp_stabilizer_hom).app U)
-  · have h₂ : G.s.app U r.val = G.s.app U r'.val := h₂
+  · have h₂ := (stabilizer_hom_app_apply r).symm.trans (h₂.trans (stabilizer_hom_app_apply r'))
     exact Subtype.ext ((isRestriction_iff F).1 hF (G.s.app U r'.val) (G.s.app U r'.val)
       (F.homR.app U r'.val) (F.s_homR _) ((F.t_homR _).trans
-        (congrArg _ r'.property.symm)) |>.unique
-        ⟨congrArg Subtype.val h₁, h₂, r.property.symm.trans h₂⟩ ⟨rfl, rfl, r'.property.symm⟩)
-  · have h : G'.s.app U r.val = F.homX.app U x := h
-    obtain ⟨q, ⟨hq, hs, ht⟩, -⟩ := (isRestriction_iff F).1 hF x x r.val h (r.property.symm.trans h)
-    exact ⟨⟨q, hs.trans ht.symm⟩, Subtype.ext hq, hs⟩
+        (congrArg _ (s_app_eq_t_app r').symm)) |>.unique
+        ⟨congrArg Subtype.val h₁, h₂, (s_app_eq_t_app r).symm.trans h₂⟩
+        ⟨rfl, rfl, (s_app_eq_t_app r').symm⟩)
+  · have h := (stabilizer_hom_app_apply r).symm.trans h
+    obtain ⟨q, ⟨hq, hs, ht⟩, -⟩ := (isRestriction_iff F).1 hF x x r.val h
+      ((s_app_eq_t_app r).symm.trans h)
+    exact ⟨stabilizerMk q (hs.trans ht.symm), Subtype.ext hq,
+      (stabilizer_hom_app_apply _).trans hs⟩
+
+/-- **Base change of stabilizers, as group objects**: for the restriction of `G'` along `X ⟶ X'`,
+the homomorphism from its stabilizer to the base change of the stabilizer of `G'` is an
+isomorphism. -/
+theorem IsRestriction.isIso_stabilizerComparison (hF : F.IsRestriction) :
+    IsIso F.stabilizerComparison :=
+  isIso_stabilizerComparison_of_isPullback hF.isPullback_stabilizerMap
 
 end Hom
 
@@ -456,9 +550,11 @@ theorem isPullback_stabilizerMap_baseChangeHom (G : GroupoidObject.{w} C) {B B' 
         (pullback.snd π f).app U ((G.baseChange π hπ f).s.app U q) =
           (pullback.snd (G.s ≫ π) f).app U q :=
       FunctorToTypes.snd_app_lift_app _ _ _ q
+    have h₂ := (stabilizer_hom_app_apply r).symm.trans (h₂.trans (stabilizer_hom_app_apply r'))
     exact Subtype.ext (FunctorToTypes.pullback_app_ext (congrArg Subtype.val h₁)
       ((hs _).symm.trans ((congrArg ((pullback.snd π f).app U) h₂).trans (hs _))))
-  · have h : G.s.app U r.val = (pullback.fst π f).app U x := h
+  · have h : G.s.app U r.val = (pullback.fst π f).app U x :=
+      (stabilizer_hom_app_apply r).symm.trans h
     let q : (G.baseChange π hπ f).R.obj U := FunctorToTypes.pullbackMk r.val
       ((pullback.snd π f).app U x)
       ((congrArg (π.app U) h).trans congr($(pullback.condition (f := π) (g := f)).app U x))
@@ -470,8 +566,17 @@ theorem isPullback_stabilizerMap_baseChangeHom (G : GroupoidObject.{w} C) {B B' 
       ((FunctorToTypes.snd_app_lift_app _ _ _ q).trans hq')
     have ht : (G.baseChange π hπ f).t.app U q = x := FunctorToTypes.pullback_app_ext
       ((FunctorToTypes.fst_app_lift_app _ _ _ q).trans
-        ((congrArg (G.t.app U) hq).trans (r.property.symm.trans h)))
+        ((congrArg (G.t.app U) hq).trans ((s_app_eq_t_app r).symm.trans h)))
       ((FunctorToTypes.snd_app_lift_app _ _ _ q).trans hq')
-    exact ⟨⟨q, hs.trans ht.symm⟩, Subtype.ext hq, hs⟩
+    exact ⟨stabilizerMk q (hs.trans ht.symm), Subtype.ext hq,
+      (stabilizer_hom_app_apply _).trans hs⟩
+
+/-- **Base change of stabilizers, as group objects**: for the base change of `G` along `B' ⟶ B`, the
+homomorphism from its stabilizer to the base change of the stabilizer of `G` along `X ×_B B' ⟶ X` is
+an isomorphism. -/
+theorem isIso_stabilizerComparison_baseChangeHom (G : GroupoidObject.{w} C) {B B' : Cᵒᵖ ⥤ Type w}
+    (π : G.X ⟶ B) (hπ : G.s ≫ π = G.t ≫ π) (f : B' ⟶ B) :
+    IsIso (G.baseChangeHom π hπ f).stabilizerComparison :=
+  Hom.isIso_stabilizerComparison_of_isPullback (G.isPullback_stabilizerMap_baseChangeHom π hπ f)
 
 end TauCeti.CategoryTheory.GroupoidObject

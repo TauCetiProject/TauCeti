@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.GroupSpace.Basic
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.RelativeAction
 
 import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Groupoids in algebraic spaces and their stabilizers
@@ -41,7 +42,8 @@ is a group algebraic space over `T`, the *stabilizer of `x`*.
   algebraic space.
 * `TauCeti.AlgebraicGeometry.Groups.Groupoid.stabilizerAt G x`: the stabilizer of a point `x`, a
   group algebraic space, with `TauCeti.AlgebraicGeometry.Groups.Groupoid.stabilizerAtPointsEquiv`
-  for its points.
+  for its points and `TauCeti.AlgebraicGeometry.Groups.Groupoid.stabilizerAtPointsEquiv_mul_app`
+  for their products.
 * `TauCeti.AlgebraicGeometry.Groups.Groupoid.free_iff_stabilizer_trivial`: an action is free if and
   only if the stabilizer of its action groupoid is trivial.
 * `TauCeti.AlgebraicGeometry.Groups.Groupoid.isIso_stabilizer_ofEquivRel_hom`: the stabilizer of the
@@ -78,18 +80,6 @@ structure Groupoid (B : SchemePresheaf.{u}) extends GroupoidObject.{u} Scheme.{u
   s_toBase : s ≫ toBase = t ≫ toBase
 
 namespace Groupoid
-
-private lemma isAlgebraicSpace_tensor {F G : SchemePresheaf.{u}} (hF : IsAlgebraicSpace F)
-    (hG : IsAlgebraicSpace G) : IsAlgebraicSpace (F ⊗ G) :=
-  (hF.prod hG).of_iso
-    ((prodIsProd F G).conePointUniqueUpToIso (tensorProductIsBinaryProduct F G))
-
-private lemma s_comp_eq_t_comp {G G' : GroupoidObject.{u} Scheme.{u}} (F : GroupoidObject.Hom G G')
-    {B : SchemePresheaf.{u}} (π : G'.X ⟶ B) (h : G'.s ≫ π = G'.t ≫ π) :
-    G.s ≫ F.homX ≫ π = G.t ≫ F.homX ≫ π := by
-  ext U r
-  exact (congrArg (π.app U) (F.s_homR r).symm).trans
-    (congr($(h).app U (F.homR.app U r)).trans (congrArg (π.app U) (F.t_homR r)))
 
 /-! ### Constructions -/
 
@@ -150,22 +140,25 @@ def restrict (G : Groupoid B) {X' : SchemePresheaf.{u}} (hX' : IsAlgebraicSpace 
   isSpace_R := by
     exact isAlgebraicSpace_of_isPullback
       ((G.restrictHom g).isRestriction_iff_isPullback.1 (G.isRestriction_restrictHom g)) G.isSpace_R
-      (isAlgebraicSpace_tensor hX' hX') (isAlgebraicSpace_tensor G.isSpace_X G.isSpace_X)
+      (hX'.tensorObj hX') (G.isSpace_X.tensorObj G.isSpace_X).isSheaf
+      (G.isSpace_X.tensorObj G.isSpace_X).representableDiagonal
   toBase := g ≫ G.toBase
-  s_toBase := by exact s_comp_eq_t_comp (G.restrictHom g) G.toBase G.s_toBase
+  s_toBase := by exact (G.restrictHom g).s_comp_homX_comp G.toBase G.s_toBase
 
-/-- The *base change* of a groupoid in algebraic spaces over an algebraic space `B` along a morphism
-`f : B' ⟶ B` of algebraic spaces: the groupoid `(X ×_B B', R ×_B B')` over `B'`. -/
+/-- The *base change* of a groupoid in algebraic spaces over `B` along a morphism `f : B' ⟶ B` from
+an algebraic space: the groupoid `(X ×_B B', R ×_B B')` over `B'`. The base `B` only needs to be an
+fppf sheaf with representable diagonal, for instance an algebraic space. -/
 @[expose, simps! toGroupoidObject toBase]
-noncomputable def baseChange (G : Groupoid B) (hB : IsAlgebraicSpace B) {B' : SchemePresheaf.{u}}
-    (hB' : IsAlgebraicSpace B') (f : B' ⟶ B) : Groupoid B' where
+noncomputable def baseChange (G : Groupoid B) (hB : Presheaf.IsSheaf Scheme.fppfTopology B)
+    (hΔ : RepresentableDiagonal B) {B' : SchemePresheaf.{u}} (hB' : IsAlgebraicSpace B')
+    (f : B' ⟶ B) : Groupoid B' where
   toGroupoidObject := G.toGroupoidObject.baseChange G.toBase G.s_toBase f
   isSpace_X := by
     exact isAlgebraicSpace_of_isPullback (G.isPullback_baseChange_X G.toBase G.s_toBase f)
-      G.isSpace_X hB' hB
+      G.isSpace_X hB' hB hΔ
   isSpace_R := by
     exact isAlgebraicSpace_of_isPullback (G.isPullback_baseChange_R G.toBase G.s_toBase f)
-      G.isSpace_R hB' hB
+      G.isSpace_R hB' hB hΔ
   toBase := pullback.snd G.toBase f
   s_toBase := G.baseChange_s_comp_snd G.toBase G.s_toBase f
 
@@ -181,7 +174,8 @@ variable {B : SchemePresheaf.{u}} (G : Groupoid B)
 over the space of objects by `GroupoidObject.grpObjStabilizer`. -/
 theorem isAlgebraicSpace_stabilizer : IsAlgebraicSpace G.stabilizer.left :=
   isAlgebraicSpace_of_isPullback G.isPullback_stabilizer G.isSpace_R G.isSpace_X
-    (isAlgebraicSpace_tensor G.isSpace_X G.isSpace_X)
+    (G.isSpace_X.tensorObj G.isSpace_X).isSheaf
+    (G.isSpace_X.tensorObj G.isSpace_X).representableDiagonal
 
 open scoped Obj in
 /-- The *stabilizer of a point* `x : T ⟶ X` with values in a scheme `T`, for instance in the
@@ -197,7 +191,6 @@ noncomputable def stabilizerAt {T : Scheme.{u}} (x : yoneda.obj T ⟶ G.X) : Gro
 /-- **Points of the stabilizer of `x`**: for a morphism of schemes `h : T' ⟶ T`, the points of the
 stabilizer of `x : T ⟶ X` with values in `T'` over `T` are the arrows `r` of `G` over `T'` whose
 source and target are the restriction of `x` along `h`. -/
-@[expose]
 noncomputable def stabilizerAtPointsEquiv {T T' : Scheme.{u}} (x : yoneda.obj T ⟶ G.X)
     (h : T' ⟶ T) : (Over.mk (yoneda.map h) ⟶ (G.stabilizerAt x).obj) ≃
       {r : yoneda.obj T' ⟶ G.R // r ≫ G.s = yoneda.map h ≫ x ∧ r ≫ G.t = yoneda.map h ≫ x} :=
@@ -206,19 +199,66 @@ noncomputable def stabilizerAtPointsEquiv {T T' : Scheme.{u}} (x : yoneda.obj T 
 
 /-- The arrow defined by a point of the stabilizer of `x` is its image under the projection to the
 stabilizer of `G`. -/
+@[simp]
 lemma stabilizerAtPointsEquiv_apply_coe {T T' : Scheme.{u}} (x : yoneda.obj T ⟶ G.X) (h : T' ⟶ T)
-    (φ : Over.mk (yoneda.map h) ⟶ (Over.pullback x).obj G.stabilizer) :
+    (φ : Over.mk (yoneda.map h) ⟶ (G.stabilizerAt x).obj) :
     (G.stabilizerAtPointsEquiv x h φ).val =
       φ.left ≫ pullback.fst G.stabilizer.hom x ≫ G.stabilizerι := by
-  exact (congrArg (· ≫ G.stabilizerι) (Over.mapPullbackAdj_homEquiv_symm_left x _ _ φ)).trans
-    (Category.assoc _ _ _)
+  exact (GroupoidObject.stabilizerHomEquiv_apply_coe _ _ _).trans
+    ((congrArg (· ≫ G.stabilizerι) (Over.mapPullbackAdj_homEquiv_symm_left x _ _ φ)).trans
+      (Category.assoc _ _ _))
+
+/-- The point of the stabilizer of `x` defined by an arrow `r` projects to `r`. -/
+@[simp]
+lemma stabilizerAtPointsEquiv_symm_apply_left_comp {T T' : Scheme.{u}} (x : yoneda.obj T ⟶ G.X)
+    (h : T' ⟶ T)
+    (r : {r : yoneda.obj T' ⟶ G.R // r ≫ G.s = yoneda.map h ≫ x ∧ r ≫ G.t = yoneda.map h ≫ x}) :
+    ((G.stabilizerAtPointsEquiv x h).symm r).left ≫ pullback.fst G.stabilizer.hom x ≫
+      G.stabilizerι = r.val := by
+  rw [← stabilizerAtPointsEquiv_apply_coe, Equiv.apply_symm_apply]
+
+open scoped MonObj Obj
+
+/-- **The group law of the stabilizer of `x` on points**: the arrow of `φ * ψ` is the arrow of `ψ`
+followed by the arrow of `φ`. It is stated on the sections `y` of `h_{T'}`. -/
+lemma stabilizerAtPointsEquiv_mul_app {T T' : Scheme.{u}} (x : yoneda.obj T ⟶ G.X) (h : T' ⟶ T)
+    (φ ψ : Over.mk (yoneda.map h) ⟶ (G.stabilizerAt x).obj) {U : Scheme.{u}ᵒᵖ}
+    (y : (yoneda.obj T').obj U) :
+    (G.stabilizerAtPointsEquiv x h (φ * ψ)).val.app U y =
+      G.c ((G.stabilizerAtPointsEquiv x h ψ).val.app U y)
+        ((G.stabilizerAtPointsEquiv x h φ).val.app U y)
+        (congr($((G.stabilizerAtPointsEquiv x h ψ).property.2).app U y).trans
+          congr($((G.stabilizerAtPointsEquiv x h φ).property.1).app U y).symm) := by
+  have e := (Over.mapPullbackAdj x).homEquiv_symm_mul (P := G.stabilizer) φ ψ
+  exact (congr((G.stabilizerHomEquiv (yoneda.map h ≫ x) $e).val.app U y)).trans
+    (GroupoidObject.stabilizerHomEquiv_mul_app _ _ _ y)
+
+/-- The arrow of the unit point of the stabilizer of `x` is the identity of the restriction of
+`x`. This is not a `simp` lemma because
+`stabilizerAtPointsEquiv_apply_coe` rewrites its left-hand side. -/
+lemma stabilizerAtPointsEquiv_one {T T' : Scheme.{u}} (x : yoneda.obj T ⟶ G.X) (h : T' ⟶ T) :
+    (G.stabilizerAtPointsEquiv x h 1).val = (yoneda.map h ≫ x) ≫ G.e := by
+  have e := (Over.mapPullbackAdj x).homEquiv_symm_one (T := Over.mk (yoneda.map h))
+    (P := G.stabilizer)
+  exact (congr((G.stabilizerHomEquiv (yoneda.map h ≫ x) $e).val)).trans
+    (GroupoidObject.stabilizerHomEquiv_one _)
+
+/-- The arrow of the inverse of a point of the stabilizer of `x` is the inverse of its arrow.
+This is not a `simp` lemma because
+`stabilizerAtPointsEquiv_apply_coe` rewrites its left-hand side. -/
+lemma stabilizerAtPointsEquiv_inv {T T' : Scheme.{u}} (x : yoneda.obj T ⟶ G.X) (h : T' ⟶ T)
+    (φ : Over.mk (yoneda.map h) ⟶ (G.stabilizerAt x).obj) :
+    (G.stabilizerAtPointsEquiv x h φ⁻¹).val = (G.stabilizerAtPointsEquiv x h φ).val ≫ G.i := by
+  have e := (Over.mapPullbackAdj x).homEquiv_symm_inv (G := G.stabilizer) φ
+  exact (congr((G.stabilizerHomEquiv (yoneda.map h ≫ x) $e).val)).trans
+    (GroupoidObject.stabilizerHomEquiv_inv _ _)
 
 /-- The stabilizer of the groupoid of an equivalence relation is trivial. -/
 theorem isIso_stabilizer_ofEquivRel_hom {R X : SchemePresheaf.{u}} (hR : IsAlgebraicSpace R)
     (hX : IsAlgebraicSpace X) {s t : R ⟶ X} (h : IsEquivalenceRelation t s) (π : X ⟶ B)
     (hπ : s ≫ π = t ≫ π) : IsIso (ofEquivRel hR hX h π hπ).stabilizer.hom :=
   (GroupoidObject.mono_lift_iff_isIso_stabilizer_hom _).1
-    (GroupoidObject.mono_lift_ofIsEquivalenceRelation h)
+    h.swap.mono_lift
 
 /-- **An action of a group algebraic space is free if and only if the stabilizer of its action
 groupoid is trivial**, that is, equal to the space of objects. -/

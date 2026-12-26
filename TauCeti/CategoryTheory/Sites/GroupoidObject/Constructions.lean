@@ -143,6 +143,33 @@ lemma restrict_t_app_apply (q : (G.restrictArrows g).obj U) :
     (G.restrict g).t.app U q = q.val.1.2 :=
   rfl
 
+/-- The identity of `x` in the restriction is given by the identity of `g x`. -/
+@[simp]
+lemma restrict_e_app_apply (x : X'.obj U) :
+    (G.restrict g).e.app U x =
+      (⟨((x, x), G.e.app U (g.app U x)), G.s_e _, G.t_e _⟩ : (G.restrictArrows g).obj U) :=
+  rfl
+
+/-- The inverse of an arrow `(x, y, r)` of the restriction is `(y, x, i r)`. -/
+@[simp]
+lemma restrict_i_app_apply (q : (G.restrictArrows g).obj U) :
+    (G.restrict g).i.app U q =
+      (⟨((q.val.1.2, q.val.1.1), G.i.app U q.val.2), (G.s_i _).trans q.property.2,
+        (G.t_i _).trans q.property.1⟩ : (G.restrictArrows g).obj U) :=
+  rfl
+
+/-- The composite of `(x, y, r)` followed by `(y, z, r')` in the restriction is
+`(x, z, c r r')`. -/
+@[simp]
+lemma restrict_c (q q' : (G.restrictArrows g).obj U)
+    (h : (G.restrict g).t.app U q = (G.restrict g).s.app U q') :
+    (G.restrict g).c q q' h =
+      (⟨((q.val.1.1, q'.val.1.2), G.c q.val.2 q'.val.2
+        (q.property.2.trans ((congrArg (g.app U) h).trans q'.property.1.symm))),
+          (G.s_c _ _ _).trans q.property.1, (G.t_c _ _ _).trans q'.property.2⟩ :
+        (G.restrictArrows g).obj U) :=
+  rfl
+
 /-- The projection from the restriction of `G` along `g` to `G`: it is `g` on objects and
 `(x, y, r) ↦ r` on arrows. -/
 @[expose, simps homX homR_app]
@@ -219,6 +246,7 @@ noncomputable def baseChange : GroupoidObject.{w} C where
 
 /-- The first component of a composite in the base change is the composite in `G` of the first
 components. -/
+@[simp]
 lemma fst_app_baseChange_c {U : Cᵒᵖ} (q q' : (G.baseChange π hπ f).R.obj U)
     (h : (G.baseChange π hπ f).t.app U q = (G.baseChange π hπ f).s.app U q') :
     (pullback.fst (G.s ≫ π) f).app U ((G.baseChange π hπ f).c q q' h) =
@@ -227,6 +255,15 @@ lemma fst_app_baseChange_c {U : Cᵒᵖ} (q q' : (G.baseChange π hπ f).R.obj U
           ((congrArg ((pullback.fst π f).app U) h).trans
             (FunctorToTypes.fst_app_lift_app _ _ _ q'))) :=
   FunctorToTypes.fst_app_pullbackMk _ _ _
+
+/-- The second component of a composite in the base change is the common second component of the two
+arrows. -/
+@[simp]
+lemma snd_app_baseChange_c {U : Cᵒᵖ} (q q' : (G.baseChange π hπ f).R.obj U)
+    (h : (G.baseChange π hπ f).t.app U q = (G.baseChange π hπ f).s.app U q') :
+    (pullback.snd (G.s ≫ π) f).app U ((G.baseChange π hπ f).c q q' h) =
+      (pullback.snd (G.s ≫ π) f).app U q :=
+  FunctorToTypes.snd_app_pullbackMk _ _ _
 
 /-- The projection from the base change of `G` to `G`. -/
 @[expose, simps]
@@ -258,17 +295,6 @@ end BaseChange
 section EquivalenceRelation
 
 variable {R X : Cᵒᵖ ⥤ Type w} {s t : R ⟶ X}
-
-/-- For an equivalence relation, `(s, t) : R ⟶ X × X` is a monomorphism. -/
-private lemma mono_lift_of_isEquivalenceRelation (h : IsEquivalenceRelation t s) :
-    Mono (lift s t) :=
-  ⟨fun f g hfg ↦ h.hom_ext (by simpa using congr($hfg ≫ snd _ _))
-    (by simpa using congr($hfg ≫ fst _ _))⟩
-
-private lemma section_ext (h : IsEquivalenceRelation t s) {U : Cᵒᵖ} {r r' : R.obj U}
-    (hs : s.app U r = s.app U r') (ht : t.app U r = t.app U r') : r = r' :=
-  (mono_iff_injective _).1 ((NatTrans.mono_iff_mono_app _).1
-    (mono_lift_of_isEquivalenceRelation h) U) (Prod.ext hs ht)
 
 private lemma s_app_trans (h : IsEquivalenceRelation t s) {U : Cᵒᵖ} (f g : R.obj U)
     (hfg : s.app U g = t.app U f) :
@@ -304,33 +330,27 @@ noncomputable def ofIsEquivalenceRelation (h : IsEquivalenceRelation t s) :
   t_c _ f g hfg := by
     exact t_app_trans h f g hfg.symm
   e_c U f := by
-    exact section_ext h
+    exact h.swap.app_ext
       ((s_app_trans h _ _ _).trans congr($(h.reflexivity₂).app U (s.app U f))) (t_app_trans h _ _ _)
   c_e U f := by
-    exact section_ext h (s_app_trans h _ _ _)
+    exact h.swap.app_ext (s_app_trans h _ _ _)
       ((t_app_trans h _ _ _).trans congr($(h.reflexivity₁).app U (t.app U f)))
   c_assoc U f g k hfg hgk := by
-    exact section_ext h
+    exact h.swap.app_ext
       ((s_app_trans h _ _ _).trans ((s_app_trans h _ _ _).trans (s_app_trans h _ _ _).symm))
       ((t_app_trans h _ _ _).trans ((t_app_trans h _ _ _).trans (t_app_trans h _ _ _)).symm)
   s_i U f := congr($(h.symmetry₂).app U f)
   t_i U f := congr($(h.symmetry₁).app U f)
   c_i U f := by
-    exact section_ext h
+    exact h.swap.app_ext
       ((s_app_trans h _ _ _).trans congr($(h.reflexivity₂).app U (s.app U f)).symm)
       ((t_app_trans h _ _ _).trans (congr($(h.symmetry₁).app U f).trans
         congr($(h.reflexivity₁).app U (s.app U f)).symm))
   i_c U f := by
-    exact section_ext h
+    exact h.swap.app_ext
       ((s_app_trans h _ _ _).trans (congr($(h.symmetry₂).app U f).trans
         congr($(h.reflexivity₂).app U (t.app U f)).symm))
       ((t_app_trans h _ _ _).trans congr($(h.reflexivity₁).app U (t.app U f)).symm)
-
-/-- In the groupoid object of an equivalence relation, an arrow is determined by its source and
-target. -/
-theorem mono_lift_ofIsEquivalenceRelation (h : IsEquivalenceRelation t s) :
-    Mono (lift (ofIsEquivalenceRelation h).s (ofIsEquivalenceRelation h).t) :=
-  mono_lift_of_isEquivalenceRelation h
 
 end EquivalenceRelation
 

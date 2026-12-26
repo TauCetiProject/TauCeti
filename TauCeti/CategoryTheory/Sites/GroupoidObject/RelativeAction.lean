@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.FreeAction
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Stabilizer
 
+import TauCeti.CategoryTheory.Comma.Presheaf.OverSection
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 
 /-!
@@ -20,7 +21,7 @@ objects `X` and arrows `G ×_A X`, where `(g, x)` is an arrow from `x` to `g •
 of `(g, x)` is `(g⁻¹, g • x)`.
 
 The action groupoid of an action of a sheaf of groups on a sheaf, for which `A` is terminal, is
-`TauCeti.CategoryTheory.EquivariantSheaf.actionGroupoid`. Here `G` is only a family of groups
+`CategoryTheory.Sheaf.MulActionSheaf.actionGroupoid`. Here `G` is only a family of groups
 over `A`, for instance a group algebraic space over a scheme.
 
 ## Main declarations
@@ -49,62 +50,6 @@ namespace TauCeti.CategoryTheory.GroupoidObject
 variable {C : Type u} [Category.{v} C] {A : Cᵒᵖ ⥤ Type v}
 
 attribute [local instance] Over.cartesianMonoidalCategory
-
-/-! ### Sections as points
-
-A section `z` over `U` of a presheaf over `A` is a morphism over `A` from the presheaf represented
-by `U`, with the structure morphism given by the image `a` of `z` in `A`. -/
-
-section Points
-
-variable {U V : Cᵒᵖ} {Z W : Over A}
-
-/-- The presheaf represented by `U`, over `A` by the section `a` of `A`. -/
-private abbrev base (a : A.obj U) : Over A :=
-  Over.mk (yonedaEquiv.symm a : yoneda.obj U.unop ⟶ A)
-
-/-- The point with values in `U` defined by a section. -/
-private def pt (a : A.obj U) (z : Z.left.obj U) (h : Z.hom.app U z = a) : base a ⟶ Z :=
-  Over.homMk (yonedaEquiv.symm z)
-    ((yonedaEquiv_symm_naturality_right _ _ _).trans (congrArg yonedaEquiv.symm h))
-
-/-- The section defined by a point with values in `U`. -/
-private def sec {a : A.obj U} (f : base a ⟶ Z) : Z.left.obj U :=
-  yonedaEquiv f.left
-
-private lemma sec_pt (a : A.obj U) (z : Z.left.obj U) (h : Z.hom.app U z = a) :
-    sec (pt a z h) = z :=
-  yonedaEquiv.apply_symm_apply z
-
-private lemma sec_injective {a : A.obj U} {f g : base a ⟶ Z} (h : sec f = sec g) : f = g :=
-  Over.OverMorphism.ext (yonedaEquiv.injective h)
-
-private lemma sec_comp {a : A.obj U} (f : base a ⟶ Z) (k : Z ⟶ W) :
-    sec (f ≫ k) = k.left.app U (sec f) :=
-  yonedaEquiv_comp _ _
-
-private lemma pt_app (a : A.obj U) (z : Z.left.obj U) (h : Z.hom.app U z = a) (k : Z ⟶ W)
-    (h' : W.hom.app U (k.left.app U z) = a) : pt a (k.left.app U z) h' = pt a z h ≫ k :=
-  sec_injective (by rw [sec_pt, sec_comp, sec_pt])
-
-private lemma hom_left_app (k : Z ⟶ W) (z : Z.left.obj U) :
-    W.hom.app U (k.left.app U z) = Z.hom.app U z :=
-  congr($(Over.w k).app U z)
-
-/-- The morphism of representable presheaves over `A` induced by a morphism of `C`. -/
-private def res (φ : U ⟶ V) (a : A.obj U) : base (A.map φ a) ⟶ base a :=
-  Over.homMk (yoneda.map φ.unop) (yonedaEquiv_symm_map φ a).symm
-
-private lemma sec_res_comp (φ : U ⟶ V) {a : A.obj U} (f : base a ⟶ Z) :
-    sec (res φ a ≫ f) = Z.left.map φ (sec f) :=
-  (yonedaEquiv_naturality' _ _).symm
-
-private lemma pt_map (φ : U ⟶ V) (a : A.obj U) (z : Z.left.obj U) (h : Z.hom.app U z = a)
-    (h' : Z.hom.app V (Z.left.map φ z) = A.map φ a) :
-    pt (A.map φ a) (Z.left.map φ z) h' = res φ a ≫ pt a z h :=
-  sec_injective (by rw [sec_pt, sec_res_comp, sec_pt])
-
-end Points
 
 /-! ### Composition of points of `G ×_A X` -/
 
@@ -206,69 +151,72 @@ section ModObj
 
 variable (G X : Over A) [GrpObj G] [ModObj G X] {U V : Cᵒᵖ}
 
-variable {G X} in
-/-- The composite `(h * g, x)` of two sections `(g, x)` and `(h, g • x)` of `G ×_A X`. -/
-private noncomputable def secMul (a : A.obj U) (r r' : (G ⊗ X).left.obj U)
-    (hr : (G ⊗ X).hom.app U r = a) (hr' : (G ⊗ X).hom.app U r' = a) : (G ⊗ X).left.obj U :=
-  sec (mulPt (pt a r hr) (pt a r' hr'))
+/-- The sections of `G ×_A X` over a section `a` of `A`. By `Over.yonedaMkEquiv` they are the points
+of `G ×_A X` with values in the presheaf represented by `U`, over `A` by `a`. -/
+private abbrev SectionsOver (a : A.obj U) : Type v :=
+  {r : (G ⊗ X).left.obj U // (G ⊗ X).hom.app U r = a}
 
-variable {G X} in
+variable {G X}
+
+/-- The composite `(h * g, x)` of two sections `(g, x)` and `(h, g • x)` of `G ×_A X`. -/
+private noncomputable def secMul {a : A.obj U} (r r' : SectionsOver G X a) : SectionsOver G X a :=
+  Over.yonedaMkEquiv a _
+    (mulPt ((Over.yonedaMkEquiv a _).symm r) ((Over.yonedaMkEquiv a _).symm r'))
+
 private lemma hom_eq {r r' : (G ⊗ X).left.obj U}
     (h : γ[G,X].left.app U r = (snd G X).left.app U r') :
     (G ⊗ X).hom.app U r' = (G ⊗ X).hom.app U r :=
-  (hom_left_app (snd G X) r').symm.trans
-    ((congrArg (X.hom.app U) h.symm).trans (hom_left_app γ[G,X] r))
+  (Over.hom_app_left_app (snd G X) r').symm.trans
+    ((congrArg (X.hom.app U) h.symm).trans (Over.hom_app_left_app γ[G,X] r))
 
-variable {G X} in
-omit [ModObj G X] in
-private lemma hom_secMul (a : A.obj U) (r r' : (G ⊗ X).left.obj U)
-    (hr : (G ⊗ X).hom.app U r = a) (hr' : (G ⊗ X).hom.app U r' = a) :
-    (G ⊗ X).hom.app U (secMul a r r' hr hr') = a := by
-  have h := hom_left_app (snd G X) (secMul a r r' hr hr')
-  rw [secMul, ← sec_comp, mulPt_snd, sec_comp, sec_pt, hom_left_app] at h
-  exact h.symm.trans hr
-
-variable {G X} in
-omit [ModObj G X] in
-private lemma pt_secMul (a : A.obj U) (r r' : (G ⊗ X).left.obj U)
-    (hr : (G ⊗ X).hom.app U r = a) (hr' : (G ⊗ X).hom.app U r' = a) :
-    pt a (secMul a r r' hr hr') (hom_secMul a r r' hr hr') = mulPt (pt a r hr) (pt a r' hr') :=
-  sec_injective (sec_pt _ _ _)
-
-variable {G X} in
 omit [ModObj G X] in
 /-- The base section in `secMul` may be replaced by an equal one. -/
-private lemma secMul_congr {a a' : A.obj U} (h : a = a') {r r₁ r' r₁' : (G ⊗ X).left.obj U}
-    (e : r = r₁) (e' : r' = r₁') (hr : (G ⊗ X).hom.app U r = a)
-    (hr' : (G ⊗ X).hom.app U r' = a) :
-    secMul a r r' hr hr' = secMul a' r₁ r₁' (e ▸ h ▸ hr) (e' ▸ h ▸ hr') := by
-  subst h e e'
-  rfl
+private lemma secMul_congr {a a' : A.obj U} (h : a = a') {r r' : SectionsOver G X a}
+    {r₁ r₁' : SectionsOver G X a'} (e : r.val = r₁.val) (e' : r'.val = r₁'.val) :
+    (secMul r r').val = (secMul r₁ r₁').val := by
+  subst h
+  rw [Subtype.ext e, Subtype.ext e']
 
-variable {G X} in
-private lemma act_pt {a : A.obj U} {r r' : (G ⊗ X).left.obj U}
-    (hr : (G ⊗ X).hom.app U r = a) (hr' : (G ⊗ X).hom.app U r' = a)
-    (h : γ[G,X].left.app U r = (snd G X).left.app U r') :
-    pt a r hr ≫ γ[G,X] = pt a r' hr' ≫ snd G X :=
-  sec_injective (by rw [sec_comp, sec_comp, sec_pt, sec_pt, h])
-
-variable {G X} in
 omit [ModObj G X] in
-private lemma secMul_assoc (a : A.obj U) (r r' r'' : (G ⊗ X).left.obj U)
-    (hr : (G ⊗ X).hom.app U r = a) (hr' : (G ⊗ X).hom.app U r' = a)
-    (hr'' : (G ⊗ X).hom.app U r'' = a) :
-    secMul a (secMul a r r' hr hr') r'' (hom_secMul a r r' hr hr') hr'' =
-      secMul a r (secMul a r' r'' hr' hr'') hr (hom_secMul a r' r'' hr' hr'') :=
-  have h : mulPt (pt a (secMul a r r' hr hr') (hom_secMul a r r' hr hr')) (pt a r'' hr'') =
-      mulPt (pt a r hr) (pt a (secMul a r' r'' hr' hr'') (hom_secMul a r' r'' hr' hr'')) := by
-    rw [pt_secMul, pt_secMul, mulPt_assoc]
-  congrArg sec h
+private lemma secMul_assoc {a : A.obj U} (r r' r'' : SectionsOver G X a) :
+    secMul (secMul r r') r'' = secMul r (secMul r' r'') := by
+  simp only [secMul, Equiv.symm_apply_apply, mulPt_assoc]
+
+omit [ModObj G X] in
+private lemma snd_secMul {a : A.obj U} (r r' : SectionsOver G X a) :
+    (snd G X).left.app U (secMul r r').val = (snd G X).left.app U r.val := by
+  rw [secMul, ← Over.yonedaMkEquiv_comp, mulPt_snd, Over.yonedaMkEquiv_comp, Equiv.apply_symm_apply]
+
+private lemma act_secMul {a : A.obj U} (r r' : SectionsOver G X a)
+    (h : γ[G,X].left.app U r.val = (snd G X).left.app U r'.val) :
+    γ[G,X].left.app U (secMul r r').val = γ[G,X].left.app U r'.val := by
+  have h' : (Over.yonedaMkEquiv a _).symm r ≫ γ[G,X] =
+      (Over.yonedaMkEquiv a _).symm r' ≫ snd G X := by
+    rw [Over.yonedaMkEquiv_symm_comp, Over.yonedaMkEquiv_symm_comp]
+    exact congrArg _ (Subtype.ext h)
+  refine (Over.yonedaMkEquiv_comp (Z := G ⊗ X) _ γ[G,X]).symm.trans ?_
+  rw [mulPt_act _ _ h']
+  refine (Over.yonedaMkEquiv_comp (Z := G ⊗ X) _ γ[G,X]).trans ?_
+  rw [Equiv.apply_symm_apply]
+
+omit [ModObj G X] in
+private lemma map_secMul (φ : U ⟶ V) {a : A.obj U} (r r' : SectionsOver G X a)
+    (r₁ r₁' : SectionsOver G X (A.map φ a)) (h : (G ⊗ X).left.map φ r.val = r₁.val)
+    (h' : (G ⊗ X).left.map φ r'.val = r₁'.val) :
+    (G ⊗ X).left.map φ (secMul r r').val = (secMul r₁ r₁').val := by
+  obtain ⟨_, _⟩ := r₁
+  obtain ⟨_, _⟩ := r₁'
+  subst h h'
+  rw [secMul, secMul, ← Over.yonedaMkMap_comp_symm, ← Over.yonedaMkMap_comp_symm, ← comp_mulPt,
+    Over.yonedaMkEquiv_map_comp]
+
+variable (G X)
 
 /-- The composite `(h * g, x)` of two composable arrows `(g, x)` and `(h, g • x)` of the action
 groupoid `ofModObj G X`; see `ofModObj_c_app`. -/
 noncomputable def ofModObjComp (r r' : (G ⊗ X).left.obj U)
     (h : γ[G,X].left.app U r = (snd G X).left.app U r') : (G ⊗ X).left.obj U :=
-  secMul _ r r' rfl (hom_eq h)
+  (secMul ⟨r, rfl⟩ ⟨r', hom_eq h⟩).val
 
 /-- **The action groupoid** of an action of a group object `G` over `A` on a presheaf `X` over `A`:
 its objects are the sections of `X`, and its arrows are the sections `(g, x)` of `G ×_A X`, with
@@ -288,39 +236,49 @@ noncomputable def ofModObj : GroupoidObject.{v} C where
     have ha := NatTrans.naturality_apply (G ⊗ X).hom φ r
     have ha' := (NatTrans.naturality_apply (G ⊗ X).hom φ r').trans
       (congrArg (A.map φ) (hom_eq h))
-    refine Eq.trans ?_ (secMul_congr ha.symm rfl rfl ha ha')
-    rw [ofModObjComp, secMul, secMul, pt_map φ _ r rfl, pt_map φ _ r' (hom_eq h), ← comp_mulPt,
-      sec_res_comp]
+    exact (map_secMul φ _ _ ⟨_, ha⟩ ⟨_, ha'⟩ rfl rfl).trans (secMul_congr ha.symm rfl rfl)
   s_e U x := by exact congr($(unitHom_snd (G := G) (X := X)).left.app U x)
   t_e U x := by exact congr($(unitHom_act (G := G) (X := X)).left.app U x)
-  s_c U r r' h := by
-    rw [ofModObjComp, secMul, ← sec_comp, mulPt_snd, sec_comp, sec_pt]
-  t_c U r r' h := by
-    rw [ofModObjComp, secMul, ← sec_comp, mulPt_act _ _ (act_pt _ _ h), sec_comp, sec_pt]
+  s_c U r r' h := by exact snd_secMul _ _
+  t_c U r r' h := by exact act_secMul _ _ h
   e_c U r := by
     have hx : X.hom.app U ((snd G X).left.app U r) = (G ⊗ X).hom.app U r :=
-      hom_left_app (snd G X) r
-    have he := (hom_left_app (unitHom G X) _).trans hx
-    refine (secMul_congr he rfl rfl rfl _).trans ?_
-    rw [secMul, pt_app (Z := X) _ _ hx (unitHom G X), pt_app (Z := G ⊗ X) _ r rfl (snd G X),
-      unit_mulPt, sec_pt]
+      Over.hom_app_left_app (snd G X) r
+    have he := (Over.hom_app_left_app (unitHom G X) _).trans hx
+    refine (secMul_congr (r₁ := ⟨_, he⟩) (r₁' := ⟨r, rfl⟩) he rfl rfl).trans ?_
+    have h : (Over.yonedaMkEquiv _ _).symm ⟨_, he⟩ =
+        ((Over.yonedaMkEquiv _ (G ⊗ X)).symm ⟨r, rfl⟩ ≫ snd G X) ≫ unitHom G X := by
+      rw [Over.yonedaMkEquiv_symm_comp, Over.yonedaMkEquiv_symm_comp]
+    rw [secMul, h, unit_mulPt, Equiv.apply_symm_apply]
   c_e U r := by
     have hx : X.hom.app U (γ[G,X].left.app U r) = (G ⊗ X).hom.app U r :=
-      hom_left_app (Z := G ⊗ X) γ[G,X] r
-    rw [ofModObjComp, secMul, pt_app (Z := X) _ _ hx (unitHom G X),
-      pt_app (Z := G ⊗ X) _ r rfl γ[G,X], mulPt_unit, sec_pt]
+      Over.hom_app_left_app (Z := G ⊗ X) γ[G,X] r
+    have he := (Over.hom_app_left_app (unitHom G X) _).trans hx
+    have h : (Over.yonedaMkEquiv _ _).symm ⟨_, he⟩ =
+        ((Over.yonedaMkEquiv _ (G ⊗ X)).symm ⟨r, rfl⟩ ≫ γ[G,X]) ≫ unitHom G X := by
+      rw [Over.yonedaMkEquiv_symm_comp, Over.yonedaMkEquiv_symm_comp]
+    rw [ofModObjComp, secMul, h, mulPt_unit, Equiv.apply_symm_apply]
   c_assoc U r r' r'' h h' := by
-    exact (secMul_congr (hom_secMul _ _ _ _ _) rfl rfl _ _).trans
-      ((secMul_assoc _ r r' r'' rfl (hom_eq h) ((hom_eq h').trans (hom_eq h))).trans
-        (secMul_congr rfl rfl (secMul_congr (hom_eq h).symm rfl rfl _ _) _ _))
+    refine (secMul_congr (r₁ := secMul ⟨r, rfl⟩ ⟨r', hom_eq h⟩)
+      (r₁' := ⟨r'', (hom_eq h').trans (hom_eq h)⟩) (secMul _ _).property rfl rfl).trans ?_
+    rw [secMul_assoc]
+    exact secMul_congr rfl rfl (secMul_congr (hom_eq h).symm rfl rfl)
   s_i U r := by exact congr($(invHom_snd (G := G) (X := X)).left.app U r)
   t_i U r := by exact congr($(invHom_act (G := G) (X := X)).left.app U r)
   c_i U r := by
-    rw [ofModObjComp, secMul, pt_app (Z := G ⊗ X) _ r rfl (invHom G X), mulPt_inv, sec_comp,
-      sec_comp, sec_pt]
+    have h : (Over.yonedaMkEquiv _ _).symm ⟨_, Over.hom_app_left_app (invHom G X) r⟩ =
+        (Over.yonedaMkEquiv _ (G ⊗ X)).symm ⟨r, rfl⟩ ≫ invHom G X := by
+      rw [Over.yonedaMkEquiv_symm_comp]
+    rw [ofModObjComp, secMul, h, mulPt_inv, Over.yonedaMkEquiv_comp, Over.yonedaMkEquiv_comp,
+      Equiv.apply_symm_apply]
   i_c U r := by
-    refine (secMul_congr (hom_left_app (invHom G X) r) rfl rfl _ _).trans ?_
-    rw [secMul, pt_app (Z := G ⊗ X) _ r rfl (invHom G X), inv_mulPt, sec_comp, sec_comp, sec_pt]
+    have hi := Over.hom_app_left_app (invHom G X) r
+    refine (secMul_congr (r₁ := ⟨_, hi⟩) (r₁' := ⟨r, rfl⟩) hi rfl rfl).trans ?_
+    have h : (Over.yonedaMkEquiv _ _).symm ⟨_, hi⟩ =
+        (Over.yonedaMkEquiv _ (G ⊗ X)).symm ⟨r, rfl⟩ ≫ invHom G X := by
+      rw [Over.yonedaMkEquiv_symm_comp]
+    rw [secMul, h, inv_mulPt, Over.yonedaMkEquiv_comp, Over.yonedaMkEquiv_comp,
+      Equiv.apply_symm_apply]
 
 variable {G X}
 
@@ -331,47 +289,36 @@ lemma ofModObj_c_app {T : Over A} (f f' : T ⟶ G ⊗ X) (y : T.left.obj U)
     (h : (ofModObj G X).t.app U (f.left.app U y) = (ofModObj G X).s.app U (f'.left.app U y)) :
     (ofModObj G X).c (f.left.app U y) (f'.left.app U y) h =
       (lift ((f' ≫ fst G X) * (f ≫ fst G X)) (f ≫ snd G X)).left.app U y := by
-  have hf := hom_left_app f y
-  refine (secMul_congr hf rfl rfl rfl (hom_eq h)).trans ?_
-  rw [secMul, pt_app _ y rfl f, pt_app _ y rfl f', ← comp_mulPt, sec_comp, sec_pt, mulPt]
-
-/-- For a free action, a section `(g, x)` of `G ×_A X` with `g • x = x` is `(1, x)`. -/
-private lemma eq_unit_of_isFree (h : TauCeti.ModObj.IsFree G X) (r : (G ⊗ X).left.obj U)
-    (hr : (snd G X).left.app U r = γ[G,X].left.app U r) :
-    r = (unitHom G X).left.app U ((snd G X).left.app U r) := by
-  let f := pt _ r (rfl : (G ⊗ X).hom.app U r = _)
-  have hs : sec f = r := sec_pt _ _ _
-  have hf : f ≫ snd G X = f ≫ γ[G,X] :=
-    sec_injective ((sec_comp f _).trans
-      ((congrArg _ hs).trans (hr.trans ((congrArg _ hs.symm).trans (sec_comp f _).symm))))
-  have h₁ : f ≫ fst G X = 1 :=
-    TauCeti.ModObj.isFree_iff.1 h _ (f ≫ snd G X) (by rw [← TauCeti.comp_smul_eq_fst_smul_snd, hf])
-  have h₂ : f = (f ≫ snd G X) ≫ unitHom G X := by
-    refine CartesianMonoidalCategory.hom_ext _ _ ?_ ?_
-    · rw [h₁, Category.assoc _ (unitHom G X), unitHom_fst, MonObj.comp_one]
-    · rw [Category.assoc _ (unitHom G X), unitHom_snd, Category.comp_id]
-  have h₃ := congrArg sec h₂
-  rwa [sec_comp, sec_comp, hs] at h₃
+  have hf := Over.hom_app_left_app f y
+  have hf' := Over.hom_app_left_app f' y
+  refine (secMul_congr (r₁ := ⟨_, hf⟩) (r₁' := ⟨_, hf'⟩) hf rfl rfl).trans ?_
+  have e (k : T ⟶ G ⊗ X) (hk : (G ⊗ X).hom.app U (k.left.app U y) = T.hom.app U y) :
+      (Over.yonedaMkEquiv _ _).symm ⟨_, hk⟩ = (Over.yonedaMkEquiv _ T).symm ⟨y, rfl⟩ ≫ k := by
+    rw [Over.yonedaMkEquiv_symm_comp]
+  rw [secMul, e f hf, e f' hf', ← comp_mulPt, Over.yonedaMkEquiv_comp, Equiv.apply_symm_apply,
+    mulPt]
 
 /-- **An action is free if and only if the stabilizer of its action groupoid is trivial**, that is,
 equal to `X`. -/
 theorem isIso_stabilizer_ofModObj_hom_iff :
     IsIso (ofModObj G X).stabilizer.hom ↔ TauCeti.ModObj.IsFree G X := by
-  rw [isIso_stabilizer_hom_iff]
-  refine ⟨fun h ↦ TauCeti.ModObj.isFree_iff.2 fun T g x hgx ↦ ?_, fun h U r hr ↦ ?_⟩
-  · -- the point `(g, x)` of the presheaf of arrows has equal source and target
-    have h₁ : lift g x ≫ snd G X = lift g x ≫ γ[G,X] := by
-      rw [lift_snd, ← CategoryTheory.Hom.smul_def, hgx]
-    have h₂ : lift g x = x ≫ unitHom G X := by
-      refine Over.OverMorphism.ext (NatTrans.ext (funext fun U ↦ ?_))
-      ext y
-      have h₃ := h ((lift g x).left.app U y) congr($(h₁).left.app U y)
-      have h₄ : (snd G X).left.app U ((lift g x).left.app U y) = x.left.app U y :=
-        congr($(lift_snd g x).left.app U y)
-      exact h₃.trans (congrArg ((unitHom G X).left.app U) h₄)
-    have h₅ := congr($h₂ ≫ fst G X)
-    rwa [lift_fst, Category.assoc, unitHom_fst, MonObj.comp_one] at h₅
-  · exact eq_unit_of_isFree h r hr
+  -- `(g, x) ↦ (x, g • x)` is `(g, x) ↦ (g • x, x)` followed by the monomorphism
+  -- `X ×_A X ⟶ X × X`, `(x, y) ↦ (y, x)`
+  let m : (X ⊗ X).left ⟶ X.left ⊗ X.left := lift (snd X X).left (fst X X).left
+  have hm : Mono m := ⟨fun f g h ↦ by
+    have h₁ : f ≫ (fst X X).left = g ≫ (fst X X).left := by simpa [m] using congr($h ≫ snd _ _)
+    have h₂ : f ≫ (snd X X).left = g ≫ (snd X X).left := by simpa [m] using congr($h ≫ fst _ _)
+    rw [Over.fst_left] at h₁
+    rw [Over.snd_left] at h₂
+    exact pullback.hom_ext h₁ h₂⟩
+  have e : (ModObj.leftSMul G X).left ≫ m = lift (snd G X).left γ[G,X].left := by
+    rw [comp_lift, ← Over.comp_left, ← Over.comp_left, ModObj.leftSMul, lift_fst, lift_snd]
+  have h : Mono (lift (snd G X).left γ[G,X].left) ↔ Mono (ModObj.leftSMul G X) := by
+    rw [← e]
+    exact ⟨fun h ↦ have := mono_of_mono (ModObj.leftSMul G X).left m; Over.mono_of_mono_left _,
+      fun h ↦ mono_comp _ _⟩
+  exact (mono_lift_iff_isIso_stabilizer_hom (ofModObj G X)).symm.trans
+    (h.trans TauCeti.ModObj.isFree_iff_mono_leftSMul.symm)
 
 /-- The stabilizer of the action groupoid is all of `G ×_A X` if and only if the action is
 trivial. -/
