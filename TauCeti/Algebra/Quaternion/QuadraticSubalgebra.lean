@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.Algebra.Quaternion.NormForm
+public import TauCeti.Algebra.Quaternion.SymbolEquiv
 
 import Mathlib.Tactic.LinearCombination
 
@@ -34,6 +35,13 @@ conjugations, carries the norm of `E` to the reduced norm of `B`, and satisfies 
   `TauCeti.QuaternionAlgebra.ofQuadraticAlgebra_add_j_mul_eq_zero_iff`: `B = E ⊕ j E`.
 * `TauCeti.QuaternionAlgebra.ofQuadraticAlgebra_mul_comm_of_star_eq`: an element of `E` fixed by
   `σ` is central in `B`.
+* `TauCeti.QuaternionAlgebra.ofQuadraticAlgebra_mul_sub_mul_ofQuadraticAlgebra`: the commutator of
+  `e ∈ E` with `p + j q` is `j (σ(e) - e) q`.
+* `TauCeti.QuaternionAlgebra.normMulEquiv_ofQuadraticAlgebra`,
+  `TauCeti.QuaternionAlgebra.normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul`,
+  `TauCeti.QuaternionAlgebra.normMulEquiv_j_mul_ofQuadraticAlgebra`: the norm-rescaling
+  equivalence `ℍ[R,a,b,N(z) c] ≃ₐ[R] ℍ[R,a,b,c]` is the identity on `E`, sends `j` to `z j` and
+  `j w` to `j σ(z) w`.
 
 ## References
 
@@ -167,6 +175,14 @@ theorem ofQuadraticAlgebra_mul_comm_of_star_eq {z : QuadraticAlgebra R a b} (hz 
   · linear_combination (-x.imJ) * h1 - a * x.imK * h2
   · linear_combination x.imK * h1 - x.imJ * h2
 
+/-- The commutator of `e` with `p + j q` is `j (σ(e) - e) q`, for `e`, `p` and `q` in the quadratic
+subalgebra. -/
+theorem ofQuadraticAlgebra_mul_sub_mul_ofQuadraticAlgebra (e p q : QuadraticAlgebra R a b) :
+    ofQuadraticAlgebra c e * (ofQuadraticAlgebra c p + ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c q) -
+        (ofQuadraticAlgebra c p + ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c q) * ofQuadraticAlgebra c e =
+      (⟨0, 0, 1, 0⟩ : ℍ[R,a,b,c]) * ofQuadraticAlgebra c ((star e - e) * q) := by
+  ext <;> simp [ofQuadraticAlgebra_apply] <;> ring
+
 /-- The images of a unit of `R[ω]` and of its inverse cancel in `ℍ[R,a,b,c]`. -/
 @[simp]
 theorem ofQuadraticAlgebra_units_mul_inv (u : (QuadraticAlgebra R a b)ˣ) :
@@ -178,6 +194,34 @@ theorem ofQuadraticAlgebra_units_mul_inv (u : (QuadraticAlgebra R a b)ˣ) :
 theorem ofQuadraticAlgebra_units_inv_mul (u : (QuadraticAlgebra R a b)ˣ) :
     ofQuadraticAlgebra c ↑u⁻¹ * ofQuadraticAlgebra c (u : QuadraticAlgebra R a b) = 1 := by
   rw [← map_mul, Units.inv_mul, map_one]
+
+/-- The norm-rescaling equivalence `ℍ[R,a,b,N(z) c] ≃ₐ[R] ℍ[R,a,b,c]` is the identity on the
+quadratic subalgebra. -/
+@[simp]
+theorem normMulEquiv_ofQuadraticAlgebra (z : (QuadraticAlgebra R a b)ˣ)
+    (w : QuadraticAlgebra R a b) :
+    normMulEquiv a b c z (ofQuadraticAlgebra _ w) = ofQuadraticAlgebra c w := by
+  have h (d : R) : ofQuadraticAlgebra d w =
+      algebraMap R ℍ[R,a,b,d] w.re + w.im • (⟨0, 1, 0, 0⟩ : ℍ[R,a,b,d]) := by
+    ext <;> simp [ofQuadraticAlgebra_apply]
+  rw [h, h, map_add, AlgEquiv.commutes, map_smul, normMulEquiv_apply_i]
+
+/-- The norm-rescaling equivalence `ℍ[R,a,b,N(z) c] ≃ₐ[R] ℍ[R,a,b,c]` sends `j` to `z j`, for
+`z` in the quadratic subalgebra. -/
+theorem normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul (z : (QuadraticAlgebra R a b)ˣ) :
+    normMulEquiv a b c z ⟨0, 0, 1, 0⟩ =
+      ofQuadraticAlgebra c (z : QuadraticAlgebra R a b) * ⟨0, 0, 1, 0⟩ := by
+  rw [normMulEquiv_apply_j]
+  ext <;> simp [ofQuadraticAlgebra_apply]
+
+/-- The norm-rescaling equivalence `ℍ[R,a,b,N(z) c] ≃ₐ[R] ℍ[R,a,b,c]` sends `j w` to `j σ(z) w`,
+for `z` and `w` in the quadratic subalgebra. -/
+theorem normMulEquiv_j_mul_ofQuadraticAlgebra (z : (QuadraticAlgebra R a b)ˣ)
+    (w : QuadraticAlgebra R a b) :
+    normMulEquiv a b c z (⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra _ w) =
+      ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c (star (z : QuadraticAlgebra R a b) * w) := by
+  rw [map_mul, normMulEquiv_ofQuadraticAlgebra, normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul,
+    ofQuadraticAlgebra_mul_j, mul_assoc, ← map_mul]
 
 end QuaternionAlgebra
 
