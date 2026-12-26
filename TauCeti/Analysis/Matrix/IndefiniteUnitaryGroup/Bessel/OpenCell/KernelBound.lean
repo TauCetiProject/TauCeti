@@ -12,14 +12,15 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.OpenCell.Mas
 /-!
 # The open cell bound at the Gram section
 
-The frame box `TauCeti.besselFrameBox ϱ κ ρ` is the set of `y` whose moved frame vectors `y⁻¹ f_a`
-have norm at most `ρ`. A kernel bound (`TauCeti.BesselSystem.IsKernelBound`) for the kernels
-`W(g(x) z) ⊗ conj W(t(x) z)` is a compact set `A`, a probability measure `m` on the parameters and
-a finite measure `ν` such that the kernels on `A` are an `L²` contraction from `L²(ν)` to `L²(m)`,
-`ν` has mass at most a given constant, and almost surely `A` contains the points of the frame box
-with short translates. At the Gram section such a bound exists: `A` is a tube over a base
-`Ω ⊆ U⁰`, `m` is the Haar measure of `U⁰ × U(κ)` conditioned on `Ω × U(κ)`, and `ν` is a multiple
-of `‖W‖²` on `A`; the volume of `Ω` cancels in the mass.
+The frame box `TauCeti.besselFrameBox ϱ T ρ`, here for `T = diag(1_κ, -1)`, is the set of `y` whose
+moved frame vectors `y⁻¹ f_a` have norm at most `ρ`. A kernel bound
+(`TauCeti.BesselSystem.IsKernelBound`) for the kernels `W(g(x) z) ⊗ conj W(t(x) z)` is a compact set
+`A`, a probability measure `m` on the parameters and a finite measure `ν` such that the kernels
+on `A` are an `L²` contraction from `L²(ν)` to `L²(m)`, `ν` has mass at most a given constant, and
+almost surely `A` contains the points of the frame box with short translates. At the Gram section
+such a bound exists: `A` is a tube over a base `Ω ⊆ U⁰`, `m` is the Haar measure of `U⁰ × U(κ)`
+conditioned on `Ω × U(κ)`, and `ν` is a multiple of `‖W‖²` on `A`; the volume of `Ω` cancels in the
+mass.
 
 ## Main results
 
@@ -50,23 +51,6 @@ variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 local notation "G" => unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))
 local notation "mat(" g ")" =>
   (Units.val (Subtype.val g) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
-
-variable (ϱ κ) in
-/-- The **frame box** of size `ρ`: the `y` such that every vector `y⁻¹ f_a` of the moved frame
-(`TauCeti.besselFrameVector`) has norm at most `ρ`. -/
-def besselFrameBox (ρ : ℝ) : Set G :=
-  {y | ∀ a, ‖besselFrameVector y a‖ ≤ ρ}
-
-/-- Membership in the frame box, unfolded. -/
-theorem mem_besselFrameBox {ρ : ℝ} {y : G} :
-    y ∈ besselFrameBox ϱ κ ρ ↔ ∀ a, ‖besselFrameVector y a‖ ≤ ρ :=
-  Iff.rfl
-
-/-- Membership in the frame box is invariant under left translation by the frame fixer. -/
-theorem mul_mem_besselFrameBox_iff {ρ : ℝ} {t : G}
-    (ht : t ∈ frameFixingSubgroup ϱ (middleGram 1)) (z : G) :
-    t * z ∈ besselFrameBox ϱ κ ρ ↔ z ∈ besselFrameBox ϱ κ ρ := by
-  simp only [mem_besselFrameBox, besselFrameVector_mul_of_mem_frameFixingSubgroup ht]
 
 /-- For `3 ≤ M`, `M₀ = M ^ (9 n)` and `P = (M₀ ^ 5) ^ n` with `1 ≤ n`, the number
 `3 P ^ (2000 n²) (2 P ^ 40) ^ (2 n²)` is at most `M ^ (10⁵ n⁴)`. -/
@@ -147,17 +131,6 @@ variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (
 
 namespace BesselSystem
 
-include X in
-/-- The parameter `b` of a Bessel system is at least `8 n`, `n = ϱ + 1`; hence so is every
-`M ≥ b`. -/
-theorem eight_mul_add_one_le {M : ℝ} (hbM : b ≤ M) : 8 * ((ϱ : ℝ) + 1) ≤ M := by
-  have hb8 : 8 * (Fintype.card (BesselIndex ϱ κ) : ℝ) ≤ b := X.eight_mul_card_le
-  have hr : ((ϱ : ℝ) + 1) ≤ Fintype.card (BesselIndex ϱ κ) := by
-    simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit]
-    push_cast
-    linarith [(Nat.cast_nonneg (Fintype.card κ) : (0 : ℝ) ≤ _)]
-  linarith
-
 /-- The mass of the measure of the open cell bound at the Gram section: the volume `ω` of the
 base of the tube cancels. -/
 private theorem measureReal_univ_le_of_lintegral_le {ω : ℝ≥0∞} {A : Set G} {M c : ℝ} (hM : 3 ≤ M)
@@ -213,20 +186,19 @@ structure IsKernelBound {T : Type*} [MeasurableSpace T] (g t : T → G) (M C : �
   measureReal_univ_le : ν.real Set.univ ≤ C
   /-- Almost surely `A` contains the points of the frame box of size `M` whose translate by
   `g(x)` has right coset length at most `M`. -/
-  ae_mem : ∀ᵐ x ∂m, ∀ z ∈ besselFrameBox ϱ κ M,
+  ae_mem : ∀ᵐ x ∂m, ∀ z ∈ besselFrameBox ϱ (middleGram 1) M,
     (besselS ϱ (middleGram 1)).rightCosetLength (g x * z) ≤ M → z ∈ A
 
 /-- **The open cell bound at the Gram section.** Let `μ` be the Haar measure of `G` normalized by
-the Cayley measure, `μq` its quotient by `U`, and `μU` a Haar probability measure on `U(κ)`. Let
-`b ≤ M`, `M⁻¹ ≤ gramDisc 1 Z`, let the entries of `Z` have norm at most `M ^ 2`, and let `s` and
-all `t x` lie in the Bessel subgroup. For `x = (u, h) ∈ U⁰ × U(κ)` put `g(x) = s γ_Z (u ι(h))⁻¹`.
+the Cayley measure and `μq` its quotient by `U`. Let `b ≤ M`, `M⁻¹ ≤ gramDisc 1 Z`, let the
+entries of `Z` have norm at most `M ^ 2`, and let `s` and all `t x` lie in the Bessel subgroup. For
+`x = (u, h) ∈ U⁰ × U(κ)` put `g(x) = s γ_Z (u ι(h))⁻¹`.
 Then there are a compact `A`, a finite measure `ν` and a probability measure `m` that bound the
 kernels `W(g(x) z) ⊗ conj W(t(x) z)` (`IsKernelBound`), with mass at most
 `M ^ (10⁵ n⁴) |I|² / (deg · besselOpenCellConstant · (gramDisc 1 Z / 2) ^ (|κ| - 1))`,
 `n = ϱ + 1`. -/
 theorem exists_isKernelBound_besselGramSection [μ.IsHaarMeasure] {N : ℕ}
     (e : BesselIndex ϱ κ ≃ Fin N) (k : κ)
-    (μU : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μU] [μU.IsHaarMeasure]
     (hμ : μ = (ENNReal.ofReal (unitaryGroupVolume N))⁻¹ •
       cayleyMeasure (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))
         ((skewHermitianLebesgue N).map (reindexSkewAdjoint ℝ e.symm)))
@@ -243,7 +215,9 @@ theorem exists_isKernelBound_besselGramSection [μ.IsHaarMeasure] {N : ℕ}
         (M ^ (10 ^ 5 * (ϱ + 1) ^ 4) * (Fintype.card X.Index ^ 2 / (X.deg *
           besselOpenCellConstant ϱ (Fintype.card κ) * (gramDisc 1 Z / 2) ^ (Fintype.card κ - 1))))
         A ν m := by
-  have hM8 := X.eight_mul_add_one_le hbM
+  let μU : Measure (unitaryGroup κ ℂ) := Measure.haarMeasure ⊤
+  have hμU : IsProbabilityMeasure μU := ⟨Measure.haarMeasure_self⟩
+  have hM8 := X.eight_mul_add_one_le.trans hbM
   have hb8 : 8 * (Fintype.card (BesselIndex ϱ κ) : ℝ) ≤ b := X.eight_mul_card_le
   have hM3 : 3 ≤ M := by linarith
   have hM1 : 1 ≤ M := by linarith

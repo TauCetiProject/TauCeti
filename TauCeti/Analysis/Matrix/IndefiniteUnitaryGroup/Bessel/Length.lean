@@ -51,6 +51,14 @@ theorem rightCosetLength_def (g : unitaryGroupOf J) :
     H.rightCosetLength (h.val * g) = H.rightCosetLength g := by
   simp [rightCosetLength_def]
 
+/-- If the right coset length of `g` is at most `M`, then the right coset `H g` has a representative
+of operator norm below `M`. -/
+theorem exists_norm_mul_lt_of_rightCosetLength_le {g : unitaryGroupOf J} {M : ℝ}
+    (hg : H.rightCosetLength g ≤ M) :
+    ∃ h : H, ‖((h.val * g : GL n 𝕜) : Matrix n n 𝕜)‖ < M := by
+  rw [rightCosetLength_def, rightCosetOpNorm_def] at hg
+  exact exists_lt_of_ciInf_lt (by linarith)
+
 /-- The right coset length is continuous. -/
 theorem continuous_rightCosetLength : Continuous H.rightCosetLength :=
   (H.continuous_rightCosetOpNorm.add_const 1).congr fun g ↦ (H.rightCosetLength_def g).symm

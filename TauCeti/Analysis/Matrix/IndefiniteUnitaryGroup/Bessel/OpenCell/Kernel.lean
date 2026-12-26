@@ -10,8 +10,6 @@ public import TauCeti.MeasureTheory.Integral.Kernel.L2Contraction
 public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 public import Mathlib.Probability.ConditionalProbability
 import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Topology.Algebra.Group.Subgroup
-import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.WithDensity
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -19,10 +17,11 @@ import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 /-!
 # Kernels of Bessel functions as `L²` contractions
 
-Let `W` be a Bessel function on the unitary group `G` of the split form of `diag(1_κ, -1)`, with
-values in `ℂ^I`. For `s` and `t` in the Bessel subgroup, the squared Hilbert-Schmidt norm of
-`∫ ψ(y) W(s g y) ⊗ conj W(t y) dy` is the sum over `j` of `‖∫ ψ(y) conj W_j(y) W(g y) dy‖²`. Hence
-a bound for the integrals `∫ β(y) W(g(x) y) dy` in the mean over `x` makes the kernels
+Let `W` be a Bessel function on the unitary group `G` of the split form of `diag(1_κ, -N)`, for a
+nonzero real `N`, with values in `ℂ^I`. For `s` and `t` in the Bessel subgroup, the squared
+Hilbert-Schmidt norm of `∫ ψ(y) W(s g y) ⊗ conj W(t y) dy` is the sum over `j` of
+`‖∫ ψ(y) conj W_j(y) W(g y) dy‖²`. Hence a bound for the integrals `∫ β(y) W(g(x) y) dy` in the
+mean over `x` makes the kernels
 `W(s g(x) y) ⊗ conj W(t(x) y)` on a compact set `A` an `L²` contraction
 (`TauCeti.IsL2Contraction`) from `L²` of a multiple of the measure of density `1_A ‖W‖²` to `L²` of
 the conditioned parameter measure.
@@ -40,7 +39,7 @@ the conditioned parameter measure.
   project leanprover-community/riemann-hypothesis
   (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit bc0e48a9c6),
   which descends from grh-lean (https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic,
-  PBC). There the measure on `G` is the Haar measure `volume`; here it is any measure.
+  PBC). There `N = 1` and the measure on `G` is the Haar measure `volume`; here it is any measure.
 -/
 
 public section
@@ -50,82 +49,49 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-local notation "G" => unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))
-
-namespace IsBesselFunction
-
-section General
-
-variable {N : ℂ} [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
+variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ}
+  [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
   [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {π : unitaryGroup κ ℂ →* (E ≃ₗᵢ[ℂ] E)}
-  {W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → E}
 
-/-- A translate of a Bessel function is essentially bounded. -/
-theorem memLp_top_comp_mul (hW : IsBesselFunction ϱ N π W)
-    (μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))
-    (b : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
-    MemLp (fun y ↦ W (b * y)) ⊤ μ := by
-  obtain ⟨C, hC⟩ := hW.exists_norm_le
-  exact memLp_top_of_bound
-    (hW.stronglyMeasurable.comp_measurable (measurable_const_mul b)).aestronglyMeasurable C
-    (.of_forall fun y ↦ hC _)
-
-/-- An integrable weight times a translate of a Bessel function is integrable. -/
-theorem integrable_smul_comp_mul (hW : IsBesselFunction ϱ N π W)
-    {μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))}
-    {β : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → ℂ} (hβ : Integrable β μ)
-    (b : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
-    Integrable (fun y ↦ β y • W (b * y)) μ :=
-  hβ.smul_of_top_left (hW.memLp_top_comp_mul μ b)
-
-end General
-
-end IsBesselFunction
-
-variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
-  [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
+local notation "G" => unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))
 
 namespace IsBesselFunction
 
 variable {I : Type*} [Fintype I]
   {π : unitaryGroup κ ℂ →* (EuclideanSpace ℂ I ≃ₗᵢ[ℂ] EuclideanSpace ℂ I)}
-  {W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) → EuclideanSpace ℂ I}
+  {W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → EuclideanSpace ℂ I}
 
 /-- An integrable weight times a conjugate coordinate of a Bessel function is integrable. -/
-private theorem integrable_mul_star_apply (hW : IsBesselFunction ϱ 1 π W) {μ : Measure G}
+private theorem integrable_mul_star_apply (hW : IsBesselFunction ϱ N π W) {μ : Measure G}
     {ψ : G → ℂ} (hψ : Integrable ψ μ) (j : I) : Integrable (fun y ↦ ψ y * star (W y j)) μ := by
   have h := ((hW.memLp_top_comp_mul μ 1).eval_piLp j).star
   simp only [one_mul] at h
   exact hψ.mul_of_top_left h
 
 /-- The squared norm of `∫ β(y) W(b y) dy` is the sum of the squared norms of its coordinates. -/
-private theorem eNorm_sq_integral_smul (hW : IsBesselFunction ϱ 1 π W) {μ : Measure G}
+private theorem eNorm_sq_integral_smul (hW : IsBesselFunction ϱ N π W) {μ : Measure G}
     {β : G → ℂ} (hβ : Integrable β μ) (b : G) :
     ‖∫ y, β y • W (b * y) ∂μ‖ₑ ^ 2 = ∑ i, ‖∫ y, β y * W (b * y) i ∂μ‖ₑ ^ 2 := by
   have h := hW.integrable_smul_comp_mul hβ b
   rw [PiLp.eNorm_sq_eq_of_L2]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [eval_integral_piLp (integrable_piLp_iff.1 h)]
-  -- `(β y • W (b y)) i = β y * W (b y) i` by definition of the scalar action.
-  rfl
+  simp only [PiLp.smul_apply, smul_eq_mul]
 
-/-- **The Hilbert-Schmidt norm of a kernel of a Bessel function.** For `s, t` in the Bessel
-subgroup and integrable `ψ`, the squared Hilbert-Schmidt norm of
+/-- **The Hilbert-Schmidt norm of a kernel of a Bessel function.** Let `N` be a nonzero real number.
+For `s, t` in the Bessel subgroup and integrable `ψ`, the squared Hilbert-Schmidt norm of
 `∫ ψ(y) W(s g y) ⊗ conj W(t y) dy` is `∑ j ‖∫ ψ(y) conj W_j(y) W(g y) dy‖²`. -/
-theorem sum_eNorm_sq_integral_mul_star (hW : IsBesselFunction ϱ 1 π W) {μ : Measure G}
-    {ψ : G → ℂ} (hψ : Integrable ψ μ) {s t : G} (hs : s ∈ besselS ϱ (middleGram 1))
-    (ht : t ∈ besselS ϱ (middleGram 1)) (g : G) :
+theorem sum_eNorm_sq_integral_mul_star (hW : IsBesselFunction ϱ N π W) (hN : N ≠ 0)
+    (hNs : star N = N) {μ : Measure G} {ψ : G → ℂ} (hψ : Integrable ψ μ) {s t : G}
+    (hs : s ∈ besselS ϱ (middleGram N)) (ht : t ∈ besselS ϱ (middleGram N)) (g : G) :
     ∑ i : I × I, ‖∫ y, ψ y * (W (s * g * y) i.1 * star (W (t * y) i.2)) ∂μ‖ₑ ^ 2 =
       ∑ j : I, ‖∫ y, (ψ y * star (W y j)) • W (g * y) ∂μ‖ₑ ^ 2 := by
   -- the norm of a weighted integral of `W` is invariant under the Bessel subgroup
-  have h_inv {β : G → ℂ} (hβ : Integrable β μ) {a : G} (ha : a ∈ besselS ϱ (middleGram 1))
+  have h_inv {β : G → ℂ} (hβ : Integrable β μ) {a : G} (ha : a ∈ besselS ϱ (middleGram N))
       (b : G) :
       ∑ i, ‖∫ y, β y * W (a * b * y) i ∂μ‖ₑ ^ 2 = ∑ i, ‖∫ y, β y * W (b * y) i ∂μ‖ₑ ^ 2 := by
     rw [← hW.eNorm_sq_integral_smul hβ, ← hW.eNorm_sq_integral_smul hβ, ← ofReal_norm,
-      ← ofReal_norm, hW.norm_integral_mul one_ne_zero (star_one ℂ) ha μ β b]
+      ← ofReal_norm, hW.norm_integral_mul hN hNs ha μ β b]
   -- each row: conjugate the integrals and remove `t`
   have h_row (i : I) : ∑ j, ‖∫ y, ψ y * (W (s * g * y) i * star (W (t * y) j)) ∂μ‖ₑ ^ 2 =
       ∑ j, ‖∫ y, ψ y * star (W y j) * W (s * g * y) i ∂μ‖ₑ ^ 2 := by
@@ -149,16 +115,18 @@ theorem sum_eNorm_sq_integral_mul_star (hW : IsBesselFunction ϱ 1 π W) {μ : M
   refine sum_congr rfl fun j _ ↦ ?_
   rw [h_inv (h_int j) hs g, hW.eNorm_sq_integral_smul (h_int j) g]
 
-/-- **Kernels of a Bessel function are `L²` contractions.** Let `W` be a Bessel
-function, `A` compact, `g` measurable, and `s` and all `t x` in the Bessel subgroup. Suppose that
+/-- **Kernels of a Bessel function are `L²` contractions.** Let `N` be a nonzero real number, `W` a
+Bessel function, `A` compact, `g` measurable, and `s` and all `t x` in the Bessel subgroup. Suppose
+that
 `∫_S ‖∫ β(y) W(g(x) y) dν(y)‖² dμ(x) ≤ K ∫ ‖β‖² dν` for every measurable integrable `β` vanishing
 off `A`. Then the kernels `W(s g(x) y) ⊗ conj W(t(x) y)` on `A` form an `L²` contraction from
 `L²` of `(μ S)⁻¹ K` times the measure of density `1_A ‖W‖²` to `L²` of `μ` conditioned on `S`. -/
 theorem isL2Contraction_of_setLIntegral_eNorm_integral_smul_sq_le
-    (hW : IsBesselFunction ϱ 1 π W) {ν : Measure G} [SFinite ν] [IsFiniteMeasureOnCompacts ν]
+    (hW : IsBesselFunction ϱ N π W) (hN : N ≠ 0) (hNs : star N = N)
+    {ν : Measure G} [SFinite ν] [IsFiniteMeasureOnCompacts ν]
     {A : Set G} (hA : IsCompact A) {T : Type*} [MeasurableSpace T]
-    {μ : Measure T} {S : Set T} {s : G} {g t : T → G} (hs : s ∈ besselS ϱ (middleGram 1))
-    (ht : ∀ x, t x ∈ besselS ϱ (middleGram 1)) (hg : Measurable g) {K : ℝ≥0∞}
+    {μ : Measure T} {S : Set T} {s : G} {g t : T → G} (hs : s ∈ besselS ϱ (middleGram N))
+    (ht : ∀ x, t x ∈ besselS ϱ (middleGram N)) (hg : Measurable g) {K : ℝ≥0∞}
     (h_bound : ∀ β : G → ℂ, Measurable β → Integrable β ν → Function.support β ⊆ A →
       ∫⁻ x in S, ‖∫ y, β y • W (g x * y) ∂ν‖ₑ ^ 2 ∂μ ≤ K * ∫⁻ y, ‖β y‖ₑ ^ 2 ∂ν) :
     IsL2Contraction μ[|S] (ν.restrict A)
@@ -181,7 +149,7 @@ theorem isL2Contraction_of_setLIntegral_eNorm_integral_smul_sq_le
       ∑ i : I × I, ‖∫ y in A, φ y * (W (s * g x * y) i.1 * conj (W (t x * y) i.2)) ∂ν‖ₑ ^ 2 =
         ∑ j, ‖∫ y, β j y • W (g x * y) ∂ν‖ₑ ^ 2 := by
     simp only [← integral_indicator hA_meas, Set.indicator_mul_left]
-    exact hW.sum_eNorm_sq_integral_mul_star hψ hs (ht x) (g x)
+    exact hW.sum_eNorm_sq_integral_mul_star hN hNs hψ hs (ht x) (g x)
   have h_column (j : I) :
       ∫⁻ x in S, ‖∫ y, β j y • W (g x * y) ∂ν‖ₑ ^ 2 ∂μ ≤ K * ∫⁻ y, ‖β j y‖ₑ ^ 2 ∂ν :=
     h_bound (β j) (hβ_meas j) (hβ j) fun y hy ↦

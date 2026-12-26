@@ -92,11 +92,7 @@ theorem norm_apply_le_mul_norm_mulVec_of_rightCosetLength_le
     ‖x a‖ ≤ (ϱ + 1).factorial *
       ((ℓ * R) ^ ϱ * (ℓ * ‖toLp 2 (⌜y⁻¹⌝.submatrix id besselFrame *ᵥ x)‖)) := by
   -- Some `s y` with `s ∈ S` has operator norm below `ℓ`.
-  have hlt : (besselS ϱ T).rightCosetOpNorm y < ℓ := by
-    rw [Subgroup.rightCosetLength_def] at hy
-    linarith
-  rw [Subgroup.rightCosetOpNorm_def] at hlt
-  obtain ⟨s, hs⟩ := exists_lt_of_ciInf_lt hlt
+  obtain ⟨s, hs⟩ := (besselS ϱ T).exists_norm_mul_lt_of_rightCosetLength_le hy
   refine norm_apply_le_mul_norm_mulVec_of_mem_besselS s.property (fun w ↦ ?_) hR x a
   have h := l2_opNorm_mulVec ⌜s.val * y⌝ w
   rw [Units.val_mul] at h

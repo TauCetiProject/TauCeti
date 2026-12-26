@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Split
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSchmidt
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Length
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.OperatorBounds
@@ -13,7 +14,10 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Hermitian.IsotropicFrame
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Bounds
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Graded
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Data.Fin.Rev
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 
 /-!
 # Gram–Schmidt residual norm bounds for Bessel frames
@@ -33,6 +37,9 @@ the unnormalized Gram–Schmidt residuals of its Bessel frame `TauCeti.gradedBes
 * `TauCeti.besselLength_le_of_antidiagonal_pairing`: if the Bessel frame of `y` extends to a
   family `V 0, …, V (2 * ϱ)` of vectors of norm at most `M` with triangular antidiagonal
   `gradedGram`-pairings of modulus at least `1`, then `besselLength y ≤ (4 * ϱ + 4) * M`.
+* `TauCeti.norm_add_one_le_of_norm_col_inv_le_of_frame`: an isometry `z` of the split form of
+  `diag(1_X, -1)` whose moved frame vectors, and whose columns of `z⁻¹` at the dual vectors, have
+  norm at most `M ≥ 1` has operator norm at most `(4 * ϱ + 4) * M - 1`.
 
 ## Provenance
 
@@ -238,5 +245,46 @@ theorem besselLength_le_of_antidiagonal_pairing {ϱ : ℕ}
       have hb : Fin.castLE hle b = ⟨ϱ, hϱ⟩ := by ext; dsimp; omega
       simp [J, hb, gradedGram_inr_inr, Fin.rev_mid]
     · exact hdiag a b (by omega) hab
+
+/-! ### Norm bounds in the split form -/
+
+local notation "⌜" g "⌝" =>
+  (Units.val (Subtype.val g) : Matrix (BesselIndex _ X) (BesselIndex _ X) 𝕜)
+
+/-- **A norm bound from the columns of the inverse.** For an isometry `z` of the split form of
+`diag(1_X, -1)`, if the moved frame vectors of `z` and the columns of `z⁻¹` at the dual vectors
+`e*_m` have norm at most `M ≥ 1`, then `‖z‖ + 1 ≤ (4 ϱ + 4) M`. -/
+theorem norm_add_one_le_of_norm_col_inv_le_of_frame {ϱ : ℕ}
+    {z : unitaryGroupOf (splitGram ϱ (middleGram (κ := X) (1 : 𝕜)))} {M : ℝ} (hM : 1 ≤ M)
+    (hframe : ∀ a, ‖besselFrameVector z a‖ ≤ M)
+    (hdual : ∀ m : Fin ϱ, ‖WithLp.toLp 2 (⌜z⁻¹⌝.col (Sum.inr (Sum.inr m)))‖ ≤ M) :
+    ‖⌜z⌝‖ + 1 ≤ (4 * ϱ + 4) * M := by
+  simp only [besselFrameVector_eq_toLp_col] at hframe
+  set g := gradedSplitEquiv X ϱ
+  let y := (splitGramGrading X ϱ (1 : 𝕜)).unitaryGroupEquiv z
+  have hy (w : unitaryGroupOf (splitGram ϱ (middleGram (κ := X) (1 : 𝕜)))) :
+      (((splitGramGrading X ϱ (1 : 𝕜)).unitaryGroupEquiv w : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜) :
+        Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) 𝕜) = ⌜w⌝.submatrix g g := by
+    rw [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv, Equiv.symm_symm]
+  have hstring (i : BesselIndex ϱ X) (hi : ∀ x : X, i ≠ Sum.inr (Sum.inl (Sum.inl x))) :
+      ‖WithLp.toLp 2 (⌜z⁻¹⌝.col i)‖ ≤ M := by
+    rcases i with b | ((x | u) | b)
+    · simpa using hframe b.castSucc
+    · exact absurd rfl (hi x)
+    · simpa [BesselIndex.z] using hframe (Fin.last ϱ)
+    · exact hdual b
+  have hcol (a : Fin (2 * ϱ + 1)) : ‖WithLp.toLp 2 (((y⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜) :
+      Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) 𝕜).col (.inr a))‖ ≤ M := by
+    have hinv : ((y⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜) :
+        Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) 𝕜) = ⌜z⁻¹⌝.submatrix g g := by
+      rw [← hy, map_inv, Subgroup.coe_inv]
+    rw [hinv, Matrix.col_submatrix_eq_comp, PiLp.norm_toLp_comp_equiv]
+    refine hstring _ fun x hx ↦ ?_
+    have := congrArg g.symm hx
+    simp [g] at this
+  have h := norm_add_one_le_of_norm_col_inv_le y hM hcol
+  rw [hy, l2_opNorm_submatrix_equiv] at h
+  push_cast at h
+  linarith
 
 end TauCeti

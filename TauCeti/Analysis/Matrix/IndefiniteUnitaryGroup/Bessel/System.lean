@@ -49,8 +49,8 @@ continuous functions with values in `ℂ^I` of an irreducible type, such that `W
 
 * `TauCeti.BesselSystem.ext`: Bessel systems with the same index set, functions, degree and type
   are equal.
-* `TauCeti.BesselSystem.nonempty`, `TauCeti.BesselSystem.eight_le`: the index set is nonempty, and
-  `8 ≤ b`.
+* `TauCeti.BesselSystem.nonempty`, `TauCeti.BesselSystem.eight_le`,
+  `TauCeti.BesselSystem.eight_mul_add_one_le`: the index set is nonempty, `8 ≤ b` and `8 n ≤ b`.
 
 ## Implementation notes
 
@@ -300,6 +300,13 @@ theorem eight_le (S : BesselSystem ϱ N μ μq b f) : 8 ≤ b := by
   refine le_trans ?_ S.eight_mul_card_le
   exact le_mul_of_one_le_right (by norm_num)
     (Nat.one_le_cast.mpr (Fintype.card_pos_iff.mpr ⟨BesselIndex.z _ _⟩))
+
+/-- The parameter `b` is at least `8 n`, for `n = ϱ + 1`. -/
+theorem eight_mul_add_one_le (S : BesselSystem ϱ N μ μq b f) : 8 * ((ϱ : ℝ) + 1) ≤ b := by
+  refine le_trans ?_ S.eight_mul_card_le
+  simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit]
+  push_cast
+  linarith [(Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ), (Nat.cast_nonneg (Fintype.card κ) : (0 : ℝ) ≤ _)]
 
 end BesselSystem
 

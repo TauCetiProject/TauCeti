@@ -28,6 +28,7 @@ frame-fixing subgroup.
 ## Main definitions
 
 * `TauCeti.besselFrameVector`: the moved frame vector `y⁻¹ f_b`.
+* `TauCeti.besselFrameBox ϱ T ρ`: the isometries whose moved frame vectors have norm at most `ρ`.
 
 ## Main statements
 
@@ -40,6 +41,8 @@ frame-fixing subgroup.
   frame are continuous.
 * `TauCeti.continuous_gramSchmidtCoeffs_besselFrameVector`: the Gram–Schmidt coefficients of the
   moved frame are continuous.
+* `TauCeti.besselFrameBox_mono`, `TauCeti.mul_mem_besselFrameBox_iff`: the frame box grows with its
+  size and is invariant under the isometries that fix the frame.
 
 ## References
 
@@ -130,5 +133,35 @@ theorem continuous_gramSchmidtCoeffs_besselFrameVector :
     linearIndependent_besselFrameVector
 
 end GramSchmidt
+
+section FrameBox
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 𝕜}
+
+variable (ϱ T) in
+/-- The **frame box** of size `ρ`: the isometries `y` such that every vector `y⁻¹ f_b` of the moved
+frame (`TauCeti.besselFrameVector`) has norm at most `ρ`. -/
+def besselFrameBox (ρ : ℝ) : Set (unitaryGroupOf (splitGram ϱ T)) :=
+  {y | ∀ b, ‖besselFrameVector y b‖ ≤ ρ}
+
+/-- Membership in the frame box, unfolded. -/
+@[simp]
+theorem mem_besselFrameBox {ρ : ℝ} {y : unitaryGroupOf (splitGram ϱ T)} :
+    y ∈ besselFrameBox ϱ T ρ ↔ ∀ b, ‖besselFrameVector y b‖ ≤ ρ :=
+  Iff.rfl
+
+variable (ϱ T) in
+/-- The frame box grows with its size. -/
+theorem besselFrameBox_mono : Monotone (besselFrameBox ϱ T) :=
+  fun _ _ h _ hy b ↦ (hy b).trans h
+
+/-- Membership in the frame box is invariant under left translation by the frame fixer. -/
+theorem mul_mem_besselFrameBox_iff {ρ : ℝ} {t : unitaryGroupOf (splitGram ϱ T)}
+    (ht : t ∈ frameFixingSubgroup ϱ T) (y : unitaryGroupOf (splitGram ϱ T)) :
+    t * y ∈ besselFrameBox ϱ T ρ ↔ y ∈ besselFrameBox ϱ T ρ := by
+  simp only [mem_besselFrameBox, besselFrameVector_mul_of_mem_frameFixingSubgroup ht]
+
+end FrameBox
 
 end TauCeti

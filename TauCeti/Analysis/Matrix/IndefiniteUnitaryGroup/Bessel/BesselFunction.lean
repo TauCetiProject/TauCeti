@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
+import Mathlib.Topology.Algebra.Group.Subgroup
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
@@ -67,6 +69,9 @@ Bessel functions needs to pass from `G` to `S\G`.
   `‖c‖ = 1` and `A` a linear isometry, independent of `y`.
 * `TauCeti.IsBesselFunction.norm_apply_mul`, `TauCeti.IsBesselFunction.norm_integral_mul`: the
   invariance of norms under `S`.
+* `TauCeti.IsBesselFunction.memLp_top_comp_mul`,
+  `TauCeti.IsBesselFunction.integrable_smul_comp_mul`: translates `y ↦ W(b y)` are essentially
+  bounded, and integrable against an integrable weight.
 * `TauCeti.IsBesselFunction.integral_smul_apply_mul`: right convolution with an integrable kernel
   preserves Bessel functions of type `π`.
 
@@ -253,6 +258,30 @@ theorem norm_integral_mul (hW : IsBesselFunction ϱ N π W) (hN : N ≠ 0) (hNs 
           rw [integral_smul, ← A.coe_toContinuousLinearEquiv,
             A.toContinuousLinearEquiv.integral_comp_comm]
   rw [h_int, norm_smul, hc, one_mul, A.norm_map]
+
+section Translate
+
+variable [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
+
+/-- A translate of a Bessel function is essentially bounded. -/
+theorem memLp_top_comp_mul (hW : IsBesselFunction ϱ N π W)
+    (μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))
+    (b : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
+    MemLp (fun y ↦ W (b * y)) ⊤ μ := by
+  obtain ⟨C, hC⟩ := hW.exists_norm_le
+  exact memLp_top_of_bound
+    (hW.stronglyMeasurable.comp_measurable (measurable_const_mul b)).aestronglyMeasurable C
+    (.of_forall fun y ↦ hC _)
+
+/-- An integrable weight times a translate of a Bessel function is integrable. -/
+theorem integrable_smul_comp_mul (hW : IsBesselFunction ϱ N π W)
+    {μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))}
+    {β : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → ℂ} (hβ : Integrable β μ)
+    (b : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
+    Integrable (fun y ↦ β y • W (b * y)) μ :=
+  hβ.smul_of_top_left (hW.memLp_top_comp_mul μ b)
+
+end Translate
 
 /-- **Right convolution with an integrable kernel preserves Bessel functions.** For a Bessel
 function `W` of type `π` into a complex normed space `E`, a measure `μ` on

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.OpenCell.KernelBound
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramFiber
-import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.Analysis.Matrix.DeterminantBound
 import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.StandardPosition
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
@@ -84,8 +84,8 @@ private theorem gramDisc_le_pow {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ} {
     (hρ : (ϱ + 1 : ℝ) ≤ ρ) (hZ : ∀ a c, ‖Z a c‖ ≤ ρ ^ 2) : gramDisc 1 Z ≤ ρ ^ (8 * (ϱ + 1)) := by
   have hρ1 : 1 ≤ ρ := by linarith [(Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ)]
   have hdet : ‖Z.det‖ ≤ ρ ^ (3 * (ϱ + 1)) := by
-    have h := Matrix.det_le (abv := IsAbsoluteValue.toAbsoluteValue (‖·‖ : ℂ → ℝ)) hZ
-    simp only [IsAbsoluteValue.toAbsoluteValue_apply, Fintype.card_fin, nsmul_eq_mul] at h
+    have h := Matrix.norm_det_le_factorial_mul_pow hZ
+    rw [Fintype.card_fin] at h
     refine h.trans ?_
     have hfac : ((ϱ + 1).factorial : ℝ) ≤ ρ ^ (ϱ + 1) :=
       Nat.cast_factorial_le_pow_of_le (by push_cast; exact hρ)
@@ -114,7 +114,7 @@ private theorem le_pow_div_gramDisc {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) �
 /-- Entries of the frame Gram matrix of `γ` are at most `ρ ^ 2` when `y` and `γ⁻¹ y` lie in the
 frame box of size `ρ`. -/
 private theorem norm_frameGram_apply_le_of_mem_besselFrameBox {ρ : ℝ} {γ y : G}
-    (hy : y ∈ besselFrameBox ϱ κ ρ) (hγy : γ⁻¹ * y ∈ besselFrameBox ϱ κ ρ) (a c : Fin (ϱ + 1)) :
+    (hy : y ∈ besselFrameBox ϱ T₁ ρ) (hγy : γ⁻¹ * y ∈ besselFrameBox ϱ T₁ ρ) (a c : Fin (ϱ + 1)) :
     ‖frameGram T₁ mat(γ) a c‖ ≤ ρ ^ 2 := by
   have h := norm_frameGram_mul_inv_apply_le (mem_besselFrameBox.1 hy) (mem_besselFrameBox.1 hγy) a c
   rwa [_root_.mul_inv_rev, inv_inv, mul_inv_cancel_left] at h
@@ -163,21 +163,22 @@ structure IsOpenCellBound (γ : G) (ρ : ℝ) {T : Type*} [MeasurableSpace T] (A
   mem_frameFixingSubgroup (x : T) : t x ∈ frameFixingSubgroup ϱ T₁
 
 /-- **The open cell bound.** Let `μ` be the Haar measure of `G` normalized by the
-Cayley measure, `μq` its quotient by `U` and `μU` a Haar probability measure on `U(κ)`. Let the
+Cayley measure and `μq` its quotient by `U`, and let `κ` be nonempty. Let the
 frame Gram matrix of `γ` have positive discriminant, let `b ≤ ρ`, and let `y` and `γ⁻¹ y` lie in
 the frame box of size `ρ`. Then there are `A`, `ν`, `m` and `t` with `IsOpenCellBound`. -/
-theorem exists_isOpenCellBound [μ.IsHaarMeasure] {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin N) (k : κ)
-    (μU : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μU] [μU.IsHaarMeasure]
+theorem exists_isOpenCellBound [μ.IsHaarMeasure] {N : ℕ} [Nonempty κ]
+    (e : BesselIndex ϱ κ ≃ Fin N)
     (hμ : μ = (ENNReal.ofReal (unitaryGroupVolume N))⁻¹ •
       cayleyMeasure (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))
         ((skewHermitianLebesgue N).map (reindexSkewAdjoint ℝ e.symm)))
     (hμq : μq = μ.cosetMeasure (besselUVolume ϱ κ 1) (besselU ϱ (middleGram 1)).subtype)
     {ρ : ℝ} {γ y : G} (hγ : 0 < gramDisc 1 (frameGram T₁ mat(γ)))
-    (hy : y ∈ besselFrameBox ϱ κ ρ) (hγy : γ⁻¹ * y ∈ besselFrameBox ϱ κ ρ) (hρ : b ≤ ρ) :
+    (hy : y ∈ besselFrameBox ϱ T₁ ρ) (hγy : γ⁻¹ * y ∈ besselFrameBox ϱ T₁ ρ) (hρ : b ≤ ρ) :
     ∃ (A : Set G) (ν : Measure G) (m : Measure (besselU0 ϱ T₁ × unitaryGroup κ ℂ))
       (t : besselU0 ϱ T₁ × unitaryGroup κ ℂ → G), X.IsOpenCellBound γ ρ A ν m t := by
+  obtain ⟨k⟩ := ‹Nonempty κ›
   have hρn : (ϱ + 1 : ℝ) ≤ ρ := by
-    linarith [X.eight_mul_add_one_le hρ, (Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ)]
+    linarith [X.eight_mul_add_one_le.trans hρ, (Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ)]
   have hρ1 : 1 ≤ ρ := by linarith [(Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ)]
   have hZρ := norm_frameGram_apply_le_of_mem_besselFrameBox hy hγy
   have hρM := le_pow_div_gramDisc hγ hρn hZρ
@@ -188,7 +189,7 @@ theorem exists_isOpenCellBound [μ.IsHaarMeasure] {N : ℕ} (e : BesselIndex ϱ 
     (inv_div _ _).trans_le (div_le_self hγ.le (one_le_pow₀ hρ1))
   obtain ⟨s, hs, t, ht_cont, ht_fix, h_shift⟩ :=
     exists_mul_eq_mul_besselGramSection_mul k (mem_besselOpenCell_iff_gramDisc_pos.2 hγ)
-  obtain ⟨A, ν, m, hK⟩ := X.exists_isKernelBound_besselGramSection e k μU hμ hμq
+  obtain ⟨A, ν, m, hK⟩ := X.exists_isKernelBound_besselGramSection e k hμ hμq
     (hρ.trans hρM) h_disc hZM hs (t := t) fun x ↦ frameFixingSubgroup_le_besselS (ht_fix x)
   refine ⟨A, ν, m, t,
     { isCompact := hK.isCompact
@@ -200,7 +201,7 @@ theorem exists_isOpenCellBound [μ.IsHaarMeasure] {N : ℕ} (e : BesselIndex ϱ 
       measurable := ht_cont.measurable
       mem_frameFixingSubgroup := ht_fix }⟩
   filter_upwards [hK.ae_mem] with x hx z hz hgz
-  refine hx z (mem_besselFrameBox.2 fun a ↦ (mem_besselFrameBox.1 hz a).trans hρM) ?_
+  refine hx z (besselFrameBox_mono ϱ T₁ hρM hz) ?_
   rw [← h_shift]
   exact hgz.trans hρM
 

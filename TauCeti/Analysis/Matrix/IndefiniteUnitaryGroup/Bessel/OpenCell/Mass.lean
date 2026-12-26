@@ -103,11 +103,12 @@ theorem lintegral_indicator_mul_eNorm_sq_le_of_isBesselTube [μ.IsHaarMeasure]
     h_tube.isCompact.measurableSet.preimage
       (continuous_subtypeVal.mul continuous_const :
         Continuous fun u : besselU0 ϱ (middleGram (κ := κ) 1) ↦ u.val * y).measurable
-  -- The first step unfolds `Set.indicator` at the preimage of `A`.
   calc ∫⁻ u : besselU0 ϱ (middleGram (κ := κ) 1), A.indicator 1 (u.val * y)
         ∂besselU0Volume ϱ κ 1
       = ∫⁻ u, {u : besselU0 ϱ (middleGram (κ := κ) 1) | u.val * y ∈ A}.indicator 1 u
-          ∂besselU0Volume ϱ κ 1 := rfl
+          ∂besselU0Volume ϱ κ 1 :=
+        lintegral_congr fun u ↦ by classical simp only [Set.indicator_apply, Set.mem_ofPred_eq,
+          Pi.one_apply]
     _ = besselU0Volume ϱ κ 1 {u | u.val * y ∈ A} := lintegral_indicator_one hmeas
     _ ≤ 3 * besselU0Volume ϱ κ 1 Ω := h_tube.measure_slice_le y
 

@@ -100,7 +100,7 @@ theorem isL2Contraction_besselGramSection [μ.IsHaarMeasure] {N : ℕ}
     (continuous_const.mul ((continuous_subtypeVal.comp continuous_fst).mul
       ((continuous_splitInclusion ϱ (1 : ℂ)).comp continuous_snd)).inv).measurable
   refine X.isCutPair.isBesselFunction.isL2Contraction_of_setLIntegral_eNorm_integral_smul_sq_le
-    hA hs ht hg fun β _ hβ hβ_supp ↦ ?_
+    one_ne_zero (star_one ℂ) hA hs ht hg fun β _ hβ hβ_supp ↦ ?_
   refine (lintegral_mono_set (s := Ω ×ˢ Set.univ)
     (t := {q | ‖mat(q.1.val)‖ ≤ P ^ 20}) fun x hx ↦ hΩ x.1 hx.1).trans ?_
   exact setLIntegral_enorm_integral_smul_sq_besselGramSection_le e k μU hμ hP

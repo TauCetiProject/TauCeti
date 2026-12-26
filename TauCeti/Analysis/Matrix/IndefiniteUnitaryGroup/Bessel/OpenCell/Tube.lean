@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.OpenCell.Size
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Sobolev.MeanSquare
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Tube
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.StandardPosition
@@ -50,8 +49,8 @@ local notation "mat(" g ")" =>
 /-- **A tube contains the points of the open cell bound.** Let `8 (ϱ + 1) ≤ M`,
 `M⁻¹ ≤ gramDisc 1 Z`, and let the entries of `Z` have norm at most `M ^ 2`. Let `A` be a tube of
 size `M₀ ^ 5` over `Ω`, where `M₀ = M ^ (9 (ϱ + 1))`, and let `s` lie in the Bessel subgroup, `v` in
-`Ω` and `h` in `U(κ)`. Then `A` contains every `z` whose moved frame vectors have norm at most
-`M` and such that `s γ_Z (v ι(h))⁻¹ z` has right coset length at most `M`. -/
+`Ω` and `h` in `U(κ)`. Then `A` contains every `z` in the frame box of size `M` such that
+`s γ_Z (v ι(h))⁻¹ z` has right coset length at most `M`. -/
 theorem IsBesselTube.mem_of_rightCosetLength_le
     [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))] (k : κ)
     {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ} {M : ℝ}
@@ -60,7 +59,7 @@ theorem IsBesselTube.mem_of_rightCosetLength_le
     (h_disc : M⁻¹ ≤ gramDisc 1 Z) (hZ : ∀ a c, ‖Z a c‖ ≤ M ^ 2)
     {s : unitaryGroupOf (splitGram ϱ T₁)} (hs : s ∈ besselS ϱ T₁) {v : besselU0 ϱ T₁}
     (hv : v ∈ Ω) (h : unitaryGroup κ ℂ) {z : unitaryGroupOf (splitGram ϱ T₁)}
-    (hz : ∀ a, ‖besselFrameVector z a‖ ≤ M)
+    (hz : z ∈ besselFrameBox ϱ T₁ M)
     (hgz : (besselS ϱ T₁).rightCosetLength
       (s * (besselGramSection k Z * (v.val * splitInclusion ϱ 1 h)⁻¹) * z) ≤ M) :
     z ∈ A := by
@@ -73,13 +72,11 @@ theorem IsBesselTube.mem_of_rightCosetLength_le
   have hgz' : (besselS ϱ T₁).rightCosetLength (besselGramSection k Z * (t⁻¹ * z)) ≤ M := by
     rw [← Subgroup.rightCosetLength_mul_left _ _ ⟨s, hs⟩]
     simpa only [mul_assoc] using hgz
-  have hbox (a : Fin (ϱ + 1)) : ‖besselFrameVector (t⁻¹ * z) a‖ ≤ M := by
-    rw [besselFrameVector_mul_of_mem_frameFixingSubgroup (inv_mem ht)]
-    exact hz a
+  have hbox : t⁻¹ * z ∈ besselFrameBox ϱ T₁ M := (mul_mem_besselFrameBox_iff (inv_mem ht) z).2 hz
   have hZ_inv := (isBoundedInCell_iff.1 (isBoundedInCell_of_inv_le_gramDisc hnM hZ h_disc
     (pow_le_pow_right₀ hM (by omega : 8 * (ϱ + 1) ≤ 9 * (ϱ + 1))))).2.2.1
   have hw := norm_le_of_rightCosetLength_besselGramSection_mul_le k h_size le_rfl h_disc hZ_inv
-    hbox hgz'
+    (mem_besselFrameBox.1 hbox) hgz'
   have hvz : mat((v.val)⁻¹ * z) = mat(splitInclusion ϱ 1 h) * mat(t⁻¹ * z) := by
     rw [← Units.val_mul, ← Subgroup.coe_mul]
     simp only [t, _root_.mul_inv_rev, mul_assoc, mul_inv_cancel_left]

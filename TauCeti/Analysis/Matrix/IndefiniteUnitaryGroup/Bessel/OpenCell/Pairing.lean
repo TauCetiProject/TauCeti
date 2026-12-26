@@ -136,7 +136,7 @@ private theorem exists_fixer_shift_sum_eNorm_sq_le [μ.IsHaarMeasure] {T : Type*
     (h_cell : ∀ v, (X v).IsOpenCellBound (γ v) (ρ v) (A v) (ν v) (m v) (t v))
     {φ : (ι → G) → ℂ} (hφ_meas : Measurable φ) (hφ_le : ∀ z, ‖φ z‖ ≤ 1) :
     ∃ s : ι → G, (∀ v, s v ∈ frameFixingSubgroup ϱ T₁) ∧
-      (∀ v, ∀ z ∈ besselFrameBox ϱ κ (ρ v),
+      (∀ v, ∀ z ∈ besselFrameBox ϱ T₁ (ρ v),
         (besselS ϱ T₁).rightCosetLength (γ v * s v * z) ≤ ρ v → z ∈ A v) ∧
       piKernelCoordNormSq X γ A φ s ≤ ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν := by
   have ht (v : ι) : Measurable (t v) := (h_cell v).measurable
@@ -154,7 +154,7 @@ private theorem exists_fixer_shift_sum_eNorm_sq_le [μ.IsHaarMeasure] {T : Type*
   have h_mean : ∫⁻ x, N x ∂Measure.pi m ≤ ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν :=
     isL2Contraction_iff.1 (IsL2Contraction.pi hk hi fun v ↦ (h_cell v).isL2Contraction) φ 1
       hφ_meas hφ_le
-  have h_ae : ∀ᵐ x : ι → T ∂Measure.pi m, ∀ v, ∀ z ∈ besselFrameBox ϱ κ (ρ v),
+  have h_ae : ∀ᵐ x : ι → T ∂Measure.pi m, ∀ v, ∀ z ∈ besselFrameBox ϱ T₁ (ρ v),
       (besselS ϱ T₁).rightCosetLength (γ v * t v (x v) * z) ≤ ρ v → z ∈ A v :=
     Measure.ae_pi_le_pi (Filter.eventually_pi fun v ↦ (h_cell v).ae_mem)
   have hN_meas : Measurable N := by
@@ -169,13 +169,9 @@ private theorem exists_fixer_shift_sum_eNorm_sq_le [μ.IsHaarMeasure] {T : Type*
 
 section OpenCellBound
 
-variable [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
-  [BorelSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
-  [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace (unitaryGroup κ ℂ)]
-  [MeasurableSpace (besselU ϱ (middleGram (κ := κ) (1 : ℂ)))]
+variable [Nonempty κ] [MeasurableSpace (besselU ϱ (middleGram (κ := κ) (1 : ℂ)))]
   [BorelSpace (besselU ϱ (middleGram (κ := κ) (1 : ℂ)))]
-  [μ.IsHaarMeasure] {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin N) (k : κ)
-  (μU : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μU] [μU.IsHaarMeasure]
+  [μ.IsHaarMeasure] {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin N)
   (hμ : μ = (ENNReal.ofReal (unitaryGroupVolume N))⁻¹ •
     cayleyMeasure (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))
       ((skewHermitianLebesgue N).map (reindexSkewAdjoint ℝ e.symm)))
@@ -183,23 +179,24 @@ variable [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
   {γ y : ι → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))} {ρ : ι → ℝ}
   (h_disc : ∀ v, 0 < gramDisc 1 (frameGram (middleGram (κ := κ) (1 : ℂ))
     (((γ v : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ))))
-  (hy_box : ∀ v, y v ∈ besselFrameBox ϱ κ (ρ v))
-  (hγy_box : ∀ v, (γ v)⁻¹ * y v ∈ besselFrameBox ϱ κ (ρ v))
-include e k μU hμ hμq h_disc hy_box hγy_box
+  (hy_box : ∀ v, y v ∈ besselFrameBox ϱ (middleGram 1) (ρ v))
+  (hγy_box : ∀ v, (γ v)⁻¹ * y v ∈ besselFrameBox ϱ (middleGram 1) (ρ v))
+include e hμ hμq h_disc hy_box hγy_box
 
 /-- There are a compact `A` and a shift `t` in the frame fixers such that the integral over `A` of
 `φ(t z) piKernel(t z)` for the full functions has Hilbert–Schmidt norm at most the root of the
 product of the local bounds, and `A` contains the points of the boxes with short translates. -/
-theorem exists_isCompact_eNorm_integral_piKernel_le (h_radius : ∀ v, b ≤ ρ v)
+private theorem exists_isCompact_eNorm_integral_piKernel_le (h_radius : ∀ v, b ≤ ρ v)
     {φ : (ι → G) → ℂ} (hφ_meas : Measurable φ) (hφ_le : ∀ z, ‖φ z‖ ≤ 1)
     (hφ_inv : ∀ s z : ι → G, (∀ v, s v ∈ frameFixingSubgroup ϱ T₁) → φ (s * z) = φ z) :
     ∃ (A : Set (ι → G)) (t : ι → G), IsCompact A ∧ (∀ v, t v ∈ frameFixingSubgroup ϱ T₁) ∧
-      (∀ z : ι → G, (∀ v, z v ∈ besselFrameBox ϱ κ (ρ v)) →
+      (∀ z : ι → G, (∀ v, z v ∈ besselFrameBox ϱ T₁ (ρ v)) →
         (∀ v, (besselS ϱ T₁).rightCosetLength (γ v * t v * z v) ≤ ρ v) → z ∈ A) ∧
       ‖∫ z in A, φ (t * z) • piKernel X true γ (t * z) ∂Measure.pi fun _ ↦ μ‖ₑ ≤
         .ofReal √(∏ v, besselPairingBoundSq ϱ κ (γ v) (X v).deg (ρ v)
           (Fintype.card (X v).Index)) := by
-  choose A ν m t h_cell using fun v : ι ↦ (X v).exists_isOpenCellBound e k μU hμ hμq
+  borelize ↥(besselU0 ϱ T₁) ↥(unitaryGroup κ ℂ)
+  choose A ν m t h_cell using fun v : ι ↦ (X v).exists_isOpenCellBound e hμ hμq
     (h_disc v) (hy_box v) (hγy_box v) (h_radius v)
   have h_finite (v : ι) : IsFiniteMeasure (ν v) := (h_cell v).isFiniteMeasure
   have h_mass (v : ι) : (ν v).real Set.univ ≤
@@ -228,11 +225,12 @@ theorem exists_isCompact_eNorm_integral_piKernel_le (h_radius : ∀ v, b ≤ ρ 
 /-- The cut pairing `φ(z) piKernel(cut, z)` has compact support, and the Hilbert–Schmidt norm of
 its integral is at most the root of the product of the local bounds plus the integral of `‖φ‖`
 times the norm of the difference of the full and cut kernels. -/
-theorem hasCompactSupport_and_eNorm_integral_piKernel_le
+private theorem hasCompactSupport_and_eNorm_integral_piKernel_le
     (h_radius : ∀ v, b ^ (6 * (ϱ + 1) + 2) ≤ ρ v) {φ : (ι → G) → ℂ}
     (hφ_meas : Measurable φ) (hφ_le : ∀ z, ‖φ z‖ ≤ 1)
     (hφ_inv : ∀ s z : ι → G, (∀ v, s v ∈ frameFixingSubgroup ϱ T₁) → φ (s * z) = φ z)
-    (hφ_box : ∀ z : ι → G, φ z • piKernel X false γ z ≠ 0 → ∀ v, z v ∈ besselFrameBox ϱ κ (ρ v)) :
+    (hφ_box : ∀ z : ι → G, φ z • piKernel X false γ z ≠ 0 →
+      ∀ v, z v ∈ besselFrameBox ϱ T₁ (ρ v)) :
     HasCompactSupport (fun z : ι → G ↦ φ z • piKernel X false γ z) ∧
     ‖∫ z, φ z • piKernel X false γ z ∂Measure.pi fun _ ↦ μ‖ₑ ≤
       .ofReal √(∏ v, besselPairingBoundSq ϱ κ (γ v) (X v).deg (ρ v) (Fintype.card (X v).Index)) +
@@ -240,7 +238,7 @@ theorem hasCompactSupport_and_eNorm_integral_piKernel_le
   have hb_radius (v : ι) : b ≤ ρ v := by
     have hb : 1 ≤ b := by linarith [(X v).eight_le]
     exact (le_self_pow₀ hb (by omega)).trans (h_radius v)
-  obtain ⟨A, t, hA, ht, h_mem, h_full⟩ := exists_isCompact_eNorm_integral_piKernel_le X e k μU hμ
+  obtain ⟨A, t, hA, ht, h_mem, h_full⟩ := exists_isCompact_eNorm_integral_piKernel_le X e hμ
     hμq h_disc hy_box hγy_box hb_radius hφ_meas hφ_le hφ_inv
   let F (full : Bool) (z : ι → G) :
       EuclideanSpace ℂ (((v : ι) → (X v).Index) × ((v : ι) → (X v).Index)) :=
@@ -294,6 +292,12 @@ theorem pairKernel_apply (full : Bool) (γ y : ι → G)
       conj ((cond full (X v).full (X v).cut) ((γ v)⁻¹ * y v) (i.2 v)) := by
   simp [pairKernel_def]
 
+omit [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
+  [DecidableEq ι] in
+/-- The kernel `pairKernel X full γ` is continuous. -/
+theorem continuous_pairKernel (full : Bool) (γ : ι → G) : Continuous (pairKernel X full γ) :=
+  (continuous_piKernel X full γ).comp (continuous_const_mul γ⁻¹)
+
 omit [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))] in
 /-- The pairing kernel is the conjugate transpose of `piKernel` at `γ⁻¹`. -/
 private theorem pairKernel_eq_conjTranspose (full : Bool) (γ y : ι → G) :
@@ -303,7 +307,7 @@ private theorem pairKernel_eq_conjTranspose (full : Bool) (γ y : ι → G) :
   simp [pairKernel, mul_comm]
 
 /-- **One pairing on the open cell.** Let `μ` be the Haar measure of `G` normalized by
-the Cayley measure, `μq` its quotient by `U` and `μU` a Haar probability measure on `U(κ)`. Let the
+the Cayley measure and `μq` its quotient by `U`, and let `κ` be nonempty. Let the
 frame Gram matrix of each `γ v` have positive discriminant, let `y' v` and `(γ v)⁻¹ y' v` lie in the
 frame box of size `ρ v ≥ b ^ (6 (ϱ + 1) + 2)`, and let `φ` be measurable, of modulus at most `1`,
 invariant under the frame fixers, and such that `φ` times the cut pairing kernel vanishes outside
@@ -311,39 +315,36 @@ the boxes. Then this product has compact support, and the Hilbert–Schmidt norm
 at most the root of the product of the local bounds `besselPairingBoundSq` plus the integral of
 `‖φ‖` times the norm of the difference of the full and cut pairing kernels. -/
 theorem hasCompactSupport_and_eNorm_integral_pairKernel_le
-    [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
-    [BorelSpace (besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)))]
-    [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace (unitaryGroup κ ℂ)]
-    [MeasurableSpace (besselU ϱ (middleGram (κ := κ) (1 : ℂ)))]
+    [Nonempty κ] [MeasurableSpace (besselU ϱ (middleGram (κ := κ) (1 : ℂ)))]
     [BorelSpace (besselU ϱ (middleGram (κ := κ) (1 : ℂ)))]
-    [μ.IsHaarMeasure] {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin N) (k : κ)
-    (μU : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μU] [μU.IsHaarMeasure]
+    [μ.IsHaarMeasure] {N : ℕ} (e : BesselIndex ϱ κ ≃ Fin N)
     (hμ : μ = (ENNReal.ofReal (unitaryGroupVolume N))⁻¹ •
       cayleyMeasure (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))
         ((skewHermitianLebesgue N).map (reindexSkewAdjoint ℝ e.symm)))
     (hμq : μq = μ.cosetMeasure (besselUVolume ϱ κ 1) (besselU ϱ (middleGram 1)).subtype)
     {γ y' : ι → G} {ρ : ι → ℝ} (h_disc : ∀ v, 0 < gramDisc 1 (frameGram T₁ mat(γ v)))
-    (hy_box : ∀ v, y' v ∈ besselFrameBox ϱ κ (ρ v))
-    (hγy_box : ∀ v, (γ v)⁻¹ * y' v ∈ besselFrameBox ϱ κ (ρ v))
+    (hy_box : ∀ v, y' v ∈ besselFrameBox ϱ T₁ (ρ v))
+    (hγy_box : ∀ v, (γ v)⁻¹ * y' v ∈ besselFrameBox ϱ T₁ (ρ v))
     (h_radius : ∀ v, b ^ (6 * (ϱ + 1) + 2) ≤ ρ v) {φ : (ι → G) → ℂ}
     (hφ_meas : Measurable φ) (hφ_le : ∀ y, ‖φ y‖ ≤ 1)
     (hφ_inv : ∀ s y : ι → G, (∀ v, s v ∈ frameFixingSubgroup ϱ T₁) → φ (s * y) = φ y)
     (hφ_box : ∀ y : ι → G, φ y • pairKernel X false γ y ≠ 0 →
-      ∀ v, y v ∈ besselFrameBox ϱ κ (ρ v)) :
+      ∀ v, y v ∈ besselFrameBox ϱ T₁ (ρ v)) :
     HasCompactSupport (fun y : ι → G ↦ φ y • pairKernel X false γ y) ∧
     ‖∫ y, φ y • pairKernel X false γ y ∂Measure.pi fun _ ↦ μ‖ₑ ≤
       .ofReal √(∏ v, besselPairingBoundSq ϱ κ (γ v) (X v).deg (ρ v) (Fintype.card (X v).Index)) +
         ∫⁻ y, ‖φ y‖ₑ * ‖pairKernel X true γ y - pairKernel X false γ y‖ₑ
           ∂Measure.pi fun _ ↦ μ := by
+  have hT := isHermitian_middleGram (κ := κ) (star_one ℂ)
   let T := (PiLp.conjTransposeLinearIsometryEquiv 2 ℂ ((v : ι) → (X v).Index)
     ((v : ι) → (X v).Index)).toLinearIsometry
   have h_adjoint (y : ι → G) :
       φ y • pairKernel X false γ y = T (conj (φ y) • piKernel X false γ⁻¹ y) := by
     ext
     simp [pairKernel_eq_conjTranspose, T]
-  obtain ⟨h_support, h_bound⟩ := hasCompactSupport_and_eNorm_integral_piKernel_le X e k μU hμ hμq
+  obtain ⟨h_support, h_bound⟩ := hasCompactSupport_and_eNorm_integral_piKernel_le X e hμ hμq
     (γ := γ⁻¹) (y := γ⁻¹ * y') (φ := fun y ↦ conj (φ y))
-    (fun v ↦ by simpa only [Pi.inv_apply, gramDisc_frameGram_inv] using h_disc v) hγy_box
+    (fun v ↦ by simpa only [Pi.inv_apply, gramDisc_frameGram_inv hT] using h_disc v) hγy_box
     (fun v ↦ by simpa using hy_box v) h_radius (Complex.continuous_conj.measurable.comp hφ_meas)
     (by simpa using hφ_le) (fun s y hs ↦ by rw [hφ_inv s y hs])
     fun y _ ↦ hφ_box y (by rwa [h_adjoint, _root_.map_ne_zero_iff T T.injective])
@@ -351,7 +352,8 @@ theorem hasCompactSupport_and_eNorm_integral_pairKernel_le
   refine ⟨h_support.comp_left (map_zero T), ?_⟩
   rw [T.integral_comp_comm, T.eNorm_map]
   simpa only [pairKernel_eq_conjTranspose, ← map_sub, LinearIsometryEquiv.eNorm_map,
-    besselPairingBoundSq_def, Pi.inv_apply, gramDisc_frameGram_inv, RCLike.eNorm_conj] using h_bound
+    besselPairingBoundSq_def, Pi.inv_apply, gramDisc_frameGram_inv hT, RCLike.eNorm_conj]
+    using h_bound
 
 end BesselSystem
 

@@ -128,4 +128,11 @@ theorem conjTransposeLinearIsometryEquiv_apply (u : PiLp p (fun _ : m × n ↦ �
   simp [conjTransposeLinearIsometryEquiv, LinearIsometryEquiv.piLpCongrLeft_apply,
     Equiv.piCongrLeft']
 
+/-- The inverse of the conjugate transpose is the conjugate transpose. -/
+@[simp]
+theorem conjTransposeLinearIsometryEquiv_symm :
+    (conjTransposeLinearIsometryEquiv p 𝕜 m n).symm = conjTransposeLinearIsometryEquiv p 𝕜 n m :=
+  LinearIsometryEquiv.ext fun _ ↦
+    (LinearIsometryEquiv.symm_apply_eq _).2 (PiLp.ext fun _ ↦ by simp)
+
 end PiLp

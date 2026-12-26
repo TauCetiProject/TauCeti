@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
@@ -22,7 +22,9 @@ map that fixes the first frame and carries one translated frame to the other
 (`TauCeti.frameGram_eq_iff_exists_mul_mul_of_mem_besselOpenCell`).
 
 Inversion of the isometry replaces the frame Gram matrix by its conjugate transpose, so it
-preserves the discriminant that defines the open cell (`TauCeti.gramDisc_frameGram_inv`).
+preserves the discriminant that defines the open cell (`TauCeti.gramDisc_frameGram_inv`). Left
+multiplication by an element of the Bessel subgroup preserves it too, since the leading principal
+minors of the frame Gram matrix are invariant (`TauCeti.gramDisc_frameGram_mul_of_mem_besselS`).
 
 The fiber description is that of `New.RealPlace.exists_eq_mul_gramSection_mul` in
 `grh/src/New/Spanning/Bessel/GramSection.lean` of lsernau/grh-lean at `72fead1`.
@@ -33,6 +35,33 @@ public section
 open Matrix
 
 namespace TauCeti
+
+section Discriminant
+
+variable {𝕜 : Type*} [RCLike 𝕜] {r : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 𝕜}
+
+/-- For the split form of a hermitian `T`, inversion preserves the discriminant of the frame Gram
+matrix. -/
+theorem gramDisc_frameGram_inv (hT : T.IsHermitian) (N : ℝ) (g : unitaryGroupOf (splitGram r T)) :
+    gramDisc N (frameGram T ((g⁻¹).val : Matrix (BesselIndex r κ) (BesselIndex r κ) 𝕜)) =
+      gramDisc N (frameGram T (g.val : Matrix (BesselIndex r κ) (BesselIndex r κ) 𝕜)) := by
+  rw [frameGram_inv hT, gramDisc_conjTranspose]
+
+/-- Left multiplication by an element of the Bessel subgroup preserves the discriminant of the frame
+Gram matrix. -/
+theorem gramDisc_frameGram_mul_of_mem_besselS (N : ℝ) {s : unitaryGroupOf (splitGram r T)}
+    (hs : s ∈ besselS r T) (γ : Matrix (BesselIndex r κ) (BesselIndex r κ) 𝕜) :
+    gramDisc N (frameGram T ((s.val : Matrix (BesselIndex r κ) (BesselIndex r κ) 𝕜) * γ)) =
+      gramDisc N (frameGram T γ) := by
+  have h (j : Fin (r + 2)) : frameMinor T
+      ((s.val : Matrix (BesselIndex r κ) (BesselIndex r κ) 𝕜) * γ) j = frameMinor T γ j := by
+    have := frameMinor_inv_mul_mul (s := s⁻¹) (s' := 1) (inv_mem hs) (one_mem _) γ j
+      (by have := j.is_le; omega)
+    simpa only [inv_inv, OneMemClass.coe_one, Units.val_one, Matrix.mul_one] using this
+  simp only [gramDisc_def, ← frameMinor_last, ← frameMinor_castSucc_last, h]
+
+end Discriminant
 
 section Fiber
 
@@ -67,12 +96,6 @@ private theorem frameColumns_gram_pair_det_ne_zero (g : G)
     frameColumns_gram, one_mul, one_mul]
   exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
     (TauCeti.Matrix.det_mul_star_sub_ne_zero_of_mem_besselOpenCell hg)
-
-/-- Inversion preserves the discriminant of the frame Gram matrix. -/
-theorem gramDisc_frameGram_inv (N : ℝ) (g : G) :
-    gramDisc N (frameGram T ((g⁻¹).val : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)) =
-      gramDisc N (frameGram T (g.val : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)) := by
-  rw [frameGram_inv (isHermitian_middleGram (star_one ℂ)), gramDisc_conjTranspose]
 
 /-- On the Bessel open cell, the Gram fiber of `g` is exactly the double coset of `g` by the
 pointwise frame stabilizer. -/

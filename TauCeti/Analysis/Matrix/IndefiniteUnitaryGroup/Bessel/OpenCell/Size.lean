@@ -9,13 +9,11 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Split
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Isometry
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.NearTerm
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Graded
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Length
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Norm
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramFiber
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Block
 
 /-!
@@ -32,9 +30,7 @@ Bessel subgroup has operator norm at most `R ^ 5`.
 
 ## Main results
 
-* `TauCeti.gramDisc_frameGram_mul_of_mem_besselS`: invariance of the discriminant.
 * `TauCeti.inv_mulVec_single_eStar_eq`: the dual columns of `z⁻¹`.
-* `TauCeti.norm_add_one_le_of_norm_col_inv_le_of_frame`: the norm from the columns of `z⁻¹`.
 * `TauCeti.norm_le_of_rightCosetLength_besselGramSection_mul_le`: the bound `‖z‖ ≤ R ^ 5`.
 
 ## References
@@ -62,17 +58,6 @@ local notation "T₁" => middleGram (κ := κ) (1 : ℂ)
 local notation "mat(" g ")" =>
   (Units.val (Subtype.val g) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
 local notation "E" => (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) ℂ)
-
-/-- Left multiplication by an element of the Bessel subgroup preserves the discriminant of the frame
-Gram matrix. -/
-theorem gramDisc_frameGram_mul_of_mem_besselS {s : unitaryGroupOf (splitGram ϱ T₁)}
-    (hs : s ∈ besselS ϱ T₁) (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :
-    gramDisc 1 (frameGram T₁ (mat(s) * γ)) = gramDisc 1 (frameGram T₁ γ) := by
-  have h (j : Fin (ϱ + 2)) : frameMinor T₁ (mat(s) * γ) j = frameMinor T₁ γ j := by
-    have := frameMinor_inv_mul_mul (s := s⁻¹) (s' := 1) (inv_mem hs) (one_mem _) γ j
-      (by have := j.is_le; omega)
-    simpa only [inv_inv, OneMemClass.coe_one, Units.val_one, Matrix.mul_one] using this
-  simp only [gramDisc_def, ← frameMinor_last, ← frameMinor_castSucc_last, h]
 
 omit [Fintype κ] in
 /-- The column `m < ϱ` of the normalized frame is `e*_m` minus a combination of `e₀, …, e_{ϱ-1}`:
@@ -166,28 +151,19 @@ private theorem norm_col_inv_eStar_le (k : κ) {Z : Matrix (Fin (ϱ + 1)) (Fin (
     (hZ'R : ‖(frameGram T₁ (mat(s) * mat(besselGramSection k Z)))⁻¹‖ ≤ R) (m : Fin ϱ) :
     ‖WithLp.toLp 2 (mat(z⁻¹).col (Sum.inr (Sum.inr m)))‖ ≤ (ϱ + 1) * (R + R ^ 2) * M := by
   have hR : 0 ≤ R := (norm_nonneg _).trans hZR
-  have hcol : mat(z⁻¹).col (Sum.inr (Sum.inr m)) =
-      mat(z⁻¹) *ᵥ Pi.single (Sum.inr (Sum.inr m)) 1 := by
-    ext i
-    simp [Matrix.mulVec_single]
-  have hentry (C : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ) (i j) : ‖C i j‖ ≤ ‖C‖ :=
-    norm_apply_le_l2_opNorm C i j
   have ha (i : Fin (ϱ + 1)) : ‖(Zᴴ)⁻¹ (Fin.last ϱ) i‖ ≤ R := by
     rw [← conjTranspose_nonsing_inv, conjTranspose_apply, norm_star]
-    exact (hentry _ _ _).trans hZR
-  rw [hcol, inv_mulVec_single_eStar_eq k hZ hs m, WithLp.toLp_add]
+    exact (norm_apply_le_l2_opNorm _ _ _).trans hZR
+  rw [← Matrix.mulVec_single_one, inv_mulVec_single_eStar_eq k hZ hs m, WithLp.toLp_add]
   refine (norm_add_le _ _).trans ?_
   rw [← Matrix.mulVec_mulVec]
   refine (add_le_add (norm_toLp_mul_frame_mulVec_le _ _) (norm_toLp_mul_frame_mulVec_le _ _)).trans
     ?_
   have h1 (c : Fin (ϱ + 1)) : ‖((frameGram T₁ (mat(s) * mat(besselGramSection k Z)))ᴴ⁻¹ *ᵥ
       Pi.single m.castSucc 1) c‖ ≤ R := by
-    have he : ((frameGram T₁ (mat(s) * mat(besselGramSection k Z)))ᴴ⁻¹ *ᵥ
-        Pi.single m.castSucc 1) c =
-          (frameGram T₁ (mat(s) * mat(besselGramSection k Z)))ᴴ⁻¹ c m.castSucc := by
-      simp [Matrix.mulVec_single]
-    rw [he, ← conjTranspose_nonsing_inv, conjTranspose_apply, norm_star]
-    exact (hentry _ _ _).trans hZ'R
+    rw [Matrix.mulVec_single_one, Matrix.col_apply, ← conjTranspose_nonsing_inv,
+      conjTranspose_apply, norm_star]
+    exact (norm_apply_le_l2_opNorm _ _ _).trans hZ'R
   have h2 (c : Fin (ϱ + 1)) : ‖(Fin.lastCases 0 (fun i : Fin ϱ ↦
       star ((Zᴴ)⁻¹ (Fin.last ϱ) i.castSucc) * (Zᴴ)⁻¹ (Fin.last ϱ) m.castSucc / 2) c : ℂ)‖ ≤
       R ^ 2 := by
@@ -206,59 +182,6 @@ private theorem norm_col_inv_eStar_le (k : κ) {Z : Matrix (Fin (ϱ + 1)) (Fin (
         simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         push_cast
         ring
-
-/-- **A norm bound from the columns of the inverse.** If the moved frame vectors of
-`z` and the columns of `z⁻¹` at the dual vectors `e*_m` have norm at most `M ≥ 1`, then
-`‖z‖ + 1 ≤ (4 ϱ + 4) M`. -/
-theorem norm_add_one_le_of_norm_col_inv_le_of_frame {z : unitaryGroupOf (splitGram ϱ T₁)} {M : ℝ}
-    (hM : 1 ≤ M) (hframe : ∀ a, ‖besselFrameVector z a‖ ≤ M)
-    (hdual : ∀ m : Fin ϱ, ‖WithLp.toLp 2 (mat(z⁻¹).col (Sum.inr (Sum.inr m)))‖ ≤ M) :
-    ‖mat(z)‖ + 1 ≤ (4 * ϱ + 4) * M := by
-  simp only [besselFrameVector_eq_toLp_col] at hframe
-  set g := gradedSplitEquiv κ ϱ
-  let y := (splitGramGrading κ ϱ (1 : ℂ)).unitaryGroupEquiv z
-  have hy (w : unitaryGroupOf (splitGram ϱ T₁)) :
-      (((splitGramGrading κ ϱ (1 : ℂ)).unitaryGroupEquiv w : GL (κ ⊕ Fin (2 * ϱ + 1)) ℂ) :
-        Matrix (κ ⊕ Fin (2 * ϱ + 1)) (κ ⊕ Fin (2 * ϱ + 1)) ℂ) = mat(w).submatrix g g := by
-    rw [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv, Equiv.symm_symm]
-  have hstring (i : BesselIndex ϱ κ) (hi : ∀ x : κ, i ≠ Sum.inr (Sum.inl (Sum.inl x))) :
-      ‖WithLp.toLp 2 (mat(z⁻¹).col i)‖ ≤ M := by
-    rcases i with b | ((x | u) | b)
-    · simpa using hframe b.castSucc
-    · exact absurd rfl (hi x)
-    · simpa [BesselIndex.z] using hframe (Fin.last ϱ)
-    · exact hdual b
-  have hcol (a : Fin (2 * ϱ + 1)) : ‖WithLp.toLp 2 (((y⁻¹ : GL (κ ⊕ Fin (2 * ϱ + 1)) ℂ) :
-      Matrix (κ ⊕ Fin (2 * ϱ + 1)) (κ ⊕ Fin (2 * ϱ + 1)) ℂ).col (.inr a))‖ ≤ M := by
-    have hinv : ((y⁻¹ : GL (κ ⊕ Fin (2 * ϱ + 1)) ℂ) :
-        Matrix (κ ⊕ Fin (2 * ϱ + 1)) (κ ⊕ Fin (2 * ϱ + 1)) ℂ) = mat(z⁻¹).submatrix g g := by
-      rw [← hy, map_inv, Subgroup.coe_inv]
-    rw [hinv]
-    -- A column of a submatrix is a composite, by definition of `Matrix.submatrix`.
-    have he : (mat(z⁻¹).submatrix g g).col (.inr a) = mat(z⁻¹).col (g (.inr a)) ∘ g := rfl
-    rw [he, PiLp.norm_toLp_comp_equiv]
-    refine hstring _ fun x hx ↦ ?_
-    have := congrArg g.symm hx
-    simp [g] at this
-  have h := norm_add_one_le_of_norm_col_inv_le y hM hcol
-  have hnorm : ‖mat(z)‖ ≤ ‖((y : GL (κ ⊕ Fin (2 * ϱ + 1)) ℂ) :
-      Matrix (κ ⊕ Fin (2 * ϱ + 1)) (κ ⊕ Fin (2 * ϱ + 1)) ℂ)‖ := by
-    have hz : mat(z) = (mat(z).submatrix g g).submatrix g.symm g.symm := by
-      simp
-    rw [hz, ← hy]
-    exact l2_opNorm_submatrix_le _ g.symm.injective g.symm.injective
-  push_cast at h
-  linarith
-
-/-- An element of right coset length at most `M` for the Bessel subgroup has a representative
-`s g`, `s` in the Bessel subgroup, of norm at most `M`. -/
-private theorem exists_mem_besselS_norm_mul_le {g : unitaryGroupOf (splitGram ϱ T₁)} {M : ℝ}
-    (h : (besselS ϱ T₁).rightCosetLength g ≤ M) : ∃ s ∈ besselS ϱ T₁, ‖mat(s * g)‖ ≤ M := by
-  obtain ⟨s, hs⟩ := (besselS ϱ T₁).exists_norm_eq_rightCosetOpNorm
-    (Unitary.isUnit_coe (U := ⟨_, splitGram_middleGram_one_mem_unitary⟩))
-    (isClosed_partialUnitriangularSubgroup _ _) g
-  rw [Subgroup.rightCosetLength_def] at h
-  exact ⟨s, s.property, hs.le.trans (by linarith)⟩
 
 /-- **The size of `z` along the Gram section.** Let `8 (ϱ + 1) ≤ M`, `M ^ (9 (ϱ + 1)) ≤ R`,
 `M⁻¹ ≤ gramDisc 1 Z` and `‖Z⁻¹‖ ≤ R`. If the moved frame vectors of `z` have norm at most
@@ -279,21 +202,21 @@ theorem norm_le_of_rightCosetLength_besselGramSection_mul_le (k : κ)
   have hZ_mem : Z ∈ besselOpenCell ℂ ϱ :=
     mem_besselOpenCell_iff_gramDisc_pos.2 ((inv_pos.2 (by linarith)).trans_le h_disc)
   set γ := besselGramSection k Z
-  obtain ⟨s, hs, hYnorm⟩ := exists_mem_besselS_norm_mul_le h_len
-  rw [← mul_assoc] at hYnorm
+  obtain ⟨⟨s, hs⟩, hYnorm⟩ := (besselS ϱ T₁).exists_norm_mul_lt_of_rightCosetLength_le h_len
+  rw [← Subgroup.coe_mul, ← mul_assoc] at hYnorm
   set Y := s * γ * z
   have hY (a : Fin (ϱ + 1)) : ‖besselFrameVector Y a‖ ≤ M := by
     rw [besselFrameVector_eq_toLp_col, Subgroup.coe_inv]
     refine (norm_toLp_col_le_l2_opNorm _ _).trans ?_
     have h := norm_val_inv_of_mem_unitaryGroupOf splitGram_middleGram_one_mem_unitary Y.property
-    exact h.le.trans hYnorm
+    exact h.le.trans hYnorm.le
   have hYz : mat(Y * z⁻¹) = mat(s) * mat(γ) := by
     rw [mul_inv_cancel_right, Subgroup.coe_mul, Units.val_mul]
   have hZ'R : ‖(frameGram T₁ (mat(s) * mat(γ)))⁻¹‖ ≤ R := by
     have hentry (a b : Fin (ϱ + 1)) : ‖frameGram T₁ (mat(s) * mat(γ)) a b‖ ≤ M ^ 2 := by
       simpa only [hYz] using norm_frameGram_mul_inv_apply_le hY hz a b
     have hdisc : M⁻¹ ≤ gramDisc 1 (frameGram T₁ (mat(s) * mat(γ))) := by
-      rwa [gramDisc_frameGram_mul_of_mem_besselS hs, frameGram_besselGramSection k hZ_mem]
+      rwa [gramDisc_frameGram_mul_of_mem_besselS 1 hs, frameGram_besselGramSection k hZ_mem]
     exact (isBoundedInCell_iff.1 <| isBoundedInCell_of_inv_le_gramDisc hnM hentry hdisc
       ((pow_le_pow_right₀ hM (by omega)).trans h_pow)).2.2.1
   have hR4 : 0 ≤ R ^ 4 := by positivity
