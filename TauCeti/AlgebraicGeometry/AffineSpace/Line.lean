@@ -55,8 +55,7 @@ theorem ext_toSpecPolynomial {R : Type u} [CommRing R] {S : Scheme.{u}}
   apply ext_of_specHomRingHom_eq
   apply Polynomial.ringHom_ext'
   · rw [← comp_SpecMap_specHomRingHom, ← comp_SpecMap_specHomRingHom, hC]
-  · rw [specHomRingHom_def, specHomRingHom_def]
-    exact hX
+  · simpa only [specHomRingHom_def, CommRingCat.hom_comp, RingHom.comp_apply] using hX
 
 end Scheme.Hom
 

@@ -40,7 +40,9 @@ noncomputable def toJLine : S ⟶ Spec (.of R[X]) :=
   let φ := CommRingCat.ofHom (eval₂RingHom ((Scheme.ΓSpecIso (.of R)).inv ≫ s.appTop).hom E.j)
   have h : (Scheme.ΓSpecIso (.of R[X])).inv ≫ (E.toJLine s).appTop = φ :=
     (Scheme.toSpecΓ_SpecMap_eq_iff.mp rfl).symm
-  exact ConcreteCategory.congr_hom h p
+  rw [← CommRingCat.comp_apply, h]
+  dsimp only [φ]
+  rw [CommRingCat.ofHom_apply, coe_eval₂RingHom]
 
 /-- The classifying morphism lies over the coefficient ring. -/
 @[reassoc (attr := simp)] theorem toJLine_comp_SpecMap_C :
@@ -50,7 +52,8 @@ noncomputable def toJLine : S ⟶ Spec (.of R[X]) :=
   rw [Scheme.Hom.comp_appTop, ← Scheme.ΓSpecIso_inv_naturality_assoc]
   apply ConcreteCategory.hom_ext
   intro x
-  exact (E.toJLine_appTop s (C x)).trans (eval₂_C ..)
+  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, CommRingCat.ofHom_apply,
+    toJLine_appTop, eval₂_C]
 
 /-- Forgetting the coefficient map gives the absolute j-map. -/
 @[reassoc (attr := simp)] theorem toJLine_comp_SpecMap_eq_jMap :

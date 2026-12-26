@@ -74,9 +74,8 @@ local notation "A₁" => ModularPolynomialCoordinateRing 1 K
   rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop]
   simp only [jLineNormalizationIso, Iso.trans_hom, Iso.symm_hom, asIso_hom, asIso_inv,
     Category.assoc, IsIso.inv_hom_id, Category.comp_id]
-  rw [Spec.map_appTop_ΓSpecIso_inv]
-  exact congrArg (fun x ↦ (Scheme.ΓSpecIso (.of K[X])).inv x)
-    (modularPolynomialCoordinateRingOneEquiv_mk K p)
+  rw [Spec.map_appTop_ΓSpecIso_inv, RingEquiv.toCommRingCatIso_hom, CommRingCat.ofHom_apply,
+    AlgEquiv.toRingEquiv_toRingHom, RingHom.coe_coe, modularPolynomialCoordinateRingOneEquiv_mk]
 
 -- Match before simp reduces the coercions in the nested applications of ring maps.
 /-- Pulling a polynomial back along the inverse isomorphism evaluates it in the first
