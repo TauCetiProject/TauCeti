@@ -15,10 +15,11 @@ public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import TauCeti.Geometry.Manifold.ContMDiff.Pi
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.Flow.Locality
+import TauCeti.Geometry.Manifold.Flow.LieBracket
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Symplectic.Hamiltonian.Bracket
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
-import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Hamiltonian flows are symplectic, and Poisson-commuting flows commute
@@ -53,16 +54,20 @@ commutes with the flow of `g`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.apply_globalFlow_hamiltonianVectorField`). The same
 argument applies to the maximal flow `φ` of a function `f` with `{g, f} = 0`, which need not be
 complete: where `φₛ` is defined it preserves `σ` and `g`, so its differential carries `X_g` to `X_g`
-(`TauCeti.SmoothTwoForm.IsSymplectic.mfderiv_flowOf_apply_hamiltonianVectorField`). It therefore
-maps integral curves of `X_g` to integral curves of `X_g`, and uniqueness of integral curves shows
-that **Poisson-commuting Hamiltonian flows commute wherever their composites are defined**: if
-`φₛ (ψᵤ x)` is defined for every time `u` between `0` and `t`, where `ψ` is the maximal flow of
-`g`, then `ψₜ (φₛ x)` is defined and equals `φₛ (ψₜ x)`
-(`TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm`). Only the points `φᵥ (ψᵤ x)` with `v`
-between `0` and `s` matter: it suffices that `{g, f}` vanish on an open set containing them
-(`TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm_of_isOpen`), since the nearby trajectories
-of `φ` over `[0, s]` then stay in that open set, so `φₛ` still preserves `g` near each `ψᵤ x`
-(`IsSymplectic.mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen`). For complete Hamiltonian
+(`TauCeti.SmoothTwoForm.IsSymplectic.mfderiv_flowOf_apply_hamiltonianVectorField`), and only
+needs `{g, f}` to vanish on an open set containing the trajectory of `φ` through `x`
+(`IsSymplectic.mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen`). Where `{g, f}` vanishes
+near a point, so does `[X_f, X_g] = -X_{{f, g}}`, and the flows of fields with vanishing Lie
+bracket commute (`TauCeti.flowOf_flowOf_comm_of_forall_mlieBracket_eq_zero`). So
+**Poisson-commuting Hamiltonian flows commute when `φₛ` is defined along a whole trajectory
+segment of the other flow**: if `φₛ (ψᵤ x)` is defined for every time `u` between `0` and `t`,
+where `ψ` is the maximal flow of `g`, then `ψₜ (φₛ x)` is defined and equals `φₛ (ψₜ x)`
+(`TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm`). Definedness of the two composites
+`φₛ (ψₜ x)` and `ψₜ (φₛ x)` alone does not suffice: for the momentum coordinates on the cotangent
+bundle of the universal cover of a punctured plane, they can lie on different sheets. Only the
+points `φᵥ (ψᵤ x)` with `v` between `0` and `s` matter: it suffices that `{g, f}` vanish on an open
+set containing them
+(`TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm_of_isOpen`). For complete Hamiltonian
 vector fields this says that the time maps of the two flows commute
 (`TauCeti.SmoothTwoForm.IsSymplectic.commute_globalFlowDiffeomorph`).
 
@@ -170,7 +175,8 @@ connected regular fibre with a torus.
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Section 18 (Hamiltonian vector fields and integrable systems).
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
-  Springer, 2013, Theorem 9.44 (commuting flows, on the times where the composites are defined).
+  Springer, 2013, Theorem 9.44 (commuting flows, on rectangles of times where the flows are
+  defined).
 -/
 
 public section
@@ -388,12 +394,12 @@ variable (hσ : σ.IsSymplectic)
 include hσ
 
 /-- **Local Hamiltonian flows carry the Hamiltonian vector fields of local first integrals to
-themselves.** Let `σ` be symplectic, let `f` be a `C³` function and let `g` be a function
+themselves.** Let `σ` be symplectic, let `f` be a `C²` function and let `g` be a function
 differentiable on an open set `W` on which `{g, f} = 0`. If the maximal flow `φ` of the Hamiltonian
 vector field of `f` through `x` is defined at time `s` and stays in `W` at every time between `0`
 and `s`, then the differential of `φₛ` at `x` sends `X_g(x)` to `X_g(φₛ x)`. The flow need not be
 complete. -/
-theorem mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen (hf : ContMDiff I 𝓘(ℝ) 3 f)
+theorem mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen (hf : ContMDiff I 𝓘(ℝ) 2 f)
     {W : Set M} (hW : IsOpen W) (hg : ∀ y ∈ W, MDifferentiableAt I 𝓘(ℝ) g y)
     (hfg : ∀ y ∈ W, σ.poissonBracket g f y = 0) {s : ℝ} {x : M}
     (hx : (s, x) ∈ flowDomain (σ.hamiltonianVectorField f))
@@ -402,10 +408,9 @@ theorem mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen (hf : ContMDiff I 
       σ.hamiltonianVectorField g (flowOf (σ.hamiltonianVectorField f) s x) := by
   set φ := flowOf (σ.hamiltonianVectorField f) s
   set D := mfderiv I I φ x
-  have hv : ContMDiff I I.tangent 2
+  have hv1 : ContMDiff I I.tangent 1
       (fun y ↦ (⟨y, σ.hamiltonianVectorField f y⟩ : TangentBundle I M)) :=
     hσ.isNondegenerate.contMDiff_hamiltonianVectorField (by simp) (by norm_num [hf])
-  have hv1 := hv.of_le one_le_two
   have hφ : MDifferentiableAt I I φ x :=
     (contMDiffAt_flowOf_comp (n := 1) le_rfl hv1 contMDiffAt_const contMDiffAt_id
       hx).mdifferentiableAt one_ne_zero
@@ -414,7 +419,7 @@ theorem mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen (hf : ContMDiff I 
       SmoothBundleForm.eval₂ σ (φ x) (D u) (D v) = SmoothBundleForm.eval₂ σ x u v := by
     rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, ← mpullback_apply_pair,
       (hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField f).mpullback_flowOf_apply
-        hσ.isClosed (hf.of_le (by norm_num)) hv1 hx]
+        hσ.isClosed hf hv1 hx]
   -- It preserves `g` near `x`: the trajectories over `[0, s]` of the points near `x` stay in `W`,
   -- where `g` is stationary along `X_f`. So `dg_{φₛ x} ∘ D = dg_x`.
   have hgφ : g ∘ φ =ᶠ[𝓝 x] g := by
@@ -431,11 +436,11 @@ theorem mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen (hf : ContMDiff I 
     (hσ.isNondegenerate.surjective_of_eval₂_map hσφ _) hσφ hdg
 
 /-- **Local Hamiltonian flows carry the Hamiltonian vector fields of first integrals to
-themselves.** Let `σ` be symplectic, let `f` be a `C³` function and let `g` be a differentiable
+themselves.** Let `σ` be symplectic, let `f` be a `C²` function and let `g` be a differentiable
 first integral of `f`. Wherever the maximal flow `φ` of the Hamiltonian vector field of `f`
 through `x` is defined at time `s`, the differential of `φₛ` at `x` sends `X_g(x)` to `X_g(φₛ x)`.
 The flow need not be complete. -/
-theorem mfderiv_flowOf_apply_hamiltonianVectorField (hf : ContMDiff I 𝓘(ℝ) 3 f)
+theorem mfderiv_flowOf_apply_hamiltonianVectorField (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hg : MDifferentiable I 𝓘(ℝ) g) (hfg : σ.IsFirstIntegral f g) {s : ℝ} {x : M}
     (hx : (s, x) ∈ flowDomain (σ.hamiltonianVectorField f)) :
     mfderiv I I (flowOf (σ.hamiltonianVectorField f) s) x (σ.hamiltonianVectorField g x) =
@@ -443,16 +448,17 @@ theorem mfderiv_flowOf_apply_hamiltonianVectorField (hf : ContMDiff I 𝓘(ℝ) 
   hσ.mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen hf isOpen_univ (fun y _ ↦ hg y)
     (fun y _ ↦ isFirstIntegral_iff.1 hfg y) hx (Set.mapsTo_univ _ _)
 
+omit [BoundarylessManifold I M] in
 /-- **Locally Poisson-commuting local Hamiltonian flows commute.** Let `σ` be symplectic, let `f`
-be a `C³` function and `g` a `C²` function, and write `φ` and `ψ` for the maximal flows of their
-Hamiltonian vector fields. Let `W` be an open set on which `{g, f} = 0`. Suppose that for every time
-`u` between `0` and `t` the flow `ψ` through `x` is defined at time `u`, and `φ` through `ψᵤ x` is
-defined at time `s` and stays in `W` at every time between `0` and `s`. Then `ψ` through `φₛ x` is
-defined at time `t`, and `ψₜ (φₛ x) = φₛ (ψₜ x)`. No completeness is assumed, and the bracket only
-has to vanish on an open set containing the points `φᵥ (ψᵤ x)` of the rectangle of times. The
-hypotheses also hold for every `s'` between `0` and `s` and `t'` between `0` and `t`, so
-`ψ_{t'}` through `φ_{s'} x` is defined and commutes with `φ_{s'}` there too. -/
-theorem flowOf_flowOf_comm_of_isOpen (hf : ContMDiff I 𝓘(ℝ) 3 f) (hg : ContMDiff I 𝓘(ℝ) 2 g)
+and `g` be `C²` functions, and write `φ` and `ψ` for the maximal flows of their Hamiltonian vector
+fields. Let `W` be an open set on which `{g, f} = 0`. Suppose that for every time `u` between `0`
+and `t` the flow `ψ` through `x` is defined at time `u`, and `φ` through `ψᵤ x` is defined at time
+`s` and stays in `W` at every time between `0` and `s`. Then `ψ` through `φₛ x` is defined at time
+`t`, and `ψₜ (φₛ x) = φₛ (ψₜ x)`. No completeness is assumed, and the bracket only has to vanish on
+an open set containing the points `φᵥ (ψᵤ x)` of the rectangle of times. The hypotheses also hold
+for every `s'` between `0` and `s` and `t'` between `0` and `t`, so `ψ_{t'}` through `φ_{s'} x` is
+defined and commutes with `φ_{s'}` there too. -/
+theorem flowOf_flowOf_comm_of_isOpen (hf : ContMDiff I 𝓘(ℝ) 2 f) (hg : ContMDiff I 𝓘(ℝ) 2 g)
     {W : Set M} (hW : IsOpen W) (hfg : ∀ y ∈ W, σ.poissonBracket g f y = 0) {s t : ℝ} {x : M}
     (h : ∀ u ∈ Set.uIcc 0 t, (u, x) ∈ flowDomain (σ.hamiltonianVectorField g) ∧
       (s, flowOf (σ.hamiltonianVectorField g) u x) ∈ flowDomain (σ.hamiltonianVectorField f) ∧
@@ -462,42 +468,25 @@ theorem flowOf_flowOf_comm_of_isOpen (hf : ContMDiff I 𝓘(ℝ) 3 f) (hg : Cont
     (t, flowOf (σ.hamiltonianVectorField f) s x) ∈ flowDomain (σ.hamiltonianVectorField g) ∧
       flowOf (σ.hamiltonianVectorField g) t (flowOf (σ.hamiltonianVectorField f) s x) =
         flowOf (σ.hamiltonianVectorField f) s (flowOf (σ.hamiltonianVectorField g) t x) := by
-  set X := σ.hamiltonianVectorField f
-  set Y := σ.hamiltonianVectorField g
-  have hX : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M)) :=
-    hσ.isNondegenerate.contMDiff_hamiltonianVectorField (by simp) (hf.of_le (by norm_num))
-  have hY : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I M)) :=
+  have hX : ContMDiff I I.tangent 1
+      (fun y ↦ (⟨y, σ.hamiltonianVectorField f y⟩ : TangentBundle I M)) :=
+    hσ.isNondegenerate.contMDiff_hamiltonianVectorField (by simp) (by norm_num [hf])
+  have hY : ContMDiff I I.tangent 1
+      (fun y ↦ (⟨y, σ.hamiltonianVectorField g y⟩ : TangentBundle I M)) :=
     hσ.isNondegenerate.contMDiff_hamiltonianVectorField (by simp) (by norm_num [hg])
-  -- The times `u` at which `ψᵤ x` is defined and its `φ`-trajectory stays in `W` up to time `s`
-  -- form an open set `J` containing `[0, t]`.
-  set U : Set M := {y | (s, y) ∈ flowDomain X ∧ Set.MapsTo (fun v ↦ flowOf X v y) (Set.uIcc 0 s) W}
-  set J : Set ℝ := {u | (u, x) ∈ flowDomain Y ∧ flowOf Y u x ∈ U}
-  have hJ : IsOpen J := by
-    have hA : IsOpen {u : ℝ | (u, x) ∈ flowDomain Y} :=
-      (isOpen_flowDomain hY).preimage (continuous_id.prodMk continuous_const)
-    have hU : IsOpen U := isOpen_iff_eventually.2 fun y hy ↦
-      eventually_mem_flowDomain_and_mapsTo_flowOf hX hW hy.1 hy.2
-    exact (isMIntegralCurveOn_flowOf hY x).continuousOn.isOpen_inter_preimage hA hU
-  -- Hence some open interval `(a, b) ⊆ J` contains `[0, t]`.
-  obtain ⟨a, b, hsub, hab⟩ := hJ.exists_Ioo_subset_of_uIcc_subset h
-  have h0 : (0 : ℝ) ∈ Set.Ioo a b := hsub Set.left_mem_uIcc
-  have ht : t ∈ Set.Ioo a b := hsub Set.right_mem_uIcc
-  -- On `(a, b)`, the curve `u ↦ φₛ (ψᵤ x)` is an integral curve of `Y` starting at `φₛ x`,
-  -- because the differential of `φₛ` carries `Y` to `Y`.
-  have hγ : IsMIntegralCurveOn (flowOf X s ∘ fun u ↦ flowOf Y u x) Y (Set.Ioo a b) :=
-    ((isMIntegralCurveOn_flowOf hY x).mono fun u hu ↦ (hab hu).1).map_of_mfderiv_eq
-      (fun u hu ↦ (contMDiffAt_flowOf_comp (n := 1) le_rfl hX contMDiffAt_const contMDiffAt_id
-        (hab hu).2.1).mdifferentiableAt one_ne_zero)
-      fun u hu ↦ hσ.mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen hf hW
-        (fun y _ ↦ (hg.mdifferentiable two_ne_zero) y) hfg (hab hu).2.1 (hab hu).2.2
-  have hγ0 : (flowOf X s ∘ fun u ↦ flowOf Y u x) 0 = flowOf X s x := by
-    rw [Function.comp_apply, flowOf_zero]
-  refine ⟨mem_flowDomain.2 (hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht), ?_⟩
-  rw [flowOf_apply]
-  exact hγ.eqOn_maximalIntegralCurve hY h0 hγ0 ht
+  -- On the open set `W`, `{f, g} = -{g, f}` vanishes near every point, hence so does `[X_f, X_g]`.
+  have hXY (y : M) (hy : y ∈ W) :
+      VectorField.mlieBracket I (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) y = 0 :=
+    hσ.isNondegenerate.mlieBracket_hamiltonianVectorField_eq_zero hσ.isClosed hf hg <| by
+      filter_upwards [hW.mem_nhds hy] with z hz
+      rw [← neg_poissonBracket, hfg z hz, neg_zero]
+  have h' := flowOf_flowOf_comm_of_forall_mlieBracket_eq_zero hX hY (h t Set.right_mem_uIcc).1
+    (fun u hu ↦ (h u hu).2.1) fun _ hv u hu ↦ hXY _ ((h u hu).2.2 hv)
+  exact ⟨h'.1, h'.2.symm⟩
 
+omit [BoundarylessManifold I M] in
 /-- **Poisson-commuting local Hamiltonian flows commute.** Let `σ` be symplectic, let `f` be a
-`C³` function and let `g` be a `C²` first integral of `f`, `{g, f} = 0`, and write `φ` and `ψ`
+`C²` function and let `g` be a `C²` first integral of `f`, `{g, f} = 0`, and write `φ` and `ψ`
 for the maximal flows of their Hamiltonian vector fields. Suppose that for every time `u` between
 `0` and `t` the flow `ψ` through `x` is defined at time `u`, and `φ` through `ψᵤ x` is defined at
 time `s`. Then `ψ` through `φₛ x` is defined at time `t`, and `ψₜ (φₛ x) = φₛ (ψₜ x)`. No
@@ -511,7 +500,7 @@ of the momenta `p₁` and `p₂` Poisson-commute and their flows cover the trans
 `q₂`, but the two composites move a point along opposite sides of a square around the puncture and
 end at different lifts of the same corner. This counterexample is formalised as
 `TauCeti.Examples.CommutingFlow.not_forall_flowOf_flowOf_comm`. -/
-theorem flowOf_flowOf_comm (hf : ContMDiff I 𝓘(ℝ) 3 f) (hg : ContMDiff I 𝓘(ℝ) 2 g)
+theorem flowOf_flowOf_comm (hf : ContMDiff I 𝓘(ℝ) 2 f) (hg : ContMDiff I 𝓘(ℝ) 2 g)
     (hfg : σ.IsFirstIntegral f g) {s t : ℝ} {x : M}
     (h : ∀ u ∈ Set.uIcc 0 t, (u, x) ∈ flowDomain (σ.hamiltonianVectorField g) ∧
       (s, flowOf (σ.hamiltonianVectorField g) u x) ∈ flowDomain (σ.hamiltonianVectorField f)) :

@@ -150,17 +150,18 @@ theorem posterior_gaussianReal_gaussianReal {m : ℝ} {v s : ℝ≥0} (hs : s �
   rcases eq_or_ne v 0 with rfl | hv
   · -- A degenerate prior is the point mass at `m`, and so is the claimed posterior.
     refine ae_eq_posterior_of_mul_eq_mul (ν := Measure.dirac m) (p := 1) (f := 1)
-      (q := fun x ↦ ∏ i, gaussianPDF m s (x i)) measurable_const hL (fun _ ↦ measurable_const)
-      ?_ hκ' (fun x ↦ ?_) fun x ↦ ?_
+      (q := fun x ↦ ∏ i, gaussianPDF m s (x i)) aemeasurable_const hL.aemeasurable
+        ?_ (.of_forall hκ') (.of_forall fun x ↦ ?_)
+        (.of_forall fun x ↦ ?_)
     · rw [hμ, gaussianReal_zero_var, withDensity_one]
     · simp
     · simp [ae_dirac_eq]
   -- Otherwise prior times likelihood is a multiple of the claimed posterior density.
   choose q hq using exists_gaussianPDF_mul_prod_gaussianPDF_eq m hv hs
   have hw : v * s / (n * v + s) ≠ 0 := div_ne_zero (mul_ne_zero hv hs) (by positivity)
-  exact ae_eq_posterior_of_mul_eq_mul (measurable_gaussianPDF m v) hL
-    (fun _ ↦ measurable_gaussianPDF _ _) (by rw [hμ, gaussianReal_of_var_ne_zero _ hv]) hκ'
-    (fun x ↦ by rw [normalNormalKernel_apply, gaussianReal_of_var_ne_zero _ hw])
-    fun x ↦ .of_forall (hq x)
+  exact ae_eq_posterior_of_mul_eq_mul (measurable_gaussianPDF m v).aemeasurable hL.aemeasurable
+    (by rw [hμ, gaussianReal_of_var_ne_zero _ hv])
+    (.of_forall hκ') (.of_forall fun x ↦ by rw [normalNormalKernel_apply,
+      gaussianReal_of_var_ne_zero _ hw]) (.of_forall fun x ↦ .of_forall (hq x))
 
 end TauCeti

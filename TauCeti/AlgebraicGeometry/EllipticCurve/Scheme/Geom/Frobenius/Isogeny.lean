@@ -45,6 +45,13 @@ noncomputable def relativeFrobenius :
   S.relativeFrobeniusCommGrpHom p hS E.toCommGrp ≫
     (E.baseChangeCommGrpIso (S.frobenius p hS)).inv
 
+/-- Relative Frobenius is the relative Frobenius of the commutative group scheme of `E`, followed by
+the comparison of its Frobenius twist with the canonical elliptic base change. -/
+theorem relativeFrobenius_eq_relativeFrobeniusCommGrpHom_comp :
+    E.relativeFrobenius p hS = S.relativeFrobeniusCommGrpHom p hS E.toCommGrp ≫
+      (E.baseChangeCommGrpIso (S.frobenius p hS)).inv :=
+  (rfl)
+
 /-- The underlying map of relative Frobenius is the usual relative Frobenius followed by the
 comparison with the canonical elliptic base change. -/
 theorem relativeFrobenius_left :

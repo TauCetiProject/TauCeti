@@ -43,6 +43,8 @@ of `z₀` the value `-2 (im z₀)²` multiplied by the order of the stabilizer o
   `Subgroup.re_inner_friedrichsLaplacian_self_nonneg`: it is self-adjoint, densely defined and
   nonnegative.
 * `Subgroup.re_inner_friedrichsLaplacian_self_pos_iff`: `0 < re ⟪Δ u, u⟫` exactly when `Δ u ≠ 0`.
+* `Subgroup.exists_seq_tendsto_inner_friedrichsLaplacian`: every `u` in its domain is a limit of
+  periodized test functions, together with the energies.
 * `Subgroup.exists_friedrichsLaplacian_ne_zero`: `Δ u ≠ 0` for some periodized test function `u`.
 
 ## References
@@ -144,6 +146,21 @@ theorem re_inner_friedrichsLaplacian_self_nonneg (u : Γ.friedrichsLaplacian.dom
   have h := LinearPMap.mul_norm_sq_le_re_inner_friedrichsExtension
     Γ.isSymmetricBoundedBelow_periodizedLaplacian Γ.dense_domain_periodizedLaplacian u
   rwa [zero_mul] at h
+
+/-- **Approximation by periodized test functions in the energy.** Every `u` in the domain of the
+hyperbolic Laplacian of `Γ \ ℍ` is the limit in `L²(Γ \ ℍ, μ_Γ)` of periodizations `u_n` of test
+functions `φ_n` on `ℍ` whose energies `⟪Δ u_n, u_n⟫` converge to `⟪Δ u, u⟫`. -/
+theorem exists_seq_tendsto_inner_friedrichsLaplacian (u : Γ.friedrichsLaplacian.domain) :
+    ∃ φ : ℕ → 𝓓(TauCeti.upperHalfPlaneOpens, ℂ),
+      Tendsto (fun n ↦ Γ.periodizeLp (restrictTestFunction (φ n))) atTop (𝓝 u) ∧
+      Tendsto (fun n ↦ ⟪Γ.periodizeLp (hyperbolicLaplacianTestFunction (φ n)),
+        Γ.periodizeLp (restrictTestFunction (φ n))⟫_ℂ) atTop
+          (𝓝 ⟪Γ.friedrichsLaplacian u, (u : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ) := by
+  obtain ⟨y, hy, hform⟩ := LinearPMap.exists_seq_tendsto_inner_friedrichsExtension
+    Γ.isSymmetricBoundedBelow_periodizedLaplacian Γ.dense_domain_periodizedLaplacian u
+  choose φ hφ hΔ using fun n ↦ Γ.exists_periodizedLaplacian_eq (y n)
+  simp only [← hφ, hΔ] at hy hform
+  exact ⟨φ, hy, hform⟩
 
 /-- The quadratic form of the hyperbolic Laplacian of `Γ \ ℍ` is positive at `u` exactly when
 `Δ u ≠ 0`. -/

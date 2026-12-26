@@ -48,6 +48,9 @@ There `x = -s⁻¹ + y / (1 + s)`, and `s` is strictly increasing.
   `TauCeti.Probability.deriv_marchenkoPasturCompanion_mul_two_mul_mul_marchenkoPasturCompanion_add`:
   the derivative of the companion transform, and the relation obtained by differentiating its
   quadratic equation.
+* `TauCeti.Probability.continuousOn_deriv_marchenkoPasturCompanion`,
+  `TauCeti.Probability.tendsto_deriv_marchenkoPasturCompanion_nhdsGT`: the derivative is continuous
+  above the edge and, for `y > 0`, tends to `+∞` as `x` decreases to the edge.
 
 ## References
 
@@ -271,6 +274,65 @@ theorem deriv_marchenkoPasturCompanion_mul_two_mul_mul_marchenkoPasturCompanion_
       isOpen_ne.mem_nhds hx0] with w hw hw0
     exact marchenkoPasturCompanion_quadratic_eq_zero hw hw0
   linear_combination hF.unique hF0
+
+/-- Above the upper edge of `MP_y`, the companion transform `s` has derivative
+`-s (1 + s) / √((x + 1 - y)² - 4 x)`. -/
+theorem hasDerivAt_marchenkoPasturCompanion_of_lt (hx : (1 + √(y : ℝ)) ^ 2 < x) :
+    HasDerivAt (marchenkoPasturCompanion y : ℝ → ℝ)
+      (-(marchenkoPasturCompanion y x * (1 + marchenkoPasturCompanion y x)) /
+        √((x + 1 - y) ^ 2 - 4 * x)) x := by
+  have hsupp := notMem_support_marchenkoPastur_of_lt hx
+  have hx0 := (pos_of_one_add_sqrt_sq_lt hx).ne'
+  have hd : DifferentiableAt ℝ (marchenkoPasturCompanion y : ℝ → ℝ) x :=
+    (hasDerivAt_marchenkoPasturCompanion (by simpa using hsupp) hx0).differentiableAt
+  rw [← deriv_marchenkoPasturCompanion_mul_two_mul_mul_marchenkoPasturCompanion_add hsupp hx0,
+    ← two_mul_mul_marchenkoPasturCompanion_add_eq_sqrt hx,
+    mul_div_cancel_right₀ _ (two_mul_mul_marchenkoPasturCompanion_add_pos hx).ne']
+  exact hd.hasDerivAt
+
+/-- Above the upper edge of `MP_y`, the derivative of the companion transform is continuous. -/
+theorem continuousOn_deriv_marchenkoPasturCompanion :
+    ContinuousOn (deriv (marchenkoPasturCompanion y : ℝ → ℝ)) (Ioi ((1 + √(y : ℝ)) ^ 2)) := by
+  refine ContinuousOn.congr (fun x hx ↦ ContinuousAt.continuousWithinAt ?_)
+    fun x hx ↦ (hasDerivAt_marchenkoPasturCompanion_of_lt hx).deriv
+  have hs := (hasDerivAt_marchenkoPasturCompanion_of_lt hx).continuousAt
+  refine (hs.mul (hs.const_add 1)).neg.div (by fun_prop) ?_
+  rw [← two_mul_mul_marchenkoPasturCompanion_add_eq_sqrt hx]
+  exact (two_mul_mul_marchenkoPasturCompanion_add_pos hx).ne'
+
+/-- For `y > 0`, the derivative of the companion transform of `MP_y` tends to `+∞` as `x` decreases
+to the upper edge `(1 + √y)²`. -/
+theorem tendsto_deriv_marchenkoPasturCompanion_nhdsGT (hy : 0 < y) :
+    Tendsto (deriv (marchenkoPasturCompanion y : ℝ → ℝ)) (𝓝[>] ((1 + √(y : ℝ)) ^ 2)) atTop := by
+  set s : ℝ → ℝ := marchenkoPasturCompanion y
+  set e := (1 + √(y : ℝ)) ^ 2 with he_def
+  have hr : 0 < √(y : ℝ) := Real.sqrt_pos.2 hy
+  -- On `(e, e + 1]`, `-s (1 + s)` is at least a positive constant, while the square root in the
+  -- denominator tends to `0` at the edge.
+  have hs₁ : s (e + 1) < 0 := marchenkoPasturCompanion_neg (lt_add_one e)
+  have hc : 0 < 1 - (1 + √(y : ℝ))⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ (by linarith))
+  have hsqrt : Tendsto (fun x : ℝ ↦ √((x + 1 - y) ^ 2 - 4 * x)) (𝓝[>] e) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have he : (e + 1 - y) ^ 2 - 4 * e = 0 := by
+        rw [he_def]
+        linear_combination (√(y : ℝ) ^ 2 + 4 * √(y : ℝ) + 4 - y) * Real.sq_sqrt y.coe_nonneg
+      have h := (show Continuous fun x : ℝ ↦ √((x + 1 - y) ^ 2 - 4 * x) by fun_prop).tendsto e
+      rw [he, Real.sqrt_zero] at h
+      exact h.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with x (hx : e < x)
+      rw [mem_Ioi, ← two_mul_mul_marchenkoPasturCompanion_add_eq_sqrt hx]
+      exact two_mul_mul_marchenkoPasturCompanion_add_pos hx
+  refine tendsto_atTop_mono' _ ?_
+    (hsqrt.inv_tendsto_nhdsGT_zero.const_mul_atTop (mul_pos (neg_pos.2 hs₁) hc))
+  filter_upwards [Ioc_mem_nhdsGT (lt_add_one e)] with x hx
+  rw [(hasDerivAt_marchenkoPasturCompanion_of_lt hx.1).deriv, Pi.inv_apply, div_eq_mul_inv,
+    ← neg_mul]
+  have hsx : s x ≤ s (e + 1) :=
+    strictMonoOn_marchenkoPasturCompanion.monotoneOn hx.1 (lt_add_one e) hx.2
+  have hlow : -(1 + √(y : ℝ))⁻¹ < s x := neg_inv_one_add_sqrt_lt_marchenkoPasturCompanion hx.1
+  have hsx0 : 0 ≤ -s x := by linarith
+  gcongr
+  linarith
 
 section UpperHalfPlane
 

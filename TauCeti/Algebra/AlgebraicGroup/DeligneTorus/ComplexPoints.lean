@@ -65,9 +65,8 @@ theorem eq_zero_of_forall_complexPoint_eq_zero {x : S}
     refine (linearIndependent_iff.mp hind) _ (funext fun g ↦ ?_)
     rw [hval, hf, BialgEquiv.symm_apply_apply]
     simpa using h g
-  refine Algebra.TensorProduct.includeRight_injective (R := ℝ) (A := ℂ) (B := S)
-    (algebraMap ℝ ℂ).injective (splittingBialgEquiv.injective ?_)
-  simpa [← hf] using hf0
+  refine splittingPoint_injective ?_
+  rw [map_zero, ← splittingBialgEquiv_one_tmul, ← hf, hf0]
 
 /-- Two elements of `O(S)` with the same value at every complex point are equal. -/
 theorem ext_complexPoint {x y : S} (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = g.ofConv y) :

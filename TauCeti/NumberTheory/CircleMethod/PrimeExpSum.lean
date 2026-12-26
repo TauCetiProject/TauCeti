@@ -9,7 +9,10 @@ public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Data.ZMod.Two
 import TauCeti.NumberTheory.Chebyshev.Basic
+import TauCeti.NumberTheory.Chebyshev.ResidueClass
 
 /-!
 # The exponential sum over primes
@@ -22,7 +25,12 @@ properties and its mean square over `ℝ / ℤ`.
 * `S` is `1`-periodic (`TauCeti.primeExpSum_periodic`), continuous, satisfies
   `conj S(α) = S(-α)` (`TauCeti.conj_primeExpSum`), and at `α = 0` is Chebyshev's function:
   `S(0) = ψ(N)` (`TauCeti.primeExpSum_zero_right`).
-* The trivial bound `|S(α)| ≤ ψ(N)` (`TauCeti.norm_primeExpSum_le_psi`).
+* At `α = 1/2`, `S(1/2) = 2 ⌊log₂ N⌋ log 2 - ψ(N)` (`TauCeti.primeExpSum_one_div_two`).
+* `S(α) = ∑_{0 < n ≤ N} Λ(n) e(nα)` with real weights (`TauCeti.primeExpSum_eq_sum_Ioc`), and
+  `S(a/q) = ∑_{0 < n ≤ N} Λ(n) e(an/q)` for real `a` and `q`
+  (`TauCeti.primeExpSum_div_eq_sum_Ioc`).
+* The trivial bounds `|S(α)| ≤ ψ(N)` (`TauCeti.norm_primeExpSum_le_psi`) and
+  `|S(α) - c N| ≤ (log 4 + |c|) N` for complex `c` (`TauCeti.norm_primeExpSum_sub_mul_le`).
 * Parseval's identity `∫₀¹ |S(α)|² dα = ∑_{n=1}^N Λ(n)²`
   (`TauCeti.integral_norm_sq_primeExpSum`), and the resulting bound
   `∫₀¹ |S(α)|² dα ≤ (log 4) N log N` (`TauCeti.integral_norm_sq_primeExpSum_le`).
@@ -59,6 +67,20 @@ def primeExpSum (N : ℕ) (α : ℝ) : ℂ :=
 theorem primeExpSum_def (N : ℕ) (α : ℝ) :
     primeExpSum N α = ∑ n ∈ Icc 1 N, (Λ n : ℂ) * expTwoPiI (n * α) := (rfl)
 
+/-- `S(α) = ∑_{0 < n ≤ N} Λ(n) e(nα)`, with the real weights `Λ(n)` acting by scalar
+multiplication; this is the form used in Vaughan's identity. -/
+theorem primeExpSum_eq_sum_Ioc (N : ℕ) (α : ℝ) :
+    primeExpSum N α = ∑ n ∈ Ioc 0 N, Λ n • expTwoPiI (n * α) := by
+  rw [primeExpSum_def, ← Icc_add_one_left_eq_Ioc, zero_add]
+  simp only [Complex.real_smul]
+
+/-- `S_m(a/q) = ∑_{0 < n ≤ m} Λ(n) e(an/q)`, for real `a` and `q`; this is the form used for
+sums over residue classes. -/
+theorem primeExpSum_div_eq_sum_Ioc (m : ℕ) (a q : ℝ) :
+    primeExpSum m (a / q) =
+      ∑ n ∈ Ioc 0 m, (Λ n : ℂ) * expTwoPiI (a * n / q) := by
+  simp only [primeExpSum_eq_sum_Ioc, Complex.real_smul, mul_div_assoc, mul_comm a]
+
 @[simp]
 theorem primeExpSum_zero_left (α : ℝ) : primeExpSum 0 α = 0 := by
   simp [primeExpSum_def]
@@ -83,6 +105,24 @@ theorem primeExpSum_two_left (α : ℝ) :
 @[simp]
 theorem primeExpSum_zero_right (N : ℕ) : primeExpSum N 0 = ψ N := by
   simp [primeExpSum_def, Chebyshev.psi_natCast_eq_sum_Icc]
+
+/-- At `α = 1/2`, `S(1/2) = 2 ⌊log₂ N⌋ log 2 - ψ(N)`, where `⌊log₂ N⌋` is `Nat.log 2 N`, equal to
+`0` at `N = 0`. Compared with `-ψ(N)`, each power `2^k ≤ N` with `k ≥ 1` contributes `log 2`
+instead of `-log 2`. -/
+theorem primeExpSum_one_div_two (N : ℕ) :
+    primeExpSum N (1 / 2) = 2 * (Nat.log 2 N : ℂ) * Real.log 2 - ψ N := by
+  have hphase (n : ℕ) : expTwoPiI (1 * n / 2) = ZMod.stdAddChar (n : ZMod 2) := by
+    simpa only [one_mul, Int.cast_natCast, Nat.cast_ofNat, ZMod.stdAddChar_apply]
+      using expTwoPiI_intCast_div 2 n
+  have hsum := Chebyshev.sum_psiAP_smul (fun b : ZMod 2 ↦ ZMod.stdAddChar b) N
+  simp only [Nat.floor_natCast, ZMod.sum_univ_two, Complex.real_smul, AddChar.map_zero_eq_one,
+    ZMod.stdAddChar_one_zmod_two] at hsum
+  rw [primeExpSum_div_eq_sum_Ioc]
+  simp only [hphase]
+  rw [← hsum, ← Chebyshev.sum_psiAP (q := 2), ZMod.sum_univ_two,
+    Chebyshev.psiAP_zero_of_prime Nat.prime_two, Nat.floor_natCast]
+  push_cast
+  ring
 
 /-- `S` is invariant under integer translations of `α`. -/
 @[simp]
@@ -112,6 +152,15 @@ theorem norm_primeExpSum_le_psi (N : ℕ) (α : ℝ) : ‖primeExpSum N α‖ �
   rw [Chebyshev.psi_natCast_eq_sum_Icc]
   refine (norm_sum_le _ _).trans_eq (sum_congr rfl fun n _ ↦ ?_)
   simp
+
+/-- The trivial bound `|S_m(α) - c m| ≤ (log 4 + |c|) m`, for every natural `m`, real `α` and
+complex `c`. -/
+theorem norm_primeExpSum_sub_mul_le (m : ℕ) (α : ℝ) (c : ℂ) :
+    ‖primeExpSum m α - c * m‖ ≤ (Real.log 4 + ‖c‖) * m := by
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_mul, Complex.norm_natCast, add_mul, mul_comm (Real.log 4)]
+  exact add_le_add_left ((norm_primeExpSum_le_psi m α).trans
+    (Chebyshev.psi_le_mul_log_four m.cast_nonneg)) _
 
 /-- **Parseval's identity** for the exponential sum over primes:
 `∫₀¹ |S(α)|² dα = ∑_{n=1}^N Λ(n)²`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.Module.FunctionModule
 public import TauCeti.Algebra.MonoidAlgebra.RelationModule.TiedRows
+public import TauCeti.LinearAlgebra.Finsupp.LinearCombination.RelationSolutions
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.BlockSolutions
 
@@ -158,19 +159,18 @@ def ribetCocycles (z : G → M) (ρ : G → A) (T : Set G) : Submodule O (G → 
     · simp only [Pi.add_apply, hcoc, hcoc', smul_add]
       abel
     · simp [hT g hg, hT' g hg]
-    · have h₁ := hrel θ hθ
-      have h₂ := hrel' θ hθ
-      rw [Finsupp.linearCombination_apply] at h₁ h₂ ⊢
-      simp only [Pi.add_apply, smul_add, Finsupp.sum_add, h₁, h₂, add_zero]
+    · exact mem_relationSolutions_iff.1 ((relationSolutions O V
+        {θ : G →₀ O | Finsupp.linearCombination O z θ = 0}).add_mem
+        (mem_relationSolutions_iff.2 hrel) (mem_relationSolutions_iff.2 hrel')) θ hθ
   zero_mem' := ⟨by simp, by simp, fun θ _ ↦ by simp⟩
   smul_mem' := by
     rintro r c ⟨hcoc, hT, hrel⟩
     refine ⟨fun g h ↦ ?_, fun g hg ↦ ?_, fun θ hθ ↦ ?_⟩
     · simp only [Pi.smul_apply, hcoc, smul_add, smul_comm r (ρ g)]
     · simp [hT g hg]
-    · have h := hrel θ hθ
-      rw [Finsupp.linearCombination_apply] at h ⊢
-      simp only [Pi.smul_apply, smul_comm _ r, ← Finsupp.smul_sum, h, smul_zero]
+    · exact mem_relationSolutions_iff.1 ((relationSolutions O V
+        {θ : G →₀ O | Finsupp.linearCombination O z θ = 0}).smul_mem r
+        (mem_relationSolutions_iff.2 hrel)) θ hθ
 
 variable {O V} {z : G → M} {ρ : G → A} {T : Set G} {c : G → V}
 
@@ -229,22 +229,21 @@ variable {W : Type*} [AddCommMonoid W] [Module A W] [Module O W] [IsScalarTower 
 theorem comp_mem_ribetCocycles (hc : c ∈ ribetCocycles O V z ρ T) :
     f ∘ c ∈ ribetCocycles O W z ρ T := by
   obtain ⟨hcoc, hT, hrel⟩ := hc
-  refine ⟨fun g h ↦ by simp [hcoc], fun g hg ↦ by simp [hT g hg], fun θ hθ ↦ ?_⟩
-  have h := Finsupp.apply_linearCombination O (f.restrictScalars O) c θ
-  rw [hrel θ hθ, map_zero] at h
-  simpa using h.symm
+  exact ⟨fun g h ↦ by simp [hcoc], fun g hg ↦ by simp [hT g hg], fun θ hθ ↦
+    mem_relationSolutions_iff.1 (comp_mem_relationSolutions (O := O)
+      (L := {θ | Finsupp.linearCombination O z θ = 0}) (f.restrictScalars O)
+      (mem_relationSolutions_iff.2 hrel)) θ hθ⟩
 
 /-- **An injective map of coefficients preserves and reflects Ribet cocycles**: for `f`
 injective, `f ∘ c` is a Ribet cocycle exactly when `c` is. -/
 theorem comp_mem_ribetCocycles_iff (hf : Function.Injective f) :
     f ∘ c ∈ ribetCocycles O W z ρ T ↔ c ∈ ribetCocycles O V z ρ T := by
-  refine ⟨fun ⟨hcoc, hT, hrel⟩ ↦ ⟨fun g h ↦ hf ?_, fun g hg ↦ hf ?_, fun θ hθ ↦ hf ?_⟩,
-    comp_mem_ribetCocycles⟩
+  refine ⟨fun ⟨hcoc, hT, hrel⟩ ↦ ⟨fun g h ↦ hf ?_, fun g hg ↦ hf ?_,
+    fun θ hθ ↦ mem_relationSolutions_iff.1 ((comp_mem_relationSolutions_iff (O := O)
+      (L := {θ | Finsupp.linearCombination O z θ = 0}) (f.restrictScalars O) hf).1
+      (mem_relationSolutions_iff.2 hrel)) θ hθ⟩, comp_mem_ribetCocycles⟩
   · simpa using hcoc g h
   · simpa using hT g hg
-  · have h := Finsupp.apply_linearCombination O (f.restrictScalars O) c θ
-    simp only [LinearMap.coe_restrictScalars] at h
-    rw [h, hrel θ hθ, map_zero]
 
 end Map
 

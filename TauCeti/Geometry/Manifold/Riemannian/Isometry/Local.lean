@@ -224,10 +224,15 @@ protected theorem id : IsLocalRiemannianIsometry I I (id : M → M) where
   inner_mfderiv x v w := by
     simp only [mfderiv_id, ContinuousLinearMap.id_apply]
 
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+end IsLocalRiemannianIsometry
+
+variable {f : M → N}
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℝ G H''}
   {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
   [RiemannianBundle (fun z : P ↦ TangentSpace K z)]
+
+namespace IsLocalRiemannianIsometry
 
 /-- The composite of two local Riemannian isometries is a local Riemannian isometry. -/
 protected theorem comp {g : N → P} (hg : IsLocalRiemannianIsometry J K g)
@@ -260,6 +265,24 @@ theorem of_comp_left {g : N → P} (hgf : IsLocalRiemannianIsometry I K (g ∘ f
     exact h
 
 end IsLocalRiemannianIsometry
+
+namespace RiemannianIsometry
+
+variable (e : M ≃ₘ^∞⟮I, J⟯ N) {g : N → P} (hg : IsLocalRiemannianIsometry J K g)
+  (h : IsLocalRiemannianIsometry I K (g ∘ e))
+
+/-- A diffeomorphism is an isometry if postcomposition by a local Riemannian isometry
+makes it a local Riemannian isometry. -/
+def ofCompLeft : RiemannianIsometry I J M N :=
+  ⟨e, (h.of_comp_left hg e.contMDiff).inner_mfderiv⟩
+
+@[simp]
+theorem toDiffeomorph_ofCompLeft : (ofCompLeft e hg h).toDiffeomorph = e := (rfl)
+
+@[simp]
+theorem coe_ofCompLeft : ⇑(ofCompLeft e hg h) = e := (rfl)
+
+end RiemannianIsometry
 
 /-- A smooth Riemannian isometry is a local Riemannian isometry. -/
 @[simp]

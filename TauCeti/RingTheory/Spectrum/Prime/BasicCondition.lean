@@ -180,6 +180,12 @@ theorem toResidueField_coefficientMap (p : PrimeSpectrum A) (hp : p ∈ c.carrie
     c.toResidueField p hp (c.coefficientMap x) = algebraMap A p.asIdeal.ResidueField x := by
   rw [toResidueField, lift_coefficientMap]
 
+/-- The inequation is a unit in the residue field of every prime of the condition. -/
+theorem isUnit_algebraMap_inequation (p : PrimeSpectrum A) (hp : p ∈ c.carrier) :
+    IsUnit (algebraMap A p.asIdeal.ResidueField c.inequation) := by
+  rw [← toResidueField_coefficientMap c p hp]
+  exact c.isUnit_coefficientMap_inequation.map _
+
 /-! ### Field-valued specializations -/
 
 /-- A ring map `φ` to a domain defines the point `ker φ` of `Spec A`. This point satisfies a basic

@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Normal
 import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Sections
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.CohenMacaulay.Normal
 import TauCeti.RingTheory.Japanese
 import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
@@ -259,7 +260,6 @@ private theorem restrictPuncturedSpec_map_bijective [IsDomain A] [IsIntegrallyCl
     (hdim : 2 ≤ ringKrullDim A) (B C : (FiniteNormalPuncturedEtaleAlg A)ᵒᵖ) :
     Function.Bijective ((restrictPuncturedSpec A).map : (B ⟶ C) → _) := by
   obtain ⟨_, _, hnormal, -⟩ := (finiteNormalPuncturedEtale_iff A _).mp B.unop.property
-  have : IsAffine ((algSpec (.of A)).obj (.op C.unop.obj)).left := isAffine_Spec _
   -- `restrictPuncturedSpec` is `algSpec` followed by base change, up to full subcategories.
   have h₁ := (((finiteNormalPuncturedEtale A).fullyFaithfulι.op).comp
     (algSpec.fullyFaithful (R := .of A))).map_bijective B C

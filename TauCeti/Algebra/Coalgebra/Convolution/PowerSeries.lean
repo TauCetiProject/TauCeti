@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Rat
-public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Coalgebra.Convolution.Ideal
+public import TauCeti.RingTheory.PowerSeries.AdicSum
 
 /-!
 # Convolution series with coefficients in a power series ring
@@ -18,9 +18,8 @@ with values in `(t ^ a)` has `n`-th convolution power with values in `(t ^ (a n)
 is nilpotent for convolution (`TauCeti.isNilpotent_convPostcomp_mkₐ`).
 
 For such `γ` and rational coefficients `cₙ`, when `R` is a `ℚ`-algebra, the series `∑ cₙ γⁿ`
-converges `t`-adically: the `m`-th coefficient of the partial sum `∑_{n < M} cₙ γⁿ` no longer
-changes once `M > m` (`TauCeti.coeff_sum_range_smul_pow_apply_of_lt`). The limit is
-`TauCeti.convSeries`, and modulo `t ^ M` it is the finite partial sum
+converges `t`-adically, since `γⁿ` has values in `(t ^ n)`. The limit is `TauCeti.convSeries`, the
+sum `PowerSeries.adicSum` of the terms, and modulo `t ^ M` it is the finite partial sum
 (`TauCeti.convPostcomp_mkₐ_convSeries`). For the exponential and logarithm coefficients these
 reductions are the finite exponential `IsNilpotent.exp` and logarithm `IsNilpotent.log`.
 
@@ -82,35 +81,18 @@ section Series
 
 variable [Algebra ℚ R]
 
-/-- The series `∑ cₙ γⁿ`, taking its `m`-th coefficient from the partial sum up to `n = m`. For
-`γ` with values in `(t)` this is the `t`-adic limit of the partial sums. -/
+/-- The series `∑ cₙ γⁿ`, the `t`-adic sum of the multiples `cₙ γⁿ` of the convolution powers of
+`γ`. For `γ` with values in `(t)` this is the `t`-adic limit of the partial sums. -/
 noncomputable def convSeries (c : ℕ → ℚ) (γ : WithConv (C →ₗ[k] R⟦X⟧)) :
     WithConv (C →ₗ[k] R⟦X⟧) :=
-  toConv
-    { toFun x := PowerSeries.mk fun m => coeff m ((∑ n ∈ range (m + 1), c n • γ ^ n).ofConv x)
-      map_add' a b := by ext m; simp [sum_add_distrib]
-      map_smul' r a := by ext m; simp }
+  toConv (adicSum fun n => (c n • γ ^ n).ofConv)
 
 /-- The `m`-th coefficient of the series `∑ cₙ γⁿ` is that of the partial sum `∑_{n ≤ m} cₙ γⁿ`.
 -/
 theorem coeff_convSeries_apply (c : ℕ → ℚ) (γ : WithConv (C →ₗ[k] R⟦X⟧)) (m : ℕ) (x : C) :
     coeff m ((convSeries c γ).ofConv x) =
       coeff m ((∑ n ∈ range (m + 1), c n • γ ^ n).ofConv x) := by
-  simp [convSeries]
-
-/-- For `γ` with values in `(t)`, the `m`-th coefficient of the partial sum `∑_{n < M} cₙ γⁿ`
-stabilizes once the sum contains the term `n = m`. -/
-theorem coeff_sum_range_smul_pow_apply_of_lt (c : ℕ → ℚ) {γ : WithConv (C →ₗ[k] R⟦X⟧)}
-    (hγ : ∀ x, X ∣ γ.ofConv x) {m M : ℕ} (hmM : m < M) (x : C) :
-    coeff m ((∑ n ∈ range M, c n • γ ^ n).ofConv x) =
-      coeff m ((∑ n ∈ range (m + 1), c n • γ ^ n).ofConv x) := by
-  induction M, Nat.succ_le_of_lt hmM using Nat.le_induction with
-  | base => rfl
-  | succ M hM ih =>
-    have hcoeff : coeff m ((γ ^ M).ofConv x) = 0 :=
-      (X_pow_dvd_iff.1 (X_pow_dvd_convPow_apply_of_X_dvd hγ M x)) m (by omega)
-    rw [← ih (by omega)]
-    simp [sum_range_succ, hcoeff]
+  rw [convSeries, ofConv_toConv, coeff_adicSum_apply, ofConv_sum, LinearMap.sum_apply]
 
 /-- **Truncation of the series.** Modulo `t ^ M`, the series `∑ cₙ γⁿ` of a linear map with
 values in `(t)` is its partial sum `∑_{n < M} cₙ γⁿ`. -/
@@ -125,10 +107,11 @@ theorem convPostcomp_mkₐ_convSeries (c : ℕ → ℚ) {γ : WithConv (C →ₗ
           (∑ n ∈ range M, c n • γ ^ n) := by
     simp [map_sum, map_rat_smul]
   rw [hsum, ← sub_eq_zero, ← map_sub]
-  refine Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.2 fun x =>
-    Ideal.mem_span_singleton.2 (X_pow_dvd_iff.2 fun m hm => ?_)
-  rw [ofConv_sub, LinearMap.sub_apply, map_sub, coeff_convSeries_apply,
-    coeff_sum_range_smul_pow_apply_of_lt c hγ hm, sub_self]
+  refine Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.2 fun x => Ideal.mem_span_singleton.2 ?_
+  rw [ofConv_sub, LinearMap.sub_apply, ofConv_sum, LinearMap.sum_apply]
+  refine X_pow_dvd_adicSum_apply_sub (fun n x => ?_) M x
+  rw [ofConv_smul, LinearMap.smul_apply, Algebra.smul_def]
+  exact (X_pow_dvd_convPow_apply_of_X_dvd hγ n x).mul_left _
 
 end Series
 

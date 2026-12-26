@@ -276,7 +276,7 @@ private theorem continuousOn_dysonSeriesLeft_forwardSemiflow {C U : Set E}
 pair `(forwardSemiflow X (U ∩ C) · y, dysonSeriesLeft ·)`. -/
 private theorem eq_forwardSemiflow_variational {C U : Set E} (hC : Convex ℝ C) (hU : IsOpen U)
     (hU_uniq : UniqueDiffOn ℝ (U ∩ C)) {X : E → E} (hX : ContDiffOn ℝ 2 X (U ∩ C))
-    {y : E} {τ₁ b : ℝ} (hτ₁ : 0 < τ₁) (hb : 0 < b) (hb_le : b ≤ τ₁)
+    {y : E} {τ₁ b : ℝ} (hτ₁ : 0 < τ₁) (hb_le : b ≤ τ₁)
     (hsub₁ : Ico 0 (2 * τ₁) ⊆ forwardSemiflowInterval X (U ∩ C) y)
     (hmemU₁ : ∀ t ∈ Icc 0 τ₁, forwardSemiflow X (U ∩ C) t y ∈ U ∩ C)
     (hcont₁ : ContinuousOn (fun t ↦ forwardSemiflow X (U ∩ C) t y) (Icc 0 τ₁))
@@ -303,7 +303,7 @@ private theorem eq_forwardSemiflow_variational {C U : Set E} (hC : Convex ℝ C)
     fun s ↦ hmemU₁ _ (projIcc 0 τ₁ hτ₁.le s).property
   refine (hX'_lip.eqOn_forwardSemiflow
     (γ := fun s ↦ (forwardSemiflow X (U ∩ C) s y, dysonSeriesLeft M_y s))
-    hb (Prod.ext (forwardSemiflow_zero _ _ _) (dysonSeriesLeft_zero _))
+    (Prod.ext (forwardSemiflow_zero _ _ _) (dysonSeriesLeft_zero _))
     (fun s hs ↦ ⟨⟨(hmemU₁ s ⟨hs.1, hs.2.le.trans hb_le⟩).1, trivial⟩,
       ⟨(hmemU₁ s ⟨hs.1, hs.2.le.trans hb_le⟩).2, trivial⟩⟩) (fun s hs ↦ ?_) ht).symm
   have hd₂ : HasDerivWithinAt (dysonSeriesLeft M_y)
@@ -415,7 +415,7 @@ private theorem exists_local_forwardSemiflow_contDiffOn_nat.{u} (k : ℕ) :
         (forwardSemiflow X (U ∩ C) p.1 p.2, dysonSeriesLeft (fun s ↦ fderivWithin ℝ X (U ∩ C)
           (forwardSemiflow X (U ∩ C) (projIcc 0 τ₁ hτ₁.le s) p.2)) p.1) :=
       eq_forwardSemiflow_variational hC hU hU_uniq (hX.of_le (by norm_cast; omega)) hτ₁
-        (by positivity : 0 < 2 * τ) hτ_le₁ (hsub₁ p.2 (hS_sub₁ hp).2)
+        hτ_le₁ (hsub₁ p.2 (hS_sub₁ hp).2)
         (hmem₁U p.2 (hS_sub₁ hp).2)
         (hcont₁.comp (continuousOn_id.prodMk continuousOn_const) fun _ hs ↦ ⟨hs, (hS_sub₁ hp).2⟩)
         ⟨hp.1.1, by linarith [hp.1.2]⟩

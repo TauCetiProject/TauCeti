@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Opposite
 public import Mathlib.Data.PNat.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.PowerSeries.Catalan
+public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
@@ -128,6 +129,14 @@ theorem isUnit_mk_coeff_succ (φ : FormalCoordinate R) :
     IsUnit (PowerSeries.mk fun n ↦ coeff (n + 1) φ.toPowerSeries) := by
   rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply, coeff_mk]
   exact φ.isUnit_coeff_one
+
+/-- The derivative of a formal coordinate is a unit of the ring of power series: its constant
+coefficient is the unit linear coefficient. -/
+theorem isUnit_derivative_toPowerSeries (φ : FormalCoordinate R) :
+    IsUnit (d⁄dX φ.toPowerSeries) := by
+  rw [PowerSeries.isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply,
+    PowerSeries.coeff_derivative]
+  simpa using φ.isUnit_coeff_one
 
 /-- Over a nontrivial ring a formal coordinate has order one. -/
 @[simp]

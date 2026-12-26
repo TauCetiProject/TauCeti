@@ -44,7 +44,7 @@ theorem hitBefore_pathNetwork : pathNetwork.hitBefore {2} {0} 1 = 2 / 3 := by
   have h₁ : pathNetwork.cond 1 1 = 0 := by simp [pathNetwork]
   have h₂ : pathNetwork.cond 1 2 = 2 := by simp [pathNetwork]
   have hw : pathNetwork.weight 1 = 3 := by
-    rw [weight_def, Fin.sum_univ_three, h₀, h₁, h₂]
+    rw [weight_eq_sum, Fin.sum_univ_three, h₀, h₁, h₂]
     norm_num
   have h := hitBefore_eq_sum (N := pathNetwork) (A := {2}) (B := {0}) (x := 1)
     (by rw [hw]; norm_num) (by decide) (by decide)

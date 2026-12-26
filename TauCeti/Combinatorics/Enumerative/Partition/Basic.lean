@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Data.Multiset.Filter
 import TauCeti.Data.Multiset.Replicate
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Nat.Pow
@@ -45,6 +46,8 @@ Lowering every part by `c` thus identifies the partitions of `n + c k` into `k` 
 `l + c` with the partitions of `n` into `k` parts larger than `l`, also when a shift-invariant
 condition is imposed on the parts
 (`Nat.Partition.card_filter_forall_add_lt_eq_card_filter_forall_lt`).
+Removing the first column of the Young diagram, `Nat.Partition.removeFirstColumnEquiv`, identifies
+the partitions of `m + b` into exactly `b` parts with the partitions of `m` into at most `b` parts.
 
 For `k ≠ 1`, the sum of the `k`-th powers of the parts equals `n` exactly for `(1ⁿ)`
 (`Nat.Partition.sum_pow_parts_eq_self_iff`). Away from this partition, the sum is at least
@@ -368,6 +371,64 @@ theorem map_add_map_sub_parts {n c : ℕ} (μ : n.Partition) (h : ∀ i ∈ μ.p
 theorem map_add_one_map_sub_one_parts {n : ℕ} (μ : n.Partition) :
     (μ.parts.map (· - 1)).map (· + 1) = μ.parts :=
   μ.map_add_map_sub_parts fun _ hi => μ.parts_pos hi
+
+/-- **Removing the first column** of the Young diagram: lowering every part by one and dropping the
+parts that become zero identifies the partitions of `m + b` into exactly `b` parts with the
+partitions of `m` into at most `b` parts. The inverse adds a first column of `b` cells: it pads the
+parts with `b - ℓ` zeros, where `ℓ` is the number of parts, and raises every part by one. -/
+def removeFirstColumnEquiv (m b : ℕ) :
+    {μ : (m + b).Partition // Multiset.card μ.parts = b} ≃
+      {ν : m.Partition // Multiset.card ν.parts ≤ b} where
+  toFun μ := ⟨ofSums m (μ.val.parts.map (· - 1)) (by
+      have h := congrArg Multiset.sum μ.val.map_add_one_map_sub_one_parts
+      simp [Multiset.sum_map_add, μ.val.parts_sum, μ.prop] at h
+      omega), by
+    simpa [μ.prop] using
+      Multiset.card_le_card (Multiset.filter_le (· ≠ 0) (μ.val.parts.map (· - 1)))⟩
+  invFun ν := ⟨⟨(ν.val.parts + Multiset.replicate (b - Multiset.card ν.val.parts) 0).map (· + 1),
+      fun hi => by
+        obtain ⟨j, -, rfl⟩ := Multiset.mem_map.1 hi
+        omega, by
+        have := ν.prop
+        simp [Multiset.sum_map_add, ν.val.parts_sum]
+        omega⟩, by
+      have := ν.prop
+      simp only [Multiset.card_map, Multiset.card_add, Multiset.card_replicate]
+      omega⟩
+  left_inv μ := by
+    -- The parts of `μ` lowered by one are the nonzero ones together with `b - ℓ` zeros.
+    have hc := congrArg Multiset.card
+      (Multiset.filter_ne_add_replicate_count (μ.val.parts.map (· - 1)) 0)
+    rw [Multiset.card_add, Multiset.card_replicate, Multiset.card_map, μ.prop] at hc
+    refine Subtype.ext (Nat.Partition.ext ?_)
+    conv_rhs => rw [← μ.val.map_add_one_map_sub_one_parts]
+    dsimp only
+    rw [ofSums_parts, show b - Multiset.card ((μ.val.parts.map (· - 1)).filter (· ≠ 0)) =
+      (μ.val.parts.map (· - 1)).count 0 by omega, Multiset.filter_ne_add_replicate_count]
+  right_inv ν := by
+    refine Subtype.ext (Nat.Partition.ext ?_)
+    simp only [ofSums_parts, Multiset.map_map, Function.comp_def, Nat.add_sub_cancel,
+      Multiset.map_id', Multiset.filter_add]
+    rw [Multiset.filter_eq_self.2 fun i hi => (ν.val.parts_pos hi).ne',
+      Multiset.filter_eq_nil.2 fun i hi => by simp [Multiset.eq_of_mem_replicate hi], add_zero]
+
+/-- Removing the first column lowers every part by one and drops the parts that become zero. -/
+@[simp]
+theorem removeFirstColumnEquiv_apply_parts {m b : ℕ}
+    (μ : {μ : (m + b).Partition // Multiset.card μ.parts = b}) :
+    (removeFirstColumnEquiv m b μ : m.Partition).parts =
+      (μ.val.parts.map (· - 1)).filter (· ≠ 0) := by
+  dsimp only [removeFirstColumnEquiv, Equiv.coe_fn_mk]
+  exact ofSums_parts _ _ _
+
+/-- Adding a first column of `b` cells pads the parts with zeros to `b` parts and raises every part
+by one. -/
+@[simp]
+theorem removeFirstColumnEquiv_symm_apply_parts {m b : ℕ}
+    (ν : {ν : m.Partition // Multiset.card ν.parts ≤ b}) :
+    ((removeFirstColumnEquiv m b).symm ν : (m + b).Partition).parts =
+      (ν.val.parts + Multiset.replicate (b - Multiset.card ν.val.parts) 0).map (· + 1) := by
+  dsimp [removeFirstColumnEquiv]
 
 open Finset in
 /-- **Lowering every part by `c`** identifies the partitions of `n + c k` into `k` parts, all

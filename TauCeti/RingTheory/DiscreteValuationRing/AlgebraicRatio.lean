@@ -133,11 +133,12 @@ theorem exists_pow_smul_eq_smul_of_mul_eq {W B L : Type*}
   simpa [smul_smul, ← mul_assoc] using h
 
 /-- **Algebraic ratio descent from a localization to a discrete valuation ring.** Let `B` be a
-localization of `A` embedding into an integral domain `L` over a field `F`, with `W` a DVR whose
-uniformizer `ϖ` is coprime in `A` to `z` and whose image in `L` is integral over `F`. Suppose `A`
-is `z`-adically separated and admits separating coordinates `coord i : A → S_B` into a `z`-saturated
-subset `S_B` whose elements eventually decompose as `ϖ ^ m • x = algebraMap W A w + z * u`. If
-`α : L` is integral over `F`, `coord i` preserves `α`-ratios, `b' ≠ 0`, and
+localization of `A`, with `A` embedding into an integral domain `L` over a field `F` and `W` a DVR
+whose uniformizer `ϖ` is coprime in `A` to `z` and whose image in `L` is integral over `F`.
+Suppose `A` is `z`-adically separated and admits separating coordinates `coord i : A → S_B` into a
+`z`-saturated subset `S_B` whose elements eventually decompose as
+`ϖ ^ m • x = algebraMap W A w + z * u`. If `α : L` is integral over `F`, `coord i` preserves
+`α`-ratios, and
 `algebraMap B L b = α * algebraMap B L b'`, then `ϖ ^ r • b = w • b'` for some `r : ℕ` and
 `w : W`. -/
 theorem exists_pow_smul_eq_smul_of_localization_ratio {F W A B L ι : Type*}
@@ -146,7 +147,7 @@ theorem exists_pow_smul_eq_smul_of_localization_ratio {F W A B L ι : Type*}
     [CommRing B] [Algebra A B] [Algebra W B] {M : Submonoid A} [IsLocalization M B]
     [CommRing L] [IsDomain L] [Algebra F L] [Algebra A L] [Algebra B L] [Algebra W L]
     [IsScalarTower F A L] [IsScalarTower A B L] [IsScalarTower W A L] [IsScalarTower W B L]
-    [FaithfulSMul A L] [FaithfulSMul B L]
+    [FaithfulSMul A L]
     {ϖ : W} (hϖ : Irreducible ϖ) (hW_int : ∀ w : W, IsIntegral F (algebraMap W L w))
     {z : A} (hcop : IsCoprime z (algebraMap W A ϖ))
     (hz_sep : ∀ x : A, (∀ n : ℕ, z ^ n ∣ x) → x = 0)
@@ -158,8 +159,14 @@ theorem exists_pow_smul_eq_smul_of_localization_ratio {F W A B L ι : Type*}
     (hcoord_sep : ∀ x : A, (∀ i, coord i x = 0) → x = 0)
     (hcoord_ratio : ∀ i {x y : A}, algebraMap A L x = α * algebraMap A L y →
       algebraMap A L (coord i x) = α * algebraMap A L (coord i y))
-    {b b' : B} (hb' : b' ≠ 0) (hab : algebraMap B L b = α * algebraMap B L b') :
+    {b b' : B} (hab : algebraMap B L b = α * algebraMap B L b') :
     ∃ (r : ℕ) (w : W), ϖ ^ r • b = w • b' := by
+  have hBL : Function.Injective (algebraMap B L) :=
+    (IsLocalization.injective_iff_map_algebraMap_eq M _).mpr fun x y ↦
+      ⟨congrArg _, fun h ↦ congrArg _ <| FaithfulSMul.algebraMap_injective A L <| by
+        simpa only [← IsScalarTower.algebraMap_apply A B L] using h⟩
+  obtain rfl | hb' := eq_or_ne b' 0
+  · exact ⟨0, 0, hBL (by simpa using hab)⟩
   obtain ⟨B₀, B₁, d, hB₀, hB₁⟩ := IsLocalization.surj₂ M B b b'
   have hB₁_ne : B₁ ≠ 0 := fun h0 ↦ hb' <| by
     rw [h0, map_zero, (IsLocalization.map_units B d).mul_left_eq_zero] at hB₁; exact hB₁
@@ -194,7 +201,7 @@ theorem exists_pow_smul_eq_smul_of_localization_ratio {F W A B L ι : Type*}
       (by simpa only [map_add, ← IsScalarTower.algebraMap_apply W A L] using
         congrArg (algebraMap A L) hu₁')
   exact hϖ.exists_pow_smul_eq_smul_of_mul_eq (j := IsScalarTower.toAlgHom W B L)
-    (FaithfulSMul.algebraMap_injective B L) (fun h0 ↦ hw₁_ne (by rw [h0, map_zero]))
+    hBL (fun h0 ↦ hw₁_ne (by rw [h0, map_zero]))
     (by simpa only [IsScalarTower.coe_toAlgHom'] using hab) h_aw
 
 end Irreducible

@@ -31,10 +31,13 @@ eigenvalues, and each is `(c ^ m)⁻¹` for finitely many `c`, so for `m ≠ 0` 
 rescalings `c • f` have an `m`-th power with the eigenvalue `1`
 (`Module.End.finite_setOf_hasEigenvalue_one_pow_smul`), and only countably many have some
 positive power with the eigenvalue `1`
-(`Module.End.countable_setOf_exists_hasEigenvalue_one_pow_smul`). For the linearized return map
-`f` of a periodic orbit, `f ^ m` is the linearized return map of its `m`-fold cover, and the orbit
-together with all its covers is nondegenerate when no positive power of `f` has the eigenvalue
-`1`. A resonant `f` such as `-1` has no eigenvalue `1` while its square does; over `ℝ`, the
+(`Module.End.countable_setOf_exists_hasEigenvalue_one_pow_smul`). This remains true for any
+injective parametrization of the scalars
+(`Module.End.countable_setOf_exists_hasEigenvalue_one_pow_of_eq_smul`).
+
+For the linearized return map `f` of a periodic orbit, `f ^ m` is the return derivative of its
+`m`-fold cover. The orbit and all its covers are nondegenerate when no positive power of `f` has
+eigenvalue `1`. For example, `-1` has no eigenvalue `1` while its square does. Over `ℝ`, the
 rescalings `c • (-1)` with `c ≠ 1, -1` have no positive power with the eigenvalue `1`.
 -/
 
@@ -137,5 +140,15 @@ theorem countable_setOf_exists_hasEigenvalue_one_pow_smul [FiniteDimensional K V
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   · exact (finite_setOf_hasEigenvalue_one_pow_smul f hm).countable.mono fun _ hc ↦ hc.2
+
+/-- Let `f` be an endomorphism of a finite-dimensional vector space. If `g i = c i • f` and `c`
+is injective, only countably many parameters `i` give a positive power of `g i` the eigenvalue
+`1`. -/
+theorem countable_setOf_exists_hasEigenvalue_one_pow_of_eq_smul [FiniteDimensional K V]
+    (f : End K V) {ι : Type*} {c : ι → K} {g : ι → End K V} (hc : Function.Injective c)
+    (hg : ∀ i, g i = c i • f) :
+    {i | ∃ m ≠ 0, (g i ^ m).HasEigenvalue 1}.Countable := by
+  simp_rw [hg]
+  exact f.countable_setOf_exists_hasEigenvalue_one_pow_smul.preimage hc
 
 end Module.End

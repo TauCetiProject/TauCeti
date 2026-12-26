@@ -51,29 +51,6 @@ namespace TauCeti.GroupScheme
 variable {S : Scheme.{u}} {G : Over S} [GrpObj G] [IsCommMonObj G] {O : Type*} [Semiring O]
   {ρ : O →+* End (CommGrp.mk G)} {n : Type u} [Fintype n] [DecidableEq n] {B : CommRingCat.{u}}
 
-omit [DecidableEq n] in
-/-- If `m b = X ξᵀ`, then `ρ b` sends a tangent vector with coordinates `w ε` to one with
-coordinates `⟨ξ, w⟩ X ε`. -/
-private lemma IsLieChart.exists_unitCoordinates_comp_asHom_eq {s : Spec B ⟶ S}
-    {U : G.left.Opens} {z : n → Γ(G.left, U)} {m : O → Matrix n n B} (h : IsLieChart G ρ s U z m)
-    {X ξ : n → B} {b : O} (hm : ∀ i j, m b i j = X i * ξ j)
-    {v : Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) ⟶ G}
-    (hv : v ∈ infinitesimalPoints G
-        (Spec.map (CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)))
-        (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s)) :
-    ∃ w : B, unitCoordinates z (v ≫ (ρ b).asHom.hom.hom.hom) = fun i ↦ inr (X i * w) := by
-  let ε := CommRingCat.ofHom (inlHom B B)
-  have hU := h.preimage_one_eq_top ε
-  refine ⟨∑ j, ξ j * (unitCoordinates z v j).snd, ?_⟩
-  have hvU := preimage_left_eq_top_of_mem_infinitesimalPoints hU hv
-  have h_fst (i : n) : (unitCoordinates z v i).fst = 0 := by
-    simpa [RingHom.mem_ker] using unitCoordinates_mem_ker z hU hvU hv i
-  rw [h.unitCoordinates_comp_asHom ε _ fst_surjective (kerIdeal_sq B B) _ hv b]
-  funext i
-  ext
-  · simp [Matrix.mulVec, dotProduct, ε, fst_sum, h_fst]
-  · simp [Matrix.mulVec, dotProduct, ε, snd_sum, h_fst, hm, Finset.mul_sum, mul_assoc]
-
 /-- **The tangent line of a Lie chart.** Let `z` be a Lie chart over `s : Spec B ⟶ S` with
 matrices `m a` satisfying the signature condition `HasSignature χ m b b'` with `χ b' = 0`. Then
 there is a tangent line `L` on which `O` acts through `χ` and into which `ρ b` maps all tangent
@@ -122,9 +99,16 @@ theorem IsLieChart.exists_isTangentLine_of_hasSignature {s : Spec B ⟶ S} {U : 
     funext i
     simp [mul_left_comm c]
   · -- `ρ b` sends `v` to the tangent vector with coordinates `⟨ξ, w⟩ X ε`
-    obtain ⟨w, hw⟩ := h.exists_unitCoordinates_comp_asHom_eq (fun i j ↦ by
-      simpa [hb', Matrix.vecMulVec_apply] using congrFun (congrFun hm i) j) hv
-    exact ⟨w, (h_exu w).unique ⟨infinitesimalPoints_le_comap _ hv, hw⟩ (hL w)⟩
+    have hw := h.unitCoordinates_comp_asHom_eq_of_eq_vecMulVec (by simpa [hb'] using hm) ε hπ
+      hπker hv
+    set w := (ε.hom ∘ ξ) ⬝ᵥ unitCoordinates z v
+    have hw0 : w.fst = 0 := by
+      have hvU := preimage_left_eq_top_of_mem_infinitesimalPoints hU hv
+      simp [w, ε, dotProduct, fst_sum, fun i ↦ by
+        simpa [RingHom.mem_ker] using unitCoordinates_mem_ker z hU hvU hv i]
+    refine ⟨w.snd, (h_exu w.snd).unique ⟨infinitesimalPoints_le_comap _ hv, hw.trans ?_⟩
+      (hL w.snd)⟩
+    ext i <;> simp [ε, hw0, mul_comm]
 
 
 end TauCeti.GroupScheme

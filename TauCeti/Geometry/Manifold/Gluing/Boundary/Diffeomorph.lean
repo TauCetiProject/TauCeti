@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Boundary.Collar.Transport
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
@@ -22,16 +24,18 @@ such glued manifolds.
   right side is glued with the collars in the opposite order. Along the seam it reverses the signed
   depth: `(x, t) ↦ (e x, -t)` on the cylinder `∂M × (-1, 1)`.
 * **Naturality.** Diffeomorphisms `φ : M ≃ M'` and `ψ : N ≃ N'` that carry the collars `c`, `d`
-  to collars `c'`, `d'` and intertwine the boundary identifications `e` and `e'` induce a
-  diffeomorphism `M ∪_e N ≃ M' ∪_{e'} N'`, which is `φ` on `M` and `ψ` on `N`. Along the seam it
-  is `φ` restricted to the boundary times the identity of `(-1, 1)`.
+  to collars `c'`, `d'` near the boundary and intertwine the boundary identifications `e` and `e'`
+  induce a diffeomorphism `M ∪_e N ≃ M' ∪_{e'} N'`, which is `φ` on `M` and `ψ` on `N`. Near the
+  seam it is `φ` restricted to the boundary times the identity of `(-1, 1)`.
 
 In both cases smoothness is checked piece by piece (`TauCeti.BoundaryPushout.contMDiff_iff`): on
-the two interiors the maps are the given ones, and along the seam they are smooth maps of the
-cylinder followed by a seam collar. The compatibility with the collars is what makes the induced
-map smooth across the seam: for `ℝ = [0, ∞) ∪ (-∞, 0]` glued with the collars `t ↦ ±t`, the
-identity of `[0, ∞)` and the doubling of `(-∞, 0]` induce the homeomorphism of `ℝ` that doubles
-the negative half, which is not smooth at `0`.
+the two interiors the maps are the given ones, and near the seam they are smooth maps of the
+cylinder followed by a seam collar. Only the germs of the collars along the boundary matter: away
+from depth zero the cylinder already lies in the two interiors. The compatibility with the collars
+near the boundary is what makes the induced map smooth across the seam: for
+`ℝ = [0, ∞) ∪ (-∞, 0]` glued with the collars `t ↦ ±t`, the identity of `[0, ∞)` and the doubling
+of `(-∞, 0]` induce the homeomorphism of `ℝ` that doubles the negative half, which is not smooth
+at `0`.
 
 ## Main definitions
 
@@ -43,7 +47,9 @@ the negative half, which is not smooth at `0`.
 
 * `TauCeti.BoundaryPushout.swap_seamCollar`: exchanging the pieces reverses the seam collar.
 * `TauCeti.BoundaryPushout.congrDiffeomorph_seamCollar`: the induced map preserves the seam
-  collar.
+  collar at every signed depth at which `φ` and `ψ` carry the collars to each other.
+* `TauCeti.BoundaryPushout.eventually_congrDiffeomorph_seamCollar`: the induced map preserves the
+  seam collar near every point of depth zero.
 * `TauCeti.BoundaryPushout.congrDiffeomorph_symm`: the inverse of the induced map is induced by
   the inverses.
 * `TauCeti.BoundaryPushout.isSmoothEmbedding_inr`: for `1 ≤ k`, the inclusion of `N` into
@@ -60,8 +66,8 @@ the negative half, which is not smooth at `0`.
 
 public noncomputable section
 
-open CategoryTheory Limits
-open scoped ContDiff Manifold
+open CategoryTheory Filter Limits
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -263,39 +269,78 @@ private theorem congrHomeomorph_inr
   congr_inr _ _ _ _ _ _ y
 
 private theorem congrHomeomorph_seamCollar
-    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
-    (hd : ∀ p, ψ (d p) = d' (ψ.restrictBoundary p.1, p.2))
     (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x))
-    (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :
+    {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
+    (hc : φ (c (p.1, depthPos p.2)) = c' (φ.restrictBoundary p.1, depthPos p.2))
+    (hd : ψ (d (e p.1, depthNeg p.2)) = d' (ψ.restrictBoundary (e p.1), depthNeg p.2)) :
     congrHomeomorph φ ψ he (seamCollar c d e p) =
       seamCollar c' d' e' (φ.restrictBoundary p.1, p.2) := by
   rcases le_total 0 (p.2 : ℝ) with hp | hp
-  · rw [seamCollar_of_nonneg c d e p hp, congrHomeomorph_inl, hc,
-      seamCollar_of_nonneg c' d' e' _ hp]
-  · rw [seamCollar_of_nonpos c d e p hp, congrHomeomorph_inr, hd, he,
-      seamCollar_of_nonpos c' d' e' _ hp]
+  · rw [seamCollar_eq_inl_depthPos c d e hp, congrHomeomorph_inl, hc,
+      seamCollar_eq_inl_depthPos c' d' e' (p := (φ.restrictBoundary p.1, p.2)) hp]
+  · rw [seamCollar_eq_inr_depthNeg c d e hp, congrHomeomorph_inr, hd, he,
+      seamCollar_eq_inr_depthNeg c' d' e' (p := (φ.restrictBoundary p.1, p.2)) hp]
+
+/-- Near a point of depth zero, the homeomorphism of the glued spaces preserves the seam collar. -/
+private theorem eventually_congrHomeomorph_seamCollar
+    (hc : ∀ x, ∀ᶠ p in 𝓝 (x, normalIioOpensZero one_pos),
+      φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (hd : ∀ y, ∀ᶠ p in 𝓝 (y, normalIioOpensZero one_pos),
+      ψ (d p) = d' (ψ.restrictBoundary p.1, p.2))
+    (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x))
+    {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth} (hp : (p.2 : ℝ) = 0) :
+    ∀ᶠ q in 𝓝 p, congrHomeomorph φ ψ he (seamCollar c d e q) =
+      seamCollar c' d' e' (φ.restrictBoundary q.1, q.2) := by
+  have hpos : Tendsto (fun q : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth ↦ (q.1, depthPos q.2))
+      (𝓝 p) (𝓝 (p.1, normalIioOpensZero one_pos)) := by
+    rw [← depthPos_of_nonpos hp.le]
+    exact (continuous_id.prodMap continuous_depthPos).continuousAt
+  have hneg : Tendsto (fun q : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth ↦ (e q.1, depthNeg q.2))
+      (𝓝 p) (𝓝 (e p.1, normalIioOpensZero one_pos)) := by
+    rw [← depthNeg_of_nonneg hp.ge]
+    exact (e.continuous.prodMap continuous_depthNeg).continuousAt
+  filter_upwards [hpos.eventually (hc p.1), hneg.eventually (hd (e p.1))] with q hq hq'
+  exact congrHomeomorph_seamCollar φ ψ he hq hq'
 
 end
 
 private theorem contMDiff_congrHomeomorph
-    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
-    (hd : ∀ p, ψ (d p) = d' (ψ.restrictBoundary p.1, p.2))
+    (hc : ∀ x, ∀ᶠ p in 𝓝 (x, normalIioOpensZero one_pos),
+      φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (hd : ∀ y, ∀ᶠ p in 𝓝 (y, normalIioOpensZero one_pos),
+      ψ (d p) = d' (ψ.restrictBoundary p.1, p.2))
     (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x)) :
     letI := chartedSpace c d e
     letI := chartedSpace c' d' e'
     ContMDiff (𝓡 (n + 1)) (𝓡 (n + 1)) k (congrHomeomorph φ ψ he) := by
   let := chartedSpace c d e
   let := chartedSpace c' d' e'
-  refine (contMDiff_iff c d e).2 ⟨?_, ?_, ?_⟩
-  · exact ((contMDiff_inl c' d' e').comp (φ.contMDiff.comp
+  have hl : ContMDiff (𝓡 (n + 1)) (𝓡 (n + 1)) k (congrHomeomorph φ ψ he ∘
+      ((𝓡∂ (n + 1)).interior M).domRestrict (pushout.inl (seamInl M) (seamInr e.toHomeomorph))) :=
+    ((contMDiff_inl c' d' e').comp (φ.contMDiff.comp
       (ModelWithCorners.contMDiff_subtypeVal_interior (𝓡∂ (n + 1))))).congr fun x ↦
         congrHomeomorph_inl φ ψ he (x : M)
-  · exact ((contMDiff_inr c' d' e').comp (ψ.contMDiff.comp
+  have hr : ContMDiff (𝓡 (n + 1)) (𝓡 (n + 1)) k (congrHomeomorph φ ψ he ∘
+      ((𝓡∂ (n + 1)).interior N).domRestrict (pushout.inr (seamInl M) (seamInr e.toHomeomorph))) :=
+    ((contMDiff_inr c' d' e').comp (ψ.contMDiff.comp
       (ModelWithCorners.contMDiff_subtypeVal_interior (𝓡∂ (n + 1))))).congr fun y ↦
         congrHomeomorph_inr φ ψ he (y : N)
+  refine (contMDiff_iff c d e).2 ⟨hl, hr, fun p ↦ ?_⟩
+  have hs := (isLocalDiffeomorph_seamCollar c d e).contMDiff p
+  obtain hp | hp | hp := lt_trichotomy (p.2 : ℝ) 0
+  · -- At negative depth the seam collar lands in the interior of `N`.
+    refine ContMDiffAt.comp p ?_ hs
+    rw [seamCollar_eq_inr_depthNeg c d e hp.le]
+    exact ((isLocalDiffeomorph_inr_interior c d e
+      ⟨_, apply_depthNeg_mem_interior d e hp⟩).contMDiffAt_comp_iff le_rfl).1 (hr _)
   · exact ((isLocalDiffeomorph_seamCollar c' d' e').contMDiff.comp
-      (φ.restrictBoundary.contMDiff.prodMap contMDiff_id)).congr fun p ↦
-        congrHomeomorph_seamCollar φ ψ hc hd he p
+      (φ.restrictBoundary.contMDiff.prodMap contMDiff_id)).contMDiffAt.congr_of_eventuallyEq
+        (eventually_congrHomeomorph_seamCollar φ ψ hc hd he hp)
+  · -- At positive depth the seam collar lands in the interior of `M`.
+    refine ContMDiffAt.comp p ?_ hs
+    rw [seamCollar_eq_inl_depthPos c d e hp.le]
+    exact ((isLocalDiffeomorph_inl_interior c d e
+      ⟨_, apply_depthPos_mem_interior c hp⟩).contMDiffAt_comp_iff le_rfl).1 (hl _)
 
 section
 
@@ -326,12 +371,15 @@ private theorem congrHomeomorph_symm
 end
 
 /-- **Naturality of gluing along the boundary.** Diffeomorphisms `φ : M ≃ M'` and `ψ : N ≃ N'`
-that carry the collars `c`, `d` to the collars `c'`, `d'` and intertwine the boundary
-identifications `e` and `e'` induce a `C^k` diffeomorphism `M ∪_e N ≃ M' ∪_{e'} N'`, which is `φ`
-on `M` and `ψ` on `N`. -/
+that carry the collars `c`, `d` to the collars `c'`, `d'` near the boundary and intertwine the
+boundary identifications `e` and `e'` induce a `C^k` diffeomorphism `M ∪_e N ≃ M' ∪_{e'} N'`, which
+is `φ` on `M` and `ψ` on `N`. Collars carried to each other at all depths are the special case of
+hypotheses `hc` and `hd` that hold everywhere. -/
 def congrDiffeomorph
-    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
-    (hd : ∀ p, ψ (d p) = d' (ψ.restrictBoundary p.1, p.2))
+    (hc : ∀ x, ∀ᶠ p in 𝓝 (x, normalIioOpensZero one_pos),
+      φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (hd : ∀ y, ∀ᶠ p in 𝓝 (y, normalIioOpensZero one_pos),
+      ψ (d p) = d' (ψ.restrictBoundary p.1, p.2))
     (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x)) :
     letI := chartedSpace c d e
     letI := chartedSpace c' d' e'
@@ -341,13 +389,16 @@ def congrDiffeomorph
   { toEquiv := (congrHomeomorph φ ψ he).toEquiv
     contMDiff_toFun := contMDiff_congrHomeomorph φ ψ hc hd he
     contMDiff_invFun := by
-      have h := contMDiff_congrHomeomorph φ.symm ψ.symm (SmoothCollar.symm_apply_collar hc)
-        (SmoothCollar.symm_apply_collar hd) (symm_restrictBoundary_apply he)
+      have h := contMDiff_congrHomeomorph φ.symm ψ.symm
+        (SmoothCollar.eventually_symm_apply_collar hc)
+        (SmoothCollar.eventually_symm_apply_collar hd) (symm_restrictBoundary_apply he)
       rw [← congrHomeomorph_symm] at h
       exact h }
 
-variable (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
-  (hd : ∀ p, ψ (d p) = d' (ψ.restrictBoundary p.1, p.2))
+variable (hc : ∀ x, ∀ᶠ p in 𝓝 (x, normalIioOpensZero one_pos),
+    φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+  (hd : ∀ y, ∀ᶠ p in 𝓝 (y, normalIioOpensZero one_pos),
+    ψ (d p) = d' (ψ.restrictBoundary p.1, p.2))
   (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x))
 
 /-- The inverse of the diffeomorphism induced by `φ` and `ψ` is induced by their inverses. -/
@@ -356,8 +407,8 @@ theorem congrDiffeomorph_symm :
     letI := chartedSpace c d e
     letI := chartedSpace c' d' e'
     (congrDiffeomorph φ ψ hc hd he).symm =
-      congrDiffeomorph φ.symm ψ.symm (SmoothCollar.symm_apply_collar hc)
-        (SmoothCollar.symm_apply_collar hd) (symm_restrictBoundary_apply he) := by
+      congrDiffeomorph φ.symm ψ.symm (SmoothCollar.eventually_symm_apply_collar hc)
+        (SmoothCollar.eventually_symm_apply_collar hd) (symm_restrictBoundary_apply he) := by
   let := chartedSpace c d e
   let := chartedSpace c' d' e'
   -- Both diffeomorphisms have the underlying maps of `congrHomeomorph`.
@@ -382,13 +433,28 @@ theorem congrDiffeomorph_inr (y : N) :
   congrHomeomorph_inr φ ψ he y
 
 /-- **The induced diffeomorphism preserves the seam collar.** It moves the point of signed depth
-`t` over `x ∈ ∂M` to the point of signed depth `t` over `φ x ∈ ∂M'`. -/
-theorem congrDiffeomorph_seamCollar (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :
+`t` over `x ∈ ∂M` to the point of signed depth `t` over `φ x ∈ ∂M'`, if `φ` and `ψ` carry the
+collars of `M` and `N` over `x` to those of `M'` and `N'` at the depths `max t 0` and `max (-t) 0`.
+At the one of these depths that is zero, they always do. -/
+theorem congrDiffeomorph_seamCollar {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
+    (hcp : φ (c (p.1, depthPos p.2)) = c' (φ.restrictBoundary p.1, depthPos p.2))
+    (hdp : ψ (d (e p.1, depthNeg p.2)) = d' (ψ.restrictBoundary (e p.1), depthNeg p.2)) :
     letI := chartedSpace c d e
     letI := chartedSpace c' d' e'
     congrDiffeomorph φ ψ hc hd he (seamCollar c d e p) =
       seamCollar c' d' e' (φ.restrictBoundary p.1, p.2) :=
-  congrHomeomorph_seamCollar φ ψ hc hd he p
+  congrHomeomorph_seamCollar φ ψ he hcp hdp
+
+/-- **The induced diffeomorphism preserves the germ of the seam collar.** Near every point of signed
+depth zero, it moves the point of signed depth `t` over `x ∈ ∂M` to the point of signed depth `t`
+over `φ x ∈ ∂M'`. -/
+theorem eventually_congrDiffeomorph_seamCollar {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
+    (hp : (p.2 : ℝ) = 0) :
+    letI := chartedSpace c d e
+    letI := chartedSpace c' d' e'
+    ∀ᶠ q in 𝓝 p, congrDiffeomorph φ ψ hc hd he (seamCollar c d e q) =
+      seamCollar c' d' e' (φ.restrictBoundary q.1, q.2) :=
+  eventually_congrHomeomorph_seamCollar φ ψ hc hd he hp
 
 end Congr
 

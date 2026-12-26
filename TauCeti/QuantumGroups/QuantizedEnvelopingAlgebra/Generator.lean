@@ -26,6 +26,8 @@ scalars `q^(-⟨αⱼ, y⟩)` by which `K_y` conjugates the lowering generators.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_simpleTorus_eq`: `q^⟨x, dᵢhᵢ⟩ = qᵢ^⟨x, hᵢ⟩`.
 * `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_simpleTorus`: `q^⟨αⱼ, dᵢhᵢ⟩ = qᵢ^(aᵢⱼ)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.isUnit_inv_pow_symmetrizer_sub_inv`: the generator norms
+  `(qᵢ - qᵢ⁻¹)⁻¹` are units if `q ≠ 0` and `qᵢ² ≠ 1`.
 * `TauCeti.QuantizedEnvelopingAlgebra.torusScale_add`: for `q ≠ 0`, the scalings form an action
   of `Y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.cartanBraiding_mul_torusScale_simpleTorus`: the scalings of
@@ -64,6 +66,28 @@ theorem zpow_pairing_simpleTorus (i j : ι) :
     q ^ D.pairing (D.root j) (D.simpleTorus i) = (q ^ D.symmetrizer i) ^ D.cartan i j := by
   rw [zpow_pairing_simpleTorus_eq, D.pairing_root_coroot]
 
+/-- The toral direction `Kᵢ = K_(dᵢhᵢ)` scales `Fⱼ` by `q^(-⟨αⱼ, dᵢhᵢ⟩) = qᵢ^(-aᵢⱼ)`. -/
+theorem zpow_neg_pairing_simpleTorus (i j : ι) :
+    q ^ (-D.pairing (D.root j) (D.simpleTorus i)) = (q ^ D.symmetrizer i) ^ (-D.cartan i j) := by
+  rw [zpow_neg, zpow_pairing_simpleTorus, ← zpow_neg]
+
+/-- `q^⟨αᵢ, dⱼhⱼ + s dᵢhᵢ⟩ = qᵢ^(aᵢⱼ + 2s)` for every integer `s`. -/
+theorem zpow_pairing_simpleTorus_add_zsmul (i j : ι) (s : ℤ) :
+    q ^ D.pairing (D.root i) (D.simpleTorus j + s • D.simpleTorus i) =
+      (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * s) := by
+  rw [map_add, map_zsmul, D.pairing_root_simpleTorus, D.pairing_root_simpleTorus_self,
+    ← zpow_natCast, ← zpow_mul]
+  congr 1; simp only [smul_eq_mul]; ring
+
+variable {D q} in
+/-- The generator norms `(qᵢ - qᵢ⁻¹)⁻¹` are units if `q ≠ 0` and `qᵢ² ≠ 1`. -/
+theorem isUnit_inv_pow_symmetrizer_sub_inv (hq : q ≠ 0)
+    (hq2 : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1) (i : ι) :
+    IsUnit (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ := by
+  have hqi : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
+  exact (inv_ne_zero (sub_ne_zero.mpr fun h =>
+    hq2 i (by rw [sq]; exact (mul_eq_one_iff_eq_inv₀ hqi).mpr h))).isUnit
+
 end QuantizedEnvelopingAlgebra
 
 /-! ### The bicharacter of a Cartan datum -/
@@ -81,6 +105,11 @@ def cartanBraiding (D : CartanDatum ι X Y) (q : K) (i j : ι) : K :=
 @[simp]
 theorem cartanBraiding_apply (D : CartanDatum ι X Y) (q : K) (i j : ι) :
     cartanBraiding D q i j = (q ^ D.symmetrizer i) ^ D.cartan i j := (rfl)
+
+/-- The bicharacter at `q⁻¹` is `qᵢ^(-aᵢⱼ)`. -/
+theorem cartanBraiding_inv_apply (D : CartanDatum ι X Y) (q : K) (i j : ι) :
+    cartanBraiding D q⁻¹ i j = (q ^ D.symmetrizer i) ^ (-D.cartan i j) := by
+  rw [cartanBraiding_apply, inv_pow, inv_zpow']
 
 /-- The bicharacter of a Cartan datum is symmetric: `qᵢ^(aᵢⱼ) = qⱼ^(aⱼᵢ)`. -/
 theorem cartanBraiding_symm (D : CartanDatum ι X Y) (q : K) (i j : ι) :

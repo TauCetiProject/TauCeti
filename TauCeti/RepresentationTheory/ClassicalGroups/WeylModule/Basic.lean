@@ -199,47 +199,20 @@ private theorem repr_symmetrizer_tensorPowerBasis_eq_card_rowSubgroup (t : Young
         (rowFilling t hn) =
       (Nat.card (rowSubgroup t) : k) := by
   classical
-  rcases subsingleton_or_nontrivial k with hk | hk
-  · exact Subsingleton.elim _ _
-  set r : Fin μ.card → Fin n := rowFilling t hn
-  -- the row group is exactly the set of permutations surviving the evaluation
-  set S : Finset (Equiv.Perm (Fin μ.card)) := {σ | σ ∈ rowSubgroup t} with hSdef
-  have hmemS : ∀ σ : Equiv.Perm (Fin μ.card), σ ∈ S ↔ σ ∈ rowSubgroup t := by
-    intro σ; rw [hSdef]; simp
-  have hcond : ∀ σ : Equiv.Perm (Fin μ.card),
-      (fun ℓ => r (σ.symm ℓ)) = r ↔ σ ∈ rowSubgroup t := by
-    intro σ
-    rw [← inv_mem_iff (G := Equiv.Perm (Fin μ.card)), mem_rowSubgroup]
-    dsimp only [r]
-    simp only [funext_iff, Fin.ext_iff, val_rowFilling, Equiv.Perm.inv_def]
-  have hSNat : Nat.card (rowSubgroup t) = S.card := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rw [hSNat, permTensorActionAlgHom_apply_tensorPowerBasis, map_sum, sum_apply]
-  have hterm : ∀ σ ∈ (youngSymmetrizerOver k t).coeff.support,
-      ((tensorPowerBasis k n μ.card).repr
-          ((youngSymmetrizerOver k t).coeff σ •
-            tensorPowerBasis k n μ.card fun i => r (σ.symm i))) r =
-        if σ ∈ rowSubgroup t then (youngSymmetrizerOver k t).coeff σ else 0 := by
-    intro σ _
-    rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
-      Finsupp.single_apply]
-    exact if_congr (eq_comm.trans (hcond σ)) rfl rfl
-  rw [Finset.sum_congr rfl hterm]
+  -- The permutations fixing the row filling are those of the row group, where the coefficients
+  -- of the symmetrizer are `1`.
+  have hrow : Finset.univ.filter (fun σ : Equiv.Perm (Fin μ.card) =>
+      ∀ ℓ, rowFilling t hn (σ ℓ) = rowFilling t hn ℓ) =
+        Finset.univ.filter (· ∈ rowSubgroup t) := by
+    ext σ
+    simp [mem_rowSubgroup, Fin.ext_iff]
   have hcoeff : ∀ σ ∈ rowSubgroup t, (youngSymmetrizerOver k t).coeff σ = 1 := by
     intro σ hσ
     rw [youngSymmetrizerOver_coeff, youngSymmetrizer_coeff_eq_one_of_mem_rowSubgroup t hσ,
       map_one]
-  have hsub : S ⊆ (youngSymmetrizerOver k t).coeff.support := by
-    intro σ hσ
-    rw [Finsupp.mem_support_iff, hcoeff σ ((hmemS σ).mp hσ)]
-    exact one_ne_zero
-  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero]
-  have hfilter : (youngSymmetrizerOver k t).coeff.support.filter (· ∈ rowSubgroup t) = S := by
-    ext σ
-    simp only [Finset.mem_filter, hmemS]
-    exact ⟨fun h => h.2, fun h => ⟨hsub ((hmemS σ).mpr h), h⟩⟩
-  rw [hfilter, Finset.sum_congr rfl fun σ hσ => hcoeff σ ((hmemS σ).mp hσ), Finset.sum_const,
-    nsmul_eq_mul, mul_one]
+  rw [repr_permTensorActionAlgHom_tensorPowerBasis, hrow,
+    Finset.sum_congr rfl fun σ hσ => hcoeff σ (by simpa using hσ), Finset.sum_const,
+    nsmul_eq_mul, mul_one, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 /-- **The symmetrizer does not annihilate the monomial basis vector of a tableau.** Write `r ℓ` for
 the row of the label `ℓ`; the `r`-coordinate of `c_t • e_r` in the monomial basis is nonzero. -/
