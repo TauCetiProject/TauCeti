@@ -566,9 +566,8 @@ theorem singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPai
       (B := ({0}ᶜ : Set (TopCat.of (EuclideanSpace ℝ (ULift.{w} (Fin (b + 1)))))))
       (ContinuousMap.ofClass (euclideanULiftAppendEquiv.{w} (a + 1) (b + 1)))
       (euclideanULiftAppendEquiv_mapsTo (a + 1) (b + 1)))
-  simp only [HomologicalComplex.homologyMap_comp] at hK
   have hB := homologyMap_cubicalChainComplexMap_cubeClass_cross k a b
-  rw [ι_cubicalHomologyKunnethPair] at hB
+  simp only [HomologicalComplex.homologyMap_comp, ι_cubicalHomologyKunnethPair] at hK hB
   rw [hg a, hg b, hg (a + 1 + b), TensorProduct.smul_tmul_smul, map_smul, map_smul,
     ι_singularHomologyKunnethPair]
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_tensorHom]

@@ -39,6 +39,8 @@ based maps and independent of the base point, as the singular isomorphism is.
 
 * `GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz`: the comparison carries the cubical
   Hurewicz class of a loop to minus its Hurewicz class.
+* `GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz_eq_loopClass`: the comparison carries it
+  to the class of the singular `1`-simplex traced by the loop.
 * `HomotopyGroup.singularCubicalHomologyIso_inv_cubicalHurewicz`,
   `HomotopyGroup.singularCubicalHomologyIso_inv_cubicalHurewiczHom`: the same for the Hurewicz maps
   and homomorphisms on `π₁(X, x)`.
@@ -80,6 +82,17 @@ theorem singularCubicalHomologyIso_inv_cubicalHurewicz (p : Ω^ (Fin 1) X x) :
   have h := hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz k p
   rw [show (0 + 1) * (0 + 2) / 2 = 1 from rfl, pow_one, neg_one_smul] at h
   exact neg_eq_iff_eq_neg.1 h.symm
+
+/-- **The cubical class of a loop is the class of the loop.** The cubical–simplicial comparison
+carries the class of the `1`-cube `p` to the class of the singular `1`-simplex that the loop `p`
+traces: the two signs relating these classes to the Hurewicz class cancel. -/
+theorem singularCubicalHomologyIso_inv_cubicalHurewicz_eq_loopClass {X : Type}
+    [TopologicalSpace X] {x : X} (p : Ω^ (Fin 1) X x) :
+    (singularCubicalHomologyIso ℤ (TopCat.of X) 1).inv (cubicalHurewicz ℤ p) =
+      HurewiczOne.H₁AddEquivHomology ℤ (TopCat.of X)
+        (HurewiczOne.loopClass ℤ (genLoopEquivOfUnique (Fin 1) p)) :=
+  ((singularCubicalHomologyIso_inv_cubicalHurewicz ℤ p).trans
+    (congrArg Neg.neg (hurewicz_hom_one_eq_neg_loopClass p))).trans (neg_neg _)
 
 end GenLoop
 
@@ -144,12 +157,8 @@ theorem hurewiczCubicalHomologyAddEquiv_ofMul_of_mk [PathConnectedSpace X] {x : 
       GenLoop.cubicalHurewicz ℤ ((genLoopEquivOfUnique (Fin 1)).symm γ) := by
   set p := (genLoopEquivOfUnique (Fin 1)).symm γ
   -- The comparison carries the cubical class of `p` to the singular class of `γ`.
-  have h : (singularCubicalHomologyIso ℤ X 1).inv (GenLoop.cubicalHurewicz ℤ p) =
-      H₁AddEquivHomology ℤ X (loopClass ℤ γ) := by
-    have := (GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz ℤ p).trans
-      (congrArg Neg.neg (GenLoop.hurewicz_hom_one_eq_neg_loopClass p))
-    rw [Equiv.apply_symm_apply] at this
-    exact this.trans (neg_neg _)
+  have h := GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz_eq_loopClass p
+  rw [Equiv.apply_symm_apply] at h
   rw [hurewiczCubicalHomologyAddEquiv_apply, hurewiczHomologyAddEquiv_ofMul_of_mk,
     ← h, Iso.inv_hom_id_apply]
 

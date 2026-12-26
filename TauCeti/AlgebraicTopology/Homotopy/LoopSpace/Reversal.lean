@@ -94,10 +94,10 @@ theorem singularHomologyMap_symm_one [PathConnectedSpace (MooreLoopSpace X x)]
   obtain ⟨g, hg⟩ : ∃ g, Group.Abelianization.of g = a.toMul := QuotientGroup.mk_surjective _
   obtain ⟨b, hb⟩ :=
     EquivLike.surjective (homotopyGroupOfUniqueMulEquivFundamentalGroup (Fin 1)) g
-  have h := hurewiczHom_hom_one_eq_neg_hurewiczHomologyAddEquiv (Additive.ofMul b)
-  rw [toMul_ofMul, hb, hg, ofMul_toMul] at h
-  rw [← ((singularCubicalHomologyIso_inv_cubicalHurewiczHom ℤ (Additive.ofMul b)).trans
-    (congrArg Neg.neg h)).trans (neg_neg _)]
+  have h := cubicalHurewiczHom_zero_eq_hurewiczCubicalHomologyAddEquiv (Additive.ofMul b)
+  rw [toMul_ofMul, hb, hg, ofMul_toMul, HurewiczOne.hurewiczCubicalHomologyAddEquiv_apply] at h
+  rw [← (congrArg (singularCubicalHomologyIso ℤ (TopCat.of (MooreLoopSpace X x)) 1).inv h).trans
+    (Iso.hom_inv_id_apply _ _)]
   exact singularHomologyMap_symm_cubicalHurewiczHom ℤ 0 _
 
 /-- **Reversal of loops acts as `-1` on `H_{n-1}(ΩSⁿ; ℤ)`.** For the unit sphere `Sⁿ⁺²` of an

@@ -69,9 +69,7 @@ of `AddCircle p`. -/
 theorem singularCubicalHomologyIso_inv_cubicalHurewicz_circuitGenLoop :
     (singularCubicalHomologyIso ℤ (TopCat.of (AddCircle p)) 1).inv
       (GenLoop.cubicalHurewicz ℤ (circuitGenLoop p)) = fundamentalClass p := by
-  have h := (GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz ℤ (circuitGenLoop p)).trans
-    (congrArg Neg.neg (GenLoop.hurewicz_hom_one_eq_neg_loopClass (circuitGenLoop p)))
-  rw [circuitGenLoop, Equiv.apply_symm_apply, ← fundamentalClass_def] at h
-  exact h.trans (neg_neg _)
+  rw [GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz_eq_loopClass, circuitGenLoop,
+    Equiv.apply_symm_apply, ← fundamentalClass_def]
 
 end AddCircle
