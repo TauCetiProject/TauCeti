@@ -16,6 +16,7 @@ public import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 public import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Analysis.Normed.Field.Instances
 import Mathlib.Analysis.Normed.Module.Completion
+import Mathlib.RingTheory.RootsOfUnity.Lemmas
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.SpecialFunctions.Log.Summable
@@ -77,6 +78,8 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
   power of `q`.
 * `TauCeti.prod_qTheta_pow_mul`: the distribution relation `∏_{j < n} θ_q(ζʲ w) = θ_{qⁿ}(wⁿ)` for a
   primitive `n`-th root of unity `ζ`.
+* `TauCeti.prod_qTheta_pow_succ_mul_tprod_sq`: its value at the nontrivial roots of unity,
+  `∏_{0 < k < n} θ_q(ζᵏ) (∏_{m ≥ 1} (1 - qᵐ))² = n (∏_{m ≥ 1} (1 - q^{n m}))²`.
 * `TauCeti.qTheta_one`, `TauCeti.differentiableOn_qTheta`, `TauCeti.hasDerivAt_qTheta_one`:
   `θ_q(1) = 0`, and for `‖q‖ < 1` the theta product is holomorphic on `ℂ \ {0}` with derivative
   `-(∏_{n ≥ 1} (1 - qⁿ))²` at `w = 1`.
@@ -476,6 +479,44 @@ theorem prod_qTheta_pow_mul {q ζ : 𝕜} {n : ℕ} (hq : ‖q‖ < 1) (hζ : Is
     Finset.prod_congr rfl fun j _ ↦ by rw [mul_inv, inv_pow]; ring
   rw [h₁, h₂, hζ.prod_one_sub_pow_mul hn, hζ.inv.prod_one_sub_pow_mul hn]
   simp only [mul_pow, ← pow_mul, inv_pow, mul_comm (k + 1) n]
+
+/-- **The theta product at the nontrivial `n`-th roots of unity**: if `ζ` is a primitive `n`-th
+root of unity and `‖q‖ < 1`, then
+`∏_{0 < k < n} θ_q(ζᵏ) · (∏_{m ≥ 1} (1 - qᵐ))² = n (∏_{m ≥ 1} (1 - q^{n m}))²`. The factor
+`∏_{0 < k < n} (1 - ζᵏ)` is `n`, and for each `m` the factors `1 - qᵐ ζ^{±k}` multiply to
+`(1 - q^{n m}) / (1 - qᵐ)`. This is the distribution relation `TauCeti.prod_qTheta_pow_mul` at
+`w = 1`, where its factor `θ_q(1) = 0` has been removed. It is stated with `n + 1` in place of `n`
+to avoid the condition `n ≠ 0`. -/
+theorem prod_qTheta_pow_succ_mul_tprod_sq {q ζ : 𝕜} {n : ℕ} (hq : ‖q‖ < 1)
+    (hζ : IsPrimitiveRoot ζ (n + 1)) :
+    (∏ k ∈ Finset.range n, qTheta q (ζ ^ (k + 1))) * (∏' m : ℕ, (1 - q ^ (m + 1))) ^ 2 =
+      (n + 1) * (∏' m : ℕ, (1 - (q ^ (n + 1)) ^ (m + 1))) ^ 2 := by
+  have h₁ : Multipliable fun m : ℕ ↦ 1 - q ^ (m + 1) := by
+    simpa using multipliable_one_sub_pow_mul hq 1
+  have hₙ : Multipliable fun m : ℕ ↦ 1 - (q ^ (n + 1)) ^ (m + 1) := by
+    simpa using multipliable_one_sub_pow_mul (norm_pow_lt_one hq n.succ_ne_zero) 1
+  have hG : Multipliable fun m : ℕ ↦ ∏ k ∈ Finset.range n,
+      (1 - q ^ (m + 1) * ζ ^ (k + 1)) * (1 - q ^ (m + 1) * (ζ ^ (k + 1))⁻¹) :=
+    multipliable_prod fun k _ ↦ multipliable_qTheta hq _
+  -- each factor of the product: `∏_{k < n} (1 - x ξᵏ⁺¹) (1 - x) = 1 - xⁿ⁺¹`
+  have hfac (ξ : 𝕜) (hξ : IsPrimitiveRoot ξ (n + 1)) (x : 𝕜) :
+      (∏ k ∈ Finset.range n, (1 - x * ξ ^ (k + 1))) * (1 - x) = 1 - x ^ (n + 1) := by
+    have h := hξ.prod_one_sub_pow_mul n.succ_pos x
+    rw [Finset.prod_range_succ'] at h
+    simpa [mul_comm] using h
+  simp_rw [qTheta_def]
+  rw [Finset.prod_mul_distrib, hζ.prod_one_sub_pow_eq_order,
+    ← Multipliable.tprod_finsetProd fun k _ ↦ multipliable_qTheta hq _, mul_assoc,
+    ← h₁.tprod_pow, ← hG.tprod_mul (h₁.pow 2), ← hₙ.tprod_pow]
+  congr 1
+  refine tprod_congr fun m ↦ ?_
+  rw [Finset.prod_mul_distrib, ← pow_mul, mul_comm (n + 1), pow_mul]
+  simp_rw [← inv_pow]
+  have h₁ := hfac ζ hζ (q ^ (m + 1))
+  have h₂ := hfac ζ⁻¹ hζ.inv (q ^ (m + 1))
+  linear_combination
+    ((∏ k ∈ Finset.range n, (1 - q ^ (m + 1) * ζ⁻¹ ^ (k + 1))) * (1 - q ^ (m + 1))) * h₁ +
+      (1 - (q ^ (m + 1)) ^ (n + 1)) * h₂
 
 /-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 - q^{2n+1})` over the odd powers of `q` converges. -/
 theorem multipliable_one_sub_pow_odd {q : 𝕜} (hq : ‖q‖ < 1) :
