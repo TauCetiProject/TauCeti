@@ -426,24 +426,23 @@ variable [CompleteSpace 𝕜]
 
 private theorem pureNormalForm_return_entry (s : ℕ+) (t : 𝕜ˣ) (ht : t ^ (s : ℕ) = q)
     (k l : ℕ) (hkl : (r : ℕ) * k = (s : ℕ) * l) (a a' : ℤ) (c d : 𝕜ˣ)
-    (X : Matrix (Fin s) (Fin r) K)
-    (h : X.map (rescale q).toRingEquiv.toRingHom * ((E a c).systemMatrix (b a c)).val =
-      ((pureNormalForm q s t ht a' d).systemMatrix (pureNormalFormBasis q s t ht a' d)).val * X)
-    (i : Fin s) (j : Fin r) :
+    (f : E a c ⟶ pureNormalForm q s t ht a' d) (i : Fin s) (j : Fin r) :
+    let X := (homEquivMatrix (b a c) (pureNormalFormBasis q s t ht a' d) f).val
     coordinate (0 : 𝕜) ^ ((l : ℤ) * a') *
         ((pureNormalFormIterateCoeff t d a' (s * l) i : 𝕜) • rescale (q ^ (r * k : ℕ)) (X i j)) =
       coordinate (0 : 𝕜) ^ ((k : ℤ) * a) *
         ((pureNormalFormIterateCoeff p c a (r * k) j : 𝕜) • X i j) := by
+  intro X
   let D := pureNormalForm q s t ht a' d
   let e := pureNormalFormBasis q s t ht a' d
   have hh : ((D.systemMatrix e)⁻¹).val * X.map (rescale q).toRingEquiv.toRingHom =
       X * (((E a c).systemMatrix (b a c))⁻¹).val := by
-    have h' := congrArg (fun Z ↦ ((D.systemMatrix e)⁻¹).val * Z *
-      (((E a c).systemMatrix (b a c))⁻¹).val) h
-    dsimp only [D, e] at h'
-    rw [Matrix.mul_assoc, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one,
-      ← Matrix.mul_assoc _ _ X, Units.inv_mul, Matrix.one_mul] at h'
-    exact h'
+    rw [coe_systemMatrix_inv_eq_toMatrix, coe_systemMatrix_inv_eq_toMatrix]
+    dsimp only [X]
+    rw [homEquivMatrix_apply]
+    exact ((LinearMap.forall_map_apply_eq_iff_toMatrix_mul_eq
+      (Φ := (E a c).frobenius) (Ψ := D.frobenius) (e := b a c) (f := e) f.hom.f.hom).mp
+      (map_frobenius f)).symm
   have he := RingHom.twistedNorm_mul_map_iterate _ hh ((r : ℕ) * k)
   have hd := twistedNorm_pureNormalForm q s t ht a' d l
   rw [← hkl] at hd
@@ -472,7 +471,7 @@ theorem subsingleton_hom_pureNormalForm_of_slope_ne (q : 𝕜ˣ) (r s : ℕ+) (p
     rw [Matrix.zero_apply]
     have h := congrArg order
       (pureNormalForm_return_entry q r p hp s t ht s r (Nat.mul_comm _ _) a₁ a₂ c₁ c₂
-        _ (e f).property i j)
+        f i j)
     rw [order_mul, order_mul, order_coordinate_zpow, order_coordinate_zpow,
       order_smul_of_ne_zero (Units.ne_zero _), order_smul_of_ne_zero (Units.ne_zero _),
       order_rescale] at h
@@ -499,7 +498,7 @@ theorem subsingleton_hom_pureNormalForm_of_notMem_zpowers (q : 𝕜ˣ) (r : ℕ+
       (e f).val = 0 := by
     ext i j : 1
     rw [Matrix.zero_apply]
-    have h := pureNormalForm_return_entry q r p hp r p hp 1 1 rfl a a c₁ c₂ _ (e f).property i j
+    have h := pureNormalForm_return_entry q r p hp r p hp 1 1 rfl a a c₁ c₂ f i j
     simp only [Nat.cast_one, one_mul, mul_one] at h
     have hh := mul_left_cancel₀ (zpow_ne_zero _ (coordinate_ne_zero (0 : 𝕜))) h
     have hs : rescale (q ^ (r : ℕ)) ((e f).val i j) =
@@ -507,7 +506,7 @@ theorem subsingleton_hom_pureNormalForm_of_notMem_zpowers (q : 𝕜ˣ) (r : ℕ+
           𝕜) • (e f).val i j := by
       rw [Units.val_div_eq_div_val, div_eq_inv_mul, mul_smul, ← hh,
         inv_smul_smul₀ (Units.ne_zero _)]
-    rw [pureNormalFormIterateCoeff_div q r p hp a] at hs
+    rw [pureNormalFormIterateCoeff_div_pureNormalFormIterateCoeff q r p hp a] at hs
     apply laurentSeries_injective (a := 0)
     rw [map_zero]
     ext k

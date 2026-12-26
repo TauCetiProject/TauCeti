@@ -56,7 +56,8 @@ theorem pureNormalFormIterateCoeff_succ (k : ℕ) (j : ℤ) :
 
 /-- The ratio of return coefficients depends only on the ratio of the two
 parameters and the difference of the monomial degrees. -/
-theorem pureNormalFormIterateCoeff_div {S : Type*} [CommMonoid S] (q : Sˣ) (r : ℕ)
+theorem pureNormalFormIterateCoeff_div_pureNormalFormIterateCoeff
+    {S : Type*} [CommMonoid S] (q : Sˣ) (r : ℕ)
     (p : Sˣ) (hp : p ^ r = q) (a : ℤ) (c d : Sˣ) (i j : ℤ) :
     (pureNormalFormIterateCoeff p c a r j / pureNormalFormIterateCoeff p d a r i) =
       d ^ r * (c ^ r)⁻¹ * q ^ (j - i) := by
