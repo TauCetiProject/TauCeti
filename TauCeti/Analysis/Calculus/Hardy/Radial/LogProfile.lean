@@ -1,0 +1,121 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Topology.Algebra.Support
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
+
+/-!
+# Radial profiles that are functions of the logarithm of the radius
+
+For a real `a` and a function `φ` on the line, `TauCeti.radialLogProfile a φ` is the function
+`r ↦ r ^ (-a) φ(log r)` on `(0, ∞)`, extended by zero. In the variable `t = log r` the operator
+`r d/dr` becomes `φ ↦ φ' - a φ`, and dilations of `r` become translations of `t`. When `φ` has
+compact support, the profile is supported in a compact subset of `(0, ∞)` and is as smooth as
+`φ`. With a critical exponent `a` and a slowly varying `φ`, these are the test functions showing
+that the constants in Hardy's inequalities are best possible.
+
+## Main definitions
+
+* `TauCeti.radialLogProfile a φ`: the profile `r ↦ r ^ (-a) φ(log r)` for `r > 0`, zero for
+  `r ≤ 0`.
+
+## Main results
+
+* `TauCeti.hasDerivAt_radialLogProfile`: its derivative is `r ^ (-a - 1) (φ' - a φ)(log r)`.
+* `HasCompactSupport.tsupport_radialLogProfile_subset`: its support is contained in the image
+  under the exponential of the support of `φ`; hence `HasCompactSupport.radialLogProfile` and
+  `HasCompactSupport.zero_notMem_tsupport_radialLogProfile`.
+* `ContDiff.radialLogProfile`: it is as smooth as `φ` when `φ` has compact support.
+-/
+
+public section
+
+noncomputable section
+
+open Function Set
+open scoped Topology
+
+namespace TauCeti
+
+/-- The function `r ↦ r ^ (-a) * φ (log r)` on `(0, ∞)`, extended by zero to `(-∞, 0]`. -/
+def radialLogProfile (a : ℝ) (φ : ℝ → ℝ) (r : ℝ) : ℝ :=
+  if 0 < r then r ^ (-a) * φ (Real.log r) else 0
+
+theorem radialLogProfile_of_pos (a : ℝ) (φ : ℝ → ℝ) {r : ℝ} (hr : 0 < r) :
+    radialLogProfile a φ r = r ^ (-a) * φ (Real.log r) :=
+  ite_eq_left hr
+
+@[simp]
+theorem radialLogProfile_of_nonpos (a : ℝ) (φ : ℝ → ℝ) {r : ℝ} (hr : r ≤ 0) :
+    radialLogProfile a φ r = 0 :=
+  ite_eq_right hr.not_gt
+
+@[simp]
+theorem radialLogProfile_exp (a : ℝ) (φ : ℝ → ℝ) (t : ℝ) :
+    radialLogProfile a φ (Real.exp t) = Real.exp (-(a * t)) * φ t := by
+  rw [radialLogProfile_of_pos a φ (Real.exp_pos t), Real.log_exp, ← Real.exp_mul]
+  ring_nf
+
+theorem radialLogProfile_eventuallyEq (a : ℝ) (φ : ℝ → ℝ) {r : ℝ} (hr : 0 < r) :
+    radialLogProfile a φ =ᶠ[𝓝 r] fun x ↦ x ^ (-a) * φ (Real.log x) := by
+  filter_upwards [Ioi_mem_nhds hr] with x hx
+  exact radialLogProfile_of_pos a φ hx
+
+/-- The derivative of the profile `r ↦ r ^ (-a) φ(log r)` at `r > 0` is
+`r ^ (-a - 1) (φ' - a φ)(log r)`. -/
+theorem hasDerivAt_radialLogProfile {a : ℝ} {φ : ℝ → ℝ} {φ' r : ℝ} (hr : 0 < r)
+    (hφ : HasDerivAt φ φ' (Real.log r)) :
+    HasDerivAt (radialLogProfile a φ) (r ^ (-a - 1) * (φ' - a * φ (Real.log r))) r := by
+  refine (((Real.hasDerivAt_rpow_const (p := -a) (.inl hr.ne')).mul
+    (hφ.comp r (Real.hasDerivAt_log hr.ne'))).congr_of_eventuallyEq
+      (radialLogProfile_eventuallyEq a φ hr)).congr_deriv ?_
+  rw [Function.comp_apply, Real.rpow_sub_one hr.ne']
+  ring
+
+end TauCeti
+
+/-- The topological support of `TauCeti.radialLogProfile a φ`, for `φ` of compact support, is
+contained in the image of that of `φ` under the exponential. -/
+theorem HasCompactSupport.tsupport_radialLogProfile_subset {φ : ℝ → ℝ}
+    (hφ : HasCompactSupport φ) (a : ℝ) :
+    tsupport (TauCeti.radialLogProfile a φ) ⊆ Real.exp '' tsupport φ := by
+  refine closure_minimal (fun r hr ↦ ?_) (hφ.isCompact.image Real.continuous_exp).isClosed
+  have hr0 : 0 < r := not_le.1 fun h ↦ hr (TauCeti.radialLogProfile_of_nonpos a φ h)
+  refine ⟨Real.log r, subset_tsupport φ fun h ↦ hr ?_, Real.exp_log hr0⟩
+  rw [TauCeti.radialLogProfile_of_pos a φ hr0, h, mul_zero]
+
+/-- The profile `TauCeti.radialLogProfile a φ` has compact support when `φ` does. -/
+theorem HasCompactSupport.radialLogProfile {φ : ℝ → ℝ} (hφ : HasCompactSupport φ) (a : ℝ) :
+    HasCompactSupport (TauCeti.radialLogProfile a φ) :=
+  (hφ.isCompact.image Real.continuous_exp).of_isClosed_subset (isClosed_tsupport _)
+    (hφ.tsupport_radialLogProfile_subset a)
+
+/-- The profile `TauCeti.radialLogProfile a φ` vanishes near `0` when `φ` has compact support. -/
+theorem HasCompactSupport.zero_notMem_tsupport_radialLogProfile {φ : ℝ → ℝ}
+    (hφ : HasCompactSupport φ) (a : ℝ) : 0 ∉ tsupport (TauCeti.radialLogProfile a φ) := by
+  intro h
+  obtain ⟨t, -, ht⟩ := hφ.tsupport_radialLogProfile_subset a h
+  exact Real.exp_ne_zero t ht
+
+/-- The profile `TauCeti.radialLogProfile a φ` is as smooth as `φ` when `φ` has compact
+support. -/
+theorem ContDiff.radialLogProfile {k : WithTop ℕ∞} {φ : ℝ → ℝ} (hφ : ContDiff ℝ k φ)
+    (hφc : HasCompactSupport φ) (a : ℝ) : ContDiff ℝ k (TauCeti.radialLogProfile a φ) := by
+  refine ContDiffOn.contDiff_of_tsupport_subset (U := Ioi 0) (fun r hr ↦ ?_) isOpen_Ioi
+    ((hφc.tsupport_radialLogProfile_subset a).trans (image_subset_iff.2 fun t _ ↦ Real.exp_pos t))
+  have hr0 : r ≠ 0 := (mem_Ioi.1 hr).ne'
+  exact (((Real.contDiffAt_rpow_const_of_ne hr0).mul
+    (hφ.contDiffAt.comp _ (Real.contDiffAt_log.2 hr0))).congr_of_eventuallyEq
+      (TauCeti.radialLogProfile_eventuallyEq a φ hr)).contDiffWithinAt
+
+end

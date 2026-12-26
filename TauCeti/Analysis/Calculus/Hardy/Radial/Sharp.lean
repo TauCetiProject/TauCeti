@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Hardy.Radial.Basic
+import TauCeti.Analysis.Calculus.Hardy.Radial.LogProfile
 import TauCeti.MeasureTheory.Integral.Dilation
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -24,68 +23,18 @@ makes the remainder arbitrarily small relative to its mass.
 
 public noncomputable section
 
-open Filter Function MeasureTheory Set
-open scoped ContDiff Topology
+open MeasureTheory Set
+open scoped ContDiff
 
 namespace TauCeti
-
-private def radialLogProfile (a : ℝ) (g : ℝ → ℝ) (r : ℝ) : ℝ :=
-  if 0 < r then r ^ (-a) * g (Real.log r) else 0
-
-private theorem radialLogProfile_eventuallyEq (a : ℝ) (g : ℝ → ℝ) {r : ℝ} (hr : 0 < r) :
-    radialLogProfile a g =ᶠ[𝓝 r] fun x ↦ x ^ (-a) * g (Real.log x) := by
-  filter_upwards [Ioi_mem_nhds hr] with x hx
-  exact ite_eq_left hx
-
-private theorem radialLogProfile_regular {k : ℕ∞ω} {a : ℝ} {g : ℝ → ℝ} (hg : ContDiff ℝ k g)
-    (hgc : HasCompactSupport g) :
-    ContDiff ℝ k (radialLogProfile a g) ∧ HasCompactSupport (radialLogProfile a g) ∧
-      ∃ ε > 0, EqOn (radialLogProfile a g) 0 (Iio ε) := by
-  obtain ⟨R, hR⟩ := (Metric.isBounded_iff_subset_closedBall (0 : ℝ)).1 hgc.isCompact.isBounded
-  have hz {r : ℝ} (hr : 0 < r) (hout : Real.log r ∉ Metric.closedBall (0 : ℝ) R) :
-      radialLogProfile a g r = 0 := by
-    have h := notMem_support.mp (fun hs ↦ hout (hR (subset_tsupport _ hs)))
-    simp [radialLogProfile, hr, h]
-  have hlo {r : ℝ} (hr : r < Real.exp (-R - 1)) : radialLogProfile a g r = 0 := by
-    by_cases hp : 0 < r
-    · apply hz hp
-      rw [Metric.mem_closedBall, Real.dist_eq, sub_zero]
-      have h := Real.log_lt_log hp hr
-      rw [Real.log_exp] at h
-      exact fun hh ↦ by linarith [neg_le_abs (Real.log r)]
-    · simp [radialLogProfile, hp]
-  have hhi {r : ℝ} (hr : Real.exp (R + 1) < r) : radialLogProfile a g r = 0 := by
-    have hp := (Real.exp_pos _).trans hr
-    apply hz hp
-    rw [Metric.mem_closedBall, Real.dist_eq, sub_zero]
-    have h := Real.log_lt_log (Real.exp_pos _) hr
-    rw [Real.log_exp] at h
-    exact fun hh ↦ by linarith [le_abs_self (Real.log r)]
-  refine ⟨contDiff_iff_contDiffAt.mpr fun r ↦ ?_, ?_,
-    ⟨Real.exp (-R - 1), Real.exp_pos _, fun _ h ↦ hlo h⟩⟩
-  · by_cases hp : 0 < r
-    · exact ((Real.contDiffAt_rpow_const_of_ne hp.ne').mul
-        (hg.contDiffAt.comp r (Real.contDiffAt_log.mpr hp.ne'))).congr_of_eventuallyEq
-          (radialLogProfile_eventuallyEq a g hp)
-    · have hr := (not_lt.mp hp).trans_lt (Real.exp_pos (-R - 1))
-      have hz₀ : ContDiffAt ℝ k (fun _ : ℝ ↦ (0 : ℝ)) r := contDiffAt_const
-      apply hz₀.congr_of_eventuallyEq
-      filter_upwards [Iio_mem_nhds hr] with x hx
-      exact hlo hx
-  · refine (isCompact_Icc (a := Real.exp (-R - 1)) (b := Real.exp (R + 1))).of_isClosed_subset
-      (isClosed_tsupport _) (closure_minimal ?_ isClosed_Icc)
-    intro r hr
-    exact ⟨le_of_not_gt (fun h ↦ hr (hlo h)), le_of_not_gt (fun h ↦ hr (hhi h))⟩
 
 private theorem radialLogProfile_deriv_add {a : ℝ} {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g)
     {r : ℝ} (hr : 0 < r) :
     r * deriv (radialLogProfile a g) r + a * radialLogProfile a g r =
       r ^ (-a) * deriv g (Real.log r) := by
-  have h := ((Real.hasDerivAt_rpow_const (p := -a) (Or.inl hr.ne')).mul
-    ((hg.differentiable one_ne_zero (Real.log r)).hasDerivAt.comp r
-      (Real.hasDerivAt_log hr.ne'))).congr_of_eventuallyEq (radialLogProfile_eventuallyEq a g hr)
-  simp only [Function.comp_apply] at h
-  rw [h.deriv, radialLogProfile, ite_eq_left hr, Real.rpow_sub_one hr.ne']
+  rw [(hasDerivAt_radialLogProfile hr
+    (hg.differentiable one_ne_zero (Real.log r)).hasDerivAt).deriv,
+    radialLogProfile_of_pos a g hr, Real.rpow_sub_one hr.ne']
   field_simp
   ring
 
@@ -95,7 +44,7 @@ private theorem radialLogProfile_integral_sq (m : ℕ) (g : ℝ → ℝ) :
   let a : ℝ := (m + 1 : ℝ) / 2
   rw [← integral_comp_exp]
   apply integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp only [radialLogProfile, Real.exp_pos, ite_true, Real.log_exp, smul_eq_mul, mul_pow]
+  simp only [radialLogProfile_of_pos _ _ (Real.exp_pos x), Real.log_exp, smul_eq_mul, mul_pow]
   have hm : Real.exp x * Real.exp x ^ m * (Real.exp x ^ (-a)) ^ 2 = 1 := by
     rw [← Real.rpow_natCast (Real.exp x) m, ← Real.exp_mul x (m : ℝ),
       ← Real.exp_mul x (-a), ← Real.rpow_natCast (Real.exp (x * -a)) 2,
@@ -120,7 +69,7 @@ private theorem radialLogProfile_remainder (m : ℕ) {g : ℝ → ℝ} (hg : Con
   -- Expose the completed-square integrands before applying the derivative identity.
   change r ^ m * (r * deriv (radialLogProfile a g) r + a * radialLogProfile a g r) ^ 2 =
     r ^ m * radialLogProfile a (deriv g) r ^ 2
-  rw [radialLogProfile_deriv_add (a := a) hg hr', radialLogProfile, ite_eq_left hr']
+  rw [radialLogProfile_deriv_add (a := a) hg hr', radialLogProfile_of_pos _ _ hr']
 
 /-- The radial Hardy constant is sharp for smooth tests supported away from zero. -/
 theorem exists_smooth_radialHardy_weighted_lt {m : ℕ} {c : ℝ} (hc : ((m + 1 : ℝ) / 2) ^ 2 < c) :
@@ -156,7 +105,15 @@ theorem exists_smooth_radialHardy_weighted_lt {m : ℕ} {c : ℝ} (hc : ((m + 1 
   have hgc : HasCompactSupport g := by
     simpa only [g, div_eq_inv_mul, smul_eq_mul] using
       (φ.hasCompactSupport.comp_smul (inv_ne_zero hLp.ne'))
-  obtain ⟨hf, hfc, haway⟩ := radialLogProfile_regular (a := a) hg hgc
+  have hf := hg.radialLogProfile hgc a
+  have hfc := hgc.radialLogProfile a
+  have haway : ∃ ε > 0, EqOn (radialLogProfile a g) 0 (Iio ε) := by
+    obtain ⟨ε, hε, h⟩ := Metric.eventually_nhds_iff_ball.1
+      (notMem_tsupport_iff_eventuallyEq.1 (hgc.zero_notMem_tsupport_radialLogProfile a))
+    refine ⟨ε, hε, fun r hr ↦ ?_⟩
+    rcases le_or_gt r 0 with hr0 | hr0
+    · exact radialLogProfile_of_nonpos a g hr0
+    · exact h r (by rwa [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hr0])
   have hgM : ∫ x, g x ^ 2 = L * M := by
     simpa only [g, M, abs_of_pos hLp, smul_eq_mul] using
       Measure.integral_comp_div (fun x ↦ φ x ^ 2) L
