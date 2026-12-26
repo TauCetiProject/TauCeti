@@ -58,15 +58,6 @@ theorem rowLen_ofColCounts (n : ℕ) (c : ℕ → ℕ) (i : ℕ) :
   rowLen_ofRowLensFin_of_eq_zero_of_le (g := fun i ↦ ∑ h ∈ Ioo i n, c h) _
     (fun _ hi ↦ by rw [Ioo_eq_empty_of_le hi, sum_empty]) i
 
-/-- The diagram of column counts has fewer than `n` rows, since its columns have heights below
-`n`. -/
-theorem colLen_zero_ofColCounts_lt {n : ℕ} (hn : 0 < n) (c : ℕ → ℕ) :
-    (ofColCounts n c).colLen 0 < n := by
-  have h : (ofColCounts n c).colLen 0 ≤ n - 1 := rowLen_eq_zero_iff.mp <| by
-    rw [rowLen_ofColCounts]
-    exact sum_eq_zero fun h hh ↦ by rw [mem_Ioo] at hh; omega
-  omega
-
 /-- If `c` vanishes at the heights in `(m, n)`, the diagram of the column counts `c` has at most
 `m` rows. -/
 theorem colLen_zero_ofColCounts_le {m n : ℕ} {c : ℕ → ℕ} (h : ∀ i ∈ Ioo m n, c i = 0) :
@@ -74,6 +65,14 @@ theorem colLen_zero_ofColCounts_le {m n : ℕ} {c : ℕ → ℕ} (h : ∀ i ∈ 
   rowLen_eq_zero_iff.mp <| by
     rw [rowLen_ofColCounts]
     exact sum_eq_zero h
+
+/-- The diagram of column counts has fewer than `n` rows, since its columns have heights below
+`n`. -/
+theorem colLen_zero_ofColCounts_lt {n : ℕ} (hn : 0 < n) (c : ℕ → ℕ) :
+    (ofColCounts n c).colLen 0 < n := by
+  have := colLen_zero_ofColCounts_le (m := n - 1) (n := n) (c := c) fun h hh ↦ by
+    rw [mem_Ioo] at hh; omega
+  omega
 
 /-- If the diagram of the column counts `c` has at most `m` rows and `c h ≤ B` for `0 < h < n`,
 then it has at most `m * (n * B)` cells. -/

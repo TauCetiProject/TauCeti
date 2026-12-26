@@ -26,7 +26,7 @@ count is at most the gap `2 r ^ 8` of the target row (`AdmissibleData.colsMinusA
 So the hook number `hk` of `μ⁻`, the product over the places of the hook numbers in a rank
 `N ≥ r`, is positive (`AdmissibleData.hookNumberMinus_pos`) and at most `exp (x ^ 999)`
 (`AdmissibleData.hookNumberMinus_le`), and the number of tableau coordinates of `μ⁻` in a rank
-`N ≤ 6 r` is also at most `exp (x ^ 999)` (`AdmissibleData.card_tableaux_diagramMinus_le`).
+`N ≤ 6 r` is also at most `exp (x ^ 999)` (`AdmissibleData.card_pi_boundedSSYT_diagramMinus_le`).
 These bounds control the size of the gluing map of the descent pair, where `N` is the rank of the
 definite space `V°` of rank `t - 9 m - 1` that receives the second factor of the seesaw,
 `m = 2 ^ e`; that rank lies between `r` and `6 r`.
@@ -35,8 +35,8 @@ definite space `V°` of rank `t - 9 m - 1` that receives the second factor of th
 
 * `TauCeti.OneSidedBound.AdmissibleData.minusShape_descentPair`: `μ⁻` is the diagram of `k⁻`.
 * `TauCeti.OneSidedBound.AdmissibleData.hookNumberMinus_le`: `hk ≤ exp (x ^ 999)`.
-* `TauCeti.OneSidedBound.AdmissibleData.card_tableaux_diagramMinus_le`: at most `exp (x ^ 999)`
-  tableau coordinates.
+* `TauCeti.OneSidedBound.AdmissibleData.card_pi_boundedSSYT_diagramMinus_le`: at most
+  `exp (x ^ 999)` tableau coordinates.
 
 ## Attribution
 
@@ -169,7 +169,7 @@ theorem hookNumberMinus_le (j : ℕ) {N : ℕ} (hN : 3 ^ D.e' ≤ N) :
 /-- The number of tableau coordinates of `μ⁻` in a rank `N ≤ 6 r`, for instance the rank of `V°`
 (tuples over the infinite places of bounded semistandard tableaux of shape `μ⁻(τ)` with entries
 below `N`), is at most `exp (x ^ 999)`. -/
-theorem card_tableaux_diagramMinus_le (j : ℕ) {N : ℕ} (hN : N ≤ 6 * 3 ^ D.e') :
+theorem card_pi_boundedSSYT_diagramMinus_le (j : ℕ) {N : ℕ} (hN : N ≤ 6 * 3 ^ D.e') :
     (Nat.card (∀ τ, BoundedSSYT N (D.diagramMinus j τ)) : ℝ) ≤ Real.exp ((x : ℝ) ^ 999) := by
   set L := 108 * x ^ 51 with hL
   set c := Fintype.card (InfinitePlace (P.hostField (22 * D.e)))
