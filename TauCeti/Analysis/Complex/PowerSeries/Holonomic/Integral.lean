@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.PowerSeries.ScaledIntegral
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.LaurentSeries
 import TauCeti.RingTheory.PowerSeries.DFinite.Descent
-import TauCeti.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.PowerSeries.Exp
 
 /-!
@@ -59,9 +58,6 @@ and `f` is holonomic on `U` over the field of algebraic numbers: it satisfies a 
 equation with algebraic coefficients that has a full meromorphic solution basis at every point of
 `U`. -/
 noncomputable def integralHolonomicSeries (hχ : HasSubst χ) : Subring ℚ⟦X⟧ :=
-  -- `holonomicSubalgebra` uses this algebra structure. Instance search finds another one, through
-  -- the action of `ℂ`, that is not reducibly equal to it.
-  letI : Algebra (algebraicClosure ℚ ℂ) ℂ⟦X⟧ := MvPowerSeries.instAlgebra
   (holonomicSubalgebra (algebraicClosure ℚ ℂ) ℂ U).toSubring.comap (map (algebraMap ℚ ℂ)) ⊓
     (scaledIntegralSeries ℤ 1).comap (substAlgHom hχ : ℚ⟦X⟧ →ₐ[ℚ] ℚ⟦X⟧).toRingHom
 
@@ -102,14 +98,8 @@ theorem coe_mem_integralHolonomicSeries_iff {P : ℚ[X]} :
 `H(U, χ, ℤ)` as soon as `p ∘ χ` has integral coefficients. The function `p` may have poles
 in `U`. -/
 theorem mem_integralHolonomicSeries_of_coe_eq {p : ℚ⟮X⟯} (hp : (f : ℚ⸨X⸩) = p)
-    (h : IntegralSeries ℤ (f.subst χ)) : f ∈ integralHolonomicSeries U hχ := by
-  refine mem_integralHolonomicSeries_of_isHolonomicOn ?_ h
-  have hf : (p.denom : ℚ⟦X⟧) * f = p.num := HahnSeries.ofPowerSeries_injective (Γ := ℤ) <| by
-    rw [coe_mul, hp, RatFunc.coe_coe, RatFunc.coe_coe, ← _root_.map_mul]
-    exact congrArg _ ((div_eq_iff (RatFunc.algebraMap_ne_zero p.denom_ne_zero)).1
-      p.num_div_denom |>.trans (mul_comm _ _)).symm
-  refine isHolonomicOn_one.of_smul_eq_smul (a := p.num) (b := p.denom) p.denom_ne_zero ?_
-  simpa [Algebra.smul_def, algebraMap_apply'] using hf
+    (h : IntegralSeries ℤ (f.subst χ)) : f ∈ integralHolonomicSeries U hχ :=
+  mem_integralHolonomicSeries_of_isHolonomicOn (isHolonomicOn_of_coe_eq hp) h
 
 /-- If `p` is a rational function without a pole at the origin such that `p ∘ χ` has integral
 coefficients, then `H(U, χ, ℤ)` contains `ℤ[p]`. So it is an algebra over `ℤ[p]`. -/

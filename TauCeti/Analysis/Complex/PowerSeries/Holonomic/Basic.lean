@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.Complex.MeromorphicBasis
 public import TauCeti.RingTheory.Derivation.LinearSystem
 public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
+public import Mathlib.RingTheory.LaurentSeries
 import Mathlib.Algebra.Polynomial.Derivation
 import TauCeti.RingTheory.Derivation.Wronskian.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -22,9 +23,10 @@ every point of `U`. Only the singular points in `U`, where the leading coefficie
 a condition (`PowerSeries.isHolonomicOn_iff_forall_aeval_eq_zero_imp`). The other solutions of the
 equation may have poles, and different equations may be used for different series.
 
-These series form a `k`-algebra (`PowerSeries.holonomicSubalgebra`), which is closed under
+These series form a `K`-algebra (`PowerSeries.holonomicSubalgebra`), which is closed under
 multiplication by any rational function without a pole at the origin, even one with poles in `U`
-(`PowerSeries.IsHolonomicOn.of_smul_eq_smul`). To see this, replace the equations of `f` and `g` by
+(`PowerSeries.IsHolonomicOn.of_smul_eq_smul`). In particular the expansions of such rational
+functions are holonomic on every set (`PowerSeries.isHolonomicOn_of_coe_eq`). To see this, replace the equations of `f` and `g` by
 first-order linear systems. An invertible matrix of meromorphic solutions exists for the direct sum
 and for the tensor product of two systems as soon as one exists for each of them, and it
 provides a full meromorphic solution basis for the scalar equation of `f + g` or `f * g` extracted
@@ -37,7 +39,7 @@ coefficients `K` of the series (`PowerSeries.IsHolonomicOn.map`).
 
 * `PowerSeries.IsHolonomicOn k U f`: the series `f` satisfies a linear differential equation over
   `k[X]` that has a full meromorphic solution basis at every point of `U`.
-* `PowerSeries.holonomicSubalgebra k K U`: the `k`-algebra of these series.
+* `PowerSeries.holonomicSubalgebra k K U`: the `K`-algebra of these series.
 
 ## References
 
@@ -50,7 +52,7 @@ coefficients `K` of the series (`PowerSeries.IsHolonomicOn.map`).
 public section
 
 open Matrix Polynomial TauCeti TauCeti.meromorphicGerms
-open scoped Kronecker
+open scoped Kronecker LaurentSeries RatFunc
 
 namespace PowerSeries
 
@@ -242,6 +244,13 @@ theorem IsHolonomicOn.mul (hf : IsHolonomicOn k U f) (hg : IsHolonomicOn k U g) 
     simp only [← smul_mul_smul_comm, ← Finset.mul_sum, ← Finset.sum_mul, ← hfy, ← hgz]
     rw [smul_mul_smul_comm, smul_mul_smul_comm, mul_comm r q]
 
+/-- A constant multiple of a series that is holonomic on `U` is holonomic on `U`. The constant can be
+any element of `K`. -/
+protected theorem IsHolonomicOn.smul (hf : IsHolonomicOn k U f) (c : K) :
+    IsHolonomicOn k U (c • f) := by
+  rw [smul_eq_C_mul]
+  exact (isHolonomicOn_C c).mul hf
+
 /-- If `f` is holonomic on `U` and `b • g = a • f` for polynomials `a` and `b ≠ 0`, then `g` is
 holonomic on `U`. In particular a product of `f` with a rational function that has no pole at the
 origin is holonomic on `U`, whether or not the rational function has poles in `U`. -/
@@ -251,6 +260,17 @@ theorem IsHolonomicOn.of_smul_eq_smul (hf : IsHolonomicOn k U f) {a b : k[X]} (h
   refine .of_isSystemSolution hq (mul_ne_zero hq hb) hy hU (c := a • c) ?_
   simp only [Pi.smul_apply, smul_assoc, ← Finset.smul_sum, ← hfy]
   rw [mul_smul q b g, h, smul_comm q a f]
+
+/-- The expansion at the origin of a rational function without a pole there is holonomic on every
+set, even one that contains poles of the function. -/
+theorem isHolonomicOn_of_coe_eq {f : k⟦X⟧} {p : k⟮X⟯} (hp : (f : k⸨X⸩) = p) :
+    IsHolonomicOn k U f := by
+  have hf : (p.denom : k⟦X⟧) * f = p.num := HahnSeries.ofPowerSeries_injective (Γ := ℤ) <| by
+    rw [coe_mul, hp, RatFunc.coe_coe, RatFunc.coe_coe, ← _root_.map_mul]
+    exact congrArg _ ((div_eq_iff (RatFunc.algebraMap_ne_zero p.denom_ne_zero)).1
+      p.num_div_denom |>.trans (mul_comm _ _)).symm
+  refine isHolonomicOn_one.of_smul_eq_smul (a := p.num) (b := p.denom) p.denom_ne_zero ?_
+  simpa [Algebra.smul_def, algebraMap_apply'] using hf
 
 /-- Multiplication by a nonzero polynomial preserves and reflects being holonomic on `U`. -/
 theorem isHolonomicOn_polynomial_smul_iff {p : k[X]} (hp : p ≠ 0) :
@@ -269,12 +289,12 @@ theorem IsHolonomicOn.sub (hf : IsHolonomicOn k U f) (hg : IsHolonomicOn k U g) 
   exact hf.add hg.neg
 
 variable (k K U) in
-/-- The `k`-algebra of power series over `K` that are holonomic on `U`. -/
-def holonomicSubalgebra : Subalgebra k K⟦X⟧ where
+/-- The `K`-algebra of power series over `K` that are holonomic on `U`, with equations over `k`. -/
+def holonomicSubalgebra : Subalgebra K K⟦X⟧ where
   carrier := {f | IsHolonomicOn k U f}
   mul_mem' hf hg := hf.mul hg
   add_mem' hf hg := hf.add hg
-  algebraMap_mem' c := by simp [PowerSeries.algebraMap_apply]
+  algebraMap_mem' c := isHolonomicOn_C c
 
 /-- Membership in the algebra of holonomic series on `U`. -/
 @[simp]

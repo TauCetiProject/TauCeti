@@ -110,6 +110,7 @@ theorem derivation_coordinate :
 
 /-- Iterated differentiation on the germ field agrees with the iterated derivative of meromorphic
 functions. -/
+@[simp]
 theorem iterate_derivation_mk {f : 𝕜 → 𝕜} (hf : MeromorphicAt f a) (n : ℕ) :
     derivation^[n] (mk f hf) =
       mk (iteratedDeriv n f)
