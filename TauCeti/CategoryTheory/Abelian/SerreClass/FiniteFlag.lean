@@ -24,7 +24,9 @@ filtration with factors in `P`. The general statement has this as its hypothesis
 * `TauCeti.ExactStructure.isSerreClass_hasFiniteFlag`: if the subobjects and the quotients of the
   objects with `P` have finite flags with factors in `P`, then the objects with such flags form a
   Serre class.
-* `TauCeti.ExactStructure.isSerreClass_hasFiniteFlag_of_simple`: the case of simple objects.
+* `TauCeti.ExactStructure.isSerreClass_hasFiniteFlag_of_simple`: the case of simple objects. In
+  particular the objects filtered by the `L σ` with `σ ∈ s` form a Serre class if these `L σ` are
+  simple (`TauCeti.ExactStructure.filteredBy`).
 -/
 
 public section
@@ -59,5 +61,13 @@ theorem isSerreClass_hasFiniteFlag_of_simple
     · exact ObjectProperty.prop_of_isZero _ (IsZero.of_epi_eq_zero f hf)
     · have := isIso_of_epi_of_ne_zero hf
       exact ObjectProperty.prop_of_iso _ (asIso f) (le_hasFiniteFlag _ P _ hX)
+
+/-- If the `L σ` with `σ ∈ s` are simple, then the objects filtered by them form a Serre class. -/
+instance {I : Type*} {L : I → A} {s : Set I} [∀ σ : s, Simple (L σ)] :
+    (filteredBy L s).IsSerreClass :=
+  isSerreClass_hasFiniteFlag_of_simple fun X hX => by
+    obtain ⟨σ, hσ, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff L).mp hX
+    have : Simple (L σ) := inferInstanceAs (Simple (L (⟨σ, hσ⟩ : s)))
+    exact .of_iso e
 
 end TauCeti.ExactStructure

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.RightQuantization
+import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.Fourier.Adjoint
@@ -50,7 +51,8 @@ support.
   adjoint symbol is conjugate-linear, `(a + b)* = a* + b*` and `(c • a)* = conj c • a*`.
 * `TauCeti.Symbol.integral_inner_quantizeUniformCLM`: for a uniform symbol `a`, `Op_R(a†)` is the
   formal adjoint of `Op(a)`, and dually `TauCeti.Symbol.integral_inner_quantizeRightUniformCLM`:
-  `Op(c†)` is the formal adjoint of `Op_R(c)`.
+  `Op(c†)` is the formal adjoint of `Op_R(c)`. The formal adjoint is unique
+  (`TauCeti.Symbol.eq_quantizeRightUniformCLM_of_forall_integral_inner_eq`).
 * `TauCeti.Symbol.integral_inner_quantizeSchwartzValue_adjoint`: the quantization of `a*` is the
   formal adjoint of the quantization of `a`, and
   `TauCeti.Symbol.coefficient_eq_adjoint_of_forall_integral_inner_eq`: `a*` is the only symbol, of
@@ -63,8 +65,9 @@ support.
   (`HasCompactSpatialSupport.continuous_fourierChar_smul_fourier_slice_sub_smul`,
   `HasCompactSpatialSupport.integrable_fourierChar_smul_fourier_slice_sub_smul`,
   `HasCompactSpatialSupport.exists_norm_integral_fourierChar_smul_fourier_slice_sub_smul_le`).
-  For the symbols vanishing outside a fixed compact set `K`, the constants of these bounds are
-  finite sums of seminorms of `a` on `K`
+  For the symbols vanishing outside a compact set `K` contained in a ball of a fixed radius, the
+  constants of these bounds are finite sums of seminorms of `a` on `K`, whatever the centre of the
+  ball
   (`TauCeti.Symbol.exists_norm_fourier_slice_sub_smul_le_sum_seminorm`,
   `TauCeti.Symbol.exists_norm_integral_fourierChar_smul_fourier_slice_sub_smul_le_sum_seminorm`),
   which makes the adjoint symbol continuous in `a`.
@@ -183,21 +186,24 @@ theorem HasCompactSpatialSupport.exists_norm_fourier_slice_sub_smul_le
   obtain ⟨C₀, hC₀, hdecay⟩ := ha.exists_one_add_norm_pow_mul_norm_fourier_le (n + 1 + ⌈|m|⌉₊)
   exact ⟨_, by positivity, fun s hs ↦ norm_fourier_slice_sub_smul_le_of_decay hdecay hC₀ hs⟩
 
-/-- **The decay of `â(θ, ξ - sθ)` with seminorm constants.** For a compact set `K` and every `R`
-there are finitely many words `α` and a constant `C` such that every symbol `a` of order `m`
-vanishing at positions outside `K` satisfies
-`‖â(θ, ξ - sθ)‖ ≤ C (∑_α p_{K,α,[]}(a)) (1 + ‖θ‖) ^ (-(n + 1)) ⟨ξ⟩ ^ m` for all `|s| ≤ R`. -/
-theorem exists_norm_fourier_slice_sub_smul_le_sum_seminorm (K : Compacts (CoordinateSpace n))
-    (R : ℝ) :
-    ∃ (t : Finset (List (Fin n))) (C : ℝ), 0 ≤ C ∧ ∀ a : Symbol n V W m,
-      (∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) → ∀ s : ℝ, |s| ≤ R → ∀ θ ξ : CoordinateSpace n,
-        ‖𝓕 (fun x ↦ a.coefficient (x, ξ - s • θ)) θ‖ ≤
-          C * (∑ α ∈ t, Symbol.seminorm K α [] a) *
-            ((1 + ‖θ‖) ^ (-((n : ℝ) + 1)) * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) := by
-  obtain ⟨t, C, hC0, hC⟩ := exists_one_add_norm_pow_mul_norm_fourier_le_sum_seminorm (V := V)
-    (W := W) (m := m) K (n + 1 + ⌈|m|⌉₊)
-  refine ⟨t, C * 2 ^ (|m| / 2) * max R 1 ^ |m|, by positivity, fun a haK s hs θ ξ ↦ ?_⟩
-  refine (norm_fourier_slice_sub_smul_le_of_decay (hC a haK)
+/-- **The decay of `â(θ, ξ - sθ)` with seminorm constants.** For a radius `r` and every `R` there
+are finitely many words `α` and a constant `C` such that, for every compact set `K` contained in
+some ball of radius `r`, every symbol `a` of order `m` vanishing at positions outside `K` satisfies
+`‖â(θ, ξ - sθ)‖ ≤ C (∑_α p_{K,α,[]}(a)) (1 + ‖θ‖) ^ (-(n + 1)) ⟨ξ⟩ ^ m` for all `|s| ≤ R`. The
+constant does not depend on the centre of the ball. -/
+theorem exists_norm_fourier_slice_sub_smul_le_sum_seminorm (r R : ℝ) :
+    ∃ (t : Finset (List (Fin n))) (C : ℝ), 0 ≤ C ∧ ∀ (K : Compacts (CoordinateSpace n))
+      (z : CoordinateSpace n), (K : Set (CoordinateSpace n)) ⊆ Metric.closedBall z r →
+        ∀ a : Symbol n V W m, (∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) →
+          ∀ s : ℝ, |s| ≤ R → ∀ θ ξ : CoordinateSpace n,
+            ‖𝓕 (fun x ↦ a.coefficient (x, ξ - s • θ)) θ‖ ≤
+              C * (∑ α ∈ t, Symbol.seminorm K α [] a) *
+                ((1 + ‖θ‖) ^ (-((n : ℝ) + 1)) * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) := by
+  obtain ⟨t, C, hC0, hC⟩ :=
+    exists_one_add_norm_pow_mul_norm_fourier_le_sum_seminorm_of_subset_closedBall (V := V)
+      (W := W) (m := m) r (n + 1 + ⌈|m|⌉₊)
+  refine ⟨t, C * 2 ^ (|m| / 2) * max R 1 ^ |m|, by positivity, fun K z hK a haK s hs θ ξ ↦ ?_⟩
+  refine (norm_fourier_slice_sub_smul_le_of_decay (hC K z hK a haK)
     (mul_nonneg hC0 (Finset.sum_nonneg fun α _ ↦ apply_nonneg _ _)) hs θ ξ).trans_eq ?_
   ring
 
@@ -257,24 +263,26 @@ theorem HasCompactSpatialSupport.exists_norm_integral_fourierChar_smul_fourier_s
   exact ⟨_, mul_nonneg hC0 (integral_nonneg fun θ ↦ by positivity), fun s hs x ξ ↦
     norm_integral_fourierChar_smul_fourier_slice_sub_smul_le fun θ ↦ hC s hs θ ξ⟩
 
-/-- **The growth of `∫ exp(2πi ⟪θ, x⟫) â(θ, ξ - sθ) dθ` with seminorm constants.** For a compact
-set `K` and every `R` there are finitely many words `α` and a constant `C` such that every symbol
-`a` of order `m` vanishing at positions outside `K` satisfies
+/-- **The growth of `∫ exp(2πi ⟪θ, x⟫) â(θ, ξ - sθ) dθ` with seminorm constants.** For a radius
+`r` and every `R` there are finitely many words `α` and a constant `C` such that, for every compact
+set `K` contained in some ball of radius `r`, every symbol `a` of order `m` vanishing at positions
+outside `K` satisfies
 `‖∫ exp(2πi ⟪θ, x⟫) â(θ, ξ - sθ) dθ‖ ≤ C (∑_α p_{K,α,[]}(a)) ⟨ξ⟩ ^ m` for all positions `x` and
-all `|s| ≤ R`. -/
-theorem exists_norm_integral_fourierChar_smul_fourier_slice_sub_smul_le_sum_seminorm
-    (K : Compacts (CoordinateSpace n)) (R : ℝ) :
-    ∃ (t : Finset (List (Fin n))) (C : ℝ), 0 ≤ C ∧ ∀ a : Symbol n V W m,
-      (∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) → ∀ s : ℝ, |s| ≤ R → ∀ x ξ : CoordinateSpace n,
-        ‖∫ θ, (𝐞 ⟪θ, x⟫ : ℂ) • 𝓕 (fun y ↦ a.coefficient (y, ξ - s • θ)) θ‖ ≤
-          C * (∑ α ∈ t, Symbol.seminorm K α [] a) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+all `|s| ≤ R`. The constant does not depend on the centre of the ball. -/
+theorem exists_norm_integral_fourierChar_smul_fourier_slice_sub_smul_le_sum_seminorm (r R : ℝ) :
+    ∃ (t : Finset (List (Fin n))) (C : ℝ), 0 ≤ C ∧ ∀ (K : Compacts (CoordinateSpace n))
+      (z : CoordinateSpace n), (K : Set (CoordinateSpace n)) ⊆ Metric.closedBall z r →
+        ∀ a : Symbol n V W m, (∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) →
+          ∀ s : ℝ, |s| ≤ R → ∀ x ξ : CoordinateSpace n,
+            ‖∫ θ, (𝐞 ⟪θ, x⟫ : ℂ) • 𝓕 (fun y ↦ a.coefficient (y, ξ - s • θ)) θ‖ ≤
+              C * (∑ α ∈ t, Symbol.seminorm K α [] a) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   obtain ⟨t, C, hC0, hC⟩ := exists_norm_fourier_slice_sub_smul_le_sum_seminorm (V := V) (W := W)
-    (m := m) K R
+    (m := m) r R
   set I := ∫ θ : CoordinateSpace n, (1 + ‖θ‖) ^ (-((n : ℝ) + 1))
   refine ⟨t, C * I, mul_nonneg hC0 (integral_nonneg fun θ ↦ by positivity),
-    fun a haK s hs x ξ ↦ ?_⟩
+    fun K z hK a haK s hs x ξ ↦ ?_⟩
   refine (norm_integral_fourierChar_smul_fourier_slice_sub_smul_le fun θ ↦
-    hC a haK s hs θ ξ).trans_eq ?_
+    hC K z hK a haK s hs θ ξ).trans_eq ?_
   ring
 
 end Slice
@@ -296,6 +304,11 @@ the left symbol `TauCeti.Symbol.ofRight` of the right quantization of the pointw
 (`TauCeti.Symbol.integral_inner_quantizeSchwartzValue_adjoint`). -/
 def adjoint (a : Symbol n V W m) (ha : a.HasCompactSpatialSupport) : Symbol n W V m :=
   (a.map adjointRealCLM).ofRight (ha.map _)
+
+/-- The adjoint symbol is the left symbol of the right quantization of the pointwise adjoint. -/
+theorem adjoint_eq_ofRight (a : Symbol n V W m) (ha : a.HasCompactSpatialSupport) :
+    adjoint a ha = (a.map adjointRealCLM).ofRight (ha.map _) :=
+  (rfl)
 
 theorem coefficient_adjoint (a : Symbol n V W m) (ha : a.HasCompactSpatialSupport)
     (y ξ : CoordinateSpace n) :
@@ -483,6 +496,24 @@ theorem integral_inner_quantizeSchwartzValue_adjoint (a : Symbol n V W m)
   have h := integral_inner_quantizeUniformCLM a ha.isUniform u v
   rw [← quantizeUniformCLM_adjoint a ha] at h
   simpa only [quantizeUniformCLM_apply] using h
+
+/-- **Uniqueness of the formal adjoint.** An operator `B` on Schwartz space with
+`∫ ⟪Op(a) u, v⟫ = ∫ ⟪u, B v⟫` for all compactly supported Schwartz functions `u` and `v` is the
+right quantization of the pointwise adjoint `a(x, ξ)†`. -/
+theorem eq_quantizeRightUniformCLM_of_forall_integral_inner_eq (ha : a.IsUniform)
+    {B : 𝓢(CoordinateSpace n, W) →L[ℂ] 𝓢(CoordinateSpace n, V)}
+    (hB : ∀ (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)), HasCompactSupport u →
+      HasCompactSupport v →
+        ∫ x, inner ℂ (quantizeUniformCLM a ha u x) (v x) = ∫ x, inner ℂ (u x) (B v x)) :
+    B = quantizeRightUniformCLM (a.map adjointRealCLM) (ha.map _) := by
+  refine DFunLike.coe_injective (B.continuous.ext_on SchwartzMap.dense_hasCompactSupport
+    (ContinuousLinearMap.continuous _) fun v hv ↦ ?_)
+  refine DFunLike.coe_injective (eq_of_forall_integral_inner_eq_of_continuous (𝕜 := ℂ)
+    (μ := volume) (B v).continuous (SchwartzMap.continuous _) fun u ↦ ?_)
+  have hu := u.hasCompactSupport
+  simpa only [HasCompactSupport.toSchwartzMap_toFun] using
+    (hB (hu.toSchwartzMap u.contDiff) v hu hv).symm.trans
+      (integral_inner_quantizeUniformCLM a ha _ v)
 
 /-- **Uniqueness of the adjoint symbol.** A symbol `b`, of any order, whose quantization is the
 formal adjoint of the quantization of `a` on compactly supported Schwartz functions,

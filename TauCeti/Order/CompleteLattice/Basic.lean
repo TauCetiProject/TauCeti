@@ -8,6 +8,8 @@ module
 public import Mathlib.Order.CompleteLattice.Basic
 public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Data.Finset.Range
+public import Mathlib.Order.SuccPred.Limit
+public import Mathlib.Order.WithBot
 
 import Mathlib.Data.Fin.Basic
 import TauCeti.Data.Fin.Rev
@@ -36,8 +38,15 @@ This file adds supremum and infimum identities for complete lattices that are no
   the supremum over `i ∈ [k, m]`.
 * `TauCeti.iSup_le_two_mul_toNat_add_one_div_two`: reading a family along
   `m ↦ (m.toNat + 1) / 2` over the integers `m ≤ 2 n` reaches exactly the indices `k ≤ n`.
+* `TauCeti.biSup_lt_eq_iSup_Iio_biSup_lt`: below a successor prelimit `m`, the supremum over
+  `j < m` is the supremum over `k < m` of the suprema over `j < k`.
 * `TauCeti.iInf_mem_range_succ_eq_iInf`: for a family with `S j₀ ≤ S j` for all `j ≥ j₀`, the
   infimum of the first `j₀ + 1` members is the infimum of all members.
+* `WithTop.lt_biSup_lt_iff_exists_mem`: if `S` contains a point of `[s, t)` for all `s < t`, a
+  supremum over `s < t` exceeds `a` if and only if the supremum over `s ≤ q` does for some `q ∈ S`
+  with `q < t`.
+* `Antitone.biSup_gt_eq_of_eqOn_Ioc`: the supremum over `x > a` of an antitone family that is
+  constant on `(a, b]` is that constant.
 -/
 
 public section
@@ -121,6 +130,16 @@ theorem iSup_le_two_mul_toNat_add_one_div_two {α : Type*} [CompleteLattice α] 
     (iSup₂_le fun k hk ↦ le_iSup₂_of_le (2 * (k : ℤ)) (by omega)
       (by rw [show ((2 * (k : ℤ)).toNat + 1) / 2 = k by omega]))
 
+/-- **Suprema below a successor prelimit.** If `m` is a successor prelimit, the supremum of `f`
+over `j < m` is the supremum, over `k < m`, of the suprema of `f` over `j < k`. -/
+theorem biSup_lt_eq_iSup_Iio_biSup_lt {ι α : Type*} [Preorder ι] [CompleteLattice α] (f : ι → α)
+    {m : ι} (hm : Order.IsSuccPrelimit m) :
+    ⨆ (j) (_ : j < m), f j = ⨆ k : Set.Iio m, ⨆ (j) (_ : j < (k : ι)), f j := by
+  refine le_antisymm (iSup₂_le fun j hj ↦ ?_)
+    (iSup_le fun k ↦ iSup₂_mono' fun j hj ↦ ⟨j, hj.trans k.property, le_rfl⟩)
+  obtain ⟨k, hjk, hkm⟩ := hm.nonempty_Ioo_of_lt hj
+  exact le_iSup_of_le ⟨k, hkm⟩ (le_iSup₂_of_le j hjk le_rfl)
+
 /-- If `S j₀ ≤ S j` for all `j ≥ j₀`, then the infimum of the first `j₀ + 1` members of the family
 `S` is the infimum of all members. -/
 theorem iInf_mem_range_succ_eq_iInf {α : Type*} [CompleteLattice α] (S : ℕ → α) (j₀ : ℕ)
@@ -130,4 +149,31 @@ theorem iInf_mem_range_succ_eq_iInf {α : Type*} [CompleteLattice α] (S : ℕ �
   · exact iInf₂_le j (Finset.mem_range.2 (by omega))
   · exact (iInf₂_le j₀ (Finset.mem_range.2 (by omega))).trans (hS j h)
 
+/-- If an antitone family `f` takes the constant value `c` on `(a, b]`, with `a < b`, then its
+supremum over all `x > a` is `c`. -/
+theorem _root_.Antitone.biSup_gt_eq_of_eqOn_Ioc {ι α : Type*} [LinearOrder ι] [CompleteLattice α]
+    {f : ι → α} (hf : Antitone f) {a b : ι} (hab : a < b) {c : α}
+    (h : Set.EqOn f (fun _ ↦ c) (Set.Ioc a b)) : ⨆ (x) (_ : a < x), f x = c := by
+  refine le_antisymm (iSup₂_le fun x hx ↦ ?_) (le_iSup₂_of_le b hab (h ⟨hab, le_rfl⟩).ge)
+  exact (hf (min_le_left x b)).trans_eq (h ⟨lt_min hx hab, min_le_right _ _⟩)
+
 end TauCeti
+
+namespace WithTop
+
+/-- If `S` contains a point of `[s, t)` for all `s < t`, then the supremum of `g` strictly before
+`t` exceeds `a` if and only if its supremum up to some `q ∈ S` with `q < t` does. A countable `S`
+with this property for all `t` is provided by `WithTop.exists_countable_forall_lt_exists_mem`. -/
+theorem lt_biSup_lt_iff_exists_mem {ι β : Type*} [Preorder ι] [CompleteLinearOrder β] {S : Set ι}
+    {t : WithTop ι} (hS : ∀ s : ι, s < t → ∃ q ∈ S, s ≤ q ∧ q < t) {g : ι → β} {a : β} :
+    a < ⨆ (s : ι) (_ : (s : WithTop ι) < t), g s ↔
+      ∃ q ∈ S, (q : WithTop ι) < t ∧ a < ⨆ s ≤ q, g s := by
+  simp only [lt_iSup_iff, exists_prop]
+  constructor
+  · rintro ⟨s, hst, hs⟩
+    obtain ⟨q, hq, hsq, hqt⟩ := hS s hst
+    exact ⟨q, hq, hqt, s, hsq, hs⟩
+  · rintro ⟨q, -, hqt, s, hsq, hs⟩
+    exact ⟨s, (coe_le_coe.2 hsq).trans_lt hqt, hs⟩
+
+end WithTop

@@ -22,6 +22,11 @@ maps from the stages. For ring homomorphisms `F = f` this is Mathlib's
 `Ring.DirectLimit.ringEquiv`; for `A`-algebra maps `F` it identifies `Ring.DirectLimit G f` with a
 colimit that carries the `A`-algebra structure.
 
+A commutative ring `L` with compatible maps from the stages is isomorphic to
+`Ring.DirectLimit G f` when every element of `L` comes from a stage and two elements of a stage
+with the same image in `L` agree at a later stage. So compatible ring homomorphisms out of the
+stages induce a ring homomorphism out of `L`.
+
 ## Main results
 
 * `TauCeti.Ring.DirectLimit.of_comp_f`: the canonical maps into the colimit are compatible with
@@ -31,6 +36,11 @@ colimit that carries the `A`-algebra structure.
 * `TauCeti.Ring.DirectLimit.ringEquivOfEq`: the ring isomorphism between `Ring.DirectLimit G f`
   and the generic colimit `DirectLimit G F` when `F i j` agrees pointwise with `f i j`, with its
   values on stage elements in both directions (`ringEquivOfEq_of`, `ringEquivOfEq_symm_mk`).
+* `TauCeti.Ring.DirectLimit.ringEquivOfExhaustive`: a ring exhausted by the stages, in which
+  elements of a stage are identified only if they agree at a later stage, is isomorphic to
+  `Ring.DirectLimit G f`.
+* `TauCeti.Ring.DirectLimit.liftOfExhaustive`: the ring homomorphism out of such a ring induced by
+  compatible ring homomorphisms out of the stages.
 * `Ring.DirectLimit.ringEquivIntOfIsEmpty`: over an empty index set the colimit is `ℤ`.
 * `TauCeti.isDomain_of_directed`: a directed colimit of domains, possibly noncommutative,
   described elementwise, is a domain.
@@ -103,6 +113,63 @@ theorem ringEquivOfEq_symm_mk (x : Σ i, G i) :
   rw [RingEquiv.symm_apply_eq, ringEquivOfEq_of, _root_.DirectLimit.Ring.of_apply]
 
 end RingHomClass
+
+section Exhaustive
+
+variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] {G : ι → Type*} [∀ i, CommRing (G i)]
+  {f : ∀ i j, i ≤ j → G i → G j} {L : Type*} [CommRing L] {φ : ∀ i, G i →+* L}
+  (hφf : ∀ i j (h : i ≤ j) a, φ j (f i j h a) = φ i a)
+  (hcover : ∀ x : L, ∃ i a, φ i a = x)
+  (hker : ∀ i (a b : G i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, f i j h a = f i j h b)
+
+include hφf hcover hker in
+private theorem bijective_lift_of_exhaustive : Function.Bijective (lift G f L φ hφf) := by
+  have : Nonempty ι := ⟨(hcover 0).choose⟩
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_, fun x ↦ ?_⟩
+  · obtain ⟨i, a, rfl⟩ := exists_of z
+    rw [lift_of] at hz
+    obtain ⟨j, hij, ha⟩ := hker i a 0 (hz.trans (map_zero _).symm)
+    rw [← of_f hij, ha, of_f, map_zero]
+  · obtain ⟨i, a, rfl⟩ := hcover x
+    exact ⟨of G f i a, lift_of ..⟩
+
+/-- A commutative ring `L` with compatible maps `φ i` from the stages is isomorphic to
+`Ring.DirectLimit G f` if every element of `L` comes from a stage and two elements of a stage with
+the same image in `L` agree at a later stage. The isomorphism sends the image of an element `a` of
+stage `i` under `Ring.DirectLimit.of` to `φ i a` (`ringEquivOfExhaustive_of`). -/
+noncomputable def ringEquivOfExhaustive : _root_.Ring.DirectLimit G f ≃+* L :=
+  .ofBijective (lift G f L φ hφf) (bijective_lift_of_exhaustive hφf hcover hker)
+
+/-- `ringEquivOfExhaustive` sends the image of an element of stage `i` in the direct limit to its
+image in `L`. -/
+@[simp]
+theorem ringEquivOfExhaustive_of (i : ι) (a : G i) :
+    ringEquivOfExhaustive hφf hcover hker (of G f i a) = φ i a := by
+  rw [ringEquivOfExhaustive, RingEquiv.ofBijective_apply, lift_of]
+
+/-- The inverse of `ringEquivOfExhaustive` sends the image in `L` of an element of stage `i` to its
+image in the direct limit. -/
+@[simp]
+theorem ringEquivOfExhaustive_symm_map (i : ι) (a : G i) :
+    (ringEquivOfExhaustive hφf hcover hker).symm (φ i a) = of G f i a := by
+  rw [RingEquiv.symm_apply_eq, ringEquivOfExhaustive_of]
+
+variable {P : Type*} [CommRing P] (g : ∀ i, G i →+* P)
+  (hg : ∀ i j (h : i ≤ j) a, g j (f i j h a) = g i a)
+
+/-- The ring homomorphism out of a ring `L` exhausted by the stages that is induced by compatible
+ring homomorphisms `g i` out of the stages. It is obtained from `Ring.DirectLimit.lift` through
+`ringEquivOfExhaustive`. -/
+noncomputable def liftOfExhaustive : L →+* P :=
+  (lift G f P g hg).comp (ringEquivOfExhaustive hφf hcover hker).symm.toRingHom
+
+/-- The induced ring homomorphism restricts to the given family on the stages. -/
+@[simp]
+theorem liftOfExhaustive_map (i : ι) (a : G i) :
+    liftOfExhaustive hφf hcover hker g hg (φ i a) = g i a := by
+  simp [liftOfExhaustive]
+
+end Exhaustive
 
 end TauCeti.Ring.DirectLimit
 

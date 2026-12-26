@@ -51,7 +51,6 @@ theorem exists_zeroSpecialization_weakSignCell {g : ι → (V →ᴬ[ℝ] ℝ)}
     (fun j => (weakSignCellRows g σ j).toAffineMap) hconv hne
   obtain ⟨p, hp, hpoint⟩ := hconv.exists_mem_zero_iff_forall hne
     (fun j => (weakSignCellRows g σ j).toAffineMap)
-    (fun j x hx => mem_weakSignCell_iff_rows.mp (hF.subset hx) j)
   let τ : ι → SignType := fun j => SignType.sign (g j p)
   have hτ : SignSpecializes τ σ := mem_weakSignCell_iff_specializes.mp (hF.subset hp)
   have hτne : (signCell g τ).Nonempty := ⟨p, mem_signCell_sign g p⟩

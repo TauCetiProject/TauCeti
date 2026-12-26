@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Foelner.Tempered
-public import TauCeti.MeasureTheory.Measure.Haar.Iterate
+public import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import TauCeti.Topology.Algebra.Group.Contraction
 import Mathlib.Topology.Baire.LocallyCompactRegular
 

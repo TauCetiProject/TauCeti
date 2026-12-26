@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Lp
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
@@ -70,6 +73,24 @@ integrable when `p < 2`, but the factors are square-integrable by the Sobolev em
 positive dimension (`TauCeti.SquareChartPartition.MemBesselPotential.of_add_of_inv_eq`), while in
 dimension zero every section is locally integrable.
 
+A smooth fibrewise bilinear map `Q : W × W' → W₂` is a smooth bundle map `W → Hom(W', W₂)`, which
+acts continuously on `H^s` (`TauCeti.SquareChartPartition.sobolevMapCLM`). Followed by the
+multiplication `H^s(Hom(W', W₂)) × H^s(W') → H^s(W₂)` it gives, for `n < 2 s`, the continuous
+bilinear map `H^s(W) × H^s(W') → H^s(W₂)` induced by `Q`
+(`TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL`), so that
+`‖Q(u, v)‖_{H^s} ≤ C ‖u‖_{H^s} ‖v‖_{H^s}`. It sends the elements given by locally integrable
+sections `u` and `v` to that given by `y ↦ Q y (u y) (v y)`
+(`TauCeti.SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL`); this determines
+it, since every element of `H^s`, `s ≥ 0`, is given by a locally integrable section
+(`TauCeti.SquareChartPartition.exists_ofSection_eq_toDistribution`).
+
+For the fibrewise scalar multiplication `TauCeti.smulSection` this is the product of an `H^s`
+function and an `H^s` section, `H^s × H^s(V) → H^s(V)`, `(f, χ) ↦ f χ`
+(`TauCeti.SquareChartPartition.sobolevSMulL`); for `V` the trivial line it is the multiplication of
+`H^s`. The bilinear map induced by any `Q` is `Q` pointwise on smooth sections, and hence, by
+density of the smooth sections, linear over `H^s` functions. In particular `H^s(V)` is a module
+over `H^s`.
+
 ## Main declarations
 
 * `TauCeti.SquareChartPartition.memSobolev_ofSection_bilin_of_finrank_lt_two_mul` and
@@ -81,6 +102,17 @@ dimension zero every section is locally integrable.
 * `TauCeti.SquareChartPartition.besselPotentialHomMulOfFinrankLtL`: continuous multiplication of
   `H^{s,p}` sections for `s p > n`, with
   `besselPotentialToDistribution_besselPotentialHomMulOfFinrankLtL`.
+* `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL`: the continuous bilinear map of
+  `H^s` sections induced by a smooth fibrewise bilinear map for `n < 2 s`, with
+  `TauCeti.SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL` and, on smooth
+  sections, `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection`.
+* `TauCeti.SquareChartPartition.sobolevSMulL`: the product of an `H^s` function and an `H^s`
+  section, with `TauCeti.SquareChartPartition.toDistribution_sobolevSMulL`.
+* `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_sobolevSMulL_left`: the bilinear map
+  induced by `Q` is linear over `H^s` functions, `Q (f u, v) = f Q (u, v)`.
+* `TauCeti.SquareChartPartition.sobolevSMulL_sobolevSMulL`,
+  `TauCeti.SquareChartPartition.sobolevSMulL_ofContMDiffSection_of_forall_eq`: `H^s(V)` is a module
+  over `H^s`, on which the constant functions act by scalar multiplication.
 
 ## References
 
@@ -587,5 +619,235 @@ theorem besselPotentialToDistribution_besselPotentialHomMulOfFinrankLtL (hp : 1 
   besselPotentialToDistribution_besselPotentialHomMulL P₁ P₂ P₃ _ _ hp hsp hφ hσ hα hξ
 
 end HomMul
+
+/-! ### Fibrewise bilinear maps on `H^s` sections -/
+
+section Bilinear
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+  [CompactSpace M]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
+  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, E)]
+  {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
+  {W' : M → Type*} [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)]
+  [∀ x, TopologicalSpace (W' x)] [TopologicalSpace (TotalSpace G' W')]
+  [FiberBundle G' W'] [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' 𝓘(ℝ, E)]
+  {G₂ : Type*} [NormedAddCommGroup G₂] [NormedSpace ℝ G₂] [FiniteDimensional ℝ G₂]
+  {W₂ : M → Type*} [∀ x, AddCommGroup (W₂ x)] [∀ x, Module ℝ (W₂ x)]
+  [∀ x, TopologicalSpace (W₂ x)] [TopologicalSpace (TotalSpace G₂ W₂)]
+  [FiberBundle G₂ W₂] [VectorBundle ℝ G₂ W₂] [ContMDiffVectorBundle ∞ G₂ W₂ 𝓘(ℝ, E)]
+  [∀ x, IsTopologicalAddGroup (W₂ x)] [∀ x, ContinuousSMul ℝ (W₂ x)]
+  {κ κ' κ₂ : Type*} [Fintype κ] [Fintype κ'] [Fintype κ₂]
+  (A : SquareChartPartition κ 𝓘(ℝ, E) (G →L[ℝ] ℝ)
+    fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
+  (A' : SquareChartPartition κ' 𝓘(ℝ, E) (G' →L[ℝ] ℝ)
+    fun x ↦ W' x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
+  (A₂ : SquareChartPartition κ₂ 𝓘(ℝ, E) (G₂ →L[ℝ] ℝ)
+    fun x ↦ W₂ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
+  (Q : Cₛ^∞⟮𝓘(ℝ, E); G →L[ℝ] G' →L[ℝ] G₂, fun x ↦ W x →L[ℝ] W' x →L[ℝ] W₂ x⟯) {s : ℝ}
+
+/-- **Smooth fibrewise bilinear maps on `H^s` sections above half the dimension.** On a compact
+manifold of dimension `n`, let `n < 2 s`. A smooth fibrewise bilinear map `Q : W × W' → W₂` induces
+a continuous bilinear map `H^s(W) × H^s(W') → H^s(W₂)`, for any square chart partitions `A`, `A'`,
+`A₂` of the three dual-density bundles defining the Sobolev spaces. It is characterized by its
+distributional sections
+(`TauCeti.SquareChartPartition.toDistribution_sobolevBilinOfFinrankLtTwoMulL`): elements given by
+locally integrable sections `u` and `v` go to the element given by `y ↦ Q y (u y) (v y)`. -/
+def sobolevBilinOfFinrankLtTwoMulL (hs : finrank ℝ E < 2 * s) :
+    A.sobolevSpace s →L[ℝ] A'.sobolevSpace s →L[ℝ] A₂.sobolevSpace s :=
+  -- An auxiliary partition of the dual-density bundle of `Hom(W', W₂)`.
+  let P := (exists_squareChartPartition (I := 𝓘(ℝ, E)) (F := (G' →L[ℝ] G₂) →L[ℝ] ℝ)
+    (V := fun x ↦ (W' x →L[ℝ] W₂ x) →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)).choose_spec.some
+  P.sobolevHomMulOfFinrankLtTwoMulL A' A₂ hs ∘L A.sobolevMapCLM P Q.contMDiff s
+
+/-- The bilinear map `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL` induced by `Q`
+sends elements of `H^s(W)` and `H^s(W')` whose distributional sections are those of locally
+integrable sections `u` and `v` to the element with the distributional section of
+`y ↦ Q y (u y) (v y)`. -/
+theorem toDistribution_sobolevBilinOfFinrankLtTwoMulL (hs : finrank ℝ E < 2 * s)
+    {α : A.sobolevSpace s} {β : A'.sobolevSpace s} {u : ∀ x, W x} {v : ∀ x, W' x}
+    (hu : LocallyIntegrableSection 𝓘(ℝ, E) G u) (hv : LocallyIntegrableSection 𝓘(ℝ, E) G' v)
+    (hα : A.toDistribution s α = ofSection 𝓘(ℝ, E) G u)
+    (hβ : A'.toDistribution s β = ofSection 𝓘(ℝ, E) G' v) :
+    A₂.toDistribution s (A.sobolevBilinOfFinrankLtTwoMulL A' A₂ Q hs α β) =
+      ofSection 𝓘(ℝ, E) G₂ fun y ↦ Q y (u y) (v y) :=
+  toDistribution_sobolevHomMulOfFinrankLtTwoMulL _ A' A₂ hs
+    (hu.clm_bundle_apply Q.contMDiff.continuous) hv
+    ((A.toDistribution_sobolevMapCLM _ Q.contMDiff α).trans
+      (by rw [hα, mapCLM_ofSection _ hu])) hβ
+
+/-- The bilinear map `TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL` induced by `Q`
+extends the pointwise application of `Q` to smooth sections. -/
+@[simp]
+theorem sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
+    (a : Cₛ^∞⟮𝓘(ℝ, E); G, W⟯) (σ : Cₛ^∞⟮𝓘(ℝ, E); G', W'⟯) :
+    A.sobolevBilinOfFinrankLtTwoMulL A' A₂ Q hs (A.ofContMDiffSection s a)
+      (A'.ofContMDiffSection s σ) = A₂.ofContMDiffSection s ((Q.clmApply a).clmApply σ) := by
+  refine A₂.toDistribution_injective s ?_
+  rw [toDistribution_sobolevBilinOfFinrankLtTwoMulL A A' A₂ Q hs
+    (a.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E))
+    (σ.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E))
+    (A.toDistribution_ofContMDiffSection s a) (A'.toDistribution_ofContMDiffSection s σ),
+    toDistribution_ofContMDiffSection]
+  congr 1
+  ext x
+  simp
+
+/-- If the fibrewise bilinear map `Q : W × W → W₂` is symmetric, so is the bilinear map it induces
+on `H^s` sections. -/
+theorem sobolevBilinOfFinrankLtTwoMulL_comm
+    {Q : Cₛ^∞⟮𝓘(ℝ, E); G →L[ℝ] G →L[ℝ] G₂, fun x ↦ W x →L[ℝ] W x →L[ℝ] W₂ x⟯}
+    (hQ : ∀ x v w, Q x v w = Q x w v) (hs : finrank ℝ E < 2 * s) (α β : A.sobolevSpace s) :
+    A.sobolevBilinOfFinrankLtTwoMulL A A₂ Q hs α β =
+      A.sobolevBilinOfFinrankLtTwoMulL A A₂ Q hs β α := by
+  have hs0 := nonneg_of_finrank_lt_two_mul hs
+  obtain ⟨u, hu, hα⟩ := A.exists_ofSection_eq_toDistribution hs0 α
+  obtain ⟨v, hv, hβ⟩ := A.exists_ofSection_eq_toDistribution hs0 β
+  apply A₂.toDistribution_injective s
+  rw [A.toDistribution_sobolevBilinOfFinrankLtTwoMulL A A₂ Q hs hu hv hα.symm hβ.symm,
+    A.toDistribution_sobolevBilinOfFinrankLtTwoMulL A A₂ Q hs hv hu hβ.symm hα.symm]
+  simp only [hQ _ (u _) (v _)]
+
+end Bilinear
+
+section Module
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+  [CompactSpace M] {ι κ : Type*} [Fintype ι] [Fintype κ]
+  (A : SquareChartPartition ι 𝓘(ℝ, E) (ℝ →L[ℝ] ℝ)
+    fun x : M ↦ Trivial M ℝ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) {s : ℝ}
+
+/-! ### Multiplication by functions -/
+
+section Smul
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+    fun x : M ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
+
+/-- **The product of a Sobolev function and a Sobolev section.** On a compact manifold of dimension
+`n` and for `n < 2 s`, the continuous bilinear map `H^s × H^s(V) → H^s(V)`, `(f, χ) ↦ f χ`. -/
+def sobolevSMulL (hs : finrank ℝ E < 2 * s) :
+    A.sobolevSpace s →L[ℝ] B.sobolevSpace s →L[ℝ] B.sobolevSpace s :=
+  A.sobolevBilinOfFinrankLtTwoMulL B B (smulSection 𝓘(ℝ, E) F V ∞) hs
+
+variable {A B}
+
+/-- If `f` and `χ` are given by a locally integrable function `u` and a locally integrable section
+`v`, then `f χ` is given by the section `x ↦ u(x) v(x)`. -/
+theorem toDistribution_sobolevSMulL (hs : finrank ℝ E < 2 * s) {f : A.sobolevSpace s}
+    {χ : B.sobolevSpace s} {u : M → ℝ} {v : ∀ x, V x}
+    (hu : LocallyIntegrableSection 𝓘(ℝ, E) ℝ (W := Trivial M ℝ) u)
+    (hv : LocallyIntegrableSection 𝓘(ℝ, E) F v)
+    (hf : A.toDistribution s f = ofSection 𝓘(ℝ, E) ℝ (W := Trivial M ℝ) u)
+    (hχ : B.toDistribution s χ = ofSection 𝓘(ℝ, E) F v) :
+    B.toDistribution s (A.sobolevSMulL B hs f χ) = ofSection 𝓘(ℝ, E) F fun x ↦ u x • v x := by
+  rw [sobolevSMulL, A.toDistribution_sobolevBilinOfFinrankLtTwoMulL B B _ hs hu hv hf hχ]
+  simp only [smulSection_apply]
+
+/-- On smooth functions and sections, `TauCeti.SquareChartPartition.sobolevSMulL` is the pointwise
+product. -/
+@[simp]
+theorem sobolevSMulL_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
+    (f : Cₛ^∞⟮𝓘(ℝ, E); ℝ, Trivial M ℝ⟯) (σ : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) :
+    A.sobolevSMulL B hs (A.ofContMDiffSection s f) (B.ofContMDiffSection s σ) =
+      B.ofContMDiffSection s (((smulSection 𝓘(ℝ, E) F V ∞).clmApply f).clmApply σ) :=
+  A.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection B B _ hs f σ
+
+/-- The multiplication of `H^s` functions is commutative. -/
+theorem sobolevSMulL_comm (hs : finrank ℝ E < 2 * s) (f g : A.sobolevSpace s) :
+    A.sobolevSMulL A hs f g = A.sobolevSMulL A hs g f :=
+  A.sobolevBilinOfFinrankLtTwoMulL_comm A (fun x v w ↦ by simp [mul_comm]) hs f g
+
+/-- **Constant functions** act by scalar multiplication: if the smooth function `v` takes the
+constant value `c`, then `v χ = c χ`. For `c = 1` this is the unit law. -/
+theorem sobolevSMulL_ofContMDiffSection_of_forall_eq (hs : finrank ℝ E < 2 * s)
+    {v : Cₛ^∞⟮𝓘(ℝ, E); ℝ, Trivial M ℝ⟯} {c : ℝ} (hv : ∀ x, v x = c) (χ : B.sobolevSpace s) :
+    A.sobolevSMulL B hs (A.ofContMDiffSection s v) χ = c • χ := by
+  refine (B.denseRange_ofContMDiffSection s).induction_on
+    (p := fun χ ↦ A.sobolevSMulL B hs (A.ofContMDiffSection s v) χ = c • χ) χ
+    (isClosed_eq (A.sobolevSMulL B hs _).continuous (continuous_const_smul c)) fun σ ↦ ?_
+  rw [sobolevSMulL_ofContMDiffSection, ← map_smul]
+  congr 1
+  ext x
+  simp [hv]
+
+end Smul
+
+/-! ### Linearity over functions -/
+
+section Linear
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
+  {W' : M → Type*} [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)]
+  [∀ x, TopologicalSpace (W' x)] [TopologicalSpace (TotalSpace G' W')]
+  [FiberBundle G' W'] [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' 𝓘(ℝ, E)]
+  {G₂ : Type*} [NormedAddCommGroup G₂] [NormedSpace ℝ G₂] [FiniteDimensional ℝ G₂]
+  {W₂ : M → Type*} [∀ x, AddCommGroup (W₂ x)] [∀ x, Module ℝ (W₂ x)]
+  [∀ x, TopologicalSpace (W₂ x)] [TopologicalSpace (TotalSpace G₂ W₂)]
+  [FiberBundle G₂ W₂] [VectorBundle ℝ G₂ W₂] [ContMDiffVectorBundle ∞ G₂ W₂ 𝓘(ℝ, E)]
+  [∀ x, IsTopologicalAddGroup (W₂ x)] [∀ x, ContinuousSMul ℝ (W₂ x)]
+  {κ' κ₂ : Type*} [Fintype κ'] [Fintype κ₂]
+  {A} {B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+    fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x}
+  {B' : SquareChartPartition κ' 𝓘(ℝ, E) (G' →L[ℝ] ℝ)
+    fun x ↦ W' x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x}
+  {B₂ : SquareChartPartition κ₂ 𝓘(ℝ, E) (G₂ →L[ℝ] ℝ)
+    fun x ↦ W₂ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x}
+
+/-- **Linearity over functions.** The bilinear map of `H^s` sections induced by a smooth fibrewise
+bilinear map `Q` is linear over `H^s` functions in its first argument: `Q (f u, v) = f Q (u, v)` for
+`f ∈ H^s`, `u ∈ H^s(V)` and `v ∈ H^s(W')`. -/
+theorem sobolevBilinOfFinrankLtTwoMulL_sobolevSMulL_left
+    (Q : Cₛ^∞⟮𝓘(ℝ, E); F →L[ℝ] G' →L[ℝ] G₂, fun x ↦ V x →L[ℝ] W' x →L[ℝ] W₂ x⟯)
+    (hs : finrank ℝ E < 2 * s) (f : A.sobolevSpace s) (u : B.sobolevSpace s)
+    (v : B'.sobolevSpace s) :
+    B.sobolevBilinOfFinrankLtTwoMulL B' B₂ Q hs (A.sobolevSMulL B hs f u) v =
+      A.sobolevSMulL B₂ hs f (B.sobolevBilinOfFinrankLtTwoMulL B' B₂ Q hs u v) := by
+  -- Both sides are continuous in each of the three variables, and agree on smooth sections.
+  set P := B.sobolevBilinOfFinrankLtTwoMulL B' B₂ Q hs
+  set S := A.sobolevSMulL B hs
+  set S₂ := A.sobolevSMulL B₂ hs
+  refine (B'.denseRange_ofContMDiffSection s).induction_on
+    (p := fun v ↦ P (S f u) v = S₂ f (P u v)) v
+    (isClosed_eq (P (S f u)).continuous (S₂ f ∘L P u).continuous) fun τ ↦ ?_
+  refine (B.denseRange_ofContMDiffSection s).induction_on
+    (p := fun u ↦ P (S f u) (B'.ofContMDiffSection s τ) = S₂ f (P u (B'.ofContMDiffSection s τ))) u
+    (isClosed_eq (P.flip _ ∘L S f).continuous (S₂ f ∘L P.flip _).continuous) fun σ ↦ ?_
+  refine (A.denseRange_ofContMDiffSection s).induction_on
+    (p := fun f ↦ P (S f (B.ofContMDiffSection s σ)) (B'.ofContMDiffSection s τ) =
+      S₂ f (P (B.ofContMDiffSection s σ) (B'.ofContMDiffSection s τ))) f
+    (isClosed_eq (P.flip _ ∘L S.flip _).continuous (S₂.flip _).continuous) fun g ↦ ?_
+  simp only [P, S, S₂, sobolevSMulL_ofContMDiffSection,
+    sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection]
+  congr 1
+  ext x
+  simp
+
+/-- **Associativity**: `f (g χ) = (f g) χ` for `f, g ∈ H^s` and `χ ∈ H^s(V)`. -/
+theorem sobolevSMulL_sobolevSMulL (hs : finrank ℝ E < 2 * s) (f g : A.sobolevSpace s)
+    (χ : B.sobolevSpace s) :
+    A.sobolevSMulL B hs f (A.sobolevSMulL B hs g χ) =
+      A.sobolevSMulL B hs (A.sobolevSMulL A hs f g) χ :=
+  (sobolevBilinOfFinrankLtTwoMulL_sobolevSMulL_left _ hs f g χ).symm
+
+end Linear
+
+end Module
 
 end TauCeti.SquareChartPartition

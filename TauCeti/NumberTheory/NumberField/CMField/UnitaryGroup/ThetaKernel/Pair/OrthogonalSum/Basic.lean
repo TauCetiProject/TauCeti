@@ -48,6 +48,9 @@ in particular for the orthogonal sums `TauCeti.FramedHermitianSpace.sum`.
 * `TauCeti.WeilData.exists_norm_eq_one_modKernel_of_target_blocks`,
   `TauCeti.WeilData.exists_norm_eq_one_modKernel_of_source_blocks`: the product formulas for theta
   functionals, with a constant of modulus one.
+* `TauCeti.WeilData.exists_norm_eq_one_modKernel_sum_mul_of_source_blocks`: the product formula
+  for a finite sum of products of polynomials, read as one kernel of the first summand with a
+  polynomial weighted by kernels of the second.
 * `TauCeti.WeilData.exists_norm_eq_one_modKernel_sum_right`,
   `TauCeti.WeilData.exists_norm_eq_one_modKernel_sum_left`: the cases of the orthogonal sums
   `T ⊕ T'` and `S ⊕ S'`.
@@ -62,6 +65,10 @@ Ported from `New.modKernel_block_right`, `New.modKernel_sum_right` and `New.modK
 descends from https://github.com/lsernau/grh-lean). There the theta functionals are fixed by the
 spaces and the constant is `1`; here they are arbitrary. The splitting of the source along an
 arbitrary bijection is added here.
+`TauCeti.WeilData.exists_norm_eq_one_modKernel_sum_mul_of_source_blocks` is adapted from the use of
+`New.modKernel_sum_left` over the sum of `leftSideSeries` coordinates in
+`New.Data.stdClassSum_thirdExchangeKernel_productDatum`, in
+`src/New/OneLift/ComparisonOperator/ThreeExchanges.lean` of the same repository and commit.
 
 The product laws follow the compatibility of the splittings of the Weil representation with
 orthogonal sums in M. Harris, S. S. Kudla and W. J. Sweet, *Theta dichotomy for unitary groups*,
@@ -324,6 +331,49 @@ theorem exists_norm_eq_one_modKernel_of_source_blocks {e : n₁ ⊕ n₂ ≃ n}
     hθ₁ hθ₂
   exact ⟨c, hc, fun a a' b _ h𝔪 Ψ₁ Ψ₂ P₁ P₂ _ _ _ h hg ↦
     W.modKernel_of_source_blocks h₄ h₇ hs a a' b h hg hθc h𝔪 Ψ₁ Ψ₂ P₁ P₂⟩
+
+/-- **The kernel of a split source with a sum of product polynomials.** Let the frame of `S` be
+that of `S₁ ⊕ S₂` reindexed along `e : n₁ ⊕ n₂ ≃ n`, and `θ`, `θ₁`, `θ₂` theta functionals of
+`Hom(S, T)`, `Hom(S₁, T)`, `Hom(S₂, T)`. There is `c` of modulus one such that for all finite
+families of polynomials `P₁ t`, `P₂ t` and points with `g = diag(g₁, g₂)` reindexed along `e`,
+`θ_{a a', b}[Ψ₁ ⊗ Ψ₂, Σ_t P₁ t P₂ t](g, h) =
+c · θ₁_{a,b}[Ψ₁, Σ_t θ₂_{a',b}[Ψ₂, P₂ t](g₂, h) P₁ t](g₁, h)`. -/
+theorem exists_norm_eq_one_modKernel_sum_mul_of_source_blocks {e : n₁ ⊕ n₂ ≃ n}
+    {S₁ : FramedHermitianSpace E s₁} {S₂ : FramedHermitianSpace E s₂}
+    (hS : S.frame = ((S₁.sum S₂).reindex e).frame)
+    {ν : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
+      (S.hom T).rationalVectors.range)} [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
+    {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
+    (hθ : IsThetaFunctional (S.hom T).rationalVectors ν θ)
+    {ν₁ : Measure (((n' × n₁ → InfiniteAdeleRing E) × (n' × n₁ → 𝔸ᶠ[E])) ⧸
+      (S₁.hom T).rationalVectors.range)} [IsProbabilityMeasure ν₁] [ν₁.IsAddRightInvariant]
+    {θ₁ : W.spaceOfData (pairSigns s' s₁) →L[ℂ] ℂ}
+    (hθ₁ : IsThetaFunctional (S₁.hom T).rationalVectors ν₁ θ₁)
+    {ν₂ : Measure (((n' × n₂ → InfiniteAdeleRing E) × (n' × n₂ → 𝔸ᶠ[E])) ⧸
+      (S₂.hom T).rationalVectors.range)} [IsProbabilityMeasure ν₂] [ν₂.IsAddRightInvariant]
+    {θ₂ : W.spaceOfData (pairSigns s' s₂) →L[ℂ] ℂ}
+    (hθ₂ : IsThetaFunctional (S₂.hom T).rationalVectors ν₂ θ₂) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ (a a' b : normOneAutomorphicCharacters E) (𝔪 : Modulus E)
+      (h𝔪 : 𝔪.IsConjFree)
+      (Ψ₁ : (n' × n₁ → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+      (Ψ₂ : (n' × n₂ → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+      {ι : Type*} (A : Finset ι) (P₁ : ι → MvPolynomial (InfinitePlace E × n' × n₁) ℂ)
+      (P₂ : ι → MvPolynomial (InfinitePlace E × n' × n₂) ℂ) (g : adelicUnitaryGroup E s)
+      (g₁ : adelicUnitaryGroup E s₁) (g₂ : adelicUnitaryGroup E s₂) (h : adelicUnitaryGroup E s'),
+      (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]) =
+          reindexEquiv E e (Sum.elim s₁ s₂) (sumHom E s₁ s₂ (g₁, g₂)) →
+        W.modKernel (a * a') b h₄ h₇ θ h𝔪
+            (fun r ↦ Ψ₁ (r ∘ Prod.map id (e ∘ Sum.inl)) * Ψ₂ (r ∘ Prod.map id (e ∘ Sum.inr)))
+            (∑ t ∈ A, MvPolynomial.rename (Prod.map id (Prod.map id (e ∘ Sum.inl))) (P₁ t) *
+              MvPolynomial.rename (Prod.map id (Prod.map id (e ∘ Sum.inr))) (P₂ t)) (g, h) =
+          c * W.modKernel a b h₄ h₇ θ₁ h𝔪 Ψ₁
+            (∑ t ∈ A, W.modKernel a' b h₄ h₇ θ₂ h𝔪 Ψ₂ (P₂ t) (g₂, h) • P₁ t) (g₁, h) := by
+  obtain ⟨c, hc, hker⟩ := W.exists_norm_eq_one_modKernel_of_source_blocks h₄ h₇ hS hθ hθ₁ hθ₂
+  refine ⟨c, hc, fun a a' b 𝔪 h𝔪 Ψ₁ Ψ₂ ι A P₁ P₂ g g₁ g₂ h hg ↦ ?_⟩
+  rw [modKernel_sum_right, modKernel_sum_smul_right, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun t _ ↦ ?_
+  rw [hker a a' b 𝔪 h𝔪 Ψ₁ Ψ₂ (P₁ t) (P₂ t) g g₁ g₂ h hg]
+  ring
 
 /-- **The kernel modulo `𝔪` of an orthogonal sum of targets.** For theta functionals `θ`, `θ₁`, `θ₂`
 of `Hom(S, T₁ ⊕ T₂)`, `Hom(S, T₁)`, `Hom(S, T₂)` there is `c` of modulus one with

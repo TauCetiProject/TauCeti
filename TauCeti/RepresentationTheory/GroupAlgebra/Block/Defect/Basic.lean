@@ -41,11 +41,16 @@ and defect `1`, where `|C_p| = p`.
   order `p ^ blockDefect p e`.
 * `TauCeti.blockDefect_eq_zero_iff`: the defect is `0` exactly when `1` is a defect group.
 * `TauCeti.blockDefect_le`: the defect of any `e ∈ R[G]` is at most the exponent of `p` in `|G|`.
+* `TauCeti.blockDefect_eq_of_forall_brauerProjection_ne_zero`: the defect is that exponent if
+  `Br_S(e) ≠ 0` at every Sylow `p`-subgroup `S`; `TauCeti.blockDefect_one`: this holds for `e = 1`.
 * `TauCeti.blockDefect_eq_iff_forall_sylow`: the defect is that exponent exactly when every Sylow
   `p`-subgroup is a defect group.
+* `TauCeti.blockDefect_domCongr`: the defect of a primitive idempotent of `R[G]^G` is invariant
+  under isomorphisms of groups.
 * `TauCeti.IsBlockIdempotent.card_eq_pow_blockDefect`,
   `TauCeti.IsBlockIdempotent.blockDefect_eq_zero_iff`,
-  `TauCeti.IsBlockIdempotent.blockDefect_eq_iff_forall_sylow`: the same for a block idempotent.
+  `TauCeti.IsBlockIdempotent.blockDefect_eq_iff_forall_sylow`,
+  `TauCeti.IsBlockIdempotent.blockDefect_domCongr`: the same for a block idempotent.
 
 ## References
 
@@ -99,20 +104,46 @@ theorem blockDefect_eq_of_forall_card {p : ℕ} [hp : Fact p.Prime] {e : MonoidA
   simp only [blockDefect_def, he, ↓reduceDIte]
   rw [h _ he.choose_spec, hp.out.factorization_pow, Finsupp.single_eq_same]
 
+/-- The defect at a number `p` that is not prime is `0`. -/
+theorem blockDefect_of_not_prime {p : ℕ} (hp : ¬p.Prime) (e : MonoidAlgebra R G) :
+    blockDefect p e = 0 := by
+  simp [blockDefect_def, Nat.factorization_eq_zero_of_not_prime _ hp]
+
 /-- **The defect is at most the Sylow exponent.** Every `e ∈ R[G]`, `G` finite, satisfies
-`blockDefect p e ≤ a` where `|G|_p = p ^ a`: a defect group is a `p`-subgroup, so it lies in a
-Sylow `p`-subgroup. -/
-theorem blockDefect_le [Finite G] {p : ℕ} [hp : Fact p.Prime] (e : MonoidAlgebra R G) :
+`blockDefect p e ≤ a` where `|G|_p = p ^ a`, since the order of a defect group divides `|G|`. -/
+theorem blockDefect_le [Finite G] {p : ℕ} (e : MonoidAlgebra R G) :
     blockDefect p e ≤ (Nat.card G).factorization p := by
   rw [blockDefect_def]
   split_ifs with h
-  · obtain ⟨n, hn⟩ := IsPGroup.iff_card.1 h.choose_spec.isPGroup
-    obtain ⟨S, hS⟩ := h.choose_spec.isPGroup.exists_le_sylow
-    have hdvd := Subgroup.card_dvd_of_le hS
-    rw [hn, S.card_eq_multiplicity] at hdvd
-    rw [hn, hp.out.factorization_pow, Finsupp.single_eq_same]
-    exact (Nat.pow_dvd_pow_iff_le_right hp.out.one_lt).1 hdvd
+  · exact (Nat.factorization_le_iff_dvd Nat.card_pos.ne' Nat.card_pos.ne').2
+      (Subgroup.card_subgroup_dvd_card _) p
   · exact Nat.zero_le _
+
+/-- **Full defect from the Sylow subgroups.** If `Br_S(e) ≠ 0` at every Sylow `p`-subgroup `S` of
+the finite group `G`, then `e` has defect `a`, where `|G|_p = p ^ a`. -/
+theorem blockDefect_eq_of_forall_brauerProjection_ne_zero [Finite G] {p : ℕ}
+    {e : MonoidAlgebra R G} (he : ∀ S : Sylow p G, brauerProjection (S : Subgroup G) e ≠ 0) :
+    blockDefect p e = (Nat.card G).factorization p := by
+  by_cases hp : p.Prime
+  swap
+  · rw [blockDefect_of_not_prime hp, Nat.factorization_eq_zero_of_not_prime _ hp]
+  have := Fact.mk hp
+  obtain ⟨S⟩ := Sylow.nonempty (p := p) (G := G)
+  refine blockDefect_eq_of_forall_card
+    ((isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero he).2 ⟨S, rfl⟩) fun D hD ↦ ?_
+  obtain ⟨T, rfl⟩ := (isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero he).1 hD
+  exact T.card_eq_multiplicity
+
+variable (R G) in
+/-- The element `1` of `R[G]`, `G` finite, has defect `a`, where `|G|_p = p ^ a`. If `R` is
+a local ring in which the prime `p` is not a unit and `G` is a `p`-group, `1` is the only block
+idempotent (`TauCeti.isBlockIdempotent_iff_eq_one_of_isPGroup`). -/
+@[simp]
+theorem blockDefect_one [Nontrivial R] [Finite G] (p : ℕ) :
+    blockDefect p (1 : MonoidAlgebra R G) = (Nat.card G).factorization p :=
+  blockDefect_eq_of_forall_brauerProjection_ne_zero fun _ ↦ by
+    rw [brauerProjection_one]
+    exact one_ne_zero
 
 end Def
 
@@ -162,6 +193,26 @@ theorem blockDefect_eq_iff_forall_sylow (he : IsPrimitiveIdempotent e) :
     rw [S.card_eq_multiplicity] at hS
     exact (Nat.pow_right_injective hp.out.two_le hS).symm
 
+omit hp in
+/-- **The defect is invariant under group isomorphisms.** For a primitive idempotent `e` of
+`R[G]^G`, with `R` an Artinian ring of characteristic `p`, and an isomorphism `σ : G ≃* G'`, the
+image of `e` in `R[G']` has the defect of `e`. -/
+@[simp]
+theorem blockDefect_domCongr {G' : Type*} [Group G'] (he : IsPrimitiveIdempotent e)
+    (σ : G ≃* G') :
+    blockDefect p (MonoidAlgebra.domCongr R R σ (e : MonoidAlgebra R G)) =
+      blockDefect p (e : MonoidAlgebra R G) := by
+  by_cases hp : p.Prime
+  swap
+  · rw [blockDefect_of_not_prime hp, blockDefect_of_not_prime hp]
+  have := Fact.mk hp
+  obtain ⟨D, hD⟩ := he.exists_isDefectGroup p
+  refine blockDefect_eq_of_forall_card (hD.domCongr_map σ) fun D' hD' ↦ ?_
+  -- A defect group of `σ e` is the image of one of `e`.
+  rw [← Subgroup.map_comap_eq_self_of_surjective (f := σ.toMonoidHom) σ.surjective D'] at hD' ⊢
+  rw [isDefectGroup_domCongr_map_iff] at hD'
+  rw [Subgroup.card_map_of_injective σ.injective, card_eq_pow_blockDefect he hD']
+
 end Primitive
 
 namespace IsBlockIdempotent
@@ -189,6 +240,15 @@ theorem blockDefect_eq_iff_forall_sylow (hb : IsBlockIdempotent b) :
     blockDefect p (b : MonoidAlgebra R G) = (Nat.card G).factorization p ↔
       ∀ S : Sylow p G, IsDefectGroup R p (b : MonoidAlgebra R G) S :=
   TauCeti.blockDefect_eq_iff_forall_sylow hb.isPrimitiveIdempotent_conjInvariants
+
+omit [Fact p.Prime] in
+/-- The defect of a block idempotent of `R[G]`, `R` Artinian of characteristic `p`, is invariant
+under isomorphisms `σ : G ≃* G'` of groups. -/
+@[simp]
+theorem blockDefect_domCongr {G' : Type*} [Group G'] (hb : IsBlockIdempotent b) (σ : G ≃* G') :
+    blockDefect p (MonoidAlgebra.domCongr R R σ (b : MonoidAlgebra R G)) =
+      blockDefect p (b : MonoidAlgebra R G) :=
+  TauCeti.blockDefect_domCongr hb.isPrimitiveIdempotent_conjInvariants σ
 
 end IsBlockIdempotent
 

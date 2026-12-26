@@ -12,11 +12,11 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.GroupTheory.DoubleCoset.Finite
 public import TauCeti.GroupTheory.Index.Basic
 public import Mathlib.GroupTheory.Sylow
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.RepresentationTheory.RelativeNorm
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Cover
 
 /-!
@@ -77,6 +77,8 @@ are described through them.
 * `TauCeti.relTrace_relTrace`: transitivity `Tr_Q^P ∘ Tr_S^Q = Tr_S^P`.
 * `TauCeti.relTrace_mul`, `TauCeti.mul_relTrace`: the product formulas.
 * `TauCeti.augmentation_relTrace`: `ε(Tr_Q^P(a)) = |P : Q| ε(a)`.
+* `Representation.trace_asAlgebraHom_relTrace`: on a representation of `G` the element
+  `Tr_Q^P(a)` acts with trace `|P : Q|` times that of `a`.
 * `TauCeti.coeff_relTrace_of_mem_centralizer`: `Tr_Q^P(a)` has coefficient `|P : Q| a_c` at
   `c ∈ C_G(P)`.
 * `TauCeti.coeff_relTrace_single_inf_centralizer`: the relative trace of `g` from its
@@ -177,6 +179,15 @@ normalises `conjRepresentation R G (g * h)` the other way, with `map_mul`. -/
 theorem conjRepresentation_conjRepresentation (g h : G) (x : MonoidAlgebra R G) :
     conjRepresentation R G g (conjRepresentation R G h x) = conjRepresentation R G (g * h) x := by
   rw [map_mul, mul_apply_eq_comp]
+
+/-- Conjugate elements of `R[G]` act with the same trace on every representation of `G`. -/
+@[simp]
+theorem _root_.Representation.trace_asAlgebraHom_conjRepresentation {V : Type*} [AddCommMonoid V]
+    [Module R V] (ρ : Representation R G V) (g : G) (x : MonoidAlgebra R G) :
+    LinearMap.trace R V (ρ.asAlgebraHom (conjRepresentation R G g x)) =
+      LinearMap.trace R V (ρ.asAlgebraHom x) := by
+  rw [conjRepresentation_apply_eq_mul, map_mul ρ.asAlgebraHom, LinearMap.trace_mul_comm, ← map_mul,
+    ← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
 
 /-- Conjugation preserves the augmentation: `ε(g x g⁻¹) = ε(x)`. -/
 @[simp]
@@ -358,6 +369,17 @@ theorem augmentation_relTrace (a : conjInvariants R Q) :
   simp only [augmentation_conjRepresentation, Finset.sum_const, Finset.card_univ,
     Subgroup.index, Nat.card_eq_fintype_card]
 
+/-- **The trace of a relative trace.** On a representation of `G` the element `Tr_Q^P(a)` acts with
+trace `|P : Q|` times the trace of `a`. -/
+@[simp]
+theorem _root_.Representation.trace_asAlgebraHom_relTrace {V : Type*} [AddCommMonoid V]
+    [Module R V] (ρ : Representation R G V) (a : conjInvariants R Q) :
+    LinearMap.trace R V (ρ.asAlgebraHom (relTrace R Q P a)) =
+      (Q.subgroupOf P).index • LinearMap.trace R V (ρ.asAlgebraHom (a : MonoidAlgebra R G)) := by
+  rw [coe_relTrace, map_sum, map_sum]
+  simp only [Representation.trace_asAlgebraHom_conjRepresentation, Finset.sum_const,
+    Finset.card_univ, Subgroup.index, Fintype.card_eq_nat_card]
+
 /-- **The relative trace does not depend on the transversal.** For any family `s : ι → P` whose
 cosets enumerate `P/Q` bijectively, `Tr_Q^P(a) = ∑ᵢ sᵢ a sᵢ⁻¹`. -/
 theorem relTrace_apply_eq_sum_of_bijective {ι : Type*} [Fintype ι] (s : ι → P)
@@ -438,21 +460,11 @@ theorem relTrace_self [(P.subgroupOf P).FiniteIndex] (a : conjInvariants R P) :
 theorem relTrace_relTrace (hSQ : S ≤ Q) (hQP : Q ≤ P) [(S.subgroupOf Q).FiniteIndex]
     [(S.subgroupOf P).FiniteIndex] (a : conjInvariants R S) :
     relTrace R Q P (relTrace R S Q a) = relTrace R S P a := by
-  -- Cosets of `S` in `Q`, read inside `P`, enumerate `Q/S` through `Q.subgroupOf P ≃* Q`.
-  have hE := Subgroup.mk_mulEquiv_out_bijective (Subgroup.subgroupOfEquivOfLe hQP)
-    (H := (S.subgroupOf P).subgroupOf (Q.subgroupOf P)) (H' := S.subgroupOf Q)
-    fun _ => by simp [Subgroup.mem_subgroupOf]
-  have := Finite.of_injective _ hE.1
-  have := Fintype.ofFinite (Q.subgroupOf P ⧸ (S.subgroupOf P).subgroupOf (Q.subgroupOf P))
   ext1
-  rw [relTrace_apply_eq_sum_of_bijective _
-      (Subgroup.mk_out_mul_out_bijective (Subgroup.subgroupOf_mono P hSQ)),
-    Fintype.sum_prod_type, coe_relTrace]
-  refine Finset.sum_congr rfl fun u _ => ?_
-  rw [relTrace_apply_eq_sum_of_bijective _ hE, map_sum]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [Subgroup.coe_mul, map_mul, mul_apply_eq_comp]
-  simp [Subgroup.subgroupOfEquivOfLe_apply_coe]
+  simpa only [coe_relTrace, Representation.relNorm_apply, MonoidHom.comp_apply,
+    Subgroup.subtype_apply] using
+    (conjRepresentation R G).relNorm_relNorm_apply hSQ hQP fun g =>
+      mem_conjInvariants_iff.1 a.property g g.property
 
 /-- **Product formula.** For `a ∈ R[G]^Q` and `b ∈ R[G]^P`, `Tr_Q^P(a) b = Tr_Q^P(a b)`. -/
 theorem relTrace_mul (a : conjInvariants R Q) (b : conjInvariants R P) :
@@ -591,18 +603,11 @@ theorem conjInvariantsEquiv_relTrace (g : G) {Q P : Subgroup G} [(Q.subgroupOf P
     (a : conjInvariants R Q) :
     conjInvariantsEquiv R g P (relTrace R Q P a) =
       relTrace R (MulAut.conj g • Q) (MulAut.conj g • P) (conjInvariantsEquiv R g Q a) := by
-  let e : P ≃* (MulAut.conj g • P : Subgroup G) := Subgroup.equivSMul (MulAut.conj g) P
-  have he : ∀ x : P, e x ∈ (MulAut.conj g • Q).subgroupOf (MulAut.conj g • P) ↔
-      x ∈ Q.subgroupOf P := fun x => by
-    simp [e, Subgroup.mem_subgroupOf, mul_assoc]
   ext1
-  rw [coe_conjInvariantsEquiv, coe_relTrace, map_sum,
-    relTrace_apply_eq_sum_of_bijective _ (Subgroup.mk_mulEquiv_out_bijective e he)]
-  refine Finset.sum_congr rfl fun q _ => ?_
-  rw [coe_conjInvariantsEquiv, conjRepresentation_conjRepresentation,
-    conjRepresentation_conjRepresentation]
-  congr 2
-  simp [e, MulAut.smul_def, MulAut.conj_apply]
+  simpa only [coe_conjInvariantsEquiv, coe_relTrace, Representation.relNorm_apply,
+    MonoidHom.comp_apply, Subgroup.subtype_apply] using
+    ((conjRepresentation R G).relNorm_apply_conj (g := g) rfl rfl fun u =>
+      mem_conjInvariants_iff.1 a.property u u.property).symm
 
 /-- The relative trace into `P` depends on `P` only through its value: for `P = P'`, `Tr_Q^P` and
 `Tr_Q^{P'}` agree in `R[G]`. -/

@@ -8,7 +8,9 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.Order.Disjointed
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # Stochastic intervals
@@ -25,9 +27,17 @@ random times whose graphs lie in a given set.
 
 Each interval is a difference of two of the rays `[[ρ, ∞[[ = {ρ ≤ t}` and `]]ρ, ∞[[ = {ρ < t}`
 (`MeasureTheory.stochIco_eq_diff` and its siblings), which reduces measurability questions to the
-rays. The projection on `Ω` of the graph of `τ`, possibly intersected with a set `B ⊆ ι × Ω`, is
+rays. On a second-countable linear order the open ray is in turn a countable union of rectangles
+`(q, ∞) × {ρ ≤ q}` (`MeasureTheory.exists_countable_stochIoo_top_eq_biUnion`). The projection on
+`Ω` of the graph of `τ`, possibly intersected with a set `B ⊆ ι × Ω`, is
 the event that `τ` is finite (and that `(τ ω, ω) ∈ B`); the graph of the restriction of `τ` to an
-event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`.
+event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. In particular the graphs
+of a sequence of random times can be made disjoint, without changing their union, by restricting
+each time to the event that it differs from the previous ones
+(`MeasureTheory.stochGraph_piecewise_top_eq_disjointed`,
+`MeasureTheory.exists_seq_pairwise_disjoint_stochGraph`). Two processes agree almost surely at `τ`,
+on the event that `τ` is finite, if and only if the set where they differ meets the graph of `τ` in
+an evanescent set (`MeasureTheory.measure_snd_image_stochGraph_inter_ne_eq_zero_iff`).
 
 For stopping times `σ` and `τ` on a raw filtration, the stochastic intervals `(σ,τ]`
 and `[0,τ]` are predictable. An event known at `σ` can also be imposed on `(σ,τ]`.
@@ -62,7 +72,7 @@ the statements and proofs are written from the mathematics.
 public section
 
 open MeasureTheory Set TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal Function
 
 namespace MeasureTheory
 
@@ -162,6 +172,12 @@ theorem stochGraph_const (t : ι) :
   ext p
   simp
 
+/-- The graph of the infinite time is empty. -/
+@[simp]
+theorem stochGraph_top : stochGraph (fun _ : Ω ↦ (⊤ : WithTop ι)) = ∅ := by
+  ext p
+  simp
+
 /-- The graph of a random time is the closed stochastic interval from that time to itself. -/
 theorem stochGraph_eq_stochIcc [PartialOrder ι] (σ : Ω → WithTop ι) :
     stochGraph σ = stochIcc σ σ := by
@@ -188,6 +204,18 @@ theorem snd_image_of_subset_stochGraph {B : Set (ι × Ω)} (hB : B ⊆ stochGra
     Prod.snd '' B = {ω | ∃ t : ι, (t : WithTop ι) = τ ω ∧ (t, ω) ∈ B} := by
   rw [← snd_image_stochGraph_inter, inter_eq_right.mpr hB]
 
+/-- The set where two processes differ meets the graph of a random time `τ` in an evanescent set if
+and only if the processes agree almost surely at `τ`, on the event that `τ` is finite. No
+measurability is assumed. -/
+theorem measure_snd_image_stochGraph_inter_ne_eq_zero_iff [Nonempty ι] {E : Type*}
+    {_ : MeasurableSpace Ω} {P : Measure Ω} {X Y : ι → Ω → E} :
+    P (Prod.snd '' (stochGraph τ ∩ {p | X p.1 p.2 ≠ Y p.1 p.2})) = 0 ↔
+      ∀ᵐ ω ∂P, τ ω ≠ ⊤ → stoppedValue X τ ω = stoppedValue Y τ ω := by
+  rw [snd_image_stochGraph_inter, ae_iff]
+  congr! 2
+  ext ω
+  cases h : τ ω <;> simp [stoppedValue, h]
+
 /-- Two graphs meet over the event that the two random times are equal and finite. -/
 theorem snd_image_stochGraph_inter_stochGraph (σ τ : Ω → WithTop ι) :
     Prod.snd '' (stochGraph σ ∩ stochGraph τ) = {ω | σ ω = τ ω ∧ τ ω ≠ ⊤} := by
@@ -206,6 +234,55 @@ theorem stochGraph_piecewise_top (τ : Ω → WithTop ι) (A : Set Ω) [Decidabl
     stochGraph (A.piecewise τ fun _ ↦ ⊤) = stochGraph τ ∩ univ ×ˢ A := by
   ext p
   by_cases hp : p.2 ∈ A <;> simp [hp]
+
+/-- Restrict the `k`-th random time of a family to the event that it differs from the `j`-th one for
+all `j < k`. The graph of this restriction is the `k`-th graph minus the `j`-th graphs for all
+`j < k`, that is, the `k`-th term of Mathlib's `disjointed`. These graphs are pairwise disjoint if
+the index set is linearly ordered (`disjoint_disjointed`). -/
+theorem stochGraph_piecewise_top_eq_disjointed {κ : Type*} [Preorder κ] [LocallyFiniteOrderBot κ]
+    (σ : κ → Ω → WithTop ι) (k : κ) [DecidablePred (· ∈ {ω | ∀ j < k, σ j ω ≠ σ k ω})] :
+    stochGraph ({ω | ∀ j < k, σ j ω ≠ σ k ω}.piecewise (σ k) fun _ ↦ ⊤) =
+      disjointed (fun j ↦ stochGraph (σ j)) k := by
+  rw [stochGraph_piecewise_top, disjointed_eq_inter_compl]
+  ext p
+  simp only [mem_inter_iff, mem_stochGraph, mem_prod, mem_univ, true_and, mem_ofPred_eq,
+    mem_iInter, mem_compl_iff]
+  exact and_congr_right fun hp ↦ forall₂_congr fun j _ ↦ by rw [hp, ne_comm]
+
+/-- Let `p` be a property of random times which holds for the infinite time. Then countably many
+times with the property `p` can be replaced by a sequence of times with the property `p` and the
+same union of graphs. The index set may be empty, in which case all the times of the sequence are
+infinite. -/
+theorem exists_seq_forall_iUnion_stochGraph_eq {κ : Type*} [Countable κ]
+    {p : (Ω → WithTop ι) → Prop} (htop : p fun _ ↦ ⊤) {T : κ → Ω → WithTop ι} (hT : ∀ k, p (T k)) :
+    ∃ S : ℕ → Ω → WithTop ι, (∀ n, p (S n)) ∧ ⋃ n, stochGraph (S n) = ⋃ k, stochGraph (T k) := by
+  -- The infinite time is added to the family since `κ` may be empty.
+  let U : Option κ → Ω → WithTop ι := fun o ↦ o.elim (fun _ ↦ ⊤) T
+  have hU (o) : p (U o) := by
+    cases o with
+    | none => exact htop
+    | some k => exact hT k
+  obtain ⟨f, hf⟩ := exists_surjective_nat (Option κ)
+  refine ⟨fun n ↦ U (f n), fun n ↦ hU _, ?_⟩
+  rw [hf.iUnion_comp fun o ↦ stochGraph (U o), iUnion_option]
+  simp [U]
+
+/-- Let `p` be a property of random times which holds for the infinite time and is preserved when
+each time of a sequence is restricted to the event that it differs from the previous ones. Then
+countably many times with the property `p` can be replaced by a sequence of times with the property
+`p`, with pairwise disjoint graphs and the same union of graphs. -/
+theorem exists_seq_pairwise_disjoint_stochGraph [DecidableEq ι] {κ : Type*} [Countable κ]
+    {p : (Ω → WithTop ι) → Prop} (htop : p fun _ ↦ ⊤)
+    (hp : ∀ σ : ℕ → Ω → WithTop ι, (∀ n, p (σ n)) →
+      ∀ n, p ({ω | ∀ k < n, σ k ω ≠ σ n ω}.piecewise (σ n) fun _ ↦ ⊤))
+    {T : κ → Ω → WithTop ι} (hT : ∀ k, p (T k)) :
+    ∃ S : ℕ → Ω → WithTop ι, (∀ n, p (S n)) ∧ Pairwise (Disjoint on fun n ↦ stochGraph (S n)) ∧
+      ⋃ n, stochGraph (S n) = ⋃ k, stochGraph (T k) := by
+  obtain ⟨U, hU, hUT⟩ := exists_seq_forall_iUnion_stochGraph_eq htop hT
+  refine ⟨_, hp U hU, ?_, ?_⟩
+  · simp only [stochGraph_piecewise_top_eq_disjointed U]
+    exact disjoint_disjointed _
+  · simp only [stochGraph_piecewise_top_eq_disjointed U, iUnion_disjointed, hUT]
 
 end Graph
 
@@ -253,6 +330,24 @@ theorem stochIco_inter_stochIco (σ₁ τ₁ σ₂ τ₂ : Ω → WithTop ι) :
   simp only [mem_inter_iff, mem_stochIco, Pi.sup_apply, Pi.inf_apply, sup_le_iff, lt_inf_iff]
   tauto
 
+/-- On a second-countable linear order, one countable set `S` of times writes every open ray
+`]]σ, ∞[[` as the union over `q ∈ S` of the rectangles `(q, ∞) × {σ ≤ q}`. -/
+theorem exists_countable_stochIoo_top_eq_biUnion (ι Ω : Type*) [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] :
+    ∃ S : Set ι, S.Countable ∧ ∀ σ : Ω → WithTop ι,
+      stochIoo σ (fun _ ↦ ⊤) = ⋃ q ∈ S, Ioi q ×ˢ {ω | σ ω ≤ q} := by
+  obtain ⟨S, hSc, hS⟩ := WithTop.exists_countable_forall_lt_exists_mem ι
+  refine ⟨S, hSc, fun σ ↦ ?_⟩
+  ext p
+  simp only [stochIoo_top_eq, mem_ofPred_eq, mem_iUnion, mem_prod, mem_Ioi, exists_prop]
+  constructor
+  · intro hp
+    obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_lt hp)
+    obtain ⟨q, hqS, hsq, hqt⟩ := hS s p.1 (hs ▸ hp)
+    exact ⟨q, hqS, WithTop.coe_lt_coe.mp hqt, hs ▸ WithTop.coe_le_coe.mpr hsq⟩
+  · rintro ⟨q, _, hqt, hsq⟩
+    exact hsq.trans_lt (WithTop.coe_lt_coe.mpr hqt)
+
 end LinearOrder
 
 end StochasticIntervals
@@ -271,26 +366,13 @@ variable {Ω ι : Type*} {m : MeasurableSpace Ω}
 theorem IsStoppingTime.measurableSet_predictable_lt_inter (hσ : IsStoppingTime ℱ σ)
     {A : Set Ω} (hA : MeasurableSet[hσ.measurableSpace] A) :
     MeasurableSet[ℱ.predictable] {p : ι × Ω | σ p.2 < p.1 ∧ p.2 ∈ A} := by
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ι
-  let S := D ∪ {s : ι | ∃ t, s ⋖ t}
-  have hSc : S.Countable := hDc.union countable_setOfPred_covBy_right
-  have hS (s t : ι) (hst : s < t) : ∃ q ∈ S, s ≤ q ∧ q < t := by
-    by_cases hst' : s ⋖ t
-    · exact ⟨s, Or.inr ⟨t, hst'⟩, le_rfl, hst⟩
-    · obtain ⟨q, hqD, hsq, hqt⟩ := hDd.exists_mem_open isOpen_Ioo
-        ((not_covBy_iff_exists_mem_Ioo hst).mp hst')
-      exact ⟨q, Or.inl hqD, hsq.le, hqt⟩
+  obtain ⟨S, hSc, hS⟩ := exists_countable_stochIoo_top_eq_biUnion ι Ω
   have he : {p : ι × Ω | σ p.2 < p.1 ∧ p.2 ∈ A} =
       ⋃ q ∈ S, Ioi q ×ˢ (A ∩ {ω | σ ω ≤ q}) := by
-    ext p
-    simp only [mem_ofPred_eq, mem_iUnion, mem_prod, mem_Ioi, mem_inter_iff]
-    constructor
-    · rintro ⟨hp, hA⟩
-      obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_lt hp)
-      obtain ⟨q, hqS, hsq, hqt⟩ := hS s p.1 (WithTop.coe_lt_coe.mp (hs ▸ hp))
-      exact ⟨q, hqS, hqt, hA, hs ▸ WithTop.coe_le_coe.mpr hsq⟩
-    · rintro ⟨q, _, hqt, hA, hsq⟩
-      exact ⟨hsq.trans_lt (WithTop.coe_lt_coe.mpr hqt), hA⟩
+    have h : {p : ι × Ω | σ p.2 < p.1 ∧ p.2 ∈ A} = stochIoo σ (fun _ ↦ ⊤) ∩ univ ×ˢ A := by
+      ext p
+      simp
+    simp only [h, hS, iUnion_inter, prod_inter_prod, inter_univ, inter_comm A]
   rw [he]
   exact MeasurableSet.biUnion hSc fun q _ ↦
     measurableSet_predictable_Ioi_prod (((hσ.measurableSet A).mp hA).2 q)

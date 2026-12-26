@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
+public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -18,6 +19,7 @@ import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.NumberTheory.WeilPolynomial.Reciprocal
 import TauCeti.RingTheory.AdjoinRoot.Trace
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
@@ -44,6 +46,8 @@ extension. On the polynomial side, the `r`-th Weil power of a Weil `q`-polynomia
   is the characteristic polynomial of the `r`-th power of the companion matrix of `P`, and the
   resultant `Res_Y(P(Y), X - Y ^ r)`.
 * `TauCeti.weilPower_eq_tschirnhausPolynomial`: it is the Tschirnhaus transform of `P` by `X ^ r`.
+* `Polynomial.Monic.neg_one_pow_mul_coeff_zero_weilPower`: the product of the roots of the Weil
+  power, read off the constant term, is the `r`-th power of that of `P`.
 * `TauCeti.weilPower_one`, `TauCeti.weilPower_zero`: the first power is `P` and the zeroth is
   `(X - 1) ^ natDegree P`.
 * `TauCeti.weilPower_mul`, `TauCeti.weilPower_weilPower`: Weil powers are multiplicative in `P`
@@ -61,6 +65,7 @@ extension. On the polynomial side, the `r`-th Weil power of a Weil `q`-polynomia
   `r`-th root of unity, such as `ℂ`, where `n = natDegree P`.
 * `TauCeti.isWeilPolynomial_weilPower_iff`: for `0 < r`, the Weil power is a Weil
   `q ^ r`-polynomial exactly when `P` is a Weil `q`-polynomial.
+* `TauCeti.IsWeilSymmetric.weilPower`: for monic `P`, symmetry transports from `q` to `q ^ r`.
 * `TauCeti.IsWeilPolynomial.abs_weilPowerSum_le`: the power sums of a Weil `q`-polynomial of
   degree `n` satisfy `|weilPowerSum hP r| ≤ n * √q ^ r`.
 
@@ -148,6 +153,15 @@ theorem natDegree_weilPower (hP : P.Monic) (r : ℕ) :
   cases subsingleton_or_nontrivial R
   · simp only [natDegree_of_subsingleton]
   · rw [weilPower_eq_charpoly_companion_pow, Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin]
+
+/-- **The constant term of a Weil power.** For a monic polynomial `P` of degree `n`, the product
+of the roots `(-1) ^ n * a₀` of the `r`-th Weil power is the `r`-th power of that of `P`. -/
+theorem _root_.Polynomial.Monic.neg_one_pow_mul_coeff_zero_weilPower (hP : P.Monic) (r : ℕ) :
+    (-1) ^ P.natDegree * (weilPower hP r).coeff 0 =
+      ((-1) ^ P.natDegree * P.coeff 0) ^ r := by
+  have hpow := Matrix.det_eq_sign_charpoly_coeff (P.companion ^ r)
+  rw [Fintype.card_fin, ← weilPower_eq_charpoly_companion_pow hP] at hpow
+  rw [← hpow, Matrix.det_pow, det_companion hP]
 
 /-- The zeroth power sum of `P` is its degree. -/
 @[simp]
@@ -378,6 +392,36 @@ theorem IsWeilPolynomial.weilPower {q : ℕ} {P : ℤ[X]} (h : IsWeilPolynomial 
   obtain ⟨α, hα, rfl⟩ := Multiset.mem_map.mp hz
   rw [norm_pow, h.norm_eq_of_mem_aroots hα, Nat.cast_pow, Real.sqrt_pow_eq_rpow (Nat.cast_nonneg q),
     Real.pow_sqrt_eq_rpow (Nat.cast_nonneg q)]
+
+/-- **Symmetry transports to Weil powers.** If a monic polynomial `P` is `q`-symmetric of genus
+`g`, then its `r`-th Weil power is `q ^ r`-symmetric of genus `g`. -/
+theorem IsWeilSymmetric.weilPower {q g : ℕ} {P : ℤ[X]} (hP : IsWeilSymmetric q g P)
+    (hm : P.Monic) (r : ℕ) : IsWeilSymmetric (q ^ r) g (TauCeti.weilPower hm r) := by
+  have hd : (TauCeti.weilPower hm r).natDegree = 2 * g := by
+    rw [natDegree_weilPower, hP.natDegree_eq]
+  have h0 : (TauCeti.weilPower hm r).coeff 0 = ((q ^ r : ℕ) : ℤ) ^ g := by
+    have h := hm.neg_one_pow_mul_coeff_zero_weilPower r
+    simp only [hP.natDegree_eq, (even_two_mul g).neg_one_pow, one_mul,
+      hP.coeff_zero_of_monic hm] at h
+    rw [h, Nat.cast_pow, pow_right_comm]
+  rcases (q ^ r).eq_zero_or_pos with hq | hq
+  · -- for `q ^ r = 0` only the constant term imposes a condition
+    refine isWeilSymmetric_iff.2 ⟨hd, fun j hj ↦ ?_⟩
+    rcases j.eq_zero_or_pos with rfl | hj0
+    · have hlc : (TauCeti.weilPower hm r).coeff (2 * g) = 1 :=
+        hd ▸ (monic_weilPower hm r).coeff_natDegree
+      simpa [hlc] using h0
+    · simp only [hq, Nat.cast_zero, zero_pow hj0.ne', zero_pow (by omega : g ≠ 0), zero_mul]
+  · rw [isWeilSymmetric_iff_aroots_map_div (K := ℂ) hq hd, (monic_weilPower hm r).leadingCoeff,
+      mul_one, aroots_weilPower]
+    refine ⟨h0, ?_⟩
+    rcases r.eq_zero_or_pos with rfl | hr
+    · simp
+    have hq0 : (q : ℂ) ≠ 0 :=
+      Nat.cast_ne_zero.2 fun h ↦ by simp [h, zero_pow hr.ne'] at hq
+    conv_rhs => rw [← hP.aroots_map_div hq0]
+    rw [Multiset.map_map, Multiset.map_map]
+    exact Multiset.map_congr rfl fun α _ ↦ by simp [div_pow]
 
 /-- **Weil powers of Weil polynomials.** For `0 < r`, the `r`-th Weil power of a monic integer
 polynomial `P` is a Weil `q ^ r`-polynomial if and only if `P` is a Weil `q`-polynomial. -/

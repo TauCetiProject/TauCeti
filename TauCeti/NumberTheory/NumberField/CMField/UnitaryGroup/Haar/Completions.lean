@@ -139,10 +139,6 @@ theorem isMulRightInvariant_of_star_mul_self_eq [MeasurableSpace (unitaryGroupOf
     [BorelSpace (unitaryGroupOf J)] {b : GL ι (CompletionsAt E S)}
     (hb : star (b : Matrix ι ι (CompletionsAt E S)) * b = J) (η : Measure (unitaryGroupOf J))
     [η.IsHaarMeasure] : η.IsMulRightInvariant := by
-  have hJ : IsUnit J := hb ▸ b.isUnit.star.mul b.isUnit
-  have h_emb := unitaryGroupOf.isClosedEmbedding_val hJ
-  have := h_emb.locallyCompactSpace
-  have := h_emb.isEmbedding.secondCountableTopology
   let μ := finiteAdelicUnitaryGroup.haar E ι
   have h_image : IsCompact (restrictConj hb '' integralAdelicUnitaryGroup E ι) :=
     (isCompact_integralAdelicUnitaryGroup E ι).image (continuous_restrictConj hb)

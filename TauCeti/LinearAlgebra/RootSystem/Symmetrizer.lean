@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
+public import Mathlib.LinearAlgebra.RootSystem.Irreducible
 public import Mathlib.LinearAlgebra.RootSystem.RootPositive
-import Mathlib.LinearAlgebra.Basis.VectorSpace
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Basic
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Basic
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.InvariantSubmodule
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
+import TauCeti.LinearAlgebra.RootSystem.Weyl.RootWeight
 
 /-!
 # Symmetrizers of a crystallographic root pairing
@@ -31,9 +34,15 @@ inversely proportional to every symmetrizer of the flip `P.flip`.
 ## Main definitions
 
 * `RootPairing.IsSymmetrizer`: a positive symmetrizer of the pairings of a root pairing.
+* `RootPairing.IsSymmetrizer.weightEquivCoweight`: for a root system over a field, the isomorphism
+  `M ≃ N` with `β ↦ d_β β^∨`.
 
 ## Main results
 
+* `RootPairing.isSymmetrizer_one_of_pairing_comm`: if the pairing of roots and coroots is symmetric,
+  then the constant family `1` is a symmetrizer.
+* `RootPairing.Base.exists_isSymmetrizer`: a symmetrizer of the simple roots of a base extends to a
+  symmetrizer of a finite reduced root pairing.
 * `RootPairing.IsSymmetrizer.apply_reflectionPerm`: a symmetrizer is reflection invariant.
 * `RootPairing.IsSymmetrizer.gcd_dvd_gcd_mul_pairingIn`: for every `ℓ`, `gcd(ℓ, dⱼ)` divides
   `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`.
@@ -45,8 +54,15 @@ inversely proportional to every symmetrizer of the flip `P.flip`.
   root-positive form on an irreducible root pairing.
 * `RootPairing.IsSymmetrizer.apply_eq_or`: two values of a symmetrizer of a finite reduced
   irreducible root pairing over a domain have ratio `1`, `2` or `3`, in one order or the other.
-* `RootPairing.IsSymmetrizer.exists_linearMap`: for a finite reduced pairing over a field with a
-  base, some linear map `ψ : M → N` sends every root `β` to `d_β β^∨`.
+* `RootPairing.IsSymmetrizer.restrictScalars'`: a symmetrizer of `P` is a symmetrizer of the root
+  system `P.restrictScalars' K` on the spans of the roots and of the coroots over a subfield `K`.
+* `RootPairing.IsSymmetrizer.root'_weightEquivCoweight`: the isomorphism `ψ = weightEquivCoweight`
+  satisfies `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩` for every weight `x`.
+* `RootPairing.IsSymmetrizer.eq_weightEquivCoweight`: `weightEquivCoweight` is the only linear map
+  with `β ↦ d_β β^∨`.
+* `RootPairing.IsSymmetrizer.exists_linearEquiv`: for a balanced pairing over a field, whose roots
+  need not span, some isomorphism `ψ : M ≃ N` sends every root `β` to `d_β β^∨` and satisfies
+  `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩` for every weight `x`.
 * `RootPairing.RootPositiveForm.isSymmetrizer`: the root lengths of an integral root-positive form
   are a symmetrizer.
 -/
@@ -63,6 +79,44 @@ root, with `dᵢ ⟨αⱼ, αᵢ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩`. -/
 structure IsSymmetrizer [CharZero R] (d : ι → ℕ) : Prop where
   pos (i : ι) : 0 < d i
   mul_pairingIn (i j : ι) : (d i : ℤ) * P.pairingIn ℤ j i = d j * P.pairingIn ℤ i j
+
+/-- If the pairing of roots and coroots is symmetric, as in the simply laced types, then the
+constant family `1` is a symmetrizer. -/
+theorem isSymmetrizer_one_of_pairing_comm [CharZero R]
+    (h : ∀ i j, P.pairing i j = P.pairing j i) : P.IsSymmetrizer fun _ ↦ 1 where
+  pos _ := one_pos
+  mul_pairingIn i j := congrArg _ <| (algebraMap ℤ R).injective_int <| by
+    rw [P.algebraMap_pairingIn, P.algebraMap_pairingIn, h]
+
+/-- **A symmetrizer of the simple roots extends to all roots**: positive integers `dᵢ` for the
+simple roots with `dᵢ ⟨αⱼ, αᵢ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩` are the values of a symmetrizer of the root
+pairing. The pairing may be reducible, and the roots need not span `M`. -/
+theorem Base.exists_isSymmetrizer [Finite ι] [CharZero R] [IsDomain R] {P : RootPairing ι R M N}
+    [P.IsCrystallographic] [P.IsReduced] (b : P.Base) {d : ι → ℕ} (hpos : ∀ i ∈ b.support, 0 < d i)
+    (hsymm : ∀ i ∈ b.support, ∀ j ∈ b.support,
+      (d i : ℤ) * P.pairingIn ℤ j i = d j * P.pairingIn ℤ i j) :
+    ∃ e : ι → ℕ, P.IsSymmetrizer e ∧ ∀ i ∈ b.support, e i = d i := by
+  -- along simple reflections, every root `i` has an integer `n > 0` which satisfies the symmetry
+  -- condition against each pair `(j, m)` that satisfies it against the simple roots
+  have hroot (i : ι) : ∃ n : ℕ, 0 < n ∧ ∀ (j : ι) (m : ℕ),
+      (∀ k ∈ b.support, (m : ℤ) * P.pairingIn ℤ k j = d k * P.pairingIn ℤ j k) →
+        (m : ℤ) * P.pairingIn ℤ i j = n * P.pairingIn ℤ j i := by
+    induction i using b.induction_simple_reflect with
+    | h₁ i hi => exact ⟨d i, hpos i hi, fun j m h ↦ h i hi⟩
+    | h₂ i k ih hk =>
+      obtain ⟨n, hn, ih⟩ := ih
+      refine ⟨n, hn, fun j m h ↦ ?_⟩
+      rw [pairingIn_reflectionPerm_left_eq_sub, pairingIn_reflectionPerm,
+        pairingIn_reflectionPerm_left_eq_sub]
+      linear_combination ih j m h - P.pairingIn ℤ i k * h k hk -
+        P.pairingIn ℤ j k * ih k (d k) fun l hl ↦ hsymm k hk l hl
+  choose e he h using hroot
+  -- the integer `e i` satisfies the condition against the simple roots
+  have hs (i k : ι) (hk : k ∈ b.support) :
+      (e i : ℤ) * P.pairingIn ℤ k i = d k * P.pairingIn ℤ i k :=
+    (h i k (d k) fun l hl ↦ hsymm k hk l hl).symm
+  refine ⟨e, ⟨he, fun i j ↦ h j i (e i) (hs i)⟩, fun i hi ↦ ?_⟩
+  simpa using hs i i hi
 
 namespace IsSymmetrizer
 
@@ -95,6 +149,19 @@ theorem gcd_dvd_gcd_mul_pairingIn (ℓ : ℕ) (i j : ι) :
   rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast] at h
   rw [h]
   exact dvd_mul_of_dvd_left (Nat.gcd_dvd_right _ _) _
+
+/-- **The symmetry of a linear map `ψ` with `ψ β = d_β β^∨` for every root `β`**: on the span of the
+roots, `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩`. -/
+theorem root'_apply_of_mem_rootSpan {ψ : M →ₗ[R] N}
+    (hψ : ∀ i, ψ (P.root i) = (d i : R) • P.coroot i) (i : ι) {x : M} (hx : x ∈ P.rootSpan R) :
+    P.root' i (ψ x) = d i * P.coroot' i x := by
+  let g : M →ₗ[R] R := (d i : R) • P.coroot' i
+  suffices H : Set.EqOn (P.root' i ∘ₗ ψ) g (Set.range P.root) from
+    LinearMap.eqOn_span (f := P.root' i ∘ₗ ψ) H hx
+  rintro _ ⟨j, rfl⟩
+  have h := congrArg (algebraMap ℤ R) (hd.mul_pairingIn i j)
+  simp only [map_mul, map_natCast, algebraMap_pairingIn] at h
+  simpa [g, hψ] using h.symm
 
 end IsSymmetrizer
 
@@ -175,36 +242,157 @@ theorem apply_eq_or [IsDomain R] [Finite ι] [P.IsReduced] (hd : P.IsSymmetrizer
 
 end IsSymmetrizer
 
-/-- **A symmetrizer is the scaling of a linear map from roots to coroots**: for a finite reduced
-pairing over a field with a base, some linear map `ψ : M → N` satisfies `ψ β = d_β β^∨` for every
+/-- **A symmetrizer of a root pairing is a symmetrizer of its restriction to the spans** of the
+roots and of the coroots over a subfield `K` in which the pairings take values. -/
+theorem IsSymmetrizer.restrictScalars' {ι L M N : Type*} [Field L] [CharZero L] [AddCommGroup M]
+    [Module L M] [AddCommGroup N] [Module L N] {P : RootPairing ι L M N} [P.IsCrystallographic]
+    {d : ι → ℕ} (hd : P.IsSymmetrizer d) (K : Type*) [Field K] [CharZero K] [Algebra K L]
+    [Module K M] [Module K N] [IsScalarTower K L M] [IsScalarTower K L N] [P.IsBalanced]
+    [P.IsValuedIn K] : (P.restrictScalars' K).IsSymmetrizer d where
+  pos := hd.pos
+  mul_pairingIn i j := by simpa using hd.mul_pairingIn i j
+
+section WeightEquivCoweight
+
+variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
+  [AddCommGroup N] [Module K N] {P : RootPairing ι K M N} [P.IsCrystallographic] {d : ι → ℕ}
+
+/-- The values `d_β ⟨x, β^∨⟩` of a weight `x` at all coroots, scaled by `d`. -/
+private def scaledCorootValues (P : RootPairing ι K M N) (d : ι → ℕ) : M →ₗ[K] ι → K :=
+  LinearMap.pi fun i ↦ (d i : K) • P.coroot' i
+
+/-- The values `⟨β, y⟩` of a coweight `y` at all roots. -/
+private def rootValues (P : RootPairing ι K M N) : N →ₗ[K] ι → K :=
+  LinearMap.pi P.root'
+
+omit [CharZero K] [P.IsCrystallographic] in
+private theorem scaledCorootValues_apply (x : M) (i : ι) :
+    scaledCorootValues P d x i = d i * P.coroot' i x := by
+  simp [scaledCorootValues]
+
+omit [CharZero K] [P.IsCrystallographic] in
+private theorem rootValues_apply (y : N) (i : ι) : rootValues P y i = P.root' i y := by
+  simp [rootValues]
+
+variable (hd : P.IsSymmetrizer d)
+
+include hd in
+private theorem IsSymmetrizer.scaledCorootValues_root (j : ι) :
+    scaledCorootValues P d (P.root j) = (d j : K) • rootValues P (P.coroot j) := by
+  ext i
+  have h := congrArg (algebraMap ℤ K) (hd.mul_pairingIn i j)
+  simp only [map_mul, map_natCast, algebraMap_pairingIn] at h
+  simpa [scaledCorootValues_apply, rootValues_apply] using h
+
+include hd in
+private theorem IsSymmetrizer.range_scaledCorootValues [P.IsRootSystem] :
+    LinearMap.range (scaledCorootValues P d) = LinearMap.range (rootValues P) := by
+  apply le_antisymm
+  · rw [LinearMap.range_eq_map, ← IsRootSystem.span_root_eq_top (P := P), Submodule.map_span_le]
+    rintro _ ⟨j, rfl⟩
+    exact ⟨(d j : K) • P.coroot j, by rw [map_smul, hd.scaledCorootValues_root]⟩
+  · rw [LinearMap.range_eq_map, ← IsRootSystem.span_coroot_eq_top (P := P), Submodule.map_span_le]
+    rintro _ ⟨j, rfl⟩
+    have hj : (d j : K) ≠ 0 := by exact_mod_cast (hd.pos j).ne'
+    exact ⟨(d j : K)⁻¹ • P.root j, by rw [map_smul, hd.scaledCorootValues_root, inv_smul_smul₀ hj]⟩
+
+include hd in
+private theorem IsSymmetrizer.injective_scaledCorootValues [P.IsRootSystem] :
+    Function.Injective (scaledCorootValues P d) := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦
+    P.eq_zero_iff_forall_coroot'_eq_zero.mpr fun i ↦ ?_
+  have hi : (d i : K) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
+  have hxi := congrFun hx i
+  rw [scaledCorootValues_apply, Pi.zero_apply] at hxi
+  exact (mul_eq_zero.mp hxi).resolve_left hi
+
+omit [CharZero K] [P.IsCrystallographic] in
+private theorem injective_rootValues [P.IsRootSystem] : Function.Injective (rootValues P) :=
+  (injective_iff_map_eq_zero _).mpr fun y hy ↦
+    P.flip.eq_zero_iff_forall_coroot'_eq_zero.mpr fun i ↦ by
+      simpa [rootValues_apply] using congrFun hy i
+
+/-- **The isomorphism of weights and coweights given by a symmetrizer** `d` of a root system: the
+linear map with `β ↦ d_β β^∨` for every root `β`. -/
+noncomputable def IsSymmetrizer.weightEquivCoweight [P.IsRootSystem] : M ≃ₗ[K] N :=
+  -- a weight `x` and a coweight `y` correspond if `d_β ⟨x, β^∨⟩ = ⟨β, y⟩` for every root `β`
+  .ofInjective _ hd.injective_scaledCorootValues ≪≫ₗ .ofEq _ _ hd.range_scaledCorootValues ≪≫ₗ
+    (LinearEquiv.ofInjective _ injective_rootValues).symm
+
+private theorem IsSymmetrizer.rootValues_weightEquivCoweight [P.IsRootSystem] (x : M) :
+    rootValues P (hd.weightEquivCoweight x) = scaledCorootValues P d x := by
+  simp [weightEquivCoweight]
+
+/-- **The isomorphism of weights and coweights is symmetric**: `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩` for every
+root `β` and every weight `x`. -/
+@[simp]
+theorem IsSymmetrizer.root'_weightEquivCoweight [P.IsRootSystem] (i : ι) (x : M) :
+    P.root' i (hd.weightEquivCoweight x) = d i * P.coroot' i x := by
+  rw [← rootValues_apply, hd.rootValues_weightEquivCoweight, scaledCorootValues_apply]
+
+@[simp]
+theorem IsSymmetrizer.weightEquivCoweight_root [P.IsRootSystem] (i : ι) :
+    hd.weightEquivCoweight (P.root i) = (d i : K) • P.coroot i :=
+  injective_rootValues <| by
+    rw [hd.rootValues_weightEquivCoweight, hd.scaledCorootValues_root, map_smul]
+
+@[simp]
+theorem IsSymmetrizer.weightEquivCoweight_symm_coroot [P.IsRootSystem] (i : ι) :
+    hd.weightEquivCoweight.symm (P.coroot i) = (d i : K)⁻¹ • P.root i := by
+  have hi : (d i : K) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
+  rw [LinearEquiv.symm_apply_eq, map_smul, weightEquivCoweight_root, inv_smul_smul₀ hi]
+
+/-- The isomorphism of weights and coweights is the only linear map with `β ↦ d_β β^∨` for every
 root `β`. -/
-theorem IsSymmetrizer.exists_linearMap [Finite ι] {K : Type*} [Field K] [CharZero K] [Module K M]
-    [Module K N] {Q : RootPairing ι K M N} [Q.IsCrystallographic] [Q.IsReduced] {d : ι → ℕ}
-    (hd : Q.IsSymmetrizer d) (b : Q.Base) :
-    ∃ ψ : M →ₗ[K] N, ∀ i, ψ (Q.root i) = (d i : K) • Q.coroot i := by
-  -- define `ψ` on the span of the simple roots, extend it to `M`, and propagate the identity from
-  -- the simple roots to all roots along simple reflections
-  let B := Module.Basis.span b.linearIndepOn_root.linearIndependent
-  obtain ⟨ψ, hψ⟩ := LinearMap.exists_extend (B.constr K fun i ↦ (d i : K) • Q.coroot i)
-  refine ⟨ψ, fun i ↦ ?_⟩
-  have hsymm : ∀ j k, Q.pairing j k * d k = d j * Q.pairing k j := fun j k ↦ by
-    have h := congrArg (algebraMap ℤ K) (hd.mul_pairingIn j k)
-    simp only [map_mul, map_natCast, algebraMap_pairingIn] at h
-    linear_combination -h
-  have hrefl : ∀ j k, ψ (Q.root j) = (d j : K) • Q.coroot j →
-      ψ (Q.root k) = (d k : K) • Q.coroot k →
-      ψ (Q.root (Q.reflectionPerm k j)) = (d (Q.reflectionPerm k j) : K) •
-        Q.coroot (Q.reflectionPerm k j) := fun j k hj hk ↦ by
-    rw [root_reflectionPerm, reflection_apply_root, coroot_reflectionPerm,
-      coreflection_apply_coroot, hd.apply_reflectionPerm, map_sub, map_smul, hj, hk]
-    -- the `αₖ^∨` coefficients agree by the symmetrizer identity
-    linear_combination (norm := module) -(hsymm j k) • Q.coroot k
-  have hsimple : ∀ j ∈ b.support, ψ (Q.root j) = (d j : K) • Q.coroot j := fun j hj ↦ by
-    have h := LinearMap.congr_fun hψ (B ⟨j, hj⟩)
-    rwa [LinearMap.comp_apply, Submodule.subtype_apply, Module.Basis.constr_basis,
-      Module.Basis.coe_span_apply] at h
-  exact b.induction_reflect (p := fun j ↦ ψ (Q.root j) = (d j : K) • Q.coroot j) i
-    (fun j hj ↦ hrefl j j hj hj) hsimple fun j k hj hk ↦ hrefl j k hj (hsimple k hk)
+theorem IsSymmetrizer.eq_weightEquivCoweight [P.IsRootSystem] {ψ : M →ₗ[K] N}
+    (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i) : ψ = hd.weightEquivCoweight :=
+  LinearMap.ext_on_range IsRootSystem.span_root_eq_top fun i ↦
+    (hψ i).trans (hd.weightEquivCoweight_root i).symm
+
+include hd in
+/-- **A symmetrizer is the scaling of a linear isomorphism of weights with coweights**: for a
+balanced pairing over a field, some linear isomorphism `ψ : M ≃ N` satisfies `ψ β = d_β β^∨` for
+every root `β` and `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩` for every root `β` and every weight `x`. The roots need
+not span `M`; if they do, `ψ` is unique (`RootPairing.IsSymmetrizer.eq_weightEquivCoweight`). -/
+theorem IsSymmetrizer.exists_linearEquiv [P.IsBalanced] :
+    ∃ ψ : M ≃ₗ[K] N, (∀ i, ψ (P.root i) = (d i : K) • P.coroot i) ∧
+      ∀ i x, P.root' i (ψ x) = d i * P.coroot' i x := by
+  -- on the span of the roots, `ψ` is the isomorphism `e₁` for the root system there, so the
+  -- complements `P.corootKer` and `P.flip.corootKer` of the spans have the same dimension
+  have : Module.IsReflexive K M := .of_isPerfPair P.toLinearMap
+  have : Module.IsReflexive K N := .of_isPerfPair P.flip.toLinearMap
+  have hM := P.isCompl_rootSpan_corootKer
+  have hN : IsCompl (P.corootSpan K) P.flip.corootKer := P.flip.isCompl_rootSpan_corootKer
+  let e₁ : P.rootSpan K ≃ₗ[K] P.corootSpan K := (hd.restrictScalars' K).weightEquivCoweight
+  have hrank : Module.finrank K P.corootKer = Module.finrank K P.flip.corootKer := by
+    have h₁ := Submodule.finrank_add_eq_of_isCompl hM
+    have h₂ := Submodule.finrank_add_eq_of_isCompl hN
+    have h₃ := Module.finrank_of_isPerfPair P.toLinearMap
+    have h₄ := e₁.finrank_eq
+    lia
+  let e₂ : P.corootKer ≃ₗ[K] P.flip.corootKer := .ofFinrankEq _ _ hrank
+  let ψ : M ≃ₗ[K] N := (Submodule.prodEquivOfIsCompl _ _ hM).symm ≪≫ₗ
+    (e₁.prodCongr e₂) ≪≫ₗ Submodule.prodEquivOfIsCompl _ _ hN
+  have hψ₁ (x : P.rootSpan K) : ψ x = e₁ x := by
+    simp [ψ]
+  have hψ₂ (x : P.corootKer) : ψ x = e₂ x := by
+    simp [ψ]
+  have he₁ (i : ι) :
+      e₁ ((P.restrictScalars' K).root i) = (d i : K) • (P.restrictScalars' K).coroot i :=
+    (hd.restrictScalars' K).weightEquivCoweight_root i
+  have hroot (i : ι) : ψ (P.root i) = (d i : K) • P.coroot i := by
+    rw [← P.restrictScalars_coe_root K, hψ₁, he₁, Submodule.coe_smul,
+      P.restrictScalars_coe_coroot K]
+  refine ⟨ψ, hroot, fun i x ↦ ?_⟩
+  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp (hM.sup_eq_top ▸ Submodule.mem_top (x := x))
+  have hz₁ : P.coroot' i z = 0 := P.mem_corootKer.mp hz i
+  have hz₂ : P.root' i (ψ z) = 0 := by
+    rw [hψ₂ ⟨z, hz⟩]
+    exact P.flip.mem_corootKer.mp (e₂ ⟨z, hz⟩).property i
+  rw [map_add, map_add, map_add, hz₁, hz₂, add_zero, add_zero]
+  exact hd.root'_apply_of_mem_rootSpan (ψ := ψ.toLinearMap) hroot i hy
+
+end WeightEquivCoweight
 
 /-- **The root lengths of an integral root-positive form are a symmetrizer.** -/
 theorem RootPositiveForm.isSymmetrizer [CharZero R] (B : P.RootPositiveForm ℤ) :

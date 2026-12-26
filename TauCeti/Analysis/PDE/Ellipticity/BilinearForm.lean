@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Tactic.Positivity.Finset
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The matrix bilinear form on Euclidean space
@@ -35,6 +36,8 @@ in `TauCeti.Analysis.PDE.Ellipticity.Basic`.
   a coefficient matrix.
 * `TauCeti.PDE.norm_matrixBilinearForm_transpose`: transposing the coefficient matrix does not
   change the operator norm of the attached bilinear form.
+* `TauCeti.PDE.matrixBilinearForm_submatrix_apply`: relabelling the rows and columns of the
+  coefficient matrix relabels the coordinates of both arguments.
 * `TauCeti.PDE.matrixBilinearFormLinear`: the coefficient matrix-to-bilinear-form map as a
   continuous linear map.
 * `TauCeti.PDE.aestronglyMeasurable_norm_matrixBilinearForm_sub`: the deviation
@@ -136,6 +139,17 @@ lemma norm_matrixBilinearForm_transpose (A : Matrix n n ℝ) :
   congr 1
   ext η ξ
   exact matrixBilinearForm_transpose_apply A η ξ
+
+/-- Relabelling the rows and columns of the coefficient matrix by `σ : m ≃ n` relabels the
+coordinates of both arguments of the bundled matrix bilinear form. -/
+lemma matrixBilinearForm_submatrix_apply {m : Type*} [Fintype m] (σ : m ≃ n) (A : Matrix n n ℝ)
+    (η ξ : EuclideanSpace ℝ m) :
+    matrixBilinearForm (A.submatrix σ σ) η ξ =
+      matrixBilinearForm A (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ η)
+        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ ξ) := by
+  rw [matrixBilinearForm_apply, matrixBilinearForm_apply, LinearIsometryEquiv.ofLp_piLpCongrLeft,
+    LinearIsometryEquiv.ofLp_piLpCongrLeft, ← comp_equiv_symm_dotProduct_reindex_mulVec σ σ]
+  simp
 
 /-- The bundled bilinear form of the symmetric part is the average of the original bilinear
 form and its transpose. -/

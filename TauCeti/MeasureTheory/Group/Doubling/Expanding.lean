@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Group.Foelner.Expanding
 public import TauCeti.MeasureTheory.Group.Doubling.Maximal
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Group.Action.Fiber
 
 /-!
 # Maximal inequalities for expanding windows

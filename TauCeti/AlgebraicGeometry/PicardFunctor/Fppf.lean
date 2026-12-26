@@ -267,6 +267,36 @@ theorem relativePicardFppfSheaf_obj :
       sheafify (Scheme.fppfTopology.over S) (relativePicardAddPresheaf f) :=
   by rw [relativePicardFppfSheaf]
 
+/-- Restriction of sections of the relative Picard fppf sheaf commutes with addition. -/
+lemma relativePicardFppfSheaf_forget_map_add {T T' : (Over S)ᵒᵖ} (g : T ⟶ T')
+    (a b : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
+    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g (a + b) =
+      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g a +
+        ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g b :=
+  ((relativePicardFppfSheaf f).obj.map g).hom.map_add a b
+
+/-- Restriction of sections of the relative Picard fppf sheaf commutes with subtraction. -/
+lemma relativePicardFppfSheaf_forget_map_sub {T T' : (Over S)ᵒᵖ} (g : T ⟶ T')
+    (a b : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
+    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g (a - b) =
+      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g a -
+        ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g b :=
+  ((relativePicardFppfSheaf f).obj.map g).hom.map_sub a b
+
+/-- Restriction of sections of the relative Picard fppf sheaf commutes with negation. -/
+lemma relativePicardFppfSheaf_forget_map_neg {T T' : (Over S)ᵒᵖ} (g : T ⟶ T')
+    (a : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
+    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g (-a) =
+      -((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g a :=
+  ((relativePicardFppfSheaf f).obj.map g).hom.map_neg a
+
+/-- Restriction of sections of the relative Picard fppf sheaf commutes with integer multiples. -/
+lemma relativePicardFppfSheaf_forget_map_zsmul {T T' : (Over S)ᵒᵖ} (g : T ⟶ T') (n : ℤ)
+    (a : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
+    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g (n • a) =
+      n • ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g a :=
+  ((relativePicardFppfSheaf f).obj.map g).hom.map_zsmul n a
+
 /-- The canonical map from the relative Picard presheaf to its fppf sheafification. -/
 def relativePicardToFppfSheaf :
     relativePicardAddPresheaf f ⟶ (relativePicardFppfSheaf f).obj :=

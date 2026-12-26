@@ -222,22 +222,24 @@ theorem unit_comp_looseArrowIsoCat_inverse :
     unit_comp_looseArrowIsoCat_functor]
 
 /-- Strict isomorphism of categories between `LooseArrow.ComposablePair D₀` (for `ofInternal I`)
-and `InternalPseudoDoubleCategory.ComposablePair I.src I.tgt`.
+and the strict pullback `StrictCategoricalPullback I.tgt I.src` of composable pairs in `D₁`.
 The body is exposed so the object projections in the dependent morphism formulas compute. -/
 @[expose]
 def composablePairIsoCat :
     @IsoCat
       (@LooseArrow.ComposablePair D₀ _
         (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct)
-      (ComposablePair I.src I.tgt)
+      (StrictCategoricalPullback I.tgt I.src)
       (@LooseArrow.ComposablePair.category D₀ _ (PseudoDoubleCategory.ofInternal I))
       _ where
   functor :=
     letI := PseudoDoubleCategory.ofInternal I
-    { obj X := ⟨I.looseVal X.fstLoose, I.looseVal X.sndLoose,
-        (I.looseVal_prop X.fstLoose).2.trans (I.looseVal_prop X.sndLoose).1.symm⟩
-      map φ := ⟨I.cellVal φ.fstCell, I.cellVal φ.sndCell,
-        by rw [(I.cellVal_prop φ.fstCell).2, (I.cellVal_prop φ.sndCell).1]; simp⟩ }
+    StrictCategoricalPullback.lift
+      (LooseArrow.ComposablePair.fst D₀ ⋙ (looseArrowIsoCat I).functor)
+      (LooseArrow.ComposablePair.snd D₀ ⋙ (looseArrowIsoCat I).functor)
+      (by rw [Functor.assoc, looseArrowIsoCat_functor_comp_tgt,
+        LooseArrow.ComposablePair.fst_comp_tgt_eq_snd_comp_src,
+        ← looseArrowIsoCat_functor_comp_src, Functor.assoc])
   inverse :=
     letI := PseudoDoubleCategory.ofInternal I
     { obj X := ⟨I.src.obj X.fst, I.tgt.obj X.fst, I.tgt.obj X.snd,
@@ -265,12 +267,15 @@ def composablePairIsoCat :
       have hfm : I.tgt.map cf = fm'' := by simpa using hf2
       have hfr : I.tgt.map cs = fr := by simpa using hs2
       subst hfl hfm hfr
+      -- `simp` cannot apply `cellVal_cellMk`: the endpoint types agree only after unfolding.
       exact heq_of_eq (LooseArrow.ComposablePair.Hom.ext' rfl rfl rfl
-        (heq_of_eq (I.cell_ext (by simp))) (heq_of_eq (I.cell_ext (by simp))))
+        (heq_of_eq (I.cell_ext (cellVal_cellMk ..).symm))
+        (heq_of_eq (I.cell_ext (cellVal_cellMk ..).symm)))
   counit_eq := by
     refine Functor.hext (fun _ => rfl) fun X Y φ => ?_
     apply heq_of_eq
-    exact ComposablePair.hom_ext (by simp) (by simp)
+    -- As in `unit_eq`, the endpoint types agree only after unfolding, so `simp` cannot close this.
+    exact StrictCategoricalPullback.hom_ext (cellVal_cellMk ..) (cellVal_cellMk ..)
 
 @[simp]
 theorem composablePairIsoCat_functor_obj
@@ -307,7 +312,7 @@ theorem composablePairIsoCat_functor_map_snd
   rfl
 
 @[simp]
-theorem composablePairIsoCat_inverse_obj (X : ComposablePair I.src I.tgt) :
+theorem composablePairIsoCat_inverse_obj (X : StrictCategoricalPullback I.tgt I.src) :
     (composablePairIsoCat I).inverse.obj X =
       @LooseArrow.ComposablePair.mk D₀ _
         (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct
@@ -316,7 +321,8 @@ theorem composablePairIsoCat_inverse_obj (X : ComposablePair I.src I.tgt) :
   rfl
 
 @[simp]
-theorem composablePairIsoCat_inverse_map_left {X Y : ComposablePair I.src I.tgt} (φ : X ⟶ Y) :
+theorem composablePairIsoCat_inverse_map_left {X Y : StrictCategoricalPullback I.tgt I.src}
+    (φ : X ⟶ Y) :
     @LooseArrow.ComposablePair.Hom.left D₀ _
       (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct
       ((composablePairIsoCat I).inverse.obj X) ((composablePairIsoCat I).inverse.obj Y)
@@ -324,7 +330,8 @@ theorem composablePairIsoCat_inverse_map_left {X Y : ComposablePair I.src I.tgt}
   rfl
 
 @[simp]
-theorem composablePairIsoCat_inverse_map_mid {X Y : ComposablePair I.src I.tgt} (φ : X ⟶ Y) :
+theorem composablePairIsoCat_inverse_map_mid {X Y : StrictCategoricalPullback I.tgt I.src}
+    (φ : X ⟶ Y) :
     @LooseArrow.ComposablePair.Hom.mid D₀ _
       (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct
       ((composablePairIsoCat I).inverse.obj X) ((composablePairIsoCat I).inverse.obj Y)
@@ -332,7 +339,8 @@ theorem composablePairIsoCat_inverse_map_mid {X Y : ComposablePair I.src I.tgt} 
   rfl
 
 @[simp]
-theorem composablePairIsoCat_inverse_map_right {X Y : ComposablePair I.src I.tgt} (φ : X ⟶ Y) :
+theorem composablePairIsoCat_inverse_map_right {X Y : StrictCategoricalPullback I.tgt I.src}
+    (φ : X ⟶ Y) :
     @LooseArrow.ComposablePair.Hom.right D₀ _
       (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct
       ((composablePairIsoCat I).inverse.obj X) ((composablePairIsoCat I).inverse.obj Y)
@@ -340,7 +348,7 @@ theorem composablePairIsoCat_inverse_map_right {X Y : ComposablePair I.src I.tgt
   rfl
 
 @[simp]
-theorem composablePairIsoCat_inverse_map_fstCell_val {X Y : ComposablePair I.src I.tgt}
+theorem composablePairIsoCat_inverse_map_fstCell_val {X Y : StrictCategoricalPullback I.tgt I.src}
     (φ : X ⟶ Y) :
     I.cellVal (@LooseArrow.ComposablePair.Hom.fstCell D₀ _
       (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct
@@ -350,7 +358,7 @@ theorem composablePairIsoCat_inverse_map_fstCell_val {X Y : ComposablePair I.src
   rw [cellVal_cellMk]
 
 @[simp]
-theorem composablePairIsoCat_inverse_map_sndCell_val {X Y : ComposablePair I.src I.tgt}
+theorem composablePairIsoCat_inverse_map_sndCell_val {X Y : StrictCategoricalPullback I.tgt I.src}
     (φ : X ⟶ Y) :
     I.cellVal (@LooseArrow.ComposablePair.Hom.sndCell D₀ _
       (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct

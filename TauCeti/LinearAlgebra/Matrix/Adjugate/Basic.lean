@@ -44,7 +44,10 @@ inverse `P'`, and `B₁ * D₁ = B₂ * D₂ = c • 1`, then `D₁ = P' * D₂ 
 (`Matrix.map_mul_eq_smul_one`, `Matrix.map_mul_eq_smul_one_iff`).
 
 Cramer's rule expresses the determinant of `A` with one row replaced by `x` as the dot product of
-the corresponding column of `adj A` with `x` (`Matrix.det_updateRow_eq_dotProduct_adjugate`).
+the corresponding column of `adj A` with `x` (`Matrix.det_updateRow_eq_dotProduct_adjugate`). In
+particular, if `A *ᵥ y` is the `i`-th basis vector, replacing row `i` by `r` multiplies the
+determinant by `r ⬝ᵥ y`
+(`Matrix.det_updateRow_eq_dotProduct_mul_det_of_mulVec_eq_single`).
 Summing over the replaced row, or over the replaced column, gives in both cases
 `trace (adj A * B)` (`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
 `Matrix.sum_det_updateCol_eq_trace_adjugate_mul`): Jacobi's formula for the derivative of `det` at
@@ -105,6 +108,12 @@ For an `A`-algebra homomorphism `O : S →ₐ[A] B`, if `U * U' = e • 1` and
 - `Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul` is adapted from `grh-lean`
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`.
+- `Matrix.det_updateRow_eq_dotProduct_mul_det_of_mulVec_eq_single` is adapted from
+  `New.det_updateRow_of_mulVec_eq_single` in
+  `src/New/Spanning/RemainingTerms/BorderedDeterminant.lean` of
+  leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+  (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright 2026 Anthropic,
+  PBC, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -257,6 +266,21 @@ theorem det_updateRow_eq_dotProduct_adjugate {n : Type*} [Fintype n] [DecidableE
     (A.updateRow k x).det = (A.adjugate · k) ⬝ᵥ x := by
   rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose,
     mulVec_transpose, vecMul, dotProduct_comm]
+
+/-- If `A *ᵥ y` is the `i`-th basis vector, then replacing row `i` of `A` by `r` multiplies the
+determinant by `r ⬝ᵥ y`. -/
+theorem det_updateRow_eq_dotProduct_mul_det_of_mulVec_eq_single {n : Type*} [Fintype n]
+    [DecidableEq n] {A : Matrix n n R} {i : n} {y : n → R} (hy : A *ᵥ y = Pi.single i 1)
+    (r : n → R) :
+    (A.updateRow i r).det = r ⬝ᵥ y * A.det := by
+  have h_mul : A.adjugate *ᵥ Pi.single i 1 = A.det • y := by
+    rw [← hy, mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec]
+  have h_col : (A.adjugate · i) = A.det • y := by
+    rw [← h_mul, mulVec_single_one]
+    ext k
+    rw [col_apply]
+  rw [det_updateRow_eq_dotProduct_adjugate, h_col, smul_dotProduct, smul_eq_mul, dotProduct_comm,
+    mul_comm]
 
 /-- **Jacobi's formula, by rows.** Replacing the `i`-th row of `A` by the `i`-th row of `B` and
 summing the determinants over `i` gives `trace (adj A * B)`, the derivative of `det` at `A` in the

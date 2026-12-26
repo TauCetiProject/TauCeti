@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Valuation.Spectral
 import TauCeti.Analysis.Normed.Ring.Commensurable
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Commensurable
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # The rational and real valuations on `ℂ_p`
@@ -60,6 +61,8 @@ Since `ℂ_[p]` is algebraically closed, every rational number is a value: a roo
   `PadicComplex.realValuation_eq_of_pow_eq_zpow`, `PadicComplex.addValuation_surjective`, and
   `PadicComplex.exists_rat_realValuation`: values at roots of `x ^ n = p ^ m` and rationality of
   finite values.
+* `PadicComplex.addValuation_eq_of_norm_pow_mul_zpow_sub_one_lt_one`: if `x ^ N p ^ (-m)` is a
+  principal unit with `N > 0`, then `v(x) = m / N`.
 * `PadicComplex.ofNorm_exp_one_eq_map_realValuation`: base change from `p` to `Real.exp 1` scales
   values by `Real.log p`.
 * `PadicComplex.exists_norm_eq_rpow`: every rational power of `p` is attained as a norm on `ℂ_[p]`.
@@ -167,6 +170,16 @@ theorem addValuation_eq_of_pow_eq_zpow {x : ℂ_[p]} {m : ℤ} {n : ℕ} (hn : 0
   rw [addValuation_def]
   exact PseudoUniformizer.ratAddValuation_eq_of_norm_pow_eq _ hn <| by
     rw [← norm_pow, h, norm_zpow, coe_unit_pseudoUniformizer]
+
+/-- **The valuation through an admissible pair.** If `x ^ N p ^ (-m)` is a principal unit with
+`N > 0`, then `v(x) = m / N`. -/
+theorem addValuation_eq_of_norm_pow_mul_zpow_sub_one_lt_one {x : ℂ_[p]} {N : ℕ} {m : ℤ}
+    (hN : 0 < N) (h : ‖x ^ N * (p : ℂ_[p]) ^ (-m) - 1‖ < 1) :
+    addValuation p x = ((m / N : ℚ) : WithTop ℚ) := by
+  rw [addValuation_def]
+  refine PseudoUniformizer.ratAddValuation_eq_of_norm_pow_eq _ hN ?_
+  rw [coe_unit_pseudoUniformizer, ← zpow_natCast,
+    TauCeti.norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one h]
 
 /-- Every root `α` in `ℂ_[p]` of `X ^ n - C (p ^ m)` (`n > 0`, `m : ℤ`) has rational valuation
 `m / n`. -/

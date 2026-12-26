@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Finsupp
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Analysis.Normed.Module.FiniteDimension
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.Topology.Homotopy.Monodromy.Basic
 

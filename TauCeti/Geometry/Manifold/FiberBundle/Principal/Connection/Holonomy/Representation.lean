@@ -8,9 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.UniversalCover.Action
 public import TauCeti.Geometry.Manifold.FiberBundle.GroupCocycle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Naturality
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Topology.Covering.DeckChange
-public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 
 /-!
 # The flat principal bundle of a representation of the deck group of a covering
@@ -34,7 +34,9 @@ is glued from these charts with the transition functions `y ↦ ρ (hp.deckChang
 bundle, smooth because its transition functions are locally constant, and the preferred section of
 chart `i` is the right translate of that of chart `j` by the transition function
 (`MonoidHom.preferredSection_flatBundleCore`). In the quotient model, the preferred section of
-chart `i` is `y ↦ [localInverseAt eᵢ y, 1]` (`MonoidHom.flatBundleLift_localInverseAt`).
+chart `i` is `y ↦ [localInverseAt eᵢ y, 1]` (`MonoidHom.flatBundleLift_localInverseAt`). The flat
+bundle of the conjugate `g ↦ k * ρ g * k⁻¹` is isomorphic to that of `ρ`, by the fibrewise left
+multiplication by `k` (`MonoidHom.exists_diffeomorph_flatBundleCore_conj`).
 
 **The flat connection.** Since the transition functions are locally constant, local potentials `0`
 along all preferred sections transform correctly, so they glue to a unique connection form
@@ -48,11 +50,11 @@ flat (`MonoidHom.gaugeCurvature_flatConnection`), and its total space with the l
 (`MonoidHom.flatBundleLift`) satisfies `[g • e, 1] = [e, 1] · ρ(g)⁻¹`
 (`MonoidHom.flatBundleLift_smul`). Near each point it is a fixed right translate of a horizontal
 preferred section composed with `p`, so it is continuous for the leaf topology
-(`MonoidHom.continuous_flatBundleLift`). For the universal cover, it hence carries the lift of a
-loop `γ` at `x₀`, which runs from the constant-path point `e₀` to `γ⁻¹ • e₀`
-(`TauCeti.UniversalCover.monodromy_basepointLift`), to the horizontal lift of `γ` from `[e₀, 1]`,
-which ends at `[e₀, 1] · ρ(γ)`. So the holonomy of the flat connection based at `[e₀, 1]` is `ρ`
-(`MonoidHom.holonomy_flatConnection`).
+(`MonoidHom.continuous_flatBundleLift`). For the universal cover, it is hence the horizontal lift
+of the universal cover based at `[e₀, 1]`, which sends the deck translate `γ • e₀` of the
+constant-path point `e₀` to `[e₀, 1]` times the inverse of the holonomy of `γ`
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift`). So the
+holonomy of the flat connection based at `[e₀, 1]` is `ρ` (`MonoidHom.holonomy_flatConnection`).
 
 **Other bundles.** Let `Ψ` be a smooth map from the total space of a principal `G`-bundle `P` over
 `X` to the flat bundle of `ρ`, equivariant for the right actions and preserving the fibres. The
@@ -76,6 +78,8 @@ The declarations are in the namespace `MonoidHom`, for dot notation on `ρ`.
 
 * `MonoidHom.preferredSection_flatBundleCore`: the preferred sections differ by the transition
   functions `ρ (hp.deckChange eᵢ eⱼ y)`.
+* `MonoidHom.exists_diffeomorph_flatBundleCore_conj`: conjugate homomorphisms have flat bundles
+  that are isomorphic by a diffeomorphism sending `[e, 1]` to `[e, 1] · k`.
 * `MonoidHom.eq_flatConnection`: the flat connection is the unique connection form with vanishing
   potentials along the preferred sections.
 * `MonoidHom.gaugeCurvature_flatConnection`: the flat connection is flat.
@@ -249,16 +253,9 @@ theorem proj_flatBundleLift (e : E) :
 @[simp]
 theorem flatBundleLift_smul (g : Γ) (e : E) :
     ρ.flatBundleLift hp (g • e) = MulOpposite.op (ρ g)⁻¹ • ρ.flatBundleLift hp e := by
-  have hge : p e ∈ (hp.isLocalHomeomorph.localInverseAt (g • e)).source := by
-    simpa only [hp.map_smul] using hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
-      (x := g • e)
-  -- The deck transformation from the chosen point to `g • e` is `g` times that to `e`.
-  have hδ := hp.deckChange_mul_deckChange (x := p e)
-    ⟨⟨hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective (p e),
-      hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := e)⟩, hge⟩
-  rw [hp.deckChange_self_smul] at hδ
-  rw [flatBundleLift, flatBundleLift, hp.map_smul, ← hδ, smul_smul, ← MulOpposite.op_mul, map_mul,
-    mul_inv_rev]
+  rw [flatBundleLift, flatBundleLift, hp.map_smul, hp.deckChange_smul_right
+    (hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective (p e)) g, smul_smul,
+    ← MulOpposite.op_mul, map_mul, mul_inv_rev]
 
 /-- Over the base set of the chart at `j`, the point `[e, 1]` is the right translate of the
 preferred section of chart `j` by `ρ (δ)⁻¹`, for `δ = hp.deckChange eⱼ e (p e)` the deck
@@ -310,6 +307,63 @@ instance {n : ℕ∞ω} [ContMDiffMul IG n G] :
   intro i j y hy
   exact (contMDiffAt_const.congr_of_eventuallyEq
     ((hp.eventually_deckChange_eq hy).mono fun _ h ↦ by rw [h])).contMDiffWithinAt
+
+/-- **Conjugate homomorphisms have isomorphic flat bundles.** For `k : G`, the fibrewise left
+multiplication by `k` is a `C^n` diffeomorphism from the flat bundle of `ρ` to that of its conjugate
+`g ↦ k * ρ g * k⁻¹`, over the identity of `X` and commuting with the right actions, which sends
+`[e, 1]` to `[e, 1] · k`. The transition functions of the conjugate are those of `ρ` conjugated by
+`k`, which are cohomologous to them through the constant `0`-cochain `k⁻¹`
+(`TauCeti.diffeomorphOfCohomologous`). -/
+theorem exists_diffeomorph_flatBundleCore_conj {n : ℕ∞ω} [LieGroup IG n G] (k : G) :
+    ∃ Ψ : ManifoldTotalSpace G (ρ.flatBundleCore hp).Fiber ≃ₘ^n⟮IB.prod IG, IB.prod IG⟯
+        ManifoldTotalSpace G (((MulAut.conj k).toMonoidHom.comp ρ).flatBundleCore hp).Fiber,
+      (∀ y, ManifoldTotalSpace.proj G _ (Ψ y) = ManifoldTotalSpace.proj G _ y) ∧
+      (∀ (g : G) y, Ψ (MulOpposite.op g • y) = MulOpposite.op g • Ψ y) ∧
+      ∀ e, Ψ (ρ.flatBundleLift hp e) =
+        MulOpposite.op k • ((MulAut.conj k).toMonoidHom.comp ρ).flatBundleLift hp e := by
+  set ρ' := (MulAut.conj k).toMonoidHom.comp ρ
+  let Ψ : ManifoldTotalSpace G (ρ.flatBundleCore hp).Fiber ≃ₘ^n⟮IB.prod IG, IB.prod IG⟯
+      ManifoldTotalSpace G (ρ'.flatBundleCore hp).Fiber :=
+    diffeomorphOfCohomologous (IB := IB) (IG := IG) (n := n) IG _ _ _ (fun _ _ ↦ k⁻¹)
+      (fun _ ↦ contMDiffOn_const) fun _ _ _ _ ↦ by simp [ρ']
+  -- `Ψ` multiplies the fibre coordinates on the left by `k`.
+  have hΨ (x : TotalSpace G (ρ.flatBundleCore hp).Fiber) :
+      Ψ (ManifoldTotalSpace.homeomorph G _ x) =
+        ManifoldTotalSpace.homeomorph G _ ⟨x.proj, @HMul.hMul G G G _ k x.snd⟩ := by
+    refine (diffeomorphOfCohomologous_apply (IB := IB) (IG := IG) (IF := IG) (n := n) (F := G)
+      _ _ _ (fun _ _ ↦ k⁻¹) _ _ x.proj x.snd).trans ?_
+    rw [inv_inv]
+    -- Definitional: `ρ'.flatBundleCore hp` unfolds to the `fiberBundleCoreOfGroupCocycle` of
+    -- `diffeomorphOfCohomologous_apply`, and `•` on the fibre `G` is `*`. A rewrite with
+    -- `MonoidHom.flatBundleCore_def` cannot replace the bundle core here, because the fibre type of
+    -- the point depends on it.
+    rfl
+  have hsmul (g : G) (y) : Ψ (MulOpposite.op g • y) = MulOpposite.op g • Ψ y := by
+    obtain ⟨x, rfl⟩ := (ManifoldTotalSpace.homeomorph G _).surjective y
+    rw [ManifoldTotalSpace.smul_homeomorph, hΨ, hΨ]
+    refine Eq.trans ?_ (ManifoldTotalSpace.smul_homeomorph _ _).symm
+    exact congrArg (fun v ↦ ManifoldTotalSpace.homeomorph G _ ⟨x.proj, v⟩) (mul_assoc k _ g).symm
+  -- The preferred section of the chart at `b` has fibre coordinate `1` at `b`.
+  have hs (σ : Γ →* G) (b : X) : preferredSection G (σ.flatBundleCore hp).Fiber b b =
+      ManifoldTotalSpace.homeomorph G _ ⟨b, (1 : G)⟩ := by
+    apply (ManifoldTotalSpace.homeomorph G _).symm.injective
+    rw [homeomorph_symm_preferredSection (mem_baseSet_trivializationAt G _ b),
+      Homeomorph.symm_apply_apply, trivializationAt_flatBundleCore,
+      FiberBundleCore.localTriv_symm_apply]
+    simp
+  refine ⟨Ψ, fun y ↦ ?_, hsmul, fun e ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := (ManifoldTotalSpace.homeomorph G _).surjective y
+    rw [hΨ]
+    exact (ManifoldTotalSpace.proj_homeomorph _ _ _).trans
+      (ManifoldTotalSpace.proj_homeomorph _ _ _).symm
+  · have hk : ManifoldTotalSpace.homeomorph G (ρ'.flatBundleCore hp).Fiber ⟨p e, k⟩ =
+        MulOpposite.op k • ManifoldTotalSpace.homeomorph G _ ⟨p e, (1 : G)⟩ := by
+      rw [ManifoldTotalSpace.smul_homeomorph]
+      exact congrArg (fun v ↦ ManifoldTotalSpace.homeomorph G _ ⟨p e, v⟩) (one_mul k).symm
+    rw [flatBundleLift, flatBundleLift, hsmul, hs, hs, hΨ]
+    simp only [mul_one]
+    rw [hk, smul_smul, smul_smul]
+    simp [ρ', mul_assoc]
 
 variable [IsManifold IB ∞ X] [LieGroup IG ∞ G] [FiniteDimensional ℝ EB] [T2Space X]
   [SigmaCompactSpace X]
@@ -439,8 +493,7 @@ variable (IB IG) in
 a point over the base set of the chart at `j`, the map `e ↦ [e, 1]` is a fixed right translate of
 the horizontal preferred section of chart `j`, composed with `p`, since the deck transformation
 from the chosen point over `j` to `e` is locally constant
-(`IsQuotientCoveringMap.deckChange_localInverseAt_right`,
-`IsQuotientCoveringMap.eventually_deckChange_eq`). -/
+(`IsQuotientCoveringMap.eventually_deckChange_apply_eq`). -/
 theorem continuous_flatBundleLift [IB.Boundaryless] :
     Continuous fun e : E ↦
       (⟨ρ.flatBundleLift hp e⟩ : WithHorizontalLeafTopology (ρ.flatConnection hp IB IG)) := by
@@ -451,23 +504,9 @@ theorem continuous_flatBundleLift [IB.Boundaryless] :
   have hU : t.baseSet ∈ 𝓝 j := t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt G _ j)
   have hpre : p ⁻¹' t.baseSet ∈ 𝓝 e := hpc.continuousAt.preimage_mem_nhds hU
   set c := ρ (hp.deckChange (surjInv hp.surjective j) e j)
-  -- Near `e`, the deck transformation from the chosen point over `j` to `e'` is constant: `e'`
-  -- is the value at `p e'` of the local inverse through `e`, and the deck transformation
-  -- between two local inverses is locally constant.
-  have hj := hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective j
-  have he := hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := e)
-  have hδ : ∀ᶠ e' in 𝓝 e,
-      hp.deckChange (surjInv hp.surjective j) e' (p e') =
-        hp.deckChange (surjInv hp.surjective j) e j := by
-    filter_upwards [hp.isLocalHomeomorph.localInverseAt_comp_eventuallyEq (e := e) continuousAt_id
-        hp.isLocalHomeomorph.self_mem_localInverseAt_target (Eventually.of_forall fun _ ↦ rfl),
-      hpc.continuousAt.eventually (hp.eventually_deckChange_eq ⟨hj, he⟩),
-      hpc.continuousAt.preimage_mem_nhds
-        ((hp.isLocalHomeomorph.localInverseAt e).open_source.mem_nhds he)] with e' h₁ h₂ h₃
-    simp only [Function.comp_apply, id_eq] at h₁
-    have h := hp.deckChange_localInverseAt_right (e := surjInv hp.surjective j) h₃
-    rw [h₁] at h
-    exact h.trans h₂
+  -- Near `e`, the deck transformation from the chosen point over `j` to `e'` is constant.
+  have hδ := hp.eventually_deckChange_apply_eq (y := e)
+    (hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective j)
   have hs := ((ρ.isHorizontalSectionOn_preferredSection_flatConnection hp (IB := IB) (IG := IG)
     j).op_smul (ρ.isConnectionForm_flatConnection hp) t.open_baseSet c⁻¹)
   have hcont := (WithHorizontalLeafTopology.continuousOn_mk (ρ.isConnectionForm_flatConnection hp)
@@ -496,9 +535,11 @@ variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Topologic
 /-- **The holonomy of the flat connection is `ρ`.** For the universal cover of `X` and a
 homomorphism `ρ : π₁(X, x₀) →* G`, the holonomy representation of the flat connection of `ρ`, based
 at the point `[e₀, 1]` of the flat bundle over the constant-path point `e₀` of the universal cover,
-is `ρ`. The map `e ↦ [e, 1]` is a map of coverings of `X`, so it intertwines monodromy
-(`IsCoveringMap.fiberMap_monodromy`): the monodromy along a loop `γ` sends `e₀` to `γ⁻¹ • e₀`, so it
-sends `[e₀, 1]` to `[γ⁻¹ • e₀, 1] = [e₀, 1] · ρ(γ)`. -/
+is `ρ`. The map `e ↦ [e, 1]` is the horizontal lift of the universal cover based at `[e₀, 1]`
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.eq_universalCoverLift`), which sends `γ • e₀`
+to `[e₀, 1]` times the inverse of the holonomy of `γ`
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift`), and
+`[γ • e₀, 1] = [e₀, 1] · ρ(γ)⁻¹`. -/
 theorem holonomy_flatConnection [IB.Boundaryless]
     (hq : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj :
       WithHorizontalLeafTopology (ρ.flatConnection isQuotientCoveringMap IB IG) → X) Gᵐᵒᵖ) :
@@ -506,24 +547,15 @@ theorem holonomy_flatConnection [IB.Boundaryless]
       (ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
       ((ρ.proj_flatBundleLift _ _).trans (proj_basepointLift x₀)) = ρ := by
   refine MonoidHom.ext fun γ ↦ ?_
-  -- The map `e ↦ [e, 1]` is a map of coverings of `X`, so it intertwines their monodromies, and
-  -- the monodromy of the universal cover along `γ` sends `e₀` to `γ⁻¹ • e₀`.
-  let f : C(UniversalCover x₀,
-      WithHorizontalLeafTopology (ρ.flatConnection isQuotientCoveringMap IB IG)) :=
-    ⟨fun e ↦ ⟨ρ.flatBundleLift isQuotientCoveringMap e⟩,
-      ρ.continuous_flatBundleLift isQuotientCoveringMap IB IG⟩
-  have hf : WithHorizontalLeafTopology.proj ∘ f = proj := funext fun e ↦ by simp [f]
-  have h := congrArg Subtype.val ((isCoveringMap x₀).fiberMap_monodromy hq.isCoveringMap f hf
-    γ.toPath (basepointLift x₀))
-  have he₀ : Function.fiberMap f hf x₀ (basepointLift x₀) =
-      ⟨⟨ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀)⟩,
-        (WithHorizontalLeafTopology.proj_mk _).trans
-          ((ρ.proj_flatBundleLift _ _).trans (proj_basepointLift x₀))⟩ :=
-    Subtype.ext (Function.fiberMap_apply_coe _ _ _ _)
-  rw [Function.fiberMap_apply_coe, monodromy_basepointLift, he₀] at h
-  rw [WithHorizontalLeafTopology.holonomy_eq_iff_coe_monodromyPerm_eq hq,
-    IsCoveringMap.coe_monodromyPerm, ← h]
-  simp only [f, ContinuousMap.coe_mk, flatBundleLift_smul, map_inv, inv_inv]
+  have hx := (ρ.proj_flatBundleLift isQuotientCoveringMap _).trans (proj_basepointLift x₀)
+  -- The map `e ↦ [e, 1]` is the horizontal lift of the universal cover based at `[e₀, 1]`.
+  have hs := WithHorizontalLeafTopology.eq_universalCoverLift hq _ hx
+    (ρ.continuous_flatBundleLift isQuotientCoveringMap IB IG)
+    (ρ.proj_flatBundleLift isQuotientCoveringMap) rfl
+  have h := (congrFun hs _).trans
+    (WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift hq _ hx γ)
+  rw [flatBundleLift_smul, op_smul_eq_op_smul_iff] at h
+  exact inv_injective h.symm
 
 /-! ### Flat connections with prescribed holonomy on other bundles -/
 

@@ -142,15 +142,10 @@ theorem isArborescence_of_isLastExit (c : ArrowWalk Q s t) {p : V → V} (hp : p
     (hlast : ∀ x, x ≠ t → ∃ e : Q x (p x), c.IsLastExit e) :
     TauCeti.IsArborescence t p := by
   classical
-  apply isArborescence_def.mpr
-  refine ⟨hp, fun x ↦ ?_⟩
-  induction x using (measure fun v ↦ c.vertices.reverse.idxOf v).wf.induction with
-  | h x ih =>
-    by_cases hxt : x = t
-    · exact ⟨0, hxt⟩
-    obtain ⟨e, he⟩ := hlast x hxt
-    obtain ⟨n, hn⟩ := ih (p x) (he.idxOf_reverse_vertices_lt hxt)
-    exact ⟨n + 1, by simpa only [Function.iterate_succ_apply] using hn⟩
+  refine TauCeti.isArborescence_of_forall_lt (d := fun v ↦ c.vertices.reverse.idxOf v) hp
+    fun x hxt ↦ ?_
+  obtain ⟨e, he⟩ := hlast x hxt
+  exact he.idxOf_reverse_vertices_lt hxt
 
 /-- If a walk visits every nonterminal vertex, its last exits determine a unique
 parent function forming an arborescence toward its endpoint. -/

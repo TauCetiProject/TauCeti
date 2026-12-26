@@ -19,6 +19,10 @@ preimages and images.
   measure by `(mulEquivHaarChar D)^n` (`MeasureTheory.Measure.measure_preimage_iterate_symm`).
 * For a regular Haar measure, the image of any set under `φ` has measure `mulEquivHaarChar φ` times
   its measure (`MeasureTheory.Measure.measure_image_eq_mulEquivHaarChar_mul`).
+* A continuous automorphism preserves ratios of regular Haar measures of sets
+  (`ContinuousMulEquiv.measure_image_div_measure_image`).
+* If the image of a reference set has positive finite measure, the ratio determines the measure
+  of any other image (`ContinuousMulEquiv.div_mul_measure_image`).
 -/
 
 public section
@@ -51,3 +55,22 @@ theorem MeasureTheory.Measure.measure_image_eq_mulEquivHaarChar_mul (φ : V ≃�
     m (φ '' X) = mulEquivHaarChar φ * m X := by
   rw [← mulEquivHaarChar_smul_preimage m (X := φ '' X) φ, preimage_image_eq _ φ.injective,
     ENNReal.smul_def, smul_eq_mul]
+
+namespace ContinuousMulEquiv
+
+/-- A continuous automorphism preserves the ratio of the measures of two sets
+for a regular Haar measure. -/
+theorem measure_image_div_measure_image (d : V ≃ₜ* V) (S B : Set V) :
+    m (d '' S) / m (d '' B) = m S / m B := by
+  rw [m.measure_image_eq_mulEquivHaarChar_mul d S, m.measure_image_eq_mulEquivHaarChar_mul d B,
+    ENNReal.mul_div_mul_left _ _ (ENNReal.coe_ne_zero.mpr
+      (mulEquivHaarChar_pos d).ne') ENNReal.coe_ne_top]
+
+/-- A Haar measure ratio recovers the measure of an image from the measure
+of the image of a reference set of positive finite volume. -/
+theorem div_mul_measure_image (d : V ≃ₜ* V) (S B : Set V)
+    (h₀ : m (d '' B) ≠ 0) (ht : m (d '' B) ≠ ∞) :
+    m S / m B * m (d '' B) = m (d '' S) := by
+  rw [← measure_image_div_measure_image m d S B, ENNReal.div_mul_cancel h₀ ht]
+
+end ContinuousMulEquiv

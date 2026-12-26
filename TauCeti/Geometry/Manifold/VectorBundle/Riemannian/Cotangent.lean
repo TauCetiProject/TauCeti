@@ -10,9 +10,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Euler
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.InnerProductSpace.Operator.InnerComponent
+import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Hom
 
@@ -40,6 +41,8 @@ which are therefore smooth hypersurfaces of `T*M` when `M` has no boundary.
 * `TauCeti.CotangentBundle.contMDiff_norm_snd_sq`: the squared norm of covectors is as smooth as
   the metric.
 * `TauCeti.CotangentBundle.continuous_norm_snd`: the norm of covectors is continuous on `T*M`.
+* `TauCeti.CotangentBundle.norm_comp_mfderiv_of_isInvertible`: pulling a covector back along an
+  invertible differential that preserves the inner products preserves its norm.
 * `Continuous.norm_clm_trivial`: the operator norm of a continuous field of maps from `TM` to a
   finite-dimensional inner product space `F`, such as a complex-valued one-form, is continuous.
 * `TauCeti.CotangentBundle.contMDiffAt_norm_snd`: the norm of covectors is as smooth as the
@@ -93,6 +96,25 @@ supplied from the `NormedSpace` instance. -/
 theorem norm_smul_snd (t : ℝ) (z : CotangentBundle I M) : ‖t • z.snd‖ = ‖t‖ * ‖z.snd‖ :=
   (NormedSpace.toNormSMulClass (𝕜 := ℝ) (E := TangentSpace I z.proj →L[ℝ] ℝ)).norm_smul t z.snd
 
+omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
+/-- **Isometric differentials preserve the length of covectors.** If the differential of `f` at `x`
+is invertible and preserves the Riemannian inner products, then the pullback `ξ ∘ df_x` of a
+covector `ξ` at `y = f x` has the length of `ξ`. -/
+theorem norm_comp_mfderiv_of_isInvertible {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ F H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace I' y)] {f : M → N} {x : M} {y : N} (hy : f x = y)
+    (hinv : (mfderiv I I' f x).IsInvertible)
+    (hinner : ∀ v w : TangentSpace I x,
+      inner ℝ (mfderiv I I' f x v) (mfderiv I I' f x w) = inner ℝ v w)
+    (ξ : TangentSpace I' y →L[ℝ] ℝ) : ‖ξ.comp (mfderiv I I' f x)‖ = ‖ξ‖ := by
+  subst hy
+  obtain ⟨e, he⟩ := exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible hinv hinner
+  rw [← ξ.opNorm_comp_linearIsometryEquiv e]
+  congr 1
+  ext v
+  simp [he]
+
 section Smooth
 
 variable {n : ℕ∞ω} [IsManifold I (n + 1) M]
@@ -137,13 +159,10 @@ theorem contMDiff_norm_snd_sq :
 
 /-- Off the zero section, the norm of covectors is as smooth as the metric. -/
 theorem contMDiffAt_norm_snd {z : CotangentBundle I M} (hz : z.snd ≠ 0) :
-    ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) n (fun z : CotangentBundle I M ↦ ‖z.snd‖) z := by
-  have hne : ‖z.snd‖ ^ 2 ≠ 0 := pow_ne_zero 2 ((norm_ne_zero_iff (a := z.snd)).2 hz)
-  refine ((Real.contDiffAt_sqrt hne).comp_contMDiffAt
-    (f := fun z : CotangentBundle I M ↦ ‖z.snd‖ ^ 2)
-        (contMDiff_norm_snd_sq z)).congr_of_eventuallyEq
-    (Eventually.of_forall fun z ↦ ?_)
-  exact (Real.sqrt_sq (norm_nonneg z.snd)).symm
+    ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) n (fun z : CotangentBundle I M ↦ ‖z.snd‖) z :=
+  ((contMDiff_norm_snd_sq z).sqrt (pow_ne_zero 2 ((norm_ne_zero_iff (a := z.snd)).2 hz)))
+    |>.congr_of_eventuallyEq
+      (Eventually.of_forall fun z ↦ (Real.sqrt_sq (norm_nonneg z.snd)).symm)
 
 end Smooth
 

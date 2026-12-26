@@ -71,6 +71,8 @@ vanishing on the range is a dot product with such a `z`.
 * `Matrix.col_mem_range_mulVecLin`: every column of `L` lies in the range of `L.mulVecLin`.
 * `Matrix.mul_eq_zero_iff_range_mulVecLin_le_ker`: `A * y = 0` iff the column range of `y` lies in
   the kernel of `A.mulVecLin`.
+* `Matrix.GeneralLinearGroup.mem_range_mulVecLin_conj_iff`: conjugation transports the column range
+  by the inverse change of coordinates.
 * `Matrix.GeneralLinearGroup.smul_range_mulVecLin`: an invertible `g` carries the column range of
   `X` onto that of `g X`.
 * `Matrix.range_mulVecLin_transpose_of_cons_cons`: the column range of the matrix with columns
@@ -240,6 +242,21 @@ theorem GeneralLinearGroup.smul_range_mulVecLin {R m κ : Type*} [CommRing R] [F
     g • LinearMap.range X.mulVecLin = LinearMap.range ((g : Matrix m m R) * X).mulVecLin := by
   ext x
   simp [Submodule.mem_smul_pointwise_iff_exists, Units.smul_def, mulVec_mulVec]
+
+open scoped Matrix in
+/-- Conjugating a matrix transports its image by the inverse change of coordinates. -/
+theorem GeneralLinearGroup.mem_range_mulVecLin_conj_iff
+    {K n : Type*} [CommSemiring K] [Fintype n] [DecidableEq n]
+    (V : GL n K) (B : Matrix n n K) (x : n → K) :
+    x ∈ LinearMap.range (V⁻¹.val * B * V.val).mulVecLin ↔
+      V.val *ᵥ x ∈ LinearMap.range B.mulVecLin := by
+  simp only [LinearMap.mem_range, mulVecLin_apply, ← mulVec_mulVec]
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact ⟨V.val *ᵥ y, by rw [mulVec_mulVec _ V.val, V.mul_inv, one_mulVec]⟩
+  · rintro ⟨y, hy⟩
+    refine ⟨V⁻¹.val *ᵥ y, ?_⟩
+    rw [mulVec_mulVec _ V.val, V.mul_inv, one_mulVec, hy, mulVec_mulVec, V.inv_mul, one_mulVec]
 
 /-- The column range of the matrix with the two columns `u` and `v` is the span of `u` and `v`. -/
 theorem range_mulVecLin_transpose_of_cons_cons (u v : m → R) :

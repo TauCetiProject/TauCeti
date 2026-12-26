@@ -93,6 +93,8 @@ central characters on the Sugawara modes.
   for `Φ = c κ_L`, the commutator `[z_k, Sₙ] = k (1 - 2 a c) z_{n+k}`.
 * `TauCeti.CurrentAlgebra.sugawaraVirasoro_mul_toCompletedEnveloping_sub_mul`:
   for `Φ = c κ_L` and `1 - 2 a c ≠ 0`, `[Lₘ, z_k] = -k z_{m+k}`.
+* `TauCeti.CurrentAlgebra.neZero_two_of_smul_eq_killingForm`: at the critical level of a nontrivial
+  Lie algebra the characteristic is not two.
 * `TauCeti.CurrentAlgebra.sugawaraMode_mem_center`: at the critical level `2 a Φ = κ_L`, the
   Segal--Sugawara modes are central.
 * `TauCeti.CurrentAlgebra.limπ_sugawaraMode`, `TauCeti.CurrentAlgebra.limSmul_sugawaraMode`:
@@ -229,6 +231,13 @@ theorem toCompletedEnveloping_mul_sugawaraMode_sub_mul_of_eq_smul_killingForm {c
   have hz : z - (2 * a) • c • z = (1 - 2 * a * c) • z := by module
   rw [toCompletedEnveloping_mul_sugawaraMode_sub_mul (w := c • z) (fun y ↦ by simp [h]),
     hz, TensorProduct.tmul_smul, map_smul, map_smul, smul_smul]
+
+omit [FiniteDimensional K L] in
+/-- At the critical level `2 a Φ = κ_L` of a nontrivial Lie algebra with nondegenerate Killing form
+the characteristic is not two. -/
+theorem neZero_two_of_smul_eq_killingForm [Nontrivial L]
+    (h : (2 * a) • Φ = killingForm K L) : NeZero (2 : K) :=
+  ⟨fun h2 ↦ (LieAlgebra.IsKilling.killingForm_nondegenerate K L).ne_zero (by simp [← h, h2])⟩
 
 /-- **The Segal--Sugawara modes are central at the critical level.** If `2 a Φ = κ_L` (in
 arbitrary characteristic; when `2 ≠ 0`, for the affine level form `κ = -Φ` at central value `1` this

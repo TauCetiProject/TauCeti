@@ -21,7 +21,9 @@ assumptions on either factor.
 In particular, graphs with values in a space without isolated points have empty interior.
 The interior of the preimage of a set under a projection is the preimage of its interior
 (`TauCeti.interior_preimage_fst`, `TauCeti.interior_preimage_snd`), so the vertical and
-horizontal lines through non-isolated points have empty interior.
+horizontal lines through non-isolated points have empty interior. Every compact subset of a
+product has empty interior exactly when this holds in one of the factors
+(`TauCeti.forall_isCompact_interior_eq_empty_prod_iff`).
 
 The file also records the underlying function of the homeomorphism between functions on a
 sum type and pairs of functions, identifies a disjoint union of copies of one space, indexed by
@@ -332,5 +334,24 @@ theorem interior_preimage_fst_singleton (x : X) [NeBot (𝓝[≠] x)] :
 theorem interior_preimage_snd_singleton (y : Y) [NeBot (𝓝[≠] y)] :
     interior (Prod.snd ⁻¹' {y} : Set (X × Y)) = ∅ := by
   rw [interior_preimage_snd, interior_singleton, preimage_empty]
+
+/-- In a product of two spaces, every compact set has empty interior if and only if this holds in
+one of the factors. -/
+theorem forall_isCompact_interior_eq_empty_prod_iff :
+    (∀ K : Set (X × Y), IsCompact K → interior K = ∅) ↔
+      (∀ K : Set X, IsCompact K → interior K = ∅) ∨ ∀ K : Set Y, IsCompact K → interior K = ∅ := by
+  refine ⟨fun h ↦ ?_, fun h K hK ↦ eq_empty_iff_forall_notMem.2 fun x hx ↦ ?_⟩
+  · by_contra! hne
+    obtain ⟨⟨K, hK, hKi⟩, L, hL, hLi⟩ := hne
+    have := h _ (hK.prod hL)
+    rw [interior_prod_eq, prod_eq_empty_iff] at this
+    exact this.elim hKi.ne_empty hLi.ne_empty
+  -- The projections of a compact set are compact and contain the projections of its interior,
+  -- which are open.
+  rcases h with h | h
+  · have := isOpenMap_fst.image_interior_subset K (mem_image_of_mem _ hx)
+    rwa [h _ (hK.image continuous_fst)] at this
+  · have := isOpenMap_snd.image_interior_subset K (mem_image_of_mem _ hx)
+    rwa [h _ (hK.image continuous_snd)] at this
 
 end TauCeti

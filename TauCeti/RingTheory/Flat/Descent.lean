@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
+import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.RingTheory.Finiteness.Descent
 import TauCeti.RingTheory.Localization.Pi
 
 /-!
@@ -28,7 +30,8 @@ faithfully flat, the algebraic form of an fpqc covering family
 flat map because a module over a finite product `∏ Bᵢ` is flat once each of its base changes to
 the factors is (`Module.Flat.of_flat_tensorProduct_pi`): the factor `Bᵢ` is the localization of
 `∏ Bⱼ` away from the idempotent `Pi.single i 1` (`Pi.isLocalization_away_single`), and these
-idempotents generate the unit ideal.
+idempotents generate the unit ideal. Since finite presentation descends too, so does being finitely
+generated and projective (`Module.finite_and_projective_of_tensorProduct_of_faithfullyFlat_pi`).
 -/
 
 public section
@@ -119,5 +122,17 @@ theorem Module.Flat.of_flat_tensorProduct_of_faithfullyFlat_pi
     have := h i
     .of_linearEquiv (AlgebraTensorModule.cancelBaseChange A (∀ j, B j) (B i) (B i) M)
   exact .of_flat_tensorProduct A M (∀ i, B i)
+
+/-- **Finite projectivity descends along an fpqc covering family.** If `A → ∏ Bᵢ` is faithfully
+flat for a finite family of `A`-algebras `Bᵢ`, and each base change `Bᵢ ⊗ M` is a finitely
+generated projective `Bᵢ`-module, then `M` is a finitely generated projective `A`-module. -/
+theorem Module.finite_and_projective_of_tensorProduct_of_faithfullyFlat_pi
+    [∀ i, Module.Finite (B i) (B i ⊗[A] M)] [∀ i, Module.Projective (B i) (B i ⊗[A] M)] :
+    Module.Finite A M ∧ Module.Projective A M := by
+  have : Module.FinitePresentation A M :=
+    .of_finitePresentation_tensorProduct_of_faithfullyFlat_pi (B := B) fun i ↦
+      Module.finitePresentation_of_projective (B i) (B i ⊗[A] M)
+  have : Module.Flat A M := .of_flat_tensorProduct_of_faithfullyFlat_pi (B := B) inferInstance
+  exact ⟨inferInstance, Module.Flat.projective_of_finitePresentation⟩
 
 end FaithfullyFlatPi

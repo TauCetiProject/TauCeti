@@ -62,6 +62,6 @@ theorem limitSet_eq_univ_of_compactSpace_orbitRelQuotient
     Γ.limitSet = Set.univ := by
   apply Γ.limitSet_eq_univ_of_isCocompactAction
   exact isCocompactAction_iff_compactSpace_orbitRelQuotient.mpr
-    (Γ.orbitRelQuotientHomeomorphMap (f := toPGL) UpperHalfPlane.toPGL_smul).symm.compactSpace
+    (Γ.orbitRelQuotientHomeomorphMap UpperHalfPlane.toPGL_smul rfl).symm.compactSpace
 
 end Subgroup

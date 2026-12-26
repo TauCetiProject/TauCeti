@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.SpecialOrthogonal
-public import TauCeti.LinearAlgebra.QuadraticForm.EtaleNormalForm
+public import TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
 

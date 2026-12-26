@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # The Fourier integral on `L¹ ∩ L²`
@@ -50,6 +51,8 @@ transform of an `L²` dilation: the `L²` Fourier transform turns the normalized
 * `MeasureTheory.Integrable.eLpNorm_fourier_two_eq`: Plancherel's theorem on `L¹ ∩ L²`.
 * `MeasureTheory.Integrable.memLp_fourier_two`: the Fourier integral of a function in `L¹ ∩ L²`
   lies in `L²`.
+* `MeasureTheory.Integrable.memLp_fourier_two_iff`: for `g ∈ L¹`, `𝓕 g ∈ L²` exactly when
+  `g ∈ L²`.
 * `MeasureTheory.Integrable.integral_inner_fourier_fourier`: Parseval's identity on `L¹ ∩ L²`.
 * `MeasureTheory.Lp.fourier_ae_eq_of_lineDerivOp_eq`: the Fourier transform of an `L²` derivative
   `∂_m f` is `2πi⟪ξ, m⟫ 𝓕f`.
@@ -61,6 +64,8 @@ transform of an `L²` dilation: the `L²` Fourier transform turns the normalized
 * `MeasureTheory.Lp.coeFn_fourier_fourier`: `𝓕 (𝓕 f) ξ = f (-ξ)` almost everywhere, for `f ∈ L²`.
 * `MeasureTheory.Lp.eLpNorm_fourier_eq`: Plancherel, `‖𝓕 f‖_{L²} = ‖f‖_{L²}` for the
   representative of `𝓕 f`.
+* `MeasureTheory.Integrable.eLpNorm_fourier_sub_fourier_toLp`: `‖𝓕 g − 𝓕 f‖₂ = ‖g − f‖₂` for
+  `g ∈ L¹` and `f ∈ L²`.
 * `MeasureTheory.Lp.fourier_dilateLp`: the `L²` Fourier transform turns the normalized dilation
   `D_r` of `L²` into `D_{r⁻¹}`.
 
@@ -136,6 +141,24 @@ theorem integral_norm_fourier_sq_eq (hf : Integrable f) (hf₂ : MemLp f 2) :
 theorem memLp_fourier_two (hf : Integrable f) (hf₂ : MemLp f 2) : MemLp (𝓕 f) 2 :=
   (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
     ((hf.eLpNorm_fourier_two_eq hf₂).trans_lt hf₂.eLpNorm_lt_top)
+
+open scoped SchwartzMap in
+/-- The Fourier integral of an integrable function is square integrable exactly when the function
+is. -/
+@[simp]
+theorem memLp_fourier_two_iff {g : E → F} (hg : Integrable g) :
+    MemLp (𝓕 g) 2 ↔ MemLp g 2 := by
+  refine ⟨fun h ↦ ?_, hg.memLp_fourier_two⟩
+  -- As tempered distributions, `g` is the inverse Fourier transform of `𝓕 g ∈ L²`.
+  set u : Lp F 1 (volume : Measure E) := (memLp_one_iff_integrable.mpr hg).toLp g
+  have hu : u =ᵐ[volume] g := MemLp.coeFn_toLp _
+  have hd : 𝓕 (u : 𝓢'(E, F)) = (h.toLp (𝓕 g) : Lp F 2 (volume : Measure E)) := by
+    ext φ
+    rw [Lp.fourier_toTemperedDistribution_apply u hg hu, h.toTemperedDistribution_toLp_apply]
+  have hu' : (u : 𝓢'(E, F)) = (𝓕⁻ (h.toLp (𝓕 g)) : Lp F 2 (volume : Measure E)) := by
+    rw [← Lp.fourierInv_toTemperedDistribution_eq, ← hd, FourierTransform.fourierInv_fourier_eq]
+  have hae := Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.mp hu'
+  exact (Lp.memLp _).ae_eq (hae.symm.trans hu)
 
 open scoped ComplexInnerProductSpace in
 /-- **Parseval's identity on `L¹ ∩ L²`.** The Fourier integrals of two integrable, square
@@ -291,6 +314,34 @@ theorem fourier_dilateLp {r : ℝ} (hr : 0 < r) (f : Lp F 2 (volume : Measure E)
 end Dilation
 
 end MeasureTheory.Lp
+
+namespace MeasureTheory.Integrable
+
+variable [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F] {f : E → F}
+
+/-- **Plancherel's theorem for approximations.** For an integrable function `g` and `f ∈ L²`, the
+distance in `L²` from the Fourier integral of `g` to the `L²` Fourier transform of `f` is the
+distance from `g` to `f`. If `g ∉ L²`, both are infinite. -/
+theorem eLpNorm_fourier_sub_fourier_toLp {g : E → F} (hg : Integrable g)
+    (hf : MemLp f 2) :
+    eLpNorm (𝓕 g - ⇑(𝓕 (hf.toLp f) : Lp F 2 (volume : Measure E))) 2 volume =
+      eLpNorm (g - f) 2 volume := by
+  by_cases hg₂ : MemLp g 2
+  · calc eLpNorm (𝓕 g - ⇑(𝓕 (hf.toLp f) : Lp F 2 (volume : Measure E))) 2 volume
+        = eLpNorm (𝓕 ((hg₂.sub hf).toLp (g - f)) : Lp F 2 (volume : Measure E)) 2 volume := by
+          rw [MemLp.toLp_sub hg₂ hf, FourierTransform.fourier_sub]
+          exact eLpNorm_congr_ae (((hg.coeFn_fourier_toLp hg₂).symm.sub .rfl).trans
+            (Lp.coeFn_sub _ _).symm)
+      _ = eLpNorm (g - f) 2 volume := by
+          rw [Lp.eLpNorm_fourier_eq, Lp.eNorm_toLp]
+  · have htop {h k : E → F} (hh : ¬MemLp h 2) (hk : MemLp k 2) :
+        eLpNorm (h - k) 2 volume = ∞ := by
+      by_contra hne
+      exact hh ((memLp_sub_iff_memLp_left hk).1
+        ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (lt_top_iff_ne_top.2 hne)))
+    rw [htop hg₂ hf, htop (hg.memLp_fourier_two_iff.not.mpr hg₂) (Lp.memLp _)]
+
+end MeasureTheory.Integrable
 
 namespace MeasureTheory.Lp
 

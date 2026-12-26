@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.NoncommCoprod
+public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.WittVector.PadicConstants
 
 /-!
 # Group actions on Witt vectors
@@ -35,7 +37,9 @@ multiplicatively) acts on `W(R)` by ring endomorphisms, `(n, g)` acting by `φ ^
 * `WittVector.coeff_smul`: `G` acts on Witt coordinates.
 * `WittVector.smul_teichmuller`: `g • [r] = [g • r]`.
 * `WittVector.frobenius_smul`, `WittVector.frobeniusEquiv_symm_smul`: the action commutes with
-  Frobenius and with its inverse.
+  Frobenius and with its inverse; `WittVector.frobeniusEquiv_pow_smul` and
+  `WittVector.frobeniusEquiv_pow_symm_smul` are the versions for `φ ^ a` and its inverse.
+* `WittVector.smulCommClass_padicInt`: in characteristic `p`, the action is `ℤ_[p]`-linear.
 * `WittVector.map_smul_of_map_smul`: an equivariant ring homomorphism `f` induces an equivariant
   map `W(f)`.
 -/
@@ -96,6 +100,15 @@ theorem map_smul_of_map_smul {S : Type*} [CommRing S] [MulSemiringAction G S] {f
   rw [smul_def, smul_def, ← RingHom.comp_apply, ← RingHom.comp_apply, ← map_comp, ← map_comp]
   exact congrArg (fun φ ↦ map φ x) (RingHom.ext (hf g))
 
+/-- The action of `G` on the Witt vectors of a ring of characteristic `p` is `ℤ_[p]`-linear, for any
+`ℤ_[p]`-algebra structure, since the maps `W(g)` fix the image of `ℤ_[p]`. -/
+instance smulCommClass_padicInt [CharP R p] [Algebra ℤ_[p] (WittVector p R)] :
+    SMulCommClass G ℤ_[p] (WittVector p R) :=
+  ⟨fun g z x ↦ by
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul',
+      TauCeti.WittVector.algebraMap_eq_padicConstants, smul_def g (_ : WittVector p R),
+      TauCeti.WittVector.map_padicConstants]⟩
+
 section Perfect
 
 variable [CharP R p] [PerfectRing R p]
@@ -105,6 +118,21 @@ variable [CharP R p] [PerfectRing R p]
 theorem frobeniusEquiv_symm_smul (g : G) (x : WittVector p R) :
     (frobeniusEquiv p R).symm (g • x) = g • (frobeniusEquiv p R).symm x :=
   (map_frobeniusEquiv_symm _ x).symm
+
+/-- The action of `G` commutes with the powers of the Witt-vector Frobenius of a perfect ring. -/
+@[simp]
+theorem frobeniusEquiv_pow_smul (a : ℕ) (g : G) (x : WittVector p R) :
+    (frobeniusEquiv p R ^ a) (g • x) = g • (frobeniusEquiv p R ^ a) x := by
+  rw [RingAut.coe_pow]
+  exact Function.Commute.iterate_left (f := frobeniusEquiv p R) (g := (g • ·))
+    (frobenius_smul g) a x
+
+/-- The action of `G` commutes with the inverses of the powers of the Witt-vector Frobenius of a
+perfect ring. -/
+@[simp]
+theorem frobeniusEquiv_pow_symm_smul (a : ℕ) (g : G) (x : WittVector p R) :
+    (frobeniusEquiv p R ^ a).symm (g • x) = g • (frobeniusEquiv p R ^ a).symm x := by
+  rw [RingEquiv.symm_apply_eq, frobeniusEquiv_pow_smul, RingEquiv.apply_symm_apply]
 
 end Perfect
 

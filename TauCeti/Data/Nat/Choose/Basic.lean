@@ -41,6 +41,7 @@ the summation index. The weighted sum is again a single binomial coefficient,
 * `Nat.add_choose_two`: the second binomial coefficient of a sum, with its cross term.
 * `Nat.mul_sub_le_choose_two`: the product `k * (n - k)` of two complementary parts of `n` is
   at most `n.choose 2`.
+* `Nat.le_succ_choose_two`: the triangular number `C(n + 1, 2)` is at least `n`.
 * `Nat.add_three_choose_three`: `C(n + 3, 3) = C(n + 1, 3) + (n + 1)²`.
 * `Nat.two_mul_choose_two_add_mul`: `2 C(a, 2) + ab = a(a + b - 1)`, and its form
   `Nat.two_mul_choose_two_add_mul_sub`: `2 C(i, 2) + i (n - i) = (n - 1) i` for `i ≤ n`.
@@ -134,6 +135,10 @@ theorem mul_sub_le_choose_two (k n : ℕ) : k * (n - k) ≤ n.choose 2 := by
 /-- `C(r + 1, 2) = C(r, 2) + r`. -/
 theorem succ_choose_two (r : ℕ) : (r + 1).choose 2 = r.choose 2 + r := by
   simpa using add_choose_two r 1
+
+/-- The triangular number `C(n + 1, 2)` is at least `n`. -/
+theorem le_succ_choose_two (n : ℕ) : n ≤ (n + 1).choose 2 :=
+  succ_choose_two n ▸ Nat.le_add_left _ _
 
 /-- Raising the upper index of `C(·, 3)` by two adds a square:
 `C(n + 3, 3) = C(n + 1, 3) + (n + 1)²`, that is `C(n + 3, 3) - C(n + 1, 3) = (n + 1)²`. -/

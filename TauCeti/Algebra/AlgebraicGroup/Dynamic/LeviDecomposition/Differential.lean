@@ -97,8 +97,8 @@ theorem parabolicLimitLieHom_of_mem_levi (l : H →ₐc[R] LaurentPolynomial R)
     (hd : d.val ∈ (leviDefiningHopfIdeal l).lieSubalgebra) :
     parabolicLimitLieHom l d = d.val := by
   let e := (HopfIdeal.quotientLieEquiv (B := B) (leviDefiningHopfIdeal l)).symm ⟨d, hd⟩
-  have he : HopfIdeal.quotientLieHom (leviDefiningHopfIdeal l) e = d.val := by
-    rw [← HopfIdeal.quotientLieEquiv_apply_coe, LieEquiv.apply_symm_apply]
+  have he : HopfIdeal.quotientLieHom (leviDefiningHopfIdeal l) e = d.val :=
+    HopfIdeal.quotientLieHom_quotientLieEquiv_symm _ _
   ext h
   rw [parabolicLimitLieHom_apply_apply, ← he, HopfIdeal.quotientLieHom_apply_apply,
     HopfIdeal.quotientLieHom_apply_apply]

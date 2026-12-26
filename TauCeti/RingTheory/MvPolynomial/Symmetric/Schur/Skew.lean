@@ -337,13 +337,7 @@ the letters `{0, …, n}` at its top letter `n`, the multiplicity of `n` is `|ou
 theorem card_splitShape_add_weight_last {inner outer : YoungDiagram}
     (T : BoundedSkewSSYT (n + 1) inner outer) :
     (T.val.splitShape n).card + T.weight (Fin.last n) = outer.card := by
-  have hV := (upperPart (d := n) (e := 1) T _ rfl).sum_weight
-  rw [Fin.sum_univ_one, weight_upperPart] at hV
-  have hle : (T.val.splitShape n).card ≤ outer.card :=
-    Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr (T.val.splitShape_le n))
-  have hlast : Fin.natAdd n (0 : Fin 1) = Fin.last n := rfl
-  rw [hlast] at hV
-  omega
+  rw [weight_apply, Fin.val_last, ← T.val.card_splitShape_succ, T.splitShape_eq_outer le_rfl]
 
 /-- **The weight-refined branching rule for skew tableaux.** The skew tableaux of shape
 `outer / inner` in the letters `{0, …, n}` with weight `c` are counted by the skew tableaux of
