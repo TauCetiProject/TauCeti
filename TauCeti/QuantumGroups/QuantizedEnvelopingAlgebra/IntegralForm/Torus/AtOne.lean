@@ -335,27 +335,10 @@ theorem ofToral_nsmul_toralBinomialPolynomial_pow {d : ℕ} (hd : 0 < d) (y : Y)
         (isGenericQuantumParameter_laurentParameter K) d (1 : ℤ) c m⟩ =
         binomial K R (1 : ℤ) c m := by
     refine ext_character hR fun s => ?_
-    have hs : s.integralToralCharacter
-        ⟨_, groupAlgebraEval_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
-          (isGenericQuantumParameter_laurentParameter K) d (1 : ℤ) c m⟩ =
-        AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (d : ℤ))
-          (signedLaurentQuantumBinomial (s 1 + c) m) := by
-      refine FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K ?_
-      have hu : Units.map (laurentEval (R := K) (laurentParameterUnit K) : K[T;T⁻¹] →* K)
-          (groupAlgebraUnit K (s (d • 1))) = (laurentParameterUnit K ^ d) ^ s 1 :=
-        Units.ext <| by
-          rw [Units.coe_map, MonoidHom.coe_ofClass, val_groupAlgebraUnit, map_nsmul, nsmul_eq_mul,
-            ← zpow_natCast, ← zpow_mul, single_eq_C_mul_T, map_one, one_mul]
-          exact laurentEval_T _ _
-      rw [AddMonoidHom.algebraMap_integralToralCharacter, ← groupAlgebraEval_map,
-        ← AlgHom.comp_apply, comp_laurentEval, hu, algebraMap_eq_laurentEval_laurentParameter,
-        ← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight, zpow_natCast,
-        ← laurentEval_zpow_toralBinomialPolynomial _ _ _ (by
-          simpa using quantumFactorial_ne_zero
-            ((isGenericQuantumParameter_laurentParameter K).pow hd) m)]
-      simp
-    rw [character_binomial, character_ofToral, hs, algebraMap_eq_laurentEval 1 hR,
-      ← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight, one_zpow,
+    have hu : Units.map (algebraMap ℤ[T;T⁻¹] R : ℤ[T;T⁻¹] →* R) (genericUnit ℤ ^ d) = 1 :=
+      Units.ext (by simp [hR])
+    rw [character_binomial, character_ofToral,
+      AddMonoidHom.integralToralCharacter_toralBinomial_pow s hd, RingHom.map_laurentEval, hu,
       laurentEval_one_signedLaurentQuantumBinomial]
   have h := congrArg (map K (zmultiplesHom Y y)) h₁
   rw [map_ofToral, map_binomial] at h

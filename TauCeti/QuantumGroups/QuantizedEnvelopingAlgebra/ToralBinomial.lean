@@ -55,7 +55,7 @@ enter the integral form: the simple-coroot binomials `[Kᵢ; 0 choose m]` in the
   (`toralBinomial_mul_quantumDividedPower_f`, `quantumDividedPower_e_mul_toralBinomial` and their
   simple-coroot versions).
 * `toralBinomial_one_mul_of_k_mul`: in that case
-  `[K_y; 0 choose 1]_u x = u^N x [K_y; 0 choose 1]_u + [N]_u x K_y⁻¹`.
+  `[K_y; c choose 1]_u x = u^N x [K_y; c choose 1]_u + u^(-c) [N]_u x K_y⁻¹`.
 * `quantumInteger_smul_toralBinomial_succ`: `[b+1] [K_y; c choose s+1] =
   [b-s] [K_y; c-1 choose s+1] + [K_y; c-1 choose s] [K_y; c+b-s choose 1]`, when
   `u^(s+1) ≠ u^(-(s+1))`.
@@ -362,15 +362,17 @@ theorem toralBinomial_mul_of_k_mul {u : K} {y : Y} {N : ℤ}
       ← mul_assoc, ih, mul_assoc]
 
 /-- If `K_y x = u^N x K_y`, then
-`[K_y; 0 choose 1]_u x = u^N x [K_y; 0 choose 1]_u + [N]_u x K_y⁻¹`. -/
+`[K_y; c choose 1]_u x = u^N x [K_y; c choose 1]_u + u^(-c) [N]_u x K_y⁻¹`. -/
 theorem toralBinomial_one_mul_of_k_mul {u : K} {y : Y} {N : ℤ} {x : QuantizedEnvelopingAlgebra D q}
-    (h : k D q y * x = u ^ N • (x * k D q y)) :
-    toralBinomial D q u y 0 1 * x =
-      u ^ N • (x * toralBinomial D q u y 0 1) + quantumInteger u N • (x * k D q (-y)) := by
-  rw [toralBinomial_mul_of_k_mul h, zero_add, toralBinomial_one, toralBinomial_one,
-    quantumInteger_def]
-  simp only [zpow_zero, neg_zero, one_smul, mul_smul_comm, mul_sub]
-  module
+    (h : k D q y * x = u ^ N • (x * k D q y)) (c : ℤ) :
+    toralBinomial D q u y c 1 * x = u ^ N • (x * toralBinomial D q u y c 1) +
+      (u ^ (-c) * quantumInteger u N) • (x * k D q (-y)) := by
+  rw [toralBinomial_mul_of_k_mul h, toralBinomial_one, toralBinomial_one, quantumInteger_def]
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp
+  · rw [neg_add, zpow_add₀ hu, zpow_add₀ hu]
+    simp only [mul_smul_comm, mul_sub]
+    module
 
 /-- `[K_y; c choose m] Fⱼ^(n) = Fⱼ^(n) [K_y; c - n⟨αⱼ, y⟩ choose m]`, in the parameter `q`. -/
 theorem toralBinomial_mul_quantumDividedPower_f (q' : K) (y : Y) (c : ℤ) (m : ℕ)
