@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 import Mathlib.Algebra.DirectSum.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
@@ -53,7 +54,9 @@ identifying each `m`-adjoint weight space on `Lie(G)` with the `(m : R)`-eigensp
 cocharacter's unit tangent differential (`BialgHom.adjointWeightSpace_cocharacter_eq_eigenspace`,
 `BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_iSup_eigenspace`,
 `BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_eq_iSup_eigenspace`,
-`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_eigenspace`).
+`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_eigenspace`), and the weight filtration of `𝔤` with
+its filtration by the integer eigenvalues of this differential
+(`BialgHom.weightFiltration_dual_cotangentSpace_eq_ofEigenspaceAd_layer`).
 
 ## References
 
@@ -437,6 +440,19 @@ theorem adjointWeightSpace_cocharacter_eq_eigenspace [IsDomain R] [CharZero R]
     l.cocharacterWeightSpace_eq_eigenspace (Module.Dual R (Bialgebra.CotangentSpace R H)) m]
   exact congrArg (Module.End.eigenspace · (m : R))
     (LinearMap.ext fun x ↦ Derivation.differential_adjointComodule _ x)
+
+/-- **The weight filtration of the adjoint representation as an eigenvalue filtration.** For a
+cocharacter `l`, step `n` of the weight filtration of `𝔤` is layer `n` of the filtration by the
+integer eigenvalues of `ad h`, where `h` is the unit tangent differential of `l`. -/
+theorem weightFiltration_dual_cotangentSpace_eq_ofEigenspaceAd_layer [IsDomain R] [CharZero R]
+    (l : H →ₐc[R] LaurentPolynomial R) (n : ℤ) :
+    l.weightFiltration (Module.Dual R (Bialgebra.CotangentSpace R H)) n =
+      (LieFiltration.ofEigenspaceAd R ((Derivation.cotangentDualLieEquiv (R := R) (H := H)).symm
+        (derivationComp (B := R) l
+          ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)))).layer n := by
+  simp only [weightFiltration_def, LieFiltration.ofEigenspaceAd_layer,
+    ← l.adjointWeightSpace_cocharacter_eq_eigenspace,
+    l.adjointWeightSpace_eq_cocharacterWeightSpace, ge_iff_le]
 
 /-- Transporting the `n`-adjoint weight space of `l : H →ₐc[R] R[T;T⁻¹]` across
 `Derivation.cotangentLinearEquiv` yields the `(n : R)`-eigenspace of `ad` of its unit tangent

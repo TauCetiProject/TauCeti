@@ -34,6 +34,8 @@ space into the `0`-skeleton cannot leave such a subset whose complement there is
 (`TauCeti.forall_mem_of_subset_skeletonLT_one`). The preimages of the skeleta under a map into the
 ambient space form an increasing filtration (`TauCeti.preimageSkeleton`), carried along any map over
 a map of bases that preserves the skeleta (`TauCeti.mapsTo_preimageSkeleton_of_mapsTo_skeletonLT`).
+A map preserving the relative bases and raising skeleta by at most `s` shifts the filtration by `s`
+(`TauCeti.mapsTo_preimageSkeleton_add`).
 
 The mathematical source is Hatcher, *Algebraic Topology*, Section 2.2.
 -/
@@ -494,5 +496,23 @@ lemma mapsTo_preimageSkeleton_of_mapsTo_skeletonLT {E' X' : Type*} [TopologicalS
     MapsTo f (preimageSkeleton C p q) (preimageSkeleton C' p' q) := fun x hx ↦ by
   rw [mem_preimageSkeleton_iff, ← Function.comp_apply (f := p'), hfg]
   exact hg _ hx
+
+/-- **A map raising the skeleta by `s` shifts the skeletal filtrations by `s`.** If `p' ∘ f` carries
+the part of `E` over `skeletonLT C n` into `skeletonLT C' (n + s)` for every `n`, and the part over
+the base of `C` into the base of `C'`, then `f` carries the stage `q` of the skeletal filtration of
+`E` into the stage `q + s` of that of `E'`, for every integer `q`. -/
+lemma mapsTo_preimageSkeleton_add {E' X' : Type*} [TopologicalSpace X'] [T2Space X']
+    {C' D' : Set X'} [RelCWComplex C' D'] {p : E → X} {p' : E' → X'} {f : E → E'} {s : ℕ}
+    (hD : ∀ e, p e ∈ D → p' (f e) ∈ D')
+    (hf : ∀ (n : ℕ) e, p e ∈ skeletonLT C n → p' (f e) ∈ skeletonLT C' ((n + s : ℕ) : ℕ∞))
+    (q : ℤ) : MapsTo f (preimageSkeleton C p q) (preimageSkeleton C' p' (q + s)) := fun e he ↦ by
+  rw [mem_preimageSkeleton_iff]
+  rcases le_or_gt 0 (q + 1) with hq | hq
+  · rw [mem_preimageSkeleton_iff] at he
+    have h := hf (q + 1).toNat e he
+    rwa [show (q + 1).toNat + s = (q + s + 1).toNat by lia] at h
+  · -- Below dimension `0` the skeleton of `C` is its base.
+    rw [preimageSkeleton_of_neg p (show q < 0 by lia), Set.mem_preimage] at he
+    exact Subcomplex.base_subset _ (hD e he)
 
 end TauCeti

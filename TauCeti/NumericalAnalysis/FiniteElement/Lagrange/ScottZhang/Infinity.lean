@@ -91,7 +91,7 @@ private theorem exists_abs_ofExponentLEL_le_of_isScottZhangNodeFunctional (hp : 
     have h := Wkp.restrictL_ofExponentLEL (M.cellOpen_le_domainOpens i) (le_top : p ≤ ⊤) 1 u
     simp only [Wkp.ofExponentLEL_one, Wkp.restrictL_one] at h
     exact h
-  have h := hi hσ (W1p.ofExponentLEL le_top u)
+  have h := hi i ha (.inl rfl) hσ (W1p.ofExponentLEL le_top u)
   rw [hv] at h
   have hh : 0 < K.cellDiam := K.cellDiam_pos
   have hb : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))) := by

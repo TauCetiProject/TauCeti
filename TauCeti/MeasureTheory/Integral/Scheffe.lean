@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Analysis.Normed.Group.Tannery
 
 /-!
 # Scheffé's lemma
@@ -27,6 +28,11 @@ are integrable and `‖f i‖ ≤ g i` almost everywhere, if `f i → 0` and `g 
 for an integrable `G`, and if `∫ g i → ∫ G`, then `∫ ‖f i‖ → 0`. Indeed
 `‖f i‖ ≤ min ‖f i‖ (max G 0) + ‖g i - G‖`; the first term is dominated by `‖G‖` and the second
 tends to zero in `L¹` by Scheffé's lemma.
+
+For the counting measure, Scheffé's lemma is a statement about series
+(`TauCeti.tendsto_tsum_norm_sub_of_tendsto_tsum`): for probability distributions on a discrete
+space, pointwise convergence of the masses implies convergence in total variation. The same proof,
+with dominated convergence for series, gives it along every filter, countably generated or not.
 
 ## References
 
@@ -142,3 +148,33 @@ theorem tendsto_integral_norm_of_norm_le_of_tendsto_integral {E ι : Type*}
     (hg_lim.mono fun a ha ↦ ha.comp tendsto_comap) (hint.comp tendsto_comap)
 
 end MeasureTheory
+
+namespace TauCeti
+
+/-- **Scheffé's lemma for series.** If nonnegative summable families `f i` converge pointwise to a
+summable family `g` and their sums converge to the sum of `g`, then `∑' a, ‖f i a - g a‖ → 0`. -/
+theorem tendsto_tsum_norm_sub_of_tendsto_tsum {α ι : Type*} {l : Filter ι}
+    {f : ι → α → ℝ} {g : α → ℝ} (hf : ∀ i, Summable (f i)) (hg : Summable g)
+    (hf₀ : ∀ i a, 0 ≤ f i a) (hlim : ∀ a, Tendsto (fun i ↦ f i a) l (𝓝 (g a)))
+    (hsum : Tendsto (fun i ↦ ∑' a, f i a) l (𝓝 (∑' a, g a))) :
+    Tendsto (fun i ↦ ∑' a, ‖f i a - g a‖) l (𝓝 0) := by
+  -- The negative part `max (g - f i) 0` of `f i - g` is dominated by `‖g‖` and tends to zero.
+  have hbound (i : ι) (a : α) : ‖max (g a - f i a) 0‖ ≤ ‖g a‖ := by
+    rw [Real.norm_of_nonneg (le_max_right _ _)]
+    exact max_le ((sub_le_self _ (hf₀ i a)).trans (Real.le_norm_self _)) (norm_nonneg _)
+  have hneg : Tendsto (fun i ↦ ∑' a, max (g a - f i a) 0) l (𝓝 0) := by
+    simpa using tendsto_tsum_of_dominated_convergence hg.norm
+      (fun a ↦ (tendsto_const_nhds.sub (hlim a)).max (tendsto_const_nhds (x := (0 : ℝ))))
+      (.of_forall hbound)
+  -- `‖f i - g‖ = (f i - g) + 2 max (g - f i) 0`.
+  have hsplit (i : ι) : ∑' a, ‖f i a - g a‖ =
+      (∑' a, f i a - ∑' a, g a) + 2 * ∑' a, max (g a - f i a) 0 := by
+    rw [← (hf i).tsum_sub hg, ← tsum_mul_left,
+      ← ((hf i).sub hg).tsum_add ((hg.norm.of_norm_bounded (hbound i)).mul_left 2)]
+    refine tsum_congr fun a ↦ ?_
+    rw [Real.norm_eq_abs]
+    grind
+  simp_rw [hsplit]
+  simpa using (hsum.sub_const (∑' a, g a)).add (hneg.const_mul 2)
+
+end TauCeti
