@@ -30,7 +30,9 @@ invertible matrices lifts to `SL₂` exactly when its determinant is a square. O
 lift is isomorphic to one of these. So the isomorphism classes of lifts are the units modulo
 squares.
 
-* If every unit of the local ring `B` is a square, the lift is unique up to isomorphism.
+* If every unit of the local ring `B` is a square, the lift is unique up to isomorphism. This holds
+  for `PGLₙ`-connections in general
+  (`TauCeti.SpecialLinear.isIsomorphic_mapDomainFiber_conjugationMap_of_forall_exists_pow_eq`).
 * On the punctured disc the lift need not be unique. For Laurent series `B = k⸨X⸩` over a domain,
   the coordinate `X` has odd order, so it is not a square, and the lift attached to it,
   `D + [[-1 / (2 X), X q], [X⁻¹, 1 / (2 X)]]` for `D = d/dX`, is not isomorphic to
@@ -42,8 +44,6 @@ squares.
 * `TauCeti.SpecialLinear.isIsomorphic_operLift_iff`: when two of these lifts are isomorphic.
 * `TauCeti.SpecialLinear.exists_isIsomorphic_operLift`: over a local ring, every lift is of this
   form up to isomorphism.
-* `TauCeti.SpecialLinear.isIsomorphic_of_forall_isSquare`: uniqueness of the lift when all units are
-  squares.
 * `TauCeti.SpecialLinear.not_isIsomorphic_operLift_one_of_odd_order`: non-isomorphic lifts over
   Laurent series.
 
@@ -67,11 +67,6 @@ universe u v
 
 variable {R : Type u} [CommRing R] {B : Type v} [CommRing B] [Algebra R B]
   [Invertible (2 : B)] (D : Derivation R B B)
-
-/-- The differential of `SL₂ → PGL₂` is bijective when `2` is invertible. -/
-private theorem derivationComp_conjugationMap_two_bijective :
-    Function.Bijective (derivationComp (B := B) (conjugationMap 2 R).hom) :=
-  derivationComp_conjugationMap_bijective 2 (by exact_mod_cast isUnit_of_invertible (2 : B))
 
 /-- The trace-zero connection matrix `[[-u' / (2u), u q], [u⁻¹, u' / (2u)]]` of a lift to `SL₂` of
 the `PGL₂`-oper `D + [[0, q], [1, 0]]`, for a unit `u`. For `u = 1` it is `[[0, q], [1, 0]]`. -/
@@ -123,10 +118,9 @@ theorem isOper_derivationComp_operLiftMatrix (u : Bˣ) (q : B) :
 /-- **Two lifts are isomorphic exactly when their units differ by a square.** -/
 theorem isIsomorphic_operLift_iff {u v : Bˣ} {q : B} :
     IsIsomorphic (operLift R D u q) (operLift R D v q) ↔ IsSquare (u * v⁻¹) := by
-  rw [GaugeGroupoid.isIsomorphic_mapDomainFiber_iff
-      (derivationComp_conjugationMap_two_bijective (R := R)).injective,
-    QuotientGroup.eq, gauge_operLift_hom, gauge_operLift_hom, ← map_inv, ← map_mul,
-    pointOfMatrix_mem_range_mapDomain_conjugationMap_iff, isSquare_iff_exists_sq]
+  rw [isIsomorphic_mapDomainFiber_conjugationMap_iff
+    (by exact_mod_cast (isUnit_of_invertible (2 : B)).mem_nonZeroDivisors)
+    (gauge_operLift_hom D u q).symm (gauge_operLift_hom D v q).symm, isSquare_iff_exists_sq]
   simp [GL2Borel.det_mk, eq_comm]
 
 /-- **Every lift of a `PGL₂`-oper to `SL₂` is one of the lifts attached to units**, up to
@@ -137,23 +131,10 @@ theorem exists_isIsomorphic_operLift [IsLocalRing B] {q : B}
       (GaugeGroupoid.objEquiv D (operTangent R q))) :
     ∃ u : Bˣ, IsIsomorphic a (operLift R D u q) := by
   obtain ⟨g, hg⟩ := ProjectiveGeneralLinear.pointOfMatrix_surjective 2 (GaugeGroupoid.gauge a.hom)
-  refine ⟨(GeneralLinearGroup.det g)⁻¹, ?_⟩
-  rw [GaugeGroupoid.isIsomorphic_mapDomainFiber_iff
-      (derivationComp_conjugationMap_two_bijective (R := R)).injective,
-    QuotientGroup.eq, gauge_operLift_hom, ← hg, ← map_inv, ← map_mul,
-    pointOfMatrix_mem_range_mapDomain_conjugationMap_iff]
-  exact ⟨1, by simp [GL2Borel.det_mk]⟩
-
-variable {D} in
-/-- **Uniqueness of the lift**: over a local ring all of whose units are squares, any two lifts of a
-`PGL₂`-oper in canonical form to `SL₂` are isomorphic. -/
-theorem isIsomorphic_of_forall_isSquare [IsLocalRing B] (hB : ∀ u : Bˣ, IsSquare u) {q : B}
-    (a a' : CostructuredArrow (GaugeGroupoid.mapDomain D (conjugationMap 2 R).hom)
-      (GaugeGroupoid.objEquiv D (operTangent R q))) : IsIsomorphic a a' := by
-  obtain ⟨u, ⟨hu⟩⟩ := exists_isIsomorphic_operLift D a
-  obtain ⟨v, ⟨hv⟩⟩ := exists_isIsomorphic_operLift D a'
-  obtain ⟨h⟩ := (isIsomorphic_operLift_iff (R := R) D (q := q)).mpr (hB (u * v⁻¹))
-  exact ⟨hu ≪≫ h ≪≫ hv.symm⟩
+  exact ⟨(GeneralLinearGroup.det g)⁻¹,
+    (isIsomorphic_mapDomainFiber_conjugationMap_iff
+      (by exact_mod_cast (isUnit_of_invertible (2 : B)).mem_nonZeroDivisors) hg
+      (gauge_operLift_hom D _ q).symm).mpr ⟨1, by simp [GL2Borel.det_mk]⟩⟩
 
 section LaurentSeries
 

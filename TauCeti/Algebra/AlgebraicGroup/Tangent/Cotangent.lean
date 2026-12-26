@@ -57,8 +57,9 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
   `Derivation.cotangentLinearEquiv_dualCotangentMap`).
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
-* `BialgHom.derivationComp_bijective_of_dualCotangentMap_bijective`: a bijective differential is
-  bijective on tangent vectors with values in every coefficient algebra.
+* `BialgHom.derivationComp_bijective_of_dualCotangentMap_bijective`: if the cotangent spaces are
+  finite projective, a differential that is bijective on `R`-valued tangent vectors is bijective on
+  tangent vectors with values in every coefficient algebra.
 
 ## References
 
@@ -857,8 +858,9 @@ lemma tangentScalarExtensionEquiv_lTensor_dualCotangentMap {A' : Type*} [CommRin
       derivationComp_apply]
 
 variable (B) in
-/-- If the differential of `φ` is bijective on `R`-valued tangent vectors, it is bijective on
-tangent vectors with values in every `R`-algebra `B`. -/
+/-- If the cotangent spaces of `A` and `A'` are finite projective and the differential of `φ` is
+bijective on `R`-valued tangent vectors, then it is bijective on tangent vectors with values in
+every `R`-algebra `B`. -/
 theorem _root_.BialgHom.derivationComp_bijective_of_dualCotangentMap_bijective {A' : Type*}
     [CommRing A'] [Bialgebra R A'] [Module.Finite R (Bialgebra.CotangentSpace R A')]
     [Module.Projective R (Bialgebra.CotangentSpace R A')] {φ : A →ₐc[R] A'}

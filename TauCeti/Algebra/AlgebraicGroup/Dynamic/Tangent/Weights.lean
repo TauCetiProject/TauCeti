@@ -32,10 +32,6 @@ filtration of the adjoint representation
 (`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`,
 `BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`).
 
-A homomorphism whose differential is injective detects membership in these Lie algebras
-(`BialgHom.derivationComp_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`,
-`BialgHom.derivationComp_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`).
-
 Consequently the dynamic parabolic has the full Lie algebra exactly when the cocharacter has no
 negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`). The
 dynamic Levi subgroup is the centralizer of the cocharacter
@@ -47,6 +43,11 @@ has zero Lie algebra exactly when the cocharacter has no positive adjoint weight
 cocharacter has the opposite adjoint weights (`BialgHom.adjointWeightSpace_oppositeCocharacter`),
 so the Lie algebras of the dynamic unipotent subgroup and the opposite dynamic parabolic are
 complementary (`BialgHom.isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter`).
+
+A homomorphism whose differential is injective detects membership in the Lie algebras of the
+dynamic parabolic and unipotent subgroups
+(`BialgHom.derivationComp_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`,
+`BialgHom.derivationComp_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`).
 
 These statements use the existing adjoint comodule and its internal weight decomposition.
 They assume finite projectivity of the augmentation cotangent module, but impose no field,

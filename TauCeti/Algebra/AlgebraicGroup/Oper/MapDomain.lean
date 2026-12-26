@@ -17,7 +17,9 @@ Let `G → G'` be a homomorphism of affine group schemes, represented by `φ : H
 `π`. The oper condition of `Derivation.IsOper` for connections on the trivial `G`-torsor is relative
 to these data and to generators `fᵢ` of the weight spaces `𝔤_{-αᵢ}`. The composite `T → G → G'`
 gives the same kind of data for `G'`, as soon as the differential of `G → G'` is bijective: it then
-carries the `fᵢ` to generators of the weight spaces of `G'` (`Derivation.mapNegSimpleFrame`).
+carries the `fᵢ` to generators of the weight spaces of `G'` (`Derivation.mapNegSimpleFrame`). The
+cotangent spaces of `G` and `G'` at the identity are assumed to be finite projective, so that the
+differential is then bijective on tangent vectors with values in every coefficient algebra.
 
 The main result is that a connection on the trivial `G`-torsor is an oper exactly when its image on
 the trivial `G'`-torsor is one (`Derivation.isOper_derivationComp_iff`), over every coefficient
