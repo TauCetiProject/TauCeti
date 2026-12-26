@@ -119,17 +119,18 @@ theorem latticeElementaryDivisors_eq_map_add_map_add_replicate :
     Multiset.card_map, Multiset.card_map, Multiset.card_replicate] at hc
   rwa [show finrank K V - p.card - q.card = (L.latticeElementaryDivisors K M).count 0 by omega]
 
-/-- If the two quotients are residue vector spaces of dimensions `p` and `q`,
-the pair has `p` simple zeros, `q` simple poles and all other exponents zero. -/
-theorem latticeElementaryDivisors_eq_replicate_add_of_linearEquiv {p q : ℕ}
-    (f : (L ⧸ M.comap L.subtype) ≃ₗ[R] (Fin p → R ⧸ maximalIdeal R))
-    (g : (M ⧸ L.comap M.subtype) ≃ₗ[R] (Fin q → R ⧸ maximalIdeal R)) :
+/-- The two residue products count simple zeros and poles respectively.
+All remaining elementary divisors have exponent zero. -/
+theorem latticeElementaryDivisors_eq_replicate_add_of_linearEquiv
+    {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (f : (L ⧸ M.comap L.subtype) ≃ₗ[R] (ι → R ⧸ maximalIdeal R))
+    (g : (M ⧸ L.comap M.subtype) ≃ₗ[R] (κ → R ⧸ maximalIdeal R)) :
     L.latticeElementaryDivisors K M =
-      Multiset.replicate p 1 + Multiset.replicate q (-1) +
-        Multiset.replicate (finrank K V - p - q) 0 := by
+      Multiset.replicate (Fintype.card ι) 1 + Multiset.replicate (Fintype.card κ) (-1) +
+        Multiset.replicate (finrank K V - Fintype.card ι - Fintype.card κ) 0 := by
   simpa only [f.elementaryDivisors_eq_replicate_one,
     g.elementaryDivisors_eq_replicate_one,
-    Fintype.card_fin, Multiset.map_replicate, Multiset.card_replicate, Nat.cast_one] using
+    Multiset.map_replicate, Multiset.card_replicate, Nat.cast_one] using
     latticeElementaryDivisors_eq_map_add_map_add_replicate K L M
 
 end Submodule

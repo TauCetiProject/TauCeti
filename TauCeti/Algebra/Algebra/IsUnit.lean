@@ -60,10 +60,10 @@ theorem val_unit_zpow_eq_mul_algebraMap_pow_of_le {a : R} (h : IsUnit (algebraMa
 
 end IsUnit
 
-/-- After embedding a ring in a field, division by a signed power of a nonzero scalar
+/-- After embedding a ring in a division ring, division by a signed power of a nonzero scalar
 stays in the ring precisely when the corresponding natural power divides the numerator. -/
 theorem Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
-    {S K : Type*} [CommRing S] [Field K]
+    {S K : Type*} [CommRing S] [DivisionRing K]
     [Algebra S K] (hinj : Function.Injective (algebraMap S K)) {ϖ : S} {π : Kˣ}
     (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
     ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ ϖ ^ a.toNat ∣ r := by

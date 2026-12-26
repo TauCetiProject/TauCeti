@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Algebra.IsUnit
-import Mathlib.RingTheory.Localization.Module
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.Expansion
+import TauCeti.RingTheory.Localization.Module.Basis
 
 /-!
 # Intersecting submodules in diagonal bases
@@ -40,9 +43,7 @@ private theorem comap_subtype_eq_span_pow_toNat_smul_aux [IsFractionRing R K] :
     M.comap L.subtype = span R (Set.range fun i ↦ t ^ (a i).toNat • b i) := by
   classical
   have ht₀ := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr ht
-  have hi : LinearIndependent K (fun i ↦ (b i : V)) :=
-    (LinearIndependent.iff_fractionRing R K).mp
-      (b.linearIndependent.map' L.subtype (LinearMap.ker_eq_bot.mpr L.subtype_injective))
+  have hi := b.linearIndependent_coe_of_isFractionRing K
   ext x
   rw [mem_comap, subtype_apply, b.mem_span_range_smul_iff]
   have hπ : algebraMap R K t = (↑(Units.mk0 _ ht₀) : K) := rfl
@@ -50,10 +51,8 @@ private theorem comap_subtype_eq_span_pow_toNat_smul_aux [IsFractionRing R K] :
     Units.val_mk0, RingHom.mem_range]
   have hx (s : Finset ι) (hs : (b.repr x).support ⊆ s) :
       ∑ i ∈ s, algebraMap R K (b.repr x i) • (b i : V) = (x : V) := by
-    have eq := b.linearCombination_repr x
-    rw [Finsupp.linearCombination_apply_of_mem_supported R (l := b.repr x) (s := s) hs] at eq
-    simpa only [map_sum, map_smul, subtype_apply, IsScalarTower.algebraMap_smul] using
-      congrArg L.subtype eq
+    simpa only [map_sum, map_smul, subtype_apply, IsScalarTower.algebraMap_smul, Basis.coord_apply]
+      using congrArg L.subtype (b.sum_coord_smul_of_support_subset hs)
   have hy (s : Finset ι) (u : ι → R) :
       ∑ i ∈ s, (algebraMap R K t ^ a i * algebraMap R K (u i)) • (b i : V) =
         ∑ i ∈ s, u i • (c i : V) := by
@@ -65,12 +64,11 @@ private theorem comap_subtype_eq_span_pow_toNat_smul_aux [IsFractionRing R K] :
     let s := insert i ((b.repr x).support ∪ (c.repr y).support)
     have hs : (c.repr y).support ⊆ s :=
       Finset.Subset.trans Finset.subset_union_right (Finset.subset_insert _ _)
-    have eq := c.linearCombination_repr y
-    rw [Finsupp.linearCombination_apply_of_mem_supported R (l := c.repr y) (s := s) hs] at eq
+    have eq := congrArg M.subtype (c.sum_coord_smul_of_support_subset hs)
     have he := linearIndependent_iff'ₛ.mp hi s _ _ ((hx s
       (Finset.Subset.trans Finset.subset_union_left (Finset.subset_insert _ _))).trans
       ((hy s (c.repr y)).trans (by
-        simpa only [map_sum, map_smul, subtype_apply] using congrArg M.subtype eq)).symm)
+        simpa only [map_sum, map_smul, subtype_apply, Basis.coord_apply] using eq)).symm)
       i (Finset.mem_insert_self _ _)
     exact ⟨c.repr y i, by rw [he, inv_mul_cancel_left₀ (zpow_ne_zero _ ht₀)]⟩
   · intro hm
@@ -101,21 +99,16 @@ theorem comap_subtype_eq_span_pow_toNat_smul :
   have : Nontrivial R := (algebraMap R K).domain_nontrivial
   have : FaithfulSMul R K := (faithfulSMul_iff_algebraMap_injective R K).mpr (by
     intro x y he
-    have eq : x • b i = y • b i := Subtype.ext (by
-      simp only [Submodule.coe_smul]
-      rw [← IsScalarTower.algebraMap_smul K x, he, IsScalarTower.algebraMap_smul])
-    simpa using congrArg (fun z ↦ b.repr z i) eq)
+    apply b.linearIndependent_coe_basis.smul_left_injective i
+    simpa only [IsScalarTower.algebraMap_smul] using congrArg (· • (b i : V)) he)
   have ht : t ≠ 0 := by
     intro he
     exact c.ne_zero i (Subtype.ext (by simp [h, he, zero_zpow _ hi]))
   let := IsDomain.of_faithfulSMul R K
   let := FractionRing.liftAlgebra R K
   let := Module.compHom V (algebraMap (FractionRing R) K)
-  have : IsScalarTower R (FractionRing R) V := by
-    apply IsScalarTower.of_algebraMap_smul
-    intro r v
-    rw [MulAction.compHom_smul_def, RingHom.coe_toMonoidHom]
-    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_smul]
+  have : IsScalarTower R (FractionRing R) V :=
+    (IsScalarTower.toAlgHom R (FractionRing R) K).isScalarTower_compHom (M := V)
   apply comap_subtype_eq_span_pow_toNat_smul_aux (K := FractionRing R) ht b c a
   intro j
   rw [MulAction.compHom_smul_def, RingHom.coe_toMonoidHom]

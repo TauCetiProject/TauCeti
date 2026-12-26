@@ -360,9 +360,9 @@ end Map
 
 /-- Dividing an element of a discrete valuation ring by a signed power of a uniformizer
 preserves integrality exactly on the corresponding nonnegative power of the maximal ideal.
-The uniformizer need only map to a unit in the ambient field. -/
+The uniformizer need only map to a unit in the ambient division ring. -/
 theorem _root_.Irreducible.inv_zpow_mul_algebraMap_mem_range_iff
-    {K : Type*} [Field K] [Algebra S K] {ϖ : S}
+    {K : Type*} [DivisionRing K] [Algebra S K] {ϖ : S}
     (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
     ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔
       r ∈ maximalIdeal S ^ a.toNat := by
@@ -370,9 +370,9 @@ theorem _root_.Irreducible.inv_zpow_mul_algebraMap_mem_range_iff
   exact Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
     (injective_algebraMap_of_irreducible hϖ hπ) hπ a r
 
-/-- Let `ϖ` be a uniformizer of a discrete valuation ring `S` with image the unit `π` of a field
+/-- Let `ϖ` be a uniformizer of a discrete valuation ring `S` with image `π` of a division ring
 `K`. Then `π⁻¹ r` lies in the image of `S` exactly when `r` lies in the maximal ideal. -/
-theorem inv_mul_algebraMap_mem_range_iff {K : Type*} [Field K] [Algebra S K] {ϖ : S}
+theorem inv_mul_algebraMap_mem_range_iff {K : Type*} [DivisionRing K] [Algebra S K] {ϖ : S}
     (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (r : S) :
     (π : K)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ r ∈ maximalIdeal S := by
   simpa only [Int.toNat_one, pow_one, zpow_one] using
