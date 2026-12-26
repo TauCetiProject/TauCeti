@@ -13,6 +13,8 @@ public import TauCeti.RepresentationTheory.Multiplier.Basic
 public import TauCeti.RepresentationTheory.SU11.Euler
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Poisson
+import TauCeti.Analysis.Calculus.Deriv.Mobius
+import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Integral.Circle.Haar
@@ -42,6 +44,10 @@ multiplier cocycle for the associated left action `g • θ = circleAct g⁻¹ �
 
 ## Main results
 
+* `TauCeti.SU11.bijOn_diskAct_ball`, `TauCeti.SU11.one_sub_norm_diskAct_sq`,
+  `TauCeti.SU11.hasDerivAt_diskAct`: the fractional linear map is a bijection of the open unit
+  disc, with `1 - |g z|² = (1 - |z|²) / |b z + conj a|²` and derivative `(b z + conj a)⁻²`.
+* `TauCeti.SU11.exists_diskAct_zero_eq`: `SU(1,1)` acts transitively on the open unit disc.
 * `TauCeti.SU11.circleAct_one`, `TauCeti.SU11.circleAct_mul`: `circleAct` is a right action.
 * `TauCeti.SU11.continuous_uncurry_circleAct`,
   `TauCeti.SU11.continuous_uncurry_principalMultiplier`: the action and the multiplier are jointly
@@ -175,6 +181,117 @@ theorem diskAct_mul (g h : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 0) :
     ring
   rw [diskAct_def, hnum, circleDenominator_mul g h hz, mul_div_mul_left _ _ hz,
     ← diskAct_def]
+
+/-! ### The fractional linear map on the unit disc -/
+
+/-- The fractional linear map of `g` scales `1 - |z|²` by `|d|⁻²`:
+`1 - |diskAct g z|² = (1 - |z|²) / |d|²` with `d = circleDenominator g z ≠ 0`. -/
+theorem one_sub_norm_diskAct_sq (g : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 0) :
+    1 - ‖diskAct g z‖ ^ 2 = (1 - ‖z‖ ^ 2) / ‖circleDenominator g z‖ ^ 2 := by
+  have hd : ‖circleDenominator g z‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hz)
+  have key : ‖circleDenominator g z‖ ^ 2 - ‖entryA g * z + conj (entryB g)‖ ^ 2 =
+      1 - ‖z‖ ^ 2 := by
+    have hdet := g.norm_entryA_sq_sub_norm_entryB_sq
+    simp only [circleDenominator_def, ← normSq_eq_norm_sq, normSq_apply, add_re, add_im, mul_re,
+      mul_im, conj_re, conj_im] at hdet ⊢
+    linear_combination (1 - (z.re * z.re + z.im * z.im)) * hdet
+  rw [diskAct_def, norm_div, div_pow, eq_div_iff hd, sub_mul, div_mul_cancel₀ _ hd, one_mul, key]
+
+/-- The fractional linear map of `g` maps the open unit disc into itself. -/
+theorem norm_diskAct_lt_one (g : SU11) {z : ℂ} (hz : ‖z‖ < 1) : ‖diskAct g z‖ < 1 := by
+  have hd := circleDenominator_ne_zero g hz.le
+  have h : 0 < 1 - ‖diskAct g z‖ ^ 2 := by
+    rw [one_sub_norm_diskAct_sq g hd]
+    have := one_sub_sq_norm_pos_of_norm_lt_one hz
+    positivity
+  exact (sq_lt_one_iff₀ (norm_nonneg _)).1 (sub_pos.1 h)
+
+/-- For `w = diskAct g 0`, we have `conj a * (1 - w * conj (diskAct g z)) = (conj (b z + conj a))⁻¹`
+whenever `b z + conj a ≠ 0`. -/
+theorem one_sub_diskAct_zero_mul_conj_diskAct (g : SU11) {z : ℂ}
+    (hz : g.circleDenominator z ≠ 0) :
+    conj (g.entryA) * (1 - g.diskAct 0 * conj (g.diskAct z)) =
+      (conj (g.circleDenominator z))⁻¹ := by
+  have ha : conj g.entryA ≠ 0 := (map_ne_zero _).2 (norm_ne_zero_iff.1 g.norm_entryA_pos.ne')
+  have hz' : conj (g.circleDenominator z) ≠ 0 := (map_ne_zero _).2 hz
+  refine eq_inv_of_mul_eq_one_left ?_
+  rw [SU11.diskAct_def, SU11.diskAct_def, map_div₀]
+  simp only [SU11.circleDenominator_def, mul_zero, zero_add, map_add, map_mul, conj_conj] at hz' ⊢
+  field_simp
+  linear_combination g.entryA_mul_conj_sub_entryB_mul_conj
+
+/-- The derivative of the denominator `b z + conj a` is `b`. -/
+theorem hasDerivAt_circleDenominator (g : SU11) (z : ℂ) :
+    HasDerivAt (circleDenominator g) (entryB g) z := by
+  simpa [funext (circleDenominator_def g)] using
+    ((hasDerivAt_id z).const_mul (entryB g)).add_const (conj (entryA g))
+
+/-- The denominator is entire. -/
+@[fun_prop]
+theorem differentiable_circleDenominator (g : SU11) : Differentiable ℂ (circleDenominator g) :=
+  fun z ↦ (hasDerivAt_circleDenominator g z).differentiableAt
+
+/-- The denominator `b z + conj a` is a continuous function of `z`. -/
+@[fun_prop]
+theorem continuous_circleDenominator (g : SU11) : Continuous (circleDenominator g) :=
+  (differentiable_circleDenominator g).continuous
+
+/-- The fractional linear map of `g` is measurable. -/
+@[fun_prop]
+theorem measurable_diskAct (g : SU11) : Measurable (diskAct g) := by
+  simp only [funext (diskAct_def g)]
+  fun_prop
+
+/-- The derivative of the fractional linear map of `g` is `(b z + conj a)⁻²`. -/
+theorem hasDerivAt_diskAct (g : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 0) :
+    HasDerivAt (diskAct g) ((circleDenominator g z ^ 2)⁻¹) z := by
+  rw [funext (diskAct_def g), funext (circleDenominator_def g)]
+  rw [circleDenominator_def] at hz
+  simpa only [mul_comm (conj (entryB g)) (entryB g), entryA_mul_conj_sub_entryB_mul_conj,
+    one_div] using hasDerivAt_mul_add_div_mul_add (k := entryA g) (l := conj (entryB g)) hz
+
+/-- The fractional linear map is differentiable on the closed unit disc. -/
+theorem differentiableOn_diskAct_closedBall (g : SU11) :
+    DifferentiableOn ℂ (diskAct g) (Metric.closedBall 0 1) :=
+  fun _ hz ↦ (hasDerivAt_diskAct g (circleDenominator_ne_zero g
+    (mem_closedBall_zero_iff.1 hz))).differentiableAt.differentiableWithinAt
+
+/-- The fractional linear map is holomorphic on the open unit disc. -/
+@[fun_prop]
+theorem differentiableOn_diskAct (g : SU11) :
+    DifferentiableOn ℂ (diskAct g) (Metric.ball 0 1) :=
+  (differentiableOn_diskAct_closedBall g).mono Metric.ball_subset_closedBall
+
+/-- The fractional linear map of `g⁻¹` undoes that of `g`, at every point where the denominator
+does not vanish. -/
+@[simp]
+theorem diskAct_inv_diskAct (g : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 0) :
+    diskAct g⁻¹ (diskAct g z) = z := by
+  rw [← diskAct_mul g g⁻¹ hz, mul_inv_cancel, diskAct_one]
+
+/-- The fractional linear map of `g` is a bijection of the open unit disc onto itself. -/
+theorem bijOn_diskAct_ball (g : SU11) :
+    Set.BijOn (diskAct g) (Metric.ball 0 1) (Metric.ball 0 1) := by
+  have hmaps (h : SU11) : Set.MapsTo (diskAct h) (Metric.ball 0 1) (Metric.ball 0 1) :=
+    fun z hz ↦ mem_ball_zero_iff.2 (norm_diskAct_lt_one h (mem_ball_zero_iff.1 hz))
+  have hinv (h : SU11) : Set.LeftInvOn (diskAct h⁻¹) (diskAct h) (Metric.ball 0 1) :=
+    fun z hz ↦ diskAct_inv_diskAct h (circleDenominator_ne_zero h (mem_ball_zero_iff.1 hz).le)
+  exact Set.InvOn.bijOn ⟨hinv g, by simpa using hinv g⁻¹⟩ (hmaps g) (hmaps g⁻¹)
+
+/-- Every point of the open unit disc is the image of the centre under an element of `SU(1,1)`. -/
+theorem exists_diskAct_zero_eq {w : ℂ} (hw : ‖w‖ < 1) : ∃ g : SU11, diskAct g 0 = w := by
+  have hpos := one_sub_sq_norm_pos_of_norm_lt_one hw
+  set s : ℝ := (√(1 - ‖w‖ ^ 2))⁻¹
+  have hs : s ^ 2 * (1 - ‖w‖ ^ 2) = 1 := by
+    rw [inv_pow, Real.sq_sqrt hpos.le, inv_mul_cancel₀ hpos.ne']
+  have hs0 : (s : ℂ) ≠ 0 := by
+    rintro h
+    simp [Complex.ofReal_eq_zero.1 h] at hs
+  refine ⟨ofPair s (s * conj w) ?_, ?_⟩
+  · rw [norm_mul, Complex.norm_conj, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+    linear_combination hs
+  · rw [diskAct_def, circleDenominator_def, entryA_ofPair, entryB_ofPair]
+    simp [hs0]
 
 /-! ### The right action on the circle -/
 
@@ -318,16 +435,12 @@ private theorem integral_fourier_natCast_circleAct (g : SU11) (n : ℕ) :
   have hdiff : DiffContOnCl ℂ (fun z ↦ diskAct g z) (Metric.ball 0 1) := by
     refine DifferentiableOn.diffContOnCl ?_
     rw [closure_ball (0 : ℂ) one_ne_zero]
-    simp only [diskAct_def, circleDenominator_def]
-    refine DifferentiableOn.div (by fun_prop) (by fun_prop) fun z hz ↦ ?_
-    exact circleDenominator_ne_zero g (by simpa using hz)
+    exact differentiableOn_diskAct_closedBall g
   have hpow : DiffContOnCl ℂ (fun z ↦ diskAct g z ^ n) (Metric.ball 0 |(1 : ℝ)|) := by
     rw [abs_one]
     exact ⟨hdiff.differentiableOn.pow n, hdiff.continuousOn.pow n⟩
-  have hw : diskAct g 0 ∈ Metric.ball (0 : ℂ) 1 := by
-    simp only [Metric.mem_ball, dist_zero_right, diskAct_def, circleDenominator_def,
-      mul_zero, zero_add, norm_div, Complex.norm_conj]
-    exact (div_lt_one g.norm_entryA_pos).2 g.norm_entryB_lt_norm_entryA
+  have hw : diskAct g 0 ∈ Metric.ball (0 : ℂ) 1 :=
+    (bijOn_diskAct_ball g).mapsTo (Metric.mem_ball_self one_pos)
   have hpoisson := (Differentiable.diffContOnCl (s := Metric.ball (0 : ℂ) 1)
     (by fun_prop : Differentiable ℂ fun z : ℂ ↦ z ^ n)).circleAverage_poissonKernel_smul hw
   have hcirc {f : ℂ → ℂ} :

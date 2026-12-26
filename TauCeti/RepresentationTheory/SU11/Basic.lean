@@ -80,11 +80,18 @@ theorem coe_eq_matrix (g : SU11) :
     A = !![A 0 0, A 0 1; A 1 0, A 1 1] := eta_fin_two A
     _ = _ := by simp only [entryA_def, entryB_def, ← ha, ← hb, A]
 
+open scoped ComplexConjugate in
+/-- The determinant of `g` in terms of its top row: `a conj a - b conj b = 1`. -/
+theorem entryA_mul_conj_sub_entryB_mul_conj (g : SU11) :
+    entryA g * conj (entryA g) - entryB g * conj (entryB g) = 1 := by
+  have h := g.val.det_coe
+  rw [coe_eq_matrix, det_fin_two] at h
+  simpa using h
+
 /-- The entries of an element of `SU(1,1)` satisfy the determinant-one relation. -/
 theorem norm_entryA_sq_sub_norm_entryB_sq (g : SU11) :
     ‖g.entryA‖ ^ 2 - ‖g.entryB‖ ^ 2 = 1 := by
-  have h := g.val.det_coe
-  rw [coe_eq_matrix, det_fin_two] at h
+  have h := entryA_mul_conj_sub_entryB_mul_conj g
   apply Complex.ofReal_injective
   simpa [Complex.mul_conj, Complex.sq_norm] using h
 
