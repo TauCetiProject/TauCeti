@@ -51,6 +51,14 @@ When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either o
 (`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`); for invertible `A`,
 `A *ᵥ (z - A⁻¹ *ᵥ b) = -(b - A *ᵥ z)` (`Matrix.mulVec_sub_nonsing_inv_mulVec`).
 
+For every square matrix `C` over a commutative star ring, `Cᴴ * (C * Cᴴ)⁻¹ = C⁻¹`
+(`Matrix.conjTranspose_mul_nonsing_inv_mul_conjTranspose`) and `C⁻¹ * A * C⁻ᴴ * Cᴴ = C⁻¹ * A`
+(`Matrix.nonsing_inv_mul_mul_conjTranspose_nonsing_inv_mul_conjTranspose`); for singular `C`
+both sides are zero.
+
+For invertible `P`, the powers of `P * A * P⁻¹` are the conjugates `P * A ^ m * P⁻¹`
+(`Matrix.conj_pow`), and likewise for `P⁻¹ * A * P` (`Matrix.conj_pow'`).
+
 If `G` is invertible, `S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then
 `G⁻¹ * A` commutes with `S` (`Matrix.commute_inv_mul_of_mul_mul_eq`).
 
@@ -274,6 +282,18 @@ theorem smul_transpose_mul_mul_inv_eq_inv {m : Type*} [Fintype m] (X : Matrix m 
     _ = _ := by
       rcases G.nonsing_inv_cancel_or_zero with h | h <;> simp [h]
 
+/-- The powers of a conjugate `P * A * P⁻¹` are the conjugates of the powers of `A`. -/
+protected theorem conj_pow {P : Matrix n n R} (hP : IsUnit P.det) (A : Matrix n n R) (m : ℕ) :
+    (P * A * P⁻¹) ^ m = P * A ^ m * P⁻¹ := by
+  obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det P).2 hP
+  rw [← coe_units_inv, Units.conj_pow]
+
+/-- The powers of a conjugate `P⁻¹ * A * P` are the conjugates of the powers of `A`. -/
+theorem conj_pow' {P : Matrix n n R} (hP : IsUnit P.det) (A : Matrix n n R) (m : ℕ) :
+    (P⁻¹ * A * P) ^ m = P⁻¹ * A ^ m * P := by
+  obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det P).2 hP
+  rw [← coe_units_inv, Units.conj_pow']
+
 /-- Multiplying a vector by `A⁻¹` and then by `A` returns it, when `det A` is a unit. -/
 theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
     A *ᵥ (A⁻¹ *ᵥ v) = v := by
@@ -333,6 +353,28 @@ theorem isUnit_det_of_mul_nonsing_inv_mulVec_injective {m : Type*} {A : Matrix n
   have h1 : (1 : R) = 0 := by
     simpa using congrFun (h (a₁ := Pi.single a 1) (a₂ := 0) (by simp)) a
   exact h0 (haveI := subsingleton_of_zero_eq_one h1.symm; isUnit_of_subsingleton _)
+
+section ConjTranspose
+
+variable [StarRing R]
+
+/-- `Cᴴ * (C * Cᴴ)⁻¹ = C⁻¹` for every square matrix `C`; for singular `C` both sides are zero. -/
+theorem conjTranspose_mul_nonsing_inv_mul_conjTranspose (C : Matrix n n R) :
+    Cᴴ * (C * Cᴴ)⁻¹ = C⁻¹ := by
+  by_cases hC : IsUnit C.det
+  · rw [mul_inv_rev, mul_nonsing_inv_cancel_left _ _ (by rwa [det_conjTranspose, isUnit_star])]
+  · simp [mul_inv_rev, nonsing_inv_apply_not_isUnit C hC]
+
+/-- `C⁻¹ * A * C⁻ᴴ * Cᴴ = C⁻¹ * A` for all square matrices `A` and `C`; for singular `C` both
+sides are zero. -/
+theorem nonsing_inv_mul_mul_conjTranspose_nonsing_inv_mul_conjTranspose (C A : Matrix n n R) :
+    C⁻¹ * A * (C⁻¹)ᴴ * Cᴴ = C⁻¹ * A := by
+  by_cases hC : IsUnit C.det
+  · rw [conjTranspose_nonsing_inv,
+      nonsing_inv_mul_cancel_right _ _ (by rwa [det_conjTranspose, isUnit_star])]
+  · simp [nonsing_inv_apply_not_isUnit C hC]
+
+end ConjTranspose
 
 end Matrix
 

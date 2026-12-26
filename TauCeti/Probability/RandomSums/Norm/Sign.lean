@@ -106,7 +106,7 @@ theorem lawNorm_eq_zero_iff [NeZero (2 : 𝕜)] [IsProbabilityMeasure ν]
       simp [ε, two_smul]
     · simp [ε, hj]
   have h := lawNorm_add_le (ν := ν) le_rfl x fun j ↦ ε j • x j
-  rw [← heq, lawNorm_single, lawNorm_units_smul, hx1, add_zero] at h
+  rw [← heq, aestronglyMeasurable_id.lawNorm_single, lawNorm_units_smul, hx1, add_zero] at h
   have h2 := (mul_eq_zero.1 (nonpos_iff_eq_zero.1 h)).resolve_left h01
   exact (smul_eq_zero.1 (eNorm_eq_zero.1 h2)).resolve_left two_ne_zero
 

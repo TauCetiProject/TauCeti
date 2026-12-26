@@ -7,19 +7,20 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Analytic.ConvergenceRadius
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.LinearRecurrence.Triangular
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
-import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.Data.Nat.Choose.Bounds
 
 /-!
 # Frobenius series solutions at a regular singularity
@@ -135,14 +136,14 @@ private theorem sq_div_two_le_norm {β γ : ℂ} {s : ℕ} (hs : 2 * (‖β‖ +
   have hs1 : (1 : ℝ) ≤ s := by linarith [norm_nonneg β, norm_nonneg γ]
   nlinarith [norm_nonneg β, norm_nonneg γ]
 
-/-- A term of the recursion at index `n + 1`, bounded through the bound `|aₖ| tᵏ ≤ Bₖ` on the
-earlier coefficients, when `fₛ tˢ` and `gₛ tˢ` are bounded by `M`. -/
-private theorem norm_recursion_term_mul_pow_le {ρ : ℂ} {fs gs a : ℕ → ℂ} {t M B : ℝ} {n k : ℕ}
-    (ht : 0 ≤ t) (hM : 0 ≤ M) (hfs : ∀ n, ‖fs n‖ * t ^ n ≤ M) (hgs : ∀ n, ‖gs n‖ * t ^ n ≤ M)
-    (hkn : k ≤ n) (hak : ‖a k‖ * t ^ k ≤ B) :
+/-- A recursion term at index `n + 1` is bounded by
+`(|ρ| + 1) * (n + 1) * M * (|aₖ| * tᵏ)` when `fₛ tˢ` and `gₛ tˢ` are bounded by `M`. -/
+private theorem norm_recursion_term_mul_pow_le {ρ : ℂ} {fs gs a : ℕ → ℂ} {t M : ℝ} {n k : ℕ}
+    (ht : 0 ≤ t) (hfs : ∀ n, ‖fs n‖ * t ^ n ≤ M) (hgs : ∀ n, ‖gs n‖ * t ^ n ≤ M)
+    (hkn : k ≤ n) :
     ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ * t ^ (n + 1) ≤
-      (‖ρ‖ + 1) * (n + 1) * M * B := by
-  have hB : 0 ≤ B := (by positivity : 0 ≤ ‖a k‖ * t ^ k).trans hak
+      (‖ρ‖ + 1) * (n + 1) * M * (‖a k‖ * t ^ k) := by
+  have hM : 0 ≤ M := (by positivity : 0 ≤ ‖fs 0‖ * t ^ 0).trans (hfs 0)
   have hρk : ‖ρ + k‖ + 1 ≤ (‖ρ‖ + 1) * (n + 1) := by
     have : (k : ℝ) ≤ n := by exact_mod_cast hkn
     have := norm_add_le ρ (k : ℂ)
@@ -156,34 +157,12 @@ private theorem norm_recursion_term_mul_pow_le {ρ : ℂ} {fs gs a : ℕ → ℂ
         exact (norm_add_le _ _).trans_eq (by rw [norm_mul])
     _ = (‖ρ + k‖ * (‖fs (n + 1 - k)‖ * t ^ (n + 1 - k)) +
           ‖gs (n + 1 - k)‖ * t ^ (n + 1 - k)) * (‖a k‖ * t ^ k) := by ring
-    _ ≤ (‖ρ + k‖ * M + M) * B :=
-        mul_le_mul (add_le_add (mul_le_mul_of_nonneg_left (hfs _) (norm_nonneg _)) (hgs _))
-          hak (by positivity) (add_nonneg (mul_nonneg (norm_nonneg _) hM) hM)
-    _ ≤ (‖ρ‖ + 1) * (n + 1) * M * B := by
+    _ ≤ (‖ρ + k‖ * M + M) * (‖a k‖ * t ^ k) :=
+        mul_le_mul_of_nonneg_right
+          (add_le_add (mul_le_mul_of_nonneg_left (hfs _) (norm_nonneg _)) (hgs _)) (by positivity)
+    _ ≤ (‖ρ‖ + 1) * (n + 1) * M * (‖a k‖ * t ^ k) := by
         gcongr
         nlinarith
-
-/-- The arithmetic of the majorant step: when `2 K M ≤ m` and `2 Mₑ ≤ B`, the bound that the
-recursion gives at index `n + 1` is at most `(n + 1)² B C(n + 1 + m, m)`, by the hockey-stick
-identity. -/
-private theorem two_mul_sum_choose_add_le {K M Me B : ℝ} {m n : ℕ} (hB : 0 ≤ B)
-    (hm : 2 * (K * M) ≤ m) (hMe : 2 * Me ≤ B) :
-    2 * (∑ k ∈ range (n + 1), K * (n + 1) * M * (B * ((k + m).choose m : ℝ)) + Me) ≤
-      (n + 1) * ((n + 1) * (B * ((n + 1 + m).choose m : ℝ))) := by
-  have hbinom : (1 : ℝ) + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) ≤
-      (n + 1) * ((n + 1 + m).choose m : ℝ) := mod_cast Nat.one_add_mul_sum_range_add_choose_le n m
-  have hsum0 : 0 ≤ ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) := by positivity
-  calc 2 * (∑ k ∈ range (n + 1), K * (n + 1) * M * (B * ((k + m).choose m : ℝ)) + Me)
-      = (n + 1) * B * (2 * (K * M) * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) + 2 * Me := by
-        rw [← mul_sum, ← mul_sum]
-        ring
-    _ ≤ (n + 1) * B * (m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) + (n + 1) * B := by
-        refine add_le_add (mul_le_mul_of_nonneg_left
-          (mul_le_mul_of_nonneg_right hm hsum0) (by positivity)) ?_
-        nlinarith
-    _ = (n + 1) * B * (1 + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) := by ring
-    _ ≤ (n + 1) * B * ((n + 1) * ((n + 1 + m).choose m : ℝ)) := by gcongr
-    _ = (n + 1) * ((n + 1) * (B * ((n + 1 + m).choose m : ℝ))) := by ring
 
 /-- The majorant bound. Suppose that from an index `s₀ ≥ 1` on, `qₛ aₛ + ∑_{k < s} ((ρ + k)
 f_{s-k} + g_{s-k}) aₖ + eₛ = 0` with `|qₛ| ≥ s² / 2`, and that `fₛ tˢ` and `gₛ tˢ` are bounded by
@@ -198,45 +177,47 @@ private theorem norm_mul_pow_le_mul_choose {ρ : ℂ} {q fs gs es a : ℕ → �
       q s * a s + ∑ k ∈ range s, ((ρ + k) * fs (s - k) + gs (s - k)) * a k + es s = 0)
     (n : ℕ) :
     ‖a n‖ * t ^ n ≤ B * (n + m).choose m := by
-  have hM : 0 ≤ M := (by positivity : 0 ≤ ‖fs 0‖ * t ^ 0).trans (hfs 0)
-  have hB0 : 0 ≤ B := by linarith [(by positivity : 0 ≤ ‖es 0‖ * t ^ 0).trans (hes 0)]
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    rcases lt_or_ge n s₀ with hn | hn
-    · exact (hB n hn).trans
-        (le_mul_of_one_le_right hB0 (by exact_mod_cast Nat.choose_pos (by omega)))
-    obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
-    have hstep : ‖q (n + 1)‖ * ‖a (n + 1)‖ ≤ ∑ k ∈ range (n + 1),
-        ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ + ‖es (n + 1)‖ := by
-      rw [← norm_mul, show q (n + 1) * a (n + 1) = -(∑ k ∈ range (n + 1),
-        ((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k + es (n + 1)) by
-          linear_combination ha (n + 1) hn, norm_neg]
-      exact (norm_add_le _ _).trans (by gcongr; exact norm_sum_le _ _)
-    -- bound `(n + 1)² |a_{n+1}| t^{n+1} / 2` through the recursion and the hockey-stick identity
-    have hkey : (n + 1) * ((n + 1) * (‖a (n + 1)‖ * t ^ (n + 1))) ≤
-        (n + 1) * ((n + 1) * (B * ((n + 1 + m).choose m : ℝ))) := by
-      calc (n + 1 : ℝ) * ((n + 1) * (‖a (n + 1)‖ * t ^ (n + 1)))
-          = 2 * (((n + 1 : ℕ) : ℝ) ^ 2 / 2 * ‖a (n + 1)‖) * t ^ (n + 1) := by
-            push_cast
-            ring
-        _ ≤ 2 * (∑ k ∈ range (n + 1), ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ +
-              ‖es (n + 1)‖) * t ^ (n + 1) := by
-            gcongr
-            exact (mul_le_mul_of_nonneg_right (hq (n + 1) hn) (norm_nonneg _)).trans hstep
-        _ = 2 * (∑ k ∈ range (n + 1), ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ *
-              t ^ (n + 1) + ‖es (n + 1)‖ * t ^ (n + 1)) := by
-            rw [← sum_mul]
-            ring
-        _ ≤ 2 * (∑ k ∈ range (n + 1), (‖ρ‖ + 1) * (n + 1) * M * (B * ((k + m).choose m : ℝ)) +
-              Me) := by
-            gcongr 2 * (?_ + ?_)
-            · exact sum_le_sum fun k hk ↦ norm_recursion_term_mul_pow_le ht hM hfs hgs
-                (mem_range_succ_iff.1 hk) (ih k (mem_range.1 hk))
-            · exact hes (n + 1)
-        _ ≤ (n + 1) * ((n + 1) * (B * ((n + 1 + m).choose m : ℝ))) :=
-            two_mul_sum_choose_add_le hB0 hm hMe
-    simpa [add_right_comm n 1 m] using
-      le_of_mul_le_mul_left (le_of_mul_le_mul_left hkey (by positivity)) (by positivity)
+  have hMe0 : 0 ≤ Me := (by positivity : 0 ≤ ‖es 0‖ * t ^ 0).trans (hes 0)
+  have hB0 : 0 ≤ B := by linarith [hMe0, hMe]
+  apply le_mul_choose_of_natCast_mul_le_sum_range (a := fun n ↦ ‖a n‖ * t ^ n)
+    (D := 2 * ((‖ρ‖ + 1) * M)) (fun _ ↦ by positivity) hs₀ hm hB
+  intro n hn
+  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  have hstep : ‖q (n + 1)‖ * ‖a (n + 1)‖ ≤ ∑ k ∈ range (n + 1),
+      ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ + ‖es (n + 1)‖ := by
+    rw [← norm_mul, show q (n + 1) * a (n + 1) = -(∑ k ∈ range (n + 1),
+      ((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k + es (n + 1)) by
+        linear_combination ha (n + 1) hn, norm_neg]
+    exact (norm_add_le _ _).trans (by gcongr; exact norm_sum_le _ _)
+  have hkey : (n + 1) * ((n + 1) * (‖a (n + 1)‖ * t ^ (n + 1))) ≤
+      (n + 1) * (2 * ((‖ρ‖ + 1) * M) *
+        ∑ k ∈ range (n + 1), ‖a k‖ * t ^ k + B) := by
+    calc (n + 1 : ℝ) * ((n + 1) * (‖a (n + 1)‖ * t ^ (n + 1)))
+        = 2 * (((n + 1 : ℕ) : ℝ) ^ 2 / 2 * ‖a (n + 1)‖) * t ^ (n + 1) := by
+          push_cast
+          ring
+      _ ≤ 2 * (∑ k ∈ range (n + 1), ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ +
+            ‖es (n + 1)‖) * t ^ (n + 1) := by
+          gcongr
+          exact (mul_le_mul_of_nonneg_right (hq (n + 1) hn) (norm_nonneg _)).trans hstep
+      _ = 2 * (∑ k ∈ range (n + 1), ‖((ρ + k) * fs (n + 1 - k) + gs (n + 1 - k)) * a k‖ *
+            t ^ (n + 1) + ‖es (n + 1)‖ * t ^ (n + 1)) := by
+          rw [← sum_mul]
+          ring
+      _ ≤ 2 * (∑ k ∈ range (n + 1), (‖ρ‖ + 1) * (n + 1) * M * (‖a k‖ * t ^ k) + Me) := by
+          gcongr 2 * (?_ + ?_)
+          · exact sum_le_sum fun k hk ↦ norm_recursion_term_mul_pow_le ht hfs hgs
+              (mem_range_succ_iff.1 hk)
+          · exact hes (n + 1)
+      _ = (n + 1) * (2 * ((‖ρ‖ + 1) * M) * ∑ k ∈ range (n + 1), ‖a k‖ * t ^ k) +
+          2 * Me := by rw [← mul_sum]; ring
+      _ ≤ (n + 1) * (2 * ((‖ρ‖ + 1) * M) * ∑ k ∈ range (n + 1), ‖a k‖ * t ^ k) +
+          (n + 1) * B := by
+          have hBmul : B ≤ (n + 1 : ℝ) * B := by nlinarith [hB0, (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+          exact add_le_add le_rfl (hMe.trans hBmul)
+      _ = _ := by ring
+  simpa only [Nat.cast_add, Nat.cast_one] using
+    le_of_mul_le_mul_left hkey (by positivity)
 
 /-- **Convergence of the Frobenius series.** Let `Q(α) = α (α - 1) + f₀ α + g₀` be the indicial
 polynomial, and let the coefficients `aₛ` satisfy, from some index `s₀` on, the recursion
@@ -252,13 +233,8 @@ theorem le_radius_ofScalars_of_regularSingular {ρ : ℂ} {fs gs es a : ℕ → 
     (ha : ∀ s : ℕ, s₀ ≤ s → ((ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) * a s +
       ∑ k ∈ range s, ((ρ + k) * fs (s - k) + gs (s - k)) * a k + es s = 0) :
     r ≤ (ofScalars ℂ a).radius := by
-  refine ENNReal.le_of_forall_nnreal_lt fun R hRr ↦ ?_
-  rcases eq_or_ne R 0 with rfl | hR0
-  · simp
-  obtain ⟨t, hRt_coe, htr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hRr
-  have hRt : (R : ℝ) < t := ENNReal.coe_lt_coe.mp hRt_coe
-  have hR : (0 : ℝ) < R := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hR0)
-  have ht : (0 : ℝ) < t := hR.trans hRt
+  apply (ofScalars ℂ a).le_radius_of_forall_mul_choose_bound
+  intro t htr
   obtain ⟨Mf, -, hMf⟩ := (ofScalars ℂ fs).norm_mul_pow_le_of_lt_radius (htr.trans_le hfs)
   obtain ⟨Mg, -, hMg⟩ := (ofScalars ℂ gs).norm_mul_pow_le_of_lt_radius (htr.trans_le hgs)
   obtain ⟨Me, -, hMe⟩ := (ofScalars ℂ es).norm_mul_pow_le_of_lt_radius (htr.trans_le hes)
@@ -281,23 +257,14 @@ theorem le_radius_ofScalars_of_regularSingular {ρ : ℂ} {fs gs es a : ℕ → 
       (mem_range.2 hk)
     linarith
   have hbound := norm_mul_pow_le_mul_choose (a := a) (q := fun s ↦
-      (ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) t.val_nonneg
+      (ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) t.coe_nonneg
     (le_max_of_le_right (le_max_right _ _)) hq
     (fun n ↦ (hMf n).trans (le_max_left _ _)) (fun n ↦ (hMg n).trans (le_max_right _ _)) hMe hm
     (by simp only [B]; linarith [sum_nonneg fun k (_ : k ∈ range s₂) ↦
       (by positivity : 0 ≤ ‖a k‖ * (t : ℝ) ^ k)]) hB
     (fun s hs ↦ ha s ((le_max_left _ _).trans hs))
-  -- compare with `B ∑ C(n + m, m) qⁿ` for `q = R / t < 1`
-  set q : ℝ := R / t
-  have hq1 : ‖q‖ < 1 := by
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact (div_lt_one ht).mpr hRt
-  apply FormalMultilinearSeries.le_radius_of_summable_norm
-  refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_)
-    ((summable_choose_mul_geometric_of_norm_lt_one m hq1).mul_left B)
-  rw [ofScalars_norm, show (R : ℝ) = t * q from (mul_div_cancel₀ _ ht.ne').symm, mul_pow,
-    ← mul_assoc, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (hbound n) (by positivity)
+  refine ⟨B, m, ?_⟩
+  simpa only [ofScalars_norm] using hbound
 
 /-! ### The Frobenius series solves the equation -/
 
@@ -527,8 +494,7 @@ private theorem deriv_deriv_log_add_eq_zero {α₁ α₂ c ζ fζ gζ : ℂ} {N 
   have eq2 := deriv_deriv_cpow_mul_add_eq_zero hT hζs hζ hζf hζg hF hG
     (hasSum_log_forcing (c := c) (N := N) (hasSum_log_coeff (α := α₁) hS hζ hζf hF)) hb
   have hL1 := Complex.deriv_mul_log (h1.differentiableAt hUn) hζs
-  have hL2 := Complex.deriv_deriv_mul_log (eventually_of_mem hUn fun y hy ↦
-    h1.differentiableAt (hU.mem_nhds hy)) ((h1.deriv hU).differentiableAt hUn) hζs
+  have hL2 := Complex.deriv_deriv_mul_log (h1.eventually_differentiableAt hUn) hζs
   have hW₁ : deriv W₁ ζ = α₁ * ζ ^ (α₁ - 1) * S ζ + ζ ^ α₁ * deriv S ζ :=
     (hasDerivAt_cpow_mul hS hζs hζ).deriv
   -- `w = W₂ + c L`, so its derivatives split
@@ -704,49 +670,10 @@ example {z : ℂ} (hz : z ∈ slitPlane) :
 
 /-! ### The coefficients of the logarithmic solution -/
 
-/-- The solution of the triangular system `qₛ bₛ + ∑_{k < s} K s k bₖ + eₛ = 0` at the indices
-with `qₛ ≠ 0`, taking the prescribed value `vₛ` at the indices with `qₛ = 0`. -/
-private noncomputable def triangularSolve (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) (s : ℕ) :
-    ℂ :=
-  if q s = 0 then v s else -(∑ k : Fin s, K s k * triangularSolve q K e v k + e s) / q s
-termination_by s
-decreasing_by exact k.isLt
-
-private theorem triangularSolve_eq (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) (s : ℕ) :
-    triangularSolve q K e v s = if q s = 0 then v s else
-      -(∑ k ∈ range s, K s k * triangularSolve q K e v k + e s) / q s := by
-  rw [triangularSolve, Fin.sum_univ_eq_sum_range (fun k ↦ K s k * triangularSolve q K e v k)]
-
-private theorem triangularSolve_of_eq_zero {q : ℕ → ℂ} (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) {s : ℕ}
-    (hq : q s = 0) : triangularSolve q K e v s = v s := by
-  rw [triangularSolve_eq]
-  simp [hq]
-
-private theorem triangularSolve_spec {q : ℕ → ℂ} (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) {s : ℕ}
-    (hq : q s ≠ 0) : q s * triangularSolve q K e v s +
-      ∑ k ∈ range s, K s k * triangularSolve q K e v k + e s = 0 := by
-  rw [triangularSolve_eq q K e v s]
-  simp only [hq, ↓reduceIte]
-  field_simp
-  ring
-
-/-- Two solutions of a triangular system, with forcing terms that agree below `n`, agree below
-`n` as soon as they agree at the indices `j < n` with `qⱼ = 0`. -/
-private theorem eq_of_triangular {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e e' x y : ℕ → ℂ} {n : ℕ}
-    (hx : ∀ j < n, q j ≠ 0 → q j * x j + ∑ k ∈ range j, K j k * x k + e j = 0)
-    (hy : ∀ j < n, q j ≠ 0 → q j * y j + ∑ k ∈ range j, K j k * y k + e' j = 0)
-    (he : ∀ j < n, e j = e' j) (hxy : ∀ j < n, q j = 0 → x j = y j) :
-    ∀ j < n, x j = y j := by
-  intro j
-  induction j using Nat.strong_induction_on with
-  | ind j ih =>
-    intro hj
-    by_cases hq : q j = 0
-    · exact hxy j hj hq
-    · have hs : ∑ k ∈ range j, K j k * x k = ∑ k ∈ range j, K j k * y k :=
-        sum_congr rfl fun k hk ↦ by rw [ih k (mem_range.1 hk) ((mem_range.1 hk).trans hj)]
-      apply mul_left_cancel₀ hq
-      linear_combination hx j hj hq - hy j hj hq - hs - he j hj
+private theorem triangularKernel_congr (K : ℕ → ℕ → ℂ) (j : ℕ) (x y : ℕ → ℂ)
+    (h : ∀ k < j, x k = y k) :
+    ∑ k ∈ range j, K j k * x k = ∑ k ∈ range j, K j k * y k :=
+  sum_congr rfl fun k hk ↦ by rw [h k (mem_range.1 hk)]
 
 /-- Existence for the triangular system of the logarithmic solution, whose forcing term is
 `c d_{s-N}` from the index `N` on and whose diagonal `q` vanishes exactly at `0` and `N`: the
@@ -757,18 +684,19 @@ private theorem exists_log_triangular {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ
     ∃ (b : ℕ → ℂ) (c : ℂ), (N = 0 → c = 1) ∧ (∀ s, q s = 0 → b s = v s) ∧
       ∀ s, q s * b s + ∑ k ∈ range s, K s k * b k +
         (if s < N then 0 else c * d (s - N)) = 0 := by
-  set e : ℂ → ℕ → ℂ := fun c s ↦ if s < N then 0 else c * d (s - N)
-  -- below `N` the forcing term vanishes, so `c` may be read off a solution with `c = 0`
-  set b₀ := triangularSolve q K (e 0) v
-  set c : ℂ := if N = 0 then 1 else -(∑ k ∈ range N, K N k * b₀ k) / d 0
-  set b := triangularSolve q K (e c) v
+  let R (s : ℕ) (x : ℕ → ℂ) := ∑ k ∈ range s, K s k * x k
+  let e (c : ℂ) (s : ℕ) := if s < N then 0 else c * d (s - N)
+  -- Below N the forcing term vanishes, so c may be read off the solution with c = 0.
+  set b₀ := triangularSolve q R (fun s ↦ -e 0 s) v
+  set c : ℂ := if N = 0 then 1 else -R N b₀ / d 0
+  set b := triangularSolve q R (fun s ↦ -e c s) v
   have hbb₀ : ∀ j < N, b j = b₀ j :=
-    eq_of_triangular (fun j _ hq ↦ triangularSolve_spec K (e c) v hq)
-      (fun j _ hq ↦ triangularSolve_spec K (e 0) v hq) (fun j hj ↦ by simp [e, hj])
-      (fun j _ hq ↦ by
-        simp only [b, b₀]
-        rw [triangularSolve_of_eq_zero K _ v hq, triangularSolve_of_eq_zero K _ v hq])
-  refine ⟨b, c, fun hN0 ↦ by simp [c, hN0], fun s hs ↦ triangularSolve_of_eq_zero K _ v hs,
+    eq_of_triangular (triangularKernel_congr K)
+      (fun _ _ hq ↦ triangularSolve_spec (triangularKernel_congr K) hq)
+      (fun _ _ hq ↦ triangularSolve_spec (triangularKernel_congr K) hq)
+      (fun j hj ↦ by simp [e, hj])
+      (fun _ _ hq ↦ (triangularSolve_of_eq_zero hq).trans (triangularSolve_of_eq_zero hq).symm)
+  refine ⟨b, c, fun hN0 ↦ by simp [c, hN0], fun _ hs ↦ triangularSolve_of_eq_zero hs,
     fun s ↦ ?_⟩
   by_cases hqs : q s = 0
   · -- the equation at `s = 0` and `s = N`, where `q s = 0`
@@ -779,13 +707,13 @@ private theorem exists_log_triangular {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ
     · rcases (hq s).1 hqs with h | h
       · simp [h, Nat.pos_of_ne_zero hN0]
       · rw [h]
-        have hsum : ∑ k ∈ range N, K N k * b k = ∑ k ∈ range N, K N k * b₀ k :=
-          sum_congr rfl fun k hk ↦ by rw [hbb₀ k (mem_range.1 hk)]
+        have hsum : R N b = R N b₀ := triangularKernel_congr K N b b₀ hbb₀
         have := hd₀' hN0
-        simp only [lt_irrefl, ↓reduceIte, Nat.sub_self, c, hN0, hsum]
+        change R N b + e c N = 0
+        simp only [hsum, e, lt_irrefl, ↓reduceIte, Nat.sub_self, c, hN0]
         field_simp
         ring
-  · exact triangularSolve_spec K (e c) v hqs
+  · exact eq_neg_iff_add_eq_zero.mp (triangularSolve_spec (triangularKernel_congr K) hqs)
 
 /-- Uniqueness for the triangular system of `exists_log_triangular`: two solutions that agree at
 the zeros `0` and `N` of `q`, and whose constants `c` agree when `N = 0`, are equal. -/
@@ -799,7 +727,8 @@ private theorem log_triangular_unique {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ
     b = b' ∧ c = c' := by
   -- first below `N`, where the forcing term vanishes, then `c`, then everywhere
   have hlow : ∀ j < N, b j = b' j :=
-    eq_of_triangular (fun j _ _ ↦ hb j) (fun j _ _ ↦ hb' j) (fun j hj ↦ by simp [hj])
+    eq_of_triangular (triangularKernel_congr K) (fun j _ _ ↦ eq_neg_iff_add_eq_zero.mpr (hb j))
+      (fun j _ _ ↦ eq_neg_iff_add_eq_zero.mpr (hb' j)) (fun j hj ↦ by simp [hj])
       (fun j _ hq ↦ hbb' j hq)
   obtain rfl : c = c' := by
     rcases eq_or_ne N 0 with hN0 | hN0
@@ -811,7 +740,9 @@ private theorem log_triangular_unique {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ
       simp only [lt_irrefl, ↓reduceIte, Nat.sub_self, (hq N).2 (Or.inr rfl), zero_mul,
         zero_add, hsum] at e₁ e₂
       exact mul_right_cancel₀ (hd₀' hN0) (by linear_combination e₁ - e₂)
-  exact ⟨funext fun j ↦ eq_of_triangular (fun j _ _ ↦ hb j) (fun j _ _ ↦ hb' j)
+  exact ⟨funext fun j ↦ eq_of_triangular (triangularKernel_congr K)
+    (fun j _ _ ↦ eq_neg_iff_add_eq_zero.mpr (hb j))
+    (fun j _ _ ↦ eq_neg_iff_add_eq_zero.mpr (hb' j))
     (fun _ _ ↦ rfl) (fun j _ hq ↦ hbb' j hq) j j.lt_succ_self, rfl⟩
 
 /-- **The coefficients of the logarithmic solution** (DLMF 2.7.6). Let `α₁` and `α₂` be the roots

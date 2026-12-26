@@ -252,9 +252,7 @@ theorem exists_fundamentalDomain_skewImLattice_of_differentIdeal_eq_top
       volume.real F = (∏ v, |t v|) * √√|(discr E : ℝ)| ∧
       IsAddFundamentalDomain (skewImLattice φ t) F volume ∧
       ∀ x, ∃! l : skewImLattice φ t, (l : InfinitePlace E → ℝ) + x ∈ F := by
-  have h_discr : |(discr E : ℝ)| = (discr E⁺ : ℝ) ^ 2 := by
-    exact_mod_cast abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top hd
-  rw [h_discr, Real.sqrt_sq_eq_abs]
+  rw [sqrt_abs_discr_eq_abs_discr_maximalRealSubfield_of_differentIdeal_eq_top hd]
   exact exists_fundamentalDomain_skewImLattice hφ hι_unit hι_star ht
 
 end TauCeti.NumberField.IsCMField

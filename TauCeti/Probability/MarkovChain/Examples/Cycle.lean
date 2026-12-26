@@ -10,10 +10,12 @@ public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.Probability.MarkovChain.ChainPath
 public import TauCeti.Probability.MarkovChain.Invariant
+public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Occupation
 public import TauCeti.Probability.MarkovChain.Period
-import TauCeti.Probability.Kernel.Invariance
+public import TauCeti.Probability.MarkovChain.StrongStationaryTime
+import TauCeti.Algebra.BigOperators.Field
 
 /-!
 # A deterministic finite-cycle chain
@@ -24,6 +26,8 @@ other state, its period is exactly `n`, and the uniform probability is invariant
 Under this law, the reversed chain steps to the predecessor (`posterior_cycleKernel_apply`).
 The worst-case mixing distances are computed by `cycleKernel_tvToStationary_uniformOn`
 and `cycleKernel_tvBetweenStarts`.
+From a fixed start, for `n > 1`, separation distances stay at `1` (`cycleKernel_sepDist`) and strong
+stationary times are almost surely infinite (`IsStrongStationaryTime.ae_eq_top_cycleKernel`).
 
 A measure is invariant exactly when all states have the same mass. Detailed balance is stronger:
 for `n ≤ 2` it holds exactly for the invariant measures, but for `n ≥ 3` it holds only for the zero
@@ -40,8 +44,9 @@ the visit to `y` indexed by `j` occurs at time `(y - x).val + n * j`, every retu
 `n`, and every excursion from `y` is the word `y + 1, …, y + (n - 1)`: the return gap is the
 excursion length plus one, not the excursion length. Every state has mean return
 time `n`, is positive recurrent (hence recurrent and not transient), and has infinite Green
-function. Its cycle occupation measure is counting measure on `Fin n`, whose normalization by
-`1 / n` recovers the uniform invariant probability.
+function. From the uniform law, the mean hitting time of every state is `(n - 1) / 2`
+(`meanHittingTime_uniformOn_cycleKernel`). The cycle occupation measure of a state is counting
+measure on `Fin n`, whose normalization by `1 / n` recovers the uniform invariant probability.
 
 Despite this invariant probability, starting from a point mass does not approach equilibrium in
 total variation unless `n = 1`: at every time the total variation distance is `2 * (1 - 1 / n)`.
@@ -241,6 +246,23 @@ theorem cycleKernel_tvBetweenStarts (hn : 1 < n) (t : ℕ) :
   rw [← distance]
   exact (cycleKernel n).tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) 0 1
 
+/-- If `1 < n`, the cycle has separation distance `1` from any measure, at all times and starts. -/
+theorem cycleKernel_sepDist (hn : 1 < n) (π : Measure (Fin n)) (x : Fin n) (t : ℕ) :
+    (cycleKernel n).sepDist π x t = 1 :=
+  Kernel.sepDist_eq_one_of_measureReal_pow_apply_eq_zero (y := x + (t : Fin n) + 1) <| by
+    simp [measureReal_def, hn.ne']
+
+variable {n} in
+/-- If the cycle has more than one state and starts at a fixed state, then a strong stationary time
+for the uniform law is almost surely infinite. -/
+theorem IsStrongStationaryTime.ae_eq_top_cycleKernel (hn : 1 < n) {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ] {ℱ : Filtration ℕ mΩ}
+    {X : ℕ → Ω → Fin n} {τ : Ω → WithTop ℕ} {x : Fin n}
+    (h : IsStrongStationaryTime ℱ X (uniformOn Set.univ) τ μ)
+    (hX : IsMarkovChain ℱ X (cycleKernel n) μ) (h₀ : ∀ᵐ ω ∂μ, X 0 ω = x) : ∀ᵐ ω ∂μ, τ ω = ⊤ :=
+  h.ae_eq_top_of_forall_sepDist_eq_one hX (by simp [uniformOn_univ]) h₀
+    (cycleKernel_sepDist n hn _ x)
+
 /-- Convergence to the invariant uniform probability from a point mass occurs exactly for
 the one-state cycle. In particular, stationarity alone does not imply convergence. -/
 theorem cycleKernel_tendsto_tvDist_uniformOn_iff (x : Fin n) :
@@ -372,6 +394,28 @@ theorem ae_excursion_cycleKernel (x y : Fin n) :
   rw [Kernel.meanReturnTime_def, markovChainLaw_dirac_cycleKernel, lintegral_dirac,
     hittingAfter_one_add_natCast, ite_eq_left rfl]
   exact ENat.toENNReal_coe n
+
+/-- The finite cycle hits `y` from `x` after exactly `(y - x).val` steps. -/
+theorem meanHittingTime_dirac_cycleKernel (x y : Fin n) :
+    (cycleKernel n).meanHittingTime (Measure.dirac x) {y} = (y - x).val := by
+  rw [Kernel.meanHittingTime_def, markovChainLaw_dirac_cycleKernel, lintegral_dirac,
+    hittingAfter_zero_add_natCast]
+  exact ENat.toENNReal_coe _
+
+/-- From the uniform law, the finite cycle has mean hitting time `(n - 1) / 2` to every state. -/
+theorem meanHittingTime_uniformOn_cycleKernel (y : Fin n) :
+    (cycleKernel n).meanHittingTime (uniformOn Set.univ) {y} = ENNReal.ofReal ((n - 1) / 2) := by
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+  have hsum : ((n : ℝ) - 1) / 2 = ((∑ x : Fin n, (y - x).val : ℕ) : ℝ) / n := by
+    rw [show ∑ x : Fin n, (y - x).val = ∑ k : Fin n, k.val from
+      (Equiv.subLeft y).sum_comp fun k : Fin n => k.val,
+      Fin.sum_univ_eq_sum_range fun k => k, Nat.cast_sum, Finset.sum_range_natCast,
+      eq_div_iff hn.ne']
+    ring
+  rw [Kernel.meanHittingTime_uniformOn_univ, hsum, ENNReal.ofReal_div_of_pos hn,
+    ENNReal.ofReal_natCast, ENNReal.ofReal_natCast, ENNReal.div_eq_inv_mul, Nat.cast_sum,
+    Fintype.card_fin]
+  simp only [meanHittingTime_dirac_cycleKernel]
 
 /-- Every state of the finite cycle is positive recurrent. -/
 @[simp] theorem cycleKernel_isPositiveRecurrent (x : Fin n) :
@@ -588,10 +632,9 @@ theorem lintegral_hittingAfter_zero_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
     (∫⁻ ω, ENat.toENNReal (Function.hittingAfter (X ω) {y} 0) ∂P) =
       ((y - x).val : ℝ≥0∞) := by
-  rw [(hX.hittingAfter_zero_cycleKernel y).lintegral_comp
-    (f := fun t : WithTop ℕ => ENat.toENNReal t) aemeasurable_dirac,
-    lintegral_dirac (f := fun t : WithTop ℕ => ENat.toENNReal t)]
-  exact ENat.toENNReal_coe _
+  rw [← meanHittingTime_dirac_cycleKernel, Kernel.meanHittingTime_def]
+  exact hX.lintegral_comp ((measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
+    (measurable_hittingAfter_coord (measurableSet_singleton y) 0)).aemeasurable
 
 /-- Every realization of the finite cycle started at `x` first visits `y` at positive time `n` when
 `y = x`, and at positive time `(y - x).val` when `y ≠ x`, almost surely. -/

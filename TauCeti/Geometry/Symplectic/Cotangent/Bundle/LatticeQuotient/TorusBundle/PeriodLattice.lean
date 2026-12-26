@@ -93,8 +93,7 @@ theorem flowOf_hamiltonianVectorField_comp_proj_mk {g : B → ℝ} (hg : ContMDi
     hg.comp ((contMDiff_proj hΛ).of_le (by simp))
   -- The vertical line through `z` is a trajectory upstairs, and the quotient map carries it to a
   -- trajectory of the descended Hamiltonian vector field.
-  have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj (M := B)
-    ((hg z.proj).mdifferentiableAt (by simp)) z.snd
+  have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj (g := g) z
   rw [← congrArg (g ∘ ·) (proj_comp_mk hΛ)] at hγ
   have hγ' := (CotangentBundle.isSymplectic_symplecticForm (I := I) (M := B)).isNondegenerate
     |>.isMIntegralCurve_comp_hamiltonianVectorField hσ (contMDiff_mk hΛ)
@@ -119,8 +118,7 @@ theorem coe_fiberAction_mk {b : B} (β p : E →L[ℝ] ℝ) (hp : mk hΛ ⟨b, p
           TorusBundle Λ hΛ) =
       mk hΛ ⟨b, p - β⟩ := by
   obtain ⟨g, -, hgβ⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
-  rw [(isLagrangianTorusFibration_proj hΛ hc).coe_fiberAction_eq_flowOf _ b
-      (g.contMDiff.of_le (by simp)) hgβ,
+  rw [(isLagrangianTorusFibration_proj hΛ hc).coe_fiberAction_eq_flowOf _ b hgβ,
     flowOf_hamiltonianVectorField_comp_proj_mk hΛ hc (g.contMDiff.of_le (by simp)), one_smul]
   exact congrArg (fun q : E →L[ℝ] ℝ ↦ mk hΛ ⟨b, p - q⟩) hgβ
 

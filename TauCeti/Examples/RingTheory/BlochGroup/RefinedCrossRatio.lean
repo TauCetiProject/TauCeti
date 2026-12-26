@@ -28,7 +28,7 @@ public section
 
 namespace TauCeti.RefinedCrossRatioChecks
 
-open Projectivization
+open _root_.Projectivization
 open scoped LinearAlgebra.Projectivization
 
 local instance : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩

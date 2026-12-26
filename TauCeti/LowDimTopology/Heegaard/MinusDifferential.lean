@@ -230,7 +230,7 @@ theorem StronglyAdmissible.finite_minusDomains [Subsingleton Basepoint]
 minus differential from any generator to `y`, whatever their multiplicities at the basepoints.
 So are those counted by the full differential, which records the multiplicity at each basepoint by
 its own variable. -/
-theorem StronglyAdmissible.finite_minusDomains_of_alphaComponent [Finite Basepoint]
+theorem StronglyAdmissible.finite_minusDomains_of_alphaComponent
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     (hχ : ∀ z, H.alphaComponentEuler χ (H.basepoint z) =
       2 - H.alphaComponentBoundaryCount (H.basepoint z))

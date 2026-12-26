@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.Eigenspace.Smul
+import TauCeti.Order.SupIndep
 
 /-!
 # The filtration of a Lie algebra by the eigenvalues of `ad h`
@@ -34,6 +35,8 @@ This is the descending counterpart, for the adjoint module, of the increasing we
 
 * `TauCeti.LieFiltration.ofEigenspaceAd_layer_le_iff`: a submodule contains layer `i` exactly when
   it contains the eigenspaces of `ad h` at the integers `j ≥ i`.
+* `TauCeti.LieFiltration.ofEigenspaceAd_layer_inf_layer_neg`: the layer `i` of `h` and the layer
+  `-i` of `-h` meet in the eigenspace of `ad h` at `i`.
 * `IsSl2Triple.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot`: the filtration of the neutral element
   of an `sl₂` triple is exhaustive and separated.
 -/
@@ -71,6 +74,11 @@ theorem eigenspace_ad_le_ofEigenspaceAd_layer (h : L) {i j : ℤ} (hij : i ≤ j
     (ad R L h).eigenspace (j : R) ≤ (ofEigenspaceAd R h).layer i :=
   le_iSup₂_of_le j hij le_rfl
 
+/-- The centralizer of `h` lies in layer `0`. -/
+theorem eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero (h : L) :
+    (ad R L h).eigenspace 0 ≤ (ofEigenspaceAd R h).layer 0 := by
+  simpa using eigenspace_ad_le_ofEigenspaceAd_layer (R := R) h (le_refl 0)
+
 /-- A submodule contains layer `i` exactly when it contains the eigenspaces of `ad h` at the
 integers `j ≥ i`. -/
 theorem ofEigenspaceAd_layer_le_iff {h : L} {i : ℤ} {p : Submodule R L} :
@@ -84,6 +92,27 @@ theorem ofEigenspaceAd_layer_eq_weightFiltration (h : L) (i : ℤ) :
   simp only [ofEigenspaceAd_layer, weightFiltration_def, ← ad_eq_toEnd, map_neg,
     Module.End.eigenspace_neg, ← Int.cast_neg]
   exact (Equiv.neg ℤ).iSup_congr fun j ↦ by simp
+
+/-- **Opposite filtrations meet in the eigenspaces.** Layer `i` of the filtration of `h` is the sum
+of the eigenspaces of `ad h` at the integers `j ≥ i`, and layer `-i` of the filtration of `-h` is
+the sum of those at the integers `j ≤ i`. Their intersection is the eigenspace at `i`. For `i = 0`
+and the neutral element of a principal `sl₂` triple this says that two opposite Borel subalgebras
+meet in a Cartan subalgebra. -/
+theorem ofEigenspaceAd_layer_inf_layer_neg [IsDomain R] [CharZero R] [Module.IsTorsionFree R L]
+    (h : L) (i : ℤ) :
+    (ofEigenspaceAd R h).layer i ⊓ (ofEigenspaceAd R (-h)).layer (-i) =
+      (ad R L h).eigenspace (i : R) := by
+  have hneg : (ofEigenspaceAd R (-h)).layer (-i) =
+      ⨆ j ∈ {j : ℤ | j ≤ i}, (ad R L h).eigenspace (j : R) := by
+    rw [ofEigenspaceAd_layer]
+    exact (Equiv.neg ℤ).iSup_congr fun j ↦ by simp [Module.End.eigenspace_neg, neg_le]
+  have hind := (ad R L h).eigenspaces_iSupIndep.comp (f := fun j : ℤ ↦ (j : R)) Int.cast_injective
+  rw [hneg, ofEigenspaceAd_layer]
+  refine (hind.biSup_inf_biSup {j | i ≤ j} {j | j ≤ i}).trans ?_
+  have hI : {j : ℤ | i ≤ j} ∩ {j | j ≤ i} = {i} := by
+    ext j
+    simp [le_antisymm_iff, and_comm]
+  rw [hI, iSup_singleton, Function.comp_apply]
 
 end LieFiltration
 

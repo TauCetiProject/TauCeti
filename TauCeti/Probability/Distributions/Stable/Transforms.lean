@@ -39,12 +39,15 @@ namespace TauCeti.Probability
 
 /-! ### Zero scale -/
 
-/-- Every exponential moment of a valid zero-scale stable law exists. -/
-theorem integrableExpSet_id_stableMeasure_zero_scale {α β : ℝ} (hα : α ∈ Ioc 0 2)
-    (hβ : |β| ≤ 1) (m : ℝ) :
+/-- Every exponential moment of a zero-scale stable law exists. At invalid parameters the law is
+the zero measure. -/
+@[simp]
+theorem integrableExpSet_id_stableMeasure_zero_scale (α β m : ℝ) :
     integrableExpSet id (stableMeasure α β 0 m) = univ := by
-  rw [stableMeasure_zero_scale hα hβ]
-  exact integrableExpSet_dirac id m
+  by_cases h : α ∈ Ioc 0 2 ∧ |β| ≤ 1
+  · rw [stableMeasure_zero_scale h.1 h.2]
+    exact integrableExpSet_dirac id m
+  · simp [integrableExpSet, stableMeasure_of_not_valid h]
 
 /-- The moment-generating function of a valid zero-scale stable law is that of its location. -/
 theorem mgf_id_stableMeasure_zero_scale {α β : ℝ} (hα : α ∈ Ioc 0 2)
@@ -62,11 +65,15 @@ theorem cgf_id_stableMeasure_zero_scale {α β : ℝ} (hα : α ∈ Ioc 0 2)
 
 /-! ### Gaussian shape -/
 
-/-- Every exponential moment of a valid shape-two stable law exists. -/
-theorem integrableExpSet_id_stableMeasure_two {β : ℝ} (hβ : |β| ≤ 1)
-    (s : ℝ≥0) (m : ℝ) : integrableExpSet id (stableMeasure 2 β s m) = univ := by
-  rw [stableMeasure_two hβ]
-  exact integrableExpSet_id_gaussianReal
+/-- Every exponential moment of a shape-two stable law exists. At invalid skewness the law is the
+zero measure. -/
+@[simp]
+theorem integrableExpSet_id_stableMeasure_two (β : ℝ) (s : ℝ≥0) (m : ℝ) :
+    integrableExpSet id (stableMeasure 2 β s m) = univ := by
+  by_cases hβ : |β| ≤ 1
+  · rw [stableMeasure_two hβ]
+    exact integrableExpSet_id_gaussianReal
+  · simp [integrableExpSet, stableMeasure_of_not_valid fun h ↦ hβ h.2]
 
 /-- The moment-generating function of a shape-two stable law is Gaussian with variance
 `2 * s ^ 2`. -/

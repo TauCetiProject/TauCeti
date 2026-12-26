@@ -95,9 +95,7 @@ the map of components induced by the nerve of a functor `F` corresponds to
 theorem π₀Equiv_mapπ₀_nerveMap {D : Type u} [Category.{v} D] (F : C ⥤ D) (c : π₀ (nerve C)) :
     π₀Equiv D (mapπ₀ (nerveMap F) c) = F.mapConnectedComponents (π₀Equiv C c) := by
   induction c using π₀.rec with | mk x => ?_
-  rw [mapπ₀_mk, π₀Equiv_mk, π₀Equiv_mk]
-  obtain ⟨X, rfl⟩ := nerveEquiv.symm.surjective x
-  rw [nerveMap_app_nerveEquiv_symm, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-  exact (F.mapConnectedComponents_mk X).symm
+  rw [mapπ₀_mk, π₀Equiv_mk, π₀Equiv_mk, nerveEquiv_nerveMap_app]
+  exact (F.mapConnectedComponents_mk _).symm
 
 end CategoryTheory.nerve

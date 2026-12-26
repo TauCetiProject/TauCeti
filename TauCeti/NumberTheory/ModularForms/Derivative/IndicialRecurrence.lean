@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.Derivative
 
 import Mathlib.Tactic
+import TauCeti.Algebra.LinearRecurrence.Triangular
 
 /-!
 # Formal indicial recurrences for iterated Serre-type operators
@@ -51,7 +52,7 @@ open scoped ArithmeticFunction.sigma BigOperators
 namespace TauCeti
 namespace FormalSerre
 
-open PowerSeries
+open _root_.PowerSeries
 
 /-- The weight used by the `j`th Serre step, viewed as a complex scalar and divided by `12`. -/
 def serreStepWeight (k : ℤ) (j : ℕ) : ℂ := ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12
@@ -92,6 +93,14 @@ theorem coeff_serreStep (w : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0 e 
   simp only [one_mul]
   ring
 
+/-- The coefficients of a formal Serre step for any series `e`: `(n + α) fₙ` minus `w / 12` times
+the `n`-th coefficient of `e * f`. -/
+theorem coeff_serreStep_eq_sub_coeff_mul (w : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (n : ℕ) :
+    coeff n (serreStep w α e f) =
+      ((n : ℂ) + α) * coeff n f - (w : ℂ) * 12⁻¹ * coeff n (e * f) := by
+  rw [serreStep_def, map_sub, map_add, coeff_C_mul, coeff_C_mul, coeff_X_mul_derivative]
+  ring
+
 /-- The iterated formal Serre operator, with the weight raised by `2` after every step. -/
 noncomputable def serreIterate (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) : ℕ → ℂ⟦X⟧ → ℂ⟦X⟧
   | 0, f => f
@@ -106,6 +115,14 @@ theorem serreIterate_succ (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (j : ℕ) :
     serreIterate k α e (j + 1) f =
       serreStep (k + 2 * (j : ℤ)) α e (serreIterate k α e j f) := by
   rw [serreIterate]
+
+/-- The Serre iterates send the zero series to zero. -/
+@[simp]
+theorem serreIterate_zero_series (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (j : ℕ) :
+    serreIterate k α e j 0 = 0 := by
+  induction j with
+  | zero => rfl
+  | succ j ih => simp [ih]
 
 /-- The product of the diagonal factors in the first `j` Serre steps. -/
 def indicialFactor (k : ℤ) : ℕ → ℂ → ℂ
@@ -169,6 +186,14 @@ theorem iterateResidual_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (j : ℕ) (c 
   | zero => rfl
   | succ j ih => simp [iterateResidual, ih]
 
+/-- Iteration residuals vanish on the zero coefficient sequence, without normalizing `e`. -/
+@[simp]
+theorem iterateResidual_zero_seq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (j n : ℕ) :
+    iterateResidual k α e j n (fun _ ↦ 0) = 0 := by
+  induction j generalizing n with
+  | zero => rfl
+  | succ j ih => simp [iterateResidual, ih, lowerConvolution_eq_sum]
+
 /-- Coefficient formula for a weight-indexed iterate of the formal Serre operator. -/
 theorem coeff_serreIterate (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0 e = 1)
     (j n : ℕ) :
@@ -201,6 +226,12 @@ theorem operator_def (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     operator k α e s b f =
       serreIterate k α e s f + ∑ j : Fin s, b j * serreIterate k α e j f := by
   rw [operator]
+
+/-- The formal operator sends the zero series to zero. -/
+@[simp]
+theorem operator_zero_series (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ) (b : Fin s → ℂ⟦X⟧) :
+    operator k α e s b 0 = 0 := by
+  simp [operator, serreIterate_zero_series]
 
 /-- The indicial polynomial, evaluated at `z`. -/
 def indicialPolynomialEval (k : ℤ) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (z : ℂ) : ℂ :=
@@ -253,6 +284,12 @@ theorem operatorResidual_congr {k : ℤ} {α : ℂ} {e : ℂ⟦X⟧} {s : ℕ}
 theorem operatorResidual_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (c : ℕ → ℂ) : operatorResidual k α e s b 0 c = 0 := by
   simp [operatorResidual]
+
+/-- The operator residual of the zero coefficient sequence vanishes for every `e`. -/
+@[simp]
+theorem operatorResidual_zero_seq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+    (b : Fin s → ℂ⟦X⟧) (n : ℕ) : operatorResidual k α e s b n (fun _ ↦ 0) = 0 := by
+  simp [operatorResidual, lowerConvolution_eq_sum]
 
 /-- Every operator coefficient is its indicial diagonal term plus the explicit lower residual. -/
 theorem coeff_operator (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0 e = 1)
@@ -321,45 +358,13 @@ theorem coeff_operator_congr_of_indicialPolynomialEval_eq_zero
 
 /-! ### Resonant indices -/
 
-/-- The Serre iterates send the zero series to zero. -/
-@[simp]
-theorem serreIterate_zero_series (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (j : ℕ) :
-    serreIterate k α e j 0 = 0 := by
-  induction j with
-  | zero => rfl
-  | succ j ih => simp [ih]
-
-/-- The formal operator sends the zero series to zero. -/
-@[simp]
-theorem operator_zero_series (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ) (b : Fin s → ℂ⟦X⟧) :
-    operator k α e s b 0 = 0 := by
-  simp [operator, serreIterate_zero_series]
-
-/-- Iteration residuals vanish on the zero coefficient sequence, without normalizing `e`. -/
-@[simp]
-theorem iterateResidual_zero_seq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (j n : ℕ) :
-    iterateResidual k α e j n (fun _ ↦ 0) = 0 := by
-  induction j generalizing n with
-  | zero => rfl
-  | succ j ih => simp [iterateResidual, ih, lowerConvolution_eq_sum]
-
-/-- The operator residual of the zero coefficient sequence vanishes for every `e`. -/
-@[simp]
-theorem operatorResidual_zero_seq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
-    (b : Fin s → ℂ⟦X⟧) (n : ℕ) : operatorResidual k α e s b n (fun _ ↦ 0) = 0 := by
-  simp [operatorResidual, lowerConvolution_eq_sum]
-
 /-- The coefficients of the formal solutions of `operator k α e s b f = h` through resonant
 indices. At an index `n` where `indicialPolynomialEval k s b (α + n)` vanishes the coefficient is
 the prescribed value `t n`; at every other index it is forced by the triangular recurrence. -/
 noncomputable def resonantSolutionCoeff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ) : ℂ :=
-  if indicialPolynomialEval k s b (α + n) = 0 then t n else
-    (coeff n h - operatorResidual k α e s b n (fun m ↦
-        if _h : m < n then resonantSolutionCoeff k α e s b h t m else 0)) /
-      indicialPolynomialEval k s b (α + n)
-termination_by n
-decreasing_by omega
+  triangularSolve (fun j ↦ indicialPolynomialEval k s b (α + j))
+    (operatorResidual k α e s b) (fun j ↦ coeff j h) t n
 
 /-- The recurrence defining `resonantSolutionCoeff`, with no truncation in its statement. -/
 theorem resonantSolutionCoeff_eq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
@@ -368,13 +373,8 @@ theorem resonantSolutionCoeff_eq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
       if indicialPolynomialEval k s b (α + n) = 0 then t n else
         (coeff n h - operatorResidual k α e s b n (resonantSolutionCoeff k α e s b h t)) /
           indicialPolynomialEval k s b (α + n) := by
-  rw [resonantSolutionCoeff]
-  split_ifs with hn
-  · rfl
-  · congr 2
-    apply operatorResidual_congr
-    intro m hm
-    simp [hm]
+  unfold resonantSolutionCoeff
+  exact triangularSolve_eq (@operatorResidual_congr k α e s b) n
 
 /-- At a resonant index the coefficient is the prescribed value. -/
 @[simp]
@@ -382,8 +382,8 @@ theorem resonantSolutionCoeff_of_eq_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (
     (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ)
     (hn : indicialPolynomialEval k s b (α + n) = 0) :
     resonantSolutionCoeff k α e s b h t n = t n := by
-  rw [resonantSolutionCoeff_eq]
-  simp [hn]
+  unfold resonantSolutionCoeff
+  exact triangularSolve_of_eq_zero hn
 
 /-- At a nonresonant index the coefficient is forced by the lower-data recurrence. -/
 theorem resonantSolutionCoeff_of_ne_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
@@ -392,8 +392,9 @@ theorem resonantSolutionCoeff_of_ne_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (
     resonantSolutionCoeff k α e s b h t n =
       (coeff n h - operatorResidual k α e s b n (resonantSolutionCoeff k α e s b h t)) /
         indicialPolynomialEval k s b (α + n) := by
-  rw [resonantSolutionCoeff_eq]
-  simp [hn]
+  unfold resonantSolutionCoeff
+  exact triangularSolve_of_ne_zero
+    (q := fun j ↦ indicialPolynomialEval k s b (α + j)) (@operatorResidual_congr k α e s b) hn
 
 /-- **The resonance obstructions.** The series built from `resonantSolutionCoeff` solves
 `operator k α e s b f = h` exactly when, at every resonant index `n`, the operator residual of its
@@ -420,9 +421,10 @@ theorem operator_mk_resonantSolutionCoeff_eq_iff (k : ℤ) (α : ℂ) (e : ℂ�
     rw [hcoeff n]
     by_cases hn : indicialPolynomialEval k s b (α + n) = 0
     · rw [hn, zero_mul, zero_add, hobs n hn]
-    · rw [resonantSolutionCoeff_of_ne_zero k α e s b h t n hn]
-      field_simp
-      ring
+    · unfold resonantSolutionCoeff
+      exact triangularSolve_spec
+        (q := fun j ↦ indicialPolynomialEval k s b (α + j))
+        (@operatorResidual_congr k α e s b) hn
 
 /-- **Uniqueness through resonant indices.** A formal solution of `operator k α e s b f = h` is
 determined by its coefficients at the resonant indices: if it takes the values `t n` there, it is
@@ -432,19 +434,19 @@ theorem eq_mk_resonantSolutionCoeff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (he : 
     (ht : ∀ n : ℕ, indicialPolynomialEval k s b (α + n) = 0 → coeff n f = t n) :
     f = PowerSeries.mk (resonantSolutionCoeff k α e s b h t) := by
   ext n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    rw [coeff_mk]
-    by_cases hn : indicialPolynomialEval k s b (α + n) = 0
-    · rw [resonantSolutionCoeff_of_eq_zero k α e s b h t n hn]
-      exact ht n hn
-    · rw [resonantSolutionCoeff_of_ne_zero k α e s b h t n hn]
-      have hfn := congrArg (coeff n) hf
-      rw [coeff_operator k α e f he s b n,
-        operatorResidual_congr (d := resonantSolutionCoeff k α e s b h t)
-          fun m hm ↦ by rw [ih m hm, coeff_mk]] at hfn
-      field_simp
-      linear_combination hfn
+  rw [coeff_mk]
+  refine eq_of_triangular (n := n + 1) (q := fun j ↦ indicialPolynomialEval k s b (α + j))
+    (rhs := fun j ↦ coeff j h) (rhs' := fun j ↦ coeff j h)
+    (x := fun j ↦ coeff j f) (y := resonantSolutionCoeff k α e s b h t)
+    (@operatorResidual_congr k α e s b) ?_ ?_ (fun _ _ ↦ rfl) ?_ n n.lt_succ_self
+  · intro j _ _
+    rw [← coeff_operator k α e f he s b j, hf]
+  · intro j _ hj
+    unfold resonantSolutionCoeff
+    exact triangularSolve_spec (q := fun j ↦ indicialPolynomialEval k s b (α + j))
+      (@operatorResidual_congr k α e s b) hj
+  · intro j _ hj
+    exact (ht j hj).trans (resonantSolutionCoeff_of_eq_zero k α e s b h t j hj).symm
 
 /-- **Formal solutions through resonant indices.** If every resonance obstruction of the
 coefficients built from the prescribed values `t` vanishes, there is exactly one formal solution

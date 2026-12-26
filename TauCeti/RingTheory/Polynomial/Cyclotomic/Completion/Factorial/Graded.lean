@@ -147,8 +147,9 @@ theorem finrank_factorialGraded [Nontrivial R] (N : ℕ) :
   rcases eq_or_ne N 0 with rfl | hN
   · -- `H_{R,1}` is the whole ring, so the graded piece at `0` is zero.
     have : Subsingleton ((factorialIdeal R 0).Subquotient (factorialIdeal R (0 + 1))) :=
-      Submodule.Quotient.subsingleton_iff.2 <| by
-        rw [zero_add, factorialIdeal_one, Submodule.comap_top]
+      Submodule.Subquotient.subsingleton_iff.2 <| by
+        rw [zero_add, factorialIdeal_one]
+        exact le_top
     exact Module.finrank_zero_of_subsingleton
   have : NeZero N := ⟨hN⟩
   -- `R[q]/(q ^ N - 1)` has the power basis `1, q, …, q ^ (N - 1)`.

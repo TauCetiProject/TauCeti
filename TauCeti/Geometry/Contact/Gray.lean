@@ -564,7 +564,7 @@ theorem grayPartialDiffeomorph_apply_eq_self {x : M}
     (s t : ℝ) : grayPartialDiffeomorph hc s t x = x := by
   rw [grayPartialDiffeomorph_apply]
   exact timeDependentFlowOf_eq_self_of_forall_eq_zero
-    ((contMDiff_grayVectorField hc).of_le (by simp))
+    (fun _ ↦ ((contMDiff_grayVectorField hc).of_le (by simp)).contMDiffAt)
     (grayVectorField_eq_zero_of_kerDistribution_eq hc hx) s t
 
 /-- **Relative Gray stability.** Let `α_t` be a smooth family of contact forms on a boundaryless
@@ -691,7 +691,7 @@ theorem grayDiffeomorph_apply_eq_self {x : M}
     (s t : ℝ) : grayDiffeomorph hc s t x = x := by
   rw [grayDiffeomorph_apply]
   exact timeDependentFlowOf_eq_self_of_forall_eq_zero
-    ((contMDiff_grayVectorField hc).of_le (by simp))
+    (fun _ ↦ ((contMDiff_grayVectorField hc).of_le (by simp)).contMDiffAt)
     (grayVectorField_eq_zero_of_kerDistribution_eq hc hx) s t
 
 end TauCeti.SmoothForm

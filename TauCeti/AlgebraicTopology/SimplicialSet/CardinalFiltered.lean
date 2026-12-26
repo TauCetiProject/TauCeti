@@ -38,6 +38,9 @@ since simplices of the nerve are determined by their vertices; accordingly the n
 * `SSet.IsCardinalFiltered K κ`: the simplicial set `K` is `κ`-filtered.
 * `SSet.IsCardinalFiltered.exists_edge`: in a `κ`-filtered simplicial set, every family of fewer
   than `κ` vertices has edges to a common vertex.
+* `SSet.IsCardinalFiltered.exists_forall_le_nerveEquiv`: for a map from a `κ`-filtered simplicial
+  set to the nerve of a preorder, every family of fewer than `κ` values on vertices is bounded above
+  by the value at some vertex.
 * `SSet.isCardinalFiltered_of_isTerminal`: a terminal simplicial set, such as `Δ[0]`, is
   `κ`-filtered.
 * `SSet.isCardinalFiltered_nerve_iff`: the nerve of a preorder is `κ`-filtered if and only if its
@@ -123,6 +126,20 @@ lemma not_isCardinalFiltered_of_isEmpty (hK : IsEmpty (K _⦋0⦌)) (hκ : κ �
 section Preorder
 
 variable {P : Type u} [Preorder P]
+
+/-- For a map `p` from a `κ`-filtered simplicial set to the nerve of a preorder, every family of
+fewer than `κ` values of `p` on vertices is bounded above by the value of `p` at some vertex. -/
+theorem IsCardinalFiltered.exists_forall_le_nerveEquiv [K.IsCardinalFiltered κ] (p : K ⟶ nerve P)
+    {ι : Type*} (hι : HasCardinalLT ι κ)
+    (x : ι → Set.range fun k : K _⦋0⦌ ↦ nerveEquiv (p.app _ k)) :
+    ∃ z : K _⦋0⦌, ∀ i, (x i : P) ≤ nerveEquiv (p.app _ z) := by
+  -- Vertices of `K` over the given values have edges to a common vertex. The values are indexed by
+  -- the range of `x`, which lies in the universe of `K`.
+  obtain ⟨z, hz⟩ := exists_edge (K := K)
+    (hι.of_surjective _ Set.rangeFactorization_surjective) fun y : Set.range x ↦
+      Set.rangeSplitting _ y.val
+  exact ⟨z, fun i ↦ (Set.apply_rangeSplitting _ (x i)).symm.trans_le
+    (nerve.le_of_edge p (hz ⟨x i, i, rfl⟩).some)⟩
 
 /-- The nerve of a preorder `P` is `κ`-filtered if and only if every subset of `P` with fewer than
 `κ` elements is bounded above. -/
