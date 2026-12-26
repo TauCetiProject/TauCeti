@@ -144,6 +144,25 @@ private theorem writtenInExtChartAt_comp_subtypeVal_eqOn {z : M} (hzU : z ∈ U)
     U.extend_restr_chartAt_symm_apply hzU (chartDomain_subset hy).1, extChartAt]
 
 omit [MeasureSpace E] in
+/-- For `z ∈ U`, the chart expression of the restriction of `Df` to `U`, in the preferred chart of
+`U` at `z`, is that of `Df` in the restricted chart `(chartAt H z).restr U`. The chart `e'` of the
+target is arbitrary. -/
+theorem chartTangentHom_comp_subtypeVal_eq_restr [IsManifold I 1 M] {z : M} (hzU : z ∈ U)
+    (e' : OpenPartialHomeomorph N H') {y : E} (hy : y ∈ (extChartAt I (⟨z, hzU⟩ : U)).target) :
+    chartTangentHom I J (chartAt H (⟨z, hzU⟩ : U)) e' (f ∘ ((↑) : U → M))
+        (fun x : U ↦ (Df x).comp (mfderiv I I ((↑) : U → M) x)) y =
+      chartTangentHom I J ((chartAt H z).restr U) e' f Df y := by
+  refine (chartTangentHom_comp_of_extChartAt_symm_eq (θ := ((↑) : U → M)) continuous_subtypeVal
+    U.extChartAt_target_subset (fun x _ hy ↦ U.coe_extChartAt_symm_apply x hy) e'
+    ⟨z, hzU⟩ hy).trans ?_
+  -- The restricted chart has the inverse of the chart at `z`, so the two expressions agree.
+  have hsymm : ⇑(((chartAt H z).restr U).extend I).symm = ((chartAt H z).extend I).symm := by
+    ext w
+    simp only [OpenPartialHomeomorph.extend_coe_symm, OpenPartialHomeomorph.restr_symm_apply,
+      Function.comp_apply]
+  rw [chartTangentHom_apply, chartTangentHom_apply, hsymm]
+
+omit [MeasureSpace E] in
 /-- **Chart witness for locality.** For `z ∈ U`, the restricted chart `(chartAt H z).restr U` and
 the preferred chart at `f z` belong to the maximal atlases and contain `z` and `f z`, and the domain
 of the representative of `f` in them is that of the restriction of `f` to `U` at `z`. So a property
@@ -214,18 +233,10 @@ theorem hasWeakMFDerivMap_of_forall_exists_opens (hf : Continuous f)
   refine exists_mem_maximalAtlas_of_comp_subtypeVal hzU (fun e e' Ω ↦ HasWeakFDerivOn volume Ω
     (e'.extend J ∘ f ∘ (e.extend I).symm) (chartTangentHom I J e e' f Df)) ?_
   have hΩ := (chartDomain I J (f ∘ ((↑) : U → M)) ⟨z, hzU⟩).isOpen.measurableSet
-  refine ((hasWeakMFDerivMap_iff.1 hU ⟨z, hzU⟩).congr_ae (ae_restrict_of_forall_mem hΩ
+  exact ((hasWeakMFDerivMap_iff.1 hU ⟨z, hzU⟩).congr_ae (ae_restrict_of_forall_mem hΩ
     (writtenInExtChartAt_comp_subtypeVal_eqOn hzU))).congr_ae_deriv
-      (ae_restrict_of_forall_mem hΩ fun y hy ↦ ?_)
-  -- The restricted chart has the inverse of the chart at `z`, so the two expressions agree.
-  refine (chartTangentHom_comp_of_extChartAt_symm_eq (θ := ((↑) : U → M)) continuous_subtypeVal
-    U.extChartAt_target_subset (fun x _ hy ↦ U.coe_extChartAt_symm_apply x hy) (chartAt H' (f z))
-    ⟨z, hzU⟩ (chartDomain_subset hy).1).trans ?_
-  have hsymm : ⇑(((chartAt H z).restr U).extend I).symm = ((chartAt H z).extend I).symm := by
-    ext w
-    simp only [OpenPartialHomeomorph.extend_coe_symm, OpenPartialHomeomorph.restr_symm_apply,
-      Function.comp_apply]
-  rw [chartTangentHom_apply, chartTangentHom_apply, hsymm]
+      (ae_restrict_of_forall_mem hΩ fun y hy ↦
+        chartTangentHom_comp_subtypeVal_eq_restr hzU (chartAt H' (f z)) (chartDomain_subset hy).1)
 
 /-- **Sheaf property of the weak differential.** Between boundaryless `C¹` manifolds, for open sets
 `U i` covering `M`, `Df` is a weak differential of the continuous map `f` exactly when its

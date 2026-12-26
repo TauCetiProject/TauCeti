@@ -12,9 +12,9 @@ public import Mathlib.Topology.Maps.Proper.Basic
 # Compact support and proper maps
 
 The composite `f ∘ g` of a function `f` with compact support and a proper map `g` has compact
-support. No separation hypothesis is needed on either space, so this is not a case of
-`HasCompactSupport.comp_cocompactMap`: Mathlib identifies proper maps with continuous cocompact maps
-only for a Hausdorff, compactly generated codomain.
+support. Every proper map is continuous and cocompact, with no separation hypothesis on either
+space, so this is the form of `HasCompactSupport.comp_cocompactMap` for the unbundled predicate
+`IsProperMap`.
 
 ## Main results
 

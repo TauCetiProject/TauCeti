@@ -76,16 +76,9 @@ theorem hasWeakMFDerivFun_of_forall_exists_opens
     (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun y hy ↦ ?_)).congr_ae_deriv
       (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun y hy ↦ ?_)
   · simp only [Function.comp_apply, U.extend_restr_chartAt_symm_apply hzU (interior_subset hy)]
-  · -- The restricted chart has the inverse of the chart at `z`, so the two expressions agree.
-    have hsymm : ⇑(((chartAt H z).restr U).extend I).symm = ((chartAt H z).extend I).symm := by
-      ext w
-      simp only [OpenPartialHomeomorph.extend_coe_symm, OpenPartialHomeomorph.restr_symm_apply,
-        Function.comp_apply]
-    refine (chartWeakMFDeriv_eq_chartTangentHom (u ∘ ((↑) : U → M)) _ y).trans <|
-      (chartTangentHom_comp_of_extChartAt_symm_eq (θ := ((↑) : U → M)) continuous_subtypeVal
-        U.extChartAt_target_subset (fun x _ hy ↦ U.coe_extChartAt_symm_apply x hy) _ ⟨z, hzU⟩
-        (interior_subset hy)).trans <| (chartWeakMFDeriv_eq_chartTangentHom u _ y).symm.trans ?_
-    rw [chartWeakMFDeriv_apply, chartWeakMFDeriv_apply, hsymm]
+  · exact (chartWeakMFDeriv_eq_chartTangentHom (u ∘ ((↑) : U → M)) _ y).trans <|
+      (chartTangentHom_comp_subtypeVal_eq_restr hzU _ (interior_subset hy)).trans
+        (chartWeakMFDeriv_eq_chartTangentHom u _ y).symm
 
 /-- **Sheaf property.** On a boundaryless `C¹` manifold covered by open sets `U i`, the family `Du`
 is a weak differential of `u` exactly when its restriction to each `U i` is a weak differential of
