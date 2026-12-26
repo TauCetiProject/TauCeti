@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Derivation.MapCoeffs
-public import Mathlib.RingTheory.Ideal.Pointwise
 import TauCeti.Algebra.Polynomial.Module.Regular
-import Mathlib.Algebra.Polynomial.GroupRingAction
-import Mathlib.Algebra.Polynomial.Lifts
 import TauCeti.RingTheory.Invariant.Basic
 
 /-!

@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.Height
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Ideal.Height

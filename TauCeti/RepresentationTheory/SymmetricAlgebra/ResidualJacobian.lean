@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Pseudoreflection
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 public import Mathlib.Algebra.MvPolynomial.PDeriv
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Inertia
