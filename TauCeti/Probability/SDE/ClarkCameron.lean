@@ -113,7 +113,7 @@ private theorem integral_sq_riemannSum_sub {V W : ℝ≥0 → Ω → ℝ} (hV : 
           (W ((n + 1 : ℕ) * h) ω - W (n * h) ω) =
       ∑ i ∈ range (M * N), (V (i * (h / M)) ω - w (i / M) ω) *
         (W ((i + 1 : ℕ) * (h / M)) ω - W (i * (h / M)) ω) := by
-    rw [sum_range_mul_sub_div_mul_sub hM N (fun i ↦ V (i * (h / M)) ω) (w · ω)
+    rw [sum_range_mul_sub_div_mul_sub M N (fun i ↦ V (i * (h / M)) ω) (w · ω)
       (fun i ↦ W (i * (h / M)) ω)]
     simp only [w, natCast_mul_mul_div hM]
   have hV₂ (t : ℝ≥0) : MemLp (V t) 2 P := hV.memLp_eval t (by simp)

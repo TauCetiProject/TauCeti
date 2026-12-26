@@ -28,8 +28,9 @@ finite horizons is square integrable on finite horizons, and if `E |V(τ j) - V(
 
 ## Main results
 
-* `TauCeti.Probability.brownianIntegrable_of_ae_eq_of_lintegral_sq_le`: a predictable version of a
-  process with second moments bounded on every finite horizon is Brownian-integrable.
+* `MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_ae_eq_of_lintegral_sq_le`: a
+  predictable version of a process with second moments bounded on every finite horizon is
+  Brownian-integrable.
 * `ProbabilityTheory.IsPreBrownianReal.brownianIntegrable_of_ae_eq`: the case of a pre-Brownian
   motion.
 * `TauCeti.Probability.IsItoIntegral.eLpNorm_sum_mul_sub_sub_sq_le_of_lintegral_sq_le`: the
@@ -50,8 +51,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} 
 
 /-- **A criterion for Brownian integrability.** A predictable version of a process whose second
 moments are bounded on every finite horizon is Brownian-integrable. -/
-theorem brownianIntegrable_of_ae_eq_of_lintegral_sq_le [SFinite P]
-    (hH : IsStronglyPredictable ℱ H)
+theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_ae_eq_of_lintegral_sq_le
+    [SFinite P] (hH : IsStronglyPredictable ℱ H)
     (hHV : ∀ T, Function.uncurry V =ᵐ[(timeMeasure T).prod P] Function.uncurry H)
     (hb : ∀ T : ℝ≥0, ∃ C : ℝ≥0, ∀ t ∈ Set.Ioc 0 T, ∫⁻ ω, ‖V t ω‖ₑ ^ 2 ∂P ≤ C) :
     BrownianIntegrable ℱ P H where
@@ -75,7 +76,7 @@ theorem _root_.ProbabilityTheory.IsPreBrownianReal.brownianIntegrable_of_ae_eq
     (hHV : ∀ T, Function.uncurry V =ᵐ[(timeMeasure T).prod P] Function.uncurry H) :
     BrownianIntegrable ℱ P H := by
   have := (hV.hasLaw_eval 0).isProbabilityMeasure
-  refine brownianIntegrable_of_ae_eq_of_lintegral_sq_le hH hHV fun T ↦ ⟨T, fun t ht ↦ ?_⟩
+  refine hH.brownianIntegrable_of_ae_eq_of_lintegral_sq_le hHV fun T ↦ ⟨T, fun t ht ↦ ?_⟩
   have h0 : ∀ᵐ ω ∂P, ‖V t ω‖ₑ ^ 2 = ‖V t ω - V 0 ω‖ₑ ^ 2 :=
     hV.eval_zero_ae_eq_zero.mono fun ω hω ↦ by rw [hω, sub_zero]
   rw [lintegral_congr_ae h0, hV.lintegral_enorm_sub_sq]
@@ -85,14 +86,14 @@ theorem _root_.ProbabilityTheory.IsPreBrownianReal.brownianIntegrable_of_ae_eq
 namespace IsItoIntegral
 
 /-- **Mean-square error of left-point Riemann sums.** Let `I` be the Itô integral against `W` of a
-predictable version `H` of the process `V`, whose values at the points of a grid of `[0, T]` are
-square integrable and known at these times. If the mean-square distance of `V t` from the value at
-the left endpoint of the cell of `t` is at most `c`, then the left-point Riemann sum of
-`∫_(0, T] V dW` has mean-square error at most `c T`. -/
+predictable process `H` that agrees with `V` on `(0, T]`, where the values of `V` at the points of a
+grid of `[0, T]` are square integrable and known at these times. If the mean-square distance of
+`V t` from the value at the left endpoint of the cell of `t` is at most `c`, then the left-point
+Riemann sum of `∫_(0, T] V dW` has mean-square error at most `c T`. -/
 theorem eLpNorm_sum_mul_sub_sub_sq_le_of_lintegral_sq_le (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H)
-    (hHV : ∀ T, Function.uncurry V =ᵐ[(timeMeasure T).prod P] Function.uncurry H)
-    {T : ℝ≥0} {c : ℝ≥0∞} {n : ℕ} {τ : ℕ → ℝ≥0} (hτ : MonotoneOn τ (Set.Iic n)) (h0 : τ 0 = 0)
+    {T : ℝ≥0} (hHV : Function.uncurry V =ᵐ[(timeMeasure T).prod P] Function.uncurry H)
+    {c : ℝ≥0∞} {n : ℕ} {τ : ℕ → ℝ≥0} (hτ : MonotoneOn τ (Set.Iic n)) (h0 : τ 0 = 0)
     (hn : τ n = T) (hVa : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (V (τ j)))
     (hV₂ : ∀ j < n, MemLp (V (τ j)) 2 P)
     (hc : ∀ j < n, ∀ t ∈ Set.Ioc (τ j) (τ (j + 1)), ∫⁻ ω, ‖V (τ j) ω - V t ω‖ₑ ^ 2 ∂P ≤ c) :
@@ -102,11 +103,7 @@ theorem eLpNorm_sum_mul_sub_sub_sq_le_of_lintegral_sq_le (hI : IsItoIntegral ℱ
   have hgains : (fun ω ↦ ∑ j ∈ range n, V (τ j) ω * (W (τ (j + 1)) ω - W (τ j) ω) - I T ω) =
       Finance.simpleGains τ n (fun j ↦ V (τ j)) W T - I T := by
     ext ω
-    rw [Pi.sub_apply, Finance.simpleGains_def]
-    congr 1
-    refine sum_congr rfl fun j hj ↦ ?_
-    have hle (i : ℕ) (hi : i ≤ n) : τ i ≤ T := hn ▸ hτ hi Set.self_mem_Iic hi
-    rw [min_eq_left (hle _ (mem_range.1 hj)), min_eq_left (hle _ (mem_range.1 hj).le)]
+    rw [Pi.sub_apply, ← hn, Finance.simpleGains_apply_eq_sum hτ le_rfl]
   have hhold : StronglyMeasurable
       (Function.uncurry (Finance.simpleHolding τ n fun j ↦ V (τ j))) :=
     (Finance.isStronglyPredictable_simpleHolding hVa).mono ℱ.predictable_le_prod
@@ -117,7 +114,7 @@ theorem eLpNorm_sum_mul_sub_sub_sq_le_of_lintegral_sq_le (hI : IsItoIntegral ℱ
       Finance.simpleHolding τ n (fun j ↦ V (τ j)) p.1 p.2 - H p.1 p.2)
       =ᵐ[(timeMeasure T).prod P] fun p ↦
       Finance.simpleHolding τ n (fun j ↦ V (τ j)) p.1 p.2 - V p.1 p.2 :=
-    (hHV T).mono fun p hp ↦ congrArg (_ - ·) hp.symm
+    hHV.mono fun p hp ↦ congrArg (_ - ·) hp.symm
   have hlint : ∫⁻ p, ‖Finance.simpleHolding τ n (fun j ↦ V (τ j)) p.1 p.2 - H p.1 p.2‖ₑ ^ 2
       ∂(timeMeasure T).prod P =
       ∫⁻ p, ‖Finance.simpleHolding τ n (fun j ↦ V (τ j)) p.1 p.2 - V p.1 p.2‖ₑ ^ 2
@@ -142,7 +139,7 @@ theorem eLpNorm_sum_mul_sub_sub_sq_le (hI : IsItoIntegral ℱ P W H I)
     eLpNorm (fun ω ↦ ∑ j ∈ range n, V (τ j) ω * (W (τ (j + 1)) ω - W (τ j) ω) - I T ω) 2 P ^ 2 ≤
       δ * T := by
   refine hI.eLpNorm_sum_mul_sub_sub_sq_le_of_lintegral_sq_le hW
-    (hV.brownianIntegrable_of_ae_eq hI.isStronglyPredictable hHV) hHV hτ h0 hn
+    (hV.brownianIntegrable_of_ae_eq hI.isStronglyPredictable hHV) (hHV T) hτ h0 hn
     (fun j _ ↦ hVa (τ j)) (fun j _ ↦ hV.memLp_eval _ (by simp)) fun j hj t ht ↦ ?_
   rw [hV.lintegral_enorm_sub_sq, dist_comm, ← ENNReal.ofReal_coe_nnreal]
   refine ENNReal.ofReal_le_ofReal ?_

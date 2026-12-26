@@ -30,8 +30,8 @@ namespace Finset
 /-- **A fine Riemann sum minus a coarse one.** The sum of `x i` against the increments of `g` over
 `M * N` steps, minus the sum of `w n` against the increments of `g` over the `N` blocks of `M`
 steps, is the fine sum with the weights `x i - w (i / M)`. -/
-theorem sum_range_mul_sub_div_mul_sub {R : Type*} [NonUnitalNonAssocRing R] {M : ℕ} (hM : 0 < M)
-    (N : ℕ) (x w g : ℕ → R) :
+theorem sum_range_mul_sub_div_mul_sub {R : Type*} [NonUnitalNonAssocRing R] (M N : ℕ)
+    (x w g : ℕ → R) :
     ∑ i ∈ range (M * N), (x i - w (i / M)) * (g (i + 1) - g i) =
       ∑ i ∈ range (M * N), x i * (g (i + 1) - g i) -
         ∑ n ∈ range N, w n * (g (M * (n + 1)) - g (M * n)) := by
@@ -41,7 +41,8 @@ theorem sum_range_mul_sub_div_mul_sub {R : Type*} [NonUnitalNonAssocRing R] {M :
   refine sum_congr rfl fun n _ ↦ ?_
   have hdiv : ∀ k ∈ range M, w ((M * n + k) / M) * (g (M * n + k + 1) - g (M * n + k)) =
       w n * (g (M * n + (k + 1)) - g (M * n + k)) := fun k hk ↦ by
-    rw [Nat.mul_add_div hM, Nat.div_eq_of_lt (mem_range.1 hk), add_zero, add_assoc]
+    rw [Nat.mul_add_div (Nat.zero_lt_of_lt (mem_range.1 hk)), Nat.div_eq_of_lt (mem_range.1 hk),
+      add_zero, add_assoc]
   rw [sum_congr rfl hdiv, ← mul_sum, sum_range_sub fun k ↦ g (M * n + k), add_zero, mul_add_one]
 
 end Finset
