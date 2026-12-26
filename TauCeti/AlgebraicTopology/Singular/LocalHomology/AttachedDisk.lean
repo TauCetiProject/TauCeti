@@ -5,20 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.DiskSphere
+public import TauCeti.AlgebraicTopology.Singular.Attach
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
-import TauCeti.AlgebraicTopology.Disk.RadialPush
-import TauCeti.AlgebraicTopology.Singular.Attach
 
 /-!
 # Relative classes read on an attached disk
 
 Let `X` be a Hausdorff space covered by a closed subspace `A` and an embedded disk `χ : Dⁿ → X`
 which meets `A` exactly in its boundary sphere. Then `χ : (Dⁿ, Sⁿ⁻¹) → (X, A)` induces isomorphisms
-on relative singular homology (`TopPair.isIso_singularHomologyMap_of_attach_disk`): the radial push
-of the disk is the deformation of a collar of the sphere that
-`TopPair.isIso_singularHomologyMap_of_attach` asks for.
+on relative singular homology (`TopPair.isIso_singularHomologyMap_of_attach_disk`).
 
 So a class `ν` of `Hₘ(X, B)`, for a subspace `B ⊆ A`, has an image in `Hₘ(X, A)` that comes from a
 unique class `δ` of `Hₘ(Dⁿ, Sⁿ⁻¹)`. If `ν` generates the local homology `Hₘ(X, X ∖ {o})` at the
@@ -31,8 +27,6 @@ away from the disk.
 
 ## Main results
 
-* `TopPair.isIso_singularHomologyMap_of_attach_disk`: attaching a disk along its boundary sphere
-  is an isomorphism `Hₘ(Dⁿ, Sⁿ⁻¹) ≅ Hₘ(X, A)`.
 * `TauCeti.isIso_localHomologyMap_diskCenter`: an embedding of the disk which is open off the
   boundary sphere induces isomorphisms on local homology at the centre.
 * `TauCeti.exists_span_eq_top_and_singularHomologyMap_eq`: the image in `Hₘ(X, A)` of a class
@@ -52,37 +46,6 @@ noncomputable section
 open CategoryTheory Limits Set Topology TauCeti
 
 universe w v u
-
-namespace TopPair
-
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
-
-/-- **Attaching a disk along its boundary sphere.** Let `X` be a Hausdorff space covered by a closed
-subspace `A` and the image of an injective map `χ : Dⁿ → X` sending exactly the boundary sphere
-into `A`. Then `χ` induces isomorphisms `Hₘ(Dⁿ, Sⁿ⁻¹) ≅ Hₘ(X, A)` on relative singular homology,
-with coefficients in any abelian category with coproducts. -/
-theorem isIso_singularHomologyMap_of_attach_disk {n : ℕ} {X : TopCat.{w}} [T2Space X] {A : Set X}
-    (hA : IsClosed A) (χ : diskBoundaryPair.{w} n ⟶ ofSubset A)
-    (hχ : Function.Injective (Hom.fst χ))
-    (hχA : ∀ w, Hom.fst χ w ∈ A → w ∈ range (TopCat.diskBoundaryInclusion.{w} n))
-    (hcover : A ∪ range (Hom.fst χ) = univ) (m : ℕ) :
-    IsIso (TopPair.singularHomologyMap χ R m) := by
-  have h2 : (0 : ℝ) < 2⁻¹ := by norm_num
-  have hcont : Continuous fun w : TopCat.disk.{w} n ↦ ‖w.down.val‖ := by fun_prop
-  have : CompactSpace (diskBoundaryPair.{w} n).fst := inferInstanceAs (CompactSpace (TopCat.disk n))
-  have : T2Space (ofSubset A).fst := ‹T2Space X›
-  refine isIso_singularHomologyMap_of_attach R m χ hA
-    ((Hom.fst χ).hom.continuous.isClosedEmbedding hχ) hχA hcover
-    (O := {w : TopCat.disk.{w} n | 2⁻¹ < ‖w.down.val‖}) (isOpen_lt continuous_const hcont) ?_
-    (TopCat.diskRadialPush n h2.le) (TopCat.diskRadialPush_zero h2.le) ?_ fun w hw ↦ ?_
-  · rintro _ ⟨s, rfl⟩
-    exact (by norm_num : (2⁻¹ : ℝ) < 1).trans_eq (TopCat.norm_diskBoundaryInclusion s).symm
-  · rintro t _ ⟨s, rfl⟩
-    exact TopCat.diskRadialPush_diskBoundaryInclusion h2 (by norm_num) t s
-  · exact (mem_range_diskBoundaryInclusion_iff _).2
-      (TopCat.norm_diskRadialPush_one h2 (le_of_lt hw))
-
-end TopPair
 
 namespace TauCeti
 

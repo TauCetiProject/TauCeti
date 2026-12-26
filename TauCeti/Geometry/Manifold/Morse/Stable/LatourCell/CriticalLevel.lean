@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.CoproductBasis
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.AttachedDisk
 public import TauCeti.Geometry.Manifold.Morse.Cell.Homology
+public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.NormalizedChart
 public import TauCeti.Geometry.Manifold.Morse.Stable.CharacteristicDisc
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 
@@ -218,11 +219,9 @@ the Latour cell relative to its boundary to the image in `Hₘ({f ≤ c₀ + ε}
 generator of `Hₘ(Dᵐ, Sᵐ⁻¹; k)` under the characteristic map of the cell of `φ`. -/
 theorem exists_span_eq_top_and_morseCharacteristicPairMap_eq {k : Type u} [Ring k]
     (hf : IsMorse 𝓘(ℝ, E) f) (hε : 0 < ε) {c₀ : ℝ} (hx : f x = c₀) {m : ℕ}
-    (hm : manifoldMorseIndex 𝓘(ℝ, E) f x = m) (hmn : m ≤ Module.finrank ℝ E)
+    (hm : manifoldMorseIndex 𝓘(ℝ, E) f x = m)
     (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin (Module.finrank ℝ E), m ≤ j.val → y j = 0} ⊆
       φ.normalizedChart.target)
-    (hψf : ∀ y ∈ φ.normalizedChart.toOpenPartialHomeomorph.source, f y = c₀ + ∑ j,
-      (if j.val < m then -1 else 1) * φ.normalizedChart.toOpenPartialHomeomorph y j ^ 2)
     (hB : ∀ w ∈ hX.morseLatourCellBoundary c x, f w.val.1 ≤ c₀ - ε)
     {ν : ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
       (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology m}
@@ -230,12 +229,14 @@ theorem exists_span_eq_top_and_morseCharacteristicPairMap_eq {k : Type u} [Ring 
     ∃ δ : ((diskBoundaryPair.{u} m).singularHomology (ModuleCat.of k k) m : ModuleCat k),
       (k ∙ δ) = ⊤ ∧
         ((diskBoundaryPair.{u} m).singularHomologyMap
-          (φ.normalizedChart.toOpenPartialHomeomorph.morseCharacteristicPairMap hdisc hψf
-            hmn hε.le) (ModuleCat.of k k) m).hom δ =
+          (φ.normalizedChart.toOpenPartialHomeomorph.morseCharacteristicPairMap hdisc
+            (φ.eq_quadratic_normalizedChart_of_eq hx hm)
+            (hm ▸ manifoldMorseIndex_le_finrank) hε.le) (ModuleCat.of k k) m).hom δ =
           (TopPair.singularHomologyMap (hX.morseLatourCellEndMap c (by linarith)
             (by linarith : f x ≤ c₀ + ε) hB) (ModuleCat.of k k) m).hom
               ((TopPair.singularCubicalHomologyIso k _ m).inv.hom ν) := by
   subst hx hm
+  have hψf := φ.eq_quadratic_normalizedChart_of_eq (rfl : f x = f x) rfl
   obtain ⟨χ, hχ, hχB, hχψ, hcover⟩ := exists_lift (c := c) φ hφ hdisc hf hε hB
   let A : Set (hX.morseLatourCell c x) := {w | f w.val.1 ≤ f x - ε}
   have hA : IsClosed A := isClosed_le
@@ -283,44 +284,6 @@ end Disc
 
 /-! ### The homology across a critical level -/
 
-omit [CompactSpace M] in
-/-- **Linear Morse charts at the critical points of a level.** Let `C` be a finite set of critical
-points. There are Morse charts at the points of `C` in which `X` is linear, with pairwise disjoint
-sources, such that for all small `ε > 0` the targets of all normalized charts contain the closed
-ball of radius `√(2ε)`. -/
-private theorem exists_linear_morseCharts (hX : IsAdaptedPseudoGradient f X) {C : Set M}
-    (hC : C.Finite) (hCc : C ⊆ criticalPoints 𝓘(ℝ, E) f) :
-    ∃ φ : ∀ p : C, MorseChart E f p,
-      (∀ p, ∀ y ∈ (φ p).toChart.source,
-        (φ p).coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (φ p).toChart y (X y)) =
-          fun i ↦ -((φ p).weight i * (φ p).coord ((φ p).toChart y) i)) ∧
-      Pairwise (Disjoint on fun p ↦ (φ p).toChart.source) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ p, closedBall 0 √(2 * ε) ⊆ (φ p).normalizedChart.target := by
-  obtain ⟨W, hW, hdisj⟩ := hC.t2_separation
-  choose φ hφ using fun p : C ↦
-    hX.exists_morseChart p (mem_criticalPoints_iff_mfderiv_eq_zero.1 (hCc p.property))
-  have := hC.to_subtype
-  refine ⟨fun p ↦ (φ p).restr (hW p).2 (hW p).1, fun p ↦
-    (φ p).coord_mfderiv_restr (hφ p) (hW p).2 (hW p).1 fun _ _ ↦ rfl, fun p q hpq ↦ ?_,
-    eventually_all.2 fun p ↦ ?_⟩
-  · simp only [Function.onFun, MorseChart.restr_source]
-    exact (hdisj p.property q.property (Subtype.coe_injective.ne hpq)).mono inter_subset_right
-      inter_subset_right
-  · -- The radius `√(2ε)` tends to `0`, and the target is a neighbourhood of `0`.
-    set ψ := ((φ p).restr (hW p).2 (hW p).1).normalizedChart
-    have h0 : (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ∈ ψ.target := by
-      rw [← ((φ p).restr (hW p).2 (hW p).1).normalizedChart_apply_self]
-      have hψs : ψ.source = _ := MorseChart.normalizedChart_source _
-      refine ψ.map_source' ?_
-      rw [hψs]
-      exact MorseBottChart.mem_source _
-    obtain ⟨r, hr, hrψ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (ψ.open_target.mem_nhds h0)
-    have hlim : Tendsto (fun ε : ℝ ↦ √(2 * ε)) (𝓝[>] 0) (𝓝 0) := by
-      have : Continuous fun ε : ℝ ↦ √(2 * ε) := by fun_prop
-      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-    filter_upwards [hlim.eventually_le_const hr] with ε hε
-    exact (closedBall_subset_closedBall hε).trans hrψ
-
 /-- The basis theorem for a narrow symmetric band and singular homology. -/
 private theorem exists_width_and_basis_singularHomology (hX : IsAdaptedPseudoGradient f X)
     (c : ι → ℝ) (hf : IsMorse 𝓘(ℝ, E) f) {a b c₀ : ℝ} (hac : a < c₀) (hcb : c₀ < b)
@@ -344,32 +307,22 @@ private theorem exists_width_and_basis_singularHomology (hX : IsAdaptedPseudoGra
   have hC : (criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}).Finite :=
     hf.finite_criticalPoints.subset inter_subset_left
   have := hC.to_subtype
-  obtain ⟨φ, hφ, hdisj, hball⟩ := hX.exists_linear_morseCharts hC inter_subset_left
+  obtain ⟨φ, hφ, hdisj, hball⟩ :=
+    hX.exists_pairwise_disjoint_linear_morseCharts hC inter_subset_left
   obtain ⟨ε, hball, hεδ, hε⟩ := (hball.and ((eventually_nhdsWithin_of_eventually_nhds
     (eventually_le_nhds (lt_min (sub_pos.2 hac) (sub_pos.2 hcb)))).and
       self_mem_nhdsWithin)).exists
   refine ⟨ε, hε, hεδ, fun {k} _ m hB ν hν ↦ ?_⟩
   have hband := Icc_subset_and_isCompact_preimage_Icc hf.contMDiff.continuous
     (isClosed_Icc.preimage hf.contMDiff.continuous).isCompact hεδ
-  have hψf (p) : ∀ y ∈ (φ p).normalizedChart.source, f y = c₀ + ∑ j,
-      (if j.val < manifoldMorseIndex 𝓘(ℝ, E) f p then -1 else 1) *
-        (φ p).normalizedChart y j ^ 2 := fun y hy ↦
-    ((φ p).eq_quadratic_normalizedChart ((φ p).normalizedChart_source ▸ hy)).trans
-      (congrArg (· + _) p.property.2)
-  have hψfm (p : {p : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}) //
-      manifoldMorseIndex 𝓘(ℝ, E) f p = m}) :
-      ∀ y ∈ (φ p.val).normalizedChart.toOpenPartialHomeomorph.source, f y = c₀ + ∑ j,
-        (if j.val < m then -1 else 1) *
-          (φ p.val).normalizedChart.toOpenPartialHomeomorph y j ^ 2 := by
-    obtain ⟨p, rfl⟩ := p
-    exact hψf p
   have hdisj' : Pairwise (Disjoint on fun p ↦ (φ p).normalizedChart.source) := by
     simpa only [MorseChart.normalizedChart_source] using hdisj
   -- The characteristic maps of the cells of the charts exhibit the homology as a coproduct.
   have hiso := isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap hf.contMDiff
     (fun p ↦ (φ p).normalizedChart)
     hdisj'
-    (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball hψf hband.2
+    (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball
+    (fun p ↦ (φ p).eq_quadratic_normalizedChart_of_eq p.property.2 rfl) hband.2
     (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hcrit x hx.1 (hband.1 hx.2)⟩, by
       rw [MorseChart.normalizedChart_source]; exact MorseBottChart.mem_source _⟩)
     (ModuleCat.of k k) m
@@ -377,13 +330,13 @@ private theorem exists_width_and_basis_singularHomology (hX : IsAdaptedPseudoGra
   choose δ hδ hδν using fun p : {p : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}) //
       manifoldMorseIndex 𝓘(ℝ, E) f p = m} ↦
     exists_span_eq_top_and_morseCharacteristicPairMap_eq (c := c) (φ p.val) (hφ p.val) hf hε
-      p.val.property.2 p.property (p.property ▸ manifoldMorseIndex_le_finrank)
-      (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball p.val))
-      (hψfm p) (hB p.val) (hν p)
+      p.val.property.2 p.property
+      (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball p.val)) (hB p.val) (hν p)
   exact (ModuleCat.exists_basis_of_isIso_sigmaDesc
     (fun p ↦ (diskBoundaryPair.{u} m).singularHomologyMap
       ((φ p.val).normalizedChart.toOpenPartialHomeomorph.morseCharacteristicPairMap
-        (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball p.val)) (hψfm p)
+        (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball p.val))
+        ((φ p.val).eq_quadratic_normalizedChart_of_eq p.val.property.2 p.property)
         (p.property ▸ manifoldMorseIndex_le_finrank) hε.le) (ModuleCat.of k k) m)
     (fun _ ↦ (singularHomologyDiskBoundaryPairIso (ModuleCat.of k k) m).toLinearEquiv)
     hδ).imp fun _ h p ↦ (h p).trans (hδν p)
@@ -429,17 +382,17 @@ theorem exists_basis_homology_sublevelPair_eq_morseLatourCellEndMap (hf : IsMors
           (ModuleCat.of k k) m ≫ e.hom =
       TopPair.singularHomologyMap (hX.morseLatourCellEndMap c (hac.trans hcb).le
         (hp.trans_le hcb.le) (hBa p.val)) (ModuleCat.of k k) m := by
-    have h₁ := singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_hom
-      hf.contMDiff (by linarith : c₀ - ε < c₀) (by linarith : c₀ < c₀ + ε) hac hcb (hK _ _) (hK _ _)
-      (fun x hx hfx ↦ hcrit x hx ⟨hεa.trans hfx.1, hfx.2.trans hεb⟩) hcrit (ModuleCat.of k k) m
-    have h₂ := congrArg (TopPair.singularHomologyMap (hX.morseLatourCellEndMap c
-      ((min_le_right (c₀ - ε) a).trans (hac.trans (lt_min (by linarith) hcb)).le)
-      (hp.trans_le (le_min (by linarith) hcb.le))
-      fun w hw ↦ le_min ((hBa p.val w hw).trans hεa) (hBa p.val w hw)) (ModuleCat.of k k) m ≫ ·) h₁
-    simpa only [← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp_assoc,
-      morseLatourCellEndMap_comp_sublevelPairInclusion] using h₂
+    -- Both end maps factor through the end map into the pair of the smaller levels.
+    have hab₀ : min (c₀ - ε) a ≤ min (c₀ + ε) b := min_le_min (by linarith) (hac.trans hcb).le
+    have hb₀ : f p.val ≤ min (c₀ + ε) b := hp.trans_le (le_min (by linarith) hcb.le)
+    have hB₀ (w) (hw : w ∈ hX.morseLatourCellBoundary c p.val) : f w.val.1 ≤ min (c₀ - ε) a :=
+      le_min ((hBa p.val w hw).trans hεa) (hBa p.val w hw)
+    rw [← morseLatourCellEndMap_comp_sublevelPairInclusion hab₀ _ (min_le_left _ _)
+        (min_le_left _ _) hb₀ hB₀, TopPair.singularHomologyMap_comp, Category.assoc,
+      singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_hom,
+      ← TopPair.singularHomologyMap_comp, morseLatourCellEndMap_comp_sublevelPairInclusion]
   rw [Basis.map_apply, hB, TopPair.homologyMap_cubicalChainComplexMap_eq, ← he]
-  rfl
+  simp only [Iso.toLinearEquiv_apply, Iso.trans_hom, ModuleCat.comp_apply]
 
 end IsAdaptedPseudoGradient
 

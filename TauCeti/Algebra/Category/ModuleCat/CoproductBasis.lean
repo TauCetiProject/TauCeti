@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Products
 public import Mathlib.LinearAlgebra.DFinsupp
 public import Mathlib.RingTheory.OrzechProperty
+import TauCeti.LinearAlgebra.Finsupp.VectorSpace
 
 /-!
 # Bases from coproduct decompositions of modules
@@ -58,11 +59,8 @@ summands. -/
 theorem basisOfIsIsoSigmaDesc_apply {κ : ι → Type*} (b : ∀ i, Basis (κ i) R (Z i))
     (j : Σ i, κ i) : basisOfIsIsoSigmaDesc g b j = (g j.1).hom (b j.1 j.2) := by
   classical
-  have hb : DFinsupp.basis b j = DirectSum.lof R ι (fun i ↦ Z i) j.1 (b j.1 j.2) := by
-    rw [Basis.apply_eq_iff]
-    refine (LinearEquiv.symm_apply_eq _).2 ?_
-    refine (DFinsupp.mapRange_single (hf := fun i ↦ map_zero _)).trans ?_
-    simp
+  have hb : DFinsupp.basis b j = DirectSum.lof R ι (fun i ↦ Z i) j.1 (b j.1 j.2) :=
+    (DFinsupp.basis_apply b j).trans (DirectSum.single_eq_lof R j.1 _)
   have hι : (coprodIsoDirectSum Z).inv.hom (DirectSum.lof R ι (fun i ↦ Z i) j.1 (b j.1 j.2)) =
       (Sigma.ι Z j.1).hom (b j.1 j.2) :=
     congr(($(lof_coprodIsoDirectSum_inv (Z := Z) j.1)).hom (b j.1 j.2))

@@ -32,8 +32,6 @@ still in the disc at `y`.
 
 ## Main results
 
-* `TauCeti.MorseChart.apply_eq_sub_norm_normalizedChart_sq`: on the plane `yᵢ = 0`, `i ≥ λ`, the
-  function is `f x - ‖ψ y‖²`.
 * `TauCeti.IsAdaptedPseudoGradient.mem_unstableSet_of_normalizedChart`: the points of the disc lie
   on the unstable manifold.
 * `TauCeti.IsAdaptedPseudoGradient.unstableSet_inter_eq_image_morseCellMap`: the part of the
@@ -63,33 +61,6 @@ namespace MorseChart
 
 variable (φ : MorseChart E f x)
 
-/-- The normalized coordinates from the Morse index on vanish exactly when the coordinates of
-positive weight do. -/
-theorem forall_normalizedCoord_eq_zero_iff {v : E} :
-    (∀ j, manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val → φ.normalizedCoord v j = 0) ↔
-      ∀ i, ¬φ.weight i < 0 → φ.coord v i = 0 := by
-  have hw (j) : ¬φ.weight (Tuple.sort φ.weight j) < 0 ↔
-      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val := by
-    rw [φ.weight_sort_apply]
-    split_ifs with h
-    · exact iff_of_false (by norm_num) (by omega)
-    · exact iff_of_true (by norm_num) (by omega)
-  rw [← (Tuple.sort φ.weight).forall_congr_right (q := fun i ↦ ¬φ.weight i < 0 → φ.coord v i = 0)]
-  simp only [hw, normalizedCoord_apply, mul_eq_zero, inv_eq_zero,
-    Real.sqrt_ne_zero'.2 (zero_lt_two' ℝ), false_or]
-
-/-- Where the normalized coordinates from the Morse index on vanish, `f = f x - ‖ψ y‖²`. -/
-theorem apply_eq_sub_norm_normalizedChart_sq {y : M} (hy : y ∈ φ.toChart.source)
-    (h : ∀ j, manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val → φ.normalizedChart y j = 0) :
-    f y = f x - ‖φ.normalizedChart y‖ ^ 2 := by
-  rw [φ.eq_quadratic_normalizedChart hy, EuclideanSpace.real_norm_sq_eq, sub_eq_add_neg,
-    ← Finset.sum_neg_distrib]
-  refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
-  split_ifs with hj
-  · ring
-  · rw [h j (not_lt.1 hj)]
-    ring
-
 /-- **On the negative plane the linear flow is the dilation by `e^t`.** -/
 theorem coord_symm_linearFlow_eq_exp_smul {v : E}
     (hv : ∀ j, manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val → φ.normalizedCoord v j = 0) (t : ℝ) :
@@ -97,20 +68,20 @@ theorem coord_symm_linearFlow_eq_exp_smul {v : E}
   rw [← φ.negativeExtend_negativeCoord (φ.forall_normalizedCoord_eq_zero_iff.1 hv),
     φ.linearFlow_coord_negativeExtend, map_smul, LinearEquiv.symm_apply_apply]
 
-/-- Points with proportional coordinates in the chart have proportional normalized coordinates. -/
-theorem normalizedChart_eq_smul {y z : M} {r : ℝ} (h : φ.toChart y = r • φ.toChart z) :
-    φ.normalizedChart y = r • φ.normalizedChart z := by
-  rw [φ.normalizedChart_apply, h, map_smul, φ.normalizedChart_apply]
-
 /-- If the target of the normalized chart contains the closed disc of radius `√ε` of the negative
-plane, the target of the chart contains the vectors of the negative plane of normalized norm at
-most `√ε`. -/
-theorem mem_target_of_norm_normalizedCoord_le {ε : ℝ}
+plane, the linear flow keeps a vector `v` of the negative plane in the target of the chart for as
+long as `e^t ‖ψ v‖ ≤ √ε`. -/
+private theorem coord_symm_linearFlow_mem_target {ε : ℝ}
     (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin (Module.finrank ℝ E),
       manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val → y j = 0} ⊆ φ.normalizedChart.target) {v : E}
-    (hv : ∀ j, manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val → φ.normalizedCoord v j = 0)
-    (hvε : ‖φ.normalizedCoord v‖ ≤ √ε) : v ∈ φ.toChart.target := by
-  simpa using hdisc ⟨mem_closedBall_zero_iff.2 hvε, hv⟩
+    (hv : ∀ j, manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val → φ.normalizedCoord v j = 0) {t : ℝ}
+    (ht : Real.exp t * ‖φ.normalizedCoord v‖ ≤ √ε) :
+    φ.coord.symm (φ.linearFlow t (φ.coord v)) ∈ φ.toChart.target := by
+  rw [φ.coord_symm_linearFlow_eq_exp_smul hv]
+  have hnorm : ‖φ.normalizedCoord (Real.exp t • v)‖ ≤ √ε := by
+    rwa [map_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos t).le]
+  simpa using hdisc ⟨mem_closedBall_zero_iff.2 hnorm, fun j hj ↦ by
+    rw [map_smul, PiLp.smul_apply, hv j hj, smul_zero]⟩
 
 end MorseChart
 
@@ -136,15 +107,12 @@ theorem flow_mem_source_and_toChart_flow_eq_exp_smul {y : M} (hy : y ∈ φ.toCh
   simp only [φ.normalizedChart_apply] at hy0 hyε ht
   have hmem (s : ℝ) (hs : s ∈ uIcc 0 t) :
       φ.coord.symm (φ.linearFlow s (φ.coord (φ.toChart y))) ∈ φ.toChart.target := by
-    rw [φ.coord_symm_linearFlow_eq_exp_smul hy0]
-    refine φ.mem_target_of_norm_normalizedCoord_le hdisc (fun j hj ↦ ?_) ?_
-    · rw [map_smul, PiLp.smul_apply, hy0 j hj, smul_zero]
-    · rw [map_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos s).le]
-      rcases le_total 0 t with h | h
-      · rw [uIcc_of_le h] at hs
-        exact (by gcongr; exact hs.2 : _ ≤ Real.exp t * _).trans ht
-      · rw [uIcc_of_ge h] at hs
-        exact (mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 hs.2)).trans hyε
+    refine φ.coord_symm_linearFlow_mem_target hdisc hy0 ?_
+    rcases le_total 0 t with h | h
+    · rw [uIcc_of_le h] at hs
+      exact (by gcongr; exact hs.2 : _ ≤ Real.exp t * _).trans ht
+    · rw [uIcc_of_ge h] at hs
+      exact (mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 hs.2)).trans hyε
   have hflow := hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ hmem
   have hend := hmem t right_mem_uIcc
   rw [φ.coord_symm_linearFlow_eq_exp_smul hy0] at hflow hend
@@ -154,20 +122,20 @@ theorem flow_mem_source_and_toChart_flow_eq_exp_smul {y : M} (hy : y ∈ φ.toCh
 
 /-- **The negative disc of a Morse chart lies on the unstable manifold.** A point of the chart
 whose normalized coordinates have norm at most `√ε` and vanish from the Morse index on lies on
-`W^u(x)`: its backward flow is the dilation by `e^t`, `t ≤ 0`, which tends to the centre. -/
+`W^u(x)`: its backward flow is the dilation by `e^t`, `t ≤ 0`, which tends to the centre. In the
+chart, `y` is on the unstable axis, so this is
+`TauCeti.IsAdaptedPseudoGradient.toChart_symm_negativeExtend_mem_unstableSet`. -/
 theorem mem_unstableSet_of_normalizedChart {y : M} (hy : y ∈ φ.toChart.source)
     (hy0 : ∀ j, manifoldMorseIndex 𝓘(ℝ, E) f x ≤ j.val → φ.normalizedChart y j = 0)
     (hyε : ‖φ.normalizedChart y‖ ≤ √ε) : y ∈ hX.flow.unstableSet x := by
-  rw [Flow.mem_unstableSet]
-  have hflow : ∀ᶠ t in atBot, φ.toChart.symm (Real.exp t • φ.toChart y) = hX.flow t y := by
-    filter_upwards [eventually_le_atBot 0] with t ht
-    obtain ⟨h₁, h₂⟩ := hX.flow_mem_source_and_toChart_flow_eq_exp_smul φ hφ hdisc hy hy0 hyε
-      ((mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 ht)).trans hyε)
-    rw [← h₂, φ.toChart.left_inv h₁]
-  refine Tendsto.congr' hflow ?_
-  have hexp : Tendsto (fun t : ℝ ↦ φ.coord (Real.exp t • φ.toChart y)) atBot (𝓝 0) := by
-    simpa using Real.tendsto_exp_atBot.smul_const (φ.coord (φ.toChart y))
-  exact (φ.tendsto_toChart_symm_coord_symm_nhds_zero.comp hexp).congr fun t ↦ by simp
+  simp only [φ.normalizedChart_apply] at hy0 hyε
+  have hneg := φ.negativeExtend_negativeCoord (φ.forall_normalizedCoord_eq_zero_iff.1 hy0)
+  have h := toChart_symm_negativeExtend_mem_unstableSet (hX := hX) hφ
+    (c := φ.negativeCoord (φ.toChart y)) fun t ht ↦ by
+      rw [hneg]
+      exact φ.coord_symm_linearFlow_mem_target hdisc hy0
+        ((mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 ht)).trans hyε)
+  rwa [hneg, φ.toChart.left_inv hy] at h
 
 /-- **An orbit in the negative disc stays in it down to the level `f x - ε`.** Let `z` be a point of
 the disc, whose normalized coordinates have norm at most `√ε` and vanish from the Morse index on.
