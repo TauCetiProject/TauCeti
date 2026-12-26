@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Action
+public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.Combinatorics.Quiver.Subquiver
 public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.Topology.Separation.CompletelyRegular
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
 public import TauCeti.Topology.CategoryTheory.QuiverTotal
 public import TauCeti.Topology.ContinuousOn.Invariant
 public import TauCeti.Topology.IsLocalHomeomorph.Basic
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Finite local arrow charts for proper étale presentations
@@ -46,6 +49,15 @@ homeomorphism, as the image of a continuous section of the source (`TauCeti.isOp
 and closed when the source is continuous and the arrow space Hausdorff, as a retract of the arrow
 space (`TauCeti.isClosed_range_unit`). So they are clopen in an étale category with Hausdorff
 arrow space (`TauCeti.isClopen_range_unit`).
+
+If the source is a local homeomorphism and the arrow space is second countable, only countably
+many objects receive an arrow from a given object (`TauCeti.countable_setOf_nonempty_hom`). So
+when a connected monoid acts continuously on completely regular T1 objects, it fixes an object
+exactly when every `g • x` receives an arrow from `x`
+(`TauCeti.mem_fixedPoints_iff_forall_nonempty_hom`). If the action also carries isomorphic
+objects to isomorphic objects, the fixed objects are a union of isomorphism classes
+(`TauCeti.isomorphismClasses_preimage_image_fixedPoints`), whose classes form a closed subset of
+the coarse space (`TauCeti.isClosed_isomorphismClasses_image_fixedPoints`).
 
 No new groupoid carrier or topology on individual hom types is introduced. The results apply
 to native categorical groupoids through `Quiver.Total`, and only use the displayed topological
@@ -147,6 +159,18 @@ theorem exists_disjoint_bisections_of_proper_source_target [T2Space (Quiver.Tota
     by_contra hgf
     exact Set.disjoint_left.mp (hpair hgf) hg hf⟩
 
+/-- **Countably many targets.** If the source is a local homeomorphism and the arrow space is
+second countable, only countably many objects receive an arrow from a given object `x`: the
+arrows out of `x` form a discrete subset of the arrow space. -/
+theorem countable_setOf_nonempty_hom [SecondCountableTopology (Quiver.Total C)]
+    (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total C → C)) (x : C) :
+    {y : C | Nonempty (x ⟶ y)}.Countable := by
+  have := (hs.isLocallyInjective.isDiscrete_preimage_singleton x).to_subtype
+  refine ((countable_of_Lindelof_of_discrete (X := (Quiver.Total.left ⁻¹' {x} :
+    Set (Quiver.Total C)))).to_set.image Quiver.Total.right).mono ?_
+  rintro y ⟨f⟩
+  exact ⟨⟨x, y, f⟩, rfl, rfl⟩
+
 end Quiver
 
 open CategoryTheory
@@ -191,6 +215,58 @@ theorem isClopen_range_unit : IsClopen (Set.range fun x : C ↦ (⟨x, x, 𝟙 x
   ⟨isClosed_range_unit hu hs.continuous, isOpen_range_unit hu hs⟩
 
 end Category
+
+section FixedPoints
+
+open MulAction
+
+variable {C : Type*} [Category C] [TopologicalSpace C] [TopologicalSpace (Quiver.Total C)]
+  [T35Space C] [SecondCountableTopology (Quiver.Total C)]
+  (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total C → C))
+  {G : Type*} [Monoid G] [TopologicalSpace G] [PreconnectedSpace G] [MulAction G C]
+  [ContinuousSMul G C]
+include hs
+
+/-- **Fixed objects of a connected monoid.** Let the source of a category be a local
+homeomorphism from a second countable arrow space to completely regular T1 objects, and let a
+connected monoid `G` act continuously on the objects. Then `G` fixes an object `x` exactly when
+every `g • x` receives an arrow from `x`: the orbit of `x` is then a connected subset of the
+countable set of targets of arrows out of `x`, so it is a point. -/
+theorem mem_fixedPoints_iff_forall_nonempty_hom {x : C} :
+    x ∈ fixedPoints G C ↔ ∀ g : G, Nonempty (x ⟶ g • x) := by
+  refine ⟨fun hx g ↦ ⟨eqToHom (hx g).symm⟩, fun hx g ↦ ?_⟩
+  have hconn : IsPreconnected (range fun g : G ↦ g • x) :=
+    isPreconnected_range (continuous_id.smul continuous_const)
+  exact Set.Countable.isTotallyDisconnected (countable_setOf_nonempty_hom hs x) _
+    (range_subset_iff.2 hx) hconn (mem_range_self g) ⟨1, one_smul G x⟩
+
+variable (hiso : ∀ (g : G) {x y : C}, (x ⟶ y) → Nonempty (g • x ⟶ g • y))
+include hiso
+
+/-- **Fixed objects are a union of isomorphism classes.** Under the hypotheses of
+`TauCeti.mem_fixedPoints_iff_forall_nonempty_hom`, if `G` also carries isomorphic objects to
+isomorphic objects, then an object isomorphic to a fixed object is fixed. -/
+theorem isomorphismClasses_preimage_image_fixedPoints :
+    Quotient.mk (isIsomorphicSetoid C) ⁻¹' (Quotient.mk _ '' fixedPoints G C) =
+      fixedPoints G C := by
+  refine (subset_preimage_image _ _).antisymm' ?_
+  rintro y ⟨x, hx, hxy⟩
+  obtain ⟨e⟩ := Quotient.exact hxy
+  refine (mem_fixedPoints_iff_forall_nonempty_hom hs).2 fun g ↦ ?_
+  obtain ⟨f⟩ := hiso g e.hom
+  exact ⟨e.inv ≫ eqToHom (hx g).symm ≫ f⟩
+
+/-- **The fixed classes are closed.** Under the hypotheses of
+`TauCeti.isomorphismClasses_preimage_image_fixedPoints`, the classes of the objects fixed by `G`
+form a closed subset of the coarse space: their preimage is the closed set of fixed objects. -/
+theorem isClosed_isomorphismClasses_image_fixedPoints :
+    IsClosed (Quotient.mk (isIsomorphicSetoid C) '' fixedPoints G C) := by
+  -- `Quotient.mk'` unfolds to `Quotient.mk (isIsomorphicSetoid C)`, the form used in the statement.
+  have hq : IsQuotientMap (Quotient.mk (isIsomorphicSetoid C)) := isQuotientMap_quotient_mk'
+  rw [← hq.isClosed_preimage, isomorphismClasses_preimage_image_fixedPoints hs hiso]
+  exact isClosed_fixedPoints_of_continuousConstSMul
+
+end FixedPoints
 
 section Groupoid
 
