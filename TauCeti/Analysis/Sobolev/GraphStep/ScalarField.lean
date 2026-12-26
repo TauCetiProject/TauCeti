@@ -21,6 +21,10 @@ So the graph `W^{k,p}(Ω; X)` is a normed space over `𝕜`
 
 * the value map to `Lᵖ(Ω; X)` and the highest derivative map are `𝕜`-linear
   (`TauCeti.sobolevGraph_value_smul`, `TauCeti.sobolevGraph_highest_smul`);
+* so are the weak iterated line derivatives of every order at most `k`, hence the weak partial
+  derivatives `∂ᵅu`, `|α| ≤ k`, in the coordinates of a basis of `E`, and the maps to the graphs of
+  lower order (`TauCeti.sobolevGraphIteratedLineDerivL_smul`,
+  `TauCeti.sobolevGraphCoordinatesL_smul`, `TauCeti.sobolevGraphToOrderL_smul`);
 * the real scalar multiplication of the graph is the restriction of the `𝕜`-scalar
   multiplication (`TauCeti.sobolevGraph_isScalarTower`);
 * it is the only `𝕜`-module structure making the value map `𝕜`-linear
@@ -33,7 +37,9 @@ The norm is the graph norm itself, which is `𝕜`-homogeneous: `‖c • u‖ =
 
 `TauCeti.sobolevGraphNormedSpace` is a definition, not an instance. For `𝕜 = ℝ` it would be a
 second real structure on the graph, equal to the one carried by `TauCeti.SobolevGraphStage` but
-not definitionally so, so instance search would meet a diamond. Use it with `letI`.
+not definitionally so, so instance search would meet a diamond. Use it with `letI`. The type
+synonym `TauCeti.SobolevCoordinateSpace` of the graph, with the equivalent coordinate norm, has the
+corresponding instances.
 
 ## References
 
@@ -176,6 +182,38 @@ theorem sobolevGraph_highest_smul (c : 𝕜) (u : (sobolevGraph μ Ω p X k).Car
     letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
     (sobolevGraph μ Ω p X k).highest (c • u) = c • (sobolevGraph μ Ω p X k).highest u :=
   (sobolevGraph_smul_compat k c u _ (sobolevGraph_value_smul c u)).1
+
+/-- **Forgetting derivatives is `𝕜`-linear.** The image of `c • u` in the graph of a lower order
+is `c` times the image of `u`. -/
+@[simp]
+theorem sobolevGraphToOrderL_smul {m : ℕ} (h : m ≤ k) (c : 𝕜)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
+    letI := sobolevGraphNormedSpace 𝕜 μ Ω p X m
+    sobolevGraphToOrderL h (c • u) = c • sobolevGraphToOrderL h u :=
+  sobolevGraph_value_injective m <| by simp only [sobolevGraph_value_toOrderL,
+    sobolevGraph_value_smul]
+
+/-- **The weak iterated line derivatives are `𝕜`-linear.** Although the directions are real, the
+weak iterated line derivative of `c • u` along `v` is `c` times that of `u`. -/
+@[simp]
+theorem sobolevGraphIteratedLineDerivL_smul {m : ℕ} (h : m ≤ k) (v : Fin m → E) (c : 𝕜)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
+    sobolevGraphIteratedLineDerivL h v (c • u) = c • sobolevGraphIteratedLineDerivL h v u := by
+  rw [sobolevGraphIteratedLineDerivL_apply_eq_iff, sobolevGraph_value_smul]
+  exact (((hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL h v u).const_smul c).congr_ae
+    (Lp.coeFn_smul c _).symm).congr_ae_deriv (Lp.coeFn_smul c _).symm
+
+/-- **The coordinate map is `𝕜`-linear.** Each weak partial derivative `∂ᵅ(c • u)`, `|α| ≤ k`, in
+the coordinates of a basis is `c • ∂ᵅu`. -/
+@[simp]
+theorem sobolevGraphCoordinatesL_smul {ι : Type*} [LinearOrder ι] (b : Module.Basis ι ℝ E) (c : 𝕜)
+    (u : (sobolevGraph μ Ω p X k).Carrier) :
+    letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
+    sobolevGraphCoordinatesL b k (c • u) = c • sobolevGraphCoordinatesL b k u :=
+  funext fun a => by
+    simp only [sobolevGraphCoordinatesL_apply, sobolevGraphIteratedLineDerivL_smul, Pi.smul_apply]
 
 /-- The real scalar multiplication of the graph is the restriction of its `𝕜`-scalar
 multiplication. -/
