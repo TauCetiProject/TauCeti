@@ -35,7 +35,9 @@ polynomial at the restriction of `f` to an invariant submodule restricts its val
 (`Module.End.coe_aeval_restrict_apply`). Thus `p` kills the restriction of `f` to an invariant
 submodule `N` if and only if `N` lies in the kernel of `p(f)`
 (`Module.End.aeval_restrict_eq_zero_iff`), and in particular `p` kills the restriction to its own
-kernel (`Module.End.aeval_restrict_ker_aeval`).
+kernel (`Module.End.aeval_restrict_ker_aeval`). Dually, a polynomial in the endomorphism induced
+on the quotient by an invariant submodule is induced by the same polynomial in `f`
+(`Module.End.aeval_mapQ_mk`).
 
 Over any commutative semiring, if `(A * B)(f) = 0` with `u * A + v * B = 1`, the idempotent
 `(v * B)(f)` has range the kernel of `A(f)` (`Module.End.range_aeval_mul_eq_ker_aeval`), and the
@@ -291,6 +293,13 @@ end CommSemiring
 section CommRing
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- A polynomial in the endomorphism induced by `f` on a quotient is induced by the same polynomial
+in `f`. -/
+@[simp]
+theorem aeval_mapQ_mk (f : End R M) (W : Submodule R M) (h : W ≤ W.comap f) (p : R[X]) (u : M) :
+    aeval (W.mapQ W f h) p (Submodule.Quotient.mk u) = Submodule.Quotient.mk (aeval f p u) :=
+  LinearMap.congr_fun (aeval_comp_of_comp_eq (f := W.mkQ) (W.mapQ_mkQ W f) p) u
 
 /-- A linear map intertwining two endomorphisms with coprime minimal polynomials is zero. -/
 theorem eq_zero_of_comp_eq_of_isCoprime_minpoly {M₂ : Type*} [AddCommGroup M₂] [Module R M₂]
