@@ -236,7 +236,9 @@ theorem orthogonalCoordinateMap_def :
 
 variable {R n q}
 
-/-- The similitude attached to a point `g` of `O(q)` along the inclusion is `(g, 1)`. -/
+/-- The similitude attached to a point `g` of `O(q)` along the inclusion is `(g, 1)`. The attribute
+is `simp↓` so that `simp` applies it before `BialgHom.mapDomain_apply` rewrites the left side. -/
+@[simp↓]
 theorem coe_pointsMulEquiv_mapDomain_orthogonalCoordinateMap {A : Type w} [CommRing A] [Algebra R A]
     (g : HopfAlgebra.points (R := R) (H := QuadraticOrthogonal.coordinateHopfAlgebra R n q)
       (CommAlgCat.of R A)) :
