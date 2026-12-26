@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Defs
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
+public import TauCeti.CategoryTheory.GrothendieckGroup.Split.Zero
 public import TauCeti.LinearAlgebra.InvariantBasisNumber
 public import TauCeti.RingTheory.LocalRing.Module
 
@@ -260,19 +261,11 @@ end FiniteProjectiveModules
 /-- Over the zero ring every module is zero, so the split `K₀` of finitely generated projective
 modules is trivial. -/
 instance FiniteProjectiveModules.subsingleton_splitK0 (A : Type u) [Ring A] [Subsingleton A] :
-    Subsingleton (SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) := by
-  refine ⟨fun x y ↦ ?_⟩
-  suffices ∀ x : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory, x = 0 by
-    rw [this x, this y]
-  intro x
-  induction x using SplitK0.induction_on with
-  | zero => rfl
-  | of P =>
+    Subsingleton (SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) :=
+  SplitK0.subsingleton_of_forall_isZero fun P ↦
     have : Subsingleton ((finiteProjectiveModules A).ι.obj P) := Module.subsingleton A P.obj
-    exact SplitK0.of_eq_zero_of_isZero (IsZero.of_full_of_faithful_of_isZero
-      (finiteProjectiveModules A).ι P (ModuleCat.isZero_of_subsingleton _))
-  | neg x hx => rw [hx, neg_zero]
-  | add x y hx hy => rw [hx, hy, add_zero]
+    IsZero.of_full_of_faithful_of_isZero (finiteProjectiveModules A).ι P
+      (ModuleCat.isZero_of_subsingleton _)
 
 /-- Over a possibly noncommutative local ring every finitely generated projective module is free,
 so the split `K₀` of finitely generated projective modules is `ℤ`
