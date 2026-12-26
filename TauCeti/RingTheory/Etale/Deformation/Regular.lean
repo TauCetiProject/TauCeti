@@ -10,11 +10,11 @@ public import TauCeti.RingTheory.Etale.Deformation.Completion
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
-import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Completed étale lifts along a regular principal ideal
@@ -36,7 +36,7 @@ Injectivity of `f` on `C` says that the derived reduction of `C`, and not only t
 For an ordinarily `(f)`-adically complete target `C` on which `f` acts injectively, the unique
 marked isomorphism exists even without regularity on `B`. Its underlying map is the lift of the
 inverse marking under `TauCeti.EtaleDeformation.completionHomEquiv`. When `f` is regular on `B`,
-`TauCeti.EtaleDeformation.existsUnique_completionEquiv_iff` shows that completeness and
+`TauCeti.EtaleDeformation.existsUnique_completion_algEquiv_iff` shows that completeness and
 injectivity on `C` are also necessary.
 
 ## Main definitions
@@ -110,16 +110,13 @@ theorem bijective_completionHomEquiv_symm_iff (hC : IsSMulRegular C f)
   have hL := (IsAdicComplete.map_algebraMap_iff _ _).mp (L.isAdicComplete_completion hI)
   have hT := (IsAdicComplete.map_algebraMap_iff (S := C) (Ideal.span {f}) C).mp inferInstance
   rw [← AlgHom.coe_toLinearMap g, hC.bijective_iff_bijective_lTensor_quotient]
-  have hbase :
-      (Algebra.TensorProduct.lTensor (S := B ⧸ Ideal.span {f})
-        (B ⧸ Ideal.span {f}) g).restrictScalars B =
-        Algebra.TensorProduct.map (AlgHom.id B (B ⧸ Ideal.span {f})) g := by ext <;> simp
   have h : ⇑(g.toLinearMap.lTensor (B ⧸ Ideal.span {f})) =
       φ ∘ L.completionMarking hI := by
+    rw [← LinearMap.baseChange_eq_lTensor,
+      ← AlgHom.coe_tensorProduct_map_id (S := B ⧸ Ideal.span {f})]
     funext x
-    rw [AlgHom.lTensor_toLinearMap_apply, ← hbase, AlgHom.restrictScalars_apply]
     simpa only [AlgEquiv.symm_apply_apply, Function.comp_apply] using
-      L.lTensor_completionHomEquiv_symm hI φ (L.completionMarking hI x)
+      L.lTensor_completionHomEquiv_symm_apply hI φ (L.completionMarking hI x)
   rw [h]
   exact (L.completionMarking hI).bijective.of_comp_iff φ
 
@@ -194,7 +191,7 @@ theorem completionEquiv_unique (h : L.completion →ₐ[B] C)
 include hC hfC in
 /-- A derived `(f)`-complete algebra on which `f` acts injectively admits a unique isomorphism
 from the completed étale lift respecting the markings. -/
-theorem existsUnique_completionEquiv_of_isDerivedComplete :
+theorem existsUnique_completion_algEquiv_of_isDerivedComplete :
     ∃! e : L.completion ≃ₐ[B] C,
       (L.completionMarking (Submodule.fg_span_singleton f)).reduceEquiv ε e = AlgEquiv.refl := by
   refine ⟨L.completionEquiv hC hfC ε, L.reduceEquiv_completionEquiv hC hfC ε, fun e he ↦ ?_⟩
@@ -218,8 +215,9 @@ theorem toAlgHom_completionEquiv (hC : IsSMulRegular C f)
   symm
   apply L.completionEquiv_unique
   ext d
-  rw [AlgEquiv.reduceMap_apply, L.lTensor_completionHomEquiv_symm (Submodule.fg_span_singleton f)
-    ε.symm.toAlgHom, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply, AlgHom.id_apply]
+  rw [AlgEquiv.reduceMap_apply, L.lTensor_completionHomEquiv_symm_apply
+    (Submodule.fg_span_singleton f) ε.symm.toAlgHom, AlgEquiv.coe_toAlgHom,
+    AlgEquiv.apply_symm_apply, AlgHom.id_apply]
 
 /-- On elements the comparison acts by the lift of the inverse marking. -/
 @[simp]
@@ -231,13 +229,14 @@ theorem completionEquiv_apply (hC : IsSMulRegular C f)
         Submodule.fg_span_singleton f) C).symm ε.symm.toAlgHom x :=
   DFunLike.congr_fun (L.toAlgHom_completionEquiv hC ε) x
 
-/-- There is exactly one isomorphism inducing the prescribed identification of special fibres.
-Only the target needs to be `f`-torsion-free. -/
-theorem existsUnique_completionEquiv (hC : IsSMulRegular C f)
+/-- If `C` is `(f)`-adically complete and `f` acts injectively on `C`, then for every marking
+`ε : (B ⧸ (f)) ⊗[B] C ≃ D` there is a unique `B`-algebra isomorphism from the completed étale
+lift of `D` to `C` compatible with the markings. No regularity of `f` on `B` is needed. -/
+theorem existsUnique_completion_algEquiv (hC : IsSMulRegular C f)
     (ε : (B ⧸ Ideal.span {f}) ⊗[B] C ≃ₐ[B ⧸ Ideal.span {f}] D) :
     ∃! e : L.completion ≃ₐ[B] C,
       (L.completionMarking (Submodule.fg_span_singleton f)).reduceEquiv ε e = AlgEquiv.refl :=
-  L.existsUnique_completionEquiv_of_isDerivedComplete
+  L.existsUnique_completion_algEquiv_of_isDerivedComplete
     ((isDerivedComplete_map_iff (S := C)).mp IsDerivedComplete.of_isAdicComplete) hC ε
 
 end Complete
@@ -245,12 +244,12 @@ end Complete
 /-- For a regular parameter on the base, a marked algebra is uniquely isomorphic to the
 completed étale lift over its marking precisely when it is complete and the parameter
 acts injectively. -/
-theorem existsUnique_completionEquiv_iff (hf : f ∈ B⁰)
+theorem existsUnique_completion_algEquiv_iff (hf : f ∈ B⁰)
     (ε : (B ⧸ Ideal.span {f}) ⊗[B] C ≃ₐ[B ⧸ Ideal.span {f}] D) :
     (∃! e : L.completion ≃ₐ[B] C,
       (L.completionMarking (Submodule.fg_span_singleton f)).reduceEquiv ε e = AlgEquiv.refl) ↔
       IsAdicComplete ((Ideal.span {f}).map (algebraMap B C)) C ∧ IsSMulRegular C f := by
-  refine ⟨fun h ↦ ?_, fun ⟨_, hC⟩ ↦ L.existsUnique_completionEquiv hC ε⟩
+  refine ⟨fun h ↦ ?_, fun ⟨_, hC⟩ ↦ L.existsUnique_completion_algEquiv hC ε⟩
   obtain ⟨e, -, -⟩ := h
   have hL := (IsAdicComplete.map_algebraMap_iff _ _).mp
     (L.isAdicComplete_completion (Submodule.fg_span_singleton f))
@@ -351,7 +350,7 @@ theorem existsUnique_completion_algEquiv_of_derivedComplete (hf : f ∈ B⁰) {C
       (L.completionMarking (Submodule.fg_span_singleton f)).reduceEquiv ε e = AlgEquiv.refl := by
   have hC' := derivedComplete_singleFunctor_iff.1 hC
   have hfC := (isZero_homology_neg_one_derivedReduction_single_iff.{w, w'} hf).1 h
-  exact L.existsUnique_completionEquiv_of_isDerivedComplete hC' hfC ε
+  exact L.existsUnique_completion_algEquiv_of_isDerivedComplete hC' hfC ε
 
 end Derived
 
