@@ -42,8 +42,14 @@ Gaussian field and in the continuity criteria derived from it.
   integral up to `diam T / 2` forces `N(ε) < ⊤` for every `ε > 0`; more generally
   `TauCeti.entropyIntegral_eq_top_of_canonicalCoveringNumber_eq_top`: if `N(ε) = ⊤` for some
   `ε > 0`, the entropy integral up to every `δ > 0` is `⊤`.
+* `TauCeti.tendsto_entropyIntegral_nhds_zero`: a finite entropy integral up to `diam T / 2`
+  makes `J(δ)` tend to `0` as `δ → 0`.
 * `TauCeti.exists_cover_card_eq_canonicalCoveringNumber`: a finite covering number is attained
   by a cover.
+* `TauCeti.canonicalCoveringNumber_le_card_of_isCover`: on a subset of a pseudometric space where
+  the canonical distance is controlled at distance `r`, an `r`-cover bounds `N(ε)`.
+* `TauCeti.IsSecondOrderField.canonicalDiam_lt_top_of_canonicalCoveringNumber_lt_top`: for a
+  second-order field, a finite covering number at one radius forces a finite diameter.
 * `TauCeti.IsSecondOrderField.canonicalDiam_lt_top_of_entropyIntegral_lt_top`: for a
   second-order field, a finite entropy integral up to `diam T / 2` forces a finite diameter.
 * `TauCeti.entropyIntegral_eq_of_canonicalDiam_le`: the entropy integral does not grow beyond
@@ -64,8 +70,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
-open scoped ENNReal NNReal
+open Filter MeasureTheory Set
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -192,6 +198,38 @@ theorem IsSecondOrderField.canonicalDiam_le_of_canonicalCoveringNumber_le_one
   obtain rfl : c = c' := Finset.card_le_one.mp hC1 c hc c' hc'
   linarith [hf.canonicalDist_triangle s c t, canonicalDist_comm f P c t]
 
+/-- A metric cover controls the canonical covering number: if `S` is a subset of a pseudometric
+space and points of `S` at distance at most `r` are at canonical distance at most `ε`, then a
+finite `r`-cover of `S` by points of `S` bounds the covering number `N(ε)` of `S` by its
+cardinality. -/
+theorem canonicalCoveringNumber_le_card_of_isCover {X : Type*} [PseudoMetricSpace X]
+    {f : X → Ω → ℝ} {S : Set X} {ε : ℝ} {r : ℝ≥0} {N : Finset X} (hNS : (N : Set X) ⊆ S)
+    (hN : Metric.IsCover r S N)
+    (h : ∀ s ∈ S, ∀ t ∈ S, dist s t ≤ r → canonicalDist f P s t ≤ ε) :
+    canonicalCoveringNumber (fun t : S ↦ f t) P ε ≤ N.card := by
+  classical
+  refine (canonicalCoveringNumber_le_card (C := N.subtype (· ∈ S)) fun t ↦ ?_).trans ?_
+  · obtain ⟨c, hcN, hc⟩ :=
+      mem_iUnion₂.mp (Metric.isCover_iff_subset_iUnion_closedBall.mp hN t.property)
+    refine ⟨⟨c, hNS hcN⟩, Finset.mem_subtype.mpr hcN, ?_⟩
+    rw [canonicalDist_comp]
+    exact h t t.property c (hNS hcN) (Metric.mem_closedBall.mp hc)
+  · exact_mod_cast (Finset.card_subtype _ _).trans_le (Finset.card_filter_le _ _)
+
+/-- For a second-order field, a finite covering number at a single radius forces a finite
+diameter: `T` is a finite union of closed balls for the canonical pseudometric. -/
+theorem IsSecondOrderField.canonicalDiam_lt_top_of_canonicalCoveringNumber_lt_top
+    (hf : IsSecondOrderField f P) {ε : ℝ} (h : canonicalCoveringNumber f P ε < ⊤) :
+    canonicalDiam f P < ⊤ := by
+  let := hf.canonicalPseudoMetricSpace
+  obtain ⟨C, hC⟩ := canonicalCoveringNumber_lt_top_iff.mp h
+  have hb : Bornology.IsBounded (univ : Set T) :=
+    ((Bornology.isBounded_biUnion_finset C).mpr fun c _ ↦ Metric.isBounded_closedBall (x := c)
+      (r := ε)).subset fun t _ ↦ mem_iUnion₂.mpr ((hC t).imp fun _ hc ↦
+        ⟨hc.1, Metric.mem_closedBall.mpr ((hf.dist_eq_canonicalDist _ _).trans_le hc.2)⟩)
+  rw [hf.canonicalDiam_eq_ediam, lt_top_iff_ne_top]
+  exact Metric.isBounded_iff_ediam_ne_top.mp hb
+
 /-! ### The square root of the metric entropy -/
 
 /-- The square root of the metric entropy, `H(ε)^{1/2} = (log N(ε))^{1/2}`, with value `⊤`
@@ -312,26 +350,53 @@ theorem canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top
   exact lt_top_iff_ne_top.mpr fun htop ↦ h.ne
     (entropyIntegral_eq_top_of_canonicalCoveringNumber_eq_top (ENNReal.half_pos h0).ne' hε htop)
 
+/-- The entropy integral up to `0` vanishes. -/
+@[simp]
+theorem entropyIntegral_zero : entropyIntegral f P 0 = 0 := by
+  have : {ε : ℝ | 0 < ε ∧ ENNReal.ofReal ε ≤ 0} = ∅ :=
+    eq_empty_of_forall_notMem fun ε hε ↦ (ENNReal.ofReal_pos.mpr hε.1).not_ge hε.2
+  rw [entropyIntegral_def, this, Measure.restrict_empty, lintegral_zero_measure]
+
+/-- A finite entropy integral up to `diam T / 2` makes the entropy integral `J(δ)` tend to `0`
+as `δ → 0`. -/
+theorem tendsto_entropyIntegral_nhds_zero (h : entropyIntegral f P (canonicalDiam f P / 2) < ⊤) :
+    Tendsto (entropyIntegral f P) (𝓝 0) (𝓝 0) := by
+  set s : ℝ≥0∞ → Set ℝ := fun δ ↦ {ε : ℝ | 0 < ε ∧ ENNReal.ofReal ε ≤ δ}
+  have hs (δ : ℝ≥0∞) : MeasurableSet (s δ) :=
+    measurableSet_Ioi.inter (measurableSet_le ENNReal.measurable_ofReal measurable_const)
+  rcases eq_or_ne (canonicalDiam f P) 0 with h0 | h0
+  · -- A zero diameter makes `H(ε)^{1/2}` vanish for every `ε ≥ 0`.
+    have hJ (δ : ℝ≥0∞) : entropyIntegral f P δ = 0 := by
+      rw [entropyIntegral_eq_of_canonicalDiam_le (h0 ▸ (zero_le : 0 ≤ δ)), h0, entropyIntegral_zero]
+    rw [show entropyIntegral f P = fun _ ↦ 0 from funext hJ]
+    exact tendsto_const_nhds
+  set D := canonicalDiam f P / 2
+  -- Below `D` the entropy integral is a set integral for the finite measure
+  -- `H(ε)^{1/2} dε` on `s D`, and `s δ` has Lebesgue measure at most `δ`.
+  have hvol (δ : ℝ≥0∞) : volume (s δ) ≤ δ := by
+    rcases eq_or_ne δ ⊤ with rfl | hδ
+    · exact le_top
+    calc volume (s δ) ≤ volume (Ioc 0 δ.toReal) := measure_mono fun ε hε ↦
+          ⟨hε.1, (ENNReal.ofReal_le_iff_le_toReal hδ).mp hε.2⟩
+      _ = δ := by rw [Real.volume_Ioc, sub_zero, ENNReal.ofReal_toReal hδ]
+  have hlim : Tendsto (fun δ ↦ ∫⁻ ε in s δ, sqrtEntropy f P ε ∂(volume.restrict (s D)))
+      (𝓝 0) (𝓝 0) := by
+    refine tendsto_setLIntegral_zero (by rw [← entropyIntegral_def]; exact h.ne) ?_
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds tendsto_id
+      (fun _ ↦ zero_le) fun δ ↦ ?_
+    exact (Measure.restrict_apply_le _ _).trans (hvol δ)
+  refine hlim.congr' ?_
+  filter_upwards [ge_mem_nhds (ENNReal.half_pos h0)] with δ hδ
+  have hsD : s δ ⊆ s D := fun ε hε ↦ ⟨hε.1, hε.2.trans hδ⟩
+  rw [Measure.restrict_restrict (hs δ), inter_eq_left.mpr hsD, entropyIntegral_def]
+
 /-- For a second-order field, a finite entropy integral up to `diam T / 2` forces a finite
-diameter: if `diam T = ∞`, no single ball covers `T`, so `H^{1/2} ≥ (log 2)^{1/2}` on
-`(0, ∞)`. -/
+diameter: it forces a finite covering number at radius `1`. -/
 theorem IsSecondOrderField.canonicalDiam_lt_top_of_entropyIntegral_lt_top
     (hf : IsSecondOrderField f P) (h : entropyIntegral f P (canonicalDiam f P / 2) < ⊤) :
-    canonicalDiam f P < ⊤ := by
-  rw [lt_top_iff_ne_top]
-  intro htop
-  rw [htop, ENNReal.top_div_of_ne_top (by norm_num)] at h
-  have hlog : 0 < √(Real.log 2) := Real.sqrt_pos.mpr (Real.log_pos one_lt_two)
-  have hH (ε : ℝ) : ENNReal.ofReal √(Real.log 2) ≤ sqrtEntropy f P ε := by
-    have h2 : 2 ≤ canonicalCoveringNumber f P ε := by
-      by_contra! hlt
-      exact (hf.canonicalDiam_le_of_canonicalCoveringNumber_le_one
-        (Order.le_of_lt_add_one hlt)).not_gt (htop ▸ ENNReal.ofReal_lt_top)
-    exact_mod_cast ofReal_sqrt_log_le_sqrtEntropy (n := 2) (by exact_mod_cast h2)
-  refine h.ne (ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_)
-  calc (r : ℝ≥0∞) = ENNReal.ofReal √(Real.log 2) * ENNReal.ofReal (r / √(Real.log 2)) := by
-        rw [← ENNReal.ofReal_mul hlog.le, mul_div_cancel₀ _ hlog.ne', ENNReal.ofReal_coe_nnreal]
-    _ ≤ entropyIntegral f P ⊤ := mul_ofReal_le_entropyIntegral le_top fun ε _ ↦ hH ε
+    canonicalDiam f P < ⊤ :=
+  hf.canonicalDiam_lt_top_of_canonicalCoveringNumber_lt_top
+    (canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top h one_pos)
 
 /-- For a second-order field and `ε ≥ 0`, the covering number `N(ε)` is Mathlib's
 `Metric.coveringNumber` of `T` for the canonical pseudometric. -/

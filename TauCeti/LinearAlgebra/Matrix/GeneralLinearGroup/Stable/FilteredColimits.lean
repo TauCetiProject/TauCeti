@@ -68,7 +68,7 @@ theorem exists_stableGeneralLinearGroup_lift (hc : IsColimit c)
     ∃ (i : J) (y : StableGeneralLinearGroup (F.obj i)),
       StableGeneralLinearGroup.map (B := c.pt) (c.ι.app i).hom y = x := by
   obtain ⟨n, u, rfl⟩ := StableGeneralLinearGroup.exists_of x
-  obtain ⟨i, v, hv⟩ := hc.mapCoconeSemiRing.exists_generalLinearGroup_lift u
+  obtain ⟨i, v, hv⟩ := hc.exists_generalLinearGroup_lift_ringCat u
   refine ⟨i, .of _ n v, ?_⟩
   rw [StableGeneralLinearGroup.map_of]
   exact congrArg _ hv
@@ -118,10 +118,10 @@ theorem exists_stableElementarySubgroup_map_eq (hc : IsColimit c) {i : J}
 
 /-- Every class in `K₁` of a filtered colimit of rings comes from `K₁` of some stage. -/
 theorem exists_algebraicK1_lift (hc : IsColimit c) (x : AlgebraicK1 c.pt) :
-    ∃ (i : J) (y : AlgebraicK1 (F.obj i)), AlgebraicK1.map (B := c.pt) (c.ι.app i).hom y = x := by
-  obtain ⟨g, rfl⟩ := Group.Abelianization.surjective_of _ x
-  obtain ⟨i, y, rfl⟩ := hc.exists_stableGeneralLinearGroup_lift g
-  exact ⟨i, .of y, AlgebraicK1.map_of _ y⟩
+    ∃ (i : J) (y : AlgebraicK1 (F.obj i)), AlgebraicK1.map (c.ι.app i).hom y = x := by
+  obtain ⟨n, a, rfl⟩ := AlgebraicK1.exists_mk x
+  obtain ⟨i, b, rfl⟩ := hc.exists_generalLinearGroup_lift_ringCat a
+  exact ⟨i, .mk (F.obj i) n b, AlgebraicK1.map_mk (c.ι.app i).hom n b⟩
 
 end CategoryTheory.Limits.IsColimit
 

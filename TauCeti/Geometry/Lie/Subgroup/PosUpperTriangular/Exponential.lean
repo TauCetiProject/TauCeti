@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.PosUpperTriangular.Basic
-public import TauCeti.Geometry.Lie.Subgroup.Differential
-public import TauCeti.Geometry.Lie.Subgroup.Units
+public import TauCeti.Geometry.Lie.Subgroup.Units.Inclusion
 public import TauCeti.Analysis.Matrix.Exponential.Triangular.Log
 public import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Geometry.Lie.Exponential.OneParameter
 import TauCeti.Analysis.RCLike.Basic
-import Mathlib.LinearAlgebra.Projection
 import Mathlib.Analysis.Convex.Contractible
 
 /-!
@@ -26,21 +24,18 @@ differential of the existing subgroup inclusion. The subgroup retains its origin
 topology and closed-subgroup smooth structure. The construction works over real and complex
 scalars, includes empty matrices, and permits repeated diagonal entries.
 
-The inclusion Lie map has precisely the upper-triangular matrices with real diagonal as its
-range. No separate matrix Lie-algebra carrier is introduced.
+The Lie algebra is read in matrices through the differential of the inclusion
+(`Subgroup.lieInclusion`), whose range is the set of upper-triangular matrices with real diagonal.
+The native exponential becomes the matrix exponential under the inclusion (`Subgroup.coe_lieExp`).
 
 The inclusion formulas allow arbitrary finite linearly ordered indices; the recursive global
 coordinates use `Fin n`.
 
 ## Main results
 
-* `posUpperTriangularLieAlgebraMap`, `posUpperTriangularLieAlgebraMap_apply` and
-  `posUpperTriangularLieAlgebraMap_injective`: the native inclusion differential in matrices.
-* `mem_range_posUpperTriangularLieAlgebraMap_iff`: its exact range.
-* `unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangular_iff`:
-  membership in the native model space in unit matrix coordinates.
-* `coe_lieExp_posUpperTriangular`: comparison of native and matrix exponentials.
-* `posUpperTriangularLog` and `posUpperTriangularLieAlgebraMap_posUpperTriangularLog`:
+* `mem_linearLieSubalgebra_posUpperTriangularGroup_iff`: the Lie algebra of the group consists of
+  the upper-triangular matrices with real diagonal.
+* `posUpperTriangularLog` and `lieInclusion_posUpperTriangularLog`:
   the native logarithm and its matrix coordinates.
 * `lieExp_posUpperTriangularLog`, `posUpperTriangularLog_lieExp` and
   `posUpperTriangularLog_one`: the global inverse and identity laws.
@@ -77,23 +72,13 @@ variable (ι : Type*) [Fintype ι] [LinearOrder ι] {𝕜 : Type*} [RCLike 𝕜]
 
 local notation "Mat" => Matrix ι ι 𝕜
 local notation "AN" => posUpperTriangularGroup ι 𝕜
-local notation "AmbientLie" => LeftInvariantDerivation 𝓘(ℝ, Mat) (GL ι 𝕜)
-local notation "Model" => LieSubalgebra.toSubmodule
-  (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Mat)) AN)
-local notation "Alg" => LeftInvariantDerivation 𝓘(ℝ, Model) AN
-local notation "dataAN" => posUpperTriangularEmbeddedLieSubgroupData (ι := ι) (𝕜 := 𝕜)
-local notation "nativeEquiv" =>
-  EmbeddedLieSubgroupData.lieEquivLieSubalgebraOfSubgroup
-    (posUpperTriangularEmbeddedLieSubgroupData (ι := ι) (𝕜 := 𝕜))
-local notation "matrixEquiv" => unitsLieAlgebraLieEquiv (R := Mat)
 
-/-- In unit matrix coordinates, the Lie algebra of the positive triangular subgroup consists
-exactly of upper-triangular matrices with real diagonal. -/
-theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangular_iff (A : Mat) :
-    (matrixEquiv).symm A ∈ lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Mat)) AN ↔
-      A.IsUpperTriangular ∧ ∀ i, RCLike.im (A i i) = 0 := by
-  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff
-    (isClosed_posUpperTriangularGroup ι 𝕜)]
+/-- The Lie algebra of the positive triangular group in matrices consists exactly of the
+upper-triangular matrices with real diagonal. -/
+@[simp]
+theorem mem_linearLieSubalgebra_posUpperTriangularGroup_iff (A : Mat) :
+    A ∈ Subgroup.linearLieSubalgebra AN ↔ A.IsUpperTriangular ∧ ∀ i, RCLike.im (A i i) = 0 := by
+  rw [Subgroup.mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem]
   constructor
   · intro h
     have hc (t : ℝ) := PosUpperTriangularGroup.mem_iff.mp (h t)
@@ -119,57 +104,6 @@ theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangu
     refine ⟨ht.exp, fun i ↦ ht.exp_apply_diag_pos i ?_⟩
     simp only [Matrix.smul_apply, RCLike.smul_im, hreal, mul_zero]
 
-/-- The native inclusion Lie map of the positive triangular group, in matrix coordinates. -/
-def posUpperTriangularLieAlgebraMap : Alg →ₗ⁅ℝ⁆ Mat :=
-  (matrixEquiv).toLieHom.comp (dataAN).lieMapSubtypeVal
-
-/-- The matrix coordinate map evaluates the native inclusion differential in unit coordinates. -/
-theorem posUpperTriangularLieAlgebraMap_apply (X : Alg) :
-    posUpperTriangularLieAlgebraMap ι X = unitsLieAlgebraEquiv ((dataAN).lieMapSubtypeVal X) := by
-  simp only [posUpperTriangularLieAlgebraMap, LieHom.comp_apply, LieEquiv.coe_toLieHom,
-    unitsLieAlgebraLieEquiv_apply]
-
-/-- The inclusion Lie map in matrix coordinates is injective. -/
-theorem posUpperTriangularLieAlgebraMap_injective :
-    Function.Injective (posUpperTriangularLieAlgebraMap (𝕜 := 𝕜) ι) :=
-  (matrixEquiv).injective.comp (dataAN).injective_lieMapSubtypeVal
-
-private theorem matrixMap_nativeEquiv_symm (Y : Model) :
-    posUpperTriangularLieAlgebraMap ι ((nativeEquiv).symm Y) = matrixEquiv (Y : AmbientLie) := by
-  simp only [posUpperTriangularLieAlgebraMap, LieHom.comp_apply, LieEquiv.coe_toLieHom]
-  rw [← (dataAN).lieEquivLieSubalgebraOfSubgroup_apply, LieEquiv.apply_symm_apply]
-
-/-- The range of the native inclusion differential is exactly the upper-triangular matrices
-with real diagonal. -/
--- Normalize this range before the general existential membership rule.
-@[simp 1100]
-theorem mem_range_posUpperTriangularLieAlgebraMap_iff (A : Mat) :
-    A ∈ Set.range (posUpperTriangularLieAlgebraMap (𝕜 := 𝕜) ι) ↔
-      A.IsUpperTriangular ∧ ∀ i, RCLike.im (A i i) = 0 := by
-  constructor
-  · rintro ⟨X, rfl⟩
-    apply (unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangular_iff ι _).mp
-    rw [posUpperTriangularLieAlgebraMap_apply, ← unitsLieAlgebraLieEquiv_apply,
-      LieEquiv.symm_apply_apply]
-    exact (dataAN).lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup X
-  · intro hA
-    let Y : Model := ⟨(matrixEquiv).symm A,
-      (unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangular_iff ι A).mpr hA⟩
-    exact ⟨(nativeEquiv).symm Y, (matrixMap_nativeEquiv_symm ι Y).trans
-      ((matrixEquiv).apply_symm_apply A)⟩
-
-private theorem matrixMap_mem (X : Alg) :
-    (posUpperTriangularLieAlgebraMap ι X).IsUpperTriangular ∧
-      ∀ i, RCLike.im (posUpperTriangularLieAlgebraMap ι X i i) = 0 :=
-  (mem_range_posUpperTriangularLieAlgebraMap_iff ι _).mp ⟨X, rfl⟩
-
-/-- The native Lie exponential becomes the ordinary matrix exponential under inclusion. -/
-@[simp]
-theorem coe_lieExp_posUpperTriangular (X : Alg) :
-    (((lieExp X : AN) : GL ι 𝕜) : Mat) = exp (posUpperTriangularLieAlgebraMap ι X) := by
-  simpa only [posUpperTriangularLieAlgebraMap_apply, one_smul,
-    EmbeddedLieSubgroupData.subtypeVal_apply] using (dataAN).coe_lieExp_smul X 1
-
 end Inclusion
 
 section Logarithm
@@ -178,61 +112,47 @@ variable (n : ℕ) {𝕜 : Type*} [RCLike 𝕜]
 
 local notation "Mat" => Matrix (Fin n) (Fin n) 𝕜
 local notation "AN" => posUpperTriangularGroup (Fin n) 𝕜
-local notation "AmbientLie" => LeftInvariantDerivation 𝓘(ℝ, Mat) (GL (Fin n) 𝕜)
 local notation "Model" => LieSubalgebra.toSubmodule
   (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Mat)) AN)
 local notation "Alg" => LeftInvariantDerivation 𝓘(ℝ, Model) AN
 local notation "dataAN" => posUpperTriangularEmbeddedLieSubgroupData (ι := Fin n) (𝕜 := 𝕜)
-local notation "nativeEquiv" =>
-  EmbeddedLieSubgroupData.lieEquivLieSubalgebraOfSubgroup
-    (posUpperTriangularEmbeddedLieSubgroupData (ι := Fin n) (𝕜 := 𝕜))
-local notation "matrixEquiv" => unitsLieAlgebraLieEquiv (R := Mat)
-
-private local instance finiteDimAmbientLie : FiniteDimensional ℝ AmbientLie :=
-  finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+local notation "inclusionMap" => Subgroup.lieInclusion 𝓘(ℝ, Model) AN
 
 private local instance finiteDimNativeLie : FiniteDimensional ℝ Alg :=
   finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
 
-private def posUpperTriangularLogModel (g : AN) : Model :=
-  ⟨(matrixEquiv).symm (Matrix.triangularLog n ((g : GL (Fin n) 𝕜) : Mat)),
-    (unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangular_iff (Fin n) _).mpr
-      ⟨Matrix.isUpperTriangular_triangularLog n _, Matrix.im_triangularLog_apply_diag n _⟩⟩
-
-private theorem posUpperTriangularLogModel_coe (g : AN) :
-    (posUpperTriangularLogModel n g : AmbientLie) =
-      (matrixEquiv).symm (Matrix.triangularLog n ((g : GL (Fin n) 𝕜) : Mat)) := rfl
-
 /-- The global logarithm of the positive triangular group, valued in its native Lie algebra. -/
 def posUpperTriangularLog (g : AN) : Alg :=
-  (nativeEquiv).symm (posUpperTriangularLogModel n g)
+  (Subgroup.linearLieEquiv 𝓘(ℝ, Model) AN).symm
+    ⟨Matrix.triangularLog n ((g : GL (Fin n) 𝕜) : Mat),
+      (mem_linearLieSubalgebra_posUpperTriangularGroup_iff (Fin n) _).mpr
+        ⟨Matrix.isUpperTriangular_triangularLog n _, Matrix.im_triangularLog_apply_diag n _⟩⟩
 
 /-- The native logarithm has the recursive triangular matrix logarithm as its coordinates. -/
 @[simp]
-theorem posUpperTriangularLieAlgebraMap_posUpperTriangularLog (g : AN) :
-    posUpperTriangularLieAlgebraMap (Fin n) (posUpperTriangularLog n g) =
-      Matrix.triangularLog n ((g : GL (Fin n) 𝕜) : Mat) := by
-  rw [posUpperTriangularLog, matrixMap_nativeEquiv_symm, posUpperTriangularLogModel_coe]
-  exact (matrixEquiv).apply_symm_apply _
+theorem lieInclusion_posUpperTriangularLog (g : AN) :
+    inclusionMap (posUpperTriangularLog n g) =
+      Matrix.triangularLog n ((g : GL (Fin n) 𝕜) : Mat) :=
+  Subgroup.lieInclusion_linearLieEquiv_symm _
 
 /-- The native exponential of the positive triangular group is injective globally. -/
 theorem lieExp_posUpperTriangular_injective : Function.Injective (lieExp : Alg → AN) := by
   intro X Y h
-  apply posUpperTriangularLieAlgebraMap_injective (Fin n)
-  have he : exp (posUpperTriangularLieAlgebraMap (Fin n) X) =
-      exp (posUpperTriangularLieAlgebraMap (Fin n) Y) :=
-    (coe_lieExp_posUpperTriangular (Fin n) X).symm.trans
-      ((congrArg (fun g : AN ↦ ((g : GL (Fin n) 𝕜) : Mat)) h).trans
-        (coe_lieExp_posUpperTriangular (Fin n) Y))
+  apply Subgroup.lieInclusion_injective
+  have he : exp (inclusionMap X) = exp (inclusionMap Y) := by
+    rw [← Subgroup.coe_lieExp, ← Subgroup.coe_lieExp, h]
   exact (Matrix.bijOn_exp_upperTriangular_realDiagonal n).injOn
-    (matrixMap_mem (Fin n) X) (matrixMap_mem (Fin n) Y) he
+    ((mem_linearLieSubalgebra_posUpperTriangularGroup_iff (Fin n) _).mp
+      (Subgroup.lieInclusion_mem_linearLieSubalgebra X))
+    ((mem_linearLieSubalgebra_posUpperTriangularGroup_iff (Fin n) _).mp
+      (Subgroup.lieInclusion_mem_linearLieSubalgebra Y)) he
 
 /-- Exponentiating the native logarithm recovers every positive triangular matrix. -/
 @[simp]
 theorem lieExp_posUpperTriangularLog (g : AN) : lieExp (posUpperTriangularLog n g) = g := by
   apply Subtype.ext
   apply Units.ext
-  rw [coe_lieExp_posUpperTriangular, posUpperTriangularLieAlgebraMap_posUpperTriangularLog]
+  rw [Subgroup.coe_lieExp, lieInclusion_posUpperTriangularLog]
   have hg := PosUpperTriangularGroup.mem_iff.mp g.property
   exact Matrix.exp_triangularLog hg.1 (fun i ↦ (RCLike.pos_iff.mp (hg.2 i)).2)
     (fun i ↦ (RCLike.pos_iff.mp (hg.2 i)).1)
@@ -248,59 +168,25 @@ theorem posUpperTriangularLog_lieExp (X : Alg) :
 theorem posUpperTriangularLog_one : posUpperTriangularLog (𝕜 := 𝕜) n 1 = 0 := by
   simpa only [lieExp_zero] using posUpperTriangularLog_lieExp n (0 : Alg)
 
-private def projectModel : AmbientLie →L[ℝ] Model :=
-  ((Model).projectionOnto (Classical.choose (Model).exists_isCompl)
-    (Classical.choose_spec (Model).exists_isCompl)).toContinuousLinearMap
-
-private theorem projectModel_apply (Y : Model) : projectModel (𝕜 := 𝕜) n (Y : AmbientLie) = Y := by
-  rw [projectModel, LinearMap.coe_toContinuousLinearMap']
-  exact Submodule.projectionOnto_apply_left _ Y
-
-private def modelToNative : Model →L[ℝ] Alg :=
-  (nativeEquiv).symm.toLinearEquiv.toLinearMap.toContinuousLinearMap
-
-@[simp]
-private theorem modelToNative_apply (Y : Model) :
-    modelToNative (𝕜 := 𝕜) n Y = (nativeEquiv).symm Y := rfl
-
-private def matrixToAmbient : Mat →L[ℝ] AmbientLie :=
-  (matrixEquiv).symm.toLinearEquiv.toLinearMap.toContinuousLinearMap
-
-@[simp]
-private theorem matrixToAmbient_apply (A : Mat) :
-    matrixToAmbient (𝕜 := 𝕜) n A = (matrixEquiv).symm A := rfl
-
-private def logExtension : Mat → Alg :=
-  ((modelToNative (𝕜 := 𝕜) n).comp
-    ((projectModel (𝕜 := 𝕜) n).comp (matrixToAmbient (𝕜 := 𝕜) n))) ∘
-      Matrix.triangularLog n
-
-private theorem log_eq_extension (g : AN) :
-    posUpperTriangularLog n g = logExtension (𝕜 := 𝕜) n ((g : GL (Fin n) 𝕜) : Mat) := by
-  simp only [posUpperTriangularLog, logExtension, Function.comp_apply,
-    ContinuousLinearMap.comp_apply, matrixToAmbient_apply,
-    ← posUpperTriangularLogModel_coe n g, projectModel_apply, modelToNative_apply]
-
-private theorem contDiffAt_logExtension (g : AN) :
-    ContDiffAt ℝ ∞ (logExtension (𝕜 := 𝕜) n) ((g : GL (Fin n) 𝕜) : Mat) := by
-  have hg := PosUpperTriangularGroup.mem_iff.mp g.property
-  have hlog : ContDiffAt ℝ ∞ (Matrix.triangularLog (𝕜 := 𝕜) n)
-      ((g : GL (Fin n) 𝕜) : Mat) :=
-    Matrix.contDiffAt_triangularLog ∞ (fun i ↦
-      ne_of_gt (RCLike.pos_iff.mp (hg.2 i)).1)
-  let F : Mat →L[ℝ] Alg := (modelToNative (𝕜 := 𝕜) n).comp
-    ((projectModel (𝕜 := 𝕜) n).comp (matrixToAmbient (𝕜 := 𝕜) n))
-  exact F.contDiff.contDiffAt.comp _ hlog
-
 /-- The global native logarithm of the positive triangular group is smooth. -/
 theorem contMDiff_posUpperTriangularLog :
     ContMDiff 𝓘(ℝ, Model) 𝓘(ℝ, Alg) ∞ (posUpperTriangularLog (𝕜 := 𝕜) n) := by
+  -- A linear left inverse `r` of the inclusion of the Lie algebra in the matrices carries the
+  -- matrix logarithm, which is smooth near the group, to the native one.
+  obtain ⟨r, hr⟩ := LinearMap.exists_leftInverse_of_injective (inclusionMap : Alg →ₗ[ℝ] Mat)
+    (LinearMap.ker_eq_bot.2 Subgroup.lieInclusion_injective)
   have heq : posUpperTriangularLog (𝕜 := 𝕜) n =
-      logExtension (𝕜 := 𝕜) n ∘ (fun g : AN ↦ ((g : GL (Fin n) 𝕜) : Mat)) :=
-    funext (log_eq_extension n)
+      (r.toContinuousLinearMap ∘ Matrix.triangularLog n) ∘
+        fun g : AN ↦ ((g : GL (Fin n) 𝕜) : Mat) := funext fun g ↦ by
+    have h := LinearMap.congr_fun hr (posUpperTriangularLog n g)
+    rw [LinearMap.comp_apply, LieHom.coe_toLinearMap, lieInclusion_posUpperTriangularLog] at h
+    exact h.symm
   rw [heq]
   intro g
-  exact (contDiffAt_logExtension n g).contMDiffAt.comp g
+  have hg := PosUpperTriangularGroup.mem_iff.mp g.property
+  have hlog : ContDiffAt ℝ ∞ (Matrix.triangularLog (𝕜 := 𝕜) n) ((g : GL (Fin n) 𝕜) : Mat) :=
+    Matrix.contDiffAt_triangularLog ∞ fun i ↦ ne_of_gt (RCLike.pos_iff.mp (hg.2 i)).1
+  exact (r.toContinuousLinearMap.contDiff.contDiffAt.comp _ hlog).contMDiffAt.comp g
     ((Units.contMDiff_val.comp (dataAN).contMDiff_subtypeVal) g)
 
 /-- The native exponential is a global diffeomorphism onto the positive triangular group. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
+import TauCeti.Algebra.Bialgebra.GroupLike.Descent
 
 /-!
 # Geometric characters determine morphisms to groups of multiplicative type
@@ -16,6 +17,10 @@ determined by its pullback on geometric characters. Contravariantly, a coordinat
 whose source is of multiplicative type is determined by its map on geometric group-like
 elements. These elements span after extension to an algebraic closure, and scalar extension
 detects equality of the original coordinate maps.
+
+Injectivity is detected in the same way: a coordinate Hopf map whose source is of multiplicative
+type is injective if it is injective on geometric characters
+(`TauCeti.multiplicativeTypeCommHopfAlgProperty.hom_injective_of_geometricCharacterMap_injective`).
 
 Only the target group must be of multiplicative type; the source group need not be of finite
 type. No perfectness or smoothness hypothesis is needed, so this also applies to nonreduced
@@ -40,28 +45,35 @@ action on geometric characters. The target coordinate algebra is arbitrary. -/
 theorem geometricCharacterMap_injective (hH : multiplicativeTypeCommHopfAlgProperty k H) :
     Function.Injective (CommHopfAlgCat.geometricCharacterMap (H := H.obj) (K := K)) := by
   intro f g hfg
-  have hspan := (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top
-    (R := AlgebraicClosure k)
-    (C := CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)).mp
-      ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-        ((multiplicativeTypeCommHopfAlgProperty_iff k H).mp hH))
-  have hlin : (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) f).hom.toLinearMap =
-      (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) g).hom.toLinearMap := by
-    apply LinearMap.ext_on_range hspan
-    intro x
-    exact (CommHopfAlgCat.val_geometricCharacterMap f x).symm.trans
-      ((congrArg GroupLike.val (DFunLike.congr_fun hfg x)).trans
-        (CommHopfAlgCat.val_geometricCharacterMap g x))
-  apply _root_.CommHopfAlgCat.hom_ext
-  apply BialgHom.ext
-  intro x
-  apply Algebra.TensorProduct.includeRight_injective
-    (A := AlgebraicClosure k) (RingHom.injective (algebraMap k (AlgebraicClosure k)))
-  have hx : (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) f).hom (1 ⊗ₜ[k] x) =
-      (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) g).hom (1 ⊗ₜ[k] x) :=
-    LinearMap.congr_fun hlin (1 ⊗ₜ[k] x)
-  exact (CommHopfAlgCat.baseChangeMap_apply_tmul f 1 x).symm.trans
-    (hx.trans (CommHopfAlgCat.baseChangeMap_apply_tmul g 1 x))
+  simp only [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike,
+    CommHopfAlgCat.hom_baseChangeMap] at hfg
+  exact _root_.CommHopfAlgCat.hom_ext
+    (BialgHom.mapGroupLike_tensorProductMap_injective hH.span_groupLike_algebraicClosure_eq_top hfg)
+
+/-- A coordinate morphism out of a multiplicative-type Hopf algebra is injective if it is injective
+on geometric characters. The target coordinate algebra is arbitrary. -/
+theorem hom_injective_of_geometricCharacterMap_injective
+    (hH : multiplicativeTypeCommHopfAlgProperty k H) {f : H.obj ⟶ K}
+    (hf : Function.Injective (CommHopfAlgCat.geometricCharacterMap f)) :
+    Function.Injective f.hom := by
+  let g : AlgebraicClosure k ⊗[k] H →ₐc[AlgebraicClosure k] AlgebraicClosure k ⊗[k] K :=
+    Bialgebra.TensorProduct.map (BialgHom.id _ _) f.hom
+  have hg : Function.Injective g.mapGroupLike := by
+    simpa only [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike,
+      CommHopfAlgCat.hom_baseChangeMap] using hf
+  have hli := (linearIndep_groupLikeVal (R := AlgebraicClosure k)
+    (A := AlgebraicClosure k ⊗[k] K)).comp g.mapGroupLike hg
+  -- The images of the group-like elements of the source are distinct group-like elements.
+  have hcomp : GroupLike.val ∘ g.mapGroupLike =
+      (g : AlgebraicClosure k ⊗[k] H →ₗ[AlgebraicClosure k] AlgebraicClosure k ⊗[k] K) ∘
+        GroupLike.val :=
+    funext g.val_mapGroupLike
+  rw [hcomp] at hli
+  have hbase : Function.Injective g :=
+    LinearMap.injective_of_linearIndependent hH.span_groupLike_algebraicClosure_eq_top hli
+  refine fun x y h ↦ Algebra.TensorProduct.includeRight_injective (A := AlgebraicClosure k)
+    (FaithfulSMul.algebraMap_injective k _) (hbase ?_)
+  simp [g, h]
 
 /-- Equality of the induced Galois-equivariant character maps detects equality of coordinate
 morphisms out of a multiplicative-type Hopf algebra. -/

@@ -134,7 +134,8 @@ theorem
     (hmin : letI : RiemannianBundle (TangentSpace J : N → Type _) := ⟨g.toRiemannianMetric⟩
       letI : RiemannianBundle (TangentSpace I : M → Type _) :=
         ⟨(g.pullback f (by simpa using hf) hinj).toRiemannianMetric⟩
-      immersionMeanCurvatureVector (I := I) (leviCivitaConnection J N) f x = 0) :
+      immersionMeanCurvatureVector (I := I)
+        (CovariantDerivative.leviCivitaConnection J N) f x = 0) :
     (g.scalarCurvature (f x) + (g.pullback f (by simpa using hf) hinj).scalarCurvature x) / 2 ≤
       g.toRiemannianMetric.metricTracePullback f hinj g.ricciTensor x := by
   let m := g.pullback f (by simpa using hf) hinj
@@ -155,8 +156,8 @@ theorem
   simp only [g.ricciTensor_def, g.scalarCurvature_def, m.scalarCurvature_def]
   apply
     add_div_two_le_sum_ricciTensor_of_immersionMeanCurvatureVector_eq_zero
-    (isLeviCivitaConnection_leviCivitaConnection (I := I) (M := M))
-    (isLeviCivitaConnection_leviCivitaConnection (I := J) (M := N))
+    (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection (I := I) (M := M))
+    (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection (I := J) (M := N))
     isOpen_univ (mem_univ x) (hf.contMDiffOn.of_le (by simp)) (fun y _ ↦ hisom y) hF hmin b
 
 end Bundle.ContMDiffRiemannianMetric

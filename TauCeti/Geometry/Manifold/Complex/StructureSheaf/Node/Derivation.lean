@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Node.SmoothingIde
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Derivation
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
 import TauCeti.RingTheory.Derivation.Ideal
-import TauCeti.RingTheory.Derivation.Quotient
+import TauCeti.RingTheory.Derivation.Quotient.Basic
 
 /-!
 # The smoothing ideal of a node is intrinsic

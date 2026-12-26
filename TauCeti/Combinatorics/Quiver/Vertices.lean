@@ -7,18 +7,28 @@ module
 
 public import Mathlib.Combinatorics.Quiver.Path.Vertices
 public import Mathlib.Combinatorics.Quiver.Symmetric
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.Order.Bounds.Defs
 import Mathlib.Data.List.Chain
 import Mathlib.Data.List.Nodup
+import Mathlib.Order.Bounds.Image
 
 /-!
-# Vertices of concatenated quiver paths
+# Vertices and lengths of quiver paths
 
 Membership in the vertex list of a concatenated quiver path `p.comp q` is membership in the vertex
 list of `p` or of `q`, since the common meeting vertex ends `p` and starts `q`; in particular that
 vertex lies on `p.comp q` (`Quiver.Path.junction_mem_vertices_comp`). Concatenating
 the arrows between consecutive entries of a list of vertices builds a path with that vertex list
 (`Quiver.Path.exists_vertices_eq_of_isChain`), and conversely consecutive vertices of a path are
-joined by an arrow (`Quiver.Path.isChain_vertices`). Reversing a path reverses its vertex list.
+joined by an arrow (`Quiver.Path.isChain_vertices`). When there is at most one arrow between any two
+vertices, a path is determined by its vertex list (`Quiver.Path.vertices_injective`). Reversing a
+path reverses its vertex list.
+
+For paths without repeated vertices, `TauCeti.Quiver.nodupPathLengths` counts arrows and
+`TauCeti.Quiver.nodupPathVertexCounts` counts vertices with zero adjoined. For a finite quiver,
+`TauCeti.Quiver.isGreatest_nodupPathVertexCounts_of_card_le` finds the maximum by testing for
+chains of distinct vertices up to any upper bound on the number of vertices.
 
 A path without repeated vertices splits in at most one way through a given vertex
 (`Quiver.Path.comp_inj_of_nodup`), and its two pieces share only that vertex
@@ -88,6 +98,22 @@ theorem isChain_vertices {a b : V} (p : Path a b) :
       Option.mem_some_iff] at hx
     rw [List.head?_singleton, Option.mem_some_iff] at hy
     exact hx ▸ hy ▸ ⟨e⟩
+
+/-- Read backwards, the vertices of a path are its end followed by `Quiver.Path.toList`, which
+lists the sources of the traversed arrows from last to first. -/
+theorem reverse_vertices {a b : V} (p : Path a b) : p.vertices.reverse = b :: p.toList := by
+  induction p with
+  | nil => rfl
+  | cons p e ih => simp [ih]
+
+/-- When there is at most one arrow from any vertex to any other, a path is determined by its
+vertices. -/
+theorem vertices_injective [∀ x y : V, Subsingleton (x ⟶ y)] {a b : V} :
+    Function.Injective (vertices : Path a b → List V) := by
+  intro p q h
+  have h' := congrArg List.reverse h
+  rw [reverse_vertices, reverse_vertices] at h'
+  exact toList_injective _ _ (List.cons_injective h')
 
 /-- A relation holds on consecutive vertices of a concatenation exactly when
 it holds on consecutive vertices of each constituent path.
@@ -181,3 +207,81 @@ theorem map_vertices_cons_eq_iff {W X : Type*} [Quiver W] (φ : V → X) (ψ : W
     List.append_singleton_inj]
 
 end Quiver.Path
+
+namespace TauCeti.Quiver
+
+open _root_.Quiver
+
+variable {V : Type*} [_root_.Quiver V] {k : ℕ}
+
+/-- The numbers of arrows in paths without repeated vertices in a quiver. -/
+def nodupPathLengths (V : Type*) [_root_.Quiver V] : Set ℕ :=
+  {k | ∃ (a b : V) (p : Path a b), p.vertices.Nodup ∧ p.length = k}
+
+/-- `k ∈ nodupPathLengths V` exactly when a path with distinct vertices has `k` arrows. -/
+@[simp]
+theorem mem_nodupPathLengths_iff :
+    k ∈ nodupPathLengths V ↔ ∃ (a b : V) (p : Path a b), p.vertices.Nodup ∧ p.length = k :=
+  Iff.rfl
+
+/-- A path on `k` distinct vertices exists exactly when a nonempty list of `k` distinct
+vertices has an arrow between each pair of consecutive entries, in order. -/
+theorem exists_nodup_path_vertices_length_iff_exists_nodup_isChain :
+    (∃ (a b : V) (p : Path a b), p.vertices.Nodup ∧ p.vertices.length = k) ↔
+      ∃ l : List V, l ≠ [] ∧ l.Nodup ∧ l.IsChain (fun x y ↦ Nonempty (x ⟶ y)) ∧ l.length = k := by
+  constructor
+  · rintro ⟨a, b, p, hd, hk⟩
+    exact ⟨p.vertices, p.vertices_ne_nil, hd, p.isChain_vertices, hk⟩
+  · rintro ⟨_ | ⟨a, l⟩, hn, hd, hc, hk⟩
+    · exact (hn rfl).elim
+    obtain ⟨b, p, hp⟩ := Path.exists_vertices_eq_of_isChain hc
+    exact ⟨a, b, p, by rwa [hp], by rwa [hp]⟩
+
+/-- The vertex counts of paths without repetitions, with zero adjoined for the empty quiver. -/
+def nodupPathVertexCounts (V : Type*) [_root_.Quiver V] : Set ℕ :=
+  insert 0 (Nat.succ '' nodupPathLengths V)
+
+/-- The path vertex counts are zero and the successors of the path arrow counts. -/
+theorem nodupPathVertexCounts_def :
+    nodupPathVertexCounts V = insert 0 (Nat.succ '' nodupPathLengths V) := by
+  rw [nodupPathVertexCounts]
+
+/-- A path vertex count is zero or is attained by a path with distinct vertices. -/
+@[simp]
+theorem mem_nodupPathVertexCounts_iff :
+    k ∈ nodupPathVertexCounts V ↔
+      k = 0 ∨ ∃ (a b : V) (p : Path a b), p.vertices.Nodup ∧ p.vertices.length = k := by
+  cases k <;> simp [nodupPathVertexCounts_def]
+
+/-- If the longest paths without repeated vertices have `k` arrows, their maximum number
+of vertices is `k + 1`. -/
+theorem _root_.IsGreatest.nodupPathVertexCounts (h : IsGreatest (nodupPathLengths V) k) :
+    IsGreatest (nodupPathVertexCounts V) (k + 1) := by
+  have hs : Monotone Nat.succ := fun _ _ ↦ Nat.succ_le_succ
+  simpa [TauCeti.Quiver.nodupPathVertexCounts_def] using (hs.map_isGreatest h).insert 0
+
+/-- If a quiver has at most `n` vertices, the greatest vertex count of a path without
+repetitions is the largest `k ≤ n` admitting a chain of `k` distinct vertices joined by arrows.
+The empty chain gives zero when the quiver is empty. -/
+theorem isGreatest_nodupPathVertexCounts_of_card_le [Fintype V] {n : ℕ}
+    [DecidablePred fun k ↦ ∃ l : List V, l.length = k ∧ l.Nodup ∧
+      l.IsChain (fun x y ↦ Nonempty (x ⟶ y))]
+    (hV : Fintype.card V ≤ n) :
+    IsGreatest (nodupPathVertexCounts V)
+      (Nat.findGreatest (fun k ↦ ∃ l : List V, l.length = k ∧ l.Nodup ∧
+        l.IsChain (fun x y ↦ Nonempty (x ⟶ y))) n) := by
+  constructor
+  · rw [mem_nodupPathVertexCounts_iff,
+      exists_nodup_path_vertices_length_iff_exists_nodup_isChain]
+    apply or_iff_not_imp_left.mpr
+    intro h
+    obtain ⟨l, hl, hd, hc⟩ := Nat.findGreatest_of_ne_zero rfl h
+    exact ⟨l, by rintro rfl; exact h hl.symm, hd, hc, hl⟩
+  · intro k hk
+    rw [mem_nodupPathVertexCounts_iff,
+      exists_nodup_path_vertices_length_iff_exists_nodup_isChain] at hk
+    rcases hk with rfl | ⟨l, _, hd, hc, rfl⟩
+    · exact Nat.zero_le _
+    exact Nat.le_findGreatest (hd.length_le_card.trans hV) ⟨l, rfl, hd, hc⟩
+
+end TauCeti.Quiver

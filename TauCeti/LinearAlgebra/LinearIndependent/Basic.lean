@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import Mathlib.LinearAlgebra.Basis.Basic
+import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
 # Linear independence on images and on subsets of a finite index type
@@ -27,6 +29,13 @@ The spans of two subfamilies of a linearly independent family meet in the span o
 subfamily, the analogue of `Finsupp.supported_inter`. For a basis these spans are its coordinate
 subspaces.
 
+In a vanishing combination `∑ᵢ fᵢ • v (cls i)` of a linearly independent family, indexed by an
+arbitrary finite set through a map `cls`, the coefficients over each fibre of `cls` sum to zero.
+
+A homomorphism from the `ℤ`-span of a `ℤ`-linearly independent family in `M` to a commutative group
+can take any values on the family. It need not extend to a homomorphism on `M`, but it extends to a
+function on `M` that is equivariant for translation by the members of the family.
+
 ## Main results
 
 * `TauCeti.linearIndepOn_image_iff`: linear independence on `f '' s` versus of `v ∘ f` on `s`.
@@ -35,6 +44,10 @@ subspaces.
 * `LinearIndepOn.nsmul`: rescaling by nonzero natural numbers keeps linear independence.
 * `LinearIndependent.span_image_inter`: the spans of two subfamilies of a linearly independent
   family meet in the span of the common subfamily.
+* `LinearIndependent.sum_filter_eq_zero_of_sum_smul_comp_eq_zero`: in a vanishing combination
+  `∑ᵢ fᵢ • v (cls i)`, the coefficients over each fibre of `cls` sum to zero.
+* `LinearIndependent.exists_forall_add_eq_mul`: functions on `M` that are multiplied by prescribed
+  elements of a commutative group under translation by the members of the family.
 -/
 
 public section
@@ -105,3 +118,37 @@ theorem LinearIndependent.span_image_inter {ι R M : Type*} [Semiring R] [AddCom
   rw [← hv h] at hl
   exact (Finsupp.mem_span_image_iff_linearCombination R).mpr
     ⟨l', (Finsupp.supported_inter s t).ge ⟨hl, hl'⟩, h⟩
+
+/-- **Fibrewise vanishing of coefficients.** If `v` is linearly independent and a combination
+`∑ i ∈ t, f i • v (cls i)`, indexed by an arbitrary finite set through a map `cls`, vanishes, then
+the coefficients over each fibre of `cls` sum to zero: `∑_{cls i = r} f i = 0` for every `r`. -/
+theorem LinearIndependent.sum_filter_eq_zero_of_sum_smul_comp_eq_zero {σ κ R M : Type*}
+    [Semiring R] [AddCommMonoid M] [Module R M] [DecidableEq σ] {v : σ → M}
+    (hv : LinearIndependent R v) {t : Finset κ} {f : κ → R} {cls : κ → σ}
+    (hsum : ∑ i ∈ t, f i • v (cls i) = 0) (r : σ) :
+    ∑ i ∈ t with cls i = r, f i = 0 := by
+  have h : ∑ i ∈ t, Finsupp.single (cls i) (f i) = 0 :=
+    hv (by simpa [map_sum, Finsupp.linearCombination_single] using hsum)
+  simpa [Finsupp.single_apply, Finset.sum_filter, eq_comm] using DFunLike.congr_fun h r
+
+/-- For a `ℤ`-linearly independent family `v` in `M` and elements `ψ i` of a commutative group,
+there is a function `s` on `M`, not a homomorphism in general, with `s (x + v i) = s x * ψ i` for
+all `x` and `i`. The family need not span `M`: choose `s` on each coset of its `ℤ`-span. -/
+theorem LinearIndependent.exists_forall_add_eq_mul {ι M G : Type*} [AddCommGroup M] [CommGroup G]
+    {v : ι → M} (hv : LinearIndependent ℤ v) (ψ : ι → G) :
+    ∃ s : M → G, ∀ x i, s (x + v i) = s x * ψ i := by
+  let Λ := Submodule.span ℤ (Set.range v)
+  let χ : Λ →ₗ[ℤ] Additive G := (Module.Basis.span hv).constr ℤ fun i ↦ .ofMul (ψ i)
+  have hmem (x : M) : x - (Submodule.Quotient.mk (p := Λ) x).out ∈ Λ :=
+    (Submodule.Quotient.eq Λ).1 (Quotient.out_eq _).symm
+  refine ⟨fun x ↦ (χ ⟨_, hmem x⟩).toMul, fun x i ↦ ?_⟩
+  have hi : v i ∈ Λ := Submodule.subset_span ⟨i, rfl⟩
+  have hχ : χ ⟨v i, hi⟩ = .ofMul (ψ i) := by
+    rw [← (Module.Basis.span hv).constr_basis ℤ (fun i ↦ Additive.ofMul (ψ i)) i]
+    exact congrArg χ (Module.Basis.span_apply hv i).symm
+  have hout : Submodule.Quotient.mk (p := Λ) (x + v i) = Submodule.Quotient.mk x :=
+    (Submodule.Quotient.eq Λ).2 (by simpa using hi)
+  have h : (⟨_, hmem (x + v i)⟩ : Λ) = ⟨_, hmem x⟩ + ⟨v i, hi⟩ :=
+    Subtype.ext (by simp only [hout, Submodule.coe_add, add_sub_right_comm])
+  dsimp only
+  rw [h, map_add, hχ, toMul_add, toMul_ofMul]

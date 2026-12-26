@@ -32,8 +32,10 @@ by the map `cyclesB` on cycles (`homologyB_homologyπ`, `homologyB_homologyπ_of
 squares to zero there (`homologyB_homologyB`).
 
 This file uses the quotient-by-degeneracies model. Its identification with the tensor product
-having factors `A / R1` is in `Normalized.TensorCoordinates`. Comparison of its homology with
-the full complex is not established here.
+having factors `A / R1` is in `Normalized.TensorCoordinates`. The homology of
+`TauCeti.normalizedHochschildChains.chainComplex` is identified with the Hochschild homology of
+`A` with coefficients in `A` by `TauCeti.hochschildHomologySelfIso`, in
+`TauCeti.RingTheory.CyclicCohomology.Normalized.HochschildHomology`.
 
 ## References
 
@@ -63,6 +65,12 @@ def degenerateHochschildChains (n : ℕ) :
   Submodule.span R {t | ∃ (a : Fin (n + 1) → A) (i : Fin (n + 1)),
     i ≠ 0 ∧ a i = 1 ∧ tprod R a = t}
 
+variable {R A} in
+/-- A pure tensor with a unit in a noninitial slot is degenerate. -/
+theorem tprod_mem_degenerateHochschildChains {n : ℕ} (a : Fin (n + 1) → A) (i : Fin (n + 1))
+    (hi : i ≠ 0) (ha : a i = 1) : tprod R a ∈ degenerateHochschildChains R A n :=
+  Submodule.subset_span ⟨a, i, hi, ha, rfl⟩
+
 /-- A linear map kills all degenerate tensors exactly when its multilinear cochain is
 normalized. -/
 theorem degenerateHochschildChains_le_ker_iff {M : Type*} [AddCommGroup M] [Module R M]
@@ -84,10 +92,15 @@ def tensor (n : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) (normalizedHochschildChains R A n) :=
   (degenerateHochschildChains R A n).mkQ.compMultilinearMap (tprod R)
 
+/-- The universal normalized tensor is the class of the pure tensor. -/
+theorem tensor_apply {n : ℕ} (a : Fin (n + 1) → A) :
+    tensor R A n a = Submodule.Quotient.mk (tprod R a) :=
+  (rfl)
+
 /-- A tensor with a noninitial unit is zero in normalized chains. -/
 theorem tensor_eq_zero {n : ℕ} (a : Fin (n + 1) → A) (i : Fin (n + 1))
     (hi : i ≠ 0) (ha : a i = 1) : tensor R A n a = 0 :=
-  Submodule.Quotient.mk_eq_zero _ |>.2 (Submodule.subset_span ⟨a, i, hi, ha, rfl⟩)
+  Submodule.Quotient.mk_eq_zero _ |>.2 (tprod_mem_degenerateHochschildChains a i hi ha)
 
 /-- Inserting a unit in a noninitial slot makes a normalized tensor zero. -/
 @[simp]
