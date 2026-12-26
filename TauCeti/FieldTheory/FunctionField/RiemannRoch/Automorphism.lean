@@ -36,8 +36,9 @@ fixes.
 
 * `TauCeti.mem_riemannRochSpace_smul_iff` and `TauCeti.riemannRochSpace_map_smul`: `σ` carries
   `L(D)` onto `L(σ • D)`, pointwise and as a submodule;
-* `TauCeti.apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_card`: an automorphism fixing more
-  rational places than the degree of a fixed divisor acts trivially on its Riemann–Roch space;
+* `TauCeti.apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_sum`: an automorphism acting
+  trivially on the residues at places of total degree larger than the degree of a fixed divisor
+  acts trivially on its Riemann–Roch space;
 * `TauCeti.Divisor.dim_smul`: `ℓ(σ • D) = ℓ(D)`;
 * `TauCeti.Divisor.pow_mul_apply_mem_riemannRochSpace_nsmul`: for `D' = σ • D - div u`,
   `uⁿ σ(f) ∈ L(nD')` for `f ∈ L(nD)`.
@@ -110,13 +111,15 @@ theorem riemannRochSpaceEquivSmul_symm_apply (f : riemannRochSpace (σ • D)) :
   rw [riemannRochSpaceEquivSmul, LinearEquiv.ofSubmodules_symm_apply]
   rfl
 
-/-- **An automorphism fixing enough rational places fixes a Riemann–Roch space pointwise.** Let
-`σ` fix the divisor `D`, and let `T` be a finite set of rational places outside the support of
-`D`, each fixed by `σ`. If `deg D < #T`, then `σ z = z` for every `z ∈ L(D)`. -/
-theorem apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_card (hF : IsFunctionField k F')
+/-- **An automorphism acting trivially on enough residues fixes a Riemann–Roch space pointwise.**
+Let `σ` fix the divisor `D`, and let `T` be a finite set of places outside the support of `D`, at
+each of which `σ` acts trivially on residues: `v_Q(σ z - z) < 1` for every `z` integral at `Q`.
+If `deg D < ∑_{Q ∈ T} deg Q`, then `σ z = z` for every `z ∈ L(D)`. -/
+theorem apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_sum (hF : IsFunctionField k F')
     {σ : F' ≃ₐ[F] F'} {D : Divisor k F'} (hD : σ • D = D) {T : Finset (Place k F')}
-    (hT : ∀ Q ∈ T, Q.degree = 1 ∧ σ • Q = Q ∧ D.coeff Q = 0)
-    (hdeg : Divisor.degree D < T.card) {z : F'} (hz : z ∈ riemannRochSpace D) : σ z = z := by
+    (hT : ∀ Q ∈ T, (∀ z ∈ Q.integers, Q.valuation (σ z - z) < 1) ∧ D.coeff Q = 0)
+    (hdeg : Divisor.degree D < ∑ Q ∈ T, (Q.degree : ℤ)) {z : F'} (hz : z ∈ riemannRochSpace D) :
+    σ z = z := by
   classical
   have hσz : σ z ∈ riemannRochSpace D := by
     simpa only [hD] using (mem_riemannRochSpace_smul_iff σ D).mpr hz
@@ -127,20 +130,17 @@ theorem apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_card (hF : IsFunction
   have hmem : σ z - z ∈ riemannRochSpace (D - WeilDivisor.ofFinset T) := by
     refine (mem_riemannRochSpace_iff_neg_le_ord hw0).mpr fun Q ↦ ?_
     by_cases hQ : Q ∈ T
-    · obtain ⟨hQdeg, hQσ, hQD⟩ := hT Q hQ
+    · obtain ⟨hQres, hQD⟩ := hT Q hQ
       have hzQ : z ∈ Q.integers := by
         simpa [hQD] using mem_riemannRochSpace_iff.mp hz Q
-      have hpos := (Q.valuation_lt_one_iff_ord_pos hw0).mp
-        (Place.valuation_apply_sub_lt_one_of_smul_eq_of_degree_eq_one σ Q hQσ hQdeg hzQ)
+      have hpos := (Q.valuation_lt_one_iff_ord_pos hw0).mp (hQres z hzQ)
       simp only [WeilDivisor.coeff_sub, WeilDivisor.coeff_ofFinset, hQ, ite_true, hQD]
       omega
     · simpa [hQ] using (mem_riemannRochSpace_iff_neg_le_ord hw0).mp hw Q
-  have hdegT : Divisor.degree (WeilDivisor.ofFinset T : Divisor k F') = T.card := by
-    rw [Divisor.degree_eq_weightedDegree, WeilDivisor.weightedDegree_ofFinset,
-      Finset.sum_congr rfl fun Q hQ ↦ by rw [(hT Q hQ).1, Nat.cast_one]]
-    simp
-  have hbot := riemannRochSpace_eq_bot_of_degree_neg hF
-    (D := D - WeilDivisor.ofFinset T) (by rw [Divisor.degree_sub, hdegT]; omega)
+  have hbot := riemannRochSpace_eq_bot_of_degree_neg hF (D := D - WeilDivisor.ofFinset T) (by
+    rw [Divisor.degree_sub, Divisor.degree_eq_weightedDegree (WeilDivisor.ofFinset T),
+      WeilDivisor.weightedDegree_ofFinset]
+    omega)
   rw [hbot, Submodule.mem_bot] at hmem
   exact hw0 hmem
 
