@@ -50,8 +50,11 @@ namespace TauCeti.Representation
 
 open LinearMap (BilinForm)
 
-variable {k A V : Type*} [CommRing k] [Group A] [AddCommGroup V] [Module k V]
-  {δ : _root_.Representation k A V} {B : BilinForm k V}
+variable {k A V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+
+section Monoid
+
+variable [Monoid A] {δ : _root_.Representation k A V} {B : BilinForm k V}
 
 /-- **Character eigensubmodules are orthogonal unless the characters are inverse.** For a form
 invariant under `δ`, over a domain, `B x y = 0` for `x ∈ V^θ` and `y ∈ V^ψ` as soon as
@@ -65,6 +68,12 @@ theorem IsInvariantForm.apply_eq_zero_of_mem_charEigenspace [IsCancelMulZero k]
     (by simpa using Units.val_injective.ne ha)
     (Module.End.eigenspace_le_maxGenEigenspace (hx a))
     (Module.End.eigenspace_le_maxGenEigenspace (hy a))
+
+end Monoid
+
+section Group
+
+variable [Group A] {δ : _root_.Representation k A V} {B : BilinForm k V}
 
 /-- **The character sums `S_χ` and `S_{χ⁻¹}` are adjoint** for a form invariant under `δ`:
 `B (S_χ x) y = B x (S_{χ⁻¹} y)`. -/
@@ -113,5 +122,7 @@ theorem IsInvariantForm.separatingLeft_restrict_compl₂ (hB : IsInvariantForm �
     simpa using _root_.Representation.apply_mem_charEigenspace_inv hwδ hy
   have hwwy : w (w y) = y := by simpa using congr($hw y)
   simpa [hwwy] using hx ⟨w y, hwy⟩
+
+end Group
 
 end TauCeti.Representation

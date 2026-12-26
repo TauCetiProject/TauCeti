@@ -180,13 +180,12 @@ end Functoriality
 
 end Twist
 
-section Ring
-
-variable [CommRing k] [AddCommGroup V] [Module k V] (ρ : Representation k G V) (w : Module.End k V)
-  (hw : w * w = 1) (ε : G →* ℤˣ) (hρw : ∀ g, Commute (ρ g) w)
+section Neg
 
 /-- On a vector negated by `w`, the twisted action is the original one multiplied by the sign. -/
-theorem quadraticTwist_apply_apply_of_apply_eq_neg (g : G) {v : V} (hv : w v = -v) :
+theorem quadraticTwist_apply_apply_of_apply_eq_neg [CommSemiring k] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) (w : Module.End k V) (hw : w * w = 1) (ε : G →* ℤˣ)
+    (hρw : ∀ g, Commute (ρ g) w) (g : G) {v : V} (hv : w v = -v) :
     ρ.quadraticTwist w hw ε hρw g v = ((ε g : ℤˣ) : ℤ) • ρ g v := by
   rcases Int.units_eq_one_or (ε g) with h | h
   · simp [h]
@@ -195,7 +194,8 @@ theorem quadraticTwist_apply_apply_of_apply_eq_neg (g : G) {v : V} (hv : w v = -
     simp
 
 /-- **The twist by `-1` is the twist by the sign character**, viewed with values in `k`. -/
-theorem quadraticTwist_neg_one_left :
+theorem quadraticTwist_neg_one_left [CommRing k] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) (ε : G →* ℤˣ) :
     ρ.quadraticTwist (-1) (by simp) ε (fun _ ↦ Commute.neg_one_right _) =
       charTwist ((Units.map (Int.castRingHom k : ℤ →* k)).comp ε) ρ :=
   MonoidHom.ext fun g ↦ LinearMap.ext fun v ↦ by
@@ -203,31 +203,31 @@ theorem quadraticTwist_neg_one_left :
       LinearMap.smul_apply]
     simp [Units.coe_map, Int.cast_smul_eq_zsmul]
 
-end Ring
+end Neg
 
 section Rotation
 
 variable [CommSemiring k] [AddCommMonoid V] [Module k V] [Group A]
 
 variable (ρ : Representation k G V) (w : Module.End k V) (hw : w * w = 1) (ε : G →* ℤˣ)
-  (hρw : ∀ g, Commute (ρ g) w) (δ : Representation k A V) (hwδ : ∀ a, w * δ a = δ a⁻¹ * w)
-  (hρδ : ∀ g a, ρ g * δ a = δ (a ^ ((ε g : ℤˣ) : ℤ)) * ρ g)
+  (hρw : ∀ g, Commute (ρ g) w) (δ : Representation k A V)
 
-include hwδ hρδ in
 /-- **The twisted action commutes with the rotations.** If the reflection `w` conjugates `δ a` to
-`δ a⁻¹`, and `ρ g` conjugates `δ a` to `δ (a ^ ε(g))`, then every twisted operator
-`w ^ e(g) ρ(g)` commutes with every rotation `δ a`. -/
-theorem commute_quadraticTwist_of_conj (g : G) (a : A) :
+`δ a⁻¹`, and `ρ g` conjugates `δ a` to `δ (a ^ ε(g))`, then the twisted operator
+`w ^ e(g) ρ(g)` commutes with the rotation `δ a`. -/
+theorem commute_quadraticTwist_of_conj {g : G} {a : A} (hwδ : w * δ a = δ a⁻¹ * w)
+    (hρδ : ρ g * δ a = δ (a ^ ((ε g : ℤˣ) : ℤ)) * ρ g) :
     Commute (ρ.quadraticTwist w hw ε hρw g) (δ a) := by
   rcases Int.units_eq_one_or (ε g) with h | h
   · rw [quadraticTwist_apply_of_eq_one ρ w hw ε hρw h]
-    exact (commute_iff_eq _ _).2 (by simpa [h] using hρδ g a)
+    exact (commute_iff_eq _ _).2 (by simpa [h] using hρδ)
   · rw [quadraticTwist_apply_of_eq_neg_one ρ w hw ε hρw h]
-    have h₁ := hρδ g a
-    have h₂ := hwδ a⁻¹
-    rw [h, Units.val_neg, Units.val_one, zpow_neg_one] at h₁
-    rw [inv_inv] at h₂
-    rw [Commute, SemiconjBy, mul_assoc, h₁, ← mul_assoc, h₂, mul_assoc]
+    rw [h, Units.val_neg, Units.val_one, zpow_neg_one] at hρδ
+    -- Multiplying `hwδ` by the involution `w` on both sides moves `w` past `δ a⁻¹`.
+    have hwδ' : w * δ a⁻¹ = δ a * w := by
+      rw [← mul_one (w * δ a⁻¹), ← hw, mul_assoc w, ← mul_assoc (δ a⁻¹), ← hwδ, mul_assoc w,
+        ← mul_assoc w, hw, one_mul]
+    rw [Commute, SemiconjBy, mul_assoc, hρδ, ← mul_assoc, hwδ', mul_assoc]
 
 end Rotation
 
@@ -237,22 +237,24 @@ variable [CommRing k] [AddCommGroup V] [Module k V] [Group A]
 
 variable (ρ : Representation k G V) (w : Module.End k V) (hw : w * w = 1) (ε : G →* ℤˣ)
   (hρw : ∀ g, Commute (ρ g) w) (δ : Representation k A V) (hwδ : ∀ a, w * δ a = δ a⁻¹ * w)
-  (hρδ : ∀ g a, ρ g * δ a = δ (a ^ ((ε g : ℤˣ) : ℤ)) * ρ g)
 
-include hwδ hρδ in
-/-- The twisted action preserves every eigensubmodule of the rotations. -/
-theorem charEigenspace_le_comap_quadraticTwist (θ : A →* kˣ) (g : G) :
+include hwδ in
+/-- The twisted operator `w ^ e(g) ρ(g)` preserves every eigensubmodule of the rotations. -/
+theorem charEigenspace_le_comap_quadraticTwist (θ : A →* kˣ) {g : G}
+    (hρδ : ∀ a, ρ g * δ a = δ (a ^ ((ε g : ℤˣ) : ℤ)) * ρ g) :
     δ.charEigenspace θ ≤ (δ.charEigenspace θ).comap (ρ.quadraticTwist w hw ε hρw g) :=
   fun _ hv ↦ IntertwiningMap.apply_mem_charEigenspace θ
     ⟨ρ.quadraticTwist w hw ε hρw g,
-      fun a ↦ (commute_quadraticTwist_of_conj ρ w hw ε hρw δ hwδ hρδ g a).eq⟩ hv
+      fun a ↦ (commute_quadraticTwist_of_conj ρ w hw ε hρw δ (hwδ a) (hρδ a)).eq⟩ hv
+
+variable (hρδ : ∀ g a, ρ g * δ a = δ (a ^ ((ε g : ℤˣ) : ℤ)) * ρ g)
 
 /-- **The twisted action on a character eigensubmodule of the rotations.** For a character `θ`
 of `A`, the twisted action `g ↦ w ^ e(g) ρ(g)` preserves the `θ`-eigensubmodule of the rotations;
 this is the representation it defines there. -/
 def quadraticTwistCharEigenspaceRep (θ : A →* kˣ) : Representation k G (δ.charEigenspace θ) :=
   (ρ.quadraticTwist w hw ε hρw).subrepresentation _
-    (charEigenspace_le_comap_quadraticTwist ρ w hw ε hρw δ hwδ hρδ θ)
+    fun g ↦ charEigenspace_le_comap_quadraticTwist ρ w hw ε hρw δ hwδ θ (hρδ g)
 
 @[simp]
 theorem coe_quadraticTwistCharEigenspaceRep_apply (θ : A →* kˣ) (g : G) (v : δ.charEigenspace θ) :
