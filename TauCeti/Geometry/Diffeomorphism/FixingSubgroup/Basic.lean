@@ -28,11 +28,17 @@ This file also specializes the generic `TauCeti.MulAction.nhdsFixingSubgroup` to
 subgroup `Diffeomorph.nhdsFixingSubgroup s` of diffeomorphisms that are equal to the identity on
 some neighbourhood of `s`, rather than only on `s` itself.
 
+The diffeomorphisms equal to the identity outside a compact set `K` form the fixing subgroup of
+`Kᶜ`. The union of these subgroups over all compact `K` is the group
+`Diffeomorph.compactSupportSubgroup I M n` of compactly supported diffeomorphisms.
+
 ## Main definitions
 
 * `Diffeomorph.fixingSubgroup s`: self-diffeomorphisms fixing every point of `s`.
 * `TauCeti.RelativeDiff I M n s`: the corresponding relative diffeomorphism group,
   as a type abbreviation for `Diffeomorph.fixingSubgroup s`.
+* `Diffeomorph.compactSupportSubgroup I M n`: the group `Diff_c(M)` of compactly supported
+  diffeomorphisms.
 * `Diffeomorph.nhdsFixingSubgroup s`: self-diffeomorphisms equal to the identity on a neighbourhood
   of `s`.
 
@@ -43,6 +49,8 @@ some neighbourhood of `s`, rather than only on `s` itself.
   of `Diff(M)`, and
   the whole-space fixer is trivial.
 * `Diffeomorph.fixingSubgroup_antitone`: fixing a larger set gives a smaller subgroup.
+* `Diffeomorph.mem_compactSupportSubgroup`: a diffeomorphism is compactly supported exactly when it
+  is the identity outside some compact set.
 * `Diffeomorph.fixingSubgroup_le_stabilizer`: pointwise fixing a subset implies stabilizing it
   setwise.
 * `Diffeomorph.toHomeomorph_mem_fixingSubgroup`: forgetting smoothness sends a relative
@@ -122,6 +130,33 @@ theorem fixingSubgroup_union (s t : Set M) :
     fixingSubgroup (I := I) (n := n) (s ∪ t) =
       fixingSubgroup (I := I) (n := n) s ⊓ fixingSubgroup (I := I) (n := n) t := by
   exact _root_.fixingSubgroup_union (M := M ≃ₘ^n⟮I, I⟯ M) (α := M)
+
+variable (I M n) in
+/-- The group `Diff_c(M)` of **compactly supported diffeomorphisms**: those which are the identity
+outside some compact set. -/
+def compactSupportSubgroup : Subgroup (M ≃ₘ^n⟮I, I⟯ M) where
+  carrier := {f | ∃ K, IsCompact K ∧ f ∈ fixingSubgroup (I := I) (n := n) Kᶜ}
+  one_mem' := ⟨∅, isCompact_empty, one_mem _⟩
+  mul_mem' := by
+    rintro f g ⟨K, hK, hf⟩ ⟨L, hL, hg⟩
+    exact ⟨K ∪ L, hK.union hL,
+      mul_mem (fixingSubgroup_antitone (Set.compl_subset_compl.2 Set.subset_union_left) hf)
+        (fixingSubgroup_antitone (Set.compl_subset_compl.2 Set.subset_union_right) hg)⟩
+  inv_mem' := by
+    rintro f ⟨K, hK, hf⟩
+    exact ⟨K, hK, inv_mem hf⟩
+
+/-- A diffeomorphism is compactly supported exactly when it is the identity outside some compact
+set. -/
+@[simp]
+theorem mem_compactSupportSubgroup {f : M ≃ₘ^n⟮I, I⟯ M} :
+    f ∈ compactSupportSubgroup I M n ↔ ∃ K, IsCompact K ∧ f ∈ fixingSubgroup Kᶜ :=
+  Iff.rfl
+
+/-- A diffeomorphism which is the identity outside a compact set `K` is compactly supported. -/
+theorem fixingSubgroup_compl_le_compactSupportSubgroup {K : Set M} (hK : IsCompact K) :
+    fixingSubgroup (I := I) (n := n) Kᶜ ≤ compactSupportSubgroup I M n :=
+  fun _ hf ↦ ⟨K, hK, hf⟩
 
 /-- The forgetful homomorphism to homeomorphisms sends a relative diffeomorphism to a homeomorphism
 fixing the same subset pointwise. -/

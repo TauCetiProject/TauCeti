@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
+public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import Mathlib.CategoryTheory.Sites.Subcanonical
+import Mathlib.CategoryTheory.Functor.RegularEpi
 import Mathlib.CategoryTheory.Sites.EqualizerSheafCondition
+import Mathlib.CategoryTheory.Sites.Subsheaf
 
 /-!
 # Kernel pairs of covering morphisms become coequalizers of sheaves
@@ -25,12 +28,20 @@ fppf quotient sheaf of its source by its kernel pair. This is how quotients of s
 group actions and by finite locally free equivalence relations are shown to represent fppf
 quotient sheaves.
 
+There is a version for presheaves of types: if `π : F ⟶ G` is locally surjective with kernel pair
+`p₁ p₂ : R ⟶ F`, the maps from `G` to a sheaf `H` are the maps `F ⟶ H` which equalize `p₁` and `p₂`
+(`CategoryTheory.Presieve.IsSheaf.existsUnique_comp_eq_of_isKernelPair`). The topology need not be
+subcanonical, and no presheaf has to be sheafified. If `G` is a sheaf, this describes it as the
+quotient sheaf of `F` by the equivalence relation `R`.
+
 ## Main definitions
 
 * `CategoryTheory.IsKernelPair.isColimitYonedaCofork`: the Yoneda image of the cofork
   `R ⇉ X ⟶ Y` is a colimit in `J`-sheaves.
 * `CategoryTheory.Presieve.IsSheaf.existsUnique_restriction_of_covering_singleton`:
   descent of sections along a covering singleton via its self-pullback.
+* `CategoryTheory.Presieve.IsSheaf.existsUnique_comp_eq_of_isKernelPair`: descent of morphisms to a
+  sheaf along a locally surjective morphism of presheaves via its kernel pair.
 
 ## References
 
@@ -94,5 +105,31 @@ theorem existsUnique_restriction_of_covering_singleton
   have hlimit := (Equalizer.Presieve.isSheafFor_singleton_iff H.cone H.isLimit).mp hsingleton
   rw [Types.type_equalizer_iff_unique] at hlimit
   exact hlimit s hs
+
+/-- Let `π : F ⟶ G` be a locally surjective morphism of presheaves of types with kernel pair
+`p₁ p₂ : R ⟶ F`. A morphism from `F` to a sheaf `H` which equalizes `p₁` and `p₂` factors uniquely
+through `π`. -/
+theorem existsUnique_comp_eq_of_isKernelPair {C : Type u} [Category.{v} C]
+    {J : GrothendieckTopology C} {R F G H : Cᵒᵖ ⥤ Type w} (hH : Presieve.IsSheaf J H)
+    {π : F ⟶ G} [Presheaf.IsLocallySurjective J π] {p₁ p₂ : R ⟶ F} (hR : IsKernelPair π p₁ p₂)
+    (φ : F ⟶ H) (hφ : p₁ ≫ φ = p₂ ≫ φ) : ∃! ψ : G ⟶ H, π ≫ ψ = φ := by
+  -- `φ` descends to the image of `π`, because `F` maps onto it with the same kernel pair.
+  have hR' : IsKernelPair (Subfunctor.toRange π) p₁ p₂ :=
+    IsKernelPair.cancel_right_of_mono (f₂ := (Subfunctor.range π).ι) (by rwa [Subfunctor.toRange_ι])
+  have := IsRegularEpiCategory.regularEpiOfEpi (Subfunctor.toRange π)
+  obtain ⟨χ, hχ⟩ := IsRegularEpi.exists_of_isKernelPair _ hR' φ hφ
+  -- Maps from the image to `H` extend uniquely to its sheafification in `G`, which is all of `G`.
+  let S := (Subfunctor.range π).sheafify J
+  have : IsIso S.ι := (Subfunctor.eq_top_iff_isIso _).mp <|
+    (Presheaf.isLocallySurjective_iff_range_sheafify_eq_top' J π).mp inferInstance
+  have hπ (ψ : G ⟶ H) : π ≫ ψ =
+      Subfunctor.toRange π ≫ Subfunctor.homOfLe (Subfunctor.le_sheafify J _) ≫ S.ι ≫ ψ := by
+    rw [Subfunctor.homOfLe_ι_assoc, Subfunctor.toRange_ι_assoc]
+  refine ⟨inv S.ι ≫ Subfunctor.sheafifyLift _ χ hH, ?_, fun ψ hψ ↦ ?_⟩
+  · dsimp only
+    rw [hπ, IsIso.hom_inv_id_assoc, Subfunctor.to_sheafifyLift, hχ]
+  · rw [IsIso.eq_inv_comp]
+    refine Subfunctor.to_sheafify_lift_unique _ hH _ _ ?_
+    rw [Subfunctor.to_sheafifyLift, ← cancel_epi (Subfunctor.toRange π), hχ, ← hψ, hπ]
 
 end CategoryTheory.Presieve.IsSheaf

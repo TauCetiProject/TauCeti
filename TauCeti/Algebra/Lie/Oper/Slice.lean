@@ -54,6 +54,8 @@ The case of Laurent series and formal coordinates is in `TauCeti.Algebra.Lie.Ope
 
 * `IsSl2Triple.normalForm_connectionPullback_one_tmul_f_add`: the normal form of the pullback of
   `δ + f + q` is `δ' + f + q^σ`.
+* `IsSl2Triple.normalForm_connectionPullback`: more generally, if `δ + a` has the normal form
+  `δ + f + q`, then its pullback has the normal form `δ' + f + q^σ`.
 * `IsSl2Triple.expGauge_expGauge_connectionPullback`: the pullback of an arbitrary connection
   `δ + a`, with `a - f` of nonnegative weight, is carried to `δ' + f + q^σ` by two exponential gauge
   transformations, where `δ + f + q` is the normal form of `δ + a`.
@@ -192,6 +194,21 @@ theorem connectionPullback_one_tmul_f_add (σ : B →ₐ[K] B') (v : B'ˣ)
   rw [connectionPullback_def, map_add, t.gradedPullback_one_tmul_f, smul_add, smul_smul,
     Units.mul_inv, one_smul]
 
+omit [Invertible (2 : B')] in
+/-- The rescaled pullback preserves the connections `δ + a` with `a - f` of nonnegative weight. -/
+theorem connectionPullback_sub_mem_layer_zero (σ : B →ₐ[K] B') (v : B'ˣ)
+    (δ' : Derivation K B' B') {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    connectionPullback hρ σ v δ' a - 1 ⊗ₜ f ∈
+      ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B' := by
+  have hh : (2 : K)⁻¹ • h ∈ (LieFiltration.ofEigenspaceAd K h).layer 0 :=
+    Submodule.smul_mem _ _
+      (LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero h (by simp))
+  rw [← add_sub_cancel (1 ⊗ₜ f) a, t.connectionPullback_one_tmul_f_add, add_sub_assoc,
+    add_sub_cancel_left]
+  exact sub_mem (Submodule.smul_mem _ _ (gradedPullback_mem_baseChange_layer hρ σ v ha))
+    (Submodule.smul_mem _ _ (Submodule.tmul_mem_baseChange_of_mem 1 hh))
+
 section Gauge
 
 variable [CharZero K] [FiniteDimensional K 𝔤]
@@ -246,6 +263,22 @@ theorem expGauge_expGauge_connectionPullback {σ : B →ₐ[K] B'} {v : B'ˣ}
     (t.normalFormGauge_mem_layer_two δ a)), ← normalForm_def,
     ← t.expGauge_connectionPullback_one_tmul_f_add hρ σ v δ' (t.normalForm_sub_mem_ker_ad_e δ ha),
     add_sub_cancel]
+
+/-- **The normal form of the pullback of an arbitrary connection.** Let `σ` satisfy the chain rule
+`δ' (σ b) = v σ(δ b)`, and let `δ + f + q` be the normal form of `δ + a`, where `a - f` has
+nonnegative weight. Then `δ' + f + q^σ` is the normal form of the rescaled pullback of `δ + a`. -/
+theorem normalForm_connectionPullback {σ : B →ₐ[K] B'} {v : B'ˣ}
+    {δ : Derivation K B B} {δ' : Derivation K B' B'} (hσ : ∀ b, δ' (σ b) = v * σ (δ b))
+    {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    t.normalForm δ' (connectionPullback hρ σ v δ' a) =
+      1 ⊗ₜ f + t.operPullback hρ σ v δ' (t.normalForm δ a - 1 ⊗ₜ f) := by
+  have hx := t.normalFormGauge_mem_layer_two δ a
+  rw [← t.normalForm_connectionPullback_one_tmul_f_add hρ σ v δ'
+      (t.normalForm_sub_mem_ker_ad_e δ ha), add_sub_cancel, normalForm_def t δ,
+    connectionPullback_expGauge hρ hσ (t.isNilpotent_ad_of_mem_baseChange_layer two_pos hx),
+    t.normalForm_expGauge δ' (t.connectionPullback_sub_mem_layer_zero hρ σ v δ' ha)
+      (gradedPullback_mem_baseChange_layer hρ σ v hx)]
 
 end Gauge
 

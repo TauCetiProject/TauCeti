@@ -35,6 +35,8 @@ total space of `End(V)` (`ContinuousLinearMap.isOpen_setOf_isUnit_one_add_snd`).
 `ContinuousLinearMap.isInvertible_inCoordinates_iff` reads invertibility of a fibre map
 off its coordinate expression, and `ContinuousLinearMap.hasLeftInverse_inCoordinates_iff` reads
 split injectivity (a continuous linear left inverse) the same way.
+`ContinuousLinearMap.coe_inCoordinates_eq` reads the coordinate expression, as a semilinear map,
+through the linear equivalences of the two trivializations.
 `ContinuousLinearMap.inCoordinates_comp` reads a composite
 of fibre maps as the composite of their coordinate expressions, and
 `ContinuousLinearMap.inCoordinates_id` and `ContinuousLinearMap.inCoordinates_smul` read the
@@ -276,6 +278,19 @@ theorem map_range_inCoordinates_coordChangeL [RingHomSurjective σ] {x₀ x₁ x
   · exact congrArg (Submodule.map · _) (LinearMap.ext fun _ ↦ by simp)
   · exact LinearMap.range_eq_top.mpr
       ((trivializationAt F V x₁).coordChangeL 𝕜 (trivializationAt F V x₀) x).surjective
+
+/-- In trivializations whose base sets contain the two fibre base points, the coordinate
+expression of a fibre map, as a semilinear map, is the map read through the linear equivalences of
+the two trivializations. -/
+theorem coe_inCoordinates_eq {x₀ x : B} {y₀ y : B'}
+    (hx : x ∈ (trivializationAt F V x₀).baseSet) (hy : y ∈ (trivializationAt F' W y₀).baseSet)
+    (ϕ : V x →SL[σ] W y) :
+    (inCoordinates F V F' W x₀ x y₀ y ϕ : F →ₛₗ[σ] F') =
+      ((trivializationAt F' W y₀).linearEquivAt 𝕜' y hy).toLinearMap ∘ₛₗ ϕ.toLinearMap ∘ₛₗ
+        ((trivializationAt F V x₀).linearEquivAt 𝕜 x hx).symm.toLinearMap := by
+  ext v
+  rw [inCoordinates_eq hx hy]
+  simp
 
 /-- In a preferred trivialization whose base set contains `x`, the identity on `V x` reads as the
 identity on the model fibre `F`. -/

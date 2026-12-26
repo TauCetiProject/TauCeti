@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Predictable
-public import Mathlib.Probability.Process.Stopping
-public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.SingleJump.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.Data.Finsupp.Single
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -59,16 +58,23 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.integral_add_left`, `integral_add_right`, …: the elementary integral is
   bilinear in the simple process and in the integrator.
 * `TauCeti.SimpleProcess.integral_ite_le_apply`: the elementary integral against a process with one
-  jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`.
+  jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`;
+  `TauCeti.SimpleProcess.integral_singleJump` is the version for `MeasureTheory.singleJump`.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`.
+* `TauCeti.SimpleProcess.integral_apply_eq_of_sub_bot`: it depends only on the increments of that
+  path from `⊥`.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
   integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
-* `TauCeti.SimpleProcess.stoppedProcess_integral`: the elementary integral commutes with
-  stopping at any random time.
+* `TauCeti.SimpleProcess.stoppedProcess_integral`, `TauCeti.SimpleProcess.stopIndicator_integral`:
+  the elementary integral commutes with stopping at any random time `τ`, with or without the
+  indicator of `{⊥ < τ}`.
 * `TauCeti.SimpleProcess.stronglyAdapted_integral`,
   `TauCeti.SimpleProcess.isRightContinuous_integral`: the elementary integral of an adapted
   (resp. right-continuous) process is adapted (resp. right-continuous).
+* `TauCeti.SimpleProcess.aemeasurable_iSup_lt_eNorm_integral_sq`: against a right-continuous
+  process, the supremum of the squared norm of the elementary integral strictly before a stopping
+  time is almost everywhere measurable.
 * `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`: if the path of `X` tends to `l` from the left of
   `t`, the path of `V ●[B] X` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`.
 * `TauCeti.SimpleProcess.isCadlag_integral`, `TauCeti.SimpleProcess.continuous_integral`: the
@@ -637,12 +643,30 @@ theorem integral_ite_le_apply (V : SimpleProcess E 𝓕) {s : ι} (hs : ⊥ < s)
     · simp [h1, hst, not_lt.1 h1, (not_lt.1 h1).trans hle]
   · simp [hst]
 
+/-- The elementary integral against a process with a single jump `ξ` at a deterministic time `s > ⊥`
+is the process with the single jump `B (V s) ξ` at `s`. -/
+theorem integral_singleJump (V : SimpleProcess E 𝓕) {s : ι} (hs : ⊥ < s) (ξ : Ω → F) :
+    (V ●[B] singleJump (fun _ ↦ (s : WithTop ι)) ξ) =
+      singleJump (fun _ ↦ (s : WithTop ι)) fun ω ↦ B (V s ω) (ξ ω) := by
+  have h : singleJump (fun _ ↦ (s : WithTop ι)) ξ = fun t ω ↦ if s ≤ t then ξ ω else 0 := by
+    ext t ω
+    simp [singleJump_apply]
+  ext t ω
+  simp [h, V.integral_ite_le_apply hs, singleJump_apply]
+
 /-! #### Pathwise dependence -/
 
 /-- `(V ●[B] X) t ω` depends only on the path of `X` at `ω` on `[⊥, t]`. -/
 theorem integral_apply_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {ω : Ω}
     (h : ∀ s ≤ t, X s ω = Y s ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
   simp only [integral_apply, h _ (min_le_right _ t)]
+
+/-- `(V ●[B] X) t ω` depends only on the increments from `⊥` of the path of `X` at `ω` on
+`[⊥, t]`. -/
+theorem integral_apply_eq_of_sub_bot (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {ω : Ω}
+    (h : ∀ s ≤ t, X s ω - X ⊥ ω = Y s ω - Y ⊥ ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
+  rw [← integral_sub_const_right V X (X ⊥), ← integral_sub_const_right V Y (Y ⊥)]
+  exact V.integral_apply_congr h
 
 /-- The increment of the elementary integral over `(s, t]` is the sum, over the intervals
 `(a, b]` of `V`, of the heights paired with the increments of `X` between `s ⊔ (a ⊓ t)` and
@@ -681,6 +705,19 @@ theorem stoppedProcess_integral (V : SimpleProcess E 𝓕) (X : ι → Ω → F)
   | top => simp only [WithTop.untopD_coe, min_top_right]
   | coe s => simp only [← WithTop.coe_min, WithTop.untopD_coe, min_assoc]
 
+/-- The elementary integral commutes with `stopIndicator τ`, for any random time `τ`:
+`1_{τ > ⊥} (V ●[B] X)^τ = V ●[B] (1_{τ > ⊥} X^τ)`. -/
+theorem stopIndicator_integral (V : SimpleProcess E 𝓕) (X : ι → Ω → F) (τ : Ω → WithTop ι) :
+    stopIndicator τ (V ●[B] X) = (V ●[B] stopIndicator τ X) := by
+  ext t ω
+  simp only [stopIndicator_eq_indicator', stoppedProcess_integral]
+  by_cases hω : ω ∈ {ω | ⊥ < τ ω}
+  · rw [Set.indicator_of_mem hω]
+    exact V.integral_apply_congr fun s _ ↦ (Set.indicator_of_mem hω _).symm
+  · rw [Set.indicator_of_notMem hω]
+    simp only [integral_apply, Set.indicator_of_notMem hω, sub_self, map_zero,
+      Finset.sum_const_zero]
+
 /-! #### Measurability and path regularity -/
 
 /-- The elementary integral at time `t`, as a finite sum of random variables. -/
@@ -696,6 +733,14 @@ theorem stronglyMeasurable_integral (V : SimpleProcess E 𝓕) {X : ι → Ω �
   rw [integral_eq_sum]
   exact Finset.stronglyMeasurable_sum _ fun p _ ↦ B.continuous₂.comp_stronglyMeasurable
     (((V.stronglyMeasurable_value p).mono (𝓕.le _)).prodMk ((hX _).sub (hX _)))
+
+/-- If every `X t` is almost everywhere strongly measurable, so is every `(V ●[B] X) t`. -/
+theorem aestronglyMeasurable_integral (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {P : Measure Ω}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (t : ι) :
+    AEStronglyMeasurable ((V ●[B] X) t) P := by
+  rw [integral_eq_sum]
+  exact Finset.aestronglyMeasurable_sum _ fun p _ ↦ B.aestronglyMeasurable_comp₂
+    ((V.stronglyMeasurable_value p).mono (𝓕.le _)).aestronglyMeasurable ((hX _).sub (hX _))
 
 /-- The elementary integral of a strongly adapted process is strongly adapted. -/
 theorem stronglyAdapted_integral (V : SimpleProcess E 𝓕) {X : ι → Ω → F}
@@ -723,6 +768,20 @@ theorem isRightContinuous_integral [TopologicalSpace ι] [OrderClosedTopology ι
   simp only [integral_apply]
   exact tendsto_finsetSum _ fun p _ ↦
     ((hmin p.2).sub (hmin p.1)).continuous_comp (B (V.value p ω)).continuous t
+
+/-- Let `X` have almost surely right-continuous paths and almost everywhere strongly measurable
+values. The supremum, strictly before a stopping time, of the squared norm of an elementary integral
+against `X` is almost everywhere measurable. -/
+theorem aemeasurable_iSup_lt_eNorm_integral_sq [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {P : Measure Ω}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) :
+    AEMeasurable (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖(V ●[B] X) t ω‖ₑ ^ 2) P := by
+  refine aemeasurable_iSup_lt (fun t ↦ (V.aestronglyMeasurable_integral hX t).eNorm.pow_const 2) ?_
+    fun t ↦ (𝓕.le t _ (hτ.measurableSet_gt t)).nullMeasurableSet
+  filter_upwards [hX_rc] with ω hω t _
+  exact (V.isRightContinuous_integral hω).continuous_comp
+    ((ENNReal.continuous_pow 2).comp continuous_eNorm) t
 
 /-- **Left limits of the elementary integral.** If the path of `X` at `ω` tends to `l` from the
 left of `t`, then the path of `V ●[B] X` at `ω` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`

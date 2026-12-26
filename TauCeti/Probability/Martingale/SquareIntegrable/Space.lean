@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.AEEqProcess
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
+import TauCeti.MeasureTheory.Function.Lp.SetLIntegral
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Lp
 
@@ -53,6 +54,8 @@ values: the integral extends from simple to predictable integrands by continuity
 * `TauCeti.SquareIntegrable.tendsto_eLpNorm`: `‖X_t‖_{L²}` tends to `‖X‖` as `t → ∞`.
 * `TauCeti.SquareIntegrable.eLpNorm_iSup_eNorm_le`: Doob's inequality
   `‖sup_t ‖X_t‖‖_{L²} ≤ 2 ‖X‖`, for a finite measure.
+* `TauCeti.SquareIntegrable.continuous_setLIntegral_eNorm_sub_sq`: the second moment over an event
+  of an increment of `X` is a continuous function of `X`.
 
 ## References
 
@@ -507,6 +510,19 @@ the last time is a linear isometry. -/
 theorem norm_evalL2_top [OrderTop ι] (X : SquareIntegrable E P 𝓕) :
     ‖evalL2 E P 𝓕 ⊤ X‖ = ‖X‖ := by
   rw [← toReal_eNorm, eNorm_evalL2, ← eNorm_eq_eLpNorm_top, toReal_eNorm]
+
+/-- The second moment over an event of an increment of `X` is a continuous function of
+`X ∈ ℳ²(E)`. -/
+theorem continuous_setLIntegral_eNorm_sub_sq (s t : ι) (A : Set Ω) :
+    Continuous fun X : SquareIntegrable E P 𝓕 ↦ ∫⁻ ω in A, ‖X t ω - X s ω‖ₑ ^ 2 ∂P := by
+  have h (X : SquareIntegrable E P 𝓕) : ∫⁻ ω in A, ‖X t ω - X s ω‖ₑ ^ 2 ∂P =
+      ∫⁻ ω in A, ‖(evalL2 E P 𝓕 t X - evalL2 E P 𝓕 s X : Lp E 2 P) ω‖ₑ ^ 2 ∂P := by
+    refine lintegral_congr_ae (ae_restrict_of_ae ?_)
+    filter_upwards [Lp.coeFn_sub (evalL2 E P 𝓕 t X) (evalL2 E P 𝓕 s X), coeFn_evalL2 t X,
+      coeFn_evalL2 s X] with ω h ht hs
+    rw [h, Pi.sub_apply, ht, hs]
+  simp_rw [h]
+  exact (Lp.continuous_setLIntegral_eNorm_sq A).comp (by fun_prop)
 
 end SquareIntegrable
 
