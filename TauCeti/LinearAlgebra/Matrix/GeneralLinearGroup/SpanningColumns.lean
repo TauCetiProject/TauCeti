@@ -12,9 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 Over any semiring `R`, the rows of an invertible matrix `U : GL n R` span `n → R`
 (`Matrix.GeneralLinearGroup.span_range_row_eq_top`), and over a commutative semiring `R`, its
-columns span `n → R` (`Matrix.GeneralLinearGroup.span_range_col_eq_top`). Hence multiplying
-a matrix over an `R`-algebra on the right by the image of `U` preserves its column span over `R`
-(`Matrix.span_col_mul_map_algebraMap`).
+columns span `n → R` (`Matrix.GeneralLinearGroup.span_range_col_eq_top`).
 
 Conversely, over a division ring `K`, a subset `s : Set (n → K)` spans `n → K` if and only if
 there is an invertible matrix `U : GL n K` whose rows all lie in `s`
@@ -69,23 +67,6 @@ theorem span_range_col_eq_top {R n : Type*} [CommSemiring R] [Fintype n] [Decida
   exact fun v ↦ ⟨U⁻¹.val *ᵥ v, by simp [mulVec_mulVec]⟩
 
 end Matrix.GeneralLinearGroup
-
-/-- Changing the generators of a column span by an invertible matrix over the
-coefficient ring preserves the span, including for rectangular matrices over an algebra. -/
-theorem Matrix.span_col_mul_map_algebraMap {R A m n : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [Fintype n] [DecidableEq n] (M : Matrix m n A) (U : GL n R) :
-    span R (Set.range (M * U.val.map (algebraMap R A)).col) = span R (Set.range M.col) := by
-  let f : (n → A) →ₗ[R] m → A :=
-    { toFun := M.mulVec
-      map_add' := M.mulVec_add
-      map_smul' := M.mulVec_smul }
-  let g := f.comp ((Algebra.linearMap R A).compLeft n)
-  have he (V : GL n R) :
-      span R (Set.range (M * V.val.map (algebraMap R A)).col) = Submodule.map g ⊤ := by
-    rw [← V.span_range_col_eq_top, Submodule.map_span, ← Set.range_comp]
-    congr 2
-  simpa only [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one] using
-    (he U).trans (he 1).symm
 
 namespace TauCeti
 
