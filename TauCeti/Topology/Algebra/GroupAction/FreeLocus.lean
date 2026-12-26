@@ -23,6 +23,10 @@ points with nontrivial stabilizer, where the full orbit projection need not be a
 The free locus is locally compact and the action on it is free and properly discontinuous, so
 the generic constructions for free properly discontinuous quotients apply to it by instance
 search.
+
+The complement of the free locus is the union of the sets of fixed points of the elements `g ≠ 1`
+(`TauCeti.compl_freeLocus_eq_iUnion_fixedBy`), and this union is locally finite
+(`TauCeti.locallyFinite_fixedBy`).
 -/
 
 public section
@@ -44,6 +48,15 @@ def freeLocus : SubMulAction G X where
 @[simp]
 theorem mem_freeLocus {x : X} : x ∈ freeLocus G X ↔ MulAction.stabilizer G x = ⊥ :=
   Iff.rfl
+
+/-- The points outside the free locus are the fixed points of the elements different from `1`. -/
+theorem compl_freeLocus_eq_iUnion_fixedBy :
+    (freeLocus G X : Set X)ᶜ = ⋃ g : {g : G // g ≠ 1}, MulAction.fixedBy X (g : G) := by
+  ext x
+  rw [Set.mem_compl_iff, SetLike.mem_coe, mem_freeLocus, Subgroup.eq_bot_iff_forall]
+  simp only [MulAction.mem_stabilizer_iff, Set.mem_iUnion, MulAction.mem_fixedBy, Subtype.exists]
+  push Not
+  exact exists_congr fun g ↦ ⟨fun ⟨h, h1⟩ ↦ ⟨h1, h⟩, fun ⟨h1, h⟩ ↦ ⟨h, h1⟩⟩
 
 /-- An injective equivariant map carries the free locus onto the part of the free locus in its
 range. -/
@@ -94,6 +107,14 @@ instance freeLocus.instSecondCountableTopologyQuotient [TopologicalSpace X]
   have : SecondCountableTopology (freeLocus G X) :=
     inferInstanceAs (SecondCountableTopology (freeLocus G X : Set X))
   ContinuousConstSMul.secondCountableTopology
+
+/-- The sets of fixed points of the elements of a group acting properly discontinuously on a weakly
+locally compact space form a locally finite family. -/
+theorem locallyFinite_fixedBy [TopologicalSpace X] [WeaklyLocallyCompactSpace X]
+    [ProperlyDiscontinuousSMul G X] : LocallyFinite fun g : G ↦ MulAction.fixedBy X g := fun x ↦
+  let ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
+  ⟨K, hKx, (properlyDiscontinuousSMul_iff.1 ‹_› hK hK).subset
+    fun _ ⟨y, hgy, hy⟩ ↦ ⟨y, ⟨y, hy, hgy⟩, hy⟩⟩
 
 section Topology
 

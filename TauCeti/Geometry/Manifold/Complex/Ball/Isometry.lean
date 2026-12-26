@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.ProjectiveBall
 public import TauCeti.Geometry.Manifold.Complex.Ball.KahlerForm
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Biholomorphism
@@ -30,6 +30,8 @@ homogeneous Kähler manifold, the ball model of complex hyperbolic space.
 
 * `TauCeti.ComplexUnitBall.instContMDiffConstSMul`: the action is by holomorphic maps.
 * `TauCeti.ComplexUnitBall.instIsPretransitive`: the action is transitive.
+* `TauCeti.ComplexUnitBall.homeomorphBall_smul`: it corresponds to the action of `PU(1, q)` on the
+  subtype `Metric.ball 0 1`.
 * `TauCeti.ComplexUnitBall.mpullback_smul_kahlerForm`: the Kähler form is `U(1, q)`-invariant.
 * `TauCeti.ComplexUnitBall.inner_mfderiv_smul`: the metric is `U(1, q)`-invariant.
 
@@ -70,6 +72,16 @@ instance instMulAction :
   mul_smul g h x := ext <| by
     rw [coe_smul, coe_smul, coe_smul, Subgroup.coe_mul,
       ballMap_mul_of_mem h.property x.norm_coe_lt_one.le]
+
+/-- The homeomorphism `homeomorphBall` carries the action of `g ∈ U(1, q)` on the manifold
+`ComplexUnitBall` to the action of the class of `g` in `PU(1, q)` on the ball. -/
+theorem homeomorphBall_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
+    (x : ComplexUnitBall (EuclideanSpace ℂ q)) :
+    homeomorphBall _ (g • x) =
+      (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) • homeomorphBall _ x :=
+  Subtype.ext <| by
+    rw [coe_homeomorphBall, coe_smul, ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_ball,
+      coe_homeomorphBall]
 
 /-- **`U(1, q)` acts transitively on the ball.** -/
 instance instIsPretransitive : MulAction.IsPretransitive (indefiniteUnitaryGroup (Fin 1) q ℂ)
