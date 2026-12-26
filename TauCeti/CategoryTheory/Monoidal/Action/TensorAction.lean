@@ -1,0 +1,175 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
+public import TauCeti.CategoryTheory.Monoidal.Action.Basic
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
+
+/-!
+# Actions by monoidal functors
+
+Let a monoidal category `S` act on a monoidal category `C`. The action is a *tensor action* if each
+functor `X ↦ s ⊙ₗ X` is monoidal, and the morphisms of `S`, the associator and the unitor of the
+action act by monoidal transformations. For `S = Discrete G` this is an action of the group `G` by
+monoidal autoequivalences.
+
+## Main definitions
+
+* `TauCeti.TensorAction`: an action of a monoidal category on a monoidal category by monoidal
+  functors, with monoidal coherence transformations.
+* `TauCeti.TensorAction.actionTensorObjIso`: the comparison `s ⊙ₗ (X ⊗ Y) ≅ (s ⊙ₗ X) ⊗ (s ⊙ₗ Y)`.
+* `TauCeti.TensorAction.actionTensorUnitIso`: the comparison `s ⊙ₗ 𝟙_ C ≅ 𝟙_ C`.
+
+## References
+
+* P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, Mathematical Surveys and
+  Monographs 205 (2015), Definition 2.7.1.
+-/
+
+public section
+
+namespace TauCeti
+
+open CategoryTheory MonoidalCategory MonoidalLeftAction Functor
+
+/-- **An action by monoidal functors** of a monoidal category `S` on a monoidal category `C`: each
+functor `X ↦ s ⊙ₗ X` is monoidal, and the morphisms of `S`, the associator and the unitor of the
+action act by monoidal transformations. For `S = Discrete G` this is an action of the group `G` by
+monoidal autoequivalences. -/
+class TensorAction (S C : Type*) [Category* S] [MonoidalCategory S] [Category* C]
+    [MonoidalCategory C] [MonoidalLeftAction S C] where
+  /-- The action functors are monoidal. -/
+  [monoidal (s : S) : (actionLeft C s).Monoidal]
+  /-- Morphisms of `S` act by monoidal transformations. -/
+  isMonoidal_map {s t : S} (f : s ⟶ t) : NatTrans.IsMonoidal ((curriedAction S C).map f)
+  /-- The associator of the action is monoidal. -/
+  isMonoidal_assoc (s t : S) : NatTrans.IsMonoidal (actionLeftTensorIso C s t).hom
+  /-- The unitor of the action is monoidal. -/
+  isMonoidal_unit : NatTrans.IsMonoidal (actionUnitNatIso S C).hom
+
+namespace TensorAction
+
+attribute [instance_reducible, instance] monoidal
+attribute [instance] isMonoidal_map isMonoidal_assoc isMonoidal_unit
+
+/-- A monoidal transformation between strong monoidal functors commutes with the oplax unit
+comparisons. -/
+private theorem app_comp_η {C D : Type*} [Category* C] [MonoidalCategory C] [Category* D]
+    [MonoidalCategory D] {F G : C ⥤ D} [F.Monoidal] [G.Monoidal] (τ : F ⟶ G) [τ.IsMonoidal] :
+    τ.app (𝟙_ C) ≫ OplaxMonoidal.η G = OplaxMonoidal.η F := by
+  rw [← cancel_epi (LaxMonoidal.ε F), NatTrans.IsMonoidal.unit_assoc, Monoidal.ε_η, Monoidal.ε_η]
+
+variable {S C : Type*} [Category* S] [MonoidalCategory S] [Category* C] [MonoidalCategory C]
+  [MonoidalLeftAction S C] [TensorAction S C]
+
+/-- The tensor comparison `s ⊙ₗ (X ⊗ Y) ≅ (s ⊙ₗ X) ⊗ (s ⊙ₗ Y)` of an action by monoidal
+functors. -/
+def actionTensorObjIso (s : S) (X Y : C) : s ⊙ₗ (X ⊗ Y) ≅ (s ⊙ₗ X) ⊗ (s ⊙ₗ Y) :=
+  (Monoidal.μIso (actionLeft C s) X Y).symm
+
+/-- The tensor comparison is the oplax comparison of the action functor. -/
+theorem actionTensorObjIso_hom (s : S) (X Y : C) :
+    (actionTensorObjIso s X Y).hom = OplaxMonoidal.δ (actionLeft C s) X Y := (rfl)
+
+/-- The inverse of the tensor comparison is the lax comparison of the action functor. -/
+theorem actionTensorObjIso_inv (s : S) (X Y : C) :
+    (actionTensorObjIso s X Y).inv = LaxMonoidal.μ (actionLeft C s) X Y := (rfl)
+
+variable (C) in
+/-- The unit comparison `s ⊙ₗ 𝟙_ C ≅ 𝟙_ C` of an action by monoidal functors. -/
+def actionTensorUnitIso (s : S) : s ⊙ₗ (𝟙_ C) ≅ 𝟙_ C :=
+  (Monoidal.εIso (actionLeft C s)).symm
+
+/-- The unit comparison is the oplax comparison of the action functor. -/
+theorem actionTensorUnitIso_hom (s : S) :
+    (actionTensorUnitIso C s).hom = OplaxMonoidal.η (actionLeft C s) := (rfl)
+
+/-- The inverse of the unit comparison is the lax comparison of the action functor. -/
+theorem actionTensorUnitIso_inv (s : S) :
+    (actionTensorUnitIso C s).inv = LaxMonoidal.ε (actionLeft C s) := (rfl)
+
+/-! The proofs below state the laws of the monoidal functors `actionLeft C s` in the notation of the
+action: `(actionLeft C s).obj X` is `s ⊙ₗ X` and `(actionLeft C s).map f` is `s ⊴ₗ f`, both by
+definition. -/
+
+/-- The tensor comparison is natural in the objects of `C`. -/
+@[reassoc]
+theorem actionTensorObjIso_hom_naturality (s : S) {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') :
+    s ⊴ₗ (f ⊗ₘ g) ≫ (actionTensorObjIso s X' Y').hom =
+      (actionTensorObjIso s X Y).hom ≫ (s ⊴ₗ f ⊗ₘ s ⊴ₗ g) :=
+  (OplaxMonoidal.δ_natural (actionLeft C s) f g).symm
+
+/-- The tensor comparison is natural in the acting object. -/
+@[reassoc]
+theorem actionTensorObjIso_hom_naturality_left {s t : S} (f : s ⟶ t) (X Y : C) :
+    f ⊵ₗ (X ⊗ Y) ≫ (actionTensorObjIso t X Y).hom =
+      (actionTensorObjIso s X Y).hom ≫ (f ⊵ₗ X ⊗ₘ f ⊵ₗ Y) :=
+  (NatTrans.IsMonoidal.δ_comp_tensorHom_app ((curriedAction S C).map f) X Y).symm
+
+/-- The unit comparison is natural in the acting object. -/
+@[reassoc]
+theorem actionTensorUnitIso_hom_naturality {s t : S} (f : s ⟶ t) :
+    f ⊵ₗ (𝟙_ C) ≫ (actionTensorUnitIso C t).hom = (actionTensorUnitIso C s).hom :=
+  app_comp_η ((curriedAction S C).map f)
+
+/-- The tensor comparison is compatible with the associator of the action. -/
+@[reassoc]
+theorem actionTensorObjIso_hom_tensor (s t : S) (X Y : C) :
+    (actionTensorObjIso (s ⊗ t) X Y).hom ≫ ((αₗ s t X).hom ⊗ₘ (αₗ s t Y).hom) =
+      (αₗ s t (X ⊗ Y)).hom ≫ s ⊴ₗ (actionTensorObjIso t X Y).hom ≫
+        (actionTensorObjIso s _ _).hom := by
+  have h := NatTrans.IsMonoidal.δ_comp_tensorHom_app (actionLeftTensorIso C s t).hom X Y
+  simp only [OplaxMonoidal.comp_δ, actionLeftTensorIso_hom_app] at h
+  exact h
+
+/-- The unit comparison is compatible with the associator of the action. -/
+@[reassoc]
+theorem actionTensorUnitIso_hom_tensor (s t : S) :
+    (actionTensorUnitIso C (s ⊗ t)).hom =
+      (αₗ s t (𝟙_ C)).hom ≫ s ⊴ₗ (actionTensorUnitIso C t).hom ≫
+        (actionTensorUnitIso C s).hom := by
+  have h := app_comp_η (actionLeftTensorIso C s t).hom
+  simp only [OplaxMonoidal.comp_η, actionLeftTensorIso_hom_app] at h
+  exact h.symm
+
+/-- The tensor comparison at the unit of `S` is given by the unitor of the action. -/
+@[reassoc]
+theorem actionTensorObjIso_hom_unit (X Y : C) :
+    (actionTensorObjIso (𝟙_ S) X Y).hom ≫ ((λₗ X).hom ⊗ₘ (λₗ Y).hom) = (λₗ (X ⊗ Y)).hom :=
+  -- The oplax comparison of the identity functor is an identity by definition.
+  (NatTrans.IsMonoidal.δ_comp_tensorHom_app (actionUnitNatIso S C).hom X Y).trans
+    (Category.comp_id _)
+
+/-- The unit comparison at the unit of `S` is the unitor of the action. -/
+theorem actionTensorUnitIso_hom_unit :
+    (actionTensorUnitIso C (𝟙_ S)).hom = (λₗ (𝟙_ C)).hom :=
+  (app_comp_η (actionUnitNatIso S C).hom).symm.trans (Category.comp_id _)
+
+/-- The tensor comparison is compatible with the associator of `C`. -/
+@[reassoc]
+theorem actionTensorObjIso_hom_associator (s : S) (X Y Z : C) :
+    s ⊴ₗ (α_ X Y Z).hom ≫ (actionTensorObjIso s X (Y ⊗ Z)).hom ≫
+        (s ⊙ₗ X) ◁ (actionTensorObjIso s Y Z).hom =
+      (actionTensorObjIso s (X ⊗ Y) Z).hom ≫ (actionTensorObjIso s X Y).hom ▷ (s ⊙ₗ Z) ≫
+        (α_ _ _ _).hom :=
+  (OplaxMonoidal.associativity (actionLeft C s) X Y Z).symm
+
+/-- The action on the left unitor of `C`, in terms of the comparisons. -/
+theorem actionHomRight_leftUnitor_hom (s : S) (X : C) :
+    s ⊴ₗ (λ_ X).hom = (actionTensorObjIso s (𝟙_ C) X).hom ≫
+      (actionTensorUnitIso C s).hom ▷ (s ⊙ₗ X) ≫ (λ_ (s ⊙ₗ X)).hom :=
+  (OplaxMonoidal.left_unitality_hom (actionLeft C s) X).symm
+
+/-- The action on the right unitor of `C`, in terms of the comparisons. -/
+theorem actionHomRight_rightUnitor_hom (s : S) (X : C) :
+    s ⊴ₗ (ρ_ X).hom = (actionTensorObjIso s X (𝟙_ C)).hom ≫
+      (s ⊙ₗ X) ◁ (actionTensorUnitIso C s).hom ≫ (ρ_ (s ⊙ₗ X)).hom :=
+  (OplaxMonoidal.right_unitality_hom (actionLeft C s) X).symm
+
+end TensorAction
+
+end TauCeti
