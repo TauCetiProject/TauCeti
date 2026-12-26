@@ -28,6 +28,7 @@ Let `f : X ⟶ Y` be a quasi-compact quasi-separated morphism of schemes. The to
 complexes with quasi-coherent cohomology, the canonical map `⨁ Rf_* Lᵢ ⟶ Rf_* (⨁ Lᵢ)` is an
 isomorphism. Equivalently, the restriction of `Rf_*` to `D_QCoh(𝒪_X)` preserves coproducts
 (`AlgebraicGeometry.Scheme.Hom.preservesColimitsOfShape_discrete_ι_comp_totalDirectImage`).
+The induced functor `Scheme.Hom.totalDirectImageDQCoh` therefore also preserves coproducts.
 This is [Stacks, Lemma 36.4.5](https://stacks.math.columbia.edu/tag/08DZ), the input that Brown
 representability needs to construct the right adjoint of `Rf_*`.
 
@@ -360,5 +361,16 @@ instance preservesColimitsOfShape_discrete_ι_comp_totalDirectImage {X Y : Schem
     preservesColimit_of_iso_diagram _ (Discrete.natIso fun _ ↦ Iso.refl _ :
       Discrete.functor (fun j ↦ (K.obj ⟨j⟩).obj) ≅ K ⋙ (DQCoh X).ι)
   infer_instance
+
+/-- The functor on quasi-coherent derived categories induced by a quasi-compact
+quasi-separated morphism preserves coproducts. -/
+instance preservesColimitsOfShape_discrete_totalDirectImageDQCoh {X Y : Scheme.{u}}
+    [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules] (f : X ⟶ Y)
+    [QuasiCompact f] [QuasiSeparated f] (J : Type w'') [Small.{u} J] :
+    PreservesColimitsOfShape (Discrete J) f.totalDirectImageDQCoh := by
+  have : PreservesColimitsOfShape (Discrete J)
+      (f.totalDirectImageDQCoh ⋙ (DQCoh Y).ι) :=
+    preservesColimitsOfShape_of_natIso (f.totalDirectImageDQCohCompιIso).symm
+  exact preservesColimitsOfShape_of_reflects_of_preserves f.totalDirectImageDQCoh (DQCoh Y).ι
 
 end AlgebraicGeometry.Scheme.Hom

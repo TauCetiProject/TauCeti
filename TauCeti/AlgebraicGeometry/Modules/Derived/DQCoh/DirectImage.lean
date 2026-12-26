@@ -22,6 +22,8 @@ The total direct image along a quasi-compact quasi-separated morphism preserves 
 cohomology (`Scheme.Hom.totalDirectImage_mem_DQCoh`). Open base change reduces the claim to an
 affine target. Mayer–Vietoris induction on quasi-compact quasi-separated opens reduces it further
 to an affine source, using the cone of the unit for one member of a two-open cover.
+The induced triangulated functor on the full subcategories is `Scheme.Hom.totalDirectImageDQCoh`;
+its composite with the inclusion is the ambient total direct image.
 
 For a morphism of affine schemes, the total direct image of a complex with quasi-coherent terms
 is computed by taking its direct image termwise. This gives preservation of quasi-coherent
@@ -163,5 +165,55 @@ theorem totalDirectImage_mem_DQCoh
     (f.totalDirectImage.obj K)).2 fun i ↦ ?_
   exact (DQCoh (V i)).prop_of_iso ((f.restrictTotalDirectImageIso (V i)).symm.app K)
     ((f ∣_ V i).totalDirectImage_mem_DQCoh_of_isAffineTarget (DQCoh.restrict _ hK))
+
+/-- The total direct image of a quasi-compact quasi-separated morphism, as a functor between
+the full derived categories of complexes with quasi-coherent cohomology. -/
+abbrev totalDirectImageDQCoh [HasDerivedCategory.{w} X.Modules]
+    [HasDerivedCategory.{w'} Y.Modules] [QuasiCompact f] [QuasiSeparated f] :
+    (DQCoh X).FullSubcategory ⥤ (DQCoh Y).FullSubcategory :=
+  (DQCoh Y).lift ((DQCoh X).ι ⋙ f.totalDirectImage)
+    fun K ↦ f.totalDirectImage_mem_DQCoh K.property
+
+@[simp]
+lemma totalDirectImageDQCoh_obj_obj [HasDerivedCategory.{w} X.Modules]
+    [HasDerivedCategory.{w'} Y.Modules] [QuasiCompact f] [QuasiSeparated f]
+    (K : (DQCoh X).FullSubcategory) :
+    (f.totalDirectImageDQCoh.obj K).obj = f.totalDirectImage.obj K.obj := (rfl)
+
+@[simp]
+lemma totalDirectImageDQCoh_map_hom [HasDerivedCategory.{w} X.Modules]
+    [HasDerivedCategory.{w'} Y.Modules] [QuasiCompact f] [QuasiSeparated f]
+    {K L : (DQCoh X).FullSubcategory} (a : K ⟶ L) :
+    (f.totalDirectImageDQCoh.map a).hom = f.totalDirectImage.map a.hom := (rfl)
+
+/-- Forgetting quasi-coherence after taking total direct image recovers the ambient total
+direct image. -/
+def totalDirectImageDQCohCompιIso [HasDerivedCategory.{w} X.Modules]
+    [HasDerivedCategory.{w'} Y.Modules] [QuasiCompact f] [QuasiSeparated f] :
+    f.totalDirectImageDQCoh ⋙ (DQCoh Y).ι ≅ (DQCoh X).ι ⋙ f.totalDirectImage :=
+  (DQCoh Y).liftCompιIso _ _
+
+noncomputable instance [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
+    [QuasiCompact f] [QuasiSeparated f] : f.totalDirectImageDQCoh.CommShift ℤ :=
+  Functor.CommShift.ofComp f.totalDirectImageDQCohCompιIso ℤ
+
+noncomputable instance [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
+    [QuasiCompact f] [QuasiSeparated f] :
+    NatTrans.CommShift f.totalDirectImageDQCohCompιIso.hom ℤ :=
+  Functor.CommShift.ofComp_compatibility _ _
+
+instance [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
+    [QuasiCompact f] [QuasiSeparated f] : f.totalDirectImageDQCoh.IsTriangulated := by
+  rw [Functor.isTriangulated_iff_comp_right f.totalDirectImageDQCohCompιIso]
+  infer_instance
+
+variable (X) in
+/-- Total direct image along the identity acts as the identity on quasi-coherent complexes. -/
+noncomputable def totalDirectImageDQCohIdIso [HasDerivedCategory.{w} X.Modules] :
+    totalDirectImageDQCoh (𝟙 X) ≅ 𝟭 (DQCoh X).FullSubcategory :=
+  Functor.fullyFaithfulCancelRight (DQCoh X).ι
+    (totalDirectImageDQCohCompιIso (𝟙 X) ≪≫
+      Functor.isoWhiskerLeft (DQCoh X).ι (totalDirectImageIdIso X) ≪≫
+      (DQCoh X).ι.rightUnitor ≪≫ (DQCoh X).ι.leftUnitor.symm)
 
 end AlgebraicGeometry.Scheme.Hom
