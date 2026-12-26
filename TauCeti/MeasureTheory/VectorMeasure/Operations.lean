@@ -53,14 +53,11 @@ theorem exists_map_subtypeVal_eq_restrict (v : VectorMeasure α M) (s : Set α) 
   by_cases hs : MeasurableSet s
   swap
   · exact ⟨0, by rw [map_zero, restrict_not_measurable _ hs]⟩
-  rcases isEmpty_or_nonempty s with hempty | ⟨⟨x₀⟩⟩
-  · refine ⟨0, ?_⟩
-    rw [map_zero, Set.isEmpty_coe_sort.1 hempty, restrict_empty]
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, by rw [map_zero, restrict_empty]⟩
   -- Read `v.restrict s` on the subtype through a measurable map `g : α → s` that is the identity
   -- on `s`.
-  classical
-  let g : α → s := fun x => if h : x ∈ s then ⟨x, h⟩ else x₀
-  have hg : Measurable g := Measurable.dite (f := id) measurable_id measurable_const hs
+  obtain ⟨g, hg, hgs⟩ := hs.exists_measurable_proj hne
   have hval : Measurable ((↑) : s → α) := measurable_subtypeVal
   refine ⟨(v.restrict s).map g, ?_⟩
   ext t ht
@@ -68,7 +65,10 @@ theorem exists_map_subtypeVal_eq_restrict (v : VectorMeasure α M) (s : Set α) 
     restrict_apply _ hs ht]
   congr 1
   ext x
-  by_cases hx : x ∈ s <;> simp [g, hx]
+  by_cases hx : x ∈ s
+  · have hgx : g x = ⟨x, hx⟩ := hgs ⟨x, hx⟩
+    simp [hx, hgx]
+  · simp [hx]
 
 end
 
