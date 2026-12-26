@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 public import TauCeti.QuantumGroups.QuantumInteger.HigherSerre
+import TauCeti.Algebra.Module.NilpotentAction
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization.DividedPower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Sum
@@ -228,34 +229,6 @@ theorem sum_specializedDividedF_mul_specializedDividedF_mul_eq_zero (hij : i ≠
 
 /-! ### Vectors killed by almost all divided powers -/
 
-omit [Algebra ℤ[T;T⁻¹] R] in
-/-- Let `x₀ = 1`, `x₁, x₂, …` be elements of an `R`-algebra with `xₖ xₗ ∈ R xₖ₊ₗ`, and suppose that
-`y` satisfies relations `∑_(s ≤ m) c_s x_(m-s) y x_s = 0` with `c₀ = 1`, for all `m > b`. If
-`x_s g = 0` for all `s ≥ r`, then `x_m y g = 0` for all `m ≥ r + b`. -/
-private theorem smul_smul_eq_zero_of_sum_eq_zero {S M : Type*} [Ring S] [Algebra R S]
-    [AddCommGroup M] [Module S M] {x : ℕ → S} {y : S} {b : ℕ} (hx : x 0 = 1)
-    (hmul : ∀ k l, ∃ c : R, x k * x l = c • x (k + l))
-    (hrel : ∀ m, b < m → ∃ c : ℕ → R, c 0 = 1 ∧
-      ∑ s ∈ range (m + 1), c s • (x (m - s) * y * x s) = 0)
-    {r : ℕ} {g : M} (hg : ∀ s, r ≤ s → x s • g = 0) {m : ℕ} (hm : r + b ≤ m) :
-    x m • y • g = 0 := by
-  induction r using Nat.strong_induction_on generalizing g m with
-  | _ r ih =>
-  rcases Nat.eq_zero_or_pos r with rfl | hr
-  · have h0 : g = 0 := by simpa [hx] using hg 0 le_rfl
-    rw [h0, smul_zero, smul_zero]
-  obtain ⟨c, hc, h⟩ := hrel m (by omega)
-  replace h := congrArg (· • g) h
-  simp only [sum_smul, zero_smul, Algebra.smul_def, mul_smul] at h
-  -- Every term of the relation other than the one for `s = 0` kills `g`.
-  rw [sum_range_succ', sum_eq_zero fun s _ => ?_] at h
-  · simpa [hc, hx] using h
-  rcases lt_or_ge (s + 1) r with hs | hs
-  · rw [ih (r - (s + 1)) (by omega) (g := x (s + 1) • g) (fun t ht => ?_) (by omega), smul_zero]
-    obtain ⟨d, hd⟩ := hmul t (s + 1)
-    rw [← mul_smul, hd, Algebra.smul_def, mul_smul, hg _ (by omega), smul_zero]
-  · rw [hg _ hs, smul_zero, smul_zero, smul_zero]
-
 variable {R} {M : Type*} [AddCommGroup M] [Module (IntegralFormBaseChange D R) M]
 
 /-- Let `i ≠ j`. If a vector `g` of a `U_R`-module is killed by `Eᵢ^(s)` for all `s ≥ r`, then
@@ -265,7 +238,7 @@ theorem specializedDividedE_smul_specializedDividedE_smul_eq_zero (hij : i ≠ j
     (hm : r - D.cartan i j * n ≤ m) :
     specializedDividedE D R i m • specializedDividedE D R j n • g = 0 := by
   have hc := D.natCast_toNat_neg_cartan hij
-  refine smul_smul_eq_zero_of_sum_eq_zero R (b := (-D.cartan i j).toNat * n)
+  refine dividedPowers_smul_smul_eq_zero_of_sum_eq_zero (R := R) (b := (-D.cartan i j).toNat * n)
     (specializedDividedE_zero D R i)
     (fun k l => ⟨_, specializedDividedE_mul_specializedDividedE D R i k l⟩)
     (fun m hm => ⟨_, ?_, sum_specializedDividedE_mul_specializedDividedE_mul_eq_zero R hij
@@ -282,7 +255,7 @@ theorem specializedDividedF_smul_specializedDividedF_smul_eq_zero (hij : i ≠ j
     (hm : r - D.cartan i j * n ≤ m) :
     specializedDividedF D R i m • specializedDividedF D R j n • g = 0 := by
   have hc := D.natCast_toNat_neg_cartan hij
-  refine smul_smul_eq_zero_of_sum_eq_zero R (b := (-D.cartan i j).toNat * n)
+  refine dividedPowers_smul_smul_eq_zero_of_sum_eq_zero (R := R) (b := (-D.cartan i j).toNat * n)
     (specializedDividedF_zero D R i)
     (fun k l => ⟨_, specializedDividedF_mul_specializedDividedF D R i k l⟩)
     (fun m hm => ⟨_, ?_, sum_specializedDividedF_mul_specializedDividedF_mul_eq_zero R hij
