@@ -11,10 +11,12 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.MeasureTheory.Function.Lorentz
 import Mathlib.Data.Nat.Cast.SetInterval
+import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Module.UMD.Predictable.TwoSided
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.OnCover
+import TauCeti.Probability.Independence.Centered
 import TauCeti.Probability.Martingale.Transform.Boundedness
 import TauCeti.Probability.Martingale.Transform.Maximal.WeakOne.TwoSided
 import TauCeti.Probability.Process.Filtration.Comp
@@ -34,6 +36,11 @@ conditional expectation of `fᵢ ∈ Lᵖ` given `F i`. **Stein's inequality** b
 upper randomized UMD bound of the target space at the same exponent `1 ≤ p < ∞`
 (`TauCeti.UMD.RandomBound.rademacherELpNorm_le_of_isRelativeCondExp`). The ambient measure may be
 infinite; only the filtration needs to be σ-finite.
+
+For the coordinates `ω₀, …, ω_{k-1}` of a product of a centred probability law with finite
+`p`-th moment, conditioning the `i`-th random sum `∑ j, ωⱼ • y (i, j)` on `ω₀, …, ωᵢ` truncates
+it to `j ≤ i`, so Stein's inequality bounds these truncations of `k` sums randomized by
+independent fair real signs (`TauCeti.UMD.RandomBound.rademacherELpNorm_sum_Iic_le`).
 
 A cube bound `C` at a single exponent `1 ≤ q < ∞` controls the maximal partial sums
 `max_{k ≤ n} ‖∑_{i < k} rᵢ gᵢ‖` (`TauCeti.prefixSum`) in every Lʳ with `1 < r < ∞`, and in weak
@@ -436,6 +443,61 @@ theorem RandomBound.rademacherELpNorm_le_of_isRelativeCondExp [SigmaFiniteFiltra
     _ ≤ C * eLpNorm (fun z ↦ ∑ k, d k z) p ((uniformOn univ).prod μ) := hbound
     _ = C * rademacherELpNorm f p μ := by
         rw [hsum, rademacherELpNorm_eq_eLpNorm_prod f p μ fun j ↦ (hf j).aestronglyMeasurable]
+
+/-! ### Coordinate random sums -/
+
+section Coordinates
+
+variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+  {C : ℝ≥0} {k : ℕ}
+
+/-- **Stein's inequality for coordinate random sums.** Let the coordinates `ω₀, …, ω_{k-1}` be
+independent with a centred law and finite `p`-th moment. Truncating the `i`-th random sum
+`∑ j, ωⱼ • y (i, j)` to the indices `j ≤ i` costs at most an upper randomized UMD bound when the
+`k` sums are randomized by independent fair real signs, for `1 ≤ p < ∞`. -/
+theorem RandomBound.rademacherELpNorm_sum_Iic_le (h : RandomBound E true p C) (hp : 1 ≤ p)
+    (hp_top : p ≠ ∞) (hν : MemLp id p ν) (h0 : ∫ z, z ∂ν = 0) (y : Fin k × Fin k → E) :
+    rademacherELpNorm (fun i (ω : Fin k → 𝕜) ↦ ∑ j ∈ Finset.Iic i, ω j • y (i, j)) p
+        (Measure.pi fun _ ↦ ν) ≤
+      C * rademacherELpNorm (fun i (ω : Fin k → 𝕜) ↦ ∑ j, ω j • y (i, j)) p
+        (Measure.pi fun _ ↦ ν) := by
+  set P := Measure.pi fun _ : Fin k ↦ ν
+  -- The filtration of the coordinates with index at most `n`.
+  let F : Filtration ℕ (MeasurableSpace.pi : MeasurableSpace (Fin k → 𝕜)) :=
+    { seq := fun n ↦ cylinderEvents {l : Fin k | l.val ≤ n}
+      mono' := fun _ _ hab ↦ cylinderEvents_mono fun _ hl ↦ le_trans hl hab
+      le' := fun _ ↦ cylinderEvents_le_pi }
+  have hf (i : Fin k) : MemLp (fun ω : Fin k → 𝕜 ↦ ∑ j, ω j • y (i, j)) p P :=
+    memLp_finsetSum _ fun j _ ↦
+      (hν.comp_measurePreserving (measurePreserving_eval _ j)).smul (memLp_top_const (y (i, j)))
+  have hstein := h.rademacherELpNorm_le_of_isRelativeCondExp hp hp_top hf
+    (fun i ↦ ((hf i).integrable hp).isRelativeCondExp_condExp (m := F i.val) (hm := F.le i.val))
+  refine le_of_eq_of_le (rademacherELpNorm_congr_ae _ _ _ fun i ↦ ?_) hstein
+  -- Conditioning on the coordinates `ωₗ` with `l ≤ i` keeps exactly the terms with `j ≤ i`,
+  -- because the coordinates are independent and centred.
+  have hF : F i.val = ⨆ l ∈ Finset.Iic i,
+      MeasurableSpace.comap (fun ω : Fin k → 𝕜 ↦ ω l) inferInstance := by
+    simp only [F, cylinderEvents, Finset.mem_Iic, Fin.le_def, Set.mem_ofPred_eq]
+    rfl
+  have hindep :
+      iIndep (fun l ↦ MeasurableSpace.comap (fun ω : Fin k → 𝕜 ↦ ω l) inferInstance) P :=
+    (iIndepFun_iff_iIndep _ _ _).1
+      (iIndepFun_pi (μ := fun _ : Fin k ↦ ν) (X := fun _ z ↦ z) fun _ ↦ aemeasurable_id)
+  have hmean (j : Fin k) : ∫ ω, ω j • y (i, j) ∂P = 0 := by
+    have hj : ∫ ω, ω j ∂P = ∫ z, z ∂ν :=
+      integral_comp_eval (μ := fun _ : Fin k ↦ ν) (i := j) (f := fun z : 𝕜 ↦ z)
+        aestronglyMeasurable_id
+    rw [integral_smul_const, hj, h0, zero_smul]
+  have hcond := hindep.condExp_sum_eq_finsetSum_of_integral_eq_zero
+    (Z := fun j ω ↦ ω j • y (i, j)) (fun l ↦ (measurable_pi_apply l).comap_le)
+    (fun j ↦ (continuous_id.smul continuous_const).stronglyMeasurable.comp_measurable
+      (comap_measurable fun ω : Fin k → 𝕜 ↦ ω j))
+    (fun j ↦ (integrable_eval (μ := fun _ ↦ ν) (hν.integrable hp)).smul_const (y (i, j)))
+    (Finset.Iic i) fun j _ ↦ hmean j
+  rw [hF]
+  simpa only [Finset.sum_fn] using hcond.symm
+
+end Coordinates
 
 /-! ### Extrapolated forms -/
 

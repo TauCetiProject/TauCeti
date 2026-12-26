@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomSums.Norm.Endpoints
 public import TauCeti.Probability.RandomSums.Symmetry
+public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -30,6 +31,14 @@ nonzero moment vanishes only at the zero array
 (`MeasureTheory.Measure.doubleNorm_eq_zero_iff_of_ae_norm_eq_one`). Inserting zero rows and
 columns preserves the double norm of a probability law
 (`MeasureTheory.Measure.doubleNorm_extend_zero`).
+
+For a law invariant under negation, the row coefficients can additionally be multiplied by
+independent fair real signs without changing the law of the double random sum. The double norm
+is therefore the Lˢ norm, over the row coefficients `ε`, of the sign-randomized norm
+`TauCeti.rademacherELpNorm` of the rows `∑ j, (εᵢ ε'ⱼ) • x (i, j)`
+(`MeasureTheory.Measure.doubleNorm_eq_eLpNorm_rademacherELpNorm`). With the row coefficients
+fixed, this exposes the double sum to estimates for sign-randomized families, such as Stein's
+inequality in UMD spaces.
 
 For a sigma-finite law `g` invariant under every scalar of norm one and a unimodular probability
 law `u`, the random norm with independent `g`-distributed entry coefficients is the Lˢ average
@@ -223,6 +232,88 @@ theorem doubleNorm_eq_zero_iff_of_ae_norm_eq_one (hν : ∀ᵐ z ∂ν, ‖z‖ 
   exact congrFun hcol ij.1
 
 end Lower
+
+section RowSigns
+
+open ProbabilityTheory TauCeti
+
+variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [Fintype ι] [Fintype κ] {ν : Measure 𝕜} [SigmaFinite ν] [ν.IsNegInvariant] {s : ℝ≥0∞}
+
+/-- For a law invariant under negation, the row coefficients of the double random sum can be
+multiplied by independent signs: the double norm is the `Lˢ` norm over the row coefficients of the
+randomized norms of the rows, and that function of the row coefficients is a.e. strongly
+measurable. -/
+private theorem doubleNorm_eq_eLpNorm_rademacherELpNorm_aux (y : ι × κ → E) :
+    AEStronglyMeasurable (fun ε : ι → 𝕜 ↦ rademacherELpNorm
+        (fun i (ω : κ → 𝕜) ↦ ∑ j, (ε i * ω j) • y (i, j)) s (Measure.pi fun _ ↦ ν))
+      (Measure.pi fun _ ↦ ν) ∧
+    doubleNorm ν s y = eLpNorm (fun ε : ι → 𝕜 ↦ rademacherELpNorm
+      (fun i (ω : κ → 𝕜) ↦ ∑ j, (ε i * ω j) • y (i, j)) s (Measure.pi fun _ ↦ ν)) s
+      (Measure.pi fun _ ↦ ν) := by
+  set P₁ := Measure.pi fun _ : ι ↦ ν
+  set P₂ := Measure.pi fun _ : κ ↦ ν
+  set U := (uniformOn Set.univ : Measure (ι → ℤˣ))
+  -- The double random sum, and the `Lˢ` norm `G` of its section at fixed row coefficients.
+  set S : (ι → 𝕜) × (κ → 𝕜) → E := fun z ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • y (i, j)
+  obtain ⟨G, hGdef⟩ : ∃ G : (ι → 𝕜) → ℝ≥0∞, G = fun ε ↦ eLpNorm (fun ω ↦ S (ε, ω)) s P₂ :=
+    ⟨_, rfl⟩
+  have hG : AEStronglyMeasurable G P₁ :=
+    hGdef ▸ (stronglyMeasurable_sum_sum_mul_smul y).aestronglyMeasurable.eLpNorm_prod_right
+  have hGsnd : AEStronglyMeasurable (fun z : (ι → ℤˣ) × (ι → 𝕜) ↦ G z.2) (U.prod P₁) :=
+    hG.comp_measurePreserving measurePreserving_snd
+  -- Acting by a sign vector on the row coefficients preserves the product with the sign cube.
+  have hskew : MeasurePreserving (fun z : (ι → ℤˣ) × (ι → 𝕜) ↦ (z.1, fun i ↦ z.1 i • z.2 i))
+      (U.prod P₁) (U.prod P₁) :=
+    (MeasurePreserving.id U).skew_product measurable_units_smul_pi
+      (.of_forall fun r ↦ (measurePreserving_units_smul_pi (fun _ ↦ ν) r).map_eq)
+  have hGσ : AEStronglyMeasurable (fun z : (ι → ℤˣ) × (ι → 𝕜) ↦ G fun i ↦ z.1 i • z.2 i)
+      (U.prod P₁) :=
+    hGsnd.comp_measurePreserving hskew
+  -- A randomized row norm is the sign-cube norm of `G` at the sign-flipped row coefficients.
+  have hrad (ε : ι → 𝕜) : rademacherELpNorm
+      (fun i (ω : κ → 𝕜) ↦ ∑ j, (ε i * ω j) • y (i, j)) s P₂ =
+        eLpNorm (fun r : ι → ℤˣ ↦ G fun i ↦ r i • ε i) s U := by
+    rw [rademacherELpNorm_def, hGdef]
+    congr 1
+    funext r
+    congr 1
+    funext ω
+    simp only [S, Finset.smul_sum, Units.smul_def, ← Int.cast_smul_eq_zsmul 𝕜, smul_smul,
+      smul_eq_mul, mul_assoc]
+  simp_rw [hrad]
+  refine ⟨hGσ.eLpNorm_prod_left, ?_⟩
+  calc doubleNorm ν s y = eLpNorm G s P₁ := by
+        rw [hGdef, doubleNorm_def]
+        exact TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm
+          (stronglyMeasurable_sum_sum_mul_smul (𝕜 := 𝕜) y).aestronglyMeasurable
+    _ = eLpNorm (fun z : (ι → ℤˣ) × (ι → 𝕜) ↦ G z.2) s (U.prod P₁) :=
+        (eLpNorm_comp_measurePreserving hG measurePreserving_snd).symm
+    _ = eLpNorm (fun z : (ι → ℤˣ) × (ι → 𝕜) ↦ G fun i ↦ z.1 i • z.2 i) s (U.prod P₁) :=
+        (eLpNorm_comp_measurePreserving hGsnd hskew).symm
+    _ = _ := TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hGσ
+
+/-- For a law invariant under negation, the norms of the rows `∑ j, (εᵢ ωⱼ) • y (i, j)`,
+randomized by independent fair real signs, depend a.e. strongly measurably on the row
+coefficients `ε`. -/
+theorem _root_.MeasureTheory.aestronglyMeasurable_rademacherELpNorm_sum_mul_smul
+    (y : ι × κ → E) :
+    AEStronglyMeasurable (fun ε : ι → 𝕜 ↦ rademacherELpNorm
+        (fun i (ω : κ → 𝕜) ↦ ∑ j, (ε i * ω j) • y (i, j)) s (Measure.pi fun _ ↦ ν))
+      (Measure.pi fun _ ↦ ν) :=
+  (doubleNorm_eq_eLpNorm_rademacherELpNorm_aux y).1
+
+/-- **Row randomization of double random sums.** For a law invariant under negation, the double
+random norm of an array is the `Lˢ` norm, over the row coefficients `ε`, of the norms of the rows
+`∑ j, (εᵢ ωⱼ) • y (i, j)` randomized by independent fair real signs. This holds at every exponent,
+including infinity. -/
+theorem doubleNorm_eq_eLpNorm_rademacherELpNorm (y : ι × κ → E) :
+    doubleNorm ν s y = eLpNorm (fun ε : ι → 𝕜 ↦ rademacherELpNorm
+      (fun i (ω : κ → 𝕜) ↦ ∑ j, (ε i * ω j) • y (i, j)) s (Measure.pi fun _ ↦ ν)) s
+      (Measure.pi fun _ ↦ ν) :=
+  (doubleNorm_eq_eLpNorm_rademacherELpNorm_aux y).2
+
+end RowSigns
 
 section UnitLaw
 
