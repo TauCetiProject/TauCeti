@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.Chebotarev.Density.FixedField
 import TauCeti.NumberTheory.NumberField.Frobenius
 import TauCeti.NumberTheory.NumberField.SplittingField
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
 /-!
 # The Chebotarev density theorem
@@ -30,6 +31,8 @@ density `#C / #G`.
   `L` have Dirichlet density `1 / #Gal(L/K)`.
 * `NumberField.Chebotarev.infinite_frobeniusPrimeSet`: every conjugacy class of `Gal(L/K)` is the
   Frobenius class of infinitely many primes of `𝓞 K`.
+* `NumberField.Chebotarev.infinite_setOf_isArithFrobAt`: every element of `Gal(L/K)` occurs as
+  arithmetic Frobenius at infinitely many primes of `𝓞 L`.
 * `NumberField.Chebotarev.infinite_image_absNorm_frobeniusPrimeSet_sdiff`: over `ℚ`, the norms of
   the primes in a Frobenius fibre are infinitely many rational primes, also outside a finite set.
 * `NumberField.Chebotarev.infinite_setOf_of_forall_mem_frobeniusPrimeSet`: infinitely many natural
@@ -85,6 +88,22 @@ theorem infinite_frobeniusPrimeSet (C : ConjClasses (L ≃ₐ[K] L)) :
     (frobeniusPrimeSet K L C).Infinite :=
   (hasDirichletDensity_frobeniusPrimeSet K L C).infinite
     (C.card_carrier_div_card_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
+
+open IsDedekindDomain in
+variable {K L} in
+omit [NumberField K] in
+/-- Each element of a finite Galois group occurs as arithmetic Frobenius at infinitely
+many primes of the extension field. -/
+theorem infinite_setOf_isArithFrobAt (σ : Gal(L/K)) :
+    {Q : HeightOneSpectrum (𝓞 L) | IsArithFrobAt (𝓞 K) σ Q.asIdeal}.Infinite := by
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := NumberField.of_tower ℚ L K
+  apply Set.Infinite.of_image (f := HeightOneSpectrum.under (𝓞 K))
+  refine (infinite_frobeniusPrimeSet K L (ConjClasses.mk σ)).mono ?_
+  intro v hv
+  obtain ⟨⟨Q, hQ, hQv⟩, hσ⟩ := exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hv
+  exact ⟨⟨Q, hQ, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q⟩, hσ,
+    HeightOneSpectrum.under_eq_iff_liesOver.mpr hQv⟩
 
 /-- **Every Frobenius class over `ℚ` occurs at infinitely many rational primes.** For a finite
 Galois extension `N / ℚ` and a conjugacy class `C` of `Gal(N/ℚ)`, infinitely many natural numbers
