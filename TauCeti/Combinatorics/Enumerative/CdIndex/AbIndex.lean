@@ -89,6 +89,31 @@ theorem abWord_congr (a b : M) {n : ℕ} {S T : Finset ℕ} (h : ∀ i ∈ Ioo 0
   refine List.map_congr_left fun i hi => ?_
   simp only [h i (mem_Ioo.2 (List.Ico.mem.1 hi))]
 
+/-- The free-monoid word of a rank set, written as a list of letters. -/
+@[simp]
+theorem toList_abWord (n : ℕ) (S : Finset ℕ) :
+    (abWord (FreeMonoid.of (0 : Fin 2)) (FreeMonoid.of 1) n S).toList =
+      (List.Ico 1 n).map (fun i => if i ∈ S then (1 : Fin 2) else 0) := by
+  simp only [abWord_def, FreeMonoid.toList_prod, List.map_map, Function.comp_def]
+  generalize List.Ico 1 n = l
+  induction l with
+  | nil => rfl
+  | cons i l ih =>
+    by_cases hi : i ∈ S <;> simp_all
+
+/-- Distinct subsets of the interior ranks give distinct free-monoid words. -/
+theorem abWord_freeMonoid_injOn (n : ℕ) :
+    Set.InjOn (abWord (FreeMonoid.of (0 : Fin 2)) (FreeMonoid.of 1) n)
+      {S | S ⊆ Ioo 0 n} := by
+  intro S hS T hT h
+  have hletters := congrArg FreeMonoid.toList h
+  rw [toList_abWord, toList_abWord, List.map_inj_left] at hletters
+  ext i
+  by_cases hi : i ∈ Ioo 0 n
+  · have he := hletters i (List.Ico.mem.2 (mem_Ioo.1 hi))
+    by_cases hiS : i ∈ S <;> by_cases hiT : i ∈ T <;> simp_all
+  · exact iff_of_false (fun h => hi (hS h)) (fun h => hi (hT h))
+
 /-- Restricting `S` to `(0, n)` does not change its word. -/
 @[simp]
 theorem abWord_inter_Ioo (a b : M) (n : ℕ) (S : Finset ℕ) :
