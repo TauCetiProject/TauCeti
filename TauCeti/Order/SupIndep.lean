@@ -46,7 +46,9 @@ individual members.
   when it is independent in the ambient lattice.
 * `TauCeti.iSupIndep_of_disjoint_biSup_rank_le`: in a modular lattice, a finite family is
   independent if, for a rank function into a linear order, each member is disjoint from the
-  supremum of the other members of at least its rank.
+  supremum of the other members of at least its rank;
+  `TauCeti.iSupIndep_of_disjoint_biSup_rank_le_of_isCompactlyGenerated` drops finiteness in a
+  compactly generated modular lattice.
 -/
 
 public section
@@ -210,5 +212,18 @@ theorem iSupIndep_of_disjoint_biSup_rank_le {ι L β : Type*} [CompleteLattice L
     intro j hj
     obtain ⟨hji, hjs⟩ := Finset.mem_erase.1 hj
     exact le_iSup₂_of_le (f := fun j (_ : j ≠ i ∧ r i ≤ r j) ↦ f j) j ⟨hji, hmin j hjs⟩ le_rfl
+
+/-- In a compactly generated modular lattice, a family indexed by any type is independent if, for
+some rank function `r : ι → β` into a linear order, each member is disjoint from the supremum of
+the other members of at least its rank. -/
+theorem iSupIndep_of_disjoint_biSup_rank_le_of_isCompactlyGenerated {ι L β : Type*}
+    [CompleteLattice L] [IsModularLattice L] [IsCompactlyGenerated L] [LinearOrder β]
+    {f : ι → L} (r : ι → β) (h : ∀ i, Disjoint (f i) (⨆ (j) (_ : j ≠ i ∧ r i ≤ r j), f j)) :
+    iSupIndep f := by
+  -- Independence is tested on finite subfamilies, where the finite criterion applies.
+  refine iSupIndep_iff_supIndep.2 fun s ↦ iSupIndep_comp_coe_iff_supIndep.1 <|
+    iSupIndep_of_disjoint_biSup_rank_le (r ∘ (↑)) fun i ↦ (h i).mono_right <| iSup₂_le ?_
+  exact fun j hj ↦ le_iSup₂_of_le (f := fun j (_ : j ≠ i.val ∧ r i ≤ r j) ↦ f j) j.val
+    ⟨Subtype.coe_injective.ne hj.1, hj.2⟩ le_rfl
 
 end TauCeti
