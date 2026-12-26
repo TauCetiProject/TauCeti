@@ -299,7 +299,7 @@ variable [IsUniformAddGroup M] [IsLinearTopology S M] [CompleteSpace M]
 
 /-- The series defining the semilinear map with the values `m (i,j)` on the `dq_(i,j)`
 converges. -/
-theorem summable_smul (σ : 𝒜 →+* S)
+private theorem summable_smul (σ : 𝒜 →+* S)
     (hσ : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f : 𝒜, proj N f = 0 → ∀ x : M, σ f • x ∈ U)
     {m : ι × ℤ → M} (hm : Tendsto m (comap Prod.snd atBot) (𝓝 0)) (ξ : Ω) :
     Summable fun p ↦ σ (coeff p ξ) • m p := by

@@ -40,7 +40,9 @@ separated, so `θ (dz) = [δ_x]`, for a lift `x` of `c z`, does not follow by co
 that `z` is a polynomial. The argument needs representatives: the ordered substitution
 `TauCeti.LaurentCoordinateAlgebra.orderedLift` is a continuous linear lift `s z` of `c z`, and
 `D_(dz) = δ_(s z)` holds as an identity of derivations, for monomials by the Leibniz rule and in
-general by continuity.
+general by continuity. For this part `A` is also assumed to be complete and Hausdorff with a
+topology defined by left ideals, so that the ordered substitution exists. The construction of `θ`
+and its independence of the lifts do not need this.
 
 ## Main definitions
 
@@ -51,8 +53,10 @@ general by continuity.
 
 * `AlgHom.exists_completedDifferentialToDerivation_eq_add`: the change of the lifts.
 * `AlgHom.completedDifferentialToOuterDerivation_eq`: `θ` does not depend on the lifts.
-* `AlgHom.completedDifferentialToDerivation_d`: `D_(dz) = δ_(s z)` for the ordered lift `s z`.
-* `AlgHom.completedDifferentialToOuterDerivation_d`: `θ (dz) = [δ_x]` for every lift `x` of `c z`.
+* `AlgHom.completedDifferentialToDerivation_d`: `D_(dz) = δ_(s z)` for the ordered lift `s z`, if
+  `A` is complete and Hausdorff with a topology defined by left ideals.
+* `AlgHom.completedDifferentialToOuterDerivation_d`: under the same assumption, `θ (dz) = [δ_x]` for
+  every lift `x` of `c z`.
 * `AlgHom.hasSum_restrictCenter_completedDifferentialToOuterDerivation`: the action of `θ ξ` on the
   center is `w ↦ ∑ c (f_(i,j)) * {c q_(i,j), w}`.
 
@@ -174,7 +178,9 @@ theorem exists_completedDifferentialToDerivation_eq_add
 deformation `π : A → B` with parameter `h` and a chart `c` of the center of `B`: the class of the
 derivation `∑ c (f_(i,j)) * δ_(x (i,j))` attached to `∑ f_(i,j) dq_(i,j)` by lifts `x (i,j)` of
 `c q_(i,j)` which tend to zero as `j → -∞`. It does not depend on the lifts
-(`AlgHom.completedDifferentialToOuterDerivation_eq`). -/
+(`AlgHom.completedDifferentialToOuterDerivation_eq`). The construction itself does not use that the
+`x (i,j)` lift `c q_(i,j)`; the statements which need it, on the anchor and on exact differentials,
+have it as a hypothesis. -/
 noncomputable def completedDifferentialToOuterDerivation :
     CompletedDifferential ι k →ₛₗ[(c : LaurentCoordinateAlgebra ι k →+* Subalgebra.center k B)]
       ContinuousOuterDerivation k B where
@@ -296,10 +302,11 @@ private theorem map_orderedLift_eq_center [LinearOrder ι] (z : LaurentCoordinat
     (continuous_subtypeVal.comp hc) (by simpa using hxc) z
 
 include hxc in
-/-- **The representative of an exact differential.** Let `w` be the value at `z` of the ordered
-substitution `q_(i,j) ↦ x (i,j)`, which is a lift of `c z`. Then the derivation attached to `dz` is
-given by divided commutators with `w`. This is an identity of derivations, not only of classes
-modulo inner derivations. -/
+/-- **The representative of an exact differential.** Let `A` be complete and Hausdorff with a
+topology defined by left ideals, and let `w` be the value at `z` of the ordered substitution
+`q_(i,j) ↦ x (i,j)`, which is a lift of `c z`. Then the derivation attached to `dz` is given by
+divided commutators with `w`. This is an identity of derivations, not only of classes modulo inner
+derivations. -/
 theorem completedDifferentialToDerivation_d [LinearOrder ι] (z : LaurentCoordinateAlgebra ι k)
     {w : (Subalgebra.center k B).comap π}
     (hw : (w : A) = orderedLift (fun p ↦ (x p : A))
@@ -346,7 +353,8 @@ theorem completedDifferentialToDerivation_d [LinearOrder ι] (z : LaurentCoordin
 include hxc in
 /-- **The value of `θ` at an exact differential** `dz` is the outer derivation attached to the
 central element `c z`: the class of the derivation given by divided commutators with any lift of
-`c z`. -/
+`c z`. Here `A` is complete and Hausdorff with a topology defined by left ideals; the proof uses the
+ordered substitution of the lifts `x (i,j)`. -/
 theorem completedDifferentialToOuterDerivation_d (z : LaurentCoordinateAlgebra ι k) :
     θ hx (d ι k z) = centerToOuterDerivation π h hopen.surjective hcentral hregular hkernel
       (continuous_centerDividedDerivation π h hcentral hregular hkernel hopen.isQuotientMap hind)

@@ -148,11 +148,11 @@ theorem orderedProd_coord [CommRing k] (m : ι × ℤ →₀ ℕ) :
   simp only [monomial_eq, map_one, one_mul, map_finsuppProd, map_pow, ofMvPolynomial_X,
     orderedProd_eq_prod]
 
-/-- If the elements `x (i,j)` with `j < -N` lie in a left ideal, then so does the ordered product
+/-- If the elements `x (i,j)` with `j < n` lie in a left ideal, then so does the ordered product
 over every monomial with such a factor. -/
-theorem orderedProd_mem [Ring A] {U : Submodule A A} {x : ι × ℤ → A} {N : ℕ}
-    (hU : ∀ p : ι × ℤ, p.2 < -(N : ℤ) → x p ∈ U) {m : ι × ℤ →₀ ℕ} {p : ι × ℤ} (hp : m p ≠ 0)
-    (hpN : p.2 < -(N : ℤ)) : orderedProd x m ∈ U := by
+theorem orderedProd_mem [Semiring A] {U : Submodule A A} {x : ι × ℤ → A} {n : ℤ}
+    (hU : ∀ p : ι × ℤ, p.2 < n → x p ∈ U) {m : ι × ℤ →₀ ℕ} {p : ι × ℤ} (hp : m p ≠ 0)
+    (hpn : p.2 < n) : orderedProd x m ∈ U := by
   rw [orderedProd]
   refine standardMonomial_mem_of_forall_le (i := indexEquiv p) ?_ fun q hq ↦ hU _ ?_
   · rwa [Finsupp.mapDomain_apply_of_injective indexEquiv.injective]
