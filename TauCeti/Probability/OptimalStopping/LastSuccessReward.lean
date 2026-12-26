@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Probability.Process.Stopping
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Algebra.Notation.Indicator
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -32,11 +33,9 @@ use this reward.
   otherwise.
 * `TauCeti.lastSuccessReward_apply_eq_zero_or_eq_one`: the reward takes only the values `0` and
   `1`.
-* `TauCeti.stoppedValue_lastSuccessReward_eq_indicator`: the reward collected at a random time is
-  the indicator of the event where it is `1`; for a random time with finite values, this is the
-  event of stopping on the last success.
 * `TauCeti.integral_stoppedValue_lastSuccessReward`: the expected reward collected at a measurable
-  random time is the probability of that event.
+  random time is the probability of the event where it is `1`; for a random time with finite
+  values, this is the event of stopping on the last success.
 * `TauCeti.measurable_lastSuccessReward`, `TauCeti.aemeasurable_lastSuccessReward`: the reward at
   `i` is (almost everywhere) measurable when the success events of trials `i, …, n - 1` are
   measurable (null-measurable).
@@ -91,20 +90,6 @@ theorem lastSuccessReward_apply_eq_zero_or_eq_one (ω : Ω) :
   rw [lastSuccessReward_def]
   exact Set.indicator_eq_zero_or_self _ _ ω
 
-/-- The reward collected at a random time `τ` takes only the values `0` and `1`, so it is the
-indicator of the event where it is `1`. When `τ` has finite values, this is the event of stopping
-on the last success; where `τ ω = ⊤`, `stoppedValue` reads the reward at the default index. -/
-theorem stoppedValue_lastSuccessReward_eq_indicator {τ : Ω → WithTop ℕ} :
-    stoppedValue (lastSuccessReward n A) τ =
-      {ω | stoppedValue (lastSuccessReward n A) τ ω = 1}.indicator 1 := by
-  ext ω
-  -- `stoppedValue u τ ω` is by definition `u (τ ω).untopA ω`.
-  unfold stoppedValue
-  simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
-  split_ifs with h
-  · exact h
-  · exact (lastSuccessReward_apply_eq_zero_or_eq_one (i := (τ ω).untopA) ω).resolve_right h
-
 /-- Before the horizon, the reward is the indicator that trial `i` succeeds and every later trial
 before `n` fails. -/
 theorem lastSuccessReward_of_lt (h : i < n) :
@@ -153,6 +138,9 @@ theorem integral_stoppedValue_lastSuccessReward (hA : ∀ j < n, MeasurableSet (
     measurable_stoppedValue_of_countable
       (fun _ ↦ measurable_lastSuccessReward fun j hj ↦ hA j (Finset.mem_Ico.1 hj).2) hτ
       (measurableSet_singleton 1)
-  rw [← integral_indicator_one hW, ← stoppedValue_lastSuccessReward_eq_indicator]
+  -- `stoppedValue u τ ω` is by definition `u (τ ω).untopA ω`, so it takes only the values 0 and 1.
+  rw [← integral_indicator_one hW, ← Set.eq_indicator_one_of_eq_zero_or_eq_one
+    (f := stoppedValue (lastSuccessReward n A) τ)
+    fun ω ↦ lastSuccessReward_apply_eq_zero_or_eq_one (i := (τ ω).untopA) ω]
 
 end TauCeti
