@@ -34,7 +34,8 @@ outer-perimeter unit steps `(-1, 1, 0)`, `(0, -1, 1)`, `(1, 0, -1)` form the zer
   `TauCeti.Hive.planarInterpolate`.
 * `TauCeti.Hive.triangleGradient_adjacentUp_add_one`,
   `TauCeti.Hive.triangleGradient_adjacentUp_sub_down_self`,
-  `TauCeti.Hive.triangleGradient_up_edgePoint`, `TauCeti.Hive.isRhombusConcave_iff_adjacent`.
+  `TauCeti.Hive.triangleGradient_up_edgePoint`, `TauCeti.Hive.isRhombusConcave_iff_adjacent`,
+  `TauCeti.Hive.isRhombusConcave_iff_triangleGradient_le`.
 * `TauCeti.Hive.eq_triangleAffine_of_vertex`, `TauCeti.Hive.eqOn_interpolate_of_affineOn_cell`,
   `TauCeti.Hive.eqOn_planarInterpolate_of_affineOn_cell`.
 * `TauCeti.Hive.triangleAffine_contLinear_unitStepVec`,
@@ -197,6 +198,25 @@ theorem isRhombusConcave_iff_adjacent [Preorder R] [IsOrderedAddMonoid R]
   obtain ⟨s, i, hac, hbd⟩ := hr.exists_adjacentUp
   rcases hac with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hbd with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     simpa [rhombusSlack_def, add_comm] using hadj s i
+
+/-- Rhombus concavity in honeycomb form: a lattice function is rhombus-concave if and only if, for
+every bounded edge `(D, U, i)` of the honeycomb graph, the `i`-th coordinate of its triangle
+gradient does not decrease from `D` to `U`. -/
+theorem isRhombusConcave_iff_triangleGradient_le [Preorder R] [IsOrderedAddMonoid R]
+    (S : Type*) [Semiring S] [Module S R] (f : Vertex n → R) :
+    IsRhombusConcave f ↔ ∀ ⦃D U : UnitTriangle n⦄ ⦃i : Fin 3⦄, UnitTriangle.IsAdjacent D U i →
+      triangleGradient S f D i ≤ triangleGradient S f U i := by
+  refine ⟨fun hf D U i hadj => ?_, fun hf => ?_⟩
+  · cases hadj with
+    | down_adjacentUp s i =>
+      rw [← sub_nonneg, triangleGradient_adjacentUp_sub_down_self]
+      exact (isRhombusConcave_iff_adjacent f).mp hf s i
+  · rcases n with _ | _ | m
+    · exact (isRhombusConcave_def f).mpr fun _ _ _ _ hr => absurd hr.two_le (by decide)
+    · exact (isRhombusConcave_def f).mpr fun _ _ _ _ hr => absurd hr.two_le (by decide)
+    · refine (isRhombusConcave_iff_adjacent f).mpr fun s i => ?_
+      rw [← triangleGradient_adjacentUp_sub_down_self S, sub_nonneg]
+      exact hf (.down_adjacentUp s i)
 
 /-- Along side `s` of the perimeter, the `s`-th coordinate of `triangleGradient` on the upward
 perimeter triangle `up (edgePoint m s i)` equals `boundaryLinear S (m + 1) R f s i`. -/

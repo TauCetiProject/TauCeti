@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Prod
 public import TauCeti.Examples.AlgebraicTopology.Singular.Cubical.Interval
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Circle
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Topology.UnitInterval
 
 /-!
