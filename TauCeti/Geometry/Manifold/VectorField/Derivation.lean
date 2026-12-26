@@ -14,7 +14,6 @@ public import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Geometry.Manifold.Algebra.Monoid
 import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
-import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -172,14 +171,11 @@ derivatives of smooth functions: every nonzero tangent vector is detected by a s
 theorem vectorFieldDerivation_injective :
     Function.Injective (vectorFieldDerivation :
       Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ →ₗ[ℝ] Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) := by
-  refine (injective_iff_map_eq_zero _).2 fun X hX ↦ ContMDiffSection.ext fun x ↦
-    by_contra fun hx ↦ ?_
-  rw [ContMDiffSection.coe_zero, Pi.zero_apply] at hx
-  obtain ⟨f, hf, hfx⟩ := exists_contMDiff_mvfderiv_apply_ne_zero (I := I) x hx
-  have h (g : C^∞⟮I, M; ℝ⟯) : mvfderiv I g x (X x) = 0 := by
-    rw [← ContMDiffSection.vectorFieldDerivation_apply_apply, hX, _root_.zero_apply,
-      ContMDiffMap.coe_zero, Pi.zero_apply]
-  exact hfx (ContMDiffMap.coeFn_mk f hf ▸ h ⟨f, hf⟩)
+  refine fun X Y h ↦ ContMDiffSection.ext fun x ↦ tangentToPointDerivation_injective (I := I) x
+    (Derivation.ext fun (f : C^∞⟮I, M; ℝ⟯) ↦ ?_)
+  rw [tangentToPointDerivation_apply, tangentToPointDerivation_apply,
+    ← ContMDiffSection.vectorFieldDerivation_apply_apply,
+    ← ContMDiffSection.vectorFieldDerivation_apply_apply, h]
 
 end Injective
 
