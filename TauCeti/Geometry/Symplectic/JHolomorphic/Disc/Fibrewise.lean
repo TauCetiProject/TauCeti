@@ -47,12 +47,13 @@ parameter (`TauCeti.exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann`).
 * `TauCeti.pseudoholomorphicDisc`: the disc of `J` with rescaling factor `t` and first jet `ξ`.
 * `TauCeti.pseudoholomorphicDisc_apply_zero`: its centre is `0`.
 * `TauCeti.pseudoholomorphicDisc_apply_of_forall_apply_eq_I_smul`: for the constant structure
-  `J = i` it is the complex line `z ↦ z ξ`.
+  `J = i`, `t ≠ 0` and `‖ξ‖ ≤ 1` it is the complex line `z ↦ z ξ`.
 * `TauCeti.exists_pos_forall_pseudoholomorphicDisc_apply_eq`: for a fixed complex-linear isomorphism
   `A` carrying `J` to `J'`, naturality of the discs for all sufficiently small `t`, depending on
   `A`, and `‖ξ‖, ‖A ξ‖ ≤ 1`.
-* `TauCeti.exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann`: for small rescaling factors the
-  disc is a `C¹` solution of the Cauchy–Riemann equation with the given first jet.
+* `TauCeti.exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann`: for small rescaling factors
+  `t > 0` and `‖ξ‖ ≤ 1` the disc is, on the disc of radius `t / 2`, a `C¹` solution of the
+  Cauchy–Riemann equation with first jet `ξ`.
 
 ## References
 
@@ -101,8 +102,8 @@ theorem pseudoholomorphicDisc_apply_zero (J : F → F →L[ℝ] F) (t : ℝ) (ξ
     pseudoholomorphicDisc J t ξ 0 = 0 := by
   simp [pseudoholomorphicDisc]
 
-/-- The disc with first jet `‖ξ‖ ≤ 1` of the constant structure `J = i` is the complex line
-`z ↦ z ξ`. -/
+/-- For every nonzero rescaling factor `t`, the disc with first jet `‖ξ‖ ≤ 1` of the constant
+structure `J = i` is the complex line `z ↦ z ξ`. -/
 theorem pseudoholomorphicDisc_apply_of_forall_apply_eq_I_smul {J : F → F →L[ℝ] F}
     (hJ : ∀ x v, J x v = I • v) {t : ℝ} (ht : t ≠ 0) {ξ : F} (hξ : ‖ξ‖ ≤ 1) (z : ℂ) :
     pseudoholomorphicDisc J t ξ z = z • ξ := by
@@ -324,8 +325,8 @@ variable [FiniteDimensional ℂ F]
 /-! ### Naturality -/
 
 /-- The discs of two structures that are both `η`-small after rescaling by `t` and correspond to
-each other under `A` correspond to each other, with `η` depending only on `F` and a bound for `A`
-and `A⁻¹`. -/
+each other under `A` correspond to each other, for first jets `ξ` and `A ξ` in the closed unit
+balls, with `η` depending only on `F` and a bound for `A` and `A⁻¹`. -/
 private theorem exists_pos_forall_pseudoholomorphicDisc_map (F : Type u) [NormedAddCommGroup F]
     [NormedSpace ℂ F] [FiniteDimensional ℂ F] (M : ℝ) :
     ∃ η > 0, ∀ {F' : Type v} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
@@ -422,9 +423,9 @@ theorem exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann {J : F → F →L[
 
 /-- **Smooth families of pseudoholomorphic discs.** Let the structures `J p`, for `p` in an open
 subset `U` of a finite-dimensional space, be small after rescaling by `t` and such that
-`(p, x) ↦ J p x` is of class `C^(n+2)`, `n ≠ 0`, at `(p, t x)` for `‖x‖ ≤ 4`. Then the discs are
-jointly `C¹` in the parameter, the first jet and the point, and for a fixed point `C^n` in the
-parameter and the first jet. -/
+`(p, x) ↦ J p x` is of class `C^(n+2)`, `n ≠ 0`, at `(p, t x)` for `‖x‖ ≤ 4`. Then, for first
+jets `‖ξ‖ < 1` and points `|z| < t / 2`, the discs are jointly `C¹` in the parameter, the first jet
+and the point, and for a fixed point `C^n` in the parameter and the first jet. -/
 private theorem exists_pos_forall_contDiffOn_pseudoholomorphicDisc (F : Type u)
     [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F] :
     ∃ η > 0, ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]

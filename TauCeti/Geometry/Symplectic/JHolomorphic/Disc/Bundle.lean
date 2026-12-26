@@ -188,7 +188,8 @@ section Local
 variable [FiniteDimensional ℂ F] [∀ b, FiniteDimensional ℂ (E b)]
 
 /-- The properties of the discs of the structure `J b` in the fibre at `b`, for first jets of norm
-at most `c`, and the smooth dependence of the discs on all their variables near the fibre at `b`. -/
+at most `c`, and, if `n ≠ 0`, their regularity in all variables at first jets of norm less than `c`:
+jointly `C¹` in the base point, the first jet and the point, and `C^n` for a fixed point. -/
 private structure IsDiscPoint (I : ModelWithCorners ℝ EB H) (J : ∀ b, E b → E b →L[ℝ] E b) (n : ℕ)
     (c t : ℝ) (b : B) : Prop where
   disc : ∀ ξ : E b, ‖ξ‖ ≤ c → ContDiffOn ℝ 1 (pseudoholomorphicDisc (J b) t ξ) (ball 0 (t / 2)) ∧

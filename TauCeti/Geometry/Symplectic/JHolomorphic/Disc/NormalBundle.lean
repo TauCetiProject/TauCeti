@@ -31,15 +31,15 @@ almost complex structures on its fibres, standard along the zero section, as in
 `u_{b, c ξ / ‖ξ‖}(‖ξ‖ / c) ∈ E_b`
 
 of the disc `u_{b, c ξ / ‖ξ‖}` in the direction of `ξ`, where the small number `c` normalizes the
-first jets. It involves no choice of a frame. Because the discs are equivariant under rotations, for
-every unit vector `s` it is the disc `w ↦ u_{b, c s}(w / c)`, with first jet `s`, on the complex
-line spanned by `s` (`TauCeti.normalDiscMap_mk_smul`). The formula contains the direction
-`ξ / ‖ξ‖`, which is singular at `ξ = 0`, but on a line subbundle `ν : L → E` this singularity
-cancels: there
-`Φ(ν (w s(b))) = u_{b, c ν s(b)}(w / c)` for any local unit frame `s` of `L`, which can be chosen
-`C¹`. Hence `Φ ∘ ν` is `C¹` on the disc bundle of `L`, including the zero section, over a compact
-set of base points (`TauCeti.exists_pos_contMDiffAt_normalDiscMap`). For `L = N_C ⊆ TX|_C` this is
-the global patching of the families of normal discs of all local unit frames.
+first jets. It involves no choice of a frame. Because the discs are equivariant under rotations for
+small `c` and `t`, for every unit vector `s` it is then the disc `w ↦ u_{b, c s}(w / c)`, with first
+jet `s`, on the complex line spanned by `s` (`TauCeti.normalDiscMap_mk_smul`). The formula contains
+the direction `ξ / ‖ξ‖`, which is singular at `ξ = 0`, but on a line subbundle `ν : L → E` this
+singularity cancels: there `Φ(ν (w s(b))) = u_{b, c ν s(b)}(w / c)` for any local unit frame `s` of
+`L`, which can be chosen `C¹`. Hence, for suitable `c` and `t`, `Φ ∘ ν` is `C¹` on a disc bundle of
+`L` of small radius, including the zero section, over a compact set of base points
+(`TauCeti.exists_pos_contMDiffAt_normalDiscMap`). For `L = N_C ⊆ TX|_C` this is the global patching
+of the families of normal discs of all local unit frames.
 
 ## References
 

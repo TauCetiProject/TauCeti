@@ -24,7 +24,8 @@ carries `Q` to `Q'`, `Q'(A x) (A v) = A (Q(x) v)`, one has
 `u_{Q', A ξ} = A ∘ u_{Q, ξ}`
 
 as soon as both coefficients are small, with a smallness that depends only on `F` and a bound for
-`A` and `A⁻¹` (`TauCeti.exists_pos_forall_beltramiDisc_apply_eq`).
+`A` and `A⁻¹`, and the first jets `ξ` and `A ξ` lie in the closed unit balls
+(`TauCeti.exists_pos_forall_beltramiDisc_apply_eq`).
 
 The isomorphism `A` need not be an isometry, and the smallness is uniform in the space `F'`. On the
 fibres of a complex vector bundle with a continuous fibre norm, such as the restriction of the

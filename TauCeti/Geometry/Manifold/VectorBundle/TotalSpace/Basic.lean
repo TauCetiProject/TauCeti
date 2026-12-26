@@ -16,14 +16,14 @@ fibre coordinates of a `C^n` map `h` into another bundle with the same model fib
 a different base (`Bundle.contMDiffAt_totalSpace_of_eventuallyEq`). This is how fibrewise
 identifications of two bundles that agree in local frames are shown to be smooth.
 
-For a vector bundle, a map into the total space is `C^n` at a point if near that point it is read
-through an atlas trivialization `e` as `x ↦ e.symm (b x) (u x)` for a base map `b` and model-fibre
-coordinates `u` that are `C^n` there (`Bundle.Trivialization.contMDiffAt_of_eventuallyEq_mk_symm`).
-Conversely, the coordinates `v ↦ (φ v.proj, (e v).2)` of the total space given by an extended chart
-`φ` of the base and an atlas trivialization `e` are `C^n`
-(`Bundle.Trivialization.contMDiffAt_extChartAt_proj_prodMk_snd`), and so are the inverse
-coordinates `(p, y) ↦ e.symm (φ.symm p) y`
-(`Bundle.Trivialization.contMDiffAt_mk_extChartAt_symm_symm`).
+For a `C^n` vector bundle, a map into the total space is `C^n` at a point if near that point it is
+read through an atlas trivialization `e` as `x ↦ e.symm (b x) (u x)` for a base map `b` and
+model-fibre coordinates `u` that are `C^n` there
+(`Bundle.Trivialization.contMDiffAt_of_eventuallyEq_mk_symm`). Conversely, over a `C^n` manifold,
+the coordinates `v ↦ (φ v.proj, (e v).2)` of the total space given by an extended chart `φ` of the
+base and an atlas trivialization `e` are `C^n`
+(`Bundle.Trivialization.contMDiffAt_extChartAt_proj_prodMk_snd`), and so are the inverse coordinates
+`(p, y) ↦ e.symm (φ.symm p) y` (`Bundle.Trivialization.contMDiffAt_mk_extChartAt_symm_symm`).
 -/
 
 public section
@@ -81,7 +81,7 @@ variable {n : WithTop ℕ∞} {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
   [ContMDiffVectorBundle n F E IB] (e : Trivialization F (π F E)) [MemTrivializationAtlas e]
 
-/-- A map `f` into the total space of a vector bundle is `C^n` at `x` if, near `x`, it is read
+/-- A map `f` into the total space of a `C^n` vector bundle is `C^n` at `x` if, near `x`, it is read
 through an atlas trivialization `e` as `f x' = e.symm (b x') (u x')` for a base map `b` and
 model-fibre coordinates `u` that are `C^n` at `x`, with `b x` in the base set of `e`. -/
 theorem contMDiffAt_of_eventuallyEq_mk_symm {f : X → TotalSpace F E} {b : X → B} {u : X → F}
@@ -95,9 +95,9 @@ theorem contMDiffAt_of_eventuallyEq_mk_symm {f : X → TotalSpace F E} {b : X �
   rw [hx', e.mk_symm hb']
   rfl
 
-/-- The coordinates `v ↦ (φ v.proj, (e v).2)` of the total space of a vector bundle, given by the
-extended chart `φ` of the base at `b₀` and an atlas trivialization `e`, are `C^n` at every vector
-over the chart source and the base set of `e`. -/
+/-- The coordinates `v ↦ (φ v.proj, (e v).2)` of the total space of a `C^n` vector bundle over a
+`C^n` manifold, given by the extended chart `φ` of the base at `b₀` and an atlas trivialization `e`,
+are `C^n` at every vector over the chart source and the base set of `e`. -/
 theorem contMDiffAt_extChartAt_proj_prodMk_snd [IsManifold IB n B] {b₀ : B} {v : TotalSpace F E}
     (hv : v.proj ∈ e.baseSet) (hvc : v.proj ∈ (chartAt HB b₀).source) :
     ContMDiffAt (IB.prod 𝓘(𝕜, F)) 𝓘(𝕜, EB × F) n
@@ -105,11 +105,11 @@ theorem contMDiffAt_extChartAt_proj_prodMk_snd [IsManifold IB n B] {b₀ : B} {v
   ((contMDiffAt_extChartAt' hvc).comp v (contMDiffAt_proj E)).prodMk_space
     (e.contMDiffAt (e.mem_source.2 hv)).snd
 
-/-- The inverse coordinates `(p, y) ↦ ⟨φ.symm p, e.symm (φ.symm p) y⟩` of the total space of a
-vector bundle, given by the extended chart `φ` of the base at `b₀` and an atlas trivialization `e`,
-are `C^n` at every `(p, y)` such that `φ.symm p` lies in the base set of `e` and the target of `φ`
-is a neighbourhood of `p`. On a boundaryless manifold the latter holds for every `p` in the
-target. -/
+/-- The inverse coordinates `(p, y) ↦ ⟨φ.symm p, e.symm (φ.symm p) y⟩` of the total space of a `C^n`
+vector bundle over a `C^n` manifold, given by the extended chart `φ` of the base at `b₀` and an
+atlas trivialization `e`, are `C^n` at every `(p, y)` such that `φ.symm p` lies in the base set of
+`e` and the target of `φ` is a neighbourhood of `p`. On a boundaryless manifold the latter holds for
+every `p` in the target. -/
 theorem contMDiffAt_mk_extChartAt_symm_symm [IsManifold IB n B] {b₀ : B} {q : EB × F}
     (hq : (extChartAt IB b₀).target ∈ 𝓝 q.1) (hqe : (extChartAt IB b₀).symm q.1 ∈ e.baseSet) :
     ContMDiffAt 𝓘(𝕜, EB × F) (IB.prod 𝓘(𝕜, F)) n
