@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Tree.Cutset
 public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.StochasticOrder.UpperSets
 
-import TauCeti.Data.List.PrefixFinset
+import TauCeti.Data.List.Prefix.Finset
 
 /-!
 # Bernoulli bond percolation on a locally finite tree
