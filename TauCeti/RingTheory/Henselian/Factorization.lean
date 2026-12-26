@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Splits
+public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Henselian
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.RingDivision
@@ -32,6 +34,8 @@ agree (`TauCeti.henselianRing_iff_forall_exists_monic_mul_eq`).
   coprime monic factorizations modulo `I` lift, then `(R, I)` is Henselian.
 * `TauCeti.henselianRing_iff_forall_exists_monic_mul_eq`: a pair `(R, I)` is Henselian if and only
   if `I` lies in the Jacobson radical and coprime monic factorizations modulo `I` lift.
+* `Polynomial.Splits.of_splits_map_of_separable_map`: a polynomial with unit leading coefficient
+  whose reduction is separable and splits into linear factors itself splits into linear factors.
 
 ## Implementation notes
 
@@ -192,3 +196,69 @@ theorem henselianRing_iff_forall_exists_monic_mul_eq {R : Type*} [CommRing R] {I
   exact ⟨g, h, hg, hh, hgh, hgmap, hhmap⟩
 
 end TauCeti
+
+namespace Polynomial
+
+variable {R S : Type*} [CommRing R] [CommRing S] {φ : R →+* S} [HenselianRing R (RingHom.ker φ)]
+
+/-- The monic case of `Polynomial.Splits.of_splits_map_of_separable_map`, with the linear factors of
+the reduction as an explicit multiset to induct on. -/
+private theorem splits_of_map_eq_multiset_prod (hφ : Function.Surjective φ) (m : Multiset S) :
+    ∀ {p : R[X]}, p.Monic → p.map φ = (m.map (X + C ·)).prod → (p.map φ).Separable →
+      p.Splits := by
+  induction m using Multiset.induction_on with
+  | empty =>
+    intro p hp hm _
+    cases subsingleton_or_nontrivial S with
+    | inl _ =>
+      have := (RingHom.quotientKerEquivOfSurjective hφ).injective.subsingleton
+      have := Ideal.subsingleton_of_le_jacobson (HenselianRing.jac (I := RingHom.ker φ))
+      exact Subsingleton.elim 1 p ▸ .one
+    | inr _ =>
+      refine .of_natDegree_eq_zero ?_
+      rw [← hp.natDegree_map φ, hm, Multiset.map_zero, Multiset.prod_zero, natDegree_one]
+  | cons b m ih =>
+    intro p hp hm hsep
+    rw [Multiset.map_cons, Multiset.prod_cons] at hm
+    -- `-b` is a simple root of the reduction, so it lifts to a root `a` of `p`.
+    obtain ⟨a₀, ha₀⟩ := hφ (-b)
+    have hroot : (p.map φ).eval (φ a₀) = 0 := by simp [hm, ha₀]
+    have hunit : IsUnit (φ (p.derivative.eval a₀)) := by
+      have := (separable_def _).mp hsep |>.map (evalRingHom (φ a₀))
+      rwa [coe_evalRingHom, hroot, isCoprime_zero_left, derivative_map, eval_map_apply] at this
+    obtain ⟨a, ha, haa₀⟩ := HenselianRing.exists_isRoot (I := RingHom.ker φ) (f := p) (a₀ := a₀)
+      (by rwa [RingHom.mem_ker, ← eval_map_apply])
+      (by simpa using hunit.map (RingHom.quotientKerEquivOfSurjective hφ).symm)
+    have hab : φ a = -b := by rwa [RingHom.mem_ker, map_sub, sub_eq_zero, ha₀] at haa₀
+    -- Split off `X - a` and apply the induction hypothesis to the cofactor.
+    obtain ⟨q, rfl⟩ := dvd_iff_isRoot.mpr ha
+    have hq : q.map φ = (m.map (X + C ·)).prod := by
+      refine (monic_X_add_C b).isRegular.left ?_
+      simpa [hab] using hm
+    rw [Polynomial.map_mul] at hsep
+    exact (Splits.X_sub_C a).mul
+      (ih ((monic_X_sub_C a).of_mul_monic_left hp) hq hsep.of_mul_right)
+
+/-- **Split separable reductions lift along a Henselian pair.** Let `φ : R →+* S` be surjective
+with `(R, ker φ)` Henselian, and let `p` be a polynomial over `R` with unit leading coefficient. If
+the reduction `p.map φ` is separable and splits into linear factors over `S`, then `p` splits into
+linear factors over `R`.
+
+The leading coefficient has to be a unit: over `K⟦t⟧` the reduction of `t X ^ 2 + X` modulo `t` is
+`X`, but the factor `t X + 1` has no root. -/
+theorem Splits.of_splits_map_of_separable_map (hφ : Function.Surjective φ) {p : R[X]}
+    (hs : (p.map φ).Splits) (hsep : (p.map φ).Separable) (hp : IsUnit p.leadingCoeff) :
+    p.Splits := by
+  obtain ⟨u, hu⟩ := hp
+  have hq : (C (↑u⁻¹ : R) * p).Monic := by
+    rw [Monic, leadingCoeff_C_mul_of_isUnit u⁻¹.isUnit, ← hu, Units.inv_mul]
+  have hmap : (C (↑u⁻¹ : R) * p).map φ = C (φ ↑u⁻¹) * p.map φ := by simp
+  have hsplits := hs.C_mul (φ ↑u⁻¹)
+  rw [← hmap] at hsplits
+  obtain ⟨m, hm⟩ := splits_iff_exists_multiset'.mp hsplits
+  rw [(hq.map φ).leadingCoeff, C_1, one_mul] at hm
+  have h := splits_of_map_eq_multiset_prod hφ m hq hm
+    (hmap ▸ hsep.unit_mul (isUnit_C.mpr (u⁻¹.isUnit.map φ)))
+  simpa [← mul_assoc, ← C_mul] using h.C_mul (u : R)
+
+end Polynomial

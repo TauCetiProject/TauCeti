@@ -61,7 +61,7 @@ private theorem inner_eq_of_eqOn_expPullback (p : M) {U : Opens (TangentSpace I 
   rw [hG hx]
   exact riemannianExpPullbackMetric_apply (I := I) p x (v : TangentSpace I p) (w : TangentSpace I p)
 
-omit [T2Space M] in
+omit [T2Space M] [I.Boundaryless] in
 private theorem subset_expDomain_of_eqOn_expPullback (p : M) {U : Opens (TangentSpace I p)}
     {G : ContMDiffRiemannianMetric 𝓘(ℝ, TangentSpace I p) ∞ (TangentSpace I p)
       (fun v : TangentSpace I p ↦ TangentSpace 𝓘(ℝ, TangentSpace I p) v)}

@@ -34,7 +34,11 @@ the ideal of the fibre through `x` is computed in two steps (`map_maximalIdeal_s
 
 A morphism from the spectrum of a local ring factors through `Spec 𝒪_{X,x} ⟶ X` at the image `x` of
 the closed point, also when `x` is only propositionally that image
-(`AlgebraicGeometry.Scheme.exists_eq_SpecMap_comp_fromSpecStalk`).
+(`AlgebraicGeometry.Scheme.exists_eq_SpecMap_comp_fromSpecStalk`). For such a morphism
+`t : Spec V ⟶ Y` and any morphism `g : Y ⟶ X`, the local homomorphism defined by `t ≫ g` factors
+through the stalk map of `g`
+(`AlgebraicGeometry.Scheme.stalkClosedPointTo_comp_apply`), so ratios of its values pass down to
+`t` (`AlgebraicGeometry.Scheme.stalkClosedPointTo_stalkMap_eq_mul_and_ne_zero`).
 -/
 
 public section
@@ -177,5 +181,28 @@ theorem exists_eq_SpecMap_comp_fromSpecStalk {X : Scheme.{u}} {A : CommRingCat.{
     ∃ φ : X.presheaf.stalk x ⟶ A, l = Spec.map φ ≫ X.fromSpecStalk x := by
   subst h
   exact ⟨_, (Spec_stalkClosedPointTo_fromSpecStalk l).symm⟩
+
+/-- Pointwise form of Mathlib's `AlgebraicGeometry.Scheme.stalkClosedPointTo_comp`: the local
+homomorphism defined by `t ≫ g` is the stalk map of `g` followed by the one defined by `t`. -/
+theorem stalkClosedPointTo_comp_apply {X Y : Scheme.{u}} {V : CommRingCat.{u}} [IsLocalRing V]
+    (t : Spec V ⟶ Y) (g : Y ⟶ X) (a : X.presheaf.stalk ((t ≫ g) (IsLocalRing.closedPoint V))) :
+    (stalkClosedPointTo (t ≫ g)).hom a =
+      (stalkClosedPointTo t).hom ((g.stalkMap (t (IsLocalRing.closedPoint V))).hom a) :=
+  congr($(stalkClosedPointTo_comp t g).hom a)
+
+/-- **Ratios of images pass down a composite.** Let `t : Spec V ⟶ Y` and `g : Y ⟶ X`, with `V`
+local. If `φ a = u * φ b` and `φ b ≠ 0` for the local homomorphism `φ` defined by `t ≫ g`, the
+images of `a` and `b` under the stalk map of `g` satisfy the same relations for the local
+homomorphism defined by `t`, through which `φ` factors. -/
+theorem stalkClosedPointTo_stalkMap_eq_mul_and_ne_zero {X Y : Scheme.{u}} {V : CommRingCat.{u}}
+    [IsLocalRing V] (t : Spec V ⟶ Y) (g : Y ⟶ X)
+    {a b : X.presheaf.stalk ((t ≫ g) (IsLocalRing.closedPoint V))} {u : V}
+    (hab : (stalkClosedPointTo (t ≫ g)).hom a = u * (stalkClosedPointTo (t ≫ g)).hom b)
+    (hb : (stalkClosedPointTo (t ≫ g)).hom b ≠ 0) :
+    (stalkClosedPointTo t).hom ((g.stalkMap (t (IsLocalRing.closedPoint V))).hom a) =
+        u * (stalkClosedPointTo t).hom ((g.stalkMap (t (IsLocalRing.closedPoint V))).hom b) ∧
+      (stalkClosedPointTo t).hom ((g.stalkMap (t (IsLocalRing.closedPoint V))).hom b) ≠ 0 := by
+  rw [← stalkClosedPointTo_comp_apply, ← stalkClosedPointTo_comp_apply]
+  exact ⟨hab, hb⟩
 
 end AlgebraicGeometry.Scheme

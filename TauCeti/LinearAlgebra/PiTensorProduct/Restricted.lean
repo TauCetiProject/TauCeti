@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Colimit.Module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.Order.Filter.Cofinite
 public import TauCeti.Data.Finset.Update
 public import TauCeti.LinearAlgebra.PiTensorProduct.Contraction
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
@@ -66,8 +67,11 @@ product (`TauCeti.RestrictedTensor.finiteEquiv`).
   containing the places where the family differs from the references.
 * `TauCeti.RestrictedTensor.hom_ext_tprod`: linear maps out of a restricted tensor product agree if
   they agree on pure tensors.
-* `TauCeti.RestrictedTensor.subsingleton_of_infinite_setOf_ref_eq_zero`: a restricted tensor product
-  with infinitely many zero references is zero.
+* `TauCeti.RestrictedTensor.exists_forall_ne_zero`: a nonzero product admits a family of nonzero
+  entries agreeing with the references off a finite set.
+* `TauCeti.RestrictedTensor.eventually_ref_ne_zero`: in a nonzero restricted tensor product, the
+  reference entries are nonzero at all but finitely many places. Infinitely many zero references
+  force the product to vanish.
 * `TauCeti.RestrictedTensor.tprod_ne_zero`, `TauCeti.RestrictedTensor.tprod_eq_zero_iff`: for
   projective modules over an integral domain, a pure tensor vanishes exactly when one of its entries
   does.
@@ -389,14 +393,25 @@ theorem tprod_coord_zero (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) (j : �
     MultilinearMap.map_coord_zero _ ⟨j, Finset.mem_insert_self j _⟩ hj, map_zero]
   simpa using (not_or.mp (Finset.mem_insert.not.mp hi)).2
 
-/-- If infinitely many references vanish, then the restricted tensor product is zero. -/
-theorem subsingleton_of_infinite_setOf_ref_eq_zero (h : {i | w i = 0}.Infinite) :
-    Subsingleton (RestrictedTensor R W w) := by
-  suffices h0 : (LinearMap.id : RestrictedTensor R W w →ₗ[R] _) = 0 from
-    ⟨fun x y ↦ (LinearMap.congr_fun h0 x).trans (LinearMap.congr_fun h0 y).symm⟩
-  refine hom_ext_tprod fun f hf ↦ ?_
-  obtain ⟨i, hi, hif⟩ := h.exists_notMem_finite hf
-  exact tprod_coord_zero f hf i ((not_not.1 hif).trans hi)
+variable (R) in
+/-- If the restricted tensor product is nontrivial, there is a family of nonzero
+vectors agreeing with the references off a finite set. -/
+theorem exists_forall_ne_zero [Nontrivial (RestrictedTensor R W w)] :
+    ∃ f : ∀ i, W i, {i | f i ≠ w i}.Finite ∧ ∀ i, f i ≠ 0 := by
+  by_contra! h
+  have he : (LinearMap.id : RestrictedTensor R W w →ₗ[R] _) = 0 := by
+    refine hom_ext_tprod fun f hf ↦ ?_
+    obtain ⟨i, hi⟩ := h f hf
+    exact tprod_coord_zero f hf i hi
+  obtain ⟨x, hx⟩ := exists_ne (0 : RestrictedTensor R W w)
+  exact hx (LinearMap.congr_fun he x)
+
+variable (R) in
+/-- The references of a nonzero restricted tensor product are nonzero almost everywhere. -/
+theorem eventually_ref_ne_zero [Nontrivial (RestrictedTensor R W w)] :
+    ∀ᶠ i in Filter.cofinite, w i ≠ 0 := by
+  obtain ⟨f, hf, hn⟩ := exists_forall_ne_zero R (w := w)
+  exact hf.eventually_cofinite_notMem.mono fun i hi ↦ (not_not.mp hi) ▸ hn i
 
 section Projective
 
@@ -433,8 +448,9 @@ without zero divisors is nonzero exactly when only finitely many of the referenc
 theorem nontrivial_iff [∀ i, Nontrivial (W i)] :
     Nontrivial (RestrictedTensor R W w) ↔ {i | w i = 0}.Finite := by
   classical
-  refine ⟨fun h ↦ Set.not_infinite.1 fun h0 ↦
-    not_subsingleton _ (subsingleton_of_infinite_setOf_ref_eq_zero (R := R) h0), fun h ↦ ?_⟩
+  refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [Filter.eventually_cofinite, ne_eq, not_not] using
+      eventually_ref_ne_zero R (w := w)
   choose u hu using fun i ↦ exists_ne (0 : W i)
   -- Replace the references that vanish by nonzero vectors.
   refine nontrivial_of_ne _ _ (tprod_ne_zero (R := R) (w := w)

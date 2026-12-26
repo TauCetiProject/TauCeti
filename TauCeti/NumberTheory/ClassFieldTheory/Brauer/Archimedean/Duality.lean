@@ -326,16 +326,11 @@ section InfiniteDuality
 
 variable {K : Type*} [Field K] (w : InfinitePlace K)
 
-private theorem natCard_eq_two_or_subsingleton_completion :
-    Nat.card (Gal w.Completion) = 2 ∨ Subsingleton (Gal w.Completion) :=
-  w.isReal_or_isComplex.imp (natCard_absoluteGaloisGroup_of_isReal w)
-    (subsingleton_absoluteGaloisGroup_of_isComplex w)
-
 /-- At any infinite place `w`, every class in `H¹(G_{K_w}, A)` is `2`-torsion. -/
 theorem two_nsmul_H1_eq_zero_completion {A : Type*} [AddCommGroup A] [TopologicalSpace A]
     [IsTopologicalAddGroup A] [DistribMulAction (Gal w.Completion) A]
     [ContinuousSMul (Gal w.Completion) A] (x : H1 (Gal w.Completion) A) : 2 • x = 0 := by
-  rcases natCard_eq_two_or_subsingleton_completion w with h2 | _
+  rcases natCard_eq_two_or_subsingleton_absoluteGaloisGroup w with h2 | _
   · exact h2 ▸ natCard_nsmul_H1_eq_zero x
   · have := subsingleton_H1_of_subsingleton (Gal w.Completion) A
     exact Subsingleton.elim _ _
@@ -396,7 +391,7 @@ theorem natCard_H1_internalHom_kummerCoeff_completion (hA : ∀ a : A, n • a =
     Nat.card (H1 (Gal w.Completion)
       (InternalHom (Gal w.Completion) A (KummerCoeff w.Completion n))) =
       Nat.card (H1 (Gal w.Completion) A) := by
-  rcases natCard_eq_two_or_subsingleton_completion w with h2 | _
+  rcases natCard_eq_two_or_subsingleton_absoluteGaloisGroup w with h2 | _
   · exact natCard_H1_internalHom_eq_of_natCard_eq_two h2
       (kummerCoeffAddEquivZMod (isUnit_natCast_of_ne_zero ℚ (NeZero.ne n))) hA
       (fun _ hg => smul_kummerCoeff_completion_eq_neg w hg)
@@ -410,15 +405,17 @@ theorem natCard_H1_internalHom_kummerCoeff_completion (hA : ∀ a : A, n • a =
 theorem dualityMap1_kummerCoeff_completion_bijective (hA : ∀ a : A, n • a = 0) :
     Function.Bijective (dualityMap1 (Gal w.Completion) A (KummerCoeff w.Completion n)) :=
   dualityMap1_kummerCoeff_bijective_of_natCard_eq_two_or_subsingleton
-    (natCard_eq_two_or_subsingleton_completion w) (isUnit_natCast_of_ne_zero ℚ (NeZero.ne n)) hA
+    (natCard_eq_two_or_subsingleton_absoluteGaloisGroup w)
+    (isUnit_natCast_of_ne_zero ℚ (NeZero.ne n)) hA
     (fun _ hg => smul_kummerCoeff_completion_eq_neg w hg)
 
 /-- **Archimedean local Tate duality in degree one (`ℤ/n` target).** -/
 theorem infiniteTatePairing_bijective (hA : ∀ a : A, n • a = 0) :
     Function.Bijective (infiniteTatePairing w A n) :=
   tatePairingOfH2MuHom_bijective_of_natCard_eq_two_or_subsingleton
-    (natCard_eq_two_or_subsingleton_completion w) (isUnit_natCast_of_ne_zero ℚ (NeZero.ne n))
-    (infiniteH2MuToZMod_injective w n) hA (fun _ hg => smul_kummerCoeff_completion_eq_neg w hg)
+    (natCard_eq_two_or_subsingleton_absoluteGaloisGroup w)
+    (isUnit_natCast_of_ne_zero ℚ (NeZero.ne n)) (infiniteH2MuToZMod_injective w n) hA
+    (fun _ hg => smul_kummerCoeff_completion_eq_neg w hg)
 
 end InfiniteDuality
 

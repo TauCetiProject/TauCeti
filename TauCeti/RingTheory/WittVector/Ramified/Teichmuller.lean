@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.WittVector.Teichmuller
 public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 
 import TauCeti.RingTheory.Flat.NonZeroDivisors
@@ -33,9 +34,14 @@ is not injective.
 * `TauCeti.RamifiedWittVector.ghostComponent_teichmuller`: `w_n([a]) = a ^ (q ^ n)`.
 * `TauCeti.RamifiedWittVector.map_teichmuller`: `[a]` is natural in `A`.
 * `TauCeti.RamifiedWittVector.frobenius_teichmuller`: `F([a]) = [a ^ q]`.
+* `TauCeti.RamifiedWittVector.ringEquivWittVector_teichmuller`: for `π = q = p`, the coordinate
+  comparison with Mathlib's Witt vectors sends `[a]` to `[a]`.
 * `TauCeti.RamifiedWittVector.coeff_teichmuller_mul`: the coordinates of `[a] x` are
   `a ^ (q ^ n) x_n`.
 * `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + V (x_1, x_2, …)`.
+* `TauCeti.RamifiedWittVector.add_coeff_one_of_coeff_zero_eq_zero` and
+  `TauCeti.RamifiedWittVector.mul_coeff_one`: the first coordinate of a sum with a vector whose
+  zeroth coordinate vanishes, and of a product.
 
 ## References
 
@@ -151,6 +157,23 @@ theorem frobenius_pow_teichmuller (n : ℕ) (a : A) :
   | succ n ih =>
     rw [pow_succ', AlgHom.mul_apply, ih, frobenius_teichmuller, ← pow_mul, ← pow_succ]
 
+/-- For uniformizer `p` and residue cardinality `p`, the Teichmüller representatives of ramified
+Witt vectors are Mathlib's `p`-typical ones under the coordinate comparison
+`ringEquivWittVector`. -/
+@[simp]
+theorem ringEquivWittVector_teichmuller {p : ℕ} [Fact p.Prime]
+    [Fact (maximalIdeal O = Ideal.span {(p : O)})] [Fact ((p : O) ∈ nonZeroDivisors O)]
+    (hq : q = p) (a : A) :
+    ringEquivWittVector hq (teichmuller a : RamifiedWittVector (p : O) A) =
+      _root_.WittVector.teichmuller p a := by
+  ext n
+  rw [coeff_ringEquivWittVector]
+  cases n with
+  | zero => rw [coeff_zero_teichmuller, _root_.WittVector.teichmuller_coeff_zero]
+  | succ n =>
+    rw [coeff_teichmuller_of_ne_zero a n.succ_ne_zero,
+      _root_.WittVector.teichmuller_coeff_pos p a _ n.succ_pos]
+
 /-- Multiplication by `[a]` multiplies the `n`-th coordinate by `a ^ (q ^ n)`. -/
 theorem coeff_teichmuller_mul (a : A) (x : W A) (n : ℕ) :
     (teichmuller a * x).coeff n = a ^ q ^ n * x.coeff n := by
@@ -185,5 +208,30 @@ theorem teichmuller_coeff_zero_add (x : W A) :
   have hx : map (aeval x.coeff) (mk fun n ↦ X (n + 1) : W (MvPolynomial ℕ O)) =
       mk fun n ↦ x.coeff (n + 1) := by ext n; simp
   rwa [map_add, map_teichmuller, map_verschiebung, hx, map_aeval_coeff_mk_X, aeval_X] at h
+
+/-- The first coordinate is additive as soon as one of the summands has vanishing zeroth
+coordinate. In general `(x + y)_1` also involves `(x_0 ^ q + y_0 ^ q - (x_0 + y_0) ^ q) / π`. -/
+theorem add_coeff_one_of_coeff_zero_eq_zero (x : W A) {y : W A} (hy : y.coeff 0 = 0) :
+    (x + y).coeff 1 = x.coeff 1 + y.coeff 1 := by
+  -- Both sides are first coordinates of vectors `V z`, by `x = [x_0] + V (x_1, x_2, …)`.
+  have h := teichmuller_coeff_zero_add (x + y)
+  rw [add_coeff_zero, hy, add_zero] at h
+  have hV : verschiebung (mk fun n ↦ (x + y).coeff (n + 1) : W A) =
+      verschiebung ((mk fun n ↦ x.coeff (n + 1)) + mk fun n ↦ y.coeff (n + 1)) := by
+    rw [map_add]
+    linear_combination h - teichmuller_coeff_zero_add x - verschiebung_mk_coeff_succ hy
+  simpa [-map_add] using congrArg (coeff · 1) hV
+
+/-- The first coordinate of a product is `x_0 ^ q y_1 + x_1 y_0 ^ q + π x_1 y_1`. -/
+theorem mul_coeff_one (x y : W A) :
+    (x * y).coeff 1 = x.coeff 0 ^ q * y.coeff 1 + x.coeff 1 * y.coeff 0 ^ q +
+      algebraMap O A π * (x.coeff 1 * y.coeff 1) := by
+  -- `x y = [x_0] y + V (x' * F y)` for the shift `x'` of `x`.
+  have h : x * y = teichmuller (x.coeff 0) * y +
+      verschiebung ((mk fun n ↦ x.coeff (n + 1)) * frobenius y) := by
+    rw [verschiebung_mul_frobenius, ← add_mul, teichmuller_coeff_zero_add]
+  rw [h, add_coeff_one_of_coeff_zero_eq_zero _ (verschiebung_coeff_zero _), coeff_teichmuller_mul,
+    verschiebung_coeff_succ, mul_coeff_zero, coeff_zero_frobenius, coeff_mk]
+  ring
 
 end TauCeti.RamifiedWittVector
