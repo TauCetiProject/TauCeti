@@ -9,7 +9,6 @@ public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
 public import TauCeti.Analysis.OrthogonalPolynomials.Eigenvalues
 public import TauCeti.Analysis.OrthogonalPolynomials.GaussQuadrature
-import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 
 /-!
@@ -37,20 +36,6 @@ open scoped Matrix
 namespace TauCeti.OrthogonalPolynomials
 
 variable {μ : Measure ℝ}
-
-/-- The squared length of the vector of orthonormal polynomial values at a Gauss node
-is the reciprocal of its Christoffel number. -/
-theorem sum_sq_eval_orthonormal_zeros (hμ : IsOrthogonalityMeasure μ) {n : ℕ} (i : Fin n) :
-    ∑ j : Fin n, (eval (zeros μ n i) (orthonormal μ j)) ^ 2 =
-      (christoffelNumber μ n i)⁻¹ := by
-  cases n with
-  | zero => exact i.elim0
-  | succ n =>
-    rw [christoffelNumber_eq hμ, inv_inv, cdKernel_def, ← Fin.sum_univ_eq_sum_range]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [orthonormal_def, eval_mul, eval_C, mul_pow, inv_pow,
-      Real.sq_sqrt (normSq_nonneg _ _ _), div_eq_inv_mul]
-    rw [sq]
 
 /-- **Gautschi's eigenvector formula for the Christoffel numbers** (Theorem 3.1).
 For any unit eigenvector at the `i`-th node, its first coordinate squared gives the
@@ -133,16 +118,6 @@ theorem moment_eq_jacobiMatrix_pow (hμ : IsOrthogonalityMeasure μ) {n k : ℕ}
   simpa [moment_def] using
     (hμ.integral_eval_gaussMeasure (n := n) (q := X ^ k) (by simpa using hk)).symm
 
-/-- The Gauss rule strictly underestimates the integral of the squared monic polynomial
-of degree `n`. Thus exactness on all polynomials cannot extend to degree `2n`. -/
-theorem sum_christoffelNumber_mul_eval_monic_sq_lt_integral
-    (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
-    ∑ i, christoffelNumber μ n i * (monic μ n).eval (zeros μ n i) ^ 2 <
-      ∫ x, (monic μ n).eval x ^ 2 ∂μ := by
-  simp only [hμ.eval_monic_zeros, sq, mul_zero, Finset.sum_const_zero]
-  rw [← pairing_def]
-  exact hμ.pairing_self_pos (monic_ne_zero μ n)
-
 /-- **The first missed moment.** At degree `2n` the Jacobi matrix formula
 underestimates the moment by exactly the squared norm of the monic polynomial of
 degree `n`, which is strictly positive for an orthogonality measure. -/
@@ -150,15 +125,8 @@ theorem moment_two_mul_sub_jacobiMatrix_pow (hμ : IsOrthogonalityMeasure μ)
     {n : ℕ} (hn : 0 < n) :
     moment id (2 * n) μ - moment id 0 μ *
       (orthonormalJacobiMatrix μ n ^ (2 * n)) ⟨0, hn⟩ ⟨0, hn⟩ = normSq μ (monic μ) n := by
-  -- Subtracting the square cancels the leading term without changing the node values.
-  have hp : IsMonicOfDegree (monic μ n) n := ⟨natDegree_monic μ n, monic_monic μ n⟩
-  have hdeg : ((X : ℝ[X]) ^ (2 * n) - monic μ n ^ 2).natDegree < 2 * n := by
-    exact IsMonicOfDegree.natDegree_sub_lt (by omega) (isMonicOfDegree_X_pow _ _)
-      (by simpa [Nat.mul_comm] using hp.pow 2)
-  have h := hμ.integral_eq_sum_christoffelNumber hdeg
-  simp only [sq, eval_sub, eval_mul, eval_pow, eval_X, hμ.eval_monic_zeros, mul_zero, sub_zero] at h
-  rw [integral_sub (hμ.integrable_pow _) (hμ.integrable_eval_mul_eval _ _)] at h
-  rw [← moment_gaussMeasure hμ hn, sub_eq_iff_eq_add', ← sub_eq_iff_eq_add]
-  simpa [moment_def, normSq_def, pairing_def, hμ.integral_gaussMeasure] using h
+  rw [← moment_gaussMeasure hμ hn]
+  simpa [moment_def, hμ.integral_gaussMeasure] using
+    hμ.integral_sub_sum_christoffelNumber (n := n) (q := X ^ (2 * n)) (by simp)
 
 end TauCeti.OrthogonalPolynomials
