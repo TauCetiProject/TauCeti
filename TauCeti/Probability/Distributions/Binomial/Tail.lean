@@ -80,7 +80,8 @@ private lemma measureReal_Ici_binomial_succ (n m : ℕ) (p : unitInterval) :
     Bin(n, p).real (Ici (m + 1)) =
       Bin(n, p).real (Ici m) - (n.choose m : ℝ) * (p : ℝ) ^ m * (1 - p) ^ (n - m) := by
   rw [← binomial_real_singleton, measureReal_def (s := Ici m),
-    Measure.measure_Ici_eq_measure_singleton_add, ENNReal.toReal_add (by finiteness) (by finiteness)]
+    Measure.measure_Ici_eq_measure_singleton_add,
+    ENNReal.toReal_add (by finiteness) (by finiteness)]
   exact (add_sub_cancel_left _ _).symm
 
 /-- The tail identity, proved by induction on the left endpoint. -/
