@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Continuous.Char.Coinvariants
 public import TauCeti.NumberTheory.Padics.Module
 public import TauCeti.RepresentationTheory.Continuous.Residual.Basic
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Algebra.CharP.Unipotent
 
 /-!
 # Residual representations on character eigenspaces
@@ -74,7 +75,8 @@ theorem nonempty_iso_residual_baseChangeCharEigenspace (θ : A →* O.val)
         (V := (δ.baseChange (PadicAlgCl ℓ)).charEigenspace χ))
       ((ρ.charCoinvariants δ hρδ θ).baseChange 𝓀[PadicAlgCl ℓ]).semisimplification) :=
   nonempty_iso_residual_semisimplification_baseChange _ _
-    (ρ.charCoinvariantsBaseChangeIso δ hρδ θ χ h (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit)
+    (ρ.baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace δ hρδ θ χ h
+      (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit)
 
 /-- **Congruent characters have eigenspaces with isomorphic residual representations.** If `χ` and
 `χ₂` are the images of characters `θ` and `θ₂` with values in a coefficient ring `O` with the same
@@ -130,6 +132,7 @@ theorem nonempty_iso_residual_baseChangeCharEigenspace_mul_of_pow_eq_one {θ ψ 
       ((ρ.baseChangeCharEigenspace δ hρδ (PadicAlgCl ℓ) χ₂).residual
         (V := (δ.baseChange (PadicAlgCl ℓ)).charEigenspace χ₂))) :=
   ρ.nonempty_iso_residual_baseChangeCharEigenspace_of_residue_eq δ hρδ
-    (θ.algebraMap_mul_apply_of_pow_eq_one ℓ n hψ) h h₂
+    (fun a ↦ by rw [mul_apply, map_mul,
+      MonoidHom.map_apply_eq_one_of_pow_expChar_pow_eq_one hψ, mul_one]) h h₂
 
 end TauCeti.ContinuousRep

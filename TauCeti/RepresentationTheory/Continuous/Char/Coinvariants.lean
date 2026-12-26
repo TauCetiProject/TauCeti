@@ -8,7 +8,8 @@ module
 public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Coinvariants
-import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.RepresentationTheory.Continuous.Char.Projector
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Continuity
 
 /-!
 # Character coinvariants and eigenspaces of continuous representations
@@ -23,10 +24,10 @@ is again jointly continuous, which gives the continuous representation
 
 On the other side, for a character `χ : A →* Lˣ` with values in a topological ring `L`, the
 `χ`-eigenspace of `L ⊗[R] M` with its subspace topology is a continuous representation of `Γ`,
-`TauCeti.ContinuousRep.baseChangeCharEigenspace`. If `L` is a field, `χ` is the image of `θ` under
-a map `O → L` and the order of `A` is invertible in `L`, the two are related by extension of
-scalars: `L ⊗[O] M_θ` is isomorphic to the `χ`-eigenspace
-(`TauCeti.ContinuousRep.charCoinvariantsBaseChangeIso`).
+`TauCeti.ContinuousRep.baseChangeCharEigenspace`. If `χ` is the image of `θ` under a map `O → L`
+and the order of `A` is invertible in `L`, the two are related by extension of scalars:
+`L ⊗[O] M_θ` is isomorphic to the `χ`-eigenspace
+(`TauCeti.ContinuousRep.baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace`).
 
 The typical case is that of the integral cohomology `M` of a cyclic cover of curves with its deck
 group `A` and a Galois group `Γ`, `R = ℤ_ℓ`, `O` the valuation ring of a finite extension `L` of
@@ -40,10 +41,14 @@ holds also when `ℓ` divides the order of `A`, where `V_χ` has no integral pro
   `θ`-coinvariants.
 * `TauCeti.ContinuousRep.baseChangeCharEigenspace`: the continuous representation of `Γ` on the
   `χ`-eigenspace of `L ⊗[R] M`.
-* `TauCeti.ContinuousRep.charCoinvariantsBaseChangeIso`: the isomorphism of `L ⊗[O] M_θ` with
-  the `χ`-eigenspace.
+* `TauCeti.ContinuousRep.baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace`: the isomorphism
+  of `L ⊗[O] M_θ` with the `χ`-eigenspace.
 * `TauCeti.ContinuousRep.charCoinvariantsResidualIso`: characters `θ` and `θ₂` with the same
   image in an `O`-algebra `k` give isomorphic representations `k ⊗[O] M_θ` and `k ⊗[O] M_θ₂`.
+
+## Main results
+
+* `Representation.CharCoinvariants.continuous_mk`: the canonical map `M → M_θ` is continuous.
 
 ## References
 
@@ -55,6 +60,19 @@ holds also when `ℓ` divides the order of `A`, where `V_χ` has no integral pro
 public section
 
 open TensorProduct Representation
+
+/-- The canonical map `M → M_θ` is continuous for the module topologies. -/
+theorem Representation.CharCoinvariants.continuous_mk {R A M O : Type*} [CommSemiring R]
+    [TopologicalSpace R] [CommMonoid A] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [IsModuleTopology R M] [CommSemiring O] [TopologicalSpace O] [Algebra R O] [ContinuousSMul R O]
+    (δ : Representation R A M) (θ : A →* O) [TopologicalSpace (CharCoinvariants δ θ)]
+    [IsModuleTopology O (CharCoinvariants δ θ)] : Continuous (CharCoinvariants.mk δ θ) :=
+  have := IsModuleTopology.toContinuousAdd O (CharCoinvariants δ θ)
+  IsModuleTopology.continuous_of_linearMapₛₗ (continuous_algebraMap R O)
+    (σ := algebraMap R O)
+    { toFun := CharCoinvariants.mk δ θ
+      map_add' := map_add _
+      map_smul' r m := by rw [map_smul, algebraMap_smul] }
 
 namespace TauCeti.ContinuousRep
 
@@ -69,30 +87,20 @@ variable [CommMonoid A] [CommRing O] [TopologicalSpace O] [IsTopologicalRing O] 
   (θ : A →* O) [TopologicalSpace (CharCoinvariants δ θ)]
   [IsModuleTopology O (CharCoinvariants δ θ)]
 
-omit [Module.Finite R M] [IsTopologicalRing O] in
-/-- The canonical map `M → M_θ` is continuous for the module topologies. -/
-private theorem continuous_mk : Continuous (CharCoinvariants.mk δ θ) :=
-  have := IsModuleTopology.toContinuousAdd O (CharCoinvariants δ θ)
-  IsModuleTopology.continuous_of_linearMapₛₗ (continuous_algebraMap R O)
-    (σ := algebraMap R O)
-    { toFun := CharCoinvariants.mk δ θ
-      map_add' := map_add _
-      map_smul' r m := by rw [map_smul, algebraMap_smul] }
-
 /-- **The continuous representation on the `θ`-coinvariants** `M_θ = O ⊗_{R[A]} M` of a continuous
 representation `ρ` commuting with `δ`, for the `O`-module topology on `M_θ`. -/
 noncomputable def charCoinvariants : ContinuousRep Γ O (CharCoinvariants δ θ) where
   toRepresentation := charCoinvariantsRep ρ.toRepresentation δ hρδ θ
   continuous_action := by
     obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
-    have := IsModuleTopology.toContinuousAdd O (CharCoinvariants δ θ)
     -- The images of a finite generating family of `M` generate `M_θ`, and their orbits are the
     -- images of the orbits in `M`.
     have hspan := CharCoinvariants.span_image_mk δ θ hs
     rw [Set.image_eq_range] at hspan
-    refine (IsModuleTopology.continuous_linearMap_apply_iff_of_span_eq_top _ hspan).2 fun i ↦ ?_
-    refine ((continuous_mk δ θ).comp (ρ.continuous_orbit i)).congr fun g ↦ ?_
-    exact (charCoinvariantsRep_mk ρ.toRepresentation δ hρδ θ g i).symm
+    simpa only [toRepresentation_ofOrbitOfSpanEqTop] using
+      (ofOrbitOfSpanEqTop (charCoinvariantsRep ρ.toRepresentation δ hρδ θ) hspan fun i ↦
+        ((CharCoinvariants.continuous_mk δ θ).comp (ρ.continuous_orbit i)).congr fun g ↦
+          (charCoinvariantsRep_mk ρ.toRepresentation δ hρδ θ g i).symm).continuous_action
 
 @[simp]
 theorem toRepresentation_charCoinvariants :
@@ -131,8 +139,18 @@ theorem charCoinvariantsResidualIso_tmul_mk
     (h : ∀ a, algebraMap O k (θ a) = algebraMap O k (θ₂ a)) (c : k) (m : M) :
     ρ.charCoinvariantsResidualIso δ hρδ k h (c ⊗ₜ CharCoinvariants.mk δ θ m) =
       c ⊗ₜ CharCoinvariants.mk δ θ₂ m := by
-  rw [charCoinvariantsResidualIso, Iso.ofEquiv_apply]
-  exact charCoinvariantsResidualEquiv_tmul_mk ρ.toRepresentation δ hρδ h c m
+  rw [charCoinvariantsResidualIso, Iso.ofEquiv_apply, Representation.Equiv.mk_apply,
+    Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap,
+    charCoinvariantsResidualEquiv_tmul_mk]
+
+@[simp]
+theorem charCoinvariantsResidualIso_symm_tmul_mk
+    (h : ∀ a, algebraMap O k (θ a) = algebraMap O k (θ₂ a)) (c : k) (m : M) :
+    (ρ.charCoinvariantsResidualIso δ hρδ k h).symm (c ⊗ₜ CharCoinvariants.mk δ θ₂ m) =
+      c ⊗ₜ CharCoinvariants.mk δ θ m := by
+  rw [charCoinvariantsResidualIso, Iso.ofEquiv_symm, Iso.ofEquiv_apply,
+    Representation.Equiv.mk_symm, Representation.Equiv.mk_apply, Representation.Equiv.coe_symm,
+    charCoinvariantsResidualEquiv_symm_tmul_mk]
 
 end Coinvariants
 
@@ -159,14 +177,13 @@ theorem coe_baseChangeCharEigenspace_apply (g : Γ) (x : (δ.baseChange L).charE
 
 /-- The underlying representation of `TauCeti.ContinuousRep.baseChangeCharEigenspace` is the
 restriction of the extension of scalars of `ρ` to the `χ`-eigenspace. -/
+@[simp]
 theorem toRepresentation_baseChangeCharEigenspace :
     (ρ.baseChangeCharEigenspace δ hρδ L χ).toRepresentation =
       (Representation.baseChange L ρ.toRepresentation).subrepresentation _
         (charEigenspace_baseChange_le_comap δ χ ρ.toRepresentation hρδ) := by
-  ext g x
-  rw [coe_toRepresentation, coe_baseChangeCharEigenspace_apply, ← coe_toRepresentation,
+  simp only [baseChangeCharEigenspace, toRepresentation_subrepresentation,
     toRepresentation_baseChange]
-  rfl
 
 end Eigenspace
 
@@ -177,39 +194,53 @@ variable [CommGroup A] [CommRing O] [TopologicalSpace O] [IsTopologicalRing O] [
   (ρ : ContinuousRep Γ R M) (δ : Representation R A M) (hρδ : ∀ g a, Commute (ρ g) (δ a))
   (θ : A →* O) [TopologicalSpace (CharCoinvariants δ θ)]
   [IsModuleTopology O (CharCoinvariants δ θ)]
-  {L : Type*} [Field L] [TopologicalSpace L] [IsTopologicalRing L] [Algebra R L]
+  {L : Type*} [CommRing L] [TopologicalSpace L] [IsTopologicalRing L] [Algebra R L]
   [ContinuousSMul R L] [TopologicalSpace (L ⊗[R] M)] [IsModuleTopology L (L ⊗[R] M)]
   [Algebra O L] [IsScalarTower R O L] [ContinuousSMul O L]
   [TopologicalSpace (L ⊗[O] CharCoinvariants δ θ)]
   [IsModuleTopology L (L ⊗[O] CharCoinvariants δ θ)]
   (χ : A →* Lˣ) (h : ∀ a, algebraMap O L (θ a) = χ a)
 
-/-- **The coinvariants are a lattice in the eigenspace.** If `χ : A →* Lˣ` is the image of
-`θ : A →* O` and the order of `A` is invertible in `L`, then the extension of scalars `L ⊗[O] M_θ`
-of the continuous representation on the `θ`-coinvariants is isomorphic to the continuous
-representation on the `χ`-eigenspace of `L ⊗[R] M`. -/
-noncomputable def charCoinvariantsBaseChangeIso (hA : IsUnit (Nat.card A : L)) :
+/-- **The eigenspace is the extension of scalars of the coinvariants.** If `χ : A →* Lˣ` is the
+image of `θ : A →* O` and the order of `A` is invertible in `L`, then the extension of scalars
+`L ⊗[O] M_θ` of the continuous representation on the `θ`-coinvariants is isomorphic to the
+continuous representation on the `χ`-eigenspace of `L ⊗[R] M`. -/
+noncomputable def baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace
+    (hA : IsUnit (Nat.card A : L)) :
     Iso ((ρ.charCoinvariants δ hρδ θ).baseChange L) (ρ.baseChangeCharEigenspace δ hρδ L χ) :=
-  Iso.ofEquiv <| .mk
-    (charCoinvariantsRepBaseChangeEquiv δ χ ρ.toRepresentation hρδ θ h hA).toLinearEquiv fun g ↦ by
-      rw [toRepresentation_baseChange, toRepresentation_charCoinvariants,
-        toRepresentation_baseChangeCharEigenspace]
-      exact (charCoinvariantsRepBaseChangeEquiv δ χ ρ.toRepresentation hρδ θ h hA).isIntertwining' g
+  let e := baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ.toRepresentation hρδ θ h hA
+  have := isModuleTopology_charEigenspace (δ.baseChange L) χ hA
+  Iso.ofEquiv <| .mk e.toLinearEquiv fun g ↦ by
+    rw [toRepresentation_baseChange, toRepresentation_charCoinvariants,
+      toRepresentation_baseChangeCharEigenspace]
+    exact e.isIntertwining' g
 
-/-- The inverse of `TauCeti.ContinuousRep.charCoinvariantsBaseChangeIso` sends a pure tensor
-`c ⊗ m` of the `χ`-eigenspace to `c ⊗ mk m`. -/
+/-- The order of `A` times the image of `c ⊗ mk m` under
+`TauCeti.ContinuousRep.baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace` is `c` times the
+character sum of `1 ⊗ m`. -/
+theorem natCard_smul_baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace_tmul_mk [Fintype A]
+    (hA : IsUnit (Nat.card A : L)) (c : L) (m : M) :
+    Nat.card A • ((ρ.baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace δ hρδ θ χ h hA
+      (c ⊗ₜ CharCoinvariants.mk δ θ m) : (δ.baseChange L).charEigenspace χ) : L ⊗[R] M) =
+      c • (δ.baseChange L).charSum χ (1 ⊗ₜ m) := by
+  have := isModuleTopology_charEigenspace (δ.baseChange L) χ hA
+  rw [baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace, Iso.ofEquiv_apply,
+    Representation.Equiv.mk_apply, Representation.Equiv.toLinearEquiv_apply,
+    Representation.Equiv.coe_toIntertwiningMap,
+    natCard_smul_baseChangeCharCoinvariantsRepEquivCharEigenspaceRep_tmul_mk]
+
+/-- The inverse of `TauCeti.ContinuousRep.baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace`
+sends a pure tensor `c ⊗ m` of the `χ`-eigenspace to `c ⊗ mk m`. -/
 @[simp]
-theorem charCoinvariantsBaseChangeIso_symm_apply_tmul (hA : IsUnit (Nat.card A : L)) (c : L)
-    (m : M) (hm : c ⊗ₜ[R] m ∈ (δ.baseChange L).charEigenspace χ) :
-    (ρ.charCoinvariantsBaseChangeIso δ hρδ θ χ h hA).symm ⟨c ⊗ₜ m, hm⟩ =
+theorem baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace_symm_apply_tmul
+    (hA : IsUnit (Nat.card A : L)) (c : L) (m : M)
+    (hm : c ⊗ₜ[R] m ∈ (δ.baseChange L).charEigenspace χ) :
+    (ρ.baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace δ hρδ θ χ h hA).symm ⟨c ⊗ₜ m, hm⟩ =
       c ⊗ₜ CharCoinvariants.mk δ θ m := by
-  rw [← (ρ.charCoinvariantsBaseChangeIso δ hρδ θ χ h hA).symm_apply_apply
-    (c ⊗ₜ CharCoinvariants.mk δ θ m)]
-  congr 1
-  rw [charCoinvariantsBaseChangeIso, Iso.ofEquiv_apply,
-    ← charCoinvariantsRepBaseChangeEquiv_symm_apply_tmul δ χ ρ.toRepresentation hρδ θ h hA c m hm]
-  exact ((charCoinvariantsRepBaseChangeEquiv δ χ ρ.toRepresentation hρδ θ h hA).apply_symm_apply
-    _).symm
+  have := isModuleTopology_charEigenspace (δ.baseChange L) χ hA
+  rw [baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace, Iso.ofEquiv_symm, Iso.ofEquiv_apply,
+    Representation.Equiv.mk_symm, Representation.Equiv.mk_apply, Representation.Equiv.coe_symm,
+    baseChangeCharCoinvariantsRepEquivCharEigenspaceRep_symm_apply_tmul]
 
 end Rational
 
