@@ -73,6 +73,8 @@ an integer.
   differences at the input point only.
 * `TauCeti.sum_range_smul_fwdDiff`: summation by parts for the forward difference on
   `{0, …, n - 1}`.
+* `TauCeti.sum_range_succ_smul_sub`: Abel's identity, the form of the same formula in which only the
+  coefficients of the sum occur.
 * `TauCeti.fwdDiff_iter_mul_eq_zero`: `Δᵐ⁺ⁿ (f g) = 0` when `Δᵐ f = 0` and `Δⁿ g = 0`.
 * `TauCeti.fwdDiffNilpotentSubring`: the subring of functions annihilated by some iterated
   forward difference.
@@ -275,6 +277,19 @@ theorem sum_range_smul_fwdDiff [Module R G] (f : ℕ → R) (g : ℕ → G) (n :
   rw [eq_sub_iff_add_eq, ← Finset.sum_add_distrib, ← Finset.sum_range_sub (fun k ↦ f k • g k)]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   simp only [fwdDiff, smul_sub, sub_smul]
+  abel
+
+/-- **Abel's identity**, for a sum of coefficients times increments: the sum
+`∑_{i ≤ n} f i • (z (i + 1) - z i)` is `f n • z (n + 1) - f 0 • z 0` minus the sum
+`∑_{i < n} (f (i + 1) - f i) • z (i + 1)`. Unlike in `TauCeti.sum_range_smul_fwdDiff`, on both sides
+only the coefficients `f 0, …, f n` occur, one for each increment. -/
+theorem sum_range_succ_smul_sub [Module R G] (f : ℕ → R) (z : ℕ → G) (n : ℕ) :
+    ∑ i ∈ Finset.range (n + 1), f i • (z (i + 1) - z i) =
+      f n • z (n + 1) - f 0 • z 0 -
+        ∑ i ∈ Finset.range n, (f (i + 1) - f i) • z (i + 1) := by
+  have h := sum_range_smul_fwdDiff f z n
+  simp only [fwdDiff] at h
+  rw [Finset.sum_range_succ, h, smul_sub]
   abel
 
 end Ring
