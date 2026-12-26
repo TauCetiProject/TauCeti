@@ -8,9 +8,8 @@ module
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
 public import Mathlib.CategoryTheory.Sites.Sheaf
 public import TauCeti.RingTheory.Prismatic.Flat.Family
-public import TauCeti.RingTheory.Prismatic.Prod
+public import TauCeti.RingTheory.Prismatic.Flat.Prod
 public import TauCeti.RingTheory.Prismatic.Reduction
-import TauCeti.RingTheory.Prismatic.Flat.Prod
 
 /-!
 # The site of bounded prisms
@@ -159,26 +158,6 @@ section Prod
 
 variable (X) (Y : BoundedPrismCat.{u} p)
 
-/-- The product `(A × B, I × J)` of two bounded prisms. -/
-abbrev prod : BoundedPrismCat.{u} p :=
-  of (X.obj.prism.prod Y.obj.prism) (Prism.IsBounded.prod X.property Y.property)
-
-/-- The two projections out of a product of bounded prisms, as a family indexed by `Bool`. -/
-abbrev prodProj : ∀ b : Bool, X.prod Y ⟶ cond b X Y
-  | true => ObjectProperty.homMk (Prism.Hom.fst X.obj.prism Y.obj.prism)
-  | false => ObjectProperty.homMk (Prism.Hom.snd X.obj.prism Y.obj.prism)
-
-/-- The two projections out of a product of bounded prisms are jointly faithfully flat. -/
-theorem jointlyFaithfullyFlat_prodProj :
-    Prism.Hom.JointlyFaithfullyFlat fun b ↦ (X.prodProj Y b).hom := by
-  have h := Prism.Hom.jointlyFaithfullyFlat_iff_forall_isMaximal.1
-    (X.obj.jointlyFaithfullyFlat_prodProj Y.obj)
-  -- The two families agree at `true` and at `false`, but not for a variable index.
-  refine Prism.Hom.jointlyFaithfullyFlat_iff_forall_isMaximal.2
-    ⟨Bool.rec (h.1 false) (h.1 true), fun 𝔪 h𝔪 ↦ ?_⟩
-  obtain ⟨_ | _, hb⟩ := h.2 𝔪 h𝔪
-  exacts [⟨false, hb⟩, ⟨true, hb⟩]
-
 /-- **The projections of a product are a covering.** The two projections from the product of two
 bounded prisms generate a covering sieve, although neither of them is faithfully flat if both prisms
 are nonzero (`TauCeti.Prism.Hom.isFaithfullyFlat_fst_iff`,
@@ -186,7 +165,7 @@ are nonzero (`TauCeti.Prism.Hom.isFaithfullyFlat_fst_iff`,
 theorem ofArrows_prod_mem_flatTopology :
     Sieve.ofArrows (fun b ↦ op (cond b X Y)) (fun b ↦ (X.prodProj Y b).op) ∈
       flatTopology p (op (X.prod Y)) :=
-  ofArrows_mem_flatTopology (X.jointlyFaithfullyFlat_prodProj Y)
+  ofArrows_mem_flatTopology (PrismCat.jointlyFaithfullyFlat_prodProj fun b ↦ (cond b X Y).obj)
 
 end Prod
 

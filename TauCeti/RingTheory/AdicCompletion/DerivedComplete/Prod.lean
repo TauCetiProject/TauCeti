@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Prod
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
 /-!
 # Derived completeness of a product of rings

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Pi
-import TauCeti.RingTheory.Flat.FaithfullyFlat.Reduction
+import TauCeti.RingTheory.Flat.Pi
 
 /-!
 # Complete flatness of a finite product of modules
@@ -43,7 +43,7 @@ theorem isCompletelyFlatModule_pi_iff :
       ∀ i, IsCompletelyFlatModule A I (M i) := by
   simp only [isCompletelyFlatModule_iff, forall_and, ModuleCat.isZero_Tor_pi_iff]
   exact and_congr ⟨fun h i n hn ↦ h n hn i, fun h n hn i ↦ h i n hn⟩
-    Module.flat_quotient_tensorProduct_pi_iff
+    Module.flat_tensorProduct_pi_iff
 
 /-- A finite product of modules is completely faithfully flat exactly when every factor is
 completely flat and the product of the reductions is faithfully flat. -/
@@ -52,6 +52,6 @@ theorem isCompletelyFaithfullyFlatModule_pi_iff :
       (∀ i, IsCompletelyFlatModule A I (M i)) ∧
         Module.FaithfullyFlat (A ⧸ I) (∀ i, (A ⧸ I) ⊗[A] M i) := by
   rw [isCompletelyFaithfullyFlatModule_iff, isCompletelyFlatModule_pi_iff]
-  exact and_congr_right fun _ ↦ Module.faithfullyFlat_quotient_tensorProduct_pi_iff
+  exact and_congr_right fun _ ↦ Module.faithfullyFlat_tensorProduct_pi_iff
 
 end TauCeti.DerivedDeRham

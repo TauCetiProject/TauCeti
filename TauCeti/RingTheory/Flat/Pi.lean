@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Coherent.Basic
 
 import Mathlib.Algebra.DirectSum.Module
+import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.RingTheory.Flat.Tensor
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
@@ -36,6 +37,9 @@ factors may all fail to be faithfully flat.
 
 * `Module.Flat.pi`: a finite product of flat modules is flat.
 * `Module.Flat.of_pi`: every factor of a flat product is flat.
+* `Module.flat_tensorProduct_pi_iff`, `Module.faithfullyFlat_tensorProduct_pi_iff`: flatness and
+  faithful flatness of the base change `S ⊗ ∏ i, M i` of a finite product, in terms of the base
+  changes `S ⊗ M i`.
 * `Module.Flat.prod`: the product `N × P` of two flat modules is flat.
 * `Module.Flat.pi_of_isCoherentRing`: over a coherent ring, an arbitrary product of flat modules is
   flat.
@@ -64,6 +68,8 @@ statement fails outright for a large enough index.
 
 public section
 
+open TensorProduct
+
 variable {R : Type*} {ι : Type*} {M : ι → Type*}
 
 namespace Module
@@ -84,6 +90,16 @@ theorem Flat.of_pi [Flat R (∀ i, M i)] (i : ι) : Flat R (M i) := by
   -- The factor `M i` is a retract of the product.
   exact .of_retract (LinearMap.single R M i) (LinearMap.proj i)
     (LinearMap.proj_comp_single_same R M i)
+
+/-- The base change `S ⊗ ∏ i, M i` of a finite product of `R`-modules to an `R`-algebra `S` is flat
+over `S` exactly when every base change `S ⊗ M i` is. -/
+theorem flat_tensorProduct_pi_iff [Finite ι] {S : Type*} [CommSemiring S] [Algebra R S] :
+    Flat S (S ⊗[R] ∀ i, M i) ↔ ∀ i, Flat S (S ⊗[R] M i) := by
+  classical
+  have := Fintype.ofFinite ι
+  let e := TensorProduct.piRight R S S M
+  exact ⟨fun _ ↦ have := Flat.of_linearEquiv e.symm; Flat.of_pi (M := fun i ↦ S ⊗[R] M i),
+    fun _ ↦ .of_linearEquiv e⟩
 
 /-- The product of two flat modules is flat. -/
 instance Flat.prod {N P : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
@@ -151,6 +167,15 @@ docstring. -/
 instance FaithfullyFlat.pi [Nonempty ι] [∀ i, FaithfullyFlat R (M i)] [Flat R (∀ i, M i)] :
     FaithfullyFlat R (∀ i, M i) :=
   FaithfullyFlat.pi_of_faithfullyFlat (Classical.arbitrary ι)
+
+/-- The base change `S ⊗ ∏ i, M i` of a finite product of `R`-modules to an `R`-algebra `S` is
+faithfully flat over `S` exactly when the product of the base changes `S ⊗ M i` is. -/
+theorem faithfullyFlat_tensorProduct_pi_iff [Finite ι] {S : Type*} [CommRing S] [Algebra R S] :
+    FaithfullyFlat S (S ⊗[R] ∀ i, M i) ↔ FaithfullyFlat S (∀ i, S ⊗[R] M i) := by
+  classical
+  have := Fintype.ofFinite ι
+  let e := TensorProduct.piRight R S S M
+  exact ⟨fun _ ↦ .of_linearEquiv _ _ e.symm, fun _ ↦ .of_linearEquiv _ _ e⟩
 
 end FaithfullyFlat
 

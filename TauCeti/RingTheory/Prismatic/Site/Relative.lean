@@ -18,8 +18,8 @@ Let `(A, I)` be a bounded prism and `R` an algebra over `A ⧸ I`. The *relative
 `Spf R` over `Spf (A ⧸ I)`, in algebraic terms. Its objects are the bounded prisms `(B, J)` with a
 map of prisms `(A, I) → (B, J)` and a homomorphism `R → B ⧸ J` of `A ⧸ I`-algebras, and its
 morphisms are the maps of prisms under `(A, I)` that are compatible with the maps from `R`, with the
-arrows reversed. By rigidity `J = I B`, so an object consists of `B`, its structure map, and the
-map from `R`.
+arrows reversed. By rigidity `J = I B` (`TauCeti.Prism.Hom.map_ideal_eq`), so an object consists of
+`B`, its structure map, and the map from `R`.
 
 `TauCeti.RelativePrismCat A R` is the category of these objects with the direction of the ring
 homomorphisms; the site is its opposite. The topology is induced from the flat topology on bounded
@@ -46,7 +46,6 @@ site of a formal scheme that is not affine is not treated here.
 
 ## Main results
 
-* `TauCeti.RelativePrismCat.map_ideal`: `J = I B` for every object.
 * `TauCeti.RelativePrismCat.mem_flatTopology_iff`: the covering sieves.
 * `TauCeti.RelativePrismCat.ofArrows_mem_flatTopology`: finite jointly faithfully flat families
   generate covering sieves.
@@ -151,11 +150,6 @@ theorem toRingHom_comp_structureMap (f : X ⟶ Y) :
 theorem point_algebraMap (X : RelativePrismCat A R) (a : A.obj ⧸ A.obj.prism.ideal) :
     X.point (algebraMap _ R a) = Prism.Hom.reductionMap X.structureMap.hom a :=
   congr($(X.point_comp_algebraMap) a)
-
-/-- **Rigidity**: the ideal of an object `(B, J)` over `(A, I)` is `I B`. -/
-theorem map_ideal (X : RelativePrismCat A R) :
-    A.obj.prism.ideal.map (Prism.Hom.toRingHom X.structureMap.hom) = X.prism.obj.prism.ideal :=
-  Prism.Hom.map_ideal_eq _
 
 /-- The object given by a map of bounded prisms `X → B` out of an object over `(A, I)` with a map
 from `R`. -/
