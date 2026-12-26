@@ -126,17 +126,23 @@ theorem stdQuaternionicStructure_comm_iff_mem_range (M : Matrix (Fin 2) (Fin 2) 
       M.toEuclideanLin (stdQuaternionicStructure z)) ↔
       M ∈ Set.range Quaternion.toComplexMatrix := by
   simp_rw [stdQuaternionicStructure_toEuclideanLin]
-  rw [Quaternion.mem_range_toComplexMatrix_iff]
+  let J : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; -1, 0]
+  have hu : IsUnit J := by
+    rw [isUnit_iff_isUnit_det]
+    simp [J, det_fin_two]
+  have hJ : J * M.map star = star M.adjugate * J := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [J, Matrix.mul_apply, Fin.sum_univ_two, adjugate_fin_two]
+  rw [Quaternion.mem_range_toComplexMatrix_iff_mul_map_star, hJ, hu.mul_left_inj]
   constructor
-  · -- Test the commutation against the images of the two basis vectors under `j`.
-    intro h
-    have h₀ : conj (M 1 1) = M 0 0 := by
-      simpa [adjugate_fin_two, mulVec, dotProduct, Fin.sum_univ_two] using congr($(h !₂[0, -1]) 0)
-    have h₁ : -conj (M 1 0) = M 0 1 := by
-      simpa [adjugate_fin_two, mulVec, dotProduct, Fin.sum_univ_two] using congr($(h !₂[1, 0]) 0)
-    exact ⟨by simp [← h₀], by simp [← h₁]⟩
-  · rintro ⟨h₁, h₂⟩ z
-    ext i
-    fin_cases i <;> simp [adjugate_fin_two, mulVec, dotProduct, Fin.sum_univ_two, h₁, h₂]
+  · intro h
+    apply Matrix.toEuclideanLin.injective
+    apply LinearMap.ext
+    intro z
+    simpa only [stdQuaternionicStructure_stdQuaternionicStructure, map_neg, neg_inj] using
+      h (stdQuaternionicStructure z)
+  · intro h z
+    rw [h]
 
 end TauCeti

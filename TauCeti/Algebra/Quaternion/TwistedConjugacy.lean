@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
 # Twisted conjugacy for the quaternionic real form of GL₂
@@ -53,27 +55,33 @@ end Matrix
 
 namespace Quaternion
 
-/-- The twisted stabilizer of the standard quaternionic matrix in GL₂ is precisely
-the image of the Hamilton quaternion units. -/
-theorem mem_range_units_toComplexMatrix_iff {M : (Matrix (Fin 2) (Fin 2) ℂ)ˣ} :
-    M ∈ (Units.map toComplexMatrix.toMonoidHom).range ↔
-      !![0, 1; -1, 0] * M.val.map star = M.val * !![0, 1; -1, 0] := by
+/-- An invertible matrix in the quaternionic real form lifts to a quaternion unit. -/
+theorem mem_range_units_map_toComplexMatrix_iff {M : (Matrix (Fin 2) (Fin 2) ℂ)ˣ} :
+    M ∈ (Units.map toComplexMatrix.toMonoidHom).range ↔ M.val ∈ Set.range toComplexMatrix := by
+  have hcoe (q : ℍ[ℝ]ˣ) : (Units.map toComplexMatrix.toMonoidHom q).val = toComplexMatrix q.val :=
+    Units.coe_map _ _
   constructor
   · rintro ⟨q, rfl⟩
-    change !![0, 1; -1, 0] * (toComplexMatrix q.val).map star =
-      toComplexMatrix q.val * !![0, 1; -1, 0]
-    obtain ⟨h₁, h₂⟩ := mem_range_toComplexMatrix_iff.mp ⟨q.val, rfl⟩
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, h₁, h₂]
-  · intro h
-    have h₀ := congrArg (fun B : Matrix (Fin 2) (Fin 2) ℂ => B 1 0) h
-    have h₁ := congrArg (fun B : Matrix (Fin 2) (Fin 2) ℂ => B 1 1) h
-    simp [Matrix.mul_apply, Fin.sum_univ_two] at h₀ h₁
-    obtain ⟨q, hq⟩ :=
-      (mem_range_toComplexMatrix_iff (M := M.val)).mpr ⟨h₀.symm, h₁.symm⟩
+    exact ⟨q.val, (hcoe q).symm⟩
+  · rintro ⟨q, hq⟩
     have hn : q ≠ 0 := by
       rintro rfl
       exact M.ne_zero (hq.symm.trans (map_zero _))
-    exact ⟨Units.mk0 q hn, Units.ext hq⟩
+    exact ⟨Units.mk0 q hn, Units.ext ((hcoe _).trans hq)⟩
+
+open TauCeti Matrix
+
+/-- The Hamilton quaternion units are the twisted stabilizer of the Weyl element
+for the action of complex conjugation on GL₂. -/
+theorem range_units_map_toComplexMatrix_eq_stabilizer :
+    (Units.map toComplexMatrix.toMonoidHom).range =
+      @MulAction.stabilizer _ _ _ (GeneralLinearGroup.map (starRingEnd ℂ)).twistedConjAction
+        (transvectionWeylElement (A := ℂ) (zero_ne_one : (0 : Fin 2) ≠ 1)) := by
+  ext M
+  rw [mem_range_units_map_toComplexMatrix_iff, mem_range_toComplexMatrix_iff_mul_map_star,
+    MonoidHom.mem_stabilizer_twistedConjAction_iff, mul_inv_eq_iff_eq_mul, Units.ext_iff,
+    Units.val_mul, Units.val_mul, coe_transvectionWeylElement_fin_two]
+  -- The general linear group map applies the ring homomorphism entrywise.
+  exact eq_comm
 
 end Quaternion
