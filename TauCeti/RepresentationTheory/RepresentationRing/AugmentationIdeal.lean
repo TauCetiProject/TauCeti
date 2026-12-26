@@ -139,7 +139,7 @@ instance finite_map_mk_repRingAugmentationIdeal_pow (n : ℕ) :
     Finite ((repRingAugmentationIdeal k G).map
       (Ideal.Quotient.mk (repRingAugmentationIdeal k G ^ n))) := by
   have : Module.Finite ℤ (repRingAugmentationIdeal k G) :=
-    inferInstanceAs (Module.Finite ℤ ((repRingAugmentationIdeal k G).restrictScalars ℤ))
+    .equiv (((repRingAugmentationIdeal k G).restrictScalarsEquiv ℤ _ _).restrictScalars ℤ)
   refine Ideal.finite_map_mk_pow (n := Nat.card G) (fun h ↦ ?_)
     (fun x ↦ natCard_mul_mem_repRingAugmentationIdeal_sq) n
   exact NeZero.ne (Nat.card G : k) (by rw [h, Nat.cast_zero])

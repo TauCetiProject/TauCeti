@@ -109,6 +109,11 @@ virtual dimension zero. -/
 def completedRepRingAugmentationIdeal : Ideal (completedRepRing k G) :=
   RingHom.ker (completedRepRingFinrank k G)
 
+/-- The completed augmentation ideal is the kernel of the virtual dimension. -/
+theorem completedRepRingAugmentationIdeal_def :
+    completedRepRingAugmentationIdeal k G = RingHom.ker (completedRepRingFinrank k G) :=
+  (rfl)
+
 variable {k G}
 
 /-- The virtual dimension on the completion extends the one on the representation ring. -/
@@ -121,8 +126,8 @@ theorem completedRepRingFinrank_of (x : repRing k G) :
 only if its virtual dimension is zero. -/
 @[simp]
 theorem mem_completedRepRingAugmentationIdeal_iff {x : completedRepRing k G} :
-    x ∈ completedRepRingAugmentationIdeal k G ↔ completedRepRingFinrank k G x = 0 :=
-  RingHom.mem_ker
+    x ∈ completedRepRingAugmentationIdeal k G ↔ completedRepRingFinrank k G x = 0 := by
+  rw [completedRepRingAugmentationIdeal_def, RingHom.mem_ker]
 
 /-- The virtual dimension is zero exactly on the elements that vanish modulo the augmentation
 ideal. -/

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Noetherian.Defs
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.Algebra.Order.Monoid.Unbundled.Pow
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Operations
 import Mathlib.GroupTheory.FiniteAbelian.Basic
@@ -313,17 +314,9 @@ infinite. -/
 theorem Ideal.finite_map_mk_pow {R : Type*} [CommRing R] {I : Ideal R} [Module.Finite ℤ I]
     {n : ℕ} (hn : n ≠ 0) (h : ∀ x ∈ I, (n : R) * x ∈ I ^ 2) (s : ℕ) :
     Finite (I.map (Ideal.Quotient.mk (I ^ s))) := by
-  -- `n ^ s I ⊆ I ^ (s + 1)`.
-  have key (s : ℕ) : Ideal.span {(n : R)} ^ s * I ≤ I ^ (s + 1) := by
-    induction s with
-    | zero => simp
-    | succ s ih =>
-      calc Ideal.span {(n : R)} ^ (s + 1) * I
-          = Ideal.span {(n : R)} ^ s * I * Ideal.span {(n : R)} := by ring
-        _ ≤ I ^ (s + 1) * Ideal.span {(n : R)} := Ideal.mul_mono_left ih
-        _ = I ^ s * (Ideal.span {(n : R)} * I) := by ring
-        _ ≤ I ^ s * I ^ 2 := Ideal.mul_mono_right (Ideal.span_singleton_mul_le_iff.2 h)
-        _ = I ^ (s + 1 + 1) := by ring
+  -- `n ^ s I ⊆ I * I ^ s`.
+  have key : Ideal.span {(n : R)} ^ s * I ≤ I * I ^ s :=
+    TauCeti.pow_mul_le_mul_pow (by rwa [← sq, Ideal.span_singleton_mul_le_iff]) s
   -- The reduction `I → I / I ^ s` is onto, and `n ^ s` kills its target.
   let f : I →ₗ[ℤ] I.map (Ideal.Quotient.mk (I ^ s)) :=
     (((Ideal.Quotient.mk (I ^ s)).toAddMonoidHom.comp I.toAddSubgroup.subtype).codRestrict
@@ -339,7 +332,7 @@ theorem Ideal.finite_map_mk_pow {R : Type*} [CommRing R] {I : Ideal R} [Module.F
   obtain ⟨x, rfl⟩ := hsurj y
   refine ⟨⟨(n ^ s : ℕ), mem_nonZeroDivisors_of_ne_zero (by exact_mod_cast pow_ne_zero s hn)⟩, ?_⟩
   have hx : ((n ^ s : ℕ) : ℤ) • (x : R) ∈ I ^ s := by
-    simpa [zsmul_eq_mul] using Ideal.pow_le_pow_right s.le_succ
-      (key s (Ideal.mul_mem_mul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) s) x.property))
+    simpa [zsmul_eq_mul] using Ideal.mul_le_right
+      (key (Ideal.mul_mem_mul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) s) x.property))
   rw [Submonoid.mk_smul, ← map_zsmul]
   exact Subtype.ext ((hf _).trans (Ideal.Quotient.eq_zero_iff_mem.2 hx))
