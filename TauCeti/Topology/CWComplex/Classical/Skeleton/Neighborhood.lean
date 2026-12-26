@@ -461,16 +461,8 @@ def openCellsAnnulusHomeomorph (n : ℕ) :
       (mem_ball_zero_iff.1 (openCellsHomeomorph (C := C) n x).2.property).le]
   have hA : {y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo (2⁻¹ : ℝ) 1} ⊆ ball (0 : Fin n → ℝ) 1 :=
     fun _ hy ↦ mem_ball_zero_iff.2 hy.2
-  have hsub : Subtype.val ⁻¹' (Subtype.val ⁻¹' skeletonOpenNeighborhood C n ∩
-        (Subtype.val ⁻¹' (skeletonLT C (n : ℕ∞) : Set X))ᶜ :
-      Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) =
-      (Subtype.val ⁻¹' (Subtype.val ⁻¹' skeletonOpenNeighborhood C n) :
-        Set ((Subtype.val ⁻¹' (skeletonLT C (n : ℕ∞) : Set X))ᶜ :
-          Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X))) := by
-    ext x
-    simp
   (Homeomorph.Set.preimageVal inter_subset_right).symm.trans <|
-    (Homeomorph.setCongr hsub).trans <|
+    (Homeomorph.setCongr (Subtype.preimage_coe_inter_self _ _)).trans <|
       ((openCellsHomeomorph (C := C) n).subtype hiff).trans <|
         (Homeomorph.Set.univSigma t).trans <|
           Homeomorph.sigmaCongrRight fun _ ↦

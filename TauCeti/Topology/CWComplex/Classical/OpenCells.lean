@@ -390,13 +390,7 @@ noncomputable def openCellsHomeomorph :
     ((Subtype.val ⁻¹' (skeletonLT C (n : ℕ∞) : Set X))ᶜ :
       Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) ≃ₜ
     Σ _ : cell C n, ball (0 : Fin n → ℝ) 1 :=
-  have h : (Subtype.val ⁻¹' (skeletonLT C (n : ℕ∞) : Set X))ᶜ =
-      (Subtype.val ⁻¹' ((skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) \
-        skeletonLT C (n : ℕ∞)) : Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) := by
-    ext x
-    simp only [mem_compl_iff, mem_preimage, mem_sdiff, Nat.cast_add, Nat.cast_one]
-    exact ⟨fun hx ↦ ⟨by exact_mod_cast x.property, hx⟩, fun hx ↦ hx.2⟩
-  (Homeomorph.setCongr h).trans <|
+  (Homeomorph.setCongr (by rw [sdiff_eq, Subtype.preimage_coe_self_inter, preimage_compl])).trans <|
     (Homeomorph.Set.preimageVal sdiff_subset).trans <|
       (Homeomorph.setCongr (skeletonLT_succ_diff_skeletonLT n)).trans
         (iUnionOpenCellHomeomorph n).symm

@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicTopology.EilenbergSteenrod
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 
-import Mathlib.Analysis.Convex.Contractible
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import Mathlib.Topology.Category.TopCat.Limits.Products
 import TauCeti.AlgebraicTopology.Cellular.SkeletonNeighborhood
@@ -206,9 +205,8 @@ lemma Hom.isIso_hom_app_of_contractibleSpace [H.IsHomotopyInvariant] [K.IsHomoto
     (f : H ⟶ K) {X : TopCat.{u}} [ContractibleSpace X] (i : ι)
     (hpt : IsIso ((f.hom i).app (TopCat.of PUnit.{u + 1}))) :
     IsIso ((f.hom i).app X) := by
-  obtain ⟨e⟩ := ContractibleSpace.hequiv_unit X
-  exact (f.isIso_hom_app_iff_of_homotopyEquiv
-    (e.trans (Homeomorph.homeomorphOfUnique Unit PUnit.{u + 1}).toHomotopyEquiv) i).2 hpt
+  obtain ⟨e⟩ := ContractibleSpace.hequiv X PUnit.{u + 1}
+  exact (f.isIso_hom_app_iff_of_homotopyEquiv e i).2 hpt
 
 /-- A morphism of homology pretheories satisfying excision is an isomorphism on the source of an
 excisive map exactly when it is an isomorphism on the target. -/
@@ -402,7 +400,7 @@ theorem Hom.isIso_hom_app_skeletonObj (hprev : ∀ i, ∃ j, c.Rel j i) (f : H �
       refine (f.isIso_hom_app_iff_of_homotopyEquiv eV.toHomotopyEquiv k).2
         (f.isIso_hom_app_sigma (fun _ : Topology.RelCWComplex.cell S n ↦
           TopCat.of (ULift.{u} (ball (0 : Fin n → ℝ) 1))) k fun _ ↦ ?_)
-      have := (convex_ball (0 : Fin n → ℝ) 1).contractibleSpace ⟨0, mem_ball_self one_pos⟩
+      have := Metric.contractibleSpace_ball (x := (0 : Fin n → ℝ)) one_pos
       exact Hom.isIso_hom_app_of_contractibleSpace f k (hpt k)
     let A := {y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo (2⁻¹ : ℝ) 1}
     have hfUV (k : ι) : IsIso ((f.hom k).app (TopCat.of (U ∩ V : Set Y))) :=
