@@ -16,9 +16,11 @@ import TauCeti.RingTheory.Localization.NumDen
 import TauCeti.FieldTheory.RatFunc.Transcendental
 -- Proof-only: every element of a quadratic extension is `r + s θ` for a fixed generator `θ`.
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
+-- Proof-only: a square root lying in a simple quadratic field is a multiple of the generator.
+import TauCeti.FieldTheory.IntermediateField.Quadratic
 
 /-!
-# Isomorphisms of hyperelliptic curves are changes of coordinates
+# Isomorphisms of hyperelliptic function fields are changes of coordinates
 
 A change of coordinates `γ = (M, e, t)` with `M = [[a, b], [c, d]]` substitutes
 `x = (a x' + b) / (c x' + d)` and `y = (e y' + t(x')) / (c x' + d) ^ (g + 1)` into a model
@@ -33,9 +35,10 @@ of coordinates, unique up to the central scalar triples**
 (`CoordChange.exists_functionFieldEquiv_eq` and
 `CoordChange.functionFieldHom_eq_functionFieldHom_iff`). Hence two smooth models of genus
 `g ≥ 2` have `k`-isomorphic function fields exactly when they lie in the same orbit of the group
-of changes of coordinates (`Model.nonempty_algEquiv_functionField_iff`), which identifies the
-`k`-isomorphism classes of hyperelliptic curves of genus `g` with the orbits of this group on
-smooth models of genus `g`.
+of changes of coordinates (`Model.nonempty_algEquiv_functionField_iff`): away from
+characteristic `2`, the orbits of this group on smooth models of genus `g` are the
+`k`-isomorphism classes of their function fields. Isomorphisms of the curves as schemes are not
+treated here.
 
 The proof follows the classical argument. An isomorphism `σ` carries the rational subfield of
 index two `k(x)` onto `k(x')`, since that subfield is unique in genus at least two
@@ -59,6 +62,9 @@ change of coordinates inducing `σ`.
 * `CoordChange.functionFieldHom_genX`, `CoordChange.functionFieldHom_genY`: the induced map sends
   `x` to `(a x' + b) / (c x' + d)` and `y` to `(e y' + t(x')) / (c x' + d) ^ (g + 1)`.
 * `CoordChange.functionFieldHom_surjective`: the induced map is surjective.
+* `CoordChange.functionFieldHom_one`, `CoordChange.functionFieldHom_mul` and
+  `CoordChange.functionFieldEquiv_symm`: the identity induces the identity, a product induces the
+  composite, and an inverse induces the inverse isomorphism.
 * `CoordChange.functionFieldHom_eq_functionFieldHom_iff`: two changes of coordinates induce the
   same map exactly when they differ by a scalar triple.
 * `CoordChange.exists_functionFieldEquiv_eq`: **every isomorphism of the function fields of two
@@ -87,70 +93,37 @@ namespace TauCeti.HyperellipticCurve
 
 variable {k : Type*} [Field k] {g : ℕ}
 
-/-! ### Linear fractional transformations in a `k(x)`-algebra -/
+/-! ### The denominator `c x + d` in the function field -/
 
-section Mobius
+namespace Model
 
-variable {L : Type*} [CommRing L] [Algebra k L] [Algebra (RatFunc k) L]
-  [IsScalarTower k (RatFunc k) L]
+variable (W : Model k g) (A : GL (Fin 2) k)
 
-/-- In a `k(x)`-algebra, the image `m` of the linear fractional transformation
-`(a X + b) / (c X + d)` satisfies `a x + b = (c x + d) m`, for `x` the image of `X`. -/
-private theorem mul_algebraMap_mobius (A : GL (Fin 2) k) :
-    algebraMap k L ((A : Matrix (Fin 2) (Fin 2) k) 0 0) * algebraMap (RatFunc k) L RatFunc.X +
-        algebraMap k L ((A : Matrix (Fin 2) (Fin 2) k) 0 1) =
-      (algebraMap k L ((A : Matrix (Fin 2) (Fin 2) k) 1 0) * algebraMap (RatFunc k) L RatFunc.X +
-        algebraMap k L ((A : Matrix (Fin 2) (Fin 2) k) 1 1)) *
-        algebraMap (RatFunc k) L (mobius A) := by
-  have hdet := A.det_ne_zero
-  rw [Matrix.det_fin_two] at hdet
-  have h := TauCeti.RatFunc.mobiusOf_mul_den (a := (A : Matrix (Fin 2) (Fin 2) k) 0 0)
-    (b := (A : Matrix (Fin 2) (Fin 2) k) 0 1) (TauCeti.RatFunc.mobiusOf_den_ne_zero hdet)
-  simp only [IsScalarTower.algebraMap_apply k (RatFunc k) L, RatFunc.algebraMap_eq_C, ← map_mul,
-    ← map_add]
-  rw [mobius_def, mul_comm _ (TauCeti.RatFunc.mobiusOf _ _ _ _), h]
+/-- In the function field, `a x + b = (c x + d) m` for the image `m` of `(a X + b) / (c X + d)`. -/
+private theorem algebraMap_mul_genX_add_eq_mul :
+    algebraMap k W.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 0 0) * W.genX +
+        algebraMap k W.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 0 1) =
+      (algebraMap k W.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 1 0) * W.genX +
+        algebraMap k W.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 1 1)) *
+        algebraMap (RatFunc k) W.FunctionField (mobius A) := by
+  simpa only [genX_def] using mul_algebraMap_mobius (L := W.FunctionField) A
 
-/-- The image `c x + d` of the denominator of a linear fractional transformation is nonzero. -/
-private theorem algebraMap_mul_add_ne_zero [Nontrivial L] (A : GL (Fin 2) k) :
-    algebraMap k L ((A : Matrix (Fin 2) (Fin 2) k) 1 0) * algebraMap (RatFunc k) L RatFunc.X +
-      algebraMap k L ((A : Matrix (Fin 2) (Fin 2) k) 1 1) ≠ 0 := by
-  have hdet := A.det_ne_zero
-  rw [Matrix.det_fin_two] at hdet
-  have h := TauCeti.RatFunc.mobiusOf_den_ne_zero hdet
-  simp only [IsScalarTower.algebraMap_apply k (RatFunc k) L, RatFunc.algebraMap_eq_C, ← map_mul,
-    ← map_add]
-  exact (map_ne_zero_iff _ (algebraMap (RatFunc k) L).injective).mpr h
+/-- The denominator `c x + d` is the image of `c X + d ∈ k(X)`. -/
+private theorem algebraMap_mul_genX_add_eq_algebraMap :
+    algebraMap k W.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 1 0) * W.genX +
+        algebraMap k W.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 1 1) =
+      algebraMap (RatFunc k) W.FunctionField
+        (algebraMap k (RatFunc k) ((A : Matrix (Fin 2) (Fin 2) k) 1 0) * RatFunc.X +
+          algebraMap k (RatFunc k) ((A : Matrix (Fin 2) (Fin 2) k) 1 1)) := by
+  simp only [map_add, map_mul, ← IsScalarTower.algebraMap_apply, genX_def]
 
-/-- Substituting a linear fractional transformation into a polynomial is evaluating it there. -/
-private theorem algebraMap_mobiusAut_algebraMap (A : GL (Fin 2) k) (p : k[X]) :
-    algebraMap (RatFunc k) L (mobiusAut A (algebraMap k[X] (RatFunc k) p)) =
-      aeval (algebraMap (RatFunc k) L (mobius A)) p := by
-  rw [← RatFunc.aeval_X_left_eq_algebraMap, ← aeval_algHom_apply, mobiusAut_X,
-    aeval_algebraMap_apply]
+/-- The denominator `c x + d` is nonzero in the function field. -/
+private theorem algebraMap_mul_genX_add_ne_zero [Fact (Irreducible W.equationPolynomial)] :
+    algebraMap k W.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 1 0) * W.genX +
+      algebraMap k W.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 1 1) ≠ 0 := by
+  simpa only [genX_def] using algebraMap_mul_add_ne_zero (L := W.FunctionField) A
 
-/-- **Clearing the denominator of a substitution**: for `p` of degree at most `n`,
-`(c x + d) ^ n p(m) = (p ∘_n A)(x)`, where `m` is the image of `(a X + b) / (c X + d)`. -/
-private theorem pow_mul_aeval_algebraMap_mobius (A : GL (Fin 2) k) {p : k[X]} {n : ℕ}
-    (hp : p.natDegree ≤ n) :
-    (algebraMap k L ((A : Matrix (Fin 2) (Fin 2) k) 1 0) * algebraMap (RatFunc k) L RatFunc.X +
-        algebraMap k L ((A : Matrix (Fin 2) (Fin 2) k) 1 1)) ^ n *
-        aeval (algebraMap (RatFunc k) L (mobius A)) p =
-      algebraMap (RatFunc k) L (algebraMap k[X] (RatFunc k) (p.homogSubst n A)) := by
-  rw [algebraMap_algebraMap_eq_aeval_algebraMap_X,
-    aeval_homogSubst_of_eq_mul hp _ (mul_algebraMap_mobius A)]
-
-end Mobius
-
-/-- If `B = A λ` for a scalar `λ`, then the denominators satisfy `c' x + d' = λ (c x + d)`. -/
-private theorem algebraMap_mul_add_of_eq_mul_scalar {R : Type*} [CommRing R] [Algebra k R]
-    (x : R) {A B : GL (Fin 2) k} {l : kˣ}
-    (hl : B = A * Matrix.GeneralLinearGroup.scalar (Fin 2) l) :
-    algebraMap k R ((B : Matrix (Fin 2) (Fin 2) k) 1 0) * x +
-        algebraMap k R ((B : Matrix (Fin 2) (Fin 2) k) 1 1) =
-      algebraMap k R (l : k) * (algebraMap k R ((A : Matrix (Fin 2) (Fin 2) k) 1 0) * x +
-        algebraMap k R ((A : Matrix (Fin 2) (Fin 2) k) 1 1)) := by
-  simp only [hl, Units.val_mul, coe_scalar, Matrix.scalar_apply, Matrix.mul_diagonal, map_mul]
-  ring
+end Model
 
 namespace CoordChange
 
@@ -208,10 +181,8 @@ private theorem eval₂_equationPolynomial (h : γ • W = W') :
             algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1)) ^ (g + 1)) =
       0 := by
   subst h
-  have hD := algebraMap_mul_add_ne_zero (L := (γ • W).FunctionField) γ.M
-  rw [← Model.genX_def] at hD
-  have hm := mul_algebraMap_mobius (L := (γ • W).FunctionField) γ.M
-  rw [← Model.genX_def] at hm
+  have hD := (γ • W).algebraMap_mul_genX_add_ne_zero γ.M
+  have hm := (γ • W).algebraMap_mul_genX_add_eq_mul γ.M
   have key := pow_mul_equation_eq γ W (y' := (γ • W).genY) hm
     (mul_div_cancel₀ _ (pow_ne_zero (g + 1) hD))
   rw [sub_eq_zero.mpr (γ • W).genY_sq_add_aeval_h_mul, mul_zero] at key
@@ -234,15 +205,17 @@ noncomputable def functionFieldHom (h : γ • W = W') : W.FunctionField →ₐ[
 theorem functionFieldHom_algebraMap (h : γ • W = W') (r : RatFunc k) :
     γ.functionFieldHom h (algebraMap (RatFunc k) W.FunctionField r) =
       algebraMap (RatFunc k) W'.FunctionField (mobiusAut γ.M r) := by
-  rw [functionFieldHom, AdjoinRoot.algebraMap_eq, AdjoinRoot.liftAlgHom_of]
-  rfl
+  rw [functionFieldHom, AdjoinRoot.algebraMap_eq, AdjoinRoot.liftAlgHom_of, AlgHom.comp_apply,
+    IsScalarTower.coe_toAlgHom', AlgEquiv.coe_toAlgHom]
 
 /-- The induced homomorphism sends `x` to `(a x' + b) / (c x' + d)`. -/
+@[simp]
 theorem functionFieldHom_genX (h : γ • W = W') :
     γ.functionFieldHom h W.genX = algebraMap (RatFunc k) W'.FunctionField (mobius γ.M) := by
   rw [Model.genX_def, functionFieldHom_algebraMap, mobiusAut_X]
 
 /-- The induced homomorphism sends `y` to `(e y' + t(x')) / (c x' + d) ^ (g + 1)`. -/
+@[simp]
 theorem functionFieldHom_genY (h : γ • W = W') :
     γ.functionFieldHom h W.genY =
       (algebraMap k W'.FunctionField γ.e * W'.genY + aeval W'.genX γ.t) /
@@ -251,19 +224,18 @@ theorem functionFieldHom_genY (h : γ • W = W') :
   conv_lhs => rw [Model.genY_def, functionFieldHom]
   rw [AdjoinRoot.liftAlgHom_root]
 
-/-- **The induced homomorphism is surjective**: its image contains the image of `k(x')`, because
-linear fractional transformations are invertible, and it contains `y'`, which is recovered from
-the image `(e y' + t(x')) / (c x' + d) ^ (g + 1)` of `y`. -/
+/-- **The homomorphism induced by a change of coordinates is surjective.** -/
 theorem functionFieldHom_surjective (h : γ • W = W') :
     Function.Surjective (γ.functionFieldHom h) := by
   set φ := γ.functionFieldHom h
+  -- The image contains the image of `k(x')`, because linear fractional transformations are
+  -- invertible, and it contains `y'`, recovered from the image of `y`.
   have hK (r : RatFunc k) : algebraMap (RatFunc k) W'.FunctionField r ∈ φ.range :=
     (φ.mem_range).mpr ⟨algebraMap (RatFunc k) W.FunctionField ((mobiusAut γ.M).symm r), by
       rw [functionFieldHom_algebraMap, AlgEquiv.apply_symm_apply]⟩
   set D := algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) * W'.genX +
     algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1)
-  have hD : D ≠ 0 := by
-    simpa only [D, Model.genX_def] using algebraMap_mul_add_ne_zero (L := W'.FunctionField) γ.M
+  have hD : D ≠ 0 := W'.algebraMap_mul_genX_add_ne_zero γ.M
   have he : algebraMap k W'.FunctionField γ.e ≠ 0 := by simp
   -- `y' = (D ^ (g + 1) φ(y) - t(x')) / e`, and `D`, `t(x')`, `1 / e` lie in the image of `k(x')`.
   have hy : W'.genY ∈ φ.range := by
@@ -275,11 +247,7 @@ theorem functionFieldHom_surjective (h : γ • W = W') :
       field_simp
       ring
     have hD' : D ∈ φ.range := by
-      have hDK : D = algebraMap (RatFunc k) W'.FunctionField
-          (algebraMap k (RatFunc k) ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) * RatFunc.X +
-            algebraMap k (RatFunc k) ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1)) := by
-        simp only [map_add, map_mul, ← IsScalarTower.algebraMap_apply, D, Model.genX_def]
-      rw [hDK]
+      rw [show D = _ from W'.algebraMap_mul_genX_add_eq_algebraMap γ.M]
       exact hK _
     have ht : aeval W'.genX γ.t ∈ φ.range := by
       rw [← Model.algebraMap_algebraMap_eq_aeval_genX]
@@ -302,15 +270,14 @@ private theorem functionFieldHom_eq_functionFieldHom_scalar_mul (l : kˣ) (h : �
   obtain ⟨D, hDdef⟩ : ∃ D,
       D = algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) * W'.genX +
         algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1) := ⟨_, rfl⟩
-  have hD : D ≠ 0 := by
-    simpa only [hDdef, Model.genX_def] using algebraMap_mul_add_ne_zero (L := W'.FunctionField) γ.M
+  have hD : D ≠ 0 := hDdef ▸ W'.algebraMap_mul_genX_add_ne_zero γ.M
   refine AdjoinRoot.algHom_ext' (TauCeti.RatFunc.algHom_ext ?_) ?_
   · simp only [AlgHom.comp_apply, AdjoinRoot.coe_ofAlgHom, ← AdjoinRoot.algebraMap_eq,
       functionFieldHom_algebraMap, mobiusAut_X, hM]
     rw [← mobiusAut_mobius, (mobiusAut_eq_one_iff _).mpr
       (Subgroup.mem_center_iff.mpr fun A ↦ (scalar_commute l A).symm), AlgEquiv.one_apply]
   · rw [← Model.genY_def, functionFieldHom_genY, functionFieldHom_genY,
-      algebraMap_mul_add_of_eq_mul_scalar W'.genX hM, ← hDdef]
+      algebraMap_mul_add_of_eq_mul_scalar _ W'.genX hM, ← hDdef]
     have hl0 : algebraMap k W'.FunctionField (l : k) ≠ 0 := by simp
     rw [div_eq_div_iff (pow_ne_zero _ hD) (pow_ne_zero _ (mul_ne_zero hl0 hD))]
     simp only [mul_e, scalar_e, mul_t, scalar_t, mul_zero, zero_add, scalar_M, coe_scalar,
@@ -338,19 +305,17 @@ private theorem exists_eq_scalar_mul_of_functionFieldHom_eq {γ' : CoordChange k
   obtain ⟨D, hDdef⟩ : ∃ D,
       D = algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) * W'.genX +
         algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1) := ⟨_, rfl⟩
-  have hD : D ≠ 0 := by
-    simpa only [hDdef, Model.genX_def] using algebraMap_mul_add_ne_zero (L := W'.FunctionField) γ.M
+  have hD : D ≠ 0 := hDdef ▸ W'.algebraMap_mul_genX_add_ne_zero γ.M
   have hl0 : algebraMap k W'.FunctionField (l : k) ≠ 0 := by simp
   have hY := DFunLike.congr_fun hφ W.genY
-  rw [functionFieldHom_genY, functionFieldHom_genY, algebraMap_mul_add_of_eq_mul_scalar W'.genX hM,
-    ← hDdef, mul_pow,
-    div_eq_div_iff (pow_ne_zero _ hD) (mul_ne_zero (pow_ne_zero _ hl0) (pow_ne_zero _ hD)),
-    ← mul_assoc] at hY
+  rw [functionFieldHom_genY, functionFieldHom_genY,
+    algebraMap_mul_add_of_eq_mul_scalar _ W'.genX hM, ← hDdef,
+    div_eq_div_iff (pow_ne_zero _ hD) (pow_ne_zero _ (mul_ne_zero hl0 hD))] at hY
   have hlin : algebraMap k W'.FunctionField ((γ'.e : k) - l ^ (g + 1) * γ.e) * W'.genY =
       aeval W'.genX (C ((l : k) ^ (g + 1)) * γ.t - γ'.t) := by
-    have h₁ := mul_right_cancel₀ (pow_ne_zero (g + 1) hD) hY
+    refine mul_right_cancel₀ (pow_ne_zero (g + 1) hD) ?_
     simp only [map_sub, map_mul, map_pow, aeval_C]
-    linear_combination -h₁
+    linear_combination -hY
   have he : (γ'.e : k) = l ^ (g + 1) * γ.e := by
     by_contra hne
     refine W'.genY_notMem_range_algebraMap ⟨algebraMap k[X] (RatFunc k)
@@ -393,14 +358,13 @@ private theorem exists_functionFieldHom_eq (σ : W.FunctionField →ₐ[k] W'.Fu
     (hh : (γ • W).h = W'.h) : ∃ h : γ • W = W', γ.functionFieldHom h = σ := by
   set D := algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) * W'.genX +
     algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1)
-  have hD : D ≠ 0 := by
-    simpa only [D, Model.genX_def] using algebraMap_mul_add_ne_zero (L := W'.FunctionField) γ.M
+  have hD : D ≠ 0 := W'.algebraMap_mul_genX_add_ne_zero γ.M
+  have hσX : σ W.genX = algebraMap (RatFunc k) W'.FunctionField (mobius γ.M) := by
+    rw [Model.genX_def, hA, mobiusAut_X]
   have hm : algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 0 0) * W'.genX +
       algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 0 1) = D * σ W.genX := by
-    have hσX : σ W.genX = algebraMap (RatFunc k) W'.FunctionField (mobius γ.M) := by
-      rw [Model.genX_def, hA, mobiusAut_X]
     rw [hσX]
-    simpa only [D, Model.genX_def] using mul_algebraMap_mobius (L := W'.FunctionField) γ.M
+    exact W'.algebraMap_mul_genX_add_eq_mul γ.M
   -- The substitution identity shows that `γ • W` has the equation of `W'`.
   have hγ : γ • W = W' := by
     have heq := congrArg σ W.genY_sq_add_aeval_h_mul
@@ -436,6 +400,77 @@ theorem coe_functionFieldEquiv [Fact (Irreducible W.equationPolynomial)]
     [Fact (Irreducible W'.equationPolynomial)] (h : γ • W = W') :
     ⇑(γ.functionFieldEquiv h) = γ.functionFieldHom h :=
   AlgEquiv.coe_ofBijective _ _
+
+/-! ### Identity, composition and inverses -/
+
+/-- The identity change of coordinates induces the identity of the function field. -/
+@[simp]
+theorem functionFieldHom_one [Fact (Irreducible W.equationPolynomial)] :
+    (1 : CoordChange k g).functionFieldHom (one_smul _ W) = AlgHom.id k W.FunctionField := by
+  have h1 : mobiusAut (1 : GL (Fin 2) k) = 1 := (mobiusAut_eq_one_iff 1).mpr (Subgroup.one_mem _)
+  obtain ⟨_, hφ⟩ := (1 : CoordChange k g).exists_functionFieldHom_eq (AlgHom.id k W.FunctionField)
+    (fun r ↦ by rw [one_M, h1, AlgEquiv.one_apply, AlgHom.id_apply]) (by simp) (by rw [one_smul])
+  exact hφ
+
+/-- **A product of changes of coordinates induces the composite homomorphism.** With the
+convention `(γ' * γ) • W = γ' • (γ • W)`, the map induced by `γ' * γ` is the map induced by `γ`
+followed by the map induced by `γ'`. -/
+theorem functionFieldHom_mul {W'' : Model k g} [Fact (Irreducible W'.equationPolynomial)]
+    [Fact (Irreducible W''.equationPolynomial)] (γ' : CoordChange k g) (h : γ • W = W')
+    (h' : γ' • W' = W'') :
+    (γ' * γ).functionFieldHom (by rw [mul_smul, h, h']) =
+      (γ'.functionFieldHom h').comp (γ.functionFieldHom h) := by
+  set φ := γ.functionFieldHom h
+  set φ' := γ'.functionFieldHom h'
+  have hcomp : (mobiusAut γ.M).trans (mobiusAut γ'.M) = mobiusAut (γ' * γ).M :=
+    TauCeti.RatFunc.algEquiv_ext (by
+      rw [AlgEquiv.trans_apply, mobiusAut_X, mobiusAut_mobius, mobiusAut_X, mul_M])
+  have hA (r : RatFunc k) : φ'.comp φ (algebraMap (RatFunc k) W.FunctionField r) =
+      algebraMap (RatFunc k) W''.FunctionField (mobiusAut (γ' * γ).M r) := by
+    rw [AlgHom.comp_apply, functionFieldHom_algebraMap, functionFieldHom_algebraMap, ← hcomp,
+      AlgEquiv.trans_apply]
+  -- With `m' = φ' x'` and `D' = c' x'' + d'`, the denominator of `γ' * γ` is `D' (c m' + d)`.
+  set D₂ := algebraMap k W''.FunctionField ((γ'.M : Matrix (Fin 2) (Fin 2) k) 1 0) * W''.genX +
+    algebraMap k W''.FunctionField ((γ'.M : Matrix (Fin 2) (Fin 2) k) 1 1)
+  have hm := W''.algebraMap_mul_genX_add_eq_mul γ'.M
+  have hx : φ' W'.genX = algebraMap (RatFunc k) W''.FunctionField (mobius γ'.M) :=
+    γ'.functionFieldHom_genX h'
+  have hD : algebraMap k W''.FunctionField (((γ' * γ).M : Matrix (Fin 2) (Fin 2) k) 1 0) *
+      W''.genX + algebraMap k W''.FunctionField (((γ' * γ).M : Matrix (Fin 2) (Fin 2) k) 1 1) =
+      D₂ * (algebraMap k W''.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) *
+        algebraMap (RatFunc k) W''.FunctionField (mobius γ'.M) +
+          algebraMap k W''.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1)) := by
+    simp only [D₂, map_add, map_mul, mul_M, Matrix.GeneralLinearGroup.coe_mul, Matrix.mul_apply,
+      Fin.sum_univ_two]
+    linear_combination algebraMap k W''.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) * hm
+  -- The images of `y` under `φ`, `φ'` and the composite.
+  have hY := γ.functionFieldHom_genY h
+  rw [eq_div_iff (pow_ne_zero _ (W'.algebraMap_mul_genX_add_ne_zero γ.M))] at hY
+  have hY' := γ'.functionFieldHom_genY h'
+  rw [eq_div_iff (pow_ne_zero _ (W''.algebraMap_mul_genX_add_ne_zero γ'.M))] at hY'
+  have hY₂ := congrArg φ' hY
+  simp only [map_mul, map_add, map_pow, AlgHom.commutes, ← aeval_algHom_apply, hx] at hY₂
+  have hT := aeval_homogSubst_of_eq_mul γ.natDegree_t_le γ'.M hm
+  obtain ⟨_, hφ⟩ := (γ' * γ).exists_functionFieldHom_eq (φ'.comp φ) hA (by
+    rw [hD, mul_pow]
+    simp only [mul_e, mul_t, Units.val_mul, map_mul, map_add, aeval_C, AlgHom.comp_apply]
+    linear_combination D₂ ^ (g + 1) * hY₂ + algebraMap k W''.FunctionField γ.e * hY' - hT)
+    (by rw [mul_smul, h, h'])
+  exact hφ
+
+/-- **An inverse change of coordinates induces the inverse isomorphism.** -/
+theorem functionFieldEquiv_symm [Fact (Irreducible W.equationPolynomial)]
+    [Fact (Irreducible W'.equationPolynomial)] (h : γ • W = W') :
+    (γ.functionFieldEquiv h).symm = γ⁻¹.functionFieldEquiv (by rw [← h, inv_smul_smul]) := by
+  have hid : ∀ (δ : CoordChange k g) (hδ : δ • W' = W'), δ = 1 →
+      δ.functionFieldHom hδ = AlgHom.id k W'.FunctionField := by
+    rintro δ hδ rfl
+    exact functionFieldHom_one
+  have hcomp := (functionFieldHom_mul γ⁻¹ γ (by rw [← h, inv_smul_smul]) h).symm.trans
+    (hid _ _ (mul_inv_cancel γ))
+  ext z
+  rw [AlgEquiv.symm_apply_eq, coe_functionFieldEquiv, coe_functionFieldEquiv]
+  exact (DFunLike.congr_fun hcomp z).symm
 
 end CoordChange
 
@@ -477,8 +512,7 @@ private theorem exists_apply_algebraMap_eq (hg : 2 ≤ g)
   set x₁ := algebraMap (RatFunc k) W₁.FunctionField RatFunc.X
   set x₂ := algebraMap (RatFunc k) W₂.FunctionField RatFunc.X
   have hσ : k⟮σ x₁⟯ = k⟮x₂⟯ := by
-    rw [← hmap, IntermediateField.adjoin_map, Set.image_singleton]
-    rfl
+    rw [← hmap, IntermediateField.adjoin_map, Set.image_singleton, AlgEquiv.coe_toAlgHom]
   -- `σ x₁ = m(x₂)` for some `m ∈ k(X)`, which generates `k(X)` since `x₂ ∈ k⟮σ x₁⟯`.
   have hσx : σ x₁ ∈ k⟮x₂⟯ := hσ ▸ IntermediateField.mem_adjoin_simple_self k (σ x₁)
   set m := (RatFunc.algEquivOfTranscendental x₂ transcendental_algebraMap_X).symm ⟨_, hσx⟩
@@ -503,8 +537,7 @@ private theorem exists_apply_algebraMap_eq (hg : 2 ≤ g)
     have hBX := congrArg (· RatFunc.X) hB
     simp only [mobiusAutHom_apply_X, TauCeti.RatFunc.algEquivOfAdjoinEqTop_X] at hBX
     simp only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', AlgEquiv.coe_toAlgHom,
-      mobiusAut_X, hBX, hm]
-    rfl
+      mobiusAut_X, hBX, hm, x₁]
   exact ⟨B⁻¹, fun r ↦ by simpa using DFunLike.congr_fun hcomp r⟩
 
 /-- **The completed square is carried to a rational multiple of the completed square**: if `σ`
@@ -519,9 +552,8 @@ private theorem exists_apply_eq_algebraMap_mul (σ : W₁.FunctionField ≃ₐ[k
       mobiusAut A (algebraMap k[X] (RatFunc k) W₁.weierstrassForm) =
         s ^ 2 * algebraMap k[X] (RatFunc k) W₂.weierstrassForm := by
   have h2 : (2 : k) ≠ 0 := NeZero.ne 2
-  have h2' : (2 : W₂.FunctionField) ≠ 0 := by
-    rw [← map_ofNat (algebraMap k W₂.FunctionField) 2]
-    exact (_root_.map_ne_zero _).mpr h2
+  have : NeZero (2 : RatFunc k) :=
+    NeZero.nat_of_injective (n := 2) (f := algebraMap k (RatFunc k)) (algebraMap k _).injective
   set w₁ := 2 * W₁.genY + aeval W₁.genX W₁.h
   set w₂ := 2 * W₂.genY + aeval W₂.genX W₂.h
   set G₁ := algebraMap k[X] (RatFunc k) W₁.weierstrassForm
@@ -530,42 +562,22 @@ private theorem exists_apply_eq_algebraMap_mul (σ : W₁.FunctionField ≃ₐ[k
     rw [two_mul_genY_add_sq, ← algebraMap_algebraMap_eq_aeval_genX]
   have hσw : σ w₁ ^ 2 = algebraMap (RatFunc k) W₂.FunctionField (mobiusAut A G₁) := by
     rw [← map_pow, two_mul_genY_add_sq, ← algebraMap_algebraMap_eq_aeval_genX, hA]
-  -- Write `σ w₁ = r + s w₂` with `r, s ∈ k(x)`.
-  obtain ⟨s₀, r₀, hrs⟩ := Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul _ _
-    W₂.genY_notMem_range_algebraMap (σ w₁)
-  set r := r₀ - s₀ * algebraMap k[X] (RatFunc k) W₂.h / 2
-  set s := s₀ / 2
-  have hz : σ w₁ = algebraMap (RatFunc k) W₂.FunctionField r +
-      algebraMap (RatFunc k) W₂.FunctionField s * w₂ := by
-    rw [hrs]
-    simp only [r, s, w₂, map_sub, map_mul, map_div₀, map_ofNat,
-      algebraMap_algebraMap_eq_aeval_genX]
-    field_simp
-    ring
-  -- `r s = 0`, since otherwise `w₂ ∈ k(x)`; and `s ≠ 0`, since `σ w₁ ∉ σ(k(x))`. So `r = 0`.
-  have hrs0 : r * s = 0 := by
-    by_contra hne
-    apply W₂.algebraMap_ne_two_mul_genY_add ((mobiusAut A G₁ - r ^ 2 - s ^ 2 * G₂) / (2 * r * s))
-    have h2rs : algebraMap (RatFunc k) W₂.FunctionField (2 * r * s) ≠ 0 := by
-      rw [mul_assoc]
-      have h2R : (2 : RatFunc k) ≠ 0 := by
-        rw [← map_ofNat (algebraMap k (RatFunc k)) 2]
-        exact (_root_.map_ne_zero _).mpr h2
-      exact (_root_.map_ne_zero _).mpr (mul_ne_zero h2R hne)
-    rw [map_div₀, div_eq_iff h2rs]
-    simp only [map_sub, map_mul, map_pow, map_ofNat]
-    linear_combination (σ w₁ + algebraMap (RatFunc k) W₂.FunctionField r +
-      algebraMap (RatFunc k) W₂.FunctionField s * w₂) * hz - hσw +
-      algebraMap (RatFunc k) W₂.FunctionField s ^ 2 * hw₂
-  have hs : s ≠ 0 := by
-    intro hs0
+  -- `σ w₁ ∉ k(x')`, since `w₁ ∉ k(x)` and `σ` maps `k(x)` onto `k(x')`.
+  have hσw₁ : σ w₁ ∉ (⊥ : IntermediateField (RatFunc k) W₂.FunctionField) := by
+    intro hmem
+    obtain ⟨r, hr⟩ := IntermediateField.mem_bot.mp hmem
     apply W₁.algebraMap_ne_two_mul_genY_add ((mobiusAut A).symm r)
     apply σ.injective
-    rw [hA, AlgEquiv.apply_symm_apply, hz, hs0, map_zero, zero_mul, add_zero]
-  rw [(mul_eq_zero.mp hrs0).resolve_right hs, map_zero, zero_add] at hz
+    rw [hA, AlgEquiv.apply_symm_apply, hr]
+  -- So the square root `σ w₁` of an element of `k(x')` is a `k(x')`-multiple of `w₂`.
+  have hmem : σ w₁ ∈ (RatFunc k)⟮w₂⟯ := by
+    rw [show (RatFunc k)⟮w₂⟯ = ⊤ from W₂.adjoin_two_mul_genY_add_eq_top h2]
+    exact IntermediateField.mem_top
+  obtain ⟨s, hs⟩ :=
+    TauCeti.IntermediateField.exists_algebraMap_mul_eq_of_mem_adjoin_simple hw₂ hσw hmem hσw₁
   -- Hence `s² G₂ = G₁ ∘ A`.
-  refine ⟨s, hz, (algebraMap (RatFunc k) W₂.FunctionField).injective ?_⟩
-  rw [← hσw, hz, mul_pow, hw₂, map_mul, map_pow]
+  refine ⟨s, hs.symm, (algebraMap (RatFunc k) W₂.FunctionField).injective ?_⟩
+  rw [← hσw, ← hs, mul_pow, hw₂, map_mul, map_pow]
 
 /-- **The completed square is carried to a constant multiple of the completed square**: if `σ`
 restricts to the linear fractional transformation of `A = [[a, b], [c, d]]` on `k(x)`, then
@@ -598,14 +610,12 @@ private theorem exists_pow_mul_apply_eq (σ : W₁.FunctionField ≃ₐ[k] W₂.
     (W₂.squarefree_weierstrassForm h2) hsf hhom
   obtain ⟨ε, hε, rfl⟩ := Polynomial.isUnit_iff.mp hv
   refine ⟨hε.unit, ?_⟩
-  have hD : algebraMap k W₂.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 1 0) * W₂.genX +
-      algebraMap k W₂.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 1 1) =
-      algebraMap (RatFunc k) W₂.FunctionField DR := by
-    simp only [DR, map_add, map_mul, ← IsScalarTower.algebraMap_apply, genX_def]
-  have hC : algebraMap k[X] (RatFunc k) (C ε) = algebraMap k (RatFunc k) ε := by
-    rw [RatFunc.algebraMap_C, RatFunc.algebraMap_eq_C]
-  rw [hD, hz, ← mul_assoc, ← map_pow, ← map_mul, mul_comm _ s, ← hvs, hC, IsUnit.unit_spec,
-    ← IsScalarTower.algebraMap_apply]
+  have hsD : algebraMap (RatFunc k) W₂.FunctionField s *
+      algebraMap (RatFunc k) W₂.FunctionField DR ^ (g + 1) = algebraMap k W₂.FunctionField ε := by
+    rw [← map_pow, ← map_mul, ← hvs, RatFunc.algebraMap_C, ← RatFunc.algebraMap_eq_C,
+      ← IsScalarTower.algebraMap_apply]
+  rw [W₂.algebraMap_mul_genX_add_eq_algebraMap A, hz, IsUnit.unit_spec]
+  linear_combination (2 * W₂.genY + aeval W₂.genX W₂.h) * hsD
 
 end Isomorphism
 
@@ -615,7 +625,7 @@ namespace CoordChange
 
 variable [NeZero (2 : k)] {W₁ W₂ : Model k g} [W₁.IsSmooth] [W₂.IsSmooth]
 
-/-- **Isomorphisms of hyperelliptic curves are changes of coordinates.** Away from
+/-- **Isomorphisms of hyperelliptic function fields are changes of coordinates.** Away from
 characteristic `2`, every `k`-isomorphism between the function fields of two smooth models of
 genus `g ≥ 2` is induced by a change of coordinates `γ` with `γ • W₁ = W₂`. This `γ` is unique
 up to the scalar triples (`CoordChange.functionFieldHom_eq_functionFieldHom_iff`). -/
@@ -642,11 +652,12 @@ theorem exists_functionFieldEquiv_eq (hg : 2 ≤ g) (σ : W₁.FunctionField ≃
   -- In the function field of `W₂`, `σ y = (ε y' + t(x')) / (c x' + d) ^ (g + 1)`.
   set D := algebraMap k W₂.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 1 0) * W₂.genX +
     algebraMap k W₂.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 1 1)
+  have hσX : σ W₁.genX = algebraMap (RatFunc k) W₂.FunctionField (mobius A) := by
+    rw [Model.genX_def, hA, mobiusAut_X]
   have hm : algebraMap k W₂.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 0 0) * W₂.genX +
       algebraMap k W₂.FunctionField ((A : Matrix (Fin 2) (Fin 2) k) 0 1) = D * σ W₁.genX := by
-    rw [show σ W₁.genX = algebraMap (RatFunc k) W₂.FunctionField (mobius A) by
-      rw [Model.genX_def, hA, mobiusAut_X]]
-    simpa only [D, Model.genX_def] using mul_algebraMap_mobius (L := W₂.FunctionField) A
+    rw [hσX]
+    exact W₂.algebraMap_mul_genX_add_eq_mul A
   have hY : D ^ (g + 1) * σ W₁.genY =
       algebraMap k W₂.FunctionField γ.e * W₂.genY + aeval W₂.genX γ.t := by
     have hH := aeval_homogSubst_of_eq_mul W₁.natDegree_h_le _ hm
@@ -686,8 +697,8 @@ variable {W : Model k g} [Fact (Irreducible W.equationPolynomial)]
 
 /-- The hyperelliptic involution `(1, -1, -h)` induces `y ↦ -y - h(x)` on the function field. -/
 example : W.involution.functionFieldHom W.involution_smul W.genY = -W.genY - aeval W.genX W.h := by
-  rw [CoordChange.functionFieldHom_genY]
-  simp only [Model.involution_e, Units.val_neg, Units.val_one, map_neg, map_one, neg_mul, one_mul,
+  simp only [CoordChange.functionFieldHom_genY, Model.involution_e, Units.val_neg, Units.val_one,
+    map_neg, map_one, neg_mul, one_mul,
     Model.involution_t, Model.involution_M, ne_eq, one_ne_zero, not_false_eq_true,
     Matrix.one_apply_ne, map_zero, zero_mul, Matrix.one_apply_eq, zero_add, one_pow, div_one]
   ring
