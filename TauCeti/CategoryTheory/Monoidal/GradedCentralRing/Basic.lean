@@ -398,10 +398,10 @@ lemma map_comp_apply {E : Type*} [Category* E] [Preadditive E] [MonoidalCategory
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- For a monoidal functor `F`, the map between graded central rings extends the ring homomorphism
-`F.mapEndTensorUnit` between the central rings. -/
+`F.mapEndTensorUnitRingHom` between the central rings. -/
 @[simp]
 lemma map_scalarRingHom (F : C ⥤ D) [F.Monoidal] [F.Additive] (r : End (𝟙_ C)) :
-    map F φ (scalarRingHom φ r) = scalarRingHom (φ ⋙ F) (F.mapEndTensorUnit r) := by
+    map F φ (scalarRingHom φ r) = scalarRingHom (φ ⋙ F) (F.mapEndTensorUnitRingHom r) := by
   simp [scalarRingHom_apply]
 
 end Map
